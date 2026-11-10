@@ -1205,6 +1205,12 @@ async function loadOpinions() {
 // 加载附件（对齐 tr loadAttachments line 2727-2744）
 // 20260721-健壮性：请求 token 防 race + 过滤结构非法项。
 let attachmentReqToken = 0;
+
+/** 20261111-chenweihua：附件上传时间统一成 yyyy-MM-dd HH:mm:ss（后端可能返回 2026-11-11T00:24:10.57665） */
+function formatAttachTime(v: any): string {
+  if (!v) return '';
+  return String(v).replace('T', ' ').slice(0, 19);
+}
 async function loadAttachments() {
   if (!instanceId.value) return;
   attachmentLoading.value = true;
@@ -1216,10 +1222,21 @@ async function loadAttachments() {
     });
     if (token !== attachmentReqToken) return;
     const raw = (res.data || []) as any[];
-    // 防御性：仅保留结构合法的附件项
-    attachmentList.value = Array.isArray(raw)
-      ? raw.filter((a: any) => a && typeof a === 'object' && (a.fileurl || a.filename || a.fileId))
-      : [];
+    // 20261111-chenweihua：后端 AttachmentVO 返回的是 camelCase（fileName/fileUrl/userName/uploadTime），
+    // 而 FormBody 的公共附件列表读的是 fileurl/filename/username/uploadtime（旧接口字段名）。
+    // 原来只按旧字段名过滤，等于把后端返回的每一条都判为非法丢掉 ——
+    // 表现就是「上传成功提示了，但公共附件列表一直是空的」。这里统一归一化成两套字段都能读。
+    const list = Array.isArray(raw) ? raw : [];
+    attachmentList.value = list
+      .map((a: any) => ({
+        ...a,
+        id: String(a?.id ?? a?.attachmentId ?? a?.fileId ?? ''),
+        filename: a?.filename || a?.fileName || '',
+        fileurl: a?.fileurl || a?.fileUrl || a?.url || '',
+        username: a?.username || a?.userName || a?.loginName || '',
+        uploadtime: formatAttachTime(a?.uploadtime || a?.uploadTime || a?.createTime)
+      }))
+      .filter((a: any) => a.fileurl || a.filename || a.id);
   } catch (e) {
     if (token !== attachmentReqToken) return;
     console.warn('[Detail] loadAttachments err:', e);

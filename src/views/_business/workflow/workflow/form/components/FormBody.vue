@@ -221,6 +221,30 @@ const safeOpinionList = computed<any[]>(() => props.opinionList ?? []);
 const safeAttachmentList = computed<any[]>(() => props.attachmentList ?? []);
 const safeRelatedDataList = computed<any[]>(() => props.relatedDataList ?? []);
 const safeFileList = computed<any[]>(() => props.fileList ?? []);
+
+/**
+ * 20261110-chenweihua：意见附件上传列表（NUpload 受控数据源）。
+ * 直接由父级已选附件派生，保证「选择上传 / 删除 / 提交后清空」三处始终同一份数据，
+ * 不会出现上传控件里残留上一轮文件、或标签与列表重复显示的情况。
+ */
+const opinionUploadFiles = computed<any[]>(() =>
+  safeFileList.value.map((f: any) => ({
+    id: String(f.id ?? f.url ?? f.name ?? ''),
+    name: f.name || '',
+    status: 'finished',
+    url: f.url || undefined
+  }))
+);
+
+/** 20261110-chenweihua：NUpload 删除文件时同步移除父级的已选附件 */
+function onOpinionFileRemove(options: { file: any }) {
+  const file = options?.file ?? {};
+  emit('remove-opinion-file', {
+    id: String(file.id ?? ''),
+    name: file.name || '',
+    url: file.url || undefined
+  });
+}
 const safeSplicingList = computed<any[]>(() => props.splicingList ?? []);
 
 const safeApprovalResult = computed<(string | number)[]>(() => props.approvalResult ?? []);
@@ -1648,28 +1672,21 @@ defineExpose({
           @update:model-value="emit('update:opinionTxt', $event)"
         />
 
-        <!-- 20261110-chenweihua：已选附件即时可见（上传成功即出现），点 × 可移除 -->
-        <div v-if="safeFileList.length > 0" class="wf-opi-files">
-          <NTag
-            v-for="f in safeFileList"
-            :key="f.id"
-            closable
-            size="small"
-            type="success"
-            @close="emit('remove-opinion-file', { id: f.id, name: f.name, url: f.url || undefined })"
-          >
-            {{ f.name }}
-          </NTag>
-        </div>
-
         <!-- 操作行 -->
         <div class="wf-opi-edit-actions">
           <div class="wf-opi-edit-left">
+            <!--
+ 20261110-chenweihua：附件列表统一交给 NUpload 自带的文件列表渲染（与父级已选附件同源），
+             不再额外渲染 NTag 标签（同一份文件会重复出现两次）。
+             :file-list 受控绑定父级 fileList —— 上传成功由父级写入，提交意见后父级清空，
+             列表随之清空，不会残留上一次提交的附件；点删除按钮同步通知父级移除。
+-->
             <NUpload
               multiple
               :action="uploadUrl"
-              :show-upload-list="false"
+              :file-list="opinionUploadFiles"
               :custom-request="(opt: any) => handleUpload(opt, 'opinion')"
+              @remove="onOpinionFileRemove"
             >
               <NButton size="small">
                 <template #icon>
@@ -1858,14 +1875,6 @@ defineExpose({
   margin-left: 6px;
   font-size: 12px;
   color: #f59e0b;
-}
-
-/* 20261110-chenweihua：意见附件已选列表 */
-.wf-opi-files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
 }
 
 .wf-accessory {
@@ -2088,14 +2097,29 @@ defineExpose({
   font-size: 12px;
 }
 
+/* 20261110-chenweihua：意见附件整行排列，不换行；过长时横向滚动，保证附件区始终只占一行 */
 .wf-opi-attachments {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
   margin-top: 8px;
   padding-left: 8px;
   font-size: 13px;
 }
 
 .wf-opi-att-item {
+  flex: 0 0 auto;
   padding: 4px 0;
+}
+
+.wf-opi-att-item a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .wf-opi-autograph {
