@@ -55,12 +55,25 @@ export function buildCheckinPlanOptions(tree: OkrPlanTreeView | null | undefined
 export type StatusTone = 'default' | 'info' | 'success' | 'error';
 
 /** 计划状态展示文案与配色（状态由后端按该计划下任务派生，前端不再算一遍） */
-export const PLAN_STATUS_META: Record<OkrPlanStatus, { label: string; tone: StatusTone }> = {
+const PLAN_STATUS_META: Record<OkrPlanStatus, { label: string; tone: StatusTone }> = {
   not_started: { label: '未开始', tone: 'default' },
   in_progress: { label: '进行中', tone: 'info' },
   completed: { label: '已完成', tone: 'success' },
   overdue: { label: '已超期', tone: 'error' }
 };
+
+/**
+ * 计划状态的展示取值。
+ *
+ * 20261110-chenweihua（审计 B11）：改成函数取值，调用方不再 `PLAN_STATUS_META[status].tone` 直接下标。
+ * `OkrPlanStatus` 这个联合类型只约束得住前端自己的代码：后端新增一个状态、或某行带回 null 时，
+ * 下标拿到的是 undefined，模板上 `.tone` 当场报错，一整张计划卡（甘特里是一整段行）直接渲染失败。
+ * 兜底不猜语义 —— 原样显示后端给的状态码 + 中性配色，让人看得见异常而不是页面崩掉。
+ * 风格与同文件 {@link taskStatusMeta} 一致。
+ */
+export function planStatusMeta(status: OkrPlanStatus | null | undefined): { label: string; tone: StatusTone } {
+  return (status && PLAN_STATUS_META[status]) || { label: status ?? '—', tone: 'default' };
+}
 
 /** 一行 = 一个叶子；叶子缺失时退化为「计划级 / KR 级 / 目标级」占位行，保证上层信息不丢 */
 export interface PlanRow {
@@ -113,7 +126,7 @@ interface RowInput {
 /** 状态列取值：任务优先 → 计划状态 → 留空（避免嵌套三元） */
 function rowStatus(input: RowInput): { label: string; tone: StatusTone } {
   if (input.task) return { label: input.task.label, tone: input.task.tone };
-  if (input.planStatus) return PLAN_STATUS_META[input.planStatus];
+  if (input.planStatus) return planStatusMeta(input.planStatus);
   return { label: '', tone: 'default' };
 }
 
@@ -375,7 +388,7 @@ export function buildGanttTasks(tree: OkrPlanTreeView | null | undefined): Gantt
             type: plan.tasks.length ? 'summary' : 'task',
             open: true,
             progress: plan.tasks.length ? Math.round((finished / plan.tasks.length) * 100) : 0,
-            data: { owner: '—', status: PLAN_STATUS_META[plan.status].label }
+            data: { owner: '—', status: planStatusMeta(plan.status).label }
           });
           plan.tasks.forEach(task => {
             const taskBounds = bounds([task.startDate, task.endDate], planBounds);

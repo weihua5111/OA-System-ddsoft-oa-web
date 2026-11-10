@@ -60,7 +60,7 @@ import OkrRelationPanel from '@/views/okr/components/OkrRelationPanel.vue';
 import OkrReportPanel from '@/views/okr/components/OkrReportPanel.vue';
 import OkrAttachList from '@/views/okr/components/OkrAttachList.vue';
 import PlanFormModal from '@/views/okr/components/PlanFormModal.vue';
-import { PLAN_STATUS_META } from '@/views/okr/utils/planTree';
+import { planStatusMeta } from '@/views/okr/utils/planTree';
 import ScoreFinalize from '@/views/okr/components/ScoreFinalize.vue';
 import { clampedCycleWeek } from '@/views/okr/utils/cycle';
 import { PLACEHOLDER, formatConfidence, formatDate, formatMetricValue } from '@/views/okr/utils/format';
@@ -128,8 +128,15 @@ const queryId = computed(() => {
 });
 
 /**
+ * 区块级失败清单（形如「阻塞项：无权限访问」），页面顶部一条提示带过。
+ * 20261110-chenweihua（审计 B10）：见 {@link grab}。
+ */
+const sectionErrors = ref<string[]>([]);
+
+/**
  * 上下文接口（所属目标、所属周期）取不到只降级显示，不该让整页报错：
  * KR 本身已经拿到，目标只用于面包屑，周期只用于周次文案与只读判据。
+ * 这两条**不进** sectionErrors —— 它们本来就是设计好的降级，报出来只是噪音。
  */
 async function quiet<T>(task: Promise<ApiResult<T>>): Promise<T | null> {
   try {
@@ -139,17 +146,37 @@ async function quiet<T>(task: Promise<ApiResult<T>>): Promise<T | null> {
   }
 }
 
+/**
+ * 单个区块的取数：失败只影响自己那一块。
+ *
+ * 20261110-chenweihua（审计 B10）：旧写法八条并发里只有目标/周期包了 `quiet()`，
+ * 其余六条直接抛进 `load()` 的 catch，于是「阻塞项接口 403」会把**已经取到的 KR 详情**
+ * 一起变成整页错误态 —— 一个区块的权限/故障注销了整页，用户既看不到 KR，
+ * 也看不到其余七个正常区块。现在每条独立捕获：拿不到就留各自的空态，
+ * 同时把原因如实记进 {@link sectionErrors}，不做静默兜底（v3.1 §5.4 要求显式抛错）。
+ */
+async function grab<T>(name: string, task: Promise<ApiResult<T>>): Promise<T | null> {
+  try {
+    const res = await task;
+    return res.data ?? null;
+  } catch (e) {
+    sectionErrors.value.push(`${name}：${e instanceof Error ? e.message : '加载失败'}`);
+    return null;
+  }
+}
+
 async function loadRelations(target: OkrKeyResult): Promise<void> {
+  sectionErrors.value = [];
   const [objectiveRes, cycleRes, checkinRes, chainRes, suggestionRes, blockerRes, scoreRes, planRes] =
     await Promise.all([
       quiet(fetchObjectiveById(target.objectiveId)),
       quiet(fetchCycleById(target.cycleId)),
-      fetchCheckinHistory(target.id),
-      fetchChainByKr(target.id),
-      fetchLinkSuggestion(target.id),
-      fetchBlockersByKr(target.id),
-      fetchScoreByKr(target.id),
-      fetchPlansByKr(target.id)
+      grab('进展时间线', fetchCheckinHistory(target.id)),
+      grab('关联任务', fetchChainByKr(target.id)),
+      grab('关联建议', fetchLinkSuggestion(target.id)),
+      grab('阻塞项', fetchBlockersByKr(target.id)),
+      grab('评分', fetchScoreByKr(target.id)),
+      grab('支撑计划', fetchPlansByKr(target.id))
     ]);
   objective.value = objectiveRes;
   cycle.value = cycleRes;
@@ -159,15 +186,16 @@ async function loadRelations(target: OkrKeyResult): Promise<void> {
    * 旧主序用 cycleWeek，但日卡的 cycleWeek 恒为占位 0（后端 DAY_CYCLE_WEEK），
    * 结果所有日卡被整体压到周卡之后：既不是时间倒序，每行还都写着「第 0 周」。
    * 换成日期主序后周卡/日卡自然混排，`checkinDate` 是 YYYY-MM-DD，字典序即时间序。
+   * `grab` 失败给的是 null，这里统一按空集合处理，各区块落到各自的空态。
    */
-  checkins.value = (checkinRes.data ?? []).sort(
+  checkins.value = (checkinRes ?? []).sort(
     (a, b) => b.checkinDate.localeCompare(a.checkinDate) || b.createTime.localeCompare(a.createTime)
   );
-  tasks.value = chainRes.data?.tasks ?? [];
-  plans.value = planRes.data ?? [];
-  suggestion.value = suggestionRes.data ?? null;
-  blockers.value = blockerRes.data ?? [];
-  score.value = scoreRes.data ?? null;
+  tasks.value = chainRes?.tasks ?? [];
+  plans.value = planRes ?? [];
+  suggestion.value = suggestionRes;
+  blockers.value = blockerRes ?? [];
+  score.value = scoreRes;
 }
 
 async function load(): Promise<void> {
@@ -422,6 +450,14 @@ async function submitPlan(cmd: OkrPlanCmd): Promise<void> {
   <div class="okr-page">
     <SectionCard :loading="loading">
       <p v-if="error" class="okr-page__error">{{ error }}</p>
+      <!--
+        区块级降级提示（20261110-chenweihua 审计 B10）：KR 已经取到，只是某个下游接口失败时，
+        这里点名是哪一块失败、为什么失败，而不是把整页拖进错误态。
+        措辞刻意保留原因，不做「静默显示为空」——v3.1 §5.4 要求异常可见。
+      -->
+      <p v-if="sectionErrors.length" class="okr-page__partial">
+        部分区块加载失败，其余内容不受影响：{{ sectionErrors.join('；') }}
+      </p>
       <KrDetailHeader
         v-if="kr"
         :kr="kr"
@@ -453,8 +489,8 @@ async function submitPlan(cmd: OkrPlanCmd): Promise<void> {
         <li v-for="plan in plans" :key="plan.planId" class="okr-plan-list__item">
           <div class="okr-plan-list__head">
             <span class="okr-plan-list__title">{{ plan.title }}</span>
-            <NTag size="small" :type="PLAN_STATUS_META[plan.status].tone">
-              {{ PLAN_STATUS_META[plan.status].label }}
+            <NTag size="small" :type="planStatusMeta(plan.status).tone">
+              {{ planStatusMeta(plan.status).label }}
             </NTag>
             <span class="okr-plan-list__meta">
               {{ plan.startDate || PLACEHOLDER }} ~ {{ plan.endDate || PLACEHOLDER }} ·
@@ -644,6 +680,18 @@ async function submitPlan(cmd: OkrPlanCmd): Promise<void> {
   margin: 0 0 var(--okr-space-field);
   font-size: 12px;
   color: var(--okr-danger);
+}
+
+/* 区块级失败（审计 B10）：主内容还在，只是某个下游挂了 ⇒ 用警示色，不占用整页错误的红色 */
+.okr-page__partial {
+  margin: 0 0 var(--okr-space-field);
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--okr-text-secondary);
+  background: var(--okr-warning-subtle);
+  border: 1px solid var(--okr-warning);
+  border-radius: var(--okr-radius-control);
 }
 
 .okr-page__adopt {
