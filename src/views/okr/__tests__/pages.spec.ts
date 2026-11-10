@@ -169,6 +169,40 @@ describe('OKR 13 个页面挂载冒烟（桩在请求底座）', () => {
     expect(text).toContain('只读');
   });
 
+  /**
+   * 关联业务对象卡（KR 页 / 目标页共用同一个面板组件）。
+   *
+   * 20261110-chenweihua：断言钉的是「兜底标题确实出现在 DOM」而不是标题本身 ——
+   * 假后端没有登记项目/合同的按 id 详情端点，所以这里走的就是关系表拿不到标题的真实形态：
+   * 行必须在、文案必须是「类型 · #id」，界面不能因为取不到标题就把这一行吞掉
+   * （吞掉了用户连「移除」都点不到，那条关联就成了删不掉的脏数据）。
+   */
+  it('KR 详情页的关联卡逐行列出后端下发的关联，取不到标题时是兜底文案', async () => {
+    const wrapper = await mountPage('/okr/key-result/detail', KrDetail, { id: 'kr1' });
+    const text = wrapper.text();
+    expect(text).toContain('关联业务对象');
+    expect(text).toContain('项目 · #p1');
+    expect(text).toContain('合同 · #ct1');
+    wrapper.unmount();
+  });
+
+  it('目标详情页同样挂出关联卡，并把发起方换成 objective', async () => {
+    const wrapper = await mountPage('/okr/objective/detail', ObjectiveDetail, { id: 'o1' });
+    expect(wrapper.text()).toContain('关联业务对象');
+    expect(calls.some(call => call.url === '/okr/relation/list/objective/o1')).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('点「移除」打的是 /okr/relation/{id}/remove，只删这条边', async () => {
+    const wrapper = await mountPage('/okr/objective/detail', ObjectiveDetail, { id: 'o1' });
+    const firstItem = wrapper.find('.okr-relation-panel__item');
+    expect(firstItem.exists()).toBe(true);
+    await firstItem.find('button').trigger('click');
+    await settle();
+    expect(calls.some(call => call.url === '/okr/relation/rel-1/remove')).toBe(true);
+    wrapper.unmount();
+  });
+
   it('风险看板列出未闭环阻塞（含已升级的那条）', async () => {
     const wrapper = await mountPage('/okr/risk', Risk);
     const text = wrapper.text();

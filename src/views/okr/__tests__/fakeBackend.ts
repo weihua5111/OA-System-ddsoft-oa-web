@@ -497,6 +497,20 @@ export const LINK_SUGGESTION = {
   message: '关联任务已全部完成，但 KR 指标值需人工确认后才更新'
 };
 
+/**
+ * 通用关联（`fe_okr_relation`）两条种子：一条项目、一条合同。
+ *
+ * 20261110-chenweihua：关系表本来就**只有 id、没有标题**，所以这里刻意不下发标题字段，
+ * 而 `/oa/project/detail`、`/oa/contract/detail` 在本替身里没登记（GET 一律回落空数组），
+ * 于是关联清单必然走「取不到标题 → 兜底文案」这条分支。
+ * 这条分支恰恰是最该测的：真库里对象被删、无权限时就是这个形态，
+ * 页面必须照常显示这一行、照常能移除，而不是报错或整张卡空白。
+ */
+export const RELATIONS = [
+  { id: 'rel-1', sourceType: 'key_result', sourceId: 'kr1', targetType: 'project', targetId: 'p1', createTime: NOW },
+  { id: 'rel-2', sourceType: 'key_result', sourceId: 'kr1', targetType: 'contract', targetId: 'ct1', createTime: NOW }
+];
+
 export const STAT_SUMMARY = {
   objectiveCount: '3',
   krCount: '3',
@@ -639,6 +653,8 @@ const GET_ROUTES: Array<[RegExp, Fixture]> = [
   [/^\/okr\/link\/suggestion\/([^/]+)$/, () => LINK_SUGGESTION],
   [/^\/okr\/link\/profile\/([^/]+)$/, () => LINK_PROFILE],
   [/^\/okr\/link\/keyResults$/, () => []],
+  // 通用关联清单：不区分 sourceType/sourceId，一律回 RELATIONS 两条（面板只读 id / targetType / targetId）
+  [/^\/okr\/relation\/list\/[a-z_]+\/([^/]+)$/, () => RELATIONS],
   [/^\/okr\/stat\/summary$/, () => STAT_SUMMARY],
   [/^\/okr\/stat\/radar$/, () => STAT_RADAR],
   [/^\/okr\/stat\/distribution$/, () => STAT_DISTRIBUTION],
@@ -716,6 +732,14 @@ function payloadFor(config: FakeCall): unknown {
     return [];
   }
   // 写接口：新建回主键，其余回 R<Void> 外壳（transform 对 data=null 原样返回外壳）
+  // 关联批量：按下发条数回一串主键；排在通用正则之前，因为通用正则里没有 relation 这一档
+  if (/^\/okr\/relation\/batch$/.test(config.url)) {
+    const rows = Array.isArray(config.data) ? config.data : [];
+    return { code: 200, msg: '操作成功', data: rows.map((_, index) => `rel-${index + 1}`) };
+  }
+  if (/^\/okr\/relation$/.test(config.url)) {
+    return { code: 200, msg: '操作成功', data: 'rel-1' };
+  }
   if (/^\/okr\/(cycle|goal|keyResult|blocker|link|review\/draft|review\/submit)$/.test(config.url)) {
     return { code: 200, msg: '操作成功', data: 'new-1' };
   }

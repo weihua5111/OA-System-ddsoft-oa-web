@@ -23,6 +23,7 @@ import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import ProgressRing from '@/views/okr/components/ProgressRing.vue';
 import KrTable from '@/views/okr/components/KrTable.vue';
+import OkrRelationPanel from '@/views/okr/components/OkrRelationPanel.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
 import { calcObjectiveScore, scoreLevelOf } from '@/views/okr/utils/score';
 import { parseAttachments } from '@/views/okr/utils/attach';
@@ -37,6 +38,7 @@ import {
   scoreLevelColor
 } from '@/views/okr/utils/format';
 import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
+import { OKR_RELATE_MODULES } from '@/views/okr/utils/relateTarget';
 import { KR_TYPE_LABEL, METRIC_TYPE_LABEL, OBJECTIVE_STATUS_LABEL } from '@/types/api/okr';
 import type { OkrKeyResult, OkrKeyResultCmd, OkrObjective } from '@/types/api/okr';
 
@@ -279,6 +281,15 @@ const objectiveTypeLabel = computed(() => {
         <NButton size="small" @click="router.push('/okr/key-result')">查看全部 KR</NButton>
       </template>
     </SectionCard>
+
+    <!-- 20261110-chenweihua：目标侧的通用关联，不给 task（fe_okr_task_link 只有 keyResultId，任务挂不到目标上） -->
+    <OkrRelationPanel
+      v-if="objective"
+      source-type="objective"
+      :source-id="objective.id"
+      :modules="OKR_RELATE_MODULES"
+      :exclude-ids="[objective.id]"
+    />
 
     <SectionCard title="KR 指标口径" subtitle="对照检查指标是否可衡量（承诺型必须达成，挑战型允许不达成）">
       <div v-if="krs.length" class="okr-detail__metrics">

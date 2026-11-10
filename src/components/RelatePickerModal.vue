@@ -28,10 +28,20 @@ interface Props {
   multiple?: boolean;
   /** 弹窗标题 */
   title?: string;
+  /**
+   * 当前页要隐藏的记录 id（如目标详情里关联「目标」时排除自己）。
+   *
+   * 20261110-chenweihua：后端各列表端点没有排除参数，因此这是**纯前端过滤**：
+   * 分页器的 total 仍是后端给的总数，被排除的那条只是不在表格里出现。
+   * 刻意不去改 total —— 前端猜出来的页数与后端真实页数一旦不一致，翻页会出现空页，
+   * 比「少看到一条自己」更难解释。真正的拦截由后端的「不能与自身建立关联」兜底。
+   */
+  excludeIds?: string[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
   multiple: false,
+  excludeIds: () => [],
   title: '选择关联数据'
 });
 
@@ -123,7 +133,8 @@ async function load() {
       pageSize: pageSize.value
     });
     if (seq !== requestSeq) return;
-    rows.value = result.rows;
+    // excludeIds 只隐藏当前页的行，见 Props 上的注释（前端过滤、不动 total）
+    rows.value = props.excludeIds.length ? result.rows.filter(row => !props.excludeIds.includes(row.id)) : result.rows;
     total.value = result.total;
   } catch {
     // 服务层已统一弹过错误提示，这里只置空列表 + 显示空态文案，不再重复提示

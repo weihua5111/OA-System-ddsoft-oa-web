@@ -43,7 +43,6 @@ import {
   withdrawBlockerEscalation
 } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
-import RelatePickerModal from '@/components/RelatePickerModal.vue';
 import type { RelatePickedItem } from '@/components/relate-picker/modules';
 import type { Task } from '@/types/api/collab-task';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
@@ -54,10 +53,12 @@ import KrBlockerPanel from '@/views/okr/components/KrBlockerPanel.vue';
 import KrDetailHeader from '@/views/okr/components/KrDetailHeader.vue';
 import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
 import KrTaskPanel from '@/views/okr/components/KrTaskPanel.vue';
+import OkrRelationPanel from '@/views/okr/components/OkrRelationPanel.vue';
 import ScoreFinalize from '@/views/okr/components/ScoreFinalize.vue';
 import { clampedCycleWeek } from '@/views/okr/utils/cycle';
 import { PLACEHOLDER, formatConfidence, formatDate, formatMetricValue } from '@/views/okr/utils/format';
 import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
+import { RELATE_ALL_TYPES } from '@/views/okr/utils/relateTarget';
 import type {
   ApiResult,
   OkrBlocker,
@@ -94,8 +95,7 @@ const pendingBlockerId = ref<string | null>(null);
 const error = ref('');
 const checkinAnchor = ref<HTMLElement | null>(null);
 
-/** 「关联任务」/「新建任务」两个入口的弹框显隐，入口都在关联任务卡片的标题行右上角 */
-const showTaskPicker = ref(false);
+/** 「新建任务」抽屉的显隐；关联入口已并入「关联业务对象」面板，见 OkrRelationPanel */
 const showTaskForm = ref(false);
 
 /**
@@ -283,17 +283,36 @@ function goCheckinForm(): void {
 /* ---------- 关联任务 / 新建任务 ---------- */
 
 /**
- * 从通用选择器挑一条已有任务挂到本 KR。
+ * 「关联业务对象」面板里勾中的任务，仍然写老的 `fe_okr_task_link`。
  *
- * 20261110-chenweihua：不给 linkType，走后端默认的 support。
- * milestone 的语义是「这条任务就是这个 KR 的里程碑」，那该由 KR 分解任务去写，
- * 手工关联只是想表达「这个任务在支撑本 KR」，顺手写成里程碑会让分解率统计虚高。
+ * 20261110-chenweihua：为什么任务不进通用关联表 —— `linkType` / `milestoneFlag` / `sortOrder`
+ * 是 KR 拆解口径的业务列，链路视图、里程碑达成率、`/okr/link/profile` 的统计全部读这张表；
+ * 并进 `fe_okr_relation` 会让上面这些统计静默失去数据。所以八类入口只是**界面合并**，
+ * 存储仍按语义分流，用户不需要知道背后是两张表。
+ *
+ * 不给 linkType，走后端默认的 support：milestone 的语义是「这条任务就是这个 KR 的里程碑」，
+ * 那该由 KR 分解任务去写，手工关联顺手写成里程碑会让分解率统计虚高。
+ *
+ * 🔴 逐条并发提交并各自吞错：选择器是多选，一次勾 5 条里有 1 条重复关联时，
+ * 若整批 reject，剩下的 4 条其实已经落库、页面却不刷新，用户看到「失败」会再点一次
+ * 造成更多重复。这里成功几条就刷几条，并把第一条真实错误原样提示。
  */
-async function handleTaskPicked(items: RelatePickedItem[]): Promise<void> {
+async function handleLinkTasks(items: RelatePickedItem[]): Promise<void> {
   const target = kr.value;
-  const [picked] = items;
-  if (!target || !picked) return;
-  await runWrite(() => linkTask({ keyResultId: target.id, taskId: picked.id }), `已关联任务「${picked.title}」`);
+  if (!target || !items.length || submitting.value) return;
+  submitting.value = true;
+  const failures: unknown[] = [];
+  await Promise.all(
+    items.map(item =>
+      linkTask({ keyResultId: target.id, taskId: item.id }).catch((reason: unknown) => {
+        failures.push(reason);
+      })
+    )
+  );
+  const linked = items.length - failures.length;
+  if (linked) store.notifyWritten(`已关联 ${linked} 个任务${failures.length ? `，${failures.length} 个未成功` : ''}`);
+  if (failures.length) notifyError(failures[0]);
+  submitting.value = false;
 }
 
 /**
@@ -338,15 +357,12 @@ function openBlockerCreate(): void {
     <SectionCard title="关联任务" subtitle="🔴 任务进度为只读快照，任务完成不会自动写入 KR 指标">
       <!--
  20261110-chenweihua：关联/新建任务的入口提到标题行右上角，和卡片标题贴在一起；
-           在这里新建的任务保存后自动挂到本 KR，不用再去任务列表找一趟 
+           在这里新建的任务保存后自动挂到本 KR，不用再去任务列表找一趟。
+       「关联任务」按钮已并入下方的「关联业务对象」卡片（八类一个入口，任务在面板里分流回本卡片这张表），
+       所以这里只留「新建任务」。
 -->
       <template #extra>
-        <NSpace :size="8" :wrap="false">
-          <NButton size="small" :disabled="readOnly || !kr" @click="showTaskPicker = true">关联任务</NButton>
-          <NButton size="small" type="primary" :disabled="readOnly || !kr" @click="showTaskForm = true">
-            新建任务
-          </NButton>
-        </NSpace>
+        <NButton size="small" type="primary" :disabled="readOnly || !kr" @click="showTaskForm = true">新建任务</NButton>
       </template>
       <KrTaskPanel
         v-if="kr"
@@ -357,6 +373,15 @@ function openBlockerCreate(): void {
         :on-update-metric="goCheckinForm"
       />
     </SectionCard>
+
+    <!-- 20261110-chenweihua：八类业务对象的统一关联卡片；勾中的任务由 handleLinkTasks 写回上面的老表 -->
+    <OkrRelationPanel
+      v-if="kr"
+      source-type="key_result"
+      :source-id="kr.id"
+      :modules="RELATE_ALL_TYPES"
+      @link-tasks="handleLinkTasks"
+    />
 
     <div class="okr-page__grid">
       <SectionCard title="进展时间线" subtitle="按周次倒序展示历史打卡">
@@ -436,19 +461,6 @@ function openBlockerCreate(): void {
       :attachable-objectives="editObjectiveOptions"
       @update:show="showEdit = $event"
       @submit="submitEdit"
-    />
-
-    <!--
-      20261110-chenweihua：任务选择器这里只开 task 一类。KR 关联项目/合同/日程等其余七类
-      要等后端通用关联表落地——现有的 fe_okr_task_link 只有 task_id 一列，存不下别的类型，
-      八个分类全放出来只会让用户选完点确认、却发现根本没地方写。
-    -->
-    <RelatePickerModal
-      :show="showTaskPicker"
-      :modules="['task']"
-      title="选择要关联的任务"
-      @update:show="showTaskPicker = $event"
-      @confirm="handleTaskPicked"
     />
 
     <!-- 与日历页左上角「新建任务」同一个抽屉；保存后由 handleTaskCreated 补上本 KR 的关联 -->

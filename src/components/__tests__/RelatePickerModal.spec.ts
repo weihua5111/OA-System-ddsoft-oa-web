@@ -117,7 +117,13 @@ const NDataTableStub = {
 
 type Wrapper = ReturnType<typeof mountModal>;
 
-function mountModal(options: { modules: RelateType[]; multiple?: boolean; show?: boolean; title?: string }) {
+function mountModal(options: {
+  modules: RelateType[];
+  multiple?: boolean;
+  show?: boolean;
+  title?: string;
+  excludeIds?: string[];
+}) {
   return mount(RelatePickerModal, {
     props: { show: true, ...options },
     global: {
@@ -218,6 +224,28 @@ describe('RelatePickerModal - 渲染与类型切换', () => {
     expect(wrapper.findAll('.relate-picker__type')[0]!.classes()).toContain('is-active');
     expect(contractMock).toHaveBeenCalledWith({ keyword: '', pageNo: 1, pageSize: 10 });
     expect(taskMock).not.toHaveBeenCalled();
+  });
+
+  it('excludeIds 只隐藏行，不改后端下发的 total（前端不猜页数）', async () => {
+    mockPayload('objective', {
+      code: 0,
+      data: {
+        rows: [
+          { id: 'o1', title: '要排除的自己', objectiveNo: 'O-001', ownerName: '赵六' },
+          { id: 'o2', title: '别的目标', objectiveNo: 'O-002', ownerName: '钱七' }
+        ],
+        total: 26
+      }
+    });
+    const wrapper = mountModal({ modules: ['objective'], excludeIds: ['o1'] });
+    await flushPromises();
+
+    expect(rowCount(wrapper)).toBe(1);
+    expect(wrapper.text()).not.toContain('要排除的自己');
+    expect(wrapper.find('.table-row').text()).toBe('别的目标|O-002 / 钱七');
+    // 🔴 total 仍是后端的 26：把被排除的那条从总数里减掉会算出与后端不一致的页数，翻页就会出现空页
+    expect(paginationText(wrapper)).toBe('1/26');
+    expect(objectiveMock).toHaveBeenCalledTimes(1);
   });
 });
 

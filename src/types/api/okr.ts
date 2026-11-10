@@ -258,6 +258,21 @@ export const TASK_LINK_TYPE_LABEL: Record<TaskLinkType, string> = {
   milestone: '里程碑'
 };
 
+/**
+ * 通用关联的目标类型：后端 `fe_okr_relation.target_type` 的取值域。
+ *
+ * 20261110-chenweihua：码值逐条抄自 `RelationApplicationService` 的类型白名单，
+ * 是**下划线口径**（`key_result`、`flow_instance`），而前端选择器组件用的是驼峰口径
+ * （`keyResult`、`flowInstance`）。两套词汇的转换只允许发生在
+ * `@/views/okr/utils/relateTarget` 那一对函数里，别处不许再各写一份映射 ——
+ * 少一档或拼错一处在后端只是「该关联类型不支持」，页面不会报错，属于静默失败。
+ */
+export type OkrRelationTargetCode =
+  'task' | 'project' | 'schedule' | 'flow_instance' | 'contract' | 'customer' | 'objective' | 'key_result';
+
+/** 关联的源类型：后端只接受目标与 KR 作为源（`source_type` 白名单） */
+export type OkrRelationSourceType = 'objective' | 'key_result';
+
 /** 复盘状态：后端 `fe_okr_review.status` */
 export type ReviewStatus = 'draft' | 'submitted';
 
@@ -553,6 +568,24 @@ export interface OkrTaskLink {
   sortOrder: number;
   /** transient 字段，不入库；仅在部分接口的内存对象上出现 */
   taskTitleSnapshot?: string | null;
+  createTime: string;
+}
+
+/**
+ * 通用关联行（`FeOkrRelation`）：目标 / KR 与八类业务对象之间的一条边。
+ *
+ * 20261110-chenweihua：与 `OkrTaskLink` 是**两张表、两种语义**，不要合并：
+ * 任务关联带着 `linkType`/`milestoneFlag`/`sortOrder` 等 KR 拆解口径的业务列，
+ * 链路视图、里程碑达成率、`/link/profile` 的统计全部读它；通用关联只需要「谁指向谁」。
+ * 审计列（`delFlag`/`tenantId`/`version`/`updateBy`/`updateTime`）后端按登录态自填、
+ * 前端不消费，故不声明，免得页面上出现一排没人读的 null。
+ */
+export interface OkrRelation {
+  id: string;
+  sourceType: OkrRelationSourceType;
+  sourceId: string;
+  targetType: OkrRelationTargetCode;
+  targetId: string;
   createTime: string;
 }
 
@@ -923,6 +956,20 @@ export interface OkrTaskLinkInput {
   linkType?: TaskLinkType;
   milestoneFlag?: BoolFlag;
   sortOrder?: number;
+}
+
+/**
+ * 通用关联写入参：后端 `POST /okr/relation` 的 body **直接收 `FeOkrRelation` 实体**，
+ * 但只有这四列由调用方提供（id 由后端生成，审计列由登录态填充）。
+ *
+ * 🔴 四个字段都是必填：`RelationApplicationService.add` 逐条校验「源/目标类型与 id
+ * 不能为空」，少传一个直接抛 `ServiceException`，中文提示由页面原样透出。
+ */
+export interface OkrRelationInput {
+  sourceType: OkrRelationSourceType;
+  sourceId: string;
+  targetType: OkrRelationTargetCode;
+  targetId: string;
 }
 
 /**

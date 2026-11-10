@@ -48,6 +48,9 @@ import type {
   OkrQualityData,
   OkrQuery,
   OkrRadarData,
+  OkrRelation,
+  OkrRelationInput,
+  OkrRelationSourceType,
   OkrReview,
   OkrReviewInput,
   OkrScore,
@@ -769,6 +772,48 @@ export function decomposeTasks(keyResultId: string, cmds: OkrTaskCreateCmd[]): P
 /** `POST /okr/link/linkChecked?keyResultId=&taskId=&taskCycleId=` —— 周期不一致时后端拒绝 */
 export function linkTaskChecked(keyResultId: string, taskId: string, taskCycleId?: string): Promise<ApiResult<string>> {
   return post<string>('/okr/link/linkChecked', { params: toParams({ keyResultId, taskId, taskCycleId }) });
+}
+
+/* ==================== 通用关联 RelationController ==================== */
+
+/**
+ * `GET /okr/relation/list/{sourceType}/{sourceId}` → `List<FeOkrRelation>`
+ *
+ * 后端按 `source_type + source_id` 查本页的全部关联边（`del_flag='0'` 由后端过滤），
+ * 没有分页、没有类型过滤：类型白名单在页面上按 `modules` 收敛即可，
+ * 后端没有的过滤参数不要假装能传。
+ */
+export function fetchOkrRelations(
+  sourceType: OkrRelationSourceType,
+  sourceId: string
+): Promise<ApiResult<OkrRelation[]>> {
+  return get<OkrRelation[]>(`/okr/relation/list/${sourceType}/${sourceId}`);
+}
+
+/**
+ * `POST /okr/relation`（body=`FeOkrRelation`）→ 关联行主键
+ *
+ * 🔴 后端逐条校验并可能抛 `ServiceException`：自关联、「该关联已存在，请勿重复添加」、
+ * 源对象不存在、okr 目标成环。这些中文 msg 由调用方原样透出，不在前端预校验重复，
+ * 否则前端一份规则、后端一份规则，两边迟早对不上。
+ */
+export function addOkrRelation(input: OkrRelationInput): Promise<ApiResult<string>> {
+  return post<string>('/okr/relation', { data: input });
+}
+
+/**
+ * `POST /okr/relation/batch`（body=`List<FeOkrRelation>`）→ 主键数组
+ *
+ * 选择器一次能勾多项，故写接口以批量为主：一条网络请求把 N 项落库，
+ * 半路失败时后端整批回滚，不会出现「前 3 条存了第 4 条没存」的半截状态。
+ */
+export function addOkrRelations(inputs: OkrRelationInput[]): Promise<ApiResult<string[]>> {
+  return post<string[]>('/okr/relation/batch', { data: inputs });
+}
+
+/** `POST /okr/relation/{id}/remove` —— 只删这条边，不动被关联的业务对象 */
+export function removeOkrRelation(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/relation/${id}/remove`);
 }
 
 /* ==================== 统计 StatController ==================== */
