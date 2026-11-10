@@ -51,6 +51,8 @@ import type {
   OkrRelation,
   OkrRelationInput,
   OkrRelationSourceType,
+  OkrReport,
+  OkrReportInput,
   OkrReview,
   OkrReviewInput,
   OkrScore,
@@ -814,6 +816,52 @@ export function addOkrRelations(inputs: OkrRelationInput[]): Promise<ApiResult<s
 /** `POST /okr/relation/{id}/remove` —— 只删这条边，不动被关联的业务对象 */
 export function removeOkrRelation(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/relation/${id}/remove`);
+}
+
+/* ==================== 汇报 ReportController ==================== */
+
+/**
+ * `GET /okr/report/list/{sourceType}/{sourceId}` → 某目标 / KR 下的汇报，按周期倒序。
+ *
+ * 20261110-chenweihua：后端这一支没有分页也没有 objectiveId 过滤（它按源对象取数，
+ * 目标就传 objective、KR 就传 key_result），一次请求拿全量正文，页面不再二次拼装。
+ */
+export function fetchReportsBySource(
+  sourceType: OkrRelationSourceType,
+  sourceId: string
+): Promise<ApiResult<OkrReport[]>> {
+  return get<OkrReport[]>(`/okr/report/list/${sourceType}/${sourceId}`);
+}
+
+/**
+ * `POST /okr/report`（body=`FeOkrReport`）→ 主键
+ *
+ * 🔴 同一对象同一周期只允许一份：后端预检 + 唯一索引双层拦，重复写返回
+ * 「该对象在 {日期} 这个周期已有{日报/周报/月报}，请直接编辑那一份」，中文 msg 原样透出。
+ * 归属目标与周期由后端从源对象继承，本层不传也不该传。
+ */
+export function createReport(input: OkrReportInput): Promise<ApiResult<string>> {
+  return post<string>('/okr/report', { data: input });
+}
+
+/**
+ * `POST /okr/report/{id}/update` —— 改正文与周期锚点。
+ *
+ * 🔴 五段正文是**整体覆盖**：这一段不传就是把这一段清空，所以调用方必须把当前
+ * 表单的五段一起提交（编辑弹框初值来自列表行，天然齐全）。类型与归属对象不可改。
+ */
+export function updateReport(id: string, input: OkrReportInput): Promise<ApiResult<null>> {
+  return post<null>(`/okr/report/${id}/update`, { data: input });
+}
+
+/** `POST /okr/report/{id}/submit` —— 草稿提交；已提交的重复提交后端报「无需重复提交」 */
+export function submitReport(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/report/${id}/submit`);
+}
+
+/** `POST /okr/report/{id}/remove` —— 软删一份汇报 */
+export function removeReport(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/report/${id}/remove`);
 }
 
 /* ==================== 统计 StatController ==================== */

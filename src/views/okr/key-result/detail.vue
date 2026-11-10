@@ -54,6 +54,7 @@ import KrDetailHeader from '@/views/okr/components/KrDetailHeader.vue';
 import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
 import KrTaskPanel from '@/views/okr/components/KrTaskPanel.vue';
 import OkrRelationPanel from '@/views/okr/components/OkrRelationPanel.vue';
+import OkrReportPanel from '@/views/okr/components/OkrReportPanel.vue';
 import ScoreFinalize from '@/views/okr/components/ScoreFinalize.vue';
 import { clampedCycleWeek } from '@/views/okr/utils/cycle';
 import { PLACEHOLDER, formatConfidence, formatDate, formatMetricValue } from '@/views/okr/utils/format';
@@ -382,6 +383,13 @@ function openBlockerCreate(): void {
       :modules="RELATE_ALL_TYPES"
       @link-tasks="handleLinkTasks"
     />
+
+    <!--
+      20261110-chenweihua：KR 侧的日报/周报/月报。与下面的进展时间线是两条独立记录链：
+      打卡写指标数值并回写 KR 当前值，这里只有 KPTP 叙述正文、一个数都不写，同一周两样都能有。
+      关联对象排除自己（后端本来就拒绝自关联，在选择器里先不给选到）。
+    -->
+    <OkrReportPanel v-if="kr" source-type="key_result" :source-id="kr.id" :exclude-ids="[kr.id]" />
 
     <div class="okr-page__grid">
       <SectionCard title="进展时间线" subtitle="按周次倒序展示历史打卡">

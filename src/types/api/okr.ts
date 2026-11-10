@@ -289,6 +289,30 @@ export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
   submitted: '已提交'
 };
 
+/**
+ * 汇报类型：后端 `ReportTypeEnum`。
+ *
+ * 20261110-chenweihua：`review` 这一档是**报告表里的复盘长文**，与 `fe_okr_review`
+ * （四象限复盘、进学习库、参与评分）不是一回事。前端复盘一律走 `fe_okr_review`，
+ * 本模块的汇报面板只做 day / week / month，避免同一目标下出现两个都能写「复盘」的入口。
+ */
+export type ReportType = 'day' | 'week' | 'month' | 'review';
+
+export const REPORT_TYPE_LABEL: Record<ReportType, string> = {
+  day: '日报',
+  week: '周报',
+  month: '月报',
+  review: '复盘报告'
+};
+
+/** 汇报状态：后端 `ReportStatusEnum`，与复盘状态同取值但不共用类型（两张表的口径各自独立演进） */
+export type ReportStatus = 'draft' | 'submitted';
+
+export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
+  draft: '草稿',
+  submitted: '已提交'
+};
+
 /* ==================== 实体（字段名 = 后端实体字段名） ==================== */
 
 /** OKR 周期（`FeOkrCycle`） */
@@ -561,6 +585,49 @@ export interface OkrReview {
   status: ReviewStatus;
   /** 是否进学习库（'1' 才会被 `/review/library` 召回） */
   isShared: BoolFlag;
+  createTime: string;
+  updateTime: string;
+}
+
+/**
+ * 汇报（`FeOkrReport`）：目标 / KR 的日报、周报、月报正文，按 KPTP 五段存。
+ *
+ * 20261110-chenweihua：与 `OkrCheckin` 是**两条独立记录链**，不要合并 ——
+ * 打卡写指标数值并回写 KR 当前值、参与进度与风险计算；汇报只有叙述性正文，
+ * 一个数都不写。所以同一周「打了卡」和「写了周报」可以同时存在，彼此不重复。
+ *
+ * `objectiveId` / `cycleId` 由后端从源对象继承（前端传了也不算），因此这里只读展示；
+ * 审计列（`delFlag`/`tenantId`/`version`/`createBy`/`updateBy`）后端按登录态自填、
+ * 前端不消费，与 `OkrRelation` 同一口径不声明，免得页面上出现一排没人读的 null。
+ */
+export interface OkrReport {
+  id: string;
+  /** 挂在哪：objective 目标 / key_result 关键结果 */
+  sourceType: OkrRelationSourceType;
+  sourceId: string;
+  objectiveId: string;
+  cycleId: string;
+  reportType: ReportType;
+  /**
+   * 周期锚点 YYYY-MM-DD，由后端归一化后回传：
+   * day 就是当天、week 是该周**周一**、month 是当月 1 号。
+   */
+  periodStart: string;
+  /** Keep：本期完成了哪些 */
+  keepText: string | null;
+  /** Problem：遇到什么问题 */
+  problemText: string | null;
+  /** Try：准备尝试什么 */
+  tryText: string | null;
+  /** 本期未完成事项 */
+  unfinishedText: string | null;
+  /** Plan：下期任务 */
+  planText: string | null;
+  /** 作者主观信心度，可空且不参与风险趋势统计（打卡那个 confidence 才算数） */
+  confidence: Confidence | null;
+  status: ReportStatus;
+  /** 汇报人昵称（后端 `@Translation` 现算，无对应表列） */
+  reporterName: string | null;
   createTime: string;
   updateTime: string;
 }
@@ -956,6 +1023,31 @@ export interface OkrReviewInput {
   badPoints?: string;
   learnings?: string;
   nextActions?: string;
+}
+
+/**
+ * 汇报写入参：后端 `POST /okr/report` 的 body **直接收 `FeOkrReport` 实体**。
+ *
+ * 20261110-chenweihua：只有下面这些列由调用方提供 ——
+ * `objectiveId` / `cycleId` 由服务层从源对象继承（防止一份报告自称属于另一条目标），
+ * `status` 不传按草稿落，`periodStart` 在 day/week/month 三档必填（后端按类型再归一化成
+ * 当天 / 该周周一 / 当月 1 号，所以周报随便填周几都落进同一周，改不动第二份）。
+ * 改（`/update`）用的是同一个形状，但后端只取五段正文 + 信心度 + 周期锚点，
+ * 归属对象与类型不可改，故入参不带 id（id 走路径参数）。
+ */
+export interface OkrReportInput {
+  sourceType: OkrRelationSourceType;
+  sourceId: string;
+  reportType: ReportType;
+  /** YYYY-MM-DD */
+  periodStart: string;
+  keepText?: string;
+  problemText?: string;
+  tryText?: string;
+  unfinishedText?: string;
+  planText?: string;
+  confidence?: Confidence;
+  status?: ReportStatus;
 }
 
 /** `ChangeLogCmd`（手动补记留痕；业务变更由后端自动写，前端一般不必调） */

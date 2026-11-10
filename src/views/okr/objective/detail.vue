@@ -43,6 +43,7 @@ import { useOkrStore } from '@/store/modules/okr';
 import KrBlockerPanel from '@/views/okr/components/KrBlockerPanel.vue';
 import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
 import OkrQuadCard from '@/views/okr/components/OkrQuadCard.vue';
+import OkrReportPanel from '@/views/okr/components/OkrReportPanel.vue';
 import OkrReviewForm from '@/views/okr/components/OkrReviewForm.vue';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
@@ -122,7 +123,7 @@ function isTop(parentId: string | null | undefined): boolean {
  * 首屏要并发七八个请求，其中打卡日历和复盘列表平时根本不看的，纯浪费。
  * 写操作后（`store.version` bump 触发 `load()`）只重取**当前可见**的那个 tab。
  */
-type DetailTab = 'overview' | 'kr' | 'checkin' | 'blocker' | 'relate' | 'review';
+type DetailTab = 'overview' | 'kr' | 'checkin' | 'report' | 'blocker' | 'relate' | 'review';
 
 const activeTab = ref<DetailTab>('overview');
 /** 已取过数的 tab；切回来不重复请求 */
@@ -218,7 +219,12 @@ async function loadReviews(): Promise<void> {
   }
 }
 
-/** 按 tab 分派取数；概览/关键结果/关联三块的数据随主体一起到，无需单独取 */
+/**
+ * 按 tab 分派取数；概览/关键结果/关联三块的数据随主体一起到，无需单独取。
+ *
+ * 20261110-chenweihua：'report' 也不在这里 —— 汇报面板自带取数（切过去才挂载，挂载即请求），
+ * 目标页与 KR 页共用同一个组件，把请求编排搬到父页只会多一层没人看的转发。
+ */
 async function loadTab(tab: DetailTab): Promise<void> {
   if (tab === 'checkin') await loadCheckins();
   else if (tab === 'blocker') await loadBlockers(blockerKrId.value);
@@ -625,6 +631,15 @@ const objectiveTypeLabel = computed(() => {
             <NButton size="small" type="primary" @click="router.push('/okr/checkin')">去打卡</NButton>
           </template>
         </SectionCard>
+      </NTabPane>
+
+      <NTabPane name="report" tab="汇报">
+        <!--
+          20261110-chenweihua：日报/周报/月报挂在**目标本身**上（sourceType=objective），
+          与打卡互不覆盖：打卡写指标数值，这里只有 KPTP 叙述正文。
+          面板自己按 objective.id 取数，切到本 tab 才挂载，所以不需要父页参与请求编排。
+        -->
+        <OkrReportPanel source-type="objective" :source-id="objective.id" :exclude-ids="[objective.id]" />
       </NTabPane>
 
       <NTabPane name="blocker" tab="阻塞">
