@@ -148,12 +148,19 @@ const viewerOptions = computed<FileViewerOptions>(() => {
    */
   options.pdf = { defaultNavigationVisible: false };
   /**
-   * 按容器宽度适配：不显式给 fit 时，渲染器首屏用的是「挂载瞬间拿到的宽度」，
-   * 那一刻容器宽度还没算出来，就退化成按整个浏览器窗口宽度缩放（截图里的 202%），
-   * 页面比可视区宽，右边直接被裁掉。
-   * resize 用 until-interaction：容器尺寸变化时继续自动跟随，用户手动缩放后就不再抢。
+   * 打开即实际尺寸（100%）。
+   *
+   * <p>之前用 mode:'width'（按容器宽铺满）：A4 页宽 595pt，而弹窗内容区约 950px，
+   * core 的 resolveFileViewerFitScale 直接算成 950/595≈1.6，于是首屏显示 156%~160%，
+   * 字被放大到要横向滚动才能看全，不符合「打开就是正常大小」。</p>
+   *
+   * <p>'actual' 走的是同一套适配入口，但分支里 scale 恒为 1，完全不看容器宽度，
+   * 因此也顺带消除了「挂载瞬间容器宽度还没算出来 → 退化成按浏览器窗口宽度缩放」
+   * 这一类时序问题（截图里的 202% 就是这么来的）。fit 传裸字符串时其余项取默认值：
+   * resize='until-interaction'（容器尺寸变化仍按 100% 重算，等于不变；用户手动缩放后
+   * 不再自动抢），padding=0（只有宽度/高度类适配才用到，这里无意义）。</p>
    */
-  options.fit = { mode: 'width', resize: 'until-interaction', padding: 16 };
+  options.fit = 'actual';
 
   return options;
 });
