@@ -160,6 +160,8 @@ import { usePermission } from './components/composables/usePermission';
 import { useUpload } from './components/composables/useUpload';
 // ✅ 20261005-陈伟华：框选逻辑抽取到 useBoxSelect composable
 import { useBoxSelect } from './components/composables/useBoxSelect';
+// ✅ 20261110-陈伟华：缩略图统一取图（带鉴权拿 Blob + 模块级缓存），网格视图与画廊视图共用
+import { useFileThumb } from './components/composables/useFileThumb';
 // ✅ 20261005-陈伟华：分享操作开关的取值类型（后端以 '0' / '1' 字符串存储）
 // ✅ 20260604-新增：复制文件和Office文档创建API
 // ✅ 20260604-新增：用户、角色列表API
@@ -2769,30 +2771,13 @@ const getFileIcon = (file: any) => {
   return fileType;
 };
 
-// —— ✅ 20260909-P2-5：真实缩略图（图片且有可访问地址才尝试；失败记入集合回退图标）——
-// 用 Set 记录加载失败的图片 id，失败后该行彻底退化为类型图标，避免每次渲染都重试裂图。
-const thumbFailed = ref<Set<number | string>>(new Set());
-
-function canThumbImage(file: any): boolean {
-  // 图片类型缩略图
-  if (file.fileType === 'image' && file.fileHref) {
-    return !thumbFailed.value.has(file.id);
-  }
-
-  // Office 文件缩略图（如果后端提供了缩略图URL）
-  const officeTypes = ['docx', 'xlsx', 'pptx', 'doc', 'xls', 'ppt'];
-  if (officeTypes.includes(file.fileType) && file.thumbHref) {
-    return !thumbFailed.value.has(file.id);
-  }
-
-  return false;
-}
-
-function onThumbError(file: any): void {
-  const next = new Set(thumbFailed.value);
-  next.add(file.id);
-  thumbFailed.value = next;
-}
+// —— 20261110-chenweihua：真实缩略图改走 useFileThumb（带鉴权取 Blob，网格/画廊共用一套）——
+// 原本这里把接口给的裸地址 /fe/file-manager/thumbnail/{id} 直接挂到 <img :src>：dev 下 Vite 只代理
+// /dev-api，裸路径会被 SPA fallback 兜成 index.html，端点要求的 Authorization 头 <img> 又带不上，
+// 所以缩略图从来没画出来过；而给 docx/pdf 也挂 <img :src="fileHref"> 那半段，等于每张卡片都白下载
+// 一份原文件字节再必然触发 error。现在 thumbSrc 只对图片发起取图，返回空串（未就绪/取不到）时
+// v-if 不成立，直接显示类型图标，图到位后同一条目自动换成缩略图。
+const { thumbSrc, onThumbError } = useFileThumb();
 
 const formatFileSize = (size: number) => {
   if (!size) return '-';
@@ -3039,21 +3024,19 @@ const getFileTypeName = (type: string) => {
                   @keydown.space.prevent="activateOnKeyboard"
                 >
                   <div class="file-grid-icon">
-                    <!-- P2-5：图片且带可访问地址时渲染真实缩略图，失败/无地址回退到类型图标 -->
-                    <!-- ✅ 20261005-陈伟华-P1-3：图片缩略图优先走后端缩略图端点（thumbHref），原图仅在无缩略图时兜底 -->
-                    <template v-if="canThumbImage(file)">
-                      <img
-                        :src="file.thumbHref || file.fileHref"
-                        class="grid-thumb"
-                        alt=""
-                        loading="lazy"
-                        @error="onThumbError(file)"
-                      />
-                    </template>
-                    <!-- Office 文件缩略图 -->
-                    <template v-else-if="file.thumbHref">
-                      <img :src="file.thumbHref" class="grid-thumb" alt="" loading="lazy" @error="onThumbError(file)" />
-                    </template>
+                    <!--
+                      20261110-chenweihua：缩略图只认 thumbSrc（内部带鉴权取 Blob 并缓存）。
+                      删掉「office 有 thumbHref 也挂一次」的分支：后端只对图片类型出缩略图，
+                      该分支永远拿不到图，留下的只是一次必然失败的请求和一个裂图占位。
+                    -->
+                    <img
+                      v-if="thumbSrc(file)"
+                      :src="thumbSrc(file)"
+                      class="grid-thumb"
+                      alt=""
+                      loading="lazy"
+                      @error="onThumbError(file)"
+                    />
                     <!-- 图标尺寸随视图模式变化（大/中/小图标等） -->
                     <FileIcons
                       v-else

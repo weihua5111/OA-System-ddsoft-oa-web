@@ -31,6 +31,27 @@ export const filePreview = (fileId: number | string) => {
 };
 
 /**
+ * 20261110-chenweihua：取图片缩略图二进制（列表网格 / 画廊共用）。
+ *
+ * <p>后端 FeFileManagerController#thumbnail（GET /fe/file-manager/thumbnail/{fileId}）与下载口径一致，
+ * 走 canDownload 鉴权、只认 Authorization 头；而 <code>&lt;img src&gt;</code> 带不上请求头，
+ * dev 下 Vite 又只代理 /dev-api（见 build/config/proxy.ts），接口给的裸 /fe/... 会被 SPA fallback
+ * 兜成 index.html（实测 200 + text/html）。两个原因叠加，缩略图直挂地址从来没画出来过。
+ * 这里交给统一请求层：baseURL 前缀、鉴权头、401 静默续期全部和其它接口一样，调用方拿 Blob 自己转地址。</p>
+ *
+ * <p>skipGlobalError：缩略图是弱资源，404（后端只给图片类型出图）、403（无下载权）不该弹全局红 toast，
+ * 由 useFileThumb 静默回退成类型图标。</p>
+ */
+export const fileThumbnailBlob = (fileId: number | string) => {
+  return request<Blob>({
+    url: `/fe/file-manager/thumbnail/${fileId}`,
+    method: 'get',
+    responseType: 'blob',
+    skipGlobalError: true
+  });
+};
+
+/**
  * 后台已知的 kkFileView 状态（不直连 kk）
  */
 export const fetchKkPreviewStatus = () => {

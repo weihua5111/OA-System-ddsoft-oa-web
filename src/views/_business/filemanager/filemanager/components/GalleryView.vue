@@ -4,12 +4,11 @@
  *
  * 与网格视图的区别在于「以图为主」——卡片更大、缩略图区占主体，
  * 对应 Windows 11 Gallery 与 Finder 画廊的浏览心智。
- * 图片类型尝试用后端预览地址渲染真实缩略图，加载失败时回退到大图标，
- * 避免空图裂图（真实缩略图接口就绪后这里即自动生效，无需改布局）。
+ * 图片类型渲染后端缩略图，取不到图（非图片、后端不出图、无权限）时回退到大图标，不留空白。
  */
-import { ref } from 'vue';
 import FileIcons from './FileIcons.vue';
 import { normalizeFileIcon } from './fileIconType';
+import { useFileThumb } from './composables/useFileThumb';
 
 interface FileItem {
   id: number | string;
@@ -51,37 +50,19 @@ function formatFileSize(size?: number): string {
   return `${(size / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
-function isImage(file: FileItem): boolean {
-  return (file.fileType || '') === 'image';
-}
-
 /**
- * 20261110-chenweihua：加载失败的文件 id 集合（与列表/网格视图同一套做法）。
+ * 20261110-chenweihua：缩略图统一交给 useFileThumb 取带鉴权的 Blob 地址。
  *
- * <p>原本 <code>@error</code> 只把这张 img 的 display 设成 none，注释说「让同级的 FileIcons 兜底」，
- * 可 FileIcons 其实挂在这张 img 的 <code>v-else</code> 上 —— img 一旦被隐藏而不是移除，
- * v-else 分支根本不会渲染，结果是 .gallery-thumb 里只剩一张被隐藏的 img，
- * 卡片中间变成一块空白。缩略图取不到（后端没图、地址是相对路径没走代理、无权限）时
- * 用户看到的正是这块空白。</p>
+ * <p>原本这里直接挂 <code>file.thumbHref || file.fileHref</code>：接口给的是裸
+ * <code>/fe/file-manager/thumbnail/{id}</code>，既没带 dev 必需的 /dev-api 前缀（Vite 只代理该前缀，
+ * 裸路径会被兜成 index.html），又带不上端点要求的 Authorization 头，所以缩略图从来没画出来过；
+ * 而兜底的 FileIcons 挂在 img 的 v-else 上，img 只是被 display:none 隐藏、没被移除，
+ * v-else 分支不渲染，卡片中间就剩一块空白 —— 即「有时候图标不显示」。</p>
  *
- * <p>改成响应式记录失败 id：hasThumbnail() 对失败的直接返回 false，
- * 让 v-else 的类型图标真正渲染出来，与文件头注释承诺的行为一致。
- * 记 id 而不是每次重试，也避免切视图/重渲染时反复发同一个必失败的请求。</p>
+ * <p>thumbSrc 为空（未就绪/取不到）时 v-if 不成立，v-else 的类型图标正常渲染，
+ * 图到位后同一条目自动换成缩略图。</p>
  */
-const thumbFailed = ref<Set<number | string>>(new Set());
-
-function hasThumbnail(file: FileItem): boolean {
-  if (thumbFailed.value.has(file.id)) return false;
-  const officeTypes = ['docx', 'xlsx', 'pptx', 'doc', 'xls', 'ppt'];
-  return isImage(file) || (officeTypes.includes(file.fileType || '') && Boolean(file.fileHref));
-}
-
-/** 缩略图加载失败：记下这个 id，下一次渲染即回退类型图标 */
-function onImgError(file: FileItem) {
-  const next = new Set(thumbFailed.value);
-  next.add(file.id);
-  thumbFailed.value = next;
-}
+const { thumbSrc, onThumbError } = useFileThumb();
 </script>
 
 <template>
@@ -101,11 +82,12 @@ function onImgError(file: FileItem) {
     >
       <div class="gallery-thumb">
         <img
-          v-if="hasThumbnail(file) && (file.thumbHref || file.fileHref)"
-          :src="file.thumbHref || file.fileHref"
+          v-if="thumbSrc(file)"
+          :src="thumbSrc(file)"
           class="gallery-img"
           alt=""
-          @error="onImgError(file)"
+          loading="lazy"
+          @error="onThumbError(file)"
         />
         <FileIcons v-else :type="normalizeFileIcon(getIconKey(file))" :size="56" />
       </div>
