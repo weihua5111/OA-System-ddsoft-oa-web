@@ -15,6 +15,7 @@ import { ensureUserNames, fetchTaskAttachments, fetchTaskDetail, userNameOf } fr
 import { fetchObjectives } from '@/service/api/okr';
 import { fetchProjectList } from '@/service/api/project';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { openFilePreview } from '@/components/file-viewer/open-file-preview';
 import type { Task, TaskAttachment } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import TaskStatusTag from './TaskStatusTag.vue';
@@ -32,6 +33,16 @@ const attachments = ref<TaskAttachment[]>([]);
 const goalNames = ref<string[]>([]);
 const projectNames = ref<string[]>([]);
 const parentLabel = ref('');
+
+/**
+ * 20261110-chenweihua：附件点开走全站统一预览弹窗。
+ * 原先是裸 `<a target="_blank">`，Office/PDF 一律变成下载或浏览器原生打开，
+ * 拿不到 OnlyOffice / pdf.js 的在线预览；OKR 的任务级附件也要求「可在线预览」，
+ * 故与目标/KR/计划三级同一入口（`fileSize` 一并传，超限文件由预览层降级为只下载）。
+ */
+function previewAttachment(att: TaskAttachment): void {
+  openFilePreview({ fileName: att.fileName, fileHref: att.fileUrl, fileSize: att.fileSize ?? null });
+}
 
 /** 参与人/抄送人/监控人姓名（缺失映射时由 userNameOf 回退为「用户N」） */
 function namesOf(ids?: string[]): string[] {
@@ -84,7 +95,9 @@ watch(() => props.task?.id, load, { immediate: true });
     <NDescriptionsItem label="分类">{{ task.category || '-' }}</NDescriptionsItem>
     <NDescriptionsItem label="风险">{{ RISK_TEXT[task.riskLevel || 'NONE'] }}</NDescriptionsItem>
 
-    <NDescriptionsItem label="负责人">{{ task.assigneeName || userNameOf(task.assigneeId) || '未分配' }}</NDescriptionsItem>
+    <NDescriptionsItem label="负责人">
+      {{ task.assigneeName || userNameOf(task.assigneeId) || '未分配' }}
+    </NDescriptionsItem>
     <NDescriptionsItem label="新建人">{{ task.creatorName || userNameOf(task.creatorId) || '-' }}</NDescriptionsItem>
     <NDescriptionsItem label="参与人" :span="2">
       <NSpace v-if="participantNames.length" :size="4">
@@ -131,7 +144,7 @@ watch(() => props.task?.id, load, { immediate: true });
     </NDescriptionsItem>
     <NDescriptionsItem v-if="attachments.length" label="附件" :span="2">
       <NSpace :size="4" wrap>
-        <a v-for="a in attachments" :key="a.id" :href="a.fileUrl" target="_blank" rel="noopener">
+        <a v-for="a in attachments" :key="a.id" :href="a.fileUrl" @click.prevent="previewAttachment(a)">
           <NTag size="small" :bordered="false" type="info">{{ a.fileName }}</NTag>
         </a>
       </NSpace>

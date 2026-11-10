@@ -19,9 +19,12 @@
  * 这样同一份表单既能挂在列表页也能挂在详情页，且提交的成功后动作（刷新、提示）由页面决定。
  */
 import { computed, reactive, ref, watch } from 'vue';
+import type { UploadFileInfo } from 'naive-ui';
+import FileUpload from '@/components/custom/file-upload.vue';
 import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
+import { serializeAttachments, toUploadFileList } from '@/views/okr/utils/attach';
 import { PLACEHOLDER } from '@/views/okr/utils/format';
 import { KR_DIRECTION_LABEL, KR_TYPE_LABEL, METRIC_TYPE_LABEL } from '@/types/api/okr';
 import type {
@@ -88,6 +91,13 @@ const directionOptions = (Object.keys(KR_DIRECTION_LABEL) as KrDirection[]).map(
 }));
 
 const objectiveOptions = computed(() => props.attachableObjectives.map(o => ({ label: o.title, value: o.id })));
+
+/**
+ * 附件列表（20261110-chenweihua：四级附件）。与表单分开存：
+ * 提交时 `serializeAttachments` 成 `attach_json`，打开时用 `toUploadFileList` 回显，
+ * 口径与目标弹框完全一致 —— 附件区没动过也会把当前列表原样传回，不会被误清空。
+ */
+const attachFiles = ref<UploadFileInfo[]>([]);
 
 const form = reactive({
   title: '',
@@ -223,6 +233,7 @@ watch(
     const kr = props.kr;
     if (!kr) {
       planRows.value = [emptyPlanRow()];
+      attachFiles.value = [];
       form.title = '';
       form.description = '';
       form.objectiveId = props.attachableObjectives.length === 1 ? props.attachableObjectives[0].id : null;
@@ -240,6 +251,7 @@ watch(
     }
     form.title = kr.title;
     form.description = kr.description ?? '';
+    attachFiles.value = toUploadFileList(kr.attachJson);
     form.objectiveId = kr.objectiveId;
     form.ownerId = kr.ownerId;
     ownerDisplayName.value = kr.ownerName ?? kr.ownerId;
@@ -306,6 +318,8 @@ function submit(): void {
     id: props.kr?.id,
     title: form.title.trim(),
     description: form.description.trim() || undefined,
+    // 总是提交完整附件数组："[]" 表示用户把附件删光了，后端据此显式清空
+    attachJson: serializeAttachments(attachFiles.value),
     objectiveId: form.objectiveId,
     ownerId: form.ownerId,
     deptId: owner?.deptId ?? form.deptId ?? undefined,
@@ -440,6 +454,16 @@ function submit(): void {
               placeholder="口径、统计范围或验收标准（选填）"
               @update:value="form.description = $event"
             />
+          </NFormItem>
+        </NGridItem>
+        <!--
+          20261110-chenweihua：KR 附件（四级附件的第二级）。
+          先传 OSS 再随表单提交，因此新建态也能带附件；本项目 ESLint 禁带参 v-model，
+          故拆成 :file-list + @update:file-list（与目标弹框同一写法）。
+        -->
+        <NGridItem :span="3">
+          <NFormItem label="附件（最多 3 个）">
+            <FileUpload :file-list="attachFiles" :max="3" @update:file-list="attachFiles = $event" />
           </NFormItem>
         </NGridItem>
       </NGrid>

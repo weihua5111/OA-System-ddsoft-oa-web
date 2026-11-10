@@ -17,8 +17,11 @@
  * 后端委托任务域建任务并回填 `fe_okr_task_link.plan_id`，其余字段走任务域默认值。
  */
 import { computed, reactive, ref, watch } from 'vue';
+import type { UploadFileInfo } from 'naive-ui';
+import FileUpload from '@/components/custom/file-upload.vue';
 import OkrWriteDrawer from '@/views/okr/components/OkrWriteDrawer.vue';
 import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
+import { serializeAttachments, toUploadFileList } from '@/views/okr/utils/attach';
 import { notifyWarn } from '@/views/okr/utils/notify';
 import type { OkrPlan, OkrPlanCmd } from '@/types/api/okr';
 
@@ -46,6 +49,13 @@ const users = useOkrUserOptions();
 
 /** 支撑任务行：编辑态不展示（任务增删在 KR 详情的计划面板里做，避免一个弹框两套写路径） */
 const taskRows = ref<{ title: string }[]>([{ title: '' }]);
+
+/**
+ * 计划附件（20261110-chenweihua：四级附件）。
+ * 与目标/KR 同一口径：提交时总是回传完整数组，`'[]'` 就是「删光了、请清空」，
+ * 这样后端 `cmd.getAttachJson() != null` 的判空覆盖才能既保住没动过的附件、又支持清空。
+ */
+const attachFiles = ref<UploadFileInfo[]>([]);
 
 const form = reactive({
   krId: null as string | null,
@@ -87,6 +97,7 @@ watch(
       form.startDate = plan.startDate ?? '';
       form.endDate = plan.endDate ?? '';
       form.ownerId = plan.ownerId;
+      attachFiles.value = toUploadFileList(plan.attachJson);
       return;
     }
     form.krId = props.krOptions.length === 1 ? props.krOptions[0].value : props.defaultKrId;
@@ -96,6 +107,7 @@ watch(
     form.endDate = '';
     form.ownerId = null;
     taskRows.value = [{ title: '' }];
+    attachFiles.value = [];
   }
 );
 
@@ -128,6 +140,7 @@ function submit(): void {
     endDate: form.endDate || undefined,
     ownerId: form.ownerId ?? undefined,
     deptId: owner?.deptId ?? undefined,
+    attachJson: serializeAttachments(attachFiles.value),
     tasks: isEdit.value ? undefined : tasks.map(title => ({ title }))
   });
 }
@@ -211,6 +224,12 @@ function submit(): void {
               placeholder="怎么做、范围与验收口径（选填）"
               @update:value="form.description = $event"
             />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem :span="2">
+          <!-- 20261110-chenweihua：四级附件（方案文档的落地依据、验收材料等挂这一层） -->
+          <NFormItem label="附件（最多 3 个）">
+            <FileUpload :file-list="attachFiles" :max="3" @update:file-list="attachFiles = $event" />
           </NFormItem>
         </NGridItem>
       </NGrid>

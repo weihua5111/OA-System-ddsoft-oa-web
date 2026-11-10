@@ -14,6 +14,7 @@ import ConfidenceTag from '@/views/okr/components/ConfidenceTag.vue';
 import ProgressRing from '@/views/okr/components/ProgressRing.vue';
 import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import KrWeightBar from '@/views/okr/components/KrWeightBar.vue';
+import OkrAttachList from '@/views/okr/components/OkrAttachList.vue';
 import { clampedCycleWeek } from '@/views/okr/utils/cycle';
 import { PLACEHOLDER, enumLabel, formatDate, formatMetricValue, formatWeight } from '@/views/okr/utils/format';
 import { krProgressPercent } from '@/views/okr/utils/score';
@@ -78,6 +79,8 @@ function onConfirmRemove(): void {
       </div>
       <h1 class="okr-kr-head__title">{{ kr.title }}</h1>
       <p v-if="kr.description" class="okr-kr-head__desc">{{ kr.description }}</p>
+      <!-- 20261110-chenweihua：四级附件 —— KR 级附件就在说明下面一排点开，走站内统一预览弹窗 -->
+      <OkrAttachList class="okr-kr-head__attach" :json="kr.attachJson" />
       <p class="okr-kr-head__meta">
         负责人 {{ kr.ownerName || PLACEHOLDER }} · 编号 {{ kr.krNo || PLACEHOLDER }} · 创建
         {{ formatDate(kr.createTime) }} · 更新 {{ formatDate(kr.updateTime) }}
@@ -177,6 +180,11 @@ function onConfirmRemove(): void {
   font-size: 13px;
   line-height: 20px;
   color: var(--okr-text-secondary);
+}
+
+/* 附件行贴着说明下面，与下一行 meta 之间留出与 meta 行距一致的呼吸空间 */
+.okr-kr-head__attach {
+  margin-top: 6px;
 }
 
 .okr-kr-head__metrics {

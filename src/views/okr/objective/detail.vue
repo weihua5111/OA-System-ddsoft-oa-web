@@ -53,10 +53,10 @@ import StatusBadge from '@/views/okr/components/StatusBadge.vue';
 import ProgressRing from '@/views/okr/components/ProgressRing.vue';
 import KrTable from '@/views/okr/components/KrTable.vue';
 import OkrRelationPanel from '@/views/okr/components/OkrRelationPanel.vue';
+import OkrAttachList from '@/views/okr/components/OkrAttachList.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
 import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
 import { calcObjectiveScore, scoreLevelOf } from '@/views/okr/utils/score';
-import { parseAttachments } from '@/views/okr/utils/attach';
 import { parsePeople, peopleNames } from '@/views/okr/utils/people';
 import { TOP_PARENT_ID } from '@/views/okr/utils/tree';
 import {
@@ -433,9 +433,6 @@ function krTypeLabel(kr: OkrKeyResult): string {
   return kr.krType ? KR_TYPE_LABEL[kr.krType] : PLACEHOLDER;
 }
 
-/** 目标附件（attach_json 解析后只保留有 url 的项） */
-const attachments = computed(() => parseAttachments(objective.value?.attachJson));
-
 /** 参与人 / 抄送人名单（只读展示） */
 const participantList = computed(() => parsePeople(objective.value?.participantJson));
 const ccList = computed(() => parsePeople(objective.value?.ccJson));
@@ -538,20 +535,8 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
             </div>
             <h1 class="okr-detail__title">{{ objective.title }}</h1>
             <p v-if="objective.description" class="okr-detail__desc">{{ objective.description }}</p>
-            <!-- 20261107-chenweihua：附件挂在描述下方，点击用浏览器原生打开（OSS 直链可直接预览/下载） -->
-            <p v-if="attachments.length" class="okr-detail__attach">
-              <span class="okr-detail__attach-label">附件：</span>
-              <a
-                v-for="file in attachments"
-                :key="file.url"
-                class="okr-detail__attach-link"
-                :href="file.url"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {{ file.name || file.url }}
-              </a>
-            </p>
+            <!-- 20261110-chenweihua：附件点击走全站统一预览弹窗（Office/PDF 在线预览），不再是裸链接 -->
+            <OkrAttachList class="okr-detail__attach" :json="objective.attachJson" />
             <p class="okr-detail__meta">
               负责人 {{ objective.ownerName || PLACEHOLDER }} · 目标编号 {{ objective.objectiveNo || PLACEHOLDER }} ·
               创建 {{ formatDate(objective.createTime) }} · 更新 {{ formatDate(objective.updateTime) }}
@@ -903,28 +888,9 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
   color: var(--okr-text-tertiary);
 }
 
-/* 附件一排展示，文件多时换行而不是把描述区撑宽 */
+/* 附件一排由 OkrAttachList 渲染，这里只保留它与描述/元信息之间的间距 */
 .okr-detail__attach {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--okr-space-inline);
-  margin: 0;
-  font-size: 12px;
-  line-height: 20px;
-}
-
-.okr-detail__attach-label {
-  color: var(--okr-text-tertiary);
-}
-
-.okr-detail__attach-link {
-  color: var(--okr-primary);
-  text-decoration: none;
-}
-
-.okr-detail__attach-link:hover {
-  text-decoration: underline;
+  margin: 0 0 10px;
 }
 
 .okr-detail__side {

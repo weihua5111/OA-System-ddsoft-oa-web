@@ -442,6 +442,11 @@ export interface OkrKeyResult {
   krNo: string | null;
   title: string;
   description: string | null;
+  /**
+   * 附件 JSON 数组文本：`[{"ossId":"..","name":"文件名","url":"访问路径"}]`；null 表示没有附件。
+   * 20261110-chenweihua：四级附件（目标/KR/计划/任务），与 `fe_okr_objective.attach_json` 同构。
+   */
+  attachJson: string | null;
   metricType: MetricType | null;
   krType: KrType | null;
   direction: KrDirection | null;
@@ -1068,6 +1073,11 @@ export interface OkrKeyResultCmd {
   objectiveId: string;
   title: string;
   description?: string;
+  /**
+   * 附件 JSON 数组文本。后端口径：**不传（undefined）= 不改**，**`'[]'` = 清空**，
+   * 带值 = 整份覆盖。编辑弹框总是提交完整数组（附件区没动过就原样回传）。
+   */
+  attachJson?: string;
   metricType?: MetricType;
   krType?: KrType;
   direction?: KrDirection;
@@ -1275,6 +1285,8 @@ export interface OkrPlan {
   krId: string;
   title: string;
   description: string | null;
+  /** 附件 JSON 数组文本：`[{"ossId":"..","name":"文件名","url":"访问路径"}]`；null 表示没有附件 */
+  attachJson: string | null;
   /** `yyyy-MM-dd` */
   startDate: string | null;
   /** `yyyy-MM-dd` */
@@ -1294,6 +1306,8 @@ export interface OkrPlanCmd {
   krId: string;
   title: string;
   description?: string;
+  /** 附件 JSON 数组文本；不传=不改，`'[]'`=清空，带值=整份覆盖（口径同 KR/目标） */
+  attachJson?: string;
   /** `yyyy-MM-dd`；两者都有时后端校验 startDate <= endDate */
   startDate?: string;
   /** `yyyy-MM-dd` */

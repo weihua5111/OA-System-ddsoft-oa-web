@@ -43,6 +43,7 @@ import { fetchProjectList } from '@/service/api/project';
 import { useAuthStore } from '@/store/modules/auth';
 import type { Priority, Task, TaskAttachment, TaskInput, TaskStatus } from '@/types/api/collab-task';
 import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import { openFilePreview } from '@/components/file-viewer/open-file-preview';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
@@ -203,6 +204,14 @@ async function removeAttachment(att: TaskAttachment) {
   if (!att.id || !props.task) return;
   await deleteTaskAttachment(props.task.id, att.id);
   attachments.value = attachments.value.filter(a => a.id !== att.id);
+}
+/**
+ * 20261110-chenweihua：点开已落库附件走全站统一预览弹窗（Office/PDF 在线预览），
+ * 不再是裸 `<a target="_blank">` 的原生下载。OKR 四级（目标/KR/计划/任务）附件
+ * 从这里进同一个预览入口，行为一致。
+ */
+function previewAttachment(att: TaskAttachment) {
+  openFilePreview({ fileName: att.fileName, fileHref: att.fileUrl, fileSize: att.fileSize ?? null });
 }
 
 /* ================= 选项加载 ================= */
@@ -442,8 +451,10 @@ async function save() {
         </NGi>
         <NGi>
           <NFormItem label="计划开始">
-            <!-- 20261023-chenweihua：必须绑 formatted-value，`value` 只回传毫秒时间戳，
-                 value-format 仅作用于 formatted-value；时间戳会被后端 Jackson3 拒绝（raw timestamp not allowed） -->
+            <!--
+ 20261023-chenweihua：必须绑 formatted-value，`value` 只回传毫秒时间戳，
+                 value-format 仅作用于 formatted-value；时间戳会被后端 Jackson3 拒绝（raw timestamp not allowed） 
+-->
             <NDatePicker
               v-model:formatted-value="form.planStart"
               value-format="yyyy-MM-dd"
@@ -530,7 +541,9 @@ async function save() {
           <NFormItem label="附件">
             <div class="attach-area">
               <div v-for="att in attachments" :key="att.id" class="attach-item">
-                <a :href="att.fileUrl" target="_blank" class="attach-name">{{ att.fileName }}</a>
+                <a :href="att.fileUrl" class="attach-name" @click.prevent="previewAttachment(att)">
+                  {{ att.fileName }}
+                </a>
                 <NButton size="tiny" text type="error" @click="removeAttachment(att)">删除</NButton>
               </div>
               <div v-for="(pf, i) in pendingFiles" :key="`p-${i}`" class="attach-item pending">

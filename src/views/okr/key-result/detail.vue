@@ -42,6 +42,7 @@ import {
   resolveBlocker,
   saveSuggestedScore,
   updateKeyResult,
+  updatePlan,
   withdrawBlockerEscalation
 } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
@@ -57,6 +58,7 @@ import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
 import KrTaskPanel from '@/views/okr/components/KrTaskPanel.vue';
 import OkrRelationPanel from '@/views/okr/components/OkrRelationPanel.vue';
 import OkrReportPanel from '@/views/okr/components/OkrReportPanel.vue';
+import OkrAttachList from '@/views/okr/components/OkrAttachList.vue';
 import PlanFormModal from '@/views/okr/components/PlanFormModal.vue';
 import { PLAN_STATUS_META } from '@/views/okr/utils/planTree';
 import ScoreFinalize from '@/views/okr/components/ScoreFinalize.vue';
@@ -354,6 +356,13 @@ function openBlockerCreate(): void {
 /** 计划弹框的显隐；本页只能建本 KR 的计划，所以弹框里的「所属 KR」是单选不可换 */
 const showPlanForm = ref(false);
 
+/**
+ * 弹框当前的编辑对象：null = 新建。
+ * 20261110-chenweihua：计划级附件要能事后补/改，所以这一层必须有编辑入口 ——
+ * 之前只有「新建计划」，附件只能在创建那一刻传，传漏了就得删了重建（任务会一起没）。
+ */
+const editingPlan = ref<OkrPlan | null>(null);
+
 /** PlanFormModal 的 krOptions：本 KR 一条，编辑态它也只读展示，不用于换挂 */
 const planKrOptions = computed(() => (kr.value === null ? [] : [{ label: kr.value.title, value: kr.value.id }]));
 
@@ -379,15 +388,27 @@ function taskTone(task: OkrPlanTreeTask): 'default' | 'success' | 'error' {
 }
 
 function openPlanCreate(): void {
+  editingPlan.value = null;
+  showPlanForm.value = true;
+}
+
+/** 编辑计划：把这一条计划交给同一个弹框预填（含附件回显） */
+function openPlanEdit(plan: OkrPlan): void {
+  editingPlan.value = plan;
   showPlanForm.value = true;
 }
 
 /**
- * 新建计划：任务在弹框里一起填（后端同事务建计划 + 拆解任务 + 写关联），
- * 所以这里只发一次 createPlan，不再补一次 decompose。
+ * 提交计划：带 `id` 走更新，否则新建。
+ * 新建时任务在弹框里一起填（后端同事务建计划 + 拆解任务 + 写关联），所以只发一次 createPlan；
+ * 更新时后端 `update` 不碰任务（任务的增删在下方任务标签里走协同任务域），这里也不回传 tasks。
  */
 async function submitPlan(cmd: OkrPlanCmd): Promise<void> {
-  if (await runWrite(() => createPlan(cmd), '计划已创建')) showPlanForm.value = false;
+  const isUpdate = Boolean(cmd.id);
+  if (await runWrite(() => (isUpdate ? updatePlan(cmd) : createPlan(cmd)), isUpdate ? '计划已更新' : '计划已创建')) {
+    showPlanForm.value = false;
+    editingPlan.value = null;
+  }
 }
 </script>
 
@@ -433,8 +454,14 @@ async function submitPlan(cmd: OkrPlanCmd): Promise<void> {
               {{ plan.startDate || PLACEHOLDER }} ~ {{ plan.endDate || PLACEHOLDER }} ·
               {{ plan.ownerName || PLACEHOLDER }}
             </span>
+            <!-- 20261110-chenweihua：计划级的说明/时间/附件都在这个弹框里改（状态仍由任务派生，不给改） -->
+            <NButton size="tiny" quaternary type="primary" :disabled="readOnly" @click="openPlanEdit(plan)">
+              编辑
+            </NButton>
           </div>
           <p v-if="plan.description" class="okr-plan-list__desc">{{ plan.description }}</p>
+          <!-- 20261110-chenweihua：四级附件 —— 计划级附件点开走站内统一预览；附件的增改在计划弹框里做 -->
+          <OkrAttachList :json="plan.attachJson" />
           <div class="okr-plan-list__tasks">
             <NTag v-for="task in plan.tasks" :key="task.taskId" size="small" :bordered="false" :type="taskTone(task)">
               {{ task.title }}
@@ -567,16 +594,17 @@ async function submitPlan(cmd: OkrPlanCmd): Promise<void> {
     <TaskFormDrawer :show="showTaskForm" :task="null" @update:show="showTaskForm = $event" @saved="handleTaskCreated" />
 
     <!--
-      新建计划：与 /okr/gantt 上那张表用同一个弹框（同一份字段与校验口径）。
-      krOptions / defaultKrId 都锁在本 KR 上 —— 从详情页建计划不可能建到别的 KR 去。
+      新建 / 编辑计划：与 /okr/gantt 上那张表用同一个弹框（同一份字段与校验口径）。
+      krOptions / defaultKrId 都锁在本 KR 上 —— 从详情页建计划不可能建到别的 KR 去；
+      editingPlan 非空即编辑态，弹框按它预填时间、说明与附件。
     -->
     <PlanFormModal
       :show="showPlanForm"
-      title="新建计划"
+      :title="editingPlan ? '编辑计划' : '新建计划'"
       :submitting="submitting"
       :kr-options="planKrOptions"
       :default-kr-id="kr?.id ?? ''"
-      :plan="null"
+      :plan="editingPlan"
       @update:show="showPlanForm = $event"
       @submit="submitPlan"
     />
