@@ -4654,8 +4654,9 @@ function onFoldedButtonSelect(key: string) {
   padding: 0;
   border: none;
   border-radius: 4px;
-  background: transparent;
-  color: #9ca3af;
+  /* 20261111-chenweihua：浅蓝底 + 深色箭头，便于在标题右侧识别为可点击按钮 */
+  background-color: #f0f7ff;
+  color: #050505;
   cursor: pointer;
   transition:
     transform 0.2s ease,
