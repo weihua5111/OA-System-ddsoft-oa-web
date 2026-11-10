@@ -4888,6 +4888,16 @@ function onFoldedButtonSelect(key: string) {
   width: 25px;
   height: 25px;
   font-size: 12px;
+  /*
+   * 20261111-chenweihua：圆点与其右侧标题块顶部对齐时视觉上略偏上，
+   * 下移 2px 让圆心与标题文字中线基本重合；同时把序号在圆内做弹性居中，
+   * 避免内部 line-height 让数字本身也偏上。
+   */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  margin-top: 2px;
 }
 
 .wf-steps-horizontal {
