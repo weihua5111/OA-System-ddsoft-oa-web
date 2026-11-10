@@ -8,7 +8,6 @@ import MockAdapter from 'axios-mock-adapter';
 import {
   fetchFileUpload,
   fetchGetFileInfoToById,
-  fetchOnlinePreview,
   fetchPreviewAccess,
   fetchShareList,
   fetchSharedToMeList
@@ -84,33 +83,6 @@ describe('fetchGetFileInfoToById - 获取文件详情', () => {
     mock.onGet(`${BASE_URL}/admin/file_manager/getFileInfoToById`).reply(200, { id: null });
     const result = await fetchGetFileInfoToById({ fileId: 0 });
     expect(result.data).toBeDefined();
-  });
-});
-
-describe('fetchOnlinePreview - 文件在线预览', () => {
-  it('应正确返回预览数据', async () => {
-    const previewData = new ArrayBuffer(8);
-    mock.onGet(`${BASE_URL}/fe/file/office/preview`).reply(200, previewData, { 'content-type': 'application/pdf' });
-    const result = await fetchOnlinePreview({ fileId: 1 });
-    expect(result).toBeDefined();
-  });
-
-  it('应传递文件ID和分页范围', async () => {
-    mock.onGet(`${BASE_URL}/fe/file/office/preview`).reply(200, new ArrayBuffer(0));
-    await fetchOnlinePreview({ fileId: 'file-abc', pageRange: '1-5' });
-    expect(mock.history.get[0].params.fileId).toBe('file-abc');
-    expect(mock.history.get[0].params.pageRange).toBe('1-5');
-  });
-
-  it('应设置 arraybuffer 响应类型', async () => {
-    mock.onGet(`${BASE_URL}/fe/file/office/preview`).reply(200, new ArrayBuffer(0));
-    await fetchOnlinePreview({ fileId: 1 });
-    expect(mock.history.get[0].params).toBeDefined();
-  });
-
-  it('应处理预览失败', async () => {
-    mock.onGet(`${BASE_URL}/fe/file/office/preview`).reply(500);
-    await expect(fetchOnlinePreview({ fileId: 1 })).rejects.toThrow();
   });
 });
 

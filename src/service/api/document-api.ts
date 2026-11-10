@@ -48,15 +48,8 @@ export function fetchGetFileInfoToById(params: { fileId: string | number }) {
   });
 }
 
-/** 文件预览（用于 PDF/Office 预览） */
-export function fetchOnlinePreview(params: { fileId: string | number; pageRange?: string }) {
-  return request<ArrayBuffer>({
-    url: '/fe/file/office/preview',
-    method: 'get',
-    params,
-    responseType: 'arraybuffer'
-  });
-}
+// 20261110-chenweihua：删除 fetchOnlinePreview（/fe/file/office/preview 直接拉字节的旧 PDF 预览接口）。
+// 全站预览已收敛到 @/components/file-viewer 统一方案，该接口在旧预览组件清理后已无任何调用方。
 
 /** 分享文件列表 */
 export function fetchShareList() {
