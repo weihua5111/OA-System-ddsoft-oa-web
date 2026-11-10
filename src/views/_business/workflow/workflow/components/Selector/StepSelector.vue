@@ -904,6 +904,11 @@ function isRetryableError(err: any): boolean {
 async function preloadAllData() {
   if (!flowInfo.taskId) return;
 
+  // 20261111-chenweihua：整个预加载期间点亮遮罩。
+  // 此前只有"重新加载"按钮会置 loading，首次打开弹窗时 nextStepList 还是空数组，
+  // 空状态提示会先渲染一帧，数据到达后又被列表替换 —— 就是用户看到的"明明有下一步骤却闪一下没有"。
+  loading.value = true;
+
   /**
    * 通用重试包装器。
    * - fn: 业务请求（返回 Promise<any>）
@@ -1052,7 +1057,9 @@ async function preloadAllData() {
       })
   );
 
+  // 20261111-chenweihua：allSettled 不会抛错（每个任务已各自 catch），加载结束统一关闭遮罩
   await Promise.allSettled(tasks);
+  loading.value = false;
 }
 
 /**
@@ -1793,7 +1800,7 @@ defineExpose({ show, setAddedUsers });
           <!-- 20260731-调整：后端错误时显示空状态 + 错误提示，不当作可选项 -->
           <NAlert v-if="loadError" type="error" :title="loadError" class="section-full-row" />
           <!-- 20260803-新增：未报错但 nextStepList 也为空时的空状态（一般是流程已结束或极端 race condition） -->
-          <template v-else-if="stepConfig.nextStepList.length === 0">
+          <template v-else-if="!loading && stepConfig.nextStepList.length === 0">
             <NAlert type="info" title="没有可选的下一步骤" class="section-full-row compact-alert">
               <div style="font-size: 12px; line-height: 1.6">
                 可能原因：① 当前任务已结束或被回收；② 流程定义中没有可用的 UserTask；③ 接口异常。
