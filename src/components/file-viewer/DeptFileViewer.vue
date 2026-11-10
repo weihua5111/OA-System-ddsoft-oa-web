@@ -18,6 +18,24 @@ import 'virtual:file-viewer-renderers';
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { NButton, NEmpty, NSpin } from 'naive-ui';
 import { FileViewer } from '@file-viewer/vue3';
+/**
+ * 20261110-chenweihua：显式导入 vue3 包自带的 viewer 外壳（chrome）CSS。
+ *
+ * <p>本项目 index.html 的 CSP 是 `style-src 'self' 'unsafe-inline'`，不含 data:。
+ * 而 @file-viewer/vue3 在 shadow 模式下把整套外壳样式挂成
+ * `<link rel="stylesheet" href="data:text/css;base64,...">`，该请求被 CSP 直接拒绝，
+ * 于是 `.file-viewer{display:flex;height:100%}` → `.viewer-stage{flex:1}` →
+ * `.content{height:100%}` 这条高度链整段丢失：工具栏退化成左上角一串裸按钮，
+ * PDF 容器塌陷成白屏。渲染器自身的样式走 inline `<style>`（'unsafe-inline' 放行），
+ * 所以才会出现「PDF 内核正常、外壳没样式」的怪象。</p>
+ *
+ * <p>库在 shadow 注入处留了官方兜底：遍历 document.styleSheets，把带
+ * [data-v-66c481e2] 的规则以 inline `<style>` 复制进 shadow。因此这里只需让规则
+ * 先落到主文档——选择器全部带 scope 属性、@keyframes 名也带 scope 后缀，
+ * 匹配不到 OA 的任何 light DOM 元素，不会污染页面；且随本懒加载组件成块，
+ * 不进全站首屏。</p>
+ */
+import '@file-viewer/vue3/dist/file-viewer3.css';
 import officePreset from '@file-viewer/preset-office';
 import type { FileViewerDiagnostic } from '@file-viewer/core';
 import type { FileViewerOptions } from '@file-viewer/vue3';
@@ -102,8 +120,27 @@ const viewerOptions = computed<FileViewerOptions>(() => {
 
   if (!isPdf.value) return options;
 
-  // 只留 pdf.js 那条工具栏（它有翻页、缩放、旋转，且样式正常）
-  options.toolbar = false;
+  /**
+   * 只留 pdf.js 那条工具栏（它有翻页、缩放、旋转，且样式正常）。
+   *
+   * <p>必须逐个动作置 false，不能写 `toolbar: false`：core 的
+   * `resolveVisibleFileViewerToolbar` 里 search / theme 走的是 `!== false` 判定，
+   * 传布尔 false 时这两个属性取到 undefined，反而被算成「可见」，工具栏照样渲染；
+   * 同时 `typeof toolbar === 'object'` 的分支守卫会让 position 从 bottom-right
+   * 退化成 'auto'，等于把浮动工具栏改成顶部一条 —— 只改观感，没达到隐藏目的。</p>
+   *
+   * <p>六项全 false 才会让 `hasVisibleFileViewerToolbarActions` 返回 false，
+   * 进而 `toolbarEl.hidden = true`。这里用的是「仅控制显示」的动作开关，
+   * 不是 `permissions`（那会连公开 API 一起禁掉），下载仍走弹窗标题栏入口。</p>
+   */
+  options.toolbar = {
+    download: false,
+    print: false,
+    exportHtml: false,
+    zoom: false,
+    search: false,
+    theme: false
+  };
   /**
    * 「页面导航」缩略图栏默认展开：渲染器按「容器宽度 > 720 就展开」决定，
    * 弹窗里几乎必然展开，白吃掉左侧一条宽度。改成默认收起，用户点工具栏
