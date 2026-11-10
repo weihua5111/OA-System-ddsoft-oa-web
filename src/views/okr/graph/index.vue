@@ -303,25 +303,37 @@ function badgeWidth(node: GraphNode): number {
 
 /* ============================== 节点跳转 ============================== */
 
-/** 点卡片直达对应详情；拖拽后的 click 被 dragMoved 吃掉，不会误跳 */
+/**
+ * 解析站内路由 → 浏览器地址。
+ *
+ * 20261110-chenweihua：图谱点节点一律**新开窗口**，图谱本身留在原地 ——
+ * 这张图的价值是「一眼看清结构」，任何一次跳转都不该把它冲掉，
+ * 看完详情回来还得重新选目标、重新缩放平移。
+ * 用 router.resolve 而不是手拼 URL：项目 router 的 history/hash 模式由运行期选择，
+ * 手拼 `${origin}/xxx` 在 hash 模式下会 404，resolve 出来的 href 两种模式都正确。
+ */
+function openInNewWindow(to: Parameters<typeof router.resolve>[0]): void {
+  window.open(router.resolve(to).href, '_blank', 'noopener');
+}
+
+/** 节点类型 → 原详情页；拖拽后的 click 被 dragMoved 吃掉，不会误跳 */
 function openNode(node: GraphNode): void {
   if (dragMoved) return;
   switch (node.kind) {
     case 'cycle':
-      router.push({ path: '/okr/cycle' });
+      openInNewWindow({ path: '/okr/cycle' });
       break;
     case 'objective':
-      router.push({ path: '/okr/objective/detail', query: { id: node.refId } });
+      openInNewWindow({ path: '/okr/objective/detail', query: { id: node.refId } });
       break;
     case 'keyResult':
-      router.push({ path: '/okr/key-result/detail', query: { id: node.refId } });
+      openInNewWindow({ path: '/okr/key-result/detail', query: { id: node.refId } });
       break;
     case 'task':
-      // 任务详情全站约定走独立浏览器窗口，工作台/图谱都保留当前页
-      window.open(`${window.location.origin}/collab-task/report/detail/${node.refId}`, '_blank');
+      openInNewWindow({ path: `/collab-task/report/detail/${node.refId}` });
       break;
     case 'project':
-      router.push(`/project/management/detail/${node.refId}`);
+      openInNewWindow({ path: `/project/management/detail/${node.refId}` });
       break;
     default:
       // kind 联合已全部覆盖，此分支仅为 lint 兜底：未来新增类型时静默不跳，不误进别的详情
