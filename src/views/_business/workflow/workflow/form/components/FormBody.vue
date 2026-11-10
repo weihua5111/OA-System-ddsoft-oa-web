@@ -462,6 +462,31 @@ function safeFormUrl(url: any): string {
   return trimmed;
 }
 
+/**
+ * 20261110-chenweihua：把配置里的表单 ID 归一化成 form_design 表里的真实 ID。
+ *
+ * 共享表单在设计器里曾被写成虚拟 ID `share_<源步骤ID>_<原表单ID>`，后端 buildFormConfig
+ * 已按 shareStepId 精确还原，这里只是兜底（老配置 / 缓存数据仍可能带前缀）：
+ *   - `fd_` 是 formKey 写法，加载表单内容时要去掉；
+ *   - `share_` 前缀取「第一段之后的全部」作为原表单 ID，不用贪婪截断，源步骤 ID 里带下划线也不会切错。
+ */
+function normalizeRealFormId(raw: any): string {
+  const text = String(raw ?? '')
+    .trim()
+    .replace(/^fd_/, '');
+  if (!text.startsWith('share_')) return text;
+  const idx = text.indexOf('_', 'share_'.length);
+  if (idx <= 0 || idx >= text.length - 1) return text;
+  return text.substring(idx + 1);
+}
+
+/** 20261110-chenweihua：表单版本归一化（配置里可能是字符串），非法值返回 undefined 让后端按 formId 取当前版本。 */
+function parseFormVersion(raw: any): number | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  const n = Number.parseInt(String(raw), 10);
+  return Number.isNaN(n) ? undefined : n;
+}
+
 // ============== 表单多 tabs 渲染（20260720 新增，对齐旧前端 spliceStepFormList/moreForms）==============
 // profile.formConfig.formList 存在时按 tabs 切换；否则降级为单表单渲染（兼容旧版）
 const formList = computed<any[]>(() => {
@@ -470,12 +495,30 @@ const formList = computed<any[]>(() => {
   const cfg: any = props.profile?.formConfig;
   if (!cfg || !Array.isArray(cfg.formList) || cfg.formList.length === 0) return [];
   // 20260721-健壮性：过滤 null/formId 和 formName 都为空的项；统一添加 tabKey 用于 NTabs name。
-  const filtered = cfg.formList.filter((f: any) => f && (f.formId || f.formName));
-  return filtered.map((f: any, idx: number) => ({
-    ...f,
+  // 20261110-chenweihua：同时要剔掉「共享溯源标记」条目。
+  // 配置面板会持久化 type=-1 / shareOnlyRef=true / formId 以 __share_ref_ 开头的记录，
+  // 那只是「本步骤共享自 XXX 步骤」的提示数据，不是真正可编辑的业务表单；
+  // 当表单渲染会多出一个空 tab，保存时还会按 fd___share_ref_xxx 去建表写脏数据。
+  // 真正的共享表单是 formId 已还原 + shareOnlyRef=false + 带 shareStepId 的普通条目，不受影响。
+  const filtered = cfg.formList.filter(
+    (f: any) =>
+      f &&
+      (f.formId || f.formName) &&
+      f.type !== -1 &&
+      f.type !== '-1' &&
+      f.shareOnlyRef !== true &&
+      !String(f.formId ?? '').startsWith('__share_ref_')
+  );
+  return filtered.map((f: any, idx: number) => {
     // 用 idx 兜底确保唯一，避免 formId 全空时 NTabs name 冲突
-    tabKey: f.formId || f.formName || `__form_${idx}`
-  }));
+    const rawKey = String(f.formId || f.formName || `__form_${idx}`).trim();
+    // 20261110-chenweihua：tabKey 要能区分「同一张表单的不同来源」。
+    // 后端会把共享表单的虚拟 ID 还原成原始 formId，若本步骤又自己绑定了同一张表单，
+    // 只用 formId 会让两个 tab 的 name 相同（NTabs 选中错乱，数据也按 tabKey 串到一起）；
+    // 带 shareStepId 的共享项统一加源步骤前缀。
+    const tabKey = rawKey.startsWith('share_') || !f.shareStepId ? rawKey : `share_${String(f.shareStepId)}_${rawKey}`;
+    return { ...f, tabKey };
+  });
 });
 const activeFormKey = ref<string>('');
 // 20260721-修复：watch 源用可选链 ?? []，避免 formList 计算抛错时 watcher 自身崩。
@@ -715,21 +758,73 @@ const bizFormLoaded = ref(false);
 const loadedInstIds = new Set<string>();
 let loadingPromise: Promise<void> | null = null;
 
+/**
+ * 20261110-chenweihua：多表单（本步骤自有表单 + 共享其他步骤的表单）逐张存各自的数据。
+ *
+ * 为什么不能共用 bizFormData：共享表单只是「引用源步骤的表单定义 + 数据行」，
+ * 和本步骤自有表单是两条独立的物理数据行；共用同一个对象会让两张表单的字段互相串值。
+ * key = tabKey，value = 该表单从物理表读回来的数据。
+ */
+const bizFormDataMap = ref<Record<string, Record<string, any>>>({});
+// 空对象常量：避免 initialValuesFor 每次渲染都造新引用，触发 FormCreateRenderer 的 initial-values watch
+const EMPTY_FORM_DATA: Record<string, any> = markRaw(Object.freeze({}));
+
+/**
+ * 20261110-chenweihua：多表单下每张表单的 FormCreateRenderer 实例（key = tabKey）。
+ *
+ * tab 切换用 display-directive="show:lazy"（首次展示后只切 display，不销毁），
+ * 因此切走再切回来输入不会丢；保存时也必须逐张读，不能只读当前 tab。
+ * 用 Map 而不是模板里的同名 ref：v-for 里的同名 ref 会被 Vue 收成数组，取值容易错位。
+ */
+const formRenderers = new Map<string, any>();
+
+/** 设置 / 清理指定 tab 的渲染器实例（模板里用函数式 ref，卸载时 el 为 null） */
+function setFormRenderer(tabKey: string, instance: any): void {
+  if (instance) formRenderers.set(tabKey, instance);
+  else formRenderers.delete(tabKey);
+}
+
+/**
+ * 20261110-chenweihua：多表单渲染实例的 key。
+ *
+ * FormCreateRenderer 内部用 initialApplied 保证初始值只灌一次；如果切步骤时复用了同一个实例
+ * （同一张表单同时在两个步骤里出现、或本步骤表单与共享表单同 ID），新数据就灌不进去，
+ * 页面会停在上一步的内容。把「步骤 + 表单 + 版本」拼进 key，让不同步骤下的同一张表单各自挂载。
+ */
+function renderKeyFor(form: any): string {
+  const cfg: any = props.profile?.formConfig;
+  return `${cfg?.currentStepId || ''}|${String(form?.tabKey || '')}|${form?.formVersion ?? ''}`;
+}
+
+/**
+ * 20261110-chenweihua：多表单时每张表单自己的初始值。
+ * 单表单仍走 bizFormData（旧的 draft_/物理表合并结果），保持原行为不变。
+ */
+function initialValuesFor(form: any): Record<string, any> {
+  if (formList.value.length <= 1) return bizFormData.value;
+  return bizFormDataMap.value[String(form?.tabKey)] || EMPTY_FORM_DATA;
+}
+
 async function loadBizFormData(): Promise<void> {
   const cfg: any = (props.profile as any)?.formConfig;
   const instId: string | undefined = (props.profile as any)?.instanceId;
-  if (!cfg?.formId || !instId) return;
+  if (!instId) return;
+
+  // 20261110-chenweihua：多表单要逐张取数（每张表单的 formId/formVersion/步骤都可能不同），
+  // 走单表单那条「只认顶层 formId」的链路会把其他表单的数据全部丢掉。
+  // 放在顶层 formId 判断之前：某步骤只共享了其他步骤的表单时，顶层 formId 也可能缺失。
+  if (formList.value.length > 1) {
+    return loadMultiFormData(cfg, instId);
+  }
+
+  if (!cfg?.formId) return;
 
   // 20260724-新增：从 formList 中找真实 formId（处理共享快照的虚拟 formId）
   //   - 流程设计器的共享快照：formId 形如 share_<srcStepId>_<origFormId>
   //   - 后端 form_design 表找不到 share_ 开头的 formId → 反推成 origFormId
-  let realFormId: any = cfg.formId;
-  if (typeof cfg.formId === 'string' && cfg.formId.startsWith('share_')) {
-    const lastUnderscore = cfg.formId.lastIndexOf('_');
-    if (lastUnderscore > 0 && lastUnderscore < cfg.formId.length - 1) {
-      realFormId = cfg.formId.substring(lastUnderscore + 1);
-    }
-  }
+  // 20261110-chenweihua：改用与模板 / 多表单同一套 normalizeRealFormId，
+  // 避免「模板渲染用新规则、取数用 lastIndexOf 旧规则」在源表单 ID 含下划线时解析出两张不同的表。
+  const realFormId: any = normalizeRealFormId(cfg.formId);
 
   // 同一个 instId 不重复加载
   if (loadedInstIds.has(instId)) return;
@@ -805,6 +900,62 @@ async function loadBizFormData(): Promise<void> {
   return loadingPromise;
 }
 
+/**
+ * 20261110-chenweihua：多表单逐张加载业务数据。
+ *
+ * 取数口径与单表单一致，只是把「读哪张表单、读哪一步的数据」下放到每一张：
+ *   - 表单定义：用该表单项自己的 formId / formVersion（共享项后端已还原成原始表单 ID）；
+ *   - 数据行：项上有 shareStepId → 读源步骤的数据行（两步骤共享同一份数据）；否则读当前步骤。
+ * 全部加载完才置 bizFormLoaded，避免半加载状态被后续逻辑当成「已加载」。
+ */
+async function loadMultiFormData(cfg: any, instId: string): Promise<void> {
+  if (loadedInstIds.has(instId)) return;
+  if (loadingPromise) return loadingPromise;
+  loadedInstIds.add(instId);
+
+  loadingPromise = (async () => {
+    await Promise.all(formList.value.map((form: any) => loadOneFormData(form, cfg, instId)));
+    bizFormLoaded.value = true;
+  })().finally(() => {
+    loadingPromise = null;
+  });
+
+  return loadingPromise;
+}
+
+/**
+ * 20261110-chenweihua：加载单张表单的业务数据（多表单场景）。
+ * 单张失败只记 warn，不连累其他表单展示；也不删 loadedInstIds，避免失败时被反复重试打爆接口。
+ */
+async function loadOneFormData(form: any, cfg: any, instId: string): Promise<void> {
+  const realFormId = normalizeRealFormId(form?.formId);
+  if (!realFormId) return;
+
+  // 共享表单：shareStepId 指向源步骤，数据行归属源步骤；自有表单：读当前步骤
+  const stepId = resolveEffectiveStepId({
+    shareStepId: form?.shareStepId,
+    currentStepId: cfg?.currentStepId
+  });
+  const version = parseFormVersion(form?.formVersion);
+
+  try {
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('物理业务表加载超时(5s)')), 5000)
+    );
+    const { data: res, error } = await Promise.race([
+      fetchLoadFormData({ formKey: `fd_${realFormId}`, formVersion: version, instId, stepId }),
+      timeoutPromise
+    ]);
+    if (error) throw error;
+    if (res && typeof res === 'object') {
+      const tabKey = String(form.tabKey);
+      bizFormDataMap.value = { ...bizFormDataMap.value, [tabKey]: res as Record<string, any> };
+    }
+  } catch (e) {
+    console.warn('[FormBody] 表单数据加载失败（不影响其他表单）:', form?.formName || realFormId, e);
+  }
+}
+
 // 监听 profile.instanceId 变化时重新加载（同一个 instId 只加载一次）
 watch(
   () => (props.profile as any)?.instanceId,
@@ -814,6 +965,39 @@ watch(
     }
   },
   { immediate: true }
+);
+
+/**
+ * 20261110-chenweihua：步骤切换 / 表单配置变化时重新取数。
+ *
+ * 同一次流程实例（instId 不变）里点不同步骤，生效步骤和表单清单都会变，
+ * 但上面的 instanceId watch 只认 instId，会一直复用第一次加载的数据 ——
+ * 表现就是「点了另一个步骤，表单还是上一步的（共享表单尤其明显，读的是源步骤的行）」。
+ * 这里用「当前步骤 + 表单清单」作为变化信号，信号变了就清掉加载标记重新取。
+ * 单表单同样受益，不会再多一次请求（信号没变时 watch 不触发）。
+ */
+watch(
+  () => {
+    const cfg: any = (props.profile as any)?.formConfig;
+    const stepKey = cfg?.currentStepId ? String(cfg.currentStepId) : '';
+    const formKey = formList.value.map((f: any) => `${f.tabKey}:${f.formVersion ?? ''}`).join(',');
+    return `${stepKey}|${formKey}`;
+  },
+  async () => {
+    if (!(props.profile as any)?.instanceId) return;
+    // 上一次请求还在飞行中：先等它结束，否则它会把「上一步的数据」写进刚清空的缓存，
+    // 而本步骤的重新加载又被 loadingPromise 挡掉，最终停在上一步的内容
+    if (loadingPromise) {
+      await loadingPromise.catch(() => undefined);
+    }
+    // 清掉「已加载」标记、单表单数据与多表单行缓存，让 loadBizFormData 真正重新取一次。
+    // 单表单也要清 bizFormData：否则新步骤的渲染实例会先挂载上一步的数据（切步骤瞬间显示错值）。
+    loadedInstIds.clear();
+    bizFormData.value = {};
+    bizFormDataMap.value = {};
+    bizFormLoaded.value = false;
+    loadBizFormData();
+  }
 );
 
 /**
@@ -855,7 +1039,10 @@ watch(
     // draftFormData 变化且 bizFormData 已加载 → 跳过（biz 优先）
     if (bizFormLoaded.value) {
       // 真正变化才更新（biz 数据加载完成后）
-      const bizSig = String(biz && Object.keys(biz).sort().join(','));
+      // 20261110-chenweihua：签名必须带值，不能只比 key 集合。
+      // 切换步骤时前后两张表单的字段名往往完全一样、只有值不同，
+      // 只比 key 会判定「没变化」，mergedFormData 就一直停在上一步的数据上。
+      const bizSig = biz && Object.keys(biz).length > 0 ? JSON.stringify(biz) : '';
       if (bizSig === lastBizSig) return; // 没变化，不更新 ref
       lastBizSig = bizSig;
     } else {
@@ -928,13 +1115,34 @@ const VUE_INTERNAL_KEYS_FOR_FORM = new Set([
  *
  * 删除原 DynamicForm 相关逻辑（不再有 savedFormData 累积、resolveActiveDynamicForm、unwrapAny 等兜底路径）。
  */
+/**
+ * 20261110-chenweihua：取当前活动表单对应的渲染器实例。
+ * 多表单用 formRenderers 按 tabKey 取（每个 tab 一个实例），单表单沿用 formCreateRendererRef。
+ */
+function activeRenderer(): any {
+  if (formList.value.length > 1) return formRenderers.get(String(activeFormKey.value)) || null;
+  return formCreateRendererRef.value;
+}
+
+/**
+ * 20261110-chenweihua：取当前活动表单「已加载的初始数据」，作为渲染器数据的兜底。
+ * 多表单下每张表单的已加载数据在 bizFormDataMap 里（共享表单是源步骤的数据）。
+ */
+function activeLoadedData(): Record<string, any> {
+  if (formList.value.length > 1) {
+    return bizFormDataMap.value[String(activeFormKey.value)] || EMPTY_FORM_DATA;
+  }
+  return mergedFormData.value || EMPTY_FORM_DATA;
+}
+
 function readFormData(): Record<string, any> {
   const result: Record<string, any> = {};
 
   // 第 1 路（主）：FormCreateRenderer
-  if (formCreateRendererRef.value && typeof formCreateRendererRef.value.getFormData === 'function') {
+  const renderer = activeRenderer();
+  if (renderer && typeof renderer.getFormData === 'function') {
     try {
-      const fcData = formCreateRendererRef.value.getFormData();
+      const fcData = renderer.getFormData();
       if (fcData && typeof fcData === 'object' && Object.keys(fcData).length > 0) {
         Object.assign(result, fcData);
       }
@@ -943,15 +1151,14 @@ function readFormData(): Record<string, any> {
     }
   }
 
-  // 第 2 路（兜底）：mergedFormData（后端 load 回来的初始值，作为最终兜底）
-  if (mergedFormData.value && typeof mergedFormData.value === 'object') {
-    for (const k of Object.keys(mergedFormData.value)) {
-      if (k.startsWith('__v_')) continue;
-      if (VUE_INTERNAL_KEYS_FOR_FORM.has(k)) continue;
-      // 只有当 result 里没这个 key 时才用 mergedFormData 的值（FormCreateRenderer 用户输入优先）
-      if (!(k in result)) {
-        result[k] = (mergedFormData.value as any)[k];
-      }
+  // 第 2 路（兜底）：已加载的业务数据（用户还没碰过的字段用它补全）
+  const loaded = activeLoadedData();
+  for (const k of Object.keys(loaded)) {
+    if (k.startsWith('__v_')) continue;
+    if (VUE_INTERNAL_KEYS_FOR_FORM.has(k)) continue;
+    // 只有当 result 里没这个 key 时才用已加载的值（FormCreateRenderer 用户输入优先）
+    if (!(k in result)) {
+      result[k] = loaded[k];
     }
   }
 
@@ -967,6 +1174,62 @@ function readFormData(): Record<string, any> {
 // 20260728-调试：去重标记
 let _lastReadSig = '';
 
+/** 多表单保存时的单张表单落库信息（detail.vue 按此逐张调用 saveFormData） */
+interface FormDataEntry {
+  tabKey: string;
+  formId: string;
+  formVersion?: number;
+  currentStepId?: string;
+  shareStepId?: string;
+  data: Record<string, any>;
+}
+
+/**
+ * 20261110-chenweihua：逐张收集所有表单的数据（本步骤自有表单 + 共享其他步骤的表单）。
+ *
+ * 必须逐张保存的原因：流程配置是「每个步骤单独配置」，同一张步骤配置里可以同时有
+ * 自己绑定的表单和共享来的表单，它们在物理业务表里是各自独立的数据行。
+ * 只保存默认表单会让其他表单填的内容直接丢掉。
+ *
+ * 共享表单的数据行属于源步骤：这里把该项自己的 shareStepId 带出去，
+ * 保存时后端按 shareStepId 写源步骤行，等于两个步骤共用同一份数据（不复制）。
+ *
+ * 单表单返回空数组：让 detail.vue 继续走原来的单表单链路（含 draft_ 兜底、诊断上报），
+ * 避免为了多表单把已验证过的单表单路径一起改掉。
+ */
+function readFormDataList(): FormDataEntry[] {
+  const cfg: any = props.profile?.formConfig;
+  const list = formList.value;
+  if (list.length <= 1) return [];
+
+  return list
+    .map((form: any) => ({ form, formId: normalizeRealFormId(form?.formId) }))
+    .filter(item => Boolean(item.formId))
+    .map(({ form, formId }) => {
+      const tabKey = String(form.tabKey);
+      const loaded = bizFormDataMap.value[tabKey] || EMPTY_FORM_DATA;
+      let edited: Record<string, any> = EMPTY_FORM_DATA;
+      const renderer = formRenderers.get(tabKey);
+      if (renderer && typeof renderer.getFormData === 'function') {
+        try {
+          edited = (renderer.getFormData() as Record<string, any>) || EMPTY_FORM_DATA;
+        } catch (e) {
+          // 单张渲染器异常时退回已加载数据，不影响其他表单保存
+          console.warn('[FormBody] readFormDataList 读取表单失败:', tabKey, e);
+        }
+      }
+      return {
+        tabKey,
+        formId,
+        formVersion: parseFormVersion(form.formVersion),
+        currentStepId: resolveEffectiveStepId({ currentStepId: cfg?.currentStepId }),
+        shareStepId: form?.shareStepId ? String(form.shareStepId).trim() || undefined : undefined,
+        // 用户编辑优先（有渲染器时），没渲染过的字段用已加载的数据补全
+        data: { ...loaded, ...edited }
+      };
+    });
+}
+
 /** 暴露给父组件的方法（供 detail.vue 的 savedraft 调用） */
 defineExpose({
   /**
@@ -974,7 +1237,12 @@ defineExpose({
    * detail.vue savedraft() 通过 formBodyRef.value?.getFormData() 调用。
    * 返回值是普通 JS 对象，可直接 JSON.stringify，无需再解 Proxy。
    */
-  getFormData: () => readFormData()
+  getFormData: () => readFormData(),
+  /**
+   * 20261110-chenweihua：获取全部表单数据（仅多表单有值，单表单返回空数组）。
+   * 每项自带 formId/formVersion/currentStepId/shareStepId，父组件据此逐张落库。
+   */
+  getFormDataList: () => readFormDataList()
 });
 </script>
 
@@ -996,9 +1264,11 @@ defineExpose({
           -->
           <NTabs
             v-model:value="activeFormKey"
-            :class="['wf-form-tabs', { 'wf-form-tabs--no-title': !pcFormTitleShowFlag }]"
+            class="wf-form-tabs"
+            :class="[{ 'wf-form-tabs--no-title': !pcFormTitleShowFlag }]"
             type="line"
             animated
+            display-directive="show:lazy"
           >
             <NTabPane
               v-for="form in formList ?? []"
@@ -1006,18 +1276,21 @@ defineExpose({
               :name="form.tabKey"
               :tab="form.formName || form.formId"
             >
+              <!--
+                20261110-chenweihua：同一配置里可能同时有「本步骤自己的表单」和「共享其他步骤的表单」，
+                它们都是本步骤的表单，必须全部可渲染、可编辑。
+                  - 每个 tab 一个独立实例（函数式 ref 存 Map），保存时逐张读取，否则只保存当前 tab；
+                  - initial-values 按 tab 各给各的：共享表单显示的是源步骤的数据，不能和自有表单共用一个对象。
+              -->
               <FormCreateRenderer
-                v-if="form.tabKey === activeFormKey && form.formId"
-                ref="formCreateRendererRef"
-                :form-id="
-                  String(form.formId)
-                    .replace(/^fd_/, '')
-                    .replace(/^share_.*?_/, '')
-                "
+                v-if="normalizeRealFormId(form.formId)"
+                :key="renderKeyFor(form)"
+                :ref="el => setFormRenderer(String(form.tabKey), el)"
+                :form-id="normalizeRealFormId(form.formId)"
                 :form-version="form.formVersion"
                 :rules="form.rules || (form.formConfig && (form.formConfig as any).rules)"
                 :options="form.options || (form.formConfig && (form.formConfig as any).options)"
-                :initial-values="bizFormData"
+                :initial-values="initialValuesFor(form)"
                 :read-only="readOnly || holdUpStatus === 1"
               />
             </NTabPane>
@@ -1047,7 +1320,8 @@ defineExpose({
               (profile?.formConfig?.formType !== 'system' || !safeFormUrl(profile.formConfig.formUrl))
             "
             ref="formCreateRendererRef"
-            :form-id="String(profile.formConfig.formId).replace(/^fd_/, '')"
+            :key="`${profile?.formConfig?.currentStepId || ''}|${normalizeRealFormId(profile.formConfig.formId)}|${profile.formConfig.formVersion ?? ''}`"
+            :form-id="normalizeRealFormId(profile.formConfig.formId)"
             :form-version="profile.formConfig.formVersion"
             :rules="(profile.formConfig as any).rules"
             :options="(profile.formConfig as any).options"

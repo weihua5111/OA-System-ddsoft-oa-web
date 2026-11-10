@@ -256,7 +256,7 @@ const opinionStyle = computed(() => {
  */
 const pcFormTitleShowFlag = computed(() => {
   const cfg: any = (profile.value as any)?.formConfig;
-  if (!cfg || !Object.prototype.hasOwnProperty.call(cfg, 'formTitleDisplay')) {
+  if (!cfg || !Object.hasOwn(cfg, 'formTitleDisplay')) {
     return profile.value?.pcFormTitleShowFlag !== false;
   }
   return Array.isArray(cfg.formTitleDisplay) && cfg.formTitleDisplay.includes('PC');
@@ -297,7 +297,20 @@ const allowBackupOpinion = computed(() => {
 });
 
 // 20260723-新增：FormBody 组件 ref，供 savedraft() 获取表单数据
-const formBodyRef = ref<{ getFormData: () => Record<string, any> } | null>(null);
+// 20261110-chenweihua：多表单（本步骤自有表单 + 共享其他步骤的表单）需要逐张取数，新增 getFormDataList；
+// getFormData 保留给单表单路径与 draft_ 变量兜底。
+type FormDataEntry = {
+  tabKey: string;
+  formId: string;
+  formVersion?: number;
+  currentStepId?: string;
+  shareStepId?: string;
+  data: Record<string, any>;
+};
+const formBodyRef = ref<{
+  getFormData: () => Record<string, any>;
+  getFormDataList?: () => FormDataEntry[];
+} | null>(null);
 
 // ============================================================
 // 20260723-新增：操作日志 diff 追踪
@@ -1590,6 +1603,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     // 设计：FormBody.getFormData() 返回 FormCreateRenderer.api.formData 的解包结果（form-create 内部状态），
     //      是干净的普通 JS 对象，可直接 JSON.stringify，零响应式污染风险。
     const latestFormData = formBodyRef.value?.getFormData?.() ?? {};
+    // 20261110-chenweihua：多表单时逐张取数；单表单返回空数组，继续走下面的原链路
+    const formDataEntryList: FormDataEntry[] = formBodyRef.value?.getFormDataList?.() ?? [];
     let formDataJson: string;
 
     // 20260723-新增：解析 formKey + formVersion，调用 fetchSaveFormData 写物理业务表
@@ -1608,7 +1623,15 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
       console.error('[savedraft] ❌ latestFormData 为 null/undefined，可能是 form-create 未挂载');
       throw new Error('未读取到表单数据，暂存失败。请刷新页面重试。');
     }
-    const finalFormData = latestFormData;
+    // 20261110-chenweihua：多表单时把各张表单的数据合并成一份，供 draft_ 变量与日志 diff 使用。
+    // 物理表仍按表单逐张写（见下方 saveTargets），合并只影响 Flowable 变量兜底与变更对比。
+    const finalFormData =
+      formDataEntryList.length > 0
+        ? formDataEntryList.reduce(
+            (acc: Record<string, any>, entry) => Object.assign(acc, entry.data || {}),
+            {} as Record<string, any>
+          )
+        : latestFormData;
 
     try {
       formDataJson = JSON.stringify(finalFormData ?? {});
@@ -1648,31 +1671,57 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     // 之前 "if (Object.keys(latestFormData).length > 0)" 的判断导致：
     //   - 自动保存只走 saveDraftCallback 写草稿表 → 物理表里没数据 → 刷新后表单空白
     //   - 手动暂存时若 FormCreateRenderer.api.formData 为空（v-if 切换/初次挂载）→ 不写物理表
+    // 20261110-chenweihua：确定本次要落库的表单清单。
+    // 同一张步骤配置里可以同时有「本步骤自己的表单」和「共享其他步骤的表单」，
+    // 它们在物理业务表里是各自独立的数据行，必须逐张保存：
+    //   - 自有表单：写 (inst_id, currentStepId) 行；
+    //   - 共享表单：shareStepId 非空 → 后端写 (inst_id, shareStepId) 行，两步骤共用同一份数据（不复制）。
+    // 只保存默认表单会让其他表单（尤其共享进来的）填了什么都不会落库。
+    const saveTargets =
+      formDataEntryList.length > 0
+        ? formDataEntryList.map(entry => ({
+            formKey: `fd_${entry.formId}`,
+            formVersion: Number(entry.formVersion ?? 1),
+            currentStepId: entry.currentStepId || formKeyResolved.currentStepId,
+            shareStepId: entry.shareStepId,
+            formData: entry.data || {}
+          }))
+        : formKeyResolved.formKey
+          ? [
+              {
+                formKey: formKeyResolved.formKey,
+                formVersion: Number(formKeyResolved.formVersion ?? 1),
+                currentStepId: formKeyResolved.currentStepId,
+                shareStepId: formKeyResolved.shareStepId,
+                formData: finalFormData || {}
+              }
+            ]
+          : [];
+
     let formSaved = false;
-    if (formKeyResolved.formKey) {
+    for (const target of saveTargets) {
       try {
         // 20260801-诊断记录：暂存请求（落控制台，页面不渲染）
         diagSaveReq.value = {
           url: '/workflow/formdata/save',
           instId: instanceId.value,
-          currentStepId: formKeyResolved.currentStepId || null,
-          shareStepId: formKeyResolved.shareStepId || null,
-          formKey: formKeyResolved.formKey,
-          // 20260801-强制转为 number（万一 resolveFormKeyForBiz 返回 undefined，前端 axios 会丢字段）
-          formVersion: Number(formKeyResolved.formVersion ?? 1),
+          currentStepId: target.currentStepId || null,
+          shareStepId: target.shareStepId || null,
+          formKey: target.formKey,
+          formVersion: target.formVersion,
           isDraft: true,
-          fieldCount: Object.keys(finalFormData || {}).length
+          fieldCount: Object.keys(target.formData || {}).length
         };
         const saveBizRes = await fetchSaveFormData({
           instId: instanceId.value,
           procId: (profile.value as any)?.definitionId || '',
           procKey: (profile.value as any)?.definitionKey || '',
           taskId: taskId.value || '',
-          currentStepId: formKeyResolved.currentStepId,
-          shareStepId: formKeyResolved.shareStepId,
-          formKey: formKeyResolved.formKey,
-          formVersion: Number(formKeyResolved.formVersion ?? 1),
-          formData: finalFormData || {},
+          currentStepId: target.currentStepId,
+          shareStepId: target.shareStepId,
+          formKey: target.formKey,
+          formVersion: target.formVersion,
+          formData: target.formData || {},
           isDraft: true,
           operator: ''
         });
@@ -1715,11 +1764,11 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           throw new Error(errMsg);
         }
         formSaved = true;
-        const mode = saveBizRes.sharedMode ? '共享' : '独立';
         if (!opts.silent) {
+          const mode = saveBizRes.sharedMode ? '共享' : '独立';
           const effId = saveBizRes.effectiveStepId;
           message.success(
-            `表单已保存到物理业务表 (${mode} → ${effId === '' || effId == null ? `(空=${JSON.stringify(effId)})` : effId}, 共 ${Object.keys(finalFormData || {}).length} 个字段)`
+            `表单已保存到物理业务表 (${mode} → ${effId === '' || effId == null ? `(空=${JSON.stringify(effId)})` : effId}, 共 ${Object.keys(target.formData || {}).length} 个字段)`
           );
         }
       } catch (e: any) {
@@ -1727,7 +1776,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
         console.error('[savedraft] ❌ 表单保存异常:', e);
         throw new Error(`暂存失败: ${e?.message || '未知错误'}`);
       }
-    } else {
+    }
+    if (saveTargets.length === 0) {
       // 没拿到 formKey：要么 profile.formConfig 缺失，要么流程没关联表单
       console.warn('[savedraft] ⚠ 拿不到 formKey，跳过物理表写入（仅写草稿表）。请检查流程是否关联了表单');
     }
