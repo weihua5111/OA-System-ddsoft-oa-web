@@ -444,7 +444,13 @@ defineExpose({
     @update:show="(val: boolean) => emit('update:visible', val)"
     @close="handleClose"
   >
-    <NDrawerContent :title="drawerTitle" :native-scrollbar="false" closable>
+    <!-- 20261110-chenweihua：抽屉正文内边距统一为上下 6px、左右 12px（与详情页其它卡片一致） -->
+    <NDrawerContent
+      :title="drawerTitle"
+      :native-scrollbar="false"
+      :body-content-style="{ padding: '6px 12px' }"
+      closable
+    >
       <template #header>
         <div class="drawer-header">
           <NIcon aria-hidden="true"><TimeOutline /></NIcon>
@@ -499,7 +505,8 @@ defineExpose({
                 <!-- 操作人信息 -->
                 <div v-if="item.createBy || item.userName" class="log-meta">
                   <NTag v-if="item.bold" type="warning" size="small">节点事件</NTag>
-                  <span class="log-creator">{{ item.userName || item.createBy }}</span>
+                  <!-- 20261110-chenweihua：显式标注"操作人"，避免只看到一串用户名/编号时不知其含义 -->
+                  <span class="log-creator">操作人：{{ item.userName || item.createBy }}</span>
                 </div>
               </div>
             </NTimelineItem>
@@ -528,13 +535,15 @@ defineExpose({
 }
 
 .log-container {
-  padding: 8px 0;
+  /* 20261110-chenweihua：内边距统一交给 NDrawerContent 的 body-content-style（6px 12px），
+     这里不再叠加，否则实际留白会比设定值大一截 */
+  padding: 0;
   min-height: 300px;
 }
 
 /* 时间线样式 */
 .custom-timeline {
-  padding-left: 8px;
+  padding-left: 0;
 }
 
 :deep(.n-timeline-item) {
@@ -543,6 +552,41 @@ defineExpose({
 
 :deep(.n-timeline-item-content) {
   padding-bottom: 0;
+}
+
+/*
+ * 20261110-chenweihua：时间挪到日志卡片左侧。
+ * Naive UI 的 NTimelineItem 固定把 time 渲染在 content 之后的 __meta 里（视觉上在内容下方），
+ * 这里用 flex + order 重排：标题独占一行，第二行左边是时间、右边是卡片。
+ */
+:deep(.n-timeline-item-content) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+:deep(.n-timeline-item-content__title) {
+  order: 0;
+  flex: 0 0 100%;
+  margin-bottom: 4px;
+}
+
+:deep(.n-timeline-item-content__meta) {
+  order: 1;
+  flex: 0 0 132px;
+  margin: 0;
+  padding: 8px 8px 0 0;
+  font-size: 12px;
+  color: #8c8c8c;
+  text-align: left;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+:deep(.n-timeline-item-content__content) {
+  order: 2;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 /* 虚线时间线 */

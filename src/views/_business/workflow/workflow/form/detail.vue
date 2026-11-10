@@ -1916,8 +1916,9 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           // 20260729-把 userName/operator 也存到 extraData 中，后端日志面板展示需要
           userName: user.userName,
           userId: user.userId,
-          // 20260729-把当前审批结果数字也存进去（1=同意 2=不同意），方便前端日志面板展示
-          approvalResult: approvalAfter || undefined,
+          // 20261110-chenweihua：这里不要再写 approvalResult 字段。
+          // extraDataObj.approvalResult 是 {before/after/beforeLabel/afterLabel} 对象，
+          // 旧代码在后面又覆盖成字符串（或 undefined），日志面板的"审批结果"详情块因此永远渲染不出来。
           // 日志源（手动/自动）也存到 extraData 中，前端 panel 渲染可读
           saveSource
         })
@@ -2095,19 +2096,33 @@ async function submitstp(isRuleJump: boolean) {
       const user = getCurrentUser();
       // 20260731-区分：自由提交（isRuleJump=false）记 FREE_SUBMIT，普通提交记 SUBMIT
       const logOperateType = ruleJumpFlag.value ? 'SUBMIT' : 'FREE_SUBMIT';
+      // 20261110-chenweihua：意见的完整内容写进日志正文（只出现一次），
+      // 旧实现截前 50 字且 extraData 里又存了一份，既看不全也重复。
+      const submitOpinionPlain = (opinionTxt.value || '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .trim();
+      const submitApproval = approvalResultVals.value[0] ? Number(approvalResultVals.value[0]) : null;
+      const submitApprovalLabel = submitApproval === 1 ? '同意' : submitApproval === 2 ? '不同意' : '';
       await fetchAddInstOperateLog({
         instId: instanceId.value,
         stepId: curClickStepId.value || stepId.value,
         taskId: taskId.value,
         operateType: logOperateType,
-        content: `[${ruleJumpFlag.value ? '提交' : '自由提交'}] 审批意见：${(opinionTxt.value || '').substring(0, 50)}`,
-        opinion: opinionTxt.value || undefined,
-        approvalResult: (approvalResultVals.value[0] ? String(Number(approvalResultVals.value[0])) : undefined) as any,
+        content: `[${ruleJumpFlag.value ? '提交' : '自由提交'}]${
+          submitOpinionPlain ? ` 审批意见：${submitOpinionPlain}` : ' 审批意见：（未填写）'
+        }`,
+        opinion: submitOpinionPlain || undefined,
+        approvalResult: (submitApproval != null ? String(submitApproval) : undefined) as any,
         userId: user.userId,
         userName: user.userName,
         extraData: JSON.stringify({
-          opinion: opinionTxt.value || '',
-          approvalResult: approvalResultVals.value[0] ? Number(approvalResultVals.value[0]) : null,
+          approvalResult: {
+            before: '',
+            after: submitApproval != null ? String(submitApproval) : '',
+            beforeLabel: '',
+            afterLabel: submitApprovalLabel
+          },
           ruleJumpFlag: ruleJumpFlag.value
         })
       } as any);
@@ -2517,6 +2532,26 @@ async function changeUrgency() {
 // ============================================================
 // 折叠菜单调度
 // ============================================================
+/**
+ * 20261110-chenweihua：按钮中文名映射，用于点击审计日志。
+ * 未列出的 key（procImage=流程图、instLog=操作日志）已经在各自函数里写过点击日志，
+ * 不再重复记录，避免同一次点击出现两条一模一样的日志。
+ */
+const BUTTON_CLICK_LABELS: Record<string, string> = {
+  print: '打印',
+  saveDraft: '暂存',
+  submit: '提交',
+  addTempSignUser: '临时加签',
+  sendBack: '退回',
+  copyTo: '抄送',
+  holdUp: '挂起/取消挂起',
+  freeSubmit: '自由提交',
+  instEnd: '结束流程',
+  instInfo: '流程信息',
+  entrust: '委托',
+  withdraw: '撤回'
+};
+
 const buttonDispatch: Record<string, () => void> = {
   print,
   saveDraft: () => savedraft(),
@@ -2552,6 +2587,14 @@ function dispatchButton(key: string) {
     return;
   }
   const fn = buttonDispatch[key];
+  // 20261110-chenweihua：按钮点击审计。顶栏所有按钮都从 dispatchButton 进来，
+  // 这里统一补一条点击日志，保证"点了什么"有据可查（哪怕后续请求失败或用户取消弹窗）。
+  // procImage / instLog 自身已写过点击日志，跳过以免同一次点击出现两条。
+  if (BUTTON_CLICK_LABELS[key]) {
+    recordOperationLog('BUTTON_CLICK', `点击按钮：${BUTTON_CLICK_LABELS[key]}`, { button: key }).catch(e =>
+      console.warn('[detail] 按钮点击日志记录失败:', e)
+    );
+  }
   if (fn) {
     fn();
   } else {
@@ -2921,14 +2964,29 @@ async function submitopi() {
     });
     message.success('意见已提交');
     // 20260731-追加：记录提交意见日志
+    // 20261110-chenweihua：日志里必须能看到「这一次提交的完整意见内容」（只显示一次）。
+    // 旧实现只截前 50 字，而 opinion 参数在 content 非空时不会被落库，等于详情全丢。
+    // 这里把去标签后的纯文本完整写进 content，extraData 只保留附件/审批结果，避免同一段意见出现两遍。
+    const opinionPlain = (opinionTxt.value || '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .trim();
+    const opinionFileNames = (opiattaches.value || []).map((f: any) => f.name).filter(Boolean);
+    const approvalLabel = approvalCsv === '1' ? '同意' : approvalCsv === '2' ? '不同意' : approvalCsv || '';
     await recordOperationLog(
       'SUBMIT_OPINION',
-      `提交意见：${(opinionTxt.value || '').substring(0, 50)}`,
+      `提交意见：${opinionPlain}${opinionFileNames.length ? `（附件：${opinionFileNames.join('、')}）` : ''}`,
       {
-        approvalResult: approvalCsv,
-        attachmentCount: opiattaches.value?.length || 0
+        // 形状必须与 ProcessInstOperateLog 的 extraData 渲染器一致，否则详情块渲染不出来
+        attachments: opinionFileNames.map(name => ({ name, before: null, after: name })),
+        approvalResult: {
+          before: '',
+          after: approvalCsv || '',
+          beforeLabel: '',
+          afterLabel: approvalLabel
+        }
       },
-      opinionTxt.value,
+      opinionPlain || undefined,
       approvalResultVals.value?.[0] ? Number(approvalResultVals.value[0]) : undefined
     );
     opinionTxt.value = '';
@@ -3328,6 +3386,7 @@ const isTopOrBottom = computed(() => {
 
 // 步骤点击：去掉 clickFlag 限制，所有步骤都可点（clickFlag 语义改为"点击时额外处理"而非"禁止点击"）
 function handleStepClick(idx: number, step: FlowStep) {
+  const prevStepIdForLog = curClickStepId.value;
   activeStepIdx.value = idx;
   const defId = step.stepDefinitionId || step.id;
   curClickStepId.value = defId;
@@ -3337,6 +3396,15 @@ function handleStepClick(idx: number, step: FlowStep) {
   approvalResultVals.value = [];
   opiattaches.value = [];
   splicingList.value = [];
+  // 20261110-chenweihua：步骤条点击审计。切换到了别的步骤才记一条，
+  // 反复点当前步骤不重复刷日志；这也是日志里"点了步骤条"的唯一入口（旧实现只在 stepchg 里记，点击根本不走那里）。
+  if (defId && defId !== prevStepIdForLog) {
+    recordOperationLog('STEP_CLICK', `点击步骤：${step.stepName || defId}`, {
+      fromStepId: prevStepIdForLog || '',
+      toStepId: defId,
+      stepIndex: idx
+    }).catch(e => console.warn('[handleStepClick] 记录步骤点击日志失败:', e));
+  }
   // 20260728-新增：重新拉取 profile，使 formConfig/funList/各 flag 切换为被点击 step 的配置
   // 走纯前端内存变量（不写 URL query、不持久化），刷新页面后无 activeStepId 会回到默认 curStepId
   Promise.all([loadProfile(), loadOpinions(), loadAttachments(), loadRelatedData()]);
@@ -3433,7 +3501,7 @@ function onFoldedButtonSelect(key: string) {
         v-if="profile"
         :bordered="false"
         class="wf-detail-topbar"
-        :content-style="{ padding: '16px 20px' }"
+        :content-style="{ padding: '8px 12px' }"
         :style="{ borderRadius: headRadius, marginBottom: '10px' }"
       >
         <!-- 同一行：左侧标题/信息区 + 右侧按钮区 -->
@@ -3968,7 +4036,7 @@ function onFoldedButtonSelect(key: string) {
               width: flowWidthStyle,
               margin: flowWidthStyle === '100%' ? '0' : '0 auto'
             }"
-            :content-style="{ padding: '12px 20px' }"
+            :content-style="{ padding: '6px 12px' }"
           >
             <!-- ============== 样式一：NSteps 原生横向步骤条（圆形节点+连线+步骤名） ============== -->
             <div v-if="pcStepShowStyle === 1 && steps.length > 0" class="wf-steps-naive">
@@ -4180,7 +4248,7 @@ function onFoldedButtonSelect(key: string) {
               width: flowWidthStyle,
               margin: flowWidthStyle === '100%' ? '0' : '0 auto'
             }"
-            :content-style="{ padding: '12px 20px' }"
+            :content-style="{ padding: '6px 12px' }"
           >
             <!-- ============== 样式一：NSteps 原生横向步骤条（圆形节点+连线+步骤名） ============== -->
             <div v-if="pcStepShowStyle === 1 && steps.length > 0" class="wf-steps-naive">

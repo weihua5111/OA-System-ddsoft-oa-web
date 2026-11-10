@@ -1541,7 +1541,7 @@ defineExpose({
           <Icon :icon="opinionListUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
-      <div v-if="opinionListUnfold" class="wf-padten">
+      <div v-if="opinionListUnfold" class="wf-padten wf-padten--opi-list">
         <!-- 20261110-chenweihua：外层的 showOpinionListSection 已保证列表非空，"暂无意见"空态不再需要 -->
         <div v-for="opi in safeOpinionList" :key="opi.id" class="wf-opi-item">
           <div class="wf-opi-header">
@@ -1633,7 +1633,7 @@ defineExpose({
           <Icon :icon="opinionEditUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
-      <div v-if="opinionEditUnfold" class="wf-padten">
+      <div v-if="opinionEditUnfold" class="wf-padten wf-padten--opi-edit">
         <!--
  20260729-改造：意见输入框改用 RichTextEditor（基于 Tiptap 的富文本编辑器），
              支持粗体/斜体/标题/列表/链接/图片/表格/高亮/对齐等格式。
@@ -1790,11 +1790,23 @@ defineExpose({
 .wf-frmbody {
   background: rgb(var(--container-bg-color));
   border-radius: 6px;
-  padding: 10px 20px;
+  /* 20261110-chenweihua：上下 8px、左右 12px，与顶部信息卡片/步骤条卡片保持同一套间距 */
+  padding: 8px 12px;
 }
 
 .wf-form-area {
-  padding: 10px 0;
+  /* 20261110-chenweihua：表单区域自身不再加纵向留白，留白统一由外层 .wf-frmbody 控制 */
+  padding: 0;
+}
+
+/* 20261110-chenweihua：意见列表容器（.wf-body 第 4 个块）——上下不留白，左右 12px */
+.wf-padten--opi-list {
+  padding: 0 12px;
+}
+
+/* 20261110-chenweihua：意见编辑区容器（.wf-body 第 5 个块）——四周 6px */
+.wf-padten--opi-edit {
+  padding: 6px;
 }
 
 /* 20261110-chenweihua：多表单时 tab 条即表单标题栏；未勾选 PC 时只隐藏头部，表单内容照常渲染 */
