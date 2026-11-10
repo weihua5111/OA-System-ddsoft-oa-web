@@ -1891,8 +1891,19 @@ defineExpose({
   border-bottom: 1px solid #f3f4f6;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  /* 20261111-chenweihua：附件项强制单行，文件名过长时省略，操作按钮始终留在右侧 */
+  flex-wrap: nowrap;
   gap: 12px;
+}
+
+/* 20261111-chenweihua：文件名占据剩余宽度并在超长时省略，保证整项只占一行 */
+.wf-att-item > a:first-child {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .wf-att-action {

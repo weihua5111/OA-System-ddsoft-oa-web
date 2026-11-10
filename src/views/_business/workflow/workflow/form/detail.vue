@@ -4818,6 +4818,17 @@ function onFoldedButtonSelect(key: string) {
   width: 100%;
 }
 
+/* 20261111-chenweihua：步骤条节点圆圈 28px → 25px，序号字号同步收小，避免圆圈内拥挤 */
+.wf-steps-bar :deep(.n-steps) {
+  --n-indicator-size: 25px;
+}
+
+.wf-steps-bar :deep(.n-step-indicator) {
+  width: 25px;
+  height: 25px;
+  font-size: 12px;
+}
+
 .wf-steps-horizontal {
   display: flex;
   align-items: stretch;
