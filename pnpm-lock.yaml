@@ -123,6 +123,9 @@ importers:
       '@smallwei/avue':
         specifier: ^3.9.4
         version: 3.9.4(@element-plus/icons-vue@2.3.2(vue@3.5.42(typescript@5.9.3)))(element-plus@2.14.5(vue@3.5.42(typescript@5.9.3)))(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-gantt':
+        specifier: ^2.8.2
+        version: 2.8.2(vue@3.5.42(typescript@5.9.3))
       '@tiptap/extension-highlight':
         specifier: ^3.32.0
         version: 3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))
@@ -2457,6 +2460,85 @@ packages:
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
+  '@svar-ui/core-locales@2.6.1':
+    resolution: {integrity: sha512-18xu7qn8Bxwi2EHguVV3Xya5kS+A+6Gnuo2wl55dofp9y948iZ5z7HIRh1+Mj1BgzbdVt6+B04JOCDMLJXyjtg==}
+
+  '@svar-ui/editor-locales@2.7.0':
+    resolution: {integrity: sha512-Bp3yK6zoUC21ejfbzPclWJylICHrXVhvy/ebXrOJ3rvhEvX1C1lmqe/1rEXqZi4ETUY7/q5AoLRjLgDiTTrw7Q==}
+
+  '@svar-ui/gantt-data-provider@2.8.2':
+    resolution: {integrity: sha512-1Q2fXOt/KprlshHDjCq5yV8M9cvhGMDSP3wZklH33FCRyb4TXWb4EPzgRSoVzf+jNk9tue9eV7osVFSH+DtNTA==}
+
+  '@svar-ui/gantt-locales@2.8.2':
+    resolution: {integrity: sha512-f95G68E5mbaYRkHV3zz6IMVxuaxvB7fIlA9pqRGNLBHPyvl2tmXVKqkfhWT8vZGKQYzehWyqErdPQaBnzwftyQ==}
+
+  '@svar-ui/gantt-store@2.8.2':
+    resolution: {integrity: sha512-F3YwQ4RXPMxIZXzA1CYWiL3GhrB4MXA70jrTF3GYWDw3RtnxZN5cy9vukgVhRww6PmoABhkvU+y4weH/Lto/lQ==}
+
+  '@svar-ui/grid-data-provider@2.7.5':
+    resolution: {integrity: sha512-cYf6Vi+cAVhZBkVeKFFIDXmMaLKqyzKPzup3H2v13kIB7R2B3yq/UmfkewFx58VKxzObnnt3T6VFx7JTB6pUDQ==}
+
+  '@svar-ui/grid-locales@2.7.5':
+    resolution: {integrity: sha512-iqV49UxVOSwN+Va7VRYY6wiYrT7C1zwGPWSKdthkydXUcHbxxwkzwvgPUxcBgooN0tUANS03TMfqCX7tSMuD6w==}
+
+  '@svar-ui/grid-store@2.7.5':
+    resolution: {integrity: sha512-0tjK8P6WZcSPPnczoG/uc4nF6qLjf0y/fKyvo/KhsBD4CUmZUAZNpdsX0a78LVKTGiEsxwqhf0jk3GrQJxPj5Q==}
+
+  '@svar-ui/lib-data-provider@1.7.4':
+    resolution: {integrity: sha512-aDNMqd4kKK7aGTkF6F2zrjchaE3cjVKAYNCzm2fsLXKiGLn6gpxUAXGgsEuPrgop5wvOfJVJGr7cO/3dEsdHpA==}
+
+  '@svar-ui/lib-dom@0.12.1':
+    resolution: {integrity: sha512-srvDleQqR6stBBDijCgzDHMFTTffI6sv3XCpNPKmurrnE83L1MDNqezqg6j3+0dUVPd4AAEGOez2DvK6byblTQ==}
+
+  '@svar-ui/lib-dom@0.14.0':
+    resolution: {integrity: sha512-9uao5ebcQmuW0RoMu1LCesPsZ7i6G3xIvYAQzX/aeg662Yy/ETsNVy1pXoSa2q5v6ccAMjVxFrFCYReK7fzaJQ==}
+
+  '@svar-ui/lib-state@1.10.1':
+    resolution: {integrity: sha512-Gdxm1F0dv6jhy5SM473spM9TX8qH8ZycTRggawHpJikdSME3FN7v6b+ER202PjGB4VnWWlqFRHZqkVWsSyZ8Wg==}
+
+  '@svar-ui/lib-state@1.9.7':
+    resolution: {integrity: sha512-nxRdk+54m1RJjGT2yDH7NjxAM5KECxA39kdTZezEIj1ixykyefssB9BrgxKy2jIseYxJMtd6lPZvQ3SZXuvn2g==}
+
+  '@svar-ui/lib-vue@1.1.0':
+    resolution: {integrity: sha512-fv+2jpCGKWSUlB8cVuipHV6IgngxvA8bjnqMOd9klJAQ+JaV+mOl0oV6UoR7MrLBJ03WD3g7uK+jR5c85+ByCw==}
+    peerDependencies:
+      vue: ^3.5.29
+
+  '@svar-ui/lib-vue@1.1.1':
+    resolution: {integrity: sha512-GFKWv1DPnA01fvFKLWwAaNspM96pqTy3ex1M9QD7ireWVr1wWSvXt9U5mmTPRZS35HwIqkIpE1EB0G/YPWiEwg==}
+    peerDependencies:
+      vue: ^3.5.29
+
+  '@svar-ui/vue-core@2.6.1':
+    resolution: {integrity: sha512-qeggqt6V2ptCB5Iu9FiMKi+aQRnsDmqlApDN0iIQuubZoDL7tte50txDuQnZlNVpKDdM/9gmDO0SyTKtJeyKww==}
+    peerDependencies:
+      vue: ^3.0.0
+
+  '@svar-ui/vue-editor@2.7.0':
+    resolution: {integrity: sha512-RBfjH8TreBHrcNxXaH8RxV2cC/0+Is7/zB3VCMrTfPxc3YTSRaXIzxYJ/nAZ2Ncsg8xwtnzK/76xduCtdlsMlw==}
+    peerDependencies:
+      vue: ^3.0.0
+
+  '@svar-ui/vue-gantt@2.8.2':
+    resolution: {integrity: sha512-EoWYyWJE8HryuJOQyhlc0LEq4McllGuBsqJf0lqc//UjCKPpUDcTYTM74ujvyDt/LWXXTsvJtYrh9youhwyQGg==}
+    peerDependencies:
+      vue: ^3.0.0
+
+  '@svar-ui/vue-grid@2.7.6':
+    resolution: {integrity: sha512-aa1yQgBLbRRPSWhSAFKBOsbjjp5BuPMDRNa5qBC1DIQLotRkgZZ5Nvi/7MZY9wJ9MmAm1wsv3dALH2bkXI4GNQ==}
+    peerDependencies:
+      vue: ^3.0.0
+
+  '@svar-ui/vue-menu@2.6.1':
+    resolution: {integrity: sha512-vhgj1i0oJz8mLytUW3VqQbA3Yu5HwwJPZ71Udmr4te3GHBkG1o8iODDC5NzqoOIkP0Ik1HRY8LvDWn4nJdznRQ==}
+    peerDependencies:
+      vue: ^3.0.0
+
+  '@svar-ui/vue-toolbar@2.6.1':
+    resolution: {integrity: sha512-r/vE2RJkpRj6SMN8IcggfPwGlU2lIVORqLLNbVyejd7U+ZoGZIbI745F+KUqCGFEcYyUFePxAT0Nbb/y8owS9w==}
+    peerDependencies:
+      vue: ^3.0.0
 
   '@sveltejs/acorn-typescript@1.0.10':
     resolution: {integrity: sha512-4WfKk68eTih+MiJD4fSbxN7E8kVBmTMPWHUPYjvl2N0rMs53YLTT8/YjKU5Dtnz5LqDjl7LEw4U7lXR2W3J5WA==}
@@ -4873,6 +4955,9 @@ packages:
     resolution: {integrity: sha512-sg8HqoTEulcbbbVXeg84u5UnlsQa8GS5QXMqjjYIhS4abEVVKIUwe0/l/UhrZdKaL/W5eWZNlbTeEIiOXTcsBQ==}
     peerDependencies:
       date-fns: ^3.0.0 || ^4.0.0
+
+  date-fns@3.6.0:
+    resolution: {integrity: sha512-fRHTG8g/Gif+kSh50gaGEdToemgfj74aRX3swtiouboip5JDLAyDE9F11nHMIcvOaXeOC6D7SpNhi7uFyB7Uww==}
 
   date-fns@4.1.0:
     resolution: {integrity: sha512-Ukq0owbQXxa/U3EGtsdVBkR1w7KOQ5gIBqdH2hkvknzZPYvBxb/aa6E8L7tmjFtkwZBu3UXBbjIgPo/Ez4xaNg==}
@@ -11430,6 +11515,115 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
+  '@svar-ui/core-locales@2.6.1': {}
+
+  '@svar-ui/editor-locales@2.7.0': {}
+
+  '@svar-ui/gantt-data-provider@2.8.2':
+    dependencies:
+      '@svar-ui/lib-data-provider': 1.7.4
+
+  '@svar-ui/gantt-locales@2.8.2': {}
+
+  '@svar-ui/gantt-store@2.8.2':
+    dependencies:
+      '@svar-ui/lib-dom': 0.14.0
+      '@svar-ui/lib-state': 1.10.1
+      date-fns: 3.6.0
+
+  '@svar-ui/grid-data-provider@2.7.5':
+    dependencies:
+      '@svar-ui/lib-data-provider': 1.7.4
+
+  '@svar-ui/grid-locales@2.7.5': {}
+
+  '@svar-ui/grid-store@2.7.5':
+    dependencies:
+      '@svar-ui/lib-dom': 0.12.1
+      '@svar-ui/lib-state': 1.10.1
+
+  '@svar-ui/lib-data-provider@1.7.4':
+    dependencies:
+      '@svar-ui/lib-state': 1.10.1
+
+  '@svar-ui/lib-dom@0.12.1': {}
+
+  '@svar-ui/lib-dom@0.14.0': {}
+
+  '@svar-ui/lib-state@1.10.1': {}
+
+  '@svar-ui/lib-state@1.9.7': {}
+
+  '@svar-ui/lib-vue@1.1.0(vue@3.5.42(typescript@5.9.3))':
+    dependencies:
+      vue: 3.5.42(typescript@5.9.3)
+
+  '@svar-ui/lib-vue@1.1.1(vue@3.5.42(typescript@5.9.3))':
+    dependencies:
+      vue: 3.5.42(typescript@5.9.3)
+
+  '@svar-ui/vue-core@2.6.1(vue@3.5.42(typescript@5.9.3))':
+    dependencies:
+      '@svar-ui/core-locales': 2.6.1
+      '@svar-ui/lib-dom': 0.14.0
+      '@svar-ui/lib-vue': 1.1.0(vue@3.5.42(typescript@5.9.3))
+      vue: 3.5.42(typescript@5.9.3)
+
+  '@svar-ui/vue-editor@2.7.0(vue@3.5.42(typescript@5.9.3))':
+    dependencies:
+      '@svar-ui/core-locales': 2.6.1
+      '@svar-ui/editor-locales': 2.7.0
+      '@svar-ui/lib-dom': 0.14.0
+      '@svar-ui/lib-state': 1.9.7
+      '@svar-ui/lib-vue': 1.1.0(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-core': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-toolbar': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      vue: 3.5.42(typescript@5.9.3)
+
+  '@svar-ui/vue-gantt@2.8.2(vue@3.5.42(typescript@5.9.3))':
+    dependencies:
+      '@svar-ui/core-locales': 2.6.1
+      '@svar-ui/gantt-data-provider': 2.8.2
+      '@svar-ui/gantt-locales': 2.8.2
+      '@svar-ui/gantt-store': 2.8.2
+      '@svar-ui/grid-store': 2.7.5
+      '@svar-ui/lib-dom': 0.14.0
+      '@svar-ui/lib-state': 1.10.1
+      '@svar-ui/lib-vue': 1.1.1(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-core': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-editor': 2.7.0(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-grid': 2.7.6(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-menu': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-toolbar': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      vue: 3.5.42(typescript@5.9.3)
+
+  '@svar-ui/vue-grid@2.7.6(vue@3.5.42(typescript@5.9.3))':
+    dependencies:
+      '@svar-ui/grid-data-provider': 2.7.5
+      '@svar-ui/grid-locales': 2.7.5
+      '@svar-ui/grid-store': 2.7.5
+      '@svar-ui/lib-dom': 0.14.0
+      '@svar-ui/lib-state': 1.10.1
+      '@svar-ui/lib-vue': 1.1.1(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-core': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-menu': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-toolbar': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      vue: 3.5.42(typescript@5.9.3)
+
+  '@svar-ui/vue-menu@2.6.1(vue@3.5.42(typescript@5.9.3))':
+    dependencies:
+      '@svar-ui/lib-dom': 0.14.0
+      '@svar-ui/lib-vue': 1.1.0(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-core': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      vue: 3.5.42(typescript@5.9.3)
+
+  '@svar-ui/vue-toolbar@2.6.1(vue@3.5.42(typescript@5.9.3))':
+    dependencies:
+      '@svar-ui/lib-dom': 0.14.0
+      '@svar-ui/lib-vue': 1.1.0(vue@3.5.42(typescript@5.9.3))
+      '@svar-ui/vue-core': 2.6.1(vue@3.5.42(typescript@5.9.3))
+      vue: 3.5.42(typescript@5.9.3)
+
   '@sveltejs/acorn-typescript@1.0.10(acorn@8.16.0)':
     dependencies:
       acorn: 8.16.0
@@ -14357,6 +14551,8 @@ snapshots:
   date-fns-tz@3.2.0(date-fns@4.1.0):
     dependencies:
       date-fns: 4.1.0
+
+  date-fns@3.6.0: {}
 
   date-fns@4.1.0: {}
 

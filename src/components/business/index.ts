@@ -27,3 +27,4 @@
  *     由 FormCreateRenderer.vue 组件承载，原 DynamicForm.vue 已于 2026-08-01 彻底移除。
  */
 export * from './workflow';
+export * from './gantt';

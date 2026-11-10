@@ -18,7 +18,7 @@
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { createCheckin, fetchCheckins, fetchCycles, fetchKeyResults } from '@/service/api/okr';
+import { createCheckin, fetchCheckins, fetchCycles, fetchKeyResults, fetchPlanTree } from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
@@ -31,9 +31,10 @@ import { CONFIDENCE_NO_PENALTY_HINT, CONFIDENCE_OPTIONS, confidenceLabel } from 
 import { clampedCycleWeek } from '@/views/okr/utils/cycle';
 import { buildSparklinePoints } from '@/views/okr/utils/geometry';
 import { PLACEHOLDER, formatDate, formatDateTime, formatMetricValue, formatWeek } from '@/views/okr/utils/format';
-import { notifyError } from '@/views/okr/utils/notify';
+import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
 import { calcProgressPercent } from '@/views/okr/utils/score';
-import type { Confidence, OkrCheckin, OkrKeyResult } from '@/types/api/okr';
+import { buildCheckinPlanOptions } from '@/views/okr/utils/planTree';
+import type { Confidence, OkrCheckin, OkrKeyResult, OkrPlanTreeView } from '@/types/api/okr';
 
 const router = useRouter();
 const store = useOkrStore();
@@ -41,6 +42,12 @@ const store = useOkrStore();
 const { data: krs } = useOkrPage(fetchKeyResults);
 const { data: history } = useOkrPage(fetchCheckins);
 const { data: cycles } = useOkrPage(fetchCycles);
+/**
+ * 计划树（打卡要选「支撑计划 / 支撑任务」）。
+ * 🔴 一次取整棵，不给每条 KR 单独拉一次计划：本页要在待打卡的 KR 之间来回切，
+ * 逐条拉就是 N+1；`/okr/plan/tree` 服务端按层批量取数，一次请求覆盖全部可见 KR。
+ */
+const { data: planTree } = useOkrPage<OkrPlanTreeView>(query => fetchPlanTree(query.cycleId, query.keyword));
 
 /* ---------- 周期与周次 ---------- */
 
@@ -224,6 +231,20 @@ const formValue = ref<number | null>(null);
 const formConfidence = ref<Confidence>('on_track');
 const formNote = ref('');
 const submitting = ref(false);
+/** 本次打卡支撑的计划与任务（该 KR 已拆计划时计划必填，后端同口径校验） */
+const formPlanId = ref<string | null>(null);
+const formTaskId = ref<string | null>(null);
+
+/** krId → 该 KR 的计划下拉项（含支撑任务）；由计划树就地拍平，不额外发请求 */
+const planOptionsByKr = computed(() => buildCheckinPlanOptions(planTree.value));
+
+/** 当前 KR 的计划；空数组 = 还没拆计划，此时不要求选（历史 KR 照常打卡） */
+const formPlanOptions = computed(() => planOptionsByKr.value.get(selectedKr.value?.id ?? '') ?? []);
+
+/** 任务候选跟随已选计划：没选计划或计划下没任务就整项不出现 */
+const formTaskOptions = computed(
+  () => formPlanOptions.value.find(option => option.value === formPlanId.value)?.tasks ?? []
+);
 
 const lastCheckin = computed(() => allCheckins.value.find(c => c.keyResultId === selectedKr.value?.id) ?? null);
 
@@ -231,6 +252,19 @@ function selectKr(kr: OkrKeyResult): void {
   selectedId.value = kr.id;
   formValue.value = kr.currentValue;
   formNote.value = '';
+  // 计划属于 KR，换 KR 必须清空，否则会把上一条 KR 的计划 id 报到这一条上
+  formPlanId.value = null;
+  formTaskId.value = null;
+}
+
+function setFormPlanId(value: string | null): void {
+  formPlanId.value = value;
+  // 任务挂在计划下，换计划不清任务就是跨计划的脏引用
+  formTaskId.value = null;
+}
+
+function setFormTaskId(value: string | null): void {
+  formTaskId.value = value;
 }
 
 function setFormValue(value: number | null): void {
@@ -245,18 +279,33 @@ function setFormNote(value: string): void {
   formNote.value = value;
 }
 
-/** 批量补卡的目标：周次取不到的 KR 跳过而不是兜成第 1 周 */
+/**
+ * 批量补卡的目标。
+ * 两类 KR 直接跳过：① 周次取不到的（不兜成第 1 周）；② 已经拆了实施计划的 ——
+ * 后端 `assertPlanTaskMatched` 对「有计划的 KR」强制要求打卡带 planId，
+ * 而批量补卡是按当前值一次性发 N 条，无法替每条 KR 决定「这次进展支撑的是哪个计划」。
+ * 与其让后端整批报错，这里就不把它们放进批量列表，界面提示逐条打卡。
+ */
 const batchTargets = computed(() =>
   pendingKrs.value.flatMap(kr => {
     const week = weekOfCycle(kr.cycleId);
-    return week === null ? [] : [{ kr, week }];
+    if (week === null || (planOptionsByKr.value.get(kr.id)?.length ?? 0) > 0) return [];
+    return [{ kr, week }];
   })
 );
+
+/** 因「已拆计划」而不能批量补卡的条数，写在批量按钮旁，避免用户以为漏了 */
+const batchSkipped = computed(() => pendingKrs.value.length - batchTargets.value.length);
 
 async function submit(): Promise<void> {
   const kr = selectedKr.value;
   const week = selectedWeek.value;
   if (!kr || week === null || formValue.value === null || !canCheckin.value || submitting.value) return;
+  // 与后端同口径：该 KR 已拆计划时计划必填（没拆计划的历史 KR 照常打卡）
+  if (formPlanOptions.value.length && !formPlanId.value) {
+    notifyWarn('该 KR 已拆实施计划，请先选择本次打卡支撑的计划');
+    return;
+  }
   submitting.value = true;
   try {
     await createCheckin({
@@ -264,9 +313,13 @@ async function submit(): Promise<void> {
       cycleWeek: week,
       currentValue: formValue.value,
       confidence: formConfidence.value,
-      progressDesc: formNote.value.trim() || undefined
+      progressDesc: formNote.value.trim() || undefined,
+      planId: formPlanId.value ?? undefined,
+      taskId: formTaskId.value ?? undefined
     });
     formNote.value = '';
+    formPlanId.value = null;
+    formTaskId.value = null;
     store.notifyWritten('打卡已提交');
     // 自动跳到下一条待打卡，连续录入不打断
     const rest = pendingKrs.value.filter(item => item.id !== kr.id);
@@ -339,6 +392,8 @@ async function fillAllPending(): Promise<void> {
         >
           按当前值补卡（信心度同所选）
         </NButton>
+        <!-- 已拆计划的 KR 必须逐条选计划，批量补不了；把条数写明，免得以为漏了 -->
+        <span v-if="batchSkipped > 0" class="okr-page__form-hint">{{ batchSkipped }} 项已拆计划需逐条打卡</span>
         <NButton size="small" type="primary" @click="router.push('/okr/checkin/calendar')">查看打卡日历</NButton>
       </NSpace>
     </header>
@@ -435,6 +490,38 @@ async function fillAllPending(): Promise<void> {
                 </div>
                 <p class="okr-page__form-hint">{{ CONFIDENCE_NO_PENALTY_HINT }}。</p>
 
+                <!--
+                  支撑计划 / 支撑任务：只在「该 KR 已拆计划」时出现。
+                  没拆计划的历史 KR 不显示这一行，打卡仍能正常提交（后端同样只在有计划时才强校验）。
+                -->
+                <template v-if="formPlanOptions.length">
+                  <div class="okr-page__form-row">
+                    <span class="okr-page__form-label">支撑计划</span>
+                    <NSelect
+                      class="okr-page__form-input"
+                      size="small"
+                      :value="formPlanId"
+                      :options="formPlanOptions"
+                      :disabled="!canCheckin || submitting"
+                      placeholder="本次进展支撑的是哪一项计划（必填）"
+                      @update:value="setFormPlanId"
+                    />
+                  </div>
+                  <div v-if="formTaskOptions.length" class="okr-page__form-row">
+                    <span class="okr-page__form-label">支撑任务</span>
+                    <NSelect
+                      class="okr-page__form-input"
+                      size="small"
+                      clearable
+                      :value="formTaskId"
+                      :options="formTaskOptions"
+                      :disabled="!canCheckin || submitting || !formPlanId"
+                      :placeholder="formPlanId ? '对应计划下的哪项任务（选填）' : '请先选择计划'"
+                      @update:value="setFormTaskId"
+                    />
+                  </div>
+                </template>
+
                 <div class="okr-page__form-row">
                   <span class="okr-page__form-label">进展描述</span>
                 </div>
@@ -530,6 +617,7 @@ async function fillAllPending(): Promise<void> {
           :day-records="dayRecords"
           :can-checkin="canCheckin"
           :block-reason="checkinBlock"
+          :plan-options-by-kr="planOptionsByKr"
         />
       </NTabPane>
     </NTabs>

@@ -23,6 +23,7 @@ import {
   closeBlocker,
   createBlocker,
   createCheckin,
+  createPlan,
   escalateBlocker,
   fetchBlockersByKr,
   fetchChainByKr,
@@ -31,6 +32,7 @@ import {
   fetchKeyResultById,
   fetchLinkSuggestion,
   fetchObjectiveById,
+  fetchPlansByKr,
   fetchScoreByKr,
   finalizeScore,
   linkTask,
@@ -55,6 +57,8 @@ import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
 import KrTaskPanel from '@/views/okr/components/KrTaskPanel.vue';
 import OkrRelationPanel from '@/views/okr/components/OkrRelationPanel.vue';
 import OkrReportPanel from '@/views/okr/components/OkrReportPanel.vue';
+import PlanFormModal from '@/views/okr/components/PlanFormModal.vue';
+import { PLAN_STATUS_META } from '@/views/okr/utils/planTree';
 import ScoreFinalize from '@/views/okr/components/ScoreFinalize.vue';
 import { clampedCycleWeek } from '@/views/okr/utils/cycle';
 import { PLACEHOLDER, formatConfidence, formatDate, formatMetricValue } from '@/views/okr/utils/format';
@@ -73,6 +77,9 @@ import type {
   OkrKeyResultCmd,
   OkrLinkSuggestion,
   OkrObjective,
+  OkrPlan,
+  OkrPlanCmd,
+  OkrPlanTreeTask,
   OkrScore
 } from '@/types/api/okr';
 
@@ -85,6 +92,12 @@ const objective = ref<OkrObjective | null>(null);
 const cycle = ref<OkrCycle | null>(null);
 const checkins = ref<OkrCheckin[]>([]);
 const tasks = ref<OkrChainTask[]>([]);
+/**
+ * 本 KR 的计划（含每条计划下的支撑任务与派生状态）。
+ * 数据源是 `/okr/plan/list/{krId}` 而不是整棵 `/okr/plan/tree`：本页只关心一个 KR，
+ * 拉整棵树等于为了几行数据把全周期的目标/KR/计划/任务都取一遍。
+ */
+const plans = ref<OkrPlan[]>([]);
 const suggestion = ref<OkrLinkSuggestion | null>(null);
 const blockers = ref<OkrBlocker[]>([]);
 const score = ref<OkrScore | null>(null);
@@ -125,15 +138,17 @@ async function quiet<T>(task: Promise<ApiResult<T>>): Promise<T | null> {
 }
 
 async function loadRelations(target: OkrKeyResult): Promise<void> {
-  const [objectiveRes, cycleRes, checkinRes, chainRes, suggestionRes, blockerRes, scoreRes] = await Promise.all([
-    quiet(fetchObjectiveById(target.objectiveId)),
-    quiet(fetchCycleById(target.cycleId)),
-    fetchCheckinHistory(target.id),
-    fetchChainByKr(target.id),
-    fetchLinkSuggestion(target.id),
-    fetchBlockersByKr(target.id),
-    fetchScoreByKr(target.id)
-  ]);
+  const [objectiveRes, cycleRes, checkinRes, chainRes, suggestionRes, blockerRes, scoreRes, planRes] =
+    await Promise.all([
+      quiet(fetchObjectiveById(target.objectiveId)),
+      quiet(fetchCycleById(target.cycleId)),
+      fetchCheckinHistory(target.id),
+      fetchChainByKr(target.id),
+      fetchLinkSuggestion(target.id),
+      fetchBlockersByKr(target.id),
+      fetchScoreByKr(target.id),
+      fetchPlansByKr(target.id)
+    ]);
   objective.value = objectiveRes;
   cycle.value = cycleRes;
   // 倒序时间线：周次为主序，同一周内按落库时间倒序
@@ -141,6 +156,7 @@ async function loadRelations(target: OkrKeyResult): Promise<void> {
     (a, b) => b.cycleWeek - a.cycleWeek || b.createTime.localeCompare(a.createTime)
   );
   tasks.value = chainRes.data?.tasks ?? [];
+  plans.value = planRes.data ?? [];
   suggestion.value = suggestionRes.data ?? null;
   blockers.value = blockerRes.data ?? [];
   score.value = scoreRes.data ?? null;
@@ -332,6 +348,47 @@ async function handleTaskCreated(task: Task): Promise<void> {
 function openBlockerCreate(): void {
   blockerPanelRef.value?.openCreate();
 }
+
+/* ---------- 支撑计划（五级结构第四层） ---------- */
+
+/** 计划弹框的显隐；本页只能建本 KR 的计划，所以弹框里的「所属 KR」是单选不可换 */
+const showPlanForm = ref(false);
+
+/** PlanFormModal 的 krOptions：本 KR 一条，编辑态它也只读展示，不用于换挂 */
+const planKrOptions = computed(() => (kr.value === null ? [] : [{ label: kr.value.title, value: kr.value.id }]));
+
+/**
+ * 打卡表单的「支撑计划 / 支撑任务」下拉：把计划列表拍平成两级。
+ *
+ * 取数放在页面而不是 CheckinForm 内部 —— 同一份表单挂在详情页也挂在打卡页，
+ * 组件自己发请求会让「渲染一个表单」变成「发一次请求」，调用方失去控制权。
+ */
+const checkinPlanOptions = computed(() =>
+  plans.value.map(plan => ({
+    label: plan.title,
+    value: plan.planId,
+    tasks: plan.tasks.map(task => ({ label: task.title, value: task.taskId }))
+  }))
+);
+
+/** 任务标签的色调：逾期红、已完成绿、其余默认（与 /okr/gantt 合并表的状态口径同源） */
+function taskTone(task: OkrPlanTreeTask): 'default' | 'success' | 'error' {
+  if (task.overdue) return 'error';
+  if (task.finished) return 'success';
+  return 'default';
+}
+
+function openPlanCreate(): void {
+  showPlanForm.value = true;
+}
+
+/**
+ * 新建计划：任务在弹框里一起填（后端同事务建计划 + 拆解任务 + 写关联），
+ * 所以这里只发一次 createPlan，不再补一次 decompose。
+ */
+async function submitPlan(cmd: OkrPlanCmd): Promise<void> {
+  if (await runWrite(() => createPlan(cmd), '计划已创建')) showPlanForm.value = false;
+}
 </script>
 
 <template>
@@ -353,6 +410,40 @@ function openBlockerCreate(): void {
         @back="router.back()"
       />
       <EmptyState v-else-if="!loading && !error" description="未选择 KR" />
+    </SectionCard>
+
+    <!--
+      支撑计划（五级结构「周期 → 目标 → KR → 计划 → 任务」的第四层）。
+      20261110-chenweihua：状态由后端按该计划下任务的完成情况派生，库里没有状态列，
+      所以这里只读、不给「改计划状态」的入口 —— 给了也写不下去，只会做出一个假按钮。
+      新建计划必须同时带至少一条支撑任务（前后端同一口径），故入口直接开弹框而不是先建空计划。
+    -->
+    <SectionCard title="支撑计划" :subtitle="`共 ${plans.length} 条，状态由计划下任务派生`">
+      <template #extra>
+        <NButton size="small" type="primary" :disabled="readOnly || !kr" @click="openPlanCreate">新建计划</NButton>
+      </template>
+      <ul v-if="plans.length" class="okr-plan-list">
+        <li v-for="plan in plans" :key="plan.planId" class="okr-plan-list__item">
+          <div class="okr-plan-list__head">
+            <span class="okr-plan-list__title">{{ plan.title }}</span>
+            <NTag size="small" :type="PLAN_STATUS_META[plan.status].tone">
+              {{ PLAN_STATUS_META[plan.status].label }}
+            </NTag>
+            <span class="okr-plan-list__meta">
+              {{ plan.startDate || PLACEHOLDER }} ~ {{ plan.endDate || PLACEHOLDER }} ·
+              {{ plan.ownerName || PLACEHOLDER }}
+            </span>
+          </div>
+          <p v-if="plan.description" class="okr-plan-list__desc">{{ plan.description }}</p>
+          <div class="okr-plan-list__tasks">
+            <NTag v-for="task in plan.tasks" :key="task.taskId" size="small" :bordered="false" :type="taskTone(task)">
+              {{ task.title }}
+            </NTag>
+            <span v-if="!plan.tasks.length" class="okr-plan-list__meta">该计划下暂无支撑任务</span>
+          </div>
+        </li>
+      </ul>
+      <EmptyState v-else description="还没有计划，新建计划时至少带一条支撑任务" size="small" />
     </SectionCard>
 
     <SectionCard title="关联任务" subtitle="🔴 任务进度为只读快照，任务完成不会自动写入 KR 指标">
@@ -418,6 +509,7 @@ function openBlockerCreate(): void {
             :key-result-id="kr.id"
             :cycle-week="cycleWeek"
             :last-value="latestCheckin?.currentValue ?? null"
+            :plan-options="checkinPlanOptions"
             :disabled="readOnly || submitting"
             @submit="handleCheckin"
           />
@@ -473,6 +565,21 @@ function openBlockerCreate(): void {
 
     <!-- 与日历页左上角「新建任务」同一个抽屉；保存后由 handleTaskCreated 补上本 KR 的关联 -->
     <TaskFormDrawer :show="showTaskForm" :task="null" @update:show="showTaskForm = $event" @saved="handleTaskCreated" />
+
+    <!--
+      新建计划：与 /okr/gantt 上那张表用同一个弹框（同一份字段与校验口径）。
+      krOptions / defaultKrId 都锁在本 KR 上 —— 从详情页建计划不可能建到别的 KR 去。
+    -->
+    <PlanFormModal
+      :show="showPlanForm"
+      title="新建计划"
+      :submitting="submitting"
+      :kr-options="planKrOptions"
+      :default-kr-id="kr?.id ?? ''"
+      :plan="null"
+      @update:show="showPlanForm = $event"
+      @submit="submitPlan"
+    />
   </div>
 </template>
 
@@ -505,6 +612,56 @@ function openBlockerCreate(): void {
 
 .okr-page__adopt {
   margin-top: var(--okr-space-field);
+}
+
+/* 支撑计划列表：一条计划一行，计划下挂支撑任务的标签 */
+.okr-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--okr-space-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.okr-plan-list__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: var(--okr-space-field);
+  border-bottom: 1px solid var(--okr-border);
+}
+
+.okr-plan-list__item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.okr-plan-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.okr-plan-list__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--okr-text-primary);
+}
+
+.okr-plan-list__meta,
+.okr-plan-list__desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--okr-text-tertiary);
+}
+
+.okr-plan-list__tasks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .okr-timeline {

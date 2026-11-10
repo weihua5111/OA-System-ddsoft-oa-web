@@ -470,6 +470,14 @@ export interface OkrKeyResult {
 export interface OkrCheckin {
   id: string;
   keyResultId: string;
+  /**
+   * 本次打卡对应的计划；20261110-chenweihua（计划层）：
+   * 该 KR 下已有计划时后端强制要求填写（`CheckinApplicationService` 校验归属），
+   * 存量无计划的老 KR 传 null 即可，不影响打卡。
+   */
+  planId: string | null;
+  /** 本次打卡对应的支撑任务（可空；非空时必须属于 planId） */
+  taskId: string | null;
   objectiveId: string;
   cycleId: string;
   /**
@@ -697,6 +705,8 @@ export interface OkrTaskLink {
   objectiveId: string;
   cycleId: string;
   taskId: string;
+  /** 20261110-chenweihua（计划层）：任务支撑的计划；null = 仅挂 KR 的历史关联 */
+  planId: string | null;
   linkType: TaskLinkType | null;
   milestoneFlag: BoolFlag;
   sortOrder: number;
@@ -737,6 +747,8 @@ export interface OkrTaskBrief {
   progress: number;
   ownerId: string | null;
   ownerName: string | null;
+  /** 计划开始日（`collab_task.plan_start`）；20261110-chenweihua 为四级列表的时间列补齐 */
+  startDate: string | null;
   dueDate: string | null;
   completeTime: string | null;
   finished: boolean;
@@ -1066,11 +1078,23 @@ export interface OkrKeyResultCmd {
   deptId?: string;
   weight?: number;
   sortOrder?: number;
+  /**
+   * 计划与支撑任务；20261110-chenweihua（计划层）。
+   *
+   * 🔴 只在 `POST /okr/keyResult/createWithPlan` 上有意义，且**至少一条计划、
+   * 每条计划至少一个任务**（后端同一事务校验，任一不满足整体回滚）；
+   * 老的 `/okr/keyResult` 不读这个字段，目标内联建 KR 等既有流程行为不变。
+   */
+  plans?: OkrPlanCmd[];
 }
 
 /** 打卡入参：后端 Body 直接收 `FeOkrCheckin`，此处只列前端可填的列 */
 export interface OkrCheckinInput {
   keyResultId: string;
+  /** 20261110-chenweihua（计划层）：该 KR 已有计划时必填，且必须属于该 KR */
+  planId?: string;
+  /** 支撑任务；非空时后端校验它挂在同一个 planId 下 */
+  taskId?: string;
   /** 周卡必填；日卡不用传，后端一律改写成 0 哨兵 */
   cycleWeek?: number;
   currentValue: number;
@@ -1175,6 +1199,8 @@ export interface OkrChangeLogInput {
 export interface OkrTaskLinkInput {
   keyResultId: string;
   taskId: string;
+  /** 20261110-chenweihua（计划层）：挂到具体计划；不传则仅挂 KR */
+  planId?: string;
   linkType?: TaskLinkType;
   milestoneFlag?: BoolFlag;
   sortOrder?: number;
@@ -1208,4 +1234,158 @@ export interface OkrTaskCreateCmd {
   planStart?: string;
   planEnd?: string;
   projectId?: string;
+}
+
+// ============================================================================
+// 计划层（OkrPlan）—— 2026-11-10 作者：chenweihua
+// ============================================================================
+//
+// 【为什么加这一层】原结构是 周期 → 目标 → KR → 任务，KR 下面直接挂任务，落地时缺
+// 一个「怎么干」的中间层。现在补齐为五级：周期 → 目标 → KR → 计划 → 任务，
+// 规则由后端在同一事务里校验：**新建 KR 至少 1 条计划、每条计划至少 1 个支撑任务**。
+//
+// 【为什么没有 plan_no / status 列】
+// - 序号（`1.1.1.1`）是同级序号派生出来的展示值，落库就得在插入/删除/重排时维护，
+//   一处算错整列错位；前端渲染时按索引现算，永远与界面一致。
+// - 计划状态是任务状态的汇总（全部完成=已完成、有超期未完成=已超期…），
+//   落库必然与任务不一致，所以只在读接口里由后端算好返回。
+//
+// 【任务从哪来】任务本体仍是协同任务 `collab_task`，OKR 零写入；
+// `fe_okr_task_link` 新增可空列 `plan_id` 表示「这个任务支撑哪个计划」。
+// 历史关联 plan_id 为 null：这类任务只在 KR 详情的「关联任务」里看，
+// 🔴 不进 `/okr/plan/tree` —— 清单的「计划」列必须是真实计划，
+// 造一个 planId=null 的伪计划会让编辑弹窗提交空主键、打卡校验也会误判。
+
+/** 计划状态（由该计划下任务派生，后端无独立列） */
+export type OkrPlanStatus = 'not_started' | 'in_progress' | 'completed' | 'overdue';
+
+/**
+ * 计划节点（后端 `PlanApplicationService.OkrPlanNode`，`GET /okr/plan/list/{krId}` 返回）。
+ *
+ * 🔴 主键字段名是 `planId` 而不是 `id`：后端的聚合视图统一按「层名 + Id」命名
+ * （cycleId / objectiveId / krId / planId / taskId），整棵树一套口径；
+ * 这里跟着它走，页面就不必再写一层字段改名。
+ *
+ * `objectiveId / cycleId / deptId` 不在视图里 —— 计划表虽有这三列（为免 join 的冗余），
+ * 但按 krId 取的那份数据用不到，前端就不声明，免得页面上多出一排恒为 null 的字段。
+ */
+export interface OkrPlan {
+  planId: string;
+  /** 所属关键结果 */
+  krId: string;
+  title: string;
+  description: string | null;
+  /** `yyyy-MM-dd` */
+  startDate: string | null;
+  /** `yyyy-MM-dd` */
+  endDate: string | null;
+  ownerId: string | null;
+  ownerName: string | null;
+  /** 计划状态：由该计划下任务派生，只读 */
+  status: OkrPlanStatus;
+  sortOrder: number;
+  /** 支撑任务：与 `/okr/plan/tree` 的叶子同形 */
+  tasks: OkrPlanTreeTask[];
+}
+
+/** 计划新建/修改入参（`POST /okr/plan`、`/okr/plan/update`） */
+export interface OkrPlanCmd {
+  id?: string;
+  krId: string;
+  title: string;
+  description?: string;
+  /** `yyyy-MM-dd`；两者都有时后端校验 startDate <= endDate */
+  startDate?: string;
+  /** `yyyy-MM-dd` */
+  endDate?: string;
+  /** 缺省由后端取所属 KR 的负责人 */
+  ownerId?: string;
+  deptId?: string;
+  sortOrder?: number;
+  /**
+   * 支撑任务（可空）。只在「随 KR 一起创建」时参与 `每条计划至少一个任务` 的校验：
+   * 后端先建计划，再用这些字段批量建协同任务并回填 link.plan_id。
+   */
+  tasks?: OkrTaskCreateCmd[];
+}
+
+/**
+ * 四级树形列表的叶子节点（任务）：`GET /okr/plan/tree` 一次返回整棵树。
+ *
+ * 后端按层各查一次（周期/目标/KR/计划/任务关联 + 一次任务快照），最坏 5 条 SQL，
+ * 没有 N+1；日期一律是 `yyyy-MM-dd` 字符串，避免 LocalDateTime 的时区/格式歧义。
+ */
+export interface OkrPlanTreeTask {
+  taskId: string;
+  taskNo: string | null;
+  title: string;
+  status: string | null;
+  statusLabel: string | null;
+  /** 任务的计划开始日 `yyyy-MM-dd` */
+  startDate: string | null;
+  /** 任务的计划结束日 `yyyy-MM-dd`（plan_end 为空时后端回落 due_date） */
+  endDate: string | null;
+  ownerName: string | null;
+  finished: boolean;
+  overdue: boolean;
+}
+
+/** 计划节点（含其下任务） */
+export interface OkrPlanTreePlan {
+  planId: string;
+  title: string;
+  /** 计划窗口起止：列表里「开始时间/结束时间」两列与计划做合并单元格 */
+  startDate: string | null;
+  endDate: string | null;
+  status: OkrPlanStatus;
+  tasks: OkrPlanTreeTask[];
+}
+
+/** KR 节点（含其下计划） */
+export interface OkrPlanTreeKr {
+  krId: string;
+  title: string;
+  ownerName: string | null;
+  progress: number | null;
+  status: string | null;
+  plans: OkrPlanTreePlan[];
+}
+
+/** 目标节点（含其下 KR） */
+export interface OkrPlanTreeObjective {
+  objectiveId: string;
+  name: string;
+  ownerName: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  krs: OkrPlanTreeKr[];
+}
+
+/** 周期节点（树根，含其下目标） */
+export interface OkrPlanTreeCycle {
+  cycleId: string;
+  cycleName: string;
+  /** 周期展示串，如 `2026-10-01~2026-12-31` */
+  periodLabel: string | null;
+  objectives: OkrPlanTreeObjective[];
+}
+
+/** 四级树形列表整棵树 */
+export interface OkrPlanTreeView {
+  cycles: OkrPlanTreeCycle[];
+}
+
+/** 打卡表单「支撑任务」下拉项（由计划树下的任务拍平而来） */
+export interface OkrCheckinTaskOption {
+  label: string;
+  value: string;
+}
+
+/**
+ * 打卡表单「支撑计划」下拉项。
+ * 口径：`planOptions.length > 0` 即「该 KR 已拆计划，打卡必须带 planId」
+ * （与后端 `CheckinApplicationService.assertPlanTaskMatched` 同一判据）。
+ */
+export interface OkrCheckinPlanOption extends OkrCheckinTaskOption {
+  tasks: OkrCheckinTaskOption[];
 }

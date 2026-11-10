@@ -45,6 +45,9 @@ import type {
   OkrLinkSuggestion,
   OkrObjective,
   OkrObjectiveCmd,
+  OkrPlan,
+  OkrPlanCmd,
+  OkrPlanTreeView,
   OkrProjectBrief,
   OkrQualityData,
   OkrQuery,
@@ -415,6 +418,18 @@ export function fetchKeyResultById(id: string): Promise<ApiResult<OkrKeyResult>>
   return get<OkrKeyResult>(`/okr/keyResult/${id}`);
 }
 
+/**
+ * `POST /okr/keyResult/createWithPlan`（body=KR + `plans[]`，每个计划带 `tasks[]`）→ KR 主键。
+ *
+ * 20261110-chenweihua（计划层）：后端在**同一事务**里建 KR → 计划 → 协同任务 → 回填关联，
+ * 并校验「至少一条计划、每条计划至少一个任务」，任一不满足整体回滚，
+ * 因此前端不用自己串多个请求，也不会留下「KR 建了一半」的脏数据。
+ * 老的 `createKeyResult` 不带计划，目标内联建 KR 等既有流程继续走它，行为不变。
+ */
+export function createKeyResultWithPlan(cmd: OkrKeyResultCmd): Promise<ApiResult<string>> {
+  return post<string>('/okr/keyResult/createWithPlan', cmd);
+}
+
 /** `POST /okr/keyResult`（body=`KeyResultCmd`）→ 新建主键 */
 export function createKeyResult(cmd: OkrKeyResultCmd): Promise<ApiResult<string>> {
   return post<string>('/okr/keyResult', { data: cmd });
@@ -772,9 +787,18 @@ export function unlinkTask(keyResultId: string, taskId: string): Promise<ApiResu
   return post<null>('/okr/link/unlink', { params: { keyResultId, taskId } });
 }
 
-/** `POST /okr/link/decompose?keyResultId=`（body=`List<OkrTaskCreateCmd>`）→ 新建任务主键 */
-export function decomposeTasks(keyResultId: string, cmds: OkrTaskCreateCmd[]): Promise<ApiResult<string[]>> {
-  return post<string[]>('/okr/link/decompose', { params: { keyResultId }, data: cmds });
+/**
+ * `POST /okr/link/decompose?keyResultId=&planId=`（body=`List<OkrTaskCreateCmd>`）→ 新建任务主键。
+ *
+ * 20261110-chenweihua（计划层）：可选 `planId` 让任务直接建到某个计划下；
+ * 不传仍是「只挂 KR」，与改动前行为一致。
+ */
+export function decomposeTasks(
+  keyResultId: string,
+  cmds: OkrTaskCreateCmd[],
+  planId?: string
+): Promise<ApiResult<string[]>> {
+  return post<string[]>('/okr/link/decompose', { params: toParams({ keyResultId, planId }), data: cmds });
 }
 
 /** `POST /okr/link/linkChecked?keyResultId=&taskId=&taskCycleId=` —— 周期不一致时后端拒绝 */
@@ -953,4 +977,39 @@ export async function fetchProjectBriefs(projectIds: string[]): Promise<ApiResul
     KEEP_PROJECT_STRINGS
   );
   return { ...res, data: res.data ?? {} };
+}
+
+/* ==================== 计划 PlanController（20261110-chenweihua 新增） ==================== */
+
+/**
+ * `GET /okr/plan/tree?cycleId=&keyword=` → 周期 / 目标 / KR / 计划 / 任务 四级树。
+ *
+ * 后端按层各一条 SQL（最坏 5 条）+ 一次任务快照，前端不需要再逐层补拉；
+ * `keyword` 命中目标名/KR名/计划名/任务名时保留其祖先链，未命中的兄弟节点被剔除。
+ */
+export function fetchPlanTree(cycleId?: string, keyword?: string): Promise<ApiResult<OkrPlanTreeView>> {
+  return get<OkrPlanTreeView>('/okr/plan/tree', toParams({ cycleId, keyword }));
+}
+
+/** `GET /okr/plan/list/{krId}` → 该 KR 下的计划列表（按 sortOrder、id 升序） */
+export function fetchPlansByKr(krId: string): Promise<ApiResult<OkrPlan[]>> {
+  return get<OkrPlan[]>(`/okr/plan/list/${krId}`);
+}
+
+/** `POST /okr/plan`（body=`OkrPlanCmd`）→ 计划主键 */
+export function createPlan(cmd: OkrPlanCmd): Promise<ApiResult<string>> {
+  return post<string>('/okr/plan', cmd);
+}
+
+/** `POST /okr/plan/update`（body=`OkrPlanCmd`，`id` 必填） */
+export function updatePlan(cmd: OkrPlanCmd): Promise<ApiResult<null>> {
+  return post<null>('/okr/plan/update', cmd);
+}
+
+/**
+ * `POST /okr/plan/{id}/remove` —— 计划下仍有支撑任务时后端直接拒绝（提示先处理任务），
+ * 避免任务被静默孤儿化；所以这里不做「连带删除」的乐观假设。
+ */
+export function removePlan(id: string): Promise<ApiResult<null>> {
+  return post<null>(`/okr/plan/${id}/remove`);
 }

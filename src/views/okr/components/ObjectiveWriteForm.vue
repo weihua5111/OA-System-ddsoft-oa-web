@@ -15,7 +15,7 @@
  */
 import { computed, reactive, ref, watch } from 'vue';
 import type { UploadFileInfo } from 'naive-ui';
-import { createKeyResult, createObjective, updateObjective } from '@/service/api/okr';
+import { createKeyResultWithPlan, createObjective, updateObjective } from '@/service/api/okr';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import FileUpload from '@/components/custom/file-upload.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -369,7 +369,7 @@ async function createQuickKeyResults(objectiveId: string): Promise<void> {
     const draft = drafts[index];
     try {
       // eslint-disable-next-line no-await-in-loop -- 必须串行，见上方注释：并发时读不到彼此刚写入的权重
-      await createKeyResult({
+      await createKeyResultWithPlan({
         objectiveId,
         title: draft.title,
         ownerId: form.ownerId,
@@ -380,7 +380,14 @@ async function createQuickKeyResults(objectiveId: string): Promise<void> {
         weight: draft.weight,
         metricType: 'numeric',
         direction: inferDirection(draft.startValue, draft.targetValue),
-        sortOrder: index
+        sortOrder: index,
+        // 20261110-chenweihua（计划层）：产品规则「新建 KR 必带 ≥1 计划、每计划 ≥1 支撑任务」
+        // 由后端 createWithPlans 同事务强制（旧 create 端点不校验，是给目标内联建 KR 之外的
+        // 历史链路留的口子，这里不借用，否则快速录入出来的 KR 永远进不了 /okr/gantt 四级表）。
+        // 快速录入的语义是「先把指标框架敲下来」，没有逐条填计划的交互，因此这里按
+        // 「一条 KR → 一项同名计划 → 一项同名任务」补最小可用的一层，名称与负责人随 KR 继承，
+        // 用户随后在 KR 详情即可改标题、拆窗口、加任务；不写这层，四级列表里这些 KR 会整行缺失。
+        plans: [{ title: draft.title, tasks: [{ title: draft.title }] }]
       });
     } catch (error) {
       notifyError(error);

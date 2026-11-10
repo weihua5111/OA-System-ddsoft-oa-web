@@ -20,7 +20,13 @@
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { createKeyResult, fetchCheckins, fetchKeyResults, fetchObjectives } from '@/service/api/okr';
+import {
+  createKeyResult,
+  createKeyResultWithPlan,
+  fetchCheckins,
+  fetchKeyResults,
+  fetchObjectives
+} from '@/service/api/okr';
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
@@ -61,7 +67,11 @@ const krTypeOptions = (Object.keys(KR_TYPE_LABEL) as KrType[]).map(t => ({ label
 async function submitCreate(payload: OkrKeyResultCmd): Promise<void> {
   submitting.value = true;
   try {
-    await createKeyResult(payload);
+    // 20261110-chenweihua：表单已强制「新建 KR 必带 ≥1 计划 + 每计划 ≥1 支撑任务」，
+    // 所以正常路径走 createWithPlans（后端同一事务建 KR → 计划 → 任务 → 关联，失败整体回滚）。
+    // 不带 plans 的载荷只可能来自别的入口，退回旧端点，不让老链路因为这次改造而 404。
+    if (payload.plans?.length) await createKeyResultWithPlan(payload);
+    else await createKeyResult(payload);
     showCreate.value = false;
     store.notifyWritten('KR 已创建');
   } catch (err) {

@@ -124,6 +124,7 @@
     "@sa/materials": "workspace:*",
     "@sa/utils": "workspace:*",
     "@smallwei/avue": "^3.9.4",
+    "@svar-ui/vue-gantt": "^2.8.2",
     "@tiptap/extension-highlight": "^3.32.0",
     "@tiptap/extension-image": "^3.32.0",
     "@tiptap/extension-placeholder": "^3.32.0",

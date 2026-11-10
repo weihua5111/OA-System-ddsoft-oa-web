@@ -24,7 +24,15 @@ import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
 import { PLACEHOLDER } from '@/views/okr/utils/format';
 import { KR_DIRECTION_LABEL, KR_TYPE_LABEL, METRIC_TYPE_LABEL } from '@/types/api/okr';
-import type { KrDirection, KrType, MetricType, OkrKeyResult, OkrKeyResultCmd, OkrObjective } from '@/types/api/okr';
+import type {
+  KrDirection,
+  KrType,
+  MetricType,
+  OkrKeyResult,
+  OkrKeyResultCmd,
+  OkrObjective,
+  OkrPlanCmd
+} from '@/types/api/okr';
 import { notifyWarn } from '@/views/okr/utils/notify';
 
 const props = withDefaults(
@@ -119,6 +127,93 @@ const directionHint = computed(() => {
   return '';
 });
 
+/* ---------- 新建 KR 时内联的实施计划与支撑任务 ---------- */
+
+/**
+ * 一行计划：名称 + 时间窗口（可空）+ 支撑任务的标题数组。
+ *
+ * 任务这里只填标题是刻意的：新建 KR 时任务是「这条计划怎么落地」的占位说明，
+ * 由后端在同一事务里建成 collab_task 并挂上 plan_id；任务详情（负责人、优先级、截止日）
+ * 留给计划建好后再去任务面板补，塞进这个弹框会让一屏变三屏。
+ */
+interface PlanRow {
+  title: string;
+  range: [string, string] | null;
+  tasks: string[];
+}
+
+function emptyPlanRow(): PlanRow {
+  return { title: '', range: null, tasks: [''] };
+}
+
+/** 新建态的计划行；编辑态不渲染也不提交（改计划走 /okr/gantt 与 KR 详情页的计划卡片） */
+const planRows = ref<PlanRow[]>([emptyPlanRow()]);
+
+function addPlan(): void {
+  planRows.value.push(emptyPlanRow());
+}
+
+/** 删到只剩 0 条是允许的，但提交时会被 planError 拦住 —— 让用户看到「至少一条」而不是不给删 */
+function removePlan(index: number): void {
+  planRows.value.splice(index, 1);
+}
+
+function addTask(index: number): void {
+  planRows.value[index].tasks.push('');
+}
+
+function removeTask(index: number, taskIndex: number): void {
+  planRows.value[index].tasks.splice(taskIndex, 1);
+}
+
+function setPlanTitle(index: number, value: string): void {
+  planRows.value[index].title = value;
+}
+
+/**
+ * 日期区间回填。
+ * 参数收 `unknown` 再断言：naive 的 `update:formatted-value` 声明的是
+ * `[number, number] | [string, string] | null`（取决于有没有给 `value-format`），
+ * 直接把模板的 `$event` 传进 `[string, string] | null` 会让 vue-tsc 报实参类型不匹配，
+ * 而这里恒给了 `value-format="yyyy-MM-dd"`，实际只会是字符串区间或 null。
+ */
+function setPlanRange(index: number, value: unknown): void {
+  planRows.value[index].range = value as [string, string] | null;
+}
+
+function setTaskTitle(index: number, taskIndex: number, value: string): void {
+  planRows.value[index].tasks[taskIndex] = value;
+}
+
+/**
+ * 计划校验：返回第一条不满足的提示语，空串表示通过。
+ *
+ * 写成函数而不是 computed —— 只有点「保存」时才该算，
+ * 边打字边飘红只会吵；且口径与后端 `PlanApplicationService` 完全一致
+ * （标题非空、start<=end、每条计划至少一个支撑任务），前端拦一次是为了少一次报错往返。
+ */
+function planError(): string {
+  if (isEdit.value) return '';
+  if (!planRows.value.length) return '新建 KR 至少要填一条实施计划';
+  if (planRows.value.some(row => !row.title.trim())) return '实施计划缺少名称';
+  if (planRows.value.some(row => row.range !== null && row.range[0] > row.range[1])) {
+    return '计划开始时间不能晚于结束时间';
+  }
+  const bare = planRows.value.find(row => !row.tasks.some(task => task.trim()));
+  if (bare) return `计划「${bare.title.trim() || '未命名'}」至少要有一个支撑任务`;
+  return '';
+}
+
+/** 计划行 → 后端 `plans` 载荷；不带 krId，由 createWithPlans 用刚落库的 KR 回填 */
+function buildPlans(): OkrPlanCmd[] {
+  return planRows.value.map(row => ({
+    title: row.title.trim(),
+    startDate: row.range?.[0],
+    endDate: row.range?.[1],
+    tasks: row.tasks.map(title => ({ title: title.trim() })).filter(task => task.title !== '')
+  }));
+}
+
 /** 打开时按 kr 预填（新建走默认值），并惰性拉一次负责人列表 */
 watch(
   () => props.show,
@@ -127,6 +222,7 @@ watch(
     users.load();
     const kr = props.kr;
     if (!kr) {
+      planRows.value = [emptyPlanRow()];
       form.title = '';
       form.description = '';
       form.objectiveId = props.attachableObjectives.length === 1 ? props.attachableObjectives[0].id : null;
@@ -200,6 +296,11 @@ function submit(): void {
     notifyWarn(directionHint.value);
     return;
   }
+  const planMsg = planError();
+  if (planMsg) {
+    notifyWarn(planMsg);
+    return;
+  }
   const owner = users.options.value.find(option => option.value === form.ownerId);
   emit('submit', {
     id: props.kr?.id,
@@ -214,7 +315,10 @@ function submit(): void {
     unit: form.unit.trim() || undefined,
     startValue: form.startValue,
     targetValue: form.targetValue,
-    weight: form.weight
+    weight: form.weight,
+    // 🔴 新建必带计划：调用方据此分流到 createWithPlans（后端同事务建 KR + 计划 + 任务）。
+    // 编辑态恒为 undefined —— 改计划是计划层自己的事，不该在改 KR 定义时顺带覆盖。
+    plans: isEdit.value ? undefined : buildPlans()
   });
 }
 </script>
@@ -341,6 +445,56 @@ function submit(): void {
       </NGrid>
       <p v-if="directionHint" class="okr-kr-form__warn">{{ directionHint }}</p>
       <p class="okr-kr-form__foot">当前值与进度只能由打卡写入，本表单不提供；权重在同目标内按合计归一化。</p>
+
+      <!--
+        20261110-chenweihua：实施计划与支撑任务。产品规则是「新建 KR 必须一起建计划、
+        每条计划必须有支撑任务」，所以这一块只在新建态出现，保存时由后端在同一事务里
+        建成 KR → 计划 → 任务 → 任务关联（原子，失败整体回滚，不会留下没计划的 KR）。
+        编辑态不在这里改计划：计划的增删改在 /okr/gantt 与 KR 详情页的计划卡片，
+        在「改 KR 定义」的表单里顺带覆盖计划，等于给同一条计划两份写法。
+      -->
+      <div v-if="!isEdit" class="okr-kr-form__plans">
+        <div class="okr-kr-form__plans-head">
+          <span class="okr-kr-form__plans-title">实施计划（至少 1 条，每条至少 1 个支撑任务）</span>
+          <NButton size="tiny" @click="addPlan">+ 加计划</NButton>
+        </div>
+        <div v-for="(plan, planIndex) in planRows" :key="planIndex" class="okr-kr-form__plan">
+          <div class="okr-kr-form__plan-head">
+            <NInput
+              class="okr-kr-form__plan-name"
+              :value="plan.title"
+              placeholder="计划名称，如：华东区域拓展计划"
+              @update:value="setPlanTitle(planIndex, $event)"
+            />
+            <NDatePicker
+              type="daterange"
+              value-format="yyyy-MM-dd"
+              clearable
+              :formatted-value="plan.range"
+              @update:formatted-value="setPlanRange(planIndex, $event)"
+            />
+            <NButton size="tiny" quaternary type="error" @click="removePlan(planIndex)">删除</NButton>
+          </div>
+          <div v-for="(task, taskIndex) in plan.tasks" :key="taskIndex" class="okr-kr-form__task">
+            <NInput
+              :value="task"
+              placeholder="支撑任务，如：新客户拜访"
+              @update:value="setTaskTitle(planIndex, taskIndex, $event)"
+            />
+            <!-- 每条计划至少留一行任务：删到空不如直接禁掉删除按钮，用户不必先删再被报错 -->
+            <NButton
+              size="tiny"
+              quaternary
+              type="error"
+              :disabled="plan.tasks.length === 1"
+              @click="removeTask(planIndex, taskIndex)"
+            >
+              删除
+            </NButton>
+          </div>
+          <NButton size="tiny" @click="addTask(planIndex)">+ 加支撑任务</NButton>
+        </div>
+      </div>
     </NForm>
 
     <!-- 负责人选择器：z-index 必须盖过外层 1040px 弹框 -->
@@ -356,6 +510,51 @@ function submit(): void {
 
 .okr-kr-form__field {
   width: 100%;
+}
+
+/* ---------- 新建态的实施计划区 ---------- */
+
+.okr-kr-form__plans {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: var(--okr-space-field);
+  padding-top: var(--okr-space-field);
+  border-top: 1px solid var(--okr-border);
+}
+
+.okr-kr-form__plans-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.okr-kr-form__plans-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--okr-text-secondary);
+}
+
+.okr-kr-form__plan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--okr-border);
+  border-radius: 6px;
+}
+
+.okr-kr-form__plan-head,
+.okr-kr-form__task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 计划名固定宽度，时间区间与删除按钮跟在右侧，多计划时列宽不跳 */
+.okr-kr-form__plan-name {
+  flex: 0 0 280px;
 }
 
 .okr-kr-form__static {

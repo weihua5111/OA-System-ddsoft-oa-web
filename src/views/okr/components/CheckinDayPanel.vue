@@ -25,8 +25,8 @@ import ConfidenceTag from '@/views/okr/components/ConfidenceTag.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
 import { CONFIDENCE_OPTIONS, confidenceLabel } from '@/views/okr/utils/confidence';
 import { PLACEHOLDER, formatDate, formatMetricValue } from '@/views/okr/utils/format';
-import { notifyError } from '@/views/okr/utils/notify';
-import type { Confidence, OkrCheckin, OkrKeyResult } from '@/types/api/okr';
+import { notifyError, notifyWarn } from '@/views/okr/utils/notify';
+import type { Confidence, OkrCheckin, OkrCheckinPlanOption, OkrKeyResult } from '@/types/api/okr';
 
 const props = defineProps<{
   /** 当前筛选范围内的全部 KR */
@@ -37,6 +37,12 @@ const props = defineProps<{
   canCheckin: boolean;
   /** 不允许打卡时展示在界面上的原因；'' 表示无阻挡 */
   blockReason: string;
+  /**
+   * krId → 该 KR 的支撑计划（含任务）。由页面从 `/okr/plan/tree` 一次拍平后传入。
+   * 后端对「已拆计划的 KR」强制打卡必须带 planId，日卡同样在校验范围内，
+   * 所以这里不是可选装饰：缺了它，有计划的 KR 一张日卡都提交不上去。
+   */
+  planOptionsByKr: Map<string, OkrCheckinPlanOption[]>;
 }>();
 
 const store = useOkrStore();
@@ -59,6 +65,15 @@ const formValue = ref<number | null>(null);
 const formConfidence = ref<Confidence>('on_track');
 const formNote = ref('');
 const submitting = ref(false);
+/** 本次日卡支撑的计划/任务（该 KR 已拆计划时计划必填，与后端 `assertPlanTaskMatched` 同口径） */
+const formPlanId = ref<string | null>(null);
+const formTaskId = ref<string | null>(null);
+
+/** 选中 KR 的计划下拉项；空数组 = 还没拆计划，此时两项都不渲染也不校验 */
+const planOptions = computed(() => props.planOptionsByKr.get(selectedId.value ?? '') ?? []);
+
+/** 任务候选跟随已选计划 */
+const taskOptions = computed(() => planOptions.value.find(item => item.value === formPlanId.value)?.tasks ?? []);
 
 /* ---------- 派生：某一天记了哪些 KR ---------- */
 
@@ -109,6 +124,19 @@ function setKr(value: string | null): void {
   const kr = props.krs.find(item => item.id === value);
   formValue.value = kr ? kr.currentValue : null;
   formNote.value = '';
+  // 计划挂在 KR 下，换 KR 不清空就会把上一条 KR 的 planId 报到这一条上（后端会直接拒）
+  formPlanId.value = null;
+  formTaskId.value = null;
+}
+
+function setPlanId(value: string | null): void {
+  formPlanId.value = value;
+  // 任务挂在计划下，换计划不清任务就是跨计划的脏引用
+  formTaskId.value = null;
+}
+
+function setTaskId(value: string | null): void {
+  formTaskId.value = value;
 }
 
 function setValue(value: number | null): void {
@@ -143,6 +171,10 @@ const canSubmit = computed(
 async function submit(): Promise<void> {
   const kr = selectedKr.value;
   if (!kr || !canSubmit.value) return;
+  if (planOptions.value.length && !formPlanId.value) {
+    notifyWarn('该 KR 已拆实施计划，请先选择本次日卡支撑的计划');
+    return;
+  }
   submitting.value = true;
   try {
     await createCheckin({
@@ -151,9 +183,13 @@ async function submit(): Promise<void> {
       checkinDate: formDate.value,
       currentValue: formValue.value as number,
       confidence: formConfidence.value,
-      progressDesc: formNote.value.trim() || undefined
+      progressDesc: formNote.value.trim() || undefined,
+      planId: formPlanId.value || undefined,
+      taskId: formTaskId.value || undefined
     });
     formNote.value = '';
+    formPlanId.value = null;
+    formTaskId.value = null;
     store.notifyWritten(`${formatDate(formDate.value)} 日打卡已提交`);
   } catch (error) {
     notifyError(error);
@@ -239,6 +275,35 @@ const columns: DataTableColumns<OkrCheckin> = [
             @update:value="setKr"
           />
         </div>
+
+        <!-- 支撑计划/任务：仅在该 KR 已拆计划时出现（后端对这类 KR 强制打卡带 planId，日卡同规则） -->
+        <template v-if="planOptions.length">
+          <div class="okr-day__row">
+            <span class="okr-day__label">支撑计划</span>
+            <NSelect
+              :value="formPlanId"
+              :options="planOptions"
+              size="small"
+              class="okr-day__kr"
+              placeholder="今天的推进支撑的是哪一项计划（必填）"
+              :disabled="!canCheckin || submitting"
+              @update:value="setPlanId"
+            />
+          </div>
+          <div v-if="taskOptions.length" class="okr-day__row">
+            <span class="okr-day__label">支撑任务</span>
+            <NSelect
+              :value="formTaskId"
+              :options="taskOptions"
+              size="small"
+              clearable
+              class="okr-day__kr"
+              :placeholder="formPlanId ? '对应计划下的哪项任务（选填）' : '请先选择计划'"
+              :disabled="!canCheckin || submitting || !formPlanId"
+              @update:value="setTaskId"
+            />
+          </div>
+        </template>
 
         <p v-if="alreadyRecorded" class="okr-day__hint">
           该 KR {{ formatDate(formDate) }} 已打过日卡，请修改原记录而不是重复打卡。

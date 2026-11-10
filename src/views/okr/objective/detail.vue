@@ -24,6 +24,7 @@ import {
   closeBlocker,
   createBlocker,
   createKeyResult,
+  createKeyResultWithPlan,
   escalateBlocker,
   fetchBlockersByKr,
   fetchCheckinHistory,
@@ -470,7 +471,10 @@ function openCreateKr(): void {
 async function submitCreateKr(payload: OkrKeyResultCmd): Promise<void> {
   krSubmitting.value = true;
   try {
-    await createKeyResult(payload);
+    // 新建必带计划：走 createWithPlans，后端在同一事务里建 KR → 计划 → 支撑任务，
+    // 半途报错整体回滚，不会留下「有计划没 KR」或「有 KR 没计划」的半成品。
+    if (payload.plans?.length) await createKeyResultWithPlan(payload);
+    else await createKeyResult(payload);
     showKrForm.value = false;
     // notifyWritten 会 bump store.version，本页 watch 随之重取 KR 列表
     store.notifyWritten('KR 已创建');

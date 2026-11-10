@@ -14,11 +14,20 @@
  * （旧默认值 `'MEDIUM'` 不在后端枚举里，保存后必然读回另一个值）。
  * `keyResultId` 改由 props 传入：组件此前 emit 一个空串，调用方还得自己补，
  * 而「谁忘记补」编译期看不出来。
+ *
+ * 20261110-chenweihua（计划层）：新增「支撑计划 / 支撑任务」两项。
+ * 产品规则是「KR 有打卡要关联计划任务」，具体口径由 `planOptions` 是否非空表达：
+ * - 该 KR 已有计划 → 计划必填（后端同样校验，前置拦一次是为了少一次 500）；
+ * - 计划下已有任务 → 任务可选（一次打卡通常对应多条并行任务，不强制到任务粒度）；
+ * - 该 KR 一条计划都没有（历史 KR）→ 两项都不渲染，提交只带 planId/taskId 为 undefined，
+ *   与历史打卡数据同形，不会把老 KR 卡死在「必须先建计划才能打卡」。
+ * 换计划时清空已选任务：任务是挂在计划下的，留着就是跨计划的脏引用。
  */
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { CONFIDENCE_NO_PENALTY_HINT, CONFIDENCE_OPTIONS, confidenceLabel } from '@/views/okr/utils/confidence';
 import { PLACEHOLDER } from '@/views/okr/utils/format';
-import type { Confidence, OkrCheckinInput } from '@/types/api/okr';
+import { notifyWarn } from '@/views/okr/utils/notify';
+import type { Confidence, OkrCheckinInput, OkrCheckinPlanOption } from '@/types/api/okr';
 
 const props = withDefaults(
   defineProps<{
@@ -30,8 +39,10 @@ const props = withDefaults(
     lastValue?: number | null;
     /** 是否禁用（周期已归档只读） */
     disabled?: boolean;
+    /** 该 KR 下的计划（含任务）；非空即「本 KR 必须报到计划」 */
+    planOptions?: OkrCheckinPlanOption[];
   }>(),
-  { lastValue: null, disabled: false }
+  { lastValue: null, disabled: false, planOptions: () => [] }
 );
 
 const emit = defineEmits<{ (e: 'submit', payload: OkrCheckinInput): void }>();
@@ -39,6 +50,34 @@ const emit = defineEmits<{ (e: 'submit', payload: OkrCheckinInput): void }>();
 const currentValue = ref<number | null>(null);
 const confidence = ref<Confidence>('on_track');
 const note = ref('');
+const planId = ref<string | null>(null);
+const taskId = ref<string | null>(null);
+
+/** 只有真有计划时才出这一组控件，也不参与提交前的必填校验 */
+const requirePlan = computed(() => props.planOptions.length > 0);
+
+/** 当前计划下的任务；计划换了没来得及重算时取空数组，而不是 undefined */
+const taskOptions = computed(() => props.planOptions.find(item => item.value === planId.value)?.tasks ?? []);
+
+/**
+ * 任务下拉的提示语：把「为什么现在选不了」说清楚，比一律 disabled 不解释要省一次追问。
+ * 写成 computed 而不是模板里的三元嵌套，既避开 no-nested-ternary，也让三档文案有单一出处。
+ */
+const taskPlaceholder = computed(() => {
+  if (!planId.value) return '请先选择计划';
+  if (!taskOptions.value.length) return '该计划下暂无支撑任务';
+  return '本次进展对应哪个任务';
+});
+
+function setPlanId(value: string | null): void {
+  planId.value = value;
+  // 任务属于计划，换计划必须清空：否则提交出去的是「A 计划 + B 计划下的任务」
+  taskId.value = null;
+}
+
+function setTaskId(value: string | null): void {
+  taskId.value = value;
+}
 
 // 本仓 ESLint 禁 v-model:value，故每个控件配一个显式 setter（参数类型按 naive-ui 的 emit 签名）
 function setCurrentValue(value: number | null): void {
@@ -55,15 +94,24 @@ function setNote(value: string): void {
 
 function submit(): void {
   if (props.disabled || currentValue.value === null) return;
+  if (requirePlan.value && !planId.value) {
+    notifyWarn('该 KR 已拆了计划，请选择本次打卡支撑的计划');
+    return;
+  }
   emit('submit', {
     keyResultId: props.keyResultId,
     cycleWeek: props.cycleWeek,
     currentValue: currentValue.value,
     confidence: confidence.value,
-    progressDesc: note.value.trim() || undefined
+    progressDesc: note.value.trim() || undefined,
+    // 空串会被后端当 id 解析，统一转成 undefined（不发给后端 = 不写这一列）
+    planId: planId.value || undefined,
+    taskId: taskId.value || undefined
   });
   currentValue.value = null;
   note.value = '';
+  planId.value = null;
+  taskId.value = null;
 }
 </script>
 
@@ -91,6 +139,35 @@ function submit(): void {
         {{ confidenceLabel(level) }}
       </NRadioButton>
     </NRadioGroup>
+
+    <!--
+      支撑计划 / 支撑任务：只在「该 KR 有计划」时出现（历史 KR 无计划仍能直接打卡）。
+      任务下拉跟着计划走：未选计划时没有可选项，选了的计划没有任务时禁用并给出原因。
+    -->
+    <template v-if="requirePlan">
+      <label class="okr-checkin-form__label">支撑计划（必填）</label>
+      <NSelect
+        class="okr-checkin-form__control"
+        :value="planId"
+        :options="planOptions"
+        :disabled="disabled"
+        filterable
+        clearable
+        placeholder="本次进展在推进哪条计划"
+        @update:value="setPlanId"
+      />
+      <label class="okr-checkin-form__label">支撑任务（选填）</label>
+      <NSelect
+        class="okr-checkin-form__control"
+        :value="taskId"
+        :options="taskOptions"
+        :disabled="disabled || !planId || taskOptions.length === 0"
+        filterable
+        clearable
+        :placeholder="taskPlaceholder"
+        @update:value="setTaskId"
+      />
+    </template>
 
     <label class="okr-checkin-form__label">进展描述</label>
     <NInput

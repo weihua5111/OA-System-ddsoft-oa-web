@@ -1703,6 +1703,17 @@ const customRoutes: ManualRoute[] = [
           hideInMenu: true
         }
       },
+      // 20261110-chenweihua：OKR 甘特图视图（周期→目标→KR→计划/任务→关联事项 时间线）
+      {
+        name: 'okr_gantt',
+        path: '/okr/gantt',
+        component: 'view.okr-gantt',
+        meta: {
+          title: 'OKR 甘特图',
+          i18nKey: 'route.okr-gantt',
+          icon: 'lucide:gantt-chart'
+        }
+      },
       {
         name: 'okr_key_result',
         path: '/okr/key-result',
