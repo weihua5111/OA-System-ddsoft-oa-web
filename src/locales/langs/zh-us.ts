@@ -771,7 +771,6 @@ const local: App.I18n.Schema = {
     'file-library_file-library': '文件库',
     'file-library_file-library_detail': '文件详情',
     'file-library_file-library_integrity-check': '完整性检查',
-    'file-library_file-library_preview': '预览',
     filemanager: '文件管理器',
     filemanager_filemanager: '文件管理器',
     // 20260901-补齐 avue 配置相关路由的中文文案，避免中文下面包屑显示原始 key
@@ -948,7 +947,6 @@ const local: App.I18n.Schema = {
     'file-library_file-library': '文件库',
     'file-library_file-library_detail': '文件详情',
     'file-library_file-library_integrity-check': '完整性检查',
-    'file-library_file-library_preview': '文件预览',
     'form-market': '表单市场',
     'form-market_form-market': '表单市场',
     'form-template': '表单模板',

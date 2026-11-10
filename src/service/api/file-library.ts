@@ -244,3 +244,71 @@ export function fetchResetFlowRebuiltSet() {
     method: 'post'
   });
 }
+
+// ============================================================================
+// Excel 筛选阅读 API
+// 20261110-chenweihua：随「统一预览」收敛，从 views/_business/file-library/file-library/preview/
+// file-preview-api.ts 迁入本文件——旧预览页（file-library_file-library_preview）已删除，
+// 但「Excel 筛选阅读」是文件库列表的在读功能（DocumentPage.handleOpenXls），接口与页面无关，故保留。
+// 注意：request 为 flat 模式，调用方拿到的是 { data, error, response }，
+// data 才是后端信封 { code, message/msg, data }，故此处统一用 ApiEnvelope 描述。
+// ============================================================================
+
+/** Excel 筛选阅读接口的后端信封 */
+type ApiEnvelope<T> = {
+  code: string | number;
+  message?: string;
+  msg?: string;
+  data?: T;
+};
+
+/** 用户 Excel 筛选规则数据 */
+export interface XlsUserFilteringData {
+  fileId: string | number;
+  /** 原文件地址 */
+  fileUrl: string;
+  /** 文件名（后端可能不返回，取不到时用列表项名兜底） */
+  fileName?: string;
+  /** 用户已保存的筛选规则：URI 编码后的 JSON；为空表示未配置规则 */
+  filteringRule?: string;
+}
+
+/**
+ * 获取当前用户对指定文件的 Excel 筛选规则
+ *
+ * @param fileId 文件ID
+ */
+export function fetchUserFileFilteringRule(fileId: string | number) {
+  return request<ApiEnvelope<XlsUserFilteringData>>({
+    url: '/fe/file_manager/getUserFileFilteringRule',
+    method: 'get',
+    params: { fileId }
+  });
+}
+
+/** 按筛选规则生成筛选后文件的入参 */
+export interface CreateLinkFileParams {
+  fileId: string | number;
+  sheetName: string;
+  startColumn: string;
+  endColumn: string;
+  openFileType: string;
+  /** 列过滤条件：{ column, value } */
+  filterList: Array<{ column?: string; cell?: string; value: string }>;
+  /** 单元格取值条件：{ cell, value } */
+  setValList: Array<{ column?: string; cell?: string; value: string }>;
+}
+
+/**
+ * 按筛选规则生成一份「筛选后的新文件」并返回其访问地址
+ *
+ * 后端把 filterList（按列过滤）与 setValList（按单元格取值）应用到源表后产出一个临时文件，
+ * 因此返回的 fileUrl 与原文件不同，可直接交给统一预览打开。
+ */
+export function fetchCreateLinkFile(data: CreateLinkFileParams) {
+  return request<ApiEnvelope<{ fileId: string | number; fileUrl: string; fileName?: string }>>({
+    url: '/fe/fileContentReading/createLinkFile',
+    method: 'post',
+    data
+  });
+}

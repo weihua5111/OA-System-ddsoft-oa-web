@@ -2665,15 +2665,6 @@ export const generatedRoutes: GeneratedRoute[] = [
               title: 'file-library_file-library_integrity-check',
               i18nKey: 'route.file-library_file-library_integrity-check'
             }
-          },
-          {
-            name: 'file-library_file-library_preview',
-            path: '/file-library/file-library/preview',
-            component: 'view.file-library_file-library_preview',
-            meta: {
-              title: 'file-library_file-library_preview',
-              i18nKey: 'route.file-library_file-library_preview'
-            }
           }
         ]
       }
@@ -3645,6 +3636,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'okr_dashboard',
           i18nKey: 'route.okr_dashboard'
+        }
+      },
+      {
+        name: 'okr_gantt',
+        path: '/okr/gantt',
+        component: 'view.okr_gantt',
+        meta: {
+          title: 'okr_gantt',
+          i18nKey: 'route.okr_gantt'
         }
       },
       {

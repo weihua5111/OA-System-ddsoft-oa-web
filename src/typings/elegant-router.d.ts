@@ -564,7 +564,6 @@ declare module "@elegant-router/types" {
     "file-library_file-library": "/file-library/file-library";
     "file-library_file-library_detail": "/file-library/file-library/detail";
     "file-library_file-library_integrity-check": "/file-library/file-library/integrity-check";
-    "file-library_file-library_preview": "/file-library/file-library/preview";
     "filemanager": "/filemanager";
     "filemanager_filemanager": "/filemanager/filemanager";
     "form-market": "/form-market";
@@ -666,6 +665,7 @@ declare module "@elegant-router/types" {
     "okr_checkin": "/okr/checkin";
     "okr_cycle": "/okr/cycle";
     "okr_dashboard": "/okr/dashboard";
+    "okr_gantt": "/okr/gantt";
     "okr_graph": "/okr/graph";
     "okr_key-result": "/okr/key-result";
     "okr_objective": "/okr/objective";
@@ -1395,7 +1395,6 @@ declare module "@elegant-router/types" {
     | "file-library_file-library_detail"
     | "file-library_file-library"
     | "file-library_file-library_integrity-check"
-    | "file-library_file-library_preview"
     | "file_file_document"
     | "file_file_preview"
     | "file_file_selector"
@@ -1804,6 +1803,7 @@ declare module "@elegant-router/types" {
     | "okr_checkin"
     | "okr_cycle"
     | "okr_dashboard"
+    | "okr_gantt"
     | "okr_graph"
     | "okr"
     | "okr_key-result"

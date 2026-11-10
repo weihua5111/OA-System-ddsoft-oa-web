@@ -771,7 +771,6 @@ const local: App.I18n.Schema = {
     'file-library_file-library': 'File Library',
     'file-library_file-library_detail': 'File Detail',
     'file-library_file-library_integrity-check': 'Integrity Check',
-    'file-library_file-library_preview': 'File Preview',
     'address-book': 'Address Book',
     'address-book_address-book': 'Address Book',
     'app-admin': 'App Admin',

@@ -21,6 +21,9 @@ import {
   fetchRestoreRecycle,
   fetchSearchFile
 } from '@/service/api/file';
+// 20261110-chenweihua：Excel筛选阅读接口随「统一预览」收敛，从旧的 preview/file-preview-api
+// 迁到 @/service/api/file-library（旧预览页已删除，接口本身与页面无关）。
+import { type CreateLinkFileParams, fetchCreateLinkFile, fetchUserFileFilteringRule } from '@/service/api/file-library';
 import { useFileStore } from '@/store/modules/file';
 import { type DeleteProgress, smartDelete } from '@/utils/batchDelete';
 import { getSessionToken } from '@/utils/auth/tokenStore';
@@ -29,7 +32,6 @@ import type { FileItem, PathCrumbItem, SortType } from '@/types/api/file';
 
 // 【对齐旧tr 旧tr/src/components/File/DocumentPage/DeleteProgressModal.vue:批量删除进度】
 import { isOnlyOfficeEditable, openFilePreview, syncOnlyOfficeStatusFromBackend } from '@/components/file-viewer';
-import { fetchCreateLinkFile, fetchUserFileFilteringRule, getOnlinePreviewUrl } from '../preview/file-preview-api';
 
 // 组件导入
 import LeftSideMenu from './components/LeftSideMenu.vue';
@@ -1079,68 +1081,89 @@ function handleUpdateUeditor(file: FileItem) {
   // TODO: 实现编辑在线文档功能
 }
 
+/**
+ * 把后端保存的 Excel 筛选规则（URI 编码的 JSON）转换成 createLinkFile 的入参
+ *
+ * filterMode 为 column 的进 filterList（按列过滤），为 cell 的进 setValList（按单元格取值）；
+ * 取值优先固定值，其次表达式，最后回退为「文件!表!单元格」的引用串。
+ */
+function buildXlsFilterPayload(rule: any): CreateLinkFileParams {
+  const filterList: CreateLinkFileParams['filterList'] = [];
+  const setValList: CreateLinkFileParams['setValList'] = [];
+
+  rule.filter.forEach((e: any) => {
+    const value = e.fixedVal || e.expression || `${e.fileId}!${e.sheetName}!${e.cell}`;
+    if (e.filterMode === 'column') {
+      filterList.push({ column: e.modeVal, value });
+    } else if (e.filterMode === 'cell') {
+      setValList.push({ cell: e.modeVal, value });
+    }
+  });
+
+  return {
+    fileId: rule.file.fileId,
+    sheetName: rule.file.sheetName,
+    startColumn: rule.file.startColumn,
+    endColumn: rule.file.endColumn,
+    openFileType: rule.file.openFileType,
+    filterList,
+    setValList
+  };
+}
+
+/** 筛选阅读接口的业务信封（后端统一返回 code + message/msg + data） */
+type XlsEnvelope<T> = { code: string | number; message?: string; msg?: string; data?: T };
+
+/**
+ * 取出筛选阅读接口的业务数据
+ *
+ * 20261110-chenweihua：service 用的是 flat 请求，业务信封在 res.data 里
+ * （原代码直接读 res.code，恒为 undefined，永远走失败分支）。该服务历史上有 0 与 200
+ * 两种成功码，这里都认；失败时统一弹 tip（附带后端消息）并返回 null，调用方直接 return。
+ */
+function takeXlsData<T>(res: { data?: XlsEnvelope<T>; error: unknown }, tip: string): T | null {
+  const envelope = res.data;
+  if (res.error || !envelope) {
+    message.error(tip);
+    return null;
+  }
+  const code = Number(envelope.code);
+  if (code !== 0 && code !== 200) {
+    message.error(`${tip}，${envelope.message || envelope.msg || '服务无响应'}`);
+    return null;
+  }
+  return envelope.data ?? null;
+}
+
 // Excel筛选规则
 async function handleOpenXls(id: string | number) {
   listLoadingFlag.value = true;
   try {
-    const res = await fetchUserFileFilteringRule(id);
-    if (res.code === '0' || res.code === 0) {
-      const resData = res.data;
-      if (resData?.filteringRule) {
-        // 有筛选规则，使用规则生成筛选后的文件
-        const rule = JSON.parse(decodeURI(resData.filteringRule));
-        const filterList: Array<{ column?: string; cell?: string; value: string }> = [];
-        const setValList: Array<{ column?: string; cell?: string; value: string }> = [];
+    const fallbackName = (target.value as FileItem)?.fileShowName || '文件';
 
-        rule.filter.forEach((e: any) => {
-          if (e.filterMode === 'column') {
-            const obj = {
-              column: e.modeVal,
-              value: e.fixedVal || e.expression || `${e.fileId}!${e.sheetName}!${e.cell}`
-            };
-            filterList.push(obj);
-          } else if (e.filterMode === 'cell') {
-            const obj = {
-              cell: e.modeVal,
-              value: e.fixedVal || e.expression || `${e.fileId}!${e.sheetName}!${e.cell}`
-            };
-            setValList.push(obj);
-          }
-        });
-
-        const data = {
-          fileId: rule.file.fileId,
-          sheetName: rule.file.sheetName,
-          startColumn: rule.file.startColumn,
-          endColumn: rule.file.endColumn,
-          openFileType: rule.file.openFileType,
-          filterList,
-          setValList
-        };
-
-        const createRes = await fetchCreateLinkFile(data);
-        if (createRes.code === '0' || createRes.code === 0) {
-          const previewSource = onlineForm.value.previewSource || '';
-          openFilePreview({
-            fileName: createRes.data!.fileName || '文件',
-            fileHref: createRes.data!.fileUrl
-          });
-        } else {
-          message.error(`生成筛选文件失败，${createRes.message}`);
-        }
-      } else {
-        // 无筛选规则，直接打开原文件
-        const previewSource = onlineForm.value.previewSource || '';
-        openFilePreview({
-          fileName: resData!.fileName || currentTarget?.fileShowName || '文件',
-          fileHref: resData!.fileUrl
-        });
-      }
-    } else {
-      message.error(`请求个人筛选权限信息出错，${res.message}`);
+    const ruleData = takeXlsData(await fetchUserFileFilteringRule(id), '请求个人筛选权限信息出错');
+    if (!ruleData) return;
+    if (!ruleData.fileUrl) {
+      message.error('该文件暂无可预览地址');
+      return;
     }
+
+    // 无筛选规则：直接预览原文件
+    if (!ruleData.filteringRule) {
+      openFilePreview({ fileName: ruleData.fileName || fallbackName, fileHref: ruleData.fileUrl });
+      return;
+    }
+
+    // 有筛选规则：先按规则生成筛选后的文件，再交给统一预览
+    const payload = buildXlsFilterPayload(JSON.parse(decodeURI(ruleData.filteringRule)));
+    const created = takeXlsData(await fetchCreateLinkFile(payload), '生成筛选文件失败');
+    if (!created?.fileUrl) {
+      message.error('生成筛选文件失败');
+      return;
+    }
+    openFilePreview({ fileName: created.fileName || fallbackName, fileHref: created.fileUrl });
   } catch (error) {
-    message.error('请求个人筛选权限信息出错');
+    message.error('打开筛选文件失败');
     console.error('Excel筛选规则错误:', error);
   } finally {
     listLoadingFlag.value = false;
