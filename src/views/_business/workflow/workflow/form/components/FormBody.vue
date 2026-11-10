@@ -1814,6 +1814,11 @@ defineExpose({
   display: none;
 }
 
+/* 20261110-chenweihua：tab 条固定 35px 高，表单名长短不一时高度不再跳动（只作用于多表单 tab，不影响其它 NTabs） */
+.wf-form-tabs :deep(.n-tabs-nav-scroll-content) {
+  height: 35px;
+}
+
 .wf-form-title {
   font-size: 14px;
   font-weight: 600;
