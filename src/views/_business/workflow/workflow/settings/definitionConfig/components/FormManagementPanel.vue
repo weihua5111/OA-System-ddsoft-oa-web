@@ -42,7 +42,7 @@ import {
 import { AddCircleOutline, CheckmarkCircleOutline, HelpCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
 import { getExcelId, getFileSystemExcelName } from '@/service/api/common';
 import { fileCopy, permanentDelete } from '@/service/api/filemanager';
-import { getOaQuireComponents, publishOaQuireSchema } from '@/service/api/office-quire';
+import { getOaQuireComponents, publishOaQuireSchema, saveOaQuireFieldPermissions } from '@/service/api/office-quire';
 import { fetchSuperFormInstancePage } from '@/service/api/superForm';
 import { getFormFields } from '@/api-legacy/flow';
 import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
@@ -1003,9 +1003,12 @@ async function handleOaOfficePicked(picked: any, source: 'custom' | 'one'): Prom
   oaOfficeBinding.value = true;
   try {
     // 内容控件只存在于 docx 的 word/document.xml；先拦掉别的格式，
-    // 省掉一次"复制文件 + 解析失败"的无效往返
+    // 省掉一次"复制文件 + 解析失败"的无效往返。
+    // 【20261112】不能用 /\.docx$/ 锚定：绑定产生的副本叫「xxx.docx (流程模板副本)」，
+    // 结尾是括注不是 .docx，自家副本会被自己这条校验拒掉，提示还是"仅支持 .docx"，
+    // 用户对着一个明明叫 .docx 的文件完全无从下手（实测复现）。只认扩展名本身。
     const fileName = String(picked.fileName || '');
-    if (fileName && !/\.docx$/i.test(fileName)) {
+    if (fileName && !/\.docx(\s|\(|（|$)/i.test(fileName)) {
       window.$message?.error('oa-office 表单仅支持 .docx 文档');
       return;
     }
@@ -1773,8 +1776,70 @@ function renderOaOfficeFlag(record: FormFieldItem, key: 'writable' | 'visible' |
     'onUpdate:checked': (val: boolean) => {
       record[key] = val;
       syncFormListToParent();
+      // 三开关只在本地改是不够的：运行时桥接层读的是 oa_quire_field_perm，不落库等于没配
+      schedulePersistOaOfficeFieldPerms();
     }
   });
+}
+
+/** 权限落库去抖句柄：勾选是高频操作，逐次请求会把后端打满 */
+let oaOfficePermTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** 字段表格此刻正在展示的那条 oa-office 表单项 */
+function focusedOaOfficeItem(): FormListItem | undefined {
+  const list = formListData.value.filter(f => Number(f.type) === Number(FORM_TYPE_OA_OFFICE));
+  if (!list.length) return undefined;
+  return list.find(f => f.formId === activeFormId.value) || list[0];
+}
+
+/**
+ * 把三开关写进 oa_quire_field_perm。
+ *
+ * <p>运行时桥接层 `GET /{fileId}/field-permissions` 只读这张表，且后端按
+ * (file_id, definition_id, proc_version, step_id) 精确匹配、没有回退分支。
+ * 设计器里勾得再仔细，不落库的话流程详情里也全是可写——"看起来配了、其实没生效"
+ * 是最难被发现的一类缺陷，所以开关一改就落库，而不是等步骤保存。</p>
+ */
+async function persistOaOfficeFieldPerms(): Promise<void> {
+  const item = focusedOaOfficeItem();
+  const fileId = String(item?.fileId ?? '').trim();
+  const stepId = String(props.curStepId || '').trim();
+  // 没绑文档 / 没选步骤时没有可落库的键；拿空 stepId 写进去只会变成没人读的孤儿行
+  if (!item || !fileId || !stepId) return;
+  const fields = (item.fields || [])
+    .filter(f => f.componentId)
+    .map(f => ({
+      componentId: String(f.componentId),
+      label: f.fieldName,
+      writable: isOaOfficeFlagOn(f, 'writable'),
+      visible: isOaOfficeFlagOn(f, 'visible'),
+      copyable: isOaOfficeFlagOn(f, 'copyable')
+    }));
+  if (!fields.length) return;
+  try {
+    await saveOaQuireFieldPermissions(fileId, {
+      // 运行时 detail 页传的 definitionId 就是 modelId（fe_wf_process_definition.definition_id 是空串），
+      // 两边必须同一个键，否则写进去的行永远匹配不上
+      definitionId: String(props.modelid || ''),
+      procVersion: Number(props.procVersion) || 1,
+      modelKey: '',
+      stepId,
+      fields
+    });
+  } catch (err) {
+    // 权限落库失败不能拦住配置：表单本身的绑定与字段仍以步骤配置为准
+    console.warn('[oaq] 字段权限落库失败，本次仅在本地生效', fileId, stepId, err);
+  }
+}
+
+/** 去抖落库：连续勾选只发最后一次，避免每点一下打一次接口 */
+function schedulePersistOaOfficeFieldPerms(): void {
+  if (!isOaOfficeFieldTable.value) return;
+  if (oaOfficePermTimer) clearTimeout(oaOfficePermTimer);
+  oaOfficePermTimer = setTimeout(() => {
+    oaOfficePermTimer = null;
+    persistOaOfficeFieldPerms().catch(() => undefined);
+  }, 600);
 }
 
 /** oa-office 专属列：只展示字段名 + 三个权限开关 */
@@ -1913,6 +1978,8 @@ function toggleAllOaOfficeFlag(key: 'writable' | 'visible' | 'copyable', val: bo
     record[key] = val;
   });
   syncFormListToParent();
+  // 全选是一次性改一批，同样要落库，否则"全选只读"在运行时毫无作用
+  schedulePersistOaOfficeFieldPerms();
 }
 
 /** 渲染属性设置列 */
