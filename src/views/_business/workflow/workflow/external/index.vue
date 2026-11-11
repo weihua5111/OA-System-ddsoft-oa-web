@@ -600,7 +600,8 @@ onMounted(() => {
   /* 20261109-chenweihua：撑满视口，让左侧分类面板也能到底部；
      原先 min-height 撑到卡片内容刚好，分类少时左栏留白半截。
      height: calc(100vh - header) 精确扣掉全局 header，min-height 兜底超长内容 */
-  padding: 0;
+  /* 20261111-chenweihua：四周留 12px，内容不再紧贴视口边缘（border-box 下高度已含内边距） */
+  padding: 12px;
   height: calc(100vh - 96px);
   min-height: calc(100vh - 96px);
   color: var(--text-1, #1a1a1a);
