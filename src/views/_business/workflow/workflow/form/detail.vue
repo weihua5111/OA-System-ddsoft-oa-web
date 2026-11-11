@@ -4786,17 +4786,24 @@ function onFoldedButtonSelect(key: string) {
   position: relative;
 }
 
+/*
+  20261112-chenweihua：顶栏改为两行网格。
+  第一行：标题（左）+ 操作按钮（右）；第二行：信息行，横跨整行一直显示到右侧边界；
+  第三行：自定义头部字段。
+  原来 .wf-info 是 flex 子项，宽度被右侧按钮区挤压，信息行只能挤在标题下方的一小段里，
+  这里用 display:contents 把 .wf-info 打散，让它内部的标题/信息行/头部字段直接参与网格排布。
+*/
 .wf-topbar-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 58%);
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 4px;
 }
 
 .wf-info {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
+  /* 自身不生成盒子，子元素直接成为 .wf-topbar-row 的网格项 */
+  display: contents;
 }
 
 .wf-ptitle {
@@ -4812,6 +4819,10 @@ function onFoldedButtonSelect(key: string) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  /* 顶栏网格第 1 行第 1 列：业务标题 */
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
 }
 
 /* 20261111-chenweihua：标题左侧的紧急程度标签（一般=灰/紧急=橙/非常紧急=红），点击可修改 */
@@ -4860,6 +4871,9 @@ function onFoldedButtonSelect(key: string) {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
+  /* 顶栏网格第 2 行：横跨整行，一直显示到右侧边界 */
+  grid-column: 1 / -1;
+  grid-row: 2;
 }
 
 /* 标签（流水号:/开始时间:...）不压缩，保证始终完整可读 */
@@ -4891,10 +4905,15 @@ function onFoldedButtonSelect(key: string) {
 }
 
 .wf-btns {
-  margin-left: auto;
+  /* 顶栏网格第 1 行第 2 列：操作按钮靠右，数量多时在列内换行 */
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
 }
 
 .wf-avatar-xs {
@@ -4913,6 +4932,9 @@ function onFoldedButtonSelect(key: string) {
   gap: 12px;
   color: #6b7280;
   font-size: 13px;
+  /* 顶栏网格第 3 行：自定义头部字段，同样横跨整行 */
+  grid-column: 1 / -1;
+  grid-row: 3;
 }
 
 .wf-head-field-item {
