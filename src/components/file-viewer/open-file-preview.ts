@@ -46,6 +46,11 @@ export interface OpenFilePreviewOptions {
    * 传 edit 时，弹窗会直接以可编辑模式打开（前提是 OnlyOffice 可用且该类型可编辑）。</p>
    */
   mode?: 'edit' | 'view';
+  /**
+   * 20261111-chenweihua：新建场景由后端 /mini/create 带回的引擎意图。
+   * 仅作为 /office/route 无答复时的兜底，不改变「引擎以后端为准」的原则。
+   */
+  engineHint?: string | null;
 }
 
 interface FilePreviewState {
@@ -61,6 +66,8 @@ interface FilePreviewState {
   skipReason: string;
   /** 20261025-chenweihua：打开模式 */
   mode: 'edit' | 'view';
+  /** 20261111-chenweihua：新建场景的引擎意图，非新建恒为 null */
+  engineHint: string | null;
 }
 
 const state = reactive<FilePreviewState>({
@@ -73,7 +80,8 @@ const state = reactive<FilePreviewState>({
   fileSize: null,
   skipOnline: false,
   skipReason: '',
-  mode: 'view'
+  mode: 'view',
+  engineHint: null
 });
 
 function pickRawHref(opts: OpenFilePreviewOptions): string {
@@ -141,6 +149,7 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
   state.skipReason = tooLarge ? tooLargePreviewMessage(size) : '';
   // 20261025-chenweihua：打开模式。默认只读，业务显式要编辑时才进 edit。
   state.mode = mode;
+  state.engineHint = opts.engineHint ?? null;
   // 20261110-chenweihua：预览层由宿主 FilePreviewHost 渲染。白名单外的页面（或本会话
   // 第一次点文件）宿主还没挂载，这里顺手请求挂载即可 —— state 是本模块的响应式单例，
   // 宿主 chunk 到位后读同一份 state 立刻出弹层，调用方不必 await，也就不引入点击延迟。
@@ -188,6 +197,7 @@ export function closeFilePreview(): void {
     state.skipOnline = false;
     state.skipReason = '';
     state.mode = 'view';
+    state.engineHint = null;
   }, 320);
 }
 

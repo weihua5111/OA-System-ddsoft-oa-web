@@ -307,6 +307,19 @@ server {
         add_header Cache-Control "no-cache";
     }
 
+    # ---------- oa-office（首通道在线编辑器，iframe 同源子路径）----------
+    # 20261111-chenweihua：产物由 scripts/sync-oa-office.mjs 并入 dist/oa-office/。
+    # 【为什么用 =404 而不是回落主应用 index.html】这是多页静态站点，
+    # 缺资源时应明确 404；回落会把编辑器里的请求吞成 OA 登录页（白屏且看不出原因）。
+    location /oa-office/ {
+        root /usr/share/nginx/html;
+        index index.html;
+        try_files $uri $uri/index.html =404;
+    }
+    location = /oa-office/index.html {
+        add_header Cache-Control "no-cache";
+    }
+
     # ---------- Studio 预览轻量入口（20261028-chenweihua）----------
     # 背景：/studio/preview/{projectId}[/{pageId}] 常被单独发给外部用户。
     # 走主 SPA 的 index.html 时，访客首屏要背整站骨架（3.2MB 路由入口 +

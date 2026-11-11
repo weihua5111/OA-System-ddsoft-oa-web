@@ -270,6 +270,10 @@ const napiCanvasShim = path.resolve(projectRoot, 'build/shims/napi-canvas.js');
 //   运行期本就不触达，完整理由见 build/shims/sheetjs.js。
 const sheetjsShim = path.resolve(projectRoot, 'build/shims/sheetjs.js');
 
+// 20261111-chenweihua：环境变量回退放在模块级，避免把分支计入 defineConfig
+// 回调的圈复杂度（该回调已贴近规则上限，多一个分支即触发 lint error）
+const oaOfficeDevUrl = process.env.OA_OFFICE_DEV_URL || 'http://127.0.0.1:8760';
+
 export default defineConfig(configEnv => {
   const viteEnv = loadEnv(configEnv.mode, process.cwd()) as unknown as Env.ImportMeta;
 
@@ -468,6 +472,17 @@ export default defineConfig(configEnv => {
       target: process.env.MINI_OFFICE_DEV_URL || 'http://127.0.0.1:1420',
       changeOrigin: true,
       ws: true
+    };
+
+    // 20261111-chenweihua：oa-office 静态产物 dev 代理。
+    // 【为什么保留 /oa-office 前缀】页面里的资源都是 ../common/ 相对路径，
+    // 去掉前缀后这些请求不再命中本代理，会落到主应用路由 404。前缀映射到
+    // 静态服务器的 /public 目录（serve.py 以仓库根为 folder 启动）即可，
+    // 浏览器视角仍是 9527 同源，HttpOnly refresh cookie 才可见。
+    mergedProxy['/oa-office'] = {
+      target: oaOfficeDevUrl,
+      changeOrigin: true,
+      rewrite: (p: string) => p.replace(/^\/oa-office/, '/public')
     };
   }
 

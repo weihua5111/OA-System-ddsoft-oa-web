@@ -50,6 +50,7 @@ onUnmounted(() => {
     :mode="state.mode"
     :skip-online="state.skipOnline"
     :skip-reason="state.skipReason"
+    :engine-hint="state.engineHint"
     @update:show="onUpdateShow"
     @download="downloadCurrentPreviewFile"
   />

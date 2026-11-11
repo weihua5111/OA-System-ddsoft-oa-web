@@ -42,6 +42,8 @@
     "bench:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts",
     "build": "node scripts/check-named-exports.mjs && node scripts/check-blank-layout.mjs && node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod",
     "build:with-mini": "node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod && node scripts/sync-mini-office.mjs",
+    "build:with-oa": "node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod && node scripts/sync-oa-office.mjs",
+    "sync:oa-office": "node scripts/sync-oa-office.mjs",
     "build:dev": "vite build --mode dev",
     "build:preview": "node --max-old-space-size=16384 ./node_modules/vite/bin/vite.js build --mode prod --config vite.config.preview.mts",
     "build:release": "pnpm build && node scripts/sync-mini-office.mjs && pnpm build:preview && node scripts/sync-preview-dist.mjs",

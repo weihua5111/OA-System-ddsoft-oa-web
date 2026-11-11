@@ -37,6 +37,8 @@ export function prefetchFilePreviewEngines(opts?: { urgent?: boolean }): void {
       await syncKkStatusFromBackend();
     }
 
+    // 20261111-chenweihua：首通道 chunk 先预热，打开文件时不至于现下载
+    await import('./OaOfficePreview.vue').catch(() => undefined);
     // open-file-viewer 最优先通道，包体最大，最该提前预热
     await import('./OpenFileViewerAdapter.vue').catch(() => undefined);
     // Flyfish 第二通道：open-file-viewer 失败/关闭时接管

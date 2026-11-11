@@ -13,6 +13,8 @@
  *   所以这里是「全局切换」唯一的必改点 —— 改这里，所有模块一次性接管，业务侧零改动。
  * 【为什么仍保留后面的通道】后台没启用 OnlyOffice、或 DS 不可用、或该文件类型
  *   不归 OnlyOffice 管时，必须原样回落到原来的链路，不能把功能改没了。
+ *
+ * 20261111-chenweihua：首位插入 oa-office 通道，判定同样来自后端路由答复。
  */
 import { computed, defineAsyncComponent, h, nextTick, ref, watch } from 'vue';
 import { NButton, NIcon, NImage, NInput, NModal, NSpin, NTag } from 'naive-ui';
@@ -64,6 +66,12 @@ const props = withDefaults(
     skipOnline?: boolean;
     skipReason?: string;
     /**
+     * 20261111-chenweihua：新建场景由 /mini/create 带回的引擎意图。
+     * 只在路由查询没答复时兜底，避免新建好的空白文档被直接甩给 OnlyOffice；
+     * 引擎权威仍是后端配置，静态产物可用性另由 OaOfficePreview 预检判定。
+     */
+    engineHint?: string | null;
+    /**
      * 20261106-chenweihua：独立窗口模式。
      *
      * <p>20261110-chenweihua：业务侧点文件已统一改为站内弹层，只有 /file-preview 直链
@@ -83,6 +91,7 @@ const props = withDefaults(
     mode: 'view',
     skipOnline: false,
     skipReason: '',
+    engineHint: null,
     standalone: false
   }
 );
@@ -122,6 +131,17 @@ const OpenFileViewerAdapter = defineAsyncComponent({
  */
 const OnlyOfficePreview = defineAsyncComponent({
   loader: () => import('./OnlyOfficePreview.vue'),
+  loadingComponent: AsyncEngineLoading,
+  delay: 40
+});
+
+/**
+ * 20261111-chenweihua：oa-office 首通道（同源 iframe）。
+ * 【为什么用异步组件】编辑器只在真正打开 office 文件时才需要，静态引入会让
+ * 每个页面首屏都背上这段 chunk。
+ */
+const OaOfficePreview = defineAsyncComponent({
+  loader: () => import('./OaOfficePreview.vue'),
   loadingComponent: AsyncEngineLoading,
   delay: 40
 });
@@ -168,6 +188,8 @@ const filePermission = ref<{ canView?: boolean; canEdit?: boolean } | null>(null
 const officeRoute = ref<OfficeRouteResult | null>(null);
 /** mini-office 通道失败标记（iframe 打不开 / 未授权），失败后回落级联链 */
 const miniOfficeFailed = ref(false);
+/** 20261111-chenweihua：oa-office 通道失败标记，置位后由既有级联链接管 */
+const oaOfficeFailed = ref(false);
 
 /** mini-office 能接的类型（与后端空白模板/解析器支持面一致）；其余类型不发起路由查询 */
 const MINI_ROUTABLE_EXTS = new Set(['docx', 'xlsx', 'pptx']);
@@ -287,11 +309,36 @@ const effectiveMode = computed<'edit' | 'view'>(() => {
   return props.mode;
 });
 
+/**
+ * 20261111-chenweihua：oa-office 首通道。
+ *
+ * <p>【为什么以路由答复为准】引擎选择的权威是后端 flowengine.office.engine，
+ * 前端不写死「哪类文件用哪个编辑器」，只认 engine 与 available；拿不到路由时
+ * 不抢通道，原有级联链照旧工作。</p>
+ */
+const showOaOffice = computed(() => {
+  if (downloadOnly.value || props.skipOnline || isImage.value || isPdf.value) return false;
+  if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
+  if (oaOfficeFailed.value) return false;
+  const route = officeRoute.value;
+  // 20261111-chenweihua：新建时 /mini/create 已经把引擎意图带回来了；路由接口偶发
+  // 失败不能让刚建好的空白文档落到别的引擎。路由有答复时一律以答复为准。
+  const hintedOaOffice = !route && props.engineHint === 'oa-office';
+  if (!hintedOaOffice) {
+    if (!route || route.engine !== 'oa-office' || !route.available) return false;
+  }
+  if (filePermission.value && filePermission.value.canView === false) return false;
+  // 后端只把 docx/xlsx/pptx 纳入该引擎；其余类型一律留给既有通道
+  return MINI_ROUTABLE_EXTS.has(ext.value);
+});
+
 const canOnlyOffice = computed(() => {
   if (downloadOnly.value || props.skipOnline || isImage.value) return false;
   // 20261110-chenweihua：PDF 一律交给系统里的 pdf.js 插件，DS 不再参与 PDF 的预览通道
   if (isPdf.value) return false;
   if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
+  // 20261111-chenweihua：首通道接管时后面的引擎不并行占界面
+  if (showOaOffice.value) return false;
   // 20261026：后端路由明确说这该给 mini-office 时，OnlyOffice 不抢通道；
   // 路由缺席（非 office 类型/接口未返回）时保持旧行为
   if (officeRoute.value?.engine === 'mini-office' && !miniOfficeFailed.value) return false;
@@ -315,6 +362,7 @@ const showMiniOffice = computed(() => {
   if (isPdf.value) return false;
   if (props.fileId === null || props.fileId === undefined || props.fileId === '') return false;
   if (miniOfficeFailed.value) return false;
+  if (showOaOffice.value) return false;
   const route = officeRoute.value;
   if (!route || route.engine !== 'mini-office' || !route.available) return false;
   // 权限兜底：查得到权限且明确不可查看时不打开（与 OnlyOffice 的保守口径一致）
@@ -351,6 +399,9 @@ const engineTag = computed(() => {
     }
     return null;
   }
+  if (showOaOffice.value) {
+    return { text: 'oa-office', type: 'info' as const, tip: '' };
+  }
   if (showMiniOffice.value) {
     return { text: 'mini-office', type: 'info' as const, tip: '' };
   }
@@ -381,6 +432,7 @@ const showOpenFileViewer = computed(() => {
   if (showOnlyOffice.value) return false;
   // 20261026：mini-office 按后端路由接管时同样让位
   if (showMiniOffice.value) return false;
+  if (showOaOffice.value) return false;
   if (!canOpenFileViewer.value) return false;
   if (openFileViewerFailed.value) return false;
   return Boolean(fetchUrl.value);
@@ -395,6 +447,7 @@ const showFlyfish = computed(() => {
   if (showOnlyOffice.value) return false;
   // 20261026：mini-office 按后端路由接管时让位
   if (showMiniOffice.value) return false;
+  if (showOaOffice.value) return false;
   // Flyfish 不支持的类型（非 office preset 范围）直接跳过，交给 kk
   if (!canFlyfish.value) return false;
   if (flyfishFailed.value) return false;
@@ -414,6 +467,7 @@ const showKk = computed(() => {
   if (showOnlyOffice.value) return false;
   // 20261026：mini-office 按后端路由接管时 kk 让位
   if (showMiniOffice.value) return false;
+  if (showOaOffice.value) return false;
   if (!isKkLikelyAvailable()) return false;
   return Boolean(props.fileId != null && props.fileId !== '') || Boolean(props.fileHref || props.viewerUrl);
 });
@@ -435,6 +489,7 @@ watch(
   () =>
     [
       engineReady.value,
+      showOaOffice.value,
       showOnlyOffice.value,
       showMiniOffice.value,
       showOpenFileViewer.value,
@@ -444,20 +499,16 @@ watch(
     ] as const,
   () => {
     if (!engineReady.value) return;
-    // 与模板里 v-else-if 的先后顺序保持一致：PDF 首选 Flyfish(pdf.js)，浏览器自带阅读器排在 kk 之后
-    const channel = showMiniOffice.value
-      ? 'mini-office'
-      : showOnlyOffice.value
-        ? 'OnlyOffice'
-        : showOpenFileViewer.value
-          ? 'open-file-viewer'
-          : showFlyfish.value
-            ? 'Flyfish(pdf.js)'
-            : showKk.value
-              ? 'kkFileView'
-              : nativePdf.value
-                ? '浏览器自带阅读器'
-                : '仅下载/不支持在线预览';
+    // 20261111-chenweihua：平铺判定而非嵌套三元 —— 首通道加入后嵌套层数会超过规则上限。
+    // 顺序与模板 v-else-if 逐条对齐：PDF 首选 Flyfish(pdf.js)，浏览器自带阅读器排在 kk 之后。
+    let channel = '仅下载/不支持在线预览';
+    if (showOaOffice.value) channel = 'oa-office';
+    else if (showMiniOffice.value) channel = 'mini-office';
+    else if (showOnlyOffice.value) channel = 'OnlyOffice';
+    else if (showOpenFileViewer.value) channel = 'open-file-viewer';
+    else if (showFlyfish.value) channel = 'Flyfish(pdf.js)';
+    else if (showKk.value) channel = 'kkFileView';
+    else if (nativePdf.value) channel = '浏览器自带阅读器';
     // eslint-disable-next-line no-console
     console.info('[文件预览·通道]', {
       文件: displayName.value,
@@ -579,6 +630,7 @@ watch(
       flyfishFailed.value = false;
       openFileViewerFailed.value = false;
       onlyOfficeFailed.value = false;
+      oaOfficeFailed.value = false;
 
       if (props.skipOnline) {
         kkFailed.value = true;
@@ -606,6 +658,7 @@ watch(
         openFileViewerFailed.value = true;
         onlyOfficeFailed.value = true;
         miniOfficeFailed.value = false;
+        oaOfficeFailed.value = false;
         officeRoute.value = null;
         filePermission.value = null;
         engineReady.value = true;
@@ -647,7 +700,10 @@ watch(
       openFileViewerFailed.value = false;
       onlyOfficeFailed.value = false;
       miniOfficeFailed.value = false;
+      oaOfficeFailed.value = false;
       engineReady.value = true;
+      // 20261111-chenweihua：首通道接管时不再额外排除预取 —— 预取只是为降级链备字节池，
+      // 首通道成功也无害；再叠一个 && 会把本 watch 回调的圈复杂度推过上限
       if (
         (canFlyfish.value || canOpenFileViewer.value) &&
         !isImage.value &&
@@ -715,6 +771,19 @@ function handleOnlyOfficeFallback(_reason?: string) {
  */
 function handleMiniOfficeFallback(_reason?: string) {
   miniOfficeFailed.value = true;
+}
+
+/**
+ * 20261111-chenweihua：oa-office 通道失败（静态资源预检未过 / 产物未部署 /
+ * 未授权 / 就绪超时）：置失败标记，由既有级联链自动接管。
+ *
+ * <p>【为什么留一条日志】后端 available=true 只代表配置开着，静态产物在不在
+ * 只有前端探活知道；不打出来容易把「没启动静态服务」误判成编辑器代码问题。</p>
+ */
+function handleOaOfficeFallback(reason?: string) {
+  oaOfficeFailed.value = true;
+  // eslint-disable-next-line no-console
+  console.info('[文件预览·通道] oa-office 让位：', reason || '(未说明原因)');
 }
 
 function handleDownload() {
@@ -876,6 +945,17 @@ async function commitRename() {
         <template v-if="!skipOnline && !downloadOnly && isImage && imageSrc">
           <NImage :src="imageSrc" fit="contain" class="cascade-preview__image" />
         </template>
+
+        <!-- 20261111-chenweihua：后端路由判定为 oa-office 时优先走它，失败即让位给下一档 -->
+        <OaOfficePreview
+          v-else-if="showOaOffice"
+          :key="`ao-${engineKey}-${effectiveMode}`"
+          :file-id="fileId as string | number"
+          :file-name="displayName"
+          :mode="effectiveMode"
+          :height="contentHeight"
+          @error="handleOaOfficeFallback"
+        />
 
         <!-- 20261026：双引擎路由判定为 mini-office 时优先走它（后端配置权威） -->
         <MiniOfficePreview

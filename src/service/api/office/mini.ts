@@ -9,7 +9,8 @@ import { request } from '@/service/request';
 
 export interface OfficeRouteResult {
   type: string;
-  engine: 'onlyoffice' | 'mini-office';
+  /** 20261111-chenweihua：oa-office 为首选引擎，其余两个是回退目标 */
+  engine: 'onlyoffice' | 'mini-office' | 'oa-office';
   /** 配置意图（回退发生时与 engine 不同，用于提示"实际用了备选引擎"） */
   configuredEngine: string;
   available: boolean;

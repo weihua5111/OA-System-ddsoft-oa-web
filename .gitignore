@@ -38,6 +38,9 @@ scripts/*
 # 性能实测脚本：一次性产物不入库，但实测脚本本身要能复现（对应 FE4.3 报告）
 !scripts/perf/
 !scripts/perf/*.mjs
+# 20261111-chenweihua：package.json 的 build:with-oa / sync:oa-office 指向它。
+# 不入库则 clone 后生产打包缺编辑器静态产物，iframe 直接 404。
+!scripts/sync-oa-office.mjs
 
 # ===== Build output =====
 dist
