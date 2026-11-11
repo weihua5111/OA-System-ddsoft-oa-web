@@ -4062,6 +4062,9 @@ const getFileTypeName = (type: string) => {
 .file-grid.view-medium-icons {
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   --item-icon-size: 48px;
+  // 20261111-chenweihua：左右 16px → 8px，与平铺同一档（外层 .file-list-container 已有 16px）
+  padding-right: 8px;
+  padding-left: 8px;
 }
 
 .file-grid.view-small-icons {
