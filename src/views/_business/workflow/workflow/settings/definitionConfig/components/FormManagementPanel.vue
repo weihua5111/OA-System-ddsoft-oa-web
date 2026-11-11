@@ -3704,6 +3704,16 @@ function previewForm(form: FormListItem) {
 }
 
 function reloadFormFields(form: FormListItem) {
+  // 【20261112】oa-office 表单（type=7）的字段来自 docx 内容控件，不走 formDesign：
+  // 父组件的 handleReloadFormFields 只调 getFormFields(formId)，对 type=7 无对应记录、
+  // 且 activeStepKey 为空时直接 return，点了等于空转。这里就地重载并跳过 emit。
+  if (Number(form.type) === Number(FORM_TYPE_OA_OFFICE)) {
+    // 点的是行内链接，formRowClick 不会切 activeFormId；不切的话刷新结果落在别处看不见
+    activeFormId.value = form.formId;
+    oaOfficeFieldsTried.delete(form);
+    loadOaOfficeFields(form).catch(() => undefined);
+    return;
+  }
   emit('reloadFormFields', form.formId, form.formVersion);
 }
 
