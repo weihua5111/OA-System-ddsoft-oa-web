@@ -4854,10 +4854,24 @@ function onFoldedButtonSelect(key: string) {
   font-size: 13px;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  /* 20261112-chenweihua：信息行强制单行显示，宽度不够时让"值"截断，不再折行 */
+  flex-wrap: nowrap;
   gap: 0;
   min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 标签（流水号:/开始时间:...）不压缩，保证始终完整可读 */
+.wf-info-row > span {
+  flex: 0 0 auto;
+}
+
+/* 值允许收缩并显示省略号，避免单行时把后面的内容挤出可视区 */
+.wf-info-row > span:not(.wf-fldlbl) {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wf-fldlbl {
