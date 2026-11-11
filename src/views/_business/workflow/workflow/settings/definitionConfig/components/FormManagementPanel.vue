@@ -1704,7 +1704,60 @@ const formColumnList = [
 
 // ==================== 表单字段列表表格列定义 ====================
 
-const formFieldListColumns = [
+/**
+ * 20261111-chenweihua：当前字段表格是否展示 oa-office（type=7）的字段权限。
+ *
+ * <p>oa-office 的字段来自文档内容控件，没有"必填/只读/保密/隐藏"这些 formDesign 属性，
+ * 只保留业务真正需要的 可写/可见/可复制 三列；用 defaultType 判断是因为它跟随
+ * 当前聚焦的表单项（formRowClick / syncDefaultFormFieldsToColumnData 都会维护）。</p>
+ */
+const isOaOfficeFieldTable = computed(() => Number(defaultType.value) === Number(FORM_TYPE_OA_OFFICE));
+
+/** oa-office 字段权限的三种开关（顺序即表格列顺序） */
+const OA_OFFICE_FLAGS: { key: 'writable' | 'visible' | 'copyable'; label: string }[] = [
+  { key: 'writable', label: '可写' },
+  { key: 'visible', label: '可见' },
+  { key: 'copyable', label: '可复制' }
+];
+
+/** 权限开关取值：未配置（老数据）按 true 处理，和运行时桥接层"无配置 = 全开"一致 */
+function isOaOfficeFlagOn(record: FormFieldItem, key: 'writable' | 'visible' | 'copyable'): boolean {
+  return record[key] !== false;
+}
+
+/** 渲染一个 oa-office 权限开关；修改后主动通知父组件，否则保存时拿到旧值 */
+function renderOaOfficeFlag(record: FormFieldItem, key: 'writable' | 'visible' | 'copyable') {
+  return h(NCheckbox, {
+    checked: isOaOfficeFlagOn(record, key),
+    'onUpdate:checked': (val: boolean) => {
+      record[key] = val;
+      syncFormListToParent();
+    }
+  });
+}
+
+/** oa-office 专属列：只展示字段名 + 三个权限开关 */
+const oaOfficeFieldListColumns = [
+  {
+    title: '#',
+    key: 'serial',
+    width: 50,
+    render: (_rowData: any, rowIndex: number) => rowIndex + 1
+  },
+  {
+    title: '字段名称',
+    key: 'fieldName',
+    width: 320
+  },
+  ...OA_OFFICE_FLAGS.map(({ key, label }) => ({
+    title: label,
+    key,
+    width: 100,
+    render: (rowData: FormFieldItem) => renderOaOfficeFlag(rowData, key)
+  }))
+];
+
+const normalFieldListColumns = [
   {
     title: '#',
     key: 'serial',
@@ -1786,6 +1839,40 @@ const formFieldListColumns = [
 ];
 
 // ==================== 渲染函数 ====================
+
+/**
+ * 字段表格列：oa-office 走三开关列，其余表单沿用存量属性列。
+ * 用 computed 而不是在每列里判断，保证 oa-office 行不会出现"设置链接/数据来源"等无关入口。
+ * 显式标 any[]：两套列结构的 render 签名不同，交给 NDataTable 的 TableColumns 收口。
+ */
+const formFieldListColumns = computed<any[]>(() =>
+  isOaOfficeFieldTable.value ? oaOfficeFieldListColumns : normalFieldListColumns
+);
+
+/**
+ * 顶部"全选"三开关的状态：全选 / 半选 / 未选。
+ * 行数据可能来自老配置（没有这三项），统一按 true 处理，与 isOaOfficeFlagOn 保持一致。
+ */
+const oaOfficeAllFlags = computed(() => {
+  const rows = formColumnData.value ?? [];
+  return OA_OFFICE_FLAGS.map(({ key, label }) => {
+    const onCount = rows.filter(r => isOaOfficeFlagOn(r, key)).length;
+    return {
+      key,
+      label,
+      checked: rows.length > 0 && onCount === rows.length,
+      indeterminate: onCount > 0 && onCount < rows.length
+    };
+  });
+});
+
+/** 顶部全选：把某个开关一次性写到当前文档的所有组件上 */
+function toggleAllOaOfficeFlag(key: 'writable' | 'visible' | 'copyable', val: boolean) {
+  formColumnData.value.forEach(record => {
+    record[key] = val;
+  });
+  syncFormListToParent();
+}
 
 /** 渲染属性设置列 */
 function renderAttriSet(record: FormFieldItem) {
@@ -4964,8 +5051,23 @@ function setFormSource() {
             style="margin-top: 15px; background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 4px"
           >
             <div style="display: inline-flex; align-items: center; gap: 10px">
-              <span style="font-weight: 500">组件属性设置 全选：</span>
+              <span style="font-weight: 500">
+                {{ isOaOfficeFieldTable ? '字段权限 全选：' : '组件属性设置 全选：' }}
+              </span>
+              <!-- 20261111-chenweihua：oa-office 字段来自文档内容控件，只配置 可写/可见/可复制 -->
+              <template v-if="isOaOfficeFieldTable">
+                <NCheckbox
+                  v-for="flag in oaOfficeAllFlags"
+                  :key="flag.key"
+                  :checked="flag.checked"
+                  :indeterminate="flag.indeterminate"
+                  @update:checked="(val: boolean) => toggleAllOaOfficeFlag(flag.key, val)"
+                >
+                  {{ flag.label }}
+                </NCheckbox>
+              </template>
               <NRadioGroup
+                v-else
                 style="display: inline-flex; gap: 12px"
                 @update:value="(val: string) => setFormFieldAttriAll(val)"
               >
