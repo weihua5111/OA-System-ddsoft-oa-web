@@ -980,7 +980,10 @@ const showFormDetail = ref(false); // 对应 tr line 1707 formDetail
 // 因为 StepSelector 用了 v-if + defineAsyncComponent 异步加载，
 // 必须在调用 stepSelectorRef.value.show() 前用 nextTick 等组件挂载完成。
 const stepSelectorRef = ref<{
-  show: (instId: string, taskId: string, stepId: string, workName: string) => Promise<void>;
+  /**
+   * @param freeSubmitOnly 20261111-chenweihua：true=自由调转入口（锁定为自由提交、隐藏动作类型选择）
+   */
+  show: (instId: string, taskId: string, stepId: string, workName: string, freeSubmitOnly?: boolean) => Promise<void>;
   setAddedUsers: (kind: 'sponsor' | 'participant' | 'copy', users: Array<Record<string, any>>) => void;
 } | null>(null);
 
@@ -2279,7 +2282,15 @@ async function submitstp(isRuleJump: boolean) {
         // 20260731-新增：兜底取真实流程标题，displayTitle 为空时尝试从 profile.title 取
         const titleForNotice =
           displayTitle.value || (profile.value as any)?.title || (profile.value as any)?.definitionName || '';
-        stepSelectorRef.value.show(instanceId.value, taskId.value, stepId.value, titleForNotice);
+        // 20261111-chenweihua：自由调转（ruleJumpFlag=false）时传 true，
+        // 让步骤选择器锁定为「自由提交」并隐藏动作类型选择；普通提交保持原样。
+        stepSelectorRef.value.show(
+          instanceId.value,
+          taskId.value,
+          stepId.value,
+          titleForNotice,
+          ruleJumpFlag.value === false
+        );
       } else {
         console.error('[detail] StepSelector ref 未就位，无法打开步骤选择器');
         message.error('步骤选择器加载失败，请重试');
@@ -4822,7 +4833,7 @@ function onFoldedButtonSelect(key: string) {
       preset="card"
       title="打印预览"
       class="wf-print-preview-modal"
-      style="width: 900px"
+      style="width: 96vw; max-width: 96vw"
       :mask-closable="true"
       @update:show="(v: boolean) => (printPreviewVisible = v)"
     >
@@ -5260,7 +5271,8 @@ function onFoldedButtonSelect(key: string) {
 .wf-print-preview iframe {
   display: block;
   width: 100%;
-  height: 62vh;
+  /* 20261111-chenweihua：全屏弹窗下的预览区高度（保留页脚按钮空间） */
+  height: 78vh;
   border: 0;
   background: #ffffff;
 }

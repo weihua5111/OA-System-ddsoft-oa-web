@@ -303,6 +303,15 @@ type ActionMode = 'next' | 'reject' | 'free';
 const actionMode = ref<ActionMode>('next');
 
 /**
+ * 20261111-chenweihua：是否由「自由调转」入口打开。
+ *
+ * 自由调转只允许自由提交，所以打开时强制 actionMode='free'，
+ * 并把「选择动作类型」那一行（下一步/退回/自由提交）整行隐藏，不给用户切换。
+ * 由「提交」入口打开时该值为 false，弹窗与原来完全一致。
+ */
+const freeMode = ref(false);
+
+/**
  * 20260731-新增：actionMode === 'reject' 时的二级单选。
  * - source：退回上一步（唯一）
  * - target：退回指定步（可多选）
@@ -754,7 +763,9 @@ interface OfficeGroup {
  * @param stepId 当前步骤ID
  * @param workName 流程实际标题（如果没有传，函数内部会用 instId 调用 fetchProcessInstance 兜底拉取）
  */
-async function show(instId: string, taskId: string, stepId: string, workName: string) {
+async function show(instId: string, taskId: string, stepId: string, workName: string, freeSubmitOnly = false) {
+  // 20261111-chenweihua：记录本次打开是否来自「自由调转」，决定是否隐藏动作类型选择
+  freeMode.value = freeSubmitOnly === true;
   // 20260731-新增：重置 initialized，防止旧数据残留导致 watch 误触发
   initialized.value = false;
   // 20261111-chenweihua：新一轮加载重新计数，加载完成前不显示空状态提示
@@ -826,7 +837,8 @@ async function show(instId: string, taskId: string, stepId: string, workName: st
   stepConfig.allowSelectUser = true;
 
   // 20260731-新增：重置新引入的单选框 + 三类步骤清单
-  actionMode.value = 'next';
+  // 20261111-chenweihua：自由调转入口直接锁定为「自由提交」
+  actionMode.value = freeMode.value ? 'free' : 'next';
   rejectMode.value = 'source';
   previousStep.value = null;
   rejectSteps.value = [];
@@ -877,6 +889,13 @@ async function show(instId: string, taskId: string, stepId: string, workName: st
 
   // 20260803-重构：所有数据加载完成后标记 initialized=true，解除 watch 的守卫
   initialized.value = true;
+
+  // 20261111-chenweihua：自由提交模式（含自由调转入口）首次打开时，applyAllSubmitToUI 只设置了
+  // 选中步骤，人员配置本来依赖 watch(selectedStepId) 应用，而初始化期间这个 watch 被守卫挡住，
+  // 这里补一次，避免"主办人/经办人"列表空白。
+  if (actionMode.value === 'free' && selectedStepId.value) {
+    applyStepData(dataCache.value.allSubmitSteps.find(item => item.stepId === selectedStepId.value));
+  }
 }
 
 /**
@@ -1748,7 +1767,8 @@ defineExpose({ show, setAddedUsers });
              20260803-布局调整：把"下一步/退回/自由提交"三个 radio 放到"选择动作类型"标题同一行右侧，
                节省纵向空间，避免用户在首次进入时把"选择动作类型"误认为一段说明文字。 
 -->
-        <div class="section">
+        <!-- 20261111-chenweihua：自由调转入口不显示动作类型选择，动作固定为「自由提交」 -->
+        <div v-if="!freeMode" class="section">
           <div class="section-title-row">
             <div class="section-title">选择动作类型</div>
             <NTooltip placement="top" :show-arrow="true">
