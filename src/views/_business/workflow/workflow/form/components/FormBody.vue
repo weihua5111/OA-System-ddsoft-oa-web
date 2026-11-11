@@ -884,7 +884,19 @@ async function flushOaOfficeForms(): Promise<void> {
   if (props.readOnly || props.holdUpStatus === 1) return;
   const targets: any[] = [...oaOfficeRenderers.values()];
   if (singleOaOfficeRef.value) targets.push(singleOaOfficeRef.value);
-  await Promise.all(targets.map(instance => instance?.saveDocument?.()));
+  const jobs: Promise<unknown>[] = [];
+  targets.forEach(instance => {
+    const job = instance?.saveDocument?.();
+    if (job && typeof job.then === 'function') jobs.push(job);
+  });
+  if (!jobs.length) return;
+  // 20261112-chenweihua：等全部落定再判定。用 Promise.all 的话首个失败就抛出，其它文档的
+  // 保存还挂在半路——用户看到"保存失败"，库里却已有一部分文档被写进新版本，状态更难解释。
+  const results = await Promise.allSettled(jobs);
+  const failed = results.find(item => item.status === 'rejected') as PromiseRejectedResult | undefined;
+  if (failed) {
+    throw failed.reason instanceof Error ? failed.reason : new Error('oa-office 文档保存失败，请重试');
+  }
 }
 
 /**
