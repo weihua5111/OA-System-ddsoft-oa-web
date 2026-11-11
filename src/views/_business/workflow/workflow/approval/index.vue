@@ -745,7 +745,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <TableSiderLayout :sider-title="$t('workflow.category')">
+  <!-- 20261111：左侧分类栏收窄到 200，与「发起流程」页保持一致 -->
+  <TableSiderLayout :sider-title="$t('workflow.category')" :sider-width="200">
     <!-- 左侧分类树 -->
     <template #sider>
       <NSpin :show="treeLoading">
