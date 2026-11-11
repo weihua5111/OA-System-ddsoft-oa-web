@@ -147,19 +147,20 @@ const groups = computed<NavGroup[]>(() => [
     ]
   },
   {
-    title: $t('filemanager.sideNav.group.files'),
-    items: [{ key: 'all', label: $t('filemanager.sideNav.allFiles'), icon: NAV_ICONS.folder }]
-  },
-  {
     title: $t('filemanager.sideNav.group.share'),
     // 20261111-chenweihua：两个共享入口同样并排一行；顺序按「别人给我的 → 我给出的」，
-    // 与用户处理共享请求的先后习惯一致
+    // 与用户处理共享请求的先后习惯一致。
+    // 与快速访问同理压成一行 chip，并紧跟其后 —— 入口区块放一起，文件树在下方展开
     inline: true,
     hideTitle: true,
     items: [
       { key: 'share-to-me', label: $t('filemanager.sideNav.shortSharedToMe'), icon: NAV_ICONS.inbox },
       { key: 'share-my', label: $t('filemanager.sideNav.shortMyShares'), icon: NAV_ICONS.share }
     ]
+  },
+  {
+    title: $t('filemanager.sideNav.group.files'),
+    items: [{ key: 'all', label: $t('filemanager.sideNav.allFiles'), icon: NAV_ICONS.folder }]
   },
   // 20261026：标签分组（参考 mini-office 门户的标签入口）。
   // 数据来自后端 /fe/file/office/mini/tags 聚合；无标签时整组不显示，不给空壳入口
@@ -645,6 +646,8 @@ const summary = computed(() =>
 .sidenav-group--inline {
   display: flex;
   gap: 4px;
+  // 20261111-chenweihua：两个并排入口组铺一层浅灰底，形成「常用入口条」的视觉分区
+  background-color: #f2f2f2;
 
   .sidenav-item {
     position: relative; // 未读红点绝对定位，不挤占「分享我(N)」的文字宽度
