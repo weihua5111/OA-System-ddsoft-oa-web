@@ -826,6 +826,26 @@ function toEnglishUrgency(urgency: string): string {
   return CN_TO_EN[urgency] || 'general';
 }
 
+/**
+ * 20261111-chenweihua：标题左侧紧急程度标签的文案与颜色。
+ * 一般=灰（default）、紧急=橙（warning）、非常紧急=红（error），复用 getUrgencyTag 的映射。
+ */
+const urgencyTag = computed(() => getUrgencyTag(flowInstUrgency.value));
+
+/** NDropdown 的选中值是 key，这里把 urgencyOptions 的 value 映射成 key */
+const urgencyDropdownOptions = computed(() => urgencyOptions.map(o => ({ label: o.label, key: o.value })));
+
+/**
+ * 20261111-chenweihua：从标题左侧标签的下拉里选择紧急程度。
+ * 先更新本地值再走统一的 changeUrgency（内部含接口调用、失败回滚与操作日志）。
+ */
+function onUrgencySelect(key: string | number) {
+  const value = String(key);
+  if (value === flowInstUrgency.value) return;
+  flowInstUrgency.value = value;
+  changeUrgency();
+}
+
 // ============================================================
 // 附件上传
 // 20261110-chenweihua：上传动作已统一收敛到 FormBody.vue 的 handleUpload
@@ -3661,11 +3681,31 @@ function onFoldedButtonSelect(key: string) {
           >
             <!-- 业务标题 + 信息行展开按钮 -->
             <span class="wf-ptitle-wrap">
+              <!--
+                20261111-chenweihua：紧急程度从信息行提到标题左侧，用标签样式展示，
+                颜色按程度区分（一般=灰 / 紧急=橙 / 非常紧急=红），点击标签仍可修改。
+              -->
+              <NDropdown
+                trigger="click"
+                :options="urgencyDropdownOptions"
+                :disabled="dataLoading"
+                @select="onUrgencySelect"
+              >
+                <NTag
+                  size="small"
+                  :bordered="false"
+                  :type="urgencyTag.type"
+                  class="wf-urgency-tag"
+                  :title="`紧急程度：${urgencyTag.label}，点击修改`"
+                >
+                  {{ urgencyTag.label }}
+                </NTag>
+              </NDropdown>
               <span class="wf-ptitle">{{ displayTitle }}</span>
               <!--
- 20261111-chenweihua：信息行（流水号/开始时间/发起人/部门/紧急程度）默认折叠，
-                   点击标题右侧的箭头展开；展开时箭头旋转 180° 
--->
+                20261111-chenweihua：信息行（流水号/开始时间/发起人/部门/挂起）默认折叠，
+                点击标题右侧的箭头展开；展开时箭头旋转 180°
+              -->
               <button
                 type="button"
                 class="wf-info-toggle"
@@ -3680,7 +3720,7 @@ function onFoldedButtonSelect(key: string) {
               </button>
             </span>
 
-            <!-- 流水号 + 开始时间 + 发起人 + 部门 + 紧急程度 + 挂起图标 -->
+            <!-- 流水号 + 开始时间 + 发起人 + 部门 + 挂起图标（紧急程度已移到标题左侧标签） -->
             <div v-show="infoRowVisible" class="wf-info-row" style="color: #798293">
               <span class="wf-fldlbl" style="padding: 0">流水号:</span>
               <span>{{ (profile as any).sn || (profile as any).businessKey || '-' }}</span>
@@ -3710,16 +3750,6 @@ function onFoldedButtonSelect(key: string) {
 
               <span class="wf-fldlbl">部门:</span>
               <span>{{ (profile as any).department || profile.deptName || '-' }}</span>
-
-              <span class="wf-fldlbl">紧急程度:</span>
-              <NSelect
-                v-model:value="flowInstUrgency"
-                size="small"
-                :options="urgencyOptions"
-                class="wf-urgency-select"
-                style="width: 120px"
-                @update:value="changeUrgency"
-              />
 
               <!--
               挂起图标（对齐 tr line 71 hangUp.png）。
@@ -4764,7 +4794,14 @@ function onFoldedButtonSelect(key: string) {
 .wf-ptitle-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+}
+
+/* 20261111-chenweihua：标题左侧的紧急程度标签（一般=灰/紧急=橙/非常紧急=红），点击可修改 */
+.wf-urgency-tag {
+  flex: none;
+  cursor: pointer;
+  user-select: none;
 }
 
 /* 信息行展开/收起按钮：无边框图标按钮，展开时箭头翻转 */
