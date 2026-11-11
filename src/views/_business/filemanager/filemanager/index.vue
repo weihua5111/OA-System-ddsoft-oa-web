@@ -4077,6 +4077,10 @@ const getFileTypeName = (type: string) => {
 .file-grid.view-small-icons {
   grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
   --item-icon-size: 28px;
+  // 20261111-chenweihua：外层 .file-list-container.small-icons 已收到 8px，内层同取 8px，
+  // 首列总左留白 16px —— 与平铺一致。纵向 padding 不变。
+  padding-right: 8px;
+  padding-left: 8px;
 }
 
 // Windows 的「列表」是窄列、单行、只显示名称
