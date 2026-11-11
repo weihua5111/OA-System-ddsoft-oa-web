@@ -14,7 +14,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { type DropdownOption, NBadge, NButton, NDropdown, NIcon } from 'naive-ui';
-import { AddOutline, ChevronDownOutline, CloudUploadOutline } from '@vicons/ionicons5';
+import { AddOutline, CloudUploadOutline } from '@vicons/ionicons5';
 import { formatSize as formatBytes } from '@/utils/format-size';
 import type { FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
@@ -451,9 +451,10 @@ const summary = computed(() =>
 <template>
   <nav class="file-sidenav">
     <!--
-      20261111-chenweihua：「新建 / 上传」从主区域命令栏移到导航列表上方。
-      侧栏只有 220px，两个按钮放不下同一行，故各占满一行；
+      20261111-chenweihua：「新建 / 上传」从主区域命令栏移到导航列表上方，
       常驻在导航之上后，切目录时主操作入口的位置不随命令栏内容变化。
+      两个入口都是下拉触发器（新建→文件夹/文档类型，上传→文件/文件夹），
+      各占半行并同为蓝色主按钮，等宽即等权重，不靠颜色区分主次。
     -->
     <div class="sidenav-actions">
       <NDropdown
@@ -466,30 +467,24 @@ const summary = computed(() =>
         ]"
         @select="emit('create', $event)"
       >
-        <NButton block>
+        <NButton type="primary">
           <template #icon>
             <NIcon>
               <AddOutline />
             </NIcon>
           </template>
           {{ $t('filemanager.commandBar.create') }}
-          <NIcon class="btn-caret" aria-hidden="true">
-            <ChevronDownOutline />
-          </NIcon>
         </NButton>
       </NDropdown>
 
       <NDropdown trigger="click" :options="uploadOptions" @select="handleUploadSelect">
-        <NButton block type="primary">
+        <NButton type="primary">
           <template #icon>
             <NIcon>
               <CloudUploadOutline />
             </NIcon>
           </template>
           {{ $t('common.upload') }}
-          <NIcon class="btn-caret" aria-hidden="true">
-            <ChevronDownOutline />
-          </NIcon>
         </NButton>
       </NDropdown>
     </div>
@@ -648,15 +643,16 @@ const summary = computed(() =>
 .sidenav-actions {
   display: flex;
   flex-shrink: 0;
-  flex-direction: column;
   gap: 8px;
   // 20261111-chenweihua：左右内边距归零，让「新建/上传」两张按钮与下方目录树左右对齐
   padding: 0 0 12px;
-}
 
-// Naive NButton 无 suffix 插槽，下拉箭头只能作内联图标跟在文案后，需留左边距
-.btn-caret {
-  margin-left: 6px;
+  // 两张按钮等分一行（NButton 根元素带本组件 scope，可直接命中）；
+  // min-width: 0 让窄屏下按省略号截断，而不是撑破 220px 侧栏。
+  .n-button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 
 .sidenav-body {
