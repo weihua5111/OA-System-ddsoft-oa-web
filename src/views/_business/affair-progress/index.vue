@@ -191,17 +191,18 @@ function handleViewAffair(a: AffairCard) {
               <div class="ap-affair-title-row">
                 <span class="ap-affair-title">{{ a.title }}</span>
                 <span class="ap-affair-status" :class="'ap-status-' + a.statusKey">{{ a.statusText }}</span>
+                <!--
+                  TaskVO 没有进度 / 完成度字段：不画进度条、不显示百分比，
+                  只呈现接口真实返回的当前步骤，没有就不渲染；
+                  20261111-chenweihua：改为跟标题、状态同一行，排在状态后面
+                -->
+                <div v-if="a.stepText" class="ap-affair-step">当前步骤：{{ a.stepText }}</div>
               </div>
               <div class="ap-affair-meta">
                 <span>受理编号：{{ a.no }}</span>
                 <span>类型：{{ a.type }}</span>
                 <span>提交：{{ a.date }}</span>
               </div>
-              <!--
-                TaskVO 没有进度 / 完成度字段：不画进度条、不显示百分比，
-                只呈现接口真实返回的当前步骤，没有就不渲染
-              -->
-              <div v-if="a.stepText" class="ap-affair-step">当前步骤：{{ a.stepText }}</div>
             </div>
             <Icon icon="mdi:chevron-right" :width="20" class="ap-affair-arrow" aria-hidden="true" />
           </div>
@@ -465,6 +466,11 @@ function handleViewAffair(a: AffairCard) {
   font-size: 12px;
   font-weight: 600;
   color: var(--ap-text-4);
+  /* 与标题同处一行：允许收缩，超长省略，避免把右侧箭头挤出去 */
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ap-affair-arrow {
   color: var(--ap-text-5);
