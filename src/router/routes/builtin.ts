@@ -231,6 +231,37 @@ const WORKFLOW_EXTERNAL_ANON_START_ROUTE: ManualRoute = {
 };
 
 // ============================================================
+// 20261111-chenweihua：文件「外部免登录分享」落地页
+//
+// 来源：文件管理分享弹窗选「外部用户」→ 确认分享后弹出的链接
+//   `${origin}/filemanager/share/<shareCode>`
+// 外部访客在新标签未登录打开即可看列表、按分享权限下载。
+//
+// 与 WORKFLOW_EXTERNAL_ANON_START_ROUTE 同一套路，三件事缺一不可：
+//   1) builtin 常量路由：未登录时动态路由还没注册，只有常量路由能命中。
+//   2) name 用连字符无下划线 → 走 singleLevel 分支才按 `$` 切 layout/view。
+//   3) view key `filemanager_share_anon` 已在 extended-views.ts 登记
+//      （flat .vue 文件扫不出路由名，不登记整条路由会被静默丢弃 → 404）。
+//
+// 免登录放行不靠 meta.constant，而在 router/guard/route.ts 的
+// isPublicFreeAccessPath 按 `/filemanager/share/` 前缀放行
+// —— 因为本条带路径参数，只能按前缀，前缀后面只可能是分享码。
+// 真正的准入在后端 FeFileManagerController 的三个 @SaIgnore 端点
+// + FeFileAuthShareService#checkAnonShare（分享码有效 + share_type='2' + 口令）。
+// ============================================================
+const FILEMANAGER_SHARE_ANON_ROUTE: ManualRoute = {
+  name: 'filemanager-share-anon',
+  path: '/filemanager/share/:shareCode',
+  component: 'layout.blank$view.filemanager_share_anon',
+  meta: {
+    title: '共享文件',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
+// ============================================================
 // 20260811-企业微信帮助中心 → 视频培训库（独立路由页）
 // 点击 wecom-services.vue 右上角「查看更多」打开。
 //   router.push  → SPA 内部跳转（保留主框架）
@@ -735,6 +766,7 @@ const builtinRoutes: ManualRoute[] = [
   WORKFLOW_FORM_DETAIL_ROUTE,
   WORKFLOW_SIMPLE_FLOW_VIEWER_ROUTE,
   WORKFLOW_EXTERNAL_ANON_START_ROUTE,
+  FILEMANAGER_SHARE_ANON_ROUTE,
   SYSTEM_ROLE_ROUTE,
   SYSTEM_USER_LEVEL_ROUTE,
   SYSTEM_USER_ROUTE,

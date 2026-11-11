@@ -9,9 +9,11 @@
  * 注意：空间维度（团队空间 / 部门空间 / 项目空间）需要后端提供空间列表接口，
  * 当前后端只暴露了个人文件树，因此这里不虚构空间入口，待接口就绪后接入。
  */
-import { computed } from 'vue';
-import { NBadge } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { type DropdownOption, NBadge, NButton, NDropdown, NIcon } from 'naive-ui';
+import { AddOutline, ChevronDownOutline, CloudUploadOutline } from '@vicons/ionicons5';
 import { formatSize as formatBytes } from '@/utils/format-size';
+import type { FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
 
 interface NavItem {
@@ -42,6 +44,17 @@ interface Props {
    * 由父级一次性从 /fe/file/query/sidebar-counts 拉取后透传，避免侧栏自己发请求。
    */
   counts?: Record<string, number>;
+  /**
+   * 20261111-chenweihua：「全部文件」文件夹树的数据源。
+   * 与 counts 同一口径 —— 由父级一次性从 /fe/file-manager/folders 拉取后透传，
+   * 侧栏不自己发请求，避免切入口/翻页时重复打接口。
+   */
+  folders?: FolderItem[];
+  /**
+   * 20261111-chenweihua：主区域当前所在目录 ID（只在「全部文件」视图下有值，null=根目录）。
+   * 用于高亮树上当前项，并在主区域换目录时反向展开对应祖先。
+   */
+  activeFolderId?: number | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -50,11 +63,25 @@ const props = withDefaults(defineProps<Props>(), {
   totalSize: 0,
   tags: () => [],
   isAdmin: false,
-  counts: () => ({})
+  counts: () => ({}),
+  folders: () => [],
+  activeFolderId: null
 });
 
 const emit = defineEmits<{
   (e: 'select', key: string): void;
+  /** 20261111-chenweihua：新建项（folder/docx/xlsx/pptx），按 key 交由父级分发 */
+  (e: 'create', key: string): void;
+  /** 20261111-chenweihua：上传项（file/folder） */
+  (e: 'upload', key: string): void;
+  /** 20261111-chenweihua：管理员的「扫描物理文件」语义不是上传，单独上报 */
+  (e: 'scan-files'): void;
+  /**
+   * 20261111-chenweihua：点进树中某个目录。
+   * 上抛的是「根 → 目标目录」完整链路，父级据此整条重建面包屑，
+   * 不会出现「从三级目录跳到别的入口再回来、面包屑还留着旧路径」。
+   */
+  (e: 'open-folder', path: Array<{ id: number; name: string }>): void;
 }>();
 
 defineOptions({
@@ -148,6 +175,172 @@ const groups = computed<NavGroup[]>(() => [
   }
 ]);
 
+/**
+ * 20261111-chenweihua：「全部文件」= 文件系统根目录，下面按 Windows 资源管理器导航窗格
+ * 的方式层层展开子目录。
+ *
+ * <p><b>为什么一次取全再本地构树，而不是「展开一层拉一层」</b>：
+ * 子目录接口 /fe/file-manager/children 是分页的，一个目录下文件一多就会把子目录挤出首页，
+ * 树会出现「明明有下一级却不显示」的缺枝；逐层请求还让每次展开都变成一次网络往返。
+ * /fe/file-manager/folders 只返回当前用户可见的目录（create_by 本人 + is_public），
+ * 是扁平列表且量级可控，一次拉完就能本地秒开所有层级。</p>
+ *
+ * <p><b>能不能展开怎么判定</b>：不看 fileNum（它把文件也计进去了），
+ * 直接看扁平列表里有没有以该目录为 fileParentId 的行 —— 有子目录才有箭头，零误判。</p>
+ *
+ * <p><b>性能</b>：构树只做一次 O(n) 归组（folderIndex 带缓存），渲染时按展开状态深度优先
+ * 拍平成可见行，DOM 行数只跟「展开出来的那些」有关，不随全库目录数线性增长。</p>
+ */
+
+/** 「全部文件」在父子索引里的虚拟键，不会与任何真实目录 ID 相撞 */
+const ROOT_KEY = '__fm_root__';
+/** 脏数据可能让父子关系成环，限制最大层数，避免递归把整页卡死 */
+const MAX_DEPTH = 32;
+
+interface FolderNavRow {
+  /** String(id)，同时用作展开状态键与 v-for key */
+  key: string;
+  label: string;
+  /**
+   * 层级（根目录下的第一层为 1），决定缩进。
+   * 渲染按 `12 + depth * 14` 取 padding-left：.sidenav-item 基础 padding-left 已是 12px，
+   * 若写成 (depth - 1)，第一层子目录会和「全部文件」完全对齐，看不出层级。
+   */
+  depth: number;
+  hasChildren: boolean;
+  /** 根 → 当前目录的链路 */
+  path: Array<{ id: number; name: string }>;
+}
+
+/** 展开的目录键；默认展开根，首屏就能看到顶层目录，更深层按需展开 */
+const expandedKeys = ref<string[]>([ROOT_KEY]);
+const expandedSet = computed(() => new Set(expandedKeys.value));
+
+/** 一次遍历建两张索引：children（父→子，按名排序）与 parents（子→父，用于反向展开祖先） */
+const folderIndex = computed(() => {
+  const children = new Map<string, FolderItem[]>();
+  const parents = new Map<string, string>();
+  (props.folders ?? []).forEach(folder => {
+    if (folder.id === null || folder.id === undefined) return;
+    // 运行态 ID 是字符串（后端全局把数字序列化成字符串），判根一律走字符串口径，
+    // 兼容 null（新建在根下）与 0 / '0'（移动到根目录时前端传的 targetParentId 就是 0）
+    const rawParent = folder.fileParentId;
+    const isRoot = rawParent === null || rawParent === undefined || String(rawParent) === '0';
+    const parentKey = isRoot ? ROOT_KEY : String(rawParent);
+    const bucket = children.get(parentKey);
+    if (bucket) bucket.push(folder);
+    else children.set(parentKey, [folder]);
+    parents.set(String(folder.id), parentKey);
+  });
+  // 与 Windows 导航窗格一致：同级按名称排序（后端按 file_floor + 时间排，不适合直接展示）
+  children.forEach(list =>
+    list.sort((a, b) => String(a.fileName ?? '').localeCompare(String(b.fileName ?? ''), 'zh-CN'))
+  );
+  return { children, parents };
+});
+
+/** 根下有目录才给箭头，避免「全部文件」挂着一个点了没反应的折叠符 */
+const hasRootFolders = computed(() => folderIndex.value.children.has(ROOT_KEY));
+
+/** 深度优先拍平，只产出展开链上的可见行 */
+const folderRows = computed<FolderNavRow[]>(() => {
+  const rows: FolderNavRow[] = [];
+  const walk = (parentKey: string, depth: number, path: Array<{ id: number; name: string }>) => {
+    if (depth > MAX_DEPTH || !expandedSet.value.has(parentKey)) return;
+    (folderIndex.value.children.get(parentKey) ?? []).forEach(folder => {
+      const name = String(folder.fileName ?? '');
+      const key = String(folder.id);
+      const subList = folderIndex.value.children.get(key);
+      const row: FolderNavRow = {
+        key,
+        label: name,
+        depth,
+        // 用真值判断而不是 Boolean(x) && x.length —— 后者 TS 不认，会当成可能 undefined
+        hasChildren: Boolean(subList) && subList.length > 0,
+        path: [...path, { id: folder.id, name }]
+      };
+      rows.push(row);
+      if (row.hasChildren) walk(key, depth + 1, row.path);
+    });
+  };
+  walk(ROOT_KEY, 1, []);
+  return rows;
+});
+
+const isExpanded = (key: string) => expandedSet.value.has(key);
+
+function toggleExpand(key: string) {
+  const idx = expandedKeys.value.indexOf(key);
+  if (idx >= 0) expandedKeys.value.splice(idx, 1);
+  else expandedKeys.value.push(key);
+}
+
+/** 箭头只管折叠/展开；叶子目录没有下一级，点它不该往展开集合里塞垃圾键 */
+function toggleRowExpand(row: FolderNavRow) {
+  if (row.hasChildren) toggleExpand(row.key);
+}
+
+/** 单击目录行 = 选中进入 + 展开下一级（Windows 导航窗格的单击语义） */
+function openFolder(row: FolderNavRow) {
+  emit('open-folder', row.path);
+  if (row.hasChildren && !isExpanded(row.key)) toggleExpand(row.key);
+}
+
+/** 单击「全部文件」= 回到根目录，并把顶层目录展开 */
+function selectRoot() {
+  emit('select', 'all');
+  if (hasRootFolders.value && !isExpanded(ROOT_KEY)) toggleExpand(ROOT_KEY);
+}
+
+/**
+ * 把某个目录的所有祖先并入展开集合，让主区域当前所在目录在树上始终可见。
+ * <p>只补祖先，不动同级，所以不会把用户手动折叠的其它分支又展开。</p>
+ */
+// 形参放开成 string：FolderItem.id 声明是 number，但后端把数字序列化成字符串，
+// 运行态这里拿到的是字符串 ID，放开后调用点也不用再 as 一次
+function expandAncestorsOf(id: number | string | null) {
+  if (id === null || id === undefined || id === '') return;
+  const { parents } = folderIndex.value;
+  const toOpen: string[] = [];
+  let cursor = parents.get(String(id));
+  let guard = 0;
+  while (cursor && guard++ < MAX_DEPTH) {
+    if (!expandedKeys.value.includes(cursor)) toOpen.push(cursor);
+    cursor = parents.get(cursor);
+  }
+  if (toOpen.length) expandedKeys.value = [...expandedKeys.value, ...toOpen];
+}
+
+// 主区域换目录（列表双击进入、面包屑回退、树上点开）时同步展开祖先。
+// 必须连 folders 一起 watch：目录列表是随文件列表异步到达的，只盯 activeFolderId
+// 会出现「先进了三级目录、目录数据后到、树上祖先还是折叠的」。
+watch([() => props.activeFolderId, () => props.folders], () => expandAncestorsOf(props.activeFolderId));
+
+/**
+ * 20261111-chenweihua：上传下拉选项（随「新建 / 上传」从命令栏 CommandBar 迁来）。
+ * 管理员的「扫描物理文件」并进同一个下拉 —— 低频且偏运维，不单独占一个按钮位。
+ */
+const uploadOptions = computed<DropdownOption[]>(() => {
+  const options: DropdownOption[] = [
+    { label: $t('filemanager.commandBar.uploadFile'), key: 'file' },
+    { label: $t('filemanager.commandBar.uploadFolder'), key: 'folder' }
+  ];
+  if (props.isAdmin) {
+    options.push({ type: 'divider', key: 'upload-divider' });
+    options.push({ label: $t('filemanager.commandBar.scanPhysicalFiles'), key: 'scan-files' });
+  }
+  return options;
+});
+
+// 扫描项复用同一个下拉，但事件语义不同（不是上传），在此分流，父组件沿用原有监听
+function handleUploadSelect(key: string) {
+  if (key === 'scan-files') {
+    emit('scan-files');
+    return;
+  }
+  emit('upload', key);
+}
+
 function formatSize(bytes: number) {
   // 侧边栏汇总行沿用 1 位小数：空间有限，'1.5 GB' 比 '1.50 GB' 更紧凑
   return formatBytes(bytes, { decimals: 1 });
@@ -171,28 +364,156 @@ const summary = computed(() =>
 
 <template>
   <nav class="file-sidenav">
+    <!--
+      20261111-chenweihua：「新建 / 上传」从主区域命令栏移到导航列表上方。
+      侧栏只有 220px，两个按钮放不下同一行，故各占满一行；
+      常驻在导航之上后，切目录时主操作入口的位置不随命令栏内容变化。
+    -->
+    <div class="sidenav-actions">
+      <NDropdown
+        trigger="click"
+        :options="[
+          { label: $t('filemanager.commandBar.newFolder'), key: 'folder' },
+          { label: $t('filemanager.commandBar.wordDoc'), key: 'docx' },
+          { label: $t('filemanager.commandBar.excelSheet'), key: 'xlsx' },
+          { label: $t('filemanager.commandBar.pptPresentation'), key: 'pptx' }
+        ]"
+        @select="emit('create', $event)"
+      >
+        <NButton block>
+          <template #icon>
+            <NIcon>
+              <AddOutline />
+            </NIcon>
+          </template>
+          {{ $t('filemanager.commandBar.create') }}
+          <NIcon class="btn-caret" aria-hidden="true">
+            <ChevronDownOutline />
+          </NIcon>
+        </NButton>
+      </NDropdown>
+
+      <NDropdown trigger="click" :options="uploadOptions" @select="handleUploadSelect">
+        <NButton block type="primary">
+          <template #icon>
+            <NIcon>
+              <CloudUploadOutline />
+            </NIcon>
+          </template>
+          {{ $t('common.upload') }}
+          <NIcon class="btn-caret" aria-hidden="true">
+            <ChevronDownOutline />
+          </NIcon>
+        </NButton>
+      </NDropdown>
+    </div>
+
     <div class="sidenav-body">
       <section v-for="group in groups" :key="group.title" class="sidenav-group">
         <h3 class="sidenav-group-title">{{ group.title }}</h3>
-        <button
-          v-for="item in group.items"
-          :key="item.key"
-          type="button"
-          class="sidenav-item"
-          :class="{ active: item.key === activeKey }"
-          @click="emit('select', item.key)"
-        >
-          <svg class="sidenav-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-            <path :d="item.icon" />
-          </svg>
-          <span class="sidenav-label">{{ displayLabel(item) }}</span>
-          <NBadge
-            v-if="item.key === 'share-to-me' && unreadCount > 0"
-            :value="unreadCount"
-            :max="99"
-            class="sidenav-badge"
-          />
-        </button>
+        <template v-for="item in group.items" :key="item.key">
+          <!--
+            20261111-chenweihua：「全部文件」就是文件系统根目录，下面按 Windows 资源管理器
+            导航窗格的样子层层展开子目录；其余入口保持原来的单行按钮。
+          -->
+          <template v-if="item.key === 'all'">
+            <button
+              type="button"
+              class="sidenav-item"
+              :class="{ active: activeKey === 'all' && !activeFolderId }"
+              @click="selectRoot"
+            >
+              <span
+                class="sidenav-caret"
+                :class="{ expanded: isExpanded(ROOT_KEY) }"
+                @click.stop="toggleExpand(ROOT_KEY)"
+              >
+                <svg
+                  v-if="hasRootFolders"
+                  viewBox="0 0 16 16"
+                  width="10"
+                  height="10"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 3.5 10.5 8 6 12.5" />
+                </svg>
+              </span>
+              <svg
+                class="sidenav-icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path :d="item.icon" />
+              </svg>
+              <span class="sidenav-label">{{ displayLabel(item) }}</span>
+            </button>
+
+            <button
+              v-for="row in folderRows"
+              :key="row.key"
+              type="button"
+              class="sidenav-item"
+              :class="{ active: activeKey === 'all' && String(activeFolderId ?? '') === row.key }"
+              :style="{ paddingLeft: `${12 + row.depth * 14}px` }"
+              @click="openFolder(row)"
+            >
+              <span class="sidenav-caret" :class="{ expanded: isExpanded(row.key) }" @click.stop="toggleRowExpand(row)">
+                <svg
+                  v-if="row.hasChildren"
+                  viewBox="0 0 16 16"
+                  width="10"
+                  height="10"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 3.5 10.5 8 6 12.5" />
+                </svg>
+              </span>
+              <svg
+                class="sidenav-icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path :d="NAV_ICONS.folder" />
+              </svg>
+              <span class="sidenav-label" :title="row.label">{{ row.label }}</span>
+            </button>
+          </template>
+
+          <button
+            v-else
+            type="button"
+            class="sidenav-item"
+            :class="{ active: item.key === activeKey }"
+            @click="emit('select', item.key)"
+          >
+            <svg class="sidenav-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path :d="item.icon" />
+            </svg>
+            <span class="sidenav-label">{{ displayLabel(item) }}</span>
+            <NBadge
+              v-if="item.key === 'share-to-me' && unreadCount > 0"
+              :value="unreadCount"
+              :max="99"
+              class="sidenav-badge"
+            />
+          </button>
+        </template>
       </section>
     </div>
 
@@ -208,6 +529,19 @@ const summary = computed(() =>
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+.sidenav-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+// Naive NButton 无 suffix 插槽，下拉箭头只能作内联图标跟在文案后，需留左边距
+.btn-caret {
+  margin-left: 6px;
 }
 
 .sidenav-body {
@@ -262,6 +596,28 @@ const summary = computed(() =>
 .sidenav-icon {
   display: block; // svg 默认 baseline 对齐会多出几像素，块级化后与文字垂直居中由父级 flex 决定
   flex-shrink: 0;
+}
+
+// 20261111-chenweihua：目录树的展开箭头槽。
+// 定宽 10px 且叶子目录也保留空槽，缩进层级不同也能保证文件夹图标在同一列上；
+// 箭头本身只做折叠，点击用 .stop 阻断冒泡，否则点箭头会连带切目录。
+.sidenav-caret {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  color: var(--fm-text-inherit-muted);
+  cursor: pointer;
+
+  svg {
+    display: block;
+    transition: transform 0.15s ease;
+  }
+
+  &.expanded svg {
+    transform: rotate(90deg);
+  }
 }
 
 .sidenav-label {

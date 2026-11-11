@@ -1,5 +1,8 @@
 import { request } from '@/service/request';
 import type {
+  AnonShareFile,
+  AnonShareInfo,
+  AuthFlag,
   AuthGrant,
   FileAuthItem,
   FileListItem,
@@ -310,7 +313,10 @@ export const recycleList = (params: { pageNo?: number; pageSize?: number }) => {
 };
 
 // 移动文件
-export const moveFile = (fileId: number, targetParentId?: number) => {
+// 20261111-chenweihua：ID 放开成 string|number —— 后端全局把数字序列化成字符串，
+// 前端传回来的 row.id 本来就是 "123"，Number() 转换对雪花 ID 会丢精度、且与
+// checked-row-keys 的严格比对不兼容，所以这里按原样提交（后端 Long 参数由 Jackson 直接转换）。
+export const moveFile = (fileId: string | number, targetParentId?: string | number) => {
   return request.post<boolean>('fe/file-manager/move', null, { params: { fileId, targetParentId } });
 };
 
@@ -398,6 +404,45 @@ export const fileShareRead = (shareId: number) => {
 // 删除分享
 export const fileShareDelete = (shareCode: string) => {
   return request.post<boolean>('fe/file-manager/share/delete', null, { params: { shareCode } });
+};
+
+// ==================== 20261111-chenweihua：外部免登录分享访问 ====================
+// 对应后端 FeFileManagerController 的三个 @SaIgnore 端点（/fe/file-manager/share/anon/*）。
+// 这三个是「外部分享」链接的落地页专用接口，未登录也能调；准入口径全在服务端
+// （分享码有效 + share_type='2' + 已过生效时间 + 提取密码），前端不做任何权限判断，
+// 只按返回的 btnDown 决定要不要显示下载按钮。
+
+/**
+ * 免登录首屏数据。
+ *
+ * 设了提取密码而本次没带时返回 `{ needPassword: true }`（不是错误），
+ * 页面据此显示密码输入框；密码错才走 error 分支。
+ * skipGlobalError：链接无效 / 密码错都是页面内的正常状态，由页面自己渲染提示，不弹红 toast。
+ */
+export const anonShareInfo = (shareCode: string, password?: string) => {
+  return request.get<AnonShareInfo>('fe/file-manager/share/anon/info', {
+    params: { shareCode, password },
+    skipGlobalError: true
+  });
+};
+
+/** 免登录展开分享目录的下一层（parentId 不在分享范围内时后端返回业务失败） */
+export const anonShareChildren = (shareCode: string, parentId: number | string, password?: string) => {
+  return request.get<AnonShareFile[]>('fe/file-manager/share/anon/children', {
+    params: { shareCode, parentId, password },
+    skipGlobalError: true
+  });
+};
+
+/** 免登录下载（分享未开放下载或文件不在范围内时后端回 403，由调用方提示） */
+export const anonShareDownloadBlob = (shareCode: string, fileId: number | string, password?: string) => {
+  return request<Blob>({
+    url: 'fe/file-manager/share/anon/download',
+    method: 'get',
+    params: { shareCode, fileId, password },
+    responseType: 'blob',
+    skipGlobalError: true
+  });
 };
 
 // ==================== ✅ 20260604-100%对齐：用户文件记录（API路径与旧系统完全一致） ====================

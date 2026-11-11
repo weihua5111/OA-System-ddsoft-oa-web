@@ -153,6 +153,10 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 这个 key 只被 router/routes/builtin.ts 的 WORKFLOW_EXTERNAL_ANON_START_ROUTE 引用；
   // 不登记就找不到视图，transformElegantRoutesToVueRoutes 会抛错并丢掉整条路由 → 外部链接 404。
   workflow_external_anon_start: () => import('@/views/_business/workflow/workflow/external/anon-start.vue'),
+  // 20261111-chenweihua：文件「外部免登录分享」落地页（分享弹窗生成的免登录链接的落地页）。
+  // 同样只被 router/routes/builtin.ts 的 FILEMANAGER_SHARE_ANON_ROUTE 引用；
+  // anon.vue 是扁平页面（扫描只认 index.vue / [param].vue），不登记就找不到视图 → 链接 404。
+  filemanager_share_anon: () => import('@/views/_business/filemanager/share/anon.vue'),
   workflow_freeflow_index: () => import('@/views/_business/workflow/workflow/freeflow/index.vue'),
   workflow_freeflow_app_page: () => import('@/views/_business/workflow/workflow/freeflow/appPage.vue'),
   workflow_freeflow_applicationAllList: () =>

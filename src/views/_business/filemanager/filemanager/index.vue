@@ -133,7 +133,7 @@ import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import { isFileTooLargeForOnlinePreview, openFilePreview } from '@/components/file-viewer';
 // 20261110-chenweihua：分享给用户直接复用统一人员选择器（旧版 UserSelectorModal 已删除）
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import type { AuthFlag } from '@/types/api/filemanager';
+import type { AuthFlag, FolderItem, ShareUser } from '@/types/api/filemanager';
 import FileIcons from './components/FileIcons.vue';
 import FileIntegrityCheck from './components/FileIntegrityCheck.vue';
 import TransferCenter from './components/TransferCenter.vue';
@@ -393,7 +393,14 @@ const {
 } = usePermission({ pageAuth: currentPageAuth, fileAuths });
 
 const fileList = ref<any[]>([]);
-const selectedIds = ref<number[]>([]);
+// 20261111-chenweihua：选中集合的键必须与 row-key 同源同型，一律不做 Number() 转换。
+// 后端全局把数字序列化成字符串（application.yml 的 write-numbers-as-strings=true
+// + JacksonConfig 的 NumberAsStringSerializer，handledType=Number 覆盖所有 Number 子类），
+// 所以 row.id 到手就是 "123"。原先 handleCheckedKeysChange 里 keys.map(Number) 把它变成 123，
+// NDataTable 用严格相等比对 rowKey，123 !== "123" 直接判定「该行未选中」——
+// 表现就是行首复选框点一下、勾刚出现就自己弹回去。
+// 类型放开成 string | number 而不是 string[]：row.id 的实际形态由接口决定，前端不猜也不改写。
+const selectedIds = ref<Array<string | number>>([]);
 const favoriteIds = ref<number[]>([]);
 const commonUseIds = ref<number[]>([]);
 const currentParentId = ref<number | null>(null);
@@ -527,7 +534,13 @@ const shareDialogVisible = ref(false);
 // reactive 对字面量属性会推断成 string，赋给后端 DTO 的 '0' | '1' 联合类型会报 TS2322。
 const shareForm = reactive<{
   shareType: string;
-  expireTime: Date | null;
+  /**
+   * 20261111-chenweihua：NDatePicker（type=datetime）的 v-model 值是毫秒时间戳，不是 Date。
+   * 原先声明成 Date|null 只是看着顺眼，实际一选日期就变成 number，
+   * 于是 formatShareExpireTime 里 date.getFullYear() 直接 TypeError ——
+   * 只有「设了过期时间再分享」才会触发，平时留空不选所以一直没暴露。
+   */
+  expireTime: number | null;
   password: string;
   btnDown: AuthFlag;
   btnEdit: AuthFlag;
@@ -545,6 +558,20 @@ const shareForm = reactive<{
 // 20261110-chenweihua：不再自建「下拉多选 + 确认」弹框，直接弹统一人员选择器（命令式）。
 // 选择器 ref 由模板持有，handleShowShareToUser / handleBatchShare 调 show() 打开。
 const shareUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+// 20261111-chenweihua：分享弹窗内的「选择人员」（内部分享的收受人，暂存到点确认分享才提交）。
+// 必须与上面的 shareUserSelectorRef 分开：那条链路选人即直接 fileManagerShareToUser 提交，
+// 这里的选人只是填 shareUsers，两者 confirm 回调语义不同，共用一个实例会串台。
+const shareFormUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+const shareFormUsers = ref<ShareUser[]>([]);
+
+// 20261111-chenweihua：外部分享创建成功后展示的免登录链接
+const shareLinkVisible = ref(false);
+const shareLinkUrl = ref('');
+const shareLinkFileName = ref('');
+const shareLinkCanDownload = ref(false);
+const shareLinkHasPassword = ref(false);
+const shareLinkExpire = ref('');
 const shareToUserFile = ref<any>(null);
 // 分享链接当前操作的文件：handleShare 先赋值再打开分享对话框，confirmShare 读取其 id 创建分享。
 // 2026-10-05 chenweihua：修复 P0-2，shareFile 此前未声明导致进分享对话框即抛 ReferenceError（与 shareToUserFile 是两个独立状态，不可复用）。
@@ -1141,6 +1168,58 @@ const loadSidebarCounts = async (force = false) => {
 };
 
 /**
+ * 20261111-chenweihua：侧栏「全部文件」文件夹树的数据源。
+ *
+ * <p>一次拉全（/fe/file-manager/folders 返回当前用户可见目录的扁平列表），
+ * 父子归组与逐层展开都交给 SideNav 本地完成。不走「展开一层调一次 children」：
+ * children 是分页接口，目录里文件一多就会把子目录挤出首页，树上就会出现
+ * 「明明有下一级却不显示」的缺枝，且每次展开都要等一次网络往返。</p>
+ *
+ * <p>刷新时机与节流沿用侧栏计数那一套：挂在 loadFileList 的 finally 里，
+ * 新建/重命名/移动/删除目录之后自然会被带到，不必在每个操作函数里补调用；
+ * TTL 保证翻页、搜索连打时不会重复请求。</p>
+ */
+const folderNav = ref<FolderItem[]>([]);
+let folderNavLoadedAt = 0;
+const FOLDER_NAV_TTL = 2000;
+
+const loadFolderNav = async (force = false) => {
+  const now = Date.now();
+  if (!force && now - folderNavLoadedAt < FOLDER_NAV_TTL) return;
+  folderNavLoadedAt = now;
+  try {
+    const { data } = await fileFolders();
+    folderNav.value = data ?? [];
+  } catch (error) {
+    // 目录树是辅助导航：失败保留上一次结果，不打扰用户
+    console.error('加载侧栏目录树失败', error);
+  }
+};
+
+/** 只有「全部文件」视图才把当前目录交给侧栏高亮，其它入口（最近/收藏/回收站）不落在树上 */
+const treeActiveFolderId = computed(() => (activeMenu.value === 'all' ? currentParentId.value : null));
+
+/**
+ * 20261111-chenweihua：点侧栏目录树进入某个目录。
+ * 上抛的是「根 → 目标目录」完整链路，所以面包屑整条重建，不会残留上一次浏览的路径；
+ * 目录 ID 一律保持后端原样（运行态是字符串），不做 Number() 转换 ——
+ * 雪花 ID 超出安全整数范围会被改值，列表与 row-key 的比对也会失配。
+ */
+const handleTreeOpenFolder = (path: Array<{ id: number; name: string }>) => {
+  const leaf = path[path.length - 1];
+  if (!leaf) return;
+  activeMenu.value = 'all';
+  currentParentId.value = leaf.id;
+  breadcrumbList.value = [{ id: null, name: getMenuName('all') }, ...path];
+  currentPage.value = 1;
+  // 树导航与搜索态互斥，残留关键词会把目标目录筛成空白
+  searchKeyword.value = '';
+  selectedIds.value = [];
+  fileList.value = [];
+  loadFileList();
+};
+
+/**
  * 20261026-陈伟华：上报一次文件操作（访问/编辑/下载/分享）。
  * 上报是「顺手记账」，失败不弹错误、不阻塞主流程，因此不 await。
  */
@@ -1283,6 +1362,8 @@ const loadFileList = async () => {
     // 的文件回写 file_exists=0（自愈），本次列表响应之后计数口径才是新的；
     // 若仍走 2s 节流，同一次访问里数字会停留在旧值，出现「侧栏 5、列表空白」。
     void loadSidebarCounts(RECORD_MENU_KEYS.has(activeMenu.value));
+    // 20261111-chenweihua：侧栏目录树与计数同一时机刷新（新建/重命名/移动/删除目录后自然带上）
+    void loadFolderNav();
   }
 };
 
@@ -1528,9 +1609,11 @@ const handleBreadcrumbClick = (index: number) => {
 
 const handleCheckedKeysChange = (keys: Array<string | number>) => {
   // ✅ 20260909-P2：列表行首 checkbox / 表头全选触发，回写 selectedIds 唯一真相
-  // 20261026-陈伟华：NDataTable 的 DataTableRowKey 是 string|number，而业务 ID 恒为 number，
-  // 这里统一转 number，避免签名与 @update:checked-row-keys 不兼容（TS2345）
-  selectedIds.value = keys.map(key => Number(key));
+  // 20261111-chenweihua：原样回写，不再 Number()。NDataTable 回传的 key 就是 row-key 本身
+  // （即后端下发的 row.id 原值），与 checked-row-keys 必须同型才能比对上；
+  // 之前的 keys.map(Number) 把字符串 ID 转成数字，勾上即被表格判定为未选中而弹回。
+  // selectedIds 类型已放开为 string|number[]，签名与 @update:checked-row-keys 天然兼容。
+  selectedIds.value = keys;
 };
 
 const handleContextMenu = (event: MouseEvent, row?: any) => {
@@ -2120,8 +2203,36 @@ const handleShare = (file: any) => {
   shareForm.password = '';
   shareForm.btnDown = '1';
   shareForm.btnEdit = '0';
+  // 20261111-chenweihua：每次打开分享弹窗都清空上一次的收受人，避免把上次选的人分享给这个文件
+  shareFormUsers.value = [];
   shareDialogVisible.value = true;
   hideContextMenu();
+};
+
+// 20261111-chenweihua：分享弹窗内点「选择人员」——和右键「分享给用户」一样弹统一人员选择器
+const openShareFormUserSelector = () => {
+  shareFormUserSelectorRef.value?.show();
+};
+
+/**
+ * 20261111-chenweihua：分享弹窗选人确认。
+ * 按 userId 去重合并（重复打开选择器再选同一批人不应出现两枚标签，
+ * 服务端也会按 share_id + user_id 落库，重了就是重复通知）。
+ */
+const onShareFormUsersPicked = (users: Array<{ id: number | string; name: string }>) => {
+  const merged = new Map(shareFormUsers.value.map(u => [String(u.userId), u]));
+  (users ?? []).forEach(user => {
+    const id = user?.id;
+    if (id === null || id === undefined || id === '') return;
+    merged.set(String(id), { userId: String(id), userName: user.name, userType: 'user' });
+  });
+  shareFormUsers.value = Array.from(merged.values());
+};
+
+// 20261111-chenweihua：形参放开成 string|number —— ShareUser.userId 的类型就是 number|string，
+// NTag 的 close 事件把 user.userId 原样传回来，写成 string 会在模板里报 TS2345。
+const removeShareFormUser = (userId: string | number) => {
+  shareFormUsers.value = shareFormUsers.value.filter(u => String(u.userId) !== String(userId));
 };
 
 // ✅ 20260604-新增：分享给用户（共享功能）
@@ -2162,30 +2273,78 @@ const confirmShareToUser = guard(async (users: Array<{ id: number | string }>) =
 
 // 20261106-后端 FeFileAuthShareService#parseDateTime 只认 'yyyy-MM-dd HH:mm:ss'，
 // 传 toISOString()（2026-11-13T05:59:12.010Z）会抛 DateTimeParseException，创建分享直接 500。
-const formatShareExpireTime = (date: Date | null) => {
-  if (!date) return undefined;
+const formatShareExpireTime = (timestamp: number | null) => {
+  if (!timestamp) return undefined;
+  const date = new Date(timestamp);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 };
 
 const confirmShare = guard(async () => {
-  try {
-    await fileShareCreate({
-      fileId: shareFile.value.id,
-      shareType: shareForm.shareType,
-      expireTime: formatShareExpireTime(shareForm.expireTime),
-      password: shareForm.password,
-      btnDown: shareForm.btnDown,
-      btnEdit: shareForm.btnEdit
-    });
-    message.success($t('filemanager.share.createSuccess'));
-    // 20261026-陈伟华：分享成功计入一次本人操作
-    reportFileAccess(shareFile.value);
-    shareDialogVisible.value = false;
-  } catch (error: any) {
-    message.error(error.message || $t('filemanager.share.createFailed'));
+  const isInternal = shareForm.shareType === '1';
+  // 内部分享没选人 = 谁都不会收到，点了等于白点，前端先拦住，省下一条没人认领的记录
+  if (isInternal && shareFormUsers.value.length === 0) {
+    message.warning($t('filemanager.share.selectUser'));
+    return;
+  }
+
+  // createFlatRequest 不抛异常，失败在返回的 error 上（此前的 try/catch 拦不住业务失败，
+  // 创建失败也会弹「分享创建成功」），这里改成显式判 error。
+  const { data: shareCode, error } = await fileShareCreate({
+    fileId: shareFile.value.id,
+    shareType: shareForm.shareType,
+    expireTime: formatShareExpireTime(shareForm.expireTime),
+    password: shareForm.password,
+    btnDown: shareForm.btnDown,
+    btnEdit: shareForm.btnEdit,
+    // 内部分享的收受人：服务端据此写 fe_file_manager_share_user 并逐人发站内通知
+    shareUsers: isInternal ? shareFormUsers.value : undefined
+  });
+
+  if (error || !shareCode) {
+    message.error(error?.message || $t('filemanager.share.createFailed'));
+    return;
+  }
+
+  message.success($t('filemanager.share.createSuccess'));
+  // 20261026-陈伟华：分享成功才算一次本人操作
+  reportFileAccess(shareFile.value);
+  shareDialogVisible.value = false;
+  shareFormUsers.value = [];
+
+  // 外部分享：后端只给 12 位 shareCode，链接由前端拼，再弹一个框让操作人复制出去
+  if (!isInternal) {
+    shareLinkFileName.value = shareFile.value?.fileName || shareFile.value?.name || '';
+    shareLinkCanDownload.value = shareForm.btnDown === '1';
+    shareLinkHasPassword.value = Boolean(shareForm.password);
+    shareLinkExpire.value = formatShareExpireTime(shareForm.expireTime) ?? '';
+    shareLinkUrl.value = `${window.location.origin}/filemanager/share/${shareCode}`;
+    shareLinkVisible.value = true;
   }
 });
+
+/** 复制免登录链接：安全上下文走 Clipboard API，http 站点退回临时 textarea */
+const copyShareLink = async () => {
+  const text = shareLinkUrl.value;
+  if (!text) return;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '-999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    message.success('链接已复制');
+  } catch {
+    message.error('复制失败，请手动选中链接复制');
+  }
+};
 
 // ✅ 20260604-新增：复制文件
 const handleCopy = (file: any) => {
@@ -2453,13 +2612,13 @@ function selectRangeFromAnchor(file: any): void {
     return;
   }
   const [lo, hi] = start < end ? [start, end] : [end, start];
-  const ids: number[] = [];
+  const ids: Array<string | number> = [];
   for (let i = lo; i <= hi; i++) ids.push(list[i].id);
   selectedIds.value = ids;
 }
 
 /** Shift 区间选择锚点：每次非 Shift 单击选中后更新，供下一次 Shift 区间取起点 */
-const lastSelectAnchorId = ref<number | null>(null);
+const lastSelectAnchorId = ref<string | number | null>(null);
 
 const handleBatchDownload = () => {
   if (checkedList.value.length === 0) {
@@ -2876,7 +3035,13 @@ const getFileTypeName = (type: string) => {
           :tags="tagCloud"
           :is-admin="isAdmin"
           :counts="sidebarCounts"
+          :folders="folderNav"
+          :active-folder-id="treeActiveFolderId"
           @select="handleMenuSelect"
+          @open-folder="handleTreeOpenFolder"
+          @create="handleCreateCommand"
+          @upload="handleUploadCommand"
+          @scan-files="handleScanFiles"
         />
       </template>
 
@@ -2896,7 +3061,6 @@ const getFileTypeName = (type: string) => {
             :view-mode="viewMode"
             :show-clear-recycle="activeMenu === 'recycle' && fileList.length > 0"
             :selection-mode="selectedIds.length > 0"
-            :is-admin="isAdmin"
             @navigate="handleBreadcrumbClick"
             @update:search-keyword="searchKeyword = $event"
             @search="handleSearch"
@@ -2905,10 +3069,7 @@ const getFileTypeName = (type: string) => {
             @refresh="loadFileList"
             @update:view-mode="viewMode = $event"
             @toggle-column="toggleColumnVisibility"
-            @create="handleCreateCommand"
-            @upload="handleUploadCommand"
             @clear-recycle="handleClearRecycle"
-            @scan-files="handleScanFiles"
           >
             <template #selection>
               <SelectionBar
@@ -3538,6 +3699,31 @@ const getFileTypeName = (type: string) => {
             <NFormItem :label="$t('filemanager.share.editPermission')">
               <NSwitch v-model:value="shareForm.btnEdit" checked-value="1" unchecked-value="0" />
             </NFormItem>
+            <!--
+              20261111-chenweihua：内部分享必须在弹窗里选收受人。
+              此前这个弹窗只往 fe_file_manager_share 插一条记录，收受人一张都不写
+              （fe_file_manager_share_user 为空），于是既不出现在对方的「发给我的共享」里，
+              也没有任何通知，等于分享完没人知道。现在选人随 createShare 一起提交，
+              服务端 insertBatch 到 share_user 并逐人发站内通知。
+              外部分享走免登录链接、不需要收受人，所以只对「内部分享」显示。
+            -->
+            <NFormItem v-if="shareForm.shareType === '1'" :label="$t('filemanager.share.selectUserLabel')">
+              <div class="share-users-row">
+                <NButton size="small" @click="openShareFormUserSelector">
+                  {{ shareFormUsers.length ? '重新选择' : $t('filemanager.share.selectUserLabel') }}
+                </NButton>
+                <NTag
+                  v-for="user in shareFormUsers"
+                  :key="user.userId"
+                  size="small"
+                  type="info"
+                  closable
+                  @close="removeShareFormUser(user.userId)"
+                >
+                  {{ user.userName }}
+                </NTag>
+              </div>
+            </NFormItem>
           </NForm>
           <template #action>
             <NButton @click="shareDialogVisible = false">{{ $t('common.cancel') }}</NButton>
@@ -3546,6 +3732,39 @@ const getFileTypeName = (type: string) => {
             </NButton>
           </template>
         </NModal>
+
+        <!--
+          20261111-chenweihua：外部分享创建成功后弹出免登录访问链接。
+          后端 createShare 只返回 12 位 shareCode，链接由前端按当前站点 origin 拼，
+          落地页是 builtin 常量路由 /filemanager/share/:shareCode（未登录可访问）。
+          提取密码不进 URL —— 由访客在落地页输入，避免落进浏览器历史和代理日志。
+        -->
+        <NModal
+          v-model:show="shareLinkVisible"
+          preset="dialog"
+          title="免登录访问链接"
+          style="width: 560px"
+          :show-icon="false"
+        >
+          <div class="share-link-body">
+            <div class="share-link-name">{{ shareLinkFileName }}</div>
+            <NInput v-model:value="shareLinkUrl" readonly />
+            <div class="share-link-tip">
+              未登录打开即可查看
+              {{ shareLinkCanDownload ? '并下载' : '（分享时未开放下载，只能查看）' }}
+              <template v-if="shareLinkHasPassword">；该分享设置了提取密码，需一并告知访客</template>
+              <template v-if="shareLinkExpire">；有效期至 {{ shareLinkExpire }}</template>
+              <template v-else>；长期有效</template>
+            </div>
+          </div>
+          <template #action>
+            <NButton @click="shareLinkVisible = false">关闭</NButton>
+            <NButton type="primary" @click="copyShareLink">复制链接</NButton>
+          </template>
+        </NModal>
+
+        <!-- 20261111-chenweihua：分享弹窗内的选人（只暂存，随「确认分享」提交） -->
+        <UserSelector ref="shareFormUserSelectorRef" @confirm="onShareFormUsersPicked" />
 
         <!-- 20261110-chenweihua：分享给用户改为统一人员选择器，选完点确定即分享 -->
         <UserSelector ref="shareUserSelectorRef" @confirm="confirmShareToUser" />
@@ -4214,6 +4433,35 @@ const getFileTypeName = (type: string) => {
   .authority-footer {
     margin-top: 16px;
     text-align: right;
+  }
+}
+
+/* 20261111-chenweihua：分享弹窗「选择人员」——按钮在前，已选人员标签横向流式跟在后面 */
+.share-users-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 20261111-chenweihua：外部分享创建后的免登录链接框 */
+.share-link-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 8px;
+
+  .share-link-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #1f2329;
+    word-break: break-all;
+  }
+
+  .share-link-tip {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #8a919f;
   }
 }
 </style>

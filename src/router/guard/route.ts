@@ -183,11 +183,23 @@ function pickCustomLoginEntryForRouter(router: Router): string {
  */
 const ANON_EXTERNAL_START_PATH = '/workflow/workflow/external/start';
 
+/**
+ * 20261111-chenweihua：文件「外部免登录分享」落地页 `/filemanager/share/{shareCode}`。
+ * 这条带路径参数，只能按前缀放行；前缀之后只可能是分享码，不会顺带放开其它页面。
+ * 准入全在后端（FeFileManagerController 三个 @SaIgnore 端点 +
+ * FeFileAuthShareService#checkAnonShare：分享码有效 + share_type='2' + 生效时间 + 提取密码），
+ * 前端这一层只解决「不被守卫踢去登录页」。
+ */
+const ANON_FILE_SHARE_PATH_PREFIX = '/filemanager/share/';
+
 function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
   if (publicFreeAccessNames.includes(to.name as RouteKey)) return true;
 
   if (to.path === ANON_EXTERNAL_START_PATH) return true;
+
+  // 20261111-chenweihua：文件外部免登录分享落地页
+  if (to.path.startsWith(ANON_FILE_SHARE_PATH_PREFIX)) return true;
 
   // 20261014-chenweihua：显式敲 /login/<内置样式>（含 /login/fallback）时，即便首帧
   // 动态路由尚未注册、to.name 还是 undefined，也必须认得这是免登录的登录页 ——

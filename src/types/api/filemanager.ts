@@ -149,6 +149,12 @@ export interface SharePage {
 export interface ShareUser {
   userId: number | string;
   userName?: string;
+  /**
+   * 20261111-chenweihua：接收人主体类型，对齐后端 FeShareUserDTO.userType。
+   * 服务端为空时按 'user' 落库（FeFileAuthShareService 里有兜底），
+   * 这里显式传值是为了以后能选部门/角色时不必再改类型定义。
+   */
+  userType?: string;
 }
 
 /**
@@ -179,6 +185,38 @@ export interface ShareDetail {
   fileHref?: string;
   /** 是否需要口令：false 表示该分享无口令 */
   needPassword?: boolean;
+}
+
+/**
+ * 20261111-chenweihua：免登录分享（外部分享链接落地页）的返回项
+ * 对应后端 /fe/file-manager/share/anon/{info,children} 的两段 SQL：
+ * 只回展示与展开所需的列，**不含 fileHref / filePath**（访客不需要服务端物理路径），
+ * 下载一律按 id 走 /share/anon/download，由服务端做分享范围校验。
+ */
+export interface AnonShareFile {
+  id: number | string;
+  fileName?: string;
+  fileSize?: number | null;
+  /** dir / folder 视为目录，可继续展开；其余为文件 */
+  fileType?: string;
+  fileSuffix?: string;
+  /** 目录下的条目数：>0 才允许展开（后端已给出，避免点开空目录再报错） */
+  fileNum?: number | null;
+  /** 仅 children 返回，用于面包屑 */
+  fileParentId?: number | string | null;
+  createTime?: string;
+}
+
+/** GET /share/anon/info 的返回：needPassword=true 时其余字段都没有 */
+export interface AnonShareInfo {
+  needPassword: boolean;
+  /** 分享者是否开放下载：'1' 才显示下载按钮 */
+  btnDown?: AuthFlag;
+  /** 分享者是否开放编辑（当前落地页只做「看列表 + 下载」，此字段留作展示说明） */
+  btnEdit?: AuthFlag;
+  effectiveTime?: string | null;
+  expireTime?: string | null;
+  files?: AnonShareFile[];
 }
 
 /** 文件预览信息 */

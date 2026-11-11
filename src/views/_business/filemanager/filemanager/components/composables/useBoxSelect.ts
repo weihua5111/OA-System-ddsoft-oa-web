@@ -28,8 +28,16 @@ const GRID_ITEM_SELECTOR = '.file-grid-item';
 export function useBoxSelect<T extends string>(options: {
   /** 当前视图模式，只有 grid 才启用框选 */
   viewMode: Ref<T>;
-  /** 选中项 id 集合，由调用方持有，本组合式函数直接读写 */
-  selectedIds: Ref<number[]>;
+  /**
+   * 选中项 id 集合，由调用方持有，本组合式函数直接读写。
+   *
+   * 20261111-chenweihua：类型放开为 string|number，且全程不做 Number() 转换。
+   * 后端全局把数字序列化成带引号的字符串（flowengine-server application.yml 的
+   * write-numbers-as-strings），因此 DOM 上的 data-file-id 与行对象的 id 都是字符串形态。
+   * 这里一旦 Number()，写回的 id 就和 row-key 不同型（123 !== "123"），
+   * Naive UI 严格相等比对不上，勾选态会被立刻冲掉——与列表行首勾选框丢勾同一根因。
+   */
+  selectedIds: Ref<Array<string | number>>;
 }) {
   const { viewMode, selectedIds } = options;
 
@@ -53,9 +61,9 @@ export function useBoxSelect<T extends string>(options: {
   }
 
   /** 收集与选择矩形相交的项目 id */
-  function getItemsInBoxSelection(): number[] {
+  function getItemsInBoxSelection(): Array<string | number> {
     const { left, top, width, height } = boxSelectionRect.value;
-    const hitIds: number[] = [];
+    const hitIds: Array<string | number> = [];
 
     if (!isBoxSelectable()) return hitIds;
 
@@ -73,8 +81,8 @@ export function useBoxSelect<T extends string>(options: {
       // 矩形相交判定（左<右 且 上<下 即视为命中，允许部分重叠）
       if (itemLeft < left + width && itemRight > left && itemTop < top + height && itemBottom > top) {
         const fileId = item.getAttribute('data-file-id');
-        // 跳过非法 id，避免 Number('') 得到 0 混进选中集合
-        if (fileId) hitIds.push(Number(fileId));
+        // 只跳过缺失/空串（getAttribute 拿不到属性时返回 null），id 原样按字符串收集
+        if (fileId) hitIds.push(fileId);
       }
     });
 
@@ -127,7 +135,7 @@ export function useBoxSelect<T extends string>(options: {
     if (event.ctrlKey) {
       // Ctrl 框选：对已选中的做反选、未选中的追加，形成「与矩形叠加」的结果
       const hitSet = new Set(hitIds);
-      const next: number[] = [];
+      const next: Array<string | number> = [];
       selectedIds.value.forEach(id => {
         if (!hitSet.has(id)) next.push(id);
       });

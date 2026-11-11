@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /**
- * 命令栏：面包屑地址栏 + 搜索 + 视图切换 + 主操作，固定 48px 单行。
+ * 命令栏：面包屑地址栏 + 搜索 + 视图切换，固定 48px 单行。
+ *
+ * 20261111-chenweihua：「新建 / 上传」移到左侧导航上方，命令栏只保留浏览控制类控件。
  *
  * 这是本次重构的关键收敛点——原实现把工具栏、面包屑、上传面板拆成三行，
  * 首屏只剩 6~8 行列表。现在所有常驻控件压进一行，纵向空间全部还给内容区。
@@ -8,10 +10,8 @@
 import { computed, h, nextTick, ref } from 'vue';
 import { type DropdownOption, NBreadcrumb, NBreadcrumbItem, NButton, NDropdown, NIcon, NInput } from 'naive-ui';
 import {
-  AddOutline,
   CheckmarkOutline,
   ChevronDownOutline,
-  CloudUploadOutline,
   GridOutline,
   ImageOutline,
   ListOutline,
@@ -38,14 +38,11 @@ interface Props {
   showClearRecycle?: boolean;
   /** 有选中项时右侧控件整体替换为批量操作条，避免一屏出现两组操作入口 */
   selectionMode?: boolean;
-  /** 是否为管理员，控制扫描按钮显示 */
-  isAdmin?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   showClearRecycle: false,
-  selectionMode: false,
-  isAdmin: false
+  selectionMode: false
 });
 
 const emit = defineEmits<{
@@ -57,10 +54,7 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
   (e: 'update:viewMode', mode: FileViewMode): void;
   (e: 'toggle-column', key: string): void;
-  (e: 'create', key: string): void;
-  (e: 'upload', key: string): void;
   (e: 'clear-recycle'): void;
-  (e: 'scan-files'): void;
 }>();
 
 /**
@@ -80,31 +74,6 @@ async function expandSearch() {
 // 失焦且没有关键字时收回成按钮；有关键字则保留输入框，避免用户看不清已生效的筛选条件
 function collapseSearchIfEmpty() {
   if (!props.searchKeyword) searchExpanded.value = false;
-}
-
-/**
- * 上传下拉选项。
- * 管理员的「扫描物理文件」并进这个下拉，命令栏不再常驻一个橙色按钮（低频且危险）。
- */
-const uploadOptions = computed<DropdownOption[]>(() => {
-  const options: DropdownOption[] = [
-    { label: $t('filemanager.commandBar.uploadFile'), key: 'file' },
-    { label: $t('filemanager.commandBar.uploadFolder'), key: 'folder' }
-  ];
-  if (props.isAdmin) {
-    options.push({ type: 'divider', key: 'upload-divider' });
-    options.push({ label: $t('filemanager.commandBar.scanPhysicalFiles'), key: 'scan-files' });
-  }
-  return options;
-});
-
-// 扫描项复用同一个下拉，但事件语义不同（不是上传），在此分流，父组件沿用原有监听
-function handleUploadSelect(key: string) {
-  if (key === 'scan-files') {
-    emit('scan-files');
-    return;
-  }
-  emit('upload', key);
 }
 
 /**
@@ -282,43 +251,6 @@ defineOptions({
                 <SettingsOutline />
               </NIcon>
             </template>
-          </NButton>
-        </NDropdown>
-
-        <NDropdown
-          trigger="click"
-          :options="[
-            { label: $t('filemanager.commandBar.newFolder'), key: 'folder' },
-            { label: $t('filemanager.commandBar.wordDoc'), key: 'docx' },
-            { label: $t('filemanager.commandBar.excelSheet'), key: 'xlsx' },
-            { label: $t('filemanager.commandBar.pptPresentation'), key: 'pptx' }
-          ]"
-          @select="emit('create', $event)"
-        >
-          <NButton>
-            <template #icon>
-              <NIcon>
-                <AddOutline />
-              </NIcon>
-            </template>
-            {{ $t('filemanager.commandBar.create') }}
-            <NIcon class="btn-caret" aria-hidden="true">
-              <ChevronDownOutline />
-            </NIcon>
-          </NButton>
-        </NDropdown>
-
-        <NDropdown trigger="click" :options="uploadOptions" @select="handleUploadSelect">
-          <NButton type="primary">
-            <template #icon>
-              <NIcon>
-                <CloudUploadOutline />
-              </NIcon>
-            </template>
-            {{ $t('common.upload') }}
-            <NIcon class="btn-caret" aria-hidden="true">
-              <ChevronDownOutline />
-            </NIcon>
           </NButton>
         </NDropdown>
       </template>
