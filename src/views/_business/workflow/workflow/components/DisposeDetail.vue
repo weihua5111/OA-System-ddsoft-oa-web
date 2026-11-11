@@ -490,13 +490,6 @@ async function press(setpItem: any, item: any, index: number) {
   }
 }
 
-function showType(t: boolean) {
-  showVisble.value = t;
-  if (!t) {
-    getInstStep(props.instId, props.stepId);
-  }
-}
-
 function pre() {
   if (currentPage.value === 1) return;
   currentPage.value -= 1;
@@ -564,10 +557,6 @@ watch(
     <template #header>
       <NSpace justify="space-between" align="center" style="width: 100%">
         <span style="font-size: 16px; font-weight: 500">处理详情</span>
-        <NSpace>
-          <NButton v-if="showVisble" type="primary" size="small" @click="showType(false)">卡片视图</NButton>
-          <NButton v-else type="primary" size="small" @click="showType(true)">表格视图</NButton>
-        </NSpace>
       </NSpace>
     </template>
 

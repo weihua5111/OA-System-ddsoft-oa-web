@@ -673,6 +673,32 @@ const currentStep = computed<FlowStep | null>(() => {
   return list[activeStepIdx.value] ?? list[0];
 });
 
+/**
+ * 20261111-chenweihua：oa-office 表单（type=7）的流程上下文，转交给 FormBody → OaOfficePreview。
+ *
+ * <p>stepId 用「当前点击的步骤定义 key」，后端字段权限表与值表都按 (instId, stepId) 分区；
+ * procVersion / modelKey 详情页接口未必下发，取不到就传空 —— 桥接层按「无配置 = 全开」处理，
+ * 不会因为上下文缺失而白屏。</p>
+ */
+const oaOfficeStepId = computed(
+  () => curClickStepId.value || currentStep.value?.stepDefinitionId || stepId.value || ''
+);
+const oaOfficeProcVersion = computed(() => {
+  const p = profile.value as any;
+  return p?.procVersion ?? (route.query.procVersion as string) ?? '';
+});
+const oaOfficeModelKey = computed(() => String((profile.value as any)?.modelKey || ''));
+
+/**
+ * 20261111-chenweihua：本步骤是否绑定了 oa-office 表单（type=7）。
+ * 它的值由文档桥接层自己保存，所以暂存流程允许「没有 fd_ 业务表」而不报错。
+ */
+const hasOaOfficeForm = computed(() => {
+  const cfg: any = (profile.value as any)?.formConfig;
+  const list = Array.isArray(cfg?.formList) ? cfg.formList : [];
+  return list.some((f: any) => Number(f?.type) === 7);
+});
+
 // === 业务标题展示 ===
 const displayTitle = computed(() => {
   const p = profile.value as any;
@@ -1452,7 +1478,7 @@ function handleChange(v: string) {
 // ============================================================
 
 /**
- * 打印页专用样式（注入到临时 iframe 的 <head>）。
+ * 打印页专用样式（注入到预览/打印文档的 <head>）。
  *
  * 20261111-chenweihua：
  * - @page 统一 A4 与页边距，避免浏览器默认页眉页脚把内容挤到第二页；
@@ -1469,26 +1495,41 @@ const PRINT_PAGE_CSS = `
   img { max-width: 100%; }
 `;
 
+/** 打印预览弹窗是否显示 */
+const printPreviewVisible = ref(false);
+/** 打印预览的完整 HTML 文档（含当前页面全部样式 + 详情内容） */
+const printPreviewHtml = ref('');
+/** 预览弹窗里的 iframe（打印时直接调它的 print()） */
+const printFrameRef = ref<HTMLIFrameElement | null>(null);
+
 /**
- * 打印当前详情页。
+ * 组装打印用的完整 HTML 文档。
  *
- * 20261111-chenweihua：原实现是 window.open('/workflow/print?...') 打开独立打印页，
- * 但前端路由表里没有 /workflow/print，点击必然落到 404。改为就地打印当前页：
- * 把 .wf-detail-wrap 克隆进一个离屏 iframe，连同样式一起写入后调起 iframe 的打印。
+ * 20261111-chenweihua：把详情内容克隆成静态 DOM，再拼上当前文档的全部样式，
+ * 得到一个自包含文档 —— 既可以在弹窗里预览，也可以直接喂给 iframe 打印。
+ * 为什么不直接打印当前页：详情页嵌在 AdminLayout（侧边栏 + 顶栏 + 标签页 + 定高滚动容器）
+ * 内部，直接打印会带上导航框架，且祖先容器的 height:100% + overflow 会把长表单裁成一页。
+ */
+function buildPrintHtml(): string {
+  const source = document.querySelector<HTMLElement>('.wf-detail-wrap');
+  if (!source) return '';
+  const styleHtml = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+    .map(el => el.outerHTML)
+    .join('');
+  const content = source.cloneNode(true) as HTMLElement;
+  // 屏幕上的行内定宽会带到纸张上，交给 PRINT_PAGE_CSS 统一处理
+  content.removeAttribute('style');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${styleHtml}<style>${PRINT_PAGE_CSS}</style></head><body>${content.outerHTML}</body></html>`;
+}
+
+/**
+ * 打印当前详情页：先弹出「打印预览」，确认后再调浏览器打印。
  *
- * 为什么不用 window.print() 直接打当前页：详情页嵌在 AdminLayout（侧边栏 + 顶栏 +
- * 标签页 + 定高滚动容器）内部，直接打印会把导航框架一起打出来，而且祖先容器的
- * height:100% + overflow 会把长表单裁成只有一页；克隆到独立文档后没有这些约束，
- * 天然按纸张分页。打印结束（afterprint）后自动移除 iframe，不残留 DOM。
+ * 20261111-chenweihua：原实现是 window.open('/workflow/print?...')，该路由不存在必然 404；
+ * 现已改为预览 + 就地打印，预览内容与最终打印内容完全一致。
  */
 function print() {
-  const source = document.querySelector<HTMLElement>('.wf-detail-wrap');
-  if (!source) {
-    message.warning('页面内容尚未加载完成，请稍后再试');
-    return;
-  }
-
-  // 信息行（流水号/开始时间/发起人/部门/紧急程度）默认折叠，打印前展开，保证打印内容完整
+  // 信息行（流水号/开始时间/发起人/部门）默认折叠，打印前展开，保证打印内容完整
   infoRowVisible.value = true;
 
   // 20260731-追加：记录操作日志
@@ -1498,49 +1539,27 @@ function print() {
     formVersion: formVersion.value
   });
 
-  // 等 v-show 展开产生的 DOM 更新完成后再克隆，否则打印到的是折叠态
+  // 等 v-show 展开产生的 DOM 更新完成后再克隆，否则预览到的是折叠态
   nextTick(() => {
-    const iframe = document.createElement('iframe');
-    iframe.setAttribute('aria-hidden', 'true');
-    // 离屏但保留桌面宽度：内容按桌面版式排布，打印时再按纸张宽度重排
-    iframe.style.cssText = 'position: fixed; left: -10000px; top: 0; width: 1024px; height: 768px; border: 0;';
-    document.body.appendChild(iframe);
-
-    const printWin = iframe.contentWindow;
-    const printDoc = printWin?.document;
-    if (!printWin || !printDoc) {
-      iframe.remove();
-      message.error('当前浏览器不支持打印');
+    const html = buildPrintHtml();
+    if (!html) {
+      message.warning('页面内容尚未加载完成，请稍后再试');
       return;
     }
-
-    // 复制当前文档全部样式（scoped 样式与 naive-ui 主题变量都在其中），保证打印效果与页面一致
-    const styleHtml = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
-      .map(el => el.outerHTML)
-      .join('');
-
-    printDoc.open();
-    printDoc.write(
-      `<!DOCTYPE html><html><head><meta charset="utf-8">${styleHtml}<style>${PRINT_PAGE_CSS}</style></head><body></body></html>`
-    );
-    printDoc.close();
-    printDoc.body.appendChild(source.cloneNode(true));
-
-    // 打印结束即清理；部分浏览器不派发 afterprint，兜底 60s 后移除
-    const cleanup = () => iframe.remove();
-    printWin.addEventListener('afterprint', cleanup, { once: true });
-    setTimeout(cleanup, 60_000);
-
-    const doPrint = () => {
-      printWin.focus();
-      printWin.print();
-    };
-    if (printDoc.readyState === 'complete') {
-      doPrint();
-    } else {
-      printWin.addEventListener('load', doPrint, { once: true });
-    }
+    printPreviewHtml.value = html;
+    printPreviewVisible.value = true;
   });
+}
+
+/** 预览弹窗里点「打印」：直接调用预览 iframe 的 print()，所见即所得 */
+function doPrintFromPreview() {
+  const frame = printFrameRef.value;
+  if (!frame?.contentWindow) {
+    message.error('当前浏览器不支持打印');
+    return;
+  }
+  frame.contentWindow.focus();
+  frame.contentWindow.print();
 }
 
 // ============================================================
@@ -1683,6 +1702,12 @@ function resolveFormKeyForBiz(): {
   }
   const realFormId = pickedForm?.formId ?? cfg.formId;
 
+  // 20261111-chenweihua：oa-office（type=7）没有 fd_<formId> 业务表，
+  // 值由 iframe 桥接层写 /quire/{fileId}/values，这里不解析 formKey（返回空对象）。
+  if (Number(pickedForm?.type) === 7) {
+    return {};
+  }
+
   const fv = pickedForm?.formVersion ?? cfg.formVersion;
   let ver: number | undefined;
   if (fv !== undefined && fv !== null && fv !== '') {
@@ -1811,7 +1836,9 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     // 20260724-修复拿不到 formKey 意味着物理业务表无法保存，
     // 不应该继续往下走 fetchSaveDraftCallback 并提示成功。
     // 前端必须报错，让用户知道"本次暂存无效"。
-    if (!formKeyResolved.formKey) {
+    // 20261111-chenweihua：绑了 oa-office 的步骤天然没有 fd_ 业务表，
+    // 表单值由 iframe 桥接层负责保存，这里不能判成"暂存失败"。
+    if (!formKeyResolved.formKey && !hasOaOfficeForm.value) {
       console.error(
         '[savedraft] ❌ 无法获取表单标识（profile.formConfig 中无 formId），物理业务表无法保存，本次暂存无效'
       );
@@ -4180,6 +4207,11 @@ function onFoldedButtonSelect(key: string) {
             <FormBody
               ref="formBodyRef"
               :profile="profile"
+              :definition-id="definitionId"
+              :proc-version="oaOfficeProcVersion"
+              :step-id="oaOfficeStepId"
+              :model-key="oaOfficeModelKey"
+              :inst-id="instanceId"
               :read-only="readOnly"
               :hold-up-status="holdUpStatus"
               :show-step-flag="showStepFlag"
@@ -4395,6 +4427,11 @@ function onFoldedButtonSelect(key: string) {
             <FormBody
               ref="formBodyRef"
               :profile="profile"
+              :definition-id="definitionId"
+              :proc-version="oaOfficeProcVersion"
+              :step-id="oaOfficeStepId"
+              :model-key="oaOfficeModelKey"
+              :inst-id="instanceId"
               :read-only="readOnly"
               :hold-up-status="holdUpStatus"
               :show-step-flag="showStepFlag"
@@ -4608,6 +4645,11 @@ function onFoldedButtonSelect(key: string) {
         <slot name="content">
           <FormBody
             :profile="profile"
+            :definition-id="definitionId"
+            :proc-version="oaOfficeProcVersion"
+            :step-id="oaOfficeStepId"
+            :model-key="oaOfficeModelKey"
+            :inst-id="instanceId"
             :read-only="readOnly"
             :hold-up-status="holdUpStatus"
             :show-step-flag="showStepFlag"
@@ -4762,6 +4804,31 @@ function onFoldedButtonSelect(key: string) {
       title=""
     >
       <img v-if="imagePreview.src" :src="imagePreview.src" style="max-width: 100%; max-height: 80vh" alt="" />
+    </NModal>
+
+    <!--
+      20261111-chenweihua：打印预览弹窗。
+      页面内容与当前文档样式先拼成自包含 HTML 塞进 iframe，预览的就是最终打印效果；
+      确认后调 iframe 的 print()，不会把侧边栏/顶栏等导航框架带进打印件。
+    -->
+    <NModal
+      :show="printPreviewVisible"
+      preset="card"
+      title="打印预览"
+      class="wf-print-preview-modal"
+      style="width: 900px"
+      :mask-closable="true"
+      @update:show="(v: boolean) => (printPreviewVisible = v)"
+    >
+      <div class="wf-print-preview">
+        <iframe v-if="printPreviewVisible" ref="printFrameRef" :srcdoc="printPreviewHtml" title="打印预览" />
+      </div>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="printPreviewVisible = false">取消</NButton>
+          <NButton type="primary" @click="doPrintFromPreview">打印</NButton>
+        </NSpace>
+      </template>
     </NModal>
 
     <!--
@@ -5175,5 +5242,20 @@ function onFoldedButtonSelect(key: string) {
 
 .wf-content-full {
   width: 100%;
+}
+</style>
+
+<!--
+  20261111-chenweihua：打印预览弹窗样式。
+  NModal 的内容由 Teleport 挂到 body 下，scoped 样式够不到，因此这里写非 scoped；
+  选择器都带 .wf-print-preview 前缀，只影响本弹窗里的预览 iframe。
+-->
+<style>
+.wf-print-preview iframe {
+  display: block;
+  width: 100%;
+  height: 62vh;
+  border: 0;
+  background: #ffffff;
 }
 </style>
