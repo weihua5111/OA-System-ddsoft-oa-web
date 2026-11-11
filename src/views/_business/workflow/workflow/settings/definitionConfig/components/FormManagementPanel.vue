@@ -810,13 +810,14 @@ async function discardCopyTemplateFile(copyId: string) {
 // ==================== oa-office 表单（20261111 新增） ====================
 
 /**
- * 已尝试拉取过组件的 oa-office 表单项（key = `formId:fileId`）。
+ * 已尝试拉取过组件的 oa-office 表单项。
  *
- * <p>文档确实一个组件都没有时，写回空数组会触发 formConfig 的 deep watch，
- * watch 又看到"字段为空"再次请求 —— 无限循环。记录一次尝试即可；
- * 重新绑定同一文档时由 bindOaOfficeDoc 精准清除。</p>
+ * <p>按「表单项对象」去重（WeakSet），不按 fileId：单表单模式会把同一张表单克隆给
+ * 多个步骤，按 fileId 去重会让后面步骤的克隆以为"已经拉过"，永远显示空字段。
+ * 文档确实没有组件时写回空数组会触发 formConfig 的 deep watch 再次进来，
+ * 同一对象的第二次请求由这里挡住；请求失败会移除标记，允许用户重试。</p>
  */
-const oaOfficeFieldsTried = new Set<string>();
+const oaOfficeFieldsTried = new WeakSet<FormListItem>();
 
 /** 文件选择器标题：两个用途共用一个实例，标题必须跟着用途走 */
 const templatePickerTitle = computed(() =>
@@ -907,8 +908,9 @@ function bindOaOfficeDoc(
     originFileId: payload.originFileId
   };
   formListData.value.push(newItem);
-  // 换绑后允许重新拉组件（之前可能因文档损坏等原因失败过）
-  oaOfficeFieldsTried.delete(`${newItem.formId}:${payload.fileId}`);
+  // 刚绑定的文档就是用户此刻要看的：把字段表格直接切到它，
+  // 满足"绑定后立即看到组件清单"的预期（否则会停留在上一张默认表单）。
+  focusOaOfficeAfterBind(newItem);
 
   syncFormListToAllFlowNodeData(formListData.value);
   initDefaultForm();
@@ -954,6 +956,14 @@ async function copyAndCheckOaOffice(originFileId: string): Promise<{ fileId: str
  */
 async function handleOaOfficePicked(picked: any, source: 'custom' | 'one'): Promise<void> {
   try {
+    // 内容控件只存在于 docx 的 word/document.xml；先拦掉别的格式，
+    // 省掉一次"复制文件 + 解析失败"的无效往返
+    const fileName = String(picked.fileName || '');
+    if (fileName && !/\.docx$/i.test(fileName)) {
+      window.$message?.error('oa-office 表单仅支持 .docx 文档');
+      return;
+    }
+
     // 复制会真的在后端落一份文件，绑不了就会变成孤儿文件 —— 先做互斥预检再复制
     if (!checkSourceExclusive(source)) return;
 
@@ -1226,10 +1236,9 @@ const activeFormId = ref<string>('');
 async function loadOaOfficeFields(item: FormListItem): Promise<void> {
   const fileId = String(item.fileId ?? '').trim();
   if (!fileId) return;
-  const key = `${item.formId}:${fileId}`;
-  if (oaOfficeFieldsTried.has(key)) return;
+  if (oaOfficeFieldsTried.has(item)) return;
   // 先记再请求：文档确实没有组件时，deep watch 会再次进来，靠这条记录避免请求风暴
-  oaOfficeFieldsTried.add(key);
+  oaOfficeFieldsTried.add(item);
   try {
     const res = await getOaQuireComponents(fileId);
     const components = Array.isArray(res?.components) ? res.components : [];
@@ -1239,9 +1248,17 @@ async function loadOaOfficeFields(item: FormListItem): Promise<void> {
       defaultType.value = Number(item.type);
     }
   } catch (err) {
+    // 失败后撤销标记：网络抖动时用户再点一次该行仍然能重试
+    oaOfficeFieldsTried.delete(item);
     console.error('[loadOaOfficeFields]', fileId, err);
     window.$message?.error('读取 oa-office 文档组件失败，请确认文档已保存且包含表单组件');
   }
+}
+
+/** 绑定成功后把"当前聚焦表单"切到这条 oa-office 配置，字段表格随即可见 */
+function focusOaOfficeAfterBind(item: FormListItem) {
+  activeFormId.value = item.formId;
+  formColumnData.value = item.fields ?? [];
 }
 
 // naive-ui 的 row-props 期望 Vue 3 渲染函数写法 onClick（驼峰），

@@ -32,18 +32,15 @@ function baseUrl(fileId: string | number): string {
 }
 
 /**
- * 拆 R<T> 信封并抛错。
+ * 从扁平请求结果里取主体。
  *
- * <p>请求层把 HTTP/网络错误放进 error，业务码仍可能出现在 data.code 里；
- * 这里统一收敛成一条 Error，调用方只需 try/catch 一次。</p>
+ * <p>请求层已按全站 R 信封处理业务码（非 0/200 会落进 error），这里只负责
+ * "有 error 就抛、否则返回 data"，调用方一次 try/catch 即可。</p>
  */
 async function unwrap<T>(promise: Promise<{ data: T | null; error: any }>): Promise<T> {
   const { data, error } = await promise;
   if (error) {
     throw error instanceof Error ? error : new Error(String(error?.message || '请求失败'));
-  }
-  if (data && typeof data === 'object' && 'code' in (data as any) && Number((data as any).code) !== 200) {
-    throw new Error(String((data as any).msg || '请求失败'));
   }
   return data as T;
 }
@@ -71,7 +68,7 @@ export function getOaQuireComponents(fileId: string | number): Promise<OaQuireCo
   return unwrap(request.get<OaQuireComponentsResult>(`${baseUrl(fileId)}/components`, { skipGlobalError: true }));
 }
 
-/** §5.3 发布 schema（后端解析文档并建表 / 加列） */
+/** §5.3 发布 schema（后端解析文档并建表 / 加列）；失败由调用方降级提示，不再全局弹红 */
 export function publishOaQuireSchema(fileId: string | number): Promise<OaQuirePublishResult> {
   if (USE_MOCK) {
     return Promise.resolve({
@@ -82,7 +79,9 @@ export function publishOaQuireSchema(fileId: string | number): Promise<OaQuirePu
       skipped: false
     });
   }
-  return unwrap(request.post<OaQuirePublishResult>(`${baseUrl(fileId)}/schema/publish`, null));
+  return unwrap(
+    request.post<OaQuirePublishResult>(`${baseUrl(fileId)}/schema/publish`, null, { skipGlobalError: true })
+  );
 }
 
 /** §5.4 查询某流程步骤上的字段权限；无配置记录时 fields 为 [] */

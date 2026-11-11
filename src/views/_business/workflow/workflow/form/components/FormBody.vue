@@ -575,9 +575,14 @@ const activeFormKey = ref<string>('');
 /** 20261111-chenweihua：oa-office 表单类型码（与设计器 FormManagementPanel 的 FORM_TYPE_OA_OFFICE 对齐） */
 const FORM_TYPE_OA_OFFICE = 7;
 
-/** 是否 oa-office 表单：type=7 且拿到绑定文件才可渲染 */
+/** 是否 oa-office 类型。用于"不能进 fd_ 业务表落库链路"的排除判断，不要求 fileId */
+function isOaOfficeType(form: any): boolean {
+  return Number(form?.type) === FORM_TYPE_OA_OFFICE;
+}
+
+/** 是否可渲染的 oa-office 表单：type=7 且拿到绑定文件 */
 function isOaOfficeForm(form: any): boolean {
-  return Number(form?.type) === FORM_TYPE_OA_OFFICE && Boolean(form?.fileId);
+  return isOaOfficeType(form) && Boolean(form?.fileId);
 }
 
 /**
@@ -1004,7 +1009,7 @@ async function loadMultiFormData(cfg: any, instId: string): Promise<void> {
 async function loadOneFormData(form: any, cfg: any, instId: string): Promise<void> {
   // 20261111-chenweihua：oa-office（type=7）没有 fd_<formId> 业务表，
   // 值与权限都由文档桥接层走 /quire 接口读写；这里跳过，避免请求空表刷 404/500。
-  if (isOaOfficeForm(form)) return;
+  if (isOaOfficeType(form)) return;
   const realFormId = normalizeRealFormId(form?.formId);
   if (!realFormId) return;
 
@@ -1215,7 +1220,8 @@ function activeLoadedData(): Record<string, any> {
 function readFormData(): Record<string, any> {
   // 20261111-chenweihua：单表单为 oa-office 时不产出任何键值。
   // 它的值由文档桥接层直接 POST /quire/{fileId}/values，走 fd_<formId> 落库只会写脏数据。
-  if (singleOaOfficeForm.value) return {};
+  // 用 type 判断而不是 singleOaOfficeForm：即使 fileId 缺失（渲染降级），也不能进落库管道。
+  if (formList.value.length <= 1 && isOaOfficeType(formList.value[0])) return {};
   const result: Record<string, any> = {};
 
   // 第 1 路（主）：FormCreateRenderer
@@ -1287,7 +1293,7 @@ function readFormDataList(): FormDataEntry[] {
       .map((form: any) => ({ form, formId: normalizeRealFormId(form?.formId) }))
       // 20261111-chenweihua：oa-office（type=7）不在 fd_<formId> 业务表里，
       // 不能进入批量落库列表，否则会给 oaq_ 前缀的虚拟表单建表/写脏行。
-      .filter(item => Boolean(item.formId) && !isOaOfficeForm(item.form))
+      .filter(item => Boolean(item.formId) && !isOaOfficeType(item.form))
       .map(({ form, formId }) => {
         const tabKey = String(form.tabKey);
         const loaded = bizFormDataMap.value[tabKey] || EMPTY_FORM_DATA;

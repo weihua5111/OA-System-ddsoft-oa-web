@@ -695,6 +695,8 @@ const oaOfficeModelKey = computed(() => String((profile.value as any)?.modelKey 
  */
 const hasOaOfficeForm = computed(() => {
   const cfg: any = (profile.value as any)?.formConfig;
+  // 单表单模式：后端可能把 type=7 直接放在 formConfig 上（没有 formList）
+  if (Number(cfg?.type) === 7) return true;
   const list = Array.isArray(cfg?.formList) ? cfg.formList : [];
   return list.some((f: any) => Number(f?.type) === 7);
 });
