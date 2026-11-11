@@ -248,6 +248,12 @@ const fileList = ref<UploadFileInfo[]>([]);
  * 先渲染一帧"没有可选的下一步骤"，数据回来后再被真实列表替换（用户看到的闪一下）。
  */
 const nextStepsLoaded = ref(false);
+/**
+ * 20261111-chenweihua：自由提交步骤是否已加载完成。
+ * 与 nextStepsLoaded 同理——数据回来之前不显示"没有可选的步骤"告警，
+ * 否则会出现"先闪一下空状态、随后又正常显示步骤"的过渡，体验很差。
+ */
+const freeStepsLoaded = ref(false);
 
 /** 20260731-新增：标记 show() 是否已完成初始化，防止 watch 在 taskId 就绪前误触发 */
 const initialized = ref(false);
@@ -599,6 +605,8 @@ async function reloadFreeSteps() {
     message.error(msg);
   } finally {
     loadingAll.value = false;
+    // 20261111-chenweihua：手动重试结束（成功或失败）后，空状态提示才允许显示
+    freeStepsLoaded.value = true;
   }
 }
 
@@ -770,6 +778,7 @@ async function show(instId: string, taskId: string, stepId: string, workName: st
   initialized.value = false;
   // 20261111-chenweihua：新一轮加载重新计数，加载完成前不显示空状态提示
   nextStepsLoaded.value = false;
+  freeStepsLoaded.value = false;
 
   // 参数校验（防止空参数导致后端错误）
   if (!taskId) {
@@ -1067,6 +1076,8 @@ async function preloadAllData() {
           }));
         cacheLoaded.value.all = true;
         freeLoadError.value = ''; // 20260803-新增：成功后清掉旧错误
+        // 20261111-chenweihua：标记自由提交步骤已加载，空状态提示才允许出现
+        freeStepsLoaded.value = true;
 
         if (actionMode.value === 'free') {
           applyAllSubmitToUI();
@@ -1076,6 +1087,8 @@ async function preloadAllData() {
         console.error('[StepSelector] 预加载 all-submit-steps 最终失败（已重试 3 次）:', err);
         dataCache.value.allSubmitSteps = [];
         cacheLoaded.value.all = true;
+        // 20261111-chenweihua：失败也要放行空状态提示，否则用户看不到任何反馈
+        freeStepsLoaded.value = true;
         // 20260803-修复：失败时也保留一个错误提示文案，方便用户在 free 模式 alert 里看到根因。
         const msg = err?.response?.data?.msg || err?.message || '加载自由提交步骤失败';
         freeLoadError.value = msg;
@@ -1922,7 +1935,7 @@ defineExpose({ show, setAddedUsers });
               列出当前流程图中所有可选的 UserTask
               步骤（不仅限于流程图直接可达的下一节点），单选其一作为本步骤提交后的目标步骤；常用于跨节点跳转或特殊审批路由。
             </NTooltip>
-            <template v-if="loadingAll">
+            <template v-if="!freeStepsLoaded || loadingAll">
               <NSpin size="small" />
             </template>
             <template v-else-if="allSteps.length > 0">
@@ -1938,7 +1951,7 @@ defineExpose({ show, setAddedUsers });
               </div>
             </template>
           </div>
-          <template v-if="!loadingAll && allSteps.length === 0">
+          <template v-if="freeStepsLoaded && !loadingAll && allSteps.length === 0">
             <!--
  20260731-调整：精确提示可能原因，并提供重试按钮
                  20260803-调整：freeLoadError 非空时显示具体错误信息，帮助定位"用着用着挂掉"问题 

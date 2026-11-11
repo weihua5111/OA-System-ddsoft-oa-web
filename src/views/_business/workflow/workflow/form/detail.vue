@@ -1497,7 +1497,14 @@ const PRINT_PAGE_CSS = `
   */
   html, body { margin: 0; padding: 0; background: #fff; height: auto !important; min-height: 0 !important; overflow: visible !important; }
   .wf-detail-wrap { width: auto !important; max-width: none !important; border-radius: 0 !important; }
-  /* 只隐藏临时的"最近保存"提示；意见反馈等业务内容全部保留，做到所见即所得 */
+  /*
+    20261111-chenweihua：打印件不出现任何按钮/操作入口
+    （顶部操作按钮、添加附件/添加相关数据、折叠箭头、附件下载删除编辑图标、上传控件、关闭按钮）
+  */
+  .n-button, .wf-upload-link, .wf-Afold, .wf-att-action, .n-upload, .n-base-close { display: none !important; }
+  /* 意见反馈的输入框区域不打印（历史意见列表仍保留） */
+  .wf-padten--opi-edit { display: none !important; }
+  /* 只隐藏临时的"最近保存"提示 */
   .wf-recent-save { display: none !important; }
   /* 卡片允许跨页断开，长表单才能正常分页而不是被裁掉 */
   .n-card, .n-card__content, .wf-padten { break-inside: auto; }
@@ -1510,6 +1517,28 @@ const printPreviewVisible = ref(false);
 const printPreviewHtml = ref('');
 /** 预览弹窗里的 iframe（打印时直接调它的 print()） */
 const printFrameRef = ref<HTMLIFrameElement | null>(null);
+
+/**
+ * 打印文档里裁掉"没有内容"的区块。
+ *
+ * 20261111-chenweihua：
+ * 1) 意见反馈的输入框区域不打印（历史意见列表保留，所以只摘掉输入区所在的整块）；
+ * 2) 公共附件 / 相关数据在一条数据都没有时整块不打印，有数据时原样保留。
+ */
+function pruneEmptyPrintBlocks(root: HTMLElement) {
+  // 意见输入区（.wf-padten--opi-edit）所在的整个区块一并移除，避免打印出一个只剩标题的空意见区
+  root.querySelectorAll('.wf-padten--opi-edit').forEach(el => {
+    el.closest('.wf-blockss')?.remove();
+  });
+  // 公共附件 / 相关数据：没有实际条目就整块不打印
+  root.querySelectorAll('.wf-blockss').forEach(block => {
+    const title = (block.querySelector('.wf-capt')?.textContent || '').replace(/\s+/g, '');
+    if (!title.includes('公共附件') && !title.includes('相关数据')) return;
+    if (!block.querySelector('.wf-att-item, .wf-related-item')) {
+      block.remove();
+    }
+  });
+}
 
 /**
  * 组装打印用的完整 HTML 文档。
@@ -1528,6 +1557,8 @@ function buildPrintHtml(): string {
   const content = source.cloneNode(true) as HTMLElement;
   // 屏幕上的行内定宽会带到纸张上，交给 PRINT_PAGE_CSS 统一处理
   content.removeAttribute('style');
+  // 去掉空区块与意见输入区
+  pruneEmptyPrintBlocks(content);
   return `<!DOCTYPE html><html><head><meta charset="utf-8">${styleHtml}<style>${PRINT_PAGE_CSS}</style></head><body>${content.outerHTML}</body></html>`;
 }
 
@@ -1540,6 +1571,11 @@ function buildPrintHtml(): string {
 function print() {
   // 信息行（流水号/开始时间/发起人/部门）默认折叠，打印前展开，保证打印内容完整
   infoRowVisible.value = true;
+  // 20261111-chenweihua：公共附件/相关数据/历史意见如果被用户折叠过，打印前有数据就展开，
+  // 避免"有数据却打印不出来"；没有数据的区块由 pruneEmptyPrintBlocks 整块去掉。
+  if (attachmentList.value.length > 0) blktoggle.pubattach = true;
+  if (relatedDataList.value.length > 0) blktoggle.relevantData = true;
+  if (opinionList.value.length > 0) blktoggle.opinionlist = true;
 
   // 20260731-追加：记录操作日志
   recordOperationLog('PRINT', '打印当前流程实例', {
