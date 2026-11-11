@@ -42,6 +42,7 @@ import {
 import { AddCircleOutline, CheckmarkCircleOutline, HelpCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
 import { getExcelId, getFileSystemExcelName } from '@/service/api/common';
 import { fileCopy, permanentDelete } from '@/service/api/filemanager';
+import { getOaQuireComponents, publishOaQuireSchema } from '@/service/api/office-quire';
 import { fetchSuperFormInstancePage } from '@/service/api/superForm';
 import { getFormFields } from '@/api-legacy/flow';
 import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
@@ -163,6 +164,17 @@ interface FormFieldItem {
   notColor: string;
   requiredColor: string;
   readOnlyColor: string;
+  /**
+   * 20261111-chenweihua：oa-office 文档组件的业务主键（物理表列 component_id）。
+   * 只有 type=7 的表单项才有值；存量表单留空，权限同步时回落到 fieldId。
+   */
+  componentId?: string;
+  /** oa-office 字段权限：可写（默认 true，未配置时按全开处理） */
+  writable?: boolean;
+  /** oa-office 字段权限：可见 */
+  visible?: boolean;
+  /** oa-office 字段权限：可复制 */
+  copyable?: boolean;
   [key: string]: any;
 }
 
@@ -318,6 +330,12 @@ const FORM_TYPE_TABLE = '3';
 const FORM_TYPE_SUPER_FORM = '6';
 /** 在线文档：表单类型=文档 时的二级选项，绑定一个「在线文档模板文件」 */
 const DOCUMENT_TYPE_ONLINE = '5';
+/**
+ * 20261111-chenweihua：oa-office 表单（文档内嵌内容控件的 quire 表单）。
+ * 绑定项存 fileId / fileName，字段来自 docx 里的内容控件而不是 formDesign，
+ * 流程详情不走 form-create，由 OaOfficePreview 内嵌编辑器承载。
+ */
+const FORM_TYPE_OA_OFFICE = '7';
 
 /**
  * 已绑定的表单列表（真实持久化源）。
@@ -584,10 +602,17 @@ async function loadSuperFormFields(record: FormListItem): Promise<void> {
 /** 在线文档模板选择弹窗的可见性与目标模式 */
 const templatePickerVisible = ref(false);
 const templatePickerTarget = ref<'custom' | 'one'>('custom');
+/**
+ * 20261111-chenweihua：文件选择器当前的业务用途。
+ * <p>'online' = 在线文档模板（type=2 + documentType=5），'oaoffice' = oa-office 表单（type=7）。
+ * 两个入口复用同一个 FileSelector 实例，靠这个标记把确认回调分派到不同绑定逻辑。</p>
+ */
+const templatePickerKind = ref<'online' | 'oaoffice'>('online');
 
 /** 打开文件管理选择器（在线文档→选择模板） */
 function openTemplatePicker(source: 'custom' | 'one') {
   templatePickerTarget.value = source;
+  templatePickerKind.value = 'online';
   templatePickerVisible.value = true;
 }
 
@@ -710,6 +735,12 @@ async function handleTemplatePicked(files: any[]) {
   const target = templatePickerTarget.value;
   const originFileId = String(picked.id);
 
+  // 20261111-chenweihua：同一个文件选择器承载两种用途，oa-office 走独立绑定链路
+  if (templatePickerKind.value === 'oaoffice') {
+    await handleOaOfficePicked(picked, target);
+    return;
+  }
+
   // 20261109-chenweihua：复制**之前**先做互斥预检。
   // 复制会真的在后端落一份文件（磁盘 + 数据库），如果复制完才发现绑定不了，
   // 副本就成了没人引用的孤儿文件 —— 用户在文件管理里看到一个多出来的文件，
@@ -776,13 +807,189 @@ async function discardCopyTemplateFile(copyId: string) {
   }
 }
 
+// ==================== oa-office 表单（20261111 新增） ====================
+
+/**
+ * 已尝试拉取过组件的 oa-office 表单项（key = `formId:fileId`）。
+ *
+ * <p>文档确实一个组件都没有时，写回空数组会触发 formConfig 的 deep watch，
+ * watch 又看到"字段为空"再次请求 —— 无限循环。记录一次尝试即可；
+ * 重新绑定同一文档时由 bindOaOfficeDoc 精准清除。</p>
+ */
+const oaOfficeFieldsTried = new Set<string>();
+
+/** 文件选择器标题：两个用途共用一个实例，标题必须跟着用途走 */
+const templatePickerTitle = computed(() =>
+  templatePickerKind.value === 'oaoffice' ? '选择 oa-office 表单文档' : '选择在线文档模板'
+);
+
+/** 取某个模式下已绑定的 oa-office 表单（type=7） */
+function boundOaOfficeDoc(source: 'custom' | 'one'): FormListItem | undefined {
+  return formListData.value.find(
+    f => Number(f.type) === Number(FORM_TYPE_OA_OFFICE) && (f.source || 'custom') === source
+  );
+}
+
+/** 打开 oa-office 文档选择器 */
+function openOaOfficePicker(source: 'custom' | 'one') {
+  templatePickerTarget.value = source;
+  templatePickerKind.value = 'oaoffice';
+  templatePickerVisible.value = true;
+}
+
+/**
+ * 把后端组件结构归一化成字段表格行。
+ *
+ * <p>FormFieldItem 的必填项是存量字段表格在用的，oa-office 组件没有这些配置，
+ * 统一补中性默认值；行 key 用 componentId（同时是物理表列 component_id），
+ * 中文名放 fieldName，表格按 label 展示。</p>
+ */
+function normalizeOaOfficeField(c: any): FormFieldItem {
+  return {
+    fieldId: c.componentId ?? '',
+    fieldName: c.label ?? '',
+    fieldType: c.type ?? 'oaText',
+    parentId: '',
+    attriSet: 'not',
+    dataSource: { valType: 'not' },
+    link: {},
+    dataStorage: [],
+    dicData: '',
+    attach: { storageTag: { name: '' }, chooseTag: { name: '' } },
+    abstract: false,
+    headField: false,
+    headColor: '',
+    abstractColor: '',
+    notColor: '',
+    requiredColor: '',
+    readOnlyColor: '',
+    componentId: c.componentId ?? '',
+    writable: true,
+    visible: true,
+    copyable: true,
+    required: Boolean(c.required)
+  } as FormFieldItem;
+}
+
+/**
+ * 绑定 oa-office 文档（type=7）。
+ *
+ * <p>结构照抄 bindOnlineDocTemplate：同模式重复绑定视为替换，旧副本一并删除。
+ * 不同点：formId 用 `oaq_<fileId>` 命名空间，额外存 fileId / fileName，
+ * 字段直接由调用方传入（调用方已为校验"文档是否含组件"读过一次，不必再请求）。</p>
+ */
+function bindOaOfficeDoc(
+  source: 'custom' | 'one',
+  payload: { fileId: string; fileName: string; originFileId: string; fields: FormFieldItem[] }
+): FormListItem {
+  const previous = boundOaOfficeDoc(source);
+  formListData.value = formListData.value.filter(
+    f => !(Number(f.type) === Number(FORM_TYPE_OA_OFFICE) && (f.source || 'custom') === source)
+  );
+  // 旧副本只服务于这次绑定，换绑后没人引用，留着只会在文件管理里越堆越多
+  if (previous) {
+    discardTemplateCopy(previous);
+  }
+
+  const newItem: FormListItem = {
+    formId: `oaq_${payload.fileId}`,
+    formName: payload.fileName,
+    formVersion: '',
+    type: Number(FORM_TYPE_OA_OFFICE),
+    defaultForm: false,
+    hide: false,
+    shareStepId: '',
+    shareStepName: '',
+    fields: payload.fields,
+    source,
+    fileId: payload.fileId,
+    fileName: payload.fileName,
+    originFileId: payload.originFileId
+  };
+  formListData.value.push(newItem);
+  // 换绑后允许重新拉组件（之前可能因文档损坏等原因失败过）
+  oaOfficeFieldsTried.delete(`${newItem.formId}:${payload.fileId}`);
+
+  syncFormListToAllFlowNodeData(formListData.value);
+  initDefaultForm();
+  syncFormListToParent();
+  return newItem;
+}
+
+/**
+ * 复制文档副本并读取内容控件。
+ *
+ * <p>不含组件或读取失败时立即删除刚复制的副本并提示，返回 null ——
+ * 调用方无需再关心清理，也保证不会产生"只有文件没有配置"的孤儿。</p>
+ */
+async function copyAndCheckOaOffice(originFileId: string): Promise<{ fileId: string; components: any[] } | null> {
+  const { data: copyId, error } = await fileCopy(Number(originFileId));
+  if (error || !copyId) {
+    window.$message?.error(error?.message || '文档复制失败，请重试');
+    return null;
+  }
+  const fileId = String(copyId);
+  try {
+    const res = await getOaQuireComponents(fileId);
+    const components = Array.isArray(res?.components) ? res.components : [];
+    if (components.length === 0) {
+      await discardCopyTemplateFile(fileId);
+      window.$message?.error('该文档不含表单组件');
+      return null;
+    }
+    return { fileId, components };
+  } catch (err) {
+    console.error('[handleOaOfficePicked] 读取组件失败', fileId, err);
+    await discardCopyTemplateFile(fileId);
+    window.$message?.error('读取文档组件失败，请确认文档格式正确后重试');
+    return null;
+  }
+}
+
+/**
+ * oa-office 文档选择确认：复制副本 → 必须有组件 → 发布结构 → 绑定。
+ *
+ * <p>先校验组件再绑定：不含内容控件的文档绑上去只会得到一条点不开的脏配置，
+ * 所以直接删掉刚复制的副本并提示，不产生表单项。</p>
+ */
+async function handleOaOfficePicked(picked: any, source: 'custom' | 'one'): Promise<void> {
+  try {
+    // 复制会真的在后端落一份文件，绑不了就会变成孤儿文件 —— 先做互斥预检再复制
+    if (!checkSourceExclusive(source)) return;
+
+    const checked = await copyAndCheckOaOffice(String(picked.id));
+    if (!checked) return;
+
+    // 发布 schema（后端解析文档建表/加列）。失败不阻断绑定：
+    // 首次保存值时后端会按 400 自动补发布一次，这里只提示。
+    try {
+      await publishOaQuireSchema(checked.fileId);
+    } catch (err) {
+      console.warn('[handleOaOfficePicked] schema 发布失败', checked.fileId, err);
+      window.$message?.warning('文档结构发布失败，首次填写时会自动重试');
+    }
+
+    bindOaOfficeDoc(source, {
+      fileId: checked.fileId,
+      fileName: picked.fileName || 'oa-office 表单',
+      originFileId: String(picked.id),
+      fields: checked.components.map(c => normalizeOaOfficeField(c))
+    });
+    window.$message?.success('oa-office 表单已绑定');
+  } catch (e: any) {
+    console.error('[handleOaOfficePicked] 绑定 oa-office 文档失败', e);
+    window.$message?.error(e?.message || '绑定 oa-office 文档失败，请重试');
+  }
+}
+
 // ==================== 表单类型选项 ====================
 
 const customFormTypeOptions = [
   { label: '表单', value: FORM_TYPE_FORM },
   { label: '文档', value: FORM_TYPE_DOCUMENT },
   { label: '表格', value: '5' },
-  { label: '超级表单', value: FORM_TYPE_SUPER_FORM }
+  { label: '超级表单', value: FORM_TYPE_SUPER_FORM },
+  { label: 'oa-office', value: FORM_TYPE_OA_OFFICE }
 ];
 
 const customDocumentTypeOptions = [
@@ -796,7 +1003,8 @@ const oneFormTypeOptions = [
   { label: '表单', value: FORM_TYPE_FORM },
   { label: '文档', value: FORM_TYPE_DOCUMENT },
   { label: '表格', value: FORM_TYPE_TABLE },
-  { label: '超级表单', value: FORM_TYPE_SUPER_FORM }
+  { label: '超级表单', value: FORM_TYPE_SUPER_FORM },
+  { label: 'oa-office', value: FORM_TYPE_OA_OFFICE }
 ];
 
 /**
@@ -829,7 +1037,10 @@ async function handleFormTypeChange(
         return;
       }
       oneItems.forEach(item => {
-        if (Number(item.type) === Number(FORM_TYPE_DOCUMENT) && item.documentType === DOCUMENT_TYPE_ONLINE) {
+        if (
+          (Number(item.type) === Number(FORM_TYPE_DOCUMENT) && item.documentType === DOCUMENT_TYPE_ONLINE) ||
+          Number(item.type) === Number(FORM_TYPE_OA_OFFICE)
+        ) {
           discardTemplateCopy(item);
         }
       });
@@ -1003,6 +1214,36 @@ const defaultType = ref<number>(1);
 // 当前"组件属性设置"字段表格所对应的表单 formId。点哪个表单行就刷新哪个表单的字段。
 const activeFormId = ref<string>('');
 
+/**
+ * 读取 oa-office 文档里的内容控件，写入该项的 fields 并刷新字段表格。
+ *
+ * <p>组件来自 docx 的内容控件（GET /{fileId}/components），不经过 formDesign 接口。
+ * 失败只提示一次并保留上次字段，避免打断用户；请求去重见 oaOfficeFieldsTried。</p>
+ *
+ * <p>放在 activeFormId / formColumnData 声明之后：本函数要用到这两个 ref，
+ * 提前声明会触发 ESLint no-use-before-define。</p>
+ */
+async function loadOaOfficeFields(item: FormListItem): Promise<void> {
+  const fileId = String(item.fileId ?? '').trim();
+  if (!fileId) return;
+  const key = `${item.formId}:${fileId}`;
+  if (oaOfficeFieldsTried.has(key)) return;
+  // 先记再请求：文档确实没有组件时，deep watch 会再次进来，靠这条记录避免请求风暴
+  oaOfficeFieldsTried.add(key);
+  try {
+    const res = await getOaQuireComponents(fileId);
+    const components = Array.isArray(res?.components) ? res.components : [];
+    item.fields = components.map(c => normalizeOaOfficeField(c));
+    if (!activeFormId.value || activeFormId.value === item.formId) {
+      formColumnData.value = item.fields;
+      defaultType.value = Number(item.type);
+    }
+  } catch (err) {
+    console.error('[loadOaOfficeFields]', fileId, err);
+    window.$message?.error('读取 oa-office 文档组件失败，请确认文档已保存且包含表单组件');
+  }
+}
+
 // naive-ui 的 row-props 期望 Vue 3 渲染函数写法 onClick（驼峰），
 // 用 Vue 2 的 { on: { click } } 会被当成普通属性输出 <tr on="[object Object]">，事件不会注册。
 function formRowClick(record: FormListItem) {
@@ -1047,9 +1288,11 @@ function formRowClick(record: FormListItem) {
           return;
         }
         // 在线文档模板等其它类型没有 formDesign 字段，
-        // 不能去拉 /admin/formDesign/getFormFields（会拿到空数组并报错刷屏），直接清空字段视图
+        // 不能去拉 /admin/formDesign/getFormFields（会拿到空数组并报错刷屏），直接清空字段视图。
+        // 20261111-chenweihua：oa-office（type=7）同样没有 formDesign 字段，
+        // 但它有"文档内容控件"字段，按 fileId 单独拉一次。
         if (Number(record.type) !== 1) {
-          formColumnData.value = [];
+          focusNonFormDesignForm(record);
           return;
         }
         // 【关键修复 - 切换不同行时保留用户已做的字段配置】
@@ -1076,6 +1319,28 @@ function formRowClick(record: FormListItem) {
 function formRowClassName(row: FormListItem) {
   if (row.formId === activeFormId.value) return 'form-row-active';
   return '';
+}
+
+/**
+ * 点击"非 formDesign 表单"行时刷新下方字段视图。
+ *
+ * <p>文档/表格类表单没有字段，直接清空；oa-office（type=7）例外 ——
+ * 字段来自文档内容控件，已加载过就复用（保留用户改过的权限开关），否则按 fileId 拉一次。</p>
+ */
+function focusNonFormDesignForm(record: FormListItem) {
+  if (Number(record.type) !== Number(FORM_TYPE_OA_OFFICE)) {
+    formColumnData.value = [];
+    return;
+  }
+  const oaTarget = formListData.value.find(f => f.formId === record.formId);
+  if (oaTarget && Array.isArray(oaTarget.fields) && oaTarget.fields.length > 0) {
+    formColumnData.value = oaTarget.fields;
+    return;
+  }
+  formColumnData.value = [];
+  if (oaTarget) {
+    loadOaOfficeFields(oaTarget);
+  }
 }
 
 const stepFormFieldDataSourceList = reactive<{ stepList: any[]; formList: any[]; formFieldList: any[] }>({
@@ -3085,9 +3350,8 @@ function initDefaultForm() {
     // 会找不到 defaultForm && type===1 的项，下方"组件属性设置"区域拿不到字段。
     // 【20261109-chenweihua】超级表单（type=6）也是可用的默认表单，
     // 优先于表格/文档这类「无字段」的表单 —— 绑了超级表单就应当默认显示它。
-    const firstType1 = formListData.value.find(f => Number(f.type) === 1);
-    const firstSuperForm = formListData.value.find(f => Number(f.type) === Number(FORM_TYPE_SUPER_FORM));
-    const defaultTarget = firstType1 || firstSuperForm || formListData.value[0];
+    // 20261111-chenweihua：oa-office（type=7）同样有字段（来自文档内容控件），一并纳入兜底。
+    const defaultTarget = pickFieldForm(formListData.value) || formListData.value[0];
     defaultTarget.defaultForm = true;
   }
 
@@ -3098,6 +3362,36 @@ function initDefaultForm() {
   syncDefaultFormFieldsToColumnData();
 
   syncFormListToParent();
+}
+
+/**
+ * 给"字段表格没内容可展示"的场景挑一张兜底表单。
+ *
+ * <p>优先级：常规表单（type=1）→ 超级表单（type=6，字段来自主表单）→
+ * oa-office（type=7，字段来自文档内容控件）。都没有则返回 undefined，由调用方退回第一项。</p>
+ */
+function pickFieldForm(list: FormListItem[]): FormListItem | undefined {
+  return (
+    list.find(f => Number(f.type) === 1) ||
+    list.find(f => Number(f.type) === Number(FORM_TYPE_SUPER_FORM)) ||
+    list.find(f => Number(f.type) === Number(FORM_TYPE_OA_OFFICE))
+  );
+}
+
+/**
+ * 为"字段不在 formDesign 里"的表单补拉字段：超级表单（主表单）与 oa-office（文档内容控件）。
+ *
+ * <p>两个 loader 内部都有去重标记，主表单/文档确实没有字段时不会被 deep watch 反复触发。</p>
+ */
+function maybeLoadExtraFields(focusForm: FormListItem | undefined) {
+  if (!focusForm) return;
+  const hasFields = Array.isArray(focusForm.fields) && focusForm.fields.length > 0;
+  if (hasFields) return;
+  if (Number(focusForm.type) === Number(FORM_TYPE_SUPER_FORM)) {
+    loadSuperFormFields(focusForm);
+  } else if (Number(focusForm.type) === Number(FORM_TYPE_OA_OFFICE)) {
+    loadOaOfficeFields(focusForm);
+  }
 }
 
 /**
@@ -3113,7 +3407,11 @@ function syncDefaultFormFieldsToColumnData() {
   // 【20261109-chenweihua】超级表单（type=6）也要参与默认表单的字段展示：
   // 它内层就是一张普通 formDesign 表单（主表单），字段定义与常规表单完全一致。
   const def = formListData.value.find(
-    f => f.defaultForm && (Number(f.type) === 1 || Number(f.type) === Number(FORM_TYPE_SUPER_FORM))
+    f =>
+      f.defaultForm &&
+      (Number(f.type) === 1 ||
+        Number(f.type) === Number(FORM_TYPE_SUPER_FORM) ||
+        Number(f.type) === Number(FORM_TYPE_OA_OFFICE))
   );
   // 当前字段表格将要展示的那一项：用户点中的那一行优先（非默认表单），否则用默认表单。
   // 注意不能用 def 优先 —— 否则会给用户没在看的那张超表拉字段，还会把 formColumnData 抢过去。
@@ -3121,15 +3419,8 @@ function syncDefaultFormFieldsToColumnData() {
     ? formListData.value.find(f => f.formId === activeFormId.value)
     : undefined;
   const focusForm = activeFormForFocus || def;
-  // 超级表单首次进入 / 刚绑定时 fields 还是空的 → 异步按主表单补拉；
-  // loadSuperFormFields 内部有去重，主表单确实无字段时也不会被 deep watch 反复触发。
-  if (
-    focusForm &&
-    Number(focusForm.type) === Number(FORM_TYPE_SUPER_FORM) &&
-    !(Array.isArray(focusForm.fields) && focusForm.fields.length > 0)
-  ) {
-    loadSuperFormFields(focusForm);
-  }
+  // 超级表单 / oa-office 的字段不在 formDesign 里，需要各自补拉（内部有去重）
+  maybeLoadExtraFields(focusForm);
   const activeMatchesDefault = activeFormId.value && def && activeFormId.value === def.formId;
   const activeNoLongerExists = activeFormId.value && !formListData.value.some(f => f.formId === activeFormId.value);
 
@@ -3162,10 +3453,11 @@ function removeForm(formId: string) {
     formListData.value.splice(index, 1);
     // 20261109-chenweihua：删掉的是在线文档模板绑定时，把它那份副本文件一并删掉，
     // 否则文件管理里会留下一堆没人引用的"流程表单模板副本"。
+    // 20261111-chenweihua：oa-office（type=7）同样是复制出来的副本，删除时一并清理。
     if (
       removed &&
-      Number(removed.type) === Number(FORM_TYPE_DOCUMENT) &&
-      removed.documentType === DOCUMENT_TYPE_ONLINE
+      ((Number(removed.type) === Number(FORM_TYPE_DOCUMENT) && removed.documentType === DOCUMENT_TYPE_ONLINE) ||
+        Number(removed.type) === Number(FORM_TYPE_OA_OFFICE))
     ) {
       discardTemplateCopy(removed);
     }
@@ -4147,10 +4439,8 @@ watch(
       // 导致下方"组件属性设置"始终空白，必须先点行才会刷新。
       // 这里增加兜底：formListData 有数据 且 activeFormId 为空（未选中任何行） 且 当前字段表格为空，
       // 就主动把 activeFormId 指向第一个 type===1 的表单（没有就第一个），并加载它的字段。
-      const firstType1 = formListData.value.find(f => Number(f.type) === 1);
-      // 超级表单（type=6）同样有字段（来自主表单），没有常规表单时它才是兜底目标
-      const firstSuperForm = formListData.value.find(f => Number(f.type) === Number(FORM_TYPE_SUPER_FORM));
-      const firstFieldForm = firstType1 || firstSuperForm;
+      // 20261111-chenweihua：常规表单 → 超级表单 → oa-office，谁先有字段就兜底显示谁
+      const firstFieldForm = pickFieldForm(formListData.value);
       const fallbackTarget = def || firstFieldForm || formListData.value[0];
 
       if (!activeFormId.value && fallbackTarget) {
@@ -4242,8 +4532,14 @@ const showMoreFormSetting = computed(() => formListData.value.length > 1);
 // 之前只有 defaultForm=true 时才显示，导致点非默认表单行时下方区域不出现。
 // 现在 formColumnData 总是同步用户点击的表单（或默认表单）的字段，无论哪个都应可见。
 const showFormFieldSetting = computed(() => {
-  // 常规表单（type=1）和超级表单（type=6，字段来自其主表单）都要显示字段配置区
-  return formListData.value.some(f => Number(f.type) === 1 || Number(f.type) === Number(FORM_TYPE_SUPER_FORM));
+  // 常规表单（type=1）、超级表单（type=6，字段来自其主表单）、
+  // oa-office（type=7，字段来自文档内容控件）都要显示字段配置区
+  return formListData.value.some(
+    f =>
+      Number(f.type) === 1 ||
+      Number(f.type) === Number(FORM_TYPE_SUPER_FORM) ||
+      Number(f.type) === Number(FORM_TYPE_OA_OFFICE)
+  );
 });
 
 /**
@@ -4415,6 +4711,17 @@ function setFormSource() {
                 @update:value="addForm"
               />
             </template>
+
+            <!-- 20261111-chenweihua：oa-office 表单，选一份含内容控件的文档（绑定副本，删除原文件不影响） -->
+            <template v-if="customFormType === '7'">
+              <NButton size="small" @click="openOaOfficePicker('custom')">选择文档</NButton>
+              <NInput
+                :value="boundOaOfficeDoc('custom')?.fileName || ''"
+                readonly
+                style="width: 200px"
+                placeholder="未选择文档"
+              />
+            </template>
           </div>
 
           <!-- 单表单模式：与【自定义表单】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
@@ -4489,6 +4796,17 @@ function setFormSource() {
                 :value="selectedOnefrmopts"
                 :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
                 @update:value="addOneForm"
+              />
+            </template>
+
+            <!-- 20261111-chenweihua：oa-office 表单，选一份含内容控件的文档（绑定副本，删除原文件不影响） -->
+            <template v-if="oneFormType === '7'">
+              <NButton size="small" @click="openOaOfficePicker('one')">选择文档</NButton>
+              <NInput
+                :value="boundOaOfficeDoc('one')?.fileName || ''"
+                readonly
+                style="width: 200px"
+                placeholder="未选择文档"
               />
             </template>
           </div>
@@ -4679,7 +4997,7 @@ function setFormSource() {
     -->
     <FileSelector
       v-model="templatePickerVisible"
-      title="选择在线文档模板"
+      :title="templatePickerTitle"
       :allow-multiple="false"
       :allow-folder="false"
       @confirm="handleTemplatePicked"

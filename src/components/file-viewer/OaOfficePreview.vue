@@ -21,13 +21,27 @@ const props = withDefaults(
     /** 文件 ID（fe_file_manager 主键），保存覆盖的就是这条记录 */
     fileId: string | number;
     fileName?: string;
-    mode?: 'edit' | 'view';
+    /** fill = 流程详情里的填写模式（编辑器顶部显示「填写模式」并由桥接层按步骤权限控制字段） */
+    mode?: 'edit' | 'view' | 'fill';
     height?: string;
+    /** 20261111-chenweihua：流程上下文，桥接层据此拉字段权限与已填值 */
+    definitionId?: string;
+    procVersion?: string | number;
+    stepId?: string;
+    /** 表单模型标识（流程绑定的 modelKey），权限表按它分区 */
+    modelKey?: string;
+    /** 流程实例 ID；发起页还没实例时为空，桥接层按 "0" 处理 */
+    instId?: string;
   }>(),
   {
     fileName: '',
     mode: 'edit',
-    height: 'calc(100vh - 120px)'
+    height: 'calc(100vh - 120px)',
+    definitionId: '',
+    procVersion: '',
+    stepId: '',
+    modelKey: '',
+    instId: ''
   }
 );
 
@@ -74,6 +88,15 @@ const src = computed(() => {
   params.set('type', extOf(props.fileName) || 'docx');
   params.set('mode', props.mode);
   params.set('fileName', props.fileName);
+  // 20261111-chenweihua：流程上下文按契约拼进 URL（桥接层 §5 读取）。
+  // 空值不拼，避免把 '' 当有效 stepId 传给后端。
+  if (props.definitionId) params.set('definitionId', String(props.definitionId));
+  if (props.procVersion !== '' && props.procVersion !== undefined && props.procVersion !== null) {
+    params.set('procVersion', String(props.procVersion));
+  }
+  if (props.stepId) params.set('stepId', props.stepId);
+  if (props.modelKey) params.set('modelKey', props.modelKey);
+  if (props.instId) params.set('instId', String(props.instId));
   const token = getSessionToken();
   if (token) params.set('token', token);
   // dev 与生产统一走主应用既有的 /dev-api 代理前缀，缺省值与 vite 配置一致
