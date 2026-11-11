@@ -1638,6 +1638,7 @@ defineExpose({
     <div
       v-if="showOpinionListSection"
       class="wf-blockss"
+      :class="{ 'wf-print-hide': safeOpinionList.length === 0 }"
       :style="{ width: opinionWith > 0 ? `${opinionWith}px` : '100%', margin: opinionWith > 0 ? '0 auto' : '' }"
     >
       <div class="wf-capt">
@@ -1727,9 +1728,13 @@ defineExpose({
     </div>
 
     <!-- ============== 意见编辑区 ============== -->
+    <!--
+      20261111-chenweihua：意见编辑区整块不参与打印（wf-print-hide 只在 @media print 生效，
+      屏幕上照常显示）。历史意见列表在下面独立的区块里，有数据才渲染，不需要额外判断。
+    -->
     <div
       v-if="showOpinionEditSection"
-      class="wf-blockss"
+      class="wf-blockss wf-print-hide"
       :style="{ width: opinionWith > 0 ? `${opinionWith}px` : '100%', margin: opinionWith > 0 ? '0 auto' : '' }"
     >
       <div class="wf-capt">

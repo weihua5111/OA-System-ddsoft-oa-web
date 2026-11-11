@@ -5221,14 +5221,13 @@ function onFoldedButtonSelect(key: string) {
     padding: 0 !important;
     border-radius: 0 !important;
   }
-  /* 4. 不打印任何按钮/操作入口、意见输入框、没有内容的公共附件与相关数据 */
+  /* 4. 不打印任何按钮/操作入口；无内容的公共附件/相关数据/意见反馈由 wf-print-hide 整块隐藏 */
   .n-button,
   .wf-upload-link,
   .wf-Afold,
   .wf-att-action,
   .n-upload,
   .n-base-close,
-  .wf-padten--opi-edit,
   .wf-print-hide {
     display: none !important;
   }
