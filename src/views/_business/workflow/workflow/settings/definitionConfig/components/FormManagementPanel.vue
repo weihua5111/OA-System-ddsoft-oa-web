@@ -659,9 +659,9 @@ function bindOnlineDocTemplate(
         (f.source || 'custom') === source
       )
   );
-  if (previous) {
-    discardTemplateCopy(previous);
-  }
+  // 换绑会替换掉上一份在线文档副本；若它已被共享给其他步骤，文件必须保留，
+  // 否则那些步骤的快照会指向不存在的文件（safeDiscardTemplateCopy 内部判断）
+  safeDiscardTemplateCopy(previous);
 
   formListData.value.push({
     formId: `doc_${payload.fileId}`,
@@ -791,6 +791,36 @@ function discardTemplateCopy(item?: FormListItem) {
 }
 
 /**
+ * 20261111-chenweihua：这个文件是否已被"共享表单"引用。
+ *
+ * <p>共享是把源步骤的表单整张快照到别的步骤，快照里保留同一个 fileId。
+ * 删除/替换源表单项时如果直接把文件删掉，其他步骤的快照会指向一个不存在的文件。
+ * 所以先查一遍：本地 formListData（还没保存的共享） + allFlowNodeData（已保存的其他步骤）。</p>
+ */
+function isFileSharedElsewhere(item: FormListItem): boolean {
+  const fileId = String(item.fileId ?? '').trim();
+  if (!fileId) return false;
+  const localShared = formListData.value.some(f => Boolean(f.shareStepId) && String(f.fileId ?? '').trim() === fileId);
+  if (localShared) return true;
+  const allNodes = props.allFlowNodeData || {};
+  return Object.values(allNodes).some((node: any) =>
+    (node?.form?.formList || []).some((f: any) => Boolean(f?.shareStepId) && String(f?.fileId ?? '').trim() === fileId)
+  );
+}
+
+/**
+ * 20261111-chenweihua：安全删除模板副本。
+ *
+ * <p>共享快照不拥有文件（文件属于源步骤）；文件被共享出去时也不能删，
+ * 否则会打断其他步骤的引用。两种情况都只移除配置、保留物理文件。</p>
+ */
+function safeDiscardTemplateCopy(item?: FormListItem) {
+  if (!item || item.shareStepId) return;
+  if (isFileSharedElsewhere(item)) return;
+  discardTemplateCopy(item);
+}
+
+/**
  * 20261109-chenweihua：删除没人引用的模板副本（绑定失败时的补偿）。
  *
  * <p>副本是用当前用户身份复制出来的，当前用户就是它的 owner，所以有权限删。
@@ -827,10 +857,15 @@ const templatePickerTitle = computed(() =>
   templatePickerKind.value === 'oaoffice' ? '选择 oa-office 表单文档' : '选择在线文档模板'
 );
 
-/** 取某个模式下已绑定的 oa-office 表单（type=7） */
+/** 取某个模式下本步骤自己绑定的 oa-office 表单（type=7） */
 function boundOaOfficeDoc(source: 'custom' | 'one'): FormListItem | undefined {
   return formListData.value.find(
-    f => Number(f.type) === Number(FORM_TYPE_OA_OFFICE) && (f.source || 'custom') === source
+    f =>
+      Number(f.type) === Number(FORM_TYPE_OA_OFFICE) &&
+      (f.source || 'custom') === source &&
+      // 20261111-chenweihua：共享进来的快照（shareStepId 有值）属于源步骤的文件，
+      // 不是本步骤"选择文档"绑的那一份，不能拿来填充输入框、更不能被本地换绑覆盖。
+      !f.shareStepId
   );
 }
 
@@ -888,12 +923,17 @@ function bindOaOfficeDoc(
 ): FormListItem {
   const previous = boundOaOfficeDoc(source);
   formListData.value = formListData.value.filter(
-    f => !(Number(f.type) === Number(FORM_TYPE_OA_OFFICE) && (f.source || 'custom') === source)
+    f =>
+      !(
+        Number(f.type) === Number(FORM_TYPE_OA_OFFICE) &&
+        (f.source || 'custom') === source &&
+        // 只替换本步骤自己绑定的那份；共享快照来自别的步骤，不能被本地换绑顺手删掉
+        !f.shareStepId
+      )
   );
-  // 旧副本只服务于这次绑定，换绑后没人引用，留着只会在文件管理里越堆越多
-  if (previous) {
-    discardTemplateCopy(previous);
-  }
+  // 旧副本只服务于这次绑定，换绑后没人引用，留着只会在文件管理里越堆越多；
+  // 但若它已被共享给其他步骤，文件要保留（由 safeDiscardTemplateCopy 判断）
+  safeDiscardTemplateCopy(previous);
 
   const newItem: FormListItem = {
     formId: `oaq_${payload.fileId}`,
@@ -1055,11 +1095,12 @@ async function handleFormTypeChange(
         return;
       }
       oneItems.forEach(item => {
+        // 共享快照引用源步骤的文件，切模式时只能移除配置，不能删物理文件
         if (
           (Number(item.type) === Number(FORM_TYPE_DOCUMENT) && item.documentType === DOCUMENT_TYPE_ONLINE) ||
           Number(item.type) === Number(FORM_TYPE_OA_OFFICE)
         ) {
-          discardTemplateCopy(item);
+          safeDiscardTemplateCopy(item);
         }
       });
       formListData.value = formListData.value.filter(f => (f.source || 'custom') !== 'one');
@@ -3566,12 +3607,13 @@ function removeForm(formId: string) {
     // 20261109-chenweihua：删掉的是在线文档模板绑定时，把它那份副本文件一并删掉，
     // 否则文件管理里会留下一堆没人引用的"流程表单模板副本"。
     // 20261111-chenweihua：oa-office（type=7）同样是复制出来的副本，删除时一并清理。
+    // 共享快照 / 已被共享出去的源文件，由 safeDiscardTemplateCopy 兜住，不会误删。
     if (
       removed &&
       ((Number(removed.type) === Number(FORM_TYPE_DOCUMENT) && removed.documentType === DOCUMENT_TYPE_ONLINE) ||
         Number(removed.type) === Number(FORM_TYPE_OA_OFFICE))
     ) {
-      discardTemplateCopy(removed);
+      safeDiscardTemplateCopy(removed);
     }
     // 同步 NTreeSelect 视图状态，否则界面上的"已选"和 formListData 不一致，会再次渲染后"消失"
     syncSelectedToFormList();
