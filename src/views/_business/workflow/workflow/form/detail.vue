@@ -1481,133 +1481,17 @@ function handleChange(v: string) {
 // ============================================================
 
 /**
- * 打印页专用样式（注入到预览/打印文档的 <head>）。
+ * 打印当前详情页。
  *
- * 20261111-chenweihua：
- * - @page 统一 A4 与页边距，避免浏览器默认页眉页脚把内容挤到第二页；
- * - 详情页根节点在屏幕上有定宽（contentWidth）和圆角，打印时铺满纸张；
- * - 除临时的"最近保存"提示外，页面内容一律保留（含意见反馈输入区），做到所见即所得。
- */
-const PRINT_PAGE_CSS = `
-  @page { size: A4; margin: 12mm; }
-  /*
-    20261111-chenweihua：全局样式里有 html/body/#app { height:100% }，
-    复制进打印文档后会把内容限制在一屏内、下方内容（如意见反馈区）看不到，
-    这里强制改为自然高度并放开溢出，预览与打印才能完整分页。
-  */
-  html, body { margin: 0; padding: 0; background: #fff; height: auto !important; min-height: 0 !important; overflow: visible !important; }
-  .wf-detail-wrap { width: auto !important; max-width: none !important; border-radius: 0 !important; }
-  /*
-    20261111-chenweihua：打印件不出现任何按钮/操作入口
-    （顶部操作按钮、添加附件/添加相关数据、折叠箭头、附件下载删除编辑图标、上传控件、关闭按钮）
-  */
-  .n-button, .wf-upload-link, .wf-Afold, .wf-att-action, .n-upload, .n-base-close { display: none !important; }
-  /* 意见反馈的输入框区域不打印（历史意见列表仍保留） */
-  .wf-padten--opi-edit { display: none !important; }
-  /* 只隐藏临时的"最近保存"提示 */
-  .wf-recent-save { display: none !important; }
-  /* 卡片允许跨页断开，长表单才能正常分页而不是被裁掉 */
-  .n-card, .n-card__content, .wf-padten { break-inside: auto; }
-  img { max-width: 100%; }
-`;
-
-/** 打印预览弹窗是否显示 */
-const printPreviewVisible = ref(false);
-/** 打印预览的完整 HTML 文档（含当前页面全部样式 + 详情内容） */
-const printPreviewHtml = ref('');
-/** 预览弹窗里的 iframe（打印时直接调它的 print()） */
-const printFrameRef = ref<HTMLIFrameElement | null>(null);
-
-/**
- * 打印文档里裁掉"没有内容"的区块。
- *
- * 20261111-chenweihua：
- * 1) 意见反馈的输入框区域不打印（历史意见列表保留，所以只摘掉输入区所在的整块）；
- * 2) 公共附件 / 相关数据在一条数据都没有时整块不打印，有数据时原样保留。
- */
-function pruneEmptyPrintBlocks(root: HTMLElement) {
-  // 意见输入区（.wf-padten--opi-edit）所在的整个区块一并移除，避免打印出一个只剩标题的空意见区
-  root.querySelectorAll('.wf-padten--opi-edit').forEach(el => {
-    el.closest('.wf-blockss')?.remove();
-  });
-  // 公共附件 / 相关数据：没有实际条目就整块不打印
-  root.querySelectorAll('.wf-blockss').forEach(block => {
-    const title = (block.querySelector('.wf-capt')?.textContent || '').replace(/\s+/g, '');
-    if (!title.includes('公共附件') && !title.includes('相关数据')) return;
-    if (!block.querySelector('.wf-att-item, .wf-related-item')) {
-      block.remove();
-    }
-  });
-}
-
-/**
- * 组装打印用的完整 HTML 文档。
- *
- * 20261111-chenweihua：把详情内容克隆成静态 DOM，再拼上当前文档的全部样式，
- * 得到一个自包含文档 —— 既可以在弹窗里预览，也可以直接喂给 iframe 打印。
- * 为什么不直接打印当前页：详情页嵌在 AdminLayout（侧边栏 + 顶栏 + 标签页 + 定高滚动容器）
- * 内部，直接打印会带上导航框架，且祖先容器的 height:100% + overflow 会把长表单裁成一页。
- */
-function buildPrintHtml(): string {
-  const source = document.querySelector<HTMLElement>('.wf-detail-wrap');
-  if (!source) return '';
-  const styleHtml = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
-    .map(el => el.outerHTML)
-    .join('');
-  const content = source.cloneNode(true) as HTMLElement;
-  // 屏幕上的行内定宽会带到纸张上，交给 PRINT_PAGE_CSS 统一处理
-  content.removeAttribute('style');
-  // 去掉空区块与意见输入区
-  pruneEmptyPrintBlocks(content);
-  // 20261111-chenweihua：naive-ui 的主题变量（--n-*）是挂在详情页外层容器上的内联样式，
-  // 只克隆 .wf-detail-wrap 会把这些变量丢掉，卡片背景/边框/圆角全部失效，看起来就不是卡片式布局了。
-  // 这里把祖先节点上的 CSS 变量全部搬到打印文档的 body 上；按"外层→内层"顺序声明，内层覆盖外层。
-  const cssVars = collectAncestorCssVars(source);
-  const bodyStyle = cssVars.length > 0 ? ` style="${cssVars.join(';')}"` : '';
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">${styleHtml}<style>${PRINT_PAGE_CSS}</style></head><body${bodyStyle}>${content.outerHTML}</body></html>`;
-}
-
-/**
- * 收集节点及其所有祖先上的 CSS 自定义属性（--xxx）。
- *
- * 20261111-chenweihua：naive-ui 的 NConfigProvider 会把主题变量写成内联 style，
- * 克隆局部 DOM 时这些变量不会跟着走，导致打印页丢失卡片样式。返回值按
- * "最外层 → 最内层"排列，同名变量内层生效（CSS 后声明覆盖前声明）。
- */
-function collectAncestorCssVars(el: HTMLElement): string[] {
-  const chain: string[] = [];
-  let node: HTMLElement | null = el;
-  while (node) {
-    const style = node.getAttribute('style');
-    if (style) {
-      const own: string[] = [];
-      style.split(';').forEach(decl => {
-        const idx = decl.indexOf(':');
-        if (idx <= 0) return;
-        const name = decl.slice(0, idx).trim();
-        // 只搬 CSS 变量，普通样式（width/height/overflow 等）会干扰打印布局
-        if (name.startsWith('--')) {
-          own.push(`${name}:${decl.slice(idx + 1).trim()}`);
-        }
-      });
-      if (own.length > 0) chain.unshift(own.join(';'));
-    }
-    node = node.parentElement;
-  }
-  return chain;
-}
-
-/**
- * 打印当前详情页：先弹出「打印预览」，确认后再调浏览器打印。
- *
- * 20261111-chenweihua：原实现是 window.open('/workflow/print?...')，该路由不存在必然 404；
- * 现已改为预览 + 就地打印，预览内容与最终打印内容完全一致。
+ * 20261111-chenweihua：不单独构造打印页面，直接打印当前详情页，
+ * 由本文件末尾的 @media print 规则隐藏应用框架、按钮、意见输入框和空区块，
+ * 浏览器自带的打印预览就是最终效果（分页、页边距都交给浏览器）。
+ * 原实现 window.open('/workflow/print?...') 的路由不存在，点击必然 404，已废弃。
  */
 function print() {
   // 信息行（流水号/开始时间/发起人/部门）默认折叠，打印前展开，保证打印内容完整
   infoRowVisible.value = true;
-  // 20261111-chenweihua：公共附件/相关数据/历史意见如果被用户折叠过，打印前有数据就展开，
-  // 避免"有数据却打印不出来"；没有数据的区块由 pruneEmptyPrintBlocks 整块去掉。
+  // 公共附件/相关数据/历史意见如果被用户折叠过，有数据就展开，避免"有数据却打印不出来"
   if (attachmentList.value.length > 0) blktoggle.pubattach = true;
   if (relatedDataList.value.length > 0) blktoggle.relevantData = true;
   if (opinionList.value.length > 0) blktoggle.opinionlist = true;
@@ -1619,27 +1503,8 @@ function print() {
     formVersion: formVersion.value
   });
 
-  // 等 v-show 展开产生的 DOM 更新完成后再克隆，否则预览到的是折叠态
-  nextTick(() => {
-    const html = buildPrintHtml();
-    if (!html) {
-      message.warning('页面内容尚未加载完成，请稍后再试');
-      return;
-    }
-    printPreviewHtml.value = html;
-    printPreviewVisible.value = true;
-  });
-}
-
-/** 预览弹窗里点「打印」：直接调用预览 iframe 的 print()，所见即所得 */
-function doPrintFromPreview() {
-  const frame = printFrameRef.value;
-  if (!frame?.contentWindow) {
-    message.error('当前浏览器不支持打印');
-    return;
-  }
-  frame.contentWindow.focus();
-  frame.contentWindow.print();
+  // 等 v-show 展开产生的 DOM 更新完成后再调起浏览器打印，否则打印到的是折叠态
+  nextTick(() => window.print());
 }
 
 // ============================================================
@@ -4895,31 +4760,6 @@ function onFoldedButtonSelect(key: string) {
     </NModal>
 
     <!--
-      20261111-chenweihua：打印预览弹窗。
-      页面内容与当前文档样式先拼成自包含 HTML 塞进 iframe，预览的就是最终打印效果；
-      确认后调 iframe 的 print()，不会把侧边栏/顶栏等导航框架带进打印件。
-    -->
-    <NModal
-      :show="printPreviewVisible"
-      preset="card"
-      title="打印预览"
-      class="wf-print-preview-modal"
-      style="width: 100vw; max-width: 100vw; height: 100vh; margin: 0; border-radius: 0"
-      :mask-closable="true"
-      @update:show="(v: boolean) => (printPreviewVisible = v)"
-    >
-      <div class="wf-print-preview">
-        <iframe v-if="printPreviewVisible" ref="printFrameRef" :srcdoc="printPreviewHtml" title="打印预览" />
-      </div>
-      <template #footer>
-        <NSpace justify="end">
-          <NButton @click="printPreviewVisible = false">取消</NButton>
-          <NButton type="primary" @click="doPrintFromPreview">打印</NButton>
-        </NSpace>
-      </template>
-    </NModal>
-
-    <!--
       20261014-chenweihua：原右下角「调试面板」浮层已整体移除。
       业务页面上不再出现任何调试 UI；暂存/加载的请求、响应与加载过程轨迹改由
       savedraft / onDiagLoad 输出到控制台（关键字 `[wf-diag]`），排查时看 Console 即可。
@@ -5334,18 +5174,72 @@ function onFoldedButtonSelect(key: string) {
 </style>
 
 <!--
-  20261111-chenweihua：打印预览弹窗样式。
-  NModal 的内容由 Teleport 挂到 body 下，scoped 样式够不到，因此这里写非 scoped；
-  选择器都带 .wf-print-preview 前缀，只影响本弹窗里的预览 iframe。
+  20261111-chenweihua：打印样式（非 scoped）。
+  打印时直接复用当前详情页，不做单独打印页，这里只做"减法"：
+  隐藏应用框架/按钮/意见输入框/空区块，并把各级容器的高度与溢出放开，
+  保证长表单能自然分页；浏览器自带的打印预览就是最终效果。
 -->
 <style>
-.wf-print-preview iframe {
-  display: block;
-  width: 100%;
-  /* 20261111-chenweihua：全屏弹窗下的预览区高度（扣掉弹窗标题栏与页脚按钮） */
-  height: calc(100vh - 180px);
-  min-height: 360px;
-  border: 0;
-  background: #ffffff;
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  /* 1. 隐藏应用框架（侧边栏、顶栏、页签、页面操作按钮、保存提示）
+        .shadow-sider/.shadow-header/.shadow-tab 是 soybean 布局三个外壳组件的根类 */
+  .shadow-sider,
+  .shadow-header,
+  .shadow-tab,
+  .n-layout-sider,
+  .n-layout-header,
+  .wf-btns,
+  .wf-recent-save {
+    display: none !important;
+  }
+  /* 2. 放开各级容器的高度/滚动，否则长表单会被裁成一页 */
+  html,
+  body,
+  #app,
+  .n-config-provider,
+  .n-layout,
+  .n-layout-scroll-container,
+  .n-layout-content,
+  .h-full,
+  .page-host,
+  .n-spin-container,
+  .n-spin-content,
+  .overflow-y-auto {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  /* 3. 详情根节点铺满纸张 */
+  .wf-detail-wrap {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+  /* 4. 不打印任何按钮/操作入口、意见输入框、没有内容的公共附件与相关数据 */
+  .n-button,
+  .wf-upload-link,
+  .wf-Afold,
+  .wf-att-action,
+  .n-upload,
+  .n-base-close,
+  .wf-padten--opi-edit,
+  .wf-print-hide {
+    display: none !important;
+  }
+  /* 5. 卡片允许跨页断开 */
+  .n-card,
+  .n-card__content,
+  .wf-padten {
+    break-inside: auto;
+  }
+  img {
+    max-width: 100%;
+  }
 }
 </style>

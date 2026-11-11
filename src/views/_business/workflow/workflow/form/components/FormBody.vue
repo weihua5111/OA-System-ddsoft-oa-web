@@ -53,6 +53,9 @@ import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 // 20261110-chenweihua：静态附件/头像路径归一化（禁止再手工拼 /api）
 import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url';
+// 20261111-chenweihua：oa-office 表单（type=7）以同源 iframe 承载文档编辑器，
+// 字段来自文档内容控件、formDesign 里没有对应结构，因此不能走 form-create。
+import OaOfficePreview from '@/components/file-viewer/OaOfficePreview.vue';
 // FormCreateRenderer 用 form-create 运行时渲染，与设计器预览页 100% 一致
 import FormCreateRenderer from './FormCreateRenderer.vue';
 
@@ -122,6 +125,17 @@ const props = defineProps<{
   publicAttUnfold: boolean;
   relevantDataUnfold: boolean;
   curStepName: string;
+  /**
+   * 20261111-chenweihua：oa-office 表单的流程上下文。
+   * 桥接层用 definitionId / procVersion / stepId / modelKey 拉字段权限，
+   * 用 instId + stepId 读写值表；启动页还没有实例时 instId 为空。
+   * 全部可选：普通表单不传也能正常渲染。
+   */
+  definitionId?: string;
+  procVersion?: string | number;
+  stepId?: string;
+  modelKey?: string;
+  instanceId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -557,6 +571,30 @@ const formList = computed<any[]>(() => {
   });
 });
 const activeFormKey = ref<string>('');
+
+/** 20261111-chenweihua：oa-office 表单类型码（与设计器 FormManagementPanel 的 FORM_TYPE_OA_OFFICE 对齐） */
+const FORM_TYPE_OA_OFFICE = 7;
+
+/** 是否 oa-office 表单：type=7 且拿到绑定文件才可渲染 */
+function isOaOfficeForm(form: any): boolean {
+  return Number(form?.type) === FORM_TYPE_OA_OFFICE && Boolean(form?.fileId);
+}
+
+/**
+ * 20261111-chenweihua：单表单模式下唯一表单就是 oa-office 时，直接渲染文档编辑器。
+ * 后端若把 type=7 塞进 profile.formConfig，form-create 只会得到一张空表单，必须提前拦掉。
+ */
+const singleOaOfficeForm = computed<any | null>(() => {
+  const list = formList.value ?? [];
+  return list.length === 1 && isOaOfficeForm(list[0]) ? list[0] : null;
+});
+
+/**
+ * 20261111-chenweihua：oa-office 的打开模式。
+ * 可编辑步骤用 fill（顶部显示「填写模式」并由桥接层按步骤权限控制字段）；
+ * 已办/挂起只读时用 view，和 FormCreateRenderer 的 read-only 口径保持一致。
+ */
+const oaOfficeMode = computed<'view' | 'fill'>(() => (props.readOnly || props.holdUpStatus === 1 ? 'view' : 'fill'));
 // 20260721-修复：watch 源用可选链 ?? []，避免 formList 计算抛错时 watcher 自身崩。
 watch(
   () => formList.value ?? [],
@@ -964,6 +1002,9 @@ async function loadMultiFormData(cfg: any, instId: string): Promise<void> {
  * 单张失败只记 warn，不连累其他表单展示；也不删 loadedInstIds，避免失败时被反复重试打爆接口。
  */
 async function loadOneFormData(form: any, cfg: any, instId: string): Promise<void> {
+  // 20261111-chenweihua：oa-office（type=7）没有 fd_<formId> 业务表，
+  // 值与权限都由文档桥接层走 /quire 接口读写；这里跳过，避免请求空表刷 404/500。
+  if (isOaOfficeForm(form)) return;
   const realFormId = normalizeRealFormId(form?.formId);
   if (!realFormId) return;
 
@@ -1172,6 +1213,9 @@ function activeLoadedData(): Record<string, any> {
 }
 
 function readFormData(): Record<string, any> {
+  // 20261111-chenweihua：单表单为 oa-office 时不产出任何键值。
+  // 它的值由文档桥接层直接 POST /quire/{fileId}/values，走 fd_<formId> 落库只会写脏数据。
+  if (singleOaOfficeForm.value) return {};
   const result: Record<string, any> = {};
 
   // 第 1 路（主）：FormCreateRenderer
@@ -1238,32 +1282,36 @@ function readFormDataList(): FormDataEntry[] {
   const list = formList.value;
   if (list.length <= 1) return [];
 
-  return list
-    .map((form: any) => ({ form, formId: normalizeRealFormId(form?.formId) }))
-    .filter(item => Boolean(item.formId))
-    .map(({ form, formId }) => {
-      const tabKey = String(form.tabKey);
-      const loaded = bizFormDataMap.value[tabKey] || EMPTY_FORM_DATA;
-      let edited: Record<string, any> = EMPTY_FORM_DATA;
-      const renderer = formRenderers.get(tabKey);
-      if (renderer && typeof renderer.getFormData === 'function') {
-        try {
-          edited = (renderer.getFormData() as Record<string, any>) || EMPTY_FORM_DATA;
-        } catch (e) {
-          // 单张渲染器异常时退回已加载数据，不影响其他表单保存
-          console.warn('[FormBody] readFormDataList 读取表单失败:', tabKey, e);
+  return (
+    list
+      .map((form: any) => ({ form, formId: normalizeRealFormId(form?.formId) }))
+      // 20261111-chenweihua：oa-office（type=7）不在 fd_<formId> 业务表里，
+      // 不能进入批量落库列表，否则会给 oaq_ 前缀的虚拟表单建表/写脏行。
+      .filter(item => Boolean(item.formId) && !isOaOfficeForm(item.form))
+      .map(({ form, formId }) => {
+        const tabKey = String(form.tabKey);
+        const loaded = bizFormDataMap.value[tabKey] || EMPTY_FORM_DATA;
+        let edited: Record<string, any> = EMPTY_FORM_DATA;
+        const renderer = formRenderers.get(tabKey);
+        if (renderer && typeof renderer.getFormData === 'function') {
+          try {
+            edited = (renderer.getFormData() as Record<string, any>) || EMPTY_FORM_DATA;
+          } catch (e) {
+            // 单张渲染器异常时退回已加载数据，不影响其他表单保存
+            console.warn('[FormBody] readFormDataList 读取表单失败:', tabKey, e);
+          }
         }
-      }
-      return {
-        tabKey,
-        formId,
-        formVersion: parseFormVersion(form.formVersion),
-        currentStepId: resolveEffectiveStepId({ currentStepId: cfg?.currentStepId }),
-        shareStepId: form?.shareStepId ? String(form.shareStepId).trim() || undefined : undefined,
-        // 用户编辑优先（有渲染器时），没渲染过的字段用已加载的数据补全
-        data: { ...loaded, ...edited }
-      };
-    });
+        return {
+          tabKey,
+          formId,
+          formVersion: parseFormVersion(form.formVersion),
+          currentStepId: resolveEffectiveStepId({ currentStepId: cfg?.currentStepId }),
+          shareStepId: form?.shareStepId ? String(form.shareStepId).trim() || undefined : undefined,
+          // 用户编辑优先（有渲染器时），没渲染过的字段用已加载的数据补全
+          data: { ...loaded, ...edited }
+        };
+      })
+  );
 }
 
 /** 暴露给父组件的方法（供 detail.vue 的 savedraft 调用） */
@@ -1318,8 +1366,24 @@ defineExpose({
                   - 每个 tab 一个独立实例（函数式 ref 存 Map），保存时逐张读取，否则只保存当前 tab；
                   - initial-values 按 tab 各给各的：共享表单显示的是源步骤的数据，不能和自有表单共用一个对象。
               -->
+              <!--
+                20261111-chenweihua：oa-office 表单（type=7）走同源 iframe 文档编辑器；
+                与同步骤的普通表单各占一个 tab，互不影响。
+              -->
+              <OaOfficePreview
+                v-if="isOaOfficeForm(form)"
+                :file-id="String(form.fileId)"
+                :file-name="form.fileName || form.formName || ''"
+                :mode="oaOfficeMode"
+                height="calc(100vh - 240px)"
+                :definition-id="definitionId"
+                :proc-version="procVersion"
+                :step-id="stepId"
+                :model-key="modelKey"
+                :inst-id="instanceId"
+              />
               <FormCreateRenderer
-                v-if="normalizeRealFormId(form.formId)"
+                v-else-if="normalizeRealFormId(form.formId)"
                 :key="renderKeyFor(form)"
                 :ref="el => setFormRenderer(String(form.tabKey), el)"
                 :form-id="normalizeRealFormId(form.formId)"
@@ -1337,6 +1401,26 @@ defineExpose({
              - formType=system → iframe（沙箱防 XSS）
              - 其他（custom）→ FormCreateRenderer（form-create 运行时，100% 对齐设计器预览）
         -->
+        <!--
+          20261111-chenweihua：单表单且绑的是 oa-office 时，渲染文档编辑器而不是 form-create。
+          必须排在 profile.formConfig 之前：后端可能把它塞进 formConfig，但那不是 form-create 结构。
+        -->
+        <div v-else-if="singleOaOfficeForm" class="wf-form-area">
+          <div v-if="pcFormTitleShowFlag" class="wf-form-title">
+            {{ singleOaOfficeForm.formName || singleOaOfficeForm.fileName || '业务表单' }}
+          </div>
+          <OaOfficePreview
+            :file-id="String(singleOaOfficeForm.fileId)"
+            :file-name="singleOaOfficeForm.fileName || singleOaOfficeForm.formName || ''"
+            :mode="oaOfficeMode"
+            height="calc(100vh - 240px)"
+            :definition-id="definitionId"
+            :proc-version="procVersion"
+            :step-id="stepId"
+            :model-key="modelKey"
+            :inst-id="instanceId"
+          />
+        </div>
         <div v-else-if="profile?.formConfig" class="wf-form-area">
           <div v-if="pcFormTitleShowFlag" class="wf-form-title">
             {{ profile?.formConfig?.formName || '业务表单' }}
@@ -1414,6 +1498,7 @@ defineExpose({
         (showPublicAttFlag || safeAttachmentList.length > 0) && !(isReadOnlyState && safeAttachmentList.length === 0)
       "
       class="wf-blockss"
+      :class="{ 'wf-print-hide': safeAttachmentList.length === 0 }"
       :style="{
         width: publicFileWith > 0 ? `${publicFileWith}px` : '100%',
         margin: publicFileWith > 0 ? '0 auto' : ''
@@ -1500,6 +1585,7 @@ defineExpose({
         !(isReadOnlyState && safeRelatedDataList.length === 0)
       "
       class="wf-blockss"
+      :class="{ 'wf-print-hide': safeRelatedDataList.length === 0 }"
     >
       <div class="wf-capt">
         <!--
