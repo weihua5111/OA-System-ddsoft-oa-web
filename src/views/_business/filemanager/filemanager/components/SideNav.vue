@@ -682,8 +682,9 @@ const summary = computed(() =>
 .sidenav-group--inline {
   display: flex;
   gap: 4px;
-  // 20261111-chenweihua：两个并排入口组铺一层浅灰底，形成「常用入口条」的视觉分区
-  background-color: #f2f2f2;
+  // 20261111-chenweihua：入口条不再铺整条灰底 —— 通宽灰块会和下方目录树争层级，
+  // 且选中/hover 高亮落在灰底里几乎看不出来。分区改由每个 chip 自己描边完成。
+  background-color: transparent;
 
   .sidenav-item {
     position: relative; // 未读红点绝对定位，不挤占「分享我(N)」的文字宽度
@@ -693,6 +694,8 @@ const summary = computed(() =>
     min-width: 0;
     padding: 6px 2px;
     font-size: 12px;
+    // 浅灰描边取代原来的灰底分区；全局 reset 是 border-box，1px 边框不会撑宽 220px 侧栏
+    border: 1px solid #f2f2f2;
   }
 
   .sidenav-icon {
