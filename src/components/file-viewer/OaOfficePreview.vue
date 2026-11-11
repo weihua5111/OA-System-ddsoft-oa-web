@@ -71,8 +71,26 @@ const frameLoaded = ref(false);
 const ready = ref(false);
 const failed = ref(false);
 const noticeText = ref('');
+/** 失败原因：桥接层/后端给出的原文，替换掉笼统的"未就绪"提示，便于定位是产物缺失还是文档读取失败 */
+const errorText = ref('');
 const probing = ref(true);
 const probePassed = ref(false);
+
+/**
+ * 统一失败出口：失败态、原因、上抛一次完成。
+ *
+ * <p>20261111-chenweihua：原实现只弹一句"静态服务未启动/产物未部署/编辑器初始化失败"，
+ * 文档物理文件缺失、无权限这类业务失败也被套上同一句话，排查时完全看不出真实原因。
+ * 现在把桥接层的 message 原样展示。</p>
+ */
+function fail(reason: string) {
+  failed.value = true;
+  errorText.value = reason;
+  emit('error', reason);
+}
+
+/** 文档类失败：文件被删、存储不可用、无读取权限，给出可执行的处理建议 */
+const isDocumentReadError = computed(() => /读取文档失败|文件不存在|物理内容|文档.*不存在/.test(errorText.value));
 
 function extOf(name: string): string {
   const idx = name.lastIndexOf('.');
@@ -116,8 +134,7 @@ function startWatchdog() {
   if (watchdog) clearTimeout(watchdog);
   watchdog = setTimeout(() => {
     if (!ready.value && !failed.value) {
-      failed.value = true;
-      emit('error', 'oa-office 就绪超时');
+      fail('oa-office 就绪超时（文档可能过大或编辑器未完成初始化）');
     }
   }, READY_TIMEOUT);
 }
@@ -151,8 +168,7 @@ async function runProbe(): Promise<void> {
   if (disposed || seq !== probeSeq) return;
   probing.value = false;
   if (!available) {
-    failed.value = true;
-    emit('error', 'oa-office 静态资源不可用（预检失败）');
+    fail('oa-office 静态资源不可用（预检失败）');
     return;
   }
   probePassed.value = true;
@@ -164,6 +180,7 @@ watch(src, () => {
   ready.value = false;
   frameLoaded.value = false;
   failed.value = false;
+  errorText.value = '';
   noticeText.value = '';
   if (watchdog) clearTimeout(watchdog);
   runProbe().catch(() => undefined);
@@ -202,12 +219,10 @@ function handleMessage(event: MessageEvent) {
       showNotice(data.message || '保存未完成');
       break;
     case 'oa-office:unauthorized':
-      failed.value = true;
-      emit('error', '登录状态已失效，请重新登录');
+      fail('登录状态已失效，请重新登录');
       break;
     case 'oa-office:error':
-      failed.value = true;
-      emit('error', data.message || 'oa-office 未能就绪');
+      fail(data.message || 'oa-office 未能就绪');
       break;
     default:
       break;
@@ -215,12 +230,12 @@ function handleMessage(event: MessageEvent) {
 }
 
 function handleFrameError() {
-  failed.value = true;
-  emit('error', 'iframe load error');
+  fail('iframe 加载失败');
 }
 
 function retry() {
   failed.value = false;
+  errorText.value = '';
   ready.value = false;
   frameLoaded.value = false;
   if (watchdog) clearTimeout(watchdog);
@@ -252,7 +267,11 @@ onBeforeUnmount(() => {
       <p class="oa-office-preview__hint">{{ hintText }}</p>
     </div>
     <div v-if="failed" class="oa-office-preview__error">
-      <p>oa-office 未就绪：静态服务未启动 / 产物未部署 / 编辑器初始化失败</p>
+      <p>{{ errorText || 'oa-office 未就绪：静态服务未启动 / 产物未部署 / 编辑器初始化失败' }}</p>
+      <!-- 20261111-chenweihua：文档读取失败时给出可执行建议，避免只看到一句“未就绪”无从下手 -->
+      <p v-if="isDocumentReadError" class="oa-office-preview__hint">
+        文档内容读取失败：文件可能已被删除、移动，或存储服务不可用。请在文件管理中确认该文档存在，并在流程配置里重新绑定。
+      </p>
       <NButton size="small" @click="retry">重新加载</NButton>
     </div>
     <iframe
