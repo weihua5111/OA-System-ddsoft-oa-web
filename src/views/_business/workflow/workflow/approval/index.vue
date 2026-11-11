@@ -764,7 +764,7 @@ onMounted(() => {
     </template>
 
     <!-- 右侧主内容 -->
-    <NCard :bordered="false" class="h-full">
+    <NCard :bordered="false" class="approval-card h-full" content-class="approval-card-content">
       <!-- 顶部Tab + 筛选表单（同一行，顶部对齐） -->
       <div class="flex items-start justify-between">
         <!-- 左侧Tab -->
@@ -889,9 +889,11 @@ onMounted(() => {
            scroll-x 仍按列宽总和设置（>= 列宽总和 = 1460 + 留白 ≈ 1800）。
            全局样式保证：外层 layout 不被表格撑大，滚动条只在表格内。 
 -->
-      <div class="mt-4">
+      <!-- 数据表格：flex-height 让表体在卡片剩余高度内滚动，数据多时不再撑出页面 -->
+      <div class="table-wrap mt-4">
         <NDataTable
           v-model:loading="loading"
+          flex-height
           :columns="columns"
           :data="tableData"
           :pagination="pagination"
@@ -900,7 +902,7 @@ onMounted(() => {
           striped
         />
 
-        <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" class="mt-8" />
+        <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" class="empty-tip mt-8" />
       </div>
     </NCard>
   </TableSiderLayout>
@@ -953,5 +955,39 @@ onMounted(() => {
 /* 「我已办理」专用：绿色表示已办结的存量，不是待处理事项 */
 .tab-badge--green {
   background: #22c55e;
+}
+
+/*
+ * 20261111-chenweihua：列表页高度约束
+ * 卡片纵向 flex + 内容区/表格区逐级 flex:1，配合 NDataTable 的 flex-height，
+ * 表格撑满卡片剩余高度并在内部滚动，避免数据多时表格把卡片撑高、溢出到页面外。
+ */
+.approval-card {
+  display: flex;
+  flex-direction: column;
+}
+
+:deep(.approval-card-content) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-wrap :deep(.n-data-table) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 空数据提示不参与压缩，避免被表格挤没 */
+.empty-tip {
+  flex: 0 0 auto;
 }
 </style>

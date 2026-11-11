@@ -453,7 +453,7 @@ onMounted(() => {
     </template>
 
     <!-- 右侧主内容 -->
-    <NCard :bordered="false" class="h-full">
+    <NCard :bordered="false" class="mine-card h-full" content-class="mine-card-content">
       <template #header>
         <div class="flex items-center justify-between">
           <span class="text-base font-medium">{{ $t('workflow.myProcesses') || '我的流程' }}</span>
@@ -504,16 +504,50 @@ onMounted(() => {
         </NSpace>
       </div>
 
-      <!-- 数据表格 -->
-      <NDataTable
-        v-model:loading="loading"
-        :columns="columns"
-        :data="tableData"
-        :pagination="pagination"
-        :row-key="(row: any) => row.instid"
-        :scroll-x="1400"
-        striped
-      />
+      <!-- 数据表格：flex-height 让表体在卡片剩余高度内滚动，数据多时不再撑出页面 -->
+      <div class="table-wrap">
+        <NDataTable
+          v-model:loading="loading"
+          flex-height
+          :columns="columns"
+          :data="tableData"
+          :pagination="pagination"
+          :row-key="(row: any) => row.instid"
+          :scroll-x="1400"
+          striped
+        />
+      </div>
     </NCard>
   </TableSiderLayout>
 </template>
+
+<style lang="scss" scoped>
+/*
+ * 20261111-chenweihua：列表页高度约束
+ * 卡片纵向 flex + 内容区/表格区逐级 flex:1，配合 NDataTable 的 flex-height，
+ * 表格撑满卡片剩余高度并在内部滚动，避免数据多时表格把卡片撑高、溢出到页面外。
+ */
+.mine-card {
+  display: flex;
+  flex-direction: column;
+}
+
+:deep(.mine-card-content) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-wrap :deep(.n-data-table) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+</style>

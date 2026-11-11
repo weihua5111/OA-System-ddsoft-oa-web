@@ -216,7 +216,7 @@ onMounted(() => {
     </template>
 
     <!-- 右侧主内容 -->
-    <NCard :bordered="false" class="h-full">
+    <NCard :bordered="false" class="definition-card h-full" content-class="definition-card-content">
       <template #header>
         <div class="min-w-0 flex flex-1 flex-wrap items-center gap-3">
           <span class="shrink-0 text-base font-medium">{{ $t('workflow.definition') }}</span>
@@ -262,16 +262,20 @@ onMounted(() => {
         否则它会拿 page=2 在 20 行里再切一次，第 2 页起就是空白。
         总条数由 pagination.itemCount 提供（见 useDefinitionList），与合并去重后的真实行数一致。
       -->
-      <NDataTable
-        v-model:loading="loading"
-        remote
-        :columns="columns"
-        :data="tableData"
-        :pagination="pagination"
-        :row-key="row => row.id"
-        :scroll-x="1600"
-        striped
-      />
+      <!-- 数据表格：flex-height 让表体在卡片剩余高度内滚动，数据多时不再撑出页面 -->
+      <div class="table-wrap">
+        <NDataTable
+          v-model:loading="loading"
+          remote
+          flex-height
+          :columns="columns"
+          :data="tableData"
+          :pagination="pagination"
+          :row-key="row => row.id"
+          :scroll-x="1600"
+          striped
+        />
+      </div>
     </NCard>
 
     <!-- 新建/编辑流程弹窗（完整版：封面图/预览图/图标 + 富文本 + 上架配置 + 定价/试用） -->
@@ -480,5 +484,34 @@ onMounted(() => {
 }
 :deep(.authority-fullscreen-modal .n-base-wave-surfing) {
   max-height: 100vh !important;
+}
+
+/*
+ * 20261111-chenweihua：列表页高度约束
+ * 卡片纵向 flex + 内容区/表格区逐级 flex:1，配合 NDataTable 的 flex-height，
+ * 表格撑满卡片剩余高度并在内部滚动，避免数据多时表格把卡片撑高、溢出到页面外。
+ */
+.definition-card {
+  display: flex;
+  flex-direction: column;
+}
+
+:deep(.definition-card-content) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-wrap :deep(.n-data-table) {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 </style>
