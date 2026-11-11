@@ -65,6 +65,8 @@ const PROBE_TIMEOUT = 900;
 const BRIDGE_PATH = '/oa-office/common/oa-bridge.js';
 // 探活已经排除服务不可达；剩下是编辑器初始化与大文件解析，保留较长兜底
 const READY_TIMEOUT = 60_000;
+// 主动刷盘（提交/暂存前）的超时：docx 序列化 + 上传 + 值同步，大文档也要给足时间
+const SAVE_TIMEOUT = 30_000;
 
 const iframeRef = ref<HTMLIFrameElement | null>(null);
 const frameLoaded = ref(false);
@@ -99,7 +101,15 @@ function extOf(name: string): string {
 
 const appPage = computed(() => OA_OFFICE_APPS[extOf(props.fileName)] || 'quire');
 
-const src = computed(() => {
+/**
+ * 拼 iframe 地址。
+ *
+ * <p>【为什么不直接拿它当 computed 绑到 :src】iframe 的 src 一变浏览器就整页重载，
+ * 用户没保存的内容当场丢。而这段地址里含 token、definitionId、procVersion、fileName
+ * 等一堆启动期上下文——它们任何一个在挂载后晚到或被上游刷新，都会触发重载。
+ * 所以只把它当作「打开这一刻的快照」，由 frameSrc 持有，仅在换文档/换模式时重算。</p>
+ */
+function buildSrc(): string {
   const params = new URLSearchParams();
   params.set('embedded', '1');
   params.set('fileId', String(props.fileId));
@@ -121,7 +131,15 @@ const src = computed(() => {
   const apiBase = (import.meta.env.VITE_APP_BASE_API as string | undefined) || '/dev-api';
   if (apiBase && apiBase !== '/') params.set('apiBase', apiBase);
   return `/oa-office/${appPage.value}/?${params.toString()}`;
-});
+}
+
+/** iframe 当前真正加载的地址（快照，不随 props 漂移） */
+const frameSrc = ref('');
+
+/** 文档身份：只有它变了才需要重开编辑器 */
+const frameIdentity = computed(() =>
+  [String(props.fileId), props.mode, props.stepId || '', props.instId || '', appPage.value].join('|')
+);
 
 // 探活走与 iframe 相同的入口路径但不带 token：一次性令牌不该出现在额外请求里
 const probeUrl = computed(() => `/oa-office/${appPage.value}/`);
@@ -129,6 +147,48 @@ const probeUrl = computed(() => `/oa-office/${appPage.value}/`);
 let probeSeq = 0;
 let disposed = false;
 let watchdog: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * 在途的主动刷盘请求（requestId → 回调）。
+ *
+ * <p>20261112-chenweihua：流程「暂存/提交」前必须先把文档里填的值落库、把 docx 存成新版本，
+ * 否则用户填了没点文档保存就提交，数据会丢。宿主发命令 → 桥接层调 L.app.save() →
+ * 回 save-result，这里按 requestId 关联，避免多张表单互相串。</p>
+ */
+const savePending = new Map<
+  string,
+  { resolve: () => void; reject: (err: Error) => void; timer: ReturnType<typeof setTimeout> }
+>();
+let saveSeq = 0;
+
+/** 拒绝全部在途刷盘：编辑器重载/卸载后旧请求不会再回来，只能失败 */
+function rejectPendingSaves(reason: string) {
+  savePending.forEach(pending => {
+    clearTimeout(pending.timer);
+    pending.reject(new Error(reason));
+  });
+  savePending.clear();
+}
+
+/** 主动保存当前文档：docx 字节（含内容控件值）与结构化值由桥接层一次写入 */
+function saveDocument(): Promise<void> {
+  // 只读/查看模式没有可写内容，也没有编辑权限，跳过
+  if (props.mode === 'view') return Promise.resolve();
+  const win = iframeRef.value?.contentWindow;
+  if (!ready.value || !win) return Promise.resolve();
+  saveSeq += 1;
+  const requestId = `save_${Date.now()}_${saveSeq}`;
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      savePending.delete(requestId);
+      reject(new Error('oa-office 文档保存超时，请检查网络后重试'));
+    }, SAVE_TIMEOUT);
+    savePending.set(requestId, { resolve, reject, timer });
+    win.postMessage({ type: 'oa-office:request-save', requestId }, window.location.origin);
+  });
+}
+
+defineExpose({ saveDocument });
 
 function startWatchdog() {
   if (watchdog) clearTimeout(watchdog);
@@ -175,16 +235,33 @@ async function runProbe(): Promise<void> {
   startWatchdog();
 }
 
-// 弹窗复用同一实例时 src 变化会重新挂载 iframe，就绪状态与探活结果必须跟着复位
-watch(src, () => {
+/** 复位就绪态与看门狗；换文档、重试都走这里 */
+function resetState() {
+  // 编辑器要整页重载，在途的刷盘请求不可能再有回执，先失败掉，避免宿主空等 30 秒
+  rejectPendingSaves('oa-office 编辑器已重新加载，保存被取消');
   ready.value = false;
   frameLoaded.value = false;
   failed.value = false;
   errorText.value = '';
   noticeText.value = '';
-  if (watchdog) clearTimeout(watchdog);
-  runProbe().catch(() => undefined);
-});
+  if (watchdog) {
+    clearTimeout(watchdog);
+    watchdog = null;
+  }
+}
+
+// 只有文档身份（fileId / 模式 / 步骤 / 实例 / 编辑器页）变化才重开编辑器。
+// definitionId、procVersion、token 这类启动期上下文晚到或被上游刷新时重载 iframe，
+// 等于把用户正在填的内容整页刷掉——那是最难解释的一种数据丢失
+watch(
+  frameIdentity,
+  () => {
+    frameSrc.value = buildSrc();
+    resetState();
+    runProbe().catch(() => undefined);
+  },
+  { immediate: true }
+);
 
 const hintText = computed(() => {
   if (probing.value) return '正在检查 oa-office 是否可用…';
@@ -205,16 +282,35 @@ function showNotice(text: string) {
 function handleMessage(event: MessageEvent) {
   if (event.origin !== window.location.origin) return;
   if (event.source !== iframeRef.value?.contentWindow) return;
-  const data = event.data as { type?: string; message?: string } | null;
+  const data = event.data as { type?: string; message?: string; requestId?: string; ok?: boolean } | null;
   if (!data || typeof data !== 'object') return;
   switch (data.type) {
     case 'oa-office:ready':
       ready.value = true;
+      // 就绪后看门狗没有意义了，留着只是空转一次定时器
+      if (watchdog) {
+        clearTimeout(watchdog);
+        watchdog = null;
+      }
       break;
     case 'oa-office:saved':
       // 覆盖保存成功后给出可见反馈：原文件是同一条记录，列表里的旧值容易让人以为没保存
       showNotice('已保存：OA 原文件已覆盖更新');
       break;
+    case 'oa-office:save-result': {
+      // 主动刷盘的回执：按 requestId 精确认领，多张表单并发时不会串
+      const requestId = String(data.requestId || '');
+      const pending = requestId ? savePending.get(requestId) : undefined;
+      if (!pending) break;
+      savePending.delete(requestId);
+      clearTimeout(pending.timer);
+      if (data.ok) {
+        pending.resolve();
+      } else {
+        pending.reject(new Error(data.message || 'oa-office 文档保存失败'));
+      }
+      break;
+    }
     case 'oa-office:notice':
       showNotice(data.message || '保存未完成');
       break;
@@ -234,19 +330,15 @@ function handleFrameError() {
 }
 
 function retry() {
-  failed.value = false;
-  errorText.value = '';
-  ready.value = false;
-  frameLoaded.value = false;
-  if (watchdog) clearTimeout(watchdog);
-  // 重新探活会重建 iframe 并重新求值 src，顺带刷新一次性 token
+  resetState();
+  // 重新取一次快照：顺带刷新一次性 token（刷新后地址变了，浏览器自然会重新加载）
+  frameSrc.value = buildSrc();
   runProbe().catch(() => undefined);
 }
 
 onMounted(() => {
   window.addEventListener('message', handleMessage);
-  // 先确认静态产物可达且接了桥接层，再挂载 iframe；否则立即让位给下一档引擎
-  runProbe().catch(() => undefined);
+  // 探活由 frameIdentity 的 immediate watch 触发，这里不重复发请求
 });
 
 onBeforeUnmount(() => {
@@ -254,6 +346,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('message', handleMessage);
   if (watchdog) clearTimeout(watchdog);
   if (noticeTimer) clearTimeout(noticeTimer);
+  rejectPendingSaves('oa-office 编辑器已关闭，保存被取消');
 });
 </script>
 
@@ -277,7 +370,7 @@ onBeforeUnmount(() => {
     <iframe
       v-if="probePassed && !failed"
       ref="iframeRef"
-      :src="src"
+      :src="frameSrc"
       class="oa-office-preview__frame"
       :title="`oa-office-${fileId}`"
       @load="frameLoaded = true"

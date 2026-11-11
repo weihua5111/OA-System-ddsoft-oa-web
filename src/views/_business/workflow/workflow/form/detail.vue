@@ -329,6 +329,8 @@ type FormDataEntry = {
 const formBodyRef = ref<{
   getFormData: () => Record<string, any>;
   getFormDataList?: () => FormDataEntry[];
+  /** 20261112-chenweihua：手动暂存/提交前把 oa-office 文档刷盘（docx + 结构化值） */
+  flushOaOfficeForms?: () => Promise<void>;
 } | null>(null);
 
 // ============================================================
@@ -1732,6 +1734,16 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
   }
   dataLoading.value = true;
   try {
+    // 20261112-chenweihua：手动暂存先把 oa-office 文档刷盘（docx 字节 + 库里的结构化值），
+    // 保证"暂存后刷新/换人打开"看到的是用户刚填的内容。自动暂存不刷，避免定时版本膨胀。
+    if (saveSource === 'manual') {
+      try {
+        await formBodyRef.value?.flushOaOfficeForms?.();
+      } catch (flushErr: any) {
+        message.error(flushErr?.message || 'oa-office 文档保存失败，暂存已取消');
+        return;
+      }
+    }
     if (!opts.silent) message.info('正在保存草稿...');
 
     // ================================================================
@@ -2183,6 +2195,14 @@ async function submitstp(isRuleJump: boolean) {
 
   dataLoading.value = true;
   try {
+    // 20261112-chenweihua：提交前先刷盘 oa-office 文档，否则用户填了没点文档保存的内容会丢；
+    // 刷盘失败直接中止提交，避免流程数据与文档内容不一致。
+    try {
+      await formBodyRef.value?.flushOaOfficeForms?.();
+    } catch (flushErr: any) {
+      message.error(flushErr?.message || 'oa-office 文档保存失败，请重试后再提交');
+      return;
+    }
     // 2. 获取下一步骤列表
     // 20260731-修复：request transform 已解包 R.data，res 本身就是数组，res?.data 永远 undefined
     const res = await fetchNextSteps(taskId.value);
