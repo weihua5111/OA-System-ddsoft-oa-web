@@ -113,11 +113,6 @@ const filterTypeOptions = computed(() => [
   { label: $t('filemanager.selector.filterZip'), value: 'zip' }
 ]);
 
-const viewModeOptions = computed(() => [
-  { label: $t('filemanager.commandBar.viewList'), value: 'list' },
-  { label: $t('filemanager.commandBar.viewGrid'), value: 'grid' }
-]);
-
 /**
  * 文件图标类型 / 颜色的映射表。
  * 用查表代替长 switch —— switch 每个 case 都算一个分支，复杂度会随类型增长而爆掉。
@@ -458,10 +453,8 @@ watch(dialogVisible, val => {
         clearable
         style="width: 120px"
         :options="filterTypeOptions"
-        @change="loadFileList"
+        @update:value="loadFileList"
       />
-
-      <NSelect v-model:value="viewMode" style="width: 100px" :options="viewModeOptions" />
     </div>
 
     <!-- 路径导航 -->
@@ -644,13 +637,18 @@ watch(dialogVisible, val => {
   display: flex;
   align-items: center;
   gap: 8px;
+  /* 20261112-chenweihua：让长文件名在单元格内单行省略，而不是把单元格撑开或折行 */
+  min-width: 0;
 }
 
 .file-icon {
   font-size: 20px;
+  flex: none;
 }
 
 .file-name {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
