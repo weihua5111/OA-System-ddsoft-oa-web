@@ -863,6 +863,30 @@ function setFormRenderer(tabKey: string, instance: any): void {
   else formRenderers.delete(tabKey);
 }
 
+/** 多表单下各 tab 的 oa-office 编辑器实例（按 tabKey 存，卸载时删掉） */
+const oaOfficeRenderers = new Map<string, any>();
+/** 单表单模式下的 oa-office 编辑器实例 */
+const singleOaOfficeRef = ref<any>(null);
+
+function setOaOfficeRenderer(tabKey: string, instance: any): void {
+  if (instance) oaOfficeRenderers.set(tabKey, instance);
+  else oaOfficeRenderers.delete(tabKey);
+}
+
+/**
+ * 20261112-chenweihua：把本步骤所有 oa-office 文档刷盘（docx 字节 + 结构化值）。
+ *
+ * <p>detail.vue 在「手动暂存 / 提交」前调用：用户在文档里填了值但没点文档内的保存，
+ * 提交时必须先落库，否则流程数据与文档内容会不一致。只读/挂起步骤直接跳过。
+ * 多张文档并发保存，任一失败上抛，由调用方中止暂存/提交。</p>
+ */
+async function flushOaOfficeForms(): Promise<void> {
+  if (props.readOnly || props.holdUpStatus === 1) return;
+  const targets: any[] = [...oaOfficeRenderers.values()];
+  if (singleOaOfficeRef.value) targets.push(singleOaOfficeRef.value);
+  await Promise.all(targets.map(instance => instance?.saveDocument?.()));
+}
+
 /**
  * 20261110-chenweihua：多表单渲染实例的 key。
  *
@@ -1332,7 +1356,9 @@ defineExpose({
    * 20261110-chenweihua：获取全部表单数据（仅多表单有值，单表单返回空数组）。
    * 每项自带 formId/formVersion/currentStepId/shareStepId，父组件据此逐张落库。
    */
-  getFormDataList: () => readFormDataList()
+  getFormDataList: () => readFormDataList(),
+  /** 20261112-chenweihua：暂存/提交前刷盘 oa-office 文档（见函数注释） */
+  flushOaOfficeForms: () => flushOaOfficeForms()
 });
 </script>
 
@@ -1378,6 +1404,7 @@ defineExpose({
               -->
               <OaOfficePreview
                 v-if="isOaOfficeForm(form)"
+                :ref="el => setOaOfficeRenderer(String(form.tabKey), el)"
                 :file-id="String(form.fileId)"
                 :file-name="form.fileName || form.formName || ''"
                 :mode="oaOfficeMode"
@@ -1416,6 +1443,7 @@ defineExpose({
             {{ singleOaOfficeForm.formName || singleOaOfficeForm.fileName || '业务表单' }}
           </div>
           <OaOfficePreview
+            ref="singleOaOfficeRef"
             :file-id="String(singleOaOfficeForm.fileId)"
             :file-name="singleOaOfficeForm.fileName || singleOaOfficeForm.formName || ''"
             :mode="oaOfficeMode"
@@ -1499,10 +1527,12 @@ defineExpose({
     </div>
 
     <!-- ============== 公共附件区 ============== -->
+    <!--
+      20261112-chenweihua：严格按步骤设置里的「显示公共附件」开关控制。
+      原条件是 (showPublicAttFlag || 附件数>0)，导致不勾选时只要已有附件仍然显示，开关形同虚设。
+    -->
     <div
-      v-if="
-        (showPublicAttFlag || safeAttachmentList.length > 0) && !(isReadOnlyState && safeAttachmentList.length === 0)
-      "
+      v-if="showPublicAttFlag && !(isReadOnlyState && safeAttachmentList.length === 0)"
       class="wf-blockss"
       :class="{ 'wf-print-hide': safeAttachmentList.length === 0 }"
       :style="{
@@ -1585,11 +1615,12 @@ defineExpose({
     </div>
 
     <!-- ============== 相关数据区 ============== -->
+    <!--
+      20261112-chenweihua：严格按步骤设置里的「显示相关数据」开关控制。
+      原条件是 (showRelatedDataFlag || 数据数>0)，不勾选时已有数据仍会显示，开关不生效。
+    -->
     <div
-      v-if="
-        (showRelatedDataFlag || safeRelatedDataList.length > 0) &&
-        !(isReadOnlyState && safeRelatedDataList.length === 0)
-      "
+      v-if="showRelatedDataFlag && !(isReadOnlyState && safeRelatedDataList.length === 0)"
       class="wf-blockss"
       :class="{ 'wf-print-hide': safeRelatedDataList.length === 0 }"
     >
