@@ -819,6 +819,9 @@ async function discardCopyTemplateFile(copyId: string) {
  */
 const oaOfficeFieldsTried = new WeakSet<FormListItem>();
 
+/** oa-office 绑定进行中：复制副本 + 读组件 + 发布 schema 是三次串行请求，按钮必须有反馈 */
+const oaOfficeBinding = ref(false);
+
 /** 文件选择器标题：两个用途共用一个实例，标题必须跟着用途走 */
 const templatePickerTitle = computed(() =>
   templatePickerKind.value === 'oaoffice' ? '选择 oa-office 表单文档' : '选择在线文档模板'
@@ -955,6 +958,9 @@ async function copyAndCheckOaOffice(originFileId: string): Promise<{ fileId: str
  * 所以直接删掉刚复制的副本并提示，不产生表单项。</p>
  */
 async function handleOaOfficePicked(picked: any, source: 'custom' | 'one'): Promise<void> {
+  // 连点会重复复制副本（每次都是一个新文件），直接挡掉
+  if (oaOfficeBinding.value) return;
+  oaOfficeBinding.value = true;
   try {
     // 内容控件只存在于 docx 的 word/document.xml；先拦掉别的格式，
     // 省掉一次"复制文件 + 解析失败"的无效往返
@@ -989,6 +995,8 @@ async function handleOaOfficePicked(picked: any, source: 'custom' | 'one'): Prom
   } catch (e: any) {
     console.error('[handleOaOfficePicked] 绑定 oa-office 文档失败', e);
     window.$message?.error(e?.message || '绑定 oa-office 文档失败，请重试');
+  } finally {
+    oaOfficeBinding.value = false;
   }
 }
 
@@ -4731,7 +4739,7 @@ function setFormSource() {
 
             <!-- 20261111-chenweihua：oa-office 表单，选一份含内容控件的文档（绑定副本，删除原文件不影响） -->
             <template v-if="customFormType === '7'">
-              <NButton size="small" @click="openOaOfficePicker('custom')">选择文档</NButton>
+              <NButton size="small" :loading="oaOfficeBinding" @click="openOaOfficePicker('custom')">选择文档</NButton>
               <NInput
                 :value="boundOaOfficeDoc('custom')?.fileName || ''"
                 readonly
@@ -4818,7 +4826,7 @@ function setFormSource() {
 
             <!-- 20261111-chenweihua：oa-office 表单，选一份含内容控件的文档（绑定副本，删除原文件不影响） -->
             <template v-if="oneFormType === '7'">
-              <NButton size="small" @click="openOaOfficePicker('one')">选择文档</NButton>
+              <NButton size="small" :loading="oaOfficeBinding" @click="openOaOfficePicker('one')">选择文档</NButton>
               <NInput
                 :value="boundOaOfficeDoc('one')?.fileName || ''"
                 readonly
