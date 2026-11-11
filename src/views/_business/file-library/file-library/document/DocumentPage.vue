@@ -43,7 +43,6 @@ import ContextNotOnFile from './components/ContextNotOnFile.vue';
 import LogCpn from './components/LogCpn.vue';
 import DirLogCpn from './components/DirLogCpn.vue';
 import AuthorityCpn from './components/AuthorityCpn.vue';
-import ShareCpn from './components/ShareCpn.vue';
 import SortTypeCpn from './components/SortTypeCpn.vue';
 import ShowTypeCpn from './components/ShowTypeCpn.vue';
 import DeleteProgressModal from './components/DeleteProgressModal.vue';
@@ -187,7 +186,6 @@ const logShowFlag = ref(false);
 const authorityShowFlag = ref(false);
 const unReadDirList = ref<any[]>([]);
 const listLoadingFlag = ref(false);
-const shareModalShowFlag = ref(false);
 const deleteConfirmFlag = ref(false);
 const delIdList = ref<(string | number)[]>([]);
 const reuploadFlag = ref(false);
@@ -646,11 +644,6 @@ function hideContextMenu() {
 
 function viewFileClick() {
   fileStore.setTarget({});
-}
-
-// 分享
-function showShareSelector() {
-  shareModalShowFlag.value = true;
 }
 
 // 拖拽上传
@@ -1316,7 +1309,6 @@ onBeforeUnmount(() => {
               @recycler-delete="recyclerDelete"
               @recycler-clear="recyclerClear"
               @recycle="recycle"
-              @show-share-selector="showShareSelector"
               @refresh-file-list="refreshFileList"
               @search="handleSearch"
             />
@@ -1624,7 +1616,6 @@ onBeforeUnmount(() => {
             @reupload="reupload"
             @true-view="trueView"
             @dir-log="dirLog"
-            @show-share-selector="showShareSelector"
             @on-edit="onEdit"
             @edit-attribute="editAttribute"
             @common-use="handleCommonUse"
@@ -1655,20 +1646,6 @@ onBeforeUnmount(() => {
           <NDrawer v-model:show="authorityShowFlag" :width="670" placement="right" :close-on-esc="false">
             <AuthorityCpn v-if="authorityShowFlag" />
           </NDrawer>
-
-          <!-- 分享设置弹窗 -->
-          <NModal
-            v-model:show="shareModalShowFlag"
-            preset="card"
-            title="设置文件分享"
-            :style="{ width: '600px' }"
-            :mask-closable="false"
-          >
-            <ShareCpn />
-            <template #footer>
-              <NButton @click="shareModalShowFlag = false">关闭</NButton>
-            </template>
-          </NModal>
 
           <!-- 确认删除弹窗 -->
           <NModal v-model:show="deleteConfirmFlag" preset="card" title="删除文件" :style="{ width: '400px' }">

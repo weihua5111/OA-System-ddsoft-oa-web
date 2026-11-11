@@ -23,7 +23,6 @@ const props = withDefaults(defineProps<Props>(), {
   showAuthority: true,
   showRename: true,
   showDelete: true,
-  showShare: true,
   showFavorite: true,
   showCommonUse: true,
   showEditAttribute: true
@@ -38,7 +37,6 @@ const emit = defineEmits<{
   (e: 'reupload'): void;
   (e: 'log'): void;
   (e: 'authority'): void;
-  (e: 'share'): void;
   (e: 'favorite'): void;
   (e: 'commonUse'): void;
   (e: 'editAttribute'): void;
@@ -62,8 +60,6 @@ interface Props {
   showRename?: boolean;
   /** 是否显示删除 */
   showDelete?: boolean;
-  /** 是否显示分享 */
-  showShare?: boolean;
   /** 是否显示收藏 */
   showFavorite?: boolean;
   /** 是否显示常用 */
@@ -90,15 +86,6 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       )
     });
     options.push({ type: 'divider', key: 'd1' });
-  }
-
-  // 分享
-  if (props.showShare) {
-    options.push({
-      label: '分享',
-      key: 'share',
-      icon: () => <Icon icon="ion:-share-outline" aria-hidden="true" />
-    });
   }
 
   // 收藏
@@ -216,9 +203,6 @@ function handleSelect(key: string) {
       break;
     case 'authority':
       emit('authority');
-      break;
-    case 'share':
-      emit('share');
       break;
     case 'favorite':
       emit('favorite');

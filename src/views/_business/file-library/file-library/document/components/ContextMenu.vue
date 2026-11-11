@@ -12,7 +12,6 @@ import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
   showDelete: true,
-  showShare: true,
   showFavorite: true,
   showDownload: true
 });
@@ -21,7 +20,6 @@ const emit = defineEmits<{
   (e: 'open', file: Record<string, any>): void;
   (e: 'rename', file: Record<string, any>): void;
   (e: 'delete', file: Record<string, any>): void;
-  (e: 'share', file: Record<string, any>): void;
   (e: 'favorite', file: Record<string, any>): void;
   (e: 'download', file: Record<string, any>): void;
   (e: 'copy', file: Record<string, any>): void;
@@ -41,8 +39,6 @@ interface Props {
   file: Record<string, any> | null;
   /** 是否显示删除选项 */
   showDelete?: boolean;
-  /** 是否显示分享选项 */
-  showShare?: boolean;
   /** 是否显示收藏选项 */
   showFavorite?: boolean;
   /** 是否显示下载选项 */
@@ -134,16 +130,6 @@ const menuOptions = computed<Array<DropdownOption | DropdownGroupOption | Dropdo
     icon: () => renderIcon(Scissors)
   });
 
-  // 分享
-  if (props.showShare) {
-    options.push({ type: 'divider', key: 'd2' });
-    options.push({
-      label: $t('fileLibrary.contextMenu.shareToOthers'),
-      key: 'share',
-      icon: () => renderIcon(ShareAlt)
-    });
-  }
-
   // 【对齐旧tr 旧tr/src/components/File/DocumentPage/ContextMenu.vue:重新上传功能】
   // 重新上传 - 仅文件显示，不显示在文件夹上
   if (!isFolder) {
@@ -198,9 +184,6 @@ function handleMenuSelect(key: string) {
       break;
     case 'cut':
       emit('cut', props.file);
-      break;
-    case 'share':
-      emit('share', props.file);
       break;
     case 'delete':
       emit('delete', props.file);

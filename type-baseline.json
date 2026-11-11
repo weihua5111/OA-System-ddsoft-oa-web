@@ -3919,10 +3919,6 @@
       1
     ],
     [
-      "src/views/_business/file-library/file-library/document/components/ShareCpn.vue|TS2304|Cannot find name '…'.",
-      1
-    ],
-    [
       "src/views/_business/file-library/file-library/document/components/UserSelector.vue|TS2322|Type '…' is not assignable to type '…'.",
       4
     ],
@@ -4037,10 +4033,6 @@
     [
       "src/views/_business/file/file/document/components/LeftSideMenu.vue|TS2304|Cannot find name '…'.",
       8
-    ],
-    [
-      "src/views/_business/file/file/document/components/ShareModal.vue|TS2339|Property '…' does not exist on type '…'.",
-      2
     ],
     [
       "src/views/_business/file/file/document/index.vue|TS2304|Cannot find name '…'.",

@@ -145,21 +145,6 @@ export function fetchReadShareDir(params: { shareId: string | number }) {
   });
 }
 
-/** 把文件分享给其他用户 */
-export function fetchShareToUser(params: {
-  fileId: string | number;
-  users: (string | number)[];
-  pcAccessUrl?: string;
-  appAccessUrl?: string;
-}) {
-  return request({
-    url: '/admin/file_manager/private/shareToUser',
-    method: 'post',
-    data: params,
-    headers: { 'Content-Type': 'application/json' }
-  });
-}
-
 // ============================================================================
 // 权限管理 API
 // ============================================================================

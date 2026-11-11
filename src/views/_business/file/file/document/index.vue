@@ -54,7 +54,6 @@ import type { FileAuthRel, FileItem, PathCrumbItem } from '@/types/api/file';
 import LeftSideMenu from './components/LeftSideMenu.vue';
 import FileUploader from './components/FileUploader.vue';
 import ContextMenu from './components/ContextMenu.vue';
-import ShareModal from './components/ShareModal.vue';
 // 20260831-修复：本文件在 setup 中使用 useRoute / useRouter，但此前未从 'vue-router' 导入，
 // 导致进入 /file/file/document 时抛 ReferenceError: useRoute is not defined，
 // 组件 setup 直接抛错 -> 渲染出 undefined vnode -> 页面白屏。
@@ -119,10 +118,6 @@ const newFolderInputRef = ref<HTMLInputElement | null>(null);
 const contextMenuVisible = ref(false);
 const contextMenuPosition = ref({ x: 0, y: 0 });
 const contextMenuTarget = ref<FileItem | null>(null);
-
-// 分享弹窗
-const shareModalVisible = ref(false);
-const shareFile = ref<FileItem | null>(null);
 
 // 回收站弹窗
 const recycleBinVisible = ref(false);
@@ -294,7 +289,6 @@ function getFileActions(file: FileItem): NDropdownOption[] {
         </NIcon>
       )
     },
-    { label: '分享', key: 'share', icon: () => <Icon icon="ion:-share-outline" aria-hidden="true" /> },
     {
       label: '删除',
       key: 'delete',
@@ -548,9 +542,6 @@ function handleFileAction(key: string, file: FileItem) {
     case 'rename':
       handleRename(file);
       break;
-    case 'share':
-      handleShare(file);
-      break;
     case 'delete':
       handleDelete([file]);
       break;
@@ -597,12 +588,6 @@ async function confirmRename() {
   renameModalVisible.value = false;
   renameInput.value = '';
   contextMenuTarget.value = null;
-}
-
-// 分享
-function handleShare(file: FileItem) {
-  shareFile.value = file;
-  shareModalVisible.value = true;
 }
 
 // 删除
@@ -856,14 +841,6 @@ onMounted(() => {
         </template>
       </div>
     </NLayoutContent>
-
-    <!-- 分享弹窗 -->
-    <ShareModal
-      :visible="shareModalVisible"
-      :file="shareFile"
-      @update:visible="shareModalVisible = $event"
-      @success="refreshFileList"
-    />
 
     <!-- 回收站弹窗 -->
     <RecycleBin

@@ -21,7 +21,6 @@ export { default as FileUploader } from './FileUploader.vue';
 export { default as RecycleBin } from './RecycleBin.vue';
 export { default as RecentFiles } from './RecentFiles.vue';
 export { default as FavoriteFiles } from './FavoriteFiles.vue';
-export { default as ShareCpn } from './ShareCpn.vue';
 export { default as SearchCpn } from './SearchCpn.vue';
 export { default as AuthorityCpn } from './AuthorityCpn.vue';
 export { default as LogCpn } from './LogCpn.vue';

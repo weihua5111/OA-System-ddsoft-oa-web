@@ -135,12 +135,6 @@ describe('DocumentPage', () => {
     });
   });
 
-  describe('分享功能', () => {
-    it('应该能显示分享选择器', async () => {
-      await wrapper.vm.showShareSelector();
-    });
-  });
-
   describe('Emits', () => {
     it('组件应该正常渲染', () => {
       expect(wrapper.exists()).toBe(true);

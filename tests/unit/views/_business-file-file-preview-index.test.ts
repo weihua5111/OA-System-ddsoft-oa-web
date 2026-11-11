@@ -463,13 +463,6 @@ describe('_business-file-file-preview-index 测试', () => {
     expect(res).toBeDefined();
   });
 
-  it('应能调用ShareToUser', async () => {
-    const mod = await import('@/service/api/file');
-    const fn = mod.fetchShareToUser;
-    const res = await fn({});
-    expect(res).toBeDefined();
-  });
-
   it('搜索参数验证应正确', () => {
     const validateSearch = (params: Record<string, any>) => {
       if (params.pageNum !== undefined && params.pageNum < 1) return '页码必须大于0';

@@ -38,7 +38,6 @@ import {
   fetchReadShareDir,
   fetchRename,
   fetchRestoreRecycle,
-  fetchShareToUser,
   fetchUpdateFileTemplate
 } from '@/service/api/file';
 
@@ -380,46 +379,6 @@ describe('fetchFindLog - 查看日志文件', () => {
   it('应处理网络错误', async () => {
     mock.onGet(`${BASE_URL}/admin/file_manager_log/getFileLog`).networkError();
     await expect(fetchFindLog({ fileId: 1 })).rejects.toThrow();
-  });
-});
-
-describe('fetchShareToUser - 分享文件给用户', () => {
-  it('应正确分享文件', async () => {
-    mock.onPost(`${BASE_URL}/admin/file_manager/private/shareToUser`).reply(200, { code: 200 });
-
-    const result = await fetchShareToUser({ fileId: 1, users: [10, 20] });
-    expect(result).toBeDefined();
-  });
-
-  it('应发送正确的分享数据', async () => {
-    mock.onPost(`${BASE_URL}/admin/file_manager/private/shareToUser`).reply(200);
-
-    await fetchShareToUser({ fileId: 5, users: [1, 2, 3] });
-    const data = JSON.parse(mock.history.post[0].data);
-    expect(data.fileId).toBe(5);
-    expect(data.users).toEqual([1, 2, 3]);
-  });
-
-  it('应正确设置Content-Type为JSON', async () => {
-    mock.onPost(`${BASE_URL}/admin/file_manager/private/shareToUser`).reply(200);
-
-    await fetchShareToUser({ fileId: 1, users: [] });
-    expect(mock.history.post[0].headers['Content-Type']).toBe('application/json');
-  });
-
-  it('应处理500错误', async () => {
-    mock.onPost(`${BASE_URL}/admin/file_manager/private/shareToUser`).reply(500);
-    await expect(fetchShareToUser({ fileId: 1, users: [] })).rejects.toThrow();
-  });
-
-  it('应处理超时错误', async () => {
-    mock.onPost(`${BASE_URL}/admin/file_manager/private/shareToUser`).timeout();
-    await expect(fetchShareToUser({ fileId: 1, users: [] })).rejects.toThrow();
-  });
-
-  it('应处理网络错误', async () => {
-    mock.onPost(`${BASE_URL}/admin/file_manager/private/shareToUser`).networkError();
-    await expect(fetchShareToUser({ fileId: 1, users: [] })).rejects.toThrow();
   });
 });
 
