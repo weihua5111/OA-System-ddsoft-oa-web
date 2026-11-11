@@ -50,6 +50,8 @@ const ALLOWED_STANDALONE_PATHS = new Set([
   '/file-preview',
   '/icon-generator',
   '/rili-calendar',
+  // 文件共享匿名访问页：外部用户凭分享码直接打开（免登录、无菜单入口，天然不需要标签栏）
+  '/filemanager/share',
   // 企业微信壳：/wecom 是 IM 全屏外壳（菜单打开方式 newPage）；
   // /wecom/apps 为壳内应用页（菜单已改指 /wecom/apps-standalone）；
   // /wecom/edit、/wecom/services 为菜单里整页打开的配置页；/wecom/training 为培训页。

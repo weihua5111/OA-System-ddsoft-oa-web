@@ -866,7 +866,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <TableSiderLayout :sider-title="$t('workflow.category')">
+  <!-- 20261111-chenweihua：左侧分类栏宽度与「发起流程」页保持一致（260 → 200） -->
+  <TableSiderLayout :sider-title="$t('workflow.category')" :sider-width="200">
     <!-- 左侧分类树 -->
     <template #sider>
       <NSpin :show="treeLoading">
@@ -893,7 +894,7 @@ onMounted(() => {
     </template>
 
     <!-- 右侧主内容 -->
-    <NCard :bordered="false" class="h-full">
+    <NCard :bordered="false" class="h-full" content-class="task-card-content">
       <!-- 顶部Tab -->
       <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
         <NTabPane
@@ -1091,3 +1092,10 @@ onMounted(() => {
     </NModal>
   </TableSiderLayout>
 </template>
+
+<style lang="scss" scoped>
+/* 20261111-chenweihua：主内容卡片内边距由 16px 收紧为上下 6px、左右 12px，Tab/筛选/表格更紧凑 */
+:deep(.task-card-content) {
+  padding: 6px 12px;
+}
+</style>
