@@ -3965,6 +3965,13 @@ const getFileTypeName = (type: string) => {
     background: var(--fm-primary-tint-soft);
   }
 
+  // 20261111-chenweihua：小图标视图左右 16px → 8px —— 这一档卡片窄、列数多，
+  // 外层再留 16px 会让首列离左边缘过远。其余视图（含「详细信息」表格）仍是 16px。
+  &.small-icons {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
   // 密度仅作用于列表视图行高；网格/画廊以卡片间距为主，行高无意义
   &.compact :deep(.n-data-table-td) {
     padding-top: 6px;
