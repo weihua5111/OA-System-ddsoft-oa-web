@@ -109,7 +109,6 @@ const src = computed(() => {
 const probeUrl = computed(() => `/oa-office/${appPage.value}/`);
 
 let probeSeq = 0;
-let probeController: AbortController | null = null;
 let disposed = false;
 let watchdog: ReturnType<typeof setTimeout> | null = null;
 
@@ -128,21 +127,25 @@ async function runProbe(): Promise<void> {
   const seq = probeSeq;
   probing.value = true;
   probePassed.value = false;
-  probeController?.abort();
-  const controller = new AbortController();
-  probeController = controller;
-  const timer = window.setTimeout(() => controller.abort(), PROBE_TIMEOUT);
   let available = false;
   try {
-    const init: RequestInit = { signal: controller.signal, cache: 'no-store' };
+    const init: RequestInit = { cache: 'no-store' };
     // 入口页与桥接脚本并行取，共用同一个 900ms 闸门；任一缺失都算通道不可用
-    const [entryRes, bridgeRes] = await Promise.all([fetch(probeUrl.value, init), fetch(BRIDGE_PATH, init)]);
-    // SPA fallback 也会返回 200 的主应用首页，必须确认拿到的是接了桥接层的入口页
-    available = entryRes.ok && bridgeRes.ok && (await entryRes.text()).includes('oa-bridge.js');
+    const work = (async () => {
+      const [entryRes, bridgeRes] = await Promise.all([fetch(probeUrl.value, init), fetch(BRIDGE_PATH, init)]);
+      // SPA fallback 也会返回 200 的主应用首页，必须确认拿到的是接了桥接层的入口页
+      return entryRes.ok && bridgeRes.ok && (await entryRes.text()).includes('oa-bridge.js');
+    })();
+    // 20261111-chenweihua：超时只「判失败」，不取消请求。
+    // 原先用 AbortController 掐掉，控制台必然红字 net::ERR_ABORTED（哪怕 catch 已吞掉异常），
+    // 看起来像 oa-office 挂了，实际是自己在切文件/重试/关弹窗时把请求撤了。
+    // 晚到的结果本来就会被下面的 seq / disposed 判定丢弃，让它跑完没有任何副作用。
+    const timeout = new Promise<boolean>(resolve => {
+      window.setTimeout(() => resolve(false), PROBE_TIMEOUT);
+    });
+    available = await Promise.race([work, timeout]);
   } catch {
     available = false;
-  } finally {
-    window.clearTimeout(timer);
   }
   // 卸载或切到下一份文件时，旧探活结果不能覆盖新状态
   if (disposed || seq !== probeSeq) return;
@@ -233,7 +236,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true;
-  probeController?.abort();
   window.removeEventListener('message', handleMessage);
   if (watchdog) clearTimeout(watchdog);
   if (noticeTimer) clearTimeout(noticeTimer);
