@@ -734,8 +734,13 @@ function handleRefresh() {
 onMounted(() => {
   isMounted.value = true;
   loadCategoryTree();
+  /**
+   * 20261111-chenweihua-性能优化：删除这里多余的 updateCounts()。
+   * loadData() 结束时会自己调一次 updateCounts()，两处都调等于首屏同时打两次
+   * /workflow/task/counts（后端日志里能看到两条并发的 counts 请求）。
+   * 该接口内部是 10 条统计 SQL，重复一次就多一倍开销，直接把首屏拖慢。
+   */
   loadData();
-  updateCounts();
 });
 </script>
 
@@ -768,13 +773,17 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>待我办理</span>
                 <!-- 20260804-角标字段：todoCount 直接 = 该 tab 列表里 status=1（进行中）的行数 -->
-                <!-- 20261022-角标样式：由 NTag 换成与 /wecom 子 Tab 同款的红底白字胶囊（样式见文末 .tab-badge），
-                     数量超过 99 收敛为 99+ 并加 .is-many 压小一档，规则同 badgeText() -->
+                <!--
+ 20261022-角标样式：由 NTag 换成与 /wecom 子 Tab 同款的红底白字胶囊（样式见文末 .tab-badge），
+                     数量超过 99 收敛为 99+ 并加 .is-many 压小一档，规则同 badgeText() 
+-->
                 <span
                   v-if="taskCounts.todoCount > 0"
                   class="tab-badge"
                   :class="{ 'is-many': taskCounts.todoCount > 99 }"
-                >{{ badgeText(taskCounts.todoCount) }}</span>
+                >
+                  {{ badgeText(taskCounts.todoCount) }}
+                </span>
               </span>
             </template>
           </NTabPane>
@@ -788,7 +797,9 @@ onMounted(() => {
                   v-if="taskCounts.doneCount > 0"
                   class="tab-badge tab-badge--green"
                   :class="{ 'is-many': taskCounts.doneCount > 99 }"
-                >{{ badgeText(taskCounts.doneCount) }}</span>
+                >
+                  {{ badgeText(taskCounts.doneCount) }}
+                </span>
               </span>
             </template>
           </NTabPane>
@@ -801,7 +812,9 @@ onMounted(() => {
                   v-if="taskCounts.myApplyCount > 0"
                   class="tab-badge"
                   :class="{ 'is-many': taskCounts.myApplyCount > 99 }"
-                >{{ badgeText(taskCounts.myApplyCount) }}</span>
+                >
+                  {{ badgeText(taskCounts.myApplyCount) }}
+                </span>
               </span>
             </template>
           </NTabPane>
@@ -810,11 +823,9 @@ onMounted(() => {
               <span class="flex items-center gap-1">
                 <span>抄送我的</span>
                 <!-- 20260804-角标字段：ccCount = 该 tab 列表里 status=1 的行数 -->
-                <span
-                  v-if="taskCounts.ccCount > 0"
-                  class="tab-badge"
-                  :class="{ 'is-many': taskCounts.ccCount > 99 }"
-                >{{ badgeText(taskCounts.ccCount) }}</span>
+                <span v-if="taskCounts.ccCount > 0" class="tab-badge" :class="{ 'is-many': taskCounts.ccCount > 99 }">
+                  {{ badgeText(taskCounts.ccCount) }}
+                </span>
               </span>
             </template>
           </NTabPane>
@@ -827,7 +838,9 @@ onMounted(() => {
                   v-if="taskCounts.myCcCount > 0"
                   class="tab-badge"
                   :class="{ 'is-many': taskCounts.myCcCount > 99 }"
-                >{{ badgeText(taskCounts.myCcCount) }}</span>
+                >
+                  {{ badgeText(taskCounts.myCcCount) }}
+                </span>
               </span>
             </template>
           </NTabPane>
@@ -840,7 +853,9 @@ onMounted(() => {
                   v-if="taskCounts.allRunningCount > 0"
                   class="tab-badge"
                   :class="{ 'is-many': taskCounts.allRunningCount > 99 }"
-                >{{ badgeText(taskCounts.allRunningCount) }}</span>
+                >
+                  {{ badgeText(taskCounts.allRunningCount) }}
+                </span>
               </span>
             </template>
           </NTabPane>
