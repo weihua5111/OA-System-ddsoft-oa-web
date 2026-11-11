@@ -11,7 +11,7 @@
  *      本组件只负责 42 格网格 —— 拆分是为了让日/周视图能复用同一套工具栏。
  *      流程实例是本组件在参考页之外新增的内容（参考页恒为空），只加不减，不动原有层级。
  */
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
 import { buildItemSegments } from '../utils/calendarItems';
@@ -41,6 +41,151 @@ const emit = defineEmits<{
   selectItem: [item: CalendarItem];
 }>();
 
+/**
+ * 统一条目按天切片后的结果：日期 → 该天的片段
+ *
+ * 跨天条目会被切开：起始当天显示「时间 + 标题」，中间与结束当天只显示延续条。
+ */
+const segmentsByDay = computed(() => buildItemSegments(props.items));
+
+/**
+ * 月格条目「折叠 + 更多」的几何常量，必须与 <style> 里的值保持一致。
+ * 之前 .flow-chip 没禁 flex 压缩，格子里的几十条延续条被挤成密集细条纹，
+ * 标题互相重叠、间距全丢（8/9/10/今天最明显），所以这里显式固定行高。
+ */
+const CHIP_HEIGHT = 20;
+const CHIP_GAP = 3;
+/** 一整行的占位 = 行高 + 行间距 */
+const CHIP_ROW = CHIP_HEIGHT + CHIP_GAP;
+
+/**
+ * 网格容器：42 格等高，量它的高度即可推出每格可容行数。
+ * 绑定到容器而不是某个格子 —— 翻月时格子会整体重建，绑格子会让观察目标失效。
+ */
+const bodyRef = ref<HTMLElement | null>(null);
+/** 每格最多能完整显示几行（含预留给「更多」的那一行） */
+const capacity = ref(4);
+let bodyObserver: ResizeObserver | null = null;
+
+/** 量日程区高度 → 可容纳的完整行数 */
+function measureCapacity() {
+  const list = bodyRef.value?.querySelector('.schedule-list') as HTMLElement | null;
+  const height = list?.clientHeight ?? 0;
+  if (height <= 0) return;
+  capacity.value = Math.max(1, Math.floor((height + CHIP_GAP) / CHIP_ROW));
+}
+
+interface DayView {
+  /** 格子里显示的行 */
+  visible: CalendarItemSegment[];
+  /** 当天全部片段（浮层用来完整展开） */
+  all: CalendarItemSegment[];
+  /** 被折叠的条数 */
+  hidden: number;
+  total: number;
+}
+
+/**
+ * 按日期准备好「可见行 / 折叠数」。
+ *
+ * 带文字的条目（起始天、全天）优先排前，纯跨天延续条排后 —— 延续条没有标题，
+ * 若按时间顺序原样铺开，8/9/10/今天这种跨天流程多的格子会被一堆空色条占满，
+ * 真正要看的标题反而被挤到裁切区。
+ */
+const dayViews = computed(() => {
+  const cap = capacity.value;
+  const views = new Map<string, DayView>();
+  for (const cell of props.cells) {
+    const all = segmentsByDay.value.get(cell.iso) ?? [];
+    const named: CalendarItemSegment[] = [];
+    const continuation: CalendarItemSegment[] = [];
+    for (const segment of all) {
+      if (segmentTitle(segment) || segmentTime(segment)) named.push(segment);
+      else continuation.push(segment);
+    }
+    const ordered = [...named, ...continuation];
+    // 有溢出时留最后一行给「更多」
+    const limit = ordered.length > cap ? Math.max(0, cap - 1) : ordered.length;
+    views.set(cell.iso, {
+      visible: ordered.slice(0, limit),
+      all: ordered,
+      hidden: ordered.length - limit,
+      total: ordered.length
+    });
+  }
+  return views;
+});
+
+const EMPTY_VIEW: DayView = { visible: [], all: [], hidden: 0, total: 0 };
+
+function viewOf(iso: string): DayView {
+  return dayViews.value.get(iso) ?? EMPTY_VIEW;
+}
+
+/** 「更多」悬浮列表：独立浮层，不被格子的 overflow:hidden 裁掉 */
+interface MorePanel {
+  iso: string;
+  top: number;
+  left: number;
+  segments: CalendarItemSegment[];
+}
+
+const morePanel = shallowRef<MorePanel | null>(null);
+
+/** 浮层宽度 / 最大高度（加长显示全部条目） */
+const PANEL_WIDTH = 320;
+const PANEL_MAX_HEIGHT = 380;
+
+function openMore(iso: string, event: MouseEvent) {
+  const anchor = event.currentTarget as HTMLElement;
+  const rect = anchor.getBoundingClientRect();
+  let left = rect.right + 8;
+  if (left + PANEL_WIDTH > window.innerWidth - 8) left = rect.left - PANEL_WIDTH - 8;
+  left = Math.max(8, left);
+  const top = Math.max(8, Math.min(rect.top, window.innerHeight - PANEL_MAX_HEIGHT - 8));
+  // 与格子里的可见行保持同一排序（带标题的在前），避免浮层和格子顺序对不上
+  morePanel.value = { iso, top, left, segments: viewOf(iso).all };
+  window.addEventListener('click', closeMore);
+  window.addEventListener('keydown', onMoreKeydown);
+  window.addEventListener('resize', closeMore);
+}
+
+function closeMore() {
+  if (!morePanel.value) return;
+  morePanel.value = null;
+  window.removeEventListener('click', closeMore);
+  window.removeEventListener('keydown', onMoreKeydown);
+  window.removeEventListener('resize', closeMore);
+}
+
+function onMoreKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeMore();
+}
+
+/** 浮层标题：月/日（数字，中英文通用） */
+function dateLabel(iso: string) {
+  const parts = iso.split('-');
+  return parts.length >= 3 ? `${Number(parts[1])}/${Number(parts[2])}` : iso;
+}
+
+onMounted(() => {
+  measureCapacity();
+  if (typeof ResizeObserver !== 'undefined' && bodyRef.value) {
+    bodyObserver = new ResizeObserver(measureCapacity);
+    bodyObserver.observe(bodyRef.value);
+  }
+  // 窗口缩放时 ResizeObserver 不一定触发（父容器按百分比变化时会，双保险）
+  window.addEventListener('resize', measureCapacity);
+});
+
+onBeforeUnmount(() => {
+  bodyObserver?.disconnect();
+  window.removeEventListener('resize', measureCapacity);
+  window.removeEventListener('click', closeMore);
+  window.removeEventListener('keydown', onMoreKeydown);
+  window.removeEventListener('resize', closeMore);
+});
+
 defineOptions({ name: 'RiliCalendarMonthView' });
 
 /**
@@ -57,18 +202,6 @@ const weekHeaders = [
   $t('calendar.weekFullFri'),
   $t('calendar.weekFullSat')
 ];
-
-/**
- * 统一条目按天切片后的结果：日期 → 该天的片段
- *
- * 跨天条目会被切开：起始当天显示「时间 + 标题」，中间与结束当天只显示延续条。
- */
-const segmentsByDay = computed(() => buildItemSegments(props.items));
-
-/** 某一天上的片段 */
-function segmentsOf(iso: string): CalendarItemSegment[] {
-  return segmentsByDay.value.get(iso) ?? [];
-}
 
 /** 片段的起始时刻文案（只有第一天且非全天时显示时间） */
 function segmentTime(segment: CalendarItemSegment): string {
@@ -125,7 +258,7 @@ function dutyClass(cell: CalendarCell) {
     <div class="calendar-month-week">
       <div v-for="(label, index) in weekHeaders" :key="index" class="weekday big-calendar-week">{{ label }}</div>
     </div>
-    <div class="calendar-month-body">
+    <div ref="bodyRef" class="calendar-month-body">
       <div v-for="(cell, index) in cells" :id="`months-${index}`" :key="cell.iso" class="months">
         <div class="big-calendar-day" @click="emit('selectDate', cell.iso)">
           <div class="day-header">
@@ -141,33 +274,85 @@ function dutyClass(cell: CalendarCell) {
             <!--
               统一条目色条：跨天条目在每一天各一段，起始当天显示「时间 + 标题」，
               后续天只显示延续条（标题留空），这样一眼能看出「这件事还没结束」。
+              只渲染 viewOf(...) 里的可见行，超出的收进底部「更多」。
             -->
             <div
-              v-for="segment in segmentsOf(cell.iso)"
+              v-for="segment in viewOf(cell.iso).visible"
               :key="segment.item.key"
               class="flow-chip"
               :class="[segment.item.source, segment.item.state, { 'is-continuation': !segment.isFirstDay }]"
               :style="segmentStyle(segment)"
-              :title="segment.item.title"
+              :title="`${segmentTime(segment)}${segmentTime(segment) ? ' ' : ''}${segment.item.title}`"
               @click.stop="emit('selectItem', segment.item)"
             >
               <span v-if="segmentTime(segment)" class="flow-chip-time">{{ segmentTime(segment) }}</span>
               <span class="flow-chip-title">{{ segmentTitle(segment) }}</span>
             </div>
             <!--
+              折叠入口：占最后一行，点了弹出独立悬浮列表加长显示当天全部标题。
+              用 click.stop 避免冒泡到格子触发选中日期。
+            -->
+            <button
+              v-if="viewOf(cell.iso).hidden > 0"
+              type="button"
+              class="schedule-more"
+              @click.stop="openMore(cell.iso, $event)"
+            >
+              {{ $t('calendar.more') }} {{ viewOf(cell.iso).hidden }}
+            </button>
+            <!--
               「+ 添加日程」占位条：只在当天没有流程实例时出现。
               有实例时再显示会压在色条上面，两者叠在一起谁也看不清。
             -->
-            <div
-              v-if="!segmentsOf(cell.iso).length"
-              class="schedule-add"
-              :data-add-schedule="$t('calendar.addSchedule')"
-            />
+            <div v-if="!viewOf(cell.iso).total" class="schedule-add" :data-add-schedule="$t('calendar.addSchedule')" />
           </div>
           <div class="schedule-list-other" />
         </div>
       </div>
     </div>
+
+    <!--
+      「更多」悬浮列表：Teleport 到 body，脱离月格 overflow:hidden，
+      加长 + 可滚动地完整显示当天所有条目的标题，不会被格子裁掉。
+    -->
+    <Teleport to="body">
+      <div
+        v-if="morePanel"
+        class="rili-more-popover"
+        :style="{
+          top: morePanel.top + 'px',
+          left: morePanel.left + 'px',
+          width: PANEL_WIDTH + 'px',
+          maxHeight: PANEL_MAX_HEIGHT + 'px'
+        }"
+        @click.stop
+      >
+        <div class="rili-more-header">
+          <span class="rili-more-date">{{ dateLabel(morePanel.iso) }}</span>
+          <span class="rili-more-count">{{ morePanel.segments.length }}</span>
+          <button type="button" class="rili-more-close" aria-label="close" @click.stop="closeMore">×</button>
+        </div>
+        <div class="rili-more-list">
+          <button
+            v-for="segment in morePanel.segments"
+            :key="segment.item.key"
+            type="button"
+            class="rili-more-item"
+            :class="[segment.item.source, segment.item.state]"
+            :style="segmentStyle(segment)"
+            @click.stop="
+              emit('selectItem', segment.item);
+              closeMore();
+            "
+          >
+            <span class="rili-more-time">
+              {{ segmentTime(segment) || (segment.item.allDay ? $t('calendar.allDay') : '—') }}
+            </span>
+            <span class="rili-more-title">{{ segment.item.title }}</span>
+          </button>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -278,10 +463,17 @@ function dutyClass(cell: CalendarCell) {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  /* 行间距：原来 2px 且条目可被压缩，多的时候糊成一片细条纹 */
+  gap: 3px;
+  /*
+   * 占满格子除日期头之外的剩余高度：这样 clientHeight 是稳定的可测值，
+   * 容量计算才有意义；同时条目不会被兄弟节点挤压。
+   */
+  flex: 1 1 auto;
   /* 事件多时不撑破格子：超出部分裁掉，格子高度保持不变 */
   min-height: 0;
   overflow: hidden;
+  padding: 0 3px;
 }
 
 .schedule-add {
@@ -316,7 +508,14 @@ function dutyClass(cell: CalendarCell) {
   display: flex;
   align-items: center;
   gap: 4px;
+  /*
+   * 禁止被 flex 压缩：月格是 flex column，默认 flex-shrink:1 会把几十条
+   * 20px 的条目压成 2~3px 的细条纹，标题互相重叠、间距全丢。
+   * 固定 20px 后配合上面的容量折叠，每条都和 7 号一样清晰可读。
+   */
+  flex: 0 0 20px;
   height: 20px;
+  min-width: 0;
   padding: 0 6px;
   border-left: 3px solid var(--rili-flow-running);
   border-radius: 2px;
@@ -358,12 +557,170 @@ function dutyClass(cell: CalendarCell) {
   flex-shrink: 0;
 }
 
+/*
+ * 标题要能收缩才会出现省略号：flex 子项默认 min-width:auto，
+ * 不设 min-width:0 的话文字会直接被父级 overflow:hidden 硬裁断，连「…」都没有。
+ */
 .flow-chip-title {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* 「更多」折叠入口：占一整行，和条目等高，视觉上像一排可点的链接 */
+.schedule-more {
+  box-sizing: border-box;
+  flex: 0 0 20px;
+  height: 20px;
+  width: 100%;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 2px;
+  background-color: var(--rili-bg-fill);
+  color: var(--rili-primary-hover);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.schedule-more:hover {
+  background-color: var(--rili-primary-tint);
+  color: var(--rili-primary-active);
+}
+
+/* 原来的占位区不再抢高度，日程区自己撑满剩余空间 */
 .schedule-list-other {
-  flex: 1;
+  flex: 0 0 0;
+}
+</style>
+
+<!--
+  「更多」浮层 Teleport 到 body，不属于本组件的 scoped 作用域，
+  所以样式单独放在全局块里；类名统一 rili-more- 前缀，避免污染其它页面。
+-->
+<style lang="scss">
+.rili-more-popover {
+  position: fixed;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: var(--rili-bg-elevated);
+  border: 1px solid var(--rili-line-5);
+  border-radius: 6px;
+  box-shadow: var(--rili-shadow-menu);
+}
+
+.rili-more-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 36px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--rili-line-5);
+  color: var(--rili-text-1);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rili-more-date {
+  font-variant-numeric: tabular-nums;
+}
+
+.rili-more-count {
+  padding: 0 6px;
+  border-radius: 8px;
+  background-color: var(--rili-bg-fill);
+  color: var(--rili-text-2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.rili-more-close {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rili-text-3);
+  font-size: 18px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.rili-more-close:hover {
+  color: var(--rili-text-1);
+}
+
+.rili-more-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/*
+ * 浮层里标题完整显示：允许换行、不省略，
+ * 这就是「列表单独悬浮加长显示全部」——格子里放不下的长标题在这里读全。
+ */
+.rili-more-item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-left: 3px solid var(--rili-flow-running);
+  border-radius: 2px;
+  background-color: var(--rili-flow-running-bg);
+  color: var(--rili-flow-running-text);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rili-more-item:hover {
+  filter: brightness(0.97);
+}
+
+.rili-more-item.warning {
+  border-left-color: var(--rili-flow-warning);
+  background-color: var(--rili-flow-warning-bg);
+  color: var(--rili-flow-warning-text);
+}
+
+.rili-more-item.done {
+  border-left-color: var(--rili-flow-done);
+  background-color: var(--rili-flow-done-bg);
+  color: var(--rili-flow-done-text);
+}
+
+.rili-more-item.personal {
+  border-left-color: var(--item-color);
+  background-color: color-mix(in srgb, var(--item-color) 12%, transparent);
+  color: var(--rili-text-1);
+}
+
+.rili-more-time {
+  flex: 0 0 34px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.rili-more-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  word-break: break-word;
 }
 </style>

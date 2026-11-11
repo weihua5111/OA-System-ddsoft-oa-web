@@ -6074,7 +6074,6 @@ const local: App.I18n.Schema = {
     weekFullSat: '周六',
     dutyRest: '休',
     dutyWork: '班',
-    more: '更多',
     monthJan: '1月',
     monthFeb: '2月',
     monthMar: '3月',
