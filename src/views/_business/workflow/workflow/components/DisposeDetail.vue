@@ -554,6 +554,7 @@ watch(
   <NModal
     :show="visible"
     style="width: 1400px"
+    class="dd-modal"
     :mask-closable="false"
     preset="card"
     :on-close="handleCancel"
@@ -864,5 +865,20 @@ watch(
   font-size: 11px;
   border-radius: 2px;
   vertical-align: middle;
+}
+</style>
+
+<!--
+  20261111-chenweihua：处理详情弹窗（仅 .dd-modal，类名全站唯一）的卡片内边距收紧。
+  弹窗内容由 NModal 通过 Teleport 挂到 body 下，scoped 样式够不到，因此单独写非 scoped 样式；
+  用 .dd-modal.n-card 提高优先级，避免依赖样式注入顺序。
+-->
+<style>
+.dd-modal.n-card > .n-card-header {
+  padding: 4px 12px;
+}
+.dd-modal.n-card > .n-card-content {
+  padding-left: 12px;
+  padding-right: 12px;
 }
 </style>

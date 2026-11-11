@@ -2470,6 +2470,18 @@ export function fetchInstTypeDealList(params: { instId: string; type?: number; s
   });
 }
 
+/**
+ * 20261111-chenweihua：标记当前用户首次打开该步骤详情（写 fe_wf_step_sign_user.read_time）。
+ * 幂等：后端只在 read_time 为空时写入，重复调用不会刷新时间。
+ */
+export function markStepRead(params: { instId: string; stepId: string }) {
+  return request<boolean>({
+    url: '/workflow/process/markStepRead',
+    method: 'post',
+    params
+  });
+}
+
 /** 统计个人实例百分比
  * 20260722-修复：路径从 /process/countOneselfInstPercentage 改为 /workflow/process/countOneselfInstPercentage，
  * 对齐 RuoYi V5 后端 ProcessMonitorController 的实际端点。

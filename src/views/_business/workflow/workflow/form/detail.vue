@@ -97,7 +97,8 @@ import {
   // 20260723-新增：表单物理业务表保存/读取（替代 Flowable 变量存储）
   fetchSaveFormData,
   fetchLoadFormData,
-  fetchSubmitTask
+  fetchSubmitTask,
+  markStepRead
 } from '@/service/api/workflow';
 import type {
   FlowAttachmentItem,
@@ -1024,6 +1025,22 @@ let profileLoadingLock = false;
 // 加载 profile（对齐 tr begin() line 2035-2282）
 // 20260722-优化：添加请求锁，防止 watch 和 onMounted 同时触发导致重复请求
 // ============================================================
+// ============================================================
+// 20261111-chenweihua：首次打开详情即记录阅读时间（写入 fe_wf_step_sign_user.read_time）。
+// 每个步骤在本次页面生命周期内只调一次，避免切换步骤/重复加载时打多次接口；
+// 后端幂等（read_time 已有值或已办理不更新），因此失败后允许下次重试。
+// ============================================================
+const markedReadSteps = new Set<string>();
+
+function markCurrentStepRead(activeStepId?: string | null) {
+  const sid = activeStepId || stepId.value;
+  if (!instanceId.value || !sid || markedReadSteps.has(sid)) return;
+  markedReadSteps.add(sid);
+  markStepRead({ instId: instanceId.value, stepId: sid }).catch(() => {
+    markedReadSteps.delete(sid);
+  });
+}
+
 async function loadProfile() {
   if (!instanceId.value) return;
 
@@ -1075,6 +1092,9 @@ async function loadProfile() {
     syncFlagsFromProfile(data);
     // 同步步骤
     steps.value = (data.steps || []) as FlowStep[];
+
+    // 20261111-chenweihua：拿到步骤后立即记一次"首次阅读"，让步骤处理表里的阅读时间有真实数据
+    markCurrentStepRead((data as any).currentStepId);
 
     // ================================================================
     // 20260803-核心：首次加载完成后，根据 steps 状态确定"应该选中的步骤"。
