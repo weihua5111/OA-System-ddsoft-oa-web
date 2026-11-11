@@ -1411,15 +1411,96 @@ function handleChange(v: string) {
 // ============================================================
 // 操作按钮（每个 = TR前端 setButton(key) && btnObj[key] && !foldFlag 三重判断）
 // ============================================================
+
+/**
+ * 打印页专用样式（注入到临时 iframe 的 <head>）。
+ *
+ * 20261111-chenweihua：
+ * - @page 统一 A4 与页边距，避免浏览器默认页眉页脚把内容挤到第二页；
+ * - 详情页根节点在屏幕上有定宽（contentWidth）和圆角，打印时铺满纸张；
+ * - 只对屏幕有意义的交互区（顶栏按钮、最近保存提示、意见提交操作行）不参与打印。
+ */
+const PRINT_PAGE_CSS = `
+  @page { size: A4; margin: 12mm; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  .wf-detail-wrap { width: auto !important; max-width: none !important; border-radius: 0 !important; }
+  .wf-btns, .wf-recent-save, .wf-opi-edit-actions { display: none !important; }
+  /* 卡片允许跨页断开，长表单才能正常分页而不是被裁掉 */
+  .n-card, .n-card__content, .wf-padten { break-inside: auto; }
+  img { max-width: 100%; }
+`;
+
+/**
+ * 打印当前详情页。
+ *
+ * 20261111-chenweihua：原实现是 window.open('/workflow/print?...') 打开独立打印页，
+ * 但前端路由表里没有 /workflow/print，点击必然落到 404。改为就地打印当前页：
+ * 把 .wf-detail-wrap 克隆进一个离屏 iframe，连同样式一起写入后调起 iframe 的打印。
+ *
+ * 为什么不用 window.print() 直接打当前页：详情页嵌在 AdminLayout（侧边栏 + 顶栏 +
+ * 标签页 + 定高滚动容器）内部，直接打印会把导航框架一起打出来，而且祖先容器的
+ * height:100% + overflow 会把长表单裁成只有一页；克隆到独立文档后没有这些约束，
+ * 天然按纸张分页。打印结束（afterprint）后自动移除 iframe，不残留 DOM。
+ */
 function print() {
-  // 跳转 StepFormPrint 打印页
-  const url = `/workflow/print?flowId=${definitionId.value}&stepId=${stepId.value}&formId=${formId.value}&frmVer=${formVersion.value}&instId=${instanceId.value}&taskId=${taskId.value}&stepName=${encodeURIComponent(stepName.value || curStepName.value || '')}`;
-  window.open(url, '_blank');
+  const source = document.querySelector<HTMLElement>('.wf-detail-wrap');
+  if (!source) {
+    message.warning('页面内容尚未加载完成，请稍后再试');
+    return;
+  }
+
+  // 信息行（流水号/开始时间/发起人/部门/紧急程度）默认折叠，打印前展开，保证打印内容完整
+  infoRowVisible.value = true;
+
   // 20260731-追加：记录操作日志
   recordOperationLog('PRINT', '打印当前流程实例', {
     stepId: stepId.value,
     formId: formId.value,
     formVersion: formVersion.value
+  });
+
+  // 等 v-show 展开产生的 DOM 更新完成后再克隆，否则打印到的是折叠态
+  nextTick(() => {
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    // 离屏但保留桌面宽度：内容按桌面版式排布，打印时再按纸张宽度重排
+    iframe.style.cssText = 'position: fixed; left: -10000px; top: 0; width: 1024px; height: 768px; border: 0;';
+    document.body.appendChild(iframe);
+
+    const printWin = iframe.contentWindow;
+    const printDoc = printWin?.document;
+    if (!printWin || !printDoc) {
+      iframe.remove();
+      message.error('当前浏览器不支持打印');
+      return;
+    }
+
+    // 复制当前文档全部样式（scoped 样式与 naive-ui 主题变量都在其中），保证打印效果与页面一致
+    const styleHtml = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+      .map(el => el.outerHTML)
+      .join('');
+
+    printDoc.open();
+    printDoc.write(
+      `<!DOCTYPE html><html><head><meta charset="utf-8">${styleHtml}<style>${PRINT_PAGE_CSS}</style></head><body></body></html>`
+    );
+    printDoc.close();
+    printDoc.body.appendChild(source.cloneNode(true));
+
+    // 打印结束即清理；部分浏览器不派发 afterprint，兜底 60s 后移除
+    const cleanup = () => iframe.remove();
+    printWin.addEventListener('afterprint', cleanup, { once: true });
+    setTimeout(cleanup, 60_000);
+
+    const doPrint = () => {
+      printWin.focus();
+      printWin.print();
+    };
+    if (printDoc.readyState === 'complete') {
+      doPrint();
+    } else {
+      printWin.addEventListener('load', doPrint, { once: true });
+    }
   });
 }
 
@@ -4697,8 +4778,8 @@ function onFoldedButtonSelect(key: string) {
   padding: 0;
   border: none;
   border-radius: 4px;
-  /* 20261111-chenweihua：浅蓝底 + 深色箭头，便于在标题右侧识别为可点击按钮 */
-  background-color: #f0f7ff;
+  /* 20261111-chenweihua：透明底 + 深色箭头，hover 时才显示浅蓝底 */
+  background-color: transparent;
   color: #050505;
   cursor: pointer;
   transition:
