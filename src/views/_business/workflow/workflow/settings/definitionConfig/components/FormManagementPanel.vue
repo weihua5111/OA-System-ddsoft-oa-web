@@ -1734,7 +1734,31 @@ const formColumnList = [
             {
               name: 'reLoadFomrFields',
               style: { cursor: 'pointer' },
-              onClick: () => reloadFormFields(rowData)
+              // 行上的 row-props 也挂了 A 分支，不拦住冒泡这里会触发两次（type=7 表现为两次请求）
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation();
+                reloadFormFields(rowData);
+              }
+            },
+            '重新加载表单组件'
+          )
+        );
+      }
+
+      // 【20261112】oa-office（type=7）的组件也来自文档本身：docx 里增删了内容控件后，
+      // 配置页必须能重新拉一次组件清单，否则字段权限表会一直停在旧的那几项。
+      // 之前只在 type===1 时渲染这个入口，oa-office 行连点都点不到。
+      if (Number(rowData.type) === Number(FORM_TYPE_OA_OFFICE)) {
+        actions.push(
+          h(
+            'a',
+            {
+              name: 'reLoadFomrFields',
+              style: { cursor: 'pointer' },
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation();
+                reloadFormFields(rowData);
+              }
             },
             '重新加载表单组件'
           )
