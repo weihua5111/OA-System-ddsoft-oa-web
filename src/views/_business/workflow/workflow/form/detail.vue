@@ -168,7 +168,6 @@ const stepId = computed(() => (route.query.stepId as string) || curStepId.value 
 const taskId = computed(() => (route.query.taskId as string) || (profile.value as any)?.curTaskId || '');
 const formId = computed(() => Number(route.query.formId) || 0);
 const formVersion = computed(() => Number(route.query.frmVer) || 1);
-const stepName = computed(() => (route.query.stepName as string) || curStepName.value || '');
 // 20260721-彻底去除只读模式：流程详情页面所有按钮、所有操作都不再受 URL 上的 view/readOnly 影响。
 // 所有按钮显隐、可用性、附件上传、意见输入等都由 profile.funList / 后端权限控制决定。
 const readOnly = computed(() => false);
