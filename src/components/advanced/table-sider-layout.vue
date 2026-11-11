@@ -114,6 +114,18 @@ const isCollapse = breakpoints.smaller('lg');
   min-height: calc(100vh - 196px - var(--calc-footer-height, 0px));
 }
 
+/* 20261111：侧栏卡片改为纵向 flex，内容区撑满剩余高度，
+   避免分类树条目少时卡片内容区比侧栏容器矮、底部留出空白 */
+.sider-layout-card {
+  display: flex;
+  flex-direction: column;
+}
+
+:deep(.sider-layout-card-content) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 :deep(.n-collapse-item__header) {
   padding-top: 0 !important;
 }
