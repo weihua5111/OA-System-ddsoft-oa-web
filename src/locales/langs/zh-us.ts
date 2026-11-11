@@ -6056,6 +6056,7 @@ const local: App.I18n.Schema = {
     am: '上午',
     pm: '下午',
     allDay: '全天',
+    more: '更多',
     weekPrefix: '周{day}',
     weekSun: '日',
     weekMon: '一',
@@ -6073,6 +6074,7 @@ const local: App.I18n.Schema = {
     weekFullSat: '周六',
     dutyRest: '休',
     dutyWork: '班',
+    more: '更多',
     monthJan: '1月',
     monthFeb: '2月',
     monthMar: '3月',
@@ -6939,6 +6941,13 @@ const local: App.I18n.Schema = {
       recent: '最近使用',
       recycleBin: '回收站',
       sharedWithMe: '分享给我',
+      // 20261111-chenweihua：侧栏并排 chip 用的短名，与上面完整名分开维护 ——
+      // 面包屑仍用完整名，不会因为侧栏要省空间而跟着变短
+      shortCommon: '常用',
+      shortFavorite: '收藏',
+      shortMyShares: '我分享',
+      shortRecent: '最近',
+      shortSharedToMe: '分享我',
       summary: '{n} 项 · {size}'
     },
     tags: {

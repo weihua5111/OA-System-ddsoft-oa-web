@@ -23,11 +23,17 @@ interface NavItem {
   icon: string;
   /** 右侧计数（标签云条目用），空则回落到 counts 传参 */
   count?: number;
+  /** 20261111-chenweihua：即使 counts 里有数也不显示「(N)」，用于数量没有参考价值的小入口 */
+  hideCount?: boolean;
 }
 
 interface NavGroup {
   title: string;
   items: NavItem[];
+  /** 20261111-chenweihua：入口少且名字短（快速访问 / 共享），并排一行展示，不占多行 */
+  inline?: boolean;
+  /** 20261111-chenweihua：并排入口本身自解释（最近/收藏/常用），再挂一行小标题是冗余 */
+  hideTitle?: boolean;
 }
 
 interface Props {
@@ -130,10 +136,14 @@ const groups = computed<NavGroup[]>(() => [
   // 且左侧栏已去掉「文件管理」标题，首屏第一眼就该落在可用操作上
   {
     title: $t('filemanager.sideNav.group.quickAccess'),
+    // 20261111-chenweihua：三个高频入口压成一行 chip，标题与逐行堆叠一起去掉。
+    // 「最近 / 常用」不显示计数（看数字没有决策价值），收藏保留 —— 它是唯一按「条数」感知的入口
+    inline: true,
+    hideTitle: true,
     items: [
-      { key: 'recent', label: $t('filemanager.sideNav.recent'), icon: NAV_ICONS.clock },
-      { key: 'favorite', label: $t('filemanager.sideNav.myFavorites'), icon: NAV_ICONS.star },
-      { key: 'common', label: $t('filemanager.sideNav.commonFiles'), icon: NAV_ICONS.bookmark }
+      { key: 'recent', label: $t('filemanager.sideNav.shortRecent'), icon: NAV_ICONS.clock, hideCount: true },
+      { key: 'favorite', label: $t('filemanager.sideNav.shortFavorite'), icon: NAV_ICONS.star },
+      { key: 'common', label: $t('filemanager.sideNav.shortCommon'), icon: NAV_ICONS.bookmark, hideCount: true }
     ]
   },
   {
@@ -142,9 +152,13 @@ const groups = computed<NavGroup[]>(() => [
   },
   {
     title: $t('filemanager.sideNav.group.share'),
+    // 20261111-chenweihua：两个共享入口同样并排一行；顺序按「别人给我的 → 我给出的」，
+    // 与用户处理共享请求的先后习惯一致
+    inline: true,
+    hideTitle: true,
     items: [
-      { key: 'share-my', label: $t('filemanager.sideNav.myShares'), icon: NAV_ICONS.share },
-      { key: 'share-to-me', label: $t('filemanager.sideNav.sharedWithMe'), icon: NAV_ICONS.inbox }
+      { key: 'share-to-me', label: $t('filemanager.sideNav.shortSharedToMe'), icon: NAV_ICONS.inbox },
+      { key: 'share-my', label: $t('filemanager.sideNav.shortMyShares'), icon: NAV_ICONS.share }
     ]
   },
   // 20261026：标签分组（参考 mini-office 门户的标签入口）。
@@ -398,7 +412,7 @@ function formatSize(bytes: number) {
  * 标签组的数量来自 tags 聚合（item.count），其余入口来自 counts 传参。
  */
 function displayLabel(item: NavItem): string {
-  const count = item.count ?? props.counts[item.key] ?? 0;
+  const count = item.hideCount ? 0 : (item.count ?? props.counts[item.key] ?? 0);
   return count > 0 ? `${item.label}(${count})` : item.label;
 }
 
@@ -463,8 +477,13 @@ const summary = computed(() =>
     </div>
 
     <div class="sidenav-body">
-      <section v-for="group in groups" :key="group.title" class="sidenav-group">
-        <h3 class="sidenav-group-title">{{ group.title }}</h3>
+      <section
+        v-for="group in groups"
+        :key="group.title"
+        class="sidenav-group"
+        :class="{ 'sidenav-group--inline': group.inline }"
+      >
+        <h3 v-if="!group.hideTitle" class="sidenav-group-title">{{ group.title }}</h3>
         <template v-for="item in group.items" :key="item.key">
           <!--
             20261111-chenweihua：「全部文件」就是文件系统根目录，下面按 Windows 资源管理器
@@ -618,6 +637,40 @@ const summary = computed(() =>
   font-size: 12px;
   font-weight: 400;
   color: var(--fm-text-inherit-muted);
+}
+
+// 20261111-chenweihua：快速访问 / 共享两组收成并排 chip。
+// 侧栏只有 220px，3 个入口要在一行内放全：图标缩到 14px、字号 12px、
+// 左右内边距压到 4px，并让按钮等分宽度、内容居中；文案仍保留省略号兜底。
+.sidenav-group--inline {
+  display: flex;
+  gap: 4px;
+
+  .sidenav-item {
+    position: relative; // 未读红点绝对定位，不挤占「分享我(N)」的文字宽度
+    flex: 1 1 0;
+    gap: 3px;
+    justify-content: center;
+    min-width: 0;
+    padding: 6px 2px;
+    font-size: 12px;
+  }
+
+  .sidenav-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .sidenav-label {
+    // 覆盖普通行的 flex: 1，否则文字会吃掉剩余宽度、图标贴左、整体无法居中
+    flex: 0 1 auto;
+  }
+
+  .sidenav-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+  }
 }
 
 .sidenav-item {

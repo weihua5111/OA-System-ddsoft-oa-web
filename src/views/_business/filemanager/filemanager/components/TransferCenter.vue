@@ -7,7 +7,7 @@
  * 悬浮层把「传输」降级为常驻但不占位的后台反馈，同时支持折叠、跨目录保留。
  */
 import { computed, ref } from 'vue';
-import { NBadge, NButton, NIcon, NProgress, NScrollbar } from 'naive-ui';
+import { NBadge, NButton, NIcon, NProgress } from 'naive-ui';
 import { ChevronDownOutline, ChevronUpOutline, CloudUploadOutline, TrashOutline } from '@vicons/ionicons5';
 import type { UploadErrorType, UploadTask } from '@/utils/chunkedUpload';
 import { formatSize as formatBytes } from '@/utils/format-size';
@@ -120,7 +120,13 @@ function progressStatus(task: UploadTask) {
       </div>
     </header>
 
-    <NScrollbar v-if="!minimized" class="transfer-body">
+    <!--
+      20261111-chenweihua：改用原生滚动容器。NScrollbar 的根节点是 height:100%，
+      而外层 .transfer-center 只有 max-height（高度随内容自适应），百分比高度无处可依，
+      内容一多就整块被 overflow:hidden 裁掉且拖不动。原生 overflow-y:auto 由元素自身
+      钳制高度，任务再多也能滚到底。
+    -->
+    <div v-if="!minimized" class="transfer-body">
       <ul class="transfer-list">
         <li v-for="task in tasks" :key="task.id" class="transfer-item">
           <div class="transfer-item-main">
@@ -175,7 +181,7 @@ function progressStatus(task: UploadTask) {
           </div>
         </li>
       </ul>
-    </NScrollbar>
+    </div>
   </div>
 </template>
 
@@ -244,7 +250,12 @@ function progressStatus(task: UploadTask) {
 }
 
 .transfer-body {
-  max-height: 46vh;
+  // 面板整体已被 .transfer-center 的 max-height 限制，这里作为 flex 子项吃掉剩余空间；
+  // min-height: 0 是关键 —— 默认 min-height:auto 会让它撑到内容高度，滚动条失效
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .transfer-list {

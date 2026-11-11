@@ -5624,6 +5624,7 @@ const local: App.I18n.Schema = {
     am: 'AM',
     pm: 'PM',
     allDay: 'All day',
+    more: 'More',
     weekPrefix: '{day}',
     weekSun: 'Sun',
     weekMon: 'Mon',
@@ -6508,6 +6509,11 @@ const local: App.I18n.Schema = {
       recent: 'Recent',
       recycleBin: 'Recycle bin',
       sharedWithMe: 'Shared with me',
+      shortCommon: 'Common',
+      shortFavorite: 'Favorites',
+      shortMyShares: 'My shares',
+      shortRecent: 'Recent',
+      shortSharedToMe: 'Shared to me',
       summary: '{n} items · {size}'
     },
     tags: {
