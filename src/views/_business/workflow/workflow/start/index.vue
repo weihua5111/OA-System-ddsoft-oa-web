@@ -1509,6 +1509,8 @@ function removeAriaHiddenFocusGuard() {
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+  /* 20261111：底部留 8px，避免分页器贴着卡片下边缘 */
+  padding-bottom: 8px;
 }
 
 @media (max-width: 720px) {
