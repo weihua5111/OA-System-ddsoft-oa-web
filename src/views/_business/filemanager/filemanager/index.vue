@@ -4073,17 +4073,20 @@ const getFileTypeName = (type: string) => {
 .file-grid.view-list {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   --item-icon-size: 20px;
-  // 20261111-chenweihua：列表视图左右内边距归零 —— 外层 .file-list-container 已给 16px，
-  // 这里再叠一层会把单行名称整体推离左边缘 32px，看着像少了半列。
+  // 20261111-chenweihua：列表视图左右压到 4px —— 外层 .file-list-container 已给 16px，
+  // 这里再叠 16px 会把单行名称整体推离左边缘 32px，看着像少了半列。
   // 只写 left/right，纵向 padding（基线 4px / compact 2px / spacious 6px）保持原样。
-  padding-right: 0;
-  padding-left: 0;
+  padding-right: 4px;
+  padding-left: 4px;
 }
 
 // 「平铺」：中等图标在左，名称/大小/时间在右
 .file-grid.view-tiles {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   --item-icon-size: 40px;
+  // 20261111-chenweihua：同上，平铺的卡片较宽，左右各留 8px 就够，再叠 16px 会空出一截
+  padding-right: 8px;
+  padding-left: 8px;
 }
 
 // 「内容」：单列铺满，名称靠左、大小与时间靠右
