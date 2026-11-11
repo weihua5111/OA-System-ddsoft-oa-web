@@ -72,7 +72,9 @@ import {
   TrashOutline
 } from '@vicons/ionicons5';
 import {
-  fileList,
+  // 20261111-chenweihua：删掉 fileList 的 import —— 本页从未调用该接口，
+  // 且下方已有同名本地 ref（列表数据源），import 被本地声明遮蔽，
+  // 既属死代码又触发 TS2440（Import declaration conflicts with local declaration）。
   fileRoot,
   fileChildren,
   fileDetail,
@@ -211,9 +213,13 @@ function normalizeRecordRows(rows: any[] | undefined): any[] {
  * 各 ids 接口恰好两种都有，调用处各自猜结构的结果就是：收藏状态永远显示「未收藏」。
  * 统一在这里收口，后续再新增 ids 接口也不用再改解析代码。</p>
  */
-function extractIdList(res: any): number[] {
+// 20261111-chenweihua：返回值统一成 string[]，不再 Number(id)。
+// 后端把 Long 序列化成字符串，row.id 到手就是 "1234567890123456789"；
+// 原先 Number(id) 带来两个必现 bug：① 与 isFavorite(row.id) 的严格比对永远不相等，
+// 收藏/常用星标永远不亮；② 雪花 ID 超出 Number.MAX_SAFE_INTEGER，转换直接丢精度。
+function extractIdList(res: any): string[] {
   const payload = Array.isArray(res) ? res : (res?.rows ?? res?.data?.rows ?? res?.data ?? []);
-  return Array.isArray(payload) ? payload.map((id: any) => Number(id)) : [];
+  return Array.isArray(payload) ? payload.map((id: any) => String(id)) : [];
 }
 
 defineOptions({
@@ -297,7 +303,10 @@ const isSorting = ref(false);
 const originalPositions = ref<Map<number, number>>(new Map());
 
 // ✅ 20260909-P2：列自定义与列宽记忆
-const columnConfig = ref({
+// 20261111-chenweihua：显式声明为 Record<string, ...>。
+// 列宽拖拽与「列显示」开关都按字符串 key 动态索引（columnConfig.value[columnKey]），
+// 原先由字面量推断出的类型只有 5 个固定 key，动态索引会被判成隐式 any（TS7053）。
+const columnConfig = ref<Record<string, { visible: boolean; width: number }>>({
   fileName: { visible: true, width: 300 },
   fileSize: { visible: true, width: 100 },
   fileType: { visible: true, width: 100 },
@@ -401,8 +410,10 @@ const fileList = ref<any[]>([]);
 // 表现就是行首复选框点一下、勾刚出现就自己弹回去。
 // 类型放开成 string | number 而不是 string[]：row.id 的实际形态由接口决定，前端不猜也不改写。
 const selectedIds = ref<Array<string | number>>([]);
-const favoriteIds = ref<number[]>([]);
-const commonUseIds = ref<number[]>([]);
+// 20261111-chenweihua：收藏/常用 ID 集合按字符串存（与 selectedIds 同一口径），
+// 读写两侧都走 String() 归一，避免「列表里是数字、比的是字符串」的永远不匹配。
+const favoriteIds = ref<string[]>([]);
+const commonUseIds = ref<string[]>([]);
 const currentParentId = ref<number | null>(null);
 const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, name: '' }]);
 // 先过滤空项再渲染，避免在 <template v-for> 上挂 key（vue/no-v-for-template-key）
@@ -1310,7 +1321,7 @@ const loadFileList = async () => {
       }
     } else if (activeMenu.value === 'recycle') {
       // ✅ 20260910-陈伟华：P0迁移：使用新版API recycleList
-      res = await recycleList();
+      res = await recycleList({});
       // 回收站接口返回 R.ok(ListOutline)，transform 剥层后 res 本身就是数组
       const recycleData: any = res && res.data ? res.data : res;
       fileList.value = Array.isArray(recycleData) ? recycleData : [];
@@ -2699,13 +2710,15 @@ const handleBatchDelete = guard(async () => {
 
 const handleFavorite = async (file: any) => {
   try {
-    if (isFavorite(file.id)) {
+    // 本地集合与 row.id 都按字符串维护，写回时同样 String()，否则「取消收藏」删不掉、「收藏」加了又不亮
+    const fileId = String(file.id);
+    if (isFavorite(fileId)) {
       await fileFavoriteRemove(file.id);
-      favoriteIds.value = favoriteIds.value.filter(id => id !== file.id);
+      favoriteIds.value = favoriteIds.value.filter(id => id !== fileId);
       message.success($t('filemanager.favorite.removed'));
     } else {
       await fileFavoriteAdd(file.id);
-      favoriteIds.value.push(file.id);
+      favoriteIds.value.push(fileId);
       message.success($t('filemanager.favorite.added'));
     }
   } catch (error: any) {
@@ -2715,13 +2728,15 @@ const handleFavorite = async (file: any) => {
 
 const handleCommonUse = async (file: any) => {
   try {
-    if (isCommonUse(file.id)) {
+    // 同 handleFavorite：状态判定与本地集合统一按字符串比对
+    const fileId = String(file.id);
+    if (isCommonUse(fileId)) {
       await fileCommonUseRemove(file.id);
-      commonUseIds.value = commonUseIds.value.filter(id => id !== file.id);
+      commonUseIds.value = commonUseIds.value.filter(id => id !== fileId);
       message.success($t('filemanager.commonUse.removed'));
     } else {
       await fileCommonUseAdd(file.id);
-      commonUseIds.value.push(file.id);
+      commonUseIds.value.push(fileId);
       message.success($t('filemanager.commonUse.added'));
     }
   } catch (error: any) {
@@ -2915,8 +2930,8 @@ const handleFileAuthSuccess = () => {
   loadFileList();
 };
 
-const isFavorite = (fileId: number) => favoriteIds.value.includes(fileId);
-const isCommonUse = (fileId: number) => commonUseIds.value.includes(fileId);
+const isFavorite = (fileId: string | number) => favoriteIds.value.includes(String(fileId));
+const isCommonUse = (fileId: string | number) => commonUseIds.value.includes(String(fileId));
 
 // ✅ 20260604-已对齐：取消分享功能
 const handleCancelShare = async (file: any) => {
