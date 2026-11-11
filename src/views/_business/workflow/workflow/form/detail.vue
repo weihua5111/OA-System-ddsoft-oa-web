@@ -1483,13 +1483,19 @@ function handleChange(v: string) {
  * 20261111-chenweihua：
  * - @page 统一 A4 与页边距，避免浏览器默认页眉页脚把内容挤到第二页；
  * - 详情页根节点在屏幕上有定宽（contentWidth）和圆角，打印时铺满纸张；
- * - 只对屏幕有意义的交互区（顶栏按钮、最近保存提示、意见提交操作行）不参与打印。
+ * - 除临时的"最近保存"提示外，页面内容一律保留（含意见反馈输入区），做到所见即所得。
  */
 const PRINT_PAGE_CSS = `
   @page { size: A4; margin: 12mm; }
-  html, body { margin: 0; padding: 0; background: #fff; }
+  /*
+    20261111-chenweihua：全局样式里有 html/body/#app { height:100% }，
+    复制进打印文档后会把内容限制在一屏内、下方内容（如意见反馈区）看不到，
+    这里强制改为自然高度并放开溢出，预览与打印才能完整分页。
+  */
+  html, body { margin: 0; padding: 0; background: #fff; height: auto !important; min-height: 0 !important; overflow: visible !important; }
   .wf-detail-wrap { width: auto !important; max-width: none !important; border-radius: 0 !important; }
-  .wf-btns, .wf-recent-save, .wf-opi-edit-actions { display: none !important; }
+  /* 只隐藏临时的"最近保存"提示；意见反馈等业务内容全部保留，做到所见即所得 */
+  .wf-recent-save { display: none !important; }
   /* 卡片允许跨页断开，长表单才能正常分页而不是被裁掉 */
   .n-card, .n-card__content, .wf-padten { break-inside: auto; }
   img { max-width: 100%; }
