@@ -4073,6 +4073,11 @@ const getFileTypeName = (type: string) => {
 .file-grid.view-list {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   --item-icon-size: 20px;
+  // 20261111-chenweihua：列表视图左右内边距归零 —— 外层 .file-list-container 已给 16px，
+  // 这里再叠一层会把单行名称整体推离左边缘 32px，看着像少了半列。
+  // 只写 left/right，纵向 padding（基线 4px / compact 2px / spacious 6px）保持原样。
+  padding-right: 0;
+  padding-left: 0;
 }
 
 // 「平铺」：中等图标在左，名称/大小/时间在右
