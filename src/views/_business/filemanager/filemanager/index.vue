@@ -4094,9 +4094,10 @@ const getFileTypeName = (type: string) => {
 .file-grid.view-tiles {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   --item-icon-size: 40px;
-  // 20261111-chenweihua：同上，平铺的卡片较宽，左右各留 8px 就够，再叠 16px 会空出一截
-  padding-right: 8px;
-  padding-left: 8px;
+  // 20261111-chenweihua：平铺左右归零 —— 外层 .file-list-container 已给 16px，
+  // 这一档卡片宽（minmax 220px），再叠内边距会让首列明显偏右。纵向 padding 不变。
+  padding-right: 0;
+  padding-left: 0;
 }
 
 // 「内容」：单列铺满，名称靠左、大小与时间靠右
