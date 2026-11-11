@@ -35,7 +35,12 @@ interface NavGroup {
   items: NavItem[];
   /** 20261111-chenweihua：入口少且名字短（快速访问 / 共享），并排一行展示，不占多行 */
   inline?: boolean;
-  /** 20261111-chenweihua：并排入口本身自解释（最近/收藏/常用），再挂一行小标题是冗余 */
+  /**
+   * 20261111-chenweihua：小标题与组内条目重复时不渲染。
+   * 并排入口本身自解释（最近/收藏/常用）；「文件」压在「全部文件」行上面、
+   * 「工具」压在「回收站 / 完整性检查」上面，都只是把同一件事再说一遍。
+   * 标签组仍保留标题 —— 一串标签名不带标题会被误读成子目录。
+   */
   hideTitle?: boolean;
 }
 
@@ -164,6 +169,8 @@ const groups = computed<NavGroup[]>(() => [
   },
   {
     title: $t('filemanager.sideNav.group.files'),
+    // 20261111-chenweihua：组内第一行就是「全部文件」，上面再挂一个「文件」标题是重复
+    hideTitle: true,
     items: [{ key: 'all', label: $t('filemanager.sideNav.allFiles'), icon: NAV_ICONS.folder }]
   },
   // 20261026：标签分组（参考 mini-office 门户的标签入口）。
@@ -183,6 +190,8 @@ const groups = computed<NavGroup[]>(() => [
     : []),
   {
     title: $t('filemanager.sideNav.group.tools'),
+    // 20261111-chenweihua：组内只有「回收站 / 完整性检查」两个自解释入口，标题去掉
+    hideTitle: true,
     items: [
       { key: 'recycle', label: $t('filemanager.sideNav.recycleBin'), icon: NAV_ICONS.trash },
       // 20261026-陈伟华：完整性检查只对 admin 开放 —— 它会全库扫描并清理孤儿文件，
