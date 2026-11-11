@@ -536,7 +536,8 @@ const summary = computed(() =>
   flex-shrink: 0;
   flex-direction: column;
   gap: 8px;
-  padding: 0 12px 12px;
+  // 20261111-chenweihua：左右内边距归零，让「新建/上传」两张按钮与下方目录树左右对齐
+  padding: 0 0 12px;
 }
 
 // Naive NButton 无 suffix 插槽，下拉箭头只能作内联图标跟在文案后，需留左边距
