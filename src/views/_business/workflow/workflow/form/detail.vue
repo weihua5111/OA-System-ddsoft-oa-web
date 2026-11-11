@@ -1559,7 +1559,42 @@ function buildPrintHtml(): string {
   content.removeAttribute('style');
   // 去掉空区块与意见输入区
   pruneEmptyPrintBlocks(content);
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">${styleHtml}<style>${PRINT_PAGE_CSS}</style></head><body>${content.outerHTML}</body></html>`;
+  // 20261111-chenweihua：naive-ui 的主题变量（--n-*）是挂在详情页外层容器上的内联样式，
+  // 只克隆 .wf-detail-wrap 会把这些变量丢掉，卡片背景/边框/圆角全部失效，看起来就不是卡片式布局了。
+  // 这里把祖先节点上的 CSS 变量全部搬到打印文档的 body 上；按"外层→内层"顺序声明，内层覆盖外层。
+  const cssVars = collectAncestorCssVars(source);
+  const bodyStyle = cssVars.length > 0 ? ` style="${cssVars.join(';')}"` : '';
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${styleHtml}<style>${PRINT_PAGE_CSS}</style></head><body${bodyStyle}>${content.outerHTML}</body></html>`;
+}
+
+/**
+ * 收集节点及其所有祖先上的 CSS 自定义属性（--xxx）。
+ *
+ * 20261111-chenweihua：naive-ui 的 NConfigProvider 会把主题变量写成内联 style，
+ * 克隆局部 DOM 时这些变量不会跟着走，导致打印页丢失卡片样式。返回值按
+ * "最外层 → 最内层"排列，同名变量内层生效（CSS 后声明覆盖前声明）。
+ */
+function collectAncestorCssVars(el: HTMLElement): string[] {
+  const chain: string[] = [];
+  let node: HTMLElement | null = el;
+  while (node) {
+    const style = node.getAttribute('style');
+    if (style) {
+      const own: string[] = [];
+      style.split(';').forEach(decl => {
+        const idx = decl.indexOf(':');
+        if (idx <= 0) return;
+        const name = decl.slice(0, idx).trim();
+        // 只搬 CSS 变量，普通样式（width/height/overflow 等）会干扰打印布局
+        if (name.startsWith('--')) {
+          own.push(`${name}:${decl.slice(idx + 1).trim()}`);
+        }
+      });
+      if (own.length > 0) chain.unshift(own.join(';'));
+    }
+    node = node.parentElement;
+  }
+  return chain;
 }
 
 /**
@@ -4869,7 +4904,7 @@ function onFoldedButtonSelect(key: string) {
       preset="card"
       title="打印预览"
       class="wf-print-preview-modal"
-      style="width: 96vw; max-width: 96vw"
+      style="width: 100vw; max-width: 100vw; height: 100vh; margin: 0; border-radius: 0"
       :mask-closable="true"
       @update:show="(v: boolean) => (printPreviewVisible = v)"
     >
@@ -5307,8 +5342,9 @@ function onFoldedButtonSelect(key: string) {
 .wf-print-preview iframe {
   display: block;
   width: 100%;
-  /* 20261111-chenweihua：全屏弹窗下的预览区高度（保留页脚按钮空间） */
-  height: 78vh;
+  /* 20261111-chenweihua：全屏弹窗下的预览区高度（扣掉弹窗标题栏与页脚按钮） */
+  height: calc(100vh - 180px);
+  min-height: 360px;
   border: 0;
   background: #ffffff;
 }
