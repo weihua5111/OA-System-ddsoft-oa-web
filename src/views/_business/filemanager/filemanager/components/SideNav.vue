@@ -208,6 +208,11 @@ interface FolderNavRow {
    */
   depth: number;
   hasChildren: boolean;
+  /**
+   * 该目录连同其所有子孙目录的文件总数（0 表示整棵子树没有任何文件）。
+   * 由后端给出的「直属文件数」在前端递归累加得到，见 subtreeFileCounts。
+   */
+  fileCount: number;
   /** 根 → 当前目录的链路 */
   path: Array<{ id: number; name: string }>;
 }
@@ -242,6 +247,45 @@ const folderIndex = computed(() => {
 /** 根下有目录才给箭头，避免「全部文件」挂着一个点了没反应的折叠符 */
 const hasRootFolders = computed(() => folderIndex.value.children.has(ROOT_KEY));
 
+/**
+ * 每个目录的「递归文件数」：自身直属文件数 + 所有子孙目录的文件数。
+ *
+ * <p>后端 /fe/file-manager/folders 只返回每个目录的直属文件数 fileCount（folder/dir 不算文件），
+ * 递归累加放在前端做：构树已经拿到父→子索引，顺着同一份索引后序求和即可，
+ * 每个目录只进入一次（结果缓存在 totals 里），整体 O(目录数)，不随层数变慢。</p>
+ *
+ * <p>环状脏数据（A 的父是 B、B 的父是 A）由 guard 兜底，与 folderRows 的 MAX_DEPTH 同口径。</p>
+ */
+const subtreeFileCounts = computed(() => {
+  const totals = new Map<string, number>();
+  /** 直属文件数（后端已过滤 folder/dir）：只存 >0 的，省掉大量空目录的 Map 项 */
+  const directCounts = new Map<string, number>();
+  (props.folders ?? []).forEach(folder => {
+    if (folder.id === null || folder.id === undefined) return;
+    const count = folder.fileCount ?? 0;
+    if (count > 0) directCounts.set(String(folder.id), count);
+  });
+  const { children } = folderIndex.value;
+  const sumOf = (key: string, guard: number): number => {
+    const cached = totals.get(key);
+    if (cached !== undefined) return cached;
+    if (guard > MAX_DEPTH) return 0;
+    let total = directCounts.get(key) ?? 0;
+    (children.get(key) ?? []).forEach(child => {
+      total += sumOf(String(child.id), guard + 1);
+    });
+    totals.set(key, total);
+    return total;
+  };
+  // folderRows 只渲染「根可达」的目录，但这里对全量目录求一遍：
+  // 父目录不可见时子目录挂在孤立父键下，仍能自成一棵子树，不依赖渲染路径
+  (props.folders ?? []).forEach(folder => {
+    if (folder.id === null || folder.id === undefined) return;
+    sumOf(String(folder.id), 1);
+  });
+  return totals;
+});
+
 /** 深度优先拍平，只产出展开链上的可见行 */
 const folderRows = computed<FolderNavRow[]>(() => {
   const rows: FolderNavRow[] = [];
@@ -255,8 +299,10 @@ const folderRows = computed<FolderNavRow[]>(() => {
         key,
         label: name,
         depth,
-        // 用真值判断而不是 Boolean(x) && x.length —— 后者 TS 不认，会当成可能 undefined
-        hasChildren: Boolean(subList) && subList.length > 0,
+        // 用可选链取长度：既不需要类型收窄，也不会被 pre-commit 的 eslint(no-implicit-coercion)
+        // 把 !!subList 自动改写成 Boolean(subList) —— 后者不触发收窄，subList.length 会报 TS18048
+        hasChildren: (subList?.length ?? 0) > 0,
+        fileCount: subtreeFileCounts.value.get(key) ?? 0,
         path: [...path, { id: folder.id, name }]
       };
       rows.push(row);
@@ -354,6 +400,14 @@ function formatSize(bytes: number) {
 function displayLabel(item: NavItem): string {
   const count = item.count ?? props.counts[item.key] ?? 0;
   return count > 0 ? `${item.label}(${count})` : item.label;
+}
+
+/**
+ * 目录行名称：整棵子树（自身 + 所有子孙目录）有文件才追加「(N)」。
+ * 与入口计数同一口径 —— 空目录写「(0)」既占位又没有信息量，直接不显示。
+ */
+function folderLabel(row: FolderNavRow): string {
+  return row.fileCount > 0 ? `${row.label}(${row.fileCount})` : row.label;
 }
 
 // 后端暂无容量接口，底部先展示当前视图的统计，避免给出无法核实的配额数字
@@ -491,7 +545,7 @@ const summary = computed(() =>
               >
                 <path :d="NAV_ICONS.folder" />
               </svg>
-              <span class="sidenav-label" :title="row.label">{{ row.label }}</span>
+              <span class="sidenav-label" :title="folderLabel(row)">{{ folderLabel(row) }}</span>
             </button>
           </template>
 

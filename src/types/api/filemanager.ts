@@ -41,6 +41,8 @@ export interface FileListItem {
   fileParentPath?: string | null;
   versionNum?: number | null;
   fileNum?: string;
+  /** 仅目录列表接口返回：直属本目录的文件数（不含子目录），其余接口为空 */
+  fileCount?: number;
   libraryFlag?: string;
   libraryId?: number | null;
   description?: string;
@@ -54,9 +56,14 @@ export interface FileListItem {
   updateTime?: string;
 }
 
-/** 文件夹列表项：文件列表项的子集，语义上只取目录相关字段 */
+/**
+ * 文件夹列表项：文件列表项的子集，语义上只取目录相关字段。
+ *
+ * fileCount 只统计「直属本目录」的文件数（不含子目录），由后端 selectAllFolders
+ * 聚合出来；侧栏要展示的「含所有子孙目录」的总数由前端在构树时递归累加。
+ */
 export type FolderItem = Pick<FileListItem, 'id' | 'fileName' | 'fileParentId' | 'fileFloor'> &
-  Partial<Pick<FileListItem, 'fileType' | 'createTime'>>;
+  Partial<Pick<FileListItem, 'fileType' | 'createTime' | 'fileCount'>>;
 
 /** 权限位：后端以 '0' / '1' 字符串存储，不是布尔 */
 export type AuthFlag = '0' | '1';
