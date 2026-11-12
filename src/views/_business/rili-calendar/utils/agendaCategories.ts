@@ -8,10 +8,12 @@
  * 依赖：workflow/tableFlowData、collab-task、project、contract、okr、info/article、system/notice
  * 被依赖：components/CalendarAgendaView.vue（展示）、index.vue（装配）
  * 约束：
- *  1. 任何一个数据源失败都不影响其它分类：用 Promise.allSettled 并发拉取，
+ *  1. 任何一个数据源失败都不影响其它分类：每个数据源一条独立链路自取自落，
  *     失败只把该类清空并记录提示，不抛到页面；
  *  2. 各模块时间字段不统一，过滤逻辑集中在 isInMonth，避免每个分类各写一套；
- *  3. 列表统一成 AgendaCategoryItem，组件层不感知各模块原始结构。
+ *  3. 列表统一成 AgendaCategoryItem，组件层不感知各模块原始结构；
+ *  4. 20261112-chenweihua：数据源「回来一个就上屏一个」，不再等七类全齐才赋值。
+ *     理由见 reload 内部注释；调用方按 categoryPending(key) 决定该类是否显示加载态。
  */
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
@@ -46,6 +48,12 @@ export interface AgendaCategoryItem {
   url?: string;
   /** 流程分类专用：待办 / 已办 */
   flowTab?: AgendaFlowTab;
+  /**
+   * 流程分类专用：紧急程度，只有「紧急 / 非常紧急」才赋值。
+   * 20261112-chenweihua-「一般」保持 undefined 不出标签：列表里绝大多数条目都是一般，
+   * 全部打上灰标签只会让标签失去提醒作用（与工作台待办列表同口径）。
+   */
+  urgency?: 'urgent' | 'very_urgent';
 }
 
 /** 分段器分类元信息（含计数） */
@@ -128,6 +136,14 @@ const COLORS = {
   notice: '#e6a23c'
 } as const;
 
+/** 单个数据源失败时的统一提示（其余分类照常展示已到手的数据） */
+const PARTIAL_ERROR_TEXT = '部分分类数据加载失败，已展示其余可用数据';
+
+/** 全部分类的在途计数归零 */
+function emptyPendingCounts(): Record<AgendaCategoryKey, number> {
+  return { flow: 0, task: 0, project: 0, contract: 0, schedule: 0, okr: 0, info: 0, notice: 0 };
+}
+
 /**
  * 聚合各分类当月数据。
  * @param month 当前展示月份（列表视图跟随日历月份）
@@ -136,8 +152,13 @@ const COLORS = {
 export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
   /** 未传 enabled 时始终启用 */
   const enabledRef = enabled ?? ref(true);
-  const loading = ref(false);
   const error = ref('');
+  /**
+   * 各分类在途的数据源条数（>0 即该类还没全部回来）。
+   * 用计数而不是布尔：流程有「待办 + 已办」两条独立请求，
+   * 两条都落地才算就绪，任意一条先回来时另一条仍在途。
+   */
+  const pendingCounts = ref<Record<AgendaCategoryKey, number>>(emptyPendingCounts());
   const flowTodoItems = ref<AgendaCategoryItem[]>([]);
   const flowDoneItems = ref<AgendaCategoryItem[]>([]);
   const taskItems = ref<AgendaCategoryItem[]>([]);
@@ -151,43 +172,49 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
   let requestSeq = 0;
 
   /**
-   * 流程：待办 + 已办（不做月份过滤）
+   * 流程条目转换：后端审批列表结构 → 分段器条目
    *
    * 20261107-chenweihua-修复：原先直接调 `/workflow/task/todo|done` 且未带 userId，
    * PostgreSQL 下后端按 "WHERE user_id = NULL" 查询会返回空集，导致明明有一个待办却显示 0。
    * 改用审批列表页同源的 fetchTodoList / fetchDoneList（内部带 userId 并完成字段适配）；
-   * 同时去掉「当前月」过滤 —— 待办是待处理队列，历史遗留的待办也必须可见。
+   * 同时不做「当前月」过滤 —— 待办是待处理队列，历史遗留的待办也必须可见。
+   *
+   * 20261112-chenweihua：条目转换补充两处改动——
+   * 1. 带上紧急程度标签（只透出「紧急 / 非常紧急」），样式与工作台待办列表一致；
+   * 2. 跳转目标由「流程表单详情页」改为「审批中心对应 Tab」，并带 ?focus= 让列表
+   *    自动翻页定位到这一行。
+   *    原因：日历流程分类本来就是审批中心 fetchTodoList / fetchDoneList 的同一份数据，
+   *    用户点这里的条目是想「处理它」，落到审批列表能顺手看到同批待办，
+   *    比直接进某一个表单更符合「待办队列」的心智；行 id 两边同源（id = taskId || instId），
+   *    所以 focus 可以直接用 task.id，不需要额外的映射。
+   *    审批页的 Tab 名与这里的 flowTab 取值完全一致（todo / done），无需再映射。
    */
-  async function loadFlow() {
-    const toItem = (task: FlowApprovalData, flowTab: AgendaFlowTab): AgendaCategoryItem => {
-      const instanceId = task.instanceId || '';
-      const definitionId = task.definitionId || task.procId || '';
-      const query = new URLSearchParams({
-        instanceId,
-        procId: definitionId,
-        stepId: task.stepId || '',
-        taskId: task.taskId || ''
-      });
-      query.set('view', 'true');
-      return {
-        id: `${flowTab}-${task.taskId || task.id}`,
-        title: task.title || task.businessTitle || '流程实例',
-        // 流程名与业务标题重复时不重复展示
-        meta: [task.businessTitle !== task.title ? task.businessTitle : '', task.stepName || task.currentStepName]
-          .filter(Boolean)
-          .join(' · '),
-        time: fmtTime(task.startdate || task.createTime),
-        color: COLORS.flow,
-        // 与日程列表里流程条的跳转保持同一路径
-        url: `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`,
-        flowTab
-      };
-    };
-    const [todo, done] = await Promise.all([fetchTodoList(), fetchDoneList()]);
+  function flowItemOf(task: FlowApprovalData, flowTab: AgendaFlowTab): AgendaCategoryItem {
+    const urgency = task.urgency === 'urgent' || task.urgency === 'very_urgent' ? task.urgency : undefined;
+    const query = new URLSearchParams({ tab: flowTab, focus: String(task.id ?? '') });
     return {
-      todo: todo.map(item => toItem(item, 'todo')),
-      done: done.map(item => toItem(item, 'done'))
+      id: `${flowTab}-${task.taskId || task.id}`,
+      title: task.title || task.businessTitle || '流程实例',
+      // 流程名与业务标题重复时不重复展示
+      meta: [task.businessTitle !== task.title ? task.businessTitle : '', task.stepName || task.currentStepName]
+        .filter(Boolean)
+        .join(' · '),
+      time: fmtTime(task.startdate || task.createTime),
+      color: COLORS.flow,
+      url: `/workflow/workflow/approval?${query}`,
+      flowTab,
+      urgency
     };
+  }
+
+  /** 流程「待办」条目（默认二级页签，与已办分开发请求、各自落地） */
+  async function loadFlowTodo(): Promise<AgendaCategoryItem[]> {
+    return (await fetchTodoList()).map(task => flowItemOf(task, 'todo'));
+  }
+
+  /** 流程「已办」条目 */
+  async function loadFlowDone(): Promise<AgendaCategoryItem[]> {
+    return (await fetchDoneList()).map(task => flowItemOf(task, 'done'));
   }
 
   /** 任务当月：计划开始/结束、创建或本月有变更的任一命中当月（数据源与任务看板同一接口） */
@@ -308,42 +335,67 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
       }));
   }
 
-  /** 重新聚合当月数据；单个分类失败只清空该类，不影响其它分类 */
-  async function reload() {
-    // 非列表视图不拉数据（切换月份也只是日历翻页，不该顺带打 7 个接口）
+  /**
+   * 重新聚合各分类数据：一个数据源回来就上屏一个，失败只影响它自己。
+   *
+   * 20261112-chenweihua-改为渐进落地（原先是 Promise.allSettled 等七类全齐才赋值）：
+   * 实测后端 todo/done/任务/项目/合同/目标/信息/消息 各自只有 17~173ms，合计约 800ms，
+   * 但九发请求在浏览器侧被摊开了 8 秒才陆续到达 —— 同源 HTTP/1.1 只有 6 条连接，
+   * 页面常驻的 SSE 与企微 IM WebSocket 还要各长期占用一条，请求实际是分批串行的。
+   * 只要还等全齐，落地时间就等于最慢那一发（合同/目标/公告），
+   * 已经拿到手的流程也会被一起压在「加载中」后面 —— 这正是「流程特别慢」的成因。
+   * 现在每条链路自取自落，分类的加载态由 categoryPending 单独判定。
+   */
+  function reload() {
+    // 非列表视图不拉数据（切换月份也只是日历翻页，不该顺带打 8 个接口）
     if (!month.value || !enabledRef.value) return;
     const seq = requestSeq + 1;
     requestSeq = seq;
-    loading.value = true;
-    error.value = '';
     const monthDate = month.value;
-    const results = await Promise.allSettled([
-      loadFlow(),
-      loadTasks(monthDate),
-      loadProjects(monthDate),
-      loadContracts(),
-      loadOkr(monthDate),
-      loadInfo(monthDate),
-      loadNotice(monthDate)
-    ]);
-    // 期间又翻了一次月或重进了列表视图：本次结果已不是最新，丢弃，避免旧数据覆盖新月份
-    if (seq !== requestSeq) return;
+    error.value = '';
+    // 翻月/重进列表视图：先清掉上一轮的数据与计数，避免旧月份结果被当成新结果展示
+    flowTodoItems.value = [];
+    flowDoneItems.value = [];
+    taskItems.value = [];
+    projectItems.value = [];
+    contractItems.value = [];
+    okrItems.value = [];
+    infoItems.value = [];
+    noticeItems.value = [];
+    pendingCounts.value = emptyPendingCounts();
 
-    const [flow, tasks, projects, contracts, okr, info, notice] = results;
-    flowTodoItems.value = flow.status === 'fulfilled' ? flow.value.todo : [];
-    flowDoneItems.value = flow.status === 'fulfilled' ? flow.value.done : [];
-    taskItems.value = tasks.status === 'fulfilled' ? tasks.value : [];
-    projectItems.value = projects.status === 'fulfilled' ? projects.value : [];
-    contractItems.value = contracts.status === 'fulfilled' ? contracts.value : [];
-    okrItems.value = okr.status === 'fulfilled' ? okr.value : [];
-    infoItems.value = info.status === 'fulfilled' ? info.value : [];
-    noticeItems.value = notice.status === 'fulfilled' ? notice.value : [];
+    /**
+     * 派发一条数据源：回来就写自己的 ref，失败只记提示、不连累其它分类。
+     * 用 seq 兜底——翻月后仍在途的旧请求回来时不能覆盖新一轮的数据。
+     */
+    const run = (
+      key: AgendaCategoryKey,
+      target: Ref<AgendaCategoryItem[]>,
+      job: () => Promise<AgendaCategoryItem[]>
+    ) => {
+      pendingCounts.value[key] += 1;
+      job()
+        .then(value => {
+          if (seq === requestSeq) target.value = value;
+        })
+        .catch(() => {
+          if (seq === requestSeq) error.value = PARTIAL_ERROR_TEXT;
+        })
+        .finally(() => {
+          if (seq === requestSeq) pendingCounts.value[key] -= 1;
+        });
+    };
 
-    // 任一分类失败都提示，但保留其余分类已加载的数据
-    if (results.some(result => result.status === 'rejected')) {
-      error.value = '部分分类数据加载失败，已展示其余可用数据';
-    }
-    loading.value = false;
+    // 流程是默认页签且要两发请求，先入队让它抢到最早空闲的连接；
+    // 其余分类紧跟着入队即可，浏览器按 FIFO 分配连接，不需要串行等待流程返回。
+    run('flow', flowTodoItems, loadFlowTodo);
+    run('flow', flowDoneItems, loadFlowDone);
+    run('task', taskItems, () => loadTasks(monthDate));
+    run('project', projectItems, () => loadProjects(monthDate));
+    run('contract', contractItems, loadContracts);
+    run('okr', okrItems, () => loadOkr(monthDate));
+    run('info', infoItems, () => loadInfo(monthDate));
+    run('notice', noticeItems, () => loadNotice(monthDate));
   }
 
   // 月份变化或首次进入列表视图时重取；immediate 让进入列表视图即有数据
@@ -378,6 +430,15 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
     return map[key];
   }
 
+  /**
+   * 指定分类是否还有在途的数据源。
+   * 渐进上屏后不能再用一个整页 loading：已回来的分类先展示，未回来的各自转自己的加载态。
+   * 调用方需同时判断「当前分类是否已有可见条目」，有数据就直接渲染，别把已到手的挡住。
+   */
+  function categoryPending(key: AgendaCategoryKey): boolean {
+    return pendingCounts.value[key] > 0;
+  }
+
   /** 流程二级页签计数 */
   const flowCounts = computed(() => ({
     todo: flowTodoItems.value.length,
@@ -385,11 +446,11 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
   }));
 
   return {
-    loading,
     error,
     flowCounts,
     categoryMetas,
     categoryItems,
+    categoryPending,
     reload
   };
 }

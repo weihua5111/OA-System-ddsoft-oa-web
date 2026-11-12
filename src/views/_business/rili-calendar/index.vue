@@ -200,11 +200,11 @@ const agendaItems = computed(() =>
  */
 const agendaViewActive = computed(() => viewMode.value === 'agenda');
 const {
-  loading: categoryLoading,
   error: categoryError,
   flowCounts,
   categoryMetas,
   categoryItems,
+  categoryPending,
   reload: reloadAgendaCategories
 } = useAgendaCategories(viewMonth, agendaViewActive);
 
@@ -214,9 +214,17 @@ const activeCategory = ref<AgendaCategoryKey>('schedule');
 const flowTab = ref<AgendaFlowTab>('todo');
 
 /**
+ * 当前分类是否仍有在途数据源。
+ * 20261112-chenweihua：各分类改为回来一个上屏一个，整页 loading 换成按分类判定，
+ * 组件侧再结合「已有可见条目」决定是继续转圈还是直接渲染（详见 CalendarAgendaView）。
+ */
+const categoryLoading = computed(() => categoryPending(activeCategory.value));
+
+/**
  * 点分类列表条目：一律在新窗口打开，不覆盖当前日历页
  * （日历是全局导航入口，留在原窗口便于继续切换其它分类）。
- * 流程进表单详情，任务/项目/合同/目标/信息进各自详情页；
+ * 20261112-chenweihua-「流程」分类改跳审批中心对应 Tab（带 ?focus= 自动定位该行），
+ * 不再是流程表单详情；任务/项目/合同/目标/信息仍进各自详情页，
  * 「消息」后端暂无详情页，仍打开公告管理页。
  */
 function handleSelectCategoryItem(item: AgendaCategoryItem) {
@@ -370,8 +378,9 @@ function handleCreate(item: CreateMenuItem) {
 }
 
 /** 目标新建成功后：列表视图的「目标」分类要能立刻看到新条目（非列表视图时 reload 自己会跳过） */
-async function handleObjectiveSaved() {
-  await reloadAgendaCategories();
+function handleObjectiveSaved() {
+  // reload 已改成「派发即返回、各数据源回来各自上屏」，这里不再需要 await
+  reloadAgendaCategories();
 }
 
 /**

@@ -38,7 +38,7 @@ interface Props {
   activeCategory?: AgendaCategoryKey;
   /** 当前分类的条目（流程分类同时含待办+已办，由 flowTab 过滤） */
   categoryItems?: AgendaCategoryItem[];
-  /** 分类数据是否加载中 */
+  /** 该分类是否仍有在途数据源（有可见条目时不再拦截渲染，见 showCategoryLoading） */
   categoryLoading?: boolean;
   /** 分类数据加载失败文案 */
   categoryError?: string;
@@ -84,6 +84,14 @@ const visibleCategoryItems = computed(() =>
     ? props.categoryItems.filter(item => item.flowTab === props.flowTab)
     : props.categoryItems
 );
+
+/**
+ * 分类列表的加载态。
+ * 20261112-chenweihua：只有「仍在加载且一条都还没到手」才整块转圈。
+ * 各分类已改为回来一个上屏一个，迟到的数据源会直接追加进列表，
+ * 不该再把已经拿到的条目重新藏回 loading 后面。
+ */
+const showCategoryLoading = computed(() => props.categoryLoading && visibleCategoryItems.value.length === 0);
 
 /** 分类条目的左侧色条样式 */
 function categoryItemStyle(item: AgendaCategoryItem) {
@@ -188,7 +196,7 @@ function itemStyle(item: CalendarItem) {
 
     <!-- 非「日程」分类：统一走简洁卡片列表 -->
     <template v-if="activeCategory !== 'schedule'">
-      <div v-if="categoryLoading" class="calendar-agenda-state">{{ $t('calendar.loading') }}</div>
+      <div v-if="showCategoryLoading" class="calendar-agenda-state">{{ $t('calendar.loading') }}</div>
       <template v-else>
         <!-- 某个数据源失败时提示，但已加载的分类照常展示 -->
         <div v-if="categoryError" class="calendar-agenda-warn">{{ categoryError }}</div>
@@ -206,6 +214,18 @@ function itemStyle(item: CalendarItem) {
             </div>
             <span class="calendar-agenda-bar" />
             <div class="calendar-agenda-body">
+              <!--
+ 20261112-chenweihua-紧急程度前置标签：档位由数据层决定，只有「紧急 / 非常紧急」才带值，
+                     「一般」不渲染（避免满屏灰标签把提醒作用冲淡）。
+                     文案与配色完全复刻工作台待办列表的 .urgent-tag（橙 #f0a020 / 红 #ff4d4f）。
+-->
+              <span
+                v-if="item.urgency"
+                class="calendar-agenda-urgent"
+                :class="item.urgency === 'very_urgent' ? 'is-very-urgent' : 'is-urgent'"
+              >
+                {{ item.urgency === 'very_urgent' ? $t('wecom.veryUrgentTag') : $t('wecom.urgentTag') }}
+              </span>
               <div class="calendar-agenda-title">{{ item.title }}</div>
               <div v-if="item.meta" class="calendar-agenda-meta">{{ item.meta }}</div>
             </div>
@@ -374,9 +394,15 @@ function itemStyle(item: CalendarItem) {
   border-bottom-color: var(--rili-primary);
 }
 
-/* 分类列表没有「天」分组，条目间距按常规卡片列表收紧 */
-.calendar-agenda-category-list {
-  gap: 2px;
+/*
+ * 分类列表没有「天」分组，条目间距为 0（行与行的断句交给下面的发丝分隔线）。
+ * 20261112-chenweihua-选择器必须写成 .calendar-agenda-list.calendar-agenda-category-list：
+ * 同元素上两个单类选择器权重相同，谁在文件里靠后谁赢，而本块的 gap 覆盖规则原先写在
+ * .calendar-agenda-list { gap: 20px }（文末）之前，实际一直是 20px 生效、2px 从未生效过——
+ * 这正是「行间距偏大」的直接原因，加一个类把权重提到 (0,2,0) 才是真的覆盖。
+ */
+.calendar-agenda-list.calendar-agenda-category-list {
+  gap: 0;
 }
 
 .calendar-agenda-state {
@@ -481,23 +507,39 @@ function itemStyle(item: CalendarItem) {
 .calendar-agenda-items {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   margin-top: 6px;
 }
 
+/*
+ * 20261112-chenweihua-行样式由「白卡片 + 缝隙」改为「透明行 + 发丝分隔线 + 悬停高亮」
+ * （用户确认的方案，备选是斑马线；列表条目本身已带左侧色条，再叠深浅底色会三种颜色打架，
+ *  所以只加一条极淡的横线断句 + 悬停反馈）。
+ * 原实现每行底色是 --rili-bg-elevated（浅色 #fff），而列表所在页面底色 --rili-bg-page
+ * 浅色同样取 container 白，卡片底等于没底，行与行只能靠缝隙勉强分开，看上去就是「一片纯白」。
+ * 分隔线取日历自有的 --rili-line-5（亮 rgba(0,20,92,.08) / 暗 rgba(255,255,255,.14)），
+ * 不能用 --rili-border —— 那是 2px 的宽度变量，不是颜色。
+ * 悬停底改 --rili-bg-fill：原 --rili-bg-cell-hover 浅色是 #fbfcff，在白底上几乎看不出差别；
+ * #f7f8fb（暗色 #242424，比 28,28,28 的页面底亮一档）两种主题下都能看清压在哪一行。
+ * 行内上下内边距同时从 10px 收到 8px，去掉缝隙后整行密度才是真正「紧一点」。
+ */
 .calendar-agenda-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   cursor: pointer;
-  background: var(--rili-bg-elevated);
-  border-radius: 4px;
+  border-bottom: 1px solid var(--rili-line-5);
   transition: background-color 0.15s ease;
 }
 
 .calendar-agenda-item:hover {
-  background: var(--rili-bg-cell-hover);
+  background: var(--rili-bg-fill);
+}
+
+/* 每个列表的末行不画线：分类列表到此结束，日程分组则由下一个日期组头断句 */
+.calendar-agenda-item:last-child {
+  border-bottom: none;
 }
 
 /*
@@ -547,6 +589,29 @@ function itemStyle(item: CalendarItem) {
   gap: 8px;
   flex: 1;
   min-width: 0;
+}
+
+/*
+ * 20261112-chenweihua-紧急程度标签：尺寸与配色完全照搬工作台待办列表的 .urgent-tag，
+ * 保证「同一个流程在两个入口看到同一个紧急标记」，不引入第三套视觉语言。
+ * 颜色写死实色：日历主题令牌里没有预警/危险色，工作台同样是实色，两端保持一致。
+ * flex-shrink: 0 必需——.calendar-agenda-body 是 baseline 横向 flex，长标题会把标签压扁。
+ */
+.calendar-agenda-urgent {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  border-radius: 4px;
+}
+
+.calendar-agenda-urgent.is-urgent {
+  background: #f0a020;
+}
+
+.calendar-agenda-urgent.is-very-urgent {
+  background: #ff4d4f;
 }
 
 .calendar-agenda-title {

@@ -44,7 +44,8 @@ const emit = defineEmits<{
 /**
  * 统一条目按天切片后的结果：日期 → 该天的片段
  *
- * 跨天条目会被切开：起始当天显示「时间 + 标题」，中间与结束当天只显示延续条。
+ * 跨天条目会被切开：起始当天显示「时间 + 标题」，中间与结束当天同样显示标题，
+ * 只是用缩进的延续条区分（不再留空标题，否则格子里一片空色条、浮层里却有名字）。
  */
 const segmentsByDay = computed(() => buildItemSegments(props.items));
 
@@ -52,19 +53,26 @@ const segmentsByDay = computed(() => buildItemSegments(props.items));
  * 月格条目「折叠 + 更多」的几何常量，必须与 <style> 里的值保持一致。
  * 之前 .flow-chip 没禁 flex 压缩，格子里的几十条延续条被挤成密集细条纹，
  * 标题互相重叠、间距全丢（8/9/10/今天最明显），所以这里显式固定行高。
+ *
+ * 6 行（5 条 + 「更多」）用 flex 等分日程区高度：最小行高 15px、间距 2px，
+ * 容量按 17px/行估算；实际渲染时 .is-overflow 让 6 行一起 grow 铺满，
+ * 行高随格子高度自适应（102.5px 日程区约 15.4px/行，125px 约 19px/行）。
+ * 不写死像素：缩放 / DPR 让 clientHeight 变化时 flex 依然贴合，不会裁掉「更多」。
  */
-const CHIP_HEIGHT = 20;
-const CHIP_GAP = 3;
+const CHIP_HEIGHT = 15;
+const CHIP_GAP = 2;
 /** 一整行的占位 = 行高 + 行间距 */
 const CHIP_ROW = CHIP_HEIGHT + CHIP_GAP;
+/** 固定先显示 5 条，第 6 行留给「更多」 */
+const VISIBLE_ROWS = 5;
 
 /**
  * 网格容器：42 格等高，量它的高度即可推出每格可容行数。
  * 绑定到容器而不是某个格子 —— 翻月时格子会整体重建，绑格子会让观察目标失效。
  */
 const bodyRef = ref<HTMLElement | null>(null);
-/** 每格最多能完整显示几行（含预留给「更多」的那一行） */
-const capacity = ref(4);
+/** 每格最多能完整显示几行（含预留给「更多」的那一行）；初值按标准 6 行，避免首帧少显示一条 */
+const capacity = ref(VISIBLE_ROWS + 1);
 let bodyObserver: ResizeObserver | null = null;
 
 /** 量日程区高度 → 可容纳的完整行数 */
@@ -88,24 +96,27 @@ interface DayView {
 /**
  * 按日期准备好「可见行 / 折叠数」。
  *
- * 带文字的条目（起始天、全天）优先排前，纯跨天延续条排后 —— 延续条没有标题，
- * 若按时间顺序原样铺开，8/9/10/今天这种跨天流程多的格子会被一堆空色条占满，
- * 真正要看的标题反而被挤到裁切区。
+ * 首日（带时间）与全天条目信息最完整，优先排前；跨天延续条排后。
+ * 延续条现在也显示标题，所以排到后面也不会出现「有颜色没名字」的空条。
+ * 格子和「更多」浮层共用同一份 ordered，顺序与标题完全一致。
  */
 const dayViews = computed(() => {
   const cap = capacity.value;
+  // 目标「5 条 + 1 行更多」共 6 行；格子比这还矮时按实际容量降级，避免溢出被裁
+  const maxVisible = Math.min(VISIBLE_ROWS, Math.max(0, cap - 1));
   const views = new Map<string, DayView>();
   for (const cell of props.cells) {
     const all = segmentsByDay.value.get(cell.iso) ?? [];
     const named: CalendarItemSegment[] = [];
     const continuation: CalendarItemSegment[] = [];
     for (const segment of all) {
-      if (segmentTitle(segment) || segmentTime(segment)) named.push(segment);
+      // 不用标题判断分组：延续条现在也有标题，否则会全部落进 named、排序失效
+      if (segment.isFirstDay || segment.item.allDay) named.push(segment);
       else continuation.push(segment);
     }
     const ordered = [...named, ...continuation];
-    // 有溢出时留最后一行给「更多」
-    const limit = ordered.length > cap ? Math.max(0, cap - 1) : ordered.length;
+    // 超过 5 条就把余下的收进「更多」，第 6 行显示折叠入口
+    const limit = ordered.length > maxVisible ? maxVisible : ordered.length;
     views.set(cell.iso, {
       visible: ordered.slice(0, limit),
       all: ordered,
@@ -209,9 +220,13 @@ function segmentTime(segment: CalendarItemSegment): string {
   return segment.isFirstDay ? formatMinute(segment.startMinute) : '';
 }
 
-/** 片段的标题（跨天时只在该条目的第一天显示，后续天显示空标题的延续条） */
+/**
+ * 片段的标题：每天都显示完整标题，与「更多」浮层保持一致。
+ * 之前只在 isFirstDay 显示、后续天留空，导致格子里一片空色条而浮层里明明有名字；
+ * 现在延续条也带标题，首日 / 延续只用时间列与缩进区分。
+ */
 function segmentTitle(segment: CalendarItemSegment): string {
-  return segment.isFirstDay ? segment.item.title : '';
+  return segment.item.title;
 }
 
 /** 条目的颜色变量（个人日程取自身颜色，流程按状态语义色） */
@@ -270,11 +285,15 @@ function dutyClass(cell: CalendarCell) {
             </div>
             <div class="big-calendar-day-lunar" :class="{ holiday: cell.isHoliday }">{{ cell.lunarText }}</div>
           </div>
-          <div :id="`months-${cell.iso}`" class="schedule-list">
+          <!--
+            is-overflow：当天条目超过可见条数（会出现「更多」）时，让 5 条 + 更多共 6 行
+            等分日程区高度，做到「刚好铺满」；条目少的格子不加这个类，保持固定行高不拉伸。
+          -->
+          <div :id="`months-${cell.iso}`" class="schedule-list" :class="{ 'is-overflow': viewOf(cell.iso).hidden > 0 }">
             <!--
-              统一条目色条：跨天条目在每一天各一段，起始当天显示「时间 + 标题」，
-              后续天只显示延续条（标题留空），这样一眼能看出「这件事还没结束」。
-              只渲染 viewOf(...) 里的可见行，超出的收进底部「更多」。
+              统一条目色条：跨天条目在每一天各一段，每天都显示标题；
+              起始当天额外显示时间，后续天用缩进的延续条表示「这件事还没结束」。
+              只渲染 viewOf(...) 里的可见行（5 条），超出的收进第 6 行「更多」。
             -->
             <div
               v-for="segment in viewOf(cell.iso).visible"
@@ -463,8 +482,11 @@ function dutyClass(cell: CalendarCell) {
   position: relative;
   display: flex;
   flex-direction: column;
-  /* 行间距：原来 2px 且条目可被压缩，多的时候糊成一片细条纹 */
-  gap: 3px;
+  /*
+   * 条目已禁止 flex 压缩，2px 足够把独立色块分开；
+   * 6 行（5 条 + 更多）一起等分剩余高度，铺满整格。
+   */
+  gap: 2px;
   /*
    * 占满格子除日期头之外的剩余高度：这样 clientHeight 是稳定的可测值，
    * 容量计算才有意义；同时条目不会被兄弟节点挤压。
@@ -486,8 +508,8 @@ function dutyClass(cell: CalendarCell) {
   position: absolute;
   top: 0;
   left: 4px;
-  height: 22px;
-  line-height: 22px;
+  height: 15px;
+  line-height: 15px;
   padding: 0 6px;
   font-size: 12px;
   color: var(--rili-primary-hover);
@@ -510,11 +532,12 @@ function dutyClass(cell: CalendarCell) {
   gap: 4px;
   /*
    * 禁止被 flex 压缩：月格是 flex column，默认 flex-shrink:1 会把几十条
-   * 20px 的条目压成 2~3px 的细条纹，标题互相重叠、间距全丢。
-   * 固定 20px 后配合上面的容量折叠，每条都和 7 号一样清晰可读。
+   * 条目压成 2~3px 的细条纹，标题互相重叠、间距全丢。
+   * 默认固定 15px；出现「更多」的格子由 .is-overflow 覆盖成可增长，
+   * 6 行等分日程区高度，既铺满又不会把某一行拉成畸形色块。
    */
-  flex: 0 0 20px;
-  height: 20px;
+  flex: 0 0 15px;
+  min-height: 15px;
   min-width: 0;
   padding: 0 6px;
   border-left: 3px solid var(--rili-flow-running);
@@ -522,7 +545,7 @@ function dutyClass(cell: CalendarCell) {
   background-color: var(--rili-flow-running-bg);
   color: var(--rili-flow-running-text);
   font-size: 12px;
-  line-height: 20px;
+  line-height: 15px;
   white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
@@ -547,7 +570,7 @@ function dutyClass(cell: CalendarCell) {
   color: var(--rili-text-1);
 }
 
-/* 跨天实例的后续天：只剩一条延续带，标题留空 */
+/* 跨天实例的后续天：缩进一点表示延续，标题照常显示（不再留空） */
 .flow-chip.is-continuation {
   padding-left: 8px;
 }
@@ -568,11 +591,25 @@ function dutyClass(cell: CalendarCell) {
   text-overflow: ellipsis;
 }
 
-/* 「更多」折叠入口：占一整行，和条目等高，视觉上像一排可点的链接 */
+/*
+ * 出现「更多」的格子：5 条 + 更多共 6 行等分日程区高度。
+ * 用 flex-grow 而不是算死像素，格子高度随屏幕 / 缩放变化时依然精确铺满；
+ * 也不让「更多」一个人吃掉剩余空间（上一版加了 max-height，结果在更高的
+ * 真实格子里底部留白约 20px，看起来就没铺满）。
+ */
+.schedule-list.is-overflow .flow-chip {
+  flex: 1 1 15px;
+}
+
+/*
+ * 「更多」折叠入口：第 6 行，与其它 5 行一起等分高度，文字垂直居中。
+ */
 .schedule-more {
   box-sizing: border-box;
-  flex: 0 0 20px;
-  height: 20px;
+  display: flex;
+  align-items: center;
+  flex: 1 1 15px;
+  min-height: 15px;
   width: 100%;
   padding: 0 6px;
   border: 0;
@@ -580,7 +617,7 @@ function dutyClass(cell: CalendarCell) {
   background-color: var(--rili-bg-fill);
   color: var(--rili-primary-hover);
   font-size: 12px;
-  line-height: 20px;
+  line-height: 15px;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
