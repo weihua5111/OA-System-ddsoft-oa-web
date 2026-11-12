@@ -161,4 +161,10 @@ function getImageUrl(url: string) {
   color: #909399;
   font-size: 14px;
 }
+
+/* 20261112-chenweihua：.desc-text 的 #333 是浅色专用近黑文字，暗色卡片底（容器色）上几乎不可读，
+   这里只追加暗色覆盖，亮色保持原字面量不变。图片渐变遮罩+白字属于"压图浅字"设计，不动。 */
+html.dark .desc-text {
+  color: var(--text-1);
+}
 </style>

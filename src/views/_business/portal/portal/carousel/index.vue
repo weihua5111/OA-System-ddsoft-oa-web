@@ -843,4 +843,28 @@ function resetConfigDrag() {
   cursor: move;
   user-select: none;
 }
+
+/*
+ * 20261112-chenweihua：暗色主题适配（亮色字面量一律保留，只追加 html.dark 覆盖，浅色主题零回归）。
+ * 1) .list-item.active 的 #ecf5ff 是"主题色浅底"，暗色下与卡片浅色正文糊成一片，条目名几乎不可辨；
+ *    改用 --active-bg-color（暗色=半透明主题蓝），并显式给 --text-1，避免继承到深色正文。
+ * 2) #e4e7ed / #dcdfe6 是浅色专用分割线与描边，暗色下会变成刺眼的白线，统一换成 --line-color。
+ * 3) #909399 副标题压在浅蓝底上偏淡，暗色改用 --text-2 提升对比。
+ * 说明：html.dark 权重高于 .list-item:hover，选中项 hover 时仍保持选中底色，符合预期。
+ */
+html.dark .list-header,
+html.dark .section-header,
+html.dark .info-section,
+html.dark .image-item,
+html.dark .image-preview {
+  border-color: var(--line-color);
+}
+html.dark .list-item.active {
+  background: var(--active-bg-color);
+  color: var(--text-1);
+}
+html.dark .item-meta,
+html.dark .info-item label {
+  color: var(--text-2);
+}
 </style>
