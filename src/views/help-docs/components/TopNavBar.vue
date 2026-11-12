@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { topCategories } from '../mock/docs';
+import { NButton, NModal, NSelect } from 'naive-ui';
+import { docList, hotDocs, topCategories } from '../mock/docs';
 
 const router = useRouter();
 const keyword = ref('');
@@ -11,29 +12,35 @@ function search() {
   router.push(`/help-docs/category/all?q=${encodeURIComponent(keyword.value.trim())}`);
 }
 
-// OA blank layout 的 .page-host 锁了 overflow:hidden + 100vh，这里放开让文库页整页滚动
-let lockedEls: HTMLElement[] = [];
-onMounted(() => {
-  document.body.style.overflow = '';
-  document.documentElement.style.overflow = '';
-  const host = document.querySelector('.page-host') as HTMLElement | null;
-  if (host) {
-    lockedEls = [host, host.parentElement as HTMLElement].filter(Boolean) as HTMLElement[];
-    lockedEls.forEach(el => {
-      el.style.overflow = 'visible';
-      el.style.height = 'auto';
-      el.style.maxHeight = 'none';
-    });
-  }
-});
-onBeforeUnmount(() => {
-  lockedEls.forEach(el => {
-    el.style.overflow = '';
-    el.style.height = '';
-    el.style.maxHeight = '';
-  });
-  lockedEls = [];
-});
+/**
+ * 文库配置弹框（顶栏「文库配置」按钮触发）。
+ *
+ * 说明：帮文库目前是纯前端演示页，没有对应的后端配置接口，
+ * 因此这里只维护弹框内的本地选项状态，「保存」关闭弹框即完成交互，
+ * 不伪造请求（接上接口后把 handleSave 换成真实的读写即可）。
+ */
+const showConfig = ref(false);
+
+/** 顶部菜单候选：直接用分类导航的一级分类 */
+const menuOptions = topCategories.map(c => ({ label: c.name, value: c.name }));
+/** 热门文档候选：首页「热门文档」区块的文档池 */
+const hotDocOptions = hotDocs.map(d => ({ label: d.title, value: String(d.id) }));
+/** 常用文档候选：全量文档列表 */
+const commonDocOptions = docList.map(d => ({ label: d.title, value: String(d.id) }));
+
+const topMenu = ref<string | null>(null);
+const hotDoc = ref<string | null>(null);
+const commonDoc = ref<string | null>(null);
+/** 已选 logo 文件名（无后端，不实际上传） */
+const logoName = ref('');
+
+function handleLogoPick(e: Event) {
+  logoName.value = (e.target as HTMLInputElement).files?.[0]?.name ?? '';
+}
+
+function handleSave() {
+  showConfig.value = false;
+}
 </script>
 
 <template>
@@ -55,7 +62,7 @@ onBeforeUnmount(() => {
             @keyup.enter="search"
           />
           <button
-            class="ml-2 h-7 rounded-full bg-[#1e6fff] px-4 text-[13px] text-white font-medium transition-colors hover:bg-[#1a5ce0]"
+            class="h-7 cursor-pointer rounded-full bg-[#1e6fff] px-4 text-[13px] text-white font-medium transition-colors hover:bg-[#1a5ce0]"
             @click="search"
           >
             搜索
@@ -64,9 +71,11 @@ onBeforeUnmount(() => {
       </div>
 
       <button
-        class="h-8 flex items-center justify-self-end gap-1.5 rounded-full px-3 text-[13px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
+        class="h-8 flex cursor-pointer items-center justify-self-end gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
+        @click="showConfig = true"
       >
-        <span class="text-[15px]">⚙</span>
+        <!-- 原为「⚙」文本字符：不同系统/字体会渲染成 emoji 或粗细不一的齿轮。改用项目离线的 lucide 矢量齿轮（SvgIcon 走 currentColor，跟随按钮文字色变化） -->
+        <SvgIcon icon="lucide:settings" class="text-[15px]" />
         文库配置
       </button>
     </div>
@@ -91,5 +100,72 @@ onBeforeUnmount(() => {
         </RouterLink>
       </div>
     </nav>
+
+    <!--
+      文库配置弹框：两列四项，与产品示意图一致
+        左列：选择顶部菜单（下拉）/ 选择热门文档（下拉）
+        右列：选择常用文档（下拉）/ 上传 logo（文件选择）
+      用 NModal(preset=card) 而非自绘遮罩：项目全局已挂 naive-ui 主题，自带遮罩、ESC 关闭、滚动锁定与焦点处理。
+    -->
+    <NModal
+      :show="showConfig"
+      preset="card"
+      title="文库配置"
+      class="max-w-[92vw] w-[640px]"
+      :bordered="false"
+      @update:show="showConfig = $event"
+    >
+      <div class="grid grid-cols-2 gap-x-6 gap-y-5">
+        <div>
+          <div class="mb-2 text-[13px] text-[#4e5969]">选择顶部菜单</div>
+          <NSelect
+            :value="topMenu"
+            :options="menuOptions"
+            placeholder="请选择"
+            clearable
+            @update:value="topMenu = $event"
+          />
+        </div>
+        <div>
+          <div class="mb-2 text-[13px] text-[#4e5969]">选择常用文档</div>
+          <NSelect
+            :value="commonDoc"
+            :options="commonDocOptions"
+            placeholder="请选择"
+            filterable
+            clearable
+            @update:value="commonDoc = $event"
+          />
+        </div>
+        <div>
+          <div class="mb-2 text-[13px] text-[#4e5969]">选择热门文档</div>
+          <NSelect
+            :value="hotDoc"
+            :options="hotDocOptions"
+            placeholder="请选择"
+            filterable
+            clearable
+            @update:value="hotDoc = $event"
+          />
+        </div>
+        <div>
+          <div class="mb-2 text-[13px] text-[#4e5969]">上传logo</div>
+          <!-- label 包裹隐藏 input：点整块虚线区即可选文件，无需 JS 触发点击 -->
+          <label
+            class="h-[34px] flex cursor-pointer items-center gap-2 border border-[#d0d3d9] rounded-md border-dashed px-3 text-[13px] text-[#8a8f99] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
+          >
+            <SvgIcon icon="lucide:cloud-upload" class="text-[16px]" />
+            <span class="truncate">{{ logoName || '上传文件' }}</span>
+            <input type="file" accept="image/*" class="hidden" @change="handleLogoPick" />
+          </label>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-3">
+          <NButton size="small" @click="showConfig = false">取消</NButton>
+          <NButton type="primary" size="small" @click="handleSave">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </header>
 </template>

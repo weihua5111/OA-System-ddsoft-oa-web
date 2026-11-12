@@ -36,7 +36,8 @@ const sortBy = ref<'new' | 'hot'>('new');
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-[#f5f6f8]">
+  <!-- 全屏独立页：页面根接管滚动（详见 index.vue 同类注释），吸顶顶栏才会贴住视口上沿 -->
+  <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[#f5f6f8]">
     <TopNavBar />
     <main class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">

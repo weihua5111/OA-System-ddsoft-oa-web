@@ -2760,6 +2760,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'help-docs',
+    path: '/help-docs',
+    component: 'layout.base$view.help-docs',
+    meta: {
+      title: 'help-docs',
+      i18nKey: 'route.help-docs'
+    }
+  },
+  {
     name: 'hhy',
     path: '/hhy',
     component: 'layout.base',

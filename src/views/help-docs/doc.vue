@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { relatedDocs } from './mock/docs';
 import DocTypeIcon from './components/DocTypeIcon.vue';
@@ -17,23 +17,20 @@ const currentDoc = computed(() => ({
 const collected = ref(false);
 const collapsed = ref(false);
 
-onMounted(() => {
-  document.body.style.overflow = 'hidden';
-});
-onBeforeUnmount(() => {
-  document.body.style.overflow = '';
-});
+// 本页为左右双栏固定高度布局：滚动只发生在正文容器内，页面根用 overflow-hidden 锁死，
+// 因此不需要再改 document.body 的 overflow（全屏独立页下 document 本来就不滚）。
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-[#f5f6f8]">
+  <!-- 全屏独立页（layout.blank）：外层 .page-host 是 h-full + overflow:hidden，页面根同样锁高不滚，双栏在剩余空间内各自滚动 -->
+  <div class="h-full min-h-0 flex flex-col overflow-hidden bg-[#f5f6f8]">
     <TopNavBar />
-    <main class="mx-auto max-w-[1440px] w-full flex-1 overflow-hidden px-6 py-5">
-      <div class="h-[calc(100vh-180px)] flex items-start" :class="collapsed ? 'gap-0' : 'gap-3'">
+    <main class="mx-auto max-w-[1440px] min-h-0 w-full flex-1 overflow-hidden px-6 py-5">
+      <!-- 高度由 main 的剩余空间给出（h-full），不再用 100vh 减去估算的顶栏/页脚高度：那套数值依赖 OA 框架的标签栏与页脚，全屏后已不存在 -->
+      <div class="h-full flex items-start" :class="collapsed ? 'gap-0' : 'gap-3'">
         <aside
-          class="flex flex-col shrink-0 overflow-hidden rounded-lg bg-white transition-all duration-200"
+          class="max-h-full flex flex-col shrink-0 overflow-hidden rounded-lg bg-white transition-all duration-200"
           :class="collapsed ? 'w-0 opacity-0' : 'w-[220px] opacity-100'"
-          style="max-height: calc(100vh - 180px)"
         >
           <div
             class="flex shrink-0 items-center justify-between border-b border-[#f0f1f3] px-3 py-2.5 text-[14px] text-[#1f2329] font-bold"

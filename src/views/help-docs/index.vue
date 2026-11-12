@@ -5,33 +5,21 @@ import DocTypeIcon from './components/DocTypeIcon.vue';
 import TopNavBar from './components/TopNavBar.vue';
 import { hotDocs, recentBig, recentLinks } from './mock/docs';
 
-// 首页仅保留两个区块，各自维护当前激活的页签
+// 首页仅保留两个区块，热门文档区块维护当前激活的页签
 const hotTab = ref('当前热门');
-const recentTab = ref('合同范本');
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-[#f5f6f8]">
+  <!--
+    全屏独立页（layout.blank）：外层 .page-host 是 h-full + overflow:hidden 的容器，
+    页面根必须自己接管滚动（h-full + overflow-y-auto），吸顶顶栏才会在滚动时贴住视口上沿。
+    不要用 min-h-screen 让 document 滚动 —— 那会被 .page-host 裁掉，出现「滚不动/露空白带」。
+  -->
+  <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[#f5f6f8]">
     <TopNavBar />
     <main class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
       <!-- 最近阅读置顶，热门文档其次；其余区块（考试真题/职场办公/精品推荐/文档列表）已下线 -->
       <section class="mb-6">
-        <div class="mb-4 flex items-center gap-5 border-b border-[#ebedf0]">
-          <span
-            v-for="t in ['最近阅读', '考试试卷', '合同范本', '年终总结']"
-            :key="t"
-            class="cursor-pointer pb-2 text-[16px] transition-colors"
-            :class="
-              t === recentTab
-                ? 'text-[#1f2329] font-bold border-b-2 border-[#00b96b] -mb-px'
-                : 'text-[#8a8f99] hover:text-[#4e5969]'
-            "
-            @click="recentTab = t"
-          >
-            {{ t }}
-          </span>
-        </div>
-
         <div class="rounded-lg bg-white p-4">
           <div class="grid grid-cols-2 mb-5 gap-3 lg:grid-cols-7 md:grid-cols-4 sm:grid-cols-3">
             <div

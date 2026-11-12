@@ -719,6 +719,7 @@ const routeMap: RouteMap = {
   "formcreate": "/formcreate",
   "formcreate_data": "/formcreate/data",
   "formdesign": "/formdesign",
+  "help-docs": "/help-docs",
   "hhy": "/hhy",
   "hhy_hhy": "/hhy/hhy",
   "hhy_hhy_app-update": "/hhy/hhy/app-update",

@@ -573,6 +573,7 @@ declare module "@elegant-router/types" {
     "formcreate": "/formcreate";
     "formcreate_data": "/formcreate/data";
     "formdesign": "/formdesign";
+    "help-docs": "/help-docs";
     "hhy": "/hhy";
     "hhy_hhy": "/hhy/hhy";
     "hhy_hhy_app-update": "/hhy/hhy/app-update";
@@ -1204,6 +1205,7 @@ declare module "@elegant-router/types" {
     | "form-template"
     | "formcreate"
     | "formdesign"
+    | "help-docs"
     | "hhy"
     | "icon"
     | "icon-generator"
@@ -1793,6 +1795,7 @@ declare module "@elegant-router/types" {
     | "crms_work-order_detail"
     | "crms_work-order_list"
     | "formdesign"
+    | "help-docs"
     | "info_my"
     | "info_portal"
     | "info_special_detail"

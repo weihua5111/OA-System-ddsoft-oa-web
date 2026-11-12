@@ -84,6 +84,44 @@ const customRoutes: ManualRoute[] = [
     }
   },
   // ============================================================
+  // 帮文库（C 端文档分享平台，独立 blank layout 免 OA 框架）
+  // ============================================================
+  {
+    name: 'help-docs',
+    path: '/help-docs',
+    component: 'layout.blank$view.help-docs',
+    meta: {
+      title: '帮文库',
+      i18nKey: 'route.help-docs',
+      icon: 'lucide:library',
+      order: 60,
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'help-docs_category',
+    path: '/help-docs/category/:id',
+    component: 'layout.blank$view.help-docs_category',
+    meta: {
+      title: '帮文库分类',
+      i18nKey: 'route.help-docs_category',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'help-docs_doc',
+    path: '/help-docs/doc/:id',
+    component: 'layout.blank$view.help-docs_doc',
+    meta: {
+      title: '帮文库文档',
+      i18nKey: 'route.help-docs_doc',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  // ============================================================
   // 客户服务与合作工作台（20260816-新窗口独立访问：
   //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
   //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏（tab 一定在标签栏中打开））
@@ -2183,7 +2221,15 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 2026-11-03：使用帮助配置页 / 预览页。自动生成版不带 hideInMenu，会出现在侧边栏；
   // 手写版在 dynamicConstantRoutes 中注册（hideInMenu + 同一路径），故前缀整体排掉生成版。
   // 前缀匹配同时覆盖 hall-config 与其子路由 hall-config_preview。
-  'workflow_workflow_hall-config'
+  'workflow_workflow_hall-config',
+  // 20261112-chenweihua：帮文库。elegant-router 按 views/help-docs/ 目录生成的同名路由是
+  // `layout.base$view.help-docs`（带 OA 左侧菜单 + 顶部标签栏 + 页脚），而手写版是
+  // `layout.blank$view.help-docs`（文库自带顶栏/搜索/分类导航，设计上就是整屏独立站点）。
+  // 生成版不带 constant → 落进 authRoutes，登录后按同名覆盖掉手写版，于是文库真的被套进了框架：
+  // 框架内容区自带 overflow 滚动容器，与页面自身的整页滚动叠加，下拉时左侧栏与内容之间露出空白带。
+  // 排掉生成版后手写 blank 生效；分类页/文档页（help-docs_category / help-docs_doc）是扁平文件，
+  // 生成器压根没产出，只有手写版，故这里只需按名排掉顶层那一条。
+  'help-docs'
 ] as const;
 
 /**
