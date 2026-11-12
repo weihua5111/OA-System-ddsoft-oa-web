@@ -1,4 +1,5 @@
-import CryptoJS from 'crypto-js';
+import type { WordArray } from 'crypto-es';
+import { AES, Base64, ECB, Pkcs7, Utf8 } from 'crypto-es';
 
 /**
  * 随机生成32位的字符串
@@ -31,10 +32,10 @@ const generateRandomString = () => {
 /**
  * 随机生成aes 密钥
  *
- * @returns {string}
+ * @returns {WordArray}
  */
 export const generateAesKey = () => {
-  return CryptoJS.enc.Utf8.parse(generateRandomString());
+  return Utf8.parse(generateRandomString());
 };
 
 /**
@@ -42,13 +43,13 @@ export const generateAesKey = () => {
  *
  * @returns {string}
  */
-export const encryptBase64 = (str: CryptoJS.lib.WordArray) => {
-  return CryptoJS.enc.Base64.stringify(str);
+export const encryptBase64 = (str: WordArray) => {
+  return Base64.stringify(str);
 };
 
 /** 解密base64 */
 export const decryptBase64 = (str: string) => {
-  return CryptoJS.enc.Base64.parse(str);
+  return Base64.parse(str);
 };
 
 /**
@@ -69,10 +70,10 @@ export const decryptBase64 = (str: string) => {
  * @param aesKey
  * @returns {string}
  */
-export const encryptWithAes = (message: string, aesKey: CryptoJS.lib.WordArray) => {
-  const encrypted = CryptoJS.AES.encrypt(message, aesKey, {
-    mode: CryptoJS.mode.ECB,
-    padding: CryptoJS.pad.Pkcs7
+export const encryptWithAes = (message: string, aesKey: WordArray) => {
+  const encrypted = AES.encrypt(message, aesKey, {
+    mode: ECB,
+    padding: Pkcs7
   });
   return encrypted.toString();
 };
@@ -84,10 +85,10 @@ export const encryptWithAes = (message: string, aesKey: CryptoJS.lib.WordArray) 
  * @param aesKey
  * @returns {string}
  */
-export const decryptWithAes = (message: string, aesKey: CryptoJS.lib.WordArray) => {
-  const decrypted = CryptoJS.AES.decrypt(message, aesKey, {
-    mode: CryptoJS.mode.ECB,
-    padding: CryptoJS.pad.Pkcs7
+export const decryptWithAes = (message: string, aesKey: WordArray) => {
+  const decrypted = AES.decrypt(message, aesKey, {
+    mode: ECB,
+    padding: Pkcs7
   });
-  return decrypted.toString(CryptoJS.enc.Utf8);
+  return decrypted.toString(Utf8);
 };

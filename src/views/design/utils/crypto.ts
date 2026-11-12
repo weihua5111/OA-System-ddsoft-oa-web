@@ -1,4 +1,4 @@
-import CryptoJS from 'crypto-js';
+import { AES, Utf8 } from 'crypto-es';
 import pako from 'pako';
 
 /**
@@ -25,7 +25,7 @@ const CRYPTO_KEY = import.meta.env.VITE_DESIGN_CRYPTO_KEY || 'yft-design';
  * @param msg 待加密字符串
  */
 export const encrypt = (msg: string) => {
-  return CryptoJS.AES.encrypt(msg, CRYPTO_KEY).toString();
+  return AES.encrypt(msg, CRYPTO_KEY).toString();
 };
 
 /**
@@ -33,8 +33,8 @@ export const encrypt = (msg: string) => {
  * @param ciphertext 待解密字符串
  */
 export const decrypt = (ciphertext: string) => {
-  const bytes = CryptoJS.AES.decrypt(ciphertext, CRYPTO_KEY);
-  return bytes.toString(CryptoJS.enc.Utf8);
+  const bytes = AES.decrypt(ciphertext, CRYPTO_KEY);
+  return bytes.toString(Utf8);
 };
 
 export const zip = (str: string) => {
