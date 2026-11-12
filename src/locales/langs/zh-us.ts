@@ -5975,6 +5975,7 @@ const local: App.I18n.Schema = {
     todoUnit: '项',
     enumSep: '，',
     urgentTag: '紧急',
+    veryUrgentTag: '非常紧急',
     trainTagMarketing: '营销推广',
     trainTagFeature: '特色栏目',
     trainTagPunish: '违规处罚',

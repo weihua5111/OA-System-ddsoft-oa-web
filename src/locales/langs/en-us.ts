@@ -5543,6 +5543,7 @@ const local: App.I18n.Schema = {
     todoUnit: ' items',
     enumSep: ', ',
     urgentTag: 'Urgent',
+    veryUrgentTag: 'Very urgent',
     trainTagMarketing: 'Marketing',
     trainTagFeature: 'Featured',
     trainTagPunish: 'Violations',

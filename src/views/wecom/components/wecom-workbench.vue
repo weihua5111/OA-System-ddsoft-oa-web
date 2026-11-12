@@ -294,8 +294,8 @@ interface FlowTodoRow {
   title: string;
   from: string;
   time: string;
-  /** 紧急程度为「紧急 / 非常紧急」时显示红「紧急」标签（与审批页 urgency 同口径） */
-  urgent: boolean;
+  /** 紧急程度档位：'' 不显标签，urgent 预警橙「紧急」，very_urgent 红色「非常紧急」 */
+  urgency: UrgencyTag;
   /** 行首类型点颜色，按一级 tab 固定（办理绿 / 办结蓝 / 抄送紫） */
   color: string;
   /** instanceId 或 definitionId 缺失的脏数据不可点，否则会打开空白的 form-detail */
@@ -338,6 +338,21 @@ function formatFlowTime(raw?: string): string {
   return d.format(d.isSame(now, 'year') ? 'MM-DD HH:mm' : 'YYYY-MM-DD');
 }
 
+/**
+ * 20261112-chenweihua：行内紧急标签的档位。
+ * 之前只有一个 urgent 布尔，「紧急」和「非常紧急」都被压成同一个红「紧急」标签，
+ * 现在保留原始档位，文案与颜色都分两级（与审批页 urgencyMap 同口径：紧急=warning、非常紧急=error）。
+ */
+type UrgencyTag = '' | 'urgent' | 'very_urgent';
+
+/**
+ * 后端 urgency 经 tableFlowData 归一化后类型仍是 string，这里只收会显标签的两档；
+ * general / 空值 / 脏数据一律归为 ''，避免把「一般」也标成紧急。
+ */
+function toUrgencyTag(raw?: string): UrgencyTag {
+  return raw === 'urgent' || raw === 'very_urgent' ? raw : '';
+}
+
 /** 审批行 → 工作台行（标题/来源的兜底链与审批页「业务标题」「申请人」两列保持一致） */
 function toFlowTodoRow(t: FlowApprovalData, tab: TodoReadFilter): FlowTodoRow {
   const instanceId = t.instanceId || t.dataId || '';
@@ -346,7 +361,7 @@ function toFlowTodoRow(t: FlowApprovalData, tab: TodoReadFilter): FlowTodoRow {
     title: t.businessTitle || t.title || t.definitionName || '-',
     from: t.starterName || t.starter || t.userName || '',
     time: formatFlowTime(t.createTime),
-    urgent: t.urgency === 'urgent' || t.urgency === 'very_urgent',
+    urgency: toUrgencyTag(t.urgency),
     color: FLOW_TAB_DOT[tab],
     canOpen: Boolean(instanceId) && Boolean(t.definitionId),
     raw: t
@@ -1661,10 +1676,24 @@ function materialNextPage() {
                     因此标题单独承担点击，整行不做 click（避免与将来在行内加操作按钮冲突）。
                   -->
                   <div class="todo-list">
-                    <div v-for="item in flowTodoList" :key="item.id" class="todo-item" :class="{ urgent: item.urgent }">
+                    <div
+                      v-for="item in flowTodoList"
+                      :key="item.id"
+                      class="todo-item"
+                      :class="{
+                        'is-urgent': item.urgency === 'urgent',
+                        'is-very-urgent': item.urgency === 'very_urgent'
+                      }"
+                    >
                       <span class="todo-type-dot" :style="{ backgroundColor: item.color }"></span>
-                      <!-- 20261112-chenweihua：紧急程度标签移到标题前方，一眼先看到优先级再看事项 -->
-                      <span v-if="item.urgent" class="urgent-tag">{{ $t('wecom.urgentTag') }}</span>
+                      <!-- 20261112-chenweihua：紧急程度标签移到标题前方，档位决定文案与颜色（紧急=预警橙 / 非常紧急=红） -->
+                      <span
+                        v-if="item.urgency"
+                        class="urgent-tag"
+                        :class="item.urgency === 'very_urgent' ? 'is-very-urgent' : 'is-urgent'"
+                      >
+                        {{ item.urgency === 'very_urgent' ? $t('wecom.veryUrgentTag') : $t('wecom.urgentTag') }}
+                      </span>
                       <span
                         class="todo-title"
                         :class="{ 'is-link': item.canOpen }"
@@ -3090,7 +3119,11 @@ function materialNextPage() {
 .todo-item:hover {
   background: var(--hover-bg-color);
 }
-.todo-item.urgent {
+/* 20261112-chenweihua：整行底色跟着档位走 —— 紧急用预警浅底，非常紧急保持原来的危险浅底 */
+.todo-item.is-urgent {
+  background: var(--warn-soft);
+}
+.todo-item.is-very-urgent {
   background: var(--danger-soft);
 }
 .todo-type-dot {
@@ -3132,11 +3165,17 @@ function materialNextPage() {
 .urgent-tag {
   font-size: 10px;
   padding: 1px 6px;
-  background: #ff4d4f;
   color: #fff;
   border-radius: 4px;
   font-weight: 600;
   flex-shrink: 0;
+}
+/* 20261112-chenweihua：档位决定底色 —— 紧急=预警橙（主题 warningColor），非常紧急=保持原来的红 */
+.urgent-tag.is-urgent {
+  background: #f0a020;
+}
+.urgent-tag.is-very-urgent {
+  background: #ff4d4f;
 }
 
 /* ═══ 日历 ═══ */
