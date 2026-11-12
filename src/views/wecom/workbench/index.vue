@@ -66,6 +66,15 @@ const WecomWorkbench = defineAsyncComponent({
 .wecom-workbench-page :deep(.wecom-workbench > .banner-wrap:first-child) {
   padding-top: 0;
 }
+/* 20261112-chenweihua：顶部横幅全关时首元素是主体网格 .workbench-body，组件给它补了
+   12px 上边距（内嵌场景用），独立页同样归零，顶部留白仍只由 base-layout 的 16px 提供。 */
+.wecom-workbench-page :deep(.wecom-workbench > .workbench-body:first-child) {
+  margin-top: 0;
+}
+/* 关闭「动态数据」的空轨道补偿只在独立页生效：内嵌场景已由组件归零（负边距会裁掉首卡） */
+.wecom-workbench-page :deep(.wecom-workbench > .workbench-body.stat-row-off:first-child) {
+  margin-top: -16px;
+}
 
 /* 骨架屏首块同步归零，避免「加载态 → 内容态」切换时整页上下跳动（CLS） */
 .wecom-workbench-page :deep(.workbench-skeleton > .wsk-carousel:first-child) {

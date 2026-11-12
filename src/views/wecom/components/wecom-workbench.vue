@@ -2085,6 +2085,20 @@ function materialNextPage() {
 .wecom-workbench > .banner-wrap:first-child {
   padding-top: 12px;
 }
+/* 20261112-chenweihua：三类顶部横幅（白色横幅 / 轮播 / 纯色横幅）全关时的兜底。
+   此时 .wecom-workbench 的第一个子元素变成主体网格 .workbench-body，而它本身只有
+   padding: 0 0 8px（无上边距）—— 内嵌 /wecom 子 Tab 场景容器无 padding，
+   首排统计卡就会紧贴 Tab 栏；独立路由 /wecom/workbench 因为外层 base-layout 有 16px
+   padding 才看不出问题。这里补上与上面两条同值的 12px，独立页仍由页面壳归零。 */
+.wecom-workbench > .workbench-body:first-child {
+  margin-top: 12px;
+}
+/* 「关闭动态数据」时网格第 1 行是空轨道，.stat-row-off 用 -16px 抵消它多出的 row-gap；
+   但当网格同时是首元素时不能再上移 —— .wecom-workbench 是 overflow-y:auto 的滚动容器，
+   负边距会把首张卡顶出容器上沿、被裁掉且滚不回来。归零后空轨道那 16px 正好充当顶部留白。 */
+.wecom-workbench > .workbench-body.stat-row-off:first-child {
+  margin-top: 0;
+}
 .wecom-workbench::-webkit-scrollbar {
   width: 5px;
 }
