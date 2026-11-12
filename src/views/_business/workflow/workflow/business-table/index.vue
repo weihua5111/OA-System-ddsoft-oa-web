@@ -311,6 +311,15 @@ const businessTitle = computed(() => {
   return name || filterOptions.value?.modelName || '业务表格';
 });
 
+/** 配置是否已读取完成：筛选项可能先返回，此时不要抢先写标题造成标签页闪一下 */
+const configLoaded = ref(false);
+
+/** 标签页标题统一出口：配置与筛选项谁后到都由它收敛，不依赖请求顺序 */
+function applyTitle() {
+  if (!configLoaded.value) return;
+  document.title = businessTitle.value;
+}
+
 /** 接口返回兼容：request 层多数情况已解包，这里再兜一层 */
 function unwrap<T>(res: any): T | undefined {
   if (!res) return undefined;
@@ -440,8 +449,8 @@ async function loadFilters() {
     const data = unwrap<AppBusinessFilterOptions>(await fetchAppBusinessFilters(modelId.value));
     if (data) {
       filterOptions.value = data;
-      // 新窗口标签页标题同步业务名称
-      document.title = businessTitle.value;
+      // 新窗口标签页标题同步业务名称（未配业务名称时由流程名称补正）
+      applyTitle();
     }
   } catch {
     // 下拉失败不影响表格主体，保持为空即可
@@ -640,16 +649,21 @@ onMounted(async () => {
     booting.value = false;
     return;
   }
+  // 筛选下拉只依赖 modelId，与应用配置互不依赖；先发出去与配置请求并行，
+  // 避免「配置回来才开始取筛选项」白等一轮 RTT。未启用时该请求由后端门禁拦下，
+  // loadFilters 内部已吞异常，页面仍停在未启用提示，行为不变。
+  const filtersPromise = loadFilters();
   try {
     const config = unwrap<Record<string, any>>(await fetchGetAppConfig(modelId.value));
     appConfig.value = config || {};
     enabled.value = Boolean(appConfig.value?.tabStep?.tabFlag);
     // 2026-11-09：位置=左时筛选条件平铺展示，默认展开；位置=上保持默认收起（点漏斗才出浮层）
     filtersOpen.value = stepPosition.value === 'left';
+    configLoaded.value = true;
     // 新窗口标签页标题先落到业务名称（流程名称要等筛选选项返回后再补正）
-    document.title = businessTitle.value;
+    applyTitle();
     if (enabled.value) {
-      await Promise.all([loadFilters(), loadPage()]);
+      await Promise.all([filtersPromise, loadPage()]);
     }
   } catch (error: any) {
     message.error(error?.msg || error?.message || '加载应用配置失败');

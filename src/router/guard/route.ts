@@ -221,11 +221,15 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
  * 它不跳过任何鉴权步骤（放行条件、放行时机、失败跳转全部不变），只是让网络请求与模块解析
  * 提前开始，因此不存在「未鉴权就渲染」的风险。
  *
+ * 业务表格页（应用配置 → 预览业务表格）是 window.open 冷启动，同样必须等
+ * ensureAuthRouteInit 才放行，因此一并按同一策略预取；它的视图在
+ * store/modules/route/extended-views.ts 注册，别名路径必须逐字一致才能复用同一次转译/chunk。
+ *
  * 为什么能命中同一份代码：这里写的别名路径与 router/elegant/imports.ts 里
  * studio_editor / studio_preview 指向的是同一个模块 id。dev 下同一个 URL 请求复用一次转译结果，
  * prod 下 Rollup 解析到同一个 chunk，不会额外多打一份包。
  */
-function prefetchStudioViewChunk(path: unknown): void {
+function prefetchTargetViewChunk(path: unknown): void {
   if (typeof path !== 'string') return;
 
   if (isStudioEditorPath(path)) {
@@ -234,6 +238,10 @@ function prefetchStudioViewChunk(path: unknown): void {
   }
   if (isStudioPreviewPath(path)) {
     import('@/views/studio/preview/index.vue').catch(() => undefined);
+    return;
+  }
+  if (path.startsWith('/workflow/business-table/')) {
+    import('@/views/_business/workflow/workflow/business-table/index.vue').catch(() => undefined);
   }
 }
 
@@ -902,7 +910,7 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
 
     // 走到这里说明必须阻塞等 initAuthRoute。趁这段等待把目标视图 chunk 并行下载掉，
     // 避免「先等一轮 HTTP 回来、再开始取代码」的串行浪费。这里刻意不 await，让它与下面的等待重叠。
-    prefetchStudioViewChunk(to.path);
+    prefetchTargetViewChunk(to.path);
 
     try {
       await ensureAuthRouteInit(routeStore);
