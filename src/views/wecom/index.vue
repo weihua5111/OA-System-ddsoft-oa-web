@@ -46,16 +46,22 @@ type ChatSubTab = 'chat' | 'contact' | 'todo' | 'workbench';
 
 /**
  * 20261108-chenweihua：「应用」的独立路由地址。
- * /wecom 与 /wecom/apps 共用本组件（视图 view.wecom），靠 path 决定初始选中哪个 Tab，
- * 这样直接在地址栏打开 /wecom/apps 也能独立正常渲染，不依赖从工作台点进来。
+ * 20261112-chenweihua：由单值常量升级为「path → 选中 Tab」映射表，新增「消息」独立路由 /wecom/chat。
+ * /wecom、/wecom/apps、/wecom/chat 共用本组件（视图 view.wecom），靠 path 决定初始选中哪个 Tab，
+ * 这样直接在地址栏打开独立地址也能正常渲染，不依赖从工作台/主页点进来。
+ * 表里没有的 path（/wecom 本体、深链落地页等）一律回落默认「消息」，行为与改造前一致。
+ * Partial 的作用：索引访问返回 TabKey | undefined，下面的 ?? 与 if (tab) 才是真实分支而非死代码。
  */
-const APPS_ROUTE_PATH = '/wecom/apps';
+const TAB_BY_ROUTE_PATH: Partial<Record<string, TabKey>> = {
+  '/wecom/apps': 'workbench',
+  '/wecom/chat': 'chat'
+};
 
 const route = useRoute();
 const router = useRouter();
 
-/** 初始选中：应用路由直达时选中「应用」，其余入口（/wecom）保持原来的「消息」 */
-const activeTab = ref<TabKey>(route.path === APPS_ROUTE_PATH ? 'workbench' : 'chat');
+/** 初始选中：独立路由按映射表直达对应 Tab，其余入口（/wecom）保持原来的「消息」 */
+const activeTab = ref<TabKey>(TAB_BY_ROUTE_PATH[route.path] ?? 'chat');
 const chatSubTab = ref<ChatSubTab>('chat');
 
 /**
@@ -274,16 +280,19 @@ watch(
 
 /**
  * 20261108-chenweihua：路由变化时同步侧边导航选中态。
+ * 20261112-chenweihua：判定条件由「等于应用路径」改为「查映射表」，多一个 /wecom/chat 就多多一行表项，
+ * 不再每加一个独立地址就新增一个分支。
  * 覆盖浏览器前进/后退等「非本页主动切换」的场景：
- *   - 进入 /wecom/apps → 选中「应用」；
+ *   - 进入 /wecom/apps → 选中「应用」；进入 /wecom/chat → 选中「消息」；
  *   - 从应用页退回 /wecom → 应用 Tab 已没有对应地址，回落「消息」。
  * 主动切换时 activeTab 已经先改好，回到 /wecom 的其它 Tab 不会被误改回消息。
  */
 watch(
   () => route.path,
   path => {
-    if (path === APPS_ROUTE_PATH) {
-      activeTab.value = 'workbench';
+    const tab = TAB_BY_ROUTE_PATH[path];
+    if (tab) {
+      activeTab.value = tab;
     } else if (path === '/wecom' && activeTab.value === 'workbench') {
       activeTab.value = 'chat';
     }

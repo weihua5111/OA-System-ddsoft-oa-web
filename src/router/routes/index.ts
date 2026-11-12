@@ -496,6 +496,29 @@ const customRoutes: ManualRoute[] = [
     }
   },
   // ============================================================
+  // 20261112-chenweihua：企业微信侧边导航「消息」的独立路由。
+  // 与 /wecom/apps 同一套做法：复用 view.wecom（同一个 Wecom 外壳，左侧导航 + main 内容区），
+  // 由组件内 TAB_BY_ROUTE_PATH 按 path 决定初始选中 Tab —— 本路径对应 'chat'（消息），
+  // 因此地址栏直达 /wecom/chat 渲染的就是主页默认展示的那块内容，不依赖从 /wecom 点进来。
+  // 之所以显式登记：/wecom 的默认 Tab 只是「组件初始值」，没有独立 URL，
+  // 无法被收藏 / 分屏 / 深链（配合 ?sessionId=xxx 可直接打开某个会话）。
+  // layout.blank 与 /wecom 保持一致（全屏无系统框架）；
+  // name 用连字符、无下划线 → transform 走 singleLevel 分支，能正确按 `$` 切分 layout / view。
+  // 免边距同理必须自带：blank-layout 里 '/wecom' 前缀是精确匹配，/wecom/chat 不会命中。
+  // ============================================================
+  {
+    name: 'wecom-chat',
+    path: '/wecom/chat',
+    component: 'layout.blank$view.wecom',
+    meta: {
+      title: '消息',
+      icon: 'ant-design:message-outlined',
+      hideInMenu: true,
+      keepAlive: false,
+      noPadding: true
+    }
+  },
+  // ============================================================
   // 20261109-chenweihua：应用页的无侧栏版本。
   // /wecom/apps 复用 view.wecom 外壳，必然渲染左侧 div.wecom-side-nav；
   // 本路由复用同一个应用内容组件（components/wecom-apps.vue），
