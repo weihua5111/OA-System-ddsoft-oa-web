@@ -1,0 +1,86 @@
+<script setup lang="ts">
+/**
+ * 20261112-chenweihua：文件夹详情页（顶部菜单二级项点进来的落地页）。
+ *
+ * <p>左侧是菜单名称 + 该文件夹里的文件列表，右侧是第一个文件的详情；
+ * 换文件只切换右侧内容，不再跳页（与需求里描述的页面效果一致）。</p>
+ */
+import { computed, ref, watch } from 'vue';
+import { NSpin } from 'naive-ui';
+import type { FileListItem } from '@/types/api/filemanager';
+import { getFolderFiles, isFolderItem, toDocItem } from '../doc-mapper';
+import DocDetail from './DocDetail.vue';
+import DocTypeIcon from './DocTypeIcon.vue';
+
+const props = defineProps<{
+  /** 文件管理器文件夹 ID */
+  folderId: string;
+  /** 菜单名称（来自顶部菜单，作为侧栏标题） */
+  menuName?: string;
+}>();
+
+const loading = ref(false);
+const files = ref<FileListItem[]>([]);
+const selectedId = ref('');
+
+/** 只列直属文件；子文件夹不再递归，避免大目录拖慢首屏 */
+async function load() {
+  files.value = [];
+  selectedId.value = '';
+  if (!props.folderId) return;
+  loading.value = true;
+  try {
+    const res = await getFolderFiles(props.folderId);
+    files.value = ((res?.list ?? []) as FileListItem[]).filter(item => !isFolderItem(item));
+    selectedId.value = String(files.value[0]?.id ?? '');
+  } catch {
+    files.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+watch(() => props.folderId, load, { immediate: true });
+
+const docs = computed(() => files.value.map(toDocItem));
+</script>
+
+<template>
+  <div class="h-full flex items-start gap-3">
+    <aside class="max-h-full w-[220px] flex flex-col shrink-0 overflow-hidden rounded-lg bg-white">
+      <div
+        class="flex shrink-0 items-center justify-between border-b border-[#f0f1f3] px-3 py-2.5 text-[14px] text-[#1f2329] font-bold"
+      >
+        <span class="truncate">{{ menuName || '文件夹' }}</span>
+      </div>
+      <div class="min-h-0 flex-1">
+        <NSpin :show="loading">
+          <div class="scrollbar-hide max-h-[calc(100vh-260px)] overflow-y-auto">
+            <div
+              v-for="doc in docs"
+              :key="doc.id"
+              class="cursor-pointer border-b border-[#f5f6f8] px-3 py-2.5 transition-colors hover:bg-[#fafbfc]"
+              :class="String(doc.id) === selectedId ? 'bg-[#f0f7ff]' : ''"
+              @click="selectedId = String(doc.id)"
+            >
+              <div class="flex items-start gap-2">
+                <DocTypeIcon :type="doc.type" :size="14" class="mt-0.5 shrink-0" />
+                <span class="text-ellipsis text-[12px] text-[#1f2329] leading-snug">{{ doc.title }}</span>
+              </div>
+            </div>
+            <div v-if="!loading && !docs.length" class="px-3 py-6 text-center text-[12px] text-[#a9aeb8]">
+              文件夹里还没有文件
+            </div>
+          </div>
+        </NSpin>
+      </div>
+    </aside>
+
+    <div class="h-full min-w-0 flex-1">
+      <DocDetail v-if="selectedId" :file-id="selectedId" />
+      <div v-else class="h-full flex items-center justify-center rounded-lg bg-white text-[13px] text-[#8a8f99]">
+        请选择左侧文件查看详情
+      </div>
+    </div>
+  </div>
+</template>

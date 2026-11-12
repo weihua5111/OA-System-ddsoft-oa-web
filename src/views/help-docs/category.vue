@@ -2,11 +2,21 @@
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import DocCard from './components/DocCard.vue';
+import FolderDetail from './components/FolderDetail.vue';
 import TopNavBar from './components/TopNavBar.vue';
 import { docList, examDocs, hotDocs, officeDocs, premiumDocs } from './mock/docs';
 
 const route = useRoute();
 const id = computed(() => String(route.params.id || ''));
+
+/**
+ * 20261112-chenweihua：路由 id 为纯数字时是「文件夹详情」。
+ * 顶部菜单二级项点进来带的是文件管理器文件夹 ID（雪花 ID 为纯数字字符串），
+ * 而分类页的 id 是中文分类名，两者天然可区分，不用新增路由。
+ */
+const folderId = computed(() => (/^\d+$/.test(id.value) ? id.value : ''));
+/** 菜单名称由顶部菜单通过 query 带过来，作为文件夹详情侧栏标题 */
+const folderName = computed(() => String(route.query.name || ''));
 
 const tabMap: Record<string, string[]> = {
   中考专题: ['最新真题', '复习资料', '教案讲义'],
@@ -39,7 +49,11 @@ const sortBy = ref<'new' | 'hot'>('new');
   <!-- 全屏独立页：页面根接管滚动（详见 index.vue 同类注释），吸顶顶栏才会贴住视口上沿 -->
   <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[#f5f6f8]">
     <TopNavBar />
-    <main class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
+    <!-- 文件夹详情：左侧菜单名称 + 文件列表，右侧文件详情 -->
+    <main v-if="folderId" class="mx-auto max-w-[1440px] min-h-0 w-full flex-1 overflow-hidden px-6 py-5">
+      <FolderDetail :folder-id="folderId" :menu-name="folderName" />
+    </main>
+    <main v-else class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-baseline gap-3">
           <h1 class="text-[22px] text-[#1f2329] font-bold">{{ pageTitle }}</h1>

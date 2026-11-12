@@ -1,56 +1,244 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NModal, NSelect } from 'naive-ui';
-import { docList, hotDocs, topCategories } from '../mock/docs';
+import { NButton, NInput, NModal, NSelect } from 'naive-ui';
+import { saveHelpDocs } from '@/service/api/help-docs';
+import { fetchGetMenuByMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
+import type { MenuTreeResponse, MenuType } from '@/service/api/system/menu-admin';
+import { uploadFile } from '@/service/api/system/personal-setting';
+import type { FileListItem } from '@/types/api/filemanager';
+import type { HelpDocsConfig, HelpDocsFolderRef } from '@/types/api/help-docs';
+import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
+import { isFolderItem } from '../doc-mapper';
+import { useHelpDocsConfig } from '../useHelpDocsConfig';
 
 const router = useRouter();
 const keyword = ref('');
+const { config, loadHelpDocsConfig, setHelpDocsConfig } = useHelpDocsConfig();
 
 function search() {
   if (!keyword.value.trim()) return;
   router.push(`/help-docs/category/all?q=${encodeURIComponent(keyword.value.trim())}`);
 }
 
+// ==================== 顶栏展示 ====================
+
+/** 文库名称：配置为空时回退到默认文案 */
+const displayName = computed(() => config.value.name?.trim() || '帮文库');
+/** logo 地址：配置为空时回退为「帮」字占位块 */
+const logoUrl = computed(() => config.value.logoUrl || '');
+
+/** 顶部导航二级项（文件夹链接） */
+interface NavSub {
+  name: string;
+  folderId: string;
+}
+
+/** 顶部导航一级项（分组） */
+interface NavCategory {
+  name: string;
+  subs: NavSub[];
+}
+
 /**
- * 文库配置弹框（顶栏「文库配置」按钮触发）。
+ * 20261112-chenweihua：顶部菜单 = 配置里绑定菜单套（/menu-admin/home 的菜单类型）下
+ * 「链接类型=文件(12) 且对应链接是文件夹」的菜单。
  *
- * 说明：帮文库目前是纯前端演示页，没有对应的后端配置接口，
- * 因此这里只维护弹框内的本地选项状态，「保存」关闭弹框即完成交互，
- * 不伪造请求（接上接口后把 handleSave 换成真实的读写即可）。
+ * <p>只渲染两级：一级是分组标题，二级才是文件夹链接（三级及更深一律不显示，与需求一致）。
+ * 一级本身没有可点内容 —— 点二级才进文件夹详情页。</p>
  */
+const FOLDER_LINK_TYPE = '12';
+const categories = ref<NavCategory[]>([]);
+
+/** 兼容后端两种列名口径（驼峰别名 / 原始蛇形） */
+function field(row: Record<string, any>, camel: string, snake: string) {
+  return row[camel] ?? row[snake];
+}
+
+/** 平铺菜单 → 一级(含二级文件夹) 结构，过滤掉没有文件夹子项的分组 */
+function buildCategories(rows: Array<Record<string, any>>): NavCategory[] {
+  if (!rows.length) return [];
+  const childrenMap = new Map<string, Array<Record<string, any>>>();
+  const idSet = new Set<string>();
+  rows.forEach(row => {
+    const id = String(field(row, 'id', 'menuId') ?? '');
+    if (id) idSet.add(id);
+  });
+  rows.forEach(row => {
+    const pid = String(field(row, 'parentId', 'parent_id') ?? '');
+    if (!pid || !idSet.has(pid)) return;
+    const list = childrenMap.get(pid) ?? [];
+    list.push(row);
+    childrenMap.set(pid, list);
+  });
+
+  const isFolderMenu = (row: Record<string, any>) =>
+    String(field(row, 'urlType', 'url_type') ?? '') === FOLDER_LINK_TYPE &&
+    Boolean(String(field(row, 'urlCorresponding', 'url_corresponding') ?? ''));
+
+  return rows
+    .filter(row => {
+      const pid = String(field(row, 'parentId', 'parent_id') ?? '');
+      return !pid || !idSet.has(pid);
+    })
+    .map(row => {
+      const id = String(field(row, 'id', 'menuId') ?? '');
+      return {
+        name: String(field(row, 'name', 'menuName') ?? ''),
+        subs: (childrenMap.get(id) ?? []).filter(isFolderMenu).map(sub => ({
+          name: String(field(sub, 'name', 'menuName') ?? ''),
+          folderId: String(field(sub, 'urlCorresponding', 'url_corresponding') ?? '')
+        }))
+      };
+    })
+    .filter(category => category.name && category.subs.length > 0);
+}
+
+/** 按菜单套ID加载顶部导航 */
+async function loadCategories(menuTypeId?: string) {
+  const typeId = String(menuTypeId ?? '').trim();
+  if (!typeId) {
+    categories.value = [];
+    return;
+  }
+  try {
+    const res = await fetchGetMenuByMenuType(typeId);
+    // 菜单接口是 flat 模式：正常返回 { data, error }，这里兼容两种取值
+    const payload = ((res as any)?.data ?? res) as MenuTreeResponse;
+    categories.value = buildCategories((payload?.menuList ?? []) as Array<Record<string, any>>);
+  } catch {
+    categories.value = [];
+  }
+}
+
+/** 点二级菜单 → 文件夹详情页（folderId 即文件管理器文件夹ID，name 用于页面标题） */
+function openFolder(sub: NavSub) {
+  router.push({ path: `/help-docs/category/${sub.folderId}`, query: { name: sub.name } });
+}
+
+// ==================== 文库配置弹框 ====================
+
 const showConfig = ref(false);
+const saving = ref(false);
+/** 弹框草稿：打开时从共享配置深拷贝，取消不影响已保存值 */
+const draft = ref<HelpDocsConfig>({});
 
-/** 顶部菜单候选：直接用分类导航的一级分类 */
-const menuOptions = topCategories.map(c => ({ label: c.name, value: c.name }));
-/** 热门文档候选：首页「热门文档」区块的文档池 */
-const hotDocOptions = hotDocs.map(d => ({ label: d.title, value: String(d.id) }));
-/** 常用文档候选：全量文档列表 */
-const commonDocOptions = docList.map(d => ({ label: d.title, value: String(d.id) }));
+const menuTypeOptions = ref<Array<{ label: string; value: string }>>([]);
 
-const topMenu = ref<string | null>(null);
-const hotDoc = ref<string | null>(null);
-const commonDoc = ref<string | null>(null);
-/** 已选 logo 文件名（无后端，不实际上传） */
-const logoName = ref('');
-
-function handleLogoPick(e: Event) {
-  logoName.value = (e.target as HTMLInputElement).files?.[0]?.name ?? '';
+async function loadMenuTypes() {
+  try {
+    const res = await fetchGetMenuTypeList();
+    // flat 模式返回 { data, error }；取不到数组时直接当空列表，避免对对象调 map
+    const raw = (res as any)?.data ?? (res as any);
+    const list: MenuType[] = Array.isArray(raw) ? raw : [];
+    menuTypeOptions.value = list
+      .map(item => {
+        // idStr 是后端显式给出的字符串 ID（防大数精度丢失），优先用它
+        const value = String(item.idStr || item.id || item.menuTypeId || '');
+        return { label: item.name || `菜单套-${value}`, value };
+      })
+      .filter(option => option.value);
+  } catch {
+    menuTypeOptions.value = [];
+  }
 }
 
-function handleSave() {
-  showConfig.value = false;
+async function openConfig() {
+  draft.value = JSON.parse(JSON.stringify(config.value ?? {}));
+  if (!menuTypeOptions.value.length) await loadMenuTypes();
+  showConfig.value = true;
 }
+
+// ---- 文件夹选择（复用文件管理器的 FileSelector，只选文件夹） ----
+const pickerVisible = ref(false);
+const pickerMode = ref<'common' | 'hot'>('common');
+
+function openPicker(mode: 'common' | 'hot') {
+  pickerMode.value = mode;
+  pickerVisible.value = true;
+}
+
+/** 选择器确认：只接受文件夹（需求：常用/热门文档都只能选文件夹）；常用取第一个，热门去重追加 */
+function handleFolderPicked(files: FileListItem[]) {
+  const picked: HelpDocsFolderRef[] = (files ?? [])
+    .filter(file => isFolderItem(file))
+    .map(file => ({ id: String(file.id ?? ''), name: file.fileName || '' }))
+    .filter(item => item.id);
+  if (!picked.length) {
+    window.$message?.warning('请选择文件夹');
+    return;
+  }
+  if (pickerMode.value === 'common') {
+    draft.value.commonFolder = picked[0];
+    return;
+  }
+  const merged = [...(draft.value.hotFolders ?? [])];
+  picked.forEach(item => {
+    if (!merged.some(exist => exist.id === item.id)) merged.push(item);
+  });
+  draft.value.hotFolders = merged;
+}
+
+/** 移除一个热门文件夹 */
+function removeHotFolder(id: string) {
+  draft.value.hotFolders = (draft.value.hotFolders ?? []).filter(item => item.id !== id);
+}
+
+// ---- logo 上传（走统一附件上传，存相对路径） ----
+const logoUploading = ref(false);
+
+async function handleLogoPick(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = ''; // 允许再次选择同一个文件
+  if (!file) return;
+  logoUploading.value = true;
+  try {
+    const uploaded = await uploadFile(file, 'filemanager');
+    const info = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    draft.value.logoUrl = info?.fileHref || '';
+    window.$message?.success('logo 上传成功');
+  } catch {
+    window.$message?.error('logo 上传失败');
+  } finally {
+    logoUploading.value = false;
+  }
+}
+
+async function handleSave() {
+  saving.value = true;
+  try {
+    await saveHelpDocs(draft.value);
+    setHelpDocsConfig(draft.value);
+    await loadCategories(draft.value.menuTypeId);
+    showConfig.value = false;
+    window.$message?.success('文库配置已保存');
+  } catch {
+    window.$message?.error('文库配置保存失败');
+  } finally {
+    saving.value = false;
+  }
+}
+
+onMounted(async () => {
+  const cfg = await loadHelpDocsConfig();
+  await loadCategories(cfg.menuTypeId);
+});
 </script>
 
 <template>
   <header class="sticky top-0 z-40 bg-white">
     <div class="grid grid-cols-[1fr_auto_1fr] mx-auto max-w-[1440px] items-center gap-4 px-6 py-3">
       <RouterLink to="/help-docs" class="flex shrink-0 items-center justify-self-start gap-2">
-        <span class="h-8 w-8 flex items-center justify-center rounded-lg bg-[#1e6fff] text-[16px] text-white font-bold">
+        <!-- 配置了 logo 就用图片，否则用「帮」字占位块（需求7：这个块就是 logo 按钮的展示） -->
+        <img v-if="logoUrl" :src="logoUrl" alt="logo" class="h-8 w-8 rounded-lg object-cover" />
+        <span
+          v-else
+          class="h-8 w-8 flex items-center justify-center rounded-lg bg-[#1e6fff] text-[16px] text-white font-bold"
+        >
           帮
         </span>
-        <span class="text-[20px] text-[#1f2329] font-bold">帮文库</span>
+        <span class="text-[20px] text-[#1f2329] font-bold">{{ displayName }}</span>
       </RouterLink>
 
       <div class="max-w-[800px] w-full justify-self-center">
@@ -72,41 +260,41 @@ function handleSave() {
 
       <button
         class="h-8 flex cursor-pointer items-center justify-self-end gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
-        @click="showConfig = true"
+        @click="openConfig"
       >
-        <!-- 原为「⚙」文本字符：不同系统/字体会渲染成 emoji 或粗细不一的齿轮。改用项目离线的 lucide 矢量齿轮（SvgIcon 走 currentColor，跟随按钮文字色变化） -->
         <SvgIcon icon="lucide:settings" class="text-[15px]" />
         文库配置
       </button>
     </div>
 
-    <!-- 分类导航整条与页面同底色（#f5f6f8），卡片不再单独铺白底，hover 只靠位移与文字变色反馈 -->
-    <nav class="bg-[#f5f6f8]">
-      <div class="grid grid-cols-5 mx-auto max-w-[1440px] gap-3 px-6 py-3">
-        <RouterLink
-          v-for="c in topCategories"
-          :key="c.name"
-          :to="`/help-docs/category/${c.name}`"
-          class="group px-4 py-3 transition-all duration-200 hover:-translate-y-0.5"
+    <!-- 顶部菜单：来自「文库配置→选择顶部菜单」绑定的菜单套，只有一级分组 + 二级文件夹 -->
+    <nav v-if="categories.length" class="bg-[#f5f6f8]">
+      <div class="mx-auto max-w-[1440px] flex flex-wrap justify-center gap-x-3 gap-y-2 px-6 py-3">
+        <div
+          v-for="category in categories"
+          :key="category.name"
+          class="group min-w-[160px] px-4 py-3 transition-all duration-200 hover:-translate-y-0.5"
         >
           <div class="text-center text-[16px] text-[#1f2329] font-bold transition-colors group-hover:text-[#1e6fff]">
-            {{ c.name }}
+            {{ category.name }}
           </div>
           <div
             class="mt-1.5 max-h-[18px] flex flex-wrap justify-center gap-x-3 gap-y-1 overflow-hidden text-[12px] text-[#8a8f99] transition-all duration-200 group-hover:max-h-[80px]"
           >
-            <span v-for="s in c.subs" :key="s" class="cursor-pointer leading-[18px] hover:text-[#1e6fff]">{{ s }}</span>
+            <span
+              v-for="sub in category.subs"
+              :key="sub.folderId"
+              class="cursor-pointer leading-[18px] hover:text-[#1e6fff]"
+              @click="openFolder(sub)"
+            >
+              {{ sub.name }}
+            </span>
           </div>
-        </RouterLink>
+        </div>
       </div>
     </nav>
 
-    <!--
-      文库配置弹框：两列四项，与产品示意图一致
-        左列：选择顶部菜单（下拉）/ 选择热门文档（下拉）
-        右列：选择常用文档（下拉）/ 上传 logo（文件选择）
-      用 NModal(preset=card) 而非自绘遮罩：项目全局已挂 naive-ui 主题，自带遮罩、ESC 关闭、滚动锁定与焦点处理。
-    -->
+    <!-- 文库配置弹框 -->
     <NModal
       :show="showConfig"
       preset="card"
@@ -119,53 +307,86 @@ function handleSave() {
         <div>
           <div class="mb-2 text-[13px] text-[#4e5969]">选择顶部菜单</div>
           <NSelect
-            :value="topMenu"
-            :options="menuOptions"
+            :value="draft.menuTypeId"
+            :options="menuTypeOptions"
             placeholder="请选择"
+            filterable
             clearable
-            @update:value="topMenu = $event"
+            @update:value="draft.menuTypeId = $event"
           />
         </div>
         <div>
           <div class="mb-2 text-[13px] text-[#4e5969]">选择常用文档</div>
-          <NSelect
-            :value="commonDoc"
-            :options="commonDocOptions"
-            placeholder="请选择"
-            filterable
-            clearable
-            @update:value="commonDoc = $event"
+          <!-- 只允许选文件夹；点击只读输入框弹出文件选择器 -->
+          <NInput
+            :value="draft.commonFolder?.name || ''"
+            placeholder="请选择文件夹"
+            readonly
+            @click="openPicker('common')"
           />
         </div>
         <div>
           <div class="mb-2 text-[13px] text-[#4e5969]">选择热门文档</div>
-          <NSelect
-            :value="hotDoc"
-            :options="hotDocOptions"
-            placeholder="请选择"
-            filterable
-            clearable
-            @update:value="hotDoc = $event"
-          />
+          <div class="min-h-[34px] flex flex-wrap items-center gap-2">
+            <span
+              v-for="folder in draft.hotFolders ?? []"
+              :key="folder.id"
+              class="inline-flex items-center gap-1 rounded bg-[#f2f3f5] px-2 py-1 text-[12px] text-[#4e5969]"
+            >
+              {{ folder.name }}
+              <button
+                class="cursor-pointer border-none bg-transparent p-0 text-[12px] text-[#8a8f99] hover:text-[#f5222d]"
+                @click="removeHotFolder(folder.id)"
+              >
+                ×
+              </button>
+            </span>
+            <button
+              class="h-[26px] cursor-pointer border border-[#d0d3d9] rounded border-dashed bg-transparent px-2 text-[12px] text-[#8a8f99] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
+              @click="openPicker('hot')"
+            >
+              + 添加文件夹
+            </button>
+          </div>
         </div>
         <div>
           <div class="mb-2 text-[13px] text-[#4e5969]">上传logo</div>
-          <!-- label 包裹隐藏 input：点整块虚线区即可选文件，无需 JS 触发点击 -->
           <label
             class="h-[34px] flex cursor-pointer items-center gap-2 border border-[#d0d3d9] rounded-md border-dashed px-3 text-[13px] text-[#8a8f99] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
           >
-            <SvgIcon icon="lucide:cloud-upload" class="text-[16px]" />
-            <span class="truncate">{{ logoName || '上传文件' }}</span>
+            <img v-if="draft.logoUrl" :src="draft.logoUrl" alt="logo" class="h-5 w-5 rounded object-cover" />
+            <SvgIcon v-else icon="lucide:cloud-upload" class="text-[16px]" />
+            <span class="truncate">
+              {{ logoUploading ? '上传中...' : draft.logoUrl ? '已上传，点击替换' : '上传文件' }}
+            </span>
             <input type="file" accept="image/*" class="hidden" @change="handleLogoPick" />
           </label>
+        </div>
+        <div class="col-span-2">
+          <div class="mb-2 text-[13px] text-[#4e5969]">文库名称</div>
+          <NInput
+            :value="draft.name"
+            placeholder="请输入文库名称（默认：帮文库）"
+            :maxlength="20"
+            @update:value="draft.name = $event"
+          />
         </div>
       </div>
       <template #footer>
         <div class="flex justify-end gap-3">
           <NButton size="small" @click="showConfig = false">取消</NButton>
-          <NButton type="primary" size="small" @click="handleSave">保存</NButton>
+          <NButton type="primary" size="small" :loading="saving" @click="handleSave">保存</NButton>
         </div>
       </template>
     </NModal>
+
+    <!-- 文件夹选择器：常用单选，热门多选 -->
+    <FileSelector
+      v-model="pickerVisible"
+      allow-folder
+      :allow-multiple="pickerMode === 'hot'"
+      title="选择文件夹"
+      @confirm="handleFolderPicked"
+    />
   </header>
 </template>

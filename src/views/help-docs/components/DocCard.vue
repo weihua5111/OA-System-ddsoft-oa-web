@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import type { DocItem } from '../mock/docs';
-import DocTypeIcon from './DocTypeIcon.vue';
 import DocThumb from './DocThumb.vue';
 
 const props = withDefaults(defineProps<{ doc: DocItem; premium?: boolean }>(), { premium: false });

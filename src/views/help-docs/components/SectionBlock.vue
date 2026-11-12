@@ -1,29 +1,36 @@
 <script setup lang="ts">
+import { NPagination } from 'naive-ui';
 import type { DocItem } from '../mock/docs';
 import DocCard from './DocCard.vue';
 
-defineProps<{
-  title: string;
-  subtitle?: string;
-  tabs?: string[];
-  activeTab?: string;
-  docs: DocItem[];
-  columns?: 6 | 7;
-  premium?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    title: string;
+    subtitle?: string;
+    tabs?: string[];
+    activeTab?: string;
+    docs: DocItem[];
+    columns?: 6 | 7;
+    premium?: boolean;
+    /** 20261112-chenweihua：当前页码（1 起）与总页数；>1 时在网格下方显示分页 */
+    page?: number;
+    pageCount?: number;
+  }>(),
+  { subtitle: '', tabs: () => [], activeTab: '', columns: 7, page: 1, pageCount: 1 }
+);
 
 const emit = defineEmits<{
   (e: 'update:activeTab', v: string): void;
-  (e: 'viewMore'): void;
+  (e: 'update:page', v: number): void;
 }>();
 </script>
 
 <template>
   <section class="mb-7">
     <!--
-      区块头部只占一行：标题（+副标题）在最左，页签紧随其后并撑满中间空间，查看更多固定在右。
-      items-end 让三部分的底边对齐到同一条分隔线上，激活页签用 -mb-px 压线形成下划线。
-      无页签时中间容器不渲染，标题与查看更多仍按左右分布。
+      区块头部只占一行：标题（+副标题）在最左，页签紧随其后并撑满中间空间。
+      items-end 让两部分的底边对齐到同一条分隔线上，激活页签用 -mb-px 压线形成下划线。
+      20261112-chenweihua：「查看更多」入口按需求删除（热门文档就是整份文件夹内容，不需要跳转）。
     -->
     <div class="mb-3 flex items-end gap-5 border-b border-[#ebedf0]">
       <div class="flex shrink-0 items-baseline gap-3 pb-2">
@@ -46,14 +53,6 @@ const emit = defineEmits<{
           {{ t }}
         </span>
       </div>
-
-      <a
-        class="hover:text-brand ml-auto flex shrink-0 cursor-pointer items-center gap-0.5 pb-2 text-[13px] text-[#8a8f99]"
-        @click="emit('viewMore')"
-      >
-        查看更多
-        <span class="text-[10px]">›</span>
-      </a>
     </div>
 
     <div
@@ -65,6 +64,11 @@ const emit = defineEmits<{
       "
     >
       <DocCard v-for="d in docs" :key="d.id" :doc="d" :premium="premium" />
+    </div>
+
+    <!-- 两行（7 列 × 2）放不下时在网格下方分页，而不是把整页拉得很长 -->
+    <div v-if="pageCount > 1" class="mt-5 flex justify-center">
+      <NPagination :page="page" :page-count="pageCount" size="small" @update:page="emit('update:page', $event)" />
     </div>
   </section>
 </template>

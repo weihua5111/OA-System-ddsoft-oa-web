@@ -3,7 +3,8 @@ export type Badge = 'paid' | 'free' | 'none';
 export type ThumbKind = 'text' | 'table' | 'img' | 'cover';
 
 export interface DocItem {
-  id: number;
+  /** 20261112-chenweihua：真实文件来自文件管理器，后端雪花 ID 是字符串，禁止转 number（会丢精度） */
+  id: string | number;
   title: string;
   type: DocType;
   badge: Badge;
@@ -16,6 +17,7 @@ export interface DocItem {
   coverTitle?: string;
 }
 
+// eslint-disable-next-line max-params -- 演示数据构造器，四个参数已是可读性上限内的最简形式
 const T = (id: number, title: string, type: DocType = 'word', extra: Partial<DocItem> = {}): DocItem => ({
   id,
   title,
