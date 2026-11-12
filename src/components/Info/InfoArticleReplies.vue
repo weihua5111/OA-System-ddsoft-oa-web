@@ -696,4 +696,63 @@ async function handleAccept(item: InfoReply) {
   margin-top: 16px;
   text-align: center;
 }
+
+/* ---------------------------------------------------------------------------
+ * 20261112-chenweihua：深色主题适配（评论区挂在信息详情页正文卡内）。
+ * 本组件的标题/正文/时间/附件 chip 全是写死的亮色字面量，深色下正文卡一深底化就会露白。
+ * 同详情页口径：亮色字面量不动，只在 html.dark 下用 global.css 令牌覆盖。
+ * 写 `html.dark .xxx` 而非 `:global(html.dark)`：后者会被编译成裸 html.dark 把样式挂到 <html>。
+ * NInput / NButton / NTag / NPopover 自身的深色由 naive-ui darkTheme 负责，此处不覆盖。
+ * --------------------------------------------------------------------------- */
+
+/* 分区上沿分隔线 */
+html.dark .reply-section {
+  border-top-color: var(--line-color);
+}
+
+/* 主文字：评论标题、昵称、正文（一级/二级） */
+html.dark .reply-title,
+html.dark .reply-name,
+html.dark .reply-content,
+html.dark .sub-reply-content {
+  color: var(--text-1);
+}
+
+/* 弱文字：时间、关闭评论提示 */
+html.dark .reply-time,
+html.dark .sub-reply-time,
+html.dark .reply-closed {
+  color: var(--text-3);
+}
+
+/*
+ * 操作项（点赞/回复/删除/管理）：html.dark 覆盖的特异性高于本组件的 :hover 规则与
+ * .reply-action-on 已赞态，会同时吃掉悬停反馈和「已赞变蓝」，
+ * 故用两次 :not() 只接管「未悬停且未点赞」的静态色。
+ */
+html.dark .reply-action:not(:hover):not(.reply-action-on),
+html.dark .sub-reply-action:not(:hover):not(.reply-action-on) {
+  color: var(--text-2);
+}
+
+/* 附件 chip：浅灰底 + 深灰字 → 三级填充；同理用 :not(:hover) 保住悬停加亮 */
+html.dark .reply-attach-chip:not(:hover) {
+  background: var(--fill-3);
+  color: var(--text-2);
+}
+
+/* chip 悬停态：亮色是「比静置更深一档」，暗色同向走 --fill-2（比 --fill-3 深一档） */
+html.dark .reply-attach-chip:hover {
+  background: var(--fill-2);
+}
+
+/* chip 上的移除 × ：同样要避开 :hover 变红的特异性问题 */
+html.dark .reply-attach-remove:not(:hover) {
+  color: var(--text-3);
+}
+
+/* 二级回复区：#fafafa 浅灰底块 → 次级填充 */
+html.dark .sub-reply-list {
+  background: var(--fill-2);
+}
 </style>

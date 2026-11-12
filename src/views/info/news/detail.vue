@@ -400,4 +400,72 @@ onActivated(() => {
 .attach-icon {
   font-size: 14px;
 }
+
+/* ---------------------------------------------------------------------------
+ * 20261112-chenweihua：深色主题适配（/info/news/detail/:id）。
+ * 本页所有卡片底、描边、文字都写死了亮色字面量（#fff / #e8e8e8 / #f0f0f0 / #333 …），
+ * 在 <html class="dark"> 的深色外壳里会嵌出一整片浅色。
+ * 做法遵循本仓约定：亮色字面量一律不动，只在 html.dark 下用 global.css 既有令牌覆盖，
+ * 浅色主题零视觉回归。
+ * 之所以写 `html.dark .xxx` 而不是 `:global(html.dark) .xxx`：scoped 编译只把 data-v-xxx
+ * 附加到最后一段复合选择器，而 :global() 是「整条选择器替换」，会被编译成裸 html.dark，
+ * 把样式挂到 <html> 上（参考 views/_common/backup/index.vue 同款写法）。
+ * --------------------------------------------------------------------------- */
+
+/* 顶部标题卡 + 正文卡：白底卡片 → 主题卡面；标题卡浅灰描边 → 主题描边 */
+html.dark .detail-header {
+  background: var(--surface-bg-color);
+  border-color: var(--line-color);
+}
+
+html.dark .content-area {
+  background: var(--surface-bg-color);
+}
+
+/* 主文字层级：标题、正文、附件区标题统一升到 --text-1 */
+html.dark .header-title,
+html.dark .attach-title {
+  color: var(--text-1);
+}
+
+/* 次级文字：面包屑 */
+html.dark .breadcrumb {
+  color: var(--text-2);
+}
+
+/*
+ * 右上角「重新加载 / 关闭」是 NButton text，naive 的 hover 取色规则特异性为 (0,3,0)，
+ * 而 html.dark .header-btn 编译后是 (0,3,1)，直接覆盖会吃掉悬停反馈，
+ * 故用 :not(:hover) 只接管静态色。
+ */
+html.dark .header-btn:not(:hover) {
+  color: var(--text-2);
+}
+
+/* 发布信息行：浅灰分隔线 + 灰字 */
+html.dark .article-info-row {
+  border-bottom-color: var(--line-color);
+  color: var(--text-3);
+}
+
+html.dark .info-icon {
+  color: var(--text-4);
+}
+
+/*
+ * 正文（v-html 富文本）：容器深底 + 默认文字 --text-1。
+ * 依据：正文由 components/workflow/RichTextEditor.vue 产出，文字颜色是自建 TextStyle mark，
+ * 只有用户显式取色才输出 style="color: …"，未取色的正文不带内联色、继承容器色；
+ * 表格描边/表头底色已由 global.css 的 .rich-editor-table 走 --rich-table-border /
+ * --rich-table-header-bg 两套令牌，本页不重复定义。
+ * 这样整篇公告与深色外壳连成一片，不再出现「半屏白纸」。
+ */
+html.dark .article-content {
+  color: var(--text-1);
+}
+
+/* 附件下载区：#fafafa 浅灰底块 → 次级填充 */
+html.dark .attach-section {
+  background: var(--fill-2);
+}
 </style>
