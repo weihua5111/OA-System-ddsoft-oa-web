@@ -452,8 +452,9 @@ async function handleCreateGroupSuccess(group: any) {
                 <div class="contact-info">
                   <div class="contact-top">
                     <span class="contact-name">{{ c.name }}</span>
-                    <span class="contact-dept">{{ c.dept.split('/').pop() || c.dept }}</span>
                   </div>
+                  <!-- 20261112-chenweihua：部门由「姓名右侧」改为「姓名下方单独一行」 -->
+                  <span class="contact-dept">{{ c.dept.split('/').pop() || c.dept }}</span>
                   <div class="contact-bottom">
                     <span class="contact-position">{{ c.position }}</span>
                   </div>
@@ -719,8 +720,9 @@ async function handleCreateGroupSuccess(group: any) {
               <div class="contact-info">
                 <div class="contact-top">
                   <span class="contact-name">{{ c.name }}</span>
-                  <span class="contact-dept">{{ c.dept.split('/').pop() || c.dept }}</span>
                 </div>
+                <!-- 20261112-chenweihua：部门由「姓名右侧」改为「姓名下方单独一行」 -->
+                <span class="contact-dept">{{ c.dept.split('/').pop() || c.dept }}</span>
                 <div class="contact-bottom">
                   <span class="contact-position">{{ c.position }}</span>
                 </div>
@@ -1374,8 +1376,16 @@ html.dark .wecom-contact {
   color: var(--text-1);
 }
 .contact-dept {
+  /* 20261112-chenweihua：从「姓名右侧」改为「姓名下方单独一行」——
+     块级独占一行，margin 与 .contact-top 的 2px 行距保持一致；
+     单行省略避免多部门（A / B / C）把行高撑乱 */
+  display: block;
+  margin-bottom: 2px;
   font-size: 11px;
   color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .contact-bottom {
   display: flex;
