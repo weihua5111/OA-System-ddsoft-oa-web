@@ -96,7 +96,13 @@ const ALLOWED_STANDALONE_PATHS = new Set([
   '/svc/workflow/definition',
   '/svc/formdesign',
   '/svc/login-settings',
-  '/svc/login-editor'
+  '/svc/login-editor',
+  // 帮文库：页面自带顶栏、搜索与分类导航，整页全屏滚动，不依赖 OA 标签栏；
+  // 三条路径分别是文库首页、分类列表页（/help-docs/category/:id）、文档预览页（/help-docs/doc/:id），
+  // 后两条按 getStaticPath 的规则登记裁掉动态段后的前缀。
+  '/help-docs',
+  '/help-docs/category',
+  '/help-docs/doc'
 ]);
 
 /**

@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
+import type { DocItem } from '../mock/docs';
+import DocTypeIcon from './DocTypeIcon.vue';
+import DocThumb from './DocThumb.vue';
+
+const props = withDefaults(defineProps<{ doc: DocItem; premium?: boolean }>(), { premium: false });
+
+const router = useRouter();
+
+const badgeText = computed(() => {
+  if (props.doc.badge === 'free') return '限免';
+  return '';
+});
+const badgeColor = computed(() => {
+  if (props.doc.badge === 'free') return 'background:#ffece8;color:#ff4d4f;';
+  return '';
+});
+
+function goDetail() {
+  router.push(`/help-docs/doc/${props.doc.id}`);
+}
+</script>
+
+<template>
+  <div
+    class="doc-card cursor-pointer rounded-lg bg-white p-2.5 transition-all duration-200 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:-translate-y-0.5"
+    @click="goDetail"
+  >
+    <div class="relative aspect-[3/4] w-full overflow-hidden rounded bg-[#f5f6f8]">
+      <DocThumb :kind="doc.thumb" :cover-title="doc.coverTitle" />
+      <span v-if="badgeText" class="absolute right-1.5 top-1.5 rounded px-1.5 py-px text-[11px]" :style="badgeColor">
+        {{ badgeText }}
+      </span>
+    </div>
+
+    <div class="line-clamp-2 mt-2 min-h-[36px] text-[13px] text-[#1f2329] font-medium leading-snug">
+      {{ doc.title }}
+    </div>
+
+    <div v-if="premium" class="mt-1 flex items-center gap-1 text-[12px] text-[#8a8f99]">
+      <span class="text-[#ff9500]">★</span>
+      <span class="text-[#ff9500] font-medium">{{ doc.rating?.toFixed(1) }}</span>
+      <span class="ml-1">共{{ doc.pages }}页</span>
+    </div>
+  </div>
+</template>
