@@ -327,22 +327,23 @@ async function handleAccept(item: InfoReply) {
 
     <div v-else class="reply-input">
       <NInput v-model:value="content" type="textarea" :placeholder="placeholder" :rows="3" maxlength="500" show-count />
-      <!-- 评论附件：输入框下方添加上传入口，已上传附件以待提交 chip 展示 -->
-      <div class="reply-attach-bar">
-        <NUpload :show-file-list="false" :custom-request="handleAttachmentUpload" multiple>
-          <NButton size="small" quaternary :loading="uploading">添加附件</NButton>
-        </NUpload>
-        <div v-if="attachments.length" class="reply-attach-list">
-          <span v-for="(att, index) in attachments" :key="att.url" class="reply-attach-chip">
-            <NIcon><i class="i-ant-paper-clip-outlined" /></NIcon>
-            <span class="reply-attach-name" :title="att.name">{{ att.name }}</span>
-            <span class="reply-attach-remove" role="button" tabindex="0" @click="removeAttachment(index)">×</span>
-          </span>
-        </div>
+      <!--
+        20261112-chenweihua：上传入口从独立附件条移到操作行，与「发表评论」同行靠右。
+        待提交附件 chip 仍单独成行（数量不固定，同行会被挤压换行导致按钮错位）。
+      -->
+      <div v-if="attachments.length" class="reply-attach-list reply-attach-list--pending">
+        <span v-for="(att, index) in attachments" :key="att.url" class="reply-attach-chip">
+          <NIcon><i class="i-ant-paper-clip-outlined" /></NIcon>
+          <span class="reply-attach-name" :title="att.name">{{ att.name }}</span>
+          <span class="reply-attach-remove" role="button" tabindex="0" @click="removeAttachment(index)">×</span>
+        </span>
       </div>
       <div class="reply-input-actions">
         <span v-if="parentReplyId" class="reply-target">回复 {{ parentReplyName }}</span>
         <NButton v-if="parentReplyId" size="small" quaternary @click="cancelReplyTarget">取消</NButton>
+        <NUpload :show-file-list="false" :custom-request="handleAttachmentUpload" multiple>
+          <NButton size="small" quaternary :loading="uploading">添加附件</NButton>
+        </NUpload>
         <NButton type="primary" size="small" :loading="submitting" @click="submitReply">发表评论</NButton>
       </div>
     </div>
@@ -502,19 +503,21 @@ async function handleAccept(item: InfoReply) {
   margin-top: 8px;
 }
 
-/* 评论附件：输入框下方上传入口 + 已选附件 chip */
-.reply-attach-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+/* naive-ui 的 .n-upload 根节点默认 width:100%，作为 flex 项会占满整行把按钮挤开，改回按内容取宽 */
+.reply-input-actions .n-upload {
+  width: auto;
 }
 
+/* 评论附件 chip（已上传/待提交共用） */
 .reply-attach-list {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* 待提交附件：紧跟输入框下方，与下方操作行同留 8px */
+.reply-attach-list--pending {
+  margin-top: 8px;
 }
 
 .reply-attach-list--inline {
