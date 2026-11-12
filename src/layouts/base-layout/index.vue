@@ -32,9 +32,7 @@ const ThemeDrawer = defineAsyncComponent(() => import('../modules/theme-drawer/i
 // IM：仅保留悬浮球；完整 IM UI 统一为 /wecom（已下线 ImDialog 浮窗聊天壳）
 const ImFloatButton = defineAsyncComponent(() => import('@/views/_business/im/im/components/ImFloatButton.vue'));
 // 20261112-chenweihua：点悬浮球后弹出的全屏消息面板（内嵌 /wecom/chat 的聊天组件，不走路由跳转）
-const ImFloatChatModal = defineAsyncComponent(
-  () => import('@/views/_business/im/im/components/ImFloatChatModal.vue')
-);
+const ImFloatChatModal = defineAsyncComponent(() => import('@/views/_business/im/im/components/ImFloatChatModal.vue'));
 
 defineOptions({
   name: 'BaseLayout',

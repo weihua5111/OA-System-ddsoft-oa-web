@@ -1,0 +1,199 @@
+<script setup lang="ts">
+/**
+ * 悬浮 IM —— 全屏消息面板
+ *
+ * 20261112-chenweihua：
+ *   点悬浮球不再 `router.push('/wecom')`，而是在当前页弹出全屏弹框，弹框里直接
+ *   import /wecom/chat 的聊天组件 WecomChat。组件内嵌意味着：
+ *     - 不产生路由跳转 → 框架的「URL 访问进度条」不会出现，也没有切页白屏；
+ *     - 当前页的表单滚动位置、已填内容全部保留，关掉弹框就回到原处。
+ *
+ * 为什么只嵌 WecomChat、不嵌整个 /wecom 外壳：
+ *   /wecom 外壳还带左侧模块导航（消息/通讯录/应用/服务/我的）与子 Tab 栏。
+ *   悬浮球的定位是「随手看一眼消息」，那些入口在 /wecom 页面里本来就齐全，
+ *   搬进弹框只会塞满用不上的导航。需要完整工作台时用户仍可自行访问 /wecom。
+ *
+ * 数据来源（重要）：
+ *   WecomChat 不使用 props.chatList，全部读写共享 Pinia Store（useSystemDesignStore），
+ *   与 /wecom 是同一份会话/消息数据，不存在「复制一个页面各维护一份」。
+ *   布局挂载时已跑过 bootstrapImRuntime（会话列表 + 实时通道），这里只需在
+ *   **首次打开**时补一次 useWecomIm().initialize()，拿到只有完整聊天才需要的
+ *   全量数据（联系人、部门树、用户映射、最近会话历史预热、IM 应用列表）。
+ *   之后每次打开直接复用内存数据，不重复发请求。
+ *
+ * 关闭时为什么不调用 im.disconnectWs()：
+ *   /wecom/index.vue 的 onUnmounted 会 disconnectWs()，那是「整个聊天页离场」的清理。
+ *   本弹框关闭只是隐藏，全局悬浮球未读角标仍依赖这条连接，
+ *   在这里断连会把其它页面的实时能力一起拆掉，故不调用。
+ */
+import { computed, ref, watch } from 'vue';
+import { NModal, NSpin } from 'naive-ui';
+import { useAuthStore } from '@/store/modules/auth';
+import { $t } from '@/locales';
+// 聊天本体：直接引用 /wecom/chat 的组件（该组件零 useRoute/useRouter，可脱离路由使用）
+import WecomChat from '@/views/wecom/components/wecom-chat.vue';
+import { useWecomIm } from '@/views/wecom/composables/useWecomIm';
+import { fetchSensitiveWordConfig } from '../api';
+import { sensitiveWordFilter } from '../utils/sensitive-word-filter';
+
+const props = defineProps<{
+  /** 显隐（父组件用 v-model:show 绑定） */
+  show: boolean;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:show', value: boolean): void;
+}>();
+
+const im = useWecomIm();
+const authStore = useAuthStore();
+
+/** 首次打开标记：全量初始化只做一次，避免每次开关弹框都重拉一遍数据 */
+let inited = false;
+/** 正在做全量初始化（期间盖一层 loading，避免会话列表空窗期看起来像坏了） */
+const initializing = ref(false);
+
+const title = computed(() => $t('wecom.navMessages'));
+
+/**
+ * 全屏卡片样式：与 CascadeFilePreviewModal 的全屏预览同一套写法。
+ * 卡片本身做成纵向 flex —— 头部固定、内容区 flex:1 吃掉剩余高度，
+ * 聊天面板的「会话列表 / 消息区 / 输入框」三段才有可伸展的父级。
+ */
+const modalStyle = {
+  width: '100vw',
+  height: '100vh',
+  top: '0',
+  left: '0',
+  margin: '0',
+  borderRadius: '0',
+  maxWidth: '100vw',
+  maxHeight: '100vh',
+  display: 'flex',
+  flexDirection: 'column',
+  overflow: 'hidden'
+} as const;
+
+/** 头部不参与伸缩（内容区高度再大也不会把标题栏挤走） */
+const headerStyle = { flexShrink: 0 } as const;
+
+/**
+ * 内容区：内边距清零（聊天面板自带边框与背景，留白会露出卡片底色），
+ * 同时必须是 flex 列，下面 .im-modal-body 的 flex:1 才有效。
+ */
+const contentStyle = {
+  flex: 1,
+  minHeight: '0',
+  display: 'flex',
+  flexDirection: 'column',
+  padding: '0',
+  overflow: 'hidden'
+} as const;
+
+/**
+ * 打开弹框时直达有未读消息的会话。
+ * 判据与悬浮球角标完全一致（store.messageList 上的 badge 字段），
+ * 保证「球上显示有未读」和「点开后进的是同一个会话」不会打架。
+ * 已经选中同一个会话时不重复点（clickChat 会清未读、重拉历史，没必要再来一遍）。
+ */
+async function selectUnreadSession() {
+  const target = (im.store.messageList || []).find((s: any) => Number(s.badge || 0) > 0);
+  if (!target) return;
+  const sessionId = String(target.sessionId || target.msgSessionId || target.chatSessionId || target.id || '');
+  if (!sessionId || String(im.store.selectMsgIndex ?? '') === sessionId) return;
+  await im.selectSession(sessionId, target.type === 'group' ? 'group' : 'friend');
+}
+
+/** 敏感词配置：与 /wecom 同一份全局过滤器，只在首次打开时装载一次 */
+async function loadSensitiveWords() {
+  if (!authStore.isLogin) return;
+  try {
+    const res: any = await fetchSensitiveWordConfig();
+    if (res?.data) sensitiveWordFilter.init(res.data);
+  } catch (e) {
+    console.warn('[ImFloatChatModal] 敏感词配置加载失败:', e);
+  }
+}
+
+watch(
+  () => props.show,
+  async visible => {
+    if (!visible) return;
+    // 先占位再 await：初始化期间用户反复开关也不会触发第二次全量加载
+    if (!inited) {
+      inited = true;
+      initializing.value = true;
+      try {
+        await im.initialize();
+        await loadSensitiveWords();
+      } catch (e) {
+        console.warn('[ImFloatChatModal] IM 初始化失败:', e);
+      } finally {
+        initializing.value = false;
+      }
+    }
+    selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
+  },
+  // 20261112-必须 immediate：本组件是 defineAsyncComponent 且由父组件「点击时才挂载」，
+  // 挂载那一刻 show 已经是 true，之后不会再变化。不加 immediate 的话首帧这次打开
+  // 根本不会触发 watch → 不做初始化 → 弹框里是一片空会话列表。
+  { immediate: true }
+);
+</script>
+
+<template>
+  <NModal
+    :show="props.show"
+    preset="card"
+    :title="title"
+    display-directive="if"
+    transform-origin="center"
+    :bordered="false"
+    :segmented="{ content: 'soft' }"
+    :auto-focus="false"
+    :style="modalStyle"
+    :header-style="headerStyle"
+    :content-style="contentStyle"
+    @update:show="emit('update:show', $event)"
+  >
+    <div class="im-modal-body">
+      <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
+      <WecomChat class="im-modal-chat" :chat-list="[]" />
+
+      <!--
+        首次打开的全量初始化遮罩：绝对定位浮在聊天面板之上，
+        下面已经渲染好空面板骨架，加载完直接淡出，不会出现「先白屏再弹出内容」。
+      -->
+      <div v-if="initializing" class="im-modal-loading">
+        <NSpin size="large" description="消息加载中…" />
+      </div>
+    </div>
+  </NModal>
+</template>
+
+<style scoped>
+.im-modal-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 聊天面板根元素吃掉内容区全部高度（组件自身 height:100% 依赖这里的确定高度） */
+.im-modal-chat {
+  flex: 1;
+  min-height: 0;
+}
+
+.im-modal-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--container-bg-color));
+  opacity: 0.72;
+}
+</style>

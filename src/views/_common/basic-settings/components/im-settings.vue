@@ -1,14 +1,26 @@
 <script setup lang="ts">
 /**
  * IM 设置组件（原 /im/settings 页面功能迁移）
- * 含：通知设置、聊天设置、隐私设置、同步设置、快捷键说明
+ * 含：悬浮IM开关、通知设置、聊天设置、隐私设置、同步设置、快捷键说明
  * 20260821-重构：数据通过后端 API 持久化，不再使用 localStorage。
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NForm, NFormItem, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
 import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
+// 20261112-chenweihua：保存成功后同步全局内存值，让布局里的悬浮球立刻显隐，无需刷新页面
+import { setImFloatEnabled } from '@/views/_business/im/im/composables/useImFloatSetting';
 
 const message = useMessage();
+
+// ========== 悬浮IM设置 ==========
+/**
+ * 「启动悬浮IM」开关（20261112-chenweihua 新增）。
+ * 落在 user-config 的 IM 配置里新增的 float 段，与其它设置共用底部「保存设置」按钮持久化；
+ * 默认开启（与 BaseLayout 读取失败时的兜底一致，保证老用户升级后行为不变）。
+ */
+const floatSettings = ref({
+  enableFloatIm: true
+});
 
 // ========== 通知设置 ==========
 const notificationSettings = ref({
@@ -53,6 +65,7 @@ async function loadSettings() {
     const json = await fetchUserConfig(ConfigType.IM);
     if (json) {
       const data = JSON.parse(json);
+      if (data.float) Object.assign(floatSettings.value, data.float);
       if (data.notification) Object.assign(notificationSettings.value, data.notification);
       if (data.chat) Object.assign(chatSettings.value, data.chat);
       if (data.privacy) Object.assign(privacySettings.value, data.privacy);
@@ -67,12 +80,15 @@ async function loadSettings() {
 const saveAllSettings = async () => {
   try {
     const data = {
+      float: { ...floatSettings.value },
       notification: { ...notificationSettings.value },
       chat: { ...chatSettings.value },
       privacy: { ...privacySettings.value },
       sync: { ...syncSettings.value }
     };
     await saveUserConfig(ConfigType.IM, JSON.stringify(data));
+    // 落库成功后同步内存单例：BaseLayout 的悬浮球显隐是响应式的，此处一改全应用立刻生效
+    setImFloatEnabled(floatSettings.value.enableFloatIm);
     message.success('所有设置已保存');
   } catch {
     message.error('保存失败');
@@ -110,6 +126,20 @@ onMounted(() => {
 
 <template>
   <div class="im-settings-page">
+    <!-- 悬浮IM开关：独立卡片放在「设置」上方，随底部「保存设置」一起落库 -->
+    <NCard title="悬浮IM" size="small" class="float-card">
+      <div class="float-row">
+        <div class="float-text">
+          <span class="float-title">启动悬浮IM</span>
+          <span class="float-desc">
+            开启后在所有页面右侧显示 IM
+            悬浮球，点击可全屏打开消息面板（不跳转页面）。修改后需点击下方「保存设置」才生效。
+          </span>
+        </div>
+        <NSwitch v-model:value="floatSettings.enableFloatIm" />
+      </div>
+    </NCard>
+
     <!-- 合并后的统一设置卡片：通知/聊天/隐私/同步 共用一个保存按钮 -->
     <NCard title="设置" size="small" class="settings-card">
       <!-- 通知设置 -->
@@ -245,12 +275,39 @@ onMounted(() => {
   flex-direction: column;
   gap: 16px;
 }
+/* 悬浮IM开关卡片：单行「说明文字 + 开关」，右侧开关不被长文案挤走 */
+.float-card {
+  border-radius: 8px;
+}
+.float-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.float-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.float-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bs-text-2);
+}
+.float-desc {
+  font-size: 13px;
+  color: var(--bs-text-6);
+  line-height: 1.6;
+}
+
 .settings-card {
   border-radius: 8px;
   min-width: 0;
 }
-/* 合并后的统一设置卡片占满整行宽度 */
-.settings-card:first-child {
+/* 统一设置卡片紧跟在悬浮IM卡片之后，占满整行宽度 */
+.float-card + .settings-card {
   width: 100%;
 }
 /* 快捷键说明卡片较窄，右对齐靠内容 */
