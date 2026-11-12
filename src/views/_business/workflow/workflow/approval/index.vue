@@ -13,8 +13,8 @@
  * 7. 异常处理对齐 FormDesignResponseInfoUtils 错误码体系
  */
 import { defineOptions } from 'vue';
-import { computed, h, onMounted, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, h, nextTick, onMounted, reactive, ref } from 'vue';
+import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import {
   NButton,
   NCard,
@@ -54,6 +54,12 @@ import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 defineOptions({ name: 'WorkflowApprovalIndex' });
 
 const router = useRouter();
+/**
+ * 20261112-chenweihua：本页面新增「外部带参定位」能力，需要读当前路由 query。
+ * 日历「流程」分类的条目就是本页 fetchTodoList / fetchDoneList 的同一批数据，
+ * 点它带 ?tab=todo&focus=<行id> 进来时，要落到对应 Tab 并翻到那一行。
+ */
+const route = useRoute();
 const message = useMessage();
 const dialog = useDialog();
 const authStore = useAuthStore();
@@ -118,6 +124,71 @@ const searchForm = reactive({
   startDateTo: null as number | null,
   formId: null as number | null
 });
+
+/**
+ * 20261112-chenweihua：URL 带参定位（日历流程条目 → 本列表对应 Tab 的具体一行）
+ *
+ * 数据口径：日历「流程」分类调的就是下面的 fetchTodoList / fetchDoneList，
+ * 两边的行 id 都由 tableFlowData 统一生成为 `taskId || instId`，
+ * 所以 ?focus= 直接用行 id 比对即可，不需要额外的映射表。
+ * 分页口径：本列表是一次拉全、由 NDataTable 前端切片，因此可以直接用下标算出目标行在第几页，
+ * 不必为定位多发一次请求。
+ */
+/** 6 个 Tab 的合法 name：只认白名单，避免脏 ?tab= 把表格切到没有面板的 Tab 上显示空白 */
+const APPROVAL_TAB_NAMES = ['todo', 'done', 'myApply', 'cc', 'myCc', 'all'];
+/** 待定位的行 id（来自 ?focus=），数据落地后消费一次即清空 */
+const pendingFocusId = ref('');
+/** 已定位成功的行 id，交给 rowClassName 持续高亮，直到下一次跳转带来新的 focus */
+const highlightedRowId = ref('');
+/** 已消费过的 ?focus= 值：同一个值不重复定位，防止 KeepAlive 复用时被无关刷新再触发一遍 */
+let appliedFocus = '';
+
+/**
+ * 读取 query 上的 tab / focus 并落到状态里。
+ * 参数取 unknown：vue-router 的 query 值是 string | string[] | null，这里只关心单值，
+ * 非字符串（数组）一律视为没传，省掉调用方每一处都写 String()。
+ * @returns false 表示这次 query 与定位无关，调用方据此决定要不要重新取数
+ */
+function applyRouteQuery(tab: unknown, focus: unknown): boolean {
+  const hitTab = typeof tab === 'string' && APPROVAL_TAB_NAMES.includes(tab);
+  const hitFocus = typeof focus === 'string' && Boolean(focus) && focus !== appliedFocus;
+  if (!hitTab && !hitFocus) return false;
+  if (hitTab) activeTab.value = tab as string;
+  if (hitFocus) {
+    pendingFocusId.value = focus as string;
+    appliedFocus = focus as string;
+  }
+  return true;
+}
+
+/**
+ * 把 ?focus= 指定的那行翻到当前页并滚动到视口中间。
+ * 找不到（流程已流转出该 Tab、或不在当前筛选结果里）时静默放弃：
+ * Tab 已经切对了，行不在只说明它刚被处理掉，弹提示反而打扰。
+ */
+async function locateFocusedRow() {
+  const id = pendingFocusId.value;
+  if (!id) return;
+  pendingFocusId.value = '';
+  const index = tableData.value.findIndex(row => String(row.id) === id);
+  if (index < 0) return;
+  highlightedRowId.value = id;
+  pagination.page = Math.floor(index / pagination.pageSize) + 1;
+  // 等 NDataTable 按新页码重绘完，再拿真实 DOM 定位
+  await nextTick();
+  document.querySelector('.approval-card .row-focus')?.scrollIntoView({ block: 'center' });
+}
+
+/** 目标行加 .row-focus 类名（naive 会把该返回值挂到对应 tr 上），样式见文末 */
+function rowClassName(row: FlowApprovalData) {
+  return String(row.id) === highlightedRowId.value ? 'row-focus' : '';
+}
+
+// 20261112-chenweihua：读 query 必须留在 setup 阶段、取数之前。
+// 脚本末尾有个 immediate watch，它虽然在 onMounted 之前就被触发，但首屏那次会被
+// "!isMounted 就直接返回" 拦掉，真正的第一次 loadData 来自 onMounted —— 只要这里
+// 比 onMounted 早执行就能保证 Tab 用的是 URL 上的值，不会出现「先闪一下待办再跳到已办」。
+applyRouteQuery(route.query.tab, route.query.focus);
 
 /**
  * 判断当前用户是否是该任务的待办人（主办人或经办人）
@@ -533,6 +604,10 @@ async function loadData() {
     message.error('加载数据失败');
   } finally {
     loading.value = false;
+    // 20261112-chenweihua：数据落地后再定位目标行。
+    // 放 finally 而不是各分支末尾：我抄送的（myCc）走的是接口分页的提前 return，
+    // 一处收口就同时覆盖两条取数路径，也不会漏掉。
+    await locateFocusedRow();
   }
 }
 
@@ -742,6 +817,20 @@ onMounted(() => {
    */
   loadData();
 });
+
+/**
+ * 20261112-chenweihua：从日历再次点进来（同路由只换 ?focus=）时的定位补发。
+ * 本页在 router-view 外层的 KeepAlive 里，第二次进入不会重跑 setup / onMounted，
+ * 只改 query 的话前面 setup 阶段那次 applyRouteQuery 已经用不上。
+ * 选 onBeforeRouteUpdate 而不是 watch(route.query)：它只在本路由自身更新时触发，
+ * 跳去别的页面不会连带把这份取数逻辑带到隐藏缓存的实例上跑一遍。
+ */
+onBeforeRouteUpdate(to => {
+  if (!applyRouteQuery(to.query.tab, to.query.focus)) return;
+  pagination.page = 1;
+  total.value = 0;
+  loadData();
+});
 </script>
 
 <template>
@@ -768,7 +857,7 @@ onMounted(() => {
       <!-- 顶部Tab + 筛选表单（同一行，顶部对齐） -->
       <div class="flex items-start justify-between">
         <!-- 左侧Tab -->
-        <NTabs v-model:value="activeTab" type="bar" animated class="pt-1" @update:value="handleTabChange">
+        <NTabs v-model:value="activeTab" type="bar" animated class="approval-tabs pt-1" @update:value="handleTabChange">
           <NTabPane name="todo">
             <template #tab>
               <span class="flex items-center gap-1">
@@ -898,6 +987,7 @@ onMounted(() => {
           :data="tableData"
           :pagination="pagination"
           :row-key="(row: FlowApprovalData) => row.id"
+          :row-class-name="rowClassName"
           :scroll-x="1800"
           striped
         />
@@ -972,6 +1062,41 @@ onMounted(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/*
+ * 20261112-chenweihua-卡片内容区上下内边距 16px → 4px（用户指定，只动这一处、不动 global.css）。
+ * global.css 里是 .n-card > .n-card-content { padding: 16px 18px 18px }，权重 (0,2,0)；
+ * 这里编译成 .approval-card[data-v-*] .n-card-content，权重 (0,3,0) 稳压它，
+ * 且只命中本页这张卡片，其它页面的 NCard 不受影响。
+ * 左右与底部维持全局值：上方是 Tab、下方是表格自带外框，各留 16px 会让列表明显偏矮。
+ */
+.approval-card :deep(.n-card-content) {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/*
+ * 20261112-chenweihua-Tab 间距收窄（用户反馈"间距不要那么大"）。
+ * naive 的 bar 型 Tab 自身左右没有内边距，相邻两项之间的空隙全部由占位的
+ * .n-tabs-tab-pad 提供（宽度取自 --n-tab-gap，默认偏宽），6 项带角标排开后
+ * 一直顶到右侧筛选区。定 16px：够分开"文字 + 角标"，又不至于让 6 个 Tab 铺满整行。
+ * 权重 (0,3,0)，压过 naive 的 .n-tabs .n-tabs-tab-pad。
+ */
+.approval-tabs :deep(.n-tabs-tab-pad) {
+  width: 16px;
+}
+
+/*
+ * 20261112-chenweihua-日历跳转过来的目标行高亮。
+ * 底色走 global.css 的 --active-bg-color（亮 rgba(0,122,255,.1) / 暗 rgba(10,132,255,.2)），
+ * 两种主题都是既有的"选中蓝底"语义，不新造颜色。
+ * 必须 !important：本页表格开了 striped，naive 的斑马线规则
+ * .n-data-table.n-data-table--striped .n-data-table-tr:nth-child(2n) > .n-data-table-td
+ * 权重与本选择器相当且注入时机更晚，普通声明会被偶数行的底色吃掉。
+ */
+.approval-card :deep(.n-data-table-tr.row-focus > .n-data-table-td) {
+  background-color: var(--active-bg-color) !important;
 }
 
 .table-wrap {
