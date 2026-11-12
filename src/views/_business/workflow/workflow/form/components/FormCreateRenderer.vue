@@ -293,4 +293,85 @@ onMounted(() => {
 .wf-formcreate-error {
   padding: 12px;
 }
+
+/* ==========================================================================
+ * 20261112-chenweihua：深色主题（<html class="dark">）下表单渲染区适配。
+ *
+ * 根因分两层，这里只补第二层：
+ *  1) el-input / el-select / el-checkbox / el-rate / el-date-picker / el-button 等控件的
+ *     颜色全部取自 Element Plus 的 --el-* 变量，而全局此前只引了 element-plus/dist/index.css
+ *     （只有 :root 亮色表），暗色表从未加载 → 深色下整片白底黑字。
+ *     已在 src/plugins/deferredBootstrap.ts 补引 theme-chalk/dark/css-vars.css 统一解决
+ *     （连 teleport 到 body 的下拉/日期面板一起生效），故此处不再逐个控件打补丁。
+ *  2) @form-create/element-ui 运行时包里还内联了一小撮它自绘的类（分组卡片 _fc-group*、
+ *     图片/文件选择框 _fc-frame / _fc-files），底色是写死的 #fff / #fafafa / #f0f0f0 / #eee，
+ *     不吃 --el-* 变量，深色下仍然是白块，只能显式覆盖。
+ *     ⚠️ 下面这些 ._fc-* / .el-* 全是第三方类名（不是本仓自定的，别按本仓命名习惯重命名或当死代码删）。
+ *
+ * scoped 里写 html.dark .xxx 是合法的：Vue 只把 data-v-* 附加到最后一段复合选择器，
+ * 编译结果形如 html.dark .wf-formcreate-renderer[data-v-*] ._fc-group-container，
+ * 既压过第三方原规则（权重更高），又被限定在本组件渲染区内，不波及其他页面。
+ * 切勿写成 :global(html.dark) —— 会被编译成裸 html.dark，把样式挂到 <html> 上。
+ * ========================================================================== */
+
+/* 分组/子表单（卡片态）：容器、标题栏、序号、标题文字、增删按钮、空态 */
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-container) {
+  background: var(--surface-bg-color);
+  border-color: var(--line-color);
+}
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-header) {
+  background: var(--fill-2);
+  border-bottom-color: var(--line-color);
+}
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-idx) {
+  background: var(--fill-3);
+  border-color: var(--line-color);
+  color: var(--text-2);
+}
+/* 标题与空态写死的是半透明黑（#000000d9 / #00000073），深色下等于隐形，必须换成文字令牌 */
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-title) {
+  color: var(--text-1);
+}
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-empty) {
+  color: var(--text-3);
+}
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-btn),
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-add) {
+  background: var(--fill-2);
+  border-color: var(--line-color);
+  color: var(--text-2);
+}
+/* hover 原写死近白 #f0f8ff；描边/图标沿用第三方品牌蓝（#1890ff/#409eff），深底上可读，不动 */
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-btn:hover),
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-add:hover) {
+  background: var(--fill-3);
+}
+/* 分组（非卡片态）：虚线容器、悬浮操作条、序号圆牌 */
+html.dark .wf-formcreate-renderer :deep(._fc-group-container) {
+  border-color: var(--line-color);
+}
+html.dark .wf-formcreate-renderer :deep(._fc-group-handle) {
+  background-color: var(--surface-bg-color);
+  border-color: var(--line-color);
+}
+html.dark .wf-formcreate-renderer :deep(._fc-group-idx) {
+  background: var(--fill-3);
+  color: var(--text-1);
+}
+/* 卡片态的操作条第三方是透明底（排在非卡片态规则之后，避免被上面那条 html.dark 通用规则加出底色） */
+html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-handle) {
+  background-color: transparent;
+  border: none;
+}
+/* 表单里的「标题」字段（运行时组件 FcTitle）：下划线写死浅灰 #eee，深色下是一条亮白线 */
+html.dark .wf-formcreate-renderer :deep(._fc-title.h1),
+html.dark .wf-formcreate-renderer :deep(._fc-title.h2) {
+  border-bottom-color: var(--line-color);
+}
+/* 图片/文件选择框（frame）：缩略格与占位格原写死 #fff + #c0ccda 描边 */
+html.dark .wf-formcreate-renderer :deep(._fc-frame ._fc-upload-btn),
+html.dark .wf-formcreate-renderer :deep(._fc-files) {
+  background: var(--surface-bg-color);
+  border-color: var(--line-color);
+}
 </style>

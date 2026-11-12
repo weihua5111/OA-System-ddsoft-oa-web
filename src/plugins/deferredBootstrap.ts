@@ -31,7 +31,22 @@ export function startDeferredBootstrap(app: App): void {
   bootstrapApp = app;
   if (elementPlusCoreReady) return;
 
-  elementPlusCoreReady = Promise.all([import('element-plus'), import('element-plus/dist/index.css')])
+  elementPlusCoreReady = Promise.all([
+    import('element-plus'),
+    import('element-plus/dist/index.css'),
+    /*
+     * 20261112-chenweihua：补加载 Element Plus 官方「暗色变量表」。
+     * 流程详情/表单设计器里的业务表单是 form-create(@form-create/element-ui) 渲染的，
+     * 控件全是 el-input / el-select / el-checkbox / el-rate / el-date-picker / el-button，
+     * 它们的颜色一律取自 --el-* 变量；而这里原先只引了 dist/index.css（里面只有 :root 亮色表），
+     * 暗色表从未加载 → 整页切到深色后，naive-ui 的壳子是黑的，动态表单区仍是白底黑字。
+     * 官方暗色表的选择器就是 html.dark，与本仓主题 store 挂到 <html> 上的 dark 类完全一致
+     * （store/modules/theme/shared.ts 的 toggleHtmlClass(DARK_CLASS)），因此一行引入即整体生效，
+     * 连 teleport 到 body 的下拉面板、日期/时间面板也一起跟上；
+     * 亮色主题下这些规则不命中，对浅色零视觉回归。
+     */
+    import('element-plus/theme-chalk/dark/css-vars.css')
+  ])
     .then(async ([{ default: ElementPlus }]) => {
       app.use(ElementPlus);
       // 2026-09-16 chenweihua：静默覆盖 EP 已注册的 ElColorPicker（app.component 会告警且设计器勿再注册一次）
