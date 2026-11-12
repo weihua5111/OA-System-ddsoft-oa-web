@@ -46,6 +46,10 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   wecom_apps_standalone: () => import('@/views/wecom/wecom-apps-standalone.vue'),
   // 20261109-chenweihua：服务页后台配置独立页，路由见 routes/index.ts 的 wecom-services-config
   wecom_services_config: () => import('@/views/wecom/wecom-services-config.vue'),
+  // 20261112-chenweihua：消息独立页（不含左侧导航，直接挂 components/wecom-chat.vue），
+  // 路由见 routes/index.ts 的 wecom-chat。同 wecom_apps_standalone：扁平命名生成器扫不到，
+  // 不在这里登记就会让 getViewName() 抛错、整条路由被丢弃 → /wecom/chat 直接 404。
+  wecom_chat_standalone: () => import('@/views/wecom/wecom-chat-standalone.vue'),
 
   // 20260916-chenweihua: Studio 综合设计工具（低代码可视化编辑 + 高性能预览 + 白板）
   // 必须在此登记：transform.ts 的 getViewName() 在 views[view] 不存在时抛错，

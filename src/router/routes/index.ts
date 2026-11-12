@@ -496,20 +496,22 @@ const customRoutes: ManualRoute[] = [
     }
   },
   // ============================================================
-  // 20261112-chenweihua：企业微信侧边导航「消息」的独立路由。
-  // 与 /wecom/apps 同一套做法：复用 view.wecom（同一个 Wecom 外壳，左侧导航 + main 内容区），
-  // 由组件内 TAB_BY_ROUTE_PATH 按 path 决定初始选中 Tab —— 本路径对应 'chat'（消息），
-  // 因此地址栏直达 /wecom/chat 渲染的就是主页默认展示的那块内容，不依赖从 /wecom 点进来。
-  // 之所以显式登记：/wecom 的默认 Tab 只是「组件初始值」，没有独立 URL，
-  // 无法被收藏 / 分屏 / 深链（配合 ?sessionId=xxx 可直接打开某个会话）。
-  // layout.blank 与 /wecom 保持一致（全屏无系统框架）；
+  // 20261112-chenweihua：企业微信侧边导航「消息」的独立路由（无左侧导航）。
+  // 与 /wecom/apps-standalone 同一套做法：薄页视图 view.wecom_chat_standalone 直接挂
+  // components/wecom-chat.vue，不经过 view.wecom 外壳，因此 /wecom 与 /wecom/chat 零耦合 ——
+  // 打开本页不会拉起整套企业微信外壳（左侧导航 + 其它六个模块），只有聊天本身。
+  // 聊天功能仍是同一份实现（共享 Pinia Store），不存在第二份要同步维护的代码。
+  //
+  // 布局用 layout.base 而非 layout.blank：与 apps-standalone 一致，
+  // 菜单以「tab标签页」打开时要有顶部标签栏；地址栏直接访问不带 _nav → 仍全屏无框架。
+  // 已同步登记 dual-mode-routes.ts 名单（缺登记会多出后台左侧菜单，聊天区被挤窄）。
   // name 用连字符、无下划线 → transform 走 singleLevel 分支，能正确按 `$` 切分 layout / view。
-  // 免边距同理必须自带：blank-layout 里 '/wecom' 前缀是精确匹配，/wecom/chat 不会命中。
+  // noPadding：/wecom 在免边距名单里是精确匹配，子页会被框架注入 16px 内边距，本页四周贴边。
   // ============================================================
   {
     name: 'wecom-chat',
     path: '/wecom/chat',
-    component: 'layout.blank$view.wecom',
+    component: 'layout.base$view.wecom_chat_standalone',
     meta: {
       title: '消息',
       icon: 'ant-design:message-outlined',

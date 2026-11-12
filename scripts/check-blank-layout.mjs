@@ -53,13 +53,11 @@ const ALLOWED_STANDALONE_PATHS = new Set([
   // 文件共享匿名访问页：外部用户凭分享码直接打开（免登录、无菜单入口，天然不需要标签栏）
   '/filemanager/share',
   // 企业微信壳：/wecom 是 IM 全屏外壳（菜单打开方式 newPage）；
-  // /wecom/chat、/wecom/apps 为壳内 Tab 的独立直达地址（20261112：与 /wecom 同一个 view.wecom 外壳，
-  //   由组件内 TAB_BY_ROUTE_PATH 按 path 决定初始选中 Tab，只为能被地址栏直达/深链，不作菜单入口，
-  //   布局必须与 /wecom 一致用 blank，否则多出后台框架反而破坏全屏 IM 观感）；
-  // /wecom/apps 的菜单入口已改指 /wecom/apps-standalone；
+  // /wecom/apps 为壳内应用页（菜单已改指 /wecom/apps-standalone）；
   // /wecom/edit、/wecom/services 为菜单里整页打开的配置页；/wecom/training 为培训页。
+  // 注：/wecom/chat（消息独立页）不在这里 —— 它用 layout.base + 双模式名单，
+  //   菜单里能以 tab标签页 打开，见 constants/dual-mode-routes.ts。
   '/wecom',
-  '/wecom/chat',
   '/wecom/apps',
   '/wecom/edit',
   '/wecom/services',
