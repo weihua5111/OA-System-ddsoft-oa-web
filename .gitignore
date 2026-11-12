@@ -41,6 +41,11 @@ scripts/*
 # 20261111-chenweihua：package.json 的 build:with-oa / sync:oa-office 指向它。
 # 不入库则 clone 后生产打包缺编辑器静态产物，iframe 直接 404。
 !scripts/sync-oa-office.mjs
+# 20261112-chenweihua：migrate-blank-to-base.mjs 是 check-blank-layout.mjs 报错文案里引导执行的
+# 迁移工具，同时负责重建 src/constants/standalone-routes.ts（门禁规则 4 的校验对象）。
+# 名字不匹配 check-*.mjs 白名单，不显式放行则别人 clone 后照着报错提示跑工具会「找不到文件」，
+# 只能手工改 51 条路由 —— 属于缺了就断链的门禁配套，必须入库。
+!scripts/migrate-blank-to-base.mjs
 
 # ===== Build output =====
 dist

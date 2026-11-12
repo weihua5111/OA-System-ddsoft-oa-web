@@ -1,140 +1,76 @@
 #!/usr/bin/env node
 /**
- * 20261109-chenweihua：layout.blank 路由登记门禁。
+ * 20261112-chenweihua：路由布局门禁（layout.blank / meta.standalone / 派生名单一致性）。
  *
- * 背景：layout.blank 只渲染页面内容，没有顶部标签栏。菜单「打开方式」配成
- *   tab标签页 时，页面依旧不会出现在标签栏里（20261109 的「办公管理」
- *   /wecom/apps-standalone、「后台服务配置」/wecom/services-config 就是踩了这个坑，
- *   排查半天才发现是路由布局的问题，不是菜单配置的问题）。
+ * 为什么要改成这套规则：
+ *   layout.blank 只渲染页面内容，BlankLayout 里压根没有顶部标签栏组件，
+ *   所以菜单「打开方式」一旦配成 tab标签页 / 当前窗口，页面注定不会进标签栏 ——
+ *   而且不报任何错，排查成本极高（20261109 的「办公管理」「后台服务配置」、20261112 的
+ *   「消息 /wecom/chat」「基础设置 /svc/basic」全是同一个坑，每出现一次就要改一次路由）。
  *
- * 规则（任一不满足即退出码 1，阻断提交与构建）：
- *   1. src/router/routes 下手工登记的、以及 src/router/elegant/routes.ts 生成出来的
- *      layout.blank$view.X 路由，路径必须逐条登记在下方 ALLOWED_STANDALONE_PATHS 中，
- *      并写明"为什么它不会被菜单/标签栏打开"。没登记说明新增的页面很可能是业务页 ——
- *      这类页面必须用 layout.base（生成路由则改 elegant-router 的布局配置）。
- *   2. 双模式名单（src/constants/dual-mode-routes.ts）里的页面必须用 layout.base 承载，
- *      因为它们的设计前提就是"菜单点击 → 完整框架 + 标签栏"。
- *   3. layout.blank 的父级聚合路由（component: 'layout.blank' + children）只允许是
- *      设计器/编辑器这类整块全屏模块，路径前缀登记在 ALLOWED_STANDALONE_PREFIXES。
+ *   本仓原本有 56 条 layout.blank 路由，等于 56 个「菜单里配了也不生效」的暗坑。
+ *   现在把语义收敛成一条：**默认全屏用 meta.standalone 表达，布局一律用 layout.base**，
+ *   blank 只保留给「永远不会出现在菜单里」的匿名页与整块全屏设计器。
+ *   独立访问页名单（src/constants/standalone-routes.ts）不再是手工维护，
+ *   而是由 migrate 工具从路由表派生 —— 路由声明就是唯一事实来源。
  *
- * 新增独立全屏页时的正确做法：
- *   - 页面确实面向外部用户、绝不会出现在菜单里 → 把路径登记到本文件的白名单，附原因；
- *   - 页面需要从菜单打开（尤其打开方式配 tab标签页）→ 路由改 layout.base，
- *     并在 src/constants/dual-mode-routes.ts 追加一条，直连/新窗口仍保持全屏。
+ * 规则（任一不满足退出码 1，阻断提交与构建）：
+ *   1. layout.blank$view.X 的路径必须逐条登记在 KEEP_BLANK_PATHS 并写明原因；
+ *      未登记的报错提示跑迁移工具，业务页一律转成 layout.base + meta.standalone。
+ *   2. layout.blank 的父级聚合路由（component: 'layout.blank' + children）只允许整块全屏
+ *      设计器模块（KEEP_BLANK_PREFIXES）。
+ *   3. meta.standalone 必须配 layout.base：标了 standalone 却还是 blank 布局，等于白标
+ *      （菜单点进去依然没有标签栏），直接报错。
+ *   4. constants/standalone-routes.ts 的内容必须与路由表里所有 meta.standalone 路由一致，
+ *      派生文件被手工改动或忘记重跑工具都会在这里暴露。
+ *
+ * 用法：
+ *   node scripts/check-blank-layout.mjs            校验
+ *   node scripts/check-blank-layout.mjs --list     打印当前 blank / standalone 路由清单
+ *   node scripts/migrate-blank-to-base.mjs         把未迁移的 blank 业务路由转成 base + standalone
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+/** 仓库根目录（migrate 工具复用，避免两处各自算一遍相对路径） */
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROUTE_DIR = path.join(ROOT, 'src/router/routes');
 const GENERATED_ROUTES_FILE = path.join(ROOT, 'src/router/elegant/routes.ts');
-const DUAL_MODE_FILE = path.join(ROOT, 'src/constants/dual-mode-routes.ts');
+const STANDALONE_LIST_FILE = path.join(ROOT, 'src/constants/standalone-routes.ts');
 
 /**
- * 允许使用 layout.blank$view.X 的站内路径（动态段之前的前缀精确匹配）。
- * 判据只有一条：这个页面本身不需要标签栏。菜单里若有点击入口，打开方式必须是
- * 整页替换(self) 或 新窗口(newPage)，一旦被改成 tab标签页 就会复现"点了不进标签栏"。
- * 新增条目必须写清楚用途，否则下一个人无法判断它是不是又漏在菜单里了。
+ * 允许继续使用 layout.blank$view.X 的路径（静态前缀精确匹配）。
+ *
+ * 判据只有一条：**这个页面永远不可能被菜单/标签栏打开**。
+ * 一旦它出现在菜单里，就必须是 layout.base + meta.standalone —— 全屏观感与 blank 完全一致
+ * （BaseLayout 的全屏分支对 standalone 页面复刻的就是 BlankLayout 的容器），但多了菜单 tab 能力。
+ * 反过来说，登记在这里的页面如果被配进菜单，就是"打开方式不生效"的隐患，所以宁缺毋滥。
  */
-const ALLOWED_STANDALONE_PATHS = new Set([
-  // 登录/错误/回调：无认证与异常场景的独立页
+export const KEEP_BLANK_PATHS = new Set([
+  // 认证与异常：无登录态/错误兜底页，套框架既没意义也会触发多余的菜单拉取
   '/login',
   '/social-callback',
   '/403',
   '/404',
   '/500',
-  // 外部直达：匿名发起表单、文件预览、图标生成、日程
+  // 匿名直达：外部用户免登录打开，没有 OA 框架上下文
   '/workflow/workflow/external/start',
-  '/file-preview',
-  '/icon-generator',
-  '/rili-calendar',
-  // 文件共享匿名访问页：外部用户凭分享码直接打开（免登录、无菜单入口，天然不需要标签栏）
   '/filemanager/share',
-  // 企业微信壳：/wecom 是 IM 全屏外壳（菜单打开方式 newPage）；
-  // /wecom/apps 为壳内应用页（菜单已改指 /wecom/apps-standalone）；
-  // /wecom/edit、/wecom/services 为菜单里整页打开的配置页；/wecom/training 为培训页。
-  // 注：/wecom/chat（消息）不在这里 —— 它与 /wecom 共用 view.wecom，但布局必须是 layout.base，
-  //   因为菜单里这条要按【tab标签页】打开，见 constants/dual-mode-routes.ts 的登记（规则 2）。
-  '/wecom',
-  '/wecom/apps',
-  '/wecom/edit',
-  '/wecom/services',
-  '/wecom/training',
-  // 流程门户轮播图：菜单里整页打开
-  '/portal/portal/carousel',
-  // avue 超级表格：配置器/预览器由配置列表页新窗口打开
+  // 整块全屏编辑器：画布要铺满视口，套框架会挤压编辑区并撑出滚动条
+  '/svc/login-editor',
   '/avue-config/editor',
   '/avue-config/preview',
-  // 流程业务表格：应用配置「预览业务表格」window.open 新窗口打开，页面本身不需要标签栏
-  '/workflow/business-table',
-  // 综合设计工具：编辑/预览整块画布，菜单里整页打开
   '/design/editor',
-  '/design/preview',
-  // /svc/* 系列：后台管理页的"无导航副本"，供服务页新窗口打开；
-  // 菜单指向的是它们对应的 /app-admin、/system/... 等 BaseLayout 版本。
-  '/svc/basic',
-  '/svc/basic-copy',
-  '/svc/backup',
-  '/svc/bidding',
-  '/svc/monitor/performance',
-  '/svc/monitor/heap',
-  '/svc/monitor/websocket',
-  '/svc/monitor/redis-console',
-  '/svc/monitor/redis-cache',
-  '/svc/monitor/resource-leak',
-  '/svc/monitor/operlog',
-  '/svc/monitor/thread',
-  '/svc/user',
-  '/svc/dept',
-  '/svc/role',
-  '/svc/menu',
-  '/svc/dict',
-  '/svc/post',
-  '/svc/config',
-  '/svc/classify',
-  '/svc/app-admin',
-  '/svc/workflow/definition',
-  '/svc/formdesign',
-  '/svc/login-settings',
-  '/svc/login-editor',
-  // 帮文库：页面自带顶栏、搜索与分类导航，整页全屏滚动，不依赖 OA 标签栏；
-  // 三条路径分别是文库首页、分类列表页（/help-docs/category/:id）、文档预览页（/help-docs/doc/:id），
-  // 后两条按 getStaticPath 的规则登记裁掉动态段后的前缀。
-  '/help-docs',
-  '/help-docs/category',
-  '/help-docs/doc'
+  '/design/preview'
 ]);
 
-/**
- * 允许以 layout.blank 作为父级聚合路由（带 children）的路径前缀。
- * 这些模块整体是全屏编辑器，子路由天然没有标签栏。
- */
-const ALLOWED_STANDALONE_PREFIXES = ['/studio', '/design', '/form-create', '/svc/basic'];
+/** 允许以 layout.blank 作为父级聚合路由（带 children）的前缀：整模块都是全屏编辑器 */
+export const KEEP_BLANK_PREFIXES = ['/studio', '/design', '/form-create'];
 
-/**
- * 双模式名单里的例外（一般不需要；确实无法改 base 时才登记并写原因）。
- */
-const DUAL_MODE_ALLOWED_OVERRIDES = new Set();
-
-/**
- * 去掉注释行。
- * 只清理"整行都是注释"的行（// 开头、块注释的 * 行），不跨行吞代码：
- * 之前用 /\/\*[\s\S]*?\*\// 全局清块注释，遇到注释里出现的 /* 会把后面大段真实路由一起吃掉。
- */
-function stripComments(text) {
-  return text
-    .split('\n')
-    .map(line => {
-      const trimmed = line.trim();
-      return trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*') ? '' : line;
-    })
-    .join('\n');
-}
-
-/** 递归收集路由目录下的 .ts 文件 */
-function listRouteFiles(dir) {
+/** 参与扫描的路由文件：手工登记的 routes/**.ts + elegant 生成的 routes.ts */
+export function listRouteFiles(dir = ROUTE_DIR) {
   return fs
     .readdirSync(dir, { withFileTypes: true })
     .flatMap(entry => {
@@ -145,11 +81,32 @@ function listRouteFiles(dir) {
     .sort();
 }
 
-/** 从路由对象里取 name/path。
- * name/path 一定紧挨在 component 之前，取 component 前面一小段文本，
- * 用最后一个 name 定位当前对象（模板字符串里的 ${...} 带花括号，按 '{' 回溯会错位）。
+/**
+ * 只清掉「整行是注释」的行（// 开头、块注释的 * 行、/* 开头的行）。
+ * 不要用 /\/\*[\s\S]*?\*\// 全局清块注释：注释里出现的 /* 会把后面大段真实路由一起吃掉。
+ *
+ * 关键点：注释行用等长的空格填充而不是删除，保证「字符偏移量与原文件完全一致」——
+ * migrate 工具拿 scanRoutes 返回的 index 去改原始文件时，偏移量错位就会改坏路由。
  */
-function readNearestRouteHead(code, index) {
+export function stripComments(text) {
+  return text
+    .split('\n')
+    .map(line => {
+      const trimmed = line.trim();
+      return trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')
+        ? ' '.repeat(line.length)
+        : line;
+    })
+    .join('\n');
+}
+
+/**
+ * 取 component 所属路由对象的 name/path。
+ * name、path 一定紧挨在 component 之前（三个文件都按 name → path → component → meta 的顺序书写），
+ * 所以往前开一个窗口取最后一个 name，再在其后找 path。
+ * 模板字符串里的 ${...} 带花括号，按 '{' 回溯会错位，故不用花括号定界。
+ */
+export function readNearestRouteHead(code, index) {
   const windowText = code.slice(Math.max(0, index - 800), index);
   const nameMatches = [...windowText.matchAll(/name:\s*'([^']+)'/g)];
   if (nameMatches.length === 0) return {};
@@ -159,107 +116,155 @@ function readNearestRouteHead(code, index) {
   return { name: last[1], path: routePath };
 }
 
+/**
+ * 单条 blank 路由的登记校验（规则 1 + 2）：合规返回空串，否则返回错误说明。
+ *
+ * 20261112-chenweihua：抽成纯函数而不是在循环里连续 continue —— 本仓 eslint 开了 no-continue，
+ * 且把「怎么判」与「收集错误」分开后，三条分支的边界一眼可读。
+ */
+function checkBlankRouteRegistration(route) {
+  // 404 兜底路由（layout.blank$view.function-exe）没有真实页面，不参与登记
+  if (route.name === 'not-found') return '';
+  if (!route.path) {
+    return `${route.file} 中 ${route.view || route.kind} 的 layout.blank 路由解析不到 path，请保持 name/path/component 的书写顺序`;
+  }
+  if (route.kind === 'parent') {
+    const allowed = KEEP_BLANK_PREFIXES.some(prefix => route.path === prefix || route.path.startsWith(`${prefix}/`));
+    return allowed ? '' : `layout.blank 父级路由不在允许前缀内：${route.path}（name: ${route.name || '-'}）`;
+  }
+  return KEEP_BLANK_PATHS.has(getStaticPath(route.path))
+    ? ''
+    : `未迁移的 layout.blank 业务路由：${route.path}（name: ${route.name || '-'}，view: ${route.view}）`;
+}
+
 /** 动态段（/:id、${xxx}）之前的静态前缀，用于白名单匹配 */
-function getStaticPath(routePath) {
+export function getStaticPath(routePath) {
   const cut = routePath.indexOf('/:');
   return cut > 0 ? routePath.slice(0, cut) : routePath;
 }
 
-const blankViewRoutes = [];
-const blankParentPrefixes = [];
+/**
+ * 扫描路由表，产出两类结果：
+ *   blankRoutes —— 所有 layout.blank（$view 与父级聚合）条目
+ *   standaloneRoutes —— 所有 meta.standalone 条目（含 layout.base 的独立访问页）
+ * 供门禁校验与迁移工具复用，保证两边看到的是同一份事实。
+ */
+export function scanRoutes() {
+  const files = [...listRouteFiles(), GENERATED_ROUTES_FILE].filter(file => fs.existsSync(file));
+  const blankRoutes = [];
+  const standaloneRoutes = [];
 
-// 手工路由 + elegant 生成路由一起查：生成路由的布局来自 elegant-router 配置，
-// 配置一旦把业务页生成成 blank，同样会复现"配了 tab 却不进标签栏"，不能漏。
-const ROUTE_FILES = [...listRouteFiles(ROUTE_DIR), GENERATED_ROUTES_FILE].filter(file => fs.existsSync(file));
+  for (const file of files) {
+    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+    const code = stripComments(fs.readFileSync(file, 'utf8'));
 
-for (const file of ROUTE_FILES) {
+    // layout.blank$view.X：单页全屏
+    // componentIndex 记录匹配位置，供 migrate 工具精确改写（同一 $view 可能被多条路由复用，
+    // 靠字面量 lastIndexOf 定位会改到错误的对象，所以必须逐条带位置）
+    const blankViewRe = /component:\s*'layout\.blank\$view\.([^']+)'/g;
+    for (const match of code.matchAll(blankViewRe)) {
+      const head = readNearestRouteHead(code, match.index);
+      blankRoutes.push({ kind: 'view', view: match[1], ...head, file: rel, index: match.index });
+    }
+
+    // layout.blank（闭合引号紧跟 blank，因此天然不含 'layout.blank$view.x'）：父级聚合路由
+    for (const match of code.matchAll(/component:\s*'layout\.blank'/g)) {
+      const head = readNearestRouteHead(code, match.index);
+      if (head.path) blankRoutes.push({ kind: 'parent', view: '', ...head, file: rel, index: match.index });
+    }
+
+    // meta.standalone：独立访问页声明（判定链里的「默认全屏」）
+    for (const match of code.matchAll(/\bstandalone:\s*true\b/g)) {
+      const head = readNearestRouteHead(code, match.index);
+      if (head.name) standaloneRoutes.push({ ...head, file: rel });
+    }
+  }
+
+  return { blankRoutes, standaloneRoutes };
+}
+
+/**
+ * 校验 standaloneRoutes 与 constants/standalone-routes.ts 一致。
+ * 后者是给「拿不到路由表」的两处用的静态兜底（根路径重定向、冷启动首页标签），
+ * 内容必须由工具从路由表派生，不能手工加删。
+ */
+export function readStandaloneListFile(file = STANDALONE_LIST_FILE) {
+  if (!fs.existsSync(file)) return [];
   const code = stripComments(fs.readFileSync(file, 'utf8'));
-  const blankViewRe = /component:\s*'layout\.blank\$view\.([^']+)'/g;
-  let match = blankViewRe.exec(code);
-  while (match) {
-    const head = readNearestRouteHead(code, match.index);
-    blankViewRoutes.push({
-      view: match[1],
-      name: head.name,
-      path: head.path,
-      file: path.relative(ROOT, file)
-    });
-    match = blankViewRe.exec(code);
-  }
-
-  // 父级聚合路由：component: 'layout.blank'（不带 $view）+ children
-  const blankParentRe = /component:\s*'layout\.blank'/g;
-  match = blankParentRe.exec(code);
-  while (match) {
-    const head = readNearestRouteHead(code, match.index);
-    if (head.path) blankParentPrefixes.push({ ...head, file: path.relative(ROOT, file) });
-    match = blankParentRe.exec(code);
-  }
+  return [...code.matchAll(/\{\s*name:\s*'([^']+)',\s*path:\s*'([^']+)'/g)].map(([, name, itemPath]) => ({
+    name,
+    path: itemPath
+  }));
 }
 
-const errors = [];
+/**
+ * 门禁主体（四条规则）。
+ * 必须包在 main() 里：本文件同时被 migrate 工具 import，
+ * 顶层直接跑校验会让工具在引入时连带执行规则、甚至中途 process.exit。
+ */
+function main() {
+  const { blankRoutes, standaloneRoutes } = scanRoutes();
 
-// `--list` 只打印当前解析到的 blank 路由，方便排查，不参与校验
-if (process.argv.includes('--list')) {
-  console.log('layout.blank$view 路由：');
-  blankViewRoutes.forEach(route => console.log(`  ${route.path}  |  ${route.name}  |  ${route.view}`));
-  console.log('layout.blank 父级路由：');
-  blankParentPrefixes.forEach(route => console.log(`  ${route.path}  |  ${route.name}`));
-  process.exit(0);
-}
+  if (process.argv.includes('--list')) {
+    console.log('layout.blank 路由：');
+    blankRoutes.forEach(r => console.log(`  ${r.path}  |  ${r.name}  |  ${r.kind}${r.view ? `  |  ${r.view}` : ''}`));
+    console.log('meta.standalone 路由：');
+    standaloneRoutes.forEach(r => console.log(`  ${r.path}  |  ${r.name}`));
+    process.exit(0);
+  }
 
-// 规则 1：blank$view 路由必须逐条登记（404 兜底路由没有真实页面，不参与登记）
-for (const route of blankViewRoutes) {
-  if (route.name !== 'not-found') {
-    if (!route.path) {
+  const errors = [];
+
+  // 规则 1 + 2：blank 路由必须在白名单内
+  blankRoutes.forEach(route => {
+    const message = checkBlankRouteRegistration(route);
+    if (message) errors.push(message);
+  });
+
+  // 规则 3：standalone 必须配 layout.base
+  const blankPaths = new Set(blankRoutes.map(r => r.path));
+  for (const route of standaloneRoutes) {
+    if (route.path && blankPaths.has(route.path)) {
       errors.push(
-        `${route.file} 中 ${route.view} 的 layout.blank 路由无法解析 path，请保持 name/path/component 的书写顺序`
+        `meta.standalone 却用 layout.blank 承载：${route.path}（name: ${route.name}）—— blank 没有标签栏，声明不会生效`
       );
-    } else if (!ALLOWED_STANDALONE_PATHS.has(getStaticPath(route.path))) {
-      errors.push(`未登记的 layout.blank 路由：${route.path}（name: ${route.name || '-'}，view: ${route.view}）`);
     }
   }
-}
 
-// 规则 3：blank 父级聚合路由只允许设计器类模块
-for (const route of blankParentPrefixes) {
-  const allowed = ALLOWED_STANDALONE_PREFIXES.some(
-    prefix => route.path === prefix || route.path.startsWith(`${prefix}/`)
-  );
-  if (!allowed) {
-    errors.push(`layout.blank 父级路由不在允许前缀内：${route.path}（name: ${route.name || '-'}）`);
+  // 规则 4：派生名单与路由表一致
+  const listFile = readStandaloneListFile();
+  const expected = [...new Set(standaloneRoutes.filter(r => r.path).map(r => `${r.name}|${r.path}`))].sort();
+  const actual = [...new Set(listFile.map(r => `${r.name}|${r.path}`))].sort();
+  if (expected.join(',') !== actual.join(',')) {
+    const missing = expected.filter(item => !actual.includes(item));
+    const extra = actual.filter(item => !expected.includes(item));
+    const detail = [
+      missing.length ? `名单缺少：${missing.join('、')}` : '',
+      extra.length ? `名单多余：${extra.join('、')}` : ''
+    ]
+      .filter(Boolean)
+      .join('；');
+    errors.push(`constants/standalone-routes.ts 与路由表不一致（${detail || '内容不匹配'}）`);
   }
-}
 
-// 规则 2：双模式名单必须使用 layout.base
-if (fs.existsSync(DUAL_MODE_FILE)) {
-  const dualModeCode = stripComments(fs.readFileSync(DUAL_MODE_FILE, 'utf8'));
-  const dualModeRe = /\{\s*name:\s*'([^']+)',\s*path:\s*'([^']+)'/g;
-  const blankPaths = new Set(blankViewRoutes.map(item => item.path));
-  let match = dualModeRe.exec(dualModeCode);
-  while (match) {
-    const [, name, dualPath] = match;
-    const hitsBlankView = blankPaths.has(dualPath);
-    const hitsBlankParent = ALLOWED_STANDALONE_PREFIXES.some(
-      prefix => dualPath === prefix || dualPath.startsWith(`${prefix}/`)
+  if (errors.length > 0) {
+    console.error('\n[check-blank-layout] 失败：以下路由布局不符合约定\n');
+    errors.forEach(message => console.error(`  ✗ ${message}`));
+    console.error(
+      '\n说明：layout.blank 没有顶部标签栏，菜单「打开方式」配 tab标签页 / 当前窗口 时不会进标签栏。\n' +
+        '  · 业务页需要从菜单打开 → 跑 node scripts/migrate-blank-to-base.mjs，\n' +
+        '    会自动转成 layout.base + meta.standalone 并重建 constants/standalone-routes.ts；\n' +
+        '  · 确实是匿名直达页或整块全屏设计器 → 在 scripts/check-blank-layout.mjs 的\n' +
+        '    KEEP_BLANK_PATHS / KEEP_BLANK_PREFIXES 里登记并写明原因。\n'
     );
-    if ((hitsBlankView || hitsBlankParent) && !DUAL_MODE_ALLOWED_OVERRIDES.has(name)) {
-      errors.push(`双模式路由必须用 layout.base 承载：${dualPath}（name: ${name}）—— layout.blank 没有标签栏`);
-    }
-    match = dualModeRe.exec(dualModeCode);
+    process.exit(1);
   }
-}
 
-if (errors.length > 0) {
-  console.error('\n[check-blank-layout] 失败：以下 layout.blank 路由不符合约定\n');
-  errors.forEach(message => console.error(`  ✗ ${message}`));
-  console.error(
-    '\n说明：layout.blank 没有顶部标签栏，菜单「打开方式」配 tab标签页 时不会出现在标签栏。\n' +
-      '  · 页面需要从菜单打开 → 路由改 layout.base，并在 src/constants/dual-mode-routes.ts 登记；\n' +
-      '  · 确实是外部用户专用的独立全屏页 → 在 scripts/check-blank-layout.mjs 的\n' +
-      '    ALLOWED_STANDALONE_PATHS 里登记路径并写明原因。\n'
+  console.log(
+    `[check-blank-layout] 通过：blank 保留 ${blankRoutes.filter(r => r.kind === 'view').length} 条（均为匿名页/设计器）、` +
+      `父级聚合 ${blankRoutes.filter(r => r.kind === 'parent').length} 条，独立访问页 ${standaloneRoutes.length} 条与派生名单一致。`
   );
-  process.exit(1);
 }
 
-console.log(`[check-blank-layout] 通过：已登记 ${blankViewRoutes.length} 条 layout.blank 路由，双模式名单布局一致。`);
+// 只有直接 `node scripts/check-blank-layout.mjs` 才执行；被 import 时只暴露函数与常量
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
