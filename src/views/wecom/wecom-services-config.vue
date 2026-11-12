@@ -341,6 +341,17 @@ onMounted(() => {
   overflow: auto;
 }
 
+/*
+ * 20261112-chenweihua：深色下页面画布必须比卡片暗一档。
+ * 上方 .config-page 用的是 --fill-3（亮 #f0f1f5 / 暗 rgb(72,72,74)）：亮色下它比白色卡片暗、层级正确，
+ * 但暗色下 72,72,74 反而比卡片底色 --container-bg-color（暗 rgb(44,44,46)）亮，卡片会"陷进去"。
+ * 这里只覆盖暗色，画布回到系统 layout 令牌（暗 rgb(28,28,30)），与 basic-settings、backup 两页同一口径；
+ * 亮色不写覆盖，保证浅色零回归。
+ */
+html.dark .config-page {
+  background: rgb(var(--layout-bg-color, 28 28 30));
+}
+
 .config-card {
   max-width: 1080px;
   margin: 0 auto;
