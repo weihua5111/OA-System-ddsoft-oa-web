@@ -863,6 +863,18 @@ function toEnglishUrgency(urgency: string): string {
  */
 const urgencyTag = computed(() => getUrgencyTag(flowInstUrgency.value));
 
+/**
+ * 20261112-chenweihua：整块标题区（顶栏卡片）的背景按紧急程度着色，与工作台待办列表同口径：
+ * 紧急=预警橙（--warn-soft）、非常紧急=红（--danger-soft）、一般不着色（返回空串，保持卡片原底色）。
+ * 直接复用 urgencyTag 的映射结果，避免中英文两套入参在这里再判一次。
+ */
+const urgencyBgClass = computed(() => {
+  const { type } = urgencyTag.value;
+  if (type === 'error') return 'is-very-urgent';
+  if (type === 'warning') return 'is-urgent';
+  return '';
+});
+
 /** NDropdown 的选中值是 key，这里把 urgencyOptions 的 value 映射成 key */
 const urgencyDropdownOptions = computed(() => urgencyOptions.map(o => ({ label: o.label, key: o.value })));
 
@@ -3690,6 +3702,7 @@ function onFoldedButtonSelect(key: string) {
         v-if="profile"
         :bordered="false"
         class="wf-detail-topbar"
+        :class="urgencyBgClass"
         :content-style="{ padding: '8px 12px' }"
         :style="{ borderRadius: headRadius, marginBottom: '10px' }"
       >
@@ -4804,6 +4817,18 @@ function onFoldedButtonSelect(key: string) {
 
 .wf-detail-topbar {
   position: relative;
+}
+
+/*
+  20261112-chenweihua：标题区整块背景跟随紧急程度（与工作台的待办条目一致）。
+  naive-ui 把底色写在 .n-card 根节点（background-color: var(--n-color)），
+  这里用「卡片类 + 档位类」两条选择器压过它；一般档位不加档位类，保持原白底。
+*/
+.wf-detail-topbar.is-urgent {
+  background: var(--warn-soft);
+}
+.wf-detail-topbar.is-very-urgent {
+  background: var(--danger-soft);
 }
 
 /*
