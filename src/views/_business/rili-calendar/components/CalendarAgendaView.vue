@@ -500,11 +500,17 @@ function itemStyle(item: CalendarItem) {
   background: var(--rili-bg-cell-hover);
 }
 
+/*
+ * 20261112-chenweihua-列表视图整行只显示一行：
+ * 起始/结束时间原先上下两行，会把行高撑到两行，与右侧同行展示的标题/副标题不协调。
+ * 宽度由固定 84px 改成「不小于 84px 且随内容增长」——流程分类的时间是「11-07 22:57」
+ * 这种 11 字符文案，定宽会被挤到换行；日程分类的「09:00 10:30」同理需要留够位置。
+ */
 .calendar-agenda-time {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  width: 84px;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 84px;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -527,12 +533,25 @@ function itemStyle(item: CalendarItem) {
   border-radius: 2px;
 }
 
+/*
+ * 20261112-chenweihua-标题与副标题同排展示：
+ * 原先 body 是纵向块级，标题一行、副标题一行，整条目视高度翻倍。
+ * 改成 baseline 对齐的横向 flex 后一行放完；两者都留 min-width:0，
+ * 空间不足时各自走自身已有的省略号，不会把色条和时间列挤变形。
+ * 标题按内容宽（0 1 auto）、副标题吃掉剩余宽度（1 1 auto），
+ * 这样短标题时副标题紧跟其后，长标题时两者一起收缩。
+ */
 .calendar-agenda-body {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   flex: 1;
   min-width: 0;
 }
 
 .calendar-agenda-title {
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 14px;
   color: var(--rili-text-1);
   overflow: hidden;
@@ -541,7 +560,8 @@ function itemStyle(item: CalendarItem) {
 }
 
 .calendar-agenda-meta {
-  margin-top: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 12px;
   color: var(--rili-text-3);
   overflow: hidden;
