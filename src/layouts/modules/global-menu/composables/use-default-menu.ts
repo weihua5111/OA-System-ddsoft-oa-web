@@ -20,7 +20,6 @@
 import { computed, effectScope, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { RouteKey, RoutePath } from '@elegant-router/types';
-import { DUAL_MODE_ROUTE_NAMES, isDualModePath } from '@/constants/dual-mode-routes';
 import { DEFAULT_MENU_CHANGED_EVENT, fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
 import type { MenuItem } from '@/service/api/system/menu-admin';
 import { useAuthStore } from '@/store/modules/auth';
@@ -384,23 +383,25 @@ export function useDefaultMenu() {
   const { routerPushByKey } = useRouterPush();
 
   /**
-   * 双模式路由（20260816-通用化）：这些路由同时支持"带框架"与"全屏"两种展示。
-   * - 从菜单点击（当前窗口 / tab标签页）：路由附加 _nav=1 → BaseLayout 完整框架 + 多页签标签栏
-   * - 新浏览器窗口打开 / 直接在浏览器输入 URL：无 _nav → BaseLayout 全屏只显示业务内容
-   * 名单统一维护在 src/constants/dual-mode-routes.ts（新增页面只需在该文件追加一条记录）。
+   * 独立访问页（meta.standalone）的双模式导航：这些路由同时支持"带框架"与"全屏"两种展示。
+   * - 从菜单点击（当前窗口 / tab标签页）：附加 _nav=1 → BaseLayout 完整框架 + 多页签标签栏
+   * - 新浏览器窗口打开 / 直接在浏览器输入 URL / 页内跳转：无 _nav → 全屏只显示业务内容
    *
-   * 20261101-判定同时用「路由名」与「路径」：名单里有带动态段的路径（/wecom/hall/:section、
-   * /wecom/hall/:id），菜单配置的完整路径（如 /wecom/hall/personal）按 DUAL_MODE_ROUTE_PATHS
-   * 精确匹配不到，只按路径判定会漏加 _nav，BaseLayout 依名单仍判全屏 → 顶部标签栏不出现。
+   * 20261112-chenweihua：判据从「手工名单 constants/dual-mode-routes.ts」改成「直读路由 meta.standalone」：
+   * ① 新页面只需在路由 meta 上写 `standalone: true`，菜单【tab标签页】立即生效 —— 不可能再出现
+   *    「忘了去名单登记，于是打开方式设了没反应」（/svc/basic 与改造前的 /wecom/chat 就踩在这上面）；
+   * ② 动态段路由（/wecom/hall/:id 这类）自动被覆盖：router.resolve 出来的就是最终匹配到的那条记录，
+   *    不再需要按路径精确匹配（旧实现里"菜单配的完整路径匹配不到名单、只能靠 name 兜"的情况从此消失）；
+   * ③ 名单文件随之删除，路由声明成为唯一事实来源。
    */
   function withMenuNavFlag(pathOrUrl: string) {
     // 先拆分内嵌查询串：vue-router 的对象位置只回填 path 字段，
     // path 里内嵌的 `?search` 会被静默丢弃（见 hooks/common/router.ts 的 splitRedirectLocation 说明）。
     // 新增参数用展开合并（对象字面量的键不受 no-underscore-dangle / dot-notation 约束）。
     const { path, query, hash } = splitRedirectLocation(pathOrUrl);
-    const routeName = path ? String(router.resolve(path).name ?? '') : '';
-    const isDualMode = DUAL_MODE_ROUTE_NAMES.has(routeName) || isDualModePath(path);
-    return { path, query: isDualMode ? { ...query, _nav: '1' } : query, hash };
+    // resolve 未注册的路径会命中 not-found（meta 里没有 standalone），因此无需额外判空
+    const standalone = path ? router.resolve(path).meta.standalone === true : false;
+    return { path, query: standalone ? { ...query, _nav: '1' } : query, hash };
   }
 
   /**
@@ -410,7 +411,9 @@ export function useDefaultMenu() {
    * 此时「新浏览器窗口/弹框/面板/通知」拿不到任何地址，旧实现会退化成 SPA 导航（打开方式形同失效）。
    */
   function getRoutePathByRouteName(name: string): string | undefined {
-    const record = router.getRoutes().find(item => item.name === name);
+    // router 在本仓的类型解析里退化成 any（vue-router 命名空间当类型用会报 TS2709），
+    // 回调参数必须显式标注，否则 noImplicitAny 会新增一条 TS7006。
+    const record = router.getRoutes().find((item: { name?: string }) => item.name === name);
     if (!record) return undefined;
     // 动态段（:id / :pageId 等）无法凭空补参数，返回 undefined 交由其它兜底
     if (record.path.includes(':')) return undefined;
@@ -448,15 +451,15 @@ export function useDefaultMenu() {
 
     // 路由自带的固定查询参数（meta.query）：历史上按 name 跳转都会带上，这里保持一致
     const query: Record<string, string> = {};
-    router
-      .getRoutes()
-      .find(item => item.name === name)
-      ?.meta?.query?.forEach(item => {
-        query[item.key] = item.value;
-      });
+    // 同一次遍历顺带取 standalone，避免为了判独立访问页再查一遍路由表
+    const record = router.getRoutes().find((item: { name?: string }) => item.name === name);
+    record?.meta?.query?.forEach((item: { key: string; value: string }) => {
+      query[item.key] = item.value;
+    });
 
-    // 双模式路由补 _nav=1（展开合并，避免 `_` 开头键触发 lint 规则）
-    const targetQuery = DUAL_MODE_ROUTE_NAMES.has(name) ? { ...query, _nav: '1' } : query;
+    // 独立访问页（meta.standalone）补 _nav=1，展开合并（避免 `_` 开头键触发 lint 规则）；
+    // 20261112-chenweihua：判据与 withMenuNavFlag 统一为读 meta，不再查手工名单
+    const targetQuery = record?.meta?.standalone === true ? { ...query, _nav: '1' } : query;
 
     try {
       routerPushByKey(name as RouteKey, Object.keys(targetQuery).length ? { query: targetQuery } : undefined).catch(
@@ -584,7 +587,7 @@ export function useDefaultMenu() {
     // 【tab标签页 / 当前窗口】SPA 内路由导航，不刷新浏览器。
     // 说明：导航成功后框架自动在顶部多页签标签栏（div）新增标签页，
     //      因此"tab标签页"与"当前窗口"共用同一条 SPA 导航链，tab 一定在标签栏中打开；
-    //      双模式路由（/wecom/workbench、/service-hall 等，见 dual-mode-routes.ts）从菜单访问时
+    //      独立访问页（路由 meta.standalone，如 /wecom/workbench、/service-hall）从菜单访问时
     //      自动带 _nav=1 → 完整框架 + 多页签标签栏；其余路由按各自布局正常显示。
     if (navigateSpa(option, menuKey, clickSitePath)) return;
 

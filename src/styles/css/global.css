@@ -789,3 +789,26 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
   pointer-events: none;
   filter: grayscale(0.35);
 }
+
+/*
+ * === 独立访问页在「框架模式」下的高度归一（20261112-chenweihua）===
+ *
+ * 背景：meta.standalone 的页面本来是全屏设计的，根容器常写死 height:100vh。
+ * 菜单用【tab标签页】/【当前窗口】打开时会自动补 _nav=1，页面被放进 BaseLayout 的内容区，
+ * 内容区高度 = 视口 - 头部 - 标签栏（scrollMode=content 时 <main> 就是滚动容器），
+ * 于是 100vh 的根容器比内容区高出一截，表现为"底部被顶出去、整页多一条滚动条"
+ * （/wecom/chat 最早踩到这个坑）。
+ *
+ * 做法：BaseLayout 在框架模式下给内容区挂 standalone-in-frame 钩子类，这里统一把
+ * 页面根容器的高度改成跟随内容区，页面自身不需要再各写一份适配。
+ * 只作用于「standalone 且带框架」这一种形态：
+ *   · 全屏形态（地址栏直连 / 新窗口 / 页内跳转，无 _nav）不经过 AdminLayout，拿不到这个类，
+ *     继续用页面自己的 100vh，观感与改造前完全一致；
+ *   · 普通业务页没有 meta.standalone，也不会命中。
+ * 用 !important 是必须的：页面自己的 scoped 样式编译成 .x[data-v-hash]（0,2,0），
+ * 与本页选择器同权重且在运行时要晚于本文件注入，不带 !important 会被页面顶掉。
+ */
+.standalone-in-frame .page-host > * {
+  height: 100% !important;
+  min-height: 100% !important;
+}

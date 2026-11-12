@@ -103,6 +103,25 @@ declare module 'vue-router' {
      */
     noPadding?: boolean | null;
     /**
+     * 独立访问页：默认全屏、不带后台框架（左侧菜单 + 头部 + 顶部标签栏）。
+     *
+     * 20261112-chenweihua：取代此前手工维护的 constants/dual-mode-routes.ts 名单。
+     * 为什么要这个字段：菜单里选【tab标签页】/【当前窗口】时，前端必须在导航时补 `_nav=1`
+     * 才能拿到框架（顶部标签栏由 BaseLayout 渲染，BlankLayout 里压根没有标签栏组件），
+     * 而「该不该补」完全取决于页面自身是不是独立访问页 —— 这是页面属性，不该散落到另一份名单里。
+     * 旧写法每新增一个页面都要去名单登记一次，漏登记就表现为「打开方式设了却不生效」
+     * （/wecom/chat、/svc/basic 都是这么踩的）；改成路由自带声明后不可能漏。
+     *
+     * 判定链（BaseLayout 的 isFullscreenContent，优先级从高到低）：
+     *   _full=1 强制全屏 > _nav=1 强制框架 > standalone 全屏 > 按是否应用内导航决定
+     * 所以标了 standalone 的路由：地址栏直连 / 新窗口 / 页内跳转都是全屏，
+     * 只有菜单点击（自动补 _nav=1）才出现框架，两种形态共用同一个组件与同一份数据。
+     *
+     * 原先用 layout.blank 表达「无框架」的路由，改写成 layout.base + standalone 即可：
+     * 本布局的全屏分支容器与 BlankLayout 等价，观感不变，同时白捡菜单 tab 能力。
+     */
+    standalone?: boolean | null;
+    /**
      * 只读页面标记（如流程图查看器 workflow_simple_flow_viewer）。
      *
      * 为什么用路由 meta 而不是 query 参数：query 由地址栏控制，用户去掉 readonly=1
