@@ -633,20 +633,28 @@ watch(dialogVisible, val => {
   max-width: 90px;
 }
 
-.file-name-cell {
+/*
+ * 20261112-chenweihua：这三条规则必须用 :deep() 穿透。
+ *
+ * 「文件名」列由 tableColumns 里的 render 用 h() 产出，这类渲染函数节点拿不到
+ * <style scoped> 注入的 data-v-xxx 属性；写成普通选择器时 Vue 会把规则编译成
+ * `.file-name-cell[data-v-xxx]`，结果一条都不命中 —— 表现为图标与文件名上下堆叠、
+ * 长文件名把单元格撑开。与本文件 `.selected-list :deep(.n-tag)` 同一约定。
+ */
+:deep(.file-name-cell) {
   display: flex;
   align-items: center;
   gap: 8px;
-  /* 20261112-chenweihua：让长文件名在单元格内单行省略，而不是把单元格撑开或折行 */
+  /* 让长文件名在单元格内单行省略，而不是把单元格撑开或折行 */
   min-width: 0;
 }
 
-.file-icon {
+:deep(.file-icon) {
   font-size: 20px;
   flex: none;
 }
 
-.file-name {
+:deep(.file-name) {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
