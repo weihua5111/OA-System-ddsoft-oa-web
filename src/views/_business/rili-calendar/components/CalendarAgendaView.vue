@@ -300,7 +300,13 @@ function itemStyle(item: CalendarItem) {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 24px 48px;
+  /*
+   * 20261112-chenweihua-内边距收紧：原 16px 24px 48px 留白偏大，滚到底会先看到
+   * 一段无意义空白（本组件内没有任何绝对定位的底部悬浮元素依赖这 48px，
+   * 仅有的两处定位是工具栏的 absolute 与日期分组的 sticky，都不涉及底部留白）。
+   * 改为上下 8px、左右 12px，与列表行的 8px 12px 内边距同口径。
+   */
+  padding: 8px 12px;
   background: var(--rili-bg-page);
 }
 
