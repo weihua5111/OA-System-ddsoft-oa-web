@@ -279,50 +279,73 @@ function showNotice(text: string) {
   }, 5000);
 }
 
+/** 桥接层 postMessage 的统一信封：每种事件只带自己那部分字段 */
+type BridgeEnvelope = {
+  type?: string;
+  message?: string;
+  requestId?: string;
+  ok?: boolean;
+  metric?: Record<string, unknown>;
+};
+
+// 20261112-chenweihua：桥接层耗时埋点只做现场收集，不改 UI、不参与刷盘协议。
+// 以 window 上的数组为唯一存储，多张表单/多个实例天然汇总到同一处，也免掉全局状态管理。
+const METRIC_LIMIT = 200;
+type MetricsHost = Window & { oaOfficeMetrics?: Record<string, unknown>[] };
+
+function hostMetrics(): Record<string, unknown>[] {
+  const host = window as MetricsHost;
+  if (!host.oaOfficeMetrics) host.oaOfficeMetrics = [];
+  return host.oaOfficeMetrics;
+}
+
+function collectMetric(data: BridgeEnvelope) {
+  if (!data.metric) return;
+  const rows = hostMetrics();
+  rows.push(data.metric);
+  if (rows.length > METRIC_LIMIT) rows.shift();
+}
+
+function settleSaveResult(data: BridgeEnvelope) {
+  // 主动刷盘的回执：按 requestId 精确认领，多张表单并发时不会串
+  const requestId = String(data.requestId || '');
+  const pending = requestId ? savePending.get(requestId) : undefined;
+  if (!pending) return;
+  savePending.delete(requestId);
+  clearTimeout(pending.timer);
+  if (data.ok) {
+    pending.resolve();
+  } else {
+    pending.reject(new Error(data.message || 'oa-office 文档保存失败'));
+  }
+}
+
+function handleReady() {
+  ready.value = true;
+  // 就绪后看门狗没有意义了，留着只是空转一次定时器
+  if (watchdog) {
+    clearTimeout(watchdog);
+    watchdog = null;
+  }
+}
+
+// 分发表替代 switch：新增协议事件只加一行，分发函数本身的圈复杂度不随协议增长
+const messageHandlers: Record<string, (data: BridgeEnvelope) => void> = {
+  'oa-office:ready': handleReady,
+  'oa-office:saved': () => showNotice('已保存：OA 原文件已覆盖更新'),
+  'oa-office:save-result': settleSaveResult,
+  'oa-office:notice': data => showNotice(data.message || '保存未完成'),
+  'oa-office:unauthorized': () => fail('登录状态已失效，请重新登录'),
+  'oa-office:error': data => fail(data.message || 'oa-office 未能就绪'),
+  'oa-office:metrics': collectMetric
+};
+
 function handleMessage(event: MessageEvent) {
   if (event.origin !== window.location.origin) return;
   if (event.source !== iframeRef.value?.contentWindow) return;
-  const data = event.data as { type?: string; message?: string; requestId?: string; ok?: boolean } | null;
+  const data = event.data as BridgeEnvelope | null;
   if (!data || typeof data !== 'object') return;
-  switch (data.type) {
-    case 'oa-office:ready':
-      ready.value = true;
-      // 就绪后看门狗没有意义了，留着只是空转一次定时器
-      if (watchdog) {
-        clearTimeout(watchdog);
-        watchdog = null;
-      }
-      break;
-    case 'oa-office:saved':
-      // 覆盖保存成功后给出可见反馈：原文件是同一条记录，列表里的旧值容易让人以为没保存
-      showNotice('已保存：OA 原文件已覆盖更新');
-      break;
-    case 'oa-office:save-result': {
-      // 主动刷盘的回执：按 requestId 精确认领，多张表单并发时不会串
-      const requestId = String(data.requestId || '');
-      const pending = requestId ? savePending.get(requestId) : undefined;
-      if (!pending) break;
-      savePending.delete(requestId);
-      clearTimeout(pending.timer);
-      if (data.ok) {
-        pending.resolve();
-      } else {
-        pending.reject(new Error(data.message || 'oa-office 文档保存失败'));
-      }
-      break;
-    }
-    case 'oa-office:notice':
-      showNotice(data.message || '保存未完成');
-      break;
-    case 'oa-office:unauthorized':
-      fail('登录状态已失效，请重新登录');
-      break;
-    case 'oa-office:error':
-      fail(data.message || 'oa-office 未能就绪');
-      break;
-    default:
-      break;
-  }
+  messageHandlers[data.type || '']?.(data);
 }
 
 function handleFrameError() {
