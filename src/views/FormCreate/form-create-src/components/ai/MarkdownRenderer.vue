@@ -1,9 +1,9 @@
 <script>
 import { marked } from 'marked';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { stripFormCreateFunctions } from '@/utils/formCreateRuleSecurity';
 import hljs from '../../utils/highlight/highlight.min';
 import { copyTextToClipboard } from '../../utils';
-import viewForm from '../../utils/form';
 import { generateLineDiff } from '../../utils/jsonDiff';
 
 export default {
@@ -153,7 +153,9 @@ export default {
       if (container) {
         const codeElement = container.querySelector('code');
         if (codeElement) {
-          const rule = viewForm.parseJson(codeElement.innerText);
+          // 20261112-chenweihua：viewForm.parseJson 的 reviver 在解析阶段就会 new Function
+          // 执行 $FN: 等函数字符串——LLM 输出不可信，必须先 plain parse 再剥离，最后才交给设计器
+          const rule = stripFormCreateFunctions(JSON.parse(codeElement.innerText));
           if (Array.isArray(rule)) {
             this.designer.setupState.setRule(rule);
           } else if (rule.rule) {

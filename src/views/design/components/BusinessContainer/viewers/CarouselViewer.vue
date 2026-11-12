@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 import type { CarouselConfig, CarouselImage } from '@/views/design/types/businessContainer';
 
 const props = defineProps<{
@@ -30,10 +31,13 @@ const gridColumns = computed(() => {
 const handleItemClick = (item: CarouselImage) => {
   if (!item.link) return;
 
+  // 20261112-chenweihua：link 来自设计器保存的后台配置，javascript:/data: 载荷点击即执行，跳转前过协议白名单
   if (item.openMode === 'new') {
-    window.open(item.link, '_blank');
+    if (!safeOpenUrl(item.link)) console.warn('链接不安全，已拦截', item.link);
   } else {
-    window.location.href = item.link;
+    const safe = resolveSafeUrl(item.link);
+    if (safe) window.location.href = safe;
+    else console.warn('链接不安全，已拦截', item.link);
   }
 };
 </script>

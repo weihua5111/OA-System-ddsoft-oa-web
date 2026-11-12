@@ -112,6 +112,9 @@ function postTheme() {
 
 function handleMessage(event: MessageEvent) {
   if (event.source !== iframeRef.value?.contentWindow) return;
+  // 20261112-chenweihua：source 校验之外补 origin 校验（审计 L7）——iframe 被导航到
+  // 第三方后 source 仍可能匹配旧引用，双重校验才闭合
+  if (event.origin !== window.location.origin) return;
   const data = event.data as { type?: string } | null;
   if (!data || typeof data !== 'object') return;
   if (data.type === 'request-theme') {

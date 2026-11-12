@@ -562,7 +562,10 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       // "【20260729 修复】" 注释），导致 fetchGetUserInfo() 直接抛 AxiosError。
       // 这里不能让异常穿透 initUserInfo → initAuthRoute → 路由守卫 → app.use(router)，
       // 否则 Vue Router 会打印 "uncaught error during route navigation" 并把首屏导航卡死。
-      console.error('[getUserInfo] 后端请求失败:', e);
+      // 20261112-chenweihua：完整 AxiosError 带 config.headers.Authorization 与失败响应体，落日志即泄露凭据，只留 message 与状态码
+      const brief = e instanceof Error ? e.message : String(e);
+      const status = (e as { response?: { status?: unknown } } | null)?.response?.status;
+      console.error('[getUserInfo] 后端请求失败:', brief, typeof status === 'number' ? `（HTTP ${status}）` : '');
       return isAuthFailure(e) ? 'unauthorized' : 'unavailable';
     }
   }

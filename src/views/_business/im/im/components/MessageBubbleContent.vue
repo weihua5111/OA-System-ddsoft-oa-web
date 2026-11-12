@@ -6,6 +6,7 @@
 import { watch } from 'vue';
 import { NImage } from 'naive-ui';
 import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { decodeHtmlEntities } from '@/utils/htmlEntities';
 import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
@@ -262,13 +263,6 @@ function getFileIcon(fileName: string): string {
     return '/icons/file-types/image.svg';
   }
   return '/icons/file-types/default.svg';
-}
-
-function decodeHtmlEntities(text: string): string {
-  if (!text) return text;
-  const textarea = document.createElement('textarea');
-  textarea.innerHTML = text;
-  return textarea.value;
 }
 
 function parseMergeForwardPayload(rawContent: string): any | null {

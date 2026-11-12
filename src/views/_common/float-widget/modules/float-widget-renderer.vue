@@ -16,6 +16,7 @@
  *       改用原生 div fixed 定位 + 手绘展开面板，交互更可控、无类型告警。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { updateRuntimeMeta, useFloatWidgetConfigList } from './float-widget-storage';
 import type {
   FloatWidgetConfig,
@@ -259,7 +260,8 @@ function toggleMenu(cfgId: string) {
 function clickItem(item: FloatWidgetItem) {
   if (!item.url || !item.url.trim()) return;
   if (item.url.startsWith('http')) {
-    window.open(item.url, '_blank');
+    // 20261112-chenweihua：url 来自后台悬浮组件配置，前缀判断挡不住 javascript: 变体，打开前过协议白名单
+    if (!safeOpenUrl(item.url)) console.warn('链接不安全，已拦截', item.url);
   } else {
     // 站内路径：pushState + 自定义事件触发路径同步
     history.pushState({}, '', item.url);

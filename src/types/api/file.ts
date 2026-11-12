@@ -140,7 +140,7 @@ export interface ApiResponse<T = any> {
 /** 请求配置扩展 */
 export interface RequestConfig extends AxiosRequestConfig {
   isToken?: boolean;
-  isEncrypt?: boolean;
+  // 20261113-chenweihua：isEncrypt 已随接口加密链路退役删除（审计 E4）
   repeatSubmit?: boolean;
 }
 

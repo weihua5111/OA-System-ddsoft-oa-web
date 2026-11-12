@@ -11,7 +11,7 @@
  */
 import { computed, h, ref, watch } from 'vue';
 import { NButton, NCheckbox, NIcon, NRadio, NRadioGroup, NSelect, NSpace, NTabPane, NTabs, useMessage } from 'naive-ui';
-import { fetchExportCsv, fetchExportExcel } from '@/service/api/database';
+import { assertSafeSqlIdentifier, fetchExportCsv, fetchExportExcel } from '@/service/api/database';
 import DataImportDialog from './DataImportDialog.vue';
 
 interface Props {
@@ -62,7 +62,9 @@ const tableOptions = computed(() => (props.tables || []).map(t => ({ label: t, v
  */
 function buildExportSql(): string {
   const rows = Number(exportForm.value.maxRows) || 10000;
-  return `SELECT * FROM "${exportForm.value.tableName}" LIMIT ${rows}`;
+  // 20261112-chenweihua：注释声称过了标识符白名单但实际没过（审计 M7）——
+  // 表名含双引号即可闭合改写语句，这里真正接入校验
+  return `SELECT * FROM "${assertSafeSqlIdentifier(exportForm.value.tableName)}" LIMIT ${rows}`;
 }
 
 /** 触发浏览器下载 */

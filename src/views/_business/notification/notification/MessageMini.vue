@@ -9,6 +9,7 @@ import {
   fetchMessageStatistics as fetchFindUnreadCountList,
   markMessageAsRead as fetchReadNotice
 } from '@/service/api/notification';
+import { resolveSafeUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 
 defineOptions({
@@ -226,9 +227,15 @@ async function handleViewDetails(item: MessageNotice) {
   if (item.isRiCheng === 'true') {
     const id = item.contentUrl?.substring(item.contentUrl.indexOf('=') + 1);
   } else if (item.contentUrl) {
+    // 20261112-chenweihua：contentUrl 由后台配置，javascript:/data: 载荷直进 iframe 即执行；被拦截时不打开详情弹窗
+    const safeUrl = resolveSafeUrl(item.contentUrl);
+    if (!safeUrl) {
+      window.$message?.error('链接不安全，已拦截');
+      return;
+    }
     showDetail.value = true;
     modalTitle.value = item.moduleName || '';
-    messageDetailUrl.value = item.contentUrl;
+    messageDetailUrl.value = safeUrl;
   }
 }
 

@@ -10,6 +10,7 @@
  * CarouselViewer — 轮播图四种样式全对齐
  */
 import { computed } from 'vue';
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 import CarouselBase from '../shared/CarouselBase.vue';
 import { resolveImStaticUrl } from '../../../composables/biz/useFetchGuard';
 import type { CarouselConfig } from '../../../types/business';
@@ -55,10 +56,13 @@ const cardsGridStyle = computed(() => {
 
 function handleClick(item: { link?: string; openMode?: string }) {
   if (!item.link) return;
+  // 20261112-chenweihua：link 是页面配置数据，javascript: 点击即同源执行（审计 M10 同源收口）
   if (item.openMode === 'new' || item.openMode === 'newWindow') {
-    window.open(item.link, '_blank');
+    if (!safeOpenUrl(item.link)) console.warn('链接不安全，已拦截', item.link);
   } else {
-    window.location.href = item.link;
+    const safe = resolveSafeUrl(item.link);
+    if (safe) window.location.href = safe;
+    else console.warn('链接不安全，已拦截', item.link);
   }
 }
 

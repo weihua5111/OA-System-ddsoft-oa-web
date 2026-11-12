@@ -127,8 +127,9 @@ export function useDesignLoginBootstrap() {
     authStore.ssoVerified = true;
     authStore.setLoginMethod('trunk');
     authStore.userInfo = { userId: userName, username: userName, token };
-    // sso_user_info 用 JSON wrapper（复杂对象需要序列化）
-    localStorage.set('sso_user_info', JSON.stringify(authStore.userInfo));
+    // 20261112-chenweihua：sso_user_info 只存展示字段，token 不落盘（审计 C4）——
+    // 任何 XSS 都能读 localStorage，凭据真源只保留在内存 tokenStore
+    localStorage.set('sso_user_info', JSON.stringify({ userId: userName, username: userName }));
     localStorage.set('sso_last_verify', Date.now().toString());
   }
 

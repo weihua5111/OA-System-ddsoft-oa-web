@@ -4,6 +4,8 @@
  * 仅提供 openLinkage 所需功能
  */
 
+import { safeOpenUrl } from '@/utils/safeUrl';
+
 interface LinkageData {
   linkType?: string;
   href?: string;
@@ -38,11 +40,9 @@ function resetHrefData(href: string | undefined): HrefData {
 }
 
 function openNewPage(menuData: HrefData, _name?: string, specs?: string) {
-  if (specs) {
-    window.open(menuData.href, _name || '_blank', specs);
-  } else {
-    window.open(menuData.href, '_blank');
-  }
+  // 20261112-chenweihua：href 来自后台菜单配置，javascript:/data: 载荷点击即执行，打开前过协议白名单
+  const opened = specs ? safeOpenUrl(menuData.href, _name || '_blank', specs) : safeOpenUrl(menuData.href);
+  if (!opened) console.warn('链接不安全，已拦截', menuData.href);
 }
 
 /**

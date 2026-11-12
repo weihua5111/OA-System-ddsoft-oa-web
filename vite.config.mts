@@ -543,7 +543,7 @@ export default defineConfig(configEnv => {
       // 20261110-chenweihua：补绑 [::1]，消掉 localhost 先试 IPv6 失败再回落 IPv4
       // 的建连开销（页面启动成批 10s 超时的代价来源之一，见插件注释）。
       createLoopbackV6Plugin(),
-      ...setupVitePlugins(viteEnv, buildTime),
+      ...setupVitePlugins(viteEnv, buildTime, configEnv.mode),
 
       // 20261016-安全修复：生产构建移除调试输出（须在压缩插件之前，
       // 保证 .gz/.br 压缩的是清理后的代码）

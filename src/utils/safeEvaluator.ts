@@ -908,41 +908,36 @@ export function compileSafeFunction(source: string, argNames?: string[]): SafeFu
 }
 
 /**
- * 编译 + 「求值期回退」组合器：调用方拿到的函数优先走受限解释器，
- * 运行期越界（配置引用了白名单外的浏览器全局，如自定义数据源列调 fetch）时
- * 惰性降级为 new Function 编译的原始函数——复杂存量配置不被拦死，
- * 与告警层「非阻断」同一设计约束；降级留 console.warn 审计痕迹。
+ * 编译 + 严格求值组合器：调用方拿到的函数只走受限解释器。
+ *
+ * 20261112-chenweihua：移除运行期 new Function 回退（审计 M4）。原设计在解释器
+ * 判定越界时惰性降级为裸 new Function——攻击者可构造「编译期通过、运行期越界」的
+ * 表达式稳定触发回退，等价于任意 JS 执行，受限引擎形同虚设，CSP unsafe-eval 也
+ * 被迫保留。现在越界即拒绝执行（console.error 留审计痕迹，返回 undefined 让
+ * 单条回调失效而不炸整条渲染链），配置者需把回调改写到受限子集内。
  *
  * @param source 函数源码
  * @param argNames makeFn 形态的形参名（source 为函数体时提供）
  * @param label 日志标识（哪个配置项）
- * @returns 可调用函数；source 连编译都无法通过时返回 null（调用方自决降级）
+ * @returns 可调用函数；source 连编译都无法通过时返回 null（调用方自决）
  */
-export function compileWithFallback(
-  source: string,
-  argNames: string[] | undefined,
-  label: string
-): SafeFunction | null {
+export function compileStrict(source: string, argNames: string[] | undefined, label: string): SafeFunction | null {
   const restricted = compileSafeFunction(source, argNames);
   if (!restricted) return null;
-  let fallback: SafeFunction | null = null;
+  let rejected = false;
   const wrapped: SafeFunction = (...args: unknown[]) => {
-    if (!fallback) {
-      try {
-        return restricted(...args);
-      } catch (e) {
-        if (!(e instanceof RuntimeAbortError)) throw e;
-        console.warn(`[safeEvaluator] ${label} 超出受限求值子集（${e.message}），本项回退 new Function 执行`);
-        /* eslint-disable no-new-func -- 这里是设计上的最后回退点：仅当受限引擎运行期
-           判定越界（配置引用白名单外浏览器能力）才到达，且每次命中都先 console.warn
-           留审计痕迹；回退命中清零后即可移除 CSP unsafe-eval（见 L-10 迁移计划） */
-        fallback = argNames
-          ? (new Function(...argNames, source) as SafeFunction)
-          : (new Function(`return (${source})`)() as SafeFunction);
-        /* eslint-enable no-new-func */
+    try {
+      return restricted(...args);
+    } catch (e) {
+      if (e instanceof RuntimeAbortError) {
+        if (!rejected) {
+          rejected = true;
+          console.error(`[safeEvaluator] ${label} 超出受限求值子集（${e.message}），已拒绝执行，请改写配置`);
+        }
+        return undefined;
       }
+      throw e;
     }
-    return fallback(...args);
   };
   return wrapped;
 }

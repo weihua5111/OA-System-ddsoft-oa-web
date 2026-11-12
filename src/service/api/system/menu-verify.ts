@@ -93,10 +93,8 @@ export function fetchPasswordVerify(data: PasswordVerifyRequest) {
   return request<PasswordVerifyResponse>({
     url: '/system/menu/verify/password',
     method: 'post',
-    data,
-    headers: {
-      isEncrypt: true
-    }
+    data
+    // 20261113-chenweihua：isEncrypt 头已随接口加密链路退役移除（审计 E4）
   });
 }
 

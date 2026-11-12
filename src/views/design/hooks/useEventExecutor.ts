@@ -93,10 +93,25 @@ const executeOpenUrl = (action: OpenUrlAction) => {
       // 创建弹窗容器
       const modal = document.createElement('div');
       modal.className = 'event-modal-overlay';
+      // 20261112-chenweihua：宽高/单位来自设计器 JSON，原样插进 style 属性可注入
+      // 任意 CSS 甚至闭合属性（审计 L5）——数值夹取 + 单位白名单
+      const dim = (v: unknown, fallback: number) => {
+        const n = Number(v);
+        return Number.isFinite(n) && n > 0 && n <= 10000 ? Math.floor(n) : fallback;
+      };
+      const unit = (u: unknown) => (u === '%' ? '%' : 'px');
+      const modalWidth =
+        action.modalConfig?.sizeType === 'fullscreen'
+          ? '100%'
+          : `${dim(action.modalConfig?.width, 800)}${unit(action.modalConfig?.widthUnit)}`;
+      const modalHeight =
+        action.modalConfig?.sizeType === 'fullscreen'
+          ? '100%'
+          : `${dim(action.modalConfig?.height, 600)}${unit(action.modalConfig?.heightUnit)}`;
       modal.innerHTML = `
         <div class="event-modal-content" style="
-          width: ${action.modalConfig?.sizeType === 'fullscreen' ? '100%' : `${action.modalConfig?.width || 800}${action.modalConfig?.widthUnit || 'px'}`};
-          height: ${action.modalConfig?.sizeType === 'fullscreen' ? '100%' : `${action.modalConfig?.height || 600}${action.modalConfig?.heightUnit || 'px'}`};
+          width: ${modalWidth};
+          height: ${modalHeight};
         ">
           <div class="event-modal-close">脑</div>
           <iframe src="${url}" style="width: 100%; height: 100%; border: none;"></iframe>

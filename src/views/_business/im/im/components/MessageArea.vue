@@ -10,6 +10,7 @@ import { NButton, NImage, NImagePreview, NModal, NScrollbar, NSpace, useDialog }
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getLocale } from '@/utils/format';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
+import { decodeHtmlEntities } from '@/utils/htmlEntities';
 import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
 import { useImGroupRole } from '../composables/useImGroupRole';
@@ -543,14 +544,6 @@ function getMergeForwardTitle(payload: any): string {
   }
 
   return '聊天记录';
-}
-
-/** HTML实体解码 */
-function decodeHtmlEntities(text: string): string {
-  if (!text) return text;
-  const textarea = document.createElement('textarea');
-  textarea.innerHTML = text;
-  return textarea.value;
 }
 
 /** 解析合并转发消息内容 */

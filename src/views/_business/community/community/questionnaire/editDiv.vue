@@ -6,6 +6,7 @@
  * @description 可编辑的 div 元素，支持富文本内容的编辑
  */
 import { ref, watch } from 'vue';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const props = withDefaults(defineProps<Props>(), {
   editable: true,
@@ -113,8 +114,9 @@ function handlePaste(event: ClipboardEvent) {
   // 获取粘贴的 HTML（如果有）
   const htmlText = clipboardData.getData('text/html');
 
-  // 如果有 HTML 内容，使用 HTML；否则使用纯文本
-  const content = htmlText || plainText;
+  // 20261112-chenweihua：剪贴板 HTML 来自外部页面，可携带脚本/事件属性，insertHTML 会原样执行，必须先消毒；
+  // 纯文本分支走转义而非消毒，既挡住字面 <img onerror> 被当标签解析，又保留字面标签文本不被剥掉
+  const content = htmlText ? sanitizeRichTextHtml(htmlText) : escapeHtml(plainText);
 
   // 在光标位置插入内容
   document.execCommand('insertHTML', false, content);
@@ -222,10 +224,12 @@ defineExpose({
     }"
   >
     <!-- 编辑区域 -->
-    <!-- 20261016：contenteditable 编辑界面，内容是用户正在编辑的自身输入；
+    <!--
+ 20261016：contenteditable 编辑界面，内容是用户正在编辑的自身输入；
          存储型 XSS 风险在输出侧（其他用户查看），输出侧已全量收敛到 sanitizeRichTextHtml，
          此处消毒会与编辑光标/输入行为冲突，故不过消毒器。
-         用块级 disable 是因为 v-html 在多行标签的中部，next-line 指令够不到那一行。 -->
+         用块级 disable 是因为 v-html 在多行标签的中部，next-line 指令够不到那一行。 
+-->
     <!-- eslint-disable vue/no-v-html, v-html-sanitize/require-sanitized-v-html -->
     <div
       ref="editorRef"

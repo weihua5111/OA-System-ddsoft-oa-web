@@ -1,10 +1,19 @@
 /**
  * FlowEngine IM 端到端加密服务
  * 基于 ECDH 密钥交换 + AES-GCM 对称加密
- * @author chenweihua
- * @version 1.0.0
+ *
+ * 依赖：dexie（IndexedDB 封装，仓内既有依赖）
+ * 被依赖：composables/useImSecurity.ts
+ * 约束：私钥以 extractable=false 的 CryptoKey 存 IndexedDB——XSS 只能调用解密
+ *       oracle，拿不走密钥材料；公钥可公开。禁止把私钥导出成 base64 落 localStorage。
+ *
+ * 20261112-chenweihua：原实现把 pkcs8 私钥 base64 存 localStorage（审计 M2），
+ * 任何 XSS 可提取私钥解密全部 E2EE 消息。改为不可导出 CryptoKey + IndexedDB；
+ * 存量 localStorage 密钥一次性迁移后删除，保证旧消息仍可解密。
  */
 
+import Dexie from 'dexie';
+import type { Table } from 'dexie';
 import { localStg } from '@/utils/storage';
 
 /** 加密配置 */
@@ -23,14 +32,14 @@ const E2EE_CONFIG = {
   TAG_LENGTH: 128
 } as const;
 
-/** 加密密钥信息 */
+/** 加密密钥信息（对外只暴露公钥） */
 export interface encryptionKeyInfo {
   /** 用户ID */
   userId: string;
   /** 公钥 (Base64) */
   publicKey: string;
-  /** 私钥 (Base64) */
-  privateKey: string;
+  /** @deprecated 仅兼容旧调用方签名，新实现不再返回私钥材料 */
+  privateKey?: string;
   /** 创建时间 */
   createdAt: number;
 }
@@ -61,6 +70,23 @@ export interface EncryptedMessage {
   type: 'E2EE' | 'NORMAL';
 }
 
+/** IndexedDB 持久化记录：CryptoKey 可结构化克隆，私钥句柄不可导出 */
+interface StoredKeyRecord {
+  userId: string;
+  publicKey: string;
+  privateKey: CryptoKey;
+  createdAt: number;
+}
+
+class ImE2eeDb extends Dexie {
+  keys!: Table<StoredKeyRecord, string>;
+
+  constructor() {
+    super('im-e2ee-keys');
+    this.version(1).stores({ keys: 'userId' });
+  }
+}
+
 /**
  * IM 端到端加密服务 */
 class ImEncryptionService {
@@ -70,29 +96,45 @@ class ImEncryptionService {
   /** 会话密钥缓存 */
   private sessionKeys: Map<string, CryptoKey> = new Map();
 
-  /** 私钥存储键 */
-  private readonly PRIVATE_KEY_STORAGE = 'im_e2ee_private_key';
+  /** 旧版 localStorage 私钥键（仅迁移与清理用） */
+  private readonly LEGACY_PRIVATE_KEY_STORAGE = 'im_e2ee_private_key';
 
-  /** 公钥存储键 */
-  private readonly PUBLIC_KEY_STORAGE = 'im_e2ee_public_key';
+  /** 旧版 localStorage 公钥键（仅迁移与清理用） */
+  private readonly LEGACY_PUBLIC_KEY_STORAGE = 'im_e2ee_public_key';
+
+  private db = new ImE2eeDb();
 
   /**
    * 初始化加密服务
    */
   async initialize(userId: string): Promise<encryptionKeyInfo | null> {
     try {
-      // 检查是否已有密钥对
-      const existingKeys = this.loadKeyPair();
-      if (existingKeys) {
-        await this.restoreKeyPair(existingKeys);
-        return existingKeys;
+      const record = await this.db.keys.get(userId);
+      if (record) {
+        this.keyPair = {
+          publicKey: await this.importPublicKey(record.publicKey),
+          privateKey: record.privateKey
+        };
+        return { userId, publicKey: record.publicKey, createdAt: record.createdAt };
+      }
+
+      // 存量迁移：旧版本把私钥 base64 落 localStorage，导入为不可导出句柄后删除明文副本
+      const legacy = this.loadLegacyKeyPair();
+      if (legacy) {
+        const privateKey = await this.importLegacyPrivateKey(legacy.privateKey);
+        const createdAt = Date.now();
+        await this.db.keys.put({ userId, publicKey: legacy.publicKey, privateKey, createdAt });
+        localStg.remove(this.LEGACY_PRIVATE_KEY_STORAGE);
+        localStg.remove(this.LEGACY_PUBLIC_KEY_STORAGE);
+        this.keyPair = { publicKey: await this.importPublicKey(legacy.publicKey), privateKey };
+        return { userId, publicKey: legacy.publicKey, createdAt };
       }
 
       // 生成新的密钥对
       const keyInfo = await this.generateKeyPair(userId);
       return keyInfo;
     } catch (error) {
-      console.error('[E2EE] Initialize failed:', error);
+      console.error('[E2EE] Initialize failed:', error instanceof Error ? error.message : error);
       return null;
     }
   }
@@ -101,95 +143,64 @@ class ImEncryptionService {
    * 生成密钥对(ECDH P-256)
    */
   async generateKeyPair(userId: string): Promise<encryptionKeyInfo> {
-    // 生成 ECDH 密钥对
-    this.keyPair = await crypto.subtle.generateKey(
-      {
-        name: E2EE_CONFIG.KEY_ALGORITHM,
-        namedCurve: E2EE_CONFIG.NAMED_CURVE
-      },
-      true, // 可导出
-      ['deriveBits', 'deriveKey']
-    );
-
-    // 导出公钥和私钥
-    const publicKeyBuffer = await crypto.subtle.exportKey('spki', this.keyPair.publicKey);
-    const privateKeyBuffer = await crypto.subtle.exportKey('pkcs8', this.keyPair.privateKey);
-
-    const publicKey = this.arrayBufferToBase64(publicKeyBuffer);
-    const privateKey = this.arrayBufferToBase64(privateKeyBuffer);
-
-    // 存储到本地
-    const keyInfo: encryptionKeyInfo = {
-      userId,
-      publicKey,
-      privateKey,
-      createdAt: Date.now()
-    };
-
-    this.saveKeyPair(keyInfo);
-
-    return keyInfo;
-  }
-
-  /**
-   * 恢复密钥对
-   */
-  private async restoreKeyPair(keyInfo: encryptionKeyInfo): Promise<void> {
-    // 导入公钥
-    const publicKeyBuffer = this.base64ToArrayBuffer(keyInfo.publicKey);
-    const publicKey = await crypto.subtle.importKey(
-      'spki',
-      publicKeyBuffer,
+    // generateKey 的 extractable 同时作用于公私钥；公钥需要导出分发，
+    // 故先生成可导出对，导出后立即把私钥重导入为不可导出句柄，明文副本不落盘
+    const generated = await crypto.subtle.generateKey(
       {
         name: E2EE_CONFIG.KEY_ALGORITHM,
         namedCurve: E2EE_CONFIG.NAMED_CURVE
       },
       true,
-      []
+      ['deriveBits', 'deriveKey']
     );
 
-    // 导入私钥
-    const privateKeyBuffer = this.base64ToArrayBuffer(keyInfo.privateKey);
+    const publicKeyBuffer = await crypto.subtle.exportKey('spki', generated.publicKey);
+    const publicKey = this.arrayBufferToBase64(publicKeyBuffer);
+
+    const privateKeyBuffer = await crypto.subtle.exportKey('pkcs8', generated.privateKey);
     const privateKey = await crypto.subtle.importKey(
       'pkcs8',
       privateKeyBuffer,
-      {
-        name: E2EE_CONFIG.KEY_ALGORITHM,
-        namedCurve: E2EE_CONFIG.NAMED_CURVE
-      },
-      true,
+      { name: E2EE_CONFIG.KEY_ALGORITHM, namedCurve: E2EE_CONFIG.NAMED_CURVE },
+      false,
       ['deriveBits', 'deriveKey']
     );
 
-    this.keyPair = { publicKey, privateKey };
+    const createdAt = Date.now();
+    await this.db.keys.put({ userId, publicKey, privateKey, createdAt });
+    this.keyPair = { publicKey: generated.publicKey, privateKey };
+
+    return { userId, publicKey, createdAt };
   }
 
-  /**
-   * 保存密钥对到本地存储
-   */
-  private saveKeyPair(keyInfo: encryptionKeyInfo): void {
-    localStg.set(this.PRIVATE_KEY_STORAGE, keyInfo.privateKey);
-    localStg.set(this.PUBLIC_KEY_STORAGE, keyInfo.publicKey);
+  /** 导入公钥（spki base64 → CryptoKey） */
+  private async importPublicKey(publicKeyBase64: string): Promise<CryptoKey> {
+    return crypto.subtle.importKey(
+      'spki',
+      this.base64ToArrayBuffer(publicKeyBase64),
+      { name: E2EE_CONFIG.KEY_ALGORITHM, namedCurve: E2EE_CONFIG.NAMED_CURVE },
+      true,
+      []
+    );
   }
 
-  /**
-   * 加载本地存储的密钥对
-   */
-  private loadKeyPair(): encryptionKeyInfo | null {
-    const publicKey = localStg.get<string>(this.PUBLIC_KEY_STORAGE);
-    const privateKey = localStg.get<string>(this.PRIVATE_KEY_STORAGE);
-    const userId = localStg.get<string>('user_id') || '';
+  /** 旧版 base64 私钥 → 不可导出句柄（仅迁移路径） */
+  private async importLegacyPrivateKey(privateKeyBase64: string): Promise<CryptoKey> {
+    return crypto.subtle.importKey(
+      'pkcs8',
+      this.base64ToArrayBuffer(privateKeyBase64),
+      { name: E2EE_CONFIG.KEY_ALGORITHM, namedCurve: E2EE_CONFIG.NAMED_CURVE },
+      false,
+      ['deriveBits', 'deriveKey']
+    );
+  }
 
-    if (!publicKey || !privateKey) {
-      return null;
-    }
-
-    return {
-      userId,
-      publicKey,
-      privateKey,
-      createdAt: Date.now()
-    };
+  /** 读取旧版 localStorage 密钥（仅迁移用） */
+  private loadLegacyKeyPair(): { publicKey: string; privateKey: string } | null {
+    const publicKey = localStg.get<string>(this.LEGACY_PUBLIC_KEY_STORAGE);
+    const privateKey = localStg.get<string>(this.LEGACY_PRIVATE_KEY_STORAGE);
+    if (!publicKey || !privateKey) return null;
+    return { publicKey, privateKey };
   }
 
   /**
@@ -197,12 +208,10 @@ class ImEncryptionService {
    */
   async getPublicKey(): Promise<string | null> {
     if (!this.keyPair) {
-      const existing = this.loadKeyPair();
-      if (existing) {
-        await this.restoreKeyPair(existing);
-      } else {
-        return null;
-      }
+      const userId = localStg.get<string>('user_id') || '';
+      const record = userId ? await this.db.keys.get(userId) : undefined;
+      if (!record) return null;
+      this.keyPair = { publicKey: await this.importPublicKey(record.publicKey), privateKey: record.privateKey };
     }
 
     const publicKeyBuffer = await crypto.subtle.exportKey('spki', this.keyPair.publicKey);
@@ -389,11 +398,12 @@ class ImEncryptionService {
   /**
    * 清除所有密钥数据
    */
-  clearKeys(): void {
+  async clearKeys(): Promise<void> {
     this.keyPair = null;
     this.sessionKeys.clear();
-    localStg.remove(this.PRIVATE_KEY_STORAGE);
-    localStg.remove(this.PUBLIC_KEY_STORAGE);
+    await this.db.keys.clear();
+    localStg.remove(this.LEGACY_PRIVATE_KEY_STORAGE);
+    localStg.remove(this.LEGACY_PUBLIC_KEY_STORAGE);
     localStg.remove('im_e2ee_enabled');
   }
 

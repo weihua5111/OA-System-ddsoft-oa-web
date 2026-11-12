@@ -13,6 +13,7 @@ import type { Template } from '@/views/design/types/canvas';
 import { saveUserTemplate } from '@/views/design/api/userTemplate';
 import { materializeUnsafeMedia, uploadDesignAsset } from '@/views/design/api/file';
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
+import { escapeHtml } from '@/utils/sanitizeHtml';
 import { DEFAULT_TEMPLATE_CATEGORY } from '@/views/design/configs/templateCategories';
 import { buildDesignPreviewHref, buildDesignPreviewPath } from '@/views/design/utils/designPreviewUrl';
 import TreeNode from './TreeNode.vue';
@@ -147,6 +148,7 @@ const saveAsTemplateByPath = async (path: number[]) => {
       }
     }, 100);
 
+    // 20261112-chenweihua：defaultName 来自他人保存的模板名，裸插值进 value="..." 可用引号闭合属性注入 HTML，先转义
     await ElMessageBox({
       title: '另存为',
       message: `
@@ -161,7 +163,7 @@ const saveAsTemplateByPath = async (path: number[]) => {
         </div>
         <div style="margin-bottom: 15px;">
           <label style="display: block; margin-bottom: 5px; font-size: 14px;">模板名称</label>
-          <input id="template-name-input" type="text" value="${defaultName}" placeholder="请输入模板名称"
+          <input id="template-name-input" type="text" value="${escapeHtml(defaultName)}" placeholder="请输入模板名称"
             style="width: 100%; padding: 8px 12px; border: 1px solid #dcdfe6; border-radius: 4px; box-sizing: border-box;" />
         </div>
         <div>

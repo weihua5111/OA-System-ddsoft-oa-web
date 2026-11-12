@@ -65,12 +65,18 @@ export function clampLinkSize(raw: unknown, fallback: number): number {
  * 而 `https://a.com`、`mailto:a@b.com`、站内相对地址 `/home` 都原样保留。
  * （design 只用 /^https?:\\/\\// 判定，会把 mailto: 和相对地址也接上 https://，
  * 那种写法打不开页面，这里不复刻。20261005-chenweihua）
+ *
+ * 20261112-chenweihua：协议白名单收紧（审计 C2）。原实现对任意已带协议的 URL 原样放行，
+ * 页面作者配 javascript: 链接后，查看者点击/模态 iframe 加载即在 OA 源执行脚本。
+ * 只保留 http(s)/mailto/tel 与站内相对路径，其余协议一律当空。
  */
 export function normalizeLinkUrl(raw: unknown): string {
   const url = typeof raw === 'string' ? raw.trim() : '';
   if (!url) return '';
   if (url.startsWith('/')) return url;
-  return SCHEME_RE.test(url) ? url : `https://${url}`;
+  if (/^(https?:|mailto:|tel:)/i.test(url)) return url;
+  if (SCHEME_RE.test(url)) return '';
+  return `https://${url}`;
 }
 
 /**

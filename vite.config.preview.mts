@@ -22,6 +22,7 @@ import vueJsx from '@vitejs/plugin-vue-jsx';
 import viteCompression from 'vite-plugin-compression';
 import { fileViewerRenderers } from '@file-viewer/vite-plugin';
 import { dropDebugOutputPlugin, previewManualChunks } from './build/plugins/drop-debug';
+import { resolveConnectSrcValue } from './build/plugins/html';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -30,7 +31,10 @@ const fillPreviewHtmlEnv = (env: Record<string, string>): Plugin => ({
   name: 'oa-preview-html-env',
   apply: 'build',
   transformIndexHtml(html) {
-    return html.replace(/%([A-Z0-9_]+)%/g, (raw, key: string) => env[key] ?? raw);
+    // 20261112-chenweihua：CSP connect-src 收敛与主入口同机制（审计 M14）
+    return html
+      .replace(/%([A-Z0-9_]+)%/g, (raw, key: string) => env[key] ?? raw)
+      .replaceAll('__CSP_CONNECT_WILDCARD__', resolveConnectSrcValue(env.VITE_CSP_CONNECT_EXTRA));
   }
 });
 

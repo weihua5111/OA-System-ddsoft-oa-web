@@ -12,7 +12,7 @@ import { type Component, computed, nextTick, onBeforeUnmount, onMounted, ref, wa
 import { useRoute, useRouter } from 'vue-router';
 import { type CarouselImage, fetchCarouselById } from '@/service/api/carousel';
 import { type MenuItem, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
-import { safeOpenUrl } from '@/utils/safeUrl';
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 import hallBanner1 from '@/assets/images/hall-banner-1.jpg';
 import hallBanner2 from '@/assets/images/hall-banner-2.jpg';
 import hallBanner3 from '@/assets/images/hall-banner-3.jpg';
@@ -203,10 +203,13 @@ function selectBanner(index: number) {
 
 function openBannerImage(image: CarouselImage | null) {
   if (!image?.linkUrl) return;
+  // 20261112-chenweihua：linkUrl 来自后台轮播配置，javascript:/data: 载荷点击即执行，跳转前统一过协议白名单
   if (image.openMode === 'new') {
-    window.open(image.linkUrl, '_blank', 'noopener,noreferrer');
+    if (!safeOpenUrl(image.linkUrl)) window.$message?.warning?.('链接不安全，已拦截');
   } else {
-    window.location.href = image.linkUrl;
+    const safe = resolveSafeUrl(image.linkUrl);
+    if (safe) window.location.href = safe;
+    else window.$message?.warning?.('链接不安全，已拦截');
   }
 }
 
@@ -765,12 +768,15 @@ function createMenuAction(item: MenuItem) {
       openWay === 'newPage' ||
       (openWay === '' &&
         (urlOpen === '_blank' || urlOpen === '3' || urlOpen === 'newPage' || item.target === '_blank'));
+    // 20261112-chenweihua：菜单 href 由后台配置，javascript:/data: 载荷点击即执行，外链跳转前统一过协议白名单
     if (isNewWindow) {
-      window.open(url, '_blank', 'noopener,noreferrer');
+      if (!safeOpenUrl(url)) window.$message?.warning?.('链接不安全，已拦截');
       return;
     }
     if (/^https?:\/\//i.test(url)) {
-      window.location.href = url;
+      const safe = resolveSafeUrl(url);
+      if (safe) window.location.href = safe;
+      else window.$message?.warning?.('链接不安全，已拦截');
       return;
     }
     // 兜底：同样内联渲染

@@ -22,8 +22,8 @@
  *   2. 跨应用跳转：由 SSO Center 把令牌放在一次性的 ?token= 上跳过来，
  *      落地页的路由守卫读完立刻用 replaceState 抹掉地址栏（见 router/guard/route.ts
  *      的 restoreSSOLoginFromUrl / stripTokenFromUrl），全程不落盘。
- *   3. 过渡期：把环境变量 VITE_AUTH_LEGACY_SSO_TOKEN 设为 'Y'，本模块会退回旧行为
- *      继续写 sso_token。**这只是给未改造应用的缓冲，不是长期方案**，改造完请关掉。
+ *   （20261112-审计 L15：原第 3 条 VITE_AUTH_LEGACY_SSO_TOKEN 写盘过渡开关已删除，
+ *      令牌落盘等于把长期凭据交给任意注入脚本，不再提供该退路。）
  *
  * 另外：WebSocket / SSE 握手现在用 POST /auth/connection-ticket 换的短时效票据，
  * 不再把令牌拼在 URL 上，靠 URL 传令牌的旧写法同样拿不到值。
@@ -31,9 +31,6 @@
 
 /** access token 仅存活于内存 */
 let accessToken = '';
-
-/** 令牌交接开关：默认关闭，仅兼容未改造的兄弟应用时开启 */
-const LEGACY_SSO_TOKEN = import.meta.env.VITE_AUTH_LEGACY_SSO_TOKEN === 'Y';
 
 /**
  * 登录标记 cookie（存在性位，**非凭据**）
@@ -112,18 +109,15 @@ export function setSessionToken(token: string | null | undefined): void {
   } else {
     removeSessionMarker();
   }
-  if (LEGACY_SSO_TOKEN && accessToken) {
-    window.localStorage.setItem('sso_token', accessToken);
-  }
 }
 
 export function clearSessionToken(): void {
   accessToken = '';
   // 登出：标记与登录态同步消失，此后冷启动被 redeemOnce 门控静默，零探测
   removeSessionMarker();
-  if (LEGACY_SSO_TOKEN) {
-    window.localStorage.removeItem('sso_token');
-  }
+  // 20261112-chenweihua：LEGACY_SSO_TOKEN 写盘开关已删除（审计 L15）——
+  // 令牌落盘等于把长期凭据交给任意注入脚本。这里只清理历史版本残留
+  window.localStorage.removeItem('sso_token');
 }
 
 /**
@@ -187,6 +181,16 @@ async function redeem(): Promise<RedeemResult> {
 }
 
 /**
+ * 20261112-chenweihua：完整 AxiosError 带 config.headers.Authorization 与失败响应体，
+ * 打进控制台等于把凭据和敏感响应泄露给任何能读日志的脚本/采集器，只留 message 与状态码。
+ */
+function redeemErrorBrief(e: unknown): string {
+  const message = e instanceof Error ? e.message : String(e);
+  const status = (e as { response?: { status?: unknown } } | null)?.response?.status;
+  return typeof status === 'number' ? `${message}（HTTP ${status}）` : message;
+}
+
+/**
  * 对换发失败做二分类：凭据真的失效（unauthorized）vs 暂时拿不到（unavailable）。
  *
  * error 侧的判据见 {@link isAuthFailureResponse}；这里只是把两条入口（返回的 error 与
@@ -194,10 +198,10 @@ async function redeem(): Promise<RedeemResult> {
  */
 function classifyRedeemFailure(e: unknown, label: string): RedeemResult {
   if (isAuthFailureResponse(e)) {
-    console.error(`[tokenStore] ${label}：凭据已失效（将清除登录态）:`, e);
+    console.error(`[tokenStore] ${label}：凭据已失效（将清除登录态）:`, redeemErrorBrief(e));
     return 'unauthorized';
   }
-  console.error(`[tokenStore] ${label}，按暂时不可用处理（保留登录态）:`, e);
+  console.error(`[tokenStore] ${label}，按暂时不可用处理（保留登录态）:`, redeemErrorBrief(e));
   return 'unavailable';
 }
 

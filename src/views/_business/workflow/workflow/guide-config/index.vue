@@ -21,6 +21,7 @@ import type { UploadFileInfo } from 'naive-ui';
 import { AddCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
 import { type BootSettingsParams, fetchGuideConfigList, fetchSaveGuideConfig } from '@/service/api/workflow';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+import { decodeHtmlEntities } from '@/utils/htmlEntities';
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -254,18 +255,16 @@ async function loadData(id: string) {
       let tabSetting = data.tabSetting;
       let rightSetting = data.rightSetting;
 
-
       // 处理HTML实体编码（如 &#34; 转回 "）
       if (typeof headSetting === 'string') {
-        headSetting = JSON.parse(decodeHTMLEntities(headSetting));
+        headSetting = JSON.parse(decodeHtmlEntities(headSetting));
       }
       if (typeof tabSetting === 'string') {
-        tabSetting = JSON.parse(decodeHTMLEntities(tabSetting));
+        tabSetting = JSON.parse(decodeHtmlEntities(tabSetting));
       }
       if (typeof rightSetting === 'string') {
-        rightSetting = JSON.parse(decodeHTMLEntities(rightSetting));
+        rightSetting = JSON.parse(decodeHtmlEntities(rightSetting));
       }
-
 
       // 使用 splice 触发响应式更新（如果API返回空数组，保持初始化状态）
       if (headSetting && headSetting.length > 0) {
@@ -277,7 +276,6 @@ async function loadData(id: string) {
       if (rightSetting && rightSetting.length > 0) {
         formData.rightSetting.splice(0, formData.rightSetting.length, ...rightSetting);
       }
-
     } else {
       resetFormData(id);
     }
@@ -357,7 +355,6 @@ async function handleSubmit() {
       rightSetting: JSON.stringify(formData.rightSetting)
     };
 
-
     if (formData.id) {
       params.id = formData.id;
     }
@@ -375,18 +372,6 @@ async function handleSubmit() {
   } finally {
     saving.value = false;
   }
-}
-
-// ==================== 工具函数 ====================
-
-/**
- * 解码HTML实体（如 &#34; -> "）
- */
-function decodeHTMLEntities(str: string): string {
-  if (!str) return str;
-  const textarea = document.createElement('textarea');
-  textarea.innerHTML = str;
-  return textarea.value;
 }
 
 // ==================== Tab切换回调（与j前端 callBack() 一致） ====================

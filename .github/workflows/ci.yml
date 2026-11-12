@@ -101,6 +101,13 @@ jobs:
           if grep -rlE 'VITE_[A-Z_]*(SECRET|TOKEN|PASSWORD|PRIVATE_KEY)' dist --include='*.js' | grep -q .; then
             echo "::error::产物里疑似出现敏感配置"; fail=1
           fi
+          # 3b) 密钥材料值特征（20261112-审计 L12：VITE_ 变量内联后变量名消失，
+          #     只匹配变量名抓不到被内联的私钥值，补 PKCS8 base64 前缀与 PEM 头特征。
+          #     PEM 头要求紧跟非空格字符——SSL 输入框 placeholder 等 UI 文案含
+          #     "-----BEGIN PRIVATE KEY----- ..." 字样，头后带空格，须排除误报）
+          if grep -rlE 'MIIEv[A-Za-z0-9+/]{40}|-----BEGIN [A-Z ]*PRIVATE KEY-----[^ ]' dist --include='*.js' | grep -q .; then
+            echo "::error::产物里疑似出现私钥材料"; fail=1
+          fi
           # 4) 产物里不该再有 brotli 副本（官方 nginx 无 ngx_brotli 模块）
           if find dist -name '*.br' | grep -q .; then
             echo "::error::产物里存在 .br 副本，但部署用的 nginx 消费不了"; fail=1

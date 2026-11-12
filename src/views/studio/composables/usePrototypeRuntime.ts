@@ -8,6 +8,7 @@
 
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
+import { resolveSafeUrl } from '@/utils/safeUrl';
 import { type ActionHooks, type NodeRuntimeOverride, applyNodeOverridesBatch, runActions } from '../core/event/actions';
 import { createEventBus } from '../core/event/bus';
 import { actionTypeList, pushEventLog, snapshotVariables } from '../core/event/debugLog';
@@ -204,7 +205,13 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       return backWithTransition(transition);
     },
     openUrl(url, newWindow) {
-      window.open(url, newWindow === false ? '_self' : '_blank', 'noopener,noreferrer');
+      // 20261112-chenweihua：事件 url 来自页面 JSON（作者可控），javascript: 打开即同源执行（审计 C2）
+      const safe = resolveSafeUrl(url);
+      if (!safe) {
+        console.warn('[studio] openUrl 被协议白名单拦截:', url);
+        return;
+      }
+      window.open(safe, newWindow === false ? '_self' : '_blank', 'noopener,noreferrer');
     },
     toast(message) {
       // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现

@@ -11,7 +11,7 @@
  * - 表格协同设置
  * - 其他设置（客服名片、logo、标题、icon）
  */
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
   NAlert,
   NAvatar,
@@ -52,8 +52,10 @@ import { AddOutline, CloudUploadOutline, EyeOutline, RemoveOutline, TrashOutline
 import setSystemApi from '@/service/api/system/setSystem';
 import { fetchGetAppLogo, fetchSaveAppLogo } from '@/service/api/system/personal-setting';
 import { getAuthorization } from '@/service/request/shared';
+import { useAuth } from '@/hooks/business/auth';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { $t } from '@/locales';
+import { PERSONAL_SETTING_PERMS } from '../perms';
 
 defineOptions({ name: 'SystemSetting' });
 
@@ -124,6 +126,14 @@ const onlinePreview = reactive({
   previewPort: '',
   previewSource: ''
 });
+
+// 20261112-chenweihua：预览源是全站共享配置，普通用户可改等于把任意 URL 交给 kk 服务端
+// 拉取（SSRF 面，审计 M6）——仅管理员可见可改，后端 updateInfo 须同步鉴权
+// 20261113-chenweihua：口径对齐后端 SystemConfigController 的 @SaCheckPermission("system:config:edit")，
+// 用同一权限码而非角色名（角色判定会与后端授权漂移：有码的非 admin 角色被 UI 误挡，
+// 无码的 admin 过了 UI 却被后端 403）
+const { hasAuth } = useAuth();
+const canManagePreviewSource = computed(() => hasAuth(PERSONAL_SETTING_PERMS.systemConfigEdit.code));
 
 // 表格协同配置
 const tableCollab = reactive({
@@ -568,6 +578,10 @@ async function persistBootPages() {
 
 // 保存在线预览配置
 async function onSaveOnlinePreview() {
+  if (!canManagePreviewSource.value) {
+    window.$message?.warning('仅管理员可修改在线预览配置');
+    return;
+  }
   if (!onlinePreview.previewIp) {
     window.$message?.warning('请输入服务器地址');
     return;
@@ -1224,7 +1238,7 @@ onMounted(() => {
         </NCollapseItem>
 
         <!-- 在线预览设置 -->
-        <NCollapseItem title="在线预览设置" name="preview">
+        <NCollapseItem v-if="canManagePreviewSource" title="在线预览设置" name="preview">
           <div class="section-content">
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>

@@ -15,7 +15,7 @@ export function fetchCreateTenant(data: Api.System.TenantOperateParams) {
     url: '/system/tenant',
     method: 'post',
     headers: {
-      isEncrypt: true,
+      // 20261113-chenweihua：isEncrypt 头已随接口加密链路退役移除（审计 E4）
       repeatSubmit: false
     },
     data

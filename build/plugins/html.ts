@@ -51,7 +51,12 @@ export function resolveConnectSrcValue(raw: string | undefined): string {
   return accepted.length > 0 ? accepted.join(' ') : 'https://*';
 }
 
-export function setupHtmlPlugin(buildTime: string, cspConnectExtra?: string) {
+export function setupHtmlPlugin(buildTime: string, cspConnectExtra?: string, mode?: string) {
+  // 20261112-chenweihua：生产构建下白名单配置全部非法时直接报错（审计 L11）——
+  // 原实现静默回落 https://* 通配，配置错误会把外联面悄悄放宽（fail-open）
+  if (mode === 'prod' && cspConnectExtra?.trim() && resolveConnectSrcValue(cspConnectExtra) === 'https://*') {
+    throw new Error('[csp] VITE_CSP_CONNECT_EXTRA 配置了值但全部非法，生产构建拒绝回落通配，请检查配置');
+  }
   const connectValue = resolveConnectSrcValue(cspConnectExtra);
   const plugin: Plugin = {
     name: 'html-plugin',

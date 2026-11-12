@@ -125,24 +125,13 @@ declare namespace Env {
      * （长期凭据落盘本身就是风险，建议依赖 HttpOnly refresh cookie 的静默换发）。
      */
     readonly VITE_REMEMBER_ME_AES_KEY?: string;
-    /** 是否开启接口加解密（生产开启前必须先完成密钥轮换，详见部署指南第 2 节） */
-    readonly VITE_APP_ENCRYPT?: CommonType.YesOrNo;
+    // 20261113-chenweihua：VITE_APP_ENCRYPT / VITE_HEADER_FLAG / VITE_APP_RSA_PUBLIC_KEY /
+    // VITE_APP_RSA_PRIVATE_KEY 已随接口加密链路退役删除（审计 E4，前后端同批），传输安全交 TLS
     /**
      * CSP connect-src 第三方 https 域名白名单（空格分隔，构建期消费、不内联进产物）。
      * 未配置 = 维持 https://* 通配；详见 index.html CSP 注释与 build/plugins/html.ts。
      */
     readonly VITE_CSP_CONNECT_EXTRA?: string;
-    readonly VITE_HEADER_FLAG?: string;
-    /**
-     * RSA 公钥：VITE_ 变量会被内联进产物，公钥本身可公开，无需保密
-     * @see docs/安全部署指南.md 第 2 节
-     */
-    readonly VITE_APP_RSA_PUBLIC_KEY?: string;
-    /**
-     * RSA 私钥：⚠️ 会被 Vite 内联进产物，等同于公开发布。生产必须整对轮换或
-     * 改为「后端独持私钥」的架构，详见 docs/安全部署指南.md 第 2 节
-     */
-    readonly VITE_APP_RSA_PRIVATE_KEY?: string;
     /** 设计器模板/剪贴板数据对称密钥，未配置时沿用内置值（向后兼容） */
     readonly VITE_DESIGN_CRYPTO_KEY?: string;
     readonly VITE_APP_WEBSOCKET: CommonType.YesOrNo;

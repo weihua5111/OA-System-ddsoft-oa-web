@@ -21,12 +21,8 @@ export function fetchCaptchaCode() {
 /**
  * Login
  *
- * 20260830-陈伟华-修复登录参数校验异常：
- * 【根因】isEncrypt 被硬编码为 true，但项目 .env 中 VITE_APP_ENCRYPT=N，且后端 api-decrypt 密钥对为空。
- * 后端 CryptoFilter 检测到加密标头后尝试解密请求体，解密失败导致 body 变为空/乱码，
- * JsonUtils.parseObject 解析出的 PasswordLoginBody 所有字段为 null，
- * ValidatorUtils.validate() 触发 "用户名不能为空，用户密码不能为空"。
- * 【修复】isEncrypt 改为读取环境变量 import.meta.env.VITE_APP_ENCRYPT === 'Y'，与配置对齐。
+ * 20261113-chenweihua：isEncrypt 头已随接口加密链路退役移除（审计 E4，
+ * 后端 api-decrypt.enabled=false + @ApiEncrypt 摘除），传输安全交 TLS。
  *
  * @param username User name
  * @param password Password
@@ -37,7 +33,6 @@ export function fetchLogin(data: Api.Auth.PwdLoginForm) {
     method: 'post',
     headers: {
       isToken: false,
-      isEncrypt: import.meta.env.VITE_APP_ENCRYPT === 'Y',
       repeatSubmit: false
     },
     data
@@ -56,10 +51,7 @@ export function fetchSocialLoginCallback(data: Api.Auth.SocialLoginForm) {
 /**
  * Register
  *
- * 20260830-陈伟华-修复注册参数校验异常（与 fetchLogin 同源问题）：
- * 【根因】isEncrypt 被硬编码为 true，但项目 .env 中 VITE_APP_ENCRYPT=N，后端解密失败导致请求体为空，
- * ValidatorUtils.validate() 触发 "用户名不能为空，用户密码不能为空"。
- * 【修复】isEncrypt 改为读取环境变量 import.meta.env.VITE_APP_ENCRYPT === 'Y'。
+ * 20261113-chenweihua：isEncrypt 头已随接口加密链路退役移除（审计 E4）。
  */
 export function fetchRegister(data: Api.Auth.RegisterForm) {
   return request<Api.Auth.LoginToken>({
@@ -67,7 +59,6 @@ export function fetchRegister(data: Api.Auth.RegisterForm) {
     method: 'post',
     headers: {
       isToken: false,
-      isEncrypt: import.meta.env.VITE_APP_ENCRYPT === 'Y',
       repeatSubmit: false
     },
     data

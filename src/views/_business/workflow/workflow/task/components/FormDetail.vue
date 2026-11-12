@@ -16,6 +16,7 @@ import {
   useMessage
 } from 'naive-ui';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 import { openFilePreview } from '@/components/file-viewer';
 import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
 
@@ -170,6 +171,12 @@ function getFieldValue(fieldId: string): unknown {
   return props.data[fieldId];
 }
 
+// 20261112-chenweihua：image 字段值由表单提交者控制，javascript: 经 window.open 在审批人
+// 浏览器同源执行（审计 C3）——渲染与点击都先过协议白名单，非法值按空处理
+function safeImageUrl(value: unknown): string {
+  return resolveSafeUrl(String(value ?? ''));
+}
+
 // 判断是否为图片
 function isImage(url?: string): boolean {
   if (!url) return false;
@@ -220,10 +227,10 @@ function getAttachmentIcon(item: AttachmentItem): string {
               </template>
               <template v-else-if="field.fieldType === 'image'">
                 <img
-                  v-if="getFieldValue(field.fieldId)"
-                  :src="String(getFieldValue(field.fieldId))"
+                  v-if="safeImageUrl(getFieldValue(field.fieldId))"
+                  :src="safeImageUrl(getFieldValue(field.fieldId))"
                   class="preview-image"
-                  @click="() => window.open(String(getFieldValue(field.fieldId)))"
+                  @click="() => safeOpenUrl(String(getFieldValue(field.fieldId)))"
                 />
                 <span v-else>-</span>
               </template>

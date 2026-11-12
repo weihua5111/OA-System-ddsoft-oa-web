@@ -35,6 +35,7 @@ import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
 // 20261105-chenweihua：常用资料与文件系统统一 —— 文件夹可点进去、文件可点开预览，
 // 图标直接复用文件管理页的 FileIcons（彩色填充的 Win11 风格），不再自绘一套线性图标；
 // openFilePreview 也是文件系统那一个入口，预览能力（Office/图片/视频/下载兜底）完全一致。
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 import FileIcons from '@/views/_business/filemanager/filemanager/components/FileIcons.vue';
 import {
   type FileIconType,
@@ -825,8 +826,14 @@ async function loadBoundNoticeCarouselSlides() {
  */
 function openNoticeSlide(slide: NoticeSlide) {
   if (!slide.link) return;
-  if (slide.openMode === 'new') window.open(slide.link, '_blank', 'noopener,noreferrer');
-  else window.location.href = slide.link;
+  // 20261112-chenweihua：link 来自后台轮播配置，javascript:/data: 载荷点击即执行，跳转前统一过协议白名单
+  if (slide.openMode === 'new') {
+    if (!safeOpenUrl(slide.link)) console.warn('链接不安全，已拦截', slide.link);
+  } else {
+    const safe = resolveSafeUrl(slide.link);
+    if (safe) window.location.href = safe;
+    else console.warn('链接不安全，已拦截', slide.link);
+  }
 }
 
 /** 上一张 */

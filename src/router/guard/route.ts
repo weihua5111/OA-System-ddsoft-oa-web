@@ -12,6 +12,7 @@ import { useRouteStore } from '@/store/modules/route';
 import { getToken, setToken } from '@/store/modules/auth/shared';
 import { splitRedirectLocation } from '@/hooks/common/router';
 import { ensureSessionToken } from '@/utils/auth/tokenStore';
+import { verifySsoState } from '@/utils/auth/ssoState';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getRouteName } from '@/router/elegant/transform';
 
@@ -267,6 +268,13 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
 
   if (!token || !userStr) return false;
 
+  // 20261112-chenweihua：本浏览器发起过 SSO 跳转时校验 state 防登录 CSRF（审计 M1）
+  if (!verifySsoState(q.state)) {
+    console.warn('[SSO] URL 交接 state 校验失败，已拒绝');
+    stripTokenFromUrl();
+    return false;
+  }
+
   try {
     // to.query.user 已被 vue-router 解码一次（%7B → {），直接 JSON.parse；
     // 兼容仍带编码的历史链接：解析失败时再 decode 一次重试
@@ -309,8 +317,11 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
       name: user.name,
       avatar: user.avatar
     } as any;
-    authStore.userInfo.roles = Array.isArray(user.roles) ? user.roles : [];
-    authStore.userInfo.permissions = Array.isArray(user.perms) ? user.perms : [];
+    // 20261112-chenweihua：roles/perms 不再取自 URL——URL 是攻击者可控输入，直接采纳
+    // 等于前端权限注入（审计 M1）。权限以后端 getUserInfo 为唯一权威来源，
+    // 由后续 initAuthRoute → initUserInfo 填充
+    authStore.userInfo.roles = [];
+    authStore.userInfo.permissions = [];
 
     return true;
   } catch (e) {
@@ -326,7 +337,7 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
 function stripTokenFromUrl() {
   try {
     const url = new URL(window.location.href);
-    ['token', 'user', 'backend', 'loginAppId'].forEach(key => url.searchParams.delete(key));
+    ['token', 'user', 'backend', 'loginAppId', 'state'].forEach(key => url.searchParams.delete(key));
     window.history.replaceState({}, '', url.toString());
   } catch {
     /* 地址栏改写失败不影响登录流程，令牌已在内存中 */
@@ -340,7 +351,7 @@ function stripTokenFromUrl() {
  */
 function stripSSOQuery(query: RouteLocationNormalized['query']): LocationQueryRaw {
   const clean: LocationQueryRaw = {};
-  const ssoKeys = ['token', 'user', 'backend', 'loginAppId'];
+  const ssoKeys = ['token', 'user', 'backend', 'loginAppId', 'state'];
   for (const [key, value] of Object.entries(query || {})) {
     if (!ssoKeys.includes(key)) {
       clean[key] = value;
@@ -369,12 +380,9 @@ function restoreSSOUserInfo() {
         avatar: ssoUser.avatar
       } as any;
     }
-    if (!authStore.userInfo.roles?.length) {
-      authStore.userInfo.roles = Array.isArray(ssoUser.roles) ? ssoUser.roles : [];
-    }
-    if (!authStore.userInfo.permissions?.length) {
-      authStore.userInfo.permissions = Array.isArray(ssoUser.perms) ? ssoUser.perms : [];
-    }
+    // 20261112-chenweihua：不再从 localStorage 回填 roles/perms——sso_user 的 roles
+    // 源自 URL 交接参数（攻击者可控），回填等于权限注入（审计 M1）。
+    // 权限唯一权威来源是后端 getUserInfo（initUserInfo）
   } catch {
     /* 缓存资料损坏时忽略，后续由 getUserInfo 接口兜底 */
   }

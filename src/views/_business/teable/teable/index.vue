@@ -5,7 +5,6 @@ import { NButton, NCard, NIcon, NResult, NSpace, useMessage } from 'naive-ui';
 // 2026-10-05 chenweihua：@vicons/ionicons5 无 TableGrid / Upload 图标（构建报 "not exported"），
 //   改用语义同等的 Grid（网格）、CloudUpload（云端上传），仅替换图标不改变功能。
 import { Add, CloudUpload, Grid } from '@vicons/ionicons5';
-import { getSessionToken } from '@/utils/auth/tokenStore';
 
 const router = useRouter();
 const message = useMessage();
@@ -37,8 +36,11 @@ const teableOrigin = computed(() => {
 // 计算嵌入URL
 const teableEmbedUrl = computed(() => {
   if (!teableBaseUrl) return '';
-  const token = getSessionToken();
-  return `${teableBaseUrl}/embed?token=${token}&lang=zh-CN`;
+  // 20261112-chenweihua：OA 会话 access token 绝不能拼进第三方源的 URL（审计 M5）——
+  // 它会进 Teable 访问日志/浏览器历史/Referer，等于把会话凭据外带。
+  // 嵌入鉴权应由后端代理签发 Teable 侧专用 share/embed token（待后端提供接口），
+  // 在此之前不带任何 OA 凭据，Teable 侧按自身的分享/登录机制鉴权
+  return `${teableBaseUrl}/embed?lang=zh-CN`;
 });
 
 // 是否配置了Teable

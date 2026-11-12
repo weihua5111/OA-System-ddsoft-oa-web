@@ -9,7 +9,7 @@
  * 并消除 applyOptionToConfig 与 doImport 两条回填链路对 data/dicData 反向转换不一致的问题。
  */
 
-import { compileWithFallback } from './safeEvaluator';
+import { compileStrict } from './safeEvaluator';
 
 /** 函数标记键：仅用于序列化协议，正常的 avue option 不会出现该键 */
 const FN_KEY = '__fn__';
@@ -25,20 +25,13 @@ const FN_KEY = '__fn__';
  * @param body 函数 toString 后的完整函数体字符串
  */
 function reviveFn(body: string): any {
-  const fn = compileWithFallback(body, undefined, `avue 回调 ${body.slice(0, 40)}…`);
+  // 20261112-chenweihua：编译失败不再回退 new Function（审计 M4）——optionJson 来自
+  // 后端配置，裸 eval 等于配置写入者可在所有看表用户浏览器执行任意 JS。
+  // 失败返回 undefined（该回调失效），不炸整条解析链路
+  const fn = compileStrict(body, undefined, `avue 回调 ${body.slice(0, 40)}…`);
   if (fn) return fn;
-  // 编译期即失败（理论不应发生：body 来自 fn.toString() 必是函数形态；
-  // 动态 import 等转译产物除外）。兜底回退保持原行为，
-  // 不让单条异常配置炸掉整条解析链路。
-  console.warn('[avueOption] 配置函数超出受限求值引擎语法子集，回退 new Function:', body.slice(0, 80));
-  let expr = body.trim();
-  // 对象方法简写的 toString() 无 function 关键字（如 "rowClassName() {...}"），
-  // 补全为函数表达式后再构造，普通函数/箭头函数原样通过
-  if (!/^(async\s+)?function\b/.test(expr) && !expr.includes('=>')) {
-    expr = expr.replace(/^[A-Za-z_$][\w$]*\s*\(/, 'function (');
-  }
-  // eslint-disable-next-line no-new-func
-  return new Function(`return (${expr})`)();
+  console.error('[avueOption] 配置函数超出受限求值引擎语法子集，已拒绝:', body.slice(0, 80));
+  return undefined;
 }
 
 /**

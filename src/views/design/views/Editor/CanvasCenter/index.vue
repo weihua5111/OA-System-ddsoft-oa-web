@@ -198,7 +198,9 @@ const getTemplateDetail = async (pk: number) => {
   if (result.data && result.data.code === 200 && result.data.data) {
     try {
       router.push(`${router.currentRoute.value.path}?template=${pk}`);
-      const { unzip } = await import('@/utils/crypto');
+      // 20261113-chenweihua：原误引 @/utils/crypto（接口加密 AES 模块，无 unzip 导出，
+      // 模板加载必失败）；zip/unzip 在 design 自己的 utils/crypto（pako 实现）
+      const { unzip } = await import('../../../utils/crypto');
       const data = unzip(result.data.data.data);
       await templatesStore.changeTemplate(data);
     } catch (_error) {

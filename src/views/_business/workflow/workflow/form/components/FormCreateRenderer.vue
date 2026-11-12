@@ -19,6 +19,7 @@ import formCreate from '@form-create/element-ui';
 // 因此渲染前需显式等待安装完成（见 loadFormContent 开头的 await）。
 import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
 import { formContentView } from '@/service/api/formDesign/formDesign';
+import { stripFormCreateFunctions } from '@/utils/formCreateRuleSecurity';
 const props = withDefaults(defineProps<Props>(), {
   formVersion: undefined,
   rules: null,
@@ -85,8 +86,10 @@ async function loadFormContent(): Promise<void> {
 
     // ===== 路 1：props.rules + props.options 直接用（省后端调用） =====
     if (Array.isArray(props.rules) && props.rules.length > 0) {
-      rule.value = stripPasswordDefaults(props.rules);
-      option.value = buildOption(props.options);
+      // 20261112-chenweihua：form-create 会把 $FN: 等函数字符串 new Function 复活执行，
+      // 表单内容作者可对全部查看者投毒（审计 C1）——渲染前统一剥离
+      rule.value = stripFormCreateFunctions(stripPasswordDefaults(props.rules));
+      option.value = stripFormCreateFunctions(buildOption(props.options));
       return;
     }
 
@@ -114,8 +117,8 @@ async function loadFormContent(): Promise<void> {
     const parsedRule = Array.isArray(parsed.rule) ? parsed.rule : [];
     const parsedOptions = parsed.options && typeof parsed.options === 'object' ? parsed.options : {};
 
-    rule.value = stripPasswordDefaults(parsedRule);
-    option.value = buildOption(parsedOptions);
+    rule.value = stripFormCreateFunctions(stripPasswordDefaults(parsedRule));
+    option.value = stripFormCreateFunctions(buildOption(parsedOptions));
   } catch (e: any) {
     console.error('[FormCreateRenderer] 加载 formContent 失败', e);
     loadError.value = e?.message || String(e);

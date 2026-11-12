@@ -6,6 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <!--
+      20261112-chenweihua：轻量预览入口与主应用同等 CSP（审计 M14）。
+      本入口渲染用户低代码内容且面向外部访客，原先完全没有 CSP 兜底。
+      __CSP_CONNECT_WILDCARD__ 由 vite.config.preview.mts 按 VITE_CSP_CONNECT_EXTRA
+      替换（与主入口 build/plugins/html.ts 同一机制）；生产严格 CSP 由网关响应头下发。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' blob: http://localhost:* __CSP_CONNECT_WILDCARD__ ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
+    />
+    <!--
       Studio 预览轻量入口（20261028-chenweihua）。
       面向「把 /studio/preview/:projectId/:pageId 单独发给外部用户」的分享场景：
       由 vite.config.preview.mts 独立构建，首屏只含 vue/pinia/请求层/Studio 渲染引擎，

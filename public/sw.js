@@ -131,6 +131,11 @@ self.addEventListener('fetch', event => {
   // 必须放在 navigate 判断之前 —— 编辑器外壳（/studio/editor/...）也一并走网络。
   if (url.pathname.startsWith('/studio/')) return;
 
+  // 20261112-chenweihua：登录态媒体资源（IM 图片/头像/附件等）绝不进长缓存（审计 L8）——
+  // cacheFirst 无 TTL，共享设备上登出后私有图片仍残留；这些路径交给网络
+  const MEDIA_PREFIXES = ['/im/', '/filemanager/', '/avatar/', '/userfiles/', '/workflow/', '/community/', '/cms/', '/meeting/', '/personnel/', '/wiki/'];
+  if (MEDIA_PREFIXES.some(p => url.pathname.startsWith(p))) return;
+
   if (request.mode === 'navigate' || isShellNavigate(url.pathname)) {
     event.respondWith(networkFirstPage(request));
     return;

@@ -13,6 +13,7 @@ import { computed, ref, watch } from 'vue';
 import { NButton, NInput, NModal, NPopconfirm, NSwitch, useMessage } from 'naive-ui';
 import { getImUserStatus } from '@/service/api/im-status';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import AddGroupMemberDialog from '@/views/_business/im/im/components/AddGroupMemberDialog.vue';
@@ -798,7 +799,8 @@ function formatFileSize(size?: number | null) {
 /** 打开群文件：静态附件直接新窗口打开 */
 function openGroupFile(file: GroupFileItem) {
   const href = resolveImStaticUrl(file.fileHref || '');
-  if (href) window.open(href, '_blank', 'noopener');
+  // 20261112-chenweihua：fileHref 来自聊天消息（对端可控），打开前过协议白名单（审计 M10 同源收口）
+  if (href && !safeOpenUrl(href, '_blank', 'noopener')) console.warn('链接不安全，已拦截', href);
 }
 
 /** 回填历史群文件（仅群主）：把聊天记录里已有的附件补登记到群文件夹 */

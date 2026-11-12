@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia';
 import { saveAs } from 'file-saver';
 import type { ImageFormat, StaticCanvas } from 'fabric';
 import { changeDpiDataUrl } from 'changedpi';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { useFabricStore, useTemplatesStore } from '@/views/design/store';
 import {
   WorkSpaceClipType,
@@ -95,7 +96,9 @@ export default () => {
     );
     referenceLines.forEach(item => item.set({ visible: true }));
     canvas.renderAll();
-    return data;
+    // 20261112-chenweihua：fabric 6.x 的 SVG 序列化存在存储型 XSS（审计 M13，
+    // 升级 7.x 前先在出口消毒）——DOMPurify 保留 SVG 白名单标签、剥 script/on*/危险协议
+    return sanitizeRichTextHtml(data);
   };
 
   const getJSONData = () => {
@@ -167,7 +170,7 @@ export default () => {
           },
           element => element
         );
-        svgData.push(btoa(unescape(encodeURIComponent(svg))));
+        svgData.push(btoa(unescape(encodeURIComponent(sanitizeRichTextHtml(svg)))));
         referenceLines.forEach(item => item.set({ visible: true }));
       }
     } else {

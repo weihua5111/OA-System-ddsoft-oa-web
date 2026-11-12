@@ -412,6 +412,13 @@ function executeSql() {
   }
 
   const analysis = analyzeSql(sql);
+  // 20261112-chenweihua：执行入口原先无权限点（审计 M7），确认框只是 UX 不是安全边界。
+  // SELECT 走查询权限，其余（DML/DDL/DCL）走执行权限，与后端 SqlEditorController 对齐
+  const neededPerm = analysis.kind === 'select' ? DB_PERM.SQL_QUERY : DB_PERM.SQL_EXECUTE;
+  if (!hasAuth(neededPerm)) {
+    message.warning('无对应的 SQL 操作权限');
+    return;
+  }
   if (!analysis.requiresConfirm) {
     doExecute(sql);
     return;

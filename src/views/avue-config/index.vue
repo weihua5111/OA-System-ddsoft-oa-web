@@ -36,7 +36,7 @@ import {
   stringifyAvueOption
 } from '@/utils/avueOption';
 import { formatSecurityWarnings, scanAvueOptionJsonSecurity } from '@/utils/avueOptionSecurity';
-import { compileWithFallback } from '@/utils/safeEvaluator';
+import { compileStrict } from '@/utils/safeEvaluator';
 import {
   ALIGN_OPTIONS,
   COLUMN_TYPES,
@@ -974,14 +974,8 @@ function makeFn(args: string, code: string): any {
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  const fn = compileWithFallback(code, argNames, `配置代码(${args})`);
-  if (fn) return fn;
-  try {
-    // eslint-disable-next-line no-new-func
-    return new Function(...args.split(','), code);
-  } catch {
-    return undefined;
-  }
+  // 20261112-chenweihua：编译失败不再回退 new Function（审计 M4），受限引擎是唯一执行路径
+  return compileStrict(code, argNames, `配置代码(${args})`) ?? undefined;
 }
 
 /** 安全解析 JSON 字符串，失败时返回 undefined */

@@ -14,6 +14,7 @@ import type { InfoArticle } from '@/service/api/info/types';
 import { useAppStore } from '@/store/modules/app';
 import { useSiteSettingsStore } from '@/store/modules/site-settings';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import type { WecomServicesConfig } from '@/types/api/wecom-services-config';
 import WecomIcon from './WecomIcon.vue';
@@ -425,7 +426,8 @@ function onFeatureClick(f: { link?: string; action?: string }) {
     return;
   }
   if (!f.link) return;
-  window.open(f.link, '_blank', 'noopener,noreferrer');
+  // 20261112-chenweihua：link 可被后台配置覆盖，javascript:/data: 载荷点击即执行，打开前过协议白名单
+  if (!safeOpenUrl(f.link)) console.warn('链接不安全，已拦截', f.link);
 }
 
 // 「即将上线功能」列表改由后台绑定的信息栏目文章驱动（见 columnArticles）。

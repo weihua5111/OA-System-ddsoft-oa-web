@@ -11,6 +11,7 @@ import { request } from '@/service/request';
 import { searchMessages, unwrapMessageSearchPage } from '@/service/api/im-message';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { decodeHtmlEntities } from '@/utils/htmlEntities';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import { openFilePreview } from '@/components/file-viewer';
 import { getImFileNameFromPath, looksLikeDurationOnly } from '../utils/message-normalize';
@@ -37,9 +38,7 @@ const emit = defineEmits<{
 // 调试开关：生产环境设为false，开发环境可设为true
 const HISTORY_DEBUG = import.meta.env.DEV && localStorage.getItem('historyDebug') === '1';
 
-function historyLog(...args: any[]) {
-
-}
+function historyLog(...args: any[]) {}
 
 function historyError(...args: any[]) {
   if (HISTORY_DEBUG) console.error(...args);
@@ -301,14 +300,6 @@ function onImgError(e: Event, msg: any) {
 
 /** 合并转发相关常量 */
 const MERGE_FORWARD_PREFIX = '[MERGE_FORWARD]';
-
-/** HTML实体解码 */
-function decodeHtmlEntities(text: string): string {
-  if (!text) return text;
-  const textarea = document.createElement('textarea');
-  textarea.innerHTML = text;
-  return textarea.value;
-}
 
 /** 解析合并转发消息内容 */
 function parseMergeForwardPayload(rawContent: string): any | null {
@@ -1009,7 +1000,11 @@ watch(activeTab, () => {
             <span class="merge-forward-placeholder">[语音消息]</span>
           </div>
           <!-- 文本 -->
-          <div v-else class="merge-forward-detail-content" v-html="sanitizeRichTextHtml(highlightKeyword(item.text || '', searchKeyword))" />
+          <div
+            v-else
+            class="merge-forward-detail-content"
+            v-html="sanitizeRichTextHtml(highlightKeyword(item.text || '', searchKeyword))"
+          />
         </div>
       </div>
     </NModal>

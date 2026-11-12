@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { CarouselInstance } from 'element-plus';
+import { safeOpenUrl } from '@/utils/safeUrl';
 
 // 20260429-支持动态标题配置
 withDefaults(
@@ -115,7 +116,8 @@ const goToSlide = (index: number) => {
 
 const handleClick = (item: CarouselImage) => {
   if (item.link) {
-    window.open(item.link, '_blank');
+    // 20261112-chenweihua：link 来自设计器保存的后台配置，javascript:/data: 载荷点击即执行，打开前过协议白名单
+    if (!safeOpenUrl(item.link)) console.warn('链接不安全，已拦截', item.link);
   }
 };
 </script>

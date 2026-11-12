@@ -11,6 +11,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Icon } from '@iconify/vue';
 import { fetchCarouselById } from '@/service/api/carousel';
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 
 /** 单帧展示模型（只保留渲染需要的字段） */
 interface Slide {
@@ -111,8 +112,14 @@ function stopAutoPlay() {
 /** 点击帧跳转：配了链接才跳，new=新窗口，其余=当前窗口（与工作台/轮播预览同一口径） */
 function openSlide(slide: Slide) {
   if (!slide.link) return;
-  if (slide.openMode === 'new') window.open(slide.link, '_blank', 'noopener,noreferrer');
-  else window.location.href = slide.link;
+  // 20261112-chenweihua：link 来自后台轮播配置，javascript:/data: 载荷点击即执行，跳转前统一过协议白名单
+  if (slide.openMode === 'new') {
+    if (!safeOpenUrl(slide.link)) console.warn('链接不安全，已拦截', slide.link);
+  } else {
+    const safe = resolveSafeUrl(slide.link);
+    if (safe) window.location.href = safe;
+    else console.warn('链接不安全，已拦截', slide.link);
+  }
 }
 
 // 宿主异步拿到 id 后（如先读用户配置）再加载，id 变化时重新取数

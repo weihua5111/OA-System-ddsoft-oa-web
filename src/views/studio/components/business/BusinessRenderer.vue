@@ -10,6 +10,7 @@
  * 4. 类型安全：所有 props 都有严格的 TypeScript 类型
  */
 import { computed, defineAsyncComponent } from 'vue';
+import { resolveSafeUrl } from '@/utils/safeUrl';
 import type { BusinessComponentConfig, BusinessContentType } from '../../types/business';
 // 同步加载小组件（< 300行）
 import UserInfoOneViewer from '../biz/userInfo/UserInfoOneViewer.vue';
@@ -110,6 +111,19 @@ const currentViewer = computed(() => {
   }
   return viewer;
 });
+
+// 20261112-chenweihua：页面 URL 是作者配置数据，先过协议白名单（审计 M8）。
+// 原 sandbox="allow-scripts allow-same-origin" 对同源内容等于无沙箱（可自拆沙箱）——
+// 同源页本就是本站可信内容，不加假沙箱；跨源嵌入去掉 allow-same-origin，
+// 阻止被嵌页读取本站 cookie/storage
+const pageUrl = computed(() => resolveSafeUrl(String(props.config?.url ?? '')));
+const isSameOriginPage = computed(() => {
+  try {
+    return new URL(pageUrl.value).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+});
 </script>
 
 <template>
@@ -125,8 +139,13 @@ const currentViewer = computed(() => {
 
     <!-- 页面：iframe 嵌入 -->
     <template v-else-if="type === 'page'">
-      <iframe v-if="config?.url" :src="config.url" class="page-iframe" sandbox="allow-scripts allow-same-origin" />
-      <div v-else class="placeholder">请配置页面 URL</div>
+      <iframe
+        v-if="pageUrl"
+        :src="pageUrl"
+        class="page-iframe"
+        :sandbox="isSameOriginPage ? undefined : 'allow-scripts allow-forms allow-popups'"
+      />
+      <div v-else class="placeholder">请配置有效的 http(s) 页面 URL</div>
     </template>
 
     <!-- 菜单：特殊处理 -->

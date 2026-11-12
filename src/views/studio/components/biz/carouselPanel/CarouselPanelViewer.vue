@@ -15,6 +15,7 @@
  * config.images 缺省时回退内置默认图（新拖入组件仍然有内容渲染）。
  */
 import { computed, onUnmounted, ref, watch } from 'vue';
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
 
 interface CarouselItem {
@@ -161,13 +162,19 @@ const title = computed(() => props.config?.title || '图片轮播');
 function handleMore(action: MoreAction) {
   emit('more', action);
   if (!action.enabled || !action.url) return;
-  if (action.openMode === 'router') window.location.href = action.url;
-  else window.open(action.url, '_blank', 'noopener,noreferrer');
+  // 20261112-chenweihua：url 是页面配置数据，javascript: 点击即同源执行（审计 M10 同源收口）
+  const safe = resolveSafeUrl(action.url);
+  if (!safe) {
+    console.warn('链接不安全，已拦截', action.url);
+    return;
+  }
+  if (action.openMode === 'router') window.location.href = safe;
+  else window.open(safe, '_blank', 'noopener,noreferrer');
 }
 
 /** 图片链接跳转（design 对齐：配置了 link 才可点击） */
 function openLink(link?: string) {
-  if (link) window.open(link, '_blank', 'noopener,noreferrer');
+  if (link && !safeOpenUrl(link)) console.warn('链接不安全，已拦截', link);
 }
 </script>
 

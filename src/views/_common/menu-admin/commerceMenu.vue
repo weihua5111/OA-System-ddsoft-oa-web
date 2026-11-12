@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NCarousel, NImage, NSpin, NTag } from 'naive-ui';
 import { type MenuItem, fetchGetMenuByMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 // 20260830-陈伟华-智能图标组件，支持三种图标类型统一渲染
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 
@@ -149,21 +150,25 @@ async function handleClick(item: MenuItem) {
   // 根据urlType处理不同的打开方式
 
   if (item.href) {
+    // 20261112-chenweihua：href 来自后台菜单配置，javascript:/data: 载荷点击即执行，三种打开方式统一过协议白名单
     if (item.urlOpen === 'newPage' || item.urlOpen === 'newPage') {
-      window.open(item.href, '_blank');
+      if (!safeOpenUrl(item.href)) console.warn('链接不安全，已拦截', item.href);
     } else if (item.urlOpen === 'modalWindow') {
       // 弹窗模式，需要根据popUpWidth和popUpHeight计算
       const width = Number.parseInt(item.popUpWidth || '800');
       const height = Number.parseInt(item.popUpHeight || '600');
       const left = (window.screen.width - width) / 2;
       const top = (window.screen.height - height) / 2;
-      window.open(
+      const opened = safeOpenUrl(
         item.href,
         'popup',
         `width=${width},height=${height},left=${left},top=${top},toolbar=no,menubar=no,scrollbars=yes,location=no,status=no`
       );
+      if (!opened) console.warn('链接不安全，已拦截', item.href);
     } else {
-      window.location.href = item.href;
+      const safe = resolveSafeUrl(item.href);
+      if (safe) window.location.href = safe;
+      else console.warn('链接不安全，已拦截', item.href);
     }
   }
 }

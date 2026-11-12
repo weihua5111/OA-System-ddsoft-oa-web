@@ -8,6 +8,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NSpace, NSpin, useMessage } from 'naive-ui';
 import { DownloadOutline } from '@vicons/ionicons5';
 import { fetchUserQrCode } from '@/service/api/modules/personnel';
+import { escapeHtml } from '@/utils/sanitizeHtml';
 
 const props = defineProps<{
   visible: boolean;
@@ -81,10 +82,12 @@ function handlePrint() {
 
   const printWindow = window.open('', '_blank');
   if (printWindow) {
+    // 20261112-chenweihua：userName 可由用户自行修改，裸拼进打印页可用 </title><img onerror> 逃逸执行，统一转义后再拼接
+    const displayName = escapeHtml(props.userName || props.userId);
     printWindow.document.write(`
       <html>
         <head>
-          <title>用户二维码 - ${props.userName || props.userId}</title>
+          <title>用户二维码 - ${displayName}</title>
           <style>
             body {
               display: flex;
@@ -107,7 +110,7 @@ function handlePrint() {
         </head>
         <body>
           <img class="qrcode" src="${qrCodeUrl.value}" alt="二维码" />
-          <div class="username">${props.userName || props.userId}</div>
+          <div class="username">${displayName}</div>
         </body>
       </html>
     `);

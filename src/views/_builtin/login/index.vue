@@ -21,38 +21,22 @@
  *   - localStorage 仍写 sso_user / login_type / sso_backend 等非凭据标记，供跨应用识别。
  */
 
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import type { Component } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { loginModuleRecord } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
 import { getToken } from '@/store/modules/auth/shared';
 import { splitRedirectLocation, useRouterPush } from '@/hooks/common/router';
 import { normalizeCustomLoginRoute, resolveForcedLoginTemplate } from '@/utils/auth/customLoginEntryCore';
+import { createSsoState, verifySsoState } from '@/utils/auth/ssoState';
 import loginBackground from '@/assets/svg-icon/login-background.svg';
 import { getDefaultConfig, useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
 import type { LoginTemplateConfig, LoginTemplateId } from '@/views/_common/svc-login-settings/types';
 import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
-
-// 20260812-导入各个登录模板组件
-import TemplateSystem from '@/views/_common/svc-login-settings/templates/template-4-system.vue';
-import TemplateDefault from '@/views/_common/svc-login-settings/templates/template-1-default.vue';
-import TemplateFeishu from '@/views/_common/svc-login-settings/templates/template-2-feishu.vue';
-import TemplateModern from '@/views/_common/svc-login-settings/templates/template-3-modern.vue';
-import TemplateDarktech from '@/views/_common/svc-login-settings/templates/template-5-darktech.vue';
-import TemplateMinimal from '@/views/_common/svc-login-settings/templates/template-6-minimal.vue';
-import TemplateGradient from '@/views/_common/svc-login-settings/templates/template-7-gradient.vue';
-
 // 20260817-性能优化（4-H）：登录页兜底骨架屏，仅在无任何可用配置时防白屏
 import Skeleton from '@/components/Skeleton/skeleton.vue';
-import SsoPwdLogin from './modules/sso-pwd-login.vue';
-import BindWechat from './modules/bind-wechat.vue';
-import ResetPwd from './modules/reset-pwd.vue';
-import Register from './modules/register.vue';
-import CodeLogin from './modules/code-login.vue';
-import PwdLogin from './modules/pwd-login.vue';
 
 interface Props {
   /** The login module */
@@ -69,30 +53,8 @@ const authStore = useAuthStore();
 const { redirectFromLogin } = useRouterPush();
 const { agreed: eulaAgreed } = useEulaAgreement();
 
-interface LoginModule {
-  label: App.I18n.I18nKey;
-  component: Component;
-}
-
-const moduleMap: Record<UnionKey.LoginModule, LoginModule> = {
-  'pwd-login': { label: loginModuleRecord['pwd-login'], component: PwdLogin },
-  'code-login': { label: loginModuleRecord['code-login'], component: CodeLogin },
-  register: { label: loginModuleRecord.register, component: Register },
-  'reset-pwd': { label: loginModuleRecord['reset-pwd'], component: ResetPwd },
-  'bind-wechat': { label: loginModuleRecord['bind-wechat'], component: BindWechat },
-  // 20260325-陈伟华：SSO 登录模块
-  'sso-pwd-login': { label: loginModuleRecord['sso-pwd-login'], component: SsoPwdLogin }
-};
-
-/**
- * 当前激活的登录模块。
- *
- * 20261013-chenweihua：`/login/fallback`（及 `/login/<模板id>`）这类强制通道传的
- * module 不是登录模块名，moduleMap 里查不到会得到 undefined。这里兜底回 pwd-login ——
- * 模板组件内部渲染的表单本来就各自 import 了对应模块，这里的 activeModule 只用于
- * 标签文案/切换入口，取不到时给个合理默认值即可。
- */
-const activeModule = computed(() => moduleMap[props.module || 'pwd-login'] || moduleMap['pwd-login']);
+// 20261112-chenweihua：登录表单由模板组件内部各自 import（统一是 PwdLogin），本页的
+// moduleMap 从未参与渲染；它带来的 6 个静态 import 只把整批表单依赖钉进 dev 首屏模块图，故移除。
 
 // 20260812-登录页设置：读取后端保存的配置
 const { settings, load: loadLoginSettings } = useLoginSettings();
@@ -227,21 +189,43 @@ if (!forcedTemplateId.value) {
   void loadLoginSettings().then(() => applyLoginConfig());
 }
 
-// 20260812-模板组件映射
-const templateComponents: Record<string, Component> = {
-  system: TemplateSystem,
-  default: TemplateDefault,
-  feishu: TemplateFeishu,
-  modern: TemplateModern,
-  darktech: TemplateDarktech,
-  minimal: TemplateMinimal,
-  gradient: TemplateGradient
+// 20261112-chenweihua：7 个模板合计 3400+ 行，原先全量静态 import 却只渲染其中一个，
+// dev 下会把 7 份模板一起钉进首屏模块图。改成按 activeTemplateId 只取当前一个。
+const templateLoaders: Record<string, () => Promise<Component>> = {
+  system: () => import('@/views/_common/svc-login-settings/templates/template-4-system.vue').then(m => m.default),
+  default: () => import('@/views/_common/svc-login-settings/templates/template-1-default.vue').then(m => m.default),
+  feishu: () => import('@/views/_common/svc-login-settings/templates/template-2-feishu.vue').then(m => m.default),
+  modern: () => import('@/views/_common/svc-login-settings/templates/template-3-modern.vue').then(m => m.default),
+  darktech: () => import('@/views/_common/svc-login-settings/templates/template-5-darktech.vue').then(m => m.default),
+  minimal: () => import('@/views/_common/svc-login-settings/templates/template-6-minimal.vue').then(m => m.default),
+  gradient: () => import('@/views/_common/svc-login-settings/templates/template-7-gradient.vue').then(m => m.default)
 };
 
-// 当前使用的模板组件
-const currentTemplateComponent = computed(() => {
-  return templateComponents[activeTemplateId.value] || TemplateSystem;
-});
+const templateReady = ref(false);
+// 20261112-chenweihua：Skeleton 只作 :is 的非空占位，加载态由 v-if 拦截，不会真的当模板渲染
+const currentTemplateComponent = shallowRef<Component>(Skeleton);
+let templateLoadSeq = 0;
+
+// 20261112-chenweihua：后台配置回源可能改 activeTemplateId。序号只认最后一次请求，避免
+// 旧模板慢返回覆盖新模板；切换期间留着旧组件，登录页不闪回骨架屏。
+async function loadTemplateComponent(id: string) {
+  const seq = ++templateLoadSeq;
+  const loader = templateLoaders[id] || templateLoaders.system;
+  try {
+    const component = await loader();
+    if (seq === templateLoadSeq) {
+      currentTemplateComponent.value = component;
+      templateReady.value = true;
+    }
+  } catch {
+    // 20261112-chenweihua：单个模板加载失败不能让登录页永久停在骨架屏，退回 system 逃生模板
+    if (seq === templateLoadSeq && loader !== templateLoaders.system) {
+      await loadTemplateComponent('system');
+    }
+  }
+}
+
+watch(activeTemplateId, loadTemplateComponent, { immediate: true });
 
 const SSO_PENDING_KEY = '__ruoyi_sso_pending';
 
@@ -280,7 +264,9 @@ function handleSsoRedirect() {
   sessionStorage.setItem(SSO_PENDING_KEY, '1');
   const callback = `${window.location.origin}${window.location.pathname}${window.location.search}`;
   const appId = import.meta.env.VITE_APP_ID || '';
-  const target = `${ssoBase.replace(/\/$/, '')}/login?redirect=${encodeURIComponent(callback)}&appId=${encodeURIComponent(appId)}`;
+  // 20261112-chenweihua：携带随机 state，回调校验一致性防登录 CSRF（审计 M1）
+  const state = createSsoState();
+  const target = `${ssoBase.replace(/\/$/, '')}/login?redirect=${encodeURIComponent(callback)}&appId=${encodeURIComponent(appId)}&state=${encodeURIComponent(state)}`;
   window.location.replace(target);
 }
 
@@ -332,6 +318,15 @@ onMounted(async () => {
   const error = params.get('error');
   const userStr = params.get('user');
   const backend = params.get('backend') as 'srjeeping' | 'ruoyi' | null;
+
+  // 20261112-chenweihua：本浏览器发起过 SSO 跳转时，回调必须回显一致的 state，
+  // 否则视为伪造回调拒绝登录（审计 M1）；未发起过跳转的旧式交接放行，后端鉴权兜底
+  if (token && !verifySsoState(params.get('state'))) {
+    console.warn('[SSO] 回调 state 校验失败，已拒绝本次登录交接');
+    sessionStorage.removeItem(SSO_PENDING_KEY);
+    window.history.replaceState({}, document.title, window.location.pathname);
+    return;
+  }
 
   // 解析失败
   if (error) {
@@ -420,8 +415,8 @@ watch(
 </script>
 
 <template>
-  <!-- 20260825-性能优化(4-G)：仅无任何可用配置时兜底骨架屏（正常流程不会出现） -->
-  <div v-if="isLoadingConfig" class="login-skeleton">
+  <!-- 20261112-chenweihua：模板按需加载后，加载窗口也要靠这层骨架兜住，避免露白 -->
+  <div v-if="isLoadingConfig || !templateReady" class="login-skeleton">
     <div class="login-skeleton__card">
       <Skeleton type="circle" height="56px" width="56px" />
       <Skeleton type="text" height="18px" width="45%" />

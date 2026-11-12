@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { NSpin } from 'naive-ui';
-import { getSessionToken } from '@/utils/auth/tokenStore';
 
 interface Props {
   tableId?: string;
@@ -29,7 +28,6 @@ const iframeRef = ref<HTMLIFrameElement | null>(null);
 const loading = ref(true);
 
 const teableBaseUrl = import.meta.env.VITE_TEABLE_URL || '';
-const token = getSessionToken();
 
 /**
  * 20261019-修复：Teable 的 origin（只含 scheme://host:port）。
@@ -48,8 +46,9 @@ const teableOrigin = computed(() => {
 const embedUrl = computed(() => {
   if (!teableBaseUrl) return '';
 
+  // 20261113-chenweihua：OA 会话 token 绝不拼进第三方源 URL（审计 M5 残留收口）——
+  // 会进 Teable 访问日志/历史/Referer。嵌入鉴权待后端签发 Teable share 链接
   const params = new URLSearchParams({
-    token,
     lang: 'zh-CN',
     mode: props.readonly ? 'readonly' : 'edit',
     view: props.viewMode

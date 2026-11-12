@@ -200,7 +200,8 @@ const tryDefaultAutoLogin = async () => {
       authStore.ssoVerified = true;
       authStore.setLoginMethod('旧tr');
       authStore.userInfo = { userId: userName, username: userName, token };
-      localStorage.set('sso_user_info', JSON.stringify(authStore.userInfo));
+      // 20261112-chenweihua：token 只留内存，sso_user_info 落盘仅展示字段（审计 C4）
+      localStorage.set('sso_user_info', JSON.stringify({ userId: userName, username: userName }));
       localStorage.set('sso_last_verify', Date.now().toString());
 
       emit('login-success');
@@ -280,7 +281,8 @@ const handleLogin = async () => {
       authStore.ssoVerified = true;
       authStore.setLoginMethod('旧tr');
       authStore.userInfo = { userId: userName, username: userName, token };
-      localStorage.set('sso_user_info', JSON.stringify(authStore.userInfo));
+      // 20261112-chenweihua：token 只留内存，sso_user_info 落盘仅展示字段（审计 C4）
+      localStorage.set('sso_user_info', JSON.stringify({ userId: userName, username: userName }));
       localStorage.set('sso_last_verify', Date.now().toString());
 
       // 20260321-Claude-登录成功时通知父组件（App.vue 同步关闭 loginDialogVisible，双保险）
@@ -352,9 +354,13 @@ const loginGithub = async () => {
     const handleOAuthMessage = (event: any) => {
       // 只认同源消息，避免第三方窗口 postMessage 伪造登录结果
       if (event.origin !== window.location.origin) return;
+      // 20261112-chenweihua：同源还不够——任意同源窗口都能 postMessage 伪造 access_token
+      // 造成会话固定（审计 L7），必须确认消息来自本次打开的授权弹窗
+      if (event.source !== oauthWindow) return;
+      const userResult = event.data as UserResult;
+      if (!userResult || typeof userResult.access_token !== 'string' || !userResult.access_token) return;
       window.removeEventListener('message', handleOAuthMessage);
       loginStatus.value = true;
-      const userResult = event.data as UserResult;
       // 同时写入两个 key
       setSessionToken(userResult.access_token);
       username.value = userResult.user.username;
@@ -401,7 +407,7 @@ defineExpose({
       </ElRow>
       <ElRow v-if="loginType === 1">
         <div
-          class="border-[rgba(0, 0, 0, .08)] relative mx-auto mt-[20px] justify-center overflow-hidden border rounded-[8px] border-solid p-[10px]"
+          class="relative mx-auto mt-[20px] justify-center overflow-hidden border border-[rgba(0, 0, 0, .08)] rounded-[8px] border-solid p-[10px]"
         >
           <div class="h-[150px] w-[150px]">
             <ElImage v-loading="!qrcode" :src="qrcode" class="h-full w-full" lazy></ElImage>

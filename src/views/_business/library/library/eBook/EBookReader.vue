@@ -12,6 +12,7 @@ import {
   HeartOutline,
   RemoveOutline
 } from '@vicons/ionicons5';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import type { EBook } from './api';
 import { fetchEBookDetail, fetchEBookFavorite, fetchEBookUnfavorite } from './api';
 
@@ -127,7 +128,8 @@ const handleFullscreen = () => {
 
 const handleReadOnline = () => {
   if (ebookData.value?.url) {
-    window.open(ebookData.value.url, '_blank');
+    // 20261112-chenweihua：url 由后台电子书配置提供，javascript:/data: 载荷点击即执行，打开前过协议白名单
+    if (!safeOpenUrl(ebookData.value.url)) message.warning('链接不安全，已拦截');
   } else {
     message.info('暂无在线阅读链接');
   }

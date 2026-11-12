@@ -10,8 +10,8 @@ import { getSessionToken } from '@/utils/auth/tokenStore';
 // 兄弟应用若仍 getItem('sso_token')，拿到的恒为 null。
 // 迁移方式（详见 tokenStore.ts 顶部注释）：
 //   1) 同源：调 POST /auth/refresh，浏览器自动带 HttpOnly refresh cookie 换新令牌；
-//   2) 跨应用：由 SSO Center 用一次性 ?token= 跳转，落地页读完立刻抹掉地址栏；
-//   3) 过渡：给本应用设 VITE_AUTH_LEGACY_SSO_TOKEN=Y 可临时恢复写盘，改造完请关掉。
+//   2) 跨应用：由 SSO Center 用一次性 ?token= 跳转，落地页读完立刻抹掉地址栏。
+//   （20261112-审计 L15：原 VITE_AUTH_LEGACY_SSO_TOKEN 写盘过渡开关已删除）
 export const SSO_KEYS = {
   /** 已废弃：不再作为令牌来源保留，仅用于清理历史残留数据 */
   TOKEN: 'sso_token',
@@ -68,7 +68,6 @@ export function saveLoginData(token: string, user: SSOUser, loginType: 'sso' | '
   localStorage.setItem(SSO_KEYS.LOGIN_TYPE, loginType);
   localStorage.setItem(SSO_KEYS.LOGIN_APP, import.meta.env.VITE_APP_ID || 'ruoyi-plus-soybean');
   localStorage.setItem(SSO_KEYS.BACKEND, backend || 'srjeeping');
-
 }
 
 /**
@@ -80,7 +79,6 @@ export function clearLoginData(): void {
   localStorage.removeItem(SSO_KEYS.LOGIN_TYPE);
   localStorage.removeItem(SSO_KEYS.LOGIN_APP);
   localStorage.removeItem(SSO_KEYS.BACKEND);
-
 }
 
 /**

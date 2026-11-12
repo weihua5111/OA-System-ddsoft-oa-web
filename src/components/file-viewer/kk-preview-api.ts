@@ -23,12 +23,27 @@ export interface KkPreviewResolveResult {
 export function toKkAccessibleFileUrl(rawHref: string | undefined | null): string {
   let path = String(rawHref || '').trim();
   if (!path) return '';
-  if (/^(https?:|blob:|data:)/i.test(path)) return path;
+
+  const base = String(import.meta.env.VITE_SERVICE_BASE_URL || '').replace(/\/$/, '');
+
+  // 20261112-chenweihua：kk 服务端会实际拉取这个 URL——任意绝对 URL / data: 透传会把
+  // kk 变成 SSRF 跳板并外带文件地址（审计 M6）。只放行后端资源源与本站源；
+  // blob:/data: 对外部服务无意义且可塞大 payload，一律拒绝
+  if (/^https?:/i.test(path)) {
+    try {
+      const target = new URL(path);
+      const allowedOrigins = new Set([window.location.origin]);
+      if (base) allowedOrigins.add(new URL(base, window.location.href).origin);
+      return allowedOrigins.has(target.origin) ? path : '';
+    } catch {
+      return '';
+    }
+  }
+  if (/^(blob:|data:)/i.test(path)) return '';
 
   path = path.replace(/^\/(dev-api|prod-api|test-api|api)(?=\/)/, '');
   if (!path.startsWith('/')) path = `/${path}`;
 
-  const base = String(import.meta.env.VITE_SERVICE_BASE_URL || '').replace(/\/$/, '');
   return base ? `${base}${path}` : path;
 }
 

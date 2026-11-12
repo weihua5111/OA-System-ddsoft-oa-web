@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RuntimeAbortError, compileSafeCondition, compileSafeFunction, compileWithFallback } from './safeEvaluator';
+import { RuntimeAbortError, compileSafeCondition, compileSafeFunction, compileStrict } from './safeEvaluator';
 
 describe('safeEvaluator 受限求值引擎', () => {
   describe('表达式子集：与原生 JS 语义对齐', () => {
@@ -107,27 +107,21 @@ describe('safeEvaluator 受限求值引擎', () => {
     });
   });
 
-  describe('compileWithFallback 运行期回退', () => {
-    it('白名单内求值不触回退', () => {
-      const fn = compileWithFallback('(row) => row.v * 2', undefined, 'test')!;
+  describe('compileStrict 严格求值（审计 M4：无 eval 回退）', () => {
+    it('白名单内求值正常执行', () => {
+      const fn = compileStrict('(row) => row.v * 2', undefined, 'test')!;
       expect(fn({ v: 3 })).toBe(6);
     });
 
-    it('越界标识符运行期回退 new Function 并成功执行', () => {
-      // 该函数体引用白名单外全局（模拟自定义数据源列场景），解释器抛 RuntimeAbort，
-      // 包装器回退 new Function —— new Function 在全局作用域执行，这里用一个必然存在
-      // 的属性访问验证回退后确实执行了原始语义
-      const fn = compileWithFallback('(s) => s.trim()', undefined, 'test-fallback')!;
-      expect(fn('  hi  ')).toBe('hi');
-      // 真正越界的：引用解释器白名单外的裸全局
-      const fn2 = compileWithFallback('() => globalThisMarker', undefined, 'test-2')!;
+    it('越界标识符被拒绝执行，返回 undefined 而非回退 new Function', () => {
+      const fn = compileStrict('() => globalThisMarker', undefined, 'test-strict')!;
       (globalThis as Record<string, unknown>).globalThisMarker = 42;
-      expect(fn2()).toBe(42);
+      expect(fn()).toBeUndefined();
       delete (globalThis as Record<string, unknown>).globalThisMarker;
     });
 
     it('编译期失败返回 null（调用方自决）', () => {
-      expect(compileWithFallback('!!!not valid js((( ', undefined, 'x')).toBeNull();
+      expect(compileStrict('!!!not valid js((( ', undefined, 'x')).toBeNull();
     });
   });
 });

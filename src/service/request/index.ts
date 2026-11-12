@@ -13,8 +13,6 @@ import { ensureSessionToken, wasLastRedeemUnavailable } from '@/utils/auth/token
 // 20261014-chenweihua：登录落地页判据。本模块零依赖（只用 window.localStorage），
 // 静态引入不会把 store / 路由表拖进依赖图 —— 与文件头的体积约束不冲突。
 import { isLoginLandingPathname } from '@/utils/auth/customLoginEntryCore';
-import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
-import { decrypt, encrypt } from '@/utils/jsencrypt';
 import {
   type UnreachableNoticeKind,
   getAuthorization,
@@ -24,7 +22,8 @@ import {
 } from './shared';
 import type { RequestInstanceState } from './type';
 
-const encryptHeader = import.meta.env.VITE_HEADER_FLAG || 'encrypt-key';
+// 20261113-chenweihua：接口加密链路已退役（审计 E4，后端 api-decrypt.enabled=false），
+// encryptHeader/handleEncrypt/响应解密分支与 utils/crypto、utils/jsencrypt 一并移除，传输安全交 TLS
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
 const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
 
@@ -198,8 +197,11 @@ function errorDetailOf(error: HttpErrorLike, fallback: string): string {
  *
  * 背景：axios 自带的文案只有状态码（如「Request failed with status code 403」），
  * 排查时必须再打开 Network 面板翻请求。这里把方法、接口路径和后端 msg 一起带上，
- * 提示本身就能说明是哪个请求被拒、为什么被拒；同时在控制台留一条可复制的完整记录。
+ * 提示本身就能说明是哪个请求被拒、为什么被拒；控制台同步留一条记录。
  * 非 HTTP 错误原样返回，不改变原有提示。20260929-chenweihua
+ *
+ * 20261112-chenweihua：控制台不再打印响应体/完整错误对象——失败响应可能含敏感数据，
+ * 完整 AxiosError 还带 config.headers.Authorization，只留 message（状态码已在前面拼进文案）。
  */
 function describeHttpError(error: HttpErrorLike, fallback: string): string {
   const status = error.response?.status;
@@ -211,7 +213,7 @@ function describeHttpError(error: HttpErrorLike, fallback: string): string {
   const detail = errorDetailOf(error, fallback);
 
   // eslint-disable-next-line no-console
-  console.error(`[request] ${method} ${url} -> ${status}`, error.response?.data ?? error.message);
+  console.error(`[request] ${method} ${url} -> ${status}`, error.message);
 
   return `${hint}（${status}）：${method} ${url}${detail ? ` — ${detail}` : ''}`;
 }
@@ -397,8 +399,6 @@ export const request = createFlatRequest(
         // 登录态不可用（未登录请求 / localStorage 被禁用）时不送该头，后端按 SYSTEM 处理
       }
 
-      handleEncrypt(config);
-
       // FormData数据时请求头Content-Type
       if (config.data instanceof FormData) {
         delete config.headers['Content-Type'];
@@ -414,19 +414,7 @@ export const request = createFlatRequest(
       }
       // when the backend response code is "0000"(default), it means the request is success
       // to change this logic by yourself, you can modify the `VITE_SERVICE_SUCCESS_CODE` in `.env` file
-      // ⚠️ 生产部署前必读（详见 docs/安全部署指南.md 第 2 节）
-      // 响应解密用的是「浏览器持有的 RSA 私钥」（utils/jsencrypt 的 decrypt），
-      // 该私钥随构建产物分发，攻击者同样可以完成这一步 —— 本分支只防被动抓包的
-      // 明文读取，不防主动攻击。**生产开启 VITE_APP_ENCRYPT=Y 前必须先完成密钥轮换
-      // 或改为「后端独持私钥 + 请求单向加密」的架构**，否则等于用一把公开的锁。
-      if (import.meta.env.VITE_APP_ENCRYPT === 'Y' && response.headers[encryptHeader]) {
-        const keyStr = response.headers[encryptHeader];
-        const data = String(response.data);
-        const base64Str = decrypt(keyStr);
-        const aesKey = decryptBase64(base64Str.toString());
-        const decryptData = decryptWithAes(data, aesKey);
-        response.data = JSON.parse(decryptData);
-      }
+      // 20261113-chenweihua：响应解密分支已随接口加密链路退役移除（审计 E4），传输安全交 TLS
       // 兼容 0 和 200 两种成功码（严格判断，null/undefined 不视为成功）
       // 注意：response.data 已经是 parse 后的对象，直接取 code 字段
       // R.ok() -> code=200（int），R.fail() -> code=500（int），但 axios 可能按字符串序列化
@@ -682,36 +670,4 @@ async function handleUnauthorized(
  */
 function isSessionUnconfirmed(): boolean {
   return wasLastRedeemUnavailable();
-}
-
-/**
- * 请求体加密：AES 会话密钥经 RSA 公钥加密后放入 header
- *
- * ⚠️ 生产部署前必读（详见 docs/安全部署指南.md 第 2 节）
- *
- * 请求方向的加密是有效的（攻击者没有私钥，改不了请求体——但注意他本来就可以自己
- * 发请求，**加密不提供鉴权**）；问题在**响应方向**：decrypt 用的私钥在产物里，
- * 任何人都能解密响应。因此整条链路的安全强度取决于响应侧，而响应侧已经失守。
- *
- * 生产建议：先按部署指南完成密钥轮换或架构修正，再开启 VITE_APP_ENCRYPT=Y；
- * 在此之前保持 N，让传输安全完全交给 TLS。另注意 encryptWithAes 用的是 ECB 模式
- * （见 utils/crypto.ts 说明），改 GCM 需后端同步改解密格式。
- */
-function handleEncrypt(config: InternalAxiosRequestConfig) {
-  // 是否需要加密（axios 可能把自己定义层序列化化为字符串，故同时兼容 boolean / 'true'）
-  const raw = config.headers?.isEncrypt as boolean | string | undefined;
-  const isEncrypt = raw === true || raw === 'true';
-
-  if (import.meta.env.VITE_APP_ENCRYPT === 'Y') {
-    // 开启加密参数加密
-    if (isEncrypt && (config.method === 'post' || config.method === 'put')) {
-      // 生成一个AES 密钥
-      const aesKey = generateAesKey();
-      config.headers[encryptHeader] = encrypt(encryptBase64(aesKey));
-      config.data =
-        typeof config.data === 'object'
-          ? encryptWithAes(JSON.stringify(config.data), aesKey)
-          : encryptWithAes(config.data, aesKey);
-    }
-  }
 }

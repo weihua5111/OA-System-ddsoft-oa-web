@@ -101,7 +101,7 @@ export function fetchResetUserPassword(userId: CommonType.IdType, password: stri
     url: '/system/user/resetPwd',
     method: 'put',
     headers: {
-      isEncrypt: true,
+      // 20261113-chenweihua：isEncrypt 头已随接口加密链路退役移除（审计 E4）
       repeatSubmit: false
     },
     data: { userId, password }
@@ -139,9 +139,7 @@ export function fetchUpdateUserPassword(data: Api.System.UserPasswordOperatePara
   return request<boolean>({
     url: '/system/user/profile/updatePwd',
     method: 'put',
-    headers: {
-      isEncrypt: true
-    },
+    // 20261113-chenweihua：isEncrypt 头已随接口加密链路退役移除（审计 E4）
     data
   });
 }

@@ -23,7 +23,7 @@
 import { computed, h, ref, watch } from 'vue';
 import { NAlert, NButton, NDataTable, NInput, NModal, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { fetchExecuteSql } from '@/service/api/database';
+import { assertSafeSqlIdentifier, fetchExecuteSql } from '@/service/api/database';
 import { SAFE_IDENTIFIER_RE } from '../utils/sqlAnalyzer';
 import { parseSpreadsheetFile } from '../utils/spreadsheetParser';
 
@@ -173,12 +173,21 @@ function previewFromRows(all: string[][]) {
 
   // 列数不一致是最常见的失败原因，逐行报出来而不是只报总数
   const colCount = rows[0].length;
+  // 20261112-chenweihua：表名拼进 INSERT 前过标识符白名单（审计 M7），
+  // 含双引号/分号的表名可闭合改写语句
+  let safeTable: string;
+  try {
+    safeTable = assertSafeSqlIdentifier(props.tableName);
+  } catch {
+    message.error('表名非法，无法生成导入 SQL');
+    return;
+  }
   const parsed: ParsedRow[] = rows.map((cells, idx) => {
     const rowNo = startNo + idx;
     if (cells.length !== colCount) {
       return { rowNo, values: cells, error: `列数不一致：期望 ${colCount} 列，实际 ${cells.length} 列` };
     }
-    const sql = `INSERT INTO "${props.tableName}" VALUES (${cells.map(toSqlLiteral).join(', ')});`;
+    const sql = `INSERT INTO "${safeTable}" VALUES (${cells.map(toSqlLiteral).join(', ')});`;
     return { rowNo, values: cells, sql };
   });
 

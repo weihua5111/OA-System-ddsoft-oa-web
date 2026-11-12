@@ -94,5 +94,9 @@ listen [::]:80 default_server;
 EOF
 fi
 
+# 20261112-chenweihua：HTTP→HTTPS 跳转主机（审计 L10）。部署时设 OA_REDIRECT_HOST=你的域名
+# 可杜绝 Host 头注入开放重定向；未设时回退 nginx 变量 $host 保持旧行为（字面量透传给模板）
+export OA_REDIRECT_HOST="${OA_REDIRECT_HOST:-\$host}"
+
 # 交棒给官方 entrypoint：它负责 envsubst 渲染 + 处理 ipv6 / 各类 env 文件。
 exec /docker-entrypoint.sh "$@"

@@ -22,6 +22,7 @@
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { request } from '@/service/request';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { useGuard } from '../../../composables/biz/useFetchGuard';
 import { type StudioMenuNode, buildMenuTree, extractMenuList, iconTypeOf } from '../../../utils/biz/menuTree';
 import LayoutNavUser from '../layoutContainer/LayoutNavUser.vue';
@@ -391,16 +392,13 @@ function handleTopMenuClick(menu: StudioMenuNode) {
   }
 }
 
-/** 安全打开菜单链接：空或非法 URL 时静默忽略，不弹空白页 */
+/** 安全打开菜单链接：空或非法 URL 时忽略，不弹空白页 */
 function openUrl(url: string) {
   const s = url.trim();
-  if (!s) return;
-  if (s === '#') return;
-  try {
-    window.open(s, '_blank');
-  } catch {
-    /* window.open 异常（现代浏览器极少发生）静默忽略；安全校验已通过 */
-  }
+  if (!s || s === '#') return;
+  // 20261112-chenweihua：menu.url 是页面配置数据，javascript: 打开即同源执行（审计 C2）；
+  // 原注释称「安全校验已通过」但实际无任何校验，这里补上协议白名单
+  safeOpenUrl(s);
 }
 
 const hoveredMenuId = ref<string | null>(null);

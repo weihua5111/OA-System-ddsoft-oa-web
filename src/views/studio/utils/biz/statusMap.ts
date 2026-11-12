@@ -103,53 +103,6 @@ export function getProgressColor(percent: number): string {
   return '#ef4444';
 }
 
-/**
- * 2026-10-06 chenweihua
- * XSS 防护：清理富文本/SVG
- * 源自 newFlow 的 sanitizeRichTextHtml 范式
- * 只允许白名单标签和属性
- */
-export function sanitizeRichTextHtml(html: string): string {
-  if (!html) return '';
-  const div = document.createElement('div');
-  div.innerHTML = html;
-
-  const whitelist = new Set([
-    'svg',
-    'path',
-    'g',
-    'rect',
-    'circle',
-    'line',
-    'polyline',
-    'polygon',
-    'text',
-    'span',
-    'b',
-    'i',
-    'em',
-    'strong'
-  ]);
-  const walker = document.createTreeWalker(div, NodeFilter.SHOW_ELEMENT);
-  const toRemove: Element[] = [];
-
-  let node: Element | null = walker.currentNode as Element;
-  while (node) {
-    if (!whitelist.has(node.tagName.toLowerCase())) {
-      toRemove.push(node);
-    } else {
-      // 清理危险属性
-      const attrs = Array.from(node.attributes);
-      for (const attr of attrs) {
-        const name = attr.name.toLowerCase();
-        if (name.startsWith('on') || (name === 'href' && !attr.value.startsWith('#'))) {
-          node.removeAttribute(attr.name);
-        }
-      }
-    }
-    node = walker.nextNode() as Element | null;
-  }
-
-  toRemove.forEach(el => el.remove());
-  return div.innerHTML;
-}
+// 20261112-chenweihua：此处原有自研 sanitizeRichTextHtml（先 div.innerHTML 解析再走白名单），
+// 解析即执行 img onerror 等载荷，且全仓无调用方，属死代码攻击面，直接删除；
+// 富文本消毒统一走 @/utils/sanitizeHtml（DOMPurify 白名单）。

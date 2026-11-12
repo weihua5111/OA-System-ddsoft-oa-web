@@ -13,6 +13,8 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { useContextMenuConfigList } from './context-menu-storage';
 import {
   type ContextMenuConfig,
@@ -25,7 +27,6 @@ import {
   ensureDefaultMenu
 } from './context-menu-types';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 /** 菜单 mock 数据（前端预研，等接 /menu-admin/home 时替换为真实数据） */
 function mockMenuLookup(_menuTier: string, _nodeIds: (string | number)[]): ContextMenuItem[] {
   return _nodeIds.map(id => ({
@@ -233,7 +234,8 @@ function clickUrlItem(url: string) {
   closeMenu();
   if (!url || !url.trim()) return;
   if (url.startsWith('http')) {
-    window.open(url, '_blank');
+    // 20261112-chenweihua：url 来自后台右键菜单配置，前缀判断挡不住 javascript: 变体，打开前过协议白名单
+    if (!safeOpenUrl(url)) console.warn('链接不安全，已拦截', url);
   } else {
     history.pushState({}, '', url);
     window.dispatchEvent(new Event('cm-context-menu-path-change'));

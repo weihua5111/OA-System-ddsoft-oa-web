@@ -13,7 +13,7 @@ import { setupDevtoolsPlugin } from './devtools';
 import { setupWorkspaceLossLogPlugin } from './workspace-loss-log';
 import { setupAssetFilterGuardPlugin } from './asset-filter-guard';
 
-export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string) {
+export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string, mode?: string) {
   const plugins: PluginOption = [
     // 20260913-chenweihua-须靠前：POST /__workspace_loss_log 写盘，避免被代理吞掉
     setupWorkspaceLossLogPlugin(),
@@ -28,7 +28,7 @@ export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string) {
     ...setupUnplugin(viteEnv),
     progress(),
     // 20261029-安全审计 L-5：透传 CSP connect-src 白名单变量（详见 ./html.ts）
-    setupHtmlPlugin(buildTime, viteEnv.VITE_CSP_CONNECT_EXTRA),
+    setupHtmlPlugin(buildTime, viteEnv.VITE_CSP_CONNECT_EXTRA, mode),
 
     // 20260818-UnoCSS 图标引擎：自动加载 uno.config.ts 配置，提供 'uno.css' 虚拟模块
     UnoCSS(),

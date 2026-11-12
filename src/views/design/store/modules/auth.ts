@@ -87,6 +87,16 @@ function checkTrunkLoginStatus(): { isLoggedIn: boolean; userId: string | null; 
 // 20260321-Claude-验证取消标记，auto-login 成功后设置，SSO 查询立即中止
 let _verifyCancelled = false;
 
+/**
+ * 20261112-chenweihua：sso_user_info 是任何 XSS 都可读的 UI 缓存，凭据绝不能落盘（审计 C4）。
+ * 令牌真源在内存（tokenStore），design 请求层已不读这份缓存——这里只保留展示字段。
+ */
+function withoutToken(info: Record<string, unknown>): Record<string, unknown> {
+  const rest = { ...info };
+  delete rest.token;
+  return rest;
+}
+
 // 20260109-钟文捷SSO验证间隔（毫秒），定时检查登录状态
 // 改为5分钟检查一次，减少频繁验证
 const SSO_VERIFY_INTERVAL = 300000; // 5分钟检查一次
@@ -164,7 +174,13 @@ export const useAuthStore = defineStore('auth', {
       const oneHour = 60 * 60 * 1000;
       if (timeDiff < oneHour) {
         try {
-          return { isLoggedIn: true, userInfo: JSON.parse(savedUserInfo), loginMethod: loginMethod as any };
+          const parsed = JSON.parse(savedUserInfo) as Record<string, unknown>;
+          // 20261112-chenweihua：存量缓存可能带 token（旧版本写入），读出即剥离并回写清理
+          if ('token' in parsed) {
+            delete parsed.token;
+            localStorage.set('sso_user_info', JSON.stringify(parsed));
+          }
+          return { isLoggedIn: true, userInfo: parsed, loginMethod: loginMethod as any };
         } catch {
           return null;
         }
@@ -298,7 +314,7 @@ export const useAuthStore = defineStore('auth', {
           this.ssoVerified = true;
           const info: any = { userId: localResult.userId, token: localResult.token };
           this.userInfo = info;
-          localStorage.set('sso_user_info', JSON.stringify(this.userInfo));
+          localStorage.set('sso_user_info', JSON.stringify(withoutToken({ ...this.userInfo })));
           localStorage.set('sso_last_verify', Date.now().toString());
           return true;
         }
@@ -313,7 +329,7 @@ export const useAuthStore = defineStore('auth', {
           this.isLoggedIn = true;
           this.ssoVerified = true;
           this.userInfo = apiResult.userInfo || {};
-          localStorage.set('sso_user_info', JSON.stringify(this.userInfo));
+          localStorage.set('sso_user_info', JSON.stringify(withoutToken({ ...this.userInfo })));
           localStorage.set('sso_last_verify', Date.now().toString());
           return true;
         }
@@ -410,7 +426,7 @@ export const useAuthStore = defineStore('auth', {
 
           if (trunkStatus.isLoggedIn && trunkStatus.userId) {
             this.userInfo = { userId: trunkStatus.userId || undefined };
-            localStorage.set('sso_user_info', JSON.stringify(this.userInfo));
+            localStorage.set('sso_user_info', JSON.stringify(withoutToken({ ...this.userInfo })));
           }
         }
       }
@@ -454,7 +470,8 @@ export const useAuthStore = defineStore('auth', {
      */
     setUserInfo(userInfo: any) {
       this.userInfo = userInfo;
-      localStorage.set('sso_user_info', JSON.stringify(userInfo));
+      // 20261112-chenweihua：落盘前剥离 token（审计 C4），内存态保留供请求层使用
+      localStorage.set('sso_user_info', JSON.stringify(withoutToken({ ...(userInfo ?? {}) })));
     },
 
     /**
