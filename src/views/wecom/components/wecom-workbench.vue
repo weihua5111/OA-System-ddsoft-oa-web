@@ -1663,6 +1663,8 @@ function materialNextPage() {
                   <div class="todo-list">
                     <div v-for="item in flowTodoList" :key="item.id" class="todo-item" :class="{ urgent: item.urgent }">
                       <span class="todo-type-dot" :style="{ backgroundColor: item.color }"></span>
+                      <!-- 20261112-chenweihua：紧急程度标签移到标题前方，一眼先看到优先级再看事项 -->
+                      <span v-if="item.urgent" class="urgent-tag">{{ $t('wecom.urgentTag') }}</span>
                       <span
                         class="todo-title"
                         :class="{ 'is-link': item.canOpen }"
@@ -1676,7 +1678,6 @@ function materialNextPage() {
                       </span>
                       <span class="todo-from">{{ item.from }}</span>
                       <span class="todo-time">{{ item.time }}</span>
-                      <span v-if="item.urgent" class="urgent-tag">{{ $t('wecom.urgentTag') }}</span>
                     </div>
                     <p v-if="!flowTodoList.length" class="todo-empty">{{ $t('common.noData') }}</p>
                   </div>
