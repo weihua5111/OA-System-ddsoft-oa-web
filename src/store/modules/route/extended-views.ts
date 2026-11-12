@@ -615,5 +615,19 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // === 20261109-chenweihua：流程业务表格独立页（应用配置 → 预览业务表格，新窗口打开） ===
   // 路由见 router/routes/builtin.ts 的 workflow-business-table，layout.blank 无导航外壳。
   // 必须在此登记：transform.ts 的 getViewName() 找不到 view 会抛错 → 整条路由被丢弃 → 404。
-  'workflow_business-table': () => import('@/views/_business/workflow/workflow/business-table/index.vue')
+  'workflow_business-table': () => import('@/views/_business/workflow/workflow/business-table/index.vue'),
+
+  // === 20261112-chenweihua：帮文库分类页 / 文档页 ===
+  //   路由：/help-docs/category/:id、/help-docs/doc/:id，手写登记在 customRoutes
+  //   （src/router/routes/index.ts 的 help-docs_category / help-docs_doc）。
+  //   为什么要手工登记：这两个页面是 views/help-docs/ 目录下的扁平文件
+  //   （category.vue / doc.vue），同目录已有 index.vue，elegant-router 按「目录 + index.vue」
+  //   只产出一条 help-docs，扁平兄弟文件不在生成范围内，所以 imports.ts 里从来没有
+  //   help-docs_category / help-docs_doc 这两个键；transform 阶段 safeGetViewName 的三次尝试
+  //   （原样 → _ 转 - → - 转 _）全部落空 → 抛 View component not found → safeTransformRoute
+  //   catch 后 return [] ⇒ 整条路由不进路由表 ⇒ 从文库首页点分类/文档一律 404，
+  //   控制台只留一行 "Error transforming route ..."。
+  //   与 app-classify-business-type、filemanager_share_anon 同一类问题，按同一范式处理。
+  'help-docs_category': () => import('@/views/help-docs/category.vue'),
+  'help-docs_doc': () => import('@/views/help-docs/doc.vue')
 };
