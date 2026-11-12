@@ -1506,4 +1506,178 @@ onMounted(async () => {
   justify-content: flex-end;
   padding-top: 12px;
 }
+
+/* ==========================================================================
+   20261112-chenweihua：深色主题（<html class="dark">）适配。
+   白底根因：页面根 .bt-page 自设 background-color: #fff，与框架透传到同一元素上的
+   bg-layout（src/theme/vars.ts 里 layout = rgb(var(--layout-bg-color))，暗色为 28 28 30）
+   权重相同、且本页 scoped 样式在其之后，于是 #fff 胜出：NDataTable 本体走 naive 自带暗色
+   主题正常，表格以下到视口底部的整片区域却被页面根刷成纯白。
+   做法：亮色字面量一律不动，只追加 html.dark 覆盖（浅色主题零视觉回归）。
+   注意：scoped 下不能写 :global(html.dark)（会被编译成裸 html.dark 把样式挂到 <html> 上），
+   直接写 html.dark .xxx 时 Vue 只把 data-v-xxx 附加到最后一段复合选择器。
+   ========================================================================== */
+
+/* 20261112-chenweihua：页面底色交回系统布局色，消除表格下方整片纯白 */
+html.dark .bt-page {
+  background-color: rgb(var(--layout-bg-color));
+}
+
+/* 20261112-chenweihua：状态提示标题 #1f2329 近黑，暗底上几乎不可见 */
+html.dark .bt-state__title {
+  color: var(--text-1);
+}
+
+/* 20261112-chenweihua：卡片描边/阴影为亮色专用（黑 6% 描边、黑 4% 阴影在暗底上看不出边界）；
+   卡片底色由配置内联（field.backgroundColor || '#fff'）决定，样式层不覆盖，避免顶掉用户自定义色 */
+html.dark .bt-dynamic__card {
+  border-color: var(--line-color);
+  box-shadow: var(--shadow-1);
+}
+
+/* 20261112-chenweihua：步骤条容器写死 #fafbfc（位置=左整列、样式 3 菜单样式），暗色下换成次级填充 */
+html.dark .bt-layout.pos-left .bt-stepbar,
+html.dark .bt-stepbar.style-3 {
+  background-color: var(--fill-2);
+}
+
+/* 20261112-chenweihua：位置=左 + tab 样式原本就是透明底 + 右侧浅灰分隔线，暗色下只换线色 */
+html.dark .bt-layout.pos-left .bt-stepbar.style-4 {
+  background-color: transparent;
+  border-right-color: var(--line-color);
+}
+
+/* 20261112-chenweihua：步骤默认文字 #4e5969 为亮色专用深灰 */
+html.dark .bt-step {
+  color: var(--text-2);
+}
+
+/* 20261112-chenweihua：必须补这一条，否则上面的通用暗色文字（html.dark .bt-step 多带一个 html 元素，
+   权重高于亮色 .bt-step.is-active）会把菜单/tab 样式选中项的蓝字顶成灰色 */
+html.dark .bt-step.is-active {
+  color: #007aff;
+}
+
+/* 20261112-chenweihua：hover 底色 rgba(0,122,255,0.06) 在暗底上看不出反馈，改用主题 hover 色 */
+html.dark .bt-step:hover {
+  background-color: var(--hover-bg-color);
+}
+
+/* 20261112-chenweihua：未选中步骤圆点 #f2f3f5 比暗色页面更亮，会被误读成选中态 */
+html.dark .bt-step__icon {
+  color: var(--text-3);
+  background-color: var(--fill-3);
+}
+
+/* 20261112-chenweihua：步骤间连接线 + 箭头头部 #e5e6eb 浅灰线在暗底上过亮 */
+html.dark .bt-step__line {
+  background-color: var(--fill-3);
+}
+
+html.dark .bt-step__line::after {
+  border-top-color: var(--fill-3);
+  border-right-color: var(--fill-3);
+}
+
+/* 20261112-chenweihua：默认步骤条（样式 1）文字 #1d2129/#c9cdd4 换暗色层级，选中项用最高亮度 */
+html.dark .bt-stepbar.style-1 .bt-step {
+  color: var(--text-1);
+}
+
+html.dark .bt-stepbar.style-1 .bt-step__label {
+  color: var(--text-3);
+}
+
+html.dark .bt-stepbar.style-1 .bt-step.is-active .bt-step__label {
+  color: var(--text-1);
+}
+
+/* 20261112-chenweihua：样式 1/2 的 hover 变蓝需保持在上面几条暗色文字规则之后（权重相同靠顺序胜出） */
+html.dark .bt-stepbar.style-1 .bt-step:hover,
+html.dark .bt-stepbar.style-2 .bt-step:hover {
+  color: #007aff;
+  background-color: transparent;
+}
+
+/* 20261112-chenweihua：迷你步骤条选中项 —— 文字 #1d2129 换亮，圆点外 #e8f3ff 浅蓝光环在暗底上过亮 */
+html.dark .bt-stepbar.style-2 .bt-step.is-active .bt-step__label {
+  color: var(--text-1);
+}
+
+html.dark .bt-stepbar.style-2 .bt-step.is-active .bt-step__icon {
+  box-shadow: 0 0 0 3px rgb(10 132 255 / 28%);
+}
+
+/* 20261112-chenweihua：菜单/tab 样式的选中浅蓝底（黑 6%~10% 透明度）在暗底上看不出选中 */
+html.dark .bt-stepbar.style-3 .bt-step.is-active {
+  background-color: var(--active-bg-color);
+}
+
+html.dark .bt-layout.pos-left .bt-stepbar.style-4 .bt-step.is-active {
+  background-color: var(--active-bg-color);
+}
+
+/* 20261112-chenweihua：tab 样式（位置=上）底部分隔线 #e5e6eb 为亮色浅灰 */
+html.dark .bt-layout.pos-top .bt-stepbar.style-4 {
+  border-bottom-color: var(--line-color);
+}
+
+/*
+20261112-chenweihua：位置=上 + 默认步骤条「描边箭头分段」。
+段内白底 #fff + 描边画在 data-URI SVG 里（stroke=%23ccd4e0），暗色下必须整体换一张
+更暗描边的图（只改 border-color 无效，因为 border-color 是 transparent）；
+段内文字 #4e5969 在换成暗色段底后必须同时提亮，否则深灰压深底不可读。
+当前步骤的蓝色描边沿用（%23007aff 在暗底上对比足够）。
+顺序说明：下面三条权重依次覆盖前一条（与亮色原逻辑一致），故保持 默认 → hover → 选中 的顺序。
+*/
+html.dark .bt-layout.pos-top .bt-stepbar.style-1 .bt-step {
+  background-color: var(--surface-bg-color);
+  color: var(--text-2);
+  border-image-source: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='32'><path d='M4 .5H86.5L98 13.2Q100 16 98 18.8L86.5 31.5H4Q.5 31.5 .5 28L12 16 .5 4Q.5 .5 4 .5Z' fill='none' stroke='%2354545a' stroke-width='1' stroke-linejoin='round'/></svg>");
+}
+
+/* 20261112-chenweihua：未选中段 hover 描边加深（原 %23b7bfcc 为亮色专用） */
+html.dark .bt-layout.pos-top .bt-stepbar.style-1 .bt-step:not(.is-active):hover {
+  border-image-source: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='32'><path d='M4 .5H86.5L98 13.2Q100 16 98 18.8L86.5 31.5H4Q.5 31.5 .5 28L12 16 .5 4Q.5 .5 4 .5Z' fill='none' stroke='%236a6a70' stroke-width='1' stroke-linejoin='round'/></svg>");
+}
+
+/* 20261112-chenweihua：当前步骤保持主色蓝描边（必须写在上面默认段之后才能盖住灰描边） */
+html.dark .bt-layout.pos-top .bt-stepbar.style-1 .bt-step.is-active {
+  border-image-source: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='32'><path d='M4 .5H86.5L98 13.2Q100 16 98 18.8L86.5 31.5H4Q.5 31.5 .5 28L12 16 .5 4Q.5 .5 4 .5Z' fill='none' stroke='%23007aff' stroke-width='1' stroke-linejoin='round'/></svg>");
+}
+
+/* 20261112-chenweihua：段内小圆点 #f2f3f5 浅灰底 + 深灰字（同上，暗色下换次级填充） */
+html.dark .bt-layout.pos-top .bt-stepbar.style-1 .bt-step__icon {
+  color: var(--text-2);
+  background-color: var(--fill-3);
+}
+
+/* 20261112-chenweihua：段内步骤名 #4e5969 深灰，压在暗色段底上不可读 */
+html.dark .bt-layout.pos-top .bt-stepbar.style-1 .bt-step__label {
+  color: var(--text-2);
+}
+
+/* 20261112-chenweihua：当前步骤圆点 #e8f1ff 浅蓝底（亮色专用）换成暗色语义选中底，蓝字保留 */
+html.dark .bt-layout.pos-top .bt-stepbar.style-1 .bt-step.is-active .bt-step__icon {
+  color: #007aff;
+  background-color: var(--active-bg-color);
+}
+
+/* 20261112-chenweihua：筛选浮层写死白底；亮色阴影（黑 12%）在暗底上几乎不可见，需加深 */
+html.dark .bt-layout.pos-top .bt-filter-panel {
+  background-color: var(--surface-bg-color);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+}
+
+/* 20261112-chenweihua：漏斗按钮白底 + 黑 8% 描边，暗色下换成面板色与主题描边 */
+html.dark .bt-toggle {
+  background-color: var(--surface-bg-color);
+  border-color: var(--line-color);
+}
+
+/* 20261112-chenweihua：必须补这一条，否则上面的通用暗色描边（多带一个 html 元素，权重高于
+   亮色 .bt-toggle:hover）会让悬停时描边不变蓝，失去反馈 */
+html.dark .bt-toggle:hover {
+  border-color: rgba(0, 122, 255, 0.35);
+}
 </style>
