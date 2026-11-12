@@ -266,7 +266,9 @@ function handleSsoRedirect() {
   const appId = import.meta.env.VITE_APP_ID || '';
   // 20261112-chenweihua：携带随机 state，回调校验一致性防登录 CSRF（审计 M1）
   const state = createSsoState();
-  const target = `${ssoBase.replace(/\/$/, '')}/login?redirect=${encodeURIComponent(callback)}&appId=${encodeURIComponent(appId)}&state=${encodeURIComponent(state)}`;
+  // 20261113-chenweihua：携带 clientId 供 center 绑定票据（审计 A），交换时校验一致
+  const clientId = import.meta.env.VITE_APP_CLIENT_ID || '';
+  const target = `${ssoBase.replace(/\/$/, '')}/login?redirect=${encodeURIComponent(callback)}&appId=${encodeURIComponent(appId)}&state=${encodeURIComponent(state)}&clientId=${encodeURIComponent(clientId)}`;
   window.location.replace(target);
 }
 

@@ -144,6 +144,11 @@ export function useRouterPush(inSetup = true) {
    * @param [needRedirect=true] Whether to redirect after login. Default is `true`
    */
   async function redirectFromLogin(needRedirect = true) {
+    // 20261113-chenweihua（审计 M1/A）：center 模式优先——本部署充当统一登录中心时，
+    // 登录成功后签一次性票据回跳请求方，不再做内部导航
+    const { tryCompleteCenterLogin } = await import('@/utils/auth/ssoCenter');
+    if (await tryCompleteCenterLogin()) return;
+
     // 20260609-修复：从 window.location.href 直接解析 redirect 参数（避免 replaceState 后 route.value 不更新的问题）
     let redirect: string | undefined;
     const url = new URL(window.location.href);

@@ -271,10 +271,14 @@ async function exchangeSsoTicket(q: RouteLocationNormalized['query']): Promise<b
   }
   try {
     const { fetchSsoTicketExchange } = await import('@/service/api/auth');
+    // redirectUri 重建为原始回调地址（剥离 ticket/state），与 center 侧一致
+    const originalCallback = new URL(window.location.href);
+    originalCallback.searchParams.delete('ticket');
+    originalCallback.searchParams.delete('state');
     const { data, error } = await fetchSsoTicketExchange({
       ticket,
       clientId: import.meta.env.VITE_APP_CLIENT_ID || '',
-      redirectUri: `${window.location.origin}${window.location.pathname}`
+      redirectUri: originalCallback.toString()
     });
     if (error || !data?.access_token) {
       console.warn('[SSO] 票据交换失败:', error?.message || '无 access_token');

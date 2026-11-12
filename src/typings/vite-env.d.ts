@@ -132,6 +132,11 @@ declare namespace Env {
      * 未配置 = 维持 https://* 通配；详见 index.html CSP 注释与 build/plugins/html.ts。
      */
     readonly VITE_CSP_CONNECT_EXTRA?: string;
+    /**
+     * SSO center 模式回跳来源白名单（空格分隔的 origin 列表，如 https://oa.example.com）。
+     * 默认仅允许同源回跳；跨源兄弟应用须显式配置（防开放重定向，审计 A）。
+     */
+    readonly VITE_SSO_ALLOWED_REDIRECT_ORIGINS?: string;
     /** 设计器模板/剪贴板数据对称密钥，未配置时沿用内置值（向后兼容） */
     readonly VITE_DESIGN_CRYPTO_KEY?: string;
     readonly VITE_APP_WEBSOCKET: CommonType.YesOrNo;
