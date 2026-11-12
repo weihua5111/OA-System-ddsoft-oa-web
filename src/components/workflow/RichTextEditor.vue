@@ -1166,7 +1166,7 @@ defineExpose({
    在深色主题下会出现"黑页面里一块白板 + 白板上的灰字"，/wecom/services-config
    的「服务支持-录入文本」首当其冲。
    口径与 wecom-workbench.vue 保持一致：优先走 --surface-bg-color/--fill-2/--fill-3/
-   --line-color/--text-*/--warn-soft-strong 这套 global.css 双份定义的令牌。
+   --line-color、--text 系列、--warn-soft-strong 这套 global.css 双份定义的令牌。
    亮色字面量一律不动，只加 html.dark 覆盖，浅色主题零视觉回归。
    （scoped 下写 html.dark .xxx 合法：Vue 只把 data-v-xxx 附加到最后一段复合选择器；
      切勿写成 :global(html.dark)，那会被编译成裸 html.dark 把样式挂到 <html> 上。）
