@@ -1230,28 +1230,42 @@ watch(
   }
 );
 
+/** 只有「流程/表格/应用/视频文章」这四类才由对象选择器写 href，其余类型的链接栏是用户手填的 */
+const OBJECT_URL_TYPES = ['4', '5', '6', '11'];
+
+// 20261112-陈伟华：详情回显不能被当成「用户切换链接类型」。
+// loadDetail 用 Object.assign 一次性灌入 urlType 与 href，本 watcher 在下一个 tick 才执行，
+// 旧实现无差别把非对象类型的 href 清空 —— 于是「URL路由」这类菜单（如 /wecom/chat）
+// 一打开编辑，【对应链接】就变成空白；此时直接点保存还会把空值写回库里覆盖原链接。
+// 判据：watcher 的 oldType 为 undefined 说明 urlType 是首次被赋值（回显），只做展示同步、不动数据；
+// 有 oldType 才是用户在下拉里真实切换，这时清掉旧链接仍然正确。
 watch(
   () => formMenu.value.urlType,
-  () => {
-    if (!isObjectLinkType(formMenu.value.urlType)) {
-      formMenu.value.href = '';
-    }
-    if (!['4', '5', '6', '11'].includes(String(formMenu.value.urlType ?? ''))) {
-      formMenu.value.urlCorresponding = '';
+  (newType, oldType) => {
+    if (oldType !== undefined) {
+      if (!isObjectLinkType(newType)) {
+        formMenu.value.href = '';
+      }
+      if (!OBJECT_URL_TYPES.includes(String(newType ?? ''))) {
+        formMenu.value.urlCorresponding = '';
+      }
     }
     hydrateObjectDisplayNames();
     syncObjectIdByHref('url');
   }
 );
 
+// 20261112-陈伟华：同 urlType —— 「新窗口链接」的 linkType 也走回显赋值，同样不能抹掉已存的 linkHref
 watch(
   () => formMenu.value.linkType,
-  () => {
-    if (!isObjectLinkType(formMenu.value.linkType)) {
-      formMenu.value.linkHref = '';
-    }
-    if (!['4', '5', '6', '11'].includes(String(formMenu.value.linkType ?? ''))) {
-      formMenu.value.backgroundColour = '';
+  (newType, oldType) => {
+    if (oldType !== undefined) {
+      if (!isObjectLinkType(newType)) {
+        formMenu.value.linkHref = '';
+      }
+      if (!OBJECT_URL_TYPES.includes(String(newType ?? ''))) {
+        formMenu.value.backgroundColour = '';
+      }
     }
     hydrateObjectDisplayNames();
     syncObjectIdByHref('link');
