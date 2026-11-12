@@ -6,6 +6,9 @@ import { saveHelpDocs } from '@/service/api/help-docs';
 import { fetchGetMenuByMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import type { MenuTreeResponse, MenuType } from '@/service/api/system/menu-admin';
 import { uploadFile } from '@/service/api/system/personal-setting';
+// 20261112-chenweihua：logo 存的是相对路径（/filemanager/...），直接用 <img> 会缺前缀导致 404，
+// 统一走预览 URL 归一化（剥掉误加的 /api、保留静态模块原样交给 Vite 代理）
+import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url';
 import type { FileListItem } from '@/types/api/filemanager';
 import type { HelpDocsConfig, HelpDocsFolderRef } from '@/types/api/help-docs';
 import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
@@ -25,8 +28,8 @@ function search() {
 
 /** 文库名称：配置为空时回退到默认文案 */
 const displayName = computed(() => config.value.name?.trim() || '帮文库');
-/** logo 地址：配置为空时回退为「帮」字占位块 */
-const logoUrl = computed(() => config.value.logoUrl || '');
+/** logo 地址：配置为空时回退为「帮」字占位块；非空时归一化成浏览器可直取的地址 */
+const logoUrl = computed(() => resolvePreviewFileUrl(config.value.logoUrl));
 
 /** 顶部导航二级项（文件夹链接） */
 interface NavSub {
@@ -94,6 +97,16 @@ function buildCategories(rows: Array<Record<string, any>>): NavCategory[] {
     .filter(category => category.name && category.subs.length > 0);
 }
 
+/**
+ * 20261112-chenweihua：顶部菜单短时缓存。
+ *
+ * <p>首页 ↔ 文件夹详情 ↔ 文件详情之间来回跳转时本组件会被反复挂载，每次都重新请求
+ * 菜单树属于纯浪费。这里按菜单套ID缓存 60 秒：既扛住连续跳转，又不会在菜单被改动后
+ * 长时间显示过期导航（保存配置时还会主动失效一次）。</p>
+ */
+const CATEGORIES_TTL = 60 * 1000;
+const categoriesCache = new Map<string, { at: number; list: NavCategory[] }>();
+
 /** 按菜单套ID加载顶部导航 */
 async function loadCategories(menuTypeId?: string) {
   const typeId = String(menuTypeId ?? '').trim();
@@ -101,11 +114,17 @@ async function loadCategories(menuTypeId?: string) {
     categories.value = [];
     return;
   }
+  const cached = categoriesCache.get(typeId);
+  if (cached && Date.now() - cached.at < CATEGORIES_TTL) {
+    categories.value = cached.list;
+    return;
+  }
   try {
     const res = await fetchGetMenuByMenuType(typeId);
     // 菜单接口是 flat 模式：正常返回 { data, error }，这里兼容两种取值
     const payload = ((res as any)?.data ?? res) as MenuTreeResponse;
     categories.value = buildCategories((payload?.menuList ?? []) as Array<Record<string, any>>);
+    categoriesCache.set(typeId, { at: Date.now(), list: categories.value });
   } catch {
     categories.value = [];
   }
@@ -122,6 +141,8 @@ const showConfig = ref(false);
 const saving = ref(false);
 /** 弹框草稿：打开时从共享配置深拷贝，取消不影响已保存值 */
 const draft = ref<HelpDocsConfig>({});
+/** 弹框里的 logo 预览地址（同样需要归一化，否则上传后预览是坏图） */
+const draftLogoUrl = computed(() => resolvePreviewFileUrl(draft.value.logoUrl));
 
 const menuTypeOptions = ref<Array<{ label: string; value: string }>>([]);
 
@@ -179,9 +200,14 @@ function handleFolderPicked(files: FileListItem[]) {
   draft.value.hotFolders = merged;
 }
 
-/** 移除一个热门文件夹 */
+/** 移除热门文件夹中的一个 */
 function removeHotFolder(id: string) {
   draft.value.hotFolders = (draft.value.hotFolders ?? []).filter(item => item.id !== id);
+}
+
+/** 清空常用文件夹（只读输入框没有清除入口，单独给一个） */
+function clearCommonFolder() {
+  draft.value.commonFolder = null;
 }
 
 // ---- logo 上传（走统一附件上传，存相对路径） ----
@@ -208,9 +234,15 @@ async function handleLogoPick(event: Event) {
 async function handleSave() {
   saving.value = true;
   try {
-    await saveHelpDocs(draft.value);
-    setHelpDocsConfig(draft.value);
-    await loadCategories(draft.value.menuTypeId);
+    // 存一份快照：既提交给后端，也作为共享配置。
+    // 不能把 draft 本身交给 setHelpDocsConfig —— 那是同一个引用，
+    // 用户保存后继续在弹框里改（不点保存就关闭），顶栏会跟着变化且与后端不一致。
+    const snapshot: HelpDocsConfig = JSON.parse(JSON.stringify(draft.value ?? {}));
+    await saveHelpDocs(snapshot);
+    setHelpDocsConfig(snapshot);
+    // 菜单可能刚在菜单管理里改过，主动失效缓存后重新拉取
+    categoriesCache.delete(String(snapshot.menuTypeId ?? '').trim());
+    await loadCategories(snapshot.menuTypeId);
     showConfig.value = false;
     window.$message?.success('文库配置已保存');
   } catch {
@@ -317,13 +349,28 @@ onMounted(async () => {
         </div>
         <div>
           <div class="mb-2 text-[13px] text-[#4e5969]">选择常用文档</div>
-          <!-- 只允许选文件夹；点击只读输入框弹出文件选择器 -->
-          <NInput
-            :value="draft.commonFolder?.name || ''"
-            placeholder="请选择文件夹"
-            readonly
-            @click="openPicker('common')"
-          />
+          <!-- 常用只有一个文件夹：已选就显示成可删除的标签，未选显示添加按钮 -->
+          <div class="min-h-[34px] flex flex-wrap items-center gap-2">
+            <span
+              v-if="draft.commonFolder?.id"
+              class="inline-flex items-center gap-1 rounded bg-[#f2f3f5] px-2 py-1 text-[12px] text-[#4e5969]"
+            >
+              {{ draft.commonFolder.name }}
+              <button
+                class="cursor-pointer border-none bg-transparent p-0 text-[12px] text-[#8a8f99] hover:text-[#f5222d]"
+                @click="clearCommonFolder"
+              >
+                ×
+              </button>
+            </span>
+            <button
+              v-else
+              class="h-[26px] cursor-pointer border border-[#d0d3d9] rounded border-dashed bg-transparent px-2 text-[12px] text-[#8a8f99] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
+              @click="openPicker('common')"
+            >
+              + 选择文件夹
+            </button>
+          </div>
         </div>
         <div>
           <div class="mb-2 text-[13px] text-[#4e5969]">选择热门文档</div>
@@ -354,7 +401,7 @@ onMounted(async () => {
           <label
             class="h-[34px] flex cursor-pointer items-center gap-2 border border-[#d0d3d9] rounded-md border-dashed px-3 text-[13px] text-[#8a8f99] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
           >
-            <img v-if="draft.logoUrl" :src="draft.logoUrl" alt="logo" class="h-5 w-5 rounded object-cover" />
+            <img v-if="draftLogoUrl" :src="draftLogoUrl" alt="logo" class="h-5 w-5 rounded object-cover" />
             <SvgIcon v-else icon="lucide:cloud-upload" class="text-[16px]" />
             <span class="truncate">
               {{ logoUploading ? '上传中...' : draft.logoUrl ? '已上传，点击替换' : '上传文件' }}

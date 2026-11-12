@@ -242,14 +242,15 @@ export const fileRoot = (recycleFlag = '0', pageNo = 1, pageSize = 20) => {
 };
 
 // 查询子目录文件（20261005-陈伟华：P1 分页——后端返回 {list,total,pageNo,pageSize}）
-export const fileChildren = (parentId: number, recycleFlag = '0', pageNo = 1, pageSize = 20) => {
+// 20261112-chenweihua：parentId 放开 string —— 前端拿到的文件 ID 本来就是字符串
+export const fileChildren = (parentId: number | string, recycleFlag = '0', pageNo = 1, pageSize = 20) => {
   return request.get<PageResult<FileListItem>>('fe/file-manager/children', {
     params: { parentId, recycleFlag, pageNo, pageSize }
   });
 };
 
-// 文件详情
-export const fileDetail = (fileId: number) => {
+// 文件详情（20261112-chenweihua：ID 放开 string|number —— 后端雪花 ID 是字符串，禁止转 number）
+export const fileDetail = (fileId: number | string) => {
   return request.get<FileListItem>('fe/file-manager/detail', { params: { fileId } });
 };
 

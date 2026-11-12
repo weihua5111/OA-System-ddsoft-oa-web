@@ -47,15 +47,14 @@ export function isFolderItem(item?: { fileType?: string } | null): boolean {
 /**
  * 按字符串 ID 取文件详情。
  *
- * <p>文件管理 API 的形参声明是 number，但后端的雪花 ID 超出 JS 安全整数范围，
- * 一旦 Number() 转换就会丢精度、查不到文件，所以这里原样透传字符串，
- * 只在类型层面做一次断言（运行期不做任何转换）。</p>
+ * <p>后端雪花 ID 超出 JS 安全整数范围，一旦 Number() 转换就会丢精度查不到文件，
+ * 所以全程按字符串透传（filemanager API 已放开 number|string 形参）。</p>
  */
 export function getFileDetail(fileId: string): Promise<FileListItem> {
-  return fileDetail(fileId as unknown as number);
+  return fileDetail(fileId);
 }
 
-/** 按字符串文件夹 ID 取文件列表（同样只做类型断言，不转换 ID） */
+/** 按字符串文件夹 ID 取文件列表（同样原样传字符串，不做数值转换） */
 export function getFolderFiles(folderId: string, pageNo = 1, pageSize = 200): Promise<PageResult<FileListItem>> {
-  return fileChildren(folderId as unknown as number, '0', pageNo, pageSize);
+  return fileChildren(folderId, '0', pageNo, pageSize);
 }

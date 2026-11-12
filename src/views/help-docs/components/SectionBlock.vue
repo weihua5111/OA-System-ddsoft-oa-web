@@ -3,11 +3,17 @@ import { NPagination } from 'naive-ui';
 import type { DocItem } from '../mock/docs';
 import DocCard from './DocCard.vue';
 
+/** 页签项：value 是稳定标识（如文件夹ID），label 才是显示名，避免重名串台 */
+interface SectionTab {
+  label: string;
+  value: string;
+}
+
 withDefaults(
   defineProps<{
     title: string;
     subtitle?: string;
-    tabs?: string[];
+    tabs?: SectionTab[];
     activeTab?: string;
     docs: DocItem[];
     columns?: 6 | 7;
@@ -41,16 +47,16 @@ const emit = defineEmits<{
       <div v-if="tabs && tabs.length" class="min-w-0 flex flex-1 items-center gap-5">
         <span
           v-for="t in tabs"
-          :key="t"
+          :key="t.value"
           class="cursor-pointer pb-2 text-[14px] transition-colors"
           :class="
-            t === activeTab
+            t.value === activeTab
               ? 'text-[#1f2329] font-bold border-b-2 border-[#1f2329] -mb-px'
               : 'text-[#8a8f99] hover:text-[#4e5969]'
           "
-          @click="emit('update:activeTab', t)"
+          @click="emit('update:activeTab', t.value)"
         >
-          {{ t }}
+          {{ t.label }}
         </span>
       </div>
     </div>

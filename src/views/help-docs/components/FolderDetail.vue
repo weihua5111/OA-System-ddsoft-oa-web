@@ -23,20 +23,29 @@ const loading = ref(false);
 const files = ref<FileListItem[]>([]);
 const selectedId = ref('');
 
+/**
+ * 请求序号：在顶部菜单里连续点不同文件夹时，先发的请求可能后返回。
+ * 用它丢弃过期响应，避免旧文件夹的文件列表盖住新文件夹的内容。
+ */
+let loadSeq = 0;
+
 /** 只列直属文件；子文件夹不再递归，避免大目录拖慢首屏 */
 async function load() {
+  loadSeq += 1;
+  const seq = loadSeq;
   files.value = [];
   selectedId.value = '';
   if (!props.folderId) return;
   loading.value = true;
   try {
     const res = await getFolderFiles(props.folderId);
+    if (seq !== loadSeq) return;
     files.value = ((res?.list ?? []) as FileListItem[]).filter(item => !isFolderItem(item));
     selectedId.value = String(files.value[0]?.id ?? '');
   } catch {
-    files.value = [];
+    if (seq === loadSeq) files.value = [];
   } finally {
-    loading.value = false;
+    if (seq === loadSeq) loading.value = false;
   }
 }
 
@@ -46,31 +55,33 @@ const docs = computed(() => files.value.map(toDocItem));
 </script>
 
 <template>
-  <div class="h-full flex items-start gap-3">
-    <aside class="max-h-full w-[220px] flex flex-col shrink-0 overflow-hidden rounded-lg bg-white">
+  <div class="h-full min-h-0 flex gap-3">
+    <aside class="h-full w-[220px] flex flex-col shrink-0 overflow-hidden rounded-lg bg-white">
       <div
         class="flex shrink-0 items-center justify-between border-b border-[#f0f1f3] px-3 py-2.5 text-[14px] text-[#1f2329] font-bold"
       >
         <span class="truncate">{{ menuName || '文件夹' }}</span>
       </div>
-      <div class="min-h-0 flex-1">
+      <!--
+        高度不写魔法值：外层 h-full + min-h-0，列表区 flex-1 + min-h-0 拿剩余高度自己滚动。
+        这样 aside 永远贴合页面容器，不会因为不同分辨率算错被裁掉或撑出滚动条。
+      -->
+      <div class="scrollbar-hide min-h-0 flex-1 overflow-y-auto">
         <NSpin :show="loading">
-          <div class="scrollbar-hide max-h-[calc(100vh-260px)] overflow-y-auto">
-            <div
-              v-for="doc in docs"
-              :key="doc.id"
-              class="cursor-pointer border-b border-[#f5f6f8] px-3 py-2.5 transition-colors hover:bg-[#fafbfc]"
-              :class="String(doc.id) === selectedId ? 'bg-[#f0f7ff]' : ''"
-              @click="selectedId = String(doc.id)"
-            >
-              <div class="flex items-start gap-2">
-                <DocTypeIcon :type="doc.type" :size="14" class="mt-0.5 shrink-0" />
-                <span class="text-ellipsis text-[12px] text-[#1f2329] leading-snug">{{ doc.title }}</span>
-              </div>
+          <div
+            v-for="doc in docs"
+            :key="doc.id"
+            class="cursor-pointer border-b border-[#f5f6f8] px-3 py-2.5 transition-colors hover:bg-[#fafbfc]"
+            :class="String(doc.id) === selectedId ? 'bg-[#f0f7ff]' : ''"
+            @click="selectedId = String(doc.id)"
+          >
+            <div class="flex items-start gap-2">
+              <DocTypeIcon :type="doc.type" :size="14" class="mt-0.5 shrink-0" />
+              <span class="text-ellipsis text-[12px] text-[#1f2329] leading-snug">{{ doc.title }}</span>
             </div>
-            <div v-if="!loading && !docs.length" class="px-3 py-6 text-center text-[12px] text-[#a9aeb8]">
-              文件夹里还没有文件
-            </div>
+          </div>
+          <div v-if="!loading && !docs.length" class="px-3 py-6 text-center text-[12px] text-[#a9aeb8]">
+            文件夹里还没有文件
           </div>
         </NSpin>
       </div>

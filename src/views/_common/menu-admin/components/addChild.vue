@@ -2,7 +2,7 @@
 /**
  * 新增/编辑子菜单节点
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import {
   NButton,
   NCard,
@@ -112,6 +112,16 @@ const formMenu = ref<Record<string, any>>({
   // 上级对象
   parent: { id: 1 }
 });
+
+/**
+ * 20261112-陈伟华：详情回显标记。
+ *
+ * <p>弹窗是复用的，切换编辑不同菜单时 loadDetail 会一次性改写 urlType/linkType 与 href。
+ * 这类赋值在 watcher 看来和"用户手动切换类型"完全一样，会把刚回显出来的链接清空
+ * （例如从「文件」类型的菜单切到「流程」类型的菜单，保存时链接就没了）。
+ * 因此回显期间把它置为 true，watcher 只做名称补全、不清理数据。</p>
+ */
+const hydratingMenu = ref(false);
 
 // 用户选择
 const userName = ref('');
@@ -638,6 +648,8 @@ function loadDetail() {
     }
     const data = unwrapPayload(res);
     if (data) {
+      // 回显期间禁止"切换类型即清空链接"的逻辑误伤：等 watcher 这一轮 flush 结束后再解除
+      hydratingMenu.value = true;
       Object.assign(formMenu.value, data);
       formMenu.value.sort = Number(data?.sort ?? 0);
       formMenu.value.parentId = normalizeParentId(data?.parentId ?? data?.parent?.id);
@@ -669,6 +681,10 @@ function loadDetail() {
     }
     setStructureFileList(formMenu.value.structureValue);
     setSelectedIconFileList(formMenu.value.selectedIcon);
+    // 回显标记必须在本轮 watcher 执行完之后再解除（nextTick 的回调排在 watcher flush 之后）
+    nextTick(() => {
+      hydratingMenu.value = false;
+    });
   });
 }
 
@@ -1314,32 +1330,26 @@ watch(
 watch(
   () => formMenu.value.urlType,
   (newType, oldType) => {
-    if (oldType !== undefined) {
-      // 20261112-陈伟华：文件类型（12）的链接同样由选择器写入，切换类型时不能把它当成"手填链接"清掉
-      if (!isObjectLinkType(newType) && !isFileLinkType(newType)) {
-        formMenu.value.href = '';
-      }
-      if (!isPickerLinkType(newType)) {
-        formMenu.value.urlCorresponding = '';
-      }
+    // 20261112-陈伟华：用户真实切换了链接类型时，旧的「名称 + 对象ID」必须一起清空。
+    // 原实现按"新类型是否需要选择器"分别判断，导致 文件(12) → 流程(4) 这种切换时
+    // 名称还是文件夹名、urlCorresponding 还是文件夹ID，最终保存出一条指向错误对象的菜单。
+    // 注意：详情回显（hydratingMenu）期间的赋值不是用户切换，必须放行，否则会把库里的链接清空。
+    if (!hydratingMenu.value && oldType !== undefined && newType !== oldType) {
+      formMenu.value.href = '';
+      formMenu.value.urlCorresponding = '';
     }
     hydrateObjectDisplayNames();
     syncObjectIdByHref('url');
   }
 );
 
-// 20261112-陈伟华：同 urlType —— 「新窗口链接」的 linkType 也走回显赋值，同样不能抹掉已存的 linkHref
+// 20261112-陈伟华：同 urlType —— 切换 linkType 时同样要成对清空，避免残留上一类型的链接与ID
 watch(
   () => formMenu.value.linkType,
   (newType, oldType) => {
-    if (oldType !== undefined) {
-      // 20261112-陈伟华：同上——「文件」类型的 linkHref 也由选择器写入
-      if (!isObjectLinkType(newType) && !isFileLinkType(newType)) {
-        formMenu.value.linkHref = '';
-      }
-      if (!isPickerLinkType(newType)) {
-        formMenu.value.backgroundColour = '';
-      }
+    if (!hydratingMenu.value && oldType !== undefined && newType !== oldType) {
+      formMenu.value.linkHref = '';
+      formMenu.value.backgroundColour = '';
     }
     hydrateObjectDisplayNames();
     syncObjectIdByHref('link');

@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { FileListItem } from '@/types/api/filemanager';
 import SectionBlock from './components/SectionBlock.vue';
+import DocCard from './components/DocCard.vue';
 import DocTypeIcon from './components/DocTypeIcon.vue';
 import TopNavBar from './components/TopNavBar.vue';
 import type { DocItem } from './mock/docs';
@@ -35,18 +36,35 @@ const commonLoading = ref(false);
 const commonBig = computed(() => commonFiles.value.slice(0, BIG_COUNT));
 const commonLinks = computed(() => commonFiles.value.slice(BIG_COUNT));
 
+/**
+ * 请求序号：配置里的文件夹被连续改动时，先发的请求可能后返回。
+ * 用它丢弃过期响应，避免旧文件夹的文件覆盖掉新文件夹的内容。
+ */
+let commonSeq = 0;
+
 async function loadCommon(folderId?: string) {
+  commonSeq += 1;
+  const seq = commonSeq;
   commonFiles.value = [];
-  if (!folderId) return;
+  if (!folderId) {
+    commonLoading.value = false;
+    return;
+  }
   commonLoading.value = true;
-  commonFiles.value = await fetchFolderFiles(folderId);
+  const list = await fetchFolderFiles(folderId);
+  if (seq !== commonSeq) return;
+  commonFiles.value = list;
   commonLoading.value = false;
 }
 
 // ==================== 热门文档（多文件夹 → tab + 分页） ====================
-/** tab 名称即文件夹名称 */
-const hotTabs = computed(() => (config.value.hotFolders ?? []).map(folder => folder.name));
-const hotTab = ref('');
+/**
+ * tab 的 value 用文件夹ID、label 用名称。
+ * 不能用名称做标识：重名文件夹（如两个「新建文件夹」）会串到同一个 tab 上。
+ */
+const hotFolders = computed(() => config.value.hotFolders ?? []);
+const hotTabs = computed(() => hotFolders.value.map(folder => ({ label: folder.name, value: folder.id })));
+const activeHotId = ref('');
 const hotFiles = ref<DocItem[]>([]);
 const hotPage = ref(1);
 const hotPageCount = computed(() => Math.max(1, Math.ceil(hotFiles.value.length / HOT_PAGE_SIZE)));
@@ -54,12 +72,18 @@ const hotPageDocs = computed(() =>
   hotFiles.value.slice((hotPage.value - 1) * HOT_PAGE_SIZE, hotPage.value * HOT_PAGE_SIZE)
 );
 
-async function loadHot(tabName: string) {
+/** 热门文档同样需要丢弃过期响应：快速切 tab 时旧文件夹的结果不能覆盖新 tab 的内容 */
+let hotSeq = 0;
+
+async function loadHot(folderId: string) {
+  hotSeq += 1;
+  const seq = hotSeq;
   hotPage.value = 1;
   hotFiles.value = [];
-  const folder = (config.value.hotFolders ?? []).find(item => item.name === tabName);
-  if (!folder) return;
-  hotFiles.value = await fetchFolderFiles(folder.id);
+  if (!folderId) return;
+  const list = await fetchFolderFiles(folderId);
+  if (seq !== hotSeq) return;
+  hotFiles.value = list;
 }
 
 function openDoc(id: string | number) {
@@ -67,27 +91,30 @@ function openDoc(id: string | number) {
   router.push(`/help-docs/doc/${id}`);
 }
 
-onMounted(async () => {
-  await loadHelpDocsConfig();
-  loadCommon(config.value.commonFolder?.id);
-  hotTab.value = hotTabs.value[0] ?? '';
+// 配置由共享模块加载，两个 watch 用 immediate 驱动首屏加载；
+// 不要在这里再手动调 loadCommon/loadHot —— 否则配置到位时 watcher 会再触发一次，白白多发一个请求。
+onMounted(() => {
+  loadHelpDocsConfig();
 });
 
-// 文库配置保存后共享配置会变，这里跟着刷新，不用整页重载
 watch(
-  () => config.value.commonFolder?.id,
-  id => loadCommon(id)
+  () => config.value.commonFolder?.id ?? '',
+  id => loadCommon(id),
+  { immediate: true }
 );
+
 watch(
-  () => (config.value.hotFolders ?? []).map(folder => folder.id).join(','),
+  () => hotFolders.value.map(folder => folder.id).join(','),
   () => {
-    const first = hotTabs.value[0] ?? '';
-    // tab 名称没变时 watch(hotTab) 不会触发，这里要主动重载，避免配了新文件夹却看不到内容
-    if (first === hotTab.value) loadHot(first);
-    else hotTab.value = first;
-  }
+    const ids = hotFolders.value.map(folder => folder.id);
+    // 当前选中的文件夹还在就原地重载（配置里的内容可能刚改过）；否则切到第一个，由下面的 watch 加载
+    if (activeHotId.value && ids.includes(activeHotId.value)) loadHot(activeHotId.value);
+    else activeHotId.value = ids[0] ?? '';
+  },
+  { immediate: true }
 );
-watch(hotTab, name => loadHot(name));
+
+watch(activeHotId, id => loadHot(id));
 </script>
 
 <template>
@@ -102,22 +129,9 @@ watch(hotTab, name => loadHot(name));
       <!-- 常用文档：文库配置里选中的文件夹，展示其中的全部文件 -->
       <section class="mb-6">
         <div class="rounded-lg bg-white p-4">
+          <!-- 大卡直接复用 DocCard（与热门文档同一套卡片，避免两处缩略图各写一遍而走样） -->
           <div v-if="commonBig.length" class="grid grid-cols-2 mb-5 gap-3 lg:grid-cols-7 md:grid-cols-4 sm:grid-cols-3">
-            <div v-for="d in commonBig" :key="d.id" class="group cursor-pointer" @click="openDoc(d.id)">
-              <div class="aspect-[3/4] overflow-hidden rounded bg-[#f5f6f8]">
-                <div class="p-2 space-y-1.5">
-                  <div class="h-[4px] w-full rounded-sm bg-gray-200"></div>
-                  <div class="h-[4px] w-10/12 rounded-sm bg-gray-200"></div>
-                  <div class="h-[4px] w-full rounded-sm bg-gray-200"></div>
-                  <div class="h-[4px] w-9/12 rounded-sm bg-gray-200"></div>
-                  <div class="h-[4px] w-full rounded-sm bg-gray-200"></div>
-                  <div class="h-[4px] w-11/12 rounded-sm bg-gray-200"></div>
-                </div>
-              </div>
-              <div class="group-hover:text-brand line-clamp-2 mt-2 text-[13px] text-[#1f2329] leading-snug">
-                {{ d.title }}
-              </div>
-            </div>
+            <DocCard v-for="d in commonBig" :key="d.id" :doc="d" />
           </div>
 
           <div v-if="commonLinks.length" class="grid grid-cols-1 gap-x-8 gap-y-2.5 md:grid-cols-3">
@@ -143,11 +157,11 @@ watch(hotTab, name => loadHot(name));
         v-if="hotTabs.length"
         title="热门文档"
         :tabs="hotTabs"
-        :active-tab="hotTab"
+        :active-tab="activeHotId"
         :docs="hotPageDocs"
         :page="hotPage"
         :page-count="hotPageCount"
-        @update:active-tab="hotTab = $event"
+        @update:active-tab="activeHotId = $event"
         @update:page="hotPage = $event"
       />
       <div v-else class="rounded-lg bg-white py-12 text-center text-[13px] text-[#8a8f99]">
