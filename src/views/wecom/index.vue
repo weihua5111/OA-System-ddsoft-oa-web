@@ -73,7 +73,7 @@ const chatSubTab = ref<ChatSubTab>('chat');
  *   敏感词配置、sessionId 深链（openSessionFromRoute 的会话名兜底查询）。复制一份薄页就等于把这些
  *   逻辑维护两遍，之后改聊天必然两边不同步。这里一个 computed 就切掉导航条，两个地址共用
  *   同一份组件与同一份 Pinia 数据，天然一致。
- * 布局侧配套：/wecom/chat 用 layout.base$view.wecom 并登记进 constants/dual-mode-routes.ts，
+ * 布局侧配套：/wecom/chat 用 layout.base$view.wecom 并在 meta 里声明 standalone: true，
  * 这样菜单里可选【tab标签页】（带 _nav=1 → 框架 + 顶部标签栏），地址栏直连仍是全屏。
  */
 const hideSideNav = computed(() => route.path === '/wecom/chat');

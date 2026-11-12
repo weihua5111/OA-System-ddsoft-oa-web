@@ -617,7 +617,7 @@ function navigateSection(section: HallSection) {
   }
   const path = props.instanceId ? `/wecom/hall/${props.instanceId}/${section}` : `/wecom/hall/${section}`;
   // 20261101-大厅可能在应用框架里打开（菜单【tab标签页/当前窗口】带 _nav=1）。
-  // 页内跳转必须透传该标记：大厅属双模式名单，无 _nav 时 BaseLayout 会切回全屏，
+  // 页内跳转必须透传该标记：大厅是独立访问页（meta.standalone），无 _nav 时 BaseLayout 会切回全屏，
   // 顶部菜单与多页签标签栏整块消失；直接访问（无 _nav）时保持原行为。
   const navFlag = route.query._nav; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
   if (navFlag) {

@@ -1,6 +1,6 @@
 import type { RouteLocationNormalized } from 'vue-router';
 import type { CustomRoute } from '@elegant-router/types';
-import { isDualModePath } from '@/constants/dual-mode-routes';
+import { isStandalonePath } from '@/constants/standalone-routes';
 import { extendedViews } from '@/store/modules/route/extended-views';
 import { views as elegantViews, layouts } from '../elegant/imports';
 import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/transform';
@@ -51,8 +51,11 @@ export function createRootRedirect(homePath: string) {
     // 20261012-泛化：不再硬编码 '/wecom/workbench'。默认菜单的第一个菜单项
     // 若在菜单管理里被改成其它双模式路由（如 /service-hall），同样需要 _nav=1，
     // 否则「任何时候访问主页都带框架」这一要求会随菜单调整而失效。
-    if (isDualModePath(homePath) && !query._nav) {
-      query._nav = '1';
+    // 20261112-名单从 dual-mode-routes 换成 standalone-routes（由路由 meta.standalone 派生）：
+    // 根路径重定向发生在路由解析之前，此刻拿不到 route.meta，只能按 path 判定，
+    // 所以全仓只保留这一处 + tab store 的冷启动首页兜底，其余一律直读 meta。
+    if (isStandalonePath(homePath) && !query._nav) {
+      query._nav = '1'; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
     }
     return {
       path: homePath,
@@ -79,7 +82,9 @@ export const ROOT_ROUTE: ManualRoute = {
   name: 'root',
   path: '/',
   // SSO 返回跳到 http://host:9527/?token=... ；字符串 redirect 会丢弃 query，导致子应用收不到 token
-  // @ts-expect-error CustomRoute 类型仅约束是string，Vue Router 支持函数式 redirect
+  // 20261112-删除了这里的 `@ts-expect-error`：这一行当前已不再报类型错误，
+  // 保留指令会被 vue-tsc 判为 TS2578「Unused '@ts-expect-error' directive」。
+  // 若将来 CustomRoute.redirect 收紧回 string 而重新报错，再按原样加回即可。
   redirect: rootRedirect,
   meta: {
     title: 'root',
@@ -274,8 +279,9 @@ const FILEMANAGER_SHARE_ANON_ROUTE: ManualRoute = {
 const WECOM_TRAINING_ROUTE: ManualRoute = {
   name: 'wecom-training',
   path: '/wecom/training',
-  component: 'layout.blank$view.wecom_training',
+  component: 'layout.base$view.wecom_training',
   meta: {
+    standalone: true,
     title: 'wecom_training',
     i18nKey: 'route.wecom_training',
     icon: 'carbon:play',
@@ -366,8 +372,14 @@ const SYSTEM_USER_ROUTE: ManualRoute = {
 const SVC_BASIC_ROUTE: ManualRoute = {
   name: 'svc-basic',
   path: '/svc/basic',
-  component: 'layout.blank$view.basic-settings',
-  meta: { title: '基础设置', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.basic-settings',
+  meta: {
+    standalone: true,
+    title: '基础设置',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 // 20260813-基础设置副本：/svc/basic-copy，供「系统监控」功能卡片新窗口打开。
 // 页面内容与 /svc/basic 一致（basic-settings-copy 视图），完全独立，
@@ -375,8 +387,14 @@ const SVC_BASIC_ROUTE: ManualRoute = {
 const SVC_BASIC_COPY_ROUTE: ManualRoute = {
   name: 'svc-basic-copy',
   path: '/svc/basic-copy',
-  component: 'layout.blank$view.basic-settings-copy',
-  meta: { title: '基础设置', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.basic-settings-copy',
+  meta: {
+    standalone: true,
+    title: '基础设置',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 
 // ============================================================
@@ -388,8 +406,14 @@ const SVC_BASIC_COPY_ROUTE: ManualRoute = {
 const SVC_BACKUP_ROUTE: ManualRoute = {
   name: 'svc-backup',
   path: '/svc/backup',
-  component: 'layout.blank$view.backup',
-  meta: { title: '安全备份', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.backup',
+  meta: {
+    standalone: true,
+    title: '安全备份',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 
 // ============================================================
@@ -401,8 +425,14 @@ const SVC_BACKUP_ROUTE: ManualRoute = {
 const SVC_BIDDING_ROUTE: ManualRoute = {
   name: 'svc-bidding',
   path: '/svc/bidding',
-  component: 'layout.blank$view.bidding',
-  meta: { title: '招标采购交易平台', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.bidding',
+  meta: {
+    standalone: true,
+    title: '招标采购交易平台',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 
 // ============================================================
@@ -424,98 +454,194 @@ const SVC_BIDDING_ROUTE: ManualRoute = {
 const SVC_MONITOR_PERFORMANCE_ROUTE: ManualRoute = {
   name: 'svc-monitor-performance',
   path: '/svc/monitor/performance',
-  component: 'layout.blank$view.system_system_temp_migrate_performance',
-  meta: { title: '系统性能监控与优化管理', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.system_system_temp_migrate_performance',
+  meta: {
+    standalone: true,
+    title: '系统性能监控与优化管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_MONITOR_HEAP_ROUTE: ManualRoute = {
   name: 'svc-monitor-heap',
   path: '/svc/monitor/heap',
-  component: 'layout.blank$view.workflow_monitor_heap',
-  meta: { title: '堆内存监控', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.workflow_monitor_heap',
+  meta: {
+    standalone: true,
+    title: '堆内存监控',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_MONITOR_WEBSOCKET_ROUTE: ManualRoute = {
   name: 'svc-monitor-websocket',
   path: '/svc/monitor/websocket',
-  component: 'layout.blank$view.monitor_monitor_m_websocket',
-  meta: { title: 'WebSocket 连接监控', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.monitor_monitor_m_websocket',
+  meta: {
+    standalone: true,
+    title: 'WebSocket 连接监控',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_MONITOR_REDIS_CONSOLE_ROUTE: ManualRoute = {
   name: 'svc-monitor-redis-console',
   path: '/svc/monitor/redis-console',
-  component: 'layout.blank$view.monitor_monitor_m_redis',
-  meta: { title: 'Redis管理控制台', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.monitor_monitor_m_redis',
+  meta: {
+    standalone: true,
+    title: 'Redis管理控制台',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_MONITOR_REDIS_CACHE_ROUTE: ManualRoute = {
   name: 'svc-monitor-redis-cache',
   path: '/svc/monitor/redis-cache',
-  component: 'layout.blank$view.monitor_monitor_m_cache',
-  meta: { title: 'Redis 缓存监控', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.monitor_monitor_m_cache',
+  meta: {
+    standalone: true,
+    title: 'Redis 缓存监控',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_MONITOR_RESOURCE_LEAK_ROUTE: ManualRoute = {
   name: 'svc-monitor-resource-leak',
   path: '/svc/monitor/resource-leak',
-  component: 'layout.blank$view.workflow_monitor_resource-leak',
-  meta: { title: '资源泄漏检测', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.workflow_monitor_resource-leak',
+  meta: {
+    standalone: true,
+    title: '资源泄漏检测',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_MONITOR_OPERLOG_ROUTE: ManualRoute = {
   name: 'svc-monitor-operlog',
   path: '/svc/monitor/operlog',
-  component: 'layout.blank$view.monitor_monitor_m_operlog',
-  meta: { title: '操作日志', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.monitor_monitor_m_operlog',
+  meta: {
+    standalone: true,
+    title: '操作日志',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_MONITOR_THREAD_ROUTE: ManualRoute = {
   name: 'svc-monitor-thread',
   path: '/svc/monitor/thread',
-  component: 'layout.blank$view.monitor_monitor_m_thread',
-  meta: { title: '线程管理', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.monitor_monitor_m_thread',
+  meta: {
+    standalone: true,
+    title: '线程管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_USER_ROUTE: ManualRoute = {
   name: 'svc-user',
   path: '/svc/user',
-  component: 'layout.blank$view.system_system_temp_migrate_user',
-  meta: { title: '用户管理', constant: true, hideInMenu: true, keepAlive: true }
+  component: 'layout.base$view.system_system_temp_migrate_user',
+  meta: {
+    standalone: true,
+    title: '用户管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
 };
 const SVC_DEPT_ROUTE: ManualRoute = {
   name: 'svc-dept',
   path: '/svc/dept',
-  component: 'layout.blank$view.system_system_temp_migrate_dept',
-  meta: { title: '部门管理', constant: true, hideInMenu: true, keepAlive: true }
+  component: 'layout.base$view.system_system_temp_migrate_dept',
+  meta: {
+    standalone: true,
+    title: '部门管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
 };
 const SVC_ROLE_ROUTE: ManualRoute = {
   name: 'svc-role',
   path: '/svc/role',
-  component: 'layout.blank$view.system_role',
-  meta: { title: '角色管理', constant: true, hideInMenu: true, keepAlive: true }
+  component: 'layout.base$view.system_role',
+  meta: {
+    standalone: true,
+    title: '角色管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
 };
 const SVC_MENU_ROUTE: ManualRoute = {
   name: 'svc-menu',
   path: '/svc/menu',
-  component: 'layout.blank$view.menu-admin_home',
-  meta: { title: '菜单管理', constant: true, hideInMenu: true, keepAlive: true }
+  component: 'layout.base$view.menu-admin_home',
+  meta: {
+    standalone: true,
+    title: '菜单管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
 };
 const SVC_DICT_ROUTE: ManualRoute = {
   name: 'svc-dict',
   path: '/svc/dict',
-  component: 'layout.blank$view.system_system_temp_migrate_dict',
-  meta: { title: '字典管理', constant: true, hideInMenu: true, keepAlive: true }
+  component: 'layout.base$view.system_system_temp_migrate_dict',
+  meta: {
+    standalone: true,
+    title: '字典管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
 };
 const SVC_POST_ROUTE: ManualRoute = {
   name: 'svc-post',
   path: '/svc/post',
-  component: 'layout.blank$view.system_system_temp_migrate_post',
-  meta: { title: '岗位管理', constant: true, hideInMenu: true, keepAlive: true }
+  component: 'layout.base$view.system_system_temp_migrate_post',
+  meta: {
+    standalone: true,
+    title: '岗位管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
 };
 const SVC_CONFIG_ROUTE: ManualRoute = {
   name: 'svc-config',
   path: '/svc/config',
-  component: 'layout.blank$view.system_system_temp_migrate_config',
-  meta: { title: '参数设置', constant: true, hideInMenu: true, keepAlive: true }
+  component: 'layout.base$view.system_system_temp_migrate_config',
+  meta: {
+    standalone: true,
+    title: '参数设置',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
 };
 const SVC_CLASSIFY_ROUTE: ManualRoute = {
   name: 'svc-classify',
   path: '/svc/classify',
-  component: 'layout.blank$view.settings_app-classify',
-  meta: { title: '分类管理', constant: true, hideInMenu: true, keepAlive: true }
+  component: 'layout.base$view.settings_app-classify',
+  meta: {
+    standalone: true,
+    title: '分类管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
 };
 
 // ============================================================
@@ -529,20 +655,38 @@ const SVC_CLASSIFY_ROUTE: ManualRoute = {
 const SVC_APP_ADMIN_ROUTE: ManualRoute = {
   name: 'svc-app-admin',
   path: '/svc/app-admin',
-  component: 'layout.blank$view.app-admin',
-  meta: { title: '应用管理', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.app-admin',
+  meta: {
+    standalone: true,
+    title: '应用管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_WORKFLOW_DEFINITION_ROUTE: ManualRoute = {
   name: 'svc-workflow-definition',
   path: '/svc/workflow/definition',
-  component: 'layout.blank$view.workflow_workflow_definition',
-  meta: { title: '业务管理', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.workflow_workflow_definition',
+  meta: {
+    standalone: true,
+    title: '业务管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_FORMDESIGN_ROUTE: ManualRoute = {
   name: 'svc-formdesign',
   path: '/svc/formdesign',
-  component: 'layout.blank$view.formdesign',
-  meta: { title: '表单管理', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.formdesign',
+  meta: {
+    standalone: true,
+    title: '表单管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 
 // ============================================================
@@ -554,15 +698,26 @@ const SVC_FORMDESIGN_ROUTE: ManualRoute = {
 const SVC_LOGIN_SETTINGS_ROUTE: ManualRoute = {
   name: 'svc-login-settings',
   path: '/svc/login-settings',
-  component: 'layout.blank$view.svc-login-settings',
-  meta: { title: '登录页面设置', constant: true, hideInMenu: true, keepAlive: false }
+  component: 'layout.base$view.svc-login-settings',
+  meta: {
+    standalone: true,
+    title: '登录页面设置',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 const SVC_LOGIN_EDITOR_ROUTE: ManualRoute = {
   name: 'svc-login-editor',
   path: '/svc/login-editor/:templateId',
   component: 'layout.blank$view.svc-login-editor',
   props: true,
-  meta: { title: '登录页面编辑器', constant: true, hideInMenu: true, keepAlive: false }
+  meta: {
+    title: '登录页面编辑器',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
 };
 
 // ============================================================
@@ -728,8 +883,9 @@ const DESIGN_PREVIEW_ID_ROUTE: ManualRoute = {
 const FILE_PREVIEW_ROUTE: ManualRoute = {
   name: 'file-preview',
   path: '/file-preview',
-  component: 'layout.blank$view.file_preview',
+  component: 'layout.base$view.file_preview',
   meta: {
+    standalone: true,
     title: '文件预览',
     icon: 'lucide:eye',
     constant: true,
@@ -745,8 +901,9 @@ const FILE_PREVIEW_ROUTE: ManualRoute = {
 const WORKFLOW_BUSINESS_TABLE_ROUTE: ManualRoute = {
   name: 'workflow-business-table',
   path: '/workflow/business-table/:modelId',
-  component: 'layout.blank$view.workflow_business-table',
+  component: 'layout.base$view.workflow_business-table',
   meta: {
+    standalone: true,
     title: '业务表格',
     icon: 'lucide:table',
     constant: true,
@@ -820,13 +977,21 @@ const builtinRoutes: ManualRoute[] = [
     name: 'legacy-info-special-detail',
     path: '/infoSpecialDetail',
     redirect: '/info/special',
-    meta: { title: 'legacy-info-special-detail', constant: true, hideInMenu: true }
+    meta: {
+      title: 'legacy-info-special-detail',
+      constant: true,
+      hideInMenu: true
+    }
   },
   {
     name: 'legacy-twoinfo-special-detail',
     path: '/twoinfoSpecialDetail',
     redirect: '/info/special',
-    meta: { title: 'legacy-twoinfo-special-detail', constant: true, hideInMenu: true }
+    meta: {
+      title: 'legacy-twoinfo-special-detail',
+      constant: true,
+      hideInMenu: true
+    }
   },
   NOT_FOUND_ROUTE,
   NO_PERMISSION_ROUTE

@@ -8,8 +8,8 @@
  *      · 其余业务页面同样注入 16px 边距，保证直接访问与框架访问视觉一致
  *
  * 本名单由 blank-layout 与 base-layout 共用，新增全屏设计页时只需在此追加前缀。
- * 注意：双模式独立访问页（门户/大厅/表单市场等，见 dual-mode-routes.ts）由
- * DUAL_MODE_ROUTE_NAMES 单独判断，无需重复加入本名单。
+ * 注意：独立访问页（门户/大厅/表单市场等，路由 meta.standalone）由 base-layout 的
+ * fullscreenShowPadding 单独判断，无需重复加入本名单。
  */
 export const FULLSCREEN_NO_PADDING_PREFIXES = [
   '/workflow/workflow/hall-config', // 使用帮助配置 + 预览（复刻大厅详情页，内容需铺满页面宽度）

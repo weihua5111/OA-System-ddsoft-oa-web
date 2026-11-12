@@ -74,8 +74,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'icon-generator',
     path: '/icon-generator',
-    component: 'layout.blank$view.icon-generator',
+    component: 'layout.base$view.icon-generator',
     meta: {
+      standalone: true,
       title: '图标生成器',
       i18nKey: 'route.icon-generator',
       icon: 'lucide:shapes',
@@ -84,13 +85,15 @@ const customRoutes: ManualRoute[] = [
     }
   },
   // ============================================================
-  // 帮文库（C 端文档分享平台，独立 blank layout 免 OA 框架）
+  // 帮文库（C 端文档分享平台）：20261112 起用 layout.base + meta.standalone ——
+  // 默认全屏无 OA 框架（观感与原 blank 一致），但菜单里配【tab标签页】能直接进标签栏
   // ============================================================
   {
     name: 'help-docs',
     path: '/help-docs',
-    component: 'layout.blank$view.help-docs',
+    component: 'layout.base$view.help-docs',
     meta: {
+      standalone: true,
       title: '帮文库',
       i18nKey: 'route.help-docs',
       icon: 'lucide:library',
@@ -102,8 +105,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'help-docs_category',
     path: '/help-docs/category/:id',
-    component: 'layout.blank$view.help-docs_category',
+    component: 'layout.base$view.help-docs_category',
     meta: {
+      standalone: true,
       title: '帮文库分类',
       i18nKey: 'route.help-docs_category',
       constant: true,
@@ -113,8 +117,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'help-docs_doc',
     path: '/help-docs/doc/:id',
-    component: 'layout.blank$view.help-docs_doc',
+    component: 'layout.base$view.help-docs_doc',
     meta: {
+      standalone: true,
       title: '帮文库文档',
       i18nKey: 'route.help-docs_doc',
       constant: true,
@@ -131,6 +136,7 @@ const customRoutes: ManualRoute[] = [
     path: '/customer-portal',
     component: 'layout.base$view.customer-portal',
     meta: {
+      standalone: true,
       title: '客户服务与合作工作台',
       i18nKey: 'route.customer-portal',
       icon: 'mdi:handshake',
@@ -149,6 +155,7 @@ const customRoutes: ManualRoute[] = [
     path: '/service-hall',
     component: 'layout.base$view.service-hall',
     meta: {
+      standalone: true,
       title: '客户网上办事大厅',
       i18nKey: 'route.service-hall',
       icon: 'mdi:handshake',
@@ -167,6 +174,7 @@ const customRoutes: ManualRoute[] = [
     path: '/service-center',
     component: 'layout.base$view.service-center',
     meta: {
+      standalone: true,
       title: '服务事项中心',
       i18nKey: 'route.service-center',
       icon: 'mdi:apps',
@@ -185,6 +193,7 @@ const customRoutes: ManualRoute[] = [
     path: '/service-items',
     component: 'layout.base$view.service-items',
     meta: {
+      standalone: true,
       title: '服务事项',
       i18nKey: 'route.service-items',
       icon: 'mdi:clipboard-list-outline',
@@ -203,12 +212,46 @@ const customRoutes: ManualRoute[] = [
     path: '/affair-progress',
     component: 'layout.base$view.affair-progress',
     meta: {
+      standalone: true,
       title: '办件进度',
       i18nKey: 'route.affair-progress',
       icon: 'mdi:progress-clock',
       order: 56,
       constant: true
     }
+  },
+  // ============================================================
+  // 表单市场（20261112-chenweihua：从生成路由改为手写登记，只为多一个 meta.standalone）
+  //
+  // 背景：这条路由原先只存在于 elegant-router 生成的 `elegant/routes.ts` 里，
+  // 生成器只写 title/i18nKey，无法携带 meta.standalone；而旧的
+  // `constants/dual-mode-routes.ts` 手工名单已废弃，独立访问页的判据统一为
+  // 「直读路由 meta」，所以必须把手写版本放进 customRoutes 并在
+  // CUSTOM_ROUTE_OVERRIDE_PREFIXES 里排除生成版（同 /rili-calendar、/database 的做法）。
+  //
+  // 名称与路径与生成版**完全一致**（父 form-market + 子 form-market_form-market），
+  // 因此按 name 跳转、按 path 解析、后端菜单里的 routePath 都不受影响。
+  // ============================================================
+  {
+    name: 'form-market',
+    path: '/form-market',
+    component: 'layout.base',
+    meta: {
+      title: 'form-market',
+      i18nKey: 'route.form-market'
+    },
+    children: [
+      {
+        name: 'form-market_form-market',
+        path: '/form-market/form-market',
+        component: 'view.form-market_form-market',
+        meta: {
+          standalone: true,
+          title: '表单市场',
+          i18nKey: 'route.form-market_form-market'
+        }
+      }
+    ]
   },
   // ============================================================
   // Studio 综合设计工具（20260916-新增）
@@ -453,8 +496,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'wecom',
     path: '/wecom',
-    component: 'layout.blank$view.wecom',
+    component: 'layout.base$view.wecom',
     meta: {
+      standalone: true,
       title: 'wecom',
       i18nKey: 'route.wecom',
       icon: 'ant-design:wechat-outlined',
@@ -466,6 +510,7 @@ const customRoutes: ManualRoute[] = [
     path: '/wecom/workbench',
     component: 'layout.base$view.wecom_workbench',
     meta: {
+      standalone: true,
       title: 'wecom_workbench',
       i18nKey: 'route.wecom_workbench',
       icon: 'ant-design:appstore-outlined',
@@ -484,8 +529,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'wecom-apps',
     path: '/wecom/apps',
-    component: 'layout.blank$view.wecom',
+    component: 'layout.base$view.wecom',
     meta: {
+      standalone: true,
       title: '应用',
       icon: 'ant-design:appstore-outlined',
       hideInMenu: true,
@@ -503,10 +549,11 @@ const customRoutes: ManualRoute[] = [
   // 因此 /wecom 照旧是「导航 + 内容区」，/wecom/chat 打开就是整屏聊天。
   // sessionId 深链、敏感词过滤、会话初始化等逻辑全部白捡，两个地址行为天然一致。
   //
-  // 布局必须是 layout.base（与 /wecom 的 blank 不同，这是「打开方式」决定的）：
+  // 布局必须是 layout.base（这是「打开方式」决定的，/wecom 也已同步迁成 base + standalone）：
   // 菜单里这条要选【tab标签页】，而 layout.blank 压根没有顶部标签栏 —— 配了 tab 也只会整页全屏，
   // 这正是 scripts/check-blank-layout.mjs 规则 2「双模式页面必须用 base」拦的那种情况。
-  // 配合 constants/dual-mode-routes.ts 的登记（缺登记会多出后台左侧菜单，聊天区被挤窄）：
+  // 配合 meta.standalone 的声明（20261112 前的 constants/dual-mode-routes.ts 名单已废弃；
+  // 缺声明会多出后台左侧菜单，聊天区被挤窄）：
   //   · 菜单点击（当前窗口 / tab标签页）→ 自动补 _nav=1 → 完整框架 + 顶部标签栏；
   //   · 地址栏直连 / 外链 / 新窗口（无 _nav）→ 仍全屏只有聊天，与 /wecom 观感一致。
   // 两条分支都是同一个 view.wecom，数据与初始化不会分家。
@@ -518,6 +565,7 @@ const customRoutes: ManualRoute[] = [
     path: '/wecom/chat',
     component: 'layout.base$view.wecom',
     meta: {
+      standalone: true,
       title: '消息',
       icon: 'ant-design:message-outlined',
       hideInMenu: true,
@@ -533,7 +581,7 @@ const customRoutes: ManualRoute[] = [
   // 与 /wecom/apps 并存，互不影响。
   // 布局用 layout.base 而非 layout.blank：菜单里「办公管理」配的是 tab标签页，
   //   只有 base 布局才有顶部标签栏；blank 布局无论打开方式配什么都不可能出现标签栏。
-  //   地址栏直接访问 / 页内跳转仍保持全屏（dual-mode-routes.ts 已登记本页）。
+  //   地址栏直接访问 / 页内跳转仍保持全屏（本页 meta.standalone = true）。
   // 同样豁免框架 16px 内边距，画布留白由页面自己给。
   // ============================================================
   {
@@ -541,6 +589,7 @@ const customRoutes: ManualRoute[] = [
     path: '/wecom/apps-standalone',
     component: 'layout.base$view.wecom_apps_standalone',
     meta: {
+      standalone: true,
       // 20261109-chenweihua：页签名改为「业务管理」
       title: '业务管理',
       icon: 'ant-design:appstore-outlined',
@@ -552,8 +601,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'wecom-edit',
     path: '/wecom/edit',
-    component: 'layout.blank$view.wecom_edit',
+    component: 'layout.base$view.wecom_edit',
     meta: {
+      standalone: true,
       title: 'wecom_edit',
       i18nKey: 'route.wecom_edit',
       icon: 'ant-design:setting-outlined',
@@ -589,6 +639,7 @@ const customRoutes: ManualRoute[] = [
     path: '/workflow/workflow/hall-config/preview',
     component: 'layout.base$view.workflow_workflow_hall-config_preview',
     meta: {
+      standalone: true,
       title: '使用帮助预览',
       icon: 'material-symbols:preview',
       hideInMenu: true,
@@ -600,9 +651,11 @@ const customRoutes: ManualRoute[] = [
     name: 'wecom-hall',
     path: '/wecom/hall/:section(home|home-content|personal|mine)?',
     // 20261101-改为框架布局：菜单【tab标签页】要求大厅必须能在顶部多页签标签栏中打开。
-    // 直接访问/大厅内跳转由 dual-mode-routes.ts 的全屏名单兜底，外部用户观感不变。
+    // 20261112-standalone：直接访问/大厅内跳转仍全屏（原先靠 constants/dual-mode-routes.ts
+    // 的名字名单兜底，名单已废弃，改由路由 meta 声明），外部用户观感不变。
     component: 'layout.base$view.wecom_hall',
     meta: {
+      standalone: true,
       title: 'wecom_hall',
       i18nKey: 'route.wecom_hall',
       icon: 'ant-design:bank-outlined',
@@ -614,8 +667,10 @@ const customRoutes: ManualRoute[] = [
     name: 'wecom-hall-id',
     path: '/wecom/hall/:id(\\d+)/:section(home|home-content|personal|mine)?',
     // 20261101-同上：实例页也走框架布局，才能作为标签页打开（直接访问仍然全屏）。
+    // 20261112-实例页路径含动态段（/wecom/hall/:id），路径匹配不到，只能靠 meta 声明独立访问。
     component: 'layout.base$view.wecom_hall_id',
     meta: {
+      standalone: true,
       title: 'wecom_hall',
       i18nKey: 'route.wecom_hall',
       icon: 'ant-design:bank-outlined',
@@ -626,8 +681,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'wecom-services',
     path: '/wecom/services',
-    component: 'layout.blank$view.wecom_services',
+    component: 'layout.base$view.wecom_services',
     meta: {
+      standalone: true,
       title: 'wecom_services',
       i18nKey: 'route.wecom_services',
       icon: 'ant-design:appstore-outlined',
@@ -639,7 +695,7 @@ const customRoutes: ManualRoute[] = [
   // 20261109-chenweihua：服务页后台配置独立路由。
   // 布局用 layout.base 而非 layout.blank：菜单里「后台服务配置」配的是 tab标签页，
   //   只有 base 布局才有顶部标签栏；blank 布局下打开方式怎么配都不会出现标签栏。
-  //   地址栏直接访问 / 页内跳转仍保持全屏（dual-mode-routes.ts 已登记本页）。
+  //   地址栏直接访问 / 页内跳转仍保持全屏（本页 meta.standalone = true）。
   // view key 只在 extended-views.ts 登记，不写 i18nKey，
   // 避免生成器把这张后台配置页当成普通业务页塞进侧边栏。
   // ============================================================
@@ -648,6 +704,7 @@ const customRoutes: ManualRoute[] = [
     path: '/wecom/services-config',
     component: 'layout.base$view.wecom_services_config',
     meta: {
+      standalone: true,
       title: '服务页配置',
       hideInMenu: true,
       keepAlive: false,
@@ -1348,8 +1405,9 @@ const customRoutes: ManualRoute[] = [
     // 轮播管理统一使用 BlankLayout；菜单管理配置新窗口时仍打开同一个 URL。
     name: 'portal_carousel_blank',
     path: '/portal/portal/carousel',
-    component: 'layout.blank$view.portal_portal_carousel',
+    component: 'layout.base$view.portal_portal_carousel',
     meta: {
+      standalone: true,
       title: '轮播管理',
       constant: true,
       hideInMenu: true
@@ -1366,8 +1424,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'rili-calendar',
     path: '/rili-calendar',
-    component: 'layout.blank$view.rili-calendar',
+    component: 'layout.base$view.rili-calendar',
     meta: {
+      standalone: true,
       title: '日程管理',
       constant: true,
       hideInMenu: true
@@ -1375,7 +1434,7 @@ const customRoutes: ManualRoute[] = [
   },
   // ============================================================
   // 20260817-WorkAi 企业级办公 Agent 平台
-  //   双模式路由：layout.base + DUAL_MODE_ROUTES 名单全屏判断。
+  //   独立访问页：layout.base + meta.standalone（判据在 base-layout，20261112 起不再查手工名单）。
   //   菜单带 _nav=1（当前窗口/tab标签页）→ 完整框架；直接 URL 访问 → 全屏独立页面。
   // ============================================================
   {
@@ -1383,6 +1442,7 @@ const customRoutes: ManualRoute[] = [
     path: '/workai',
     component: 'layout.base$view.workbuddy',
     meta: {
+      standalone: true,
       title: 'WorkAi 智能办公助手',
       i18nKey: 'route.workai',
       icon: 'i-ion:chatbubbles-outline',
@@ -1738,25 +1798,41 @@ const customRoutes: ManualRoute[] = [
         name: 'okr_dashboard',
         path: '/okr/dashboard',
         component: 'view.okr-dashboard',
-        meta: { title: 'OKR 总览看板', i18nKey: 'route.okr-dashboard', icon: 'lucide:layout-dashboard' }
+        meta: {
+          title: 'OKR 总览看板',
+          i18nKey: 'route.okr-dashboard',
+          icon: 'lucide:layout-dashboard'
+        }
       },
       {
         name: 'okr_cycle',
         path: '/okr/cycle',
         component: 'view.okr-cycle',
-        meta: { title: '周期管理', i18nKey: 'route.okr-cycle', icon: 'lucide:calendar-range' }
+        meta: {
+          title: '周期管理',
+          i18nKey: 'route.okr-cycle',
+          icon: 'lucide:calendar-range'
+        }
       },
       {
         name: 'okr_objective',
         path: '/okr/objective',
         component: 'view.okr-objective',
-        meta: { title: '目标管理', i18nKey: 'route.okr-objective', icon: 'lucide:goal' }
+        meta: {
+          title: '目标管理',
+          i18nKey: 'route.okr-objective',
+          icon: 'lucide:goal'
+        }
       },
       {
         name: 'okr_objective_detail',
         path: '/okr/objective/detail',
         component: 'view.okr-objective-detail',
-        meta: { title: '目标详情', i18nKey: 'route.okr-objective-detail', icon: 'lucide:goal' }
+        meta: {
+          title: '目标详情',
+          i18nKey: 'route.okr-objective-detail',
+          icon: 'lucide:goal'
+        }
       },
       // 20261110-chenweihua：OKR 关系图谱（周期/父目标/子目标/目标/KR/任务/项目一张连线图看清）。
       // 入口在目标详情页「关系图谱」按钮；不挂菜单（hideInMenu），只按 id 直达。
@@ -1786,55 +1862,91 @@ const customRoutes: ManualRoute[] = [
         name: 'okr_key_result',
         path: '/okr/key-result',
         component: 'view.okr-key-result',
-        meta: { title: '关键结果', i18nKey: 'route.okr-key-result', icon: 'lucide:list-checks' }
+        meta: {
+          title: '关键结果',
+          i18nKey: 'route.okr-key-result',
+          icon: 'lucide:list-checks'
+        }
       },
       {
         name: 'okr_key_result_detail',
         path: '/okr/key-result/detail',
         component: 'view.okr-key-result-detail',
-        meta: { title: 'KR 详情', i18nKey: 'route.okr-key-result-detail', icon: 'lucide:list-checks' }
+        meta: {
+          title: 'KR 详情',
+          i18nKey: 'route.okr-key-result-detail',
+          icon: 'lucide:list-checks'
+        }
       },
       {
         name: 'okr_checkin',
         path: '/okr/checkin',
         component: 'view.okr-checkin',
-        meta: { title: '进度跟踪', i18nKey: 'route.okr-checkin', icon: 'lucide:pen-line' }
+        meta: {
+          title: '进度跟踪',
+          i18nKey: 'route.okr-checkin',
+          icon: 'lucide:pen-line'
+        }
       },
       {
         name: 'okr_checkin_calendar',
         path: '/okr/checkin/calendar',
         component: 'view.okr-checkin-calendar',
-        meta: { title: '打卡日历', i18nKey: 'route.okr-checkin-calendar', icon: 'lucide:calendar-days' }
+        meta: {
+          title: '打卡日历',
+          i18nKey: 'route.okr-checkin-calendar',
+          icon: 'lucide:calendar-days'
+        }
       },
       {
         name: 'okr_review',
         path: '/okr/review',
         component: 'view.okr-review',
-        meta: { title: '复盘沉淀', i18nKey: 'route.okr-review', icon: 'lucide:book-open-check' }
+        meta: {
+          title: '复盘沉淀',
+          i18nKey: 'route.okr-review',
+          icon: 'lucide:book-open-check'
+        }
       },
       {
         name: 'okr_score',
         path: '/okr/score',
         component: 'view.okr-score',
-        meta: { title: '评分结算', i18nKey: 'route.okr-score', icon: 'lucide:scale' }
+        meta: {
+          title: '评分结算',
+          i18nKey: 'route.okr-score',
+          icon: 'lucide:scale'
+        }
       },
       {
         name: 'okr_change',
         path: '/okr/change',
         component: 'view.okr-change',
-        meta: { title: '变更记录', i18nKey: 'route.okr-change', icon: 'lucide:history' }
+        meta: {
+          title: '变更记录',
+          i18nKey: 'route.okr-change',
+          icon: 'lucide:history'
+        }
       },
       {
         name: 'okr_risk',
         path: '/okr/risk',
         component: 'view.okr-risk',
-        meta: { title: '风险看板', i18nKey: 'route.okr-risk', icon: 'lucide:triangle-alert' }
+        meta: {
+          title: '风险看板',
+          i18nKey: 'route.okr-risk',
+          icon: 'lucide:triangle-alert'
+        }
       },
       {
         name: 'okr_stat',
         path: '/okr/stat',
         component: 'view.okr-stat',
-        meta: { title: '统计可视化', i18nKey: 'route.okr-stat', icon: 'lucide:chart-radar' }
+        meta: {
+          title: '统计可视化',
+          i18nKey: 'route.okr-stat',
+          icon: 'lucide:chart-radar'
+        }
       }
     ]
   },
@@ -2221,7 +2333,10 @@ const customRoutes: ManualRoute[] = [
  * 说明：返回数组中的路由对象本就是模块级常量（customRoutes / generatedRoutes）引用，
  *       各调用方只读容器数组、不修改数组本身，缓存是安全的。
  */
-let cachedStaticRoutes: { constantRoutes: AnyElegantRoute[]; authRoutes: AnyElegantRoute[] } | null = null;
+let cachedStaticRoutes: {
+  constantRoutes: AnyElegantRoute[];
+  authRoutes: AnyElegantRoute[];
+} | null = null;
 
 /**
  * 🔴 20261010-chenweihua：这些前缀的路由族已在 customRoutes 里**手工注册了带constant: true 的完整版**。
@@ -2252,14 +2367,18 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 手写版在 dynamicConstantRoutes 中注册（hideInMenu + 同一路径），故前缀整体排掉生成版。
   // 前缀匹配同时覆盖 hall-config 与其子路由 hall-config_preview。
   'workflow_workflow_hall-config',
-  // 20261112-chenweihua：帮文库。elegant-router 按 views/help-docs/ 目录生成的同名路由是
-  // `layout.base$view.help-docs`（带 OA 左侧菜单 + 顶部标签栏 + 页脚），而手写版是
-  // `layout.blank$view.help-docs`（文库自带顶栏/搜索/分类导航，设计上就是整屏独立站点）。
-  // 生成版不带 constant → 落进 authRoutes，登录后按同名覆盖掉手写版，于是文库真的被套进了框架：
-  // 框架内容区自带 overflow 滚动容器，与页面自身的整页滚动叠加，下拉时左侧栏与内容之间露出空白带。
-  // 排掉生成版后手写 blank 生效；分类页/文档页（help-docs_category / help-docs_doc）是扁平文件，
+  // 20261112-chenweihua：帮文库。手写版（customRoutes 里那一条）带 constant / hideInMenu /
+  // meta.standalone，而 elegant-router 按 views/help-docs/ 目录生成的同名路由只有 title/i18nKey。
+  // 生成版不带 constant → 落进 authRoutes，登录后按同名覆盖掉手写版，于是 standalone 声明丢失：
+  // 文库自带顶栏/搜索/分类导航，却被套进 OA 框架（框架内容区自带 overflow 滚动容器，
+  // 与页面自身的整页滚动叠加，下拉时左侧栏与内容之间露出空白带）。
+  // 排掉生成版后手写版生效；分类页/文档页（help-docs_category / help-docs_doc）是扁平文件，
   // 生成器压根没产出，只有手写版，故这里只需按名排掉顶层那一条。
-  'help-docs'
+  'help-docs',
+  // 20261112-chenweihua：表单市场。生成版只带 title/i18nKey，装不下 meta.standalone，
+  // 而独立访问页的判据已统一为「直读路由 meta」（旧的 constants/dual-mode-routes.ts 名单废弃），
+  // 所以按名排掉生成版，由 customRoutes 里那份同名同路径的手写副本接管（详见该处注释）。
+  'form-market'
 ] as const;
 
 /**
@@ -2898,31 +3017,51 @@ const crmRoutes: AnyElegantRoute[] = [
             name: 'crms_request_detail_leave',
             path: '/crms/request/detail/leave',
             component: 'view.crms-request-detail',
-            meta: { title: '请假申请详情', applyKind: 'leave', hideInMenu: true }
+            meta: {
+              title: '请假申请详情',
+              applyKind: 'leave',
+              hideInMenu: true
+            }
           },
           {
             name: 'crms_request_detail_travel',
             path: '/crms/request/detail/travel',
             component: 'view.crms-request-detail',
-            meta: { title: '出差申请详情', applyKind: 'travel', hideInMenu: true }
+            meta: {
+              title: '出差申请详情',
+              applyKind: 'travel',
+              hideInMenu: true
+            }
           },
           {
             name: 'crms_request_detail_loan',
             path: '/crms/request/detail/loan',
             component: 'view.crms-request-detail',
-            meta: { title: '借款申请详情', applyKind: 'loan', hideInMenu: true }
+            meta: {
+              title: '借款申请详情',
+              applyKind: 'loan',
+              hideInMenu: true
+            }
           },
           {
             name: 'crms_request_detail_instruct',
             path: '/crms/request/detail/instruct',
             component: 'view.crms-request-detail',
-            meta: { title: '工作请示详情', applyKind: 'instruct', hideInMenu: true }
+            meta: {
+              title: '工作请示详情',
+              applyKind: 'instruct',
+              hideInMenu: true
+            }
           },
           {
             name: 'crms_request_detail_visit',
             path: '/crms/request/detail/visit',
             component: 'view.crms-request-detail',
-            meta: { title: '客户拜访详情', applyKind: 'visit', hideInMenu: true }
+            meta: {
+              title: '客户拜访详情',
+              applyKind: 'visit',
+              hideInMenu: true
+            }
           }
         ]
       },
@@ -2993,7 +3132,11 @@ const crmRoutes: AnyElegantRoute[] = [
             //   因为 filterDoubleCrmRoutes() 会过滤掉所有 name 以 crm 开头的生成路由，只能手写在这里。
             name: 'crms_stat_report',
             path: '/crms/stat/report',
-            meta: { title: '统计报表', icon: 'lucide:file-bar-chart-2', order: 12 },
+            meta: {
+              title: '统计报表',
+              icon: 'lucide:file-bar-chart-2',
+              order: 12
+            },
             children: [
               {
                 name: 'crms_stat_report_lead-record',
@@ -3401,7 +3544,12 @@ export function createStaticRoutes() {
     return routes
       .filter(route => !GENERATED_ROUTE_OVERRIDE_NAMES.has(route.name?.toString() || ''))
       .map(route =>
-        route.children?.length ? { ...route, children: filterGeneratedOverrideRoutes(route.children) } : route
+        route.children?.length
+          ? {
+              ...route,
+              children: filterGeneratedOverrideRoutes(route.children)
+            }
+          : route
       );
   }
 
@@ -5363,7 +5511,9 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
   {
     name: 'route_alias_info_article_detail',
     path: '/info/article/detail/:id',
-    redirect: (to: RouteLocationNormalized) => ({ path: `/info/news/detail/${to.params.id}` }),
+    redirect: (to: RouteLocationNormalized) => ({
+      path: `/info/news/detail/${to.params.id}`
+    }),
     meta: {
       title: '文章详情别名',
       constant: true,
@@ -5383,7 +5533,10 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
   {
     name: 'route_alias_info_article_editor_id',
     path: '/info/article/editor/:id',
-    redirect: (to: RouteLocationNormalized) => ({ path: '/info/news/publish', query: { id: to.params.id } }),
+    redirect: (to: RouteLocationNormalized) => ({
+      path: '/info/news/publish',
+      query: { id: to.params.id }
+    }),
     meta: {
       title: '编辑文章别名',
       constant: true,

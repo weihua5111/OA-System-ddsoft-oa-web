@@ -1,6 +1,6 @@
 import type { Router } from 'vue-router';
 import type { LastLevelRouteKey, RouteKey, RouteMap } from '@elegant-router/types';
-import { DUAL_MODE_ROUTE_NAMES, isDualModePath } from '@/constants/dual-mode-routes';
+import { isStandalonePath } from '@/constants/standalone-routes';
 import { $t } from '@/locales';
 import { getRoutePath } from '@/router/elegant/transform';
 
@@ -135,8 +135,9 @@ export function getDefaultHomeTab(router: Router, homeRouteName: LastLevelRouteK
     const tab = getTabByRoute(homeRoute);
     // 20260828-双模式路由（如工作台）的 homeTab 初始 fullPath 需要附加 _nav=1，
     // 确保首次点击首页标签时也带导航标记，显示完整框架布局而非全屏
-    if (DUAL_MODE_ROUTE_NAMES.has(String(homeRoute.name)) && homeRoutePath) {
-      tab.fullPath = `${homeRoutePath}?_nav=1`;
+    // 20261112-判据从手工名单改为直读路由声明（这里已拿到路由记录，无需 path 兜底）
+    if (homeRoute.meta?.standalone === true && homeRoutePath) {
+      tab.fullPath = `${homeRoutePath}?_nav=1`; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
     }
     return tab;
   }
@@ -144,11 +145,12 @@ export function getDefaultHomeTab(router: Router, homeRouteName: LastLevelRouteK
   // fallback: 找不到路由时以路径或名称作为标签
   const i18nLabel = isPath ? '' : $t(`route.${homeRouteName}`);
 
-  // 20261012-兜底分支也要带 _nav=1：initConstantRoute 阶段 home 双模式路由
+  // 20261012-兜底分支也要带 _nav=1：initConstantRoute 阶段 home 独立访问页
   // （如工作台，非 constant 路由）尚未注册，会走到这里。若 fullPath 是裸路径，
   // 这个窗口内点击首页标签就会落到全屏（无菜单/侧栏/页签）。
+  // 20261112-这里拿不到 route.meta，只能用派生名单按 path 判定（全仓仅两处需要，见 standalone-routes.ts 头注释）。
   // id 保持路径本身不变（与 getTabIdByRoute 的非 multiTab 取值对齐）。
-  const fallbackFullPath = homeRoutePath && isDualModePath(homeRoutePath) ? `${homeRoutePath}?_nav=1` : homeRoutePath;
+  const fallbackFullPath = homeRoutePath && isStandalonePath(homeRoutePath) ? `${homeRoutePath}?_nav=1` : homeRoutePath;
 
   const homeTab: App.Global.Tab = {
     id: homeRoutePath || homeRouteName,
