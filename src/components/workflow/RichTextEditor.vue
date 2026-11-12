@@ -1158,4 +1158,117 @@ defineExpose({
   color: var(--rte-text-muted);
   font-style: italic;
 }
+
+/* ==========================================================================
+   20261112-chenweihua：深色主题（<html class="dark">）适配。
+   本组件自绘的编辑器外壳原本是整套浅色专用字面量（白底、#fafafa 工具条、
+   #e0e0e0/#e3e6eb 描边、#333 正文、#b4d5fe 选中底、#fff3a3 高亮底…），
+   在深色主题下会出现"黑页面里一块白板 + 白板上的灰字"，/wecom/services-config
+   的「服务支持-录入文本」首当其冲。
+   口径与 wecom-workbench.vue 保持一致：优先走 --surface-bg-color/--fill-2/--fill-3/
+   --line-color/--text-*/--warn-soft-strong 这套 global.css 双份定义的令牌。
+   亮色字面量一律不动，只加 html.dark 覆盖，浅色主题零视觉回归。
+   （scoped 下写 html.dark .xxx 合法：Vue 只把 data-v-xxx 附加到最后一段复合选择器；
+     切勿写成 :global(html.dark)，那会被编译成裸 html.dark 把样式挂到 <html> 上。）
+   ========================================================================== */
+
+/* 20261112-chenweihua：先改组件自有语义色，凡是通过 var(--rte-*) 取色的规则
+   （工具条底、下拉面板激活底、引用块边线、表头底、表格描边、占位文字）一次全跟着变深。 */
+html.dark .rich-text-editor {
+  /* 描边：与全局 --line-color 同值，表格网格太淡会看不出单元格，故 strong 档再提一档 */
+  --rte-border-color: var(--line-color);
+  --rte-border-strong: rgba(255, 255, 255, 0.2);
+  /* 表面：编辑器与所在卡片同色（暗色 44,44,46），工具条/表头比它亮一档 */
+  --rte-surface: var(--surface-bg-color);
+  --rte-surface-muted: var(--fill-2);
+  --rte-active-bg: var(--fill-3);
+  --rte-text-muted: var(--text-3);
+  /* 外壳描边是写死的 #e0e0e0，这里换成令牌；底色已由上面的 --rte-surface 跟随 */
+  border-color: var(--rte-border-color);
+}
+
+/* 20261112-chenweihua：只读态原写死浅灰 #f5f5f5，深色下会是一块刺眼浅底 */
+html.dark .rich-text-editor.readonly {
+  background: var(--fill-2);
+}
+
+/* 20261112-chenweihua：工具栏下拉面板写死白底 + 浅描边 + 浅色调阴影 */
+html.dark .toolbar-menu {
+  border-color: var(--rte-border-color);
+  background: var(--rte-surface);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 55%);
+}
+
+/* 20261112-chenweihua：下拉项文字写死 #333，深色下与深底同色不可读 */
+html.dark .toolbar-menu-row {
+  color: var(--text-1);
+}
+
+/* 20261112-chenweihua：hover 原写死 #f2f4f7（近白），深色下改比面板亮一档的 --fill-2 */
+html.dark .toolbar-menu-row:hover {
+  background: var(--fill-2);
+}
+
+/*
+ * 20261112-chenweihua：选中行必须排在 hover 之后。
+ * html.dark 前缀已抬高权重，若顺序颠倒，深色下"选中且悬停"的行会被 hover 底色盖掉选中底色，
+ * 这里让 is-active 与 hover 同权重但靠后，保住选中反馈。
+ */
+html.dark .toolbar-menu-row.is-active {
+  background: var(--rte-active-bg);
+  color: var(--rte-primary);
+}
+
+/* 20261112-chenweihua：分隔线原写死 #eceff3，深色下改用全局描边令牌 */
+html.dark .toolbar-menu-separator {
+  background: var(--rte-border-color);
+}
+
+/* 20261112-chenweihua：色板小方块与原生取色器写死浅描边 #d5dbe3；
+   方块本身是用户选的色值（不动），只提亮描边让深色下能看出边界 */
+html.dark .toolbar-color-swatch,
+html.dark .toolbar-color-custom input[type='color'] {
+  border-color: var(--rte-border-strong);
+}
+
+/* 20261112-chenweihua：「自定义」标签文字写死 #666，深色下走二级文字令牌 */
+html.dark .toolbar-color-custom {
+  color: var(--text-2);
+}
+
+/* 20261112-chenweihua：正文编辑区写死白底 + #333 文字，是深色下最明显的一块白板 */
+html.dark .editor-content :deep(.tiptap) {
+  background: var(--rte-surface);
+  color: var(--text-1);
+}
+
+/* 20261112-chenweihua：空内容占位符写死 #999，深色下压到最弱一档文字层级 */
+html.dark .editor-content :deep(.tiptap p.is-editor-empty:first-child::before) {
+  color: var(--text-4);
+}
+
+/* 20261112-chenweihua：选中文字底色写死浅蓝 #b4d5fe，深色配浅色文字会糊，
+   改主题色半透明底，文字颜色继续交给被选内容自己的色值 */
+html.dark .editor-content :deep(.tiptap::selection),
+html.dark .editor-content :deep(.tiptap *::selection) {
+  background: rgb(var(--primary-color, 22 119 255) / 0.45);
+  color: inherit;
+}
+
+/*
+ * 20261112-chenweihua：高亮 <mark> 原写死浅黄 #fff3a3 !important，深色下浅色文字压浅黄底不可读。
+ * 底色走 --warn-soft-strong（暗 rgb(78,63,32)）。
+ * 必须同时命中 .tiptap mark[data-color] 且同样带 !important：亮色那条带 [data-color] 属性选择器、
+ * 权重更高，只写 .tiptap mark 会被它盖住。
+ */
+html.dark .editor-content :deep(.tiptap mark[data-color]),
+html.dark .editor-content :deep(.tiptap mark) {
+  background-color: var(--warn-soft-strong) !important;
+}
+
+/* 20261112-chenweihua：代码块 / 行内代码写死浅灰 #f5f5f5，深色下用 --fill-2 比正文底亮一档 */
+html.dark .editor-content :deep(.tiptap pre),
+html.dark .editor-content :deep(.tiptap code) {
+  background: var(--fill-2);
+}
 </style>
