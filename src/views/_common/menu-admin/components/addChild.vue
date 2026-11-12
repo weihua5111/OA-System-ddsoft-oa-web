@@ -38,6 +38,9 @@ import type { MenuNode, MenuType } from '@/service/api/system/menu-admin';
 // 20260816-陈伟华-统一附件上传：结构图片/选中图标改用统一附件上传向导上传（见 docs/20260812-统一附件上传使用指南.md）
 import { uploadFile } from '@/service/api/system/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+// 20261112-陈伟华：复用文件管理模块的文件选择器（链接类型=文件时选择文件/文件夹）
+import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
+import type { FileListItem } from '@/types/api/filemanager';
 // 20260830-陈伟华-新增菜单图标选择器（本地上传/图标库/在线图标三合一）
 import MenuIconUploader, { type MenuIconConfig } from '@/components/business/menu-icon-uploader/MenuIconUploader.vue';
 // 20261105-chenweihua-图标单字段编解码抽为公共模块（菜单与应用分类共用同一套编码规则）
@@ -126,6 +129,36 @@ const objectPickerTitle = ref('选择对象');
 const objectPickerKeyword = ref('');
 const objectPickerMode = ref<'url' | 'link'>('url');
 const objectPickerType = ref<'4' | '5' | '6' | '11'>('4');
+
+// 20261112-陈伟华：文件选择器状态。链接类型选「文件」时，点【对应链接】弹出文件选择器，
+// 直接复用文件管理模块已有的 FileSelector（需求明确要求不要重复实现一套）。
+const filePickerVisible = ref(false);
+/** 回填目标：url=对应链接（href + urlCorresponding）/ link=新建对应链接（linkHref + backgroundColour） */
+const filePickerMode = ref<'url' | 'link'>('url');
+
+function openFilePicker(mode: 'url' | 'link') {
+  filePickerMode.value = mode;
+  filePickerVisible.value = true;
+}
+
+/**
+ * 文件选择器确认回调（单选，只取第一项）。
+ * 存储口径与对象选择器保持一致：链接栏存名称、*Corresponding 存文件ID。
+ * 后端全局把数字 ID 序列化成字符串，这里同样按字符串存，避免雪花 ID 精度丢失。
+ */
+function handleFilePicked(files: FileListItem[]) {
+  const picked = files?.[0];
+  if (!picked) return;
+  const name = picked.fileName || '';
+  const id = String(picked.id ?? '');
+  if (filePickerMode.value === 'url') {
+    formMenu.value.href = name;
+    formMenu.value.urlCorresponding = id;
+  } else {
+    formMenu.value.linkHref = name;
+    formMenu.value.backgroundColour = id;
+  }
+}
 
 // 菜单类型列表（用于右键菜单选择）
 const menuAllList = ref<MenuType[]>([]);
@@ -302,7 +335,9 @@ const linkTypeOptions = [
   { label: '报表', value: '8' },
   { label: '大屏', value: '9' },
   { label: '系统', value: '10' },
-  { label: '视频文章', value: '11' }
+  { label: '视频文章', value: '11' },
+  // 20261112-陈伟华：新增「文件」类型——对应链接从文件管理器里选一个文件/文件夹（复用 FileSelector）
+  { label: '文件', value: '12' }
 ];
 
 // 20260519-陈伟华-菜单管理100%对齐：补齐旧版“对象选择器”行为（流程/表格/应用/文章）
@@ -880,6 +915,35 @@ function isObjectLinkType(type: unknown) {
   return ['4', '5', '6', '11'].includes(String(type ?? ''));
 }
 
+/**
+ * 20261112-陈伟华：链接类型「文件」的取值。
+ *
+ * <p>为什么不直接塞进 isObjectLinkType：对象类型（4/5/6/11）走的是既有约定
+ * 「链接栏存显示名、*Corresponding 存对象ID」，并且 hydrateObjectDisplayNames()
+ * 会按 type 用 getObjectLabelByValue 反查名称 —— '12' 没有对象数据源，
+ * 混进去只会查不到名称、反而把已选链接清掉。</p>
+ *
+ * <p>文件类型同样按「链接栏存名称、*Corresponding 存文件ID」存储：
+ * 门户/侧栏点菜单时用文件ID去 fileChildren 拉文件夹内容，用名称做展示。</p>
+ */
+const FILE_LINK_TYPE = '12';
+
+/** 是否「文件」链接类型 */
+function isFileLinkType(type: unknown) {
+  return String(type ?? '') === FILE_LINK_TYPE;
+}
+
+/**
+ * 由选择器写入链接（而非用户手填）的类型集合：对象四类 + 文件。
+ * 这些类型的 *Corresponding 字段是有意义的数据，清理逻辑必须放行。
+ */
+const PICKER_LINK_TYPES = ['4', '5', '6', '11', FILE_LINK_TYPE];
+
+/** 当前类型是否由选择器写链接 */
+function isPickerLinkType(type: unknown) {
+  return PICKER_LINK_TYPES.includes(String(type ?? ''));
+}
+
 function isUrlTypeObject() {
   return ['4', '6', '11'].includes(String(formMenu.value.urlType ?? ''));
 }
@@ -898,13 +962,13 @@ function isReqTypeOne() {
 
 function syncObjectIdByHref(mode: 'url' | 'link') {
   if (mode === 'url') {
-    if (!['4', '5', '6', '11'].includes(String(formMenu.value.urlType ?? ''))) {
+    if (!isPickerLinkType(formMenu.value.urlType)) {
       formMenu.value.urlCorresponding = '';
     }
     return;
   }
 
-  if (!['4', '5', '6', '11'].includes(String(formMenu.value.linkType ?? ''))) {
+  if (!isPickerLinkType(formMenu.value.linkType)) {
     formMenu.value.backgroundColour = '';
   }
 }
@@ -971,6 +1035,17 @@ async function handleSubmit() {
 
   if (isObjectLinkType(formMenu.value.linkType) && !String(formMenu.value.linkHref ?? '').trim()) {
     message.warning('请选择新建对应链接');
+    return;
+  }
+
+  // 20261112-陈伟华：链接类型=文件时必须真正选过文件/文件夹（ID 为空说明没选或已被清掉）
+  if (isFileLinkType(formMenu.value.urlType) && !String(formMenu.value.urlCorresponding ?? '').trim()) {
+    message.warning('请选择对应链接的文件');
+    return;
+  }
+
+  if (isFileLinkType(formMenu.value.linkType) && !String(formMenu.value.backgroundColour ?? '').trim()) {
+    message.warning('请选择新建对应链接的文件');
     return;
   }
 
@@ -1230,9 +1305,6 @@ watch(
   }
 );
 
-/** 只有「流程/表格/应用/视频文章」这四类才由对象选择器写 href，其余类型的链接栏是用户手填的 */
-const OBJECT_URL_TYPES = ['4', '5', '6', '11'];
-
 // 20261112-陈伟华：详情回显不能被当成「用户切换链接类型」。
 // loadDetail 用 Object.assign 一次性灌入 urlType 与 href，本 watcher 在下一个 tick 才执行，
 // 旧实现无差别把非对象类型的 href 清空 —— 于是「URL路由」这类菜单（如 /wecom/chat）
@@ -1243,10 +1315,11 @@ watch(
   () => formMenu.value.urlType,
   (newType, oldType) => {
     if (oldType !== undefined) {
-      if (!isObjectLinkType(newType)) {
+      // 20261112-陈伟华：文件类型（12）的链接同样由选择器写入，切换类型时不能把它当成"手填链接"清掉
+      if (!isObjectLinkType(newType) && !isFileLinkType(newType)) {
         formMenu.value.href = '';
       }
-      if (!OBJECT_URL_TYPES.includes(String(newType ?? ''))) {
+      if (!isPickerLinkType(newType)) {
         formMenu.value.urlCorresponding = '';
       }
     }
@@ -1260,10 +1333,11 @@ watch(
   () => formMenu.value.linkType,
   (newType, oldType) => {
     if (oldType !== undefined) {
-      if (!isObjectLinkType(newType)) {
+      // 20261112-陈伟华：同上——「文件」类型的 linkHref 也由选择器写入
+      if (!isObjectLinkType(newType) && !isFileLinkType(newType)) {
         formMenu.value.linkHref = '';
       }
-      if (!OBJECT_URL_TYPES.includes(String(newType ?? ''))) {
+      if (!isPickerLinkType(newType)) {
         formMenu.value.backgroundColour = '';
       }
     }
@@ -1525,6 +1599,15 @@ watch(
               style="width: 200px"
               @click="openObjectPicker('url', '11')"
             />
+            <!-- 20261112-陈伟华：链接类型=文件时，点输入框弹出文件选择器（复用 FileSelector，单选） -->
+            <NInput
+              v-else-if="isFileLinkType(formMenu.urlType)"
+              v-model:value="formMenu.href"
+              placeholder="请选择文件"
+              readonly
+              style="width: 200px"
+              @click="openFilePicker('url')"
+            />
             <NInput v-else v-model:value="formMenu.href" placeholder="请先选择链接类型" style="width: 200px" />
           </NFormItem>
         </NGi>
@@ -1658,6 +1741,15 @@ watch(
               readonly
               style="width: 520px"
               @click="openObjectPicker('link', '11')"
+            />
+            <!-- 20261112-陈伟华：同【对应链接】——文件类型点输入框弹出文件选择器 -->
+            <NInput
+              v-else-if="isFileLinkType(formMenu.linkType)"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择文件"
+              readonly
+              style="width: 520px"
+              @click="openFilePicker('link')"
             />
             <NInput v-else v-model:value="formMenu.linkHref" placeholder="请输入" style="width: 600px" />
           </NFormItem>
@@ -1888,6 +1980,9 @@ watch(
         <NButton type="primary" :loading="submitting" @click="handleSubmit">提交</NButton>
       </div>
     </NForm>
+
+    <!-- 20261112-陈伟华：文件选择器（复用既有组件，linkType=文件时使用） -->
+    <FileSelector v-model="filePickerVisible" allow-folder title="选择文件" @confirm="handleFilePicked" />
 
     <!-- 用户选择器 -->
     <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" @cancel="handleUserCancel" />
