@@ -44,7 +44,7 @@ let isConnected = false;
  * 换不到票，此时不发起连接，由调用方明确提示，避免静默失败难以排查。
  */
 async function getWsUrl(): Promise<string | null> {
-  const ticket = await issueConnectionTicket();
+  const ticket = await issueConnectionTicket('redis');
   if (!ticket) {
     return null;
   }

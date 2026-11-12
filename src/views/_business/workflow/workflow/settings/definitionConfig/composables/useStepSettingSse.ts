@@ -58,7 +58,7 @@ export function useStepSettingSse(ctx: StepSettingSseContext) {
     const modelId = ctx.modelId();
     if (!modelId) return;
 
-    const ticket = await issueConnectionTicket();
+    const ticket = await issueConnectionTicket('sse');
     if (!ticket) {
       // 未登录或换票失败：保留订阅意图，5s 后重试（重试时会重新换票）
       console.warn('[SSE] 连接票据获取失败，5s 后重试');

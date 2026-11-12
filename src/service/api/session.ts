@@ -189,11 +189,15 @@ export interface ConnectionTicket {
  *
  * 令牌走 Authorization 头，票据走响应体：握手请求发不出自定义请求头，
  * 只能把凭据拼在 URL 上，所以用一个 60 秒失效、随时可作废的替身顶替长期令牌。
+ *
+ * 20261113-chenweihua（审计 C）：scope 标识票据用途（im/sse/websocket/redis/studio），
+ * 后端按用途签发、握手侧验用途，防一票跨用途复用。
  */
-export function fetchConnectionTicket() {
+export function fetchConnectionTicket(scope: string) {
   return request<ConnectionTicket>({
     url: '/auth/connection-ticket',
-    method: 'post'
+    method: 'post',
+    params: { scope }
   });
 }
 

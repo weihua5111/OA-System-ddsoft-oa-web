@@ -84,7 +84,7 @@ function getReconnectDelay() {
  * 换发，服务端凭票解析登录用户；每次重连都重新换一张，避免旧票据残留。
  */
 async function buildSocketUrl(url: string) {
-  const ticket = await issueConnectionTicket();
+  const ticket = await issueConnectionTicket('websocket');
   if (!ticket) return '';
   const separator = url.includes('?') ? '&' : '?';
   const instanceId = getOrCreateImTabInstanceId();

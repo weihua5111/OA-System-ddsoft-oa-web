@@ -187,7 +187,7 @@ async function ensureCollabTicket() {
   if (collabTicket && Date.now() < collabTicketExpireAt - 15000) {
     return collabTicket;
   }
-  const ticket = await issueConnectionTicket();
+  const ticket = await issueConnectionTicket('studio');
   if (!ticket) {
     return '';
   }

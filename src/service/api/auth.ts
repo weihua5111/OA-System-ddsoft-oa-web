@@ -49,6 +49,23 @@ export function fetchSocialLoginCallback(data: Api.Auth.SocialLoginForm) {
 }
 
 /**
+ * SSO 一次性票据交换 access token（20261113-chenweihua，审计 M1 彻底修复）。
+ * 替代 ?token= URL 直信交接：票据 GETDEL 原子消费、绑定 clientId/redirectUri，
+ * 后端同时下发 HttpOnly refresh cookie，令牌不再经 URL 传递。
+ */
+export function fetchSsoTicketExchange(data: { ticket: string; clientId: string; redirectUri: string }) {
+  return request<Api.Auth.LoginToken>({
+    url: '/sso/exchangeTicket',
+    method: 'post',
+    headers: {
+      isToken: false,
+      repeatSubmit: false
+    },
+    data
+  });
+}
+
+/**
  * Register
  *
  * 20261113-chenweihua：isEncrypt 头已随接口加密链路退役移除（审计 E4）。

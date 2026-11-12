@@ -383,14 +383,14 @@ export async function refreshSessionToken(): Promise<RedeemResult> {
  * 需要缓存票据的调用方改用本函数，直接采用后端返回的时效；其余「取到就用、不缓存」的
  * 调用方仍走下面的 issueConnectionTicket，签名不变、行为不变。
  */
-export async function issueConnectionTicketInfo(): Promise<{ ticket: string; expiresIn: number } | null> {
+export async function issueConnectionTicketInfo(scope: string): Promise<{ ticket: string; expiresIn: number } | null> {
   // 票据必须由已登录会话签发，先确保内存里有可用令牌
   if (!(await ensureSessionToken())) {
     return null;
   }
   try {
     const { fetchConnectionTicket } = await import('@/service/api/session');
-    const { error, data } = await fetchConnectionTicket();
+    const { error, data } = await fetchConnectionTicket(scope);
     if (error || !data?.ticket) {
       return null;
     }
@@ -405,7 +405,7 @@ export async function issueConnectionTicketInfo(): Promise<{ ticket: string; exp
  *
  * @returns 票据明文；未登录或换票失败时返回 null
  */
-export async function issueConnectionTicket(): Promise<string | null> {
-  const issued = await issueConnectionTicketInfo();
+export async function issueConnectionTicket(scope: string): Promise<string | null> {
+  const issued = await issueConnectionTicketInfo(scope);
   return issued ? issued.ticket : null;
 }

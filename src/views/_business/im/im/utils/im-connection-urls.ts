@@ -73,7 +73,7 @@ export async function ensureImConnectionTicket(): Promise<string> {
   if (ticketCache.value && Date.now() < ticketCache.expireAt - TICKET_RENEW_MARGIN_MS) {
     return ticketCache.value;
   }
-  const issued = await issueConnectionTicketInfo();
+  const issued = await issueConnectionTicketInfo('im');
   if (!issued) {
     // 换不到新票时把临近过期的旧票一起清掉：走到这里说明旧票剩余寿命已不足余量，
     // 留着它只会被下一次连接当成有效票复用，把「换票失败」放大成「握手必然失败」

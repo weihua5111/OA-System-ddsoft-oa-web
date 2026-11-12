@@ -256,11 +256,56 @@ function prefetchTargetViewChunk(path: unknown): void {
  * 要做跨应用登录，要么照这里的方式走一次性 URL 交接，要么同源时直接调
  * POST /auth/refresh 由 HttpOnly cookie 换新令牌（详见 utils/auth/tokenStore.ts）。
  */
-function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
+/**
+ * 20261113-chenweihua（审计 M1 彻底修复）：一次性票据交换。
+ * ?ticket= 由 /sso/exchangeTicket 原子消费换 access_token + refresh cookie，
+ * 令牌不再经 URL 传递。独立成函数控制守卫复杂度。
+ */
+async function exchangeSsoTicket(q: RouteLocationNormalized['query']): Promise<boolean> {
+  const ticket = typeof q.ticket === 'string' ? q.ticket : '';
+  if (!ticket) return false;
+  if (!verifySsoState(q.state)) {
+    console.warn('[SSO] 票据交接 state 校验失败，已拒绝');
+    stripTokenFromUrl();
+    return false;
+  }
+  try {
+    const { fetchSsoTicketExchange } = await import('@/service/api/auth');
+    const { data, error } = await fetchSsoTicketExchange({
+      ticket,
+      clientId: import.meta.env.VITE_APP_CLIENT_ID || '',
+      redirectUri: `${window.location.origin}${window.location.pathname}`
+    });
+    if (error || !data?.access_token) {
+      console.warn('[SSO] 票据交换失败:', error?.message || '无 access_token');
+      stripTokenFromUrl();
+      return false;
+    }
+    // 令牌只进内存；refresh cookie 已由交换接口下发，无需 establish
+    setToken(data.access_token);
+    localStorage.setItem('sso_backend', typeof q.backend === 'string' ? q.backend : 'ruoyi');
+    localStorage.setItem('login_type', 'sso');
+    localStorage.setItem('login_app_id', typeof q.loginAppId === 'string' ? q.loginAppId : 'sso-center');
+    stripTokenFromUrl();
+    return true;
+  } catch (e) {
+    console.warn('[SSO] 票据交换异常:', e instanceof Error ? e.message : e);
+    stripTokenFromUrl();
+    return false;
+  }
+}
+
+async function restoreSSOLoginFromUrl(to: RouteLocationNormalized): Promise<boolean> {
   // 20261008-fix：必须从 to.query 读取，不能用 window.location.search——
   // vue-router 是在导航确认成功后才更新地址栏，守卫执行期间 location 还是上一页的 URL，
   // 导致 SPA push（含整页冷启动的第二轮导航）永远读不到 token，SSO 登录态恢复被静默跳过。
   const q = to.query;
+
+  // 一次性票据路径优先；原 ?token= 直信路径保留为过渡，待 SSO center 全部切换后删除
+  if (typeof q.ticket === 'string' && q.ticket) {
+    return exchangeSsoTicket(q);
+  }
+
   const token = typeof q.token === 'string' ? q.token : '';
   const userStr = typeof q.user === 'string' ? q.user : '';
   const backend = (typeof q.backend === 'string' ? q.backend : null) as 'srjeeping' | 'ruoyi' | null;
@@ -337,7 +382,7 @@ function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
 function stripTokenFromUrl() {
   try {
     const url = new URL(window.location.href);
-    ['token', 'user', 'backend', 'loginAppId', 'state'].forEach(key => url.searchParams.delete(key));
+    ['token', 'user', 'backend', 'loginAppId', 'state', 'ticket'].forEach(key => url.searchParams.delete(key));
     window.history.replaceState({}, '', url.toString());
   } catch {
     /* 地址栏改写失败不影响登录流程，令牌已在内存中 */
@@ -351,7 +396,7 @@ function stripTokenFromUrl() {
  */
 function stripSSOQuery(query: RouteLocationNormalized['query']): LocationQueryRaw {
   const clean: LocationQueryRaw = {};
-  const ssoKeys = ['token', 'user', 'backend', 'loginAppId', 'state'];
+  const ssoKeys = ['token', 'user', 'backend', 'loginAppId', 'state', 'ticket'];
   for (const [key, value] of Object.entries(query || {})) {
     if (!ssoKeys.includes(key)) {
       clean[key] = value;
@@ -466,14 +511,16 @@ export function createRouteGuard(router: Router) {
     const q = to.query;
     const hasTokenParam = typeof q.token === 'string' && q.token.length > 0;
     const hasUserParam = typeof q.user === 'string' && q.user.length > 0;
+    // 20261113-chenweihua（审计 M1）：一次性票据交接路径
+    const hasTicketParam = typeof q.ticket === 'string' && q.ticket.length > 0;
 
-    if (hasTokenParam && hasUserParam) {
+    if ((hasTokenParam && hasUserParam) || hasTicketParam) {
       const routeStore = useRouteStore();
       if (!routeStore.isInitConstantRoute) {
         await routeStore.initConstantRoute();
       }
       // 无论是否冷启动，都先恢复 SSO 登录态：令牌入内存 + 写入 sso_user 等非凭据信息
-      restoreSSOLoginFromUrl(to);
+      await restoreSSOLoginFromUrl(to);
       if (to.name === 'login') {
         next();
         return;

@@ -81,7 +81,7 @@ export const initSSE = async (url: string) => {
   let retries = 0;
 
   const buildUrl = async () => {
-    const ticket = await issueConnectionTicket();
+    const ticket = await issueConnectionTicket('sse');
     if (!ticket) {
       return null;
     }
