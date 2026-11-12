@@ -503,15 +503,20 @@ const customRoutes: ManualRoute[] = [
   // 因此 /wecom 照旧是「导航 + 内容区」，/wecom/chat 打开就是整屏聊天。
   // sessionId 深链、敏感词过滤、会话初始化等逻辑全部白捡，两个地址行为天然一致。
   //
-  // layout.blank 与 /wecom 保持一致（全屏无系统框架），故不进双模式名单；
-  // 菜单里这条的打开方式同 /wecom 用「新窗口」，配成 tab标签页 不会进顶部标签栏。
+  // 布局必须是 layout.base（与 /wecom 的 blank 不同，这是「打开方式」决定的）：
+  // 菜单里这条要选【tab标签页】，而 layout.blank 压根没有顶部标签栏 —— 配了 tab 也只会整页全屏，
+  // 这正是 scripts/check-blank-layout.mjs 规则 2「双模式页面必须用 base」拦的那种情况。
+  // 配合 constants/dual-mode-routes.ts 的登记（缺登记会多出后台左侧菜单，聊天区被挤窄）：
+  //   · 菜单点击（当前窗口 / tab标签页）→ 自动补 _nav=1 → 完整框架 + 顶部标签栏；
+  //   · 地址栏直连 / 外链 / 新窗口（无 _nav）→ 仍全屏只有聊天，与 /wecom 观感一致。
+  // 两条分支都是同一个 view.wecom，数据与初始化不会分家。
   // name 用连字符、无下划线 → transform 走 singleLevel 分支，能正确按 `$` 切分 layout / view。
-  // noPadding：/wecom 在免边距名单里是精确匹配，子页会被框架注入 16px 内边距，本页四周贴边。
+  // noPadding：框架模式与 /wecom 全屏模式都要贴边。否则同一页面在新窗口贴边、在标签页里左右各空 16px。
   // ============================================================
   {
     name: 'wecom-chat',
     path: '/wecom/chat',
-    component: 'layout.blank$view.wecom',
+    component: 'layout.base$view.wecom',
     meta: {
       title: '消息',
       icon: 'ant-design:message-outlined',

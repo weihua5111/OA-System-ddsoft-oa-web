@@ -73,7 +73,8 @@ const chatSubTab = ref<ChatSubTab>('chat');
  *   敏感词配置、sessionId 深链（openSessionFromRoute 的会话名兜底查询）。复制一份薄页就等于把这些
  *   逻辑维护两遍，之后改聊天必然两边不同步。这里一个 computed 就切掉导航条，两个地址共用
  *   同一份组件与同一份 Pinia 数据，天然一致。
- * 布局侧配套：routes/index.ts 里 /wecom/chat 与 /wecom 同为 layout.blank$view.wecom。
+ * 布局侧配套：/wecom/chat 用 layout.base$view.wecom 并登记进 constants/dual-mode-routes.ts，
+ * 这样菜单里可选【tab标签页】（带 _nav=1 → 框架 + 顶部标签栏），地址栏直连仍是全屏。
  */
 const hideSideNav = computed(() => route.path === '/wecom/chat');
 
@@ -518,10 +519,19 @@ html.dark .wecom-app {
 }
 
 /*
- * 20261112-chenweihua：/wecom/chat 撤掉左侧导航后补回 12px 画布留白。
- * 上方 margin 的左侧留白原本靠侧栏卡片的 margin-right 撑出来，侧栏一不渲染，
- * 内容卡片就会直接贴屏幕左沿，这里单独给这一条路径补上，/wecom 本体不受影响。
+ * 20261112-chenweihua：/wecom/chat 的两处适配（同一条路径，一个 .no-side-nav 收口）。
+ * 1) 高度交给框架：本页用 layout.base 承载（菜单要按【tab标签页】打开才有顶部标签栏），
+ *    而外壳默认的 100vh 在框架里比内容区高出一个头部 + 标签栏，底部被顶出视口、
+ *    整页多出一条滚动条。page-host 本身就是 h-full，改成 100% 即正好填满内容区；
+ *    地址栏直连那条分支（无 _nav → 全屏）外层同样是 h-full，两种模式都贴合。
+ * 2) 撤掉左侧导航后补回 12px 画布留白：这段留白原本由侧栏卡片的 margin-right 撑出来，
+ *    侧栏一不渲染，内容卡片就会直接贴屏幕左沿。
  */
+.wecom-app.no-side-nav {
+  height: 100%;
+  min-height: 0;
+}
+
 .wecom-app.no-side-nav .wecom-main {
   margin-left: 12px;
 }
