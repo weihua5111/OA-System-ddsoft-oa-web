@@ -4949,6 +4949,33 @@ function onFoldedButtonSelect(key: string) {
   white-space: nowrap;
 }
 
+/*
+  20261112-chenweihua：顶栏（标题区）暗色适配。
+  上面的字面量（#1f2937 / #050505 / #6b7280 / #374151）都是浅底深字，暗色主题下卡片是深底、
+  紧急档位还会叠一层 --warn-soft/--danger-soft 深色调，近黑文字几乎没有对比度。
+  这里只补暗色覆盖，亮色取值一字不动，避免浅色主题出现视觉回归；
+  文字色统一走 global.css 的 --text-* 层级（暗色已定义好亮值）。
+  注：html.dark 前缀不能写成 :global(html.dark) —— scoped 下 :global() 是整条选择器替换，
+  会编译成裸 html.dark，把颜色挂到 <html> 上；直接写后代选择器时 scoped 只把 data-v 附加到最后一段。
+  展开箭头加 :not(:hover)：否则本条权重(3类+1标签)会盖过 .wf-info-toggle:hover(2类+data-v)，
+  暗色下悬停变蓝的反馈就没了，hover 态沿用原来的 #0376f6。
+*/
+html.dark .wf-ptitle {
+  color: var(--text-1);
+}
+
+html.dark .wf-info-toggle:not(:hover) {
+  color: var(--text-2);
+}
+
+html.dark .wf-head-field-list {
+  color: var(--text-2);
+}
+
+html.dark .wf-fldval {
+  color: var(--text-1);
+}
+
 .wf-btns {
   /* 顶栏网格第 1 行第 2 列：操作按钮靠右，数量多时在列内换行 */
   grid-column: 2;
