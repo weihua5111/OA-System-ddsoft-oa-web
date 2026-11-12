@@ -283,7 +283,15 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
         row.isEnd === 1 ||
         (typeof row.status === 'number' && (row.status === 3 || row.status === 9 || row.status === 99));
       if (ended) return '-';
-      const handler = row.currentHandler || row.curhandler;
+      /**
+       * 20261112-chenweihua：优先显示后端解析好的办理人姓名 currentHandlerName。
+       * currentHandler / curhandler 是引擎原始 deal_user（形如 sys_user:1，多人逗号分隔），
+       * 直接渲染会把内部标示露出来（用户反馈的「这里要显示人员，不是 sys_user:1」）。
+       * 这两个字段必须原样保留 —— isCurrentUserHandler 要用它和当前用户 ID 比对，
+       * 决定「办理/加签/委托」按钮显隐，所以姓名只能另走新字段，不能就地覆盖。
+       * 姓名取不到时（后端未升级、用户已删除等）退回原值，保证不出现空白格。
+       */
+      const handler = row.currentHandlerName || row.currentHandler || row.curhandler;
       return handler && String(handler).trim() !== '' ? handler : '-';
     }
   },
@@ -1094,9 +1102,25 @@ onBeforeRouteUpdate(to => {
  * 必须 !important：本页表格开了 striped，naive 的斑马线规则
  * .n-data-table.n-data-table--striped .n-data-table-tr:nth-child(2n) > .n-data-table-td
  * 权重与本选择器相当且注入时机更晚，普通声明会被偶数行的底色吃掉。
+ *
+ * 20261112-chenweihua-固定列（操作列）在选中行上"透出后面文字"的修复：
+ * 触发：--active-bg-color 是半透明蓝（rgba(0,122,255,.1)），直接铺在每个 td 上；
+ *       普通 td 背后就是表格自身，透不透都看不出问题，但 fixed-left / fixed-right
+ *       是 position:sticky 悬浮在横向滚动内容之上的，naive 靠 td 自身的**不透明**底色
+ *       盖住底下滚过来的列；这里用半透明色把它顶掉，于是"当前办理人/标题"等列
+ *       从操作列底下透出来，和按钮叠成花字（本次反馈的问题）。
+ * 修复：固定列恢复不透明底色 var(--n-merged-td-color)（naive 原值，亮/暗/弹层都自适应），
+ *       半透明高亮改铺在 background-image 的渐变层上 —— 先实色打底再叠蓝色，
+ *       视觉上与普通列完全一致，同时 sticky 单元重新具备遮挡能力。
  */
 .approval-card :deep(.n-data-table-tr.row-focus > .n-data-table-td) {
   background-color: var(--active-bg-color) !important;
+}
+
+.approval-card :deep(.n-data-table-tr.row-focus > .n-data-table-td--fixed-left),
+.approval-card :deep(.n-data-table-tr.row-focus > .n-data-table-td--fixed-right) {
+  background-color: var(--n-merged-td-color) !important;
+  background-image: linear-gradient(var(--active-bg-color), var(--active-bg-color)) !important;
 }
 
 .table-wrap {

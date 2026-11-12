@@ -68,6 +68,12 @@ export interface FlowApprovalData {
 
   // 当前办理人
   currentHandler?: string;
+  /**
+   * 20261112-chenweihua：办理人「姓名」，后端 enrichTaskDisplay 由 deal_user 批量解析后回填。
+   * currentHandler / curhandler 是引擎原始口径（形如 sys_user:1，多人逗号分隔），
+   * 前端要靠它和当前用户 ID 比对判断「是否本人待办」，所以姓名必须另开一个字段。
+   */
+  currentHandlerName?: string;
 
   // 步骤
   stepName?: string;
@@ -262,6 +268,7 @@ function adaptTaskToApproval(t: any): FlowApprovalData {
     // 当前办理人
     currentHandler: t.currentHandler ?? t.curhandler ?? '',
     curhandler: t.curhandler ?? t.currentHandler ?? '',
+    currentHandlerName: t.currentHandlerName ?? '',
     // 步骤
     stepName: t.stepName ?? '',
     currentStepName: t.currentStepName ?? t.curstep ?? '',

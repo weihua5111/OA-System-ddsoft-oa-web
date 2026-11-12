@@ -344,38 +344,37 @@ watch(formVisible, val => {
       <template #header>
         <div class="flex items-center justify-between">
           <span class="text-base font-medium">{{ $t('workflow.processCategory') }}</span>
-          <NSpace>
-            <NButton type="primary" @click="handleAdd">
-              <template #icon>
-                <Icon icon="material-symbols:add" aria-hidden="true" />
+          <!-- 20261112-chenweihua：搜索栏上移到表头同一行，置于操作按钮左侧，减少一行纵向空间 -->
+          <div class="flex items-center gap-3">
+            <NInput
+              v-model:value="searchKeyword"
+              :placeholder="$t('workflow.searchPlaceholder')"
+              clearable
+              style="width: 240px"
+              @keyup.enter="handleSearch"
+            >
+              <template #prefix>
+                <Icon icon="material-symbols:search" aria-hidden="true" />
               </template>
-              {{ $t('workflow.addCategory') }}
-            </NButton>
-            <NButton @click="handleRefresh">
-              <template #icon>
-                <Icon icon="material-symbols:refresh" aria-hidden="true" />
-              </template>
-              {{ $t('common.refresh') }}
-            </NButton>
-          </NSpace>
+            </NInput>
+            <NButton type="primary" @click="handleSearch">{{ $t('common.search') }}</NButton>
+            <NSpace>
+              <NButton type="primary" @click="handleAdd">
+                <template #icon>
+                  <Icon icon="material-symbols:add" aria-hidden="true" />
+                </template>
+                {{ $t('workflow.addCategory') }}
+              </NButton>
+              <NButton @click="handleRefresh">
+                <template #icon>
+                  <Icon icon="material-symbols:refresh" aria-hidden="true" />
+                </template>
+                {{ $t('common.refresh') }}
+              </NButton>
+            </NSpace>
+          </div>
         </div>
       </template>
-
-      <!-- 搜索栏 -->
-      <div class="mb-4 flex gap-3">
-        <NInput
-          v-model:value="searchKeyword"
-          :placeholder="$t('workflow.searchPlaceholder')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleSearch"
-        >
-          <template #prefix>
-            <Icon icon="material-symbols:search" aria-hidden="true" />
-          </template>
-        </NInput>
-        <NButton type="primary" @click="handleSearch">{{ $t('common.search') }}</NButton>
-      </div>
 
       <!-- 数据表格 -->
       <NDataTable
