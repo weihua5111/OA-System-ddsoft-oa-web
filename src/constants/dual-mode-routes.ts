@@ -48,11 +48,7 @@ export const DUAL_MODE_ROUTES: DualModeRoute[] = [
   // 地址栏直连、外部入口不带 _nav 时仍按独立访问页全屏，观感与改造前一致。
   { name: 'wecom-apps-standalone', path: '/wecom/apps-standalone' },
   // 20261109-chenweihua：服务页后台配置同理，菜单「后台服务配置」配的是 tab标签页。
-  { name: 'wecom-services-config', path: '/wecom/services-config' },
-  // 20261112-chenweihua：消息独立页（无左侧导航的纯聊天），与 apps-standalone 同一套做法。
-  // 地址栏直连 / 外链 / 新窗口打开（不带 _nav）→ 全屏只有聊天，不套后台框架；
-  // 菜单以「tab标签页」打开（带 _nav=1）→ 框架 + 顶部标签栏。
-  { name: 'wecom-chat', path: '/wecom/chat' }
+  { name: 'wecom-services-config', path: '/wecom/services-config' }
 ];
 
 /** 按路由名快速判断（BaseLayout 使用） */

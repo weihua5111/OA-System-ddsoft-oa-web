@@ -55,10 +55,11 @@ const ALLOWED_STANDALONE_PATHS = new Set([
   // 企业微信壳：/wecom 是 IM 全屏外壳（菜单打开方式 newPage）；
   // /wecom/apps 为壳内应用页（菜单已改指 /wecom/apps-standalone）；
   // /wecom/edit、/wecom/services 为菜单里整页打开的配置页；/wecom/training 为培训页。
-  // 注：/wecom/chat（消息独立页）不在这里 —— 它用 layout.base + 双模式名单，
-  //   菜单里能以 tab标签页 打开，见 constants/dual-mode-routes.ts。
+  // 注：/wecom/chat（消息）与 /wecom 是同一个 view.wecom，只是页内不渲染左侧导航，
+  //   菜单里另配一条指向 /wecom/chat 即可直达聊天；打开方式同 /wecom 用 newPage。
   '/wecom',
   '/wecom/apps',
+  '/wecom/chat',
   '/wecom/edit',
   '/wecom/services',
   '/wecom/training',

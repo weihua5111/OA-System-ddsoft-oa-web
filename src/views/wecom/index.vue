@@ -50,12 +50,12 @@ type ChatSubTab = 'chat' | 'contact' | 'todo' | 'workbench';
  * /wecom 与 /wecom/apps 共用本组件（视图 view.wecom），靠 path 决定初始选中哪个 Tab，
  * 这样直接在地址栏打开独立地址也能正常渲染，不依赖从工作台点进来。
  * 表里没有的 path（/wecom 本体、深链落地页等）一律回落默认「消息」，行为与改造前一致。
- * 注：「消息」不再登记在这里 —— /wecom/chat 已改为独立薄页 view.wecom_chat_standalone，
- * 只挂聊天组件、不含本外壳的左侧导航，与 /wecom 完全解耦（见 routes/index.ts）。
+ * 注：/wecom/chat（消息）不另做页面 —— 它指向本组件，只是下面 hideSideNav 会撤掉左侧导航。
  * Partial 的作用：索引访问返回 TabKey | undefined，下面的 ?? 与 if (tab) 才是真实分支而非死代码。
  */
 const TAB_BY_ROUTE_PATH: Partial<Record<string, TabKey>> = {
-  '/wecom/apps': 'workbench'
+  '/wecom/apps': 'workbench',
+  '/wecom/chat': 'chat'
 };
 
 const route = useRoute();
@@ -64,6 +64,18 @@ const router = useRouter();
 /** 初始选中：独立路由按映射表直达对应 Tab，其余入口（/wecom）保持原来的「消息」 */
 const activeTab = ref<TabKey>(TAB_BY_ROUTE_PATH[route.path] ?? 'chat');
 const chatSubTab = ref<ChatSubTab>('chat');
+
+/**
+ * 20261112-chenweihua：/wecom/chat 只要聊天本身，不渲染左侧导航（WecomSideNav）。
+ *
+ * 为什么在这里判一下、而不是再拆一个独立页面：
+ *   聊天面板依赖外壳里的一整套初始化 —— im.initialize()（会话/群/用户映射/联系人 + WebSocket）、
+ *   敏感词配置、sessionId 深链（openSessionFromRoute 的会话名兜底查询）。复制一份薄页就等于把这些
+ *   逻辑维护两遍，之后改聊天必然两边不同步。这里一个 computed 就切掉导航条，两个地址共用
+ *   同一份组件与同一份 Pinia 数据，天然一致。
+ * 布局侧配套：routes/index.ts 里 /wecom/chat 与 /wecom 同为 layout.blank$view.wecom。
+ */
+const hideSideNav = computed(() => route.path === '/wecom/chat');
 
 /**
  * 「裸面板」状态：撤掉 .wecom-main 这层白卡片背衬，让内容直接铺在画布 / 系统背景上。
@@ -307,9 +319,9 @@ onUnmounted(() => {
 
 <template>
   <WecomServicesEditor v-if="isEditMode" @exit="router.push('/wecom')" />
-  <div v-else class="wecom-app">
-    <!-- 左侧导航栏 -->
-    <WecomSideNav :active-tab="activeTab" :total-unread="totalUnread" @change="handleTabChange" />
+  <div v-else class="wecom-app" :class="{ 'no-side-nav': hideSideNav }">
+    <!-- 左侧导航栏：独立地址 /wecom/chat 不渲染，整屏只留聊天（见 hideSideNav） -->
+    <WecomSideNav v-if="!hideSideNav" :active-tab="activeTab" :total-unread="totalUnread" @change="handleTabChange" />
 
     <!-- 右侧内容区域：is-bare-pane 时整张白卡片转透明（见 isBarePane 注释） -->
     <main class="wecom-main" :class="{ 'is-bare-pane': isBarePane }">
@@ -503,6 +515,15 @@ html.dark .wecom-app {
   background: rgb(var(--container-bg-color));
   border-radius: var(--wecom-radius);
   box-shadow: var(--wecom-elevation-card);
+}
+
+/*
+ * 20261112-chenweihua：/wecom/chat 撤掉左侧导航后补回 12px 画布留白。
+ * 上方 margin 的左侧留白原本靠侧栏卡片的 margin-right 撑出来，侧栏一不渲染，
+ * 内容卡片就会直接贴屏幕左沿，这里单独给这一条路径补上，/wecom 本体不受影响。
+ */
+.wecom-app.no-side-nav .wecom-main {
+  margin-left: 12px;
 }
 
 /* 暗色主题下投影几乎不可见，改用一圈内描边把卡片边界交代清楚 */
