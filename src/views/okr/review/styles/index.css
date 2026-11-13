@@ -15,27 +15,9 @@
   min-height: 100%;
 }
 
-.okr-page__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--okr-space-gap);
-}
-
-.okr-page__title {
-  margin: 0;
-  font-size: var(--okr-font-page-title-size);
-  line-height: var(--okr-font-page-title-line);
-  font-weight: var(--okr-font-page-title-weight);
-  color: var(--okr-text);
-}
-
-.okr-page__desc {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--okr-text-tertiary);
-}
-
+/* 20261113-chenweihua：页头交给统一组件 PageHeader（单行模式）渲染，
+ * 本页不再自定义 header/title/desc 三段样式，窄屏的竖排降级由组件内部负责。
+ */
 .okr-page__stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

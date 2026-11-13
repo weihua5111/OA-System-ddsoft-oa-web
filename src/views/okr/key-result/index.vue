@@ -30,6 +30,7 @@ import {
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
+import PageHeader from '@/views/okr/components/PageHeader.vue';
 import KrTable from '@/views/okr/components/KrTable.vue';
 import KrFormDrawer from '@/views/okr/components/KrFormDrawer.vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
@@ -168,14 +169,13 @@ function handleSearch(value: string): void {
 
 <template>
   <div class="okr-page">
-    <header class="okr-page__header">
-      <div>
-        <h1 class="okr-page__title">关键结果</h1>
-        <p class="okr-page__desc">
-          共 {{ total }} 个 KR · 承诺型 {{ committedCount }} 个 · 达标 {{ excellentCount }} 个
-        </p>
-      </div>
-      <NSpace>
+    <!-- 20261113-chenweihua：页头改用统一组件的单行模式，标题、统计说明、操作区排在同一行 -->
+    <PageHeader
+      title="关键结果"
+      :description="`共 ${total} 个 KR · 承诺型 ${committedCount} 个 · 达标 ${excellentCount} 个`"
+      inline
+    >
+      <NSpace align="center">
         <NInput
           class="okr-page__search"
           :value="store.keyword"
@@ -193,7 +193,7 @@ function handleSearch(value: string): void {
         />
         <NButton type="primary" @click="showCreate = true">+ 新建 KR</NButton>
       </NSpace>
-    </header>
+    </PageHeader>
 
     <p v-if="error" class="okr-page__error">{{ error }}</p>
 
@@ -275,26 +275,7 @@ function handleSearch(value: string): void {
   min-height: 100%;
 }
 
-.okr-page__header {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--okr-space-gap);
-}
-
-.okr-page__title {
-  margin: 0;
-  font-size: var(--okr-font-page-title-size);
-  line-height: var(--okr-font-page-title-line);
-  font-weight: var(--okr-font-page-title-weight);
-  color: var(--okr-text);
-}
-
-.okr-page__desc {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--okr-text-tertiary);
-}
-
+/* 20261113-chenweihua：页头交给统一组件 PageHeader 渲染，本页不再重复定义 header/title/desc 三段样式 */
 .okr-page__error {
   margin: 0;
   font-size: 12px;

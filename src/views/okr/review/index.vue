@@ -46,6 +46,7 @@ import OkrQuadCard from '@/views/okr/components/OkrQuadCard.vue';
 import OkrReviewForm from '@/views/okr/components/OkrReviewForm.vue';
 import OkrTitleLink from '@/views/okr/components/OkrTitleLink.vue';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
+import PageHeader from '@/views/okr/components/PageHeader.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
 import { useOkrPage } from '@/views/okr/composables/useOkrPage';
 import { useOkrUserOptions } from '@/views/okr/composables/useOkrUserOptions';
@@ -88,6 +89,15 @@ const cycleNameById = computed(() => {
   (cycles.value ?? []).forEach(c => map.set(c.id, c.cycleName));
   return map;
 });
+
+/*
+  20261113-chenweihua：页头说明文本。
+  单行页头通过 PageHeader 的 description 属性传入，文案在脚本里拼好，
+  模板里不再保留 <p> + 三元判断，避免为了排版把逻辑写进模板。
+*/
+const headerDesc = computed(() =>
+  `${currentCycle.value ? currentCycle.value.cycleName : '当前周期未确定'} · 四维复盘提交并分享后可跨周期检索`
+);
 
 const objectiveTitleById = computed(() => {
   const map = new Map<string, string>();
@@ -294,18 +304,13 @@ function dimensionText(review: OkrReview, key: ReviewDimensionKey): string {
 
 <template>
   <div class="okr-page">
-    <header class="okr-page__header">
-      <div>
-        <h1 class="okr-page__title">复盘沉淀</h1>
-        <p class="okr-page__desc">
-          {{ currentCycle ? currentCycle.cycleName : '当前周期未确定' }} · 四维复盘提交并分享后可跨周期检索
-        </p>
-      </div>
-      <NSpace>
+    <!-- 20261113-chenweihua：页头改用统一组件的单行模式，标题、说明、操作区排在同一行 -->
+    <PageHeader title="复盘沉淀" :description="headerDesc" inline>
+      <NSpace align="center">
         <NButton size="small" type="primary" @click="router.push('/okr/objective')">去执行</NButton>
         <NButton size="small" @click="openCreate">+ 新建复盘</NButton>
       </NSpace>
-    </header>
+    </PageHeader>
 
     <NAlert v-if="error" type="error" title="复盘加载失败">{{ error }}</NAlert>
 

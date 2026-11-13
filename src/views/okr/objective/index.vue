@@ -299,9 +299,11 @@ function setReparentParent(value: string | null): void {
 
 <template>
   <div class="okr-page">
+    <!-- 20261113-chenweihua：页头切到单行模式，标题、统计说明、搜索/视图切换/新建按钮同排显示 -->
     <PageHeader
       title="目标管理"
       :description="`共 ${totalObjectives} 个目标 · 顶层 ${topCount} 个 · KR ${totalKrs} 个`"
+      inline
     >
       <NSpace align="center">
         <NInput

@@ -8,26 +8,9 @@
   min-height: 100%;
 }
 
-.okr-page__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--okr-space-gap);
-}
-
-.okr-page__title {
-  margin: 0;
-  font-size: var(--okr-font-page-title-size);
-  line-height: var(--okr-font-page-title-line);
-  font-weight: var(--okr-font-page-title-weight);
-  color: var(--okr-text);
-}
-
-.okr-page__desc {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--okr-text-tertiary);
-}
+/* 20261113-chenweihua：页头交给统一组件 PageHeader（单行模式）渲染，
+ * 本页不再自定义 header/title/desc 三段样式，窄屏的竖排降级也由组件内部负责。
+ */
 
 /* 20261110-chenweihua：周 / 日两个 tab 的面板间距
  * .okr-page 的 gap 只作用于「直接子元素」，而打卡卡片全部在 NTabPane 内部
@@ -164,10 +147,6 @@
 @media (max-width: 768px) {
   .okr-page {
     padding: var(--okr-space-gap);
-  }
-
-  .okr-page__header {
-    flex-direction: column;
   }
 
   .okr-page__stats {

@@ -22,6 +22,7 @@ import { createCheckin, fetchCheckins, fetchCycles, fetchKeyResults, fetchPlanTr
 import { useOkrStore } from '@/store/modules/okr';
 import SectionCard from '@/views/okr/components/SectionCard.vue';
 import StatCard from '@/views/okr/components/StatCard.vue';
+import PageHeader from '@/views/okr/components/PageHeader.vue';
 import ConfidenceTag from '@/views/okr/components/ConfidenceTag.vue';
 import CheckinKrCard from '@/views/okr/components/CheckinKrCard.vue';
 import CheckinDayPanel from '@/views/okr/components/CheckinDayPanel.vue';
@@ -129,6 +130,17 @@ const weekRecords = computed(() => allCheckins.value.filter(c => c.cycleWeek ===
 const checkedIds = computed(() => new Set(weekRecords.value.map(c => c.keyResultId)));
 
 const pendingKrs = computed(() => (krs.value ?? []).filter(kr => !checkedIds.value.has(kr.id)));
+
+/*
+  20261113-chenweihua：页头说明改为在脚本里拼好整串文本。
+  原来这段文案写在模板的 <p> 里，改成单行页头后要走 PageHeader 的 description 属性，
+  把两种 tab 的文案收敛成一个 computed，模板里只留一个表达式，避免模板套 template 分支。
+*/
+const headerDesc = computed(() =>
+  activeTab.value === 'day'
+    ? '每天一条检查记录，只写今天的事；不影响本周汇报'
+    : `${weekLabel.value} · 待打卡 ${pendingKrs.value.length} 项 · 已打卡 ${weekRecords.value.length} 项`
+);
 
 const checkinRate = computed(() => {
   const total = (krs.value ?? []).length;
@@ -380,16 +392,12 @@ async function fillAllPending(): Promise<void> {
 
 <template>
   <div class="okr-page">
-    <header class="okr-page__header">
-      <div>
-        <h1 class="okr-page__title">{{ activeTab === 'day' ? '每日打卡' : '每周打卡' }}</h1>
-        <p class="okr-page__desc">
-          <template v-if="activeTab === 'day'">每天一条检查记录，只写今天的事；不影响本周汇报</template>
-          <template v-else>
-            {{ weekLabel }} · 待打卡 {{ pendingKrs.length }} 项 · 已打卡 {{ weekRecords.length }} 项
-          </template>
-        </p>
-      </div>
+    <!-- 20261113-chenweihua：页头改用统一组件的单行模式，标题、说明、操作区排在同一行 -->
+    <PageHeader
+      :title="activeTab === 'day' ? '每日打卡' : '每周打卡'"
+      :description="headerDesc"
+      inline
+    >
       <NSpace align="center">
         <NButton
           v-if="activeTab === 'week'"
@@ -404,7 +412,7 @@ async function fillAllPending(): Promise<void> {
         <span v-if="batchSkipped > 0" class="okr-page__form-hint">{{ batchSkipped }} 项已拆计划需逐条打卡</span>
         <NButton size="small" type="primary" @click="router.push('/okr/checkin/calendar')">查看打卡日历</NButton>
       </NSpace>
-    </header>
+    </PageHeader>
 
     <NAlert v-if="checkinBlock" type="warning" :bordered="false">{{ checkinBlock }}</NAlert>
 
