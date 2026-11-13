@@ -36,33 +36,29 @@ export function setupLoading() {
 }
 
 /**
- * 20260410-前端优化-移除 Loading 插件（带渐变动画）
- * 调用时机：setupApp 初始化完成后，app.mount() 之前
- * @returns Promise - 动画完成后再 resolve，300ms 安全保障（CSS transition 250ms，足够覆盖）
+ * 20261112-chenweihua：移除首屏骨架层（渐隐 250ms）。
+ * 骨架层已独立于 #app（见 index.html），app.mount 不必再等它消失，
+ * 因此不再返回 Promise：调用方 fire-and-forget，挂载与渐隐并行。
  */
-export function removeLoading(): Promise<void> {
-  const appEl = document.getElementById('app');
-  const loadingEl = appEl?.querySelector<HTMLElement>('#app-loading');
+export function removeLoading(): void {
+  const loadingEl = document.getElementById('app-loading');
+  if (!loadingEl) return;
 
-  if (!loadingEl) return Promise.resolve();
+  loadingEl.style.opacity = '0';
+  loadingEl.style.transition = 'opacity 0.25s ease';
 
-  return new Promise<void>(resolve => {
-    // 触发渐隐
-    loadingEl.style.opacity = '0';
-    loadingEl.style.transition = 'opacity 0.25s ease';
+  const cleanup = () => {
+    loadingEl.remove();
+  };
 
-    const cleanup = () => {
-      loadingEl.remove();
-      // 清理临时样式属性
-      loadingEl.style.opacity = '';
-      loadingEl.style.transition = '';
-      resolve();
-    };
+  // 子元素的 transitionend 会冒泡上来，只认骨架层自身的过渡结束
+  const onTransitionEnd = (event: TransitionEvent) => {
+    if (event.target !== loadingEl) return;
+    loadingEl.removeEventListener('transitionend', onTransitionEnd);
+    cleanup();
+  };
+  loadingEl.addEventListener('transitionend', onTransitionEnd);
 
-    // 动画结束后移出 DOM
-    loadingEl.addEventListener('transitionend', cleanup, { once: true });
-
-    // 安全保障，300ms 后强制完成（CSS transition 250ms，足够覆盖）
-    setTimeout(cleanup, 300);
-  });
+  // 300ms 兜底：transition 未触发（如 prefers-reduced-motion）时也能移除
+  window.setTimeout(cleanup, 300);
 }

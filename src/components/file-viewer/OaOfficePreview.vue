@@ -175,7 +175,9 @@ function saveDocument(): Promise<void> {
   // 只读/查看模式没有可写内容，也没有编辑权限，跳过
   if (props.mode === 'view') return Promise.resolve();
   const win = iframeRef.value?.contentWindow;
-  if (!ready.value || !win) return Promise.resolve();
+  // 未就绪时既不能保证 docx 也不能保证结构化值落库，静默成功会让暂存/提交把
+  // 未保存的内容当成已保存，必须显式失败并中止
+  if (!ready.value || !win) return Promise.reject(new Error('oa-office 文档尚未就绪，请稍候再暂存或提交'));
   saveSeq += 1;
   const requestId = `save_${Date.now()}_${saveSeq}`;
   return new Promise<void>((resolve, reject) => {

@@ -14,7 +14,8 @@ import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import type { SelectOption } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
-import { fetchCaptchaCode, fetchTenantList } from '@/service/api';
+// 20261112-chenweihua：直引叶子模块，避免 dev 下从全量 barrel 转译 17 条 re-export 链
+import { fetchCaptchaCode, fetchTenantList } from '@/service/api/auth';
 import { fetchSocialAuthBinding } from '@/service/api/system';
 import { useAuthStore } from '@/store/modules/auth';
 import { getToken } from '@/store/modules/auth/shared';

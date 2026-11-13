@@ -1,6 +1,6 @@
-@import './reset.css';
-@import './nprogress.css';
-@import './transition.css';
+@import "./reset.css";
+@import "./nprogress.css";
+@import "./transition.css";
 
 html,
 body,
@@ -104,11 +104,18 @@ body,
   opacity: 0 !important;
 }
 
-.n-data-table .n-scrollbar > .n-scrollbar-rail.n-scrollbar-rail--horizontal > .n-scrollbar-rail__scrollbar {
+.n-data-table
+  .n-scrollbar
+  > .n-scrollbar-rail.n-scrollbar-rail--horizontal
+  > .n-scrollbar-rail__scrollbar {
   height: 8px !important;
 }
 
-.n-data-table:hover .n-scrollbar > .n-scrollbar-rail.n-scrollbar-rail--horizontal:not(.n-scrollbar-rail--disabled) {
+.n-data-table:hover
+  .n-scrollbar
+  > .n-scrollbar-rail.n-scrollbar-rail--horizontal:not(
+    .n-scrollbar-rail--disabled
+  ) {
   opacity: 1 !important;
 }
 
@@ -249,14 +256,18 @@ html.dark {
 :where(.n-layout-sider-scroll-container),
 :where(.n-layout-sider > .n-scrollbar),
 :where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container),
-:where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content) {
+:where(
+  .n-layout-sider > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content
+) {
   border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
 }
 /* 只有内层容器允许裁切，外层 .n-layout-sider 保留 overflow:visible 让 trigger bar 突出显示 */
 :where(.n-layout-sider-scroll-container),
 :where(.n-layout-sider > .n-scrollbar),
 :where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container),
-:where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content) {
+:where(
+  .n-layout-sider > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content
+) {
   overflow: hidden !important;
 }
 /* .n-layout-sider 自身：保证溢出可见以显示中缝的收起展开触发条 */
@@ -426,7 +437,8 @@ html.has-custom-bg :where(.n-layout-content):not(.standalone-visual *),
 html.has-custom-bg :where(.n-layout-header):not(.standalone-visual *),
 html.has-custom-bg :where(.n-layout-footer):not(.standalone-visual *),
 html.has-custom-bg :where(.n-layout-scroll-container):not(.standalone-visual *),
-html.has-custom-bg :where(.n-layout-sider-scroll-container):not(.standalone-visual *) {
+html.has-custom-bg
+  :where(.n-layout-sider-scroll-container):not(.standalone-visual *) {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -570,6 +582,88 @@ html.has-custom-bg
 }
 
 /* ---------------------------------------------------------------------------
+   20261112-chenweihua-E) 卡片内表格「行数超出卡片」的全局统一处理
+   触发：全项目 500+ 个 .vue 直接用 NDataTable，绝大多数既不写 flex-height 也不写 max-height，
+         表格按内容自然高度铺开。卡片本身高度是确定的（A)/B) 的 flex:1，或页面自带的 h-full），
+         但 naive 的卡片内容区 .n-card-content 只是普通块级容器：
+         ① 表格是它的块级子元素，高度只能由内容决定，注定比卡片高；
+         ② 表格自身没有 min-height:0（flex 子项默认 min-height:auto = 内容最小高度），
+            即使变成 flex 子项也不肯收缩。
+         结果：整张表格连分页条一起溢出卡片 —— 行看不见、分页条掉到卡片外面（本次反馈的问题）。
+   关键：naive 卡片内容区的真实类名是 .n-card-content（不是 .n-card__content）；
+         .n-card 已是 display:flex + column，.n-data-table 已是 display:flex + column，
+         .n-data-table-wrapper 已是 flex-grow:1，所以这里只补两件事：
+         ① 让高度链「可收缩」（min-height:0），② 让表体走 naive 自己的滚动机制。
+   策略（不改任何页面，只在 CSS 上把高度链补到底）：
+     E1) 含表格的卡片内容区：纵向 flex + min-height:0 → 高度由卡片给，不再由表格内容给；
+         其中非表格的直接子项（筛选条 / 工具条 / 标题）flex:none，固定在上方、不参与伸缩。
+     E2) 表格根：min-height:0 → 允许收缩到内容区剩余高度（纵向 flex 已由 naive 提供）。
+     E3) 复刻 naive flex-height 的内部布局：base-table 纵向 flex 撑满，表体 flex-basis:0 收缩，
+         纵向滚动发生在表体自带的 NScrollbar 内 —— 表头固定不动、横向滚动条与既有全局样式
+         全部复用；分页条在滚动区之外，任何滚动位置都常驻可见，无需 sticky 也不会有浮层遮挡。
+   注意：已写 flex-height 的表格交给 naive 自身机制，这里显式排除，避免两套叠加；
+         卡片高度由内容决定（整页滚动）的场景，各条都是惰性的，不会新增滚动条；
+         表格被 NSpin 等再包一层（不是内容区直接子级）时本段不生效，
+         那类页面仍需按 /system/role 的范例补 list-card + flex-height。
+--------------------------------------------------------------------------- */
+/* E1) 卡片内容区：纵向 flex + min-height:0；非表格直接子项固定不伸缩 */
+.n-card-content:has(.n-data-table) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.n-card-content:has(.n-data-table)
+  > :not(.n-data-table):not(:has(.n-data-table)) {
+  flex: none;
+}
+
+/* E2) 表格根：允许收缩到内容区剩余高度 */
+.n-card-content > .n-data-table:not(.n-data-table--flex-height) {
+  min-height: 0;
+}
+
+/* E3) 表体在 NScrollbar 内纵向滚动：表头固定、分页条常驻可见 */
+.n-card-content
+  > .n-data-table:not(.n-data-table--flex-height)
+  > .n-data-table-wrapper {
+  min-height: 0;
+}
+
+.n-card-content
+  > .n-data-table:not(.n-data-table--flex-height)
+  > .n-data-table-wrapper
+  > .n-data-table-base-table {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0;
+}
+
+.n-card-content
+  > .n-data-table:not(.n-data-table--flex-height)
+  > .n-data-table-wrapper
+  > .n-data-table-base-table
+  > .n-data-table-base-table-body {
+  flex-basis: 0;
+  min-height: 0;
+}
+
+.n-card-content
+  > .n-data-table:not(.n-data-table--flex-height)
+  > .n-data-table-wrapper
+  > .n-data-table-base-table
+  > .n-data-table-base-table-body:last-child {
+  flex-grow: 1;
+}
+
+.n-card-content
+  > .n-data-table:not(.n-data-table--flex-height)
+  > .n-data-table__pagination {
+  flex: none;
+}
+
+/* ---------------------------------------------------------------------------
    20260902-Tab 背景固定使用主题容器色，避免在自定义背景页面上透明
    触发：页面级容器透明后，NTabs 默认继承透明背景，会透出系统渐变背景。
    策略：强制 NTabs 标签栏使用主题容器背景色（亮色白/暗色容器灰），
@@ -614,7 +708,15 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /* 排除常见需要保持特殊形状的元素 */
-:where(.search-box, .avatar, .avatar-img, .tag-pill, .badge-dot, .n-tag, .n-badge-sup) {
+:where(
+  .search-box,
+  .avatar,
+  .avatar-img,
+  .tag-pill,
+  .badge-dot,
+  .n-tag,
+  .n-badge-sup
+) {
   border-radius: revert;
 }
 
@@ -707,19 +809,35 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
   --n-item-text-color-active: var(--sys-menu-active-text) !important;
   --n-item-text-color-active-hover: var(--sys-menu-active-text) !important;
   --n-item-text-color-child-active: var(--sys-menu-active-text) !important;
-  --n-item-text-color-child-active-hover: var(--sys-menu-active-text) !important;
+  --n-item-text-color-child-active-hover: var(
+    --sys-menu-active-text
+  ) !important;
   --n-item-text-color-active-horizontal: var(--sys-menu-active-text) !important;
-  --n-item-text-color-active-hover-horizontal: var(--sys-menu-active-text) !important;
-  --n-item-text-color-child-active-horizontal: var(--sys-menu-active-text) !important;
-  --n-item-text-color-child-active-hover-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-text-color-active-hover-horizontal: var(
+    --sys-menu-active-text
+  ) !important;
+  --n-item-text-color-child-active-horizontal: var(
+    --sys-menu-active-text
+  ) !important;
+  --n-item-text-color-child-active-hover-horizontal: var(
+    --sys-menu-active-text
+  ) !important;
   --n-item-icon-color-active: var(--sys-menu-active-text) !important;
   --n-item-icon-color-active-hover: var(--sys-menu-active-text) !important;
   --n-item-icon-color-child-active: var(--sys-menu-active-text) !important;
-  --n-item-icon-color-child-active-hover: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-child-active-hover: var(
+    --sys-menu-active-text
+  ) !important;
   --n-item-icon-color-active-horizontal: var(--sys-menu-active-text) !important;
-  --n-item-icon-color-active-hover-horizontal: var(--sys-menu-active-text) !important;
-  --n-item-icon-color-child-active-horizontal: var(--sys-menu-active-text) !important;
-  --n-item-icon-color-child-active-hover-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-active-hover-horizontal: var(
+    --sys-menu-active-text
+  ) !important;
+  --n-item-icon-color-child-active-horizontal: var(
+    --sys-menu-active-text
+  ) !important;
+  --n-item-icon-color-child-active-hover-horizontal: var(
+    --sys-menu-active-text
+  ) !important;
   --n-arrow-color-active: var(--sys-menu-active-text) !important;
   --n-arrow-color-active-hover: var(--sys-menu-active-text) !important;
   --n-item-text-color-hover: var(--sys-menu-active-text) !important;
@@ -746,11 +864,17 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
  * 这里让折叠态下「选中项」和「子项选中时的父级菜单」的图标恢复选中色，
  * 与展开态的选中语义保持一致；未配置菜单选中色时回落到 Naive 主题默认值。
  */
-#__GLOBAL_SIDER_MENU__ .n-menu--collapsed .n-menu-item-content--selected .n-menu-item-content__icon {
+#__GLOBAL_SIDER_MENU__
+  .n-menu--collapsed
+  .n-menu-item-content--selected
+  .n-menu-item-content__icon {
   color: var(--n-item-icon-color-active) !important;
 }
 
-#__GLOBAL_SIDER_MENU__ .n-menu--collapsed .n-menu-item-content--child-active .n-menu-item-content__icon {
+#__GLOBAL_SIDER_MENU__
+  .n-menu--collapsed
+  .n-menu-item-content--child-active
+  .n-menu-item-content__icon {
   color: var(--n-item-icon-color-child-active) !important;
 }
 
@@ -766,13 +890,21 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
   color: var(--sys-menu-text-color) !important;
 }
 
-#__GLOBAL_SIDER_MENU__ .sys-menu-has-active-text .sys-mix-menu-item.selected-mix-menu,
-#__GLOBAL_HEADER_MENU__ .sys-menu-has-active-text .sys-mix-menu-item.selected-mix-menu {
+#__GLOBAL_SIDER_MENU__
+  .sys-menu-has-active-text
+  .sys-mix-menu-item.selected-mix-menu,
+#__GLOBAL_HEADER_MENU__
+  .sys-menu-has-active-text
+  .sys-mix-menu-item.selected-mix-menu {
   color: var(--sys-menu-active-text) !important;
 }
 
-#__GLOBAL_SIDER_MENU__ .sys-menu-has-active-bg .sys-mix-menu-item.selected-mix-menu,
-#__GLOBAL_HEADER_MENU__ .sys-menu-has-active-bg .sys-mix-menu-item.selected-mix-menu {
+#__GLOBAL_SIDER_MENU__
+  .sys-menu-has-active-bg
+  .sys-mix-menu-item.selected-mix-menu,
+#__GLOBAL_HEADER_MENU__
+  .sys-menu-has-active-bg
+  .sys-mix-menu-item.selected-mix-menu {
   background-color: var(--sys-menu-active-bg) !important;
 }
 

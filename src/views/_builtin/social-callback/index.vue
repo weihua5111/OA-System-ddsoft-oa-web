@@ -3,7 +3,8 @@ import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { getRgb } from '@sa/color';
 import { DARK_CLASS } from '@/constants/app';
-import { fetchSocialLoginCallback } from '@/service/api';
+// 20261112-chenweihua：直引叶子模块，避免 dev 下从全量 barrel 转译 17 条 re-export 链
+import { fetchSocialLoginCallback } from '@/service/api/auth';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouterPush } from '@/hooks/common/router';
 import { localStg } from '@/utils/storage';

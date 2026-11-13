@@ -6,7 +6,8 @@ import type {
   Router
 } from 'vue-router';
 import type { RouteKey, RoutePath } from '@elegant-router/types';
-import { establishRefreshCredential } from '@/service/api';
+// 20261112-chenweihua：直引具体模块，避免 dev 下经全量 barrel 转译整条 API 依赖图
+import { establishRefreshCredential } from '@/service/api/auth';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouteStore } from '@/store/modules/route';
 import { getToken, setToken } from '@/store/modules/auth/shared';

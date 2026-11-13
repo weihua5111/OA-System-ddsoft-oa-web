@@ -724,6 +724,12 @@ const local: App.I18n.Schema = {
     market_market_module: 'Module',
     market_market_module_forum: 'Forum',
     market_market_tender: 'Tender',
+    // Teable multidimensional tables
+    teable: 'Teable',
+    teable_workspace: 'Workspace',
+    teable_base: 'Database',
+    teable_table: 'Table',
+    teable_share: 'Shared View',
     // WeCom Workspace
     wecom: 'WeCom',
     wecom_workbench: 'Workbench',

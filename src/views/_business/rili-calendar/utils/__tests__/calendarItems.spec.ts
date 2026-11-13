@@ -169,6 +169,43 @@ describe('layoutSegments', () => {
     expect(laid.map(segment => segment.col)).toEqual([0, 1, 0, 0]);
     expect(laid.map(segment => segment.cols)).toEqual([2, 2, 1, 1]);
   });
+
+  /*
+   * 几十条同时进行中的流程会算出几十栏，每栏宽 4%、标题全被裁掉（周/日视图的实际故障）。
+   * 超限后最右侧一栏让给「更多」，其余折叠，剩余栏宽才够显示标题。
+   */
+  it('重叠列数超过 maxCols 时最右侧一栏折叠，可见条目仍保留可读列宽', () => {
+    const laid = layoutSegments(
+      segmentsOf([
+        ['09:00', '12:00'],
+        ['09:10', '12:00'],
+        ['09:20', '12:00'],
+        ['09:30', '12:00'],
+        ['09:40', '12:00'],
+        ['09:50', '12:00']
+      ]),
+      4
+    );
+
+    expect(laid.map(segment => segment.cols)).toEqual([4, 4, 4, 4, 4, 4]);
+    expect(laid.filter(segment => !segment.overflow).map(segment => segment.col)).toEqual([0, 1, 2]);
+    expect(laid.filter(segment => segment.overflow)).toHaveLength(3);
+    // 同一天里的这 6 条属于同一个重叠块，「更多」入口据此归组
+    expect(new Set(laid.map(segment => segment.cluster)).size).toBe(1);
+  });
+
+  it('未超过 maxCols 时不折叠', () => {
+    const laid = layoutSegments(
+      segmentsOf([
+        ['09:00', '12:00'],
+        ['10:00', '11:00']
+      ]),
+      4
+    );
+
+    expect(laid.every(segment => !segment.overflow)).toBe(true);
+    expect(laid.map(segment => segment.cols)).toEqual([2, 2]);
+  });
 });
 
 describe('groupItemsByDay', () => {

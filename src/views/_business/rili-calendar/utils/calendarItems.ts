@@ -232,6 +232,10 @@ export function buildItemSegments(items: CalendarItem[]): Map<string, CalendarIt
 export interface LaidOutSegment extends CalendarItemSegment {
   col: number;
   cols: number;
+  /** 所属重叠块序号（同一天内从 0 起），把同一块里被折叠的条目归到同一个「更多」入口 */
+  cluster: number;
+  /** 是否被折叠进「更多」：重叠列数超过上限时，最右侧的若干条 */
+  overflow: boolean;
 }
 
 /** 判断某列在已排片段里是否与目标片段重叠 */
@@ -247,25 +251,49 @@ function hasCollision(cluster: LaidOutSegment[], col: number, segment: CalendarI
  * 逐段贪心取第一个空列；只在「当前连通重叠块」内比较，块结束后列宽一起回落到 1。
  * 全局比较会让块外不相关的事件永久占列，越往后越窄；块结束不重置则块数会被无限合并。
  *
+ * 20261112-chenweihua-新增 maxCols：重叠列数超过上限时，最右侧一列让给「更多」，
+ * `col >= maxCols - 1` 的片段标记 overflow 由调用方折叠。原因：几十条同时进行中的
+ * 流程会算出几十列，每列宽 4%、标题必然被裁掉 —— 宁可折叠也不把标题挤没。
+ *
  * @param segments 同一天的片段，必须按 startMinute 升序（buildItemSegments 已排序）
+ * @param maxCols 允许并排的总列数（含「更多」那一列）；不传 = 不限制，保持旧行为
  */
-export function layoutSegments(segments: CalendarItemSegment[]): LaidOutSegment[] {
-  const placed: LaidOutSegment[] = segments.map(segment => ({ ...segment, col: 0, cols: 1 }));
+export function layoutSegments(segments: CalendarItemSegment[], maxCols = Number.POSITIVE_INFINITY): LaidOutSegment[] {
+  const limit = Math.max(1, maxCols);
+  const placed: LaidOutSegment[] = segments.map(segment => ({
+    ...segment,
+    col: 0,
+    cols: 1,
+    cluster: 0,
+    overflow: false
+  }));
   let cluster: LaidOutSegment[] = [];
   let clusterEnd = -1;
+  let clusterIndex = -1;
 
   const flush = () => {
-    const cols = cluster.reduce((max, segment) => Math.max(max, segment.col + 1), 1);
-    for (const segment of cluster) segment.cols = cols;
+    if (!cluster.length) return;
+    const natural = cluster.reduce((max, segment) => Math.max(max, segment.col + 1), 1);
+    if (natural > limit) {
+      // 超限：最右侧一列留给「更多」，其余超出宽度的全部折叠
+      for (const segment of cluster) {
+        segment.overflow = segment.col >= limit - 1;
+        segment.cols = limit;
+      }
+    } else {
+      for (const segment of cluster) segment.cols = natural;
+    }
     cluster = [];
     clusterEnd = -1;
   };
 
   for (const segment of placed) {
     if (cluster.length && segment.startMinute >= clusterEnd) flush();
+    if (!cluster.length) clusterIndex += 1;
     let col = 0;
     while (hasCollision(cluster, col, segment)) col += 1;
     segment.col = col;
+    segment.cluster = clusterIndex;
     cluster.push(segment);
     clusterEnd = Math.max(clusterEnd, segment.endMinute);
   }

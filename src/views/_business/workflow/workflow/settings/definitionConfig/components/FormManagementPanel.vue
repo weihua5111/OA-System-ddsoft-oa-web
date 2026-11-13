@@ -42,7 +42,12 @@ import {
 import { AddCircleOutline, CheckmarkCircleOutline, HelpCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
 import { getExcelId, getFileSystemExcelName } from '@/service/api/common';
 import { fileCopy, permanentDelete } from '@/service/api/filemanager';
-import { getOaQuireComponents, publishOaQuireSchema, saveOaQuireFieldPermissions } from '@/service/api/office-quire';
+import {
+  getOaQuireComponents,
+  getOaQuireFieldPermissions,
+  publishOaQuireSchema,
+  saveOaQuireFieldPermissions
+} from '@/service/api/office-quire';
 import { fetchSuperFormInstancePage } from '@/service/api/superForm';
 import { getFormFields } from '@/api-legacy/flow';
 import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
@@ -1277,9 +1282,38 @@ const defaultType = ref<number>(1);
 const activeFormId = ref<string>('');
 
 /**
+ * 回读三开关。刷新页面后 fields 会重新从 docx 构造，若不回读独立权限表，
+ * normalize 的默认全 true 会把用户配的只读/隐藏覆盖掉，下一次保存步骤配置还会写回数据库。
+ * 没有配置记录或接口不可用时返回空 Map，按契约「无记录 = 全部可写」处理。
+ */
+async function readOaOfficeFieldPerms(
+  fileId: string
+): Promise<Map<string, { writable: boolean; visible: boolean; copyable: boolean }>> {
+  const stepId = String(props.curStepId || '').trim();
+  if (!stepId) return new Map();
+  try {
+    const res = await getOaQuireFieldPermissions(fileId, {
+      definitionId: String(props.modelid || ''),
+      procVersion: Number(props.procVersion) || 1,
+      stepId
+    });
+    const fields = Array.isArray(res?.fields) ? res.fields : [];
+    const perms = new Map<string, { writable: boolean; visible: boolean; copyable: boolean }>();
+    fields.forEach(f => {
+      if (f?.componentId) perms.set(String(f.componentId), f);
+    });
+    return perms;
+  } catch (err) {
+    console.warn('[oaq] 字段权限回读失败，按全部可写处理', fileId, err);
+    return new Map();
+  }
+}
+
+/**
  * 读取 oa-office 文档里的内容控件，写入该项的 fields 并刷新字段表格。
  *
- * <p>组件来自 docx 的内容控件（GET /{fileId}/components），不经过 formDesign 接口。
+ * <p>组件来自 docx 的内容控件（GET /{fileId}/components），三开关来自独立权限表，
+ * 两者互不依赖所以并行取；都不经过 formDesign 接口。
  * 失败只提示一次并保留上次字段，避免打断用户；请求去重见 oaOfficeFieldsTried。</p>
  *
  * <p>放在 activeFormId / formColumnData 声明之后：本函数要用到这两个 ref，
@@ -1292,9 +1326,18 @@ async function loadOaOfficeFields(item: FormListItem): Promise<void> {
   // 先记再请求：文档确实没有组件时，deep watch 会再次进来，靠这条记录避免请求风暴
   oaOfficeFieldsTried.add(item);
   try {
-    const res = await getOaQuireComponents(fileId);
+    const [res, perms] = await Promise.all([getOaQuireComponents(fileId), readOaOfficeFieldPerms(fileId)]);
     const components = Array.isArray(res?.components) ? res.components : [];
-    item.fields = components.map(c => normalizeOaOfficeField(c));
+    item.fields = components.map(c => {
+      const field = normalizeOaOfficeField(c);
+      const p = perms.get(String(c.componentId));
+      if (p) {
+        field.writable = p.writable !== false;
+        field.visible = p.visible !== false;
+        field.copyable = p.copyable !== false;
+      }
+      return field;
+    });
     if (!activeFormId.value || activeFormId.value === item.formId) {
       formColumnData.value = item.fields;
       defaultType.value = Number(item.type);
@@ -1813,7 +1856,8 @@ let oaOfficePermTimer: ReturnType<typeof setTimeout> | null = null;
 function focusedOaOfficeItem(): FormListItem | undefined {
   const list = formListData.value.filter(f => Number(f.type) === Number(FORM_TYPE_OA_OFFICE));
   if (!list.length) return undefined;
-  return list.find(f => f.formId === activeFormId.value) || list[0];
+  // 多张 oa-office 表单时不能退到 list[0]，否则三开关会写到别人的文档上；只有一张时无歧义
+  return list.find(f => f.formId === activeFormId.value) || (list.length === 1 ? list[0] : undefined);
 }
 
 /**

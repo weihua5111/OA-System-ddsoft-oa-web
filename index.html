@@ -140,11 +140,20 @@
           transform: rotate(360deg);
         }
       }
+      /* 20261112-chenweihua：首帧品牌标题。与 GlobalLogo 的 h2 同源（站点设置本地缓存），
+         浏览器不必等 Vue 布局挂载才认定页面「最大内容」。 */
+      .loading-brand {
+        font-size: 20px;
+        font-weight: 700;
+        color: #2080f0;
+        margin-bottom: 22px;
+        letter-spacing: 1px;
+      }
       /* Loading 文字 */
       .loading-title {
-        font-size: 18px;
-        font-weight: 600;
-        color: #2080f0;
+        font-size: 13px;
+        font-weight: 400;
+        color: #909399;
         margin-top: 20px;
         letter-spacing: 0.5px;
       }
@@ -183,10 +192,11 @@
         #app-loading {
           background-color: #1a1a1a;
         }
-        .loading-title {
+        .loading-brand {
           color: #63e0b3;
         }
         .loading-subtitle,
+        .loading-title,
         .loading-dots {
           color: #606266;
         }
@@ -199,30 +209,45 @@
     </style>
   </head>
   <body>
-    <!-- 20260410-前端优化：内嵌 Loading 屏，浏览器可立即渲染，不等待 JS -->
-    <div id="app">
-      <div id="app-loading">
-        <div class="loading-ring">
-          <svg viewBox="0 0 50 50">
-            <circle cx="25" cy="25" r="20" fill="none" stroke="#e4e7ed" stroke-width="4" />
-            <circle
-              cx="25"
-              cy="25"
-              r="20"
-              fill="none"
-              stroke="#2080f0"
-              stroke-width="4"
-              stroke-dasharray="31.4 94.2"
-              stroke-linecap="round"
-              style="transform-origin: center; animation: loading-ring-dash 1.4s ease-in-out infinite"
-            />
-          </svg>
-        </div>
-        <!-- [2026-08-19] 刷新页文字：默认值会在下方内联脚本同步替换为 localStorage 中用户配置的“刷新页面文字”，
-             并在浏览器首帧前完成，从而避免“FlowEngine→自定义文字”的切换闪烁。仅展示用户定义的一行文字，无副标题冗余。 -->
-        <p class="loading-title">正在加载应用</p>
+    <!-- 20261112-chenweihua：骨架层独立于 #app。app.mount 会清空 #app 的子节点，
+         原先必须先等渐隐结束（300ms）才能挂载；独立后挂载与渐隐可以并行。 -->
+    <div id="app"></div>
+    <div id="app-loading">
+      <p class="loading-brand">思软OA办公系统</p>
+      <div class="loading-ring">
+        <svg viewBox="0 0 50 50">
+          <circle cx="25" cy="25" r="20" fill="none" stroke="#e4e7ed" stroke-width="4" />
+          <circle
+            cx="25"
+            cy="25"
+            r="20"
+            fill="none"
+            stroke="#2080f0"
+            stroke-width="4"
+            stroke-dasharray="31.4 94.2"
+            stroke-linecap="round"
+            style="transform-origin: center; animation: loading-ring-dash 1.4s ease-in-out infinite"
+          />
+        </svg>
       </div>
+      <p class="loading-title">正在加载应用</p>
     </div>
+    <!-- 20261112-chenweihua：首帧同步写入真实系统名，与 GlobalLogo 的 h2 读同一份
+         localStorage 缓存（utils/site-settings.ts 的 CACHE_KEY）；无缓存时保留内置默认值，
+         与 site-settings store 的 DEFAULTS.title 一致，不会出现文字跳变。 -->
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('oa-site-settings');
+          var cached = raw ? JSON.parse(raw) : null;
+          var title = cached && cached.title;
+          var el = document.querySelector('.loading-brand');
+          if (el && typeof title === 'string' && title) el.textContent = title;
+        } catch (e) {
+          // 缓存损坏或 localStorage 不可用：保留内置默认标题
+        }
+      })();
+    </script>
     <!-- 环形进度动画额外 keyframe（防止 HTML 内 style 不够用时补充） -->
     <style>
       @keyframes loading-ring-dash {

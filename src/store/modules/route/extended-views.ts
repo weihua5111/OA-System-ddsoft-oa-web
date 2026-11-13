@@ -629,5 +629,11 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   //   控制台只留一行 "Error transforming route ..."。
   //   与 app-classify-business-type、filemanager_share_anon 同一类问题，按同一范式处理。
   'help-docs_category': () => import('@/views/help-docs/category.vue'),
-  'help-docs_doc': () => import('@/views/help-docs/doc.vue')
+  'help-docs_doc': () => import('@/views/help-docs/doc.vue'),
+  // 20261113-chenweihua：Teable 多维表格生产级四页（workspace 数据库列表 / base 表列表 /
+  // table 记录网格 / share 分享嵌入）。view. 前缀经此解析，路由见 routes/index.ts customRoutes。
+  teable_workspace: () => import('@/views/_business/teable/teable/index.vue'),
+  teable_base: () => import('@/views/_business/teable/teable/base.vue'),
+  teable_table: () => import('@/views/_business/teable/teable/table.vue'),
+  teable_share: () => import('@/views/_business/teable/teable/share.vue')
 };

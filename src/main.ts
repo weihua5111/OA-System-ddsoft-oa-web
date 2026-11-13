@@ -37,7 +37,7 @@ lockDocumentTitle(readTitleFromUrl());
 //      所有页面首屏都被阻塞；现在 mount 只等 i18n，EP 在后台并行加载；
 //   2) 真正依赖 EP 全局组件的场景（流程表单渲染、设计器路由）通过
 //      ensureElementPlusReady() 在渲染前显式等待，不会出现组件未注册的竞态；
-//   3) loading 移除策略保持不变（先 await removeLoading 再 mount，loading 平滑渐隐）。
+//   3) 20261112 起骨架层独立于 #app，app.mount 之后异步渐隐（见 removeLoading），两者并行。
 
 async function setupApp() {
   // 【2026-08-08 性能优化】setupLoading/setupNProgress 极快（同步），但 setupDayjs 要
@@ -122,11 +122,11 @@ async function setupApp() {
 
   setupAppVersionNotification();
 
-  // 20260410-前端优化-先等待 loading 动画完成，再挂载 Vue 挂载 DOM
-  // 这样 loading 有一个平滑的渐隐过程，而不是被 Vue 直接替换产生闪烁
-  await removeLoading();
-
+  // 20261112-chenweihua：骨架层在 #app 之外，挂载与渐隐并行。原先必须 await 渐隐结束
+  // 才 mount（app.mount 会清空 #app 子节点），每个页面首屏都白等 300ms；
+  // 这段等待与真实布局渲染之间没有依赖，移到挂载后即可消除。
   app.mount('#app');
+  removeLoading();
 
   // 20260602-修复：标记应用已挂载
   appState.isUnmounted = false;
@@ -150,10 +150,26 @@ async function setupApp() {
 
   // 【2026-08-22 性能优化】mount 完成后才开始后台下载并安装
   // Element Plus + FormCreate 设计器 + Umo Editor（详见 src/plugins/deferredBootstrap.ts）。
-  // - 登录页/首页等不依赖它们的页面：全程零开销；
   // - 依赖它们的场景（流程表单渲染 / 设计器路由守卫）会在渲染前
   //   await ensureElementPlusReady()，保证全局组件已注册，无竞态。
-  startDeferredBootstrap(app);
+  // 20261112-chenweihua：dev 下「全程零开销」并不成立 —— FormCreate 链有 150+ 个源文件
+  // 需逐个现转译，实测 mount 后立即启动会在首屏窗口内追加 355 个请求 / 数十 MB，
+  // 与关键资源抢带宽和主线程。仅 dev 推迟到空闲窗口；深链设计器在上方已提前启动，
+  // 其余依赖方仍由 ensure*() 即时拉起，生产构建保持原有行为。
+  if (import.meta.env.DEV) {
+    window.setTimeout(() => {
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        win.requestIdleCallback(() => startDeferredBootstrap(app), { timeout: 30_000 });
+      } else {
+        startDeferredBootstrap(app);
+      }
+    }, 12_000);
+  } else {
+    startDeferredBootstrap(app);
+  }
 
   if (import.meta.env.DEV) {
     window.__IM_DEBUG__ = {

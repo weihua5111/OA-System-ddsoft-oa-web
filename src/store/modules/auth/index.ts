@@ -22,7 +22,8 @@ import { computed, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { defineStore, getActivePinia } from 'pinia';
 import { useLoading } from '@sa/hooks';
-import { establishRefreshCredential, fetchGetUserInfo, fetchLogin, fetchLogout } from '@/service/api';
+// 20261112-chenweihua：直引具体模块，避免 dev 下经全量 barrel 转译整条 API 依赖图
+import { establishRefreshCredential, fetchGetUserInfo, fetchLogin, fetchLogout } from '@/service/api/auth';
 import { fetchUpdateUserSettings } from '@/service/api/system/user';
 import { getAuthorization } from '@/service/request/shared';
 import { useRouterPush } from '@/hooks/common/router';

@@ -1162,7 +1162,7 @@ const customRoutes: ManualRoute[] = [
       {
         name: 'teable_workspace',
         path: 'workspace',
-        component: 'teable_teable',
+        component: 'view.teable_workspace',
         meta: {
           title: '工作空间',
           i18nKey: 'route.teable_workspace',
@@ -1171,27 +1171,40 @@ const customRoutes: ManualRoute[] = [
         }
       },
       {
-        name: 'teable_embed',
-        path: 'embed/:tableId',
-        component: 'teable_teable_embed',
+        name: 'teable_base',
+        path: 'base/:baseId',
+        component: 'view.teable_base',
         props: true,
         meta: {
-          title: '表格嵌入',
-          i18nKey: 'route.teable_embed',
-          icon: 'lucide:external-link',
+          title: '数据库',
+          i18nKey: 'route.teable_base',
+          icon: 'lucide:database',
           hideInMenu: true,
           constant: true
         }
       },
       {
-        name: 'teable_form',
-        path: 'form/:formId',
-        component: 'teable_teable_form',
+        name: 'teable_table',
+        path: 'table/:tableId',
+        component: 'view.teable_table',
         props: true,
         meta: {
-          title: '表单视图',
-          i18nKey: 'route.teable_form',
-          icon: 'lucide:file-text',
+          title: '数据表',
+          i18nKey: 'route.teable_table',
+          icon: 'lucide:table',
+          hideInMenu: true,
+          constant: true
+        }
+      },
+      {
+        name: 'teable_share',
+        path: 'share/:shareId',
+        component: 'view.teable_share',
+        props: true,
+        meta: {
+          title: '分享视图',
+          i18nKey: 'route.teable_share',
+          icon: 'lucide:external-link',
           hideInMenu: true,
           constant: true
         }
@@ -2378,7 +2391,10 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 20261112-chenweihua：表单市场。生成版只带 title/i18nKey，装不下 meta.standalone，
   // 而独立访问页的判据已统一为「直读路由 meta」（旧的 constants/dual-mode-routes.ts 名单废弃），
   // 所以按名排掉生成版，由 customRoutes 里那份同名同路径的手写副本接管（详见该处注释）。
-  'form-market'
+  'form-market',
+  // 20261113-chenweihua：Teable 多维表格。生成版只有 teable→teable_teable 单页（旧 iframe 半成品），
+  // 手写版是 workspace/base/table/share 四页生产级功能，前缀整体排掉生成版由手写版接管。
+  'teable'
 ] as const;
 
 /**

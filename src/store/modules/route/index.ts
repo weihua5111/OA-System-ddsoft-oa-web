@@ -4,7 +4,8 @@ import { defineStore } from 'pinia';
 import { useBoolean } from '@sa/hooks';
 import type { CustomRoute, ElegantConstRoute, LastLevelRouteKey, RouteKey, RouteMap } from '@elegant-router/types';
 import { getVueRouter } from '@/router';
-import { fetchGetRoutes } from '@/service/api';
+// 20261112-chenweihua：直引具体模块，避免 dev 下经全量 barrel 转译整条 API 依赖图
+import { fetchGetRoutes } from '@/service/api/route';
 import { fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
 import type { AdminMenuNode } from '@/service/api/system/menu';
 import { fetchGetAdminUserMenus } from '@/service/api/system/menu';

@@ -97,6 +97,9 @@ export interface OaQuireSaveValuesBody {
   versionNum: number;
   instId: string;
   stepId: string;
+  /** 可选：须与 GET /field-permissions 同源，缺失时服务端按「无配置 = 全部可写」处理 */
+  definitionId?: string;
+  procVersion?: number | string;
   values: OaQuireValueItem[];
 }
 

@@ -2,7 +2,7 @@
 /**
  * WorkAi 企业级办公 Agent 平台主页面
  *
- * 双模式访问（遵循项目 dual-mode-routes 规范）：
+ * 双模式访问（遵循项目独立访问页规范，判据为路由 meta.standalone）：
  *   - 通过菜单导航进入（携带 _nav=1）→ 使用 layout.base 完整框架
  *   - 直接访问 URL（无 _nav）→ 全屏独立页面（隐藏系统布局）
  *
@@ -71,7 +71,7 @@ onMounted(() => {
         </p>
       </div>
       <template #footer>
-        <NButton type="primary" @click="modelTipVisible = false">知道了</NButton>
+        <!-- <NButton type="primary" @click="modelTipVisible = false">知道了</NButton>-->
       </template>
     </NModal>
   </div>
@@ -79,7 +79,7 @@ onMounted(() => {
 
 <style scoped>
 .model-tip p {
-  margin: 0 0 8px;
+  margin: 0 0 0px;
   font-size: 13px;
   line-height: 1.7;
   color: var(--text-2);

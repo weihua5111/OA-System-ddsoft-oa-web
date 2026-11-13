@@ -12,7 +12,7 @@
  *  3. 时间刻度共 25 格（0:00 ~ 24:00），文案是「上午0:00 / 下午12:00」这种中文 12 小时制；
  *  4. 时间轴高度 24 × 58px + 末位 18px = 1410px，正好等于参考页的 min-height:1410px。
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
 import { buildItemSegments, layoutSegments } from '../utils/calendarItems';
@@ -122,9 +122,118 @@ const dutyText = (duty: string) => (duty === '休' ? $t('calendar.dutyRest') : $
  */
 const segmentsByDay = computed(() => buildItemSegments(props.items));
 
-/** 某一列上的分时段片段（不含全天，已按重叠关系分列） */
-function timedSegmentsOf(iso: string): LaidOutSegment[] {
-  return layoutSegments((segmentsByDay.value.get(iso) ?? []).filter(segment => !segment.item.allDay));
+/** 一天的总分钟数：色块的 top / height 都按它折算成百分比 */
+const MINUTES_PER_DAY = 24 * 60;
+
+/**
+ * 并排栏宽下限（px）
+ *
+ * 一栏至少要有这么宽，标题才有一两个字可见。几十条同时进行中的流程原本会被
+ * layoutSegments 拆成几十栏（每栏 4%，标题全被裁掉、只剩细条纹），
+ * 所以按列宽反算栏数上限，超出的折叠进「更多 N」。
+ */
+const MIN_COL_WIDTH = 64;
+
+/** 栏数上限（含「更多」那一栏）：日视图再宽也不超过 4 栏，否则每栏又变窄 */
+const MAX_COLS = 4;
+
+/** 时间轴事件区容器，用来量单列实际宽度 */
+const eventsRef = ref<HTMLElement | null>(null);
+/** 单列实际宽度；0 = 还没量到（首帧），此时按上限兜底 */
+const columnWidth = ref(0);
+let columnObserver: ResizeObserver | null = null;
+
+function measureColumnWidth() {
+  const column = eventsRef.value?.querySelector('.wecalendar-dayevent') as HTMLElement | null;
+  columnWidth.value = column?.clientWidth ?? 0;
+}
+
+/** 一列最多并排几栏：列越窄栏数越少，保证每栏都够宽显示标题 */
+const maxCols = computed(() => {
+  if (columnWidth.value <= 0) return MAX_COLS;
+  // 下限 2 栏：若只允许 1 栏，「更多」会独占整列、可见条目变成 0
+  return Math.min(MAX_COLS, Math.max(2, Math.floor(columnWidth.value / MIN_COL_WIDTH)));
+});
+
+/** 一列里被折叠出来的「更多」入口 */
+interface OverflowEntry {
+  key: string;
+  /** 该重叠块的全部片段（含已可见的），点开浮层展示完整列表 */
+  segments: CalendarItemSegment[];
+  /** 折叠了多少条 */
+  hidden: number;
+  /** 纵向位置与高度（百分比，按一天 1440 分钟折算） */
+  top: number;
+  height: number;
+  col: number;
+  cols: number;
+}
+
+interface DayLayout {
+  visible: LaidOutSegment[];
+  overflow: OverflowEntry[];
+}
+
+const EMPTY_LAYOUT: DayLayout = { visible: [], overflow: [] };
+
+/**
+ * 某一列的分时段片段：分列 + 超限折叠
+ *
+ * 同一列里重叠的条目并排显示；重叠数超过 maxCols 时最右侧一栏让给「更多 N」，
+ * 其余条目折叠 —— 每栏都保留可读宽度，而不是全部压成细条纹。
+ */
+const layoutsByDay = computed(() => {
+  const limit = maxCols.value;
+  const map = new Map<string, DayLayout>();
+
+  for (const head of props.days) {
+    const timed = (segmentsByDay.value.get(head.iso) ?? []).filter(segment => !segment.item.allDay);
+    const laidOut = layoutSegments(timed, limit);
+    const visible = laidOut.filter(segment => !segment.overflow);
+
+    // 折叠条目按重叠块归组：一个块一个「更多」入口，纵向范围取该块的折叠条目区间
+    const buckets = new Map<number, LaidOutSegment[]>();
+    for (const segment of laidOut) {
+      if (!segment.overflow) continue;
+      const bucket = buckets.get(segment.cluster);
+      if (bucket) bucket.push(segment);
+      else buckets.set(segment.cluster, [segment]);
+    }
+
+    const overflow: OverflowEntry[] = [];
+    for (const [cluster, hiddenSegments] of buckets) {
+      const members = laidOut.filter(segment => segment.cluster === cluster);
+      const startMinute = Math.min(...hiddenSegments.map(segment => segment.startMinute));
+      const endMinute = Math.max(...hiddenSegments.map(segment => segment.endMinute));
+      overflow.push({
+        key: `${head.iso}-${cluster}`,
+        segments: members,
+        hidden: hiddenSegments.length,
+        top: (startMinute / MINUTES_PER_DAY) * 100,
+        height: ((endMinute - startMinute) / MINUTES_PER_DAY) * 100,
+        col: limit - 1,
+        cols: limit
+      });
+    }
+
+    map.set(head.iso, { visible, overflow });
+  }
+  return map;
+});
+
+function layoutOf(iso: string): DayLayout {
+  return layoutsByDay.value.get(iso) ?? EMPTY_LAYOUT;
+}
+
+/** 「更多」入口的位置与尺寸：占最右侧那一栏，纵向覆盖被折叠条目的时间区间 */
+function overflowStyle(entry: OverflowEntry): { top: string; height: string; left: string; width: string } {
+  const width = 100 / Math.max(1, entry.cols);
+  return {
+    top: `${entry.top}%`,
+    height: `${entry.height}%`,
+    left: `calc(${width * entry.col}% + 1px)`,
+    width: `calc(${width}% - 3px)`
+  };
 }
 
 /**
@@ -167,6 +276,55 @@ function segmentTime(segment: CalendarItemSegment): string {
   return `${formatMinute(segment.startMinute)} - ${formatMinute(segment.endMinute)}`;
 }
 
+/**
+ * 「更多」浮层
+ *
+ * 折叠进「更多」的条目在格子里只剩一个计数，完整标题必须另开一块地方读，
+ * 所以浮层 Teleport 到 body —— 否则会被 .wecalendar-dayevent 的定位与滚动容器裁掉。
+ */
+interface MorePanel {
+  iso: string;
+  top: number;
+  left: number;
+  segments: CalendarItemSegment[];
+}
+
+const morePanel = shallowRef<MorePanel | null>(null);
+const PANEL_WIDTH = 320;
+const PANEL_MAX_HEIGHT = 360;
+
+function openMore(iso: string, entry: OverflowEntry, event: Event) {
+  const anchor = event.currentTarget as HTMLElement;
+  const rect = anchor.getBoundingClientRect();
+  let left = rect.right + 8;
+  if (left + PANEL_WIDTH > window.innerWidth - 8) left = rect.left - PANEL_WIDTH - 8;
+  left = Math.max(8, left);
+  const top = Math.max(8, Math.min(rect.top, window.innerHeight - PANEL_MAX_HEIGHT - 8));
+  // 与格子里的顺序一致：同一重叠块的全部条目，可见的在前、折叠的在后
+  morePanel.value = { iso, top, left, segments: entry.segments };
+  window.addEventListener('click', closeMore);
+  window.addEventListener('keydown', onMoreKeydown);
+  window.addEventListener('resize', closeMore);
+}
+
+function closeMore() {
+  if (!morePanel.value) return;
+  morePanel.value = null;
+  window.removeEventListener('click', closeMore);
+  window.removeEventListener('keydown', onMoreKeydown);
+  window.removeEventListener('resize', closeMore);
+}
+
+function onMoreKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeMore();
+}
+
+/** 浮层标题里的日期：2026-11-12 → 11/12 */
+function dateLabel(iso: string) {
+  const parts = iso.split('-');
+  return parts.length >= 3 ? `${Number(parts[1])}/${Number(parts[2])}` : iso;
+}
+
 /** 当前时间红线：每分钟刷新一次，只画在「今天」那一列 */
 const nowMinutes = ref<number | null>(null);
 const nowTopPercent = computed(() => {
@@ -187,6 +345,17 @@ onMounted(() => {
   updateNow();
   nowTimer = window.setInterval(updateNow, 60 * 1000);
 
+  /*
+   * 量单列宽度：栏数上限取决于列宽（日视图宽、周视图窄），
+   * 窗口缩放 / 侧栏折叠都会改变它，所以要跟着 ResizeObserver 更新。
+   */
+  measureColumnWidth();
+  if (typeof ResizeObserver !== 'undefined' && eventsRef.value) {
+    columnObserver = new ResizeObserver(measureColumnWidth);
+    columnObserver.observe(eventsRef.value);
+  }
+  window.addEventListener('resize', measureColumnWidth);
+
   const container = containerRef.value;
   if (!container) return;
   // 每小时 58px（24 × 58px + 18px = 1410px），滚到当前小时前 2 小时处
@@ -197,6 +366,11 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (nowTimer) window.clearInterval(nowTimer);
+  columnObserver?.disconnect();
+  window.removeEventListener('resize', measureColumnWidth);
+  window.removeEventListener('click', closeMore);
+  window.removeEventListener('keydown', onMoreKeydown);
+  window.removeEventListener('resize', closeMore);
 });
 </script>
 
@@ -274,7 +448,7 @@ onUnmounted(() => {
             <span class="font-14-11">{{ label }}</span>
           </div>
         </div>
-        <div class="wecalendarview-week-container-events">
+        <div ref="eventsRef" class="wecalendarview-week-container-events">
           <div
             v-for="head in dayHeaders"
             :key="head.iso"
@@ -306,9 +480,11 @@ onUnmounted(() => {
             <!--
               统一条目色块：按「开始时间 → 结束时间」在时间轴上定位。
               进行中的流程没有结束时间，后端返回 null，这里按「延伸到当前时刻」画（effectiveEnd）。
+              只渲染没被折叠的片段：重叠太多时最右侧一栏让给「更多 N」，
+              否则几十条会被压成几像素宽的细条纹，标题全被裁掉。
             -->
             <div
-              v-for="segment in timedSegmentsOf(head.iso)"
+              v-for="segment in layoutOf(head.iso).visible"
               :key="segment.item.key"
               class="flow-block"
               :class="[segment.item.source, segment.item.state]"
@@ -316,13 +492,77 @@ onUnmounted(() => {
               :title="`${segment.item.title} ${segmentTime(segment)}`"
               @click.stop="emit('selectItem', segment.item)"
             >
-              <span class="flow-block-title">{{ segment.item.title }}</span>
-              <span class="flow-block-time">{{ segmentTime(segment) }}</span>
+              <div class="flow-block-inner">
+                <span class="flow-block-title">{{ segment.item.title }}</span>
+                <span class="flow-block-time">{{ segmentTime(segment) }}</span>
+              </div>
+            </div>
+            <!--
+              折叠入口：占最右侧一栏，点开浮层读完整列表。
+              用 div 而不是 button —— 浏览器给 button 的内容加了垂直居中的匿名盒，
+              会把里面吸附（sticky）的文字顶到整块中间，滚到上午就看不见了。
+              所以这里自己补 role / tabindex / 键盘事件来保住可访问性。
+            -->
+            <div
+              v-for="entry in layoutOf(head.iso).overflow"
+              :key="entry.key"
+              class="flow-more"
+              role="button"
+              tabindex="0"
+              :style="overflowStyle(entry)"
+              :title="`${$t('calendar.more')} ${entry.hidden}`"
+              @click.stop="openMore(head.iso, entry, $event)"
+              @keydown.enter.prevent="openMore(head.iso, entry, $event)"
+              @keydown.space.prevent="openMore(head.iso, entry, $event)"
+            >
+              <span class="flow-more-text">{{ $t('calendar.more') }} {{ entry.hidden }}</span>
             </div>
           </div>
         </div>
       </div>
     </div>
+
+    <!--
+      折叠条目的完整列表：Teleport 到 body。
+      时间轴每一列都是 position:relative 且外层有 overflow-y:auto，
+      浮层留在原地会被裁成一条缝，只有挂到 body 才能完整展开。
+    -->
+    <Teleport to="body">
+      <div
+        v-if="morePanel"
+        class="rili-more-popover"
+        :style="{
+          top: morePanel.top + 'px',
+          left: morePanel.left + 'px',
+          width: PANEL_WIDTH + 'px',
+          maxHeight: PANEL_MAX_HEIGHT + 'px'
+        }"
+        @click.stop
+      >
+        <div class="rili-more-header">
+          <span class="rili-more-date">{{ dateLabel(morePanel.iso) }}</span>
+          <span class="rili-more-count">{{ morePanel.segments.length }}</span>
+          <button type="button" class="rili-more-close" aria-label="close" @click.stop="closeMore">×</button>
+        </div>
+        <div class="rili-more-list">
+          <button
+            v-for="segment in morePanel.segments"
+            :key="segment.item.key"
+            type="button"
+            class="rili-more-item"
+            :class="[segment.item.source, segment.item.state]"
+            :style="{ '--item-color': segment.item.color }"
+            @click.stop="
+              emit('selectItem', segment.item);
+              closeMore();
+            "
+          >
+            <span class="rili-more-time rili-more-time-range">{{ segmentTime(segment) }}</span>
+            <span class="rili-more-title">{{ segment.item.title }}</span>
+          </button>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -564,9 +804,6 @@ onUnmounted(() => {
   box-sizing: border-box;
   position: absolute;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
   /* 极短的事件（几分钟）也要能看见，给一个最小高度 */
   min-height: 18px;
   padding: 2px 6px;
@@ -576,8 +813,31 @@ onUnmounted(() => {
   color: var(--rili-flow-running-text);
   font-size: 12px;
   line-height: 16px;
-  overflow: hidden;
+  /*
+   * 这里不能 overflow:hidden。
+   *
+   * 跨天流程的一段往往长达十几小时（00:00~当前时刻），标题原本贴在块顶，
+   * 一旦滚到上午，整块只剩一片没有文字的底色 —— 用户看到的就是「标题没显示」。
+   * 改成让内容吸附（sticky，见 .flow-block-inner）后，标题始终贴在可视区顶部；
+   * 而 overflow:hidden 会把 sticky 的参照系钉死在这个块自己身上，吸附就失效了。
+   * 标题的省略号由 .flow-block-title 自己的 overflow 负责，不依赖父级裁剪。
+   */
+  overflow: visible;
   cursor: pointer;
+}
+
+/*
+ * 块内容吸附在滚动容器顶部
+ *
+ * 最近的滚动祖先是 .wecalendarview-week-container，sticky 以它的视口为参照，
+ * 且被 .flow-block 的高度范围约束 —— 块滚出视野后标题自然跟着离开。
+ */
+.flow-block-inner {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
 .flow-block.warning {
@@ -627,6 +887,47 @@ onUnmounted(() => {
   font-size: 11px;
   opacity: 0.85;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 「更多」折叠入口
+ *
+ * 与月视图同一套语义：重叠条目过多时不再继续压窄每一栏，而是把溢出的收进这里。
+ * 虚线边框 + 浅底是为了和实心色块区分开 —— 它是入口，不是一条日程。
+ */
+.flow-more {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 2;
+  display: block;
+  min-height: 18px;
+  padding: 0;
+  border: 1px dashed var(--rili-line-3);
+  border-radius: 2px;
+  background-color: var(--rili-bg-fill);
+  color: var(--rili-primary-hover);
+  font-size: 11px;
+  text-align: left;
+  /* 同 .flow-block：不裁剪，才能让里面的文字吸附在滚动容器顶部 */
+  overflow: visible;
+  cursor: pointer;
+}
+
+.flow-more:hover {
+  border-color: var(--rili-primary-hover);
+}
+
+/* 入口纵向覆盖整个重叠块，文字吸附在可视区顶部，滚到哪都看得到「更多 N」 */
+.flow-more-text {
+  position: sticky;
+  top: 0;
+  display: block;
+  min-height: 18px;
+  padding: 0 4px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 当前时刻红线压在色块之上：它是「现在在哪」的参照，不该被业务色块盖住 */

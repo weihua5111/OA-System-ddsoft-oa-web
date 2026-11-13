@@ -5,6 +5,7 @@
 
 import { computed, ref } from 'vue';
 import { useMessage } from 'naive-ui';
+// 20261112-chenweihua：直引叶子模块，避免 dev 下从全量 barrel 转译 17 条 re-export 链
 import {
   addQuickApp,
   batchSaveQuickApp,
@@ -22,7 +23,7 @@ import {
   setAppTop,
   uncollectApp,
   updateQuickAppSort
-} from '@/service/api';
+} from '@/service/api/newtab';
 import type { AppBadge, MyApp, QuickApp, RecentApp } from '@/service/api/newtab/types';
 
 /**

@@ -1,200 +1,230 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCard, NIcon, NResult, NSpace, useMessage } from 'naive-ui';
-// 2026-10-05 chenweihua：@vicons/ionicons5 无 TableGrid / Upload 图标（构建报 "not exported"），
-//   改用语义同等的 Grid（网格）、CloudUpload（云端上传），仅替换图标不改变功能。
-import { Add, CloudUpload, Grid } from '@vicons/ionicons5';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
+  createTeableBase,
+  deleteTeableBase,
+  fetchTeableBases,
+  fetchTeableSpaces,
+  fetchTeableStatus
+} from '@/service/api/teable';
+import type { TeableBase, TeableSpace, TeableStatus } from '@/service/api/teable';
+import { useAuth } from '@/hooks/business/auth';
+import { TEABLE_PERMS } from '../perms';
+
+defineOptions({ name: 'TeableWorkspace' });
 
 const router = useRouter();
 const message = useMessage();
+const { hasAuth } = useAuth();
 
-const teableIframe = ref<HTMLIFrameElement | null>(null);
-const teableBaseUrl = import.meta.env.VITE_TEABLE_URL || '';
+const loading = ref(false);
+const status = ref<TeableStatus | null>(null);
+const bases = ref<TeableBase[]>([]);
+const spaces = ref<TeableSpace[]>([]);
+const showCreate = ref(false);
+const creating = ref(false);
+const createForm = ref<{ spaceId: string | null; name: string }>({ spaceId: null, name: '' });
 
-/**
- * 20261019-修复：Teable 的 origin（只含 scheme://host:port）。
- *
- * <p>原先直接拿 {@code event.origin} 和 {@code teableBaseUrl} 比。两者语义不同 ——
- * {@code event.origin} 不含路径也不含尾斜杠，而 {@code VITE_TEABLE_URL} 是人写的，
- * 只要写成 {@code https://teable.example.com/}（带尾斜杠，.env 里极常见）
- * 或带子路径，比较就永远不相等 ⇒ Teable 回传的消息<b>被静默丢弃</b>，
- * 表现为「点了没反应」，且没有任何报错。</p>
- *
- * <p>取不到时返回空串：此时下面所有 origin 校验都会失败（fail-closed），
- * 不放行任何来源的消息。</p>
- */
-const teableOrigin = computed(() => {
-  if (!teableBaseUrl) return '';
+async function loadStatus() {
+  const { data } = await fetchTeableStatus();
+  status.value = data;
+}
+async function loadBases() {
+  loading.value = true;
   try {
-    return new URL(teableBaseUrl).origin;
-  } catch {
-    return '';
+    const { data, error } = await fetchTeableBases();
+    if (error) {
+      message.error(error.message || '加载数据库列表失败');
+      bases.value = [];
+      return;
+    }
+    bases.value = Array.isArray(data) ? data : [];
+  } finally {
+    loading.value = false;
   }
-});
-
-// 计算嵌入URL
-const teableEmbedUrl = computed(() => {
-  if (!teableBaseUrl) return '';
-  // 20261112-chenweihua：OA 会话 access token 绝不能拼进第三方源的 URL（审计 M5）——
-  // 它会进 Teable 访问日志/浏览器历史/Referer，等于把会话凭据外带。
-  // 嵌入鉴权应由后端代理签发 Teable 侧专用 share/embed token（待后端提供接口），
-  // 在此之前不带任何 OA 凭据，Teable 侧按自身的分享/登录机制鉴权
-  return `${teableBaseUrl}/embed?lang=zh-CN`;
-});
-
-// 是否配置了Teable
-const teableUrl = computed(() => Boolean(teableBaseUrl));
-
-// iframe加载完成
-const handleIframeLoad = () => {
-  message.success('Teable工作空间加载完成');
-};
-
-// 新建表格
-const handleCreateTable = () => {
-  if (!teableBaseUrl) {
-    message.warning('请先配置Teable服务地址');
+}
+async function loadSpaces() {
+  const { data } = await fetchTeableSpaces();
+  spaces.value = Array.isArray(data) ? data : [];
+}
+function openCreate() {
+  createForm.value = { spaceId: spaces.value[0]?.id ?? null, name: '' };
+  showCreate.value = true;
+  if (!spaces.value.length) loadSpaces();
+}
+async function submitCreate() {
+  if (!createForm.value.spaceId) {
+    message.warning('请选择空间');
     return;
   }
-  // 通过postMessage与Teable通信
-  // 20261019：targetOrigin 传规范化 origin，传 '' 会抛异常，直接不发
-  if (teableIframe.value?.contentWindow && teableOrigin.value) {
-    teableIframe.value.contentWindow.postMessage(
-      {
-        type: 'CREATE_TABLE',
-        payload: {}
-      },
-      teableOrigin.value
-    );
+  creating.value = true;
+  try {
+    const { error } = await createTeableBase({
+      spaceId: createForm.value.spaceId,
+      name: createForm.value.name || undefined
+    });
+    if (error) {
+      message.error(error.message || '创建失败');
+      return;
+    }
+    message.success('数据库已创建');
+    showCreate.value = false;
+    await loadBases();
+  } finally {
+    creating.value = false;
   }
-};
-
-// 导入数据
-const handleImport = () => {
-  message.info('导入功能开发中...');
-};
-
-// 前往配置
-const goToConfig = () => {
-  message.info('请在.env文件中配置VITE_TEABLE_URL环境变量');
-};
-
-// 监听来自Teable的消息
-const handleTeableMessage = (event: MessageEvent) => {
-  // 验证消息来源（20261019：改用规范化 origin，避免尾斜杠/路径导致误判丢弃）
-  if (!teableOrigin.value || event.origin !== teableOrigin.value) return;
-
-  const { type, payload } = event.data;
-  switch (type) {
-    case 'TABLE_CREATED':
-      message.success('表格创建成功');
-      break;
-    case 'DATA_UPDATED':
-      message.success('数据更新成功');
-      break;
-    case 'ERROR':
-      message.error(payload.message || '操作失败');
-      break;
+}
+async function removeBase(base: TeableBase) {
+  const { error } = await deleteTeableBase(base.id);
+  if (error) {
+    message.error(error.message || '删除失败');
+    return;
   }
-};
+  message.success('已删除');
+  await loadBases();
+}
+function openBase(base: TeableBase) {
+  router.push(`/teable/base/${base.id}`);
+}
 
-onMounted(() => {
-  window.addEventListener('message', handleTeableMessage);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('message', handleTeableMessage);
+onMounted(async () => {
+  await loadStatus();
+  if (status.value?.reachable) await Promise.all([loadBases(), loadSpaces()]);
 });
 </script>
 
 <template>
   <div class="teable-workspace">
-    <NCard :bordered="false">
-      <template #header>
-        <div class="workspace-header">
-          <div class="header-left">
-            <NSpace align="center">
-              <NIcon size="24" color="#18a058">
-                <Grid />
-              </NIcon>
-              <span class="title">多维表格工作空间</span>
-            </NSpace>
-          </div>
-          <div class="header-right">
-            <NSpace>
-              <NButton type="primary" @click="handleCreateTable">
-                <template #icon>
-                  <NIcon><Add /></NIcon>
-                </template>
-                新建表格
-              </NButton>
-              <NButton @click="handleImport">
-                <template #icon>
-                  <NIcon><CloudUpload /></NIcon>
-                </template>
-                导入数据
-              </NButton>
-            </NSpace>
-          </div>
-        </div>
-      </template>
-
-      <!-- Teable iframe嵌入 -->
-      <div class="teable-iframe-container">
-        <div v-if="!teableUrl" class="placeholder">
-          <NResult status="info" title="Teable服务未配置" description="请在环境变量中配置Teable服务地址">
-            <template #footer>
-              <NButton @click="goToConfig">前往配置</NButton>
-            </template>
-          </NResult>
-        </div>
-        <iframe
-          v-else
-          ref="teableIframe"
-          :src="teableEmbedUrl"
-          class="teable-iframe"
-          frameborder="0"
-          @load="handleIframeLoad"
-        />
+    <div class="tw-header">
+      <div>
+        <h2 class="tw-title">多维表格</h2>
+        <p class="tw-subtitle">基于 Teable 的在线数据库，支持多视图、字段类型与分享嵌入</p>
       </div>
+      <NButton
+        v-if="hasAuth(TEABLE_PERMS.baseAdd.code)"
+        type="primary"
+        :disabled="!status?.reachable"
+        @click="openCreate"
+      >
+        新建数据库
+      </NButton>
+    </div>
+    <NCard v-if="status && !status.reachable" class="tw-status" :bordered="false">
+      <NSpace align="center">
+        <NTag type="warning" size="small">未就绪</NTag>
+        <span v-if="!status.enabled">Teable 集成已禁用（flowengine.teable.enabled=false）</span>
+        <span v-else-if="!status.configured">未配置 API key：请设置环境变量 TEABLE_API_KEY（服务端持有）</span>
+        <span v-else>Teable 服务不可达（{{ status.apiUrl }}）{{ status.error ? '：' + status.error : '' }}</span>
+      </NSpace>
     </NCard>
+    <NSpin :show="loading">
+      <NEmpty v-if="!loading && !bases.length" description="暂无数据库，点击右上角新建" class="tw-empty" />
+      <div v-else class="tw-grid">
+        <NCard v-for="base in bases" :key="base.id" class="tw-base-card" hoverable @click="openBase(base)">
+          <div class="tw-base-name">{{ base.name || '未命名数据库' }}</div>
+          <div class="tw-base-meta">
+            <NTag size="tiny" :bordered="false">{{ base.role || '成员' }}</NTag>
+            <span class="tw-base-id">{{ base.id }}</span>
+          </div>
+          <template #footer>
+            <NSpace justify="end" @click.stop>
+              <NPopconfirm v-if="hasAuth(TEABLE_PERMS.baseRemove.code)" @positive-click="removeBase(base)">
+                <template #trigger><NButton size="tiny" quaternary type="error">删除</NButton></template>
+                确认删除数据库「{{ base.name }}」？其中所有表与记录将被归档。
+              </NPopconfirm>
+            </NSpace>
+          </template>
+        </NCard>
+      </div>
+    </NSpin>
+    <NModal v-model:show="showCreate" preset="card" title="新建数据库" class="tw-modal" :mask-closable="false">
+      <NForm label-placement="top">
+        <NFormItem label="所属空间">
+          <NSelect
+            v-model:value="createForm.spaceId"
+            :options="spaces.map(s => ({ label: s.name, value: s.id }))"
+            placeholder="选择空间"
+          />
+        </NFormItem>
+        <NFormItem label="数据库名称">
+          <NInput v-model:value="createForm.name" placeholder="留空则使用默认名称" maxlength="60" />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showCreate = false">取消</NButton>
+          <NButton type="primary" :loading="creating" @click="submitCreate">创建</NButton>
+        </NSpace>
+      </template>
+    </NModal>
   </div>
 </template>
 
 <style scoped>
 .teable-workspace {
-  height: 100%;
+  padding: 16px;
 }
-
-.workspace-header {
+.tw-header {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  align-items: center;
+  margin-bottom: 16px;
 }
-
-.title {
-  font-size: 18px;
+.tw-title {
+  margin: 0;
+  font-size: 20px;
   font-weight: 600;
 }
-
-.teable-iframe-container {
-  height: calc(100vh - 250px);
-  border-radius: 8px;
-  overflow: hidden;
-  background: #f5f5f5;
+.tw-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--n-text-color-3, #999);
 }
-
-.teable-iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
+.tw-status {
+  margin-bottom: 16px;
 }
-
-.placeholder {
+.tw-empty {
+  padding: 64px 0;
+}
+.tw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.tw-base-card {
+  cursor: pointer;
+}
+.tw-base-name {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.tw-base-meta {
   display: flex;
   align-items: center;
-  justify-content: center;
-  height: 100%;
+  gap: 8px;
+}
+.tw-base-id {
+  font-size: 12px;
+  color: var(--n-text-color-3, #999);
+}
+.tw-modal {
+  width: 420px;
 }
 </style>

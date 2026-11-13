@@ -1,5 +1,7 @@
 import { AES, Utf8 } from 'crypto-es';
-import pako from 'pako';
+// 20261113-chenweihua：pako 3.x 的 ESM 只有命名导出、无 default（2.x 才有），
+// 技术栈升级（d541e873）后默认导入直接炸掉生产构建（rollup "default is not exported"）
+import { deflate, inflate } from 'pako';
 
 /**
  * 设计器模板/剪贴板数据的对称加密密钥
@@ -38,7 +40,7 @@ export const decrypt = (ciphertext: string) => {
 };
 
 export const zip = (str: string) => {
-  const arr = pako.deflate(str, { gzip: true } as any);
+  const arr = deflate(str, { gzip: true } as any);
   const ret = btoa(String.fromCharCode.apply(null, arr as any));
   return ret;
 };
@@ -49,7 +51,7 @@ export const unzip = (b64Data: string) => {
     return x.charCodeAt(0);
   });
   const binData = new Uint8Array(charData);
-  const data = pako.inflate(binData);
+  const data = inflate(binData);
   strData = new TextDecoder('utf-8').decode(data);
   return JSON.parse(strData);
 };
