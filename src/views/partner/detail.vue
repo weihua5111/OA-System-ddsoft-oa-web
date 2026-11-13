@@ -11,7 +11,8 @@ const route = useRoute();
 const router = useRouter();
 const id = computed(() => route.params.id as string);
 const partner = computed(() => getPartner(id.value));
-const tab = ref('base');
+// 20261113-chenweihua：「基础信息」「角色分级」已上移到头部档案卡，页签默认落到第一个列表页签。
+const tab = ref('contacts');
 
 const contacts = computed(() => db.contacts.filter(c => c.partnerId === id.value));
 const quals = computed(() => db.qualifications.filter(q => q.partnerId === id.value));
@@ -63,97 +64,107 @@ const statusFlow: Record<string, string[]> = {
   <PartnerFrame>
     <div v-if="partner" class="detail">
       <button class="back" @click="router.push('/partner/list')">← 返回伙伴列表</button>
+      <!--
+        20261113-chenweihua：档案卡改为上下两段。
+        上段 pf-head 是原有的「头像 + 名称/标识 + 指标」身份行；下段 pf-info 直接承载原先放在
+        「基础信息」「角色分级」两个页签里的数据（字段一个不减），省掉「看一眼属性还要切页签」的往返。
+      -->
       <section class="profile">
-        <div class="pf-avatar">{{ partner.shortName.slice(0, 1) }}</div>
-        <div class="pf-main">
-          <div class="pf-name">
-            <h1>{{ partner.name }}</h1>
-            <PvBadge kind="status" :value="partner.status" />
+        <div class="pf-head">
+          <div class="pf-avatar">{{ partner.shortName.slice(0, 1) }}</div>
+          <div class="pf-main">
+            <div class="pf-name">
+              <h1>{{ partner.name }}</h1>
+              <PvBadge kind="status" :value="partner.status" />
+            </div>
+            <div class="pf-meta">
+              {{ partner.partnerNo }} · {{ partner.creditCode }} · {{ partner.industry }} · {{ partner.province
+              }}{{ partner.city }}
+            </div>
+            <div class="pf-roles">
+              <span v-for="r in partner.roles" :key="r.type" class="role-chip">
+                <PvBadge kind="role" :value="r.type" />
+                <PvBadge kind="grade" :value="r.grade" />
+              </span>
+              <NTag
+                v-for="t in partner.tagIds"
+                :key="t"
+                size="small"
+                :bordered="false"
+                :color="{ color: `${tagColor(t)}18`, textColor: tagColor(t) }"
+              >
+                {{ tagName(t) }}
+              </NTag>
+            </div>
           </div>
-          <div class="pf-meta">
-            {{ partner.partnerNo }} · {{ partner.creditCode }} · {{ partner.industry }} · {{ partner.province
-            }}{{ partner.city }}
-          </div>
-          <div class="pf-roles">
-            <span v-for="r in partner.roles" :key="r.type" class="role-chip">
-              <PvBadge kind="role" :value="r.type" />
-              <PvBadge kind="grade" :value="r.grade" />
-            </span>
-            <NTag
-              v-for="t in partner.tagIds"
-              :key="t"
-              size="small"
-              :bordered="false"
-              :color="{ color: `${tagColor(t)}18`, textColor: tagColor(t) }"
-            >
-              {{ tagName(t) }}
-            </NTag>
+          <div class="pf-side">
+            <div class="pf-stat">
+              <span>年度合作额</span>
+              <strong>
+                {{ partner.annualAmount.toLocaleString() }}
+                <em>万</em>
+              </strong>
+            </div>
+            <div class="pf-stat">
+              <span>风险评分</span>
+              <strong :style="{ color: partner.riskScore >= 60 ? '#D64545' : '#2FA36B' }">{{ partner.riskScore }}</strong>
+            </div>
+            <div class="pf-flow">
+              <NDropdown
+                v-if="statusFlow[partner.status]?.length"
+                trigger="click"
+                :options="statusFlow[partner.status].map(s => ({ label: `流转为「${s}」`, key: s }))"
+                @select="(k: string) => setPartnerStatus(partner!.id, k as never, '人工流转')"
+              >
+                <NButton size="small" type="primary">状态流转</NButton>
+              </NDropdown>
+            </div>
           </div>
         </div>
-        <div class="pf-side">
-          <div class="pf-stat">
-            <span>年度合作额</span>
-            <strong>
-              {{ partner.annualAmount.toLocaleString() }}
-              <em>万</em>
-            </strong>
+
+        <div class="pf-info">
+          <div class="pf-block">
+            <h3 class="pf-block-title">基础信息</h3>
+            <NDescriptions :column="2" bordered size="small" label-placement="left">
+              <NDescriptionsItem label="企业简称">{{ partner.shortName }}</NDescriptionsItem>
+              <NDescriptionsItem label="法定代表人">{{ partner.legalPerson }}</NDescriptionsItem>
+              <NDescriptionsItem label="注册资本">{{ partner.registerCapital }} 万</NDescriptionsItem>
+              <NDescriptionsItem label="成立日期">{{ partner.establishDate }}</NDescriptionsItem>
+              <NDescriptionsItem label="企业规模">{{ partner.scale }}</NDescriptionsItem>
+              <NDescriptionsItem label="所属行业">{{ partner.industry }}</NDescriptionsItem>
+              <NDescriptionsItem label="官网">{{ partner.website }}</NDescriptionsItem>
+              <NDescriptionsItem label="来源">{{ partner.source }}</NDescriptionsItem>
+              <NDescriptionsItem label="归属">{{ partner.ownerName }} · {{ partner.deptName }}</NDescriptionsItem>
+              <NDescriptionsItem label="注册地址" :span="2">{{ partner.address }}</NDescriptionsItem>
+            </NDescriptions>
           </div>
-          <div class="pf-stat">
-            <span>风险评分</span>
-            <strong :style="{ color: partner.riskScore >= 60 ? '#D64545' : '#2FA36B' }">{{ partner.riskScore }}</strong>
-          </div>
-          <div class="pf-flow">
-            <NDropdown
-              v-if="statusFlow[partner.status]?.length"
-              trigger="click"
-              :options="statusFlow[partner.status].map(s => ({ label: `流转为「${s}」`, key: s }))"
-              @select="(k: string) => setPartnerStatus(partner!.id, k as never, '人工流转')"
-            >
-              <NButton size="small" type="primary">状态流转</NButton>
-            </NDropdown>
+          <div class="pf-block">
+            <h3 class="pf-block-title">角色分级（{{ partner.roles.length }}）</h3>
+            <div class="role-cards">
+              <div v-for="r in partner.roles" :key="r.type" class="role-card">
+                <div class="rc-head">
+                  <PvBadge kind="role" :value="r.type" />
+                  <PvBadge
+                    :kind="r.status === 'active' ? 'status' : 'qual'"
+                    :value="r.status === 'active' ? 'qualified' : 'revoked'"
+                  />
+                </div>
+                <div class="rc-grade">
+                  <span>当前等级</span>
+                  <PvBadge kind="grade" :value="r.grade" />
+                </div>
+                <div class="rc-meta">
+                  准入 {{ r.qualifiedDate }}
+                  <template v-if="r.isTemporary">· 临时 · 到期 {{ r.expireDate }}</template>
+                </div>
+                <NButton size="small" @click="openGrade(r.type, r.grade)">调整等级</NButton>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       <NTabs v-model:value="tab" type="line" animated>
-        <NTabPane name="base" tab="基础信息">
-          <NDescriptions :column="3" bordered size="small" label-placement="left">
-            <NDescriptionsItem label="企业简称">{{ partner.shortName }}</NDescriptionsItem>
-            <NDescriptionsItem label="法定代表人">{{ partner.legalPerson }}</NDescriptionsItem>
-            <NDescriptionsItem label="注册资本">{{ partner.registerCapital }} 万</NDescriptionsItem>
-            <NDescriptionsItem label="成立日期">{{ partner.establishDate }}</NDescriptionsItem>
-            <NDescriptionsItem label="企业规模">{{ partner.scale }}</NDescriptionsItem>
-            <NDescriptionsItem label="所属行业">{{ partner.industry }}</NDescriptionsItem>
-            <NDescriptionsItem label="官网">{{ partner.website }}</NDescriptionsItem>
-            <NDescriptionsItem label="来源">{{ partner.source }}</NDescriptionsItem>
-            <NDescriptionsItem label="归属">{{ partner.ownerName }} · {{ partner.deptName }}</NDescriptionsItem>
-            <NDescriptionsItem label="注册地址" :span="3">{{ partner.address }}</NDescriptionsItem>
-          </NDescriptions>
-        </NTabPane>
-
-        <NTabPane name="roles" :tab="`角色分级 (${partner.roles.length})`">
-          <div class="role-cards">
-            <div v-for="r in partner.roles" :key="r.type" class="role-card">
-              <div class="rc-head">
-                <PvBadge kind="role" :value="r.type" />
-                <PvBadge
-                  :kind="r.status === 'active' ? 'status' : 'qual'"
-                  :value="r.status === 'active' ? 'qualified' : 'revoked'"
-                />
-              </div>
-              <div class="rc-grade">
-                <span>当前等级</span>
-                <PvBadge kind="grade" :value="r.grade" />
-              </div>
-              <div class="rc-meta">
-                准入 {{ r.qualifiedDate }}
-                <template v-if="r.isTemporary">· 临时 · 到期 {{ r.expireDate }}</template>
-              </div>
-              <NButton size="small" @click="openGrade(r.type, r.grade)">调整等级</NButton>
-            </div>
-          </div>
-        </NTabPane>
-
         <NTabPane name="contacts" :tab="`联系人 (${contacts.length})`">
           <NDataTable
             size="small"
@@ -323,14 +334,43 @@ const statusFlow: Record<string, string[]> = {
   cursor: pointer;
   padding: 0;
 }
+/* 20261113-chenweihua：profile 由「单行横排」改为纵向两段——pf-head 身份行 + pf-info 基础信息/角色分级 */
 .profile {
   display: flex;
+  flex-direction: column;
   gap: 16px;
-  align-items: flex-start;
   background: var(--pv-surface);
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
   padding: 20px;
+}
+.pf-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.pf-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+  border-top: 1px solid var(--pv-border-soft);
+  padding-top: 16px;
+}
+.pf-block {
+  min-width: 0;
+}
+.pf-block-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+}
+/* 窄屏改为上下排列，保证描述列表与角色卡都有足够宽度 */
+@media (max-width: 1200px) {
+  .pf-info {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .pf-avatar {
   width: 64px;
@@ -405,7 +445,8 @@ const statusFlow: Record<string, string[]> = {
   gap: 12px;
 }
 .role-card {
-  background: var(--pv-surface);
+  /* 20261113-chenweihua：角色卡移入 surface 底色的档案卡后，改用布局底色形成层次差 */
+  background: var(--pv-layout);
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
   padding: 16px;
@@ -534,7 +575,7 @@ const statusFlow: Record<string, string[]> = {
   text-align: center;
   color: var(--pv-faint);
 }
-/* 页签多（8 个）时窄屏横向滚动，避免被裁切 */
+/* 页签多（6 个）时窄屏横向滚动，避免被裁切 */
 :deep(.n-tabs-nav) {
   overflow-x: auto;
   overflow-y: hidden;
