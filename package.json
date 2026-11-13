@@ -317,7 +317,9 @@
       "postcss": "^8.5.18",
       "source-map-js": "^1.2.2",
       "braces": "^3.0.3",
-      "picomatch@^4": "^4.0.4"
+      "picomatch@^4": "^4.0.4",
+      "@elegant-router/vue>magicast": "0.5.5",
+      "magicast>@babel/parser": "^7.29.14"
     }
   },
   "website": "https://github.com/llm52283/oa-pc"
