@@ -5,6 +5,7 @@ themeStore.naiveTheme 注入； // 自定义表面/文字/主色/圆角一律走
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
 import { dismissToast, pushToast, resetDemo, stats, toasts } from './demo/store';
@@ -12,6 +13,24 @@ import { backendReady, demoMode, setDemoMode } from './demo/mode';
 import { ensurePartnerData, reloadPartnerData } from './demo/source';
 
 const ThemeDrawer = defineAsyncComponent(() => import('@/layouts/modules/theme-drawer/index.vue'));
+
+/*
+  20261113-chenweihua：伙伴域控件高度统一 30px。
+  naive-ui 的按钮 / 输入框 / 下拉 / 分段单选高度都取自主题的 common.heightSmall|heightMedium
+  令牌（见 naive-ui _mixins/use-theme：组件 self 由 mergedCommon 计算得出），所以只需叠一层
+  abstract 的 NConfigProvider 覆盖这两个令牌，不必逐页传 size、也不写 !important 硬压样式。
+  small 与 medium 同压到 30px，是为了让检索条里「搜索 / 新建 / 导出」这类按钮与关键词输入框
+  完全同高；表格行内的「查看 / 编辑」走 heightTiny（22px），本处不动，行高密度保持原样。
+  abstract 不生成包装 DOM，故只影响本外壳 <slot /> 里的演示页；外壳顶栏（主题 / 明暗切换）与
+  嵌入的 ThemeDrawer 属主系统组件，仍按系统主题 28 / 32 / 38 渲染。
+  嵌套 provider 的 overrides 与父级是深合并（lodash merge），圆角、字号、明暗配色照常继承。
+*/
+const pvThemeOverrides: GlobalThemeOverrides = {
+  common: {
+    heightSmall: '30px',
+    heightMedium: '30px'
+  }
+};
 
 const route = useRoute();
 const router = useRouter();
@@ -236,7 +255,9 @@ const icons: Record<string, string> = {
         演示数据已关闭，当前使用后台服务{{ backendReady ? '' : '（后台未就绪，显示空数据；接口就绪后自动加载）' }}。
       </NAlert>
       <main class="pv-content">
-        <slot />
+        <NConfigProvider abstract :theme-overrides="pvThemeOverrides">
+          <slot />
+        </NConfigProvider>
       </main>
     </div>
 

@@ -138,7 +138,9 @@ function onSearch(): void {
 }
 
 /*
-展开/收起按钮：与同排输入框同规格（32px 高 / 6px 圆角），看着是一组。
+展开/收起按钮：与同排输入框同规格（30px 高 / 6px 圆角），看着是一组。
+高度跟 partner-shell 里覆盖的控件高度令牌一致（20261113-chenweihua 整域统一 30px），
+本按钮是原生 button、不吃 naive 主题，只能同步改这里的常量。
 hover 只变图标色与描边、不给底色 —— 收起时右侧条件整体消失会让本按钮移位，
 指针静止不重算 :hover，底色会残留成「常驻按下」。
 */
@@ -147,7 +149,7 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧条件整体
   flex-shrink: 0;
   gap: 2px;
   align-items: center;
-  height: 32px;
+  height: 30px;
   padding: 0 8px;
   color: inherit;
   cursor: pointer;

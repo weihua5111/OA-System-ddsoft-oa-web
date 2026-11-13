@@ -407,7 +407,7 @@ const tagOptions = computed(() => db.tags.map(t => ({ label: t.name, value: t.id
         <!--
           页头那排操作整体挪到检索条行尾：省掉一行高度，首屏能多看几行表格。
           20261113-chenweihua：这一排控件统一用默认 medium 尺寸（不写 size），高度跟
-          关键词输入框同为主题的 common.heightMedium，天然对齐；写 small 会矮一截。
+          关键词输入框同为主题的高度令牌，天然对齐；整域控件高度已在 partner-shell 压到 30px。
         -->
         <template #actions>
           <NInput v-model:value="viewName" placeholder="命名视图" style="width: 130px" />

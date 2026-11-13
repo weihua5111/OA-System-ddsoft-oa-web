@@ -145,9 +145,9 @@ const tableCols = computed<DataTableColumns<any>>(() => {
     >
       <!--
         20261113-chenweihua：检索条这一排控件统一用默认 medium 尺寸（不写 size），
-        按钮与关键词输入框同为主题的 common.heightMedium，高度天然对齐；
-        之前写成 small 会矮一截（28px vs 32px），一行里参差不齐。
-        不硬编码像素，后续主题调字号时整排一起跟着变。
+        按钮与关键词输入框同为主题的高度令牌，天然对齐；整域控件高度已在 partner-shell
+        叠了 NConfigProvider 压到 30px（small 与 medium 同高），这里不写死尺寸，
+        后续调主题时整排一起跟着变。
       -->
       <template #actions>
         <NDropdown
