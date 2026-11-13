@@ -417,17 +417,30 @@ const activeWorkflow = computed(() =>
       </template>
     </NModal>
 
-    <NDrawer
+    <!--
+      20261113-chenweihua：记录详情由右抽屉改为全屏弹框，不再保留抽屉。
+      尺寸只用内联 style：naive-ui 的弹框会 teleport 到 body，组件的 scoped 样式
+      够不到它，写类名不生效；同模块的新建/编辑弹框也是靠内联 style 控宽，一致。
+      卡片本身改成纵向 flex，内容区 flex:1 + min-height:0 + overflow:auto，
+      于是标题栏钉在顶部、正文自己滚，底部动作区不会被挤出视口。
+      100dvh 而非 100vh：带地址栏的移动端视口下 100vh 会超出一屏导致裁切。
+      插槽名 drawer-extra 保持不变（srm/prm 共六处页签在用），只是承载容器换掉。
+    -->
+    <NModal
       :show="!!drawerRow"
-      :width="560"
-      placement="right"
+      preset="card"
+      title="记录详情"
+      closable
+      style="width: 100vw; height: 100dvh; max-width: 100vw; border-radius: 0; display: flex; flex-direction: column"
+      content-style="flex: 1; min-height: 0; overflow: auto"
       @update:show="
         (v: boolean) => {
           if (!v) drawerRow = null;
         }
       "
     >
-      <NDrawerContent v-if="drawerRow" title="记录详情" closable>
+      <!-- 关闭动效期间弹框仍挂着内容节点，此时行数据已置空，必须用 v-if 兜住 -->
+      <template v-if="drawerRow">
         <NDescriptions :column="1" size="small" bordered label-placement="left">
           <NDescriptionsItem v-for="f in fields" :key="f.key" :label="f.label">
             {{ fmt(f, drawerRow[f.key]) }}
@@ -454,8 +467,8 @@ const activeWorkflow = computed(() =>
           </NSpace>
         </div>
         <slot name="drawer-extra" :row="drawerRow" />
-      </NDrawerContent>
-    </NDrawer>
+      </template>
+    </NModal>
   </div>
 </template>
 

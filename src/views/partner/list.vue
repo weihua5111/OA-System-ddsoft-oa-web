@@ -472,77 +472,87 @@ const tagOptions = computed(() => db.tags.map(t => ({ label: t.name, value: t.id
         </NTag>
       </div>
 
-      <NDrawer
+      <!--
+        20261113-chenweihua：伙伴速览由右抽屉改为全屏弹框，与 PvEntity 详情弹框同一套规范。
+        尺寸只用内联 style：naive-ui 弹框会 teleport 到 body，scoped 样式够不到它。
+        卡片改成纵向 flex，正文 flex:1 + min-height:0 + overflow:auto，
+        头部标题固定、正文自己滚；弹框自带滚动层，故去掉原来的 :native-scrollbar="false"。
+        preset=card 会把插槽原样转发给卡片，状态徽标仍留在 #header-extra 不挪位；
+        关闭动效期间行数据已置空，标题用 ?? 兜底、正文用 v-if 兜住。
+      -->
+      <NModal
         :show="!!drawerId"
-        :width="620"
-        placement="right"
-        :native-scrollbar="false"
+        preset="card"
+        :title="drawerPartner?.name ?? '伙伴速览'"
+        closable
+        style="width: 100vw; height: 100dvh; max-width: 100vw; border-radius: 0; display: flex; flex-direction: column"
+        content-style="flex: 1; min-height: 0; overflow: auto"
         @update:show="
           (v: boolean) => {
             if (!v) drawerId = null;
           }
         "
       >
-        <NDrawerContent v-if="drawerPartner" :title="drawerPartner.name" closable>
-          <template #header-extra><PvBadge kind="status" :value="drawerPartner.status" /></template>
-          <div class="dw">
-            <div class="dw-hero">
-              <div class="dw-avatar" :style="{ background: avatarColor(drawerPartner.id) }">
-                {{ drawerPartner.shortName.slice(0, 1) }}
-              </div>
-              <div>
-                <div class="dw-no">{{ drawerPartner.partnerNo }} · {{ drawerPartner.creditCode }}</div>
-                <div class="dw-roles">
-                  <PvBadge v-for="r in drawerPartner.roles" :key="r.type" kind="role" :value="r.type" />
-                </div>
-              </div>
-              <NButton
-                class="dw-full"
-                type="primary"
-                size="small"
-                @click="router.push(`/partner/detail/${drawerPartner.id}`)"
-              >
-                完整 360 档案
-              </NButton>
+        <template #header-extra>
+          <PvBadge v-if="drawerPartner" kind="status" :value="drawerPartner.status" />
+        </template>
+        <div v-if="drawerPartner" class="dw">
+          <div class="dw-hero">
+            <div class="dw-avatar" :style="{ background: avatarColor(drawerPartner.id) }">
+              {{ drawerPartner.shortName.slice(0, 1) }}
             </div>
-            <NDescriptions :column="2" size="small" bordered label-placement="left">
-              <NDescriptionsItem label="法人">{{ drawerPartner.legalPerson }}</NDescriptionsItem>
-              <NDescriptionsItem label="注册资本">{{ drawerPartner.registerCapital }} 万</NDescriptionsItem>
-              <NDescriptionsItem label="行业">{{ drawerPartner.industry }}</NDescriptionsItem>
-              <NDescriptionsItem label="规模">{{ drawerPartner.scale }}</NDescriptionsItem>
-              <NDescriptionsItem label="地区">{{ drawerPartner.province }} {{ drawerPartner.city }}</NDescriptionsItem>
-              <NDescriptionsItem label="负责人">
-                {{ drawerPartner.ownerName }} · {{ drawerPartner.deptName }}
-              </NDescriptionsItem>
-              <NDescriptionsItem label="年度合作额">
-                {{ drawerPartner.annualAmount.toLocaleString() }} 万
-              </NDescriptionsItem>
-              <NDescriptionsItem label="风险分">{{ drawerPartner.riskScore }}</NDescriptionsItem>
-            </NDescriptions>
-            <h4>联系人（{{ drawerContacts.length }}）</h4>
-            <div class="dw-list">
-              <div v-for="c in drawerContacts" :key="c.id" class="dw-row">
-                <strong>{{ c.name }}</strong>
-                <span>{{ c.title }} · {{ c.phone }}</span>
+            <div>
+              <div class="dw-no">{{ drawerPartner.partnerNo }} · {{ drawerPartner.creditCode }}</div>
+              <div class="dw-roles">
+                <PvBadge v-for="r in drawerPartner.roles" :key="r.type" kind="role" :value="r.type" />
               </div>
             </div>
-            <h4>资质证照（{{ drawerQuals.length }}）</h4>
-            <div class="dw-list">
-              <div v-for="q in drawerQuals" :key="q.id" class="dw-row">
-                <strong>{{ q.qualName }}</strong>
-                <PvBadge kind="qual" :value="q.status" />
-              </div>
-            </div>
-            <h4>最近跟进</h4>
-            <div class="dw-list">
-              <div v-for="f in drawerFollows" :key="f.id" class="dw-row">
-                <strong>{{ f.followType }}</strong>
-                <span>{{ f.content }}</span>
-              </div>
+            <NButton
+              class="dw-full"
+              type="primary"
+              size="small"
+              @click="router.push(`/partner/detail/${drawerPartner.id}`)"
+            >
+              完整 360 档案
+            </NButton>
+          </div>
+          <NDescriptions :column="2" size="small" bordered label-placement="left">
+            <NDescriptionsItem label="法人">{{ drawerPartner.legalPerson }}</NDescriptionsItem>
+            <NDescriptionsItem label="注册资本">{{ drawerPartner.registerCapital }} 万</NDescriptionsItem>
+            <NDescriptionsItem label="行业">{{ drawerPartner.industry }}</NDescriptionsItem>
+            <NDescriptionsItem label="规模">{{ drawerPartner.scale }}</NDescriptionsItem>
+            <NDescriptionsItem label="地区">{{ drawerPartner.province }} {{ drawerPartner.city }}</NDescriptionsItem>
+            <NDescriptionsItem label="负责人">
+              {{ drawerPartner.ownerName }} · {{ drawerPartner.deptName }}
+            </NDescriptionsItem>
+            <NDescriptionsItem label="年度合作额">
+              {{ drawerPartner.annualAmount.toLocaleString() }} 万
+            </NDescriptionsItem>
+            <NDescriptionsItem label="风险分">{{ drawerPartner.riskScore }}</NDescriptionsItem>
+          </NDescriptions>
+          <h4>联系人（{{ drawerContacts.length }}）</h4>
+          <div class="dw-list">
+            <div v-for="c in drawerContacts" :key="c.id" class="dw-row">
+              <strong>{{ c.name }}</strong>
+              <span>{{ c.title }} · {{ c.phone }}</span>
             </div>
           </div>
-        </NDrawerContent>
-      </NDrawer>
+          <h4>资质证照（{{ drawerQuals.length }}）</h4>
+          <div class="dw-list">
+            <div v-for="q in drawerQuals" :key="q.id" class="dw-row">
+              <strong>{{ q.qualName }}</strong>
+              <PvBadge kind="qual" :value="q.status" />
+            </div>
+          </div>
+          <h4>最近跟进</h4>
+          <div class="dw-list">
+            <div v-for="f in drawerFollows" :key="f.id" class="dw-row">
+              <strong>{{ f.followType }}</strong>
+              <span>{{ f.content }}</span>
+            </div>
+          </div>
+        </div>
+      </NModal>
 
       <NModal
         v-model:show="modalShow"

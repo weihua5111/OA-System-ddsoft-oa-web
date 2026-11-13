@@ -180,64 +180,73 @@ const columns: DataTableColumns<Admission> = [
         :pagination="{ pageSize: 10 }"
       />
 
-      <NDrawer
+      <!--
+        20261113-chenweihua：审核面板由右抽屉改为全屏弹框，与 PvEntity 详情弹框同一套规范。
+        尺寸只用内联 style：naive-ui 弹框会 teleport 到 body，组件的 scoped 样式够不到它；
+        但 .rv 这些类是本组件模板里的节点，data-v 属性照常带上，正文样式不受影响。
+        卡片改成纵向 flex，正文 flex:1 + min-height:0 + overflow:auto，
+        标题栏钉在顶部、评分卡与审核动作随正文滚动，不会被挤出视口。
+      -->
+      <NModal
         :show="!!reviewing"
-        :width="520"
-        placement="right"
+        preset="card"
+        title="准入审核"
+        closable
+        style="width: 100vw; height: 100dvh; max-width: 100vw; border-radius: 0; display: flex; flex-direction: column"
+        content-style="flex: 1; min-height: 0; overflow: auto"
         @update:show="
           (v: boolean) => {
             if (!v) reviewing = null;
           }
         "
       >
-        <NDrawerContent v-if="reviewing" title="准入审核" closable>
-          <div class="rv">
-            <div class="rv-head">
-              <h3>{{ reviewing.partnerName }}</h3>
-              <PvBadge kind="admission" :value="reviewing.status" />
-            </div>
-            <NDescriptions :column="1" size="small" bordered label-placement="left">
-              <NDescriptionsItem label="申请编号">{{ reviewing.admissionNo }}</NDescriptionsItem>
-              <NDescriptionsItem label="申请角色">{{ roleLabel[reviewing.roleType] }}</NDescriptionsItem>
-              <NDescriptionsItem label="来源">{{ sourceLabel[reviewing.source] }}</NDescriptionsItem>
-              <NDescriptionsItem label="提交日期">{{ reviewing.submitDate }}</NDescriptionsItem>
-              <NDescriptionsItem label="准入评分">{{ reviewing.score ?? '—' }} / 100</NDescriptionsItem>
-            </NDescriptions>
-            <div class="rv-score">
-              <div class="rv-bar">
-                <span
-                  :style="{
-                    width: `${reviewing.score ?? 0}%`,
-                    background:
-                      (reviewing.score ?? 0) >= 80 ? '#2FA36B' : (reviewing.score ?? 0) >= 60 ? '#E0A030' : '#D64545'
-                  }"
-                />
-              </div>
-              <p>评分卡（P1）：资质完整性 / 财务状况 / 产能 / 质量体系 / 价格竞争力 / 地理位置加权。当前为演示分值。</p>
-            </div>
-            <template v-if="reviewing.status === 'submitted'">
-              <h4>审核意见</h4>
-              <NInput
-                v-model:value="opinion"
-                type="textarea"
-                :rows="3"
-                placeholder="填写审核意见（审批预留：对接后由流程节点记录）"
-              />
-              <div class="rv-actions">
-                <NButton type="error" @click="decide(false)">驳回</NButton>
-                <NButton type="primary" @click="decide(true)">通过准入</NButton>
-              </div>
-            </template>
-            <template v-else>
-              <h4>审核记录</h4>
-              <div class="rv-record">
-                {{ reviewing.reviewBy }} · {{ reviewing.reviewTime }}
-                <p>{{ reviewing.reviewOpinion }}</p>
-              </div>
-            </template>
+        <!-- 关闭动效期间弹框仍挂着内容节点，此时 reviewing 已置空，必须用 v-if 兜住 -->
+        <div v-if="reviewing" class="rv">
+          <div class="rv-head">
+            <h3>{{ reviewing.partnerName }}</h3>
+            <PvBadge kind="admission" :value="reviewing.status" />
           </div>
-        </NDrawerContent>
-      </NDrawer>
+          <NDescriptions :column="1" size="small" bordered label-placement="left">
+            <NDescriptionsItem label="申请编号">{{ reviewing.admissionNo }}</NDescriptionsItem>
+            <NDescriptionsItem label="申请角色">{{ roleLabel[reviewing.roleType] }}</NDescriptionsItem>
+            <NDescriptionsItem label="来源">{{ sourceLabel[reviewing.source] }}</NDescriptionsItem>
+            <NDescriptionsItem label="提交日期">{{ reviewing.submitDate }}</NDescriptionsItem>
+            <NDescriptionsItem label="准入评分">{{ reviewing.score ?? '—' }} / 100</NDescriptionsItem>
+          </NDescriptions>
+          <div class="rv-score">
+            <div class="rv-bar">
+              <span
+                :style="{
+                  width: `${reviewing.score ?? 0}%`,
+                  background:
+                    (reviewing.score ?? 0) >= 80 ? '#2FA36B' : (reviewing.score ?? 0) >= 60 ? '#E0A030' : '#D64545'
+                }"
+              />
+            </div>
+            <p>评分卡（P1）：资质完整性 / 财务状况 / 产能 / 质量体系 / 价格竞争力 / 地理位置加权。当前为演示分值。</p>
+          </div>
+          <template v-if="reviewing.status === 'submitted'">
+            <h4>审核意见</h4>
+            <NInput
+              v-model:value="opinion"
+              type="textarea"
+              :rows="3"
+              placeholder="填写审核意见（审批预留：对接后由流程节点记录）"
+            />
+            <div class="rv-actions">
+              <NButton type="error" @click="decide(false)">驳回</NButton>
+              <NButton type="primary" @click="decide(true)">通过准入</NButton>
+            </div>
+          </template>
+          <template v-else>
+            <h4>审核记录</h4>
+            <div class="rv-record">
+              {{ reviewing.reviewBy }} · {{ reviewing.reviewTime }}
+              <p>{{ reviewing.reviewOpinion }}</p>
+            </div>
+          </template>
+        </div>
+      </NModal>
     </PvPage>
   </PartnerFrame>
 </template>
