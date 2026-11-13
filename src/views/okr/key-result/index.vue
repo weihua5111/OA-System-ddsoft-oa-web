@@ -169,31 +169,15 @@ function handleSearch(value: string): void {
 
 <template>
   <div class="okr-page">
-    <!-- 20261113-chenweihua：页头改用统一组件的单行模式，标题、统计说明、操作区排在同一行 -->
+    <!--
+      20261113-chenweihua：页头改用统一组件的单行模式，只留标题与统计说明；
+      搜索 / 指标类型筛选 / 新建 KR 三个操作项下移到「KR 列表」区块卡头部右侧，与列表同屏。
+    -->
     <PageHeader
       title="关键结果"
       :description="`共 ${total} 个 KR · 承诺型 ${committedCount} 个 · 达标 ${excellentCount} 个`"
       inline
-    >
-      <NSpace align="center">
-        <NInput
-          class="okr-page__search"
-          :value="store.keyword"
-          placeholder="搜索 KR 标题"
-          clearable
-          @update:value="handleSearch"
-        />
-        <NSelect
-          class="okr-page__type"
-          :value="metricType"
-          clearable
-          placeholder="按指标类型筛选"
-          :options="metricOptions"
-          @update:value="setMetricTypeFilter"
-        />
-        <NButton type="primary" @click="showCreate = true">+ 新建 KR</NButton>
-      </NSpace>
-    </PageHeader>
+    />
 
     <p v-if="error" class="okr-page__error">{{ error }}</p>
 
@@ -210,6 +194,30 @@ function handleSearch(value: string): void {
     </section>
 
     <SectionCard title="KR 列表" subtitle="信心度取自最近一次打卡，仅用于风险识别，不参与评分" :loading="loading">
+      <!--
+        20261113-chenweihua：操作区走 SectionCard 的 extra 插槽，与区块标题同一行靠右。
+        插槽内容在本页作用域编译，.okr-page__search / .okr-page__type 仍生效。
+      -->
+      <template #extra>
+        <NSpace align="center">
+          <NInput
+            class="okr-page__search"
+            :value="store.keyword"
+            placeholder="搜索 KR 标题"
+            clearable
+            @update:value="handleSearch"
+          />
+          <NSelect
+            class="okr-page__type"
+            :value="metricType"
+            clearable
+            placeholder="按指标类型筛选"
+            :options="metricOptions"
+            @update:value="setMetricTypeFilter"
+          />
+          <NButton type="primary" @click="showCreate = true">+ 新建 KR</NButton>
+        </NSpace>
+      </template>
       <KrTable
         v-if="visibleKrs.length"
         :rows="visibleKrs"

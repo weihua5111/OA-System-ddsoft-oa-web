@@ -291,6 +291,19 @@ function setViewMode(mode: string | number): void {
   viewMode.value = mode as ViewMode;
 }
 
+/**
+ * 20261113-chenweihua：三个视图共用同一张区块卡，标题与副标题跟着 viewMode 走。
+ * 原先列表 / 树形 / 卡片各写一张 SectionCard，工具条放进任意一张都会在另外两个视图里消失，
+ * 合并成一张后操作区只需写一次（见模板里的 extra 插槽）。
+ */
+const SECTION_COPY: Record<ViewMode, { title: string; subtitle: string }> = {
+  list: { title: '目标列表', subtitle: '汇总分由 KR 加权前端算，不落库' },
+  tree: { title: '组织对齐树', subtitle: '描边颜色代表达成档位' },
+  card: { title: '目标卡片', subtitle: '点击卡片查看详情' }
+};
+
+const sectionCopy = computed(() => SECTION_COPY[viewMode.value]);
+
 /** 清空上级 = 提升为顶层（'0'），与 unlink 同一语义，不给界面留两套「无上级」写法 */
 function setReparentParent(value: string | null): void {
   reparentParentId.value = value ?? '';
@@ -299,28 +312,15 @@ function setReparentParent(value: string | null): void {
 
 <template>
   <div class="okr-page">
-    <!-- 20261113-chenweihua：页头切到单行模式，标题、统计说明、搜索/视图切换/新建按钮同排显示 -->
+    <!--
+      20261113-chenweihua：页头单行模式，只留标题与统计说明；
+      搜索 / 视图切换 / 新建目标下移到区块卡头部右侧，见下方 SectionCard 的 extra 插槽。
+    -->
     <PageHeader
       title="目标管理"
       :description="`共 ${totalObjectives} 个目标 · 顶层 ${topCount} 个 · KR ${totalKrs} 个`"
       inline
-    >
-      <NSpace align="center">
-        <NInput
-          class="okr-page__search"
-          :value="store.keyword"
-          placeholder="搜索目标标题"
-          clearable
-          @update:value="store.setKeyword"
-        />
-        <NRadioGroup :value="viewMode" @update:value="setViewMode">
-          <NRadioButton value="list">列表</NRadioButton>
-          <NRadioButton value="tree">树形</NRadioButton>
-          <NRadioButton value="card">卡片</NRadioButton>
-        </NRadioGroup>
-        <NButton type="primary" @click="openCreate()">+ 新建目标</NButton>
-      </NSpace>
-    </PageHeader>
+    />
 
     <section class="okr-page__stats">
       <StatCard label="目标总数" :value="String(totalObjectives)" />
@@ -329,8 +329,32 @@ function setReparentParent(value: string | null): void {
       <StatCard label="根节点无下级" :value="String(leafCount)" hint="需关注是否孤立" />
     </section>
 
-    <SectionCard v-if="viewMode === 'tree'" title="组织对齐树" subtitle="描边颜色代表达成档位" :loading="loading">
+    <!--
+      20261113-chenweihua：三视图合并成一张区块卡，标题/副标题取自 sectionCopy，
+      搜索 / 视图切换 / 新建目标走 extra 插槽，与区块标题同一行靠右。
+      插槽内容在本页作用域编译，.okr-page__search 等 scoped 样式仍然生效。
+    -->
+    <SectionCard :title="sectionCopy.title" :subtitle="sectionCopy.subtitle" :loading="loading">
+      <template #extra>
+        <NSpace align="center">
+          <NInput
+            class="okr-page__search"
+            :value="store.keyword"
+            placeholder="搜索目标标题"
+            clearable
+            @update:value="store.setKeyword"
+          />
+          <NRadioGroup :value="viewMode" @update:value="setViewMode">
+            <NRadioButton value="list">列表</NRadioButton>
+            <NRadioButton value="tree">树形</NRadioButton>
+            <NRadioButton value="card">卡片</NRadioButton>
+          </NRadioGroup>
+          <NButton type="primary" @click="openCreate()">+ 新建目标</NButton>
+        </NSpace>
+      </template>
+
       <AlignmentTree
+        v-if="viewMode === 'tree'"
         :nodes="tree"
         :krs-by-objective="krsByObjective"
         :max-level="5"
@@ -340,41 +364,36 @@ function setReparentParent(value: string | null): void {
         @reparent="handleReparent"
         @add-child="(node: OkrObjectiveTreeNode) => openCreate(node.id)"
       />
-    </SectionCard>
 
-    <SectionCard
-      v-else-if="viewMode === 'list'"
-      title="目标列表"
-      subtitle="汇总分由 KR 加权前端算，不落库"
-      :loading="loading"
-    >
-      <NDataTable
-        size="small"
-        :bordered="false"
-        :columns="columns"
-        :data="objectives ?? []"
-        :row-props="
-          (row: OkrObjective) => ({
-            style: 'cursor: pointer',
-            onClick: () => goDetail(row.id)
-          })
-        "
-      />
-      <EmptyState v-if="!loading && totalObjectives === 0" description="当前周期还没有目标" />
-    </SectionCard>
+      <template v-else-if="viewMode === 'list'">
+        <NDataTable
+          size="small"
+          :bordered="false"
+          :columns="columns"
+          :data="objectives ?? []"
+          :row-props="
+            (row: OkrObjective) => ({
+              style: 'cursor: pointer',
+              onClick: () => goDetail(row.id)
+            })
+          "
+        />
+        <EmptyState v-if="!loading && totalObjectives === 0" description="当前周期还没有目标" />
+      </template>
 
-    <SectionCard v-else title="目标卡片" subtitle="点击卡片查看详情" :loading="loading">
-      <NGrid :cols="3" responsive="screen" :x-gap="16" :y-gap="16">
-        <!--
-          20261107-chenweihua: 卡片必须包在 NGridItem 里。
-          Naive UI 的 NGrid 渲染时会丢弃 `type.__GRID_ITEM__ !== true` 的子节点，
-          直接写 ObjectiveCard 会被静默过滤掉 —— 页面只剩一个空网格，且控制台没有任何报错。
-        -->
-        <NGridItem v-for="item in rows" :key="item.objective.id">
-          <ObjectiveCard :objective="item.objective" :kr-count="item.krCount" :score="item.score" @click="goDetail" />
-        </NGridItem>
-      </NGrid>
-      <EmptyState v-if="!loading && rows.length === 0" description="当前周期还没有目标" />
+      <template v-else>
+        <NGrid :cols="3" responsive="screen" :x-gap="16" :y-gap="16">
+          <!--
+            20261107-chenweihua: 卡片必须包在 NGridItem 里。
+            Naive UI 的 NGrid 渲染时会丢弃 `type.__GRID_ITEM__ !== true` 的子节点，
+            直接写 ObjectiveCard 会被静默过滤掉 —— 页面只剩一个空网格，且控制台没有任何报错。
+          -->
+          <NGridItem v-for="item in rows" :key="item.objective.id">
+            <ObjectiveCard :objective="item.objective" :kr-count="item.krCount" :score="item.score" @click="goDetail" />
+          </NGridItem>
+        </NGrid>
+        <EmptyState v-if="!loading && rows.length === 0" description="当前周期还没有目标" />
+      </template>
     </SectionCard>
 
     <!--

@@ -252,14 +252,12 @@ const currentName = computed(() => cycleRows.value.find(i => i.isCurrent)?.cycle
 
 <template>
   <div class="okr-page">
+    <!-- 20261113-chenweihua：新建周期下移到「周期列表」区块卡头部右侧，页头只留标题与说明 -->
     <header class="okr-page__header">
       <div>
         <h1 class="okr-page__title">周期管理</h1>
         <p class="okr-page__desc">周期决定全模块的数据口径；切换后其余 12 个页面会同步刷新。</p>
       </div>
-      <NSpace>
-        <NButton type="primary" @click="openCreate">+ 新建周期</NButton>
-      </NSpace>
     </header>
 
     <section class="okr-page__stats">
@@ -270,6 +268,10 @@ const currentName = computed(() => cycleRows.value.find(i => i.isCurrent)?.cycle
     </section>
 
     <SectionCard title="周期列表" subtitle="时间进度与完成进度并排对比，差距过大即中期干预信号" :loading="loading">
+      <!-- 20261113-chenweihua：新建入口与列表同屏，走 SectionCard 的 extra 插槽与标题同行靠右 -->
+      <template #extra>
+        <NButton type="primary" @click="openCreate">+ 新建周期</NButton>
+      </template>
       <div class="okr-page__list">
         <article
           v-for="item in cycleRows"
