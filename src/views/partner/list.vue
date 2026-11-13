@@ -404,10 +404,14 @@ const tagOptions = computed(() => db.tags.map(t => ({ label: t.name, value: t.id
         @filter="onFilterChange"
         @reset="resetAll"
       >
-        <!-- 页头那排操作整体挪到检索条行尾：省掉一行高度，首屏能多看几行表格 -->
+        <!--
+          页头那排操作整体挪到检索条行尾：省掉一行高度，首屏能多看几行表格。
+          20261113-chenweihua：这一排控件统一用默认 medium 尺寸（不写 size），高度跟
+          关键词输入框同为主题的 common.heightMedium，天然对齐；写 small 会矮一截。
+        -->
         <template #actions>
-          <NInput v-model:value="viewName" placeholder="命名视图" size="small" style="width: 130px" />
-          <NButton size="small" @click="doSaveView">保存</NButton>
+          <NInput v-model:value="viewName" placeholder="命名视图" style="width: 130px" />
+          <NButton @click="doSaveView">保存</NButton>
           <NDropdown
             trigger="click"
             :options="savedViews.map(v => ({ label: v.name, key: v.id }))"
@@ -418,12 +422,12 @@ const tagOptions = computed(() => db.tags.map(t => ({ label: t.name, value: t.id
               }
             "
           >
-            <NButton size="small">保存的视图</NButton>
+            <NButton>保存的视图</NButton>
           </NDropdown>
-          <NButton size="small" @click="exportXlsx">导出</NButton>
-          <NButton size="small" @click="triggerImport">导入</NButton>
+          <NButton @click="exportXlsx">导出</NButton>
+          <NButton @click="triggerImport">导入</NButton>
           <input ref="fileInput" type="file" accept=".xlsx,.csv" style="display: none" @change="onImportFile" />
-          <NButton size="small" type="primary" @click="openCreate">＋ 新建伙伴</NButton>
+          <NButton type="primary" @click="openCreate">＋ 新建伙伴</NButton>
         </template>
       </PvSearchBar>
 

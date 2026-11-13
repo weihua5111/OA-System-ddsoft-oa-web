@@ -146,11 +146,15 @@ const icons: Record<string, string> = {
           </div>
           <div class="kpi-body">
             <div class="kpi-label">{{ k.label }}</div>
+            <!--
+              20261113-chenweihua：单位与副文案并到数值同一行（原来各占一行，卡片白高一截），
+              span 跟在 em 后面自然排布，副文案过长时靠 nowrap 收住，不把卡片撑宽。
+            -->
             <div class="kpi-value">
               {{ k.value }}
               <em>{{ k.unit }}</em>
+              <span class="kpi-sub">{{ k.sub }}</span>
             </div>
-            <div class="kpi-sub">{{ k.sub }}</div>
           </div>
         </button>
       </section>
@@ -378,9 +382,12 @@ const icons: Record<string, string> = {
   font-weight: 400;
 }
 .kpi-sub {
+  overflow: hidden;
   font-size: 12px;
   color: var(--pv-faint);
-  margin-top: 6px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin-left: 6px;
 }
 
 /* ===== 图表区 ===== */

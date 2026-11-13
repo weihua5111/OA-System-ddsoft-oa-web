@@ -249,9 +249,12 @@ const kpis = computed<PvStatItem[]>(() => [
             :search-keys="['partner', 'customer', 'project']"
             :filters="[{ key: 'status', label: '状态', options: opts(drStatus) }]"
           >
-            <!-- 报备动作不是普通 CRUD 新建（要走撞单检测弹窗），放在本页检索条右侧 -->
+            <!--
+              报备动作不是普通 CRUD 新建（要走撞单检测弹窗），放在本页检索条右侧。
+              20261113-chenweihua：不写 size，用默认 medium，与检索条输入框同高。
+            -->
             <template #extra-actions>
-              <NButton size="small" type="primary" @click="regShow = true">＋ 商机报备</NButton>
+              <NButton type="primary" @click="regShow = true">＋ 商机报备</NButton>
             </template>
           </PvEntity>
           <p class="note">

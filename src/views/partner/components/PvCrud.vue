@@ -143,6 +143,12 @@ const tableCols = computed<DataTableColumns<any>>(() => {
       @filter="(k: string, v: string | null) => (filterState[k] = v)"
       @reset="resetAll"
     >
+      <!--
+        20261113-chenweihua：检索条这一排控件统一用默认 medium 尺寸（不写 size），
+        按钮与关键词输入框同为主题的 common.heightMedium，高度天然对齐；
+        之前写成 small 会矮一截（28px vs 32px），一行里参差不齐。
+        不硬编码像素，后续主题调字号时整排一起跟着变。
+      -->
       <template #actions>
         <NDropdown
           v-if="savedViews.length"
@@ -150,16 +156,16 @@ const tableCols = computed<DataTableColumns<any>>(() => {
           :options="savedViews.map((v, i) => ({ label: v.name, key: i }))"
           @select="(i: number) => applyView(savedViews[i])"
         >
-          <NButton size="small">视图</NButton>
+          <NButton>视图</NButton>
         </NDropdown>
-        <NInput v-model:value="viewName" placeholder="命名视图" size="small" style="width: 110px" />
-        <NButton size="small" @click="saveView">保存</NButton>
+        <NInput v-model:value="viewName" placeholder="命名视图" style="width: 110px" />
+        <NButton @click="saveView">保存</NButton>
         <!--
           20261113-chenweihua：页面自定义动作（如 PRM 的「商机报备」）的统一插口，
           位置排在「新建」之前，保证每页的主按钮恒在最右端，符合检索条规范第六节。
         -->
         <slot name="extra-actions" />
-        <NButton v-if="createLabel" size="small" type="primary" @click="emit('create')">{{ createLabel }}</NButton>
+        <NButton v-if="createLabel" type="primary" @click="emit('create')">{{ createLabel }}</NButton>
       </template>
     </PvSearchBar>
     <Transition name="bulk">
