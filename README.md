@@ -3,7 +3,7 @@
 > DDSoft OA 办公系统 · 前端管理后台
 
 DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA（办公自动化）前端框架，
-配套后端服务 **oajava**（Spring Boot 3.x + Flowable 流程引擎）。
+配套后端服务 **oajava**（Spring Boot 4.x + Flowable 流程引擎）。
 
 本仓库仅包含前端部分；后端请参见同组织下的 `oajava` 仓库。
 
@@ -16,10 +16,11 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 - 基于 UnoCSS 的原子化样式与主题定制
 - 内置 Pinia 状态管理、Vue Router（支持动态 / 静态路由）
 - 工作流支持：集成 bpmn-js 流程设计器，对接 Flowable 引擎
-- 富文本与文档：Tiptap / CKEditor，支持 Word / Excel / PDF / PPT 导出
+- 富文本与文档：Tiptap / Umo Editor，支持 Word / Excel / PDF / PPT 导出
 - 数据可视化：ECharts 图表
-- 统一登录（SSO）支持，本地登录与 SSO 可切换
-- 接口 RSA 加解密、WebSocket 实时通信
+- 统一登录（SSO）支持，本地登录与 SSO 可切换（一次性票据交换，防登录 CSRF）
+- 传输安全交由 TLS（HTTPS），WebSocket / SSE 实时通信（短时效连接票据）
+- 多维表格：集成 Teable 在线数据库（服务端代理，API key 不下发前端）
 - 完善的代码规范：ESLint + Stylelint + Prettier + simple-git-hooks
 
 ## 🧩 技术栈
@@ -27,16 +28,19 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 | 分类 | 技术 |
 | --- | --- |
 | 框架 | Vue 3.5 |
-| 构建 | Vite 4.5 |
-| 语言 | TypeScript 5 |
-| 状态管理 | Pinia 3 |
-| 路由 | Vue Router 4 |
-| UI 组件 | Naive UI 2.43 / Element Plus 2.7 |
-| 样式 | UnoCSS 66 / Tailwind CSS 3 |
-| 工作流 | bpmn-js / Flowable |
-| 图表 | ECharts 6 |
+| 构建 | Vite 7.3 |
+| 语言 | TypeScript 5.9 |
+| 状态管理 | Pinia 4 |
+| 路由 | Vue Router 4.6 |
+| UI 组件 | Naive UI 2.45 / Element Plus 2.14 |
+| 样式 | UnoCSS 66 |
+| 工作流 | bpmn-js 18 / Flowable |
+| 富文本 | Tiptap 3 / Umo Editor 11 |
+| 图表 | ECharts 6.1 |
+| 多维表格 | Teable（服务端代理集成） |
+| HTTP | Axios 1.21 |
 | 包管理 | pnpm 10 |
-| 质量 | ESLint / Vitest / Playwright |
+| 质量 | ESLint 9 / Vitest 5 / Playwright 1.65 |
 
 ## 📁 目录结构
 
@@ -50,7 +54,7 @@ ddsoft-web/
 ├── docs/              # 开发过程记录
 ├── doc/               # 技术手册
 ├── .env               # 运行环境变量（后端地址、应用标识等）
-├── vite.config.ts     # Vite 配置
+├── vite.config.mts    # Vite 配置（ESM）
 └── package.json
 ```
 
@@ -91,7 +95,7 @@ pnpm build:dev    # 开发环境
 | `VITE_APP_ID` | 应用标识（须唯一，区分接入应用） | `ddsoft-web` |
 | `VITE_APP_TITLE` | 浏览器标题 | `DDSoft` |
 | `VITE_APP_CLIENT_ID` | OAuth 客户端 ID（须与后端 `sys_client.client_id` 一致） | 见 `.env` |
-| `VITE_APP_ENCRYPT` | 接口是否启用 RSA 加解密（`Y`/`N`） | `N` |
+| `VITE_APP_ENCRYPT` | 已退役：接口 RSA 加解密链路已移除，传输安全交由 TLS（HTTPS）。旧 `.env` 中此项可删除 | — |
 | `VITE_AUTH_ROUTE_MODE` | 路由模式（`static`=静态 / `dynamic`=动态） | `static` |
 | `VITE_HTTP_PROXY` | 是否启用 Vite 代理访问后端（`Y`/`N`） | `Y` |
 | `VITE_WEBSOCKET_URL` | WebSocket 服务地址 | `http://localhost:8083` |
