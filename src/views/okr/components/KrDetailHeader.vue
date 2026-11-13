@@ -70,14 +70,28 @@ function onConfirmRemove(): void {
 <template>
   <div class="okr-kr-head">
     <div class="okr-kr-head__main">
-      <div class="okr-kr-head__badges">
-        <StatusBadge :status="kr.status" />
-        <span class="okr-kr-head__tag">{{ enumLabel(METRIC_TYPE_LABEL, kr.metricType) }}</span>
-        <span class="okr-kr-head__tag">{{ enumLabel(KR_TYPE_LABEL, kr.krType) }}</span>
-        <span class="okr-kr-head__tag">{{ enumLabel(KR_DIRECTION_LABEL, kr.direction) }}</span>
-        <span class="okr-kr-head__tag">权重 {{ formatWeight(kr.weight) }}</span>
+      <!--
+        20261113-chenweihua：标题与徽章行合并到同一行（徽章紧跟在标题文字后面）。
+        原先是「徽章一行 + 标题一行」两行，头部白占一行高度；
+        标题不设 flex-grow，徽章便贴着标题尾部而不是被推到行末。
+      -->
+      <div class="okr-kr-head__head-row">
+        <h1 class="okr-kr-head__title">{{ kr.title }}</h1>
+        <!--
+          20261113-chenweihua：信心度紧跟标题。它是「这条 KR 现在靠不靠谱」的第一判断，
+          原先放在右侧操作栏首行，和标题隔着整页宽度，读进度要先找半天；
+          「尚未打卡」的兜底一起搬过来，两者是同一条信息的两种状态，不能分处两地。
+        -->
+        <ConfidenceTag v-if="latestCheckin" :confidence="latestCheckin.confidence" size="medium" />
+        <span v-else class="okr-kr-head__unset">尚未打卡</span>
+        <div class="okr-kr-head__badges">
+          <StatusBadge :status="kr.status" />
+          <span class="okr-kr-head__tag">{{ enumLabel(METRIC_TYPE_LABEL, kr.metricType) }}</span>
+          <span class="okr-kr-head__tag">{{ enumLabel(KR_TYPE_LABEL, kr.krType) }}</span>
+          <span class="okr-kr-head__tag">{{ enumLabel(KR_DIRECTION_LABEL, kr.direction) }}</span>
+          <span class="okr-kr-head__tag">权重 {{ formatWeight(kr.weight) }}</span>
+        </div>
       </div>
-      <h1 class="okr-kr-head__title">{{ kr.title }}</h1>
       <p v-if="kr.description" class="okr-kr-head__desc">{{ kr.description }}</p>
       <!-- 20261110-chenweihua：四级附件 —— KR 级附件就在说明下面一排点开，走站内统一预览弹窗 -->
       <OkrAttachList class="okr-kr-head__attach" :json="kr.attachJson" />
@@ -119,8 +133,6 @@ function onConfirmRemove(): void {
       />
     </div>
     <div class="okr-kr-head__side">
-      <ConfidenceTag v-if="latestCheckin" :confidence="latestCheckin.confidence" size="medium" />
-      <span v-else class="okr-kr-head__unset">尚未打卡</span>
       <NSpace>
         <NButton size="small" type="primary" :disabled="readOnly" @click="emit('edit')">编辑 KR</NButton>
         <NPopconfirm placement="left" @positive-click="onConfirmRemove">
@@ -151,11 +163,23 @@ function onConfirmRemove(): void {
   min-width: 0;
 }
 
+/* 标题 + 徽章同行容器 */
+.okr-kr-head__head-row {
+  display: flex;
+  /* 徽章是带内边距的胶囊，用 center 比 baseline 更贴合（baseline 会让胶囊底边压过标题基线） */
+  align-items: center;
+  /* 极窄屏放不下时整段徽章折到第二行，不把胶囊逐个拆散 */
+  flex-wrap: wrap;
+  gap: 4px var(--okr-space-gap);
+}
+
 .okr-kr-head__badges {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--okr-space-field);
+  /* 徽章总宽不参与压缩，压缩只发生在标题文字换行上 */
+  flex: 0 0 auto;
 }
 
 .okr-kr-head__tag {
@@ -168,6 +192,9 @@ function onConfirmRemove(): void {
 
 .okr-kr-head__title {
   margin: 0;
+  /* 0 1 auto：不 grow（徽章紧贴标题尾部而非被推到行末），可收缩（过长自己折行） */
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: var(--okr-font-page-title-size);
   line-height: var(--okr-font-page-title-line);
   font-weight: var(--okr-font-page-title-weight);
