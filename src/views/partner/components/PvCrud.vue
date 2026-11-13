@@ -1,0 +1,217 @@
+<script setup lang="ts">
+// 20261113-chenweihua：富 CRUD 工作区（演示层 reusable）。提供搜索/筛选/排序/分页/批量/撤销/保存视图/行操作。
+// 依赖：naive-ui、demo/store(pushToast)。被依赖：srm/drm/prm 各实体页签。
+// 约束：继承主项目主题；删除带撤销；create/edit/view 交由父级抽屉/弹窗处理。
+import { computed, h, reactive, ref } from 'vue';
+import { type DataTableColumns, NButton, NSpace } from 'naive-ui';
+import { partnerRemove } from '@/service/api/partner';
+import { pushToast } from '../demo/store';
+import { demoMode } from '../demo/mode';
+import { reloadPartnerData, resourceOf } from '../demo/source';
+import PvSearchBar from './PvSearchBar.vue';
+
+interface FilterDef {
+  key: string;
+  label: string;
+  options: { label: string; value: string }[];
+}
+const props = withDefaults(
+  defineProps<{
+    rows: any[];
+    columns: DataTableColumns<any>;
+    rowKey?: string;
+    searchKeys?: string[];
+    searchPlaceholder?: string;
+    filters?: FilterDef[];
+    createLabel?: string;
+    pageSize?: number;
+    deletable?: boolean;
+  }>(),
+  {
+    rowKey: 'id',
+    searchKeys: () => [],
+    searchPlaceholder: '搜索…',
+    filters: () => [],
+    createLabel: '',
+    pageSize: 8,
+    deletable: true
+  }
+);
+const emit = defineEmits<{ (e: 'create'): void; (e: 'view', row: any): void; (e: 'edit', row: any): void }>();
+
+const keyword = ref('');
+const filterState = reactive<Record<string, string | null>>({});
+const checked = ref<string[]>([]);
+const savedViews = ref<{ name: string; keyword: string; filters: Record<string, string | null> }[]>([]);
+const viewName = ref('');
+
+const filtered = computed(() =>
+  props.rows.filter(r => {
+    if (keyword.value) {
+      const hay = props.searchKeys
+        .map(k => String(r[k] ?? ''))
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(keyword.value.toLowerCase())) return false;
+    }
+    for (const f of props.filters) {
+      const v = filterState[f.key];
+      if (v && String(r[f.key]) !== v) return false;
+    }
+    return true;
+  })
+);
+
+async function removeRows(ids: string[]): Promise<void> {
+  if (!demoMode.value) {
+    const res = resourceOf(props.rows);
+    if (res) {
+      try {
+        await partnerRemove(res, ids);
+        await reloadPartnerData();
+        pushToast('success', `已删除 ${ids.length} 条记录`);
+      } catch {
+        pushToast('error', '后台删除失败，请检查后台服务');
+      }
+      checked.value = [];
+      return;
+    }
+  }
+  const snapshot = [...props.rows];
+  const idxs = ids
+    .map(id => props.rows.findIndex(r => r[props.rowKey] === id))
+    .filter(i => i >= 0)
+    .sort((a, b) => b - a);
+  idxs.forEach(i => props.rows.splice(i, 1));
+  checked.value = [];
+  pushToast('warning', `已删除 ${ids.length} 条记录`, () => {
+    props.rows.splice(0, props.rows.length, ...snapshot);
+    pushToast('info', '已恢复删除的记录');
+  });
+}
+function saveView(): void {
+  if (viewName.value.trim()) {
+    savedViews.value.push({ name: viewName.value.trim(), keyword: keyword.value, filters: { ...filterState } });
+    viewName.value = '';
+    pushToast('success', '视图已保存');
+  }
+}
+function applyView(v: { keyword: string; filters: Record<string, string | null> }): void {
+  keyword.value = v.keyword;
+  Object.assign(filterState, v.filters);
+}
+/** 检索条「重置」：清空关键词与全部下拉条件 */
+function resetAll(): void {
+  keyword.value = '';
+  props.filters.forEach(f => {
+    filterState[f.key] = null;
+  });
+}
+
+const tableCols = computed<DataTableColumns<any>>(() => {
+  const cols: DataTableColumns<any> = [{ type: 'selection' }, ...props.columns];
+  cols.push({
+    title: '操作',
+    key: '__act',
+    width: 150,
+    fixed: 'right',
+    render: (r: any) =>
+      h(NSpace, { size: 4 }, () => [
+        h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => emit('view', r) }, () => '查看'),
+        h(NButton, { size: 'tiny', quaternary: true, onClick: () => emit('edit', r) }, () => '编辑'),
+        props.deletable
+          ? h(
+              NButton,
+              { size: 'tiny', quaternary: true, type: 'error', onClick: () => removeRows([r[props.rowKey]]) },
+              () => '删除'
+            )
+          : null
+      ])
+  });
+  return cols;
+});
+</script>
+
+<template>
+  <div class="crud">
+    <PvSearchBar
+      :keyword="keyword"
+      :placeholder="searchPlaceholder"
+      :filters="filters"
+      :values="filterState"
+      @update:keyword="(v: string) => (keyword = v)"
+      @filter="(k: string, v: string | null) => (filterState[k] = v)"
+      @reset="resetAll"
+    >
+      <template #actions>
+        <NDropdown
+          v-if="savedViews.length"
+          trigger="click"
+          :options="savedViews.map((v, i) => ({ label: v.name, key: i }))"
+          @select="(i: number) => applyView(savedViews[i])"
+        >
+          <NButton size="small">视图</NButton>
+        </NDropdown>
+        <NInput v-model:value="viewName" placeholder="命名视图" size="small" style="width: 110px" />
+        <NButton size="small" @click="saveView">保存</NButton>
+        <!--
+          20261113-chenweihua：页面自定义动作（如 PRM 的「商机报备」）的统一插口，
+          位置排在「新建」之前，保证每页的主按钮恒在最右端，符合检索条规范第六节。
+        -->
+        <slot name="extra-actions" />
+        <NButton v-if="createLabel" size="small" type="primary" @click="emit('create')">{{ createLabel }}</NButton>
+      </template>
+    </PvSearchBar>
+    <Transition name="bulk">
+      <div v-if="checked.length" class="bulk-bar">
+        <span>
+          已选
+          <strong>{{ checked.length }}</strong>
+        </span>
+        <NButton size="tiny" type="error" @click="removeRows([...checked])">批量删除</NButton>
+        <slot name="bulk" :ids="[...checked]" />
+        <NButton size="tiny" quaternary @click="checked = []">取消</NButton>
+      </div>
+    </Transition>
+    <NDataTable
+      v-model:checked-row-keys="checked"
+      size="small"
+      :bordered="false"
+      striped
+      :columns="tableCols"
+      :data="filtered"
+      :row-key="(r: any) => r[rowKey]"
+      :pagination="{ pageSize, showSizePicker: true, pageSizes: [8, 15, 30] }"
+      :max-height="480"
+    />
+  </div>
+</template>
+
+<style scoped>
+.crud {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgb(var(--warning-color) / 0.12);
+  border: 1px solid rgb(var(--warning-color) / 0.3);
+  border-radius: var(--pv-radius);
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--pv-warning);
+}
+.bulk-enter-active,
+.bulk-leave-active {
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.bulk-enter-from,
+.bulk-leave-to {
+  opacity: 0;
+}
+</style>

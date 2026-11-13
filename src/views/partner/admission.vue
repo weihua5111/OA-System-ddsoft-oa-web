@@ -1,0 +1,320 @@
+<script setup lang="ts">
+// 20261113-chenweihua：准入审核（演示，决策 D4；审批只预留，当前人工审核 + 留痕）。
+import { computed, h, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { type DataTableColumns, NButton, NSpace, NTag } from 'naive-ui';
+import { type Admission, db, reviewAdmission } from './demo/store';
+import { roleLabel } from './demo/theme';
+import PvBadge from './components/PvBadge.vue';
+import PvPage from './components/PvPage.vue';
+import PvSearchBar from './components/PvSearchBar.vue';
+import PvStatCard from './components/PvStatCard.vue';
+import PartnerFrame from './partner-shell.vue';
+
+const router = useRouter();
+const keyword = ref('');
+const statusFilter = ref<string | null>('submitted');
+const roleFilter = ref<string | null>(null);
+const reviewing = ref<Admission | null>(null);
+const opinion = ref('');
+const roleOptions = Object.keys(roleLabel).map(k => ({ label: roleLabel[k], value: k }));
+const sourceLabel: Record<string, string> = {
+  manual: '人工录入',
+  import: '批量导入',
+  invite: '邀请注册',
+  portal: '门户自主'
+};
+
+const counts = computed(() => ({
+  submitted: db.admissions.filter(a => a.status === 'submitted').length,
+  approved: db.admissions.filter(a => a.status === 'approved').length,
+  rejected: db.admissions.filter(a => a.status === 'rejected').length,
+  draft: db.admissions.filter(a => a.status === 'draft').length
+}));
+const filtered = computed(() =>
+  db.admissions.filter(
+    a =>
+      (!statusFilter.value || a.status === statusFilter.value) &&
+      (!roleFilter.value || a.roleType === roleFilter.value) &&
+      (!keyword.value || a.partnerName.includes(keyword.value) || a.admissionNo.includes(keyword.value))
+  )
+);
+
+/** 顶部指标卡：key 就是状态筛选值（null＝全部），点卡片即筛选，选中态回填 active */
+const statCards = computed<
+  {
+    key: string | null;
+    label: string;
+    value: number;
+    icon: string;
+    tone: 'primary' | 'success' | 'warning' | 'danger' | 'default';
+  }[]
+>(() => [
+  { key: null, label: '全部申请', value: db.admissions.length, icon: 'mdi:book-open-outline', tone: 'primary' },
+  {
+    key: 'submitted',
+    label: '待审核',
+    value: counts.value.submitted,
+    icon: 'mdi:clipboard-clock-outline',
+    tone: 'warning'
+  },
+  { key: 'approved', label: '已通过', value: counts.value.approved, icon: 'mdi:check-circle-outline', tone: 'success' },
+  { key: 'rejected', label: '已驳回', value: counts.value.rejected, icon: 'mdi:close-circle-outline', tone: 'danger' },
+  { key: 'draft', label: '草稿', value: counts.value.draft, icon: 'mdi:file-edit-outline', tone: 'default' }
+]);
+
+/** 折叠区只有「申请角色」一个下拉，值仍由本页 ref 持有，组件只回写 */
+const filterDefs = [{ key: 'role', label: '申请角色', options: roleOptions }];
+const filterValues = computed(() => ({ role: roleFilter.value }));
+function onFilterChange(key: string, value: string | null): void {
+  if (key === 'role') roleFilter.value = value;
+}
+/** 检索条「重置」：关键词与角色一起清空（状态由指标卡控制，不在此列） */
+function resetAll(): void {
+  keyword.value = '';
+  roleFilter.value = null;
+}
+
+function openReview(a: Admission): void {
+  reviewing.value = a;
+  opinion.value = '';
+}
+function decide(approved: boolean): void {
+  if (!reviewing.value) return;
+  reviewAdmission(
+    reviewing.value.id,
+    approved,
+    opinion.value || (approved ? '资质齐全，同意准入。' : '不符合准入要求。')
+  );
+  reviewing.value = null;
+}
+const columns: DataTableColumns<Admission> = [
+  { title: '申请编号', key: 'admissionNo', width: 140 },
+  {
+    title: '伙伴',
+    key: 'partnerName',
+    minWidth: 200,
+    render: a =>
+      h('a', { class: 'link-name', onClick: () => router.push(`/partner/detail/${a.partnerId}`) }, a.partnerName)
+  },
+  { title: '申请角色', key: 'roleType', width: 110, render: a => h(PvBadge, { kind: 'role', value: a.roleType }) },
+  {
+    title: '来源',
+    key: 'source',
+    width: 100,
+    render: a => h(NTag, { size: 'small', bordered: false }, () => sourceLabel[a.source])
+  },
+  {
+    title: '评分',
+    key: 'score',
+    width: 90,
+    sorter: (a, b) => (a.score ?? 0) - (b.score ?? 0),
+    render: a =>
+      h(
+        'span',
+        {
+          class: 'score',
+          style: { color: (a.score ?? 0) >= 80 ? '#2FA36B' : (a.score ?? 0) >= 60 ? '#E0A030' : '#D64545' }
+        },
+        a.score ?? '—'
+      )
+  },
+  { title: '提交日期', key: 'submitDate', width: 120 },
+  { title: '状态', key: 'status', width: 100, render: a => h(PvBadge, { kind: 'admission', value: a.status }) },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 130,
+    fixed: 'right',
+    render: a =>
+      h(NSpace, { size: 4 }, () =>
+        a.status === 'submitted'
+          ? [h(NButton, { size: 'tiny', type: 'primary', onClick: () => openReview(a) }, () => '审核')]
+          : [h(NButton, { size: 'tiny', quaternary: true, onClick: () => openReview(a) }, () => '查看')]
+      )
+  }
+];
+</script>
+
+<template>
+  <PartnerFrame>
+    <PvPage
+      title="准入审核"
+      desc="提交即建档 + 查重 · 人工审核通过→合格并生效角色。审批引擎（Flowable）已预留 process_inst_id，对接后由流程回调替换人工操作。"
+    >
+      <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
+        <NGi v-for="c in statCards" :key="c.label">
+          <PvStatCard
+            :label="c.label"
+            :value="c.value"
+            :icon="c.icon"
+            :tone="c.tone"
+            clickable
+            :active="statusFilter === c.key"
+            @click="statusFilter = c.key"
+          />
+        </NGi>
+      </NGrid>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴 / 申请编号"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilterChange"
+        @reset="resetAll"
+      >
+        <template #actions>
+          <span class="hint" title="审核通过会自动将伙伴置为「合格」并生效对应角色；驳回退回「潜在」可再次申请。">
+            审核通过会自动将伙伴置为「合格」并生效对应角色；驳回退回「潜在」可再次申请。
+          </span>
+        </template>
+      </PvSearchBar>
+      <NDataTable
+        remote
+        :columns="columns"
+        :data="filtered"
+        :row-key="(r: Admission) => r.id"
+        :bordered="false"
+        size="small"
+        :pagination="{ pageSize: 10 }"
+      />
+
+      <NDrawer
+        :show="!!reviewing"
+        :width="520"
+        placement="right"
+        @update:show="
+          (v: boolean) => {
+            if (!v) reviewing = null;
+          }
+        "
+      >
+        <NDrawerContent v-if="reviewing" title="准入审核" closable>
+          <div class="rv">
+            <div class="rv-head">
+              <h3>{{ reviewing.partnerName }}</h3>
+              <PvBadge kind="admission" :value="reviewing.status" />
+            </div>
+            <NDescriptions :column="1" size="small" bordered label-placement="left">
+              <NDescriptionsItem label="申请编号">{{ reviewing.admissionNo }}</NDescriptionsItem>
+              <NDescriptionsItem label="申请角色">{{ roleLabel[reviewing.roleType] }}</NDescriptionsItem>
+              <NDescriptionsItem label="来源">{{ sourceLabel[reviewing.source] }}</NDescriptionsItem>
+              <NDescriptionsItem label="提交日期">{{ reviewing.submitDate }}</NDescriptionsItem>
+              <NDescriptionsItem label="准入评分">{{ reviewing.score ?? '—' }} / 100</NDescriptionsItem>
+            </NDescriptions>
+            <div class="rv-score">
+              <div class="rv-bar">
+                <span
+                  :style="{
+                    width: `${reviewing.score ?? 0}%`,
+                    background:
+                      (reviewing.score ?? 0) >= 80 ? '#2FA36B' : (reviewing.score ?? 0) >= 60 ? '#E0A030' : '#D64545'
+                  }"
+                />
+              </div>
+              <p>评分卡（P1）：资质完整性 / 财务状况 / 产能 / 质量体系 / 价格竞争力 / 地理位置加权。当前为演示分值。</p>
+            </div>
+            <template v-if="reviewing.status === 'submitted'">
+              <h4>审核意见</h4>
+              <NInput
+                v-model:value="opinion"
+                type="textarea"
+                :rows="3"
+                placeholder="填写审核意见（审批预留：对接后由流程节点记录）"
+              />
+              <div class="rv-actions">
+                <NButton type="error" @click="decide(false)">驳回</NButton>
+                <NButton type="primary" @click="decide(true)">通过准入</NButton>
+              </div>
+            </template>
+            <template v-else>
+              <h4>审核记录</h4>
+              <div class="rv-record">
+                {{ reviewing.reviewBy }} · {{ reviewing.reviewTime }}
+                <p>{{ reviewing.reviewOpinion }}</p>
+              </div>
+            </template>
+          </div>
+        </NDrawerContent>
+      </NDrawer>
+    </PvPage>
+  </PartnerFrame>
+</template>
+
+<style scoped>
+.hint {
+  overflow: hidden;
+  max-width: 460px;
+  font-size: 12px;
+  color: var(--pv-faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:deep(.link-name) {
+  color: var(--pv-primary);
+  font-weight: 500;
+  cursor: pointer;
+}
+:deep(.link-name:hover) {
+  text-decoration: underline;
+}
+:deep(.score) {
+  font-weight: 600;
+}
+.rv {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rv-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rv-head h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--pv-text);
+}
+.rv-score p {
+  font-size: 12px;
+  color: var(--pv-faint);
+  margin: 8px 0 0;
+  line-height: 1.6;
+}
+.rv-bar {
+  height: 8px;
+  background: var(--pv-fill);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.rv-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s;
+}
+.rv h4 {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--pv-primary);
+}
+.rv-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.rv-record {
+  background: var(--pv-fill);
+  border-radius: 4px;
+  padding: 12px 12px;
+  font-size: 13px;
+  color: var(--pv-muted);
+}
+.rv-record p {
+  margin: 6px 0 0;
+  color: var(--pv-text);
+}
+</style>
