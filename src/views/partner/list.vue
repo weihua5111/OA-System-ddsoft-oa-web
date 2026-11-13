@@ -304,7 +304,12 @@ const columns: DataTableColumns<Partner> = [
       h('div', { class: 'cell-partner' }, [
         h('div', { class: 'cp-avatar', style: { background: avatarColor(p.id) } }, p.shortName.slice(0, 1)),
         h('div', { class: 'cp-text' }, [
-          h('strong', { title: p.name }, p.name),
+          // 20261113-chenweihua：点企业名开全屏速览（行内「查看」已改为直接跳 360 档案页）。
+          h(
+            'strong',
+            { class: 'cp-name', title: `${p.name}\n点击查看速览`, onClick: () => (drawerId.value = p.id) },
+            p.name
+          ),
           h('span', { title: p.creditCode || '无信用代码' }, `${p.partnerNo} · ${p.creditCode || '无信用代码'}`)
         ])
       ])
@@ -359,9 +364,9 @@ const columns: DataTableColumns<Partner> = [
             size: 'tiny',
             quaternary: true,
             type: 'primary',
-            onClick: () => {
-              drawerId.value = p.id;
-            }
+            // 20261113-chenweihua：「查看」直接进 360 档案页（原来先弹全屏速览，多数时候还要再点一次才到详情）。
+            // 速览没有作废，入口改挂在左侧「伙伴」名称上，见下方 name 列。
+            onClick: () => router.push(`/partner/detail/${p.id}`)
           },
           () => '查看'
         ),
@@ -685,6 +690,16 @@ const tagOptions = computed(() => db.tags.map(t => ({ label: t.name, value: t.id
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/*
+  20261113-chenweihua：企业名是速览弹框的入口，加手型与 hover 主色作可点提示；
+  只改类名选择器命中不到（同为 .cp-text strong），用更高一级的 .cell-partner 前缀提权。
+*/
+:deep(.cell-partner .cp-name) {
+  cursor: pointer;
+}
+:deep(.cell-partner .cp-name:hover) {
+  color: var(--pv-primary);
 }
 :deep(.cp-text span) {
   font-size: 11px;

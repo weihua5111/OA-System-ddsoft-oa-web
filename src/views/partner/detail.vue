@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // 20261113-chenweihua：伙伴 360° 档案详情（演示，决策 D4 临时演示层）。
-import { computed, reactive, ref } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { addFollow, adjustGrade, db, getPartner, setPartnerStatus } from './demo/store';
+import { type DataTableColumns, NButton, NPopconfirm, NSpace } from 'naive-ui';
+import type { Contact } from './demo/data';
+import { addFollow, adjustGrade, db, getPartner, removeContact, saveContact, setPartnerStatus } from './demo/store';
+import { buildPartner360 } from './demo/partner360';
 import { gradeLabel, roleLabel } from './demo/theme';
 import PvBadge from './components/PvBadge.vue';
 import PartnerFrame from './partner-shell.vue';
@@ -22,6 +25,73 @@ const logs = computed(() => db.changelog.filter(l => l.partnerId === id.value));
 const relations = computed(() => db.relations.filter(r => r.partnerId === id.value));
 const tagName = (tid: string): string => db.tags.find(t => t.id === tid)?.name ?? tid;
 const tagColor = (tid: string): string => db.tags.find(t => t.id === tid)?.color ?? '#6B7A78';
+
+/*
+  20261113-chenweihua：360° 业务页签。
+  按伙伴角色把 SRM/DRM/PRM 三域的数据装配成「域 → 环节页签 → 表格区块」三层结构，
+  过滤与关联逻辑全在 demo/partner360.ts（那里没有 UI，只有取数），本页只管渲染。
+  角色一个都不命中（如纯潜在伙伴还没定角色）时返回空数组，本页就不多出任何页签。
+*/
+const domains360 = computed(() => (partner.value ? buildPartner360(partner.value) : []));
+
+/*
+  20261113-chenweihua：联系人可新建 / 编辑 / 删除。
+  写操作直接复用 store 里的 saveContact（按 id 有无自动判新增还是更新、新增时补 ct 前缀 id）
+  与 removeContact（自带撤销快照与后端分支），本页不重复实现落库逻辑。
+*/
+const contactModal = ref(false);
+const contactForm = reactive({ id: '', name: '', title: '', decisionRole: '', phone: '', email: '', isPrimary: false });
+/** 打开联系人弹窗：不传 row 为新建，传 row 为编辑并回填 */
+function openContact(row?: Contact): void {
+  Object.assign(contactForm, {
+    id: row?.id ?? '',
+    name: row?.name ?? '',
+    title: row?.title ?? '',
+    decisionRole: row?.decisionRole ?? '',
+    phone: row?.phone ?? '',
+    email: row?.email ?? '',
+    isPrimary: row?.isPrimary ?? false
+  });
+  contactModal.value = true;
+}
+function submitContact(): void {
+  if (!contactForm.name.trim()) return;
+  const { id: cid, ...rest } = contactForm;
+  // 「默认联系人」全伙伴只应有一个：勾了就顺手把同伙伴其它联系人的标记清掉，
+  // 否则表格里会出现两颗★，看不出谁是默认对接人。
+  if (rest.isPrimary) {
+    contacts.value.forEach(c => {
+      c.isPrimary = false;
+    });
+  }
+  saveContact({ ...rest, id: cid, partnerId: id.value });
+  contactModal.value = false;
+}
+const contactColumns = computed<DataTableColumns<Contact>>(() => [
+  { title: '姓名', key: 'name' },
+  { title: '职务', key: 'title' },
+  { title: '决策链', key: 'decisionRole' },
+  { title: '电话', key: 'phone' },
+  { title: '邮箱', key: 'email' },
+  { title: '默认', key: 'isPrimary', width: 56, render: r => (r.isPrimary ? '★' : '') },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 108,
+    render: r =>
+      h(NSpace, { size: 4, wrap: false }, () => [
+        h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => openContact(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeContact(r.id) },
+          {
+            trigger: () => h(NButton, { size: 'tiny', quaternary: true, type: 'error' }, () => '删除'),
+            default: () => '确认删除该联系人？'
+          }
+        )
+      ])
+  }
+]);
 
 const followModal = ref(false);
 const followForm = reactive({ followType: '电话', content: '', nextPlan: '', nextTime: '' });
@@ -73,9 +143,38 @@ const statusFlow: Record<string, string[]> = {
         <div class="pf-head">
           <div class="pf-avatar">{{ partner.shortName.slice(0, 1) }}</div>
           <div class="pf-main">
+            <!--
+              20261113-chenweihua：档案指标（年度合作额 / 风险评分 / 状态流转）从右侧竖排栏
+              搬到名称这一行末尾，一行读完「是谁 + 多重要 + 下一步动作」，不用再把视线甩到最右边；
+              靠 .pf-side{margin-left:auto} 顶到行尾，窄屏 flex-wrap 自动折行、不会挤压企业名。
+            -->
             <div class="pf-name">
               <h1>{{ partner.name }}</h1>
               <PvBadge kind="status" :value="partner.status" />
+              <div class="pf-side">
+                <div class="pf-stat">
+                  <span>年度合作额</span>
+                  <strong>
+                    {{ partner.annualAmount.toLocaleString() }}
+                    <em>万</em>
+                  </strong>
+                </div>
+                <div class="pf-stat">
+                  <span>风险评分</span>
+                  <strong :style="{ color: partner.riskScore >= 60 ? '#D64545' : '#2FA36B' }">
+                    {{ partner.riskScore }}
+                  </strong>
+                </div>
+                <div v-if="statusFlow[partner.status]?.length" class="pf-flow">
+                  <NDropdown
+                    trigger="click"
+                    :options="statusFlow[partner.status].map(s => ({ label: `流转为「${s}」`, key: s }))"
+                    @select="(k: string) => setPartnerStatus(partner!.id, k as never, '人工流转')"
+                  >
+                    <NButton size="small" type="primary">状态流转</NButton>
+                  </NDropdown>
+                </div>
+              </div>
             </div>
             <div class="pf-meta">
               {{ partner.partnerNo }} · {{ partner.creditCode }} · {{ partner.industry }} · {{ partner.province
@@ -95,29 +194,6 @@ const statusFlow: Record<string, string[]> = {
               >
                 {{ tagName(t) }}
               </NTag>
-            </div>
-          </div>
-          <div class="pf-side">
-            <div class="pf-stat">
-              <span>年度合作额</span>
-              <strong>
-                {{ partner.annualAmount.toLocaleString() }}
-                <em>万</em>
-              </strong>
-            </div>
-            <div class="pf-stat">
-              <span>风险评分</span>
-              <strong :style="{ color: partner.riskScore >= 60 ? '#D64545' : '#2FA36B' }">{{ partner.riskScore }}</strong>
-            </div>
-            <div class="pf-flow">
-              <NDropdown
-                v-if="statusFlow[partner.status]?.length"
-                trigger="click"
-                :options="statusFlow[partner.status].map(s => ({ label: `流转为「${s}」`, key: s }))"
-                @select="(k: string) => setPartnerStatus(partner!.id, k as never, '人工流转')"
-              >
-                <NButton size="small" type="primary">状态流转</NButton>
-              </NDropdown>
             </div>
           </div>
         </div>
@@ -165,20 +241,20 @@ const statusFlow: Record<string, string[]> = {
       </section>
 
       <NTabs v-model:value="tab" type="line" animated>
+        <!--
+          20261113-chenweihua：页签栏右侧的操作位。
+          naive-ui 的 NTabPane 只认 tab 属性和默认插槽，没有 tab-extra 插槽，写在页签里的按钮根本不会被渲染，
+          所以统一改挂 NTabs 的 suffix 插槽（它就是页签行的右端），并只在对应页签选中时出现，避免看到无关按钮。
+        -->
+        <template #suffix>
+          <NButton v-if="tab === 'contacts'" size="tiny" type="primary" @click="openContact()">＋ 新建联系人</NButton>
+          <NButton v-else-if="tab === 'follows'" size="tiny" type="primary" @click="followModal = true">
+            ＋ 写跟进
+          </NButton>
+        </template>
+
         <NTabPane name="contacts" :tab="`联系人 (${contacts.length})`">
-          <NDataTable
-            size="small"
-            :bordered="false"
-            :data="contacts"
-            :columns="[
-              { title: '姓名', key: 'name' },
-              { title: '职务', key: 'title' },
-              { title: '决策链', key: 'decisionRole' },
-              { title: '电话', key: 'phone' },
-              { title: '邮箱', key: 'email' },
-              { title: '默认', key: 'isPrimary', render: (r: any) => (r.isPrimary ? '★' : '') }
-            ]"
-          />
+          <NDataTable size="small" :bordered="false" :data="contacts" :columns="contactColumns" />
         </NTabPane>
 
         <NTabPane name="quals" :tab="`资质证照 (${quals.length})`">
@@ -216,9 +292,6 @@ const statusFlow: Record<string, string[]> = {
         </NTabPane>
 
         <NTabPane name="follows" :tab="`跟进 (${follows.length})`">
-          <template #tab-extra>
-            <NButton size="tiny" type="primary" @click="followModal = true">＋ 写跟进</NButton>
-          </template>
           <div class="follow-list">
             <div v-for="f in follows" :key="f.id" class="follow-item">
               <div class="fi-head">
@@ -264,7 +337,63 @@ const statusFlow: Record<string, string[]> = {
             <div v-if="!relations.length" class="empty">暂无关联关系</div>
           </div>
         </NTabPane>
+
+        <!--
+          20261113-chenweihua：按角色挂载业务域页签（供应商→SRM、经销商→DRM、生态角色→PRM）。
+          外层一个域页签，内层沿用该域原页面的环节页签，数据由 demo/partner360.ts 只读装配，
+          这样打开档案页就能纵向看完这个伙伴从需求、下单、发货到结算（或授权、报单到返利）的全链路，
+          不必再切去三个业务页按简称反查。域内没有数据的环节页签保留标题 + 空态，方便确认「确实没有」。
+        -->
+        <NTabPane v-for="d in domains360" :key="d.name" :name="d.name" :tab="`${d.tab} (${d.count})`">
+          <NTabs type="line" size="small" animated>
+            <NTabPane v-for="p in d.panes" :key="p.name" :name="p.name" :tab="p.tab">
+              <div v-for="g in p.grids" :key="g.title" class="b360-grid">
+                <div class="b360-title">{{ g.title }}</div>
+                <NDataTable size="small" :bordered="false" :data="g.rows" :columns="g.columns" />
+              </div>
+              <div v-if="!p.grids.length" class="empty">该伙伴在此环节暂无数据</div>
+            </NTabPane>
+          </NTabs>
+        </NTabPane>
       </NTabs>
+
+      <!--
+        20261113-chenweihua：新建 / 编辑联系人共用一个弹窗，标题按 contactForm.id 有无切换；
+        字段与 Contact 类型一一对应（partnerId 由当前档案隐式带上，不在表单里暴露）。
+      -->
+      <NModal
+        v-model:show="contactModal"
+        preset="card"
+        :title="contactForm.id ? '编辑联系人' : '新建联系人'"
+        style="width: 480px"
+      >
+        <NForm label-placement="left" label-width="88" size="small">
+          <NFormItem label="姓名">
+            <NInput v-model:value="contactForm.name" placeholder="必填" />
+          </NFormItem>
+          <NFormItem label="职务">
+            <NInput v-model:value="contactForm.title" placeholder="如 采购总监" />
+          </NFormItem>
+          <NFormItem label="决策链角色">
+            <NInput v-model:value="contactForm.decisionRole" placeholder="如 决策人 / 技术评估 / 使用部门" />
+          </NFormItem>
+          <NFormItem label="电话">
+            <NInput v-model:value="contactForm.phone" />
+          </NFormItem>
+          <NFormItem label="邮箱">
+            <NInput v-model:value="contactForm.email" />
+          </NFormItem>
+          <NFormItem label="默认联系人">
+            <NSwitch v-model:value="contactForm.isPrimary" />
+          </NFormItem>
+        </NForm>
+        <template #footer>
+          <NSpace justify="end">
+            <NButton @click="contactModal = false">取消</NButton>
+            <NButton type="primary" @click="submitContact">保存</NButton>
+          </NSpace>
+        </template>
+      </NModal>
 
       <NModal v-model:show="followModal" preset="card" title="写跟进记录" style="width: 480px">
         <NForm label-placement="left" label-width="70" size="small">
@@ -415,22 +544,28 @@ const statusFlow: Record<string, string[]> = {
   display: inline-flex;
   gap: 4px;
 }
+/*
+  20261113-chenweihua：档案指标改为横排一行（原为竖排右对齐栏）。
+  margin-left:auto 把它顶到名称行末尾；数字压到 16px，避免与企业名（20px）抢视觉重心。
+  指标之间 18px、指标与企业名之间 12px（.pf-name 的 gap），配合留白自然分成两坨。
+*/
 .pf-side {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: flex-end;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
 }
 .pf-stat {
-  text-align: right;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
 }
 .pf-stat span {
-  display: block;
   font-size: 11px;
   color: var(--pv-faint);
 }
 .pf-stat strong {
-  font-size: 20px;
+  font-size: 16px;
   color: var(--pv-text);
 }
 .pf-stat em {
@@ -574,6 +709,26 @@ const statusFlow: Record<string, string[]> = {
   padding: 32px;
   text-align: center;
   color: var(--pv-faint);
+}
+/*
+  20261113-chenweihua：NTabs 的 suffix 插槽是「页签之后」，naive-ui 不保证撑到行尾，
+  补一个 margin-left:auto，让「新建联系人 / 写跟进」始终贴到页签行最右侧。
+*/
+:deep(.n-tabs-nav__suffix) {
+  margin-left: auto;
+}
+/*
+  20261113-chenweihua：360 业务区块（一个环节页签里可能叠多张表，如「交付质检」= 发货收货 + 来料质检）。
+  区块之间留 16px，标题 13px 加粗压在表格上方，与档案卡内 pf-block-title 的层级感一致。
+*/
+.b360-grid + .b360-grid {
+  margin-top: 16px;
+}
+.b360-title {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text-2);
 }
 /* 页签多（6 个）时窄屏横向滚动，避免被裁切 */
 :deep(.n-tabs-nav) {

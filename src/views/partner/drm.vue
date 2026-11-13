@@ -444,9 +444,15 @@ const dealerRank = computed(() =>
   color: var(--pv-primary);
   font-weight: 600;
 }
+/*
+  20261113-chenweihua：渠道组织树固定 300px 窄栏，剩余宽度全部让给右侧授权列表。
+  原先 1fr:1.6fr 按比例分配，宽屏下树会被撑到 600px+，节点行之间大片空白反而更难扫读；
+  树的内容宽度天然有上限（简称 + 层级 + 区域），定宽比定比例稳定。
+  只改本栅格的列宽，公共 .panel 样式不动，页内其它 panel 保持原样。
+*/
 .auth-grid {
   display: grid;
-  grid-template-columns: 1fr 1.6fr;
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
