@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { LAYOUT_SCROLL_EL_ID } from '@sa/materials';
 import { useAppStore } from '@/store/modules/app';
@@ -31,6 +31,41 @@ const tabStore = useTabStore();
 
 const route = useRoute();
 const transitionName = computed(() => (themeStore.page.animate ? themeStore.page.animateMode : ''));
+
+/**
+ * 20261113-修复「后台/被遮挡标签页里内容不可见但可点击」：
+ * Vue <Transition> 的入场靠 requestAnimationFrame 推进（nextFrame 移除 *-enter-from）。
+ * 当 document.visibilityState === 'hidden'（后台标签、窗口被遮挡）时 rAF 不触发，
+ * `fade-slide-enter-from{opacity:0}` 永不移除 → 整块内容 opacity 0 却仍可交互（用户只能盲点）。
+ * setTimeout 在 hidden 下仍会触发（仅节流），用它兜底强制收尾入场过渡，
+ * 让内容可见性不依赖 rAF；正常可见场景该兜底在过渡早已完成后空跑，无副作用。
+ */
+let enterFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+function forceFinishEnter() {
+  document.querySelectorAll('[class*="-enter-from"]').forEach(el => {
+    [...el.classList].filter(c => /-enter-(from|active|to)$/.test(c)).forEach(c => el.classList.remove(c));
+  });
+}
+function scheduleEnterFallback(delay = 350) {
+  if (enterFallbackTimer) clearTimeout(enterFallbackTimer);
+  enterFallbackTimer = setTimeout(forceFinishEnter, delay);
+}
+watch(
+  () => route.fullPath,
+  () => scheduleEnterFallback(),
+  { immediate: true }
+);
+function onVisibilityChange() {
+  scheduleEnterFallback(50);
+}
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  scheduleEnterFallback();
+});
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+  if (enterFallbackTimer) clearTimeout(enterFallbackTimer);
+});
 const footerVar = computed(() => themeStore.footer.visible);
 
 /** 通用背景样式（纯色/渐变/图片），用户未设时返回空对象——空对象时仍由 <component> 上的 bg-layout 兜底 */
@@ -201,6 +236,6 @@ function resetScroll() {
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: var(--n-border-radius, 8px);
+  border-radius: var(--app-radius);
 }
 </style>
