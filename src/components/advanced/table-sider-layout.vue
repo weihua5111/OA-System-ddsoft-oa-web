@@ -167,10 +167,16 @@ const isCollapse = breakpoints.smaller('lg');
   min-height: 0;
 }
 
-/* 左侧卡片：白底 + 圆角 + flex 撑满高度（不再依赖 NLayoutSider 提供背景/圆角） */
+/* 左侧卡片：白底 + 圆角 + flex 撑满高度（不再依赖 NLayoutSider 提供背景/圆角）
+   20261113-chenweihua：圆角与右侧 .file-content 统一写法 var(--app-radius, 8px)。
+   这条其实被 global.css 的 :where(.sider-layout-card){border-radius:var(--app-radius)!important}
+   覆盖（!important 优先），保留兜底只是防止该全局规则被改动后左右再次不一致。
+   左卡四角变直角的真正根因在 store/modules/theme/shared.ts：主题变量表拼接时漏了结尾
+   分号，把紧随其后的 --app-radius 吞进了上一条声明的值里，:root 上从未定义成功，
+   所有不带兜底的 var(--app-radius) 因此在计算期失效（圆角退化为 0）。 */
 :deep(.n-card.sider-layout-card) {
-  background-color: #fff;
-  border-radius: var(--app-radius);
+  background-color: var(--surface-bg-color);
+  border-radius: var(--app-radius, 8px);
   flex: 1;
   min-height: 0;
   display: flex;

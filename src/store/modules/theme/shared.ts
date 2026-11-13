@@ -213,9 +213,18 @@ export function addThemeVarsToGlobal(tokens: App.Theme.BaseToken, darkTokens: Ap
   // CSS 变量在普通 div 上没有祖先可继承，必须显式在 :root 上注入。
   const themeRadiusPx = `${radius ?? themeSettings.themeRadius ?? 8}px`;
 
+  // 20261113-chenweihua：变量表后面必须补一个分号再拼 --app-radius。
+  // getCssVarByTokens 用 `styles.join(';')` 生成声明串，结尾是没有分号的；
+  // 而 CSS 解析器会一路吃到下一个分号（或块尾）才算一条声明，于是
+  // `--tab-box-shadow: var(--tab-box-shadow)` 这一条会把紧跟其后的
+  // `--app-radius: 8px` 整段吞进自己的值里 → --app-radius 从未在 :root 上定义。
+  // 后果：所有不带兜底值的 `var(--app-radius)` 在计算期失效（border-radius 退化为 0），
+  // 表现为"写了圆角的卡片是直角、写了 var(--app-radius, 8px) 的卡片是圆角"，
+  // 同一套主题两种观感（典型：TableSiderLayout 左侧卡片 vs 文件管理右侧 .file-content）。
+  // --app-radius-sm 不受影响（上一条以分号结尾），所以这个坑一直没被发现。
   const css = `
     :root {
-      ${cssVarStr}
+      ${cssVarStr};
       --app-radius: ${themeRadiusPx};
       --app-radius-sm: ${themeRadiusPx};
     }
@@ -223,7 +232,7 @@ export function addThemeVarsToGlobal(tokens: App.Theme.BaseToken, darkTokens: Ap
 
   const darkCss = `
     html.${DARK_CLASS} {
-      ${darkCssVarStr}
+      ${darkCssVarStr};
       --app-radius: ${themeRadiusPx};
       --app-radius-sm: ${themeRadiusPx};
     }
