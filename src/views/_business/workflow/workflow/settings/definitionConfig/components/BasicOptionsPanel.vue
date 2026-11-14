@@ -1256,7 +1256,7 @@ function clearIcon(field: string) {
     </NCard>
 
     <!-- 样式设置 -->
-    <NCard title="样式设置" class="config-group-card">
+    <NCard title="样式设置" class="config-group-card style-settings-card">
       <!-- 20261115-chenweihua：PC步骤条设置与审批意见样式取消两列网格，改为同一行铺满，避免左侧内容换行 -->
       <div class="config-item-inline-pair">
         <div class="config-item">
@@ -2015,6 +2015,18 @@ function clearIcon(field: string) {
  */
 .basic-options-panel :deep(.n-card-content) {
   padding-top: 12px;
+}
+
+/*
+ * 20261115-chenweihua：「样式设置」卡片只有一行配置，内容区上下留白收窄、末行不再留 12px 下边距，
+ * 让整卡高度更紧凑。只作用于该卡片，不影响其他卡片。
+ */
+.basic-options-panel :deep(.style-settings-card .n-card-content) {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.basic-options-panel .style-settings-card .config-item-inline-pair {
+  margin-bottom: 0;
 }
 
 /*
