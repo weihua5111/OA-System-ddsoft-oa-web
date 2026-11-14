@@ -1712,6 +1712,25 @@ watch(
   margin-bottom: 12px;
 }
 
+/*
+ * 20261115-chenweihua：5 个角色卡片标题栏与「基本属性」面板保持一致——高度 35px、标题字号 16px。
+ * 用 .button-config-panel 前缀 + :deep() 提高优先级，压过 ProcessDefSet 中
+ * :deep(.config-group-card .n-card-header){ padding: 12px 16px } 的同名规则；
+ * 同时清零上下内边距，否则 35px 高度下标题会被内边距顶出可视区。
+ */
+.button-config-panel :deep(.config-group-card .n-card-header) {
+  height: 35px;
+  display: flex;
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 16px;
+}
+/* 标题文字在 #header 插槽里，需要单独覆盖字号（naive 的标题字号在 __main 上） */
+.button-config-panel .card-title-text {
+  font-size: 16px;
+}
+
 /* 20261115-chenweihua：卡片标题行 —— 标题文字后跟一个勾选框（勾选后才显示下方设置区域） */
 .card-title-row {
   display: flex;
