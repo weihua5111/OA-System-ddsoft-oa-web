@@ -166,11 +166,18 @@ async function loadSelectSources() {
   }
 }
 
+/** 20261114-chenweihua：字段请求序号，快速切换主表表单时只认最后一次请求的结果 */
+let fieldRequestId = 0;
+
 async function loadFields(formId: number | null) {
+  fieldRequestId += 1;
+  const requestId = fieldRequestId;
   fieldOptions.value = [];
   fieldMap.value = {};
   if (formId === null || formId === undefined) return;
   const res = await fetchFormFields(formId);
+  // 旧请求晚于新请求返回时丢弃，避免把上一个表单的字段覆盖回来
+  if (requestId !== fieldRequestId) return;
   if (!res.error && Array.isArray(res.data)) {
     fieldOptions.value = res.data.map((item: FormFieldOption) => ({
       label: item.fieldName || item.fieldId || String(item.fieldId),
@@ -304,11 +311,10 @@ function resetForm() {
 }
 
 /**
- * 20261108-chenweihua：新建配置时给「主表表单」补默认值。
+ * 20261114-chenweihua：新建配置时默认选中表单列表的第一项，并加载它的字段下拉。
  * <p>
- * 该入口按用户要求已隐藏，但提交时仍校验非空——没有默认值的话，新建会被拦住却无处可选择。
- * 这里默认取表单列表的第一项，并同步加载它的字段下拉，保证标题字段等仍可选；编辑不走这段，
- * 仍用配置自身绑定的主表表单。
+ * 主表表单已恢复为可见可选的表单项，这里只提供一个顺手可用的默认值，
+ * 用户可以在弹框里切换；编辑不走这段，仍用配置自身绑定的主表表单。
  */
 async function fillDefaultMainForm() {
   if (formOptions.value.length === 0) {
@@ -318,6 +324,20 @@ async function fillDefaultMainForm() {
   if (!first) return;
   formModel.value.mainFormId = first.value;
   await loadFields(first.value);
+}
+
+/**
+ * 20261114-chenweihua：切换主表表单后重新加载字段下拉。
+ * 标题字段、折叠字段、搜索字段、列表字段的候选项全部来自主表表单，
+ * 换表单后旧选项已经失效，必须清空，否则会把别的表单的字段名提交上去。
+ */
+async function onMainFormChange(formId: number | null) {
+  formModel.value.mainFormId = formId;
+  formModel.value.titleField = null;
+  formModel.value.collapseField = [];
+  formModel.value.searchField = [];
+  formModel.value.listField = [];
+  await loadFields(formId);
 }
 
 async function handleAdd() {
@@ -601,10 +621,15 @@ onActivated(() => {
             <NInput v-model:value="formModel.configName" placeholder="请输入配置名称" />
           </NFormItem>
 
-          <!--
-            20261108-chenweihua：「主表表单」不再显示（用户要求），mainFormId 仍按上下文带入并参与提交，
-            下方的字段下拉继续依赖它决定是否可选。
-          -->
+          <!-- 20261114-chenweihua：主表表单恢复显示，切换后重新加载字段下拉并清空已选字段 -->
+          <NFormItem label="主表表单" required>
+            <NSelect
+              :value="formModel.mainFormId"
+              :options="formOptions"
+              placeholder="请选择主表表单"
+              @update:value="onMainFormChange"
+            />
+          </NFormItem>
 
           <NFormItem label="标题字段">
             <NSelect
@@ -702,30 +727,35 @@ onActivated(() => {
             />
           </NFormItem>
 
-          <NFormItem label="负责人">
-            <div class="person-picker">
-              <NInput
-                :value="ownerText"
-                readonly
-                placeholder="请选择负责人（默认是新建人）"
-                @click="openOwnerSelector"
-              />
-              <NButton size="small" @click="openOwnerSelector">选择</NButton>
-            </div>
-          </NFormItem>
+          <!--
+            20261114-chenweihua：负责人与协作人改到同一行（用户要求），
+            外层横向跨满整行，内部再一分为二，两人各占半行。
+          -->
+          <div class="config-form__row--split">
+            <NFormItem label="负责人">
+              <div class="person-picker">
+                <NInput
+                  :value="ownerText"
+                  readonly
+                  placeholder="请选择负责人（默认是新建人）"
+                  @click="openOwnerSelector"
+                />
+                <NButton size="small" @click="openOwnerSelector">选择</NButton>
+              </div>
+            </NFormItem>
 
-          <!-- 20261108-chenweihua：协作人单独占一行、占满整行（不并入上面的三列） -->
-          <NFormItem label="协作人" class="config-form__item--full">
-            <div class="person-picker">
-              <NInput
-                :value="collaboratorText"
-                readonly
-                placeholder="请选择协作人（可多选）"
-                @click="openCollaboratorSelector"
-              />
-              <NButton size="small" @click="openCollaboratorSelector">选择</NButton>
-            </div>
-          </NFormItem>
+            <NFormItem label="协作人">
+              <div class="person-picker">
+                <NInput
+                  :value="collaboratorText"
+                  readonly
+                  placeholder="请选择协作人（可多选）"
+                  @click="openCollaboratorSelector"
+                />
+                <NButton size="small" @click="openCollaboratorSelector">选择</NButton>
+              </div>
+            </NFormItem>
+          </div>
         </div>
       </NForm>
 
@@ -823,11 +853,19 @@ onActivated(() => {
 }
 
 /*
-  20261108-chenweihua：折叠字段 / 搜索字段 / 列表字段 / 选择表格 / 绑定业务 / 评论标签 / 协作人
+  20261108-chenweihua：折叠字段 / 搜索字段 / 列表字段 / 选择表格 / 绑定业务 / 评论标签
   这类控件较长的项单独占一整行（横跨该行所有列），其余表单项仍按一行三列排布。
 */
 .config-modal .config-form__item--full {
   grid-column: 1 / -1;
+}
+
+/* 20261114-chenweihua：负责人 / 协作人同处一行，外层横跨整行，内部左右各占一半 */
+.config-modal .config-form__row--split {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
 }
 
 /* 窄屏自然降列：两列，再到单列；整行项在单列时自然只跨那唯一一列 */
@@ -842,6 +880,10 @@ onActivated(() => {
 
 @media (max-width: 560px) {
   .config-modal .config-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 20261114-chenweihua：极窄屏下负责人 / 协作人挤不下，回落成上下两行 */
+  .config-modal .config-form__row--split {
     grid-template-columns: minmax(0, 1fr);
   }
 }
