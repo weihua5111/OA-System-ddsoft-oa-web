@@ -209,10 +209,11 @@ watch(
 </script>
 
 <template>
-  <NForm layout="vertical" style="height: 85vh">
+  <!-- 20261115-chenweihua：标签改为左侧、与右侧控件同一行显示（原 vertical 会把标签排在上方独占一行） -->
+  <NForm label-placement="left" label-width="170" label-align="right" style="height: 85vh">
     <!-- 会签顺序 - 【对齐tr: 第3301-3307行】 -->
     <NFormItem label="会签顺序:" style="margin-top: 15px">
-      <NRadioGroup :value="signOrder" style="margin-left: 20px" class="collab-radio-group" @update:value="setSignOrder">
+      <NRadioGroup :value="signOrder" class="collab-radio-group" @update:value="setSignOrder">
         <NRadio value="free">自由审批</NRadio>
         <NRadio value="queue">顺序审批</NRadio>
         <NRadio value="reverse">逆序审批</NRadio>
@@ -223,7 +224,6 @@ watch(
     <NFormItem v-if="signOrder === 'queue' || signOrder === 'reverse'" label="会签通知规则:" style="margin-top: 15px">
       <NRadioGroup
         :value="signNoticeRule"
-        style="margin-left: 20px"
         class="collab-radio-group"
         @update:value="setSignNoticeRule"
       >
@@ -268,7 +268,6 @@ watch(
     <NFormItem label="无主办人会签提交规则:" style="margin-top: 15px">
       <NRadioGroup
         :value="notSponsorSubmitRule"
-        style="margin-left: 20px"
         class="collab-radio-group"
         @update:value="setNotSponsorSubmitRule"
       >
@@ -310,14 +309,12 @@ watch(
     <!-- 选项 - 【对齐tr: 第3354-3358行】 -->
     <NFormItem label="选项:" style="margin-top: 15px">
       <NCheckbox
-        style="margin-top: 5px; margin-left: 20px"
         :checked="signOpinionOption"
         @update:checked="setSignOption"
       >
         本步骤经办人间允许交叉查看会签意见
       </NCheckbox>
       <NCheckbox
-        style="margin-top: 5px; margin-left: 20px"
         :checked="signOpinionMaskFlag"
         @update:checked="setSignMaskOption"
       >
@@ -363,7 +360,6 @@ watch(
 .collab-checkbox {
   display: inline-flex;
   align-items: center;
-  margin-left: 20px;
   margin-top: 4px;
 }
 
