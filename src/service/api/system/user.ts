@@ -125,8 +125,18 @@ export function fetchAuthUserRole(userId: CommonType.IdType, roleIds: CommonType
   });
 }
 
+/** 个人资料可修改字段（对应后端 SysUserProfileBo；未传的字段后端保持原值，手机/邮箱/性别除外） */
+export interface UserProfilePayload {
+  nickName?: string;
+  email?: string;
+  phonenumber?: string;
+  sex?: string;
+  address?: string;
+  wechat?: string;
+}
+
 /** 修改用户基本信息 */
-export function fetchUpdateUserProfile(data: Api.System.UserProfileOperateParams) {
+export function fetchUpdateUserProfile(data: UserProfilePayload) {
   return request<boolean>({
     url: '/system/user/profile',
     method: 'put',
@@ -161,6 +171,12 @@ export interface MyProfileExtension {
   firstWorkDate?: string;
   socialSecurityNo?: string;
   housingFundNo?: string;
+  /** 现住址：后端历史字段名 address，实表列 live_address */
+  address?: string;
+  /** QQ */
+  qq?: string;
+  /** 家庭住址（family_address；身份证地址见 homeAddress） */
+  familyAddress?: string;
 }
 
 /** 获取当前登录用户的个人档案扩展信息 */
@@ -173,10 +189,11 @@ export function fetchGetMyProfileExtension() {
 
 /**
  * 保存当前登录用户的个人档案扩展信息
- * - 只提交本次编辑的字段；日期清空时传 null（后端 DATE 列不接受空字符串）
+ * - 只提交本次编辑的字段；日期清空时传 null + clearXxx 标记（后端 DATE 列不接受空字符串，
+ *   且 MyBatis-Plus 默认忽略 null，需要标记位才能清空）
  * - userId 由后端从登录态覆盖，前端无需传
  */
-export function fetchSaveMyProfileExtension(data: Record<string, string | null>) {
+export function fetchSaveMyProfileExtension(data: Record<string, string | null | boolean>) {
   return request<boolean>({
     url: '/fe/system/user/extension/me',
     method: 'put',
@@ -184,8 +201,14 @@ export function fetchSaveMyProfileExtension(data: Record<string, string | null>)
   });
 }
 
+/** 修改密码参数（对应后端 SysUserPasswordBo） */
+export interface UserPasswordPayload {
+  oldPassword: string;
+  newPassword: string;
+}
+
 /** 修改用户密码 */
-export function fetchUpdateUserPassword(data: Api.System.UserPasswordOperateParams) {
+export function fetchUpdateUserPassword(data: UserPasswordPayload) {
   return request<boolean>({
     url: '/system/user/profile/updatePwd',
     method: 'put',

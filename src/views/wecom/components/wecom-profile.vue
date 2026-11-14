@@ -1,17 +1,24 @@
 <script setup lang="ts">
 /**
  * 企业微信 - 【我的】个人中心（20260819-重构）
- * 三个 Tab：基础信息 / 安全设置 / 实名认证
- * - 基础信息：头部用户卡片（当前登录用户数据 + 右侧统计数据块）+ 个人信息/任职信息/通讯信息 三组键值网格
- *   · 个人信息读写 sys_user_extension（/fe/system/user/extension/me），其余分组暂无后端来源
- * - 安全设置：登录密码 / 密保 / 安全手机 / 安全邮箱（点击进入二级弹窗）
- * - 实名认证：企业认证（可编辑）
- * - 交互：头部及各项修改 → 二级弹窗（个人信息落库，其余为演示态）
+ * Tab：基础信息 / 安全设置 / 实名认证 / 合同·资产·考勤（预留） / IM状态（运维）
+ * - 基础信息：头部用户卡片（当前登录用户数据 + 右侧统计数据块）+ 个人信息/任职信息/通讯信息
+ *   · 个人信息：姓名/性别写 sys_user，其余写 sys_user_extension（/fe/system/user/extension/me）
+ *   · 任职信息：HR 维护，只读；工龄/司龄/转正周期按日期实时计算
+ *   · 通讯信息：手机/邮箱/微信写 sys_user，QQ/现住址/家庭住址写 sys_user_extension
+ * - 安全设置：登录密码已接 /system/user/profile/updatePwd；密保/安全手机/安全邮箱暂无自助接口
+ * - 实名认证：企业认证（暂无自助接口，保留演示）
+ * - 合同/资产/考勤：后端未接入，占位预留
  */
 import { computed, onMounted, ref, watch } from 'vue';
-import { fetchGetMyProfileExtension, fetchSaveMyProfileExtension } from '@/service/api/system/user';
-import type { MyProfileExtension } from '@/service/api/system/user';
-import { useUserStore } from '@/store';
+import {
+  fetchGetMyProfileExtension,
+  fetchSaveMyProfileExtension,
+  fetchUpdateUserPassword,
+  fetchUpdateUserProfile
+} from '@/service/api/system/user';
+import type { MyProfileExtension, UserProfilePayload } from '@/service/api/system/user';
+import { useAuthStore, useUserStore } from '@/store';
 import { useAuth } from '@/hooks/business/auth';
 import { getLoginUser } from '@/utils/sso';
 import { $t } from '@/locales';
@@ -50,8 +57,8 @@ const accountId = computed(() => current.value.userName || current.value.usernam
 const avatar = computed(() => current.value.avatar || '');
 const isAvatarImg = computed(() => Boolean(avatar.value));
 const avatarChar = computed(() => displayName.value.charAt(0) || 'U');
-/** 注册时间（演示数据） */
-const registerTime = '2021-06-30';
+/** 注册时间：取 sys_user.createTime（后端返回 yyyy-MM-dd HH:mm:ss，展示到日） */
+const registerTime = computed(() => fmtDate(current.value.createTime));
 
 /* ══════ 个人档案扩展信息（sys_user_extension，当前登录用户） ══════ */
 
@@ -69,9 +76,11 @@ async function reloadExtension() {
 
 onMounted(reloadExtension);
 
-/** 日期值统一截到 yyyy-MM-dd（后端 DATE 列序列化即此格式，截断只作兜底） */
+/** 日期值统一截到 yyyy-MM-dd：兼容后端返回的 yyyy-MM-dd / yyyy-MM-dd HH:mm:ss / ISO 串 */
 function fmtDate(value?: string) {
-  return value ? String(value).slice(0, 10) : '';
+  if (!value) return '';
+  const matched = /^(\d{4}-\d{2}-\d{2})/.exec(String(value));
+  return matched ? matched[1] : '';
 }
 
 /** 性别：sys_user.sex 编码为 0男/1女/2未知，兼容 SSO 直接返回中文；未知返回空串 */
@@ -93,6 +102,46 @@ const ageText = computed(() => {
   const beforeBirthday = now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day);
   const age = now.getFullYear() - year - (beforeBirthday ? 1 : 0);
   return age >= 0 ? String(age) : '';
+});
+
+/** 解析 yyyy-MM-dd 为本地 Date：避免 new Date('yyyy-MM-dd') 按 UTC 解析造成时区偏移 */
+function parseDate(value?: string) {
+  const parts = fmtDate(value).split('-').map(Number);
+  if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return null;
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+
+/** 整年差：未到周年当日按少一年计 */
+function fullYears(from: Date) {
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const before = currentMonth < from.getMonth() || (currentMonth === from.getMonth() && now.getDate() < from.getDate());
+  return now.getFullYear() - from.getFullYear() - (before ? 1 : 0);
+}
+
+/** 工龄：首次参加工作日期 → 整年（与个人信息的首次参加工作日期同源） */
+const workYearsText = computed(() => {
+  const from = parseDate(extension.value.firstWorkDate);
+  if (!from) return '';
+  const years = fullYears(from);
+  return years >= 0 ? $t('wecom.valueYears', { n: years }) : '';
+});
+
+/** 司龄：sys_user.entryDate → 天数 */
+const tenureText = computed(() => {
+  const from = parseDate(current.value.entryDate);
+  if (!from) return '';
+  const days = Math.floor((Date.now() - from.getTime()) / 86400000);
+  return days >= 0 ? $t('wecom.valueDays', { n: days }) : '';
+});
+
+/** 转正周期：入职日期 → 转正日期（sys_user.formalDate）的月数 */
+const probationText = computed(() => {
+  const start = parseDate(current.value.entryDate);
+  const end = parseDate(current.value.formalDate);
+  if (!start || !end) return '';
+  const months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+  return months >= 0 ? $t('wecom.valueMonths', { n: months }) : '';
 });
 
 /**
@@ -118,8 +167,8 @@ const phone = computed(() => current.value.phonenumber || current.value.phone ||
 /** 邮箱：真实邮箱，无则空 */
 const email = computed(() => current.value.email || '');
 
-/** 当前激活的 Tab：基础信息 / 安全设置 / 实名认证 / IM状态（运维） */
-const activeTab = ref<'basic' | 'security' | 'verify' | 'im'>('basic');
+/** 当前激活的 Tab：基础信息 / 安全设置 / 实名认证 / 预留三栏 / IM状态（运维） */
+const activeTab = ref<'basic' | 'security' | 'verify' | 'contract' | 'assets' | 'attendance' | 'im'>('basic');
 
 watch(canViewImOps, allowed => {
   if (!allowed && activeTab.value === 'im') {
@@ -128,69 +177,86 @@ watch(canViewImOps, allowed => {
 });
 
 /**
- * 档案字段（20260819-重构，布局参考 HR 人员信息卡）
- * - personal：真实数据（sys_user + sys_user_extension），字段较多，模板用
- *   info-grid--profile 渲染为 4 列（标签在上、值在下）
- * - employment / contact：沿用 2 列键值网格（暂无后端来源，保持原演示值）
- * 用 computed 而不是常量对象：用户信息与档案接口都是异步加载的，常量会在 setup
- * 阶段把空值固化下来。
+ * 基础信息三组字段（用 computed 而不是常量对象：用户信息与档案接口都是异步加载的，
+ * 常量会在 setup 阶段把空值固化下来）
+ * - personal：真实数据（sys_user + sys_user_extension），模板用 info-grid--profile 渲染为 4 列
+ * - employment：HR 数据，仅展示不可编辑；工龄/司龄/转正周期由日期实时计算
+ * - contact：手机/邮箱/微信取 sys_user，QQ/现住址/家庭住址取 sys_user_extension
  */
-const basicSections = computed(() => {
+const personalFields = computed(() => {
   const ext = extension.value;
-  return {
-    personal: [
-      { label: $t('wecom.fieldName'), value: displayName.value },
-      { label: $t('wecom.fieldEnglishName'), value: ext.englishName || '' },
-      { label: $t('wecom.gender'), value: sexText.value },
-      { label: $t('wecom.fieldBirthday'), value: fmtDate(ext.birthday) },
-      { label: $t('wecom.fieldAge'), value: ageText.value },
-      { label: $t('wecom.fieldNation'), value: ext.nation || '' },
-      { label: $t('wecom.fieldNationality'), value: ext.nationality || '' },
-      { label: $t('wecom.fieldNativePlace'), value: ext.nativePlace || '' },
-      { label: $t('wecom.fieldIdType'), value: ext.idType || '' },
-      { label: $t('wecom.fieldIdNo'), value: ext.idCard || '' },
-      { label: $t('wecom.fieldIdExpiry'), value: ext.idExpiry || '' },
-      { label: $t('wecom.fieldIdAddr'), value: ext.homeAddress || '' },
-      { label: $t('wecom.fieldMarital'), value: ext.maritalStatus || '' },
-      { label: $t('wecom.fieldPolitical'), value: ext.political || '' },
-      { label: $t('wecom.fieldHukouType'), value: ext.hukouType || '' },
-      { label: $t('wecom.fieldHukouAddr'), value: ext.hukouAddress || '' },
-      { label: $t('wecom.fieldFirstWorkDate'), value: fmtDate(ext.firstWorkDate) },
-      { label: $t('wecom.fieldSocialAccount'), value: ext.socialSecurityNo || '' },
-      { label: $t('wecom.fieldFundAccount'), value: ext.housingFundNo || '' }
-    ],
-    employment: [
-      { label: $t('wecom.fieldEmpNo'), value: 'EMP-0092' },
-      { label: $t('wecom.dept'), value: deptName.value },
-      { label: $t('wecom.position'), value: postName.value },
-      { label: $t('wecom.fieldLevel'), value: 'P7' },
-      { label: $t('wecom.fieldEmpStatus'), value: $t('wecom.profileValEmployed') },
-      { label: $t('wecom.fieldWorkType'), value: $t('wecom.profileValFulltime') },
-      { label: $t('wecom.fieldYears'), value: $t('wecom.profileValYears') },
-      { label: $t('wecom.fieldTenure'), value: $t('wecom.profileValTenure') },
-      { label: $t('wecom.fieldEntryDate'), value: '2021-06-30' },
-      { label: $t('wecom.fieldProbation'), value: $t('wecom.profileValProbation') },
-      { label: $t('wecom.fieldRegularDate'), value: '2021-09-30' },
-      { label: $t('wecom.fieldLeaveDate'), value: '' }
-    ],
-    contact: [
-      { label: $t('wecom.mobile'), value: phone.value },
-      { label: $t('wecom.email'), value: email.value },
-      { label: $t('wecom.fieldWechat'), value: 'linxiaoming88' },
-      { label: $t('wecom.fieldQQ'), value: '8888888' },
-      { label: $t('wecom.fieldCurrentAddr'), value: $t('wecom.profileValAddr') },
-      { label: $t('wecom.fieldHomeAddr'), value: '' }
-    ]
-  };
+  return [
+    { label: $t('wecom.fieldName'), value: displayName.value },
+    { label: $t('wecom.fieldEnglishName'), value: ext.englishName || '' },
+    { label: $t('wecom.gender'), value: sexText.value },
+    { label: $t('wecom.fieldBirthday'), value: fmtDate(ext.birthday) },
+    { label: $t('wecom.fieldAge'), value: ageText.value },
+    { label: $t('wecom.fieldNation'), value: ext.nation || '' },
+    { label: $t('wecom.fieldNationality'), value: ext.nationality || '' },
+    { label: $t('wecom.fieldNativePlace'), value: ext.nativePlace || '' },
+    { label: $t('wecom.fieldIdType'), value: ext.idType || '' },
+    { label: $t('wecom.fieldIdNo'), value: ext.idCard || '' },
+    { label: $t('wecom.fieldIdExpiry'), value: ext.idExpiry || '' },
+    { label: $t('wecom.fieldIdAddr'), value: ext.homeAddress || '' },
+    { label: $t('wecom.fieldMarital'), value: ext.maritalStatus || '' },
+    { label: $t('wecom.fieldPolitical'), value: ext.political || '' },
+    { label: $t('wecom.fieldHukouType'), value: ext.hukouType || '' },
+    { label: $t('wecom.fieldHukouAddr'), value: ext.hukouAddress || '' },
+    { label: $t('wecom.fieldFirstWorkDate'), value: fmtDate(ext.firstWorkDate) },
+    { label: $t('wecom.fieldSocialAccount'), value: ext.socialSecurityNo || '' },
+    { label: $t('wecom.fieldFundAccount'), value: ext.housingFundNo || '' }
+  ];
 });
 
-/** 安全设置：账号/登录相关安全项（点击进入对应二级弹窗） */
-const securitySections = [
+/** 任职信息：字段来自 getInfo（/sys_user），不再提供编辑 */
+const employmentFields = computed(() => [
+  { label: $t('wecom.fieldEmpNo'), value: current.value.employeeNo || '' },
+  { label: $t('wecom.dept'), value: deptName.value },
+  { label: $t('wecom.position'), value: postName.value },
+  { label: $t('wecom.fieldLevel'), value: current.value.userLevel ? String(current.value.userLevel) : '' },
+  { label: $t('wecom.fieldEmpStatus'), value: current.value.status === '0' ? $t('wecom.profileValEmployed') : '' },
+  { label: $t('wecom.fieldWorkType'), value: '' },
+  { label: $t('wecom.fieldYears'), value: workYearsText.value },
+  { label: $t('wecom.fieldTenure'), value: tenureText.value },
+  { label: $t('wecom.fieldEntryDate'), value: fmtDate(current.value.entryDate) },
+  { label: $t('wecom.fieldProbation'), value: probationText.value },
+  { label: $t('wecom.fieldRegularDate'), value: fmtDate(current.value.formalDate) },
+  { label: $t('wecom.fieldLeaveDate'), value: '' }
+]);
+
+/** 通讯信息：QQ/地址取扩展档案，其余取 sys_user */
+const contactFields = computed(() => {
+  const ext = extension.value;
+  return [
+    { label: $t('wecom.mobile'), value: phone.value },
+    { label: $t('wecom.email'), value: email.value },
+    { label: $t('wecom.fieldWechat'), value: current.value.wechat || '' },
+    { label: $t('wecom.fieldQQ'), value: ext.qq || '' },
+    { label: $t('wecom.fieldCurrentAddr'), value: ext.address || '' },
+    { label: $t('wecom.fieldHomeAddr'), value: ext.familyAddress || '' }
+  ];
+});
+
+const basicSections = computed(() => ({
+  personal: personalFields.value,
+  employment: employmentFields.value,
+  contact: contactFields.value
+}));
+
+/** 安全设置：登录密码可真实修改；密保/安全手机/安全邮箱后端暂无自助接口，暂保留演示 */
+const securitySections = computed(() => [
   { label: $t('wecom.fieldLoginPwd'), value: $t('wecom.profileValPwdSet'), dialog: 'changePassword' },
   { label: $t('wecom.fieldSecurity'), value: $t('wecom.profileValSecBound'), dialog: 'resetSecurity' },
   { label: $t('wecom.fieldSecPhone'), value: phone.value, dialog: 'secPhone' },
   { label: $t('wecom.fieldSecEmail'), value: email.value, dialog: 'secEmail' }
-];
+]);
+
+/** 预留 Tab：后端能力未接入，先占位 */
+const reservedTabs = [
+  { key: 'contract', title: $t('wecom.cardContract') },
+  { key: 'assets', title: $t('wecom.cardAssets') },
+  { key: 'attendance', title: $t('wecom.cardAttendance') }
+] as const;
 
 /** 实名认证：企业认证信息 */
 const verifySections = [
@@ -203,14 +269,16 @@ const verifySections = [
 /* ══════ 二级弹窗（编辑/设置/修改）══════ */
 
 /** 弹窗字段类型 */
-type FieldType = 'text' | 'password' | 'textarea' | 'info';
+type FieldType = 'text' | 'password' | 'textarea' | 'info' | 'select';
 
 interface DialogField {
   key: string;
   label?: string;
   type: FieldType;
   value?: string;
-  /** 只读字段：个人中心里姓名/性别属于 sys_user 身份字段，仅展示不提交 */
+  /** 下拉选项（type = select 时使用） */
+  options?: { label: string; value: string }[];
+  /** 只读字段 */
   readonly?: boolean;
   /** 日期字段：提交给后端 DATE 列时用 yyyy-MM-dd，清空时传 null */
   date?: boolean;
@@ -231,9 +299,7 @@ const DIALOGS: Record<string, DialogConfig> = {
   },
   phoneChange: {
     title: $t('wecom.dlgChangePhone'),
-    fields: [
-      { key: 'phone', type: 'text', value: $t('wecom.dlgNewPhonePlaceholder'), label: $t('wecom.dlgNewPhoneLabel') }
-    ]
+    fields: [{ key: 'phone', type: 'text', label: $t('wecom.dlgNewPhoneLabel') }]
   },
   verifyChange: {
     title: $t('wecom.dlgRealNameVerify'),
@@ -245,13 +311,20 @@ const DIALOGS: Record<string, DialogConfig> = {
   editPersonal: {
     title: $t('wecom.dlgEditPersonal'),
     /*
-     * key 与后端 sys_user_extension 字段同名，保存时直接作为提交体；
-     * 姓名/性别来自 sys_user（身份字段，HR 维护），这里只读展示、不参与提交；
-     * 年龄由出生日期实时计算，不提供编辑。
+     * key 与后端字段同名：name/gender 提交到 sys_user（nickName/sex），
+     * 其余提交到 sys_user_extension；年龄由出生日期实时计算，不提供编辑。
      */
     fields: [
-      { key: 'name', type: 'text', label: $t('wecom.fieldName'), readonly: true },
-      { key: 'gender', type: 'text', label: $t('wecom.gender'), readonly: true },
+      { key: 'name', type: 'text', label: $t('wecom.fieldName') },
+      {
+        key: 'gender',
+        type: 'select',
+        label: $t('wecom.gender'),
+        options: [
+          { label: $t('wecom.genderMale'), value: '0' },
+          { label: $t('wecom.genderFemale'), value: '1' }
+        ]
+      },
       { key: 'englishName', type: 'text', label: $t('wecom.fieldEnglishName') },
       { key: 'birthday', type: 'text', label: $t('wecom.fieldBirthday'), date: true },
       { key: 'nation', type: 'text', label: $t('wecom.fieldNation') },
@@ -268,23 +341,6 @@ const DIALOGS: Record<string, DialogConfig> = {
       { key: 'firstWorkDate', type: 'text', label: $t('wecom.fieldFirstWorkDate'), date: true },
       { key: 'socialSecurityNo', type: 'text', label: $t('wecom.fieldSocialAccount') },
       { key: 'housingFundNo', type: 'text', label: $t('wecom.fieldFundAccount') }
-    ]
-  },
-  editEmployment: {
-    title: $t('wecom.dlgEditEmployment'),
-    fields: [
-      { key: 'empNo', type: 'text', label: $t('wecom.fieldEmpNo') },
-      { key: 'dept', type: 'text', label: $t('wecom.dept') },
-      { key: 'position', type: 'text', label: $t('wecom.position') },
-      { key: 'level', type: 'text', label: $t('wecom.fieldLevel') },
-      { key: 'empStatus', type: 'text', label: $t('wecom.fieldEmpStatus') },
-      { key: 'workType', type: 'text', label: $t('wecom.fieldWorkType') },
-      { key: 'years', type: 'text', label: $t('wecom.fieldYears') },
-      { key: 'tenure', type: 'text', label: $t('wecom.fieldTenure') },
-      { key: 'entryDate', type: 'text', label: $t('wecom.fieldEntryDate') },
-      { key: 'probation', type: 'text', label: $t('wecom.fieldProbation') },
-      { key: 'regularDate', type: 'text', label: $t('wecom.fieldRegularDate') },
-      { key: 'leaveDate', type: 'text', label: $t('wecom.fieldLeaveDate') }
     ]
   },
   editContact: {
@@ -348,13 +404,14 @@ function openDialog(key: string) {
   if (!cfg) return;
   const init: Record<string, string> = {};
   cfg.fields.forEach(f => (init[f.key] = f.value ?? ''));
-  // 个人信息：用当前用户/档案数据回填；日期字段截到 yyyy-MM-dd 以适配文本输入框
+
   if (key === 'editPersonal') {
+    // 姓名/性别来自 sys_user，其余来自 sys_user_extension；日期截到 yyyy-MM-dd
+    init.name = displayName.value;
+    const sexCode = String(current.value.sex ?? '');
+    init.gender = sexCode === '0' || sexCode === '1' ? sexCode : '';
     cfg.fields.forEach(f => {
-      if (f.readonly) {
-        init[f.key] = f.key === 'name' ? displayName.value : sexText.value;
-        return;
-      }
+      if (f.key === 'name' || f.key === 'gender') return;
       const raw = extension.value[f.key as keyof MyProfileExtension];
       if (raw === null || raw === undefined) {
         init[f.key] = '';
@@ -362,7 +419,19 @@ function openDialog(key: string) {
         init[f.key] = f.date ? fmtDate(String(raw)) : String(raw);
       }
     });
+  } else if (key === 'editContact') {
+    // 手机/邮箱/微信来自 sys_user，QQ/现住址/家庭住址来自 sys_user_extension
+    init.phone = phone.value;
+    init.email = email.value;
+    init.wechat = current.value.wechat || '';
+    init.qq = extension.value.qq || '';
+    init.currentAddr = extension.value.address || '';
+    init.homeAddr = extension.value.familyAddress || '';
+  } else if (key === 'phoneChange') {
+    // 手机号换绑：从空白开始填新号，避免把旧号误当新号提交
+    init.phone = '';
   }
+
   dialogValues.value = init;
   activeDialog.value = key;
 }
@@ -372,45 +441,206 @@ function closeDialog() {
   activeDialog.value = null;
 }
 
-/** 个人信息保存中标记：请求期间禁用保存按钮，避免重复提交 */
+/** 保存中标记：请求期间禁用保存按钮，避免重复提交 */
 const saving = ref(false);
 
-/** 编辑/设置/修改保存：个人信息落库，其余弹窗仍为前端演示态 */
+/** 编辑/设置/修改保存：可落库的弹窗走接口，其余仍为前端演示态 */
 async function saveDialog() {
   const key = activeDialog.value;
   const cfg = dialogMeta.value;
   if (!cfg || !key) return;
+
   if (key === 'editPersonal') {
     await savePersonal();
     return;
   }
+  if (key === 'editContact') {
+    await saveContact();
+    return;
+  }
+  if (key === 'phoneChange') {
+    await savePhone();
+    return;
+  }
+  if (key === 'changePassword') {
+    await savePassword();
+    return;
+  }
+
   closeDialog();
   showToast($t('wecom.savedToast', { name: cfg.title }));
 }
 
 /**
- * 保存个人信息到 sys_user_extension：
- * - 只提交本卡片可编辑的列，姓名/性别等只读字段跳过
- * - 日期清空时传 null：后端 DATE 列反序列化不接受空字符串
+ * 保存 sys_user 上的个人资料（昵称/性别/手机/邮箱/微信）
+ * 后端 updateUserProfile 对手机号/邮箱/性别是「无条件覆盖」，所以这里统一用
+ * 「本次提交值 > 当前值」补齐，避免只改一项时把另外两项清空：
+ * - 手机号为空时省略（空串不满足手机号正则）；库里本来没有手机号时省略等价于清空
+ * - 邮箱/微信允许空串，用于清空
+ * @returns 是否保存成功
  */
+async function saveUserProfile(patch: UserProfilePayload) {
+  const payload: UserProfilePayload = {
+    nickName: patch.nickName?.trim() || displayName.value,
+    email: patch.email ?? email.value,
+    wechat: patch.wechat ?? current.value.wechat ?? ''
+  };
+  const sex = patch.sex ?? String(current.value.sex ?? '');
+  if (sex === '0' || sex === '1' || sex === '2') payload.sex = sex;
+  const phonenumber = patch.phonenumber ?? phone.value;
+  if (phonenumber) payload.phonenumber = phonenumber;
+
+  const { error } = await fetchUpdateUserProfile(payload);
+  return !error;
+}
+
+/** 保存成功后刷新登录用户信息，让头部昵称/手机号等同步更新 */
+async function refreshUserInfo() {
+  await useAuthStore().initUserInfo();
+}
+
+/** 个人信息保存：extension 字段落库；姓名/性别有变化时同步写 sys_user */
 async function savePersonal() {
-  const payload: Record<string, string | null> = {};
+  const values = dialogValues.value;
+  const extPayload: Record<string, string | null | boolean> = {};
+  let name = '';
+  let gender = '';
   DIALOGS.editPersonal.fields.forEach(f => {
-    if (f.readonly) return;
-    const value = dialogValues.value[f.key] ?? '';
-    payload[f.key] = f.date ? value || null : value;
+    const value = values[f.key] ?? '';
+    if (f.key === 'name') {
+      name = value.trim();
+      return;
+    }
+    if (f.key === 'gender') {
+      gender = value;
+      return;
+    }
+    // 日期清空传 null：后端 DATE 列不接受空字符串
+    extPayload[f.key] = f.date ? value || null : value;
   });
+  // MyBatis-Plus 默认忽略 null，清空日期要靠后端标记位触发定向 UPDATE
+  if (!values.birthday) extPayload.clearBirthday = true;
+  if (!values.firstWorkDate) extPayload.clearFirstWorkDate = true;
+
+  const nameChanged = Boolean(name) && name !== displayName.value;
+  const sexNow = String(current.value.sex ?? '');
+  const genderChanged = (gender === '0' || gender === '1') && gender !== sexNow;
+
   saving.value = true;
   try {
-    const { error } = await fetchSaveMyProfileExtension(payload);
+    const { error } = await fetchSaveMyProfileExtension(extPayload);
     if (error) {
       showToast($t('wecom.saveFailedToast'));
       return;
     }
-    // 保存成功后以服务端数据为准回填，避免本地拼装与服务端格式不一致
+    if (nameChanged || genderChanged) {
+      const ok = await saveUserProfile({ nickName: name, sex: gender || undefined });
+      if (!ok) {
+        // 档案已保存、账号信息失败：回填最新档案并提示，避免页面停留在旧值
+        await reloadExtension();
+        showToast($t('wecom.saveFailedToast'));
+        return;
+      }
+      await refreshUserInfo();
+    }
     await reloadExtension();
     closeDialog();
     showToast($t('wecom.savedToast', { name: DIALOGS.editPersonal.title }));
+  } finally {
+    saving.value = false;
+  }
+}
+
+/** 通讯信息保存：手机/邮箱/微信写 sys_user，QQ/现住址/家庭住址写 sys_user_extension */
+async function saveContact() {
+  const values = dialogValues.value;
+  const phoneValue = (values.phone ?? '').trim();
+  const emailValue = (values.email ?? '').trim();
+  const wechatValue = (values.wechat ?? '').trim();
+
+  if (phoneValue && !/^1[3-9]\d{9}$/.test(phoneValue)) {
+    showToast($t('wecom.invalidPhoneToast'));
+    return;
+  }
+
+  saving.value = true;
+  try {
+    const ok = await saveUserProfile({
+      phonenumber: phoneValue,
+      email: emailValue,
+      wechat: wechatValue
+    });
+    if (!ok) {
+      showToast($t('wecom.saveFailedToast'));
+      return;
+    }
+    const { error } = await fetchSaveMyProfileExtension({
+      qq: (values.qq ?? '').trim(),
+      address: (values.currentAddr ?? '').trim(),
+      familyAddress: (values.homeAddr ?? '').trim()
+    });
+    if (error) {
+      await refreshUserInfo();
+      showToast($t('wecom.saveFailedToast'));
+      return;
+    }
+    await Promise.all([reloadExtension(), refreshUserInfo()]);
+    closeDialog();
+    showToast($t('wecom.savedToast', { name: DIALOGS.editContact.title }));
+  } finally {
+    saving.value = false;
+  }
+}
+
+/** 头部手机号换绑（只改 sys_user.phonenumber） */
+async function savePhone() {
+  const value = (dialogValues.value.phone ?? '').trim();
+  if (!/^1[3-9]\d{9}$/.test(value)) {
+    showToast($t('wecom.invalidPhoneToast'));
+    return;
+  }
+
+  saving.value = true;
+  try {
+    const ok = await saveUserProfile({ phonenumber: value });
+    if (!ok) {
+      showToast($t('wecom.saveFailedToast'));
+      return;
+    }
+    await refreshUserInfo();
+    closeDialog();
+    showToast($t('wecom.savedToast', { name: DIALOGS.phoneChange.title }));
+  } finally {
+    saving.value = false;
+  }
+}
+
+/** 修改登录密码：校验两次输入一致后调用 /system/user/profile/updatePwd */
+async function savePassword() {
+  const values = dialogValues.value;
+  const oldPassword = values.oldPwd ?? '';
+  const newPassword = values.newPwd ?? '';
+  const confirmPassword = values.confirmPwd ?? '';
+
+  if (!oldPassword || !newPassword) {
+    showToast($t('wecom.pwdRequiredToast'));
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    showToast($t('wecom.pwdMismatchToast'));
+    return;
+  }
+
+  saving.value = true;
+  try {
+    const { error } = await fetchUpdateUserPassword({ oldPassword, newPassword });
+    if (error) {
+      // 旧密码错误 / 复杂度不满足等业务提示由后端返回，这里统一提示失败
+      showToast($t('wecom.saveFailedToast'));
+      return;
+    }
+    closeDialog();
+    showToast($t('wecom.savedToast', { name: DIALOGS.changePassword.title }));
   } finally {
     saving.value = false;
   }
@@ -508,6 +738,16 @@ function showToast(text: string) {
           <button class="profile-tab" :class="[{ 'is-active': activeTab === 'verify' }]" @click="activeTab = 'verify'">
             {{ $t('wecom.realNameVerify') }}
           </button>
+          <!-- 预留：合同/资产/考勤，后端未接入先占位 -->
+          <button
+            v-for="tab in reservedTabs"
+            :key="tab.key"
+            class="profile-tab"
+            :class="[{ 'is-active': activeTab === tab.key }]"
+            @click="activeTab = tab.key"
+          >
+            {{ tab.title }}
+          </button>
           <button
             v-if="canViewImOps"
             class="profile-tab"
@@ -534,11 +774,10 @@ function showToast(text: string) {
             </div>
           </div>
 
-          <!-- 任职信息 -->
+          <!-- 任职信息（HR 维护，只读） -->
           <div class="card">
             <div class="card-head">
               <h3 class="card-title">{{ $t('wecom.cardEmployment') }}</h3>
-              <button class="btn-edit" @click="openDialog('editEmployment')">{{ $t('common.edit') }}</button>
             </div>
             <div class="info-grid">
               <div v-for="item in basicSections.employment" :key="item.label" class="kv">
@@ -602,6 +841,14 @@ function showToast(text: string) {
           </div>
         </div>
 
+        <!-- ════════ 预留 Tab：合同 / 资产 / 考勤 ════════ -->
+        <div v-for="tab in reservedTabs" v-show="activeTab === tab.key" :key="tab.key" class="tab-panel">
+          <div class="card">
+            <h3 class="card-title">{{ tab.title }}</h3>
+            <p class="reserved-tip">{{ $t('wecom.reservedTip') }}</p>
+          </div>
+        </div>
+
         <!-- ════════ IM 运行状态 Tab（运维权限） ════════ -->
         <div v-if="canViewImOps" v-show="activeTab === 'im'" class="tab-panel">
           <div class="card">
@@ -643,6 +890,10 @@ function showToast(text: string) {
                   class="fe-input fe-textarea"
                   rows="3"
                 ></textarea>
+                <select v-else-if="field.type === 'select'" v-model="dialogValues[field.key]" class="fe-input">
+                  <option value=""></option>
+                  <option v-for="opt in field.options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
                 <input
                   v-else
                   v-model="dialogValues[field.key]"
@@ -813,9 +1064,14 @@ function showToast(text: string) {
   background: rgb(var(--container-bg-color));
   border-radius: 10px;
   padding: 6px;
+  /* Tab 增至 6 个（含预留栏）后窄屏可能放不下，允许横向滚动 */
+  overflow-x: auto;
 }
 .profile-tab {
-  flex: 1;
+  /* flex-basis:auto + min-width：文案不换行，均分剩余空间 */
+  flex: 1 0 auto;
+  min-width: 76px;
+  white-space: nowrap;
   padding: 9px 0;
   border: none;
   background: transparent;
@@ -858,6 +1114,12 @@ function showToast(text: string) {
 }
 .card-head .card-title {
   margin-bottom: 0;
+}
+/* 预留 Tab 的占位说明 */
+.reserved-tip {
+  margin: 18px 0 4px;
+  font-size: 13px;
+  color: var(--text-2);
 }
 .btn-edit {
   border: 1px solid rgb(var(--primary-color));
@@ -1090,6 +1352,12 @@ function showToast(text: string) {
   outline: none;
   border-color: rgb(var(--primary-color));
   background: rgb(var(--container-bg-color));
+}
+/* 下拉字段：固定高度与输入框对齐，去掉浏览器默认内边距差异 */
+select.fe-input {
+  height: 34px;
+  padding: 0 8px;
+  cursor: pointer;
 }
 /* 只读字段（姓名/性别）：灰底表示不可编辑，统一各浏览器 readonly 观感 */
 .fe-input[readonly] {
