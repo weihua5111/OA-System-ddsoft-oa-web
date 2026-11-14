@@ -1,30 +1,33 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import type { FileListItem } from '@/types/api/filemanager';
 import SectionBlock from './components/SectionBlock.vue';
 import DocCard from './components/DocCard.vue';
 import DocTypeIcon from './components/DocTypeIcon.vue';
 import TopNavBar from './components/TopNavBar.vue';
 import type { DocItem } from './mock/docs';
-import { getFolderFiles, isFolderItem, toDocItem } from './doc-mapper';
+import { getFolderFilesDeep, toDocItem } from './doc-mapper';
 import { useHelpDocsConfig } from './useHelpDocsConfig';
 
 const { config, loadHelpDocsConfig } = useHelpDocsConfig();
 const router = useRouter();
 
-/** 单个文件夹一次取多少文件（文件夹内容通常很小，一次拉全再前端分页，避免来回请求） */
+/** 单个文件夹一次最多展示多少文档（递归采集内部还有上限，这里只做首页兜底） */
 const FOLDER_FETCH_SIZE = 200;
 /** 常用文档：前 7 个出大卡，其余出文字列表 */
 const BIG_COUNT = 7;
 /** 热门文档：7 列 × 2 行 = 14 个/页 */
 const HOT_PAGE_SIZE = 14;
 
-/** 拉文件夹里的文件（过滤掉子文件夹：点文件夹没有详情可看） */
+/**
+ * 拉文件夹里的文档（含所有子文件夹，递归由 doc-mapper 统一处理）。
+ * 20261114-chenweihua：文库目录是多层结构（文库文件夹 → 栏目 → 子栏目 → 文档），
+ * 只取直属文件时选了上层文件夹会得到空列表，所以首页统一走递归取数。
+ */
 async function fetchFolderFiles(folderId: string): Promise<DocItem[]> {
   try {
-    const res = await getFolderFiles(folderId, 1, FOLDER_FETCH_SIZE);
-    return ((res?.list ?? []) as FileListItem[]).filter(item => !isFolderItem(item)).map(toDocItem);
+    const list = await getFolderFilesDeep(folderId);
+    return list.slice(0, FOLDER_FETCH_SIZE).map(toDocItem);
   } catch {
     return [];
   }
