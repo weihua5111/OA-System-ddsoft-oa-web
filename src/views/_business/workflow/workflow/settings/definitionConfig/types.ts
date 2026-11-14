@@ -408,6 +408,12 @@ export interface ButtonConfigItem {
 export interface OperatorButtonConfig {
   do: ButtonConfigItem[];
   done: ButtonConfigItem[];
+  /**
+   * 20261115-chenweihua：该角色「按钮配置」区域是否展开。
+   * 由按钮配置卡片标题后的勾选框控制，勾选后才显示下方设置区域，
+   * 随 button_config 一起落库，默认值见 buttonConfigDefaults.ROLE_CONFIG_ENABLED_DEFAULTS。
+   */
+  enableConfig?: boolean;
 }
 
 /** 自定义按钮配置 */
@@ -501,6 +507,8 @@ export interface OperatorButtonConfig {
 export interface CcSignUserConfig {
   do: ButtonConfigItem[];
   done: ButtonConfigItem[];
+  /** 20261115-chenweihua：卡片设置区域是否展开，false 时只显示标题 */
+  enableConfig?: boolean;
 }
 
 /** 指定人员按钮配置 */
@@ -509,6 +517,8 @@ export interface AssignUserConfig {
   userName: string;
   do: ButtonConfigItem[];
   done: ButtonConfigItem[];
+  /** 20261115-chenweihua：卡片设置区域是否展开，false 时只显示标题 */
+  enableConfig?: boolean;
 }
 
 /** 完整按钮功能配置 - 【对齐trunk: funConfig完整结构】 */

@@ -26,6 +26,19 @@
 /** 五个按钮角色键名 */
 export const BUTTON_ROLE_KEYS = ['sponsor', 'signUser', 'tempSignUser', 'ccSignUser', 'assignUser'] as const;
 
+/**
+ * 20261115-chenweihua：各角色「按钮配置」卡片默认是否展开（标题后的勾选框）。
+ * 需求：默认只有主办人、经办人、被抄送人打勾，临时经办人与指定人员默认收起。
+ * 该状态存放在各角色对象的 enableConfig 字段，随 button_config 一起落库。
+ */
+export const ROLE_CONFIG_ENABLED_DEFAULTS: Record<string, boolean> = {
+  sponsor: true,
+  signUser: true,
+  tempSignUser: false,
+  ccSignUser: true,
+  assignUser: false
+};
+
 /** 自定义按钮列表键（每个角色一份） */
 export const BUTTON_LIST_KEYS = ['sponsorBtnList', 'signBtnList', 'tempSignBtnList', 'ccSignBtnList', 'assignBtnList'];
 
@@ -163,6 +176,14 @@ export function fillDefaultButtonConfig(config: any): void {
   config.tempSignUser = tempSignUser;
   config.ccSignUser = ccSignUser;
   config.assignUser = assignUser;
+
+  // 1.1 角色卡片展开开关：只补缺失值，用户手动勾选过的 true/false 原样保留
+  for (const roleKey of BUTTON_ROLE_KEYS) {
+    const role = config[roleKey];
+    if (typeof role.enableConfig !== 'boolean') {
+      role.enableConfig = ROLE_CONFIG_ENABLED_DEFAULTS[roleKey];
+    }
+  }
 
   // 2. 操作按钮列表
   //    只有「五个角色全空」才视为从未配置，整体补默认；
