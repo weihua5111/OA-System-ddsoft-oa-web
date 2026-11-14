@@ -48,11 +48,21 @@ const file = ref<FileListItem | null>(null);
 const objectUrl = ref('');
 /** 当前承载 Office 的引擎（随文件切换重算） */
 const inlineEngine = ref<InlineEngine>('none');
+/** 最后一个内嵌引擎给出的失败原因（展示在占位卡里，避免只看到一句笼统的“不支持”） */
+const failureText = ref('');
 /**
  * 请求序号：文件夹详情里快速点不同文件时，旧请求可能后返回。
  * 用它丢弃过期响应，避免「旧文件内容覆盖新文件」以及旧 blob 地址泄漏。
  */
 let requestSeq = 0;
+/**
+ * 本次文件已经试过并失败的内嵌引擎。
+ *
+ * <p>20261114-chenweihua：oa-office 的 available 只代表「配置开启」，
+ * 静态产物没起/桥接脚本缺失要等组件预检才知道。以前一次失败就直接退占位卡，
+ * 明明 OnlyOffice 还能用也不试；现在按级联链继续换下一个引擎，每个引擎只试一次。</p>
+ */
+const triedInlineEngines = new Set<InlineEngine>();
 
 const fileType = computed(() => String(file.value?.fileType ?? ''));
 const isImage = computed(() => fileType.value === 'image');
@@ -82,6 +92,9 @@ function releaseObjectUrl() {
  */
 async function decideInlineEngine(seq: number) {
   inlineEngine.value = 'none';
+  // 换文件时清空上一份文件的重试记录与失败原因
+  triedInlineEngines.clear();
+  failureText.value = '';
   if (!file.value || isImage.value || isPdf.value || !isOffice.value) return;
   try {
     const decision = (await fetchOfficeRoute({ fileId: String(file.value.id ?? ''), mode: 'view' })).data;
@@ -103,8 +116,40 @@ async function decideInlineEngine(seq: number) {
   }
 }
 
-/** 内嵌引擎启动失败：退回占位卡，不在详情页里反复重试同一个坏通道 */
-function handleInlineEngineError() {
+/**
+ * 内嵌引擎启动失败：按级联链换下一个引擎，全部试过才退回占位卡。
+ *
+ * <p>20261114-chenweihua：oa-office 的 available 只表示「配置已开启」，
+ * 真正能不能跑要等组件里的静态资源预检。当前环境就出现过配置可用、但
+ * /oa-office 静态产物没起（代理 500）的情况，旧逻辑一次失败就直接显示
+ * 「暂不支持内嵌预览」，连还能用的 OnlyOffice 都不试。现在两个引擎各试一次。</p>
+ */
+async function handleInlineEngineError(reason?: string) {
+  const failed = inlineEngine.value;
+  if (failed !== 'none') triedInlineEngines.add(failed);
+  if (reason) failureText.value = reason;
+  inlineEngine.value = 'none';
+
+  // 先试 oa-office（自包含静态页，无需后端探活）
+  if (!triedInlineEngines.has('oa-office')) {
+    triedInlineEngines.add('oa-office');
+    inlineEngine.value = 'oa-office';
+    return;
+  }
+  // 再试 OnlyOffice：先刷引擎状态，再确认该类型归它管
+  if (!triedInlineEngines.has('onlyoffice') && file.value) {
+    triedInlineEngines.add('onlyoffice');
+    let available = false;
+    try {
+      available = await syncOnlyOfficeStatusFromBackend();
+    } catch {
+      available = false;
+    }
+    if (available && isOnlyOfficePreviewable(file.value.fileName ?? '')) {
+      inlineEngine.value = 'onlyoffice';
+      return;
+    }
+  }
   inlineEngine.value = 'none';
 }
 
@@ -207,6 +252,8 @@ onBeforeUnmount(() => {
             <div class="mt-1 text-[12px] text-[#8a8f99]">
               {{ isImage ? '图片预览加载失败' : '暂不支持内嵌预览，可点击右上角「在线预览」' }}
             </div>
+            <!-- 展示最后一个引擎给出的真实原因，避免只看到笼统的“不支持”而猜不到是环境问题 -->
+            <div v-if="!isImage && failureText" class="mt-1 text-[11px] text-[#b0b3b8]">原因：{{ failureText }}</div>
           </div>
 
           <div class="flex flex-wrap justify-center gap-x-5 gap-y-1 text-[12px] text-[#8a8f99]">
