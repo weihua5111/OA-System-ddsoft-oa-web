@@ -238,7 +238,10 @@ async function handleSave() {
     // 不能把 draft 本身交给 setHelpDocsConfig —— 那是同一个引用，
     // 用户保存后继续在弹框里改（不点保存就关闭），顶栏会跟着变化且与后端不一致。
     const snapshot: HelpDocsConfig = JSON.parse(JSON.stringify(draft.value ?? {}));
-    await saveHelpDocs(snapshot);
+    // 20261114-chenweihua：request 是 flat 封装，业务失败不会抛异常（返回 { data, error }），
+    // 必须显式判断 error，否则保存失败也会关弹框并提示「已保存」，与后端真实状态不一致。
+    const res = await saveHelpDocs(snapshot);
+    if (res.error) throw res.error;
     setHelpDocsConfig(snapshot);
     // 菜单可能刚在菜单管理里改过，主动失效缓存后重新拉取
     categoriesCache.delete(String(snapshot.menuTypeId ?? '').trim());

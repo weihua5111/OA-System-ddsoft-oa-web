@@ -21,8 +21,17 @@ let pending: Promise<HelpDocsConfig> | null = null;
 export function loadHelpDocsConfig(force = false): Promise<HelpDocsConfig> {
   if (!force && pending) return pending;
   pending = fetchFindHelpDocs()
-    .then(data => {
-      config.value = (data ?? {}) as HelpDocsConfig;
+    .then(res => {
+      // 20261114-chenweihua：request 是 flat 封装，返回 { data, error, response }。
+      // 配置本体在 res.data 里；这里以前直接把整个 flat 对象当配置存下来，
+      // 导致 config.name / menuTypeId / 文件夹全部读到 undefined ——
+      // 表现就是「保存成功，但重新进入文库配置后所有内容都是空的」。
+      if (res.error) {
+        // 失败不缓存：置空 pending，下次调用重新请求；已有配置保持不变
+        pending = null;
+        return config.value;
+      }
+      config.value = (res.data ?? {}) as HelpDocsConfig;
       return config.value;
     })
     .catch(() => {

@@ -50,11 +50,19 @@ export function isFolderItem(item?: { fileType?: string } | null): boolean {
  * <p>后端雪花 ID 超出 JS 安全整数范围，一旦 Number() 转换就会丢精度查不到文件，
  * 所以全程按字符串透传（filemanager API 已放开 number|string 形参）。</p>
  */
-export function getFileDetail(fileId: string): Promise<FileListItem> {
-  return fileDetail(fileId);
+export async function getFileDetail(fileId: string): Promise<FileListItem> {
+  // 20261114-chenweihua：request 是 flat 封装，真实业务数据在 res.data 里。
+  // 之前直接把 flat 对象当文件详情返回，fileName / fileType 全读不到，详情页显示空白。
+  const res = await fileDetail(fileId);
+  if (res.error) throw res.error;
+  return res.data as FileListItem;
 }
 
 /** 按字符串文件夹 ID 取文件列表（同样原样传字符串，不做数值转换） */
-export function getFolderFiles(folderId: string, pageNo = 1, pageSize = 200): Promise<PageResult<FileListItem>> {
-  return fileChildren(folderId, '0', pageNo, pageSize);
+export async function getFolderFiles(folderId: string, pageNo = 1, pageSize = 200): Promise<PageResult<FileListItem>> {
+  // 20261114-chenweihua：同上，分页结果在 res.data（{ list, total, pageNo, pageSize }），
+  // 不解包会让常用/热门文档、文件夹详情全部显示为空。
+  const res = await fileChildren(folderId, '0', pageNo, pageSize);
+  if (res.error) throw res.error;
+  return (res.data ?? { list: [], total: 0, pageNo, pageSize }) as PageResult<FileListItem>;
 }
