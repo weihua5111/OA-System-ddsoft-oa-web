@@ -80,30 +80,32 @@ function buildCategories(rows: Array<Record<string, any>>): NavCategory[] {
     String(field(row, 'urlType', 'url_type') ?? '') === FOLDER_LINK_TYPE &&
     Boolean(String(field(row, 'urlCorresponding', 'url_corresponding') ?? ''));
 
-  return rows
-    .filter(row => {
-      const pid = String(field(row, 'parentId', 'parent_id') ?? '');
-      return !pid || !idSet.has(pid);
-    })
-    .map(row => {
-      const id = String(field(row, 'id', 'menuId') ?? '');
-      // 20261114-chenweihua：一级菜单本身也可能就是文件夹链接（菜单只建一层时最常见）。
-      // 以前只认「一级分组 + 二级文件夹」，这种单层结构会被下面的 subs.length>0 过滤掉，
-      // 表现为「文库配置里选了菜单，但首页顶部导航什么都不显示」。
-      const selfFolderId = isFolderMenu(row)
-        ? String(field(row, 'urlCorresponding', 'url_corresponding') ?? '').trim()
-        : '';
-      return {
-        name: String(field(row, 'name', 'menuName') ?? ''),
-        folderId: selfFolderId || undefined,
-        subs: (childrenMap.get(id) ?? []).filter(isFolderMenu).map(sub => ({
-          name: String(field(sub, 'name', 'menuName') ?? ''),
-          folderId: String(field(sub, 'urlCorresponding', 'url_corresponding') ?? '')
-        }))
-      };
-    })
-    // 既没有文件夹子项、自己也不是文件夹链接的分组没有任何可点内容，直接不渲染
-    .filter(category => category.name && (category.folderId || category.subs.length > 0));
+  return (
+    rows
+      .filter(row => {
+        const pid = String(field(row, 'parentId', 'parent_id') ?? '');
+        return !pid || !idSet.has(pid);
+      })
+      .map(row => {
+        const id = String(field(row, 'id', 'menuId') ?? '');
+        // 20261114-chenweihua：一级菜单本身也可能就是文件夹链接（菜单只建一层时最常见）。
+        // 以前只认「一级分组 + 二级文件夹」，这种单层结构会被下面的 subs.length>0 过滤掉，
+        // 表现为「文库配置里选了菜单，但首页顶部导航什么都不显示」。
+        const selfFolderId = isFolderMenu(row)
+          ? String(field(row, 'urlCorresponding', 'url_corresponding') ?? '').trim()
+          : '';
+        return {
+          name: String(field(row, 'name', 'menuName') ?? ''),
+          folderId: selfFolderId || undefined,
+          subs: (childrenMap.get(id) ?? []).filter(isFolderMenu).map(sub => ({
+            name: String(field(sub, 'name', 'menuName') ?? ''),
+            folderId: String(field(sub, 'urlCorresponding', 'url_corresponding') ?? '')
+          }))
+        };
+      })
+      // 既没有文件夹子项、自己也不是文件夹链接的分组没有任何可点内容，直接不渲染
+      .filter(category => category.name && (category.folderId || category.subs.length > 0))
+  );
 }
 
 /**
@@ -312,7 +314,7 @@ onMounted(async () => {
     </div>
 
     <!-- 顶部菜单：来自「文库配置→选择顶部菜单」绑定的菜单套（一级分组 + 二级文件夹，或一级即文件夹） -->
-    <nav v-if="categories.length" class="bg-[#f5f6f8]">
+    <nav v-if="categories.length" class="bg-white">
       <div class="mx-auto max-w-[1440px] flex flex-wrap justify-center gap-x-3 gap-y-2 px-6 py-3">
         <div
           v-for="category in categories"

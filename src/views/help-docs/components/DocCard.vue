@@ -27,7 +27,7 @@ function goDetail() {
 
 <template>
   <div
-    class="doc-card cursor-pointer rounded-lg border border-[#ebedf0] bg-white p-2.5 transition-all duration-200 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:-translate-y-0.5"
+    class="doc-card cursor-pointer border border-[#ebedf0] rounded-lg bg-white p-2.5 transition-all duration-200 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:-translate-y-0.5"
     @click="goDetail"
   >
     <div class="relative aspect-[3/4] w-full overflow-hidden rounded bg-[#f5f6f8]">

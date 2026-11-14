@@ -21,13 +21,16 @@ withDefaults(
     /** 20261112-chenweihua：当前页码（1 起）与总页数；>1 时在网格下方显示分页 */
     page?: number;
     pageCount?: number;
+    /** 20261114-chenweihua：页签行右侧是否显示「更多」，点击进当前栏目的完整列表页 */
+    more?: boolean;
   }>(),
-  { subtitle: '', tabs: () => [], activeTab: '', columns: 7, page: 1, pageCount: 1 }
+  { subtitle: '', tabs: () => [], activeTab: '', columns: 7, page: 1, pageCount: 1, more: false }
 );
 
 const emit = defineEmits<{
   (e: 'update:activeTab', v: string): void;
   (e: 'update:page', v: number): void;
+  (e: 'more'): void;
 }>();
 </script>
 
@@ -36,7 +39,7 @@ const emit = defineEmits<{
     <!--
       区块头部只占一行：标题（+副标题）在最左，页签紧随其后并撑满中间空间。
       items-end 让两部分的底边对齐到同一条分隔线上，激活页签用 -mb-px 压线形成下划线。
-      20261112-chenweihua：「查看更多」入口按需求删除（热门文档就是整份文件夹内容，不需要跳转）。
+      20261114-chenweihua：页签行最右补回「更多」，用于跳到当前栏目的完整列表页。
     -->
     <div class="mb-3 flex items-end gap-5 border-b border-[#ebedf0]">
       <div class="flex shrink-0 items-baseline gap-3 pb-2">
@@ -59,6 +62,16 @@ const emit = defineEmits<{
           {{ t.label }}
         </span>
       </div>
+
+      <!-- 20261114-chenweihua：「更多」固定在页签行最右侧，与页签同底边 -->
+      <button
+        v-if="more"
+        type="button"
+        class="shrink-0 cursor-pointer pb-2 text-[13px] text-[#8a8f99] transition-colors hover:text-[#1e6fff]"
+        @click="emit('more')"
+      >
+        更多 ›
+      </button>
     </div>
 
     <div

@@ -66,27 +66,62 @@ async function loadCommon(folderId?: string) {
  * 不能用名称做标识：重名文件夹（如两个「新建文件夹」）会串到同一个 tab 上。
  */
 const hotFolders = computed(() => config.value.hotFolders ?? []);
-const hotTabs = computed(() => hotFolders.value.map(folder => ({ label: folder.name, value: folder.id })));
 const activeHotId = ref('');
-const hotFiles = ref<DocItem[]>([]);
+
+/**
+ * 20261114-chenweihua：按文件夹缓存文档列表。
+ * tab 上的「(N)」和切过去看到的卡片读的是同一份数据 —— 不用为数量单独打接口，切回已看过的 tab 也不重复请求。
+ */
+const hotDocsMap = ref<Record<string, DocItem[]>>({});
+/** 正在请求中的文件夹，避免「后台预加载」和「点 tab」同时拉同一份数据 */
+const hotLoading = new Set<string>();
+
+const hotFiles = computed(() => (activeHotId.value ? (hotDocsMap.value[activeHotId.value] ?? []) : []));
+/** tab 文案形如「文库文件夹(5)」；还没加载完的文件夹先只显示名称，加载完自动补上数字 */
+const hotTabs = computed(() =>
+  hotFolders.value.map(folder => {
+    const count = hotDocsMap.value[folder.id]?.length;
+    return { label: count === undefined ? folder.name : `${folder.name}(${count})`, value: folder.id };
+  })
+);
 const hotPage = ref(1);
 const hotPageCount = computed(() => Math.max(1, Math.ceil(hotFiles.value.length / HOT_PAGE_SIZE)));
 const hotPageDocs = computed(() =>
   hotFiles.value.slice((hotPage.value - 1) * HOT_PAGE_SIZE, hotPage.value * HOT_PAGE_SIZE)
 );
 
-/** 热门文档同样需要丢弃过期响应：快速切 tab 时旧文件夹的结果不能覆盖新 tab 的内容 */
-let hotSeq = 0;
+/** 拉一次文件夹文档并写入缓存；已缓存或正在拉直接返回，天然去重 */
+async function ensureHotLoaded(folderId: string) {
+  if (!folderId || hotDocsMap.value[folderId] || hotLoading.has(folderId)) return;
+  hotLoading.add(folderId);
+  try {
+    const list = await fetchFolderFiles(folderId);
+    hotDocsMap.value = { ...hotDocsMap.value, [folderId]: list };
+  } finally {
+    hotLoading.delete(folderId);
+  }
+}
 
-async function loadHot(folderId: string) {
-  hotSeq += 1;
-  const seq = hotSeq;
-  hotPage.value = 1;
-  hotFiles.value = [];
-  if (!folderId) return;
-  const list = await fetchFolderFiles(folderId);
-  if (seq !== hotSeq) return;
-  hotFiles.value = list;
+/** 串行预加载全部热门文件夹：并发跑深度递归会瞬间打出几十个请求，把接口拖慢；加载完一个 tab 就刷新一个数字 */
+async function preloadHots(folders: typeof hotFolders.value) {
+  const snapshot = folders.map(folder => folder.id).join(',');
+  for (const folder of folders) {
+    // 等待期间配置又变了，这一轮立即作废
+    if (snapshot !== hotFolders.value.map(item => item.id).join(',')) return;
+    try {
+      // eslint-disable-next-line no-await-in-loop -- 有意串行，避免并发请求打爆接口
+      await ensureHotLoaded(folder.id);
+    } catch {
+      // 单个文件夹失败不影响其他 tab；用户点它时会重新拉
+    }
+  }
+}
+
+/** 热门文档右上角「更多」：进当前 tab 对应文件夹的完整列表页 */
+function openActiveFolderPage() {
+  const folder = hotFolders.value.find(item => item.id === activeHotId.value);
+  if (!folder) return;
+  router.push({ path: `/help-docs/category/${folder.id}`, query: { name: folder.name } });
 }
 
 /**
@@ -101,7 +136,7 @@ function openDoc(id: string | number) {
 }
 
 // 配置由共享模块加载，两个 watch 用 immediate 驱动首屏加载；
-// 不要在这里再手动调 loadCommon/loadHot —— 否则配置到位时 watcher 会再触发一次，白白多发一个请求。
+// 不要在这里再手动调 loadCommon/ensureHotLoaded —— 否则配置到位时 watcher 会再触发一次，白白多发一个请求。
 onMounted(() => {
   loadHelpDocsConfig();
 });
@@ -115,15 +150,26 @@ watch(
 watch(
   () => hotFolders.value.map(folder => folder.id).join(','),
   () => {
-    const ids = hotFolders.value.map(folder => folder.id);
-    // 当前选中的文件夹还在就原地重载（配置里的内容可能刚改过）；否则切到第一个，由下面的 watch 加载
-    if (activeHotId.value && ids.includes(activeHotId.value)) loadHot(activeHotId.value);
-    else activeHotId.value = ids[0] ?? '';
+    // 换了文件夹/调了顺序：旧缓存一律作废，否则 tab 上的数字会和内容对不上
+    hotDocsMap.value = {};
+    hotLoading.clear();
+    hotPage.value = 1;
+    const folders = [...hotFolders.value];
+    activeHotId.value = folders[0]?.id ?? '';
+    preloadHots(folders).catch(() => {
+      // 预加载整体失败静默：各 tab 仍可在点击时单独重试
+    });
   },
   { immediate: true }
 );
 
-watch(activeHotId, id => loadHot(id));
+// 切 tab：回到第一页；还没轮到预加载的文件夹，点了立刻优先拉
+watch(activeHotId, id => {
+  hotPage.value = 1;
+  ensureHotLoaded(id).catch(() => {
+    // 失败静默：下次切回该 tab 会重试
+  });
+});
 </script>
 
 <template>
@@ -162,7 +208,7 @@ watch(activeHotId, id => loadHot(id));
         </div>
       </section>
 
-      <!-- 热门文档：选中的每个文件夹一个 tab，内容按两行一页分页 -->
+      <!-- 热门文档：选中的每个文件夹一个 tab（带文件数），内容按两行一页分页 -->
       <SectionBlock
         v-if="hotTabs.length"
         title="热门文档"
@@ -171,8 +217,10 @@ watch(activeHotId, id => loadHot(id));
         :docs="hotPageDocs"
         :page="hotPage"
         :page-count="hotPageCount"
+        :more="Boolean(activeHotId)"
         @update:active-tab="activeHotId = $event"
         @update:page="hotPage = $event"
+        @more="openActiveFolderPage"
       />
       <div v-else class="rounded-lg bg-white py-12 text-center text-[13px] text-[#8a8f99]">
         还没有热门文档，请在「文库配置」里添加文件夹
