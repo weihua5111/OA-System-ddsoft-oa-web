@@ -1166,14 +1166,17 @@ defineExpose({ show });
     class="user-selector-modal"
     :content-style="modalContentStyle"
   >
-    <!-- 单选限制提示 banner -->
+    <!--
+      20261114-chenweihua：单选限制提示贴边显示——左右外边距归零、上下内边距归零；
+      --n-border-radius 置 0 让内部 alert-body 也变成直角。
+    -->
     <NAlert
       v-if="showSingleLimitTip && props.limit === 1"
       type="warning"
       :show-icon="true"
       :closable="false"
       title="单选限制"
-      style="margin: 0 16px 12px"
+      style="margin: 0 0 12px; padding-top: 0; padding-bottom: 0; --n-border-radius: 0px"
     >
       本场景只允许选择 1 人，请先在已选人员中移除当前人员，再选择其他人。
     </NAlert>
