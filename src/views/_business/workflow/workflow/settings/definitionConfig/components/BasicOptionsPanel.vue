@@ -1911,6 +1911,14 @@ function clearIcon(field: string) {
 .basic-options-panel .checkbox-group {
   flex: 1 1 auto;
   min-width: 0;
+  /*
+   * 20261115-chenweihua：子项垂直居中。
+   * .checkbox-group 默认 align-items:stretch，行内只要有 32px 的输入框/下拉框，
+   * NCheckbox 就会被拉伸到 32px 高；而 naive 的 .n-checkbox 内部是 align-items:flex-start
+   * （勾选框绝对定位在自身 22px 行的中间），于是勾选框和文字整体偏上约 5px。
+   * 改为 center 后每个勾选框按自身高度居中，与同行输入框处于同一水平中线。
+   */
+  align-items: center;
 }
 
 /*
