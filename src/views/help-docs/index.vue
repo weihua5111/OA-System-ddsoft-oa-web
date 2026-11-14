@@ -180,7 +180,8 @@ watch(activeHotId, id => {
   -->
   <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[#f5f6f8]">
     <TopNavBar />
-    <main class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
+    <!-- 20261115-chenweihua：内容区四周留白收紧为 12px（px-3 py-3），给文档卡片让出更多可视宽度 -->
+    <main class="mx-auto max-w-[1440px] w-full flex-1 px-3 py-3">
       <!-- 常用文档：文库配置里选中的文件夹，展示其中的全部文件 -->
       <section class="mb-6">
         <!-- 20261115-chenweihua：白底 + 8px 圆角的卡片式容器（bg-white rounded-lg），浅下边框与下方「热门文档」分区；内边距仅底部 8px（pb-2） -->
