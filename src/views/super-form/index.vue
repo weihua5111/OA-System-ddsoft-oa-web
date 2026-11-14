@@ -744,7 +744,6 @@ onActivated(() => {
                   placeholder="请选择负责人（默认是新建人）"
                   @click="openOwnerSelector"
                 />
-                <NButton size="small" @click="openOwnerSelector">选择</NButton>
               </div>
             </NFormItem>
 
@@ -756,7 +755,6 @@ onActivated(() => {
                   placeholder="请选择协作人（可多选）"
                   @click="openCollaboratorSelector"
                 />
-                <NButton size="small" @click="openCollaboratorSelector">选择</NButton>
               </div>
             </NFormItem>
           </div>
@@ -808,18 +806,14 @@ onActivated(() => {
   padding: 32px 0;
   color: #999;
 }
-/* 20261108-chenweihua：人员选择行（只读输入框 + 选择按钮），输入框吃满剩余宽度，按钮保持原宽 */
+/* 20261114-chenweihua：人员选择行只保留只读输入框（点击打开选择器），输入框吃满整行宽度 */
 .person-picker {
   display: flex;
-  gap: 8px;
   width: 100%;
 }
 .person-picker :deep(.n-input) {
   flex: 1 1 auto;
   min-width: 0;
-}
-.person-picker :deep(.n-button) {
-  flex: 0 0 auto;
 }
 .field-hint {
   margin-left: 12px;
