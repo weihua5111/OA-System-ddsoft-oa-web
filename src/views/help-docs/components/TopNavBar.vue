@@ -339,11 +339,16 @@ onMounted(async () => {
 
     <!-- 顶部菜单：来自「文库配置→选择顶部菜单」绑定的菜单套（一级分组 + 二级文件夹，或一级即文件夹） -->
     <nav v-if="categories.length" class="bg-white">
-      <div class="mx-auto max-w-[1440px] flex flex-wrap justify-center gap-x-3 gap-y-2 px-6 py-3">
+      <!--
+        20261114-chenweihua：菜单行与下方正文用同一套宽度约束（max-w-[1440px] + px-6，
+        与 index.vue / doc.vue 的 main 完全一致），卡片再 flex-1 均分剩余空间，
+        所有卡片加起来的宽度就正好等于正文容器宽度，不再是「居中一小簇」。
+      -->
+      <div class="mx-auto max-w-[1440px] w-full flex flex-wrap gap-x-3 gap-y-2 px-6 py-3">
         <div
           v-for="category in categories"
           :key="category.folderId || category.name"
-          class="group min-w-[160px] border border-[#ebedf0] rounded-lg bg-white px-4 py-3 transition-all duration-200 hover:border-[#b9d0ff] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:-translate-y-0.5"
+          class="group min-w-[160px] flex-1 border border-[#ebedf0] rounded-lg bg-white px-4 py-3 transition-all duration-200 hover:border-[#b9d0ff] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:-translate-y-0.5"
           :class="category.folderId ? 'cursor-pointer' : ''"
           @click="category.folderId && openFolder({ name: category.name, folderId: category.folderId })"
         >
