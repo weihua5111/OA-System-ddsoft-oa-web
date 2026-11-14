@@ -1370,10 +1370,20 @@ const loadFileList = async () => {
       }
     } else if (activeMenu.value === 'recycle') {
       // ✅ 20260910-陈伟华：P0迁移：使用新版API recycleList
-      res = await recycleList({});
-      // 回收站接口返回 R.ok(ListOutline)，transform 剥层后 res 本身就是数组
+      res = await recycleList({ pageNo: currentPage.value, pageSize: pageSize.value });
+      /*
+       * 20261114-chenweihua：后端已改为分页结构 {list,total,pageNo,pageSize}，
+       * transform 解包后 res.data 就是这个对象，不再可能是裸数组。
+       * 旧代码只认数组（Array.isArray(recycleData) ? recycleData : []），
+       * 结果「侧栏写着回收站(16)、点进去一片空白」；
+       * 这里兼容分页对象与裸数组两种形态，并同步 total，否则分页条还停留在上一个视图的页数。
+       */
       const recycleData: any = res && res.data ? res.data : res;
-      fileList.value = Array.isArray(recycleData) ? recycleData : [];
+      const rows = Array.isArray(recycleData) ? recycleData : (recycleData?.list ?? []);
+      fileList.value = Array.isArray(rows) ? rows : [];
+      total.value = Array.isArray(recycleData)
+        ? fileList.value.length
+        : Number(recycleData?.total) || fileList.value.length;
     } else if (activeMenu.value === 'share-my') {
       // ✅ 20260910-陈伟华：P1回退：使用旧版API fileManagerGetMeShareFile
       // 新版API只返回分享记录（shareCode, fileId等），不包含文件详情

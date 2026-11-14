@@ -237,8 +237,8 @@ const entryGroups = computed(() => groups.value.filter(group => group.inline));
  * <p><b>为什么一次取全再本地构树，而不是「展开一层拉一层」</b>：
  * 子目录接口 /fe/file-manager/children 是分页的，一个目录下文件一多就会把子目录挤出首页，
  * 树会出现「明明有下一级却不显示」的缺枝；逐层请求还让每次展开都变成一次网络往返。
- * /fe/file-manager/folders 只返回当前用户可见的目录（create_by 本人 + is_public），
- * 是扁平列表且量级可控，一次拉完就能本地秒开所有层级。</p>
+ * /fe/file-manager/folders 只返回当前用户可见的目录（本人创建 / 公开 / 显式授权，
+ * 兼容旧数据的 dir 类型），是扁平列表且量级可控，一次拉完就能本地秒开所有层级。</p>
  *
  * <p><b>20261114-chenweihua：目录下也列文件</b>：
  * 文件节点来自 /fe/file-manager/tree-files（与 folders 同一权限口径的最小字段投影），
