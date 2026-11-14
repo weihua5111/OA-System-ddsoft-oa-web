@@ -2,12 +2,15 @@
 /**
  * 企业微信 - 【我的】个人中心（20260819-重构）
  * 三个 Tab：基础信息 / 安全设置 / 实名认证
- * - 基础信息：头部用户卡片（当前登录用户数据 + 右侧统计数据块）+ 个人信息/任职信息/通讯信息 三组键值网格，均带「编辑」
+ * - 基础信息：头部用户卡片（当前登录用户数据 + 右侧统计数据块）+ 个人信息/任职信息/通讯信息 三组键值网格
+ *   · 个人信息读写 sys_user_extension（/fe/system/user/extension/me），其余分组暂无后端来源
  * - 安全设置：登录密码 / 密保 / 安全手机 / 安全邮箱（点击进入二级弹窗）
  * - 实名认证：企业认证（可编辑）
- * - 交互：头部及各项修改 → 二级弹窗（保存为演示态）
+ * - 交互：头部及各项修改 → 二级弹窗（个人信息落库，其余为演示态）
  */
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { fetchGetMyProfileExtension, fetchSaveMyProfileExtension } from '@/service/api/system/user';
+import type { MyProfileExtension } from '@/service/api/system/user';
 import { useUserStore } from '@/store';
 import { useAuth } from '@/hooks/business/auth';
 import { getLoginUser } from '@/utils/sso';
@@ -50,6 +53,48 @@ const avatarChar = computed(() => displayName.value.charAt(0) || 'U');
 /** 注册时间（演示数据） */
 const registerTime = '2021-06-30';
 
+/* ══════ 个人档案扩展信息（sys_user_extension，当前登录用户） ══════ */
+
+/** 接口返回的档案扩展信息；未填写过的字段为 undefined，模板统一以 '—' 兜底 */
+const extension = ref<MyProfileExtension>({});
+
+/** 拉取当前用户档案扩展信息：失败/无档案时保持空对象，不阻塞页面其余部分 */
+async function reloadExtension() {
+  const { data, error } = await fetchGetMyProfileExtension();
+  // 后端无记录时 data 为 null，request 层会回退成整个 R 响应，这里用 userId 区分有效档案
+  if (!error && data && data.userId !== null && data.userId !== undefined) {
+    extension.value = data;
+  }
+}
+
+onMounted(reloadExtension);
+
+/** 日期值统一截到 yyyy-MM-dd（后端 DATE 列序列化即此格式，截断只作兜底） */
+function fmtDate(value?: string) {
+  return value ? String(value).slice(0, 10) : '';
+}
+
+/** 性别：sys_user.sex 编码为 0男/1女/2未知，兼容 SSO 直接返回中文；未知返回空串 */
+const sexText = computed(() => {
+  const raw = String(current.value.sex ?? '').trim();
+  if (raw === '0') return $t('wecom.genderMale');
+  if (raw === '1') return $t('wecom.genderFemale');
+  if (raw === '2') return '';
+  return raw;
+});
+
+/** 年龄：不落库，按出生日期实时计算（避免跨年后展示过期年龄）；无生日返回空串 */
+const ageText = computed(() => {
+  const birthday = fmtDate(extension.value.birthday);
+  const parts = birthday.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return '';
+  const [year, month, day] = parts;
+  const now = new Date();
+  const beforeBirthday = now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day);
+  const age = now.getFullYear() - year - (beforeBirthday ? 1 : 0);
+  return age >= 0 ? String(age) : '';
+});
+
 /**
  * 20261106-T6：以下档案字段全部改为当前登录用户真实来源（getInfo 的 Api.System.User + SSO 合并对象）。
  * 后端契约中没有的字段（岗位/企业名）一律显示空 → 模板以 '—' 呈现缺省，
@@ -83,56 +128,61 @@ watch(canViewImOps, allowed => {
 });
 
 /**
- * 个人信息字段（20260819-重构，布局参考 HR 人员信息卡）
- * - personal：字段较多，模板用 info-grid--profile 渲染为 4 列（标签在上、值在下）
- * - employment / contact：沿用 2 列键值网格
- * - 编辑字段与展示字段一一对应
+ * 档案字段（20260819-重构，布局参考 HR 人员信息卡）
+ * - personal：真实数据（sys_user + sys_user_extension），字段较多，模板用
+ *   info-grid--profile 渲染为 4 列（标签在上、值在下）
+ * - employment / contact：沿用 2 列键值网格（暂无后端来源，保持原演示值）
+ * 用 computed 而不是常量对象：用户信息与档案接口都是异步加载的，常量会在 setup
+ * 阶段把空值固化下来。
  */
-const basicSections = {
-  personal: [
-    { label: $t('wecom.fieldName'), value: displayName.value },
-    { label: $t('wecom.fieldEnglishName'), value: 'LinXiaoMing' },
-    { label: $t('wecom.gender'), value: $t('wecom.profileValMale') },
-    { label: $t('wecom.fieldBirthday'), value: '1993-04-12' },
-    { label: $t('wecom.fieldAge'), value: $t('wecom.profileValAge') },
-    { label: $t('wecom.fieldNation'), value: $t('wecom.profileValHan') },
-    { label: $t('wecom.fieldNationality'), value: $t('wecom.profileValChina') },
-    { label: $t('wecom.fieldNativePlace'), value: $t('wecom.profileValNativePlace') },
-    { label: $t('wecom.fieldIdType'), value: $t('wecom.profileValIdCard') },
-    { label: $t('wecom.fieldIdNo'), value: '440***1234' },
-    { label: $t('wecom.fieldIdExpiry'), value: $t('wecom.profileValIdExpiry') },
-    { label: $t('wecom.fieldIdAddr'), value: $t('wecom.profileValIdAddr') },
-    { label: $t('wecom.fieldMarital'), value: $t('wecom.profileValSingle') },
-    { label: $t('wecom.fieldPolitical'), value: $t('wecom.profileValPolitical') },
-    { label: $t('wecom.fieldHukouType'), value: $t('wecom.profileValUrbanHukou') },
-    { label: $t('wecom.fieldHukouAddr'), value: $t('wecom.profileValNativePlace') },
-    { label: $t('wecom.fieldFirstWorkDate'), value: $t('wecom.profileValFirstWorkDate') },
-    { label: $t('wecom.fieldSocialAccount'), value: $t('wecom.profileValSocialNo') },
-    { label: $t('wecom.fieldFundAccount'), value: $t('wecom.profileValFundNo') }
-  ],
-  employment: [
-    { label: $t('wecom.fieldEmpNo'), value: 'EMP-0092' },
-    { label: $t('wecom.dept'), value: deptName.value },
-    { label: $t('wecom.position'), value: postName.value },
-    { label: $t('wecom.fieldLevel'), value: 'P7' },
-    { label: $t('wecom.fieldEmpStatus'), value: $t('wecom.profileValEmployed') },
-    { label: $t('wecom.fieldWorkType'), value: $t('wecom.profileValFulltime') },
-    { label: $t('wecom.fieldYears'), value: $t('wecom.profileValYears') },
-    { label: $t('wecom.fieldTenure'), value: $t('wecom.profileValTenure') },
-    { label: $t('wecom.fieldEntryDate'), value: '2021-06-30' },
-    { label: $t('wecom.fieldProbation'), value: $t('wecom.profileValProbation') },
-    { label: $t('wecom.fieldRegularDate'), value: '2021-09-30' },
-    { label: $t('wecom.fieldLeaveDate'), value: '' }
-  ],
-  contact: [
-    { label: $t('wecom.mobile'), value: phone.value },
-    { label: $t('wecom.email'), value: email.value },
-    { label: $t('wecom.fieldWechat'), value: 'linxiaoming88' },
-    { label: $t('wecom.fieldQQ'), value: '8888888' },
-    { label: $t('wecom.fieldCurrentAddr'), value: $t('wecom.profileValAddr') },
-    { label: $t('wecom.fieldHomeAddr'), value: '' }
-  ]
-};
+const basicSections = computed(() => {
+  const ext = extension.value;
+  return {
+    personal: [
+      { label: $t('wecom.fieldName'), value: displayName.value },
+      { label: $t('wecom.fieldEnglishName'), value: ext.englishName || '' },
+      { label: $t('wecom.gender'), value: sexText.value },
+      { label: $t('wecom.fieldBirthday'), value: fmtDate(ext.birthday) },
+      { label: $t('wecom.fieldAge'), value: ageText.value },
+      { label: $t('wecom.fieldNation'), value: ext.nation || '' },
+      { label: $t('wecom.fieldNationality'), value: ext.nationality || '' },
+      { label: $t('wecom.fieldNativePlace'), value: ext.nativePlace || '' },
+      { label: $t('wecom.fieldIdType'), value: ext.idType || '' },
+      { label: $t('wecom.fieldIdNo'), value: ext.idCard || '' },
+      { label: $t('wecom.fieldIdExpiry'), value: ext.idExpiry || '' },
+      { label: $t('wecom.fieldIdAddr'), value: ext.homeAddress || '' },
+      { label: $t('wecom.fieldMarital'), value: ext.maritalStatus || '' },
+      { label: $t('wecom.fieldPolitical'), value: ext.political || '' },
+      { label: $t('wecom.fieldHukouType'), value: ext.hukouType || '' },
+      { label: $t('wecom.fieldHukouAddr'), value: ext.hukouAddress || '' },
+      { label: $t('wecom.fieldFirstWorkDate'), value: fmtDate(ext.firstWorkDate) },
+      { label: $t('wecom.fieldSocialAccount'), value: ext.socialSecurityNo || '' },
+      { label: $t('wecom.fieldFundAccount'), value: ext.housingFundNo || '' }
+    ],
+    employment: [
+      { label: $t('wecom.fieldEmpNo'), value: 'EMP-0092' },
+      { label: $t('wecom.dept'), value: deptName.value },
+      { label: $t('wecom.position'), value: postName.value },
+      { label: $t('wecom.fieldLevel'), value: 'P7' },
+      { label: $t('wecom.fieldEmpStatus'), value: $t('wecom.profileValEmployed') },
+      { label: $t('wecom.fieldWorkType'), value: $t('wecom.profileValFulltime') },
+      { label: $t('wecom.fieldYears'), value: $t('wecom.profileValYears') },
+      { label: $t('wecom.fieldTenure'), value: $t('wecom.profileValTenure') },
+      { label: $t('wecom.fieldEntryDate'), value: '2021-06-30' },
+      { label: $t('wecom.fieldProbation'), value: $t('wecom.profileValProbation') },
+      { label: $t('wecom.fieldRegularDate'), value: '2021-09-30' },
+      { label: $t('wecom.fieldLeaveDate'), value: '' }
+    ],
+    contact: [
+      { label: $t('wecom.mobile'), value: phone.value },
+      { label: $t('wecom.email'), value: email.value },
+      { label: $t('wecom.fieldWechat'), value: 'linxiaoming88' },
+      { label: $t('wecom.fieldQQ'), value: '8888888' },
+      { label: $t('wecom.fieldCurrentAddr'), value: $t('wecom.profileValAddr') },
+      { label: $t('wecom.fieldHomeAddr'), value: '' }
+    ]
+  };
+});
 
 /** 安全设置：账号/登录相关安全项（点击进入对应二级弹窗） */
 const securitySections = [
@@ -160,7 +210,10 @@ interface DialogField {
   label?: string;
   type: FieldType;
   value?: string;
+  /** 只读字段：个人中心里姓名/性别属于 sys_user 身份字段，仅展示不提交 */
   readonly?: boolean;
+  /** 日期字段：提交给后端 DATE 列时用 yyyy-MM-dd，清空时传 null */
+  date?: boolean;
 }
 
 interface DialogConfig {
@@ -191,26 +244,30 @@ const DIALOGS: Record<string, DialogConfig> = {
   },
   editPersonal: {
     title: $t('wecom.dlgEditPersonal'),
+    /*
+     * key 与后端 sys_user_extension 字段同名，保存时直接作为提交体；
+     * 姓名/性别来自 sys_user（身份字段，HR 维护），这里只读展示、不参与提交；
+     * 年龄由出生日期实时计算，不提供编辑。
+     */
     fields: [
-      { key: 'name', type: 'text', label: $t('wecom.fieldName') },
+      { key: 'name', type: 'text', label: $t('wecom.fieldName'), readonly: true },
+      { key: 'gender', type: 'text', label: $t('wecom.gender'), readonly: true },
       { key: 'englishName', type: 'text', label: $t('wecom.fieldEnglishName') },
-      { key: 'gender', type: 'text', label: $t('wecom.gender') },
-      { key: 'birthday', type: 'text', label: $t('wecom.fieldBirthday') },
-      { key: 'age', type: 'text', label: $t('wecom.fieldAge') },
+      { key: 'birthday', type: 'text', label: $t('wecom.fieldBirthday'), date: true },
       { key: 'nation', type: 'text', label: $t('wecom.fieldNation') },
       { key: 'nationality', type: 'text', label: $t('wecom.fieldNationality') },
       { key: 'nativePlace', type: 'text', label: $t('wecom.fieldNativePlace') },
       { key: 'idType', type: 'text', label: $t('wecom.fieldIdType') },
-      { key: 'idNo', type: 'text', label: $t('wecom.fieldIdNo') },
+      { key: 'idCard', type: 'text', label: $t('wecom.fieldIdNo') },
       { key: 'idExpiry', type: 'text', label: $t('wecom.fieldIdExpiry') },
-      { key: 'idAddr', type: 'text', label: $t('wecom.fieldIdAddr') },
-      { key: 'marital', type: 'text', label: $t('wecom.fieldMarital') },
+      { key: 'homeAddress', type: 'text', label: $t('wecom.fieldIdAddr') },
+      { key: 'maritalStatus', type: 'text', label: $t('wecom.fieldMarital') },
       { key: 'political', type: 'text', label: $t('wecom.fieldPolitical') },
       { key: 'hukouType', type: 'text', label: $t('wecom.fieldHukouType') },
-      { key: 'hukouAddr', type: 'text', label: $t('wecom.fieldHukouAddr') },
-      { key: 'firstWorkDate', type: 'text', label: $t('wecom.fieldFirstWorkDate') },
-      { key: 'socialAccount', type: 'text', label: $t('wecom.fieldSocialAccount') },
-      { key: 'fundAccount', type: 'text', label: $t('wecom.fieldFundAccount') }
+      { key: 'hukouAddress', type: 'text', label: $t('wecom.fieldHukouAddr') },
+      { key: 'firstWorkDate', type: 'text', label: $t('wecom.fieldFirstWorkDate'), date: true },
+      { key: 'socialSecurityNo', type: 'text', label: $t('wecom.fieldSocialAccount') },
+      { key: 'housingFundNo', type: 'text', label: $t('wecom.fieldFundAccount') }
     ]
   },
   editEmployment: {
@@ -291,6 +348,21 @@ function openDialog(key: string) {
   if (!cfg) return;
   const init: Record<string, string> = {};
   cfg.fields.forEach(f => (init[f.key] = f.value ?? ''));
+  // 个人信息：用当前用户/档案数据回填；日期字段截到 yyyy-MM-dd 以适配文本输入框
+  if (key === 'editPersonal') {
+    cfg.fields.forEach(f => {
+      if (f.readonly) {
+        init[f.key] = f.key === 'name' ? displayName.value : sexText.value;
+        return;
+      }
+      const raw = extension.value[f.key as keyof MyProfileExtension];
+      if (raw === null || raw === undefined) {
+        init[f.key] = '';
+      } else {
+        init[f.key] = f.date ? fmtDate(String(raw)) : String(raw);
+      }
+    });
+  }
   dialogValues.value = init;
   activeDialog.value = key;
 }
@@ -300,12 +372,48 @@ function closeDialog() {
   activeDialog.value = null;
 }
 
-/** 编辑/设置/修改保存（前端演示态：关闭弹窗并提示） */
-function saveDialog() {
+/** 个人信息保存中标记：请求期间禁用保存按钮，避免重复提交 */
+const saving = ref(false);
+
+/** 编辑/设置/修改保存：个人信息落库，其余弹窗仍为前端演示态 */
+async function saveDialog() {
+  const key = activeDialog.value;
   const cfg = dialogMeta.value;
-  if (!cfg) return;
+  if (!cfg || !key) return;
+  if (key === 'editPersonal') {
+    await savePersonal();
+    return;
+  }
   closeDialog();
   showToast($t('wecom.savedToast', { name: cfg.title }));
+}
+
+/**
+ * 保存个人信息到 sys_user_extension：
+ * - 只提交本卡片可编辑的列，姓名/性别等只读字段跳过
+ * - 日期清空时传 null：后端 DATE 列反序列化不接受空字符串
+ */
+async function savePersonal() {
+  const payload: Record<string, string | null> = {};
+  DIALOGS.editPersonal.fields.forEach(f => {
+    if (f.readonly) return;
+    const value = dialogValues.value[f.key] ?? '';
+    payload[f.key] = f.date ? value || null : value;
+  });
+  saving.value = true;
+  try {
+    const { error } = await fetchSaveMyProfileExtension(payload);
+    if (error) {
+      showToast($t('wecom.saveFailedToast'));
+      return;
+    }
+    // 保存成功后以服务端数据为准回填，避免本地拼装与服务端格式不一致
+    await reloadExtension();
+    closeDialog();
+    showToast($t('wecom.savedToast', { name: DIALOGS.editPersonal.title }));
+  } finally {
+    saving.value = false;
+  }
 }
 
 /** 轻提示 */
@@ -535,14 +643,22 @@ function showToast(text: string) {
                   class="fe-input fe-textarea"
                   rows="3"
                 ></textarea>
-                <input v-else v-model="dialogValues[field.key]" :type="field.type" class="fe-input" />
+                <input
+                  v-else
+                  v-model="dialogValues[field.key]"
+                  :type="field.type"
+                  class="fe-input"
+                  :readonly="field.readonly"
+                />
               </label>
               <div v-else class="fe-info">{{ field.value }}</div>
             </template>
           </div>
           <div class="fe-dialog__foot">
             <button class="fe-btn fe-btn--plain" @click="closeDialog">{{ $t('common.cancel') }}</button>
-            <button class="fe-btn fe-btn--primary" @click="saveDialog">{{ $t('common.save') }}</button>
+            <button class="fe-btn fe-btn--primary" :disabled="saving" @click="saveDialog">
+              {{ $t('common.save') }}
+            </button>
           </div>
         </div>
       </div>
@@ -975,6 +1091,12 @@ function showToast(text: string) {
   border-color: rgb(var(--primary-color));
   background: rgb(var(--container-bg-color));
 }
+/* 只读字段（姓名/性别）：灰底表示不可编辑，统一各浏览器 readonly 观感 */
+.fe-input[readonly] {
+  background: var(--fill-2);
+  color: var(--text-2);
+  cursor: default;
+}
 .fe-textarea {
   resize: vertical;
   grid-column: 1 / -1;
@@ -1023,6 +1145,11 @@ function showToast(text: string) {
 }
 .fe-btn--primary:hover {
   opacity: 0.9;
+}
+/* 保存中禁用：降低视觉权重，避免重复点击 */
+.fe-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* ═══ 轻提示 ═══ */

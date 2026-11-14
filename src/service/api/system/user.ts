@@ -134,6 +134,56 @@ export function fetchUpdateUserProfile(data: Api.System.UserProfileOperateParams
   });
 }
 
+/**
+ * 个人档案扩展信息（后端 sys_user_extension）
+ * 个人中心「个人信息」只读写下列列；其余列（血型/紧急联系人等）由 HR 档案维护，
+ * 保存接口按非 null 列更新，不会动它们。
+ */
+export interface MyProfileExtension {
+  extensionId?: string | number;
+  userId?: string | number;
+  englishName?: string;
+  nation?: string;
+  nationality?: string;
+  nativePlace?: string;
+  idType?: string;
+  idCard?: string;
+  idExpiry?: string;
+  /** 身份证地址：后端历史字段名是 homeAddress，实表列 id_card_address */
+  homeAddress?: string;
+  /** 出生日期（DATE，yyyy-MM-dd） */
+  birthday?: string;
+  maritalStatus?: string;
+  political?: string;
+  hukouType?: string;
+  hukouAddress?: string;
+  /** 首次参加工作日期（DATE，yyyy-MM-dd） */
+  firstWorkDate?: string;
+  socialSecurityNo?: string;
+  housingFundNo?: string;
+}
+
+/** 获取当前登录用户的个人档案扩展信息 */
+export function fetchGetMyProfileExtension() {
+  return request<MyProfileExtension>({
+    url: '/fe/system/user/extension/me',
+    method: 'get'
+  });
+}
+
+/**
+ * 保存当前登录用户的个人档案扩展信息
+ * - 只提交本次编辑的字段；日期清空时传 null（后端 DATE 列不接受空字符串）
+ * - userId 由后端从登录态覆盖，前端无需传
+ */
+export function fetchSaveMyProfileExtension(data: Record<string, string | null>) {
+  return request<boolean>({
+    url: '/fe/system/user/extension/me',
+    method: 'put',
+    data
+  });
+}
+
 /** 修改用户密码 */
 export function fetchUpdateUserPassword(data: Api.System.UserPasswordOperateParams) {
   return request<boolean>({
