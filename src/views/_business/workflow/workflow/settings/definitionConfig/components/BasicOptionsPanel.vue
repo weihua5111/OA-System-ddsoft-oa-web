@@ -1068,13 +1068,13 @@ function clearIcon(field: string) {
           <div class="config-item-content">
             <div class="input-group">
               <NInput
-                style="width: 160px"
+                style="width: 150px"
                 placeholder="输入自定义名称"
                 :value="opinionConfig.customOpinionName"
                 @update:value="val => onOpinionFieldChangeFromPanel('customOpinionName', val)"
               />
               <NInput
-                style="width: 160px"
+                style="width: 150px"
                 placeholder="提示文字"
                 :value="opinionConfig.opinionTip"
                 @update:value="val => onOpinionFieldChangeFromPanel('opinionTip', val)"
@@ -1111,7 +1111,7 @@ function clearIcon(field: string) {
                 显示评价器
               </NCheckbox>
               <NInput
-                style="width: 140px; flex-shrink: 0"
+                style="width: 130px; flex-shrink: 0"
                 placeholder="评价器名称"
                 :value="opinionConfig.evaluateName"
                 @update:value="val => onOpinionFieldChangeFromPanel('evaluateName', val)"
@@ -1831,26 +1831,39 @@ function clearIcon(field: string) {
 
 /*
  * 20261115-chenweihua：「意见框自定义」+「显示选项」合并到同一行。
- * 两个 .config-item 原本都是 width:100% 独占一行，这里只在这个并排行容器内
- * 改成按内容自适应宽度；容器允许换行，窗口变窄时自动退回上下两行，不会挤压控件。
+ * 关键点：这里禁止 .config-item 与内容区被压缩（flex:0 0 auto），
+ * 否则内部控件会被迫换行或裁切，导致左侧文字和右侧输入框不在同一水平线。
+ * 空间不足时由容器整体换行，而不是压缩单个配置项。
  */
 .basic-options-panel .config-item-inline-pair {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
 .basic-options-panel .config-item-inline-pair > .config-item {
   width: auto;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   margin-bottom: 0;
+  align-items: center;
 }
-/* 并排时标签不再固定 180px，改为按文字自适应，把宽度让给右侧控件 */
+.basic-options-panel .config-item-inline-pair > .config-item > .config-item-content {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+/* 并排时标签按文字自适应，并强制 32px 行高，与右侧 32px 输入框严格同一水平线 */
 .basic-options-panel .config-item-inline-pair > .config-item > .config-item-label {
   width: auto;
   flex-shrink: 0;
-  margin-right: 12px;
+  margin-right: 8px;
+  line-height: 32px;
+  text-align: left;
+}
+/* 并排时复选框间距收紧，省出宽度保证一行放下 */
+.basic-options-panel .config-item-inline-pair .checkbox-group {
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
 /*
