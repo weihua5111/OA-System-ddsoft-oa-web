@@ -46,7 +46,7 @@ defineOptions({
         </template>
         {{ $t('filemanager.empty.upload') }}
       </NButton>
-      <NButton quaternary @click="$emit('create-folder')">
+      <NButton class="empty-folder-btn" quaternary @click="$emit('create-folder')">
         <template #icon>
           <NIcon><FolderOutline /></NIcon>
         </template>
@@ -91,6 +91,11 @@ defineOptions({
     display: flex;
     gap: 12px;
     margin-top: 12px;
+
+    // 20261114-chenweihua：按设计稿给「新建文件夹」次级按钮加浅灰底（quaternary 默认透明）
+    .empty-folder-btn {
+      background-color: #ebebeb;
+    }
   }
 
   .empty-shortcut {
