@@ -84,22 +84,31 @@ watch(canViewImOps, allowed => {
 
 /**
  * 个人信息字段（20260819-重构，布局参考 HR 人员信息卡）
- * 2 列键值网格，编辑字段与之保持一致
+ * - personal：字段较多，模板用 info-grid--profile 渲染为 4 列（标签在上、值在下）
+ * - employment / contact：沿用 2 列键值网格
+ * - 编辑字段与展示字段一一对应
  */
 const basicSections = {
   personal: [
     { label: $t('wecom.fieldName'), value: displayName.value },
     { label: $t('wecom.fieldEnglishName'), value: 'LinXiaoMing' },
-    { label: $t('wecom.fieldIdType'), value: $t('wecom.profileValIdCard') },
-    { label: $t('wecom.fieldIdNo'), value: '440***1234' },
     { label: $t('wecom.gender'), value: $t('wecom.profileValMale') },
-    { label: $t('wecom.fieldNation'), value: $t('wecom.profileValHan') },
     { label: $t('wecom.fieldBirthday'), value: '1993-04-12' },
-    { label: $t('wecom.fieldMarital'), value: $t('wecom.profileValSingle') },
+    { label: $t('wecom.fieldAge'), value: $t('wecom.profileValAge') },
+    { label: $t('wecom.fieldNation'), value: $t('wecom.profileValHan') },
     { label: $t('wecom.fieldNationality'), value: $t('wecom.profileValChina') },
     { label: $t('wecom.fieldNativePlace'), value: $t('wecom.profileValNativePlace') },
+    { label: $t('wecom.fieldIdType'), value: $t('wecom.profileValIdCard') },
+    { label: $t('wecom.fieldIdNo'), value: '440***1234' },
+    { label: $t('wecom.fieldIdExpiry'), value: $t('wecom.profileValIdExpiry') },
+    { label: $t('wecom.fieldIdAddr'), value: $t('wecom.profileValIdAddr') },
+    { label: $t('wecom.fieldMarital'), value: $t('wecom.profileValSingle') },
+    { label: $t('wecom.fieldPolitical'), value: $t('wecom.profileValPolitical') },
     { label: $t('wecom.fieldHukouType'), value: $t('wecom.profileValUrbanHukou') },
-    { label: $t('wecom.fieldHukouAddr'), value: $t('wecom.profileValNativePlace') }
+    { label: $t('wecom.fieldHukouAddr'), value: $t('wecom.profileValNativePlace') },
+    { label: $t('wecom.fieldFirstWorkDate'), value: $t('wecom.profileValFirstWorkDate') },
+    { label: $t('wecom.fieldSocialAccount'), value: $t('wecom.profileValSocialNo') },
+    { label: $t('wecom.fieldFundAccount'), value: $t('wecom.profileValFundNo') }
   ],
   employment: [
     { label: $t('wecom.fieldEmpNo'), value: 'EMP-0092' },
@@ -185,16 +194,23 @@ const DIALOGS: Record<string, DialogConfig> = {
     fields: [
       { key: 'name', type: 'text', label: $t('wecom.fieldName') },
       { key: 'englishName', type: 'text', label: $t('wecom.fieldEnglishName') },
-      { key: 'idType', type: 'text', label: $t('wecom.fieldIdType') },
-      { key: 'idNo', type: 'text', label: $t('wecom.fieldIdNo') },
       { key: 'gender', type: 'text', label: $t('wecom.gender') },
-      { key: 'nation', type: 'text', label: $t('wecom.fieldNation') },
       { key: 'birthday', type: 'text', label: $t('wecom.fieldBirthday') },
-      { key: 'marital', type: 'text', label: $t('wecom.fieldMarital') },
+      { key: 'age', type: 'text', label: $t('wecom.fieldAge') },
+      { key: 'nation', type: 'text', label: $t('wecom.fieldNation') },
       { key: 'nationality', type: 'text', label: $t('wecom.fieldNationality') },
       { key: 'nativePlace', type: 'text', label: $t('wecom.fieldNativePlace') },
+      { key: 'idType', type: 'text', label: $t('wecom.fieldIdType') },
+      { key: 'idNo', type: 'text', label: $t('wecom.fieldIdNo') },
+      { key: 'idExpiry', type: 'text', label: $t('wecom.fieldIdExpiry') },
+      { key: 'idAddr', type: 'text', label: $t('wecom.fieldIdAddr') },
+      { key: 'marital', type: 'text', label: $t('wecom.fieldMarital') },
+      { key: 'political', type: 'text', label: $t('wecom.fieldPolitical') },
       { key: 'hukouType', type: 'text', label: $t('wecom.fieldHukouType') },
-      { key: 'hukouAddr', type: 'text', label: $t('wecom.fieldHukouAddr') }
+      { key: 'hukouAddr', type: 'text', label: $t('wecom.fieldHukouAddr') },
+      { key: 'firstWorkDate', type: 'text', label: $t('wecom.fieldFirstWorkDate') },
+      { key: 'socialAccount', type: 'text', label: $t('wecom.fieldSocialAccount') },
+      { key: 'fundAccount', type: 'text', label: $t('wecom.fieldFundAccount') }
     ]
   },
   editEmployment: {
@@ -402,7 +418,7 @@ function showToast(text: string) {
               <h3 class="card-title">{{ $t('wecom.cardPersonalInfo') }}</h3>
               <button class="btn-edit" @click="openDialog('editPersonal')">{{ $t('common.edit') }}</button>
             </div>
-            <div class="info-grid">
+            <div class="info-grid info-grid--profile">
               <div v-for="item in basicSections.personal" :key="item.label" class="kv">
                 <span class="kv-label">{{ item.label }}</span>
                 <span class="kv-value">{{ item.value || '—' }}</span>
@@ -620,7 +636,7 @@ function showToast(text: string) {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--n-primary-color, #1890ff);
+  background: rgb(var(--primary-color));
   border: 2px solid #fff;
   display: flex;
   align-items: center;
@@ -656,7 +672,7 @@ function showToast(text: string) {
   font-weight: 600;
 }
 .info-link {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-decoration: none;
   font-size: 12px;
   margin-left: 6px;
@@ -700,10 +716,10 @@ function showToast(text: string) {
     box-shadow 0.18s;
 }
 .profile-tab:hover {
-  color: var(--n-primary-color, #1890ff);
+  color: rgb(var(--primary-color));
 }
 .profile-tab.is-active {
-  background: var(--n-primary-color, #1890ff);
+  background: rgb(var(--primary-color));
   color: #fff;
   font-weight: 600;
 }
@@ -728,8 +744,8 @@ function showToast(text: string) {
   margin-bottom: 0;
 }
 .btn-edit {
-  border: 1px solid var(--n-primary-color, #1890ff);
-  color: var(--n-primary-color, #1890ff);
+  border: 1px solid rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
   background: rgb(var(--container-bg-color));
   font-size: 12px;
   padding: 3px 14px;
@@ -808,6 +824,48 @@ function showToast(text: string) {
   color: var(--text-1);
   flex: 1;
   text-align: left;
+}
+
+/*
+ * 个人信息卡专用网格：参考 HR 档案信息卡的 4 列排布（标签在上、值在下、无分隔线）。
+ * 个人信息字段较多（19 项），若沿用 2 列带分隔线的布局会把卡片拉得很长；
+ * 这里只对 .info-grid--profile 生效，任职信息 / 通讯信息仍保持原 2 列样式。
+ */
+.info-grid--profile {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 20px;
+  row-gap: 2px;
+}
+/* 覆盖 2 列布局的奇偶列分隔线与左右内边距（特异性高于 .kv:nth-child） */
+.info-grid--profile .kv:nth-child(odd),
+.info-grid--profile .kv:nth-child(even) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 0;
+  border-right: none;
+  border-bottom: none;
+}
+.info-grid--profile .kv-label {
+  flex: none;
+  font-size: 12px;
+  text-align: left;
+}
+/* 标签在上时不需要中文冒号 */
+.info-grid--profile .kv-label::after {
+  content: none;
+}
+.info-grid--profile .kv-value {
+  flex: none;
+  width: 100%;
+  line-height: 1.5;
+  word-break: break-word;
+}
+/* 窄屏（手机/分栏）回落为 2 列，避免 4 列时每格过窄导致文字折行过多 */
+@media (max-width: 768px) {
+  .info-grid--profile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ═══ 头部右侧统计数据块（参考图红色区域） ═══ */
@@ -914,7 +972,7 @@ function showToast(text: string) {
 }
 .fe-input:focus {
   outline: none;
-  border-color: var(--n-primary-color, #1890ff);
+  border-color: rgb(var(--primary-color));
   background: rgb(var(--container-bg-color));
 }
 .fe-textarea {
@@ -951,16 +1009,16 @@ function showToast(text: string) {
     box-shadow 0.15s;
 }
 .fe-btn--plain {
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   background: rgb(var(--container-bg-color));
   color: var(--text-2);
 }
 .fe-btn--plain:hover {
-  border-color: var(--n-primary-color, #1890ff);
-  color: var(--n-primary-color, #1890ff);
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 .fe-btn--primary {
-  background: var(--n-primary-color, #1890ff);
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 .fe-btn--primary:hover {
