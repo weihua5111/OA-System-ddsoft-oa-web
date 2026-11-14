@@ -37,6 +37,8 @@ export interface FileListItem {
   fileHref?: string;
   filePath?: string;
   fileParentId?: number | null;
+  /** 首屏封面图地址（后端上传后异步生成，≤30KB） */
+  coverUrl?: string | null;
   fileFloor?: number | null;
   fileParentPath?: string | null;
   versionNum?: number | null;

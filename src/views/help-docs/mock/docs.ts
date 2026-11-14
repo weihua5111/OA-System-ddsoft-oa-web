@@ -15,6 +15,8 @@ export interface DocItem {
   pages?: number;
   category: string;
   coverTitle?: string;
+  /** 20261114-chenweihua：文件首屏封面图地址（后端生成），没有时显示文档骨架占位 */
+  coverUrl?: string;
 }
 
 // eslint-disable-next-line max-params -- 演示数据构造器，四个参数已是可读性上限内的最简形式

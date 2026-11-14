@@ -31,7 +31,7 @@ function goDetail() {
     @click="goDetail"
   >
     <div class="relative aspect-[3/4] w-full overflow-hidden rounded bg-[#f5f6f8]">
-      <DocThumb :kind="doc.thumb" :cover-title="doc.coverTitle" />
+      <DocThumb :kind="doc.thumb" :cover-title="doc.coverTitle" :cover-url="doc.coverUrl" />
       <span v-if="badgeText" class="absolute right-1.5 top-1.5 rounded px-1.5 py-px text-[11px]" :style="badgeColor">
         {{ badgeText }}
       </span>

@@ -1,5 +1,6 @@
 import { fileChildren, fileDetail } from '@/service/api/filemanager';
 import type { FileListItem, PageResult } from '@/types/api/filemanager';
+import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url';
 import type { DocItem, DocType } from './mock/docs';
 
 /**
@@ -33,7 +34,9 @@ export function toDocItem(file: FileListItem): DocItem {
     thumb: 'text',
     views: '',
     collects: 0,
-    category: ''
+    category: '',
+    // 20261114-chenweihua：后端上传/补生成的首屏封面，没有就保持骨架占位
+    coverUrl: resolvePreviewFileUrl(file.coverUrl)
   };
 }
 
