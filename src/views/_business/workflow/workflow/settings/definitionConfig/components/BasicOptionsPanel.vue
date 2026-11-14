@@ -1680,7 +1680,7 @@ function clearIcon(field: string) {
     </NCard>
 
     <!-- 图标设置 -->
-    <NCard title="图标设置" class="config-group-card">
+    <NCard title="图标设置" class="config-group-card icon-settings-card">
       <div class="config-item">
         <div class="config-item-label">图标类型:</div>
         <div class="config-item-content">
@@ -2028,6 +2028,12 @@ function clearIcon(field: string) {
 }
 .basic-options-panel .style-settings-card .config-item-inline-pair {
   margin-bottom: 0;
+}
+
+/* 20261115-chenweihua：「图标设置」卡片内容区上下留白同样收窄，整卡更紧凑 */
+.basic-options-panel :deep(.icon-settings-card .n-card-content) {
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
 /*
