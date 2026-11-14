@@ -81,6 +81,13 @@ const ext = computed(() => {
 });
 const isPdf = computed(() => isBrowserNativePdf(file.value?.fileName ?? ''));
 const isOffice = computed(() => INLINE_OFFICE_EXTS.has(ext.value));
+/**
+ * 20261114-chenweihua：内嵌阅读器（PDF / Office）时预览区四边贴满白色卡片（边距 0）。
+ *
+ * <p>这类引擎自带工具栏与页面留白，外面再套 24px padding 等于白白吃掉两圈可视面积，
+ * 文档正文被挤小。图片与「不支持内嵌」占位卡是纯内容，仍保留卡片留白才好看。</p>
+ */
+const fullBleed = computed(() => isPdf.value || inlineEngine.value !== 'none');
 
 /** 释放 blob 地址，避免反复切换文件时内存泄漏 */
 function releaseObjectUrl() {
@@ -224,9 +231,10 @@ onBeforeUnmount(() => {
       20261114-chenweihua：卡片自身纵向 flex 且不滚动 —— 预览区吃满剩余高度、信息行钉在底部。
       内嵌编辑器高度 100% 正好等于预览区，头尾都不会被裁到卡片外面。
     -->
-    <div class="min-h-0 flex flex-col flex-1 overflow-hidden rounded-lg bg-white px-6 py-6">
+    <div class="min-h-0 flex flex-col flex-1 overflow-hidden rounded-lg bg-white" :class="fullBleed ? '' : 'px-6 py-6'">
       <NSpin :show="loading" class="h-full" content-class="h-full">
-        <div v-if="file" class="h-full flex flex-col gap-4">
+        <!-- 贴满模式下不留间隙，预览区上下左右都是 0 边距；信息行自己带留白 -->
+        <div v-if="file" class="h-full flex flex-col" :class="fullBleed ? '' : 'gap-4'">
           <!-- 预览区：图片/占位卡可能比区域高，滚动条出在这一层；引擎组件内部自带滚动，不会撑高这里 -->
           <div class="min-h-0 w-full flex-1 overflow-y-auto">
             <img
@@ -276,7 +284,10 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- 信息行固定在卡片底部，不参与预览区的高度分配 -->
-          <div class="flex shrink-0 flex-wrap justify-center gap-x-5 gap-y-1 text-[12px] text-[#8a8f99]">
+          <div
+            class="flex shrink-0 flex-wrap justify-center gap-x-5 gap-y-1 text-[12px] text-[#8a8f99]"
+            :class="fullBleed ? 'px-6 py-2' : ''"
+          >
             <span>大小：{{ formatSize(file.fileSize) }}</span>
             <span>修改时间：{{ file.updateTime || file.createTime || '-' }}</span>
           </div>
