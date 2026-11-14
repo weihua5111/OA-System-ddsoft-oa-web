@@ -837,6 +837,11 @@ onActivated(() => {
   flex-direction: column;
 }
 
+/* 20261114-chenweihua：标题栏收紧内边距（上下 8px、左右 12px），只作用于本弹框，不影响其他卡片 */
+.config-modal .n-card-header {
+  padding: 8px 12px;
+}
+
 .config-modal .n-card-content {
   flex: 1 1 auto;
   min-height: 0;
