@@ -28,14 +28,14 @@ export const BUTTON_ROLE_KEYS = ['sponsor', 'signUser', 'tempSignUser', 'ccSignU
 
 /**
  * 20261115-chenweihua：各角色「按钮配置」卡片默认是否展开（标题后的勾选框）。
- * 需求：默认只有主办人、经办人、被抄送人打勾，临时经办人与指定人员默认收起。
+ * 需求：默认全部不打勾；不勾选只是收起设置区，不读取也不改写角色内部已有的默认/已改配置。
  * 该状态存放在各角色对象的 enableConfig 字段，随 button_config 一起落库。
  */
 export const ROLE_CONFIG_ENABLED_DEFAULTS: Record<string, boolean> = {
-  sponsor: true,
-  signUser: true,
+  sponsor: false,
+  signUser: false,
   tempSignUser: false,
-  ccSignUser: true,
+  ccSignUser: false,
   assignUser: false
 };
 
