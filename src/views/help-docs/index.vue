@@ -187,11 +187,16 @@ watch(activeHotId, id => {
         <!-- 20261115-chenweihua：白底 + 8px 圆角的卡片式容器（bg-white rounded-lg），浅下边框与下方「热门文档」分区；内边距仅底部 8px（pb-2） -->
         <div class="border-b border-[#ebedf0] rounded-lg bg-white pb-2">
           <!-- 大卡直接复用 DocCard（与热门文档同一套卡片，避免两处缩略图各写一遍而走样） -->
-          <div v-if="commonBig.length" class="grid grid-cols-2 mb-5 gap-3 lg:grid-cols-7 md:grid-cols-4 sm:grid-cols-3">
+          <!-- 20261115-chenweihua：大卡网格四周留 12px 内边距（p-3），卡片不贴白色容器边缘 -->
+          <div
+            v-if="commonBig.length"
+            class="grid grid-cols-2 mb-5 gap-3 p-3 lg:grid-cols-7 md:grid-cols-4 sm:grid-cols-3"
+          >
             <DocCard v-for="d in commonBig" :key="d.id" :doc="d" />
           </div>
 
-          <div v-if="commonLinks.length" class="grid grid-cols-1 gap-x-8 gap-y-2.5 md:grid-cols-3">
+          <!-- 20261115-chenweihua：文字链接列表左右 12px、底部 8px 内边距（px-3 pb-2），与大卡区对齐 -->
+          <div v-if="commonLinks.length" class="grid grid-cols-1 gap-x-8 gap-y-2.5 px-3 pb-2 md:grid-cols-3">
             <div
               v-for="d in commonLinks"
               :key="d.id"
