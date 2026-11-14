@@ -37,9 +37,10 @@ interface NavSub {
   folderId: string;
 }
 
-/** 顶部导航一级项（分组） */
+/** 顶部导航一级项（分组）；folderId 非空表示一级自己就是文件夹链接，可直接点 */
 interface NavCategory {
   name: string;
+  folderId?: string;
   subs: NavSub[];
 }
 
@@ -47,8 +48,8 @@ interface NavCategory {
  * 20261112-chenweihua：顶部菜单 = 配置里绑定菜单套（/menu-admin/home 的菜单类型）下
  * 「链接类型=文件(12) 且对应链接是文件夹」的菜单。
  *
- * <p>只渲染两级：一级是分组标题，二级才是文件夹链接（三级及更深一律不显示，与需求一致）。
- * 一级本身没有可点内容 —— 点二级才进文件夹详情页。</p>
+ * <p>渲染两种结构：一级分组 + 二级文件夹链接；或一级直接就是文件夹链接（菜单只建一层）。
+ * 三级及更深一律不显示，与需求一致。一级若是分组则本身不可点 —— 点二级才进文件夹详情页。</p>
  */
 const FOLDER_LINK_TYPE = '12';
 const categories = ref<NavCategory[]>([]);
@@ -86,15 +87,23 @@ function buildCategories(rows: Array<Record<string, any>>): NavCategory[] {
     })
     .map(row => {
       const id = String(field(row, 'id', 'menuId') ?? '');
+      // 20261114-chenweihua：一级菜单本身也可能就是文件夹链接（菜单只建一层时最常见）。
+      // 以前只认「一级分组 + 二级文件夹」，这种单层结构会被下面的 subs.length>0 过滤掉，
+      // 表现为「文库配置里选了菜单，但首页顶部导航什么都不显示」。
+      const selfFolderId = isFolderMenu(row)
+        ? String(field(row, 'urlCorresponding', 'url_corresponding') ?? '').trim()
+        : '';
       return {
         name: String(field(row, 'name', 'menuName') ?? ''),
+        folderId: selfFolderId || undefined,
         subs: (childrenMap.get(id) ?? []).filter(isFolderMenu).map(sub => ({
           name: String(field(sub, 'name', 'menuName') ?? ''),
           folderId: String(field(sub, 'urlCorresponding', 'url_corresponding') ?? '')
         }))
       };
     })
-    .filter(category => category.name && category.subs.length > 0);
+    // 既没有文件夹子项、自己也不是文件夹链接的分组没有任何可点内容，直接不渲染
+    .filter(category => category.name && (category.folderId || category.subs.length > 0));
 }
 
 /**
@@ -302,13 +311,15 @@ onMounted(async () => {
       </button>
     </div>
 
-    <!-- 顶部菜单：来自「文库配置→选择顶部菜单」绑定的菜单套，只有一级分组 + 二级文件夹 -->
+    <!-- 顶部菜单：来自「文库配置→选择顶部菜单」绑定的菜单套（一级分组 + 二级文件夹，或一级即文件夹） -->
     <nav v-if="categories.length" class="bg-[#f5f6f8]">
       <div class="mx-auto max-w-[1440px] flex flex-wrap justify-center gap-x-3 gap-y-2 px-6 py-3">
         <div
           v-for="category in categories"
-          :key="category.name"
+          :key="category.folderId || category.name"
           class="group min-w-[160px] px-4 py-3 transition-all duration-200 hover:-translate-y-0.5"
+          :class="category.folderId ? 'cursor-pointer' : ''"
+          @click="category.folderId && openFolder({ name: category.name, folderId: category.folderId })"
         >
           <div class="text-center text-[16px] text-[#1f2329] font-bold transition-colors group-hover:text-[#1e6fff]">
             {{ category.name }}
@@ -320,7 +331,7 @@ onMounted(async () => {
               v-for="sub in category.subs"
               :key="sub.folderId"
               class="cursor-pointer leading-[18px] hover:text-[#1e6fff]"
-              @click="openFolder(sub)"
+              @click.stop="openFolder(sub)"
             >
               {{ sub.name }}
             </span>

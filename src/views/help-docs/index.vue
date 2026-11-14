@@ -137,7 +137,8 @@ watch(activeHotId, id => loadHot(id));
     <main class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
       <!-- 常用文档：文库配置里选中的文件夹，展示其中的全部文件 -->
       <section class="mb-6">
-        <div class="rounded-lg bg-white p-4">
+        <!-- 20261114-chenweihua：容器底色与下方「热门文档」section 的页面灰底一致，白卡片浮在上面 -->
+        <div class="rounded-lg bg-[#f5f6f8] p-4">
           <!-- 大卡直接复用 DocCard（与热门文档同一套卡片，避免两处缩略图各写一遍而走样） -->
           <div v-if="commonBig.length" class="grid grid-cols-2 mb-5 gap-3 lg:grid-cols-7 md:grid-cols-4 sm:grid-cols-3">
             <DocCard v-for="d in commonBig" :key="d.id" :doc="d" />
