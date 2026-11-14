@@ -109,12 +109,18 @@ const isStandaloneVisualPage = computed(() =>
  * 那样会连带改掉所有其它页面的内容区留白。这里按路由精确限定，只影响该详情页。
  * 20261111-chenweihua：路由名实际是连字符形式（workflow-form-detail，见 base-layout），
  * 原先只匹配下划线形式导致条件永不成立、页面仍是 16px；两种写法与路径都纳入判断。
+ * 20261115-chenweihua：伙伴管理（/partner）自带侧栏 + 顶栏外壳，外框留白由 16px 收到 12px，
+ * 与外壳内容区（partner-shell .pv-content）的 12px 间距对齐；同样按路由前缀精确限定，
+ * 不改全站其它页面的默认留白。
  */
 const isCompactSpacingPage = computed(() => {
   const name = String(route.name ?? '');
   const path = String(route.path ?? '');
   return (
-    name === 'workflow-form-detail' || name.endsWith('workflow_form_detail') || path.includes('/workflow/form-detail')
+    name === 'workflow-form-detail' ||
+    name.endsWith('workflow_form_detail') ||
+    path.includes('/workflow/form-detail') ||
+    path.startsWith('/partner')
   );
 });
 
