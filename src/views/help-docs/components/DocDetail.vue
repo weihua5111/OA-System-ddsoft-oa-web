@@ -13,7 +13,13 @@
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { NButton, NSpin } from 'naive-ui';
-import { fileContentBlob } from '@/service/api/filemanager';
+import {
+  fileAccessRecord,
+  fileContentBlob,
+  fileFavoriteAdd,
+  fileFavoriteCheck,
+  fileFavoriteRemove
+} from '@/service/api/filemanager';
 import { fetchOfficeRoute } from '@/service/api/office/mini';
 import { formatSize } from '@/utils/format-size';
 import type { FileListItem } from '@/types/api/filemanager';
@@ -57,6 +63,10 @@ const objectUrl = ref('');
 const inlineEngine = ref<InlineEngine>('none');
 /** 最后一个内嵌引擎给出的失败原因（展示在占位卡里，避免只看到一句笼统的“不支持”） */
 const failureText = ref('');
+/** 20261115-chenweihua：当前文件的收藏状态（顶栏「记录-收藏记录」的数据来源） */
+const favorited = ref(false);
+/** 收藏/取消收藏请求进行中：禁用按钮防连点产生重复请求 */
+const favSaving = ref(false);
 /**
  * 请求序号：文件夹详情里快速点不同文件时，旧请求可能后返回。
  * 用它丢弃过期响应，避免「旧文件内容覆盖新文件」以及旧 blob 地址泄漏。
@@ -174,6 +184,7 @@ async function load(id: string) {
   releaseObjectUrl();
   file.value = null;
   inlineEngine.value = 'none';
+  favorited.value = false;
   if (!id) {
     loading.value = false;
     return;
@@ -183,6 +194,13 @@ async function load(id: string) {
     const detail = await getFileDetail(id);
     if (seq !== requestSeq) return;
     file.value = (detail ?? null) as FileListItem | null;
+    if (file.value) {
+      // 20261115-chenweihua：打开文档即上报阅读记录（记录页「阅读记录」tab 的数据来源）。
+      // 即发即忘：上报失败不影响详情展示；后端按 用户+文件 去重并刷新最近阅读时间。
+      fileAccessRecord(id).catch(() => {});
+      // 收藏状态单独查，不阻塞预览
+      loadFavoriteState(id, seq);
+    }
     // 20261114-chenweihua：Office 引擎判定不等它返回，先让内容区出结果
     decideInlineEngine(seq);
     // 只有图片值得自己拉字节：其它类型由各自的内嵌组件/统一预览取字节
@@ -195,6 +213,46 @@ async function load(id: string) {
     if (seq === requestSeq) file.value = null;
   } finally {
     if (seq === requestSeq) loading.value = false;
+  }
+}
+
+/**
+ * 20261115-chenweihua：查当前文件的收藏状态。
+ * 用单文件 check 接口而不是拉全量收藏 ID 列表；seq 守卫防止切文件后旧响应覆盖新状态。
+ * 查询失败按「未收藏」处理，不影响详情页。
+ */
+async function loadFavoriteState(id: string, seq: number) {
+  try {
+    const res = await fileFavoriteCheck(id);
+    if (seq !== requestSeq || res.error) return;
+    favorited.value = Boolean(res.data);
+  } catch {
+    // 保持未收藏态
+  }
+}
+
+/**
+ * 20261115-chenweihua：收藏 / 取消收藏。
+ * flat 封装业务失败不抛异常，必须判 res.error；成功后才翻转本地状态并提示。
+ * 请求期间用户可能已切到别的文件（seq 变化），此时服务端操作仍有效，
+ * 但不能把结果写到新文件的按钮状态上。
+ */
+async function toggleFavorite() {
+  if (!file.value || favSaving.value) return;
+  const id = String(file.value.id ?? '');
+  if (!id) return;
+  const seq = requestSeq;
+  favSaving.value = true;
+  try {
+    const res = favorited.value ? await fileFavoriteRemove(id) : await fileFavoriteAdd(id);
+    if (res.error) throw res.error;
+    if (seq !== requestSeq) return;
+    favorited.value = !favorited.value;
+    window.$message?.success(favorited.value ? '已收藏，可在顶栏「记录」中查看' : '已取消收藏');
+  } catch {
+    window.$message?.error('收藏操作失败，请稍后重试');
+  } finally {
+    if (seq === requestSeq) favSaving.value = false;
   }
 }
 
@@ -224,6 +282,18 @@ onBeforeUnmount(() => {
       <DocTypeIcon :type="iconType" :size="22" />
       <h1 class="truncate text-[16px] text-[#1f2329] font-bold">{{ file?.fileName || '文件详情' }}</h1>
       <div class="flex-1"></div>
+      <!-- 20261115-chenweihua：收藏按钮 —— 已收藏显示琥珀色「已收藏」，点击即取消 -->
+      <NButton
+        v-if="file"
+        size="small"
+        ghost
+        :type="favorited ? 'warning' : 'default'"
+        :loading="favSaving"
+        @click="toggleFavorite"
+      >
+        <SvgIcon icon="lucide:star" class="mr-1 text-[14px]" />
+        {{ favorited ? '已收藏' : '收藏' }}
+      </NButton>
       <NButton v-if="file" size="small" type="primary" ghost @click="handlePreview">在线预览</NButton>
     </div>
 

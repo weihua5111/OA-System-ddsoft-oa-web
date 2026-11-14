@@ -126,6 +126,19 @@ const customRoutes: ManualRoute[] = [
       hideInMenu: true
     }
   },
+  // 20261115-chenweihua：帮文库【我的记录】页（阅读记录/收藏记录两个 tab），顶栏「记录」按钮进入
+  {
+    name: 'help-docs_records',
+    path: '/help-docs/records',
+    component: 'layout.base$view.help-docs_records',
+    meta: {
+      standalone: true,
+      title: '帮文库记录',
+      i18nKey: 'route.help-docs_records',
+      constant: true,
+      hideInMenu: true
+    }
+  },
   // ============================================================
   // 客户服务与合作工作台（20260816-新窗口独立访问：
   //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；

@@ -630,6 +630,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   //   与 app-classify-business-type、filemanager_share_anon 同一类问题，按同一范式处理。
   'help-docs_category': () => import('@/views/help-docs/category.vue'),
   'help-docs_doc': () => import('@/views/help-docs/doc.vue'),
+  // 20261115-chenweihua：帮文库【我的记录】页（阅读记录/收藏记录），不登记这里路由会 404
+  'help-docs_records': () => import('@/views/help-docs/records.vue'),
   // 20261113-chenweihua：Teable 多维表格生产级四页（workspace 数据库列表 / base 表列表 /
   // table 记录网格 / share 分享嵌入）。view. 前缀经此解析，路由见 routes/index.ts customRoutes。
   teable_workspace: () => import('@/views/_business/teable/teable/index.vue'),

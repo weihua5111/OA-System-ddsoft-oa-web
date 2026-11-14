@@ -463,8 +463,36 @@ export const fileRecently = () => {
 };
 
 // ✅ 20260604-100%对齐：添加最近访问记录（修改路径避免冲突）
-export const fileAccessRecord = (fileId: number) => {
+// 20261115-chenweihua：fileId 放开 string —— 雪花 ID 超出 JS 安全整数，Number() 会丢精度，
+// 帮文库详情页全程按字符串传（与本文件其它接口的 number|string 口径一致）
+export const fileAccessRecord = (fileId: number | string) => {
   return request.get<any>('/admin/file_record/addFileUserRecently', { params: { fileId } });
+};
+
+/**
+ * 20261115-chenweihua：帮文库【记录-阅读记录】分页。
+ * 后端 /admin/file_record/reading：type=1 全量、按最近阅读时间倒序（读过即记录，无次数阈值），
+ * 行内带 fileId/fileName/fileType/coverUrl/updateTime 等字段。
+ */
+export const fileReadingPage = (pageNo = 1, pageSize = 28) => {
+  return request.get<{ list: Array<Record<string, any>>; total: number }>('/admin/file_record/reading', {
+    params: { pageNo, pageSize }
+  });
+};
+
+/**
+ * 20261115-chenweihua：帮文库【记录-收藏记录】分页。
+ * 复用已有 /admin/file_record/favorite（type=3、按收藏时间倒序），行结构与阅读记录一致。
+ */
+export const fileFavoritePage = (pageNo = 1, pageSize = 28) => {
+  return request.get<{ list: Array<Record<string, any>>; total: number }>('/admin/file_record/favorite', {
+    params: { pageNo, pageSize }
+  });
+};
+
+/** 20261115-chenweihua：单个文件的收藏状态（布尔），详情页收藏按钮用，避免拉全量收藏 ID 列表 */
+export const fileFavoriteCheck = (fileId: number | string) => {
+  return request.get<boolean>('/fe/file-manager/favorite/check', { params: { fileId } });
 };
 
 /**
@@ -503,12 +531,13 @@ export const fileFavorite = () => {
 
 // ✅ 20260604-100%对齐：添加收藏文件（旧系统：/admin/file_record/addFileInCollect）
 // 参数：fileId, type (type=1 表示收藏)
-export const fileFavoriteAdd = (fileId: number, type: number = 1) => {
+// 20261115-chenweihua：fileId 放开 string（雪花 ID 防精度丢失，理由同 fileAccessRecord）
+export const fileFavoriteAdd = (fileId: number | string, type: number = 1) => {
   return request.get<any>('/admin/file_record/addFileInCollect', { params: { fileId, type } });
 };
 
 // ✅ 20260604-100%对齐：从收藏移除
-export const fileFavoriteRemove = (fileId: number) => {
+export const fileFavoriteRemove = (fileId: number | string) => {
   return request.post<any>('/admin/file_record/favorite/remove', null, { params: { fileId } });
 };
 

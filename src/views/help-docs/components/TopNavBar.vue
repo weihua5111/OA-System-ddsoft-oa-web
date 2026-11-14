@@ -344,15 +344,25 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- 20261114-chenweihua：配置入口只给管理员看，普通用户顶栏右侧留空 -->
-      <button
-        v-if="isAdmin"
-        class="h-8 flex cursor-pointer items-center justify-self-end gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
-        @click="openConfig"
-      >
-        <SvgIcon icon="lucide:settings" class="text-[15px]" />
-        文库配置
-      </button>
+      <!-- 20261115-chenweihua：第三列放两个按钮：【记录】所有登录用户可见，【文库配置】保持仅管理员 -->
+      <div class="flex items-center justify-self-end gap-1">
+        <button
+          class="h-8 flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
+          @click="router.push('/help-docs/records')"
+        >
+          <SvgIcon icon="lucide:history" class="text-[15px]" />
+          记录
+        </button>
+        <!-- 20261114-chenweihua：配置入口只给管理员看 -->
+        <button
+          v-if="isAdmin"
+          class="h-8 flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
+          @click="openConfig"
+        >
+          <SvgIcon icon="lucide:settings" class="text-[15px]" />
+          文库配置
+        </button>
+      </div>
     </div>
 
     <!-- 顶部菜单：来自「文库配置→选择顶部菜单」绑定的菜单套（一级分组 + 二级文件夹，或一级即文件夹） -->
