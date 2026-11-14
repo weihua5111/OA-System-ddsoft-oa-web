@@ -1125,7 +1125,8 @@ function clearIcon(field: string) {
       <div class="config-item">
         <div class="config-item-label">自定义标签:</div>
         <div class="config-item-content">
-          <div class="checkbox-group">
+          <!-- 20261115-chenweihua：勾选框 + 下拉框保持同一行，避免下拉换行后把标签挤到中间 -->
+          <div class="checkbox-group checkbox-group--nowrap">
             <NCheckbox
               :checked="basicOptions.showCustomLabel"
               @update:checked="val => emit('update:basicOptions', { ...basicOptions, showCustomLabel: val })"
@@ -1135,7 +1136,7 @@ function clearIcon(field: string) {
             <NSelect
               placeholder="请选择"
               allow-clear
-              style="width: 200px"
+              style="width: 200px; flex-shrink: 0"
               :value="menuTypeId"
               to="body"
               :options="menuList.map(item => ({ label: item.name, value: item.id }))"
@@ -1387,7 +1388,8 @@ function clearIcon(field: string) {
 -->
       <div class="config-item">
         <div class="config-item-label">本步骤限办时间:</div>
-        <div class="config-item-content">
+        <!-- bo-inline-tip：数字框 + 单位 + 说明文字同一行显示（覆盖全局 config-tip 的整行块级布局） -->
+        <div class="config-item-content bo-inline-tip">
           <div class="input-group">
             <NInputNumber :min="0" :value="Number(limitTime)" @update:value="setLimitTime" />
             <span>小时</span>
@@ -1803,7 +1805,13 @@ function clearIcon(field: string) {
  */
 .basic-options-panel :deep(.config-item) {
   margin-bottom: 12px;
-  align-items: center;
+  /*
+   * 20261115-chenweihua：改用基线对齐（baseline）而不是 center。
+   * center 只在内容区单行时成立；一旦右侧控件换行成两行，
+   * 标签会被垂直居中到整块高度上，看起来就"沉"到第二行、与第一行输入框不在同一水平线。
+   * baseline 取的是第一行文字基线，无论内容区折几行，标签都严格与第一行控件横对齐。
+   */
+  align-items: baseline;
   /* 父级是 overflow:hidden，会把 NSelect / StepMultiSelect 的弹层裁掉 */
   overflow: visible;
 }
@@ -1814,7 +1822,7 @@ function clearIcon(field: string) {
 /*
  * 2) 标签：父级给 .config-item-label 加了 padding-top:4px，
  *    单行布局下会把文字往下推 4px，视觉上就是"标签没和右侧控件对齐"。
- *    去掉后配合 align-items:center 才真正垂直居中。
+ *    去掉后标签文字才能和右侧首行控件共用同一条基线。
  */
 .basic-options-panel :deep(.config-item-label) {
   padding-top: 0;
@@ -1864,6 +1872,22 @@ function clearIcon(field: string) {
 .basic-options-panel .config-item-inline-pair .checkbox-group {
   gap: 8px;
   flex: 0 0 auto;
+}
+
+/*
+ * 20261115-chenweihua：本步骤限办时间——数字框 + 「小时」 + 说明文字同一行。
+ * 全局 .config-tip 是 display:block + width:100%（强制说明文字独占一行），
+ * 这里覆盖成行内元素，并禁止内容区换行。
+ */
+.basic-options-panel .config-item-content.bo-inline-tip {
+  flex-wrap: nowrap;
+}
+.basic-options-panel .config-item-content.bo-inline-tip .config-tip {
+  display: inline;
+  width: auto;
+  margin-top: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 /*
