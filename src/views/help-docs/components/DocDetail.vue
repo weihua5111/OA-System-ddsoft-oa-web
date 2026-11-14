@@ -2,17 +2,30 @@
 /**
  * 20261112-chenweihua：帮文库「文件详情」内容区。
  *
- * <p>来源从 mock 文档改成文件管理器的真实文件：按 fileId 拉详情，图片直接内嵌，
- * 其余类型（含 PDF/Office）交给全站统一预览 openFilePreview。
- * 不在这里用 iframe 渲染 PDF：项目内已确认 Chromium 系 webview 缺少 PDF 插件时
- * iframe 吃 blob 地址会「不报错、不下载、一片空白」，统一预览里有 pdf.js 兜底。</p>
+ * <p>来源从 mock 文档改成文件管理器的真实文件：按 fileId 拉详情。
+ * 20261114-chenweihua：详情区不再只给一张「点在线预览」的占位卡 ——
+ * 图片、PDF、Office（docx/xlsx/pptx）都在这里直接内嵌预览；
+ * 引擎判定以后端 /fe/file/office/route 为准（与 OaEditorPage 同一口径），
+ * 内嵌引擎都不可用时才退回占位卡 + 右上角「在线预览」走全站级联链。</p>
+ *
+ * <p>PDF 不用 iframe 直接嵌文件地址：后端响应带 X-Frame-Options: DENY，
+ * 由 NativePdfView 统一处理（浏览器内建阅读器 + pdf.js 兜底）。</p>
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { NButton, NSpin } from 'naive-ui';
 import { fileContentBlob } from '@/service/api/filemanager';
+import { fetchOfficeRoute } from '@/service/api/office/mini';
 import { formatSize } from '@/utils/format-size';
 import type { FileListItem } from '@/types/api/filemanager';
 import { openFilePreview } from '@/components/file-viewer';
+import NativePdfView from '@/components/file-viewer/NativePdfView.vue';
+import OaOfficePreview from '@/components/file-viewer/OaOfficePreview.vue';
+import OnlyOfficePreview from '@/components/file-viewer/OnlyOfficePreview.vue';
+import {
+  isOnlyOfficePreviewable,
+  syncOnlyOfficeStatusFromBackend
+} from '@/components/file-viewer/onlyoffice-availability';
+import { isBrowserNativePdf } from '@/components/file-viewer/resolve-file-url';
 import { getFileDetail, toDocType } from '../doc-mapper';
 import DocTypeIcon from './DocTypeIcon.vue';
 
@@ -21,10 +34,20 @@ const props = defineProps<{
   fileId: string;
 }>();
 
+/** 详情区可用的内嵌引擎：none 表示都不可用，显示占位卡 */
+type InlineEngine = 'none' | 'oa-office' | 'onlyoffice';
+
+/** 只有这三种类型会去问 Office 引擎路由；其余类型不白问一次接口 */
+const INLINE_OFFICE_EXTS = new Set(['docx', 'xlsx', 'pptx']);
+/** 内嵌预览高度：视口减去顶栏、页面留白、详情标题条与底部信息行 */
+const INLINE_PREVIEW_HEIGHT = 'calc(100vh - 210px)';
+
 const loading = ref(false);
 const file = ref<FileListItem | null>(null);
 /** 图片内嵌预览用的 blob: 地址 */
 const objectUrl = ref('');
+/** 当前承载 Office 的引擎（随文件切换重算） */
+const inlineEngine = ref<InlineEngine>('none');
 /**
  * 请求序号：文件夹详情里快速点不同文件时，旧请求可能后返回。
  * 用它丢弃过期响应，避免「旧文件内容覆盖新文件」以及旧 blob 地址泄漏。
@@ -34,11 +57,55 @@ let requestSeq = 0;
 const fileType = computed(() => String(file.value?.fileType ?? ''));
 const isImage = computed(() => fileType.value === 'image');
 const iconType = computed(() => toDocType(fileType.value));
+const ext = computed(() => {
+  const name = file.value?.fileName ?? '';
+  const dot = name.lastIndexOf('.');
+  return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
+});
+const isPdf = computed(() => isBrowserNativePdf(file.value?.fileName ?? ''));
+const isOffice = computed(() => INLINE_OFFICE_EXTS.has(ext.value));
 
 /** 释放 blob 地址，避免反复切换文件时内存泄漏 */
 function releaseObjectUrl() {
   if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
   objectUrl.value = '';
+}
+
+/**
+ * 20261114-chenweihua：决定详情区内嵌哪个 Office 引擎。
+ *
+ * <p>判定顺序与 OaEditorPage 一致：先问后端路由（引擎选择的唯一权威），
+ * 答复 oa-office 且可用 → 直接用；否则再试 OnlyOffice（先刷引擎状态，再按
+ * view 模式确认类型归它管）。都不行就让位给占位卡，用户仍可点「在线预览」。</p>
+ *
+ * <p>路由或状态接口异常时不能卡住详情页：一律按不可用处理，交给占位卡。</p>
+ */
+async function decideInlineEngine(seq: number) {
+  inlineEngine.value = 'none';
+  if (!file.value || isImage.value || isPdf.value || !isOffice.value) return;
+  try {
+    const decision = (await fetchOfficeRoute({ fileId: String(file.value.id ?? ''), mode: 'view' })).data;
+    if (seq !== requestSeq) return;
+    if (decision?.engine === 'oa-office' && decision.available) {
+      inlineEngine.value = 'oa-office';
+      return;
+    }
+    let available = false;
+    try {
+      available = await syncOnlyOfficeStatusFromBackend();
+    } catch {
+      available = false;
+    }
+    if (seq !== requestSeq) return;
+    if (available && isOnlyOfficePreviewable(file.value.fileName ?? '')) inlineEngine.value = 'onlyoffice';
+  } catch {
+    // 接口异常保持占位卡，不影响右上角「在线预览」入口
+  }
+}
+
+/** 内嵌引擎启动失败：退回占位卡，不在详情页里反复重试同一个坏通道 */
+function handleInlineEngineError() {
+  inlineEngine.value = 'none';
 }
 
 async function load(id: string) {
@@ -47,6 +114,7 @@ async function load(id: string) {
   const seq = requestSeq;
   releaseObjectUrl();
   file.value = null;
+  inlineEngine.value = 'none';
   if (!id) {
     loading.value = false;
     return;
@@ -56,7 +124,9 @@ async function load(id: string) {
     const detail = await getFileDetail(id);
     if (seq !== requestSeq) return;
     file.value = (detail ?? null) as FileListItem | null;
-    // 只有图片值得内嵌：其它类型渲染不了，别白拉整份文件（统一预览会自己取字节）
+    // 20261114-chenweihua：Office 引擎判定不等它返回，先让内容区出结果
+    decideInlineEngine(seq);
+    // 只有图片值得自己拉字节：其它类型由各自的内嵌组件/统一预览取字节
     if (!file.value || !isImage.value) return;
     const res: any = await fileContentBlob(id);
     if (seq !== requestSeq) return;
@@ -101,12 +171,41 @@ onBeforeUnmount(() => {
     <div class="min-h-0 flex-1 overflow-y-auto rounded-lg bg-white px-6 py-6">
       <NSpin :show="loading">
         <div v-if="file" class="flex flex-col items-center gap-4">
-          <img v-if="objectUrl" :src="objectUrl" :alt="file.fileName" class="max-w-full rounded" />
+          <img v-if="isImage && objectUrl" :src="objectUrl" :alt="file.fileName" class="max-w-full rounded" />
+          <!-- PDF：统一走 NativePdfView（浏览器阅读器 + pdf.js 兜底，不被 X-Frame-Options 挡） -->
+          <NativePdfView
+            v-else-if="isPdf"
+            class="w-full"
+            :src="file.fileHref || ''"
+            :file-name="file.fileName"
+            :height="INLINE_PREVIEW_HEIGHT"
+          />
+          <!-- Office：引擎由后端路由决定，直接内嵌在详情区内，不再需要手动点预览 -->
+          <OaOfficePreview
+            v-else-if="inlineEngine === 'oa-office'"
+            :key="`oa-${file.id}`"
+            class="w-full"
+            :file-id="file.id"
+            :file-name="file.fileName"
+            mode="view"
+            :height="INLINE_PREVIEW_HEIGHT"
+            @error="handleInlineEngineError"
+          />
+          <OnlyOfficePreview
+            v-else-if="inlineEngine === 'onlyoffice'"
+            :key="`oo-${file.id}`"
+            class="w-full"
+            :file-id="file.id"
+            :file-name="file.fileName"
+            mode="view"
+            :height="INLINE_PREVIEW_HEIGHT"
+            @error="handleInlineEngineError"
+          />
           <div v-else class="max-w-[520px] w-full rounded-lg bg-[#f7f8fa] px-6 py-10 text-center">
             <DocTypeIcon :type="iconType" :size="40" class="mx-auto" />
             <div class="mt-3 text-[14px] text-[#1f2329]">{{ file.fileName }}</div>
             <div class="mt-1 text-[12px] text-[#8a8f99]">
-              {{ isImage ? '图片预览加载失败' : '点击右上角「在线预览」查看文件内容' }}
+              {{ isImage ? '图片预览加载失败' : '暂不支持内嵌预览，可点击右上角「在线预览」' }}
             </div>
           </div>
 
