@@ -637,6 +637,9 @@ const icons: Record<string, string> = {
   flex: 1;
   overflow-y: auto;
   padding: 20px;
+  /* 20261115：右侧留白单独归零——外层 page-host 已带右间距，内容区再留会双重留白，
+     卡片右缘与外框对不齐；只覆盖 right，其余三边保持上面的留白。 */
+  padding-right: 0;
 }
 
 /* 表格统一卡片化：与 dashboard.vue 的 .panel 同一套外观（表面色 + 1px 细边 + 6px 圆角） */
