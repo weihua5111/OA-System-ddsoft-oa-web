@@ -24,7 +24,7 @@ const authStore = useAuthStore();
 /**
  * 20261114-chenweihua：「文库配置」入口仅管理员可见。
  * 判定与 useAuth/hasAuth、v-auth 指令的超管口径完全一致：
- * 角色 admin / superadmin、权限通配符 *:*:*、静态路由超管，任一命中即管理员。
+ * 角色 admin / superadmin、权限通配符 *:*:*、静态路由超管，任一命中即管理员。只有用户是admin时才显示这个按钮。以外可以改为用角色控制
  */
 const isAdmin = computed(
   () =>
@@ -313,7 +313,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 bg-white">
+  <header class="sticky top-0 z-40 bg-[var(--hd-surface)]">
     <div class="grid grid-cols-[1fr_auto_1fr] mx-auto max-w-[1440px] items-center gap-4 px-6 py-3">
       <RouterLink to="/help-docs" class="flex shrink-0 items-center justify-self-start gap-2">
         <!-- 配置了 logo 就用图片，否则用「帮」字占位块（需求7：这个块就是 logo 按钮的展示） -->
@@ -324,14 +324,14 @@ onMounted(async () => {
         >
           帮
         </span>
-        <span class="text-[20px] text-[#1f2329] font-bold">{{ displayName }}</span>
+        <span class="text-[20px] text-[var(--hd-text-1)] font-bold">{{ displayName }}</span>
       </RouterLink>
 
       <div class="max-w-[800px] w-full justify-self-center">
-        <div class="h-9 flex items-center rounded-full bg-[#f2f3f5] px-4">
+        <div class="h-9 flex items-center rounded-full bg-[var(--hd-fill)] px-4">
           <input
             v-model="keyword"
-            class="flex-1 border-none bg-transparent text-[14px] outline-none placeholder:text-[#a9aeb8]"
+            class="flex-1 border-none bg-transparent text-[14px] text-[var(--hd-text-1)] outline-none placeholder:text-[var(--hd-text-4)]"
             placeholder="搜索文档、模板、合同、试题..."
             @keyup.enter="search"
           />
@@ -347,7 +347,7 @@ onMounted(async () => {
       <!-- 20261115-chenweihua：第三列放两个按钮：【记录】所有登录用户可见，【文库配置】保持仅管理员 -->
       <div class="flex items-center justify-self-end gap-1">
         <button
-          class="h-8 flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
+          class="h-8 flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[var(--hd-text-2)] transition-colors hover:bg-[var(--hd-fill)] hover:text-[#1e6fff]"
           @click="router.push('/help-docs/records')"
         >
           <SvgIcon icon="lucide:history" class="text-[15px]" />
@@ -356,7 +356,7 @@ onMounted(async () => {
         <!-- 20261114-chenweihua：配置入口只给管理员看 -->
         <button
           v-if="isAdmin"
-          class="h-8 flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
+          class="h-8 flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[var(--hd-text-2)] transition-colors hover:bg-[var(--hd-fill)] hover:text-[#1e6fff]"
           @click="openConfig"
         >
           <SvgIcon icon="lucide:settings" class="text-[15px]" />
@@ -367,7 +367,7 @@ onMounted(async () => {
 
     <!-- 顶部菜单：来自「文库配置→选择顶部菜单」绑定的菜单套（一级分组 + 二级文件夹，或一级即文件夹） -->
     <!-- 20261114-chenweihua：与上方「logo + 搜索」行之间加一条浅色分隔线，区分两个区域 -->
-    <nav v-if="categories.length" class="border-t border-[#ebedf0] bg-white">
+    <nav v-if="categories.length" class="border-t border-[var(--hd-border)] bg-[var(--hd-surface)]">
       <!--
         20261114-chenweihua：菜单行与下方正文用同一套宽度约束（max-w-[1440px] + px-6，
         与 index.vue / doc.vue 的 main 完全一致），卡片再 flex-1 均分剩余空间，
@@ -377,17 +377,19 @@ onMounted(async () => {
         <div
           v-for="category in categories"
           :key="category.folderId || category.name"
-          class="group min-w-[160px] flex-1 border border-[#ebedf0] rounded-lg bg-white px-4 py-3 transition-all duration-200 hover:border-[#b9d0ff] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:-translate-y-0.5"
+          class="group min-w-[160px] flex-1 border border-[var(--hd-border)] rounded-lg bg-[var(--hd-surface)] px-4 py-3 transition-all duration-200 hover:border-[var(--hd-nav-hover)] hover:shadow-[0_8px_24px_var(--hd-shadow)] hover:-translate-y-0.5"
           :class="category.folderId ? 'cursor-pointer' : ''"
           @click="category.folderId && openFolder({ name: category.name, folderId: category.folderId })"
         >
-          <div class="text-center text-[16px] text-[#1f2329] font-bold transition-colors group-hover:text-[#1e6fff]">
+          <div
+            class="text-center text-[16px] text-[var(--hd-text-1)] font-bold transition-colors group-hover:text-[#1e6fff]"
+          >
             {{ category.name }}
           </div>
           <!-- 一级本身就是文件夹链接时没有二级项，不渲染空网格（否则卡片底部会多出一段空白） -->
           <div
             v-if="category.subs.length"
-            class="nav-subs grid grid-cols-3 mt-1.5 gap-x-3 gap-y-1 overflow-hidden text-[12px] text-[#8a8f99] transition-all duration-200"
+            class="nav-subs grid grid-cols-3 mt-1.5 gap-x-3 gap-y-1 overflow-hidden text-[12px] text-[var(--hd-text-3)] transition-all duration-200"
             :style="subsHeightStyle(category.subs.length)"
           >
             <span
@@ -414,7 +416,7 @@ onMounted(async () => {
     >
       <div class="grid grid-cols-2 gap-x-6 gap-y-5">
         <div>
-          <div class="mb-2 text-[13px] text-[#4e5969]">选择顶部菜单</div>
+          <div class="mb-2 text-[13px] text-[var(--hd-text-2)]">选择顶部菜单</div>
           <NSelect
             :value="draft.menuTypeId"
             :options="menuTypeOptions"
@@ -425,16 +427,16 @@ onMounted(async () => {
           />
         </div>
         <div>
-          <div class="mb-2 text-[13px] text-[#4e5969]">选择常用文档</div>
+          <div class="mb-2 text-[13px] text-[var(--hd-text-2)]">选择常用文档</div>
           <!-- 常用只有一个文件夹：已选就显示成可删除的标签，未选显示添加按钮 -->
           <div class="min-h-[34px] flex flex-wrap items-center gap-2">
             <span
               v-if="draft.commonFolder?.id"
-              class="inline-flex items-center gap-1 rounded bg-[#f2f3f5] px-2 py-1 text-[12px] text-[#4e5969]"
+              class="inline-flex items-center gap-1 rounded bg-[var(--hd-fill)] px-2 py-1 text-[12px] text-[var(--hd-text-2)]"
             >
               {{ draft.commonFolder.name }}
               <button
-                class="cursor-pointer border-none bg-transparent p-0 text-[12px] text-[#8a8f99] hover:text-[#f5222d]"
+                class="cursor-pointer border-none bg-transparent p-0 text-[12px] text-[var(--hd-text-3)] hover:text-[#f5222d]"
                 @click="clearCommonFolder"
               >
                 ×
@@ -442,7 +444,7 @@ onMounted(async () => {
             </span>
             <button
               v-else
-              class="h-[26px] cursor-pointer border border-[#d0d3d9] rounded border-dashed bg-transparent px-2 text-[12px] text-[#8a8f99] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
+              class="h-[26px] cursor-pointer border border-[var(--hd-dash)] rounded border-dashed bg-transparent px-2 text-[12px] text-[var(--hd-text-3)] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
               @click="openPicker('common')"
             >
               + 选择文件夹
@@ -450,23 +452,23 @@ onMounted(async () => {
           </div>
         </div>
         <div>
-          <div class="mb-2 text-[13px] text-[#4e5969]">选择热门文档</div>
+          <div class="mb-2 text-[13px] text-[var(--hd-text-2)]">选择热门文档</div>
           <div class="min-h-[34px] flex flex-wrap items-center gap-2">
             <span
               v-for="folder in draft.hotFolders ?? []"
               :key="folder.id"
-              class="inline-flex items-center gap-1 rounded bg-[#f2f3f5] px-2 py-1 text-[12px] text-[#4e5969]"
+              class="inline-flex items-center gap-1 rounded bg-[var(--hd-fill)] px-2 py-1 text-[12px] text-[var(--hd-text-2)]"
             >
               {{ folder.name }}
               <button
-                class="cursor-pointer border-none bg-transparent p-0 text-[12px] text-[#8a8f99] hover:text-[#f5222d]"
+                class="cursor-pointer border-none bg-transparent p-0 text-[12px] text-[var(--hd-text-3)] hover:text-[#f5222d]"
                 @click="removeHotFolder(folder.id)"
               >
                 ×
               </button>
             </span>
             <button
-              class="h-[26px] cursor-pointer border border-[#d0d3d9] rounded border-dashed bg-transparent px-2 text-[12px] text-[#8a8f99] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
+              class="h-[26px] cursor-pointer border border-[var(--hd-dash)] rounded border-dashed bg-transparent px-2 text-[12px] text-[var(--hd-text-3)] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
               @click="openPicker('hot')"
             >
               + 添加文件夹
@@ -474,9 +476,9 @@ onMounted(async () => {
           </div>
         </div>
         <div>
-          <div class="mb-2 text-[13px] text-[#4e5969]">上传logo</div>
+          <div class="mb-2 text-[13px] text-[var(--hd-text-2)]">上传logo</div>
           <label
-            class="h-[34px] flex cursor-pointer items-center gap-2 border border-[#d0d3d9] rounded-md border-dashed px-3 text-[13px] text-[#8a8f99] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
+            class="h-[34px] flex cursor-pointer items-center gap-2 border border-[var(--hd-dash)] rounded-md border-dashed px-3 text-[13px] text-[var(--hd-text-3)] transition-colors hover:border-[#1e6fff] hover:text-[#1e6fff]"
           >
             <img v-if="draftLogoUrl" :src="draftLogoUrl" alt="logo" class="h-5 w-5 rounded object-cover" />
             <SvgIcon v-else icon="lucide:cloud-upload" class="text-[16px]" />
@@ -487,7 +489,7 @@ onMounted(async () => {
           </label>
         </div>
         <div class="col-span-2">
-          <div class="mb-2 text-[13px] text-[#4e5969]">文库名称</div>
+          <div class="mb-2 text-[13px] text-[var(--hd-text-2)]">文库名称</div>
           <NInput
             :value="draft.name"
             placeholder="请输入文库名称（默认：帮文库）"

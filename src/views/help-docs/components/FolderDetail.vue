@@ -56,9 +56,9 @@ const docs = computed(() => files.value.map(toDocItem));
 
 <template>
   <div class="h-full min-h-0 flex gap-3">
-    <aside class="h-full w-[220px] flex flex-col shrink-0 overflow-hidden rounded-lg bg-white">
+    <aside class="h-full w-[220px] flex flex-col shrink-0 overflow-hidden rounded-lg bg-[var(--hd-surface)]">
       <div
-        class="flex shrink-0 items-center justify-between border-b border-[#f0f1f3] px-3 py-2.5 text-[14px] text-[#1f2329] font-bold"
+        class="flex shrink-0 items-center justify-between border-b border-[var(--hd-border-light)] px-3 py-2.5 text-[14px] text-[var(--hd-text-1)] font-bold"
       >
         <span class="truncate">{{ menuName || '文件夹' }}</span>
       </div>
@@ -71,16 +71,16 @@ const docs = computed(() => files.value.map(toDocItem));
           <div
             v-for="doc in docs"
             :key="doc.id"
-            class="cursor-pointer border-b border-[#f5f6f8] px-3 py-2.5 transition-colors hover:bg-[#fafbfc]"
-            :class="String(doc.id) === selectedId ? 'bg-[#f0f7ff]' : ''"
+            class="cursor-pointer border-b border-[var(--hd-border-row)] px-3 py-2.5 transition-colors hover:bg-[var(--hd-row-hover)]"
+            :class="String(doc.id) === selectedId ? 'bg-[var(--hd-selected)]' : ''"
             @click="selectedId = String(doc.id)"
           >
             <div class="flex items-start gap-2">
               <DocTypeIcon :type="doc.type" :size="14" class="mt-0.5 shrink-0" />
-              <span class="text-ellipsis text-[12px] text-[#1f2329] leading-snug">{{ doc.title }}</span>
+              <span class="text-ellipsis text-[12px] text-[var(--hd-text-1)] leading-snug">{{ doc.title }}</span>
             </div>
           </div>
-          <div v-if="!loading && !docs.length" class="px-3 py-6 text-center text-[12px] text-[#a9aeb8]">
+          <div v-if="!loading && !docs.length" class="px-3 py-6 text-center text-[12px] text-[var(--hd-text-4)]">
             文件夹里还没有文件
           </div>
         </NSpin>
@@ -89,7 +89,10 @@ const docs = computed(() => files.value.map(toDocItem));
 
     <div class="h-full min-w-0 flex-1">
       <DocDetail v-if="selectedId" :file-id="selectedId" />
-      <div v-else class="h-full flex items-center justify-center rounded-lg bg-white text-[13px] text-[#8a8f99]">
+      <div
+        v-else
+        class="h-full flex items-center justify-center rounded-lg bg-[var(--hd-surface)] text-[13px] text-[var(--hd-text-3)]"
+      >
         请选择左侧文件查看详情
       </div>
     </div>

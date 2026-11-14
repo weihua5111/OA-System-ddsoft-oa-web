@@ -178,14 +178,14 @@ watch(activeHotId, id => {
     页面根必须自己接管滚动（h-full + overflow-y-auto），吸顶顶栏才会在滚动时贴住视口上沿。
     不要用 min-h-screen 让 document 滚动 —— 那会被 .page-host 裁掉，出现「滚不动/露空白带」。
   -->
-  <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[#f5f6f8]">
+  <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[var(--hd-bg)]">
     <TopNavBar />
     <!-- 20261115-chenweihua：内容区四周留白收紧为 12px（px-3 py-3），给文档卡片让出更多可视宽度 -->
     <main class="mx-auto max-w-[1440px] w-full flex-1 px-3 py-3">
       <!-- 常用文档：文库配置里选中的文件夹，展示其中的全部文件 -->
       <section class="mb-6">
-        <!-- 20261115-chenweihua：白底 + 8px 圆角的卡片式容器（bg-white rounded-lg），浅下边框与下方「热门文档」分区；内边距仅底部 8px（pb-2） -->
-        <div class="border-b border-[#ebedf0] rounded-lg bg-white pb-2">
+        <!-- 20261115-chenweihua：白底 + 8px 圆角的卡片式容器（bg-[var(--hd-surface)] rounded-lg），浅下边框与下方「热门文档」分区；内边距仅底部 8px（pb-2） -->
+        <div class="border-b border-[var(--hd-border)] rounded-lg bg-[var(--hd-surface)] pb-2">
           <!-- 大卡直接复用 DocCard（与热门文档同一套卡片，避免两处缩略图各写一遍而走样） -->
           <!-- 20261115-chenweihua：大卡网格四周留 12px 内边距（p-3），卡片不贴白色容器边缘 -->
           <div
@@ -200,7 +200,7 @@ watch(activeHotId, id => {
             <div
               v-for="d in commonLinks"
               :key="d.id"
-              class="hover:text-brand flex cursor-pointer items-center gap-2 text-[13px] text-[#4e5969]"
+              class="hover:text-brand flex cursor-pointer items-center gap-2 text-[13px] text-[var(--hd-text-2)]"
               @click="openDoc(d.id)"
             >
               <DocTypeIcon :type="d.type" :size="16" />
@@ -208,7 +208,7 @@ watch(activeHotId, id => {
             </div>
           </div>
 
-          <div v-if="!commonBig.length && !commonLoading" class="py-10 text-center text-[13px] text-[#8a8f99]">
+          <div v-if="!commonBig.length && !commonLoading" class="py-10 text-center text-[13px] text-[var(--hd-text-3)]">
             还没有常用文档，请在「文库配置」里选择一个文件夹
           </div>
         </div>
@@ -228,7 +228,7 @@ watch(activeHotId, id => {
         @update:page="hotPage = $event"
         @more="openActiveFolderPage"
       />
-      <div v-else class="rounded-lg bg-white py-12 text-center text-[13px] text-[#8a8f99]">
+      <div v-else class="rounded-lg bg-[var(--hd-surface)] py-12 text-center text-[13px] text-[var(--hd-text-3)]">
         还没有热门文档，请在「文库配置」里添加文件夹
       </div>
     </main>

@@ -27,21 +27,21 @@ function goDetail() {
 
 <template>
   <div
-    class="doc-card cursor-pointer border border-[#ebedf0] rounded-lg bg-white p-2.5 transition-all duration-200 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:-translate-y-0.5"
+    class="doc-card cursor-pointer border border-[var(--hd-border)] rounded-lg bg-[var(--hd-surface)] p-2.5 transition-all duration-200 hover:shadow-[0_8px_24px_var(--hd-shadow)] hover:-translate-y-0.5"
     @click="goDetail"
   >
-    <div class="relative aspect-[3/4] w-full overflow-hidden rounded bg-[#f5f6f8]">
+    <div class="relative aspect-[3/4] w-full overflow-hidden rounded bg-[var(--hd-bg)]">
       <DocThumb :kind="doc.thumb" :cover-title="doc.coverTitle" :cover-url="doc.coverUrl" />
       <span v-if="badgeText" class="absolute right-1.5 top-1.5 rounded px-1.5 py-px text-[11px]" :style="badgeColor">
         {{ badgeText }}
       </span>
     </div>
 
-    <div class="line-clamp-2 mt-2 min-h-[36px] text-[13px] text-[#1f2329] font-medium leading-snug">
+    <div class="line-clamp-2 mt-2 min-h-[36px] text-[13px] text-[var(--hd-text-1)] font-medium leading-snug">
       {{ doc.title }}
     </div>
 
-    <div v-if="premium" class="mt-1 flex items-center gap-1 text-[12px] text-[#8a8f99]">
+    <div v-if="premium" class="mt-1 flex items-center gap-1 text-[12px] text-[var(--hd-text-3)]">
       <span class="text-[#ff9500]">★</span>
       <span class="text-[#ff9500] font-medium">{{ doc.rating?.toFixed(1) }}</span>
       <span class="ml-1">共{{ doc.pages }}页</span>

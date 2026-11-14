@@ -129,12 +129,12 @@ loadTab('reading');
 </script>
 
 <template>
-  <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[#f5f6f8]">
+  <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[var(--hd-bg)]">
     <TopNavBar />
 
     <main class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
       <!-- tab 栏：下划线风格，右侧总数 + 刷新 -->
-      <div class="mb-4 flex items-center gap-6 border-b border-[#e5e6eb]">
+      <div class="mb-4 flex items-center gap-6 border-b border-[var(--hd-border)]">
         <button
           v-for="tab in TABS"
           :key="tab.key"
@@ -142,16 +142,18 @@ loadTab('reading');
           :class="
             activeTab === tab.key
               ? 'border-[#1e6fff] text-[#1e6fff] font-bold'
-              : 'border-transparent text-[#4e5969] hover:text-[#1e6fff]'
+              : 'border-transparent text-[var(--hd-text-2)] hover:text-[#1e6fff]'
           "
           @click="switchTab(tab.key)"
         >
           {{ tab.label }}
         </button>
         <div class="flex-1"></div>
-        <span v-if="state.loaded && !state.failed" class="text-[12px] text-[#8a8f99]">共 {{ state.total }} 条</span>
+        <span v-if="state.loaded && !state.failed" class="text-[12px] text-[var(--hd-text-3)]">
+          共 {{ state.total }} 条
+        </span>
         <button
-          class="mb-1.5 h-7 flex cursor-pointer items-center gap-1 rounded-full border-none bg-transparent px-2.5 text-[12px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
+          class="mb-1.5 h-7 flex cursor-pointer items-center gap-1 rounded-full border-none bg-transparent px-2.5 text-[12px] text-[var(--hd-text-2)] transition-colors hover:bg-[var(--hd-fill)] hover:text-[#1e6fff]"
           title="刷新当前列表"
           @click="refresh"
         >
@@ -168,7 +170,7 @@ loadTab('reading');
           </div>
 
           <!-- 空态 / 失败态 -->
-          <div v-else-if="!state.loading" class="py-20 text-center text-[13px] text-[#a9aeb8]">
+          <div v-else-if="!state.loading" class="py-20 text-center text-[13px] text-[var(--hd-text-4)]">
             <template v-if="state.failed">
               <div>记录加载失败</div>
               <button

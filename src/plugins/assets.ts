@@ -26,3 +26,7 @@ import '../views/_business/filemanager/filemanager/styles/theme.css';
 // 但筛选条却有 33 个各自命名的 class —— 同一个模块里翻两页像两个系统。
 // 这份令牌走全局入口，理由与上面 okr-theme.css 相同（暗色规则在 scoped 里不生效）。
 import '../views/crms/styles/crm-theme.css';
+// 20261115-chenweihua:帮文库（/help-docs 首页/分类/详情/记录页）的深/浅色令牌（--hd-*）。
+// 同样走全局入口：html.dark 覆盖规则必须在非 scoped 的全局样式里才能生效，
+// 且首屏前变量就绪，避免先浅色后深色的闪烁。详见 theme.css 头部说明。
+import '../views/help-docs/theme.css';

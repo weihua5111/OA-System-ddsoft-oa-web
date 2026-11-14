@@ -41,10 +41,10 @@ const emit = defineEmits<{
       items-end 让两部分的底边对齐到同一条分隔线上，激活页签用 -mb-px 压线形成下划线。
       20261114-chenweihua：页签行最右补回「更多」，用于跳到当前栏目的完整列表页。
     -->
-    <div class="mb-3 flex items-end gap-5 border-b border-[#ebedf0]">
+    <div class="mb-3 flex items-end gap-5 border-b border-[var(--hd-border)]">
       <div class="flex shrink-0 items-baseline gap-3 pb-2">
-        <h2 class="text-[20px] text-[#1f2329] font-bold leading-none">{{ title }}</h2>
-        <span v-if="subtitle" class="text-[13px] text-[#8a8f99]">{{ subtitle }}</span>
+        <h2 class="text-[20px] text-[var(--hd-text-1)] font-bold leading-none">{{ title }}</h2>
+        <span v-if="subtitle" class="text-[13px] text-[var(--hd-text-3)]">{{ subtitle }}</span>
       </div>
 
       <div v-if="tabs && tabs.length" class="min-w-0 flex flex-1 items-center gap-5">
@@ -54,8 +54,8 @@ const emit = defineEmits<{
           class="cursor-pointer pb-2 text-[14px] transition-colors"
           :class="
             t.value === activeTab
-              ? 'text-[#1f2329] font-bold border-b-2 border-[#1f2329] -mb-px'
-              : 'text-[#8a8f99] hover:text-[#4e5969]'
+              ? 'text-[var(--hd-text-1)] font-bold border-b-2 border-[var(--hd-text-1)] -mb-px'
+              : 'text-[var(--hd-text-3)] hover:text-[var(--hd-text-2)]'
           "
           @click="emit('update:activeTab', t.value)"
         >
@@ -67,7 +67,7 @@ const emit = defineEmits<{
       <button
         v-if="more"
         type="button"
-        class="shrink-0 cursor-pointer pb-2 text-[13px] text-[#8a8f99] transition-colors hover:text-[#1e6fff]"
+        class="shrink-0 cursor-pointer pb-2 text-[13px] text-[var(--hd-text-3)] transition-colors hover:text-[#1e6fff]"
         @click="emit('more')"
       >
         更多 ›

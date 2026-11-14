@@ -115,7 +115,7 @@ watch(
 
 <template>
   <!-- 全屏独立页：页面根接管滚动（详见 index.vue 同类注释），吸顶顶栏才会贴住视口上沿 -->
-  <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[#f5f6f8]">
+  <div class="h-full min-h-0 flex flex-col overflow-y-auto bg-[var(--hd-bg)]">
     <TopNavBar />
     <!-- 文件夹详情：左侧菜单名称 + 文件列表，右侧文件详情 -->
     <main v-if="folderId" class="mx-auto max-w-[1440px] min-h-0 w-full flex-1 overflow-hidden px-6 py-5">
@@ -124,8 +124,8 @@ watch(
     <!-- 顶栏搜索结果：真实接口数据 + 真实分页；卡片点击自带新窗口打开详情 -->
     <main v-else-if="isSearch" class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
       <div class="mb-4 flex flex-wrap items-baseline gap-3">
-        <h1 class="text-[22px] text-[#1f2329] font-bold">{{ keyword ? `搜索：${keyword}` : '综合搜索' }}</h1>
-        <span class="text-[13px] text-[#8a8f99]">共 {{ searchTotal }} 份相关文档</span>
+        <h1 class="text-[22px] text-[var(--hd-text-1)] font-bold">{{ keyword ? `搜索：${keyword}` : '综合搜索' }}</h1>
+        <span class="text-[13px] text-[var(--hd-text-3)]">共 {{ searchTotal }} 份相关文档</span>
       </div>
 
       <!-- min-h 兜住加载态高度，避免转圈时页面塌陷 -->
@@ -133,7 +133,10 @@ watch(
         <div v-if="searchDocs.length" class="grid grid-cols-2 gap-3 lg:grid-cols-7 md:grid-cols-4 sm:grid-cols-3">
           <DocCard v-for="d in searchDocs" :key="d.id" :doc="d" />
         </div>
-        <div v-else-if="!searchLoading" class="rounded-lg bg-white py-16 text-center text-[13px] text-[#8a8f99]">
+        <div
+          v-else-if="!searchLoading"
+          class="rounded-lg bg-[var(--hd-surface)] py-16 text-center text-[13px] text-[var(--hd-text-3)]"
+        >
           {{ keyword ? '没有找到匹配的文档，换个关键词试试' : '请在顶部输入关键词后搜索' }}
         </div>
       </NSpin>
@@ -150,8 +153,8 @@ watch(
     <main v-else class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-baseline gap-3">
-          <h1 class="text-[22px] text-[#1f2329] font-bold">{{ pageTitle }}</h1>
-          <span class="text-[13px] text-[#8a8f99]">共 {{ pool.length }} 份相关文档</span>
+          <h1 class="text-[22px] text-[var(--hd-text-1)] font-bold">{{ pageTitle }}</h1>
+          <span class="text-[13px] text-[var(--hd-text-3)]">共 {{ pool.length }} 份相关文档</span>
         </div>
         <div class="flex items-center gap-5">
           <div class="flex items-center gap-4">
@@ -159,13 +162,17 @@ watch(
               v-for="t in tabs"
               :key="t"
               class="cursor-pointer text-[14px] transition-colors"
-              :class="t === activeTab ? 'text-[#1e6fff] font-bold' : 'text-[#8a8f99] hover:text-[#4e5969]'"
+              :class="
+                t === activeTab ? 'text-[#1e6fff] font-bold' : 'text-[var(--hd-text-3)] hover:text-[var(--hd-text-2)]'
+              "
               @click="activeTab = t"
             >
               {{ t }}
             </span>
           </div>
-          <div class="flex items-center gap-2 border-l border-[#ebedf0] pl-4 text-[13px] text-[#8a8f99]">
+          <div
+            class="flex items-center gap-2 border-l border-[var(--hd-border)] pl-4 text-[13px] text-[var(--hd-text-3)]"
+          >
             <span>排序：</span>
             <span
               class="cursor-pointer"
@@ -194,7 +201,11 @@ watch(
           v-for="p in [1, 2, 3, 4, 5]"
           :key="p"
           class="h-8 w-8 flex items-center justify-center rounded text-[13px]"
-          :class="p === 1 ? 'bg-[#1e6fff] text-white' : 'bg-white text-[#4e5969] hover:bg-[#f0f1f3]'"
+          :class="
+            p === 1
+              ? 'bg-[#1e6fff] text-white'
+              : 'bg-[var(--hd-surface)] text-[var(--hd-text-2)] hover:bg-[var(--hd-fill)]'
+          "
         >
           {{ p }}
         </button>

@@ -16,7 +16,7 @@ const fileId = computed(() => String(route.params.id || ''));
 
 <template>
   <!-- 全屏独立页（layout.blank）：页面根锁高不滚，详情区自己滚动 -->
-  <div class="h-full min-h-0 flex flex-col overflow-hidden bg-[#f5f6f8]">
+  <div class="h-full min-h-0 flex flex-col overflow-hidden bg-[var(--hd-bg)]">
     <TopNavBar />
     <main class="mx-auto max-w-[1440px] min-h-0 w-full flex-1 overflow-hidden px-6 py-5">
       <DocDetail :file-id="fileId" />

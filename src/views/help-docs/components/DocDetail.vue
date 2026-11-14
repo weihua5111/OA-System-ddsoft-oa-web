@@ -278,9 +278,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="h-full min-h-0 flex flex-col">
-    <div class="mb-3 flex shrink-0 items-center gap-3 rounded-lg bg-white px-5 py-3">
+    <div class="mb-3 flex shrink-0 items-center gap-3 rounded-lg bg-[var(--hd-surface)] px-5 py-3">
       <DocTypeIcon :type="iconType" :size="22" />
-      <h1 class="truncate text-[16px] text-[#1f2329] font-bold">{{ file?.fileName || '文件详情' }}</h1>
+      <h1 class="truncate text-[16px] text-[var(--hd-text-1)] font-bold">{{ file?.fileName || '文件详情' }}</h1>
       <div class="flex-1"></div>
       <!-- 20261115-chenweihua：收藏按钮 —— 已收藏显示琥珀色「已收藏」，点击即取消 -->
       <NButton
@@ -301,7 +301,10 @@ onBeforeUnmount(() => {
       20261114-chenweihua：卡片自身纵向 flex 且不滚动 —— 预览区吃满剩余高度、信息行钉在底部。
       内嵌编辑器高度 100% 正好等于预览区，头尾都不会被裁到卡片外面。
     -->
-    <div class="min-h-0 flex flex-col flex-1 overflow-hidden rounded-lg bg-white" :class="fullBleed ? '' : 'px-6 py-6'">
+    <div
+      class="min-h-0 flex flex-col flex-1 overflow-hidden rounded-lg bg-[var(--hd-surface)]"
+      :class="fullBleed ? '' : 'px-6 py-6'"
+    >
       <NSpin :show="loading" class="h-full" content-class="h-full">
         <!-- 贴满模式下不留间隙，预览区上下左右都是 0 边距；信息行自己带留白 -->
         <div v-if="file" class="h-full flex flex-col" :class="fullBleed ? '' : 'gap-4'">
@@ -342,27 +345,32 @@ onBeforeUnmount(() => {
               :height="INLINE_PREVIEW_HEIGHT"
               @error="handleInlineEngineError"
             />
-            <div v-else class="mx-auto max-w-[520px] w-full rounded-lg bg-[#f7f8fa] px-6 py-10 text-center">
+            <div
+              v-else
+              class="mx-auto max-w-[520px] w-full rounded-lg bg-[var(--hd-placeholder)] px-6 py-10 text-center"
+            >
               <DocTypeIcon :type="iconType" :size="40" class="mx-auto" />
-              <div class="mt-3 text-[14px] text-[#1f2329]">{{ file.fileName }}</div>
-              <div class="mt-1 text-[12px] text-[#8a8f99]">
+              <div class="mt-3 text-[14px] text-[var(--hd-text-1)]">{{ file.fileName }}</div>
+              <div class="mt-1 text-[12px] text-[var(--hd-text-3)]">
                 {{ isImage ? '图片预览加载失败' : '暂不支持内嵌预览，可点击右上角「在线预览」' }}
               </div>
               <!-- 展示最后一个引擎给出的真实原因，避免只看到笼统的“不支持”而猜不到是环境问题 -->
-              <div v-if="!isImage && failureText" class="mt-1 text-[11px] text-[#b0b3b8]">原因：{{ failureText }}</div>
+              <div v-if="!isImage && failureText" class="mt-1 text-[11px] text-[var(--hd-text-4)]">
+                原因：{{ failureText }}
+              </div>
             </div>
           </div>
 
           <!-- 信息行固定在卡片底部，不参与预览区的高度分配 -->
           <div
-            class="flex shrink-0 flex-wrap justify-center gap-x-5 gap-y-1 text-[12px] text-[#8a8f99]"
+            class="flex shrink-0 flex-wrap justify-center gap-x-5 gap-y-1 text-[12px] text-[var(--hd-text-3)]"
             :class="fullBleed ? 'px-6 py-2' : ''"
           >
             <span>大小：{{ formatSize(file.fileSize) }}</span>
             <span>修改时间：{{ file.updateTime || file.createTime || '-' }}</span>
           </div>
         </div>
-        <div v-else-if="!loading" class="py-16 text-center text-[13px] text-[#8a8f99]">未找到该文件</div>
+        <div v-else-if="!loading" class="py-16 text-center text-[13px] text-[var(--hd-text-3)]">未找到该文件</div>
       </NSpin>
     </div>
   </div>

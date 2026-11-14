@@ -1,0 +1,70 @@
+/**
+ * 20261115-chenweihua：帮文库（help-docs）深/浅色主题色令牌。
+ *
+ * 模块内页面原先硬编码浅色（白卡、#1f2329 文字等），暗色模式下刺眼且与全站脱节。
+ * 这里把颜色收敛为语义化 CSS 变量：
+ * - :root 里的浅色值与原硬编码完全一致 → 浅色模式视觉零变化；
+ * - html.dark（全站暗色类，见 constants/app.ts 的 DARK_CLASS）下覆盖为深色值。
+ *
+ * 页面用 UnoCSS 任意值引用（如 bg-[var(--hd-surface)]），不需要 dark: 变体，
+ * 主题切换纯 CSS 生效、零 JS 开销。本文件走全局入口 plugins/assets.ts 引入
+ * （与 okr/rili/filemanager 等模块的令牌同一惯例）：html.dark 覆盖规则不能在
+ * scoped 样式里（会被编译成 html.dark[data-v-xxx] 而失效），且首屏前变量即就绪。
+ *
+ * 刻意不变的两类「内容色」：
+ * - DocThumb 的纸张白底与骨架线：模拟真实文档纸面，暗色下保持白纸效果；
+ * - DocTypeIcon 的 Word/Excel 等品牌色、品牌蓝 #1e6fff：两种模式下均可读。
+ */
+:root {
+  /* 页面背景 / 卡片封面衬底 */
+  --hd-bg: #f5f6f8;
+  /* 卡片、顶栏、侧栏等表面 */
+  --hd-surface: #ffffff;
+  /* 搜索胶囊、标签、按钮悬浮底色 */
+  --hd-fill: #f2f3f5;
+  /* 列表行悬浮底色 */
+  --hd-row-hover: #fafbfc;
+  /* 列表行选中底色 */
+  --hd-selected: #f0f7ff;
+  /* 详情占位卡底色 */
+  --hd-placeholder: #f7f8fa;
+  /* 主分隔线 / 卡片描边 */
+  --hd-border: #ebedf0;
+  /* 次级分隔线（侧栏头部） */
+  --hd-border-light: #f0f1f3;
+  /* 列表行分隔线 */
+  --hd-border-row: #f5f6f8;
+  /* 配置弹框虚线框 */
+  --hd-dash: #d0d3d9;
+  /* 顶部菜单卡片悬浮描边 */
+  --hd-nav-hover: #b9d0ff;
+  /* 一级文字（标题） */
+  --hd-text-1: #1f2329;
+  /* 二级文字（正文/按钮） */
+  --hd-text-2: #4e5969;
+  /* 三级文字（辅助说明） */
+  --hd-text-3: #8a8f99;
+  /* 四级文字（占位/空态/失败原因） */
+  --hd-text-4: #a9aeb8;
+  /* 卡片悬浮投影颜色 */
+  --hd-shadow: rgba(0, 0, 0, 0.08);
+}
+
+html.dark {
+  --hd-bg: #17181c;
+  --hd-surface: #212226;
+  --hd-fill: #2a2c31;
+  --hd-row-hover: #26282d;
+  --hd-selected: rgba(30, 111, 255, 0.16);
+  --hd-placeholder: #26282d;
+  --hd-border: #34363c;
+  --hd-border-light: #2c2e33;
+  --hd-border-row: #26282d;
+  --hd-dash: #4a4d55;
+  --hd-nav-hover: rgba(30, 111, 255, 0.55);
+  --hd-text-1: #e6e7eb;
+  --hd-text-2: #a9adb8;
+  --hd-text-3: #90959f;
+  --hd-text-4: #70757e;
+  --hd-shadow: rgba(0, 0, 0, 0.5);
+}
