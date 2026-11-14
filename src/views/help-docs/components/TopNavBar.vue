@@ -338,7 +338,8 @@ onMounted(async () => {
     </div>
 
     <!-- 顶部菜单：来自「文库配置→选择顶部菜单」绑定的菜单套（一级分组 + 二级文件夹，或一级即文件夹） -->
-    <nav v-if="categories.length" class="bg-white">
+    <!-- 20261114-chenweihua：与上方「logo + 搜索」行之间加一条浅色分隔线，区分两个区域 -->
+    <nav v-if="categories.length" class="border-t border-[#ebedf0] bg-white">
       <!--
         20261114-chenweihua：菜单行与下方正文用同一套宽度约束（max-w-[1440px] + px-6，
         与 index.vue / doc.vue 的 main 完全一致），卡片再 flex-1 均分剩余空间，
