@@ -5326,7 +5326,8 @@ function setFormSource() {
 
 <style scoped>
 .form-management-panel {
-  padding: 0 8px 16px;
+  /* 20261115-chenweihua：左右内边距归零，内容与上方 tab 内容区左右对齐 */
+  padding: 0 0 16px;
 }
 
 /*
