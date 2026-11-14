@@ -1149,12 +1149,13 @@ defineExpose({ show });
 </script>
 
 <template>
+  <!-- 20261114-chenweihua：弹框宽度改为 auto，不再固定 1160px，随内容与视口自适应 -->
   <NModal
     v-model:show="visible"
     preset="card"
     :bordered="false"
     :z-index="props.zIndex"
-    style="width: 1160px; max-width: 95vw; --n-border-radius: 12px"
+    style="width: auto; max-width: 95vw; --n-border-radius: 12px"
     :mask-closable="false"
     :close-on-esc="false"
     :on-after-enter="handleDialogOpened"
@@ -1634,6 +1635,12 @@ html.dark .group-selected-list {
   padding-top: 5px;
   border-radius: 12px;
   border: 1px solid var(--us-panel-line);
+}
+
+/* 20261114-chenweihua：组织 / 分组树固定 250px 宽，底部补 5px 内边距，避免最后一项贴边 */
+.tree-scroll {
+  width: 250px;
+  padding-bottom: 5px;
 }
 
 .contacts {
