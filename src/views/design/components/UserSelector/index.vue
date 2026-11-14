@@ -1637,9 +1637,9 @@ html.dark .group-selected-list {
   border: 1px solid var(--us-panel-line);
 }
 
-/* 20261114-chenweihua：组织 / 分组树固定 250px 宽，底部补 5px 内边距，避免最后一项贴边 */
+/* 20261114-chenweihua：组织 / 分组树宽度随栅格自适应，底部补 5px 内边距，避免最后一项贴边 */
 .tree-scroll {
-  width: 250px;
+  width: auto;
   padding-bottom: 5px;
 }
 
