@@ -1060,60 +1060,63 @@ function clearIcon(field: string) {
         单列后内容区宽度约 700~900px，除「显示功能」这种 11 个复选框的长列表外，
         每一行都能完整放在一条水平线上。
       -->
-      <!-- 意见框自定义 -->
-      <div class="config-item">
-        <div class="config-item-label">意见框自定义:</div>
-        <div class="config-item-content">
-          <div class="input-group">
-            <NInput
-              style="width: 160px"
-              placeholder="输入自定义名称"
-              :value="opinionConfig.customOpinionName"
-              @update:value="val => onOpinionFieldChangeFromPanel('customOpinionName', val)"
-            />
-            <NInput
-              style="width: 160px"
-              placeholder="提示文字"
-              :value="opinionConfig.opinionTip"
-              @update:value="val => onOpinionFieldChangeFromPanel('opinionTip', val)"
-            />
+      <!-- 20261115-chenweihua：「意见框自定义」与「显示选项」合并为同一行，空间不足时自动换行 -->
+      <div class="config-item-inline-pair">
+        <!-- 意见框自定义 -->
+        <div class="config-item">
+          <div class="config-item-label">意见框自定义:</div>
+          <div class="config-item-content">
+            <div class="input-group">
+              <NInput
+                style="width: 160px"
+                placeholder="输入自定义名称"
+                :value="opinionConfig.customOpinionName"
+                @update:value="val => onOpinionFieldChangeFromPanel('customOpinionName', val)"
+              />
+              <NInput
+                style="width: 160px"
+                placeholder="提示文字"
+                :value="opinionConfig.opinionTip"
+                @update:value="val => onOpinionFieldChangeFromPanel('opinionTip', val)"
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- 显示选项 -->
-      <div class="config-item">
-        <div class="config-item-label">显示选项:</div>
-        <div class="config-item-content">
-          <!--
+        <!-- 显示选项 -->
+        <div class="config-item">
+          <div class="config-item-label">显示选项:</div>
+          <div class="config-item-content">
+            <!--
                 三个 checkbox + 评价器名称 NInput 同一行显示，不要换行。
                 NInput 宽度缩到 140px，配合 checkbox-group--nowrap 的 flex 行内布局。
               -->
-          <div class="checkbox-group checkbox-group--nowrap">
-            <NCheckbox
-              :checked="basicOptions.showQuick"
-              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showQuick: val })"
-            >
-              显示快捷意见
-            </NCheckbox>
-            <NCheckbox
-              :checked="basicOptions.showAgree"
-              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAgree: val })"
-            >
-              显示同意不同意
-            </NCheckbox>
-            <NCheckbox
-              :checked="basicOptions.showEvaluate"
-              @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEvaluate: val })"
-            >
-              显示评价器
-            </NCheckbox>
-            <NInput
-              style="width: 140px; flex-shrink: 0"
-              placeholder="评价器名称"
-              :value="opinionConfig.evaluateName"
-              @update:value="val => onOpinionFieldChangeFromPanel('evaluateName', val)"
-            />
+            <div class="checkbox-group checkbox-group--nowrap">
+              <NCheckbox
+                :checked="basicOptions.showQuick"
+                @update:checked="val => emit('update:basicOptions', { ...basicOptions, showQuick: val })"
+              >
+                显示快捷意见
+              </NCheckbox>
+              <NCheckbox
+                :checked="basicOptions.showAgree"
+                @update:checked="val => emit('update:basicOptions', { ...basicOptions, showAgree: val })"
+              >
+                显示同意不同意
+              </NCheckbox>
+              <NCheckbox
+                :checked="basicOptions.showEvaluate"
+                @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEvaluate: val })"
+              >
+                显示评价器
+              </NCheckbox>
+              <NInput
+                style="width: 140px; flex-shrink: 0"
+                placeholder="评价器名称"
+                :value="opinionConfig.evaluateName"
+                @update:value="val => onOpinionFieldChangeFromPanel('evaluateName', val)"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -1827,6 +1830,30 @@ function clearIcon(field: string) {
   align-items: center;
   gap: 12px;
   overflow: visible;
+}
+
+/*
+ * 20261115-chenweihua：「意见框自定义」+「显示选项」合并到同一行。
+ * 两个 .config-item 原本都是 width:100% 独占一行，这里只在这个并排行容器内
+ * 改成按内容自适应宽度；容器允许换行，窗口变窄时自动退回上下两行，不会挤压控件。
+ */
+.basic-options-panel .config-item-inline-pair {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.basic-options-panel .config-item-inline-pair > .config-item {
+  width: auto;
+  flex: 0 1 auto;
+  margin-bottom: 0;
+}
+/* 并排时标签不再固定 180px，改为按文字自适应，把宽度让给右侧控件 */
+.basic-options-panel .config-item-inline-pair > .config-item > .config-item-label {
+  width: auto;
+  flex-shrink: 0;
+  margin-right: 12px;
 }
 
 /*
