@@ -87,21 +87,46 @@ interface FilePreviewState {
   onSaveMindMapAs: ((blob: Blob) => void | Promise<void>) | null;
 }
 
-const state = reactive<FilePreviewState>({
-  show: false,
-  fileName: 'file',
-  fileHref: '',
-  viewerUrl: '',
-  fileId: null,
-  title: '文件预览',
-  fileSize: null,
-  skipOnline: false,
-  skipReason: '',
-  mode: 'view',
-  engineHint: null,
-  onSaveMindMap: null,
-  onSaveMindMapAs: null
-});
+/**
+ * 20261114-chenweihua：预览状态必须是<b>整页唯一</b>的，不能只做成模块单例。
+ *
+ * <p>踩过的坑：Vite 热更新会重新执行本模块，产生第二份 `state` ——
+ * 业务页面（刚被 HMR 重新求值的 import 链）往新 state 写 `show=true`，
+ * 而早已挂载的 FilePreviewHost 还绑着旧 state，没人渲染
+ * ⇒ 表现正是「点文件没反应，刷新整个浏览器又好了」。</p>
+ *
+ * <p>把状态挂到 window 上：无论模块被求值几次，拿到的都是同一个 reactive 对象；
+ * 生产环境行为不变（本来也只执行一次）。</p>
+ */
+const PREVIEW_STATE_KEY = '__oaFilePreviewState';
+
+function createPreviewState(): FilePreviewState {
+  return reactive<FilePreviewState>({
+    show: false,
+    fileName: 'file',
+    fileHref: '',
+    viewerUrl: '',
+    fileId: null,
+    title: '文件预览',
+    fileSize: null,
+    skipOnline: false,
+    skipReason: '',
+    mode: 'view',
+    engineHint: null,
+    onSaveMindMap: null,
+    onSaveMindMapAs: null
+  });
+}
+
+function getSharedPreviewState(): FilePreviewState {
+  if (typeof window === 'undefined') return createPreviewState();
+  const win = window as unknown as Record<string, unknown>;
+  if (!win[PREVIEW_STATE_KEY]) win[PREVIEW_STATE_KEY] = createPreviewState();
+  return win[PREVIEW_STATE_KEY] as FilePreviewState;
+}
+
+/** 全站唯一预览状态（跨 HMR 模块实例共享） */
+const state = getSharedPreviewState();
 
 function pickRawHref(opts: OpenFilePreviewOptions): string {
   return String(opts.fileHref || opts.url || opts.fileUrl || opts.path || '').trim();

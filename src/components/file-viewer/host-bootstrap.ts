@@ -13,7 +13,7 @@
  * 由路由白名单 / 用户意图 / 空闲兜底三条通道来放行。
  */
 
-import { ref } from 'vue';
+import { type Ref, ref } from 'vue';
 
 /**
  * 会出现文件列表或附件的路由前缀白名单。
@@ -49,14 +49,35 @@ export function isPreviewLikelyNeededAt(path: string = window.location.pathname)
   return PREVIEW_ROUTE_PREFIXES.some(prefix => path === prefix || path.startsWith(`${prefix}/`));
 }
 
-/** 宿主是否已请求加载（App.vue 据此决定要不要渲染异步组件） */
-const requested = ref(false);
+/**
+ * 20261114-chenweihua：宿主管家的全部可变状态都放到 window 上，与模块实例解耦。
+ *
+ * <p>只修 `requested` 还不够：`mounted`、`readyPromise` 同样是模块级变量，
+ * 热更新换了实例后，新实例以为宿主没挂载 —— 既会走 8 秒等待再误报「加载失败」，
+ * 也让「宿主是否已在渲染」这件事在两个实例间各说各话。统一挂到 window 后，
+ * 任何实例读到的都是同一份事实。</p>
+ */
+const HOST_STATE_KEY = '__oaPreviewHostBootstrap';
 
-/** 宿主实例是否已完成挂载 —— 只有挂载后 openFilePreview 改的 state 才有人渲染 */
-let mounted = false;
+interface PreviewHostBootstrap {
+  /** 供 App.vue 模板 v-if 的响应式开关 */
+  requested: Ref<boolean>;
+  /** 宿主实例是否已完成挂载 */
+  mounted: boolean;
+  readyPromise: Promise<void> | null;
+  notifyReady: (() => void) | null;
+}
 
-let readyPromise: Promise<void> | null = null;
-let notifyReady: (() => void) | null = null;
+function getBootstrap(): PreviewHostBootstrap {
+  if (typeof window === 'undefined') {
+    return { requested: ref(false), mounted: false, readyPromise: null, notifyReady: null };
+  }
+  const win = window as unknown as Record<string, unknown>;
+  if (!win[HOST_STATE_KEY]) {
+    win[HOST_STATE_KEY] = { requested: ref(false), mounted: false, readyPromise: null, notifyReady: null };
+  }
+  return win[HOST_STATE_KEY] as PreviewHostBootstrap;
+}
 
 /**
  * 宿主挂载的外部触发器（挂在 window 上）。
@@ -76,13 +97,13 @@ export function unregisterFilePreviewHostLauncher(): void {
   delete (window as unknown as Record<string, unknown>)[LAUNCHER_KEY];
 }
 
-/** 供 App.vue 模板做 v-if 的响应式开关 */
-export function useFilePreviewHostRequested(): typeof requested {
-  return requested;
+/** 供 App.vue 模板做 v-if 的响应式开关（跨 HMR 模块实例共享同一个 ref） */
+export function useFilePreviewHostRequested(): Ref<boolean> {
+  return getBootstrap().requested;
 }
 
 export function isFilePreviewHostMounted(): boolean {
-  return mounted;
+  return getBootstrap().mounted;
 }
 
 /**
@@ -90,20 +111,22 @@ export function isFilePreviewHostMounted(): boolean {
  * 调用方：路由白名单命中、悬停/点击可预览目标、登录后空闲兜底。
  */
 export function requestFilePreviewHost(): void {
-  requested.value = true;
+  const bs = getBootstrap();
+  bs.requested.value = true;
   const launch = (window as unknown as Record<string, unknown>)[LAUNCHER_KEY];
   if (typeof launch === 'function') launch();
-  if (!readyPromise) {
-    readyPromise = new Promise<void>(resolve => {
-      notifyReady = resolve;
+  if (!bs.readyPromise) {
+    bs.readyPromise = new Promise<void>(resolve => {
+      bs.notifyReady = resolve;
     });
   }
 }
 
 /** 由 FilePreviewHost 自身 onMounted 回调，唤醒正在等待的紧急通道 */
 export function markFilePreviewHostMounted(): void {
-  mounted = true;
-  notifyReady?.();
+  const bs = getBootstrap();
+  bs.mounted = true;
+  bs.notifyReady?.();
 }
 
 /**
@@ -114,9 +137,9 @@ export function markFilePreviewHostMounted(): void {
  * 至少行为可预期。等待期间用户最多多等一个 chunk 的下载时间。
  */
 export function waitForFilePreviewHost(timeoutMs = 8000): Promise<void> {
-  if (mounted) return Promise.resolve();
+  if (getBootstrap().mounted) return Promise.resolve();
   requestFilePreviewHost();
-  const ready = readyPromise ?? Promise.resolve();
+  const ready = getBootstrap().readyPromise ?? Promise.resolve();
   return new Promise<void>(resolve => {
     let settled = false;
     const finish = () => {
@@ -131,8 +154,9 @@ export function waitForFilePreviewHost(timeoutMs = 8000): Promise<void> {
 
 /** 仅供单测重置模块级状态（沿用 prefs.ts 的 resetXxxForTest 套路） */
 export function resetFilePreviewHostBootstrapForTest(): void {
-  requested.value = false;
-  mounted = false;
-  readyPromise = null;
-  notifyReady = null;
+  const bs = getBootstrap();
+  bs.requested.value = false;
+  bs.mounted = false;
+  bs.readyPromise = null;
+  bs.notifyReady = null;
 }
