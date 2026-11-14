@@ -1653,7 +1653,8 @@ html.dark .group-selected-list {
   width: 35px;
   height: 35px;
   border-radius: 50%;
-  margin: 5px 5px 0 5px;
+  /* 20261114-chenweihua：去掉顶部 5px 偏移，头像在行内垂直居中，与姓名处于同一水平线 */
+  margin: 0 5px;
   object-fit: cover;
   background: transparent;
   flex: 0 0 35px;
@@ -1661,7 +1662,7 @@ html.dark .group-selected-list {
 
 .contacts-details {
   line-height: 20px;
-  margin-top: 8px;
+  /* 20261114-chenweihua：去掉原有的 8px 上偏移，姓名不再相对头像下沉 */
   display: flex;
   flex-direction: column;
 }
@@ -1670,7 +1671,6 @@ html.dark .group-selected-list {
   font-size: 12px;
   display: inline-block;
   color: var(--us-text);
-  margin-top: 4px;
 }
 
 .contacts-details span {
