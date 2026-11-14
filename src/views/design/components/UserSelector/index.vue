@@ -1929,6 +1929,8 @@ html.dark .group-selected-list {
   margin-top: auto;
   border-top: 1px solid var(--us-line-soft);
   background: var(--us-panel);
+  /* 20261114-chenweihua：底部操作栏圆角与外层面板保持一致 */
+  border-radius: 12px;
   flex: 0 0 auto;
   display: flex;
   justify-content: center;
