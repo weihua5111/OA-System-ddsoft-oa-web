@@ -183,9 +183,8 @@ watch(activeHotId, id => {
     <main class="mx-auto max-w-[1440px] w-full flex-1 px-6 py-5">
       <!-- 常用文档：文库配置里选中的文件夹，展示其中的全部文件 -->
       <section class="mb-6">
-        <!-- 20261114-chenweihua：底色跟随 main（不再单独上色），用一条浅下边框与下方「热门文档」分区 -->
-        <!-- 20261115-chenweihua：内边距改为仅底部 8px（pb-2），上/左/右为 0，卡片与 main 的左右留白对齐 -->
-        <div class="border-b border-[#ebedf0] pb-2">
+        <!-- 20261115-chenweihua：白底 + 8px 圆角的卡片式容器（bg-white rounded-lg），浅下边框与下方「热门文档」分区；内边距仅底部 8px（pb-2） -->
+        <div class="border-b border-[#ebedf0] rounded-lg bg-white pb-2">
           <!-- 大卡直接复用 DocCard（与热门文档同一套卡片，避免两处缩略图各写一遍而走样） -->
           <div v-if="commonBig.length" class="grid grid-cols-2 mb-5 gap-3 lg:grid-cols-7 md:grid-cols-4 sm:grid-cols-3">
             <DocCard v-for="d in commonBig" :key="d.id" :doc="d" />
