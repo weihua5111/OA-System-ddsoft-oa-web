@@ -1605,7 +1605,8 @@ function clearIcon(field: string) {
     <NCard title="办理意见耗时效率功能设置" class="config-group-card">
       <div class="config-item">
         <div class="config-item-label">启用效率评价:</div>
-        <div class="config-item-content">
+        <!-- bo-inline-tip：勾选框与说明文字同一行显示（覆盖全局 config-tip 的整行块级布局） -->
+        <div class="config-item-content bo-inline-tip">
           <NCheckbox
             :checked="basicOptions.showEvaluate"
             @update:checked="val => emit('update:basicOptions', { ...basicOptions, showEvaluate: val })"
