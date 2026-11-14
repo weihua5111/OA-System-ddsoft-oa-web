@@ -376,9 +376,8 @@ watch(
   width: 100%;
   display: flex;
   /*
-    20261114-chenweihua：必须是 stretch，不能是 center。
-    容器带 min-height: 400px，视口较矮（例如开了 devtools）时容器会高于本包裹层，
-    center 会把它垂直居中 —— 顶部被顶到包裹层外面，被 overflow:hidden 裁掉，
+    20261114-chenweihua：必须是 stretch，不能是 center ——
+    center 在容器高于包裹层时会把它垂直居中，顶部被顶到包裹层外面、被 overflow:hidden 裁掉，
     表现出来就是「编辑器最上面跑到 div 上面去了」。
   */
   align-items: stretch;
@@ -391,8 +390,12 @@ watch(
   /* iframe 是 DS 运行时插进来的，靠这一层做定位上下文，保证它从容器左上角开始铺满 */
   position: relative;
   width: 100%;
+  /*
+    20261114-chenweihua：不能再兜 min-height。外层高度由调用方给定（详情页是 flex 分出来的剩余空间），
+    这里一旦兜 400px，窗口矮时容器就比外层高，多出的部分被 overflow:hidden 裁掉，
+    看起来就是「编辑器跑出卡片」。100% 保证它与外层永远一样高。
+  */
   height: 100%;
-  min-height: 400px;
 }
 
 /*

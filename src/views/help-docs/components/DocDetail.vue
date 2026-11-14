@@ -39,8 +39,15 @@ type InlineEngine = 'none' | 'oa-office' | 'onlyoffice';
 
 /** 只有这三种类型会去问 Office 引擎路由；其余类型不白问一次接口 */
 const INLINE_OFFICE_EXTS = new Set(['docx', 'xlsx', 'pptx']);
-/** 内嵌预览高度：视口减去顶栏、页面留白、详情标题条与底部信息行 */
-const INLINE_PREVIEW_HEIGHT = 'calc(100vh - 210px)';
+/**
+ * 20261114-chenweihua：内嵌预览高度改为「吃满内容卡片减去底部信息行」的剩余空间。
+ *
+ * <p>原来用视口算式 calc(100vh - 210px)：算式里的顶栏、页面留白、标题条只要有一处对不上
+ * （缩放、devtools 占位、窗口变矮），预览就会比卡片可用空间高出一截，卡片被迫出内层滚动条，
+ * 编辑器的头/尾就被裁到卡片外面。现在高度交给 flex 分配（预览区 flex-1 + 信息行 shrink-0），
+ * 任何视口下编辑器都完整落在白色卡片里。</p>
+ */
+const INLINE_PREVIEW_HEIGHT = '100%';
 
 const loading = ref(false);
 const file = ref<FileListItem | null>(null);
@@ -213,50 +220,63 @@ onBeforeUnmount(() => {
       <NButton v-if="file" size="small" type="primary" ghost @click="handlePreview">在线预览</NButton>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto rounded-lg bg-white px-6 py-6">
-      <NSpin :show="loading">
-        <div v-if="file" class="flex flex-col items-center gap-4">
-          <img v-if="isImage && objectUrl" :src="objectUrl" :alt="file.fileName" class="max-w-full rounded" />
-          <!-- PDF：统一走 NativePdfView（浏览器阅读器 + pdf.js 兜底，不被 X-Frame-Options 挡） -->
-          <NativePdfView
-            v-else-if="isPdf"
-            class="w-full"
-            :src="file.fileHref || ''"
-            :file-name="file.fileName"
-            :height="INLINE_PREVIEW_HEIGHT"
-          />
-          <!-- Office：引擎由后端路由决定，直接内嵌在详情区内，不再需要手动点预览 -->
-          <OaOfficePreview
-            v-else-if="inlineEngine === 'oa-office'"
-            :key="`oa-${file.id}`"
-            class="w-full"
-            :file-id="file.id"
-            :file-name="file.fileName"
-            mode="view"
-            :height="INLINE_PREVIEW_HEIGHT"
-            @error="handleInlineEngineError"
-          />
-          <OnlyOfficePreview
-            v-else-if="inlineEngine === 'onlyoffice'"
-            :key="`oo-${file.id}`"
-            class="w-full"
-            :file-id="file.id"
-            :file-name="file.fileName"
-            mode="view"
-            :height="INLINE_PREVIEW_HEIGHT"
-            @error="handleInlineEngineError"
-          />
-          <div v-else class="max-w-[520px] w-full rounded-lg bg-[#f7f8fa] px-6 py-10 text-center">
-            <DocTypeIcon :type="iconType" :size="40" class="mx-auto" />
-            <div class="mt-3 text-[14px] text-[#1f2329]">{{ file.fileName }}</div>
-            <div class="mt-1 text-[12px] text-[#8a8f99]">
-              {{ isImage ? '图片预览加载失败' : '暂不支持内嵌预览，可点击右上角「在线预览」' }}
+    <!--
+      20261114-chenweihua：卡片自身纵向 flex 且不滚动 —— 预览区吃满剩余高度、信息行钉在底部。
+      内嵌编辑器高度 100% 正好等于预览区，头尾都不会被裁到卡片外面。
+    -->
+    <div class="min-h-0 flex flex-col flex-1 overflow-hidden rounded-lg bg-white px-6 py-6">
+      <NSpin :show="loading" class="h-full" content-class="h-full">
+        <div v-if="file" class="h-full flex flex-col gap-4">
+          <!-- 预览区：图片/占位卡可能比区域高，滚动条出在这一层；引擎组件内部自带滚动，不会撑高这里 -->
+          <div class="min-h-0 w-full flex-1 overflow-y-auto">
+            <img
+              v-if="isImage && objectUrl"
+              :src="objectUrl"
+              :alt="file.fileName"
+              class="mx-auto block max-w-full rounded"
+            />
+            <!-- PDF：统一走 NativePdfView（浏览器阅读器 + pdf.js 兜底，不被 X-Frame-Options 挡） -->
+            <NativePdfView
+              v-else-if="isPdf"
+              class="w-full"
+              :src="file.fileHref || ''"
+              :file-name="file.fileName"
+              :height="INLINE_PREVIEW_HEIGHT"
+            />
+            <!-- Office：引擎由后端路由决定，直接内嵌在详情区内，不再需要手动点预览 -->
+            <OaOfficePreview
+              v-else-if="inlineEngine === 'oa-office'"
+              :key="`oa-${file.id}`"
+              class="w-full"
+              :file-id="file.id"
+              :file-name="file.fileName"
+              mode="view"
+              :height="INLINE_PREVIEW_HEIGHT"
+              @error="handleInlineEngineError"
+            />
+            <OnlyOfficePreview
+              v-else-if="inlineEngine === 'onlyoffice'"
+              :key="`oo-${file.id}`"
+              class="w-full"
+              :file-id="file.id"
+              :file-name="file.fileName"
+              mode="view"
+              :height="INLINE_PREVIEW_HEIGHT"
+              @error="handleInlineEngineError"
+            />
+            <div v-else class="mx-auto max-w-[520px] w-full rounded-lg bg-[#f7f8fa] px-6 py-10 text-center">
+              <DocTypeIcon :type="iconType" :size="40" class="mx-auto" />
+              <div class="mt-3 text-[14px] text-[#1f2329]">{{ file.fileName }}</div>
+              <div class="mt-1 text-[12px] text-[#8a8f99]">
+                {{ isImage ? '图片预览加载失败' : '暂不支持内嵌预览，可点击右上角「在线预览」' }}
+              </div>
+              <!-- 展示最后一个引擎给出的真实原因，避免只看到笼统的“不支持”而猜不到是环境问题 -->
+              <div v-if="!isImage && failureText" class="mt-1 text-[11px] text-[#b0b3b8]">原因：{{ failureText }}</div>
             </div>
-            <!-- 展示最后一个引擎给出的真实原因，避免只看到笼统的“不支持”而猜不到是环境问题 -->
-            <div v-if="!isImage && failureText" class="mt-1 text-[11px] text-[#b0b3b8]">原因：{{ failureText }}</div>
           </div>
 
-          <div class="flex flex-wrap justify-center gap-x-5 gap-y-1 text-[12px] text-[#8a8f99]">
+          <!-- 信息行固定在卡片底部，不参与预览区的高度分配 -->
+          <div class="flex shrink-0 flex-wrap justify-center gap-x-5 gap-y-1 text-[12px] text-[#8a8f99]">
             <span>大小：{{ formatSize(file.fileSize) }}</span>
             <span>修改时间：{{ file.updateTime || file.createTime || '-' }}</span>
           </div>
