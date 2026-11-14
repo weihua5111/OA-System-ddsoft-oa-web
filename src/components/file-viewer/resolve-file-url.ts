@@ -287,6 +287,26 @@ export function isFileViewerEnabled(): boolean {
   return flag !== 'N' && flag !== 'false';
 }
 
+/**
+ * 20261114-chenweihua：思维导图（脑图）文件判断。
+ *
+ * <p>这类文件交给独立的 MindMapPreview 引擎（simple-mind-map 内核）渲染，
+ * 不走 OnlyOffice / Flyfish / kk 任何一条 office 通道。</p>
+ *
+ * <p>支持：.xmind（XMind 原生，zip 包）、.smm（simple-mind-map 官方应用的保存格式）、
+ * .mind / .mind.json（simple-mind-map 原生导出）、.mm（FreeMind）。.mind.json 是双扩展名，单独判尾。</p>
+ */
+const MINDMAP_EXTS = new Set(['.xmind', '.smm', '.mind', '.mm']);
+
+export function isMindMapFile(fileName: string | undefined | null): boolean {
+  if (!fileName) return false;
+  const name = String(fileName).toLowerCase();
+  if (name.endsWith('.mind.json')) return true;
+  const idx = name.lastIndexOf('.');
+  if (idx < 0) return false;
+  return MINDMAP_EXTS.has(name.slice(idx));
+}
+
 /** 从路径推断文件名 */
 export function fileNameFromPath(path: string | undefined | null): string {
   if (!path) return '';

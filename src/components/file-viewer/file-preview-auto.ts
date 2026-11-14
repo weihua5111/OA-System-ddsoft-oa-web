@@ -15,7 +15,7 @@ import { isFileTooLargeForOnlinePreview } from './preview-limits';
  */
 
 const AUTO_PREVIEW_EXT_RE =
-  /\.(pdf|docx?|xlsx?|pptx?|csv|txt|md|rtf|odt|ods|odp|wps|et|dps|pages|numbers|key|jpe?g|png|gif|bmp|webp|svg)$/i;
+  /\.(pdf|docx?|xlsx?|pptx?|csv|txt|md|rtf|odt|ods|odp|wps|et|dps|pages|numbers|key|jpe?g|png|gif|bmp|webp|svg|xmind|smm|mind|mm)$/i;
 
 const DANGEROUS_EXT_RE = /\.(exe|msi|bat|cmd|ps1|sh|dll|vbs|jar|apk|com|scr)$/i;
 

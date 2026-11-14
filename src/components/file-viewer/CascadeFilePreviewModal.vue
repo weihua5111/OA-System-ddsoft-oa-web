@@ -40,6 +40,7 @@ import {
   hasBrowserPdfViewer,
   isBrowserNativePdf,
   isFlyfishPreviewable,
+  isMindMapFile,
   isOpenFileViewerEnabled,
   isOpenFileViewerPreviewable
 } from './resolve-file-url';
@@ -99,6 +100,10 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'update:show', value: boolean): void;
   (e: 'download'): void;
+  /** 20261114-chenweihua：脑图编辑保存，blob 为与原文件同格式的字节 */
+  (e: 'save-mindmap', blob: Blob): void;
+  /** 20261114-chenweihua：脑图另存为副本 */
+  (e: 'save-mindmap-as', blob: Blob): void;
 }>();
 
 const AsyncEngineLoading = {
@@ -155,6 +160,19 @@ const MiniOfficePreview = defineAsyncComponent({
   delay: 40
 });
 
+/**
+ * 20261114-chenweihua：思维导图（.xmind / .mind）纯前端渲染通道。
+ *
+ * <p>用异步组件：simple-mind-map 内核（svg.js + jszip）体积不小，
+ * 只有真打开脑图文件时才下载这段 chunk；组件内部还会二次动态 import 内核本体，
+ * 首屏与其它文件预览零负担。</p>
+ */
+const MindMapPreview = defineAsyncComponent({
+  loader: () => import('./MindMapPreview.vue'),
+  loadingComponent: AsyncEngineLoading,
+  delay: 40
+});
+
 defineOptions({ name: 'CascadeFilePreviewModal' });
 
 const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg']);
@@ -164,6 +182,8 @@ const flyfishFailed = ref(false);
 const openFileViewerFailed = ref(false);
 /** 20261025-chenweihua：OnlyOffice 通道失败标记 */
 const onlyOfficeFailed = ref(false);
+/** 20261114-chenweihua：思维导图通道失败标记，置位后回落级联链 */
+const mindMapFailed = ref(false);
 const engineReady = ref(false);
 /** 后端/前端判定过大或 download-only */
 const downloadOnly = ref(false);
@@ -227,6 +247,8 @@ const canRename = computed(() => {
 });
 
 const isImage = computed(() => IMAGE_EXTS.has(ext.value));
+/** 20261114-chenweihua：当前文件是不是思维导图（.xmind / .mind / .mm） */
+const isMindMap = computed(() => isMindMapFile(displayName.value));
 /** 当前文件是否归双引擎（mini-office 侧）管辖的类型 —— 决定要不要发路由查询 */
 const isOfficeType = computed(() => MINI_ROUTABLE_EXTS.has(ext.value));
 const imageSrc = computed(() => props.viewerUrl || props.fileHref || '');
@@ -399,6 +421,14 @@ const engineTag = computed(() => {
     }
     return null;
   }
+  // 20261114-chenweihua：脑图由 simple-mind-map 纯前端渲染，不依赖任何转换服务
+  if (showMindMap.value) {
+    return {
+      text: '脑图',
+      type: 'info' as const,
+      tip: effectiveMode.value === 'edit' ? 'simple-mind-map 在线编辑' : 'simple-mind-map 只读渲染，可缩放拖拽'
+    };
+  }
   if (showOaOffice.value) {
     return { text: 'oa-office', type: 'info' as const, tip: '' };
   }
@@ -425,9 +455,26 @@ const engineTag = computed(() => {
   return null;
 });
 
+/**
+ * 20261114-chenweihua：思维导图通道（.xmind / .mind）。
+ *
+ * <p>纯前端渲染，不需要 fileId、不问后端路由、不依赖 OnlyOffice / kk。
+ * 放在级联最前（图片之后）：这类文件交给 office 通道必然失败，不如专用通道一次到位；
+ * 渲染失败（非 xmind 标准结构 / 字节取不到）置 mindMapFailed 后，由既有级联链回落下载。</p>
+ */
+const showMindMap = computed(() => {
+  if (props.skipOnline || downloadOnly.value) return false;
+  if (isImage.value) return false;
+  if (!isMindMap.value) return false;
+  if (mindMapFailed.value) return false;
+  return Boolean(fetchUrl.value);
+});
+
 const showOpenFileViewer = computed(() => {
   if (props.skipOnline || downloadOnly.value) return false;
   if (isImage.value) return false;
+  // 20261114-chenweihua：思维导图走专用纯前端通道，不进 office 预览链
+  if (showMindMap.value) return false;
   // 20261025-chenweihua：OnlyOffice 在最前面，它接管时后面的通道不并行占界面
   if (showOnlyOffice.value) return false;
   // 20261026：mini-office 按后端路由接管时同样让位
@@ -631,12 +678,14 @@ watch(
       openFileViewerFailed.value = false;
       onlyOfficeFailed.value = false;
       oaOfficeFailed.value = false;
+      mindMapFailed.value = false;
 
       if (props.skipOnline) {
         kkFailed.value = true;
         flyfishFailed.value = true;
         openFileViewerFailed.value = true;
         onlyOfficeFailed.value = true;
+        mindMapFailed.value = true;
         engineReady.value = true;
         cancelFlyfishPrefetch();
         return;
@@ -657,6 +706,7 @@ watch(
         flyfishFailed.value = true;
         openFileViewerFailed.value = true;
         onlyOfficeFailed.value = true;
+        mindMapFailed.value = true;
         miniOfficeFailed.value = false;
         oaOfficeFailed.value = false;
         officeRoute.value = null;
@@ -701,6 +751,7 @@ watch(
       onlyOfficeFailed.value = false;
       miniOfficeFailed.value = false;
       oaOfficeFailed.value = false;
+      mindMapFailed.value = false;
       engineReady.value = true;
       // 20261111-chenweihua：首通道接管时不再额外排除预取 —— 预取只是为降级链备字节池，
       // 首通道成功也无害；再叠一个 && 会把本 watch 回调的圈复杂度推过上限
@@ -786,6 +837,13 @@ function handleOaOfficeFallback(reason?: string) {
   console.info('[文件预览·通道] oa-office 让位：', reason || '(未说明原因)');
 }
 
+/** 20261114-chenweihua：思维导图解析失败（非标准 xmind 结构 / 字节取不到），回落级联链 */
+function handleMindMapFallback(reason?: string) {
+  mindMapFailed.value = true;
+  // eslint-disable-next-line no-console
+  console.info('[文件预览·通道] 思维导图让位：', reason || '(未说明原因)');
+}
+
 function handleDownload() {
   emit('download');
 }
@@ -861,6 +919,11 @@ async function commitRename() {
 </script>
 
 <template>
+  <!--
+    20261114-chenweihua：Esc 一律不关这个弹层（close-on-esc 固定 false）。
+    脑图编辑时按 Esc 本意是「退出节点文字编辑」，内核处理完 Esc 后事件继续上抛，
+    弹层顺手把自己关掉，用户正在改的内容直接丢了；只保留右上角关闭按钮。
+  -->
   <NModal
     :show="show"
     preset="card"
@@ -886,7 +949,7 @@ async function commitRename() {
     :segmented="{ content: 'soft' }"
     :closable="!standalone"
     :mask-closable="!standalone"
-    :close-on-esc="!standalone"
+    :close-on-esc="false"
     :auto-focus="false"
     transform-origin="center"
     @update:show="emit('update:show', $event)"
@@ -945,6 +1008,19 @@ async function commitRename() {
         <template v-if="!skipOnline && !downloadOnly && isImage && imageSrc">
           <NImage :src="imageSrc" fit="contain" class="cascade-preview__image" />
         </template>
+
+        <!-- 20261114-chenweihua：思维导图专用通道（.xmind / .mind），纯前端 simple-mind-map 渲染 -->
+        <MindMapPreview
+          v-else-if="showMindMap"
+          :key="`mm-${engineKey}`"
+          :url="fetchUrl"
+          :file-name="displayName"
+          :height="contentHeight"
+          :mode="effectiveMode"
+          @error="handleMindMapFallback"
+          @save="(blob: Blob) => emit('save-mindmap', blob)"
+          @save-as="(blob: Blob) => emit('save-mindmap-as', blob)"
+        />
 
         <!-- 20261111-chenweihua：后端路由判定为 oa-office 时优先走它，失败即让位给下一档 -->
         <OaOfficePreview

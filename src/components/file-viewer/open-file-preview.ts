@@ -1,6 +1,6 @@
 import { reactive } from 'vue';
 import { cancelFlyfishPrefetch, startFlyfishPrefetch } from './flyfish-prefetch';
-import { requestFilePreviewHost } from './host-bootstrap';
+import { isFilePreviewHostMounted, requestFilePreviewHost, waitForFilePreviewHost } from './host-bootstrap';
 import { prefetchFilePreviewEngines } from './prefetch-engines';
 import { isFileTooLargeForOnlinePreview, tooLargePreviewMessage } from './preview-limits';
 import {
@@ -51,6 +51,19 @@ export interface OpenFilePreviewOptions {
    * 仅作为 /office/route 无答复时的兜底，不改变「引擎以后端为准」的原则。
    */
   engineHint?: string | null;
+  /**
+   * 20261114-chenweihua：脑图编辑后的保存动作。
+   *
+   * <p>导图编辑器（simple-mind-map）纯前端改数据，落盘方式由调用方决定 ——
+   * 文件管理器传自己的实现（按 fileId 覆盖写回原文件），其它业务不传则只保留导出下载。
+   * 由 blob 抛出的字节已按原文件格式序列化（.xmind 是 zip，其余是 JSON）。</p>
+   */
+  onSaveMindMap?: (blob: Blob) => void | Promise<void>;
+  /**
+   * 20261114-chenweihua：脑图「另存为」动作 —— 以当前内容新建一个文件副本。
+   * 不传时工具栏的另存为按钮不做任何落盘（用户仍可用导出下载）。
+   */
+  onSaveMindMapAs?: (blob: Blob) => void | Promise<void>;
 }
 
 interface FilePreviewState {
@@ -68,6 +81,10 @@ interface FilePreviewState {
   mode: 'edit' | 'view';
   /** 20261111-chenweihua：新建场景的引擎意图，非新建恒为 null */
   engineHint: string | null;
+  /** 20261114-chenweihua：脑图保存回调，仅调用方注入时存在 */
+  onSaveMindMap: ((blob: Blob) => void | Promise<void>) | null;
+  /** 20261114-chenweihua：脑图另存为回调，仅调用方注入时存在 */
+  onSaveMindMapAs: ((blob: Blob) => void | Promise<void>) | null;
 }
 
 const state = reactive<FilePreviewState>({
@@ -81,7 +98,9 @@ const state = reactive<FilePreviewState>({
   skipOnline: false,
   skipReason: '',
   mode: 'view',
-  engineHint: null
+  engineHint: null,
+  onSaveMindMap: null,
+  onSaveMindMapAs: null
 });
 
 function pickRawHref(opts: OpenFilePreviewOptions): string {
@@ -150,11 +169,24 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
   // 20261025-chenweihua：打开模式。默认只读，业务显式要编辑时才进 edit。
   state.mode = mode;
   state.engineHint = opts.engineHint ?? null;
+  // 20261114-chenweihua：脑图保存回调随本次打开一起带入，关闭/换文件时清空
+  state.onSaveMindMap = opts.onSaveMindMap ?? null;
+  state.onSaveMindMapAs = opts.onSaveMindMapAs ?? null;
   // 20261110-chenweihua：预览层由宿主 FilePreviewHost 渲染。白名单外的页面（或本会话
   // 第一次点文件）宿主还没挂载，这里顺手请求挂载即可 —— state 是本模块的响应式单例，
   // 宿主 chunk 到位后读同一份 state 立刻出弹层，调用方不必 await，也就不引入点击延迟。
   requestFilePreviewHost();
   state.show = true;
+  // 20261114-chenweihua：宿主 chunk 没拉下来时（弱网 / 热更新换了模块实例），
+  // state 改了却没人渲染，用户看到的就是「点了文件没反应」。等一轮，仍挂不上就明说，
+  // 不要静默 —— 静默正是「偶发不预览、刷新才好」最大的迷惑来源。
+  if (!isFilePreviewHostMounted()) {
+    void waitForFilePreviewHost().then(() => {
+      if (!isFilePreviewHostMounted() && state.show) {
+        window.$message?.warning('预览组件加载失败，请刷新页面后重试');
+      }
+    });
+  }
 
   if (tooLarge) {
     // 过大：不预热、不预拉
@@ -198,6 +230,8 @@ export function closeFilePreview(): void {
     state.skipReason = '';
     state.mode = 'view';
     state.engineHint = null;
+    state.onSaveMindMap = null;
+    state.onSaveMindMapAs = null;
   }, 320);
 }
 

@@ -58,6 +58,24 @@ let mounted = false;
 let readyPromise: Promise<void> | null = null;
 let notifyReady: (() => void) | null = null;
 
+/**
+ * 宿主挂载的外部触发器（挂在 window 上）。
+ *
+ * 20261114-chenweihua：只靠模块内的 requested ref 有个隐患 —— Vite 热更新会让本模块
+ * 出现两个实例，业务侧调用的是新实例的 requestFilePreviewHost，而 App.vue 模板 v-if 读的
+ * 却是旧实例的 ref，于是「点了文件不弹预览、刷新页面又好了」。把触发器挂到 window 上，
+ * 无论哪个实例发起请求，都能命中当前真正在渲染的那个 App。
+ */
+const LAUNCHER_KEY = '__oaPreviewHostLauncher';
+
+export function registerFilePreviewHostLauncher(fn: () => void): void {
+  (window as unknown as Record<string, unknown>)[LAUNCHER_KEY] = fn;
+}
+
+export function unregisterFilePreviewHostLauncher(): void {
+  delete (window as unknown as Record<string, unknown>)[LAUNCHER_KEY];
+}
+
 /** 供 App.vue 模板做 v-if 的响应式开关 */
 export function useFilePreviewHostRequested(): typeof requested {
   return requested;
@@ -73,6 +91,8 @@ export function isFilePreviewHostMounted(): boolean {
  */
 export function requestFilePreviewHost(): void {
   requested.value = true;
+  const launch = (window as unknown as Record<string, unknown>)[LAUNCHER_KEY];
+  if (typeof launch === 'function') launch();
   if (!readyPromise) {
     readyPromise = new Promise<void>(resolve => {
       notifyReady = resolve;

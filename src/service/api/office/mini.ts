@@ -81,6 +81,27 @@ export async function fetchMiniTagFiles(tag: string, pageNo = 1, pageSize = 50) 
   return { data: (data ?? []) as any[] };
 }
 
+/**
+ * 20261114-chenweihua：按 fileId 覆盖保存文件字节（body 为原始二进制）。
+ *
+ * <p>后端 PUT /fe/file/office/mini/document/{fileId} 是与文件类型无关的「文档字节」通道，
+ * 保存语义完整：编辑权限校验 → 新字节落盘 → 旧内容归档 fe_file_version →
+ * 主表切路径/大小/md5/版本号+1 → 清缓存 → 记 EDIT 日志。
+ * 因此脑图（.mind/.smm 等）直接复用，不必另开一套「覆盖上传」接口。</p>
+ */
+export async function fetchMiniSaveDocument(fileId: string | number, content: Blob, changeDesc?: string) {
+  const { data, error } = await request.put<{ fileId: string; versionNum: number; fileSize: number }>(
+    `/fe/file/office/mini/document/${fileId}`,
+    content,
+    {
+      headers: { 'Content-Type': 'application/octet-stream' },
+      params: changeDesc ? { changeDesc } : undefined
+    }
+  );
+  if (error) return { data: null };
+  return { data };
+}
+
 /** 更新文件标签（逗号分隔） */
 export async function fetchMiniUpdateTags(fileId: string | number, tags: string) {
   const { error } = await request.put<unknown>(`/fe/file/office/mini/document/${fileId}/tags`, null, {

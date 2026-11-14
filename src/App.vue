@@ -11,9 +11,13 @@ import { appState } from '@/store/appState';
 import { scheduleIdleDesignerWarmup, scheduleIdleRevoGridWarmup } from '@/utils/preload';
 import { refreshSessionToken } from '@/utils/auth/tokenStore';
 import { installFilePreviewAutoOpen } from '@/components/file-viewer/file-preview-auto';
+// 20261113-chenweihua：IM 悬浮球全局宿主，挂在根组件、与布局无关，保证 base/blank 所有登录页都显示（详见组件头注释）
+import ImFloatGlobal from '@/views/_business/im/im/components/ImFloatGlobal.vue';
 import {
   isPreviewLikelyNeededAt,
+  registerFilePreviewHostLauncher,
   requestFilePreviewHost,
+  unregisterFilePreviewHostLauncher,
   useFilePreviewHostRequested
 } from '@/components/file-viewer/host-bootstrap';
 import { useThemeStore } from './store/modules/theme';
@@ -139,6 +143,16 @@ watch(
  */
 onMounted(() => {
   installFilePreviewAutoOpen();
+  // 20261114-chenweihua：把「让宿主挂上」的动作注册到 window。
+  // 业务侧（open-file-preview）调 requestFilePreviewHost 时，即使因为热更新换了模块实例，
+  // 也能真正触发到当前这个 App 的 v-if —— 否则就是「点了文件不弹预览、刷新才好」。
+  registerFilePreviewHostLauncher(() => {
+    previewHostRequested.value = true;
+  });
+});
+
+onUnmounted(() => {
+  unregisterFilePreviewHostLauncher();
 });
 
 const naiveDarkTheme = computed(() => (themeStore.darkMode ? darkTheme : undefined));
@@ -292,6 +306,8 @@ onUnmounted(() => {
   >
     <AppProvider>
       <RouterView class="h-full min-h-0" :class="{ 'bg-layout': !themeStore.hasCustomBackground }" />
+      <!-- 20261113-IM 悬浮球全局宿主：挂在 RouterView 之外，所有页面（含 layout.blank 独立页）统一显示 -->
+      <ImFloatGlobal />
       <FilePreviewHost v-if="previewHostRequested" />
       <NWatermark v-if="themeStore.watermark.visible" v-bind="watermarkProps" />
     </AppProvider>
