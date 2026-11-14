@@ -414,6 +414,12 @@ export interface OperatorButtonConfig {
    * 随 button_config 一起落库，默认值见 buttonConfigDefaults.ROLE_CONFIG_ENABLED_DEFAULTS。
    */
   enableConfig?: boolean;
+  /**
+   * 20261115-chenweihua：经办人是否直接复用主办人的按钮配置。
+   * 仅 signUser 使用：true 时隐藏经办人设置区并让扁平列表取主办人配置；
+   * 取消勾选后恢复经办人自己的独立配置（不覆盖其原数据）。
+   */
+  sameAsSponsor?: boolean;
 }
 
 /** 自定义按钮配置 */

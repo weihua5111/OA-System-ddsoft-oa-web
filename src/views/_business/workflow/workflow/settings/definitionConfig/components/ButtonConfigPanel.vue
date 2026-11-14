@@ -210,6 +210,22 @@ function setRoleConfigEnabled(roleKey: string, value: boolean) {
   emitChange();
 }
 
+/**
+ * 20261115-chenweihua：经办人是否复用主办人配置（经办人卡片标题后的「同主办人」勾选）。
+ * 仅读取标记，不改动经办人已保存的独立按钮数据，取消勾选后可原样恢复。
+ */
+function isSignUserSameAsSponsor(): boolean {
+  return (props.buttonFunctionConfig as any)?.signUser?.sameAsSponsor === true;
+}
+
+/** 切换经办人「同主办人」：只更新标记并落库，设置区的显隐由模板控制 */
+function setSignUserSameAsSponsor(value: boolean) {
+  const signUser = (props.buttonFunctionConfig as any)?.signUser;
+  if (!signUser) return;
+  signUser.sameAsSponsor = value;
+  emitChange();
+}
+
 // ==================== 按钮配置方法 ====================
 /**
  * 以下方法 100% 对齐 旧tr ProcessDefSet.vue 中按钮配置对应方法，
@@ -806,9 +822,21 @@ watch(
               :checked="isRoleConfigEnabled('signUser')"
               @update:checked="val => setRoleConfigEnabled('signUser', val)"
             />
+            <!-- 20261115-chenweihua：经办人可与主办人共用一套配置，勾选后隐藏独立设置区 -->
+            <NCheckbox
+              class="same-as-sponsor-checkbox"
+              :checked="isSignUserSameAsSponsor()"
+              @update:checked="val => setSignUserSameAsSponsor(val)"
+            >
+              同主办人
+            </NCheckbox>
           </div>
         </template>
-        <template v-if="isRoleConfigEnabled('signUser')">
+        <!-- 勾选「同主办人」后只提示配置来源，不再展示独立的经办人设置区 -->
+        <div v-if="isRoleConfigEnabled('signUser') && isSignUserSameAsSponsor()" class="role-reuse-tip">
+          经办人按钮已复用主办人配置，修改主办人即同步生效。
+        </div>
+        <template v-if="isRoleConfigEnabled('signUser') && !isSignUserSameAsSponsor()">
           <div class="config-item" style="display: flex; align-items: center">
             <div class="config-item-label" style="width: 120px; flex-shrink: 0">待办时：</div>
             <div class="config-item-content">
@@ -1689,6 +1717,22 @@ watch(
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* 20261115-chenweihua：经办人「同主办人」勾选框与复用提示，次要信息弱化展示 */
+.same-as-sponsor-checkbox {
+  margin-left: 4px;
+}
+
+.same-as-sponsor-checkbox :deep(.n-checkbox__label) {
+  font-size: 14px;
+  color: #606266;
+}
+
+.role-reuse-tip {
+  color: #909399;
+  font-size: 13px;
+  line-height: 22px;
 }
 
 /*

@@ -5208,11 +5208,19 @@ function rebuildButtonList(config: any): any[] {
   for (const roleKey of BUTTON_ROLE_KEYS) {
     const role = config[roleKey];
     if (role && typeof role === 'object') {
-      collect(role.do);
-      collect(role.done);
+      // 20261115-chenweihua：经办人勾选「同主办人」时，扁平列表直接取主办人的按钮配置，
+      // 保证主办人改动能同步到经办人，且不破坏经办人自己保存的独立配置。
+      const source = roleKey === 'signUser' && role.sameAsSponsor === true ? config.sponsor || {} : role;
+      collect(source.do);
+      collect(source.done);
     }
   }
   for (const listKey of BUTTON_CUSTOM_LIST_KEYS) {
+    // 20261115-chenweihua：经办人「同主办人」时，经办人的自定义/操作按钮不再参与扁平列表，
+    // 由前面已收集的主办人同名列表统一生效，避免残留旧的自定义按钮。
+    if (config.signUser?.sameAsSponsor === true && (listKey === 'signBtnList' || listKey === 'signActionList')) {
+      continue;
+    }
     collect(config[listKey]);
   }
   return result;
@@ -8609,7 +8617,7 @@ watch(
   background: transparent;
   border: none;
   border-radius: 0;
-  color: var(--n-tab-text-color, #666);
+  color: var(--text-2);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -8621,12 +8629,12 @@ watch(
 }
 
 .step-selector-tabs :deep(.n-tabs-tab:hover) {
-  color: var(--n-tab-text-color-active, #0e42d2);
+  color: rgb(var(--primary-color));
   background: transparent;
 }
 
 .step-selector-tabs :deep(.n-tabs-tab--active) {
-  color: var(--n-tab-text-color-active, #0e42d2);
+  color: rgb(var(--primary-color));
   background: transparent;
   font-weight: 600;
 }
@@ -8638,7 +8646,7 @@ watch(
   left: 0;
   right: 0;
   height: 2px;
-  background: var(--n-bar-color, #0e42d2);
+  background: rgb(var(--primary-color));
 }
 
 .step-selector-tabs :deep(.n-tabs-bar) {
@@ -8774,7 +8782,7 @@ watch(
   border-left: 1px solid transparent !important;
   border-right: 1px solid transparent !important;
   border-bottom: 2px solid transparent !important;
-  color: #666;
+  color: var(--text-2);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -8789,17 +8797,17 @@ watch(
 }
 
 .config-card :deep(.n-tabs-tab:hover) {
-  color: #0e42d2;
-  background: #f0f5ff;
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 /* 激活态：蓝色文字 + 白底 + 不加粗；底部预留的 2px 透明 → 蓝色，作为选中指示线 */
 .config-card :deep(.n-tabs-tab--active),
 .config-card :deep(.n-tabs-tab--active:hover) {
-  color: #0e42d2;
+  color: rgb(var(--primary-color));
   background: rgb(var(--container-bg-color));
   font-weight: 500;
-  border-bottom-color: #0e42d2 !important;
+  border-bottom-color: rgb(var(--primary-color)) !important;
   position: relative;
 }
 
@@ -8977,7 +8985,7 @@ watch(
   position: relative;
   width: 50px;
   height: 50px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
   display: flex;
   align-items: center;

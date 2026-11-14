@@ -185,6 +185,11 @@ export function fillDefaultButtonConfig(config: any): void {
     }
   }
 
+  // 1.2 20261115-chenweihua：经办人「同主办人」标记，缺省为独立配置，不影响历史数据
+  if (typeof config.signUser.sameAsSponsor !== 'boolean') {
+    config.signUser.sameAsSponsor = false;
+  }
+
   // 2. 操作按钮列表
   //    只有「五个角色全空」才视为从未配置，整体补默认；
   //    任一角色已有内容时保持原样，避免把别的角色已配置的操作按钮覆盖掉。

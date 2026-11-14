@@ -4893,8 +4893,8 @@ function setFormSource() {
     <NScrollbar style="max-height: 85vh">
       <!--
         外层用单个 NRadioGroup 纵向排列三块（共享表单块内无单选项，不受影响）。
-        原来三块挤在同一行（flex-wrap: wrap），【自定义表单】与【单表单模式】是二选一的关系
-        却并排显示，容易配错；现在改为：共享表单在上，另两块各自独占一行落到其下方。
+        20261115-chenweihua：共享表单独占一行；【自定义表单】与【单表单模式】并排一行，
+        窄屏时整块自动换行，既节省纵向空间又不会把控件挤成一团。
         两个 NRadio 同属这一个 NRadioGroup，天然互斥：选中一个，另一个自动取消。
         模式值持久化在 formConfig.formSource，同步链路由 syncToParent 的 ...props.formConfig 展开自动带上。
       -->
@@ -4931,183 +4931,188 @@ function setFormSource() {
             />
           </div>
 
-          <!-- 自定义表单：与【单表单模式】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
-          <div
-            :class="{ 'form-mode-off': effectiveFormSource !== 'custom' }"
-            style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
-          >
-            <NRadio value="custom">自定义表单</NRadio>
-            <NSelect
-              placeholder="选择表类型"
-              style="width: 100px"
-              filterable
-              :value="customFormType"
-              :options="customFormTypeOptions"
-              @update:value="(val: string) => handleFormTypeChange('formType', val)"
-            />
-
-            <template v-if="customFormType === '2'">
+          <!-- 20261115-chenweihua：自定义表单与单表单模式并排一行，减少纵向占用（子块内仍可换行） -->
+          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px">
+            <!-- 自定义表单：与【单表单模式】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
+            <div
+              :class="{ 'form-mode-off': effectiveFormSource !== 'custom' }"
+              style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
+            >
+              <NRadio value="custom">自定义表单</NRadio>
               <NSelect
-                placeholder="文档类型"
+                placeholder="选择表类型"
                 style="width: 100px"
                 filterable
-                :value="customDocumentType"
-                :options="customDocumentTypeOptions"
-                @update:value="(val: string) => handleFormTypeChange('documentType', val)"
+                :value="customFormType"
+                :options="customFormTypeOptions"
+                @update:value="(val: string) => handleFormTypeChange('formType', val)"
               />
-              <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
-              <template v-if="customDocumentType === '5'">
-                <NButton size="small" @click="openTemplatePicker('custom')">选择模板</NButton>
-                <NInput
-                  :value="boundOnlineDocTemplate('custom')?.fileName || ''"
-                  readonly
-                  style="width: 160px"
-                  placeholder="未选择模板"
+
+              <template v-if="customFormType === '2'">
+                <NSelect
+                  placeholder="文档类型"
+                  style="width: 100px"
+                  filterable
+                  :value="customDocumentType"
+                  :options="customDocumentTypeOptions"
+                  @update:value="(val: string) => handleFormTypeChange('documentType', val)"
+                />
+                <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
+                <template v-if="customDocumentType === '5'">
+                  <NButton size="small" @click="openTemplatePicker('custom')">选择模板</NButton>
+                  <NInput
+                    :value="boundOnlineDocTemplate('custom')?.fileName || ''"
+                    readonly
+                    style="width: 160px"
+                    placeholder="未选择模板"
+                  />
+                </template>
+                <template v-else>
+                  <NInput
+                    :value="customFormObj.fileName"
+                    readonly
+                    style="width: 140px"
+                    placeholder="选择文档"
+                    @click="formOpen(1)"
+                  />
+                  <a href="#" @click.prevent="addDocument">添加</a>
+                </template>
+              </template>
+
+              <!-- 【20261109 新增】超级表单：右侧选具体的超级表单实例（列表跨配置） -->
+              <template v-if="customFormType === '6'">
+                <NSelect
+                  style="width: 320px"
+                  filterable
+                  clearable
+                  remote
+                  :loading="superFormLoading"
+                  :options="superFormSelectOptions"
+                  :value="boundSuperFormInstanceId('custom')"
+                  placeholder="请选择超级表单实例"
+                  @update:value="(val: string | null) => bindSuperFormInstance('custom', val)"
+                  @search="handleSuperFormSearch"
                 />
               </template>
-              <template v-else>
-                <NInput
-                  :value="customFormObj.fileName"
-                  readonly
-                  style="width: 140px"
-                  placeholder="选择文档"
-                  @click="formOpen(1)"
-                />
+
+              <template v-if="customFormType === '5'">
                 <a href="#" @click.prevent="addDocument">添加</a>
               </template>
-            </template>
 
-            <!-- 【20261109 新增】超级表单：右侧选具体的超级表单实例（列表跨配置） -->
-            <template v-if="customFormType === '6'">
+              <template v-if="customFormType === '1'">
+                <NTreeSelect
+                  multiple
+                  :default-expand-all="true"
+                  style="width: 400px"
+                  filterable
+                  placeholder="请选择要添加的表单"
+                  :options="formopts"
+                  :value="selectedfrmopts"
+                  :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
+                  @update:value="addForm"
+                />
+              </template>
+
+              <!-- 20261111-chenweihua：oa-office 表单，选一份含内容控件的文档（绑定副本，删除原文件不影响） -->
+              <template v-if="customFormType === '7'">
+                <NButton size="small" :loading="oaOfficeBinding" @click="openOaOfficePicker('custom')">
+                  选择文档
+                </NButton>
+                <NInput
+                  :value="boundOaOfficeDoc('custom')?.fileName || ''"
+                  readonly
+                  style="width: 200px"
+                  placeholder="未选择文档"
+                />
+              </template>
+            </div>
+
+            <!-- 单表单模式：与【自定义表单】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
+            <div
+              :class="{ 'form-mode-off': effectiveFormSource !== 'one' }"
+              style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
+            >
+              <NRadio value="one">单表单模式</NRadio>
               <NSelect
-                style="width: 320px"
-                filterable
-                clearable
-                remote
-                :loading="superFormLoading"
-                :options="superFormSelectOptions"
-                :value="boundSuperFormInstanceId('custom')"
-                placeholder="请选择超级表单实例"
-                @update:value="(val: string | null) => bindSuperFormInstance('custom', val)"
-                @search="handleSuperFormSearch"
-              />
-            </template>
-
-            <template v-if="customFormType === '5'">
-              <a href="#" @click.prevent="addDocument">添加</a>
-            </template>
-
-            <template v-if="customFormType === '1'">
-              <NTreeSelect
-                multiple
-                :default-expand-all="true"
-                style="width: 400px"
-                filterable
-                placeholder="请选择要添加的表单"
-                :options="formopts"
-                :value="selectedfrmopts"
-                :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
-                @update:value="addForm"
-              />
-            </template>
-
-            <!-- 20261111-chenweihua：oa-office 表单，选一份含内容控件的文档（绑定副本，删除原文件不影响） -->
-            <template v-if="customFormType === '7'">
-              <NButton size="small" :loading="oaOfficeBinding" @click="openOaOfficePicker('custom')">选择文档</NButton>
-              <NInput
-                :value="boundOaOfficeDoc('custom')?.fileName || ''"
-                readonly
-                style="width: 200px"
-                placeholder="未选择文档"
-              />
-            </template>
-          </div>
-
-          <!-- 单表单模式：与【自定义表单】二选一；未被单选框选中时整块置灰并屏蔽交互（不删数据、不改 formList） -->
-          <div
-            :class="{ 'form-mode-off': effectiveFormSource !== 'one' }"
-            style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"
-          >
-            <NRadio value="one">单表单模式</NRadio>
-            <NSelect
-              placeholder="选择表类型"
-              style="width: 100px"
-              filterable
-              :value="oneFormType"
-              :options="oneFormTypeOptions"
-              @update:value="(val: string) => handleFormTypeChange('oneFormType', val)"
-            />
-
-            <template v-if="oneFormType === '2'">
-              <NSelect
-                placeholder="文档类型"
+                placeholder="选择表类型"
                 style="width: 100px"
                 filterable
-                :value="oneDocumentType"
-                :options="customDocumentTypeOptions"
-                @update:value="(val: string) => handleFormTypeChange('oneDocumentType', val)"
+                :value="oneFormType"
+                :options="oneFormTypeOptions"
+                @update:value="(val: string) => handleFormTypeChange('oneFormType', val)"
               />
-              <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
-              <template v-if="oneDocumentType === '5'">
-                <NButton size="small" @click="openTemplatePicker('one')">选择模板</NButton>
-                <NInput
-                  :value="boundOnlineDocTemplate('one')?.fileName || ''"
-                  readonly
-                  style="width: 160px"
-                  placeholder="未选择模板"
+
+              <template v-if="oneFormType === '2'">
+                <NSelect
+                  placeholder="文档类型"
+                  style="width: 100px"
+                  filterable
+                  :value="oneDocumentType"
+                  :options="customDocumentTypeOptions"
+                  @update:value="(val: string) => handleFormTypeChange('oneDocumentType', val)"
+                />
+                <!-- 【20261109 新增】在线文档：选一个文件作模板，模板另存副本，流程详情按该文件渲染 -->
+                <template v-if="oneDocumentType === '5'">
+                  <NButton size="small" @click="openTemplatePicker('one')">选择模板</NButton>
+                  <NInput
+                    :value="boundOnlineDocTemplate('one')?.fileName || ''"
+                    readonly
+                    style="width: 160px"
+                    placeholder="未选择模板"
+                  />
+                </template>
+                <template v-else>
+                  <NInput
+                    :value="oneFormObj.fileName"
+                    readonly
+                    style="width: 140px"
+                    placeholder="选择文档"
+                    @click="formOpen(2)"
+                  />
+                </template>
+              </template>
+
+              <!-- 【20261109 新增】超级表单：右侧选具体的超级表单实例（列表跨配置） -->
+              <template v-if="oneFormType === '6'">
+                <NSelect
+                  style="width: 320px"
+                  filterable
+                  clearable
+                  remote
+                  :loading="superFormLoading"
+                  :options="superFormSelectOptions"
+                  :value="boundSuperFormInstanceId('one')"
+                  placeholder="请选择超级表单实例"
+                  @update:value="(val: string | null) => bindSuperFormInstance('one', val)"
+                  @search="handleSuperFormSearch"
                 />
               </template>
-              <template v-else>
-                <NInput
-                  :value="oneFormObj.fileName"
-                  readonly
-                  style="width: 140px"
-                  placeholder="选择文档"
-                  @click="formOpen(2)"
+
+              <template v-if="oneFormType === '1'">
+                <NTreeSelect
+                  multiple
+                  :default-expand-all="true"
+                  style="width: 400px"
+                  filterable
+                  placeholder="请选择表单绑定所有步骤"
+                  :options="formopts"
+                  :value="selectedOnefrmopts"
+                  :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
+                  @update:value="addOneForm"
                 />
               </template>
-            </template>
 
-            <!-- 【20261109 新增】超级表单：右侧选具体的超级表单实例（列表跨配置） -->
-            <template v-if="oneFormType === '6'">
-              <NSelect
-                style="width: 320px"
-                filterable
-                clearable
-                remote
-                :loading="superFormLoading"
-                :options="superFormSelectOptions"
-                :value="boundSuperFormInstanceId('one')"
-                placeholder="请选择超级表单实例"
-                @update:value="(val: string | null) => bindSuperFormInstance('one', val)"
-                @search="handleSuperFormSearch"
-              />
-            </template>
-
-            <template v-if="oneFormType === '1'">
-              <NTreeSelect
-                multiple
-                :default-expand-all="true"
-                style="width: 400px"
-                filterable
-                placeholder="请选择表单绑定所有步骤"
-                :options="formopts"
-                :value="selectedOnefrmopts"
-                :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
-                @update:value="addOneForm"
-              />
-            </template>
-
-            <!-- 20261111-chenweihua：oa-office 表单，选一份含内容控件的文档（绑定副本，删除原文件不影响） -->
-            <template v-if="oneFormType === '7'">
-              <NButton size="small" :loading="oaOfficeBinding" @click="openOaOfficePicker('one')">选择文档</NButton>
-              <NInput
-                :value="boundOaOfficeDoc('one')?.fileName || ''"
-                readonly
-                style="width: 200px"
-                placeholder="未选择文档"
-              />
-            </template>
+              <!-- 20261111-chenweihua：oa-office 表单，选一份含内容控件的文档（绑定副本，删除原文件不影响） -->
+              <template v-if="oneFormType === '7'">
+                <NButton size="small" :loading="oaOfficeBinding" @click="openOaOfficePicker('one')">选择文档</NButton>
+                <NInput
+                  :value="boundOaOfficeDoc('one')?.fileName || ''"
+                  readonly
+                  style="width: 200px"
+                  placeholder="未选择文档"
+                />
+              </template>
+            </div>
           </div>
         </div>
       </NRadioGroup>
@@ -5437,7 +5442,7 @@ function setFormSource() {
 }
 /* 当前激活的表单行：淡蓝背景 + 左侧高亮条，提醒用户"下方字段表格"对应哪一行 */
 :deep(.form-row-active) {
-  background-color: #e6f4ff !important;
+  background-color: rgb(var(--primary-color) / 0.06) !important;
 }
 :deep(.form-row-active:hover) {
   background-color: #d6eaff !important;
