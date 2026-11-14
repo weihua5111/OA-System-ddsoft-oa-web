@@ -1053,7 +1053,7 @@ function clearIcon(field: string) {
 <template>
   <div class="basic-options-panel">
     <!-- 意见框配置 -->
-    <NCard title="意见框配置" class="config-group-card opinion-config-card">
+    <NCard title="意见框配置" class="config-group-card">
       <!--
         整卡改为单列逐行排列（原来的 NGrid 两列只给内容区留下约 330px，
         任何一行超过 3 个控件就必须折行，这正是「一行变两行 / 对齐不齐」的根因）。
@@ -2018,13 +2018,14 @@ function clearIcon(field: string) {
 }
 
 /*
- * 20261115-chenweihua：「意见框配置」卡片标题栏压缩为 35px、标题字号 16px。
- * 只作用于本卡片（.opinion-config-card），不影响面板内其他卡片，也不动全局样式。
- * naive-ui 的 .n-card-header 默认带 20px 上内边距，若只写 height 会把标题顶出可视区，
+ * 20261115-chenweihua：本面板所有配置卡片（.config-group-card）的标题栏统一：
+ * 高度 35px、标题字号 16px，与「意见框配置」卡片保持一致。
+ * 只作用于本面板内的卡片，不改全局样式，不影响其他面板。
+ * naive-ui 的 .n-card-header 默认带 12px 上下内边距，若只写 height 会把标题顶出可视区，
  * 所以同时把上下内边距清零，并用 flex 居中让标题在 35px 高度内垂直居中；
  * 字号要写在 __main 上才会覆盖 naive-ui 的标题字号变量。
  */
-.basic-options-panel :deep(.opinion-config-card .n-card-header) {
+.basic-options-panel :deep(.config-group-card .n-card-header) {
   height: 35px;
   display: flex;
   align-items: center;
@@ -2032,7 +2033,7 @@ function clearIcon(field: string) {
   padding-bottom: 0;
   font-size: 16px;
 }
-.basic-options-panel :deep(.opinion-config-card .n-card-header__main) {
+.basic-options-panel :deep(.config-group-card .n-card-header__main) {
   font-size: 16px;
 }
 </style>
