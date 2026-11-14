@@ -1256,58 +1256,55 @@ function clearIcon(field: string) {
 
     <!-- 样式设置 -->
     <NCard title="样式设置" class="config-group-card">
-      <NGrid :x-gap="16" :cols="24">
-        <NGi :span="12">
-          <div class="config-item">
-            <div class="config-item-label">PC步骤条设置:</div>
-            <div class="config-item-content">
-              <div class="select-with-label">
-                <span>显示位置：</span>
-                <NSelect
-                  style="width: 140px"
-                  placeholder="步骤条的显示位置"
-                  :options="pcStepShowPositionList"
-                  :value="pcStepShowPosition"
-                  show-search
-                  :filter-option="filterOption"
-                  to="body"
-                  @update:value="setPcStepShowPosition"
-                />
-              </div>
-              <div class="select-with-label">
-                <span>步骤条样式：</span>
-                <NSelect
-                  style="width: 140px"
-                  placeholder="选择步骤条的样式"
-                  :options="pcStepShowStyleList"
-                  :value="pcStepShowStyle"
-                  show-search
-                  :filter-option="filterOption"
-                  to="body"
-                  @update:value="setPcStepShowStyle"
-                />
-              </div>
-            </div>
-          </div>
-        </NGi>
-        <NGi :span="12">
-          <div class="config-item">
-            <div class="config-item-label">审批意见样式:</div>
-            <div class="config-item-content">
+      <!-- 20261115-chenweihua：PC步骤条设置与审批意见样式取消两列网格，改为同一行铺满，避免左侧内容换行 -->
+      <div class="config-item-inline-pair">
+        <div class="config-item">
+          <div class="config-item-label">PC步骤条设置:</div>
+          <div class="config-item-content">
+            <div class="select-with-label">
+              <span>显示位置：</span>
               <NSelect
                 style="width: 140px"
-                placeholder="选择审批意见的样式"
-                :options="opinionStyleList"
-                :value="opinionStyle"
+                placeholder="步骤条的显示位置"
+                :options="pcStepShowPositionList"
+                :value="pcStepShowPosition"
                 show-search
                 :filter-option="filterOption"
                 to="body"
-                @update:value="setOpinionStyle"
+                @update:value="setPcStepShowPosition"
+              />
+            </div>
+            <div class="select-with-label">
+              <span>步骤条样式：</span>
+              <NSelect
+                style="width: 140px"
+                placeholder="选择步骤条的样式"
+                :options="pcStepShowStyleList"
+                :value="pcStepShowStyle"
+                show-search
+                :filter-option="filterOption"
+                to="body"
+                @update:value="setPcStepShowStyle"
               />
             </div>
           </div>
-        </NGi>
-      </NGrid>
+        </div>
+        <div class="config-item">
+          <div class="config-item-label">审批意见样式:</div>
+          <div class="config-item-content">
+            <NSelect
+              style="width: 140px"
+              placeholder="选择审批意见的样式"
+              :options="opinionStyleList"
+              :value="opinionStyle"
+              show-search
+              :filter-option="filterOption"
+              to="body"
+              @update:value="setOpinionStyle"
+            />
+          </div>
+        </div>
+      </div>
     </NCard>
 
     <!-- 可见性设置 -->
