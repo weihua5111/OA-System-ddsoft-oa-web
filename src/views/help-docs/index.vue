@@ -89,9 +89,15 @@ async function loadHot(folderId: string) {
   hotFiles.value = list;
 }
 
+/**
+ * 20261114-chenweihua：文件在新浏览器窗口打开，不覆盖当前文库首页。
+ * 用 router.resolve 生成带 base 的绝对地址，避免部署在子路径时 window.open 打错地址；
+ * noopener 防止新页面通过 window.opener 反向操作本页。
+ */
 function openDoc(id: string | number) {
   if (!id) return;
-  router.push(`/help-docs/doc/${id}`);
+  const href = router.resolve(`/help-docs/doc/${id}`).href;
+  window.open(href, '_blank', 'noopener');
 }
 
 // 配置由共享模块加载，两个 watch 用 immediate 驱动首屏加载；

@@ -17,8 +17,11 @@ const badgeColor = computed(() => {
   return '';
 });
 
+/** 20261114-chenweihua：卡片点击在新浏览器窗口打开详情，不覆盖当前文库页 */
 function goDetail() {
-  router.push(`/help-docs/doc/${props.doc.id}`);
+  if (!props.doc.id) return;
+  const href = router.resolve(`/help-docs/doc/${props.doc.id}`).href;
+  window.open(href, '_blank', 'noopener');
 }
 </script>
 
