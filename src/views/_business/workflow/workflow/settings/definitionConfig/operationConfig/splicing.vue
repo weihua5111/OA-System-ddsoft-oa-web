@@ -1078,7 +1078,7 @@ const handleRole = (e: any) => {
   padding: 12px;
   margin-bottom: 12px;
   background: var(--hover-bg-color);
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
 }
 
@@ -1094,10 +1094,12 @@ const handleRole = (e: any) => {
 }
 
 .label {
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
   margin-right: 8px;
   min-width: 70px;
+  /* 20261115-chenweihua：标签统一右对齐，等宽后冒号成一条竖线，右侧控件起点对齐 */
+  text-align: right;
 }
 
 .mgr10 {
