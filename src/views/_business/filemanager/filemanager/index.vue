@@ -1538,7 +1538,24 @@ const handleSearch = () => {
   }, 300);
 };
 
-const handlePageChange = () => {
+/**
+ * 20261114-chenweihua：分页事件必须使用事件参数里的目标值。
+ *
+ * <p>旧实现是无参的 `() => loadFileList()`：点击页码只按当前 currentPage 重新请求，
+ * 而 currentPage 从未被更新，所以永远停在第 1 页 —— 表现为「点下一页没反应」。
+ * 现在分别处理两个事件：翻页写回 page；切换每页条数写回 pageSize 并回到第 1 页
+ * （与所有筛选/搜索重置页码的口径一致）。</p>
+ */
+const handlePageChange = (page: number) => {
+  if (currentPage.value === page) return; // 同一页重复触发（如切换条数后 naive-ui 回落页码）不重复请求
+  currentPage.value = page;
+  loadFileList();
+};
+
+const handlePageSizeChange = (size: number) => {
+  if (pageSize.value === size) return;
+  pageSize.value = size;
+  currentPage.value = 1;
   loadFileList();
 };
 
@@ -3494,7 +3511,7 @@ const getFileTypeName = (type: string) => {
             :selected-count="selectedIds.length"
             :density="density"
             @update:page="handlePageChange"
-            @update:page-size="handlePageChange"
+            @update:page-size="handlePageSizeChange"
             @update:density="density = $event"
           />
 
