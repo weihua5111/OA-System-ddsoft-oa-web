@@ -1612,7 +1612,8 @@ html.dark .group-selected-list {
 }
 
 .main-row {
-  padding: 0;
+  /* 20261114-chenweihua：主区域四周留 12px 内边距，避免三列面板贴边 */
+  padding: 12px;
   margin: 0 !important;
   min-height: 627px;
   display: grid;
