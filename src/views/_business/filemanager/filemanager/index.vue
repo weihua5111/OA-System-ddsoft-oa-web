@@ -2,7 +2,7 @@
 // 20260903-方案A：显式命名组件。script setup 匿名组件的 name 会被推断为文件名 "index"，
 // 与其他页面全部撞名，KeepAlive 的 include/exclude 按组件名匹配时行为不可控；
 // 显式声明后名称稳定唯一，缓存/排除逻辑（如 resetRouteCache）可精准命中本页
-import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 // 20261110-chenweihua：通知消息跳转 /filemanager/filemanager?menu=share-to-me 时直接落在「分享给我的」
 import { useRoute } from 'vue-router';
 import {
@@ -304,6 +304,10 @@ const density = ref<FileDensity>('standard');
 const searchKeyword = ref('');
 const currentPage = ref(1);
 const pageSize = ref(20);
+// 20261114-chenweihua：列表容器的 DOM 引用，用于按真实可视区推算每页条数（见 applyVisiblePageSize）
+const fileListContainerRef = ref<HTMLElement | null>(null);
+// 20261114-chenweihua：用户在状态栏手动选过每页条数后，加载完成时不再自动放大回去（切换视图后失效）
+const manualPageSize = ref(false);
 const total = ref(0);
 const loading = ref(false);
 // ✅ 20260604-100%对齐：加载状态标志（与旧系统一致）
@@ -1121,12 +1125,20 @@ onMounted(() => {
   document.addEventListener('click', hideContextMenu);
   document.addEventListener('contextmenu', handleGlobalContextMenu);
   window.addEventListener('file-preview:renamed', handlePreviewRenamed);
+  // 20261114-chenweihua：窗口尺寸变化后重算每页条数（内部已防抖）
+  window.addEventListener('resize', handlePageSizeResize);
 });
 
 onUnmounted(() => {
   document.removeEventListener('click', hideContextMenu);
   document.removeEventListener('contextmenu', handleGlobalContextMenu);
   window.removeEventListener('file-preview:renamed', handlePreviewRenamed);
+  // 20261114-chenweihua：移除窗口缩放监听并清掉未执行的防抖定时器
+  window.removeEventListener('resize', handlePageSizeResize);
+  if (pageSizeResizeTimer) {
+    clearTimeout(pageSizeResizeTimer);
+    pageSizeResizeTimer = null;
+  }
   // 20261110-chenweihua：离开页面时释放预览用的 blob 地址，避免文件字节常驻内存
   if (previewObjectUrl) {
     URL.revokeObjectURL(previewObjectUrl);
@@ -1427,6 +1439,11 @@ const loadFileList = async () => {
     // ✅ 20260604-100%对齐：清除加载状态
     listLoadingFlag.value = false;
     loading.value = false;
+    // 20261114-chenweihua：等列表渲染完，按真实可视区补足每页条数
+    // （只放大不缩小，避免「滚动条出现/消失」引起的容量来回抖动；
+    //   手动选过条数时 applyVisiblePageSize 内部会直接跳过）
+    await nextTick();
+    applyVisiblePageSize(false);
     // 20261026-陈伟华：列表变化（切换入口/上传成功/删除/分享）后同步侧栏数字
     // 20261030-陈伟华：记录视图传 force —— 后端在处理这三个列表时才会把「磁盘上已被手动删除」
     // 的文件回写 file_exists=0（自愈），本次列表响应之后计数口径才是新的；
@@ -1554,9 +1571,106 @@ const handlePageChange = (page: number) => {
 
 const handlePageSizeChange = (size: number) => {
   if (pageSize.value === size) return;
+  // 手动选过条数：后续加载完成时不再自动放大（否则用户刚选的 50 会被立刻改回去）
+  manualPageSize.value = true;
   pageSize.value = size;
   currentPage.value = 1;
   loadFileList();
+};
+
+/**
+ * 20261114-chenweihua：按「当前视图 + 容器真实尺寸」计算一屏能放下多少条。
+ *
+ * 为什么不能继续用固定 20：各视图单条高度差一个数量级 —— 列表视图一屏能放 100+ 条、
+ * 大图标一屏 30 条左右。固定 20 条时可视区下半截是空的，用户会误以为「没加载完就翻页了」。
+ *
+ * 这里直接量 DOM（容器与网格的 padding/gap、首个条目的实际宽高、表格真实行高），
+ * 不复制样式里的尺寸常量，CSS 调整后容量自动跟着变。
+ * 拿不到容器或条目（加载中/空目录）时返回 null，调用方保持原值。
+ */
+const MIN_PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 200;
+
+const computeVisibleCount = (): number | null => {
+  const container = fileListContainerRef.value;
+  if (!container) return null;
+
+  const containerStyle = getComputedStyle(container);
+  const innerWidth =
+    container.clientWidth -
+    Number.parseFloat(containerStyle.paddingLeft) -
+    Number.parseFloat(containerStyle.paddingRight);
+  const innerHeight =
+    container.clientHeight -
+    Number.parseFloat(containerStyle.paddingTop) -
+    Number.parseFloat(containerStyle.paddingBottom);
+  if (innerWidth <= 0 || innerHeight <= 0) return null;
+
+  // 详细信息：表格行之间没有间距，按真实行高直接除
+  if (viewMode.value === 'details') {
+    const row = container.querySelector<HTMLElement>('.n-data-table-tbody .n-data-table-tr');
+    return Math.floor(innerHeight / (row?.offsetHeight || 38));
+  }
+
+  // 画廊是独立组件（.file-gallery/.gallery-card），其余 6 种视图共用 .file-grid/.file-grid-item
+  const isGallery = viewMode.value === 'gallery';
+  const grid = container.querySelector<HTMLElement>(isGallery ? '.file-gallery' : '.file-grid');
+  const item = grid?.querySelector<HTMLElement>(isGallery ? '.gallery-card' : '.file-grid-item');
+  if (!grid || !item || !item.offsetWidth || !item.offsetHeight) return null;
+
+  const gridStyle = getComputedStyle(grid);
+  const gapX = Number.parseFloat(gridStyle.columnGap) || 0;
+  const gapY = Number.parseFloat(gridStyle.rowGap) || 0;
+  const availableWidth =
+    innerWidth - Number.parseFloat(gridStyle.paddingLeft) - Number.parseFloat(gridStyle.paddingRight);
+  const availableHeight =
+    innerHeight - Number.parseFloat(gridStyle.paddingTop) - Number.parseFloat(gridStyle.paddingBottom);
+  const columns = Math.max(1, Math.floor((availableWidth + gapX) / (item.offsetWidth + gapX)));
+  const rows = Math.max(1, Math.floor((availableHeight + gapY) / (item.offsetHeight + gapY)));
+  return columns * rows;
+};
+
+/**
+ * 20261114-chenweihua：把每页条数调到「刚好填满可视区」。
+ *
+ * allowShrink=false 表示只放大、不缩小，用于每次数据加载完成之后：
+ * 若允许缩小会出现来回抖动 —— 一页装下后没有纵向滚动条，量出的列数偏多；
+ * 请求更多条目后滚动条出现、列数变少，又缩回去，形成无限请求。
+ * 视图/密度切换、窗口缩放属于用户明确改变布局的时机，允许双向调整。
+ */
+const applyVisiblePageSize = (allowShrink = true) => {
+  // 手动选过条数时，加载完成不自动放大；切换视图会清掉这个标记
+  if (!allowShrink && manualPageSize.value) return;
+  // 当前一页已装下全部条目时不必调整（同时避免空目录/少量文件时多打一次请求）
+  if (total.value <= pageSize.value) return;
+
+  const capacity = computeVisibleCount();
+  if (!capacity) return;
+
+  const next = Math.min(MAX_PAGE_SIZE, Math.max(MIN_PAGE_SIZE, capacity));
+  if (next === pageSize.value) return;
+  if (!allowShrink && next < pageSize.value) return;
+
+  pageSize.value = next;
+  currentPage.value = 1;
+  loadFileList();
+};
+
+// 视图/密度切换：DOM 尺寸变了，等渲染完重新量一次（允许缩小）
+watch([viewMode, density], async () => {
+  manualPageSize.value = false;
+  await nextTick();
+  applyVisiblePageSize();
+});
+
+// 窗口缩放：防抖 200ms 后再量，避免拖拽窗口过程中连续触发请求
+let pageSizeResizeTimer: ReturnType<typeof setTimeout> | null = null;
+const handlePageSizeResize = () => {
+  if (pageSizeResizeTimer) clearTimeout(pageSizeResizeTimer);
+  pageSizeResizeTimer = setTimeout(() => {
+    pageSizeResizeTimer = null;
+    applyVisiblePageSize();
+  }, 200);
 };
 
 const handleFolderClick = (row: any) => {
@@ -3335,6 +3449,7 @@ const getFileTypeName = (type: string) => {
           <!-- 文件列表：整容器即 drop zone，支持把系统文件直接拖入上传（P2） -->
           <div
             v-else
+            ref="fileListContainerRef"
             class="file-list-container"
             :class="[viewMode, density, { 'drag-over': isDragOver }]"
             @contextmenu.prevent="handleContainerContextMenu($event)"

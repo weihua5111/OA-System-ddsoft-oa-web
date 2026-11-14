@@ -22,7 +22,7 @@ interface Props {
   density: Density;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   total: 0,
   pageSize: 20,
   currentPage: 1,
@@ -47,6 +47,10 @@ const densityOptions = computed<{ key: Density; label: string; icon: unknown }[]
   { key: 'standard', label: $t('filemanager.density.standard'), icon: ContractOutline },
   { key: 'spacious', label: $t('filemanager.density.spacious'), icon: ExpandOutline }
 ]);
+
+// 20261114-chenweihua：每页条数由主页按可视区自动推算（可能是 84 这类非整数档），
+// 必须把当前值并入候选项，否则 NSelect 找不到匹配项会显示空白。
+const pageSizes = computed(() => Array.from(new Set([20, 50, 100, props.pageSize])).sort((a, b) => a - b));
 </script>
 
 <template>
@@ -82,7 +86,7 @@ const densityOptions = computed<{ key: Density; label: string; icon: unknown }[]
         :page="currentPage"
         :page-size="pageSize"
         :page-count="Math.ceil(total / pageSize)"
-        :page-sizes="[20, 50, 100]"
+        :page-sizes="pageSizes"
         show-size-picker
         size="small"
         @update:page="emit('update:page', $event)"
