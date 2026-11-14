@@ -540,6 +540,11 @@ function renderSuffix({ option }: { option: TreeOption }) {
       h(
         NPopconfirm,
         {
+          // 20261114-chenweihua-确认框必须 teleport 到 body：naive-ui 的 useAdjustedTo 在 to 缺省时
+          // 会把弹层挂到最近一层 modal body 里，而模态卡片 overflow:hidden，删除按钮靠弹窗右/上边缘时
+          // 确认框超出弹窗边界的部分直接被裁掉（截图里「确认删除了此节点吗」只剩半截）。
+          // 显式 to:'body' 后确认框不受弹窗裁剪，zindexable 按打开顺序保证它盖在模态之上。
+          to: 'body',
           onPositiveClick: () => handleDelete(option)
         },
         {
