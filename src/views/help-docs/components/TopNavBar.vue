@@ -146,6 +146,30 @@ function openFolder(sub: NavSub) {
   router.push({ path: `/help-docs/category/${sub.folderId}`, query: { name: sub.name } });
 }
 
+/**
+ * 20261114-chenweihua：二级菜单「收起/展开」高度。
+ *
+ * <p>需求：两行以内直接全显示，第三行起才靠鼠标悬浮展开。
+ * 三个常量与模板里的 grid-cols-3 / leading-[18px] / gap-y-1 一一对应，改样式时同步改这里。</p>
+ *
+ * <p>为什么算出精确像素而不是写死一个 max-h：菜单项数量不定，写死的值要么把长菜单裁掉、
+ * 要么让过渡动画大部分时间在空跑。行数 ≤ 2 时收起值与展开值相等，悬浮天然不产生变化，
+ * 不需要额外加判断。</p>
+ */
+const SUB_COLUMNS = 3;
+const SUB_ROW_HEIGHT = 18;
+const SUB_ROW_GAP = 4;
+const SUB_VISIBLE_ROWS = 2;
+
+function subsHeightStyle(count: number) {
+  const rows = Math.ceil(count / SUB_COLUMNS);
+  const toPx = (n: number) => `${n * SUB_ROW_HEIGHT + Math.max(0, n - 1) * SUB_ROW_GAP}px`;
+  return {
+    '--subs-collapsed': toPx(Math.min(rows, SUB_VISIBLE_ROWS)),
+    '--subs-full': toPx(rows)
+  };
+}
+
 // ==================== 文库配置弹框 ====================
 
 const showConfig = ref(false);
@@ -319,15 +343,18 @@ onMounted(async () => {
         <div
           v-for="category in categories"
           :key="category.folderId || category.name"
-          class="group min-w-[160px] px-4 py-3 transition-all duration-200 hover:-translate-y-0.5"
+          class="group min-w-[160px] border border-[#ebedf0] rounded-lg bg-white px-4 py-3 transition-all duration-200 hover:border-[#b9d0ff] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:-translate-y-0.5"
           :class="category.folderId ? 'cursor-pointer' : ''"
           @click="category.folderId && openFolder({ name: category.name, folderId: category.folderId })"
         >
           <div class="text-center text-[16px] text-[#1f2329] font-bold transition-colors group-hover:text-[#1e6fff]">
             {{ category.name }}
           </div>
+          <!-- 一级本身就是文件夹链接时没有二级项，不渲染空网格（否则卡片底部会多出一段空白） -->
           <div
-            class="grid grid-cols-3 mt-1.5 max-h-[18px] gap-x-3 gap-y-1 overflow-hidden text-[12px] text-[#8a8f99] transition-all duration-200 group-hover:max-h-[80px]"
+            v-if="category.subs.length"
+            class="nav-subs grid grid-cols-3 mt-1.5 gap-x-3 gap-y-1 overflow-hidden text-[12px] text-[#8a8f99] transition-all duration-200"
+            :style="subsHeightStyle(category.subs.length)"
           >
             <span
               v-for="sub in category.subs"
@@ -453,3 +480,18 @@ onMounted(async () => {
     />
   </header>
 </template>
+
+<style scoped>
+/*
+ * 20261114-chenweihua：二级菜单默认只露两行，第三行起鼠标悬浮到卡片上才展开。
+ * 两个高度由 subsHeightStyle() 按实际行数算好写在元素行内，这里只负责「平时 / 悬浮」的切换。
+ * 用 CSS 变量而不是工具类，是因为行数动态、UnoCSS 无法为每个数量生成静态类。
+ */
+.nav-subs {
+  max-height: var(--subs-collapsed);
+}
+
+.group:hover .nav-subs {
+  max-height: var(--subs-full);
+}
+</style>
