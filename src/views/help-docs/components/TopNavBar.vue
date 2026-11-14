@@ -327,12 +327,12 @@ onMounted(async () => {
             {{ category.name }}
           </div>
           <div
-            class="mt-1.5 max-h-[18px] flex flex-wrap justify-center gap-x-3 gap-y-1 overflow-hidden text-[12px] text-[#8a8f99] transition-all duration-200 group-hover:max-h-[80px]"
+            class="grid grid-cols-3 mt-1.5 max-h-[18px] gap-x-3 gap-y-1 overflow-hidden text-[12px] text-[#8a8f99] transition-all duration-200 group-hover:max-h-[80px]"
           >
             <span
               v-for="sub in category.subs"
               :key="sub.folderId"
-              class="cursor-pointer leading-[18px] hover:text-[#1e6fff]"
+              class="cursor-pointer whitespace-nowrap text-center leading-[18px] hover:text-[#1e6fff]"
               @click.stop="openFolder(sub)"
             >
               {{ sub.name }}

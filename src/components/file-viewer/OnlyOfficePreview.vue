@@ -375,13 +375,21 @@ watch(
   position: relative;
   width: 100%;
   display: flex;
-  align-items: center;
+  /*
+    20261114-chenweihua：必须是 stretch，不能是 center。
+    容器带 min-height: 400px，视口较矮（例如开了 devtools）时容器会高于本包裹层，
+    center 会把它垂直居中 —— 顶部被顶到包裹层外面，被 overflow:hidden 裁掉，
+    表现出来就是「编辑器最上面跑到 div 上面去了」。
+  */
+  align-items: stretch;
   justify-content: center;
   overflow: hidden;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .onlyoffice-preview__container {
+  /* iframe 是 DS 运行时插进来的，靠这一层做定位上下文，保证它从容器左上角开始铺满 */
+  position: relative;
   width: 100%;
   height: 100%;
   min-height: 400px;
@@ -421,7 +429,7 @@ watch(
 }
 
 .onlyoffice-preview__overlay--error {
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 
 .onlyoffice-preview__phase {
