@@ -59,11 +59,18 @@ export interface FileListItem {
 /**
  * 文件夹列表项：文件列表项的子集，语义上只取目录相关字段。
  *
- * fileCount 只统计「直属本目录」的文件数（不含子目录），由后端 selectAllFolders
- * 聚合出来；侧栏要展示的「含所有子孙目录」的总数由前端在构树时递归累加。
+ * 「每个目录下有多少文件」不再由后端附带：侧栏改为拿 /tree-files 的扁平文件列表
+ * 在本地归组统计（见 SideNav 的 directFileCounts），因此这里没有 fileCount。
  */
 export type FolderItem = Pick<FileListItem, 'id' | 'fileName' | 'fileParentId' | 'fileFloor'> &
-  Partial<Pick<FileListItem, 'fileType' | 'createTime' | 'fileCount'>>;
+  Partial<Pick<FileListItem, 'fileType' | 'createTime'>>;
+
+/**
+ * 目录树文件节点：/fe/file-manager/tree-files 的最小投影。
+ * 侧栏构树只关心「挂在哪个目录下 + 用什么图标」，因此后端不返回 fileHref/fileSize 等大字段。
+ */
+export type FolderTreeFile = Pick<FileListItem, 'id' | 'fileName'> &
+  Partial<Pick<FileListItem, 'fileParentId' | 'fileType'>>;
 
 /** 权限位：后端以 '0' / '1' 字符串存储，不是布尔 */
 export type AuthFlag = '0' | '1';

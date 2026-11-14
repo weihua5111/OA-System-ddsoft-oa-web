@@ -56,6 +56,7 @@ import {
   DownloadOutline,
   FolderOpenOutline,
   FolderOutline,
+  GitNetworkOutline,
   GridOutline,
   KeyOutline,
   ListOutline,
@@ -87,6 +88,8 @@ import {
   moveFile,
   renameFile,
   fileFolders,
+  // 20261114-chenweihua：目录树里的文件节点（与 fileFolders 成对拉取，供侧栏在本地构树）
+  fileTreeFiles,
   fileRecently,
   // 20261026-陈伟华：记录本人对文件的一次操作（访问/编辑/分享/下载），用于累计「最近使用」次数
   fileAccessRecord,
@@ -124,7 +127,13 @@ import {
 } from '@/service/api/filemanager';
 import { fetchCopyFile } from '@/service/api/file';
 // 20261026-陈伟华：双引擎接入（新建空白 Office 走 mini/create；标签读写走 mini/tags*）
-import { fetchMiniCreate, fetchMiniTagFiles, fetchMiniTags, fetchMiniUpdateTags } from '@/service/api/office/mini';
+import {
+  fetchMiniCreate,
+  fetchMiniSaveDocument,
+  fetchMiniTagFiles,
+  fetchMiniTags,
+  fetchMiniUpdateTags
+} from '@/service/api/office/mini';
 import type { MiniTagItem } from '@/service/api/office/mini';
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
@@ -132,10 +141,15 @@ import { useAuthStore } from '@/store/modules/auth';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
-import { isFileTooLargeForOnlinePreview, openFilePreview } from '@/components/file-viewer';
+import {
+  isFileTooLargeForOnlinePreview,
+  isMindMapFile,
+  openFilePreview,
+  openOfficeDocument
+} from '@/components/file-viewer';
 // 20261110-chenweihua：分享给用户直接复用统一人员选择器（旧版 UserSelectorModal 已删除）
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import type { AuthFlag, FolderItem, ShareUser } from '@/types/api/filemanager';
+import type { AuthFlag, FolderItem, FolderTreeFile, ShareUser } from '@/types/api/filemanager';
 import FileIcons from './components/FileIcons.vue';
 import FileIntegrityCheck from './components/FileIntegrityCheck.vue';
 import TransferCenter from './components/TransferCenter.vue';
@@ -249,6 +263,10 @@ const dialog = useDialog();
 const notification = useNotification();
 
 const activeMenu = ref('all');
+// 20261113-chenweihua：左侧栏收起状态。trigger bar 收起后只剩一条细线，不好找，
+// 所以把状态提到页面这一层：TableSiderLayout 变更时同步进来，面包屑左侧的展开
+// 按钮直接改写它来反向展开（详见 components/advanced/table-sider-layout.vue 的 collapsed）。
+const siderCollapsed = ref(false);
 // 20261026-陈伟华：标签视图（对齐 mini-office 门户六入口）。
 // activeMenu 用 `tag:<标签名>` 形态承载当前选中标签；侧栏标签组数据来自后端聚合接口
 const tagCloud = ref<MiniTagItem[]>([]);
@@ -415,6 +433,14 @@ const selectedIds = ref<Array<string | number>>([]);
 const favoriteIds = ref<string[]>([]);
 const commonUseIds = ref<string[]>([]);
 const currentParentId = ref<number | null>(null);
+/**
+ * 20261114-chenweihua：新建导图后「待自动打开」的目标文件名。
+ *
+ * <p>导图是前端生成 File 走分片上传落盘，上传接口不直接回 fileId，
+ * 所以记下文件名，等 onUploadComplete 刷新列表后按名字找回该文件、以 edit 模式打开 ——
+ * 与 Office 的「新建即编辑」对齐：建完直接进编辑器，而不是只往列表里丢一个文件。</p>
+ */
+const pendingMindmapOpenName = ref('');
 const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, name: '' }]);
 // 先过滤空项再渲染，避免在 <template v-for> 上挂 key（vue/no-v-for-template-key）
 // 根节点名称由 activeMenu 实时推导，保证语言切换后面包屑同步更新
@@ -447,14 +473,15 @@ const fileAuthFileHref = ref('');
 const createOfficeDialogVisible = ref(false);
 const officeForm = reactive({
   fileName: '',
-  fileType: '' as 'docx' | 'xlsx' | 'pptx' | ''
+  fileType: '' as 'docx' | 'xlsx' | 'pptx' | 'mindmap' | ''
 });
 // 标题由 fileType 派生，computed 保证语言切换后标题同步更新
 const officeDialogTitle = computed(() => {
   const typeNames: Record<string, string> = {
     docx: $t('filemanager.office.newWordDoc'),
     xlsx: $t('filemanager.office.newExcelSheet'),
-    pptx: $t('filemanager.office.newPptPresentation')
+    pptx: $t('filemanager.office.newPptPresentation'),
+    mindmap: '新建导图'
   };
   return typeNames[officeForm.fileType] || $t('filemanager.office.newDocument');
 });
@@ -484,7 +511,12 @@ const {
   onUploadComplete: () => {
     // 20261025-chenweihua：新文件按时间倒序排在列表最前，停在其它页码就看不到它
     currentPage.value = 1;
-    loadFileList();
+    // 20261114-chenweihua：列表刷新后再判断要不要自动打开新导图（必须在刷新完成后按名字找回 fileId）
+    loadFileList().then(() => {
+      const targetName = pendingMindmapOpenName.value;
+      if (!targetName) return;
+      openPendingMindmap(targetName, 0);
+    });
   }
 });
 
@@ -659,6 +691,14 @@ const newOptions = computed(() => [
         $t('filemanager.commandBar.pptPresentation')
       ]),
     key: 'pptx'
+  },
+  {
+    label: () =>
+      h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
+        h(NIcon, null, { default: () => h(GitNetworkOutline) }),
+        '新建导图'
+      ]),
+    key: 'mindmap'
   }
 ]);
 
@@ -675,6 +715,8 @@ function handleUploadCommand(key: string) {
 function handleCreateCommand(key: string) {
   if (key === 'folder') {
     handleCreateFolder();
+  } else if (key === 'mindmap') {
+    handleCreateMindmap();
   } else {
     handleCreateOffice(key);
   }
@@ -1186,11 +1228,17 @@ const loadSidebarCounts = async (force = false) => {
  * children 是分页接口，目录里文件一多就会把子目录挤出首页，树上就会出现
  * 「明明有下一级却不显示」的缺枝，且每次展开都要等一次网络往返。</p>
  *
+ * <p>20261114-chenweihua：文件节点（/tree-files）与目录同时拉取 ——
+ * 目录树展开后既要子目录也要文件，两份扁平列表同一次往返并行取回，
+ * 侧栏本地归组即可，展开层级不再发请求。两者都失败才保留旧数据。</p>
+ *
  * <p>刷新时机与节流沿用侧栏计数那一套：挂在 loadFileList 的 finally 里，
  * 新建/重命名/移动/删除目录之后自然会被带到，不必在每个操作函数里补调用；
  * TTL 保证翻页、搜索连打时不会重复请求。</p>
  */
 const folderNav = ref<FolderItem[]>([]);
+/** 目录树里的文件节点，与 folderNav 同一口径、同一刷新周期 */
+const folderNavFiles = ref<FolderTreeFile[]>([]);
 let folderNavLoadedAt = 0;
 const FOLDER_NAV_TTL = 2000;
 
@@ -1199,8 +1247,9 @@ const loadFolderNav = async (force = false) => {
   if (!force && now - folderNavLoadedAt < FOLDER_NAV_TTL) return;
   folderNavLoadedAt = now;
   try {
-    const { data } = await fileFolders();
-    folderNav.value = data ?? [];
+    const [folderRes, fileRes] = await Promise.all([fileFolders(), fileTreeFiles()]);
+    folderNav.value = folderRes.data ?? [];
+    folderNavFiles.value = fileRes.data ?? [];
   } catch (error) {
     // 目录树是辅助导航：失败保留上一次结果，不打扰用户
     console.error('加载侧栏目录树失败', error);
@@ -1582,6 +1631,71 @@ async function fetchPreviewObjectUrl(file: any): Promise<string> {
 // 20261106-chenweihua：预览和编辑都改到新窗口打开（用户要求，含右键「编辑」）。
 // 新窗口 / 弹层兜底的判定已收口到 openFilePreview，这里不再自己拼 URL，
 // 否则全站每个业务都要各写一份路由地址与兜底逻辑。
+/**
+ * 20261114-chenweihua：脑图保存 —— 按 fileId 覆盖写回原文件。
+ *
+ * <p>原先的「另存为带时间戳副本」是因为当时没找到覆盖通道；现已确认后端
+ * PUT /fe/file/office/mini/document/{fileId} 就是与文件类型无关的文档字节覆盖接口
+ * （编辑权限校验、版本号+1、旧内容归档 fe_file_version、清缓存、记 EDIT 日志），
+ * 因此保存直接写回原文件，目录里不再堆同名副本。</p>
+ *
+ * <p>格式由编辑器决定：.xmind 重新打包成 zip，其余写 simple-mind-map JSON，
+ * 保证「存回去的文件下次还能用同一种解析器打开」。</p>
+ */
+async function saveMindMapInPlace(fileId: string | number, blob: Blob) {
+  const { data, error } = await fetchMiniSaveDocument(fileId, blob, '在线编辑脑图');
+  if (error) {
+    // 抛出交给 FilePreviewHost 统一提示；不静默吞掉，否则用户以为已保存
+    throw new Error(error.message || '保存失败');
+  }
+  message.success(`已保存到原文件${data?.versionNum ? `（版本 ${data.versionNum}）` : ''}`);
+  // 覆盖保存会改大小与修改时间，列表里的旧值会让人以为没存上，静默刷一次
+  loadFileList();
+}
+
+/**
+ * 20261114-chenweihua：脑图「另存为副本」。
+ *
+ * <p>与覆盖保存是两件事：另存为要把当前内容变成目录里的<b>新文件</b>，
+ * 因此复用文件管理器既有的分片上传通道（enqueueFiles），不为此新增后端接口。
+ * 文件名带时间戳 —— 否则同名上传只会并列成两行，用户分不清哪份是最新的。</p>
+ */
+async function saveMindMapCopy(fileName: string, blob: Blob) {
+  const now = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}${p(now.getMinutes())}`;
+  const ext = (fileName.match(/\.(xmind|smm|mind|mm)$/i) || ['.mind'])[0];
+  const base = (fileName || '导图').replace(/\.(xmind|smm|mind|mm)$/i, '');
+  const newName = `${base}(${stamp})${ext}`;
+  await enqueueFiles([new File([blob], newName, { type: blob.type || 'application/json' })]);
+  message.success(`已另存为「${newName}」`);
+}
+
+/**
+ * 20261114-chenweihua：新建导图后自动进入编辑器。
+ *
+ * <p>上传完成到列表里出现这个文件之间有延迟，只查一次列表容易落空，因此按 500ms
+ * 节奏重试几轮；命中后也要再等一拍 —— 上传面板和 toast 正在收尾，弹层与它们
+ * 的点击事件同时到达会被当场关掉，用户看到的就是「弹了一下就没了」。</p>
+ */
+async function openPendingMindmap(name: string, tries: number) {
+  if (tries > 6) {
+    pendingMindmapOpenName.value = '';
+    message.warning('导图已创建，可在列表中打开编辑');
+    return;
+  }
+  const target = sortedFileList.value.find((f: any) => (f.fileName || f.fileShowName || f.file_name || '') === name);
+  if (target) {
+    pendingMindmapOpenName.value = '';
+    setTimeout(() => handleFilePreview(target, 'edit'), 300);
+    return;
+  }
+  setTimeout(async () => {
+    await loadFileList();
+    openPendingMindmap(name, tries + 1);
+  }, 500);
+}
+
 // 20261110-chenweihua：打开前先按 ID 取到真实字节（blob:），修复“点文件查看不了”。
 const handleFilePreview = async (file: any, mode: 'view' | 'edit' = 'view') => {
   if (!file) return;
@@ -1589,6 +1703,10 @@ const handleFilePreview = async (file: any, mode: 'view' | 'edit' = 'view') => {
   reportFileAccess(file);
   const name = file.fileName || file.fileShowName || file.file_name || '';
   const size = file.fileSize ?? file.size ?? null;
+  // 20261113-chenweihua：Office 文档改在「编辑主区页」打开（占一个页签、走 vue-router），
+  // 不再盖一层全屏弹层。放在取字节之前：编辑页自己按 fileId 取文档，
+  // 这里再拉一份 blob 纯属白下载一次（大文档能到几十 MB）。非 docx/xlsx/pptx 原样往下走。
+  if (openOfficeDocument({ fileId: file.id, fileName: name, mode })) return;
   const seq = ++previewRequestSeq;
   // 超大文件在 openFilePreview 内部直接转下载提示，这里不再白拉整份字节
   const objectUrl = isFileTooLargeForOnlinePreview(size) ? '' : await fetchPreviewObjectUrl(file);
@@ -1605,7 +1723,12 @@ const handleFilePreview = async (file: any, mode: 'view' | 'edit' = 'view') => {
     // 取到字节就用 blob:，取不到再退回原地址（保留旧兜底）
     fileHref: objectUrl || file.fileHref || file.fileUrl || '',
     fileSize: size,
-    mode
+    mode,
+    // 20261114-chenweihua：脑图编辑后的保存动作 —— 按 fileId 覆盖写回原文件。
+    // 编辑器交出的 blob 已按原文件格式序列化（.xmind 重新打包，其余写 JSON）。
+    onSaveMindMap: isMindMapFile(name) ? (blob: Blob) => saveMindMapInPlace(file.id, blob) : undefined,
+    // 另存为：新建一个带时间戳的文件副本，走既有上传通道
+    onSaveMindMapAs: isMindMapFile(name) ? (blob: Blob) => saveMindMapCopy(name, blob) : undefined
   });
 };
 
@@ -1797,12 +1920,62 @@ const handleCreateOffice = (type: string) => {
   createOfficeDialogVisible.value = true;
 };
 
+/**
+ * 20261114-chenweihua：新建思维导图。
+ *
+ * <p>后端 /mini/create 只支持 docx/xlsx/pptx，导图不在其列，因此不走它：
+ * 前端生成一份 simple-mind-map 原生空白数据，构造 .mind 文件，复用文件管理器的
+ * 分片上传（enqueueFiles）落到当前目录。上传完成由 onUploadComplete 刷新列表，
+ * 用户点新文件即用 MindMapPreview 打开。</p>
+ */
+const handleCreateMindmap = () => {
+  officeForm.fileName = '未命名导图';
+  officeForm.fileType = 'mindmap';
+  createOfficeDialogVisible.value = true;
+};
+
+/**
+ * 确认新建导图：生成空白脑图文件并上传到当前目录。
+ *
+ * <p>【为什么不加 guard】入口由 confirmCreateOffice 分流进来，那一层 guard 已经把
+ * submitting 置为 true 了；这里再包一层 guard，进来第一句就是
+ * 「submitting 为真 → 直接 return」，表现为点了创建按钮毫无反应（什么都不发生）。
+ * 防重入由外层那一个 guard 负责即可。</p>
+ */
+async function confirmCreateMindmap() {
+  const rawName = officeForm.fileName.trim().replace(/\.mind$/i, '');
+  if (!rawName) {
+    message.warning('请输入导图名称');
+    return;
+  }
+  // simple-mind-map 原生数据格式（getData(true) 的结果）
+  const data = {
+    root: { data: { text: rawName, expand: true }, children: [] },
+    layout: 'logicalStructure',
+    theme: { template: 'default', config: {} },
+    view: {}
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const file = new File([blob], `${rawName}.mind`, { type: 'application/json' });
+  createOfficeDialogVisible.value = false;
+  // 20261114-chenweihua：上传完成后由 onUploadComplete 找回该文件并直接以 edit 模式打开，
+  // 对齐 Office「新建即编辑」；否则用户只看到一个文件进了列表，像"上传了一个文件"而不是"新建了导图"。
+  pendingMindmapOpenName.value = file.name;
+  await enqueueFiles([file]);
+  message.success('导图已创建，正在打开编辑器…');
+}
+
 // ✅ 20260604-新增：确认创建Office文档
 // 20261026-陈伟华：改走双引擎新建接口 /fe/file/office/mini/create（旧 create-doc 的模板资源
 // 在本仓并不存在，落库的空白文件不可信）。创建成功后**自动打开**：打开仍统一走
 // openFilePreview → 级联弹窗按后端 /office/route 决定 OnlyOffice / mini-office ——
 // 新建即编辑（对齐 WPS/腾讯文档行为），且引擎选择不在此处写死。
 const confirmCreateOffice = guard(async () => {
+  // 20261114-chenweihua：导图不走后端 mini/create，前端生成空白文件上传。
+  // 放在最前，让导图自己的「请输入导图名称」提示生效，不串到 Office 的文案。
+  if (officeForm.fileType === 'mindmap') {
+    return confirmCreateMindmap();
+  }
   if (!officeForm.fileName.trim()) {
     message.warning($t('filemanager.office.enterFileName'));
     return;
@@ -3039,7 +3212,7 @@ const getFileTypeName = (type: string) => {
   <!-- .file-page 命名空间用于在 global.css 中精准限定本页面样式，不影响其他 TableSiderLayout 业务页 -->
   <div class="file-page h-full" :style="pageBgStyle">
     <!-- 20261026-陈伟华：左侧栏收窄到 220px；不再传 sider-title，标题行与下边框一并去掉 -->
-    <TableSiderLayout :sider-width="220">
+    <TableSiderLayout :sider-width="220" :collapsed="siderCollapsed" @update:collapsed="siderCollapsed = $event">
       <!-- 左侧导航：按「文件 / 共享 / 快速访问 / 工具」分组 -->
       <template #sider>
         <SideNav
@@ -3051,9 +3224,11 @@ const getFileTypeName = (type: string) => {
           :is-admin="isAdmin"
           :counts="sidebarCounts"
           :folders="folderNav"
+          :files="folderNavFiles"
           :active-folder-id="treeActiveFolderId"
           @select="handleMenuSelect"
           @open-folder="handleTreeOpenFolder"
+          @open-file="handleFilePreview"
           @create="handleCreateCommand"
           @upload="handleUploadCommand"
           @scan-files="handleScanFiles"
@@ -3076,6 +3251,8 @@ const getFileTypeName = (type: string) => {
             :view-mode="viewMode"
             :show-clear-recycle="activeMenu === 'recycle' && fileList.length > 0"
             :selection-mode="selectedIds.length > 0"
+            :sider-collapsed="siderCollapsed"
+            @expand-sider="siderCollapsed = false"
             @navigate="handleBreadcrumbClick"
             @update:search-keyword="searchKeyword = $event"
             @search="handleSearch"
@@ -3593,7 +3770,7 @@ const getFileTypeName = (type: string) => {
               <NInput v-model:value="officeForm.fileName" :placeholder="$t('filemanager.office.fileNamePlaceholder')" />
             </NFormItem>
             <NFormItem :label="$t('filemanager.office.fileType')">
-              <NTag>{{ officeForm.fileType }}</NTag>
+              <NTag>{{ officeForm.fileType === 'mindmap' ? '思维导图' : officeForm.fileType }}</NTag>
             </NFormItem>
           </NForm>
           <template #action>
@@ -4391,13 +4568,13 @@ const getFileTypeName = (type: string) => {
   color: #f97316;
 }
 .file-icon-text {
-  color: #6b7280;
+  color: var(--text-2);
 }
 .file-icon-zip {
   color: #8b5cf6;
 }
 .file-icon-file {
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 // ✅ 20260910-陈伟华：文件预览对话框样式

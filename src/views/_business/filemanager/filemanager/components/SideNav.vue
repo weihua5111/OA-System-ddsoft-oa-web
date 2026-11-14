@@ -16,8 +16,10 @@ import { computed, ref, watch } from 'vue';
 import { type DropdownOption, NBadge, NButton, NDropdown, NIcon } from 'naive-ui';
 import { AddOutline, CloudUploadOutline } from '@vicons/ionicons5';
 import { formatSize as formatBytes } from '@/utils/format-size';
-import type { FolderItem } from '@/types/api/filemanager';
+import type { FolderItem, FolderTreeFile } from '@/types/api/filemanager';
 import { $t } from '@/locales';
+import FileIcons from './FileIcons.vue';
+import { normalizeFileIcon } from './fileIconType';
 
 interface NavItem {
   key: string;
@@ -65,6 +67,12 @@ interface Props {
    */
   folders?: FolderItem[];
   /**
+   * 20261114-chenweihua：目录树里的文件节点（扁平列表）。
+   * 与 folders 同一权限口径、同一刷新周期，由父级一起透传；
+   * 侧栏按 fileParentId 归组后把文件挂在对应目录下，展开即见，不再逐层请求。
+   */
+  files?: FolderTreeFile[];
+  /**
    * 20261111-chenweihua：主区域当前所在目录 ID（只在「全部文件」视图下有值，null=根目录）。
    * 用于高亮树上当前项，并在主区域换目录时反向展开对应祖先。
    */
@@ -79,6 +87,7 @@ const props = withDefaults(defineProps<Props>(), {
   isAdmin: false,
   counts: () => ({}),
   folders: () => [],
+  files: () => [],
   activeFolderId: null
 });
 
@@ -96,6 +105,11 @@ const emit = defineEmits<{
    * 不会出现「从三级目录跳到别的入口再回来、面包屑还留着旧路径」。
    */
   (e: 'open-folder', path: Array<{ id: number; name: string }>): void;
+  /**
+   * 20261114-chenweihua：点树上的文件节点。
+   * 文件不参与展开折叠，点击直接交给父级走统一预览（与主列表单击同一入口）。
+   */
+  (e: 'open-file', file: FolderTreeFile): void;
 }>();
 
 defineOptions({
@@ -226,11 +240,17 @@ const entryGroups = computed(() => groups.value.filter(group => group.inline));
  * /fe/file-manager/folders 只返回当前用户可见的目录（create_by 本人 + is_public），
  * 是扁平列表且量级可控，一次拉完就能本地秒开所有层级。</p>
  *
- * <p><b>能不能展开怎么判定</b>：不看 fileNum（它把文件也计进去了），
- * 直接看扁平列表里有没有以该目录为 fileParentId 的行 —— 有子目录才有箭头，零误判。</p>
+ * <p><b>20261114-chenweihua：目录下也列文件</b>：
+ * 文件节点来自 /fe/file-manager/tree-files（与 folders 同一权限口径的最小字段投影），
+ * 与目录一起并行取回后按 fileParentId 本地归组。这样父目录展开即见子文件，
+ * 目录标签上的「(N)」也能和实际渲染出的文件行严格一致；文件数统计因此不再依赖后端附带。</p>
  *
- * <p><b>性能</b>：构树只做一次 O(n) 归组（folderIndex 带缓存），渲染时按展开状态深度优先
- * 拍平成可见行，DOM 行数只跟「展开出来的那些」有关，不随全库目录数线性增长。</p>
+ * <p><b>能不能展开怎么判定</b>：不看 fileNum（后端统计口径不可靠），
+ * 直接看本地索引里有没有以该目录为 fileParentId 的子目录或文件 —— 有下级才有箭头，零误判。</p>
+ *
+ * <p><b>性能</b>：构树只做一次 O(n) 归组（folderIndex / fileIndex 都带缓存），
+ * 渲染时按展开状态深度优先拍平成可见行，DOM 行数只跟「展开出来的那些」有关，
+ * 不随全库目录与文件总数线性增长。</p>
  */
 
 /** 「全部文件」在父子索引里的虚拟键，不会与任何真实目录 ID 相撞 */
@@ -239,7 +259,7 @@ const ROOT_KEY = '__fm_root__';
 const MAX_DEPTH = 32;
 
 interface FolderNavRow {
-  /** String(id)，同时用作展开状态键与 v-for key */
+  /** 目录用 String(id)、文件用 file:String(id)，两者不会相撞，同时用作 v-for key */
   key: string;
   label: string;
   /**
@@ -250,12 +270,14 @@ interface FolderNavRow {
   depth: number;
   hasChildren: boolean;
   /**
-   * 该目录连同其所有子孙目录的文件总数（0 表示整棵子树没有任何文件）。
-   * 由后端给出的「直属文件数」在前端递归累加得到，见 subtreeFileCounts。
+   * 目录：该目录连同其所有子孙目录的文件总数（0 表示整棵子树没有任何文件）。
+   * 文件行固定为 0（不展示计数）。
    */
   fileCount: number;
-  /** 根 → 当前目录的链路 */
+  /** 根 → 当前目录的链路；文件行没有链路（不可进入） */
   path: Array<{ id: number; name: string }>;
+  /** 20261114-chenweihua：有值即为文件行，渲染文件图标并直接预览 */
+  file?: FolderTreeFile;
 }
 
 /** 展开的目录键；默认展开根，首屏就能看到顶层目录，更深层按需展开 */
@@ -285,26 +307,50 @@ const folderIndex = computed(() => {
   return { children, parents };
 });
 
-/** 根下有目录才给箭头，避免「全部文件」挂着一个点了没反应的折叠符 */
-const hasRootFolders = computed(() => folderIndex.value.children.has(ROOT_KEY));
+/**
+ * 20261114-chenweihua：文件节点按父目录归组，得到「目录键 → 文件列表」。
+ *
+ * <p>与 folderIndex 同口径把 fileParentId 归一成「根键 / 目录键」，
+ * 因此根目录下的文件与目录下的文件都能落到正确层级；
+ * 同级文件按名称排序，与目录的排序方式一致（资源管理器观感）。</p>
+ *
+ * <p>为什么由后端一次性下发全量文件、前端本地归组：展开任意目录都不再发请求，
+ * 文件数变化时随 folders 同一次刷新整体替换，不会出现目录与文件两套时序。</p>
+ */
+const fileIndex = computed(() => {
+  const map = new Map<string, FolderTreeFile[]>();
+  (props.files ?? []).forEach(file => {
+    if (file.id === null || file.id === undefined) return;
+    const rawParent = file.fileParentId;
+    const isRoot = rawParent === null || rawParent === undefined || String(rawParent) === '0';
+    const parentKey = isRoot ? ROOT_KEY : String(rawParent);
+    const bucket = map.get(parentKey);
+    if (bucket) bucket.push(file);
+    else map.set(parentKey, [file]);
+  });
+  map.forEach(list => list.sort((a, b) => String(a.fileName ?? '').localeCompare(String(b.fileName ?? ''), 'zh-CN')));
+  return map;
+});
+
+/** 根下有任何可展开节点（子目录或文件）才给箭头，避免「全部文件」挂一个点了没反应的折叠符 */
+const hasRootChildren = computed(() => folderIndex.value.children.has(ROOT_KEY) || fileIndex.value.has(ROOT_KEY));
 
 /**
  * 每个目录的「递归文件数」：自身直属文件数 + 所有子孙目录的文件数。
  *
- * <p>后端 /fe/file-manager/folders 只返回每个目录的直属文件数 fileCount（folder/dir 不算文件），
- * 递归累加放在前端做：构树已经拿到父→子索引，顺着同一份索引后序求和即可，
- * 每个目录只进入一次（结果缓存在 totals 里），整体 O(目录数)，不随层数变慢。</p>
+ * <p>20261114-chenweihua：直属文件数直接由 fileIndex 得出（同一份全量文件列表），
+ * 不再依赖后端在目录接口里附带计数 —— 目录与文件本来就是一次并行拉取的两份扁平列表，
+ * 本地统计与树上实际渲染出的文件行永远一致，不会出现「标着(3)却只展开出 2 个」。</p>
  *
- * <p>环状脏数据（A 的父是 B、B 的父是 A）由 guard 兜底，与 folderRows 的 MAX_DEPTH 同口径。</p>
+ * <p>递归累加顺着 folderIndex 后序求和即可，每个目录只进入一次（结果缓存在 totals 里），
+ * 整体 O(目录数)，不随层数变慢。环状脏数据由 guard 兜底，与 folderRows 的 MAX_DEPTH 同口径。</p>
  */
 const subtreeFileCounts = computed(() => {
   const totals = new Map<string, number>();
-  /** 直属文件数（后端已过滤 folder/dir）：只存 >0 的，省掉大量空目录的 Map 项 */
+  /** 直属文件数：只存 >0 的，省掉大量空目录的 Map 项 */
   const directCounts = new Map<string, number>();
-  (props.folders ?? []).forEach(folder => {
-    if (folder.id === null || folder.id === undefined) return;
-    const count = folder.fileCount ?? 0;
-    if (count > 0) directCounts.set(String(folder.id), count);
+  fileIndex.value.forEach((list, parentKey) => {
+    if (list.length > 0) directCounts.set(parentKey, list.length);
   });
   const { children } = folderIndex.value;
   const sumOf = (key: string, guard: number): number => {
@@ -340,14 +386,30 @@ const folderRows = computed<FolderNavRow[]>(() => {
         key,
         label: name,
         depth,
+        // 20261114-chenweihua：能展开 = 有子目录「或有文件」。
+        // 只有文件没有子目录的目录同样要能折叠自己那一组文件，否则文件行会永远摊开。
         // 用可选链取长度：既不需要类型收窄，也不会被 pre-commit 的 eslint(no-implicit-coercion)
         // 把 !!subList 自动改写成 Boolean(subList) —— 后者不触发收窄，subList.length 会报 TS18048
-        hasChildren: (subList?.length ?? 0) > 0,
+        hasChildren: (subList?.length ?? 0) > 0 || (fileIndex.value.get(key)?.length ?? 0) > 0,
         fileCount: subtreeFileCounts.value.get(key) ?? 0,
         path: [...path, { id: folder.id, name }]
       };
       rows.push(row);
+      // 展开时才继续往下拍平：子目录与直属文件都挂在当前目录下
       if (row.hasChildren) walk(key, depth + 1, row.path);
+    });
+    // 20261114-chenweihua：子目录全部展开完再列本级文件 ——
+    // 与资源管理器「目录在前、文件在后」的排序一致，文件永远挂在所属目录的正下方。
+    (fileIndex.value.get(parentKey) ?? []).forEach(file => {
+      rows.push({
+        key: `file:${file.id}`,
+        label: String(file.fileName ?? ''),
+        depth,
+        hasChildren: false,
+        fileCount: 0,
+        path: [],
+        file
+      });
     });
   };
   walk(ROOT_KEY, 1, []);
@@ -376,7 +438,7 @@ function openFolder(row: FolderNavRow) {
 /** 单击「全部文件」= 回到根目录，并把顶层目录展开 */
 function selectRoot() {
   emit('select', 'all');
-  if (hasRootFolders.value && !isExpanded(ROOT_KEY)) toggleExpand(ROOT_KEY);
+  if (hasRootChildren.value && !isExpanded(ROOT_KEY)) toggleExpand(ROOT_KEY);
 }
 
 /**
@@ -446,8 +508,10 @@ function displayLabel(item: NavItem): string {
 /**
  * 目录行名称：整棵子树（自身 + 所有子孙目录）有文件才追加「(N)」。
  * 与入口计数同一口径 —— 空目录写「(0)」既占位又没有信息量，直接不显示。
+ * 文件行不带计数，直接返回文件名。
  */
-function folderLabel(row: FolderNavRow): string {
+function rowLabel(row: FolderNavRow): string {
+  if (row.file) return row.label;
   return row.fileCount > 0 ? `${row.label}(${row.fileCount})` : row.label;
 }
 
@@ -472,7 +536,8 @@ const summary = computed(() =>
           { label: $t('filemanager.commandBar.newFolder'), key: 'folder' },
           { label: $t('filemanager.commandBar.wordDoc'), key: 'docx' },
           { label: $t('filemanager.commandBar.excelSheet'), key: 'xlsx' },
-          { label: $t('filemanager.commandBar.pptPresentation'), key: 'pptx' }
+          { label: $t('filemanager.commandBar.pptPresentation'), key: 'pptx' },
+          { label: '新建导图', key: 'mindmap' }
         ]"
         @select="emit('create', $event)"
       >
@@ -519,7 +584,7 @@ const summary = computed(() =>
                 @click.stop="toggleExpand(ROOT_KEY)"
               >
                 <svg
-                  v-if="hasRootFolders"
+                  v-if="hasRootChildren"
                   viewBox="0 0 16 16"
                   width="10"
                   height="10"
@@ -551,11 +616,22 @@ const summary = computed(() =>
               :key="row.key"
               type="button"
               class="sidenav-item"
-              :class="{ active: activeKey === 'all' && String(activeFolderId ?? '') === row.key }"
+              :class="{
+                active: !row.file && activeKey === 'all' && String(activeFolderId ?? '') === row.key
+              }"
               :style="{ paddingLeft: `${12 + row.depth * 14}px` }"
-              @click="openFolder(row)"
+              :title="rowLabel(row)"
+              @click="row.file ? emit('open-file', row.file) : openFolder(row)"
             >
-              <span class="sidenav-caret" :class="{ expanded: isExpanded(row.key) }" @click.stop="toggleRowExpand(row)">
+              <!-- 文件行保留同宽空箭头槽：pointer-events 关闭后，点这块空白也会落到文件行本身 -->
+              <span
+                class="sidenav-caret"
+                :class="{
+                  expanded: !row.file && isExpanded(row.key),
+                  'sidenav-caret--file': !!row.file
+                }"
+                @click.stop="toggleRowExpand(row)"
+              >
                 <svg
                   v-if="row.hasChildren"
                   viewBox="0 0 16 16"
@@ -571,7 +647,15 @@ const summary = computed(() =>
                   <path d="M6 3.5 10.5 8 6 12.5" />
                 </svg>
               </span>
+              <!-- 20261114-chenweihua：文件沿用主列表的 FileIcons（按类型着色），与目录的线性图标区分开 -->
+              <FileIcons
+                v-if="row.file"
+                class="sidenav-icon"
+                :type="normalizeFileIcon(row.file.fileType || '')"
+                :size="16"
+              />
               <svg
+                v-else
                 class="sidenav-icon"
                 viewBox="0 0 24 24"
                 width="16"
@@ -581,7 +665,7 @@ const summary = computed(() =>
               >
                 <path :d="NAV_ICONS.folder" />
               </svg>
-              <span class="sidenav-label" :title="folderLabel(row)">{{ folderLabel(row) }}</span>
+              <span class="sidenav-label">{{ rowLabel(row) }}</span>
             </button>
           </template>
 
@@ -776,6 +860,12 @@ const summary = computed(() =>
 
   &.expanded svg {
     transform: rotate(90deg);
+  }
+
+  // 20261114-chenweihua：文件行没有下一级，空箭头槽不接收点击 ——
+  // 让这一小段空白也落到整行按钮上（直接预览），不在行首留死区。
+  &.sidenav-caret--file {
+    pointer-events: none;
   }
 }
 

@@ -9,6 +9,7 @@ import type {
   FilePreviewInfo,
   FileScanResult,
   FolderItem,
+  FolderTreeFile,
   PageResult,
   ShareCreateParams,
   ShareDetail,
@@ -334,6 +335,14 @@ export const renameFile = (fileId: number, newName: string) => {
 // 查询所有文件夹
 export const fileFolders = () => {
   return request.get<FolderItem[]>('fe/file-manager/folders');
+};
+
+/**
+ * 20261114-chenweihua：侧栏目录树的文件节点（扁平列表）。
+ * 与 fileFolders 同一权限口径，前端把两份列表合起来本地构树，展开层级不再发请求。
+ */
+export const fileTreeFiles = () => {
+  return request.get<FolderTreeFile[]>('fe/file-manager/tree-files');
 };
 
 // ==================== 文件复制 ====================
