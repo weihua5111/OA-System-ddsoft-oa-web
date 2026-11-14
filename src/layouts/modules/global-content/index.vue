@@ -120,7 +120,10 @@ const isCompactSpacingPage = computed(() => {
     name === 'workflow-form-detail' ||
     name.endsWith('workflow_form_detail') ||
     path.includes('/workflow/form-detail') ||
-    path.startsWith('/partner')
+    path.startsWith('/partner') ||
+    // 20261115-chenweihua：流程步骤设置页内容密度高，外框留白同样收到 12px，
+    // 与其内部卡片间距对齐；按路径精确限定，不影响其他页面。
+    path.includes('/workflow/workflow/step-settings')
   );
 });
 

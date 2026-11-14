@@ -8752,23 +8752,10 @@ watch(
   min-height: 0 !important;
   border: none !important;
 }
-/* 20261115-chenweihua：配置 tab 栏吸顶，内容滚动时仍可随时切换 tab（仅视觉，不改逻辑） */
+/* 20261115-chenweihua：配置 tab 导航条背景透明，融入页面底色（仅视觉，不改功能） */
 .config-card :deep(.n-tabs-nav) {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  padding: 4px 0;
+  background-color: transparent;
   border-bottom: none !important;
-}
-
-/* 20261115-chenweihua：胶囊分段式的浅灰底槽，只包住 tab 组，不铺满整行 */
-.config-card :deep(.n-tabs-nav-scroll-content) {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  background: rgba(127, 127, 127, 0.12);
-  border-radius: 8px;
 }
 
 :deep(.n-tabs-nav-scroll-content) {
@@ -8782,19 +8769,27 @@ watch(
 
 /* 仅作用于"配置 tab"（.config-card 内的 NTabs）—— 不影响上面的"步骤选择 tab"
    步骤 tab 用 .step-selector-tabs 控制样式，配置 tab 用 .config-card 限定，避免相互污染 */
-/* 20261115-chenweihua：胶囊分段式 tab（28px 高、6px 圆角、无四边占位边框） */
 .config-card :deep(.n-tabs-tab) {
-  padding: 0 10px;
+  padding: 0 14px;
   margin: 0;
-  height: 28px;
-  line-height: 28px;
-  border-radius: 6px;
+  height: 34px;
+  line-height: 34px;
+  border-radius: 6px 6px 0 0;
   font-size: 13px;
-  background: transparent;
+  background-color: transparent;
+  /* 4 边透明占位（顶/左/右 1px + 底 2px 留作选中指示），
+     这样所有 tab 盒模型高度完全一致，切换时文字不会上移/抖动 */
   border: none !important;
+  border-top: 1px solid transparent !important;
+  border-left: 1px solid transparent !important;
+  border-right: 1px solid transparent !important;
+  border-bottom: 2px solid transparent !important;
   color: var(--text-2);
   transition:
+    transform 0.2s,
+    opacity 0.2s,
     background-color 0.2s,
+    border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
   white-space: nowrap;
@@ -8805,21 +8800,17 @@ watch(
 
 .config-card :deep(.n-tabs-tab:hover) {
   color: rgb(var(--primary-color));
-  background: rgb(var(--primary-color) / 0.08);
+  background: rgb(var(--primary-color) / 0.06);
 }
 
-/* 激活态：白底胶囊 + 主色文字 + 轻阴影，不再使用底部 2px 指示线 */
+/* 激活态：蓝色文字 + 白底 + 不加粗；底部预留的 2px 透明 → 蓝色，作为选中指示线 */
 .config-card :deep(.n-tabs-tab--active),
 .config-card :deep(.n-tabs-tab--active:hover) {
   color: rgb(var(--primary-color));
   background: rgb(var(--container-bg-color));
   font-weight: 500;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-/* 卡片式 tab 本身不渲染滑动指示条，这里兜底隐藏，避免不同 naive-ui 版本出现下划线 */
-.config-card :deep(.n-tabs-bar) {
-  display: none;
+  border-bottom-color: rgb(var(--primary-color)) !important;
+  position: relative;
 }
 
 /* tab 之间的 1px 分隔线：仅本组件作用域去掉，不影响其他页面的 tabs */
@@ -8829,6 +8820,13 @@ watch(
 
 :deep(.n-tab-pane) {
   padding: 0;
+  /*
+   * 20261115-chenweihua：naive-ui 会给「上方」方向的 tabs 注入
+   * `.n-tabs--top .n-tab-pane { padding: var(--n-pane-padding-top) ... }`（默认 16px），
+   * 与本规则同优先级且样式后注入，普通声明压不住，导致 tab 内容顶部多出一条 16px 空隙。
+   * 这里显式用 !important 归零，去掉该间隔。
+   */
+  padding-top: 0 !important;
   height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
