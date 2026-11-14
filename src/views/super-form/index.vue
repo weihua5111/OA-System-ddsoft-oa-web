@@ -256,9 +256,6 @@ function onCommentEnabledChange(value: boolean) {
   formModel.value.commentEnabled = value ? '1' : '0';
 }
 
-/** 评论标签下拉选项：已配置的标签 + 用户临时输入的新标签 */
-const commentTagOptions = computed(() => formModel.value.commentTags.map(tag => ({ label: tag, value: tag })));
-
 function onCommentTagsChange(tags: string[]) {
   formModel.value.commentTags = tags;
 }
@@ -641,7 +638,8 @@ onActivated(() => {
             />
           </NFormItem>
 
-          <NFormItem label="折叠字段" class="config-form__item--full">
+          <!-- 20261114-chenweihua：折叠字段 / 搜索字段 / 列表字段同处一行，各占一列 -->
+          <NFormItem label="折叠字段">
             <NSelect
               v-model:value="formModel.collapseField"
               :options="fieldOptions"
@@ -652,7 +650,7 @@ onActivated(() => {
             />
           </NFormItem>
 
-          <NFormItem label="搜索字段" class="config-form__item--full">
+          <NFormItem label="搜索字段">
             <NSelect
               v-model:value="formModel.searchField"
               :options="fieldOptions"
@@ -663,7 +661,7 @@ onActivated(() => {
             />
           </NFormItem>
 
-          <NFormItem label="列表字段" class="config-form__item--full">
+          <NFormItem label="列表字段">
             <NSelect
               v-model:value="formModel.listField"
               :options="fieldOptions"
@@ -674,25 +672,28 @@ onActivated(() => {
             />
           </NFormItem>
 
-          <NFormItem label="选择表格" class="config-form__item--full" required>
-            <NSelect
-              v-model:value="formModel.tableId"
-              :options="tableOptions"
-              placeholder="请选择表格（avue-config 列表，可多选）"
-              clearable
-              multiple
-            />
-          </NFormItem>
+          <!-- 20261114-chenweihua：选择表格与绑定业务同处一行，左右各占一半 -->
+          <div class="config-form__row--split">
+            <NFormItem label="选择表格" required>
+              <NSelect
+                v-model:value="formModel.tableId"
+                :options="tableOptions"
+                placeholder="请选择表格（avue-config 列表，可多选）"
+                clearable
+                multiple
+              />
+            </NFormItem>
 
-          <NFormItem label="绑定业务" class="config-form__item--full">
-            <NSelect
-              v-model:value="formModel.bindBusiness"
-              :options="businessOptions"
-              placeholder="请选择绑定业务（任务 / 日程 / 目标 / 信息文章，可多选）"
-              clearable
-              multiple
-            />
-          </NFormItem>
+            <NFormItem label="绑定业务">
+              <NSelect
+                v-model:value="formModel.bindBusiness"
+                :options="businessOptions"
+                placeholder="请选择绑定业务（任务 / 日程 / 目标 / 信息文章，可多选）"
+                clearable
+                multiple
+              />
+            </NFormItem>
+          </div>
 
           <NFormItem label="状态">
             <NRadioGroup v-model:value="formModel.status">
@@ -715,13 +716,16 @@ onActivated(() => {
             <span class="field-hint">关闭后实例详情页不显示评论区</span>
           </NFormItem>
 
+          <!--
+            20261114-chenweihua：这里不传 options。tag 模式下 NSelect 会用输入值自动生成选项，
+            再把已选值作为 options 传进来就会重复一份，下拉里同一个标签出现两次。
+          -->
           <NFormItem label="评论标签" class="config-form__item--full">
             <NSelect
               :value="formModel.commentTags"
               multiple
               filterable
               tag
-              :options="commentTagOptions"
               placeholder="发表评论时的下拉选项（可直接输入新标签）"
               @update:value="onCommentTagsChange"
             />
