@@ -1149,7 +1149,10 @@ defineExpose({ show });
 </script>
 
 <template>
-  <!-- 20261114-chenweihua：弹框宽度改为 auto，不再固定 1160px，随内容与视口自适应 -->
+  <!--
+    20261114-chenweihua：弹框宽度改为 auto，不再固定 1160px，随内容与视口自适应；
+    closable 置 false 且无标题，naive-ui 不再渲染空标题栏（原来只剩一个关闭按钮的那一行）。
+  -->
   <NModal
     v-model:show="visible"
     preset="card"
@@ -1158,6 +1161,7 @@ defineExpose({ show });
     style="width: auto; max-width: 95vw; --n-border-radius: 12px"
     :mask-closable="false"
     :close-on-esc="false"
+    :closable="false"
     :on-after-enter="handleDialogOpened"
     class="user-selector-modal"
     :content-style="modalContentStyle"
