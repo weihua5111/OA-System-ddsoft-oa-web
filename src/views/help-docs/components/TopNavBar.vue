@@ -8,6 +8,7 @@ import type { MenuTreeResponse, MenuType } from '@/service/api/system/menu-admin
 import { uploadFile } from '@/service/api/system/personal-setting';
 // 20261112-chenweihua：logo 存的是相对路径（/filemanager/...），直接用 <img> 会缺前缀导致 404，
 // 统一走预览 URL 归一化（剥掉误加的 /api、保留静态模块原样交给 Vite 代理）
+import { useAuthStore } from '@/store/modules/auth';
 import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url';
 import type { FileListItem } from '@/types/api/filemanager';
 import type { HelpDocsConfig, HelpDocsFolderRef } from '@/types/api/help-docs';
@@ -18,6 +19,21 @@ import { useHelpDocsConfig } from '../useHelpDocsConfig';
 const router = useRouter();
 const keyword = ref('');
 const { config, loadHelpDocsConfig, setHelpDocsConfig } = useHelpDocsConfig();
+const authStore = useAuthStore();
+
+/**
+ * 20261114-chenweihua：「文库配置」入口仅管理员可见。
+ * 判定与 useAuth/hasAuth、v-auth 指令的超管口径完全一致：
+ * 角色 admin / superadmin、权限通配符 *:*:*、静态路由超管，任一命中即管理员。
+ */
+const isAdmin = computed(
+  () =>
+    authStore.isLogin &&
+    (authStore.userInfo.roles.includes('admin') ||
+      authStore.userInfo.roles.includes('superadmin') ||
+      authStore.userInfo.permissions.includes('*:*:*') ||
+      authStore.isStaticSuper)
+);
 
 function search() {
   if (!keyword.value.trim()) return;
@@ -328,7 +344,9 @@ onMounted(async () => {
         </div>
       </div>
 
+      <!-- 20261114-chenweihua：配置入口只给管理员看，普通用户顶栏右侧留空 -->
       <button
+        v-if="isAdmin"
         class="h-8 flex cursor-pointer items-center justify-self-end gap-1.5 rounded-full border-none bg-transparent px-3 text-[13px] text-[#4e5969] transition-colors hover:bg-[#f2f3f5] hover:text-[#1e6fff]"
         @click="openConfig"
       >
