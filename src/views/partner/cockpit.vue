@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261113-chenweihua：分析驾驶舱演示页（决策 D4 临时演示层）。
-// 依赖：demo/business、demo/store、PvChart、partner-shell。被依赖：路由 /partner/cockpit。
+// 依赖：demo/business、demo/store、PvChart。被依赖：路由 /partner/cockpit。
 // 约束：继承主项目主题（--pv-* 令牌）；指标由演示数据实时计算；后端落地后移除。
 import { computed } from 'vue';
 import { bdb } from './demo/business';
@@ -8,7 +8,9 @@ import { db } from './demo/store';
 import PvChart from './components/PvChart.vue';
 import type { PvStatItem } from './demo/theme';
 import PvStatCard from './components/PvStatCard.vue';
-import PartnerFrame from './partner-shell.vue';
+
+// 文件名由路由约定固定为 cockpit.vue（单词），显式给出多词组件名以满足 vue/multi-word-component-names
+defineOptions({ name: 'PartnerCockpit' });
 
 const wan = (n: number) => `${(n / 10000).toFixed(1)}万`;
 const procTotal = computed(() => bdb.purchaseOrders.reduce((s, p) => s + p.amount, 0));
@@ -111,102 +113,100 @@ const riskList = computed<PvStatItem[]>(() => [
 </script>
 
 <template>
-  <PartnerFrame>
-    <div class="cockpit">
-      <header class="cp-hero">
-        <h1>分析驾驶舱</h1>
-        <p title="采购 · 渠道 · 伙伴生态 · 风险全景 —— 指标由演示数据实时计算">
-          采购 · 渠道 · 伙伴生态 · 风险全景 —— 指标由演示数据实时计算
-        </p>
-      </header>
+  <div class="cockpit">
+    <header class="cp-hero">
+      <h1>分析驾驶舱</h1>
+      <p title="采购 · 渠道 · 伙伴生态 · 风险全景 —— 指标由演示数据实时计算">
+        采购 · 渠道 · 伙伴生态 · 风险全景 —— 指标由演示数据实时计算
+      </p>
+    </header>
 
-      <section class="board">
-        <div class="board-head">
-          <h2>采购驾驶舱</h2>
-          <span class="tag">SRM</span>
+    <section class="board">
+      <div class="board-head">
+        <h2>采购驾驶舱</h2>
+        <span class="tag">SRM</span>
+      </div>
+      <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
+        <NGi v-for="k in srmKpis" :key="k.label">
+          <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
+        </NGi>
+      </NGrid>
+      <div class="chart-row">
+        <div class="panel">
+          <div class="p-head">供应商 QCDS TOP5</div>
+          <PvChart type="bars" :data="topSuppliers" :height="180" />
         </div>
-        <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
-          <NGi v-for="k in srmKpis" :key="k.label">
-            <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
-          </NGi>
-        </NGrid>
-        <div class="chart-row">
-          <div class="panel">
-            <div class="p-head">供应商 QCDS TOP5</div>
-            <PvChart type="bars" :data="topSuppliers" :height="180" />
-          </div>
-          <div class="panel">
-            <div class="p-head">账期结构</div>
-            <PvChart type="donut" :data="termsDist" :height="180" unit="单" />
-          </div>
+        <div class="panel">
+          <div class="p-head">账期结构</div>
+          <PvChart type="donut" :data="termsDist" :height="180" unit="单" />
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="board">
-        <div class="board-head">
-          <h2>渠道驾驶舱</h2>
-          <span class="tag">DRM</span>
+    <section class="board">
+      <div class="board-head">
+        <h2>渠道驾驶舱</h2>
+        <span class="tag">DRM</span>
+      </div>
+      <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
+        <NGi v-for="k in drmKpis" :key="k.label">
+          <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
+        </NGi>
+      </NGrid>
+      <div class="chart-row">
+        <div class="panel">
+          <div class="p-head">经销商进货排行</div>
+          <PvChart type="bars" :data="dealerRank" :height="180" unit="万" />
         </div>
-        <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
-          <NGi v-for="k in drmKpis" :key="k.label">
-            <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
-          </NGi>
-        </NGrid>
-        <div class="chart-row">
-          <div class="panel">
-            <div class="p-head">经销商进货排行</div>
-            <PvChart type="bars" :data="dealerRank" :height="180" unit="万" />
-          </div>
-          <div class="panel">
-            <div class="p-head">授权区域分布</div>
-            <PvChart type="donut" :data="regionDist" :height="180" unit="个" />
-          </div>
+        <div class="panel">
+          <div class="p-head">授权区域分布</div>
+          <PvChart type="donut" :data="regionDist" :height="180" unit="个" />
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="board">
-        <div class="board-head">
-          <h2>伙伴生态</h2>
-          <span class="tag">PRM</span>
+    <section class="board">
+      <div class="board-head">
+        <h2>伙伴生态</h2>
+        <span class="tag">PRM</span>
+      </div>
+      <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
+        <NGi v-for="k in prmKpis" :key="k.label">
+          <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
+        </NGi>
+      </NGrid>
+      <div class="chart-row">
+        <div class="panel">
+          <div class="p-head">认证级别分布</div>
+          <PvChart type="donut" :data="certDist" :height="180" unit="家" />
         </div>
-        <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
-          <NGi v-for="k in prmKpis" :key="k.label">
-            <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
-          </NGi>
-        </NGrid>
-        <div class="chart-row">
-          <div class="panel">
-            <div class="p-head">认证级别分布</div>
-            <PvChart type="donut" :data="certDist" :height="180" unit="家" />
-          </div>
-          <div class="panel">
-            <div class="p-head">商机状态</div>
-            <PvChart
-              type="funnel"
-              :data="[
-                { label: '报备', value: dealCount },
-                { label: '保护中', value: bdb.dealRegs.filter(d => d.status === 'protected').length },
-                { label: '成交', value: wonCount }
-              ]"
-              :height="180"
-            />
-          </div>
+        <div class="panel">
+          <div class="p-head">商机状态</div>
+          <PvChart
+            type="funnel"
+            :data="[
+              { label: '报备', value: dealCount },
+              { label: '保护中', value: bdb.dealRegs.filter(d => d.status === 'protected').length },
+              { label: '成交', value: wonCount }
+            ]"
+            :height="180"
+          />
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="board">
-        <div class="board-head">
-          <h2>风险全景</h2>
-          <span class="tag risk">RISK</span>
-        </div>
-        <NGrid cols="1 s:2 m:3 l:6" :x-gap="12" :y-gap="12" responsive="screen">
-          <NGi v-for="r in riskList" :key="r.label">
-            <PvStatCard :label="r.label" :value="r.value" :icon="r.icon" :tone="r.tone" />
-          </NGi>
-        </NGrid>
-      </section>
-    </div>
-  </PartnerFrame>
+    <section class="board">
+      <div class="board-head">
+        <h2>风险全景</h2>
+        <span class="tag risk">RISK</span>
+      </div>
+      <NGrid cols="1 s:2 m:3 l:6" :x-gap="12" :y-gap="12" responsive="screen">
+        <NGi v-for="r in riskList" :key="r.label">
+          <PvStatCard :label="r.label" :value="r.value" :icon="r.icon" :tone="r.tone" />
+        </NGi>
+      </NGrid>
+    </section>
+  </div>
 </template>
 
 <style scoped>

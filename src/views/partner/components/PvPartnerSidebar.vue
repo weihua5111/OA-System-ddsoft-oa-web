@@ -1,0 +1,420 @@
+<script setup lang="ts">
+// 20261114-chenweihua：伙伴管理外壳左侧导航（品牌区 + 分组导航 + 实时徽标 + 演示数据页脚）。
+// 依赖：demo/store（stats）、demo/authorization（adb）、demo/governance（gdb / healthCounts / unclosedQbrItems）、demo/incentive（idb）、
+//       demo/fulfillment（fdb）、demo/performance（pdb）、demo/settlement 与 demo/sourcing（两者都导出 sdb，须别名区分）。
+// 被依赖：partner-shell.vue。
+// 约束：徽标数值一律取数据层既有口径，不在组件内另建统计口径；导航分组、顺序与路由路径与拆分前保持一致。
+import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { adb } from '../demo/authorization';
+import { channelMetrics } from '../demo/channel';
+import { fdb } from '../demo/fulfillment';
+import { gdb, healthCounts, unclosedQbrItems } from '../demo/governance';
+import { idb } from '../demo/incentive';
+import { opportunityMetrics } from '../demo/opportunity';
+import { pdb } from '../demo/performance';
+import { portalMetrics, ptdb } from '../demo/portal';
+import { pdb as priceDb } from '../demo/pricebook';
+import { serviceMetrics } from '../demo/service';
+import { sdb as settleDb } from '../demo/settlement';
+import { sdb as sourceDb } from '../demo/sourcing';
+import { resetDemo, stats } from '../demo/store';
+
+interface NavItem {
+  path: string;
+  label: string;
+  icon: string;
+  badge?: number;
+  soon?: boolean;
+}
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+const route = useRoute();
+const router = useRouter();
+
+/** 侧边栏徽标：直接读各域状态，保证与页面筛选口径一致（不另建统计口径） */
+const complianceBadge = computed(
+  () =>
+    gdb.sensitive.filter(s => s.status === 'pending').length + gdb.reviews.filter(r => r.status === 'overdue').length
+);
+/** 健康度徽标：取数据层 healthCounts 的风险数，与健康度页面「风险」卡同源（旧口径只按参与度等级判风险，会与页面分叉） */
+const healthBadge = computed(() => healthCounts().risk);
+/** QBR 徽标：未闭环改进项（open + doing）统一走数据层口径 */
+const qbrBadge = computed(() => unclosedQbrItems().length);
+const incentiveBadge = computed(() => idb.accruals.filter(a => a.payoutStatus === 'accrued').length);
+const protectionBadge = computed(() => idb.protections.filter(p => p.status === 'submitted').length);
+const posBadge = computed(() => idb.posImports.filter(p => p.status !== 'parsed').length);
+const dealBadge = computed(() => idb.deals.filter(d => d.status === 'submitted').length);
+/** 寻源徽标：报价中 + 定标中的 RFQ，与寻源页「进行中」口径同源 */
+const sourcingBadge = computed(
+  () => sourceDb.rfqs.filter(r => r.status === 'quoting' || r.status === 'evaluating').length
+);
+/** 订单徽标：待审批的订单变更（变更不审批就不能回写订单，是本页最需要被看见的待办） */
+const orderBadge = computed(() => fdb.changes.filter(c => c.status === 'pending').length);
+/** 对账徽标：待匹配 + 差异发票，与对账页「待处理」口径同源 */
+const settleBadge = computed(() => settleDb.invoices.filter(i => i.status === 'pending' || i.status === 'diff').length);
+/** 记分卡徽标：待复核记分卡（发布前必须先复核） */
+const scorecardBadge = computed(() => pdb.cards.filter(c => c.status === 'reviewing').length);
+/** 价盘徽标：待审批价格变更（与价盘页变更面板同源） */
+const priceBadge = computed(() => priceDb.changes.filter(c => c.status === 'pending').length);
+/** 授权徽标：待审批续期申请（与授权页续期面板同源） */
+const authBadge = computed(() => adb.renewals.filter(r => r.status === 'pending').length);
+/** 渠道徽标：静默门店 + 越铺货订单 + 待发货超时（与渠道页健康巡检同源） */
+const channelBadge = computed(() => {
+  const m = channelMetrics();
+  return m.silentCount + m.violationOrders + m.pendingOverdue;
+});
+/** 商机徽标：待审批联合方案（与商机页方案面板同源，审批是本页最该被看见的待办） */
+const oppBadge = computed(() => opportunityMetrics().pendingSolutions);
+/** 门户徽标：未读消息 + 确认超时 + 过期报价（与门户页健康巡检同源） */
+const portalBadge = computed(() => {
+  const m = portalMetrics(ptdb.partnerId);
+  return m.unread + m.confirmOverdue + m.expiredQuotes;
+});
+/** 工单徽标：响应超时 + 解决超时（与工单页两张超时卡同源，超时是最该被看见的待办） */
+const ticketBadge = computed(() => {
+  const m = serviceMetrics();
+  return m.responseOverdue + m.resolveOverdue;
+});
+
+const groups = computed<NavGroup[]>(() => [
+  { title: '总览', items: [{ path: '/partner/dashboard', label: '工作台', icon: 'grid' }] },
+  {
+    title: '伙伴档案',
+    items: [
+      { path: '/partner/list', label: '伙伴主数据', icon: 'users', badge: stats.value.total },
+      { path: '/partner/contract', label: '合同管理', icon: 'cert' }
+    ]
+  },
+  {
+    title: '准入与合规',
+    items: [
+      { path: '/partner/admission', label: '准入审核', icon: 'check', badge: stats.value.pending },
+      { path: '/partner/invitation', label: '邀请管理', icon: 'mail' },
+      { path: '/partner/qualification', label: '资质证照', icon: 'cert', badge: stats.value.expiring },
+      { path: '/partner/compliance', label: '合规与复审', icon: 'shield', badge: complianceBadge.value },
+      { path: '/partner/tier', label: '分层治理', icon: 'scale' }
+    ]
+  },
+  {
+    title: '治理与风险',
+    items: [
+      { path: '/partner/category', label: '分类分级', icon: 'tree' },
+      { path: '/partner/blacklist', label: '风险黑名单', icon: 'shield', badge: stats.value.blackActive },
+      { path: '/partner/health', label: '伙伴健康度', icon: 'chart', badge: healthBadge.value }
+    ]
+  },
+  {
+    title: '采购执行与结算',
+    items: [
+      { path: '/partner/sourcing', label: '寻源比价', icon: 'scale', badge: sourcingBadge.value },
+      { path: '/partner/orders', label: '采购订单履约', icon: 'truck', badge: orderBadge.value },
+      { path: '/partner/reconciliation', label: '发票对账付款', icon: 'coin', badge: settleBadge.value },
+      { path: '/partner/scorecard', label: '绩效记分卡', icon: 'chart', badge: scorecardBadge.value }
+    ]
+  },
+  {
+    title: '渠道商务与生态',
+    items: [
+      { path: '/partner/pricebook', label: '价格与政策', icon: 'coin', badge: priceBadge.value },
+      { path: '/partner/authorization', label: '经销商授权', icon: 'cert', badge: authBadge.value },
+      { path: '/partner/channel-orders', label: '渠道终端动销', icon: 'store', badge: channelBadge.value },
+      { path: '/partner/joint-opportunity', label: '联合商机', icon: 'handshake', badge: oppBadge.value }
+    ]
+  },
+  {
+    title: '服务赋能与风险合规',
+    items: [{ path: '/partner/tickets', label: '服务工单', icon: 'mail', badge: ticketBadge.value }]
+  },
+  {
+    title: '业务协同',
+    items: [
+      { path: '/partner/srm', label: '供应商协同 SRM', icon: 'truck' },
+      { path: '/partner/drm', label: '渠道管理 DRM', icon: 'store' },
+      { path: '/partner/prm', label: '伙伴生态 PRM', icon: 'handshake' },
+      { path: '/partner/qbr', label: 'QBR 业务评审', icon: 'cert', badge: qbrBadge.value },
+      { path: '/partner/incentive', label: '统一激励台账', icon: 'coin', badge: incentiveBadge.value },
+      { path: '/partner/price-protection', label: '价格保护', icon: 'coin', badge: protectionBadge.value },
+      { path: '/partner/channel-stock', label: '渠道库存与 POS', icon: 'box', badge: posBadge.value },
+      { path: '/partner/marketing', label: '联合营销与报备', icon: 'megaphone', badge: dealBadge.value },
+      { path: '/partner/cockpit', label: '分析驾驶舱', icon: 'chart' },
+      { path: '/partner/portal', label: '伙伴门户', icon: 'handshake' },
+      { path: '/partner/partner-portal', label: '伙伴自助门户', icon: 'store', badge: portalBadge.value }
+    ]
+  }
+]);
+
+const isActive = (path: string): boolean => route.path === path || route.path.startsWith(`${path}/`);
+function go(path: string): void {
+  if (path) router.push(path);
+}
+
+const icons: Record<string, string> = {
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+  users:
+    'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  check: 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3',
+  mail: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M22 6l-10 7L2 6',
+  cert: 'M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14M8.21 13.89 7 23l5-3 5 3-1.21-9.12',
+  tree: 'M12 3v6M12 15v6M5 9h14M5 9v6h4M19 9v6h-4M9 21h6',
+  shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10M9 12l2 2 4-4',
+  truck:
+    'M1 3h15v13H1zM16 8h4l3 3v5h-7V8M5.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M18.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',
+  store: 'M3 9l1-5h16l1 5M4 9v11h16V9M9 20v-6h6v6M3 9h18',
+  handshake:
+    'M11 17l2 2a1 1 0 0 0 3-3M14 14l2.5 2.5a1 1 0 0 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 0 1-3-3l2.81-2.81a5 5 0 0 1 7.06 0l1.41 1.41',
+  chart: 'M3 3v18h18M18 17V9M13 17V5M8 17v-3',
+  scale: 'M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z',
+  coin: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M14.5 9.5a3 3 0 0 0-4.2-.4L8.5 10.5v3h5v3l-1.8 1.4a3 3 0 0 1-4.2-.4',
+  box: 'M21 8l-9-5-9 5 9 5 9-5M3 8v8l9 5 9-5V8M12 13v8',
+  megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1M17 8a5 5 0 0 1 0 8M19.5 5a9 9 0 0 1 0 14'
+};
+</script>
+
+<template>
+  <aside class="pv-side">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 32 32" width="24" height="24">
+          <circle cx="16" cy="7" r="3.4" fill="rgb(var(--warning-color))" />
+          <circle cx="7" cy="24" r="3.4" fill="rgb(var(--success-color))" />
+          <circle cx="25" cy="24" r="3.4" fill="rgb(var(--primary-color))" />
+          <path
+            d="M16 10.4 9 21M16 10.4 23 21M9.5 24h13"
+            stroke="rgb(var(--primary-color))"
+            stroke-width="1.6"
+            fill="none"
+            opacity="0.5"
+          />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <strong>伙伴管理</strong>
+        <span>ERM · 全渠道关系</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div v-for="g in groups" :key="g.title" class="nav-group">
+        <div class="nav-title">{{ g.title }}</div>
+        <button
+          v-for="it in g.items"
+          :key="it.label"
+          class="nav-item"
+          :class="{ active: isActive(it.path), soon: it.soon }"
+          :disabled="it.soon"
+          @click="go(it.path)"
+        >
+          <svg
+            class="nav-ico"
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path :d="icons[it.icon]" />
+          </svg>
+          <span class="nav-label">{{ it.label }}</span>
+          <span v-if="it.soon" class="soon-tag">P1/P2</span>
+          <span v-else-if="it.badge" class="nav-badge">{{ it.badge }}</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="side-foot">
+      <div class="demo-pill">
+        <span class="pulse" />
+        静态演示数据
+      </div>
+      <button class="reset-btn" @click="resetDemo">重置演示数据</button>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.pv-side {
+  width: 220px;
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  background: var(--pv-surface);
+  border-right: 1px solid var(--pv-border-soft);
+  position: relative;
+  z-index: 5;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 18px 18px 14px;
+}
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--pv-radius);
+  display: grid;
+  place-items: center;
+  background: var(--pv-primary-soft);
+}
+.brand-text strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--pv-text);
+}
+.brand-text span {
+  font-size: 11px;
+  color: var(--pv-muted);
+  letter-spacing: 0.03em;
+}
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 12px 12px;
+}
+.nav-group {
+  margin-bottom: 12px;
+}
+.nav-title {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--pv-faint);
+  padding: 6px 10px;
+  font-weight: 600;
+}
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  color: var(--pv-text-2);
+  border-radius: var(--pv-radius);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  margin-bottom: 2px;
+  position: relative;
+}
+.nav-item:hover:not(:disabled) {
+  background: var(--pv-fill);
+  color: var(--pv-text);
+}
+.nav-item.active {
+  background: var(--pv-primary-soft);
+  color: var(--pv-primary);
+  font-weight: 600;
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--pv-primary);
+}
+.nav-item.soon {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.nav-ico {
+  flex: 0 0 auto;
+}
+.nav-label {
+  flex: 1;
+}
+.nav-badge {
+  background: var(--pv-primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.soon-tag {
+  font-size: 10px;
+  color: var(--pv-faint);
+  border: 1px solid var(--pv-border);
+  padding: 0 5px;
+  border-radius: 2px;
+}
+.side-foot {
+  padding: 14px 16px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.demo-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--pv-warning);
+  background: rgb(var(--warning-color) / 0.12);
+  padding: 6px 10px;
+  border-radius: var(--pv-radius);
+  margin-bottom: 9px;
+}
+.pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-warning);
+  animation: pvPulse 1.8s infinite;
+}
+@keyframes pvPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.reset-btn {
+  width: 100%;
+  background: var(--pv-fill);
+  color: var(--pv-text-2);
+  border: 1px solid var(--pv-border-soft);
+  padding: 7px;
+  border-radius: var(--pv-radius);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.reset-btn:hover {
+  background: var(--pv-primary-soft);
+  color: var(--pv-primary);
+}
+@media (max-width: 900px) {
+  .pv-side {
+    width: 64px;
+    flex: 0 0 64px;
+  }
+  .brand-text,
+  .nav-title,
+  .nav-label,
+  .nav-badge,
+  .soon-tag,
+  .side-foot {
+    display: none;
+  }
+  .nav-item {
+    justify-content: center;
+  }
+}
+</style>

@@ -155,9 +155,12 @@ export interface Partner {
 
 // 确定性伪随机（演示数据可复现，避免每次刷新跳变）
 let seed = 20261113;
+// 20261114-chenweihua：改用取模替代按位与（no-bitwise）。模数 2^32 / 2^31 与原掩码 0x7fffffff
+// 的取数语义完全一致，生成的演示数据与原实现逐值相同，故不改变种子数据内容
 function rnd(): number {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
+  const raw = seed * 1103515245 + 12345;
+  seed = (raw % 4294967296) % 2147483648;
+  return seed / 2147483647;
 }
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(rnd() * arr.length)];
@@ -580,14 +583,25 @@ const qualTypes = [
   ['production_permit', '生产许可证'],
   ['authorization', '品牌授权书']
 ];
+// 20261114-chenweihua：资质到期偏移与到期状态分档抽成函数，避免嵌套三元难以核对
+function qualOffset(bucket: number): number {
+  if (bucket < 2) return -40 + bucket * 10;
+  if (bucket < 5) return 5 + bucket * 4;
+  return 200 + bucket * 30;
+}
+function qualStatus(offset: number): Qualification['status'] {
+  if (offset < 0) return 'expired';
+  if (offset <= 30) return 'expiring';
+  return 'valid';
+}
 export const qualifications: Qualification[] = partners.flatMap((p, i) => {
   const n = 2 + (i % 4);
   return Array.from({ length: n }, (_, j) => {
     const [qualType, qualName] = qualTypes[(i + j) % qualTypes.length];
     // 制造到期分布：部分已过期 / 临期 / 正常
     const bucket = (i * 3 + j * 7) % 10;
-    const offset = bucket < 2 ? -40 + bucket * 10 : bucket < 5 ? 5 + bucket * 4 : 200 + bucket * 30;
-    const status: Qualification['status'] = offset < 0 ? 'expired' : offset <= 30 ? 'expiring' : 'valid';
+    const offset = qualOffset(bucket);
+    const status = qualStatus(offset);
     return {
       id: `${p.id}-q${j}`,
       partnerId: p.id,

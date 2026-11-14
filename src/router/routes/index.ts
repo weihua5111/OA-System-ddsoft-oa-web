@@ -1495,6 +1495,299 @@ const customRoutes: ManualRoute[] = [
     }
   },
   // ============================================================
+  // 伙伴管理静态演示（20261113-chenweihua，决策 D4 临时演示层）
+  //   自包含外壳（partner-shell 自带侧边栏/顶栏），不依赖 OA 登录态与后端。
+  //   免登录放行在 guard/route.ts 的 isPublicFreeAccessPath 按 /partner 前缀（仅 import.meta.env.DEV）。
+  //   父名 partner 不含下划线，子名 partner_* 含下划线（transform 判据）；视图在 extended-views.ts 登记。
+  //   后端落地后整段路由 + 视图 + 豁免一并移除，页面改挂 layout.base + 真实菜单。
+  //   20261115-chenweihua：父路由组件由 layout.blank 换成 view.partnerShell（外壳自己就是布局）。
+  //   原因：外壳挂在父路由这一层才会常驻——App.vue 根 RouterView 无 key，父组件跨子路由复用；
+  //   若仍走 layout.blank，外壳落在 GlobalContent 的 <component :key="route.path"> 里，每跳一页整壳重挂。
+  //   换组件后子路由不再经过 GlobalContent，外框 12px 留白改由 .pv-app 自己承担（见 partner-shell.vue）。
+  // ============================================================
+  {
+    name: 'partner',
+    path: '/partner',
+    component: 'view.partnerShell',
+    redirect: '/partner/dashboard',
+    meta: { title: '伙伴管理', icon: 'mdi:handshake', constant: true, hideInMenu: true, keepAlive: false },
+    children: [
+      {
+        name: 'partner_dashboard',
+        path: 'dashboard',
+        component: 'view.partner_dashboard',
+        meta: { title: '工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_list',
+        path: 'list',
+        component: 'view.partner_list',
+        meta: { title: '伙伴主数据', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_detail',
+        path: 'detail/:id',
+        component: 'view.partner_detail',
+        meta: { title: '伙伴 360 档案', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_admission',
+        path: 'admission',
+        component: 'view.partner_admission',
+        meta: { title: '准入审核', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_qualification',
+        path: 'qualification',
+        component: 'view.partner_qualification',
+        meta: { title: '资质证照', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_category',
+        path: 'category',
+        component: 'view.partner_category',
+        meta: { title: '分类分级', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_blacklist',
+        path: 'blacklist',
+        component: 'view.partner_blacklist',
+        meta: { title: '风险黑名单', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_invitation',
+        path: 'invitation',
+        component: 'view.partner_invitation',
+        meta: { title: '邀请管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_srm',
+        path: 'srm',
+        component: 'view.partner_srm',
+        meta: { title: '供应商协同 SRM', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_drm',
+        path: 'drm',
+        component: 'view.partner_drm',
+        meta: { title: '渠道管理 DRM', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_prm',
+        path: 'prm',
+        component: 'view.partner_prm',
+        meta: { title: '伙伴生态 PRM', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_cockpit',
+        path: 'cockpit',
+        component: 'view.partner_cockpit',
+        meta: { title: '分析驾驶舱', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_contract',
+        path: 'contract',
+        component: 'view.partner_contract',
+        meta: { title: '合同管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_portal',
+        path: 'portal',
+        component: 'view.partner_portal',
+        meta: { title: '伙伴门户', constant: true, hideInMenu: true }
+      },
+      // 20261114-chenweihua：治理与激励增量页（分层 / 合规复审 / 健康度 / QBR / 统一激励台账 / 价格保护 / 渠道库存 / 联合营销）
+      {
+        name: 'partner_tier',
+        path: 'tier',
+        component: 'view.partner_tier',
+        meta: { title: '分层治理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_compliance',
+        path: 'compliance',
+        component: 'view.partner_compliance',
+        meta: { title: '合规与复审', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_health',
+        path: 'health',
+        component: 'view.partner_health',
+        meta: { title: '伙伴健康度', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_qbr',
+        path: 'qbr',
+        component: 'view.partner_qbr',
+        meta: { title: 'QBR 业务评审', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_incentive',
+        path: 'incentive',
+        component: 'view.partner_incentive',
+        meta: { title: '统一激励台账', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_price_protection',
+        path: 'price-protection',
+        component: 'view.partner_price_protection',
+        meta: { title: '价格保护', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_channel_stock',
+        path: 'channel-stock',
+        component: 'view.partner_channel_stock',
+        meta: { title: '渠道库存与 POS', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_marketing',
+        path: 'marketing',
+        component: 'view.partner_marketing',
+        meta: { title: '联合营销与报备', constant: true, hideInMenu: true }
+      },
+      // 20261114-chenweihua：采购执行与结算域（寻源比价 → 订单履约 → 对账付款 → 绩效记分卡）
+      {
+        name: 'partner_sourcing',
+        path: 'sourcing',
+        component: 'view.partner_sourcing',
+        meta: { title: '寻源比价', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_orders',
+        path: 'orders',
+        component: 'view.partner_orders',
+        meta: { title: '采购订单履约', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_scorecard',
+        path: 'scorecard',
+        component: 'view.partner_scorecard',
+        meta: { title: '供应商绩效记分卡', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_reconciliation',
+        path: 'reconciliation',
+        component: 'view.partner_reconciliation',
+        meta: { title: '发票对账与付款', constant: true, hideInMenu: true }
+      },
+      // 20261114-chenweihua：渠道商务与生态域（价盘 / 授权 / 渠道订单 / 联合商机 / 伙伴自助门户）
+      {
+        name: 'partner_pricebook',
+        path: 'pricebook',
+        component: 'view.partner_pricebook',
+        meta: { title: '价格与政策管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_authorization',
+        path: 'authorization',
+        component: 'view.partner_authorization',
+        meta: { title: '经销商授权管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_channel_orders',
+        path: 'channel-orders',
+        component: 'view.partner_channel_orders',
+        meta: { title: '渠道订单与终端动销', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_joint_opportunity',
+        path: 'joint-opportunity',
+        component: 'view.partner_joint_opportunity',
+        meta: { title: '联合商机与生态协同', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_partner_portal',
+        path: 'partner-portal',
+        component: 'view.partner_partner_portal',
+        meta: { title: '伙伴自助门户', constant: true, hideInMenu: true }
+      },
+      // 20261114-chenweihua：服务赋能与风险合规域（工单知识库 / 培训认证 / 变更管理 / 审计整改 / 退出承接）
+      {
+        name: 'partner_tickets',
+        path: 'tickets',
+        component: 'view.partner_tickets',
+        meta: { title: '服务工单与知识库', constant: true, hideInMenu: true }
+      },
+      // 20261114-chenweihua：主档批次按目录组织的页面（mdm/supplier/dealer/eco）。
+      // 生成版 partner 父路由已被 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉，这里手写补齐，
+      // 免得排掉生成版后这批目录型页面失配落进 404。
+      {
+        name: 'partner_mdm',
+        path: 'mdm',
+        component: 'layout.base',
+        meta: { title: '伙伴主数据', constant: true, hideInMenu: true },
+        children: [
+          {
+            name: 'partner_mdm_list',
+            path: 'list',
+            component: 'view.partner_mdm_list',
+            meta: { title: '伙伴档案', constant: true, hideInMenu: true }
+          },
+          {
+            name: 'partner_mdm_detail',
+            path: 'detail',
+            component: 'view.partner_mdm_detail',
+            meta: { title: '伙伴详情', constant: true, hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'partner_supplier',
+        path: 'supplier',
+        component: 'layout.base',
+        meta: { title: '供应商协同', constant: true, hideInMenu: true },
+        children: [
+          {
+            name: 'partner_supplier_list',
+            path: 'list',
+            component: 'view.partner_supplier_list',
+            meta: { title: '供应商列表', constant: true, hideInMenu: true }
+          },
+          {
+            name: 'partner_supplier_admission',
+            path: 'admission',
+            component: 'view.partner_supplier_admission',
+            meta: { title: '供应商准入', constant: true, hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'partner_dealer',
+        path: 'dealer',
+        component: 'layout.base',
+        meta: { title: '渠道商管理', constant: true, hideInMenu: true },
+        children: [
+          {
+            name: 'partner_dealer_list',
+            path: 'list',
+            component: 'view.partner_dealer_list',
+            meta: { title: '经销商列表', constant: true, hideInMenu: true }
+          },
+          {
+            name: 'partner_dealer_authorization',
+            path: 'authorization',
+            component: 'view.partner_dealer_authorization',
+            meta: { title: '经销商授权', constant: true, hideInMenu: true }
+          }
+        ]
+      },
+      {
+        name: 'partner_eco',
+        path: 'eco',
+        component: 'layout.base',
+        meta: { title: '生态协同', constant: true, hideInMenu: true },
+        children: [
+          {
+            name: 'partner_eco_list',
+            path: 'list',
+            component: 'view.partner_eco_list',
+            meta: { title: '生态列表', constant: true, hideInMenu: true }
+          }
+        ]
+      }
+    ]
+  },
+  // ============================================================
   // 协同任务管理系统（20260822-新增：/collab-task 六大模块）
   // 数据策略：Mock 全量驱动（src/views/collab-task/mock，§13.4），constant 免登录便于演示；
   // 视图注册见 src/store/modules/route/extended-views.ts；规划见 docs/20260822-协同任务管理系统功能规划.md
@@ -2407,7 +2700,16 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   'form-market',
   // 20261113-chenweihua：Teable 多维表格。生成版只有 teable→teable_teable 单页（旧 iframe 半成品），
   // 手写版是 workspace/base/table/share 四页生产级功能，前缀整体排掉生成版由手写版接管。
-  'teable'
+  'teable',
+  // 20261114-chenweihua：伙伴管理（决策 D4 临时演示层）。
+  // 生成器按 views/partner/ 目录扫描会产出一个同名父路由 'partner'（component: layout.base，
+  // 子路由只有目录型页面：dashboard/index、mdm/**、supplier/**、dealer/**、eco/**）。
+  // 它与 customRoutes 里手写的 'partner'（view.partnerShell 常驻外壳 + 扁平页 tier/compliance/health/qbr/
+  // incentive/price-protection/channel-stock/marketing）同名 ⇒ 登录后按同名覆盖手写版，
+  // 结果：8 个治理与激励页全部失配落进 404（/partner/tier 实测 not-found），而目录型页照常。
+  // 与 studio / okr / teable 同因同解：前缀整体排掉生成版，由手写版接管；
+  // 目录型页面（mdm/supplier/dealer/eco）已在手写 'partner' 父路由下补齐子路由，不会丢。
+  'partner'
 ] as const;
 
 /**

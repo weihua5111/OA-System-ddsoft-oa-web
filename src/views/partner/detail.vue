@@ -3,12 +3,23 @@
 import { computed, h, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type DataTableColumns, NButton, NPopconfirm, NSpace } from 'naive-ui';
-import type { Contact } from './demo/data';
-import { addFollow, adjustGrade, db, getPartner, removeContact, saveContact, setPartnerStatus } from './demo/store';
+import {
+  type Contact,
+  type Grade,
+  addFollow,
+  adjustGrade,
+  db,
+  getPartner,
+  removeContact,
+  saveContact,
+  setPartnerStatus
+} from './demo/store';
 import { buildPartner360 } from './demo/partner360';
 import { gradeLabel, roleLabel } from './demo/theme';
 import PvBadge from './components/PvBadge.vue';
-import PartnerFrame from './partner-shell.vue';
+
+// 20261114-chenweihua：文件名 detail.vue 是单词，ESLint 要求组件名多词；按「模块 + 页面」口径显式声明。
+defineOptions({ name: 'PartnerDetail' });
 
 const route = useRoute();
 const router = useRouter();
@@ -115,7 +126,10 @@ function openGrade(roleType: string, current: string): void {
   gradeModal.value = true;
 }
 function submitGrade(): void {
-  adjustGrade(id.value, gradeForm.roleType, gradeForm.grade as 'A', gradeForm.reason || '定期评审');
+  adjustGrade(id.value, gradeForm.roleType, {
+    grade: gradeForm.grade as Grade,
+    reason: gradeForm.reason || '定期评审'
+  });
   gradeModal.value = false;
 }
 const gradeOptions = Object.keys(gradeLabel).map(k => ({ label: gradeLabel[k], value: k }));
@@ -128,323 +142,376 @@ const statusFlow: Record<string, string[]> = {
   blacklisted: ['qualified'],
   exited: []
 };
+
+/*
+  20261114-chenweihua：三个弹框的尺寸保持内联（naive-ui 弹框 teleport 到 body，scoped 类够不到），
+  但从模板里的静态 style 字面量改成脚本常量再绑定，避开 vue/no-static-inline-styles。
+*/
+const contactModalStyle = { width: '480px' };
+const followModalStyle = { width: '480px' };
+const gradeModalStyle = { width: '420px' };
 </script>
 
 <template>
-  <PartnerFrame>
-    <div v-if="partner" class="detail">
-      <button class="back" @click="router.push('/partner/list')">← 返回伙伴列表</button>
-      <!--
-        20261113-chenweihua：档案卡改为上下两段。
-        上段 pf-head 是原有的「头像 + 名称/标识 + 指标」身份行；下段 pf-info 直接承载原先放在
-        「基础信息」「角色分级」两个页签里的数据（字段一个不减），省掉「看一眼属性还要切页签」的往返。
-      -->
-      <section class="profile">
-        <div class="pf-head">
-          <div class="pf-avatar">{{ partner.shortName.slice(0, 1) }}</div>
-          <div class="pf-main">
-            <!--
-              20261113-chenweihua：档案指标（年度合作额 / 风险评分 / 状态流转）从右侧竖排栏
-              搬到名称这一行末尾，一行读完「是谁 + 多重要 + 下一步动作」，不用再把视线甩到最右边；
-              靠 .pf-side{margin-left:auto} 顶到行尾，窄屏 flex-wrap 自动折行、不会挤压企业名。
-            -->
-            <div class="pf-name">
-              <h1>{{ partner.name }}</h1>
-              <PvBadge kind="status" :value="partner.status" />
-              <div class="pf-side">
-                <div class="pf-stat">
-                  <span>年度合作额</span>
-                  <strong>
-                    {{ partner.annualAmount.toLocaleString() }}
-                    <em>万</em>
-                  </strong>
-                </div>
-                <div class="pf-stat">
-                  <span>风险评分</span>
-                  <strong :style="{ color: partner.riskScore >= 60 ? '#D64545' : '#2FA36B' }">
-                    {{ partner.riskScore }}
-                  </strong>
-                </div>
-                <div v-if="statusFlow[partner.status]?.length" class="pf-flow">
-                  <NDropdown
-                    trigger="click"
-                    :options="statusFlow[partner.status].map(s => ({ label: `流转为「${s}」`, key: s }))"
-                    @select="(k: string) => setPartnerStatus(partner!.id, k as never, '人工流转')"
-                  >
-                    <NButton size="small" type="primary">状态流转</NButton>
-                  </NDropdown>
-                </div>
+  <div v-if="partner" class="detail">
+    <button class="back" @click="router.push('/partner/list')">← 返回伙伴列表</button>
+    <!--
+      20261113-chenweihua：档案卡改为上下两段。
+      上段 pf-head 是原有的「头像 + 名称/标识 + 指标」身份行；下段 pf-info 直接承载原先放在
+      「基础信息」「角色分级」两个页签里的数据（字段一个不减），省掉「看一眼属性还要切页签」的往返。
+    -->
+    <section class="profile">
+      <div class="pf-head">
+        <div class="pf-avatar">{{ partner.shortName.slice(0, 1) }}</div>
+        <div class="pf-main">
+          <!--
+            20261113-chenweihua：档案指标（年度合作额 / 风险评分 / 状态流转）从右侧竖排栏
+            搬到名称这一行末尾，一行读完「是谁 + 多重要 + 下一步动作」，不用再把视线甩到最右边；
+            靠 .pf-side{margin-left:auto} 顶到行尾，窄屏 flex-wrap 自动折行、不会挤压企业名。
+          -->
+          <div class="pf-name">
+            <h1>{{ partner.name }}</h1>
+            <PvBadge kind="status" :value="partner.status" />
+            <div class="pf-side">
+              <div class="pf-stat">
+                <span>年度合作额</span>
+                <strong>
+                  {{ partner.annualAmount.toLocaleString() }}
+                  <em>万</em>
+                </strong>
               </div>
-            </div>
-            <div class="pf-meta">
-              {{ partner.partnerNo }} · {{ partner.creditCode }} · {{ partner.industry }} · {{ partner.province
-              }}{{ partner.city }}
-            </div>
-            <div class="pf-roles">
-              <span v-for="r in partner.roles" :key="r.type" class="role-chip">
-                <PvBadge kind="role" :value="r.type" />
-                <PvBadge kind="grade" :value="r.grade" />
-              </span>
-              <NTag
-                v-for="t in partner.tagIds"
-                :key="t"
-                size="small"
-                :bordered="false"
-                :color="{ color: `${tagColor(t)}18`, textColor: tagColor(t) }"
-              >
-                {{ tagName(t) }}
-              </NTag>
-            </div>
-          </div>
-        </div>
-
-        <div class="pf-info">
-          <div class="pf-block">
-            <h3 class="pf-block-title">基础信息</h3>
-            <NDescriptions :column="2" bordered size="small" label-placement="left">
-              <NDescriptionsItem label="企业简称">{{ partner.shortName }}</NDescriptionsItem>
-              <NDescriptionsItem label="法定代表人">{{ partner.legalPerson }}</NDescriptionsItem>
-              <NDescriptionsItem label="注册资本">{{ partner.registerCapital }} 万</NDescriptionsItem>
-              <NDescriptionsItem label="成立日期">{{ partner.establishDate }}</NDescriptionsItem>
-              <NDescriptionsItem label="企业规模">{{ partner.scale }}</NDescriptionsItem>
-              <NDescriptionsItem label="所属行业">{{ partner.industry }}</NDescriptionsItem>
-              <NDescriptionsItem label="官网">{{ partner.website }}</NDescriptionsItem>
-              <NDescriptionsItem label="来源">{{ partner.source }}</NDescriptionsItem>
-              <NDescriptionsItem label="归属">{{ partner.ownerName }} · {{ partner.deptName }}</NDescriptionsItem>
-              <NDescriptionsItem label="注册地址" :span="2">{{ partner.address }}</NDescriptionsItem>
-            </NDescriptions>
-          </div>
-          <div class="pf-block">
-            <h3 class="pf-block-title">角色分级（{{ partner.roles.length }}）</h3>
-            <div class="role-cards">
-              <div v-for="r in partner.roles" :key="r.type" class="role-card">
-                <div class="rc-head">
-                  <PvBadge kind="role" :value="r.type" />
-                  <PvBadge
-                    :kind="r.status === 'active' ? 'status' : 'qual'"
-                    :value="r.status === 'active' ? 'qualified' : 'revoked'"
-                  />
-                </div>
-                <div class="rc-grade">
-                  <span>当前等级</span>
-                  <PvBadge kind="grade" :value="r.grade" />
-                </div>
-                <div class="rc-meta">
-                  准入 {{ r.qualifiedDate }}
-                  <template v-if="r.isTemporary">· 临时 · 到期 {{ r.expireDate }}</template>
-                </div>
-                <NButton size="small" @click="openGrade(r.type, r.grade)">调整等级</NButton>
+              <div class="pf-stat">
+                <span>风险评分</span>
+                <strong :style="{ color: partner.riskScore >= 60 ? '#D64545' : '#2FA36B' }">
+                  {{ partner.riskScore }}
+                </strong>
+              </div>
+              <div v-if="statusFlow[partner.status]?.length" class="pf-flow">
+                <NDropdown
+                  trigger="click"
+                  :options="statusFlow[partner.status].map(s => ({ label: `流转为「${s}」`, key: s }))"
+                  @select="(k: string) => setPartnerStatus(partner!.id, k as never, '人工流转')"
+                >
+                  <NButton size="small" type="primary">状态流转</NButton>
+                </NDropdown>
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <NTabs v-model:value="tab" type="line" animated>
-        <!--
-          20261113-chenweihua：页签栏右侧的操作位。
-          naive-ui 的 NTabPane 只认 tab 属性和默认插槽，没有 tab-extra 插槽，写在页签里的按钮根本不会被渲染，
-          所以统一改挂 NTabs 的 suffix 插槽（它就是页签行的右端），并只在对应页签选中时出现，避免看到无关按钮。
-        -->
-        <template #suffix>
-          <NButton v-if="tab === 'contacts'" size="tiny" type="primary" @click="openContact()">＋ 新建联系人</NButton>
-          <NButton v-else-if="tab === 'follows'" size="tiny" type="primary" @click="followModal = true">
-            ＋ 写跟进
-          </NButton>
-        </template>
-
-        <NTabPane name="contacts" :tab="`联系人 (${contacts.length})`">
-          <NDataTable size="small" :bordered="false" :data="contacts" :columns="contactColumns" />
-        </NTabPane>
-
-        <NTabPane name="quals" :tab="`资质证照 (${quals.length})`">
-          <div class="qual-grid">
-            <div v-for="q in quals" :key="q.id" class="qual-card">
-              <div class="qc-top">
-                <strong>{{ q.qualName }}</strong>
-                <PvBadge kind="qual" :value="q.status" />
-              </div>
-              <div class="qc-no">{{ q.certNo }} · {{ q.issueOrg }}</div>
-              <div class="qc-date">
-                有效期至
-                <strong>{{ q.expireDate }}</strong>
-              </div>
-              <div class="qc-file">📎 {{ q.fileName }}</div>
-            </div>
+          <div class="pf-meta">
+            {{ partner.partnerNo }} · {{ partner.creditCode }} · {{ partner.industry }} · {{ partner.province
+            }}{{ partner.city }}
           </div>
-        </NTabPane>
-
-        <NTabPane name="contracts" :tab="`合同 (${contracts.length})`">
-          <NDataTable
-            size="small"
-            :bordered="false"
-            :data="contracts"
-            :columns="[
-              { title: '合同编号', key: 'contractNo' },
-              { title: '名称', key: 'contractName' },
-              { title: '类型', key: 'contractType' },
-              { title: '金额(万)', key: 'amount', render: (r: any) => r.amount.toLocaleString() },
-              { title: '签署', key: 'signDate' },
-              { title: '到期', key: 'expireDate' },
-              { title: '状态', key: 'status' }
-            ]"
-          />
-        </NTabPane>
-
-        <NTabPane name="follows" :tab="`跟进 (${follows.length})`">
-          <div class="follow-list">
-            <div v-for="f in follows" :key="f.id" class="follow-item">
-              <div class="fi-head">
-                <PvBadge kind="role" value="service" />
-                <strong>{{ f.followType }}</strong>
-                <span>{{ f.followerName }} · {{ f.createTime }}</span>
-              </div>
-              <p>{{ f.content }}</p>
-              <div class="fi-next">下一步：{{ f.nextPlan }}（{{ f.nextTime }}）</div>
-            </div>
-          </div>
-        </NTabPane>
-
-        <NTabPane name="logs" :tab="`变更流水 (${logs.length})`">
-          <NDataTable
-            size="small"
-            :bordered="false"
-            :data="logs"
-            :columns="[
-              { title: '时间', key: 'createTime' },
-              { title: '类型', key: 'changeType' },
-              { title: '字段', key: 'fieldName' },
-              { title: '原值', key: 'oldValue' },
-              { title: '新值', key: 'newValue' },
-              { title: '操作人', key: 'operator' }
-            ]"
-          />
-        </NTabPane>
-
-        <NTabPane name="relations" :tab="`关联关系 (${relations.length})`">
-          <div class="rel-list">
-            <div
-              v-for="r in relations"
-              :key="r.id"
-              class="rel-item"
-              @click="router.push(`/partner/detail/${r.relatedPartnerId}`)"
+          <div class="pf-roles">
+            <span v-for="r in partner.roles" :key="r.type" class="role-chip">
+              <PvBadge kind="role" :value="r.type" />
+              <PvBadge kind="grade" :value="r.grade" />
+            </span>
+            <NTag
+              v-for="t in partner.tagIds"
+              :key="t"
+              size="small"
+              :bordered="false"
+              :color="{ color: `${tagColor(t)}18`, textColor: tagColor(t) }"
             >
-              <PvBadge kind="role" value="strategic" />
-              <strong>{{ r.relatedName }}</strong>
-              <NTag size="small" :bordered="false">{{ r.relationType }}</NTag>
-              <span class="rel-desc">{{ r.desc }}</span>
-            </div>
-            <div v-if="!relations.length" class="empty">暂无关联关系</div>
+              {{ tagName(t) }}
+            </NTag>
           </div>
-        </NTabPane>
+        </div>
+      </div>
 
-        <!--
-          20261113-chenweihua：按角色挂载业务域页签（供应商→SRM、经销商→DRM、生态角色→PRM）。
-          外层一个域页签，内层沿用该域原页面的环节页签，数据由 demo/partner360.ts 只读装配，
-          这样打开档案页就能纵向看完这个伙伴从需求、下单、发货到结算（或授权、报单到返利）的全链路，
-          不必再切去三个业务页按简称反查。域内没有数据的环节页签保留标题 + 空态，方便确认「确实没有」。
-        -->
-        <NTabPane v-for="d in domains360" :key="d.name" :name="d.name" :tab="`${d.tab} (${d.count})`">
-          <NTabs type="line" size="small" animated>
-            <NTabPane v-for="p in d.panes" :key="p.name" :name="p.name" :tab="p.tab">
-              <div v-for="g in p.grids" :key="g.title" class="b360-grid">
-                <div class="b360-title">{{ g.title }}</div>
-                <NDataTable size="small" :bordered="false" :data="g.rows" :columns="g.columns" />
+      <div class="pf-info">
+        <div class="pf-block">
+          <h3 class="pf-block-title">基础信息</h3>
+          <NDescriptions :column="2" bordered size="small" label-placement="left">
+            <NDescriptionsItem label="企业简称">{{ partner.shortName }}</NDescriptionsItem>
+            <NDescriptionsItem label="法定代表人">{{ partner.legalPerson }}</NDescriptionsItem>
+            <NDescriptionsItem label="注册资本">{{ partner.registerCapital }} 万</NDescriptionsItem>
+            <NDescriptionsItem label="成立日期">{{ partner.establishDate }}</NDescriptionsItem>
+            <NDescriptionsItem label="企业规模">{{ partner.scale }}</NDescriptionsItem>
+            <NDescriptionsItem label="所属行业">{{ partner.industry }}</NDescriptionsItem>
+            <NDescriptionsItem label="官网">{{ partner.website }}</NDescriptionsItem>
+            <NDescriptionsItem label="来源">{{ partner.source }}</NDescriptionsItem>
+            <NDescriptionsItem label="归属">{{ partner.ownerName }} · {{ partner.deptName }}</NDescriptionsItem>
+            <NDescriptionsItem label="注册地址" :span="2">{{ partner.address }}</NDescriptionsItem>
+          </NDescriptions>
+        </div>
+        <div class="pf-block">
+          <h3 class="pf-block-title">角色分级（{{ partner.roles.length }}）</h3>
+          <div class="role-cards">
+            <div v-for="r in partner.roles" :key="r.type" class="role-card">
+              <div class="rc-head">
+                <PvBadge kind="role" :value="r.type" />
+                <PvBadge
+                  :kind="r.status === 'active' ? 'status' : 'qual'"
+                  :value="r.status === 'active' ? 'qualified' : 'revoked'"
+                />
               </div>
-              <div v-if="!p.grids.length" class="empty">该伙伴在此环节暂无数据</div>
-            </NTabPane>
-          </NTabs>
-        </NTabPane>
-      </NTabs>
+              <div class="rc-grade">
+                <span>当前等级</span>
+                <PvBadge kind="grade" :value="r.grade" />
+              </div>
+              <div class="rc-meta">
+                准入 {{ r.qualifiedDate }}
+                <template v-if="r.isTemporary">· 临时 · 到期 {{ r.expireDate }}</template>
+              </div>
+              <NButton size="small" @click="openGrade(r.type, r.grade)">调整等级</NButton>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <NTabs :value="tab" type="line" animated @update:value="(v: unknown) => (tab = v as string)">
+      <!--
+        20261113-chenweihua：页签栏右侧的操作位。
+        naive-ui 的 NTabPane 只认 tab 属性和默认插槽，没有 tab-extra 插槽，写在页签里的按钮根本不会被渲染，
+        所以统一改挂 NTabs 的 suffix 插槽（它就是页签行的右端），并只在对应页签选中时出现，避免看到无关按钮。
+      -->
+      <template #suffix>
+        <NButton v-if="tab === 'contacts'" size="tiny" type="primary" @click="openContact()">＋ 新建联系人</NButton>
+        <NButton v-else-if="tab === 'follows'" size="tiny" type="primary" @click="followModal = true">
+          ＋ 写跟进
+        </NButton>
+      </template>
+
+      <NTabPane name="contacts" :tab="`联系人 (${contacts.length})`">
+        <NDataTable size="small" :bordered="false" :data="contacts" :columns="contactColumns" />
+      </NTabPane>
+
+      <NTabPane name="quals" :tab="`资质证照 (${quals.length})`">
+        <div class="qual-grid">
+          <div v-for="q in quals" :key="q.id" class="qual-card">
+            <div class="qc-top">
+              <strong>{{ q.qualName }}</strong>
+              <PvBadge kind="qual" :value="q.status" />
+            </div>
+            <div class="qc-no">{{ q.certNo }} · {{ q.issueOrg }}</div>
+            <div class="qc-date">
+              有效期至
+              <strong>{{ q.expireDate }}</strong>
+            </div>
+            <div class="qc-file">📎 {{ q.fileName }}</div>
+          </div>
+        </div>
+      </NTabPane>
+
+      <NTabPane name="contracts" :tab="`合同 (${contracts.length})`">
+        <NDataTable
+          size="small"
+          :bordered="false"
+          :data="contracts"
+          :columns="[
+            { title: '合同编号', key: 'contractNo' },
+            { title: '名称', key: 'contractName' },
+            { title: '类型', key: 'contractType' },
+            { title: '金额(万)', key: 'amount', render: (r: any) => r.amount.toLocaleString() },
+            { title: '签署', key: 'signDate' },
+            { title: '到期', key: 'expireDate' },
+            { title: '状态', key: 'status' }
+          ]"
+        />
+      </NTabPane>
+
+      <NTabPane name="follows" :tab="`跟进 (${follows.length})`">
+        <div class="follow-list">
+          <div v-for="f in follows" :key="f.id" class="follow-item">
+            <div class="fi-head">
+              <PvBadge kind="role" value="service" />
+              <strong>{{ f.followType }}</strong>
+              <span>{{ f.followerName }} · {{ f.createTime }}</span>
+            </div>
+            <p>{{ f.content }}</p>
+            <div class="fi-next">下一步：{{ f.nextPlan }}（{{ f.nextTime }}）</div>
+          </div>
+        </div>
+      </NTabPane>
+
+      <NTabPane name="logs" :tab="`变更流水 (${logs.length})`">
+        <NDataTable
+          size="small"
+          :bordered="false"
+          :data="logs"
+          :columns="[
+            { title: '时间', key: 'createTime' },
+            { title: '类型', key: 'changeType' },
+            { title: '字段', key: 'fieldName' },
+            { title: '原值', key: 'oldValue' },
+            { title: '新值', key: 'newValue' },
+            { title: '操作人', key: 'operator' }
+          ]"
+        />
+      </NTabPane>
+
+      <NTabPane name="relations" :tab="`关联关系 (${relations.length})`">
+        <div class="rel-list">
+          <div
+            v-for="r in relations"
+            :key="r.id"
+            class="rel-item"
+            @click="router.push(`/partner/detail/${r.relatedPartnerId}`)"
+          >
+            <PvBadge kind="role" value="strategic" />
+            <strong>{{ r.relatedName }}</strong>
+            <NTag size="small" :bordered="false">{{ r.relationType }}</NTag>
+            <span class="rel-desc">{{ r.desc }}</span>
+          </div>
+          <div v-if="!relations.length" class="empty">暂无关联关系</div>
+        </div>
+      </NTabPane>
 
       <!--
-        20261113-chenweihua：新建 / 编辑联系人共用一个弹窗，标题按 contactForm.id 有无切换；
-        字段与 Contact 类型一一对应（partnerId 由当前档案隐式带上，不在表单里暴露）。
+        20261113-chenweihua：按角色挂载业务域页签（供应商→SRM、经销商→DRM、生态角色→PRM）。
+        外层一个域页签，内层沿用该域原页面的环节页签，数据由 demo/partner360.ts 只读装配，
+        这样打开档案页就能纵向看完这个伙伴从需求、下单、发货到结算（或授权、报单到返利）的全链路，
+        不必再切去三个业务页按简称反查。域内没有数据的环节页签保留标题 + 空态，方便确认「确实没有」。
       -->
-      <NModal
-        v-model:show="contactModal"
-        preset="card"
-        :title="contactForm.id ? '编辑联系人' : '新建联系人'"
-        style="width: 480px"
-      >
-        <NForm label-placement="left" label-width="88" size="small">
-          <NFormItem label="姓名">
-            <NInput v-model:value="contactForm.name" placeholder="必填" />
-          </NFormItem>
-          <NFormItem label="职务">
-            <NInput v-model:value="contactForm.title" placeholder="如 采购总监" />
-          </NFormItem>
-          <NFormItem label="决策链角色">
-            <NInput v-model:value="contactForm.decisionRole" placeholder="如 决策人 / 技术评估 / 使用部门" />
-          </NFormItem>
-          <NFormItem label="电话">
-            <NInput v-model:value="contactForm.phone" />
-          </NFormItem>
-          <NFormItem label="邮箱">
-            <NInput v-model:value="contactForm.email" />
-          </NFormItem>
-          <NFormItem label="默认联系人">
-            <NSwitch v-model:value="contactForm.isPrimary" />
-          </NFormItem>
-        </NForm>
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="contactModal = false">取消</NButton>
-            <NButton type="primary" @click="submitContact">保存</NButton>
-          </NSpace>
-        </template>
-      </NModal>
+      <NTabPane v-for="d in domains360" :key="d.name" :name="d.name" :tab="`${d.tab} (${d.count})`">
+        <NTabs type="line" size="small" animated>
+          <NTabPane v-for="p in d.panes" :key="p.name" :name="p.name" :tab="p.tab">
+            <div v-for="g in p.grids" :key="g.title" class="b360-grid">
+              <div class="b360-title">{{ g.title }}</div>
+              <NDataTable size="small" :bordered="false" :data="g.rows" :columns="g.columns" />
+            </div>
+            <div v-if="!p.grids.length" class="empty">该伙伴在此环节暂无数据</div>
+          </NTabPane>
+        </NTabs>
+      </NTabPane>
+    </NTabs>
 
-      <NModal v-model:show="followModal" preset="card" title="写跟进记录" style="width: 480px">
-        <NForm label-placement="left" label-width="70" size="small">
-          <NFormItem label="方式">
-            <NSelect
-              v-model:value="followForm.followType"
-              :options="['电话', '拜访', '线上', '会议', '其它'].map(s => ({ label: s, value: s }))"
-            />
-          </NFormItem>
-          <NFormItem label="内容">
-            <NInput v-model:value="followForm.content" type="textarea" :rows="3" />
-          </NFormItem>
-          <NFormItem label="下一步"><NInput v-model:value="followForm.nextPlan" /></NFormItem>
-          <NFormItem label="计划日期">
-            <NInput v-model:value="followForm.nextTime" placeholder="YYYY-MM-DD" />
-          </NFormItem>
-        </NForm>
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="followModal = false">取消</NButton>
-            <NButton type="primary" @click="submitFollow">保存</NButton>
-          </NSpace>
-        </template>
-      </NModal>
+    <!--
+      20261113-chenweihua：新建 / 编辑联系人共用一个弹窗，标题按 contactForm.id 有无切换；
+      字段与 Contact 类型一一对应（partnerId 由当前档案隐式带上，不在表单里暴露）。
+    -->
+    <NModal
+      :show="contactModal"
+      preset="card"
+      :title="contactForm.id ? '编辑联系人' : '新建联系人'"
+      :style="contactModalStyle"
+      @update:show="(v: unknown) => (contactModal = v as boolean)"
+    >
+      <NForm label-placement="left" label-width="88" size="small">
+        <NFormItem label="姓名">
+          <NInput
+            :value="contactForm.name"
+            placeholder="必填"
+            @update:value="(v: unknown) => (contactForm.name = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="职务">
+          <NInput
+            :value="contactForm.title"
+            placeholder="如 采购总监"
+            @update:value="(v: unknown) => (contactForm.title = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="决策链角色">
+          <NInput
+            :value="contactForm.decisionRole"
+            placeholder="如 决策人 / 技术评估 / 使用部门"
+            @update:value="(v: unknown) => (contactForm.decisionRole = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="电话">
+          <NInput :value="contactForm.phone" @update:value="(v: unknown) => (contactForm.phone = v as string)" />
+        </NFormItem>
+        <NFormItem label="邮箱">
+          <NInput :value="contactForm.email" @update:value="(v: unknown) => (contactForm.email = v as string)" />
+        </NFormItem>
+        <NFormItem label="默认联系人">
+          <NSwitch
+            :value="contactForm.isPrimary"
+            @update:value="(v: unknown) => (contactForm.isPrimary = v as boolean)"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="contactModal = false">取消</NButton>
+          <NButton type="primary" @click="submitContact">保存</NButton>
+        </NSpace>
+      </template>
+    </NModal>
 
-      <NModal v-model:show="gradeModal" preset="card" title="调整角色等级" style="width: 420px">
-        <NForm label-placement="left" label-width="70" size="small">
-          <NFormItem label="角色"><NInput :value="roleLabel[gradeForm.roleType]" disabled /></NFormItem>
-          <NFormItem label="新等级"><NSelect v-model:value="gradeForm.grade" :options="gradeOptions" /></NFormItem>
-          <NFormItem label="理由">
-            <NInput
-              v-model:value="gradeForm.reason"
-              type="textarea"
-              :rows="2"
-              placeholder="审批预留：对接 Flowable 后走等级调整流程"
-            />
-          </NFormItem>
-        </NForm>
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="gradeModal = false">取消</NButton>
-            <NButton type="primary" @click="submitGrade">确认调整</NButton>
-          </NSpace>
-        </template>
-      </NModal>
-    </div>
-    <div v-else class="notfound">
-      <p>未找到该伙伴档案。</p>
-      <NButton @click="router.push('/partner/list')">返回列表</NButton>
-    </div>
-  </PartnerFrame>
+    <NModal
+      :show="followModal"
+      preset="card"
+      title="写跟进记录"
+      :style="followModalStyle"
+      @update:show="(v: unknown) => (followModal = v as boolean)"
+    >
+      <NForm label-placement="left" label-width="70" size="small">
+        <NFormItem label="方式">
+          <NSelect
+            :value="followForm.followType"
+            :options="['电话', '拜访', '线上', '会议', '其它'].map(s => ({ label: s, value: s }))"
+            @update:value="(v: unknown) => (followForm.followType = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="内容">
+          <NInput
+            :value="followForm.content"
+            type="textarea"
+            :rows="3"
+            @update:value="(v: unknown) => (followForm.content = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="下一步">
+          <NInput :value="followForm.nextPlan" @update:value="(v: unknown) => (followForm.nextPlan = v as string)" />
+        </NFormItem>
+        <NFormItem label="计划日期">
+          <NInput
+            :value="followForm.nextTime"
+            placeholder="YYYY-MM-DD"
+            @update:value="(v: unknown) => (followForm.nextTime = v as string)"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="followModal = false">取消</NButton>
+          <NButton type="primary" @click="submitFollow">保存</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <NModal
+      :show="gradeModal"
+      preset="card"
+      title="调整角色等级"
+      :style="gradeModalStyle"
+      @update:show="(v: unknown) => (gradeModal = v as boolean)"
+    >
+      <NForm label-placement="left" label-width="70" size="small">
+        <NFormItem label="角色"><NInput :value="roleLabel[gradeForm.roleType]" disabled /></NFormItem>
+        <NFormItem label="新等级">
+          <NSelect
+            :value="gradeForm.grade"
+            :options="gradeOptions"
+            @update:value="(v: unknown) => (gradeForm.grade = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="理由">
+          <NInput
+            :value="gradeForm.reason"
+            type="textarea"
+            :rows="2"
+            placeholder="审批预留：对接 Flowable 后走等级调整流程"
+            @update:value="(v: unknown) => (gradeForm.reason = v as string)"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="gradeModal = false">取消</NButton>
+          <NButton type="primary" @click="submitGrade">确认调整</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </div>
+  <div v-else class="notfound">
+    <p>未找到该伙伴档案。</p>
+    <NButton @click="router.push('/partner/list')">返回列表</NButton>
+  </div>
 </template>
 
 <style scoped>

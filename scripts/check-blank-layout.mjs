@@ -67,10 +67,9 @@ export const KEEP_BLANK_PATHS = new Set([
 ]);
 
 /** 允许以 layout.blank 作为父级聚合路由（带 children）的前缀：整模块都是全屏编辑器 */
-// 20261113：/partner 为伙伴管理整块模块，自带 partner-shell 导航且 hideInMenu、
-// 永远不经菜单/标签栏打开，整块以 layout.blank 承载自有外壳，符合「不可能被菜单打开」判据，
-// 登记于此解除 check-blank-layout 对整仓提交的阻断（仅登记，不改 partner 运行时）。
-export const KEEP_BLANK_PREFIXES = ['/studio', '/design', '/form-create', '/partner'];
+// 20261115-chenweihua：/partner 从前缀名单里摘掉——该模块父路由已改用 view.partnerShell
+// 自带的常驻外壳（不再经 layout.blank），名单里留着等于给后续误用 blank 开后门。
+export const KEEP_BLANK_PREFIXES = ['/studio', '/design', '/form-create'];
 
 /** 参与扫描的路由文件：手工登记的 routes/**.ts + elegant 生成的 routes.ts */
 export function listRouteFiles(dir = ROUTE_DIR) {

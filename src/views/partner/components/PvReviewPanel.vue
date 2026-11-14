@@ -1,0 +1,287 @@
+<script setup lang="ts">
+// 20261114-chenweihua：周期性复审面板（复审计划 + 完成复审）。
+// 依赖：demo/governance（gdb.reviews / completeReview）、demo/store（伙伴主档与 pushToast）。
+// 被依赖：compliance.vue。约束：逾期项置顶标红；结论必须落库后由数据层滚动下次复审日期，页面不自行推算。
+import { computed, h, reactive, ref } from 'vue';
+import type { DataTableColumns } from 'naive-ui';
+import { NButton } from 'naive-ui';
+import type { ReviewPlan } from '../demo/governance';
+import { completeReview, gdb, reviewStatusLabel, reviewTypeLabel } from '../demo/governance';
+import { db, pushToast } from '../demo/store';
+
+const keyword = ref('');
+const typeFilter = ref<string | null>(null);
+
+function setKeyword(v: string | number | null): void {
+  keyword.value = v === null ? '' : String(v);
+}
+
+function setTypeFilter(v: string | number | null): void {
+  typeFilter.value = v === null ? null : String(v);
+}
+
+/** 弹窗宽度写在脚本里，模板不写内联样式（vue/no-static-inline-styles） */
+const MODAL_STYLE = { width: '520px' };
+
+const resultOptions = [
+  { label: '通过', value: 'pass' },
+  { label: '有条件通过', value: 'conditional' },
+  { label: '不通过', value: 'fail' }
+];
+
+function pName(id: string): string {
+  return db.partners.find(p => p.id === id)?.shortName ?? '—';
+}
+
+/** 逾期置顶，其次按下次复审日期升序 —— 越临近越需要先处理 */
+const rows = computed(() =>
+  gdb.reviews
+    .filter(
+      r =>
+        (!typeFilter.value || r.reviewType === typeFilter.value) &&
+        (!keyword.value || `${pName(r.partnerId)}${r.reviewer}${r.notes}`.includes(keyword.value))
+    )
+    .slice()
+    .sort((a, b) => {
+      const w = (r: ReviewPlan) => (r.status === 'overdue' ? 0 : 1);
+      return w(a) - w(b) || a.nextReviewDate.localeCompare(b.nextReviewDate);
+    })
+);
+
+const typeOptions = Object.keys(reviewTypeLabel).map(k => ({ label: reviewTypeLabel[k], value: k }));
+
+const target = ref<ReviewPlan | null>(null);
+const form = reactive({ result: 'pass', score: 0, notes: '' });
+
+function setResult(v: string | number | null): void {
+  form.result = v === null ? 'pass' : String(v);
+}
+
+function setScore(v: number | null): void {
+  form.score = v === null ? 0 : v;
+}
+
+function openReview(r: ReviewPlan): void {
+  Object.assign(form, { result: 'pass', score: r.score || 80, notes: '' });
+  target.value = r;
+}
+
+async function submit(): Promise<void> {
+  const r = target.value;
+  if (!r) return;
+  if (!form.notes.trim()) {
+    pushToast('warning', '请填写复审说明，结论必须可追溯');
+    return;
+  }
+  await completeReview(r.id, { result: form.result, score: Number(form.score), notes: form.notes.trim() });
+  target.value = null;
+}
+
+const columns: DataTableColumns<ReviewPlan> = [
+  {
+    title: '伙伴',
+    key: 'partnerId',
+    minWidth: 120,
+    render: r => h('span', { class: 'rv-partner' }, pName(r.partnerId))
+  },
+  { title: '复审类型', key: 'reviewType', width: 110, render: r => reviewTypeLabel[r.reviewType] ?? r.reviewType },
+  { title: '上次复审', key: 'lastReviewDate', width: 110 },
+  {
+    title: '下次复审',
+    key: 'nextReviewDate',
+    width: 110,
+    sorter: (a, b) => a.nextReviewDate.localeCompare(b.nextReviewDate),
+    render: r => h('span', { class: r.status === 'overdue' ? 'rv-overdue' : 'rv-date' }, r.nextReviewDate)
+  },
+  { title: '复核人', key: 'reviewer', width: 120 },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: r => h('span', { class: ['rv-status', `st-${r.status}`] }, reviewStatusLabel[r.status])
+  },
+  {
+    title: '结论',
+    key: 'result',
+    width: 100,
+    render: r =>
+      h('span', { class: r.result === 'fail' ? 'rv-fail' : 'rv-date' }, r.result ? resultLabel(r.result) : '—')
+  },
+  {
+    title: '得分',
+    key: 'score',
+    width: 80,
+    sorter: (a, b) => a.score - b.score,
+    render: r => h('span', { class: 'rv-date' }, r.score ? r.score : '—')
+  },
+  { title: '说明', key: 'notes', minWidth: 220, render: r => h('span', { class: 'rv-note' }, r.notes || '—') },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 100,
+    fixed: 'right',
+    render: r =>
+      h(NButton, { size: 'tiny', type: 'primary', onClick: () => openReview(r) }, () =>
+        r.status === 'done' ? '重新复审' : '完成复审'
+      )
+  }
+];
+
+function resultLabel(result: string): string {
+  return resultOptions.find(o => o.value === result)?.label ?? result;
+}
+</script>
+
+<template>
+  <div class="rv-panel">
+    <div class="rv-bar">
+      <NInput
+        :value="keyword"
+        size="small"
+        placeholder="搜索伙伴 / 复核人 / 说明"
+        clearable
+        class="rv-input"
+        @update:value="setKeyword"
+      />
+      <NSelect
+        :value="typeFilter"
+        size="small"
+        placeholder="复审类型"
+        clearable
+        class="rv-select"
+        :options="typeOptions"
+        @update:value="setTypeFilter"
+      />
+      <span class="rv-tip">复审周期由分层象限决定（战略 3 个月 / 优选 6 个月 / 常规 12 个月），逾期项自动置顶</span>
+    </div>
+
+    <NDataTable
+      remote
+      :columns="columns"
+      :data="rows"
+      :row-key="(r: ReviewPlan) => r.id"
+      :bordered="false"
+      size="small"
+      :pagination="{ pageSize: 10 }"
+      :scroll-x="1500"
+    />
+
+    <NModal
+      :show="!!target"
+      preset="card"
+      title="完成复审"
+      :style="MODAL_STYLE"
+      @update:show="
+        (v: boolean) => {
+          if (!v) target = null;
+        }
+      "
+    >
+      <p class="rv-modal-sub">
+        伙伴：
+        <strong>{{ target ? pName(target.partnerId) : '' }}</strong>
+        （{{ target ? reviewTypeLabel[target.reviewType] : '' }}）
+      </p>
+      <NForm label-placement="left" label-width="80" size="small">
+        <NFormItem label="复审结论">
+          <NSelect :value="form.result" :options="resultOptions" @update:value="setResult" />
+        </NFormItem>
+        <NFormItem label="得分">
+          <NInputNumber :value="form.score" :min="0" :max="100" class="rv-number" @update:value="setScore" />
+        </NFormItem>
+        <NFormItem label="复审说明">
+          <NInput
+            :value="form.notes"
+            type="textarea"
+            :rows="3"
+            placeholder="结论依据与待改进项（必填，用于绩效与分层复核追溯）"
+            @update:value="(v: string) => (form.notes = v)"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="target = null">取消</NButton>
+          <NButton type="primary" @click="submit">提交复审结论</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </div>
+</template>
+
+<style scoped>
+.rv-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rv-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rv-input {
+  width: 220px;
+}
+.rv-select {
+  width: 140px;
+}
+.rv-number {
+  width: 160px;
+}
+.rv-tip {
+  font-size: 12px;
+  color: var(--pv-faint);
+}
+:deep(.rv-partner) {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+:deep(.rv-date) {
+  font-size: 12px;
+  color: var(--pv-text-2);
+  font-variant-numeric: tabular-nums;
+}
+:deep(.rv-overdue) {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-error);
+  font-variant-numeric: tabular-nums;
+}
+:deep(.rv-fail) {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-error);
+}
+:deep(.rv-note) {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+:deep(.rv-status) {
+  display: inline-flex;
+  padding: 1px 7px;
+  font-size: 12px;
+  border: 1px solid var(--pv-border);
+  border-radius: 4px;
+  color: var(--pv-text-2);
+}
+:deep(.st-overdue) {
+  color: var(--pv-error);
+  border-color: color-mix(in srgb, var(--pv-error) 40%, transparent);
+  background: color-mix(in srgb, var(--pv-error) 10%, transparent);
+}
+:deep(.st-in_progress) {
+  color: var(--pv-warning);
+  border-color: color-mix(in srgb, var(--pv-warning) 40%, transparent);
+}
+:deep(.st-done) {
+  color: var(--pv-success);
+  border-color: color-mix(in srgb, var(--pv-success) 40%, transparent);
+}
+.rv-modal-sub {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--pv-text-2);
+}
+</style>

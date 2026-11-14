@@ -681,6 +681,19 @@ declare module "@elegant-router/types" {
     "panelsettings_panelsettings": "/panelsettings/panelsettings";
     "paneltable": "/paneltable";
     "paneltable_paneltable": "/paneltable/paneltable";
+    "partner": "/partner";
+    "partner_dashboard": "/partner/dashboard";
+    "partner_dealer": "/partner/dealer";
+    "partner_dealer_authorization": "/partner/dealer/authorization";
+    "partner_dealer_list": "/partner/dealer/list";
+    "partner_eco": "/partner/eco";
+    "partner_eco_list": "/partner/eco/list";
+    "partner_mdm": "/partner/mdm";
+    "partner_mdm_detail": "/partner/mdm/detail";
+    "partner_mdm_list": "/partner/mdm/list";
+    "partner_supplier": "/partner/supplier";
+    "partner_supplier_admission": "/partner/supplier/admission";
+    "partner_supplier_list": "/partner/supplier/list";
     "personal": "/personal";
     "personal_setting": "/personal/setting";
     "personal-setting": "/personal-setting";
@@ -1226,6 +1239,7 @@ declare module "@elegant-router/types" {
     | "onlineform"
     | "panelsettings"
     | "paneltable"
+    | "partner"
     | "personal"
     | "personal-setting"
     | "personnelmanagement"
@@ -1815,6 +1829,14 @@ declare module "@elegant-router/types" {
     | "okr_risk"
     | "okr_score"
     | "okr_stat"
+    | "partner_dashboard"
+    | "partner_dealer_authorization"
+    | "partner_dealer_list"
+    | "partner_eco_list"
+    | "partner_mdm_detail"
+    | "partner_mdm_list"
+    | "partner_supplier_admission"
+    | "partner_supplier_list"
     | "studio_editor"
     | "studio"
     | "studio_preview"

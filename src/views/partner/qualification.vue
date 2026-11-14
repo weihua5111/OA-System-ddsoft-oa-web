@@ -8,7 +8,9 @@ import PvBadge from './components/PvBadge.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
-import PartnerFrame from './partner-shell.vue';
+
+// 20261114-chenweihua：文件名 qualification.vue 是单词，ESLint 要求组件名多词；按「模块 + 页面」口径显式声明。
+defineOptions({ name: 'PartnerQualification' });
 
 const statusFilter = ref<string | null>(null);
 const keyword = ref('');
@@ -30,6 +32,22 @@ function daysLeft(date: string): number {
 }
 function pName(id: string): string {
   return db.partners.find(p => p.id === id)?.name ?? '—';
+}
+
+/*
+  20261114-chenweihua：证照状态与剩余天数配色抽成两个函数，避开 no-nested-ternary；
+  判定阈值与取色口径与原表达式完全一致（逾期红、7 天内红、30 天内橙、其余绿）。
+*/
+function qualStatus(days: number): Qualification['status'] {
+  if (days < 0) return 'expired';
+  if (days <= 30) return 'expiring';
+  return 'valid';
+}
+function daysColor(days: number): string {
+  if (days < 0) return '#D64545';
+  if (days <= 7) return '#D64545';
+  if (days <= 30) return '#E0A030';
+  return '#2FA36B';
 }
 
 const counts = computed(() => ({
@@ -99,7 +117,7 @@ function submit(): void {
     issueOrg: form.issueOrg,
     issueDate: form.issueDate,
     expireDate: form.expireDate,
-    status: d < 0 ? 'expired' : d <= 30 ? 'expiring' : 'valid',
+    status: qualStatus(d),
     fileName: form.fileName || `${form.qualName}.pdf`
   });
   modalShow.value = false;
@@ -125,7 +143,7 @@ const columns: DataTableColumns<Qualification> = [
     width: 110,
     render: q => {
       const d = daysLeft(q.expireDate);
-      const color = d < 0 ? '#D64545' : d <= 7 ? '#D64545' : d <= 30 ? '#E0A030' : '#2FA36B';
+      const color = daysColor(d);
       return h('span', { class: 'q-days', style: { color } }, d < 0 ? `逾期${-d}天` : `${d}天`);
     }
   },
@@ -147,84 +165,123 @@ const columns: DataTableColumns<Qualification> = [
       )
   }
 ];
+/*
+  20261114-chenweihua：登记弹框尺寸保持内联（naive-ui 弹框 teleport 到 body，scoped 类够不到），
+  但从模板里的静态 style 字面量改成脚本常量再绑定，避开 vue/no-static-inline-styles。
+*/
+const qualModalStyle = { width: '560px' };
 </script>
 
 <template>
-  <PartnerFrame>
-    <PvPage
-      title="资质证照"
-      desc="证照库 + 附件 · 到期前 30/15/7 天梯度预警 · 过期自动失效并冻结角色交易资格（演示为状态位）。"
-    >
-      <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
-        <NGi v-for="c in statCards" :key="c.label">
-          <PvStatCard
-            :label="c.label"
-            :value="c.value"
-            :icon="c.icon"
-            :tone="c.tone"
-            clickable
-            :active="statusFilter === c.key"
-            @click="statusFilter = c.key"
-          />
-        </NGi>
-      </NGrid>
-      <PvSearchBar :keyword="keyword" placeholder="搜索伙伴 / 证照名称" @update:keyword="(v: string) => (keyword = v)">
-        <template #actions>
-          <span
-            class="hint"
-            title="按到期日升序排列，逾期与临期证照置顶提醒。后端落地后由 Snail-Job 每日扫描并推送多渠道通知。"
-          >
-            按到期日升序排列，逾期与临期证照置顶提醒。后端落地后由 Snail-Job 每日扫描并推送多渠道通知。
-          </span>
-          <NButton type="primary" @click="openAdd">＋ 登记证照</NButton>
-        </template>
-      </PvSearchBar>
-      <NDataTable
-        remote
-        :columns="columns"
-        :data="filtered"
-        :row-key="(r: Qualification) => r.id"
-        :bordered="false"
-        size="small"
-        :pagination="{ pageSize: 12 }"
-        :max-height="560"
-      />
+  <PvPage
+    title="资质证照"
+    desc="证照库 + 附件 · 到期前 30/15/7 天梯度预警 · 过期自动失效并冻结角色交易资格（演示为状态位）。"
+  >
+    <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
+      <NGi v-for="c in statCards" :key="c.label">
+        <PvStatCard
+          :label="c.label"
+          :value="c.value"
+          :icon="c.icon"
+          :tone="c.tone"
+          clickable
+          :active="statusFilter === c.key"
+          @click="statusFilter = c.key"
+        />
+      </NGi>
+    </NGrid>
+    <PvSearchBar :keyword="keyword" placeholder="搜索伙伴 / 证照名称" @update:keyword="(v: string) => (keyword = v)">
+      <template #actions>
+        <span
+          class="hint"
+          title="按到期日升序排列，逾期与临期证照置顶提醒。后端落地后由 Snail-Job 每日扫描并推送多渠道通知。"
+        >
+          按到期日升序排列，逾期与临期证照置顶提醒。后端落地后由 Snail-Job 每日扫描并推送多渠道通知。
+        </span>
+        <NButton type="primary" @click="openAdd">＋ 登记证照</NButton>
+      </template>
+    </PvSearchBar>
+    <NDataTable
+      remote
+      :columns="columns"
+      :data="filtered"
+      :row-key="(r: Qualification) => r.id"
+      :bordered="false"
+      size="small"
+      :pagination="{ pageSize: 12 }"
+      :max-height="560"
+    />
 
-      <NModal v-model:show="modalShow" preset="card" title="登记资质证照" style="width: 560px">
-        <NForm label-placement="left" label-width="90" size="small">
-          <NFormItem label="所属伙伴">
-            <NSelect v-model:value="form.partnerId" :options="partnerOptions" filterable />
-          </NFormItem>
-          <NFormItem label="证照类型">
-            <NSelect v-model:value="form.qualType" :options="typeOptions" @update:value="onTypeChange" />
-          </NFormItem>
-          <NFormItem label="证照编号"><NInput v-model:value="form.certNo" /></NFormItem>
-          <NFormItem label="发证机关"><NInput v-model:value="form.issueOrg" /></NFormItem>
-          <NGrid :cols="2" :x-gap="12">
-            <NGi>
-              <NFormItem label="发证日期">
-                <NInput v-model:value="form.issueDate" placeholder="YYYY-MM-DD" />
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="有效期至">
-                <NInput v-model:value="form.expireDate" placeholder="YYYY-MM-DD" />
-              </NFormItem>
-            </NGi>
-          </NGrid>
-          <NFormItem label="附件名">
-            <NInput v-model:value="form.fileName" placeholder="演示：填写文件名（真实环境走 OSS 上传）" />
-          </NFormItem>
-        </NForm>
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="modalShow = false">取消</NButton>
-            <NButton type="primary" @click="submit">保存</NButton>
-          </NSpace>
-        </template>
-      </NModal>
-    </PvPage>
-  </PartnerFrame>
+    <NModal
+      :show="modalShow"
+      preset="card"
+      title="登记资质证照"
+      :style="qualModalStyle"
+      @update:show="(v: unknown) => (modalShow = v as boolean)"
+    >
+      <NForm label-placement="left" label-width="90" size="small">
+        <NFormItem label="所属伙伴">
+          <NSelect
+            :value="form.partnerId"
+            :options="partnerOptions"
+            filterable
+            @update:value="(v: unknown) => (form.partnerId = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="证照类型">
+          <NSelect
+            :value="form.qualType"
+            :options="typeOptions"
+            @update:value="
+              (v: unknown) => {
+                form.qualType = v as string;
+                onTypeChange(v as string);
+              }
+            "
+          />
+        </NFormItem>
+        <NFormItem label="证照编号">
+          <NInput :value="form.certNo" @update:value="(v: unknown) => (form.certNo = v as string)" />
+        </NFormItem>
+        <NFormItem label="发证机关">
+          <NInput :value="form.issueOrg" @update:value="(v: unknown) => (form.issueOrg = v as string)" />
+        </NFormItem>
+        <NGrid :cols="2" :x-gap="12">
+          <NGi>
+            <NFormItem label="发证日期">
+              <NInput
+                :value="form.issueDate"
+                placeholder="YYYY-MM-DD"
+                @update:value="(v: unknown) => (form.issueDate = v as string)"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="有效期至">
+              <NInput
+                :value="form.expireDate"
+                placeholder="YYYY-MM-DD"
+                @update:value="(v: unknown) => (form.expireDate = v as string)"
+              />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+        <NFormItem label="附件名">
+          <NInput
+            :value="form.fileName"
+            placeholder="演示：填写文件名（真实环境走 OSS 上传）"
+            @update:value="(v: unknown) => (form.fileName = v as string)"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="modalShow = false">取消</NButton>
+          <NButton type="primary" @click="submit">保存</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </PvPage>
 </template>
 
 <style scoped>

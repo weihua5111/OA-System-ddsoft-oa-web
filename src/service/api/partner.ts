@@ -1,0 +1,29 @@
+// 20261113-chenweihua：伙伴模块后台 API（演示开关关闭后的真实数据出口）。
+// 依赖：@/service/request（统一请求层，不新建 axios 实例，规范 §1.2）。被依赖：demo/source、PvCrud/PvEntity。
+// 约束：接口路径与《20261113-伙伴管理模块-规划方案.md》及 P0 契约对齐（/partner/<resource>）；
+//   后端未就绪时错误原样冒出，由 source 层显示空态，不静默回退假数据。
+import { request } from '@/service/request';
+
+function unwrap(resp: any): any {
+  const d = resp?.data ?? resp;
+  return d;
+}
+export async function partnerList(resource: string): Promise<any[]> {
+  const resp = await request({
+    url: `/partner/${resource}/list`,
+    method: 'get',
+    params: { pageNum: 1, pageSize: 500 }
+  });
+  const d = unwrap(resp);
+  if (Array.isArray(d)) return d;
+  return d?.rows ?? d?.records ?? [];
+}
+export async function partnerCreate(resource: string, data: any): Promise<any> {
+  return unwrap(await request({ url: `/partner/${resource}`, method: 'post', data }));
+}
+export async function partnerUpdate(resource: string, data: any): Promise<any> {
+  return unwrap(await request({ url: `/partner/${resource}`, method: 'put', data }));
+}
+export async function partnerRemove(resource: string, ids: string[]): Promise<any> {
+  return unwrap(await request({ url: `/partner/${resource}/${ids.join(',')}`, method: 'delete' }));
+}

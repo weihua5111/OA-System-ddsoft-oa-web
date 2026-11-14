@@ -1,0 +1,184 @@
+<script setup lang="ts">
+// 20261114-chenweihua：商机推进里程碑面板——逾期=待完成且到期日已过，逾期天数取数据层派生，完成回写 doneAt。
+import { computed, h, ref } from 'vue';
+import { NButton, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  type Milestone,
+  completeMilestone,
+  isMilestoneOverdue,
+  odb,
+  oppOf,
+  overdueDaysOf,
+  overdueMilestones
+} from '../demo/opportunity';
+
+const oppFilter = ref<string | null>(null);
+const statusFilter = ref<string | null>(null);
+const statusOptions = [
+  { label: '待完成', value: 'pending' },
+  { label: '已完成', value: 'done' },
+  { label: '已逾期', value: 'overdue' }
+];
+const oppOptions = computed(() => {
+  const ids = [...new Set(odb.milestones.map(m => m.oppId))];
+  return ids.map(id => ({ label: oppOf(id)?.title ?? id, value: id }));
+});
+
+const filtered = computed(() =>
+  odb.milestones.filter(m => {
+    if (oppFilter.value && m.oppId !== oppFilter.value) return false;
+    if (statusFilter.value === 'overdue') return isMilestoneOverdue(m);
+    if (statusFilter.value && m.status !== statusFilter.value) return false;
+    return true;
+  })
+);
+
+function showOverdue(): void {
+  statusFilter.value = 'overdue';
+  oppFilter.value = null;
+}
+function focusOpp(oppId: string): void {
+  oppFilter.value = oppId;
+  statusFilter.value = null;
+}
+defineExpose({ showOverdue, focusOpp });
+
+function statusCell(m: Milestone) {
+  if (m.status === 'done') return h(NTag, { size: 'small', type: 'success', bordered: false }, () => '已完成');
+  if (isMilestoneOverdue(m)) return h(NTag, { size: 'small', type: 'error', bordered: false }, () => '已逾期');
+  return h(NTag, { size: 'small', type: 'warning', bordered: false }, () => '待完成');
+}
+
+const columns: DataTableColumns<Milestone> = [
+  {
+    title: '商机',
+    key: 'oppId',
+    minWidth: 190,
+    render: m => {
+      const o = oppOf(m.oppId);
+      return h('div', { class: 'p-name' }, [h('div', o?.title ?? '—'), h('div', { class: 'p-sub' }, o?.oppNo ?? '')]);
+    }
+  },
+  { title: '里程碑', key: 'name', width: 120 },
+  { title: '负责人', key: 'owner', width: 150 },
+  { title: '到期日', key: 'dueAt', width: 105, render: m => h('span', { class: 'num' }, m.dueAt) },
+  { title: '状态', key: 'status', width: 95, render: m => statusCell(m) },
+  {
+    title: '逾期天数',
+    key: 'overdue',
+    width: 90,
+    render: m => {
+      const d = overdueDaysOf(m);
+      return d > 0 ? h('span', { class: 'danger num' }, `${d} 天`) : h('span', { class: 'muted' }, '—');
+    }
+  },
+  { title: '完成时间', key: 'doneAt', width: 105, render: m => h('span', { class: 'num' }, m.doneAt ?? '—') },
+  {
+    title: '操作',
+    key: 'op',
+    width: 80,
+    render: m =>
+      m.status === 'pending'
+        ? h(
+            NButton,
+            { size: 'tiny', type: 'primary', quaternary: true, onClick: () => completeMilestone(m.id) },
+            { default: () => '完成' }
+          )
+        : h('span', { class: 'muted' }, '已归档')
+  }
+];
+</script>
+
+<template>
+  <section class="panel">
+    <h3 class="p-title">推进里程碑（{{ filtered.length }} / {{ odb.milestones.length }} 项）</h3>
+    <p class="p-desc">
+      里程碑绑定商机推进节奏，逾期 = 待完成且到期日已过；当前逾期 {{ overdueMilestones().length }} 项。
+      完成后回写完成时间，逾期项保留留痕供复盘追溯。
+    </p>
+    <div class="toolbar">
+      <NSelect
+        :value="oppFilter"
+        :options="oppOptions"
+        placeholder="按商机筛选"
+        clearable
+        filterable
+        class="sel-wide"
+        @update:value="(v: string | null) => (oppFilter = v)"
+      />
+      <NSelect
+        :value="statusFilter"
+        :options="statusOptions"
+        placeholder="状态"
+        clearable
+        class="sel"
+        @update:value="(v: string | null) => (statusFilter = v)"
+      />
+      <NButton size="small" quaternary type="warning" @click="showOverdue">只看逾期</NButton>
+    </div>
+    <NDataTable
+      size="small"
+      :bordered="false"
+      striped
+      :columns="columns"
+      :data="filtered"
+      :row-key="(m: Milestone) => m.id"
+      :pagination="{ pageSize: 10 }"
+      :scroll-x="950"
+      :max-height="420"
+    />
+  </section>
+</template>
+
+<style scoped>
+.panel {
+  padding: 16px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius);
+}
+.p-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.p-desc {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pv-muted);
+}
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.sel {
+  width: 130px;
+}
+.sel-wide {
+  width: 260px;
+}
+:deep(.p-name) {
+  font-weight: 500;
+  color: var(--pv-text);
+}
+:deep(.p-sub) {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--pv-muted);
+}
+:deep(.num) {
+  font-variant-numeric: tabular-nums;
+}
+:deep(.danger) {
+  color: var(--pv-error);
+  font-weight: 600;
+}
+:deep(.muted) {
+  color: var(--pv-faint);
+}
+</style>

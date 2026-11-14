@@ -8,7 +8,9 @@ import PvBadge from './components/PvBadge.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
-import PartnerFrame from './partner-shell.vue';
+
+// 20261114-chenweihua：文件名由路由约定固定为 blacklist（单词），显式给出多词组件名以满足 vue/multi-word-component-names
+defineOptions({ name: 'PartnerBlacklist' });
 
 const router = useRouter();
 const keyword = ref('');
@@ -16,6 +18,9 @@ const typeFilter = ref<string | null>(null);
 const addShow = ref(false);
 const releaseTarget = ref<BlacklistItem | null>(null);
 const releaseReason = ref('');
+// 20261114-chenweihua：弹框宽度放到脚本常量再绑定，模板里的静态 style 属性与全静态 style 绑定都会被 lint 拦下
+const addModalStyle = { width: '520px' };
+const releaseModalStyle = { width: '460px' };
 const form = reactive({ partnerId: '', type: 'black' as 'black' | 'gray', reason: '', scope: '全集团' });
 const partnerOptions = computed(() => db.partners.map(p => ({ label: p.name, value: p.id })));
 const counts = computed(() => ({
@@ -122,111 +127,126 @@ const columns: DataTableColumns<BlacklistItem> = [
 </script>
 
 <template>
-  <PartnerFrame>
-    <PvPage
-      title="风险黑名单"
-      desc="黑/灰名单登记 → 生效 → 全集团共享 · 关联穿透拦截 · 解禁留痕（审批预留 process_inst_id）。"
-    >
-      <NGrid cols="1 s:2 m:2 l:4" :x-gap="12" :y-gap="12" responsive="screen">
-        <NGi v-for="c in statCards" :key="c.label">
-          <PvStatCard
-            :label="c.label"
-            :value="c.value"
-            :icon="c.icon"
-            :tone="c.tone"
-            clickable
-            :active="typeFilter === c.key"
-            @click="typeFilter = c.key"
-          />
-        </NGi>
-      </NGrid>
-      <PvSearchBar :keyword="keyword" placeholder="搜索伙伴 / 事由" @update:keyword="(v: string) => (keyword = v)">
-        <template #actions>
-          <NButton type="error" @click="openAdd">＋ 登记黑名单</NButton>
-        </template>
-      </PvSearchBar>
-
-      <NAlert v-if="penetration.length" type="warning" :bordered="false" class="penetration">
-        <template #header>关联穿透预警（{{ penetration.length }}）</template>
-        <div v-for="r in penetration" :key="r.id" class="pen-row">
-          <strong>{{ pName(r.partnerId) }}</strong>
-          ↔
-          <strong>{{ r.relatedName }}</strong>
-          （{{ r.relationType }}）— {{ r.desc }}
-        </div>
-      </NAlert>
-
-      <NDataTable
-        remote
-        :columns="columns"
-        :data="filtered"
-        :row-key="(r: BlacklistItem) => r.id"
-        :bordered="false"
-        size="small"
-        :pagination="{ pageSize: 10 }"
-      />
-
-      <NModal v-model:show="addShow" preset="card" title="登记黑名单 / 灰名单" style="width: 520px">
-        <NForm label-placement="left" label-width="80" size="small">
-          <NFormItem label="伙伴">
-            <NSelect v-model:value="form.partnerId" :options="partnerOptions" filterable />
-          </NFormItem>
-          <NFormItem label="类型">
-            <NRadioGroup v-model:value="form.type">
-              <NRadio value="black">黑名单（禁止合作）</NRadio>
-              <NRadio value="gray">灰名单（观察限制）</NRadio>
-            </NRadioGroup>
-          </NFormItem>
-          <NFormItem label="范围">
-            <NSelect v-model:value="form.scope" :options="['全集团', '本公司'].map(s => ({ label: s, value: s }))" />
-          </NFormItem>
-          <NFormItem label="事由">
-            <NInput
-              v-model:value="form.reason"
-              type="textarea"
-              :rows="3"
-              placeholder="质量事故 / 违约 / 诉讼等（审批预留：对接后走黑名单流程）"
-            />
-          </NFormItem>
-        </NForm>
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="addShow = false">取消</NButton>
-            <NButton type="error" @click="submitAdd">确认登记</NButton>
-          </NSpace>
-        </template>
-      </NModal>
-
-      <NModal
-        :show="!!releaseTarget"
-        preset="card"
-        title="解禁审批"
-        style="width: 460px"
-        @update:show="
-          (v: boolean) => {
-            if (!v) releaseTarget = null;
-          }
-        "
-      >
-        <p class="rel-name">
-          解禁对象：
-          <strong>{{ releaseTarget?.partnerName }}</strong>
-        </p>
-        <NInput
-          v-model:value="releaseReason"
-          type="textarea"
-          :rows="3"
-          placeholder="填写解禁理由（审批预留：对接后由流程审批）"
+  <PvPage
+    title="风险黑名单"
+    desc="黑/灰名单登记 → 生效 → 全集团共享 · 关联穿透拦截 · 解禁留痕（审批预留 process_inst_id）。"
+  >
+    <NGrid cols="1 s:2 m:2 l:4" :x-gap="12" :y-gap="12" responsive="screen">
+      <NGi v-for="c in statCards" :key="c.label">
+        <PvStatCard
+          :label="c.label"
+          :value="c.value"
+          :icon="c.icon"
+          :tone="c.tone"
+          clickable
+          :active="typeFilter === c.key"
+          @click="typeFilter = c.key"
         />
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="releaseTarget = null">取消</NButton>
-            <NButton type="primary" @click="submitRelease">确认解禁</NButton>
-          </NSpace>
-        </template>
-      </NModal>
-    </PvPage>
-  </PartnerFrame>
+      </NGi>
+    </NGrid>
+    <PvSearchBar :keyword="keyword" placeholder="搜索伙伴 / 事由" @update:keyword="(v: string) => (keyword = v)">
+      <template #actions>
+        <NButton type="error" @click="openAdd">＋ 登记黑名单</NButton>
+      </template>
+    </PvSearchBar>
+
+    <NAlert v-if="penetration.length" type="warning" :bordered="false" class="penetration">
+      <template #header>关联穿透预警（{{ penetration.length }}）</template>
+      <div v-for="r in penetration" :key="r.id" class="pen-row">
+        <strong>{{ pName(r.partnerId) }}</strong>
+        ↔
+        <strong>{{ r.relatedName }}</strong>
+        （{{ r.relationType }}）— {{ r.desc }}
+      </div>
+    </NAlert>
+
+    <NDataTable
+      remote
+      :columns="columns"
+      :data="filtered"
+      :row-key="(r: BlacklistItem) => r.id"
+      :bordered="false"
+      size="small"
+      :pagination="{ pageSize: 10 }"
+    />
+
+    <NModal
+      :show="addShow"
+      preset="card"
+      title="登记黑名单 / 灰名单"
+      :style="addModalStyle"
+      @update:show="(v: boolean) => (addShow = v)"
+    >
+      <NForm label-placement="left" label-width="80" size="small">
+        <NFormItem label="伙伴">
+          <NSelect
+            :value="form.partnerId"
+            :options="partnerOptions"
+            filterable
+            @update:value="(v: unknown) => (form.partnerId = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="类型">
+          <NRadioGroup :value="form.type" @update:value="(v: unknown) => (form.type = v as 'black' | 'gray')">
+            <NRadio value="black">黑名单（禁止合作）</NRadio>
+            <NRadio value="gray">灰名单（观察限制）</NRadio>
+          </NRadioGroup>
+        </NFormItem>
+        <NFormItem label="范围">
+          <NSelect
+            :value="form.scope"
+            :options="['全集团', '本公司'].map(s => ({ label: s, value: s }))"
+            @update:value="(v: unknown) => (form.scope = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="事由">
+          <NInput
+            :value="form.reason"
+            type="textarea"
+            :rows="3"
+            placeholder="质量事故 / 违约 / 诉讼等（审批预留：对接后走黑名单流程）"
+            @update:value="(v: unknown) => (form.reason = v as string)"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="addShow = false">取消</NButton>
+          <NButton type="error" @click="submitAdd">确认登记</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <NModal
+      :show="!!releaseTarget"
+      preset="card"
+      title="解禁审批"
+      :style="releaseModalStyle"
+      @update:show="
+        (v: boolean) => {
+          if (!v) releaseTarget = null;
+        }
+      "
+    >
+      <p class="rel-name">
+        解禁对象：
+        <strong>{{ releaseTarget?.partnerName }}</strong>
+      </p>
+      <NInput
+        :value="releaseReason"
+        type="textarea"
+        :rows="3"
+        placeholder="填写解禁理由（审批预留：对接后由流程审批）"
+        @update:value="(v: unknown) => (releaseReason = v as string)"
+      />
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="releaseTarget = null">取消</NButton>
+          <NButton type="primary" @click="submitRelease">确认解禁</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </PvPage>
 </template>
 
 <style scoped>

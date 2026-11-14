@@ -11,11 +11,14 @@ import {
   type Contact,
   type ContractRel,
   type Follow,
+  type Grade,
   type Invitation,
   type Partner,
+  type PartnerRole,
   type PartnerStatus,
   type Qualification,
   type Relation,
+  type RoleType,
   type Tag,
   admissions as seedAdmissions,
   blacklist as seedBlacklist,
@@ -90,14 +93,26 @@ export function dismissToast(id: string): void {
 }
 
 // 后台写路由：演示关闭时把写操作发送到后台并刷新；返回 true 表示已处理（调用方不再本地修改）。
-async function bw(rows: any[], op: 'create' | 'update' | 'remove', payload?: any, ids?: string[]): Promise<boolean> {
+// 20261114-chenweihua：载荷与 id 列表合并成一个参数对象，把参数个数压到 3 以内（规范 max-params ≤ 3）。
+interface BwArgs {
+  payload?: unknown;
+  ids?: string[];
+}
+async function bw(rows: any[], op: 'create' | 'update' | 'remove', args: BwArgs = {}): Promise<boolean> {
   if (demoMode.value) return false;
   const res = resourceOf(rows);
-  if (!res) return false;
+  /*
+    20261114-chenweihua：资源映射缺失时必须阻断（与 demo/source.ts 的 backendWrite 同口径）。
+    原实现返回 false，调用方会继续改本地假数据：演示关闭态下用户以为已入库，刷新后数据全丢。
+  */
+  if (!res) {
+    pushToast('error', '后台资源映射缺失，本次操作已阻止');
+    return true;
+  }
   try {
-    if (op === 'create') await partnerCreate(res, payload);
-    else if (op === 'update') await partnerUpdate(res, payload);
-    else await partnerRemove(res, ids ?? []);
+    if (op === 'create') await partnerCreate(res, args.payload);
+    else if (op === 'update') await partnerUpdate(res, args.payload);
+    else await partnerRemove(res, args.ids ?? []);
     await reloadPartnerData();
     pushToast('success', '已同步到后台');
   } catch {
@@ -106,14 +121,12 @@ async function bw(rows: any[], op: 'create' | 'update' | 'remove', payload?: any
   return true;
 }
 
-function log(partnerId: string, changeType: string, fieldName: string, oldValue: string, newValue: string): void {
+// 20261114-chenweihua：变更流水改为单对象入参，避免 5 个位置参数（规范 max-params ≤ 3）。
+type LogEntry = Omit<ChangeLog, 'id' | 'operator' | 'createTime'>;
+function log(entry: LogEntry): void {
   db.changelog.unshift({
     id: nextId('cl'),
-    partnerId,
-    changeType,
-    fieldName,
-    oldValue,
-    newValue,
+    ...entry,
     operator: '当前用户',
     createTime: today()
   });
@@ -123,17 +136,30 @@ export function getPartner(id: string): Partner | undefined {
   return db.partners.find(p => p.id === id);
 }
 
-export async function addPartner(input: Partial<Partner>): Promise<Partner> {
-  const id = nextId('p');
-  const partner: Partner = {
-    id,
-    partnerNo: `P2026${String(db.partners.length + 1).padStart(4, '0')}`,
-    name: input.name ?? '未命名伙伴',
-    shortName: input.shortName || (input.name ?? '未命名').slice(0, 4),
+/*
+  20261114-chenweihua：新增伙伴的默认值拆成「身份段 / 属性段」两个小函数。
+  拆分只为把单个函数的复杂度压回上限内，字段与默认值口径与拆分前完全一致。
+*/
+function partnerIdentity(
+  input: Partial<Partner>
+): Pick<Partner, 'name' | 'shortName' | 'creditCode' | 'legalPerson' | 'registerCapital' | 'establishDate'> {
+  const name = input.name ?? '未命名伙伴';
+  return {
+    name,
+    shortName: input.shortName || name.slice(0, 4),
     creditCode: input.creditCode ?? '',
     legalPerson: input.legalPerson ?? '',
     registerCapital: input.registerCapital ?? 0,
-    establishDate: input.establishDate ?? today(),
+    establishDate: input.establishDate ?? today()
+  };
+}
+function partnerProfile(
+  input: Partial<Partner>
+): Pick<
+  Partner,
+  'industry' | 'scale' | 'province' | 'city' | 'address' | 'website' | 'status' | 'source' | 'ownerName' | 'deptName'
+> {
+  return {
     industry: input.industry ?? '其它',
     scale: input.scale ?? '中型',
     province: input.province ?? '',
@@ -143,7 +169,17 @@ export async function addPartner(input: Partial<Partner>): Promise<Partner> {
     status: input.status ?? 'potential',
     source: input.source ?? '人工录入',
     ownerName: input.ownerName ?? '当前用户',
-    deptName: input.deptName ?? '采购部',
+    deptName: input.deptName ?? '采购部'
+  };
+}
+
+export async function addPartner(input: Partial<Partner>): Promise<Partner> {
+  const id = nextId('p');
+  const partner: Partner = {
+    id,
+    partnerNo: `P2026${String(db.partners.length + 1).padStart(4, '0')}`,
+    ...partnerIdentity(input),
+    ...partnerProfile(input),
     roles: input.roles ?? [],
     tagIds: input.tagIds ?? [],
     categoryIds: input.categoryIds ?? [],
@@ -151,9 +187,9 @@ export async function addPartner(input: Partial<Partner>): Promise<Partner> {
     annualAmount: input.annualAmount ?? 0,
     riskScore: input.riskScore ?? 20
   };
-  if (await bw(db.partners, 'create', partner)) return partner;
+  if (await bw(db.partners, 'create', { payload: partner })) return partner;
   db.partners.unshift(partner);
-  log(id, '创建', '档案', '—', partner.name);
+  log({ partnerId: id, changeType: '创建', fieldName: '档案', oldValue: '—', newValue: partner.name });
   pushToast('success', `已创建伙伴「${partner.name}」`);
   return partner;
 }
@@ -161,15 +197,15 @@ export async function addPartner(input: Partial<Partner>): Promise<Partner> {
 export async function updatePartner(id: string, patch: Partial<Partner>): Promise<void> {
   const p = getPartner(id);
   if (!p) return;
-  if (await bw(db.partners, 'update', { ...p, ...patch })) return;
+  if (await bw(db.partners, 'update', { payload: { ...p, ...patch } })) return;
   const before = `${p.name} / ${p.status}`;
   Object.assign(p, patch);
-  log(id, '编辑', '档案', before, `${p.name} / ${p.status}`);
+  log({ partnerId: id, changeType: '编辑', fieldName: '档案', oldValue: before, newValue: `${p.name} / ${p.status}` });
   pushToast('success', '档案已更新');
 }
 
 export async function removePartners(ids: string[]): Promise<void> {
-  if (await bw(db.partners, 'remove', null, ids)) return;
+  if (await bw(db.partners, 'remove', { ids })) return;
   const removed = db.partners.filter(p => ids.includes(p.id));
   const snapshot = clone(db.partners);
   db.partners = db.partners.filter(p => !ids.includes(p.id));
@@ -182,7 +218,7 @@ export async function removePartners(ids: string[]): Promise<void> {
 export async function setPartnerStatus(id: string, status: PartnerStatus, reason: string): Promise<void> {
   const p = getPartner(id);
   if (!p) return;
-  if (await bw(db.partners, 'update', { ...p, status })) return;
+  if (await bw(db.partners, 'update', { payload: { ...p, status } })) return;
   const old = p.status;
   p.status = status;
   if (status === 'blacklisted' || status === 'frozen')
@@ -193,20 +229,20 @@ export async function setPartnerStatus(id: string, status: PartnerStatus, reason
     p.roles.forEach(r => {
       r.status = 'active';
     });
-  log(id, '状态', '生命周期', old, `${status}（${reason}）`);
+  log({ partnerId: id, changeType: '状态', fieldName: '生命周期', oldValue: old, newValue: `${status}（${reason}）` });
   pushToast('success', '状态已流转');
 }
 
 export async function saveContact(c: Contact): Promise<void> {
   const idx = db.contacts.findIndex(x => x.id === c.id);
   const entity = idx >= 0 ? c : { ...c, id: c.id || nextId('ct') };
-  if (await bw(db.contacts, idx >= 0 ? 'update' : 'create', entity)) return;
+  if (await bw(db.contacts, idx >= 0 ? 'update' : 'create', { payload: entity })) return;
   if (idx >= 0) db.contacts[idx] = c;
   else db.contacts.push(entity);
   pushToast('success', '联系人已保存');
 }
 export async function removeContact(id: string): Promise<void> {
-  if (await bw(db.contacts, 'remove', null, [id])) return;
+  if (await bw(db.contacts, 'remove', { ids: [id] })) return;
   const snap = clone(db.contacts);
   db.contacts = db.contacts.filter(c => c.id !== id);
   pushToast('warning', '联系人已删除', () => {
@@ -217,13 +253,13 @@ export async function removeContact(id: string): Promise<void> {
 export async function saveQualification(q: Qualification): Promise<void> {
   const idx = db.qualifications.findIndex(x => x.id === q.id);
   const entity = idx >= 0 ? q : { ...q, id: q.id || nextId('q') };
-  if (await bw(db.qualifications, idx >= 0 ? 'update' : 'create', entity)) return;
+  if (await bw(db.qualifications, idx >= 0 ? 'update' : 'create', { payload: entity })) return;
   if (idx >= 0) db.qualifications[idx] = q;
   else db.qualifications.push(entity);
   pushToast('success', '资质证照已保存');
 }
 export async function removeQualification(id: string): Promise<void> {
-  if (await bw(db.qualifications, 'remove', null, [id])) return;
+  if (await bw(db.qualifications, 'remove', { ids: [id] })) return;
   const snap = clone(db.qualifications);
   db.qualifications = db.qualifications.filter(q => q.id !== id);
   pushToast('warning', '证照已删除', () => {
@@ -236,11 +272,13 @@ export async function reviewAdmission(id: string, approved: boolean, opinion: st
   if (!a) return;
   if (
     await bw(db.admissions, 'update', {
-      ...a,
-      status: approved ? 'approved' : 'rejected',
-      reviewBy: '当前用户',
-      reviewTime: today(),
-      reviewOpinion: opinion
+      payload: {
+        ...a,
+        status: approved ? 'approved' : 'rejected',
+        reviewBy: '当前用户',
+        reviewTime: today(),
+        reviewOpinion: opinion
+      }
     })
   )
     return;
@@ -254,10 +292,16 @@ export async function reviewAdmission(id: string, approved: boolean, opinion: st
       p.status = 'qualified';
       if (!p.roles.some(r => r.type === a.roleType))
         p.roles.push({ type: a.roleType, grade: 'C', status: 'active', qualifiedDate: today() });
-      log(p.id, '准入', '准入审核', '审核中', `通过（${a.roleType}）`);
+      log({
+        partnerId: p.id,
+        changeType: '准入',
+        fieldName: '准入审核',
+        oldValue: '审核中',
+        newValue: `通过（${a.roleType}）`
+      });
     } else {
       p.status = 'potential';
-      log(p.id, '准入', '准入审核', '审核中', '驳回');
+      log({ partnerId: p.id, changeType: '准入', fieldName: '准入审核', oldValue: '审核中', newValue: '驳回' });
     }
   }
   pushToast(approved ? 'success' : 'info', approved ? `已通过「${a.partnerName}」准入` : `已驳回「${a.partnerName}」`);
@@ -265,19 +309,23 @@ export async function reviewAdmission(id: string, approved: boolean, opinion: st
 
 export async function addBlacklist(item: Omit<BlacklistItem, 'id'>): Promise<void> {
   const entity = { ...item, id: nextId('b') };
-  if (await bw(db.blacklist, 'create', entity)) return;
+  if (await bw(db.blacklist, 'create', { payload: entity })) return;
   db.blacklist.unshift(entity);
   const p = getPartner(item.partnerId);
   if (p && item.status === 'active') {
     p.status = item.type === 'black' ? 'blacklisted' : 'frozen';
-    log(p.id, '风险', '黑名单', p.status, item.type);
+    log({ partnerId: p.id, changeType: '风险', fieldName: '黑名单', oldValue: p.status, newValue: item.type });
   }
   pushToast('success', '已登记黑名单/灰名单');
 }
 export async function releaseBlacklist(id: string, reason: string): Promise<void> {
   const b = db.blacklist.find(x => x.id === id);
   if (!b) return;
-  if (await bw(db.blacklist, 'update', { ...b, status: 'released', releaseReason: reason, releaseBy: '当前用户' }))
+  if (
+    await bw(db.blacklist, 'update', {
+      payload: { ...b, status: 'released', releaseReason: reason, releaseBy: '当前用户' }
+    })
+  )
     return;
   b.status = 'released';
   b.releaseReason = reason;
@@ -285,7 +333,7 @@ export async function releaseBlacklist(id: string, reason: string): Promise<void
   const p = getPartner(b.partnerId);
   if (p) {
     p.status = 'qualified';
-    log(p.id, '风险', '黑名单解禁', '生效', reason);
+    log({ partnerId: p.id, changeType: '风险', fieldName: '黑名单解禁', oldValue: '生效', newValue: reason });
   }
   pushToast('success', '已解禁');
 }
@@ -298,26 +346,26 @@ export async function addInvitation(item: Omit<Invitation, 'id' | 'token' | 'inv
     token: `tk_${Math.random().toString(36).slice(2, 10)}`,
     inviteNo: `INV2026${String(db.invitations.length + 1100).padStart(4, '0')}`
   };
-  if (await bw(db.invitations, 'create', entity)) return;
+  if (await bw(db.invitations, 'create', { payload: entity })) return;
   db.invitations.unshift(entity);
   pushToast('success', '邀请已生成，可复制注册链接');
 }
 export async function cancelInvitation(id: string): Promise<void> {
   const i = db.invitations.find(x => x.id === id);
   if (!i) return;
-  if (await bw(db.invitations, 'update', { ...i, status: 'cancelled' })) return;
+  if (await bw(db.invitations, 'update', { payload: { ...i, status: 'cancelled' } })) return;
   i.status = 'cancelled';
   pushToast('info', '邀请已取消');
 }
 
 export async function addCategory(c: Omit<Category, 'id'>): Promise<void> {
   const entity = { ...c, id: nextId('c') };
-  if (await bw(db.categories, 'create', entity)) return;
+  if (await bw(db.categories, 'create', { payload: entity })) return;
   db.categories.push(entity);
   pushToast('success', '分类已新增');
 }
 export async function removeCategory(id: string): Promise<void> {
-  if (await bw(db.categories, 'remove', null, [id])) return;
+  if (await bw(db.categories, 'remove', { ids: [id] })) return;
   const snap = clone(db.categories);
   db.categories = db.categories.filter(c => c.id !== id && c.parentId !== id);
   pushToast('warning', '分类已删除', () => {
@@ -326,12 +374,12 @@ export async function removeCategory(id: string): Promise<void> {
 }
 export async function addTag(name: string, color: string): Promise<void> {
   const entity = { id: nextId('t'), name, color };
-  if (await bw(db.tags, 'create', entity)) return;
+  if (await bw(db.tags, 'create', { payload: entity })) return;
   db.tags.push(entity);
   pushToast('success', '标签已新增');
 }
 export async function removeTag(id: string): Promise<void> {
-  if (await bw(db.tags, 'remove', null, [id])) return;
+  if (await bw(db.tags, 'remove', { ids: [id] })) return;
   const snap = clone(db.tags);
   db.tags = db.tags.filter(t => t.id !== id);
   db.partners.forEach(p => {
@@ -344,7 +392,7 @@ export async function removeTag(id: string): Promise<void> {
 
 export async function addFollow(f: Omit<Follow, 'id'>): Promise<void> {
   const entity = { ...f, id: nextId('f') };
-  if (await bw(db.follows, 'create', entity)) return;
+  if (await bw(db.follows, 'create', { payload: entity })) return;
   db.follows.unshift(entity);
   const p = getPartner(f.partnerId);
   if (p) p.lastFollowTime = f.createTime;
@@ -354,22 +402,27 @@ export async function addFollow(f: Omit<Follow, 'id'>): Promise<void> {
 export async function adjustGrade(
   partnerId: string,
   roleType: string,
-  grade: Partner['roles'][number]['grade'],
-  reason: string
+  payload: { grade: Partner['roles'][number]['grade']; reason: string }
 ): Promise<void> {
   const p = getPartner(partnerId);
   const r = p?.roles.find(x => x.type === roleType);
   if (!p || !r) return;
-  if (await bw(db.partners, 'update', { ...p })) return;
+  if (await bw(db.partners, 'update', { payload: { ...p } })) return;
   const old = r.grade;
-  r.grade = grade;
-  log(partnerId, '分级', `${roleType} 等级`, old, `${grade}（${reason}）`);
+  r.grade = payload.grade;
+  log({
+    partnerId,
+    changeType: '分级',
+    fieldName: `${roleType} 等级`,
+    oldValue: old,
+    newValue: `${payload.grade}（${payload.reason}）`
+  });
   pushToast('success', '等级已调整');
 }
 
-export function saveView(name: string, role: string, status: string, keyword: string): void {
-  savedViews.value.push({ id: nextId('v'), name, role, status, keyword });
-  pushToast('success', `视图「${name}」已保存`);
+export function saveView(view: Omit<SavedView, 'id'>): void {
+  savedViews.value.push({ id: nextId('v'), ...view });
+  pushToast('success', `视图「${view.name}」已保存`);
 }
 export function removeView(id: string): void {
   savedViews.value = savedViews.value.filter(v => v.id !== id);
@@ -403,4 +456,26 @@ export const stats = computed(() => {
   return { total, qualified, suppliers, dealers, pending, expiring, blackActive, amount };
 });
 
-export type { Relation, ContractRel, ChangeLog };
+/*
+  20261114-chenweihua：各演示页从 store 取类型（原来只在本文件 import 不再导出，
+  页面从 './demo/store' import type 就报 TS2459/TS2724）。
+  这里统一再导出，页面不用再回头 import './demo/data'，类型口径只有一处。
+*/
+export type {
+  Admission,
+  BlacklistItem,
+  Category,
+  ChangeLog,
+  Contact,
+  ContractRel,
+  Follow,
+  Grade,
+  Invitation,
+  Partner,
+  PartnerRole,
+  PartnerStatus,
+  Qualification,
+  Relation,
+  RoleType,
+  Tag
+};

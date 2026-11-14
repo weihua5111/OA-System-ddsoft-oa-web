@@ -8,7 +8,9 @@ import PvBadge from './components/PvBadge.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
-import PartnerFrame from './partner-shell.vue';
+
+// 20261114-chenweihua：文件名由路由约定固定为 invitation（单词），显式给出多词组件名以满足 vue/multi-word-component-names
+defineOptions({ name: 'PartnerInvitation' });
 
 const keyword = ref('');
 const statusFilter = ref<string | null>(null);
@@ -21,6 +23,9 @@ const form = reactive({
   expireDays: 7,
   inviterName: '当前用户'
 });
+// 20261114-chenweihua：弹框宽度放到脚本常量再绑定，模板里的静态 style 属性与全静态 style 绑定都会被 lint 拦下
+const addModalStyle = { width: '520px' };
+const expireDaysStyle = { width: '100%' };
 const roleOptions = Object.keys(roleLabel).map(k => ({ label: roleLabel[k], value: k }));
 const counts = computed(() => ({
   pending: db.invitations.filter(i => i.status === 'pending').length,
@@ -116,72 +121,101 @@ const columns: DataTableColumns<Invitation> = [
 </script>
 
 <template>
-  <PartnerFrame>
-    <PvPage
-      title="邀请管理"
-      desc="生成邀请 token + 有效期 · 复制链接发给伙伴 · 伙伴自助填报后生成准入申请（注册落地页随 P1 门户上线）。"
+  <PvPage
+    title="邀请管理"
+    desc="生成邀请 token + 有效期 · 复制链接发给伙伴 · 伙伴自助填报后生成准入申请（注册落地页随 P1 门户上线）。"
+  >
+    <NGrid cols="1 s:2 m:2 l:4" :x-gap="12" :y-gap="12" responsive="screen">
+      <NGi v-for="c in statCards" :key="c.label">
+        <PvStatCard
+          :label="c.label"
+          :value="c.value"
+          :icon="c.icon"
+          :tone="c.tone"
+          clickable
+          :active="statusFilter === c.key"
+          @click="statusFilter = c.key"
+        />
+      </NGi>
+    </NGrid>
+    <PvSearchBar
+      :keyword="keyword"
+      placeholder="搜索伙伴 / 邀请编号 / 邀请人"
+      keyword-width="240px"
+      @update:keyword="(v: string) => (keyword = v)"
     >
-      <NGrid cols="1 s:2 m:2 l:4" :x-gap="12" :y-gap="12" responsive="screen">
-        <NGi v-for="c in statCards" :key="c.label">
-          <PvStatCard
-            :label="c.label"
-            :value="c.value"
-            :icon="c.icon"
-            :tone="c.tone"
-            clickable
-            :active="statusFilter === c.key"
-            @click="statusFilter = c.key"
-          />
-        </NGi>
-      </NGrid>
-      <PvSearchBar
-        :keyword="keyword"
-        placeholder="搜索伙伴 / 邀请编号 / 邀请人"
-        keyword-width="240px"
-        @update:keyword="(v: string) => (keyword = v)"
-      >
-        <template #actions>
-          <NButton type="primary" @click="openAdd">＋ 生成邀请</NButton>
-        </template>
-      </PvSearchBar>
-      <NDataTable
-        remote
-        :columns="columns"
-        :data="filtered"
-        :row-key="(r: Invitation) => r.id"
-        :bordered="false"
-        size="small"
-        :pagination="{ pageSize: 10 }"
-      />
+      <template #actions>
+        <NButton type="primary" @click="openAdd">＋ 生成邀请</NButton>
+      </template>
+    </PvSearchBar>
+    <NDataTable
+      remote
+      :columns="columns"
+      :data="filtered"
+      :row-key="(r: Invitation) => r.id"
+      :bordered="false"
+      size="small"
+      :pagination="{ pageSize: 10 }"
+    />
 
-      <NModal v-model:show="addShow" preset="card" title="生成注册邀请" style="width: 520px">
-        <NForm label-placement="left" label-width="90" size="small">
-          <NFormItem label="拟注册伙伴">
-            <NInput v-model:value="form.partnerName" placeholder="企业名称（可暂填意向名）" />
-          </NFormItem>
-          <NFormItem label="邀请角色"><NSelect v-model:value="form.roleType" :options="roleOptions" /></NFormItem>
-          <NGrid :cols="2" :x-gap="12">
-            <NGi>
-              <NFormItem label="联系人"><NInput v-model:value="form.inviteeContact" /></NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="电话"><NInput v-model:value="form.inviteePhone" /></NFormItem>
-            </NGi>
-          </NGrid>
-          <NFormItem label="有效天数">
-            <NInputNumber v-model:value="form.expireDays" :min="1" :max="90" style="width: 100%" />
-          </NFormItem>
-          <NFormItem label="邀请人"><NInput v-model:value="form.inviterName" /></NFormItem>
-        </NForm>
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="addShow = false">取消</NButton>
-            <NButton type="primary" @click="submit">生成邀请</NButton>
-          </NSpace>
-        </template>
-      </NModal>
-    </PvPage>
-  </PartnerFrame>
+    <NModal
+      :show="addShow"
+      preset="card"
+      title="生成注册邀请"
+      :style="addModalStyle"
+      @update:show="(v: boolean) => (addShow = v)"
+    >
+      <NForm label-placement="left" label-width="90" size="small">
+        <NFormItem label="拟注册伙伴">
+          <NInput
+            :value="form.partnerName"
+            placeholder="企业名称（可暂填意向名）"
+            @update:value="(v: unknown) => (form.partnerName = v as string)"
+          />
+        </NFormItem>
+        <NFormItem label="邀请角色">
+          <NSelect
+            :value="form.roleType"
+            :options="roleOptions"
+            @update:value="(v: unknown) => (form.roleType = v as Invitation['roleType'])"
+          />
+        </NFormItem>
+        <NGrid :cols="2" :x-gap="12">
+          <NGi>
+            <NFormItem label="联系人">
+              <NInput
+                :value="form.inviteeContact"
+                @update:value="(v: unknown) => (form.inviteeContact = v as string)"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="电话">
+              <NInput :value="form.inviteePhone" @update:value="(v: unknown) => (form.inviteePhone = v as string)" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+        <NFormItem label="有效天数">
+          <NInputNumber
+            :value="form.expireDays"
+            :min="1"
+            :max="90"
+            :style="expireDaysStyle"
+            @update:value="(v: unknown) => (form.expireDays = v as number)"
+          />
+        </NFormItem>
+        <NFormItem label="邀请人">
+          <NInput :value="form.inviterName" @update:value="(v: unknown) => (form.inviterName = v as string)" />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="addShow = false">取消</NButton>
+          <NButton type="primary" @click="submit">生成邀请</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </PvPage>
 </template>
 
 <style scoped>

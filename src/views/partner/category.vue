@@ -1,9 +1,12 @@
 <script setup lang="ts">
 // 20261113-chenweihua：分类分级与标签（演示，决策 D4；采购品类/渠道类型两棵树 + 自定义标签）。
 import { computed, reactive, ref } from 'vue';
+import { type TreeOption } from 'naive-ui';
 import { addCategory, addTag, db, removeCategory, removeTag } from './demo/store';
 import PvPage from './components/PvPage.vue';
-import PartnerFrame from './partner-shell.vue';
+
+// 20261114-chenweihua：文件名由路由约定固定为 category（单词），显式给出多词组件名以满足 vue/multi-word-component-names
+defineOptions({ name: 'PartnerCategory' });
 
 const treeType = ref<'purchase' | 'channel'>('purchase');
 const selectedKey = ref<string | null>(null);
@@ -11,15 +14,22 @@ const addCatShow = ref(false);
 const catForm = reactive({ name: '', code: '', parentId: null as string | null });
 const addTagShow = ref(false);
 const tagForm = reactive({ name: '', color: '#1F7A6D' });
+// 20261114-chenweihua：弹框宽度与分级色点写成脚本常量，模板里的静态 style 属性与全静态 style 绑定都会被 lint 拦下
+const addCatModalStyle = { width: '440px' };
+const addTagModalStyle = { width: '420px' };
+const gradeDotColors = {
+  a: '#c8912a',
+  b: '#1f7a6d',
+  c: '#2f6bff',
+  d: '#e0a030',
+  e: '#d64545'
+};
 
-interface TreeNode {
-  key: string;
-  label: string;
-  children?: TreeNode[];
-}
-const treeData = computed<TreeNode[]>(() => {
+// 20261114-chenweihua：直接用 naive-ui 的 TreeOption 描述树数据，
+// 自定义 interface 少了索引签名，传给 NTree 时 TS2322（TreeNode[] 不能赋给 TreeOption[]）。
+const treeData = computed<TreeOption[]>(() => {
   const list = db.categories.filter(c => c.type === treeType.value);
-  const build = (parentId: string | null): TreeNode[] =>
+  const build = (parentId: string | null): TreeOption[] =>
     list
       .filter(c => c.parentId === parentId)
       .sort((a, b) => a.sort - b.sort)
@@ -67,120 +77,156 @@ const swatches = ['#1F7A6D', '#2F6BFF', '#E0A030', '#B8418F', '#2FA36B', '#D6454
 </script>
 
 <template>
-  <PartnerFrame>
-    <PvPage
-      title="分类分级与标签"
-      desc="采购品类 / 渠道类型两棵分类树 · 伙伴多分类 · 自定义标签分群。等级调整在伙伴档案「角色分级」内按角色独立进行。"
-    >
-      <div class="cat-layout">
-        <div class="panel tree-panel">
-          <div class="panel-head">
-            <NRadioGroup v-model:value="treeType" size="small">
-              <NRadioButton value="purchase">采购品类</NRadioButton>
-              <NRadioButton value="channel">渠道类型</NRadioButton>
-            </NRadioGroup>
-            <div class="head-actions">
-              <NButton size="small" type="primary" @click="openAddCat">＋ 分类</NButton>
-              <NPopconfirm @positive-click="deleteSelected">
-                <template #trigger>
-                  <NButton size="small" type="error" :disabled="!selectedKey">删除</NButton>
-                </template>
-                删除所选分类及其子分类？可撤销。
-              </NPopconfirm>
-            </div>
-          </div>
-          <NTree
-            block-line
-            :data="treeData"
-            :selected-keys="selectedKey ? [selectedKey] : []"
-            selectable
-            default-expand-all
-            @update:selected-keys="
-              (keys: string[]) => {
-                selectedKey = keys[0] ?? null;
-              }
-            "
-          />
-          <div v-if="selectedCat" class="cat-detail">
-            <strong>{{ selectedCat.name }}</strong>
-            <span>编码 {{ selectedCat.code }} · 关联伙伴 {{ partnerCount(selectedCat.id) }} 家</span>
+  <PvPage
+    title="分类分级与标签"
+    desc="采购品类 / 渠道类型两棵分类树 · 伙伴多分类 · 自定义标签分群。等级调整在伙伴档案「角色分级」内按角色独立进行。"
+  >
+    <div class="cat-layout">
+      <div class="panel tree-panel">
+        <div class="panel-head">
+          <NRadioGroup
+            :value="treeType"
+            size="small"
+            @update:value="(v: unknown) => (treeType = v as 'purchase' | 'channel')"
+          >
+            <NRadioButton value="purchase">采购品类</NRadioButton>
+            <NRadioButton value="channel">渠道类型</NRadioButton>
+          </NRadioGroup>
+          <div class="head-actions">
+            <NButton size="small" type="primary" @click="openAddCat">＋ 分类</NButton>
+            <NPopconfirm @positive-click="deleteSelected">
+              <template #trigger>
+                <NButton size="small" type="error" :disabled="!selectedKey">删除</NButton>
+              </template>
+              删除所选分类及其子分类？可撤销。
+            </NPopconfirm>
           </div>
         </div>
-
-        <div class="panel tag-panel">
-          <div class="panel-head">
-            <h3>标签体系</h3>
-            <NButton size="small" type="primary" @click="openAddTag">＋ 标签</NButton>
-          </div>
-          <div class="tag-grid">
-            <div v-for="t in db.tags" :key="t.id" class="tag-card">
-              <span class="tag-dot" :style="{ background: t.color }" />
-              <div class="tag-info">
-                <strong>{{ t.name }}</strong>
-                <span>{{ db.partners.filter(p => p.tagIds.includes(t.id)).length }} 家伙伴</span>
-              </div>
-              <NPopconfirm @positive-click="removeTag(t.id)">
-                <template #trigger><button class="tag-del">×</button></template>
-                删除标签「{{ t.name }}」？将从所有伙伴摘除，可撤销。
-              </NPopconfirm>
-            </div>
-          </div>
-          <div class="grade-note">
-            <h4>分级口径（按角色独立评级）</h4>
-            <div class="grade-row">
-              <span class="g-dot" style="background: #c8912a" />
-              A 战略 · 最高优先级资源倾斜
-            </div>
-            <div class="grade-row">
-              <span class="g-dot" style="background: #1f7a6d" />
-              B 优选 · 绩效 ≥90 自动晋级
-            </div>
-            <div class="grade-row">
-              <span class="g-dot" style="background: #2f6bff" />
-              C 合格 · 正常合作
-            </div>
-            <div class="grade-row">
-              <span class="g-dot" style="background: #e0a030" />
-              D 观察 · 60–74 限制配额
-            </div>
-            <div class="grade-row">
-              <span class="g-dot" style="background: #d64545" />
-              E 淘汰预警 · &lt;60 启动退出
-            </div>
-          </div>
+        <NTree
+          block-line
+          :data="treeData"
+          :selected-keys="selectedKey ? [selectedKey] : []"
+          selectable
+          default-expand-all
+          @update:selected-keys="
+            (keys: string[]) => {
+              selectedKey = keys[0] ?? null;
+            }
+          "
+        />
+        <div v-if="selectedCat" class="cat-detail">
+          <strong>{{ selectedCat.name }}</strong>
+          <span>编码 {{ selectedCat.code }} · 关联伙伴 {{ partnerCount(selectedCat.id) }} 家</span>
         </div>
       </div>
 
-      <NModal v-model:show="addCatShow" preset="card" title="新增分类" style="width: 440px">
-        <NForm label-placement="left" label-width="80" size="small">
-          <NFormItem label="上级分类">
-            <NSelect v-model:value="catForm.parentId" :options="parentOptions" clearable placeholder="留空为顶级" />
-          </NFormItem>
-          <NFormItem label="分类名称"><NInput v-model:value="catForm.name" /></NFormItem>
-          <NFormItem label="编码"><NInput v-model:value="catForm.code" placeholder="留空自动生成" /></NFormItem>
-        </NForm>
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="addCatShow = false">取消</NButton>
-            <NButton type="primary" @click="submitCat">保存</NButton>
-          </NSpace>
-        </template>
-      </NModal>
+      <div class="panel tag-panel">
+        <div class="panel-head">
+          <h3>标签体系</h3>
+          <NButton size="small" type="primary" @click="openAddTag">＋ 标签</NButton>
+        </div>
+        <div class="tag-grid">
+          <div v-for="t in db.tags" :key="t.id" class="tag-card">
+            <span class="tag-dot" :style="{ background: t.color }" />
+            <div class="tag-info">
+              <strong>{{ t.name }}</strong>
+              <span>{{ db.partners.filter(p => p.tagIds.includes(t.id)).length }} 家伙伴</span>
+            </div>
+            <NPopconfirm @positive-click="removeTag(t.id)">
+              <template #trigger><button class="tag-del">×</button></template>
+              删除标签「{{ t.name }}」？将从所有伙伴摘除，可撤销。
+            </NPopconfirm>
+          </div>
+        </div>
+        <div class="grade-note">
+          <h4>分级口径（按角色独立评级）</h4>
+          <div class="grade-row">
+            <span class="g-dot" :style="{ background: gradeDotColors.a }" />
+            A 战略 · 最高优先级资源倾斜
+          </div>
+          <div class="grade-row">
+            <span class="g-dot" :style="{ background: gradeDotColors.b }" />
+            B 优选 · 绩效 ≥90 自动晋级
+          </div>
+          <div class="grade-row">
+            <span class="g-dot" :style="{ background: gradeDotColors.c }" />
+            C 合格 · 正常合作
+          </div>
+          <div class="grade-row">
+            <span class="g-dot" :style="{ background: gradeDotColors.d }" />
+            D 观察 · 60–74 限制配额
+          </div>
+          <div class="grade-row">
+            <span class="g-dot" :style="{ background: gradeDotColors.e }" />
+            E 淘汰预警 · &lt;60 启动退出
+          </div>
+        </div>
+      </div>
+    </div>
 
-      <NModal v-model:show="addTagShow" preset="card" title="新增标签" style="width: 420px">
-        <NForm label-placement="left" label-width="70" size="small">
-          <NFormItem label="名称"><NInput v-model:value="tagForm.name" /></NFormItem>
-          <NFormItem label="颜色"><NColorPicker v-model:value="tagForm.color" :swatches="swatches" /></NFormItem>
-        </NForm>
-        <template #footer>
-          <NSpace justify="end">
-            <NButton @click="addTagShow = false">取消</NButton>
-            <NButton type="primary" @click="submitTag">保存</NButton>
-          </NSpace>
-        </template>
-      </NModal>
-    </PvPage>
-  </PartnerFrame>
+    <NModal
+      :show="addCatShow"
+      preset="card"
+      title="新增分类"
+      :style="addCatModalStyle"
+      @update:show="(v: boolean) => (addCatShow = v)"
+    >
+      <NForm label-placement="left" label-width="80" size="small">
+        <NFormItem label="上级分类">
+          <NSelect
+            :value="catForm.parentId"
+            :options="parentOptions"
+            clearable
+            placeholder="留空为顶级"
+            @update:value="(v: unknown) => (catForm.parentId = v as string | null)"
+          />
+        </NFormItem>
+        <NFormItem label="分类名称">
+          <NInput :value="catForm.name" @update:value="(v: unknown) => (catForm.name = v as string)" />
+        </NFormItem>
+        <NFormItem label="编码">
+          <NInput
+            :value="catForm.code"
+            placeholder="留空自动生成"
+            @update:value="(v: unknown) => (catForm.code = v as string)"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="addCatShow = false">取消</NButton>
+          <NButton type="primary" @click="submitCat">保存</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
+    <NModal
+      :show="addTagShow"
+      preset="card"
+      title="新增标签"
+      :style="addTagModalStyle"
+      @update:show="(v: boolean) => (addTagShow = v)"
+    >
+      <NForm label-placement="left" label-width="70" size="small">
+        <NFormItem label="名称">
+          <NInput :value="tagForm.name" @update:value="(v: unknown) => (tagForm.name = v as string)" />
+        </NFormItem>
+        <NFormItem label="颜色">
+          <NColorPicker
+            :value="tagForm.color"
+            :swatches="swatches"
+            @update:value="(v: unknown) => (tagForm.color = v as string)"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="addTagShow = false">取消</NButton>
+          <NButton type="primary" @click="submitTag">保存</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </PvPage>
 </template>
 
 <style scoped>

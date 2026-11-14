@@ -41,7 +41,9 @@ const emit = defineEmits<{ (e: 'create'): void; (e: 'view', row: any): void; (e:
 
 const keyword = ref('');
 const filterState = reactive<Record<string, string | null>>({});
-const checked = ref<string[]>([]);
+// 20261114-chenweihua：表格勾选键的类型与 naive-ui 的 checked-row-keys 对齐（键可能是数字），
+// 之前靠 v-model 隐式透传，现改为显式绑定，故这里放宽成 string | number。
+const checked = ref<Array<string | number>>([]);
 const savedViews = ref<{ name: string; keyword: string; filters: Record<string, string | null> }[]>([]);
 const viewName = ref('');
 
@@ -62,12 +64,12 @@ const filtered = computed(() =>
   })
 );
 
-async function removeRows(ids: string[]): Promise<void> {
+async function removeRows(ids: Array<string | number>): Promise<void> {
   if (!demoMode.value) {
     const res = resourceOf(props.rows);
     if (res) {
       try {
-        await partnerRemove(res, ids);
+        await partnerRemove(res, ids.map(String));
         await reloadPartnerData();
         pushToast('success', `已删除 ${ids.length} 条记录`);
       } catch {
@@ -82,9 +84,14 @@ async function removeRows(ids: string[]): Promise<void> {
     .map(id => props.rows.findIndex(r => r[props.rowKey] === id))
     .filter(i => i >= 0)
     .sort((a, b) => b - a);
+  // 20261114-chenweihua：rows 是父级共享的响应式集合，
+  // 删除（含撤销恢复）必须就地反映到该集合，父级表格才能立即重绘；改为 emit 需父级
+  // （各实体页签，均不在本批次文件范围内）逐个接管删除，超出本次改动边界。
+  // eslint-disable-next-line vue/no-mutating-props -- 上一段说明：删除必须就地落到父级集合
   idxs.forEach(i => props.rows.splice(i, 1));
   checked.value = [];
   pushToast('warning', `已删除 ${ids.length} 条记录`, () => {
+    // eslint-disable-next-line vue/no-mutating-props -- 同上：撤销即把快照写回同一集合
     props.rows.splice(0, props.rows.length, ...snapshot);
     pushToast('info', '已恢复删除的记录');
   });
@@ -158,7 +165,12 @@ const tableCols = computed<DataTableColumns<any>>(() => {
         >
           <NButton>视图</NButton>
         </NDropdown>
-        <NInput v-model:value="viewName" placeholder="命名视图" style="width: 110px" />
+        <NInput
+          :value="viewName"
+          placeholder="命名视图"
+          class="view-name-input"
+          @update:value="(v: string) => (viewName = v)"
+        />
         <NButton @click="saveView">保存</NButton>
         <!--
           20261113-chenweihua：页面自定义动作（如 PRM 的「商机报备」）的统一插口，
@@ -180,7 +192,7 @@ const tableCols = computed<DataTableColumns<any>>(() => {
       </div>
     </Transition>
     <NDataTable
-      v-model:checked-row-keys="checked"
+      :checked-row-keys="checked"
       size="small"
       :bordered="false"
       striped
@@ -189,6 +201,7 @@ const tableCols = computed<DataTableColumns<any>>(() => {
       :row-key="(r: any) => r[rowKey]"
       :pagination="{ pageSize, showSizePicker: true, pageSizes: [8, 15, 30] }"
       :max-height="480"
+      @update:checked-row-keys="(v: (string | number)[]) => (checked = v)"
     />
   </div>
 </template>
@@ -198,6 +211,9 @@ const tableCols = computed<DataTableColumns<any>>(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.view-name-input {
+  width: 110px;
 }
 .bulk-bar {
   display: flex;

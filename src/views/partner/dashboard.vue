@@ -6,7 +6,10 @@ import { db, stats } from './demo/store';
 import { gradeLabel, palette, roleLabel } from './demo/theme';
 import PvChart from './components/PvChart.vue';
 import PvBadge from './components/PvBadge.vue';
-import PartnerFrame from './partner-shell.vue';
+
+// 20261114-chenweihua：文件名 dashboard.vue 只有单个词，组件名须多词（vue/multi-word-component-names）；
+// 与 dashboard/index.vue 的 PartnerDashboard 区分开，避免同名组件混淆。
+defineOptions({ name: 'PartnerDashboardHome' });
 
 const router = useRouter();
 const s = stats;
@@ -105,157 +108,155 @@ const icons: Record<string, string> = {
 </script>
 
 <template>
-  <PartnerFrame>
-    <div class="dash">
-      <div class="page-head">
-        <div class="page-head-text">
-          <h2>工作台</h2>
-          <span class="page-date">
-            今天是
-            {{
-              new Date().toLocaleDateString('zh-CN', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-                weekday: 'long'
-              })
-            }}
-          </span>
+  <div class="dash">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h2>工作台</h2>
+        <span class="page-date">
+          今天是
+          {{
+            new Date().toLocaleDateString('zh-CN', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+              weekday: 'long'
+            })
+          }}
+        </span>
+      </div>
+      <div class="page-actions">
+        <button class="btn" @click="router.push('/partner/admission')">准入审核 ({{ s.pending }})</button>
+        <button class="btn btn-primary" @click="router.push('/partner/list')">伙伴档案</button>
+      </div>
+    </div>
+
+    <section class="kpi-grid">
+      <button v-for="k in kpis" :key="k.label" class="kpi" @click="router.push(k.to)">
+        <div class="kpi-icon" :style="{ background: k.color + '14', color: k.color }">
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path :d="icons[k.icon]" />
+          </svg>
         </div>
-        <div class="page-actions">
-          <button class="btn" @click="router.push('/partner/admission')">准入审核 ({{ s.pending }})</button>
-          <button class="btn btn-primary" @click="router.push('/partner/list')">伙伴档案</button>
+        <div class="kpi-body">
+          <div class="kpi-label">{{ k.label }}</div>
+          <!--
+            20261113-chenweihua：单位与副文案并到数值同一行（原来各占一行，卡片白高一截），
+            span 跟在 em 后面自然排布，副文案过长时靠 nowrap 收住，不把卡片撑宽。
+          -->
+          <div class="kpi-value">
+            {{ k.value }}
+            <em>{{ k.unit }}</em>
+            <span class="kpi-sub">{{ k.sub }}</span>
+          </div>
+        </div>
+      </button>
+    </section>
+
+    <section class="chart-grid">
+      <div class="panel panel-wide">
+        <div class="panel-head">
+          <h3>伙伴增长趋势</h3>
+          <span class="panel-extra">累计建档 {{ s.total }} 家</span>
+        </div>
+        <PvChart type="line" :data="trend" :height="220" />
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>角色结构</h3></div>
+        <PvChart type="donut" :data="roleDist" :height="220" unit="家" />
+      </div>
+    </section>
+
+    <section class="chart-grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>分级分布</h3></div>
+        <PvChart type="bars" :data="gradeDist" :height="180" unit="" />
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>准入漏斗</h3></div>
+        <PvChart type="funnel" :data="funnel" :height="180" />
+      </div>
+    </section>
+
+    <section class="list-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>资质到期预警</h3>
+          <button class="link" @click="router.push('/partner/qualification')">全部 →</button>
+        </div>
+        <div v-if="expiringQuals.length" class="mini-list">
+          <div v-for="q in expiringQuals" :key="q.id" class="mini-row">
+            <div class="mini-main">
+              <strong>{{ q.qualName }}</strong>
+              <span>{{ partnerName(q.partnerId) }} · {{ q.expireDate }}</span>
+            </div>
+            <PvBadge kind="qual" :value="q.status" />
+          </div>
+        </div>
+        <div v-else class="empty-mini">暂无临期证照</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>待办准入</h3>
+          <button class="link" @click="router.push('/partner/admission')">审核 →</button>
+        </div>
+        <div v-if="pendingAdmissions.length" class="mini-list">
+          <div v-for="a in pendingAdmissions" :key="a.id" class="mini-row">
+            <div class="mini-main">
+              <strong>{{ a.partnerName }}</strong>
+              <span>{{ roleLabel[a.roleType] }} · {{ a.submitDate }} · 评分 {{ a.score ?? '—' }}</span>
+            </div>
+            <PvBadge kind="admission" :value="a.status" />
+          </div>
+        </div>
+        <div v-else class="empty-mini">准入队列已清空</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>高风险伙伴</h3>
+          <button class="link" @click="router.push('/partner/blacklist')">风险台 →</button>
+        </div>
+        <div class="mini-list">
+          <div v-for="p in highRisk" :key="p.id" class="mini-row" @click="router.push(`/partner/detail/${p.id}`)">
+            <div class="mini-main">
+              <strong>{{ p.shortName }}</strong>
+              <span>{{ p.industry }} · {{ p.city }}</span>
+            </div>
+            <div class="risk-meter">
+              <span
+                :style="{ width: `${p.riskScore}%`, background: p.riskScore >= 80 ? palette.red : palette.amber }"
+              />
+              <em>{{ p.riskScore }}</em>
+            </div>
+          </div>
         </div>
       </div>
 
-      <section class="kpi-grid">
-        <button v-for="k in kpis" :key="k.label" class="kpi" @click="router.push(k.to)">
-          <div class="kpi-icon" :style="{ background: k.color + '14', color: k.color }">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path :d="icons[k.icon]" />
-            </svg>
-          </div>
-          <div class="kpi-body">
-            <div class="kpi-label">{{ k.label }}</div>
-            <!--
-              20261113-chenweihua：单位与副文案并到数值同一行（原来各占一行，卡片白高一截），
-              span 跟在 em 后面自然排布，副文案过长时靠 nowrap 收住，不把卡片撑宽。
-            -->
-            <div class="kpi-value">
-              {{ k.value }}
-              <em>{{ k.unit }}</em>
-              <span class="kpi-sub">{{ k.sub }}</span>
-            </div>
-          </div>
-        </button>
-      </section>
-
-      <section class="chart-grid">
-        <div class="panel panel-wide">
-          <div class="panel-head">
-            <h3>伙伴增长趋势</h3>
-            <span class="panel-extra">累计建档 {{ s.total }} 家</span>
-          </div>
-          <PvChart type="line" :data="trend" :height="220" />
-        </div>
-        <div class="panel">
-          <div class="panel-head"><h3>角色结构</h3></div>
-          <PvChart type="donut" :data="roleDist" :height="220" unit="家" />
-        </div>
-      </section>
-
-      <section class="chart-grid-2">
-        <div class="panel">
-          <div class="panel-head"><h3>分级分布</h3></div>
-          <PvChart type="bars" :data="gradeDist" :height="180" unit="" />
-        </div>
-        <div class="panel">
-          <div class="panel-head"><h3>准入漏斗</h3></div>
-          <PvChart type="funnel" :data="funnel" :height="180" />
-        </div>
-      </section>
-
-      <section class="list-grid">
-        <div class="panel">
-          <div class="panel-head">
-            <h3>资质到期预警</h3>
-            <button class="link" @click="router.push('/partner/qualification')">全部 →</button>
-          </div>
-          <div v-if="expiringQuals.length" class="mini-list">
-            <div v-for="q in expiringQuals" :key="q.id" class="mini-row">
-              <div class="mini-main">
-                <strong>{{ q.qualName }}</strong>
-                <span>{{ partnerName(q.partnerId) }} · {{ q.expireDate }}</span>
-              </div>
-              <PvBadge kind="qual" :value="q.status" />
-            </div>
-          </div>
-          <div v-else class="empty-mini">暂无临期证照</div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>待办准入</h3>
-            <button class="link" @click="router.push('/partner/admission')">审核 →</button>
-          </div>
-          <div v-if="pendingAdmissions.length" class="mini-list">
-            <div v-for="a in pendingAdmissions" :key="a.id" class="mini-row">
-              <div class="mini-main">
-                <strong>{{ a.partnerName }}</strong>
-                <span>{{ roleLabel[a.roleType] }} · {{ a.submitDate }} · 评分 {{ a.score ?? '—' }}</span>
-              </div>
-              <PvBadge kind="admission" :value="a.status" />
-            </div>
-          </div>
-          <div v-else class="empty-mini">准入队列已清空</div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>高风险伙伴</h3>
-            <button class="link" @click="router.push('/partner/blacklist')">风险台 →</button>
-          </div>
-          <div class="mini-list">
-            <div v-for="p in highRisk" :key="p.id" class="mini-row" @click="router.push(`/partner/detail/${p.id}`)">
-              <div class="mini-main">
-                <strong>{{ p.shortName }}</strong>
-                <span>{{ p.industry }} · {{ p.city }}</span>
-              </div>
-              <div class="risk-meter">
-                <span
-                  :style="{ width: `${p.riskScore}%`, background: p.riskScore >= 80 ? palette.red : palette.amber }"
-                />
-                <em>{{ p.riskScore }}</em>
-              </div>
+      <div class="panel">
+        <div class="panel-head"><h3>最近动态</h3></div>
+        <div class="timeline">
+          <div v-for="l in recentLogs" :key="l.id" class="tl-row">
+            <span class="tl-dot" />
+            <div class="tl-body">
+              <strong>{{ partnerName(l.partnerId) }}</strong>
+              {{ l.changeType }} · {{ l.fieldName }}
+              <span class="tl-meta">{{ l.operator }} · {{ l.createTime }}</span>
             </div>
           </div>
         </div>
-
-        <div class="panel">
-          <div class="panel-head"><h3>最近动态</h3></div>
-          <div class="timeline">
-            <div v-for="l in recentLogs" :key="l.id" class="tl-row">
-              <span class="tl-dot" />
-              <div class="tl-body">
-                <strong>{{ partnerName(l.partnerId) }}</strong>
-                {{ l.changeType }} · {{ l.fieldName }}
-                <span class="tl-meta">{{ l.operator }} · {{ l.createTime }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </PartnerFrame>
+      </div>
+    </section>
+  </div>
 </template>
 
 <style scoped>

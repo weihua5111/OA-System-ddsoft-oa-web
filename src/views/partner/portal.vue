@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261113-chenweihua：外部门户预览 M11 演示页（决策 D4 临时演示层）。
-// 依赖：demo/business、demo/store、PvPage、partner-shell。被依赖：路由 /partner/portal。
+// 依赖：demo/business、demo/store、PvPage。被依赖：路由 /partner/portal。
 // 约束：模拟伙伴自助视角（供应商/经销商工作台）；数据隔离演示；开关关闭走后台；后端落地后移除。
 import { computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
@@ -9,7 +9,9 @@ import { pushToast } from './demo/store';
 import PvPage from './components/PvPage.vue';
 import type { PvStatItem } from './demo/theme';
 import PvStatCard from './components/PvStatCard.vue';
-import PartnerFrame from './partner-shell.vue';
+
+// 20261114-chenweihua：文件名由路由约定固定为 portal（单词），显式给出多词组件名以满足 vue/multi-word-component-names
+defineOptions({ name: 'PartnerPortal' });
 
 const role = ref<'supplier' | 'dealer'>('supplier');
 const wan = (n: number) => `${(n / 10000).toFixed(1)}万`;
@@ -89,163 +91,161 @@ const tag = (t: string, type: any) => h(NTag, { size: 'small', bordered: false, 
 </script>
 
 <template>
-  <PartnerFrame>
-    <PvPage
-      title="伙伴门户（预览）"
-      desc="模拟伙伴自助视角：同一入口按角色分流工作台。真实门户为独立账号体系 + token 隔离（P1），此处为内部预览。"
-    >
-      <template #actions>
-        <NRadioGroup v-model:value="role" size="small">
-          <NRadioButton value="supplier">供应商工作台</NRadioButton>
-          <NRadioButton value="dealer">经销商工作台</NRadioButton>
-        </NRadioGroup>
-      </template>
+  <PvPage
+    title="伙伴门户（预览）"
+    desc="模拟伙伴自助视角：同一入口按角色分流工作台。真实门户为独立账号体系 + token 隔离（P1），此处为内部预览。"
+  >
+    <template #actions>
+      <NRadioGroup :value="role" size="small" @update:value="(v: unknown) => (role = v as 'supplier' | 'dealer')">
+        <NRadioButton value="supplier">供应商工作台</NRadioButton>
+        <NRadioButton value="dealer">经销商工作台</NRadioButton>
+      </NRadioGroup>
+    </template>
 
-      <template v-if="role === 'supplier'">
-        <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
-          <NGi v-for="k in supKpis" :key="k.label">
-            <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
-          </NGi>
-        </NGrid>
-        <h4 class="sub">我的采购订单 · 确认/拒单</h4>
-        <NDataTable
-          size="small"
-          :bordered="false"
-          :data="bdb.purchaseOrders"
-          :columns="[
-            { title: '订单', key: 'poNo', width: 140 },
-            { title: '金额', key: 'amount', width: 110, render: (r: any) => wan(r.amount) },
-            { title: '交期', key: 'deliveryDate', width: 110 },
-            {
-              title: '状态',
-              key: 'status',
-              width: 100,
-              render: (r: any) => tag(r.status, r.status === 'pending' ? 'warning' : 'info')
-            },
-            {
-              title: '操作',
-              key: 'act',
-              width: 90,
-              render: (r: any) =>
-                r.status === 'pending'
-                  ? h(
-                      NButton,
-                      {
-                        size: 'tiny',
-                        type: 'primary',
-                        onClick: () => {
-                          confirmPo(r.id);
-                          pushToast('success', '订单已确认');
-                        }
-                      },
-                      () => '确认'
-                    )
-                  : '—'
-            }
-          ]"
-        />
-        <h4 class="sub">我的对账单 · 确认</h4>
-        <NDataTable
-          size="small"
-          :bordered="false"
-          :data="bdb.reconciliations"
-          :columns="[
-            { title: '对账单', key: 'recNo', width: 140 },
-            { title: '期间', key: 'period', width: 90 },
-            { title: '金额', key: 'amount', width: 110, render: (r: any) => wan(r.amount) },
-            {
-              title: '状态',
-              key: 'status',
-              width: 100,
-              render: (r: any) => tag(r.status, r.status === 'confirmed' ? 'success' : 'warning')
-            },
-            {
-              title: '操作',
-              key: 'act',
-              width: 90,
-              render: (r: any) =>
-                r.status === 'sent'
-                  ? h(
-                      NButton,
-                      {
-                        size: 'tiny',
-                        type: 'primary',
-                        onClick: () => {
-                          confirmReconciliation(r.id);
-                          pushToast('success', '对账已确认');
-                        }
-                      },
-                      () => '确认'
-                    )
-                  : '—'
-            }
-          ]"
-        />
-      </template>
+    <template v-if="role === 'supplier'">
+      <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
+        <NGi v-for="k in supKpis" :key="k.label">
+          <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
+        </NGi>
+      </NGrid>
+      <h4 class="sub">我的采购订单 · 确认/拒单</h4>
+      <NDataTable
+        size="small"
+        :bordered="false"
+        :data="bdb.purchaseOrders"
+        :columns="[
+          { title: '订单', key: 'poNo', width: 140 },
+          { title: '金额', key: 'amount', width: 110, render: (r: any) => wan(r.amount) },
+          { title: '交期', key: 'deliveryDate', width: 110 },
+          {
+            title: '状态',
+            key: 'status',
+            width: 100,
+            render: (r: any) => tag(r.status, r.status === 'pending' ? 'warning' : 'info')
+          },
+          {
+            title: '操作',
+            key: 'act',
+            width: 90,
+            render: (r: any) =>
+              r.status === 'pending'
+                ? h(
+                    NButton,
+                    {
+                      size: 'tiny',
+                      type: 'primary',
+                      onClick: () => {
+                        confirmPo(r.id);
+                        pushToast('success', '订单已确认');
+                      }
+                    },
+                    () => '确认'
+                  )
+                : '—'
+          }
+        ]"
+      />
+      <h4 class="sub">我的对账单 · 确认</h4>
+      <NDataTable
+        size="small"
+        :bordered="false"
+        :data="bdb.reconciliations"
+        :columns="[
+          { title: '对账单', key: 'recNo', width: 140 },
+          { title: '期间', key: 'period', width: 90 },
+          { title: '金额', key: 'amount', width: 110, render: (r: any) => wan(r.amount) },
+          {
+            title: '状态',
+            key: 'status',
+            width: 100,
+            render: (r: any) => tag(r.status, r.status === 'confirmed' ? 'success' : 'warning')
+          },
+          {
+            title: '操作',
+            key: 'act',
+            width: 90,
+            render: (r: any) =>
+              r.status === 'sent'
+                ? h(
+                    NButton,
+                    {
+                      size: 'tiny',
+                      type: 'primary',
+                      onClick: () => {
+                        confirmReconciliation(r.id);
+                        pushToast('success', '对账已确认');
+                      }
+                    },
+                    () => '确认'
+                  )
+                : '—'
+          }
+        ]"
+      />
+    </template>
 
-      <template v-else>
-        <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
-          <NGi v-for="k in deaKpis" :key="k.label">
-            <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
-          </NGi>
-        </NGrid>
-        <h4 class="sub">我的报单</h4>
-        <NDataTable
-          size="small"
-          :bordered="false"
-          :data="bdb.sellOrders"
-          :columns="[
-            { title: '订单', key: 'orderNo', width: 140 },
-            { title: '金额(万)', key: 'amount', width: 100 },
-            { title: '日期', key: 'date', width: 110 },
-            {
-              title: '状态',
-              key: 'status',
-              width: 100,
-              render: (r: any) => tag(r.status, r.status === 'closed' || r.status === 'completed' ? 'info' : 'success')
-            }
-          ]"
-        />
-        <h4 class="sub">我的返利 · 确认</h4>
-        <NDataTable
-          size="small"
-          :bordered="false"
-          :data="bdb.rebateSettlements"
-          :columns="[
-            { title: '政策', key: 'policy', width: 140 },
-            { title: '周期', key: 'period', width: 90 },
-            { title: '返利(万)', key: 'amount', width: 100 },
-            {
-              title: '状态',
-              key: 'status',
-              width: 100,
-              render: (r: any) => tag(r.status, r.status === 'paid' ? 'success' : 'warning')
-            },
-            {
-              title: '操作',
-              key: 'act',
-              width: 90,
-              render: (r: any) =>
-                r.status === 'calc'
-                  ? h(
-                      NButton,
-                      {
-                        size: 'tiny',
-                        type: 'primary',
-                        onClick: () => {
-                          confirmRebate(r.id);
-                          pushToast('success', '返利已确认');
-                        }
-                      },
-                      () => '确认'
-                    )
-                  : '—'
-            }
-          ]"
-        />
-      </template>
-    </PvPage>
-  </PartnerFrame>
+    <template v-else>
+      <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
+        <NGi v-for="k in deaKpis" :key="k.label">
+          <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
+        </NGi>
+      </NGrid>
+      <h4 class="sub">我的报单</h4>
+      <NDataTable
+        size="small"
+        :bordered="false"
+        :data="bdb.sellOrders"
+        :columns="[
+          { title: '订单', key: 'orderNo', width: 140 },
+          { title: '金额(万)', key: 'amount', width: 100 },
+          { title: '日期', key: 'date', width: 110 },
+          {
+            title: '状态',
+            key: 'status',
+            width: 100,
+            render: (r: any) => tag(r.status, r.status === 'closed' || r.status === 'completed' ? 'info' : 'success')
+          }
+        ]"
+      />
+      <h4 class="sub">我的返利 · 确认</h4>
+      <NDataTable
+        size="small"
+        :bordered="false"
+        :data="bdb.rebateSettlements"
+        :columns="[
+          { title: '政策', key: 'policy', width: 140 },
+          { title: '周期', key: 'period', width: 90 },
+          { title: '返利(万)', key: 'amount', width: 100 },
+          {
+            title: '状态',
+            key: 'status',
+            width: 100,
+            render: (r: any) => tag(r.status, r.status === 'paid' ? 'success' : 'warning')
+          },
+          {
+            title: '操作',
+            key: 'act',
+            width: 90,
+            render: (r: any) =>
+              r.status === 'calc'
+                ? h(
+                    NButton,
+                    {
+                      size: 'tiny',
+                      type: 'primary',
+                      onClick: () => {
+                        confirmRebate(r.id);
+                        pushToast('success', '返利已确认');
+                      }
+                    },
+                    () => '确认'
+                  )
+                : '—'
+          }
+        ]"
+      />
+    </template>
+  </PvPage>
 </template>
 
 <style scoped>

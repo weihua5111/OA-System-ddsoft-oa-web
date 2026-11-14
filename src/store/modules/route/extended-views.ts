@@ -57,6 +57,51 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 站内只读预览（P1-T27-01）
   studio_preview: () => import('@/views/studio/preview/index.vue'),
 
+  // 20261113-chenweihua：伙伴管理静态演示（决策 D4 临时演示层，后端落地后整组移除）。
+  // 免登录放行见 guard/route.ts（仅 dev）。
+  // 20261115-chenweihua：外壳 partner-shell 由「各子页自己包一层 Frame」改为 /partner 父路由的常驻组件，
+  // 子页只在外壳的 main 内容区里换，侧栏/顶栏不再随跳转重建（原来每跳一页整壳重挂，观感等同整页刷新）。
+  // 为什么必须挂在父路由这一层：App.vue 根 RouterView 没有 key，顶层布局组件天然常驻；
+  // 而 GlobalContent 的 <component> 用 tabStore.getTabIdByRoute(route)（即叶子 route.path）作 key，
+  // 任何夹在 GlobalContent 里面的中间层外壳都会随子路由变化被 remount，达不到常驻效果。
+  partnerShell: () => import('@/views/partner/partner-shell.vue'),
+  partner_dashboard: () => import('@/views/partner/dashboard.vue'),
+  partner_list: () => import('@/views/partner/list.vue'),
+  partner_detail: () => import('@/views/partner/detail.vue'),
+  partner_admission: () => import('@/views/partner/admission.vue'),
+  partner_qualification: () => import('@/views/partner/qualification.vue'),
+  partner_category: () => import('@/views/partner/category.vue'),
+  partner_blacklist: () => import('@/views/partner/blacklist.vue'),
+  partner_invitation: () => import('@/views/partner/invitation.vue'),
+  partner_srm: () => import('@/views/partner/srm.vue'),
+  partner_drm: () => import('@/views/partner/drm.vue'),
+  partner_prm: () => import('@/views/partner/prm.vue'),
+  partner_cockpit: () => import('@/views/partner/cockpit.vue'),
+  partner_contract: () => import('@/views/partner/contract.vue'),
+  partner_portal: () => import('@/views/partner/portal.vue'),
+  // 20261114-chenweihua：治理与激励增量页（配套 docs/20261114-伙伴前端增量-实现约定.md）
+  partner_tier: () => import('@/views/partner/tier.vue'),
+  partner_compliance: () => import('@/views/partner/compliance.vue'),
+  partner_health: () => import('@/views/partner/health.vue'),
+  partner_qbr: () => import('@/views/partner/qbr.vue'),
+  partner_incentive: () => import('@/views/partner/incentive.vue'),
+  partner_price_protection: () => import('@/views/partner/price-protection.vue'),
+  partner_channel_stock: () => import('@/views/partner/channel-stock.vue'),
+  partner_marketing: () => import('@/views/partner/marketing.vue'),
+  // 20261114-chenweihua：采购执行与结算域（寻源比价 / 订单履约 / 对账付款 / 绩效记分卡）
+  partner_sourcing: () => import('@/views/partner/sourcing.vue'),
+  partner_orders: () => import('@/views/partner/orders.vue'),
+  partner_scorecard: () => import('@/views/partner/scorecard.vue'),
+  partner_reconciliation: () => import('@/views/partner/reconciliation.vue'),
+  // 20261114-chenweihua：渠道商务与生态域（价盘 / 授权 / 渠道订单 / 联合商机 / 伙伴自助门户）
+  partner_pricebook: () => import('@/views/partner/pricebook.vue'),
+  partner_authorization: () => import('@/views/partner/authorization.vue'),
+  partner_channel_orders: () => import('@/views/partner/channel-orders.vue'),
+  partner_joint_opportunity: () => import('@/views/partner/joint-opportunity.vue'),
+  partner_partner_portal: () => import('@/views/partner/partner-portal.vue'),
+  // 20261114-chenweihua：服务赋能与风险合规域（工单知识库 / 培训认证 / 变更管理 / 审计整改 / 退出承接）
+  partner_tickets: () => import('@/views/partner/tickets.vue'),
+
   // 20260809-ChenWeihua-Fix: /system/role 404 修复
   // 角色管理 view key（system_role、system_role_auth_user、system_role_auth-user）
   // 由 elegant-router 自动扫描 _demo 目录生成，但项目里实际的视图目录是 _business/role/role/，
@@ -637,5 +682,16 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   teable_workspace: () => import('@/views/_business/teable/teable/index.vue'),
   teable_base: () => import('@/views/_business/teable/teable/base.vue'),
   teable_table: () => import('@/views/_business/teable/teable/table.vue'),
-  teable_share: () => import('@/views/_business/teable/teable/share.vue')
+  teable_share: () => import('@/views/_business/teable/teable/share.vue'),
+
+  // === 20261114：合作伙伴管理（/partner）静态数据版 ===
+  // 数据来自 src/views/partner/mock/，接后端时替换为 service/api。
+  'partner-dashboard': () => import('@/views/partner/dashboard/index.vue'),
+  'partner-mdm-list': () => import('@/views/partner/mdm/list/index.vue'),
+  'partner-mdm-detail': () => import('@/views/partner/mdm/detail/index.vue'),
+  'partner-supplier-list': () => import('@/views/partner/supplier/list/index.vue'),
+  'partner-supplier-admission': () => import('@/views/partner/supplier/admission/index.vue'),
+  'partner-dealer-list': () => import('@/views/partner/dealer/list/index.vue'),
+  'partner-dealer-authorization': () => import('@/views/partner/dealer/authorization/index.vue'),
+  'partner-eco-list': () => import('@/views/partner/eco/list/index.vue')
 };

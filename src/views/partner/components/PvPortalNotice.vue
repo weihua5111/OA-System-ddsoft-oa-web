@@ -1,0 +1,206 @@
+<script setup lang="ts">
+// 20261114-chenweihua：门户公告与消息中心——公告置顶优先，消息按伙伴过滤，未读可单条/全部标记已读。
+import { computed, h, ref } from 'vue';
+import { NButton, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { type PortalMessage, markAllRead, markRead, messagesOf, ptdb, unreadCount } from '../demo/portal';
+
+const pid = computed(() => ptdb.partnerId);
+
+// ---------------------------------------------------------------- 公告
+const noticeTagType: Record<string, 'default' | 'info' | 'success' | 'warning'> = {
+  政策: 'warning',
+  产品: 'info',
+  活动: 'success',
+  系统: 'default'
+};
+const noticesSorted = computed(() =>
+  [...ptdb.notices].sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    return b.publishedAt.localeCompare(a.publishedAt);
+  })
+);
+
+// ---------------------------------------------------------------- 消息中心
+const onlyUnread = ref(false);
+const filteredMessages = computed(() => {
+  const list = messagesOf(pid.value);
+  return onlyUnread.value ? list.filter(m => !m.read) : list;
+});
+const typeTagType: Record<PortalMessage['type'], 'default' | 'info' | 'success' | 'warning'> = {
+  订单: 'info',
+  询价: 'success',
+  资质: 'warning',
+  返利: 'default',
+  培训: 'info',
+  系统: 'default'
+};
+
+const columns: DataTableColumns<PortalMessage> = [
+  {
+    title: '类型',
+    key: 'type',
+    width: 80,
+    render: m => h(NTag, { size: 'small', type: typeTagType[m.type], bordered: false }, () => m.type)
+  },
+  {
+    title: '标题',
+    key: 'title',
+    minWidth: 190,
+    render: m => h('div', { class: 'p-name' }, [h('div', m.title), h('div', { class: 'p-sub' }, m.createdAt)])
+  },
+  {
+    title: '内容',
+    key: 'body',
+    minWidth: 260,
+    ellipsis: { tooltip: true },
+    render: m => h('span', { class: 'muted', title: m.body }, m.body)
+  },
+  {
+    title: '状态',
+    key: 'read',
+    width: 80,
+    render: m =>
+      m.read
+        ? h(NTag, { size: 'small', bordered: false }, () => '已读')
+        : h(NTag, { size: 'small', type: 'warning', bordered: false }, () => '未读')
+  },
+  {
+    title: '操作',
+    key: 'op',
+    width: 90,
+    render: m =>
+      m.read
+        ? h('span', { class: 'muted' }, '—')
+        : h(
+            NButton,
+            { size: 'tiny', type: 'primary', quaternary: true, onClick: () => markRead(m.id) },
+            { default: () => '标记已读' }
+          )
+  }
+];
+
+function focusUnread(): void {
+  onlyUnread.value = true;
+}
+defineExpose({ focusUnread });
+</script>
+
+<template>
+  <section class="panel">
+    <h3 class="p-title">公告与消息中心</h3>
+    <p class="p-desc">
+      平台公告置顶优先、按发布时间倒序；消息按当前伙伴身份过滤，未读 {{ unreadCount(pid) }} 条。
+      询价报价、发货、返利确认等关键节点都会推送到这里。
+    </p>
+    <div class="sub-head">平台公告（{{ noticesSorted.length }} 条）</div>
+    <div class="notice-list">
+      <div v-for="n in noticesSorted" :key="n.id" class="notice-card">
+        <div class="notice-top">
+          <NTag size="small" :type="noticeTagType[n.category]" :bordered="false">{{ n.category }}</NTag>
+          <NTag v-if="n.pinned" size="small" type="error" :bordered="false">置顶</NTag>
+          <span class="notice-title">{{ n.title }}</span>
+          <span class="notice-date">{{ n.publishedAt }}</span>
+        </div>
+        <p class="notice-body">{{ n.body }}</p>
+      </div>
+    </div>
+
+    <div class="sub-head msg-head">
+      我的消息（{{ filteredMessages.length }} / {{ messagesOf(pid).length }} 条）
+      <NButton size="tiny" quaternary :type="onlyUnread ? 'primary' : 'default'" @click="onlyUnread = !onlyUnread">
+        {{ onlyUnread ? '显示全部' : '只看未读' }}
+      </NButton>
+      <NButton size="tiny" quaternary type="primary" @click="markAllRead(pid)">全部标记已读</NButton>
+    </div>
+    <NDataTable
+      size="small"
+      :bordered="false"
+      striped
+      :columns="columns"
+      :data="filteredMessages"
+      :row-key="(m: PortalMessage) => m.id"
+      :pagination="{ pageSize: 8 }"
+      :scroll-x="700"
+      :max-height="360"
+    />
+  </section>
+</template>
+
+<style scoped>
+.panel {
+  padding: 16px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius);
+}
+.p-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.p-desc {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pv-muted);
+}
+.sub-head {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text-2);
+}
+.msg-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+}
+.notice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.notice-card {
+  padding: 10px 12px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  background: var(--pv-fill);
+}
+.notice-top {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.notice-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.notice-date {
+  font-size: 12px;
+  color: var(--pv-faint);
+  font-variant-numeric: tabular-nums;
+}
+.notice-body {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--pv-muted);
+}
+:deep(.p-name) {
+  font-weight: 500;
+  color: var(--pv-text);
+}
+:deep(.p-sub) {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--pv-muted);
+}
+:deep(.muted) {
+  color: var(--pv-faint);
+}
+</style>
