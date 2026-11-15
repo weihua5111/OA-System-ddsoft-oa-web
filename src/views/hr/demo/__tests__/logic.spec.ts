@@ -134,6 +134,39 @@ describe('敏感字段掩码空值补充（审查测试缺口）', () => {
   it('银行卡空值返回空串', () => expect(maskBankCard('')).toBe(''));
 });
 
+describe('buildReminders aheadDays 可配置窗口（T14 承接 FR-CORE-23/27）', () => {
+  const now = '2026-11-15';
+  const base = {
+    employees: [] as HrEmployee[],
+    contracts: [] as HrContract[],
+    certificates: [] as HrCertificate[],
+    now
+  };
+  it('缺省 30 天：+31 天合同/证照不命中（既有调用方行为不变）', () => {
+    const c = { id: 'C9', userId: 'U9', endDate: '2026-12-16', contractStatus: 'active' } as HrContract;
+    const ct = { id: 'CT9', userId: 'U9', type: '注册会计师', expireDate: '2026-12-16' } as HrCertificate;
+    expect(buildReminders({ ...base, contracts: [c], certificates: [ct] })).toHaveLength(0);
+  });
+  it('aheadDays=60：+31 天合同与证照命中，+61 天不命中', () => {
+    const hitC = { id: 'C10', userId: 'U9', endDate: '2026-12-16', contractStatus: 'active' } as HrContract;
+    const missC = { id: 'C11', userId: 'U9', endDate: '2027-01-15', contractStatus: 'active' } as HrContract;
+    const hitCt = { id: 'CT10', userId: 'U9', type: '法律职业资格', expireDate: '2026-12-16' } as HrCertificate;
+    const rs = buildReminders({ ...base, contracts: [hitC, missC], certificates: [hitCt], aheadDays: 60 });
+    expect(rs.map(r => r.id).sort()).toEqual(['certificate-CT10', 'contract-C10']);
+  });
+  it('aheadDays 不影响员工侧提醒（生日窗口是需求定值）', () => {
+    const e = {
+      id: 'U10',
+      name: '钱九',
+      birthday: '1990-11-15',
+      empStatus: 'regular',
+      entryDate: '2020-01-01'
+    } as HrEmployee;
+    const rs = buildReminders({ ...base, employees: [e], aheadDays: 90 });
+    expect(rs.some(r => r.kind === 'birthday' && r.userId === 'U10')).toBe(true);
+  });
+});
+
 describe('buildReminders 补充边界（审查测试缺口 / R18）', () => {
   const now = '2026-11-15';
   const base = {

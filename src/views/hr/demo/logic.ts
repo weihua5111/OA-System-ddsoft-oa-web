@@ -100,9 +100,13 @@ export interface ReminderArgs {
   contracts: HrContract[];
   certificates: HrCertificate[];
   now: string;
+  // 20261115-chenweihua：T14 承接（FR-CORE-23/27）——合同/证照预警窗口可配置。
+  // 仅追加可选字段，缺省 30 与 contractAlertState 默认值一致，既有调用方行为不变；
+  // 员工侧（生日/周年/转正 15 天）窗口是需求定值，不受此配置影响。
+  aheadDays?: number;
 }
 export function buildReminders(args: ReminderArgs): HrReminder[] {
-  const { employees, contracts, certificates, now } = args;
+  const { employees, contracts, certificates, now, aheadDays = 30 } = args;
   const out: HrReminder[] = [];
   const md = now.slice(5);
   const year = Number(now.slice(0, 4));
@@ -145,7 +149,7 @@ export function buildReminders(args: ReminderArgs): HrReminder[] {
   });
   contracts.forEach(c => {
     if (c.contractStatus !== 'active' && c.contractStatus !== 'expiring') return;
-    if (contractAlertState(c.endDate, now) === 'expiring') {
+    if (contractAlertState(c.endDate, now, aheadDays) === 'expiring') {
       const e = employees.find(x => x.id === c.userId);
       push({
         id: `contract-${c.id}`,
@@ -159,7 +163,7 @@ export function buildReminders(args: ReminderArgs): HrReminder[] {
   });
   certificates.forEach(ct => {
     if (!ct.expireDate) return;
-    if (contractAlertState(ct.expireDate, now) === 'expiring') {
+    if (contractAlertState(ct.expireDate, now, aheadDays) === 'expiring') {
       const e = employees.find(x => x.id === ct.userId);
       push({
         id: `certificate-${ct.id}`,
