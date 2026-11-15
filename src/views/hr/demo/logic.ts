@@ -1,0 +1,156 @@
+// 20261115-chenweihua：人事 P0 纯函数规则层。后端领域层将实现同口径规则（双端一致），
+// 此处收敛为无副作用函数便于无库单测（需求 §8 可测试性）。
+// 依赖：types/api/hr/core。被依赖：hr 各页、demo/store。
+import type { HrCertificate, HrContract, HrDocStatus, HrEmployee, HrHeadcount, HrReminder } from '@/types/api/hr/core';
+
+const TRANSITIONS: Record<string, Partial<Record<string, HrDocStatus>>> = {
+  draft: { submit: 'pending', cancel: 'cancelled' },
+  pending: { approve: 'approved', reject: 'rejected', cancel: 'cancelled' },
+  approved: { effect: 'effected', cancel: 'cancelled' },
+  rejected: { resubmit: 'draft', cancel: 'cancelled' },
+  cancelled: {},
+  effected: {}
+};
+export function docTransition(
+  status: HrDocStatus,
+  action: 'submit' | 'approve' | 'reject' | 'effect' | 'cancel' | 'resubmit'
+): HrDocStatus {
+  const next = TRANSITIONS[status]?.[action];
+  if (!next) throw new Error(`单据状态 ${status} 不允许操作 ${action}`);
+  return next;
+}
+
+export function nextEmployeeNo(year: number, existing: string[]): string {
+  const prefix = String(year);
+  let max = 0;
+  existing.forEach(no => {
+    if (no.startsWith(prefix) && no.length === 8) {
+      const n = Number(no.slice(4));
+      if (n > max) max = n;
+    }
+  });
+  return `${prefix}${String(max + 1).padStart(4, '0')}`;
+}
+
+function dayDiff(a: string, b: string): number {
+  return Math.round((new Date(a).getTime() - new Date(b).getTime()) / 86400000);
+}
+export function contractAlertState(endDate: string, now: string, aheadDays = 30): 'expired' | 'expiring' | 'normal' {
+  const diff = dayDiff(endDate, now);
+  if (diff < 0) return 'expired';
+  if (diff <= aheadDays) return 'expiring';
+  return 'normal';
+}
+
+export function headcountCheck(
+  count: number,
+  onboard: number,
+  adding: number
+): { ok: boolean; over: number; reasonRequired: boolean } {
+  if (count <= 0) return { ok: true, over: 0, reasonRequired: false };
+  const over = onboard + adding - count;
+  return { ok: true, over: Math.max(0, over), reasonRequired: over > 0 };
+}
+
+export function headcountUsage(
+  headcounts: HrHeadcount[],
+  employees: HrEmployee[],
+  key: { deptId: string; postId: string }
+): { count: number; onboard: number } {
+  const hc = headcounts.find(h => h.deptId === key.deptId && h.postId === key.postId);
+  const onboard = employees.filter(
+    e =>
+      e.deptId === key.deptId && e.postId === key.postId && (e.empStatus === 'regular' || e.empStatus === 'probation')
+  ).length;
+  return { count: hc?.count ?? 0, onboard };
+}
+
+export function addMonths(date: string, months: number): string {
+  // 20261115-chenweihua：全链路 UTC 口径——YYYY-MM-DD 按 UTC 午夜解析，若用本地 getter/setter，
+  // 负偏移时区下会跨日（1-31 变 1-30）导致月末进位误判，与 seed.ts workStart9y11m 同一根因。
+  const d = new Date(date);
+  const day = d.getUTCDate();
+  d.setUTCMonth(d.getUTCMonth() + months);
+  // 月末进位：目标月天数不足时取目标月最后一天（1-31 +1月 → 2-28/29）
+  if (d.getUTCDate() < day) d.setUTCDate(0);
+  return d.toISOString().slice(0, 10);
+}
+
+export function maskIdCard(v: string): string {
+  if (!v) return '';
+  return v.slice(0, 3) + '*'.repeat(Math.max(0, v.length - 7)) + v.slice(-4);
+}
+export function maskPhone(v: string): string {
+  if (!v) return '';
+  return `${v.slice(0, 3)}****${v.slice(-4)}`;
+}
+export function maskBankCard(v: string): string {
+  if (!v) return '';
+  return '*'.repeat(Math.max(0, v.length - 4)) + v.slice(-4);
+}
+
+export interface ReminderArgs {
+  employees: HrEmployee[];
+  contracts: HrContract[];
+  certificates: HrCertificate[];
+  now: string;
+}
+export function buildReminders(args: ReminderArgs): HrReminder[] {
+  const { employees, contracts, certificates, now } = args;
+  const out: HrReminder[] = [];
+  const md = now.slice(5);
+  const year = Number(now.slice(0, 4));
+  // 20261115-chenweihua：提醒字段收进单对象入参，遵守 max-params≤3（规范 §1.2）。
+  const push = (r: { kind: HrReminder['kind']; userId: string; userName: string; dueDate: string; text: string }) => {
+    out.push({ id: `${r.kind}-${r.userId}-${r.dueDate}`, ...r, handled: false });
+  };
+  employees.forEach(e => {
+    if (e.empStatus === 'left' || e.empStatus === 'retired') return;
+    if (e.birthday && e.birthday.slice(5) === md) {
+      push({ kind: 'birthday', userId: e.id, userName: e.name, dueDate: now, text: `${e.name} 今日生日` });
+    }
+    if (e.entryDate && e.entryDate.slice(5) === md && e.entryDate.slice(0, 4) !== String(year)) {
+      push({
+        kind: 'anniversary',
+        userId: e.id,
+        userName: e.name,
+        dueDate: now,
+        text: `${e.name} 入职 ${year - Number(e.entryDate.slice(0, 4))} 周年`
+      });
+    }
+    if (e.empStatus === 'probation' && e.entryDate) {
+      const due = addMonths(e.entryDate, e.probationMonths || 3);
+      const diff = dayDiff(due, now);
+      if (diff >= 0 && diff <= 15) {
+        push({ kind: 'regular', userId: e.id, userName: e.name, dueDate: due, text: `${e.name} 转正到期（${due}）` });
+      }
+    }
+  });
+  contracts.forEach(c => {
+    if (c.contractStatus !== 'active' && c.contractStatus !== 'expiring') return;
+    if (contractAlertState(c.endDate, now) === 'expiring') {
+      const e = employees.find(x => x.id === c.userId);
+      push({
+        kind: 'contract',
+        userId: c.userId,
+        userName: e?.name ?? '',
+        dueDate: c.endDate,
+        text: `${e?.name ?? c.userId} 合同 ${c.endDate} 到期`
+      });
+    }
+  });
+  certificates.forEach(ct => {
+    if (!ct.expireDate) return;
+    if (contractAlertState(ct.expireDate, now) === 'expiring') {
+      const e = employees.find(x => x.id === ct.userId);
+      push({
+        kind: 'certificate',
+        userId: ct.userId,
+        userName: e?.name ?? '',
+        dueDate: ct.expireDate,
+        text: `${e?.name ?? ct.userId} 证照「${ct.type}」${ct.expireDate} 到期`
+      });
+    }
+  });
+  return out;
+}
