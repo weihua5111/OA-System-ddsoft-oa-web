@@ -41,9 +41,13 @@ function openScene(sc: Scene) {
       <div class="im-rel__head">
         <span class="im-rel__heading">拓展应用</span>
         <NTabs :value="tab" type="line" size="small" class="im-rel__tabs" @update:value="setTab">
-          <!-- 只借用 NTabs 渲染页签条；内容区在页签下方单独渲染，故页签面板留空 -->
-          <NTabPane name="relInd" tab="关联指标" />
-          <NTabPane name="relApp" tab="关联应用" />
+          <!-- 只借用页签条，内容在下方单独渲染；20261115-chenweihua：标签文字必须走 #tab 插槽，仅传 tab 会渲染成空白 -->
+          <NTabPane name="relInd">
+            <template #tab>关联指标</template>
+          </NTabPane>
+          <NTabPane name="relApp">
+            <template #tab>关联应用</template>
+          </NTabPane>
         </NTabs>
       </div>
     </template>

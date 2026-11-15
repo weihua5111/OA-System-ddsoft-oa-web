@@ -56,8 +56,10 @@ watch(
       <template #header>
         <div class="im-alert__head">
           <NTabs :value="tab" type="line" size="small" class="im-alert__tabs" @update:value="setTab">
-            <!-- 只借用 NTabs 渲染页签条；内容区在页签下方单独渲染，故页签面板留空 -->
-            <NTabPane v-for="t in TABS" :key="t.key" :name="t.key" :tab="t.label" />
+            <!-- 只借用页签条，内容在下方单独渲染；20261115-chenweihua：标签文字必须走 #tab 插槽，仅传 :tab 会渲染成空白 -->
+            <NTabPane v-for="t in TABS" :key="t.key" :name="t.key">
+              <template #tab>{{ t.label }}</template>
+            </NTabPane>
           </NTabs>
           <div id="im-alert-extra" class="im-alert__extra" />
         </div>

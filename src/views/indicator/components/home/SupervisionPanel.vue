@@ -97,16 +97,19 @@ function goBoard() {
 </template>
 
 <style scoped>
+/* 20261115-chenweihua：8 项统计整体居中排列，数字与标签在各自格内水平居中 */
 .im-sup__stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
+  text-align: center;
 }
 
 .im-sup__stat {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 2px;
 }
 

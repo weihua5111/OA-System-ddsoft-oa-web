@@ -73,9 +73,13 @@ async function saveFollows() {
       <div class="im-scene__head">
         <span class="im-scene__title">主题场景</span>
         <NTabs :value="tab" type="line" size="small" class="im-scene__tabs" @update:value="setTab">
-          <!-- 只借用 NTabs 渲染页签条；内容区在页签下方单独渲染，故页签面板留空 -->
-          <NTabPane name="fav" tab="我的关注" />
-          <NTabPane name="recent" tab="最近查看" />
+          <!-- 只借用页签条，内容在下方单独渲染；20261115-chenweihua：标签文字必须走 #tab 插槽，仅传 tab 会渲染成空白 -->
+          <NTabPane name="fav">
+            <template #tab>我的关注</template>
+          </NTabPane>
+          <NTabPane name="recent">
+            <template #tab>最近查看</template>
+          </NTabPane>
         </NTabs>
       </div>
     </template>

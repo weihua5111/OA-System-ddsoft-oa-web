@@ -199,7 +199,8 @@ function go(route: string) {
         <KeyIndicators :indicators="indicators" :worst="worst" />
         <SceneChips :scenes="scenes" />
 
-        <div class="im-home__row">
+        <!-- 20261115-chenweihua：督查督办与运营监控内容行数不同，按同一行拉平高度 -->
+        <div class="im-home__row im-home__row--equal">
           <SupervisionPanel :list="supervision" />
           <OpsMonitorPanel :dept-stats="summary?.deptStats ?? []" :unit-ingest="summary?.unitIngest ?? []" />
         </div>
