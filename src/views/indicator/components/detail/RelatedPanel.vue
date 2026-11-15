@@ -104,8 +104,9 @@ function openScene(sc: Scene) {
   min-width: 0;
 }
 
-/* 空页签面板会撑出 padding，页签只做切换条使用 */
-.im-rel__tabs :deep(.n-tabs-pane-wrapper) {
+/* 20261115-chenweihua：非 animated 时页签面板是 .n-tabs 的直接子节点（.n-tab-pane，带 8px 上内边距），
+   只隐藏 .n-tabs-pane-wrapper 无效，空面板会把页签文字顶高，这里直接隐藏面板本身 */
+.im-rel__tabs :deep(.n-tab-pane) {
   display: none;
 }
 
