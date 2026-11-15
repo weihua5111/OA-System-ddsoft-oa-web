@@ -1,8 +1,203 @@
 <script setup lang="ts">
-// 20261115-chenweihua：占位页——路由与视图先登记保证菜单可达，页面实现由后续任务替换。
+// 20261115-chenweihua：员工花名册（FR-CORE-05）。主数据投影 sys_user，筛选/导入导出/敏感脱敏。
+// 依赖：demo/store、demo/source、demo/hr-io、core/perms、共享组件。被依赖：/hr/core/roster 路由。
+import { computed, h, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useDialog } from 'naive-ui';
+import type { DataTableRowKey } from 'naive-ui';
 import HrPage from '../components/hr-page.vue';
+import HrCrudTable from '../components/hr-crud-table.vue';
+import HrStatusTag from '../components/hr-status-tag.vue';
+import HrSensitive from '../components/hr-sensitive.vue';
+import { hdb, logChange, pushToast } from '../demo/store';
+import { backendWrite } from '../demo/source';
+import { exportRows, parseWorkbook, validateEmployeeImport } from '../demo/hr-io';
+import { HR_PERMS, hrCan } from './perms';
+
+const router = useRouter();
+const dialog = useDialog();
+const deptFilter = ref<string | null>(null);
+const statusFilter = ref<string | null>(null);
+const checkedKeys = ref<DataTableRowKey[]>([]);
+const fileInput = ref<HTMLInputElement>();
+
+const deptTree = computed(() => {
+  const build = (pid: string): any[] =>
+    hdb.depts.filter(d => d.parentId === pid).map(d => ({ key: d.id, label: d.name, children: build(d.id) }));
+  return build('0');
+});
+const statusOptions = [
+  { label: '试用', value: 'probation' },
+  { label: '正式', value: 'regular' },
+  { label: '离职', value: 'left' },
+  { label: '退休', value: 'retired' }
+];
+const filtered = computed(() =>
+  hdb.employees.filter(
+    e =>
+      (!deptFilter.value || e.deptId === deptFilter.value) &&
+      (!statusFilter.value || e.empStatus === statusFilter.value)
+  )
+);
+const columns = [
+  { key: 'employeeNo', title: '工号', width: 100 },
+  { key: 'name', title: '姓名', width: 90 },
+  { key: 'deptId', title: '部门', width: 120, render: (r: any) => hdb.depts.find(d => d.id === r.deptId)?.name ?? '' },
+  { key: 'postId', title: '岗位', width: 120, render: (r: any) => hdb.posts.find(p => p.id === r.postId)?.name ?? '' },
+  { key: 'empStatus', title: '状态', width: 80, render: (r: any) => h(HrStatusTag, { status: r.empStatus }) },
+  { key: 'entryDate', title: '入职日期', width: 110 },
+  {
+    key: 'phone',
+    title: '手机号',
+    width: 150,
+    render: (r: any) =>
+      h(HrSensitive, {
+        value: r.phone,
+        kind: 'phone',
+        canView: hrCan(HR_PERMS.PROFILE_EDIT),
+        onView: () => logView(r, 'phone')
+      })
+  }
+];
+function logView(r: any, field: string) {
+  logChange({
+    entity: 'employee',
+    entityId: r.id,
+    entityName: r.name,
+    field: `${field}(明文查看)`,
+    before: '',
+    after: ''
+  });
+}
+function openProfile(row: any) {
+  router.push(`/hr/core/profile/${row.id}`);
+}
+
+async function onExport() {
+  // 20261115-chenweihua：手机号属敏感列，导出剔除（hr-io 约束：脱敏由调用方负责），部门/岗位导出名称而非 ID。
+  const cols = columns.filter(c => c.key !== 'phone').map(c => ({ key: c.key, title: c.title }));
+  const rows = filtered.value.map(e => ({
+    ...e,
+    deptId: hdb.depts.find(d => d.id === e.deptId)?.name,
+    postId: hdb.posts.find(p => p.id === e.postId)?.name
+  }));
+  await exportRows(rows, cols, '员工花名册');
+  pushToast('success', `已导出 ${rows.length} 条`);
+}
+async function onImportFile(ev: Event) {
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  let rows: Record<string, any>[];
+  try {
+    rows = await parseWorkbook(await file.arrayBuffer());
+  } catch {
+    // 20261115-chenweihua：损坏/非 Excel 文件不能让未处理 rejection 静默吞掉，须明确告知并允许重选同一文件。
+    pushToast('error', '文件解析失败，请上传有效的 Excel 文件');
+    input.value = '';
+    return;
+  }
+  const { valid, errors } = validateEmployeeImport(rows, hdb.employees);
+  if (errors.length) {
+    dialog.warning({
+      title: `导入完成：${valid.length} 成功 / ${errors.length} 失败`,
+      content: errors.map(e => `第${e.line}行：${e.msg}`).join('\n')
+    });
+  }
+  for (const e of valid) {
+    // eslint-disable-next-line no-await-in-loop -- 导入须逐条串行：保持行序，后台态逐条同步后才写下一条
+    const handled = await backendWrite(hdb.employees, 'create', e);
+    // 20261115-chenweihua：backendWrite 返回 true 表示已走后台路由（含失败拦截），本地不再重复写。
+    if (!handled) hdb.employees.push(e);
+  }
+  if (valid.length) pushToast('success', `成功导入 ${valid.length} 人`);
+  input.value = '';
+}
+async function onBatchDelete() {
+  if (!checkedKeys.value.length) return;
+  dialog.warning({
+    title: '确认删除',
+    content: `将删除 ${checkedKeys.value.length} 名员工档案（逻辑删除），是否继续？`,
+    positiveText: '删除',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      if (await backendWrite(hdb.employees, 'remove', { ids: checkedKeys.value })) return;
+      const removed = hdb.employees.filter(e => checkedKeys.value.includes(e.id));
+      hdb.employees = hdb.employees.filter(e => !checkedKeys.value.includes(e.id));
+      pushToast('success', `已删除 ${removed.length} 人`, () => {
+        hdb.employees.push(...removed);
+      });
+      checkedKeys.value = [];
+    }
+  });
+}
+defineExpose({ statusFilter, openProfile });
 </script>
 
 <template>
-  <HrPage title="员工花名册">建设中</HrPage>
+  <HrPage title="员工花名册">
+    <template #toolbar>
+      <NButton v-if="hrCan(HR_PERMS.ROSTER_IMPORT)" size="small" @click="fileInput?.click()">导入</NButton>
+      <NButton v-if="hrCan(HR_PERMS.ROSTER_EXPORT)" size="small" @click="onExport">导出</NButton>
+      <NButton
+        v-if="hrCan(HR_PERMS.PROFILE_EDIT)"
+        size="small"
+        type="error"
+        :disabled="!checkedKeys.length"
+        @click="onBatchDelete"
+      >
+        批量删除
+      </NButton>
+      <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="onImportFile" />
+    </template>
+    <div class="roster__filters">
+      <NTreeSelect
+        :value="deptFilter"
+        :options="deptTree"
+        placeholder="部门"
+        clearable
+        size="small"
+        class="roster__dept"
+        @update:value="(v: string | null) => (deptFilter = v)"
+      />
+      <NSelect
+        :value="statusFilter"
+        :options="statusOptions"
+        placeholder="员工状态"
+        clearable
+        size="small"
+        class="roster__status"
+        @update:value="(v: string | null) => (statusFilter = v)"
+      />
+      <!-- 20261115-chenweihua：引擎分页条在结果 ≤pageSize 时不渲染，筛选计数须页面自持，否则小结果集看不到总数。 -->
+      <span class="roster__total">共 {{ filtered.length }} 条</span>
+    </div>
+    <HrCrudTable
+      :rows="filtered"
+      :columns="columns"
+      :search-keys="['name', 'employeeNo', 'phone']"
+      @row-click="openProfile"
+      @update:checked="k => (checkedKeys = k)"
+    />
+  </HrPage>
 </template>
+
+<style scoped>
+.roster__filters {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.roster__dept {
+  width: 200px;
+}
+.roster__status {
+  width: 140px;
+}
+.roster__total {
+  font-size: 12px;
+  opacity: 0.7;
+}
+</style>
