@@ -33,6 +33,20 @@ function shift(days: number): string {
 function yearsAgo(n: number, monthDay = '03-01'): string {
   return `${Number(SEED_TODAY.slice(0, 4)) - n}-${monthDay}`;
 }
+// 20261115-chenweihua：i=1 年假阶梯边界要求累计工作 9 年 11 个月＝119 整月（10 年阶梯前 1 个月）。
+// 固定天数偏移（原 shift(-3620)）在任意运行日都只有 118 整月，故按日历回退 9 年 11 个月；
+// 目标月无对应日（如 31 日回退到 30 天的月）时取目标月最后一天（setDate(0)）。
+// 先置 1 日再移位是为了避免 2/29 减 9 年落在非闰年时 setFullYear 中间态溢出污染月份。
+function workStart9y11m(): string {
+  const d = new Date(SEED_TODAY);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setFullYear(d.getFullYear() - 9);
+  d.setMonth(d.getMonth() - 11);
+  d.setDate(day);
+  if (d.getDate() !== day) d.setDate(0);
+  return d.toISOString().slice(0, 10);
+}
 
 const DEPT_NAMES = [
   '总经办',
@@ -188,8 +202,8 @@ export const seedEmployees: HrEmployee[] = Array.from({ length: 200 }, (_, i) =>
     address: `北京市朝阳区示例路${i + 1}号`,
     // i=0 构造今日生日边界；其余散布全年
     birthday: i === 0 ? `1990-${SEED_TODAY.slice(5)}` : `199${i % 10}-${pad((i % 12) + 1, 2)}-${pad((i % 28) + 1, 2)}`,
-    // i=1 构造累计工作 9 年 11 个月（年假阶梯边界，P1 用）
-    workStartDate: i === 1 ? shift(-3620) : yearsAgo(2 + (i % 20)),
+    // i=1 构造累计工作 9 年 11 个月（119 整月，年假阶梯 10 年边界前 1 个月，P1 用）
+    workStartDate: i === 1 ? workStart9y11m() : yearsAgo(2 + (i % 20)),
     avatar: '',
     accountActive: status !== 'left' && status !== 'retired',
     leaveDate: status === 'left' ? shift(-10 - (i % 60)) : '',
