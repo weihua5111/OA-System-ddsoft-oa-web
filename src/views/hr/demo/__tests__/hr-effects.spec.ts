@@ -3,6 +3,7 @@
 // 组合异动逐字段留痕前后值、离职交接门禁/停用账号/终止合同；三函数幂等。
 // 补充（审查 R31）：employee 越权三函数拒绝且零写入、deptManager 域内创建权可生效；
 // 草稿状态门零写入、异动/离职重复生效不重复追加版本与留痕、转正调薪可溯源+职级更新。
+// 补充（审查 R37）：非试用员工转正生效被拒且零写入；幂等短路先于试用前置校验。
 // vi.mock 置于 import 之后（vitest 自动提升，与 onboarding-effect.spec.ts 同口径）；
 // perms.ts 模块级引 useAuth → auth store → @/router 顶层 createRouter，不截断这条链 import 期即崩
 // （perms.spec.ts 先例），演示态鉴权走角色集，hasAuth 不参与。
@@ -64,6 +65,42 @@ describe('转正生效（TC-CORE-17）', () => {
     expect(salary.sourceDoc).toBe(doc.id);
     expect(salary.effectDate).toBe(doc.regularDate);
     expect(doc.status).toBe('effected');
+  });
+});
+
+describe('转正生效前置校验（R37）', () => {
+  beforeEach(async () => {
+    setDemoMode(true);
+    setDemoRole('hrAdmin');
+    await reloadHrData();
+  });
+  it('非试用员工生效被拒且零写入', () => {
+    const doc = hdb.regularizations[0];
+    doc.status = 'approved';
+    doc.newSalary = 15000;
+    const emp = hdb.employees.find(e => e.id === doc.userId)!;
+    emp.empStatus = 'regular'; // 模拟已经由其他途径转正
+    const logs = hdb.changeLogs.length;
+    const salaries = hdb.salaryHistory.length;
+    const r = effectRegularization(doc);
+    expect(r.ok).toBe(false);
+    expect(r.msg).toContain('试用');
+    expect(emp.empStatus).toBe('regular');
+    expect(emp.formalDate).toBe('');
+    expect(doc.status).toBe('approved');
+    expect(hdb.changeLogs.length).toBe(logs);
+    expect(hdb.salaryHistory.length).toBe(salaries);
+  });
+  it('幂等短路先于试用校验：已生效单对非试用员工仍返回成功', () => {
+    const doc = hdb.regularizations[0];
+    doc.status = 'effected';
+    const emp = hdb.employees.find(e => e.id === doc.userId)!;
+    emp.empStatus = 'regular';
+    const logs = hdb.changeLogs.length;
+    const r = effectRegularization(doc);
+    expect(r.ok).toBe(true);
+    expect(r.msg).toBe('已生效');
+    expect(hdb.changeLogs.length).toBe(logs);
   });
 });
 

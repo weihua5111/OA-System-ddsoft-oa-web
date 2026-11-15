@@ -4,9 +4,9 @@
 // 未来生效日期不自动调度：演示态由行内「到期生效」手动触发（需求 §6.1，页面顶部注明口径）。
 // 依赖：demo/store、demo/source、demo/doc-actions、demo/hr-effects、core/perms、共享组件。
 // 被依赖：/hr/core/transfer 路由。
-// 约束：HrForm 无 multiple select——types 经逐项 select（是/否）勾选，适配器与 doc.types 互转
-// （入职清单同口径）；共享抽屉无扩展插槽（引擎只消费不改），前后对照 NTable 置于列表下方选中单据区，
-// 抽屉只读态以「原值 → 新值」文本对照兜底。
+// 约束：types 由 before/after 差异自动推导（裁决 R36，与 effectTransfer 差异更新同口径），无手勾入口；
+// 共享抽屉无扩展插槽（引擎只消费不改），前后对照 NTable 置于列表下方选中单据区，
+// 抽屉只读态以「原值 → 新值」文本对照兜底（裁决 R38，引擎插槽扩展后回迁）。
 import { computed, h, ref, watch } from 'vue';
 import { NTag } from 'naive-ui';
 import type { HrTransfer } from '@/types/api/hr/core';
@@ -32,14 +32,8 @@ const TYPE_LABELS: Record<TransferType, string> = {
   salary: '薪资',
   otherPost: '兼岗'
 };
-const TYPE_KEYS = Object.keys(TYPE_LABELS) as TransferType[];
-// 20261115-chenweihua：勾选/新值键带前缀，由模型适配器与 doc.types/doc.after 互转，不污染单据行字段。
-const TYPE_KEY = 'type_';
+// 20261115-chenweihua：新值键带前缀，由模型适配器与 doc.after 互转，不污染单据行字段。
 const AFTER_KEY = 'after_';
-const TYPE_OPTIONS = [
-  { label: '否', value: '0' },
-  { label: '是', value: '1' }
-];
 
 const canCreate = computed(() => hrCan(HR_PERMS.TRANSFER_CREATE));
 const canApprove = computed(() => hrCan(HR_PERMS.DOC_APPROVE));
@@ -100,18 +94,12 @@ const sections = computed<HrSection[]>(() => {
         title: '异动信息',
         fields: [
           { key: 'userId', label: '员工', type: 'select', required: true, options: empOptions.value },
-          ...TYPE_KEYS.map(t => ({
-            key: `${TYPE_KEY}${t}`,
-            label: `${TYPE_LABELS[t]}异动`,
-            type: 'select' as const,
-            options: TYPE_OPTIONS
-          })),
           { key: 'effectDate', label: '生效日期', type: 'date', required: true },
           { key: 'reason', label: '异动原因', type: 'textarea', required: true }
         ]
       },
       {
-        title: '异动后信息（选员工后自动带出当前值）',
+        title: '异动后信息（选员工后自动带出当前值，类型按差异自动判定）',
         fields: [
           { key: `${AFTER_KEY}deptId`, label: '新部门', type: 'select', options: deptOptions.value },
           { key: `${AFTER_KEY}postId`, label: '新岗位', type: 'select', options: postOptions.value },
@@ -152,9 +140,6 @@ const drawerModel = computed<Record<string, any>>(() => {
   const doc = current.value;
   if (!doc) return {};
   const m: Record<string, any> = { ...doc };
-  TYPE_KEYS.forEach(t => {
-    m[`${TYPE_KEY}${t}`] = doc.types.includes(t) ? '1' : '0';
-  });
   m[`${AFTER_KEY}deptId`] = doc.after.deptId;
   m[`${AFTER_KEY}postId`] = doc.after.postId;
   m[`${AFTER_KEY}levelId`] = doc.after.levelId;
@@ -169,10 +154,23 @@ const drawerModel = computed<Record<string, any>>(() => {
   return m;
 });
 
+// R36：types 由 before/after 差异逐项推导（与 effectTransfer 差异更新同口径），不设手勾入口；
+// otherPost 无前后值字段可比对，按现状保留单据已有标注（种子/手造单据可能携带）。
+function deriveTypes(doc: HrTransfer): TransferType[] {
+  const types: TransferType[] = [];
+  if (doc.after.deptId !== doc.before.deptId) types.push('dept');
+  if (doc.after.postId !== doc.before.postId) types.push('post');
+  if (doc.after.levelId !== doc.before.levelId) types.push('level');
+  if (doc.after.salary !== doc.before.salary) types.push('salary');
+  if (doc.types.includes('otherPost')) types.push('otherPost');
+  return types;
+}
+
 function onModelUpdate(v: Record<string, any>) {
   const doc = current.value;
   // R29/R31：表单写回也是写入口，独立复核创建（编辑）权，不信任抽屉可编辑态。
   if (!doc || !editable.value || !canCreate.value) return;
+  let model = v;
   // 选择员工：自动带出 before 快照（部门/岗位/职级/最近薪资），after 重置为同值供编辑，
   // 保证未改字段生效时零差异零留痕。
   if ('userId' in v && (v.userId ?? '') !== doc.userId) {
@@ -185,19 +183,29 @@ function onModelUpdate(v: Record<string, any>) {
       salary: latestSalary(doc.userId)
     };
     doc.after = { ...doc.before };
+    // R35：HrForm 全量 emit 携带变更前的 after_* 拟定值，换员工时以新 before 覆写 payload
+    // 对应键再走其余写回，否则前一员工的拟定值会流入新单据 after。
+    model = {
+      ...v,
+      [`${AFTER_KEY}deptId`]: doc.after.deptId,
+      [`${AFTER_KEY}postId`]: doc.after.postId,
+      [`${AFTER_KEY}levelId`]: doc.after.levelId,
+      [`${AFTER_KEY}salary`]: doc.after.salary
+    };
   }
-  doc.types = TYPE_KEYS.filter(t => v[`${TYPE_KEY}${t}`] === '1');
   // NInputNumber/NDatePicker 清空给 null：数值落 0、其余落空串，避免 null 流入生效与 DTO。
-  doc.after.deptId = v[`${AFTER_KEY}deptId`] ?? '';
-  doc.after.postId = v[`${AFTER_KEY}postId`] ?? '';
-  doc.after.levelId = v[`${AFTER_KEY}levelId`] ?? '';
-  doc.after.salary = v[`${AFTER_KEY}salary`] ?? 0;
-  doc.effectDate = v.effectDate ?? '';
-  doc.reason = v.reason ?? '';
+  doc.after.deptId = model[`${AFTER_KEY}deptId`] ?? '';
+  doc.after.postId = model[`${AFTER_KEY}postId`] ?? '';
+  doc.after.levelId = model[`${AFTER_KEY}levelId`] ?? '';
+  doc.after.salary = model[`${AFTER_KEY}salary`] ?? 0;
+  // R36：after 写回后再推导，保证 types 与前后差异始终一致。
+  doc.types = deriveTypes(doc);
+  doc.effectDate = model.effectDate ?? '';
+  doc.reason = model.reason ?? '';
 }
 
-// 20261115-chenweihua：前后对照 NTable（before/after 两列）——共享抽屉无扩展插槽，
-// 置于列表下方随选中单据联动；抽屉只读态另有文本对照，两处同一数据源。
+// 20261115-chenweihua：前后对照 NTable（before/after 两列）——抽屉无插槽，功能等价落地（裁决 R38），
+// 引擎插槽扩展后回迁；现置于列表下方随选中单据联动，抽屉只读态另有文本对照，两处同一数据源。
 const compareRows = computed(() => {
   const doc = current.value;
   if (!doc) return [];
@@ -361,7 +369,8 @@ defineExpose({ openDetail, effectDoc, onCreate });
   margin-top: 10px;
 }
 .hr-transfer__changed {
-  color: var(--primary-color);
+  /* 宿主 --primary-color 是 r g b 三元组，须 rgb() 包裹才成色值（Minor-5） */
+  color: rgb(var(--primary-color));
   font-weight: 600;
 }
 </style>

@@ -59,8 +59,9 @@ function renderDaysLeft(due: string) {
   return text;
 }
 
-// 20261115-chenweihua：同一员工已有在途单不再进入候选——生效幂等按单据，跨单重复生效会二次覆盖档案。
-const OPEN_STATUSES = ['draft', 'pending', 'approved'];
+// 20261115-chenweihua：同一员工已有在途单不再进入候选——生效幂等按单据，跨单重复生效会二次覆盖档案；
+// 驳回单可重新提交、仍属在途，一并排除（审查 R37）。
+const OPEN_STATUSES = ['draft', 'pending', 'approved', 'rejected'];
 const createOptions = computed(() =>
   hdb.employees
     .filter(

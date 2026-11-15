@@ -18,6 +18,9 @@ export function effectRegularization(doc: HrRegularization): { ok: boolean; msg:
   if (doc.status !== 'approved') return { ok: false, msg: '仅已审批通过的转正单可生效' };
   const emp = hdb.employees.find(e => e.id === doc.userId);
   if (!emp) return { ok: false, msg: '员工不存在' };
+  // R37：仅试用期员工可转正——跨单重复生效（如已经由其他单转正）在此拒绝，零写入；
+  // 幂等短路仍在最先，已生效单不受此校验影响。
+  if (emp.empStatus !== 'probation') return { ok: false, msg: '仅试用期员工可转正' };
   logChange({
     entity: 'employee',
     entityId: emp.id,
