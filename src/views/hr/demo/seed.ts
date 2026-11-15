@@ -24,7 +24,12 @@ import type {
   HrWorkExp
 } from '@/types/api/hr/core';
 
-export const SEED_TODAY = new Date().toISOString().slice(0, 10);
+// 20261116-chenweihua：R46——SEED_TODAY 取本地日历日，与页面 localTimestamp 本地时钟同口径。
+// 原 toISOString 取 UTC 日：UTC+8 每日 00:00–08:00 本地日=UTC 日+1，种子边界 C2（+31 天）
+// 会落入页面 30 天预警窗口，「30 天内到期 1 份」断言必失败。改用本地 getter 拼接 YYYY-MM-DD
+// 消除跨日漂移；shift()/yearsAgo()/workStart9y11m() 仍对该字符串做 UTC 运算，输入日确定则输出仍确定。
+const seedNow = new Date();
+export const SEED_TODAY = `${seedNow.getFullYear()}-${String(seedNow.getMonth() + 1).padStart(2, '0')}-${String(seedNow.getDate()).padStart(2, '0')}`;
 function shift(days: number): string {
   const d = new Date(SEED_TODAY);
   d.setDate(d.getDate() + days);
