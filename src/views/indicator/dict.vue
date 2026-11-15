@@ -386,7 +386,8 @@ watch([cat, status, search], () => {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 12px;
-  align-items: start;
+  /* 20261115-chenweihua：左侧「指标分类」卡片与右侧主区等高，按行高拉平 */
+  align-items: stretch;
 }
 
 .im-dict__tree-title {

@@ -81,8 +81,11 @@ watch(
   width: 100%;
 }
 
+/* 20261115-chenweihua：Naive 的 .n-tabs 根节点默认 width:100%，会把同一行的工具条容器挤成 0 宽，
+   这里改成按内容宽度，工具条才能显示在页签右侧（scoped 属性选择器权重高于 .n-tabs） */
 .im-alert__tabs {
   flex: none;
+  width: auto;
 }
 
 .im-alert__extra {

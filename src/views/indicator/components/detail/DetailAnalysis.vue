@@ -25,6 +25,14 @@ const props = defineProps<{
 
 const tab = ref('unit');
 
+/** 20261115-chenweihua：页签条移入卡片头部，内容按 tab 在下方单独渲染 */
+const TABS = [
+  { key: 'unit', label: '单位' },
+  { key: 'trend', label: '趋势' },
+  { key: 'unitCompose', label: '单元组成' },
+  { key: 'factorCompose', label: '因子组成' }
+];
+
 function setTab(key: string) {
   tab.value = key;
 }
@@ -89,37 +97,38 @@ const factorColumns: DataTableColumns<ComposeData['items'][number]> = [
         <div class="im-danalysis__head">
           <span class="im-danalysis__title">{{ ind.name }} · 详细分析</span>
           <ImLamp :level="level" />
+          <!-- 只借用页签条，内容在下方单独渲染；20261115-chenweihua：标签文字必须走 #tab 插槽 -->
+          <NTabs :value="tab" type="line" size="small" class="im-danalysis__tabs" @update:value="setTab">
+            <NTabPane v-for="t in TABS" :key="t.key" :name="t.key">
+              <template #tab>{{ t.label }}</template>
+            </NTabPane>
+          </NTabs>
         </div>
       </template>
       <template #header-extra>
         <span class="im-danalysis__note">二级页面五区域：页签切换 / 分析图形 / 提示 / 明细数据 / 通用组件</span>
       </template>
 
-      <NTabs :value="tab" type="line" animated @update:value="setTab">
-        <NTabPane name="unit" tab="单位">
-          <ImChart :option="unitBarOpt" :height="unitBarHeight" />
-          <NEmpty v-if="!units.length" description="当前单位视角下无下级数据" />
-        </NTabPane>
+      <template v-if="tab === 'unit'">
+        <ImChart :option="unitBarOpt" :height="unitBarHeight" />
+        <NEmpty v-if="!units.length" description="当前单位视角下无下级数据" />
+      </template>
 
-        <NTabPane name="trend" tab="趋势">
-          <ImChart :option="trendOpt" height="300px" />
-        </NTabPane>
+      <ImChart v-else-if="tab === 'trend'" :option="trendOpt" height="300px" />
 
-        <NTabPane name="unitCompose" tab="单元组成">
-          <ImDonutLegend
-            :segments="segSegments"
-            :legend="segLegend"
-            center-label="单元"
-            center-sub="业务板块组成"
-            size="200px"
-          />
-        </NTabPane>
+      <ImDonutLegend
+        v-else-if="tab === 'unitCompose'"
+        :segments="segSegments"
+        :legend="segLegend"
+        center-label="单元"
+        center-sub="业务板块组成"
+        size="200px"
+      />
 
-        <NTabPane name="factorCompose" tab="因子组成">
-          <NDataTable v-if="hasFactor" :columns="factorColumns" :data="compose.items" :bordered="false" size="small" />
-          <NEmpty v-else description="该指标暂无因子组成内容" class="im-danalysis__empty" />
-        </NTabPane>
-      </NTabs>
+      <template v-else>
+        <NDataTable v-if="hasFactor" :columns="factorColumns" :data="compose.items" :bordered="false" size="small" />
+        <NEmpty v-else description="该指标暂无因子组成内容" class="im-danalysis__empty" />
+      </template>
     </NCard>
 
     <DetailUnitTable :ind="ind" :units="units" />
@@ -138,12 +147,25 @@ const factorColumns: DataTableColumns<ComposeData['items'][number]> = [
   flex-direction: row;
   align-items: center;
   gap: 10px;
+  width: 100%;
 }
 
 .im-danalysis__title {
+  flex: none;
   font-size: 16px;
   font-weight: 600;
   color: rgb(var(--base-text-color));
+}
+
+/* 20261115-chenweihua：页签占剩余宽度，Naive 根节点默认 width:100% 需让出空间给 header-extra */
+.im-danalysis__tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 非 animated 时页签面板是 .n-tabs 的直接子节点（.n-tab-pane，带 8px 上内边距），直接隐藏空面板 */
+.im-danalysis__tabs :deep(.n-tab-pane) {
+  display: none;
 }
 
 .im-danalysis__note {
