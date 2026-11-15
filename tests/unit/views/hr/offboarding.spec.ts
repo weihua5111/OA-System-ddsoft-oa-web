@@ -4,6 +4,8 @@
 // R31 employee 越权直调生效/提交送审被拒且零写入；R32 后台态状态门与交接门禁先于 backendWrite 路由；
 // 交接清单逐项勾选写回（抽屉 sections select 本地编辑 + 审批后 NCheckbox 面板走 backendWrite/update）；
 // 新建即存草稿并开抽屉（含交接清单）。
+// R39-R41 修复用例：后台态连续勾选防丢失更新（乐观写+回填后按 id 重解析）、updateHandover 越权被拒、
+// 附件保存后只读名称列表、草稿态交接清单添加/删除项（演示落真源 + 后台 backendWrite/update 同口径）。
 // 测试侧兜底与 onboarding.spec.ts 先例同口径：注册真 N* 组件（R6 只禁组件本体手动 import）、
 // ResizeObserver stub、mock useAuth 截断 import 链（perms.ts→auth store→@/router）、attachTo 清理（R4）。
 import { defineComponent, h, nextTick } from 'vue';
@@ -33,7 +35,7 @@ import {
   NUpload
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hrUpdate } from '@/service/api/hr';
+import { hrList, hrUpdate } from '@/service/api/hr';
 import Offboarding from '@/views/hr/core/offboarding.vue';
 import HrDocDrawer from '@/views/hr/components/hr-doc-drawer.vue';
 import HrForm from '@/views/hr/components/hr-form.vue';
@@ -301,5 +303,141 @@ describe('离职管理', () => {
     await nextTick();
     expect(draft.handover[0].done).toBe(true);
     expect(draft.handover[1].done).toBe(false);
+  });
+  it('后台态连续勾选不丢失更新：第二次 payload 保留已确认项，回填后面板跟随新真源（R39）', async () => {
+    const wrapper = await mountLoaded();
+    const doc = hdb.offboardings[0];
+    doc.status = 'approved';
+    (wrapper.vm as any).openDetail(doc);
+    await nextTick();
+    authMock.allow = true;
+    setDemoMode(false);
+    vi.mocked(hrUpdate).mockClear();
+    // 模拟后端持久化：hrUpdate 落库、hrList 回填最新行（reloadDataset 整数组替换）；
+    // 第二次写入时后端另有人确认了第 3 项，验证回填后面板以新真源为准而非旧行引用。
+    let saved: any = null;
+    let writes = 0;
+    vi.mocked(hrUpdate).mockImplementation(async (_res, payload) => {
+      writes += 1;
+      saved = JSON.parse(JSON.stringify(payload));
+      if (writes === 2) saved.handover[2].done = true;
+    });
+    vi.mocked(hrList).mockImplementation(async () => (saved ? [saved] : []));
+    await (wrapper.vm as any).updateHandover(0, true);
+    await flushPromises();
+    await (wrapper.vm as any).updateHandover(1, true);
+    await flushPromises();
+    expect(hrUpdate).toHaveBeenCalledTimes(2);
+    const second = vi.mocked(hrUpdate).mock.calls[1][1] as any;
+    expect(second.handover[0].done).toBe(true);
+    expect(second.handover[1].done).toBe(true);
+    await nextTick();
+    expect(hdb.offboardings[0].handover[2].done).toBe(true);
+    // 面板进度来自 current——若仍指旧行会显示 2/4，跟随新真源才是 3/4
+    expect(wrapper.findComponent(NCard).text()).toContain('已完成 3/4 项');
+    vi.mocked(hrUpdate).mockReset();
+    vi.mocked(hrList).mockResolvedValue([]);
+    setDemoMode(true);
+  });
+  it('employee 直调 updateHandover 被拒：零写入且面板禁用（R31）', async () => {
+    await reloadHrData();
+    setDemoRole('employee');
+    const wrapper = mountOffboarding();
+    await flushPromises();
+    await nextTick();
+    const doc = hdb.offboardings[0];
+    doc.status = 'approved';
+    (wrapper.vm as any).openDetail(doc);
+    await nextTick();
+    await (wrapper.vm as any).updateHandover(0, true);
+    expect(doc.handover[0].done).toBe(false);
+    const boxes = wrapper.findComponent(NCard).findAllComponents(NCheckbox);
+    expect(boxes).toHaveLength(doc.handover.length);
+    expect(boxes.every(c => c.props('disabled'))).toBe(true);
+  });
+  it('新建单含附件保存后只读显示名称（R40）', async () => {
+    const wrapper = await mountLoaded();
+    const candidate = hdb.employees.find(
+      e => (e.empStatus === 'regular' || e.empStatus === 'probation') && !hdb.offboardings.some(o => o.userId === e.id)
+    )!;
+    (wrapper.vm as any).setCreateUser(candidate.id);
+    await (wrapper.vm as any).onCreate();
+    await flushPromises();
+    await nextTick();
+    const draft = hdb.offboardings[2];
+    const form = wrapper.findComponent(HrForm);
+    const model = {
+      ...(form.props('modelValue') as Record<string, any>),
+      lastWorkDate: '2026-12-31',
+      attachments: [{ name: '离职申请书.pdf', url: 'demo://离职申请书.pdf' }]
+    };
+    form.vm.$emit('update:modelValue', model);
+    await nextTick();
+    expect(draft.attachments).toHaveLength(1);
+    await clickBodyButton('提交送审');
+    expect(draft.status).toBe('pending');
+    expect(document.body.textContent).toContain('离职申请书.pdf');
+  });
+  it('草稿态交接面板添加项：长度+1 落真源，逐项删除还原（R41）', async () => {
+    const wrapper = await mountLoaded();
+    const doc = hdb.offboardings[1]; // draft
+    (wrapper.vm as any).openDetail(doc);
+    await nextTick();
+    const before = doc.handover.length;
+    const card = wrapper.findComponent(NCard);
+    const inputs = card.findAll('input[type="text"]');
+    expect(inputs).toHaveLength(2);
+    await inputs[0].setValue('门禁卡回收');
+    await inputs[1].setValue('行政');
+    const addBtn = card.findAll('button').find(b => b.text() === '添加项');
+    expect(addBtn).toBeTruthy();
+    await addBtn!.trigger('click');
+    await flushPromises();
+    await nextTick();
+    expect(doc.handover).toHaveLength(before + 1);
+    expect(doc.handover[before]).toMatchObject({ item: '门禁卡回收', owner: '行政', done: false });
+    expect(hdb.offboardings[1].handover).toHaveLength(before + 1);
+    expect(card.text()).toContain('门禁卡回收');
+    const delBtns = card.findAll('button').filter(b => b.text() === '删除');
+    expect(delBtns).toHaveLength(before + 1);
+    await delBtns[before].trigger('click');
+    await flushPromises();
+    await nextTick();
+    expect(doc.handover).toHaveLength(before);
+    expect(doc.handover.some(x => x.item === '门禁卡回收')).toBe(false);
+  });
+  it('草稿态添加项走 backendWrite/update：payload 含新项且回填后面板跟随新行（R41）', async () => {
+    const wrapper = await mountLoaded();
+    const doc = hdb.offboardings[1]; // draft
+    (wrapper.vm as any).openDetail(doc);
+    await nextTick();
+    authMock.allow = true;
+    setDemoMode(false);
+    vi.mocked(hrUpdate).mockClear();
+    let saved: any = null;
+    vi.mocked(hrUpdate).mockImplementation(async (_res, payload) => {
+      saved = JSON.parse(JSON.stringify(payload));
+    });
+    vi.mocked(hrList).mockImplementation(async () => (saved ? [saved] : []));
+    const before = doc.handover.length;
+    const card = wrapper.findComponent(NCard);
+    const inputs = card.findAll('input[type="text"]');
+    await inputs[0].setValue('门禁卡回收');
+    await inputs[1].setValue('行政');
+    await card
+      .findAll('button')
+      .find(b => b.text() === '添加项')!
+      .trigger('click');
+    await flushPromises();
+    await nextTick();
+    expect(hrUpdate).toHaveBeenCalledTimes(1);
+    const payload = vi.mocked(hrUpdate).mock.calls[0][1] as any;
+    expect(payload.handover).toHaveLength(before + 1);
+    expect(payload.handover[before]).toMatchObject({ item: '门禁卡回收', owner: '行政', done: false });
+    expect(hdb.offboardings[0].id).toBe(doc.id);
+    expect(wrapper.findComponent(NCard).text()).toContain('门禁卡回收');
+    vi.mocked(hrUpdate).mockReset();
+    vi.mocked(hrList).mockResolvedValue([]);
+    setDemoMode(true);
   });
 });

@@ -326,7 +326,8 @@ export const seedOffboardings: HrOffboarding[] = Array.from({ length: 2 }, (_, i
     { item: '账号权限回收', owner: 'IT', done: false },
     { item: '财务借款结清', owner: '财务', done: false }
   ],
-  settlementDays: 0
+  settlementDays: 0,
+  attachments: []
 }));
 
 export const seedRewardPunishments: HrRewardPunishment[] = Array.from({ length: 6 }, (_, i) => ({

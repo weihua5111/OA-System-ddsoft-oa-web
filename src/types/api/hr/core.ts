@@ -145,6 +145,7 @@ export interface HrOffboarding extends HrDocBase {
   reason: string;
   handover: { item: string; owner: string; done: boolean }[];
   settlementDays: number;
+  attachments: HrAttachment[];
 }
 
 export interface HrContract extends HrDocBase {

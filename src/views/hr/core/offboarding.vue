@@ -6,6 +6,8 @@
 // 约束：R31 写入口独立复核 hrCan；R32 生效幂等/状态门/交接门禁先于 backendWrite 路由；
 // 共享抽屉无扩展插槽（引擎只消费不改）：编辑态交接清单经 sections 逐项 select（入职清单先例），
 // 审批后交接确认（抽屉只读）以列表下方 NCheckbox 面板承接（裁决 R38 同口径，引擎插槽扩展后回迁）。
+// R39：后台态写回先乐观写真源再路由，回填整数组替换后按 id 重解析 current，防面板回弹与丢失更新；
+// R41：草稿/驳回态清单结构可配置（添加/删除项），与勾选同一写口径。
 import { computed, h, ref, watch } from 'vue';
 import { NTag } from 'naive-ui';
 import type { HrOffboarding } from '@/types/api/hr/core';
@@ -89,7 +91,10 @@ const sections = computed<HrSection[]>(() => {
       { key: 'reason', label: '离职原因说明', type: 'textarea' }
     );
   }
-  const list: HrSection[] = [{ title: '离职信息', fields }];
+  const list: HrSection[] = [
+    { title: '离职信息', fields },
+    { title: '附件', fields: [{ key: 'attachments', label: '附件', type: 'attachment' }] }
+  ];
   if (doc?.handover.length) {
     list.push({
       title: '交接清单',
@@ -115,6 +120,8 @@ const drawerModel = computed<Record<string, any>>(() => {
     m[`${HANDOVER_KEY}${i}`] = c.done ? '1' : '0';
   });
   if (editable.value) return m;
+  // 只读态附件给名称列表，避免直渲 {name,url} JSON（入职页 R29 同口径）。
+  m.attachments = doc.attachments.map(a => a.name).join('、') || '—';
   doc.handover.forEach((c, i) => {
     m[`${HANDOVER_KEY}${i}`] = c.done ? '已完成' : '未完成';
   });
@@ -134,6 +141,7 @@ function onModelUpdate(v: Record<string, any>) {
   doc.lastWorkDate = v.lastWorkDate ?? '';
   doc.settlementDays = v.settlementDays ?? 0;
   doc.reason = v.reason ?? '';
+  doc.attachments = v.attachments ?? [];
 }
 
 function openDetail(row: HrOffboarding) {
@@ -166,7 +174,8 @@ function blankOffboarding(userId: string): HrOffboarding {
       { item: '账号权限回收', owner: 'IT', done: false },
       { item: '财务借款结清', owner: '财务', done: false }
     ],
-    settlementDays: 0
+    settlementDays: 0,
+    attachments: []
   };
 }
 
@@ -248,9 +257,51 @@ function onEffect() {
 async function updateHandover(idx: number, done: boolean) {
   const doc = current.value;
   if (!doc || !canCreate.value || doc.status !== 'approved') return;
-  const handover = doc.handover.map((x, i) => (i === idx ? { ...x, done } : x));
-  if (await backendWrite(hdb.offboardings, 'update', { ...doc, handover })) return;
+  // R39：路由前先乐观写真源——reloadDataset 会整数组替换 hdb.offboardings，若只改 payload 不改本地行，
+  // 面板回弹旧值，且下一次勾选以旧行构建 payload 会覆盖已确认项（丢失更新）。
   doc.handover[idx].done = done;
+  // 以最新 doc 快照构建 payload：请求在途期间的后续勾选不得改写已发出的内容。
+  const payload = { ...doc, handover: doc.handover.map(x => ({ ...x })) };
+  if (await backendWrite(hdb.offboardings, 'update', payload)) {
+    // R39：回填后旧行引用已脱离真源，按 id 重解析 current，面板与后续写都落在最新行上。
+    current.value = hdb.offboardings.find(o => o.id === doc.id) ?? null;
+  }
+}
+
+// 20261115-chenweihua：R41——草稿/驳回态清单结构可配置（添加/删除项）。与 updateHandover 同一写口径：
+// 乐观写真源 → payload 快照 → backendWrite/update → 回填后按 id 重解析 current（R39）。
+const newItem = ref('');
+const newOwner = ref('');
+
+async function writeHandover(handover: HrOffboarding['handover']) {
+  const doc = current.value;
+  // R31：写入口独立复核编辑权；仅草稿/驳回可改清单结构（approved 只确认 done，其余状态只读）。
+  if (!doc || !canCreate.value || !editable.value) return;
+  doc.handover = handover;
+  const payload = { ...doc, handover: handover.map(x => ({ ...x })) };
+  if (await backendWrite(hdb.offboardings, 'update', payload)) {
+    current.value = hdb.offboardings.find(o => o.id === doc.id) ?? null;
+  }
+}
+
+async function addHandoverItem() {
+  const doc = current.value;
+  if (!doc || !canCreate.value || !editable.value) return;
+  const item = newItem.value.trim();
+  const owner = newOwner.value.trim();
+  if (!item || !owner) {
+    pushToast('error', '请填写交接项与负责人');
+    return;
+  }
+  newItem.value = '';
+  newOwner.value = '';
+  await writeHandover([...doc.handover, { item, owner, done: false }]);
+}
+
+async function removeHandoverItem(idx: number) {
+  const doc = current.value;
+  if (!doc) return;
+  await writeHandover(doc.handover.filter((_, i) => i !== idx));
 }
 
 function renderProgress(r: HrOffboarding) {
@@ -268,7 +319,7 @@ const columns = [
   { key: 'status', title: '状态', width: 90, render: (r: any) => h(HrStatusTag, { status: r.status }) }
 ];
 
-defineExpose({ openDetail, doEffect, onCreate, updateHandover, setCreateUser });
+defineExpose({ openDetail, doEffect, onCreate, updateHandover, setCreateUser, addHandoverItem, removeHandoverItem });
 </script>
 
 <template>
@@ -295,15 +346,36 @@ defineExpose({ openDetail, doEffect, onCreate, updateHandover, setCreateUser });
     <NCard v-if="current" size="small" :title="`交接清单（${current.id}）`" class="hr-offboarding__handover">
       <NSpace vertical :size="8">
         <span class="hr-offboarding__progress">已完成 {{ handoverDone }}/{{ handoverTotal }} 项</span>
-        <NCheckbox
-          v-for="(x, i) in current.handover"
-          :key="x.item"
-          :checked="x.done"
-          :disabled="!handoverEditable"
-          @update:checked="(v: boolean) => updateHandover(i, v)"
-        >
-          {{ x.item }}（{{ x.owner }}）
-        </NCheckbox>
+        <!-- R41：清单可配置后项名可能重复，key 带索引防重复键告警 -->
+        <div v-for="(x, i) in current.handover" :key="`${x.item}_${i}`" class="hr-offboarding__item">
+          <NCheckbox
+            :checked="x.done"
+            :disabled="!handoverEditable"
+            @update:checked="(v: boolean) => updateHandover(i, v)"
+          >
+            {{ x.item }}（{{ x.owner }}）
+          </NCheckbox>
+          <NButton v-if="editable && canCreate" text size="small" type="error" @click="removeHandoverItem(i)">
+            删除
+          </NButton>
+        </div>
+        <NSpace v-if="editable && canCreate" align="center" :size="8">
+          <NInput
+            :value="newItem"
+            size="small"
+            placeholder="交接项"
+            class="hr-offboarding__add-input"
+            @update:value="(v: string) => (newItem = v)"
+          />
+          <NInput
+            :value="newOwner"
+            size="small"
+            placeholder="负责人"
+            class="hr-offboarding__add-input"
+            @update:value="(v: string) => (newOwner = v)"
+          />
+          <NButton size="small" type="primary" ghost @click="addHandoverItem">添加项</NButton>
+        </NSpace>
         <span v-if="handoverEditable && handoverDone < handoverTotal" class="hr-offboarding__hint">
           尚有 {{ handoverTotal - handoverDone }} 项未完成，全部完成后方可生效停用账号。
         </span>
@@ -343,6 +415,14 @@ defineExpose({ openDetail, doEffect, onCreate, updateHandover, setCreateUser });
 }
 .hr-offboarding__handover {
   margin-top: 10px;
+}
+.hr-offboarding__item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.hr-offboarding__add-input {
+  width: 160px;
 }
 .hr-offboarding__progress {
   font-size: 13px;
