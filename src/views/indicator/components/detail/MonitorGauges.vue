@@ -72,15 +72,16 @@ const yearOpt = computed(() =>
     <div class="im-gauges__row">
       <div class="im-gauges__cell">
         <h4 class="im-gauges__title">月度监控（{{ monthIdx + 1 }}月）</h4>
-        <ImChart :option="monthOpt" height="170px" />
+        <!-- 20261115-chenweihua：图表高度 170px 时圆环下方名称被裁切，加到 190px 完整显示 -->
+        <ImChart :option="monthOpt" height="190px" />
       </div>
       <div class="im-gauges__cell">
         <h4 class="im-gauges__title">季度监控</h4>
-        <ImChart :option="quarterOpt" height="170px" />
+        <ImChart :option="quarterOpt" height="190px" />
       </div>
       <div class="im-gauges__cell">
         <h4 class="im-gauges__title">年度完成（默认不预警）</h4>
-        <ImChart :option="yearOpt" height="170px" />
+        <ImChart :option="yearOpt" height="190px" />
       </div>
     </div>
   </NCard>

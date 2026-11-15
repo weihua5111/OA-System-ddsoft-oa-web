@@ -62,7 +62,8 @@ export function gaugeOption(input: GaugeInput): ECOption {
         min,
         max,
         radius: '96%',
-        center: ['50%', '72%'],
+        // 20261115-chenweihua：圆心由 72% 上移到 68%，给圆环下方的数值和名称留足高度，避免名称被裁切
+        center: ['50%', '68%'],
         axisLine: {
           lineStyle: {
             width: 14,
