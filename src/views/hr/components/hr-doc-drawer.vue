@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // 20261115-chenweihua：单据通用抽屉。编辑（草稿/驳回）+状态按钮+模拟审批标注+审批记录。
-// 依赖：demo/mode、共享组件 hr-form/hr-status-tag/hr-timeline。被依赖：全部 hr 单据页。
+// 依赖：demo/mode、demo/store(hdb 留痕只读)、共享组件 hr-form/hr-status-tag/hr-timeline。被依赖：全部 hr 单据页。
 import { computed, ref } from 'vue';
 import type { HrDocBase } from '@/types/api/hr/core';
 import { demoMode } from '../demo/mode';
+import { hdb } from '../demo/store';
 import HrForm from './hr-form.vue';
 import type { HrSection } from './hr-form.vue';
 import HrStatusTag from './hr-status-tag.vue';
@@ -25,15 +26,20 @@ const emit = defineEmits<{
 }>();
 
 const editable = computed(() => props.doc?.status === 'draft' || props.doc?.status === 'rejected');
+// 20261115-chenweihua：R28——审批时间线由 changeLogs 留痕只读构建，不再由当前 status 反推：
+// 驳回→重提→再通过的循环里，当前 status 会把历史动作错显（如把上次「审批通过」标成「驳回」），
+// 且 doc 快照只存最后一次审批；留痕逐条含 operator/时刻/意见，按时间正序完整回放。
 const approvalItems = computed(() => {
-  if (!props.doc?.approvedTime) return [];
-  return [
-    {
-      time: props.doc.approvedTime,
-      title: `${props.doc.approvedBy} ${props.doc.status === 'rejected' ? '驳回' : '审批通过'}`,
-      detail: props.doc.approvalComment
-    }
-  ];
+  const doc = props.doc;
+  if (!doc) return [];
+  return hdb.changeLogs
+    .filter(c => c.entityId === doc.id && c.field === 'status' && (c.after === 'approved' || c.after === 'rejected'))
+    .map(c => ({
+      time: c.time,
+      title: `${c.operator} ${c.after === 'rejected' ? '驳回' : '审批通过'}`,
+      detail: c.sourceDoc
+    }))
+    .sort((a, b) => a.time.localeCompare(b.time));
 });
 const formRef = ref<any>();
 // 20261115-chenweihua：doc 是 hdb 共享 reactive 行，审批意见按 R3 直接写回该行供 applyDocAction 读取；

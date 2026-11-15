@@ -85,7 +85,7 @@ export interface ChangeArgs {
 }
 // 20261115-chenweihua：R16——台账时刻须与用户时钟一致：toISOString 是 UTC，与本地（UTC+8）差 8 小时，
 // 故改用本地时间 getFullYear/getMonth+1/getDate/getHours/getMinutes/getSeconds 补零拼接。
-function localTimestamp(): string {
+export function localTimestamp(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

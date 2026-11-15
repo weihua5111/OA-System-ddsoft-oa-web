@@ -3,7 +3,7 @@
 import type { HrDocBase } from '@/types/api/hr/core';
 import { docTransition } from './logic';
 import { backendWrite } from './source';
-import { logChange, pushToast } from './store';
+import { localTimestamp, logChange, pushToast } from './store';
 
 export async function applyDocAction(
   rows: any[],
@@ -17,7 +17,8 @@ export async function applyDocAction(
   doc.status = next;
   if (action === 'approve' || action === 'reject') {
     doc.approvedBy = 'HR';
-    doc.approvedTime = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    // R16/R27：审批时间与台账同一本地时钟口径（toISOString 是 UTC，与本地差时区偏移）。
+    doc.approvedTime = localTimestamp();
     doc.approvalComment = comment;
   }
   logChange({
