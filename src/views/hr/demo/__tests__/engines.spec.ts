@@ -1,6 +1,7 @@
 // src/views/hr/demo/__tests__/engines.spec.ts
 // 20261115-chenweihua：列表/表单两引擎是后续 15 个 hr 页面的共享底座，这里锁死它们的对外契约：
-// 分页过滤、render 列、行点击与勾选互不串扰、必填留痕、新增行即时可见、日期本地日历日往返、附件 demo://。
+// 分页过滤、render 列、行点击与勾选互不串扰、必填留痕、新增行即时可见、日期本地日历日往返、附件 demo://、
+// 附件删除按 id 定位（R20）、rows 整体替换勾选复位同步父级（R21）。
 // 测试侧三处兜底（组件本体不背）：
 // 1) vitest 只挂 @vitejs/plugin-vue，没有 unplugin-vue-components，模板 N* 按名解析不到，
 //    故按 hr-sensitive.spec.ts 先例在测试注册真组件（R6 只禁组件本体手动 import）；
@@ -9,7 +10,7 @@
 // 3) HrForm 是受控组件（只 emit 不私改模型），测试必须接住 update:modelValue 回写 props，
 //    否则新增行不渲染，scrollIntoView/高亮断言无从谈起；attachTo body 是裁决 R4（document.querySelector 找新行）。
 import { h, nextTick } from 'vue';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import {
   NButton,
   NDataTable,
@@ -174,6 +175,20 @@ describe('HrCrudTable', () => {
     expect(wrapper.findAll('tbody tr').length).toBe(11);
     expect(wrapper.findAll('tbody tr')[0].text()).toContain('员工2');
   });
+
+  it('rows 整体替换重置勾选并同步父级 update:checked([])（审查 R21）', async () => {
+    const wrapper = mountTable();
+    await wrapper.find('tbody .n-data-table-td--selection .n-checkbox').trigger('click');
+    expect(wrapper.emitted('update:checked')![0][0]).toEqual(['r0']);
+    await wrapper.setProps({ rows: rows.map(r => ({ ...r })) });
+    const emitted = wrapper.emitted('update:checked')!;
+    expect(emitted[emitted.length - 1][0]).toEqual([]);
+    expect(wrapper.find('tbody .n-checkbox--checked').exists()).toBe(false);
+    // 勾选已空时再替换 rows 不应重复 emit（仅非空复位才同步）
+    const count = emitted.length;
+    await wrapper.setProps({ rows: [...rows] });
+    expect(wrapper.emitted('update:checked')!).toHaveLength(count);
+  });
 });
 
 describe('HrForm', () => {
@@ -233,6 +248,48 @@ describe('HrForm', () => {
     wrapper.findComponent({ name: 'Upload' }).vm.$emit('update:fileList', [{ name: '合同.pdf' }]);
     await nextTick();
     expect((wrapper.props('modelValue') as any).files).toEqual([{ name: '合同.pdf', url: 'demo://合同.pdf' }]);
+  });
+
+  it('附件删除走 NUpload 真实路径：删第二个保留第一个（审查 R20）', async () => {
+    // 真实 DOM 删除路径：UploadFile 的 remove 按钮 → handleRemove → doChange 按 file.id findIndex 定位。
+    // 旧实现 fileList 缺 id/status：id 全 undefined 时 findIndex 恒命中第 0 项（删第二实删第一），
+    // 且 status 缺失时 remove 按钮根本不渲染（showRemoveButton 只认 finished）。
+    const wrapper = mountForm(
+      {
+        name: 'x',
+        files: [
+          { name: '合同.pdf', url: 'demo://合同.pdf' },
+          { name: '简历.pdf', url: 'demo://简历.pdf' }
+        ]
+      },
+      extraSections
+    );
+    const list = wrapper.findComponent({ name: 'Upload' }).props('fileList') as any[];
+    expect(list.map(f => f.id)).toEqual(['demo://合同.pdf', 'demo://简历.pdf']);
+    expect(list.every(f => f.status === 'finished')).toBe(true);
+    const removeBtns = wrapper.findAll('.n-upload-file .n-upload-file-info__action button');
+    expect(removeBtns).toHaveLength(2);
+    await removeBtns[1].trigger('click');
+    // handleRemove 经 Promise.then 异步 doChange，须flush 微任务与回写渲染
+    await flushPromises();
+    expect((wrapper.props('modelValue') as any).files).toEqual([{ name: '合同.pdf', url: 'demo://合同.pdf' }]);
+  });
+
+  it('同名附件 fileList 映射 id 仍唯一且 status=finished（审查 R20）', () => {
+    const wrapper = mountForm(
+      {
+        name: 'x',
+        files: [
+          { name: '合同.pdf', url: 'demo://合同.pdf' },
+          { name: '合同.pdf', url: 'demo://合同.pdf' }
+        ]
+      },
+      extraSections
+    );
+    const list = wrapper.findComponent({ name: 'Upload' }).props('fileList') as any[];
+    expect(list).toHaveLength(2);
+    expect(new Set(list.map(f => f.id)).size).toBe(2);
+    expect(list.every(f => f.status === 'finished')).toBe(true);
   });
 
   it('补填必填后错误即时清除，validate 通过', async () => {

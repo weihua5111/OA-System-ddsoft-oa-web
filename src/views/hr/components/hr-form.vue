@@ -94,7 +94,21 @@ function onFiles(field: HrField, files: { name: string }[]) {
   );
 }
 function fileList(key: string) {
-  return (props.modelValue[key] ?? []).map((f: any) => ({ name: f.name, url: f.url }));
+  // 20261115-chenweihua：Naive 按 file.id 定位删除（doChange findIndex），id 全缺时删第二个实删第一个；
+  // status 须 finished 才渲染删除按钮（showRemoveButton 只认 finished）。模型仍只存 {name,url}，
+  // id 在此派生：用 url，重复时追加索引后缀保证唯一（审查 R20）。
+  const used = new Set<string>();
+  return (props.modelValue[key] ?? []).map((f: any, i: number) => {
+    const base = String(f.url ?? '');
+    let id = base;
+    let n = i;
+    while (used.has(id)) {
+      id = `${base}#${n}`;
+      n += 1;
+    }
+    used.add(id);
+    return { id, name: f.name, url: f.url, status: 'finished' as const };
+  });
 }
 function validate(): boolean {
   const errs: Record<string, string> = {};

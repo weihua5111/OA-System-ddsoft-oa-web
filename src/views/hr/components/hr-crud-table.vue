@@ -2,7 +2,8 @@
 // 20261115-chenweihua：HR 通用列表引擎。关键字过滤+分页+多选+空态固定高度（规范：空态不塌陷）。
 // 依赖：naive-ui（构建期自动按需导入）。被依赖：全部 hr 列表页。
 // 约束：不做服务端分页（演示态全量内存；后台态由 source 拉全量）；
-// 自定义列只走 Naive 标准 render（调用方传渲染函数），不造 slotName 私有约定。
+// 自定义列只走 Naive 标准 render（调用方传渲染函数），不造 slotName 私有约定；
+// rows 整体替换会重置勾选与页码（勾选非空时同步 emit update:checked([])，下游勿在替换后沿用旧勾选键）。
 import { computed, ref, useSlots, watch } from 'vue';
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
 
@@ -38,7 +39,12 @@ watch(
   () => props.rows,
   () => {
     page.value = 1;
-    checked.value = [];
+    // 20261115-chenweihua：rows 整体替换后旧勾选键可能已不存在，清空须同步父级，
+    // 否则父级持有幽灵勾选键（批量操作会命中已不存在的记录）（审查 R21）。
+    if (checked.value.length) {
+      checked.value = [];
+      emit('update:checked', []);
+    }
   }
 );
 // 20261115-chenweihua：过滤后总页数会变，停在旧页码会「有命中却空页」，故关键字一变即回第 1 页。
