@@ -239,6 +239,32 @@ describe('证照管理（TC-CORE-29）', () => {
     expect(hdb.certificates).toHaveLength(12);
     expect(hdb.certificates[0].id).toBe('CT1');
   });
+  it('撤销删除：hrAdmin 撤销恢复并留痕；toast 存续期降为 employee 点撤销不恢复（R42）', async () => {
+    const wrapper = await mountLoaded(Certificate);
+    const target = hdb.certificates[0];
+    await (wrapper.vm as any).removeCert(target);
+    await flushPromises();
+    await nextTick();
+    expect(hdb.certificates.some(c => c.id === target.id)).toBe(false);
+    // hrAdmin 撤销：恢复原位并补「撤销删除」留痕（记对象名）
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.certificates[0].id).toBe(target.id);
+    const log = hdb.changeLogs.find(
+      l => l.entity === 'certificate' && l.entityId === target.id && l.field === '撤销删除'
+    );
+    expect(log).toBeTruthy();
+    expect(log!.after).toContain(target.type);
+    // 再删一次，toast 存续期角色切为 employee：点撤销被闭包权限复核拦截，零恢复零留痕
+    await (wrapper.vm as any).removeCert(target);
+    await flushPromises();
+    await nextTick();
+    setDemoRole('employee');
+    await nextTick();
+    const undoLogs = hdb.changeLogs.filter(l => l.field === '撤销删除').length;
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.certificates.some(c => c.id === target.id)).toBe(false);
+    expect(hdb.changeLogs.filter(l => l.field === '撤销删除').length).toBe(undoLogs);
+  });
   it('employee 无证照写入口，直调保存/删除被拒，编辑弹窗兜底关闭（R31/R29）', async () => {
     await reloadHrData();
     setDemoRole('employee');

@@ -36,7 +36,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Blacklist from '@/views/hr/core/blacklist.vue';
 import Talent from '@/views/hr/core/talent.vue';
 import HrForm from '@/views/hr/components/hr-form.vue';
-import { blacklistHit } from '@/views/hr/demo/logic';
+import { blacklistHit, maskPhone } from '@/views/hr/demo/logic';
 import { reloadHrData } from '@/views/hr/demo/source';
 import { setDemoMode, setDemoRole } from '@/views/hr/demo/mode';
 import { hdb, localTimestamp, toasts } from '@/views/hr/demo/store';
@@ -221,6 +221,33 @@ describe('黑名单（TC-CORE-30 / TC-SEC-05）', () => {
     await wrapper.find('.hr-toast__undo').trigger('click');
     expect(hdb.blacklist).toHaveLength(1);
     expect(hdb.blacklist[0].id).toBe('BL1');
+  });
+  it('撤销删除：hrAdmin 撤销恢复并留痕（手机号掩码）；toast 存续期降为 employee 点撤销不恢复（R42）', async () => {
+    const wrapper = await mountLoaded(Blacklist);
+    const target = hdb.blacklist[0];
+    await (wrapper.vm as any).removeBlacklist(target);
+    await flushPromises();
+    await nextTick();
+    expect(hdb.blacklist).toHaveLength(0);
+    // hrAdmin 撤销：恢复并补「撤销删除」留痕，手机号掩码不进台账明文
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.blacklist[0].id).toBe(target.id);
+    const log = hdb.changeLogs.find(
+      l => l.entity === 'blacklist' && l.entityId === target.id && l.field === '撤销删除'
+    );
+    expect(log).toBeTruthy();
+    expect(log!.after).toContain(maskPhone(target.phone));
+    expect(log!.after).not.toContain(target.phone);
+    // 再删一次，toast 存续期角色切为 employee：点撤销被闭包权限复核拦截，零恢复零留痕
+    await (wrapper.vm as any).removeBlacklist(target);
+    await flushPromises();
+    await nextTick();
+    setDemoRole('employee');
+    await nextTick();
+    const undoLogs = hdb.changeLogs.filter(l => l.field === '撤销删除').length;
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.blacklist.some(b => b.id === target.id)).toBe(false);
+    expect(hdb.changeLogs.filter(l => l.field === '撤销删除').length).toBe(undoLogs);
   });
   it('employee 直调保存/删除被拒零写入，授权收回即关弹窗（R31/R29）', async () => {
     const wrapper = await mountLoaded(Blacklist);

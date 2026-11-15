@@ -48,9 +48,11 @@ function setComment(v: string) {
   const row = props.doc;
   if (row) row.approvalComment = v;
 }
-function submit() {
+// 20261115-chenweihua：R42——submit/resubmit 共用同一校验口径：editable 态（草稿/驳回）须先过
+// 必填校验才进单据流，堵住 rejected 单清空必填直接重新送审的绕过路径（T15 审查证实）。
+function emitValidated(action: 'submit' | 'resubmit') {
   if (editable.value && formRef.value && !formRef.value.validate()) return;
-  emit('action', 'submit', '');
+  emit('action', action, '');
 }
 </script>
 
@@ -91,29 +93,49 @@ function submit() {
         />
       </template>
       <template #footer>
-        <NSpace v-if="doc">
-          <NButton v-if="doc.status === 'draft'" type="primary" @click="submit">提交送审</NButton>
-          <NButton v-if="doc.status === 'rejected'" @click="emit('action', 'resubmit', '')">重新提交</NButton>
+        <!--
+          20261115-chenweihua：R42——footer 条件按钮加稳定唯一 key，且不再用 NSpace 承载：
+          本仓 naive-ui 2.45.3（vue-jsx-vapor 编译产物）Space 内部给每个包装 div 硬编码 key:1，
+          ≥2 个子节点更新即触发「Duplicate keys found during update: 1」，插槽侧加 key 无法消除；
+          改用等价 flex 容器（gap 与 Space medium 同值 8px 12px），key 仍按分支稳定唯一保留。
+        -->
+        <div v-if="doc" class="hr-doc__footer">
+          <NButton v-if="doc.status === 'draft'" key="submit" type="primary" @click="emitValidated('submit')">
+            提交送审
+          </NButton>
+          <NButton v-if="doc.status === 'rejected'" key="resubmit" @click="emitValidated('resubmit')">重新提交</NButton>
           <template v-if="doc.status === 'pending' && canApprove">
-            <NButton type="success" @click="emit('action', 'approve', doc.approvalComment)">模拟审批通过</NButton>
-            <NButton type="error" @click="emit('action', 'reject', doc.approvalComment)">模拟审批驳回</NButton>
+            <NButton key="approve-pass" type="success" @click="emit('action', 'approve', doc.approvalComment)">
+              模拟审批通过
+            </NButton>
+            <NButton key="approve-reject" type="error" @click="emit('action', 'reject', doc.approvalComment)">
+              模拟审批驳回
+            </NButton>
           </template>
-          <NButton v-if="doc.status === 'approved'" type="primary" @click="emit('effect')">
+          <NButton v-if="doc.status === 'approved'" key="effect" type="primary" @click="emit('effect')">
             {{ effectLabel ?? '生效' }}
           </NButton>
           <NButton
             v-if="['draft', 'pending', 'approved', 'rejected'].includes(doc.status)"
+            key="cancel"
             @click="emit('action', 'cancel', '')"
           >
             撤销
           </NButton>
-        </NSpace>
+        </div>
       </template>
     </NDrawerContent>
   </NDrawer>
 </template>
 
 <style scoped>
+.hr-doc__footer {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
 .hr-doc__field {
   display: flex;
   gap: 10px;

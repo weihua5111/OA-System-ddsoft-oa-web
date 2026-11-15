@@ -192,7 +192,18 @@ async function removeCert(row: HrCertificate) {
     after: ''
   });
   pushToast('success', `已删除证照 ${removed.type}`, () => {
-    hdb.certificates.splice(idx, 0, removed);
+    // 20261115-chenweihua：R42——撤销也是写入口：toast 存续期角色切换后点击须复核编辑权（R31 同口径）；
+    // 插入点按当前列表状态定位（原 idx 越界则尾插），恢复补「撤销删除」留痕。
+    if (!hrCan(HR_PERMS.CERT_EDIT)) return;
+    hdb.certificates.splice(Math.min(idx, hdb.certificates.length), 0, removed);
+    logChange({
+      entity: 'certificate',
+      entityId: removed.id,
+      entityName: `${empName(removed.userId)}-${removed.type}`,
+      field: '撤销删除',
+      before: '',
+      after: `${empName(removed.userId)}-${removed.type}`
+    });
   });
 }
 

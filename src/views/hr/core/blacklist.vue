@@ -142,7 +142,19 @@ async function removeBlacklist(row: HrBlacklist) {
     after: ''
   });
   pushToast('success', `已移出黑名单 ${removed.name}`, () => {
-    hdb.blacklist.splice(idx, 0, removed);
+    // 20261115-chenweihua：R42——撤销也是写入口：toast 存续期角色切换后点击须复核 BLACKLIST_VIEW
+    // （与本页写守卫同口径）；插入点按当前列表状态定位（原 idx 越界则尾插），恢复补「撤销删除」留痕，
+    // 手机号一律掩码，敏感明文不进变更台账。
+    if (!hrCan(HR_PERMS.BLACKLIST_VIEW)) return;
+    hdb.blacklist.splice(Math.min(idx, hdb.blacklist.length), 0, removed);
+    logChange({
+      entity: 'blacklist',
+      entityId: removed.id,
+      entityName: removed.name,
+      field: '撤销删除',
+      before: '',
+      after: `${removed.name}/${maskPhone(removed.phone)}`
+    });
   });
 }
 

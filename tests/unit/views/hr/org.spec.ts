@@ -35,7 +35,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Org from '@/views/hr/core/org.vue';
 import JobLevel from '@/views/hr/core/job-level.vue';
 import HrCrudTable from '@/views/hr/components/hr-crud-table.vue';
-import { hdb } from '@/views/hr/demo/store';
+import { hdb, toasts } from '@/views/hr/demo/store';
 import { reloadHrData } from '@/views/hr/demo/source';
 import { setDemoMode, setDemoRole } from '@/views/hr/demo/mode';
 
@@ -350,5 +350,47 @@ describe('岗位职级', () => {
     expect(wrapper.text()).toContain('已删除职级');
     await wrapper.find('.hr-toast__undo').trigger('click');
     expect(hdb.levels.some(l => l.id === added.id)).toBe(true);
+  });
+  it('职级撤销删除：hrAdmin 撤销恢复并留痕；toast 存续期降为 employee 点撤销不恢复（R42）', async () => {
+    await reloadHrData();
+    toasts.value = [];
+    const wrapper = mountPage(JobLevel);
+    await nextTick();
+    const vm = wrapper.vm as any;
+    // 种子职级均被引用，先新建一个未引用职级再走删除确认流程
+    vm.openCreate();
+    await flushPromises();
+    vm.editing = { code: 'P6', name: '专业P6', sequence: '专业', salaryMin: null, salaryMax: null };
+    await nextTick();
+    await vm.saveLevel();
+    await flushPromises();
+    const added = hdb.levels.find(l => l.code === 'P6')!;
+    const removeViaDialog = async () => {
+      vm.removeLevel(added);
+      await flushPromises();
+      const confirms = Array.from(document.querySelectorAll('.n-dialog button')).filter(
+        b => b.textContent?.trim() === '删除'
+      );
+      expect(confirms.length).toBeGreaterThan(0);
+      (confirms[confirms.length - 1] as HTMLButtonElement).click();
+      await flushPromises();
+      await nextTick();
+    };
+    await removeViaDialog();
+    expect(hdb.levels.some(l => l.id === added.id)).toBe(false);
+    // hrAdmin 撤销：恢复并补「撤销删除」留痕（记对象名）
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.levels.some(l => l.id === added.id)).toBe(true);
+    const log = hdb.changeLogs.find(l => l.entity === 'jobLevel' && l.entityId === added.id && l.field === '撤销删除');
+    expect(log).toBeTruthy();
+    expect(log!.after).toContain('专业P6');
+    // 再删一次，toast 存续期角色切为 employee：点撤销被闭包权限复核拦截，零恢复零留痕
+    await removeViaDialog();
+    setDemoRole('employee');
+    await nextTick();
+    const undoLogs = hdb.changeLogs.filter(l => l.field === '撤销删除').length;
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.levels.some(l => l.id === added.id)).toBe(false);
+    expect(hdb.changeLogs.filter(l => l.field === '撤销删除').length).toBe(undoLogs);
   });
 });

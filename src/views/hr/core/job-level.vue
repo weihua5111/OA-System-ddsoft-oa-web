@@ -141,7 +141,18 @@ function removeLevel(row: any) {
         after: ''
       });
       pushToast('success', `已删除职级 ${removed.name}`, () => {
-        hdb.levels.splice(idx, 0, removed);
+        // 20261115-chenweihua：R42——撤销也是写入口：toast 存续期角色切换后点击须复核 ORG_EDIT
+        // （与本页删除按钮同口径）；插入点按当前列表状态定位（原 idx 越界则尾插），恢复补「撤销删除」留痕。
+        if (!hrCan(HR_PERMS.ORG_EDIT)) return;
+        hdb.levels.splice(Math.min(idx, hdb.levels.length), 0, removed);
+        logChange({
+          entity: 'jobLevel',
+          entityId: removed.id,
+          entityName: removed.name,
+          field: '撤销删除',
+          before: '',
+          after: removed.name
+        });
       });
     }
   });
