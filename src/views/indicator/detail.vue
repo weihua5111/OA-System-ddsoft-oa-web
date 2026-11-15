@@ -30,7 +30,6 @@ import DetailAnalysis from '@/views/indicator/components/detail/DetailAnalysis.v
 import DetailStats from '@/views/indicator/components/detail/DetailStats.vue';
 import DetailTrend from '@/views/indicator/components/detail/DetailTrend.vue';
 import DiagnosisCard from '@/views/indicator/components/detail/DiagnosisCard.vue';
-import HintModal from '@/views/indicator/components/detail/HintModal.vue';
 import MonitorGauges from '@/views/indicator/components/detail/MonitorGauges.vue';
 import RelatedPanel from '@/views/indicator/components/detail/RelatedPanel.vue';
 import RootCausePanel from '@/views/indicator/components/detail/RootCausePanel.vue';
@@ -68,7 +67,6 @@ const anomalies = ref<import('@/types/api/indicator').AnomalyPoint[]>([]);
 const drillUnit = ref(store.unitId);
 const monthIdx = ref(9);
 const detailMode = ref(false);
-const showHint = ref(false);
 /* DS.hintOf 读的是普通对象、不具响应式，这里镜像一份供界面求值 */
 const savedHint = ref('');
 
@@ -229,14 +227,6 @@ function refreshHint() {
   savedHint.value = DS.hintOf(id.value);
 }
 
-function openHint() {
-  showHint.value = true;
-}
-
-function onHintSaved() {
-  refreshHint();
-}
-
 function openIndicator(target: string) {
   router.push(`/indicator/detail/${target}`);
 }
@@ -353,7 +343,6 @@ watch(
           <span class="im-detail__hint-text">{{ hintText }}</span>
           <ImFreshnessTag :updated-at="ind.dataUpdatedAt" :cycle="ind.cycle" />
           <NTag v-if="edited" size="small" type="warning" :bordered="false">已手工编辑</NTag>
-          <NButton text type="primary" size="small" @click="openHint">编辑</NButton>
         </div>
       </NAlert>
 
@@ -477,14 +466,6 @@ watch(
       text="未找到该指标"
       hint="请从指标监测列表重新进入，或确认指标是否已被停用"
       class="im-detail__empty"
-    />
-
-    <HintModal
-      :show="showHint"
-      :indicator-id="id"
-      :initial-text="hintText"
-      @update:show="showHint = $event"
-      @saved="onHintSaved"
     />
   </ImPage>
 </template>
