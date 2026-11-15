@@ -9,6 +9,7 @@
  */
 import { computed } from 'vue';
 import type { DiagnosisCard as Diagnosis } from '@/types/api/indicator';
+import ImNoteTip from '@/views/indicator/components/ImNoteTip.vue';
 import ImState from '@/views/indicator/components/ImState.vue';
 import { LAMP_META } from '@/views/indicator/constants';
 
@@ -23,12 +24,13 @@ const severity = computed(() => {
 <template>
   <NCard size="small" :bordered="false" class="im-diag">
     <template #header>
+      <!-- 20261116-chenweihua：规则说明改为感叹号提示，鼠标悬浮才展示，避免长文案挤占标题行 -->
       <div class="im-diag__head">
         <span class="im-diag__title">智能诊断</span>
         <NTag size="small" :bordered="false" :style="{ color: severity.color, borderColor: severity.color }">
           {{ severity.label }}
         </NTag>
-        <span class="im-diag__note">规则透明：结论由偏离幅度、同比、连续期数与贡献分解拼装，可逐条核对</span>
+        <ImNoteTip text="规则透明：结论由偏离幅度、同比、连续期数与贡献分解拼装，可逐条核对" />
       </div>
     </template>
 
@@ -61,20 +63,13 @@ const severity = computed(() => {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 
 .im-diag__title {
   font-size: 14px;
   font-weight: 600;
-}
-
-.im-diag__note {
-  flex: 1 1 auto;
-  margin: 0;
-  font-size: 11px;
-  color: rgb(var(--base-text-color) / 0.45);
 }
 
 .im-diag__summary {
