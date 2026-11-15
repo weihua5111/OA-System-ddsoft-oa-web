@@ -82,11 +82,16 @@ function markHandled(id: string): void {
     handlingIds.add(id);
     // 后台态以 update 单请求代理。R44：backendWrite 成功会触发 reloadDataset 用后台原始行
     // 整体替换 hdb.reminders，原始行可能陈旧（handled 未回填）或重复，直接展示即绕过合并去重；
-    // 故写路由返回 true 后必须重投影——先把本次人工事实落回回填后的当前行，再 refreshReminders
+    // 故回填成功后必须重投影——先把本次人工事实落回回填后的当前行，再 refreshReminders
     // 现算 + 按 id 合并 handled 去重，保证列表始终是合并投影而非后台原始行。
+    // 复审：backendWrite 返回 true 仅表示已走后台路由，不代表成功（source.ts 存量契约——
+    // hrUpdate 失败被 catch 吞错仍返回 true），if (!ok) 永不生效；成功回填必整体替换数组
+    // （source.ts:58），故以回填数组身份判定成功：数组未变（写失败/映射缺失/seq 守卫跳过）
+    // 则不落 handled，行保持待处理、按钮仍在可重试，杜绝写失败后本地静默置位。
+    const before = hdb.reminders;
     backendWrite(hdb.reminders, 'update', { ...row, handled: true })
-      .then(ok => {
-        if (!ok) return;
+      .then(() => {
+        if (hdb.reminders === before) return;
         const current = hdb.reminders.find(r => r.id === id);
         if (current) current.handled = true;
         refreshReminders();

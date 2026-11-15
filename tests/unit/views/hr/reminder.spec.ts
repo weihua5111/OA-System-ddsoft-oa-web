@@ -4,6 +4,8 @@
 // （T14 承接 FR-CORE-23/27）、写入口 R31 权限复核。
 // R44：后台态 markHandled 写成功后重投影——reloadDataset 回填的后台原始行（陈旧/重复 id）
 // 不得绕过合并去重，handled 人工事实保留，in-flight 连点只发一次 update。
+// 复审：backendWrite 吞错仍返 true（存量契约）——写失败以回填数组身份判定，
+// 行保持待处理、按钮仍在、可重试，不得本地静默置 handled。
 // R45：用例密闭化——beforeEach 统一 setDemoMode(true)+reloadHrData() 消除顺序耦合（-t 单跑可过）；
 // 生日/+31 合同边界按本地 today 重锚，脱离 seed.ts SEED_TODAY 的 UTC 锚（不改种子层）。
 // 测试侧兜底（组件本体不背，roster.spec.ts 先例）：
@@ -204,6 +206,37 @@ describe('提醒中心（TC-CORE-18/25/31）', () => {
     expect(hdb.reminders.filter(r => r.id === target.id)).toHaveLength(1);
     expect(hdb.reminders.find(r => r.id === target.id)?.handled).toBe(true);
     expect(hdb.reminders.some(r => r.id === stale.id)).toBe(false);
+    setDemoMode(true);
+  });
+  it('后台态 markHandled 写失败不静默置位：行保持待处理、按钮仍在、可重试（复审）', async () => {
+    const wrapper = mountReminder();
+    await nextTick();
+    await nextTick();
+    const target = hdb.reminders.find(r => !r.handled)!;
+    expect(target).toBeTruthy();
+    // 切后台态但不重载源数组：employees/contracts/certificates 仍为种子（同 R44 用例口径）。
+    setDemoMode(false);
+    authMock.allow = true;
+    vi.mocked(hrUpdate).mockClear();
+    // source.ts 存量契约：hrUpdate reject 被 backendWrite catch 吞错仍返回 true，
+    // 失败只能以「回填数组未被整体替换」判定。Once 限定本次调用，防实现泄漏到其他用例（R45）。
+    const before = hdb.reminders;
+    vi.mocked(hrUpdate).mockRejectedValueOnce(new Error('backend 500'));
+    (wrapper.vm as any).markHandled(target.id);
+    await flushPromises();
+    expect(hrUpdate).toHaveBeenCalledTimes(1);
+    // 写失败：数组未整体替换 → 不本地置位，行保持待处理。
+    expect(hdb.reminders).toBe(before);
+    expect(hdb.reminders.find(r => r.id === target.id)?.handled).toBe(false);
+    await nextTick();
+    // 按钮未因静默置位消失，行仍可重试。
+    expect(wrapper.findAll('button').some(b => b.text() === '标记已处理')).toBe(true);
+    vi.mocked(hrUpdate).mockRejectedValueOnce(new Error('backend 500'));
+    (wrapper.vm as any).markHandled(target.id);
+    await flushPromises();
+    // in-flight 守卫已随 finally 释放：重试再次发请求，hrUpdate 调用次数随重试增加。
+    expect(hrUpdate).toHaveBeenCalledTimes(2);
+    expect(hdb.reminders.find(r => r.id === target.id)?.handled).toBe(false);
     setDemoMode(true);
   });
 });
