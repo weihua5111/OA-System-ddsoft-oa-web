@@ -57,7 +57,18 @@ const yearOpt = computed(() =>
 </script>
 
 <template>
-  <NCard size="small" :bordered="false" title="监控预警" class="im-gauges">
+  <NCard size="small" :bordered="false" class="im-gauges">
+    <!-- 20261115-chenweihua：灯位图例与规则移到卡片头部，和「监控预警」标题同一行 -->
+    <template #header>
+      <div class="im-gauges__head">
+        <span class="im-gauges__heading">监控预警</span>
+        <div class="im-gauges__legend">
+          <ImLamp v-for="k in LEGEND" :key="k" :level="k" />
+          <span class="im-gauges__rule">规则：{{ ruleName }}</span>
+        </div>
+      </div>
+    </template>
+
     <div class="im-gauges__row">
       <div class="im-gauges__cell">
         <h4 class="im-gauges__title">月度监控（{{ monthIdx + 1 }}月）</h4>
@@ -72,16 +83,24 @@ const yearOpt = computed(() =>
         <ImChart :option="yearOpt" height="170px" />
       </div>
     </div>
-    <div class="im-gauges__legend">
-      <ImLamp v-for="k in LEGEND" :key="k" :level="k" />
-      <span class="im-gauges__rule">规则：{{ ruleName }}</span>
-    </div>
   </NCard>
 </template>
 
 <style scoped>
 .im-gauges {
   height: 100%;
+}
+
+.im-gauges__head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.im-gauges__heading {
+  flex: none;
 }
 
 .im-gauges__row {
@@ -106,12 +125,14 @@ const yearOpt = computed(() =>
 
 .im-gauges__legend {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
+  min-width: 0;
   font-size: 12px;
+  font-weight: 400;
   color: rgb(var(--base-text-color) / 0.65);
 }
 

@@ -88,7 +88,18 @@ function setBoard(key: string) {
 </script>
 
 <template>
-  <NCard size="small" :bordered="false" title="单位分析" class="im-unit">
+  <NCard size="small" :bordered="false" class="im-unit">
+    <!-- 20261115-chenweihua：口径与操作说明移到卡片头部，和「单位分析」标题同一行 -->
+    <template #header>
+      <div class="im-unit__head">
+        <span class="im-unit__heading">单位分析</span>
+        <p class="im-unit__note">
+          {{ kind === 'rate' ? '率指标取同比增量（百分点）' : '量指标取累计同比（%）' }} · 点击单位行穿透下级 ·
+          板块为样例权重拆分
+        </p>
+      </div>
+    </template>
+
     <NTabs :value="board" type="line" size="small" @update:value="setBoard">
       <NTabPane v-for="b in boards" :key="b" :name="b" :tab="b">
         <NDataTable :columns="columns" :data="units" :bordered="false" size="small" :max-height="260" :scroll-x="760">
@@ -98,10 +109,6 @@ function setBoard(key: string) {
         </NDataTable>
       </NTabPane>
     </NTabs>
-    <p class="im-unit__note">
-      {{ kind === 'rate' ? '率指标取同比增量（百分点）' : '量指标取累计同比（%）' }} · 点击单位行穿透下级 ·
-      板块为样例权重拆分
-    </p>
   </NCard>
 </template>
 
@@ -110,9 +117,24 @@ function setBoard(key: string) {
   height: 100%;
 }
 
+.im-unit__head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.im-unit__heading {
+  flex: none;
+}
+
 .im-unit__note {
-  margin: 8px 0 0;
-  font-size: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
   color: rgb(var(--base-text-color) / 0.55);
 }
 

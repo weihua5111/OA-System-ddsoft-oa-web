@@ -35,7 +35,7 @@ const display = computed(() => (typeof props.value === 'number' ? fmtNum(props.v
       <div class="im-stat__body">
         <div class="im-stat__label">{{ label }}</div>
         <div class="im-stat__value" :style="color ? { color } : undefined">
-          {{ display }}
+          <slot name="value">{{ display }}</slot>
           <small v-if="unit">{{ unit }}</small>
         </div>
         <div v-if="$slots.extra || extra" class="im-stat__extra">

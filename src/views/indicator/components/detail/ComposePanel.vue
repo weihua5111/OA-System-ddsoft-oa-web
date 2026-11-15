@@ -30,7 +30,15 @@ const legend = computed(() =>
 </script>
 
 <template>
-  <NCard size="small" :bordered="false" title="组成分析" class="im-compose">
+  <NCard size="small" :bordered="false" class="im-compose">
+    <!-- 20261115-chenweihua：口径说明移到卡片头部，和「组成分析」标题同一行 -->
+    <template #header>
+      <div class="im-compose__head">
+        <span class="im-compose__heading">组成分析</span>
+        <p class="im-compose__note">{{ compose.note }}</p>
+      </div>
+    </template>
+
     <ImDonutLegend
       :segments="segments"
       :legend="legend"
@@ -38,7 +46,6 @@ const legend = computed(() =>
       center-sub="构成"
       size="150px"
     />
-    <p class="im-compose__note">{{ compose.note }}</p>
   </NCard>
 </template>
 
@@ -47,10 +54,24 @@ const legend = computed(() =>
   height: 100%;
 }
 
+.im-compose__head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.im-compose__heading {
+  flex: none;
+}
+
 .im-compose__note {
-  margin: 10px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
   color: rgb(var(--base-text-color) / 0.55);
 }
 </style>

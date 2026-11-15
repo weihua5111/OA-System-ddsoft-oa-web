@@ -262,13 +262,42 @@ watch(
 
         <NCard size="small" :bordered="false">
           <template #header>
-            <div class="im-detail__title">
-              <span class="im-detail__name">{{ ind.name }}</span>
-              <ImLamp :level="level" />
-              <NTag size="small" type="info" :bordered="false">{{ ind.unit }}</NTag>
-              <NTag size="small" :bordered="false">{{ ind.cycle }}指标</NTag>
-              <NTag size="small" :bordered="false">{{ ind.source }}</NTag>
-              <NTag size="small" :bordered="false">{{ ind.dept }}</NTag>
+            <div class="im-detail__head">
+              <div class="im-detail__title">
+                <span class="im-detail__name">{{ ind.name }}</span>
+                <ImLamp :level="level" />
+                <NTag size="small" type="info" :bordered="false">{{ ind.unit }}</NTag>
+                <NTag size="small" :bordered="false">{{ ind.cycle }}指标</NTag>
+                <NTag size="small" :bordered="false">{{ ind.source }}</NTag>
+                <NTag size="small" :bordered="false">{{ ind.dept }}</NTag>
+              </div>
+              <!-- 20261115-chenweihua：单位/统计时间/上期下期移到标题行，紧跟在标题与标签右侧 -->
+              <div class="im-detail__controls">
+                <NButton size="small" @click="goBack">← 返回</NButton>
+                <span class="im-detail__label">单位</span>
+                <NSelect
+                  :value="drillUnit"
+                  :options="unitOptions"
+                  size="small"
+                  class="im-detail__unit"
+                  @update:value="setUnit"
+                />
+                <span class="im-detail__label">统计时间</span>
+                <NDatePicker
+                  :value="monthValue"
+                  type="month"
+                  size="small"
+                  :is-date-disabled="disabledMonth"
+                  class="im-detail__month"
+                  @update:value="setMonth"
+                />
+                <NButton size="small" :disabled="monthIdx === 0" @click="shiftMonth(-1)">上期</NButton>
+                <NButton size="small" :disabled="monthIdx === 9" @click="shiftMonth(1)">下期</NButton>
+                <template v-if="drillUnit !== 'HQ'">
+                  <span class="im-detail__drill">穿透：{{ drillOrg?.name ?? drillUnit }}</span>
+                  <NButton text type="primary" size="small" @click="drillUp">返回上级</NButton>
+                </template>
+              </div>
             </div>
           </template>
           <template #header-extra>
@@ -291,33 +320,6 @@ watch(
             <span>口径：默认口径</span>
             <NDivider vertical />
             <span>统计时间 {{ monthLabel }}</span>
-          </div>
-
-          <div class="im-detail__controls">
-            <NButton size="small" @click="goBack">← 返回</NButton>
-            <span class="im-detail__label">单位</span>
-            <NSelect
-              :value="drillUnit"
-              :options="unitOptions"
-              size="small"
-              class="im-detail__unit"
-              @update:value="setUnit"
-            />
-            <span class="im-detail__label">统计时间</span>
-            <NDatePicker
-              :value="monthValue"
-              type="month"
-              size="small"
-              :is-date-disabled="disabledMonth"
-              class="im-detail__month"
-              @update:value="setMonth"
-            />
-            <NButton size="small" :disabled="monthIdx === 0" @click="shiftMonth(-1)">上期</NButton>
-            <NButton size="small" :disabled="monthIdx === 9" @click="shiftMonth(1)">下期</NButton>
-            <template v-if="drillUnit !== 'HQ'">
-              <span class="im-detail__drill">穿透：{{ drillOrg?.name ?? drillUnit }}</span>
-              <NButton text type="primary" size="small" @click="drillUp">返回上级</NButton>
-            </template>
           </div>
 
           <DetailStats
@@ -405,6 +407,16 @@ watch(
   line-height: 1.7;
 }
 
+/* 20261115-chenweihua：标题与操作控件同处卡片头部，空间不足时整块换行，不压缩控件宽度 */
+.im-detail__head {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+}
+
 .im-detail__title {
   display: flex;
   flex-direction: row;
@@ -446,7 +458,6 @@ watch(
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
 }
 
 .im-detail__label {
@@ -455,11 +466,11 @@ watch(
 }
 
 .im-detail__unit {
-  width: 160px;
+  width: 140px;
 }
 
 .im-detail__month {
-  width: 140px;
+  width: 120px;
 }
 
 .im-detail__drill {

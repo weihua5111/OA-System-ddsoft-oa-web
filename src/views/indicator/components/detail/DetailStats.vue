@@ -1,11 +1,21 @@
 <script setup lang="ts">
 /**
  * 指标在线动态监测 — 单指标页指标条（FR-IND-03 七项派生值）
- * 依赖：../ImYoy.vue、../../utils
+ * 依赖：../ImStat.vue、../ImYoy.vue、@vicons/ionicons5、../../utils
  * 被依赖：detail.vue
  */
 import { computed } from 'vue';
+import {
+  CalendarOutline,
+  FlagOutline,
+  PieChartOutline,
+  RepeatOutline,
+  StatsChartOutline,
+  TrendingUpOutline,
+  TrophyOutline
+} from '@vicons/ionicons5';
 import type { IndicatorRow } from '@/types/api/indicator';
+import ImStat from '@/views/indicator/components/ImStat.vue';
 import ImYoy from '@/views/indicator/components/ImYoy.vue';
 import { LAMP_META } from '../../constants';
 import { fmtNum, fmtSigned } from '../../utils';
@@ -30,59 +40,72 @@ const rateColor = computed(() => {
 </script>
 
 <template>
+  <!-- 20261115-chenweihua：七项派生值改用首页统计卡的图标+彩色数值样式 -->
   <div class="im-dstats">
-    <div class="im-dstats__cell">
-      <NStatistic label="本年累计完成值" :value="fmtNum(d.cum, ind.precision)" tabular-nums>
-        <template #suffix>
-          <span class="im-dstats__unit">{{ ind.unit }}</span>
-        </template>
-      </NStatistic>
-    </div>
+    <ImStat
+      label="本年累计完成值"
+      :value="fmtNum(d.cum, ind.precision)"
+      :unit="ind.unit"
+      :icon="StatsChartOutline"
+      color="#0088fe"
+      bg="#e6f7ff"
+    />
 
-    <div class="im-dstats__cell">
-      <NStatistic :label="`本期完成值（${monthIdx + 1}月）`" :value="fmtNum(curVal, ind.precision)" tabular-nums />
-      <div class="im-dstats__sub">月度</div>
-    </div>
+    <ImStat
+      :label="`本期完成值（${monthIdx + 1}月）`"
+      :value="fmtNum(curVal, ind.precision)"
+      extra="月度"
+      :icon="CalendarOutline"
+      color="#00a744"
+      bg="#f6ffed"
+    />
 
-    <div class="im-dstats__cell">
-      <NStatistic label="月度计划" :value="fmtNum(monthPlan, ind.precision)" tabular-nums />
-      <div class="im-dstats__sub">偏差 {{ fmtSigned(monthDev, 1) }}</div>
-    </div>
+    <ImStat
+      label="月度计划"
+      :value="fmtNum(monthPlan, ind.precision)"
+      :extra="`偏差 ${fmtSigned(monthDev, 1)}`"
+      :icon="FlagOutline"
+      color="#fa8c16"
+      bg="#fff7e6"
+    />
 
-    <div class="im-dstats__cell">
-      <NStatistic label="同比">
+    <ImStat label="同比" :icon="TrendingUpOutline" color="#13c2c2" bg="#e6fffb">
+      <template #value>
         <ImYoy :value="d.yoy" :dir="ind.dir" :suffix="pp" />
-      </NStatistic>
-      <div class="im-dstats__sub">
+      </template>
+      <template #extra>
         增量
         <ImYoy :value="d.yoyDelta" :dir="ind.dir" :suffix="deltaUnit" />
-      </div>
-    </div>
+      </template>
+    </ImStat>
 
-    <div class="im-dstats__cell">
-      <NStatistic label="环比">
+    <ImStat label="环比" :icon="RepeatOutline" color="#722ed1" bg="#f9f0ff">
+      <template #value>
         <ImYoy :value="d.mom" :dir="ind.dir" suffix="%" />
-      </NStatistic>
-      <div class="im-dstats__sub">
+      </template>
+      <template #extra>
         增量
         <ImYoy :value="d.momDelta" :dir="ind.dir" :suffix="ind.unit" />
-      </div>
-    </div>
+      </template>
+    </ImStat>
 
-    <div class="im-dstats__cell">
-      <NStatistic label="年度计划" :value="fmtNum(ind.target, ind.precision)" tabular-nums>
-        <template #suffix>
-          <span class="im-dstats__unit">{{ ind.unit }}</span>
-        </template>
-      </NStatistic>
-    </div>
+    <ImStat
+      label="年度计划"
+      :value="fmtNum(ind.target, ind.precision)"
+      :unit="ind.unit"
+      :icon="TrophyOutline"
+      color="#2f54eb"
+      bg="#f0f5ff"
+    />
 
-    <div class="im-dstats__cell">
-      <NStatistic label="年度完成率">
-        <span class="im-dstats__rate" :style="{ color: rateColor }">{{ fmtNum(d.yearRate, 1) }}%</span>
-      </NStatistic>
-      <div class="im-dstats__sub">累计 / 年度计划</div>
-    </div>
+    <ImStat
+      label="年度完成率"
+      :value="`${fmtNum(d.yearRate, 1)}%`"
+      extra="累计 / 年度计划"
+      :icon="PieChartOutline"
+      :color="rateColor"
+      bg="#fff0f6"
+    />
   </div>
 </template>
 
@@ -90,55 +113,30 @@ const rateColor = computed(() => {
 .im-dstats {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0;
+  gap: 10px;
   margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgb(var(--base-text-color) / 0.09);
 }
 
-.im-dstats__cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 14px;
-  border-left: 1px solid rgb(var(--base-text-color) / 0.09);
+/* 7 列比首页 6 列更窄，图标与字号略收紧，避免指标名换行 */
+.im-dstats :deep(.im-stat__icon) {
+  width: 34px;
+  height: 34px;
 }
 
-.im-dstats__cell:first-child {
-  padding-left: 0;
-  border-left: none;
-}
-
-.im-dstats__unit {
-  margin-left: 4px;
+.im-dstats :deep(.im-stat__label) {
+  overflow: hidden;
   font-size: 12px;
-  color: rgb(var(--base-text-color) / 0.55);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.im-dstats__sub {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: rgb(var(--base-text-color) / 0.55);
-}
-
-.im-dstats__rate {
-  font-size: 24px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+.im-dstats :deep(.im-stat__extra) {
+  font-size: 10px;
 }
 
 @media (width <= 1400px) {
   .im-dstats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: 12px;
-  }
-
-  .im-dstats__cell:nth-child(4n + 1) {
-    padding-left: 0;
-    border-left: none;
   }
 }
 </style>

@@ -253,6 +253,13 @@ function go(route: string) {
 
 .im-home__todo {
   cursor: pointer;
+  /* 20261115-chenweihua：待办卡默认就带主色描边，悬停时加深，不依赖鼠标经过才出现边框 */
+  border: 1px solid rgb(var(--primary-color) / 0.25);
+  transition: border-color 0.2s;
+}
+
+.im-home__todo:hover {
+  border-color: rgb(var(--primary-color) / 0.45);
 }
 
 .im-home__row {
