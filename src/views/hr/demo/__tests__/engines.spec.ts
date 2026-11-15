@@ -1,7 +1,7 @@
 // src/views/hr/demo/__tests__/engines.spec.ts
 // 20261115-chenweihua：列表/表单两引擎是后续 15 个 hr 页面的共享底座，这里锁死它们的对外契约：
 // 分页过滤、render 列、行点击与勾选互不串扰、必填留痕、新增行即时可见、日期本地日历日往返、附件 demo://、
-// 附件删除按 id 定位（R20）、rows 整体替换勾选复位同步父级（R21）。
+// 附件删除按 id 定位（R20）、rows 整体替换勾选复位同步父级（R21）、expose filtered 供页面同口径消费（R23）。
 // 测试侧三处兜底（组件本体不背）：
 // 1) vitest 只挂 @vitejs/plugin-vue，没有 unplugin-vue-components，模板 N* 按名解析不到，
 //    故按 hr-sensitive.spec.ts 先例在测试注册真组件（R6 只禁组件本体手动 import）；
@@ -188,6 +188,21 @@ describe('HrCrudTable', () => {
     const count = emitted.length;
     await wrapper.setProps({ rows: [...rows] });
     expect(wrapper.emitted('update:checked')!).toHaveLength(count);
+  });
+
+  it('defineExpose filtered 与关键字过滤同口径，供页面计数/导出消费（审查 R23）', async () => {
+    const wrapper = mountTable();
+    // 无关键字时即全量 rows（页面计数兜底口径）
+    expect((wrapper.vm as any).filtered).toHaveLength(45);
+    await wrapper.find('input').setValue('员工1');
+    await nextTick();
+    // 员工1/10-19 共 11 条：expose 的 filtered 须与表格命中集一致，而非全量
+    const hit = (wrapper.vm as any).filtered;
+    expect(hit).toHaveLength(11);
+    expect(hit.every((r: any) => r.name.includes('员工1'))).toBe(true);
+    await wrapper.find('input').setValue('');
+    await nextTick();
+    expect((wrapper.vm as any).filtered).toHaveLength(45);
   });
 });
 

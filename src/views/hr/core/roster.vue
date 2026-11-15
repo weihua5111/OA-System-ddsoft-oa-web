@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261115-chenweihua：员工花名册（FR-CORE-05）。主数据投影 sys_user，筛选/导入导出/敏感脱敏。
-// 依赖：demo/store、demo/source、demo/hr-io、core/perms、共享组件。被依赖：/hr/core/roster 路由。
+// 依赖：demo/store、demo/source、demo/mode、demo/hr-io、core/perms、共享组件。被依赖：/hr/core/roster 路由。
 import { computed, h, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useDialog } from 'naive-ui';
@@ -11,6 +11,7 @@ import HrStatusTag from '../components/hr-status-tag.vue';
 import HrSensitive from '../components/hr-sensitive.vue';
 import { hdb, logChange, pushToast } from '../demo/store';
 import { backendWrite } from '../demo/source';
+import { demoMode } from '../demo/mode';
 import { exportRows, parseWorkbook, validateEmployeeImport } from '../demo/hr-io';
 import { HR_PERMS, hrCan } from './perms';
 
@@ -20,6 +21,7 @@ const deptFilter = ref<string | null>(null);
 const statusFilter = ref<string | null>(null);
 const checkedKeys = ref<DataTableRowKey[]>([]);
 const fileInput = ref<HTMLInputElement>();
+const tableRef = ref<InstanceType<typeof HrCrudTable>>();
 
 const deptTree = computed(() => {
   const build = (pid: string): any[] =>
@@ -39,6 +41,9 @@ const filtered = computed(() =>
       (!statusFilter.value || e.empStatus === statusFilter.value)
   )
 );
+// 20261115-chenweihua：计数与导出统一消费引擎 filtered（关键字过滤后），消除双计数矛盾
+// 与导出忽略关键字（审查 R23）；引擎未挂载的首帧兜底页面筛选集。
+const visibleRows = computed(() => tableRef.value?.filtered ?? filtered.value);
 const columns = [
   { key: 'employeeNo', title: '工号', width: 100 },
   { key: 'name', title: '姓名', width: 90 },
@@ -76,7 +81,7 @@ function openProfile(row: any) {
 async function onExport() {
   // 20261115-chenweihua：手机号属敏感列，导出剔除（hr-io 约束：脱敏由调用方负责），部门/岗位导出名称而非 ID。
   const cols = columns.filter(c => c.key !== 'phone').map(c => ({ key: c.key, title: c.title }));
-  const rows = filtered.value.map(e => ({
+  const rows = visibleRows.value.map(e => ({
     ...e,
     deptId: hdb.depts.find(d => d.id === e.deptId)?.name,
     postId: hdb.posts.find(p => p.id === e.postId)?.name
@@ -99,9 +104,11 @@ async function onImportFile(ev: Event) {
   }
   const { valid, errors } = validateEmployeeImport(rows, hdb.employees);
   if (errors.length) {
+    const text = errors.map(e => `第${e.line}行：${e.msg}`).join('\n');
     dialog.warning({
-      title: `导入完成：${valid.length} 成功 / ${errors.length} 失败`,
-      content: errors.map(e => `第${e.line}行：${e.msg}`).join('\n')
+      title: `导入校验完成：${valid.length} 通过 / ${errors.length} 失败`,
+      // 20261115-chenweihua：字符串 content 不保留换行，逐行错误须 pre-line 渲染（审查 R24）。
+      content: () => h('div', { style: { whiteSpace: 'pre-line' } }, text)
     });
   }
   for (const e of valid) {
@@ -110,7 +117,13 @@ async function onImportFile(ev: Event) {
     // 20261115-chenweihua：backendWrite 返回 true 表示已走后台路由（含失败拦截），本地不再重复写。
     if (!handled) hdb.employees.push(e);
   }
-  if (valid.length) pushToast('success', `成功导入 ${valid.length} 人`);
+  if (valid.length) {
+    // 20261115-chenweihua：后台态逐条同步可能部分失败，措辞不得宣称全部成功（审查 R24）。
+    pushToast(
+      'success',
+      demoMode.value ? `成功导入 ${valid.length} 人` : `已提交 ${valid.length} 条（失败见逐条提示）`
+    );
+  }
   input.value = '';
 }
 async function onBatchDelete() {
@@ -169,10 +182,14 @@ defineExpose({ statusFilter, openProfile });
         class="roster__status"
         @update:value="(v: string | null) => (statusFilter = v)"
       />
-      <!-- 20261115-chenweihua：引擎分页条在结果 ≤pageSize 时不渲染，筛选计数须页面自持，否则小结果集看不到总数。 -->
-      <span class="roster__total">共 {{ filtered.length }} 条</span>
+      <!--
+        20261115-chenweihua：引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持；
+        口径统一取引擎 filtered（含关键字过滤），与分页条/导出同源（审查 R23）。
+      -->
+      <span class="roster__total">共 {{ visibleRows.length }} 条</span>
     </div>
     <HrCrudTable
+      ref="tableRef"
       :rows="filtered"
       :columns="columns"
       :search-keys="['name', 'employeeNo', 'phone']"

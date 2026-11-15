@@ -65,6 +65,10 @@ const filtered = computed(() => {
 });
 const paged = computed(() => filtered.value.slice((page.value - 1) * props.pageSize, page.value * props.pageSize));
 
+// 20261115-chenweihua：对外暴露关键字过滤后的全集（审查 R23）：页面计数/导出须与引擎同一口径，
+// 否则导出会忽略关键字、页面与分页条两处「共 N 条」互相矛盾。只读契约，页面不得反向修改。
+defineExpose({ filtered });
+
 const tableColumns = computed<DataTableColumns<any>>(() => {
   const cols: DataTableColumns<any> = [
     { type: 'selection' },

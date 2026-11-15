@@ -1,7 +1,7 @@
 // tests/unit/views/hr/roster.spec.ts
 // 20261115-chenweihua：花名册是 /hr 第一个真实业务页，这里锁死页面级契约：
 // 演示态 200 员工装载与状态筛选（TC-CORE-06）、行点击跳档案、手机号默认掩码（敏感脱敏）、
-// 批量删除必须先弹确认且可撤销（破坏性操作规范）。
+// 批量删除必须先弹确认且可撤销（破坏性操作规范）、关键字筛选后导出/计数与引擎同口径（R23）。
 // 测试侧兜底（组件本体不背）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，按 engines.spec.ts 先例注册真组件（R6）；
 // 2) jsdom 无 ResizeObserver，NDataTable/NTreeSelect 测量依赖会抛错，本文件补 stub；
@@ -33,6 +33,7 @@ import { hdb } from '@/views/hr/demo/store';
 import { reloadHrData } from '@/views/hr/demo/source';
 import { setDemoMode, setDemoRole } from '@/views/hr/demo/mode';
 import { maskPhone } from '@/views/hr/demo/logic';
+import { exportRows } from '@/views/hr/demo/hr-io';
 
 vi.mock('@/service/api/hr', () => ({
   hrList: vi.fn().mockResolvedValue([]),
@@ -40,6 +41,11 @@ vi.mock('@/service/api/hr', () => ({
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
 }));
+// R23：导出替身只捕获入参（行数/列/文件名），不产生真实 Blob 下载；解析/校验保持真实。
+vi.mock('@/views/hr/demo/hr-io', async importOriginal => {
+  const mod = await importOriginal<typeof import('@/views/hr/demo/hr-io')>();
+  return { ...mod, exportRows: vi.fn() };
+});
 const pushMock = vi.fn();
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => ({ push: pushMock }) }));
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => false }) }));
@@ -104,6 +110,26 @@ describe('花名册', () => {
     (wrapper.vm as any).statusFilter = 'left';
     await nextTick();
     expect(wrapper.text()).toContain('共 20 条');
+  });
+  it('关键字筛选后导出行数=命中数，计数与引擎同口径（审查 R23）', async () => {
+    setDemoMode(true);
+    setDemoRole('hrAdmin');
+    await reloadHrData();
+    const wrapper = mountRoster();
+    await nextTick();
+    // 种子姓名 20 种循环（SURNAMES[i%10]+GIVEN[i%20]），'张伟' 命中 i%20===0 共 10 人
+    await wrapper.find('input[placeholder="搜索关键字"]').setValue('张伟');
+    await nextTick();
+    expect(wrapper.text()).toContain('共 10 条');
+    await findButtonByText(wrapper, '导出')!.trigger('click');
+    await flushPromises();
+    expect(exportRows).toHaveBeenCalledTimes(1);
+    const [rows, cols, filename] = vi.mocked(exportRows).mock.calls[0];
+    expect(rows).toHaveLength(10);
+    expect(rows.every((r: any) => String(r.name).includes('张伟'))).toBe(true);
+    expect(cols.map((c: any) => c.key)).not.toContain('phone');
+    expect(filename).toBe('员工花名册');
+    expect(wrapper.text()).toContain('已导出 10 条');
   });
   it('点击行跳转档案详情', async () => {
     const wrapper = mountRoster();
