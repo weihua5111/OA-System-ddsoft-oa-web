@@ -2,7 +2,7 @@
 // 20261115-chenweihua：档案·基本信息页签。sys_user 投影描述列表；敏感字段掩码+明文查看留痕；
 // 关键字段（部门/岗位/职级/员工状态）只读并标注「由单据驱动变更」；编辑仅放行非关键字段白名单。
 // 依赖：demo/store（兼岗名称投影/查看留痕）、共享组件、profile/meta。被依赖：profile.vue。
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { HrEmployee } from '@/types/api/hr/core';
 import HrSensitive from '../../components/hr-sensitive.vue';
 import HrStatusTag from '../../components/hr-status-tag.vue';
@@ -65,6 +65,14 @@ function logView(field: string) {
 const show = ref(false);
 const formRef = ref<InstanceType<typeof HrForm>>();
 const formModel = ref<Record<string, any>>({});
+// 20261115-chenweihua：R29——授权收回兜底：编辑模态开着时编辑权被收回即关闭，
+// 不留残留编辑面（与薪酬页签 watch(canSalary) 回退、R19 授权变化复位掩码同口径）。
+watch(
+  () => props.canEdit,
+  v => {
+    if (!v) show.value = false;
+  }
+);
 const sections: HrSection[] = [
   {
     title: '可编辑字段（关键字段由单据驱动变更）',
@@ -85,6 +93,9 @@ function openEdit() {
     model[k] = e[k] ?? '';
   });
   formModel.value = model;
+  // 20261115-chenweihua：R30——编辑表单直接暴露手机号明文，与展示面「查看」同口径留痕（R19）；
+  // 空值无明文可看，不写噪声留痕。
+  if (e.phone) logView('phone');
   show.value = true;
 }
 function onShow(v: boolean) {

@@ -2,6 +2,8 @@
 // 20261115-chenweihua：360°档案页面级契约（TC-CORE-07/08/09、TC-SEC-02）：
 // 姓名/部门真源投影与关键字段「由单据驱动变更」提示、employee 角色薪酬沿革不可见、
 // 编辑非关键字段保存留痕、敏感字段默认掩码、员工不存在空态不崩溃、时间线合并留痕与单据倒序。
+// 20261115-chenweihua：审查 R29/R30 补测——敏感字段「查看」留痕、授权收回后 saveBasic 拒写
+// 且编辑模态兜底关闭（写边界）、openEdit 编辑面暴露手机号明文同口径留痕。
 // 测试侧兜底（组件本体不背，同 roster.spec.ts 先例）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6 只禁组件本体手动 import）；
 // 2) jsdom 无 ResizeObserver，NDataTable/NTabs 测量依赖会抛错，本文件补 stub；
@@ -34,6 +36,7 @@ import {
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Profile from '@/views/hr/core/profile.vue';
+import HrSensitive from '@/views/hr/components/hr-sensitive.vue';
 import { hdb } from '@/views/hr/demo/store';
 import { reloadHrData } from '@/views/hr/demo/source';
 import { setDemoMode, setDemoRole } from '@/views/hr/demo/mode';
@@ -176,5 +179,80 @@ describe('360°档案', () => {
     expect(text).toContain('TR1');
     expect(text).toContain('旧地址10');
     expect(text.indexOf('TR1')).toBeLessThan(text.indexOf('旧地址10'));
+  });
+  it('敏感字段点击「查看」写入明文查看留痕（R19 口径）', async () => {
+    await reloadHrData();
+    const wrapper = mountProfile();
+    await flushPromises();
+    await nextTick();
+    const emp = hdb.employees[0];
+    const phoneSensitive = wrapper.findAllComponents(HrSensitive).find(s => s.props('kind') === 'phone');
+    expect(phoneSensitive).toBeTruthy();
+    const before = hdb.changeLogs.length;
+    await phoneSensitive!.find('button').trigger('click');
+    await nextTick();
+    expect(wrapper.text()).toContain(emp.phone);
+    expect(hdb.changeLogs.length).toBe(before + 1);
+    const log = hdb.changeLogs[hdb.changeLogs.length - 1];
+    expect(log.entity).toBe('employee');
+    expect(log.entityId).toBe(emp.id);
+    expect(log.field).toBe('phone(明文查看)');
+    expect(log.before).toBe('');
+    expect(log.after).toBe('');
+  });
+  it('授权收回后直调 saveBasic 拒写，编辑模态兜底关闭（R29）', async () => {
+    await reloadHrData();
+    const wrapper = mountProfile();
+    await flushPromises();
+    await nextTick();
+    const clickButton = async (text: string) => {
+      const btn = wrapper.findAll('button').find(b => b.text().includes(text));
+      expect(btn, `按钮「${text}」应存在`).toBeTruthy();
+      await btn!.trigger('click');
+      await nextTick();
+    };
+    const modalByTitle = (title: string) => wrapper.findAllComponents(NModal).find(m => m.props('title') === title);
+    // 基本信息编辑模态开着时收回授权 → watch(canEdit) 兜底关闭，不留残留编辑面
+    await clickButton('编辑基本信息');
+    expect(modalByTitle('编辑基本信息')!.props('show')).toBe(true);
+    setDemoRole('employee');
+    await nextTick();
+    expect(modalByTitle('编辑基本信息')!.props('show')).toBe(false);
+    // 绕过入口按钮直调保存：canEdit 守卫拒写、不留痕
+    const address = hdb.employees[0].address;
+    const logs = hdb.changeLogs.length;
+    await (wrapper.vm as any).saveBasic({ address: '越权写入地址' });
+    expect(hdb.employees[0].address).toBe(address);
+    expect(hdb.changeLogs.length).toBe(logs);
+    // 行项目编辑模态同口径：恢复授权打开教育经历编辑，再收回 → 兜底关闭
+    setDemoRole('hrAdmin');
+    await nextTick();
+    const eduTab = wrapper.findAll('.n-tabs-tab').find(t => t.text().includes('教育经历'));
+    expect(eduTab).toBeTruthy();
+    await eduTab!.trigger('click');
+    await nextTick();
+    await clickButton('编辑教育经历');
+    expect(modalByTitle('编辑教育经历')!.props('show')).toBe(true);
+    setDemoRole('employee');
+    await nextTick();
+    expect(modalByTitle('编辑教育经历')!.props('show')).toBe(false);
+  });
+  it('打开编辑模态即对非空手机号写明文查看留痕（R30）', async () => {
+    await reloadHrData();
+    const wrapper = mountProfile();
+    await flushPromises();
+    await nextTick();
+    const emp = hdb.employees[0];
+    expect(emp.phone).not.toBe('');
+    const before = hdb.changeLogs.length;
+    const btn = wrapper.findAll('button').find(b => b.text().includes('编辑基本信息'));
+    expect(btn).toBeTruthy();
+    await btn!.trigger('click');
+    await nextTick();
+    expect(hdb.changeLogs.length).toBe(before + 1);
+    const log = hdb.changeLogs[hdb.changeLogs.length - 1];
+    expect(log.entity).toBe('employee');
+    expect(log.entityId).toBe(emp.id);
+    expect(log.field).toBe('phone(明文查看)');
   });
 });

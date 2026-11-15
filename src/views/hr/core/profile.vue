@@ -63,6 +63,9 @@ const salaryRows = computed(() =>
 // 20261115-chenweihua：只放行非关键字段白名单（与编辑表单同源），关键字段变更必须走单据生效联动；
 // 演示态逐字段 Object.assign+logChange 前后值，值未变的字段不写噪声留痕。
 async function saveBasic(patch: Record<string, any>) {
+  // 20261115-chenweihua：R29——写入口独立复核编辑权，与 R19 明文查看同口径：
+  // 不信任入口按钮 v-if，授权收回后残留调用路径一律拒写。
+  if (!canEdit.value) return;
   const emp = employee.value;
   if (!emp) return;
   const clean: Record<string, any> = {};
@@ -94,6 +97,8 @@ interface RowsSaveArgs {
 // 20261115-chenweihua：行项目整套保存——该员工旧记录整体替换为编辑结果（保留已有 id，新行补 id/userId），
 // 留痕记前后条数供台账追溯；后台态经 backendWrite 路由，失败由全局请求层提示。
 async function saveRows(args: RowsSaveArgs) {
+  // 20261115-chenweihua：R29——同 saveBasic，行项目写入口独立复核编辑权，授权收回即拒写。
+  if (!canEdit.value) return;
   const emp = employee.value;
   if (!emp) return;
   const list = (hdb as any)[args.collection] as Record<string, any>[];

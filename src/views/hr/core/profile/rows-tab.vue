@@ -2,7 +2,7 @@
 // 20261115-chenweihua：档案行项目页签通用件（教育/履历/家庭）。HrCrudTable 只读展示，
 // 有编辑权时经 NModal+HrForm rows 整套编辑该员工的记录；持久化与留痕由父级统一收口（emit save）。
 // 依赖：共享组件 hr-crud-table/hr-form。被依赖：profile.vue。
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import HrCrudTable from '../../components/hr-crud-table.vue';
 import type { HrColumn } from '../../components/hr-crud-table.vue';
 import HrForm from '../../components/hr-form.vue';
@@ -20,6 +20,14 @@ const emit = defineEmits<{ (e: 'save', rows: Record<string, any>[]): void }>();
 
 // 20261115-chenweihua：编辑态持克隆而非 hdb 共享行——取消即丢弃，避免受控表单半成品污染真源。
 const editing = ref<Record<string, any>[] | null>(null);
+// 20261115-chenweihua：R29——授权收回兜底：行项目编辑模态开着时编辑权被收回即丢弃克隆关闭，
+// 与基本信息页签/薪酬页签的授权收回回退同口径。
+watch(
+  () => props.canEdit,
+  v => {
+    if (!v) editing.value = null;
+  }
+);
 const sections = computed<HrSection[]>(() => [
   {
     title: `${props.title}（可增删行）`,
