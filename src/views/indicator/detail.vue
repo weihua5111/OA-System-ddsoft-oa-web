@@ -81,6 +81,8 @@ const d = computed(() => ind.value?.derive);
 /** 四态判定：数据齐了才渲染正文，否则走加载 / 出错 / 空 */
 const ready = computed(() => Boolean(ind.value && series.value && compose.value && d.value));
 const level = computed(() => alertLampOf(alerts.value, id.value));
+/** 20261116-chenweihua：页面标题前置指标名称，形成「营业收入 · 单指标监测」的层级 */
+const pageTitle = computed(() => (ind.value ? `${ind.value.name} · 单指标监测` : '单指标监测'));
 const ruleName = computed(() => rules.value[0]?.templateName ?? '未配置');
 const favorite = computed(() => store.isFavorite(id.value));
 const edited = computed(() => Boolean(savedHint.value));
@@ -343,7 +345,7 @@ watch(
 </script>
 
 <template>
-  <ImPage title="单指标监测" :subtitle="ind ? `${ind.domain} · ${ind.dept}` : '指标详情'">
+  <ImPage :title="pageTitle" :subtitle="ind ? `${ind.domain} · ${ind.dept}` : '指标详情'">
     <!-- v-if 直接写全判据：vue-tsc 依赖它把 ind/series/compose 收窄为非空，改成 ready 计算属性会丢收窄 -->
     <div v-if="ind && series && compose && d" class="im-detail">
       <NAlert type="info" :bordered="false" class="im-detail__hint">
@@ -367,6 +369,17 @@ watch(
                 <NTag size="small" :bordered="false">{{ ind.cycle }}指标</NTag>
                 <NTag size="small" :bordered="false">{{ ind.source }}</NTag>
                 <NTag size="small" :bordered="false">{{ ind.dept }}</NTag>
+              </div>
+              <!-- 20261116-chenweihua：指标编码/口径/统计时间由正文移到标题行，紧跟在标题与标签之后 -->
+              <div class="im-detail__meta">
+                <span>
+                  指标编码
+                  <b class="im-detail__num">{{ ind.code }}</b>
+                </span>
+                <NDivider vertical />
+                <span>口径：默认口径</span>
+                <NDivider vertical />
+                <span>统计时间 {{ monthLabel }}</span>
               </div>
               <!-- 20261115-chenweihua：单位/统计时间/上期下期移到标题行，紧跟在标题与标签右侧 -->
               <div class="im-detail__controls">
@@ -407,17 +420,6 @@ watch(
               </NButton>
             </div>
           </template>
-
-          <div class="im-detail__meta">
-            <span>
-              指标编码
-              <b class="im-detail__num">{{ ind.code }}</b>
-            </span>
-            <NDivider vertical />
-            <span>口径：默认口径</span>
-            <NDivider vertical />
-            <span>统计时间 {{ monthLabel }}</span>
-          </div>
 
           <DetailStats
             :ind="ind"
