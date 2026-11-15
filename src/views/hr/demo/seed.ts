@@ -377,18 +377,35 @@ export const seedBlacklist: HrBlacklist[] = [
   }
 ];
 
-export const seedChangeLogs: HrChangeLog[] = seedEmployees.slice(0, 20).map((e, i) => ({
-  id: `CL${i + 1}`,
-  entity: 'employee',
-  entityId: e.id,
-  entityName: e.name,
-  field: 'address',
-  before: `旧地址${i}`,
-  after: e.address,
-  sourceDoc: '',
-  operator: 'HR',
-  time: shift(-i - 1)
-}));
+export const seedChangeLogs: HrChangeLog[] = [
+  ...seedEmployees.slice(0, 20).map((e, i) => ({
+    id: `CL${i + 1}`,
+    entity: 'employee',
+    entityId: e.id,
+    entityName: e.name,
+    field: 'address',
+    before: `旧地址${i}`,
+    after: e.address,
+    sourceDoc: '',
+    operator: 'HR',
+    time: shift(-i - 1)
+  })),
+  // 20261115-chenweihua：T9 携带裁决——预批合同补 status 留痕，抽屉审批时间线（R28 由留痕回放）
+  // 才有内容；仅追加不改其他种子值。before='pending' 与 docTransition 送审→通过链一致，
+  // time 取合同自身 approvedTime，entityName 沿用 applyDocAction 的 doc.id 口径。
+  ...seedContracts.map((c, i) => ({
+    id: `CL${i + 21}`,
+    entity: 'doc',
+    entityId: c.id,
+    entityName: c.id,
+    field: 'status',
+    before: 'pending',
+    after: 'approved',
+    sourceDoc: '',
+    operator: 'HR',
+    time: c.approvedTime
+  }))
+];
 
 export const seedEducations: HrEducation[] = seedEmployees.slice(0, 60).map((e, i) => ({
   id: `ED${i + 1}`,
