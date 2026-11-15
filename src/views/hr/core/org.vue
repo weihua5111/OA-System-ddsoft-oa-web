@@ -35,7 +35,9 @@ const headcountRows = computed(() =>
       postName: hdb.posts.find(p => p.id === hc.postId)?.name ?? '',
       onboard: u.onboard,
       gap: hc.count - u.onboard,
-      over: hc.count > 0 && u.onboard > hc.count
+      // 20261115-chenweihua：0=零编制（审查 R26 裁决）：台账 count 是显式核定值，有人在编即超编，
+      // 不沿用招聘侧 headcountCheck「count<=0 未设编不限」的豁免口径，后端落地统一按零编制预警。
+      over: u.onboard > hc.count
     };
   })
 );
@@ -76,16 +78,23 @@ async function saveHeadcount(id: string, count: number | null, reason: string) {
     pushToast('error', '编制必须为非负整数');
     return;
   }
+  // 20261115-chenweihua：纯空白理由视同未填，拦在后台写与留痕之前；落库与留痕统一用 trim 后文本，
+  // 避免「空格理由」绕过必填或台账里留下不可读理由。
+  const trimmedReason = reason.trim();
+  if (!trimmedReason) {
+    pushToast('error', '调整理由必填');
+    return;
+  }
   const hc = hdb.headcounts.find(x => x.id === id);
   if (!hc) return;
   const before = String(hc.count);
   // 20261115-chenweihua：后台路由命中（含失败拦截）即收口弹窗，避免同步后表单仍挂着旧值。
-  if (await backendWrite(hdb.headcounts, 'update', { ...hc, count, reason })) {
+  if (await backendWrite(hdb.headcounts, 'update', { ...hc, count, reason: trimmedReason })) {
     editing.value = null;
     return;
   }
   hc.count = count;
-  hc.reason = reason;
+  hc.reason = trimmedReason;
   logChange({
     entity: 'headcount',
     entityId: id,
@@ -93,7 +102,7 @@ async function saveHeadcount(id: string, count: number | null, reason: string) {
     field: 'count',
     before,
     after: String(count),
-    sourceDoc: reason
+    sourceDoc: trimmedReason
   });
   pushToast('success', '编制已调整');
   editing.value = null;
@@ -144,7 +153,7 @@ defineExpose({ headcountRows, saveHeadcount });
           style="margin-top: 10px"
           @update:value="setReason"
         />
-        <NButton type="primary" block style="margin-top: 12px" :disabled="!editing.reason" @click="saveEditing">
+        <NButton type="primary" block style="margin-top: 12px" :disabled="!editing.reason.trim()" @click="saveEditing">
           保存
         </NButton>
       </template>

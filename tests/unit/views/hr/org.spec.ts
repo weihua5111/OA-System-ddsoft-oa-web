@@ -1,6 +1,7 @@
 // tests/unit/views/hr/org.spec.ts
 // 20261115-chenweihua：组织与编制 + 岗位职级两页的页面级契约（TC-CORE-01/02/05）：
-// 编制行在编统计与超编标红、调整编制留痕、非法编制拦截、调整弹窗理由必填；
+// 编制行在编统计与超编标红（含 0=零编制，审查 R26）、调整编制留痕、非法编制拦截、
+// 调整弹窗理由必填（含纯空格拦截与 trim 落库，附带 Minor-2）；
 // 职级 CRUD（必填校验/编码去重/带宽倒挂/删除确认与撤销/引用中禁删）、岗位只读投影。
 // 测试侧兜底（组件本体不背，同 roster.spec.ts 先例）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6 只禁组件本体手动 import）；
@@ -161,6 +162,70 @@ describe('组织与编制', () => {
     expect(hdb.changeLogs.length).toBe(logs + 1);
     expect(wrapper.text()).toContain('编制已调整');
     expect(wrapper.findComponent(NModal).props('show')).toBe(false);
+  });
+  it('编制为 0 按零编制预警：有人在编即超编标红（审查 R26）', async () => {
+    await reloadHrData();
+    const wrapper = mountPage(Org);
+    await nextTick();
+    const rows = (wrapper.vm as any).headcountRows as any[];
+    const target = rows.find(r => r.onboard > 0)!;
+    const hc = hdb.headcounts.find(x => x.id === target.id)!;
+    hc.count = 0;
+    await nextTick();
+    const row = (wrapper.vm as any).headcountRows.find((r: any) => r.id === hc.id);
+    expect(row.over).toBe(true);
+    expect(row.gap).toBe(-target.onboard);
+    const tr = wrapper
+      .findAll('tbody tr')
+      .find(t => t.text().includes(row.deptName) && t.text().includes(row.postName));
+    const tag = tr!.findComponent(NTag);
+    expect(tag.text()).toBe(`超编 ${target.onboard}`);
+    expect(tag.props('type')).toBe('error');
+    // count=0 且无人在编：gap=0 不预警，满编绿（裁决认可口径）
+    const zero = rows.find(r => r.onboard === 0)!;
+    const zhc = hdb.headcounts.find(x => x.id === zero.id)!;
+    zhc.count = 0;
+    await nextTick();
+    const zrow = (wrapper.vm as any).headcountRows.find((r: any) => r.id === zhc.id);
+    expect(zrow.over).toBe(false);
+    expect(zrow.gap).toBe(0);
+    const ztr = wrapper
+      .findAll('tbody tr')
+      .find(t => t.text().includes(zrow.deptName) && t.text().includes(zrow.postName));
+    const ztag = ztr!.findComponent(NTag);
+    expect(ztag.text()).toBe('满编');
+    expect(ztag.props('type')).toBe('success');
+  });
+  it('纯空格调整理由被拦截不留痕，落库与留痕用 trim 后文本（Minor-2）', async () => {
+    await reloadHrData();
+    const wrapper = mountPage(Org);
+    await nextTick();
+    const hc = hdb.headcounts[0];
+    const count = hc.count;
+    const reason = hc.reason;
+    const logs = hdb.changeLogs.length;
+    await (wrapper.vm as any).saveHeadcount(hc.id, count + 1, '   ');
+    expect(hc.count).toBe(count);
+    expect(hc.reason).toBe(reason);
+    expect(hdb.changeLogs.length).toBe(logs);
+    expect(wrapper.text()).toContain('调整理由必填');
+    await (wrapper.vm as any).saveHeadcount(hc.id, count + 1, '  扩编  ');
+    expect(hc.count).toBe(count + 1);
+    expect(hc.reason).toBe('扩编');
+    expect(hdb.changeLogs.length).toBe(logs + 1);
+    expect(hdb.changeLogs[hdb.changeLogs.length - 1].sourceDoc).toBe('扩编');
+  });
+  it('调整弹窗：纯空格理由保存按钮仍禁用（Minor-2）', async () => {
+    await reloadHrData();
+    const wrapper = mountPage(Org);
+    await nextTick();
+    const adjust = findButtonByText(wrapper, '调整');
+    await adjust!.trigger('click');
+    await nextTick();
+    const reason = document.querySelector('input[placeholder="调整理由（必填）"]') as HTMLInputElement;
+    await new DOMWrapper(reason).setValue('   ');
+    const saveBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.trim() === '保存');
+    expect(saveBtn!.hasAttribute('disabled')).toBe(true);
   });
 });
 
