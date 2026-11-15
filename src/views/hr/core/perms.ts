@@ -1,0 +1,50 @@
+// 20261115-chenweihua：人事 P0 权限码集中定义（规范：perms.ts 集中 + v-auth/hasAuth）。
+// 演示态用角色权限集模拟三级权限验收（E2E-03）；后台态以宿主登录态鉴权为准。
+import { useAuth } from '@/hooks/business/auth';
+import { demoMode, demoRole } from '../demo/mode';
+
+export const HR_PERMS = {
+  ROSTER_LIST: 'hr:core:roster:list',
+  ROSTER_EXPORT: 'hr:core:roster:export',
+  ROSTER_IMPORT: 'hr:core:roster:import',
+  PROFILE_EDIT: 'hr:core:profile:edit',
+  ORG_EDIT: 'hr:core:org:edit',
+  HEADCOUNT_EDIT: 'hr:core:headcount:edit',
+  ONBOARDING_CREATE: 'hr:core:onboarding:create',
+  ONBOARDING_EFFECT: 'hr:core:onboarding:effect',
+  REGULAR_CREATE: 'hr:core:regularization:create',
+  TRANSFER_CREATE: 'hr:core:transfer:create',
+  OFFBOARD_CREATE: 'hr:core:offboarding:create',
+  CONTRACT_EDIT: 'hr:core:contract:edit',
+  RP_EDIT: 'hr:core:rp:edit',
+  CERT_EDIT: 'hr:core:certificate:edit',
+  TALENT_VIEW: 'hr:core:talent:view',
+  BLACKLIST_VIEW: 'hr:core:blacklist:view',
+  CHANGELOG_VIEW: 'hr:core:changelog:view',
+  SALARY_VIEW: 'hr:payroll:salary:view',
+  DOC_APPROVE: 'hr:core:approve'
+} as const;
+
+const EMPLOYEE_CODES = new Set<string>([HR_PERMS.ROSTER_LIST]);
+const MANAGER_CODES = new Set<string>([
+  HR_PERMS.ROSTER_LIST,
+  HR_PERMS.ROSTER_EXPORT,
+  HR_PERMS.PROFILE_EDIT,
+  HR_PERMS.REGULAR_CREATE,
+  HR_PERMS.TRANSFER_CREATE,
+  HR_PERMS.OFFBOARD_CREATE,
+  HR_PERMS.RP_EDIT,
+  HR_PERMS.CERT_EDIT,
+  HR_PERMS.TALENT_VIEW,
+  HR_PERMS.CHANGELOG_VIEW
+]);
+
+export function hrCan(code: string): boolean {
+  if (!demoMode.value) {
+    const { hasAuth } = useAuth();
+    return hasAuth(code);
+  }
+  if (demoRole.value === 'hrAdmin') return true;
+  if (demoRole.value === 'deptManager') return MANAGER_CODES.has(code);
+  return EMPLOYEE_CODES.has(code);
+}

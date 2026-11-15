@@ -706,5 +706,22 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'indicator-ticket': () => import('@/views/indicator/ticket.vue'),
   'indicator-assess': () => import('@/views/indicator/assess.vue'),
   'indicator-scene': () => import('@/views/indicator/scene.vue'),
-  'indicator-ops': () => import('@/views/indicator/ops.vue')
+  'indicator-ops': () => import('@/views/indicator/ops.vue'),
+
+  // 20261115-chenweihua：人事 P0 演示视图登记（与 routes/index.ts 的 /hr 块对应）
+  hr_core_org: () => import('@/views/hr/core/org.vue'),
+  hr_core_job_level: () => import('@/views/hr/core/job-level.vue'),
+  hr_core_roster: () => import('@/views/hr/core/roster.vue'),
+  hr_core_profile: () => import('@/views/hr/core/profile.vue'),
+  hr_core_onboarding: () => import('@/views/hr/core/onboarding.vue'),
+  hr_core_regularization: () => import('@/views/hr/core/regularization.vue'),
+  hr_core_transfer: () => import('@/views/hr/core/transfer.vue'),
+  hr_core_offboarding: () => import('@/views/hr/core/offboarding.vue'),
+  hr_core_contract: () => import('@/views/hr/core/contract.vue'),
+  hr_core_reward_punishment: () => import('@/views/hr/core/reward-punishment.vue'),
+  hr_core_certificate: () => import('@/views/hr/core/certificate.vue'),
+  hr_core_talent: () => import('@/views/hr/core/talent.vue'),
+  hr_core_blacklist: () => import('@/views/hr/core/blacklist.vue'),
+  hr_core_change_log: () => import('@/views/hr/core/change-log.vue'),
+  hr_core_reminder: () => import('@/views/hr/core/reminder.vue')
 };

@@ -2724,6 +2724,111 @@ const customRoutes: ManualRoute[] = [
         meta: { title: '运营管控', icon: 'lucide:settings-2', order: 9 }
       }
     ]
+  },
+  // ============================================================
+  // 20261115-chenweihua：人事管理 P0 演示域。layout.base 保证菜单打开进标签栏（规范 §1.2）。
+  // 演示期 constant 路由进静态菜单；后端落地后改挂真实菜单并移除演示层。
+  // 视图全部是扁平文件（views/hr/core/org.vue 等），elegant-router 只扫
+  // **/index.vue 与 **/[param].vue，不会产出同名生成版，无需进 CUSTOM_ROUTE_OVERRIDE_PREFIXES。
+  // ============================================================
+  {
+    name: 'hr',
+    path: '/hr',
+    component: 'layout.base',
+    redirect: '/hr/core/roster',
+    meta: { title: '人事管理', icon: 'mdi:account-tie', constant: true },
+    children: [
+      {
+        name: 'hr_core_org',
+        path: 'core/org',
+        component: 'view.hr_core_org',
+        meta: { title: '组织与编制', constant: true }
+      },
+      {
+        name: 'hr_core_job_level',
+        path: 'core/job-level',
+        component: 'view.hr_core_job_level',
+        meta: { title: '岗位职级', constant: true }
+      },
+      {
+        name: 'hr_core_roster',
+        path: 'core/roster',
+        component: 'view.hr_core_roster',
+        meta: { title: '员工花名册', constant: true }
+      },
+      {
+        name: 'hr_core_profile',
+        path: 'core/profile/:id',
+        component: 'view.hr_core_profile',
+        meta: { title: '员工档案', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'hr_core_onboarding',
+        path: 'core/onboarding',
+        component: 'view.hr_core_onboarding',
+        meta: { title: '入职管理', constant: true }
+      },
+      {
+        name: 'hr_core_regularization',
+        path: 'core/regularization',
+        component: 'view.hr_core_regularization',
+        meta: { title: '转正管理', constant: true }
+      },
+      {
+        name: 'hr_core_transfer',
+        path: 'core/transfer',
+        component: 'view.hr_core_transfer',
+        meta: { title: '人事异动', constant: true }
+      },
+      {
+        name: 'hr_core_offboarding',
+        path: 'core/offboarding',
+        component: 'view.hr_core_offboarding',
+        meta: { title: '离职管理', constant: true }
+      },
+      {
+        name: 'hr_core_contract',
+        path: 'core/contract',
+        component: 'view.hr_core_contract',
+        meta: { title: '合同管理', constant: true }
+      },
+      {
+        name: 'hr_core_reward_punishment',
+        path: 'core/reward-punishment',
+        component: 'view.hr_core_reward_punishment',
+        meta: { title: '奖惩管理', constant: true }
+      },
+      {
+        name: 'hr_core_certificate',
+        path: 'core/certificate',
+        component: 'view.hr_core_certificate',
+        meta: { title: '证照管理', constant: true }
+      },
+      {
+        name: 'hr_core_talent',
+        path: 'core/talent',
+        component: 'view.hr_core_talent',
+        meta: { title: '人才库', constant: true }
+      },
+      {
+        name: 'hr_core_blacklist',
+        path: 'core/blacklist',
+        component: 'view.hr_core_blacklist',
+        meta: { title: '黑名单', constant: true }
+      },
+      {
+        name: 'hr_core_change_log',
+        path: 'core/change-log',
+        component: 'view.hr_core_change_log',
+        meta: { title: '变更台账', constant: true }
+      },
+      {
+        name: 'hr_core_reminder',
+        path: 'core/reminder',
+        component: 'view.hr_core_reminder',
+        meta: { title: '提醒中心', constant: true }
+      }
+    ]
   }
 ];
 
