@@ -89,6 +89,12 @@ export function maskBankCard(v: string): string {
   return '*'.repeat(Math.max(0, v.length - 4)) + v.slice(-4);
 }
 
+// 20261115-chenweihua：黑名单命中按手机号精确比对（TC-CORE-30）。泛型约束 { phone } 而非裸结构类型：
+// 调用方传 HrBlacklist[] 须原样拿回 HrBlacklist（消费 name/reason 做命中提示），擦成 { phone } 会丢字段。
+export function blacklistHit<T extends { phone: string }>(phone: string, list: T[]): T | undefined {
+  return list.find(b => b.phone === phone);
+}
+
 export interface ReminderArgs {
   employees: HrEmployee[];
   contracts: HrContract[];
