@@ -78,14 +78,16 @@ function open() {
 <style scoped>
 .im-ind-card {
   cursor: pointer;
-  /* 20261115-chenweihua：悬停时加主色描边，强化卡片可点击的视觉反馈 */
-  border: 1px solid transparent;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
 }
 
-.im-ind-card:hover {
+/* 20261115-chenweihua：内容区常态描边 #eeecec 并按卡片圆角裁切，悬停时描边转主色，强化可点击反馈 */
+.im-ind-card :deep(.n-card-content) {
+  border: 1px solid #eeecec;
+  border-radius: 8px;
+  transition: border-color 0.2s;
+}
+
+.im-ind-card:hover :deep(.n-card-content) {
   border-color: rgb(var(--primary-color) / 0.45);
 }
 

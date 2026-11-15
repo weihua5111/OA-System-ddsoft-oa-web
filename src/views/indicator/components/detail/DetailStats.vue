@@ -134,6 +134,11 @@ const rateColor = computed(() => {
   font-size: 10px;
 }
 
+/* 20261115-chenweihua：详情页派生值卡的内容区加浅灰描边，避免白色卡片在白色容器里粘成一片 */
+.im-dstats :deep(.n-card-content) {
+  border: 1px solid #f2f2f2;
+}
+
 @media (width <= 1400px) {
   .im-dstats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
