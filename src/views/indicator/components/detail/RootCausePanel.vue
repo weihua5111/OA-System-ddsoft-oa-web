@@ -66,32 +66,34 @@ const top = computed(() => props.rows.slice(0, 3));
 <template>
   <NCard size="small" :bordered="false" class="im-root">
     <template #header>
-      <div class="im-root__head">
-        <span class="im-root__title">根因贡献</span>
-        <span class="im-root__note">
-          {{
-            kind === 'rate'
-              ? '比率类指标跨维度不可加，此处按各单位与计划的偏离量分解'
-              : '按各单位与计划的偏离量分解，定位谁把指标拉偏'
-          }}
-        </span>
+      <!-- 20261116-chenweihua：Top3 贡献条由正文移到卡片标题行，紧跟在标题与说明右侧，正文只保留明细表 -->
+      <div class="im-root__header">
+        <div class="im-root__head">
+          <span class="im-root__title">根因贡献</span>
+          <span class="im-root__note">
+            {{
+              kind === 'rate'
+                ? '比率类指标跨维度不可加，此处按各单位与计划的偏离量分解'
+                : '按各单位与计划的偏离量分解，定位谁把指标拉偏'
+            }}
+          </span>
+        </div>
+        <div v-if="top.length" class="im-root__top">
+          <div v-for="row in top" :key="row.name" class="im-root__chip">
+            <span class="im-root__chip-name">{{ row.name }}</span>
+            <span
+              class="im-root__chip-value"
+              :style="{ color: row.contribution >= 0 ? LAMP_META.normal.color : LAMP_META.warn.color }"
+            >
+              {{ row.contribution > 0 ? '+' : '' }}{{ fmtNum(row.contribution, precision) }} {{ unit }}
+            </span>
+            <span class="im-root__chip-share">占 {{ fmtNum(row.share, 1) }}%</span>
+          </div>
+        </div>
       </div>
     </template>
 
     <NSpin :show="loading">
-      <div v-if="top.length" class="im-root__top">
-        <div v-for="row in top" :key="row.name" class="im-root__chip">
-          <span class="im-root__chip-name">{{ row.name }}</span>
-          <span
-            class="im-root__chip-value"
-            :style="{ color: row.contribution >= 0 ? LAMP_META.normal.color : LAMP_META.warn.color }"
-          >
-            {{ row.contribution > 0 ? '+' : '' }}{{ fmtNum(row.contribution, precision) }} {{ unit }}
-          </span>
-          <span class="im-root__chip-share">占 {{ fmtNum(row.share, 1) }}%</span>
-        </div>
-      </div>
-
       <NDataTable :columns="columns" :data="rows" :bordered="false" size="small" :scroll-x="640">
         <template #empty>
           <ImState status="empty" text="暂无贡献分解数据" hint="该指标未登记因子，无法拆解主因" />
@@ -102,13 +104,24 @@ const top = computed(() => props.rows.slice(0, 3));
 </template>
 
 <style scoped>
+/* 标题行容器：说明文字占满剩余空间，Top3 贡献条靠右排布，空间不足时整块换行 */
+.im-root__header {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+}
+
 .im-root__head {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 10px;
-  width: 100%;
+  min-width: 0;
 }
 
 .im-root__title {
@@ -125,10 +138,10 @@ const top = computed(() => props.rows.slice(0, 3));
 
 .im-root__top {
   display: flex;
+  flex: none;
   flex-direction: row;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
 }
 
 .im-root__chip {

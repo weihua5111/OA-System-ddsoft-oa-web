@@ -355,72 +355,81 @@ watch(
         </div>
       </NAlert>
 
-      <DiagnosisCard :card="diagnosis" />
-
-      <NCard size="small" :bordered="false">
-        <template #header>
-          <div class="im-detail__head">
-            <div class="im-detail__title">
-              <span class="im-detail__name">{{ ind.name }}</span>
-              <ImLamp :level="level" />
-              <NTag size="small" type="info" :bordered="false">{{ ind.unit }}</NTag>
-              <NTag size="small" :bordered="false">{{ ind.cycle }}指标</NTag>
-              <NTag size="small" :bordered="false">{{ ind.source }}</NTag>
-              <NTag size="small" :bordered="false">{{ ind.dept }}</NTag>
+      <!-- 20261116-chenweihua：智能诊断移到「营业收入」主卡右侧，两者同处一行 -->
+      <div class="im-detail__row im-detail__row--2-1">
+        <NCard size="small" :bordered="false">
+          <template #header>
+            <div class="im-detail__head">
+              <div class="im-detail__title">
+                <span class="im-detail__name">{{ ind.name }}</span>
+                <ImLamp :level="level" />
+                <NTag size="small" type="info" :bordered="false">{{ ind.unit }}</NTag>
+                <NTag size="small" :bordered="false">{{ ind.cycle }}指标</NTag>
+                <NTag size="small" :bordered="false">{{ ind.source }}</NTag>
+                <NTag size="small" :bordered="false">{{ ind.dept }}</NTag>
+              </div>
+              <!-- 20261115-chenweihua：单位/统计时间/上期下期移到标题行，紧跟在标题与标签右侧 -->
+              <div class="im-detail__controls">
+                <NButton size="small" @click="goBack">← 返回</NButton>
+                <span class="im-detail__label">单位</span>
+                <NSelect
+                  :value="drillUnit"
+                  :options="unitOptions"
+                  size="small"
+                  class="im-detail__unit"
+                  @update:value="setUnit"
+                />
+                <span class="im-detail__label">统计时间</span>
+                <NDatePicker
+                  :value="monthValue"
+                  type="month"
+                  size="small"
+                  :is-date-disabled="disabledMonth"
+                  class="im-detail__month"
+                  @update:value="setMonth"
+                />
+                <NButton size="small" :disabled="monthIdx === 0" @click="shiftMonth(-1)">上期</NButton>
+                <NButton size="small" :disabled="monthIdx === 9" @click="shiftMonth(1)">下期</NButton>
+                <template v-if="drillUnit !== 'HQ'">
+                  <span class="im-detail__drill">穿透：{{ drillOrg?.name ?? drillUnit }}</span>
+                  <NButton text type="primary" size="small" @click="drillUp">返回上级</NButton>
+                </template>
+              </div>
             </div>
-            <!-- 20261115-chenweihua：单位/统计时间/上期下期移到标题行，紧跟在标题与标签右侧 -->
-            <div class="im-detail__controls">
-              <NButton size="small" @click="goBack">← 返回</NButton>
-              <span class="im-detail__label">单位</span>
-              <NSelect
-                :value="drillUnit"
-                :options="unitOptions"
-                size="small"
-                class="im-detail__unit"
-                @update:value="setUnit"
-              />
-              <span class="im-detail__label">统计时间</span>
-              <NDatePicker
-                :value="monthValue"
-                type="month"
-                size="small"
-                :is-date-disabled="disabledMonth"
-                class="im-detail__month"
-                @update:value="setMonth"
-              />
-              <NButton size="small" :disabled="monthIdx === 0" @click="shiftMonth(-1)">上期</NButton>
-              <NButton size="small" :disabled="monthIdx === 9" @click="shiftMonth(1)">下期</NButton>
-              <template v-if="drillUnit !== 'HQ'">
-                <span class="im-detail__drill">穿透：{{ drillOrg?.name ?? drillUnit }}</span>
-                <NButton text type="primary" size="small" @click="drillUp">返回上级</NButton>
-              </template>
+          </template>
+          <template #header-extra>
+            <div class="im-detail__actions">
+              <NButton size="small" :type="favorite ? 'primary' : 'default'" @click="toggleFavorite">
+                {{ favorite ? '★ 已关注' : '☆ 关注' }}
+              </NButton>
+              <NButton size="small" type="primary" @click="toggleDetail">
+                {{ detailMode ? '返回监测首页' : '二级详情页' }}
+              </NButton>
             </div>
-          </div>
-        </template>
-        <template #header-extra>
-          <div class="im-detail__actions">
-            <NButton size="small" :type="favorite ? 'primary' : 'default'" @click="toggleFavorite">
-              {{ favorite ? '★ 已关注' : '☆ 关注' }}
-            </NButton>
-            <NButton size="small" type="primary" @click="toggleDetail">
-              {{ detailMode ? '返回监测首页' : '二级详情页' }}
-            </NButton>
-          </div>
-        </template>
+          </template>
 
-        <div class="im-detail__meta">
-          <span>
-            指标编码
-            <b class="im-detail__num">{{ ind.code }}</b>
-          </span>
-          <NDivider vertical />
-          <span>口径：默认口径</span>
-          <NDivider vertical />
-          <span>统计时间 {{ monthLabel }}</span>
-        </div>
+          <div class="im-detail__meta">
+            <span>
+              指标编码
+              <b class="im-detail__num">{{ ind.code }}</b>
+            </span>
+            <NDivider vertical />
+            <span>口径：默认口径</span>
+            <NDivider vertical />
+            <span>统计时间 {{ monthLabel }}</span>
+          </div>
 
-        <DetailStats :ind="ind" :month-idx="monthIdx" :cur-val="curVal" :month-plan="monthPlan" :month-dev="monthDev" />
-      </NCard>
+          <DetailStats
+            :ind="ind"
+            :month-idx="monthIdx"
+            :cur-val="curVal"
+            :month-plan="monthPlan"
+            :month-dev="monthDev"
+          />
+        </NCard>
+
+        <DiagnosisCard :card="diagnosis" />
+      </div>
 
       <DetailAnalysis v-if="detailMode" :ind="ind" :series="series" :compose="compose" :units="units" :level="level" />
 
@@ -436,9 +445,12 @@ watch(
           <ComposePanel :compose="compose" :unit="ind.unit" :precision="ind.precision" />
         </div>
 
-        <DetailTrend :series="grainSeries" :grain="grain" @update:grain="grain = $event" />
+        <!-- 20261116-chenweihua：趋势分析与根因贡献同处一行，左右各占一半宽度 -->
+        <div class="im-detail__row im-detail__row--1-1">
+          <DetailTrend :series="grainSeries" :grain="grain" @update:grain="grain = $event" />
 
-        <RootCausePanel :rows="rootCause" :unit="ind.unit" :precision="ind.precision" :kind="ind.kind" />
+          <RootCausePanel :rows="rootCause" :unit="ind.unit" :precision="ind.precision" :kind="ind.kind" />
+        </div>
 
         <div class="im-detail__row im-detail__row--2-1">
           <UnitAnalysis :units="units" :kind="ind.kind" :precision="ind.precision" :dir="ind.dir" @drill="drillDown" />
@@ -575,12 +587,18 @@ watch(
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 
+/* 20261116-chenweihua：趋势分析与根因贡献左右等宽并排 */
+.im-detail__row--1-1 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .im-detail__empty {
   padding: 48px 0;
 }
 
 @media (width <= 1200px) {
-  .im-detail__row--2-1 {
+  .im-detail__row--2-1,
+  .im-detail__row--1-1 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
