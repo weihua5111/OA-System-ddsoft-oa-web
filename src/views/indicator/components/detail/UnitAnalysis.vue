@@ -138,9 +138,10 @@ function setBoard(key: string) {
   color: rgb(var(--base-text-color) / 0.55);
 }
 
-/* 20261116-chenweihua：标题行右侧的板块页签不参与伸缩，保持与标题同一行 */
+/* 20261116-chenweihua：标题行右侧的板块页签不参与伸缩；说明文字换行时页签仍靠右 */
 .im-unit__tabs {
   flex: none;
+  margin-left: auto;
 }
 
 :deep(.im-unit__name) {
