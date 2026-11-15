@@ -37,14 +37,15 @@ function yearsAgo(n: number, monthDay = '03-01'): string {
 // 固定天数偏移（原 shift(-3620)）在任意运行日都只有 118 整月，故按日历回退 9 年 11 个月；
 // 目标月无对应日（如 31 日回退到 30 天的月）时取目标月最后一天（setDate(0)）。
 // 先置 1 日再移位是为了避免 2/29 减 9 年落在非闰年时 setFullYear 中间态溢出污染月份。
+// 全链路 UTC 口径（SEED_TODAY 解析与 toISOString 输出均为 UTC），避免负偏移时区下本地 getter/setter 跨日导致整月司龄退回 118。
 function workStart9y11m(): string {
   const d = new Date(SEED_TODAY);
-  const day = d.getDate();
-  d.setDate(1);
-  d.setFullYear(d.getFullYear() - 9);
-  d.setMonth(d.getMonth() - 11);
-  d.setDate(day);
-  if (d.getDate() !== day) d.setDate(0);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCFullYear(d.getUTCFullYear() - 9);
+  d.setUTCMonth(d.getUTCMonth() - 11);
+  d.setUTCDate(day);
+  if (d.getUTCDate() !== day) d.setUTCDate(0);
   return d.toISOString().slice(0, 10);
 }
 
