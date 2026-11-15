@@ -118,3 +118,37 @@ describe('hr demo source 附加范围', () => {
     expect(hrWriteBlocked(foreign)).toBe(false);
   });
 });
+
+// 20261115-chenweihua：审查修复 R15——写后回填挂起期间切回演示态并 reload，晚归响应不得覆盖种子。
+describe('hr demo source 审查修复（R15）', () => {
+  beforeEach(() => {
+    listMock.mockReset();
+    createMock.mockReset();
+    toasts.value = [];
+    setDemoMode(true);
+  });
+  it('写后回填挂起时切回演示态并 reload：晚归响应不覆盖种子（R15）', async () => {
+    setDemoMode(false);
+    listMock.mockResolvedValue([{ id: 'X1' }]);
+    createMock.mockResolvedValue({ id: 'X2' });
+    await reloadHrData();
+    const callsBefore = listMock.mock.calls.length;
+    let resolveLate: (v: any[]) => void = () => {};
+    listMock.mockImplementationOnce(
+      () =>
+        new Promise(r => {
+          resolveLate = r;
+        })
+    );
+    const p = backendWrite(hdb.employees, 'create', { name: '新员工' });
+    // 等 hrCreate 落定、reloadDataset 已发出回填请求并挂起（seq 已在 await 前捕获）
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(listMock.mock.calls.length).toBe(callsBefore + 1);
+    setDemoMode(true);
+    await reloadHrData(); // 切回演示态：播种 200 且 reloadSeq 递增
+    resolveLate([{ id: 'LATE' }]);
+    await p;
+    expect(hdb.employees.length).toBe(200); // 晚归回填被丢弃，种子未被覆盖
+  });
+});

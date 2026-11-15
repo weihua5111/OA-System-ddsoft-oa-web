@@ -46,4 +46,16 @@ describe('hr api', () => {
     requestMock.mockResolvedValue({});
     expect(await hrList('employee')).toEqual([]);
   });
+  // 20261115-chenweihua：R14——统一请求层对网络/超时/HTTP 错误 flat-resolve {data:null,error}（不抛错），
+  // hr 函数必须在 unwrap 前检测并原样抛出，否则传输类失败被吞成空数据、调用方误判成功。
+  it('hrList flat-resolve 传输错误原样冒出（R14）', async () => {
+    const err = new Error('network down');
+    requestMock.mockResolvedValueOnce({ data: null, error: err });
+    await expect(hrList('employee')).rejects.toBe(err);
+  });
+  it('hrCreate flat-resolve 传输错误原样冒出（R14）', async () => {
+    const err = new Error('network down');
+    requestMock.mockResolvedValueOnce({ data: null, error: err });
+    await expect(hrCreate('employee', { name: '张三' })).rejects.toBe(err);
+  });
 });

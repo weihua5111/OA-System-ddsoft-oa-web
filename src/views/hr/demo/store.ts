@@ -1,5 +1,5 @@
 // 20261115-chenweihua：人事演示状态层（临时层，后端落地即移除）。
-// 依赖：vue、demo/seed、demo/mode、demo/source。被依赖：hr 各页与共享组件。
+// 依赖：vue、types/api/hr/core、demo/seed。被依赖：hr 各页与共享组件。
 // 约束：单一 reactive 数据源；演示态乐观更新+撤销；后台态写操作经 source.backendWrite 路由，不静默改本地。
 import { reactive, ref } from 'vue';
 import type {
@@ -83,6 +83,15 @@ export interface ChangeArgs {
   after: string;
   sourceDoc?: string;
 }
+// 20261115-chenweihua：R16——台账时刻须与用户时钟一致：toISOString 是 UTC，与本地（UTC+8）差 8 小时，
+// 故改用本地时间 getFullYear/getMonth+1/getDate/getHours/getMinutes/getSeconds 补零拼接。
+function localTimestamp(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  return `${date} ${time}`;
+}
 export function logChange(args: ChangeArgs): void {
   hdb.changeLogs.push({
     id: nextId('CL'),
@@ -94,6 +103,6 @@ export function logChange(args: ChangeArgs): void {
     after: args.after,
     sourceDoc: args.sourceDoc ?? '',
     operator: 'HR',
-    time: new Date().toISOString().slice(0, 19).replace('T', ' ')
+    time: localTimestamp()
   });
 }

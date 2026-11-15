@@ -43,12 +43,19 @@ export function resourceOf(rows: any[]): string | undefined {
   return hit ? hit[2] : undefined;
 }
 
+let reloadSeq = 0;
+
 export async function reloadDataset(resource: string): Promise<void> {
   const hit = getDatasets().find(([, , res]) => res === resource);
   if (!hit) return;
   const [obj, key] = hit;
+  // 20261115-chenweihua：R15——await 前捕获序列号：切回演示态或新一轮 reload 后，
+  // 晚归回填不得覆盖种子/新数据源（与 reloadHrData 的序列号守卫同口径）。
+  const seq = reloadSeq;
   try {
-    obj[key] = await hrList(resource);
+    const rows = await hrList(resource);
+    if (seq !== reloadSeq || demoMode.value) return;
+    obj[key] = rows;
   } catch {
     // 回填失败保留现有数据由调用方重试；错误提示已由全局请求层弹出
   }
@@ -101,7 +108,6 @@ const seedMap: Record<string, any> = {
   salaryHistory: seed.seedSalaryHistory
 };
 
-let reloadSeq = 0;
 let loadedMode: boolean | null = null;
 export async function reloadHrData(): Promise<void> {
   const seq = reloadSeq + 1;
