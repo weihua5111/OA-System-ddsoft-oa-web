@@ -1,0 +1,145 @@
+<script setup lang="ts">
+// 20261115-chenweihua：HR 通用列表引擎。关键字过滤+分页+多选+空态固定高度（规范：空态不塌陷）。
+// 依赖：naive-ui（构建期自动按需导入）。被依赖：全部 hr 列表页。
+// 约束：不做服务端分页（演示态全量内存；后台态由 source 拉全量）；
+// 自定义列只走 Naive 标准 render（调用方传渲染函数），不造 slotName 私有约定。
+import { computed, ref, useSlots, watch } from 'vue';
+import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
+
+export interface HrColumn {
+  key: string;
+  title: string;
+  width?: number;
+  render?: (row: any) => any;
+}
+
+const props = withDefaults(
+  defineProps<{
+    rows: any[];
+    columns: HrColumn[];
+    searchKeys: string[];
+    rowKey?: string;
+    pageSize?: number;
+  }>(),
+  { rowKey: 'id', pageSize: 20 }
+);
+
+const emit = defineEmits<{
+  (e: 'row-click', row: any): void;
+  (e: 'update:checked', keys: DataTableRowKey[]): void;
+}>();
+
+const slots = useSlots();
+const keyword = ref('');
+const page = ref(1);
+// 20261115-chenweihua：勾选键与 naive-ui checked-row-keys 对齐（键可能是数字），同 PvCrud 先例。
+const checked = ref<DataTableRowKey[]>([]);
+watch(
+  () => props.rows,
+  () => {
+    page.value = 1;
+    checked.value = [];
+  }
+);
+// 20261115-chenweihua：过滤后总页数会变，停在旧页码会「有命中却空页」，故关键字一变即回第 1 页。
+watch(keyword, () => {
+  page.value = 1;
+});
+
+const filtered = computed(() => {
+  const kw = keyword.value.trim().toLowerCase();
+  if (!kw) return props.rows;
+  return props.rows.filter(r =>
+    props.searchKeys.some(k =>
+      String(r[k] ?? '')
+        .toLowerCase()
+        .includes(kw)
+    )
+  );
+});
+const paged = computed(() => filtered.value.slice((page.value - 1) * props.pageSize, page.value * props.pageSize));
+
+const tableColumns = computed<DataTableColumns<any>>(() => {
+  const cols: DataTableColumns<any> = [
+    { type: 'selection' },
+    ...props.columns.map(c => ({ key: c.key, title: c.title, width: c.width, render: c.render }))
+  ];
+  // 20261115-chenweihua：操作列只在页面给了 actions 插槽时出现，只读列表不多一列空白「操作」；
+  // 插槽经 render 桥接是 Naive 标准做法（render 里调 slots），不引入私有单元格分发约定。
+  if (slots.actions) {
+    cols.push({ key: '__actions', title: '操作', width: 160, render: (row: any) => slots.actions?.({ row }) });
+  }
+  return cols;
+});
+
+function onRowClick(row: any, e: MouseEvent) {
+  // 20261115-chenweihua：勾选框/行内按钮的点击会冒泡到 tr，若一并 emit row-click，
+  // 页面（如单据抽屉）会在勾选或点按钮时误开详情，故命中交互元素即跳过。
+  const target = e.target as HTMLElement | null;
+  if (target?.closest('.n-data-table-td--selection, button, a, input')) return;
+  emit('row-click', row);
+}
+function onChecked(keys: DataTableRowKey[]) {
+  checked.value = keys;
+  emit('update:checked', keys);
+}
+</script>
+
+<template>
+  <div class="hr-crud">
+    <NSpace class="hr-crud__toolbar" align="center" justify="space-between">
+      <NInput
+        :value="keyword"
+        placeholder="搜索关键字"
+        clearable
+        style="width: 240px"
+        size="small"
+        @update:value="(v: string) => (keyword = v)"
+      />
+      <NSpace align="center" :size="8"><slot name="toolbar" /></NSpace>
+    </NSpace>
+    <!-- 20261115-chenweihua：空态与表格互斥渲染，避免 NDataTable 自带空态与下方空态容器叠出两个「暂无数据」。 -->
+    <NDataTable
+      v-if="filtered.length"
+      :columns="tableColumns"
+      :data="paged"
+      :row-key="(r: any) => r[rowKey]"
+      :checked-row-keys="checked"
+      size="small"
+      :bordered="false"
+      :row-props="(r: any) => ({ style: 'cursor:pointer', onClick: (e: MouseEvent) => onRowClick(r, e) })"
+      @update:checked-row-keys="onChecked"
+    />
+    <div v-else class="hr-crud__empty">
+      <NEmpty description="暂无数据（演示开关关闭且后台未就绪时此处为空态）" />
+    </div>
+    <NSpace v-if="filtered.length > pageSize" justify="end" align="center" class="hr-crud__pager">
+      <span class="hr-crud__total">共 {{ filtered.length }} 条</span>
+      <NPagination
+        :page="page"
+        :page-size="pageSize"
+        :item-count="filtered.length"
+        size="small"
+        @update:page="(v: number) => (page = v)"
+      />
+    </NSpace>
+  </div>
+</template>
+
+<style scoped>
+.hr-crud {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hr-crud__empty {
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hr-crud__total {
+  font-size: 12px;
+  opacity: 0.7;
+}
+</style>
