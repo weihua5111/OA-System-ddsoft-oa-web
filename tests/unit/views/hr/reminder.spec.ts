@@ -2,13 +2,18 @@
 // 20261115-chenweihua：提醒中心页面级契约（TC-CORE-18/25/31）：四类提醒聚合生成、
 // 标记已处理后刷新按 id 合并不重复（简报 Step 1）、预警提前天数配置持久化并按窗口重算
 // （T14 承接 FR-CORE-23/27）、写入口 R31 权限复核。
+// R44：后台态 markHandled 写成功后重投影——reloadDataset 回填的后台原始行（陈旧/重复 id）
+// 不得绕过合并去重，handled 人工事实保留，in-flight 连点只发一次 update。
+// R45：用例密闭化——beforeEach 统一 setDemoMode(true)+reloadHrData() 消除顺序耦合（-t 单跑可过）；
+// 生日/+31 合同边界按本地 today 重锚，脱离 seed.ts SEED_TODAY 的 UTC 锚（不改种子层）。
 // 测试侧兜底（组件本体不背，roster.spec.ts 先例）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6）；
 // 2) jsdom 无 ResizeObserver，NDataTable 测量依赖会抛错，补 stub；
 // 3) perms.ts 模块级引 useAuth → auth store → @/router 顶层 createRouter，
-//    而 vue-router 已被 mock，不截断这条链会在 import 期崩；演示态鉴权走角色集不经宿主。
+//    而 vue-router 已被 mock，不截断这条链会在 import 期崩；演示态鉴权走角色集不经宿主，
+//    后台态（R44 用例）以 authMock.allow 放行隔离权限门（offboarding.spec.ts 先例）。
 import { nextTick } from 'vue';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import {
   NAlert,
   NButton,
@@ -24,10 +29,13 @@ import {
   NTooltip
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hrList, hrUpdate } from '@/service/api/hr';
+import type { HrReminder } from '@/types/api/hr/core';
 import Reminder from '@/views/hr/core/reminder.vue';
 import { reloadHrData } from '@/views/hr/demo/source';
+import { buildReminders } from '@/views/hr/demo/logic';
 import { setDemoMode, setDemoRole } from '@/views/hr/demo/mode';
-import { hdb } from '@/views/hr/demo/store';
+import { hdb, localTimestamp } from '@/views/hr/demo/store';
 
 vi.mock('@/service/api/hr', () => ({
   hrList: vi.fn().mockResolvedValue([]),
@@ -37,7 +45,9 @@ vi.mock('@/service/api/hr', () => ({
 }));
 const pushMock = vi.fn();
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => ({ push: pushMock }) }));
-vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => false }) }));
+// 后台态鉴权可控：默认 false，R44 用例置 true 放行以隔离权限门、专验写后重投影。
+const authMock = vi.hoisted(() => ({ allow: false }));
+vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => authMock.allow }) }));
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -69,10 +79,17 @@ afterEach(() => {
   wrappers.forEach(w => w.unmount());
   wrappers.length = 0;
 });
-// 提前天数配置与角色跨用例持久化在 localStorage，逐用例复位保证确定性。
-beforeEach(() => {
+// R45：逐用例复位到确定的演示态种子基线——消除用例顺序耦合，vitest -t 单跑亦自足。
+// 提前天数配置/角色跨用例持久化在 localStorage，后台态鉴权与 hrList 实现也须复位防泄漏。
+beforeEach(async () => {
   localStorage.removeItem('hr-reminder-ahead');
   setDemoRole('hrAdmin');
+  authMock.allow = false;
+  vi.mocked(hrList).mockReset();
+  vi.mocked(hrList).mockResolvedValue([]);
+  vi.mocked(hrUpdate).mockClear();
+  setDemoMode(true);
+  await reloadHrData();
 });
 
 function mountReminder() {
@@ -81,13 +98,25 @@ function mountReminder() {
   return wrapper;
 }
 
+// R45：本地日历日偏移（R16 口径），脱离 seed.ts SEED_TODAY 的 UTC 锚。
+function localDatePlus(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 describe('提醒中心（TC-CORE-18/25/31）', () => {
   it('生成生日/合同/证照/转正提醒', async () => {
-    setDemoMode(true);
-    await reloadHrData();
     const wrapper = mountReminder();
     await nextTick();
     await nextTick();
+    // R45：种子 U1 生日锚在 SEED_TODAY（UTC）月日，页面 today 为本地日；东八区凌晨两者可能跨日，
+    // 按本地 today 月日重锚边界员工生日再 refresh，保证任意运行日生日必命中。
+    const today = localTimestamp().slice(0, 10);
+    const u1 = hdb.employees.find(e => e.id === 'U1')!;
+    u1.birthday = `1990-${today.slice(5)}`;
+    (wrapper.vm as any).refreshReminders();
     const kinds = new Set(hdb.reminders.map(r => r.kind));
     expect(kinds.has('birthday')).toBe(true);
     expect(kinds.has('contract')).toBe(true);
@@ -104,11 +133,13 @@ describe('提醒中心（TC-CORE-18/25/31）', () => {
     expect(hdb.reminders.filter(r => r.id === id).length).toBe(1);
   });
   it('预警提前天数配置持久化并按窗口重算（FR-CORE-23/27）', async () => {
-    setDemoMode(true);
-    await reloadHrData();
     const wrapper = mountReminder();
     await nextTick();
-    // 种子 C2 合同 +31 天到期：默认 30 天窗口不命中，切 60 天后命中。
+    // R45：种子 C2 合同 +31 天锚在 SEED_TODAY（UTC），按本地 today+31 重设脱离 UTC 锚，
+    // 保证默认 30 天窗口必不命中、切 60 天后必命中（与运行日/时区无关）。
+    const c2 = hdb.contracts.find(c => c.id === 'C2')!;
+    c2.endDate = localDatePlus(31);
+    (wrapper.vm as any).refreshReminders();
     expect(hdb.reminders.some(r => r.id === 'contract-C2')).toBe(false);
     (wrapper.vm as any).setAhead(60);
     expect(localStorage.getItem('hr-reminder-ahead')).toBe('60');
@@ -130,5 +161,49 @@ describe('提醒中心（TC-CORE-18/25/31）', () => {
     await nextTick();
     expect(hdb.reminders.find(r => r.id === target!.id)?.handled).toBe(false);
     expect(wrapper.text()).toContain('无提醒处理权限');
+  });
+  it('后台态 markHandled 写后重投影：按 id 去重且 handled 保留，连点只发一次请求（R44）', async () => {
+    const wrapper = mountReminder();
+    await nextTick();
+    await nextTick();
+    const target = hdb.reminders.find(r => !r.handled)!;
+    expect(target).toBeTruthy();
+    // 切后台态但不重载源数组：employees/contracts/certificates 仍为种子，供 buildReminders 现算。
+    setDemoMode(false);
+    authMock.allow = true;
+    vi.mocked(hrUpdate).mockClear();
+    // 模拟 backendWrite→reloadDataset 回填：后台原始行含陈旧 handled（未回填）、重复 id、投影外过期行。
+    const stale: HrReminder = {
+      id: 'birthday-U999-2000-01-01',
+      kind: 'birthday',
+      userId: 'U999',
+      userName: '陈旧员工',
+      dueDate: '2000-01-01',
+      text: '陈旧生日',
+      handled: false
+    };
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      resource === 'reminder' ? [{ ...target, handled: false }, { ...target, handled: false }, stale] : []
+    );
+    // 连点两次：in-flight 守卫只允许一次 update 请求。
+    (wrapper.vm as any).markHandled(target.id);
+    (wrapper.vm as any).markHandled(target.id);
+    await flushPromises();
+    expect(hrUpdate).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(hrUpdate).mock.calls[0][0]).toBe('reminder');
+    expect((vi.mocked(hrUpdate).mock.calls[0][1] as any).handled).toBe(true);
+    // 写后重投影：列表等于 buildReminders 现算结果（去重、剔除投影外陈旧行），本次 handled 事实保留。
+    const expected = buildReminders({
+      employees: hdb.employees,
+      contracts: hdb.contracts,
+      certificates: hdb.certificates,
+      now: localTimestamp().slice(0, 10),
+      aheadDays: 30
+    });
+    expect(hdb.reminders.map(r => r.id).sort()).toEqual(expected.map(r => r.id).sort());
+    expect(hdb.reminders.filter(r => r.id === target.id)).toHaveLength(1);
+    expect(hdb.reminders.find(r => r.id === target.id)?.handled).toBe(true);
+    expect(hdb.reminders.some(r => r.id === stale.id)).toBe(false);
+    setDemoMode(true);
   });
 });

@@ -5,7 +5,8 @@
 // 依赖：demo/store、demo/source、demo/logic、demo/mode、core/perms、共享组件。被依赖：/hr/core/reminder 路由。
 // 约束：R31 markHandled 写入口独立复核 hrCan（P0 无提醒专属码，复用 CHANGELOG_VIEW——
 // 提醒处理与台账同属 HR 管理可见域，deptManager 可用、employee 不可写）；
-// 后台态写走 backendWrite/update，本地不静默改（失败提示由全局请求层弹出）。
+// 后台态写走 backendWrite/update，本地不静默改（失败提示由全局请求层弹出）；
+// R44：写成功后 reloadDataset 会用后台原始行整体替换 hdb.reminders，须重投影恢复合并去重。
 import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 // NTag 仅供脚本 render 使用故手动 import；模板 N* 走构建期按需导入不手动 import（R6，org.vue 先例）。
@@ -64,6 +65,10 @@ watch(
   () => refreshReminders()
 );
 
+// R44：后台写是异步的，in-flight 期间连点同一行不得重复发 update 请求（写成功后 row.handled
+// 置位会自然早退，此守卫专防回填前的窗口期连点）。
+const handlingIds = new Set<string>();
+
 function markHandled(id: string): void {
   // R31：写入口独立复核权限，不信任按钮可见性与角色切换后的残留页面。
   if (!canHandle.value) {
@@ -73,8 +78,21 @@ function markHandled(id: string): void {
   const row = hdb.reminders.find(r => r.id === id);
   if (!row || row.handled) return;
   if (!demoMode.value) {
-    // 后台态以 update 单请求代理，回填由 backendWrite→reloadDataset 完成，本地不重复写。
-    backendWrite(hdb.reminders, 'update', { ...row, handled: true }).catch(() => {});
+    if (handlingIds.has(id)) return;
+    handlingIds.add(id);
+    // 后台态以 update 单请求代理。R44：backendWrite 成功会触发 reloadDataset 用后台原始行
+    // 整体替换 hdb.reminders，原始行可能陈旧（handled 未回填）或重复，直接展示即绕过合并去重；
+    // 故写路由返回 true 后必须重投影——先把本次人工事实落回回填后的当前行，再 refreshReminders
+    // 现算 + 按 id 合并 handled 去重，保证列表始终是合并投影而非后台原始行。
+    backendWrite(hdb.reminders, 'update', { ...row, handled: true })
+      .then(ok => {
+        if (!ok) return;
+        const current = hdb.reminders.find(r => r.id === id);
+        if (current) current.handled = true;
+        refreshReminders();
+      })
+      .catch(() => {})
+      .finally(() => handlingIds.delete(id));
     return;
   }
   row.handled = true;
