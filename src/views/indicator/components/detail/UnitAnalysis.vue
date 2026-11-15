@@ -5,7 +5,7 @@
  * 被依赖：detail.vue
  */
 import { computed, h, ref } from 'vue';
-import { NButton } from 'naive-ui';
+import { NButton, NTab } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { IndicatorKind, UnitValueRow } from '@/types/api/indicator';
 import ImLamp from '@/views/indicator/components/ImLamp.vue';
@@ -97,18 +97,18 @@ function setBoard(key: string) {
           {{ kind === 'rate' ? '率指标取同比增量（百分点）' : '量指标取累计同比（%）' }} · 点击单位行穿透下级 ·
           板块为样例权重拆分
         </p>
+        <!-- 20261116-chenweihua：板块页签由正文移到标题行右侧，页签只切换口径，表格统一在正文渲染 -->
+        <NTabs :value="board" type="line" size="small" class="im-unit__tabs" @update:value="setBoard">
+          <NTab v-for="b in boards" :key="b" :name="b" :tab="b" />
+        </NTabs>
       </div>
     </template>
 
-    <NTabs :value="board" type="line" size="small" @update:value="setBoard">
-      <NTabPane v-for="b in boards" :key="b" :name="b" :tab="b">
-        <NDataTable :columns="columns" :data="units" :bordered="false" size="small" :max-height="260" :scroll-x="760">
-          <template #empty>
-            <NEmpty description="当前单位视角下无下级数据" />
-          </template>
-        </NDataTable>
-      </NTabPane>
-    </NTabs>
+    <NDataTable :columns="columns" :data="units" :bordered="false" size="small" :max-height="260" :scroll-x="760">
+      <template #empty>
+        <NEmpty description="当前单位视角下无下级数据" />
+      </template>
+    </NDataTable>
   </NCard>
 </template>
 
@@ -136,6 +136,11 @@ function setBoard(key: string) {
   font-size: 11px;
   line-height: 1.5;
   color: rgb(var(--base-text-color) / 0.55);
+}
+
+/* 20261116-chenweihua：标题行右侧的板块页签不参与伸缩，保持与标题同一行 */
+.im-unit__tabs {
+  flex: none;
 }
 
 :deep(.im-unit__name) {
