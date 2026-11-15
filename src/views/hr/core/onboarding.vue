@@ -165,6 +165,12 @@ async function onCreate() {
 async function onAction(action: DocAction) {
   const doc = current.value;
   if (!doc) return;
+  // 20261115-chenweihua：R31——非审批动作（submit/cancel/resubmit）是单据写操作，复核创建（编辑）权；
+  // 抽屉按钮未按权限隐藏，残留调用路径一律拒写（与 R29 写边界同口径）。
+  if (action !== 'approve' && action !== 'reject' && !canCreate.value) {
+    pushToast('error', '无入职单据操作权限');
+    return;
+  }
   // 20261115-chenweihua：R29——审批是特权动作，canApprove 已隐藏按钮仍独立复核；
   // 审批意见由抽屉写回单据行（R3），applyDocAction 读 doc.approvalComment。
   if ((action === 'approve' || action === 'reject') && !canApprove.value) {
@@ -178,6 +184,16 @@ async function effectDoc(doc: HrOnboarding) {
   // 20261115-chenweihua：R29——生效写入口独立复核权限，不信任抽屉/列表按钮可见性。
   if (!canEffect.value) {
     pushToast('error', '无入职生效权限');
+    return;
+  }
+  // 20261115-chenweihua：R32——状态门先于路由（与 applyDocAction「先校验再路由」同口径）：
+  // effected 幂等返回、非 approved 拒绝，避免后台态把非法状态发往后端。
+  if (doc.status === 'effected') {
+    pushToast('success', '已生效');
+    return;
+  }
+  if (doc.status !== 'approved') {
+    pushToast('error', '仅已审批通过的入职单可生效');
     return;
   }
   // 20261115-chenweihua：后台态生效对应后端单事务服务（建档+合同+定薪），当前按状态更新路由，

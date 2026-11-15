@@ -1,6 +1,7 @@
 // src/views/hr/demo/__tests__/onboarding-effect.spec.ts
 // 20261115-chenweihua：入职生效联动单测（TC-CORE-14/15/16）：生效创建员工+合同+定薪并留痕、
-// 重复生效幂等、工号冲突整体失败无半截数据；补充：工号回填供档案时间线关联（T10 契约）与草稿拒生效。
+// 重复生效幂等、工号冲突整体失败无半截数据；补充：工号回填供档案时间线关联（T10 契约）与草稿拒生效；
+// R34：闰日入职合同止日月末钳制（2028-02-29 → 2031-02-28）、计划入职日期为空前置拒绝。
 // vi.mock 置于 import 之后（vitest 自动提升，与 doc-actions.spec.ts 同口径），
 // 避免 import/first 把夹在 import 间的调用判为错序。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -81,5 +82,27 @@ describe('入职生效联动（TC-CORE-14/15/16）', () => {
     expect(r.msg).toBe('仅已审批通过的入职单可生效');
     expect(hdb.employees.length).toBe(empBefore);
     expect(ob.status).toBe('draft');
+  });
+  it('闰日入职合同止日月末钳制：2028-02-29 → 2031-02-28（R34）', () => {
+    const ob = hdb.onboardings[0]; // approved
+    ob.plannedEntryDate = '2028-02-29';
+    const r = effectOnboarding(ob);
+    expect(r.ok).toBe(true);
+    const emp = hdb.employees[hdb.employees.length - 1];
+    const contract = hdb.contracts.find(c => c.userId === emp.id)!;
+    // 字符串拼接会产出非法的 2031-02-29，必须经 addMonths 钳制到目标月最后一天
+    expect(contract.endDate).toBe('2031-02-28');
+  });
+  it('计划入职日期为空拒绝生效，不产生半截数据（R34）', () => {
+    const ob = hdb.onboardings[0]; // approved
+    ob.plannedEntryDate = '';
+    const empBefore = hdb.employees.length;
+    const contractBefore = hdb.contracts.length;
+    const r = effectOnboarding(ob);
+    expect(r.ok).toBe(false);
+    expect(r.msg).toBe('计划入职日期必填');
+    expect(hdb.employees.length).toBe(empBefore);
+    expect(hdb.contracts.length).toBe(contractBefore);
+    expect(ob.status).toBe('approved');
   });
 });

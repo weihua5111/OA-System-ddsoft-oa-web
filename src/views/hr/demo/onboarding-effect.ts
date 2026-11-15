@@ -1,15 +1,18 @@
 // 20261115-chenweihua：入职生效联动（需求 §6.2）。演示态在内存内保证原子性：
-// 先校验全部前置（工号唯一），再一次性写入；后端阶段此函数对应应用层单事务服务。
+// 先校验全部前置（状态/入职日期必填/工号唯一），再一次性写入；后端阶段此函数对应应用层单事务服务。
 // 依赖：demo/store、demo/logic、types/api/hr/core。被依赖：core/onboarding 页面。
 // 约束：权限由页面写入口复核（R29，与 applyDocAction 同口径），本函数只做状态与数据规则。
 import type { HrEmployee, HrOnboarding } from '@/types/api/hr/core';
-import { hdb, logChange, nextId } from './store';
-import { nextEmployeeNo } from './logic';
+import { hdb, localTimestamp, logChange, nextId } from './store';
+import { addMonths, nextEmployeeNo } from './logic';
 
 export function effectOnboarding(ob: HrOnboarding): { ok: boolean; msg: string } {
   if (ob.status === 'effected') return { ok: true, msg: '已生效' };
   if (ob.status !== 'approved') return { ok: false, msg: '仅已审批通过的入职单可生效' };
-  const year = Number((ob.plannedEntryDate || new Date().toISOString().slice(0, 10)).slice(0, 4));
+  // 20261115-chenweihua：R34——计划入职日期是建档/合同期锚点，空值前置拒绝，不产生半截数据。
+  if (!ob.plannedEntryDate) return { ok: false, msg: '计划入职日期必填' };
+  // R16/R27：本地时钟口径（toISOString 是 UTC，与本地差时区偏移），年份兜底同口径。
+  const year = Number((ob.plannedEntryDate || localTimestamp().slice(0, 10)).slice(0, 4));
   const no =
     ob.employeeNo ||
     nextEmployeeNo(
@@ -52,12 +55,15 @@ export function effectOnboarding(ob: HrOnboarding): { ok: boolean; msg: string }
     approvedTime: '',
     approvalComment: '',
     createBy: 'HR',
-    createTime: new Date().toISOString().slice(0, 10),
+    // R16/R27：创建日期取本地时钟（toISOString 是 UTC，与本地差时区偏移）。
+    createTime: localTimestamp().slice(0, 10),
     userId: emp.id,
     type: '劳动合同',
     signDate: emp.entryDate,
     startDate: emp.entryDate,
-    endDate: `${year + 3}-${emp.entryDate.slice(5)}`,
+    // 20261115-chenweihua：R34——三年期止日经 addMonths 月末钳制（T4），闰日 2/29 入职 → 2/28 止，
+    // 不再字符串拼接产出非法日期。
+    endDate: addMonths(emp.entryDate, 36),
     signTimes: 1,
     parentId: '',
     contractStatus: 'active',
