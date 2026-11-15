@@ -95,6 +95,7 @@ function refresh() {
     <NAutoComplete
       :value="search"
       class="im-toolbar__search"
+      size="small"
       :options="searchOptions"
       placeholder="搜索指标名称 / 编码"
       clearable
@@ -145,7 +146,10 @@ function refresh() {
   width: 240px;
 }
 
-.im-toolbar__ds {
+/* 20261115-chenweihua：数据源标签高度对齐同排 small 尺寸的搜索框 / 下拉（28px），
+   双类选择器保证压过 Naive 的 .n-tag 单类规则 */
+.im-toolbar .im-toolbar__ds {
+  height: 28px;
   cursor: pointer;
 }
 

@@ -103,4 +103,15 @@ function useDemo() {
   min-height: 0;
   overflow-y: auto;
 }
+
+/* 20261115-chenweihua：指标模块内所有 line 类型页签去掉导航区下边线，
+   选中态下划线由默认的 -1px 收回 0，避免没有边线时仍向下悬空 1px。
+   选择器刻意与 Naive 的层级保持一致（.n-tabs .n-tabs-nav），否则权重不够压不过内置样式 */
+.im-page :deep(.n-tabs.n-tabs--line-type .n-tabs-nav.n-tabs-nav--line-type.n-tabs-nav--top .n-tabs-nav-scroll-content) {
+  border-bottom: none;
+}
+
+.im-page :deep(.n-tabs.n-tabs--line-type .n-tabs-nav.n-tabs-nav--line-type.n-tabs-nav--top .n-tabs-bar) {
+  bottom: 0;
+}
 </style>

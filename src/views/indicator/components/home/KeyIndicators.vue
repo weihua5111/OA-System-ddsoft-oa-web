@@ -98,7 +98,7 @@ function goMonitor() {
 </script>
 
 <template>
-  <NCard size="small" :bordered="false">
+  <NCard size="small" :bordered="false" class="im-key">
     <!-- 20261115-chenweihua：页签从内容区提到卡片头部，和「关键指标」标题同一行，减少纵向占用 -->
     <template #header>
       <div class="im-key__head">
@@ -111,31 +111,34 @@ function goMonitor() {
         </NTabs>
       </div>
     </template>
+    <!-- 20261115-chenweihua：筛选条从内容区移到标题行，排在「指标监测列表」按钮左侧，二者同高 -->
     <template #header-extra>
-      <NButton size="tiny" @click="goMonitor">指标监测列表 →</NButton>
+      <div class="im-key__actions">
+        <div class="im-key__toolbar">
+          <NSelect :value="sort" :options="sortOptions" size="small" class="im-key__select" @update:value="setSort" />
+          <NSelect
+            :value="filterLevel"
+            :options="levelOptions"
+            size="small"
+            placeholder="监控状态：全部"
+            clearable
+            class="im-key__select"
+            @update:value="setFilterLevel"
+          />
+          <NSelect
+            :value="filterSource"
+            :options="sourceOptions"
+            size="small"
+            placeholder="数据来源：全部"
+            clearable
+            class="im-key__select"
+            @update:value="setFilterSource"
+          />
+        </div>
+        <!-- size=small 与 NSelect 同为 28px 高，保证按钮与筛选条等高 -->
+        <NButton size="small" @click="goMonitor">指标监测列表 →</NButton>
+      </div>
     </template>
-
-    <div class="im-key__toolbar">
-      <NSelect :value="sort" :options="sortOptions" size="small" class="im-key__select" @update:value="setSort" />
-      <NSelect
-        :value="filterLevel"
-        :options="levelOptions"
-        size="small"
-        placeholder="监控状态：全部"
-        clearable
-        class="im-key__select"
-        @update:value="setFilterLevel"
-      />
-      <NSelect
-        :value="filterSource"
-        :options="sourceOptions"
-        size="small"
-        placeholder="数据来源：全部"
-        clearable
-        class="im-key__select"
-        @update:value="setFilterSource"
-      />
-    </div>
 
     <div class="im-key__grid">
       <ImIndicatorCard
@@ -174,17 +177,29 @@ function goMonitor() {
   display: none;
 }
 
+/* 20261115-chenweihua：标题行右侧的筛选条 + 跳转按钮，同一行排列、垂直居中 */
+.im-key__actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 按钮与筛选条是固定宽度，禁止被「标题 + 页签」挤压变形 */
+.im-key :deep(.n-card-header__extra) {
+  flex: none;
+}
+
 .im-key__toolbar {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
 }
 
 .im-key__select {
-  width: 160px;
+  width: 140px;
 }
 
 .im-key__grid {
