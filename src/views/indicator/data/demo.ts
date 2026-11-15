@@ -7,7 +7,6 @@
  *       接口落地后整层删除，service.ts 的 readers/writers 与降级分支一并移除。
  */
 import type {
-  AlertLevelDef,
   AlertResult,
   AlertRule,
   AssessRow,
@@ -530,9 +529,28 @@ const INDICATOR_SEEDS: IndicatorSeed[] = [
 
 const SRC_SYSTEMS = ['财务管理系统', '电网管理平台', '营销管理系统', '调度自动化系统', '合同管理应用'];
 
+/**
+ * 数据新鲜度：按采集周期给出应有的更新节奏，
+ * 少量指标刻意滞后，用来演示「数据已 N 天未更新」的 stale 标记。
+ */
+function staleDaysOf(idx: number, cycle: string): number {
+  if (idx % 17 === 9) return 95;
+  if (idx % 13 === 5) return 40;
+  if (idx % 11 === 3) return 9;
+  return cycle === '日' ? 1 : 2;
+}
+
+function daysAgoText(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  const p = (n: number) => `${n}`.padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} 08:30`;
+}
+
 function buildIndicator(seed: IndicatorSeed, idx: number): Indicator {
   return {
     ...seed,
+    dataUpdatedAt: daysAgoText(staleDaysOf(idx, seed.cycle)),
     definition: `${seed.name}是反映${seed.domain.replace('指标', '')}领域的核心度量指标，纳入集团指标字典统一管理。`,
     formula: seed.kind === 'rate' ? '分子数据项 / 分母数据项 × 100%' : '∑ 各源端系统当期发生额',
     precision: seed.unit === '亿元' ? 1 : 2,
@@ -641,7 +659,7 @@ export function derive(ind: Indicator): IndicatorDerive {
     yoyDelta,
     mom: prev ? round(((cur - prev) / prev) * 100, 2) : 0,
     momDelta: round(cur - prev, ind.precision),
-    yearRate: round((cum / ind.target) * 100, 1)
+    yearRate: ind.target ? round((cum / ind.target) * 100, 1) : 0
   };
 }
 
@@ -684,17 +702,6 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
   { id: 13, type: '关联型', name: '关联指标预警规则' },
   { id: 14, type: '组合型', name: '多条件预警规则' }
 ];
-
-export const ALERT_LEVELS: AlertLevelDef[] = [
-  { key: 'good', name: '完成较好', color: '#1D7A4F' },
-  { key: 'normal', name: '正常', color: '#2FA36B' },
-  { key: 'watch', name: '关注', color: '#F5A623' },
-  { key: 'warn', name: '预警', color: '#E5484D' }
-];
-
-export function levelByKey(k: string) {
-  return ALERT_LEVELS.find(l => l.key === k) ?? ALERT_LEVELS[1];
-}
 
 const RULE_SCENES = ['经营业绩考核', '计划预算监控', '运营监控'];
 
@@ -743,28 +750,36 @@ function streakOf(level: LampKey) {
   return 0;
 }
 
+/**
+ * 演示告警结果覆盖近三期（8/9/10 月）：
+ * 只有一期的话，元监控只能拿一期去评价检测器，准确率/覆盖率都会失真。
+ */
+const ALERT_CYCLES = ['2026-08', '2026-09', '2026-10'];
+
 export const ALERT_RESULTS: AlertResult[] = INDICATORS.flatMap(ind => {
   if (ind.monitorStatus !== '监测中') return [];
-  return SECONDARY.map(org => {
-    const dev = round(rf(-2.5, 2.5) * (ind.dir > 0 ? 1 : -1), 2);
-    const level = devToLevel(dev, ind.dir);
-    const streak = streakOf(level);
-    return {
-      id: `AR-${ind.id}-${org.id}`,
-      indicatorId: ind.id,
-      indicatorName: ind.name,
-      unitId: org.id,
-      unitName: org.name,
-      cycle: '2026-10',
-      value: DERIVE[ind.id].cur,
-      target: ind.target,
-      dev,
-      level,
-      streak,
-      ruleId: `R${ind.id}`,
-      precision: ind.precision,
-      dir: ind.dir
-    };
+  return ALERT_CYCLES.flatMap((cycle, ci) => {
+    return SECONDARY.map(org => {
+      const dev = round(rf(-2.5, 2.5) * (ind.dir > 0 ? 1 : -1), 2);
+      const level = devToLevel(dev, ind.dir);
+      const streak = streakOf(level);
+      return {
+        id: `AR-${ind.id}-${org.id}-${cycle}`,
+        indicatorId: ind.id,
+        indicatorName: ind.name,
+        unitId: org.id,
+        unitName: org.name,
+        cycle,
+        value: round(DERIVE[ind.id].cur * ((ci + 8) / 10), ind.precision),
+        target: ind.target,
+        dev,
+        level,
+        streak,
+        ruleId: `R${ind.id}`,
+        precision: ind.precision,
+        dir: ind.dir
+      };
+    });
   });
 });
 

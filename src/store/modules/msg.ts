@@ -4,6 +4,7 @@
  * @author chenweihua
  */
 import { defineStore } from 'pinia';
+import { resolveWsScheme } from '@/utils/wsScheme';
 
 interface State {
   msgcSocketLoginFlag: boolean;
@@ -17,7 +18,7 @@ interface State {
 
 const msgApi = {
   webSocketIp: (() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const protocol = resolveWsScheme();
     const hostname = window.location.hostname;
     const port = window.location.port || '443';
     return `${protocol}//${hostname}:${port}/msgWebsocket`;

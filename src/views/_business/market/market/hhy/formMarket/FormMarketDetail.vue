@@ -241,7 +241,7 @@ onMounted(() => {
 .form-name {
   margin: 0 0 12px;
   font-size: 24px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .form-tags {
@@ -253,7 +253,7 @@ onMounted(() => {
 .form-stats {
   display: flex;
   gap: 24px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .stat-item {
@@ -280,7 +280,7 @@ onMounted(() => {
 }
 
 .form-preview {
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   padding: 24px;
 }
@@ -289,17 +289,17 @@ onMounted(() => {
   text-align: center;
   margin-bottom: 24px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .preview-header h3 {
   margin: 0 0 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .preview-desc {
   margin: 0;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 
@@ -318,7 +318,7 @@ onMounted(() => {
 .field-label {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .required {

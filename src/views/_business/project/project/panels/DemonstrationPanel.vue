@@ -70,7 +70,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .demo-content {
@@ -90,7 +90,7 @@ onMounted(() => {
 }
 
 .demo-text {
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
   margin-bottom: 16px;
 }

@@ -1,14 +1,14 @@
 /**
  * 协同任务管理系统 - API 层（阶段二：对接真实后端）
  *
- * 设计说明（§13.4 Mock-First）：
- * - 本文件已将全部函数对接真实后端 /oa/task/* 接口（对应 §2.5 后端现状盘点）；
- * - 采用「真实请求优先 + Mock 兜底」双通道策略：
- *     1) 默认走 request() 真实调用后端；
- *     2) 若接口尚未实现/网络异常/鉴权失败，自动 catch 后回退内存 Mock，保证页面始终可运行、不白屏；
+ * 设计说明（§13.4 Mock-First → 20261115 生产化收口，优化清单 P0-01/02）：
+ * - 全部函数对接真实后端 /oa/task/* 接口（对应 §2.5 后端现状盘点）；
+ * - 请求失败（未实现/网络异常/鉴权失败）一律上抛：全局拦截器报错 + 调用方空态，
+ *   不再静默回退内存 Mock——旧兜底会在后端故障时展示「张伟/李娜」假任务且无提示，
+ *   用户无法信任界面任何数字（写接口兜底更是「提示成功但库里没有」的假成功）；
+ * - 演示数据仅当 .env 显式配置 VITE_COLLAB_TASK_DEMO=true 时启用（默认关闭）；
  * - 后端 VO 与前端模型存在字段差异，由下方映射层统一转换（状态/优先级整数→枚举、
  *   ownerId→assigneeId、MyBatis-Plus 分页 records/total→ 前端 list/total、人名 ID→展示名等）。
- * - 如需临时强制走 Mock，将 USE_MOCK 置为 true 即可全局禁用真实请求。
  */
 import { request as flatRequest } from '@/service/request';
 import { getAuthorization } from '@/service/request/shared';
@@ -36,20 +36,31 @@ import type {
   ShareLink,
   Task,
   TaskAttachment,
+  TaskAutomation,
+  TaskBaseline,
+  TaskBaselineItem,
   TaskComment,
+  TaskFieldDef,
+  TaskForm,
   TaskInput,
   TaskLog,
+  TaskPermScope,
   TaskQuery,
   TaskRelation,
   TaskReport,
+  TaskSavedView,
+  TaskSet,
   TaskStatistics,
   TaskStatus,
+  TaskStatusConfig,
+  TaskTag,
+  TaskTemplate,
   UserInfo,
   Worklog
 } from '@/types/api/collab-task';
 
-/** 是否强制使用 Mock 数据（阶段二默认 false；排障时可临时置 true） */
-const USE_MOCK = false;
+/** 演示模式：仅 .env 显式 VITE_COLLAB_TASK_DEMO=true 启用（默认关闭，生产构建恒 false） */
+const USE_MOCK = import.meta.env.VITE_COLLAB_TASK_DEMO === 'true';
 
 /**
  * 解包后的请求函数，调用签名与 `@/service/request` 的 request 完全一致。
@@ -233,21 +244,21 @@ function mockResolve<T>(data: T, message = 'success'): Promise<ApiResult<T>> {
   return Promise.resolve({ code: 0, message, data });
 }
 
-/** 真实请求兜底：失败（未实现/网络/鉴权）时回退 Mock，保证页面可用（仅用于读接口） */
+/**
+ * 读请求通道：失败原样上抛（全局拦截器报错 + 调用方空态），绝不回退 Mock。
+ * 20261115-chenweihua P0-01：原 catch→mockFn 的静默兜底已移除，理由见文件头。
+ * mockFn 仅在显式演示模式（USE_MOCK）下消费。
+ */
 async function realCall<T>(promise: Promise<T>, mockFn: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
   // 20261023-chenweihua 为什么先等姓名缓存：读接口的返回几乎都要把后端 userId 反查成姓名
   // （mapTask / mapReport / mapCheckRecord / 汇报统计…），而这份缓存原先只在详情面板挂载时按需拉取，
   // 列表首屏必然早于它完成，于是看板卡片上出现「用户1」。放在这个唯一出口处统一预热：
   // 入参 promise 已由调用方创建、请求已并发发出，故不会额外增加一帧等待；缓存命中时这里等同于
   // 已完成的 Promise，全站只会真正发出一次 /admin/userselector/list。fetchUsers 自身不走 realCall，
-  // 不存在递归；其内部已 try/catch，绝不会 reject，因此预热失败也不会影响本请求的兜底判断。
+  // 不存在递归；其内部已 try/catch，绝不会 reject，因此预热失败也不会影响本请求。
   await ensureUserNames();
-  try {
-    const data = await promise;
-    return ok(data);
-  } catch {
-    return mockFn();
-  }
+  if (USE_MOCK) return mockFn();
+  return ok(await promise);
 }
 
 /**
@@ -324,6 +335,9 @@ export function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
     milestone: vo?.milestone === true,
     milestoneLevel: vo?.milestoneLevel as 1 | 2 | undefined,
     tags: vo?.tags || [],
+    // P2-01 自定义字段（后端 jsonb 文本→对象）；P2-06 任务集
+    customFields: parseCustomFields(vo?.customFields),
+    setId: vo?.setId != null ? String(vo.setId) : undefined,
     version: 1,
     deleted: 0,
     createTime: vo?.createTime || '',
@@ -335,6 +349,18 @@ export function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
 function riskLevelFromInt(v?: number | null): Task['riskLevel'] {
   if (v == null) return undefined;
   return v >= 3 ? 'HIGH' : v === 2 ? 'MID' : v === 1 ? 'LOW' : 'NONE';
+}
+
+/** P2-01：后端 customFields 为 jsonb 文本，解析为对象；非法/空返回 undefined */
+function parseCustomFields(v: unknown): Record<string, unknown> | undefined {
+  if (v === null || v === undefined) return undefined;
+  if (typeof v === 'object') return v as Record<string, unknown>;
+  try {
+    const obj = JSON.parse(String(v));
+    return obj && typeof obj === 'object' ? obj : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** 前端查询参数 → 后端 OaTaskQueryDTO */
@@ -353,6 +379,16 @@ function toQuery(query: TaskQuery = {}): Record<string, unknown> {
   };
   if (query.status) q.status = STATUS_ENUM[query.status as string];
   if (query.priority) q.priority = query.priority;
+  // 20261115-chenweihua P1-10：原被丢弃的筛选条件补齐上送（后端 QueryDTO 已支持）
+  if (query.overdueOnly) q.overdueOnly = true;
+  if (query.blockedOnly) q.blockedOnly = true;
+  if (query.riskOnly) q.riskOnly = true;
+  if (query.type) q.type = query.type;
+  if (query.parentId) q.parentId = numericParam(query.parentId);
+  if (query.orderBy) {
+    q.orderBy = query.orderBy;
+    q.orderDir = query.orderDir === 'asc' ? 'asc' : 'desc';
+  }
   if (query.dateRange) {
     q.dueStart = query.dateRange[0] ? `${query.dateRange[0]} 00:00:00` : undefined;
     q.dueEnd = query.dateRange[1] ? `${query.dateRange[1]} 23:59:59` : undefined;
@@ -559,7 +595,9 @@ export function createTask(input: TaskInput): Promise<ApiResult<Task>> {
     estHours: input.estHours,
     tags: input.tags,
     milestone: input.milestone,
-    weight: input.weight
+    weight: input.weight,
+    customFields: input.customFields,
+    setId: input.setId ? Number(input.setId) : undefined
   };
   if (USE_MOCK) return mockResolve(mock.createTask(input), '创建成功');
   return strictCall(
@@ -592,6 +630,8 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Promi
     goalIds: patch.goalIds ? patch.goalIds.map(Number) : undefined,
     projectIds: patch.projectIds ? patch.projectIds.map(Number) : undefined,
     progress: patch.progress,
+    customFields: patch.customFields,
+    setId: patch.setId ? Number(patch.setId) : undefined,
     deadlineChangeReason: reason
   };
   if (USE_MOCK) {
@@ -668,13 +708,15 @@ export async function assignTask(id: string, assigneeId: string, reason?: string
 }
 
 /** 复制任务 */
-export function copyTask(id: string): Promise<ApiResult<Task>> {
+export function copyTask(id: string, withChildren = true): Promise<ApiResult<Task>> {
   if (USE_MOCK) {
     const task = mock.copyTask(id);
     return task ? mockResolve(task, '复制成功') : Promise.reject(new Error('任务不存在'));
   }
   return strictCall(
-    request<number>({ url: `/oa/task/copy/${id}`, method: 'post' }).then(newId => mapTask({ id: newId })),
+    request<number>({ url: `/oa/task/copy/${id}`, method: 'post', params: { withChildren } }).then(newId =>
+      mapTask({ id: newId })
+    ),
     '复制成功'
   );
 }
@@ -1094,28 +1136,24 @@ export function addDependency(
   lagDays = 0
 ): Promise<ApiResult<Dependency>> {
   if (USE_MOCK) return mockResolve(mock.addDependency(taskId, targetId, type, lagDays), '依赖已建立');
-  return realCall(
+  return strictCall(
     request<number>({
       url: `/oa/task/predecessor/${taskId}`,
       method: 'post',
-      params: { predecessorId: targetId }
+      params: { predecessorId: targetId, depType: type, lagDays }
     }).then(id => ({
       id: String(id ?? Math.random()),
       taskId,
       targetId,
       type,
       lagDays
-    })),
-    () => mockResolve(mock.addDependency(taskId, targetId, type, lagDays), '依赖已建立')
+    }))
   );
 }
 
 export function removeDependency(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.removeDependency(id), '依赖已删除');
-  return realCall(
-    request<void>({ url: `/oa/task/predecessor/${id}`, method: 'delete' }).then(() => true),
-    () => mockResolve(mock.removeDependency(id), '依赖已删除')
-  );
+  return strictCall(request<void>({ url: `/oa/task/predecessor/${id}`, method: 'delete' }).then(() => true));
 }
 
 /* ================= 评论（真实后端：/oa/task/comment） ================= */
@@ -1134,7 +1172,7 @@ export function fetchComments(taskId: string): Promise<ApiResult<TaskComment[]>>
         scope: v.scope === 'outer' ? 'EXTERNAL' : 'INTERNAL',
         createTime: v.createTime || '',
         likes: v.likeCount ?? 0,
-        mentions: []
+        mentions: (v.atUsers || []).map((x: any) => ({ type: 'USER' as const, id: String(x) }))
       }))
     ),
     () => mockResolve(mock.listComments(taskId))
@@ -1144,13 +1182,15 @@ export function fetchComments(taskId: string): Promise<ApiResult<TaskComment[]>>
 export function addComment(
   taskId: string,
   content: string,
-  parentId?: string,
-  scope: TaskComment['scope'] = 'INTERNAL'
+  payload?: { parentId?: string; scope?: TaskComment['scope']; mentions?: string[] }
 ): Promise<ApiResult<TaskComment>> {
+  const parentId = payload?.parentId;
+  const scope = payload?.scope ?? 'INTERNAL';
+  const mentions = payload?.mentions ?? [];
   if (USE_MOCK) return mockResolve(mock.addComment(taskId, content, parentId, scope), '评论成功');
-  const dto = { taskId: Number(taskId), comment: content, userId: null as any };
+  const dto = { taskId: Number(taskId), comment: content, userId: null as any, atUsers: mentions.map(Number) };
   const url = parentId ? `/oa/task/comment/reply/${parentId}` : '/oa/task/comment/create';
-  return realCall(
+  return strictCall(
     request<number>({ url, method: 'post', data: dto }).then(id => ({
       id: String(id),
       taskId,
@@ -1160,18 +1200,15 @@ export function addComment(
       userName: '我',
       scope,
       createTime: '',
-      likes: 0
-    })),
-    () => mockResolve(mock.addComment(taskId, content, parentId, scope), '评论成功')
+      likes: 0,
+      mentions: mentions.map(uid => ({ type: 'USER' as const, id: uid }))
+    }))
   );
 }
 
 export function likeComment(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.likeComment(id), '已点赞');
-  return realCall(
-    request<void>({ url: `/oa/task/comment/like/${id}`, method: 'post' }).then(() => true),
-    () => mockResolve(mock.likeComment(id), '已点赞')
-  );
+  return strictCall(request<void>({ url: `/oa/task/comment/like/${id}`, method: 'post' }).then(() => true));
 }
 
 /* ================= 汇报（真实后端：/oa/task/report） ================= */
@@ -1399,7 +1436,7 @@ export function submitAcceptance(
   input: Omit<Acceptance, 'id' | 'taskId' | 'acceptorId' | 'acceptorName' | 'acceptTime'>
 ): Promise<ApiResult<Acceptance>> {
   if (USE_MOCK) return mockResolve(mock.submitAcceptance(taskId, input), '验收已提交');
-  return realCall(
+  return strictCall(
     request<number>({
       url: '/oa/task/acceptance/create',
       method: 'post',
@@ -1411,8 +1448,7 @@ export function submitAcceptance(
       acceptorId: '',
       acceptorName: '我',
       acceptTime: ''
-    })),
-    () => mockResolve(mock.submitAcceptance(taskId, input), '验收已提交')
+    }))
   );
 }
 
@@ -1480,18 +1516,12 @@ export function fetchRiskEvents(taskId?: string): Promise<ApiResult<RiskEvent[]>
 
 export function urgeTask(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.urgeTask(id), '已发送督办');
-  return realCall(
-    request<void>({ url: `/oa/task/risk/urge/${id}`, method: 'post' }).then(() => true),
-    () => mockResolve(mock.urgeTask(id), '已发送督办')
-  );
+  return strictCall(request<void>({ url: `/oa/task/risk/urge/${id}`, method: 'post' }).then(() => true));
 }
 
 export function handleRisk(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.handleRisk(id), '已处理');
-  return realCall(
-    request<void>({ url: `/oa/task/risk/resolve/${id}`, method: 'put' }).then(() => true),
-    () => mockResolve(mock.handleRisk(id), '已处理')
-  );
+  return strictCall(request<void>({ url: `/oa/task/risk/resolve/${id}`, method: 'put' }).then(() => true));
 }
 
 export function fetchNotifies(): Promise<ApiResult<NotifyItem[]>> {
@@ -1500,7 +1530,7 @@ export function fetchNotifies(): Promise<ApiResult<NotifyItem[]>> {
     request<any>({ url: '/oa/task/notify/list', method: 'get' }).then(list =>
       (list || []).map((v: any) => ({
         id: String(v.id),
-        taskId: v.taskId != null ? String(v.taskId) : undefined,
+        taskId: v.taskId !== null && v.taskId !== undefined ? String(v.taskId) : undefined,
         title: v.title || '',
         content: v.content || '',
         level: v.level === 'STRONG' ? 'STRONG' : 'NORMAL',
@@ -1514,10 +1544,7 @@ export function fetchNotifies(): Promise<ApiResult<NotifyItem[]>> {
 
 export function markNotifyRead(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.markNotifyRead(id), '已读');
-  return realCall(
-    request<void>({ url: `/oa/task/notify/read/${id}`, method: 'put' }).then(() => true),
-    () => mockResolve(mock.markNotifyRead(id), '已读')
-  );
+  return strictCall(request<void>({ url: `/oa/task/notify/read/${id}`, method: 'put' }).then(() => true));
 }
 
 /* ================= 分享（真实后端：/oa/task/share） ================= */
@@ -1548,7 +1575,7 @@ export function createShare(
   input: { perm: ShareLink['perm']; password?: string; expireAt?: string; watermark?: boolean }
 ): Promise<ApiResult<ShareLink>> {
   if (USE_MOCK) return mockResolve(mock.createShare(taskId, input), '分享链接已生成');
-  return realCall(
+  return strictCall(
     request<number>({
       url: '/oa/task/share/create',
       method: 'post',
@@ -1570,17 +1597,13 @@ export function createShare(
       createTime: '',
       revoked: false,
       accessLog: []
-    })),
-    () => mockResolve(mock.createShare(taskId, input), '分享链接已生成')
+    }))
   );
 }
 
 export function revokeShare(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.revokeShare(id), '已撤销分享');
-  return realCall(
-    request<void>({ url: `/oa/task/share/revoke/${id}`, method: 'delete' }).then(() => true),
-    () => mockResolve(mock.revokeShare(id), '已撤销分享')
-  );
+  return strictCall(request<void>({ url: `/oa/task/share/revoke/${id}`, method: 'delete' }).then(() => true));
 }
 
 /* ================= 工时 / 成本 / 关联 ================= */
@@ -1609,7 +1632,7 @@ export function addWorklog(
   input: Pick<Worklog, 'workDate' | 'hours' | 'note'>
 ): Promise<ApiResult<Worklog>> {
   if (USE_MOCK) return mockResolve(mock.addWorklog(taskId, input), '工时已填报');
-  return realCall(
+  return strictCall(
     request<number>({
       url: '/oa/task/worklog/create',
       method: 'post',
@@ -1623,8 +1646,7 @@ export function addWorklog(
       hours: input.hours,
       note: input.note,
       status: 'DRAFT'
-    })),
-    () => mockResolve(mock.addWorklog(taskId, input), '工时已填报')
+    }))
   );
 }
 
@@ -1650,7 +1672,7 @@ export function addCost(
   input: Pick<CostItem, 'type' | 'name' | 'estCost' | 'actualCost'>
 ): Promise<ApiResult<CostItem>> {
   if (USE_MOCK) return mockResolve(mock.addCost(taskId, input), '成本已添加');
-  return realCall(
+  return strictCall(
     request<number>({
       url: '/oa/task/cost/create',
       method: 'post',
@@ -1668,8 +1690,7 @@ export function addCost(
       name: input.name,
       estCost: input.estCost,
       actualCost: input.actualCost
-    })),
-    () => mockResolve(mock.addCost(taskId, input), '成本已添加')
+    }))
   );
 }
 
@@ -1757,16 +1778,505 @@ export function fetchRecycleList(): Promise<ApiResult<Task[]>> {
 
 export function restoreTask(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.restoreTask(id), '已恢复');
-  return realCall(
-    request<void>({ url: `/oa/task/recycle/restore/${id}`, method: 'put' }).then(() => true),
-    () => mockResolve(mock.restoreTask(id), '已恢复')
-  );
+  return strictCall(request<void>({ url: `/oa/task/recycle/restore/${id}`, method: 'put' }).then(() => true));
 }
 
 export function purgeTask(id: string): Promise<ApiResult<boolean>> {
   if (USE_MOCK) return mockResolve(mock.purgeTask(id), '已彻底删除');
-  return realCall(
-    request<void>({ url: `/oa/task/recycle/delete/${id}`, method: 'delete' }).then(() => true),
-    () => mockResolve(mock.purgeTask(id), '已彻底删除')
+  return strictCall(request<void>({ url: `/oa/task/recycle/delete/${id}`, method: 'delete' }).then(() => true));
+}
+
+/* ================= 工时审批 / 阅读回执（P1-07 / P1-06） ================= */
+
+/** 工时审批通过 */
+export function approveWorklog(id: string, comment?: string): Promise<ApiResult<boolean>> {
+  return strictCall(
+    request<unknown>({ url: `/oa/task/worklog/approve/${id}`, method: 'put', params: { comment } }).then(() => true),
+    '工时已通过'
   );
+}
+
+/** 工时审批驳回 */
+export function rejectWorklog(id: string, comment?: string): Promise<ApiResult<boolean>> {
+  return strictCall(
+    request<unknown>({ url: `/oa/task/worklog/reject/${id}`, method: 'put', params: { comment } }).then(() => true),
+    '工时已驳回'
+  );
+}
+
+/** 按人阅读回执清单 */
+export function fetchReadReceipts(
+  taskId: string
+): Promise<ApiResult<{ userId: string; readFlag: number; readTime?: string }[]>> {
+  return strictCall(
+    request<any>({ url: `/oa/task/read/list/${taskId}`, method: 'get' }).then(list =>
+      (list || []).map((v: any) => ({
+        userId: String(v.userId ?? ''),
+        readFlag: v.readFlag ?? 0,
+        readTime: v.readTime || undefined
+      }))
+    )
+  );
+}
+
+/** 标记任务已读（按人回执） */
+export function markTaskRead(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(request<unknown>({ url: `/oa/task/read/${id}`, method: 'put' }).then(() => true));
+}
+
+/** 个人提醒规则（P1-14：服务端持久化，提醒引擎消费 advanceDays/免打扰/合并） */
+export interface NotifyRule {
+  ruleId?: string;
+  advanceDays: number;
+  mergeFlag: number;
+  enabled: number;
+  dndStart?: string;
+  dndEnd?: string;
+}
+
+export function fetchNotifyRules(): Promise<ApiResult<NotifyRule[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/notify/rule/list', method: 'get' }).then(list =>
+      (list || []).map((v: any) => ({
+        ruleId: v.id === null || v.id === undefined ? undefined : String(v.id),
+        advanceDays: v.advanceDays ?? 3,
+        mergeFlag: v.mergeFlag ?? 1,
+        enabled: v.enabled ?? 1,
+        dndStart: v.dndStart || undefined,
+        dndEnd: v.dndEnd || undefined
+      }))
+    )
+  );
+}
+
+export function saveNotifyRule(rule: NotifyRule): Promise<ApiResult<boolean>> {
+  return strictCall(
+    request<unknown>({
+      url: '/oa/task/notify/rule/save',
+      method: 'post',
+      data: {
+        ruleId: rule.ruleId ? Number(rule.ruleId) : null,
+        channel: 'system',
+        advanceDays: rule.advanceDays,
+        mergeFlag: rule.mergeFlag,
+        enabled: rule.enabled,
+        dndStart: rule.dndStart || null,
+        dndEnd: rule.dndEnd || null
+      }
+    }).then(() => true),
+    '提醒规则已保存'
+  );
+}
+
+/* ================= 权限作用域（P0-03/04：服务端下发，替代前端本地角色矩阵） ================= */
+
+/** 当前用户的任务权限作用域（角色/数据范围/评论范围）；失败上抛，调用方按最低权限兜底 */
+export function fetchTaskPermScope(): Promise<ApiResult<TaskPermScope>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/perm/scope', method: 'get' }).then(v => ({
+      userId: String(v.userId ?? ''),
+      role: (v.role === 'SYSTEM' || v.role === 'LEADER' ? v.role : 'MEMBER') as TaskPermScope['role'],
+      dataScope: (['all', 'dept', 'deptAndChild', 'custom'].includes(v.dataScope) ? v.dataScope : 'self') as TaskPermScope['dataScope'],
+      visibleFields: v.visibleFields || [],
+      commentScope: (v.commentScope === 'all' ? 'all' : 'self') as TaskPermScope['commentScope']
+    }))
+  );
+}
+
+/* ================= 批量操作（P0-13：服务端单事务原子批量，替代前端逐条循环） ================= */
+
+/** 批量改状态：后端 /status/batch 单事务，任一失败整体回滚 */
+export function batchUpdateTaskStatus(ids: string[], status: Task['status']): Promise<ApiResult<boolean>> {
+  if (USE_MOCK) {
+    ids.forEach(id => mock.setStatus(id, status));
+    return mockResolve(true, '状态已更新');
+  }
+  return strictCall(
+    request<unknown>({
+      url: '/oa/task/status/batch',
+      method: 'put',
+      params: { status: STATUS_ENUM[status as string] },
+      data: ids.map(Number)
+    }).then(() => true),
+    '批量状态已更新'
+  );
+}
+
+/** 批量删除（软删进回收站）：后端 /delete/batch 单事务 */
+export function batchDeleteTasks(ids: string[]): Promise<ApiResult<boolean>> {
+  if (USE_MOCK) {
+    ids.forEach(id => mock.deleteTask(id));
+    return mockResolve(true, '已删除');
+  }
+  return strictCall(
+    request<unknown>({ url: '/oa/task/delete/batch', method: 'delete', data: ids.map(Number) }).then(() => true),
+    '批量删除成功'
+  );
+}
+/* ================= M3 企业级深度 API（P2-01~P2-15 / P3-08） ================= */
+
+const mapId = (v: any) => ({ ...v, id: v.id !== null && v.id !== undefined ? String(v.id) : undefined });
+
+// ---- 自定义字段（P2-01） ----
+export function fetchFieldDefs(projectId?: string): Promise<ApiResult<TaskFieldDef[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/config/field/list', method: 'get', params: { projectId } }).then(list =>
+      (list || []).map((v: any) => ({
+        ...mapId(v),
+        projectId: v.projectId !== null && v.projectId !== undefined ? String(v.projectId) : undefined
+      }))
+    )
+  );
+}
+
+export function saveFieldDef(def: TaskFieldDef): Promise<ApiResult<string>> {
+  return strictCall(
+    request<any>({
+      url: '/oa/task/config/field/save',
+      method: 'post',
+      data: { ...def, id: def.id ? Number(def.id) : null, projectId: def.projectId ? Number(def.projectId) : null }
+    }).then(String)
+  );
+}
+
+export function deleteFieldDef(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(request<unknown>({ url: `/oa/task/config/field/${id}`, method: 'delete' }).then(() => true));
+}
+
+// ---- 状态工作流（P2-02） ----
+export function fetchStatusConfig(projectId?: string): Promise<ApiResult<TaskStatusConfig[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/config/status/list', method: 'get', params: { projectId } }).then(list =>
+      (list || []).map((v: any) => ({ ...mapId(v), projectId: String(v.projectId ?? '0') }))
+    )
+  );
+}
+
+export function fetchNextStatuses(projectId: string | undefined, from: number): Promise<ApiResult<number[]>> {
+  return strictCall(request<any>({ url: '/oa/task/config/status/next', method: 'get', params: { projectId, from } }));
+}
+
+export function saveStatusConfig(configs: TaskStatusConfig[]): Promise<ApiResult<boolean>> {
+  return strictCall(
+    request<unknown>({
+      url: '/oa/task/config/status/save',
+      method: 'post',
+      data: configs.map(c => ({ ...c, id: null, projectId: c.projectId ? Number(c.projectId) : 0 }))
+    }).then(() => true)
+  );
+}
+
+// ---- 标签字典（P2-05） ----
+export function fetchTags(): Promise<ApiResult<TaskTag[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/config/tag/list', method: 'get' }).then(list => (list || []).map(mapId))
+  );
+}
+
+export function saveTag(tag: TaskTag): Promise<ApiResult<string>> {
+  return strictCall(
+    request<any>({
+      url: '/oa/task/config/tag/save',
+      method: 'post',
+      data: { ...tag, id: tag.id ? Number(tag.id) : null }
+    }).then(String)
+  );
+}
+
+export function deleteTag(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(request<unknown>({ url: `/oa/task/config/tag/${id}`, method: 'delete' }).then(() => true));
+}
+
+export function tagTask(taskId: string, tagIds: string[]): Promise<ApiResult<boolean>> {
+  return strictCall(
+    request<unknown>({ url: `/oa/task/config/tag/task/${taskId}`, method: 'post', data: tagIds.map(Number) }).then(
+      () => true
+    )
+  );
+}
+
+export function fetchTaskTags(taskId: string): Promise<ApiResult<string[]>> {
+  return strictCall(
+    request<any>({ url: `/oa/task/config/tag/task/${taskId}`, method: 'get' }).then(list => (list || []).map(String))
+  );
+}
+
+// ---- 任务集（P2-06） ----
+export function fetchTaskSets(projectId?: string): Promise<ApiResult<TaskSet[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/config/set/list', method: 'get', params: { projectId } }).then(list =>
+      (list || []).map((v: any) => ({ ...mapId(v), projectId: String(v.projectId) }))
+    )
+  );
+}
+
+export function saveTaskSet(set: TaskSet): Promise<ApiResult<string>> {
+  return strictCall(
+    request<any>({
+      url: '/oa/task/config/set/save',
+      method: 'post',
+      data: { ...set, id: set.id ? Number(set.id) : null, projectId: Number(set.projectId) }
+    }).then(String)
+  );
+}
+
+export function deleteTaskSet(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(request<unknown>({ url: `/oa/task/config/set/${id}`, method: 'delete' }).then(() => true));
+}
+
+// ---- 保存视图（P3-08） ----
+export function fetchSavedViews(): Promise<ApiResult<TaskSavedView[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/config/view/list', method: 'get' }).then(list => (list || []).map(mapId))
+  );
+}
+
+export function saveSavedView(view: TaskSavedView): Promise<ApiResult<string>> {
+  return strictCall(
+    request<any>({
+      url: '/oa/task/config/view/save',
+      method: 'post',
+      data: { ...view, id: view.id ? Number(view.id) : null }
+    }).then(String)
+  );
+}
+
+export function deleteSavedView(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(request<unknown>({ url: `/oa/task/config/view/${id}`, method: 'delete' }).then(() => true));
+}
+
+// ---- 模板（P2-03） ----
+export function fetchTemplates(projectId?: string): Promise<ApiResult<TaskTemplate[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/template/list', method: 'get', params: { projectId } }).then(list =>
+      (list || []).map((v: any) => ({
+        ...mapId(v),
+        projectId: v.projectId !== null && v.projectId !== undefined ? String(v.projectId) : undefined
+      }))
+    )
+  );
+}
+
+export function saveTemplateFromTask(taskId: string, name: string, description?: string): Promise<ApiResult<string>> {
+  return strictCall(
+    request<any>({
+      url: `/oa/task/template/save-from-task/${taskId}`,
+      method: 'post',
+      params: { name, description }
+    }).then(String)
+  );
+}
+
+export function instantiateTemplate(id: string): Promise<ApiResult<string>> {
+  return strictCall(
+    request<any>({ url: `/oa/task/template/instantiate/${id}`, method: 'post' }).then(String),
+    '已从模板创建任务'
+  );
+}
+
+export function deleteTemplate(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(request<unknown>({ url: `/oa/task/template/${id}`, method: 'delete' }).then(() => true));
+}
+
+// ---- 度量（P2-10） ----
+export function fetchBurndown(
+  projectId?: string,
+  days = 30
+): Promise<ApiResult<{ date: string; remaining: number; remainingHours: number }[]>> {
+  return strictCall(request<any>({ url: '/oa/task/metric/burndown', method: 'get', params: { projectId, days } }));
+}
+
+export function fetchCumulativeFlow(
+  projectId?: string,
+  days = 30
+): Promise<ApiResult<{ date: string; done: number; inProgress: number; overdue: number; other: number }[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/metric/cumulative-flow', method: 'get', params: { projectId, days } })
+  );
+}
+
+export function fetchCycleTime(
+  projectId?: string
+): Promise<ApiResult<{ count: number; avgDays: number; maxDays: number }>> {
+  return strictCall(request<any>({ url: '/oa/task/metric/cycle-time', method: 'get', params: { projectId } }));
+}
+
+export function fetchOverdueDistribution(
+  projectId?: string
+): Promise<ApiResult<{ total: number; byOwner: Record<string, number>; byProject: Record<string, number> }>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/metric/overdue-distribution', method: 'get', params: { projectId } })
+  );
+}
+
+// ---- 自动化（P2-12） ----
+export function fetchAutomations(projectId?: string): Promise<ApiResult<TaskAutomation[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/automation/list', method: 'get', params: { projectId } }).then(list =>
+      (list || []).map((v: any) => ({
+        ...mapId(v),
+        projectId: v.projectId !== null && v.projectId !== undefined ? String(v.projectId) : undefined
+      }))
+    )
+  );
+}
+
+export function saveAutomation(rule: TaskAutomation): Promise<ApiResult<string>> {
+  return strictCall(
+    request<any>({
+      url: '/oa/task/automation/save',
+      method: 'post',
+      data: { ...rule, id: rule.id ? Number(rule.id) : null, projectId: rule.projectId ? Number(rule.projectId) : null }
+    }).then(String)
+  );
+}
+
+export function deleteAutomation(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(request<unknown>({ url: `/oa/task/automation/${id}`, method: 'delete' }).then(() => true));
+}
+
+export function fetchAutomationLogs(
+  ruleId?: string,
+  limit = 50
+): Promise<
+  ApiResult<{ id: string; ruleId: string; taskId: string; result: string; message?: string; createTime: string }[]>
+> {
+  return strictCall(
+    request<any>({ url: '/oa/task/automation/logs', method: 'get', params: { ruleId, limit } }).then(list =>
+      (list || []).map((v: any) => ({
+        ...v,
+        id: String(v.id),
+        ruleId: String(v.ruleId),
+        taskId: v.taskId !== null && v.taskId !== undefined ? String(v.taskId) : ''
+      }))
+    )
+  );
+}
+
+// ---- 收集表单（P2-15） ----
+export function fetchForms(): Promise<ApiResult<TaskForm[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/config/form/list', method: 'get' }).then(list =>
+      (list || []).map((v: any) => ({
+        ...mapId(v),
+        projectId: v.projectId !== null && v.projectId !== undefined ? String(v.projectId) : undefined
+      }))
+    )
+  );
+}
+
+export function saveForm(form: TaskForm): Promise<ApiResult<string>> {
+  return strictCall(
+    request<any>({
+      url: '/oa/task/config/form/save',
+      method: 'post',
+      data: { ...form, id: form.id ? Number(form.id) : null, projectId: form.projectId ? Number(form.projectId) : null }
+    }).then(String)
+  );
+}
+
+export function deleteForm(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(request<unknown>({ url: `/oa/task/config/form/${id}`, method: 'delete' }).then(() => true));
+}
+
+// ---- 全文检索（P2-13） ----
+export function searchTasks(keyword: string, limit = 30): Promise<ApiResult<Task[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/search', method: 'get', params: { keyword, limit } }).then(list =>
+      (list || []).map((v: any) => mapTask(v))
+    )
+  );
+}
+
+// ---- Excel（P2-04）：导出/模板走浏览器下载，导入走 multipart ----
+export function taskExcelExportUrl(query: TaskQuery = {}): string {
+  const q = toQuery(query);
+  const params = new URLSearchParams();
+  Object.entries(q).forEach(([k, v]) => {
+    if (v !== undefined && v !== null) params.set(k, String(v));
+  });
+  return `/oa/task/excel/export?${params.toString()}`;
+}
+
+export const TASK_EXCEL_TEMPLATE_URL = '/oa/task/excel/template';
+
+/** 导出 Excel（blob 下载，携带鉴权头；P2-04） */
+export function downloadTaskExcel(query: TaskQuery = {}): Promise<Blob> {
+  return request<Blob>({ url: '/oa/task/excel/export', method: 'get', params: toQuery(query), responseType: 'blob' });
+}
+
+/** 下载导入模板（blob） */
+export function downloadTaskTemplate(): Promise<Blob> {
+  return request<Blob>({ url: TASK_EXCEL_TEMPLATE_URL, method: 'get', responseType: 'blob' });
+}
+
+/** 触发浏览器下载 */
+export function saveBlob(blob: Blob, filename: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+export function importTaskExcel(
+  file: File
+): Promise<ApiResult<{ total: number; success: number; failed: number; errors: { row: number; message: string }[] }>> {
+  const formData = new FormData();
+  formData.append('file', file);
+  return strictCall(
+    request<any>({
+      url: '/oa/task/excel/import',
+      method: 'post',
+      data: formData,
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+  );
+}
+// ---- 基线（P2-07） ----
+
+export function fetchBaselines(projectId?: string): Promise<ApiResult<TaskBaseline[]>> {
+  return strictCall(
+    request<any>({ url: '/oa/task/baseline/list', method: 'get', params: { projectId } }).then(list =>
+      (list || []).map((v: any) => ({
+        id: String(v.id),
+        name: v.name,
+        projectId: v.projectId !== null && v.projectId !== undefined ? String(v.projectId) : undefined,
+        version: v.version,
+        isCurrent: v.isCurrent,
+        createTime: v.createTime
+      }))
+    )
+  );
+}
+
+export function saveBaseline(name: string, projectId?: string): Promise<ApiResult<string>> {
+  return strictCall(
+    request<any>({
+      url: '/oa/task/baseline/save',
+      method: 'post',
+      data: { name, projectId: projectId ? Number(projectId) : null }
+    }).then(String),
+    '基线已保存'
+  );
+}
+
+export function fetchBaselineItems(id: string): Promise<ApiResult<TaskBaselineItem[]>> {
+  return strictCall(
+    request<any>({ url: `/oa/task/baseline/items/${id}`, method: 'get' }).then(list =>
+      (list || []).map((v: any) => ({
+        taskId: String(v.taskId),
+        taskNo: v.taskNo,
+        title: v.title,
+        planStart: v.planStart ? String(v.planStart).slice(0, 10) : undefined,
+        planEnd: v.planEnd ? String(v.planEnd).slice(0, 10) : undefined,
+        progress: v.progress,
+        status: v.status
+      }))
+    )
+  );
+}
+
+export function compareBaselines(baseId: string, targetId: string): Promise<ApiResult<Record<string, unknown>[]>> {
+  return strictCall(request<any>({ url: '/oa/task/baseline/compare', method: 'get', params: { baseId, targetId } }));
 }

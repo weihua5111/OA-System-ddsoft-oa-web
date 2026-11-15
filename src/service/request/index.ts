@@ -8,7 +8,6 @@ import { BACKEND_ERROR_CODE, createAxiosConfig, createFlatRequest } from '@sa/ax
 import { getToken } from '@/store/modules/auth/shared';
 import { localStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';
-import { getLoginUser } from '@/utils/sso';
 import { ensureSessionToken, wasLastRedeemUnavailable } from '@/utils/auth/tokenStore';
 // 20261014-chenweihua：登录落地页判据。本模块零依赖（只用 window.localStorage），
 // 静态引入不会把 store / 路由表拖进依赖图 —— 与文件头的体积约束不冲突。
@@ -183,11 +182,28 @@ function plainTextOf(data: unknown): string {
   return data.length <= 120 ? data.trim() : '';
 }
 
+/**
+ * 20261114（审计 M7）：后端 msg 直接弹给用户，等于把堆栈、SQL 片段、
+ * 内网地址、classpath 甚至令牌片段展示到屏幕上（也会被截图/录屏带走）。
+ * 这里做展示层脱敏：折叠空白、限长，命中内部细节特征时整体隐藏。
+ * 完整信息仍留在 Network 面板供开发排查，不影响可观测性。
+ */
+const INTERNAL_DETAIL_RE =
+  /(?:Caused by:|Exception|StackTrace|org\.|java\.|com\.|jdbc:|redis:\/\/|\bSELECT\b|\bINSERT\b|\bUPDATE\b|\bDELETE\b|\bpassword\b|\bsecret\b|Bearer\s|\b\d{1,3}(?:\.\d{1,3}){3}\b|[/\\][A-Za-z]:[/\\])/i;
+
+function safeUserFacingDetail(raw: string): string {
+  const oneLine = raw.replace(/\s+/g, ' ').trim();
+  if (!oneLine) return '';
+  if (oneLine.length > 120) return `${oneLine.slice(0, 120)}…（详情已省略）`;
+  if (INTERNAL_DETAIL_RE.test(oneLine)) return '服务返回了内部错误详情，已隐藏';
+  return oneLine;
+}
+
 /** 拼「为什么被拒」：后端 msg → 短纯文本 → HTTP 状态文本 → axios 原文案 */
 function errorDetailOf(error: HttpErrorLike, fallback: string): string {
-  const msg = backendMsgOf(error.response?.data);
+  const msg = safeUserFacingDetail(backendMsgOf(error.response?.data));
   if (msg) return msg;
-  const plain = plainTextOf(error.response?.data);
+  const plain = safeUserFacingDetail(plainTextOf(error.response?.data));
   if (plain) return plain;
   return error.response?.statusText || fallback;
 }
@@ -309,10 +325,20 @@ export const request = createFlatRequest(
     baseURL,
     ...createAxiosConfig(), // 引入大数字精度处理
     'axios-retry': {
-      retries: 0,
+      // 20261114（审计 M7）：原配置 retries:0 让下面整段 retryCondition 成为死代码。
+      // 打开重试的同时必须限制在幂等方法上——POST/PUT/DELETE 重试会造成重复提交、
+      // 重复发起流程、重复扣款，比不重试危险得多。
+      retries: 2,
+      retryDelay: (retryCount: number) => Math.min(retryCount * 400, 1200),
       retryCondition: (error: any) => {
-        // 网络错误/超时/5xx/429 时重试
-        // 4xx 客户端错误不重试
+        const method = String(error.config?.method || 'get').toLowerCase();
+        if (!['get', 'head', 'options'].includes(method)) return false;
+        const url: string = String(error.config?.url || '');
+        // 20261114：IM 轮询/初始化接口（unread/offline/register/heartbeat）豁免重试。
+        // 这些接口是前端轮询，本身触发频率高；一旦后端或 vite proxy 抖动 10s 超时，
+        // 自动重试 2 次会同时打挂 IM 初始化，且重复拉离线消息/重复注册设备会造成
+        // 在线状态抖动。宁可用下一次轮询自愈，也不在失败瞬间放大流量。
+        if (/^\/fe\/im\//.test(url)) return false;
         const status = error.response?.status;
         const code = error.code;
         if (!status && !code) return false; // 配置要求忽略的不重试
@@ -378,26 +404,13 @@ export const request = createFlatRequest(
       // 对应国际化资源文件后缀
       config.headers['Content-Language'] = (localStg.get('lang') || 'zh-CN').replace('-', '_');
 
-      // 20260710-工作流后端按 X-User-Id 识别发起人；未传则后端存 'SYSTEM'，导致【我的流程】等按 starter 过滤查不到
-      // 20260723-增强：fallback 到 sso_user（utils/sso 的 getLoginUser），登录态健壮性兜底。
-      // 场景：刚刷新页面 / SSO 异步回填 userInfo 时拦截器可能拿不到 userId，
-      // 但 SSO localStorage 里的 sso_user 永远有。
-      //
-      // 20261006-chenweihua：去掉「先读用户 store」这一路，只保留 sso_user。
-      // 本拦截器是同步的，读 store 就必须静态 import 它（连带整站依赖图，见文件头说明）；
-      // 而 sso_user 在账密登录与 SSO 登录两条路径都会写入，刷新后仍在，
-      // 存的就是同一个 userId，取值结果与原来一致。
-      try {
-        const loginUserId: unknown = getLoginUser()?.userId;
-        // 20260929-chenweihua：原写法 `== null` 一步覆盖 null 与 undefined，语义直观，
-        // 但被 eqeqeq/no-eq-null 规则判定为宽松比较，会让本文件卡住提交门禁。
-        // 展开成两条严格比较，判定范围与原来完全一致（仅 null、undefined 两种空值）。
-        if (loginUserId !== null && loginUserId !== undefined && loginUserId !== '') {
-          config.headers['X-User-Id'] = String(loginUserId);
-        }
-      } catch {
-        // 登录态不可用（未登录请求 / localStorage 被禁用）时不送该头，后端按 SYSTEM 处理
-      }
+      // 20261114（开源前独立安全审计 H3）：**停止发送 X-User-Id 请求头**。
+      // 该头取自 localStorage.sso_user，属于客户端完全可控输入，任何脚本或用户都能
+      // 把它改成别人的 userId；后端一旦据此做身份识别/租户隔离就是水平越权。
+      // 已核对 oa-service：流程、待办、IM 等控制器均已改为从认证上下文取身份
+      // （ProcessInstanceController / ProcessTaskController / SubscriptionController 等），
+      // 仅 ProcessSubmitHook 内部服务间调用仍透传该头，与浏览器请求无关。
+      // 结论：身份一律由验签 token 派生，浏览器不再提供任何「我是谁」的自证头。
 
       // FormData数据时请求头Content-Type
       if (config.data instanceof FormData) {
@@ -530,12 +543,18 @@ export const request = createFlatRequest(
       // the error message is displayed in the modal
       const modalLogoutCodes = import.meta.env.VITE_SERVICE_MODAL_LOGOUT_CODES?.split(',') || [];
       if (modalLogoutCodes.includes(backendErrorCode)) {
+        // 20261114（审计 L3）：静默吞错必须留可观测痕迹，否则调用方与排障都无从感知。
+        // 只记业务码与方法/路径，不打印响应体（可能含敏感数据）。
+        // eslint-disable-next-line no-console
+        console.warn(`[request] 业务码 ${backendErrorCode} 触发登出弹窗，已跳过全局错误提示`);
         return undefined;
       }
 
       // when the token is expired, refresh token and retry request, so no need to show error message
       const expiredTokenCodes = import.meta.env.VITE_SERVICE_EXPIRED_TOKEN_CODES?.split(',') || [];
       if (expiredTokenCodes.includes(backendErrorCode)) {
+        // eslint-disable-next-line no-console
+        console.warn(`[request] 业务码 ${backendErrorCode} 为令牌过期，已跳过全局错误提示并由换发链路接管`);
         return undefined;
       }
 

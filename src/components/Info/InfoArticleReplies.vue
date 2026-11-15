@@ -479,20 +479,20 @@ async function handleAccept(item: InfoReply) {
 .reply-section {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .reply-title {
   margin-bottom: 12px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .reply-closed {
   padding: 16px 0;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .reply-input-actions {
@@ -540,7 +540,7 @@ async function handleAccept(item: InfoReply) {
 
 .reply-attach-chip:hover {
   background: #eef1f5;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .reply-attach-name {
@@ -551,7 +551,7 @@ async function handleAccept(item: InfoReply) {
 
 .reply-attach-remove {
   flex-shrink: 0;
-  color: #999;
+  color: var(--text-3);
   cursor: pointer;
 }
 
@@ -562,7 +562,7 @@ async function handleAccept(item: InfoReply) {
 .reply-target {
   margin-right: auto;
   font-size: 13px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .reply-list {
@@ -597,12 +597,12 @@ async function handleAccept(item: InfoReply) {
 .reply-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .reply-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .reply-actions {
@@ -617,16 +617,16 @@ async function handleAccept(item: InfoReply) {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
 }
 
 .reply-action:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .reply-action-on {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .reply-action-danger:hover {
@@ -637,7 +637,7 @@ async function handleAccept(item: InfoReply) {
   margin-top: 6px;
   font-size: 14px;
   line-height: 1.7;
-  color: #333;
+  color: var(--text-1);
   word-break: break-all;
 }
 
@@ -652,7 +652,7 @@ async function handleAccept(item: InfoReply) {
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: 6px;
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
 }
 
 .sub-reply-item {
@@ -665,17 +665,17 @@ async function handleAccept(item: InfoReply) {
 }
 
 .sub-reply-name {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .sub-reply-content {
-  color: #333;
+  color: var(--text-1);
   word-break: break-all;
 }
 
 .sub-reply-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .sub-reply-action {
@@ -683,13 +683,13 @@ async function handleAccept(item: InfoReply) {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
 }
 
 .sub-reply-action:hover,
 .sub-reply-action-on {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .load-more {

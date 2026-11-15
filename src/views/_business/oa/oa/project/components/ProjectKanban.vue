@@ -490,8 +490,8 @@ onMounted(() => {
 }
 
 .kanban-column.drag-over {
-  background: #e6f7ff;
-  border: 2px dashed #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  border: 2px dashed rgb(var(--primary-color));
 }
 
 .column-header {
@@ -499,7 +499,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .column-title {
@@ -595,7 +595,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .task-footer {
@@ -609,11 +609,11 @@ onMounted(() => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #f0f0f0;
+  background: var(--fill-3);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .task-stats {
@@ -626,7 +626,7 @@ onMounted(() => {
   align-items: center;
   gap: 2px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .task-action {
@@ -643,17 +643,17 @@ onMounted(() => {
 
 .add-task-btn {
   margin-top: auto;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .add-task-btn:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .add-column {
   flex: 0 0 120px;
   background: transparent;
-  border: 2px dashed #d9d9d9;
+  border: 2px dashed var(--line-color);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -670,8 +670,8 @@ onMounted(() => {
 }
 
 .add-column:hover {
-  border-color: #1890ff;
-  color: #1890ff;
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .kanban-empty {

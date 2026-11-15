@@ -249,12 +249,12 @@ function handleCancel() {
 
 .employee-info .dept {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .attendance {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .attendance strong {
@@ -273,7 +273,7 @@ function handleCancel() {
 .section-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
   padding-left: 8px;
   border-left: 3px solid #667eea;
@@ -287,7 +287,7 @@ function handleCancel() {
 
 .field-label {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .field-value {
@@ -319,7 +319,7 @@ function handleCancel() {
 
 .summary-item .label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .summary-item .value {

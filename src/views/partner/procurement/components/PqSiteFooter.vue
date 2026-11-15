@@ -1,10 +1,16 @@
 <script setup lang="ts">
 // 20261115-mavis：对外采购网站页脚（联系方式、备案与版权、帮助链接、快捷入口）。
-// 依赖：vue-router（站内路由链接）。
+// 20261115-chenweihua：首页联系我们面板按需求迁入页脚「联系我们」列，联系信息只保留这一处，
+// 数据统一取 demo/procurement-home 的 portalContact，避免页脚内再出现第二份硬编码联系方式。
+// 依赖：vue-router（站内路由链接）、demo/procurement-home（联系信息单一来源）。
 // 被依赖：PqSiteShell。
 // 约束：链接一律指向 /procurement/** 站内路由并用 RouterLink（不写 <a href>）；联系方式与备案号为演示占位文案，
-// 不冒充真实主体信息；颜色走 --pv-* 变量别名。
+// 不冒充真实主体信息；20261115-chenweihua：页脚改指定暗色底 #181721 + 白色系文字，不再走 --pv-* 浅色变量。
+import { portalContact } from '../../demo/procurement-home';
+
 const props = withDefaults(defineProps<{ brandName?: string }>(), { brandName: '采购门户' });
+
+const contact = portalContact;
 
 interface FooterLink {
   label: string;
@@ -13,18 +19,19 @@ interface FooterLink {
 
 const helpLinks: FooterLink[] = [
   { label: '办事指南', path: '/procurement/rules' },
-  { label: '常见问题', path: '/procurement/rules' },
+  { label: '资讯动态', path: '/procurement/news' },
   { label: '注册审核进度', path: '/procurement/register/status' },
+  { label: '投诉建议', path: '/procurement/feedback' },
   { label: '统一登录', path: '/procurement/login' }
 ];
 
-/** 客服入口当前没有独立页面，暂落工作台（工作台内的咨询入口在 P1「制度与知识」批次补齐） */
+// 20261115-mavis：客服入口落到独立的联系我们页（原「暂落工作台」的过渡口径随新页交付移除）
 const quickLinks: FooterLink[] = [
   { label: '供应商注册', path: '/procurement/register' },
   { label: '采购公告', path: '/procurement/notices' },
   { label: '结果公示', path: '/procurement/results' },
   { label: '制度文件', path: '/procurement/rules' },
-  { label: '服务与客服', path: '/procurement/workbench' }
+  { label: '联系我们', path: '/procurement/contact' }
 ];
 </script>
 
@@ -40,11 +47,6 @@ const quickLinks: FooterLink[] = [
           统一采购门户：对外发布采购公告与结果公示，为供应商、渠道商、生态伙伴、评标专家与评委提供统一注册、
           投标与工作台入口。
         </p>
-        <ul class="foot-contact">
-          <li>客服热线：400-000-0000（演示占位）</li>
-          <li>服务邮箱：procurement@example.com（演示占位）</li>
-          <li>办公地址：演示市演示区采购大厦（演示占位）</li>
-        </ul>
       </div>
 
       <div class="foot-col">
@@ -62,7 +64,15 @@ const quickLinks: FooterLink[] = [
       </div>
 
       <div class="foot-col foot-extra">
-        <div class="foot-col-title">站点说明</div>
+        <div class="foot-col-title">联系我们</div>
+        <div class="foot-hotline">{{ contact.hotline }}</div>
+        <div class="foot-hours">{{ contact.hours }}</div>
+        <ul class="foot-contact">
+          <li>服务邮箱：{{ contact.email }}</li>
+          <li>办公地址：{{ contact.address }}</li>
+        </ul>
+        <RouterLink to="/procurement/contact" class="foot-link">联系详情</RouterLink>
+        <p class="foot-note">{{ contact.note }}</p>
         <slot />
       </div>
     </div>
@@ -75,10 +85,11 @@ const quickLinks: FooterLink[] = [
 </template>
 
 <style scoped>
+/* 20261115-chenweihua：暗色页脚（#181721 为需求指定色值），文字统一白色系、以透明度分层级 */
 .pq-footer {
-  background: var(--pv-surface);
-  border-top: 1px solid var(--pv-border-soft);
-  color: var(--pv-text-2);
+  background: #181721;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.75);
   margin-top: 32px;
 }
 .pq-footer-inner {
@@ -101,22 +112,33 @@ const quickLinks: FooterLink[] = [
   border-radius: var(--pv-radius-sm);
   display: grid;
   place-items: center;
-  background: var(--pv-primary-soft);
-  color: var(--pv-primary);
+  background: var(--pv-primary);
+  color: #fff;
   font-size: 16px;
   font-weight: 600;
 }
 .foot-logo strong {
   font-size: 16px;
   font-weight: 600;
-  color: var(--pv-text);
+  color: #fff;
 }
 .foot-desc {
   margin: 0 0 10px;
   font-size: 12px;
   line-height: 1.7;
-  color: var(--pv-muted);
+  color: rgba(255, 255, 255, 0.65);
   max-width: 380px;
+}
+/* 20261115-chenweihua：联系信息从首页面板迁入，正文级可读色（原品牌区占位列表的淡色不再适用） */
+.foot-hotline {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.foot-hours {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
 }
 .foot-contact {
   margin: 0;
@@ -124,7 +146,12 @@ const quickLinks: FooterLink[] = [
   list-style: none;
   font-size: 12px;
   line-height: 1.9;
-  color: var(--pv-faint);
+  color: rgba(255, 255, 255, 0.75);
+}
+.foot-note {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
 }
 .foot-col {
   display: flex;
@@ -134,34 +161,34 @@ const quickLinks: FooterLink[] = [
 .foot-col-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--pv-text);
+  color: #fff;
   margin-bottom: 2px;
 }
 .foot-link {
   font-size: 12px;
-  color: var(--pv-muted);
+  color: rgba(255, 255, 255, 0.65);
   text-decoration: none;
 }
 .foot-link:hover {
-  color: var(--pv-primary);
+  color: #fff;
 }
 .foot-extra {
   font-size: 12px;
-  color: var(--pv-muted);
+  color: rgba(255, 255, 255, 0.65);
 }
 .pq-footer-bottom {
   max-width: 1280px;
   margin: 0 auto;
   padding: 12px 20px 20px;
-  border-top: 1px solid var(--pv-border-soft);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
   font-size: 11px;
-  color: var(--pv-faint);
+  color: rgba(255, 255, 255, 0.45);
 }
 .foot-icp {
-  color: var(--pv-faint);
+  color: rgba(255, 255, 255, 0.45);
 }
 @media (max-width: 900px) {
   .pq-footer-inner {

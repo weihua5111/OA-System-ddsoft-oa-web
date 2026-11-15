@@ -105,10 +105,10 @@ const handleItemClick = (item: Question) => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .ranking-list {
@@ -142,7 +142,7 @@ const handleItemClick = (item: Question) => {
   height: 28px;
   border-radius: 50%;
   background: #e6e7eb;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   font-weight: 600;
   display: flex;
@@ -163,7 +163,7 @@ const handleItemClick = (item: Question) => {
 
 .rank-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -174,7 +174,7 @@ const handleItemClick = (item: Question) => {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .meta-item {

@@ -247,7 +247,7 @@ watch(showPopover, v => {
   justify-content: space-between;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--n-border-color, #d9d9d9);
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
@@ -256,10 +256,10 @@ watch(showPopover, v => {
   box-sizing: border-box;
 }
 .step-multi-select-trigger:hover {
-  border-color: var(--n-primary-color, #18a058);
+  border-color: rgb(var(--primary-color));
 }
 .step-multi-select-trigger.is-active {
-  border-color: var(--n-primary-color, #18a058);
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 0 0 2px rgba(24, 160, 88, 0.15);
 }
 .trigger-content {
@@ -274,7 +274,7 @@ watch(showPopover, v => {
   overflow: hidden;
 }
 .trigger-placeholder {
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 .trigger-actions {
@@ -285,7 +285,7 @@ watch(showPopover, v => {
   /* 不再 padding-top: 6px，避免 × 和 ▾ 视觉上偏出触发器底部 */
 }
 .trigger-clear {
-  color: #999;
+  color: var(--text-3);
   font-size: 16px;
   cursor: pointer;
   width: 16px;
@@ -296,11 +296,11 @@ watch(showPopover, v => {
   border-radius: 50%;
 }
 .trigger-clear:hover {
-  background: #f0f0f0;
-  color: #333;
+  background: var(--fill-3);
+  color: var(--text-1);
 }
 .trigger-arrow {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   transition: transform 0.2s;
 }
@@ -315,7 +315,7 @@ watch(showPopover, v => {
 }
 .popover-header {
   padding: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 .popover-actions {
   display: flex;
@@ -324,7 +324,7 @@ watch(showPopover, v => {
   font-size: 12px;
 }
 .link {
-  color: var(--n-primary-color, #18a058);
+  color: rgb(var(--primary-color));
   cursor: pointer;
   user-select: none;
 }
@@ -335,7 +335,7 @@ watch(showPopover, v => {
   color: #d03050;
 }
 .link.primary {
-  color: var(--n-primary-color, #18a058);
+  color: rgb(var(--primary-color));
 }
 .step-list {
   list-style: none;
@@ -356,7 +356,7 @@ watch(showPopover, v => {
 .step-label {
   flex: 1;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 .popover-empty {
   padding: 16px;
@@ -366,8 +366,8 @@ watch(showPopover, v => {
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

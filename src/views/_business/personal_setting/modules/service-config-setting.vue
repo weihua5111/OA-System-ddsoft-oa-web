@@ -1285,7 +1285,7 @@ function filterOption(input: string, option: any) {
 .picture-box {
   width: 55px;
   height: 55px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 4px;
   display: flex;
   align-items: center;

@@ -209,10 +209,10 @@ loadData();
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .nav-list {
@@ -236,7 +236,7 @@ loadData();
     color 0.3s,
     box-shadow 0.3s;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .nav-item:hover {
@@ -252,7 +252,7 @@ loadData();
 
 .nav-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 10px;

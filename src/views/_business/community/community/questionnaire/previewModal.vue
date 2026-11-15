@@ -563,7 +563,7 @@ function formatTime(time?: string) {
 .questionnaire-description p {
   margin: 0;
   line-height: 1.6;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 题目列表 */
@@ -609,7 +609,7 @@ function formatTime(time?: string) {
 .question-content {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.5;
   flex: 1;
 }
@@ -642,7 +642,7 @@ function formatTime(time?: string) {
 }
 
 .option-item:hover {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
 }
 
 .radio-option,

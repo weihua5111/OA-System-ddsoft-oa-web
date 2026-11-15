@@ -631,7 +631,7 @@ function getStatusType(status: string): 'success' | 'warning' | 'error' {
 
 .control-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .quick-actions {

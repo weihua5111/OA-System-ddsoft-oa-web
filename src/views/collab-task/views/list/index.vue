@@ -5,12 +5,21 @@
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCard, NDataTable, NForm, NFormItem, NModal, NSelect, NSpace, NTag, useMessage } from 'naive-ui';
+import { NButton, NCard, NDataTable, NForm, NFormItem, NModal, NSelect, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { assignTask, fetchTaskPage, updateTask, updateTaskStatus } from '@/service/api/collab-task';
+import {
+  assignTask,
+  batchUpdateTaskStatus,
+  downloadTaskExcel,
+  downloadTaskTemplate,
+  fetchTaskPage,
+  importTaskExcel,
+  saveBlob,
+  updateTask
+} from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import type { Priority, Role, Task, TaskQuery, TaskStatus } from '@/types/api/collab-task';
-import { PRIORITY_LABEL, ROLE_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import type { Priority, Task, TaskQuery, TaskStatus } from '@/types/api/collab-task';
+import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import { createTaskListColumns } from '@/views/collab-task/composables/taskListColumns';
 import TaskQueryBar from '@/views/collab-task/components/TaskQueryBar.vue';
@@ -21,9 +30,12 @@ defineOptions({ name: 'CollabTaskViewsList' });
 const router = useRouter();
 const store = useCollabTaskStore();
 const message = useMessage();
-/** 权限（F-P4-05：功能/字段显隐，演示角色可切换） */
-const { role, can, canField, setDemoRole } = usePerms();
-const roleOptions = (Object.entries(ROLE_LABEL) as [Role, string][]).map(([value, label]) => ({ label, value }));
+/**
+ * 权限（F-P4-05：功能/字段显隐）。
+ * 20261115-chenweihua 移除「当前角色」演示切换下拉：生产页面允许随手切到 SYSTEM
+ * 会让用户误以为自己真有那些权限。角色改由服务端权限下发接管（优化清单 P0-03/04）。
+ */
+const { can, canField } = usePerms();
 const tasks = ref<Task[]>([]);
 const total = ref(0);
 const query = ref<TaskQuery>({ page: 1, pageSize: 20 });
@@ -37,10 +49,15 @@ const batchValue = ref<string>('');
 
 async function load() {
   loading.value = true;
-  const res = await fetchTaskPage(query.value);
-  tasks.value = res.data.list;
-  total.value = res.data.total;
-  loading.value = false;
+  try {
+    const res = await fetchTaskPage(query.value);
+    tasks.value = res.data.list;
+    total.value = res.data.total;
+  } catch (e) {
+    message.error(e instanceof Error ? `列表加载失败：${e.message}` : '列表加载失败，请稍后重试');
+  } finally {
+    loading.value = false;
+  }
 }
 onMounted(load);
 watch(() => store.version, load);
@@ -50,12 +67,25 @@ function onSearch(q: TaskQuery) {
   load();
 }
 
+/** 服务端排序（P1-10）：列 key 即后端 orderBy 白名单字段 */
+function onSorterChange(sorter: { columnKey: string | number; order: 'ascend' | 'descend' | false } | null) {
+  if (!sorter || !sorter.order) {
+    query.value.orderBy = undefined;
+    query.value.orderDir = undefined;
+  } else {
+    query.value.orderBy = String(sorter.columnKey);
+    query.value.orderDir = sorter.order === 'ascend' ? 'asc' : 'desc';
+  }
+  query.value.page = 1;
+  load();
+}
+
 /**
  * 全量列定义（单一来源：{@code composables/taskListColumns.ts} 的列工厂）。
  * 20261108-chenweihua：超级表单实例的「任务」tab 要显示同一批任务、同一套列，
  * 列定义抽出去后两边不会再各写一份、对不上。
  */
-const allColumns = createTaskListColumns({ selection: true });
+const allColumns = createTaskListColumns({ selection: true, sortable: true });
 
 /** 依据字段权限过滤敏感列：普通成员不可见「项目」与「工时」 */
 const columns = computed<DataTableColumns<Task>>(() =>
@@ -76,19 +106,33 @@ function openBatch(type: 'assign' | 'status' | 'priority') {
 async function confirmBatch() {
   if (batchValue.value === '') return message.warning('请选择值');
   const ids = [...checkedIds.value];
-  // 批量操作并行提交，避免串行逐个调用造成明显延迟
-  const jobs =
-    batchType.value === 'assign'
-      ? ids.map(id => assignTask(id, batchValue.value, '批量转派'))
-      : batchType.value === 'status'
-        ? ids.map(id => updateTaskStatus(id, batchValue.value as TaskStatus, '批量改状态'))
-        : ids.map(id => updateTask(id, { priority: Number(batchValue.value) as Priority }, '批量调整优先级'));
-  await Promise.all(jobs);
-  message.success(`已批量处理 ${ids.length} 个任务`);
-  showBatch.value = false;
-  checkedIds.value = [];
-  store.bump();
-  load();
+  try {
+    if (batchType.value === 'status') {
+      // 20261115-chenweihua 改状态走服务端单事务批量端点（P0-13）：任一失败整体回滚，
+      // 不再前端逐条循环造成「部分成功却报全部处理」
+      await batchUpdateTaskStatus(ids, batchValue.value as TaskStatus);
+      message.success(`已批量处理 ${ids.length} 个任务`);
+    } else {
+      // 转派/优先级暂无服务端批量端点，并行提交 + 逐条兜错如实报告
+      const jobs =
+        batchType.value === 'assign'
+          ? ids.map(id => assignTask(id, batchValue.value, '批量转派'))
+          : ids.map(id => updateTask(id, { priority: Number(batchValue.value) as Priority }, '批量调整优先级'));
+      const results = await Promise.allSettled(jobs);
+      const failed = results.filter(r => r.status === 'rejected').length;
+      if (failed) {
+        message.warning(`批量处理完成：成功 ${ids.length - failed} 个，失败 ${failed} 个（失败项请单独重试）`);
+      } else {
+        message.success(`已批量处理 ${ids.length} 个任务`);
+      }
+    }
+    showBatch.value = false;
+    checkedIds.value = [];
+    store.bump();
+    load();
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '批量操作失败，请重试');
+  }
 }
 
 /**
@@ -129,7 +173,7 @@ function exportCsv() {
   a.download = `tasks-${Date.now()}.csv`;
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.click();
-  message.success('已导出 CSV');
+  message.success('已导出当前页 CSV');
 }
 
 const batchOptions = computed(() => {
@@ -138,6 +182,49 @@ const batchOptions = computed(() => {
     return (Object.entries(PRIORITY_LABEL) as [string, string][]).map(([v, l]) => ({ label: l, value: String(v) }));
   return [];
 });
+
+/* ===== Excel 导入导出（P2-04） ===== */
+const importInputRef = ref<HTMLInputElement | null>(null);
+
+async function exportExcel() {
+  try {
+    const blob = await downloadTaskExcel(query.value);
+    saveBlob(blob, `任务导出-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '导出失败');
+  }
+}
+
+async function downloadTemplate() {
+  const blob = await downloadTaskTemplate();
+  saveBlob(blob, '任务导入模板.xlsx');
+}
+
+function pickImport() {
+  importInputRef.value?.click();
+}
+
+async function onImportPicked(ev: Event) {
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const res = await importTaskExcel(file);
+    const { total: importedTotal, success, failed, errors } = res.data;
+    if (failed) {
+      message.warning(
+        `导入完成：共 ${importedTotal} 行，成功 ${success}，失败 ${failed}（首个错误：第 ${errors[0]?.row} 行 ${errors[0]?.message}）`
+      );
+    } else {
+      message.success(`导入成功 ${success} 行`);
+    }
+    store.bump();
+    load();
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '导入失败');
+  }
+}
 </script>
 
 <template>
@@ -146,20 +233,19 @@ const batchOptions = computed(() => {
       <NSpace vertical :size="12">
         <TaskQueryBar @search="onSearch" />
         <NSpace align="center" wrap>
-          <NTag size="small" :bordered="false">当前角色</NTag>
-          <NSelect
-            :value="role"
-            :options="roleOptions"
-            style="width: 160px"
-            @update:value="(r: Role) => setDemoRole(r)"
-          />
           <NButton v-if="can('task:assign')" size="small" type="primary" secondary @click="openBatch('assign')">
             批量转派
           </NButton>
           <NButton v-if="can('task:batch')" size="small" secondary @click="openBatch('status')">批量改状态</NButton>
           <NButton v-if="can('task:batch')" size="small" secondary @click="openBatch('priority')">批量改优先级</NButton>
-          <NButton size="small" tertiary @click="exportCsv">导出 Excel(CSV)</NButton>
-          <span style="font-size: 12px; color: #999">共 {{ total }} 条，已选 {{ checkedIds.length }} 条</span>
+          <NButton size="small" tertiary @click="exportCsv">导出当前页 (CSV)</NButton>
+          <NButton v-if="can('task:export')" size="small" tertiary @click="exportExcel">导出 Excel</NButton>
+          <NButton v-if="can('task:create')" size="small" tertiary @click="downloadTemplate">导入模板</NButton>
+          <NButton v-if="can('task:create')" size="small" tertiary @click="pickImport">导入 Excel</NButton>
+          <input ref="importInputRef" type="file" accept=".xlsx,.xls" style="display: none" @change="onImportPicked" />
+          <span style="font-size: 12px; color: var(--text-3, #999)">
+            共 {{ total }} 条，已选 {{ checkedIds.length }} 条
+          </span>
           <!-- 右上角新建入口：跳转到任务新建页 -->
           <NButton
             v-if="can('task:create')"
@@ -198,6 +284,7 @@ const batchOptions = computed(() => {
         size="small"
         :checked-row-keys="checkedIds"
         @update:checked-row-keys="keys => (checkedIds = keys)"
+        @update:sorter="onSorterChange"
       />
     </NCard>
 

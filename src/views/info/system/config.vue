@@ -305,7 +305,7 @@ onMounted(() => {
 
 <style scoped>
 .info-config {
-  background: #fff;
+  background: var(--surface-bg-color);
   min-height: 100%;
   /* 20261105 chenweihua：必须显式给宽。页面根自带 inline「margin: 0 auto」，
      而 global.css 把 page-host 的直接子元素设成了纵向 flex，交叉轴上 margin:auto

@@ -392,7 +392,7 @@ onMounted(() => {
   justify-content: center;
   padding: 30px 0;
   gap: 10px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -401,14 +401,14 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   overflow-x: auto;
 }
 
 .category-tab {
   padding: 6px 14px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   background: var(--hover-bg-color);
   border-radius: 16px;
   cursor: pointer;
@@ -427,7 +427,7 @@ onMounted(() => {
 }
 
 .category-tab.active {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -479,7 +479,7 @@ onMounted(() => {
 
 .entry-name {
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -506,12 +506,12 @@ onMounted(() => {
 .entry-footer {
   text-align: center;
   padding-top: 8px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .footer-text {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 响应式适配 */

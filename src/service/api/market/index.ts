@@ -1,6 +1,6 @@
 /**
- * 招标公告 + 聚合云市场 + 训练学院 + 图书馆 + 论坛 + 百科 + 模块管理 API
- * 对应后端 Market/College/Library/Answer/Wiki/Module API 模块
+ * 招标公告 + 聚合云市场 + 训练学院 + 论坛 + 百科 + 模块管理 API
+ * 对应后端 Market/College/Answer/Wiki/Module API 模块
  * @author chenweihua
  * @version 1.0.0
  */
@@ -16,10 +16,6 @@ import type {
   CollegeCourseListResp,
   CollegeCourseQuery,
   CollegeLearningRecord,
-  LibraryBook,
-  LibraryBookListResp,
-  LibraryBookQuery,
-  LibraryChapter,
   MarketApp,
   MarketAppListResp,
   MarketAppQuery,
@@ -328,88 +324,6 @@ export function fetchCollegeCategoryList() {
 export function fetchCollegeColumnList() {
   return request<{ id: string; name: string; children?: { id: string; name: string }[] }[]>({
     url: '/college/column/list',
-    method: 'get'
-  });
-}
-
-// ============================================================
-// 图书馆 API
-// ============================================================
-
-/** 获取图书列表 */
-export function fetchLibraryBookList(params?: LibraryBookQuery) {
-  return request<LibraryBookListResp>({
-    url: '/library/book/list',
-    method: 'get',
-    params: {
-      pageNo: 1,
-      pageSize: 20,
-      ...params
-    }
-  });
-}
-
-/** 获取图书详情 */
-export function fetchLibraryBookDetail(id: string | number) {
-  return request<LibraryBook & { chapters: LibraryChapter[] }>({
-    url: `/library/book/detail/${id}`,
-    method: 'get'
-  });
-}
-
-/** 获取图书章节列表 */
-export function fetchLibraryChapterList(bookId: string | number) {
-  return request<LibraryChapter[]>({
-    url: `/library/book/chapter/list/${bookId}`,
-    method: 'get'
-  });
-}
-
-/** 收藏图书 */
-export function fetchLibraryBookFavorite(id: string | number) {
-  return request<void>({
-    url: `/library/book/favorite/${id}`,
-    method: 'post'
-  });
-}
-
-/** 取消收藏图书 */
-export function fetchLibraryBookUnfavorite(id: string | number) {
-  return request<void>({
-    url: `/library/book/unfavorite/${id}`,
-    method: 'post'
-  });
-}
-
-/** 获取图书分类列表 */
-export function fetchLibraryCategoryList() {
-  return request<{ id: string; name: string; children?: { id: string; name: string }[] }[]>({
-    url: '/library/category/list',
-    method: 'get'
-  });
-}
-
-/** 获取推荐图书 */
-export function fetchLibraryBookRecommend() {
-  return request<LibraryBook[]>({
-    url: '/library/book/recommend',
-    method: 'get'
-  });
-}
-
-/** 获取图书排行榜 */
-export function fetchLibraryBookRanking(type: 'hot' | 'new' | 'favorite') {
-  return request<LibraryBook[]>({
-    url: '/library/book/ranking',
-    method: 'get',
-    params: { type }
-  });
-}
-
-/** 获取搜索热词 */
-export function fetchLibrarySearchHot() {
-  return request<string[]>({
-    url: '/library/search/hot',
     method: 'get'
   });
 }

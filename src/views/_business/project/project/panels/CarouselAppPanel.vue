@@ -73,7 +73,7 @@ function handleRefresh() {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .app-item {
@@ -95,7 +95,7 @@ function handleRefresh() {
 }
 
 .app-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: scale(1.05);
 }
 
@@ -110,7 +110,7 @@ function handleRefresh() {
 
 .app-name {
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
 }
 
 :deep(.n-card) {

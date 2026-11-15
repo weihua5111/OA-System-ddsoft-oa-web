@@ -154,7 +154,7 @@ onMounted(() => {
 .current-tag {
   margin-left: 6px;
   font-size: 11px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 .device-meta {
   font-size: 11px;

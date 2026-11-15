@@ -1,0 +1,43 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/views/collab-task/mock/**/*.ts",
+    "src/views/collab-task/composables/**/*.ts",
+    "src/views/collab-task/perms.ts",
+    "src/views/collab-task/vue-shim.d.ts",
+    "src/types/api/collab-task.ts",
+    "src/service/api/collab-task.ts",
+    "src/store/modules/collab-task.ts",
+    "src/typings/vite-env.d.ts",
+    "src/views/collab-task/workbench/index.vue",
+    "src/views/collab-task/views/kanban/index.vue",
+    "src/views/collab-task/views/calendar/index.vue",
+    "src/views/collab-task/views/gantt/index.vue",
+    "src/views/collab-task/views/list/index.vue",
+    "src/views/collab-task/views/mindmap/index.vue",
+    "src/views/collab-task/views/chart/index.vue",
+    "src/views/collab-task/report/detail/index.vue",
+    "src/views/collab-task/report/report/index.vue",
+    "src/views/collab-task/report/detail-table/index.vue",
+    "src/views/collab-task/dashboard/global/index.vue",
+    "src/views/collab-task/collab/share/index.vue",
+    "src/views/collab-task/collab/report/index.vue",
+    "src/views/collab-task/collab/collab/index.vue",
+    "src/views/collab-task/collab/notify/index.vue",
+    "src/views/collab-task/lifecycle/create/index.vue",
+    "src/views/collab-task/lifecycle/status/index.vue",
+    "src/views/collab-task/lifecycle/audit/index.vue",
+    "src/views/collab-task/lifecycle/assign/index.vue",
+    "src/views/collab-task/monitor/ops/index.vue",
+    "src/views/collab-task/monitor/risk/index.vue",
+    "src/views/collab-task/components/GanttChart.vue",
+    "src/views/collab-task/components/TaskFormDrawer.vue",
+    "src/views/collab-task/components/CommentList.vue",
+    "src/views/collab-task/config/index.vue",
+    "src/views/collab-task/monitor/query/index.vue"
+  ]
+}

@@ -101,20 +101,20 @@ const customPreviewHtml = computed(() => {
     *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
     background:linear-gradient(135deg,#eef2ff 0%,#f7f9fc 50%,#eef2ff 100%);height:100vh;display:flex;
     align-items:center;justify-content:center;padding:40px}
-    .box{width:100%;max-width:760px;background:#fff;border-radius:16px;padding:36px 40px;
+    .box{width:100%;max-width:760px;background:var(--surface-bg-color);border-radius:16px;padding:36px 40px;
     box-shadow:0 12px 40px rgba(14,66,210,.10);border:1px solid #e8ecf8}
-    .tag{display:inline-block;font-size:12px;color:#0e42d2;background:rgba(14,66,210,.08);
+    .tag{display:inline-block;font-size:12px;color:rgb(var(--primary-color));background:rgba(14,66,210,.08);
     padding:4px 10px;border-radius:999px;margin-bottom:18px}
-    h1{margin:0 0 10px;font-size:22px;color:#1d1d1f}
-    p{margin:0;font-size:14px;line-height:1.7;color:#6b7280}
-    code{display:block;margin-top:20px;font-size:20px;font-weight:600;color:#1d1d1f;
+    h1{margin:0 0 10px;font-size:22px;color:var(--text-1)}
+    p{margin:0;font-size:14px;line-height:1.7;color:var(--text-2)}
+    code{display:block;margin-top:20px;font-size:20px;font-weight:600;color:var(--text-1);
     background:#f5f7fb;border:1px dashed #c9d4ea;border-radius:10px;padding:16px 18px;
     word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
     .status{margin-top:14px;font-size:13px;color:${status.color}}
     .escape{margin-top:26px;padding-top:22px;border-top:1px dashed #dbe2f0}
     .escape-t{font-size:13px;font-weight:600;color:#8a6d1f;background:#fff8e6;
     border:1px solid #f5e0a8;border-radius:999px;padding:4px 10px;display:inline-block;margin-bottom:12px}
-    .escape ul{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.9;color:#6b7280}
+    .escape ul{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.9;color:var(--text-2)}
     .escape code{font-size:14px;padding:2px 8px;margin:0;display:inline;border-radius:6px;
     word-break:break-all;background:#f5f7fb}
   </style></head><body><div class="box">

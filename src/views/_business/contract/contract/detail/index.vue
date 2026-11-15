@@ -639,7 +639,7 @@ watch(
 
 .contract-id {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 需求11：顶部元数据文字键值对，沿用原「元数据」卡的弱化配色（标签浅灰、值中灰），13px 与编号同基准 */
@@ -649,11 +649,11 @@ watch(
 }
 
 .meta-pair-label {
-  color: #999;
+  color: var(--text-3);
 }
 
 .meta-pair-value {
-  color: #666;
+  color: var(--text-2);
 }
 
 .contract-content {
@@ -699,7 +699,7 @@ watch(
 .activity-dot {
   width: 8px;
   height: 8px;
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   border-radius: 50%;
   flex-shrink: 0;
   margin-top: 4px;
@@ -712,13 +712,13 @@ watch(
 
 .activity-action {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .activity-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   gap: 4px;
 }
@@ -730,7 +730,7 @@ watch(
 .tab-placeholder {
   padding: 40px;
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   background: var(--hover-bg-color);
   border-radius: 8px;
 }
@@ -742,6 +742,6 @@ watch(
 .tab-loading {
   padding: 40px;
   text-align: center;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

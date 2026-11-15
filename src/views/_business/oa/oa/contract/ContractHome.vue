@@ -855,7 +855,7 @@ onBeforeUnmount(() => {
 
 .money-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -909,7 +909,7 @@ onBeforeUnmount(() => {
 
 .stat-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 2px;
 }
 
@@ -965,7 +965,7 @@ onBeforeUnmount(() => {
 }
 
 .category-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateX(2px);
 }
 
@@ -987,7 +987,7 @@ onBeforeUnmount(() => {
 
 .health-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   text-align: center;
 }
 

@@ -785,7 +785,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-actions {
@@ -818,7 +818,7 @@ onMounted(() => {
     box-shadow 0.2s;
   background: var(--hover-bg-color);
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .status-tab:hover {
@@ -826,7 +826,7 @@ onMounted(() => {
 }
 
 .status-tab.active {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -865,7 +865,7 @@ onMounted(() => {
 }
 
 .task-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateX(4px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
@@ -876,7 +876,7 @@ onMounted(() => {
 
 .task-item.is-completed .task-title {
   text-decoration: line-through;
-  color: #999 !important;
+  color: var(--text-3) !important;
 }
 
 /* 优先级左边框 */
@@ -911,7 +911,7 @@ onMounted(() => {
 .task-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -920,7 +920,7 @@ onMounted(() => {
 /* 描述 */
 .task-description {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -944,7 +944,7 @@ onMounted(() => {
 
 .meta-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .task-deadline-wrapper {
@@ -952,7 +952,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .task-deadline-wrapper.is-overdue {
@@ -960,7 +960,7 @@ onMounted(() => {
 }
 
 .remaining-text {
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 底部信息行 */
@@ -988,7 +988,7 @@ onMounted(() => {
 
 .executor-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .task-progress {
@@ -999,7 +999,7 @@ onMounted(() => {
 
 .progress-text {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   min-width: 30px;
 }
 
@@ -1028,7 +1028,7 @@ onMounted(() => {
 }
 
 :deep(.n-avatar) {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 :deep(.n-rate) {

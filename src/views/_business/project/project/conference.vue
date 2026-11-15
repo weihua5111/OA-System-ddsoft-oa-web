@@ -178,13 +178,13 @@ onMounted(() => {
 
 .meeting-events {
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .events-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -212,12 +212,12 @@ onMounted(() => {
 }
 
 .event-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .event-time {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   flex-shrink: 0;
 }
 
@@ -225,7 +225,7 @@ onMounted(() => {
   flex: 1;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 :deep(.n-card) {

@@ -269,12 +269,12 @@ const handleReset = () => {
 .page-title {
   margin: 0 0 4px;
   font-size: 20px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .page-desc {
   margin: 0;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 
@@ -288,6 +288,6 @@ const handleReset = () => {
   gap: 12px;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

@@ -84,7 +84,7 @@ function handleSave() {
   align-items: center;
   gap: 24px;
   padding-bottom: 24px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .profile-info {
@@ -94,19 +94,19 @@ function handleSave() {
 .profile-name {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .profile-dept {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .form-footer {
   display: flex;
   justify-content: flex-end;
   padding-top: 24px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

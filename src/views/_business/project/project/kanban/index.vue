@@ -495,8 +495,8 @@ onMounted(async () => {
   flex: 1 1 0;
   min-width: 300px;
   max-width: 460px;
-  background: #f3f4f6;
-  border: 1px solid #e5e7eb;
+  background: var(--fill-3);
+  border: 1px solid var(--line-color);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -509,7 +509,7 @@ onMounted(async () => {
 
 .kanban-column.is-drag-over {
   background: #e8f1ff;
-  border-color: #0088fe;
+  border-color: rgb(var(--primary-color));
   box-shadow: inset 0 0 0 1px #0088fe;
 }
 
@@ -518,7 +518,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 12px 10px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .column-title {
@@ -534,7 +534,7 @@ onMounted(async () => {
 }
 
 .column-count {
-  background: #e5e7eb;
+  background: var(--fill-3);
   color: #5a6068;
 }
 
@@ -553,7 +553,7 @@ onMounted(async () => {
 
 /* ===== 卡片 ===== */
 .task-card {
-  background: #ffffff;
+  background: var(--surface-bg-color);
   border: 1px solid #eef0f3;
   border-radius: 10px;
   padding: 12px;
@@ -635,7 +635,7 @@ onMounted(async () => {
 .drop-indicator {
   height: 3px;
   border-radius: 2px;
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   box-shadow: 0 0 0 2px rgba(0, 136, 254, 0.18);
 }
 

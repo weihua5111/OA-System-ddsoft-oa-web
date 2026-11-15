@@ -11,7 +11,7 @@ import type { Supervision, SupervisionAction } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { LAMP_META, STATUS_TAG_TYPE } from '../../constants';
-import { fmtNum } from '../../utils';
+import { errText, fmtNum } from '../../utils';
 
 const store = useIndicatorStore();
 const message = useMessage();
@@ -168,6 +168,8 @@ async function load() {
     if (!store.orgs.length) await store.loadOrgs();
     const res = await DS.get('supervision');
     list.value = res.list;
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();

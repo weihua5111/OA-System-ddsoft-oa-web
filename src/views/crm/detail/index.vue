@@ -676,7 +676,7 @@ loadCustomerDetail();
 
 .customer-id {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .toolbar-right {
@@ -702,7 +702,7 @@ loadCustomerDetail();
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .customer-meta {
@@ -717,7 +717,7 @@ loadCustomerDetail();
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .info-grid {
@@ -739,13 +739,13 @@ loadCustomerDetail();
 .info-label {
   display: block;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
 .info-value {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -774,11 +774,11 @@ loadCustomerDetail();
   gap: 12px;
   padding: 12px;
   border-radius: 8px;
-  background: #f8fafc;
+  background: var(--fill-2);
 }
 
 .stat-blue {
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .stat-green {
@@ -830,12 +830,12 @@ loadCustomerDetail();
 .stat-value {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 快捷操作 */
@@ -850,7 +850,7 @@ loadCustomerDetail();
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  background: #f8fafc;
+  background: var(--fill-2);
   border-radius: 6px;
   cursor: pointer;
   transition:
@@ -860,7 +860,7 @@ loadCustomerDetail();
     border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
-  color: #666;
+  color: var(--text-2);
 }
 
 .quick-action-item:hover {
@@ -877,7 +877,7 @@ loadCustomerDetail();
 
 .empty-followup {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   padding: 20px 0;
   font-size: 13px;
 }
@@ -890,19 +890,19 @@ loadCustomerDetail();
 
 .followup-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
 .followup-content {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.5;
   margin-bottom: 4px;
 }
 
 .followup-by {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

@@ -276,13 +276,13 @@ onMounted(() => {
   margin: 0 0 12px 0;
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .column-desc {
   margin: 0 0 12px 0;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
@@ -303,7 +303,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .teacher-info {
@@ -324,12 +324,12 @@ onMounted(() => {
 .teacher-name {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .teacher-title {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .column-action {
@@ -366,7 +366,7 @@ onMounted(() => {
 
 .chapter-count {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   font-weight: normal;
 }
 
@@ -394,7 +394,7 @@ onMounted(() => {
 }
 
 .chapter-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .chapter-item.locked {
@@ -428,7 +428,7 @@ onMounted(() => {
   margin: 0 0 4px 0;
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .chapter-meta {
@@ -436,7 +436,7 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .chapter-meta span {
@@ -488,7 +488,7 @@ onMounted(() => {
 .related-title {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;

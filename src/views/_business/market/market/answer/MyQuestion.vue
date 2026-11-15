@@ -345,7 +345,7 @@ const handleCreate = () => {
 .page-title {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
@@ -381,6 +381,6 @@ const handleCreate = () => {
   justify-content: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

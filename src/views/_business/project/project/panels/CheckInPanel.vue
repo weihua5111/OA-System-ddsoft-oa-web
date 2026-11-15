@@ -613,17 +613,17 @@ onBeforeUnmount(() => {
 .record-table td {
   padding: 10px 8px;
   text-align: center;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .record-table th {
-  background: #f8fafc;
-  color: #666;
+  background: var(--fill-2);
+  color: var(--text-2);
   font-weight: 500;
 }
 
 .record-table tbody tr:hover {
-  background: #f8fafc;
+  background: var(--fill-2);
 }
 
 .modal-footer {

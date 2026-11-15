@@ -536,7 +536,7 @@ defineExpose({
   justify-content: space-between;
   padding: 0 16px;
   background: rgb(var(--container-bg-color));
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 :deep(.n-tabs) {
@@ -607,14 +607,14 @@ defineExpose({
   background: var(--hover-bg-color) !important;
   font-weight: 500;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   padding: 12px 16px;
 }
 
 /* 表格行样式 */
 :deep(.n-data-table-td) {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   padding: 10px 16px;
 }
 

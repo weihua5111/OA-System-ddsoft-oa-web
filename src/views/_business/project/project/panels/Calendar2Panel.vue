@@ -563,13 +563,13 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-actions {
@@ -587,7 +587,7 @@ onMounted(() => {
 .sidebar {
   width: 180px;
   padding: 12px;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 
@@ -606,7 +606,7 @@ onMounted(() => {
   justify-content: space-between;
   font-size: 13px;
   font-weight: 500;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -673,7 +673,7 @@ onMounted(() => {
 .month-year {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   min-width: 80px;
   text-align: center;
 }
@@ -683,12 +683,12 @@ onMounted(() => {
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .weekday {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   font-weight: 500;
 }
 
@@ -728,7 +728,7 @@ onMounted(() => {
 }
 
 .calendar-day.today {
-  background: #e6f4ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .calendar-day.today .day-number {
@@ -748,7 +748,7 @@ onMounted(() => {
 
 .day-number {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -767,14 +767,14 @@ onMounted(() => {
 
 .day-event-more {
   font-size: 10px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 右侧事件列表 */
 .event-sidebar {
   width: 200px;
   padding: 12px;
-  border-left: 1px solid #f0f0f0;
+  border-left: 1px solid var(--line-color);
   background: rgb(var(--container-bg-color));
 }
 
@@ -784,18 +784,18 @@ onMounted(() => {
   justify-content: space-between;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .event-date {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .event-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .event-list {
@@ -830,7 +830,7 @@ onMounted(() => {
 
 .event-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.4;
 }
 

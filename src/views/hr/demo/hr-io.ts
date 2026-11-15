@@ -4,6 +4,7 @@
 // 依赖：exceljs。被依赖：roster 及后续各列表页。约束：导出列与页面列一致；敏感列由调用方先脱敏。
 import ExcelJS from 'exceljs';
 import type { HrEmployee } from '@/types/api/hr/core';
+import { localTimestamp } from './store';
 
 export async function exportRows(
   rows: any[],
@@ -114,7 +115,9 @@ export function validateEmployeeImport(
       otherPostIds: [],
       levelId: 'L1',
       empStatus: 'probation',
-      entryDate: String(r['入职日期'] ?? new Date().toISOString().slice(0, 10)),
+      // 20261115-chenweihua：R49——缺省入职日取本地日历日（toISOString 是 UTC，负偏移时区会跨日），
+      // 与 store.localTimestamp/生效联动 today() 同口径。
+      entryDate: String(r['入职日期'] ?? localTimestamp().slice(0, 10)),
       formalDate: '',
       probationMonths: 3,
       phone,

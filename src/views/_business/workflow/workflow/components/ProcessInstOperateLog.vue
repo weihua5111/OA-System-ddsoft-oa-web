@@ -579,7 +579,7 @@ defineExpose({
 }
 
 .header-icon {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .log-container {
@@ -617,13 +617,13 @@ defineExpose({
 
 /* 虚线时间线 */
 :deep(.n-timeline-item:not(:last-child) .n-timeline-item-timeline__line) {
-  border-left: 2px dashed #d9d9d9;
+  border-left: 2px dashed var(--line-color);
 }
 
 /* 日志卡片 */
 .log-card {
   background: var(--hover-bg-color);
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 6px;
   padding: 12px 16px;
   margin-top: 4px;
@@ -650,7 +650,7 @@ defineExpose({
 .log-time {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
   line-height: 1.6;
   padding-top: 2px;
   white-space: nowrap;
@@ -677,7 +677,7 @@ defineExpose({
 }
 
 .log-text {
-  color: #333;
+  color: var(--text-1);
   word-break: break-word;
 }
 
@@ -717,9 +717,9 @@ defineExpose({
 
 /* 自动初始化标记 */
 :deep(.log-auto-init-tag) {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 12px;
-  background-color: #e6f7ff;
+  background-color: rgb(var(--primary-color) / 0.06);
   padding: 0 4px;
   border-radius: 2px;
   margin-right: 4px;
@@ -728,7 +728,7 @@ defineExpose({
 
 /* 20261111-chenweihua：操作人已并入 .log-tail 单行展示，不再需要分隔线与上方留白 */
 .log-creator {
-  color: #8c8c8c;
+  color: var(--text-3);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -741,7 +741,7 @@ defineExpose({
 }
 
 .log-count {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -751,7 +751,7 @@ defineExpose({
   padding: 8px 12px;
   background: #f8f9fa;
   border-radius: 4px;
-  border-left: 3px solid #1890ff;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 :deep(.log-detail-section) {
@@ -761,7 +761,7 @@ defineExpose({
 :deep(.log-detail-title) {
   font-size: 12px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
@@ -772,7 +772,7 @@ defineExpose({
 }
 
 :deep(.log-field-label) {
-  color: #666;
+  color: var(--text-2);
   margin-right: 4px;
   font-weight: 500;
 }
@@ -822,9 +822,9 @@ defineExpose({
 
 /* 20260801-新增：大字段样式（仅显示简述，不展开 JSON） */
 :deep(.log-large-val) {
-  color: #666;
+  color: var(--text-2);
   font-style: italic;
-  background: #f0f0f0;
+  background: var(--fill-3);
   padding: 0 3px;
   border-radius: 2px;
 }

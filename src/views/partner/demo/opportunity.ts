@@ -6,6 +6,7 @@
 import { reactive } from 'vue';
 import { PRODUCT_LINES, REGIONS, partnerName } from './authorization';
 import { db, pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型与状态字典
@@ -28,7 +29,8 @@ export interface Opportunity {
   /** 预计金额（万元） */
   expectedAmount: number;
   stage: OppStage;
-  source: '伙伴报备' | '自拓' | '转介绍';
+  /** 20261115-chenweihua：来源补上「市场活动」——种子里的市场活动商机此前与本字段的联合类型不符（类型错误）。 */
+  source: '伙伴报备' | '自拓' | '转介绍' | '市场活动';
   /** 我方负责人 */
   owner: string;
   createdAt: string;
@@ -993,6 +995,8 @@ export async function createOpportunity(input: {
   owner: string;
   expectedCloseAt: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const p = db.partners.find(x => x.id === input.partnerId);
   if (!p) {
     pushToast('warning', '请先选择伙伴');
@@ -1039,6 +1043,8 @@ export async function createOpportunity(input: {
 
 /** 阶段推进：只能沿 线索→已验证→方案中→商务中 前进，赢单/丢单走关闭动作 */
 export async function advanceOpp(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = oppOf(id);
   if (!o || !isActiveOpp(o)) {
     pushToast('warning', '已关闭的商机不能推进');
@@ -1062,6 +1068,8 @@ export async function closeOpp(input: {
   lessons: string;
   reviewer: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = oppOf(input.id);
   if (!o || !isActiveOpp(o)) {
     pushToast('warning', '只有进行中的商机可以关闭');
@@ -1102,6 +1110,8 @@ export async function backfillReview(input: {
   lessons: string;
   reviewer: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = oppOf(input.oppId);
   if (!o || isActiveOpp(o)) {
     pushToast('warning', '只有已关闭的商机可以补录复盘');
@@ -1136,6 +1146,8 @@ export async function convertLead(input: {
   expectedAmount: number;
   expectedCloseAt: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const l = odb.leads.find(x => x.id === input.leadId);
   if (!l || l.status === 'converted' || l.status === 'invalid') {
     pushToast('warning', '只有新建/跟进中的线索可以转化');
@@ -1184,6 +1196,8 @@ export async function createSolution(input: {
   amount: number;
   submittedBy: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = oppOf(input.oppId);
   if (!o) {
     pushToast('warning', '请先选择商机');
@@ -1226,6 +1240,8 @@ export async function createSolution(input: {
 
 /** 草稿提交：提交前重跑分成校验，通过才进入待审批 */
 export async function submitSolution(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const s = odb.solutions.find(x => x.id === id);
   if (!s || s.status !== 'draft') {
     pushToast('warning', '只有草稿状态的方案可以提交审批');
@@ -1248,6 +1264,8 @@ export async function reviewSolution(input: {
   reviewer: string;
   note: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const s = odb.solutions.find(x => x.id === input.id);
   if (!s || s.status !== 'reviewing') {
     pushToast('warning', '只有待审批的方案可以审批');
@@ -1280,6 +1298,8 @@ export async function reviewSolution(input: {
 }
 
 export async function completeMilestone(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const m = odb.milestones.find(x => x.id === id);
   if (!m || m.status === 'done') {
     pushToast('warning', '该里程碑已完成或不存在');
@@ -1293,6 +1313,8 @@ export async function completeMilestone(id: string): Promise<boolean> {
 
 /** 认证续期：新有效期必须晚于今天且晚于原有效期 */
 export async function renewCert(id: string, newValidTo: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const c = odb.certs.find(x => x.id === id);
   if (!c) {
     pushToast('warning', '认证不存在');

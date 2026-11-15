@@ -98,12 +98,12 @@ function handleSubmit() {
 
 .step-panel h3 {
   margin: 0 0 12px 0;
-  color: #333;
+  color: var(--text-1);
 }
 
 .step-panel p {
   margin: 0;
-  color: #666;
+  color: var(--text-2);
 }
 
 .step-footer {

@@ -17,6 +17,13 @@ scripts/*
 !scripts/lint-staged.sh
 !scripts/check-*.mjs
 !scripts/check-*.ts
+# 20261114（开源前安全审计 L4 / M3 / M6）：下面这些不在 check-* 命名空间，但同样是
+# 「缺了就断链」的硬依赖——package.json 的 `build`（clean-dist）、`sbom`（gen-sbom）、
+# 以及两个门禁的基线数据文件。不显式放行会被 scripts/* 吞掉，clone 后构建与 CI 直接失败。
+!scripts/gen-sbom.mjs
+!scripts/clean-dist.mjs
+!scripts/secrets-baseline.json
+!scripts/dangerous-sinks-baseline.json
 # 按钮权限白名单（docs/20261015-按钮权限开发规范.md §6.1）：check-perms-sync.mjs 的输入文件。
 # 它被 scripts/* 覆盖而无法入库的话，别人 clone 后门禁会把全部存量字面量当新违规报错，
 # 属于「缺了就断链」的必备数据，必须放行。
@@ -2203,3 +2210,9 @@ tmp_*.txt
 public/flyfish-viewer-assets.json
 TEM013*/
 _help_docs_*.png
+
+# ===== 20261114-开源前安全审计 M9 / L4：产物类文件不入库 =====
+# 界面截图（cockpit / srm / admission 等预览图），曾被 `git add .` 带进暂存区
+_pv_*.png
+# SBOM 是发布附件，不是源码：`pnpm sbom` 生成，随 Release 附出
+/sbom/

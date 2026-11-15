@@ -12,11 +12,13 @@ import type { Acceptance, CostItem, Task, TaskRelation } from '@/types/api/colla
 import { PRIORITY_LABEL, RELATION_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
 
 defineOptions({ name: 'CollabTaskReportDetailTable' });
 
 const store = useCollabTaskStore();
 const message = useMessage();
+const { can } = usePerms();
 const tasks = ref<Task[]>([]);
 const groupBy = ref<'none' | 'status' | 'priority' | 'type'>('none');
 const detailTask = ref<Task | null>(null);
@@ -116,8 +118,8 @@ function exportCsv() {
             { label: '按类型', value: 'type' }
           ]"
         />
-        <NButton size="small" secondary @click="exportCsv">导出 Excel/PDF(CSV)</NButton>
-        <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">共 {{ tasks.length }} 条</NTag>
+        <NButton v-if="can('task:export')" size="small" secondary @click="exportCsv">导出当前页 (CSV)</NButton>
+        <NTag size="small" :bordered="false">共 {{ tasks.length }} 条</NTag>
       </NSpace>
     </NCard>
 
@@ -130,7 +132,7 @@ function exportCsv() {
           style="
             flex: 1;
             min-width: 160px;
-            border: 1px solid #f0f0f0;
+            border: 1px solid var(--line-color, #f0f0f0);
             border-radius: 8px;
             padding: 10px;
             text-align: center;
@@ -183,7 +185,7 @@ function exportCsv() {
           <div
             v-for="a in acceptances"
             :key="a.id"
-            style="font-size: 13px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
+            style="font-size: 13px; padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)"
           >
             <NTag size="small" :type="a.result === 'PASS' ? 'success' : 'error'" :bordered="false">
               {{ a.result === 'PASS' ? '通过' : '驳回' }}

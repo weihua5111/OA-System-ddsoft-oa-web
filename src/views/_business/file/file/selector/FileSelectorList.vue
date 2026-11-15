@@ -211,7 +211,7 @@ function handleDblClick(file: FileItem) {
     .file-name {
       margin-top: 8px;
       font-size: 12px;
-      color: #333;
+      color: var(--text-1);
       text-align: center;
       width: 100%;
       overflow: hidden;
@@ -221,7 +221,7 @@ function handleDblClick(file: FileItem) {
 
     .folder-hint {
       font-size: 10px;
-      color: #999;
+      color: var(--text-3);
       margin-top: 2px;
     }
   }
@@ -230,7 +230,7 @@ function handleDblClick(file: FileItem) {
     grid-column: 1 / -1;
     text-align: center;
     padding: 24px;
-    color: #999;
+    color: var(--text-3);
     font-size: 13px;
   }
 }

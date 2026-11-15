@@ -543,7 +543,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   color: #667eea;
 }
@@ -551,7 +551,7 @@ onMounted(() => {
 .questionnaire-description p {
   margin: 0;
   line-height: 1.8;
-  color: #666;
+  color: var(--text-2);
   font-size: 15px;
 }
 
@@ -617,7 +617,7 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 500;
   line-height: 1.6;
-  color: #333;
+  color: var(--text-1);
 }
 
 .required-star {
@@ -639,7 +639,7 @@ onMounted(() => {
   gap: 12px;
   padding: 14px 16px;
   background: rgb(var(--container-bg-color));
-  border: 2px solid #f0f0f0;
+  border: 2px solid var(--line-color);
   border-radius: 10px;
   cursor: pointer;
   transition:
@@ -674,8 +674,8 @@ onMounted(() => {
 }
 
 .option-prefix.radio {
-  background: #f0f0f0;
-  color: #666;
+  background: var(--fill-3);
+  color: var(--text-2);
 }
 
 .option-item.selected .option-prefix.radio {
@@ -684,8 +684,8 @@ onMounted(() => {
 }
 
 .option-prefix.checkbox {
-  background: #f0f0f0;
-  color: #666;
+  background: var(--fill-3);
+  color: var(--text-2);
   border-radius: 4px;
 }
 
@@ -697,7 +697,7 @@ onMounted(() => {
 .option-content {
   flex: 1;
   font-size: 15px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.5;
 }
 
@@ -757,7 +757,7 @@ onMounted(() => {
 .submit-hint {
   margin: 12px 0 0;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 响应式 */

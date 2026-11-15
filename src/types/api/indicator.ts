@@ -15,6 +15,9 @@ export type QualityLamp = 'green' | 'yellow' | 'red' | 'gray';
 
 export type IndicatorKind = 'amount' | 'rate';
 
+/** 可加性：完全可加 / 半可加 / 不可加（比率类不可跨维度相加） */
+export type Additive = 'additive' | 'semi' | 'non-additive';
+
 export interface Org {
   id: string;
   name: string;
@@ -28,6 +31,15 @@ export interface IndicatorCaliber {
   enabled: boolean;
   ingested: boolean;
   note: string;
+  /** 口径版本号（口径变更留痕） */
+  version?: string;
+  /** 生效起止，空串表示长期有效 */
+  effectiveFrom?: string;
+  effectiveTo?: string;
+  /** 口径责任人 */
+  owner?: string;
+  /** 可加性：金额可加、比率不可加 */
+  additive?: Additive;
 }
 
 export interface IndicatorTech {
@@ -72,6 +84,221 @@ export interface Indicator {
   ingestStatus: string;
   calibers: IndicatorCaliber[];
   tech: IndicatorTech;
+  /** 业务责任人（口径与业务解释） */
+  ownerBiz?: string;
+  /** 数据责任人（采集与质量） */
+  ownerData?: string;
+  /** 指标分层：一级=企业级结果指标／二级=部门过程指标／三级=岗位行为指标 */
+  level?: string;
+  /** 语义层定义（实体/维度/度量/指标四层） */
+  semantics?: SemanticEntity;
+  /** 指标关系：构成 / 关联 / 层级 */
+  relations?: IndicatorRelation[];
+  /** 最近一次数据更新时间（YYYY-MM-DD HH:mm）；缺失表示从未出数 */
+  dataUpdatedAt?: string;
+}
+
+/* ==================== 语义层 ==================== */
+
+/** 语义层四层：实体 Entity → 维度 Dimension → 度量 Measure → 指标 Metric */
+export interface SemanticEntity {
+  /** 实体（决定粒度来源） */
+  entity: string;
+  /** 粒度描述，如「一笔结算单」 */
+  grain: string;
+  /** 度量：聚合算法，如 SUM(amount) */
+  measure: string;
+  measureType: 'sum' | 'avg' | 'count' | 'distinct' | 'ratio';
+  /** 业务限定条件 */
+  filters: string[];
+  /** 可加性 */
+  additive: Additive;
+  /** 允许的分组维度 */
+  dimensions: { name: string; code: string; type: string }[];
+  /** 源端业务系统 */
+  srcSystem: string;
+  /** 物理表 */
+  table: string;
+  /** 业务责任人 */
+  ownerBiz: string;
+  /** 数据责任人 */
+  ownerData: string;
+}
+
+/** 口径版本记录 */
+export interface CaliberVersion {
+  version: string;
+  effectiveFrom: string;
+  effectiveTo: string;
+  note: string;
+  operator: string;
+}
+
+/** 单位换算关系（层级间换算，如 亿元 → 万元） */
+export interface UnitConversion {
+  from: string;
+  to: string;
+  /** 目标单位 = 原单位 × factor */
+  factor: number;
+  /** 适用层级 */
+  levels: string;
+}
+
+/** 指标关系 */
+export type RelationType = '构成' | '关联' | '层级';
+
+export interface IndicatorRelation {
+  id: string;
+  type: RelationType;
+  targetId: string;
+  targetName: string;
+  /** 构成权重 %（关联型可空） */
+  weight?: number;
+  note: string;
+}
+
+/* ==================== 血缘 ==================== */
+
+export type LineageRel = '来源' | '衍生' | '消费';
+
+export interface LineageNode {
+  id: string;
+  name: string;
+  kind: '系统' | '表' | '字段' | '指标' | '看板' | '订阅' | '报告' | 'API';
+  level: number;
+}
+
+export interface LineageEdge {
+  from: string;
+  to: string;
+  rel: LineageRel;
+  label: string;
+}
+
+export interface LineageGraph {
+  nodes: LineageNode[];
+  edges: LineageEdge[];
+}
+
+/** 变更影响面 */
+export interface LineageImpact {
+  consumers: { id: string; name: string; kind: string; owner: string }[];
+  indicators: { id: string; name: string }[];
+  risk: '高' | '中' | '低';
+  note: string;
+}
+
+/* ==================== 订阅与通知 ==================== */
+
+export interface Subscription {
+  id: string;
+  name: string;
+  targetType: '指标' | '场景' | '分类';
+  targetId: string;
+  targetName: string;
+  /** 触发条件（人话描述） */
+  condition: string;
+  /** 推送频率 */
+  frequency: string;
+  /** 渠道 key 列表 */
+  channels: string[];
+  /** 接收人 */
+  receivers: string[];
+  enabled: boolean;
+  lastSentAt: string;
+  nextAt: string;
+}
+
+export interface NotifyChannel {
+  key: string;
+  name: string;
+  /** 后端未接通时置灰 */
+  available: boolean;
+  desc: string;
+}
+
+/* ==================== 告警治理 ==================== */
+
+export interface AlertSilence {
+  id: string;
+  name: string;
+  /** 生效范围 */
+  scope: string;
+  reason: string;
+  from: string;
+  to: string;
+  enabled: boolean;
+}
+
+export interface AlertInhibition {
+  id: string;
+  name: string;
+  /** 抑制源（上级单位） */
+  source: string;
+  /** 被抑制目标（下级单位） */
+  target: string;
+  /** 被抑制范围说明（如：全部二级单位） */
+  scope: string;
+  /** 抑制原因说明 */
+  reason: string;
+  enabled: boolean;
+}
+
+export interface AlertRoute {
+  id: string;
+  level: LampKey;
+  /** 适用范围 */
+  scope: string;
+  receivers: string[];
+  channel: string;
+  /** 超时未处置时长 */
+  escalateAfter: string;
+  /** 升级至 */
+  escalation: string;
+  enabled: boolean;
+}
+
+/* ==================== 智能分析 ==================== */
+
+export type AnomalyKind = '点异常' | '上下文异常' | '集体异常';
+
+export interface AnomalyPoint {
+  index: number;
+  label: string;
+  value: number;
+  baseline: number;
+  /** 偏离基线的标准差倍数 */
+  score: number;
+  kind: AnomalyKind;
+  /** 1=高于基线 / -1=低于基线 */
+  dir: 1 | -1;
+}
+
+/** 预测值与置信带 */
+export interface ForecastBand {
+  labels: string[];
+  value: (number | null)[];
+  lower: (number | null)[];
+  upper: (number | null)[];
+}
+
+/** 贡献度分解 */
+export interface ContributionRow {
+  name: string;
+  value: number;
+  /** 对总偏离的贡献量 */
+  contribution: number;
+  /** 占总偏离比重 % */
+  share: number;
+  level: LampKey;
+}
+
+/** 一句话诊断卡 */
+export interface DiagnosisCard {
+  summary: string;
+  evidences: string[];
+  actions: string[];
+  severity: LampKey;
 }
 
 /** 12 个月原始序列：本年未出数月份为 null，趋势图据此自然断点 */
@@ -125,6 +352,16 @@ export interface AlertRule {
   thresholds: Record<'good' | 'normal' | 'watch' | 'warn', number>;
   /** 预警等级个数，业务限制 2~4 */
   levels: number;
+  /** 告警分组：同指标+单位+周期聚合成一条 */
+  grouping?: boolean;
+  /** 静默策略命中的静默窗口 id */
+  silence?: string;
+  /** 抑制策略命中的抑制规则 id */
+  inhibit?: string;
+  /** 等待期：条件需持续 N 个周期才触发（防抖动） */
+  pending?: number;
+  /** 升级策略 id */
+  escalation?: string;
 }
 
 export interface AlertResult {
@@ -142,6 +379,16 @@ export interface AlertResult {
   ruleId: string;
   precision: number;
   dir: number;
+  /** 分组键：同组的结果合并推送 */
+  groupId?: string;
+  /** 是否被静默窗口抑制 */
+  silenced?: boolean;
+  /** 是否被上级告警抑制 */
+  inhibited?: boolean;
+  /** 首次出现时间 */
+  firstSeen?: string;
+  /** 处置指引（runbook） */
+  runbook?: string;
 }
 
 export interface QualityRow {
@@ -354,6 +601,12 @@ export interface TrendSeries {
   unit: string;
   kind: IndicatorKind;
   period: string;
+  /** 预测值与置信带（前端算法层产出，接口态由后端给） */
+  forecast?: ForecastBand;
+  /** 异常点标注 */
+  anomalies?: AnomalyPoint[];
+  /** 去年同期累计序列（季节基线用；接口态可缺省，前端回退滚动基线） */
+  lastCum?: number[];
 }
 
 export interface TargetRow {
@@ -367,6 +620,12 @@ export interface TargetRow {
   kind: IndicatorKind;
   dir: number;
   derive: IndicatorDerive;
+  /** 季度分解（4 项） */
+  quarterPlan?: number[];
+  /** 目标方案：多套并存时对比 */
+  scenarios?: { name: string; target: number; note: string }[];
+  /** 滚动预测：按近 N 期波动推的期末可达值 */
+  rollingForecast?: number;
 }
 
 export interface MetaUser {

@@ -407,7 +407,7 @@ onMounted(() => {
     .form-label {
       width: 100px;
       font-weight: 600;
-      color: #333;
+      color: var(--text-1);
     }
 
     .n-input,

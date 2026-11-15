@@ -5,10 +5,23 @@
  * 全局指标区（§6.1.3）：任务总量 / 完成率趋势 / 类型分布饼图 / 平均完成周期 / 新增vs完成对比曲线
  * 管理区（原管理者工作台）：团队任务总览 / 项目进度总览 / 人力负载热力图 / 风险任务预警 / 待审批验收
  *
- * 数据来源：全部项目任务（Mock）
+ * 数据来源：后端 /oa/task 统计与分页接口。项目进度与风险预警基于最近 200 条任务样本（界面已标注口径），
+ * 按项目聚合的服务端统计端点见优化清单 P2-10。
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { NButton, NCard, NDataTable, NGi, NGrid, NProgress, NStatistic, NTag, NText, useMessage } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGi,
+  NGrid,
+  NProgress,
+  NStatistic,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import { fetchStatistics, fetchTaskPage, fetchTeamOverview, urgeTask } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { ECOption } from '@/hooks/common/echarts';
@@ -38,6 +51,8 @@ const teamStats = ref<TaskStatistics>({ ...stats.value });
 const team = ref<{ name: string; total: number; done: number; doing: number; overdue: number }[]>([]);
 const riskTasks = ref<Task[]>([]);
 const auditTasks = ref<Task[]>([]);
+/** 项目进度/风险预警的任务样本（最近 200 条，口径在界面标注） */
+const sampleTasks = ref<Task[]>([]);
 
 /** 任务详情统一在新窗口打开详情页 */
 function openDetail(id: string) {
@@ -45,11 +60,18 @@ function openDetail(id: string) {
 }
 
 async function load() {
-  stats.value = (await fetchStatistics('global', days.value)).data;
-  team.value = (await fetchTeamOverview()).data;
-  teamStats.value = (await fetchStatistics('team')).data;
-  riskTasks.value = (await fetchTaskPage({ riskOnly: true, pageSize: 20 })).data.list;
-  auditTasks.value = (await fetchTaskPage({ status: 'AUDITING', pageSize: 20 })).data.list;
+  try {
+    stats.value = (await fetchStatistics('global', days.value)).data;
+    team.value = (await fetchTeamOverview()).data;
+    teamStats.value = (await fetchStatistics('team')).data;
+    sampleTasks.value = (await fetchTaskPage({ pageSize: 200 })).data.list;
+    // 20261115-chenweihua riskOnly 参数目前被 API 层 toQuery 丢弃（P1-10 修复），
+    // 这里先对样本按风险级过滤，保证「风险任务预警」展示的确实是风险任务而不是普通列表
+    riskTasks.value = sampleTasks.value.filter(t => t.riskLevel === 'HIGH' || t.riskLevel === 'MID').slice(0, 20);
+    auditTasks.value = (await fetchTaskPage({ status: 'AUDITING', pageSize: 20 })).data.list;
+  } catch (e) {
+    message.error(e instanceof Error ? `看板加载失败：${e.message}` : '看板加载失败，请稍后重试');
+  }
 }
 onMounted(load);
 watch(() => store.version, load);
@@ -110,16 +132,28 @@ const teamColumns = [
   }
 ];
 
-/** 项目进度条形图 */
+/** 项目进度：按任务样本的主归属项目聚合完成率（20261115-chenweihua 替换原硬编码的三个假项目） */
+const projectProgress = computed(() => {
+  const map = new Map<string, { name: string; total: number; done: number }>();
+  sampleTasks.value.forEach(t => {
+    if (!t.projectId) return;
+    const item = map.get(t.projectId) || { name: t.projectName || t.projectId, total: 0, done: 0 };
+    item.total += 1;
+    if (t.status === 'DONE') item.done += 1;
+    map.set(t.projectId, item);
+  });
+  return [...map.values()].sort((a, b) => b.total - a.total).slice(0, 8);
+});
+
 const projectOption = computed<ECOption>(() => ({
   tooltip: {},
-  grid: { left: 40, right: 20, top: 10, bottom: 30 },
+  grid: { left: 40, right: 44, top: 10, bottom: 30 },
   xAxis: { type: 'value', max: 100 },
-  yAxis: { type: 'category', data: ['企业微信 AI 项目', '协同任务系统', '官网改版'] },
+  yAxis: { type: 'category', data: projectProgress.value.map(p => p.name) },
   series: [
     {
       type: 'bar',
-      data: [45, 35, 60],
+      data: projectProgress.value.map(p => Math.round((p.done / p.total) * 100)),
       itemStyle: { color: '#2080f0' },
       label: { show: true, position: 'right', formatter: '{c}%' }
     }
@@ -205,7 +239,7 @@ async function onUrge(t: Task) {
             <NStatistic label="待开始" :value="stats.byStatus['TODO'] || 0" />
             <NStatistic label="待验收" :value="stats.byStatus['AUDITING'] || 0" />
             <NStatistic label="已暂停" :value="stats.byStatus['PAUSED'] || 0" />
-            <NText depth="3" style="font-size: 12px">数据来源：全部项目任务（Mock）</NText>
+            <NText depth="3" style="font-size: 12px">数据来源：后端任务统计接口</NText>
           </div>
         </NCard>
       </NGi>
@@ -220,7 +254,11 @@ async function onUrge(t: Task) {
       </NGi>
       <NGi>
         <NCard title="项目进度总览" size="small">
-          <EChartBox :option="projectOption" height="220px" />
+          <EChartBox v-if="projectProgress.length" :option="projectOption" height="220px" />
+          <NEmpty v-else description="暂无归属项目的任务" size="small" style="padding: 40px 0" />
+          <NText depth="3" style="font-size: 12px; display: block; text-align: center">
+            口径：最近 200 条任务 · 完成率 = 已完成 / 总数
+          </NText>
         </NCard>
       </NGi>
       <NGi>
@@ -236,7 +274,13 @@ async function onUrge(t: Task) {
           <div
             v-for="t in riskTasks"
             :key="t.id"
-            style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              padding: 6px 0;
+              border-bottom: 1px dashed var(--line-color, #f0f0f0);
+            "
           >
             <NTag :type="t.riskLevel === 'HIGH' ? 'error' : 'warning'" size="small" :bordered="false">
               {{ t.riskLevel === 'HIGH' ? '高' : '中' }}
@@ -247,6 +291,9 @@ async function onUrge(t: Task) {
             <NButton size="tiny" type="error" text style="margin-left: auto" @click="onUrge(t)">督办</NButton>
           </div>
           <NText v-if="!riskTasks.length" depth="3" style="font-size: 12px">暂无风险任务</NText>
+          <NText depth="3" style="font-size: 12px; display: block; margin-top: 6px">
+            口径：最近 200 条任务中的高/中风险
+          </NText>
         </NCard>
       </NGi>
       <NGi>
@@ -254,7 +301,13 @@ async function onUrge(t: Task) {
           <div
             v-for="t in auditTasks"
             :key="t.id"
-            style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              padding: 6px 0;
+              border-bottom: 1px dashed var(--line-color, #f0f0f0);
+            "
           >
             <TaskStatusTag :status="t.status" />
             <NText depth="2" ellipsis style="max-width: 260px; cursor: pointer" @click="openDetail(t.id)">

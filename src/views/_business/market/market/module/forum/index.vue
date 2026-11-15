@@ -276,7 +276,7 @@ const goToPublish = () => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -310,7 +310,7 @@ const goToPublish = () => {
 .essence-title {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.5;
 }
 
@@ -318,7 +318,7 @@ const goToPublish = () => {
   display: flex;
   gap: 16px;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .essence-meta span {
@@ -356,7 +356,7 @@ const goToPublish = () => {
 }
 
 .post-title-link {
-  color: #333;
+  color: var(--text-1);
   text-decoration: none;
   cursor: pointer;
 }

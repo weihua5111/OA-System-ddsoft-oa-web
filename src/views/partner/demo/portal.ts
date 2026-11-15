@@ -11,6 +11,7 @@ import { odb } from './opportunity';
 import { pdb } from './pricebook';
 import type { PriceItem } from './pricebook';
 import { db, pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型与状态字典
@@ -736,6 +737,8 @@ export { partnerName };
 
 /** 门户身份切换：仅合格伙伴可进入门户自助 */
 export function setPortalPartner(id: string): boolean {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const p = db.partners.find(x => x.id === id);
   if (!p || p.status !== 'qualified') {
     pushToast('warning', '只有「合格」状态的伙伴可以使用自助门户');
@@ -760,13 +763,10 @@ export function portalPriceOf(p: PriceItem): number {
   return p.channelPrice;
 }
 export function isPromoActive(p: PriceItem): boolean {
-  return (
-    p.promoPrice !== null &&
-    Boolean(p.promoStart) &&
-    Boolean(p.promoEnd) &&
-    p.promoStart <= today() &&
-    today() <= p.promoEnd
-  );
+  // 20261115-chenweihua：促销起止是可选字段，用显式判空收窄类型，Boolean() 不会让 TS 收窄。
+  const { promoStart, promoEnd } = p;
+  if (p.promoPrice === null || promoStart === null || promoEnd === null) return false;
+  return promoStart <= today() && today() <= promoEnd;
 }
 
 // ---------------------------------------------------------------- 询价
@@ -774,7 +774,8 @@ export function inquiriesOf(partnerId: string): PortalInquiry[] {
   return ptdb.inquiries.filter(x => x.partnerId === partnerId);
 }
 export function isQuoteExpired(x: PortalInquiry): boolean {
-  return x.status === 'quoted' && Boolean(x.quoteValidTo) && x.quoteValidTo < today();
+  // 20261115-chenweihua：报价有效期是可选字段，Boolean() 不能让 TS 收窄，改用显式判空。
+  return x.status === 'quoted' && x.quoteValidTo !== undefined && x.quoteValidTo < today();
 }
 export function checkInquiry(input: { sku: string; qty: number; targetPrice: number }): string[] {
   const issues: string[] = [];
@@ -790,6 +791,8 @@ export async function createInquiry(input: {
   targetPrice: number;
   note?: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const issues = checkInquiry(input);
   if (issues.length) {
     pushToast('warning', `询价被拦截：${issues.join('；')}`);
@@ -813,6 +816,8 @@ export async function createInquiry(input: {
 }
 /** 接受报价：报价过期不可接受；接受后按报价生成待确认订单，询价闭环 */
 export async function acceptQuote(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const x = ptdb.inquiries.find(i => i.id === id);
   if (!x || x.status !== 'quoted') {
     pushToast('warning', '只有已报价的询价可以接受');
@@ -850,7 +855,8 @@ export function orderAmount(o: PortalOrder): number {
   return Number(((o.qty * o.price) / 10000).toFixed(2));
 }
 export function isConfirmOverdue(o: PortalOrder): boolean {
-  return o.status === 'submitted' && Boolean(o.submittedAt) && daysSince(o.submittedAt) > PORTAL_CONFIRM_DAYS;
+  // 20261115-chenweihua：提交时间是可选字段，显式判空以收窄类型。
+  return o.status === 'submitted' && o.submittedAt !== undefined && daysSince(o.submittedAt) > PORTAL_CONFIRM_DAYS;
 }
 export function confirmOverdueDays(o: PortalOrder): number {
   return isConfirmOverdue(o) && o.submittedAt ? daysSince(o.submittedAt) : 0;
@@ -882,6 +888,8 @@ export function orderTimeline(o: PortalOrder): TrackStep[] {
   ];
 }
 export async function createOrder(input: { sku: string; qty: number; note?: string }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const item = catalogItems().find(p => p.sku === input.sku);
   if (!item) {
     pushToast('warning', '请选择目录内生效中的产品');
@@ -907,6 +915,8 @@ export async function createOrder(input: { sku: string; qty: number; note?: stri
   return true;
 }
 export async function submitOrder(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = ptdb.orders.find(x => x.id === id);
   if (!o || o.status !== 'draft') {
     pushToast('warning', '只有草稿订单可以提交');
@@ -922,6 +932,8 @@ export async function submitOrder(id: string): Promise<boolean> {
   return true;
 }
 export async function cancelOrder(id: string, reason: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = ptdb.orders.find(x => x.id === id);
   if (!o || o.status === 'received' || o.status === 'cancelled') {
     pushToast('warning', '已收货或已取消的订单不能取消');
@@ -942,6 +954,8 @@ export async function cancelOrder(id: string, reason: string): Promise<boolean> 
   return true;
 }
 export async function confirmReceive(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = ptdb.orders.find(x => x.id === id);
   if (!o || o.status !== 'shipped') {
     pushToast('warning', '只有已发货的订单可以确认收货');
@@ -1011,6 +1025,8 @@ export async function submitQual(input: {
   validTo: string;
   fileName: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const issues = checkQual(input);
   if (issues.length) {
     pushToast('warning', `资质提交被拦截：${issues.join('；')}`);
@@ -1041,6 +1057,8 @@ export async function resubmitQual(
   id: string,
   input: { qualNo: string; validTo: string; fileName: string }
 ): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const q = ptdb.quals.find(x => x.id === id);
   if (!q || q.status !== 'rejected') {
     pushToast('warning', '只有被驳回的资质可以重新提交');
@@ -1080,6 +1098,8 @@ export function isCertExpiringSoon(e: PortalEnrollment): boolean {
   return e.status === 'completed' && Boolean(e.certValidTo) && d >= 0 && d <= QUAL_EXPIRING_DAYS;
 }
 export async function enrollCourse(courseId: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const c = courseOf(courseId);
   if (!c) {
     pushToast('warning', '课程不存在');
@@ -1105,6 +1125,8 @@ export async function enrollCourse(courseId: string): Promise<boolean> {
 }
 /** 学习推进：每次 +25%，满 100% 自动结业并颁发证书（有效期 CERT_VALID_DAYS 天） */
 export async function studyCourse(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const e = ptdb.enrollments.find(x => x.id === id);
   if (!e || e.status !== 'enrolled') {
     pushToast('warning', '只有学习中的课程可以推进进度');
@@ -1139,10 +1161,14 @@ export function unreadCount(partnerId: string): number {
   return messagesOf(partnerId).filter(m => !m.read).length;
 }
 export function markRead(id: string): void {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return;
   const m = ptdb.messages.find(x => x.id === id);
   if (m) m.read = true;
 }
 export function markAllRead(partnerId: string): void {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return;
   for (const m of ptdb.messages) {
     if (m.partnerId === partnerId) m.read = true;
   }

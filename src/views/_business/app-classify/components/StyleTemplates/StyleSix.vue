@@ -177,13 +177,13 @@ onMounted(() => {
 .title {
   font-size: 32px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
 .intro {
   font-size: 16px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .category-tabs {
@@ -218,7 +218,7 @@ onMounted(() => {
 }
 
 .tab-item.active {
-  background: var(--n-primary-color, #3186fb);
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -280,13 +280,13 @@ onMounted(() => {
 .app-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .app-desc {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -181,7 +181,7 @@ defineExpose({
 }
 
 .stage-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
@@ -195,19 +195,19 @@ defineExpose({
 .stage-name {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stage-progress {
   font-size: 14px;
   font-weight: 600;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stage-children {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px dashed #e8e8e8;
+  border-top: 1px dashed var(--line-color);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -222,7 +222,7 @@ defineExpose({
 .child-name {
   display: block;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 </style>

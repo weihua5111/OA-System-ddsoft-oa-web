@@ -273,13 +273,13 @@ function getRankStyle(index: number): string {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .empty-state {
   text-align: center;
   padding: 40px 0;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .thread-list h4 {
@@ -309,7 +309,7 @@ function getRankStyle(index: number): string {
 
 .stack-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
   font-weight: 500;
 }
@@ -331,7 +331,7 @@ function getRankStyle(index: number): string {
 }
 
 .stack-empty {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   padding: 8px;
   background: rgb(var(--container-bg-color));

@@ -116,17 +116,38 @@ function processAlive(pid) {
 }
 
 /**
- * 已有存活实例时打印提示并正常退出；返回即表示可以继续抢锁。
- * 20261106-chenweihua：抢不到锁就直接退出，绝不能接着拉 vite ——
- * 第二个 vite 会和第一个同时 rm+cp public/vendor 下的 renderer 资源，
- * 在 Windows 上一删一拷必然 EEXIST/ENOENT，把两个实例都打死（见文件头说明）。
+ * 已有存活实例时：杀掉旧进程（含子进程树），等待端口释放后继续启动新实例。
+ * 20261113-chenweihua：从「检测到旧进程就退出」改为「自动杀掉旧进程再启动」——
+ * 用户跑 pnpm dev 时通常就是要重启服务，每次手动删 pid 文件太烦。
+ * taskkill /T 会连带杀掉 vite 子进程，/F 强制结束不弹窗。
  */
+function killHolder(holder) {
+  log(`检测到旧 dev 守护进程（PID ${holder}），正在结束它及其子进程…`);
+  try {
+    const r = spawnSync('taskkill', ['/PID', String(holder), '/T', '/F'], { stdio: 'pipe' });
+    if (r.status === 0) {
+      log(`旧进程（PID ${holder}）已结束`);
+    } else {
+      log(`taskkill 返回非零（可能已退出）：${r.stderr?.toString().trim() || r.stdout?.toString().trim()}`);
+    }
+  } catch (err) {
+    log(`taskkill 执行失败：${err.message}，尝试直接杀进程`);
+    try { process.kill(holder); } catch { /* 已死 */ }
+  }
+  // 等 1 秒让进程完全退出、端口释放
+  const waitMs = 1000;
+  const until = Date.now() + waitMs;
+  while (Date.now() < until && processAlive(holder)) {
+    spawnSync('powershell', ['-NoProfile', '-Command', 'Start-Sleep -Milliseconds 200'], { stdio: 'ignore' });
+  }
+  // 删掉旧锁文件，避免 acquireInstanceLock 再撞一次
+  try { fs.rmSync(INSTANCE_LOCK, { force: true }); } catch { /* ignore */ }
+}
+
 function abortIfLiveHolder() {
   const holder = readLockPid();
   if (holder && holder !== process.pid && processAlive(holder)) {
-    log(`检测到已有 dev 守护进程（PID ${holder}）在运行，本实例退出，避免两个 vite 争抢 9527 并并发拷贝 public/vendor 资源。`);
-    log(`如果确认该 PID 已不是 dev 服务（被系统复用），删除 ${path.relative(ROOT, INSTANCE_LOCK)} 后再启动。`);
-    process.exit(0);
+    killHolder(holder);
   }
 }
 

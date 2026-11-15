@@ -183,7 +183,7 @@ onMounted(() => {
   justify-content: space-between;
   margin-bottom: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .detail-row {
@@ -199,7 +199,7 @@ onMounted(() => {
 .detail-label {
   display: block;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
@@ -207,7 +207,7 @@ onMounted(() => {
   display: block;
   font-size: 18px;
   font-weight: 600;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 :deep(.n-card) {

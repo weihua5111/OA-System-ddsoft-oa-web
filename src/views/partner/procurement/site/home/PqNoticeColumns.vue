@@ -1,0 +1,292 @@
+<script setup lang="ts">
+// 20261115-mavis：首页中部公告区（左：中标公告/澄清变更两列速览；右：会员服务）。
+// 20261115-chenweihua：通知公告列与 Hero 区 tab 重复，按需求移除；会员服务条目对齐 PvStatCard 的图标块样式。
+// 20261116-chenweihua：登录注册面板按需求移除，位置改放自 Hero 区迁回的会员服务面板
+// （侧栏三入口 + 招标/投标/专家三入口，统一链接卡片样式）；访客点投标/专家仍先落登录。
+// 20261116-chenweihua：平台统计面板（side-stats）按需求移除，侧栏只保留会员服务面板。
+// 20261116-chenweihua：公告两列与侧栏服务面板按需求等高（mid 改拉伸对齐，服务面板撑满侧栏）。
+// 依赖：demo/procurement-portal（publicNotices）、demo/identity（身份与工作台落点）。
+// 被依赖：site/home.vue。
+// 约束：只暴露公开字段与计数；配色走 --pv-*；商城/培训等既有能力一律跳转复用，不重复建设。
+import { computed } from 'vue';
+import { publicNotices } from '../../../demo/procurement-portal';
+import type { PublicNotice } from '../../../demo/procurement-portal';
+import type { NoticeType } from '../../../demo/procurement';
+import { currentIdentity } from '../../../demo/identity';
+
+defineOptions({ name: 'PqNoticeColumns' });
+
+interface NoticeColumn {
+  key: string;
+  title: string;
+  more: string;
+  items: PublicNotice[];
+}
+
+const columns = computed<NoticeColumn[]>(() => [
+  {
+    key: 'award',
+    title: '中标公告',
+    more: '/procurement/results',
+    items: publicNotices({ types: ['candidate', 'result', 'sale_result'] as NoticeType[], limit: 8 })
+  },
+  {
+    key: 'change',
+    title: '澄清变更公告',
+    more: '/procurement/notices?type=change',
+    items: publicNotices({ types: ['change', 'clarification'] as NoticeType[], limit: 8 })
+  }
+]);
+
+const isGuest = computed(() => currentIdentity.value === 'guest');
+
+/** 会员服务入口：20261116-chenweihua 自 Hero 区迁回，数据口径不变 */
+const sideServices = [
+  {
+    label: '申请会员',
+    desc: '统一注册，一次覆盖四类身份',
+    link: '/procurement/register',
+    icon: 'mdi:account-plus-outline',
+    tone: 'primary'
+  },
+  {
+    label: '投标流程',
+    desc: '报名、保证金、投标与公示指引',
+    link: '/procurement/rules',
+    icon: 'mdi:clipboard-list-outline',
+    tone: 'info'
+  },
+  {
+    label: '在线学习',
+    desc: '伙伴门户培训与课程中心',
+    link: '/partner/partner-portal',
+    icon: 'mdi:school-outline',
+    tone: 'success'
+  }
+];
+
+/** 并入服务面板的快捷入口：访客先登录，已登录直达对应工作台 */
+// 20261116-chenweihua：icon/tone 供图标块取色（--sc 派生），图标名均已在离线图标包内
+const quickEntries = computed(() => [
+  {
+    label: '招标',
+    desc: '查看招标公告',
+    link: '/procurement/notices?type=tender',
+    icon: 'mdi:bullhorn-outline',
+    tone: 'primary'
+  },
+  {
+    label: '投标',
+    desc: isGuest.value ? '登录后进入投标中心' : '进入投标中心',
+    link: isGuest.value ? '/procurement/login' : '/procurement/workbench/bid',
+    icon: 'mdi:file-upload-outline',
+    tone: 'success'
+  },
+  {
+    label: '专家',
+    desc: isGuest.value ? '登录后进入专家工作台' : '进入专家工作台',
+    link: isGuest.value ? '/procurement/login' : '/procurement/workbench/expert',
+    icon: 'mdi:account-tie-outline',
+    tone: 'info'
+  }
+]);
+
+// 20261116-chenweihua：服务面板 = 侧栏三入口 + 招标/投标/专家三入口，竖排单列链接卡片
+const serviceEntries = computed(() => [...sideServices, ...quickEntries.value]);
+</script>
+
+<template>
+  <section class="mid">
+    <div class="cols">
+      <div v-for="col in columns" :key="col.key" class="col panel">
+        <div class="col-head">
+          <h2>{{ col.title }}</h2>
+          <RouterLink :to="col.more" class="more">更多</RouterLink>
+        </div>
+        <div v-if="col.items.length" class="col-list">
+          <RouterLink v-for="n in col.items" :key="n.id" :to="`/procurement/notices/${n.id}`" class="col-row">
+            <span class="col-title">{{ n.title }}</span>
+            <span class="col-date">{{ n.publishAt.slice(0, 10) }}</span>
+          </RouterLink>
+        </div>
+        <NEmpty v-else description="暂无公告" class="col-empty" />
+      </div>
+    </div>
+
+    <aside class="side">
+      <!-- 20261116-chenweihua：原 side-auth 位置改放会员服务面板（自 Hero 区迁回，含招标/投标/专家入口） -->
+      <div class="panel side-services">
+        <RouterLink
+          v-for="s in serviceEntries"
+          :key="s.label"
+          :to="s.link"
+          class="side-service"
+          :style="{ '--sc': `var(--pv-${s.tone})` }"
+        >
+          <span class="side-service-icon">
+            <SvgIcon :icon="s.icon" />
+          </span>
+          <span class="side-service-text">
+            <span class="side-service-label">{{ s.label }}</span>
+            <span class="side-service-desc">{{ s.desc }}</span>
+          </span>
+        </RouterLink>
+      </div>
+    </aside>
+  </section>
+</template>
+
+<style scoped>
+.mid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  /* 20261116-chenweihua：按需求各面板等高，改拉伸对齐（原 start 各自随内容高度）；
+     .cols 内两列 grid 默认拉伸即等高，.side 由服务面板 flex:1 撑满 */
+  align-items: stretch;
+}
+.cols {
+  display: grid;
+  /* 20261115-chenweihua：通知公告列移除后剩两列，均分宽度避免留空栏 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.panel {
+  padding: 14px 16px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius);
+}
+.col-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--pv-border-soft);
+}
+.col-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.more {
+  font-size: 12px;
+  color: var(--pv-primary);
+  text-decoration: none;
+}
+.col-list {
+  display: flex;
+  flex-direction: column;
+}
+.col-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.col-row:last-child {
+  border-bottom: 0;
+}
+.col-row:hover {
+  background: var(--pv-fill);
+}
+.col-title {
+  font-size: 13px;
+  color: var(--pv-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.col-row:hover .col-title {
+  color: var(--pv-primary);
+}
+.col-date {
+  font-size: 11px;
+  color: var(--pv-faint);
+  font-variant-numeric: tabular-nums;
+}
+.col-empty {
+  padding: 24px 0;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* 20261116-chenweihua：会员服务面板占原 side-auth 位置，竖排单列；条目样式与原链接卡片一致。
+   flex:1 撑满与公告列等高的侧栏；多余高度由 space-between 均分条目间距，避免底部留白 */
+.side-services {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.side-service {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.side-service:hover {
+  border-color: var(--pv-primary);
+  background: var(--pv-primary-softer);
+}
+.side-service-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 20px;
+  color: var(--sc);
+  background: color-mix(in srgb, var(--sc) 12%, transparent);
+}
+.side-service-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.side-service-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.side-service:hover .side-service-label {
+  color: var(--pv-primary);
+}
+.side-service-desc {
+  font-size: 12px;
+  color: var(--pv-faint);
+}
+@media (max-width: 1100px) {
+  .mid {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .side .panel {
+    flex: 1 1 240px;
+  }
+}
+@media (max-width: 900px) {
+  .cols {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

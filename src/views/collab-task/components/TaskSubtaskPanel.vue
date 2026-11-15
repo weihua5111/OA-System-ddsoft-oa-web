@@ -53,7 +53,7 @@ async function remove(t: Task) {
     <div
       v-for="s in subTasks"
       :key="s.id"
-      style="display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #f0f0f0"
+      style="display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)"
     >
       <NButton text type="primary" style="font-size: 13px" @click="emit('open', s.id)">{{ s.title }}</NButton>
       <TaskStatusTag :status="s.status" />

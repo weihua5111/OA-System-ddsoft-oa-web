@@ -770,7 +770,7 @@ watch(
   padding-right: 10px;
   border-right: 1px solid #e7ecef;
   position: relative;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 /* 20260723-替换原缺失的 certification.png：用纯 CSS 对勾角标叠在头像右下角。
@@ -795,7 +795,7 @@ watch(
 }
 .dd-card-detail {
   display: inline-block;
-  color: #999999;
+  color: var(--text-3);
   padding-left: 10px;
   font-size: 13px;
   flex: 1;
@@ -815,7 +815,7 @@ watch(
 /* 20260723-新增：自动节点空内容兜底 */
 .dd-card-empty {
   padding: 12px;
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
   text-align: center;
   background: #f8f9fa;
@@ -824,13 +824,13 @@ watch(
 .dd-card-empty > span {
   display: block;
   font-weight: 600;
-  color: #606266;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 .dd-card-time {
   margin-top: 4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 /* 20260723-新增：意见块 */
@@ -840,7 +840,7 @@ watch(
   background: var(--surface-bg-color);
   border-left: 3px solid #409eff;
   border-radius: 2px;
-  color: #303133;
+  color: var(--text-1);
   font-size: 12px;
   line-height: 1.5;
   word-break: break-all;

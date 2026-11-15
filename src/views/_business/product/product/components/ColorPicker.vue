@@ -98,7 +98,7 @@ function handleColorChange(value: string) {
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   cursor: pointer;
   min-width: 100px;
@@ -106,12 +106,12 @@ function handleColorChange(value: string) {
 }
 
 .color-trigger:hover {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
 }
 
 .color-value {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   flex: 1;
 }
 
@@ -145,7 +145,7 @@ function handleColorChange(value: string) {
 }
 
 .color-swatch.active {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
 }
 </style>

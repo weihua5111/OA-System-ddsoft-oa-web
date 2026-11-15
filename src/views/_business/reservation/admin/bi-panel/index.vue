@@ -127,7 +127,7 @@ onMounted(load);
   margin-bottom: 14px;
 }
 .bp__kpi {
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: 8px;
   padding: 14px 18px;
@@ -142,12 +142,12 @@ onMounted(load);
 }
 .bp__kpi-val small {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   margin-left: 2px;
 }
 .bp__kpi-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 .bp__kpi-trend {
   font-size: 12px;
@@ -165,7 +165,7 @@ onMounted(load);
   gap: 12px;
 }
 .bp__card {
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: 8px;
   padding: 14px 16px;
@@ -174,7 +174,7 @@ onMounted(load);
 .bp__card h3 {
   margin: 0 0 12px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
 }
 .bp__trend {
   display: flex;
@@ -197,7 +197,7 @@ onMounted(load);
 }
 .bp__rank-idx {
   width: 20px;
-  color: #94a3b8;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .bp__rank-name {
@@ -231,7 +231,7 @@ onMounted(load);
 }
 .bp__empty {
   text-align: center;
-  color: #94a3b8;
+  color: var(--text-3);
   padding: 60px 0;
 }
 </style>

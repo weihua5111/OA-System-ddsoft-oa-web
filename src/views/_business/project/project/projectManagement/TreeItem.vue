@@ -95,7 +95,7 @@ function handleExpand() {
 
 <style scoped>
 .tree-row {
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .tree-row.root {

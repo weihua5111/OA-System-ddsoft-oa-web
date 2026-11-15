@@ -749,7 +749,7 @@ function handleReset() {
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .page-title {
@@ -764,7 +764,7 @@ function handleReset() {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 统计卡片 */
@@ -781,7 +781,7 @@ function handleReset() {
   padding: 16px 14px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -813,7 +813,7 @@ function handleReset() {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -831,7 +831,7 @@ function handleReset() {
 
 .stat-unit {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 任务列表卡片 */
@@ -854,7 +854,7 @@ function handleReset() {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .task-tabs {
@@ -871,7 +871,7 @@ function handleReset() {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   background: #fafbfc;
 }
 </style>

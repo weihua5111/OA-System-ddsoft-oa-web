@@ -2609,7 +2609,7 @@ function onPhone() {
 }
 
 .hall-shell .btn-outline:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 /* 首页顶部留白统一由 .page-home 提供，避免与 Banner 内边距叠加；
@@ -3751,7 +3751,7 @@ function onPhone() {
 }
 
 .hall-shell .btn-block.btn-outline:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .hall-shell .detail-tabs {
@@ -3978,7 +3978,7 @@ function onPhone() {
 }
 
 .hall-shell .btn-outline-lg:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .hall-shell .btn-primary-lg {
@@ -4084,7 +4084,7 @@ function onPhone() {
   transform: rotate(12deg);
 }
 .hall-shell .user-switch-btn:active {
-  background: #e5e7eb;
+  background: var(--fill-3);
   transform: rotate(-10deg);
 }
 

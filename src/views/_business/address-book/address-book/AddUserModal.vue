@@ -766,7 +766,7 @@ watch(
   .avatar-placeholder {
     width: 120px;
     height: 120px;
-    border: 2px dashed #d9d9d9;
+    border: 2px dashed var(--line-color);
     border-radius: 8px;
     display: flex;
     flex-direction: column;
@@ -781,13 +781,13 @@ watch(
 
     i {
       font-size: 32px;
-      color: #999;
+      color: var(--text-3);
       margin-bottom: 8px;
     }
 
     span {
       font-size: 14px;
-      color: #666;
+      color: var(--text-2);
     }
   }
 }

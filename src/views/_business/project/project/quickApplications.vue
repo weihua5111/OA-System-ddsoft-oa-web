@@ -104,7 +104,7 @@ function handleClick(app: QuickApp) {
 
 .app-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 </style>

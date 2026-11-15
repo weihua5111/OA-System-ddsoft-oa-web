@@ -896,7 +896,7 @@ function handleDownloadDoc(row: any) {
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .page-title {
@@ -911,7 +911,7 @@ function handleDownloadDoc(row: any) {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 统计卡片 */
@@ -928,7 +928,7 @@ function handleDownloadDoc(row: any) {
   padding: 16px 14px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -960,7 +960,7 @@ function handleDownloadDoc(row: any) {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -978,7 +978,7 @@ function handleDownloadDoc(row: any) {
 
 .stat-unit {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 阶段进度卡片 */
@@ -1001,7 +1001,7 @@ function handleDownloadDoc(row: any) {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 设计阶段列表 */
@@ -1025,7 +1025,7 @@ function handleDownloadDoc(row: any) {
 .stage-name {
   font-size: 13px;
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
 }
 
 .stage-progress {
@@ -1037,7 +1037,7 @@ function handleDownloadDoc(row: any) {
 .stage-progress-text {
   font-size: 12px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   min-width: 36px;
   text-align: right;
 }

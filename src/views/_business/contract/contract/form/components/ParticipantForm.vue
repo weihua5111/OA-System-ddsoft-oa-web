@@ -285,7 +285,7 @@ function handleDeleteCC(index: number) {
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .user-item:last-child {
@@ -300,7 +300,7 @@ function handleDeleteCC(index: number) {
 .user-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 /*

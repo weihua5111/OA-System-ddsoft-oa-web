@@ -330,7 +330,7 @@ onMounted(() => {
 .column-sidebar {
   width: 240px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   padding: 16px 0;
 }
@@ -338,9 +338,9 @@ onMounted(() => {
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   padding: 0 16px 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 8px;
 }
 
@@ -351,7 +351,7 @@ onMounted(() => {
 .column-item {
   padding: 8px 12px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   border-radius: 4px;
   margin-bottom: 2px;
@@ -360,12 +360,12 @@ onMounted(() => {
 
 .column-item:hover {
   background: #f5f7fa;
-  color: #333;
+  color: var(--text-1);
 }
 
 .column-item.active {
-  background: #e6f4ff;
-  color: #1677ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .article-main {
@@ -395,7 +395,7 @@ onMounted(() => {
 .main-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
@@ -413,12 +413,12 @@ onMounted(() => {
 
 .search-input__icon {
   font-size: 14px;
-  color: #bbb;
+  color: var(--text-4);
 }
 
 .search-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   white-space: nowrap;
 }
 
@@ -433,7 +433,7 @@ onMounted(() => {
 
 .main-content {
   flex: 1;
-  background: #fff;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   padding: 24px;
   /* 20261106：去掉原来的 min-height:500px —— 它和「卡片不许被内容撑破」是冲突的，
@@ -471,7 +471,7 @@ onMounted(() => {
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   /* 20261106：搜索态下条目多一行正文片段，改成纵向两块；单行排布交给 .article-row。 */
   display: flex;
   flex-direction: column;
@@ -489,7 +489,7 @@ onMounted(() => {
 .article-snippet {
   font-size: 13px;
   line-height: 1.6;
-  color: #888;
+  color: var(--text-3);
   /* 20261106：与标题行再拉开一点，两行贴在一起显挤。 */
   margin-top: 4px;
   /*
@@ -505,7 +505,7 @@ onMounted(() => {
 
 .article-item:hover {
   background: #f5f7fa;
-  border-color: #d9d9d9;
+  border-color: var(--line-color);
 }
 
 .article-title {
@@ -513,7 +513,7 @@ onMounted(() => {
   min-width: 0;
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -521,7 +521,7 @@ onMounted(() => {
 
 .article-meta {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
   gap: 8px;

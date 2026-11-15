@@ -4,6 +4,7 @@
 //       续期审批通过才回写有效期，复核人不得与申请人相同；金额单位万元，比率 0–1，日期 YYYY-MM-DD。
 import { reactive } from 'vue';
 import { db, pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型与状态字典
@@ -914,6 +915,8 @@ export async function createAuthorization(input: {
   validTo: string;
   creditLimit: number;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const p = db.partners.find(x => x.id === input.partnerId);
   if (!p) {
     pushToast('warning', '请先选择伙伴');
@@ -967,6 +970,8 @@ export async function createAuthorization(input: {
 }
 
 export async function applyRenewal(authId: string, input: { newValidTo: string; reason: string }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const a = authOf(authId);
   if (!a) {
     pushToast('warning', '授权记录不存在');
@@ -1011,6 +1016,8 @@ export async function reviewRenewal(
   renewalId: string,
   decision: { approved: boolean; reviewer: string; opinion: string }
 ): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const r = adb.renewals.find(x => x.id === renewalId);
   if (!r || r.status !== 'pending') {
     pushToast('warning', '只有待审批的续期申请可以处理');
@@ -1044,6 +1051,8 @@ export async function reviewRenewal(
 }
 
 export async function suspendAuthorization(id: string, reason: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const a = authOf(id);
   if (!a || a.status !== 'active') {
     pushToast('warning', '只有生效中的授权可以暂停');
@@ -1063,6 +1072,8 @@ export async function suspendAuthorization(id: string, reason: string): Promise<
 }
 
 export async function resumeAuthorization(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const a = authOf(id);
   if (!a || a.status !== 'suspended') {
     pushToast('warning', '只有暂停中的授权可以解除暂停');
@@ -1083,6 +1094,8 @@ export async function resumeAuthorization(id: string): Promise<boolean> {
 }
 
 export async function terminateAuthorization(id: string, reason: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const a = authOf(id);
   if (!a || a.status === 'terminated') {
     pushToast('warning', '该授权已终止或不存在');
@@ -1107,6 +1120,8 @@ export async function placeChannelOrder(input: {
   line: string;
   amount: number;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   if (!input.partnerId) {
     pushToast('warning', '请先选择下单伙伴');
     return false;
@@ -1140,6 +1155,8 @@ export async function placeChannelOrder(input: {
 }
 
 export async function settleOrder(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = adb.orders.find(x => x.id === id);
   if (!o || o.settleStatus === 'settled') {
     pushToast('warning', '只有未结清的订单可以结清');

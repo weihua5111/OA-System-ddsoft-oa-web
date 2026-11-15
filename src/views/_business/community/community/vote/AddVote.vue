@@ -385,7 +385,7 @@ function handleCancel() {
 
 .empty-tip {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   padding: 40px 0;
   font-size: 14px;
 }
@@ -409,7 +409,7 @@ function handleCancel() {
   justify-content: center;
   width: 24px;
   height: 24px;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   color: #fff;
   border-radius: 50%;
   font-size: 12px;
@@ -418,12 +418,12 @@ function handleCancel() {
 
 .question-type {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .upload-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 8px;
 }
 </style>

@@ -135,7 +135,7 @@ const expireText = computed(() => credential.value?.validTo ?? '');
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--surface-bg-color);
   padding: 12px;
 }
 .rsv-qr__img {

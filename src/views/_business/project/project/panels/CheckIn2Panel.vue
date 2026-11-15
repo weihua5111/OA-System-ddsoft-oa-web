@@ -338,7 +338,7 @@ onBeforeUnmount(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .checkin-content {
@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
 }
 
 .clock-btn.clock-in {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
 }
 
 .clock-btn.clock-out {
@@ -433,7 +433,7 @@ onBeforeUnmount(() => {
 }
 
 .circle.top {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
 }
 
 .circle.bottom {
@@ -468,13 +468,13 @@ onBeforeUnmount(() => {
 }
 
 .detail-title {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   font-weight: 600;
   font-size: 13px;
 }
 
 .detail-time {
-  color: #333;
+  color: var(--text-1);
   font-size: 13px;
 }
 

@@ -441,7 +441,7 @@ const handleCancel = () => {
   gap: 12px;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tags-input {
@@ -450,7 +450,7 @@ const handleCancel = () => {
   gap: 8px;
   align-items: center;
   padding: 8px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
   min-height: 42px;
 }
@@ -461,7 +461,7 @@ const handleCancel = () => {
 }
 
 .references-section {
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   padding: 16px;
 }
@@ -473,7 +473,7 @@ const handleCancel = () => {
   margin-bottom: 16px;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .empty-references {
@@ -521,7 +521,7 @@ const handleCancel = () => {
   gap: 16px;
   margin-top: 32px;
   padding-top: 24px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .tips-card,
@@ -538,7 +538,7 @@ const handleCancel = () => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tips-content {
@@ -550,14 +550,14 @@ const handleCancel = () => {
 .tips-item h4 {
   margin: 0 0 8px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tips-item ul {
   margin: 0;
   padding-left: 20px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.8;
 }
 

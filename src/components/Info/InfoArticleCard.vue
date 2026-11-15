@@ -304,7 +304,7 @@ async function handleLike(e: Event) {
   padding: 16px 20px;
   margin-bottom: 12px;
   cursor: pointer;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   transition:
     box-shadow 0.2s,
     border-color 0.2s;
@@ -344,7 +344,7 @@ async function handleLike(e: Event) {
 .article-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -354,7 +354,7 @@ async function handleLike(e: Event) {
 .article-summary {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -367,14 +367,14 @@ async function handleLike(e: Event) {
   gap: 14px;
   margin-top: 10px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .author {
   color: #2b5de9;
 }
 .meta {
-  color: #999;
+  color: var(--text-3);
 }
 
 .stats {

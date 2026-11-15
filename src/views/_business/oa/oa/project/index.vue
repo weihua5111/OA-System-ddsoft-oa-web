@@ -710,7 +710,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 13px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -764,7 +764,7 @@ onMounted(() => {
 .task-count {
   font-family: 'Monaco', 'Menlo', monospace;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 /* 响应式 */

@@ -248,7 +248,7 @@ watch(
   justify-content: center;
   width: 24px;
   height: 24px;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   border-radius: 50%;
   color: #fff;
   flex-shrink: 0;

@@ -200,7 +200,7 @@ onMounted(() => {
 .toolbar-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .preview-content {
@@ -233,19 +233,19 @@ onMounted(() => {
 .questionnaire-header {
   text-align: center;
   padding-bottom: 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 20px;
 }
 
 .questionnaire-title {
   font-size: 22px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px 0;
 }
 
 .questionnaire-meta {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   margin-bottom: 12px;
 }
@@ -255,7 +255,7 @@ onMounted(() => {
   justify-content: center;
   gap: 20px;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   flex-wrap: wrap;
 }
 
@@ -307,7 +307,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .option-item:last-child {
@@ -316,17 +316,17 @@ onMounted(() => {
 
 .option-radio {
   font-size: 18px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .option-checkbox {
   font-size: 16px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .option-text {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .textarea-placeholder,
@@ -335,7 +335,7 @@ onMounted(() => {
   background: rgb(var(--container-bg-color));
   border: 1px solid #e0e0e0;
   border-radius: 4px;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
@@ -346,13 +346,13 @@ onMounted(() => {
 .questionnaire-footer {
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   text-align: center;
 }
 
 .submit-hint {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 12px;
 }
 

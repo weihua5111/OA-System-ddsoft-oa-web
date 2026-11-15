@@ -256,7 +256,7 @@ onMounted(() => {
 }
 
 .trends-tip {
-  color: #999;
+  color: var(--text-3);
   cursor: help;
 }
 </style>

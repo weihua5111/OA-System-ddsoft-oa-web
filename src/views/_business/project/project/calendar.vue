@@ -187,13 +187,13 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .toolbar-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .toolbar-right {
@@ -208,20 +208,20 @@ onMounted(() => {
   align-items: center;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .schedule-more {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   cursor: pointer;
 }
 
 .schedule-more:hover {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .schedule-item {
@@ -248,7 +248,7 @@ onMounted(() => {
 
 .schedule-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-left: 12px;
 }
 

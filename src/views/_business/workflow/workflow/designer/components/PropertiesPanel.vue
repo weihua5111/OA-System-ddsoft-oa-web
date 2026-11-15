@@ -2460,7 +2460,7 @@ return days > 3;"
 .properties-panel-wrapper {
   width: 320px;
   background: rgb(var(--container-bg-color));
-  border-left: 1px solid #e8e8e8;
+  border-left: 1px solid var(--line-color);
   display: flex;
   flex-direction: column;
 }
@@ -2473,7 +2473,7 @@ return days > 3;"
 
   .panel-header {
     padding: 12px 16px;
-    border-bottom: 1px solid #e8e8e8;
+    border-bottom: 1px solid var(--line-color);
 
     .panel-title {
       font-size: 14px;
@@ -2497,7 +2497,7 @@ return days > 3;"
       margin-bottom: 16px;
 
       .type-icon {
-        color: #1890ff;
+        color: rgb(var(--primary-color));
       }
 
       span {
@@ -2550,7 +2550,7 @@ return days > 3;"
 
 :deep(.n-form-item-label) {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 折叠面板样式优化 */
@@ -2576,7 +2576,7 @@ return days > 3;"
 }
 
 .listener-item {
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   padding: 8px 12px;
   background: var(--hover-bg-color);
@@ -2589,8 +2589,8 @@ return days > 3;"
     box-shadow 0.2s;
 
   &:hover {
-    border-color: #1890ff;
-    background: #f0f7ff;
+    border-color: rgb(var(--primary-color));
+    background: rgb(var(--primary-color) / 0.06);
   }
 
   .listener-item-header {

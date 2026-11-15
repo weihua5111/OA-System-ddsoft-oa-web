@@ -195,7 +195,7 @@ defineExpose({
 .empty-tip {
   text-align: center;
   padding: 24px 0;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 </style>

@@ -4,6 +4,7 @@ import { createApp } from 'vue';
 import './plugins/assets';
 import { bindDeferredBootstrapApp, startDeferredBootstrap } from '@/plugins/deferredBootstrap';
 import { appState } from '@/store/appState';
+import { resolveWsScheme } from '@/utils/wsScheme';
 import { lockDocumentTitle, readTitleFromUrl } from '@/utils/document-title';
 import { registerServiceWorker } from '@/utils/serviceWorker';
 import { setAppInstance } from '@/router/guard/design';
@@ -29,6 +30,11 @@ import App from './App.vue';
 // 20261109-chenweihua：应用宫格打开的新窗口带 _title=应用名（index.html 内联脚本已先行写入首帧），
 //   这里再锁定一次，保证站点标题、路由 meta 标题都不会覆盖应用名，窗口标题不再跳动。
 lockDocumentTitle(readTitleFromUrl());
+
+// 20261114（审计 M8 / H8）：启动时统一检查一次长连接协议。
+// 生产环境若被以明文 HTTP 提供，这里会打醒目错误，提醒部署方挂 TLS；
+// 各业务模块沿用自身基于 location.protocol 的 wss/ws 自适应，行为不变。
+resolveWsScheme();
 
 // 【2026-08-08 性能优化】Element Plus 与 FormCreate 表单设计器改为动态 import。
 // 【2026-08-22 性能优化（二次治理）】进一步把 Element Plus / FormCreate / Umo Editor 的

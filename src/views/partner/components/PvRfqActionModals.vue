@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261114-chenweihua：询价单的操作弹窗组（邀请供应商 / 录入报价 / 取消询价）。
 // 被依赖：寻源比价页。约束：三个弹窗共用一个「当前操作」状态，页面只传 target 与要开的动作。
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { NButton, NInput, NInputNumber, NSelect } from 'naive-ui';
 import type { Rfq } from '../demo/sourcing';
 import { cancelRfq, inviteSuppliers, submitQuote } from '../demo/sourcing';
@@ -25,7 +25,8 @@ const inviteIds = ref<string[]>([]);
 const quoteForm = ref({ partnerId: '', price: 0, taxRate: 0.13, leadDays: 15, paymentTerm: '月结60', note: '' });
 const cancelReason = ref('');
 
-const supplierOptions = db.partners.map(p => ({ label: `${p.shortName}（${p.name}）`, value: p.id }));
+// 20261115-mavis：computed 而非 setup 快照（审计 F5 同类）——后台态伙伴主档异步回填后下拉要能跟上
+const supplierOptions = computed(() => db.partners.map(p => ({ label: `${p.shortName}（${p.name}）`, value: p.id })));
 
 function isOpen(action: 'invite' | 'quote' | 'cancel'): boolean {
   return props.action === action && Boolean(props.target);

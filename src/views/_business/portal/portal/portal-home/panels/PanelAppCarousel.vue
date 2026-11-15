@@ -118,7 +118,7 @@ onMounted(() => {
 }
 
 .app-item:hover .app-icon {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -130,7 +130,7 @@ onMounted(() => {
   justify-content: center;
   background: #eff6fe;
   border-radius: 12px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   transition:
     transform 0.3s ease,
     opacity 0.3s ease,
@@ -142,7 +142,7 @@ onMounted(() => {
 
 .app-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   max-width: 100%;
   overflow: hidden;

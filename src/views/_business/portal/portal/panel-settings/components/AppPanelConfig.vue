@@ -207,7 +207,7 @@ onMounted(() => {
 
 .config-item label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .selected-apps {
@@ -221,7 +221,7 @@ onMounted(() => {
 }
 
 .placeholder {
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -280,16 +280,16 @@ onMounted(() => {
 }
 
 .app-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .app-item.selected {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .app-item-name {
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   max-width: 70px;
   overflow: hidden;

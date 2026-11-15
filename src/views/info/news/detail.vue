@@ -240,9 +240,9 @@ onActivated(() => {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 16px 24px;
-  background: #fff;
+  background: var(--surface-bg-color);
   /* 顶部标题栏与正文区都做成圆角卡片，与页面底色区分 */
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 12px;
 }
 
@@ -270,16 +270,16 @@ onActivated(() => {
   font-size: 18px;
   font-weight: 600;
   margin: 0;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-btn {
-  color: #666;
+  color: var(--text-2);
 }
 
 .breadcrumb {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /*
@@ -294,7 +294,7 @@ onActivated(() => {
 }
 
 .content-area {
-  background: #fff;
+  background: var(--surface-bg-color);
   border-radius: 12px;
   padding: 24px;
 }
@@ -313,9 +313,9 @@ onActivated(() => {
   gap: 8px 24px;
   padding-bottom: 16px;
   margin-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   font-size: 13px;
-  color: #888;
+  color: var(--text-3);
 }
 
 .info-cell {
@@ -326,7 +326,7 @@ onActivated(() => {
 
 .info-icon {
   font-size: 14px;
-  color: #bbb;
+  color: var(--text-4);
 }
 
 .article-cover {
@@ -356,7 +356,7 @@ onActivated(() => {
 .article-content {
   font-size: 15px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
 }
 
 .article-content p {
@@ -368,14 +368,14 @@ onActivated(() => {
   margin-top: 24px;
   padding: 16px;
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
 }
 
 .attach-title {
   margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .attach-list {
@@ -389,7 +389,7 @@ onActivated(() => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 

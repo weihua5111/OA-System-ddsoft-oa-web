@@ -125,7 +125,7 @@ describe('菜单校验', () => {
   it('fetchPasswordVerify - 密码校验', async () => {
     const mockData = { success: true };
     mock.onPost(`${BASE_URL}/system/menu/verify/password`).reply(200, mockData);
-    const result = await fetchPasswordVerify({ menuId: '1', password: 'admin123' });
+    const result = await fetchPasswordVerify({ menuId: '1', password: 'testpass123' });
     expect(result.data.success).toBe(true);
   });
 

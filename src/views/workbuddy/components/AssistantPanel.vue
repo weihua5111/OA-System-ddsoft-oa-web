@@ -97,12 +97,12 @@ function pickExpert(expert: ExpertItem) {
     transform 0.15s;
 }
 .assistant-card:hover {
-  border-color: var(--n-primary-color, #0e42d2);
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 4px 14px rgba(14, 66, 210, 0.12);
   transform: translateY(-2px);
 }
 .assistant-card.is-selected {
-  border-color: var(--n-primary-color, #0e42d2);
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 0 0 2px rgba(14, 66, 210, 0.12);
 }
 .assistant-card__avatar {
@@ -134,6 +134,6 @@ function pickExpert(expert: ExpertItem) {
   gap: 4px;
   margin-top: 4px;
   font-size: 11px;
-  color: var(--n-primary-color, #0e42d2);
+  color: rgb(var(--primary-color));
 }
 </style>

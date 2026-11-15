@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 20261115-chenweihua：入职管理（FR-CORE-14，需求 §6.2）。生命周期闭环第一节点：
+// 20261115-chenweihua：入职管理（FR-CORE-09~12，需求 §6.2）。生命周期闭环第一节点：
 // 登记单（草稿）→模拟审批→生效建档（员工+首份合同+定薪，effectOnboarding 内存原子写入）。
 // 依赖：demo/store、demo/source、demo/doc-actions、demo/onboarding-effect、demo/logic、core/perms、共享组件。
 // 被依赖：/hr/core/onboarding 路由。
@@ -31,6 +31,8 @@ const CHECK_OPTIONS = [
 const canCreate = computed(() => hrCan(HR_PERMS.ONBOARDING_CREATE));
 const canApprove = computed(() => hrCan(HR_PERMS.DOC_APPROVE));
 const canEffect = computed(() => hrCan(HR_PERMS.ONBOARDING_EFFECT));
+// 20261115-chenweihua：R49——定薪金额独立受 SALARY_VIEW 约束，只读抽屉对无授权者掩码。
+const canSalary = computed(() => hrCan(HR_PERMS.SALARY_VIEW));
 
 const show = ref(false);
 const current = ref<HrOnboarding | null>(null);
@@ -52,7 +54,9 @@ const sections = computed<HrSection[]>(() => {
         { key: 'levelId', label: '职级', type: 'select', options: levelOptions.value },
         { key: 'plannedEntryDate', label: '计划入职日', type: 'date', required: true },
         { key: 'probationMonths', label: '试用期月数', type: 'number' },
-        { key: 'salary', label: '定薪（元/月）', type: 'number' }
+        // R49：无 SALARY_VIEW 时编辑态定薪字段整体隐藏（数据层 salary 保持原值）；
+        // 只读态保留字段位，值由 drawerModel 以「授权可见」占位。
+        ...(canSalary.value || !editable.value ? [{ key: 'salary', label: '定薪（元/月）', type: 'number' as const }] : [])
       ]
     },
     { title: '附件', fields: [{ key: 'attachments', label: '附件', type: 'attachment' }] }
@@ -82,11 +86,17 @@ const drawerModel = computed<Record<string, any>>(() => {
   doc.checklist.forEach((c, i) => {
     m[`${CHECK_KEY}${i}`] = c.done ? '1' : '0';
   });
-  if (editable.value) return m;
+  if (editable.value) {
+    // R49：无 SALARY_VIEW 时定薪不进表单模型（字段已隐藏），防全量 emit 回流明文。
+    if (!canSalary.value) delete m.salary;
+    return m;
+  }
   m.deptId = hdb.depts.find(d => d.id === doc.deptId)?.name ?? '—';
   m.postId = hdb.posts.find(p => p.id === doc.postId)?.name ?? '—';
   m.levelId = hdb.levels.find(l => l.id === doc.levelId)?.name ?? '—';
   m.phone = maskPhone(doc.phone);
+  // R49：只读定薪无 SALARY_VIEW 以「授权可见」占位，不泄露量级。
+  m.salary = canSalary.value ? doc.salary : '授权可见';
   m.attachments = doc.attachments.map(a => a.name).join('、') || '—';
   doc.checklist.forEach((c, i) => {
     m[`${CHECK_KEY}${i}`] = c.done ? '已完成' : '未完成';

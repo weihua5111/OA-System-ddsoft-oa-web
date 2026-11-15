@@ -129,7 +129,9 @@ describe('hr-io', () => {
     const back = new ExcelJS.Workbook();
     await back.xlsx.load(buf);
     expect(back.worksheets[0].name).toBe('数据');
-    expect(back.worksheets[0].getRow(1).values.slice(1)).toEqual(['姓名', '部门', '备注']);
+    // R49：Row.values 是 数组|稀疏对象 联合类型，断言为数组再 slice；工作表取首张非空断言。
+    const headerRow = back.worksheets[0]!.getRow(1);
+    expect((headerRow.values as ExcelJS.CellValue[]).slice(1)).toEqual(['姓名', '部门', '备注']);
     // 导出产物可被 parseWorkbook 直接读回（导入导出同口径往返）
     expect(await parseWorkbook(buf)).toEqual([{ 姓名: '张三', 部门: '', 备注: '' }]);
   });

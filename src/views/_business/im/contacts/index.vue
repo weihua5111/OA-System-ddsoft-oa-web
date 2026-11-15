@@ -83,7 +83,7 @@ function handleClosePanel() {
 
 .empty-tip {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
 }
 
 .empty-tip i {

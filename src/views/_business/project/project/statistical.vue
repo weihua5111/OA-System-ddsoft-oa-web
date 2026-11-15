@@ -261,7 +261,7 @@ onMounted(() => {
   transform-origin: center;
   width: 100%;
   height: 100%;
-  border: 1px dashed #e4e7ed;
+  border: 1px dashed var(--line-color);
   border-radius: 50%;
   transform: translate(-50%, -50%);
 }
@@ -285,7 +285,7 @@ onMounted(() => {
   right: -60px;
   top: -8px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2);
   white-space: nowrap;
 }
 
@@ -323,7 +323,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .legend-dot {
@@ -344,7 +344,7 @@ onMounted(() => {
 .point-label {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -363,7 +363,7 @@ onMounted(() => {
 .bar-label {
   width: 40px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .bar-track {
@@ -381,7 +381,7 @@ onMounted(() => {
 }
 
 .bar-fill.personal {
-  background: #1890ff;
+  background: rgb(var(--primary-color));
 }
 
 .bar-fill.team {
@@ -395,7 +395,7 @@ onMounted(() => {
 .bar-value {
   width: 30px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2);
   text-align: right;
 }
 

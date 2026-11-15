@@ -272,7 +272,7 @@ onMounted(() => {
 .chart-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
   text-align: center;
 }
@@ -312,13 +312,13 @@ onMounted(() => {
 .pie-total {
   font-size: 24px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1;
 }
 
 .pie-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -345,16 +345,16 @@ onMounted(() => {
 
 .legend-name {
   flex: 1;
-  color: #666;
+  color: var(--text-2);
 }
 
 .legend-value {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .legend-percent {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -416,7 +416,7 @@ onMounted(() => {
 
 .bar-label {
   font-size: 10px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 8px;
   height: 20px;
 }
@@ -426,7 +426,7 @@ onMounted(() => {
   justify-content: center;
   gap: 20px;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
   margin-top: 12px;
 }
 </style>

@@ -462,7 +462,7 @@ onUnmounted(() => {
 }
 
 .config-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .config-info {
@@ -481,7 +481,7 @@ onUnmounted(() => {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .config-actions {

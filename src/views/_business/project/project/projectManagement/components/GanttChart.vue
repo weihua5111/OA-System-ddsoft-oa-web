@@ -319,7 +319,7 @@ defineExpose({
 }
 
 .gantt-placeholder {
-  border: 1px dashed #e8e8e8;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
   padding: 16px;
 }
@@ -333,17 +333,17 @@ defineExpose({
   justify-content: space-between;
   align-items: center;
   padding-bottom: 16px;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 16px;
   font-weight: 600;
   font-size: 15px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .task-count {
   font-size: 12px;
   font-weight: normal;
-  color: #999;
+  color: var(--text-3);
 }
 
 .placeholder-body {
@@ -361,7 +361,7 @@ defineExpose({
 .task-name {
   width: 200px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -385,7 +385,7 @@ defineExpose({
 .more-tasks {
   text-align: center;
   padding: 16px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -395,7 +395,7 @@ defineExpose({
   background: var(--surface-bg-color);
   border-radius: 6px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .install-tip code {
@@ -404,6 +404,6 @@ defineExpose({
   padding: 8px;
   background: rgb(var(--container-bg-color));
   border-radius: 4px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 </style>

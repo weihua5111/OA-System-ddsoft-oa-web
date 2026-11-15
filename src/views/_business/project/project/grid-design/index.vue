@@ -536,7 +536,7 @@ watch(
 }
 
 .toolbar-icon {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .preview-header {
@@ -545,10 +545,10 @@ watch(
   justify-content: space-between;
   padding: 12px 24px;
   background: rgb(var(--container-bg-color));
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .content-area {

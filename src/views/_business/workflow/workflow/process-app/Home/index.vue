@@ -338,7 +338,7 @@ onMounted(async () => {
 
 .right-box-content {
   font-size: 14px;
-  color: #333333;
+  color: var(--text-1);
   padding: 0 5px;
   height: 120px;
   overflow: auto;

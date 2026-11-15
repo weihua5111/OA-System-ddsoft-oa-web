@@ -345,7 +345,7 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .card-actions {
@@ -358,6 +358,6 @@ onMounted(() => {
 .form-label {
   font-weight: 500;
   margin-bottom: 8px;
-  color: #333;
+  color: var(--text-1);
 }
 </style>

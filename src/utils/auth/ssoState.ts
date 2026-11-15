@@ -4,9 +4,15 @@
  * 约束：state 只存 sessionStorage（随标签页关闭失效），一次性消费。
  *
  * 20261112-chenweihua：SSO 跳转携带随机 state，回调时校验一致性，防登录 CSRF（审计 M1）。
- * 兼容边界：历史 SSO center / 兄弟应用的一次性 URL 交接不回显 state——本浏览器未发起过
- * 跳转（无 pending state）时放行，由后端鉴权兜底；发起过跳转则必须回显且一致。
- * 彻底消除会话固定仍需后端改为「一次性授权码换 token」，见审计报告 M1 修复状态。
+ *
+ * 20261114（开源前独立安全审计 B5）：**移除「无 pending state 时放行」的兼容分支**。
+ * 旧逻辑下，从未发起过 SSO 跳转的浏览器收到攻击者构造的 `?token=<攻击者令牌>&user=...`
+ * 时校验直接返回 true，会话被固定到攻击者账号。现在任何回调都必须有本浏览器
+ * 发起跳转时写入的 pending state，且必须一致。
+ *
+ * 兼容历史 SSO center / 兄弟应用的 `?token=` 直传路径由
+ * `VITE_SSO_LEGACY_URL_TOKEN=Y` 显式开启（默认关闭），仅用于未改造完的过渡期；
+ * 推荐路径是一次性票据 `?ticket=` 交换（见 router/guard/route.ts）。
  */
 
 const SSO_STATE_KEY = '__sso_state';
@@ -24,10 +30,15 @@ export function createSsoState(): string {
   return state;
 }
 
-/** 校验回调 state；消费后标记。未发起过跳转时放行（兼容不回显 state 的旧交接） */
+/**
+ * 校验回调 state；消费后标记。
+ *
+ * 无 pending state（本浏览器从未发起过 SSO 跳转）一律拒绝——这正是旧实现被
+ * 会话固定攻击利用的入口。所有 SSO 发起方都必须调用 createSsoState() 并回显。
+ */
 export function verifySsoState(queryState: unknown): boolean {
   const expected = sessionStorage.getItem(SSO_STATE_KEY);
-  if (!expected) return true;
+  if (!expected) return false;
   if (expected === CONSUMED_MARKER) return false;
   sessionStorage.setItem(SSO_STATE_KEY, CONSUMED_MARKER);
   return typeof queryState === 'string' && queryState.length > 0 && queryState === expected;

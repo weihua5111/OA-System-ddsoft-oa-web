@@ -629,7 +629,7 @@ const formatUsage = (value?: number) => {
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .stat-value {
@@ -641,17 +641,17 @@ const formatUsage = (value?: number) => {
 .value-number {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .value-unit {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stat-usage-bar {
   height: 6px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -670,7 +670,7 @@ const formatUsage = (value?: number) => {
 
 .usage-percent {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .trend-info {
@@ -689,7 +689,7 @@ const formatUsage = (value?: number) => {
 }
 
 .trend-info.stable {
-  color: #999;
+  color: var(--text-3);
 }
 
 .resource-chart {

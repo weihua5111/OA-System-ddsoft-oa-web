@@ -322,15 +322,15 @@ function goNewsList() {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: #fff;
+  background: var(--surface-bg-color);
   border-radius: 8px;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
 .banner-empty__hint {
   font-size: 12px;
-  color: #bbb;
+  color: var(--text-4);
 }
 
 .banner-title {
@@ -385,12 +385,12 @@ function goNewsList() {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .card-more {
   font-size: 13px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -419,7 +419,7 @@ function goNewsList() {
   flex: 1;
   min-width: 0;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -429,14 +429,14 @@ function goNewsList() {
 .news-item-time {
   flex-shrink: 0;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   line-height: 1;
 }
 
 .news-empty {
   padding: 24px 0;
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -450,13 +450,13 @@ function goNewsList() {
 .portal-empty__title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .portal-empty__desc {
   font-size: 13px;
-  color: #888;
+  color: var(--text-3);
   line-height: 1.7;
   max-width: 520px;
   margin: 0 auto 16px;
@@ -504,7 +504,7 @@ function goNewsList() {
 
 .hr-news-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -513,7 +513,7 @@ function goNewsList() {
 
 .hr-news-date {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
   gap: 4px;

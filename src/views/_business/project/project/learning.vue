@@ -154,13 +154,13 @@ onMounted(() => {
 .course-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .course-desc {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 12px;
 }
 
@@ -168,7 +168,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 

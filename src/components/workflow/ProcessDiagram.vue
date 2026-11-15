@@ -424,7 +424,7 @@ defineExpose({
 
 .detail-item {
   padding: 12px;
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
   border-radius: 8px;
   border-left: 3px solid var(--n-border-color);
   cursor: pointer;

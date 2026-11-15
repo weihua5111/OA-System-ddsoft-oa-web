@@ -13,7 +13,7 @@ import type { AlertResult, LampKey } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { LAMP_META } from '../../constants';
-import { fmtNum } from '../../utils';
+import { errText, fmtNum } from '../../utils';
 import ImLamp from '../ImLamp.vue';
 import ImYoy from '../ImYoy.vue';
 
@@ -28,6 +28,7 @@ const level = ref<string | null>(null);
 const counts = ref<Record<LampKey, number>>({ warn: 0, watch: 0, normal: 0, good: 0, none: 0 });
 const page = ref(1);
 const pageSize = ref(15);
+const total = ref(0);
 
 const levelOptions = [
   { label: '级别：全部', value: '' },
@@ -40,15 +41,17 @@ const levelOptions = [
 const pagination = computed(() => ({
   page: page.value,
   pageSize: pageSize.value,
-  itemCount: list.value.length,
+  itemCount: total.value,
   showSizePicker: true,
   pageSizes: [15, 30, 50],
   onUpdatePage: (p: number) => {
     page.value = p;
+    load();
   },
   onUpdatePageSize: (s: number) => {
     pageSize.value = s;
     page.value = 1;
+    load();
   }
 }));
 
@@ -158,15 +161,23 @@ async function load() {
   loading.value = true;
   try {
     const [filtered, all] = await Promise.all([
-      DS.get('alertResults', { level: level.value ?? '', unitId: store.unitId }),
-      DS.get('alertResults', { unitId: store.unitId })
+      DS.get('alertResults', {
+        level: level.value ?? '',
+        unitId: store.unitId,
+        page: page.value,
+        pageSize: pageSize.value
+      }),
+      DS.get('alertResults', { unitId: store.unitId, page: 1, pageSize: 500 })
     ]);
     list.value = filtered.list;
+    total.value = filtered.total;
     const next: Record<LampKey, number> = { warn: 0, watch: 0, normal: 0, good: 0, none: 0 };
     all.list.forEach(a => {
       next[a.level] += 1;
     });
     counts.value = next;
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();
@@ -174,10 +185,12 @@ async function load() {
 }
 
 onMounted(load);
-watch([level, () => store.unitId, () => store.version], load);
+/* 20261115：服务端分页 —— 灯色筛选变化重置页码后再取数 */
 watch(level, () => {
   page.value = 1;
+  load();
 });
+watch([() => store.unitId, () => store.version], load);
 </script>
 
 <template>
@@ -212,6 +225,7 @@ watch(level, () => {
           :pagination="pagination"
           :scroll-x="1240"
           size="small"
+          remote
           :row-key="(r: AlertResult) => r.id"
         >
           <template #empty>

@@ -127,7 +127,7 @@ function handleVersionChange(values: string[]) {
 
 .function-card {
   border-radius: 8px;
-  background: #f9fafb;
+  background: var(--fill-2);
 }
 
 .function-card :deep(.n-card-header) {

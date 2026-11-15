@@ -336,7 +336,7 @@ function handleComment() {
 }
 .name {
   font-size: 16px;
-  color: #1a1a1a;
+  color: var(--text-1);
 }
 .time {
   font-size: 12px;
@@ -346,7 +346,7 @@ function handleComment() {
 .title {
   font-size: 18px;
   font-weight: 700;
-  color: #333333;
+  color: var(--text-1);
   margin-top: 21px;
   margin-bottom: 14px;
 }
@@ -408,7 +408,7 @@ function handleComment() {
   cursor: pointer;
   display: flex;
   align-items: center;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 .active-pl {
@@ -471,7 +471,7 @@ function handleComment() {
 }
 .comments-text {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   margin: 8px 0;
   line-height: 1.6;
 }
@@ -479,7 +479,7 @@ function handleComment() {
   display: flex;
   gap: 20px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 8px;
 }
 .child {

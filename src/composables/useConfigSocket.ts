@@ -9,6 +9,8 @@
  * @since 2026-08-05
  */
 
+import { resolveWsScheme } from '@/utils/wsScheme';
+
 export interface ConfigChangeMessage {
   type:
     | 'CONNECTED'
@@ -48,7 +50,7 @@ export function createConfigSocket(opts: UseConfigSocketOptions) {
 
   function connect() {
     if (closed) return;
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const proto = resolveWsScheme();
     const host = window.location.host;
     const url = `${proto}//${host}/ws/config?modelId=${opts.modelId}&procVersion=${opts.procVersion}`;
 

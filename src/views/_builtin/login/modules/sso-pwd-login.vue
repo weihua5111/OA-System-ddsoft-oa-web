@@ -298,7 +298,7 @@ async function handleLogin() {
 }
 
 .sso-tip {
-  color: var(--n-text-color-3, #909399);
+  color: var(--text-3);
   font-size: 12px;
   margin-top: 12px;
   display: flex;
@@ -308,7 +308,7 @@ async function handleLogin() {
 }
 
 .divider-text {
-  color: var(--n-text-color-3, #c0c4cc);
+  color: var(--text-4);
   font-size: 12px;
 }
 </style>

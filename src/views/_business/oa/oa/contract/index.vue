@@ -653,7 +653,7 @@ onMounted(async () => {
 
 .stat-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
@@ -694,7 +694,7 @@ onMounted(async () => {
 }
 
 .recent-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateX(4px);
 }
 
@@ -706,7 +706,7 @@ onMounted(async () => {
 .recent-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -717,7 +717,7 @@ onMounted(async () => {
   gap: 12px;
   margin-top: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .recent-item-right {
@@ -729,7 +729,7 @@ onMounted(async () => {
 .recent-money {
   font-size: 14px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 /* 提醒卡片 */
@@ -787,7 +787,7 @@ onMounted(async () => {
 }
 
 .category-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateX(2px);
 }
 

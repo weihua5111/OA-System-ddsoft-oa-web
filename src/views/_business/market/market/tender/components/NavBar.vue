@@ -223,7 +223,7 @@ const handleUserMenuSelect = (key: string) => {
 .logo-title {
   font-size: 18px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
 }
 
 .navbar-menu {
@@ -247,7 +247,7 @@ const handleUserMenuSelect = (key: string) => {
     color 0.3s,
     box-shadow 0.3s;
   font-size: 15px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .menu-item:hover {
@@ -286,6 +286,6 @@ const handleUserMenuSelect = (key: string) => {
 
 .user-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 </style>

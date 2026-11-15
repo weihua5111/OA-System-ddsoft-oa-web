@@ -9,6 +9,7 @@ import beautify from 'js-beautify';
 import { deepParseFn, toJSON } from '../utils/index';
 import { defineComponent, markRaw } from 'vue';
 import errorMessage from '../utils/message';
+import { compileSafeFunction } from '@/utils/safeEvaluator';
 
 export default defineComponent({
   name: 'Struct',
@@ -88,7 +89,12 @@ export default defineComponent({
         val = str;
       } else {
         try {
-          val = new Function(`return ${str}`)();
+          // 20261114（开源前安全审计 H4）：此处求值的是**配置值字面量**（对象/数组/标量），
+          // 不是函数体，因此不必走 `new Function`——受限解释器足够，且越界写法会被拒绝，
+          // 不会因为粘贴一段任意 JS 就在设计器里执行。
+          const evaluate = compileSafeFunction(`return ${str}`, []);
+          if (!evaluate) throw new Error('配置值必须是字面量（对象/数组/字符串/数字/布尔）');
+          val = evaluate();
         } catch (e) {
           console.error(e);
           errorMessage(this.t('struct.errorMsg'));

@@ -603,13 +603,13 @@ onMounted(() => {
 .stat-value {
   font-size: 20px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .progress-overview {
@@ -626,7 +626,7 @@ onMounted(() => {
 .overview-label {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
 }
 
@@ -652,7 +652,7 @@ onMounted(() => {
 .gantt-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .gantt-wrapper {
@@ -672,7 +672,7 @@ onMounted(() => {
 .chart-header {
   display: flex;
   background: var(--surface-bg-color);
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -682,9 +682,9 @@ onMounted(() => {
   padding: 12px 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
-  border-right: 1px solid #e8e8e8;
+  border-right: 1px solid var(--line-color);
 }
 
 .header-cell.is-weekend {
@@ -716,13 +716,13 @@ onMounted(() => {
 
 .table-row {
   display: flex;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   cursor: pointer;
   transition: background 0.2s;
 }
 
 .table-row:hover {
-  background: #f9fafb;
+  background: var(--fill-2);
 }
 
 .table-row.is-parent {
@@ -733,11 +733,11 @@ onMounted(() => {
 .row-cell {
   padding: 12px 8px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
 }
 
 .row-cell.task-name-col {
@@ -756,13 +756,13 @@ onMounted(() => {
 
 .task-name.is-parent {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .chart-row {
   display: flex;
   min-height: 40px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .chart-row.is-parent {
@@ -820,7 +820,7 @@ onMounted(() => {
 .legend-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .legend-items {
@@ -842,7 +842,7 @@ onMounted(() => {
 
 .legend-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.n-card) {

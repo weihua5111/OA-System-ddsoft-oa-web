@@ -80,24 +80,24 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   .card-header { text-align:center; padding:32px 36px 0; }
   .logo { width:56px; height:56px; object-fit:contain; border-radius:12px; }
   .logo-placeholder { display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; background:var(--primary); color:#fff; font-weight:700; font-size:20px; border-radius:12px; box-shadow:0 8px 20px rgba(102,126,234,0.4); }
-  .system-name { font-size:20px; color:#1f2937; margin:14px 0 4px; font-weight:600; }
-  .welcome { font-size:13px; color:#6b7280; margin:0; }
+  .system-name { font-size:20px; color:var(--text-1); margin:14px 0 4px; font-weight:600; }
+  .welcome { font-size:13px; color:var(--text-2); margin:0; }
   .form { padding:28px 36px 0; }
   .field { position:relative; margin-bottom:24px; }
-  .input { width:100%; height:40px; padding:0; border:none; border-bottom:1.5px solid #d1d5db; font-size:15px; color:#1f2937; background:transparent; outline:none; box-sizing:border-box; transition:border-color .2s; }
+  .input { width:100%; height:40px; padding:0; border:none; border-bottom:1.5px solid #d1d5db; font-size:15px; color:var(--text-1); background:transparent; outline:none; box-sizing:border-box; transition:border-color .2s; }
   .input:focus { border-bottom-color:var(--primary); }
   .input-line { position:absolute; bottom:0; left:0; height:2px; width:0; background:var(--primary); transition:width .3s; }
   .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; font-size:13px; }
-  .remember { color:#6b7280; display:flex; align-items:center; gap:6px; cursor:pointer; }
+  .remember { color:var(--text-2); display:flex; align-items:center; gap:6px; cursor:pointer; }
   .remember input { accent-color:var(--primary); }
   .link { color:var(--primary); text-decoration:none; font-weight:500; }
   .submit-btn { width:100%; height:46px; background:linear-gradient(135deg,var(--primary),#764ba2); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; letter-spacing:6px; box-shadow:0 8px 24px rgba(102,126,234,0.4); transition:transform .15s,box-shadow .2s,filter .2s; }
   .submit-btn:hover { transform:translateY(-1px); box-shadow:0 10px 28px rgba(102,126,234,0.5); filter:brightness(1.05); }
-  .register-link { display:block; text-align:center; margin-top:16px; color:#6b7280; text-decoration:none; font-size:13px; transition:color .2s; }
+  .register-link { display:block; text-align:center; margin-top:16px; color:var(--text-2); text-decoration:none; font-size:13px; transition:color .2s; }
   .register-link:hover { color:var(--primary); }
   .third-party { margin-top:28px; padding:0 36px 28px; }
-  .divider { text-align:center; position:relative; font-size:12px; color:#9ca3af; margin-bottom:16px; }
-  .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:#e5e7eb; }
+  .divider { text-align:center; position:relative; font-size:12px; color:var(--text-3); margin-bottom:16px; }
+  .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:var(--fill-3); }
   .divider::before { left:0; } .divider::after { right:0; }
   .third-icons { display:flex; justify-content:center; gap:16px; }
   .third-icon { width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:50%; color:#fff; text-decoration:none; transition:transform .2s,box-shadow .2s; }
@@ -250,14 +250,14 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 
 .system-name {
   font-size: 20px;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 14px 0 4px;
   font-weight: 600;
 }
 
 .welcome {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
   margin: 0;
 }
 

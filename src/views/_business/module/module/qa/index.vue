@@ -407,7 +407,7 @@ const handleDelete = async (row: any) => {
 .page-header h2 {
   margin: 0;
   font-size: 20px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .filter-card {
@@ -435,12 +435,12 @@ const handleDelete = async (row: any) => {
 
 .user-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .question-title {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.4;
 }
 
@@ -454,6 +454,6 @@ const handleDelete = async (row: any) => {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

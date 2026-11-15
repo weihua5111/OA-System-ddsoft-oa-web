@@ -412,7 +412,7 @@ watch(
   background: var(--hover-bg-color);
   border-radius: 8px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   word-break: break-all;
 }
 
@@ -427,14 +427,14 @@ watch(
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .empty-text {
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   padding: 8px 0;
 }
@@ -463,7 +463,7 @@ watch(
 .user-name {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-status {
@@ -484,12 +484,12 @@ watch(
 
 .info-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .info-value {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .info-value.is-overdue {
@@ -506,13 +506,13 @@ watch(
   padding: 6px 12px;
   background: var(--hover-bg-color);
   border-radius: 4px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 13px;
   text-decoration: none;
   transition: background 0.2s;
 }
 
 .file-item:hover {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 </style>

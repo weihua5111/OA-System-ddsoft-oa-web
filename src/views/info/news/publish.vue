@@ -1264,7 +1264,7 @@ async function loadArticleDetail(id: string | number) {
   justify-content: flex-end;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: var(--surface-bg-color);
   padding: 16px 20px;
   border-radius: 8px;
 }
@@ -1277,14 +1277,14 @@ async function loadArticleDetail(id: string | number) {
 .section-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
 }
 
 .section-collapse {
   margin-bottom: 16px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 
 /* 20261104-chenweihua-修正类名：折叠内容真实DOM为 content-inner，旧选择器从未命中导致无内边距 */
@@ -1323,7 +1323,7 @@ async function loadArticleDetail(id: string | number) {
 .word-count {
   text-align: right;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 12px;
 }
 
@@ -1340,7 +1340,7 @@ async function loadArticleDetail(id: string | number) {
 }
 
 .preview-meta {
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   margin-bottom: 16px;
   display: flex;
@@ -1349,7 +1349,7 @@ async function loadArticleDetail(id: string | number) {
 }
 
 .preview-desc {
-  color: #666;
+  color: var(--text-2);
 }
 
 .preview-body {
@@ -1357,6 +1357,6 @@ async function loadArticleDetail(id: string | number) {
 }
 
 .preview-empty {
-  color: #999;
+  color: var(--text-3);
 }
 </style>

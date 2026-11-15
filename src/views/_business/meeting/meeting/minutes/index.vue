@@ -555,7 +555,7 @@ watch(
 
     .remove-icon {
       cursor: pointer;
-      color: #999;
+      color: var(--text-3);
       font-size: 14px;
 
       &:hover {
@@ -576,12 +576,12 @@ watch(
     align-items: center;
     gap: 6px;
     padding: 4px 8px;
-    background: #e6f7ff;
+    background: rgb(var(--primary-color) / 0.06);
     border-radius: 4px;
     font-size: 13px;
 
     .task-icon {
-      color: #1890ff;
+      color: rgb(var(--primary-color));
     }
 
     .task-name {
@@ -593,7 +593,7 @@ watch(
 
     .remove-icon {
       cursor: pointer;
-      color: #999;
+      color: var(--text-3);
       font-size: 14px;
       margin-left: 4px;
 
@@ -613,7 +613,7 @@ watch(
 .empty-agenda {
   text-align: center;
   padding: 40px 0;
-  color: #999;
+  color: var(--text-3);
 }
 
 .matter-list {
@@ -633,7 +633,7 @@ watch(
 
       .matter-title {
         font-weight: 600;
-        color: #333;
+        color: var(--text-1);
       }
     }
   }

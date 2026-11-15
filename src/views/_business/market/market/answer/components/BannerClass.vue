@@ -129,7 +129,7 @@ function clickBanner(id: string) {
 }
 .msg-span {
   font-size: 14px;
-  color: #666666;
+  color: var(--text-2);
 }
 .msg-num {
   margin-top: 19px;
@@ -152,7 +152,7 @@ function clickBanner(id: string) {
 }
 .num-text {
   font-size: 16px;
-  color: #333333;
+  color: var(--text-1);
 }
 .class-right {
   flex-shrink: 0;

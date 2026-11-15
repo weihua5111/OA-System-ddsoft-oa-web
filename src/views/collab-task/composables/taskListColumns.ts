@@ -53,6 +53,13 @@ export interface TaskListColumnContext {
    * 不传则不渲染该按钮。
    */
   onUnlink?: (row: Task) => void;
+  /**
+   * 是否启用服务端排序（P1-10）。
+   * <p>
+   * 仅列表页开启：排序由调用方接 @update:sorter 走 orderBy/orderDir 白名单；
+   * 其它复用场景（实例 tab）没有排序处理器，开了会是点不动的空壳。
+   */
+  sortable?: boolean;
 }
 
 /**
@@ -140,6 +147,14 @@ export function createTaskListColumns(context: TaskListColumnContext = {}): Data
           }
           return buttons;
         })
+    });
+  }
+  if (context.sortable) {
+    const sortKeys = new Set(['status', 'priority', 'planEnd', 'progress', 'createTime']);
+    columns.forEach(c => {
+      if (sortKeys.has((c as { key?: string }).key || '')) {
+        (c as { sorter?: boolean }).sorter = true;
+      }
     });
   }
   return columns;

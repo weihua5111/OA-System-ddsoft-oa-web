@@ -207,7 +207,7 @@ function handleSubmit(): void {
 .crm-template-form__counter {
   margin: -8px 0 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .crm-template-form__counter--over {
@@ -219,7 +219,7 @@ function handleSubmit(): void {
   padding-left: 18px;
   font-size: 12px;
   line-height: 1.8;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .crm-template-form__category {

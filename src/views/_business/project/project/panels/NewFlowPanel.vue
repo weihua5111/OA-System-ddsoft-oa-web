@@ -633,7 +633,7 @@ onMounted(() => {
 
 .category-tree {
   width: 200px;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
   flex-shrink: 0;
   overflow: hidden;
   display: flex;
@@ -644,8 +644,8 @@ onMounted(() => {
   padding: 12px 16px;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
-  border-bottom: 1px solid #f0f0f0;
+  color: var(--text-1);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .category-tree-content {
@@ -681,7 +681,7 @@ onMounted(() => {
 }
 
 :deep(.n-tree-node-content--selected) {
-  background-color: #e6f7ff;
+  background-color: rgb(var(--primary-color) / 0.06);
 }
 
 :deep(.n-data-table) {
@@ -705,7 +705,7 @@ onMounted(() => {
   .category-tree {
     width: 100%;
     border-right: none;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--line-color);
     max-height: 150px;
   }
 

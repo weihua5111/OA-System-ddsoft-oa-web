@@ -255,7 +255,7 @@ onMounted(() => {
 }
 
 .page-subtitle {
-  color: #86909c;
+  color: var(--text-3);
   font-size: 14px;
   margin: 0;
 }
@@ -325,19 +325,19 @@ onMounted(() => {
 
 .stat-divider {
   margin: 0 4px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .stat-unit {
   font-size: 14px;
-  color: #86909c;
+  color: var(--text-3);
   font-weight: 400;
   margin-left: 2px;
 }
 
 .stat-label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
@@ -408,7 +408,7 @@ onMounted(() => {
   align-items: flex-start;
   gap: 10px;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .reminder-item:last-child {
@@ -459,7 +459,7 @@ onMounted(() => {
 
 .reminder-time {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3);
   margin-top: 2px;
 }
 

@@ -820,7 +820,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
 }
 .msg-item .msg-time {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3);
 }
 /* 主题面板 */
 `n.theme-switch-float:hover {
@@ -841,7 +841,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
 .theme-item label {
   display: block;
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
   margin-bottom: 6px;
 }
 .theme-modes,
@@ -883,10 +883,10 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
 }
 .color-value {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 .dark .color-value {
-  color: #ccc;
+  color: var(--text-4);
 }
 /* 头部 */
 .header {
@@ -927,7 +927,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   position: relative; /* 为角标定位 */
 }
 .dark .seg-item {
-  color: #ccc;
+  color: var(--text-4);
 }
 .seg-item.active {
   background: rgb(var(--container-bg-color));
@@ -1198,7 +1198,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   font-size: 14px;
 }
 .mt {
-  color: #86909c;
+  color: var(--text-3);
   cursor: pointer;
 }
 .dark .mt {
@@ -1254,7 +1254,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   font-size: 14px;
 }
 .ts {
-  color: #86909c;
+  color: var(--text-3);
   cursor: pointer;
 }
 .dark .ts {
@@ -1302,7 +1302,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   cursor: pointer;
 }
 .btn-view {
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color);
   background: rgb(var(--container-bg-color));
   color: #4e5969;
   border-radius: 6px;
@@ -1317,7 +1317,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
 .dark .btn-view {
   background: #272727;
   border-color: #444;
-  color: #ccc;
+  color: var(--text-4);
 }
 /* 右侧面板 */
 .right-box {

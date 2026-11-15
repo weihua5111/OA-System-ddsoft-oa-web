@@ -373,7 +373,7 @@ onBeforeUnmount(() => {
 
 .filter-tip {
   font-size: 12px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .type-filter-bar {
@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
 
 .filter-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-right: 4px;
 }
 </style>

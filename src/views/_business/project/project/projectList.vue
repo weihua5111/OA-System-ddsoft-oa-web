@@ -747,12 +747,12 @@ onMounted(async () => {
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -806,7 +806,7 @@ onMounted(async () => {
 
 .project-desc {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -821,7 +821,7 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 6px;
 }
 
@@ -840,7 +840,7 @@ onMounted(async () => {
 
 .meta-right {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .task-count {
@@ -870,7 +870,7 @@ onMounted(async () => {
 }
 
 :deep(.project-title-link) {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 
@@ -899,11 +899,11 @@ onMounted(async () => {
 }
 
 :deep(.count-separator) {
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.count-total) {
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.n-card) {

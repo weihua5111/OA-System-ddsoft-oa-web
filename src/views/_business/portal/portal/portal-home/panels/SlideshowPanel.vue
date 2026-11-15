@@ -205,7 +205,7 @@ onMounted(() => {
   width: 100%;
   height: 150px;
   overflow: hidden;
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .slide-image :deep(.n-image) {
@@ -230,7 +230,7 @@ onMounted(() => {
 .slide-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
   line-height: 1.4;
   overflow: hidden;
@@ -260,7 +260,7 @@ onMounted(() => {
 
 .page-indicator {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   min-width: 40px;
   text-align: center;
 }

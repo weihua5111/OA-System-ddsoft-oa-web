@@ -1241,7 +1241,7 @@ onMounted(() => {
 
 .mini-stat-label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .mini-stat-value {
@@ -1256,7 +1256,7 @@ onMounted(() => {
 
 .form-tip {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3);
   margin-left: 8px;
 }
 

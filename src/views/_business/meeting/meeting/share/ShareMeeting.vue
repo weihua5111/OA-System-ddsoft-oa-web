@@ -192,7 +192,7 @@ async function handleSubmit() {
   .section-label {
     font-size: 14px;
     font-weight: 500;
-    color: #666;
+    color: var(--text-2);
     margin-bottom: 8px;
   }
 }

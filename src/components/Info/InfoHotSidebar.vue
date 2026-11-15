@@ -65,7 +65,7 @@ function rankClass(index: number) {
   font-size: 15px;
   font-weight: 600;
   padding: 12px 16px 10px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .title-dot {
@@ -97,8 +97,8 @@ function rankClass(index: number) {
   text-align: center;
   border-radius: 4px;
   font-size: 12px;
-  color: #999;
-  background: #f0f0f0;
+  color: var(--text-3);
+  background: var(--fill-3);
   margin-right: 10px;
   margin-top: 2px;
 }
@@ -115,7 +115,7 @@ function rankClass(index: number) {
 .hot-title {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -123,7 +123,7 @@ function rankClass(index: number) {
 
 .hot-summary {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
   overflow: hidden;
   text-overflow: ellipsis;

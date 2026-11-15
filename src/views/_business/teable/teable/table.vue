@@ -444,7 +444,7 @@ onMounted(async () => {
 }
 .tt-total {
   font-size: 13px;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
   margin-right: 8px;
 }
 .tt-page {

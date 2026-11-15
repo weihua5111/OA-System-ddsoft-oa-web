@@ -4,6 +4,7 @@
 //       页面不得自算；让步接收必须留理由；变更必须走审批后才回写订单。
 import { reactive } from 'vue';
 import { db, pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型
@@ -538,701 +539,764 @@ export const orderSeed: PurchaseOrder[] = rawOrders.map(r => {
   };
 });
 
-export const milestoneSeed: DeliveryMilestone[] = [
-  {
-    id: 'ms001',
-    poId: 'po001',
-    name: '备料完成',
-    planDate: -38,
-    actualDate: -38,
-    status: 'done',
-    owner: '恒通新材·生产'
-  },
-  { id: 'ms002', poId: 'po001', name: '发运', planDate: -33, actualDate: -33, status: 'done', owner: '华鼎精密·物流' },
-  {
-    id: 'ms003',
-    poId: 'po001',
-    name: '到货签收',
-    planDate: -30,
-    actualDate: -28,
-    status: 'done',
-    owner: '采购部·周敏'
-  },
-  {
-    id: 'ms004',
-    poId: 'po002',
-    name: '备料完成',
-    planDate: -36,
-    actualDate: -36,
-    status: 'done',
-    owner: '华鼎精密·生产'
-  },
-  {
-    id: 'ms005',
-    poId: 'po002',
-    name: '首批发运',
-    planDate: -20,
-    actualDate: -20,
-    status: 'done',
-    owner: '华鼎精密·物流'
-  },
-  {
-    id: 'ms006',
-    poId: 'po002',
-    name: '尾批到货签收',
-    planDate: -10,
-    actualDate: undefined,
-    status: 'doing',
-    owner: '采购部·周敏'
-  },
-  {
-    id: 'ms007',
-    poId: 'po003',
-    name: '备料完成',
-    planDate: -26,
-    actualDate: -26,
-    status: 'done',
-    owner: '恒通新材·生产'
-  },
-  {
-    id: 'ms008',
-    poId: 'po003',
-    name: '发运',
-    planDate: 8,
-    actualDate: undefined,
-    status: 'pending',
-    owner: '恒通新材·物流'
-  },
-  {
-    id: 'ms009',
-    poId: 'po004',
-    name: '备料完成',
-    planDate: -20,
-    actualDate: -20,
-    status: 'done',
-    owner: '恒通新材·生产'
-  },
-  {
-    id: 'ms010',
-    poId: 'po004',
-    name: '发运',
-    planDate: -8,
-    actualDate: undefined,
-    status: 'delayed',
-    owner: '恒通新材·物流'
-  },
-  {
-    id: 'ms011',
-    poId: 'po006',
-    name: '订单确认',
-    planDate: -10,
-    actualDate: -10,
-    status: 'done',
-    owner: '广联达渠道·销售'
-  },
-  {
-    id: 'ms012',
-    poId: 'po007',
-    name: '备料完成',
-    planDate: -58,
-    actualDate: -58,
-    status: 'done',
-    owner: '南方联合·生产'
-  },
-  { id: 'ms013', poId: 'po007', name: '发运', planDate: -55, actualDate: -55, status: 'done', owner: '南方联合·物流' },
-  {
-    id: 'ms014',
-    poId: 'po007',
-    name: '到货签收',
-    planDate: -50,
-    actualDate: -52,
-    status: 'done',
-    owner: '采购部·周敏'
-  },
-  {
-    id: 'ms015',
-    poId: 'po008',
-    name: '发运',
-    planDate: -100,
-    actualDate: -100,
-    status: 'done',
-    owner: '南方联合·物流'
-  },
-  {
-    id: 'ms016',
-    poId: 'po008',
-    name: '到货签收',
-    planDate: -98,
-    actualDate: -98,
-    status: 'done',
-    owner: '采购部·林川'
-  },
-  {
-    id: 'ms017',
-    poId: 'po009',
-    name: '备料完成',
-    planDate: -30,
-    actualDate: -30,
-    status: 'done',
-    owner: '瑞泽生物·生产'
-  },
-  { id: 'ms018', poId: 'po009', name: '发运', planDate: -25, actualDate: -25, status: 'done', owner: '瑞泽生物·物流' },
-  {
-    id: 'ms019',
-    poId: 'po010',
-    name: '备料完成',
-    planDate: -18,
-    actualDate: -18,
-    status: 'done',
-    owner: '瑞泽生物·生产'
-  },
-  { id: 'ms020', poId: 'po010', name: '发运', planDate: -16, actualDate: -16, status: 'done', owner: '瑞泽生物·物流' },
-  {
-    id: 'ms021',
-    poId: 'po011',
-    name: '备料完成',
-    planDate: -14,
-    actualDate: -14,
-    status: 'done',
-    owner: '晶科新能源·生产'
-  },
-  {
-    id: 'ms022',
-    poId: 'po011',
-    name: '发运',
-    planDate: 12,
-    actualDate: undefined,
-    status: 'doing',
-    owner: '晶科新能源·物流'
-  },
-  {
-    id: 'ms023',
-    poId: 'po013',
-    name: '备料完成',
-    planDate: -45,
-    actualDate: -45,
-    status: 'done',
-    owner: '捷顺供应链·运营'
-  },
-  {
-    id: 'ms024',
-    poId: 'po013',
-    name: '发运',
-    planDate: -28,
-    actualDate: -28,
-    status: 'done',
-    owner: '捷顺供应链·运营'
-  },
-  {
-    id: 'ms025',
-    poId: 'po013',
-    name: '到货签收',
-    planDate: -20,
-    actualDate: undefined,
-    status: 'delayed',
-    owner: '行政部·钱进'
-  },
-  {
-    id: 'ms026',
-    poId: 'po014',
-    name: '订单确认',
-    planDate: -5,
-    actualDate: -5,
-    status: 'done',
-    owner: '捷顺供应链·销售'
-  },
-  {
-    id: 'ms027',
-    poId: 'po015',
-    name: '服务实施',
-    planDate: -21,
-    actualDate: -21,
-    status: 'done',
-    owner: '华信建设·实施'
-  },
-  {
-    id: 'ms028',
-    poId: 'po015',
-    name: '到货签收',
-    planDate: -18,
-    actualDate: -19,
-    status: 'done',
-    owner: '工程部·赵宇'
-  },
-  {
-    id: 'ms029',
-    poId: 'po016',
-    name: '备料完成',
-    planDate: -10,
-    actualDate: -10,
-    status: 'done',
-    owner: '盛达包装·生产'
-  },
-  {
-    id: 'ms030',
-    poId: 'po016',
-    name: '发运',
-    planDate: 5,
-    actualDate: undefined,
-    status: 'doing',
-    owner: '盛达包装·物流'
-  },
-  {
-    id: 'ms031',
-    poId: 'po018',
-    name: '备料完成',
-    planDate: -27,
-    actualDate: -27,
-    status: 'done',
-    owner: '星驰分销·仓储'
-  },
-  { id: 'ms032', poId: 'po018', name: '发运', planDate: -25, actualDate: -25, status: 'done', owner: '星驰分销·仓储' },
-  {
-    id: 'ms033',
-    poId: 'po018',
-    name: '到货签收',
-    planDate: -22,
-    actualDate: -21,
-    status: 'done',
-    owner: '渠道管理部·孙涛'
-  },
-  {
-    id: 'ms034',
-    poId: 'po019',
-    name: '订单确认',
-    planDate: 3,
-    actualDate: undefined,
-    status: 'pending',
-    owner: '星驰分销·销售'
-  }
-].map(m => ({
+/**
+ * 20261115-chenweihua：里程碑种子里的日期先写成「相对今天的天数」，落库前再经 dateOffset 转成日期字符串；
+ * 因此种子类型与最终类型不同，这里显式声明中间类型，避免把数字日期直接塞进 DeliveryMilestone[]。
+ */
+type MilestoneSeed = Omit<DeliveryMilestone, 'planDate' | 'actualDate'> & { planDate: number; actualDate?: number };
+
+export const milestoneSeed: DeliveryMilestone[] = (
+  [
+    {
+      id: 'ms001',
+      poId: 'po001',
+      name: '备料完成',
+      planDate: -38,
+      actualDate: -38,
+      status: 'done',
+      owner: '恒通新材·生产'
+    },
+    {
+      id: 'ms002',
+      poId: 'po001',
+      name: '发运',
+      planDate: -33,
+      actualDate: -33,
+      status: 'done',
+      owner: '华鼎精密·物流'
+    },
+    {
+      id: 'ms003',
+      poId: 'po001',
+      name: '到货签收',
+      planDate: -30,
+      actualDate: -28,
+      status: 'done',
+      owner: '采购部·周敏'
+    },
+    {
+      id: 'ms004',
+      poId: 'po002',
+      name: '备料完成',
+      planDate: -36,
+      actualDate: -36,
+      status: 'done',
+      owner: '华鼎精密·生产'
+    },
+    {
+      id: 'ms005',
+      poId: 'po002',
+      name: '首批发运',
+      planDate: -20,
+      actualDate: -20,
+      status: 'done',
+      owner: '华鼎精密·物流'
+    },
+    {
+      id: 'ms006',
+      poId: 'po002',
+      name: '尾批到货签收',
+      planDate: -10,
+      actualDate: undefined,
+      status: 'doing',
+      owner: '采购部·周敏'
+    },
+    {
+      id: 'ms007',
+      poId: 'po003',
+      name: '备料完成',
+      planDate: -26,
+      actualDate: -26,
+      status: 'done',
+      owner: '恒通新材·生产'
+    },
+    {
+      id: 'ms008',
+      poId: 'po003',
+      name: '发运',
+      planDate: 8,
+      actualDate: undefined,
+      status: 'pending',
+      owner: '恒通新材·物流'
+    },
+    {
+      id: 'ms009',
+      poId: 'po004',
+      name: '备料完成',
+      planDate: -20,
+      actualDate: -20,
+      status: 'done',
+      owner: '恒通新材·生产'
+    },
+    {
+      id: 'ms010',
+      poId: 'po004',
+      name: '发运',
+      planDate: -8,
+      actualDate: undefined,
+      status: 'delayed',
+      owner: '恒通新材·物流'
+    },
+    {
+      id: 'ms011',
+      poId: 'po006',
+      name: '订单确认',
+      planDate: -10,
+      actualDate: -10,
+      status: 'done',
+      owner: '广联达渠道·销售'
+    },
+    {
+      id: 'ms012',
+      poId: 'po007',
+      name: '备料完成',
+      planDate: -58,
+      actualDate: -58,
+      status: 'done',
+      owner: '南方联合·生产'
+    },
+    {
+      id: 'ms013',
+      poId: 'po007',
+      name: '发运',
+      planDate: -55,
+      actualDate: -55,
+      status: 'done',
+      owner: '南方联合·物流'
+    },
+    {
+      id: 'ms014',
+      poId: 'po007',
+      name: '到货签收',
+      planDate: -50,
+      actualDate: -52,
+      status: 'done',
+      owner: '采购部·周敏'
+    },
+    {
+      id: 'ms015',
+      poId: 'po008',
+      name: '发运',
+      planDate: -100,
+      actualDate: -100,
+      status: 'done',
+      owner: '南方联合·物流'
+    },
+    {
+      id: 'ms016',
+      poId: 'po008',
+      name: '到货签收',
+      planDate: -98,
+      actualDate: -98,
+      status: 'done',
+      owner: '采购部·林川'
+    },
+    {
+      id: 'ms017',
+      poId: 'po009',
+      name: '备料完成',
+      planDate: -30,
+      actualDate: -30,
+      status: 'done',
+      owner: '瑞泽生物·生产'
+    },
+    {
+      id: 'ms018',
+      poId: 'po009',
+      name: '发运',
+      planDate: -25,
+      actualDate: -25,
+      status: 'done',
+      owner: '瑞泽生物·物流'
+    },
+    {
+      id: 'ms019',
+      poId: 'po010',
+      name: '备料完成',
+      planDate: -18,
+      actualDate: -18,
+      status: 'done',
+      owner: '瑞泽生物·生产'
+    },
+    {
+      id: 'ms020',
+      poId: 'po010',
+      name: '发运',
+      planDate: -16,
+      actualDate: -16,
+      status: 'done',
+      owner: '瑞泽生物·物流'
+    },
+    {
+      id: 'ms021',
+      poId: 'po011',
+      name: '备料完成',
+      planDate: -14,
+      actualDate: -14,
+      status: 'done',
+      owner: '晶科新能源·生产'
+    },
+    {
+      id: 'ms022',
+      poId: 'po011',
+      name: '发运',
+      planDate: 12,
+      actualDate: undefined,
+      status: 'doing',
+      owner: '晶科新能源·物流'
+    },
+    {
+      id: 'ms023',
+      poId: 'po013',
+      name: '备料完成',
+      planDate: -45,
+      actualDate: -45,
+      status: 'done',
+      owner: '捷顺供应链·运营'
+    },
+    {
+      id: 'ms024',
+      poId: 'po013',
+      name: '发运',
+      planDate: -28,
+      actualDate: -28,
+      status: 'done',
+      owner: '捷顺供应链·运营'
+    },
+    {
+      id: 'ms025',
+      poId: 'po013',
+      name: '到货签收',
+      planDate: -20,
+      actualDate: undefined,
+      status: 'delayed',
+      owner: '行政部·钱进'
+    },
+    {
+      id: 'ms026',
+      poId: 'po014',
+      name: '订单确认',
+      planDate: -5,
+      actualDate: -5,
+      status: 'done',
+      owner: '捷顺供应链·销售'
+    },
+    {
+      id: 'ms027',
+      poId: 'po015',
+      name: '服务实施',
+      planDate: -21,
+      actualDate: -21,
+      status: 'done',
+      owner: '华信建设·实施'
+    },
+    {
+      id: 'ms028',
+      poId: 'po015',
+      name: '到货签收',
+      planDate: -18,
+      actualDate: -19,
+      status: 'done',
+      owner: '工程部·赵宇'
+    },
+    {
+      id: 'ms029',
+      poId: 'po016',
+      name: '备料完成',
+      planDate: -10,
+      actualDate: -10,
+      status: 'done',
+      owner: '盛达包装·生产'
+    },
+    {
+      id: 'ms030',
+      poId: 'po016',
+      name: '发运',
+      planDate: 5,
+      actualDate: undefined,
+      status: 'doing',
+      owner: '盛达包装·物流'
+    },
+    {
+      id: 'ms031',
+      poId: 'po018',
+      name: '备料完成',
+      planDate: -27,
+      actualDate: -27,
+      status: 'done',
+      owner: '星驰分销·仓储'
+    },
+    {
+      id: 'ms032',
+      poId: 'po018',
+      name: '发运',
+      planDate: -25,
+      actualDate: -25,
+      status: 'done',
+      owner: '星驰分销·仓储'
+    },
+    {
+      id: 'ms033',
+      poId: 'po018',
+      name: '到货签收',
+      planDate: -22,
+      actualDate: -21,
+      status: 'done',
+      owner: '渠道管理部·孙涛'
+    },
+    {
+      id: 'ms034',
+      poId: 'po019',
+      name: '订单确认',
+      planDate: 3,
+      actualDate: undefined,
+      status: 'pending',
+      owner: '星驰分销·销售'
+    }
+  ] as MilestoneSeed[]
+).map(m => ({
   ...m,
   planDate: dateOffset(m.planDate),
   actualDate: m.actualDate === undefined ? undefined : dateOffset(m.actualDate)
 }));
 
-export const asnSeed: Asn[] = [
-  {
-    id: 'asn001',
-    poId: 'po001',
-    partnerId: 'p001',
-    shipDate: -33,
-    eta: -30,
-    items: [{ sku: 'SKU-BRG-01', qty: 5000, batch: 'B2409A' }],
-    status: 'received',
-    receivedQty: 5000
-  },
-  {
-    id: 'asn002',
-    poId: 'po002',
-    partnerId: 'p001',
-    shipDate: -20,
-    eta: -12,
-    items: [{ sku: 'SKU-BRG-02', qty: 1200, batch: 'B2409B' }],
-    status: 'received',
-    receivedQty: 1200
-  },
-  {
-    id: 'asn003',
-    poId: 'po002',
-    partnerId: 'p001',
-    shipDate: -6,
-    eta: 2,
-    items: [{ sku: 'SKU-SEAL-01', qty: 8000, batch: 'B2411C' }],
-    status: 'in_transit',
-    receivedQty: 0
-  },
-  {
-    id: 'asn004',
-    poId: 'po003',
-    partnerId: 'p003',
-    shipDate: -12,
-    eta: 8,
-    items: [{ sku: 'SKU-BRG-01', qty: 2100, batch: 'B2410A' }],
-    status: 'in_transit',
-    receivedQty: 0
-  },
-  {
-    id: 'asn005',
-    poId: 'po004',
-    partnerId: 'p003',
-    shipDate: -18,
-    eta: -6,
-    items: [{ sku: 'SKU-CMP-01', qty: 900, batch: 'B2410D' }],
-    status: 'arrived',
-    receivedQty: 0
-  },
-  {
-    id: 'asn006',
-    poId: 'po006',
-    partnerId: 'p007',
-    shipDate: -3,
-    eta: 12,
-    items: [{ sku: 'SKU-MKT-02', qty: 200, batch: 'B2411E' }],
-    status: 'in_transit',
-    receivedQty: 0
-  },
-  {
-    id: 'asn007',
-    poId: 'po007',
-    partnerId: 'p008',
-    shipDate: -55,
-    eta: -50,
-    items: [{ sku: 'SKU-CMP-01', qty: 3000, batch: 'B2407A' }],
-    status: 'received',
-    receivedQty: 3000
-  },
-  {
-    id: 'asn008',
-    poId: 'po008',
-    partnerId: 'p008',
-    shipDate: -100,
-    eta: -98,
-    items: [{ sku: 'SKU-CNN-01', qty: 1200, batch: 'B2403A' }],
-    status: 'received',
-    receivedQty: 1200
-  },
-  {
-    id: 'asn009',
-    poId: 'po010',
-    partnerId: 'p011',
-    shipDate: -16,
-    eta: -13,
-    items: [{ sku: 'SKU-PKG-03', qty: 1000, batch: 'B2410E' }],
-    status: 'received',
-    receivedQty: 1000
-  },
-  {
-    id: 'asn010',
-    poId: 'po011',
-    partnerId: 'p012',
-    shipDate: -8,
-    eta: 15,
-    items: [{ sku: 'SKU-CELL-01', qty: 6000, batch: 'B2411F' }],
-    status: 'in_transit',
-    receivedQty: 0
-  },
-  {
-    id: 'asn011',
-    poId: 'po013',
-    partnerId: 'p016',
-    shipDate: -28,
-    eta: -18,
-    items: [{ sku: 'SKU-LOG-01', qty: 800, batch: 'L2408A' }],
-    status: 'received',
-    receivedQty: 800
-  },
-  {
-    id: 'asn012',
-    poId: 'po014',
-    partnerId: 'p016',
-    shipDate: -1,
-    eta: 20,
-    items: [{ sku: 'SKU-LOG-02', qty: 1, batch: 'L2411A' }],
-    status: 'in_transit',
-    receivedQty: 0
-  },
-  {
-    id: 'asn013',
-    poId: 'po015',
-    partnerId: 'p018',
-    shipDate: -22,
-    eta: -19,
-    items: [{ sku: 'SKU-SVC-01', qty: 1, batch: 'S2410A' }],
-    status: 'received',
-    receivedQty: 1
-  },
-  {
-    id: 'asn014',
-    poId: 'po016',
-    partnerId: 'p019',
-    shipDate: -10,
-    eta: 6,
-    items: [{ sku: 'SKU-PKG-04', qty: 8000, batch: 'B2411G' }],
-    status: 'arrived',
-    receivedQty: 0
-  },
-  {
-    id: 'asn015',
-    poId: 'po018',
-    partnerId: 'p024',
-    shipDate: -25,
-    eta: -22,
-    items: [{ sku: 'SKU-CH-01', qty: 2500, batch: 'D2410A' }],
-    status: 'received',
-    receivedQty: 2500
-  },
-  {
-    id: 'asn016',
-    poId: 'po009',
-    partnerId: 'p011',
-    shipDate: -30,
-    eta: -22,
-    items: [{ sku: 'SKU-BIO-01', qty: 900, batch: 'B2409H' }],
-    status: 'rejected',
-    receivedQty: 0
-  }
-].map(a => ({
+/** 20261115-chenweihua：ASN 种子日期同样是相对天数，中间类型与最终类型分开声明。 */
+type AsnSeed = Omit<Asn, 'shipDate' | 'eta'> & { shipDate: number; eta: number };
+
+export const asnSeed: Asn[] = (
+  [
+    {
+      id: 'asn001',
+      poId: 'po001',
+      partnerId: 'p001',
+      shipDate: -33,
+      eta: -30,
+      items: [{ sku: 'SKU-BRG-01', qty: 5000, batch: 'B2409A' }],
+      status: 'received',
+      receivedQty: 5000
+    },
+    {
+      id: 'asn002',
+      poId: 'po002',
+      partnerId: 'p001',
+      shipDate: -20,
+      eta: -12,
+      items: [{ sku: 'SKU-BRG-02', qty: 1200, batch: 'B2409B' }],
+      status: 'received',
+      receivedQty: 1200
+    },
+    {
+      id: 'asn003',
+      poId: 'po002',
+      partnerId: 'p001',
+      shipDate: -6,
+      eta: 2,
+      items: [{ sku: 'SKU-SEAL-01', qty: 8000, batch: 'B2411C' }],
+      status: 'in_transit',
+      receivedQty: 0
+    },
+    {
+      id: 'asn004',
+      poId: 'po003',
+      partnerId: 'p003',
+      shipDate: -12,
+      eta: 8,
+      items: [{ sku: 'SKU-BRG-01', qty: 2100, batch: 'B2410A' }],
+      status: 'in_transit',
+      receivedQty: 0
+    },
+    {
+      id: 'asn005',
+      poId: 'po004',
+      partnerId: 'p003',
+      shipDate: -18,
+      eta: -6,
+      items: [{ sku: 'SKU-CMP-01', qty: 900, batch: 'B2410D' }],
+      status: 'arrived',
+      receivedQty: 0
+    },
+    {
+      id: 'asn006',
+      poId: 'po006',
+      partnerId: 'p007',
+      shipDate: -3,
+      eta: 12,
+      items: [{ sku: 'SKU-MKT-02', qty: 200, batch: 'B2411E' }],
+      status: 'in_transit',
+      receivedQty: 0
+    },
+    {
+      id: 'asn007',
+      poId: 'po007',
+      partnerId: 'p008',
+      shipDate: -55,
+      eta: -50,
+      items: [{ sku: 'SKU-CMP-01', qty: 3000, batch: 'B2407A' }],
+      status: 'received',
+      receivedQty: 3000
+    },
+    {
+      id: 'asn008',
+      poId: 'po008',
+      partnerId: 'p008',
+      shipDate: -100,
+      eta: -98,
+      items: [{ sku: 'SKU-CNN-01', qty: 1200, batch: 'B2403A' }],
+      status: 'received',
+      receivedQty: 1200
+    },
+    {
+      id: 'asn009',
+      poId: 'po010',
+      partnerId: 'p011',
+      shipDate: -16,
+      eta: -13,
+      items: [{ sku: 'SKU-PKG-03', qty: 1000, batch: 'B2410E' }],
+      status: 'received',
+      receivedQty: 1000
+    },
+    {
+      id: 'asn010',
+      poId: 'po011',
+      partnerId: 'p012',
+      shipDate: -8,
+      eta: 15,
+      items: [{ sku: 'SKU-CELL-01', qty: 6000, batch: 'B2411F' }],
+      status: 'in_transit',
+      receivedQty: 0
+    },
+    {
+      id: 'asn011',
+      poId: 'po013',
+      partnerId: 'p016',
+      shipDate: -28,
+      eta: -18,
+      items: [{ sku: 'SKU-LOG-01', qty: 800, batch: 'L2408A' }],
+      status: 'received',
+      receivedQty: 800
+    },
+    {
+      id: 'asn012',
+      poId: 'po014',
+      partnerId: 'p016',
+      shipDate: -1,
+      eta: 20,
+      items: [{ sku: 'SKU-LOG-02', qty: 1, batch: 'L2411A' }],
+      status: 'in_transit',
+      receivedQty: 0
+    },
+    {
+      id: 'asn013',
+      poId: 'po015',
+      partnerId: 'p018',
+      shipDate: -22,
+      eta: -19,
+      items: [{ sku: 'SKU-SVC-01', qty: 1, batch: 'S2410A' }],
+      status: 'received',
+      receivedQty: 1
+    },
+    {
+      id: 'asn014',
+      poId: 'po016',
+      partnerId: 'p019',
+      shipDate: -10,
+      eta: 6,
+      items: [{ sku: 'SKU-PKG-04', qty: 8000, batch: 'B2411G' }],
+      status: 'arrived',
+      receivedQty: 0
+    },
+    {
+      id: 'asn015',
+      poId: 'po018',
+      partnerId: 'p024',
+      shipDate: -25,
+      eta: -22,
+      items: [{ sku: 'SKU-CH-01', qty: 2500, batch: 'D2410A' }],
+      status: 'received',
+      receivedQty: 2500
+    },
+    {
+      id: 'asn016',
+      poId: 'po009',
+      partnerId: 'p011',
+      shipDate: -30,
+      eta: -22,
+      items: [{ sku: 'SKU-BIO-01', qty: 900, batch: 'B2409H' }],
+      status: 'rejected',
+      receivedQty: 0
+    }
+  ] as AsnSeed[]
+).map(a => ({
   ...a,
   shipDate: dateOffset(a.shipDate),
   eta: dateOffset(a.eta)
 }));
 
-export const qcSeed: QualityCheck[] = [
-  {
-    id: 'qc001',
-    asnId: 'asn001',
-    poId: 'po001',
-    partnerId: 'p001',
-    checkType: '尺寸',
-    result: 'pass',
-    inspectedQty: 5000,
-    defectQty: 0,
-    conclusion: '关键尺寸全检合格',
-    inspector: '质量部·徐岚',
-    checkedAt: -29,
-    concession: false
-  },
-  {
-    id: 'qc002',
-    asnId: 'asn002',
-    poId: 'po002',
-    partnerId: 'p001',
-    checkType: '外观',
-    result: 'conditional',
-    inspectedQty: 1200,
-    defectQty: 60,
-    conclusion: '外包装轻微压痕，不影响装配，限期整改',
-    inspector: '质量部·徐岚',
-    checkedAt: -13,
-    concession: false
-  },
-  {
-    id: 'qc003',
-    asnId: 'asn007',
-    poId: 'po007',
-    partnerId: 'p008',
-    checkType: '性能',
-    result: 'pass',
-    inspectedQty: 3000,
-    defectQty: 0,
-    conclusion: '抽样 10% 性能合格',
-    inspector: '质量部·徐岚',
-    checkedAt: -51,
-    concession: false
-  },
-  {
-    id: 'qc004',
-    asnId: 'asn008',
-    poId: 'po008',
-    partnerId: 'p008',
-    checkType: '尺寸',
-    result: 'pass',
-    inspectedQty: 1200,
-    defectQty: 0,
-    conclusion: '尺寸全数合格',
-    inspector: '质量部·韩雪',
-    checkedAt: -99,
-    concession: false
-  },
-  {
-    id: 'qc005',
-    asnId: 'asn009',
-    poId: 'po010',
-    partnerId: 'p011',
-    checkType: '外观',
-    result: 'fail',
-    inspectedQty: 1000,
-    defectQty: 80,
-    conclusion: '瓶口毛边超标，主体尺寸仍在公差内',
-    inspector: '质量部·韩雪',
-    checkedAt: -14,
-    concession: true,
-    concessionReason: '产线抢交期，主体尺寸公差在上限内，让步接收并按 2% 扣款'
-  },
-  {
-    id: 'qc006',
-    asnId: 'asn011',
-    poId: 'po013',
-    partnerId: 'p016',
-    checkType: '时效',
-    result: 'conditional',
-    inspectedQty: 800,
-    defectQty: 25,
-    conclusion: '25 单时效超约定，按服务扣减处理',
-    inspector: '行政部·钱进',
-    checkedAt: -19,
-    concession: false
-  },
-  {
-    id: 'qc007',
-    asnId: 'asn013',
-    poId: 'po015',
-    partnerId: 'p018',
-    checkType: '功能',
-    result: 'pass',
-    inspectedQty: 1,
-    defectQty: 0,
-    conclusion: '安装调试完成，功能正常',
-    inspector: '工程部·赵宇',
-    checkedAt: -19,
-    concession: false
-  },
-  {
-    id: 'qc008',
-    asnId: 'asn015',
-    poId: 'po018',
-    partnerId: 'p024',
-    checkType: '外观',
-    result: 'pass',
-    inspectedQty: 2500,
-    defectQty: 0,
-    conclusion: '周转箱无破损，可直接上架',
-    inspector: '渠道管理部·孙涛',
-    checkedAt: -21,
-    concession: false
-  },
-  {
-    id: 'qc009',
-    asnId: 'asn016',
-    poId: 'po009',
-    partnerId: 'p011',
-    checkType: '性能',
-    result: 'fail',
-    inspectedQty: 900,
-    defectQty: 210,
-    conclusion: '纯度不达标，整批拒收',
-    inspector: '质量部·韩雪',
-    checkedAt: -23,
-    concession: false
-  },
-  {
-    id: 'qc010',
-    asnId: 'asn005',
-    poId: 'po004',
-    partnerId: 'p003',
-    checkType: '外观',
-    result: 'conditional',
-    inspectedQty: 900,
-    defectQty: 45,
-    conclusion: '表面划伤，涂层需复检',
-    inspector: '质量部·徐岚',
-    checkedAt: -6,
-    concession: false
-  },
-  {
-    id: 'qc011',
-    asnId: 'asn014',
-    poId: 'po016',
-    partnerId: 'p019',
-    checkType: '外观',
-    result: 'conditional',
-    inspectedQty: 8000,
-    defectQty: 30,
-    conclusion: '少量压痕，剔除后可用',
-    inspector: '质量部·韩雪',
-    checkedAt: 2,
-    concession: false
-  },
-  {
-    id: 'qc012',
-    asnId: 'asn001',
-    poId: 'po001',
-    partnerId: 'p001',
-    checkType: '复检',
-    result: 'conditional',
-    inspectedQty: 5000,
-    defectQty: 0,
-    conclusion: '首检尺寸临界，复检合格放行',
-    inspector: '质量部·徐岚',
-    checkedAt: -28,
-    concession: false
-  }
-].map(q => ({ ...q, checkedAt: dateOffset(q.checkedAt) }));
+/** 20261115-chenweihua：质检种子日期同为相对天数。 */
+type QcSeed = Omit<QualityCheck, 'checkedAt'> & { checkedAt: number };
 
-export const changeSeed: OrderChange[] = [
-  {
-    id: 'chg001',
-    poId: 'po002',
-    type: 'qty',
-    before: '1200',
-    after: '1400',
-    reason: '产线追加 200 套轴承座',
-    status: 'pending',
-    applicant: '采购部·周敏',
-    appliedAt: -5
-  },
-  {
-    id: 'chg002',
-    poId: 'po004',
-    type: 'delivery',
-    before: dateOffset(-5),
-    after: dateOffset(5),
-    reason: '上游原料停产，交期顺延 10 天',
-    status: 'pending',
-    applicant: '采购部·林川',
-    appliedAt: -3
-  },
-  {
-    id: 'chg003',
-    poId: 'po007',
-    type: 'price',
-    before: '88',
-    after: '94',
-    reason: '上游树脂涨价，申请同步调价',
-    status: 'rejected',
-    applicant: '采购部·周敏',
-    appliedAt: -30,
-    approver: '采购总监·何静'
-  },
-  {
-    id: 'chg004',
-    poId: 'po001',
-    type: 'delivery',
-    before: dateOffset(-32),
-    after: dateOffset(-30),
-    reason: '分批发运，首批先到',
-    status: 'approved',
-    applicant: '采购部·周敏',
-    appliedAt: -40,
-    approver: '采购总监·何静'
-  },
-  {
-    id: 'chg005',
-    poId: 'po010',
-    type: 'qty',
-    before: '1200',
-    after: '1000',
-    reason: '供应商缺料，数量下调',
-    status: 'approved',
-    applicant: '采购部·林川',
-    appliedAt: -14,
-    approver: '采购总监·何静'
-  },
-  {
-    id: 'chg006',
-    poId: 'po003',
-    type: 'qty',
-    before: '2100',
-    after: '2600',
-    reason: '产线扩产，申请追加数量',
-    status: 'rejected',
-    applicant: '采购部·周敏',
-    appliedAt: -8,
-    approver: '采购总监·何静'
-  },
-  {
-    id: 'chg007',
-    poId: 'po019',
-    type: 'qty',
-    before: '100',
-    after: '150',
-    reason: '样机试用追加',
-    status: 'pending',
-    applicant: '渠道管理部·孙涛',
-    appliedAt: -1
-  }
-].map(c => ({ ...c, appliedAt: dateOffset(c.appliedAt) }));
+export const qcSeed: QualityCheck[] = (
+  [
+    {
+      id: 'qc001',
+      asnId: 'asn001',
+      poId: 'po001',
+      partnerId: 'p001',
+      checkType: '尺寸',
+      result: 'pass',
+      inspectedQty: 5000,
+      defectQty: 0,
+      conclusion: '关键尺寸全检合格',
+      inspector: '质量部·徐岚',
+      checkedAt: -29,
+      concession: false
+    },
+    {
+      id: 'qc002',
+      asnId: 'asn002',
+      poId: 'po002',
+      partnerId: 'p001',
+      checkType: '外观',
+      result: 'conditional',
+      inspectedQty: 1200,
+      defectQty: 60,
+      conclusion: '外包装轻微压痕，不影响装配，限期整改',
+      inspector: '质量部·徐岚',
+      checkedAt: -13,
+      concession: false
+    },
+    {
+      id: 'qc003',
+      asnId: 'asn007',
+      poId: 'po007',
+      partnerId: 'p008',
+      checkType: '性能',
+      result: 'pass',
+      inspectedQty: 3000,
+      defectQty: 0,
+      conclusion: '抽样 10% 性能合格',
+      inspector: '质量部·徐岚',
+      checkedAt: -51,
+      concession: false
+    },
+    {
+      id: 'qc004',
+      asnId: 'asn008',
+      poId: 'po008',
+      partnerId: 'p008',
+      checkType: '尺寸',
+      result: 'pass',
+      inspectedQty: 1200,
+      defectQty: 0,
+      conclusion: '尺寸全数合格',
+      inspector: '质量部·韩雪',
+      checkedAt: -99,
+      concession: false
+    },
+    {
+      id: 'qc005',
+      asnId: 'asn009',
+      poId: 'po010',
+      partnerId: 'p011',
+      checkType: '外观',
+      result: 'fail',
+      inspectedQty: 1000,
+      defectQty: 80,
+      conclusion: '瓶口毛边超标，主体尺寸仍在公差内',
+      inspector: '质量部·韩雪',
+      checkedAt: -14,
+      concession: true,
+      concessionReason: '产线抢交期，主体尺寸公差在上限内，让步接收并按 2% 扣款'
+    },
+    {
+      id: 'qc006',
+      asnId: 'asn011',
+      poId: 'po013',
+      partnerId: 'p016',
+      checkType: '时效',
+      result: 'conditional',
+      inspectedQty: 800,
+      defectQty: 25,
+      conclusion: '25 单时效超约定，按服务扣减处理',
+      inspector: '行政部·钱进',
+      checkedAt: -19,
+      concession: false
+    },
+    {
+      id: 'qc007',
+      asnId: 'asn013',
+      poId: 'po015',
+      partnerId: 'p018',
+      checkType: '功能',
+      result: 'pass',
+      inspectedQty: 1,
+      defectQty: 0,
+      conclusion: '安装调试完成，功能正常',
+      inspector: '工程部·赵宇',
+      checkedAt: -19,
+      concession: false
+    },
+    {
+      id: 'qc008',
+      asnId: 'asn015',
+      poId: 'po018',
+      partnerId: 'p024',
+      checkType: '外观',
+      result: 'pass',
+      inspectedQty: 2500,
+      defectQty: 0,
+      conclusion: '周转箱无破损，可直接上架',
+      inspector: '渠道管理部·孙涛',
+      checkedAt: -21,
+      concession: false
+    },
+    {
+      id: 'qc009',
+      asnId: 'asn016',
+      poId: 'po009',
+      partnerId: 'p011',
+      checkType: '性能',
+      result: 'fail',
+      inspectedQty: 900,
+      defectQty: 210,
+      conclusion: '纯度不达标，整批拒收',
+      inspector: '质量部·韩雪',
+      checkedAt: -23,
+      concession: false
+    },
+    {
+      id: 'qc010',
+      asnId: 'asn005',
+      poId: 'po004',
+      partnerId: 'p003',
+      checkType: '外观',
+      result: 'conditional',
+      inspectedQty: 900,
+      defectQty: 45,
+      conclusion: '表面划伤，涂层需复检',
+      inspector: '质量部·徐岚',
+      checkedAt: -6,
+      concession: false
+    },
+    {
+      id: 'qc011',
+      asnId: 'asn014',
+      poId: 'po016',
+      partnerId: 'p019',
+      checkType: '外观',
+      result: 'conditional',
+      inspectedQty: 8000,
+      defectQty: 30,
+      conclusion: '少量压痕，剔除后可用',
+      inspector: '质量部·韩雪',
+      checkedAt: 2,
+      concession: false
+    },
+    {
+      id: 'qc012',
+      asnId: 'asn001',
+      poId: 'po001',
+      partnerId: 'p001',
+      checkType: '复检',
+      result: 'conditional',
+      inspectedQty: 5000,
+      defectQty: 0,
+      conclusion: '首检尺寸临界，复检合格放行',
+      inspector: '质量部·徐岚',
+      checkedAt: -28,
+      concession: false
+    }
+  ] as QcSeed[]
+).map(q => ({ ...q, checkedAt: dateOffset(q.checkedAt) }));
+
+/** 20261115-chenweihua：订单变更种子的申请日期同为相对天数。 */
+type ChangeSeed = Omit<OrderChange, 'appliedAt'> & { appliedAt: number };
+
+export const changeSeed: OrderChange[] = (
+  [
+    {
+      id: 'chg001',
+      poId: 'po002',
+      type: 'qty',
+      before: '1200',
+      after: '1400',
+      reason: '产线追加 200 套轴承座',
+      status: 'pending',
+      applicant: '采购部·周敏',
+      appliedAt: -5
+    },
+    {
+      id: 'chg002',
+      poId: 'po004',
+      type: 'delivery',
+      before: dateOffset(-5),
+      after: dateOffset(5),
+      reason: '上游原料停产，交期顺延 10 天',
+      status: 'pending',
+      applicant: '采购部·林川',
+      appliedAt: -3
+    },
+    {
+      id: 'chg003',
+      poId: 'po007',
+      type: 'price',
+      before: '88',
+      after: '94',
+      reason: '上游树脂涨价，申请同步调价',
+      status: 'rejected',
+      applicant: '采购部·周敏',
+      appliedAt: -30,
+      approver: '采购总监·何静'
+    },
+    {
+      id: 'chg004',
+      poId: 'po001',
+      type: 'delivery',
+      before: dateOffset(-32),
+      after: dateOffset(-30),
+      reason: '分批发运，首批先到',
+      status: 'approved',
+      applicant: '采购部·周敏',
+      appliedAt: -40,
+      approver: '采购总监·何静'
+    },
+    {
+      id: 'chg005',
+      poId: 'po010',
+      type: 'qty',
+      before: '1200',
+      after: '1000',
+      reason: '供应商缺料，数量下调',
+      status: 'approved',
+      applicant: '采购部·林川',
+      appliedAt: -14,
+      approver: '采购总监·何静'
+    },
+    {
+      id: 'chg006',
+      poId: 'po003',
+      type: 'qty',
+      before: '2100',
+      after: '2600',
+      reason: '产线扩产，申请追加数量',
+      status: 'rejected',
+      applicant: '采购部·周敏',
+      appliedAt: -8,
+      approver: '采购总监·何静'
+    },
+    {
+      id: 'chg007',
+      poId: 'po019',
+      type: 'qty',
+      before: '100',
+      after: '150',
+      reason: '样机试用追加',
+      status: 'pending',
+      applicant: '渠道管理部·孙涛',
+      appliedAt: -1
+    }
+  ] as ChangeSeed[]
+).map(c => ({ ...c, appliedAt: dateOffset(c.appliedAt) }));
 
 // ============================================================
 // 状态与动作
@@ -1394,6 +1458,8 @@ export async function createOrder(input: {
   buyer: string;
   remark: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   if (!input.partnerId) {
     pushToast('warning', '请选择供应商伙伴');
     return false;
@@ -1443,6 +1509,8 @@ export async function createOrder(input: {
 
 /** 确认订单：草稿 → 已确认，并落下第一个里程碑 */
 export async function confirmOrder(poId: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const po = fdb.orders.find(o => o.id === poId);
   if (!po) return false;
   if (po.status !== 'draft') {
@@ -1475,6 +1543,8 @@ export async function addMilestone(input: {
   owner: string;
   status?: DeliveryMilestone['status'];
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const po = fdb.orders.find(o => o.id === input.poId);
   if (!po) return false;
   if (!input.name.trim()) {
@@ -1508,6 +1578,8 @@ export function asnTotalQty(asn: Asn): number {
  * 全量收齐 → 订单置「已收货」；只收一部分 → 订单置「部分收货」。
  */
 export async function receiveAsn(asnId: string, receivedQty: number): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const asn = fdb.asns.find(a => a.id === asnId);
   if (!asn) return false;
   if (asn.status === 'rejected') {
@@ -1559,6 +1631,8 @@ export async function finishQc(input: {
   concession: boolean;
   concessionReason?: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const asn = fdb.asns.find(a => a.id === input.asnId);
   if (!asn) return false;
   if (!input.checkType.trim()) {
@@ -1618,6 +1692,8 @@ export async function applyOrderChange(input: {
   reason: string;
   applicant: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const po = fdb.orders.find(o => o.id === input.poId);
   if (!po) return false;
   if (po.status === 'closed' || po.status === 'cancelled') {
@@ -1650,6 +1726,8 @@ export async function applyOrderChange(input: {
 
 /** 审批变更：通过后按类型回写订单（数量 / 价格 / 交期） */
 export async function approveOrderChange(changeId: string, approved: boolean, approver: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const change = fdb.changes.find(c => c.id === changeId);
   if (!change) return false;
   if (change.status !== 'pending') {

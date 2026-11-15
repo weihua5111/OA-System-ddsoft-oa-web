@@ -223,7 +223,7 @@ onMounted(() => {
 }
 
 .vote-desc {
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 

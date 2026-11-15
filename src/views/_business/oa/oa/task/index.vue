@@ -1089,7 +1089,7 @@ onMounted(() => {
 .card-header .title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .status-tab {
@@ -1125,7 +1125,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  background: #f0f5ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-radius: 4px;
 }
 

@@ -2205,7 +2205,7 @@ const scrollToTop = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
 }
 
@@ -2402,8 +2402,8 @@ const scrollToTop = () => {
 }
 
 .nav-list > li .sub-nav li a:hover {
-  background: #eff6ff;
-  color: #2563eb;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .nav-list > li:hover .sub-nav {
@@ -2459,7 +2459,7 @@ const scrollToTop = () => {
 .panel-tabs span {
   cursor: pointer;
   font-size: 16px;
-  color: #64748b;
+  color: var(--text-3);
   padding-bottom: 4px;
   border-bottom: 2px solid transparent;
   transition:
@@ -2472,13 +2472,13 @@ const scrollToTop = () => {
 }
 
 .panel-tabs span.active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
+  color: rgb(var(--primary-color));
+  border-bottom-color: rgb(var(--primary-color));
   font-weight: 500;
 }
 
 .more-link {
-  color: #64748b;
+  color: var(--text-3);
   font-size: 13px;
   text-decoration: none;
   display: flex;
@@ -2489,7 +2489,7 @@ const scrollToTop = () => {
 }
 
 .more-link:hover {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 
 .panel-body {
@@ -2697,7 +2697,7 @@ const scrollToTop = () => {
 .entry-item .entry-desc {
   margin-top: 4px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
   line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2754,7 +2754,7 @@ const scrollToTop = () => {
 
 .stat-card .stat-label {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .content-row {
@@ -2813,11 +2813,11 @@ const scrollToTop = () => {
 }
 
 .notice-item:hover .notice-text {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 
 .notice-item .notice-date {
-  color: #94a3b8;
+  color: var(--text-3);
   font-size: 13px;
   flex-shrink: 0;
   margin-left: 16px;
@@ -2841,7 +2841,7 @@ const scrollToTop = () => {
 }
 
 .project-card:hover {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 16px 32px rgba(37, 99, 235, 0.12);
   transform: translateY(-2px);
 }
@@ -2875,7 +2875,7 @@ const scrollToTop = () => {
   justify-content: space-between;
   gap: 12px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
   margin-bottom: 12px;
 }
 
@@ -2894,7 +2894,7 @@ const scrollToTop = () => {
 
 .project-card .project-footer .deadline {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 
 /* 登录面板 */
@@ -2979,7 +2979,7 @@ const scrollToTop = () => {
   display: flex;
   align-items: center;
   padding: 10px 0;
-  border-bottom: 1px dashed #f1f5f9;
+  border-bottom: 1px dashed var(--line-color);
   cursor: pointer;
   font-size: 13px;
 }
@@ -2988,7 +2988,7 @@ const scrollToTop = () => {
   border-bottom: none;
 }
 .simple-list li:hover .text {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 
 .simple-list li .dot {
@@ -3010,7 +3010,7 @@ const scrollToTop = () => {
 }
 
 .simple-list li .date {
-  color: #94a3b8;
+  color: var(--text-3);
   flex-shrink: 0;
   margin-left: 10px;
 }
@@ -3037,13 +3037,13 @@ const scrollToTop = () => {
   display: block;
   font-size: 32px;
   font-weight: 700;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   line-height: 1;
 }
 
 .today-bid .bid-date .month {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .today-bid .bid-count .num {
@@ -3055,7 +3055,7 @@ const scrollToTop = () => {
 
 .today-bid .bid-count .label {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .bid-list {
@@ -3072,7 +3072,7 @@ const scrollToTop = () => {
 }
 
 .bid-list li .time {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   font-weight: 500;
   width: 50px;
   flex-shrink: 0;
@@ -3135,7 +3135,7 @@ const scrollToTop = () => {
 }
 
 .supplier-card:hover {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 16px 30px rgba(37, 99, 235, 0.12);
   transform: translateY(-4px);
 }
@@ -3149,7 +3149,7 @@ const scrollToTop = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .supplier-card .supplier-name {
@@ -3168,7 +3168,7 @@ const scrollToTop = () => {
 
 .supplier-card .supplier-count {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 
 /* ========== 侧边栏通用 ========== */
@@ -3191,7 +3191,7 @@ const scrollToTop = () => {
   color: #1e293b;
   margin: 0 0 14px 0;
   padding-bottom: 10px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line-color);
 }
 
 /* 排行榜 */
@@ -3206,7 +3206,7 @@ const scrollToTop = () => {
   align-items: flex-start;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px dashed #f1f5f9;
+  border-bottom: 1px dashed var(--line-color);
   cursor: pointer;
 }
 
@@ -3214,7 +3214,7 @@ const scrollToTop = () => {
   border-bottom: none;
 }
 .rank-list li:hover .rank-text {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 
 .rank-list .rank-num {
@@ -3223,7 +3223,7 @@ const scrollToTop = () => {
   line-height: 20px;
   text-align: center;
   background: #e2e8f0;
-  color: #64748b;
+  color: var(--text-3);
   font-size: 12px;
   border-radius: 4px;
   flex-shrink: 0;
@@ -3270,7 +3270,7 @@ const scrollToTop = () => {
   display: flex;
   align-items: flex-start;
   padding: 12px 0;
-  border-bottom: 1px dashed #f1f5f9;
+  border-bottom: 1px dashed var(--line-color);
 }
 
 .filter-group:last-child {
@@ -3279,7 +3279,7 @@ const scrollToTop = () => {
 
 .filter-label {
   width: 80px;
-  color: #64748b;
+  color: var(--text-3);
   font-size: 14px;
   flex-shrink: 0;
   padding-top: 4px;
@@ -3309,16 +3309,16 @@ const scrollToTop = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 24px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .list-header .result-info {
   font-size: 14px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .list-header .result-info .highlight {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   font-weight: 600;
   font-size: 16px;
   margin: 0 4px;
@@ -3332,7 +3332,7 @@ const scrollToTop = () => {
 
 .list-header .sort-bar .sort-label {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .project-list {
@@ -3343,7 +3343,7 @@ const scrollToTop = () => {
   display: flex;
   justify-content: space-between;
   padding: 22px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line-color);
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -3363,7 +3363,7 @@ const scrollToTop = () => {
 }
 
 .project-item:hover .item-title {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 
 .item-left {
@@ -3386,7 +3386,7 @@ const scrollToTop = () => {
 
 .item-desc {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
   line-height: 1.6;
   margin: 0 0 12px 0;
   display: -webkit-box;
@@ -3399,7 +3399,7 @@ const scrollToTop = () => {
   display: flex;
   gap: 20px;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 
 .item-meta span {
@@ -3411,7 +3411,7 @@ const scrollToTop = () => {
 .item-right {
   width: 160px;
   text-align: center;
-  border-left: 1px solid #f1f5f9;
+  border-left: 1px solid var(--line-color);
   padding-left: 24px;
   display: flex;
   flex-direction: column;
@@ -3421,7 +3421,7 @@ const scrollToTop = () => {
 
 .budget-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   margin-bottom: 6px;
 }
 
@@ -3436,7 +3436,7 @@ const scrollToTop = () => {
   padding: 24px;
   display: flex;
   justify-content: center;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--line-color);
 }
 
 /* ========== 详情页 ========== */
@@ -3463,7 +3463,7 @@ const scrollToTop = () => {
 
 .detail-info {
   text-align: center;
-  color: #64748b;
+  color: var(--text-3);
   font-size: 13px;
   padding-bottom: 20px;
   border-bottom: 1px solid #e2e8f0;
@@ -3507,7 +3507,7 @@ const scrollToTop = () => {
 }
 
 .detail-table th {
-  background: #f8fafc;
+  background: var(--fill-2);
   font-weight: 500;
 }
 
@@ -3517,7 +3517,7 @@ const scrollToTop = () => {
   justify-content: space-between;
   padding: 10px 0;
   font-size: 13px;
-  border-bottom: 1px dashed #f1f5f9;
+  border-bottom: 1px dashed var(--line-color);
 }
 
 .info-row:last-child {
@@ -3525,7 +3525,7 @@ const scrollToTop = () => {
 }
 
 .info-row .label {
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .info-row .value {
@@ -3605,8 +3605,8 @@ const scrollToTop = () => {
 }
 
 .category-list li:hover {
-  background: #eff6ff;
-  color: #2563eb;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .category-list li.active {
@@ -3642,7 +3642,7 @@ const scrollToTop = () => {
 }
 
 .supplier-toolbar b {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   font-size: 16px;
 }
 
@@ -3669,7 +3669,7 @@ const scrollToTop = () => {
 }
 
 .supplier-card-lg:hover {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 20px 40px rgba(37, 99, 235, 0.12);
   transform: translateY(-2px);
 }
@@ -3679,7 +3679,7 @@ const scrollToTop = () => {
   align-items: center;
   gap: 14px;
   padding: 20px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .supplier-card-lg .card-header .supplier-avatar {
@@ -3723,7 +3723,7 @@ const scrollToTop = () => {
 
 .supplier-card-lg .card-header .supplier-score .score-label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 
 .supplier-card-lg .card-body {
@@ -3745,17 +3745,17 @@ const scrollToTop = () => {
 
 .supplier-card-lg .card-body .stat-row .stat-item .label {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 
 .supplier-card-lg .card-footer {
   padding: 12px 20px;
-  background: #f8fafc;
+  background: var(--fill-2);
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 /* ========== 办事指南 ========== */
@@ -3786,7 +3786,7 @@ const scrollToTop = () => {
 
 .guide-card :deep(.n-button) {
   margin-top: 4px;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 
 .guide-card:hover {
@@ -3814,7 +3814,7 @@ const scrollToTop = () => {
 
 .guide-card p {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
   margin: 0 0 12px 0;
   line-height: 1.6;
 }
@@ -3830,7 +3830,7 @@ const scrollToTop = () => {
   align-items: center;
   gap: 10px;
   padding: 12px 0;
-  border-bottom: 1px dashed #f1f5f9;
+  border-bottom: 1px dashed var(--line-color);
 }
 
 .download-list li:last-child {
@@ -3865,7 +3865,7 @@ const scrollToTop = () => {
 
 .calendar-cell .bid-dot {
   font-size: 11px;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   background: #dbeafe;
   padding: 1px 6px;
   border-radius: 10px;
@@ -3878,12 +3878,12 @@ const scrollToTop = () => {
   border-radius: 16px;
   margin-bottom: 14px;
   font-size: 14px;
-  color: #64748b;
+  color: var(--text-3);
   border: 1px solid rgba(148, 163, 184, 0.16);
 }
 
 .day-bid-count .num {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   font-size: 20px;
   font-weight: 600;
   margin: 0 4px;
@@ -3900,13 +3900,13 @@ const scrollToTop = () => {
   border-radius: 12px;
   margin-bottom: 10px;
   background: rgba(255, 255, 255, 0.92);
-  border-left: 3px solid #2563eb;
+  border-left: 3px solid rgb(var(--primary-color));
   border: 1px solid rgba(148, 163, 184, 0.16);
 }
 
 .day-bid-list li .bid-time {
   font-size: 13px;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   font-weight: 600;
   margin-bottom: 4px;
 }
@@ -3920,7 +3920,7 @@ const scrollToTop = () => {
 
 .day-bid-list li .bid-room {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 
 /* ========== 政策法规 ========== */
@@ -3930,7 +3930,7 @@ const scrollToTop = () => {
 
 .policy-tabs {
   padding: 0 24px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .policy-search {
@@ -3947,7 +3947,7 @@ const scrollToTop = () => {
   align-items: flex-start;
   gap: 16px;
   padding: 20px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .policy-item:last-child {
@@ -3957,8 +3957,8 @@ const scrollToTop = () => {
 .policy-item .policy-icon {
   width: 48px;
   height: 48px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -3981,12 +3981,12 @@ const scrollToTop = () => {
 }
 
 .policy-item .policy-info .policy-title:hover {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 
 .policy-item .policy-info .policy-meta {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 
@@ -3996,7 +3996,7 @@ const scrollToTop = () => {
 
 .policy-item .policy-info .policy-desc {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
   line-height: 1.6;
   margin: 0;
 }
@@ -4016,7 +4016,7 @@ const scrollToTop = () => {
 
 .query-tip {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   margin-top: 8px;
   line-height: 1.5;
 }
@@ -4029,7 +4029,7 @@ const scrollToTop = () => {
 
 .notice-text-list li {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
   line-height: 2;
   padding-left: 4px;
 }
@@ -4037,7 +4037,7 @@ const scrollToTop = () => {
 /* ========== 底部 ========== */
 .app-footer {
   background: #1e293b;
-  color: #94a3b8;
+  color: var(--text-3);
   padding: 40px 0 20px;
   margin-top: 40px;
 }
@@ -4068,7 +4068,7 @@ const scrollToTop = () => {
 }
 
 .footer-col ul li a {
-  color: #94a3b8;
+  color: var(--text-3);
   text-decoration: none;
   cursor: pointer;
   transition: color 0.3s;

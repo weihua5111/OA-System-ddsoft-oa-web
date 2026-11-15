@@ -610,13 +610,13 @@ onMounted(() => {
 .user-name {
   font-size: 18px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .user-account {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .info-list {
@@ -632,12 +632,12 @@ onMounted(() => {
 }
 
 .info-label {
-  color: #666;
+  color: var(--text-2);
   min-width: 50px;
 }
 
 .info-value {
-  color: #333;
+  color: var(--text-1);
 }
 
 .social-accounts {
@@ -668,16 +668,16 @@ onMounted(() => {
 
 .account-bound .nickname {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .account-bound .bind-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .account-unbound {
-  color: #999;
+  color: var(--text-3);
 }
 
 .devices-list {
@@ -720,7 +720,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
@@ -728,13 +728,13 @@ onMounted(() => {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
 .device-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .password-tips {

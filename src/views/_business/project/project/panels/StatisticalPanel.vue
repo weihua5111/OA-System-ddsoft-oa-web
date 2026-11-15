@@ -423,7 +423,7 @@ onUnmounted(() => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .chart-wrapper {
@@ -458,13 +458,13 @@ onUnmounted(() => {
 }
 
 .data-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .data-label {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -483,11 +483,11 @@ onUnmounted(() => {
 .bar-label {
   width: 36px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .bar-label.personal {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .bar-label.team {
@@ -527,7 +527,7 @@ onUnmounted(() => {
 .bar-value {
   width: 32px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2);
   text-align: right;
   font-weight: 500;
 }

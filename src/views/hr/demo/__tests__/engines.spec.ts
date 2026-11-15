@@ -11,6 +11,7 @@
 //    否则新增行不渲染，scrollIntoView/高亮断言无从谈起；attachTo body 是裁决 R4（document.querySelector 找新行）。
 import { h, nextTick } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import {
   NButton,
   NDataTable,
@@ -27,6 +28,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import HrCrudTable from '../../components/hr-crud-table.vue';
 import HrForm from '../../components/hr-form.vue';
+import type { HrSection } from '../../components/hr-form.vue';
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -46,7 +48,8 @@ const columns = [
 ];
 const rows = Array.from({ length: 45 }, (_, i) => ({ id: `r${i}`, name: `员工${i}`, dept: i % 2 ? '研发' : '人事' }));
 
-const sections = [
+// 20261115-chenweihua：R49——sections 显式 HrSection[]：字面量窄化推断会与引擎 props 类型不兼容。
+const sections: HrSection[] = [
   {
     title: '基本信息',
     fields: [
@@ -70,7 +73,7 @@ const sections = [
   }
 ];
 
-const extraSections = [
+const extraSections: HrSection[] = [
   {
     title: '扩展字段',
     fields: [
@@ -100,8 +103,10 @@ function mountTable(props: Record<string, any> = {}, options: Record<string, any
   return wrapper;
 }
 
-function mountForm(model: Record<string, any>, secs = sections) {
-  const holder: { wrapper?: ReturnType<typeof mount> } = {};
+function mountForm(model: Record<string, any>, secs: HrSection[] = sections) {
+  // R49：holder 显式 VueWrapper<any>——裸 ReturnType<typeof mount> 丢组件泛型，
+  // props('modelValue') 的键约束会塌成 never。
+  const holder: { wrapper?: VueWrapper<any> } = {};
   holder.wrapper = mount(HrForm, {
     props: {
       sections: secs,

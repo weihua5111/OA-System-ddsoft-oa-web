@@ -101,7 +101,7 @@ function pickTemplate(tpl: TemplateItem) {
     transform 0.15s;
 }
 .template-card:hover {
-  border-color: var(--n-primary-color, #0e42d2);
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 4px 14px rgba(14, 66, 210, 0.12);
   transform: translateY(-2px);
 }
@@ -140,6 +140,6 @@ function pickTemplate(tpl: TemplateItem) {
   flex-shrink: 0;
 }
 .template-card:hover .template-card__use {
-  color: var(--n-primary-color, #0e42d2);
+  color: rgb(var(--primary-color));
 }
 </style>

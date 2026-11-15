@@ -24,6 +24,8 @@ type DocAction = 'submit' | 'approve' | 'reject' | 'cancel' | 'resubmit';
 
 const canCreate = computed(() => hrCan(HR_PERMS.REGULAR_CREATE));
 const canApprove = computed(() => hrCan(HR_PERMS.DOC_APPROVE));
+// 20261115-chenweihua：R49——调薪金额独立受 SALARY_VIEW 约束：deptManager 可办转正但未必可看薪。
+const canSalary = computed(() => hrCan(HR_PERMS.SALARY_VIEW));
 // 20261115-chenweihua：perms.ts 未设转正独立 effect 码，生效与创建同属域内写边界（与 hr-effects 复核同码）。
 const canEffect = canCreate;
 
@@ -79,8 +81,14 @@ const sections = computed<HrSection[]>(() => {
   if (!editable.value) fields.push({ key: 'userName', label: '员工', type: 'text' });
   fields.push(
     { key: 'regularDate', label: '转正日期', type: 'date', required: true },
-    { key: 'newLevelId', label: '转正后职级', type: 'select', options: levelOptions.value },
-    { key: 'newSalary', label: '转正调薪（元/月，0 为不调）', type: 'number' },
+    { key: 'newLevelId', label: '转正后职级', type: 'select', options: levelOptions.value }
+  );
+  // R49：无 SALARY_VIEW 时编辑态调薪字段整体隐藏（数据层 newSalary 保持原值）；
+  // 只读态保留字段位，值由 drawerModel 以「授权可见」占位。
+  if (canSalary.value || !editable.value) {
+    fields.push({ key: 'newSalary', label: '转正调薪（元/月，0 为不调）', type: 'number' });
+  }
+  fields.push(
     { key: 'summary', label: '试用期总结', type: 'textarea' },
     { key: 'evaluation', label: '考核评价', type: 'textarea' }
   );
@@ -93,9 +101,15 @@ const drawerModel = computed<Record<string, any>>(() => {
   const doc = current.value;
   if (!doc) return {};
   const m: Record<string, any> = { ...doc };
-  if (editable.value) return m;
+  if (editable.value) {
+    // R49：无 SALARY_VIEW 时调薪不进表单模型（字段已隐藏），防全量 emit 回流明文。
+    if (!canSalary.value) delete m.newSalary;
+    return m;
+  }
   m.userName = empOf(doc.userId)?.name ?? '—';
   m.newLevelId = hdb.levels.find(l => l.id === doc.newLevelId)?.name ?? '—';
+  // R49：只读调薪无 SALARY_VIEW 以「授权可见」占位，不泄露量级。
+  m.newSalary = canSalary.value ? doc.newSalary : '授权可见';
   return m;
 });
 

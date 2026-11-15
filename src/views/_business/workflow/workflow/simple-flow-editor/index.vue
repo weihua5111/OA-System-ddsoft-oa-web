@@ -693,7 +693,7 @@ onMounted(() => {
   /* 贴边时去掉左右框线与圆角，避免圆角处透出底色像没贴实 */
   padding: 8px 16px;
   border-bottom: 1px solid #e8ebef;
-  background: #ffffff;
+  background: var(--surface-bg-color);
 }
 
 .sf-file-input {
@@ -710,13 +710,13 @@ onMounted(() => {
 .sf-title {
   font-size: 14px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
   white-space: nowrap;
 }
 
 .sf-name {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -738,7 +738,7 @@ onMounted(() => {
   border: 1px solid #dfe3e8;
   border-radius: 10px;
   font-size: 11px;
-  color: #64748b;
+  color: var(--text-3);
   cursor: help;
 }
 
@@ -774,7 +774,7 @@ onMounted(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
+  background: var(--surface-bg-color);
   overflow: hidden;
 }
 
@@ -785,7 +785,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   font-size: 13px;
 }
 

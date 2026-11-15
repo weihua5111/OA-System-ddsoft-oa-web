@@ -7,19 +7,22 @@
 import { computed, h, onMounted, ref, watch } from 'vue';
 import type { VNodeChild } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NTag, NTooltip } from 'naive-ui';
+import { NButton, NTag, NTooltip, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { LampKey, OpsTraceRow, QualityLamp } from '@/types/api/indicator';
 import ImLamp from '../ImLamp.vue';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { LAMP_META } from '../../constants';
+import { errText } from '../../utils';
 
 const store = useIndicatorStore();
 const router = useRouter();
 
 const loading = ref(false);
 const list = ref<OpsTraceRow[]>([]);
+
+const message = useMessage();
 
 const pending = computed(() => list.value.filter(t => t.status === '待补溯').length);
 
@@ -80,6 +83,8 @@ async function load() {
   loading.value = true;
   try {
     list.value = await DS.get('opsTrace');
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
   }

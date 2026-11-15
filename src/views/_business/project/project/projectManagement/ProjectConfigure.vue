@@ -300,7 +300,7 @@ onMounted(() => {
 }
 
 .section-desc {
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
   margin-bottom: 16px;
 }
@@ -324,7 +324,7 @@ onMounted(() => {
 }
 
 .user-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .user-info {
@@ -336,7 +336,7 @@ onMounted(() => {
 .user-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .empty-tip {
@@ -344,7 +344,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   height: 80px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   background: var(--hover-bg-color);
   border-radius: 8px;
@@ -354,7 +354,7 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px dashed #e8e8e8;
+  border-top: 1px dashed var(--line-color);
 }
 
 .config-tips {
@@ -367,18 +367,18 @@ onMounted(() => {
   padding: 12px 16px;
   background: #f9f9f9;
   border-radius: 8px;
-  border-left: 3px solid #1890ff;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .tip-title {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .tip-content {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
@@ -392,6 +392,6 @@ onMounted(() => {
 
 :deep(.n-card__footer) {
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

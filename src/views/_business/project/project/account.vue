@@ -273,25 +273,25 @@ onMounted(() => {
 .profile-name {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .profile-dept {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
 .profile-join {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .form-actions {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   display: flex;
   justify-content: flex-end;
 }
@@ -328,7 +328,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 16px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .security-text {
@@ -340,12 +340,12 @@ onMounted(() => {
 .security-title {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .security-desc {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-card) {
@@ -355,11 +355,11 @@ onMounted(() => {
 :deep(.n-statistic .n-statistic-value) {
   font-size: 28px;
   font-weight: 600;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 :deep(.n-statistic .n-statistic-label) {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

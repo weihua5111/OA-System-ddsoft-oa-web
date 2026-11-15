@@ -292,8 +292,8 @@ watch(
   }
 
   &.target-box {
-    background-color: #e6f7ff;
-    border-color: #1890ff;
+    background-color: rgb(var(--primary-color) / 0.06);
+    border-color: rgb(var(--primary-color));
   }
 }
 

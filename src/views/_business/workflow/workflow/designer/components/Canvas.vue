@@ -550,7 +550,7 @@ defineExpose({
   min-width: 50px;
   text-align: center;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -571,14 +571,14 @@ defineExpose({
 .bpmn-canvas__mini-map-title {
   padding: 6px 10px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
   background: var(--surface-bg-color);
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .bpmn-canvas__mini-map-viewport {
   position: absolute;
-  border: 2px solid #1890ff;
+  border: 2px solid rgb(var(--primary-color));
   background: rgba(24, 144, 255, 0.1);
   pointer-events: none;
   transition:
@@ -689,7 +689,7 @@ defineExpose({
 /* 自定义 Palette 样式 */
 .djs-palette {
   background: rgb(var(--container-bg-color)) !important;
-  border: 1px solid #e8e8e8 !important;
+  border: 1px solid var(--line-color) !important;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08) !important;
   border-radius: 8px !important;
 }
@@ -705,7 +705,7 @@ defineExpose({
 /* 自定义 ContextPad 样式 */
 .djs-context-pad {
   background: rgb(var(--container-bg-color)) !important;
-  border: 1px solid #e8e8e8 !important;
+  border: 1px solid var(--line-color) !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
   border-radius: 8px !important;
   padding: 4px !important;
@@ -722,13 +722,13 @@ defineExpose({
 
 /* 确保连接线可见 */
 .djs-connection {
-  stroke: #333333 !important;
+  stroke: var(--text-1) !important;
   stroke-width: 2px !important;
   fill: none !important;
 }
 
 .djs-connection .djs-visual > path {
-  stroke: #333333 !important;
+  stroke: var(--text-1) !important;
   stroke-width: 2px !important;
   fill: none !important;
 }
@@ -736,7 +736,7 @@ defineExpose({
 /* 确保箭头标记可见 */
 .djs-connection .djs-visual > path[marker-end],
 .djs-connection .djs-visual > path[marker-start] {
-  stroke: #333333 !important;
+  stroke: var(--text-1) !important;
 }
 
 /* SVG marker 定义 */
@@ -745,32 +745,32 @@ svg defs marker {
 }
 
 svg defs marker path {
-  fill: #333333 !important;
-  stroke: #333333 !important;
+  fill: var(--text-1) !important;
+  stroke: var(--text-1) !important;
 }
 
 /* 选中状态 */
 .djs-connection.selected .djs-visual > path {
-  stroke: #1890ff !important;
+  stroke: rgb(var(--primary-color)) !important;
   stroke-width: 3px !important;
 }
 
 .djs-connection.selected .djs-visual > path[marker-end] path,
 .djs-connection.selected .djs-visual > path[marker-start] path {
-  fill: #1890ff !important;
-  stroke: #1890ff !important;
+  fill: rgb(var(--primary-color)) !important;
+  stroke: rgb(var(--primary-color)) !important;
 }
 
 /* 悬停状态 */
 .djs-connection.hover .djs-visual > path {
-  stroke: #1890ff !important;
+  stroke: rgb(var(--primary-color)) !important;
   stroke-width: 3px !important;
 }
 
 /* 高亮显示 */
 .djs-element.highlighted .djs-visual {
   fill: rgba(24, 144, 255, 0.1) !important;
-  stroke: #1890ff !important;
+  stroke: rgb(var(--primary-color)) !important;
 }
 
 /* 所有 SVG 元素可见 */

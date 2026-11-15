@@ -827,7 +827,7 @@ onUnmounted(() => {
     'Segoe UI',
     Roboto,
     sans-serif;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .service-center::-webkit-scrollbar {
   width: 6px;
@@ -864,7 +864,7 @@ onUnmounted(() => {
     border-color 0.25s;
 }
 .sc-header.scrolled {
-  border-bottom-color: #eef0f4;
+  border-bottom-color: var(--line-color);
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
 }
 .sc-header-inner {
@@ -896,7 +896,7 @@ onUnmounted(() => {
 .sc-logo-text {
   font-size: 17px;
   font-weight: 700;
-  color: #111827;
+  color: var(--text-1);
   letter-spacing: 0.5px;
 }
 
@@ -912,7 +912,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border-radius: 8px;
   font-size: 14px;
-  color: #4b5563;
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.15s,
@@ -924,12 +924,12 @@ onUnmounted(() => {
   user-select: none;
 }
 .sc-nav-item:hover {
-  color: #2563eb;
-  background: #eff6ff;
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 .sc-nav-item.active {
-  color: #2563eb;
-  background: #eff6ff;
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
   font-weight: 600;
 }
 
@@ -947,9 +947,9 @@ onUnmounted(() => {
   width: 200px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   border-radius: 10px;
-  background: #f9fafb;
+  background: var(--fill-2);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -959,12 +959,12 @@ onUnmounted(() => {
     box-shadow 0.2s;
 }
 .sc-search:focus-within {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   background: rgb(var(--container-bg-color));
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 .sc-search-icon {
-  color: #9ca3af;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 .sc-search-input {
@@ -974,7 +974,7 @@ onUnmounted(() => {
   outline: none;
   background: transparent;
   font-size: 13px;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .sc-login-btn {
   display: flex;
@@ -1012,8 +1012,8 @@ onUnmounted(() => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #eff6ff;
-  color: #2563eb;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1021,7 +1021,7 @@ onUnmounted(() => {
 .sc-user-name {
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* ============================================================
@@ -1056,7 +1056,7 @@ onUnmounted(() => {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   background: rgba(37, 99, 235, 0.1);
   border: 1px solid rgba(37, 99, 235, 0.22);
   margin-bottom: 16px;
@@ -1065,13 +1065,13 @@ onUnmounted(() => {
   font-size: 34px;
   line-height: 1.3;
   font-weight: 800;
-  color: #111827;
+  color: var(--text-1);
   margin: 0 0 12px;
 }
 .sc-hero-sub {
   font-size: 14px;
   line-height: 1.8;
-  color: #6b7280;
+  color: var(--text-2);
   margin: 0 0 24px;
 }
 
@@ -1085,7 +1085,7 @@ onUnmounted(() => {
   padding: 0 8px 0 18px;
   border-radius: 14px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   transition:
     transform 0.2s,
@@ -1096,11 +1096,11 @@ onUnmounted(() => {
     box-shadow 0.2s;
 }
 .sc-hero-search:focus-within {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 10px 30px rgba(37, 99, 235, 0.18);
 }
 .sc-hero-search-icon {
-  color: #9ca3af;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 .sc-hero-search-input {
@@ -1109,7 +1109,7 @@ onUnmounted(() => {
   border: none;
   outline: none;
   font-size: 14px;
-  color: #1f2937;
+  color: var(--text-1);
   background: transparent;
 }
 .sc-hero-search-btn {
@@ -1152,10 +1152,10 @@ onUnmounted(() => {
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   border-radius: 10px;
   font-size: 13px;
-  color: #4b5563;
+  color: var(--text-2);
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   transition:
@@ -1167,9 +1167,9 @@ onUnmounted(() => {
     box-shadow 0.18s;
 }
 .sc-quick-btn:hover {
-  border-color: #2563eb;
-  color: #2563eb;
-  background: #eff6ff;
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 /* 大厅数据 */
@@ -1181,7 +1181,7 @@ onUnmounted(() => {
 }
 .sc-hero-stat {
   background: rgba(255, 255, 255, 0.75);
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 14px;
   padding: 14px 16px;
   display: flex;
@@ -1201,17 +1201,17 @@ onUnmounted(() => {
   transform: translateY(-2px);
 }
 .sc-hero-stat-icon {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 .sc-hero-stat-num {
   font-size: 24px;
   font-weight: 800;
-  color: #111827;
+  color: var(--text-1);
   line-height: 1.2;
 }
 .sc-hero-stat-label {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* Hero 右侧卡片 */
@@ -1222,7 +1222,7 @@ onUnmounted(() => {
 }
 .sc-hero-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 18px;
   padding: 20px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
@@ -1233,14 +1233,14 @@ onUnmounted(() => {
   gap: 8px;
   font-size: 14px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
   margin-bottom: 14px;
 }
 .sc-hero-card-more {
   margin-left: auto;
   font-size: 12px;
   font-weight: 500;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 .sc-hero-card-list {
@@ -1268,15 +1268,15 @@ onUnmounted(() => {
     box-shadow 0.15s;
 }
 .sc-hero-item:hover {
-  border-color: #2563eb;
-  background: #eff6ff;
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 .sc-hero-item-no {
   width: 24px;
   height: 24px;
   border-radius: 7px;
   background: #eef2ff;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   font-size: 11px;
   font-weight: 700;
   display: flex;
@@ -1289,7 +1289,7 @@ onUnmounted(() => {
   min-width: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .sc-hero-item-type {
   font-size: 11px;
@@ -1306,13 +1306,13 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #4b5563;
+  color: var(--text-2);
 }
 .sc-hero-date-body div svg {
   color: #059669;
 }
 .sc-hero-date-body b {
-  color: #111827;
+  color: var(--text-1);
   font-size: 15px;
 }
 
@@ -1349,12 +1349,12 @@ onUnmounted(() => {
 .sc-section-title {
   font-size: 22px;
   font-weight: 800;
-  color: #111827;
+  color: var(--text-1);
   margin: 0 0 6px;
 }
 .sc-section-sub {
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin: 0;
 }
 .sc-section-tip {
@@ -1362,8 +1362,8 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #9ca3af;
-  background: #f3f4f6;
+  color: var(--text-3);
+  background: var(--fill-3);
   border-radius: 999px;
   padding: 5px 12px;
   flex-shrink: 0;
@@ -1383,7 +1383,7 @@ onUnmounted(() => {
   width: 240px;
   flex-shrink: 0;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 16px;
   padding: 12px;
   display: flex;
@@ -1415,7 +1415,7 @@ onUnmounted(() => {
   background: #f6f8fd;
 }
 .sc-cat-item.active {
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
   box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18);
 }
 .sc-cat-icon {
@@ -1437,14 +1437,14 @@ onUnmounted(() => {
 .sc-cat-name {
   font-size: 14px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .sc-cat-item.active .sc-cat-name {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 .sc-cat-desc {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1460,7 +1460,7 @@ onUnmounted(() => {
 }
 .sc-block {
   background: #fafbfc;
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 16px;
   padding: 20px;
 }
@@ -1481,18 +1481,18 @@ onUnmounted(() => {
   gap: 6px;
   font-size: 16px;
   font-weight: 800;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0 0 4px;
 }
 .sc-block-sub {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin: 0;
 }
 .sc-block-tip {
   font-size: 12px;
-  color: #9ca3af;
-  background: #f3f4f6;
+  color: var(--text-3);
+  background: var(--fill-3);
   border-radius: 999px;
   padding: 4px 12px;
   flex-shrink: 0;
@@ -1506,7 +1506,7 @@ onUnmounted(() => {
 }
 .sc-wall-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 14px;
   padding: 16px;
   display: flex;
@@ -1520,7 +1520,7 @@ onUnmounted(() => {
     box-shadow 0.22s;
 }
 .sc-wall-card:hover {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.14);
   transform: translateY(-4px);
 }
@@ -1545,19 +1545,19 @@ onUnmounted(() => {
   font-size: 11px;
   font-weight: 700;
   color: #ef4444;
-  background: #fef2f2;
+  background: var(--danger-soft);
   border-radius: 999px;
   padding: 3px 9px;
 }
 .sc-wall-name {
   font-size: 15px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0 0 6px;
 }
 .sc-wall-desc {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   line-height: 1.6;
   margin: 0 0 12px;
   flex: 1;
@@ -1568,7 +1568,7 @@ onUnmounted(() => {
   gap: 6px;
   padding: 9px 11px;
   border-radius: 10px;
-  background: #f9fafb;
+  background: var(--fill-2);
   margin-bottom: 12px;
 }
 .sc-wall-meta span {
@@ -1576,10 +1576,10 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .sc-wall-meta span svg {
-  color: #9ca3af;
+  color: var(--text-3);
 }
 .sc-wall-foot {
   display: flex;
@@ -1594,7 +1594,7 @@ onUnmounted(() => {
 }
 .sc-tag-online {
   color: #dc2626;
-  background: #fef2f2;
+  background: var(--danger-soft);
 }
 .sc-tag-material {
   color: #d97706;
@@ -1616,7 +1616,7 @@ onUnmounted(() => {
   background: transparent;
   font-size: 13px;
   font-weight: 600;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   cursor: pointer;
   transition:
     transform 0.15s,
@@ -1633,7 +1633,7 @@ onUnmounted(() => {
 /* 4.2 全部事项清单表（源自 service-hall 表格式样） */
 .sc-list-table {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 14px;
   overflow: hidden;
 }
@@ -1647,11 +1647,11 @@ onUnmounted(() => {
 .sc-list-head {
   height: 48px;
   padding: 0 18px;
-  background: #f8fafc;
-  border-bottom: 1px solid #eef0f4;
+  background: var(--fill-2);
+  border-bottom: 1px solid var(--line-color);
   font-size: 12px;
   font-weight: 700;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .sc-list-row {
   padding: 16px 18px;
@@ -1666,7 +1666,7 @@ onUnmounted(() => {
 }
 .sc-list-col-no {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 .sc-row-no {
   font-family: monospace;
@@ -1682,12 +1682,12 @@ onUnmounted(() => {
 .sc-row-name b {
   font-size: 14px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .sc-row-name i {
   font-style: normal;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1695,7 +1695,7 @@ onUnmounted(() => {
 .sc-row-time,
 .sc-row-material {
   font-size: 13px;
-  color: #4b5563;
+  color: var(--text-2);
 }
 .sc-type-badge {
   display: inline-flex;
@@ -1703,10 +1703,10 @@ onUnmounted(() => {
   font-weight: 600;
   border-radius: 6px;
   padding: 3px 9px;
-  background: #f3f4f6;
+  background: var(--fill-3);
 }
 .sc-type-online {
-  background: #fef2f2;
+  background: var(--danger-soft);
 }
 .sc-type-material {
   background: #fffbeb;
@@ -1746,7 +1746,7 @@ onUnmounted(() => {
 /* 空结果 */
 .sc-empty {
   text-align: center;
-  color: #9ca3af;
+  color: var(--text-3);
   padding: 40px 0;
   font-size: 14px;
 }
@@ -1763,7 +1763,7 @@ onUnmounted(() => {
  * ============================================================ */
 .sc-footer {
   background: #111827;
-  color: #9ca3af;
+  color: var(--text-3);
   padding: 36px 0 28px;
 }
 .sc-footer-inner {
@@ -1788,7 +1788,7 @@ onUnmounted(() => {
   justify-content: center;
 }
 .sc-footer-links a {
-  color: #9ca3af;
+  color: var(--text-3);
   font-size: 13px;
   text-decoration: none;
   transition: color 0.15s;
@@ -1798,7 +1798,7 @@ onUnmounted(() => {
 }
 .sc-footer-copy {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 /* ============================================================
@@ -1813,7 +1813,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 50%;
   background: rgb(var(--container-bg-color));
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
   cursor: pointer;
   display: flex;
@@ -1829,7 +1829,7 @@ onUnmounted(() => {
     box-shadow 0.2s;
 }
 .sc-backtop:hover {
-  background: #2563eb;
+  background: rgb(var(--primary-color));
   color: #fff;
   transform: translateY(-2px);
 }

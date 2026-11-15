@@ -395,6 +395,6 @@ onUnmounted(() => {
 .optimize-tip {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px dashed #e8e8e8;
+  border-top: 1px dashed var(--line-color);
 }
 </style>

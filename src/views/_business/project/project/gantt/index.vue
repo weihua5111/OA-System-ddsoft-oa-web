@@ -321,18 +321,18 @@ onMounted(() => {
   justify-content: center;
   min-height: 300px;
   gap: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .gantt-content {
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   overflow: hidden;
 }
 
 .gantt-header {
   display: flex;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 
@@ -342,7 +342,7 @@ onMounted(() => {
   padding: 12px;
   font-weight: 600;
   font-size: 13px;
-  border-right: 1px solid #e8e8e8;
+  border-right: 1px solid var(--line-color);
 }
 
 .header-timeline {
@@ -357,8 +357,8 @@ onMounted(() => {
   padding: 12px 8px;
   text-align: center;
   font-size: 11px;
-  color: #666;
-  border-right: 1px solid #f0f0f0;
+  color: var(--text-2);
+  border-right: 1px solid var(--line-color);
 }
 
 .gantt-body {
@@ -372,7 +372,7 @@ onMounted(() => {
 
 .gantt-row {
   display: flex;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .gantt-row:last-child {
@@ -383,7 +383,7 @@ onMounted(() => {
   width: 200px;
   flex-shrink: 0;
   padding: 12px;
-  border-right: 1px solid #e8e8e8;
+  border-right: 1px solid var(--line-color);
   cursor: pointer;
   transition: background 0.2s;
 }
@@ -401,7 +401,7 @@ onMounted(() => {
 
 .task-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .task-progress {

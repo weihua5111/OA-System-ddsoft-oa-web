@@ -290,10 +290,10 @@ onMounted(() => {
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 2px solid #0088fe;
+  border-bottom: 2px solid rgb(var(--primary-color));
 }
 
 .section-icon {
@@ -339,7 +339,7 @@ onMounted(() => {
 
 .hot-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -353,7 +353,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -464,7 +464,7 @@ onMounted(() => {
 
 .news-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -475,12 +475,12 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
 .news-date {
-  color: #999;
+  color: var(--text-3);
 }
 
 .news-views {
@@ -493,7 +493,7 @@ onMounted(() => {
 .more-btn-container {
   text-align: center;
   padding-top: 12px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--line-color);
   margin-top: 8px;
 }
 </style>

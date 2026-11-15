@@ -241,16 +241,16 @@ onMounted(() => {
 }
 
 .test-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .test-name {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .test-message {
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
   margin-left: auto;
 }
@@ -284,19 +284,19 @@ onMounted(() => {
 }
 
 .test-item-box:hover {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   transform: translateY(-2px);
 }
 
 .item-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .action-buttons {
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 :deep(.n-card-header) {

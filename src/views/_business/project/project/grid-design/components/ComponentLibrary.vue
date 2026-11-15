@@ -394,7 +394,7 @@ function getCategoryColor(category: string): string {
   flex-direction: column;
   height: 100%;
   background: rgb(var(--container-bg-color));
-  border-right: 1px solid #e8e8e8;
+  border-right: 1px solid var(--line-color);
 }
 
 .library-header {
@@ -404,13 +404,13 @@ function getCategoryColor(category: string): string {
   padding: 12px 16px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
-  border-bottom: 1px solid #e8e8e8;
+  color: var(--text-1);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .library-search {
   padding: 12px;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .library-scroll {
@@ -449,7 +449,7 @@ function getCategoryColor(category: string): string {
 .category-name {
   font-weight: 600;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .component-grid {
@@ -478,8 +478,8 @@ function getCategoryColor(category: string): string {
 }
 
 .component-card:hover {
-  background: #f0f0f0;
-  border-color: #0088fe;
+  background: var(--fill-3);
+  border-color: rgb(var(--primary-color));
   transform: translateX(4px);
 }
 
@@ -508,7 +508,7 @@ function getCategoryColor(category: string): string {
 .component-name {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -516,7 +516,7 @@ function getCategoryColor(category: string): string {
 
 .component-desc {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -533,7 +533,7 @@ function getCategoryColor(category: string): string {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
   border-radius: 4px;
   opacity: 0;
@@ -551,9 +551,9 @@ function getCategoryColor(category: string): string {
 .library-tip {
   padding: 10px 12px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
-  border-top: 1px solid #e8e8e8;
+  border-top: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 

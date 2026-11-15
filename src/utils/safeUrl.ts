@@ -26,6 +26,28 @@ export function resolveSafeUrl(raw?: string | null): string {
 }
 
 /**
+ * iframe src 专用白名单（20261114 审计 M4）。
+ *
+ * 后端 `filePreview` 返回的 url 直接绑到 `<iframe :src>`，若配置被篡改或返回
+ * `javascript:` / `data:` / `vbscript:`，就会在 OA 源上执行脚本或钓鱼。
+ * 这里只允许 http(s) 绝对地址与站内相对路径；blob: 对 iframe 预览无意义，一并拒绝。
+ *
+ * 注意：预览服务（kkFileView）常部署在独立 https 域名，因此**不**做 origin 白名单，
+ * 域的合法性由后端预览配置鉴权 + CSP frame-src 共同约束。
+ */
+export function resolveSafeIframeUrl(raw?: string | null): string {
+  if (!raw) return '';
+  const text = String(raw).trim();
+  if (!text) return '';
+  try {
+    const parsed = new URL(text, window.location.href);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * 安全打开外链，返回是否成功打开。
  * 调用方可据返回值决定是否提示用户（被白名单拦截时静默失败会让人以为功能坏了）。
  */

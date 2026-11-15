@@ -291,7 +291,7 @@ const handleBack = () => {
 .page-header h2 {
   margin: 0;
   font-size: 20px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .form-card {
@@ -324,7 +324,7 @@ const handleBack = () => {
 
 .version-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .form-actions {

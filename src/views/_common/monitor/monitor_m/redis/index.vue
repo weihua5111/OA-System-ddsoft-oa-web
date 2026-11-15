@@ -13,7 +13,7 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + TSX + ECharts + xterm.js
  */
-import { onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import {
   NAlert,
   NButton,
@@ -87,10 +87,14 @@ import {
   fetchSetRedisString
 } from '@/service/api/monitor/redis';
 import { useEcharts } from '@/hooks/common/echarts';
+import { useAuth } from '@/hooks/business/auth';
 import RedisTerminal from '@/components/common/RedisTerminal.vue';
 
 const message = useMessage();
 const dialog = useDialog();
+const { hasAuth } = useAuth();
+// 20261114（审计 H4）：Web CLI 属命令执行级能力，无写权限不展示入口
+const canUseRedisCli = computed(() => hasAuth('monitor:redis:edit'));
 
 // ── 状态 ──
 const loading = ref(false);
@@ -1156,7 +1160,7 @@ onUnmounted(() => {
               </template>
               导入
             </NButton>
-            <NButton type="warning" @click="showTerminal = true">
+            <NButton v-if="canUseRedisCli" type="warning" @click="showTerminal = true">
               <template #icon>
                 <NIcon aria-hidden="true"><TerminalOutline /></NIcon>
               </template>

@@ -365,7 +365,7 @@ onMounted(() => {
 }
 
 .flow-card:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
@@ -384,7 +384,7 @@ onMounted(() => {
 }
 
 .info-icon {
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
   cursor: help;
 }
@@ -424,7 +424,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .pie-card {
@@ -462,13 +462,13 @@ onMounted(() => {
 .pie-total {
   font-size: 18px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1;
 }
 
 .pie-label {
   font-size: 10px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .pie-legend {
@@ -484,7 +484,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .legend-dot {

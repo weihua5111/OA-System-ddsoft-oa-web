@@ -795,7 +795,7 @@ function createBudgetSummary(pageData: any[]) {
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .page-title {
@@ -804,7 +804,7 @@ function createBudgetSummary(pageData: any[]) {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 汇总卡片 */
@@ -821,7 +821,7 @@ function createBudgetSummary(pageData: any[]) {
   padding: 18px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -853,7 +853,7 @@ function createBudgetSummary(pageData: any[]) {
 
 .summary-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 
@@ -887,7 +887,7 @@ function createBudgetSummary(pageData: any[]) {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 饼图 */
@@ -914,14 +914,14 @@ function createBudgetSummary(pageData: any[]) {
 
 .pie-center-label {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-bottom: 2px;
 }
 
 .pie-center-value {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .pie-legend {
@@ -948,11 +948,11 @@ function createBudgetSummary(pageData: any[]) {
 
 .legend-name {
   flex: 1;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .legend-value {
-  color: #1f2937;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -971,7 +971,7 @@ function createBudgetSummary(pageData: any[]) {
   gap: 16px;
   margin-bottom: 24px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .monitor-item {
@@ -980,7 +980,7 @@ function createBudgetSummary(pageData: any[]) {
 
 .monitor-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 
@@ -990,7 +990,7 @@ function createBudgetSummary(pageData: any[]) {
 }
 
 .monitor-value.primary {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .monitor-value.success {
@@ -1009,7 +1009,7 @@ function createBudgetSummary(pageData: any[]) {
 .bar-chart-title {
   font-size: 13px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
   margin-bottom: 16px;
 }
 
@@ -1028,7 +1028,7 @@ function createBudgetSummary(pageData: any[]) {
 .bar-label {
   width: 80px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   flex-shrink: 0;
   text-align: right;
 }
@@ -1047,7 +1047,7 @@ function createBudgetSummary(pageData: any[]) {
   top: 0;
   left: 0;
   height: 100%;
-  background: #e6f4ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-radius: 4px;
 }
 
@@ -1068,16 +1068,16 @@ function createBudgetSummary(pageData: any[]) {
 }
 
 .bar-used-text {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 500;
 }
 
 .bar-total-text {
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 .bar-rate {
-  color: #6b7280;
+  color: var(--text-2);
   margin-left: 4px;
 }
 

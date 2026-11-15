@@ -214,7 +214,7 @@ onMounted(() => {
 .process-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   margin-bottom: 8px;
 }
@@ -228,7 +228,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 12px;
 }
 

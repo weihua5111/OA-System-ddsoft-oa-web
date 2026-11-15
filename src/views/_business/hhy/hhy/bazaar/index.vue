@@ -499,7 +499,7 @@ onMounted(() => {
 
 .quick-entry-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .ranking-card,
@@ -540,7 +540,7 @@ onMounted(() => {
 .rank-num {
   font-size: 14px;
   font-weight: 600;
-  color: #999;
+  color: var(--text-3);
 }
 
 .ranking-info {
@@ -551,7 +551,7 @@ onMounted(() => {
 .ranking-name {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -559,7 +559,7 @@ onMounted(() => {
 
 .ranking-meta {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -595,7 +595,7 @@ onMounted(() => {
 .section-title {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .app-tabs-card {
@@ -604,7 +604,7 @@ onMounted(() => {
 
 .app-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
@@ -642,7 +642,7 @@ onMounted(() => {
 .app-card-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -650,12 +650,12 @@ onMounted(() => {
 
 .app-card-version {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .app-card-desc {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
   overflow: hidden;
   display: -webkit-box;
@@ -674,7 +674,7 @@ onMounted(() => {
 
 .app-card-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
   gap: 2px;

@@ -100,10 +100,27 @@ export default defineComponent({
       } else {
         let fn;
         try {
+          // 20261114（开源前安全审计 H4）：这里是**函数编辑器**，作者写的是语句体
+          // （if/for/局部变量），受限解释器只覆盖表达式子集，硬替换会让正常配置全部失效，
+          // 故保留 new Function —— 属「设计者在自己浏览器里写代码」，是设计器固有能力。
+          // 缓解：① 仅设计态可见（渲染态由 formCreateRuleSecurity 剥离 $FN: 函数字符串）；
+          // ② 设计器需表单设计权限；③ 已在 SECURITY.md 风险登记表登记与复核条件。
+          // 20261115（审计 H1）：生产 CSP 默认严格（script-src 'self'），此时 new Function
+          // 会被浏览器拒绝并抛 EvalError。这不是语法错误，必须给出可操作的提示，
+          // 否则设计者只会看到"配置错误"却不知道要联系管理员开开关。
           fn = new Function(`return function (${this.argStr}){\n${str}\n}`)();
         } catch (e) {
           console.error(e);
-          errorMessage(this.t('struct.errorMsg'));
+          const isCspBlocked =
+            e instanceof EvalError ||
+            /unsafe-eval|Content Security Policy|EvalError|code generation from strings/iu.test(
+              e instanceof Error ? e.message : String(e ?? '')
+            );
+          errorMessage(
+            isCspBlocked
+              ? '当前部署启用了严格 CSP，自定义函数已被浏览器禁用。如需使用该功能，请由管理员在构建时配置 VITE_CSP_UNSAFE_EVAL=Y 并登记风险接受；或改用受限表达式配置。'
+              : this.t('struct.errorMsg')
+          );
           return false;
         }
         if (this.body) {

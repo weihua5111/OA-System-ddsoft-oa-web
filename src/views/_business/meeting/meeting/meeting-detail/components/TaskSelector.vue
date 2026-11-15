@@ -365,11 +365,11 @@ watch(
 
   .task-name {
     font-weight: 500;
-    color: #333;
+    color: var(--text-1);
   }
 
   .task-project {
-    color: #666;
+    color: var(--text-2);
     font-size: 13px;
   }
 }

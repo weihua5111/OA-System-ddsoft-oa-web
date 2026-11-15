@@ -1469,10 +1469,10 @@ function handleLibraryCreate() {
   font-size: 11px;
 }
 .text-gray-400 {
-  color: #999;
+  color: var(--text-3);
 }
 .text-gray-500 {
-  color: #888;
+  color: var(--text-3);
 }
 .text-gray-600 {
   color: #555;
@@ -1555,12 +1555,12 @@ function handleLibraryCreate() {
 
 .icon-preview-box {
   flex-shrink: 0;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color);
 }
 
 .uploaded-preview {
   background: var(--hover-bg-color);
-  border-color: #e5e7eb;
+  border-color: var(--line-color);
 }
 
 /* 在线图标库 */
@@ -1605,7 +1605,7 @@ function handleLibraryCreate() {
 
 .icon-name {
   font-size: 11px;
-  color: #666;
+  color: var(--text-2);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1654,7 +1654,7 @@ function handleLibraryCreate() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 </style>

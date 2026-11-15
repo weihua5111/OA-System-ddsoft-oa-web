@@ -344,7 +344,7 @@ onMounted(async () => {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stats-grid {
@@ -388,8 +388,8 @@ onMounted(async () => {
 }
 
 .stat-card.pending-receipt .stat-icon {
-  background: #e6f7ff;
-  color: #0088fe;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .stat-card.expiring-soon .stat-icon {
@@ -405,12 +405,12 @@ onMounted(async () => {
 .stat-value {
   font-size: 20px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -446,18 +446,18 @@ onMounted(async () => {
 }
 
 .contract-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .contract-item.active {
-  border-color: #0088fe;
-  background: #f0f7ff;
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .contract-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -468,7 +468,7 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .contract-money {
@@ -497,7 +497,7 @@ onMounted(async () => {
 .info-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
@@ -505,7 +505,7 @@ onMounted(async () => {
   display: flex;
   gap: 16px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.n-card) {

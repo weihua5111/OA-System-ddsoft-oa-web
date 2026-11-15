@@ -324,7 +324,7 @@ emojiLog(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
   width: 6px;
 }
 .emoji-all::-webkit-scrollbar-thumb {
-  background: #e5e7eb;
+  background: var(--fill-3);
   border-radius: 3px;
 }
 .emoji-all::-webkit-scrollbar-thumb:hover {

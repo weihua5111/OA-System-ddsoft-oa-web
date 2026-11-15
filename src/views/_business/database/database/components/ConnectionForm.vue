@@ -437,7 +437,7 @@ defineExpose({
 }
 
 .text-gray-500 {
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .action-bar {

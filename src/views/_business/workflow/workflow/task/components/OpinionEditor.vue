@@ -327,7 +327,7 @@ defineExpose({
 <style scoped>
 .editor-wrapper {
   padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .toolbar {
@@ -339,7 +339,7 @@ defineExpose({
 
 .attachment-list {
   padding: 12px 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .attachment-item {
@@ -348,7 +348,7 @@ defineExpose({
   padding: 8px 12px;
   margin-bottom: 8px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 6px;
   cursor: pointer;
   transition:
@@ -361,12 +361,12 @@ defineExpose({
 }
 
 .attachment-item:hover {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
   background: #f0f9ff;
 }
 
 .attachment-icon {
-  color: #666;
+  color: var(--text-2);
   margin-right: 12px;
 }
 
@@ -377,7 +377,7 @@ defineExpose({
 
 .attachment-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -385,7 +385,7 @@ defineExpose({
 
 .attachment-size {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 </style>

@@ -528,19 +528,19 @@ watch(
 }
 
 .icon-item:hover {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .icon-item.selected {
-  background: #e6f7ff;
-  border: 2px solid #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  border: 2px solid rgb(var(--primary-color));
 }
 
 .icon-item .check-icon {
   position: absolute;
   right: 4px;
   bottom: 4px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 18px;
 }
 
@@ -555,7 +555,7 @@ watch(
   height: 24px;
   margin: 12px auto 0;
   cursor: pointer;
-  color: #999;
+  color: var(--text-3);
   transition: color 0.3s;
 }
 

@@ -301,6 +301,6 @@ watch(
 
 .version-name {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 </style>

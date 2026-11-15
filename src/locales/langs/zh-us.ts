@@ -603,8 +603,6 @@ const local: App.I18n.Schema = {
     project_panel_table: '首页模板列表',
     question: '问卷调查',
     question_question: '问卷管理',
-    questionnaire: '问卷',
-    questionnaire_questionnaire: '问卷管理',
     recruit: '招聘管理',
     recruit_recruit: '招聘管理',
     role: '角色管理',

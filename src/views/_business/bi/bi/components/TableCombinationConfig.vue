@@ -1275,7 +1275,7 @@ watch(
 
 .preview-node.column {
   padding-left: 32px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 12px;
 }
 </style>

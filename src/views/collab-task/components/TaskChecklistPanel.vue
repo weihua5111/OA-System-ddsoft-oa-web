@@ -211,7 +211,7 @@ async function saveRecord() {
     <div
       v-for="c in items"
       :key="c.id"
-      style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
+      style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)"
     >
       <NCheckbox :checked="c.done" :disabled="!can('task:update')" @update:checked="toggle(c)">
         <span :style="c.done ? 'color:#999;text-decoration:line-through' : ''">{{ c.title }}</span>

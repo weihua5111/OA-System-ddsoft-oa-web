@@ -254,7 +254,7 @@ onMounted(load);
   gap: 2px;
   margin-top: 8px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .rsv-provider__acts {

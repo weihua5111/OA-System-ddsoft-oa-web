@@ -269,6 +269,6 @@ function rowClassName(row: ContextMenuConfig) {
   justify-content: center;
 }
 :deep(.cm-row-highlight td) {
-  background: #f0f7ff !important;
+  background: rgb(var(--primary-color) / 0.06) !important;
 }
 </style>

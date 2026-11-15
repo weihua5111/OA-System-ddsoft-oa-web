@@ -33,14 +33,17 @@ import {
   reviewReport
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
+import { useAuth } from '@/hooks/business/auth';
 import type { Task, TaskReport } from '@/types/api/collab-task';
 import { REPORT_TYPE_LABEL } from '@/types/api/collab-task';
 import ReportFormModal from '@/views/collab-task/components/ReportFormModal.vue';
+import { TASK_PERMS } from '@/views/collab-task/perms';
 
 defineOptions({ name: 'CollabTaskCollabReport' });
 
 const store = useCollabTaskStore();
 const message = useMessage();
+const { hasAuth } = useAuth();
 const reports = ref<TaskReport[]>([]);
 const tasks = ref<Task[]>([]);
 
@@ -132,7 +135,11 @@ const columns = computed(() => [
     render: (r: TaskReport) =>
       h(
         NTag,
-        { size: 'small', bordered: false, type: r.finished === 1 ? 'success' : r.finished === 0 ? 'warning' : 'default' },
+        {
+          size: 'small',
+          bordered: false,
+          type: r.finished === 1 ? 'success' : r.finished === 0 ? 'warning' : 'default'
+        },
         { default: () => (r.finished === 1 ? '已完成' : r.finished === 0 ? `${r.finishProgress ?? 0}%` : '未表态') }
       )
   },
@@ -189,7 +196,9 @@ const columns = computed(() => [
             size="small"
             style="width: 220px"
           />
-          <NButton type="primary" size="small" secondary @click="openSubmit">提交汇报</NButton>
+          <NButton v-if="hasAuth(TASK_PERMS.report.code)" type="primary" size="small" secondary @click="openSubmit">
+            提交汇报
+          </NButton>
         </NSpace>
       </NSpace>
     </template>
@@ -202,7 +211,7 @@ const columns = computed(() => [
   <!-- 评价 -->
   <NModal v-model:show="showReview" preset="card" title="汇报评价与整改" style="width: 560px">
     <div v-if="current" style="margin-bottom: 12px">
-      <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">{{ REPORT_TYPE_LABEL[current.type] }}</NTag>
+      <NTag size="small" :bordered="false">{{ REPORT_TYPE_LABEL[current.type] }}</NTag>
       <NText strong style="margin-left: 8px">{{ current.submitterName }} · {{ current.title }}</NText>
       <NText depth="2" style="display: block; margin-top: 8px; white-space: pre-wrap">{{ current.content }}</NText>
     </div>

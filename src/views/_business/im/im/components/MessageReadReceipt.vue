@@ -148,7 +148,7 @@ defineExpose({
 }
 .empty,
 .loading {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 </style>

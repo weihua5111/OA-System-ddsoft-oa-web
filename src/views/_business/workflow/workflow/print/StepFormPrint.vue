@@ -529,7 +529,7 @@ defineExpose({
 .print-section {
   margin-bottom: 24px;
   padding-bottom: 24px;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .print-section:last-child {
@@ -546,7 +546,7 @@ defineExpose({
 .flow-title {
   font-size: 24px;
   font-weight: bold;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   margin-bottom: 16px;
 }
 
@@ -556,7 +556,7 @@ defineExpose({
   justify-content: center;
   align-items: center;
   gap: 16px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .meta-item {
@@ -566,11 +566,11 @@ defineExpose({
 }
 
 .meta-label {
-  color: #999;
+  color: var(--text-3);
 }
 
 .meta-value {
-  color: #333;
+  color: var(--text-1);
 }
 
 /* ==================== 区块标题样式 ==================== */
@@ -581,10 +581,10 @@ defineExpose({
 .section-title {
   font-size: 16px;
   font-weight: bold;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
   padding-bottom: 8px;
-  border-bottom: 2px solid #1890ff;
+  border-bottom: 2px solid rgb(var(--primary-color));
   display: inline-block;
 }
 
@@ -598,7 +598,7 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px dashed #e8e8e8;
+  border-bottom: 1px dashed var(--line-color);
 }
 
 .attachment-item:last-child {
@@ -606,7 +606,7 @@ defineExpose({
 }
 
 .attachment-link {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-decoration: none;
 }
 
@@ -615,7 +615,7 @@ defineExpose({
 }
 
 .attachment-meta {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -630,7 +630,7 @@ defineExpose({
   background: var(--hover-bg-color);
   border-radius: 8px;
   padding: 16px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
 }
 
 .opinion-header {
@@ -653,12 +653,12 @@ defineExpose({
 
 .user-name {
   font-weight: bold;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .user-dept {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .opinion-meta {
@@ -668,12 +668,12 @@ defineExpose({
 }
 
 .opinion-time {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
 .opinion-content {
-  color: #333;
+  color: var(--text-1);
   line-height: 1.6;
   padding: 12px;
   background: rgb(var(--container-bg-color));
@@ -689,12 +689,12 @@ defineExpose({
 }
 
 .attachment-label {
-  color: #999;
+  color: var(--text-3);
   font-weight: bold;
 }
 
 .opinion-attachment {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   margin-right: 8px;
 }
 

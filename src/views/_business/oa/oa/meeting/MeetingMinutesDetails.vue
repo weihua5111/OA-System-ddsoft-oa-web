@@ -479,12 +479,12 @@ watch(
 .section-title {
   font-size: 16px;
   font-weight: bold;
-  color: #333;
+  color: var(--text-1);
 }
 
 .subsection-title {
   font-weight: bold;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
@@ -498,7 +498,7 @@ watch(
 
 .minutes-content {
   padding: 16px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
 }
 

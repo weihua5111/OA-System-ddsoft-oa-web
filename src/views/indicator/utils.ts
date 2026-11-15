@@ -8,7 +8,8 @@
 
 /** 千分位 + 固定小数位；空值/非数显示 `--`，不用 0 冒充「没出数」 */
 export function fmtNum(value: number | null | undefined, digits = 2) {
-  if (value === null || value === undefined || Number.isNaN(value)) return '--';
+  // Infinity / -Infinity 同样不能显示成数字（目标值为 0 时完成率会变成 Infinity）
+  if (value === null || value === undefined || !Number.isFinite(value)) return '--';
   const [int, dec] = Number(value).toFixed(digits).split('.');
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return dec ? `${grouped}.${dec}` : grouped;
@@ -16,9 +17,20 @@ export function fmtNum(value: number | null | undefined, digits = 2) {
 
 /** 带符号百分比，用于同比/环比/偏差 */
 export function fmtSigned(value: number | null | undefined, digits = 2, suffix = '%') {
-  if (value === null || value === undefined || Number.isNaN(value)) return '--';
+  if (value === null || value === undefined || !Number.isFinite(value)) return '--';
   const sign = value > 0 ? '+' : '';
   return `${sign}${fmtNum(value, digits)}${suffix}`;
+}
+
+/** 安全除法：分母为 0 / 非法时返回兜底值，杜绝 Infinity 流入界面 */
+export function safeDiv(numerator: number, denominator: number, fallback = 0) {
+  if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || !denominator) return fallback;
+  return numerator / denominator;
+}
+
+/** 错误文案统一出口 */
+export function errText(err: unknown) {
+  return err instanceof Error ? err.message : String(err);
 }
 
 export function fmtNow() {

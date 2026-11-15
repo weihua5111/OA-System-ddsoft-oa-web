@@ -248,13 +248,13 @@ const selectedRow = computed(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .sidebar-title {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .sidebar-scroll {
@@ -305,7 +305,7 @@ const selectedRow = computed(() => {
   justify-content: center;
   background: var(--surface-bg-color);
   border-radius: 4px;
-  color: #c0c4cc;
+  color: var(--text-4);
   font-size: 12px;
 }
 
@@ -321,7 +321,7 @@ const selectedRow = computed(() => {
 .item-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -329,7 +329,7 @@ const selectedRow = computed(() => {
 
 .item-meta {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .empty-list {
@@ -364,10 +364,10 @@ const selectedRow = computed(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .preview-area {
@@ -382,7 +382,7 @@ const selectedRow = computed(() => {
 
 .info-section {
   padding: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 
@@ -398,12 +398,12 @@ const selectedRow = computed(() => {
 
 .info-item label {
   width: 100px;
-  color: #909399;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
 .info-item span {
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -25,6 +25,8 @@ const dialog = useDialog();
 
 const loading = ref(true);
 const list = ref<IndicatorRow[]>([]);
+const catalog = ref<IndicatorRow[]>([]);
+const total = ref(0);
 const cat = ref('全部');
 const search = ref(store.keyword);
 const status = ref('');
@@ -50,32 +52,28 @@ const treeData = computed<TreeOption[]>(() =>
       h(
         'span',
         { class: 'im-dict__count' },
-        String(c === '全部' ? list.value.length : list.value.filter(i => i.domain === c).length)
+        String(c === '全部' ? catalog.value.length : catalog.value.filter(i => i.domain === c).length)
       )
   }))
 );
 
-const rows = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  return list.value.filter(i => {
-    if (cat.value !== '全部' && i.domain !== cat.value) return false;
-    if (status.value && i.status !== status.value) return false;
-    if (q && !`${i.name} ${i.code} ${i.dept}`.toLowerCase().includes(q)) return false;
-    return true;
-  });
-});
+/* 20261115：表格走服务端分页，catalog 只用于分类树计数与全量下拉 */
+const rows = computed(() => list.value);
 
 const pagination = computed(() => ({
   page: page.value,
   pageSize: pageSize.value,
+  itemCount: total.value,
   showSizePicker: true,
   pageSizes: [15, 30, 50],
   onUpdatePage: (p: number) => {
     page.value = p;
+    load();
   },
   onUpdatePageSize: (s: number) => {
     pageSize.value = s;
     page.value = 1;
+    load();
   }
 }));
 
@@ -308,8 +306,21 @@ function setFormShow(value: boolean) {
 async function load() {
   loading.value = true;
   try {
-    const res = await DS.get('indicators');
+    const [res, all] = await Promise.all([
+      DS.get('indicators', {
+        domain: cat.value === '全部' ? '' : cat.value,
+        status: status.value,
+        q: search.value.trim(),
+        page: page.value,
+        pageSize: pageSize.value
+      }),
+      DS.get('indicators', { page: 1, pageSize: 200 })
+    ]);
     list.value = res.list;
+    total.value = res.total;
+    catalog.value = all.list;
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();
@@ -320,11 +331,12 @@ onMounted(load);
 watch(() => store.version, load);
 watch([cat, status, search], () => {
   page.value = 1;
+  load();
 });
 </script>
 
 <template>
-  <ImPage title="指标字典" :subtitle="`指标管理 · 共 ${list.length} 个指标 · 点击行查看详情`">
+  <ImPage title="指标字典" :subtitle="`指标管理 · 共 ${total} 个指标 · 点击行查看详情`">
     <div class="im-dict">
       <NCard size="small" :bordered="false" class="im-dict__tree">
         <p class="im-dict__tree-title">指标分类（按指标域）</p>
@@ -362,6 +374,7 @@ watch([cat, status, search], () => {
               :row-props="rowProps"
               :bordered="false"
               size="small"
+              remote
               :scroll-x="1420"
             >
               <template #empty>

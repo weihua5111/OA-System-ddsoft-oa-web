@@ -310,7 +310,7 @@ onMounted(() => {
 .panel-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   flex-shrink: 0;
 }
 
@@ -329,10 +329,10 @@ onMounted(() => {
   height: 36px;
   padding: 0 8px;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   font-size: 13px;
   font-weight: 500;
-  color: #666;
+  color: var(--text-2);
 }
 
 .header-icon {
@@ -367,7 +367,7 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   padding: 12px 0;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 :deep(.n-card) {

@@ -2120,7 +2120,7 @@ onMounted(() => {
 }
 .planning-item {
   padding: 16px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   margin-bottom: 16px;
   background-color: var(--hover-bg-color);

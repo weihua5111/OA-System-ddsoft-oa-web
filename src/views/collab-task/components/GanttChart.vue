@@ -23,14 +23,87 @@ import { TASK_STATUS_COLOR, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { isOverdue } from '@/views/collab-task/mock/store';
 
 const props = withDefaults(
-  defineProps<{ nodes: GanttNode[]; deps?: Dependency[]; projectId?: string; height?: string }>(),
-  { deps: () => [], height: '600px' }
+  defineProps<{
+    nodes: GanttNode[];
+    deps?: Dependency[];
+    projectId?: string;
+    height?: string;
+    /** P2-07：基线快照（taskId → 计划起止），渲染双条对比 */
+    baseline?: Record<string, { start?: string; end?: string }>;
+  }>(),
+  { deps: () => [], height: '600px', baseline: () => ({}) }
 );
 
-const emit = defineEmits<{ (e: 'select', id: string): void }>();
+const emit = defineEmits<{
+  (e: 'select', id: string): void;
+  /** P2-08：拖拽改期（天偏移已换算为日期） */
+  (e: 'reschedule', id: string, start: string | undefined, end: string | undefined): void;
+  /** P2-08：从任务条右侧圆点拖到另一任务条建立依赖 */
+  (e: 'create-dep', fromId: string, toId: string): void;
+}>();
 
+/* ===== P2-08 拖拽改期 / 拖拽建依赖 ===== */
 type Mode = 'day' | 'week' | 'month';
 const mode = ref<Mode>('week');
+/** 列宽（像素） */
+const colW = computed(() => (mode.value === 'day' ? 36 : mode.value === 'week' ? 90 : 120));
+
+const dragState = ref<{ id: string; startX: number; delta: number; mode: 'move' | 'dep' } | null>(null);
+/** 拖拽结束时间戳：pointerup 后浏览器仍派发 click，300ms 内忽略以免误触详情（审计 B2） */
+let lastDragEnd = 0;
+
+function onBarClick(r: Row) {
+  if (Date.now() - lastDragEnd < 300) return;
+  emit('select', r.id);
+}
+
+function shiftDate(d: string | undefined, days: number): string | undefined {
+  if (!d) return d;
+  const dt = new Date(d);
+  dt.setDate(dt.getDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
+function onBarPointerDown(e: PointerEvent, r: Row) {
+  if (e.button !== 0) return;
+  dragState.value = { id: r.id, startX: e.clientX, delta: 0, mode: 'move' };
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+}
+
+function onBarPointerMove(e: PointerEvent) {
+  if (!dragState.value || dragState.value.mode !== 'move') return;
+  dragState.value.delta = Math.round((e.clientX - dragState.value.startX) / colW.value);
+}
+
+function onBarPointerUp(r: Row) {
+  const st = dragState.value;
+  dragState.value = null;
+  if (!st || st.mode !== 'move' || st.delta === 0) return;
+  lastDragEnd = Date.now();
+  emit('reschedule', r.id, shiftDate(r.planStart, st.delta), shiftDate(r.planEnd, st.delta));
+}
+
+function onDepHandleDown(e: PointerEvent, r: Row) {
+  e.stopPropagation();
+  dragState.value = { id: r.id, startX: e.clientX, delta: 0, mode: 'dep' };
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+}
+
+function onDepHandleUp(e: PointerEvent, r: Row) {
+  const st = dragState.value;
+  dragState.value = null;
+  if (!st || st.mode !== 'dep') return;
+  const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-task-id]');
+  const toId = target?.getAttribute('data-task-id');
+  if (toId && toId !== r.id) emit('create-dep', toId, r.id);
+}
+
+function barDragStyle(r: Row): Record<string, string> {
+  if (dragState.value?.id === r.id && dragState.value.mode === 'move' && dragState.value.delta !== 0) {
+    return { transform: `translateX(${dragState.value.delta * colW.value}px)`, zIndex: '5' };
+  }
+  return {};
+}
 
 const ROW_H = 36;
 const HEADER_H = 30;
@@ -164,9 +237,6 @@ const cols = computed<Col[]>(() => {
   return list;
 });
 
-/** 列宽（像素） */
-const colW = computed(() => (mode.value === 'day' ? 36 : mode.value === 'week' ? 90 : 120));
-
 const axisWidth = computed(() => cols.value.length * colW.value);
 
 /** 时刻 → X 坐标 */
@@ -254,20 +324,20 @@ function depPath(d: Dependency): string | null {
     <div
       v-else
       ref="scrollRef"
-      :style="{ overflow: 'auto', border: '1px solid #ececec', borderRadius: '6px', height: props.height }"
+      :style="{ overflow: 'auto', border: '1px solid var(--line-color, #ececec)', borderRadius: '6px', height: props.height }"
       @scroll="onScroll"
     >
       <!-- 内层行布局：总高度由 rows 撑起，保证滚动条真实等于任务总量 -->
       <div :style="{ display: 'flex', height: totalHeight + 'px', width: LEFT_W + axisWidth + 'px' }">
         <!-- 左侧任务列表（上/下占位 + 可视行） -->
-        <div :style="{ width: LEFT_W + 'px', minWidth: LEFT_W + 'px', borderRight: '1px solid #ececec' }">
+        <div :style="{ width: LEFT_W + 'px', minWidth: LEFT_W + 'px', borderRight: '1px solid var(--line-color, #ececec)' }">
           <div
             :style="{
               height: HEADER_H + 'px',
               lineHeight: HEADER_H + 'px',
               paddingLeft: '12px',
               fontWeight: 600,
-              borderBottom: '1px solid #ececec'
+              borderBottom: '1px solid var(--line-color, #ececec)'
             }"
           >
             任务
@@ -285,7 +355,7 @@ function depPath(d: Dependency): string | null {
             }"
             role="button"
             tabindex="0"
-            @click="emit('select', r.id)"
+            @click="onBarClick(r)"
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
@@ -306,7 +376,7 @@ function depPath(d: Dependency): string | null {
               height: HEADER_H + 'px',
               display: 'flex',
               width: axisWidth + 'px',
-              borderBottom: '1px solid #ececec'
+              borderBottom: '1px solid var(--line-color, #ececec)'
             }"
           >
             <div
@@ -315,7 +385,7 @@ function depPath(d: Dependency): string | null {
               :style="{
                 width: colW + 'px',
                 minWidth: colW + 'px',
-                borderLeft: i ? '1px solid #f0f0f0' : 'none',
+                borderLeft: i ? '1px solid var(--line-color, #f0f0f0)' : 'none',
                 fontSize: 11,
                 lineHeight: HEADER_H + 'px',
                 textAlign: 'center'
@@ -334,41 +404,85 @@ function depPath(d: Dependency): string | null {
               top: HEADER_H + 'px',
               width: '1px',
               height: rows.length * ROW_H + 'px',
-              background: '#f7f7f7'
+              background: 'var(--line-color, #f7f7f7)'
             }"
           />
           <!-- 任务条（仅可视窗口） -->
           <template v-for="{ r, i } in renderRows" :key="'b' + r.id">
+            <!-- P2-07 基线条（主条下方灰条，偏差一眼可见） -->
             <div
+              v-if="baseline[r.id] && (baseline[r.id].start || baseline[r.id].end)"
+              :style="{
+                position: 'absolute',
+                height: '5px',
+                borderRadius: '3px',
+                background: '#90939966',
+                left: xOf(baseline[r.id].start || baseline[r.id].end) + 'px',
+                width: Math.max(6, xOf(baseline[r.id].end || baseline[r.id].start) - xOf(baseline[r.id].start || baseline[r.id].end)) + 'px',
+                top: HEADER_H + i * ROW_H + ROW_H - 9 + 'px'
+              }"
+              :title="`基线：${baseline[r.id].start || '?'} ~ ${baseline[r.id].end || '?'}`"
+            />
+            <div
+              :data-task-id="r.id"
               :style="{
                 position: 'absolute',
                 height: ROW_H - 14 + 'px',
                 borderRadius: '4px',
-                overflow: 'hidden',
+                overflow: 'visible',
                 cursor: 'pointer',
                 ...barStyle(r),
+                ...barDragStyle(r),
                 top: HEADER_H + i * ROW_H + 4 + 'px',
                 boxShadow: r.critical ? '0 0 0 2px #2080f033' : 'none',
-                opacity: r.hidden ? 0.35 : 1
+                opacity: r.hidden ? 0.7 : 1
               }"
-              :title="`${r.title} [${TASK_STATUS_LABEL[r.status]}] 进度${r.progress}% 浮动${r.totalFloat}天`"
+              :title="`${r.title} [${TASK_STATUS_LABEL[r.status]}] 进度${r.progress}% 浮动${r.totalFloat}天（拖拽改期，右侧圆点拖出建依赖）`"
               role="button"
               tabindex="0"
-              @click="emit('select', r.id)"
+              @click="onBarClick(r)"
               @keydown.enter.prevent="$event.currentTarget?.click()"
               @keydown.space.prevent="$event.currentTarget?.click()"
+              @pointerdown="onBarPointerDown($event, r)"
+              @pointermove="onBarPointerMove"
+              @pointerup="onBarPointerUp(r)"
             >
-              <div :style="{ height: '100%', ...progressStyle(r) }" />
-              <!-- 基线对比条（计划基线浅色 + 进度深色，§6.3.7②） -->
-              <div
+              <div :style="{ height: '100%', borderRadius: '4px', overflow: 'hidden', ...progressStyle(r) }" />
+              <!-- 已完成任务给一个明确勾标识：只靠降透明在复盘时难以辨认（20261115-chenweihua） -->
+              <span
+                v-if="r.status === 'DONE'"
                 :style="{
                   position: 'absolute',
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  height: '3px',
-                  background: r.critical ? '#2080f0' : '#90939955'
+                  right: '4px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  fontSize: '11px',
+                  lineHeight: 1,
+                  color: '#fff',
+                  textShadow: '0 0 2px rgba(0,0,0,0.55)'
                 }"
+              >
+                ✓
+              </span>
+              <!-- P2-08 依赖拖拽手柄 -->
+              <span
+                :style="{
+                  position: 'absolute',
+                  right: '-5px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: '10px',
+                  height: '10px',
+                  borderRadius: '50%',
+                  background: '#f0a020',
+                  border: '2px solid #fff',
+                  cursor: 'crosshair',
+                  zIndex: 6
+                }"
+                title="拖到另一任务条建立依赖"
+                @pointerdown="onDepHandleDown($event, r)"
+                @pointerup="onDepHandleUp($event, r)"
+                @click.stop
               />
             </div>
             <!-- 里程碑菱形 -->

@@ -847,7 +847,7 @@ watch(definitionId, () => {
 .page-toolbar {
   flex: 0 0 auto;
   height: 56px;
-  background: #fff;
+  background: var(--surface-bg-color);
   border-bottom: 1px solid #e5e5ea;
   padding: 0 16px;
   display: flex;
@@ -882,7 +882,7 @@ watch(definitionId, () => {
 .back-btn {
   padding: 4px 12px;
   border: 1px solid #d1d1d6;
-  background: #fff;
+  background: var(--surface-bg-color);
   border-radius: 6px;
   cursor: pointer;
   font-size: 13px;
@@ -920,7 +920,7 @@ watch(definitionId, () => {
 .data-state.is-saved {
   color: rgb(var(--primary-color, 22 93 255));
   border: 1px solid rgb(var(--primary-color, 22 93 255));
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 .data-state.is-default {
   color: #86868b;
@@ -937,7 +937,7 @@ watch(definitionId, () => {
 }
 /* 宽度铺满内容区（原 max-width: 900px 居中，两侧留白过多） */
 .config-wrap {
-  background: #fff;
+  background: var(--surface-bg-color);
   border-radius: 12px;
   border: 1px solid #e5e5ea;
   padding: 20px 24px;
@@ -1032,7 +1032,7 @@ watch(definitionId, () => {
   padding: 3px 8px;
   font-size: 12px;
   color: #86868b;
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 1px solid #e5e5ea;
   border-radius: 6px;
   cursor: pointer;
@@ -1090,7 +1090,7 @@ watch(definitionId, () => {
   justify-content: space-between;
   align-items: center;
   padding: 6px 12px;
-  background: #f7f8fa;
+  background: var(--fill-2);
   border-bottom: 1px solid #e5e5ea;
 }
 .step-index {
@@ -1110,7 +1110,7 @@ watch(definitionId, () => {
 .mini-btn {
   padding: 2px 8px;
   border: 1px solid #d1d1d6;
-  background: #fff;
+  background: var(--surface-bg-color);
   border-radius: 4px;
   font-size: 12px;
   cursor: pointer;
@@ -1198,7 +1198,7 @@ watch(definitionId, () => {
 .attach-btn {
   padding: 3px 8px;
   border: 1px solid #d1d1d6;
-  background: #fff;
+  background: var(--surface-bg-color);
   border-radius: 4px;
   font-size: 12px;
   cursor: pointer;

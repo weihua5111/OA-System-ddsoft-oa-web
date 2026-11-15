@@ -652,6 +652,18 @@ export const admissions: Admission[] = [
     score: 66
   },
   {
+    id: 'a8',
+    admissionNo: 'ADM20261105',
+    partnerId: 'p021',
+    partnerName: '中原失信贸易有限公司',
+    roleType: 'supplier',
+    source: 'portal',
+    status: 'submitted',
+    submitDate: dateOffset(-1),
+    // 20261115-chenweihua：异常样本——申请自报分高于评分卡总分，用于覆盖「准入门禁拦截」路径
+    score: 78
+  },
+  {
     id: 'a4',
     admissionNo: 'ADM20261095',
     partnerId: 'p001',

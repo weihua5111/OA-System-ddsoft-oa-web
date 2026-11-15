@@ -438,7 +438,7 @@ function getSeverityType(severity: string): 'success' | 'warning' | 'error' | 'i
 }
 
 .text-gray-500 {
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .font-medium {
@@ -486,13 +486,13 @@ function getSeverityType(severity: string): 'success' | 'warning' | 'error' | 'i
 .severity-label {
   min-width: 40px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .severity-bar {
   flex: 1;
   height: 16px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -519,6 +519,6 @@ function getSeverityType(severity: string): 'success' | 'warning' | 'error' | 'i
   min-width: 30px;
   text-align: right;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 </style>

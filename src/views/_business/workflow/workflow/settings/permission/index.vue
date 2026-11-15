@@ -723,14 +723,14 @@ watch(activeKey, newKey => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #666;
+  color: var(--text-2);
   font-size: 20px;
   z-index: 10;
   border-radius: 4px;
 }
 
 .modal-close-btn:hover {
-  color: #333;
+  color: var(--text-1);
   background: rgba(0, 0, 0, 0.06);
 }
 
@@ -788,8 +788,8 @@ watch(activeKey, newKey => {
   border-radius: 0 6px 6px 0 !important;
 }
 :deep(.n-tabs-tab--active) {
-  border-color: #1890ff !important;
-  color: #1890ff !important;
+  border-color: rgb(var(--primary-color)) !important;
+  color: rgb(var(--primary-color)) !important;
 }
 
 .authority-content {
@@ -824,7 +824,7 @@ watch(activeKey, newKey => {
   align-items: center;
   font-size: 14px;
   height: 36px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 400;
   border-bottom: 1px solid #ebebeb;
   background: #f6f6f6;

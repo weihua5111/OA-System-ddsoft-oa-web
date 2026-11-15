@@ -65,7 +65,7 @@ function handleClick() {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  color: #666;
+  color: var(--text-2);
   position: relative;
 }
 

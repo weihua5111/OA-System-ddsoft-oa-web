@@ -69,7 +69,9 @@ export const KEEP_BLANK_PATHS = new Set([
 /** 允许以 layout.blank 作为父级聚合路由（带 children）的前缀：整模块都是全屏编辑器 */
 // 20261115-chenweihua：/partner 从前缀名单里摘掉——该模块父路由已改用 view.partnerShell
 // 自带的常驻外壳（不再经 layout.blank），名单里留着等于给后续误用 blank 开后门。
-export const KEEP_BLANK_PREFIXES = ['/studio', '/design', '/form-create'];
+// 20261115-mavis：/procurement —— 对外采购门户独立站（匿名直达、hideInMenu、PqSiteShell 全屏外壳自管滚动），
+// 永远不会被菜单/标签栏打开，与 studio 整块全屏同口径，登记整前缀（路由块见 routes/index.ts 末尾采购门户段）。
+export const KEEP_BLANK_PREFIXES = ['/studio', '/design', '/form-create', '/procurement'];
 
 /** 参与扫描的路由文件：手工登记的 routes/**.ts + elegant 生成的 routes.ts */
 export function listRouteFiles(dir = ROUTE_DIR) {

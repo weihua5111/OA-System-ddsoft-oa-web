@@ -434,7 +434,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-actions {
@@ -458,7 +458,7 @@ onMounted(() => {
 .month-year {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .calendar-weekdays {
@@ -466,12 +466,12 @@ onMounted(() => {
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .weekday {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   font-weight: 500;
 }
 
@@ -501,7 +501,7 @@ onMounted(() => {
 }
 
 .calendar-day:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .calendar-day.other-month {
@@ -520,7 +520,7 @@ onMounted(() => {
 }
 
 .calendar-day.selected {
-  background: #e6f4ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .calendar-day.selected .day-number {
@@ -530,7 +530,7 @@ onMounted(() => {
 
 .day-number {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .day-dot {
@@ -556,7 +556,7 @@ onMounted(() => {
 
 .schedule-date {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -595,7 +595,7 @@ onMounted(() => {
 
 .schedule-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

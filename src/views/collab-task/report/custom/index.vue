@@ -159,7 +159,7 @@ function subscribe() {
           ]"
           style="width: 130px"
         />
-        <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">
+        <NTag size="small" :bordered="false">
           拖拽式配置（选择指标与图表类型即时生效）
         </NTag>
       </NSpace>

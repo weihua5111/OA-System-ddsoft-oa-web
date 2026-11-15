@@ -42,7 +42,12 @@ export function fetchGetAdminUserMenus(userId: CommonType.IdType) {
   });
 }
 
-/** 获取菜单列表 */
+/**
+ * 获取菜单列表（RuoYi 只读兼容端点，存活调用方：menu-admin MenuBadgeManager、代码生成 MenuTreeSelect）
+ *
+ * 20261116 去重：RuoYi 菜单管理写端点（新增/修改/删除/级联/复制）与 roleMenuTreeselect
+ * 前端零调用，已连同后端端点一并删除。
+ */
 export function fetchGetMenuList(params?: Api.System.MenuSearchParams, signal?: AbortSignal) {
   return request<Api.System.MenuList>({
     url: '/system/menu/list',
@@ -52,33 +57,7 @@ export function fetchGetMenuList(params?: Api.System.MenuSearchParams, signal?: 
   });
 }
 
-/** 新增菜单 */
-export function fetchCreateMenu(data: Api.System.MenuOperateParams) {
-  return request<boolean>({
-    url: '/system/menu',
-    method: 'post',
-    data
-  });
-}
-
-/** 修改菜单 */
-export function fetchUpdateMenu(data: Api.System.MenuOperateParams) {
-  return request<boolean>({
-    url: '/system/menu',
-    method: 'put',
-    data
-  });
-}
-
-/** 删除菜单 */
-export function fetchDeleteMenu(menuId: CommonType.IdType) {
-  return request<boolean>({
-    url: `/system/menu/${menuId}`,
-    method: 'delete'
-  });
-}
-
-/** 获取菜单树 */
+/** 获取菜单树（租户套餐抽屉 MenuTree 存活调用） */
 export function fetchGetMenuTreeSelect() {
   return request<Api.System.MenuList>({
     url: 'system/menu/treeselect',
@@ -86,40 +65,10 @@ export function fetchGetMenuTreeSelect() {
   });
 }
 
-/** 获取角色菜单权限 */
-export function fetchGetRoleMenuTreeSelect(roleId: CommonType.IdType) {
-  return request<Api.System.RoleMenuTreeSelect>({
-    url: `/system/menu/roleMenuTreeselect/${roleId}`,
-    method: 'get'
-  });
-}
-
-/** 获取租户套餐关联菜单 */
+/** 获取租户套餐关联菜单（租户套餐抽屉存活调用） */
 export function fetchGetTenantPackageMenuTreeSelect(packageId: CommonType.IdType) {
   return request<Api.System.TenantPackageMenuTreeSelect>({
     url: `/system/menu/tenantPackageMenuTreeselect/${packageId}`,
     method: 'get'
-  });
-}
-
-/** 级联删除菜单 */
-export function fetchCascadeDeleteMenu(menuIds: CommonType.IdType[]) {
-  return request<boolean>({
-    url: `/system/menu/cascade/${menuIds.join(',')}`,
-    method: 'delete'
-  });
-}
-
-/** 复制菜单请求参数 */
-export interface CopyMenuParams {
-  newName?: string;
-}
-
-/** 复制菜单 */
-export function fetchCopyMenu(menuId: CommonType.IdType, params?: CopyMenuParams) {
-  return request<Api.System.Menu>({
-    url: `/system/menu/copy/${menuId}`,
-    method: 'post',
-    data: params
   });
 }

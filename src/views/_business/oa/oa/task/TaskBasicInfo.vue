@@ -306,6 +306,6 @@ watch(
 .form-actions {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

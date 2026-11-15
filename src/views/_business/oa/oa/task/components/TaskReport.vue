@@ -424,7 +424,7 @@ onMounted(() => {
 .report-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .report-detail {
@@ -440,12 +440,12 @@ onMounted(() => {
 }
 
 .detail-label {
-  color: #999;
+  color: var(--text-3);
   min-width: 80px;
 }
 
 .detail-value {
-  color: #333;
+  color: var(--text-1);
 }
 
 .detail-content {
@@ -459,7 +459,7 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 6px;
   line-height: 1.6;
-  color: #333;
+  color: var(--text-1);
 }
 
 .detail-files {
@@ -475,7 +475,7 @@ onMounted(() => {
 }
 
 .file-item {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-decoration: none;
 }
 

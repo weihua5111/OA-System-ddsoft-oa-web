@@ -148,7 +148,7 @@ const handleExpertClick = (expert: Expert) => {
 .expert-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 2px;
 }
 
@@ -162,7 +162,7 @@ const handleExpertClick = (expert: Expert) => {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stat-item {

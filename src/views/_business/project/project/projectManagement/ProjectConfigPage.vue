@@ -256,14 +256,14 @@ onMounted(() => {
 .page-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
 .page-desc {
   margin: 6px 0 0;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .scope-alert {
@@ -290,13 +290,13 @@ onMounted(() => {
 
 .card-icon {
   font-size: 18px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .card-body {
@@ -312,7 +312,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 14px;
-  border: 1px solid #e6f0ff;
+  border: 1px solid rgb(var(--primary-color) / 0.06);
   border-radius: 6px;
   background: #f7fbff;
 }
@@ -323,12 +323,12 @@ onMounted(() => {
   gap: 8px;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .bound-item-tip {
   margin-top: 6px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

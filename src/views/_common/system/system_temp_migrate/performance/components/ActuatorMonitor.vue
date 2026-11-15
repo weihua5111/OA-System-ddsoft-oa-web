@@ -446,7 +446,7 @@ onUnmounted(() => {
 }
 
 .text-secondary {
-  color: #8c8c8c;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -457,7 +457,7 @@ onUnmounted(() => {
 }
 
 .config-label {
-  color: #8c8c8c;
+  color: var(--text-3);
   font-size: 14px;
 }
 

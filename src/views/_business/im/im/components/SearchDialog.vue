@@ -777,7 +777,7 @@ watch(searchType, () => {
 }
 
 .results-count strong {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 600;
 }
 

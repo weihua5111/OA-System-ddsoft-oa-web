@@ -249,7 +249,7 @@ onMounted(() => {
 .report-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -264,7 +264,7 @@ onMounted(() => {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stat-item {
@@ -275,7 +275,7 @@ onMounted(() => {
 
 .create-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .empty-wrapper {

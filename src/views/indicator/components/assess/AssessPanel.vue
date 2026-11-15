@@ -7,14 +7,14 @@
  *       契约里的 total 字段是「加权分」（未乘系数），不能当综合得分用。
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { NButton, NTooltip } from 'naive-ui';
+import { NButton, NTooltip, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { AssessRow } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { LAMP_META } from '../../constants';
 import { hbarOption } from '../../charts';
-import { fmtNum } from '../../utils';
+import { errText, fmtNum } from '../../utils';
 import ImChart from '../ImChart.vue';
 import ScoreModal from './ScoreModal.vue';
 
@@ -30,6 +30,8 @@ const loading = ref(false);
 const rows = ref<ScoredRow[]>([]);
 const showScore = ref(false);
 const scoreRow = ref<AssessRow | null>(null);
+
+const message = useMessage();
 
 const round = (v: number, digits: number) => Number(v.toFixed(digits));
 
@@ -138,6 +140,8 @@ async function load() {
       })
       .sort((x, y) => y.calc - x.calc)
       .map((a, i) => ({ ...a, rank: i + 1 }));
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();

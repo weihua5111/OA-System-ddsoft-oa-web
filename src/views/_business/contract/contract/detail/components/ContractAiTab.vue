@@ -1227,7 +1227,7 @@ onMounted(() => {
 }
 
 .welcome-hint {
-  color: #909399;
+  color: var(--text-3);
   font-size: 14px;
 }
 
@@ -1289,13 +1289,13 @@ onMounted(() => {
 
 .message-item.assistant .message-bubble {
   background: var(--surface-bg-color);
-  color: #303133;
+  color: var(--text-1);
   border-bottom-left-radius: 4px;
 }
 
 .message-time {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3);
   margin-top: 4px;
   padding: 0 8px;
 }
@@ -1408,7 +1408,7 @@ onMounted(() => {
 .suggestion-title {
   font-weight: 600;
   font-size: 13px;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .confidence-progress {
@@ -1418,7 +1418,7 @@ onMounted(() => {
 
 .suggestion-content {
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
   line-height: 1.5;
 }
 
@@ -1428,7 +1428,7 @@ onMounted(() => {
 
 /* 相似合同面板 */
 .similar-panel {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border: 1px solid #91d5ff;
   border-radius: 12px;
   padding: 16px;
@@ -1436,7 +1436,7 @@ onMounted(() => {
 }
 
 .similar-title {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .similar-list {
@@ -1474,12 +1474,12 @@ onMounted(() => {
 .similar-name {
   font-weight: 600;
   font-size: 13px;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .similar-no {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .similar-meta {
@@ -1503,7 +1503,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 12px 0;
-  color: #909399;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -1515,7 +1515,7 @@ onMounted(() => {
 /* 快捷问题栏 */
 .quick-bar {
   padding: 0 16px 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 
@@ -1523,7 +1523,7 @@ onMounted(() => {
 .input-area {
   padding: 16px;
   background: rgb(var(--container-bg-color));
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .input-container {
@@ -1551,7 +1551,7 @@ onMounted(() => {
 
 .input-hint {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3);
   text-align: center;
   margin-top: 8px;
 }

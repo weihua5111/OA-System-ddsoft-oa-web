@@ -576,7 +576,7 @@ const detailsRef = ref();
   margin: 0 0 16px 0;
   padding-left: 10px;
   font-size: 14px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .section-title.current {

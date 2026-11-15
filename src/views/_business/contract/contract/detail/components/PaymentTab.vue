@@ -944,8 +944,8 @@ const formatDiff = (diff: number) => {
 }
 
 .stat-icon.primary {
-  background: #e6f7ff;
-  color: #0088fe;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .stat-icon.success {
@@ -970,7 +970,7 @@ const formatDiff = (diff: number) => {
 
 .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
@@ -981,7 +981,7 @@ const formatDiff = (diff: number) => {
 }
 
 .stat-value.primary {
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-value.success {
@@ -1008,10 +1008,10 @@ const formatDiff = (diff: number) => {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
   padding-left: 8px;
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .comparison-list {
@@ -1036,7 +1036,7 @@ const formatDiff = (diff: number) => {
 .batch-label {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .comparison-amounts {
@@ -1054,13 +1054,13 @@ const formatDiff = (diff: number) => {
 
 .amount-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .amount-value {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .amount-value.success {

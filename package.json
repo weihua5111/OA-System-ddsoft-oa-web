@@ -4,14 +4,14 @@
   "version": "2.0.0",
   "packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be",
   "description": "DDSoft OA 前端管理后台 (Vue3 + Vite + Naive UI)",
-  "author": "陈伟华",
-  "license": "SEE LICENSE IN LICENSE",
-  "homepage": "https://github.com/llm52283/oa-pc",
+  "author": "广东思软信息科技有限公司",
+  "license": "LicenseRef-DDSoft-2.1",
+  "homepage": "https://github.com/<your-org>/oa-pc",
   "repository": {
-    "url": "https://github.com/llm52283/oa-pc.git"
+    "url": "https://github.com/<your-org>/oa-pc.git"
   },
   "bugs": {
-    "url": "https://github.com/llm52283/oa-pc/issues"
+    "url": "https://github.com/<your-org>/oa-pc/issues"
   },
   "keywords": [
     "vue-admin-template",
@@ -24,8 +24,8 @@
   "contributors": [
     {
       "name": "Elio",
-      "email": "18826425029@qq.com",
-      "url": "https://github.com/llm52283/oa-pc"
+      "email": "security@example.com",
+      "url": "https://github.com/<your-org>/oa-pc"
     }
   ],
   "directories": {
@@ -40,10 +40,11 @@
     "bench:studio": "vitest run src/views/studio/core/perf/studioBudget.spec.ts",
     "bench:studio-browser": "node tests/e2e/studio-perf-baseline.mjs",
     "bench:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts",
-    "build": "node scripts/check-named-exports.mjs && node scripts/check-blank-layout.mjs && node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod",
+    "build": "node scripts/check-named-exports.mjs && node scripts/check-blank-layout.mjs && node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod && node scripts/clean-dist.mjs",
     "build:with-mini": "node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod && node scripts/sync-mini-office.mjs",
     "build:with-oa": "node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod && node scripts/sync-oa-office.mjs",
     "sync:oa-office": "node scripts/sync-oa-office.mjs",
+    "sbom": "node scripts/gen-sbom.mjs",
     "build:dev": "vite build --mode dev",
     "build:preview": "node --max-old-space-size=16384 ./node_modules/vite/bin/vite.js build --mode prod --config vite.config.preview.mts",
     "build:release": "pnpm build && node scripts/sync-mini-office.mjs && pnpm build:preview && node scripts/sync-preview-dist.mjs",
@@ -59,6 +60,9 @@
     "check:perms-scan": "node scripts/scan-perms.mjs",
     "check:perms-sync": "node scripts/check-perms-sync.mjs --sql-dir=../oa-service/db",
     "check:perms-sync:staged": "node scripts/check-perms-sync.mjs --staged",
+    "check:secrets": "node scripts/check-secrets.mjs --all",
+    "check:sinks": "node scripts/check-dangerous-sinks.mjs",
+    "check:sinks:write": "node scripts/check-dangerous-sinks.mjs --write",
     "check:studio-browser-baseline": "node scripts/check-studio-perf-baseline.mjs",
     "check:studio-browser-baseline:write": "node scripts/check-studio-perf-baseline.mjs --write",
     "check:studio-docs": "vitest run src/views/studio/core/docCodeSync.spec.ts",
@@ -323,5 +327,5 @@
       "magicast>@babel/parser": "^7.29.14"
     }
   },
-  "website": "https://github.com/llm52283/oa-pc"
+  "website": "https://github.com/<your-org>/oa-pc"
 }

@@ -910,7 +910,7 @@ html.dark {
         }
 
         &.active {
-          background: #e6f7ff;
+          background: rgb(var(--primary-color) / 0.06);
           color: #0188fb;
         }
       }
@@ -953,7 +953,7 @@ html.dark {
         }
 
         &.selected {
-          background: #e6f7ff;
+          background: rgb(var(--primary-color) / 0.06);
           border-color: #0188fb;
           color: #0188fb;
         }

@@ -59,12 +59,12 @@ onMounted(() => {
   justify-content: center;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .chart-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 8px;
 }
 

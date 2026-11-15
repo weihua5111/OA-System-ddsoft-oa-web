@@ -455,7 +455,7 @@ watch(
 :deep(.rate-bar-bg) {
   flex: 1;
   height: 8px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 4px;
   overflow: hidden;
 }

@@ -13,7 +13,7 @@ import SceneDetailDrawer from './components/scene/SceneDetailDrawer.vue';
 import { DS } from './data/service';
 import { useIndicatorStore } from './store';
 import { DOMAINS, DOMAIN_COLOR } from './constants';
-import { fmtNum } from './utils';
+import { errText, fmtNum } from './utils';
 
 defineOptions({ name: 'IndicatorScene' });
 
@@ -53,6 +53,8 @@ async function load() {
   loading.value = true;
   try {
     scenes.value = await DS.get('scenes');
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
   }

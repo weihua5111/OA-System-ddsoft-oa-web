@@ -208,6 +208,6 @@ onMounted(() => {
   margin-top: 16px;
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 </style>

@@ -142,7 +142,7 @@ function getImageUrl(url: string) {
 
 .action-btn {
   background: rgba(255, 255, 255, 0.9);
-  color: #333;
+  color: var(--text-1);
   border: none;
 }
 
@@ -157,7 +157,7 @@ function getImageUrl(url: string) {
   align-items: center;
   justify-content: center;
   background: var(--surface-bg-color);
-  color: #909399;
+  color: var(--text-3);
   font-size: 14px;
   border-radius: 8px;
 }

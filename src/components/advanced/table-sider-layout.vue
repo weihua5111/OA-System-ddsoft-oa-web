@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   defaultExpanded: false,
   siderTitle: undefined,
-  siderWidth: 260
+  siderWidth: 260,
+  collapsed: undefined
 });
+
+const emit = defineEmits<{
+  /** 收起状态被 trigger bar 改变时同步给父级；父级主动改写 collapsed 时也会回灌内部状态 */
+  (e: 'update:collapsed', value: boolean): void;
+}>();
 
 defineOptions({
   name: 'TableSiderLayout'
@@ -16,6 +23,37 @@ interface Props {
   siderTitle?: string;
   /** 20261026-陈伟华：左侧栏宽度。默认 260 保持其它业务页原样，个别页面可传更窄的值 */
   siderWidth?: number;
+  /**
+   * 20261113-chenweihua：桌面分支左侧栏的收起状态，可选的「外部接管」入口。
+   *
+   * 为什么是可选（undefined 表示不接管）而不是普通的受控 prop：
+   * 本组件被十几个业务页共用，绝大多数页面只需要 NLayoutSider 自带 trigger bar
+   * 的收起/展开。如果把它做成强受控（:collapsed 恒由父级给值），这些页面不监听
+   * update:collapsed，trigger bar 点下去状态就被父级的固定值顶回来，等于把原有
+   * 交互改坏。所以这里以内部状态为准，只有父级显式传值时才双向同步。
+   *
+   * 用法：传 :collapsed 并监听 @update:collapsed，即可在页面其它位置（如文件管理
+   * 面包屑左侧的展开按钮）主动展开侧栏。
+   */
+  collapsed?: boolean;
+}
+
+/** 收起状态的真正来源：父级未传 collapsed 时完全由本组件自管，保持原有行为 */
+const siderCollapsed = ref(false);
+
+// 父级传值时才跟随父级（undefined = 不接管）；immediate 让首屏就能取到父级给的初值。
+// 本组件自身触发的变更会经由 emit 写回父级，再回流到这里，值已相同，不会形成循环。
+watch(
+  () => props.collapsed,
+  value => {
+    if (value !== undefined) siderCollapsed.value = value;
+  },
+  { immediate: true }
+);
+
+function handleCollapsedChange(value: boolean) {
+  siderCollapsed.value = value;
+  emit('update:collapsed', value);
 }
 
 const time = new Date().getTime();
@@ -59,8 +97,10 @@ const isCollapse = breakpoints.smaller('lg');
       collapse-mode="width"
       :collapsed-width="0"
       :width="siderWidth"
+      :collapsed="siderCollapsed"
       :native-scrollbar="false"
       show-trigger="bar"
+      @update:collapsed="handleCollapsedChange"
     >
       <NCard
         :bordered="false"

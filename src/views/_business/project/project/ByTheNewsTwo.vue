@@ -130,7 +130,7 @@ onMounted(() => {
 }
 
 .notice-indicator.unread {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
 }
 
 .notice-content {
@@ -146,17 +146,17 @@ onMounted(() => {
 .notice-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .notice-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .notice-text {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
 }
 

@@ -273,7 +273,7 @@ watch(
 
 .selected-count {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .task-item {
@@ -290,7 +290,7 @@ watch(
 }
 
 .task-item.selected {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .item-checkbox {
@@ -307,7 +307,7 @@ watch(
   align-items: center;
   gap: 8px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
@@ -325,7 +325,7 @@ watch(
 
 .item-status {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .item-check {

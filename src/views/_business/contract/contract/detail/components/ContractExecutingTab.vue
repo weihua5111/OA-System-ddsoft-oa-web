@@ -1521,7 +1521,7 @@ function formatDate(dateStr: string | undefined): string {
 
 .status-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .status-stats {
@@ -1537,13 +1537,13 @@ function formatDate(dateStr: string | undefined): string {
 
 .stat-item .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stat-item .stat-value {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .status-progress {
@@ -1556,12 +1556,12 @@ function formatDate(dateStr: string | undefined): string {
   justify-content: space-between;
   margin-bottom: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .progress-value {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .status-actions {
@@ -1601,7 +1601,7 @@ function formatDate(dateStr: string | undefined): string {
 
 .progress-text {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   width: 40px;
 }
 
@@ -1617,7 +1617,7 @@ function formatDate(dateStr: string | undefined): string {
   justify-content: center;
   gap: 12px;
   padding: 48px;
-  color: #999;
+  color: var(--text-3);
   background: var(--hover-bg-color);
   border-radius: 8px;
   border: 2px dashed #e0e0e0;

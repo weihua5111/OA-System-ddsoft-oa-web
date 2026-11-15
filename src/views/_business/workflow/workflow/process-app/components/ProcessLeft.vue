@@ -70,15 +70,15 @@ const tabKey = ref<number>(0);
   }
 
   :deep(.n-tabs-tab) {
-    color: #666;
+    color: var(--text-2);
   }
 
   :deep(.n-tabs-tab--active) {
-    color: #333;
+    color: var(--text-1);
   }
 
   :deep(.n-tabs-bar) {
-    background-color: #3186fb;
+    background-color: rgb(var(--primary-color));
   }
 
   :deep(.n-tab-pane:not(.n-tab-pane--active) ~ .n-tab-pane) {
@@ -87,7 +87,7 @@ const tabKey = ref<number>(0);
 }
 
 .card-title {
-  color: #333333;
+  color: var(--text-1);
   word-break: break-all;
   font-weight: 500;
   margin-bottom: 12px;
@@ -120,7 +120,7 @@ const tabKey = ref<number>(0);
   }
 
   :deep(strong) {
-    color: #333;
+    color: var(--text-1);
   }
 }
 
@@ -130,7 +130,7 @@ const tabKey = ref<number>(0);
 
 .file-label {
   font-size: 14px;
-  color: #333333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
@@ -138,7 +138,7 @@ const tabKey = ref<number>(0);
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #3186fb;
+  color: rgb(var(--primary-color));
   text-decoration: none;
   font-size: 14px;
 

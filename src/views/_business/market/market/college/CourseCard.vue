@@ -198,7 +198,7 @@ const formatRating = (rating?: number) => {
 
 .category-tag {
   background: rgba(255, 255, 255, 0.9);
-  color: #333;
+  color: var(--text-1);
 }
 
 .card-content {
@@ -209,7 +209,7 @@ const formatRating = (rating?: number) => {
   margin: 0 0 10px 0;
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -227,7 +227,7 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .duration {
@@ -235,7 +235,7 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .course-stats {
@@ -255,7 +255,7 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .price {

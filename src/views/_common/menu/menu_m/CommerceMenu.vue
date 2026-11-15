@@ -301,7 +301,7 @@ onMounted(() => {
 
     &.active {
       background: rgba(49, 134, 251, 0.1);
-      color: #3186fb;
+      color: rgb(var(--primary-color));
     }
 
     .menu-icon {
@@ -325,7 +325,7 @@ onMounted(() => {
 
       .menu-subtitle {
         font-size: 12px;
-        color: #999;
+        color: var(--text-3);
         margin-top: 4px;
       }
     }
@@ -367,7 +367,7 @@ onMounted(() => {
   .card-title {
     font-size: 16px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1);
   }
 }
 
@@ -392,7 +392,7 @@ onMounted(() => {
     .section-title {
       font-size: 14px;
       font-weight: 600;
-      color: #333;
+      color: var(--text-1);
     }
   }
 
@@ -406,11 +406,11 @@ onMounted(() => {
     .third-menu-item {
       cursor: pointer;
       font-size: 14px;
-      color: #999;
+      color: var(--text-3);
       white-space: nowrap;
 
       &:hover {
-        color: #3186fb;
+        color: rgb(var(--primary-color));
       }
     }
   }

@@ -115,37 +115,37 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   .hero-top { display:flex; align-items:center; gap:10px; padding:30px; position:relative; z-index:2; }
   .logo { width:32px; height:32px; object-fit:contain; }
   .logo-placeholder { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; background:var(--primary); color:#fff; font-weight:700; font-size:13px; border-radius:8px; }
-  .hero-title { font-size:20px; font-weight:400; color:#1f2937; margin:0; }
+  .hero-title { font-size:20px; font-weight:400; color:var(--text-1); margin:0; }
   .hero-illust { flex:1; display:flex; align-items:center; justify-content:center; padding:20px 40px; position:relative; z-index:2; }
   .illust-placeholder { width:100%; max-width:400px; }
   .illust-img { width:100%; max-width:400px; max-height:100%; object-fit:contain; }
   .hero-bottom { padding:0 40px 80px; text-align:center; position:relative; z-index:2; }
-  .hero-slogan { font-size:24px; font-weight:400; color:#1f2937; margin:0 0 8px; }
-  .hero-sub { font-size:14px; color:#6b7280; margin:0; }
+  .hero-slogan { font-size:24px; font-weight:400; color:var(--text-1); margin:0 0 8px; }
+  .hero-sub { font-size:14px; color:var(--text-2); margin:0; }
   .wave-decoration { position:absolute; bottom:0; left:0; right:0; height:120px; pointer-events:none; }
   .form-side { flex:1; display:flex; align-items:center; justify-content:center; background:rgb(var(--container-bg-color)); position:relative; }
   .form-container { width:100%; max-width:400px; padding:40px 32px; }
   .form-header { margin-bottom:28px; }
-  .form-title { font-size:32px; font-weight:600; color:#1f2937; margin:0 0 8px; }
+  .form-title { font-size:32px; font-weight:600; color:var(--text-1); margin:0 0 8px; }
   .form-subtitle { font-size:16px; color:#858585; margin:0; }
   .input { width:100%; height:40px; padding:0 12px; border:1px solid #d1d5db; border-radius:4px; font-size:14px; background:rgb(var(--container-bg-color)); outline:none; box-sizing:border-box; margin-bottom:16px; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .input:focus { border-color:var(--primary); box-shadow:0 0 0 2px rgba(14,66,210,0.1); }
   .form-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; font-size:14px; }
-  .remember { display:flex; align-items:center; gap:6px; color:#6b7280; cursor:pointer; }
+  .remember { display:flex; align-items:center; gap:6px; color:var(--text-2); cursor:pointer; }
   .checkbox { width:16px; height:16px; accent-color:var(--primary); cursor:pointer; }
   .forget-link { color:var(--primary); text-decoration:none; font-size:14px; }
   .submit-btn { width:100%; height:40px; background:var(--primary); color:#fff; border:none; border-radius:4px; font-size:16px; font-weight:400; cursor:pointer; transition:filter 0.2s; }
   .submit-btn:hover { filter:brightness(0.9); }
-  .register-row { text-align:center; margin-top:16px; font-size:14px; color:#6b7280; }
+  .register-row { text-align:center; margin-top:16px; font-size:14px; color:var(--text-2); }
   .register-link { color:var(--primary); text-decoration:none; margin-left:4px; }
   .third-party { margin-top:32px; }
-  .divider { text-align:center; position:relative; font-size:13px; color:#9ca3af; margin-bottom:16px; }
-  .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:#e5e7eb; }
+  .divider { text-align:center; position:relative; font-size:13px; color:var(--text-3); margin-bottom:16px; }
+  .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:var(--fill-3); }
   .divider::before { left:0; } .divider::after { right:0; }
   .third-icons { display:flex; justify-content:center; gap:16px; }
-  .third-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#6b7280; background:#f3f4f6; text-decoration:none; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
+  .third-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--text-2); background:var(--fill-3); text-decoration:none; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .third-icon:hover { color:var(--primary); background:color-mix(in srgb, var(--primary) 10%, transparent); }
-  .footer { position:absolute; bottom:24px; left:0; right:0; text-align:center; font-size:14px; color:#999; }
+  .footer { position:absolute; bottom:24px; left:0; right:0; text-align:center; font-size:14px; color:var(--text-3); }
   .footer-link { color:var(--primary); text-decoration:none; margin-left:4px; }
   .footer-sep { margin:0 6px; opacity:0.5; }
   .footer-link:hover { text-decoration:underline; }
@@ -312,7 +312,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 }
 .hero-side {
   width: 65%;
-  background: #f0f5ff;
+  background: rgb(var(--primary-color) / 0.06);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -346,7 +346,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .hero-title {
   font-size: 20px;
   font-weight: 400;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0;
 }
 .hero-illust {
@@ -377,12 +377,12 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .hero-slogan {
   font-size: 24px;
   font-weight: 400;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0 0 8px;
 }
 .hero-sub {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-2);
   margin: 0;
 }
 .wave-decoration {
@@ -412,7 +412,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .form-title {
   font-size: 32px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0 0 8px;
 }
 .form-subtitle {
@@ -454,7 +454,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #6b7280;
+  color: var(--text-2);
   cursor: pointer;
 }
 .checkbox {
@@ -487,7 +487,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   text-align: center;
   margin-top: 16px;
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .register-link {
   color: var(--primary, #0e42d2);
@@ -501,7 +501,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   text-align: center;
   position: relative;
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-bottom: 16px;
 }
 .divider::before,
@@ -511,7 +511,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   top: 50%;
   width: 35%;
   height: 1px;
-  background: #e5e7eb;
+  background: var(--fill-3);
 }
 .divider::before {
   left: 0;
@@ -531,8 +531,8 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b7280;
-  background: #f3f4f6;
+  color: var(--text-2);
+  background: var(--fill-3);
   text-decoration: none;
   transition:
     transform 0.2s,
@@ -553,7 +553,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   right: 0;
   text-align: center;
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 .footer-link {
   color: var(--primary, #0e42d2);

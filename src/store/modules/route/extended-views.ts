@@ -96,11 +96,83 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 20261114-chenweihua：渠道商务与生态域（价盘 / 授权 / 渠道订单 / 联合商机 / 伙伴自助门户）
   partner_pricebook: () => import('@/views/partner/pricebook.vue'),
   partner_authorization: () => import('@/views/partner/authorization.vue'),
+  // 20261115-chenweihua：X2 提货配额（渠道域，配额占用与释放）
+  partner_quota: () => import('@/views/partner/quota.vue'),
   partner_channel_orders: () => import('@/views/partner/channel-orders.vue'),
   partner_joint_opportunity: () => import('@/views/partner/joint-opportunity.vue'),
   partner_partner_portal: () => import('@/views/partner/partner-portal.vue'),
   // 20261114-chenweihua：服务赋能与风险合规域（工单知识库 / 培训认证 / 变更管理 / 审计整改 / 退出承接）
   partner_tickets: () => import('@/views/partner/tickets.vue'),
+  partner_training: () => import('@/views/partner/training.vue'),
+  partner_change: () => import('@/views/partner/change.vue'),
+  partner_audit: () => import('@/views/partner/audit.vue'),
+  partner_exit: () => import('@/views/partner/exit.vue'),
+  partner_samples: () => import('@/views/partner/samples.vue'),
+  // 20261115-chenweihua：分析与平台域（§12.2 D 域第 4 波）
+  partner_analytics: () => import('@/views/partner/analytics.vue'),
+  partner_approvals: () => import('@/views/partner/approvals.vue'),
+  partner_notifications: () => import('@/views/partner/notifications.vue'),
+  partner_integration: () => import('@/views/partner/integration.vue'),
+
+  // 20261115-mavis：采购网站门户（Procurement Portal）
+  // 内部招标作业台（挂 /partner 父路由下，页面文件在 views/partner/procurement/<page>/index.vue）
+  partner_procurement_dashboard: () => import('@/views/partner/procurement/dashboard/index.vue'),
+  partner_procurement_projects: () => import('@/views/partner/procurement/projects/index.vue'),
+  partner_procurement_project_detail: () => import('@/views/partner/procurement/project-detail/index.vue'),
+  partner_procurement_plan: () => import('@/views/partner/procurement/plan/index.vue'),
+  partner_procurement_notices: () => import('@/views/partner/procurement/notices/index.vue'),
+  partner_procurement_registrations: () => import('@/views/partner/procurement/registrations/index.vue'),
+  partner_procurement_deposits: () => import('@/views/partner/procurement/deposits/index.vue'),
+  partner_procurement_bids: () => import('@/views/partner/procurement/bids/index.vue'),
+  partner_procurement_openings: () => import('@/views/partner/procurement/openings/index.vue'),
+  partner_procurement_evaluations: () => import('@/views/partner/procurement/evaluations/index.vue'),
+  partner_procurement_awards: () => import('@/views/partner/procurement/awards/index.vue'),
+  partner_procurement_suppliers: () => import('@/views/partner/procurement/suppliers/index.vue'),
+  partner_procurement_experts: () => import('@/views/partner/procurement/experts/index.vue'),
+  partner_procurement_cockpit: () => import('@/views/partner/procurement/cockpit/index.vue'),
+  partner_procurement_audit: () => import('@/views/partner/procurement/audit/index.vue'),
+
+  // 20261115-mavis：对外采购网站（顶级 /procurement，页面文件在 views/partner/procurement/site/）
+  procurement_home: () => import('@/views/partner/procurement/site/home.vue'),
+  procurement_notices: () => import('@/views/partner/procurement/site/notices.vue'),
+  procurement_notice_detail: () => import('@/views/partner/procurement/site/notice-detail.vue'),
+  procurement_results: () => import('@/views/partner/procurement/site/results.vue'),
+  procurement_login: () => import('@/views/partner/procurement/site/login.vue'),
+  procurement_register: () => import('@/views/partner/procurement/site/register.vue'),
+  procurement_register_status: () => import('@/views/partner/procurement/site/register-status.vue'),
+  procurement_workbench: () => import('@/views/partner/procurement/site/workbench.vue'),
+  procurement_bid_center: () => import('@/views/partner/procurement/site/workbench-bid.vue'),
+  procurement_expert_center: () => import('@/views/partner/procurement/site/workbench-expert.vue'),
+  procurement_dealer_center: () => import('@/views/partner/procurement/site/workbench-dealer.vue'),
+  procurement_partner_center: () => import('@/views/partner/procurement/site/workbench-partner.vue'),
+  procurement_apply: () => import('@/views/partner/procurement/site/apply.vue'),
+  procurement_rules: () => import('@/views/partner/procurement/site/rules.vue'),
+  procurement_feedback: () => import('@/views/partner/procurement/site/feedback.vue'),
+  procurement_contact: () => import('@/views/partner/procurement/site/contact.vue'),
+  procurement_news: () => import('@/views/partner/procurement/site/news.vue'),
+  procurement_dashboard: () => import('@/views/partner/procurement/site/dashboard.vue'),
+
+  // 20261115-chenweihua：考试管理系统静态演示（决策 E1 临时演示层，后端落地后整组移除）。
+  // 外壳 exam-shell 挂 /exam 父路由常驻（与 partnerShell 同一手法），免登录放行见 guard/route.ts（仅 dev）。
+  examShell: () => import('@/views/exam/exam-shell.vue'),
+  exam_dashboard: () => import('@/views/exam/dashboard.vue'),
+  exam_questions: () => import('@/views/exam/questions.vue'),
+  exam_papers: () => import('@/views/exam/papers.vue'),
+  exam_exams: () => import('@/views/exam/exams.vue'),
+  exam_exam_detail: () => import('@/views/exam/exam-detail.vue'),
+  exam_candidates: () => import('@/views/exam/candidates.vue'),
+  exam_monitor: () => import('@/views/exam/monitor.vue'),
+  exam_grading: () => import('@/views/exam/grading.vue'),
+  exam_scores: () => import('@/views/exam/scores.vue'),
+  exam_analytics: () => import('@/views/exam/analytics.vue'),
+  exam_certificates: () => import('@/views/exam/certificates.vue'),
+  exam_settings: () => import('@/views/exam/settings.vue'),
+  exam_logs: () => import('@/views/exam/logs.vue'),
+  exam_my_exams: () => import('@/views/exam/my-exams.vue'),
+  exam_take_exam: () => import('@/views/exam/take-exam.vue'),
+  exam_exam_result: () => import('@/views/exam/exam-result.vue'),
+  exam_my_scores: () => import('@/views/exam/my-scores.vue'),
+  exam_my_certs: () => import('@/views/exam/my-certs.vue'),
 
   // 20260809-ChenWeihua-Fix: /system/role 404 修复
   // 角色管理 view key（system_role、system_role_auth_user、system_role_auth-user）
@@ -109,7 +181,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 在 getViewName() 抛 "View component not found"，整条路由被丢弃 → 404。
   system_role: () => import('@/views/_business/role/role/index.vue'),
   system_user_level: () => import('@/views/_business/role/user-level/index.vue'),
-  system_user: () => import('@/views/_business/user/index.vue'),
+  // 20261116-重复用户管理页(_business/user)下线，统一指向在用的 temp/migrate/user
+  system_user: () => import('@/views/_common/system/system_temp_migrate/user/index.vue'),
   system_role_auth_user: () => import('@/views/_business/role/role/index.vue'),
   'system_role_auth-user': () => import('@/views/_business/role/role/index.vue'),
   // 兼容驼峰命名（参考 personnelManagement_* 已有的处理方式）
@@ -281,13 +354,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   contract_plan_index: () => import('@/views/_business/contract/contract/plan/index.vue'),
 
   // === Other missing views ===
-  library: () => import('@/views/_business/library/library/index.vue'),
-  library_ListPage: () => import('@/views/_business/library/library/index.vue'),
-  library_SearchPage: () => import('@/views/_business/library/library/index.vue'),
-  library_detail: () => import('@/views/_business/library/library/index.vue'),
-  library_add: () => import('@/views/_business/library/library/index.vue'),
-  library_eBook_index: () => import('@/views/_business/library/library/eBook/index.vue'),
-  library_eBook_EBookReader: () => import('@/views/_business/library/library/eBook/index.vue'),
+  // 20261116-重复文库模块(_business/library)下线，文库统一走 /help-docs（filemanager 后端）
   wiki_index: () => import('@/views/_business/wiki/wiki/index.vue'),
   wiki_add: () => import('@/views/_business/wiki/wiki/index.vue'),
   wiki_detail: () => import('@/views/_business/wiki/wiki/index.vue'),
@@ -410,7 +477,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // ==========================================================================
 
   // --- system 模块（11 条） ---
-  system_menu: () => import('@/views/_common/system/system_temp_migrate/menu/index.vue'), // 102 菜单管理
+  // 20261116-重复菜单管理页(temp/migrate/menu)下线，统一指向在用的 /menu-admin/home
+  system_menu: () => import('@/views/_common/menu-admin/Home/index.vue'), // 102 菜单管理
   system_dept: () => import('@/views/_common/system/system_temp_migrate/dept/index.vue'), // 103 部门管理
   system_post: () => import('@/views/_common/system/system_temp_migrate/post/index.vue'), // 104 岗位管理
   system_dict: () => import('@/views/_common/system/system_temp_migrate/dict/index.vue'), // 105 字典管理
@@ -511,6 +579,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'collab-task_report_report': () => import('@/views/collab-task/report/report/index.vue'),
   'collab-task_report_detail-table': () => import('@/views/collab-task/report/detail-table/index.vue'),
   'collab-task_report_custom': () => import('@/views/collab-task/report/custom/index.vue'),
+  'collab-task_config': () => import('@/views/collab-task/config/index.vue'),
+  'collab-task_workload': () => import('@/views/collab-task/workload/index.vue'),
   'collab-task_report_detail': () => import('@/views/collab-task/report/detail/index.vue'),
   // 20261107-chenweihua：任务进度工作台（独立路由，数据只存浏览器本地，不依赖 collab-task 的接口与 mock）
   'collab-task_workbench': () => import('@/views/collab-task/workbench/index.vue'),
@@ -707,6 +777,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'indicator-assess': () => import('@/views/indicator/assess.vue'),
   'indicator-scene': () => import('@/views/indicator/scene.vue'),
   'indicator-ops': () => import('@/views/indicator/ops.vue'),
+  'indicator-lineage': () => import('@/views/indicator/lineage.vue'),
+  'indicator-subscribe': () => import('@/views/indicator/subscribe.vue'),
 
   // 20261115-chenweihua：人事 P0 演示视图登记（与 routes/index.ts 的 /hr 块对应）
   hr_core_org: () => import('@/views/hr/core/org.vue'),
@@ -723,26 +795,5 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   hr_core_talent: () => import('@/views/hr/core/talent.vue'),
   hr_core_blacklist: () => import('@/views/hr/core/blacklist.vue'),
   hr_core_change_log: () => import('@/views/hr/core/change-log.vue'),
-  hr_core_reminder: () => import('@/views/hr/core/reminder.vue'),
-  // 20261115-chenweihua：考试管理系统静态演示（决策 E1 临时演示层，后端落地后整组移除）。
-  // 外壳 exam-shell 挂 /exam 父路由常驻（与 partnerShell 同一手法），免登录放行见 guard/route.ts（仅 dev）。
-  examShell: () => import('@/views/exam/exam-shell.vue'),
-  exam_dashboard: () => import('@/views/exam/dashboard.vue'),
-  exam_questions: () => import('@/views/exam/questions.vue'),
-  exam_papers: () => import('@/views/exam/papers.vue'),
-  exam_exams: () => import('@/views/exam/exams.vue'),
-  exam_exam_detail: () => import('@/views/exam/exam-detail.vue'),
-  exam_candidates: () => import('@/views/exam/candidates.vue'),
-  exam_monitor: () => import('@/views/exam/monitor.vue'),
-  exam_grading: () => import('@/views/exam/grading.vue'),
-  exam_scores: () => import('@/views/exam/scores.vue'),
-  exam_analytics: () => import('@/views/exam/analytics.vue'),
-  exam_certificates: () => import('@/views/exam/certificates.vue'),
-  exam_settings: () => import('@/views/exam/settings.vue'),
-  exam_logs: () => import('@/views/exam/logs.vue'),
-  exam_my_exams: () => import('@/views/exam/my-exams.vue'),
-  exam_take_exam: () => import('@/views/exam/take-exam.vue'),
-  exam_exam_result: () => import('@/views/exam/exam-result.vue'),
-  exam_my_scores: () => import('@/views/exam/my-scores.vue'),
-  exam_my_certs: () => import('@/views/exam/my-certs.vue')
+  hr_core_reminder: () => import('@/views/hr/core/reminder.vue')
 };

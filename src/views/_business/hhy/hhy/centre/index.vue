@@ -341,7 +341,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   cursor: pointer;
   font-size: 14px;
   transition: color 0.3s;
@@ -349,7 +349,7 @@ onMounted(() => {
 }
 
 .look-more:hover {
-  color: #40a9ff;
+  color: rgb(var(--primary-color));
 }
 
 .module-card {
@@ -363,7 +363,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .app-card {
@@ -371,7 +371,7 @@ onMounted(() => {
   gap: 16px;
   padding: 16px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -427,7 +427,7 @@ onMounted(() => {
 .app-desc {
   font-size: 13px;
   line-height: 1.5;
-  color: #85888f;
+  color: var(--text-3);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

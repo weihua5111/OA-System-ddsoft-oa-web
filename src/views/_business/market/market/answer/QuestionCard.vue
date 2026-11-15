@@ -217,7 +217,7 @@ const getAvatarText = (name?: string) => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px;
   line-height: 1.5;
   overflow: hidden;
@@ -229,7 +229,7 @@ const getAvatarText = (name?: string) => {
 
 .card-summary {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   margin: 0 0 12px;
 }
@@ -243,7 +243,7 @@ const getAvatarText = (name?: string) => {
 
 .more-tags {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   line-height: 22px;
 }
 
@@ -261,7 +261,7 @@ const getAvatarText = (name?: string) => {
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .author-info {
@@ -272,7 +272,7 @@ const getAvatarText = (name?: string) => {
 
 .author-name {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .meta-info {
@@ -286,7 +286,7 @@ const getAvatarText = (name?: string) => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .meta-item.time {

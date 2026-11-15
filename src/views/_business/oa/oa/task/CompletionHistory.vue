@@ -370,8 +370,8 @@ onMounted(() => {
 }
 
 .stat-icon.total {
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .stat-icon.passed {
@@ -391,12 +391,12 @@ onMounted(() => {
 .stat-value {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .action-bar {

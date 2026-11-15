@@ -164,7 +164,7 @@ onMounted(() => {
 
 .preview-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
 }
 
@@ -197,8 +197,8 @@ onMounted(() => {
 }
 
 .preview-item.active {
-  border-color: #0088fe;
-  background: #f0f7ff;
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .preview-icon {
@@ -209,10 +209,10 @@ onMounted(() => {
 
 .preview-text {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .preview-item.active .preview-text {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 </style>

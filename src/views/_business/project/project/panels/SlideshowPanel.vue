@@ -282,7 +282,7 @@ onUnmounted(() => {
 }
 
 .more-btn:hover {
-  color: #333;
+  color: var(--text-1);
 }
 
 .carousel-container {
@@ -323,7 +323,7 @@ onUnmounted(() => {
   width: 100%;
   height: 150px;
   overflow: hidden;
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .card-image img {

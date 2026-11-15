@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
 .clock-display {
   font-size: 56px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 32px;
   font-family: 'Roboto Mono', monospace;
 }
@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
 }
 
 .checkin-btn.active {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 

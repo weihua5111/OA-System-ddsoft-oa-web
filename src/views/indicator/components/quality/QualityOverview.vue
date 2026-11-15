@@ -6,13 +6,13 @@
  * 约束：四性顺序固定 及时性→完整性→合理性→一致性，矩阵单元格取最差灯。
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { NButton, NTooltip } from 'naive-ui';
+import { NButton, NTooltip, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { LampKey, QualityLamp, QualitySummary } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { QUALITY_LAMP_COLOR, QUALITY_NATURES } from '../../constants';
-import { fmtNum } from '../../utils';
+import { errText, fmtNum } from '../../utils';
 import ImDonutLegend from '../ImDonutLegend.vue';
 import ImLamp from '../ImLamp.vue';
 
@@ -22,6 +22,8 @@ const store = useIndicatorStore();
 
 const loading = ref(false);
 const summary = ref<QualitySummary | null>(null);
+
+const message = useMessage();
 
 const LAMP_OF: Record<QualityLamp, LampKey> = { red: 'warn', yellow: 'watch', green: 'normal', gray: 'none' };
 const RANK: Record<QualityLamp, number> = { red: 3, yellow: 2, green: 1, gray: 0 };
@@ -133,6 +135,8 @@ async function load() {
   try {
     if (!store.orgs.length) await store.loadOrgs();
     summary.value = await DS.get('qualitySummary');
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();

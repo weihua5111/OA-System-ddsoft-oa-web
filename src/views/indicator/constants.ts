@@ -47,11 +47,30 @@ export const TREND_COLOR = {
   lastYear: '#C9CDD4',
   cum: '#007AFF',
   plan: '#2FA36B',
-  yoy: '#FF9500'
+  yoy: '#FF9500',
+  /** 预测值（虚线，弱化以免与实际值抢视觉） */
+  forecast: '#5C6B87'
 };
+
+/** 预测置信带填充色 */
+export const TREND_BAND = 'rgba(0, 122, 255, 0.10)';
 
 /** 图表分类色板 */
 export const CATEGORY_COLORS = ['#2F6BFF', '#1F7A6D', '#E0A030', '#B8418F', '#2FA36B', '#C8912A', '#D64545'];
+
+/** 血缘三类色：来源 / 衍生 / 消费（血缘图靠颜色区分关系类型，属数据语义色） */
+export const LINEAGE_COLOR: Record<string, string> = {
+  来源: '#2F6BFF',
+  衍生: '#E0A030',
+  消费: '#2FA36B'
+};
+
+/** 血缘影响面风险三级色 */
+export const RISK_COLOR: Record<string, string> = {
+  高: '#E5484D',
+  中: '#F5A623',
+  低: '#2FA36B'
+};
 
 export const QUALITY_NATURES = ['及时性', '完整性', '合理性', '一致性'];
 

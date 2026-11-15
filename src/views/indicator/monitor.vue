@@ -4,19 +4,21 @@
  * 依赖：data/service、lamp、components/*
  * 被依赖：路由 /indicator/monitor
  */
-import { computed, h, onMounted, ref, watch } from 'vue';
+import { computed, h, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { AlertResult, IndicatorRow, QualityRow } from '@/types/api/indicator';
+import ImFreshnessTag from '@/views/indicator/components/ImFreshnessTag.vue';
 import ImLamp from '@/views/indicator/components/ImLamp.vue';
+import ImState from '@/views/indicator/components/ImState.vue';
 import ImPage from '@/views/indicator/components/ImPage.vue';
 import ImYoy from '@/views/indicator/components/ImYoy.vue';
 import { DOMAINS } from './constants';
 import { DS } from './data/service';
 import { alertLampOf, qualityLampOf } from './lamp';
 import { useIndicatorStore } from './store';
-import { fmtNum } from './utils';
+import { errText, fmtNum } from './utils';
 
 defineOptions({ name: 'IndicatorMonitor' });
 
@@ -25,7 +27,9 @@ const router = useRouter();
 const store = useIndicatorStore();
 
 const loading = ref(true);
+const error = ref('');
 const list = ref<IndicatorRow[]>([]);
+const total = ref(0);
 const alerts = ref<AlertResult[]>([]);
 const quality = ref<QualityRow[]>([]);
 
@@ -35,6 +39,10 @@ const search = ref(route.query.q ? String(route.query.q) : store.keyword);
 const page = ref(1);
 const pageSize = ref(15);
 
+/** 取数序号与搜索防抖定时器 */
+let reqSeq = 0;
+let searchTimer: number | undefined;
+
 const tabs = [{ key: '全部', label: '全部' }, ...DOMAINS.map(d => ({ key: d, label: d }))];
 
 const statusOptions = [
@@ -43,27 +51,23 @@ const statusOptions = [
   { label: '停用', value: '停用' }
 ];
 
-const rows = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  return list.value.filter(i => {
-    if (domain.value !== '全部' && i.domain !== domain.value) return false;
-    if (status.value && i.status !== status.value) return false;
-    if (q && !`${i.name} ${i.code} ${i.dept}`.toLowerCase().includes(q)) return false;
-    return true;
-  });
-});
+/* 20261115：列表改为服务端分页，筛选与翻页不再全量取回 */
+const rows = computed(() => list.value);
 
 const pagination = computed(() => ({
   page: page.value,
   pageSize: pageSize.value,
+  itemCount: total.value,
   showSizePicker: true,
   pageSizes: [15, 30, 50],
   onUpdatePage: (p: number) => {
     page.value = p;
+    load();
   },
   onUpdatePageSize: (s: number) => {
     pageSize.value = s;
     page.value = 1;
+    load();
   }
 }));
 
@@ -113,6 +117,12 @@ const columns: DataTableColumns<IndicatorRow> = [
     render: row => h(ImLamp, { level: qualityLampOf(quality.value, row.id), showLabel: false })
   },
   { title: '数据来源', key: 'source', width: 110 },
+  {
+    title: '数据新鲜度',
+    key: 'freshness',
+    width: 140,
+    render: row => h(ImFreshnessTag, { updatedAt: row.dataUpdatedAt, cycle: row.cycle })
+  },
   { title: '管理部门', key: 'dept', width: 130 },
   {
     title: '状态',
@@ -154,26 +164,53 @@ function goDict() {
 
 async function load() {
   loading.value = true;
+  error.value = '';
+  // 请求序号：并发取数时只认最后一次，避免慢响应覆盖新结果（列表页高频筛选必踩）
+  reqSeq += 1;
+  const seq = reqSeq;
   try {
-    const [ind, al, qs] = await Promise.all([DS.get('indicators'), DS.get('alertResults'), DS.get('qualitySummary')]);
+    const [ind, al, qs] = await Promise.all([
+      DS.get('indicators', {
+        domain: domain.value === '全部' ? '' : domain.value,
+        status: status.value,
+        q: search.value.trim(),
+        page: page.value,
+        pageSize: pageSize.value
+      }),
+      DS.get('alertResults'),
+      DS.get('qualitySummary')
+    ]);
+    if (seq !== reqSeq) return;
     list.value = ind.list;
+    total.value = ind.total;
     alerts.value = al.list;
     quality.value = qs.matrix;
+  } catch (err) {
+    if (seq !== reqSeq) return;
+    error.value = errText(err);
   } finally {
-    loading.value = false;
-    store.touch();
+    if (seq === reqSeq) {
+      loading.value = false;
+      store.touch();
+    }
   }
 }
 
 onMounted(load);
 watch(() => store.version, load);
+// 搜索防抖：逐字触发接口会把后端打穿，250ms 内只发最后一次
 watch([domain, status, search], () => {
   page.value = 1;
+  if (searchTimer) window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(load, 250);
+});
+onUnmounted(() => {
+  if (searchTimer) window.clearTimeout(searchTimer);
 });
 </script>
 
 <template>
-  <ImPage title="指标监测" :subtitle="`指标全景 · 共 ${list.length} 个指标 · 点击行进入单指标页`">
+  <ImPage title="指标监测" :subtitle="`指标全景 · 共 ${total} 个指标 · 点击行进入单指标页`">
     <NCard size="small" :bordered="false">
       <div class="im-mon__filter">
         <NInput
@@ -192,21 +229,28 @@ watch([domain, status, search], () => {
     <NCard size="small" :bordered="false" class="im-mon__table-card">
       <NTabs :value="domain" type="line" animated @update:value="setDomain">
         <NTabPane v-for="t in tabs" :key="t.key" :name="t.key" :tab="t.label">
-          <NSpin :show="loading">
-            <NDataTable
-              :columns="columns"
-              :data="rows"
-              :pagination="pagination"
-              :row-props="rowProps"
-              :bordered="false"
-              size="small"
-              :scroll-x="1360"
-            >
-              <template #empty>
-                <NEmpty description="未找到匹配的指标" class="im-mon__empty" />
-              </template>
-            </NDataTable>
-          </NSpin>
+          <ImState v-if="loading" status="loading" :rows="6" />
+          <ImState
+            v-else-if="error"
+            status="error"
+            text="指标列表加载失败"
+            :hint="`${error}。可点击右上角「刷新」重试，或切换到演示数据继续查看。`"
+          />
+          <NDataTable
+            v-else
+            :columns="columns"
+            :data="rows"
+            :pagination="pagination"
+            :row-props="rowProps"
+            :bordered="false"
+            size="small"
+            remote
+            :scroll-x="1360"
+          >
+            <template #empty>
+              <ImState status="empty" text="没有匹配的指标" hint="可清空筛选条件重试，或到指标字典新建指标" />
+            </template>
+          </NDataTable>
         </NTabPane>
       </NTabs>
     </NCard>

@@ -5,18 +5,20 @@
  * 被依赖：../../ops.vue
  */
 import { h, onMounted, ref, watch } from 'vue';
-import { NProgress, NTag } from 'naive-ui';
+import { NProgress, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { OpsIngestRow } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { LAMP_META } from '../../constants';
-import { fmtNum } from '../../utils';
+import { errText, fmtNum } from '../../utils';
 
 const store = useIndicatorStore();
 
 const loading = ref(false);
 const list = ref<OpsIngestRow[]>([]);
+
+const message = useMessage();
 
 const numStyle = { fontVariantNumeric: 'tabular-nums' };
 
@@ -76,6 +78,8 @@ async function load() {
   loading.value = true;
   try {
     list.value = await DS.get('opsIngest');
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
   }

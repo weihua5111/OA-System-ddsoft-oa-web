@@ -219,7 +219,7 @@ const handleCancelBatch = () => {
 .page-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .batch-bar {
@@ -228,10 +228,10 @@ const handleCancelBatch = () => {
   gap: 12px;
   padding: 12px 16px;
   margin-bottom: 16px;
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border: 1px solid #91d5ff;
   border-radius: 6px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .fade-enter-active,

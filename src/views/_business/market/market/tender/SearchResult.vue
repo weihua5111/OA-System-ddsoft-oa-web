@@ -315,12 +315,12 @@ onMounted(() => {
 .keyword {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .result-count {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .filter-tags {
@@ -345,7 +345,7 @@ onMounted(() => {
 
 .sort-label {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .search-content {
@@ -363,7 +363,7 @@ onMounted(() => {
 
 .result-item {
   padding: 20px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   cursor: pointer;
   transition:
@@ -392,13 +392,13 @@ onMounted(() => {
 
 .item-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .item-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px;
   line-height: 1.4;
 }
@@ -414,7 +414,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .meta-item.budget {
@@ -436,7 +436,7 @@ onMounted(() => {
   justify-content: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .related-search {
@@ -450,7 +450,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .related-tags {

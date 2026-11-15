@@ -543,7 +543,7 @@ function createSubcontractSummary(pageData: any[]) {
   padding: 10px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .ai-label {
@@ -552,7 +552,7 @@ function createSubcontractSummary(pageData: any[]) {
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   flex-shrink: 0;
 }
 
@@ -599,7 +599,7 @@ function createSubcontractSummary(pageData: any[]) {
   padding: 18px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -631,7 +631,7 @@ function createSubcontractSummary(pageData: any[]) {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 
@@ -643,7 +643,7 @@ function createSubcontractSummary(pageData: any[]) {
 
 .stat-card-sub {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -660,7 +660,7 @@ function createSubcontractSummary(pageData: any[]) {
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 采购合同列表 */
@@ -693,6 +693,6 @@ function createSubcontractSummary(pageData: any[]) {
 
 .empty-text {
   font-size: 14px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 </style>

@@ -787,7 +787,7 @@ function handleRefresh() {
 .section-title {
   font-weight: bold;
   margin-bottom: 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .info-item {
@@ -798,7 +798,7 @@ function handleRefresh() {
 }
 
 .info-item .label {
-  color: #909399;
+  color: var(--text-3);
   min-width: 80px;
 }
 
@@ -815,7 +815,7 @@ function handleRefresh() {
 }
 
 .user-status {
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
 }
 

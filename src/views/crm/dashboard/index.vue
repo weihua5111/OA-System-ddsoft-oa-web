@@ -843,7 +843,7 @@ onMounted(() => {
 .mini-calendar .calendar-title {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .mini-calendar .week-header {
@@ -857,7 +857,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   height: 32px;
 }
 
@@ -885,11 +885,11 @@ onMounted(() => {
 }
 
 .mini-calendar .calendar-day:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .mini-calendar .calendar-day.other-month .day-number {
-  color: #ccc;
+  color: var(--text-4);
 }
 
 .mini-calendar .calendar-day.today {
@@ -897,13 +897,13 @@ onMounted(() => {
 }
 
 .mini-calendar .calendar-day.today .day-number {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   font-weight: 600;
 }
 
 .mini-calendar .calendar-day .day-number {
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1;
 }
 

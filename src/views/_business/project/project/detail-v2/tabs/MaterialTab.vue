@@ -416,7 +416,7 @@ function createSummary(pageData: any[]) {
   padding: 10px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .ai-fill-label {
@@ -425,7 +425,7 @@ function createSummary(pageData: any[]) {
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   flex-shrink: 0;
 }
 
@@ -472,7 +472,7 @@ function createSummary(pageData: any[]) {
   padding: 14px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -504,7 +504,7 @@ function createSummary(pageData: any[]) {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -520,7 +520,7 @@ function createSummary(pageData: any[]) {
 .stat-card-unit {
   font-size: 11px;
   font-weight: normal;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-left: 2px;
 }
 
@@ -557,12 +557,12 @@ function createSummary(pageData: any[]) {
 .tree-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .tree-search {
   padding: 10px 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .tree-wrapper {
@@ -586,7 +586,7 @@ function createSummary(pageData: any[]) {
   align-items: center;
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 空状态 */
@@ -601,6 +601,6 @@ function createSummary(pageData: any[]) {
 
 .empty-text {
   font-size: 14px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 </style>

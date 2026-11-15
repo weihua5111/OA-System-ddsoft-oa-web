@@ -288,7 +288,7 @@ onMounted(() => {
   align-items: center;
   margin-bottom: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .selected-list {
@@ -331,8 +331,8 @@ onMounted(() => {
 }
 
 .task-item.selected {
-  background: #e6f7ff;
-  border-color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  border-color: rgb(var(--primary-color));
 }
 
 .task-checkbox {
@@ -363,11 +363,11 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .task-no {
-  color: #666;
+  color: var(--text-2);
 }
 
 .task-executor {
@@ -388,11 +388,11 @@ onMounted(() => {
 }
 .task-status.status-2 {
   background: var(--hover-bg-color);
-  color: #999;
+  color: var(--text-3);
 }
 .task-status.status-3 {
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 .task-status.status-4 {
   background: #fff1f0;
@@ -408,7 +408,7 @@ onMounted(() => {
 }
 
 .check-icon {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 20px;
   flex-shrink: 0;
 }

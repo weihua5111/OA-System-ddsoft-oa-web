@@ -156,7 +156,7 @@ const handleClick = () => {
 
 .publish-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .arrow-icon {
@@ -171,7 +171,7 @@ const handleClick = () => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px;
   line-height: 1.4;
   overflow: hidden;
@@ -183,7 +183,7 @@ const handleClick = () => {
 
 .card-summary {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin: 0 0 12px;
   line-height: 1.6;
   overflow: hidden;
@@ -198,7 +198,7 @@ const handleClick = () => {
   align-items: center;
   gap: 16px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .author,
@@ -207,7 +207,7 @@ const handleClick = () => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .detail-link {

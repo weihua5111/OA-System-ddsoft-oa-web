@@ -147,7 +147,7 @@ function handleCancel() {
 
 .section-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 10px;
   font-weight: 500;
 }
@@ -201,12 +201,12 @@ function handleCancel() {
   width: 60px;
   height: 32px;
   border-radius: 4px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
 }
 
 .color-value {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   font-family: monospace;
 }
 </style>

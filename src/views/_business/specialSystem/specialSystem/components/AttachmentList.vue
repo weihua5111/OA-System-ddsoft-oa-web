@@ -163,11 +163,11 @@ function getFileTypeLabel(fileName: string): string {
   align-items: center;
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .file-count {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 
@@ -220,7 +220,7 @@ function getFileTypeLabel(fileName: string): string {
 }
 
 .file-name {
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
@@ -237,15 +237,15 @@ function getFileTypeLabel(fileName: string): string {
 .file-type-tag {
   display: inline-block;
   padding: 2px 6px;
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   font-size: 10px;
   border-radius: 2px;
   font-weight: 500;
 }
 
 .file-size {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 

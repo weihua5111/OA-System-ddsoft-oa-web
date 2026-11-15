@@ -221,7 +221,7 @@ onMounted(() => {
 
 .tab-item.active {
   background: rgb(var(--container-bg-color));
-  color: var(--n-primary-color, #3186fb);
+  color: rgb(var(--primary-color));
 }
 
 .content-section {
@@ -268,13 +268,13 @@ onMounted(() => {
 .app-name {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 6px;
 }
 
 .app-desc {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -300,7 +300,7 @@ watch(
     padding: 16px;
     background: var(--surface-bg-color);
     border-radius: 6px;
-    color: #666;
+    color: var(--text-2);
     font-size: 14px;
   }
 }

@@ -189,7 +189,7 @@ const modalStyle = { width: '680px' };
       <NAlert v-if="ticket.resolution" type="success" title="解决方案">{{ ticket.resolution }}</NAlert>
 
       <h4 class="d-sub">SLA 时间线</h4>
-      <NTimeline size="small">
+      <NTimeline size="medium">
         <NTimelineItem
           v-for="(it, i) in timeline"
           :key="i"

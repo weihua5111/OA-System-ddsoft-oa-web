@@ -134,9 +134,9 @@ const tag = (t: string, type: any) => h(NTag, { size: 'small', bordered: false, 
                     {
                       size: 'tiny',
                       type: 'primary',
-                      onClick: () => {
-                        confirmPo(r.id);
-                        pushToast('success', '订单已确认');
+                      onClick: async () => {
+                        // 20261115-mavis：后台态由数据层提示结果，页面只在演示写入时弹成功（审计 F2）
+                        if (await confirmPo(r.id)) pushToast('success', '订单已确认');
                       }
                     },
                     () => '确认'
@@ -171,9 +171,9 @@ const tag = (t: string, type: any) => h(NTag, { size: 'small', bordered: false, 
                     {
                       size: 'tiny',
                       type: 'primary',
-                      onClick: () => {
-                        confirmReconciliation(r.id);
-                        pushToast('success', '对账已确认');
+                      onClick: async () => {
+                        // 20261115-mavis：后台态由数据层提示结果，页面只在演示写入时弹成功（审计 F2）
+                        if (await confirmReconciliation(r.id)) pushToast('success', '对账已确认');
                       }
                     },
                     () => '确认'
@@ -233,9 +233,9 @@ const tag = (t: string, type: any) => h(NTag, { size: 'small', bordered: false, 
                     {
                       size: 'tiny',
                       type: 'primary',
-                      onClick: () => {
-                        confirmRebate(r.id);
-                        pushToast('success', '返利已确认');
+                      onClick: async () => {
+                        // 20261115-mavis：后台态由数据层提示结果，页面只在演示写入时弹成功（审计 F2）
+                        if (await confirmRebate(r.id)) pushToast('success', '返利已确认');
                       }
                     },
                     () => '确认'

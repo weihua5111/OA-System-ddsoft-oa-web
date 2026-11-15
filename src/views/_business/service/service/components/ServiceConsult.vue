@@ -227,14 +227,14 @@ onMounted(() => {
   .list-header {
     margin-bottom: 16px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--line-color);
   }
 }
 
 .consult-item {
   margin-bottom: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px dashed #eee;
+  border-bottom: 1px dashed var(--line-color);
 
   &:last-child {
     border-bottom: none;
@@ -253,11 +253,11 @@ onMounted(() => {
 
       .q-user {
         font-weight: 500;
-        color: #333;
+        color: var(--text-1);
       }
 
       .q-time {
-        color: #999;
+        color: var(--text-3);
         font-size: 12px;
       }
     }
@@ -266,7 +266,7 @@ onMounted(() => {
       padding-left: 44px;
 
       :deep(.n-text) {
-        color: #333;
+        color: var(--text-1);
         line-height: 1.6;
       }
     }
@@ -277,7 +277,7 @@ onMounted(() => {
     padding: 12px 16px;
     background: var(--surface-bg-color);
     border-radius: 8px;
-    border-left: 3px solid #1890ff;
+    border-left: 3px solid rgb(var(--primary-color));
 
     .a-header {
       display: flex;
@@ -287,11 +287,11 @@ onMounted(() => {
 
       .a-label {
         font-weight: 500;
-        color: #1890ff;
+        color: rgb(var(--primary-color));
       }
 
       .a-time {
-        color: #999;
+        color: var(--text-3);
         font-size: 12px;
       }
     }
@@ -308,7 +308,7 @@ onMounted(() => {
     padding: 12px 16px;
     background: var(--hover-bg-color);
     border-radius: 8px;
-    border-left: 3px solid #d9d9d9;
+    border-left: 3px solid var(--line-color);
   }
 }
 

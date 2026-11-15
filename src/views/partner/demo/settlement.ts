@@ -4,6 +4,7 @@
 //       页面与子组件只读派生结果；写操作一律走本模块动作函数，页面不得直改 sdb。
 import { reactive } from 'vue';
 import { db, pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型
@@ -1252,6 +1253,8 @@ export async function createInvoice(input: {
   termDays: number;
   remark: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const invoiceNo = input.invoiceNo.trim();
   if (!invoiceNo) {
     pushToast('warning', '请填写发票号');
@@ -1321,6 +1324,8 @@ export async function createInvoice(input: {
 
 /** 执行三单匹配：无差异才允许置为已匹配，有差异一律落差异待处理 */
 export async function matchInvoice(invoiceId: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const inv = sdb.invoices.find(i => i.id === invoiceId);
   if (!inv) return false;
   const m = matchResult(inv);
@@ -1342,6 +1347,8 @@ export async function resolveInvoiceDiff(
   invoiceId: string,
   input: { action: DiffAction; handler: string; remark: string }
 ): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const inv = sdb.invoices.find(i => i.id === invoiceId);
   if (!inv) return false;
   if (inv.status !== 'diff') {
@@ -1389,6 +1396,8 @@ export async function applyPayment(
   invoiceId: string,
   input: { method: PaymentMethod; remark: string }
 ): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const inv = sdb.invoices.find(i => i.id === invoiceId);
   if (!inv) return false;
   if (inv.status !== 'posted') {
@@ -1432,6 +1441,8 @@ export async function applyPayment(
 
 /** 财务复核：审批中的申请通过后进入已批准，未批准前不能付款 */
 export async function approvePayment(requestId: string, opinion: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const req = sdb.payments.find(p => p.id === requestId);
   if (!req) return false;
   if (req.status !== 'approving') {
@@ -1450,6 +1461,8 @@ export async function approvePayment(requestId: string, opinion: string): Promis
 
 /** 付款确认：未批准的申请不允许付款 */
 export async function confirmPayment(requestId: string, opinion: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const req = sdb.payments.find(p => p.id === requestId);
   if (!req) return false;
   if (req.status !== 'approved') {
@@ -1470,6 +1483,8 @@ export async function confirmPayment(requestId: string, opinion: string): Promis
 
 /** 调整抵扣项：抵扣合计不得超过含税应付 */
 export async function updateDeductions(invoiceId: string, deductions: Deduction[]): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const inv = sdb.invoices.find(i => i.id === invoiceId);
   if (!inv) return false;
   if (inv.status === 'paid') {

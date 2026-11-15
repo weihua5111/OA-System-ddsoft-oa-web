@@ -434,7 +434,7 @@ onMounted(() => {
 .page-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 详情弹窗样式 */
@@ -446,7 +446,7 @@ onMounted(() => {
   display: flex;
   gap: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 16px;
 }
 
@@ -461,13 +461,13 @@ onMounted(() => {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .detail-version {
   margin: 0;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .detail-body {
@@ -483,19 +483,19 @@ onMounted(() => {
 
 .detail-item .label {
   width: 80px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
 .detail-item .value {
   flex: 1;
-  color: #333;
+  color: var(--text-1);
   font-size: 13px;
 }
 
 .detail-footer {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

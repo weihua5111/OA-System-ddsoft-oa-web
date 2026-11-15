@@ -266,14 +266,14 @@ onMounted(() => {
 
 .more-section {
   padding-top: 12px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--line-color);
 }
 
 .section-title {
   margin-bottom: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .layout-preview,
@@ -285,7 +285,7 @@ onMounted(() => {
 
 .preview-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
 }
 
@@ -318,8 +318,8 @@ onMounted(() => {
 }
 
 .preview-item.active {
-  border-color: #0088fe;
-  background: #f0f7ff;
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .preview-icon {
@@ -353,11 +353,11 @@ onMounted(() => {
 
 .preview-text {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .preview-item.active .preview-text {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .selected-tags {
@@ -372,7 +372,7 @@ onMounted(() => {
   background: rgb(var(--container-bg-color));
   border-radius: 4px;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
   border: 1px solid #e0e0e0;
 }
 </style>

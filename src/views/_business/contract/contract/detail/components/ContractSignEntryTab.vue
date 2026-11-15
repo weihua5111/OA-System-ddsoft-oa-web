@@ -373,7 +373,7 @@ function handleRemindSign() {
 .status-description {
   margin: 0;
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .progress-section {
@@ -391,13 +391,13 @@ function handleRemindSign() {
 
 .progress-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .progress-value {
   font-size: 14px;
   font-weight: 500;
-  color: #303133;
+  color: var(--text-1);
 }
 
 /* 签署操作卡片 */
@@ -450,12 +450,12 @@ function handleRemindSign() {
 .signer-name {
   font-size: 14px;
   font-weight: 500;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .signer-org {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .action-buttons {

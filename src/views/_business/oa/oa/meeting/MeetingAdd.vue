@@ -1357,7 +1357,7 @@ watch(
 }
 
 .sys-data-item:hover {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 :deep(.n-form-item) {

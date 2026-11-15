@@ -465,7 +465,7 @@ onMounted(() => {
 
 .drag-over {
   background: #e8f4ff !important;
-  border: 2px dashed #0088fe;
+  border: 2px dashed rgb(var(--primary-color));
 }
 
 .item-header {
@@ -622,7 +622,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 48px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .empty-hint {

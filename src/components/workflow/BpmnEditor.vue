@@ -1626,7 +1626,7 @@ defineExpose({
   border: 1px solid var(--n-border-color);
   border-radius: 6px;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--surface-bg-color);
 }
 
 .bpmn-editor.readonly {
@@ -1651,7 +1651,7 @@ defineExpose({
   gap: 4px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--n-border-color);
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
   overflow-x: auto;
 }
 
@@ -1748,11 +1748,11 @@ defineExpose({
   min-height: 0;
   height: 100%;
   position: relative;
-  background: #ffffff;
+  background: var(--surface-bg-color);
 }
 
 .bpmn-canvas :deep(.djs-container) {
-  background: #ffffff !important;
+  background: var(--surface-bg-color) !important;
   width: 100%;
   height: 100%;
 }
@@ -1824,7 +1824,7 @@ defineExpose({
 
 .properties-panel-toggle:hover {
   background: rgba(230, 232, 238, 1);
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 展开态下让按钮稍稍探出面板左沿，给用户视觉提示 */
@@ -1894,7 +1894,7 @@ defineExpose({
   width: 280px;
   height: 100%;
   border-left: 1px solid var(--n-border-color);
-  background: #ffffff;
+  background: var(--surface-bg-color);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1905,7 +1905,7 @@ defineExpose({
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
   border-bottom: 1px solid var(--n-border-color);
   font-weight: 500;
 }
@@ -1918,11 +1918,11 @@ defineExpose({
 
 /* 覆盖 NaiveUI 组件在 flowable-panel 内的蓝色主题 */
 .flowable-panel-content :deep(.n-checkbox--checked .n-checkbox-box) {
-  background-color: var(--n-primary-color, #18a058);
+  background-color: rgb(var(--primary-color));
 }
 
 .flowable-panel-content :deep(.n-base-selection--selected) {
-  border-color: var(--n-border-color, #e5e7eb);
+  border-color: var(--line-color);
 }
 
 .flowable-tip {

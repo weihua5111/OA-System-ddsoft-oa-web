@@ -594,7 +594,7 @@ onMounted(async () => {
 
 .section-title small {
   font-weight: normal;
-  color: #999999;
+  color: var(--text-3);
   margin-left: 8px;
 }
 
@@ -649,7 +649,7 @@ onMounted(async () => {
 }
 
 .user-list-add:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .dept-list {
@@ -674,6 +674,6 @@ onMounted(async () => {
 }
 
 .dept-list-add:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 </style>

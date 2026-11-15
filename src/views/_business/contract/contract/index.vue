@@ -191,7 +191,7 @@ const currentRouteName = computed(() => route.name as string);
 }
 
 .entry-card.active {
-  border: 2px solid #0088fe;
+  border: 2px solid rgb(var(--primary-color));
 }
 
 .entry-content {
@@ -215,13 +215,13 @@ const currentRouteName = computed(() => route.name as string);
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .entry-desc {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .status-guide {
@@ -246,7 +246,7 @@ const currentRouteName = computed(() => route.name as string);
 
 .status-desc {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.n-card) {

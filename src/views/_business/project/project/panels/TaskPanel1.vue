@@ -374,7 +374,7 @@ onMounted(() => {
 }
 
 :deep(.deadline-normal) {
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.deadline-timeout) {

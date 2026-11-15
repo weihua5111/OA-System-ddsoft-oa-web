@@ -103,11 +103,11 @@ defineExpose({ show });
 }
 
 .authority-info .label {
-  color: #666;
+  color: var(--text-2);
 }
 
 .authority-info .value {
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 </style>

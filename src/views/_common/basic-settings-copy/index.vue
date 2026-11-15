@@ -169,7 +169,7 @@ function onMenuClick(item) {
 .window-header .title {
   font-size: 18px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--text-1);
   letter-spacing: 0.2px;
 }
 
@@ -204,7 +204,7 @@ function onMenuClick(item) {
   border-radius: 10px;
   cursor: pointer;
   font-size: 14.5px;
-  color: #1d1d1f;
+  color: var(--text-1);
   transition:
     transform 0.2s ease,
     opacity 0.2s ease,

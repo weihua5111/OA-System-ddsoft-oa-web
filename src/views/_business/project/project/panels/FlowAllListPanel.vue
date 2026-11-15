@@ -199,7 +199,7 @@ onMounted(() => {
 
 .flow-title {
   cursor: pointer;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .flow-title:hover {

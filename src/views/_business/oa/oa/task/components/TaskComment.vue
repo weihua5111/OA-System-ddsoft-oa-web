@@ -284,7 +284,7 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 4px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .comment-actions {
@@ -316,12 +316,12 @@ onMounted(() => {
 
 .comment-author {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .comment-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .comment-body {
@@ -330,12 +330,12 @@ onMounted(() => {
 
 .reply-to {
   font-size: 13px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   margin-bottom: 4px;
 }
 
 .comment-text {
-  color: #333;
+  color: var(--text-1);
   line-height: 1.6;
   word-break: break-all;
 }
@@ -347,7 +347,7 @@ onMounted(() => {
 .file-item {
   display: inline-block;
   margin-right: 12px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-decoration: none;
   font-size: 13px;
 }
@@ -359,7 +359,7 @@ onMounted(() => {
 .comment-children {
   margin-top: 16px;
   padding-left: 16px;
-  border-left: 2px solid #f0f0f0;
+  border-left: 2px solid var(--line-color);
 }
 
 .comment-child {
@@ -385,17 +385,17 @@ onMounted(() => {
 }
 
 .reply-tag {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 12px;
 }
 
 .child-time {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
 .child-text {
-  color: #333;
+  color: var(--text-1);
   line-height: 1.5;
   word-break: break-all;
 }

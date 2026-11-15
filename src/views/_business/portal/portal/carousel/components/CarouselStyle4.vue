@@ -141,7 +141,7 @@ function getImageUrl(url: string) {
 
 .desc-text {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
   line-height: 1.5;
   overflow: hidden;
@@ -158,7 +158,7 @@ function getImageUrl(url: string) {
   align-items: center;
   justify-content: center;
   background: var(--surface-bg-color);
-  color: #909399;
+  color: var(--text-3);
   font-size: 14px;
 }
 

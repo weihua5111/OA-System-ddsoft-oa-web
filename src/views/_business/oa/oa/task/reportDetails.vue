@@ -251,10 +251,10 @@ onMounted(() => {
 .sidebar-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .report-item {
@@ -277,8 +277,8 @@ onMounted(() => {
 }
 
 .report-item.active {
-  background: #e6f7ff;
-  border-color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  border-color: rgb(var(--primary-color));
 }
 
 .report-item-header {
@@ -290,12 +290,12 @@ onMounted(() => {
 
 .report-date {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .report-item-content {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
 }
 
@@ -322,11 +322,11 @@ onMounted(() => {
 .report-stage {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .report-meta {
-  color: #666;
+  color: var(--text-2);
 }
 
 .report-section {
@@ -336,7 +336,7 @@ onMounted(() => {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   display: flex;
   align-items: center;
@@ -352,7 +352,7 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 6px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   word-break: break-all;
 }
 
@@ -362,8 +362,8 @@ onMounted(() => {
 }
 
 .section-content.help {
-  background: #e6f7ff;
-  border-left: 3px solid #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .time-section {
@@ -378,12 +378,12 @@ onMounted(() => {
 }
 
 .time-label {
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
 .time-value {
-  color: #333;
+  color: var(--text-1);
   font-size: 13px;
 }
 
@@ -410,7 +410,7 @@ onMounted(() => {
 .file-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

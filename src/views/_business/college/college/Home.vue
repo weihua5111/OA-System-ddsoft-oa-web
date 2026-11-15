@@ -489,7 +489,7 @@ const formatRating = (rating?: number) => {
 
 .filter-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-right: 12px;
   white-space: nowrap;
 }
@@ -520,7 +520,7 @@ const formatRating = (rating?: number) => {
   gap: 8px;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
@@ -610,7 +610,7 @@ const formatRating = (rating?: number) => {
 .course-name {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -619,7 +619,7 @@ const formatRating = (rating?: number) => {
 
 .course-intro {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -635,14 +635,14 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .course-stats {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .course-stats span {
@@ -689,13 +689,13 @@ const formatRating = (rating?: number) => {
 .teacher-name {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 4px 0;
 }
 
 .teacher-title {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin: 0 0 8px 0;
 }
 
@@ -704,7 +704,7 @@ const formatRating = (rating?: number) => {
   justify-content: center;
   gap: 16px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .ranking-section {
@@ -762,7 +762,7 @@ const formatRating = (rating?: number) => {
   font-weight: 700;
   border-radius: 50%;
   background: #eee;
-  color: #999;
+  color: var(--text-3);
 }
 
 .rank-1 .rank-number {
@@ -800,7 +800,7 @@ const formatRating = (rating?: number) => {
 .rank-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 4px 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -811,7 +811,7 @@ const formatRating = (rating?: number) => {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .rank-meta span {

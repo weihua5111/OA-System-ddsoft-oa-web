@@ -186,11 +186,11 @@ function handlePreview() {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .signature-content {
-  border: 2px dashed #d9d9d9;
+  border: 2px dashed var(--line-color);
   border-radius: 8px;
   padding: 24px;
   min-height: 150px;
@@ -210,7 +210,7 @@ function handlePreview() {
 .signature-image-wrapper {
   max-width: 300px;
   max-height: 120px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   overflow: hidden;
   background: rgb(var(--container-bg-color));
@@ -244,7 +244,7 @@ function handlePreview() {
   gap: 8px;
   cursor: pointer;
   padding: 20px 40px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
   transition: border-color 0.3s;
 }
@@ -254,17 +254,17 @@ function handlePreview() {
 }
 
 .upload-text {
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
 }
 
 .upload-hint {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
 .no-signature {
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 </style>

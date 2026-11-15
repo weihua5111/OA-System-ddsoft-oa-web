@@ -13,6 +13,7 @@
  */
 
 import { clearSessionToken, getSessionToken, setSessionToken } from '@/utils/auth/tokenStore';
+import { clearSensitiveIndexedDb } from '@/utils/auth/clearSensitiveIndexedDb';
 
 /** 统一取 access token（design 和 main 共用同一份内存值） */
 export function getToken(): string {
@@ -53,4 +54,20 @@ export function clearAuthStorage() {
   window.localStorage.removeItem('pro__USER_ID');
   // 设计器子应用写入的用户资料快照，同样属身份信息
   window.localStorage.removeItem('sso_user_info');
+
+  // 20261114（审计 M1）：IndexedDB 里的 IM 消息 / E2EE 私钥 / 设计器快照不随
+  // localStorage 清空而消失，共享设备上会串号。这里做 best-effort 异步清理，
+  // 保证 clearAuthStorage 仍是同步函数（多处守卫依赖它的同步语义）。
+  clearSensitiveIndexedDb().catch(() => {
+    // 清理失败不影响登出；实现内部已保证不抛，这里只防未来改动引入异常
+  });
+}
+
+/**
+ * 20261114（审计 M1）：可等待版本，供主动登出流程在跳转到登录页前完成清理。
+ * clearAuthStorage 里的异步清理是即发即忘，主动登出用这个版本更彻底。
+ */
+export async function clearAuthStorageAsync(): Promise<void> {
+  clearAuthStorage();
+  await clearSensitiveIndexedDb();
 }

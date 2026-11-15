@@ -307,12 +307,12 @@ function moveDown(index: number) {
           .menu-name {
             font-size: 14px;
             font-weight: 500;
-            color: #333;
+            color: var(--text-1);
           }
 
           .menu-code {
             font-size: 12px;
-            color: #999;
+            color: var(--text-3);
           }
         }
       }

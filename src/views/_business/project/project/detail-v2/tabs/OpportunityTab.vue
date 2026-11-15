@@ -582,7 +582,7 @@ onBeforeUnmount(() => {
 
 .card-extra {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   font-weight: normal;
 }
 
@@ -625,7 +625,7 @@ onBeforeUnmount(() => {
 .sub-tab-item {
   padding: 8px 16px;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -639,13 +639,13 @@ onBeforeUnmount(() => {
 }
 
 .sub-tab-item:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .sub-tab-item.active {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 500;
-  border-bottom-color: #1890ff;
+  border-bottom-color: rgb(var(--primary-color));
 }
 
 /* 表格 */
@@ -663,18 +663,18 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: var(--text-3);
 }
 
 .empty-text {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-2);
   margin: 0 0 8px 0;
 }
 
 .empty-tip {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin: 0;
 }
 
@@ -689,6 +689,6 @@ onBeforeUnmount(() => {
 :deep(.n-data-table .n-data-table-th) {
   background: var(--hover-bg-color);
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
 }
 </style>

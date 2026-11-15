@@ -7,7 +7,7 @@ import { type DataTableColumns, NButton, NSpace } from 'naive-ui';
 import { partnerRemove } from '@/service/api/partner';
 import { pushToast } from '../demo/store';
 import { demoMode } from '../demo/mode';
-import { reloadPartnerData, resourceOf } from '../demo/source';
+import { reloadDataset, resourceOf } from '../demo/source';
 import PvSearchBar from './PvSearchBar.vue';
 
 interface FilterDef {
@@ -70,10 +70,11 @@ async function removeRows(ids: Array<string | number>): Promise<void> {
     if (res) {
       try {
         await partnerRemove(res, ids.map(String));
-        await reloadPartnerData();
+        // 20261115-mavis：单资源刷新即可（审计 F6），不再全量重拉 56+ 个数据集
+        await reloadDataset(res);
         pushToast('success', `已删除 ${ids.length} 条记录`);
       } catch {
-        pushToast('error', '后台删除失败，请检查后台服务');
+        // 20261115-mavis：失败提示由全局请求层原样弹出后端 msg（审计 F7），此处不再叠加通用文案
       }
       checked.value = [];
       return;

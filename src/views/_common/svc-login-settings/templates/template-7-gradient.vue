@@ -130,30 +130,30 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .form-side{width:480px;display:flex;align-items:center;justify-content:center;background:rgb(var(--container-bg-color));}
 .form-container{width:100%;max-width:380px;padding:48px 40px;}
 .form-header{margin-bottom:32px;}
-.form-title{font-size:28px;font-weight:700;color:#1f2937;margin:0 0 8px;}
-.form-subtitle{font-size:14px;color:#6b7280;margin:0;}
+.form-title{font-size:28px;font-weight:700;color:var(--text-1);margin:0 0 8px;}
+.form-subtitle{font-size:14px;color:var(--text-2);margin:0;}
 .form-body{display:flex;flex-direction:column;gap:18px;}
 .input-group{display:flex;flex-direction:column;gap:8px;}
-.input-label{font-size:13px;font-weight:500;color:#374151;}
+.input-label{font-size:13px;font-weight:500;color:var(--text-2);}
 .input{width:100%;height:46px;padding:0 16px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;background:rgb(var(--container-bg-color));outline:none;transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;}
 .input:focus{border-color:var(--primary);box-shadow:0 0 0 3px ${rgba(0.15)};}
 .form-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:-4px 0 4px;}
-.remember{display:flex;align-items:center;gap:8px;color:#6b7280;cursor:pointer;}
+.remember{display:flex;align-items:center;gap:8px;color:var(--text-2);cursor:pointer;}
 .checkbox{accent-color:var(--primary);}
 .forget-link{color:var(--primary);text-decoration:none;font-weight:500;}
 .submit-btn{width:100%;height:48px;background:var(--primary);color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px ${rgba(0.3)};letter-spacing:2px;}
 .submit-btn:hover{filter:brightness(0.92);}
-.register-row{text-align:center;margin-top:4px;font-size:13px;color:#6b7280;}
+.register-row{text-align:center;margin-top:4px;font-size:13px;color:var(--text-2);}
 .register-link{color:var(--primary);text-decoration:none;font-weight:500;margin-left:4px;}
 .third-party{margin-top:24px;}
-.divider{text-align:center;position:relative;font-size:12px;color:#9ca3af;margin-bottom:16px;}
-.divider::before,.divider::after{content:'';position:absolute;top:50%;width:35%;height:1px;background:#e5e7eb;}
+.divider{text-align:center;position:relative;font-size:12px;color:var(--text-3);margin-bottom:16px;}
+.divider::before,.divider::after{content:'';position:absolute;top:50%;width:35%;height:1px;background:var(--fill-3);}
 .divider::before{left:0;}
 .divider::after{right:0;}
 .third-icons{display:flex;justify-content:center;gap:16px;}
-.third-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#6b7280;background:#f9fafb;border:1px solid #e5e7eb;text-decoration:none;font-size:14px;font-weight:600;transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;}
+.third-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text-2);background:var(--fill-2);border:1px solid var(--line-color);text-decoration:none;font-size:14px;font-weight:600;transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;}
 .third-icon:hover{color:var(--primary);border-color:var(--primary);transform:translateY(-2px);box-shadow:0 4px 12px ${rgba(0.2)};}
-.footer{text-align:center;font-size:12px;color:#9ca3af;margin-top:20px;}
+.footer{text-align:center;font-size:12px;color:var(--text-3);margin-top:20px;}
 .footer-link{color:var(--primary);text-decoration:none;margin-left:4px;}
 .footer-sep{margin:0 6px;opacity:0.5;}
 </style></head><body>
@@ -420,12 +420,12 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .form-title {
   font-size: 28px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0 0 8px;
 }
 .form-subtitle {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-2);
   margin: 0;
 }
 .form-body {
@@ -441,7 +441,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .input-label {
   font-size: 13px;
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
 }
 .input {
   width: 100%;
@@ -476,7 +476,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #6b7280;
+  color: var(--text-2);
   cursor: pointer;
 }
 .checkbox {
@@ -517,7 +517,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   text-align: center;
   margin-top: 4px;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .register-link {
   color: var(--primary);
@@ -532,7 +532,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   text-align: center;
   position: relative;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-bottom: 16px;
 }
 .divider::before,
@@ -542,7 +542,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   top: 50%;
   width: 35%;
   height: 1px;
-  background: #e5e7eb;
+  background: var(--fill-3);
 }
 .divider::before {
   left: 0;
@@ -562,9 +562,9 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b7280;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  color: var(--text-2);
+  background: var(--fill-2);
+  border: 1px solid var(--line-color);
   text-decoration: none;
   font-size: 14px;
   font-weight: 600;
@@ -585,7 +585,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .footer {
   text-align: center;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-top: 20px;
 }
 .footer-link {

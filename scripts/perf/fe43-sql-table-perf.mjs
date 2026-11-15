@@ -20,6 +20,15 @@
  *     R2 10 行小结果集 → 分页器必须「不」渲染（否则就是新的死入口）
  */
 import { chromium } from 'playwright';
+import process from 'node:process';
+
+// 20261115（审计 B3）：压测凭据只从环境变量读取，源码内不得留真实口令 / clientId。
+const PERF_USERNAME = process.env.TEST_ADMIN_USERNAME;
+const PERF_PASSWORD = process.env.TEST_ADMIN_PASSWORD;
+const PERF_CLIENT_ID = process.env.TEST_CLIENT_ID;
+if (!PERF_USERNAME || !PERF_PASSWORD || !PERF_CLIENT_ID) {
+  throw new Error('[perf] 请先设置 TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD / TEST_CLIENT_ID');
+}
 import { writeFileSync } from 'node:fs';
 
 const BASE = 'http://127.0.0.1:9527';
@@ -153,7 +162,7 @@ const STOP_SAMPLER = () => {
 
 async function boot(page) {
   const res = await page.request.post(`${BACKEND}/auth/login`, {
-    data: { username: 'admin', password: 'admin123', clientId: 'e5cd7e4891bf95d1d19206ce24a7b32e', grantType: 'password', tenantId: '000000' }
+    data: { username: PERF_USERNAME, password: PERF_PASSWORD, clientId: PERF_CLIENT_ID, grantType: 'password', tenantId: '000000' }
   });
   const body = await res.json();
   if (body.code !== 200) throw new Error('登录失败: ' + JSON.stringify(body).slice(0, 200));

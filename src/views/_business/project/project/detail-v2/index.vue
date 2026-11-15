@@ -326,7 +326,7 @@ onMounted(() => {
   align-items: center;
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
-  border-bottom: 1px solid #e8ecf0;
+  border-bottom: 1px solid var(--line-color);
   flex-shrink: 0;
 }
 
@@ -355,14 +355,14 @@ onMounted(() => {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
 .project-prefix {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 12px;
 }
 
@@ -376,7 +376,7 @@ onMounted(() => {
   gap: 8px;
   margin-top: 4px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .meta-item {
@@ -394,7 +394,7 @@ onMounted(() => {
 /* 标签导航栏 */
 .tab-nav-wrapper {
   background: rgb(var(--container-bg-color));
-  border-bottom: 1px solid #e8ecf0;
+  border-bottom: 1px solid var(--line-color);
   flex-shrink: 0;
 }
 
@@ -408,7 +408,7 @@ onMounted(() => {
   position: relative;
   padding: 10px 14px;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -421,12 +421,12 @@ onMounted(() => {
 }
 
 .tab-item:hover {
-  color: #1890ff;
-  background: #f0f7ff;
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .tab-item.active {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 500;
 }
 
@@ -438,7 +438,7 @@ onMounted(() => {
   transform: translateX(-50%);
   width: 24px;
   height: 2px;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   border-radius: 2px;
 }
 

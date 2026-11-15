@@ -5,9 +5,10 @@
 import { expect, test } from '@playwright/test';
 import { login, logout } from './utils/test-helpers';
 
+// 20261115（审计 B3）：E2E 凭据只从环境变量读取，源码里不再内置默认管理员口令。
 const TEST_USER = {
-  username: 'admin',
-  password: 'admin123'
+  username: process.env.TEST_ADMIN_USERNAME || 'admin',
+  password: process.env.TEST_ADMIN_PASSWORD || ''
 };
 
 test.describe('全局搜索功能测试', () => {

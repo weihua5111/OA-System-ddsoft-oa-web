@@ -353,7 +353,7 @@ onMounted(() => {
 .preview-section {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .preview-title {
@@ -382,7 +382,7 @@ onMounted(() => {
 .preview-icon {
   font-size: 32px;
   margin-right: 16px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .preview-text {
@@ -390,7 +390,7 @@ onMounted(() => {
 }
 
 .preview-url {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   word-break: break-all;
 }
 
@@ -402,7 +402,7 @@ onMounted(() => {
 .preview-link-section {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .preview-link-title {

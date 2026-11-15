@@ -3,8 +3,10 @@
 import { computed, h, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { type DataTableColumns, NButton, NSpace, NTag } from 'naive-ui';
-import { type Admission, db, reviewAdmission } from './demo/store';
+import { type Admission, db, pushToast, reviewAdmission } from './demo/store';
 import { roleLabel } from './demo/theme';
+import { ADMISSION_PASS_SCORE, admissionScorecardOf, admissionVerdict } from './demo/admission-score';
+import PvAdmissionScorecard from './components/PvAdmissionScorecard.vue';
 import PvBadge from './components/PvBadge.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
@@ -93,8 +95,19 @@ function openReview(a: Admission): void {
   reviewing.value = a;
   opinion.value = '';
 }
+/**
+ * 20261115-chenweihua：准入通过前先过评分卡门禁（X4 财务风险 / 总分不达标都拦下），
+ * 拦截时点名原因且不关弹窗，符合演示层「校验失败不关窗」的统一口径。
+ */
 function decide(approved: boolean): void {
   if (!reviewing.value) return;
+  if (approved) {
+    const verdict = admissionVerdict(admissionScorecardOf(reviewing.value.partnerId));
+    if (!verdict.pass) {
+      pushToast('warning', `准入被拦截：${verdict.reason}`);
+      return;
+    }
+  }
   reviewAdmission(
     reviewing.value.id,
     approved,
@@ -103,13 +116,20 @@ function decide(approved: boolean): void {
   reviewing.value = null;
 }
 /**
- * 20261114-chenweihua：准入评分配色抽成函数，避开 no-nested-ternary；阈值与配色与原表达式一致。
+ * 20261115-chenweihua：准入评分配色抽成函数，避开 no-nested-ternary；阈值与配色与原表达式一致。
  */
 function scoreColor(score?: number): string {
   const s = score ?? 0;
   if (s >= 80) return '#2FA36B';
   if (s >= 60) return '#E0A030';
   return '#D64545';
+}
+/** 20261115-chenweihua：评分列改用评分卡加权总分（单一口径），申请自带分只作历史留档 */
+function cardScoreOf(a: Admission): number {
+  return admissionScorecardOf(a.partnerId).total;
+}
+function cardGradeOf(a: Admission): string {
+  return admissionScorecardOf(a.partnerId).grade;
 }
 const columns: DataTableColumns<Admission> = [
   { title: '申请编号', key: 'admissionNo', width: 140 },
@@ -131,15 +151,15 @@ const columns: DataTableColumns<Admission> = [
     title: '评分',
     key: 'score',
     width: 90,
-    sorter: (a, b) => (a.score ?? 0) - (b.score ?? 0),
+    sorter: (a, b) => cardScoreOf(a) - cardScoreOf(b),
     render: a =>
       h(
         'span',
         {
           class: 'score',
-          style: { color: scoreColor(a.score) }
+          style: { color: scoreColor(cardScoreOf(a)) }
         },
-        a.score ?? '—'
+        `${cardScoreOf(a)} (${cardGradeOf(a)})`
       )
   },
   { title: '提交日期', key: 'submitDate', width: 120 },
@@ -233,20 +253,19 @@ const columns: DataTableColumns<Admission> = [
           <NDescriptionsItem label="申请角色">{{ roleLabel[reviewing.roleType] }}</NDescriptionsItem>
           <NDescriptionsItem label="来源">{{ sourceLabel[reviewing.source] }}</NDescriptionsItem>
           <NDescriptionsItem label="提交日期">{{ reviewing.submitDate }}</NDescriptionsItem>
-          <NDescriptionsItem label="准入评分">{{ reviewing.score ?? '—' }} / 100</NDescriptionsItem>
+          <NDescriptionsItem label="评分卡总分">
+            {{ admissionScorecardOf(reviewing.partnerId).total }} / 100（{{
+              admissionScorecardOf(reviewing.partnerId).grade
+            }}）
+          </NDescriptionsItem>
+          <NDescriptionsItem label="申请自报分">{{ reviewing.score ?? '—' }} / 100</NDescriptionsItem>
         </NDescriptions>
-        <div class="rv-score">
-          <div class="rv-bar">
-            <span
-              :style="{
-                width: `${reviewing.score ?? 0}%`,
-                background:
-                  (reviewing.score ?? 0) >= 80 ? '#2FA36B' : (reviewing.score ?? 0) >= 60 ? '#E0A030' : '#D64545'
-              }"
-            />
-          </div>
-          <p>评分卡（P1）：资质完整性 / 财务状况 / 产能 / 质量体系 / 价格竞争力 / 地理位置加权。当前为演示分值。</p>
-        </div>
+        <!-- 20261115-chenweihua：评分卡面板独立成组件，六维明细/财务健康度/阻断项统一从数据层取 -->
+        <PvAdmissionScorecard :partner-id="reviewing.partnerId" />
+        <p class="rv-tip">
+          评分卡口径：资质完整性 / 财务状况 / 产能保障 / 质量体系 / 价格竞争力 / 地理位置加权， 通过线
+          {{ ADMISSION_PASS_SCORE }} 分；财务高风险或总分不达标将拦截「通过准入」。
+        </p>
         <template v-if="reviewing.status === 'submitted'">
           <h4>审核意见</h4>
           <NInput
@@ -312,6 +331,13 @@ const columns: DataTableColumns<Admission> = [
   font-size: 12px;
   color: var(--pv-faint);
   margin: 8px 0 0;
+  line-height: 1.6;
+}
+/* 20261115-chenweihua：评分卡口径说明 */
+.rv-tip {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pv-faint);
   line-height: 1.6;
 }
 .rv-bar {

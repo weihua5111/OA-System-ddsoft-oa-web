@@ -2,7 +2,7 @@
 // 20261115-chenweihua：组织图+编制管理（FR-CORE-01/03/04）。部门真源 sys_dept 投影，超编红色预警。
 // 依赖：demo/store、demo/source、demo/logic、core/perms、共享组件。被依赖：/hr/core/org 路由。
 // NTag 仅供脚本 render 使用故手动 import；模板 N* 走构建期按需导入不手动 import（R6）。
-import { computed, h, ref } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import { NTag } from 'naive-ui';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
@@ -12,6 +12,13 @@ import { headcountUsage } from '../demo/logic';
 import { HR_PERMS, hrCan } from './perms';
 
 const editing = ref<{ id: string; count: number | null; reason: string } | null>(null);
+// 20261115-chenweihua：R49（R29/R31 同口径）——编制调整权独立成响应式量，
+// 供写入口复核与授权收回兜底关闭弹窗共用。
+const canEdit = computed(() => hrCan(HR_PERMS.HEADCOUNT_EDIT));
+// R29：调整权收回即关闭残留调整弹窗（与证照/合同编辑弹窗兜底同口径）。
+watch(canEdit, v => {
+  if (!v) editing.value = null;
+});
 
 const treeData = computed(() => {
   const build = (pid: string): any[] =>
@@ -74,6 +81,11 @@ function setReason(v: string) {
   if (editing.value) editing.value.reason = v;
 }
 async function saveHeadcount(id: string, count: number | null, reason: string) {
+  // R49（R31 同口径）：写入口独立复核，不信任「调整」按钮可见性与弹窗残留状态。
+  if (!canEdit.value) {
+    pushToast('error', '无编制调整权限');
+    return;
+  }
   if (count === null || count < 0 || !Number.isInteger(count)) {
     pushToast('error', '编制必须为非负整数');
     return;
@@ -127,7 +139,7 @@ defineExpose({ headcountRows, saveHeadcount });
         <h3>编制台账</h3>
         <HrCrudTable :rows="headcountRows" :columns="columns" :search-keys="['deptName', 'postName']">
           <template #actions="{ row }">
-            <NButton v-if="hrCan(HR_PERMS.HEADCOUNT_EDIT)" text size="small" type="primary" @click="openEdit(row)">
+            <NButton v-if="canEdit" text size="small" type="primary" @click="openEdit(row)">
               调整
             </NButton>
           </template>

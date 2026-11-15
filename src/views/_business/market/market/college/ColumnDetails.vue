@@ -209,11 +209,11 @@ onMounted(() => {
 .title-text {
   font-size: 22px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 .time-hint {
   margin-bottom: 20px;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 .course-grid {
@@ -261,12 +261,12 @@ onMounted(() => {
 .card-time,
 .card-class-hour {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 .card-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -274,7 +274,7 @@ onMounted(() => {
 }
 .card-lecturer {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 .card-footer {
@@ -285,7 +285,7 @@ onMounted(() => {
 }
 .buy-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 .price {
   font-size: 16px;

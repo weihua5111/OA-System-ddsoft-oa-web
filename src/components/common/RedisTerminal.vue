@@ -15,6 +15,8 @@ import { NButton, NIcon, NSpace, useMessage } from 'naive-ui';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { RefreshOutline, TrashOutline } from '@vicons/ionicons5';
+import { useAuth } from '@/hooks/business/auth';
+import { resolveWsScheme } from '@/utils/wsScheme';
 import { issueConnectionTicket } from '@/utils/auth/tokenStore';
 
 const props = defineProps<{
@@ -26,6 +28,14 @@ const emit = defineEmits<{
 }>();
 
 const message = useMessage();
+const { hasAuth } = useAuth();
+
+/**
+ * 20261114（审计 H4）：Web CLI 可执行任意 Redis 命令，前端不再只靠菜单隐藏。
+ * 与后端 SysRedisController 的写操作权限点对齐。注意这只是纵深防御，
+ * /ws-redis/cli 端点本身必须由后端做鉴权 + 命令白名单 + 审计。
+ */
+const REDIS_CLI_PERM = 'monitor:redis:edit';
 const terminalRef = ref<HTMLDivElement | null>(null);
 const wsStatus = ref<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
 let terminal: Terminal | null = null;
@@ -48,7 +58,7 @@ async function getWsUrl(): Promise<string | null> {
   if (!ticket) {
     return null;
   }
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const protocol = resolveWsScheme();
   const host = window.location.host;
   return `${protocol}//${host}/ws-redis/cli?ticket=${encodeURIComponent(ticket)}`;
 }
@@ -146,6 +156,15 @@ function initTerminal() {
 }
 
 async function connectWebSocket() {
+  // 20261114（审计 H4）：无权限时不发握手、不申请连接票据，组件被单独挂载也无效
+  if (!hasAuth(REDIS_CLI_PERM)) {
+    wsStatus.value = 'error';
+    isConnected = false;
+    terminal?.write('\r\n\x1B[31m[无 Redis Web CLI 操作权限，已拒绝连接]\x1B[0m\r\n');
+    message.error('无 Redis Web CLI 操作权限');
+    return;
+  }
+
   if (ws) {
     ws.close();
     ws = null;
@@ -320,7 +339,7 @@ onUnmounted(() => {
 
 .ws-badge.connecting {
   background: rgba(24, 144, 255, 0.2);
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .ws-badge.disconnected,

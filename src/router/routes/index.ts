@@ -1225,16 +1225,6 @@ const customRoutes: ManualRoute[] = [
     ]
   },
   {
-    name: 'route_alias_file_library_detail',
-    path: '/file-library/detail',
-    redirect: '/file-library/file-library/detail',
-    meta: {
-      title: '文件库详情别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
     name: 'route_alias_app_classify_detail',
     path: '/app-classify/detail',
     redirect: '/app-classify',
@@ -1323,19 +1313,19 @@ const customRoutes: ManualRoute[] = [
     name: 'route_alias_views_kanban',
     path: '/views/kanban',
     redirect: '/collab-task/views/kanban',
-    meta: { title: '看板视图别名', constant: true, hideInMenu: true }
+    meta: { title: '看板视图别名', hideInMenu: true }
   },
   {
     name: 'route_alias_views_list',
     path: '/views/list',
     redirect: '/collab-task/views/list',
-    meta: { title: '列表视图别名', constant: true, hideInMenu: true }
+    meta: { title: '列表视图别名', hideInMenu: true }
   },
   {
     name: 'route_alias_views_calendar',
     path: '/views/calendar',
     redirect: '/collab-task/views/calendar',
-    meta: { title: '日历视图别名', constant: true, hideInMenu: true }
+    meta: { title: '日历视图别名', hideInMenu: true }
   },
   {
     name: 'route_alias_oa_taskdetail',
@@ -1684,6 +1674,13 @@ const customRoutes: ManualRoute[] = [
         meta: { title: '经销商授权管理', constant: true, hideInMenu: true }
       },
       {
+        // 20261115-chenweihua：X2 提货配额管理（20261115 用户拍板进 P2）
+        name: 'partner_quota',
+        path: 'quota',
+        component: 'view.partner_quota',
+        meta: { title: '提货配额管理', constant: true, hideInMenu: true }
+      },
+      {
         name: 'partner_channel_orders',
         path: 'channel-orders',
         component: 'view.partner_channel_orders',
@@ -1707,6 +1704,154 @@ const customRoutes: ManualRoute[] = [
         path: 'tickets',
         component: 'view.partner_tickets',
         meta: { title: '服务工单与知识库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_training',
+        path: 'training',
+        component: 'view.partner_training',
+        meta: { title: '伙伴培训与认证', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_change',
+        path: 'change',
+        component: 'view.partner_change',
+        meta: { title: '伙伴变更管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_audit',
+        path: 'audit',
+        component: 'view.partner_audit',
+        meta: { title: '现场审核与持续监控', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_exit',
+        path: 'exit',
+        component: 'view.partner_exit',
+        meta: { title: '伙伴退出与承接', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_samples',
+        path: 'samples',
+        component: 'view.partner_samples',
+        meta: { title: '样品验证管理', constant: true, hideInMenu: true }
+      },
+      // 20261115-chenweihua：分析与平台域（§12.2 D 域第 4 波）。
+      {
+        name: 'partner_analytics',
+        path: 'analytics',
+        component: 'view.partner_analytics',
+        meta: { title: '伙伴 360 深度分析', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_approvals',
+        path: 'approvals',
+        component: 'view.partner_approvals',
+        meta: { title: '审批工作流中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_notifications',
+        path: 'notifications',
+        component: 'view.partner_notifications',
+        meta: { title: '通知与消息中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_integration',
+        path: 'integration',
+        component: 'view.partner_integration',
+        meta: { title: '数据同步与集成', constant: true, hideInMenu: true }
+      },
+      // 20261115-mavis：采购网站门户的内部招标作业台（/partner/procurement/**）。
+      // 挂在既有 partner 父路由下（外壳 partner-shell 常驻，含侧栏/顶栏/--pv-* 变量），
+      // 不另起父路由，避免出现两个同名/嵌套外壳；对外的顶级 /procurement 是独立站，路由另见文件末尾。
+      {
+        name: 'partner_procurement_dashboard',
+        path: 'procurement/dashboard',
+        component: 'view.partner_procurement_dashboard',
+        meta: { title: '采购总览', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_projects',
+        path: 'procurement/projects',
+        component: 'view.partner_procurement_projects',
+        meta: { title: '招标项目管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_project_detail',
+        path: 'procurement/projects/:id',
+        component: 'view.partner_procurement_project_detail',
+        meta: { title: '招标项目详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_plan',
+        path: 'procurement/plan',
+        component: 'view.partner_procurement_plan',
+        meta: { title: '采购方案与立项', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_notices',
+        path: 'procurement/notices',
+        component: 'view.partner_procurement_notices',
+        meta: { title: '公告发布与管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_registrations',
+        path: 'procurement/registrations',
+        component: 'view.partner_procurement_registrations',
+        meta: { title: '报名与资格审查', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_deposits',
+        path: 'procurement/deposits',
+        component: 'view.partner_procurement_deposits',
+        meta: { title: '保证金管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_bids',
+        path: 'procurement/bids',
+        component: 'view.partner_procurement_bids',
+        meta: { title: '投标与标书管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_openings',
+        path: 'procurement/openings',
+        component: 'view.partner_procurement_openings',
+        meta: { title: '开标与唱标', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_evaluations',
+        path: 'procurement/evaluations',
+        component: 'view.partner_procurement_evaluations',
+        meta: { title: '评标管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_awards',
+        path: 'procurement/awards',
+        component: 'view.partner_procurement_awards',
+        meta: { title: '定标与结果公示', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_suppliers',
+        path: 'procurement/suppliers',
+        component: 'view.partner_procurement_suppliers',
+        meta: { title: '供应商名录', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_experts',
+        path: 'procurement/experts',
+        component: 'view.partner_procurement_experts',
+        meta: { title: '专家库与随机抽取', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_cockpit',
+        path: 'procurement/cockpit',
+        component: 'view.partner_procurement_cockpit',
+        meta: { title: '采购数据驾驶舱', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_procurement_audit',
+        path: 'procurement/audit',
+        component: 'view.partner_procurement_audit',
+        meta: { title: '流程留痕与审计', constant: true, hideInMenu: true }
       },
       // 20261114-chenweihua：主档批次按目录组织的页面（mdm/supplier/dealer/eco）。
       // 生成版 partner 父路由已被 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉，这里手写补齐，
@@ -1788,8 +1933,172 @@ const customRoutes: ManualRoute[] = [
     ]
   },
   // ============================================================
+  // 考试管理系统静态演示（20261115-chenweihua，决策 E1 临时演示层）
+  //   自包含外壳（exam-shell 自带侧边栏/顶栏），不依赖 OA 登录态与后端。
+  //   免登录放行在 guard/route.ts 的 isPublicFreeAccessPath 按 /exam 前缀（仅 import.meta.env.DEV）。
+  //   父名 exam 不含下划线，子名 exam_* 含下划线（transform 判据）；视图在 extended-views.ts 登记。
+  //   后端落地后整段路由 + 视图 + 豁免一并移除，页面改挂 layout.base + 真实菜单。
+  // ============================================================
+  {
+    name: 'exam',
+    path: '/exam',
+    component: 'view.examShell',
+    redirect: '/exam/dashboard',
+    meta: { title: '考试管理', icon: 'mdi:school-outline', constant: true, hideInMenu: true, keepAlive: false },
+    children: [
+      { name: 'exam_dashboard', path: 'dashboard', component: 'view.exam_dashboard', meta: { title: '工作台', constant: true, hideInMenu: true } },
+      { name: 'exam_questions', path: 'questions', component: 'view.exam_questions', meta: { title: '题库管理', constant: true, hideInMenu: true } },
+      { name: 'exam_papers', path: 'papers', component: 'view.exam_papers', meta: { title: '试卷管理', constant: true, hideInMenu: true } },
+      { name: 'exam_exams', path: 'exams', component: 'view.exam_exams', meta: { title: '考试管理', constant: true, hideInMenu: true } },
+      { name: 'exam_exam_detail', path: 'exams/:id', component: 'view.exam_exam_detail', meta: { title: '考试详情', constant: true, hideInMenu: true } },
+      { name: 'exam_candidates', path: 'candidates', component: 'view.exam_candidates', meta: { title: '考生管理', constant: true, hideInMenu: true } },
+      { name: 'exam_monitor', path: 'monitor', component: 'view.exam_monitor', meta: { title: '监考中心', constant: true, hideInMenu: true } },
+      { name: 'exam_grading', path: 'grading', component: 'view.exam_grading', meta: { title: '阅卷中心', constant: true, hideInMenu: true } },
+      { name: 'exam_scores', path: 'scores', component: 'view.exam_scores', meta: { title: '成绩管理', constant: true, hideInMenu: true } },
+      { name: 'exam_analytics', path: 'analytics', component: 'view.exam_analytics', meta: { title: '统计分析', constant: true, hideInMenu: true } },
+      { name: 'exam_certificates', path: 'certificates', component: 'view.exam_certificates', meta: { title: '证书管理', constant: true, hideInMenu: true } },
+      { name: 'exam_settings', path: 'settings', component: 'view.exam_settings', meta: { title: '考试设置', constant: true, hideInMenu: true } },
+      { name: 'exam_logs', path: 'logs', component: 'view.exam_logs', meta: { title: '操作日志', constant: true, hideInMenu: true } },
+      { name: 'exam_my_exams', path: 'my-exams', component: 'view.exam_my_exams', meta: { title: '我的考试', constant: true, hideInMenu: true } },
+      { name: 'exam_take_exam', path: 'take/:examId', component: 'view.exam_take_exam', meta: { title: '在线考试', constant: true, hideInMenu: true } },
+      { name: 'exam_exam_result', path: 'result/:examId', component: 'view.exam_exam_result', meta: { title: '考试结果', constant: true, hideInMenu: true } },
+      { name: 'exam_my_scores', path: 'my-scores', component: 'view.exam_my_scores', meta: { title: '我的成绩', constant: true, hideInMenu: true } },
+      { name: 'exam_my_certs', path: 'my-certs', component: 'view.exam_my_certs', meta: { title: '我的证书', constant: true, hideInMenu: true } }
+    ]
+  },
+  // ============================================================
+  // 采购网站门户（20261115-mavis，对外顶级站点 /procurement）
+  //   对外采购网站 + 伙伴统一注册登录门户；内部作业台另挂在 partner 父路由下（见上方 partner_procurement_*）。
+  //   父名 procurement 不含下划线 → transform 判为一级路由；生成版同名父路由已在
+  //   CUSTOM_ROUTE_OVERRIDE_PREFIXES 里按 'procurement' 前缀排掉（20261114 同名父路由覆盖 404 踩坑）。
+  //   子路由 component 用 layout.blank + PqSiteShell 外壳（对外站不带 OA 侧栏）。
+  //   dev 免登录放行见 src/router/guard/route.ts 的 isPublicFreeAccessPath。
+  // ============================================================
+  {
+    name: 'procurement',
+    path: '/procurement',
+    component: 'layout.blank',
+    // 不设 redirect：首页子路由 path 为空，父路径本身即首页地址（与 studio 同口径，避免重定向自环）
+    // 20261115-mavis：noPadding——对外站是全屏设计页（外壳自管滚动 + 吸顶顶栏 + 窄屏 fixed 底部导航），
+    // GlobalContent 注入的 16px 外框会让站点四周露出背景条、fixed 底部导航与内容错位，故豁免（父级 meta 合并到全部子路由）。
+    meta: { title: '采购门户', icon: 'mdi:storefront-outline', constant: true, hideInMenu: true, noPadding: true },
+    children: [
+      {
+        name: 'procurement_home',
+        path: '',
+        component: 'view.procurement_home',
+        meta: { title: '采购门户首页', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_notices',
+        path: 'notices',
+        component: 'view.procurement_notices',
+        meta: { title: '采购公告', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_notice_detail',
+        path: 'notices/:id',
+        component: 'view.procurement_notice_detail',
+        meta: { title: '公告详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_results',
+        path: 'results',
+        component: 'view.procurement_results',
+        meta: { title: '结果公示', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_login',
+        path: 'login',
+        component: 'view.procurement_login',
+        meta: { title: '统一登录', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_register',
+        path: 'register',
+        component: 'view.procurement_register',
+        meta: { title: '统一注册中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_register_status',
+        path: 'register/status',
+        component: 'view.procurement_register_status',
+        meta: { title: '注册审核状态', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_workbench',
+        path: 'workbench',
+        component: 'view.procurement_workbench',
+        meta: { title: '角色工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_bid_center',
+        path: 'workbench/bid',
+        component: 'view.procurement_bid_center',
+        meta: { title: '投标中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_expert_center',
+        path: 'workbench/expert',
+        component: 'view.procurement_expert_center',
+        meta: { title: '专家工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_dealer_center',
+        path: 'workbench/dealer',
+        component: 'view.procurement_dealer_center',
+        meta: { title: '渠道商工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_partner_center',
+        path: 'workbench/partner',
+        component: 'view.procurement_partner_center',
+        meta: { title: '生态伙伴工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_apply',
+        path: 'apply/:id',
+        component: 'view.procurement_apply',
+        meta: { title: '报名与投标', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_rules',
+        path: 'rules',
+        component: 'view.procurement_rules',
+        meta: { title: '制度与办事指南', constant: true, hideInMenu: true }
+      },
+      // 20261115-mavis：首页重构新增三个对外页（投诉建议 / 联系我们 / 资讯动态），dev 免登录随 /procurement 前缀放行
+      {
+        name: 'procurement_feedback',
+        path: 'feedback',
+        component: 'view.procurement_feedback',
+        meta: { title: '投诉建议', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_contact',
+        path: 'contact',
+        component: 'view.procurement_contact',
+        meta: { title: '联系我们', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_news',
+        path: 'news',
+        component: 'view.procurement_news',
+        meta: { title: '资讯动态', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'procurement_dashboard',
+        path: 'dashboard',
+        component: 'view.procurement_dashboard',
+        meta: { title: '采购数据看板', constant: true, hideInMenu: true }
+      }
+    ]
+  },
+  // ============================================================
   // 协同任务管理系统（20260822-新增：/collab-task 六大模块）
-  // 数据策略：Mock 全量驱动（src/views/collab-task/mock，§13.4），constant 免登录便于演示；
+  // 20261115-chenweihua 生产化收口（优化清单 P0-01/04）：数据走真实后端 /oa/task/*，
+  // 演示数据仅 VITE_COLLAB_TASK_DEMO=true 显式开启；去掉 constant 免登录，模块要求登录后访问，
+  // 按钮级权限由 hasAuth + perms.ts 常量门控，数据范围由服务端 applyDataScope 强制。
   // 视图注册见 src/store/modules/route/extended-views.ts；规划见 docs/20260822-协同任务管理系统功能规划.md
   // ============================================================
   {
@@ -1800,12 +2109,11 @@ const customRoutes: ManualRoute[] = [
     meta: {
       title: '协同任务',
       icon: 'mdi:clipboard-check-outline',
-      order: 59,
-      constant: true
+      order: 59
     },
     children: [
-      // 20261107-chenweihua：任务进度工作台（独立页面，不调用 collab-task 的接口/mock/store，
-      // 数据只存浏览器本地；删除时移除本条 + extended-views.ts 里的同名视图登记即可）
+      // 20261107-chenweihua：任务进度工作台（独立页面，复用 collab-task 的 API 与 store；
+      // 删除时移除本条 + extended-views.ts 里的同名视图登记即可）
       {
         name: 'collab-task_workbench',
         path: '/collab-task/workbench',
@@ -2001,6 +2309,18 @@ const customRoutes: ManualRoute[] = [
             path: '/collab-task/report/custom',
             component: 'view.collab-task_report_custom',
             meta: { title: '自定义报表' }
+          },
+          {
+            name: 'collab-task_config',
+            path: '/collab-task/config',
+            component: 'view.collab-task_config',
+            meta: { title: '任务配置中心' }
+          },
+          {
+            name: 'collab-task_workload',
+            path: '/collab-task/workload',
+            component: 'view.collab-task_workload',
+            meta: { title: '工作量视图' }
           },
           {
             name: 'collab-task_report_detail',
@@ -2346,7 +2666,9 @@ const customRoutes: ManualRoute[] = [
     name: 'oa-task',
     path: '/oa/task',
     component: 'layout.base',
-    redirect: '/oa/task/index',
+    // 20261115-chenweihua 旧任务模块收敛（P3-10）：旧表 fe_oa_task 已 0 行，
+    // 统一重定向到协同任务工作台，避免双入口分裂
+    redirect: '/collab-task/workbench',
     meta: {
       title: '任务管理',
       i18nKey: 'route.oa_task',
@@ -2722,6 +3044,18 @@ const customRoutes: ManualRoute[] = [
         path: '/indicator/ops',
         component: 'view.indicator-ops',
         meta: { title: '运营管控', icon: 'lucide:settings-2', order: 9 }
+      },
+      {
+        name: 'indicator_lineage',
+        path: '/indicator/lineage',
+        component: 'view.indicator-lineage',
+        meta: { title: '指标血缘', icon: 'lucide:git-branch', order: 10 }
+      },
+      {
+        name: 'indicator_subscribe',
+        path: '/indicator/subscribe',
+        component: 'view.indicator-subscribe',
+        meta: { title: '订阅与通知', icon: 'lucide:bell-plus', order: 11 }
       }
     ]
   },
@@ -2829,130 +3163,6 @@ const customRoutes: ManualRoute[] = [
         meta: { title: '提醒中心', constant: true }
       }
     ]
-  },
-  // ============================================================
-  // 考试管理系统静态演示（20261115-chenweihua，决策 E1 临时演示层）
-  //   自包含外壳（exam-shell 自带侧边栏/顶栏），不依赖 OA 登录态与后端。
-  //   免登录放行在 guard/route.ts 的 isPublicFreeAccessPath 按 /exam 前缀（仅 import.meta.env.DEV）。
-  //   父名 exam 不含下划线，子名 exam_* 含下划线（transform 判据）；视图在 extended-views.ts 登记。
-  //   后端落地后整段路由 + 视图 + 豁免一并移除，页面改挂 layout.base + 真实菜单。
-  // ============================================================
-  {
-    name: 'exam',
-    path: '/exam',
-    component: 'view.examShell',
-    redirect: '/exam/dashboard',
-    meta: { title: '考试管理', icon: 'mdi:school-outline', constant: true, hideInMenu: true, keepAlive: false },
-    children: [
-      {
-        name: 'exam_dashboard',
-        path: 'dashboard',
-        component: 'view.exam_dashboard',
-        meta: { title: '工作台', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_questions',
-        path: 'questions',
-        component: 'view.exam_questions',
-        meta: { title: '题库管理', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_papers',
-        path: 'papers',
-        component: 'view.exam_papers',
-        meta: { title: '试卷管理', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_exams',
-        path: 'exams',
-        component: 'view.exam_exams',
-        meta: { title: '考试管理', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_exam_detail',
-        path: 'exams/:id',
-        component: 'view.exam_exam_detail',
-        meta: { title: '考试详情', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_candidates',
-        path: 'candidates',
-        component: 'view.exam_candidates',
-        meta: { title: '考生管理', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_monitor',
-        path: 'monitor',
-        component: 'view.exam_monitor',
-        meta: { title: '监考中心', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_grading',
-        path: 'grading',
-        component: 'view.exam_grading',
-        meta: { title: '阅卷中心', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_scores',
-        path: 'scores',
-        component: 'view.exam_scores',
-        meta: { title: '成绩管理', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_analytics',
-        path: 'analytics',
-        component: 'view.exam_analytics',
-        meta: { title: '统计分析', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_certificates',
-        path: 'certificates',
-        component: 'view.exam_certificates',
-        meta: { title: '证书管理', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_settings',
-        path: 'settings',
-        component: 'view.exam_settings',
-        meta: { title: '考试设置', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_logs',
-        path: 'logs',
-        component: 'view.exam_logs',
-        meta: { title: '操作日志', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_my_exams',
-        path: 'my-exams',
-        component: 'view.exam_my_exams',
-        meta: { title: '我的考试', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_take_exam',
-        path: 'take/:examId',
-        component: 'view.exam_take_exam',
-        meta: { title: '在线考试', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_exam_result',
-        path: 'result/:examId',
-        component: 'view.exam_exam_result',
-        meta: { title: '考试结果', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_my_scores',
-        path: 'my-scores',
-        component: 'view.exam_my_scores',
-        meta: { title: '我的成绩', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'exam_my_certs',
-        path: 'my-certs',
-        component: 'view.exam_my_certs',
-        meta: { title: '我的证书', constant: true, hideInMenu: true }
-      }
-    ]
   }
 ];
 
@@ -3022,6 +3232,14 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 与 studio / okr / teable 同因同解：前缀整体排掉生成版，由手写版接管；
   // 目录型页面（mdm/supplier/dealer/eco）已在手写 'partner' 父路由下补齐子路由，不会丢。
   'partner',
+  // 20261115-mavis：采购网站门户（对外顶级 /procurement）。
+  // 文件仍放在 views/partner/procurement/**，但路由挂在顶级路径，生成器若按目录产出同名父路由
+  // 会覆盖手写版（既有 20261114 踩坑：/partner/tier 整体 404），故按前缀整体排掉。
+  'procurement',
+  // 20261115-chenweihua：考试管理系统（决策 E1 临时演示层）。
+  // 生成器按 views/exam/ 目录扫描会产出同名父路由 'exam'（layout.base），与手写常驻外壳
+  // view.examShell 同名 ⇒ 登录后按同名覆盖手写版，子页失配落 404（与 partner 同因同解）。
+  // 前缀整体排掉生成版，由 customRoutes 里手写的 'exam' 父路由 + 18 个子路由接管。
   'exam'
 ] as const;
 
@@ -5797,105 +6015,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       order: 9,
       constant: true
     }
-  },
-
-  // ==================== Library 知识库模块 ====================
-  {
-    name: 'library',
-    path: '/library',
-    component: 'layout.base',
-    redirect: '/library/index',
-    meta: {
-      title: '知识库',
-      i18nKey: 'route.library',
-      icon: 'i-ant-design-book-outlined',
-      order: 3,
-      constant: true
-    },
-    children: [
-      {
-        name: 'library_index',
-        path: 'index',
-        component: 'view.library',
-        meta: {
-          title: '知识库首页',
-          i18nKey: 'route.library_index',
-          icon: 'i-ant-design-home-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'library_list',
-        path: 'list',
-        component: 'view.library_ListPage',
-        meta: {
-          title: '文档列表',
-          i18nKey: 'route.library_list',
-          icon: 'i-ant-design-file-text-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'library_search',
-        path: 'search',
-        component: 'view.library_SearchPage',
-        meta: {
-          title: '搜索结果',
-          i18nKey: 'route.library_search',
-          icon: 'i-ant-design-search-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'library_detail',
-        path: 'detail/:id',
-        component: 'view.library_detail',
-        props: true,
-        meta: {
-          title: '文档详情',
-          i18nKey: 'route.library_detail',
-          icon: 'i-ant-design-info-circle-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'library_add',
-        path: 'add',
-        component: 'view.library_add',
-        meta: {
-          title: '上传文档',
-          i18nKey: 'route.library_add',
-          icon: 'i-ant-design-upload-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'library_ebook',
-        path: 'ebook',
-        component: 'view.library_eBook_index',
-        meta: {
-          title: '电子书库',
-          i18nKey: 'route.library_ebook',
-          icon: 'i-ant-design-book-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'library_ebook_reader',
-        path: 'ebook/reader/:id',
-        component: 'view.library_eBook_EBookReader',
-        props: true,
-        meta: {
-          title: '电子书阅读',
-          i18nKey: 'route.library_ebook_reader',
-          icon: 'i-ant-design-read-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      }
-    ]
   },
 
   // ==================== Wiki 百科模块 ====================

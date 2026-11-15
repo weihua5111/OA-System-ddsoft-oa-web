@@ -206,7 +206,7 @@ function getIconClass(icon?: string) {
 
 .shortcut-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

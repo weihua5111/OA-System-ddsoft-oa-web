@@ -173,7 +173,7 @@ function formatFrequency(val: string): string {
 }
 
 .hint {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   margin-left: 8px;
 }
@@ -196,7 +196,7 @@ function formatFrequency(val: string): string {
 }
 
 .no-members {
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   line-height: 24px;
 }

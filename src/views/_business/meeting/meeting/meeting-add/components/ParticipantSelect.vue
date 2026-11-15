@@ -79,7 +79,7 @@ function handleAvatarError(e: Event) {
   gap: 8px;
   min-height: 40px;
   padding: 4px 8px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 4px;
   background: var(--hover-bg-color);
 
@@ -90,7 +90,7 @@ function handleAvatarError(e: Event) {
     padding: 4px 8px;
     background: rgb(var(--container-bg-color));
     border-radius: 4px;
-    border: 1px solid #e8e8e8;
+    border: 1px solid var(--line-color);
 
     .user-name {
       font-size: 13px;
@@ -103,7 +103,7 @@ function handleAvatarError(e: Event) {
     .remove-icon {
       font-size: 14px;
       cursor: pointer;
-      color: #999;
+      color: var(--text-3);
 
       &:hover {
         color: #f56c6c;
@@ -112,7 +112,7 @@ function handleAvatarError(e: Event) {
   }
 
   .placeholder {
-    color: #bbb;
+    color: var(--text-4);
     font-size: 13px;
   }
 }

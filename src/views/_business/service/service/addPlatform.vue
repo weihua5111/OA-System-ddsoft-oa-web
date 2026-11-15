@@ -567,20 +567,20 @@ onMounted(() => {
 .setting-item {
   margin-bottom: 16px;
   padding: 16px;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
 }
 
 .setting-block {
   margin-bottom: 16px;
   padding: 16px;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
 }
 
 .form-actions {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 </style>

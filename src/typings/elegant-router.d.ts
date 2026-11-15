@@ -75,6 +75,7 @@ declare module "@elegant-router/types" {
     "legacy-dangzheng": "/legacy-dangzheng";
     "legacy-info-special-detail": "/legacy-info-special-detail";
     "legacy-twoinfo-special-detail": "/legacy-twoinfo-special-detail";
+    "library": "/library";
     "library_add": "/library/add";
     "library_detail": "/library/detail";
     "library_ebook": "/library/ebook";
@@ -313,22 +314,6 @@ declare module "@elegant-router/types" {
     "calendar": "/calendar";
     "carousel": "/carousel";
     "carousel_carousel": "/carousel/carousel";
-    "cms": "/cms";
-    "cms_cms": "/cms/cms";
-    "cms_cms_article": "/cms/cms/article";
-    "cms_cms_beian": "/cms/cms/beian";
-    "cms_cms_carousel": "/cms/cms/carousel";
-    "cms_cms_category": "/cms/cms/category";
-    "cms_cms_domain": "/cms/cms/domain";
-    "cms_cms_friendship-link": "/cms/cms/friendship-link";
-    "cms_cms_guestbook": "/cms/cms/guestbook";
-    "cms_cms_link": "/cms/cms/link";
-    "cms_cms_message": "/cms/cms/message";
-    "cms_cms_partner": "/cms/cms/partner";
-    "cms_cms_party-member": "/cms/cms/party-member";
-    "cms_cms_person-archive": "/cms/cms/person-archive";
-    "cms_cms_seo": "/cms/cms/seo";
-    "cms_cms_site": "/cms/cms/site";
     "collab-task": "/collab-task";
     "collab-task_collab": "/collab-task/collab";
     "collab-task_collab_collab": "/collab-task/collab/collab";
@@ -336,6 +321,7 @@ declare module "@elegant-router/types" {
     "collab-task_collab_notify": "/collab-task/collab/notify";
     "collab-task_collab_report": "/collab-task/collab/report";
     "collab-task_collab_share": "/collab-task/collab/share";
+    "collab-task_config": "/collab-task/config";
     "collab-task_dashboard": "/collab-task/dashboard";
     "collab-task_dashboard_global": "/collab-task/dashboard/global";
     "collab-task_lifecycle": "/collab-task/lifecycle";
@@ -363,6 +349,7 @@ declare module "@elegant-router/types" {
     "collab-task_views_list": "/collab-task/views/list";
     "collab-task_views_mindmap": "/collab-task/views/mindmap";
     "collab-task_workbench": "/collab-task/workbench";
+    "collab-task_workload": "/collab-task/workload";
     "college": "/college";
     "college_college": "/college/college";
     "community": "/community";
@@ -371,7 +358,6 @@ declare module "@elegant-router/types" {
     "community_community_collectedworks": "/community/community/collectedworks";
     "community_community_contract": "/community/community/contract";
     "community_community_download": "/community/community/download";
-    "community_community_ebook": "/community/community/ebook";
     "community_community_microblog": "/community/community/microblog";
     "community_community_notes": "/community/community/notes";
     "community_community_question": "/community/community/question";
@@ -557,13 +543,8 @@ declare module "@elegant-router/types" {
     "demo_glassmorphism-demo": "/demo/glassmorphism-demo";
     "file": "/file";
     "file_file": "/file/file";
-    "file_file_document": "/file/file/document";
     "file_file_preview": "/file/file/preview";
     "file_file_selector": "/file/file/selector";
-    "file-library": "/file-library";
-    "file-library_file-library": "/file-library/file-library";
-    "file-library_file-library_detail": "/file-library/file-library/detail";
-    "file-library_file-library_integrity-check": "/file-library/file-library/integrity-check";
     "filemanager": "/filemanager";
     "filemanager_filemanager": "/filemanager/filemanager";
     "form-market": "/form-market";
@@ -604,9 +585,6 @@ declare module "@elegant-router/types" {
     "info_special_detail": "/info/special/detail";
     "info_system": "/info/system";
     "info_video": "/info/video";
-    "library": "/library";
-    "library_library": "/library/library";
-    "library_library_ebook": "/library/library/ebook";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
     "market": "/market";
     "market_market": "/market/market";
@@ -691,6 +669,22 @@ declare module "@elegant-router/types" {
     "partner_mdm": "/partner/mdm";
     "partner_mdm_detail": "/partner/mdm/detail";
     "partner_mdm_list": "/partner/mdm/list";
+    "partner_procurement": "/partner/procurement";
+    "partner_procurement_audit": "/partner/procurement/audit";
+    "partner_procurement_awards": "/partner/procurement/awards";
+    "partner_procurement_bids": "/partner/procurement/bids";
+    "partner_procurement_cockpit": "/partner/procurement/cockpit";
+    "partner_procurement_dashboard": "/partner/procurement/dashboard";
+    "partner_procurement_deposits": "/partner/procurement/deposits";
+    "partner_procurement_evaluations": "/partner/procurement/evaluations";
+    "partner_procurement_experts": "/partner/procurement/experts";
+    "partner_procurement_notices": "/partner/procurement/notices";
+    "partner_procurement_openings": "/partner/procurement/openings";
+    "partner_procurement_plan": "/partner/procurement/plan";
+    "partner_procurement_project-detail": "/partner/procurement/project-detail";
+    "partner_procurement_projects": "/partner/procurement/projects";
+    "partner_procurement_registrations": "/partner/procurement/registrations";
+    "partner_procurement_suppliers": "/partner/procurement/suppliers";
     "partner_supplier": "/partner/supplier";
     "partner_supplier_admission": "/partner/supplier/admission";
     "partner_supplier_list": "/partner/supplier/list";
@@ -732,8 +726,6 @@ declare module "@elegant-router/types" {
     "project_project_workspace": "/project/project/workspace";
     "question": "/question";
     "question_question": "/question/question";
-    "questionnaire": "/questionnaire";
-    "questionnaire_questionnaire": "/questionnaire/questionnaire";
     "recruit": "/recruit";
     "recruit_recruit": "/recruit/recruit";
     "reservation": "/reservation";
@@ -807,14 +799,11 @@ declare module "@elegant-router/types" {
     "system_system_temp_migrate_context-menu": "/system/system/temp/migrate/context-menu";
     "system_system_temp_migrate_dept": "/system/system/temp/migrate/dept";
     "system_system_temp_migrate_dict": "/system/system/temp/migrate/dict";
-    "system_system_temp_migrate_menu": "/system/system/temp/migrate/menu";
-    "system_system_temp_migrate_menu-type": "/system/system/temp/migrate/menu-type";
     "system_system_temp_migrate_notice": "/system/system/temp/migrate/notice";
     "system_system_temp_migrate_oss": "/system/system/temp/migrate/oss";
     "system_system_temp_migrate_oss-config": "/system/system/temp/migrate/oss-config";
     "system_system_temp_migrate_performance": "/system/system/temp/migrate/performance";
     "system_system_temp_migrate_post": "/system/system/temp/migrate/post";
-    "system_system_temp_migrate_role": "/system/system/temp/migrate/role";
     "system_system_temp_migrate_tenant": "/system/system/temp/migrate/tenant";
     "system_system_temp_migrate_tenant-package": "/system/system/temp/migrate/tenant-package";
     "system_system_temp_migrate_user": "/system/system/temp/migrate/user";
@@ -829,7 +818,6 @@ declare module "@elegant-router/types" {
     "tools": "/tools";
     "tools_tools": "/tools/tools";
     "tools_tools_dictionary": "/tools/tools/dictionary";
-    "user": "/user";
     "user-center": "/user-center";
     "wecom": "/wecom";
     "wecom_hall": "/wecom/hall/:id";
@@ -959,6 +947,7 @@ declare module "@elegant-router/types" {
     | "legacy-dangzheng"
     | "legacy-info-special-detail"
     | "legacy-twoinfo-special-detail"
+    | "library"
     | "library_add"
     | "library_detail"
     | "library_ebook"
@@ -1201,7 +1190,6 @@ declare module "@elegant-router/types" {
     | "business"
     | "calendar"
     | "carousel"
-    | "cms"
     | "collab-task"
     | "college"
     | "community"
@@ -1212,7 +1200,6 @@ declare module "@elegant-router/types" {
     | "database"
     | "demo"
     | "file"
-    | "file-library"
     | "filemanager"
     | "form-market"
     | "form-template"
@@ -1225,7 +1212,6 @@ declare module "@elegant-router/types" {
     | "iframe-page"
     | "im"
     | "info"
-    | "library"
     | "login"
     | "market"
     | "meeting"
@@ -1248,7 +1234,6 @@ declare module "@elegant-router/types" {
     | "product"
     | "project"
     | "question"
-    | "questionnaire"
     | "recruit"
     | "reservation"
     | "rili-calendar"
@@ -1272,7 +1257,6 @@ declare module "@elegant-router/types" {
     | "theme"
     | "tool"
     | "tools"
-    | "user"
     | "user-center"
     | "wecom"
     | "wiki"
@@ -1303,6 +1287,7 @@ declare module "@elegant-router/types" {
     | "legacy-dangzheng"
     | "legacy-info-special-detail"
     | "legacy-twoinfo-special-detail"
+    | "library"
     | "personnel"
     | "platform-management"
     | "platform"
@@ -1371,27 +1356,11 @@ declare module "@elegant-router/types" {
     | "business_business_special"
     | "calendar"
     | "carousel_carousel"
-    | "cms_cms_article"
-    | "cms_cms_beian"
-    | "cms_cms_carousel"
-    | "cms_cms_category"
-    | "cms_cms_domain"
-    | "cms_cms_friendship-link"
-    | "cms_cms_guestbook"
-    | "cms_cms"
-    | "cms_cms_link"
-    | "cms_cms_message"
-    | "cms_cms_partner"
-    | "cms_cms_party-member"
-    | "cms_cms_person-archive"
-    | "cms_cms_seo"
-    | "cms_cms_site"
     | "college_college"
     | "community_community_article"
     | "community_community_collectedworks"
     | "community_community_contract"
     | "community_community_download"
-    | "community_community_ebook"
     | "community_community"
     | "community_community_microblog"
     | "community_community_notes"
@@ -1408,10 +1377,6 @@ declare module "@elegant-router/types" {
     | "database_database_data"
     | "database_database"
     | "database_database_sql"
-    | "file-library_file-library_detail"
-    | "file-library_file-library"
-    | "file-library_file-library_integrity-check"
-    | "file_file_document"
     | "file_file_preview"
     | "file_file_selector"
     | "filemanager_filemanager"
@@ -1437,8 +1402,6 @@ declare module "@elegant-router/types" {
     | "im_monitor"
     | "im_pcim"
     | "im_settings"
-    | "library_library_ebook"
-    | "library_library"
     | "market_market_forum"
     | "market_market_hhy_bazaar"
     | "market_market_hhy_formmarket"
@@ -1499,7 +1462,6 @@ declare module "@elegant-router/types" {
     | "project_project_projectmanagement"
     | "project_project_workspace"
     | "question_question"
-    | "questionnaire_questionnaire"
     | "recruit_recruit"
     | "reservation_access-verify"
     | "reservation_admin_asset"
@@ -1554,7 +1516,6 @@ declare module "@elegant-router/types" {
     | "theme"
     | "tool_tool_gen"
     | "tools_tools_dictionary"
-    | "user"
     | "wiki_wiki"
     | "workflow_log"
     | "workflow_model-debug"
@@ -1623,14 +1584,11 @@ declare module "@elegant-router/types" {
     | "system_system_temp_migrate_context-menu"
     | "system_system_temp_migrate_dept"
     | "system_system_temp_migrate_dict"
-    | "system_system_temp_migrate_menu-type"
-    | "system_system_temp_migrate_menu"
     | "system_system_temp_migrate_notice"
     | "system_system_temp_migrate_oss-config"
     | "system_system_temp_migrate_oss"
     | "system_system_temp_migrate_performance"
     | "system_system_temp_migrate_post"
-    | "system_system_temp_migrate_role"
     | "system_system_temp_migrate_tenant-package"
     | "system_system_temp_migrate_tenant"
     | "system_system_temp_migrate_user"
@@ -1645,6 +1603,7 @@ declare module "@elegant-router/types" {
     | "collab-task_collab_notify"
     | "collab-task_collab_report"
     | "collab-task_collab_share"
+    | "collab-task_config"
     | "collab-task_dashboard_global"
     | "collab-task_lifecycle_assign"
     | "collab-task_lifecycle_audit"
@@ -1667,6 +1626,7 @@ declare module "@elegant-router/types" {
     | "collab-task_views_list"
     | "collab-task_views_mindmap"
     | "collab-task_workbench"
+    | "collab-task_workload"
     | "crm_advanced"
     | "crm_contact"
     | "crm_contract"
@@ -1835,6 +1795,21 @@ declare module "@elegant-router/types" {
     | "partner_eco_list"
     | "partner_mdm_detail"
     | "partner_mdm_list"
+    | "partner_procurement_audit"
+    | "partner_procurement_awards"
+    | "partner_procurement_bids"
+    | "partner_procurement_cockpit"
+    | "partner_procurement_dashboard"
+    | "partner_procurement_deposits"
+    | "partner_procurement_evaluations"
+    | "partner_procurement_experts"
+    | "partner_procurement_notices"
+    | "partner_procurement_openings"
+    | "partner_procurement_plan"
+    | "partner_procurement_project-detail"
+    | "partner_procurement_projects"
+    | "partner_procurement_registrations"
+    | "partner_procurement_suppliers"
     | "partner_supplier_admission"
     | "partner_supplier_list"
     | "studio_editor"

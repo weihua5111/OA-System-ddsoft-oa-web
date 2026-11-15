@@ -884,7 +884,7 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
 
 .mini-stat-label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .mini-stat-value {
@@ -905,7 +905,7 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
 
 .filter-item label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .selected-info {
@@ -932,7 +932,7 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
 
 .summary-item .label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .summary-item .value {

@@ -123,13 +123,13 @@ onMounted(() => {
 }
 
 .stat-card:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   box-shadow: 0 2px 8px rgba(0, 136, 254, 0.1);
 }
 
 .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 
@@ -141,18 +141,18 @@ onMounted(() => {
 
 .stat-prefix {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .stat-number {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-unit {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-left: 4px;
 }
 
@@ -165,7 +165,7 @@ onMounted(() => {
 }
 
 .trend-label {
-  color: #999;
+  color: var(--text-3);
   margin-left: 4px;
 }
 

@@ -690,7 +690,7 @@ onMounted(() => {
 .comment-input-wrapper {
   padding: 12px 16px;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .comment-input-actions {
@@ -708,7 +708,7 @@ onMounted(() => {
 
 .comment-item {
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .comment-item:last-child {
@@ -735,18 +735,18 @@ onMounted(() => {
 .comment-author {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .comment-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   flex: 1;
 }
 
 .comment-text {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.6;
   margin-bottom: 8px;
   word-break: break-word;
@@ -759,12 +759,12 @@ onMounted(() => {
 
 .comment-actions :deep(.n-button) {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .reply-count {
   margin-left: 4px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .reply-list {
@@ -781,7 +781,7 @@ onMounted(() => {
 }
 
 .reply-item:not(:last-child) {
-  border-bottom: 1px dashed #e8e8e8;
+  border-bottom: 1px dashed var(--line-color);
 }
 
 .reply-content {
@@ -799,17 +799,17 @@ onMounted(() => {
 .reply-author {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .reply-time {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .reply-text {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
   word-break: break-word;
 }
@@ -833,7 +833,7 @@ onMounted(() => {
   display: flex;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   cursor: pointer;
   transition: background 0.2s;
 }
@@ -873,7 +873,7 @@ onMounted(() => {
 .article-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.4;
   flex: 1;
   overflow: hidden;
@@ -885,7 +885,7 @@ onMounted(() => {
 
 .article-summary {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
   margin-bottom: 8px;
   overflow: hidden;
@@ -905,7 +905,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .refresh-btn {

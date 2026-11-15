@@ -660,7 +660,7 @@ function handleRefresh() {
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .page-title {
@@ -669,7 +669,7 @@ function handleRefresh() {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 统计卡片 */
@@ -686,7 +686,7 @@ function handleRefresh() {
   padding: 18px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -718,7 +718,7 @@ function handleRefresh() {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 
@@ -736,7 +736,7 @@ function handleRefresh() {
 
 .stat-unit {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 排行榜卡片 */
@@ -759,7 +759,7 @@ function handleRefresh() {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 排名徽章 */
@@ -770,8 +770,8 @@ function handleRefresh() {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #f0f0f0;
-  color: #6b7280;
+  background: var(--fill-3);
+  color: var(--text-2);
   font-size: 12px;
   font-weight: 600;
 }
@@ -826,14 +826,14 @@ function handleRefresh() {
 
 .donut-center-label {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-bottom: 2px;
 }
 
 .donut-center-value {
   font-size: 16px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .chart-legend {
@@ -859,11 +859,11 @@ function handleRefresh() {
 
 .legend-name {
   flex: 1;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .legend-value {
-  color: #1f2937;
+  color: var(--text-1);
   font-weight: 500;
 }
 

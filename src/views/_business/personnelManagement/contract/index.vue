@@ -726,7 +726,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
   margin-top: 4px;
 }
 

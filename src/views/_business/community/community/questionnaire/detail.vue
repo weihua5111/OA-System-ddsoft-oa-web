@@ -673,7 +673,7 @@ onMounted(() => {
 .toolbar-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 统计卡片 */
@@ -753,19 +753,19 @@ onMounted(() => {
 .questionnaire-description h3 {
   margin: 0 0 12px;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .questionnaire-description p {
   margin: 0;
   line-height: 1.6;
-  color: #666;
+  color: var(--text-2);
 }
 
 .questions-list h3 {
   margin: 0 0 16px;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .questions-list {
@@ -775,7 +775,7 @@ onMounted(() => {
 .question-item {
   padding: 16px;
   background: var(--hover-bg-color);
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   margin-bottom: 12px;
 }
@@ -808,7 +808,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .option-item:last-child {
@@ -816,13 +816,13 @@ onMounted(() => {
 }
 
 .option-prefix {
-  color: #999;
+  color: var(--text-3);
   font-size: 16px;
 }
 
 .option-content {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 统计图表 */
@@ -867,7 +867,7 @@ onMounted(() => {
 .stat-question-card {
   padding: 20px;
   background: var(--hover-bg-color);
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 12px;
 }
 
@@ -910,11 +910,11 @@ onMounted(() => {
 }
 
 .option-name {
-  color: #333;
+  color: var(--text-1);
 }
 
 .option-count {
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 参与名单 */

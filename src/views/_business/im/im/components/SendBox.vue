@@ -1763,7 +1763,7 @@ watch(
 }
 
 .reply-label {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 12px;
   flex-shrink: 0;
 }
@@ -1799,7 +1799,7 @@ watch(
 }
 
 .toolbar-left > :deep(.n-button:hover) {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .toolbar-right {
@@ -1842,7 +1842,7 @@ watch(
 }
 
 .chat-record-btn:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 /* 表情选择器面板 */
@@ -1963,7 +1963,7 @@ watch(
   margin: 0 2px;
   border-radius: 4px;
   background: rgb(24 144 255 / 12%);
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 500;
   line-height: 1.5;
   user-select: none;
@@ -2107,7 +2107,7 @@ watch(
 }
 
 .tip-item:deep(a) {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-decoration: none;
 }
 
@@ -2145,7 +2145,7 @@ watch(
 .voice-record-duration {
   font-size: 24px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-align: center;
   margin-bottom: 12px;
   font-variant-numeric: tabular-nums;
@@ -2162,7 +2162,7 @@ watch(
 
 .waveform-bar {
   width: 4px;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   border-radius: 2px;
   transition: height 0.1s ease;
 }

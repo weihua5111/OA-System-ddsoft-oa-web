@@ -3,9 +3,11 @@
  * 任务进度工作台（独立路由 /collab-task/workbench）
  *
  * 20261107-chenweihua：本页接管原「看板任务面板」（/collab-task/lifecycle/create/board），
- * 成为协同任务模块唯一的进度视图，因此这里的数据全部来自后台真实接口，不再有任何本地假数据：
+ * 成为协同任务模块唯一的进度视图：
  *
  * - 读取：`fetchViewKanban({ pageSize: 500 })` —— 与旧看板同源，后端按状态分好组返回。
+ *   注意：API 层 realCall 目前仍有演示兜底（失败回退 Mock），去兜底见优化清单 P0-01，
+ *   在此之前本页不能宣称「绝无假数据」。
  * - 新建 / 编辑：复用模块里的 `TaskFormDrawer`（就是旧看板右上角「新建任务」用的同一个表单），
  *   负责人、参与人、抄送人、附件等处全部沿用它的既有逻辑，不在本页重复造表单。
  * - 拖拽改状态：`updateTaskStatus(id, status)` 落库，失败回滚到原列并提示。
@@ -17,12 +19,16 @@
  * 仍然保持低耦合：不直接依赖 collab-task 之外的业务模块，删除本页只需去掉本文件 +
  * routes/index.ts 的一条路由 + extended-views.ts 的一条视图登记。
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import {
+  NAlert,
   NButton,
   NCard,
+  NDatePicker,
   NEmpty,
   NInput,
+  NModal,
+  NPagination,
   NPopconfirm,
   NProgress,
   NRadioButton,
@@ -32,17 +38,29 @@ import {
   NSpin,
   useMessage
 } from 'naive-ui';
-import { deleteTask, fetchViewKanban, updateTaskStatus } from '@/service/api/collab-task';
+import {
+  copyTask,
+  deleteTask,
+  fetchViewKanban,
+  saveTemplateFromTask,
+  updateTask,
+  updateTaskStatus
+} from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
+import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
 import type { Priority, Task, TaskStatus } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
+import TaskBoard from '@/views/collab-task/components/TaskBoard.vue';
 
 defineOptions({ name: 'CollabTaskWorkbench' });
 
 const message = useMessage();
 const store = useCollabTaskStore();
+/** 按钮级权限（P0-03）：服务端权限集判定，无权限按钮隐藏、拖拽拦截 */
+const { can } = usePerms();
 
 /* ======================= 列定义（与后端状态一一映射） ======================= */
 
@@ -56,7 +74,7 @@ interface ColumnDef {
 }
 
 const COLUMNS: ColumnDef[] = [
-  { key: 'backlog', title: '待办池', hint: '尚未排期', color: '#8f959e' },
+  { key: 'backlog', title: '待办池', hint: '草稿 / 已暂停', color: '#8f959e' },
   { key: 'todo', title: '待处理', hint: '已排期待启动', color: '#2080f0' },
   { key: 'doing', title: '进行中', hint: '正在推进', color: '#f0a020' },
   { key: 'review', title: '评审中', hint: '待提交/待验收', color: '#13a8a8' },
@@ -115,6 +133,8 @@ function badgeStyle(meta: { color: string; bg: string }): Record<string, string>
 
 const tasks = ref<Task[]>([]);
 const loading = ref(false);
+/** 后端单页上限 500：达到上限说明可能有任务未加载，界面必须明示而不是静默截断 */
+const truncated = ref(false);
 
 /**
  * 只保留能落到列里的任务（CANCELLED/VOID 丢弃）。
@@ -126,14 +146,18 @@ async function load(): Promise<void> {
   try {
     const groups = (await fetchViewKanban({ pageSize: 500 })).data || {};
     const list: Task[] = [];
+    let loaded = 0;
     Object.values(groups).forEach(rows => {
+      loaded += (rows || []).length;
       (rows || []).forEach(task => {
         if (STATUS_TO_COLUMN[task.status]) list.push(task);
       });
     });
     tasks.value = list;
+    truncated.value = loaded >= 500;
   } catch (e) {
     tasks.value = [];
+    truncated.value = false;
     message.error(e instanceof Error ? `任务加载失败：${e.message}` : '任务加载失败，请稍后重试');
   } finally {
     loading.value = false;
@@ -141,6 +165,8 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+// 20261115-chenweihua 其它页签改任务后 bump()，这里不 watch 就会一直展示旧数据（多视图同源口径）
+watch(() => store.version, load);
 
 /* ======================= 视图切换与筛选 ======================= */
 
@@ -149,6 +175,40 @@ const keyword = ref('');
 const columnFilter = ref<ColumnKey | null>(null);
 const priorityFilter = ref<Priority | null>(null);
 const ownerFilter = ref<string | null>(null);
+
+/** 任务范围页签（P1-08）：基于已加载任务集过滤，截断上限由 NAlert 明示 */
+type ScopeKey = 'all' | 'mine' | 'created' | 'participated' | 'cc' | 'recent';
+const scope = ref<ScopeKey>('all');
+const SCOPE_OPTIONS: { label: string; value: ScopeKey }[] = [
+  { label: '全部任务', value: 'all' },
+  { label: '我负责的', value: 'mine' },
+  { label: '我创建的', value: 'created' },
+  { label: '我参与的', value: 'participated' },
+  { label: '抄送我的', value: 'cc' },
+  { label: '最近访问', value: 'recent' }
+];
+
+function inScope(task: Task): boolean {
+  const me = getCurrentUserId();
+  switch (scope.value) {
+    case 'mine':
+      return task.assigneeId === me;
+    case 'created':
+      return task.creatorId === me;
+    case 'participated':
+      return (task.participantIds || []).includes(me);
+    case 'cc':
+      return (task.ccIds || []).includes(me);
+    case 'recent':
+      return store.recentVisits.some(v => v.id === task.id);
+    default:
+      return true;
+  }
+}
+
+/** 列表分页（P1-09） */
+const page = ref(1);
+const pageSize = ref(20);
 
 /**
  * 20261108-chenweihua：折叠区（状态 / 优先级 / 负责人 / 重置）是否展开，默认收起。
@@ -159,14 +219,24 @@ const ownerFilter = ref<string | null>(null);
  */
 const filtersOpen = ref(false);
 
-/** 负责人候选：来自真实任务的 assigneeName，无需额外请求人员接口 */
+/**
+ * 负责人候选：按 assigneeId 去重（而不是姓名）——同名同姓的两个人必须能分开筛选。
+ * 姓名仅用于展示；重名时追加 ID 后缀消歧。未分配任务归入空 ID 一档。
+ */
 const ownerOptions = computed(() => {
-  const names = new Set<string>();
+  const byId = new Map<string, string>();
   tasks.value.forEach(task => {
-    const name = task.assigneeName?.trim();
-    if (name) names.add(name);
+    const id = task.assigneeId || '';
+    if (!byId.has(id)) byId.set(id, task.assigneeName?.trim() || (id ? `用户${id}` : '未分配'));
   });
-  return [...names].sort().map(name => ({ label: name, value: name }));
+  const nameCount = new Map<string, number>();
+  byId.forEach(name => nameCount.set(name, (nameCount.get(name) || 0) + 1));
+  return [...byId.entries()]
+    .map(([value, name]) => ({
+      label: value && (nameCount.get(name) || 0) > 1 ? `${name}（${value}）` : name,
+      value
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'zh-CN'));
 });
 
 /**
@@ -188,17 +258,26 @@ function columnOf(task: Task): ColumnKey | null {
 const visibleTasks = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
   return tasks.value.filter(task => {
+    if (!inScope(task)) return false;
     if (columnFilter.value && columnOf(task) !== columnFilter.value) return false;
     if (priorityFilter.value !== null && (task.priority || 2) !== priorityFilter.value) return false;
-    if (ownerFilter.value && (task.assigneeName || '未分配') !== ownerFilter.value) return false;
+    if (ownerFilter.value !== null && (task.assigneeId || '') !== ownerFilter.value) return false;
     if (!kw) return true;
     return `${task.title} ${task.code ?? ''} ${task.assigneeName ?? ''}`.toLowerCase().includes(kw);
   });
 });
 
-function tasksOfColumn(key: ColumnKey): Task[] {
-  return visibleTasks.value.filter(task => columnOf(task) === key);
-}
+/** 列表视图分页切片（看板视图不分页，按列全量展示已加载任务） */
+const pagedTasks = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return visibleTasks.value.slice(start, start + pageSize.value);
+});
+
+// 筛选/范围变化回到第一页，避免停在空页
+watch([scope, columnFilter, priorityFilter, ownerFilter, keyword], () => {
+  page.value = 1;
+});
+
 
 function setViewMode(value: string | number): void {
   viewMode.value = value === 'board' ? 'board' : 'list';
@@ -289,42 +368,31 @@ const STATUS_META: Record<TaskStatus, { label: string; color: string; bg: string
   VOID: { label: TASK_STATUS_LABEL.VOID, color: '#666666', bg: 'rgba(102, 102, 102, 0.12)' }
 };
 
-/* ======================= 拖拽改状态 ======================= */
+/* ======================= 拖拽改状态（M4：统一 TaskBoard，pointer 拖拽兼容触屏） ======================= */
 
-const draggingId = ref<string | null>(null);
-/** 正在落库的任务 id，阻止同一条任务被连续拖动造成请求乱序 */
-const pendingId = ref<string | null>(null);
-
-function onDragStart(event: DragEvent, task: Task): void {
-  if (pendingId.value) return;
-  draggingId.value = task.id;
-  event.dataTransfer?.setData('text/plain', task.id);
-  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-}
-
-function onDragEnd(): void {
-  draggingId.value = null;
-}
+const BOARD_COLUMNS = COLUMNS.map(col => ({
+  key: col.key,
+  title: col.title,
+  color: col.color,
+  statuses: (col.key === 'backlog' ? ['DRAFT', 'PAUSED'] : [COLUMN_TO_STATUS[col.key]]) as TaskStatus[]
+}));
 
 /**
- * 放下时先乐观更新本地状态，再调接口；
- * 失败则回滚原状态并提示 —— 不能让界面显示一个后端并不认可的状态。
+ * 乐观更新本地状态再调接口；失败回滚 —— 不能让界面显示后端并不认可的状态。
+ * TaskBoard 以列首状态作为目标；待办池含 DRAFT/PAUSED，暂停任务拖回不改状态。
  */
-async function onDropColumn(column: ColumnKey): Promise<void> {
-  const id = draggingId.value;
-  draggingId.value = null;
-  if (!id || pendingId.value) return;
-
-  const task = tasks.value.find(row => row.id === id);
-  if (!task) return;
-
-  const target = COLUMN_TO_STATUS[column];
-  if (task.status === target) return;
+async function onBoardMove(taskId: string, target: TaskStatus): Promise<void> {
+  if (!can('task:update')) {
+    message.warning('无任务编辑权限，无法拖拽改状态');
+    return;
+  }
+  const task = tasks.value.find(row => row.id === taskId);
+  if (!task || task.status === target) return;
+  if (task.status === 'PAUSED' && target === 'DRAFT') return;
 
   const previous = task.status;
-  const columnTitle = COLUMNS.find(col => col.key === column)?.title ?? '';
+  const columnTitle = COLUMNS.find(col => BOARD_COLUMNS.find(b => b.key === col.key)?.statuses[0] === target)?.title ?? '';
   task.status = target;
-  pendingId.value = id;
   try {
     await updateTaskStatus(task.id, target);
     store.bump();
@@ -332,8 +400,6 @@ async function onDropColumn(column: ColumnKey): Promise<void> {
   } catch (e) {
     task.status = previous;
     message.error(e instanceof Error ? e.message : '状态更新失败，已回滚');
-  } finally {
-    pendingId.value = null;
   }
 }
 
@@ -361,21 +427,76 @@ function openDetail(task: Task): void {
   window.open(`${window.location.origin}/collab-task/report/detail/${task.id}`, '_blank');
 }
 
-/** TaskFormDrawer 保存成功：关弹框 + 重取数据（新建与编辑都走这里） */
-async function onTaskSaved(): Promise<void> {
+/** TaskFormDrawer 保存成功：关弹框 + bump 触发 watch 重取（新建与编辑都走这里） */
+function onTaskSaved(): void {
   showForm.value = false;
   store.bump();
-  await load();
 }
 
 async function removeTask(task: Task): Promise<void> {
   try {
     await deleteTask(task.id);
     store.bump();
-    await load();
     message.success('任务已删除（可在回收站恢复）');
   } catch (e) {
     message.error(e instanceof Error ? e.message : '删除失败，请重试');
+  }
+}
+
+/** 复制任务（P1-13：默认带子树/检查项/成员） */
+async function duplicateTask(task: Task): Promise<void> {
+  try {
+    await copyTask(task.id, true);
+    store.bump();
+    message.success(`「${task.title}」已复制（含子任务/检查项/成员）`);
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '复制失败，请重试');
+  }
+}
+
+/** 行内编辑（P3-09）：优先级/计划截止直接改，免开抽屉 */
+async function inlinePriority(task: Task, v: Priority) {
+  try {
+    await updateTask(task.id, { priority: v }, '列表行内调整优先级');
+    task.priority = v;
+    store.bump();
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '优先级更新失败');
+  }
+}
+
+async function inlineDue(task: Task, v: string | null) {
+  try {
+    await updateTask(task.id, { planEnd: v || undefined }, '列表行内调整截止');
+    task.planEnd = v || undefined;
+    store.bump();
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '截止日更新失败');
+  }
+}
+
+/** 存为模板（P2-03） */
+const showTemplate = ref(false);
+const templateTask = ref<Task | null>(null);
+const templateName = ref('');
+
+function openTemplate(task: Task) {
+  templateTask.value = task;
+  templateName.value = `${task.title} 模板`;
+  showTemplate.value = true;
+}
+
+async function saveTemplate() {
+  if (!templateTask.value || !templateName.value.trim()) {
+    message.warning('请填写模板名称');
+    return;
+  }
+  try {
+    await saveTemplateFromTask(templateTask.value.id, templateName.value.trim());
+    showTemplate.value = false;
+    message.success('已保存为模板（含子任务/检查项），可在配置中心使用');
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '保存模板失败');
   }
 }
 </script>
@@ -396,6 +517,14 @@ async function removeTask(task: Task): Promise<void> {
         规范见 docs/20261108-可折叠筛选条实现指南.md。
       -->
       <section class="wb-filters">
+        <NSelect
+          class="wb-filters__select"
+          :value="scope"
+          :options="SCOPE_OPTIONS"
+          size="small"
+          style="width: 130px"
+          @update:value="(v: ScopeKey) => (scope = v)"
+        />
         <NInput
           class="wb-filters__search"
           :value="keyword"
@@ -468,9 +597,14 @@ async function removeTask(task: Task): Promise<void> {
           <NRadioButton value="list">列表</NRadioButton>
           <NRadioButton value="board">看板</NRadioButton>
         </NRadioGroup>
-        <NButton type="primary" size="small" @click="openCreate">+ 新建任务</NButton>
+        <NButton v-if="can('task:create')" type="primary" size="small" @click="openCreate">+ 新建任务</NButton>
       </div>
     </header>
+
+    <!-- 超过单页加载上限时明示截断，不让用户误以为看到了全部任务 -->
+    <NAlert v-if="truncated" type="warning" :bordered="false" title="任务量超过单页加载上限（500 条）">
+      当前统计与看板仅基于已加载的任务；完整数据请前往「列表视图」分页查看与筛选。
+    </NAlert>
 
     <!-- 统计卡片 -->
     <section class="wb-stats">
@@ -514,14 +648,22 @@ async function removeTask(task: Task): Promise<void> {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="task in visibleTasks" :key="task.id" :class="{ 'wb-table__row--done': task.status === 'DONE' }">
+          <tr v-for="task in pagedTasks" :key="task.id" :class="{ 'wb-table__row--done': task.status === 'DONE' }">
             <td>
               <div class="wb-item__title wb-item__title--link" @click="openDetail(task)">{{ task.title }}</div>
               <div v-if="plainDescription(task)" class="wb-item__note">{{ plainDescription(task) }}</div>
             </td>
             <td>{{ task.assigneeName || '未分配' }}</td>
             <td>
-              <span class="wb-badge" :style="badgeStyle(priorityMeta(task.priority))">
+              <NSelect
+                v-if="can('task:update')"
+                :value="task.priority || 2"
+                :options="PRIORITY_OPTIONS"
+                size="tiny"
+                style="width: 92px"
+                @update:value="(v: Priority) => inlinePriority(task, v)"
+              />
+              <span v-else class="wb-badge" :style="badgeStyle(priorityMeta(task.priority))">
                 {{ priorityMeta(task.priority).label }}
               </span>
             </td>
@@ -542,12 +684,28 @@ async function removeTask(task: Task): Promise<void> {
                 <span class="wb-progress__text">{{ progressOf(task) }}%</span>
               </div>
             </td>
-            <td :class="{ 'wb-due--danger': isOverdue(task) }">{{ dueDateOf(task) || '未排期' }}</td>
+            <td :class="{ 'wb-due--danger': isOverdue(task) }">
+              <NDatePicker
+                v-if="can('task:update')"
+                :formatted-value="dueDateOf(task) || null"
+                value-format="yyyy-MM-dd"
+                type="date"
+                size="small"
+                clearable
+                style="width: 130px"
+                @update:formatted-value="(v: string | null) => inlineDue(task, v)"
+              />
+              <template v-else>{{ dueDateOf(task) || '未排期' }}</template>
+            </td>
             <td>
               <NSpace size="small" :wrap="false">
                 <NButton text size="tiny" type="primary" @click="openDetail(task)">查看</NButton>
-                <NButton text size="tiny" type="primary" @click="openEdit(task)">编辑</NButton>
-                <NPopconfirm @positive-click="removeTask(task)">
+                <NButton v-if="can('task:update')" text size="tiny" type="primary" @click="openEdit(task)">
+                  编辑
+                </NButton>
+                <NButton v-if="can('task:create')" text size="tiny" @click="duplicateTask(task)">复制</NButton>
+                <NButton v-if="can('task:create')" text size="tiny" @click="openTemplate(task)">存模板</NButton>
+                <NPopconfirm v-if="can('task:delete')" @positive-click="removeTask(task)">
                   <template #trigger>
                     <NButton text size="tiny" type="error">删除</NButton>
                   </template>
@@ -558,76 +716,49 @@ async function removeTask(task: Task): Promise<void> {
           </tr>
         </tbody>
       </table>
+      <div v-if="visibleTasks.length" class="wb-pagination">
+        <NPagination
+          :page="page"
+          :page-size="pageSize"
+          :item-count="visibleTasks.length"
+          :page-sizes="[20, 50, 100]"
+          show-size-picker
+          size="small"
+          @update:page="(v: number) => (page = v)"
+          @update:page-size="(v: number) => (pageSize = v)"
+        />
+      </div>
     </NCard>
 
     <!-- 看板视图：一列一个状态，卡片可拖到另一列，落库失败自动回滚 -->
-    <div v-else class="wb-board">
-      <section
-        v-for="column in COLUMNS"
-        :key="column.key"
-        class="wb-col"
-        :class="{ 'wb-col--dragging': draggingId !== null }"
-        @dragover.prevent
-        @drop="onDropColumn(column.key)"
-      >
-        <header class="wb-col__head">
-          <span class="wb-col__dot" :style="{ background: column.color }" />
-          <span class="wb-col__name">{{ column.title }}</span>
-          <span class="wb-col__hint">{{ column.hint }}</span>
-          <span class="wb-col__count" :style="{ color: column.color }">{{ tasksOfColumn(column.key).length }}</span>
-        </header>
-
-        <div class="wb-col__body">
-          <article
-            v-for="task in tasksOfColumn(column.key)"
-            :key="task.id"
-            class="wb-card-item"
-            :class="{
-              'wb-card-item--dragging': draggingId === task.id,
-              'wb-card-item--done': task.status === 'DONE',
-              'wb-card-item--pending': pendingId === task.id
-            }"
-            draggable="true"
-            @dragstart="onDragStart($event, task)"
-            @dragend="onDragEnd"
-            @click="openDetail(task)"
-          >
-            <div class="wb-card-item__head">
-              <span class="wb-badge" :style="badgeStyle(priorityMeta(task.priority))">
-                {{ priorityMeta(task.priority).label }}
-              </span>
-              <span class="wb-card-item__title">{{ task.title }}</span>
-            </div>
-            <p v-if="plainDescription(task)" class="wb-card-item__note">{{ plainDescription(task) }}</p>
-            <NProgress
-              type="line"
-              :percentage="progressOf(task)"
-              :height="5"
-              :show-indicator="false"
-              :color="progressColor(task)"
-            />
-            <div class="wb-card-item__foot">
-              <span>{{ task.assigneeName || '未分配' }}</span>
-              <span :class="{ 'wb-due--danger': isOverdue(task) }">{{ dueDateOf(task) || '未排期' }}</span>
-            </div>
-            <div class="wb-card-item__ops" @click.stop>
-              <NButton text size="tiny" type="primary" @click="openEdit(task)">编辑</NButton>
-              <NPopconfirm @positive-click="removeTask(task)">
-                <template #trigger>
-                  <NButton text size="tiny" type="error">删除</NButton>
-                </template>
-                删除「{{ task.title }}」？删除后可在回收站恢复。
-              </NPopconfirm>
-            </div>
-          </article>
-
-          <p v-if="!tasksOfColumn(column.key).length" class="wb-col__empty">暂无任务</p>
-        </div>
-      </section>
-    </div>
+    <TaskBoard
+      v-else
+      :tasks="visibleTasks"
+      :columns="BOARD_COLUMNS"
+      :can-edit="can('task:update')"
+      @move="onBoardMove"
+      @open="openDetail"
+    />
 
     <!-- 新建 / 编辑复用模块既有表单：字段、校验、附件上传全部由它负责 -->
     <TaskFormDrawer :show="showForm" :task="editingTask" @update:show="showForm = $event" @saved="onTaskSaved" />
+
+    <!-- 存为模板（P2-03） -->
+    <NModal
+      :show="showTemplate"
+      preset="card"
+      title="存为任务模板"
+      style="width: 420px"
+      @update:show="(v: boolean) => (showTemplate = v)"
+    >
+      <NInput :value="templateName" placeholder="模板名称" @update:value="(v: string) => (templateName = v)" />
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showTemplate = false">取消</NButton>
+          <NButton type="primary" @click="saveTemplate">保存模板</NButton>
+        </NSpace>
+      </template>
+    </NModal>
   </div>
 </template>
 
@@ -638,9 +769,8 @@ async function removeTask(task: Task): Promise<void> {
   gap: 14px;
   min-height: calc(100vh - 140px);
   padding: 2px;
-  background:
-    radial-gradient(1200px 320px at 15% -80px, rgba(32, 128, 240, 0.07), transparent 60%),
-    radial-gradient(900px 300px at 90% -60px, rgba(19, 168, 168, 0.06), transparent 60%), #f4f6f9;
+  /* 20261115-chenweihua 不自设灰底：页面背景交给宿主布局主题，亮暗随主题联动 */
+  background: transparent;
   border-radius: 12px;
 }
 
@@ -652,9 +782,9 @@ async function removeTask(task: Task): Promise<void> {
   gap: 12px 16px;
   flex-wrap: wrap;
   padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgb(var(--container-bg-color, 255 255 255) / 0.72);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(235, 238, 244, 0.9);
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 14px;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
@@ -672,7 +802,7 @@ async function removeTask(task: Task): Promise<void> {
   font-size: 19px;
   font-weight: 700;
   letter-spacing: 0.5px;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .wb-head__actions {
@@ -696,8 +826,8 @@ async function removeTask(task: Task): Promise<void> {
   column-gap: 8px;
   row-gap: 2px;
   padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(235, 238, 244, 0.9);
+  background: rgb(var(--container-bg-color, 255 255 255) / 0.9);
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 14px;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
@@ -705,14 +835,14 @@ async function removeTask(task: Task): Promise<void> {
 .wb-stat__label {
   grid-column: 1 / -1;
   font-size: 12.5px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .wb-stat__value {
   font-size: 26px;
   line-height: 1.2;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .wb-stat__value--doing {
@@ -729,7 +859,7 @@ async function removeTask(task: Task): Promise<void> {
 
 .wb-stat__hint {
   font-size: 11.5px;
-  color: #9aa2ad;
+  color: var(--text-3, #9aa2ad);
 }
 
 /* ===== 筛选条（位于顶栏右侧按钮组左边，自动靠右对齐） ===== */
@@ -827,14 +957,14 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
 .wb-filters__count {
   margin-left: auto;
   font-size: 12.5px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 /* ===== 列表视图 ===== */
 .wb-card {
   flex: 1;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(235, 238, 244, 0.9);
+  background: rgb(var(--container-bg-color, 255 255 255) / 0.9);
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 14px;
 }
 
@@ -849,7 +979,7 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
      这样单元格内容可以一律 single-line，且长标题不会把表格横向撑爆 */
   table-layout: fixed;
   font-size: 13px;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .wb-table th,
@@ -857,7 +987,7 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   padding: 10px 12px;
   text-align: left;
   vertical-align: middle;
-  border-bottom: 1px solid rgba(235, 238, 244, 0.9);
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 /* 单元格内容一律单行：负责人、状态、日期等被挤成两行会让整张表高低不齐 */
@@ -868,17 +998,17 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
 .wb-table th {
   font-size: 12.5px;
   font-weight: 600;
-  color: #6b7280;
+  color: var(--text-2);
   white-space: nowrap;
 }
 
 .wb-table tbody tr:hover {
-  background: rgba(32, 128, 240, 0.03);
+  background: rgb(var(--primary-color, 32 128 240) / 0.04);
 }
 
 /* 已完成的行整体减淡，让未完成的工作更容易被找到 */
 .wb-table__row--done .wb-item__title {
-  color: #9aa2ad;
+  color: var(--text-3, #9aa2ad);
 }
 
 /* 固定布局下这些列必须给明确宽度（写 1% 会被压成十几像素导致文字溢出） */
@@ -917,7 +1047,7 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
 .wb-item__title {
   overflow: hidden;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -928,7 +1058,7 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
 }
 
 .wb-item__title--link:hover {
-  color: #2080f0;
+  color: rgb(var(--primary-color, 32 128 240));
 }
 
 /* 描述只留一行预览，避免富文本把表格撑高 */
@@ -936,7 +1066,7 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   margin-top: 2px;
   overflow: hidden;
   font-size: 12px;
-  color: #8f959e;
+  color: var(--text-3, #8f959e);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -951,7 +1081,7 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   flex-shrink: 0;
   width: 34px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .wb-badge {
@@ -968,154 +1098,11 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   font-weight: 600;
 }
 
-/* ===== 看板视图 ===== */
-.wb-board {
+/* ===== 列表分页 ===== */
+.wb-pagination {
   display: flex;
-  gap: 12px;
-  align-items: stretch;
-  overflow-x: auto;
-  padding: 4px 2px 14px;
-}
-
-.wb-col {
-  display: flex;
-  flex-direction: column;
-  flex: 1 0 240px;
-  min-width: 240px;
-  max-width: 100%;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(235, 238, 244, 0.9);
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-  transition: background 0.15s ease;
-}
-
-/* 拖动中把所有列染成浅蓝，提示「这些位置都能放」 */
-.wb-col--dragging {
-  background: rgba(32, 128, 240, 0.03);
-}
-
-.wb-col__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid rgba(235, 238, 244, 0.9);
-}
-
-.wb-col__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.wb-col__name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1f2937;
-}
-
-.wb-col__hint {
-  font-size: 11.5px;
-  color: #9aa2ad;
-  white-space: nowrap;
-}
-
-.wb-col__count {
-  margin-left: auto;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  line-height: 20px;
-  background: rgba(244, 246, 249, 0.9);
-}
-
-.wb-col__body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px;
-  min-height: 160px;
-  overflow-y: auto;
-}
-
-.wb-col__empty {
-  margin: 0;
-  padding: 18px 8px;
-  text-align: center;
-  font-size: 12px;
-  color: #b4bac2;
-  border: 1px dashed rgba(235, 238, 244, 0.9);
-  border-radius: 10px;
-}
-
-.wb-card-item {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  background: #fff;
-  border: 1px solid rgba(235, 238, 244, 0.9);
-  border-radius: 10px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-  cursor: grab;
-}
-
-.wb-card-item--dragging {
-  opacity: 0.5;
-  cursor: grabbing;
-}
-
-/* 落库中的卡片降透明度，提示「这一张还在等后端确认」 */
-.wb-card-item--pending {
-  opacity: 0.75;
-}
-
-.wb-card-item--done {
-  background: rgba(24, 160, 88, 0.04);
-}
-
-.wb-card-item__head {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.wb-card-item__title {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: #1f2937;
-  word-break: break-word;
-}
-
-/* 卡片同样只给两行描述预览，长文本不展开 */
-.wb-card-item__note {
-  margin: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #8f959e;
-  word-break: break-word;
-}
-
-.wb-card-item__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: #6b7280;
-}
-
-.wb-card-item__ops {
-  display: flex;
-  align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  padding: 12px 4px 4px;
 }
 
 /* ===== 窄屏：统计卡两列、看板横向滚动，避免挤压内容 ===== */

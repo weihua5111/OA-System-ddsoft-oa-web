@@ -4,6 +4,7 @@
 //       目标价与中标价的差额即「可量化节约」，比价口径统一在本模块，页面不得自算。
 import { reactive } from 'vue';
 import { db, pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型
@@ -134,7 +135,7 @@ export const QUOTE_VALID_DAYS = 30;
 // 种子数据
 // ============================================================
 
-function pad(n: number, len = 3): number {
+function pad(n: number, len = 3): string {
   return String(n).padStart(len, '0');
 }
 function dateOffset(days: number): string {
@@ -893,6 +894,8 @@ export async function createRfq(input: {
   buyer: string;
   remark: string;
 }): Promise<void> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return;
   if (!input.title.trim()) {
     pushToast('warning', '请填写询价单标题');
     return;
@@ -935,6 +938,8 @@ export async function createRfq(input: {
 
 /** 邀请供应商：RFQ 进入报价中 */
 export async function inviteSuppliers(rfqId: string, partnerIds: string[]): Promise<void> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return;
   const rfq = sdb.rfqs.find(r => r.id === rfqId);
   if (!rfq) return;
   if (!partnerIds.length) {
@@ -951,6 +956,8 @@ export async function submitQuote(
   rfqId: string,
   input: { partnerId: string; price: number; taxRate: number; leadDays: number; paymentTerm: string; note: string }
 ): Promise<void> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return;
   const rfq = sdb.rfqs.find(r => r.id === rfqId);
   if (!rfq) return;
   if (!input.partnerId) {
@@ -997,6 +1004,8 @@ export async function submitQuote(
 
 /** 入围 / 淘汰 */
 export async function setQuoteShortlist(quoteId: string, shortlisted: boolean): Promise<void> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return;
   const q = sdb.quotes.find(x => x.id === quoteId);
   if (!q) return;
   q.status = shortlisted ? 'shortlisted' : 'rejected';
@@ -1011,6 +1020,8 @@ export async function awardRfq(
   rfqId: string,
   inputs: { partnerId: string; share: number; reason: string }[]
 ): Promise<void> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return;
   const rfq = sdb.rfqs.find(r => r.id === rfqId);
   if (!rfq) return;
   if (!inputs.length) {
@@ -1056,6 +1067,8 @@ export async function awardRfq(
 
 /** 取消询价单 */
 export async function cancelRfq(rfqId: string, reason: string): Promise<void> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return;
   const rfq = sdb.rfqs.find(r => r.id === rfqId);
   if (!rfq) return;
   if (rfq.status === 'awarded') {

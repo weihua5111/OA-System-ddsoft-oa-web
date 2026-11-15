@@ -6,9 +6,11 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { useMessage } from 'naive-ui';
 import type { TodoItem } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
+import { errText } from '../../utils';
 
 const router = useRouter();
 const store = useIndicatorStore();
@@ -16,12 +18,16 @@ const store = useIndicatorStore();
 const loading = ref(false);
 const todos = ref<TodoItem[]>([]);
 
+const message = useMessage();
+
 const total = computed(() => todos.value.reduce((acc, t) => acc + t.count, 0));
 
 async function load() {
   loading.value = true;
   try {
     todos.value = await DS.get('todos');
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();
@@ -105,7 +111,7 @@ watch(() => store.version, load);
 
 .im-todo__count {
   margin-top: 8px;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: rgb(var(--primary-color));

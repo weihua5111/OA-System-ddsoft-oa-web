@@ -253,7 +253,7 @@ const goToCreate = () => {
   font-size: 28px;
   margin: 0;
   white-space: nowrap;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-actions {
@@ -297,7 +297,7 @@ const goToCreate = () => {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  color: #666;
+  color: var(--text-2);
 }
 
 .category-item:hover {
@@ -305,13 +305,13 @@ const goToCreate = () => {
 }
 
 .category-item.active {
-  background: #e6f4ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .category-item .count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .contributor-list {
@@ -329,12 +329,12 @@ const goToCreate = () => {
 .contributor-name {
   flex: 1;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .contributor-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .wiki-list {
@@ -367,14 +367,14 @@ const goToCreate = () => {
 .wiki-title {
   font-size: 17px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 10px 0;
   line-height: 1.4;
 }
 
 .wiki-summary {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -397,7 +397,7 @@ const goToCreate = () => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .wiki-meta .editor {
@@ -405,16 +405,16 @@ const goToCreate = () => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .wiki-stats {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   padding-top: 10px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .wiki-stats span {

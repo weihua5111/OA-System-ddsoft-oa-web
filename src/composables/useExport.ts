@@ -15,6 +15,7 @@ import { useMessage } from 'naive-ui';
 import { saveAs } from 'file-saver';
 import { rowsToXlsxBlob } from '@/utils/excel';
 import { getLocale } from '@/utils/format';
+import { escapeCsvFormula } from '@/utils/csv';
 import type { ExportConfig } from '../views/_business/onlineform/onlineform/components/ExportPanel.vue';
 
 /** jspdf 模块单例缓存 */
@@ -76,6 +77,7 @@ export async function exportToExcel(options: ExportOptions): Promise<void> {
 
 /**
  * 导出为 CSV
+ * 20261114（审计 H5）：单元格写盘前统一过 escapeCsvFormula，防公式注入。
  */
 export function exportToCsv(options: ExportOptions): void {
   const {
@@ -99,7 +101,8 @@ export function exportToCsv(options: ExportOptions): void {
       Object.values(row)
         .map(val => {
           if (val === null || val === undefined) return '';
-          const str = String(val);
+          // 公式注入转义必须在 CSV 引用处理之前做，转义后的前缀同样要参与引用判定
+          const str = escapeCsvFormula(String(val));
           // 处理包含逗号、引号、空格的值
           if (str.includes(csvDelimiter) || str.includes('"') || str.includes('\n')) {
             return `"${str.replace(/"/g, '""')}"`;

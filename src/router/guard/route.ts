@@ -17,6 +17,14 @@ import { verifySsoState } from '@/utils/auth/ssoState';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getRouteName } from '@/router/elegant/transform';
 
+/**
+ * 20261114（审计 B5）：`?token=` 直信交接默认**关闭**。
+ * 该路径把 URL 上的令牌直接当会话使用，配合旧的 state 放行分支可造成会话固定。
+ * 未完成 ticket 改造的历史 SSO center 可临时设 VITE_SSO_LEGACY_URL_TOKEN=Y，
+ * 但此时仍强制校验 pending state（见 ssoState.ts）。改造完成后请删除整条分支。
+ */
+const LEGACY_URL_TOKEN_ENABLED = import.meta.env.VITE_SSO_LEGACY_URL_TOKEN === 'Y';
+
 /** 2026-09-14 chenweihua：项目编辑器深链（含 /design/editor/:projectId） */
 function isDesignEditorPath(path: string): boolean {
   return path === '/design/editor' || path.startsWith('/design/editor/');
@@ -203,9 +211,24 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   // 20261111-chenweihua：文件外部免登录分享落地页
   if (to.path.startsWith(ANON_FILE_SHARE_PATH_PREFIX)) return true;
 
+  // 20261113-chenweihua：伙伴管理静态演示（决策 D4 临时演示层）仅 dev 免登录，便于评审界面。
+  // 演示页全部使用虚构静态数据、不调用任何后端接口；生产构建（import.meta.env.DEV 为假）不放行。
+  // 后端落地后随演示路由/视图一并移除本豁免，恢复白名单制。
+  if (import.meta.env.DEV && to.path.startsWith('/partner')) return true;
+
   // 20261115-chenweihua：考试管理系统静态演示（决策 E1 临时演示层）仅 dev 免登录，便于评审界面。
   // 演示页全部使用虚构静态数据、不调用任何后端接口；生产构建不放行。后端落地后随演示路由/视图一并移除本豁免。
   if (import.meta.env.DEV && to.path.startsWith('/exam')) return true;
+
+  // 20261115-mavis：采购网站门户（对外顶级 /procurement）。
+  // 与 /partner 同属「静态演示层」，仅 dev 免登录，便于评审访客态（公告 / 公示 / 注册 / 登录）。
+  // 生产构建（import.meta.env.DEV 为假）不放行；对外正式上线需另立白名单条目与接口级鉴权。
+  if (import.meta.env.DEV && to.path.startsWith('/procurement')) return true;
+
+  // 20261115-mavis：指标在线动态监测（/indicator）静态演示层，仅 dev 免登录，便于评审界面。
+  // 与 /partner 同属「静态演示层」：数据源默认演示态（DS 演示数据），不落任何业务写操作；
+  // 生产构建（import.meta.env.DEV 为假）不放行。后端落地、接口接入后随演示层一并移除此豁免。
+  if (import.meta.env.DEV && to.path.startsWith('/indicator')) return true;
 
   // 20261014-chenweihua：显式敲 /login/<内置样式>（含 /login/fallback）时，即便首帧
   // 动态路由尚未注册、to.name 还是 undefined，也必须认得这是免登录的登录页 ——
@@ -310,9 +333,17 @@ async function restoreSSOLoginFromUrl(to: RouteLocationNormalized): Promise<bool
   // 导致 SPA push（含整页冷启动的第二轮导航）永远读不到 token，SSO 登录态恢复被静默跳过。
   const q = to.query;
 
-  // 一次性票据路径优先；原 ?token= 直信路径保留为过渡，待 SSO center 全部切换后删除
+  // 一次性票据路径（推荐）；令牌不经 URL 传递
   if (typeof q.ticket === 'string' && q.ticket) {
     return exchangeSsoTicket(q);
+  }
+
+  // 20261114（审计 B5）：未显式开启时，URL 直传令牌一律拒绝。
+  // 注意必须先抹掉地址栏上的 token，否则它会留在历史记录 / Referer / 网关日志里。
+  if (typeof q.token === 'string' && q.token && !LEGACY_URL_TOKEN_ENABLED) {
+    console.warn('[SSO] URL 直传令牌已停用，请改用一次性票据 ?ticket= 交接；本次请求已拒绝');
+    stripTokenFromUrl();
+    return false;
   }
 
   const token = typeof q.token === 'string' ? q.token : '';
@@ -888,8 +919,29 @@ function loginFallbackLocation(to: RouteLocationNormalized): RouteLocationRaw | 
   return { name: 'login' as RouteKey, replace: true, query: { redirect: to.fullPath } };
 }
 
+/**
+ * 20261114-chenweihua：已登录但权限为空时的兜底补拉。
+ * 场景：应用启动那一刻后端刚好重启/网络抖动，initUserInfo 返回 unavailable（按设计不清登录态），
+ * 而 initAuthRoute 整个应用生命周期只执行一次 —— roles/permissions 会一直是空数组，
+ * hasAuth 全判 false：页面能打开、列表也有数据，但所有「新增/编辑/删除」按钮都被权限门控隐藏。
+ * 在导航时补拉，拿到权限后条件不再成立；10s 节流避免零权限账号频繁请求。
+ * 单独抽成函数是为了不给 initRoute 增加分支（其圈复杂度已达 ESLint 上限）。
+ */
+const USER_INFO_RETRY_GAP_MS = 10_000;
+let lastUserInfoRetryAt = 0;
+
+async function refillUserPermissionsIfNeeded(authStore: ReturnType<typeof useAuthStore>) {
+  if (authStore.userInfo.permissions.length > 0 || Date.now() - lastUserInfoRetryAt < USER_INFO_RETRY_GAP_MS) {
+    return;
+  }
+
+  lastUserInfoRetryAt = Date.now();
+  await authStore.initUserInfo();
+}
+
 async function initRoute(router: Router, to: RouteLocationNormalized): Promise<RouteLocationRaw | null> {
   const routeStore = useRouteStore();
+  const authStore = useAuthStore();
 
   const notFoundRoute: RouteKey = 'not-found';
   const isNotFoundRoute = to.name === notFoundRoute;
@@ -959,6 +1011,9 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
     // 而不是先经过内置 /login（否则用户会看到一次多余的页面切换）。
     return buildUnauthedRedirectLocation(router, to);
   }
+
+  // 已登录但权限为空时补拉用户信息（详见 refillUserPermissionsIfNeeded 注释）
+  await refillUserPermissionsIfNeeded(authStore);
 
   if (!routeStore.isInitAuthRoute) {
     // 2026-09-14/15 chenweihua：仅「真正命中」设计深链时后台初始化；排除 not-found 误判

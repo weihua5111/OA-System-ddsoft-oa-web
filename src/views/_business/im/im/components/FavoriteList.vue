@@ -8,6 +8,7 @@ import { computed, onMounted, ref } from 'vue';
 import { NButton, NEmpty, NImage, NPopconfirm, NScrollbar } from 'naive-ui';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import { copyText } from '@/utils/clipboard';
 // IM模块样式
 import '../styles/im-module.scss';
 
@@ -111,8 +112,8 @@ function handleJumpToChat(item: any) {
 /** 复制内容 */
 function handleCopy(item: any) {
   const content = item.content?.replace(/<[^>]*>/g, '') || '';
-  navigator.clipboard.writeText(content).then(() => {
-    window.$message?.success('复制成功');
+  copyText(content).then((ok) => {
+    window.$message?.[ok ? 'success' : 'error'](ok ? '复制成功' : '复制失败，请手动选择文本复制');
   });
 }
 

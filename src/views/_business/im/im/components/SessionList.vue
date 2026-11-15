@@ -1209,7 +1209,7 @@ function handleAvatarError(e: Event) {
   left: 0;
   width: 100%;
   height: 2px;
-  background-color: var(--n-bar-color, rgb(64, 36, 176));
+  background-color: rgb(var(--primary-color));
   transform: scaleX(0);
   transition: transform 0.2s ease-out;
 }

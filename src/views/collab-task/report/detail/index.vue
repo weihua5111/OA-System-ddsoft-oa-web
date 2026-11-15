@@ -32,6 +32,7 @@ import {
   NSelect,
   NSlider,
   NSpace,
+  NSpin,
   NTabPane,
   NTabs,
   NTag,
@@ -40,6 +41,7 @@ import {
 } from 'naive-ui';
 import {
   addComment,
+  approveWorklog,
   assignTask,
   fetchComments,
   fetchCosts,
@@ -48,13 +50,17 @@ import {
   fetchTaskDetail,
   fetchTaskLogs,
   fetchWorklogs,
+  likeComment,
+  rejectWorklog,
   submitAcceptance,
   updateTask,
   updateTaskProgress,
   updateTaskStatus
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
+import { useAuth } from '@/hooks/business/auth';
 import { getLocale } from '@/utils/format';
+import { TASK_PERMS } from '@/views/collab-task/perms';
 import type {
   AcceptMethod,
   CostItem,
@@ -74,6 +80,7 @@ import TaskReportPanel from '@/views/collab-task/components/TaskReportPanel.vue'
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import TaskSubtaskPanel from '@/views/collab-task/components/TaskSubtaskPanel.vue';
 import UserSelect from '@/views/collab-task/components/UserSelect.vue';
+import ReportTaskDetail from '@/views/collab-task/components/ReportTaskDetail.vue';
 
 defineOptions({ name: 'CollabTaskReportDetail' });
 
@@ -83,9 +90,29 @@ const store = useCollabTaskStore();
 const message = useMessage();
 /** 快捷操作按操作位权限显隐 */
 const { can } = usePerms();
+const { hasAuth } = useAuth();
+const canApproveWorklog = computed(() => hasAuth(TASK_PERMS.worklogApprove.code));
 
 const taskId = computed(() => (route.params.id as string) || '');
+
 const task = ref<Task | null>(null);
+/**
+ * 报告提交类任务（如「月度报告提交」）走整页报告布局 ReportTaskDetail，
+ * 其余任务保持原通用详情不动。识别口径：类型文案 / category / 报告自定义字段三者命中其一。
+ */
+const isReportTask = computed(() => {
+  const t = task.value;
+  if (!t) return false;
+  const cf = (t.customFields || {}) as Record<string, unknown>;
+  return (
+    t.category === 'REPORT' ||
+    /月度报告|报告提交|报告任务/.test(t.type || '') ||
+    Boolean(cf.reportPeriod || cf.templateUrl)
+  );
+});
+/** 加载态与错误态分离：慢网下不能先闪「任务不存在」，失败要能重试 */
+const loading = ref(true);
+const loadError = ref('');
 const logs = ref<TaskLog[]>([]);
 const subtasks = ref<Task[]>([]);
 const worklogs = ref<Worklog[]>([]);
@@ -116,40 +143,49 @@ const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label
 /** 拉取任务本体与各标签页数据；任务本体失败时其余接口不再请求 */
 async function load() {
   if (!taskId.value) return;
-  const res = await fetchTaskDetail(taskId.value);
-  const data = res.data;
-  // 后端数值字段（progress/priority/actualHours）经序列化后是字符串，
-  // Naive UI 的 Slider/Progress/Tag/InputNumber 要求 number，统一在此收敛
-  data.progress = Number(data.progress) || 0;
-  data.priority = Number(data.priority) as Task['priority'];
-  data.actualHours = Number(data.actualHours) || 0;
-  task.value = data;
-  quickProgress.value = data.progress;
-  newStatus.value = data.status;
-  newAssignee.value = data.assigneeId || '';
-  actualForm.value = {
-    actualStart: data.actualStart,
-    actualEnd: data.actualEnd,
-    actualHours: data.actualHours
-  };
-  reason.value = '';
-  if (task.value) store.visit(task.value);
+  loading.value = true;
+  loadError.value = '';
+  try {
+    const res = await fetchTaskDetail(taskId.value);
+    const data = res.data;
+    // 后端数值字段（progress/priority/actualHours）经序列化后是字符串，
+    // Naive UI 的 Slider/Progress/Tag/InputNumber 要求 number，统一在此收敛
+    data.progress = Number(data.progress) || 0;
+    data.priority = Number(data.priority) as Task['priority'];
+    data.actualHours = Number(data.actualHours) || 0;
+    task.value = data;
+    quickProgress.value = data.progress;
+    newStatus.value = data.status;
+    newAssignee.value = data.assigneeId || '';
+    actualForm.value = {
+      actualStart: data.actualStart,
+      actualEnd: data.actualEnd,
+      actualHours: data.actualHours
+    };
+    reason.value = '';
+    if (task.value) store.visit(task.value);
 
-  const [logRes, subRes, worklogRes, costRes, relationRes, commentRes] = await Promise.all([
-    fetchTaskLogs(taskId.value),
-    fetchSubTasks(taskId.value),
-    fetchWorklogs(taskId.value),
-    fetchCosts(taskId.value),
-    fetchRelations(taskId.value),
-    fetchComments(taskId.value)
-  ]);
-  logs.value = logRes.data;
-  // 子任务一次取回，子任务面板与检查事项面板（关联子任务必选）共用
-  subtasks.value = subRes.data;
-  worklogs.value = worklogRes.data;
-  costs.value = costRes.data;
-  relations.value = relationRes.data;
-  comments.value = commentRes.data;
+    const [logRes, subRes, worklogRes, costRes, relationRes, commentRes] = await Promise.all([
+      fetchTaskLogs(taskId.value),
+      fetchSubTasks(taskId.value),
+      fetchWorklogs(taskId.value),
+      fetchCosts(taskId.value),
+      fetchRelations(taskId.value),
+      fetchComments(taskId.value)
+    ]);
+    logs.value = logRes.data;
+    // 子任务一次取回，子任务面板与检查事项面板（关联子任务必选）共用
+    subtasks.value = subRes.data;
+    worklogs.value = worklogRes.data;
+    costs.value = costRes.data;
+    relations.value = relationRes.data;
+    comments.value = commentRes.data;
+  } catch (e) {
+    task.value = null;
+    loadError.value = e instanceof Error ? e.message : '任务加载失败，请稍后重试';
+  } finally {
+    loading.value = false;
+  }
 }
 
 onMounted(load);
@@ -170,6 +206,11 @@ async function saveProgress() {
 
 async function saveStatus() {
   if (newStatus.value && newStatus.value !== task.value?.status) {
+    // 20261115-chenweihua 与转派同口径：改状态必须留原因，placeholder 提示不等于校验
+    if (!reason.value.trim()) {
+      message.warning('改状态需填写原因');
+      return;
+    }
     await updateTaskStatus(taskId.value, newStatus.value as Task['status'], reason.value || undefined);
     message.success('状态已更新');
     load();
@@ -225,14 +266,59 @@ async function submitAccept() {
 
 async function onAddComment(payload: { content: string; parentId?: string; scope: TaskComment['scope'] }) {
   if (!task.value) return;
-  await addComment(task.value.id, payload.content, payload.parentId, payload.scope);
+  await addComment(task.value.id, payload.content, payload);
   comments.value = (await fetchComments(task.value.id)).data;
   store.bump();
+}
+
+/** 评论点赞：此前详情页只绑了 @add，@like 事件悬空（点了没反应） */
+async function onLikeComment(id: string) {
+  if (!task.value) return;
+  await likeComment(id);
+  comments.value = (await fetchComments(task.value.id)).data;
+}
+
+/** 工时审批（P1-07）：通过直接落库，驳回需填原因 */
+const showRejectWorklog = ref(false);
+const rejectWorklogId = ref('');
+const worklogRejectReason = ref('');
+
+async function onApproveWorklog(id: string) {
+  await approveWorklog(id);
+  worklogs.value = (await fetchWorklogs(taskId.value)).data;
+}
+
+function openRejectWorklog(id: string) {
+  rejectWorklogId.value = id;
+  worklogRejectReason.value = '';
+  showRejectWorklog.value = true;
+}
+
+async function confirmRejectWorklog() {
+  if (!worklogRejectReason.value.trim()) {
+    message.warning('驳回需填写原因');
+    return;
+  }
+  await rejectWorklog(rejectWorklogId.value, worklogRejectReason.value.trim());
+  showRejectWorklog.value = false;
+  worklogs.value = (await fetchWorklogs(taskId.value)).data;
 }
 </script>
 
 <template>
-  <div v-if="task" style="display: flex; flex-direction: column; gap: 12px">
+  <div v-if="loading" style="display: flex; justify-content: center; margin-top: 80px">
+    <NSpin size="large" />
+  </div>
+  <div v-else-if="loadError" style="margin-top: 80px">
+    <NEmpty :description="loadError">
+      <template #extra>
+        <NButton size="small" type="primary" secondary @click="load">重试</NButton>
+      </template>
+    </NEmpty>
+  </div>
+  <!-- 报告提交类任务：整页报告布局（页头/概览/双栏信息/提交与审批） -->
+  <ReportTaskDetail v-else-if="task && isReportTask" :task="task" @changed="load" />
+  <div v-else-if="task" style="display: flex; flex-direction: column; gap: 12px">
     <!-- 固定快捷操作栏 -->
     <NCard size="small">
       <NSpace align="center" wrap>
@@ -345,11 +431,21 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
         </div>
         <NDivider />
         <div v-for="w in worklogs" :key="w.id" style="display: flex; gap: 12px; font-size: 13px; padding: 4px 0">
-          <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">{{ w.workDate }}</NTag>
+          <NTag size="small" :bordered="false">{{ w.workDate }}</NTag>
           <span>{{ w.userName }}</span>
-          <span style="color: #666">{{ w.hours }}h</span>
+          <span style="color: var(--text-2, #666)">{{ w.hours }}h</span>
           <NText depth="3" ellipsis style="max-width: 300px">{{ w.note }}</NText>
+          <!-- 20261116-chenweihua：size 需数值绑定，字符串 "4" 不符合 SpaceSize 类型 -->
+          <NSpace
+            v-if="canApproveWorklog && w.status !== 'APPROVED' && w.status !== 'REJECTED'"
+            :size="4"
+            style="margin-left: auto"
+          >
+            <NButton size="tiny" type="success" secondary @click="onApproveWorklog(w.id)">通过</NButton>
+            <NButton size="tiny" type="error" secondary @click="openRejectWorklog(w.id)">驳回</NButton>
+          </NSpace>
           <NTag
+            v-else
             size="tiny"
             :bordered="false"
             :type="w.status === 'APPROVED' ? 'success' : w.status === 'REJECTED' ? 'error' : 'warning'"
@@ -362,7 +458,7 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
 
       <!-- 评论协作 -->
       <NTabPane name="comment" tab="评论协作">
-        <CommentList :comments="comments" @add="onAddComment" />
+        <CommentList :comments="comments" @add="onAddComment" @like="onLikeComment" />
       </NTabPane>
 
       <!-- 操作日志 -->
@@ -370,11 +466,17 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
         <div
           v-for="l in logs"
           :key="l.id"
-          style="display: flex; gap: 8px; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed #f0f0f0"
+          style="
+            display: flex;
+            gap: 8px;
+            padding: 6px 0;
+            font-size: 13px;
+            border-bottom: 1px dashed var(--line-color, #f0f0f0);
+          "
         >
-          <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">{{ l.action }}</NTag>
-          <span style="color: #666">{{ l.operatorName }} {{ l.createTime }}</span>
-          <span v-if="l.before || l.after" style="color: #999; margin-left: auto">
+          <NTag size="small" :bordered="false">{{ l.action }}</NTag>
+          <span style="color: var(--text-2, #666)">{{ l.operatorName }} {{ l.createTime }}</span>
+          <span v-if="l.before || l.after" style="color: var(--text-3, #999); margin-left: auto">
             {{ l.before || '' }} → {{ l.after || '' }}{{ l.reason ? `（${l.reason}）` : '' }}
           </span>
         </div>
@@ -391,7 +493,7 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
             align-items: center;
             padding: 6px 0;
             font-size: 13px;
-            border-bottom: 1px dashed #f0f0f0;
+            border-bottom: 1px dashed var(--line-color, #f0f0f0);
           "
         >
           <NTag size="small" :bordered="false" type="info">
@@ -403,6 +505,29 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
         <NEmpty v-if="!relations.length" description="暂无关联" />
       </NTabPane>
     </NTabs>
+
+    <!-- 工时驳回原因（P1-07） -->
+    <NModal
+      :show="showRejectWorklog"
+      preset="card"
+      title="驳回工时"
+      style="width: 420px"
+      @update:show="(v: boolean) => (showRejectWorklog = v)"
+    >
+      <NInput
+        :value="worklogRejectReason"
+        type="textarea"
+        :rows="3"
+        placeholder="请填写驳回原因（必填）"
+        @update:value="(v: string) => (worklogRejectReason = v)"
+      />
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="showRejectWorklog = false">取消</NButton>
+          <NButton type="error" @click="confirmRejectWorklog">确认驳回</NButton>
+        </NSpace>
+      </template>
+    </NModal>
 
     <!-- 验收弹窗（§6.2.5） -->
     <NModal v-model:show="showAccept" preset="card" title="提交验收" style="width: 520px">

@@ -366,7 +366,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 .filter-card {
@@ -379,7 +379,7 @@ onMounted(() => {
 .filter-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 .sort-wrap {
   margin-bottom: 16px;
@@ -389,7 +389,7 @@ onMounted(() => {
 }
 .sort-label {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 600;
   margin-right: 16px;
 }
@@ -425,7 +425,7 @@ onMounted(() => {
 .card-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -436,12 +436,12 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 .card-lecturer {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -456,7 +456,7 @@ onMounted(() => {
 }
 .buy-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 .price {
   font-size: 16px;

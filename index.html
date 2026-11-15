@@ -32,12 +32,18 @@
       base-uri 'self'（阻断 <base> 标签劫持相对 URL）与 form-action 'self'
       （全库无跨域原生表单提交，OAuth 走 popup + postMessage）。
 
-      仍保留 unsafe-inline / unsafe-eval 的原因（待问题 9 解决后可在网关侧收紧）：
-      unsafe-inline——dev 下 Vite HMR client 注入内联脚本，index.html 的 meta CSP
-      对 dev/prod 同时生效，收紧会破坏开发调试；unsafe-eval——avue-config 的
-      new Function 求值（问题 9 / L-10）。生产环境的严格 CSP（含 nonce、删除
-      unsafe-*、connect-src 域名白名单）应由网关响应头下发，见 docs/安全部署指南.md 第 5 节。
-      注意：frame-ancestors 在 meta CSP 中不生效，只能靠网关响应头。
+      20261115（审计 H1 收尾）：script-src 的 unsafe-* 已改为构建期占位符
+      __CSP_SCRIPT_EXTRA__（见 build/plugins/html.ts 的 resolveScriptSrcExtra）：
+        · 生产（--mode prod）默认只留 'self' —— 严格，产物不含任何 unsafe-*；
+        · dev/test 仍注入 'unsafe-inline' 'unsafe-eval' —— Vite HMR 与运行时模板
+          编译需要，但这些值不会进入对外发布的构建产物；
+        · 生产若显式设 VITE_CSP_UNSAFE_EVAL=Y，才放行 'unsafe-eval'，供确实需要
+          表单设计器自定义函数的部署方接受风险（须在 SECURITY.md 登记）。
+      配套：两处首帧内联 <script> 已外置为 public/boot/first-paint.js 与
+      public/boot/loading-brand.js（同源外部脚本），故 'unsafe-inline' 不再需要。
+      style-src 仍保留 'unsafe-inline'（内联 loading 样式 + 阴影 DOM 需要），
+      但脚本注入面已关闭；frame-ancestors 在 meta CSP 中不生效，只能靠网关响应头，
+      见 deploy/nginx/security-headers.conf 与 docs/20261017-安全部署指南.md 第 5 节。
 
       connect-src 通配收敛机制（20261029-安全审计 L-5 落地，env 驱动）：
       下方 content 里的占位符 __CSP_CONNECT_WILDCARD__ 由 build/plugins/html.ts
@@ -48,10 +54,18 @@
       需要枚举的第三方域名参考：Teable 生产域名（.env 现为 localhost:3000/3001，
       生产需部署方确认）、@iconify 图标接口（本项目已离线打包，见 src/plugins/iconify.ts，
       若重新启用在线 API 需补 api.iconify.design）、天气接口（当前留空未用）。
-      同源接口（'self'）、本机开发态（http/ws://localhost、127.0.0.1）、内网
-      192.168.2.20 的放行不受本开关影响——它们本就是显式列出而非靠通配。
-      frame-src 需覆盖 design 模块用户自行配置的 iframe URL 与 kkFileView 预览服务，
-      属业务输入面，通配保留并由部署网关响应头进一步收敛（本次不动）。
+      同源接口（'self'）与本机开发态（http/ws://localhost、127.0.0.1）始终显式列出。
+
+      20261114（审计 H1 / M2）变更：
+      ① 删除写死的生产内网 WS 地址 —— 内网拓扑不该出现在公开产物里，
+         需要额外 WS 源时由 VITE_CSP_WS_EXTRA 注入（占位符 __CSP_WS_EXTRA__）。
+      ② frame-src 从 `https://*` 通配改为 'self' + __CSP_FRAME_EXTRA__ 显式白名单，
+         不再允许把任意 https 站点嵌进 iframe。构建插件会自动把
+         VITE_KKFILEVIEW_SERVER_URL / VITE_TEABLE_URL 的 https 源加进白名单，
+         其它独立域名的预览/嵌入服务请在 VITE_CSP_FRAME_EXTRA 中列出。
+      ③ meta CSP 已去掉 unsafe-*（见下方 20261115 段），但 frame-ancestors 在 meta 中
+         不生效，仍需由网关响应头下发；deploy/nginx/security-headers.conf 已预置
+         Report-Only 头用于灰度观察，强制 CSP 模板待灰度通过后启用。
 
       20261027-chenweihua：connect-src 补 ws://127.0.0.1:* / wss://127.0.0.1:*。
       原因：vite.config.mts 的 server.host 固定 127.0.0.1（Windows 上 localhost 只绑 ::1），
@@ -82,7 +96,7 @@
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' blob: http://localhost:* __CSP_CONNECT_WILDCARD__ ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
+      content="default-src 'self'; script-src 'self' __CSP_SCRIPT_EXTRA__; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com https://cdn.calendar.tencent.com; connect-src 'self' blob: http://localhost:* __CSP_CONNECT_WILDCARD__ ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* __CSP_WS_EXTRA__; frame-src 'self' __CSP_FRAME_EXTRA__; worker-src 'self' blob:; object-src 'none'; media-src 'self' data: blob: https://*; manifest-src 'self'; base-uri 'self'; form-action 'self';"
     />
     <!-- 20260913-性能优化：关键资源提示，提升加载性能 -->
     <meta name="format-detection" content="telephone=no" />
@@ -92,20 +106,12 @@
     <title>%VITE_APP_TITLE%</title>
     <!--
       20261109-chenweihua：应用宫格打开的新窗口会把应用名放在 _title 参数上，
-      这里在首帧渲染前就把标签标题换成应用名，避免先显示构建期标题再跳变的观感；
-      CSP script-src 保留 'unsafe-inline'，网关将来收紧后由 main.ts 的加锁逻辑兜底。
+      这里在首帧渲染前就把标签标题换成应用名，避免先显示构建期标题再跳变的观感。
+      20261115（审计 H1）：改外置同源脚本 public/boot/first-paint.js，让生产
+      script-src 可以只留 'self'、去掉 'unsafe-inline'；必须是同步普通 script，
+      不能加 defer/module，否则首帧时序会变。
     -->
-    <script>
-      (function () {
-        var match = /[?&]_title=([^&#]*)/.exec(window.location.search);
-        if (!match) return;
-        try {
-          document.title = decodeURIComponent(match[1]);
-        } catch (e) {
-          // 编码异常时保持构建期标题
-        }
-      })();
-    </script>
+    <script src="/boot/first-paint.js"></script>
     <!-- 20260410-前端优化-内嵌 Loading 屏：让浏览器在 JS 执行前就渲染 loading，避免白屏 -->
     <style>
       /* Loading 屏基础样式：position:fixed + 居中写在行内，防止浏览器默认 body{margin:8px} 导致首次渲染位置偏上 */
@@ -234,20 +240,9 @@
     </div>
     <!-- 20261112-chenweihua：首帧同步写入真实系统名，与 GlobalLogo 的 h2 读同一份
          localStorage 缓存（utils/site-settings.ts 的 CACHE_KEY）；无缓存时保留内置默认值，
-         与 site-settings store 的 DEFAULTS.title 一致，不会出现文字跳变。 -->
-    <script>
-      (function () {
-        try {
-          var raw = localStorage.getItem('oa-site-settings');
-          var cached = raw ? JSON.parse(raw) : null;
-          var title = cached && cached.title;
-          var el = document.querySelector('.loading-brand');
-          if (el && typeof title === 'string' && title) el.textContent = title;
-        } catch (e) {
-          // 缓存损坏或 localStorage 不可用：保留内置默认标题
-        }
-      })();
-    </script>
+         与 site-settings store 的 DEFAULTS.title 一致，不会出现文字跳变。
+         20261115（审计 H1）：外置为 public/boot/loading-brand.js（去 unsafe-inline）。 -->
+    <script src="/boot/loading-brand.js"></script>
     <!-- 环形进度动画额外 keyframe（防止 HTML 内 style 不够用时补充） -->
     <style>
       @keyframes loading-ring-dash {

@@ -418,12 +418,12 @@ const goToCreate = () => {
   gap: 12px;
   font-size: 32px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px;
 }
 
 .subtitle {
-  color: #666;
+  color: var(--text-2);
   font-size: 16px;
   margin: 0;
 }
@@ -457,13 +457,13 @@ const goToCreate = () => {
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -489,7 +489,7 @@ const goToCreate = () => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .entry-grid {

@@ -35,11 +35,13 @@ import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { AcceptMethod, Acceptance, Dependency, Task } from '@/types/api/collab-task';
 import { ACCEPT_METHOD_LABEL } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
 
 defineOptions({ name: 'CollabTaskLifecycleAudit' });
 
 const store = useCollabTaskStore();
 const message = useMessage();
+const { can } = usePerms();
 const tasks = ref<Task[]>([]);
 const deps = ref<Dependency[]>([]);
 const showAudit = ref(false);
@@ -95,6 +97,10 @@ function addDeliverable() {
 
 /** 提交完成申请：校验通过则进入待验收 */
 async function submitAudit() {
+  if (!can('task:audit')) {
+    message.warning('无相应操作权限');
+    return;
+  }
   if (!current.value) return;
   if (!checkResult.value.pass) return message.warning(checkResult.value.errors.join('；'));
   await updateTaskStatus(current.value.id, 'AUDITING', '提交验收申请');
@@ -117,6 +123,10 @@ function openAccept(row: Task) {
 }
 
 async function confirmAccept() {
+  if (!can('task:accept')) {
+    message.warning('无相应操作权限');
+    return;
+  }
   if (!current.value) return;
   if (acceptForm.value.result === 'REJECT' && !acceptForm.value.rejectReason.trim())
     return message.warning('驳回必须填写原因');
@@ -206,13 +216,13 @@ const columns = computed(() => [
           <div
             v-for="a in histories"
             :key="a.id"
-            style="border: 1px solid #f0f0f0; border-radius: 8px; padding: 10px; margin-top: 8px"
+            style="border: 1px solid var(--line-color, #f0f0f0); border-radius: 8px; padding: 10px; margin-top: 8px"
           >
             <NSpace align="center" size="8">
               <NTag :type="a.result === 'PASS' ? 'success' : 'error'" size="small" :bordered="false">
                 {{ a.result === 'PASS' ? '通过' : '驳回' }}
               </NTag>
-              <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">
+              <NTag size="small" :bordered="false">
                 {{ ACCEPT_METHOD_LABEL[a.method] }}
               </NTag>
               <NText depth="3" style="font-size: 12px">{{ a.acceptorName }} {{ a.acceptTime }}</NText>
@@ -326,8 +336,8 @@ const columns = computed(() => [
     <template #footer>
       <NSpace justify="end">
         <NButton @click="showAudit = false">取消</NButton>
-        <NButton v-if="current?.status === 'AUDITING'" type="primary" @click="confirmAccept">确认验收</NButton>
-        <NButton v-else type="primary" @click="submitAudit">提交申请</NButton>
+        <NButton v-if="current?.status === 'AUDITING' && can('task:accept')" type="primary" @click="confirmAccept">确认验收</NButton>
+        <NButton v-else-if="can('task:audit')" type="primary" @click="submitAudit">提交申请</NButton>
       </NSpace>
     </template>
   </NModal>

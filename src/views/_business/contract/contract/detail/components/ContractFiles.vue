@@ -139,7 +139,7 @@ function isImage(fileName?: string): boolean {
 }
 
 .file-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .file-icon {
@@ -153,7 +153,7 @@ function isImage(fileName?: string): boolean {
 
 .file-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;

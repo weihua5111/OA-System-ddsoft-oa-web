@@ -521,7 +521,7 @@ defineExpose({
 
 .selector-right {
   width: 300px;
-  border-left: 1px solid #f0f0f0;
+  border-left: 1px solid var(--line-color);
   padding-left: 16px;
   display: flex;
   flex-direction: column;
@@ -547,7 +547,7 @@ defineExpose({
 }
 
 .user-item.is-selected {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .user-item .n-image {
@@ -565,7 +565,7 @@ defineExpose({
 .empty-tip,
 .empty-selected {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   padding: 20px;
 }
@@ -595,7 +595,7 @@ defineExpose({
   padding: 8px 12px;
   font-size: 13px;
   font-weight: 500;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
 }
 
@@ -604,7 +604,7 @@ defineExpose({
 }
 
 .dept-count {
-  color: #999;
+  color: var(--text-3);
   font-weight: normal;
 }
 
@@ -618,19 +618,19 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 12px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .selected-header strong {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .max-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .selected-list {
@@ -660,15 +660,15 @@ defineExpose({
 
 .self-tag {
   font-size: 11px;
-  color: #999;
-  background: #f0f0f0;
+  color: var(--text-3);
+  background: var(--fill-3);
   padding: 1px 6px;
   border-radius: 10px;
 }
 
 .remove-btn {
   cursor: pointer;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
   padding: 4px;
   border-radius: 50%;
@@ -710,23 +710,23 @@ defineExpose({
 
 .cancel-btn {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #d9d9d9;
-  color: #666;
+  border: 1px solid var(--line-color);
+  color: var(--text-2);
 }
 
 .cancel-btn:hover {
-  border-color: #1890ff;
-  color: #1890ff;
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .confirm-btn {
-  background: #1890ff;
-  border: 1px solid #1890ff;
+  background: rgb(var(--primary-color));
+  border: 1px solid rgb(var(--primary-color));
   color: #fff;
 }
 
 .confirm-btn:hover {
-  background: #40a9ff;
-  border-color: #40a9ff;
+  background: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color));
 }
 </style>

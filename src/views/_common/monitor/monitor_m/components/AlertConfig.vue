@@ -284,14 +284,14 @@ const formatRound = (value: number) => {
 
 .stat-label {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
 .stat-value {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .config-info {

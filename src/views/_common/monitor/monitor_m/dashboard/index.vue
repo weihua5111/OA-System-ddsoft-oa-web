@@ -1012,7 +1012,7 @@ onUnmounted(() => {
 }
 
 .text-gray-500 {
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .font-medium {

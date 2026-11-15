@@ -99,29 +99,23 @@ const loadRememberedLogin = () => {
       ruleForm.username = remembered.username;
       rememberLogin.value = true;
     } else {
-      // 20260310-陈伟华-开发环境下设置默认账号密码（与旧tr项目保持一致）
+      // 20261115（审计 B3）：无记住信息时只清空表单，不写入默认凭据
       loadDefaultLoginInfo();
     }
   } catch (e) {
     console.warn('[LoginDialog] 加载记住的登录信息失败', e);
-    // 20260310-陈伟华-加载失败时也尝试设置默认账号密码
     loadDefaultLoginInfo();
   }
 };
 
 /**
- * 20260310-陈伟华-加载默认登录信息（开发环境）
- * 与旧tr项目保持一致的默认账号密码
+ * 20261115（开源前审计 B3）：不再预填默认账号口令。
+ * 保留该函数以兼容「记住登录」为空 / 读取失败的分支，
+ * 但只清空表单，不写入任何凭据 —— 开发环境请手动输入。
  */
 const loadDefaultLoginInfo = () => {
-  // 检测是否是开发环境
-  const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
-
-  if (isDev) {
-    // 20260310-陈伟华-设置为与RuoYi-Vue-Plus-5.X后台相同的默认帐号密码
-    ruleForm.username = 'admin';
-    ruleForm.password = 'admin123';
-  }
+  ruleForm.username = '';
+  ruleForm.password = '';
 };
 
 /**
@@ -158,63 +152,13 @@ const tryAutoLogin = async () => {
 };
 
 /**
- * 20260310-陈伟华-尝试使用默认账号密码自动登录（开发环境）
- * 20260315-陈伟华-修复：与 handleLogin 一致，使用 result.code 为 result.data，后端成功码为 "0" 而非 200
+ * 20261115（开源前审计 B3）：移除开发态「默认账号自动登录」。
+ * 旧实现把固定的管理员账号与口令硬编码在这里并直接调用 oauthLogin，
+ * 该值既是真实管理员凭据，又会随源码 / 开发模式产物分发，属开源阻断项。
+ * 统一返回 false：先走 SSO 校验，失败则显示登录框由用户手动输入。
+ * 生产行为完全不变（旧实现在 !isDev 时本来就返回 false）。
  */
-const tryDefaultAutoLogin = async () => {
-  try {
-    // 20260315-陈伟华-检测是否是开发环境
-    const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
-
-    if (!isDev) {
-      return false;
-    }
-
-    // 20260326-陈伟华-改用 RuoYi-Vue-Plus-5.X 的默认帐号密码
-    const loginData = {
-      username: 'admin',
-      password: 'admin123',
-      ua: '07A4262F562EC8915F862F91AF268FE6',
-      qianduanbaohao: 'OA_WEB_1.0',
-      origin: window.location.origin
-    };
-
-    const result = await oauthLogin(loginData);
-    // 20260315-陈伟华-与 handleLogin 一致：后台成功返回 result.code 为 "0" 或 0，用户数据在 result.data
-    // 20260326-陈伟华-兼容 RuoYi-Vue-Plus 返回 code=200
-    if (isDesignLoginApiSuccess(result)) {
-      loginStatus.value = true;
-      const userResult = getDesignLoginUserPayload(result) ?? (result as { data?: Record<string, unknown> }).data;
-      if (!userResult) {
-        console.error('[LoginDialog] 默认自动登录成功判定为真但缺少用户信息', result);
-        return false;
-      }
-      const token = userResult.tokenValue || userResult.access_token;
-      const userName = userResult.loginName || userResult.name || (userResult.user && userResult.user.username);
-      // 同时写入两个 key
-      setSessionToken(token as string);
-      username.value = userName as string;
-
-      // 20260321-Claude-SSO超时不影响已成功的自动登录，同步状态
-      authStore.isLoggedIn = true;
-      authStore.ssoVerified = true;
-      authStore.setLoginMethod('旧tr');
-      authStore.userInfo = { userId: userName, username: userName, token };
-      // 20261112-chenweihua：token 只留内存，sso_user_info 落盘仅展示字段（审计 C4）
-      localStorage.set('sso_user_info', JSON.stringify({ userId: userName, username: userName }));
-      localStorage.set('sso_last_verify', Date.now().toString());
-
-      emit('login-success');
-      return true;
-    }
-    // 20260315-陈伟华-记录失败原因便于查询
-    console.warn('[LoginDialog] 默认账号自动登录失败，code:', result.code, 'message:', result.message || result.msg);
-    return false;
-  } catch (e) {
-    console.error('[LoginDialog] 默认账号自动登录异常:', e);
-    return false;
-  }
-};
+const tryDefaultAutoLogin = (): boolean => false;
 
 const changeCheckType = (val: number) => {
   checkType.value = val;
@@ -401,9 +345,9 @@ defineExpose({
     <ElRow>
       <ElRow class="justify-center text-[20px] text-[#222529] font-semibold leading-snug">{{ loginInfo }}登录</ElRow>
       <ElRow class="mt-[10px] justify-center text-[12px]">仅用于身份加密，yft-design不会获取您的任何隐私信息~</ElRow>
-      <!-- 20260310-陈伟华-开发环境显示默认账号密码提示 -->
+      <!-- 20261115（审计 B3）：不再展示任何默认账号口令 -->
       <ElRow v-if="isDevelopment" class="mt-[5px] justify-center text-[11px] text-gray-500">
-        开发环境默认账号 admin / admin123
+        请手动输入账号与密码登录
       </ElRow>
       <ElRow v-if="loginType === 1">
         <div

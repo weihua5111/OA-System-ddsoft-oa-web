@@ -206,7 +206,7 @@ onMounted(() => {
 
 .course-count {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 16px;
 }
 

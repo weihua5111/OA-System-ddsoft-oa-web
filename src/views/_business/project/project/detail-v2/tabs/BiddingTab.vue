@@ -503,7 +503,7 @@ function handleStatusSelect(key: string) {
 
 .stat-icon {
   font-size: 20px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .icon-danger {
@@ -544,18 +544,18 @@ function handleStatusSelect(key: string) {
 .stat-number {
   font-size: 20px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-unit {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .stat-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -574,12 +574,12 @@ function handleStatusSelect(key: string) {
 .process-title {
   font-size: 14px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .process-tip {
   font-size: 12px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .process-steps-wrapper {
@@ -629,7 +629,7 @@ function handleStatusSelect(key: string) {
 :deep(.n-data-table .n-data-table-th) {
   background: var(--hover-bg-color);
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
 }
 
 :deep(.n-steps) {

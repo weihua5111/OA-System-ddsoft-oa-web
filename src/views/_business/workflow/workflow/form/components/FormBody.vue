@@ -1892,7 +1892,7 @@ defineExpose({
   align-items: center;
   height: 40px;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line-color);
   border-radius: 6px 6px 0 0;
   font-size: 14px;
   font-weight: 500;
@@ -1937,7 +1937,7 @@ defineExpose({
 }
 
 .wf-Afold:hover {
-  background: #f3f4f6;
+  background: var(--fill-3);
   border-radius: 4px;
 }
 
@@ -1992,7 +1992,7 @@ defineExpose({
 .wf-form-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   padding: 8px 0;
   border-bottom: 1px solid #f3f4f6;
   margin-bottom: 12px;
@@ -2014,7 +2014,7 @@ defineExpose({
 }
 
 .wf-upload-link:hover {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 
 /* 20261110-chenweihua：上传中提示 —— custom-request 隐藏了 NUpload 列表，必须给出可见反馈 */
@@ -2047,7 +2047,7 @@ defineExpose({
   flex: 0 1 auto;
   min-width: 0;
   /* 文件名用蓝色，与非链接正文区分 */
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .wf-att-item > a:first-child:hover {
@@ -2070,7 +2070,7 @@ defineExpose({
 
 .wf-att-action {
   cursor: pointer;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   padding: 0 4px;
   display: inline-flex;
   align-items: center;
@@ -2123,17 +2123,17 @@ defineExpose({
 }
 .wf-splicing-table th,
 .wf-splicing-table td {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   padding: 6px 10px;
 }
 .wf-splicing-table th {
-  background: #f9fafb;
+  background: var(--fill-2);
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
 }
 .wf-splicing-empty {
   text-align: center;
-  color: #9ca3af;
+  color: var(--text-3);
   padding: 16px 0;
 }
 
@@ -2188,11 +2188,11 @@ defineExpose({
   gap: 4px;
   flex: 1;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .wf-fldlbl {
-  color: #9ca3af;
+  color: var(--text-3);
   padding: 0 4px;
 }
 
@@ -2251,9 +2251,9 @@ defineExpose({
 .wf-opi-content {
   margin-top: 8px;
   padding: 8px 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 4px;
-  color: #374151;
+  color: var(--text-2);
   font-size: 13px;
   line-height: 1.6;
 }

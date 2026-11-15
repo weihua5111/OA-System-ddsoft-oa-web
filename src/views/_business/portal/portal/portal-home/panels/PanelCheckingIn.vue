@@ -453,7 +453,7 @@ onBeforeUnmount(() => {
 
 .loading-text {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 打卡内容 */
@@ -550,7 +550,7 @@ onBeforeUnmount(() => {
 .check-records {
   flex: 1;
   padding-left: 16px;
-  border-left: 1px solid #f0f0f0;
+  border-left: 1px solid var(--line-color);
 }
 
 .records-title {
@@ -558,7 +558,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
   font-weight: 500;
 }
@@ -594,13 +594,13 @@ onBeforeUnmount(() => {
 
 .record-type {
   font-size: 13px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   font-weight: 500;
 }
 
 .record-time {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   flex: 1;
 }
 
@@ -620,7 +620,7 @@ onBeforeUnmount(() => {
 
 .record-empty {
   font-size: 12px;
-  color: #ccc;
+  color: var(--text-4);
   font-style: italic;
 }
 
@@ -630,7 +630,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   padding: 8px 12px;
   background: var(--hover-bg-color);
   border-radius: 6px;
@@ -652,7 +652,7 @@ onBeforeUnmount(() => {
   .check-records {
     padding-left: 0;
     border-left: none;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--line-color);
     padding-top: 16px;
   }
 }

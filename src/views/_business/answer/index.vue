@@ -431,7 +431,7 @@ const handlePublishSuccess = () => {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  color: #666;
+  color: var(--text-2);
 }
 
 .category-item:hover {
@@ -439,8 +439,8 @@ const handlePublishSuccess = () => {
 }
 
 .category-item.active {
-  background: #e6f4ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .category-item span:first-of-type {
@@ -502,25 +502,25 @@ const handlePublishSuccess = () => {
 .username {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .question-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px 0;
   line-height: 1.4;
 }
 
 .question-content {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -541,7 +541,7 @@ const handlePublishSuccess = () => {
   display: flex;
   gap: 16px;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   align-items: center;
 }
 

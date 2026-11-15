@@ -377,7 +377,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
 .product-title {
   font-size: 32px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
@@ -389,12 +389,12 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
 
 .customer-name {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .action-icon {
   cursor: pointer;
-  color: #666;
+  color: var(--text-2);
   transition: color 0.3s;
 }
 
@@ -469,7 +469,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
   padding: 20px;
   text-align: center;
   position: relative;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.3s,
     opacity 0.3s,
@@ -508,13 +508,13 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
 .version-name {
   font-size: 24px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin: 8px 0;
 }
 
 .version-comment {
   margin: 12px 0;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;

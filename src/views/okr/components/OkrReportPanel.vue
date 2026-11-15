@@ -371,7 +371,8 @@ function periodLabel(row: OkrReport): string {
 <template>
   <SectionCard title="日报 / 周报 / 月报" subtitle="叙述性正文，不写指标数值，也不影响 KR 进度">
     <template #extra>
-      <NButton size="tiny" type="primary" :disabled="!sourceId" @click="openCreate">+ 写汇报</NButton>
+      <!-- size 用 small（28px）与卡片头部其它按钮（新建 KR / 去打卡 / 周期管理…）对齐 -->
+      <NButton size="small" type="primary" :disabled="!sourceId" @click="openCreate">+ 写汇报</NButton>
     </template>
 
     <EmptyState

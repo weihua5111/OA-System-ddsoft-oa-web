@@ -570,7 +570,7 @@ onMounted(async () => {
 .left-menu {
   width: 220px;
   background: rgb(var(--container-bg-color));
-  border-right: 1px solid #e8ecf0;
+  border-right: 1px solid var(--line-color);
   padding: 16px 0;
 }
 
@@ -581,8 +581,8 @@ onMounted(async () => {
   padding: 0 20px 16px;
   font-weight: 600;
   font-size: 16px;
-  color: #333;
-  border-bottom: 1px solid #e8ecf0;
+  color: var(--text-1);
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 12px;
 }
 
@@ -635,7 +635,7 @@ onMounted(async () => {
   align-items: center;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .chart-placeholder p {
@@ -644,13 +644,13 @@ onMounted(async () => {
 
 .chart-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .review-content {
   padding: 12px;
   background: var(--surface-bg-color);
   border-radius: 8px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

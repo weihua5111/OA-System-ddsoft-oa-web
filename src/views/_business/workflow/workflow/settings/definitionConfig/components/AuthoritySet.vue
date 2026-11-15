@@ -374,7 +374,7 @@ const mainBoxWidth = '235px';
 }
 
 :deep(.usertag .n-tag__close) {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   position: absolute;
   right: 2px;
   top: 4px;
@@ -402,7 +402,7 @@ const mainBoxWidth = '235px';
   align-items: center;
   font-size: 14px;
   height: 36px;
-  color: #333333;
+  color: var(--text-1);
   font-weight: 400;
   border-left: 1px solid rgba(235, 235, 235, 1);
   border-bottom: 1px solid rgba(235, 235, 235, 1);

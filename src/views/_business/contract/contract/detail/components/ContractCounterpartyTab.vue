@@ -1109,7 +1109,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .info-title h3 {
@@ -1134,7 +1134,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 信用评分卡片 */
@@ -1154,7 +1154,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .credit-score {
@@ -1168,7 +1168,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
 
 .score-label {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 合作统计卡片 */
@@ -1181,7 +1181,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 16px;
 }
 
@@ -1199,13 +1199,13 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   display: block;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* Tabs卡片 */
@@ -1251,10 +1251,10 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 20px 0 12px 0;
   padding-left: 8px;
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .subsection-title {
@@ -1263,7 +1263,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 24px 0 12px 0;
 }
 
@@ -1290,7 +1290,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   margin: 0;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 资质证书列表 */
@@ -1324,7 +1324,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
 .qualification-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .qualification-detail {
@@ -1336,7 +1336,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
 .qualification-detail p {
   margin: 0;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 历史合作 */
@@ -1355,13 +1355,13 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   display: block;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .coop-stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 信用记录 */
@@ -1391,7 +1391,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
 
 .score-unit {
   font-size: 18px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 合作评价 */

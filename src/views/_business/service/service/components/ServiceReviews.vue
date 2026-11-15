@@ -354,7 +354,7 @@ onMounted(() => {
 
     .score-label {
       margin-top: 8px;
-      color: #666;
+      color: var(--text-2);
       font-size: 14px;
     }
   }
@@ -374,14 +374,14 @@ onMounted(() => {
 
       > span:first-child {
         width: 40px;
-        color: #666;
+        color: var(--text-2);
         font-size: 14px;
       }
 
       > span:last-child {
         width: 40px;
         text-align: right;
-        color: #999;
+        color: var(--text-3);
         font-size: 14px;
       }
     }
@@ -389,7 +389,7 @@ onMounted(() => {
     .bar-track {
       flex: 1;
       height: 8px;
-      background: #f0f0f0;
+      background: var(--fill-3);
       border-radius: 4px;
       overflow: hidden;
     }
@@ -416,7 +416,7 @@ onMounted(() => {
 
 .review-item {
   padding: 20px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 
   &:last-child {
     border-bottom: none;
@@ -442,7 +442,7 @@ onMounted(() => {
   }
 
   .review-time {
-    color: #999;
+    color: var(--text-3);
     font-size: 12px;
   }
 }
@@ -463,14 +463,14 @@ onMounted(() => {
   margin-top: 12px;
 
   .reply-label {
-    color: #1890ff;
+    color: rgb(var(--primary-color));
     font-weight: 500;
     margin-bottom: 4px;
   }
 
   .reply-time {
     margin-top: 8px;
-    color: #999;
+    color: var(--text-3);
     font-size: 12px;
   }
 }

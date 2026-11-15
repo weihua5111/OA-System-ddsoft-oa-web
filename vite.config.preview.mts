@@ -22,19 +22,25 @@ import vueJsx from '@vitejs/plugin-vue-jsx';
 import viteCompression from 'vite-plugin-compression';
 import { fileViewerRenderers } from '@file-viewer/vite-plugin';
 import { dropDebugOutputPlugin, previewManualChunks } from './build/plugins/drop-debug';
-import { resolveConnectSrcValue } from './build/plugins/html';
+import { resolveConnectSrcValue, resolveFrameSrcValue, resolveScriptSrcExtra } from './build/plugins/html';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** preview.html 的 %VITE_SERVICE_BASE_URL% 预连接占位替换（与主 html 行为对齐） */
-const fillPreviewHtmlEnv = (env: Record<string, string>): Plugin => ({
+const fillPreviewHtmlEnv = (env: Record<string, string>, mode: string): Plugin => ({
   name: 'oa-preview-html-env',
   apply: 'build',
   transformIndexHtml(html) {
     // 20261112-chenweihua：CSP connect-src 收敛与主入口同机制（审计 M14）
+    // 20261115（审计 H1）：script-src / frame-src 一并走同一组解析函数。
+    // 预览入口面向外部访客且不加载表单设计器，**刻意不传 VITE_CSP_UNSAFE_EVAL**：
+    // 即使主应用为设计器放行 unsafe-eval，预览产物仍固定为 script-src 'self'。
+    // non-prod（dev/test）仍由 resolveScriptSrcExtra 放行，保证 HMR 可用。
     return html
       .replace(/%([A-Z0-9_]+)%/g, (raw, key: string) => env[key] ?? raw)
-      .replaceAll('__CSP_CONNECT_WILDCARD__', resolveConnectSrcValue(env.VITE_CSP_CONNECT_EXTRA));
+      .replaceAll('__CSP_CONNECT_WILDCARD__', resolveConnectSrcValue(env.VITE_CSP_CONNECT_EXTRA))
+      .replaceAll('__CSP_FRAME_EXTRA__', resolveFrameSrcValue(env.VITE_CSP_FRAME_EXTRA))
+      .replaceAll('__CSP_SCRIPT_EXTRA__', resolveScriptSrcExtra(undefined, mode));
   }
 });
 
@@ -208,7 +214,7 @@ export default defineConfig(configEnv => {
       vue(),
       vueJsx(),
       fileViewerRenderers({ copyAssets: false, inject: false }),
-      fillPreviewHtmlEnv(viteEnv as unknown as Record<string, string>),
+      fillPreviewHtmlEnv(viteEnv as unknown as Record<string, string>, configEnv.mode),
       dropDebugOutputPlugin(),
       previewLeakGuardPlugin(),
       viteCompression({

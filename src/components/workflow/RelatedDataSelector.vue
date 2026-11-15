@@ -370,7 +370,7 @@ defineExpose({
 }
 
 .selected-area {
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
   border-radius: 8px;
   padding: 12px;
   margin-bottom: 16px;

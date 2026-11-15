@@ -768,11 +768,11 @@ onMounted(() => {
   margin: 0 0 8px;
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 .page-desc {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .search-card {
@@ -839,7 +839,7 @@ onMounted(() => {
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -847,7 +847,7 @@ onMounted(() => {
 .card-desc {
   margin: 0 0 12px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   height: 40px;
   overflow: hidden;
   display: -webkit-box;
@@ -870,7 +870,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 .meta-item.rating {
   color: #f5a623;
@@ -881,8 +881,8 @@ onMounted(() => {
   gap: 16px;
   margin-bottom: 12px;
   padding: 8px 0;
-  border-top: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
+  border-bottom: 1px solid var(--line-color);
 }
 .info-item {
   display: flex;
@@ -989,10 +989,10 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #85888f;
+  color: var(--text-3);
 }
 .app-description {
-  color: #85888f;
+  color: var(--text-3);
   font-size: 14px;
   line-height: 1.6;
   margin: 0;
@@ -1015,7 +1015,7 @@ onMounted(() => {
 }
 .price-period {
   font-size: 14px;
-  color: #85888f;
+  color: var(--text-3);
 }
 .action-buttons {
   display: flex;
@@ -1041,7 +1041,7 @@ onMounted(() => {
   border-radius: 12px;
   padding: 32px;
   min-height: 240px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .detail-grid {
@@ -1060,7 +1060,7 @@ onMounted(() => {
 
 .introduce-content {
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
 }
 
 .features-list {
@@ -1087,7 +1087,7 @@ onMounted(() => {
 .feature-content p {
   margin: 0;
   font-size: 14px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .review-summary {
@@ -1109,11 +1109,11 @@ onMounted(() => {
 }
 .total-score {
   font-size: 24px;
-  color: #85888f;
+  color: var(--text-3);
 }
 .total-reviews {
   margin-top: 8px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .review-list {
@@ -1123,7 +1123,7 @@ onMounted(() => {
 }
 .review-item {
   padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 .review-header {
   display: flex;
@@ -1141,11 +1141,11 @@ onMounted(() => {
   margin-bottom: 4px;
 }
 .review-time {
-  color: #85888f;
+  color: var(--text-3);
   font-size: 12px;
 }
 .review-content {
-  color: #333;
+  color: var(--text-1);
   line-height: 1.6;
   margin-bottom: 12px;
 }
@@ -1163,10 +1163,10 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 .info-label {
-  color: #85888f;
+  color: var(--text-3);
 }
 .info-value {
   color: #34365f;
@@ -1200,7 +1200,7 @@ onMounted(() => {
 }
 .similar-app-category {
   font-size: 12px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 /* 流程节点样式 */
@@ -1232,7 +1232,7 @@ onMounted(() => {
 .node-label {
   margin-top: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 .node-connector {
   display: flex;

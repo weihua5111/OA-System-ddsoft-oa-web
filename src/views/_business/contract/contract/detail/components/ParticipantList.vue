@@ -169,12 +169,12 @@ function getAvatarUrl(image?: string): string {
 .user-name {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-role {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 2px;
 }
 </style>

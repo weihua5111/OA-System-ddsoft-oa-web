@@ -6,7 +6,7 @@
 
 import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCard, NSpace, NTag, useMessage } from 'naive-ui';
+import { NButton, NCard, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchViewTree } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
@@ -21,23 +21,49 @@ const message = useMessage();
 /** 数据权限：思维导图按范围过滤 */
 const { scopeGantt } = usePerms();
 const nodes = ref<GanttNode[]>([]);
+const loading = ref(false);
+/** 导出只认本视图容器内的 SVG：document.querySelector('svg') 会抓到页面上第一个图标 */
+const chartWrap = ref<HTMLElement | null>(null);
 
 async function load() {
-  const all = (await fetchViewTree()).data;
-  nodes.value = scopeGantt(all);
+  loading.value = true;
+  try {
+    const all = (await fetchViewTree()).data;
+    nodes.value = scopeGantt(all);
+  } catch (e) {
+    message.error(e instanceof Error ? `思维导图加载失败：${e.message}` : '思维导图加载失败，请稍后重试');
+  } finally {
+    loading.value = false;
+  }
 }
 onMounted(load);
 watch(() => store.version, load);
 
+function findTitle(list: GanttNode[], id: string): string | undefined {
+  let hit: string | undefined;
+  list.some(n => {
+    if (n.id === id) {
+      hit = n.title;
+      return true;
+    }
+    hit = n.children?.length ? findTitle(n.children, id) : undefined;
+    return Boolean(hit);
+  });
+  return hit;
+}
+
 function onSelect(id: string) {
-  store.visit({ id, title: '思维导图任务' });
+  store.visit({ id, title: findTitle(nodes.value, id) || `任务 ${id}` });
   router.push({ name: 'collab-task_report_detail', params: { id } });
 }
 
-/** 导出 SVG → PNG */
+/** 导出 SVG → PNG：成功提示必须在图片真正画出来之后给，加载失败要报错而不是假成功 */
 function exportPng() {
-  const svg = document.querySelector('svg');
-  if (!svg) return;
+  const svg = chartWrap.value?.querySelector('svg');
+  if (!svg) {
+    message.warning('当前没有可导出的图形');
+    return;
+  }
   const xml = new XMLSerializer().serializeToString(svg);
   const img = new Image();
   img.onload = () => {
@@ -49,9 +75,10 @@ function exportPng() {
     a.download = 'mindmap.png';
     a.href = canvas.toDataURL('image/png');
     a.click();
+    message.success('已导出 PNG');
   };
+  img.onerror = () => message.error('导出失败：图形渲染异常');
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
-  message.success('已导出 PNG');
 }
 </script>
 
@@ -66,6 +93,10 @@ function exportPng() {
         </NSpace>
       </NSpace>
     </NCard>
-    <MindMapView :nodes="nodes" :initial-expanded-level="2" @select="onSelect" />
+    <NSpin :show="loading">
+      <div ref="chartWrap">
+        <MindMapView :nodes="nodes" :initial-expanded-level="2" @select="onSelect" />
+      </div>
+    </NSpin>
   </div>
 </template>

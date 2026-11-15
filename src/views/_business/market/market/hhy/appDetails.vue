@@ -214,14 +214,14 @@ const handleShare = () => {
 
 .screenshot-placeholder {
   height: 300px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .app-header {
@@ -241,7 +241,7 @@ const handleShare = () => {
 .app-name {
   margin: 0 0 8px;
   font-size: 24px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .app-category {
@@ -250,12 +250,12 @@ const handleShare = () => {
 
 .app-desc h4 {
   margin: 0 0 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .app-desc p {
   margin: 0;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
@@ -269,7 +269,7 @@ const handleShare = () => {
 }
 
 .price-label {
-  color: #666;
+  color: var(--text-2);
 }
 
 .price-value {

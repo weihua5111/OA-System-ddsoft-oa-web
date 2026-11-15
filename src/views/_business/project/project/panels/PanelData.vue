@@ -136,7 +136,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .data-grid {
@@ -161,13 +161,13 @@ onMounted(() => {
 }
 
 .data-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateX(4px);
 }
 
 .data-title {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -180,12 +180,12 @@ onMounted(() => {
 .value-number {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .value-unit {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .data-trend {

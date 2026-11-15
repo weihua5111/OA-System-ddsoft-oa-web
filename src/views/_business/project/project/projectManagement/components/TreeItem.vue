@@ -253,7 +253,7 @@ const leftOffset = computed(() => {
   position: absolute;
   top: 0;
   height: 100%;
-  border-left: 1px solid #e8e8e8;
+  border-left: 1px solid var(--line-color);
   z-index: 1;
 }
 
@@ -275,7 +275,7 @@ th {
   line-height: 40px;
   text-align: center;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 td {
@@ -330,12 +330,12 @@ td {
     border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
-  color: #666;
+  color: var(--text-2);
 }
 
 .tree-icon:hover {
-  background: #f0f0f0;
-  color: #0088fe;
+  background: var(--fill-3);
+  color: rgb(var(--primary-color));
 }
 
 .tree-icon.tree-open {
@@ -344,7 +344,7 @@ td {
 
 .node-name {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -357,15 +357,15 @@ td {
 }
 
 .project-tag {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   font-weight: 500;
 }
 
 .status-default {
-  color: #909399;
+  color: var(--text-3);
 }
 .status-primary {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 .status-danger {
   color: #f56c6c;

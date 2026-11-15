@@ -338,7 +338,7 @@ function handleCreate() {
 }
 
 .kanban-column.drag-over {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   box-shadow: inset 0 0 0 2px #1890ff;
 }
 
@@ -423,7 +423,7 @@ function handleCreate() {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -440,12 +440,12 @@ function handleCreate() {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
 .workhour-label {
-  color: #999;
+  color: var(--text-3);
 }
 
 .card-footer {
@@ -458,11 +458,11 @@ function handleCreate() {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #f0f0f0;
+  background: var(--fill-3);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: var(--text-3);
 }
 
 .add-task-btn {
@@ -471,9 +471,9 @@ function handleCreate() {
   justify-content: center;
   gap: 4px;
   padding: 12px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
-  color: #999;
+  color: var(--text-3);
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -485,8 +485,8 @@ function handleCreate() {
 }
 
 .add-task-btn:hover {
-  border-color: #1890ff;
-  color: #1890ff;
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
   background: #f0f9ff;
 }
 

@@ -123,7 +123,7 @@ function handleOpenChange(option: MenuOption[], key: string) {
 
 :deep(.n-menu-item--selected) {
   background: rgb(var(--container-bg-color)) !important;
-  color: var(--n-primary-color, #3186fb) !important;
+  color: rgb(var(--primary-color)) !important;
 }
 
 :deep(.n-menu-item-content) {

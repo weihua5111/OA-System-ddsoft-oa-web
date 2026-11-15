@@ -424,7 +424,7 @@ function formatDate(date: string | undefined): string {
 .stats-info {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   text-align: right;
 }
 

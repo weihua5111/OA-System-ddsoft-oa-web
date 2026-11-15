@@ -320,7 +320,7 @@ const goToRelated = (id: string) => {
 .post-title {
   font-size: 24px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
   line-height: 1.4;
 }
@@ -328,7 +328,7 @@ const goToRelated = (id: string) => {
 .post-meta {
   display: flex;
   gap: 24px;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
@@ -341,7 +341,7 @@ const goToRelated = (id: string) => {
 .post-content {
   font-size: 15px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
 }
 
 .post-content p {
@@ -360,7 +360,7 @@ const goToRelated = (id: string) => {
 .post-actions {
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .liked {
@@ -376,7 +376,7 @@ const goToRelated = (id: string) => {
 }
 
 .reply-count {
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
@@ -415,12 +415,12 @@ const goToRelated = (id: string) => {
 
 .reply-user {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .reply-time {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .reply-content {
@@ -474,7 +474,7 @@ const goToRelated = (id: string) => {
 
 .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .related-card {
@@ -486,7 +486,7 @@ const goToRelated = (id: string) => {
   flex-direction: column;
   gap: 4px;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -511,13 +511,13 @@ const goToRelated = (id: string) => {
 
 .related-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.4;
   transition: color 0.2s;
 }
 
 .related-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

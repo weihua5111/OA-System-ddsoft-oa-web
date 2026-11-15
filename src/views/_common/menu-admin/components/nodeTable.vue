@@ -685,7 +685,7 @@ function openNodeLink(data: any) {
  * 用 NTree 自带的禁用文字令牌 --n-node-text-color-disabled（随浅色/暗色主题切换自动适配）；
  * --n-text-color-disabled 在 NTree 作用域内并不存在，直接引用会让 color 声明失效而回退继承色。 */
 :deep(.node-name--hidden) {
-  color: var(--n-node-text-color-disabled, #999);
+  color: var(--text-4);
 }
 
 /* 隐藏节点图标同步弱化：图片图标走 grayscale，SVG/字体图标靠透明度压暗，两类资源都能覆盖 */
@@ -696,7 +696,7 @@ function openNodeLink(data: any) {
 
 .empty-tip {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   padding: 24px;
   font-size: 13px;
 }

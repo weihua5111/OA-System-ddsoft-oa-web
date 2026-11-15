@@ -1000,7 +1000,7 @@ watch(inputText, () => {
 }
 
 .data-module {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 500;
   flex-shrink: 0;
 }
@@ -1020,7 +1020,7 @@ watch(inputText, () => {
   border-radius: 4px;
   cursor: pointer;
   font-size: 13px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .rich-article-item:hover {
@@ -1049,7 +1049,7 @@ watch(inputText, () => {
   border-radius: 4px;
   text-decoration: none;
   font-size: 13px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .file-name {
@@ -1086,7 +1086,7 @@ watch(inputText, () => {
 
 .rich-rating i:hover,
 .rich-rating i.is-active {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 /* 时间 */
@@ -1124,7 +1124,7 @@ watch(inputText, () => {
 }
 
 .message-input:focus {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
 }
 
 .message-input:disabled {

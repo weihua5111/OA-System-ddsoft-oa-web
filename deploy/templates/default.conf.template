@@ -58,6 +58,15 @@ server {
     # 必须配 default_server，否则用 IP 访问会报「404 无虚拟主机」。
     server_name _;
 
+    # ---------- 20261115（审计 H8）：信息泄露收敛 ----------
+    # 不回显 nginx 版本号：默认 `Server: nginx/1.30.6` 会直接告诉攻击者组件版本，
+    # 便于按已知 CVE 精确打击。纯配置改动，不影响任何业务响应。
+    server_tokens off;
+    # 隐藏上游应用框架标识。proxy_hide_header 允许写在 server 级、对全部
+    # location 生效；当前没有任何 location 级定义覆盖它。
+    proxy_hide_header X-Powered-By;
+    proxy_hide_header Server;
+
     root /usr/share/nginx/html;
     index index.html;
 
@@ -119,6 +128,22 @@ server {
         add_header Cache-Control "no-cache, no-store, must-revalidate" always;
         # 同上：自己定义了 add_header → 不会继承 server 层的，得再 include 一次。
         include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # ---------- CSP 违规上报接收点（Report-Only 观察期用） ----------
+    # 20261114（审计 H1）：默认只回 204，不落盘、不转发，避免把上报流量打进业务日志。
+    # 需要真正收集时，把 return 204 换成 proxy_pass 到日志采集端并打开 access_log。
+    location = /_csp-report {
+        access_log off;
+        return 204;
+    }
+
+    # ---------- 后端管理端点一律拒绝（审计 H8） ----------
+    # /dev-api/ 是通配反代，不显式封堵的话 /actuator、/swagger-ui、/druid 等
+    # 运维接口会随业务网关一起暴露到公网。正则 location 优先于下面的前缀 location。
+    # 返回 404 而不是 403：不向外部探测者确认端点是否存在。
+    location ~ ^/dev-api/(actuator|swagger-ui|swagger-resources|v3/api-docs|druid|h2-console|webjars)(/|$) {
+        return 404;
     }
 
     # ---------- API 反代 ----------

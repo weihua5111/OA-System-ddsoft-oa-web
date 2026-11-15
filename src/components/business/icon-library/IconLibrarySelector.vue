@@ -571,7 +571,7 @@ watch(
 
 .icon-selectable:hover {
   transform: scale(1.08);
-  box-shadow: 0 0 0 3px var(--n-primary-color, #1890ff);
+  box-shadow: 0 0 0 3px rgb(var(--primary-color));
 }
 
 .icon-selectable:active {
@@ -681,7 +681,7 @@ watch(
 }
 
 .text-gray-400 {
-  color: #999;
+  color: var(--text-3);
 }
 
 .flex-1 {

@@ -223,7 +223,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   cursor: help;
 }
 </style>

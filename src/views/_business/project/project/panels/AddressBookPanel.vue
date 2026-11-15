@@ -726,7 +726,7 @@ onMounted(() => {
 
 .left-sidebar {
   width: 220px;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
   padding: 16px;
   background: var(--hover-bg-color);
   flex-shrink: 0;
@@ -739,7 +739,7 @@ onMounted(() => {
   padding-bottom: 12px;
   font-weight: 500;
   color: #34365f;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 12px;
 }
 
@@ -756,7 +756,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   flex-wrap: wrap;
 }
 
@@ -786,7 +786,7 @@ onMounted(() => {
 
 .user-position {
   font-size: 14px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .action-buttons {
@@ -813,7 +813,7 @@ onMounted(() => {
   gap: 8px;
   padding: 8px 0;
   font-size: 13px;
-  color: #85888f;
+  color: var(--text-3);
   border-bottom: 1px solid #f6f5fa;
 }
 

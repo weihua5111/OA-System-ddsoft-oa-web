@@ -174,13 +174,13 @@ onMounted(() => {
 .title {
   font-size: 36px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .intro {
   font-size: 16px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .category-tags {
@@ -195,7 +195,7 @@ onMounted(() => {
   padding: 10px 28px;
   border-radius: 20px;
   background: rgb(var(--container-bg-color));
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   cursor: pointer;
   transition:
@@ -210,11 +210,11 @@ onMounted(() => {
 
 .tag:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  color: #333;
+  color: var(--text-1);
 }
 
 .tag.active {
-  background: var(--n-primary-color, #3186fb);
+  background: rgb(var(--primary-color));
   color: #fff;
   box-shadow: 0 4px 12px rgba(49, 134, 251, 0.3);
 }
@@ -264,7 +264,7 @@ onMounted(() => {
 .app-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -277,7 +277,7 @@ onMounted(() => {
 
 .app-desc {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

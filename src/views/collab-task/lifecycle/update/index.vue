@@ -31,6 +31,7 @@ import {
   updateTaskStatus
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
 import type { Task, Worklog } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
@@ -39,6 +40,7 @@ defineOptions({ name: 'CollabTaskLifecycleUpdate' });
 
 const store = useCollabTaskStore();
 const message = useMessage();
+const { can } = usePerms();
 const tasks = ref<Task[]>([]);
 const showModal = ref(false);
 const current = ref<Task | null>(null);
@@ -79,6 +81,10 @@ async function loadWorklogs(taskId: string) {
 const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
 
 async function saveProgress() {
+  if (!can('task:update')) {
+    message.warning('无相应操作权限');
+    return;
+  }
   if (!current.value) return;
   await updateTaskProgress(current.value.id, progress.value, note.value || '进度更新');
   message.success('进度已更新');
@@ -211,7 +217,7 @@ const columns = computed(() => [
       </NTag>
       <NDivider style="margin: 12px 0" />
       <div v-for="w in worklogs" :key="w.id" style="display: flex; gap: 8px; font-size: 13px; padding: 4px 0">
-        <NTag size="small" :bordered="false" :color="{ color: '#f0f0f0' }">{{ w.workDate }}</NTag>
+        <NTag size="small" :bordered="false">{{ w.workDate }}</NTag>
         <span>{{ w.userName }}</span>
         <span style="color: #666">{{ w.hours }}h</span>
         <NText depth="3" ellipsis style="font-size: 12px; max-width: 220px">{{ w.note }}</NText>

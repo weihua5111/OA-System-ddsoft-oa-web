@@ -930,7 +930,7 @@ watch(
   width: 90%;
   margin: 16px auto;
   padding: 16px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
 }
 

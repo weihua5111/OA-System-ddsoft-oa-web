@@ -363,7 +363,7 @@ function handleAIAnalysis() {
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .page-title {
@@ -372,7 +372,7 @@ function handleAIAnalysis() {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .ai-tag {
@@ -388,7 +388,7 @@ function handleAIAnalysis() {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: #e6f4ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-radius: 8px;
   border: 1px solid #91caff;
 }
@@ -413,7 +413,7 @@ function handleAIAnalysis() {
   padding: 14px 12px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -445,7 +445,7 @@ function handleAIAnalysis() {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -463,7 +463,7 @@ function handleAIAnalysis() {
 
 .stat-unit {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 主体内容 */
@@ -496,7 +496,7 @@ function handleAIAnalysis() {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 响应式 */

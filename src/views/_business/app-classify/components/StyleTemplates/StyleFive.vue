@@ -257,13 +257,13 @@ onMounted(() => {
 .app-name {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .app-desc {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

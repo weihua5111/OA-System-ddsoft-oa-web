@@ -426,14 +426,14 @@ onMounted(async () => {
 .conversation-list {
   width: 280px;
   background: rgb(var(--container-bg-color));
-  border-right: 1px solid #e8ecf0;
+  border-right: 1px solid var(--line-color);
   display: flex;
   flex-direction: column;
 }
 
 .search-box {
   padding: 16px;
-  border-bottom: 1px solid #e8ecf0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .conversation-items {
@@ -484,18 +484,18 @@ onMounted(async () => {
 
 .conv-name {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
 }
 
 .conv-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .conv-preview {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -513,7 +513,7 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #e8ecf0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .contact-info {
@@ -531,7 +531,7 @@ onMounted(async () => {
 .contact-name {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-actions {
@@ -548,7 +548,7 @@ onMounted(async () => {
 .message-date {
   text-align: center;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin: 16px 0;
 }
 
@@ -582,7 +582,7 @@ onMounted(async () => {
 
 .other .message-bubble {
   background: var(--surface-bg-color);
-  color: #333;
+  color: var(--text-1);
   border-bottom-left-radius: 4px;
 }
 
@@ -600,7 +600,7 @@ onMounted(async () => {
 
 .chat-input {
   padding: 16px 20px;
-  border-top: 1px solid #e8ecf0;
+  border-top: 1px solid var(--line-color);
 }
 
 .input-toolbar {
@@ -618,6 +618,6 @@ onMounted(async () => {
 
 .tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

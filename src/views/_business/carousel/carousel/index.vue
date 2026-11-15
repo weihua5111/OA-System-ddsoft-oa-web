@@ -440,7 +440,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 14px;
-  color: #86909c;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -529,7 +529,7 @@ onMounted(() => {
 .preview-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -540,7 +540,7 @@ onMounted(() => {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .preview-actions {
@@ -574,7 +574,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .tip-icon {
@@ -654,7 +654,7 @@ onMounted(() => {
 
 .action-desc {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .loading-spinner {

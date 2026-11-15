@@ -330,7 +330,7 @@ onMounted(() => {
   width: 24px;
   height: 24px;
   object-fit: contain;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   border-radius: 2px;
   padding: 2px;
 }

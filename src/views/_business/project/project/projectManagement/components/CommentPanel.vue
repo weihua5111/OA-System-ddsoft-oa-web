@@ -339,7 +339,7 @@ onMounted(() => {
 }
 
 .comment-item {
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   padding-bottom: 16px;
 }
 
@@ -365,17 +365,17 @@ onMounted(() => {
 
 .comment-author {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .comment-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .comment-body {
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   word-break: break-all;
 }
 
@@ -395,7 +395,7 @@ onMounted(() => {
 .children-comments {
   margin-top: 16px;
   padding-left: 20px;
-  border-left: 2px solid #e8e8e8;
+  border-left: 2px solid var(--line-color);
 }
 
 .child-comment {

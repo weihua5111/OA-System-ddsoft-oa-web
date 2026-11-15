@@ -25,12 +25,24 @@ pnpm dev
 
 ## 提交规范
 
-项目使用 `simple-git-hooks` 在提交时自动执行：
+项目使用 `simple-git-hooks` 在提交时自动执行（钩子定义见 `package.json` 的 `simple-git-hooks` 字段）：
 
-- `pre-commit`：`pnpm typecheck && pnpm lint`
+- `pre-commit`：`bash scripts/lint-staged.sh`，依次执行
+  1. 路由登记门禁（`check-blank-layout.mjs`）
+  2. 暂存文件 `eslint --fix`（只校验增量，不跑全量存量债）
+  3. SFC 语法门禁（`check-sfc-syntax.mjs`）
+  4. 按钮权限门禁（`check-perms-sync.mjs --staged`）
+  5. **密钥扫描**（`check-secrets.mjs --staged`，命中硬编码私钥/口令即阻断）
 - `commit-msg`：通过 `sa git-commit-verify` 校验
 
 请按约定式提交格式书写 commit message。
+
+提交前建议自查：
+
+```bash
+node scripts/check-secrets.mjs --staged   # 密钥扫描（仅暂存区）
+pnpm check:secrets                        # 全量扫描（开源前验收用）
+```
 
 ## 测试
 

@@ -505,7 +505,7 @@ defineExpose({
 .item-opinion {
   margin-top: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
   border-radius: 6px;
 }
 

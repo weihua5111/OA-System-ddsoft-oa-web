@@ -111,13 +111,13 @@ onMounted(() => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px 0;
 }
 
 .page-description {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   margin: 0;
 }
 
@@ -143,7 +143,7 @@ onMounted(() => {
   margin: 0;
   padding-left: 20px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.8;
 }
 

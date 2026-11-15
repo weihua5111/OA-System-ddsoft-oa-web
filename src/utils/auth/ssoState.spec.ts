@@ -22,9 +22,9 @@ describe('ssoState 登录 CSRF 防护', () => {
     expect(verifySsoState(state)).toBe(false);
   });
 
-  it('未发起过跳转（旧式交接）放行，由后端鉴权兜底', () => {
-    expect(verifySsoState(undefined)).toBe(true);
-    expect(verifySsoState('anything')).toBe(true);
+  it('未发起过跳转一律拒绝（审计 B5：防会话固定 / 登录 CSRF）', () => {
+    expect(verifySsoState(undefined)).toBe(false);
+    expect(verifySsoState('anything')).toBe(false);
   });
 
   it('发起过跳转但回调缺失 state 拒绝', () => {

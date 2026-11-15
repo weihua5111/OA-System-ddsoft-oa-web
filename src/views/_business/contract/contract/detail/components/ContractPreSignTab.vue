@@ -1490,13 +1490,13 @@ function handleCloseNegotiationDrawer() {
 
 .approval-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .approval-comment {
   margin: 0;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
 }
 
@@ -1521,7 +1521,7 @@ function handleCloseNegotiationDrawer() {
 
 .stat-card--rate {
   background: linear-gradient(135deg, #e8f4fd 0%, #d0e8fc 100%);
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 /* Cost Items Card */
@@ -1539,7 +1539,7 @@ function handleCloseNegotiationDrawer() {
 /* Drawer Footer */
 .drawer-footer {
   padding: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* Deep styles */

@@ -126,7 +126,7 @@ function getImageUrl(url: string) {
   align-items: center;
   justify-content: center;
   background: var(--surface-bg-color);
-  color: #909399;
+  color: var(--text-3);
   font-size: 14px;
 }
 

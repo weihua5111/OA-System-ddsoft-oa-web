@@ -967,7 +967,7 @@ const formatPercent = (value: number) => {
 }
 
 .stage-dot--in_progress {
-  background-color: #0088fe !important;
+  background-color: rgb(var(--primary-color)) !important;
 }
 
 .stage-dot--completed {
@@ -1031,7 +1031,7 @@ const formatPercent = (value: number) => {
 /* Tooltip样式 */
 .tooltip-status {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .tooltip-anomaly {
@@ -1095,7 +1095,7 @@ const formatPercent = (value: number) => {
 
 .stage-desc {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -1112,11 +1112,11 @@ const formatPercent = (value: number) => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .stat-item .n-icon {
-  color: #909399;
+  color: var(--text-3);
 }
 
 .stage-actions {
@@ -1147,20 +1147,20 @@ const formatPercent = (value: number) => {
 .event-description {
   margin: 0;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
 .event-meta {
   margin-top: 8px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 /* 文档卡片 */
 .document-card {
   width: 180px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   overflow: hidden;
   background-color: var(--hover-bg-color);
@@ -1184,7 +1184,7 @@ const formatPercent = (value: number) => {
 }
 
 .document-icon {
-  color: #909399;
+  color: var(--text-3);
 }
 
 .document-info {
@@ -1201,7 +1201,7 @@ const formatPercent = (value: number) => {
 
 .document-meta {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3);
   margin-top: 2px;
 }
 

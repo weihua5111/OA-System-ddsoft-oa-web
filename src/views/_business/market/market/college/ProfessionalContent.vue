@@ -341,13 +341,13 @@ const formatRating = (rating?: number) => {
   margin: 0 0 12px 0;
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .course-desc {
   margin: 0 0 12px 0;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
@@ -368,7 +368,7 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .teacher-info {
@@ -389,12 +389,12 @@ const formatRating = (rating?: number) => {
 .teacher-name {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .teacher-title {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .course-action {
@@ -439,13 +439,13 @@ const formatRating = (rating?: number) => {
 .outline-count,
 .review-count {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   font-weight: normal;
 }
 
 .chapter-duration {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .chapter-section-list {
@@ -472,7 +472,7 @@ const formatRating = (rating?: number) => {
 }
 
 .section-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .section-icon {
@@ -488,12 +488,12 @@ const formatRating = (rating?: number) => {
 
 .section-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .section-duration {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .review-list {
@@ -504,7 +504,7 @@ const formatRating = (rating?: number) => {
 
 .review-item {
   padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .review-item:last-child {
@@ -529,18 +529,18 @@ const formatRating = (rating?: number) => {
 .user-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .review-date {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .review-content {
   margin: 0;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 </style>

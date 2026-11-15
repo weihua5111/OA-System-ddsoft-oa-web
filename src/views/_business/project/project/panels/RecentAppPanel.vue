@@ -569,12 +569,12 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .app-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 10px;
@@ -617,7 +617,7 @@ onMounted(() => {
 
 .app-item:hover {
   background: #f8f9fa;
-  border-color: #e8e8e8;
+  border-color: var(--line-color);
   transform: translateY(-4px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
@@ -655,7 +655,7 @@ onMounted(() => {
 .app-name {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 6px;
   text-align: center;
   overflow: hidden;
@@ -669,13 +669,13 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
 .app-last-used {
   font-size: 10px;
-  color: #bbb;
+  color: var(--text-4);
   margin-bottom: 6px;
 }
 

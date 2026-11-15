@@ -22,6 +22,7 @@ import { getToken } from '@/store/modules/auth/shared';
 import { useRouterPush } from '@/hooks/common/router';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { localStg } from '@/utils/storage';
+import { resolveSafeUrl } from '@/utils/safeUrl';
 import { saveLoginData } from '@/utils/sso';
 import { $t } from '@/locales';
 import EulaAgreement from '@/components/EulaAgreement/index.vue';
@@ -108,16 +109,16 @@ const tenantEnabled = ref<boolean>(false);
 const tenantOption = ref<SelectOption[]>([]);
 
 /**
- * 默认账号只在开发环境预填。
- * 生产构建若也预填，等于把管理员账号密码明文送到每个访客的浏览器里，
- * 同时会给出账号枚举线索。
+ * 20261115（开源前审计 B3）：**不再预填任何账号口令**。
+ * 旧实现在 DEV 下把固定管理员账号/口令写进表单初始值：该值既是真实凭据，
+ * 又会随源码与某些构建模式进入产物，给访客提供账号枚举线索。
+ * 开发环境请手动输入；需要本地自动化时用不入库的 .env.local 自行配置，
+ * 不要在源码里放任何固定凭据。
  */
-const isDev = import.meta.env.DEV;
-
 const model: Api.Auth.PwdLoginForm = reactive({
   tenantId: '000000',
-  username: isDev ? 'admin' : '',
-  password: isDev ? 'admin123' : ''
+  username: '',
+  password: ''
 });
 
 type RuleKey = Extract<keyof Api.Auth.PwdLoginForm, 'username' | 'password' | 'code' | 'tenantId'>;
@@ -300,7 +301,14 @@ handleLoginRember();
 async function handleSocialLogin(type: Api.System.SocialSource) {
   const { data, error } = await fetchSocialAuthBinding(type, model.tenantId);
   if (error) return;
-  window.location.href = data;
+  // 20261114（审计 M4）：后端返回的跳转地址是配置数据，直接赋值 location.href
+  // 等价于把开放重定向交给配置者；先过协议白名单。
+  const target = resolveSafeUrl(data);
+  if (!target) {
+    window.$message?.error('第三方登录地址不合法，请联系管理员');
+    return;
+  }
+  window.location.href = target;
 }
 
 // 20260511-陈伟华-组件卸载时清理定时器
@@ -474,7 +482,7 @@ const formatFloor = (value: number) => {
   border-radius: 6px;
   font-size: 16px;
   font-weight: 500;
-  color: #666;
+  color: var(--text-2);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   margin-left: 6px;
   min-width: 80px;

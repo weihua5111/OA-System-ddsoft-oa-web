@@ -354,7 +354,7 @@ watch(searchValue, val => {
 }
 
 .user-item.is-selected {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .user-item.is-disabled {
@@ -404,7 +404,7 @@ watch(searchValue, val => {
 }
 
 .selected-count strong {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .selected-list {

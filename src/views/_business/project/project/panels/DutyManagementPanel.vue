@@ -345,7 +345,7 @@ onMounted(() => {
 .panel-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
 }
@@ -358,7 +358,7 @@ onMounted(() => {
 
 .month-text {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   min-width: 80px;
   text-align: center;
 }
@@ -376,8 +376,8 @@ onMounted(() => {
   justify-content: center;
   padding: 12px 16px;
   background: var(--hover-bg-color);
-  border-top: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .stat-item {
@@ -390,7 +390,7 @@ onMounted(() => {
 .stat-value {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1;
 }
 
@@ -404,7 +404,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -418,13 +418,13 @@ onMounted(() => {
 .duty-tabs {
   display: flex;
   padding: 0 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .tab-item {
   padding: 10px 16px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   border-bottom: 2px solid transparent;
   transition:
@@ -437,12 +437,12 @@ onMounted(() => {
 }
 
 .tab-item:hover {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .tab-item.active {
-  color: #0088fe;
-  border-bottom-color: #0088fe;
+  color: rgb(var(--primary-color));
+  border-bottom-color: rgb(var(--primary-color));
   font-weight: 500;
 }
 
@@ -526,7 +526,7 @@ onMounted(() => {
 
 .duty-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -561,7 +561,7 @@ onMounted(() => {
 .more-count {
   margin-left: 6px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 加载动画 */
@@ -588,7 +588,7 @@ onMounted(() => {
 }
 
 .duty-list::-webkit-scrollbar-track {
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 3px;
 }
 

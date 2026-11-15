@@ -1094,7 +1094,7 @@ function handleResize() {
 }
 
 .blue-text {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .red-text {
@@ -1103,7 +1103,7 @@ function handleResize() {
 
 .link-text {
   cursor: pointer;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .link-text:hover {

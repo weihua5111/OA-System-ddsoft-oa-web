@@ -698,7 +698,7 @@ watch(
 
 .task-comment {
   margin-bottom: 24px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.8;
   word-break: break-all;
 }
@@ -708,7 +708,7 @@ watch(
 }
 
 .empty-text {
-  color: #999;
+  color: var(--text-3);
   text-align: center;
   padding: 24px 0;
 }
@@ -738,7 +738,7 @@ watch(
 
 .user-name {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -746,7 +746,7 @@ watch(
 
 .user-dept {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -778,12 +778,12 @@ watch(
 }
 
 .info-label {
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
 .info-value {
-  color: #333;
+  color: var(--text-1);
   font-size: 13px;
   text-align: right;
   max-width: 160px;

@@ -6,11 +6,12 @@
  * 口径：比目标＝年度目标偏差；比历史＝去年同期同比；比风险＝风险线(目标×90%)的安全裕度。
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
+import { useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { BenchmarkRow, IndicatorRow } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
-import { fmtNum } from '../../utils';
+import { errText, fmtNum } from '../../utils';
 import ImLamp from '../ImLamp.vue';
 import ImYoy from '../ImYoy.vue';
 
@@ -19,6 +20,8 @@ const store = useIndicatorStore();
 const loading = ref(false);
 const list = ref<BenchmarkRow[]>([]);
 const indicators = ref<IndicatorRow[]>([]);
+
+const message = useMessage();
 
 function indOf(id: string) {
   return indicators.value.find(i => i.id === id);
@@ -116,6 +119,8 @@ async function load() {
     const [b, i] = await Promise.all([DS.get('benchmark'), DS.get('indicators')]);
     list.value = b;
     indicators.value = i.list;
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();

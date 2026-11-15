@@ -206,7 +206,7 @@ onMounted(() => {});
   align-items: center;
   gap: 8px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .overview-score {
@@ -224,7 +224,7 @@ onMounted(() => {});
 
 .score-max {
   font-size: 20px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .overview-stars {
@@ -233,7 +233,7 @@ onMounted(() => {});
 
 .overview-count {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stats-distribution {
@@ -255,13 +255,13 @@ onMounted(() => {});
 
 .star-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .item-bar {
   flex: 1;
   height: 8px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -282,23 +282,23 @@ onMounted(() => {});
 
 .percentage {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stats-trend {
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .trend-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
 }
 
@@ -327,18 +327,18 @@ onMounted(() => {});
 
 .trend-label {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stats-users {
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .users-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
 }
 
@@ -363,7 +363,7 @@ onMounted(() => {});
 
 .user-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-stars {
@@ -373,6 +373,6 @@ onMounted(() => {});
 
 .user-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

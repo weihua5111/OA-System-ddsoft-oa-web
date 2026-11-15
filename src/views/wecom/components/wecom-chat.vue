@@ -1188,7 +1188,7 @@ const statusLabelMap: Record<string, string> = {
   font-weight: 500;
 }
 .header-typing {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 .header-right {
   display: flex;
@@ -1201,7 +1201,7 @@ const statusLabelMap: Record<string, string> = {
   padding: 4px 6px;
 }
 .header-right > :deep(.n-button:hover) {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 /* 右键菜单 */
 .context-menu {

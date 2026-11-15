@@ -367,7 +367,7 @@ const handleBack = () => {
 .page-header h2 {
   margin: 0;
   font-size: 20px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .form-card {
@@ -377,7 +377,7 @@ const handleBack = () => {
 
 .switch-label {
   margin-left: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .rich-editor {

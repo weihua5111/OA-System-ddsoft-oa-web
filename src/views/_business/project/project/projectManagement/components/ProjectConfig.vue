@@ -244,13 +244,13 @@ loadDictData();
 
 .config-value {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .config-hint {
   margin-left: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .config-empty {
@@ -261,10 +261,10 @@ loadDictData();
 .config-section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
   padding-left: 8px;
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .config-footer {

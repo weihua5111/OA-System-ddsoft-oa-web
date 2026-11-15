@@ -336,10 +336,10 @@ function handleInputChange() {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 20px 0 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .section-title::before {
@@ -347,7 +347,7 @@ function handleInputChange() {
   display: inline-block;
   width: 4px;
   height: 14px;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   margin-right: 8px;
   vertical-align: middle;
 }
@@ -361,7 +361,7 @@ function handleInputChange() {
 .button-label {
   min-width: 60px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .custom-button-item {

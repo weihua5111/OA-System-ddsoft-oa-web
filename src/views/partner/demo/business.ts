@@ -2,6 +2,11 @@
 // 依赖：vue。被依赖：srm/drm/prm/cockpit 四个演示页。
 // 约束：虚构种子数据；字段口径对齐《20261113-伙伴管理模块-规划方案.md》M5/M6/M7/M12；审批仅预留不实现。
 import { reactive } from 'vue';
+// 20261115-mavis：协同动作接后台路由所需（审计 F2）
+import { partnerCreate } from '@/service/api/partner';
+import { demoMode } from './mode';
+import { backendWrite, reloadDataset, resourceOf } from './source';
+import { pushToast } from './store';
 
 export interface RfqQuote {
   supplier: string;
@@ -1051,31 +1056,67 @@ export const bdb = reactive({
   ] as JointOpp[]
 });
 
-export function awardRfq(id: string, supplier: string): void {
+/*
+  20261115-mavis：五个协同动作接后台路由（审计 F2）。对应集合均已登记 datasets，
+  后台态走 backendWrite / 直连，绝不静默改本地假数据。
+  返回值语义＝「是否发生了本地演示写入」：页面的成功提示只在演示态弹，
+  后台态的成功/失败由 backendWrite 与全局请求层提示，避免假成功。
+*/
+export async function awardRfq(id: string, supplier: string): Promise<boolean> {
   const r = bdb.rfqs.find(x => x.id === id);
-  if (r) {
-    r.status = 'awarded';
-    r.awardedTo = supplier;
-  }
+  if (!r) return false;
+  if (await backendWrite(bdb.rfqs, 'update', { ...r, status: 'awarded', awardedTo: supplier })) return false;
+  r.status = 'awarded';
+  r.awardedTo = supplier;
+  return true;
 }
-export function confirmPo(id: string): void {
+export async function confirmPo(id: string): Promise<boolean> {
   const p = bdb.purchaseOrders.find(x => x.id === id);
-  if (p && p.status === 'pending') p.status = 'confirmed';
+  if (!p || p.status !== 'pending') return false;
+  if (await backendWrite(bdb.purchaseOrders, 'update', { ...p, status: 'confirmed' })) return false;
+  p.status = 'confirmed';
+  return true;
 }
-export function confirmReconciliation(id: string): void {
+export async function confirmReconciliation(id: string): Promise<boolean> {
   const r = bdb.reconciliations.find(x => x.id === id);
-  if (r) r.status = 'confirmed';
+  if (!r) return false;
+  if (await backendWrite(bdb.reconciliations, 'update', { ...r, status: 'confirmed' })) return false;
+  r.status = 'confirmed';
+  return true;
 }
-export function confirmRebate(id: string): void {
+export async function confirmRebate(id: string): Promise<boolean> {
   const r = bdb.rebateSettlements.find(x => x.id === id);
-  if (r && r.status === 'calc') r.status = 'confirmed';
+  if (!r || r.status !== 'calc') return false;
+  if (await backendWrite(bdb.rebateSettlements, 'update', { ...r, status: 'confirmed' })) return false;
+  r.status = 'confirmed';
+  return true;
 }
 // 商机报备撞单检测：同客户+同项目已有保护期内报备 → 冲突
-export function registerDeal(input: Omit<DealReg, 'id' | 'status'>): { ok: boolean; conflict?: DealReg } {
+// 20261115-mavis：后台态直连创建以区分成功/失败——失败时返回 ok:false 且不带 conflict，
+// 页面保留弹窗可重试（失败原因由全局请求层原样弹出）。
+export async function registerDeal(
+  input: Omit<DealReg, 'id' | 'status'>
+): Promise<{ ok: boolean; conflict?: DealReg }> {
   const conflict = bdb.dealRegs.find(
     d => d.customer === input.customer && d.project === input.project && d.status === 'protected'
   );
   if (conflict) return { ok: false, conflict };
-  bdb.dealRegs.unshift({ ...input, id: `dr${Date.now()}`, status: 'protected' });
+  const entity = { ...input, id: `dr${Date.now()}`, status: 'protected' as const };
+  if (!demoMode.value) {
+    const res = resourceOf(bdb.dealRegs);
+    if (!res) {
+      pushToast('error', '后台资源映射缺失，本次操作已阻止');
+      return { ok: false };
+    }
+    try {
+      await partnerCreate(res, entity);
+      await reloadDataset(res);
+      pushToast('success', '已同步到后台');
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  }
+  bdb.dealRegs.unshift(entity);
   return { ok: true };
 }

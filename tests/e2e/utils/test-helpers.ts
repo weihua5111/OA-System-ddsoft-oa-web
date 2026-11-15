@@ -14,7 +14,7 @@ export interface TestUser {
 export const TEST_USERS: Record<string, TestUser> = {
   admin: {
     username: 'admin',
-    password: 'admin123',
+    password: process.env.TEST_ADMIN_PASSWORD || '',
     displayName: '管理员'
   },
   manager: {

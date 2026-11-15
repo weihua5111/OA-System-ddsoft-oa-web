@@ -323,7 +323,7 @@ function getIconUrl(iconPath: string): string {
 
 .menu-category-subtitle {
   margin-bottom: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 样式1 */
@@ -513,7 +513,7 @@ function getIconUrl(iconPath: string): string {
 }
 
 .menu-info-desc {
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .banner-img {

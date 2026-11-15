@@ -506,14 +506,14 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .calendar-header-cell {
   padding: 12px;
   text-align: center;
   font-weight: 600;
-  color: #666;
+  color: var(--text-2);
 }
 
 .calendar-grid {
@@ -523,8 +523,8 @@ onMounted(() => {
 }
 
 .calendar-cell {
-  border-right: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
+  border-bottom: 1px solid var(--line-color);
   min-height: 100px;
   padding: 4px;
 }
@@ -534,7 +534,7 @@ onMounted(() => {
 }
 
 .calendar-cell.is-today {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .cell-date {
@@ -554,7 +554,7 @@ onMounted(() => {
 }
 
 .is-today .date-number {
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   color: white;
 }
 
@@ -582,12 +582,12 @@ onMounted(() => {
 
 .more-events {
   font-size: 11px;
-  color: #8c8c8c;
+  color: var(--text-3);
   cursor: pointer;
 }
 
 .more-events:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 /* 周视图 */
@@ -617,12 +617,12 @@ onMounted(() => {
 }
 
 .calendar-week .is-today {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .week-title {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .week-date {
@@ -637,7 +637,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   color: white;
   border-radius: 50%;
 }
@@ -660,8 +660,8 @@ onMounted(() => {
   justify-content: center;
   padding-top: 4px;
   font-size: 12px;
-  color: #999;
-  border-bottom: 1px solid #f0f0f0;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .events-column {
@@ -673,12 +673,12 @@ onMounted(() => {
   flex: 1;
   min-width: 120px;
   position: relative;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
 }
 
 .hour-slot {
   height: 40px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .week-event {
@@ -706,7 +706,7 @@ onMounted(() => {
 .day-header {
   display: flex;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .header-content {
@@ -723,7 +723,7 @@ onMounted(() => {
 
 .day-date {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .day-body {
@@ -775,12 +775,12 @@ onMounted(() => {
 
 .popover-time {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .popover-project {
   font-size: 12px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   margin-top: 4px;
 }
 </style>

@@ -5,6 +5,7 @@
 //       单价单位「元/件」（与寻源域一致），涉及金额合计一律万元；比率 0–1；日期 YYYY-MM-DD。
 import { reactive } from 'vue';
 import { pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型与状态字典
@@ -805,6 +806,8 @@ export async function createPrice(input: {
   effectiveTo: string;
   policyId: string | null;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   if (!input.sku.trim() || !input.product.trim()) {
     pushToast('warning', 'SKU 与产品名称为必填项');
     return false;
@@ -857,6 +860,8 @@ export async function applyPriceChange(input: {
   promoStart?: string;
   promoEnd?: string;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const p = pdb.prices.find(x => x.id === input.priceId);
   if (!p) {
     pushToast('warning', '价盘记录不存在');
@@ -923,6 +928,8 @@ export async function reviewPriceChange(
   changeId: string,
   decision: { approved: boolean; approver: string; opinion: string }
 ): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const c = pdb.changes.find(x => x.id === changeId);
   if (!c || c.status !== 'pending') {
     pushToast('warning', '只有待审批的变更可以处理');
@@ -954,6 +961,8 @@ export async function reviewPriceChange(
 }
 
 export async function bindPolicy(priceId: string, policyId: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const p = pdb.prices.find(x => x.id === priceId);
   const pol = pdb.policies.find(x => x.id === policyId);
   if (!p || !pol) {
@@ -971,6 +980,8 @@ export async function bindPolicy(priceId: string, policyId: string): Promise<boo
 }
 
 export async function activatePrice(priceId: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const p = pdb.prices.find(x => x.id === priceId);
   if (!p || p.status !== 'draft') {
     pushToast('warning', '只有草稿可以启用');

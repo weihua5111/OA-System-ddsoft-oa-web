@@ -10,6 +10,7 @@ import type { SelectOption } from 'naive-ui';
 import type { IndicatorRow, LampKey } from '@/types/api/indicator';
 import ImIndicatorCard from '@/views/indicator/components/ImIndicatorCard.vue';
 import { DOMAINS } from '../../constants';
+import { LAMP_RANK } from '../../lamp';
 import { useIndicatorStore } from '../../store';
 
 const props = defineProps<{ indicators: IndicatorRow[]; worst: Record<string, LampKey> }>();
@@ -42,8 +43,6 @@ const sourceOptions: SelectOption[] = ['接口直采', '人工填报', '动态�
   value: s
 }));
 
-const LEVEL_ORDER: Record<LampKey, number> = { warn: 0, watch: 1, normal: 2, good: 3, none: 4 };
-
 const list = computed(() => {
   const rows = props.indicators.filter(i => {
     if (tab.value === 'fav') {
@@ -57,7 +56,7 @@ const list = computed(() => {
   });
   const sorted = [...rows];
   if (sort.value === 'level') {
-    sorted.sort((a, b) => LEVEL_ORDER[props.worst[a.id] ?? 'none'] - LEVEL_ORDER[props.worst[b.id] ?? 'none']);
+    sorted.sort((a, b) => LAMP_RANK[props.worst[b.id] ?? 'none'] - LAMP_RANK[props.worst[a.id] ?? 'none']);
   } else if (sort.value === 'source') {
     sorted.sort((a, b) => a.source.localeCompare(b.source, 'zh'));
   } else if (sort.value === 'name') {

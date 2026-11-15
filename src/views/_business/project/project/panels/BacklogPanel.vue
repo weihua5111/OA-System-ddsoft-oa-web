@@ -200,7 +200,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .refresh-btn {
@@ -306,13 +306,13 @@ onMounted(() => {
 
 .card-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
   white-space: nowrap;
 }
 
 .card-arrow {
-  color: #ccc;
+  color: var(--text-4);
   opacity: 0;
   transform: translateX(-8px);
   transition:
@@ -327,7 +327,7 @@ onMounted(() => {
 .backlog-card:hover .card-arrow {
   opacity: 1;
   transform: translateX(0);
-  color: #999;
+  color: var(--text-3);
 }
 
 .empty-state {

@@ -31,6 +31,8 @@ declare namespace Env {
     readonly VITE_ICON_LOCAL_PREFIX: 'icon-local';
     /** backend service base url */
     readonly VITE_SERVICE_BASE_URL: string;
+    /** 协同任务模块演示模式开关（'true' 才启用内存 Mock，默认关闭；见优化清单 P0-01） */
+    readonly VITE_COLLAB_TASK_DEMO?: string;
     /**
      * success code of backend service
      *
@@ -133,10 +135,39 @@ declare namespace Env {
      */
     readonly VITE_CSP_CONNECT_EXTRA?: string;
     /**
+     * 20261114（审计 H1）：CSP frame-src 附加源（空格分隔的 https:// 域名）。
+     * 不再默认放行 `https://*`；有独立域名的 kkFileView / Teable / OnlyOffice
+     * 预览服务必须在此显式列出，否则 iframe 会被 CSP 拦下。
+     */
+    readonly VITE_CSP_FRAME_EXTRA?: string;
+    /**
+     * 20261114（审计 H1 / M2）：CSP connect-src 里额外的 ws(s) 源。
+     * 用于替代原先写死在 index.html 里的内网地址；
+     * 只接受 ws:// / wss:// 且不含通配。
+     */
+    readonly VITE_CSP_WS_EXTRA?: string;
+    /**
+     * 20261115（审计 H1）：生产构建是否放行 `script-src 'unsafe-eval'`。
+     * 默认留空/否 = 生产 script-src 只有 'self'（严格，无 unsafe-*）。
+     * 仅当部署方确实需要「表单设计器自定义函数」时设 Y，并必须在 SECURITY.md
+     * 风险登记表登记；预览入口 preview.html 永远不读此开关。
+     */
+    readonly VITE_CSP_UNSAFE_EVAL?: string;
+    /** Teable 站点地址（若以 iframe 嵌入，会自动加入 frame-src 白名单） */
+    readonly VITE_TEABLE_URL?: string;
+    /**
      * SSO center 模式回跳来源白名单（空格分隔的 origin 列表，如 https://oa.example.com）。
      * 默认仅允许同源回跳；跨源兄弟应用须显式配置（防开放重定向，审计 A）。
+     * 20261114（审计 B4）：第三方登录回调 social-callback 的跨域名回跳同样只认这份白名单，
+     * 未配置时一律不跨域，防 OAuth 授权码被 state 里的 domain 重定向外带。
      */
     readonly VITE_SSO_ALLOWED_REDIRECT_ORIGINS?: string;
+    /**
+     * 是否临时启用已废弃的 `?token=` URL 直传令牌交接（历史 SSO center 过渡用）。
+     * 默认 N / 不配置 = 关闭，仅接受一次性票据 `?ticket=`。
+     * 开启时仍强制校验 pending state，绝不能在生产长期使用。
+     */
+    readonly VITE_SSO_LEGACY_URL_TOKEN?: CommonType.YesOrNo;
     /** 设计器模板/剪贴板数据对称密钥，未配置时沿用内置值（向后兼容） */
     readonly VITE_DESIGN_CRYPTO_KEY?: string;
     readonly VITE_APP_WEBSOCKET: CommonType.YesOrNo;
@@ -213,10 +244,12 @@ declare namespace Env {
     readonly VITE_FILE_PREVIEW_MAX_MB?: string;
     /** 在线预览大小上限（字节），优先于 MB */
     readonly VITE_FILE_PREVIEW_MAX_BYTES?: string;
-    /** 天气服务 appid，留空则天气面板不发起请求 */
-    readonly VITE_WEATHER_APPID?: string;
-    /** 天气服务密钥，留空则天气面板不发起请求 */
-    readonly VITE_WEATHER_APPSECRET?: string;
+    /**
+     * 天气服务的**同源后端代理路径**（如 /dev-api/portal/weather）。
+     * 20261114（审计 H6）：VITE_WEATHER_APPID / VITE_WEATHER_APPSECRET 已移除——
+     * VITE_ 值会内联进公开 JS，前端不得持有任何第三方密钥。留空则显示占位数据。
+     */
+    readonly VITE_WEATHER_PROXY_URL?: string;
     /**
      * dev server 监听地址，默认 `127.0.0.1`（只有本机能访问）。
      *

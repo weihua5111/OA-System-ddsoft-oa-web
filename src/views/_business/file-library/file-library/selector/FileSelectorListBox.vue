@@ -99,7 +99,7 @@ function handleDblClick() {
   display: flex;
   align-items: center;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   cursor: pointer;
   transition: background-color 0.2s;
 
@@ -108,7 +108,7 @@ function handleDblClick() {
   }
 
   &.target-box {
-    background-color: #e6f7ff;
+    background-color: rgb(var(--primary-color) / 0.06);
   }
 }
 
@@ -143,21 +143,21 @@ function handleDblClick() {
 .file-id {
   width: 80px;
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
 .file-size {
   width: 80px;
   text-align: center;
-  color: #666;
+  color: var(--text-2);
   font-size: 12px;
 }
 
 .file-date {
   width: 150px;
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 </style>

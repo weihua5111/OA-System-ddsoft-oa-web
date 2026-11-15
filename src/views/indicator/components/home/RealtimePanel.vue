@@ -1,74 +1,117 @@
 <script setup lang="ts">
 /**
- * 指标在线动态监测 — 首页实时指标（3 秒跳动）
- * 依赖：../../charts、../../constants
+ * 指标在线动态监测 — 首页实时指标（实时通道 SSE/轮询/演示推送）
+ * 依赖：data/service 的 DS.stream、../../charts、../../constants
  * 被依赖：home.vue
- * 约束：跳动只改本地副本，不回写 DS 数据层，避免污染其它页面的取数结果。
+ * 约束：① 数据来自实时通道（接口态 SSE 优先，失败自动降级轮询；演示态模拟推送），
+ *       界面必须显性告知当前用的哪条通道，不允许悄悄降级；
+ *       ② 推送只改本地副本，不回写 DS 数据层，避免污染其它页面的取数结果；
+ *       ③ 组件卸载必须 close()，否则定时器与连接会泄漏。
  */
 import { computed, onUnmounted, ref, watch } from 'vue';
 import type { RealtimeItem } from '@/types/api/indicator';
 import ImChart from '@/views/indicator/components/ImChart.vue';
+import ImState from '@/views/indicator/components/ImState.vue';
 import { lineOption } from '../../charts';
 import { LAMP_META, TREND_COLOR } from '../../constants';
+import { DS } from '../../data/service';
+import type { StreamTransport } from '../../data/stream';
 import { fmtNum } from '../../utils';
 
 const props = defineProps<{ list: RealtimeItem[] }>();
 
-const values = ref<number[]>([]);
+/** 当前展示的数据：初始取父组件快照，之后由实时通道推送覆盖 */
+const items = ref<RealtimeItem[]>([]);
 const clock = ref('');
+const transport = ref<StreamTransport>('demo');
 
+const TRANSPORT_TEXT: Record<StreamTransport, string> = {
+  sse: 'SSE 实时推送',
+  poll: '轮询刷新（推送通道不可用）',
+  demo: '演示推送'
+};
+
+const transportText = computed(() => TRANSPORT_TEXT[transport.value]);
+
+/**
+ * 父组件刷新后要同步新快照，但要保留实时通道已经推过的值（推送比刷新更实时）。
+ * 做法：按 id 合并 —— 通道推过的项保留通道值，其余用父组件的新值补齐。
+ */
 watch(
   () => props.list,
   list => {
-    values.value = list.map(r => r.value);
+    items.value = list.map(item => items.value.find(cur => cur.id === item.id) ?? item);
   },
   { immediate: true }
 );
 
-const curve = computed(() => props.list[0]?.curve ?? []);
+const curve = computed(() => items.value[0]?.curve ?? []);
 const curveLabels = computed(() => curve.value.map((_v, i) => `${i}时`));
 const curveOpt = computed(() => lineOption(curve.value, curveLabels.value, TREND_COLOR.cum));
 
-function tick() {
-  values.value = props.list.map((r, i) => {
-    const base = values.value[i] ?? r.value;
-    const delta = (Math.random() - 0.48) * base * 0.01;
-    return Math.max(0, Number((base + delta).toFixed(1)));
-  });
+/** 通道推来的载荷：接口态约定为 RealtimeItem[]，容错 { list: [] } */
+function applyPayload(payload: unknown) {
+  const wrapped = (payload as { list?: unknown })?.list;
+  let arr: unknown[] | null = null;
+  if (Array.isArray(payload)) {
+    arr = payload;
+  } else if (Array.isArray(wrapped)) {
+    arr = wrapped;
+  }
+  if (!arr) return;
+  items.value = arr as RealtimeItem[];
   clock.value = new Date().toLocaleTimeString('zh-CN', { hour12: false });
 }
 
-tick();
-const timer = setInterval(tick, 3000);
+const handle = DS.stream(
+  'realtime',
+  evt => {
+    if (evt.type === 'value') applyPayload(evt.payload);
+  },
+  {
+    poll: () => DS.get('realtime'),
+    onTransport: t => {
+      transport.value = t;
+    }
+  }
+);
 
 onUnmounted(() => {
-  clearInterval(timer);
+  handle.close();
 });
 </script>
 
 <template>
   <NCard title="实时指标" size="small" :bordered="false" class="im-rt">
+    <template #header-extra>
+      <span class="im-rt__transport" :class="`im-rt__transport--${transport}`">{{ transportText }}</span>
+    </template>
     <div class="im-rt__list">
-      <div v-for="(r, i) in list" :key="r.id" class="im-rt__item">
+      <div v-for="r in items" :key="r.id" class="im-rt__item">
         <span class="im-rt__name">
           <i class="im-rt__pulse" :style="{ background: LAMP_META.normal.color }" />
           {{ r.name }}
         </span>
         <span class="im-rt__val">
-          {{ fmtNum(values[i], 1) }}
+          {{ fmtNum(r.value, 1) }}
           <small>{{ r.unit }}</small>
         </span>
         <span class="im-rt__yoy" :style="{ color: r.yoy >= 0 ? LAMP_META.normal.color : LAMP_META.warn.color }">
           {{ r.yoy >= 0 ? '↑' : '↓' }}{{ Math.abs(r.yoy) }}%
         </span>
       </div>
-      <NEmpty v-if="!list.length" description="暂无实时指标" />
+      <ImState
+        v-if="!items.length"
+        status="empty"
+        text="暂无实时指标"
+        hint="实时通道已建立但尚未收到数据，可稍候或检查采集链路"
+      />
     </div>
 
     <ImChart :option="curveOpt" height="130px" />
     <div class="im-rt__caption">
-      <span>24 小时曲线 · {{ list[0]?.name ?? '直采数据量' }}</span>
-      <span class="im-rt__clock">实时时间戳 {{ clock }}</span>
+      <span>24 小时曲线 · {{ items[0]?.name ?? '直采数据量' }}</span>
+      <span class="im-rt__clock">实时时间戳 {{ clock || '—' }}</span>
     </div>
   </NCard>
 </template>
@@ -78,6 +121,16 @@ onUnmounted(() => {
 .im-rt :deep(.n-card-content) {
   display: flex;
   flex-direction: column;
+}
+
+.im-rt__transport {
+  font-size: 11px;
+  color: rgb(var(--base-text-color) / 0.55);
+}
+
+/* 通道降级时必须显眼：这是"数据可能是旧的"的唯一提示 */
+.im-rt__transport--poll {
+  color: rgb(var(--warning-color));
 }
 
 .im-rt__list {
@@ -125,7 +178,7 @@ onUnmounted(() => {
 }
 
 .im-rt__val {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: rgb(var(--base-text-color));

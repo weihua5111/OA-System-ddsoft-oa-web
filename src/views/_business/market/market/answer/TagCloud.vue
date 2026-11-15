@@ -137,8 +137,8 @@ const handleTagClick = (tag: string) => {
 }
 
 .heat-low {
-  background: #f0f0f0;
-  color: #666;
+  background: var(--fill-3);
+  color: var(--text-2);
 }
 
 /* 图例 */
@@ -148,7 +148,7 @@ const handleTagClick = (tag: string) => {
   gap: 20px;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .legend-item {
@@ -156,7 +156,7 @@ const handleTagClick = (tag: string) => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .legend-dot {

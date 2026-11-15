@@ -784,11 +784,11 @@ function hideEdittable(index: number, label: string, type: string) {
 }
 /* 所选表单字段：蓝色 */
 .column-config__name--form {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 .column-config__label {
   flex: none;
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
 }
 

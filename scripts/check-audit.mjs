@@ -38,6 +38,22 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
  * key 为 GitHub advisory ID（pnpm audit 输出里的数字 ID）
  * ------------------------------------------------------------------ */
 const EXCEPTIONS = new Map([
+  // 20261114（开源前独立安全审计 H2）：fabric 6.x → 7.x 是跨 major 迁移，
+  // 设计器有 30+ 个文件直接依赖 v6 的 Canvas / FabricObject / Point / controlsUtils API，
+  // 本轮安全加固不做破坏性升级。两条 SVG 序列化 XSS 的**唯一业务出口**已在
+  // src/views/design/hooks/useCanvasExport.ts 的 getSVGData() 用 DOMPurify
+  // （sanitizeRichTextHtml）消毒，ExportSVG.vue 的 v-html 同样消毒；导出文件与
+  // 预览都不再带 script/on*/危险协议。登记为「有缓解的风险接受」，不是忽略。
+  ['1113328', {
+    module: 'fabric',
+    reason: 'Fabric.js SVG 导出存储型 XSS（high，修复 >=7.2.0）。本项目 SVG 导出的唯一调用链 useCanvasExport.getSVGData() 已在返回前经 sanitizeRichTextHtml(DOMPurify) 消毒，两个 ExportSVG.vue 的 v-html 亦消毒；src 全仓无其它 canvas.toSVG() 出口。fabric 7.x 为跨 major API 变更（设计器 30+ 文件依赖 v6 API），需在独立分支迁移并做全量画布回归',
+    review: 'fabric 升级 7.4+ 后移除登记；期间若新增任何 toSVG 出口，必须同步接入 sanitizeRichTextHtml'
+  }],
+  ['1123703', {
+    module: 'fabric',
+    reason: 'Fabric.js Gradient colorStops 转义 XSS（moderate，修复 >=7.4.0）。同 1113328：SVG 序列化出口已统一消毒，触发链不可达',
+    review: '同 1113328'
+  }],
   ['1108110', {
     module: 'xlsx',
     reason: 'SheetJS 原型污染（CVE-2023-30533）。官方已停止 npm 发版，无修复版本；本项目已将 xlsx 替换为 exceljs，残留副本来自 @open-file-viewer/core 的已声明依赖，且经构建期 alias 剥离 + 运行时扩展名门禁 + Content-Type 补拦三层隔离（见 docs/20261016-前端安全审计报告.md 7.8.1/7.8.2）',
@@ -117,7 +133,10 @@ const BUILD_DIRECT_DEPS = new Set([
   // 构建与插件
   'vite-plugin-html', 'vite-plugin-svg-icons', 'svg-sprite-loader',
   '@elegant-router/vue', '@babel/core', 'sass', 'postcss', 'esbuild',
-  'typed-css-modules', 'js-beautify',
+  // 20261114：js-beautify 已从本清单移除——它在 dependencies 里且被
+  // FormCreate 的 Struct.vue / StructEditor.vue 实际 import（设计器代码编辑器），
+  // 属于运行时依赖，不能按「构建期」豁免，否则自检会持续误报。
+  'typed-css-modules',
   // 本地开发 / 测试
   'jsdom', 'tsx', '@vitest/ui', 'packages__scripts',
   // 样式工具链的 CSS 选择器解析器：本项目命中路径全部来自
@@ -148,8 +167,17 @@ function runAudit() {
   try {
     return JSON.parse(proc.stdout);
   } catch {
-    console.error('[audit] pnpm audit 输出不是合法 JSON（registry 不可达或 lockfile 异常？），中止');
-    if (proc.stderr) console.error(proc.stderr.slice(0, 500));
+    const stderr = proc.stderr || '';
+    // 20261115：Windows corepack 的 pnpm.js 丢失时，spawn(shell) 仍会「成功」启动，
+    // 但 stdout 为空、stderr 是一段 Node 堆栈——原提示会误判成 registry 不可达。
+    if (/corepack|Cannot find module|pnpm\.js/iu.test(stderr)) {
+      console.error('[audit] pnpm 命令不可用（corepack 入口损坏），SCA 门禁本次未执行，不能视为通过。');
+      console.error('[audit] 修复：执行 `corepack enable pnpm` 或 `npm i -g pnpm@<lockfile 对应版本>` 后重跑；');
+      console.error('[audit] 临时验证可用 `npx pnpm@<版本> audit --json`。CI 环境使用自有 pnpm，不受影响。');
+    } else {
+      console.error('[audit] pnpm audit 输出不是合法 JSON（registry 不可达或 lockfile 异常？），中止');
+    }
+    if (stderr) console.error(stderr.slice(0, 500));
     process.exit(2);
   }
 }

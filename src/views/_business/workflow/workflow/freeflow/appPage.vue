@@ -432,7 +432,7 @@ watch(
 .app-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -440,7 +440,7 @@ watch(
 
 .app-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -495,7 +495,7 @@ watch(
   margin-top: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -505,7 +505,7 @@ watch(
 .style-5-desc {
   margin-top: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -528,7 +528,7 @@ watch(
 .popover-item {
   padding: 10px 16px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   cursor: pointer;
   transition: background 0.2s;
@@ -540,13 +540,13 @@ watch(
 }
 
 .popover-item:not(:last-child) {
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 /* first=6 横向滚动样式 */
 .style-6-category-bar {
   margin-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .style-6-category-list {
@@ -559,7 +559,7 @@ watch(
   flex-shrink: 0;
   padding: 8px 20px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   border-radius: 20px;
   cursor: pointer;
   transition:
@@ -604,7 +604,7 @@ watch(
   align-items: center;
   padding: 12px 16px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -619,7 +619,7 @@ watch(
 
 .style-7-sidebar-item:hover {
   background: var(--hover-bg-color);
-  color: #333;
+  color: var(--text-1);
 }
 
 .style-7-sidebar-item.active {

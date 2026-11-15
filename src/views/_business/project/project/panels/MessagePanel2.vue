@@ -486,7 +486,7 @@ onMounted(() => {
   justify-content: space-between;
   padding: 8px 16px;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .message-list-container {
@@ -516,7 +516,7 @@ onMounted(() => {
 }
 
 .message-item.unread:hover {
-  background-color: #f0f5ff;
+  background-color: rgb(var(--primary-color) / 0.06);
 }
 
 .message-checkbox {
@@ -541,11 +541,11 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background-color: #f0f0f0;
+  background-color: var(--fill-3);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 20px;
 }
 
@@ -583,7 +583,7 @@ onMounted(() => {
 
 .username {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -593,7 +593,7 @@ onMounted(() => {
 
 .module-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .function-tag {
@@ -612,7 +612,7 @@ onMounted(() => {
 
 .message-time {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
@@ -623,7 +623,7 @@ onMounted(() => {
 
 .message-content {
   font-size: 13px;
-  color: #8c8c8c;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -631,7 +631,7 @@ onMounted(() => {
 }
 
 .unread .message-content {
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.n-tabs) {

@@ -143,7 +143,7 @@ function handleRefresh() {
 .project-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
@@ -158,7 +158,7 @@ function handleRefresh() {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .project-progress {
@@ -172,12 +172,12 @@ function handleRefresh() {
   align-items: center;
   margin-bottom: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .progress-value {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .project-actions {

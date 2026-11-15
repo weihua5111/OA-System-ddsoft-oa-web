@@ -416,7 +416,7 @@ function getRowProps(row: Record<string, any>, index: number) {
 
 .row-count {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .table-footer {
@@ -424,11 +424,11 @@ function getRowProps(row: Record<string, any>, index: number) {
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .update-info {
-  color: #666;
+  color: var(--text-2);
 }
 
 .hint {
@@ -472,7 +472,7 @@ function getRowProps(row: Record<string, any>, index: number) {
 }
 
 :deep(.no-data) {
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.even-row) {

@@ -4,6 +4,7 @@
 // 删除职级前查岗位/员工引用：真源侧外键不在前端，放行会留下悬空 levelId（岗位列表职级名变空白）。
 import { computed, ref } from 'vue';
 import { useDialog } from 'naive-ui';
+import type { HrJobLevel } from '@/types/api/hr/core';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
 import HrForm from '../components/hr-form.vue';
@@ -68,6 +69,11 @@ function levelSnapshot(l: Record<string, any>): string {
   return `${l.code}/${l.name}/${l.sequence ?? ''}/${l.salaryMin ?? ''}-${l.salaryMax ?? ''}`;
 }
 async function saveLevel() {
+  // R49（R31 同口径）：写入口独立复核 ORG_EDIT，不信任按钮可见性与弹窗残留状态。
+  if (!hrCan(HR_PERMS.ORG_EDIT)) {
+    pushToast('error', '无组织编辑权限');
+    return;
+  }
   const model = editing.value;
   // 20261115-chenweihua：表单未挂载时 validate 取不到也按拦截处理，杜绝绕过必填直接落库。
   if (!model || !formRef.value?.validate()) return;
@@ -80,7 +86,9 @@ async function saveLevel() {
     pushToast('error', '带宽下限不能大于上限');
     return;
   }
-  const payload = { ...model, code, name: String(model.name).trim(), id: editingId.value ?? nextId('L') };
+  // 20261115-chenweihua：R49——payload 显式收敛为 HrJobLevel：模型键（sequence/salaryMin/salaryMax）
+  // 由 openCreate/openEdit 保证齐全，类型上不再依赖索引签名隐式放行。
+  const payload = { ...model, code, name: String(model.name).trim(), id: editingId.value ?? nextId('L') } as HrJobLevel;
   if (editingId.value) {
     const old = hdb.levels.find(l => l.id === editingId.value);
     if (!old) return;
@@ -118,6 +126,11 @@ async function saveLevel() {
   editing.value = null;
 }
 function removeLevel(row: any) {
+  // R49（R31 同口径）：删除也是写入口，独立复核 ORG_EDIT。
+  if (!hrCan(HR_PERMS.ORG_EDIT)) {
+    pushToast('error', '无组织编辑权限');
+    return;
+  }
   if (hdb.posts.some(p => p.levelId === row.id) || hdb.employees.some(e => e.levelId === row.id)) {
     pushToast('error', '该职级已被岗位或员工引用，不能删除');
     return;
@@ -128,6 +141,11 @@ function removeLevel(row: any) {
     positiveText: '删除',
     negativeText: '取消',
     onPositiveClick: async () => {
+      // R49（R42 同口径）：确认弹窗存续期角色可能切换，真正写入前再复核一次。
+      if (!hrCan(HR_PERMS.ORG_EDIT)) {
+        pushToast('error', '无组织编辑权限');
+        return;
+      }
       if (await backendWrite(hdb.levels, 'remove', { ids: [row.id] })) return;
       const idx = hdb.levels.findIndex(l => l.id === row.id);
       if (idx < 0) return;

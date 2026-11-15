@@ -671,7 +671,7 @@ function viewMilestoneDetail(name: string) {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 进度趋势图 */
@@ -688,7 +688,7 @@ function viewMilestoneDetail(name: string) {
   justify-content: space-between;
   padding-right: 8px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   text-align: right;
 }
 
@@ -714,7 +714,7 @@ function viewMilestoneDetail(name: string) {
 
 .grid-line {
   height: 1px;
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .chart-svg {
@@ -732,7 +732,7 @@ function viewMilestoneDetail(name: string) {
   right: 0;
   height: 20px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 .x-tick {
@@ -745,7 +745,7 @@ function viewMilestoneDetail(name: string) {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .legend-item {
@@ -781,7 +781,7 @@ function viewMilestoneDetail(name: string) {
 .stage-name {
   font-size: 13px;
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
 }
 
 .stage-variance {
@@ -803,7 +803,7 @@ function viewMilestoneDetail(name: string) {
 
 .bar-label {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   width: 28px;
   flex-shrink: 0;
 }
@@ -823,7 +823,7 @@ function viewMilestoneDetail(name: string) {
 }
 
 .bar-fill.plan {
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   opacity: 0.5;
 }
 
@@ -833,7 +833,7 @@ function viewMilestoneDetail(name: string) {
 
 .bar-value {
   font-size: 11px;
-  color: #6b7280;
+  color: var(--text-2);
   width: 36px;
   text-align: right;
   flex-shrink: 0;
@@ -872,7 +872,7 @@ function viewMilestoneDetail(name: string) {
 }
 
 .milestone-dot.进行中 {
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   box-shadow: 0 0 0 1px #1890ff;
 }
 
@@ -887,7 +887,7 @@ function viewMilestoneDetail(name: string) {
   top: 16px;
   bottom: 0;
   width: 2px;
-  background: #e5e7eb;
+  background: var(--fill-3);
 }
 
 .milestone-content {
@@ -904,20 +904,20 @@ function viewMilestoneDetail(name: string) {
 .milestone-name {
   font-size: 13px;
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
   cursor: pointer;
   transition: color 0.2s;
 }
 
 .milestone-name:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .milestone-dates {
   display: flex;
   gap: 16px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-bottom: 6px;
 }
 
@@ -928,7 +928,7 @@ function viewMilestoneDetail(name: string) {
 }
 
 .date-label-text {
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .milestone-progress {
@@ -940,7 +940,7 @@ function viewMilestoneDetail(name: string) {
 .progress-bar-mini {
   flex: 1;
   height: 4px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -953,7 +953,7 @@ function viewMilestoneDetail(name: string) {
 
 .progress-text {
   font-size: 11px;
-  color: #6b7280;
+  color: var(--text-2);
   min-width: 32px;
   text-align: right;
 }
@@ -983,7 +983,7 @@ function viewMilestoneDetail(name: string) {
 }
 
 .delayed-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .task-status-indicator {
@@ -1013,7 +1013,7 @@ function viewMilestoneDetail(name: string) {
 .task-name {
   font-size: 13px;
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1024,7 +1024,7 @@ function viewMilestoneDetail(name: string) {
   display: flex;
   gap: 12px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 .task-assignee,

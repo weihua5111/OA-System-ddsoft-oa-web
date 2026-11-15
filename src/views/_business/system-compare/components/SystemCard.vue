@@ -346,7 +346,7 @@ const formatRound = (value: number) => {
 .system-name .name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .card-actions {
@@ -374,7 +374,7 @@ const formatRound = (value: number) => {
 
 .metric-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .metric-value {
@@ -390,12 +390,12 @@ const formatRound = (value: number) => {
 
 .metric-value .unit {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .other-metrics {
   padding-top: 8px;
-  border-top: 1px dashed #e8e8e8;
+  border-top: 1px dashed var(--line-color);
 }
 
 .mini-metric {
@@ -407,13 +407,13 @@ const formatRound = (value: number) => {
 
 .mini-label {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .mini-value {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .no-data {
@@ -421,7 +421,7 @@ const formatRound = (value: number) => {
   align-items: center;
   justify-content: center;
   height: 120px;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
@@ -432,6 +432,6 @@ const formatRound = (value: number) => {
 
 .update-time {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

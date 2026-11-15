@@ -194,12 +194,12 @@ onMounted(() => {
 
 .info-label {
   width: 80px;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 
 .info-value {
-  color: #333;
+  color: var(--text-1);
   font-size: 13px;
 }
 </style>

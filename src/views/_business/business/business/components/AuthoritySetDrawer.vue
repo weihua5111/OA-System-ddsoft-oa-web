@@ -479,18 +479,18 @@ watch(
 }
 
 .selector-item:hover {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .selector-item.selected {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border: 1px solid #18a058;
 }
 
 .checkbox-placeholder {
   width: 16px;
   height: 16px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
 }
 
@@ -500,7 +500,7 @@ watch(
 }
 
 .item-extra {
-  color: #86909c;
+  color: var(--text-3);
   font-size: 12px;
 }
 </style>

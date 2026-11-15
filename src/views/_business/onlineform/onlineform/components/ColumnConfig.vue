@@ -546,7 +546,7 @@ watch(
   padding: 6px 12px;
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   transition:
     transform 0.2s,
     opacity 0.2s,

@@ -162,7 +162,7 @@ function handleClose() {
     border-radius: 8px;
 
     .empty-placeholder {
-      color: #999;
+      color: var(--text-3);
       font-size: 14px;
     }
   }

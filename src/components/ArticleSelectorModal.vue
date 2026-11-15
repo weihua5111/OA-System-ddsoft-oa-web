@@ -292,14 +292,14 @@ function fmtTime(t?: string): string {
 <style scoped>
 .label {
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
   margin-right: 6px;
 }
 
 .list {
   max-height: 480px;
   overflow-y: auto;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color);
   border-radius: 6px;
 }
 
@@ -318,7 +318,7 @@ function fmtTime(t?: string): string {
   background: var(--surface-bg-color);
 }
 .row.active {
-  background: #e6f0ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .row-main {
@@ -328,7 +328,7 @@ function fmtTime(t?: string): string {
 
 .title {
   font-size: 14px;
-  color: #303133;
+  color: var(--text-1);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -341,11 +341,11 @@ function fmtTime(t?: string): string {
   gap: 12px;
   margin-top: 4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .meta-tag {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   color: #2080f0;
   padding: 1px 8px;
   border-radius: 3px;

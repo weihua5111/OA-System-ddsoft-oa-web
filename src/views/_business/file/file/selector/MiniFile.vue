@@ -179,7 +179,7 @@ function handleCheckboxChange(e: Event) {
 
     .file-name {
       font-size: 14px;
-      color: #333;
+      color: var(--text-1);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -193,7 +193,7 @@ function handleCheckboxChange(e: Event) {
 
       .file-size {
         font-size: 12px;
-        color: #999;
+        color: var(--text-3);
       }
     }
   }

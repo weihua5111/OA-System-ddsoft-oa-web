@@ -1,0 +1,60 @@
+<script setup lang="ts">
+// 20261115-mavis：项目详情「留痕」页签（流程操作日志）。
+// 依赖：demo/procurement（留痕/字典）、demo/identity(ROLE_LABEL)。被依赖：project-detail/index.vue。
+// 约束：只读演示数据；角色与结果一律映射中文；IP 与追踪号原样展示便于对账。
+import { computed, h } from 'vue';
+import { type DataTableColumns, NTag } from 'naive-ui';
+import { ROLE_LABEL } from '../../demo/identity';
+import type { PortalRole } from '../../demo/identity';
+import { auditResultLabel, lotsOf, pdb } from '../../demo/procurement';
+import type { AuditEntry } from '../../demo/procurement';
+
+const props = defineProps<{ projectId: string }>();
+
+/** 留痕目标可能是项目本身，也可能是本项目的标段 */
+const audits = computed(() => {
+  const lotIds = lotsOf(props.projectId).map(l => l.id);
+  return pdb.audits.filter(a => a.target === props.projectId || lotIds.includes(a.target));
+});
+
+function roleText(role: string): string {
+  if (role in ROLE_LABEL) return ROLE_LABEL[role as PortalRole];
+  return role;
+}
+
+function timeText(value: string): string {
+  return new Date(value).toLocaleString('zh-CN', { hour12: false });
+}
+
+const columns: DataTableColumns<AuditEntry> = [
+  { title: '时间', key: 'at', width: 170, render: a => timeText(a.at) },
+  { title: '操作人', key: 'actor', width: 120 },
+  { title: '角色', key: 'role', width: 110, render: a => roleText(a.role) },
+  { title: '动作', key: 'action', minWidth: 140, ellipsis: { tooltip: true } },
+  { title: '对象', key: 'target', minWidth: 140, ellipsis: { tooltip: true } },
+  {
+    title: '结果',
+    key: 'result',
+    width: 100,
+    render: a =>
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: a.result === 'success' ? 'success' : 'error' },
+        () => auditResultLabel[a.result]
+      )
+  },
+  { title: 'IP', key: 'ip', width: 140 },
+  { title: '追踪号', key: 'traceId', minWidth: 150, ellipsis: { tooltip: true } }
+];
+</script>
+
+<template>
+  <NDataTable
+    :columns="columns"
+    :data="audits"
+    :row-key="(row: AuditEntry) => row.id"
+    :bordered="false"
+    size="small"
+    :max-height="560"
+  />
+</template>

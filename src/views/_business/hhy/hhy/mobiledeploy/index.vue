@@ -350,12 +350,12 @@ const handleDelete = (item: any) => {
 .section-title {
   font-weight: 600;
   font-size: 15px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .template-card {
   background: rgb(var(--container-bg-color));
-  border: 2px solid #f0f0f0;
+  border: 2px solid var(--line-color);
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
@@ -388,13 +388,13 @@ const handleDelete = (item: any) => {
 .tmpl-name {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .tmpl-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 12px;
 }
 
@@ -417,7 +417,7 @@ const handleDelete = (item: any) => {
   gap: 12px;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .logo-preview {
@@ -436,7 +436,7 @@ const handleDelete = (item: any) => {
 .build-log {
   font-family: monospace;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 20px;
   background: var(--surface-bg-color);
   padding: 12px;
@@ -463,7 +463,7 @@ const handleDelete = (item: any) => {
 
 .qr-tip {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 12px;
 }
 

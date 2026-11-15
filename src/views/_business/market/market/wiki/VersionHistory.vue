@@ -301,7 +301,7 @@ if (versions.value.length === 0) {
   background: var(--hover-bg-color);
   border-radius: 12px;
   padding: 16px;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.3s,
     opacity 0.3s,
@@ -330,7 +330,7 @@ if (versions.value.length === 0) {
 
 .version-time {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .version-editor {
@@ -343,7 +343,7 @@ if (versions.value.length === 0) {
 .editor-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .version-summary {
@@ -351,7 +351,7 @@ if (versions.value.length === 0) {
   align-items: flex-start;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
   padding: 8px;
   background: rgb(var(--container-bg-color));
@@ -368,13 +368,13 @@ if (versions.value.length === 0) {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .load-more {
   text-align: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px dashed #eee;
+  border-top: 1px dashed var(--line-color);
 }
 </style>

@@ -341,7 +341,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
 }
@@ -362,12 +362,12 @@ onMounted(() => {
 
 .more-icon {
   cursor: pointer;
-  color: #999;
+  color: var(--text-3);
   transition: color 0.2s;
 }
 
 .more-icon:hover {
-  color: #333;
+  color: var(--text-1);
 }
 
 .topics-container {
@@ -376,7 +376,7 @@ onMounted(() => {
 
 .category-tabs {
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 12px;
 }
 
@@ -401,7 +401,7 @@ onMounted(() => {
 }
 
 .topic-card:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -430,7 +430,7 @@ onMounted(() => {
 .topic-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -438,7 +438,7 @@ onMounted(() => {
 
 .topic-desc {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -446,14 +446,14 @@ onMounted(() => {
 }
 
 .topic-arrow {
-  color: #ccc;
+  color: var(--text-4);
   margin-left: 8px;
   transition: transform 0.2s;
 }
 
 .topic-card:hover .topic-arrow {
   transform: translateX(4px);
-  color: #999;
+  color: var(--text-3);
 }
 
 .topic-items {
@@ -465,10 +465,10 @@ onMounted(() => {
 .item-tag {
   padding: 4px 12px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -480,9 +480,9 @@ onMounted(() => {
 }
 
 .item-tag:hover {
-  border-color: #1890ff;
-  color: #1890ff;
-  background: #e6f7ff;
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .more-items {
@@ -490,7 +490,7 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
 }

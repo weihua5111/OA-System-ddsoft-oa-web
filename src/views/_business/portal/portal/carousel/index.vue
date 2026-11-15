@@ -700,7 +700,7 @@ function resetConfigDrag() {
   justify-content: space-between;
   align-items: center;
   padding: 15px 20px;
-  border-bottom: 1px solid #e4e7ed;
+  border-bottom: 1px solid var(--line-color);
   font-weight: 600;
 }
 .list-body {
@@ -737,7 +737,7 @@ function resetConfigDrag() {
 }
 .item-meta {
   margin-top: 4px;
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
 }
 .item-actions {
@@ -773,7 +773,7 @@ function resetConfigDrag() {
 }
 .info-section {
   padding: 20px;
-  border-top: 1px solid #e4e7ed;
+  border-top: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 .info-item {
@@ -783,7 +783,7 @@ function resetConfigDrag() {
 }
 .info-item label {
   width: 100px;
-  color: #909399;
+  color: var(--text-3);
 }
 .empty-detail {
   height: 100%;
@@ -805,7 +805,7 @@ function resetConfigDrag() {
   gap: 10px;
   margin-bottom: 15px;
   padding: 15px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   background: var(--surface-bg-color);
 }
@@ -815,7 +815,7 @@ function resetConfigDrag() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed #dcdfe6;
+  border: 1px dashed var(--line-color);
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   overflow: hidden;

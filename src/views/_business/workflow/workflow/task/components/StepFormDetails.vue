@@ -374,7 +374,7 @@ function formatTime(time?: string): string {
 .editor-content {
   min-height: 400px;
   padding: 16px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   background: var(--hover-bg-color);
 }
@@ -391,13 +391,13 @@ function formatTime(time?: string): string {
 
 .field-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 
 .field-value {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .version-list {
@@ -423,8 +423,8 @@ function formatTime(time?: string): string {
 }
 
 .version-item.active {
-  background: #e6f7ff;
-  border-left: 3px solid #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .version-title {
@@ -434,13 +434,13 @@ function formatTime(time?: string): string {
 
 .version-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
 .version-user {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .log-list {
@@ -449,7 +449,7 @@ function formatTime(time?: string): string {
 
 .log-item {
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .log-item:last-child {
@@ -458,25 +458,25 @@ function formatTime(time?: string): string {
 
 .log-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .log-user {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   margin: 4px 0;
 }
 
 .log-content {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
 .empty-log {
   text-align: center;
   padding: 40px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .pdf-container {
@@ -486,6 +486,6 @@ function formatTime(time?: string): string {
 .pdf-empty {
   text-align: center;
   padding: 100px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

@@ -1469,8 +1469,8 @@ async function backfillGroupFiles() {
   line-height: 1.6;
 }
 .tag-blue {
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 .tag-pink {
   background: #fff0f6;
@@ -1494,7 +1494,7 @@ async function backfillGroupFiles() {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-1);
-  border-left: 4px solid #1890ff;
+  border-left: 4px solid rgb(var(--primary-color));
   padding-left: 8px;
   margin-bottom: 10px;
 }
@@ -1509,7 +1509,7 @@ async function backfillGroupFiles() {
 .section-more {
   font-size: 12px;
   font-weight: 400;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 .section-more:hover {
@@ -1567,8 +1567,8 @@ async function backfillGroupFiles() {
     color 0.15s ease;
 }
 .copy-btn:hover {
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 /* 工作动态：活动列表 */

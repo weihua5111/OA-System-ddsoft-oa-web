@@ -253,13 +253,13 @@ const cancelPublish = () => {
 .upload-tip {
   margin-top: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .form-actions {
   margin-top: 32px;
   padding-top: 24px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 :deep(.n-button) {
@@ -281,7 +281,7 @@ const cancelPublish = () => {
 .tips-list {
   margin: 0;
   padding-left: 20px;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   line-height: 2;
 }

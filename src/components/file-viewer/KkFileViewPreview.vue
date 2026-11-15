@@ -10,6 +10,7 @@
  */
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { NButton, NEmpty, NSpace, NSpin, useMessage } from 'naive-ui';
+import { resolveSafeIframeUrl } from '@/utils/safeUrl';
 import { type KkPreviewPayload, resolveKkFilePreview, resolveKkPreviewBySourceUrl } from './kk-preview-api';
 import { markKkAvailable, markKkUnavailable } from './kk-availability';
 
@@ -61,7 +62,8 @@ const errorMessage = ref('');
 const previewResult = ref<KkPreviewPayload | null>(null);
 const iframeRef = ref<HTMLIFrameElement | null>(null);
 
-const previewUrl = computed(() => previewResult.value?.url || '');
+// 20261114（审计 M4）：后端返回的预览地址不可直接进 iframe，先过协议白名单
+const previewUrl = computed(() => resolveSafeIframeUrl(previewResult.value?.url));
 
 const contentHeightStyle = computed(() => {
   const h = typeof props.height === 'number' ? `${props.height}px` : props.height || '600px';
@@ -397,7 +399,7 @@ onUnmounted(() => {
 
   .loading-text {
     margin-top: 16px;
-    color: #666;
+    color: var(--text-2);
     font-size: 14px;
   }
 }

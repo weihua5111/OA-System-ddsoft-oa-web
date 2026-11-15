@@ -281,7 +281,7 @@ defineExpose({
   gap: 6px;
   padding: 8px 0;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   user-select: none;
 }
 

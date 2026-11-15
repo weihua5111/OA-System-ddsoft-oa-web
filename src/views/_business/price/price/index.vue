@@ -578,13 +578,13 @@ const handlePrint = () => {
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 

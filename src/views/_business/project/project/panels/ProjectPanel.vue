@@ -683,14 +683,14 @@ onMounted(() => {
 .status-container {
   padding: 20px 24px;
   background: rgb(var(--container-bg-color));
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .status-item {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px 12px 12px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -736,7 +736,7 @@ onMounted(() => {
 
 .status-text {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
   font-weight: 500;
 }
@@ -751,7 +751,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   background: var(--hover-bg-color);
   flex-wrap: wrap;
   gap: 12px;
@@ -820,7 +820,7 @@ onMounted(() => {
     border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   height: 100%;
 }
 
@@ -857,7 +857,7 @@ onMounted(() => {
   position: absolute;
   left: 0;
   top: 0;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   color: #fff;
   font-size: 12px;
   padding: 4px 10px;
@@ -880,7 +880,7 @@ onMounted(() => {
 .project-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -889,7 +889,7 @@ onMounted(() => {
 
 .project-desc {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 10px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -910,12 +910,12 @@ onMounted(() => {
 
 .progress-label {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .progress-value {
   font-size: 11px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -925,7 +925,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 
@@ -940,7 +940,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   padding-top: 8px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--line-color);
 }
 
 .avatar-stack {
@@ -955,7 +955,7 @@ onMounted(() => {
 .members-more {
   margin-left: 6px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 优先级指示条 */

@@ -533,6 +533,6 @@ const formatPercent = (used: number, max: number) => {
 .empty-state {
   text-align: center;
   padding: 40px 0;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 </style>

@@ -244,7 +244,7 @@ const formatMoney = (value?: number) => {
 .section-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 16px 0 8px;
   padding-left: 8px;
   border-left: 3px solid #667eea;
@@ -263,7 +263,7 @@ const formatMoney = (value?: number) => {
 .result-label {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .result-value {

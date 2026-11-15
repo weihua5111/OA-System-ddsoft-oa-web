@@ -247,7 +247,7 @@ onMounted(loadLevelData);
 
 .level-row {
   padding: 16px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -265,7 +265,7 @@ onMounted(loadLevelData);
   align-items: center;
   gap: 4px;
   padding: 8px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   position: relative;
 
@@ -275,7 +275,7 @@ onMounted(loadLevelData);
 
   .user-name {
     font-size: 12px;
-    color: #666;
+    color: var(--text-2);
     max-width: 60px;
     overflow: hidden;
     text-overflow: ellipsis;

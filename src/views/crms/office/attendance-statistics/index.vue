@@ -570,7 +570,7 @@ onMounted(() => {
 }
 
 .crm-attendance-statistics__legend-note {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -582,7 +582,7 @@ onMounted(() => {
 }
 
 .crm-attendance-statistics__panel-note {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   line-height: 1.5;
 }

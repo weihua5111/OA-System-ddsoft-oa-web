@@ -105,7 +105,7 @@ onMounted(() => {
 }
 
 .member-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .member-info {

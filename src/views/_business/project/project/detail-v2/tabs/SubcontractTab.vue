@@ -678,7 +678,7 @@ const subTableColumns: Record<string, any[]> = {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .ai-feature-tags {
@@ -724,7 +724,7 @@ const subTableColumns: Record<string, any[]> = {
   padding: 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -756,7 +756,7 @@ const subTableColumns: Record<string, any[]> = {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -769,12 +769,12 @@ const subTableColumns: Record<string, any[]> = {
 .value-num {
   font-size: 20px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .value-unit {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 /* 子Tab卡片 */
@@ -791,7 +791,7 @@ const subTableColumns: Record<string, any[]> = {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .sub-tabs {

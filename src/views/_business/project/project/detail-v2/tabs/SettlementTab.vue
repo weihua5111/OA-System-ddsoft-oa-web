@@ -545,7 +545,7 @@ const subTableData = computed(() => ({
   padding: 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -577,7 +577,7 @@ const subTableData = computed(() => ({
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -590,12 +590,12 @@ const subTableData = computed(() => ({
 .value-num {
   font-size: 20px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .value-unit {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 /* 汇总卡片 */
@@ -618,7 +618,7 @@ const subTableData = computed(() => ({
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .summary-content {
@@ -639,7 +639,7 @@ const subTableData = computed(() => ({
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -655,7 +655,7 @@ const subTableData = computed(() => ({
   justify-content: space-between;
   align-items: center;
   padding: 6px 0;
-  border-bottom: 1px dashed #f0f0f0;
+  border-bottom: 1px dashed var(--line-color);
 }
 
 .summary-item:last-child {
@@ -665,19 +665,19 @@ const subTableData = computed(() => ({
 .summary-item.total {
   margin-top: 4px;
   padding-top: 10px;
-  border-top: 1px solid #e8ecf0;
+  border-top: 1px solid var(--line-color);
   border-bottom: none;
 }
 
 .item-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .item-value {
   font-size: 13px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .item-value.income {
@@ -690,7 +690,7 @@ const subTableData = computed(() => ({
 
 .summary-item.total .item-label {
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .summary-item.total .item-value {
@@ -725,14 +725,14 @@ const subTableData = computed(() => ({
 
 .profit-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
 .profit-value {
   font-size: 22px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .profit-value.rate {
@@ -745,7 +745,7 @@ const subTableData = computed(() => ({
 
 .progress-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 

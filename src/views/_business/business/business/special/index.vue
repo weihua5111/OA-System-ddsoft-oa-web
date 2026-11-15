@@ -441,7 +441,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -453,7 +453,7 @@ onMounted(() => {
   width: 40px;
   height: 40px;
   border-radius: 8px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   display: flex;
   align-items: center;
   justify-content: center;

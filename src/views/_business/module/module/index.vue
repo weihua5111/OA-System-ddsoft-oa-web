@@ -156,19 +156,19 @@ const handleNavChange = (key: string) => {
   align-items: center;
   gap: 12px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 16px;
 }
 
 .user-name {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-role {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .nav-menu {
@@ -191,7 +191,7 @@ const handleNavChange = (key: string) => {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  color: #666;
+  color: var(--text-2);
   position: relative;
 }
 
@@ -200,8 +200,8 @@ const handleNavChange = (key: string) => {
 }
 
 .nav-item.active {
-  background: #e6f4ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .nav-item span:first-of-type {
@@ -214,14 +214,14 @@ const handleNavChange = (key: string) => {
   gap: 8px;
   padding: 12px 16px;
   margin-top: 16px;
-  border-top: 1px solid #eee;
-  color: #999;
+  border-top: 1px solid var(--line-color);
+  color: var(--text-3);
   cursor: pointer;
   transition: color 0.3s;
 }
 
 .settings-link:hover {
-  color: #666;
+  color: var(--text-2);
 }
 
 .module-content {
@@ -251,12 +251,12 @@ const handleNavChange = (key: string) => {
 .stat-value {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .sub-module-content {

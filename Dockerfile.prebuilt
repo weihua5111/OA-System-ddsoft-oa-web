@@ -18,8 +18,14 @@ ENV OA_BACKEND_HOST=host.docker.internal \
     OA_BACKEND_PORT=8083 \
     OA_ONLYOFFICE_HOST=host.docker.internal \
     OA_ONLYOFFICE_PORT=8078 \
+    OA_REQUIRE_HTTPS=N \
     OA_TLS_CERT_FILE=/etc/nginx/certs/fullchain.pem \
     OA_TLS_KEY_FILE=/etc/nginx/certs/privkey.pem
+
+# 20261114（审计 H8）：与正式 Dockerfile 一致——
+# OA_REQUIRE_HTTPS=Y 无证书即拒绝启动，且要求显式设置 OA_REDIRECT_HOST，
+# 防止 301 跳转沿用客户端可控的 Host 头造成开放重定向。
+# nginx master 需 root 绑定 80/443，worker 由镜像自带 `user nginx;` 非特权运行。
 
 # 模板放在 templates-src/，由入口脚本按「有没有证书」挑好再放进 templates/ 渲染。
 COPY deploy/templates/default.conf.template  /etc/nginx/templates-src/default.conf.template

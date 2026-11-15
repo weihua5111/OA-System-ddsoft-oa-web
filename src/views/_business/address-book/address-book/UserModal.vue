@@ -297,7 +297,7 @@ watch(
   }
 
   .user-position {
-    color: #666;
+    color: var(--text-2);
     margin-bottom: 10px;
   }
 }
@@ -321,7 +321,7 @@ watch(
     align-items: center;
     gap: 6px;
     font-size: 12px;
-    color: #999;
+    color: var(--text-3);
     margin-bottom: 4px;
 
     i {
@@ -331,7 +331,7 @@ watch(
 
   .info-value {
     font-size: 13px;
-    color: #666;
+    color: var(--text-2);
     word-break: break-all;
   }
 }

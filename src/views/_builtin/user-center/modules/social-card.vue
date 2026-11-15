@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useLoading } from '@sa/hooks';
 import { fetchSocialAuthBinding, fetchSocialAuthUnbinding, fetchSocialList } from '@/service/api/system';
 import { useAuthStore } from '@/store/modules/auth';
+import { resolveSafeUrl } from '@/utils/safeUrl';
 
 defineOptions({
   name: 'SocialCard'
@@ -29,7 +30,13 @@ async function getSsoUserList() {
 async function bindSsoAccount(type: Api.System.SocialSource) {
   const { data, error } = await fetchSocialAuthBinding(type, userInfo.user?.tenantId);
   if (!error) {
-    window.location.href = data;
+    // 20261114（审计 M4）：绑定跳转地址来自后端配置，必须过协议白名单
+    const target = resolveSafeUrl(data);
+    if (!target) {
+      window.$message?.error('第三方登录地址不合法，请联系管理员');
+      return;
+    }
+    window.location.href = target;
   }
 }
 

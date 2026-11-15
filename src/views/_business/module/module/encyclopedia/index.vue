@@ -384,7 +384,7 @@ const handleDelete = async (row: any) => {
 .page-header h2 {
   margin: 0;
   font-size: 20px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .filter-card {
@@ -406,7 +406,7 @@ const handleDelete = async (row: any) => {
 
 .entry-title {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .entry-version {

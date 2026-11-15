@@ -146,28 +146,28 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   /* 20261109-chenweihua：固定宽度 360px，由父 flex justify-content:center 水平居中 */
   .form-container { width:360px; background:transparent; padding:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
   .form-header { margin-bottom:28px; }
-  .form-title { font-size:24px; font-weight:700; color:#1f2937; margin-bottom:6px; }
-  .form-subtitle { font-size:13px; color:#6b7280; }
+  .form-title { font-size:24px; font-weight:700; color:var(--text-1); margin-bottom:6px; }
+  .form-subtitle { font-size:13px; color:var(--text-2); }
   .input-group { margin-bottom:18px; }
-  .input-label { display:block; font-size:13px; font-weight:500; color:#374151; margin-bottom:6px; }
-  .input { width:100%; height:44px; padding:0 14px; border:1px solid #e5e7eb; border-radius:10px; font-size:14px; background:rgba(255,255,255,0.8); outline:none; box-sizing:border-box; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
+  .input-label { display:block; font-size:13px; font-weight:500; color:var(--text-2); margin-bottom:6px; }
+  .input { width:100%; height:44px; padding:0 14px; border:1px solid var(--line-color); border-radius:10px; font-size:14px; background:rgba(255,255,255,0.8); outline:none; box-sizing:border-box; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px ${hexToRgba(primary, 0.1)}; background:rgb(var(--container-bg-color)); }
   .form-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; font-size:13px; }
-  .remember { display:flex; align-items:center; gap:6px; color:#6b7280; cursor:pointer; }
+  .remember { display:flex; align-items:center; gap:6px; color:var(--text-2); cursor:pointer; }
   .checkbox { width:16px; height:16px; accent-color:var(--primary); cursor:pointer; }
   .forget-link { color:var(--primary); text-decoration:none; font-size:13px; }
   .submit-btn { width:100%; height:46px; background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; letter-spacing:2px; transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s; box-shadow:0 4px 14px ${hexToRgba(primary, 0.3)}; }
   .submit-btn:hover { transform:translateY(-1px); filter:brightness(0.9); box-shadow:0 6px 20px ${hexToRgba(primary, 0.4)}; }
-  .register-row { text-align:center; margin-top:18px; font-size:13px; color:#6b7280; }
+  .register-row { text-align:center; margin-top:18px; font-size:13px; color:var(--text-2); }
   .register-link { color:var(--primary); text-decoration:none; margin-left:4px; font-weight:500; }
   .third-party { margin-top:28px; }
-  .divider { text-align:center; position:relative; font-size:12px; color:#9ca3af; margin-bottom:16px; }
-  .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:#e5e7eb; }
+  .divider { text-align:center; position:relative; font-size:12px; color:var(--text-3); margin-bottom:16px; }
+  .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:var(--fill-3); }
   .divider::before { left:0; } .divider::after { right:0; }
   .third-icons { display:flex; justify-content:center; gap:18px; }
-  .third-icon { width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#6b7280; background:rgba(255,255,255,0.8); border:1px solid #e5e7eb; text-decoration:none; transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s; }
+  .third-icon { width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--text-2); background:rgba(255,255,255,0.8); border:1px solid var(--line-color); text-decoration:none; transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s; }
   .third-icon:hover { color:var(--primary); border-color:var(--primary); transform:translateY(-2px); box-shadow:0 4px 12px ${hexToRgba(primary, 0.2)}; }
-  .footer { margin-top:28px; padding-top:18px; text-align:center; font-size:12px; color:#9ca3af; border-top:1px solid #f3f4f6; }
+  .footer { margin-top:28px; padding-top:18px; text-align:center; font-size:12px; color:var(--text-3); border-top:1px solid #f3f4f6; }
   .footer-link { color:var(--primary); margin-left:8px; text-decoration:none; }
   .footer-sep { margin:0 6px; opacity:0.5; }
   </style></head><body>
@@ -456,12 +456,12 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .form-title {
   font-size: 24px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
   margin-bottom: 6px;
 }
 .form-subtitle {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .input-group {
   margin-bottom: 18px;
@@ -470,14 +470,14 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   display: block;
   font-size: 13px;
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 .input {
   width: 100%;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   border-radius: 10px;
   font-size: 14px;
   background: rgba(255, 255, 255, 0.8);
@@ -507,7 +507,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #6b7280;
+  color: var(--text-2);
   cursor: pointer;
 }
 .checkbox {
@@ -550,7 +550,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   text-align: center;
   margin-top: 18px;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .register-link {
   color: var(--primary, #0e42d2);
@@ -565,7 +565,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   text-align: center;
   position: relative;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-bottom: 16px;
 }
 .divider::before,
@@ -575,7 +575,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   top: 50%;
   width: 35%;
   height: 1px;
-  background: #e5e7eb;
+  background: var(--fill-3);
 }
 .divider::before {
   left: 0;
@@ -595,9 +595,9 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b7280;
+  color: var(--text-2);
   background: rgba(255, 255, 255, 0.8);
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   text-decoration: none;
   transition:
     transform 0.3s,
@@ -618,7 +618,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   padding-top: 18px;
   text-align: center;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   border-top: 1px solid #f3f4f6;
 }
 .footer-link {

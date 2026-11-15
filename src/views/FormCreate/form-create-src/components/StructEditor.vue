@@ -6,6 +6,7 @@ import beautify from 'js-beautify';
 import { toJSON } from '../utils/index';
 import { defineComponent, markRaw } from 'vue';
 import errorMessage from '../utils/message';
+import { compileSafeFunction } from '@/utils/safeEvaluator';
 import { designerForm } from '../utils/form';
 
 export default defineComponent({
@@ -87,7 +88,11 @@ export default defineComponent({
       const str = (this.editor.getValue() || '').trim();
       let val;
       try {
-        val = new Function(`return ${str}`)();
+        // 20261114（开源前安全审计 H4）：编辑的是配置值字面量，走受限求值即可，
+        // 不再用 `new Function` 直接执行任意 JS（越界写法被拒绝并提示）。
+        const evaluate = compileSafeFunction(`return ${str}`, []);
+        if (!evaluate) throw new Error('配置值必须是字面量（对象/数组/字符串/数字/布尔）');
+        val = evaluate();
       } catch (e) {
         console.error(e);
         errorMessage(this.t('struct.errorMsg'));

@@ -952,7 +952,7 @@ const getAvatarText = (name: string | undefined) => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .status-bar {
@@ -976,17 +976,17 @@ const getAvatarText = (name: string | undefined) => {
 .tender-title {
   font-size: 28px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 16px;
   line-height: 1.4;
 }
 
 .tender-code {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 24px;
   padding: 12px 16px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
 }
 
@@ -1000,7 +1000,7 @@ const getAvatarText = (name: string | undefined) => {
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
   padding: 24px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   margin-bottom: 24px;
 }
@@ -1013,12 +1013,12 @@ const getAvatarText = (name: string | undefined) => {
 
 .detail-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .detail-value {
   font-size: 15px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -1035,7 +1035,7 @@ const getAvatarText = (name: string | undefined) => {
   display: flex;
   gap: 32px;
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .stat-item {
@@ -1043,14 +1043,14 @@ const getAvatarText = (name: string | undefined) => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .tender-content,
 .requirements-content {
   font-size: 15px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tender-content :deep(p),
@@ -1077,20 +1077,20 @@ const getAvatarText = (name: string | undefined) => {
 .tender-content :deep(td),
 .requirements-content :deep(th),
 .requirements-content :deep(td) {
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color);
   padding: 12px;
   text-align: left;
 }
 
 .tender-content :deep(th),
 .requirements-content :deep(th) {
-  background: #f9fafb;
+  background: var(--fill-2);
   font-weight: 600;
 }
 
 .attachment-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   font-weight: 400;
   margin-left: 8px;
 }
@@ -1106,7 +1106,7 @@ const getAvatarText = (name: string | undefined) => {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
   transition:
     transform 0.3s,
@@ -1135,7 +1135,7 @@ const getAvatarText = (name: string | undefined) => {
 
 .attachment-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1145,7 +1145,7 @@ const getAvatarText = (name: string | undefined) => {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .attachment-actions {
@@ -1165,7 +1165,7 @@ const getAvatarText = (name: string | undefined) => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -1195,7 +1195,7 @@ const getAvatarText = (name: string | undefined) => {
 
 .notice-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1210,13 +1210,13 @@ const getAvatarText = (name: string | undefined) => {
 
 .notice-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .notice-detail-content {
   font-size: 14px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
 }
 
 .related-list {
@@ -1227,7 +1227,7 @@ const getAvatarText = (name: string | undefined) => {
 
 .related-item {
   padding: 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -1252,7 +1252,7 @@ const getAvatarText = (name: string | undefined) => {
 
 .related-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1262,7 +1262,7 @@ const getAvatarText = (name: string | undefined) => {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .publisher-info {
@@ -1281,12 +1281,12 @@ const getAvatarText = (name: string | undefined) => {
 .publisher-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .publisher-company {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .publisher-stats {
@@ -1310,7 +1310,7 @@ const getAvatarText = (name: string | undefined) => {
 
 .publisher-stats .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .contact-list {
@@ -1324,7 +1324,7 @@ const getAvatarText = (name: string | undefined) => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .tips-list {
@@ -1338,6 +1338,6 @@ const getAvatarText = (name: string | undefined) => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

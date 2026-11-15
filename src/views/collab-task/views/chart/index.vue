@@ -5,7 +5,7 @@
 
 import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NSpace, NTag } from 'naive-ui';
+import { NCard, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchViewTree } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
@@ -16,19 +16,41 @@ defineOptions({ name: 'CollabTaskViewsChart' });
 
 const router = useRouter();
 const store = useCollabTaskStore();
+const message = useMessage();
 /** 数据权限：结构图按范围过滤 */
 const { scopeGantt } = usePerms();
 const nodes = ref<GanttNode[]>([]);
+const loading = ref(false);
 
 async function load() {
-  const all = (await fetchViewTree()).data;
-  nodes.value = scopeGantt(all);
+  loading.value = true;
+  try {
+    const all = (await fetchViewTree()).data;
+    nodes.value = scopeGantt(all);
+  } catch (e) {
+    message.error(e instanceof Error ? `结构图加载失败：${e.message}` : '结构图加载失败，请稍后重试');
+  } finally {
+    loading.value = false;
+  }
 }
 onMounted(load);
 watch(() => store.version, load);
 
+function findTitle(list: GanttNode[], id: string): string | undefined {
+  let hit: string | undefined;
+  list.some(n => {
+    if (n.id === id) {
+      hit = n.title;
+      return true;
+    }
+    hit = n.children?.length ? findTitle(n.children, id) : undefined;
+    return Boolean(hit);
+  });
+  return hit;
+}
+
 function onSelect(id: string) {
-  store.visit({ id, title: '结构图任务' });
+  store.visit({ id, title: findTitle(nodes.value, id) || `任务 ${id}` });
   router.push({ name: 'collab-task_report_detail', params: { id } });
 }
 </script>
@@ -43,6 +65,8 @@ function onSelect(id: string) {
         </NTag>
       </NSpace>
     </NCard>
-    <TreeChartView :nodes="nodes" :initial-expanded-level="2" @select="onSelect" />
+    <NSpin :show="loading">
+      <TreeChartView :nodes="nodes" :initial-expanded-level="2" @select="onSelect" />
+    </NSpin>
   </div>
 </template>

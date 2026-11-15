@@ -254,11 +254,11 @@ async function handleDelete(target: TaskTarget) {
 
 .title {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .count {
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -288,7 +288,7 @@ async function handleDelete(target: TaskTarget) {
 }
 
 .checklist-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .checklist-item.completed {
@@ -297,7 +297,7 @@ async function handleDelete(target: TaskTarget) {
 
 .checklist-item.completed .item-text {
   text-decoration: line-through;
-  color: #999;
+  color: var(--text-3);
 }
 
 .item-checkbox {
@@ -319,7 +319,7 @@ async function handleDelete(target: TaskTarget) {
   display: inline-block;
   margin-top: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .item-actions {

@@ -823,14 +823,14 @@ onMounted(() => {
 
       .user-list-dept {
         font-size: 13px;
-        color: #666;
+        color: var(--text-2);
       }
     }
 
     .user-list-contact {
       display: flex;
       gap: 16px;
-      color: #666;
+      color: var(--text-2);
       font-size: 13px;
 
       span {
@@ -839,7 +839,7 @@ onMounted(() => {
         gap: 4px;
 
         i {
-          color: #999;
+          color: var(--text-3);
         }
       }
     }
@@ -903,30 +903,30 @@ onMounted(() => {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #666;
+    color: var(--text-2);
     font-size: 13px;
     margin-bottom: 6px;
 
     i {
-      color: #999;
+      color: var(--text-3);
     }
   }
 
   .user-contact {
     margin-top: 12px;
     padding-top: 12px;
-    border-top: 1px solid #eee;
+    border-top: 1px solid var(--line-color);
 
     .contact-item {
       display: flex;
       align-items: center;
       gap: 6px;
-      color: #666;
+      color: var(--text-2);
       font-size: 13px;
       margin-bottom: 4px;
 
       i {
-        color: #999;
+        color: var(--text-3);
       }
     }
   }
@@ -955,7 +955,7 @@ onMounted(() => {
   }
 
   .detail-position {
-    color: #666;
+    color: var(--text-2);
     margin-bottom: 12px;
   }
 }
@@ -973,11 +973,11 @@ onMounted(() => {
     align-items: center;
     gap: 8px;
     padding: 8px 0;
-    color: #666;
+    color: var(--text-2);
     font-size: 13px;
 
     i {
-      color: #999;
+      color: var(--text-3);
       width: 20px;
     }
   }

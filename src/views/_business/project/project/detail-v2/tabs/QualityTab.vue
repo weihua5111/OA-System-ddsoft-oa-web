@@ -579,20 +579,20 @@ function handleRectify(row: any) {
 .stat-value {
   font-size: 18px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-unit {
   font-size: 12px;
   font-weight: normal;
-  color: #6b7280;
+  color: var(--text-2);
   margin-left: 2px;
 }
 
 .stat-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -612,14 +612,14 @@ function handleRectify(row: any) {
 .process-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .process-info {
   display: flex;
   gap: 20px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .process-status {
@@ -646,8 +646,8 @@ function handleRectify(row: any) {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #e5e7eb;
-  color: #6b7280;
+  background: var(--fill-3);
+  color: var(--text-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -662,13 +662,13 @@ function handleRectify(row: any) {
 }
 
 .process-step.process .step-dot {
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
 .step-name {
   font-size: 11px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 6px;
   text-align: center;
   max-width: 80px;
@@ -676,7 +676,7 @@ function handleRectify(row: any) {
 
 .process-step.finished .step-name,
 .process-step.process .step-name {
-  color: #1f2937;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -686,7 +686,7 @@ function handleRectify(row: any) {
   left: 50%;
   width: 100%;
   height: 2px;
-  background: #e5e7eb;
+  background: var(--fill-3);
 }
 
 .process-step.finished .step-line {
@@ -696,7 +696,7 @@ function handleRectify(row: any) {
 /* 流程元信息 */
 .process-meta {
   padding-top: 8px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .meta-row {
@@ -707,11 +707,11 @@ function handleRectify(row: any) {
 }
 
 .meta-label {
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .meta-value {
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 内容卡片 */
@@ -749,13 +749,13 @@ function handleRectify(row: any) {
 .attachments-section {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .attachments-title {
   font-size: 13px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 空状态 */
@@ -770,12 +770,12 @@ function handleRectify(row: any) {
 .empty-text {
   margin: 12px 0 4px;
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .empty-desc {
   margin: 0;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 </style>

@@ -3,6 +3,7 @@ import { h, reactive, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import { saveLoginData } from '@/utils/sso';
 import { ssoLogin as apiSSOLogin } from '@/utils/ssoApi';
+import { createSsoState } from '@/utils/auth/ssoState';
 
 const emit = defineEmits<{
   (e: 'success'): void;
@@ -56,9 +57,18 @@ function handleSSOLogin() {
 
   try {
     const redirectUrl = encodeURIComponent(window.location.href);
-    const ssoUrl = import.meta.env.VITE_SSO_URL || 'http://localhost:9000';
+    // 20261114（审计 M7）：生产不再回落到明文 http://localhost:9000；
+    // 未配置 SSO 地址时直接报错，由部署方显式提供 https 地址。
+    const configured = import.meta.env.VITE_SSO_URL?.trim();
+    const ssoUrl = configured || (import.meta.env.DEV ? 'http://localhost:9000' : '');
+    if (!ssoUrl) {
+      throw new Error('VITE_SSO_URL 未配置');
+    }
+    // 20261114（审计 B5）：SSO 跳转必须携带 state，回调侧 verifySsoState 强制校验
+    const state = createSsoState();
+    const appId = encodeURIComponent(import.meta.env.VITE_APP_ID || 'ruoyi-plus-soybean');
 
-    window.location.href = `${ssoUrl}/login?redirect=${redirectUrl}&appId=${import.meta.env.VITE_APP_ID || 'ruoyi-plus-soybean'}`;
+    window.location.href = `${ssoUrl.replace(/\/$/, '')}/login?redirect=${redirectUrl}&appId=${appId}&state=${encodeURIComponent(state)}`;
   } catch (error: any) {
     errorMsg.value = 'SSO 服务不可用，请使用本地登录';
     message.warning('SSO 跳转失败，已切换到本地登录');
@@ -207,7 +217,7 @@ defineExpose({ handleSSOCallback });
 }
 
 .sso-tip {
-  color: var(--n-text-color-3, #909399);
+  color: var(--text-3);
   font-size: 12px;
   margin-top: 12px;
   display: flex;
@@ -217,7 +227,7 @@ defineExpose({ handleSSOCallback });
 }
 
 .divider-text {
-  color: var(--n-text-color-3, #c0c4cc);
+  color: var(--text-4);
   font-size: 12px;
 }
 

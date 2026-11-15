@@ -223,7 +223,7 @@ onMounted(() => {
 
 .toolbar-hint {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .panel-type-selector {
@@ -236,7 +236,7 @@ onMounted(() => {
 .selector-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -253,7 +253,7 @@ onMounted(() => {
   gap: 8px;
   padding: 16px 20px;
   background: #f7f9fc;
-  border: 1px dashed #e4e7ed;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -267,13 +267,13 @@ onMounted(() => {
 }
 
 .panel-type-card:hover {
-  border-color: #1890ff;
-  background: #e6f7ff;
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .panel-type-name {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .panel-layout {
@@ -296,7 +296,7 @@ onMounted(() => {
 .panel-card {
   height: 100%;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -320,7 +320,7 @@ onMounted(() => {
   align-items: center;
   padding: 12px 16px;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .panel-title {
@@ -329,7 +329,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .panel-content {
@@ -345,7 +345,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  color: #ccc;
+  color: var(--text-4);
   font-size: 13px;
 }
 

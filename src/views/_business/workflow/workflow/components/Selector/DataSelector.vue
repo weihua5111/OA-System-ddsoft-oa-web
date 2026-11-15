@@ -628,16 +628,16 @@ watch(
   .module-list {
     width: 140px;
     flex-shrink: 0;
-    border-right: 1px solid #f0f0f0;
+    border-right: 1px solid var(--line-color);
     padding-right: 12px;
 
     .module-list-header {
       font-size: 13px;
       font-weight: 600;
-      color: #666;
+      color: var(--text-2);
       margin-bottom: 8px;
       padding-bottom: 8px;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid var(--line-color);
     }
 
     .module-item {
@@ -655,8 +655,8 @@ watch(
       }
 
       &.active {
-        background: #e6f4ff;
-        color: #1677ff;
+        background: rgb(var(--primary-color) / 0.06);
+        color: rgb(var(--primary-color));
         font-weight: 500;
       }
 
@@ -700,10 +700,10 @@ watch(
 
 /* 选中行样式 */
 :deep(.selected-row) {
-  background: #e6f4ff !important;
+  background: rgb(var(--primary-color) / 0.06) !important;
 
   td {
-    background: #e6f4ff !important;
+    background: rgb(var(--primary-color) / 0.06) !important;
   }
 }
 </style>

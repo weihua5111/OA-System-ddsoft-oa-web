@@ -10,6 +10,7 @@ import { NButton, NImage, NImagePreview, NModal, NScrollbar, NSpace, useDialog }
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getLocale } from '@/utils/format';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
+import { copyText } from '@/utils/clipboard';
 import { decodeHtmlEntities } from '@/utils/htmlEntities';
 import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
@@ -1050,8 +1051,8 @@ function handleFilePreviewFromParts(fileUrl: string, fileName?: string) {
 }
 function handleCopy(msg: Message) {
   const content = msg.content || '';
-  navigator.clipboard.writeText(content).then(() => {
-    window.$message?.success('复制成功');
+  copyText(content).then((ok) => {
+    window.$message?.[ok ? 'success' : 'error'](ok ? '复制成功' : '复制失败，请手动选择文本复制');
   });
 }
 
@@ -1659,7 +1660,7 @@ onMounted(() => {
   flex-shrink: 0;
   padding: 4px 16px 8px;
   font-size: 12px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   line-height: 1.4;
 }
 

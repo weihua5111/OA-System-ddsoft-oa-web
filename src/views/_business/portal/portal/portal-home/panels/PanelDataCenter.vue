@@ -466,7 +466,7 @@ onMounted(() => {
   justify-content: center;
   padding: 40px 0;
   gap: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 统计卡片网格 */
@@ -491,7 +491,7 @@ onMounted(() => {
 }
 
 .stat-card:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
@@ -505,13 +505,13 @@ onMounted(() => {
 
 .stat-title {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
   line-height: 1;
 }
@@ -521,7 +521,7 @@ onMounted(() => {
   justify-content: space-between;
   margin-top: 8px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stat-detail-item {
@@ -600,7 +600,7 @@ onMounted(() => {
 .pending-section {
   padding: 12px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 12px;
 }
 
@@ -611,7 +611,7 @@ onMounted(() => {
   margin-bottom: 12px;
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .pending-count {
@@ -652,7 +652,7 @@ onMounted(() => {
 }
 
 .pending-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateX(2px);
 }
 
@@ -666,7 +666,7 @@ onMounted(() => {
 
 .pending-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -684,7 +684,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 会议统计 */
@@ -700,7 +700,7 @@ onMounted(() => {
 
 .meeting-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .meeting-counts {
@@ -723,7 +723,7 @@ onMounted(() => {
 
 .count-label {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 查看更多 */

@@ -1124,10 +1124,10 @@ onMounted(() => {
   margin-left: 12px;
 }
 .text-gray-500 {
-  color: #6b7280;
+  color: var(--text-2);
 }
 .text-gray-400 {
-  color: #9ca3af;
+  color: var(--text-3);
 }
 .flex {
   display: flex;

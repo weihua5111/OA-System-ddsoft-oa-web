@@ -333,7 +333,7 @@ defineExpose({ show });
 <style scoped lang="scss">
 .flow-modal-content {
   .category-panel {
-    border: 1px solid #ebeef5;
+    border: 1px solid var(--line-color);
     border-radius: 4px;
     padding: 12px;
     height: 460px;
@@ -341,7 +341,7 @@ defineExpose({ show });
   }
 
   .flow-list-panel {
-    border: 1px solid #ebeef5;
+    border: 1px solid var(--line-color);
     border-radius: 4px;
     padding: 12px;
 
@@ -351,13 +351,13 @@ defineExpose({ show });
       align-items: center;
       margin-bottom: 12px;
       font-weight: 500;
-      color: #303133;
+      color: var(--text-1);
     }
   }
 
   .panel-header {
     font-weight: 500;
-    color: #303133;
+    color: var(--text-1);
     margin-bottom: 10px;
   }
 

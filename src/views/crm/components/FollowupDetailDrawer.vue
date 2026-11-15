@@ -415,22 +415,22 @@ function formatDate(timestamp: number | string | null | undefined) {
 <style scoped>
 .detail-label {
   width: 100px;
-  color: #9ca3af;
+  color: var(--text-3);
   font-size: 13px;
   flex-shrink: 0;
 }
 
 .detail-value {
-  color: #374151;
+  color: var(--text-2);
   font-size: 14px;
   flex: 1;
 }
 
 .detail-content {
-  color: #4b5563;
+  color: var(--text-2);
   font-size: 14px;
   line-height: 1.6;
-  background: #f9fafb;
+  background: var(--fill-2);
   padding: 8px 12px;
   border-radius: 6px;
 }

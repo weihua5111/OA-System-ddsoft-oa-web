@@ -190,7 +190,7 @@ onMounted(() => {
   justify-content: space-between;
   padding: 12px 0;
   margin-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .session-stats {
@@ -202,7 +202,7 @@ onMounted(() => {
   :deep(.n-statistic) {
     .n-statistic__label {
       font-size: 13px;
-      color: #666;
+      color: var(--text-2);
     }
     .n-statistic__value {
       font-size: 24px;

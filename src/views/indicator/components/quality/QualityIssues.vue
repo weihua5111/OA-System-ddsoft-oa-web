@@ -14,6 +14,7 @@ import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { QUALITY_NATURES } from '../../constants';
 import ImLamp from '../ImLamp.vue';
+import { errText } from '../../utils';
 
 const props = defineProps<{ seedNature: string; seedUnitId: string }>();
 
@@ -65,10 +66,12 @@ const pagination = computed(() => ({
   pageSizes: [15, 30, 50],
   onUpdatePage: (p: number) => {
     page.value = p;
+    load();
   },
   onUpdatePageSize: (s: number) => {
     pageSize.value = s;
     page.value = 1;
+    load();
   }
 }));
 
@@ -176,10 +179,14 @@ async function load() {
     const res = await DS.get('qualityIssues', {
       nature: nature.value,
       status: status.value,
-      unitId: unit.value || store.unitId
+      unitId: unit.value || store.unitId,
+      page: page.value,
+      pageSize: pageSize.value
     });
     list.value = res.list;
     total.value = res.total;
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();
@@ -187,10 +194,12 @@ async function load() {
 }
 
 onMounted(load);
-watch([nature, status, unit, () => store.unitId, () => store.version], load);
-watch([nature, status, unit], () => {
+/* 20261115：服务端分页 —— 筛选变化重置页码后再取数，避免先用旧页码取一次再改页 */
+watch([nature, status, unit, () => store.unitId], () => {
   page.value = 1;
+  load();
 });
+watch(() => store.version, load);
 </script>
 
 <template>
@@ -223,6 +232,7 @@ watch([nature, status, unit], () => {
           :pagination="pagination"
           :scroll-x="1420"
           size="small"
+          remote
           :row-key="(r: QualityIssue) => r.id"
         >
           <template #empty>

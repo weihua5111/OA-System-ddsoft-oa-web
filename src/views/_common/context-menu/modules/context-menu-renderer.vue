@@ -345,13 +345,13 @@ watch(configList, () => {
   border-radius: 6px;
   cursor: pointer;
   font-size: 13px;
-  color: #1d1d1f;
+  color: var(--text-1);
   white-space: nowrap;
   transition: background 0.12s ease;
 }
 .cm-context-item:hover {
-  background: #f0f7ff;
-  color: #0e42d2;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 /* 图标样式 */
@@ -365,17 +365,17 @@ watch(configList, () => {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  color: #666;
+  color: var(--text-2);
 }
 .cm-context-item:hover .cm-context-icon-svg {
-  color: #0e42d2;
+  color: rgb(var(--primary-color));
 }
 .cm-context-icon-text {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #0e42d2;
+  background: rgb(var(--primary-color));
   color: #fff;
   font-size: 10px;
   display: flex;

@@ -165,7 +165,7 @@ onMounted(() => {
 
 .grid-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;

@@ -101,7 +101,7 @@ function goBook() {
   margin: 0 0 6px;
 }
 .rsv-detail__head p {
-  color: #64748b;
+  color: var(--text-3);
   margin: 0;
   font-size: 13px;
 }

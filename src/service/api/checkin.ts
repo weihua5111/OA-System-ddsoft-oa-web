@@ -129,14 +129,14 @@ export const mockCheckInData = {
       time: '09:00',
       status: '正常',
       address: '公司总部',
-      ip: '192.168.1.100',
+      ip: '203.0.113.100',
       device: 'PC'
     },
     evening: {
       time: '18:05',
       status: '正常',
       address: '公司总部',
-      ip: '192.168.1.100',
+      ip: '203.0.113.100',
       device: 'PC'
     }
   },
@@ -170,14 +170,14 @@ export function mockFetchClockIn(params: { clockInDate: string }) {
           {
             startTime: '09:00',
             Address: '公司总部',
-            ip: '192.168.1.100'
+            ip: '203.0.113.100'
           }
         ]),
         endTime: JSON.stringify([
           {
             endTime: '18:05',
             Address: '公司总部',
-            ip: '192.168.1.100'
+            ip: '203.0.113.100'
           }
         ]),
         typeName: '正常',

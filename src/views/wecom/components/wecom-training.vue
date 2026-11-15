@@ -302,7 +302,7 @@ const displayedTotal = computed(() => displayedList.value.length);
   user-select: none;
 }
 .tab-item:hover {
-  background: #e5e7eb;
+  background: var(--fill-3);
   color: var(--text-1);
 }
 .tab-item.active {

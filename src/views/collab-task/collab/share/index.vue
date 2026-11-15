@@ -77,6 +77,19 @@ const permLabel: Record<ShareLink['perm'], string> = {
   EDIT: '可编辑'
 };
 
+/** 密码默认掩码：分享密码明文列展示等于把门禁钥匙贴在门上，点击「显示」才可见 */
+const revealedIds = ref<Set<string>>(new Set());
+
+function toggleReveal(id: string) {
+  const next = new Set(revealedIds.value);
+  if (next.has(id)) {
+    next.delete(id);
+  } else {
+    next.add(id);
+  }
+  revealedIds.value = next;
+}
+
 const columns = computed(() => [
   { title: '任务', key: 'taskId', ellipsis: { tooltip: true }, render: (r: ShareLink) => taskName(r.taskId) },
   {
@@ -90,7 +103,29 @@ const columns = computed(() => [
         { default: () => permLabel[r.perm] }
       )
   },
-  { title: '密码', key: 'password', width: 80, render: (r: ShareLink) => r.password || '无' },
+  {
+    title: '密码',
+    key: 'password',
+    width: 110,
+    render: (r: ShareLink) => {
+      if (!r.password) return '无';
+      const revealed = revealedIds.value.has(r.id);
+      return h(
+        NSpace,
+        { size: 4, align: 'center', wrap: false },
+        {
+          default: () => [
+            h('span', revealed ? r.password : '••••••'),
+            h(
+              NButton,
+              { size: 'tiny', text: true, type: 'primary', onClick: () => toggleReveal(r.id) },
+              { default: () => (revealed ? '隐藏' : '显示') }
+            )
+          ]
+        }
+      );
+    }
+  },
   { title: '水印', key: 'watermark', width: 70, render: (r: ShareLink) => (r.watermark ? '开启' : '关闭') },
   { title: '有效期', key: 'expireAt', width: 110, render: (r: ShareLink) => r.expireAt || '永久' },
   {

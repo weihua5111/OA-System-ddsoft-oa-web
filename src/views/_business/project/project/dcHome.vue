@@ -118,7 +118,7 @@ onMounted(() => {
   justify-content: center;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-card) {

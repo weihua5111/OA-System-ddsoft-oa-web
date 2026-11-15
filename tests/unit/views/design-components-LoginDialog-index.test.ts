@@ -131,10 +131,10 @@ describe('登录弹窗 - 表单数据测试', () => {
     });
 
     ruleForm.username = 'admin';
-    ruleForm.password = 'admin123';
+    ruleForm.password = 'testpass123';
 
     expect(ruleForm.username).toBe('admin');
-    expect(ruleForm.password).toBe('admin123');
+    expect(ruleForm.password).toBe('testpass123');
   });
 
   it('应正确验证用户名必填', () => {
@@ -154,7 +154,7 @@ describe('登录弹窗 - 表单数据测试', () => {
     };
 
     expect(validatePassword('')).toBe('请输入密码');
-    expect(validatePassword('admin123')).toBeNull();
+    expect(validatePassword('testpass123')).toBeNull();
   });
 });
 
@@ -193,7 +193,7 @@ describe('登录弹窗 - 记住登录测试', () => {
   });
 
   it('应正确保存登录信息', () => {
-    const ruleForm = reactive({ username: 'admin', password: 'admin123' });
+    const ruleForm = reactive({ username: 'admin', password: 'testpass123' });
     const rememberLogin = ref(true);
 
     const saveLoginInfo = () => {
@@ -254,11 +254,11 @@ describe('登录弹窗 - 开发环境测试', () => {
 
     if (isDev) {
       ruleForm.username = 'admin';
-      ruleForm.password = 'admin123';
+      ruleForm.password = 'testpass123';
     }
 
     expect(ruleForm.username).toBe('admin');
-    expect(ruleForm.password).toBe('admin123');
+    expect(ruleForm.password).toBe('testpass123');
   });
 });
 

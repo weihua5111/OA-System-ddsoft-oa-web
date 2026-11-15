@@ -658,6 +658,12 @@ const exprCache = new Map<string, Node>();
 /** 函数编译产物缓存（与 exprCache 共生命周期，页面刷新自然重置） */
 const fnCache = new Map<string, SafeFunction>();
 
+/**
+ * 函数源码旁路：配置序列化靠 fn.toString() 取用户代码，而解释器闭包只能吐出外壳，
+ * 故把规范化后的源码挂在函数上。用 Symbol 做键——不进 JSON、不参与 Vue 遍历。
+ */
+const FN_SOURCE = Symbol('fnSource');
+
 interface Scope {
   vars: Map<string, unknown>;
   parent?: Scope;
@@ -900,11 +906,27 @@ export function compileSafeFunction(source: string, argNames?: string[]): SafeFu
     const node = new Parser(tokenize(src)).parseProgram();
     if (node.t !== 'fn') return null;
     const fn = makeClosure(node, { vars: new Map() });
+    // 20261114-chenweihua：序列化协议靠 fn.toString() 取用户代码存库，而这里返回的是解释器闭包，
+    // toString() 只会吐出 restricted(...args) 这层壳——落库后重载必然丢回调。
+    // 把规范化后的完整函数源码挂回函数，供 fnSource 取用（Symbol 键，不进 JSON、不参与遍历）。
+    Object.defineProperty(fn, FN_SOURCE, { value: src, enumerable: false });
     fnCache.set(key, fn);
     return fn;
   } catch {
     return null;
   }
+}
+
+/**
+ * 取函数的原始源码：优先用编译时挂上的源码旁路，没有才退回 `toString()`。
+ *
+ * 20261114-chenweihua：配置序列化（avueOption / 配置器生成代码）必须走这里。
+ * 直接 `toString()` 拿到的是解释器外壳，既不是用户写的代码，也无法在加载时重新编译。
+ */
+export function fnSource(fn: unknown): string {
+  if (typeof fn !== 'function') return '';
+  const source = (fn as { [FN_SOURCE]?: string })[FN_SOURCE];
+  return typeof source === 'string' ? source : fn.toString();
 }
 
 /**
@@ -939,6 +961,9 @@ export function compileStrict(source: string, argNames: string[] | undefined, la
       throw e;
     }
   };
+  // 20261114-chenweihua：调用方拿到的是这层包装，源码必须跟着一起带过去——
+  // 否则序列化时 fnSource 取回的是包装函数自身的 toString（restricted(...args) 外壳）。
+  Object.defineProperty(wrapped, FN_SOURCE, { value: fnSource(restricted), enumerable: false });
   return wrapped;
 }
 

@@ -394,7 +394,7 @@ defineExpose({
 }
 
 .member-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -404,12 +404,12 @@ defineExpose({
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   transition: color 0.3s;
 }
 
 .member-name.actives {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .remove-tag {

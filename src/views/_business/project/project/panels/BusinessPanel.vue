@@ -702,7 +702,7 @@ onMounted(() => {
 }
 
 .status-tab.active {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -783,13 +783,13 @@ onMounted(() => {
 .stats-value {
   font-size: 22px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stats-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 2px;
 }
 

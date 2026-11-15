@@ -238,7 +238,7 @@ defineExpose({
       padding: 8px;
       font-size: 13px;
       line-height: 1.8;
-      color: #606266;
+      color: var(--text-2);
 
       p {
         margin: 4px 0;

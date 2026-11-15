@@ -340,7 +340,7 @@ watch(
 }
 
 .breadcrumb-item a {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-decoration: none;
 }
 
@@ -349,18 +349,18 @@ watch(
 }
 
 .breadcrumb-sep {
-  color: #8c8c8c;
+  color: var(--text-3);
   margin: 0 4px;
 }
 
 .empty-state {
   text-align: center;
   padding: 40px 0;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 :deep(.folder-link) {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 
@@ -369,11 +369,11 @@ watch(
 }
 
 :deep(.file-link) {
-  color: #333;
+  color: var(--text-1);
   cursor: pointer;
 }
 
 :deep(.file-link:hover) {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 </style>

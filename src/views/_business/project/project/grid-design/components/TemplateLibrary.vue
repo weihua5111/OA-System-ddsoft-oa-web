@@ -168,7 +168,7 @@ function selectComponent(component: GridComponentOption) {
   flex-direction: column;
   height: 100%;
   background: rgb(var(--container-bg-color));
-  border-right: 1px solid #e8e8e8;
+  border-right: 1px solid var(--line-color);
 }
 
 .library-header {
@@ -178,13 +178,13 @@ function selectComponent(component: GridComponentOption) {
   padding: 12px 16px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
-  border-bottom: 1px solid #e8e8e8;
+  color: var(--text-1);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .library-search {
   padding: 12px;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .library-scroll {
@@ -231,8 +231,8 @@ function selectComponent(component: GridComponentOption) {
 }
 
 .component-item:hover {
-  background: #f0f0f0;
-  border-color: #0088fe;
+  background: var(--fill-3);
+  border-color: rgb(var(--primary-color));
   transform: translateY(-2px);
 }
 
@@ -254,7 +254,7 @@ function selectComponent(component: GridComponentOption) {
 .component-name {
   font-size: 12px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -262,7 +262,7 @@ function selectComponent(component: GridComponentOption) {
 
 .component-desc {
   font-size: 10px;
-  color: #999;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -272,9 +272,9 @@ function selectComponent(component: GridComponentOption) {
 .library-tip {
   padding: 8px 12px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
-  border-top: 1px solid #e8e8e8;
+  border-top: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 

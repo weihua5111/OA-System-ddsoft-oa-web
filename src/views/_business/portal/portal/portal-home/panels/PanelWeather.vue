@@ -381,7 +381,7 @@ onMounted(() => {
   justify-content: center;
   padding: 40px 0;
   gap: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 天气面板主容器 */
@@ -517,7 +517,7 @@ onMounted(() => {
 
 .city-tips {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   line-height: 1.6;
 }
 

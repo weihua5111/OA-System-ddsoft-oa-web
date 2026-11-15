@@ -640,7 +640,7 @@ const settlementData = {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .ai-feature-tags {
@@ -686,7 +686,7 @@ const settlementData = {
   padding: 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -718,7 +718,7 @@ const settlementData = {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -731,17 +731,17 @@ const settlementData = {
 .value-num {
   font-size: 20px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .value-unit {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .stat-card-sub {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -759,7 +759,7 @@ const settlementData = {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 合同360°看板 */
@@ -785,12 +785,12 @@ const settlementData = {
   margin: 0 0 4px 0;
   font-size: 18px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .contract-customer {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .overview-chart {
@@ -819,13 +819,13 @@ const settlementData = {
 .ring-value {
   font-size: 18px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   line-height: 1.2;
 }
 
 .ring-label {
   font-size: 10px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 /* 结算内容 */
@@ -843,20 +843,20 @@ const settlementData = {
 .settlement-item {
   text-align: center;
   padding: 16px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
 }
 
 .settlement-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
 .settlement-value {
   font-size: 20px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .settlement-progress {
@@ -865,7 +865,7 @@ const settlementData = {
 
 .progress-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 </style>

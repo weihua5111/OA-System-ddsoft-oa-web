@@ -666,7 +666,7 @@ defineExpose({
 .uploading-list {
   margin-bottom: 16px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
   border-radius: 8px;
 }
 
@@ -726,7 +726,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 

@@ -263,9 +263,9 @@ onMounted(() => {
   display: flex;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   font-weight: 500;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
   background-color: var(--hover-bg-color);
   position: sticky;
@@ -299,7 +299,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   margin-top: 16px;
 }
 </style>

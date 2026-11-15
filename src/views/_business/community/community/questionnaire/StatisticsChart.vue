@@ -342,7 +342,7 @@ function getQuestionTypeLabel(type: string): string {
 .toolbar-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 统计内容 */
@@ -390,7 +390,7 @@ function getQuestionTypeLabel(type: string): string {
 
 .stat-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 12px;
   padding: 20px;
   transition: box-shadow 0.2s;
@@ -406,7 +406,7 @@ function getQuestionTypeLabel(type: string): string {
   align-items: flex-start;
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .question-info {
@@ -433,7 +433,7 @@ function getQuestionTypeLabel(type: string): string {
 .question-content {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.6;
 }
 
@@ -458,7 +458,7 @@ function getQuestionTypeLabel(type: string): string {
 
 .option-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   max-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -467,12 +467,12 @@ function getQuestionTypeLabel(type: string): string {
 
 .option-value {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .bar-track {
   height: 8px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -528,7 +528,7 @@ function getQuestionTypeLabel(type: string): string {
 .legend-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -536,7 +536,7 @@ function getQuestionTypeLabel(type: string): string {
 
 .legend-value {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -549,12 +549,12 @@ function getQuestionTypeLabel(type: string): string {
 .stat-footer {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .total-count {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 响应式 */

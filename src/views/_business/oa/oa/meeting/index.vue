@@ -1098,13 +1098,13 @@ onUnmounted(() => {
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -1132,13 +1132,13 @@ onUnmounted(() => {
 .page-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 搜索栏 */
 .search-bar {
   padding: 16px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 /* 视图容器 */
@@ -1175,7 +1175,7 @@ onUnmounted(() => {
 .meeting-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1193,12 +1193,12 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .card-footer {
   padding-top: 8px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* 日历视图 */
@@ -1232,11 +1232,11 @@ onUnmounted(() => {
 }
 
 .calendar-meeting-item:hover {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .meeting-time {
-  color: #666;
+  color: var(--text-2);
   flex-shrink: 0;
 }
 
@@ -1244,7 +1244,7 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 空状态 */

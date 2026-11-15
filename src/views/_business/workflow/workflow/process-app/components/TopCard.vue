@@ -226,12 +226,12 @@ function getCurrentMonthTimestamp(): number {
 
   .btn-icon {
     font-size: 18px;
-    color: #3186fb;
+    color: rgb(var(--primary-color));
   }
 
   span {
     font-size: 14px;
-    color: #333;
+    color: var(--text-1);
     font-weight: 500;
   }
 }
@@ -305,7 +305,7 @@ function getCurrentMonthTimestamp(): number {
 
   .stat-icon {
     font-size: 20px;
-    color: #3186fb;
+    color: rgb(var(--primary-color));
   }
 }
 

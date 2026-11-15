@@ -17,6 +17,8 @@ import type {
   UnitValueRow
 } from '@/types/api/indicator';
 import { QUALITY_NATURES } from '../constants';
+import { LAMP_RANK } from '../lamp';
+import { safeDiv } from '../utils';
 import { DERIVE, QUALITY, QUALITY_ISSUES, SECONDARY, SERIES, devToLevel, orgById, round, yoyOf } from './demo';
 
 /**
@@ -33,10 +35,9 @@ function hashStr(s: string) {
 
 const UNIT_WEIGHT: Record<string, number> = { GD: 0.3, GX: 0.18, YN: 0.16, GZ: 0.14, SZ: 0.22 };
 
-const LEVEL_ORDER: Record<LampKey, number> = { warn: 0, watch: 1, normal: 2, good: 3, none: 4 };
-
+/** 按灯色从差到好排序（统一用 lamp.ts 的 LAMP_RANK，不另写一份排序表） */
 export function sortByLevel<T extends { level: LampKey }>(list: T[]) {
-  return [...list].sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+  return [...list].sort((a, b) => LAMP_RANK[b.level] - LAMP_RANK[a.level]);
 }
 
 /** 率指标按加减抖动（单位间差异小），量指标按权重分摊（单位间差异大） */
@@ -67,7 +68,9 @@ export function unitRows(ind: Indicator, parentId?: string): UnitValueRow[] {
     const planCum = ind.kind === 'rate' ? ind.target : round(ind.target * weight, ind.precision);
     const dev = planCum ? ((cum - planCum) / planCum) * 100 : 0;
     const yearRate =
-      ind.kind === 'rate' ? round((cum / ind.target) * 100, 1) : round((cum / (ind.target * weight)) * 100, 1);
+      ind.kind === 'rate'
+        ? round(safeDiv(cum, ind.target) * 100, 1)
+        : round(safeDiv(cum, ind.target * weight) * 100, 1);
     return {
       unitId: u.id,
       unitName: u.name,
@@ -140,6 +143,7 @@ export function seriesData(ind: Indicator): TrendSeries {
   const cum: (number | null)[] = [];
   const plan: number[] = [];
   const yoy: (number | null)[] = [];
+  const lastCum: number[] = [];
   let accTY = 0;
   let accLY = 0;
   for (let i = 0; i < 12; i += 1) {
@@ -157,10 +161,11 @@ export function seriesData(ind: Indicator): TrendSeries {
       cum.push(null);
       yoy.push(null);
     }
+    lastCum.push(ind.kind === 'rate' ? round(accLY / (i + 1), ind.precision) : round(accLY, ind.precision));
     const planSum = s.plan.slice(0, i + 1).reduce((a, b) => a + b, 0);
     plan.push(ind.kind === 'rate' ? ind.target : round(planSum, ind.precision));
   }
-  return { labels, lastYear, cum, plan, yoy, unit: ind.unit, kind: ind.kind, period: ind.cycle };
+  return { labels, lastYear, cum, plan, yoy, lastCum, unit: ind.unit, kind: ind.kind, period: ind.cycle };
 }
 
 export function withDerive(ind: Indicator): IndicatorRow {

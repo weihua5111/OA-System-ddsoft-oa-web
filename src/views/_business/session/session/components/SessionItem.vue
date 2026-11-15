@@ -144,7 +144,7 @@ function handleKickOut() {
   padding: 16px;
   background: var(--hover-bg-color);
   border-radius: 12px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.3s ease,
     opacity 0.3s ease,
@@ -170,13 +170,13 @@ function handleKickOut() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-radius: 12px;
   flex-shrink: 0;
 
   i {
     font-size: 24px;
-    color: #1890ff;
+    color: rgb(var(--primary-color));
   }
 }
 
@@ -204,11 +204,11 @@ function handleKickOut() {
     align-items: center;
     gap: 6px;
     font-size: 13px;
-    color: #666;
+    color: var(--text-2);
     margin-bottom: 4px;
 
     i {
-      color: #999;
+      color: var(--text-3);
       width: 16px;
     }
   }

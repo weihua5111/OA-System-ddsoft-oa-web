@@ -645,12 +645,12 @@ const hasPartyBContact = computed(() => {
 
 .contract-no-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .contract-no-value {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   font-family: 'Monaco', 'Menlo', monospace;
 }
 
@@ -671,7 +671,7 @@ const hasPartyBContact = computed(() => {
   margin: 0 0 12px 0;
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.4;
 }
 
@@ -733,7 +733,7 @@ const hasPartyBContact = computed(() => {
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -760,7 +760,7 @@ const hasPartyBContact = computed(() => {
   gap: 4px 16px;
   margin-left: 8px;
   padding-left: 16px;
-  border-left: 1px solid #eee;
+  border-left: 1px solid var(--line-color);
 }
 
 .date-pair {
@@ -769,11 +769,11 @@ const hasPartyBContact = computed(() => {
 }
 
 .date-pair-label {
-  color: #666;
+  color: var(--text-2);
 }
 
 .date-pair-value {
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -801,12 +801,12 @@ const hasPartyBContact = computed(() => {
 .principal-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .principal-dept {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 成员区域 */
@@ -835,7 +835,7 @@ const hasPartyBContact = computed(() => {
 
 .member-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-left: 8px;
 }
 
@@ -851,7 +851,7 @@ const hasPartyBContact = computed(() => {
 
 .user-popover .user-role {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 参与方区域 */
@@ -870,17 +870,17 @@ const hasPartyBContact = computed(() => {
 .party-label {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .party-content {
   padding-left: 12px;
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .party-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
@@ -889,7 +889,7 @@ const hasPartyBContact = computed(() => {
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .party-contact span {
@@ -901,7 +901,7 @@ const hasPartyBContact = computed(() => {
 /* 内容区域 */
 .content-text {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.8;
   max-height: 200px;
   overflow-y: auto;
@@ -917,13 +917,13 @@ const hasPartyBContact = computed(() => {
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .section-content {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.8;
   white-space: pre-wrap;
 }
@@ -942,7 +942,7 @@ const hasPartyBContact = computed(() => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -952,7 +952,7 @@ const hasPartyBContact = computed(() => {
 
 .relation-empty {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   font-style: italic;
 }
 
@@ -961,8 +961,8 @@ const hasPartyBContact = computed(() => {
   align-items: center;
   gap: 4px;
   padding: 4px 12px;
-  background: #e6f7ff;
-  color: #0088fe;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   border-radius: 4px;
   font-size: 13px;
   cursor: pointer;
@@ -977,7 +977,7 @@ const hasPartyBContact = computed(() => {
 }
 
 .relation-link:hover {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 

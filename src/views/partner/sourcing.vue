@@ -8,7 +8,7 @@
 import { computed, h, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, NPopconfirm, NTag } from 'naive-ui';
-import type { Rfq, RfqStatus } from './demo/sourcing';
+import type { Rfq, RfqStatus, RfqStrategy } from './demo/sourcing';
 import {
   awardRfq,
   categoryLabel,
@@ -38,7 +38,10 @@ const metrics = computed(() => sourcingMetrics());
 
 const statusOptions = (Object.keys(rfqStatusLabel) as RfqStatus[]).map(s => ({ label: rfqStatusLabel[s], value: s }));
 const categoryOptions = Object.keys(categoryLabel).map(c => ({ label: categoryLabel[c], value: c }));
-const strategyOptions = Object.keys(rfqStrategyLabel).map(s => ({ label: rfqStrategyLabel[s], value: s }));
+const strategyOptions = Object.keys(rfqStrategyLabel).map(s => ({
+  label: rfqStrategyLabel[s as RfqStrategy],
+  value: s
+}));
 
 const filtered = computed(() =>
   sdb.rfqs.filter(

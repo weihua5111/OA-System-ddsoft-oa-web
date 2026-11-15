@@ -264,7 +264,7 @@ const handleSubmit = async () => {
 <style scoped>
 .user-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
 }

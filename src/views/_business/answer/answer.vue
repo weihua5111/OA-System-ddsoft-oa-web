@@ -196,18 +196,18 @@ function formatDate(date?: string) {
 .page-title {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
 .answer-count {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .filter-bar {
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .answer-list {
@@ -257,12 +257,12 @@ function formatDate(date?: string) {
 .username {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .question-info {
@@ -276,14 +276,14 @@ function formatDate(date?: string) {
 
 .question-label {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
 .question-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -293,7 +293,7 @@ function formatDate(date?: string) {
 
 .answer-text {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
@@ -301,7 +301,7 @@ function formatDate(date?: string) {
   display: flex;
   gap: 20px;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stat-item {

@@ -557,7 +557,7 @@ watch(
 
 .source-tab.active {
   color: var(--n-primary-color);
-  background: #fff;
+  background: var(--surface-bg-color);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   font-weight: 500;
 }

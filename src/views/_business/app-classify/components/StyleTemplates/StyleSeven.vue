@@ -249,7 +249,7 @@ onMounted(() => {
 
 .nav-item.active .nav-dot {
   opacity: 1;
-  background: var(--n-primary-color, #3186fb);
+  background: rgb(var(--primary-color));
 }
 
 .right-content {
@@ -298,7 +298,7 @@ onMounted(() => {
 .app-name {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -307,7 +307,7 @@ onMounted(() => {
 
 .app-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

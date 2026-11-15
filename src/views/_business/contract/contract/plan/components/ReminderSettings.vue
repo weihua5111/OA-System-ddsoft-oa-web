@@ -337,7 +337,7 @@ function handleReset() {
 .switch-label {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .setting-section {
@@ -351,7 +351,7 @@ function handleReset() {
   margin-bottom: 12px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .setting-item {
@@ -362,12 +362,12 @@ function handleReset() {
 
 .item-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .item-suffix {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .action-bar {

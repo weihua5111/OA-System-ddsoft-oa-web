@@ -186,6 +186,15 @@ export type PermAction =
 /** 数据权限范围：本人 / 本部门 / 全部 */
 export type DataScope = 'SELF' | 'DEPT' | 'ALL';
 
+/** 服务端权限作用域（GET /oa/task/perm/scope，TaskPermScopeVO 对齐） */
+export interface TaskPermScope {
+  userId: string;
+  role: Role;
+  dataScope: 'self' | 'dept' | 'deptAndChild' | 'custom' | 'all';
+  visibleFields: string[];
+  commentScope: 'self' | 'all';
+}
+
 /** 角色权限配置（单一事实源，详见 usePerms composable） */
 export interface RolePerm {
   /** 功能权限：允许执行的动作集合 */
@@ -285,6 +294,10 @@ export interface Task {
   goalIds?: string[];
   /** 相关项目 ID（多选，区别于 projectId 主归属）20261022-chenweihua */
   projectIds?: string[];
+  /** 自定义字段值（P2-01，key=fieldKey） */
+  customFields?: Record<string, unknown>;
+  /** 所属任务集（P2-06） */
+  setId?: string;
   /** 任务附件（独立表 collab_task_attachment）20261022-chenweihua */
   attachments?: TaskAttachment[];
   projectId?: string;
@@ -340,6 +353,10 @@ export interface TaskQuery {
   dateRange?: [string, string] | null;
   page?: number;
   pageSize?: number;
+  /** 排序字段（服务端白名单：createTime/dueDate/planEnd/priority/progress/status） */
+  orderBy?: string;
+  /** 排序方向 */
+  orderDir?: 'asc' | 'desc';
 }
 
 /** 任务创建/更新入参 */
@@ -685,4 +702,113 @@ export interface ProgressLog {
   userId: string;
   userName: string;
   createTime: string;
+}
+
+/* ================= M3 企业级深度（P2） ================= */
+
+/** 自定义字段定义（P2-01） */
+export interface TaskFieldDef {
+  id?: string;
+  projectId?: string;
+  fieldKey: string;
+  fieldName: string;
+  fieldType: 'text' | 'number' | 'date' | 'select' | 'member';
+  required?: number;
+  options?: string;
+  sortOrder?: number;
+  enabled?: number;
+}
+
+/** 状态工作流配置（P2-02） */
+export interface TaskStatusConfig {
+  id?: string;
+  projectId?: string;
+  statusCode: number;
+  statusName: string;
+  sortOrder?: number;
+  transitions?: string;
+  enabled?: number;
+}
+
+/** 标签字典（P2-05） */
+export interface TaskTag {
+  id?: string;
+  name: string;
+  color?: string;
+  useCount?: number;
+}
+
+/** 任务集（P2-06） */
+export interface TaskSet {
+  id?: string;
+  projectId: string;
+  name: string;
+  sortOrder?: number;
+}
+
+/** 保存的筛选视图（P3-08） */
+export interface TaskSavedView {
+  id?: string;
+  name: string;
+  query: string;
+}
+
+/** 任务模板（P2-03） */
+export interface TaskTemplate {
+  id?: string;
+  name: string;
+  description?: string;
+  projectId?: string;
+  createTime?: string;
+}
+
+/** 自动化规则（P2-12） */
+export interface TaskAutomation {
+  id?: string;
+  name: string;
+  projectId?: string;
+  triggerType: 'status_change' | 'created' | 'due' | 'field_change';
+  triggerConfig?: string;
+  actionType: 'notify' | 'set_field' | 'assign' | 'create_subtask';
+  actionConfig?: string;
+  enabled?: number;
+}
+
+/** 收集表单（P2-15） */
+export interface TaskForm {
+  id?: string;
+  name: string;
+  token?: string;
+  projectId?: string;
+  fieldMapping?: string;
+  enabled?: number;
+}
+
+/** 看板列定义（M4 共享 TaskBoard） */
+export interface BoardColumn {
+  key: string;
+  title: string;
+  color?: string;
+  statuses: TaskStatus[];
+}
+
+/** 计划基线（P2-07） */
+export interface TaskBaseline {
+  id: string;
+  name: string;
+  projectId?: string;
+  version: number;
+  isCurrent: number;
+  createTime?: string;
+}
+
+/** 基线快照明细项（P2-07） */
+export interface TaskBaselineItem {
+  taskId: string;
+  taskNo?: string;
+  title?: string;
+  planStart?: string;
+  planEnd?: string;
+  progress?: number;
+  status?: number;
 }

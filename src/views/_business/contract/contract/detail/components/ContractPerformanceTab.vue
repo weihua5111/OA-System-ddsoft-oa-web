@@ -979,7 +979,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 }
 
 .stat-value--primary {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-value--danger {
@@ -988,7 +988,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
 .stat-suffix {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .stat-card--total {
@@ -1003,7 +1003,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
 .stat-card--progress {
   background: linear-gradient(135deg, #e8f4fd 0%, #d0e8fc 100%);
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .stat-card--overdue {
@@ -1028,7 +1028,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
 .gantt-header {
   display: flex;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
   padding-bottom: 8px;
   margin-bottom: 8px;
 }
@@ -1043,13 +1043,13 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
   display: flex;
   align-items: center;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   padding-right: 12px;
 }
 
 .gantt-label--header {
   font-weight: 600;
-  color: #666;
+  color: var(--text-2);
 }
 
 .gantt-timeline {
@@ -1066,7 +1066,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 .timeline-month {
   position: absolute;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   transform: translateX(-50%);
 }
 
@@ -1151,7 +1151,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
   gap: 24px;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #e8e8e8;
+  border-top: 1px solid var(--line-color);
 }
 
 .legend-item {
@@ -1159,7 +1159,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .legend-color {
@@ -1206,14 +1206,14 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
 .record-content {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .record-footer {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .record-operator {
@@ -1238,18 +1238,18 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 .eval-score__value {
   font-size: 36px;
   font-weight: 700;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .eval-score__max {
   font-size: 18px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .eval-label {
   text-align: center;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -1273,11 +1273,11 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 }
 
 .dimension-name {
-  color: #333;
+  color: var(--text-1);
 }
 
 .dimension-score {
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -1287,7 +1287,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .eval-history {
@@ -1318,7 +1318,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
 .warranty-status {
   padding: 16px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
 }
 
@@ -1330,12 +1330,12 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 .warranty-days__value {
   font-size: 48px;
   font-weight: 700;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .warranty-days__label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-left: 8px;
 }
 
@@ -1370,7 +1370,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
 .kpi-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -1387,13 +1387,13 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 
 .kpi-separator {
   font-size: 16px;
-  color: #999;
+  color: var(--text-3);
   margin: 0 4px;
 }
 
 .kpi-target {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* Deep styles */

@@ -207,12 +207,12 @@ onMounted(() => {
 .stat-value {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .progress-text {
@@ -238,7 +238,7 @@ onMounted(() => {
   gap: 12px;
   padding: 12px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -251,7 +251,7 @@ onMounted(() => {
 }
 
 .todo-item:hover {
-  border-color: #0088fe;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 2px 8px rgba(0, 136, 254, 0.1);
 }
 
@@ -271,14 +271,14 @@ onMounted(() => {
 
 .todo-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 6px;
   line-height: 1.4;
 }
 
 .completed-title {
   text-decoration: line-through;
-  color: #999;
+  color: var(--text-3);
 }
 
 .todo-meta {
@@ -292,17 +292,17 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .completed-list {
   padding-top: 12px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--line-color);
 }
 
 .completed-header {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 

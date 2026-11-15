@@ -2096,7 +2096,7 @@ defineExpose({ getGraph, resetView, fitView });
   min-height: 0;
   width: 100%;
   height: 100%;
-  background: #f7f8fa;
+  background: var(--fill-2);
   overflow: hidden;
 }
 
@@ -2196,22 +2196,22 @@ defineExpose({ getGraph, resetView, fitView });
 .node-title {
   font-size: 13px;
   font-weight: 500;
-  fill: #1f2937;
+  fill: var(--text-1);
 }
 
 .node-subtitle {
   font-size: 11px;
-  fill: #94a3b8;
+  fill: var(--text-3);
 }
 
 .node-caption {
   font-size: 12px;
-  fill: #64748b;
+  fill: var(--text-3);
 }
 
 .node-tag {
   font-size: 10px;
-  fill: #94a3b8;
+  fill: var(--text-3);
 }
 
 /* 8 个连接点：平时只在 hover / 选中时出现，拉线期间全部显示 */
@@ -2254,7 +2254,7 @@ defineExpose({ getGraph, resetView, fitView });
 }
 
 .drag-label-bg {
-  fill: #1f2937;
+  fill: var(--text-1);
   opacity: 0.82;
 }
 
@@ -2273,7 +2273,7 @@ defineExpose({ getGraph, resetView, fitView });
 
 .edge-line {
   fill: none;
-  stroke: #94a3b8;
+  stroke: var(--text-3);
   stroke-width: 1.5;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -2409,7 +2409,7 @@ defineExpose({ getGraph, resetView, fitView });
   padding: 5px;
   border: 1px solid #dfe3e8;
   border-radius: 9px;
-  background: #ffffff;
+  background: var(--surface-bg-color);
   box-shadow: 0 2px 10px rgba(16, 24, 40, 0.07);
 }
 
@@ -2489,7 +2489,7 @@ defineExpose({ getGraph, resetView, fitView });
   padding: 6px;
   border: 1px solid #dfe3e8;
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--surface-bg-color);
   box-shadow: 0 4px 14px rgba(16, 24, 40, 0.1);
 }
 
@@ -2516,7 +2516,7 @@ defineExpose({ getGraph, resetView, fitView });
   padding: 5px;
   border: 1px solid #dfe3e8;
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--surface-bg-color);
   box-shadow: 0 6px 20px rgba(16, 24, 40, 0.14);
 }
 
@@ -2552,7 +2552,7 @@ defineExpose({ getGraph, resetView, fitView });
 }
 
 .menu-hint {
-  color: #94a3b8;
+  color: var(--text-3);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -2563,7 +2563,7 @@ defineExpose({ getGraph, resetView, fitView });
   padding: 5px 10px;
   border: 1px solid #c9d8f2;
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface-bg-color);
   color: #2f6fdd;
   font-size: 12px;
   white-space: nowrap;
@@ -2582,7 +2582,7 @@ defineExpose({ getGraph, resetView, fitView });
   padding: 3px;
   border: 1px solid #dfe3e8;
   border-radius: 7px;
-  background: #ffffff;
+  background: var(--surface-bg-color);
   box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
 }
 
@@ -2621,8 +2621,8 @@ defineExpose({ getGraph, resetView, fitView });
   padding: 0 10px;
   border: 1px solid #2f6fdd;
   border-radius: 6px;
-  background: #ffffff;
-  color: #1f2937;
+  background: var(--surface-bg-color);
+  color: var(--text-1);
   font-size: 13px;
   outline: none;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
@@ -2651,7 +2651,7 @@ defineExpose({ getGraph, resetView, fitView });
   border: 1px solid #dfe3e8;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.92);
-  color: #94a3b8;
+  color: var(--text-3);
   font-size: 11px;
   letter-spacing: 0.2px;
   line-height: 1.6;
@@ -2660,7 +2660,7 @@ defineExpose({ getGraph, resetView, fitView });
 }
 
 .hint-status {
-  color: #64748b;
+  color: var(--text-3);
 }
 
 /* 手调提示用强调色，免得被下方一长串快捷键提示淹掉 */

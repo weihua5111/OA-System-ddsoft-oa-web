@@ -3,27 +3,23 @@
 import { computed, h, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type DataTableColumns, NButton, NPopconfirm, NSpace } from 'naive-ui';
-import ExcelJS from 'exceljs';
 import {
   type Grade,
   type Partner,
-  type PartnerRole,
   type PartnerStatus,
   type RoleType,
-  addPartner,
   db,
-  getPartner,
-  pushToast,
   removePartners,
   removeView,
   saveView,
   savedViews,
-  setPartnerStatus,
-  updatePartner
+  setPartnerStatus
 } from './demo/store';
+import { exportPartnersXlsx, importPartnersFile } from './demo/partner-io';
 import { gradeLabel, roleLabel, statusLabel } from './demo/theme';
 import PvBadge from './components/PvBadge.vue';
 import PvPage from './components/PvPage.vue';
+import PvPartnerFormModal from './components/PvPartnerFormModal.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 
 // 20261114-chenweihua：文件名 list.vue 是单词，ESLint 要求组件名多词；按「模块 + 页面」口径显式声明。
@@ -36,7 +32,6 @@ const roleFilter = ref<string | null>((route.query.role as string) || null);
 const statusFilter = ref<string | null>(null);
 const gradeFilter = ref<string | null>(null);
 const checked = ref<string[]>([]);
-const drawerId = ref<string | null>(null);
 const modalShow = ref(false);
 const editing = ref<Partner | null>(null);
 const viewName = ref('');
@@ -99,90 +94,14 @@ watch([keyword, roleFilter, statusFilter, gradeFilter], () => {
   pagination.page = 1;
 });
 
-const drawerPartner = computed(() => (drawerId.value ? getPartner(drawerId.value) : undefined));
-const drawerContacts = computed(() => db.contacts.filter(c => c.partnerId === drawerId.value));
-const drawerQuals = computed(() => db.qualifications.filter(q => q.partnerId === drawerId.value));
-const drawerFollows = computed(() => db.follows.filter(f => f.partnerId === drawerId.value).slice(0, 4));
-
-const form = reactive({
-  name: '',
-  shortName: '',
-  creditCode: '',
-  legalPerson: '',
-  industry: '智能制造',
-  scale: '中型',
-  province: '',
-  city: '',
-  status: 'potential' as PartnerStatus,
-  ownerName: '当前用户',
-  deptName: '采购部',
-  annualAmount: 0,
-  roles: [] as RoleType[],
-  tagIds: [] as string[]
-});
+// 20261115-chenweihua：新建/编辑表单已抽到 PvPartnerFormModal，本页只负责「打开哪个对象」。
 function openCreate(): void {
   editing.value = null;
-  Object.assign(form, {
-    name: '',
-    shortName: '',
-    creditCode: '',
-    legalPerson: '',
-    industry: '智能制造',
-    scale: '中型',
-    province: '',
-    city: '',
-    status: 'potential' as PartnerStatus,
-    ownerName: '当前用户',
-    deptName: '采购部',
-    annualAmount: 0,
-    roles: ['supplier'] as RoleType[],
-    tagIds: []
-  });
   modalShow.value = true;
 }
 function openEdit(p: Partner): void {
   editing.value = p;
-  Object.assign(form, {
-    name: p.name,
-    shortName: p.shortName,
-    creditCode: p.creditCode,
-    legalPerson: p.legalPerson,
-    industry: p.industry,
-    scale: p.scale,
-    province: p.province,
-    city: p.city,
-    status: p.status,
-    ownerName: p.ownerName,
-    deptName: p.deptName,
-    annualAmount: p.annualAmount,
-    roles: p.roles.map(r => r.type),
-    tagIds: [...p.tagIds]
-  });
   modalShow.value = true;
-}
-function submitForm(): void {
-  if (!form.name.trim()) return;
-  const roles: PartnerRole[] = form.roles.map(t => ({
-    type: t,
-    grade: 'C' as const,
-    status: 'active' as const,
-    qualifiedDate: new Date().toISOString().slice(0, 10)
-  }));
-  if (editing.value) {
-    updatePartner(editing.value.id, {
-      ...form,
-      roles: editing.value.roles.map(r => ({ ...r, type: r.type })),
-      tagIds: [...form.tagIds]
-    });
-    const p = getPartner(editing.value.id);
-    if (p) {
-      p.roles = roles.length ? roles : p.roles;
-      p.tagIds = [...form.tagIds];
-    }
-  } else {
-    addPartner({ ...form, roles, tagIds: [...form.tagIds] });
-  }
-  modalShow.value = false;
 }
 function bulkDelete(): void {
   removePartners([...checked.value]);
@@ -210,99 +129,19 @@ function doSaveView(): void {
 }
 
 const fileInput = ref<HTMLInputElement | null>(null);
+/** 20261115-chenweihua：导出实现已抽到 demo/partner-io.ts，本页只负责触发 */
 async function exportXlsx(): Promise<void> {
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet('伙伴主数据');
-  ws.columns = [
-    { header: '伙伴编号', key: 'partnerNo', width: 14 },
-    { header: '企业名称', key: 'name', width: 30 },
-    { header: '简称', key: 'shortName', width: 12 },
-    { header: '统一社会信用代码', key: 'creditCode', width: 24 },
-    { header: '法人', key: 'legalPerson', width: 10 },
-    { header: '行业', key: 'industry', width: 12 },
-    { header: '规模', key: 'scale', width: 8 },
-    { header: '省份', key: 'province', width: 8 },
-    { header: '城市', key: 'city', width: 8 },
-    { header: '状态', key: 'status', width: 10 },
-    { header: '负责人', key: 'ownerName', width: 10 },
-    { header: '年度合作额(万)', key: 'annualAmount', width: 14 },
-    { header: '风险分', key: 'riskScore', width: 8 }
-  ];
-  filtered.value.forEach(p => ws.addRow({ ...p, status: statusLabel[p.status] ?? p.status }));
-  const buf = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = '伙伴主数据.xlsx';
-  a.click();
-  URL.revokeObjectURL(url);
-  pushToast('success', `已导出 ${filtered.value.length} 条伙伴`);
+  await exportPartnersXlsx(filtered.value);
 }
 function triggerImport(): void {
   fileInput.value?.click();
 }
+/** 20261115-chenweihua：解析与查重已抽到 demo/partner-io.ts，本页只负责取文件与清空 input */
 async function onImportFile(e: Event): Promise<void> {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
-  let grid: string[][] = [];
-  if (file.name.toLowerCase().endsWith('.csv')) {
-    grid = (await file.text())
-      .trim()
-      .split(/\r?\n/)
-      .map(l => l.split(',').map(c => c.trim()));
-  } else {
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(await file.arrayBuffer());
-    const ws = wb.worksheets[0];
-    if (!ws) {
-      pushToast('error', '未找到工作表');
-      input.value = '';
-      return;
-    }
-    ws.eachRow(row => {
-      const arr: string[] = [];
-      row.eachCell({ includeEmpty: true }, (c, i) => {
-        arr[i - 1] = String(c.value ?? '').trim();
-      });
-      grid.push(arr);
-    });
-  }
-  const header = grid[0] ?? [];
-  // 表头匹配用 title 命名：h 已被 vue 的 h() 占用，同名会触发 no-shadow。
-  const col = (names: string[]) => header.findIndex(title => names.some(n => String(title ?? '').includes(n)));
-  const cName = col(['企业名称', '名称']);
-  const cCode = col(['信用代码']);
-  const cLegal = col(['法人']);
-  const cInd = col(['行业']);
-  const cProv = col(['省份']);
-  const cCity = col(['城市']);
-  const cell = (r: string[], c: number) => (c >= 0 ? (r[c] ?? '') : '');
-  const seen = new Set<string>();
-  let added = 0;
-  let skipped = 0;
-  grid.slice(1).forEach(r => {
-    const name = cell(r, cName);
-    if (!name) return;
-    const code = cell(r, cCode);
-    const key = code || name;
-    if (seen.has(key) || db.partners.some(p => (code && p.creditCode === code) || p.name === name)) {
-      skipped += 1;
-      return;
-    }
-    seen.add(key);
-    addPartner({
-      name,
-      creditCode: code,
-      legalPerson: cell(r, cLegal),
-      industry: cell(r, cInd) || '其它',
-      province: cell(r, cProv),
-      city: cell(r, cCity)
-    });
-    added += 1;
-  });
-  pushToast('success', `导入完成：新增 ${added}，跳过重复 ${skipped}`);
+  await importPartnersFile(file);
   input.value = '';
 }
 
@@ -414,21 +253,6 @@ function avatarColor(id: string): string {
   const colors = ['#1F7A6D', '#2F6BFF', '#E0A030', '#B8418F', '#2FA36B', '#5E8B86'];
   return colors[id.charCodeAt(id.length - 1) % colors.length];
 }
-const tagOptions = computed(() => db.tags.map(t => ({ label: t.name, value: t.id })));
-
-/*
-  20261114-chenweihua：两个弹框的尺寸保持内联（naive-ui 弹框 teleport 到 body，scoped 类够不到），
-  但从模板里的静态 style 字面量改成脚本常量再绑定，避开 vue/no-static-inline-styles。
-*/
-const drawerModalStyle = {
-  width: '100vw',
-  height: '100dvh',
-  maxWidth: '100vw',
-  borderRadius: 0,
-  display: 'flex',
-  flexDirection: 'column'
-};
-const editModalStyle = { width: '1080px' };
 </script>
 
 <template>
@@ -521,207 +345,21 @@ const editModalStyle = { width: '1080px' };
     </div>
 
     <!--
-      20261113-chenweihua：伙伴速览由右抽屉改为全屏弹框，与 PvEntity 详情弹框同一套规范。
-      尺寸只用内联 style：naive-ui 弹框会 teleport 到 body，scoped 样式够不到它。
-      卡片改成纵向 flex，正文 flex:1 + min-height:0 + overflow:auto，
-      头部标题固定、正文自己滚；弹框自带滚动层，故去掉原来的 :native-scrollbar="false"。
-      preset=card 会把插槽原样转发给卡片，状态徽标仍留在 #header-extra 不挪位；
-      关闭动效期间行数据已置空，标题用 ?? 兜底、正文用 v-if 兜住。
-      20261114-chenweihua：宽度等尺寸改为 :style 动态绑定，避开 vue/no-static-inline-styles（teleport 到 body，scoped 类够不到）。
+      20261115-chenweihua：伙伴速览弹框原本在这里，但它的开关 drawerId 从未被赋过非空值（表格「查看」直接进 360 档案页），
+      属于不可达的死代码，已连同 .dw-* 样式一起删除；新建/编辑表单抽到 PvPartnerFormModal。
     -->
-    <NModal
-      :show="!!drawerId"
-      preset="card"
-      :title="drawerPartner?.name ?? '伙伴速览'"
-      closable
-      :style="drawerModalStyle"
-      content-style="flex: 1; min-height: 0; overflow: auto"
-      @update:show="
-        (v: boolean) => {
-          if (!v) drawerId = null;
-        }
-      "
-    >
-      <template #header-extra>
-        <PvBadge v-if="drawerPartner" kind="status" :value="drawerPartner.status" />
-      </template>
-      <div v-if="drawerPartner" class="dw">
-        <div class="dw-hero">
-          <div class="dw-avatar" :style="{ background: avatarColor(drawerPartner.id) }">
-            {{ drawerPartner.shortName.slice(0, 1) }}
-          </div>
-          <div>
-            <div class="dw-no">{{ drawerPartner.partnerNo }} · {{ drawerPartner.creditCode }}</div>
-            <div class="dw-roles">
-              <PvBadge v-for="r in drawerPartner.roles" :key="r.type" kind="role" :value="r.type" />
-            </div>
-          </div>
-          <NButton
-            class="dw-full"
-            type="primary"
-            size="small"
-            @click="router.push(`/partner/detail/${drawerPartner.id}`)"
-          >
-            完整 360 档案
-          </NButton>
-        </div>
-        <NDescriptions :column="2" size="small" bordered label-placement="left">
-          <NDescriptionsItem label="法人">{{ drawerPartner.legalPerson }}</NDescriptionsItem>
-          <NDescriptionsItem label="注册资本">{{ drawerPartner.registerCapital }} 万</NDescriptionsItem>
-          <NDescriptionsItem label="行业">{{ drawerPartner.industry }}</NDescriptionsItem>
-          <NDescriptionsItem label="规模">{{ drawerPartner.scale }}</NDescriptionsItem>
-          <NDescriptionsItem label="地区">{{ drawerPartner.province }} {{ drawerPartner.city }}</NDescriptionsItem>
-          <NDescriptionsItem label="负责人">
-            {{ drawerPartner.ownerName }} · {{ drawerPartner.deptName }}
-          </NDescriptionsItem>
-          <NDescriptionsItem label="年度合作额">{{ drawerPartner.annualAmount.toLocaleString() }} 万</NDescriptionsItem>
-          <NDescriptionsItem label="风险分">{{ drawerPartner.riskScore }}</NDescriptionsItem>
-        </NDescriptions>
-        <h4>联系人（{{ drawerContacts.length }}）</h4>
-        <div class="dw-list">
-          <div v-for="c in drawerContacts" :key="c.id" class="dw-row">
-            <strong>{{ c.name }}</strong>
-            <span>{{ c.title }} · {{ c.phone }}</span>
-          </div>
-        </div>
-        <h4>资质证照（{{ drawerQuals.length }}）</h4>
-        <div class="dw-list">
-          <div v-for="q in drawerQuals" :key="q.id" class="dw-row">
-            <strong>{{ q.qualName }}</strong>
-            <PvBadge kind="qual" :value="q.status" />
-          </div>
-        </div>
-        <h4>最近跟进</h4>
-        <div class="dw-list">
-          <div v-for="f in drawerFollows" :key="f.id" class="dw-row">
-            <strong>{{ f.followType }}</strong>
-            <span>{{ f.content }}</span>
-          </div>
-        </div>
-      </div>
-    </NModal>
-
-    <NModal
-      :show="modalShow"
-      preset="card"
-      :title="editing ? '编辑伙伴' : '新建伙伴'"
-      :style="editModalStyle"
-      :mask-closable="false"
-      @update:show="(v: unknown) => (modalShow = v as boolean)"
-    >
-      <NForm label-placement="left" label-width="90" size="small">
-        <NGrid :cols="3" :x-gap="14">
-          <NGi>
-            <NFormItem label="企业名称">
-              <NInput :value="form.name" placeholder="全称" @update:value="(v: unknown) => (form.name = v as string)" />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="简称">
-              <NInput :value="form.shortName" @update:value="(v: unknown) => (form.shortName = v as string)" />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="信用代码">
-              <NInput :value="form.creditCode" @update:value="(v: unknown) => (form.creditCode = v as string)" />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="法人">
-              <NInput :value="form.legalPerson" @update:value="(v: unknown) => (form.legalPerson = v as string)" />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="行业">
-              <NInput :value="form.industry" @update:value="(v: unknown) => (form.industry = v as string)" />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="规模">
-              <NSelect
-                :value="form.scale"
-                :options="['大型', '中型', '小型', '微型'].map(s => ({ label: s, value: s }))"
-                @update:value="(v: unknown) => (form.scale = v as string)"
-              />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="省份">
-              <NInput :value="form.province" @update:value="(v: unknown) => (form.province = v as string)" />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="城市">
-              <NInput :value="form.city" @update:value="(v: unknown) => (form.city = v as string)" />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="角色">
-              <NSelect
-                :value="form.roles"
-                multiple
-                :options="roleOptions"
-                @update:value="(v: unknown) => (form.roles = v as RoleType[])"
-              />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="状态">
-              <NSelect
-                :value="form.status"
-                :options="statusOptions"
-                @update:value="(v: unknown) => (form.status = v as PartnerStatus)"
-              />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="负责人">
-              <NInput :value="form.ownerName" @update:value="(v: unknown) => (form.ownerName = v as string)" />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="年度额(万)">
-              <NInputNumber
-                :value="form.annualAmount"
-                :min="0"
-                class="amount-input"
-                @update:value="(v: unknown) => (form.annualAmount = v as number)"
-              />
-            </NFormItem>
-          </NGi>
-          <NGi :span="3">
-            <NFormItem label="标签">
-              <NSelect
-                :value="form.tagIds"
-                multiple
-                :options="tagOptions"
-                @update:value="(v: unknown) => (form.tagIds = v as string[])"
-              />
-            </NFormItem>
-          </NGi>
-        </NGrid>
-      </NForm>
-      <template #footer>
-        <NSpace justify="end">
-          <NButton @click="modalShow = false">取消</NButton>
-          <NButton type="primary" @click="submitForm">保存</NButton>
-        </NSpace>
-      </template>
-    </NModal>
+    <PvPartnerFormModal :show="modalShow" :partner="editing" @update:show="(v: boolean) => (modalShow = v)" />
   </PvPage>
 </template>
 
 <style scoped>
-/* 20261114-chenweihua：命名视图输入框宽度、文件选择框隐藏、金额输入框铺满，
+/* 20261114-chenweihua：命名视图输入框宽度、文件选择框隐藏，
    原来写在模板的静态 style 上（vue/no-static-inline-styles 会报），提到类里。 */
 .view-name-input {
   width: 130px;
 }
 .file-input {
   display: none;
-}
-.amount-input {
-  width: 100%;
 }
 .bulk-bar {
   display: flex;
@@ -818,65 +456,5 @@ const editModalStyle = { width: '1080px' };
   font-weight: 600;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-}
-.dw {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.dw-hero {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.dw-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--pv-radius);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-size: 20px;
-  font-weight: 600;
-}
-.dw-no {
-  font-size: 12px;
-  color: var(--pv-faint);
-  margin-bottom: 6px;
-}
-.dw-roles {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.dw-full {
-  margin-left: auto;
-}
-.dw h4 {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--pv-primary);
-  font-weight: 600;
-}
-.dw-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.dw-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  background: var(--pv-fill);
-  border-radius: var(--pv-radius);
-  padding: 8px 12px;
-  font-size: 13px;
-}
-.dw-row strong {
-  color: var(--pv-text);
-}
-.dw-row span {
-  color: var(--pv-muted);
 }
 </style>

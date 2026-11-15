@@ -820,7 +820,7 @@ async function saveConfig() {
 .item-label {
   display: inline-block;
   width: 140px;
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
   line-height: 32px;
   text-align: right;
@@ -835,7 +835,7 @@ async function saveConfig() {
 }
 
 .item-tip {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   margin-left: 10px;
 }

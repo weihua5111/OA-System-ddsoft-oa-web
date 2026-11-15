@@ -285,7 +285,7 @@ onMounted(() => {
 
 .meta-text {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .entry-body {
@@ -303,7 +303,7 @@ onMounted(() => {
   font-weight: 600;
   margin: 24px 0 12px 0;
   color: #1a1a2e;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
   padding-bottom: 8px;
 }
 
@@ -332,7 +332,7 @@ onMounted(() => {
   padding: 12px 16px;
   margin: 16px 0;
   border-radius: 4px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .sidebar-card {
@@ -350,7 +350,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .info-item:last-child {
@@ -360,7 +360,7 @@ onMounted(() => {
 
 .info-label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .info-value {

@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 12px;
   text-align: center;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
 }
 
 .native-pdf__tip {

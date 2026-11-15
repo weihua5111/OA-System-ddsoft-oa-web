@@ -195,7 +195,7 @@ onMounted(load);
 }
 .rsv-exe__no {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
   margin-right: auto;
 }
@@ -209,7 +209,7 @@ onMounted(load);
 }
 .rsv-exe__mode {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .rsv-exe__files {
@@ -220,7 +220,7 @@ onMounted(load);
 }
 .rsv-exe__files span {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: 4px;
   padding: 2px 8px;

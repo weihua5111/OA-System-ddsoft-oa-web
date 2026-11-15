@@ -285,7 +285,7 @@ function formatTime(time?: string): string {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
   border-radius: 6px;
   margin-bottom: 12px;
 }
@@ -415,7 +415,7 @@ function formatTime(time?: string): string {
   color: var(--n-text-color-2);
   line-height: 1.6;
   padding: 12px;
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
   border-radius: 6px;
   margin-bottom: 8px;
   white-space: pre-wrap;

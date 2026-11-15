@@ -71,9 +71,9 @@ const bannerClass = computed(() => ({
 }
 
 .im-offline-banner.is-offline {
-  background: #f5f5f5;
-  color: #8c8c8c;
-  border-bottom-color: #e8e8e8;
+  background: var(--hover-bg-color);
+  color: var(--text-3);
+  border-bottom-color: var(--line-color);
 }
 
 .im-offline-banner.is-reconnecting {

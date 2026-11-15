@@ -151,7 +151,7 @@ onUnmounted(() => window.clearTimeout(resetTimer));
 }
 .rsv-av__gate label {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
 }
 .rsv-av__gate input {
   width: 120px;

@@ -350,7 +350,7 @@ const handlePageChange = () => {
 
     .stat-label {
       font-size: 12px;
-      color: #909399;
+      color: var(--text-3);
       margin-bottom: 4px;
     }
 

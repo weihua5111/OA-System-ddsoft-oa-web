@@ -117,7 +117,7 @@ watch(selectedIds, value => emit('change', value.length));
   gap: 6px;
   min-height: 120px;
   padding: 8px;
-  border: 1px dashed var(--n-border-color, #e5e7eb);
+  border: 1px dashed var(--line-color);
   border-radius: 4px;
 }
 

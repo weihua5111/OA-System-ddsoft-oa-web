@@ -26,6 +26,12 @@ export interface AvueConfigRecord {
   updateBy: string;
   /** 更新时间 */
   updateTime: string;
+  /**
+   * 乐观锁版本号（每次保存成功 +1）
+   * <p>20261114-chenweihua：配置器是整份覆盖式保存，保存时必须把读取到的版本号原样回传，
+   * 后端据此判定并发冲突，避免两个人同时编辑时后写者静默覆盖前者。
+   */
+  version?: number;
 }
 
 /** 后端 TableDataInfo 响应结构 */
@@ -82,9 +88,13 @@ export function fetchCreateAvueConfig(data: Partial<AvueConfigRecord>) {
   });
 }
 
-/** 修改 Avue 配置 */
+/**
+ * 修改 Avue 配置
+ * <p>20261114-chenweihua：data 带 version 时后端按版本号做乐观锁，冲突返回 409；
+ * 返回值为更新后的版本号，调用方存下来供下次保存使用，省掉一次详情回查。
+ */
 export function fetchUpdateAvueConfig(data: Partial<AvueConfigRecord>) {
-  return request<boolean>({
+  return request<number>({
     url: '/avue/config',
     method: 'put',
     data

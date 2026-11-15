@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // 20261114-chenweihua：周期性复审面板（复审计划 + 完成复审）。
-// 依赖：demo/governance（gdb.reviews / completeReview）、demo/store（伙伴主档与 pushToast）。
+// 依赖：demo/governance（gdb.reviews / completeReview）、demo/store（伙伴主档与 pushToast）、demo/finance（X4 财务健康度）。
 // 被依赖：compliance.vue。约束：逾期项置顶标红；结论必须落库后由数据层滚动下次复审日期，页面不自行推算。
 import { computed, h, reactive, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
-import { NButton } from 'naive-ui';
+import { NButton, NTag } from 'naive-ui';
 import type { ReviewPlan } from '../demo/governance';
 import { completeReview, gdb, reviewStatusLabel, reviewTypeLabel } from '../demo/governance';
+import { type FinanceLevel, financeHealthOf, financeLevelLabel } from '../demo/finance';
 import { db, pushToast } from '../demo/store';
 
 const keyword = ref('');
@@ -33,6 +34,19 @@ function pName(id: string): string {
   return db.partners.find(p => p.id === id)?.shortName ?? '—';
 }
 
+/**
+ * 20261115-chenweihua：复审指标并入财务健康度（X4）——周期性复审要盯资产负债率与现金流，
+ * 低价供应商爆雷往往先在这两项上露头，所以复审列表直接给一列财务等级。
+ */
+function financeLevelOf(partnerId: string): FinanceLevel | null {
+  return financeHealthOf(partnerId)?.level ?? null;
+}
+const financeTagType: Record<FinanceLevel, 'success' | 'warning' | 'error'> = {
+  healthy: 'success',
+  warn: 'warning',
+  risk: 'error'
+};
+
 /** 逾期置顶，其次按下次复审日期升序 —— 越临近越需要先处理 */
 const rows = computed(() =>
   gdb.reviews
@@ -52,6 +66,9 @@ const typeOptions = Object.keys(reviewTypeLabel).map(k => ({ label: reviewTypeLa
 
 const target = ref<ReviewPlan | null>(null);
 const form = reactive({ result: 'pass', score: 0, notes: '' });
+
+/** 20261115-chenweihua：复审弹窗里的财务健康度实数，判定口径在 demo/finance */
+const targetFinance = computed(() => (target.value ? financeHealthOf(target.value.partnerId) : undefined));
 
 function setResult(v: string | number | null): void {
   form.result = v === null ? 'pass' : String(v);
@@ -94,6 +111,16 @@ const columns: DataTableColumns<ReviewPlan> = [
     render: r => h('span', { class: r.status === 'overdue' ? 'rv-overdue' : 'rv-date' }, r.nextReviewDate)
   },
   { title: '复核人', key: 'reviewer', width: 120 },
+  {
+    title: '财务健康度',
+    key: 'finance',
+    width: 110,
+    render: r => {
+      const level = financeLevelOf(r.partnerId);
+      if (!level) return h('span', { class: 'rv-date' }, '—');
+      return h(NTag, { size: 'small', type: financeTagType[level], bordered: false }, () => financeLevelLabel[level]);
+    }
+  },
   {
     title: '状态',
     key: 'status',
@@ -182,6 +209,24 @@ function resultLabel(result: string): string {
         <strong>{{ target ? pName(target.partnerId) : '' }}</strong>
         （{{ target ? reviewTypeLabel[target.reviewType] : '' }}）
       </p>
+      <!-- 20261115-chenweihua：复审前先给财务健康度实数（X4），复核人据此判断是否继续合作 -->
+      <div v-if="targetFinance" class="rv-finance">
+        <div class="rv-finance-head">
+          <span>财务健康度（X4）</span>
+          <NTag size="small" :type="financeTagType[targetFinance.level]" :bordered="false">
+            {{ financeLevelLabel[targetFinance.level] }}
+          </NTag>
+        </div>
+        <p class="rv-finance-line">
+          资产负债率 {{ (targetFinance.debtRatio * 100).toFixed(1) }}% · 经营现金流
+          {{ targetFinance.finance.operatingCashFlow }} 万元 · 净利润 {{ targetFinance.finance.netProfit }} 万元 ·
+          审计意见 {{ targetFinance.finance.auditOpinion }}
+        </p>
+        <p class="rv-finance-advice">{{ targetFinance.advice }}</p>
+        <ul v-if="targetFinance.issues.length" class="rv-finance-issues">
+          <li v-for="(t, i) in targetFinance.issues" :key="i">{{ t }}</li>
+        </ul>
+      </div>
       <NForm label-placement="left" label-width="80" size="small">
         <NFormItem label="复审结论">
           <NSelect :value="form.result" :options="resultOptions" @update:value="setResult" />
@@ -283,5 +328,41 @@ function resultLabel(result: string): string {
   margin: 0 0 12px;
   font-size: 13px;
   color: var(--pv-text-2);
+}
+/* 20261115-chenweihua：复审弹窗的财务健康度区块 */
+.rv-finance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: var(--pv-fill);
+  border-radius: var(--pv-radius);
+}
+.rv-finance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.rv-finance-line {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.rv-finance-advice {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.rv-finance-issues {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--pv-warning);
+  line-height: 1.7;
 }
 </style>

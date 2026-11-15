@@ -572,7 +572,7 @@ const goToLogin = () => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
@@ -580,7 +580,7 @@ const goToLogin = () => {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -596,8 +596,8 @@ const goToLogin = () => {
 
 .editor-toolbar {
   padding: 8px 12px;
-  background: #f9fafb;
-  border-bottom: 1px solid #f0f0f0;
+  background: var(--fill-2);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .editor-tips {
@@ -606,7 +606,7 @@ const goToLogin = () => {
   gap: 6px;
   margin-top: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .tags-section {
@@ -619,7 +619,7 @@ const goToLogin = () => {
   min-height: 40px;
   padding: 8px 12px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
 }
 
@@ -632,23 +632,23 @@ const goToLogin = () => {
 
 .recommended-title {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .reward-unit {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .privacy-text {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .upload-tips {
   margin-top: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .attachment-list {
@@ -660,7 +660,7 @@ const goToLogin = () => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 6px;
   margin-bottom: 8px;
 }
@@ -668,7 +668,7 @@ const goToLogin = () => {
 .file-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -676,7 +676,7 @@ const goToLogin = () => {
 
 .file-size {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .submit-section {
@@ -684,18 +684,18 @@ const goToLogin = () => {
   justify-content: flex-end;
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .terms-text {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .terms-content {
   font-size: 14px;
   line-height: 2;
-  color: #333;
+  color: var(--text-1);
 }
 
 .terms-content p {

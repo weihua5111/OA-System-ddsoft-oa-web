@@ -145,19 +145,19 @@ onMounted(() => {
 }
 
 .menu-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateY(-2px);
 }
 
 .menu-icon {
   width: 56px;
   height: 56px;
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .menu-info {
@@ -167,7 +167,7 @@ onMounted(() => {
 .menu-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
@@ -186,7 +186,7 @@ onMounted(() => {
 
 .menu-remain {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-card) {

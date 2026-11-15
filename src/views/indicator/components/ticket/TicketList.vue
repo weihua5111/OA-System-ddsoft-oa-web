@@ -5,12 +5,13 @@
  * 被依赖：../../ticket.vue
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { NButton, NTag } from 'naive-ui';
+import { NButton, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { IndicatorRow, Ticket } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { STATUS_TAG_TYPE, TICKET_STATUS, TICKET_TYPES } from '../../constants';
+import { errText } from '../../utils';
 import TicketDrawer from './TicketDrawer.vue';
 import TicketCreateModal from './TicketCreateModal.vue';
 
@@ -26,6 +27,8 @@ const activeId = ref('');
 const showCreate = ref(false);
 const page = ref(1);
 const pageSize = ref(15);
+
+const message = useMessage();
 
 const secondary = computed(() => store.orgs[0]?.children ?? []);
 const activeTicket = computed(() => list.value.find(t => t.id === activeId.value) ?? null);
@@ -44,10 +47,12 @@ const pagination = computed(() => ({
   pageSizes: [15, 30, 50],
   onUpdatePage: (p: number) => {
     page.value = p;
+    load();
   },
   onUpdatePageSize: (s: number) => {
     pageSize.value = s;
     page.value = 1;
+    load();
   }
 }));
 
@@ -117,12 +122,14 @@ async function load() {
   try {
     if (!store.orgs.length) await store.loadOrgs();
     const [t, i] = await Promise.all([
-      DS.get('tickets', { type: type.value, status: status.value }),
-      DS.get('indicators')
+      DS.get('tickets', { type: type.value, status: status.value, page: page.value, pageSize: pageSize.value }),
+      DS.get('indicators', { page: 1, pageSize: 100 })
     ]);
     list.value = t.list;
     total.value = t.total;
     indicators.value = i.list;
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();
@@ -130,10 +137,12 @@ async function load() {
 }
 
 onMounted(load);
-watch([type, status, () => store.version], load);
+/* 20261115：服务端分页 —— 筛选变化重置页码后再取数 */
 watch([type, status], () => {
   page.value = 1;
+  load();
 });
+watch(() => store.version, load);
 </script>
 
 <template>
@@ -162,6 +171,7 @@ watch([type, status], () => {
           :row-props="rowProps"
           :scroll-x="1300"
           size="small"
+          remote
           :row-key="(r: Ticket) => r.id"
         >
           <template #empty>

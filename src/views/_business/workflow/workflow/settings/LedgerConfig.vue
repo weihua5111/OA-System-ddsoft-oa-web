@@ -1208,7 +1208,7 @@ watch([() => props.procDefId, () => props.stepId], ([procDefId, stepId]) => {
 
   .item-label {
     width: 160px;
-    color: #333;
+    color: var(--text-1);
     font-size: 14px;
     line-height: 32px;
     text-align: right;
@@ -1225,7 +1225,7 @@ watch([() => props.procDefId, () => props.stepId], ([procDefId, stepId]) => {
   }
 
   .item-tip {
-    color: #999;
+    color: var(--text-3);
     font-size: 12px;
     margin-left: 8px;
   }
@@ -1255,7 +1255,7 @@ watch([() => props.procDefId, () => props.stepId], ([procDefId, stepId]) => {
 .archive-config {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px dashed #e8e8e8;
+  border-top: 1px dashed var(--line-color);
 
   .archive-fields-table {
     margin-top: 12px;

@@ -216,7 +216,7 @@ html.dark {
       cursor: pointer;
       border-radius: 4px;
       // 图标按钮跟随主题色
-      color: var(--n-text-color-2, var(--n-text-color));
+      color: var(--text-2);
       transition: background 0.15s;
       font-size: 16px;
 
@@ -252,7 +252,7 @@ html.dark {
       .nav-icon {
         font-size: 17px;
         // 导航图标跟随主题色
-        color: var(--n-text-color-2, var(--n-text-color));
+        color: var(--text-2);
         flex-shrink: 0;
       }
 
@@ -303,7 +303,7 @@ html.dark {
     .section-caret {
       font-size: 11px;
       // 展开箭头图标跟随主题色
-      color: var(--n-text-color-3, var(--n-text-color-2));
+      color: var(--text-3);
     }
   }
 
@@ -350,7 +350,7 @@ html.dark {
     // 当前激活会话：主题色浅底 + 主题色边框（明确的选中效果）
     &.is-active {
       background-image: linear-gradient(rgba(14, 66, 210, 0.1), rgba(14, 66, 210, 0.1));
-      box-shadow: inset 0 0 0 1px var(--n-primary-color, #0e42d2);
+      box-shadow: inset 0 0 0 1px rgb(var(--primary-color));
     }
 
     // 置顶会话：标题前加图钉标识，标题加粗
@@ -367,7 +367,7 @@ html.dark {
       flex: 1;
       min-width: 0;
       padding: 2px 6px;
-      border: 1px solid var(--n-primary-color, #0e42d2);
+      border: 1px solid rgb(var(--primary-color));
       border-radius: 4px;
       font-size: 12px;
       color: var(--wb-text-1);
@@ -397,7 +397,7 @@ html.dark {
     border-radius: 50%;
     background: var(--n-primary-color-hover);
     // 收起按钮图标跟随主题色
-    color: var(--n-text-color-2, var(--n-text-color));
+    color: var(--text-2);
     font-size: 14px;
     cursor: pointer;
     transition: background 0.15s;
@@ -425,7 +425,7 @@ html.dark {
         width: 24px;
         height: 24px;
         border-radius: 50%;
-        background: var(--n-primary-color, #34d399);
+        background: rgb(var(--success-color));
         display: flex;
         align-items: center;
         justify-content: center;
@@ -927,7 +927,7 @@ html.dark {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--n-disabled-color, #c2c2c2);
+      background: var(--text-4);
       animation: thinking-blink 1.2s infinite ease-in-out;
 
       &:nth-child(2) {
@@ -1005,7 +1005,7 @@ html.dark {
     box-sizing: border-box;
 
     &:focus {
-      border-color: var(--n-primary-color, #d0d0d0);
+      border-color: rgb(var(--base-text-color) / 0.3);
     }
 
     &::placeholder {
@@ -1029,7 +1029,7 @@ html.dark {
     line-height: 1.6;
 
     &:focus {
-      border-color: var(--n-primary-color, #d0d0d0);
+      border-color: rgb(var(--base-text-color) / 0.3);
     }
 
     &::placeholder {
@@ -1048,7 +1048,7 @@ html.dark {
     cursor: pointer;
 
     &:focus {
-      border-color: var(--n-primary-color, #d0d0d0);
+      border-color: rgb(var(--base-text-color) / 0.3);
     }
   }
 
@@ -1077,7 +1077,7 @@ html.dark {
       box-shadow 0.15s;
 
     &:hover {
-      border-color: var(--n-primary-color, #d0d0d0);
+      border-color: rgb(var(--base-text-color) / 0.3);
     }
   }
 
@@ -1115,7 +1115,7 @@ html.dark {
       box-shadow 0.15s;
 
     &:hover {
-      border-color: var(--n-primary-color, #d0d0d0);
+      border-color: rgb(var(--base-text-color) / 0.3);
     }
 
     &.is-checked {
@@ -1155,7 +1155,7 @@ html.dark {
     border-radius: 6px;
     font-size: 12px;
     // 日程标签（非选中）跟随主题色
-    color: var(--n-text-color-2, var(--n-text-color));
+    color: var(--text-2);
     cursor: pointer;
     transition:
       transform 0.15s,
@@ -1193,7 +1193,7 @@ html.dark {
       text-align: center;
 
       &:focus {
-        border-color: var(--n-primary-color, #d0d0d0);
+        border-color: rgb(var(--base-text-color) / 0.3);
       }
     }
 
@@ -1369,7 +1369,7 @@ html.dark {
     &__icon {
       font-size: 14px;
       // 技能图标跟随主题色
-      color: var(--n-text-color-2, var(--n-text-color));
+      color: var(--text-2);
       flex-shrink: 0;
     }
 
@@ -1446,7 +1446,7 @@ html.dark {
   border-radius: 8px;
   font-size: 13px;
   // 幽灵按钮文字跟随主题色
-  color: var(--n-text-color-2, var(--n-text-color));
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.15s,
@@ -1458,7 +1458,7 @@ html.dark {
 
   &:hover {
     background: var(--n-primary-color-hover);
-    border-color: var(--n-primary-color, #d0d0d0);
+    border-color: rgb(var(--base-text-color) / 0.3);
   }
 }
 
@@ -1506,7 +1506,7 @@ html.dark {
       .item-icon {
         font-size: 15px;
         // 菜单图标跟随主题色
-        color: var(--n-text-color-2, var(--n-text-color));
+        color: var(--text-2);
       }
 
       .item-label {
@@ -1518,7 +1518,7 @@ html.dark {
     .item-arrow {
       font-size: 11px;
       // 箭头图标跟随主题色
-      color: var(--n-text-color-3, var(--n-text-color-2));
+      color: var(--text-3);
     }
 
     &:hover {
@@ -1547,7 +1547,7 @@ html.dark {
       border-radius: 6px;
       cursor: pointer;
       // 关闭按钮图标跟随主题色
-      color: var(--n-text-color-3, var(--n-text-color-2));
+      color: var(--text-3);
       font-size: 14px;
 
       &:hover {
@@ -1577,7 +1577,7 @@ html.dark {
       transform: translateY(-50%);
       font-size: 13px;
       // 搜索图标跟随主题色
-      color: var(--n-text-color-3, var(--n-text-color-2));
+      color: var(--text-3);
     }
 
     input {
@@ -1598,7 +1598,7 @@ html.dark {
 
       &:focus {
         background: var(--n-card-color);
-        border-color: var(--n-primary-color, #ddd);
+        border-color: rgb(var(--base-text-color) / 0.3);
       }
 
       &::placeholder {
@@ -1687,7 +1687,7 @@ html.dark {
     .item-action {
       font-size: 11px;
       // 操作按钮文字跟随主题色
-      color: var(--n-text-color-2, var(--n-text-color));
+      color: var(--text-2);
       cursor: pointer;
       padding: 2px 6px;
       border-radius: 4px;
@@ -1720,7 +1720,7 @@ html.dark {
       border-radius: 8px;
       font-size: 12px;
       // 底部操作按钮跟随主题色
-      color: var(--n-text-color-2, var(--n-text-color));
+      color: var(--text-2);
       cursor: pointer;
       transition: background 0.12s;
 

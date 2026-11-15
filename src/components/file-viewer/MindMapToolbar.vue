@@ -34,6 +34,7 @@ import {
   UnorderedListOutlined
 } from '@vicons/antd';
 import { buildMindMapSaveBlob, downloadBlob, emptyMindMapData, parseMindMapBlob } from './mindmap-parse';
+import MindMapInsertMenu from './MindMapInsertMenu.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -395,6 +396,8 @@ async function doSaveAs() {
           <span class="mm-toolbar__label">更多</span>
         </button>
       </NDropdown>
+      <!-- 关联线 / 公式 / 外框：交互各自独立，放在单独组件里，避免本文件继续膨胀 -->
+      <MindMapInsertMenu :mind-map="mm" />
     </div>
 
     <!-- 组二：文件级动作 + 覆盖保存 -->
@@ -427,7 +430,7 @@ async function doSaveAs() {
     <input
       ref="openInput"
       type="file"
-      accept=".xmind,.smm,.mind,.mm,.json"
+      accept=".xmind,.smm,.mind,.mm,.json,.md,.markdown,.txt"
       class="mm-toolbar__file"
       @change="onOpenChange"
     />

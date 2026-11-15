@@ -572,7 +572,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -660,7 +660,7 @@ defineExpose({
   justify-content: space-between;
   align-items: center;
   padding: 8px;
-  background: #fafafa;
+  background: var(--rich-table-header-bg);
   border-radius: 6px;
 }
 

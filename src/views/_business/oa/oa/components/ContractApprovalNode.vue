@@ -267,7 +267,7 @@ function handleViewContract() {
 .info-title {
   font-weight: 500;
   margin-bottom: 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .amount {
@@ -287,7 +287,7 @@ function handleViewContract() {
 .opinion-title {
   font-weight: 500;
   margin-bottom: 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .approval-actions {
@@ -301,7 +301,7 @@ function handleViewContract() {
 .placeholder-info {
   margin-top: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   line-height: 1.6;
 }
 </style>

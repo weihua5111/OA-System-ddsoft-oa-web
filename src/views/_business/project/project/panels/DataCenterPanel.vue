@@ -730,29 +730,29 @@ onUnmounted(() => {
 
 .stat-title {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .info-icon {
-  color: #999;
+  color: var(--text-3);
   cursor: pointer;
 }
 
 .info-icon:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: bold;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-unit {
   font-size: 14px;
   font-weight: normal;
-  color: #999;
+  color: var(--text-3);
   margin-left: 4px;
 }
 
@@ -761,7 +761,7 @@ onUnmounted(() => {
   gap: 12px;
   margin-top: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .trend-item {
@@ -777,9 +777,9 @@ onUnmounted(() => {
 .stat-footer {
   margin-top: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   padding-top: 8px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -827,13 +827,13 @@ onUnmounted(() => {
 .rank-list-wrapper {
   width: 200px;
   padding-left: 16px;
-  border-left: 1px solid #f0f0f0;
+  border-left: 1px solid var(--line-color);
 }
 
 .rank-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -854,8 +854,8 @@ onUnmounted(() => {
   width: 20px;
   height: 20px;
   border-radius: 4px;
-  background: #f0f0f0;
-  color: #666;
+  background: var(--fill-3);
+  color: var(--text-2);
   text-align: center;
   line-height: 20px;
   font-size: 12px;
@@ -869,14 +869,14 @@ onUnmounted(() => {
 
 .rank-name {
   flex: 1;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .rank-value {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 500;
 }
 
@@ -897,7 +897,7 @@ onUnmounted(() => {
 .chart-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* ==================== 深色样式覆盖 ==================== */

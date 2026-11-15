@@ -18,6 +18,8 @@ import { getLocale } from '@/utils/format';
 import AddStair from '../components/addStair.vue';
 import AddChild from '../components/addChild.vue';
 import NodeTable from '../components/nodeTable.vue';
+// 20261116-旧菜单管理页(system/temp/migrate/menu)下线，角标管理能力迁移保留到菜单管理主页
+import MenuBadgeManager from '../components/MenuBadgeManager.vue';
 
 defineOptions({ name: 'MenuAdminHome' });
 
@@ -42,6 +44,9 @@ const filteredTableData = computed(() => {
 
 // 刷新标识
 const refreshKey = ref(false);
+
+// ==================== 菜单角标管理弹窗 ====================
+const badgeVisible = ref(false);
 
 // ==================== 新增/编辑菜单类型弹窗 ====================
 const stairVisible = ref(false);
@@ -435,6 +440,7 @@ onMounted(() => {
           </template>
           新增
         </NButton>
+        <NButton @click="badgeVisible = true">角标管理</NButton>
       </NSpace>
     </div>
 
@@ -451,6 +457,19 @@ onMounted(() => {
         :row-key="row => String(row.id || row.menuTypeId)"
       />
     </NCard>
+
+    <!-- 菜单角标管理弹窗（原旧菜单管理页能力，20261116 迁移保留） -->
+    <NModal
+      v-model:show="badgeVisible"
+      preset="card"
+      title="菜单角标管理"
+      :style="{ width: '1100px', maxHeight: '80vh' }"
+      :mask-closable="false"
+    >
+      <div class="modal-body">
+        <MenuBadgeManager v-if="badgeVisible" />
+      </div>
+    </NModal>
 
     <!-- 新增/编辑菜单类型弹窗 -->
     <NModal

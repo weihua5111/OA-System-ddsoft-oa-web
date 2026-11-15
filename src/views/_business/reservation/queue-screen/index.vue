@@ -132,7 +132,7 @@ onUnmounted(() => window.clearInterval(timer));
 }
 .rsv-qs__offline {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .rsv-qs__columns {
@@ -152,7 +152,7 @@ onUnmounted(() => window.clearInterval(timer));
   margin: 0 0 14px;
   font-size: 14px;
   letter-spacing: 0.25em;
-  color: #64748b;
+  color: var(--text-3);
 }
 .rsv-qs__col--calling .rsv-qs__calling {
   padding: 14px 0;
@@ -188,10 +188,10 @@ onUnmounted(() => window.clearInterval(timer));
 }
 .rsv-qs__name {
   font-size: 15px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 .rsv-qs__col--passed .rsv-qs__no {
-  color: #64748b;
+  color: var(--text-3);
   text-decoration: line-through;
 }
 .rsv-qs__blank {

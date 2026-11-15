@@ -524,7 +524,7 @@ const formatFileSize = (size?: number) => {
 
 .stat-label {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .tab-content {
@@ -565,7 +565,7 @@ const formatFileSize = (size?: number) => {
 
 .stage-info {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .task-item {
@@ -590,13 +590,13 @@ const formatFileSize = (size?: number) => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .more-tasks {
   text-align: center;
   padding: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -638,7 +638,7 @@ const formatFileSize = (size?: number) => {
 
 .file-size {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .discussion-item {
@@ -665,11 +665,11 @@ const formatFileSize = (size?: number) => {
 
 .discussion-time {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .discussion-text {
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
 }
 </style>

@@ -629,7 +629,7 @@ watch(
 .section-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 16px 0 12px;
   padding-left: 8px;
   border-left: 3px solid #667eea;
@@ -646,7 +646,7 @@ watch(
 
 .period-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .period-value {
@@ -657,7 +657,7 @@ watch(
 
 .upload-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
   margin-left: 12px;
 }
 
@@ -680,7 +680,7 @@ watch(
 }
 
 .file-name {
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
   flex: 1;
   overflow: hidden;

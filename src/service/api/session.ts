@@ -169,12 +169,21 @@ export function fetchLoginSession() {
  *
  * 不接收也不回传 refresh_token 参数：续期凭据只存在于 HttpOnly cookie，
  * 由浏览器自动携带，前端读不到它，也就不会被脚本窃走。
+ *
+ * 20261114（审计 M8）：cookie 型换发天然带 CSRF 面。加自定义头后，跨站表单 /
+ * 跨源 fetch 必须先过 CORS 预检，无法静默携带 cookie 触发换发。
+ * 这是前端侧的纵深防御；后端仍须保证 cookie 为 SameSite=Lax/Strict; Secure
+ * 并校验 Origin/该头，否则单靠前端头不构成完整防护。
  */
 export function fetchRefreshToken() {
   return request<Api.Auth.LoginToken>({
     url: '/auth/refresh',
     method: 'post',
-    withCredentials: true
+    withCredentials: true,
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-CSRF-Protection': '1'
+    }
   });
 }
 

@@ -343,7 +343,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -358,14 +358,14 @@ onMounted(() => {
   position: absolute;
   right: 21px;
   top: 20px;
-  color: #ccc;
+  color: var(--text-4);
   cursor: pointer;
   z-index: 10;
   transition: color 0.2s;
 }
 
 .more-button:hover {
-  color: #666;
+  color: var(--text-2);
 }
 
 .ranking-content {
@@ -406,7 +406,7 @@ onMounted(() => {
 /* 用户头像 - 与j前端 ant-avatar-lg 一致 */
 .user-avatar {
   flex-shrink: 0;
-  border: 2px solid #f0f0f0;
+  border: 2px solid var(--line-color);
 }
 
 /* 列表项内容布局 */
@@ -418,7 +418,7 @@ onMounted(() => {
 .user-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-description {
@@ -443,7 +443,7 @@ onMounted(() => {
 .score-value {
   font-size: 18px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   line-height: 1;
 }
 

@@ -220,7 +220,7 @@ const goToDetail = (app: any) => {
 .page-title {
   margin: 0;
   font-size: 20px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tabs-card {
@@ -246,13 +246,13 @@ const goToDetail = (app: any) => {
 .app-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .app-summary {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -265,7 +265,7 @@ const goToDetail = (app: any) => {
 
 .app-usage {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
 }
 

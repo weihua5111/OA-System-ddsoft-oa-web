@@ -267,13 +267,13 @@ defineExpose({
   min-width: 200px;
   min-height: 36px;
   padding: 8px 12px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 4px;
   background: rgb(var(--container-bg-color));
   outline: none;
   line-height: 1.5;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -291,12 +291,12 @@ defineExpose({
 }
 
 .edit-div.is-editable .editor-area:hover {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
 }
 
 /* 获得焦点 */
 .edit-div.is-focused .editor-area {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
 }
 
@@ -325,7 +325,7 @@ defineExpose({
   bottom: -20px;
   right: 0;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .char-counter .is-over {
@@ -349,7 +349,7 @@ defineExpose({
 }
 
 .editor-area :deep(a) {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-decoration: none;
 }
 

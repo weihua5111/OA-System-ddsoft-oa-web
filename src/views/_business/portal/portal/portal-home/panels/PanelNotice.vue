@@ -251,7 +251,7 @@ onMounted(() => {
 }
 
 .notice-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   transform: translateX(4px);
 }
 
@@ -264,7 +264,7 @@ onMounted(() => {
   justify-content: center;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .notice-content {
@@ -282,7 +282,7 @@ onMounted(() => {
 
 .notice-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -294,7 +294,7 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .notice-publisher {
@@ -312,6 +312,6 @@ onMounted(() => {
 .notice-more {
   text-align: center;
   padding-top: 8px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--line-color);
 }
 </style>

@@ -1094,7 +1094,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
 }
 
 .stat-item .n-icon {
-  color: #666;
+  color: var(--text-2);
 }
 
 .stat-info {
@@ -1106,19 +1106,19 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
   font-size: 24px;
   font-weight: 600;
   line-height: 1.2;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stat-total {
   background: linear-gradient(135deg, #e6f7ff 0%, #bae7ff 100%);
 }
 .stat-total .n-icon {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .stat-processing {
@@ -1139,7 +1139,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
   background: linear-gradient(135deg, #f5f5f5 0%, #d9d9d9 100%);
 }
 .stat-closed .n-icon {
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .action-bar {
@@ -1154,7 +1154,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
 
 .work-order-id {
   font-family: monospace;
-  color: #666;
+  color: var(--text-2);
 }
 
 .sla-overdue {
@@ -1177,13 +1177,13 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
 
 .detail-label {
   width: 90px;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
 .detail-value {
   flex: 1;
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
 }
 
@@ -1191,7 +1191,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
   padding: 12px;
   background: var(--surface-bg-color);
   border-radius: 6px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   white-space: pre-wrap;
 }
@@ -1234,7 +1234,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
 
 /* 处理进展常是分点写的，white-space: pre-wrap 才保得住换行；长句靠 break-word 折行 */
 .reply-item-content {
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   word-break: break-word;
   white-space: pre-wrap;
@@ -1258,7 +1258,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
 }
 
 .satisfaction-comment {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -1274,13 +1274,13 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
 }
 
 .rate-score-hint {
   text-align: center;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   margin-top: 8px;
 }

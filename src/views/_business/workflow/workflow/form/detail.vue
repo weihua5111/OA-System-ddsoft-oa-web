@@ -4854,7 +4854,7 @@ function onFoldedButtonSelect(key: string) {
 .wf-ptitle {
   font-size: 18px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   white-space: nowrap;
   display: block;
 }
@@ -4934,7 +4934,7 @@ function onFoldedButtonSelect(key: string) {
 }
 
 .wf-fldlbl {
-  color: #9ca3af;
+  color: var(--text-3);
   padding: 0 4px;
   flex-shrink: 0;
 }
@@ -4944,7 +4944,7 @@ function onFoldedButtonSelect(key: string) {
 }
 
 .wf-fldval {
-  color: #374151;
+  color: var(--text-2);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -5002,7 +5002,7 @@ html.dark .wf-fldval {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   font-size: 13px;
   /* 顶栏网格第 3 行：自定义头部字段，同样横跨整行 */
   grid-column: 1 / -1;
@@ -5067,11 +5067,11 @@ html.dark .wf-fldval {
 }
 
 .wf-step-item:hover {
-  background: #f9fafb;
+  background: var(--fill-2);
 }
 
 .wf-step-active {
-  background: #eff6ff !important;
+  background: rgb(var(--primary-color) / 0.06) !important;
   border-left-color: #3b82f6 !important;
 }
 
@@ -5106,7 +5106,7 @@ html.dark .wf-fldval {
 .wf-step-name {
   font-size: 14px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5119,13 +5119,13 @@ html.dark .wf-fldval {
 
 .wf-step-meta {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 2px;
 }
 
 .wf-step-time {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -5207,11 +5207,11 @@ html.dark .wf-fldval {
 }
 
 .wf-step-h-item:hover {
-  background: #f9fafb;
+  background: var(--fill-2);
 }
 
 .wf-step-h-active {
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-bottom-color: #3b82f6;
 }
 
@@ -5226,19 +5226,19 @@ html.dark .wf-fldval {
 .wf-step-h-name {
   font-size: 13px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
   text-align: center;
 }
 
 .wf-step-h-meta {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   text-align: center;
 }
 
 .wf-step-h-time {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   text-align: center;
 }
 

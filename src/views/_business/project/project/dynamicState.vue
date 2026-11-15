@@ -135,21 +135,21 @@ onMounted(() => {
 
 .user-name {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .action {
-  color: #666;
+  color: var(--text-2);
   margin: 0 4px;
 }
 
 .target {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .dynamic-text {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
   line-height: 1.5;
 }
@@ -165,7 +165,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-card) {

@@ -511,7 +511,7 @@ function formatDate(timestamp: number | null): string {
 .section-title {
   margin-bottom: 16px;
   padding: 8px 12px;
-  background: #f8fafc;
+  background: var(--fill-2);
   border-radius: 4px;
   border-left: 3px solid #3b82f6;
 }
@@ -519,6 +519,6 @@ function formatDate(timestamp: number | null): string {
 .form-actions {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

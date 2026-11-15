@@ -10,16 +10,27 @@
 import { useThemeStore } from '@/store/modules/theme';
 import type { ECOption } from '@/hooks/common/echarts';
 import type { LampKey, TrendSeries } from '@/types/api/indicator';
-import { CATEGORY_COLORS, LAMP_META, TREND_COLOR } from './constants';
+import { CATEGORY_COLORS, LAMP_META, TREND_BAND, TREND_COLOR } from './constants';
 import { fmtNum } from './utils';
+
+/**
+ * 读取主题变量：ECharts 走 canvas，拿不到 CSS 的 var()，
+ * 所以在这里把 :root 上的变量解析成真实色值再喂给 option。
+ * 兜底值只在无 DOM（SSR/单测）时启用。
+ */
+function cssVar(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
 
 function palette() {
   const dark = useThemeStore().darkMode;
   return {
-    text: dark ? '#E0E0E0' : '#1F1F1F',
-    sub: dark ? '#9AA0A6' : '#86868B',
-    grid: dark ? 'rgba(255,255,255,0.12)' : '#E5E5EA',
-    track: dark ? 'rgba(255,255,255,0.10)' : '#F0F0F3'
+    text: `rgb(${cssVar('--base-text-color', dark ? '235 235 237' : '26 26 26')})`,
+    sub: cssVar('--text-3', dark ? 'rgb(142, 142, 147)' : 'rgb(136, 136, 136)'),
+    grid: cssVar('--line-color', dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'),
+    track: cssVar('--fill-3', dark ? 'rgb(72, 72, 74)' : 'rgb(240, 241, 245)')
   };
 }
 
@@ -52,7 +63,10 @@ export function gaugeOption(input: GaugeInput): ECOption {
   const zones = input.zones ?? [{ from: min, to: max, color: LAMP_META.normal.color }];
   const p = palette();
   const span = max - min || 1;
+  // 越界判定在图表内部做：调用方若先 clamp 再传进来，over 永远是 false，
+  // 「（超量程）」提示就成了死代码，偏离严重的指标和刚及格的指标看起来一模一样。
   const over = input.value < min || input.value > max;
+  const shown = Math.min(max, Math.max(min, input.value));
   return {
     series: [
       {
@@ -74,33 +88,115 @@ export function gaugeOption(input: GaugeInput): ECOption {
         anchor: { show: true, size: 8, itemStyle: { color: p.text } },
         axisTick: { distance: -14, length: 4, lineStyle: { color: p.sub, width: 1 } },
         splitLine: { distance: -14, length: 10, lineStyle: { color: p.sub, width: 1 } },
-        axisLabel: { distance: -6, color: p.sub, fontSize: 10 },
+        axisLabel: { distance: -6, color: p.sub, fontSize: 11 },
         detail: {
           valueAnimation: true,
           offsetCenter: [0, '34%'],
-          fontSize: 22,
+          fontSize: 20,
           fontWeight: 600,
           color: p.text,
           formatter: (v: number) => fmtNum(v, input.digits ?? 1)
         },
         title: { offsetCenter: [0, '58%'], fontSize: 11, color: p.sub },
-        data: [{ value: input.value, name: `${input.unit ?? ''}${over ? '（超量程）' : ''}` }]
+        data: [{ value: shown, name: `${input.unit ?? ''}${over ? '（超量程）' : ''}` }]
       }
     ]
   };
 }
 
-/** 趋势组合图：灰柱去年同期 + 蓝柱本年累计 + 绿阶梯计划 + 橙平滑同比（右轴） */
+/** 趋势组合图：灰柱去年同期 + 蓝柱本年累计 + 绿阶梯计划 + 橙平滑同比（右轴）
+ *  + 预测虚线与置信带 + 异常点标注（规划文档 FE-P0-08 / FE-P0-09） */
 export function trendOption(data: TrendSeries): ECOption {
   const p = palette();
   const rate = data.kind === 'rate';
+  const forecast = data.forecast;
+  const hasForecast = Boolean(forecast && forecast.labels.length);
+  const fcLabels = hasForecast ? forecast!.labels : [];
+  const labels = hasForecast ? [...data.labels, ...fcLabels] : data.labels;
+  const anomalies = data.anomalies ?? [];
+
+  const series: NonNullable<ECOption['series']> = [
+    {
+      name: '去年同期',
+      type: 'bar',
+      data: [...data.lastYear, ...fcLabels.map(() => null)],
+      itemStyle: { color: TREND_COLOR.lastYear },
+      barMaxWidth: 18
+    },
+    {
+      name: '本年累计',
+      type: 'bar',
+      data: hasForecast ? [...data.cum, ...forecast!.value] : data.cum,
+      itemStyle: { color: TREND_COLOR.cum },
+      barMaxWidth: 18
+    },
+    {
+      name: '计划值',
+      type: 'line',
+      step: 'middle',
+      data: [...data.plan, ...fcLabels.map(() => null)],
+      symbol: 'none',
+      lineStyle: { color: TREND_COLOR.plan, width: 2 },
+      itemStyle: { color: TREND_COLOR.plan }
+    },
+    {
+      name: rate ? '同比(百分点)' : '同比',
+      type: 'line',
+      yAxisIndex: 1,
+      smooth: true,
+      data: [...data.yoy, ...fcLabels.map(() => null)],
+      symbolSize: 5,
+      lineStyle: { color: TREND_COLOR.yoy, width: 2 },
+      itemStyle: { color: TREND_COLOR.yoy }
+    }
+  ];
+
+  if (hasForecast) {
+    const nulls = data.labels.map(() => null);
+    series.push(
+      {
+        name: '置信带下沿',
+        type: 'line',
+        stack: 'band',
+        symbol: 'none',
+        data: [...nulls, ...forecast!.lower],
+        lineStyle: { color: TREND_COLOR.forecast, width: 1, type: 'dashed', opacity: 0.6 },
+        itemStyle: { color: TREND_COLOR.forecast },
+        areaStyle: { opacity: 0 }
+      },
+      {
+        name: '预测值',
+        type: 'line',
+        stack: 'band',
+        symbol: 'none',
+        data: [...nulls, ...forecast!.upper],
+        lineStyle: { color: TREND_COLOR.forecast, width: 1, type: 'dashed', opacity: 0.6 },
+        itemStyle: { color: TREND_COLOR.forecast },
+        areaStyle: { color: TREND_BAND }
+      }
+    );
+  }
+
+  if (anomalies.length) {
+    series.push({
+      name: '异常点',
+      type: 'scatter',
+      symbolSize: 11,
+      itemStyle: { color: LAMP_META.warn.color, borderColor: '#FFFFFF', borderWidth: 1 },
+      data: anomalies.map(a => ({
+        value: [a.index, a.value],
+        name: `${a.label} ${a.kind}（偏离基线 ${a.score} 倍标准差）`
+      }))
+    });
+  }
+
   return {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     legend: { top: 0, textStyle: { color: p.sub, fontSize: 11 }, itemWidth: 12, itemHeight: 8 },
     grid: { left: 52, right: 52, top: 34, bottom: 26 },
     xAxis: {
       type: 'category',
-      data: data.labels,
+      data: labels,
       axisLine: { lineStyle: { color: p.grid } },
       axisLabel: { color: p.sub, fontSize: 11 }
     },
@@ -108,53 +204,19 @@ export function trendOption(data: TrendSeries): ECOption {
       {
         type: 'value',
         name: data.unit,
-        nameTextStyle: { color: p.sub, fontSize: 10 },
-        axisLabel: { color: p.sub, fontSize: 10 },
+        nameTextStyle: { color: p.sub, fontSize: 11 },
+        axisLabel: { color: p.sub, fontSize: 11 },
         splitLine: { lineStyle: { color: p.grid } }
       },
       {
         type: 'value',
         name: '同比',
-        nameTextStyle: { color: p.sub, fontSize: 10 },
-        axisLabel: { color: p.sub, fontSize: 10, formatter: '{value}%' },
+        nameTextStyle: { color: p.sub, fontSize: 11 },
+        axisLabel: { color: p.sub, fontSize: 11, formatter: '{value}%' },
         splitLine: { show: false }
       }
     ],
-    series: [
-      {
-        name: '去年同期',
-        type: 'bar',
-        data: data.lastYear,
-        itemStyle: { color: TREND_COLOR.lastYear },
-        barMaxWidth: 18
-      },
-      {
-        name: '本年累计',
-        type: 'bar',
-        data: data.cum,
-        itemStyle: { color: TREND_COLOR.cum },
-        barMaxWidth: 18
-      },
-      {
-        name: '计划值',
-        type: 'line',
-        step: 'middle',
-        data: data.plan,
-        symbol: 'none',
-        lineStyle: { color: TREND_COLOR.plan, width: 2 },
-        itemStyle: { color: TREND_COLOR.plan }
-      },
-      {
-        name: rate ? '同比(百分点)' : '同比',
-        type: 'line',
-        yAxisIndex: 1,
-        smooth: true,
-        data: data.yoy,
-        symbolSize: 5,
-        lineStyle: { color: TREND_COLOR.yoy, width: 2 },
-        itemStyle: { color: TREND_COLOR.yoy }
-      }
-    ]
+    series
   };
 }
 
@@ -262,7 +324,7 @@ export function stackedOption(labels: string[], series: StackedSeries[]): ECOpti
     },
     yAxis: {
       type: 'value',
-      axisLabel: { color: p.sub, fontSize: 10 },
+      axisLabel: { color: p.sub, fontSize: 11 },
       splitLine: { lineStyle: { color: p.grid } }
     },
     series: series.map((s, i) => ({
@@ -287,12 +349,12 @@ export function lineOption(values: number[], labels: string[], color = TREND_COL
       data: labels,
       boundaryGap: false,
       axisLine: { lineStyle: { color: p.grid } },
-      axisLabel: { color: p.sub, fontSize: 10, interval: Math.floor(labels.length / 2) }
+      axisLabel: { color: p.sub, fontSize: 11, interval: Math.floor(labels.length / 2) }
     },
     yAxis: {
       type: 'value',
       scale: true,
-      axisLabel: { color: p.sub, fontSize: 10 },
+      axisLabel: { color: p.sub, fontSize: 11 },
       splitLine: { lineStyle: { color: p.grid } }
     },
     series: [

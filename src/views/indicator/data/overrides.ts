@@ -6,7 +6,18 @@
  * 约束：只在演示模式生效，记录用户在界面上做过的增删改，刷新后仍在。
  *       接口模式不读本层——真实数据的持久化归后端，前端不得另存一份影子状态。
  */
-import type { AlertRule, Indicator, Supervision, Ticket } from '@/types/api/indicator';
+import type {
+  AlertInhibition,
+  AlertRoute,
+  AlertRule,
+  AlertSilence,
+  Indicator,
+  IndicatorCaliber,
+  IndicatorRelation,
+  Subscription,
+  Supervision,
+  Ticket
+} from '@/types/api/indicator';
 import {
   ASSESS,
   DERIVE,
@@ -20,6 +31,7 @@ import {
   indById,
   registerIndicator
 } from './demo';
+import { ALERT_INHIBITIONS, ALERT_ROUTES, ALERT_SILENCES, RELATIONS, SUBSCRIPTIONS } from './governance';
 
 const LS_OVR = 'indicator.overrides.v1';
 
@@ -44,6 +56,13 @@ export interface Overrides {
   sceneFollows: Record<string, boolean>;
   favorites: string[];
   hints: Record<string, string>;
+  /* --- 专业能力（FE-P0-01~12） --- */
+  caliberUpdates: Record<string, IndicatorCaliber[]>;
+  relationUpdates: Record<string, IndicatorRelation[]>;
+  silences: AlertSilence[];
+  inhibitions: AlertInhibition[];
+  routes: AlertRoute[];
+  subscriptions: Subscription[];
 }
 
 export const DEFAULT_FAVORITES = ['I01', 'I02', 'I06', 'I20', 'I24'];
@@ -64,7 +83,13 @@ function emptyOverrides(): Overrides {
     assessRemarks: {},
     sceneFollows: {},
     favorites: [...DEFAULT_FAVORITES],
-    hints: {}
+    hints: {},
+    caliberUpdates: {},
+    relationUpdates: {},
+    silences: [],
+    inhibitions: [],
+    routes: [],
+    subscriptions: []
   };
 }
 
@@ -151,5 +176,27 @@ export function applyOverrides(ovr: Overrides) {
   Object.entries(ovr.sceneFollows).forEach(([id, followed]) => {
     const scene = SCENES.find(s => s.id === id);
     if (scene) scene.followed = followed;
+  });
+
+  Object.entries(ovr.caliberUpdates).forEach(([id, list]) => {
+    const ind = indById(id);
+    if (ind) ind.calibers = list;
+  });
+  Object.entries(ovr.relationUpdates).forEach(([id, list]) => {
+    RELATIONS[id] = list;
+  });
+  ovr.silences.forEach(s => {
+    if (!ALERT_SILENCES.some(x => x.id === s.id)) ALERT_SILENCES.push(s);
+  });
+  ovr.inhibitions.forEach(i => {
+    if (!ALERT_INHIBITIONS.some(x => x.id === i.id)) ALERT_INHIBITIONS.push(i);
+  });
+  ovr.routes.forEach(r => {
+    if (!ALERT_ROUTES.some(x => x.id === r.id)) ALERT_ROUTES.push(r);
+  });
+  ovr.subscriptions.forEach(s => {
+    const exist = SUBSCRIPTIONS.find(x => x.id === s.id);
+    if (exist) Object.assign(exist, s);
+    else SUBSCRIPTIONS.push(s);
   });
 }

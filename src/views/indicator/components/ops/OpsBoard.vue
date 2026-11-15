@@ -5,6 +5,7 @@
  * 被依赖：../../ops.vue
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
+import { useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { MetaLog, OpsIngestRow } from '@/types/api/indicator';
 import type { HealthInfo } from '../../data/service';
@@ -13,7 +14,7 @@ import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { LAMP_META } from '../../constants';
 import { hbarOption } from '../../charts';
-import { fmtNum } from '../../utils';
+import { errText, fmtNum } from '../../utils';
 
 const store = useIndicatorStore();
 
@@ -21,6 +22,8 @@ const loading = ref(false);
 const ingest = ref<OpsIngestRow[]>([]);
 const health = ref<HealthInfo | null>(null);
 const logs = ref<MetaLog[]>([]);
+
+const message = useMessage();
 
 const round = (v: number, digits: number) => Number(v.toFixed(digits));
 
@@ -81,6 +84,8 @@ async function load() {
     ingest.value = a;
     health.value = b;
     logs.value = c;
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
   }

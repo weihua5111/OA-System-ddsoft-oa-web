@@ -427,7 +427,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
 }
@@ -454,7 +454,7 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 12px;
   overflow-x: auto;
 }
@@ -464,7 +464,7 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 16px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -481,7 +481,7 @@ onMounted(() => {
 }
 
 .category-item.active {
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -508,7 +508,7 @@ onMounted(() => {
 }
 
 .platform-card:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -531,14 +531,14 @@ onMounted(() => {
 .platform-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
 }
 
 .platform-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -552,7 +552,7 @@ onMounted(() => {
 }
 
 .favorite-icon {
-  color: #ccc;
+  color: var(--text-4);
   cursor: pointer;
   transition:
     transform 0.2s,

@@ -42,22 +42,13 @@ const rateColor = computed(() => {
 <template>
   <!-- 20261115-chenweihua：七项派生值改用首页统计卡的图标+彩色数值样式 -->
   <div class="im-dstats">
-    <ImStat
-      label="本年累计完成值"
-      :value="fmtNum(d.cum, ind.precision)"
-      :unit="ind.unit"
-      :icon="StatsChartOutline"
-      color="#0088fe"
-      bg="#e6f7ff"
-    />
+    <ImStat label="本年累计完成值" :value="fmtNum(d.cum, ind.precision)" :unit="ind.unit" :icon="StatsChartOutline" />
 
     <ImStat
       :label="`本期完成值（${monthIdx + 1}月）`"
       :value="fmtNum(curVal, ind.precision)"
       extra="月度"
       :icon="CalendarOutline"
-      color="#00a744"
-      bg="#f6ffed"
     />
 
     <ImStat
@@ -65,11 +56,9 @@ const rateColor = computed(() => {
       :value="fmtNum(monthPlan, ind.precision)"
       :extra="`偏差 ${fmtSigned(monthDev, 1)}`"
       :icon="FlagOutline"
-      color="#fa8c16"
-      bg="#fff7e6"
     />
 
-    <ImStat label="同比" :icon="TrendingUpOutline" color="#13c2c2" bg="#e6fffb">
+    <ImStat label="同比" :icon="TrendingUpOutline">
       <template #value>
         <ImYoy :value="d.yoy" :dir="ind.dir" :suffix="pp" />
       </template>
@@ -79,7 +68,7 @@ const rateColor = computed(() => {
       </template>
     </ImStat>
 
-    <ImStat label="环比" :icon="RepeatOutline" color="#722ed1" bg="#f9f0ff">
+    <ImStat label="环比" :icon="RepeatOutline">
       <template #value>
         <ImYoy :value="d.mom" :dir="ind.dir" suffix="%" />
       </template>
@@ -89,22 +78,14 @@ const rateColor = computed(() => {
       </template>
     </ImStat>
 
-    <ImStat
-      label="年度计划"
-      :value="fmtNum(ind.target, ind.precision)"
-      :unit="ind.unit"
-      :icon="TrophyOutline"
-      color="#2f54eb"
-      bg="#f0f5ff"
-    />
+    <ImStat label="年度计划" :value="fmtNum(ind.target, ind.precision)" :unit="ind.unit" :icon="TrophyOutline" />
 
     <ImStat
       label="年度完成率"
       :value="`${fmtNum(d.yearRate, 1)}%`"
       extra="累计 / 年度计划"
       :icon="PieChartOutline"
-      :color="rateColor"
-      bg="#fff0f6"
+      :value-color="rateColor"
     />
   </div>
 </template>
@@ -131,12 +112,12 @@ const rateColor = computed(() => {
 }
 
 .im-dstats :deep(.im-stat__extra) {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 /* 20261115-chenweihua：详情页派生值卡的内容区加浅灰描边，避免白色卡片在白色容器里粘成一片 */
 .im-dstats :deep(.n-card-content) {
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--line-color);
 }
 
 @media (width <= 1400px) {

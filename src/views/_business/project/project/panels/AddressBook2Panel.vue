@@ -417,7 +417,7 @@ onMounted(() => {
 
 .dept-filter {
   padding: 0 16px 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .filter-tags {
@@ -451,7 +451,7 @@ onMounted(() => {
 
 .contact-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 12px;
   padding: 20px 16px;
   display: flex;
@@ -469,7 +469,7 @@ onMounted(() => {
 }
 
 .contact-card:hover {
-  border-color: #0088fe;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 4px 12px rgba(0, 136, 254, 0.15);
   transform: translateY(-2px);
 }
@@ -500,7 +500,7 @@ onMounted(() => {
   justify-content: center;
   gap: 4px;
   font-size: 12px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .card-actions {
@@ -521,6 +521,6 @@ onMounted(() => {
 }
 
 :deep(.n-avatar) {
-  border: 2px solid #f0f0f0;
+  border: 2px solid var(--line-color);
 }
 </style>

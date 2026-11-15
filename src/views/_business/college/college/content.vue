@@ -512,7 +512,7 @@ const handleSaveNote = async () => {
 .breadcrumb {
   background: rgb(var(--container-bg-color));
   padding: 16px 24px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .content-wrapper {
@@ -540,7 +540,7 @@ const handleSaveNote = async () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .sidebar-header h3 {
@@ -572,7 +572,7 @@ const handleSaveNote = async () => {
 
 .chapter-duration {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 8px;
   display: flex;
   align-items: center;
@@ -598,11 +598,11 @@ const handleSaveNote = async () => {
 }
 
 .section-item:hover {
-  background: #e6f4ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .section-item.active {
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -626,7 +626,7 @@ const handleSaveNote = async () => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
@@ -652,7 +652,7 @@ const handleSaveNote = async () => {
 
 .player-placeholder {
   text-align: center;
-  color: #666;
+  color: var(--text-2);
 }
 
 .player-placeholder p {
@@ -699,7 +699,7 @@ const handleSaveNote = async () => {
 
 .progress-fill {
   height: 100%;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   border-radius: 2px;
   transition: width 0.1s;
 }
@@ -707,7 +707,7 @@ const handleSaveNote = async () => {
 .progress-thumb {
   width: 12px;
   height: 12px;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   border-radius: 50%;
   position: absolute;
   top: 50%;
@@ -757,14 +757,14 @@ const handleSaveNote = async () => {
   font-size: 20px;
   font-weight: 600;
   margin: 0 0 12px 0;
-  color: #333;
+  color: var(--text-1);
 }
 
 .course-meta {
   display: flex;
   gap: 20px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
 }
 
@@ -790,7 +790,7 @@ const handleSaveNote = async () => {
 .learning-progress {
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .progress-label {
@@ -798,18 +798,18 @@ const handleSaveNote = async () => {
   justify-content: space-between;
   margin-bottom: 8px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .progress-percent {
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .progress-info {
   margin-top: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .content-tabs-card {
@@ -820,13 +820,13 @@ const handleSaveNote = async () => {
   font-size: 16px;
   font-weight: 600;
   margin: 0 0 16px 0;
-  color: #333;
+  color: var(--text-1);
 }
 
 .intro-content {
   font-size: 14px;
   line-height: 1.8;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 32px;
 }
 
@@ -849,14 +849,14 @@ const handleSaveNote = async () => {
   align-items: center;
   gap: 8px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   padding: 8px 0;
 }
 
 .outline-duration {
   margin-left: auto;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .outline-section {
@@ -864,7 +864,7 @@ const handleSaveNote = async () => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   padding: 8px 0 8px 32px;
 }
 
@@ -884,7 +884,7 @@ const handleSaveNote = async () => {
 }
 
 .teacher-title {
-  color: #666;
+  color: var(--text-2);
   margin: 0 0 12px 0;
 }
 
@@ -892,13 +892,13 @@ const handleSaveNote = async () => {
   display: flex;
   gap: 20px;
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .teacher-bio {
   font-size: 14px;
   line-height: 1.8;
-  color: #666;
+  color: var(--text-2);
 }
 
 .notes-section {
@@ -927,13 +927,13 @@ const handleSaveNote = async () => {
   justify-content: space-between;
   margin-bottom: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .note-content {
   font-size: 14px;
   line-height: 1.6;
-  color: #333;
+  color: var(--text-1);
 }
 
 @media (max-width: 1200px) {

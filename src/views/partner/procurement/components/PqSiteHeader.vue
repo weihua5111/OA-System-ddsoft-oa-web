@@ -2,11 +2,11 @@
 // 20261115-mavis：对外采购网站顶栏（文字 Logo、主导航、全局搜索、身份切换器、登录/注册与退出）。
 // 依赖：vue-router（导航与登录/退出跳转）、demo/identity.ts（当前身份与访客判定）、PqRoleSwitcher。
 // 被依赖：PqSiteShell。
-// 约束：站内跳转一律用 RouterLink / useRouter，不写 <a href>；「数据看板」属 P2 批次，保留入口但标注暂未开放；
+// 约束：站内跳转一律用 RouterLink / useRouter，不写 <a href>；
 // 配色走 --pv-* 变量别名，随 OA 明暗与主色联动。
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ROLE_LABEL, currentIdentity, switchIdentity } from '../../demo/identity';
+import { ROLE_LABEL, ROLE_LANDING, currentIdentity, switchIdentity } from '../../demo/identity';
 import PqRoleSwitcher from './PqRoleSwitcher.vue';
 
 const props = withDefaults(
@@ -19,7 +19,8 @@ const props = withDefaults(
   {
     brandName: '采购门户',
     brandSubtitle: 'Procurement Portal',
-    showSearch: true,
+    // 20261115-mavis：导航对齐参考门户的 10 个分类后顶栏空间紧张，全局搜索改由首页 Hero 与公告页自带搜索承担
+    showSearch: false,
     showRoleSwitcher: true
   }
 );
@@ -32,16 +33,23 @@ const emit = defineEmits<{
 interface NavItem {
   label: string;
   path: string;
-  soon?: boolean;
+  /** 带 query 的分类入口（公告按类型直达），高亮需同时匹配 path 与 type */
+  query?: Record<string, string>;
 }
 
+// 20261115-mavis：对齐参考门户导航分类。商城复用既有伙伴门户（目录/订单/培训能力不重复建设）；
+// 数据看板为本站既有能力，保留入口。
 const navItems: NavItem[] = [
   { label: '首页', path: '/procurement' },
-  { label: '采购公告', path: '/procurement/notices' },
-  { label: '结果公示', path: '/procurement/results' },
-  { label: '供应商服务', path: '/procurement/workbench' },
-  { label: '制度文件', path: '/procurement/rules' },
-  { label: '数据看板', path: '/procurement/dashboard', soon: true }
+  { label: '招标采购公告', path: '/procurement/notices', query: { type: 'tender' } },
+  { label: '比价公告', path: '/procurement/notices', query: { type: 'comparison' } },
+  { label: '竞价出售公告', path: '/procurement/notices', query: { type: 'sale' } },
+  { label: '中标公告', path: '/procurement/results' },
+  { label: '商城', path: '/partner/partner-portal' },
+  { label: '办事指南', path: '/procurement/rules' },
+  { label: '投诉建议', path: '/procurement/feedback' },
+  { label: '联系我们', path: '/procurement/contact' },
+  { label: '数据看板', path: '/procurement/dashboard' }
 ];
 
 const route = useRoute();
@@ -53,10 +61,18 @@ const scrolled = ref(false);
 const isGuest = computed(() => currentIdentity.value === 'guest');
 const roleLabel = computed(() => ROLE_LABEL[currentIdentity.value]);
 
-/** 首页是顶级路径前缀，逐段比较会把所有子页都点亮，故单独按全等判定 */
+/** 工具条「我的消息」：访客去登录，已登录去当前身份的工作台落点 */
+const messageLink = computed(() => (isGuest.value ? '/procurement/login' : ROLE_LANDING[currentIdentity.value]));
+
+/** 首页是顶级路径前缀，逐段比较会把所有子页都点亮，故单独按全等判定；带 query 的分类入口需同时匹配 type */
 function isActive(item: NavItem): boolean {
   if (item.path === '/procurement') return route.path === '/procurement';
+  if (item.query) return route.path === item.path && route.query.type === item.query.type;
   return route.path === item.path || route.path.startsWith(`${item.path}/`);
+}
+
+function navTo(item: NavItem): { path: string; query?: Record<string, string> } | string {
+  return item.query ? { path: item.path, query: item.query } : item.path;
 }
 
 function onSearch(): void {
@@ -93,21 +109,39 @@ function logout(): void {
   emit('logout');
 }
 
+/** 20261115-mavis：对外站滚动容器是 .pq-site（外壳自管滚动，window 不滚），阴影判定改读容器 scrollTop */
+function scrollContainer(): HTMLElement | null {
+  return document.querySelector('.pq-site');
+}
+
 function onScroll(): void {
-  scrolled.value = window.scrollY > 8;
+  const el = scrollContainer();
+  scrolled.value = (el ? el.scrollTop : window.scrollY) > 8;
 }
 
 onMounted(() => {
-  window.addEventListener('scroll', onScroll, { passive: true });
+  const el = scrollContainer();
+  (el ?? window).addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 });
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll);
+  const el = scrollContainer();
+  (el ?? window).removeEventListener('scroll', onScroll);
 });
 </script>
 
 <template>
   <header class="pq-header" :class="{ scrolled }">
+    <div class="pq-topbar">
+      <div class="pq-topbar-inner">
+        <span class="pq-topbar-welcome">欢迎访问采购门户 · 阳光采购服务平台</span>
+        <div class="pq-topbar-links">
+          <RouterLink :to="messageLink" class="pq-topbar-link">我的消息</RouterLink>
+          <RouterLink to="/procurement/rules" class="pq-topbar-link">帮助中心</RouterLink>
+          <RouterLink to="/procurement/contact" class="pq-topbar-link">联系我们</RouterLink>
+        </div>
+      </div>
+    </div>
     <div class="pq-header-inner">
       <RouterLink to="/procurement" class="brand">
         <span class="brand-mark">采</span>
@@ -118,21 +152,15 @@ onBeforeUnmount(() => {
       </RouterLink>
 
       <nav class="nav-full">
-        <template v-for="item in navItems">
-          <RouterLink
-            v-if="!item.soon"
-            :key="item.path"
-            :to="item.path"
-            class="nav-link"
-            :class="{ active: isActive(item) }"
-          >
-            {{ item.label }}
-          </RouterLink>
-          <span v-else :key="item.path" class="nav-link soon" :title="`${item.label}（P2 批次，暂未开放）`">
-            {{ item.label }}
-            <em class="soon-tag">P2</em>
-          </span>
-        </template>
+        <RouterLink
+          v-for="item in navItems"
+          :key="item.label"
+          :to="navTo(item)"
+          class="nav-link"
+          :class="{ active: isActive(item) }"
+        >
+          {{ item.label }}
+        </RouterLink>
       </nav>
 
       <div class="header-right">
@@ -175,22 +203,16 @@ onBeforeUnmount(() => {
     <NDrawer :show="drawerVisible" placement="right" width="280" @update:show="onDrawerUpdate">
       <div class="drawer">
         <div class="drawer-title">导航</div>
-        <template v-for="item in navItems">
-          <RouterLink
-            v-if="!item.soon"
-            :key="item.path"
-            :to="item.path"
-            class="drawer-link"
-            :class="{ active: isActive(item) }"
-            @click="closeDrawer"
-          >
-            {{ item.label }}
-          </RouterLink>
-          <span v-else :key="item.path" class="drawer-link soon" :title="`${item.label}（P2 批次，暂未开放）`">
-            {{ item.label }}
-            <em class="soon-tag">P2</em>
-          </span>
-        </template>
+        <RouterLink
+          v-for="item in navItems"
+          :key="item.label"
+          :to="navTo(item)"
+          class="drawer-link"
+          :class="{ active: isActive(item) }"
+          @click="closeDrawer"
+        >
+          {{ item.label }}
+        </RouterLink>
       </div>
     </NDrawer>
   </header>
@@ -226,6 +248,39 @@ onBeforeUnmount(() => {
   box-shadow:
     0 0 0 0.5px rgb(var(--base-text-color) / 0.05),
     0 1px 2px rgb(var(--base-text-color) / 0.06);
+}
+.pq-topbar {
+  border-bottom: 1px solid var(--pv-border-soft);
+  background: var(--pv-fill);
+}
+.pq-topbar-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 4px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.pq-topbar-welcome {
+  color: var(--pv-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pq-topbar-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+.pq-topbar-link {
+  color: var(--pv-muted);
+  text-decoration: none;
+}
+.pq-topbar-link:hover {
+  color: var(--pv-primary);
 }
 .pq-header-inner {
   max-width: 1280px;
@@ -276,9 +331,9 @@ onBeforeUnmount(() => {
 }
 .nav-link {
   position: relative;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: var(--pv-radius-sm);
-  font-size: 14px;
+  font-size: 13px;
   color: var(--pv-text-2);
   text-decoration: none;
   white-space: nowrap;
@@ -297,25 +352,12 @@ onBeforeUnmount(() => {
 .nav-link.active::after {
   content: '';
   position: absolute;
-  left: 10px;
-  right: 10px;
+  left: 8px;
+  right: 8px;
   bottom: -1px;
   height: 2px;
   border-radius: 1px;
   background: var(--pv-primary);
-}
-.nav-link.soon {
-  color: var(--pv-faint);
-  cursor: not-allowed;
-}
-.soon-tag {
-  font-size: 11px;
-  font-style: normal;
-  border: 1px solid var(--pv-border);
-  border-radius: var(--pv-radius-sm);
-  padding: 0 4px;
-  margin-left: 4px;
-  color: var(--pv-faint);
 }
 .header-right {
   display: flex;
@@ -364,10 +406,6 @@ onBeforeUnmount(() => {
   color: var(--pv-primary);
   font-weight: 600;
 }
-.drawer-link.soon {
-  color: var(--pv-faint);
-  cursor: not-allowed;
-}
 @media (max-width: 1199px) {
   .nav-full {
     display: none;
@@ -380,6 +418,9 @@ onBeforeUnmount(() => {
   }
 }
 @media (max-width: 767px) {
+  .pq-topbar {
+    display: none;
+  }
   .pq-header-inner {
     height: 54px;
     gap: 10px;

@@ -77,7 +77,7 @@ describe('Builtin Login Modules - 密码登录测试', () => {
       return /^[a-zA-Z0-9_]{4,20}$/.test(username);
     };
 
-    expect(validateUsernameFormat('admin123')).toBe(true);
+    expect(validateUsernameFormat('testpass123')).toBe(true);
     expect(validateUsernameFormat('ab')).toBe(false);
     expect(validateUsernameFormat('user@name')).toBe(false);
   });
@@ -188,7 +188,7 @@ describe('Builtin Login Modules - 重置密码测试', () => {
     const result = await resetPassword({
       phone: '13800138000',
       code: '123456',
-      newPassword: 'newpassword123'
+      newPassword: 'new-pw-123'
     });
 
     expect(result.code).toBe(200);

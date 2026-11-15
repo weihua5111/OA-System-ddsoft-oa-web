@@ -174,7 +174,8 @@ async function handleRemove(row: RelationRow): Promise<void> {
 <template>
   <SectionCard title="关联业务对象" :loading="loading">
     <template #extra>
-      <NButton size="tiny" type="primary" :disabled="!sourceId" @click="showPicker = true">+ 关联业务对象</NButton>
+      <!-- size 用 small（28px）与卡片头部其它按钮（新建 KR / 去打卡 / 周期管理…）对齐 -->
+      <NButton size="small" type="primary" :disabled="!sourceId" @click="showPicker = true">+ 关联业务对象</NButton>
     </template>
 
     <EmptyState

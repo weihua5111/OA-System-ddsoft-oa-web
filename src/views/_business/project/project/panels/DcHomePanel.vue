@@ -87,7 +87,7 @@ const formatAbs = (value: number) => {
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 

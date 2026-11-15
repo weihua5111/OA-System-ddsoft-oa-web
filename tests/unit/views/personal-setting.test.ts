@@ -183,7 +183,7 @@ describe('个人设置 - 密码修改测试', () => {
       return true;
     };
 
-    expect(validateNewPassword('Admin123')).toBe(true);
+    expect(validateNewPassword('Testpass123')).toBe(true);
     expect(validateNewPassword('admin')).toBe(false);
     expect(validateNewPassword('Admin12')).toBe(false);
   });
@@ -193,8 +193,8 @@ describe('个人设置 - 密码修改测试', () => {
       return newPassword === confirmPassword;
     };
 
-    expect(validateConfirmPassword('Admin123', 'Admin123')).toBe(true);
-    expect(validateConfirmPassword('Admin123', 'admin123')).toBe(false);
+    expect(validateConfirmPassword('Testpass123', 'Testpass123')).toBe(true);
+    expect(validateConfirmPassword('Testpass123', 'testpass123')).toBe(false);
   });
 });
 

@@ -24,7 +24,7 @@ const LEGEND: LampKey[] = ['warn', 'watch', 'normal', 'good'];
 
 const monthOpt = computed(() =>
   gaugeOption({
-    value: Math.max(80, Math.min(120, props.mScore)),
+    value: props.mScore,
     min: 80,
     max: 120,
     zones: COMPLETION_ZONES,
@@ -35,7 +35,7 @@ const monthOpt = computed(() =>
 
 const quarterOpt = computed(() =>
   gaugeOption({
-    value: Math.max(80, Math.min(120, props.qScore)),
+    value: props.qScore,
     min: 80,
     max: 120,
     zones: COMPLETION_ZONES,
@@ -46,7 +46,7 @@ const quarterOpt = computed(() =>
 
 const yearOpt = computed(() =>
   gaugeOption({
-    value: Math.max(0, Math.min(120, props.yearRate)),
+    value: props.yearRate,
     min: 0,
     max: 120,
     zones: [{ from: 0, to: 120, color: LAMP_META.normal.color }],

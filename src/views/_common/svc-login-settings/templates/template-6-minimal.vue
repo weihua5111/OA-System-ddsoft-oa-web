@@ -74,33 +74,33 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 .logo-wrapper{margin-bottom:14px;}
 .logo-mark{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:var(--primary);color:#fff;font-size:20px;font-weight:600;border-radius:8px;}
 .logo{width:48px;height:48px;object-fit:contain;}
-.brand-name{font-size:16px;font-weight:500;color:#1a1a1a;margin:0;letter-spacing:0.5px;}
+.brand-name{font-size:16px;font-weight:500;color:var(--text-1);margin:0;letter-spacing:0.5px;}
 .form-section{margin-bottom:32px;}
-.form-title{font-size:24px;font-weight:600;color:#1a1a1a;margin:0 0 6px;}
-.form-hint{font-size:14px;color:#888;margin:0 0 28px;}
+.form-title{font-size:24px;font-weight:600;color:var(--text-1);margin:0 0 6px;}
+.form-hint{font-size:14px;color:var(--text-3);margin:0 0 28px;}
 .input-group{margin-bottom:20px;}
 .field-label{display:block;font-size:12px;font-weight:500;color:#555;margin-bottom:8px;letter-spacing:0.3px;}
-.field-input{width:100%;height:44px;padding:0 12px;border:none;border-bottom:1px solid #ddd;background:transparent;font-size:15px;color:#1a1a1a;outline:none;box-sizing:border-box;}
+.field-input{width:100%;height:44px;padding:0 12px;border:none;border-bottom:1px solid #ddd;background:transparent;font-size:15px;color:var(--text-1);outline:none;box-sizing:border-box;}
 .field-input:focus{border-bottom-color:var(--primary);border-bottom-width:2px;}
-.field-input::placeholder{color:#bbb;}
+.field-input::placeholder{color:var(--text-4);}
 .form-options{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;font-size:13px;}
-.option-check{display:flex;align-items:center;gap:8px;color:#666;cursor:pointer;}
+.option-check{display:flex;align-items:center;gap:8px;color:var(--text-2);cursor:pointer;}
 .option-check input[type="checkbox"]{appearance:none;width:16px;height:16px;border:1px solid #ccc;border-radius:3px;cursor:pointer;position:relative;}
 .option-check input[type="checkbox"]:checked{background:var(--primary);border-color:var(--primary);}
 .option-check input[type="checkbox"]:checked::after{content:'✓';color:#fff;font-size:11px;position:absolute;top:-1px;left:3px;font-weight:700;}
 .option-link{color:var(--primary);text-decoration:none;border-bottom:1px solid transparent;}
 .primary-btn{width:100%;height:48px;background:var(--primary);color:#fff;border:none;border-radius:4px;font-size:15px;font-weight:500;letter-spacing:1px;cursor:pointer;transition:filter 0.2s;}
 .primary-btn:hover{filter:brightness(0.92);}
-.signup-row{text-align:center;margin-top:20px;font-size:13px;color:#888;}
+.signup-row{text-align:center;margin-top:20px;font-size:13px;color:var(--text-3);}
 .signup-link{color:var(--primary);text-decoration:none;font-weight:500;margin-left:4px;}
 .divider-row{display:flex;align-items:center;gap:12px;margin:28px 0 18px;}
 .divider-line{flex:1;height:1px;background:var(--hover-bg-color);}
 .divider-text{font-size:12px;color:#aaa;}
 .social-row{display:flex;justify-content:center;gap:16px;}
-.social-btn{width:40px;height:40px;border-radius:50%;background:var(--hover-bg-color);display:flex;align-items:center;justify-content:center;color:#666;text-decoration:none;font-size:13px;font-weight:500;transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;}
+.social-btn{width:40px;height:40px;border-radius:50%;background:var(--hover-bg-color);display:flex;align-items:center;justify-content:center;color:var(--text-2);text-decoration:none;font-size:13px;font-weight:500;transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;}
 .social-btn:hover{background:var(--primary);color:#fff;}
 .footer-section{text-align:center;font-size:12px;color:#aaa;}
-.footer-link{color:#888;text-decoration:none;margin-left:4px;}
+.footer-link{color:var(--text-3);text-decoration:none;margin-left:4px;}
 .footer-link:hover{color:var(--primary);}
 .footer-sep{margin:0 6px;opacity:0.5;}
 </style></head><body>
@@ -230,7 +230,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 .brand-name {
   font-size: 16px;
   font-weight: 500;
-  color: #1a1a1a;
+  color: var(--text-1);
   margin: 0;
   letter-spacing: 0.5px;
 }
@@ -240,12 +240,12 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 .form-title {
   font-size: 24px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--text-1);
   margin: 0 0 6px;
 }
 .form-hint {
   font-size: 14px;
-  color: #888;
+  color: var(--text-3);
   margin: 0 0 28px;
 }
 .input-group {
@@ -267,7 +267,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
   border-bottom: 1px solid #ddd;
   background: transparent;
   font-size: 15px;
-  color: #1a1a1a;
+  color: var(--text-1);
   outline: none;
   transition: border-color 0.2s;
   box-sizing: border-box;
@@ -277,7 +277,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
   border-bottom-width: 2px;
 }
 .field-input::placeholder {
-  color: #bbb;
+  color: var(--text-4);
 }
 .form-options {
   display: flex;
@@ -290,7 +290,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
 }
 .option-check input[type='checkbox'] {
@@ -344,7 +344,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
   text-align: center;
   margin-top: 20px;
   font-size: 13px;
-  color: #888;
+  color: var(--text-3);
 }
 .signup-link {
   color: var(--primary, #1a1a1a);
@@ -380,7 +380,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #666;
+  color: var(--text-2);
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
@@ -402,7 +402,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
   color: #aaa;
 }
 .footer-link {
-  color: #888;
+  color: var(--text-3);
   text-decoration: none;
   margin-left: 4px;
 }

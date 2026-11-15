@@ -8,7 +8,7 @@
  *       放在模块内而非 src/store/modules：本 store 依赖模块自己的 DS 适配层，
  *       全局 store 反向依赖视图会破坏耦合方向。
  */
-import { computed, ref } from 'vue';
+import { computed, onScopeDispose, ref } from 'vue';
 import { defineStore } from 'pinia';
 import type { Org } from '@/types/api/indicator';
 import { DS } from './data/service';
@@ -46,8 +46,12 @@ export const useIndicatorStore = defineStore('indicator', () => {
   /** 集团视角看全部二级单位，单位视角只看自己 */
   const isGroup = computed(() => unitId.value === 'HQ');
 
-  DS.onFallbackChange(on => {
+  // 退订函数要保留：store 重建（HMR / 测试）时旧的监听器要释放，否则闭包一直持有旧 ref
+  const offFallback = DS.onFallbackChange(on => {
     fallback.value = on;
+  });
+  onScopeDispose(() => {
+    offFallback();
   });
 
   function bump() {

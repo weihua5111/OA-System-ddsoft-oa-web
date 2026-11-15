@@ -118,7 +118,7 @@ const buttonClass = computed(() => [
   height: 32px;
   font-size: 14px;
   border-radius: 4px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   background: rgb(var(--container-bg-color));
   color: rgba(0, 0, 0, 0.88);
   cursor: pointer;
@@ -180,7 +180,7 @@ const buttonClass = computed(() => [
 
 .n-button--secondary {
   background: var(--hover-bg-color);
-  border-color: #d9d9d9;
+  border-color: var(--line-color);
   color: rgba(0, 0, 0, 0.88);
 }
 

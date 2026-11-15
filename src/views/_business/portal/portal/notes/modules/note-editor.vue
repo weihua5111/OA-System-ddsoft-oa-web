@@ -92,7 +92,7 @@ function handleClose() {
   width: 100%;
   min-height: 400px;
   padding: 12px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   resize: vertical;
   font-size: 14px;
@@ -101,7 +101,7 @@ function handleClose() {
 
 .content-editor:focus {
   outline: none;
-  border-color: #40a9ff;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
 }
 </style>

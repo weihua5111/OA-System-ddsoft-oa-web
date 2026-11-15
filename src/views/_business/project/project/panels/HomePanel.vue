@@ -155,7 +155,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .overview-content {
@@ -173,10 +173,10 @@ onMounted(() => {
 .section-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .stats-row {
@@ -200,11 +200,11 @@ onMounted(() => {
 :deep(.n-statistic .n-statistic-value) {
   font-size: 24px;
   font-weight: 600;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 :deep(.n-statistic .n-statistic-label) {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

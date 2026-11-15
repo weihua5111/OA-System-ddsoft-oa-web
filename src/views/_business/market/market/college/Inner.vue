@@ -367,19 +367,19 @@ onMounted(() => {
   margin: 0 0 8px 0;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .announcement-desc {
   margin: 0 0 8px 0;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
 .announcement-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .filter-bar {
@@ -448,7 +448,7 @@ onMounted(() => {
 }
 
 .status-ongoing {
-  background: #1890ff;
+  background: rgb(var(--primary-color));
 }
 
 .status-ended {
@@ -465,13 +465,13 @@ onMounted(() => {
   margin: 0 0 8px 0;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .course-desc {
   margin: 0 0 12px 0;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -489,7 +489,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .course-stats {
@@ -503,7 +503,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .course-action {
@@ -557,11 +557,11 @@ onMounted(() => {
 
 .material-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .material-size {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

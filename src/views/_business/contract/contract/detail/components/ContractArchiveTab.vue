@@ -1039,7 +1039,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 
 .stat-card--total {
   background: linear-gradient(135deg, #e8f4fd 0%, #d0e8fc 100%);
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .stat-card--electronic {
@@ -1093,7 +1093,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
   padding: 8px 12px;
   background: var(--hover-bg-color);
   border-radius: 6px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
 }
 
 .borrow-label {
@@ -1101,7 +1101,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 }
 
 .borrow-date {
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 
@@ -1114,7 +1114,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
   margin: 0;
   padding-left: 20px;
   line-height: 1.8;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* Search Section */
@@ -1135,7 +1135,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
   background: var(--hover-bg-color);
   border-radius: 8px;
   border: 2px dashed #e0e0e0;
-  color: #999;
+  color: var(--text-3);
 }
 
 .preview-placeholder p {
@@ -1144,7 +1144,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 
 .preview-hint {
   font-size: 12px;
-  color: #bbb;
+  color: var(--text-4);
 }
 
 .metadata-section {
@@ -1161,7 +1161,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 /* Drawer Footer */
 .drawer-footer {
   padding: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* Tag Management */
@@ -1175,7 +1175,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 
 .tags-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
 }
 

@@ -329,153 +329,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
-    name: 'cms',
-    path: '/cms',
-    component: 'layout.base',
-    meta: {
-      title: 'cms',
-      i18nKey: 'route.cms'
-    },
-    children: [
-      {
-        name: 'cms_cms',
-        path: '/cms/cms',
-        meta: {
-          title: 'cms_cms',
-          i18nKey: 'route.cms_cms'
-        },
-        children: [
-          {
-            name: 'cms_cms_article',
-            path: '/cms/cms/article',
-            component: 'view.cms_cms_article',
-            meta: {
-              title: 'cms_cms_article',
-              i18nKey: 'route.cms_cms_article'
-            }
-          },
-          {
-            name: 'cms_cms_beian',
-            path: '/cms/cms/beian',
-            component: 'view.cms_cms_beian',
-            meta: {
-              title: 'cms_cms_beian',
-              i18nKey: 'route.cms_cms_beian'
-            }
-          },
-          {
-            name: 'cms_cms_carousel',
-            path: '/cms/cms/carousel',
-            component: 'view.cms_cms_carousel',
-            meta: {
-              title: 'cms_cms_carousel',
-              i18nKey: 'route.cms_cms_carousel'
-            }
-          },
-          {
-            name: 'cms_cms_category',
-            path: '/cms/cms/category',
-            component: 'view.cms_cms_category',
-            meta: {
-              title: 'cms_cms_category',
-              i18nKey: 'route.cms_cms_category'
-            }
-          },
-          {
-            name: 'cms_cms_domain',
-            path: '/cms/cms/domain',
-            component: 'view.cms_cms_domain',
-            meta: {
-              title: 'cms_cms_domain',
-              i18nKey: 'route.cms_cms_domain'
-            }
-          },
-          {
-            name: 'cms_cms_friendship-link',
-            path: '/cms/cms/friendship-link',
-            component: 'view.cms_cms_friendship-link',
-            meta: {
-              title: 'cms_cms_friendship-link',
-              i18nKey: 'route.cms_cms_friendship-link'
-            }
-          },
-          {
-            name: 'cms_cms_guestbook',
-            path: '/cms/cms/guestbook',
-            component: 'view.cms_cms_guestbook',
-            meta: {
-              title: 'cms_cms_guestbook',
-              i18nKey: 'route.cms_cms_guestbook'
-            }
-          },
-          {
-            name: 'cms_cms_link',
-            path: '/cms/cms/link',
-            component: 'view.cms_cms_link',
-            meta: {
-              title: 'cms_cms_link',
-              i18nKey: 'route.cms_cms_link'
-            }
-          },
-          {
-            name: 'cms_cms_message',
-            path: '/cms/cms/message',
-            component: 'view.cms_cms_message',
-            meta: {
-              title: 'cms_cms_message',
-              i18nKey: 'route.cms_cms_message'
-            }
-          },
-          {
-            name: 'cms_cms_partner',
-            path: '/cms/cms/partner',
-            component: 'view.cms_cms_partner',
-            meta: {
-              title: 'cms_cms_partner',
-              i18nKey: 'route.cms_cms_partner'
-            }
-          },
-          {
-            name: 'cms_cms_party-member',
-            path: '/cms/cms/party-member',
-            component: 'view.cms_cms_party-member',
-            meta: {
-              title: 'cms_cms_party-member',
-              i18nKey: 'route.cms_cms_party-member'
-            }
-          },
-          {
-            name: 'cms_cms_person-archive',
-            path: '/cms/cms/person-archive',
-            component: 'view.cms_cms_person-archive',
-            meta: {
-              title: 'cms_cms_person-archive',
-              i18nKey: 'route.cms_cms_person-archive'
-            }
-          },
-          {
-            name: 'cms_cms_seo',
-            path: '/cms/cms/seo',
-            component: 'view.cms_cms_seo',
-            meta: {
-              title: 'cms_cms_seo',
-              i18nKey: 'route.cms_cms_seo'
-            }
-          },
-          {
-            name: 'cms_cms_site',
-            path: '/cms/cms/site',
-            component: 'view.cms_cms_site',
-            meta: {
-              title: 'cms_cms_site',
-              i18nKey: 'route.cms_cms_site'
-            }
-          }
-        ]
-      }
-    ]
-  },
-  {
     name: 'collab-task',
     path: '/collab-task',
     component: 'layout.base',
@@ -538,6 +391,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           }
         ]
+      },
+      {
+        name: 'collab-task_config',
+        path: '/collab-task/config',
+        component: 'view.collab-task_config',
+        meta: {
+          title: 'collab-task_config',
+          i18nKey: 'route.collab-task_config'
+        }
       },
       {
         name: 'collab-task_dashboard',
@@ -787,6 +649,15 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'collab-task_workbench',
           i18nKey: 'route.collab-task_workbench'
         }
+      },
+      {
+        name: 'collab-task_workload',
+        path: '/collab-task/workload',
+        component: 'view.collab-task_workload',
+        meta: {
+          title: 'collab-task_workload',
+          i18nKey: 'route.collab-task_workload'
+        }
       }
     ]
   },
@@ -861,15 +732,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'community_community_download',
               i18nKey: 'route.community_community_download'
-            }
-          },
-          {
-            name: 'community_community_ebook',
-            path: '/community/community/ebook',
-            component: 'view.community_community_ebook',
-            meta: {
-              title: 'community_community_ebook',
-              i18nKey: 'route.community_community_ebook'
             }
           },
           {
@@ -2601,15 +2463,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         },
         children: [
           {
-            name: 'file_file_document',
-            path: '/file/file/document',
-            component: 'view.file_file_document',
-            meta: {
-              title: 'file_file_document',
-              i18nKey: 'route.file_file_document'
-            }
-          },
-          {
             name: 'file_file_preview',
             path: '/file/file/preview',
             component: 'view.file_file_preview',
@@ -2625,45 +2478,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'file_file_selector',
               i18nKey: 'route.file_file_selector'
-            }
-          }
-        ]
-      }
-    ]
-  },
-  {
-    name: 'file-library',
-    path: '/file-library',
-    component: 'layout.base',
-    meta: {
-      title: 'file-library',
-      i18nKey: 'route.file-library'
-    },
-    children: [
-      {
-        name: 'file-library_file-library',
-        path: '/file-library/file-library',
-        meta: {
-          title: 'file-library_file-library',
-          i18nKey: 'route.file-library_file-library'
-        },
-        children: [
-          {
-            name: 'file-library_file-library_detail',
-            path: '/file-library/file-library/detail',
-            component: 'view.file-library_file-library_detail',
-            meta: {
-              title: 'file-library_file-library_detail',
-              i18nKey: 'route.file-library_file-library_detail'
-            }
-          },
-          {
-            name: 'file-library_file-library_integrity-check',
-            path: '/file-library/file-library/integrity-check',
-            component: 'view.file-library_file-library_integrity-check',
-            meta: {
-              title: 'file-library_file-library_integrity-check',
-              i18nKey: 'route.file-library_file-library_integrity-check'
             }
           }
         ]
@@ -3055,36 +2869,6 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'info_video',
           i18nKey: 'route.info_video'
         }
-      }
-    ]
-  },
-  {
-    name: 'library',
-    path: '/library',
-    component: 'layout.base',
-    meta: {
-      title: 'library',
-      i18nKey: 'route.library'
-    },
-    children: [
-      {
-        name: 'library_library',
-        path: '/library/library',
-        meta: {
-          title: 'library_library',
-          i18nKey: 'route.library_library'
-        },
-        children: [
-          {
-            name: 'library_library_ebook',
-            path: '/library/library/ebook',
-            component: 'view.library_library_ebook',
-            meta: {
-              title: 'library_library_ebook',
-              i18nKey: 'route.library_library_ebook'
-            }
-          }
-        ]
       }
     ]
   },
@@ -3792,6 +3576,274 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'partner',
+    path: '/partner',
+    component: 'layout.base',
+    meta: {
+      title: 'partner',
+      i18nKey: 'route.partner'
+    },
+    children: [
+      {
+        name: 'partner_dashboard',
+        path: '/partner/dashboard',
+        component: 'view.partner_dashboard',
+        meta: {
+          title: 'partner_dashboard',
+          i18nKey: 'route.partner_dashboard'
+        }
+      },
+      {
+        name: 'partner_dealer',
+        path: '/partner/dealer',
+        meta: {
+          title: 'partner_dealer',
+          i18nKey: 'route.partner_dealer'
+        },
+        children: [
+          {
+            name: 'partner_dealer_authorization',
+            path: '/partner/dealer/authorization',
+            component: 'view.partner_dealer_authorization',
+            meta: {
+              title: 'partner_dealer_authorization',
+              i18nKey: 'route.partner_dealer_authorization'
+            }
+          },
+          {
+            name: 'partner_dealer_list',
+            path: '/partner/dealer/list',
+            component: 'view.partner_dealer_list',
+            meta: {
+              title: 'partner_dealer_list',
+              i18nKey: 'route.partner_dealer_list'
+            }
+          }
+        ]
+      },
+      {
+        name: 'partner_eco',
+        path: '/partner/eco',
+        meta: {
+          title: 'partner_eco',
+          i18nKey: 'route.partner_eco'
+        },
+        children: [
+          {
+            name: 'partner_eco_list',
+            path: '/partner/eco/list',
+            component: 'view.partner_eco_list',
+            meta: {
+              title: 'partner_eco_list',
+              i18nKey: 'route.partner_eco_list'
+            }
+          }
+        ]
+      },
+      {
+        name: 'partner_mdm',
+        path: '/partner/mdm',
+        meta: {
+          title: 'partner_mdm',
+          i18nKey: 'route.partner_mdm'
+        },
+        children: [
+          {
+            name: 'partner_mdm_detail',
+            path: '/partner/mdm/detail',
+            component: 'view.partner_mdm_detail',
+            meta: {
+              title: 'partner_mdm_detail',
+              i18nKey: 'route.partner_mdm_detail'
+            }
+          },
+          {
+            name: 'partner_mdm_list',
+            path: '/partner/mdm/list',
+            component: 'view.partner_mdm_list',
+            meta: {
+              title: 'partner_mdm_list',
+              i18nKey: 'route.partner_mdm_list'
+            }
+          }
+        ]
+      },
+      {
+        name: 'partner_procurement',
+        path: '/partner/procurement',
+        meta: {
+          title: 'partner_procurement',
+          i18nKey: 'route.partner_procurement'
+        },
+        children: [
+          {
+            name: 'partner_procurement_audit',
+            path: '/partner/procurement/audit',
+            component: 'view.partner_procurement_audit',
+            meta: {
+              title: 'partner_procurement_audit',
+              i18nKey: 'route.partner_procurement_audit'
+            }
+          },
+          {
+            name: 'partner_procurement_awards',
+            path: '/partner/procurement/awards',
+            component: 'view.partner_procurement_awards',
+            meta: {
+              title: 'partner_procurement_awards',
+              i18nKey: 'route.partner_procurement_awards'
+            }
+          },
+          {
+            name: 'partner_procurement_bids',
+            path: '/partner/procurement/bids',
+            component: 'view.partner_procurement_bids',
+            meta: {
+              title: 'partner_procurement_bids',
+              i18nKey: 'route.partner_procurement_bids'
+            }
+          },
+          {
+            name: 'partner_procurement_cockpit',
+            path: '/partner/procurement/cockpit',
+            component: 'view.partner_procurement_cockpit',
+            meta: {
+              title: 'partner_procurement_cockpit',
+              i18nKey: 'route.partner_procurement_cockpit'
+            }
+          },
+          {
+            name: 'partner_procurement_dashboard',
+            path: '/partner/procurement/dashboard',
+            component: 'view.partner_procurement_dashboard',
+            meta: {
+              title: 'partner_procurement_dashboard',
+              i18nKey: 'route.partner_procurement_dashboard'
+            }
+          },
+          {
+            name: 'partner_procurement_deposits',
+            path: '/partner/procurement/deposits',
+            component: 'view.partner_procurement_deposits',
+            meta: {
+              title: 'partner_procurement_deposits',
+              i18nKey: 'route.partner_procurement_deposits'
+            }
+          },
+          {
+            name: 'partner_procurement_evaluations',
+            path: '/partner/procurement/evaluations',
+            component: 'view.partner_procurement_evaluations',
+            meta: {
+              title: 'partner_procurement_evaluations',
+              i18nKey: 'route.partner_procurement_evaluations'
+            }
+          },
+          {
+            name: 'partner_procurement_experts',
+            path: '/partner/procurement/experts',
+            component: 'view.partner_procurement_experts',
+            meta: {
+              title: 'partner_procurement_experts',
+              i18nKey: 'route.partner_procurement_experts'
+            }
+          },
+          {
+            name: 'partner_procurement_notices',
+            path: '/partner/procurement/notices',
+            component: 'view.partner_procurement_notices',
+            meta: {
+              title: 'partner_procurement_notices',
+              i18nKey: 'route.partner_procurement_notices'
+            }
+          },
+          {
+            name: 'partner_procurement_openings',
+            path: '/partner/procurement/openings',
+            component: 'view.partner_procurement_openings',
+            meta: {
+              title: 'partner_procurement_openings',
+              i18nKey: 'route.partner_procurement_openings'
+            }
+          },
+          {
+            name: 'partner_procurement_plan',
+            path: '/partner/procurement/plan',
+            component: 'view.partner_procurement_plan',
+            meta: {
+              title: 'partner_procurement_plan',
+              i18nKey: 'route.partner_procurement_plan'
+            }
+          },
+          {
+            name: 'partner_procurement_project-detail',
+            path: '/partner/procurement/project-detail',
+            component: 'view.partner_procurement_project-detail',
+            meta: {
+              title: 'partner_procurement_project-detail',
+              i18nKey: 'route.partner_procurement_project-detail'
+            }
+          },
+          {
+            name: 'partner_procurement_projects',
+            path: '/partner/procurement/projects',
+            component: 'view.partner_procurement_projects',
+            meta: {
+              title: 'partner_procurement_projects',
+              i18nKey: 'route.partner_procurement_projects'
+            }
+          },
+          {
+            name: 'partner_procurement_registrations',
+            path: '/partner/procurement/registrations',
+            component: 'view.partner_procurement_registrations',
+            meta: {
+              title: 'partner_procurement_registrations',
+              i18nKey: 'route.partner_procurement_registrations'
+            }
+          },
+          {
+            name: 'partner_procurement_suppliers',
+            path: '/partner/procurement/suppliers',
+            component: 'view.partner_procurement_suppliers',
+            meta: {
+              title: 'partner_procurement_suppliers',
+              i18nKey: 'route.partner_procurement_suppliers'
+            }
+          }
+        ]
+      },
+      {
+        name: 'partner_supplier',
+        path: '/partner/supplier',
+        meta: {
+          title: 'partner_supplier',
+          i18nKey: 'route.partner_supplier'
+        },
+        children: [
+          {
+            name: 'partner_supplier_admission',
+            path: '/partner/supplier/admission',
+            component: 'view.partner_supplier_admission',
+            meta: {
+              title: 'partner_supplier_admission',
+              i18nKey: 'route.partner_supplier_admission'
+            }
+          },
+          {
+            name: 'partner_supplier_list',
+            path: '/partner/supplier/list',
+            component: 'view.partner_supplier_list',
+            meta: {
+              title: 'partner_supplier_list',
+              i18nKey: 'route.partner_supplier_list'
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     name: 'personal',
     path: '/personal',
     component: 'layout.base',
@@ -4151,26 +4203,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'question_question',
           i18nKey: 'route.question_question'
-        }
-      }
-    ]
-  },
-  {
-    name: 'questionnaire',
-    path: '/questionnaire',
-    component: 'layout.base',
-    meta: {
-      title: 'questionnaire',
-      i18nKey: 'route.questionnaire'
-    },
-    children: [
-      {
-        name: 'questionnaire_questionnaire',
-        path: '/questionnaire/questionnaire',
-        component: 'view.questionnaire_questionnaire',
-        meta: {
-          title: 'questionnaire_questionnaire',
-          i18nKey: 'route.questionnaire_questionnaire'
         }
       }
     ]
@@ -4853,24 +4885,6 @@ export const generatedRoutes: GeneratedRoute[] = [
                     }
                   },
                   {
-                    name: 'system_system_temp_migrate_menu',
-                    path: '/system/system/temp/migrate/menu',
-                    component: 'view.system_system_temp_migrate_menu',
-                    meta: {
-                      title: 'system_system_temp_migrate_menu',
-                      i18nKey: 'route.system_system_temp_migrate_menu'
-                    }
-                  },
-                  {
-                    name: 'system_system_temp_migrate_menu-type',
-                    path: '/system/system/temp/migrate/menu-type',
-                    component: 'view.system_system_temp_migrate_menu-type',
-                    meta: {
-                      title: 'system_system_temp_migrate_menu-type',
-                      i18nKey: 'route.system_system_temp_migrate_menu-type'
-                    }
-                  },
-                  {
                     name: 'system_system_temp_migrate_notice',
                     path: '/system/system/temp/migrate/notice',
                     component: 'view.system_system_temp_migrate_notice',
@@ -4913,15 +4927,6 @@ export const generatedRoutes: GeneratedRoute[] = [
                     meta: {
                       title: 'system_system_temp_migrate_post',
                       i18nKey: 'route.system_system_temp_migrate_post'
-                    }
-                  },
-                  {
-                    name: 'system_system_temp_migrate_role',
-                    path: '/system/system/temp/migrate/role',
-                    component: 'view.system_system_temp_migrate_role',
-                    meta: {
-                      title: 'system_system_temp_migrate_role',
-                      i18nKey: 'route.system_system_temp_migrate_role'
                     }
                   },
                   {
@@ -5069,15 +5074,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         ]
       }
     ]
-  },
-  {
-    name: 'user',
-    path: '/user',
-    component: 'layout.base$view.user',
-    meta: {
-      title: 'user',
-      i18nKey: 'route.user'
-    }
   },
   {
     name: 'user-center',

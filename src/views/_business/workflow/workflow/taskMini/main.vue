@@ -758,7 +758,7 @@ function handleRefresh() {
 .preview-item .label {
   width: 80px;
   text-align: right;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .preview-item pre {
@@ -778,12 +778,12 @@ function handleRefresh() {
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .quick-tip {
   text-align: center;
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
   margin-top: 8px;
 }

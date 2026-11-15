@@ -5,6 +5,7 @@ import { detectImDeviceType } from '@/service/api/im-status';
 import { getToken } from '@/store/modules/auth/shared';
 import { issueConnectionTicketInfo } from '@/utils/auth/tokenStore';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
+import { resolveWsScheme } from '@/utils/wsScheme';
 
 /**
  * 原生 WS 代理路径（勿经 /dev-api）。
@@ -142,7 +143,7 @@ export function buildImWebSocketUrl(opts?: { warn?: (...a: any[]) => void; log?:
   const ticket = getImConnectionTicket();
   const userId = getImSessionUserId(opts);
   const clientId = import.meta.env.VITE_APP_CLIENT_ID;
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const protocol = resolveWsScheme();
   const params = new URLSearchParams();
 
   if (!ticket) {

@@ -140,13 +140,13 @@ function handleSubmit() {
   width: 80px;
   line-height: 32px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .confirm-info {
   text-align: center;
   padding: 40px;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 
@@ -159,6 +159,6 @@ function handleSubmit() {
   justify-content: center;
   gap: 12px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

@@ -30,12 +30,18 @@ export function createDefaultOptions<
   return opts;
 }
 
-export function createRetryOptions(config?: Partial<CreateAxiosDefaults>) {
+/**
+ * 20261114（审计 M7）：原实现把**整个 axios 配置** assign 进重试配置，
+ * 结果 `retries` 永远是默认值 0，调用方写在 `config['axios-retry']` 里的
+ * retries / retryCondition / retryDelay 全都没生效（死代码）。
+ * 现在只取 `axios-retry` 子对象；未配置时仍保持 0 次重试的保守默认。
+ */
+export function createRetryOptions(config?: Partial<CreateAxiosDefaults> & { 'axios-retry'?: IAxiosRetryConfig }) {
   const retryConfig: IAxiosRetryConfig = {
     retries: 0
   };
 
-  Object.assign(retryConfig, config);
+  Object.assign(retryConfig, config?.['axios-retry']);
 
   return retryConfig;
 }

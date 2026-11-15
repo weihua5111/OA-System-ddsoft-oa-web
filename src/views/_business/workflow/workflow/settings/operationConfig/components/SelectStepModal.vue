@@ -271,14 +271,14 @@ function getNodeNameByKey(key: string): string {
 
 .selection-count {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .node-tree {
   max-height: 400px;
   overflow-y: auto;
   padding: 8px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
 }
 
@@ -301,7 +301,7 @@ function getNodeNameByKey(key: string): string {
 
 .preview-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
@@ -316,6 +316,6 @@ function getNodeNameByKey(key: string): string {
 }
 
 :deep(.n-tree-node--selected) {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 </style>

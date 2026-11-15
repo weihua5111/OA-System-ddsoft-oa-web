@@ -212,7 +212,7 @@ onMounted(() => {
 .app-name {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -220,7 +220,7 @@ onMounted(() => {
 
 .app-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;

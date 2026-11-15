@@ -315,7 +315,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 14px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -349,7 +349,7 @@ onMounted(() => {
 
 .distribution-value {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .task-stat-item {
@@ -361,7 +361,7 @@ onMounted(() => {
 
 .task-stat-label {
   font-size: 13px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 

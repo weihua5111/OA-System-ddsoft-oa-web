@@ -501,12 +501,12 @@ onMounted(() => {
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
 .input-prefix {
-  color: #909399;
+  color: var(--text-3);
   font-size: 13px;
   margin-right: 8px;
 }

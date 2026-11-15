@@ -1323,7 +1323,7 @@ function handleRefresh() {
 
 .stat-card--plan {
   background: linear-gradient(135deg, #e8f4fd 0%, #d0e8fc 100%);
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .stat-card--delivered {
@@ -1344,7 +1344,7 @@ function handleRefresh() {
 .stat-value {
   font-size: 24px;
   font-weight: 600;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-value--rate {
@@ -1353,7 +1353,7 @@ function handleRefresh() {
 
 .stat-suffix {
   font-size: 14px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 /* Action Bar */

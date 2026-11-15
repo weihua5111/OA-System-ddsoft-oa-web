@@ -245,7 +245,8 @@ const columns: DataTableColumns<OkrCheckin> = [
       <template #extra>
         <NSpace align="center" :size="8">
           <span class="okr-day__count">本日已记录 {{ recordsOnDate.length }}/{{ krs.length }} 项</span>
-          <NButton size="tiny" :disabled="formDate === today" @click="backToToday">回到今天</NButton>
+          <!-- 同卡片头部按钮口径：tiny(22px) → small(28px)，与关联/汇报/新建 KR 等头部按钮等高 -->
+          <NButton size="small" :disabled="formDate === today" @click="backToToday">回到今天</NButton>
         </NSpace>
       </template>
 

@@ -362,7 +362,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
   background: var(--hover-bg-color);
   border-radius: 8px;
@@ -376,6 +376,6 @@ defineExpose({
 
 .system-count {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

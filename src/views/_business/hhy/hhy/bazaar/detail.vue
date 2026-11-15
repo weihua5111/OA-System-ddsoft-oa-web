@@ -265,7 +265,7 @@ onMounted(() => {
 .app-name {
   font-size: 22px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px 0;
 }
 
@@ -274,7 +274,7 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   margin-bottom: 12px;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 
@@ -286,7 +286,7 @@ onMounted(() => {
 
 .app-desc {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
@@ -322,7 +322,7 @@ onMounted(() => {
 .intro-content {
   font-size: 14px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   padding: 8px 0;
 }
 
@@ -359,6 +359,6 @@ onMounted(() => {
 
 .rating-count {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

@@ -166,7 +166,7 @@ onUnmounted(() => {
 .bi__clock {
   margin-left: auto;
   font-size: 15px;
-  color: #64748b;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .bi__kpis {
@@ -192,12 +192,12 @@ onUnmounted(() => {
 }
 .bi__kpi-val small {
   font-size: 16px;
-  color: #64748b;
+  color: var(--text-3);
   margin-left: 4px;
 }
 .bi__kpi-label {
   font-size: 14px;
-  color: #64748b;
+  color: var(--text-3);
   letter-spacing: 0.1em;
 }
 .bi__kpi-trend {

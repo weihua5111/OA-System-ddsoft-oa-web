@@ -168,7 +168,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .record-content {
@@ -178,7 +178,7 @@ onMounted(() => {
 .record-item {
   display: flex;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .record-item:last-child {
@@ -193,7 +193,7 @@ onMounted(() => {
 
 .record-value {
   flex: 1;
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
 }
 

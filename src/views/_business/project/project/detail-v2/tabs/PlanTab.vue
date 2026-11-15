@@ -574,7 +574,7 @@ function handleAction(action: string) {
   align-items: center;
   gap: 10px;
   padding: 4px 16px;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
 }
 
 .stat-item:last-child {
@@ -598,7 +598,7 @@ function handleAction(action: string) {
 
 .stat-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 2px;
 }
 
@@ -661,7 +661,7 @@ function handleAction(action: string) {
 .wbs-table :deep(.n-data-table-th) {
   font-weight: 600;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   background: var(--hover-bg-color);
 }
 
@@ -678,6 +678,6 @@ function handleAction(action: string) {
 }
 
 .wbs-table :deep(.n-data-table-expand-trigger) {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 </style>

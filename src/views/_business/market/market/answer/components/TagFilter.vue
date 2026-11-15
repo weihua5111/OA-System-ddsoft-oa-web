@@ -340,8 +340,8 @@ defineExpose({
 }
 
 .heat-low {
-  background: #f0f0f0;
-  color: #666;
+  background: var(--fill-3);
+  color: var(--text-2);
 }
 
 /* 列表视图 */
@@ -382,14 +382,14 @@ defineExpose({
 
 .tag-list-item .tag-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 热门标签 */
 .hot-tags {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .hot-tags-header {
@@ -402,7 +402,7 @@ defineExpose({
 .hot-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .hot-tags-list {
@@ -415,7 +415,7 @@ defineExpose({
 .selected-tags {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .selected-header {
@@ -428,7 +428,7 @@ defineExpose({
 .selected-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .selected-list {

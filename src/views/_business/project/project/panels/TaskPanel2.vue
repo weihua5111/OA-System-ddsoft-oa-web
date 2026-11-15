@@ -389,7 +389,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   padding: 0 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   overflow-x: auto;
 }
 
@@ -445,7 +445,7 @@ onMounted(() => {
 }
 
 .task-card:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
@@ -469,7 +469,7 @@ onMounted(() => {
 
 .card-desc {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -496,7 +496,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-card) {

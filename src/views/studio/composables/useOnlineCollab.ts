@@ -5,6 +5,7 @@
 
 import { type Ref, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { issueConnectionTicket } from '@/utils/auth/tokenStore';
+import { resolveWsScheme } from '@/utils/wsScheme';
 import { nextId } from '../core/id';
 import {
   bindCollabClaimSink,
@@ -197,7 +198,7 @@ async function ensureCollabTicket() {
 }
 
 function wsUrl(projectId: string, sinceSeq: number): string {
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const proto = resolveWsScheme();
   const params = new URLSearchParams({
     projectId,
     clientId: collabSelf.value.id || 'local',

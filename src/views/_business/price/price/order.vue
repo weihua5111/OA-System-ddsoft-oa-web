@@ -774,13 +774,13 @@ const submitting = ref(false);
 .stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -798,12 +798,12 @@ const submitting = ref(false);
 }
 
 .settlement-tip {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 
 .settlement-amount {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 

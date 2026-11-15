@@ -151,11 +151,11 @@ onMounted(() => {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .more-icon {
-  color: #ccc;
+  color: var(--text-4);
   font-size: 24px;
   cursor: pointer;
 }
@@ -200,7 +200,7 @@ onMounted(() => {
 .user-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -208,7 +208,7 @@ onMounted(() => {
 
 .user-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
@@ -222,13 +222,13 @@ onMounted(() => {
 
 .score-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .score-value {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .score-progress {

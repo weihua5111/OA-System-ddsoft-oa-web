@@ -133,7 +133,7 @@ const columns = computed(() => [
         align-items: center;
         gap: 10px;
         padding: 8px 0;
-        border-bottom: 1px dashed #f0f0f0;
+        border-bottom: 1px dashed var(--line-color, #f0f0f0);
         font-size: 13px;
       "
     >

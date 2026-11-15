@@ -245,11 +245,11 @@ onMounted(() => {
 .app-title {
   font-size: 24px;
   margin: 0 0 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .app-version {
-  color: #666;
+  color: var(--text-2);
   margin: 0 0 12px;
 }
 
@@ -264,7 +264,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .app-tags {
@@ -284,17 +284,17 @@ onMounted(() => {
 
 .intro-content h3 {
   margin: 16px 0 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .intro-content p {
-  color: #666;
+  color: var(--text-2);
   line-height: 1.8;
 }
 
 .intro-content ul {
   padding-left: 24px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .feature-card {
@@ -320,12 +320,12 @@ onMounted(() => {
 
 .feature-desc {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .review-summary {
   padding: 16px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   margin-bottom: 20px;
 }
@@ -344,7 +344,7 @@ onMounted(() => {
 
 .review-item {
   padding: 16px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .review-header {
@@ -359,12 +359,12 @@ onMounted(() => {
 }
 
 .review-text {
-  color: #666;
+  color: var(--text-2);
   margin: 0 0 8px;
 }
 
 .review-date {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

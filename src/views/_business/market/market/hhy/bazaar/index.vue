@@ -319,14 +319,14 @@ onMounted(() => {
 .app-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
   text-align: center;
 }
 
 .app-summary {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
   text-align: center;
   overflow: hidden;
@@ -340,7 +340,7 @@ onMounted(() => {
   align-items: center;
   margin-bottom: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .app-rating {

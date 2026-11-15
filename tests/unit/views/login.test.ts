@@ -122,7 +122,7 @@ describe('登录页面 - 登录功能测试', () => {
 
     const loginForm = {
       username: 'admin',
-      password: 'admin123',
+      password: 'testpass123',
       captcha: 'abcd',
       uuid: 'captcha-uuid-123'
     };
@@ -157,7 +157,7 @@ describe('登录页面 - 登录功能测试', () => {
 
     const loginForm = {
       username: 'admin',
-      password: 'admin123'
+      password: 'testpass123'
     };
 
     await expect(fetchLogin(loginForm)).rejects.toThrow('Network Error');
@@ -258,7 +258,7 @@ describe('登录页面 - 安全测试', () => {
   });
 
   it('应正确清除敏感信息', () => {
-    let password = 'admin123';
+    let password = 'testpass123';
     password = '';
     expect(password).toBe('');
   });

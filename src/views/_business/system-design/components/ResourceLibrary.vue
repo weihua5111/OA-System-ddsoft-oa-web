@@ -292,16 +292,16 @@ onMounted(() => {
 .sidebar {
   width: 200px;
   background: var(--hover-bg-color);
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
   flex-shrink: 0;
 
   .sidebar-header {
     padding: 16px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--line-color);
 
     .sidebar-title {
       font-weight: 600;
-      color: #333;
+      color: var(--text-1);
     }
   }
 
@@ -325,12 +325,12 @@ onMounted(() => {
       box-shadow 0.2s;
 
     &:hover {
-      background: #f0f0f0;
+      background: var(--fill-3);
     }
 
     &.active {
-      background: #e6f7ff;
-      color: #1890ff;
+      background: rgb(var(--primary-color) / 0.06);
+      color: rgb(var(--primary-color));
     }
 
     .category-icon {
@@ -355,7 +355,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .resource-scroll {
@@ -380,7 +380,7 @@ onMounted(() => {
   }
 
   &.selected {
-    border-color: #1890ff;
+    border-color: rgb(var(--primary-color));
     box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
   }
 
@@ -408,7 +408,7 @@ onMounted(() => {
     right: 8px;
     width: 24px;
     height: 24px;
-    background: #1890ff;
+    background: rgb(var(--primary-color));
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -420,7 +420,7 @@ onMounted(() => {
   .resource-name {
     font-size: 14px;
     font-weight: 500;
-    color: #333;
+    color: var(--text-1);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -436,7 +436,7 @@ onMounted(() => {
 
 .action-bar {
   padding: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 </style>

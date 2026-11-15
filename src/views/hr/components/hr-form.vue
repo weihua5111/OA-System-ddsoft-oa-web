@@ -7,7 +7,11 @@ import { nextTick, ref } from 'vue';
 
 export interface HrFieldOption {
   label: string;
-  value: any;
+  // 20261115-chenweihua：R49——NSelect 选项值收窄为 string|number（SelectBaseOption 的 ValueAtom）；
+  // 布尔语义选项由调用方转 '0'/'1' 字符串（入职清单先例）。
+  value: string | number;
+  // SelectBaseOption 带 [k:string]:unknown 索引签名，缺它则整列 options 不可赋值（TS2322 根因）。
+  [k: string]: unknown;
 }
 export interface HrRowColumn {
   key: string;
@@ -155,7 +159,7 @@ defineExpose({ validate });
             type="date"
             :value="dateValue(f.key)"
             style="width: 100%"
-            @update:value="v => setDate(f.key, v)"
+            @update:value="v => setDate(f.key, typeof v === 'number' ? v : null)"
           />
           <NInput
             v-else-if="f.type === 'textarea'"
@@ -165,8 +169,9 @@ defineExpose({ validate });
             @update:value="v => setField(f.key, v)"
           />
           <div v-else-if="f.type === 'rows'" class="hr-form__rows">
+            <!-- R49：源断言为 any[]，v-for 索引才落 number（any 源经 renderList 对象重载会把 idx 推成 string） -->
             <div
-              v-for="(row, idx) in modelValue[f.key] ?? []"
+              v-for="(row, idx) in (modelValue[f.key] ?? []) as any[]"
               :key="idx"
               class="hr-form__row"
               :class="{ 'hr-form__row--new': newRowKey === `${f.key}-${idx}` }"
@@ -192,7 +197,7 @@ defineExpose({ validate });
                   type="date"
                   size="small"
                   :value="tsOf(row[c.key])"
-                  @update:value="(v: number | null) => setRowCell(f, idx, { [c.key]: toDateStr(v) })"
+                  @update:value="v => setRowCell(f, idx, { [c.key]: toDateStr(typeof v === 'number' ? v : null) })"
                 />
                 <NInput
                   v-else
@@ -229,7 +234,8 @@ defineExpose({ validate });
   margin: 0 0 10px;
   font-size: 14px;
   font-weight: 600;
-  border-left: 3px solid var(--primary-color);
+  /* 宿主 --primary-color 是 r g b 三元组，须 rgb() 包裹才成色值（R49） */
+  border-left: 3px solid rgb(var(--primary-color));
   padding-left: 8px;
 }
 .hr-form__grid {
@@ -255,8 +261,8 @@ defineExpose({ validate });
   border-radius: var(--app-radius, 6px);
 }
 .hr-form__row--new {
-  border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 6%, transparent);
+  border-color: rgb(var(--primary-color));
+  background: color-mix(in srgb, rgb(var(--primary-color)) 6%, transparent);
 }
 .hr-form__cell {
   flex: 1;

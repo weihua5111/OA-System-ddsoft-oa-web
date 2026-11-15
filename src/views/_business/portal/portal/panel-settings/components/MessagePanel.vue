@@ -171,7 +171,7 @@ onMounted(() => {
 .desc-title {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
@@ -179,7 +179,7 @@ onMounted(() => {
   margin: 0;
   padding-left: 20px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.8;
 }
 
@@ -188,6 +188,6 @@ onMounted(() => {
 }
 
 .desc-list strong {
-  color: #333;
+  color: var(--text-1);
 }
 </style>

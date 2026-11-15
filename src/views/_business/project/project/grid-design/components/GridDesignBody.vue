@@ -415,13 +415,13 @@ defineExpose({
   top: 0;
   bottom: 0;
   width: 1px;
-  background: #0088fe;
+  background: rgb(var(--primary-color));
 }
 
 .grid-item {
   position: absolute;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   overflow: hidden;
@@ -435,7 +435,7 @@ defineExpose({
 }
 
 .grid-item.is-selected {
-  border-color: #0088fe;
+  border-color: rgb(var(--primary-color));
   border-width: 2px;
 }
 
@@ -471,13 +471,13 @@ defineExpose({
   width: 100%;
   height: 100%;
   background: var(--hover-bg-color);
-  color: #999;
+  color: var(--text-3);
 }
 
 .component-icon {
   width: 48px;
   height: 48px;
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
   border-radius: 12px;
   display: flex;
@@ -500,7 +500,7 @@ defineExpose({
   z-index: 20;
   opacity: 0;
   transition: opacity 0.2s;
-  color: #999;
+  color: var(--text-3);
 }
 
 .grid-item:hover .delete-btn {
@@ -556,7 +556,7 @@ defineExpose({
 }
 
 .grid-item:hover .resize-handle::after {
-  border-color: #0088fe;
+  border-color: rgb(var(--primary-color));
 }
 
 .empty-state {
@@ -565,7 +565,7 @@ defineExpose({
   left: 50%;
   transform: translate(-50%, -50%);
   text-align: center;
-  color: #999;
+  color: var(--text-3);
 }
 
 .empty-state p {

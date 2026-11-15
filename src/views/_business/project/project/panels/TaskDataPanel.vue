@@ -128,7 +128,7 @@ const formatPercent = (finished: number, total: number) => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stats-grid {
@@ -148,11 +148,11 @@ const formatPercent = (finished: number, total: number) => {
 .stat-value {
   font-size: 22px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-value.primary {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-value.success {
@@ -169,7 +169,7 @@ const formatPercent = (finished: number, total: number) => {
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -188,7 +188,7 @@ const formatPercent = (finished: number, total: number) => {
 
 .rate-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .rate-value {

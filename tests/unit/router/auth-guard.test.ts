@@ -199,7 +199,7 @@ describe('Auth Guard 认证守卫测试', () => {
 
       const loginForm = {
         username: 'admin',
-        password: 'admin123',
+        password: 'testpass123',
         tenantId: '000000'
       };
 
@@ -213,7 +213,7 @@ describe('Auth Guard 认证守卫测试', () => {
       mockAuthStore.resetStore = vi.fn();
 
       try {
-        await mockAuthStore.login({ username: 'admin', password: 'wrong-password' });
+        await mockAuthStore.login({ username: 'admin', password: 'xxx-wrong-pw' });
       } catch {
         mockAuthStore.resetStore();
       }

@@ -284,7 +284,7 @@ watch(
 .selector-left {
   width: 150px;
   flex-shrink: 0;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
   padding-right: 16px;
 }
 
@@ -315,8 +315,8 @@ watch(
 }
 
 .type-item.active {
-  background: #e6f4ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .selector-center {
@@ -328,7 +328,7 @@ watch(
 .selector-right {
   width: 180px;
   flex-shrink: 0;
-  border-left: 1px solid #f0f0f0;
+  border-left: 1px solid var(--line-color);
   padding-left: 16px;
 }
 
@@ -336,7 +336,7 @@ watch(
   font-weight: 500;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .selected-list {

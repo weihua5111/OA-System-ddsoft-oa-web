@@ -173,7 +173,7 @@ function getLogTypeTag(log: LogItem): string {
 }
 
 .log-text {
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 

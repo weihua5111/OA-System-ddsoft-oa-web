@@ -80,9 +80,9 @@ function open() {
   cursor: pointer;
 }
 
-/* 20261115-chenweihua：内容区常态描边 #eeecec 并按卡片圆角裁切，悬停时描边转主色，强化可点击反馈 */
+/* 20261115-chenweihua：内容区常态描边走主题分隔线并按卡片圆角裁切，悬停时描边转主色，强化可点击反馈 */
 .im-ind-card :deep(.n-card-content) {
-  border: 1px solid #eeecec;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   transition: border-color 0.2s;
 }
@@ -110,13 +110,13 @@ function open() {
 
 .im-ind-card__fav {
   flex: none;
-  font-size: 15px;
+  font-size: 14px;
   color: rgb(var(--primary-color));
 }
 
 .im-ind-card__val {
   margin: 6px 0 4px;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: rgb(var(--base-text-color));

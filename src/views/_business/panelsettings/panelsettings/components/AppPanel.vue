@@ -103,12 +103,12 @@ function gotoAppLication() {
 .more-icon {
   font-size: 26px;
   cursor: pointer;
-  color: #ccc;
+  color: var(--text-4);
   transition: color 0.3s;
 }
 
 .more-icon:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .app-carousel {

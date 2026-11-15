@@ -528,11 +528,11 @@ onMounted(async () => {
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-value.primary {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 .stat-value.success {
   color: #52c41a;
@@ -543,7 +543,7 @@ onMounted(async () => {
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -577,12 +577,12 @@ onMounted(async () => {
 :deep(.member-name) {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 :deep(.member-id) {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-card) {

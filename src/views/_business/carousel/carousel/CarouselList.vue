@@ -587,7 +587,7 @@ onMounted(() => {
   background: var(--surface-bg-color);
   border-radius: 8px;
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .tip-item {

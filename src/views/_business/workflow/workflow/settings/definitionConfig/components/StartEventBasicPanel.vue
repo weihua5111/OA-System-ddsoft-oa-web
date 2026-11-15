@@ -1007,7 +1007,7 @@ const methodOptions = [
   padding: 16px;
   background: var(--surface-bg-color);
   border-radius: 6px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   min-height: 60px;
 }
 
@@ -1059,7 +1059,7 @@ const methodOptions = [
 
 .timing-rule-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 6px;
   padding: 16px;
   margin-bottom: 12px;
@@ -1071,7 +1071,7 @@ const methodOptions = [
   align-items: center;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px dashed #e8e8e8;
+  border-bottom: 1px dashed var(--line-color);
 }
 
 .rule-title {

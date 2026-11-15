@@ -402,7 +402,7 @@ onMounted(() => {
 
 .current-range {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .gantt-container {
@@ -417,7 +417,7 @@ onMounted(() => {
 
 .gantt-left {
   flex: 0 0 300px;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
 }
 
 .gantt-header {
@@ -426,7 +426,7 @@ onMounted(() => {
   align-items: center;
   padding: 0 16px;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   font-weight: 600;
 }
 
@@ -475,7 +475,7 @@ onMounted(() => {
   display: flex;
   height: 50px;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .timeline-cell {
@@ -485,7 +485,7 @@ onMounted(() => {
   flex-shrink: 0;
   border-right: 1px solid #f5f5f5;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .timeline-cell.is-weekend {
@@ -493,8 +493,8 @@ onMounted(() => {
 }
 
 .timeline-cell.is-today {
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   font-weight: 600;
 }
 
@@ -505,7 +505,7 @@ onMounted(() => {
   left: 0;
   width: 100%;
   height: 3px;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
 }
 
 .gantt-timeline-body {

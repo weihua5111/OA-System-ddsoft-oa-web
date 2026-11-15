@@ -187,7 +187,7 @@ onMounted(() => {
   .category-name {
     font-weight: 700;
     font-size: 18px;
-    color: #333;
+    color: var(--text-1);
     margin-right: 16px;
   }
 
@@ -256,7 +256,7 @@ onMounted(() => {
     .menu-name {
       display: block;
       font-size: 16px;
-      color: #333;
+      color: var(--text-1);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;

@@ -226,14 +226,14 @@ onMounted(() => {
 .form-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   margin-bottom: 8px;
 }
 
 .form-desc {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   text-align: center;
   margin-bottom: 12px;
   overflow: hidden;
@@ -245,7 +245,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 12px;
 }
 

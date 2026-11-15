@@ -1470,13 +1470,13 @@ function getGanttBarStyle(task: TaskItem) {
 .stat-value {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 2px;
 }
 
@@ -1511,7 +1511,7 @@ function getGanttBarStyle(task: TaskItem) {
   justify-content: flex-end;
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* 甘特图卡片 */
@@ -1527,7 +1527,7 @@ function getGanttBarStyle(task: TaskItem) {
   display: flex;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 8px;
 }
 
@@ -1535,7 +1535,7 @@ function getGanttBarStyle(task: TaskItem) {
   width: 200px;
   flex-shrink: 0;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   padding-left: 8px;
 }
 
@@ -1544,7 +1544,7 @@ function getGanttBarStyle(task: TaskItem) {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .gantt-body {
@@ -1574,7 +1574,7 @@ function getGanttBarStyle(task: TaskItem) {
 
 .gantt-task-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1635,7 +1635,7 @@ function getGanttBarStyle(task: TaskItem) {
 .detail-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px 0;
 }
 
@@ -1657,17 +1657,17 @@ function getGanttBarStyle(task: TaskItem) {
 .info-label {
   width: 80px;
   flex-shrink: 0;
-  color: #666;
+  color: var(--text-2);
 }
 
 .info-empty {
-  color: #999;
+  color: var(--text-3);
   font-style: italic;
 }
 
 .info-description {
   flex: 1;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.6;
   background: var(--hover-bg-color);
   padding: 8px 12px;
@@ -1684,7 +1684,7 @@ function getGanttBarStyle(task: TaskItem) {
 .report-section {
   margin-top: 16px;
   padding: 12px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   background: var(--hover-bg-color);
 }
@@ -1721,7 +1721,7 @@ function getGanttBarStyle(task: TaskItem) {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 16px 0;
 }
 
@@ -1756,17 +1756,17 @@ function getGanttBarStyle(task: TaskItem) {
 .comment-user {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .comment-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .comment-text {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
 }
 
@@ -1775,7 +1775,7 @@ function getGanttBarStyle(task: TaskItem) {
   flex-direction: column;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .add-comment .n-button {
@@ -1784,7 +1784,7 @@ function getGanttBarStyle(task: TaskItem) {
 
 /* 表格内样式 */
 .task-title-link {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 
@@ -1799,7 +1799,7 @@ function getGanttBarStyle(task: TaskItem) {
 .popover-name {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 深色主题适配 */

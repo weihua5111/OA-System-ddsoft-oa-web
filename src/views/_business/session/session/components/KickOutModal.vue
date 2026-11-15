@@ -151,12 +151,12 @@ function handleCancel() {
     }
 
     .label {
-      color: #666;
+      color: var(--text-2);
       flex-shrink: 0;
     }
 
     .value {
-      color: #333;
+      color: var(--text-1);
       word-break: break-all;
     }
   }

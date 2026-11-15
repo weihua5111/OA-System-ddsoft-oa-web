@@ -415,7 +415,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .calendar-title {
@@ -427,7 +427,7 @@ onMounted(() => {
 .year-month {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .week-header {
@@ -439,7 +439,7 @@ onMounted(() => {
 .week-day {
   padding: 8px 0;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -485,12 +485,12 @@ onMounted(() => {
 }
 
 .calendar-day.today .day-number {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   font-weight: 600;
 }
 
 .calendar-day.selected {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
 }
 
 .calendar-day.selected .day-number {
@@ -499,7 +499,7 @@ onMounted(() => {
 
 .day-number {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1;
 }
 
@@ -507,13 +507,13 @@ onMounted(() => {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   position: absolute;
   bottom: 4px;
 }
 
 .calendar-day.today .schedule-indicator {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
 }
 
 .calendar-day.selected .schedule-indicator {
@@ -522,7 +522,7 @@ onMounted(() => {
 
 .today-schedule {
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .schedule-header {
@@ -535,12 +535,12 @@ onMounted(() => {
 .schedule-date {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .schedule-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 10px;
@@ -578,13 +578,13 @@ onMounted(() => {
 }
 
 .schedule-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateX(2px);
 }
 
 .schedule-time {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   white-space: nowrap;
   min-width: 80px;
   padding-top: 2px;
@@ -600,7 +600,7 @@ onMounted(() => {
 
 .schedule-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.4;
   flex: 1;
 }

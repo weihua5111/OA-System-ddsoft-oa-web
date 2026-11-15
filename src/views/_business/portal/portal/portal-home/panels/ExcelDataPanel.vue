@@ -426,7 +426,7 @@ onMounted(() => {
     border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
-  color: #333;
+  color: var(--text-1);
 }
 
 .sider-item:hover {
@@ -434,7 +434,7 @@ onMounted(() => {
 }
 
 .sider-item.active {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -461,7 +461,7 @@ onMounted(() => {
 .excel-footer {
   padding: 12px 0;
   text-align: center;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .empty-state {
@@ -470,7 +470,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 48px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .empty-state p {

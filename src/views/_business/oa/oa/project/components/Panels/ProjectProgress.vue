@@ -146,7 +146,7 @@ onMounted(() => {
 
 .rate-label {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .stats-grid {
@@ -174,13 +174,13 @@ onMounted(() => {
 
 .stat-label {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .progress-section {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .progress-item {
@@ -193,6 +193,6 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

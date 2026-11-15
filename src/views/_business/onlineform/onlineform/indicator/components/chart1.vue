@@ -170,20 +170,20 @@ function formatPercent(val: number | undefined): string {
 
 .value-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
 .value-number {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .value-trends {
   padding-top: 8px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .trend-text {

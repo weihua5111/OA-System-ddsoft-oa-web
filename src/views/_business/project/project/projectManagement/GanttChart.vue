@@ -476,7 +476,7 @@ onMounted(() => {
 
 .gantt-container {
   display: flex;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   overflow: hidden;
   max-height: 600px;
@@ -487,14 +487,14 @@ onMounted(() => {
 .task-list {
   width: 400px;
   flex-shrink: 0;
-  border-right: 1px solid #e8e8e8;
+  border-right: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 
 .task-header {
   display: flex;
   background: var(--hover-bg-color);
-  border-bottom: 2px solid #e8e8e8;
+  border-bottom: 2px solid var(--line-color);
   height: 50px;
   align-items: center;
   position: sticky;
@@ -510,7 +510,7 @@ onMounted(() => {
   display: flex;
   height: 40px;
   align-items: center;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .task-row:hover {
@@ -526,7 +526,7 @@ onMounted(() => {
   padding: 0 12px;
   font-weight: 500;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .th-name {
@@ -560,7 +560,7 @@ onMounted(() => {
 
 .expand-icon {
   cursor: pointer;
-  color: #666;
+  color: var(--text-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -589,14 +589,14 @@ onMounted(() => {
   width: 90px;
   text-align: center;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .task-work-cell {
   width: 60px;
   text-align: center;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 时间轴 */
@@ -609,7 +609,7 @@ onMounted(() => {
 .time-header {
   display: flex;
   background: var(--hover-bg-color);
-  border-bottom: 2px solid #e8e8e8;
+  border-bottom: 2px solid var(--line-color);
   height: 50px;
   position: sticky;
   top: 0;
@@ -621,18 +621,18 @@ onMounted(() => {
   min-width: 40px;
   text-align: center;
   padding: 4px 0;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
 }
 
 .th-day {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .th-weekday {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .time-body {
@@ -653,7 +653,7 @@ onMounted(() => {
   width: 40px;
   min-width: 40px;
   height: 100%;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
   position: relative;
 }
 
@@ -674,7 +674,7 @@ onMounted(() => {
 .task-bar-row {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   position: relative;
 }
 

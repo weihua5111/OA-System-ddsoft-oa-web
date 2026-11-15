@@ -396,9 +396,9 @@ onMounted(() => {
 }
 
 :deep(.n-data-table-th) {
-  background-color: #f9fafb;
+  background-color: var(--fill-2);
   font-weight: 600;
-  color: #374151;
+  color: var(--text-2);
 }
 
 :deep(.n-data-table-td) {

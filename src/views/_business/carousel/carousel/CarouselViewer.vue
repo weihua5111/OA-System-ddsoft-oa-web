@@ -204,7 +204,7 @@ function getImageUrl(item: CarouselItem) {
   justify-content: space-between;
   padding: 8px 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   background: var(--hover-bg-color);
   border-radius: 0 0 8px 8px;
 }

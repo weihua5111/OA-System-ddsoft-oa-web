@@ -1,42 +1,73 @@
 /**
- * 权限 composable（§4 权限细化，F-P4-05）
+ * 权限 composable（§4 权限细化，F-P4-05 → 20261115-chenweihua 生产化接线 P0-03/04）
  *
- * 集中承载「功能 / 数据 / 字段 / 评论 / 文件」五类权限的判定：
- * - 功能权限：按操作位（PermAction）控制按钮显隐；
- * - 数据权限：按范围（本人/本部门/全部）过滤任务列表；
- * - 字段权限：控制成本/工时/项目等敏感字段列显隐；
- * - 评论可见范围：控制能否查看/发布外部评论；
- * - 文件权限：控制能否查看外部文件。
+ * - 功能权限 can()：hasAuth + perms.ts 常量（服务端真实权限集），不再由本地角色矩阵决定按钮显隐；
+ * - 角色 / 数据范围：服务端 /oa/task/perm/scope 下发（模块级一次性懒加载缓存），
+ *   加载完成前按 MEMBER 最低权限兜底（fail-closed），加载失败保持 MEMBER 并 console.warn；
+ * - 字段可见性 / 评论文件范围：沿用角色矩阵（ROLE_PERM），角色取自服务端；
+ * - 「本人是谁、本部门是哪个」一律取登录态（见 composables/currentUser.ts）。
  *
- * 角色仍保留 setDemoRole 演示开关（后端尚未下发任务侧角色），默认 LEADER；
- * 但「本人是谁、本部门是哪个」一律取登录态（见 composables/currentUser.ts）。
- * 原先这两项取自 Mock 用户（id=u1、部门名=研发部），对接真实后端后会让数据范围过滤
- * 把真实任务全部滤掉（真实 userId 是数字、deptId 也是数字，永远不等于 u1/研发部）。
+ * 原 setDemoRole 演示角色切换已移除：生产页面不允许前端伪造角色。
  */
 import { computed, ref } from 'vue';
-import type { GanttNode, PermAction, Role, RolePerm, Task } from '@/types/api/collab-task';
+import { fetchTaskPermScope } from '@/service/api/collab-task';
+import { useAuth } from '@/hooks/business/auth';
+import type { DataScope, GanttNode, PermAction, Role, RolePerm, Task, TaskPermScope } from '@/types/api/collab-task';
 import { ROLE_PERM } from '@/types/api/collab-task';
+import { TASK_PERMS } from '../perms';
 import { getCurrentUserDeptId, getCurrentUserId } from './currentUser';
 
-/** 当前生效角色（全局单例，便于跨组件共享同一判定结果） */
-const roleRef = ref<Role>('LEADER');
+/** 服务端作用域（模块级单例缓存；null=尚未加载，按 MEMBER 兜底） */
+const serverScope = ref<TaskPermScope | null>(null);
+let scopePromise: Promise<void> | null = null;
 
-/** 切换演示角色（用于无后端时演示权限差异，真实环境由登录态决定） */
-export function setDemoRole(role: Role) {
-  roleRef.value = role;
+function ensureScope(): Promise<void> {
+  if (!scopePromise) {
+    scopePromise = fetchTaskPermScope()
+      .then(res => {
+        serverScope.value = res.data;
+      })
+      .catch(() => {
+        console.warn('[collab-task] 权限作用域加载失败，按 MEMBER 最低权限处理');
+      });
+  }
+  return scopePromise;
 }
 
-/** 读取当前演示角色 */
-export function getCurrentRole(): Role {
-  return roleRef.value;
-}
+/** 操作位 → 服务端权限码（单一事实源 perms.ts，与后端 @SaCheckPermission 对齐） */
+const ACTION_CODE: Record<PermAction, string> = {
+  'task:create': TASK_PERMS.create.code,
+  'task:update': TASK_PERMS.update.code,
+  'task:delete': TASK_PERMS.remove.code,
+  'task:assign': TASK_PERMS.assign.code,
+  'task:batch': TASK_PERMS.update.code,
+  'task:accept': TASK_PERMS.accept.code,
+  'task:audit': TASK_PERMS.audit.code,
+  'task:export': TASK_PERMS.export.code,
+  'task:share': TASK_PERMS.share.code
+};
+
+const SCOPE_MAP: Record<TaskPermScope['dataScope'], DataScope> = {
+  self: 'SELF',
+  dept: 'DEPT',
+  deptAndChild: 'DEPT',
+  custom: 'DEPT',
+  all: 'ALL'
+};
 
 export function usePerms() {
-  const role = computed<Role>(() => roleRef.value);
-  const perm = computed<RolePerm>(() => ROLE_PERM[role.value] || ROLE_PERM.MEMBER);
+  ensureScope();
+  const { hasAuth } = useAuth();
 
-  /** 功能权限：是否允许执行某操作 */
-  const can = (action: PermAction): boolean => perm.value.actions.includes(action);
+  const role = computed<Role>(() => serverScope.value?.role ?? 'MEMBER');
+  const perm = computed<RolePerm>(() => {
+    const base = ROLE_PERM[role.value] || ROLE_PERM.MEMBER;
+    const scope = serverScope.value;
+    return scope ? { ...base, dataScope: SCOPE_MAP[scope.dataScope] } : base;
+  });
+
+  /** 功能权限：服务端权限集判定（超管通配符由 hasAuth 内部处理） */
+  const can = (action: PermAction): boolean => hasAuth(ACTION_CODE[action]);
 
   /** 字段权限：是否可见某字段（成本/工时/项目） */
   const canField = (field: keyof RolePerm['fields']): boolean => perm.value.fields[field];
@@ -50,9 +81,7 @@ export function usePerms() {
   /**
    * 数据权限：按范围过滤任务（本人 SELF / 本部门 DEPT / 全部 ALL）。
    * 无 deptId 关联的任务，在 DEPT 范围下仅保留本人负责/创建/参与的记录。
-   *
-   * 注意：这里比对的是 deptId（数字串）而不是部门名——任务 VO 上的字段就是 deptId，
-   * 早前拿后端不存在的部门名去比，DEPT 范围下等于「只看自己」，与权限配置不符。
+   * 注意：服务端 applyDataScope 已强制本人/全部范围，这里只是展示层二次收敛。
    */
   const scopeTasks = (tasks: Task[], currentUserId = getCurrentUserId(), deptId = getCurrentUserDeptId()): Task[] => {
     if (perm.value.dataScope === 'ALL') return tasks;
@@ -95,5 +124,5 @@ export function usePerms() {
       .filter(n => keep(n) || (n.children?.length || 0) > 0);
   };
 
-  return { role, perm, can, canField, canSeeExternalComment, canSeeExternalFile, scopeTasks, scopeGantt, setDemoRole };
+  return { role, perm, can, canField, canSeeExternalComment, canSeeExternalFile, scopeTasks, scopeGantt };
 }

@@ -1149,7 +1149,7 @@ function handleUserSearch(query: string) {
 
 .stat-card--total {
   background: linear-gradient(135deg, #e8f4fd 0%, #d0e8fc 100%);
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .stat-card--admin {
@@ -1218,7 +1218,7 @@ function handleUserSearch(query: string) {
 /* Drawer Footer */
 .drawer-footer {
   padding: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* Permission Item */
@@ -1258,12 +1258,12 @@ function handleUserSearch(query: string) {
 
 .user-name {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-dept {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* Role Cell */
@@ -1275,7 +1275,7 @@ function handleUserSearch(query: string) {
 
 .role-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-left: 4px;
 }
 
@@ -1314,12 +1314,12 @@ function handleUserSearch(query: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* Text Colors */
 .text-muted {
-  color: #999;
+  color: var(--text-3);
 }
 
 .text-danger {

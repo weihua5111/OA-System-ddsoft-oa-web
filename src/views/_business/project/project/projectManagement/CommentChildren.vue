@@ -98,7 +98,7 @@ function formatDate(dateStr?: string): string {
 .comment-children {
   margin-top: 12px;
   padding-left: 16px;
-  border-left: 2px solid #f0f0f0;
+  border-left: 2px solid var(--line-color);
 }
 
 .reply-to {
@@ -107,11 +107,11 @@ function formatDate(dateStr?: string): string {
   border-radius: 4px;
   margin-bottom: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .reply-to span:first-child {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .comment-content {
@@ -129,11 +129,11 @@ function formatDate(dateStr?: string): string {
   gap: 4px;
   margin-right: 12px;
   cursor: pointer;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 
 .action-btn:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 </style>

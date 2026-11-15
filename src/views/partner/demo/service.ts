@@ -4,6 +4,7 @@
 //       写操作只走动作函数，校验失败 pushToast 点名原因；低分回访必须写原因，历史超时留痕不抹除。
 import { reactive } from 'vue';
 import { db, pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型与字典
@@ -489,7 +490,9 @@ export const knowledgeSeed: KnowledgeArticle[] = [
 // ============================================================
 
 export const svdb = reactive({
-  tickets: ticketSeed.map(t => ({
+  // 20261115-chenweihua：显式标注 map<Ticket>，否则推导出的元素类型会把 satisfaction 定成必填字段，
+  // 导致新建工单时（还没有满意度）unshift 报类型错。
+  tickets: ticketSeed.map<Ticket>(t => ({
     ...t,
     kbIds: [...t.kbIds],
     satisfaction: t.satisfaction ? { ...t.satisfaction } : undefined
@@ -621,6 +624,8 @@ export function checkTicket(input: CreateTicketInput): string[] {
   return issues;
 }
 export async function createTicket(input: CreateTicketInput): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const issues = checkTicket(input);
   if (issues.length) {
     pushToast('warning', `工单创建被拦截：${issues.join('；')}`);
@@ -644,6 +649,8 @@ export async function createTicket(input: CreateTicketInput): Promise<boolean> {
 
 /** 受理：待受理 → 处理中，必须指定处理人；受理即停止响应计时 */
 export async function respondTicket(id: string, assignee: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const t = svdb.tickets.find(x => x.id === id);
   if (!t || t.status !== 'open') {
     pushToast('warning', '只有待受理的工单可以受理');
@@ -662,6 +669,8 @@ export async function respondTicket(id: string, assignee: string): Promise<boole
 
 /** 转待伙伴反馈：处理中 → 待反馈；解决计时不暂停 */
 export async function requestFeedback(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const t = svdb.tickets.find(x => x.id === id);
   if (!t || t.status !== 'processing') {
     pushToast('warning', '只有处理中的工单可以转待伙伴反馈');
@@ -672,6 +681,8 @@ export async function requestFeedback(id: string): Promise<boolean> {
   return true;
 }
 export async function resumeTicket(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const t = svdb.tickets.find(x => x.id === id);
   if (!t || t.status !== 'pending') {
     pushToast('warning', '只有待伙伴反馈的工单可以恢复处理');
@@ -684,6 +695,8 @@ export async function resumeTicket(id: string): Promise<boolean> {
 
 /** 解决：处理中 / 待反馈 → 已解决，解决方案必填 */
 export async function resolveTicket(id: string, resolution: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const t = svdb.tickets.find(x => x.id === id);
   if (!t || (t.status !== 'processing' && t.status !== 'pending')) {
     pushToast('warning', '只有处理中或待反馈的工单可以标记解决');
@@ -702,6 +715,8 @@ export async function resolveTicket(id: string, resolution: string): Promise<boo
 
 /** 关闭：已解决 → 已关闭 */
 export async function closeTicket(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const t = svdb.tickets.find(x => x.id === id);
   if (!t || t.status !== 'resolved') {
     pushToast('warning', '只有已解决的工单可以关闭');
@@ -715,6 +730,8 @@ export async function closeTicket(id: string): Promise<boolean> {
 
 /** 重开：已关闭 → 处理中，原因必填；保留原解决方案供追溯 */
 export async function reopenTicket(id: string, reason: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const t = svdb.tickets.find(x => x.id === id);
   if (!t || t.status !== 'closed') {
     pushToast('warning', '只有已关闭的工单可以重开');
@@ -734,6 +751,8 @@ export async function reopenTicket(id: string, reason: string): Promise<boolean>
 
 /** 回访评价：已解决 / 已关闭且未评价；低分必须写原因 */
 export async function rateTicket(id: string, score: number, comment: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const t = svdb.tickets.find(x => x.id === id);
   if (!t || (t.status !== 'resolved' && t.status !== 'closed')) {
     pushToast('warning', '只有已解决或已关闭的工单可以回访评价');
@@ -758,6 +777,8 @@ export async function rateTicket(id: string, score: number, comment: string): Pr
 
 /** 引用知识库：去重；引用关系是知识库维护优先级的依据 */
 export async function linkKnowledge(id: string, kbId: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const t = svdb.tickets.find(x => x.id === id);
   const kb = knowledgeOf(kbId);
   if (!t || !kb) {

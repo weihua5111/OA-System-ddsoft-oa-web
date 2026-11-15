@@ -1307,7 +1307,7 @@ onMounted(async () => {
 .timeline-node__title {
   font-size: 16px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .timeline-node__items {
@@ -1352,7 +1352,7 @@ onMounted(async () => {
 .timeline-item-card__name {
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1368,7 +1368,7 @@ onMounted(async () => {
 
 .timeline-item-card__meta {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   display: flex;
   gap: 4px;
 }
@@ -1451,7 +1451,7 @@ onMounted(async () => {
 
 .circle-item__name {
   font-size: 13px;
-  color: #1f2937;
+  color: var(--text-1);
   text-align: center;
   max-width: 100%;
   overflow: hidden;

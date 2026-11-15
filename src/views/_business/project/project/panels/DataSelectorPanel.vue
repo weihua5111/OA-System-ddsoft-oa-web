@@ -610,7 +610,7 @@ watch(
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-actions {
@@ -621,7 +621,7 @@ watch(
 
 .search-wrapper {
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .selected-tags-wrapper {
@@ -630,7 +630,7 @@ watch(
   justify-content: space-between;
   padding: 12px 16px;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .selected-tags {
@@ -688,7 +688,7 @@ watch(
 .group-label {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .group-actions {
@@ -718,11 +718,11 @@ watch(
 }
 
 .option-item:hover:not(.disabled) {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .option-item.selected {
-  background: #e6f4ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .option-item.disabled {
@@ -746,7 +746,7 @@ watch(
 .radio-dot {
   width: 12px;
   height: 12px;
-  border: 2px solid #d9d9d9;
+  border: 2px solid var(--line-color);
   border-radius: 50%;
   transition:
     transform 0.2s,
@@ -758,19 +758,19 @@ watch(
 }
 
 .radio-dot.active {
-  border-color: #0088fe;
-  background: #0088fe;
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color));
   box-shadow: 0 0 0 2px rgba(0, 136, 254, 0.2);
 }
 
 .option-label {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .check-icon {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   flex-shrink: 0;
 }
 
@@ -779,7 +779,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   background: var(--hover-bg-color);
   border-radius: 0 0 12px 12px;
 }
@@ -797,7 +797,7 @@ watch(
 
 .selected-info {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-card) {

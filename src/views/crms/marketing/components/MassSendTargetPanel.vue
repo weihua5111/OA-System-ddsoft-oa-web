@@ -254,7 +254,7 @@ watch(
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border: 1px solid var(--n-border-color, #e5e7eb);
+  border: 1px solid var(--line-color);
   border-radius: 6px;
   min-width: 280px;
 }
@@ -283,7 +283,7 @@ watch(
   gap: 6px;
   min-height: 120px;
   padding: 8px;
-  border: 1px dashed var(--n-border-color, #e5e7eb);
+  border: 1px dashed var(--line-color);
   border-radius: 4px;
 }
 

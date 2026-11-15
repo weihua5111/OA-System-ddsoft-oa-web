@@ -616,7 +616,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
   height: 20px;
   line-height: 20px;
   text-align: center;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   color: #fff;
   border-radius: 50%;
   font-size: 12px;
@@ -632,7 +632,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 
 .hot-thread-item .cpu-time {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .stack-content {
@@ -657,11 +657,11 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 }
 
 .stack-frame.native-method {
-  color: #909399;
+  color: var(--text-3);
 }
 
 .frame-index {
-  color: #909399;
+  color: var(--text-3);
   min-width: 20px;
   text-align: right;
 }
@@ -671,11 +671,11 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 }
 
 .frame-method {
-  color: #333;
+  color: var(--text-1);
 }
 
 .frame-location {
-  color: #909399;
+  color: var(--text-3);
 }
 
 .dump-content {

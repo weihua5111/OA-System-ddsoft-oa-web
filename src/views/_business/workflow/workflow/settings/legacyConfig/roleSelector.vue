@@ -341,7 +341,7 @@ defineExpose({
 }
 
 .table-container {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
 }
 
@@ -373,7 +373,7 @@ defineExpose({
 }
 
 .selection-hint {
-  color: #909399;
+  color: var(--text-3);
   font-size: 14px;
   margin-right: auto;
 }

@@ -101,6 +101,6 @@ const handleRefresh = () => {
 .page-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 </style>

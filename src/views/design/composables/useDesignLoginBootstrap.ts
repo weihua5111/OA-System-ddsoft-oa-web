@@ -20,9 +20,8 @@ import { getSessionToken, setSessionToken } from '@/utils/auth/tokenStore';
 import useI18n from '@/views/design/hooks/useI18n';
 import { useAuthStore } from '@/views/design/store/modules/auth';
 import { findConfigData } from '@/views/design/api/config';
-import { oauthLogin } from '@/views/design/api/oauth';
-import { localStorage } from '@/views/design/utils/storage';
-import { getDesignLoginUserPayload, isDesignLoginApiSuccess } from '@/views/design/utils/loginCompat';
+// 20261115（审计 B3）：移除开发态内置凭据自动登录后，
+// oauthLogin / loginCompat / design storage 三处导入不再被使用，已从本文件删除。
 
 // soybean 登录后 token 的存储 key（SITE_STORAGE_PREFIX 为空时）
 const SOYBEAN_TOKEN_KEY = 'token';
@@ -114,52 +113,15 @@ export function useDesignLoginBootstrap() {
     targetRoute.value = '';
   }
 
-  async function syncLoginState(token: string, userName: string) {
-    setSessionToken(token);
-    window.dispatchEvent(new CustomEvent('design:auth-ready'));
-    // 更新 design userStore
-    const { useUserStore } = await import('@/views/design/store');
-    const userStore = useUserStore();
-    userStore.loginStatus = true;
-    userStore.username = userName;
-    // 更新 design authStore
-    authStore.isLoggedIn = true;
-    authStore.ssoVerified = true;
-    authStore.setLoginMethod('trunk');
-    authStore.userInfo = { userId: userName, username: userName, token };
-    // 20261112-chenweihua：sso_user_info 只存展示字段，token 不落盘（审计 C4）——
-    // 任何 XSS 都能读 localStorage，凭据真源只保留在内存 tokenStore
-    localStorage.set('sso_user_info', JSON.stringify({ userId: userName, username: userName }));
-    localStorage.set('sso_last_verify', Date.now().toString());
-  }
-
-  const doAutoLogin = async (): Promise<boolean> => {
-    try {
-      const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
-      if (isDev) {
-        const result = (await oauthLogin({
-          username: 'admin',
-          password: 'admin123',
-          ua: '07A4262F562EC8915F862F91AF268FE6',
-          qianduanbaohao: 'OA_WEB_1.0',
-          origin: window.location.origin
-        })) as any;
-        if (isDesignLoginApiSuccess(result)) {
-          const userResult = getDesignLoginUserPayload(result) ?? (result as { data?: Record<string, unknown> }).data;
-          if (!userResult) {
-            return false;
-          }
-          const token = (userResult.tokenValue || userResult.access_token) as string;
-          const userName = userResult.loginName || userResult.name || (userResult.user && userResult.user.username);
-          syncLoginState(token, userName as string);
-          return true;
-        }
-      }
-      return false;
-    } catch {
-      return false;
-    }
-  };
+  /**
+   * 20261115（开源前审计 B3）：移除开发态「内置凭据自动登录」。
+   * 旧实现把固定的管理员账号与口令硬编码在此并直接调用 oauthLogin，
+   * 该值既是真实管理员凭据，又会随源码 / 开发模式产物分发，属开源阻断项。
+   * 现统一返回 false：先走 SSO 校验，失败则由登录框手动输入。
+   * 生产行为完全不变（旧实现在 !isDev 时本来就返回 false）。
+   * 原 syncLoginState 仅服务于该路径，一并移除，避免留下死代码。
+   */
+  const doAutoLogin = (): Promise<boolean> => Promise.resolve(false);
 
   async function setBrowserTitleAndIcon() {
     try {

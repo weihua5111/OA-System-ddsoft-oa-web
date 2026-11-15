@@ -605,7 +605,7 @@ const formatPercent = (used: number, max: number) => {
   font-size: 14px;
   font-weight: 500;
   margin-bottom: 16px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .report-chart {
@@ -614,7 +614,7 @@ const formatPercent = (used: number, max: number) => {
   justify-content: space-between;
   height: 200px;
   padding: 16px 0;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .report-bar {
@@ -637,7 +637,7 @@ const formatPercent = (used: number, max: number) => {
 
 .report-bar-label {
   font-size: 10px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-top: 4px;
   transform: rotate(-45deg);
   transform-origin: top left;
@@ -656,7 +656,7 @@ const formatPercent = (used: number, max: number) => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .legend-color {

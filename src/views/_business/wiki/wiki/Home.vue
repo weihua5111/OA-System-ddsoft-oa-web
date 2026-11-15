@@ -499,13 +499,13 @@ const getAvatarText = (name: string) => {
 .contribute-content h4 {
   margin: 12px 0 8px;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .contribute-content p {
   margin: 0 0 16px;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .category-list {
@@ -528,7 +528,7 @@ const getAvatarText = (name: string) => {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  color: #666;
+  color: var(--text-2);
 }
 
 .category-item:hover {
@@ -547,7 +547,7 @@ const getAvatarText = (name: string) => {
 
 .category-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   background: var(--surface-bg-color);
   padding: 2px 8px;
   border-radius: 10px;
@@ -568,7 +568,7 @@ const getAvatarText = (name: string) => {
 .list-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .entry-list {
@@ -582,7 +582,7 @@ const getAvatarText = (name: string) => {
 }
 
 .entry-card {
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
@@ -611,13 +611,13 @@ const getAvatarText = (name: string) => {
 
 .entry-version {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .entry-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px;
   line-height: 1.4;
   overflow: hidden;
@@ -627,7 +627,7 @@ const getAvatarText = (name: string) => {
 
 .entry-summary {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   margin: 0 0 12px;
   overflow: hidden;
@@ -643,7 +643,7 @@ const getAvatarText = (name: string) => {
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .entry-author {
@@ -651,12 +651,12 @@ const getAvatarText = (name: string) => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .entry-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .pagination {
@@ -664,7 +664,7 @@ const getAvatarText = (name: string) => {
   justify-content: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .ranking-card,
@@ -732,7 +732,7 @@ const getAvatarText = (name: string) => {
 
 .rank-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -743,7 +743,7 @@ const getAvatarText = (name: string) => {
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .latest-list {
@@ -774,7 +774,7 @@ const getAvatarText = (name: string) => {
 
 .latest-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -782,6 +782,6 @@ const getAvatarText = (name: string) => {
 
 .latest-time {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

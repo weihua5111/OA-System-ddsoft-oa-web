@@ -1366,7 +1366,7 @@ onUnmounted(() => {
 .header-desc {
   margin: 4px 0 0 0;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .header-actions {
@@ -1422,13 +1422,13 @@ onUnmounted(() => {
 .config-label {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .config-code {
   font-family: 'Monaco', 'Menlo', monospace;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 4px;
@@ -1449,19 +1449,19 @@ onUnmounted(() => {
 }
 
 .current-usage {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 700;
 }
 
 .usage-separator {
-  color: #999;
+  color: var(--text-3);
   font-weight: 400;
   margin: 0 2px;
 }
 
 .config-range {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1476,6 +1476,6 @@ onUnmounted(() => {
 }
 
 .default-value {
-  color: #666;
+  color: var(--text-2);
 }
 </style>

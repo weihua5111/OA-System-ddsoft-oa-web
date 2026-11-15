@@ -241,12 +241,12 @@ watch(
 
 .max {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-left: 4px;
 }
 
@@ -256,7 +256,7 @@ watch(
 
 .desc-text {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .rating-interaction {

@@ -424,7 +424,7 @@ onMounted(() => {
   width: 100%;
   height: 140px;
   overflow: hidden;
-  background: #f0f0f0;
+  background: var(--fill-3);
   position: relative;
 }
 
@@ -457,7 +457,7 @@ onMounted(() => {
 .special-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -482,6 +482,6 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

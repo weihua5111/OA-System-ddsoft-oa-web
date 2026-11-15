@@ -160,7 +160,7 @@ function handleRefresh() {
 
     .selected-count {
       font-size: 12px;
-      color: #666;
+      color: var(--text-2);
     }
 
     .toolbar-actions {

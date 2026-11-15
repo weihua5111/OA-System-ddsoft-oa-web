@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 
 .mini-office-preview__loading,
@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
 .mini-office-preview__hint {
   margin: 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .mini-office-preview__error {

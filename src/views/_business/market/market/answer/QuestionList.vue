@@ -249,7 +249,7 @@ const goToDetail = (id: string | number) => {
 
 .filter-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-right: 8px;
 }
 
@@ -265,7 +265,7 @@ const goToDetail = (id: string | number) => {
   padding: 8px 16px;
   border-radius: 6px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.3s,
@@ -289,7 +289,7 @@ const goToDetail = (id: string | number) => {
 
 .result-count {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .result-count .count {
@@ -308,6 +308,6 @@ const goToDetail = (id: string | number) => {
   justify-content: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

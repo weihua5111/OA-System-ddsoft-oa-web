@@ -137,7 +137,7 @@ function openDetail(id: string) {
   height: 110px;
   object-fit: cover;
   border-radius: 4px;
-  background: #f1f5f9;
+  background: var(--fill-3);
 }
 .rsv-plaza__card strong {
   font-size: 15px;

@@ -61,7 +61,7 @@
   box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
-  background-color: #fff !important;
+  background-color: var(--surface-bg-color) !important;
   border-radius: 4px !important;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15) !important;
 }
@@ -76,14 +76,14 @@
 .design-msg-box .el-message-box__title {
   font-size: 18px !important;
   font-weight: 600 !important;
-  color: #303133 !important;
+  color: var(--text-1) !important;
   margin: 0 !important;
 }
 
 .design-msg-box .el-message-box__content {
   font-size: 14px !important;
   line-height: 1.6 !important;
-  color: #606266 !important;
+  color: var(--text-2) !important;
   margin: 0 0 20px 0 !important;
   padding: 0 !important;
 }
@@ -119,9 +119,9 @@
 }
 
 .design-msg-box .el-button--default {
-  background-color: #fff !important;
-  color: #606266 !important;
-  border: 1px solid #dcdfe6 !important;
+  background-color: var(--surface-bg-color) !important;
+  color: var(--text-2) !important;
+  border: 1px solid var(--line-color) !important;
 }
 
 .design-msg-box .el-button--default:hover {

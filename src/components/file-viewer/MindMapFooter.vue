@@ -79,6 +79,16 @@ function toggleDemonstrate() {
   }
   mm.value.demonstrate.enter();
   demonstrating.value = true;
+  /**
+   * 20261114-chenweihua：enter() 内部先给画布申请全屏，全屏成功才真正开始演示。
+   * 弹层内 / 浏览器策略拒绝全屏时，内核不返回任何结果，按钮会一直显示「演示中」
+   * 而画布毫无反应 —— 用户只能以为点了没生效。这里回读一次全屏状态，没进去就复位并说明。
+   */
+  window.setTimeout(() => {
+    if (document.fullscreenElement) return;
+    demonstrating.value = false;
+    window.$message?.warning('浏览器禁止了全屏，演示无法启动；请允许本站全屏后重试');
+  }, 400);
 }
 
 /**
@@ -95,23 +105,72 @@ function toggleSearch() {
   if (!showSearch.value) endSearch();
 }
 
+/**
+ * 搜索的两种实现。
+ *
+ * <p>编辑态走内核 Search 插件（带命中高亮，回车跳下一个）；只读态没有该插件
+ * ——它一旦被单独 import 会拖住 Vite 的依赖预构建（详见 MindMapPreview.loadCtor 注释），
+ * 于是这里改用遍历渲染树 + 选中定位，对外行为（输入→跳第一个，回车→跳下一个）保持一致。</p>
+ */
+let roHits: any[] = [];
+let roIndex = -1;
+
+/** 只读态用：按文本收集命中节点（剥掉富文本标签再比对，否则含样式节点永远匹配不上） */
+function collectHits(keyword: string): any[] {
+  const hits: any[] = [];
+  const walk = (node: any) => {
+    if (!node) return;
+    const raw = node.nodeData?.data?.text ?? node.getData?.('text') ?? '';
+    const text = String(raw).replace(/<[^>]+>/g, '');
+    if (text.includes(keyword)) hits.push(node);
+    (node.children || []).forEach(walk);
+  };
+  walk(mm.value?.renderer?.renderTree);
+  return hits;
+}
+
+function focusNode(node: any) {
+  if (!mm.value) return;
+  mm.value.execCommand('CLEAR_ACTIVE_NODE');
+  mm.value.execCommand('SET_NODE_ACTIVE', node, true);
+  mm.value.execCommand('GO_TARGET_NODE', node);
+}
+
 function doSearch() {
-  if (!mm.value?.search) return;
+  if (!mm.value) return;
   const kw = searchText.value.trim();
   if (!kw) {
     endSearch();
     return;
   }
-  if (!searching.value) {
-    mm.value.search.search(kw, () => {});
-    searching.value = true;
+  const plugin = mm.value.search;
+  if (plugin?.search) {
+    if (!searching.value) {
+      plugin.search(kw, () => {});
+      searching.value = true;
+      return;
+    }
+    plugin.searchNext(() => {});
     return;
   }
-  mm.value.search.searchNext(() => {});
+  if (!searching.value) {
+    roHits = collectHits(kw);
+    roIndex = -1;
+    searching.value = true;
+    if (roHits.length === 0) {
+      window.$message?.info('没有匹配的节点');
+      return;
+    }
+  }
+  if (roHits.length === 0) return;
+  roIndex = (roIndex + 1) % roHits.length;
+  focusNode(roHits[roIndex]);
 }
 
 function endSearch() {
   mm.value?.search?.endSearch?.();
+  roHits = [];
+  roIndex = -1;
   searching.value = false;
 }
 </script>

@@ -942,7 +942,7 @@ onMounted(async () => {
 
 .stat-name {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -954,7 +954,7 @@ onMounted(async () => {
 /* 搜索栏 */
 .search-bar {
   padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 /* 表格容器 */

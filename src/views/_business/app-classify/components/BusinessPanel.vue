@@ -411,7 +411,7 @@ onMounted(() => {
   right: 21px;
   top: 12px;
   cursor: pointer;
-  color: #ccc;
+  color: var(--text-4);
   transition: color 0.2s;
 }
 

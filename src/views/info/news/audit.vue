@@ -376,7 +376,7 @@ function handleTabChange(value: string | number | null) {
 <style scoped>
 .info-news-audit {
   padding: 0;
-  background: #fff;
+  background: var(--surface-bg-color);
   min-height: 100%;
 }
 
@@ -384,7 +384,7 @@ function handleTabChange(value: string | number | null) {
   display: flex;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   flex-wrap: wrap;
   gap: 16px;
 }
@@ -397,7 +397,7 @@ function handleTabChange(value: string | number | null) {
 
 .filter-label {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
 }
 
@@ -419,7 +419,7 @@ function handleTabChange(value: string | number | null) {
   display: flex;
   gap: 16px;
   padding-right: 12px;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
 }
 
 .audit-table {

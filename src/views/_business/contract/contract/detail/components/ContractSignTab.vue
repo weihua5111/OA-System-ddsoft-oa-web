@@ -1120,7 +1120,7 @@ function moveSignatoryDown(index: number) {
 
 .status-count {
   font-size: 14px;
-  color: #64748b;
+  color: var(--text-3);
   font-weight: 500;
 }
 
@@ -1134,7 +1134,7 @@ function moveSignatoryDown(index: number) {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .status-right {
@@ -1204,7 +1204,7 @@ function moveSignatoryDown(index: number) {
   padding: 16px;
   background: var(--hover-bg-color);
   border-radius: 12px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s ease,
     opacity 0.2s ease,
@@ -1220,7 +1220,7 @@ function moveSignatoryDown(index: number) {
 }
 
 .signatory-item--current {
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-color: #3b82f6;
   box-shadow: 0 2px 12px rgba(59, 130, 246, 0.15);
 }
@@ -1265,7 +1265,7 @@ function moveSignatoryDown(index: number) {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .signatory-meta .meta-item {
@@ -1276,7 +1276,7 @@ function moveSignatoryDown(index: number) {
 
 .signatory-contact {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -1298,7 +1298,7 @@ function moveSignatoryDown(index: number) {
   align-items: center;
   gap: 2px;
   font-size: 11px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .signed-time,
@@ -1327,13 +1327,13 @@ function moveSignatoryDown(index: number) {
 .config-actions {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* Drawer Footer */
 .drawer-footer {
   padding: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* Loading Overlay */
@@ -1381,7 +1381,7 @@ function moveSignatoryDown(index: number) {
 
 :deep(.signatory-org) {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 :deep(.contact-cell) {
@@ -1392,7 +1392,7 @@ function moveSignatoryDown(index: number) {
 
 :deep(.contact-phone) {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 
 :deep(.order-badge) {

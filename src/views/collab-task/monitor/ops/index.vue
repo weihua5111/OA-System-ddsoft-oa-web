@@ -22,6 +22,7 @@ import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, TaskStatus } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
 
 defineOptions({ name: 'CollabTaskMonitorOps' });
 
@@ -44,7 +45,13 @@ async function load() {
 onMounted(load);
 watch(() => store.version, load);
 
+const { can } = usePerms();
+
 function openOp(type: typeof opType.value, row?: Task) {
+  if (!can('task:update')) {
+    message.warning('无任务编辑权限');
+    return;
+  }
   current.value = row || null;
   opType.value = type;
   reason.value = '';
@@ -169,10 +176,10 @@ const columns = computed(() => [
     <template #header>
       <NSpace align="center" wrap>
         <span>管控操作（勾选后批量执行）</span>
-        <NButton size="small" type="success" secondary @click="openOp('END')">批量结束</NButton>
-        <NButton size="small" type="warning" secondary @click="openOp('PAUSE')">批量暂停</NButton>
-        <NButton size="small" type="info" secondary @click="openOp('DELAY')">批量延期</NButton>
-        <NButton size="small" secondary @click="openOp('STATUS')">批量改状态</NButton>
+        <NButton v-if="can('task:batch')" size="small" type="success" secondary @click="openOp('END')">批量结束</NButton>
+        <NButton v-if="can('task:batch')" size="small" type="warning" secondary @click="openOp('PAUSE')">批量暂停</NButton>
+        <NButton v-if="can('task:batch')" size="small" type="info" secondary @click="openOp('DELAY')">批量延期</NButton>
+        <NButton v-if="can('task:batch')" size="small" secondary @click="openOp('STATUS')">批量改状态</NButton>
         <NTag size="small" :bordered="false">已选 {{ checkedIds.length }} 个</NTag>
       </NSpace>
     </template>

@@ -277,7 +277,7 @@ onMounted(async () => {
 
 .option-selector {
   margin-right: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .vote-option-item.selected .option-selector {
@@ -296,7 +296,7 @@ onMounted(async () => {
 
 .option-desc {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .vote-actions {

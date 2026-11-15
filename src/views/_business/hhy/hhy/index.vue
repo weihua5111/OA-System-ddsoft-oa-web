@@ -102,19 +102,19 @@ const handleNavChange = (key: string) => {
   align-items: center;
   gap: 12px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 16px;
 }
 
 .user-name {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-stats {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   gap: 8px;
 }
@@ -139,7 +139,7 @@ const handleNavChange = (key: string) => {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  color: #666;
+  color: var(--text-2);
 }
 
 .nav-item:hover {
@@ -157,14 +157,14 @@ const handleNavChange = (key: string) => {
   gap: 8px;
   padding: 12px 16px;
   margin-top: 16px;
-  border-top: 1px solid #eee;
-  color: #999;
+  border-top: 1px solid var(--line-color);
+  color: var(--text-3);
   cursor: pointer;
   transition: color 0.3s;
 }
 
 .settings-link:hover {
-  color: #666;
+  color: var(--text-2);
 }
 
 .hhy-content {

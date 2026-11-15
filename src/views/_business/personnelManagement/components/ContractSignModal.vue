@@ -173,11 +173,11 @@ function handleCancel() {
 }
 
 .info-item .label {
-  color: #666;
+  color: var(--text-2);
 }
 
 .info-item .value {
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -188,7 +188,7 @@ function handleCancel() {
 .notice-list {
   margin: 8px 0 0 0;
   padding-left: 20px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .notice-list li {
@@ -204,7 +204,7 @@ function handleCancel() {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 </style>

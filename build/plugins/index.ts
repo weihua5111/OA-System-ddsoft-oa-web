@@ -27,8 +27,16 @@ export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string, mod
     setupElegantRouter(),
     ...setupUnplugin(viteEnv),
     progress(),
-    // 20261029-安全审计 L-5：透传 CSP connect-src 白名单变量（详见 ./html.ts）
-    setupHtmlPlugin(buildTime, viteEnv.VITE_CSP_CONNECT_EXTRA, mode),
+    // 20261029-安全审计 L-5 / 20261114 审计 H1：透传 CSP 三组白名单变量（详见 ./html.ts）
+    setupHtmlPlugin(buildTime, {
+      connectExtra: viteEnv.VITE_CSP_CONNECT_EXTRA,
+      frameExtra: viteEnv.VITE_CSP_FRAME_EXTRA,
+      wsExtra: viteEnv.VITE_CSP_WS_EXTRA,
+      // 20261115（审计 H1）：生产默认严格 script-src；仅显式开启才放行 unsafe-eval
+      unsafeEval: viteEnv.VITE_CSP_UNSAFE_EVAL,
+      frameOrigins: [viteEnv.VITE_KKFILEVIEW_SERVER_URL, viteEnv.VITE_TEABLE_URL].filter(Boolean) as string[],
+      mode
+    }),
 
     // 20260818-UnoCSS 图标引擎：自动加载 uno.config.ts 配置，提供 'uno.css' 虚拟模块
     UnoCSS(),

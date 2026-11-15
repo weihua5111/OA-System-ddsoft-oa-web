@@ -234,7 +234,7 @@ function handleClose() {
 
 .section-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -266,7 +266,7 @@ function handleClose() {
 }
 
 .selected-app-item .close-icon {
-  color: #999;
+  color: var(--text-3);
 }
 
 .selected-app-item:hover .close-icon {
@@ -307,18 +307,18 @@ function handleClose() {
 }
 
 .app-item:hover {
-  background: #f0f7ff;
-  border-color: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
+  border-color: rgb(var(--primary-color) / 0.06);
 }
 
 .app-item.selected {
-  background: #e6f7ff;
-  border-color: #0088fe;
+  background: rgb(var(--primary-color) / 0.06);
+  border-color: rgb(var(--primary-color));
 }
 
 .app-item-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -327,8 +327,8 @@ function handleClose() {
 
 .app-noun {
   font-size: 11px;
-  color: #999;
-  background: #f0f0f0;
+  color: var(--text-3);
+  background: var(--fill-3);
   padding: 2px 6px;
   border-radius: 3px;
 }

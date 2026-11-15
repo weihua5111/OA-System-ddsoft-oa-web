@@ -510,7 +510,7 @@ defineExpose({
 }
 
 .stat-total .stat-icon {
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
   color: #3b82f6;
 }
 
@@ -536,13 +536,13 @@ defineExpose({
 .stat-value {
   font-size: 20px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 2px;
 }
 
@@ -578,11 +578,11 @@ defineExpose({
 
 .customer-info {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .customer-info strong {
-  color: #333;
+  color: var(--text-1);
 }
 
 .toolbar-right {
@@ -608,7 +608,7 @@ defineExpose({
 
 .amount-value {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 响应式 */

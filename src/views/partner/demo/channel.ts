@@ -7,6 +7,7 @@ import { reactive } from 'vue';
 import { PRODUCT_LINES, REGIONS, partnerName } from './authorization';
 import { pdb } from './pricebook';
 import { pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型与状态字典
@@ -1010,6 +1011,8 @@ export async function createSelloutOrder(input: {
   qty: number;
   amount: number;
 }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   if (!input.partnerId || !input.storeId) {
     pushToast('warning', '请先选择伙伴与终端门店');
     return false;
@@ -1038,6 +1041,8 @@ export async function createSelloutOrder(input: {
 }
 
 export async function shipOrder(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = cdb.orders.find(x => x.id === id);
   if (!o || o.status !== 'pending') {
     pushToast('warning', '只有待发货的订单可以发货');
@@ -1049,6 +1054,8 @@ export async function shipOrder(id: string): Promise<boolean> {
 }
 
 export async function receiveOrder(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = cdb.orders.find(x => x.id === id);
   if (!o || o.status !== 'shipped') {
     pushToast('warning', '只有已发货的订单可以签收');
@@ -1060,6 +1067,8 @@ export async function receiveOrder(id: string): Promise<boolean> {
 }
 
 export async function returnOrder(id: string, reason: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const o = cdb.orders.find(x => x.id === id);
   if (!o || o.status !== 'received') {
     pushToast('warning', '只有已签收的订单可以退货');
@@ -1083,6 +1092,8 @@ export async function returnOrder(id: string, reason: string): Promise<boolean> 
 
 /** 扩铺：给门店新增一条产品线，已铺 SKU 按每线 4 个递增（不超过目标） */
 export async function expandCoverage(storeId: string, line: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const s = storeOf(storeId);
   if (!s) {
     pushToast('warning', '门店不存在');
@@ -1107,6 +1118,8 @@ export async function expandCoverage(storeId: string, line: string): Promise<boo
 }
 
 export async function closeStore(id: string, reason: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const s = storeOf(id);
   if (!s || s.status === 'closed') {
     pushToast('warning', '该门店已闭店或不存在');
@@ -1123,6 +1136,8 @@ export async function closeStore(id: string, reason: string): Promise<boolean> {
 }
 
 export async function reopenStore(id: string): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const s = storeOf(id);
   if (!s || s.status === 'active') {
     pushToast('warning', '只有闭店或装修中的门店可以恢复营业');

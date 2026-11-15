@@ -752,18 +752,18 @@ defineExpose({
 }
 
 .info-label {
-  color: #999;
+  color: var(--text-3);
   min-width: 50px;
 }
 
 .card-footer {
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .creator-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.n-radio-button-group) {

@@ -279,6 +279,6 @@ function rowClassName(row: FloatWidgetConfig) {
   justify-content: center;
 }
 :deep(.fw-row-highlight td) {
-  background: #f0f7ff !important;
+  background: rgb(var(--primary-color) / 0.06) !important;
 }
 </style>

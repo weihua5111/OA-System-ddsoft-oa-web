@@ -620,7 +620,7 @@ onMounted(() => {
 .meeting-title {
   font-weight: bold;
   font-size: 15px;
-  color: #333;
+  color: var(--text-1);
   flex: 1;
   margin-right: 10px;
   line-height: 1.4;
@@ -633,7 +633,7 @@ onMounted(() => {
 }
 
 .meeting-title:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 /* 视图flex盒子 - 对齐j前端 view-flex-box */
@@ -641,7 +641,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   margin: 5px 0;
-  color: #999999;
+  color: var(--text-3);
   font-size: 13px;
   flex-wrap: wrap;
 }
@@ -652,12 +652,12 @@ onMounted(() => {
 }
 
 .info-value {
-  color: #666;
+  color: var(--text-2);
   margin-right: 12px;
 }
 
 .blue-content {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   margin-right: 12px;
 }
 
@@ -670,7 +670,7 @@ onMounted(() => {
 }
 
 .creator-name {
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 用户信息弹窗 */
@@ -685,7 +685,7 @@ onMounted(() => {
 /* 会议室名称 */
 .room-name {
   margin-left: 4px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 操作按钮 - 对齐j前端 */
@@ -694,12 +694,12 @@ onMounted(() => {
   gap: 8px;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--line-color);
 }
 
 /* 状态样式 - 对齐j前端 */
 .statusA {
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .statusB {

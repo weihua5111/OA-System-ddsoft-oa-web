@@ -9,6 +9,8 @@ import { useRouter } from 'vue-router';
 import { NButton, NCard, NEmpty, NGi, NGrid, NSpace, NStatistic, NTag, NText, useMessage } from 'naive-ui';
 import { fetchRiskEvents, fetchTaskDetail, handleRisk, urgeTask } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
+import { useAuth } from '@/hooks/business/auth';
+import { TASK_PERMS } from '@/views/collab-task/perms';
 import type { RiskEvent } from '@/types/api/collab-task';
 import { RISK_TYPE_LABEL } from '@/types/api/collab-task';
 
@@ -17,6 +19,7 @@ defineOptions({ name: 'CollabTaskMonitorRisk' });
 const router = useRouter();
 const store = useCollabTaskStore();
 const message = useMessage();
+const { hasAuth } = useAuth();
 const risks = ref<RiskEvent[]>([]);
 
 async function load() {
@@ -81,7 +84,7 @@ const typeColor: Record<string, 'error' | 'warning' | 'info' | 'default'> = {
       <div
         v-for="r in risks"
         :key="r.id"
-        style="display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed #f0f0f0"
+        style="display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)"
       >
         <NTag :type="typeColor[r.type]" size="small" :bordered="false">{{ RISK_TYPE_LABEL[r.type] }}</NTag>
         <NTag size="small" :bordered="false" :type="r.level === 'ERROR' ? 'error' : 'warning'">
@@ -90,7 +93,7 @@ const typeColor: Record<string, 'error' | 'warning' | 'info' | 'default'> = {
         <NText depth="2" ellipsis style="max-width: 380px; cursor: pointer" @click="jump(r)">{{ r.message }}</NText>
         <NText depth="3" style="font-size: 12px">{{ r.createTime }}</NText>
         <span style="margin-left: auto">
-          <NButton size="tiny" type="error" text @click="onUrge(r)">一键督办</NButton>
+          <NButton v-if="hasAuth(TASK_PERMS.riskUrge.code)" size="tiny" type="error" text @click="onUrge(r)">一键督办</NButton>
           <NButton v-if="!r.handled" size="tiny" type="primary" text style="margin-left: 10px" @click="onHandle(r)">
             标记处理
           </NButton>

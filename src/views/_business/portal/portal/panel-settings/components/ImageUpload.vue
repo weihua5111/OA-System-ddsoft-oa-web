@@ -186,13 +186,13 @@ defineExpose({ setUrls });
   gap: 4px;
   width: 100%;
   height: 100%;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   cursor: pointer;
 }
 
 .upload-trigger:hover {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .file-list {
@@ -207,7 +207,7 @@ defineExpose({ setUrls });
   height: 80px;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
 }
 
 .file-item.upload-error {
@@ -251,7 +251,7 @@ defineExpose({ setUrls });
 
 .upload-hint {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-upload) {

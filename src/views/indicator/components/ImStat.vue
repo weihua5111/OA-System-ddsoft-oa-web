@@ -18,10 +18,14 @@ const props = withDefaults(
     extra?: string;
     /** 20261115-chenweihua：图标与配色可选，传入后按状态卡样式（左图标 + 右数值）渲染 */
     icon?: Component;
+    /** 图标着色；不传则用主色，避免 KPI 卡各自成一套配色 */
     color?: string;
+    /** 图标底色；不传则用主色 8% 底 */
     bg?: string;
+    /** 数值着色；仅在有监控语义（如完成率未达标）时传，普通 KPI 不传 */
+    valueColor?: string;
   }>(),
-  { value: '', unit: '', digits: 0, extra: '', icon: undefined, color: '', bg: '' }
+  { value: '', unit: '', digits: 0, extra: '', icon: undefined, color: '', bg: '', valueColor: '' }
 );
 
 const display = computed(() =>
@@ -37,7 +41,7 @@ const display = computed(() =>
       </div>
       <div class="im-stat__body">
         <div class="im-stat__label">{{ label }}</div>
-        <div class="im-stat__value" :style="color ? { color } : undefined">
+        <div class="im-stat__value" :style="valueColor ? { color: valueColor } : undefined">
           <slot name="value">{{ display }}</slot>
           <small v-if="unit">{{ unit }}</small>
         </div>
@@ -68,7 +72,7 @@ const display = computed(() =>
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 .im-stat__body {

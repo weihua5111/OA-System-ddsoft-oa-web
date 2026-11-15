@@ -516,7 +516,7 @@ onBeforeUnmount(() => {
 .panel-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
 }
@@ -529,7 +529,7 @@ onBeforeUnmount(() => {
 }
 
 .date {
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -547,7 +547,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   height: 78px;
-  border: 1px solid #eeeeee;
+  border: 1px solid var(--line-color);
   border-radius: 12px;
   margin-bottom: 14px;
   padding: 12px 19px;
@@ -602,7 +602,7 @@ onBeforeUnmount(() => {
 .meal-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .meal-stats {
@@ -624,7 +624,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 操作按钮 */
@@ -639,7 +639,7 @@ onBeforeUnmount(() => {
   width: 70px;
   height: 33px;
   background: #f3f3f3;
-  color: #333333;
+  color: var(--text-1);
   border: 1px solid #e5e5e5;
   border-radius: 12px;
   font-size: 13px;
@@ -673,7 +673,7 @@ onBeforeUnmount(() => {
 
 .btn.disabled {
   background: #e5e5e5;
-  color: #999;
+  color: var(--text-3);
   border-color: #e5e5e5;
   cursor: not-allowed;
   opacity: 0.7;

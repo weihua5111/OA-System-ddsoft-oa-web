@@ -29,6 +29,14 @@ export {
   useFilePreviewState,
   type OpenFilePreviewOptions
 } from './open-file-preview';
+/**
+ * 20261113-chenweihua：Office 文档进「编辑主区页」的入口。
+ *
+ * <p>与 openFilePreview 分工明确：这个用于「在工作区里打开/编辑一份文档」，
+ * 会占一个页签；openFilePreview 仍是全站「看一眼」的弹层通道。
+ * 返回 false 表示类型不支持，调用方原样降级即可。</p>
+ */
+export { canOpenInEditor, openOfficeDocument } from './open-office-document';
 export {
   installFilePreviewAutoOpen,
   uninstallFilePreviewAutoOpen,

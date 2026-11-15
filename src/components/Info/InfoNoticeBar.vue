@@ -146,7 +146,7 @@ function goManage() {
 
 .notice-item {
   padding: 10px 4px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   cursor: pointer;
 }
 
@@ -167,13 +167,13 @@ function goManage() {
 
 .notice-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .notice-content {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

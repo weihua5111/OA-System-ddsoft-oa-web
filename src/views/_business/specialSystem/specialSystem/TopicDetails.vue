@@ -543,7 +543,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .info-section {
@@ -573,7 +573,7 @@ onMounted(() => {
 }
 
 .synopsis {
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 16px;
   line-height: 1.6;
   font-size: 14px;
@@ -589,7 +589,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 
@@ -624,7 +624,7 @@ onMounted(() => {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  color: #666;
+  color: var(--text-2);
 }
 
 .tool-item:hover {
@@ -665,7 +665,7 @@ onMounted(() => {
 
 .author-signature {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
   text-align: center;
 }
 
@@ -687,7 +687,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -726,7 +726,7 @@ onMounted(() => {
   flex-shrink: 0;
   border-radius: 6px;
   overflow: hidden;
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .related-cover :deep(.n-image) {
@@ -754,7 +754,7 @@ onMounted(() => {
 .related-name {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -763,7 +763,7 @@ onMounted(() => {
 
 .related-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .intro-content {
@@ -778,7 +778,7 @@ onMounted(() => {
 }
 
 .synopsis-text {
-  color: #666;
+  color: var(--text-2);
   line-height: 1.8;
   font-size: 14px;
 }
@@ -786,7 +786,7 @@ onMounted(() => {
 .goal-list {
   margin: 0;
   padding-left: 20px;
-  color: #666;
+  color: var(--text-2);
   line-height: 2;
 }
 
@@ -815,7 +815,7 @@ onMounted(() => {
 }
 
 .section-title {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 

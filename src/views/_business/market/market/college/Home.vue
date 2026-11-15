@@ -337,12 +337,12 @@ onMounted(() => {
   display: block;
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .category-tabs {
@@ -420,7 +420,7 @@ onMounted(() => {
 .course-info .teacher {
   margin: 0 0 8px 0;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .course-action {

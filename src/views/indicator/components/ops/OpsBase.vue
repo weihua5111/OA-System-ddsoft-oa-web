@@ -5,17 +5,20 @@
  * 被依赖：../../ops.vue
  */
 import { h, onMounted, ref, watch } from 'vue';
-import { NTag } from 'naive-ui';
+import { NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
 import type { MetaLog, MetaUser, Org } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
+import { errText } from '../../utils';
 
 const store = useIndicatorStore();
 
 const loading = ref(false);
 const users = ref<MetaUser[]>([]);
 const logs = ref<MetaLog[]>([]);
+
+const message = useMessage();
 
 const numStyle = { fontVariantNumeric: 'tabular-nums' };
 
@@ -76,6 +79,8 @@ async function load() {
     users.value = b;
     logs.value = c;
     treeData.value = toTree(a);
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
   }

@@ -183,7 +183,7 @@ onMounted(() => {
 
 .result-count {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .result-count .count {
@@ -200,7 +200,7 @@ onMounted(() => {
 
 .sort-label {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .list-content {
@@ -225,6 +225,6 @@ onMounted(() => {
   justify-content: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

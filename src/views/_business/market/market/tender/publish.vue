@@ -741,7 +741,7 @@ const generateTenderCode = () => {
   gap: 12px;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .content-textarea {
@@ -752,7 +752,7 @@ const generateTenderCode = () => {
 .upload-tips {
   margin-top: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .form-actions {
@@ -761,7 +761,7 @@ const generateTenderCode = () => {
   gap: 16px;
   margin-top: 32px;
   padding-top: 24px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .preview-alert {
@@ -769,7 +769,7 @@ const generateTenderCode = () => {
 }
 
 .preview-content {
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   padding: 24px;
 }
@@ -785,7 +785,7 @@ const generateTenderCode = () => {
 .preview-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 16px;
   padding-bottom: 8px;
   border-bottom: 2px solid #667eea;
@@ -805,12 +805,12 @@ const generateTenderCode = () => {
 
 .preview-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .preview-value {
   font-size: 15px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .preview-value.budget {
@@ -828,7 +828,7 @@ const generateTenderCode = () => {
   border-radius: 8px;
   font-size: 14px;
   line-height: 1.8;
-  color: #666;
+  color: var(--text-2);
   min-height: 150px;
   white-space: pre-wrap;
   word-break: break-all;
@@ -848,13 +848,13 @@ const generateTenderCode = () => {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .attachment-size {
   margin-left: auto;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .success-content {
@@ -864,19 +864,19 @@ const generateTenderCode = () => {
 
 .success-content h2 {
   font-size: 28px;
-  color: #333;
+  color: var(--text-1);
   margin: 24px 0 8px;
 }
 
 .success-content p {
   font-size: 16px;
-  color: #666;
+  color: var(--text-2);
   margin: 0 0 16px;
 }
 
 .success-info {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 32px;
 }
 

@@ -409,23 +409,23 @@ function getAvatarColor(index: number): string {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .card-extra {
   font-size: 14px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .desc-value {
   font-size: 13px;
-  color: #374151;
+  color: var(--text-2);
 }
 
 .desc-value.strong {
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 统计卡片 */
@@ -440,7 +440,7 @@ function getAvatarColor(index: number): string {
   display: flex;
   align-items: center;
   gap: 12px;
-  border-top: 3px solid #1890ff;
+  border-top: 3px solid rgb(var(--primary-color));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   transition:
     transform 0.2s,
@@ -479,18 +479,18 @@ function getAvatarColor(index: number): string {
 .stat-number {
   font-size: 20px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-unit {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 .stat-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-top: 2px;
 }
 
@@ -515,7 +515,7 @@ function getAvatarColor(index: number): string {
 .section-subtitle {
   font-size: 13px;
   font-weight: 500;
-  color: #374151;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -533,13 +533,13 @@ function getAvatarColor(index: number): string {
 
 .progress-label {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .progress-value {
   font-size: 14px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .progress-meta {
@@ -547,7 +547,7 @@ function getAvatarColor(index: number): string {
   justify-content: space-between;
   margin-top: 8px;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 里程碑 */
@@ -565,13 +565,13 @@ function getAvatarColor(index: number): string {
   justify-content: space-between;
   gap: 8px;
   font-size: 13px;
-  color: #374151;
+  color: var(--text-2);
   font-weight: 500;
 }
 
 .milestone-time {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin: 4px 0;
 }
 
@@ -602,11 +602,11 @@ function getAvatarColor(index: number): string {
 .team-count {
   margin-top: 12px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .count-num {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 600;
 }
 
@@ -615,7 +615,7 @@ function getAvatarColor(index: number): string {
   margin: 0;
   font-size: 13px;
   line-height: 1.8;
-  color: #4b5563;
+  color: var(--text-2);
 }
 
 /* 附件列表 */
@@ -631,20 +631,20 @@ function getAvatarColor(index: number): string {
   gap: 10px;
   padding: 8px 10px;
   border-radius: 6px;
-  background: #f9fafb;
+  background: var(--fill-2);
   transition: background 0.2s;
 }
 
 .attachment-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .attachment-icon {
   width: 36px;
   height: 36px;
   border-radius: 6px;
-  background: #e6f4ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -658,7 +658,7 @@ function getAvatarColor(index: number): string {
 
 .attachment-name {
   font-size: 13px;
-  color: #1f2937;
+  color: var(--text-1);
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -667,12 +667,12 @@ function getAvatarColor(index: number): string {
 }
 
 .attachment-name:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .attachment-meta {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -702,11 +702,11 @@ function getAvatarColor(index: number): string {
     border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
-  background: #f9fafb;
+  background: var(--fill-2);
 }
 
 .quick-action-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   transform: translateY(-2px);
 }
 
@@ -728,6 +728,6 @@ function getAvatarColor(index: number): string {
 
 .action-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 </style>

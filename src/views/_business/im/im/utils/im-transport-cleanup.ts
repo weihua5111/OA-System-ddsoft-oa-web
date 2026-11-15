@@ -36,16 +36,41 @@ function detachSocketHandlers(socket: WebSocket | null): void {
   socket.onclose = null;
 }
 
+/**
+ * 主动关闭一个 WebSocket，兼容「还在 CONNECTING」的情况。
+ *
+ * 20261114-修复：对 readyState=CONNECTING 的 ws 直接调 close(1000, ...)，Chrome 会在控制台打
+ *   WebSocket connection to 'ws://...' failed: WebSocket is closed before the connection is established.
+ * 这个红字本身不影响功能（旧握手确实被取消了），但它会被当成报错刷控制台，且在重连风暴里
+ * 反复出现。正确做法：CONNECTING 状态不主动 close，挂一个 onopen，等握手一旦完成立刻 close，
+ * 这样既不触发 Chrome 的红字，又能保证半连接最终被服务端心跳/关闭帧清理，不会在 devices 表
+ * 里堆积。
+ */
+function closeWebSocketSafely(socket: WebSocket, reason: string): void {
+  detachSocketHandlers(socket);
+  if (socket.readyState === WebSocket.CONNECTING) {
+    // 握手还在进行：不主动 close（否则 Chrome 报红字），等它 open 后立刻关
+    socket.onopen = () => {
+      try {
+        socket.close(1000, reason);
+      } catch {
+        /* ignore */
+      }
+    };
+    return;
+  }
+  try {
+    socket.close(1000, reason);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function cleanupInactiveTransports(active: ImConnectionStrategy, h: ImTransportHandles): ImTransportHandles {
   const next: ImTransportHandles = { ...h };
 
   if (active !== 'websocket' && next.ws) {
-    detachSocketHandlers(next.ws);
-    try {
-      next.ws.close(1000, 'switch strategy');
-    } catch {
-      /* ignore */
-    }
+    closeWebSocketSafely(next.ws, 'switch strategy');
     next.ws = null;
   }
   if (active !== 'webtransport' && next.wt) {
@@ -80,13 +105,7 @@ export function cleanupInactiveTransports(active: ImConnectionStrategy, h: ImTra
 
 export function closeAllTransports(h: ImTransportHandles, reason = 'Manual disconnect'): ImTransportHandles {
   if (h.ws) {
-    // 同上：先摘回调再关，避免异步 onclose 覆盖当前连接状态（详见 detachSocketHandlers 注释）
-    detachSocketHandlers(h.ws);
-    try {
-      h.ws.close(1000, reason);
-    } catch {
-      /* ignore */
-    }
+    closeWebSocketSafely(h.ws, reason);
   }
   if (h.wt) {
     try {

@@ -326,7 +326,7 @@ onMounted(() => {
 }
 
 .equal {
-  color: #666;
+  color: var(--text-2);
 }
 
 .url-preview {
@@ -339,10 +339,10 @@ onMounted(() => {
   margin-top: 8px;
   padding: 8px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   word-break: break-all;
   font-size: 12px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 </style>

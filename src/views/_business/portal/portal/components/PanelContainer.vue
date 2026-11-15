@@ -123,7 +123,7 @@ function handleClose() {
 <style scoped>
 .panel-card {
   /* 圆角跟随主题设置，避免各页硬编码 8px/12px */
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
   transition:
     transform 0.3s ease,
     opacity 0.3s ease,
@@ -157,7 +157,7 @@ function handleClose() {
 .panel-title {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .panel-header-right {

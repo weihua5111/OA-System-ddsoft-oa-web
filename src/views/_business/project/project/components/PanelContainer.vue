@@ -105,7 +105,7 @@ const bodyStyleStr = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   background: var(--hover-bg-color);
 }
 
@@ -115,12 +115,12 @@ const bodyStyleStr = computed(() => {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .panel-icon {
   font-size: 18px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .panel-title-text {
@@ -142,7 +142,7 @@ const bodyStyleStr = computed(() => {
   align-items: center;
   justify-content: center;
   min-height: 100px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .is-loading {

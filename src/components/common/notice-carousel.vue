@@ -282,6 +282,6 @@ onBeforeUnmount(stopAutoPlay);
 }
 .sh-carousel-dot.active {
   width: 18px;
-  background: #2563eb;
+  background: rgb(var(--primary-color));
 }
 </style>

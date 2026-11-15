@@ -139,18 +139,18 @@ function handleTabChange(key: TabKey) {
     border-color 0.2s ease,
     color 0.2s ease,
     box-shadow 0.2s ease;
-  color: #606266;
+  color: var(--text-2);
   font-size: 14px;
 }
 
 .tab-item:hover {
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .tab-item.active {
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   font-weight: 500;
 }
 

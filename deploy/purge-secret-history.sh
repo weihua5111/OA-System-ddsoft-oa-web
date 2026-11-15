@@ -22,8 +22,9 @@ set -euo pipefail
 
 REPO_URL="${1:?用法: bash deploy/purge-secret-history.sh <repo-url>}"
 WORKDIR="$(mktemp -d)/oa-web-purge"
-# 完整演示私钥的 PKCS8 前缀（用于验证清理效果；前缀本身不构成密钥）
-KEY_SIG="MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDBMG91"
+# 历史取证用的特征串：默认按「.env 中的私钥变量名」检索，避免在脚本里再留
+# 私钥 base64 片段（会被密钥扫描器报出）。也可用环境变量覆盖为更精确的片段。
+KEY_SIG="${KEY_SIG:-VITE_APP_RSA_PRIVATE_KEY}"
 
 command -v git-filter-repo >/dev/null 2>&1 || {
   echo "缺 git-filter-repo：pip install git-filter-repo"; exit 2;

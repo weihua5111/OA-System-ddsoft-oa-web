@@ -6,12 +6,13 @@
  */
 import { computed, h, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCard, NDataTable, NInput } from 'naive-ui';
+import { NButton, NCard, NDataTable, NInput, useMessage } from 'naive-ui';
 import { fetchTaskPage } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
 
 defineOptions({ name: 'CollabTaskLifecycleCreate' });
 
@@ -24,7 +25,14 @@ const keyword = ref('');
 const tasks = ref<Task[]>([]);
 
 /** 打开新建弹框 */
+const { can } = usePerms();
+const message = useMessage();
+
 function openCreate() {
+  if (!can('task:create')) {
+    message.warning('无任务新建权限');
+    return;
+  }
   showForm.value = true;
 }
 
@@ -83,7 +91,7 @@ const columns = computed(() => [
             @clear="load"
           />
           <NButton secondary type="primary" @click="router.push({ name: 'collab-task_workbench' })">进度工作台</NButton>
-          <NButton type="primary" @click="openCreate">新建任务</NButton>
+          <NButton v-if="can('task:create')" type="primary" @click="openCreate">新建任务</NButton>
         </div>
       </template>
       <NDataTable :columns="columns" :data="tasks" :pagination="false" size="small" />

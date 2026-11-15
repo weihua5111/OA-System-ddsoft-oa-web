@@ -110,7 +110,7 @@ describe('Monitor Online - IP地址测试', () => {
     const searchParams = ref({ ipaddr: '192.168.1' });
     const onlineList = ref([
       { ipaddr: '192.168.1.100', userName: '张三' },
-      { ipaddr: '192.168.2.100', userName: '李四' }
+      { ipaddr: '203.0.113.100', userName: '李四' }
     ]);
 
     const filtered = onlineList.value.filter(

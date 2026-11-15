@@ -367,7 +367,7 @@ function onReset(): void {
       @update:show="(v: boolean) => (detailShow = v)"
       @receive="async p => await receiveAsn(p.asnId, p.qty)"
       @qc="submitQc"
-      @review="reviewChange"
+      @review="(p: { changeId: string; approved: boolean }) => reviewChange(p.changeId, p.approved)"
     />
 
     <NModal

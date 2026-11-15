@@ -480,7 +480,7 @@ onMounted(() => {
 
 .category-sidebar {
   width: 200px;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
   padding: 16px;
   background: var(--hover-bg-color);
 }
@@ -488,10 +488,10 @@ onMounted(() => {
 .sidebar-header {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .process-main {
@@ -506,7 +506,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   gap: 16px;
 }
 
@@ -524,7 +524,7 @@ onMounted(() => {
 }
 
 .process-name {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 
@@ -534,7 +534,7 @@ onMounted(() => {
 
 .process-desc {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.n-tree) {

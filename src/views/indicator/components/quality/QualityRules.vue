@@ -5,12 +5,13 @@
  * 被依赖：../../quality.vue
  */
 import { h, onMounted, ref, watch } from 'vue';
-import { NTag } from 'naive-ui';
+import { NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { QualityRule } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { QUALITY_LAMP_COLOR } from '../../constants';
+import { errText } from '../../utils';
 
 withDefaults(defineProps<{ hint?: string }>(), {
   hint: '四性判别规则由质量引擎统一执行，结果写入上方矩阵与异常明细'
@@ -20,6 +21,8 @@ const store = useIndicatorStore();
 
 const loading = ref(false);
 const rules = ref<QualityRule[]>([]);
+
+const message = useMessage();
 
 const columns: DataTableColumns<QualityRule> = [
   {
@@ -36,6 +39,8 @@ async function load() {
   loading.value = true;
   try {
     rules.value = await DS.get('qualityRules');
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();

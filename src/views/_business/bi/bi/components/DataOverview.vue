@@ -388,7 +388,7 @@ const formatRound = (value: number) => {
 .card-value {
   font-size: 28px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -397,7 +397,7 @@ const formatRound = (value: number) => {
 
 .card-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -419,13 +419,13 @@ const formatRound = (value: number) => {
 
 .detail-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .detail-value {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-top: 4px;
 }
 

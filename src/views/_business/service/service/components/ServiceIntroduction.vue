@@ -262,7 +262,7 @@ function getStatusLabel(status?: number) {
 
     .stat-unit {
       font-size: 14px;
-      color: #999;
+      color: var(--text-3);
     }
   }
 
@@ -284,7 +284,7 @@ function getStatusLabel(status?: number) {
 
   .description-content {
     line-height: 1.8;
-    color: #333;
+    color: var(--text-1);
     font-size: 14px;
     white-space: pre-wrap;
   }

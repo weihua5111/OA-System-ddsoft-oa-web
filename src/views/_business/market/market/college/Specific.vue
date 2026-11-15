@@ -205,7 +205,7 @@ onMounted(() => {
 .stage-name {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 .course-cover {
   position: relative;
@@ -244,7 +244,7 @@ onMounted(() => {
 .course-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -257,6 +257,6 @@ onMounted(() => {
 }
 .course-chapter {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

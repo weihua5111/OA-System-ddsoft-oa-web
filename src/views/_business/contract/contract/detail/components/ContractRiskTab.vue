@@ -917,14 +917,14 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
 .stat-value {
   font-size: 22px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-value.danger {
@@ -936,7 +936,7 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 }
 
 .stat-value.info {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-value.success {
@@ -945,7 +945,7 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 
 .stat-sub {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -954,7 +954,7 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 }
 
 .stat-total .stat-icon {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-extreme .stat-icon {
@@ -966,7 +966,7 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 }
 
 .stat-medium .stat-icon {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-handling .stat-icon {
@@ -1027,17 +1027,17 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 
 .distribution-count {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .distribution-percent {
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
 .distribution-bar {
   height: 8px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -1060,14 +1060,14 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
   background: var(--surface-bg-color);
   border-radius: 4px;
   font-weight: 500;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 
 .trend-row {
   display: flex;
   padding: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   font-size: 14px;
 }
 
@@ -1103,7 +1103,7 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 .risk-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px 0;
 }
 
@@ -1120,10 +1120,10 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 16px 0 12px 0;
   padding-left: 8px;
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 /* 添加表单 */
@@ -1135,7 +1135,7 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 
 .slider-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .risk-value-display {
@@ -1151,6 +1151,6 @@ function getRiskTagStyle(level: RiskItem['level']): Record<string, string> {
 
 .risk-formula {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

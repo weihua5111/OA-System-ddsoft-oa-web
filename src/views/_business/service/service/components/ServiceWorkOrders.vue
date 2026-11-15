@@ -463,10 +463,10 @@ onMounted(() => {
     .section-title {
       font-size: 16px;
       font-weight: 600;
-      color: #333;
+      color: var(--text-1);
       margin-bottom: 12px;
       padding-bottom: 8px;
-      border-bottom: 1px solid #eee;
+      border-bottom: 1px solid var(--line-color);
     }
 
     .detail-grid {
@@ -484,13 +484,13 @@ onMounted(() => {
         }
 
         .label {
-          color: #666;
+          color: var(--text-2);
           font-size: 14px;
           flex-shrink: 0;
         }
 
         .value {
-          color: #333;
+          color: var(--text-1);
           font-size: 14px;
         }
       }
@@ -504,13 +504,13 @@ onMounted(() => {
       .content-title {
         font-weight: 600;
         font-size: 15px;
-        color: #333;
+        color: var(--text-1);
         margin-bottom: 8px;
       }
 
       .content-desc {
         font-size: 14px;
-        color: #666;
+        color: var(--text-2);
         line-height: 1.6;
         white-space: pre-wrap;
       }

@@ -243,7 +243,7 @@ html.dark {
  */
 :where(.sider-layout-card) {
   background: rgb(var(--container-bg-color, 255 255 255)) !important;
-  border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
+  border-radius: var(--app-radius) !important;
 }
 
 /* 20260902：左侧卡片圆角链（不裁掉 Sider 右侧的收起展开 trigger bar）。
@@ -259,7 +259,7 @@ html.dark {
 :where(
   .n-layout-sider > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content
 ) {
-  border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
+  border-radius: var(--app-radius) !important;
 }
 /* 只有内层容器允许裁切，外层 .n-layout-sider 保留 overflow:visible 让 trigger bar 突出显示 */
 :where(.n-layout-sider-scroll-container),
@@ -398,8 +398,8 @@ html:not(.dark) .file-list-container,
 html:not(.dark) .file-pagination,
 html:not(.dark) .file-count-info,
 html:not(.dark) .file-sidebar {
-  background: #ffffff !important;
-  background-color: #ffffff !important;
+  background: var(--surface-bg-color) !important;
+  background-color: var(--surface-bg-color) !important;
 }
 
 /* 20260909-文件管理页暗色适配：网格格子 hover/选中背景原用 var(--n-color-hover, 浅色fallback)，
@@ -541,7 +541,7 @@ html.has-custom-bg
   /* 页面级主卡片统一使用 --app-radius 主题圆角，
      overflow:hidden 裁切四角，避免内部背景色（灰色搜索栏/表头）把圆角盖住。
      修复 /formdesign、/svc/user 等单卡片页面只有下方两个圆角、上方两个角是直角。 */
-  border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
+  border-radius: var(--app-radius) !important;
   overflow: hidden !important;
 }
 
@@ -704,7 +704,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
   .panel-toolbar,
   .toolbar-card
 ) {
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
 }
 
 /* 排除常见需要保持特殊形状的元素 */
@@ -722,7 +722,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 
 /* 工具栏/卡片底部"按钮组" 圆角跟随 */
 :where(.toolbar-actions button, .toolbar .n-button) {
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
 }
 
 /* ---------------------------------------------------------------------------

@@ -66,7 +66,7 @@ const colSpan = computed(() => {
 <style lang="scss" scoped>
 .process-table {
   width: 100%;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 12px;
   overflow: hidden;
   background: rgb(var(--container-bg-color));
@@ -78,24 +78,24 @@ const colSpan = computed(() => {
   gap: 8px;
   padding: 12px 16px;
   background: #f8f9fb;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 
   .header-icon {
     font-size: 18px;
-    color: #3186fb;
+    color: rgb(var(--primary-color));
   }
 
   .header-title {
     font-size: 14px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1);
   }
 }
 
 .table-body {
   :deep(.n-grid) {
-    border-left: 1px solid #f0f0f0;
-    border-top: 1px solid #f0f0f0;
+    border-left: 1px solid var(--line-color);
+    border-top: 1px solid var(--line-color);
   }
 
   :deep(.n-gi) {
@@ -105,8 +105,8 @@ const colSpan = computed(() => {
 
 .table-row {
   display: flex;
-  border-right: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
+  border-bottom: 1px solid var(--line-color);
   min-height: 42px;
 }
 
@@ -120,9 +120,9 @@ const colSpan = computed(() => {
   background: #f8f9fb;
   font-size: 13px;
   font-weight: 500;
-  color: #666;
+  color: var(--text-2);
   text-align: center;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
 }
 
 .row-value {
@@ -131,7 +131,7 @@ const colSpan = computed(() => {
   align-items: center;
   padding: 10px 16px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

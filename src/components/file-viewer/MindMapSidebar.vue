@@ -11,7 +11,7 @@
  * 可直接切换的方案，不伪造不存在的主题名。</p>
  */
 import { computed, onMounted, ref, watch } from 'vue';
-import { NButton, NColorPicker, NIcon, NInputNumber, NSelect, NSwitch } from 'naive-ui';
+import { NButton, NColorPicker, NIcon, NInput, NInputNumber, NSelect, NSwitch } from 'naive-ui';
 import {
   ApartmentOutlined,
   BgColorsOutlined,
@@ -124,6 +124,10 @@ const THEME_PRESETS = [
   { key: 'default', name: '默认绿', color: '#549688', backgroundColor: '#f5f5f5', lineColor: '#549688' },
   { key: 'blue', name: '清爽蓝', color: '#2f73d9', backgroundColor: '#f2f6ff', lineColor: '#2f73d9' },
   { key: 'orange', name: '暖橙', color: '#e08e4a', backgroundColor: '#fff8f1', lineColor: '#e08e4a' },
+  { key: 'purple', name: '雅紫', color: '#7c5cd6', backgroundColor: '#f6f3ff', lineColor: '#7c5cd6' },
+  { key: 'cyan', name: '青碧', color: '#1f9b9b', backgroundColor: '#f0fafa', lineColor: '#1f9b9b' },
+  { key: 'ink', name: '墨黑', color: '#3d4757', backgroundColor: '#f7f8fa', lineColor: '#9aa4b2' },
+  { key: 'rose', name: '藕粉', color: '#d0689a', backgroundColor: '#fdf5f8', lineColor: '#d0689a' },
   { key: 'dark', name: '暗色', color: '#38bdf8', backgroundColor: '#1e1e1e', lineColor: '#9e9e9e' }
 ];
 
@@ -164,12 +168,18 @@ function changeLayout(layout: string) {
 /** 大纲：跟随内核数据变化刷新 */
 const outline = ref<{ uid: string; text: string; level: number }[]>([]);
 
+/** 彩虹线条开关态（bind 时要读内核配置初始化，所以定义在 bind 之前） */
+const rainbowOn = ref(false);
+
 function flattenOutline(node: any, level: number, acc: { uid: string; text: string; level: number }[]) {
   if (!node || typeof node !== 'object') return;
-  if (node.data) {
+  // 20261114-chenweihua：渲染树里节点是 Node 实例（数据在 nodeData.data），
+  // 兜底用 getData() 时是普通对象（数据在 data）。两种都要读，否则大纲会空。
+  const data = node.nodeData?.data ?? node.data;
+  if (data) {
     acc.push({
-      uid: node.data.uid || '',
-      text: String(node.data.text || '(空)').replace(/<[^>]+>/g, ''),
+      uid: data.uid || '',
+      text: String(data.text || '(空)').replace(/<[^>]+>/g, ''),
       level
     });
   }
@@ -185,25 +195,74 @@ function refreshOutline() {
   outline.value = acc;
 }
 
-/** 在渲染树里按 uid 找节点（内核没有现成的按 uid 查找方法） */
-function findNode(node: any, uid: string): any {
-  if (!node) return null;
-  if (node.nodeData?.data?.uid === uid) return node;
-  const children = node.children || [];
-  for (let i = 0; i < children.length; i += 1) {
-    const found = findNode(children[i], uid);
-    if (found) return found;
-  }
-  return null;
+/**
+ * 按 uid 取真实节点实例。
+ *
+ * <p>20261114-chenweihua：不能再自己遍历 renderTree 了 —— 大纲的 uid 来自
+ * 「数据树」（getData().root，普通对象，uid 在 node.data 上），而命令要求的
+ * 是「渲染树」里的 Node 实例（uid 在 node.nodeData.data 上）。两种结构混用后
+ * findNode 一律返回 null，改名和层级调整就被静默吞掉（用户只看到输入框消失、
+ * 内容纹丝不动）。内核 renderer.findNodeByUid 正是干这件事的。</p>
+ */
+function findNode(uid: string): any {
+  if (!uid || !mm.value) return null;
+  return mm.value.renderer?.findNodeByUid?.(uid) ?? null;
 }
 
 /** 点大纲项：选中并定位到该节点 */
 function locate(uid: string) {
   if (!mm.value || !uid) return;
-  const target = findNode(mm.value.renderer.renderTree, uid);
+  const target = findNode(uid);
   if (!target) return;
   mm.value.execCommand('SET_NODE_ACTIVE', target, true);
   mm.value.execCommand('GO_TARGET_NODE', target);
+}
+
+/**
+ * 大纲行内改名。
+ *
+ * <p>之前大纲只能点着看，改一个字都要回到画布上双击节点 —— 节点一多就找不到位置，
+ * 等于「有目录但不能用目录编辑」。这里补上双击改名，提交走内核命令，
+ * 这样撤销/重做与「未保存」提示都能照常联动。</p>
+ */
+const editingUid = ref('');
+const editingText = ref('');
+
+function startRename(item: { uid: string; text: string }) {
+  if (!item.uid) return;
+  editingUid.value = item.uid;
+  editingText.value = item.text;
+}
+
+function commitRename() {
+  const uid = editingUid.value;
+  editingUid.value = '';
+  if (!uid || !mm.value) return;
+  const node = findNode(uid);
+  if (!node) {
+    window.$message?.warning('没找到这个节点，可能导图刚刷新，请重试');
+    return;
+  }
+  const text = editingText.value.trim();
+  if (!text || text === String(node.getData('text') || '').replace(/<[^>]+>/g, '')) return;
+  mm.value.execCommand('SET_NODE_TEXT', node, text);
+  emit('changed');
+}
+
+/**
+ * 大纲里的顺序 / 层级调整。
+ *
+ * <p>内核这几个命令都作用于「当前激活节点」，所以先把目标节点切成唯一激活项；
+ * 不清掉原来的激活列表，会被当成批量操作而整体移动。</p>
+ */
+function runNodeCommand(uid: string, command: string) {
+  if (!uid || !mm.value) return;
+  const node = findNode(uid);
+  if (!node) return;
+  mm.value.execCommand('CLEAR_ACTIVE_NODE');
+  mm.value.execCommand('SET_NODE_ACTIVE', node, true);
+  mm.value.execCommand(command);
+  emit('changed');
 }
 
 /** 选中状态与节点样式快照 */
@@ -224,6 +283,7 @@ function bind() {
   });
   instance.on('data_change', refreshOutline);
   instance.on('node_tree_render_end', refreshOutline);
+  rainbowOn.value = Boolean(instance.opt?.rainbowLinesConfig?.open);
   refreshOutline();
   // 首帧渲染可能晚于本组件挂载，补一次刷新，避免大纲停在空列表
   setTimeout(refreshOutline, 150);
@@ -238,6 +298,24 @@ const wheelZoom = ref(true);
 function toggleWheel(zoom: boolean) {
   wheelZoom.value = zoom;
   if (mm.value) mm.value.opt.mousewheelAction = zoom ? 'zoom' : 'move';
+}
+
+/**
+ * 彩虹线条：内核 RainbowLines 插件按层级给连线换色。
+ *
+ * <p>只有编辑态内核带这个插件（full.js），只读态调用会得到空插件，
+ * 所以这里显式提示而不是静默失败。开启时插件会先清掉节点上的自定义连线色，
+ * 属于内核既定行为，不改。</p>
+ */
+function toggleRainbow(value: boolean) {
+  const plugin = mm.value?.rainbowLines;
+  if (!plugin?.updateRainLinesConfig) {
+    window.$message?.warning('当前内核未加载彩虹线条插件');
+    return;
+  }
+  rainbowOn.value = value;
+  plugin.updateRainLinesConfig({ open: value });
+  emit('changed');
 }
 
 function resetView() {
@@ -400,6 +478,10 @@ function clearAllStyles() {
               @update:value="(v: number | null) => setTheme('lineWidth', v ?? 1)"
             />
           </div>
+          <div class="mm-sidebar__row">
+            <label>彩虹线条</label>
+            <NSwitch size="small" :value="rainbowOn" @update:value="toggleRainbow" />
+          </div>
           <div class="mm-sidebar__hint">基础样式作用于整张图，节点自带的颜色不受影响</div>
         </div>
 
@@ -432,17 +514,40 @@ function clearAllStyles() {
 
         <!-- 大纲 -->
         <div v-if="tab === 'outline'">
+          <div class="mm-sidebar__hint">双击文字改名；↑↓ 调同级顺序，⇤ 升一级</div>
           <div class="mm-sidebar__outline">
-            <button
+            <div
               v-for="item in outline"
               :key="item.uid + item.level"
-              type="button"
-              class="mm-sidebar__outline-item"
+              class="mm-sidebar__outline-row"
               :style="{ paddingLeft: `${8 + item.level * 12}px` }"
-              @click="locate(item.uid)"
             >
-              {{ item.text }}
-            </button>
+              <NInput
+                v-if="editingUid === item.uid"
+                :value="editingText"
+                size="tiny"
+                class="mm-sidebar__outline-input"
+                @update:value="(v: string) => (editingText = v)"
+                @keyup.enter="commitRename"
+                @blur="commitRename"
+              />
+              <button
+                v-else
+                type="button"
+                class="mm-sidebar__outline-item"
+                @click="locate(item.uid)"
+                @dblclick="startRename(item)"
+              >
+                {{ item.text }}
+              </button>
+              <div v-if="editingUid !== item.uid" class="mm-sidebar__outline-ops">
+                <button type="button" title="上移" @click.stop="runNodeCommand(item.uid, 'UP_NODE')">↑</button>
+                <button type="button" title="下移" @click.stop="runNodeCommand(item.uid, 'DOWN_NODE')">↓</button>
+                <button type="button" title="升一级" @click.stop="runNodeCommand(item.uid, 'MOVE_UP_ONE_LEVEL')">
+                  ⇤
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -611,6 +716,8 @@ function clearAllStyles() {
 }
 
 .mm-sidebar__outline-item {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   padding: 4px 6px;
   border: none;
@@ -626,5 +733,47 @@ function clearAllStyles() {
 .mm-sidebar__outline-item:hover {
   background: #f2fbf6;
   color: #18a058;
+}
+
+/* 每行：文字占满，操作按钮平时隐身、悬停才出现，避免 12px 的窄栏被按钮塞满 */
+.mm-sidebar__outline-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mm-sidebar__outline-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.mm-sidebar__outline-ops {
+  display: flex;
+  flex-shrink: 0;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.mm-sidebar__outline-row:hover .mm-sidebar__outline-ops {
+  opacity: 1;
+}
+
+.mm-sidebar__outline-ops button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: #f2f3f5;
+  color: #4e5969;
+  font-size: 11px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.mm-sidebar__outline-ops button:hover {
+  background: #e5e6eb;
+  color: #1d2129;
 }
 </style>

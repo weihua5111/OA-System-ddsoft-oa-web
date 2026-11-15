@@ -512,7 +512,7 @@ function handleClose() {
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .page-title {
@@ -527,7 +527,7 @@ function handleClose() {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 统计卡片 */
@@ -544,7 +544,7 @@ function handleClose() {
   padding: 16px 14px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -576,7 +576,7 @@ function handleClose() {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -594,7 +594,7 @@ function handleClose() {
 
 .stat-unit {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 问题列表卡片 */
@@ -617,7 +617,7 @@ function handleClose() {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .issue-tabs {
@@ -635,7 +635,7 @@ function handleClose() {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .issue-detail {
@@ -652,10 +652,10 @@ function handleClose() {
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .detail-form {
@@ -672,21 +672,21 @@ function handleClose() {
 
 .detail-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .detail-value {
   font-size: 13px;
-  color: #1f2937;
+  color: var(--text-1);
   font-weight: 500;
 }
 
 .detail-desc {
   font-size: 13px;
-  color: #374151;
+  color: var(--text-2);
   line-height: 1.6;
   padding: 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 6px;
 }
 
@@ -727,13 +727,13 @@ function handleClose() {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   border: 2px solid #fff;
   box-shadow: 0 0 0 2px #1890ff40;
 }
 
 .timeline-content {
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 6px;
   padding: 10px 12px;
 }
@@ -748,12 +748,12 @@ function handleClose() {
 .timeline-action {
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .timeline-time {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 .timeline-operator {
@@ -761,13 +761,13 @@ function handleClose() {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 
 .timeline-text {
   font-size: 12px;
-  color: #374151;
+  color: var(--text-2);
   line-height: 1.5;
 }
 
@@ -783,8 +783,8 @@ function handleClose() {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  background: #f9fafb;
-  border: 1px solid #e8ecf0;
+  background: var(--fill-2);
+  border: 1px solid var(--line-color);
   border-radius: 6px;
   transition:
     transform 0.2s,
@@ -796,7 +796,7 @@ function handleClose() {
 }
 
 .attachment-item:hover {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
   background: #f5f9ff;
 }
 
@@ -804,8 +804,8 @@ function handleClose() {
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  background: #e6f4ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -819,7 +819,7 @@ function handleClose() {
 
 .attachment-name {
   font-size: 13px;
-  color: #1f2937;
+  color: var(--text-1);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -828,7 +828,7 @@ function handleClose() {
 
 .attachment-size {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-top: 2px;
 }
 </style>

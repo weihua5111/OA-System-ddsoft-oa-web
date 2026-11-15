@@ -560,7 +560,7 @@ onMounted(() => {
 
 .project-id {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .toolbar-right {
@@ -599,7 +599,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .meta-separator {
@@ -620,7 +620,7 @@ onMounted(() => {
 
 .member-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   min-width: 60px;
 }
 
@@ -645,7 +645,7 @@ onMounted(() => {
 
 .user-role {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .project-content-body {
@@ -677,7 +677,7 @@ onMounted(() => {
 .target-num {
   width: 24px;
   height: 24px;
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
   border-radius: 50%;
   display: flex;
@@ -689,7 +689,7 @@ onMounted(() => {
 
 .target-text {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -714,7 +714,7 @@ onMounted(() => {
   width: 20px;
   height: 20px;
   background: var(--hover-bg-color);
-  color: #666;
+  color: var(--text-2);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -725,7 +725,7 @@ onMounted(() => {
 .sub-target-text {
   flex: 1;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .relation-section {
@@ -734,13 +734,13 @@ onMounted(() => {
 
 .relation-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
 .relation-empty {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   font-style: italic;
 }
 
@@ -752,8 +752,8 @@ onMounted(() => {
 
 .relation-item {
   padding: 4px 12px;
-  background: #e6f7ff;
-  color: #0088fe;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   border-radius: 4px;
   font-size: 13px;
   cursor: pointer;
@@ -767,7 +767,7 @@ onMounted(() => {
 }
 
 .relation-item:hover {
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 </style>

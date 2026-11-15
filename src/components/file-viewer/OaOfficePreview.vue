@@ -15,6 +15,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+import { clearOaStartContext, writeOaStartContext } from './oa-office-handoff';
 
 const props = withDefaults(
   defineProps<{
@@ -101,23 +102,36 @@ function extOf(name: string): string {
 
 const appPage = computed(() => OA_OFFICE_APPS[extOf(props.fileName)] || 'quire');
 
-/**
- * 拼 iframe 地址。
- *
- * <p>【为什么不直接拿它当 computed 绑到 :src】iframe 的 src 一变浏览器就整页重载，
- * 用户没保存的内容当场丢。而这段地址里含 token、definitionId、procVersion、fileName
- * 等一堆启动期上下文——它们任何一个在挂载后晚到或被上游刷新，都会触发重载。
- * 所以只把它当作「打开这一刻的快照」，由 frameSrc 持有，仅在换文档/换模式时重算。</p>
- */
-function buildSrc(): string {
-  const params = new URLSearchParams();
-  params.set('embedded', '1');
+/** 当前 iframe 使用的交递号；空串表示这次启动走的是旧 query 路径 */
+let handoffId = '';
+
+/** 把启动期上下文收成一个对象：每个字段的空值语义只在这里定义一次 */
+function buildStartContext(apiBase: string, token: string) {
+  return {
+    fileId: String(props.fileId),
+    fileType: extOf(props.fileName) || 'docx',
+    fileName: props.fileName,
+    mode: props.mode,
+    // 流程上下文按契约交给桥接层（§5 读取）。空值不传，避免把 '' 当有效 stepId 发下去。
+    definitionId: props.definitionId || undefined,
+    procVersion:
+      props.procVersion === undefined || props.procVersion === null || props.procVersion === ''
+        ? undefined
+        : String(props.procVersion),
+    stepId: props.stepId || undefined,
+    modelKey: props.modelKey || undefined,
+    instId: props.instId || undefined,
+    apiBase: apiBase && apiBase !== '/' ? apiBase : undefined,
+    token: token || undefined
+  };
+}
+
+/** 旧路径：sessionStorage 不可用时把上下文拼回 URL，参数与行为同改造前完全一致 */
+function appendLegacyParams(params: URLSearchParams, apiBase: string, token: string) {
   params.set('fileId', String(props.fileId));
   params.set('type', extOf(props.fileName) || 'docx');
   params.set('mode', props.mode);
   params.set('fileName', props.fileName);
-  // 20261111-chenweihua：流程上下文按契约拼进 URL（桥接层 §5 读取）。
-  // 空值不拼，避免把 '' 当有效 stepId 传给后端。
   if (props.definitionId) params.set('definitionId', String(props.definitionId));
   if (props.procVersion !== '' && props.procVersion !== undefined && props.procVersion !== null) {
     params.set('procVersion', String(props.procVersion));
@@ -125,11 +139,42 @@ function buildSrc(): string {
   if (props.stepId) params.set('stepId', props.stepId);
   if (props.modelKey) params.set('modelKey', props.modelKey);
   if (props.instId) params.set('instId', String(props.instId));
-  const token = getSessionToken();
   if (token) params.set('token', token);
+  if (apiBase && apiBase !== '/') params.set('apiBase', apiBase);
+}
+
+/**
+ * 拼 iframe 地址。
+ *
+ * <p>【为什么不直接拿它当 computed 绑到 :src】iframe 的 src 一变浏览器就整页重载，
+ * 用户没保存的内容当场丢。而这段地址里含 token、definitionId、procVersion、fileName
+ * 等一堆启动期上下文——它们任何一个在挂载后晚到或被上游刷新，都会触发重载。
+ * 所以只把它当作「打开这一刻的快照」，由 frameSrc 持有，仅在换文档/换模式时重算。</p>
+ *
+ * <p>20261113-chenweihua：启动上下文不再拼进 query，改由 sessionStorage 交递，
+ * 地址栏只剩 {@code ?embedded=1&h=<交递号>}。这样做不只是「链接更短」：原先 token
+ * 与流程上下文会被写进浏览器历史、被用户复制的地址带走、也会出现在 Referer 里。
+ * 交递号是随机串，只在本标签页的 sessionStorage 里能换回内容。
+ * 存储不可用（隐私模式/配额满）时退回旧的 query 拼法，桥接层两套都认 ——
+ * 少一条安全屏障，也绝不能因此打不开文档。</p>
+ */
+function buildSrc(): string {
+  const params = new URLSearchParams();
+  params.set('embedded', '1');
   // dev 与生产统一走主应用既有的 /dev-api 代理前缀，缺省值与 vite 配置一致
   const apiBase = (import.meta.env.VITE_APP_BASE_API as string | undefined) || '/dev-api';
-  if (apiBase && apiBase !== '/') params.set('apiBase', apiBase);
+  const token = getSessionToken();
+
+  // 换文档/重试时旧交递号上的记录已经没人读了，顺手回收，别让 sessionStorage 无限增长
+  clearOaStartContext(handoffId);
+  handoffId = writeOaStartContext(buildStartContext(apiBase, token));
+
+  if (handoffId) {
+    params.set('h', handoffId);
+    return `/oa-office/${appPage.value}/?${params.toString()}`;
+  }
+
+  appendLegacyParams(params, apiBase, token);
   return `/oa-office/${appPage.value}/?${params.toString()}`;
 }
 
@@ -190,7 +235,26 @@ function saveDocument(): Promise<void> {
   });
 }
 
-defineExpose({ saveDocument });
+/**
+ * 20261113-chenweihua：编辑器里有没有未保存的修改（宿主离开前判断用）。
+ *
+ * <p>【为什么问桥接层而不问 iframe 里的内核】内核的 dirty 标记（doc().dirty）
+ * 是编辑器自己的状态，宿主不该越过桥接层去读内核对象；桥接层把它收成
+ * {@code OaBridge.isDirty()} 这一个布尔，换编辑器内核时宿主侧零改动。</p>
+ *
+ * <p>取不到（iframe 还没起来 / 桥接层没加载）一律按「没有修改」处理：
+ * 这时也不存在能丢失的编辑内容，返回 true 只会把用户挡在页面里出不去。</p>
+ */
+function isDirty(): boolean {
+  const win = iframeRef.value?.contentWindow as (Window & { OaBridge?: { isDirty?: () => boolean } }) | null;
+  try {
+    return Boolean(win?.OaBridge?.isDirty?.());
+  } catch {
+    return false;
+  }
+}
+
+defineExpose({ saveDocument, isDirty });
 
 function startWatchdog() {
   if (watchdog) clearTimeout(watchdog);
@@ -372,6 +436,8 @@ onBeforeUnmount(() => {
   if (watchdog) clearTimeout(watchdog);
   if (noticeTimer) clearTimeout(noticeTimer);
   rejectPendingSaves('oa-office 编辑器已关闭，保存被取消');
+  // 组件销毁后不会再有 iframe 来读这份上下文，留着只是占 sessionStorage
+  clearOaStartContext(handoffId);
 });
 </script>
 
@@ -414,7 +480,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 
 .oa-office-preview__loading,
@@ -432,7 +498,7 @@ onBeforeUnmount(() => {
 .oa-office-preview__hint {
   margin: 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .oa-office-preview__error {
@@ -443,15 +509,17 @@ onBeforeUnmount(() => {
 .oa-office-preview__readonly,
 .oa-office-preview__notice {
   position: absolute;
-  top: 8px;
+  /* 20261113-chenweihua：8px → 0，只读提示条贴紧预览区顶部。
+     下面 __notice 自己覆盖 top:40px，不受这条基值影响 */
+  top: 0;
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;
   padding: 4px 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
-  background: #fff;
-  color: #4b5563;
+  background: var(--surface-bg-color);
+  color: var(--text-2);
   font-size: 12px;
   white-space: nowrap;
 }

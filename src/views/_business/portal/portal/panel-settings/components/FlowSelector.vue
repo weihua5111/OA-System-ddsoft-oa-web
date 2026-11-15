@@ -225,7 +225,7 @@ function handlePageChange(page: number) {
 
 .section-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -258,11 +258,11 @@ function handlePageChange(page: number) {
 
 .flow-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .close-icon {
-  color: #999;
+  color: var(--text-3);
 }
 
 .selected-flow-item:hover .close-icon {
@@ -270,7 +270,7 @@ function handlePageChange(page: number) {
 }
 
 .selected tr {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .pagination {

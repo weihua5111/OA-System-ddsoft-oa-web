@@ -361,7 +361,7 @@ function handleCancel() {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .section-actions {
@@ -398,7 +398,7 @@ function handleCancel() {
 
 .empty-cell {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   padding: 24px 0 !important;
 }
 </style>

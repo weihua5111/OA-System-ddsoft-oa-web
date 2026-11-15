@@ -471,7 +471,7 @@ watch(
 }
 
 .user-item.is-selected {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .user-item.is-disabled {
@@ -501,7 +501,7 @@ watch(
 
 .check-icon {
   font-size: 16px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   flex-shrink: 0;
 }
 

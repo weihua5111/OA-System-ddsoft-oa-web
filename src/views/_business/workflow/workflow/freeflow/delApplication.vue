@@ -251,7 +251,7 @@ watch(
 }
 
 .bg-gray-50 {
-  background-color: #f9fafb;
+  background-color: var(--fill-2);
 }
 
 .rounded {

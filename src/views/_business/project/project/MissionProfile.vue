@@ -135,7 +135,7 @@ onMounted(() => {
 .mission-title {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   flex: 1;
 }
 
@@ -146,10 +146,10 @@ onMounted(() => {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .info-grid {
@@ -166,7 +166,7 @@ onMounted(() => {
 
 .info-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .info-value {
@@ -174,12 +174,12 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .mission-desc {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
@@ -197,7 +197,7 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 4px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.n-card) {

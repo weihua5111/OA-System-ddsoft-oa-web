@@ -382,7 +382,7 @@ function handleClose() {
   align-items: center;
   justify-content: center;
   padding: 12px 8px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -411,7 +411,7 @@ function handleClose() {
 
   .icon-name {
     font-size: 10px;
-    color: #666;
+    color: var(--text-2);
     text-align: center;
     overflow: hidden;
     text-overflow: ellipsis;

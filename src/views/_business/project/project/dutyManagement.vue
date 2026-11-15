@@ -323,7 +323,7 @@ onMounted(() => {
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-value.success {
@@ -338,7 +338,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -357,7 +357,7 @@ onMounted(() => {
 .month-display {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   min-width: 100px;
   text-align: center;
 }
@@ -376,10 +376,10 @@ onMounted(() => {
 .user-tag {
   display: inline-block;
   padding: 2px 8px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 :deep(.n-card) {

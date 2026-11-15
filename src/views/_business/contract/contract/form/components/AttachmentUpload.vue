@@ -301,13 +301,13 @@ function getFileSizeDisplay(fileName?: string): string {
 
 .upload-text {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin: 12px 0 4px;
 }
 
 .upload-hint {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .uploading-list,
@@ -318,10 +318,10 @@ function getFileSizeDisplay(fileName?: string): string {
 .section-title {
   font-size: 13px;
   font-weight: 600;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .uploading-item {
@@ -337,7 +337,7 @@ function getFileSizeDisplay(fileName?: string): string {
 .uploading-item .file-name {
   flex: 1;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -355,7 +355,7 @@ function getFileSizeDisplay(fileName?: string): string {
   gap: 12px;
   padding: 12px;
   background: var(--hover-bg-color);
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   transition:
     transform 0.2s,
@@ -383,7 +383,7 @@ function getFileSizeDisplay(fileName?: string): string {
 .file-info .file-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

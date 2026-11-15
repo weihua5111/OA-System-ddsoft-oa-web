@@ -323,7 +323,7 @@ const handleBack = () => {
 .page-header h2 {
   margin: 0;
   font-size: 20px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .form-card {
@@ -343,7 +343,7 @@ const handleBack = () => {
 
 .tag-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .recommended-tags {
@@ -356,7 +356,7 @@ const handleBack = () => {
 
 .recommended-tags .label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .recommend-tag {
@@ -370,7 +370,7 @@ const handleBack = () => {
 }
 
 .switch-label {
-  color: #666;
+  color: var(--text-2);
 }
 
 .reward-tips {
@@ -379,7 +379,7 @@ const handleBack = () => {
   gap: 6px;
   margin-top: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .form-actions {

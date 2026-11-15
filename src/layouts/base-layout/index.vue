@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { NConfigProvider } from 'naive-ui';
 import { AdminLayout, LAYOUT_SCROLL_EL_ID } from '@sa/materials';
@@ -14,9 +14,6 @@ import { scheduleIdleDesignerWarmup } from '@/utils/preload';
 import { appNavActivated } from '@/router/guard';
 import FloatWidgetRenderer from '@/views/_common/float-widget/modules/float-widget-renderer.vue';
 import ContextMenuRenderer from '@/views/_common/context-menu/modules/context-menu-renderer.vue';
-import { bootstrapImRuntime } from '@/views/_business/im/im/composables/useImBootstrap';
-// 20261112-悬浮球显隐开关（后端 user-config：IM 设置 → 启动悬浮IM）
-import { loadImFloatSetting, useImFloatSetting } from '@/views/_business/im/im/composables/useImFloatSetting';
 import GlobalHeader from '../modules/global-header/index.vue';
 import GlobalSider from '../modules/global-sider/index.vue';
 import GlobalTab from '../modules/global-tab/index.vue';
@@ -28,11 +25,6 @@ import { provideMixMenuContext } from '../modules/global-menu/context';
 // 减少首屏组件挂载数量（GlobalMenu 已是异步，见下方 GlobalMenu 定义）
 const GlobalFooter = defineAsyncComponent(() => import('../modules/global-footer/index.vue'));
 const ThemeDrawer = defineAsyncComponent(() => import('../modules/theme-drawer/index.vue'));
-
-// IM：仅保留悬浮球；完整 IM UI 统一为 /wecom（已下线 ImDialog 浮窗聊天壳）
-const ImFloatButton = defineAsyncComponent(() => import('@/views/_business/im/im/components/ImFloatButton.vue'));
-// 20261112-chenweihua：点悬浮球后弹出的全屏消息面板（内嵌 /wecom/chat 的聊天组件，不走路由跳转）
-const ImFloatChatModal = defineAsyncComponent(() => import('@/views/_business/im/im/components/ImFloatChatModal.vue'));
 
 defineOptions({
   name: 'BaseLayout',
@@ -47,41 +39,6 @@ const { secondLevelMenus, childLevelMenus, isActiveFirstLevelMenuHasChildren } =
 // D-2（20261007）：预约门户作用域。base-layout 是全部 /reservation/** 页面的外壳，
 // 在此挂载后，门户配置与品牌主题会自动落到这些页面（含 NaiveUI 组件主色）。
 const { naiveThemeOverrides } = usePortalScope();
-
-/** 「启动悬浮IM」开关（与 /svc/basic 的 IM 设置页共享同一个模块级 ref，保存即生效） */
-const { enabled: imFloatEnabled } = useImFloatSetting();
-
-/** 点悬浮球打开的全屏消息面板显隐 */
-const imModalVisible = ref(false);
-
-/**
- * 消息面板是否已挂载过（首次点击才置 true）。
- * 配套上面 ImFloatChatModal 的 defineAsyncComponent 使用：
- * 不这么做的话，模板里只要渲染该组件就会立刻去拉它的异步 chunk
- * （wecom-chat + MessageArea + SendBox 一整套），每个页面都得白下载一份。
- * 现在只有真的点过悬浮球，才会加载并使用这份消息面板代码。
- */
-const imModalMounted = ref(false);
-
-/** 点悬浮球 → 就地弹出全屏消息面板（不跳路由，故无 URL 进度条、无切页白屏） */
-function openImModal() {
-  imModalMounted.value = true;
-  imModalVisible.value = true;
-}
-
-/**
- * 悬浮球显隐。
- * 20261112-chenweihua：加第一条判据 —— 设置页「启动悬浮IM」关掉则任何页面都不显示。
- * 判据按「路径 + 开关 + 移动端」算，不再依赖挂在哪个布局分支，
- * 所以独立访问页（meta.standalone：/svc/basic、/wecom/chat 等）也会有悬浮球。
- * /wecom 与 /wecom/* 仍然隐藏：完整 IM 就在眼前，不叠加第二个入口。
- */
-const showImFloatButton = computed(() => {
-  if (!imFloatEnabled.value) return false;
-  if (appStore.isMobile) return false;
-  const path = route.path || '';
-  return path !== '/wecom' && !path.startsWith('/wecom/');
-});
 
 /**
  * 【自动适配新窗口打开】
@@ -278,19 +235,15 @@ function getSiderAndCollapsedWidth(isCollapsed: boolean) {
 let realtimeInited = false;
 
 /**
- * 初始化实时服务。
+ * 初始化业务实时服务（WebSocket / SSE）。
  *
- * 20261112-chenweihua：拆成两层。
- *  1) IM 轻量引导 bootstrapImRuntime()（会话列表 + IM 实时通道）—— 所有页面都建。
- *     悬浮球现在要出现在包括独立访问页（meta.standalone）在内的全部页面，
- *     球上的未读角标全靠这条通道实时刷新；原来只在完整框架分支里引导，
- *     独立访问页既没有悬浮球、也没有这份数据。函数自身幂等，重复调用不会重复建连。
- *  2) 业务 WebSocket / SSE —— 维持原样，仍只在完整框架下建。
- *     全屏独立访问页历来就没有这两条通道，与本次需求无关，不动。
+ * 20261113-chenweihua：IM 轻量引导 bootstrapImRuntime() 已从本布局移除，
+ * 改由全局宿主 ImFloatGlobal（挂在 App.vue）在登录态下统一启动 ——
+ * 悬浮球现在要出现在包括 layout.blank 独立页在内的所有页面，球上的未读角标
+ * 全靠那条 IM 通道实时刷新，放在只有 base 布局才跑的本函数里覆盖不到空白布局页。
+ * 这里仅保留业务 WS / SSE：仍只在完整框架下建，全屏独立访问页历来就没有这两条通道。
  */
 function initRealtimeServices() {
-  void bootstrapImRuntime(); // eslint-disable-line no-void
-
   if (realtimeInited || isFullscreenContent.value) return;
   realtimeInited = true;
   const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
@@ -300,11 +253,8 @@ function initRealtimeServices() {
 }
 
 onMounted(() => {
-  // 悬浮球在所有页面都要显示未读，故 IM 引导不再区分全屏 / 完整框架（业务 WS/SSE 仍按原判据）
+  // 业务 WS / SSE 实时服务（IM 引导与悬浮开关已移到全局宿主 ImFloatGlobal）
   initRealtimeServices();
-
-  // 20261112-读取「启动悬浮IM」开关：fetchUserConfig 内部已兜底，失败/未存过一律按开启处理
-  void loadImFloatSetting(); // eslint-disable-line no-void
 
   // 2026-09-16 chenweihua：勿 setTimeout(2s) 硬拉设计器；登录后延时+闲时分批暖机，不抢菜单/工作台
   scheduleIdleDesignerWarmup();
@@ -383,18 +333,6 @@ watch(isFullscreenContent, fullscreen => {
           <GlobalFooter />
         </template>
       </AdminLayout>
-
-      <!--
-        20261112-chenweihua：IM 悬浮球 + 全屏消息面板移到三个分支之外。
-        与下面两个全局渲染器同级 —— 只要 BaseLayout 生效就挂载，因此
-        独立访问页（meta.standalone，如 /svc/basic、/wecom/chat 走 isFullscreenContent 分支的页面）
-        也能看到悬浮球；此前它写在 AdminLayout 分支内部，那些页面根本没有。
-        显隐判据见 showImFloatButton（含设置页「启动悬浮IM」开关）。
-        点击不再跳 /wecom，而是就地弹出全屏消息面板：没有路由跳转，
-        也就不会出现顶部 URL 访问进度条与切页白屏。
-      -->
-      <ImFloatButton v-if="showImFloatButton" @click="openImModal" />
-      <ImFloatChatModal v-if="showImFloatButton && imModalMounted" v-model:show="imModalVisible" />
 
       <!-- 悬浮组件全局渲染器：按已保存配置在所有生效页面上实时渲染悬浮球（含全屏/弹窗模式） -->
       <FloatWidgetRenderer />

@@ -372,7 +372,7 @@ watch(
 }
 
 .qr-code:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .user-header {
@@ -525,7 +525,7 @@ watch(
 }
 
 .article-item:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .history-item {

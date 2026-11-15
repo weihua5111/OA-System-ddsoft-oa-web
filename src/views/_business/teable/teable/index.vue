@@ -194,7 +194,7 @@ onMounted(async () => {
 .tw-subtitle {
   margin: 4px 0 0;
   font-size: 13px;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
 }
 .tw-status {
   margin-bottom: 16px;
@@ -222,7 +222,7 @@ onMounted(async () => {
 }
 .tw-base-id {
   font-size: 12px;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
 }
 .tw-modal {
   width: 420px;

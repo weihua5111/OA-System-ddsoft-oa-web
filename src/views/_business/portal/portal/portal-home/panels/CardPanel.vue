@@ -257,13 +257,13 @@ onMounted(() => {
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.4;
 }
 
 .card-description {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -276,7 +276,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .card-actions {
@@ -284,7 +284,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   margin-top: 8px;
 }
 </style>

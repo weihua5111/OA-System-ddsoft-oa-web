@@ -127,12 +127,12 @@ onMounted(() => {
 .copywriting-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
 .copywriting-content {
-  color: #666;
+  color: var(--text-2);
   line-height: 1.8;
 }
 

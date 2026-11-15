@@ -420,7 +420,7 @@ watch(exportDataType, val => {
 .form-label {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .columns-group {
@@ -432,7 +432,7 @@ watch(exportDataType, val => {
 }
 
 .file-ext {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 

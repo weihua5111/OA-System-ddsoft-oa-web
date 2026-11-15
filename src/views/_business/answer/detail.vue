@@ -427,7 +427,7 @@ function formatDate(date?: string) {
 .question-title {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px 0;
   line-height: 1.4;
 }
@@ -436,20 +436,20 @@ function formatDate(date?: string) {
   display: flex;
   align-items: center;
   gap: 16px;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
   flex-wrap: wrap;
 }
 
 .question-body {
   padding-bottom: 20px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .question-content {
   font-size: 15px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
   white-space: pre-wrap;
 }
@@ -519,18 +519,18 @@ function formatDate(date?: string) {
 .username {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .answer-text {
   font-size: 14px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   white-space: pre-wrap;
 }
@@ -570,12 +570,12 @@ function formatDate(date?: string) {
 .author-name {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .author-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .related-list {
@@ -597,7 +597,7 @@ function formatDate(date?: string) {
 
 .related-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -610,6 +610,6 @@ function formatDate(date?: string) {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

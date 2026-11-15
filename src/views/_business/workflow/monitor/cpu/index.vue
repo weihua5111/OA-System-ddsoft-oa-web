@@ -663,7 +663,7 @@ function formatUptime(uptime: number): string {
   font-size: 14px;
   font-weight: 500;
   margin-bottom: 16px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .report-chart {
@@ -672,7 +672,7 @@ function formatUptime(uptime: number): string {
   justify-content: space-between;
   height: 200px;
   padding: 16px 0;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .report-bar {
@@ -695,7 +695,7 @@ function formatUptime(uptime: number): string {
 
 .report-bar-label {
   font-size: 10px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-top: 4px;
   transform: rotate(-45deg);
   transform-origin: top left;
@@ -705,7 +705,7 @@ function formatUptime(uptime: number): string {
 .report-time-range {
   margin-top: 12px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
   text-align: center;
 }
 
@@ -714,7 +714,7 @@ function formatUptime(uptime: number): string {
   justify-content: space-between;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px dashed #f0f0f0;
+  border-bottom: 1px dashed var(--line-color);
 }
 
 .info-item:last-child {
@@ -722,19 +722,19 @@ function formatUptime(uptime: number): string {
 }
 
 .info-label {
-  color: #8c8c8c;
+  color: var(--text-3);
   font-size: 13px;
 }
 
 .info-value {
-  color: #333;
+  color: var(--text-1);
   font-size: 13px;
   font-weight: 500;
 }
 
 .health-item {
   padding: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .health-item:last-child {
@@ -749,12 +749,12 @@ function formatUptime(uptime: number): string {
 
 .health-item-name {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .health-item-detail {
   margin-top: 8px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 </style>

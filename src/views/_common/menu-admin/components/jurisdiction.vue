@@ -549,7 +549,7 @@ function getVerifyTypeName(type: number): string {
 
 :deep(.n-card__footer) {
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 :deep(.n-form-item) {

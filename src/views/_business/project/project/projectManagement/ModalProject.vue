@@ -872,7 +872,7 @@ watch(
 .target-num {
   font-size: 20px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   margin-right: 8px;
   width: 24px;
 }

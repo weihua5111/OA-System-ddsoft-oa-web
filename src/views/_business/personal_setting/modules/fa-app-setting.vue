@@ -843,7 +843,7 @@ onMounted(() => {
       flex-shrink: 0;
       padding-right: 16px;
       font-weight: 500;
-      color: #333;
+      color: var(--text-1);
       line-height: 34px;
       text-align: right;
       white-space: nowrap;
@@ -874,7 +874,7 @@ onMounted(() => {
     z-index: 1;
 
     &:hover {
-      background: #f0f0f0;
+      background: var(--fill-3);
       z-index: 100;
     }
   }
@@ -909,7 +909,7 @@ onMounted(() => {
     display: inline-block;
     vertical-align: middle;
     pointer-events: auto;
-    color: #1890ff;
+    color: rgb(var(--primary-color));
     transition: transform 0.2s;
 
     &:hover {
@@ -929,7 +929,7 @@ onMounted(() => {
     padding: 16px;
     background: var(--hover-bg-color);
     border-radius: 4px;
-    border: 1px dashed #d9d9d9;
+    border: 1px dashed var(--line-color);
     cursor: pointer;
     transition:
       transform 0.3s,
@@ -940,16 +940,16 @@ onMounted(() => {
       box-shadow 0.3s;
 
     &:hover {
-      border-color: #1890ff;
+      border-color: rgb(var(--primary-color));
       background: var(--surface-bg-color);
 
       .icon-btn {
-        color: #1890ff;
+        color: rgb(var(--primary-color));
       }
     }
 
     .icon-btn {
-      color: #1890ff;
+      color: rgb(var(--primary-color));
     }
   }
 }

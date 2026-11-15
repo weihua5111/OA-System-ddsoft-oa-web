@@ -101,7 +101,11 @@ ensurePartnerData();
       />
 
       <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">
-        演示数据已关闭，当前使用后台服务{{ backendReady ? '' : '（后台未就绪，显示空数据；接口就绪后自动加载）' }}。
+        演示数据已关闭，当前使用后台服务{{
+          backendReady
+            ? '（接口分期接入中，未接入的资源显示空数据）'
+            : '（后台未就绪，显示空数据；接口就绪后自动加载）'
+        }}。
       </NAlert>
       <main ref="contentEl" class="pv-content">
         <NConfigProvider abstract :theme-overrides="pvThemeOverrides">

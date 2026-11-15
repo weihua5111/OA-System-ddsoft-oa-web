@@ -488,7 +488,7 @@ function showSecondValue(operator: string): boolean {
   margin-bottom: 8px;
   background: rgb(var(--container-bg-color));
   border-radius: 6px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
 }
 
 .condition-grid {
@@ -499,13 +499,13 @@ function showSecondValue(operator: string): boolean {
   position: absolute;
   right: 8px;
   top: 8px;
-  color: #999;
+  color: var(--text-3);
   cursor: help;
 }
 
 .help-content {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .help-content p {
@@ -515,7 +515,7 @@ function showSecondValue(operator: string): boolean {
 .group-actions {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px dashed #e8e8e8;
+  border-top: 1px dashed var(--line-color);
 }
 
 .form-actions {

@@ -263,7 +263,7 @@ defineExpose({
 .question-item {
   padding: 16px;
   background: var(--hover-bg-color);
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   transition: border-color 0.2s;
 }
@@ -310,7 +310,7 @@ defineExpose({
 
 .option-prefix {
   width: 20px;
-  color: #999;
+  color: var(--text-3);
   font-size: 16px;
   text-align: center;
 }
@@ -321,7 +321,7 @@ defineExpose({
 
 .text-hint {
   padding-left: 24px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   display: flex;
   align-items: center;

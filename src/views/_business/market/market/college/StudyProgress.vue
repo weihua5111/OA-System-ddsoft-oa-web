@@ -258,7 +258,7 @@ onMounted(() => {
 .header-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .progress-card {
@@ -295,7 +295,7 @@ onMounted(() => {
 
 .ring-content .label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .progress-detail {
@@ -318,23 +318,23 @@ onMounted(() => {
 .detail-value {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .detail-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .week-progress {
   padding-top: 20px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .section-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
 }
 
@@ -370,12 +370,12 @@ onMounted(() => {
 .week-value {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .week-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .calendar-card {
@@ -397,7 +397,7 @@ onMounted(() => {
 .calendar-title {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .calendar-grid {
@@ -415,7 +415,7 @@ onMounted(() => {
 .weekday {
   text-align: center;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   padding: 8px 0;
 }
 
@@ -445,7 +445,7 @@ onMounted(() => {
 }
 
 .day-cell:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .day-cell.empty {
@@ -464,7 +464,7 @@ onMounted(() => {
 
 .day-number {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .active-dot {
@@ -487,7 +487,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .legend-dot {
@@ -540,11 +540,11 @@ onMounted(() => {
 .course-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .course-date {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

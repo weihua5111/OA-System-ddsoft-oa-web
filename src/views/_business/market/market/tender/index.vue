@@ -370,12 +370,12 @@ const formatDate = (date: string) => {
 .stat-value {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .category-tabs {
@@ -420,7 +420,7 @@ const formatDate = (date: string) => {
 
 .favorite-icon {
   cursor: pointer;
-  color: #999;
+  color: var(--text-3);
   transition: color 0.3s;
 }
 
@@ -435,7 +435,7 @@ const formatDate = (date: string) => {
 .tender-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px 0;
   line-height: 1.4;
   overflow: hidden;
@@ -457,7 +457,7 @@ const formatDate = (date: string) => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .tender-tags {
@@ -477,12 +477,12 @@ const formatDate = (date: string) => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .publish-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .pagination {

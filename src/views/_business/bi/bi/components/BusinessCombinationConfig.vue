@@ -1110,7 +1110,7 @@ watch(
 
 .preview-node.service {
   padding-left: 32px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .preview-node.process {

@@ -881,7 +881,7 @@ onMounted(async () => {
   overflow: auto;
   padding: 16px 18px 24px;
   box-sizing: border-box;
-  background-color: #fff;
+  background-color: var(--surface-bg-color);
   border-radius: 8px;
 }
 
@@ -889,7 +889,7 @@ onMounted(async () => {
 .bt-state {
   padding: 80px 0;
   font-size: 14px;
-  color: #86909c;
+  color: var(--text-3);
   text-align: center;
 }
 
@@ -902,7 +902,7 @@ onMounted(async () => {
 
 .bt-state__desc {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 /* 动态数据卡片 */
@@ -950,7 +950,7 @@ onMounted(async () => {
   margin-top: 4px;
   overflow: hidden;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1098,7 +1098,7 @@ onMounted(async () => {
   height: 24px;
   font-size: 13px;
   font-weight: 500;
-  color: #86909c;
+  color: var(--text-3);
   background-color: #f2f3f5;
   border-radius: 50%;
   transition:
@@ -1163,7 +1163,7 @@ onMounted(async () => {
   height: 32px;
   padding: 0 6px;
   color: #4e5969;
-  background-color: #fff;
+  background-color: var(--surface-bg-color);
   border-style: solid;
   border-color: transparent;
   border-width: 0 18px;
@@ -1238,7 +1238,7 @@ onMounted(async () => {
 /* 迷你样式的文字比默认样式小一档 */
 .bt-stepbar.style-2 .bt-step__label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
   white-space: nowrap;
 }
 
@@ -1373,7 +1373,7 @@ onMounted(async () => {
   width: max-content;
   max-width: min(1100px, calc(100vw - 48px));
   padding: 12px;
-  background-color: #fff;
+  background-color: var(--surface-bg-color);
   border-radius: 8px;
   box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
 }
@@ -1426,7 +1426,7 @@ onMounted(async () => {
 }
 
 .bt-filter-user__clear:hover {
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .bt-toolbar__right {
@@ -1461,7 +1461,7 @@ onMounted(async () => {
   padding: 0 8px;
   color: inherit;
   cursor: pointer;
-  background-color: #fff;
+  background-color: var(--surface-bg-color);
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 6px;
   box-sizing: border-box;

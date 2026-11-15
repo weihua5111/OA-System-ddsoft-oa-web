@@ -624,7 +624,7 @@ const handlePublishSuccess = () => {
 .question-title {
   font-size: 24px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
   flex: 1;
   line-height: 1.4;
@@ -657,12 +657,12 @@ const handlePublishSuccess = () => {
 .author-name {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .author-time {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .tags {
@@ -674,7 +674,7 @@ const handlePublishSuccess = () => {
 
 .question-content {
   font-size: 15px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.8;
   margin-bottom: 20px;
 }
@@ -705,8 +705,8 @@ const handlePublishSuccess = () => {
   display: flex;
   gap: 24px;
   padding: 16px 0;
-  border-top: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 16px;
 }
 
@@ -715,7 +715,7 @@ const handlePublishSuccess = () => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .reward-info {
@@ -747,7 +747,7 @@ const handlePublishSuccess = () => {
 
 .count-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .count-value {
@@ -764,7 +764,7 @@ const handlePublishSuccess = () => {
 
 .sort-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .answer-input-section {
@@ -782,7 +782,7 @@ const handlePublishSuccess = () => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .related-list {
@@ -815,7 +815,7 @@ const handlePublishSuccess = () => {
 .related-title {
   display: block;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -824,7 +824,7 @@ const handlePublishSuccess = () => {
 
 .related-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .quick-actions {

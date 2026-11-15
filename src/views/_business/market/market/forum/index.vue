@@ -602,12 +602,12 @@ const showAnnouncementDetail = () => {
   gap: 12px;
   font-size: 32px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px;
 }
 
 .subtitle {
-  color: #666;
+  color: var(--text-2);
   font-size: 16px;
   margin: 0;
 }
@@ -643,7 +643,7 @@ const showAnnouncementDetail = () => {
 
 .announcement-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .search-card {
@@ -668,7 +668,7 @@ const showAnnouncementDetail = () => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .category-list {
@@ -709,7 +709,7 @@ const showAnnouncementDetail = () => {
 .category-name {
   flex: 1;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tag-cloud {
@@ -778,14 +778,14 @@ const showAnnouncementDetail = () => {
 .featured-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px;
   line-height: 1.4;
 }
 
 .featured-summary {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin: 0 0 12px;
   line-height: 1.6;
   overflow: hidden;
@@ -800,7 +800,7 @@ const showAnnouncementDetail = () => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .author-name {
@@ -860,7 +860,7 @@ const showAnnouncementDetail = () => {
 .post-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px;
   line-height: 1.4;
   overflow: hidden;
@@ -872,7 +872,7 @@ const showAnnouncementDetail = () => {
 
 .post-summary {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin: 0 0 12px;
   line-height: 1.6;
   overflow: hidden;
@@ -894,7 +894,7 @@ const showAnnouncementDetail = () => {
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .author-info {
@@ -902,7 +902,7 @@ const showAnnouncementDetail = () => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .post-stats {
@@ -915,7 +915,7 @@ const showAnnouncementDetail = () => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .pagination {
@@ -923,6 +923,6 @@ const showAnnouncementDetail = () => {
   justify-content: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

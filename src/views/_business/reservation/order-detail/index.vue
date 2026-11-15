@@ -290,7 +290,7 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
 }
 .rsv-od__no {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .rsv-od__section {
@@ -298,7 +298,7 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
 }
 .rsv-od__section h2 {
   font-size: 14px;
-  color: #64748b;
+  color: var(--text-3);
   margin: 0 0 10px;
 }
 .rsv-od__actions {

@@ -90,6 +90,6 @@ function updateTransitionSpeed(value: number | null) {
 
 .setting-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2);
 }
 </style>

@@ -664,7 +664,7 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
 <style scoped>
 .info-news-list {
   padding: 0;
-  background: #fff;
+  background: var(--surface-bg-color);
   min-height: 100%;
 }
 
@@ -673,7 +673,7 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -691,7 +691,7 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
 
 .search-label {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
 }
 
@@ -700,13 +700,13 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
   align-items: center;
   gap: 12px;
   padding: 8px 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   background: #f5f9ff;
 }
 
 .batch-tip {
   font-size: 13px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .news-table {
@@ -716,7 +716,7 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
 .modal-subtitle {
   margin-bottom: 12px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 600;
   word-break: break-all;
 }
@@ -724,7 +724,7 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
 .modal-empty {
   padding: 40px 0;
   text-align: center;
-  color: #999;
+  color: var(--text-3);
 }
 
 .log-list,
@@ -738,7 +738,7 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
 
 .log-item {
   padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .log-item:last-child {
@@ -753,12 +753,12 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
 
 .log-operator {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .log-time {
   margin-left: auto;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -766,7 +766,7 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
 .log-text {
   margin-top: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   word-break: break-all;
 }
@@ -776,7 +776,7 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   white-space: nowrap;
 }
 
@@ -786,7 +786,7 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
 
 .read-index {
   width: 20px;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   text-align: right;
 }
@@ -799,12 +799,12 @@ async function handleMoreSelect(actionKey: string, row: InfoArticle) {
 .read-name {
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #333;
+  color: var(--text-1);
 }
 
 .read-time {
   margin-left: auto;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 </style>

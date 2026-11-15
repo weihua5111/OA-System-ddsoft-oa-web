@@ -31,17 +31,23 @@ import {
   createTaskRelation,
   deleteTaskAttachment,
   deleteTaskRelation,
+  fetchFieldDefs,
+  fetchNextStatuses,
   fetchRelations,
+  fetchTags,
   fetchTaskAttachments,
   fetchTaskPage,
+  fetchTaskSets,
+  fetchTaskTags,
   fetchUsers,
+  tagTask,
   updateTask,
   uploadTaskAttachment
 } from '@/service/api/collab-task';
 import { fetchObjectives } from '@/service/api/okr';
 import { fetchProjectList } from '@/service/api/project';
 import { useAuthStore } from '@/store/modules/auth';
-import type { Priority, Task, TaskAttachment, TaskInput, TaskStatus } from '@/types/api/collab-task';
+import type { Priority, Task, TaskAttachment, TaskFieldDef, TaskInput, TaskStatus } from '@/types/api/collab-task';
 import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { openFilePreview } from '@/components/file-viewer/open-file-preview';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
@@ -52,7 +58,13 @@ import UserSelector from '@/views/design/components/UserSelector/index.vue';
  * 20261023-chenweihua：检查事项强制关联直接子任务，任务分解入口必须在详情内可达，
  * 故复用本表单并预置 parentId，避免另写一套精简版新建逻辑造成字段缺失。
  */
-const props = defineProps<{ show: boolean; task?: Task | null; presetParentId?: string }>();
+const props = defineProps<{
+  show: boolean;
+  task?: Task | null;
+  presetParentId?: string;
+  /** 新建时预填计划日期（日历框选新建用），编辑态忽略 */
+  presetDates?: { start: string; end: string } | null;
+}>();
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void; (e: 'saved', task: Task): void }>();
 
 const message = useMessage();
@@ -124,6 +136,56 @@ const statusOptions = (Object.entries(TASK_STATUS_LABEL) as [string, string][]).
   label: l,
   value: v as TaskStatus
 }));
+
+/* ===== M3：自定义字段 / 标签字典 / 任务集 / 可配置状态（P2-01/02/05/06） ===== */
+const fieldDefs = ref<TaskFieldDef[]>([]);
+const tagDict = ref<{ id: string; name: string; color?: string }[]>([]);
+const taskSetOptions = ref<{ label: string; value: string }[]>([]);
+const selectedTagIds = ref<string[]>([]);
+const nextStatusCodes = ref<number[]>([]);
+
+const tagOptions = computed(() => tagDict.value.map(t => ({ label: t.name, value: t.id })));
+
+/** 项目配置了工作流时只列合法目标态（含当前态），否则全量 9 态 */
+const STATUS_CODE: Record<string, number> = {
+  DRAFT: 1,
+  TODO: 2,
+  DOING: 3,
+  SUBMITTED: 4,
+  AUDITING: 5,
+  DONE: 6,
+  PAUSED: 7,
+  CANCELLED: 8,
+  VOID: 9
+};
+const effectiveStatusOptions = computed(() => {
+  if (!nextStatusCodes.value.length) return statusOptions;
+  const allowed = new Set(nextStatusCodes.value.map(String));
+  if (form.value.status) allowed.add(String(STATUS_CODE[form.value.status]));
+  return statusOptions.filter(o => allowed.has(String(STATUS_CODE[o.value])));
+});
+
+function parseFieldOptions(def: TaskFieldDef): { label: string; value: string }[] {
+  if (!def.options) return [];
+  try {
+    return (JSON.parse(def.options) as string[]).map(o => ({ label: o, value: o }));
+  } catch {
+    return [];
+  }
+}
+
+async function loadM3Config(projectId?: string) {
+  const [defs, tags, sets] = await Promise.all([fetchFieldDefs(projectId), fetchTags(), fetchTaskSets(projectId)]);
+  fieldDefs.value = defs.data;
+  tagDict.value = tags.data.map(t => ({ id: t.id || '', name: t.name, color: t.color }));
+  taskSetOptions.value = sets.data.map(s => ({ label: s.name, value: s.id || '' }));
+  if (projectId && form.value.status) {
+    const code = STATUS_CODE[form.value.status];
+    nextStatusCodes.value = code !== undefined ? (await fetchNextStatuses(projectId, code)).data : [];
+  } else {
+    nextStatusCodes.value = [];
+  }
+}
 
 const currentUserId = computed(() => String(authStore.userInfo?.user?.userId || ''));
 
@@ -298,10 +360,21 @@ watch(
         projectIds: [],
         assigneeId: me || undefined,
         // 分解子任务时预置父任务，用户仍可在【父任务】下拉里改
-        parentId: props.presetParentId || undefined
+        parentId: props.presetParentId || undefined,
+        planStart: props.presetDates?.start || undefined,
+        planEnd: props.presetDates?.end || undefined
       };
     }
     await Promise.all([loadTaskOptions(), loadGoalOptions(), loadProjectOptions()]);
+    // M3：自定义字段/标签字典/任务集/工作流（编辑态回填已选标签与字段值）
+    await loadM3Config(form.value.projectId);
+    if (props.task) {
+      selectedTagIds.value = (await fetchTaskTags(props.task.id)).data;
+      form.value.customFields = { ...(props.task.customFields || {}) };
+    } else {
+      selectedTagIds.value = [];
+      form.value.customFields = {};
+    }
   }
 );
 
@@ -358,6 +431,14 @@ async function save() {
       if (saved.id) await syncRelatedTask(saved.id);
     }
     message.success(props.task ? '任务已更新' : '任务已创建');
+    // M3：标签字典关联（P2-05）随任务保存同步
+    if (saved.id) {
+      try {
+        await tagTask(saved.id, selectedTagIds.value);
+      } catch {
+        message.warning('标签关联未保存，可在编辑时重试');
+      }
+    }
     emit('saved', saved);
     emit('update:show', false);
   } catch (e: any) {
@@ -380,7 +461,7 @@ async function save() {
   >
     <!-- 20261107-chenweihua：标题与输入控件改为左右结构（原 top 布局让表单纵向过长） -->
     <NForm label-placement="left" label-width="96" size="small">
-      <NGrid :cols="3" :x-gap="16">
+      <NGrid :cols="3" :x-gap="16" responsive="screen">
         <NGi :span="2">
           <NFormItem label="标题" required>
             <NInput v-model:value="form.title" placeholder="任务标题" />
@@ -399,7 +480,7 @@ async function save() {
         </NGi>
         <NGi>
           <NFormItem label="状态">
-            <NSelect v-model:value="form.status" :options="statusOptions" />
+            <NSelect v-model:value="form.status" :options="effectiveStatusOptions" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -532,7 +613,59 @@ async function save() {
         </NGi>
         <NGi>
           <NFormItem label="标签">
-            <NSelect v-model:value="form.tags" multiple filterable tag :options="[]" placeholder="输入后回车创建标签" />
+            <NSelect
+              :value="selectedTagIds"
+              multiple
+              filterable
+              :options="tagOptions"
+              placeholder="从标签字典选择（可多选）"
+              @update:value="(v: string[]) => (selectedTagIds = v)"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="任务集">
+            <NSelect
+              :value="form.setId"
+              clearable
+              filterable
+              :options="taskSetOptions"
+              placeholder="归属任务集（可选）"
+              @update:value="(v: string | null) => (form.setId = v ?? undefined)"
+            />
+          </NFormItem>
+        </NGi>
+
+        <!-- M3 自定义字段（P2-01）：按定义动态渲染，必填/类型由后端校验兜底 -->
+        <NGi v-for="def in fieldDefs" :key="def.id || def.fieldKey" :span="def.fieldType === 'text' ? 3 : 1">
+          <NFormItem :label="def.fieldName" :required="def.required === 1">
+            <NSelect
+              v-if="def.fieldType === 'select'"
+              :value="(form.customFields?.[def.fieldKey] as string) ?? null"
+              :options="parseFieldOptions(def)"
+              clearable
+              @update:value="(v: string | null) => ((form.customFields ||= {})[def.fieldKey] = v)"
+            />
+            <NInputNumber
+              v-else-if="def.fieldType === 'number'"
+              :value="(form.customFields?.[def.fieldKey] as number) ?? null"
+              style="width: 100%"
+              @update:value="(v: number | null) => ((form.customFields ||= {})[def.fieldKey] = v)"
+            />
+            <NDatePicker
+              v-else-if="def.fieldType === 'date'"
+              :formatted-value="(form.customFields?.[def.fieldKey] as string) ?? null"
+              value-format="yyyy-MM-dd"
+              type="date"
+              clearable
+              style="width: 100%"
+              @update:formatted-value="(v: string | null) => ((form.customFields ||= {})[def.fieldKey] = v)"
+            />
+            <NInput
+              v-else
+              :value="(form.customFields?.[def.fieldKey] as string) ?? ''"
+              @update:value="(v: string) => ((form.customFields ||= {})[def.fieldKey] = v)"
+            />
           </NFormItem>
         </NGi>
 

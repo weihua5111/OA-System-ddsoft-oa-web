@@ -1242,7 +1242,7 @@ watch(
 .page-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 表单卡片 */
@@ -1264,7 +1264,7 @@ watch(
 
 .user-name {
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   max-width: 60px;
   overflow: hidden;
@@ -1280,10 +1280,10 @@ watch(
   gap: 4px;
   width: 64px;
   height: 80px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
   cursor: pointer;
-  color: #999;
+  color: var(--text-3);
   transition:
     transform 0.3s,
     opacity 0.3s,
@@ -1294,8 +1294,8 @@ watch(
 }
 
 .add-user-btn:hover {
-  border-color: #1890ff;
-  color: #1890ff;
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .add-user-btn span {
@@ -1305,7 +1305,7 @@ watch(
 /* 期限文本 */
 .duration-text {
   margin-left: 8px;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -1318,13 +1318,13 @@ watch(
 .upload-text {
   margin-top: 8px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .upload-hint {
   margin-top: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 文件列表 */

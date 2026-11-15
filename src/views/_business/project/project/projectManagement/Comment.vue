@@ -323,7 +323,7 @@ onMounted(() => {
 .comment-item {
   margin-bottom: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .comment-item:last-child {
@@ -342,7 +342,7 @@ onMounted(() => {
 .file-link {
   display: inline-block;
   margin-right: 12px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 13px;
 }
 
@@ -352,19 +352,19 @@ onMounted(() => {
   gap: 4px;
   margin-right: 12px;
   cursor: pointer;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 
 .action-btn:hover {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .reply-list {
   margin-top: 12px;
   margin-left: 24px;
   padding-left: 16px;
-  border-left: 2px solid #f0f0f0;
+  border-left: 2px solid var(--line-color);
 }
 
 .reply-input {

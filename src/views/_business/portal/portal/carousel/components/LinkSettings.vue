@@ -49,6 +49,6 @@ function updateOpenMode(value: 'current' | 'new') {
 
 .setting-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2);
 }
 </style>

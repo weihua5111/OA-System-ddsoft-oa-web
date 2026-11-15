@@ -398,7 +398,7 @@ onMounted(() => {
 .question-item {
   padding: 16px;
   background: var(--hover-bg-color);
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
 }
 
@@ -428,7 +428,7 @@ onMounted(() => {
 }
 
 .option-prefix {
-  color: #999;
+  color: var(--text-3);
   font-size: 16px;
   width: 20px;
 }
@@ -436,6 +436,6 @@ onMounted(() => {
 .form-actions {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

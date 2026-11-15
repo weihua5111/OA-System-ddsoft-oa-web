@@ -531,7 +531,7 @@ const formatDate = (date: string) => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .toc-list {
@@ -544,7 +544,7 @@ const formatDate = (date: string) => {
   display: block;
   padding: 6px 12px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   text-decoration: none;
   border-radius: 6px;
   transition:
@@ -582,7 +582,7 @@ const formatDate = (date: string) => {
 
 .entry-header {
   padding-bottom: 24px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 24px;
 }
 
@@ -601,7 +601,7 @@ const formatDate = (date: string) => {
 .entry-title {
   font-size: 32px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 16px;
   line-height: 1.4;
 }
@@ -619,7 +619,7 @@ const formatDate = (date: string) => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .separator {
@@ -631,13 +631,13 @@ const formatDate = (date: string) => {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .entry-content {
   font-size: 15px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   min-height: 300px;
 }
 
@@ -646,8 +646,8 @@ const formatDate = (date: string) => {
   margin-top: 32px;
   margin-bottom: 16px;
   font-weight: 600;
-  color: #333;
-  border-bottom: 1px solid #eee;
+  color: var(--text-1);
+  border-bottom: 1px solid var(--line-color);
   padding-bottom: 8px;
 }
 
@@ -694,8 +694,8 @@ const formatDate = (date: string) => {
   border-left: 4px solid #667eea;
   margin: 16px 0;
   padding: 12px 16px;
-  background: #f9fafb;
-  color: #666;
+  background: var(--fill-2);
+  color: var(--text-2);
 }
 
 .entry-tags {
@@ -704,7 +704,7 @@ const formatDate = (date: string) => {
   flex-wrap: wrap;
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .entry-actions {
@@ -729,7 +729,7 @@ const formatDate = (date: string) => {
   align-items: center;
   gap: 8px;
   padding: 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -747,7 +747,7 @@ const formatDate = (date: string) => {
 
 .related-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -773,12 +773,12 @@ const formatDate = (date: string) => {
 
 .info-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .info-value {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .history-card {

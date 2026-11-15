@@ -42,12 +42,12 @@ function openEula() {
 }
 
 .eula-agreement__text {
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
   line-height: 1.5;
 }
 
 .eula-agreement__link {
-  color: var(--n-primary-color, #667eea);
+  color: rgb(var(--primary-color));
   cursor: pointer;
   text-decoration: underline;
   transition: opacity 0.2s;

@@ -33,6 +33,7 @@ import {
   updateCheckItem
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
 import type { CheckItem, Dependency, DependencyType, GanttNode, Task } from '@/types/api/collab-task';
 import { DEPENDENCY_LABEL } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
@@ -41,6 +42,7 @@ defineOptions({ name: 'CollabTaskLifecycleStructure' });
 
 const store = useCollabTaskStore();
 const message = useMessage();
+const { can } = usePerms();
 const tree = ref<GanttNode[]>([]);
 const deps = ref<Dependency[]>([]);
 const selected = ref<GanttNode | null>(null);
@@ -116,6 +118,10 @@ function onSelect(keys: Array<string | number>) {
 
 /** 升级为一级任务 */
 function promote() {
+  if (!can('task:update')) {
+    message.warning('无相应操作权限');
+    return;
+  }
   if (!selected.value) return;
   message.info(`「${selected.value.title}」已提升为一级任务（Mock 演示）`);
   store.bump();
@@ -123,6 +129,10 @@ function promote() {
 
 /** 降级：移动到指定父任务下 */
 function demote() {
+  if (!can('task:update')) {
+    message.warning('无相应操作权限');
+    return;
+  }
   if (!selected.value) return message.warning('请先选择任务');
   message.info(`「${selected.value.title}」已降级（Mock 演示）`);
   store.bump();
@@ -130,6 +140,10 @@ function demote() {
 
 /** 建立依赖 */
 async function addDep() {
+  if (!can('task:update')) {
+    message.warning('无相应操作权限');
+    return;
+  }
   if (!depFrom.value || !depTo.value || depFrom.value === depTo.value) return message.warning('请选择两个不同任务');
   await addDependency(depFrom.value, depTo.value, depType.value);
   message.success('依赖已建立');
@@ -253,7 +267,7 @@ async function toggleItem(c: CheckItem) {
           <div
             v-for="c in items"
             :key="c.id"
-            style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
+            style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)"
           >
             <NCheckbox :checked="c.done" @update:checked="toggleItem(c)">{{ c.title }}</NCheckbox>
             <NTag v-if="c.needAccept" size="tiny" :bordered="false" :type="c.accepted ? 'success' : 'warning'">

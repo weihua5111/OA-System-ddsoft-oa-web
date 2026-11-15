@@ -234,11 +234,11 @@ onMounted(() => {
   position: absolute;
   right: 0;
   top: 0;
-  color: #ccc;
+  color: var(--text-4);
 }
 
 .more-btn:hover {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .meeting-list {
@@ -265,7 +265,7 @@ onMounted(() => {
 }
 
 .meeting-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   box-shadow: 0 2px 8px rgba(0, 136, 254, 0.1);
 }
 
@@ -277,7 +277,7 @@ onMounted(() => {
 
 .meeting-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -286,7 +286,7 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .meeting-room,
@@ -297,7 +297,7 @@ onMounted(() => {
 }
 
 .status-a {
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .status-b {

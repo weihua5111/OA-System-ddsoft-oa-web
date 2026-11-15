@@ -252,7 +252,7 @@ onMounted(() => {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .toolbar-center {
@@ -263,7 +263,7 @@ onMounted(() => {
 
 .current-date {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
   min-width: 100px;
   text-align: center;
@@ -286,7 +286,7 @@ onMounted(() => {
 
 .gantt-header {
   display: flex;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   background: var(--hover-bg-color);
   position: sticky;
   top: 0;
@@ -296,14 +296,14 @@ onMounted(() => {
 .header-left {
   flex-shrink: 0;
   width: 200px;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
 }
 
 .header-cell {
   padding: 12px 16px;
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-right {
@@ -320,8 +320,8 @@ onMounted(() => {
   padding: 12px 8px;
   text-align: center;
   font-size: 12px;
-  color: #666;
-  border-right: 1px solid #f0f0f0;
+  color: var(--text-2);
+  border-right: 1px solid var(--line-color);
 }
 
 .time-cell:last-child {
@@ -345,7 +345,7 @@ onMounted(() => {
 .row-left {
   flex-shrink: 0;
   width: 200px;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
 }
 
 .task-name-cell {
@@ -369,7 +369,7 @@ onMounted(() => {
 
 .task-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

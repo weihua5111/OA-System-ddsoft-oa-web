@@ -453,7 +453,7 @@ onUnmounted(() => {
 }
 
 .text-gray-500 {
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .font-medium {
@@ -480,12 +480,12 @@ onUnmounted(() => {
 
 .detail-label {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .detail-value {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 </style>

@@ -327,11 +327,11 @@ onMounted(() => {
   position: absolute;
   right: 0;
   top: 0;
-  color: #ccc;
+  color: var(--text-4);
 }
 
 .more-btn:hover {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .file-box-container {
@@ -363,7 +363,7 @@ onMounted(() => {
 }
 
 .file-box-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .file-thumbnail {
@@ -377,11 +377,11 @@ onMounted(() => {
 }
 
 .file-thumbnail.image {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .file-thumbnail.word {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .file-thumbnail.excel {
@@ -399,7 +399,7 @@ onMounted(() => {
 .file-name {
   margin-top: 8px;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   max-width: 80px;
   overflow: hidden;
@@ -435,13 +435,13 @@ onMounted(() => {
 }
 
 .file-list-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .file-list-name {
   flex: 1;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -449,6 +449,6 @@ onMounted(() => {
 
 .file-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

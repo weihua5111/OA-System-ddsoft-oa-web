@@ -231,7 +231,7 @@ const handleApply = () => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px;
   line-height: 1.4;
   overflow: hidden;
@@ -254,7 +254,7 @@ const handleApply = () => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .info-row.budget {
@@ -278,7 +278,7 @@ const handleApply = () => {
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   margin-top: auto;
 }
 
@@ -287,12 +287,12 @@ const handleApply = () => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .publish-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .card-actions {

@@ -913,7 +913,7 @@ function generateTemplateContent(): string {
   background: var(--surface-bg-color);
   border-radius: 8px;
   padding: 20px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
 }
 
 .file-info {
@@ -929,7 +929,7 @@ function generateTemplateContent(): string {
 .file-name {
   font-size: 16px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
@@ -948,7 +948,7 @@ function generateTemplateContent(): string {
   background: var(--hover-bg-color);
   border-radius: 6px;
   padding: 12px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
 }
 
 .mapping-item.required {
@@ -958,7 +958,7 @@ function generateTemplateContent(): string {
 
 .mapping-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
   font-weight: 500;
 }
@@ -987,7 +987,7 @@ function generateTemplateContent(): string {
 
 .stat-label {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .stat-value {

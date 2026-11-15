@@ -84,7 +84,7 @@ function handleExpand(model: GanttTaskNode) {
 
 <style scoped>
 .tree-table {
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -92,7 +92,7 @@ function handleExpand(model: GanttTaskNode) {
 .table-header {
   display: flex;
   background: var(--hover-bg-color);
-  border-bottom: 2px solid #e8e8e8;
+  border-bottom: 2px solid var(--line-color);
   font-weight: 500;
 }
 
@@ -125,6 +125,6 @@ function handleExpand(model: GanttTaskNode) {
 .empty-placeholder {
   padding: 60px;
   text-align: center;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

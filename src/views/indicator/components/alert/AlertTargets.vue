@@ -5,13 +5,13 @@
  * 被依赖：../../alert.vue
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
-import { NButton } from 'naive-ui';
+import { NButton, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { TargetRow } from '@/types/api/indicator';
 import { DS } from '../../data/service';
 import { useIndicatorStore } from '../../store';
 import { LAMP_META } from '../../constants';
-import { fmtNum } from '../../utils';
+import { errText, fmtNum } from '../../utils';
 import TargetFormModal from './TargetFormModal.vue';
 
 const store = useIndicatorStore();
@@ -20,6 +20,8 @@ const loading = ref(false);
 const list = ref<TargetRow[]>([]);
 const showForm = ref(false);
 const formRow = ref<TargetRow | null>(null);
+
+const message = useMessage();
 
 function rateColor(rate: number) {
   if (rate >= 90) return 'rgb(var(--base-text-color))';
@@ -72,6 +74,8 @@ async function load() {
   loading.value = true;
   try {
     list.value = await DS.get('targets');
+  } catch (err) {
+    message.error(`加载失败：${errText(err)}`);
   } finally {
     loading.value = false;
     store.touch();

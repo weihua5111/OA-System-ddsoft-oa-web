@@ -18,7 +18,10 @@ const emit = defineEmits<{
 const modalStyle = { width: '560px' };
 
 const categoryOptions = Object.keys(categoryLabel).map(c => ({ label: categoryLabel[c], value: c }));
-const strategyOptions = Object.keys(rfqStrategyLabel).map(s => ({ label: rfqStrategyLabel[s], value: s }));
+const strategyOptions = Object.keys(rfqStrategyLabel).map(s => ({
+  label: rfqStrategyLabel[s as RfqStrategy],
+  value: s
+}));
 
 const form = ref({
   title: '',

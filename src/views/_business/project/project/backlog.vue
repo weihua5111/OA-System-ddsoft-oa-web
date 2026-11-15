@@ -441,7 +441,7 @@ onMounted(() => {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-actions {
@@ -469,13 +469,13 @@ onMounted(() => {
   gap: 8px;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .todo-list {
@@ -532,7 +532,7 @@ onMounted(() => {
 
 .todo-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -540,7 +540,7 @@ onMounted(() => {
 
 .todo-title.completed {
   text-decoration: line-through;
-  color: #999;
+  color: var(--text-3);
 }
 
 .todo-meta {
@@ -548,7 +548,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .meta-item {

@@ -554,7 +554,7 @@ function renderIndicatorCard(card: IndicatorCard) {
 
 .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -614,7 +614,7 @@ function renderIndicatorCard(card: IndicatorCard) {
 
 .value-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .value-number {

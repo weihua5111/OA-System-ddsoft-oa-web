@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 20261115-chenweihua：360°员工档案（FR-CORE-06~09）。九页签聚合 sys_user 投影与该员工全部从表：
+// 20261115-chenweihua：360°员工档案（FR-CORE-06~08）。九页签聚合 sys_user 投影与该员工全部从表：
 // 基本信息（敏感掩码/关键字段单据驱动）/教育/履历/家庭（行项目编辑）/证照/合同/奖惩（只读）/
 // 薪酬沿革（SALARY_VIEW 授权可见）/异动时间线（留痕+四类单据倒序合并）。
 // 依赖：demo/store、demo/source、core/perms、共享组件、profile/ 子组件。被依赖：/hr/core/profile/:id 路由。
@@ -301,8 +301,9 @@ defineExpose({ canSalary, saveBasic });
   justify-content: center;
   font-size: 18px;
   font-weight: 600;
-  color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  /* 宿主 --primary-color 是 r g b 三元组，须 rgb() 包裹才成色值（R49） */
+  color: rgb(var(--primary-color));
+  background: color-mix(in srgb, rgb(var(--primary-color)) 12%, transparent);
 }
 .pf-head__meta {
   display: flex;

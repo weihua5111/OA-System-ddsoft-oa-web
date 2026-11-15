@@ -381,7 +381,7 @@ onMounted(() => {
 
 .style1-desc {
   font-size: 12px;
-  color: #85888f;
+  color: var(--text-3);
   margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -411,7 +411,7 @@ onMounted(() => {
 }
 
 .style2-item:hover {
-  background: #e6f0ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .style2-icon {
@@ -454,7 +454,7 @@ onMounted(() => {
 .style3-name {
   margin-top: 8px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   width: 100%;
   overflow: hidden;
@@ -464,18 +464,18 @@ onMounted(() => {
 
 .group-header {
   padding-bottom: 12px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .group-title {
   font-size: 18px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
 }
 
 .group-desc {
   margin-left: 12px;
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

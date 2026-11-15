@@ -1031,7 +1031,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   margin-left: 12px;
   font-size: 12px;
-  color: #888;
+  color: var(--text-3);
   user-select: none;
 }
 .collab-hint.collab-warning {
@@ -1090,7 +1090,7 @@ onBeforeUnmount(() => {
 
 /* 画布区域加浅色边框，和 NCard 视觉风格对齐 */
 .editor-card-body :deep(.editor-body) {
-  border: 1px solid var(--n-border-color, #e5e7eb);
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   background: rgb(var(--container-bg-color));
 }

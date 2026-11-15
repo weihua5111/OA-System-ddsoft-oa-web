@@ -644,7 +644,7 @@ onMounted(() => {
 
 .form-item-label {
   font-size: 12px;
-  color: var(--n-label-text-color, #666);
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -655,7 +655,7 @@ onMounted(() => {
 .form-section-title {
   font-size: 14px;
   font-weight: 500;
-  color: var(--n-label-text-color, #333);
+  color: var(--text-1);
   margin-bottom: 16px;
   display: flex;
   align-items: center;
@@ -670,7 +670,7 @@ onMounted(() => {
 }
 
 .text-primary {
-  color: var(--n-color-primary, #18a058);
+  color: rgb(var(--primary-color));
 }
 
 .font-medium {

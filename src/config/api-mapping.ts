@@ -5,89 +5,6 @@
  * 使用方法：在各模块的api.ts中引用此文件的常量
  */
 
-// ========== CMS内容管理 ==========
-export const CMS_API = {
-  // 文章管理
-  ARTICLE_LIST: '/cms/article/list',
-  ARTICLE_DETAIL: '/cms/article',
-  ARTICLE_CREATE: '/cms/article',
-  ARTICLE_UPDATE: '/cms/article',
-  ARTICLE_DELETE: '/cms/article',
-
-  // 分类管理
-  CATEGORY_LIST: '/cms/category/list',
-  CATEGORY_TREE: '/cms/category/tree',
-  CATEGORY_DETAIL: '/cms/category',
-  CATEGORY_CREATE: '/cms/category',
-  CATEGORY_UPDATE: '/cms/category',
-  CATEGORY_DELETE: '/cms/category',
-
-  // 站点管理
-  SITE_LIST: '/cms/site/list',
-  SITE_DETAIL: '/cms/site',
-  SITE_CREATE: '/cms/site',
-  SITE_UPDATE: '/cms/site',
-  SITE_DELETE: '/cms/site',
-
-  // 轮播图管理
-  CAROUSEL_LIST: '/cms/carousel/list',
-  CAROUSEL_DETAIL: '/cms/carousel',
-  CAROUSEL_CREATE: '/cms/carousel',
-  CAROUSEL_UPDATE: '/cms/carousel',
-  CAROUSEL_DELETE: '/cms/carousel',
-  CAROUSEL_TOGGLE: '/cms/carousel/toggleEnabled',
-
-  // 合作伙伴
-  PARTNER_LIST: '/cms/partner/list',
-  PARTNER_DETAIL: '/cms/partner',
-  PARTNER_CREATE: '/cms/partner',
-  PARTNER_UPDATE: '/cms/partner',
-  PARTNER_DELETE: '/cms/partner',
-  PARTNER_TOGGLE: '/cms/partner/toggleEnabled',
-
-  // 友链管理
-  LINK_LIST: '/cms/link/list',
-  LINK_DETAIL: '/cms/link',
-  LINK_CREATE: '/cms/link',
-  LINK_UPDATE: '/cms/link',
-  LINK_DELETE: '/cms/link',
-
-  // 留言管理
-  MESSAGE_LIST: '/cms/message/list',
-  MESSAGE_DETAIL: '/cms/message',
-  MESSAGE_CREATE: '/cms/message',
-  MESSAGE_REPLY: '/cms/message/reply',
-  MESSAGE_AUDIT: '/cms/message/audit',
-  MESSAGE_BATCH_AUDIT: '/cms/message/batch/audit',
-  MESSAGE_DELETE: '/cms/message',
-
-  // SEO配置
-  SEO_LIST: '/cms/seo/list',
-  SEO_DETAIL: '/cms/seo',
-  SEO_CREATE: '/cms/seo',
-  SEO_UPDATE: '/cms/seo',
-  SEO_DELETE: '/cms/seo',
-
-  // 域名配置
-  DOMAIN_LIST: '/cms/domain/list',
-  DOMAIN_DETAIL: '/cms/domain',
-  DOMAIN_CREATE: '/cms/domain',
-  DOMAIN_UPDATE: '/cms/domain',
-  DOMAIN_DELETE: '/cms/domain',
-  DOMAIN_VERIFY: '/cms/domain/verify',
-
-  // 备案配置
-  BEIAN_LIST: '/cms/beian/list',
-  BEIAN_DETAIL: '/cms/beian',
-  BEIAN_CREATE: '/cms/beian',
-  BEIAN_UPDATE: '/cms/beian',
-  BEIAN_DELETE: '/cms/beian',
-
-  // 党员管理
-  PARTY_MEMBER_LIST: '/cms/party/member/list',
-  PARTY_MEMBER_DETAIL: '/cms/party/member'
-};
-
 // ========== BI统计 ==========
 export const BI_API = {
   DASHBOARD: '/bi/dashboard',
@@ -291,22 +208,6 @@ export const FILE_API = {
   EXCEL_PREVIEW: '/fe/file/office/excel'
 };
 
-// ========== 知识库/文库 ==========
-export const LIBRARY_API = {
-  LIBRARY_LIST: '/library/list',
-  LIBRARY_DETAIL: '/library',
-  LIBRARY_SAVE: '/library',
-  LIBRARY_DELETE: '/library',
-  LIBRARY_DOCUMENT_LIST: '/library/document/list',
-  LIBRARY_DOCUMENT_SAVE: '/library/document',
-
-  // 电子书
-  EBOOK_LIST: '/library/ebook/list',
-  EBOOK_DETAIL: '/library/ebook',
-  EBOOK_SAVE: '/library/ebook',
-  EBOOK_DELETE: '/library/ebook'
-};
-
 // ========== 监控 ==========
 export const MONITOR_API = {
   // 日志
@@ -347,15 +248,9 @@ export const SYSTEM_API = {
   ROLE_SAVE: '/system/role',
   ROLE_UPDATE: '/system/role',
   ROLE_DELETE: '/system/role',
-  ROLE_MENU_TREE: '/system/menu/roleMenuTreeselect',
-
-  // 菜单
+  // 菜单（20261116 去重：RuoYi 菜单写端点已删，仅保留存活读端点映射）
   MENU_LIST: '/system/menu/list',
   MENU_TREE: '/system/menu/treeselect',
-  MENU_DETAIL: '/system/menu',
-  MENU_SAVE: '/system/menu',
-  MENU_UPDATE: '/system/menu',
-  MENU_DELETE: '/system/menu',
 
   // 字典
   DICT_TYPE_LIST: '/system/dict/type/list',

@@ -181,7 +181,7 @@ watch(
   font-size: 15px;
   font-weight: 600;
   padding: 8px 12px 14px;
-  border-bottom: 1px solid var(--n-border-color, #eee);
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 8px;
 }
 
@@ -192,7 +192,7 @@ watch(
   border-radius: 6px;
   cursor: pointer;
   transition: background 0.2s;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tree-item:hover {
@@ -219,8 +219,8 @@ watch(
   line-height: 1;
   padding: 2px 6px;
   border-radius: 10px;
-  background: #f0f0f0;
-  color: #999;
+  background: var(--fill-3);
+  color: var(--text-3);
   margin-left: 4px;
 }
 

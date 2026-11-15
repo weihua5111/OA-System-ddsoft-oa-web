@@ -439,7 +439,7 @@ async function handleExport() {
 .week-header span {
   font-weight: normal;
   font-size: 14px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .task-title {

@@ -26,10 +26,9 @@
  *   本弹框关闭只是隐藏，全局悬浮球未读角标仍依赖这条连接，
  *   在这里断连会把其它页面的实时能力一起拆掉，故不调用。
  */
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { NModal, NSpin } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
-import { $t } from '@/locales';
 // 聊天本体：直接引用 /wecom/chat 的组件（该组件零 useRoute/useRouter，可脱离路由使用）
 import WecomChat from '@/views/wecom/components/wecom-chat.vue';
 import { useWecomIm } from '@/views/wecom/composables/useWecomIm';
@@ -53,12 +52,12 @@ let inited = false;
 /** 正在做全量初始化（期间盖一层 loading，避免会话列表空窗期看起来像坏了） */
 const initializing = ref(false);
 
-const title = computed(() => $t('wecom.navMessages'));
-
 /**
  * 全屏卡片样式：与 CascadeFilePreviewModal 的全屏预览同一套写法。
- * 卡片本身做成纵向 flex —— 头部固定、内容区 flex:1 吃掉剩余高度，
- * 聊天面板的「会话列表 / 消息区 / 输入框」三段才有可伸展的父级。
+ * 不再传 title、closable=false —— naive 不渲染整条 n-card-header（省掉一行标题高度），
+ * 关闭改用右上角一个绝对定位的自定义按钮（见模板 .im-modal-close）。
+ * 卡片纵向 flex：内容区 flex:1 吃掉全部高度，聊天面板的
+ * 「会话列表 / 消息区 / 输入框」三段才有可伸展的父级。
  */
 const modalStyle = {
   width: '100vw',
@@ -73,9 +72,6 @@ const modalStyle = {
   flexDirection: 'column',
   overflow: 'hidden'
 } as const;
-
-/** 头部不参与伸缩（内容区高度再大也不会把标题栏挤走） */
-const headerStyle = { flexShrink: 0 } as const;
 
 /**
  * 内容区：内边距清零（聊天面板自带边框与背景，留白会露出卡片底色），
@@ -145,18 +141,28 @@ watch(
   <NModal
     :show="props.show"
     preset="card"
-    :title="title"
+    :closable="false"
     display-directive="if"
     transform-origin="center"
     :bordered="false"
     :segmented="{ content: 'soft' }"
     :auto-focus="false"
     :style="modalStyle"
-    :header-style="headerStyle"
     :content-style="contentStyle"
     @update:show="emit('update:show', $event)"
   >
     <div class="im-modal-body">
+      <!-- 右上角关闭按钮：替代原 n-card-header 里的 close，去掉标题行后单独浮动在此 -->
+      <button type="button" class="im-modal-close" aria-label="close" @click="emit('update:show', false)">
+        <svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true">
+          <path
+            fill="currentColor"
+            fill-rule="nonzero"
+            d="M2.08859116,2.2156945 L2.14644661,2.14644661 C2.32001296,1.97288026 2.58943736,1.95359511 2.7843055,2.08859116 L2.85355339,2.14644661 L6,5.293 L9.14644661,2.14644661 C9.34170876,1.95118446 9.65829124,1.95118446 9.85355339,2.14644661 C10.0488155,2.34170876 10.0488155,2.65829124 9.85355339,2.85355339 L6.707,6 L9.85355339,9.14644661 C10.0271197,9.32001296 10.0464049,9.58943736 9.91140884,9.7843055 L9.85355339,9.85355339 C9.67998704,10.0271197 9.41056264,10.0464049 9.2156945,9.91140884 L9.14644661,9.85355339 L6,6.707 L2.85355339,9.85355339 C2.65829124,10.0488155 2.34170876,10.0488155 2.14644661,9.85355339 C1.95118446,9.65829124 1.95118446,9.34170876 2.14644661,9.14644661 L5.293,6 L2.14644661,2.85355339 C1.97288026,2.67998704 1.95359511,2.41056264 2.08859116,2.2156945 L2.14644661,2.14644661 L2.08859116,2.2156945 Z"
+          />
+        </svg>
+      </button>
+
       <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
       <WecomChat class="im-modal-chat" :chat-list="[]" />
 
@@ -195,5 +201,37 @@ watch(
   justify-content: center;
   background: rgb(var(--container-bg-color));
   opacity: 0.72;
+}
+
+/* 右上角关闭按钮：绝对定位浮在面板内容之上（z-index 高于 loading，初始化期间也能关） */
+.im-modal-close {
+  position: absolute;
+  top: 8px;
+  right: 0px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-3);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.im-modal-close:hover {
+  color: var(--text-1);
+  background: var(--hover-color, rgba(0, 0, 0, 0.06));
+}
+
+.im-modal-close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(var(--primary-color) / 35%);
 }
 </style>

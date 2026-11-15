@@ -170,7 +170,7 @@ function handleImageUpload(options: { file: UploadFileInfo; index: number }) {
 }
 
 .empty-tip {
-  color: #999;
+  color: var(--text-3);
   text-align: center;
   padding: 20px;
 }

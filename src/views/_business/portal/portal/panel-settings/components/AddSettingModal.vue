@@ -447,7 +447,7 @@ function getTypeName(type: string): string {
 .config-section {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--line-color);
 }
 
 .section-header {
@@ -457,7 +457,7 @@ function getTypeName(type: string): string {
   margin-bottom: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .trend-item {

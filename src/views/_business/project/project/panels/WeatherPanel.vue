@@ -151,31 +151,27 @@ async function loadWeather() {
       console.warn('获取IP地址失败', e);
     }
 
-    // 密钥改由环境变量注入，不再硬编码进源码与版本库
-    //
-    // ⚠️ 生产部署前必读（详见 docs/安全部署指南.md 第 3 节）
-    // VITE_ 前缀变量会被 Vite 内联进构建产物，**公网可读取**：这一步只解决了
-    // 「密钥不进版本库」，并没有解决「密钥对公网可见」。生产环境应改由后端代理
-    // 天气接口（密钥只存服务端，并可加缓存与配额），前端不再接触这两个值。
-    const appid = import.meta.env.VITE_WEATHER_APPID;
-    const appsecret = import.meta.env.VITE_WEATHER_APPSECRET;
-    if (!appid || !appsecret) {
-      // 未配置时直接跳过，避免用空凭据请求第三方接口白白消耗调用配额
-      console.warn('[WeatherPanel] 未配置 VITE_WEATHER_APPID / VITE_WEATHER_APPSECRET，已跳过天气请求');
+    // 20261114（开源前独立安全审计 H6）：**前端不再持有任何天气服务密钥**。
+    // VITE_ 前缀变量会被 Vite 内联进公开 JS，appid/appsecret 填了就等于公开，
+    // 任何人都能盗刷配额。现在只走服务端代理：部署方提供一个同源相对路径
+    // （如 /dev-api/portal/weather），密钥、缓存、配额全部由后端管理。
+    // 未配置代理时显示占位数据，不再直连第三方、也不再读取任何 VITE_ 密钥。
+    const configuredProxy = String(import.meta.env.VITE_WEATHER_PROXY_URL || '').trim();
+    // 只接受站内绝对路径，拒绝 //evil.com 与绝对 URL，防把 city/ip 发给外部源
+    const proxyUrl = configuredProxy.startsWith('/') && !configuredProxy.startsWith('//') ? configuredProxy : '';
+    if (!proxyUrl) {
+      console.warn('[WeatherPanel] 未配置同源天气代理 VITE_WEATHER_PROXY_URL，已显示占位数据');
       fillPlaceholderData();
       return;
     }
 
-    // API参数与j前端完全一致
     const params = {
       version: 'v91',
       city: weatherData.value.city,
-      ip: cip,
-      appid,
-      appsecret
+      ip: cip
     };
 
-    const res = await axios.get('https://v0.yiketianqi.com/api/', { params });
+    const res = await axios.get(proxyUrl, { params });
 
     if (res.data) {
       weatherData.value = {
@@ -483,7 +479,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #666;
+  color: var(--text-2);
   transition:
     transform 0.2s,
     opacity 0.2s,

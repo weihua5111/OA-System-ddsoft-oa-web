@@ -524,12 +524,12 @@ onMounted(async () => {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .page-desc {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .search-card {
@@ -557,11 +557,11 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px solid #e8ecf0;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 8px;
   font-weight: 500;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .field-header .field-col {

@@ -34,7 +34,9 @@ import RealtimePanel from '@/views/indicator/components/home/RealtimePanel.vue';
 import SceneChips from '@/views/indicator/components/home/SceneChips.vue';
 import SupervisionPanel from '@/views/indicator/components/home/SupervisionPanel.vue';
 import { DS } from './data/service';
+import { worseLamp } from './lamp';
 import { useIndicatorStore } from './store';
+import { errText } from './utils';
 
 defineOptions({ name: 'IndicatorHome' });
 
@@ -42,6 +44,7 @@ const router = useRouter();
 const store = useIndicatorStore();
 
 const loading = ref(true);
+const error = ref('');
 const summary = ref<HomeSummary | null>(null);
 const notices = ref<NoticeItem[]>([]);
 const todos = ref<TodoItem[]>([]);
@@ -52,14 +55,15 @@ const realtime = ref<RealtimeItem[]>([]);
 const alerts = ref<AlertResult[]>([]);
 const noticeIdx = ref(0);
 
-const LEVEL_ORDER: Record<LampKey, number> = { warn: 3, watch: 2, normal: 1, good: 0, none: -1 };
+/** 取数序号：并发只认最后一次 */
+let reqSeq = 0;
 
-/** 同一指标在多个单位上可能亮不同灯，卡片取最差的一档 */
+/** 同一指标在多个单位上可能亮不同灯，卡片取最差的一档（口径统一走 lamp.ts） */
 const worst = computed(() => {
   const map: Record<string, LampKey> = {};
   alerts.value.forEach(a => {
     const cur = map[a.indicatorId];
-    if (!cur || LEVEL_ORDER[a.level] > LEVEL_ORDER[cur]) map[a.indicatorId] = a.level;
+    map[a.indicatorId] = cur ? worseLamp(cur, a.level) : a.level;
   });
   return map;
 });
@@ -68,17 +72,21 @@ const notice = computed(() => notices.value[noticeIdx.value % Math.max(1, notice
 
 async function load() {
   loading.value = true;
+  reqSeq += 1;
+  const seq = reqSeq;
   try {
     const [sum, nos, tds, scs, ind, sup, rt, al] = await Promise.all([
       DS.get('homeSummary'),
       DS.get('notices'),
       DS.get('todos'),
       DS.get('scenes'),
-      DS.get('indicators'),
+      // 首页只需要启用指标概览，限制条数避免整库回前端
+      DS.get('indicators', { page: 1, pageSize: 200 }),
       DS.get('supervision'),
       DS.get('realtime'),
       DS.get('alertResults')
     ]);
+    if (seq !== reqSeq) return;
     summary.value = sum;
     notices.value = nos;
     todos.value = tds;
@@ -87,9 +95,14 @@ async function load() {
     supervision.value = sup.list;
     realtime.value = rt;
     alerts.value = al.list;
+  } catch (err) {
+    if (seq !== reqSeq) return;
+    error.value = errText(err);
   } finally {
-    loading.value = false;
-    store.touch();
+    if (seq === reqSeq) {
+      loading.value = false;
+      store.touch();
+    }
   }
 }
 
@@ -113,6 +126,9 @@ function go(route: string) {
   <ImPage title="监测首页" :subtitle="`${store.unitName}视角`">
     <NSpin :show="loading">
       <div class="im-home">
+        <NAlert v-if="error" type="error" :bordered="false" class="im-home__notice">
+          首页数据加载失败：{{ error }}
+        </NAlert>
         <NAlert v-if="notice" type="info" :bordered="false" class="im-home__notice">
           {{ notice.text }}
           <span class="im-home__notice-meta">{{ notice.type }} · {{ notice.date }}</span>
@@ -125,49 +141,12 @@ function go(route: string) {
             :value="summary.total"
             :extra="`样例演示库 ${summary.demoCount} 个`"
             :icon="GridOutline"
-            color="#0088fe"
-            bg="#e6f7ff"
           />
-          <ImStat
-            label="已接入指标"
-            :value="summary.ingested"
-            extra="数据中心统一供给"
-            :icon="CloudDoneOutline"
-            color="#00a744"
-            bg="#f6ffed"
-          />
-          <ImStat
-            label="接入率"
-            :value="`${summary.rate.toFixed(2)}%`"
-            extra="接入/总数"
-            :icon="PieChartOutline"
-            color="#13c2c2"
-            bg="#e6fffb"
-          />
-          <ImStat
-            label="直采指标"
-            :value="summary.direct"
-            extra="接口直采＋数据采集"
-            :icon="FlashOutline"
-            color="#fa8c16"
-            bg="#fff7e6"
-          />
-          <ImStat
-            label="人工录入"
-            :value="summary.manual"
-            extra="填报/考核类"
-            :icon="CreateOutline"
-            color="#722ed1"
-            bg="#f9f0ff"
-          />
-          <ImStat
-            label="纳入监测"
-            :value="summary.monitored"
-            extra="配置生效预警规则"
-            :icon="PulseOutline"
-            color="#2f54eb"
-            bg="#f0f5ff"
-          />
+          <ImStat label="已接入指标" :value="summary.ingested" extra="数据中心统一供给" :icon="CloudDoneOutline" />
+          <ImStat label="接入率" :value="`${summary.rate.toFixed(2)}%`" extra="接入/总数" :icon="PieChartOutline" />
+          <ImStat label="直采指标" :value="summary.direct" extra="接口直采＋数据采集" :icon="FlashOutline" />
+          <ImStat label="人工录入" :value="summary.manual" extra="填报/考核类" :icon="CreateOutline" />
+          <ImStat label="纳入监测" :value="summary.monitored" extra="配置生效预警规则" :icon="PulseOutline" />
         </div>
 
         <NCard size="small" :bordered="false">

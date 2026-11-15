@@ -164,7 +164,7 @@ onMounted(() => {
 }
 
 .project-title {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 
@@ -181,7 +181,7 @@ onMounted(() => {
 .progress-bar {
   width: 60px;
   height: 6px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -195,6 +195,6 @@ onMounted(() => {
 
 .progress-text {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

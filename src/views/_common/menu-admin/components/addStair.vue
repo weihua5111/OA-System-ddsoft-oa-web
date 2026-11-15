@@ -812,7 +812,7 @@ watch(
   padding: 10px;
   background: var(--hover-bg-color);
   border-radius: 4px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
 }
 
 .copy-links {
@@ -825,7 +825,7 @@ watch(
 .form-actions {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   display: flex;
   justify-content: flex-start;
 }

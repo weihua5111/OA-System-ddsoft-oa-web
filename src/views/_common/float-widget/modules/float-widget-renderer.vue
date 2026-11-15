@@ -373,7 +373,7 @@ function panelSide(state: RuntimeState): string {
   user-select: none;
   touch-action: none;
   pointer-events: auto;
-  background: #0e42d2;
+  background: rgb(var(--primary-color));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   transition:
     background 0.2s ease,
@@ -446,12 +446,12 @@ function panelSide(state: RuntimeState): string {
   border-radius: 8px;
   cursor: pointer;
   font-size: 13px;
-  color: #1d1d1f;
+  color: var(--text-1);
   white-space: nowrap;
   transition: background 0.15s ease;
 }
 .fw-menu-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 .fw-menu-icon-img {
   width: 18px;
@@ -463,7 +463,7 @@ function panelSide(state: RuntimeState): string {
   height: 18px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #0e42d2;
+  background: rgb(var(--primary-color));
   color: #fff;
   font-size: 12px;
   display: flex;

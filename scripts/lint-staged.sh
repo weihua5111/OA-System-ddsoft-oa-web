@@ -19,6 +19,13 @@ exec 1>&2
 # 双模式名单里的页面必须用 layout.base 承载。失败即阻断提交。
 node scripts/check-blank-layout.mjs
 
+# 密钥扫描门禁（20261114-开源前独立安全审计 M6）。
+# 为什么独立一道：eslint 不认密钥，人工 review 挡不住第二次「把 .env 提交上去」。
+# 只扫暂存区（--staged），不做全量：存量历史问题由 B1–B3 单独清理，门禁一上来就
+# 全红只会被 --no-verify 绕过；全量验收用 `pnpm check:secrets`。
+# 命中即非零退出，阻断提交；不打印密钥原文，只报 文件:行号 + 规则名。
+node scripts/check-secrets.mjs --staged
+
 mapfile -t FILES < <(git diff --cached --name-only --diff-filter=d -- \
   '*.ts' '*.tsx' '*.js' '*.jsx' '*.vue' || true)
 

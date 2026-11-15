@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
 .menu-card-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -366,7 +366,7 @@ onBeforeUnmount(() => {
 
 .menu-card-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -374,7 +374,7 @@ onBeforeUnmount(() => {
 
 .empty-tip {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   padding: 40px;
 }
 

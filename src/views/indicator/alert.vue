@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
  * 指标在线动态监测 — 监测预警（FR-ALERT-01~08 / FR-TARGET）
- * 三页签：预警规则 / 预警结果 / 目标值管理
+ * 四页签：预警规则 / 预警结果 / 目标值管理 / 告警治理
  * 依赖：components/alert/*、components/ImPage.vue
- * 路由：/indicator/alert?tab=rules|results|targets
+ * 路由：/indicator/alert?tab=rules|results|targets|governance
  */
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ImPage from './components/ImPage.vue';
+import AlertGovernance from './components/alert/AlertGovernance.vue';
 import AlertRules from './components/alert/AlertRules.vue';
 import AlertResults from './components/alert/AlertResults.vue';
 import AlertTargets from './components/alert/AlertTargets.vue';
@@ -20,7 +21,8 @@ const router = useRouter();
 const TABS = [
   { key: 'rules', label: '预警规则' },
   { key: 'results', label: '预警结果' },
-  { key: 'targets', label: '目标值管理' }
+  { key: 'targets', label: '目标值管理' },
+  { key: 'governance', label: '告警治理' }
 ];
 
 function tabFromQuery(value: unknown) {
@@ -30,9 +32,21 @@ function tabFromQuery(value: unknown) {
 
 const tab = ref(tabFromQuery(route.query.tab));
 
+/**
+ * 各页签组件把自己的工具条 Teleport 到卡片头部的 #im-alert-extra。
+ * 但该目标节点与子组件同属一棵子树，子组件挂载时目标尚未进 DOM，
+ * Teleport 会失败并在切换页签时报错（页面卡在旧内容）。
+ * 因此第一帧只渲染头部，等目标进 DOM 后再挂载页签内容。
+ */
+const ready = ref(false);
+onMounted(() => {
+  ready.value = true;
+});
+
 const subtitle = computed(() => {
   if (tab.value === 'results') return '按当前视角输出预警结果 · 支持一键发起处置工单';
   if (tab.value === 'targets') return '年度目标与月度计划分解 · 保存后监测灯即时重算';
+  if (tab.value === 'governance') return '分组 / 抑制 / 静默 / 风暴上限 · 降低告警疲劳';
   return '14 类规则模板 · 指标＋口径＋场景＋层级＋生效时间＋周期 唯一';
 });
 
@@ -65,9 +79,10 @@ watch(
         </div>
       </template>
 
-      <AlertRules v-if="tab === 'rules'" />
-      <AlertResults v-else-if="tab === 'results'" />
-      <AlertTargets v-else />
+      <AlertRules v-if="ready && tab === 'rules'" />
+      <AlertResults v-else-if="ready && tab === 'results'" />
+      <AlertTargets v-else-if="ready && tab === 'targets'" />
+      <AlertGovernance v-else-if="ready" />
     </NCard>
   </ImPage>
 </template>

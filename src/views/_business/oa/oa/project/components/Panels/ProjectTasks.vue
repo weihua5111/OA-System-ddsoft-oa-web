@@ -108,7 +108,7 @@ onMounted(() => {
 }
 
 .task-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .task-info {
@@ -134,6 +134,6 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 </style>

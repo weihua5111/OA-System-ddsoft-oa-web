@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .puncher-content {
@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
 }
 
 .puncher-btn.in {
-  background: #3186fb;
+  background: rgb(var(--primary-color));
 }
 
 .puncher-btn.out {
@@ -411,7 +411,7 @@ onBeforeUnmount(() => {
 }
 
 .connector-dot.top {
-  background: #3186fb;
+  background: rgb(var(--primary-color));
 }
 
 .connector-dot.bottom {
@@ -451,12 +451,12 @@ onBeforeUnmount(() => {
 
 .detail-label {
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .detail-time {
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
   margin-left: auto;
 }
 

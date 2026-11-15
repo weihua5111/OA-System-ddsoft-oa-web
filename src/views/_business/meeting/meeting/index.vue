@@ -751,7 +751,7 @@ onMounted(async () => {
 }
 
 :deep(.meeting-title-link) {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   cursor: pointer;
   &:hover {
     text-decoration: underline;

@@ -29,6 +29,15 @@
  *   (c) 梯度压测时再按需要把多个后端分页拼成 N 行返回（仍是真实行）。
  */
 import { chromium } from 'playwright';
+import process from 'node:process';
+
+// 20261115（审计 B3）：压测凭据只从环境变量读取，源码内不得留真实口令 / clientId。
+const PERF_USERNAME = process.env.TEST_ADMIN_USERNAME;
+const PERF_PASSWORD = process.env.TEST_ADMIN_PASSWORD;
+const PERF_CLIENT_ID = process.env.TEST_CLIENT_ID;
+if (!PERF_USERNAME || !PERF_PASSWORD || !PERF_CLIENT_ID) {
+  throw new Error('[perf] 请先设置 TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD / TEST_CLIENT_ID');
+}
 import { writeFileSync } from 'node:fs';
 
 const BASE = 'http://127.0.0.1:9527';
@@ -183,7 +192,7 @@ const READ_TOP = () => Math.round(document.scrollingElement?.scrollTop ?? window
 
 async function login(page) {
   const res = await page.request.post(`${BACKEND}/auth/login`, {
-    data: { username: 'admin', password: 'admin123', clientId: 'e5cd7e4891bf95d1d19206ce24a7b32e', grantType: 'password', tenantId: '000000' }
+    data: { username: PERF_USERNAME, password: PERF_PASSWORD, clientId: PERF_CLIENT_ID, grantType: 'password', tenantId: '000000' }
   });
   const body = await res.json();
   if (body.code !== 200) throw new Error('登录失败: ' + JSON.stringify(body).slice(0, 200));
@@ -210,7 +219,7 @@ async function fetchRealRows(page, token, n) {
   let total = null;
   for (let p = 1; rows.length < n; p += 1) {
     const r = await page.request.post(LIST_URL, {
-      headers: { Authorization: `Bearer ${token}`, 'tenant-id': '000000', clientid: 'e5cd7e4891bf95d1d19206ce24a7b32e', 'content-type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'tenant-id': '000000', clientid: PERF_CLIENT_ID, 'content-type': 'application/json' },
       data: { formKey: FORM_KEY, versions: [1], pageNum: p, pageSize: Math.min(BACKEND_PAGE, n - rows.length) }
     });
     const b = await r.json();
@@ -253,7 +262,7 @@ async function installProxy(page, token, big) {
           ...req.headers(),
           authorization: `Bearer ${token}`,
           'tenant-id': '000000',
-          clientid: 'e5cd7e4891bf95d1d19206ce24a7b32e',
+          clientid: PERF_CLIENT_ID,
           'content-type': 'application/json'
         },
         data: { formKey: FORM_KEY, versions: [1], pageNum: Number(payload.pageNum) || 1, pageSize: Number(payload.pageSize) || 20 }
@@ -350,7 +359,7 @@ async function main() {
   out.steps.backendDirect = {};
   for (const ps of [20, 100, 200, 500]) {
     const r = await probe.request.post(LIST_URL, {
-      headers: { Authorization: `Bearer ${tokenFinal}`, 'tenant-id': '000000', clientid: 'e5cd7e4891bf95d1d19206ce24a7b32e', 'content-type': 'application/json' },
+      headers: { Authorization: `Bearer ${tokenFinal}`, 'tenant-id': '000000', clientid: PERF_CLIENT_ID, 'content-type': 'application/json' },
       data: { formKey: FORM_KEY, versions: [1], pageNum: 1, pageSize: ps }
     });
     const b = await r.json();

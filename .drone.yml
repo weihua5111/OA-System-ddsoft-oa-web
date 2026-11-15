@@ -5,41 +5,47 @@ name: Build and Deploy
 clone:
   depth: 10
 
+# 20261114（开源前独立安全审计 H7）：缓存只放 pnpm 的 content-addressed store，
+# **绝不再缓存 node_modules**——后者含可执行脚本与软链，跨提交共享时任一提交
+# 污染它就能在后续构建里执行任意代码（缓存投毒）。pnpm store 由 lockfile 的
+# integrity 哈希校验，无法被替换成不同内容。
 volumes:
-  - name: go_cache
+  - name: pnpm_store
     host:
-      path: /data/drone_cache/go_cache
+      path: /data/drone_cache/oa_web_pnpm_store
 
 steps:
   - name: restore-cache
     image: drillster/drone-volume-cache
     volumes:
-      - name: go_cache
+      - name: pnpm_store
         path: /cache
     settings:
       restore: true
       mount:
-        - ./.npm-cache
-        - ./node_modules
+        - ./.pnpm-store
 
   # 依赖安全扫描（SCA）：构建期过滤 + 例外登记，逻辑见 scripts/check-audit.mjs
-  # 原始 pnpm audit 的告警把构建期工具链与生产链混在一起：97 条里 79 条来自
-  # eslint/stylelint/vite 插件等永不进产物的依赖，直接按原始告警阻断会让流水线永远红。
-  # 脚本按四分类输出（例外登记 / 产物不可达 / 构建期 / 生产链待办），当前生产链剩余
-  # 1 条 high（fabric，需独立分支升 7.x），故仍以软模式接入。
-  # 生产链 high/critical 清零后，把下面的调用改成 `--strict` 即升级为硬卡点。
+  # 20261114（审计 H2）：fabric 6.x 的两条 SVG 序列化 XSS 已按「有缓解的风险接受」
+  # 登记（SVG 出口统一 DOMPurify 消毒，见 useCanvasExport.ts），生产链 high/critical
+  # 已清零 → 门禁升级为 **--strict 硬卡点**，今后新增生产链高危依赖会直接红。
   - name: security-audit
-    image: node:alpine
+    image: node:24-alpine
     pull: if-not-exists
     commands:
-      - npm config set registry https://registry.npmmirror.com
-      - npm install -g pnpm
-      - pnpm config set registry https://registry.npmmirror.com
-      - pnpm i --ignore-scripts
-      - node scripts/check-audit.mjs
+      # 使用官方 registry；lockfile + integrity 保证拉到的包与审计时一致
+      - npm config set registry https://registry.npmjs.org
+      - npm install -g pnpm@10.32.1
+      - pnpm config set store-dir ./.pnpm-store
+      - pnpm install --frozen-lockfile --ignore-scripts
+      - node scripts/check-audit.mjs --strict
+      # 20261114（审计 M6 / L5）：密钥全量扫描 + 危险汇点基线。
+      # 两者都读 git ls-files / src 源码，不需要先 build，放在同一 step 省一次装依赖。
+      - node scripts/check-secrets.mjs --all
+      - node scripts/check-dangerous-sinks.mjs
 
   - name: build
-    image: node:alpine
+    image: node:24-alpine
     pull: if-not-exists
     commands:
       - export NODE_OPTIONS=--max_old_space_size=6144
@@ -47,22 +53,21 @@ steps:
       - echo ${DRONE_TAG}
       - echo ${DRONE_COMMIT}
       - echo ${DRONE_COMMIT:0-7}
-      - npm config set registry https://registry.npmmirror.com
-      - npm install -g pnpm
-      - pnpm config set registry https://registry.npmmirror.com
-      - pnpm i
+      - npm config set registry https://registry.npmjs.org
+      - npm install -g pnpm@10.32.1
+      - pnpm config set store-dir ./.pnpm-store
+      - pnpm install --frozen-lockfile
       - pnpm build
 
   - name: rebuild-cache
     image: drillster/drone-volume-cache
     volumes:
-      - name: go_cache
+      - name: pnpm_store
         path: /cache
     settings:
       rebuild: true
       mount:
-        - ./.npm-cache
-        - ./node_modules
+        - ./.pnpm-store
 
   - name: scp files
     image: appleboy/drone-scp
@@ -81,6 +86,10 @@ steps:
       source: dist/*
       overwrite: true
       rm: true
+
+# 生产环境建议把上面四个第三方镜像由 tag 固定为 sha256 digest
+# （drillster/drone-volume-cache、appleboy/drone-scp 的 tag 可被重新推送覆盖）；
+# node:24-alpine 已至少固定到大版本，配合 --frozen-lockfile 可复现。
 
 trigger:
   branch:

@@ -6,264 +6,47 @@ import { computed, h, ref } from 'vue';
 import { NButton } from 'naive-ui';
 import { awardRfq, bdb } from './demo/business';
 import { pushToast } from './demo/store';
+// 20261115-chenweihua：字段定义、状态字典、流转定义搬到 demo/srm-schema.ts，本页只留渲染与动作。
+import {
+  dlFields,
+  dlStatus,
+  dlWf,
+  invFields,
+  invStatus,
+  opts,
+  paFields,
+  payFields,
+  payStatus,
+  payWf,
+  poFields,
+  poLines,
+  poStatus,
+  poWf,
+  qcFields,
+  qcResult,
+  recFields,
+  recStatus,
+  recWf,
+  reqFields,
+  reqStatus,
+  reqWf,
+  retFields,
+  retStatus,
+  retWf,
+  rfqFields,
+  rfqLines,
+  rfqStatus
+} from './demo/srm-schema';
 import PvPage from './components/PvPage.vue';
 import type { PvStatItem } from './demo/theme';
 import PvStatCard from './components/PvStatCard.vue';
-import PvEntity, { type FieldDef, type WorkflowDef } from './components/PvEntity.vue';
+import PvEntity from './components/PvEntity.vue';
 import PvChart from './components/PvChart.vue';
 
 // 文件名由路由约定固定为 srm.vue（单词），显式给出多词组件名以满足 vue/multi-word-component-names
 defineOptions({ name: 'PartnerSrm' });
 
 const tab = ref('req');
-/**
- * 20261114-chenweihua：字段定义工厂收敛为 3 参（key / label / 其余属性对象），
- * 原 6 参写法超出项目 max-params ≤ 3 硬约束；各字段的属性含义与顺序保持不变。
- */
-const F = (key: string, label: string, rest: Omit<FieldDef, 'key' | 'label'> = {}): FieldDef => ({
-  key,
-  label,
-  type: 'text',
-  ...rest
-});
-const reqStatus = { draft: ['草稿', ''], approved: ['已审批', 'info'], sourced: ['已寻源', 'success'] } as Record<
-  string,
-  [string, string]
->;
-const rfqStatus = {
-  quoting: ['报价中', 'info'],
-  comparing: ['比价中', 'warning'],
-  awarded: ['已定标', 'success'],
-  closed: ['已关闭', '']
-} as Record<string, [string, string]>;
-const poStatus = {
-  pending: ['待确认', 'warning'],
-  confirmed: ['已确认', 'info'],
-  partial: ['部分发货', 'warning'],
-  completed: ['已完成', 'success'],
-  closed: ['已关闭', '']
-} as Record<string, [string, string]>;
-const dlStatus = {
-  shipped: ['在途', 'info'],
-  received: ['已收货', 'info'],
-  inspecting: ['质检中', 'warning'],
-  accepted: ['已接受', 'success'],
-  rejected: ['已拒收', 'error']
-} as Record<string, [string, string]>;
-const qcResult = {
-  pass: ['合格', 'success'],
-  concession: ['让步接收', 'warning'],
-  reject: ['不合格', 'error']
-} as Record<string, [string, string]>;
-const recStatus = {
-  draft: ['草稿', ''],
-  sent: ['待确认', 'warning'],
-  confirmed: ['已确认', 'success'],
-  disputed: ['有差异', 'error']
-} as Record<string, [string, string]>;
-const invStatus = {
-  registered: ['待匹配', 'warning'],
-  matched: ['匹配', 'success'],
-  mismatched: ['不匹配', 'error']
-} as Record<string, [string, string]>;
-const payStatus = {
-  planned: ['计划', ''],
-  applied: ['已申请', 'warning'],
-  approved: ['已审批', 'info'],
-  paid: ['已付款', 'success']
-} as Record<string, [string, string]>;
-const retStatus = {
-  apply: ['申请', 'warning'],
-  approved: ['已审批', 'info'],
-  refunded: ['已退款', 'success']
-} as Record<string, [string, string]>;
-const opts = (m: Record<string, [string, string]>) => Object.entries(m).map(([value, c]) => ({ label: c[0], value }));
-
-const supplierOpts = [
-  '华鼎精密',
-  '蓝鲸电子',
-  '恒通新材',
-  '晶科新能源',
-  '天工智能',
-  '东方宏业',
-  '中远联合',
-  '捷顺供应链'
-].map(v => ({ label: v, value: v }));
-const reqFields = [
-  F('reqNo', '需求单号', { type: 'text', width: 140, group: '需求信息' }),
-  F('dept', '需求部门', {
-    type: 'select',
-    width: 120,
-    options: ['生产部', '研发部', '设备部', '行政部'].map(v => ({ label: v, value: v })),
-    required: true,
-    group: '需求信息'
-  }),
-  F('material', '物料/服务', {
-    type: 'text',
-    required: true,
-    group: '需求信息',
-    placeholder: '物料名称或规格'
-  }),
-  F('qty', '数量', { type: 'number', width: 90, required: true, group: '需求信息', unit: '件' }),
-  F('budget', '预算', {
-    type: 'wan',
-    width: 100,
-    required: true,
-    group: '需求信息',
-    help: '预算控制：超预算需升级审批'
-  }),
-  F('needDate', '需求日期', { type: 'date', width: 120, required: true, group: '需求信息' }),
-  F('requester', '申请人', { type: 'text', width: 100, group: '需求信息' }),
-  F('status', '状态', { type: 'status', width: 100, group: '审批与说明' }),
-  F('remark', '需求说明', { type: 'textarea', group: '审批与说明', span: 2 }),
-  F('attachments', '附件', {
-    type: 'upload',
-    group: '审批与说明',
-    span: 2,
-    help: '需求说明/图纸/规格书，支持多文件'
-  })
-];
-const reqWf: WorkflowDef[] = [
-  { label: '审批', when: ['draft'], to: 'approved' },
-  { label: '转寻源', when: ['approved'], to: 'sourced', tone: 'success' }
-];
-const lineTypeOpts = ['物料', '服务', '软件', '设备', '配件'].map(v => ({ label: v, value: v }));
-const rfqLines = {
-  key: 'items',
-  title: '询价明细',
-  fields: [
-    { key: 'material', label: '名称', type: 'text' as const },
-    { key: 'type', label: '类型', type: 'select' as const, options: lineTypeOpts, width: 90 },
-    { key: 'spec', label: '规格型号', type: 'text' as const },
-    { key: 'params', label: '参数要求', type: 'text' as const },
-    { key: 'qty', label: '数量', type: 'number' as const, width: 70 }
-  ]
-};
-const rfqFields = [
-  F('rfqNo', '询价单号', { type: 'text', width: 140, group: '询价信息' }),
-  F('title', '询价项目', { type: 'text', required: true, group: '询价信息' }),
-  F('category', '品类', {
-    type: 'select',
-    width: 120,
-    options: ['金属原料', '化工原料', '电子元器件', '物流仓储', 'IT 服务'].map(v => ({ label: v, value: v })),
-    required: true,
-    group: '询价信息'
-  }),
-  F('deadline', '报价截止', { type: 'date', width: 120, required: true, group: '询价信息' }),
-  F('suppliers', '邀请供应商', {
-    type: 'multiselect',
-    options: supplierOpts,
-    required: true,
-    group: '询价信息',
-    help: '比价规范：至少邀请 3 家供应商'
-  }),
-  F('status', '状态', { type: 'status', width: 100, group: '评审' }),
-  F('attachments', '附件', { type: 'upload', group: '评审', span: 2, help: '询价图纸/技术协议' })
-];
-const paFields = [
-  F('material', '物料', { type: 'text', required: true, group: '协议信息' }),
-  F('supplier', '供应商', { type: 'select', width: 140, options: supplierOpts, required: true, group: '协议信息' }),
-  F('price', '含税价', { type: 'number', width: 90, required: true, group: '价格', unit: '元' }),
-  F('taxRate', '税率', { type: 'percent', width: 80, group: '价格' }),
-  F('tier', '阶梯价', { type: 'text', width: 120, group: '价格', placeholder: '如 1000+ 阶梯' }),
-  F('validTo', '有效期至', { type: 'date', width: 120, required: true, group: '价格' })
-];
-const poLines = {
-  key: 'lines',
-  title: '订单行',
-  totalKey: 'amount',
-  fields: [
-    { key: 'material', label: '名称', type: 'text' as const },
-    { key: 'type', label: '类型', type: 'select' as const, options: lineTypeOpts, width: 80 },
-    { key: 'spec', label: '规格型号', type: 'text' as const },
-    { key: 'params', label: '参数要求', type: 'text' as const },
-    { key: 'qty', label: '数量', type: 'number' as const, width: 60 },
-    { key: 'price', label: '单价(元)', type: 'money' as const, width: 90 },
-    { key: 'taxRate', label: '税率%', type: 'number' as const, width: 70 }
-  ]
-};
-const poFields = [
-  F('poNo', '订单号', { type: 'text', width: 140, group: '订单信息' }),
-  F('supplier', '供应商', { type: 'select', options: supplierOpts, required: true, group: '订单信息' }),
-  F('deliveryDate', '交期', { type: 'date', width: 120, required: true, group: '订单信息' }),
-  F('amount', '订单金额(元)', { type: 'money', width: 120, group: '订单信息', help: '由订单行自动合计' }),
-  F('status', '状态', 'status', 100, undefined, { group: '执行' }),
-  F('remark', '备注', 'textarea', undefined, undefined, { group: '执行', span: 2 }),
-  F('attachments', '附件', 'upload', undefined, undefined, { group: '执行', span: 2, help: '合同/技术协议/图纸' })
-];
-const poWf: WorkflowDef[] = [
-  { label: '确认', when: ['pending'], to: 'confirmed' },
-  { label: '完成', when: ['confirmed', 'partial'], to: 'completed', tone: 'success' },
-  { label: '关闭', when: ['completed'], to: 'closed', tone: 'warning' }
-];
-const dlFields = [
-  F('asnNo', 'ASN', { type: 'text', width: 140 }),
-  F('poNo', '订单', { type: 'text', width: 130 }),
-  F('supplier', '供应商', { type: 'text' }),
-  F('qty', '数量', { type: 'number', width: 90 }),
-  F('batch', '批次', { type: 'text', width: 110 }),
-  F('eta', '预计到货', { type: 'date', width: 110 }),
-  F('status', '状态', { type: 'status', width: 100 })
-];
-const dlWf: WorkflowDef[] = [
-  { label: '收货', when: ['shipped'], to: 'received' },
-  { label: '送检', when: ['received'], to: 'inspecting' },
-  { label: '接受', when: ['inspecting'], to: 'accepted', tone: 'success' },
-  { label: '拒收', when: ['inspecting'], to: 'rejected', tone: 'error' }
-];
-const qcFields = [
-  F('qcNo', '质检单', { type: 'text', width: 140 }),
-  F('material', '物料', { type: 'text' }),
-  F('sampleSize', '抽样', { type: 'number', width: 70 }),
-  F('passRate', '合格率%', { type: 'percent', width: 90 }),
-  F('result', '结论', { type: 'status', width: 100 }),
-  F('date', '日期', { type: 'date', width: 110 })
-];
-const recFields = [
-  F('recNo', '对账单', { type: 'text', width: 140 }),
-  F('supplier', '供应商', { type: 'text' }),
-  F('period', '期间', { type: 'text', width: 90 }),
-  F('amount', '金额(元)', { type: 'money', width: 120 }),
-  F('status', '状态', { type: 'status', width: 100 })
-];
-const recWf: WorkflowDef[] = [
-  { label: '确认', when: ['sent'], to: 'confirmed', tone: 'success' },
-  { label: '标记差异', when: ['sent'], to: 'disputed', tone: 'error' }
-];
-const invFields = [
-  F('invNo', '发票', { type: 'text', width: 140 }),
-  F('supplier', '供应商', { type: 'text' }),
-  F('amount', '金额(元)', { type: 'money', width: 120 }),
-  F('taxRate', '税率%', { type: 'percent', width: 80 }),
-  F('status', '三单匹配', { type: 'status', width: 100 })
-];
-const payFields = [
-  F('payNo', '付款单', { type: 'text', width: 140 }),
-  F('supplier', '供应商', { type: 'text' }),
-  F('amount', '金额(元)', { type: 'money', width: 120 }),
-  F('terms', '账期', { type: 'text', width: 90 }),
-  F('dueDate', '到期', { type: 'date', width: 110 }),
-  F('status', '状态', { type: 'status', width: 100 })
-];
-const payWf: WorkflowDef[] = [
-  { label: '申请', when: ['planned'], to: 'applied' },
-  { label: '审批', when: ['applied'], to: 'approved' },
-  { label: '付款', when: ['approved'], to: 'paid', tone: 'success' }
-];
-const retFields = [
-  F('retNo', '退货单', { type: 'text', width: 140 }),
-  F('poNo', '订单', { type: 'text', width: 130 }),
-  F('supplier', '供应商', { type: 'text' }),
-  F('reason', '事由', { type: 'text' }),
-  F('amount', '金额(元)', { type: 'money', width: 110 }),
-  F('type', '类型', { type: 'text', width: 120 }),
-  F('status', '状态', { type: 'status', width: 100 })
-];
-const retWf: WorkflowDef[] = [
-  { label: '审批', when: ['apply'], to: 'approved' },
-  { label: '退款', when: ['approved'], to: 'refunded', tone: 'success' }
-];
-
 // 顶部指标卡：统一用 PvStatItem，tone 是语义名而非色值，类型收窄后直接对上 PvStatCard
 const kpis = computed<PvStatItem[]>(() => [
   {
@@ -301,9 +84,10 @@ const perfChart = computed(() => bdb.performance.map(p => ({ label: p.supplier, 
 function priceHistory(price: number) {
   return [0.92, 0.95, 1.02, 0.98, 1.05, 1].map((m, i) => ({ label: `${i + 6}月`, value: Math.round(price * m) }));
 }
-function doAward(row: any, supplier: string): void {
-  awardRfq(row.id, supplier);
-  pushToast('success', `已定标给「${supplier}」（审批预留）`);
+// 20261115-mavis：awardRfq 已接后台路由（审计 F2）——返回 true 才是本地演示写入，
+// 后台态的成功/失败由数据层与全局请求层提示，页面不再无条件弹成功。
+async function doAward(row: any, supplier: string): Promise<void> {
+  if (await awardRfq(row.id, supplier)) pushToast('success', `已定标给「${supplier}」（审批预留）`);
 }
 </script>
 

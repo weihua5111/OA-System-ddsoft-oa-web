@@ -359,7 +359,7 @@ function handleClose() {
 .section-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 20px 0 12px;
   padding-left: 8px;
   border-left: 3px solid #667eea;

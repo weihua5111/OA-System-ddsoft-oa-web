@@ -1082,14 +1082,14 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  color: var(--n-text-color, #333);
+  color: var(--text-1);
   position: relative;
   z-index: 1;
   /* 20260902-让整个搜索页面卡片化：边框 + 圆角 + 阴影，让圆角视觉上可见。
      内部各 section 用 border-bottom 分隔，与外圆角 + 阴影共同构成卡片层次。 */
   background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid rgba(128, 128, 128, 0.16);
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   overflow: hidden;
 }
@@ -1105,7 +1105,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   align-items: center;
   justify-content: space-between;
   padding: 12px 24px;
-  border-bottom: 1px solid var(--n-border-color, #f0f0f0);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .toolbar-left {
@@ -1117,7 +1117,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 .toolbar-title {
   font-size: 16px;
   font-weight: 600;
-  color: var(--n-text-color, #333);
+  color: var(--text-1);
 }
 
 .toolbar-right {
@@ -1131,11 +1131,11 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border: 1px solid var(--n-border-color, #f0f0f0);
+  border: 1px solid var(--line-color);
   background: rgb(var(--container-bg-color));
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
   font-size: 13px;
-  color: var(--n-text-color, #666);
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -1147,14 +1147,14 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .toolbar-btn:hover {
-  background: var(--n-primary-color-hover, #1890ff10);
-  border-color: var(--n-primary-color, #1890ff);
-  color: var(--n-primary-color, #1890ff);
+  background: rgb(var(--primary-color) / 0.06);
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .toolbar-btn.active {
-  background: var(--n-primary-color, #1890ff);
-  border-color: var(--n-primary-color, #1890ff);
+  background: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -1162,7 +1162,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  background: var(--n-primary-color, #1890ff);
+  background: rgb(var(--primary-color));
   color: #fff;
   font-size: 11px;
   border-radius: 9px;
@@ -1191,17 +1191,17 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   justify-content: space-between;
   padding-bottom: 8px;
   margin-bottom: 4px;
-  border-bottom: 1px solid var(--n-border-color, #f0f0f0);
+  border-bottom: 1px solid var(--line-color);
   font-size: 13px;
   font-weight: 600;
-  color: var(--n-text-color, #333);
+  color: var(--text-1);
 }
 
 .quick-panel-clear {
   border: none;
   background: transparent;
   font-size: 12px;
-  color: var(--n-primary-color, #1890ff);
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 
@@ -1213,7 +1213,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   padding: 16px 0;
   text-align: center;
   font-size: 13px;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
 }
 
 .quick-panel-item {
@@ -1221,18 +1221,18 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
 }
 
 .quick-panel-item:hover {
-  background: var(--n-color-hover, #f5f5f5);
+  background: var(--hover-bg-color);
 }
 
 .quick-panel-keyword {
   flex: 1;
   min-width: 0;
   font-size: 13px;
-  color: var(--n-text-color, #333);
+  color: var(--text-1);
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1240,7 +1240,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .quick-panel-keyword:hover {
-  color: var(--n-primary-color, #1890ff);
+  color: rgb(var(--primary-color));
 }
 
 .quick-panel-del {
@@ -1252,13 +1252,13 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   border-radius: 50%;
   font-size: 14px;
   line-height: 1;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
   cursor: pointer;
 }
 
 .quick-panel-del:hover {
-  background: var(--n-border-color, #d9d9d9);
-  color: var(--n-text-color, #333);
+  background: var(--line-color);
+  color: var(--text-1);
 }
 
 /* 主搜索区域 - 不再各自刷白底 */
@@ -1272,7 +1272,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   width: 500px;
   margin: 0 auto;
   height: 50px;
-  border: 2px solid var(--n-primary-color, #1890ff);
+  border: 2px solid rgb(var(--primary-color));
   border-radius: 25px;
   transition:
     transform 0.2s,
@@ -1297,16 +1297,16 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   cursor: pointer;
   user-select: none;
   position: relative;
-  border-right: 1px solid #e8e8e8;
+  border-right: 1px solid var(--line-color);
 }
 
 .type-label {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .type-arrow {
-  color: #999;
+  color: var(--text-3);
   transition: transform 0.2s;
 }
 
@@ -1320,8 +1320,8 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   width: 140px !important;
   max-width: 140px !important;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e8e8e8;
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border: 1px solid var(--line-color);
+  border-radius: var(--app-radius);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   z-index: 1000;
   overflow: hidden;
@@ -1333,7 +1333,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 .type-option {
   padding: 8px 10px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   cursor: pointer;
   transition: background 0.15s;
   text-align: center;
@@ -1344,12 +1344,12 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .type-option.active {
-  color: #1890ff;
-  background: #e6f7ff;
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .search-box:focus-within {
-  border-color: var(--n-primary-color, #1890ff);
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 0 0 3px rgba(24, 144, 255, 0.2);
 }
 
@@ -1372,25 +1372,25 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   border: none;
   background: transparent;
   font-size: 15px;
-  color: var(--n-text-color, #333);
+  color: var(--text-1);
   outline: none;
 }
 
 .search-input::placeholder {
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
 }
 
 .search-clear {
   width: 24px;
   height: 24px;
   border: none;
-  background: var(--n-border-color, #d9d9d9);
+  background: var(--line-color);
   border-radius: 50%;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -1402,7 +1402,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .search-clear:hover {
-  background: var(--n-text-color-3, #999);
+  background: var(--text-3);
   color: #fff;
 }
 
@@ -1419,11 +1419,11 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  border: 1px solid var(--n-border-color, #d9d9d9);
+  border: 1px solid var(--line-color);
   background: transparent;
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
   font-size: 14px;
-  color: var(--n-text-color-2, #666);
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -1435,13 +1435,13 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .filter-tab:hover {
-  border-color: var(--n-primary-color, #1890ff);
-  color: var(--n-primary-color, #1890ff);
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .filter-tab.active {
-  background: var(--n-primary-color, #1890ff);
-  border-color: var(--n-primary-color, #1890ff);
+  background: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -1463,7 +1463,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   gap: 16px;
   padding: 12px 0;
   margin-bottom: 16px;
-  border-bottom: 1px solid var(--n-border-color, #f0f0f0);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .back-btn {
@@ -1471,11 +1471,11 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   align-items: center;
   gap: 4px;
   padding: 6px 12px;
-  border: 1px solid var(--n-border-color, #d9d9d9);
+  border: 1px solid var(--line-color);
   background: transparent;
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
   font-size: 13px;
-  color: var(--n-text-color-2, #666);
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -1487,26 +1487,26 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .back-btn:hover {
-  border-color: var(--n-primary-color, #1890ff);
-  color: var(--n-primary-color, #1890ff);
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .results-info {
   font-size: 14px;
-  color: var(--n-text-color-2, #666);
+  color: var(--text-2);
 }
 
 .results-info strong {
-  color: var(--n-primary-color, #1890ff);
+  color: rgb(var(--primary-color));
   font-weight: 600;
 }
 
 .results-time {
   font-size: 12px;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
   padding: 4px 10px;
-  background: var(--n-color-hover, #f5f5f5);
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  background: var(--hover-bg-color);
+  border-radius: var(--app-radius);
 }
 
 /* 结果列表 */
@@ -1528,11 +1528,11 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   align-items: center;
   gap: 8px;
   padding: 8px 24px;
-  border: 1px solid var(--n-border-color, #d9d9d9);
+  border: 1px solid var(--line-color);
   background: rgb(var(--container-bg-color));
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
   font-size: 14px;
-  color: var(--n-primary-color, #1890ff);
+  color: rgb(var(--primary-color));
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -1544,8 +1544,8 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .load-more-btn:hover:not(:disabled) {
-  border-color: var(--n-primary-color, #1890ff);
-  background: var(--n-primary-color-hover, #1890ff10);
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .load-more-btn:disabled {
@@ -1554,9 +1554,9 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .result-group {
-  background: var(--n-card-color, #fff);
-  border: 1px solid var(--n-border-color, #f0f0f0);
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  background: var(--surface-bg-color);
+  border: 1px solid var(--line-color);
+  border-radius: var(--app-radius);
   overflow: hidden;
 }
 
@@ -1565,11 +1565,11 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  background: var(--n-color-hover, #fafafa);
-  border-bottom: 1px solid var(--n-border-color, #f0f0f0);
+  background: var(--hover-bg-color);
+  border-bottom: 1px solid var(--line-color);
   font-size: 13px;
   font-weight: 600;
-  color: var(--n-text-color-2, #666);
+  color: var(--text-2);
 }
 
 .group-count {
@@ -1579,8 +1579,8 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   min-width: 20px;
   height: 18px;
   padding: 0 6px;
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   font-size: 11px;
   font-weight: 600;
   border-radius: 9px;
@@ -1592,7 +1592,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   padding: 14px 16px;
   cursor: pointer;
   transition: background 0.15s;
-  border-bottom: 1px solid var(--n-border-color, #f0f0f0);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .result-item:last-child {
@@ -1600,7 +1600,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .result-item:hover {
-  background: var(--n-primary-color-hover, rgba(24, 144, 255, 0.05));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .result-item-content {
@@ -1611,13 +1611,13 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 .result-item-title {
   font-size: 15px;
   font-weight: 500;
-  color: var(--n-text-color, #333);
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .result-item-desc {
   font-size: 13px;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1628,12 +1628,12 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   height: 32px;
   border: none;
   background: transparent;
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
   opacity: 0;
   transition:
     transform 0.15s,
@@ -1649,7 +1649,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .result-item-action:hover {
-  background: var(--n-primary-color, #1890ff);
+  background: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -1657,27 +1657,27 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 .empty-view {
   text-align: center;
   padding: 60px 20px;
-  background: var(--n-card-color, #fff);
-  border: 1px solid var(--n-border-color, #f0f0f0);
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  background: var(--surface-bg-color);
+  border: 1px solid var(--line-color);
+  border-radius: var(--app-radius);
 }
 
 .empty-icon {
   width: 80px;
   height: 80px;
   margin: 0 auto 20px;
-  background: var(--n-color-hover, #f5f5f5);
+  background: var(--hover-bg-color);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--n-text-color-3, #c0c0c0);
+  color: var(--text-3);
 }
 
 .empty-text {
   font-size: 16px;
   font-weight: 500;
-  color: var(--n-text-color-2, #666);
+  color: var(--text-2);
   margin-bottom: 16px;
 }
 
@@ -1687,16 +1687,16 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   justify-content: center;
   gap: 8px;
   font-size: 14px;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
 }
 
 .empty-suggestions button {
   padding: 6px 14px;
-  border: 1px solid var(--n-border-color, #d9d9d9);
+  border: 1px solid var(--line-color);
   background: transparent;
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
   font-size: 14px;
-  color: var(--n-primary-color, #1890ff);
+  color: rgb(var(--primary-color));
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -1708,8 +1708,8 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 }
 
 .empty-suggestions button:hover {
-  background: var(--n-primary-color, #1890ff);
-  border-color: var(--n-primary-color, #1890ff);
+  background: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color));
   color: #fff;
 }
 
@@ -1725,7 +1725,7 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: var(--n-text-color-3, #999);
+  color: var(--text-3);
 }
 
 /* 响应式 */

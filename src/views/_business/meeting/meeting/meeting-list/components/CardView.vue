@@ -155,7 +155,7 @@ function handleCardClick(meeting: MeetingDetail) {
   .card-title {
     font-size: 15px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1);
     margin-bottom: 12px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -171,13 +171,13 @@ function handleCardClick(meeting: MeetingDetail) {
       gap: 6px;
       margin-bottom: 6px;
       font-size: 13px;
-      color: #666;
+      color: var(--text-2);
 
       .meta-value {
-        color: #333;
+        color: var(--text-1);
 
         &.highlight {
-          color: #1890ff;
+          color: rgb(var(--primary-color));
         }
       }
     }
@@ -185,7 +185,7 @@ function handleCardClick(meeting: MeetingDetail) {
 
   .card-time {
     padding-top: 12px;
-    border-top: 1px dashed #e8e8e8;
+    border-top: 1px dashed var(--line-color);
 
     .time-item {
       display: flex;
@@ -194,11 +194,11 @@ function handleCardClick(meeting: MeetingDetail) {
       font-size: 12px;
 
       .time-label {
-        color: #999;
+        color: var(--text-3);
       }
 
       .time-value {
-        color: #666;
+        color: var(--text-2);
 
         &.warning {
           color: #ff685e;
@@ -210,9 +210,9 @@ function handleCardClick(meeting: MeetingDetail) {
   .card-room {
     margin-top: 12px;
     padding-top: 12px;
-    border-top: 1px dashed #e8e8e8;
+    border-top: 1px dashed var(--line-color);
     font-size: 13px;
-    color: #1890ff;
+    color: rgb(var(--primary-color));
     text-align: center;
   }
 }

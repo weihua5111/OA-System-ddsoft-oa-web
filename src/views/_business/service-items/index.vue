@@ -549,7 +549,7 @@ onUnmounted(() => {
     'Segoe UI',
     Roboto,
     sans-serif;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .service-items::-webkit-scrollbar {
   width: 6px;
@@ -584,12 +584,12 @@ onUnmounted(() => {
 .si-section-title {
   font-size: 22px;
   font-weight: 800;
-  color: #111827;
+  color: var(--text-1);
   margin: 0 0 6px;
 }
 .si-section-sub {
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin: 0;
 }
 .si-head-right {
@@ -604,8 +604,8 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #9ca3af;
-  background: #f3f4f6;
+  color: var(--text-3);
+  background: var(--fill-3);
   border-radius: 999px;
   padding: 5px 12px;
   flex-shrink: 0;
@@ -619,7 +619,7 @@ onUnmounted(() => {
   width: 220px;
   height: 34px;
   padding: 0 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   border-radius: 10px;
   background: rgb(var(--container-bg-color));
   transition:
@@ -631,11 +631,11 @@ onUnmounted(() => {
     box-shadow 0.2s;
 }
 .si-search:focus-within {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 .si-search-icon {
-  color: #9ca3af;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 .si-search-input {
@@ -645,7 +645,7 @@ onUnmounted(() => {
   outline: none;
   background: transparent;
   font-size: 13px;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* ============================================================
@@ -653,7 +653,7 @@ onUnmounted(() => {
  * ============================================================ */
 .si-block {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 16px;
   padding: 20px;
 }
@@ -679,18 +679,18 @@ onUnmounted(() => {
   gap: 6px;
   font-size: 16px;
   font-weight: 800;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0 0 4px;
 }
 .si-block-sub {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin: 0;
 }
 .si-block-tip {
   font-size: 12px;
-  color: #9ca3af;
-  background: #f3f4f6;
+  color: var(--text-3);
+  background: var(--fill-3);
   border-radius: 999px;
   padding: 4px 12px;
   flex-shrink: 0;
@@ -706,7 +706,7 @@ onUnmounted(() => {
 }
 .si-wall-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 14px;
   padding: 12px 14px;
   display: flex;
@@ -722,7 +722,7 @@ onUnmounted(() => {
     box-shadow 0.22s;
 }
 .si-wall-card:hover {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.14);
   transform: translateY(-4px);
 }
@@ -738,7 +738,7 @@ onUnmounted(() => {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: #f3f4f6;
+  background: var(--fill-3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -759,7 +759,7 @@ onUnmounted(() => {
   font-size: 11px;
   font-weight: 700;
   color: #ef4444;
-  background: #fef2f2;
+  background: var(--danger-soft);
   border-radius: 999px;
   padding: 3px 9px;
   flex-shrink: 0;
@@ -767,7 +767,7 @@ onUnmounted(() => {
 .si-wall-name {
   font-size: 14px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -775,7 +775,7 @@ onUnmounted(() => {
 }
 .si-wall-desc {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   line-height: 1.4;
   margin: 0;
   white-space: nowrap;
@@ -788,7 +788,7 @@ onUnmounted(() => {
   gap: 4px;
   padding: 6px 10px;
   border-radius: 10px;
-  background: #f9fafb;
+  background: var(--fill-2);
   margin-bottom: 8px;
 }
 .si-wall-meta span {
@@ -796,10 +796,10 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .si-wall-meta span svg {
-  color: #9ca3af;
+  color: var(--text-3);
 }
 .si-wall-foot {
   display: flex;
@@ -814,7 +814,7 @@ onUnmounted(() => {
 }
 .si-tag-online {
   color: #dc2626;
-  background: #fef2f2;
+  background: var(--danger-soft);
 }
 .si-tag-material {
   color: #d97706;
@@ -836,7 +836,7 @@ onUnmounted(() => {
   background: transparent;
   font-size: 13px;
   font-weight: 600;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   cursor: pointer;
   transition:
     transform 0.15s,
@@ -864,7 +864,7 @@ onUnmounted(() => {
   width: 240px;
   flex-shrink: 0;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 16px;
   padding: 12px;
   display: flex;
@@ -896,7 +896,7 @@ onUnmounted(() => {
   background: #f6f8fd;
 }
 .si-cat-item.active {
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
   box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18);
 }
 .si-cat-icon {
@@ -918,14 +918,14 @@ onUnmounted(() => {
 .si-cat-name {
   font-size: 14px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .si-cat-item.active .si-cat-name {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 .si-cat-desc {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -945,7 +945,7 @@ onUnmounted(() => {
  * ============================================================ */
 .si-list-table {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 14px;
   overflow: hidden;
 }
@@ -959,11 +959,11 @@ onUnmounted(() => {
 .si-list-head {
   height: 48px;
   padding: 0 18px;
-  background: #f8fafc;
-  border-bottom: 1px solid #eef0f4;
+  background: var(--fill-2);
+  border-bottom: 1px solid var(--line-color);
   font-size: 12px;
   font-weight: 700;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .si-list-row {
   padding: 16px 18px;
@@ -978,7 +978,7 @@ onUnmounted(() => {
 }
 .si-list-col-no {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 .si-row-no {
   font-family: monospace;
@@ -994,12 +994,12 @@ onUnmounted(() => {
 .si-row-name b {
   font-size: 14px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .si-row-name i {
   font-style: normal;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1007,7 +1007,7 @@ onUnmounted(() => {
 .si-row-time,
 .si-row-material {
   font-size: 13px;
-  color: #4b5563;
+  color: var(--text-2);
 }
 .si-type-badge {
   display: inline-flex;
@@ -1015,10 +1015,10 @@ onUnmounted(() => {
   font-weight: 600;
   border-radius: 6px;
   padding: 3px 9px;
-  background: #f3f4f6;
+  background: var(--fill-3);
 }
 .si-type-online {
-  background: #fef2f2;
+  background: var(--danger-soft);
 }
 .si-type-material {
   background: #fffbeb;
@@ -1058,7 +1058,7 @@ onUnmounted(() => {
 /* 空结果 */
 .si-empty {
   text-align: center;
-  color: #9ca3af;
+  color: var(--text-3);
   padding: 40px 0;
   font-size: 14px;
 }
@@ -1082,7 +1082,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 50%;
   background: rgb(var(--container-bg-color));
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
   cursor: pointer;
   display: flex;
@@ -1098,7 +1098,7 @@ onUnmounted(() => {
     box-shadow 0.2s;
 }
 .si-backtop:hover {
-  background: #2563eb;
+  background: rgb(var(--primary-color));
   color: #fff;
   transform: translateY(-2px);
 }

@@ -484,7 +484,7 @@ function getStatusType(status: string): 'success' | 'warning' | 'error' | 'defau
 }
 
 .text-gray-500 {
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .font-medium {
@@ -520,12 +520,12 @@ function getStatusType(status: string): 'success' | 'warning' | 'error' | 'defau
 
 .info-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .info-value {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -537,7 +537,7 @@ function getStatusType(status: string): 'success' | 'warning' | 'error' | 'defau
   padding: 32px;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  border: 2px dashed #e8e8e8;
+  border: 2px dashed var(--line-color);
 }
 
 .import-tip {
@@ -546,6 +546,6 @@ function getStatusType(status: string): 'success' | 'warning' | 'error' | 'defau
 
 .version-actions {
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

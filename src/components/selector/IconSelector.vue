@@ -610,7 +610,7 @@ export interface IconType {
 
 .header-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   font-weight: normal;
 }
 
@@ -666,12 +666,12 @@ export interface IconType {
 }
 
 .icon-grid-item:hover {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   transform: scale(1.05);
 }
 
 .icon-grid-item.selected {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border: 2px solid #18a058;
 }
 
@@ -736,7 +736,7 @@ export interface IconType {
 }
 
 .no-icon-text {
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
@@ -747,7 +747,7 @@ export interface IconType {
 
 .upload-hint {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 

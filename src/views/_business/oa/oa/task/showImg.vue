@@ -460,7 +460,7 @@ const formatPercent = (value: number) => {
 
 .thumbnail-item.active {
   opacity: 1;
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
 }
 
 .thumbnail-item img {

@@ -782,7 +782,7 @@ function stopAutoRefresh() {
 .section-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .system-cards {
@@ -860,7 +860,7 @@ function stopAutoRefresh() {
 
 .threshold-hint {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 </style>

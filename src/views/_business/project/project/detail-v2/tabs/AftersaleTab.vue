@@ -645,7 +645,7 @@ function handleAIWorkOrder() {
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .page-title {
@@ -654,7 +654,7 @@ function handleAIWorkOrder() {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .ai-tag {
@@ -689,7 +689,7 @@ function handleAIWorkOrder() {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 环形饼图 */
@@ -717,14 +717,14 @@ function handleAIWorkOrder() {
 
 .donut-center-label {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-bottom: 2px;
 }
 
 .donut-center-value {
   font-size: 18px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .chart-legend {
@@ -750,11 +750,11 @@ function handleAIWorkOrder() {
 
 .legend-name {
   flex: 1;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .legend-value {
-  color: #1f2937;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -783,7 +783,7 @@ function handleAIWorkOrder() {
 .handler-chart-value {
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .handler-table-wrap {

@@ -23,6 +23,7 @@ server {
     # 保留原始路径与查询串，只把 scheme 换成 https。
     # 20261112-chenweihua：跳转主机改用 OA_REDIRECT_HOST（审计 L10）——原 $host 取自
     # 请求 Host 头，可被 Host 头注入导向任意域（开放重定向/缓存投毒）。
-    # 部署时设 OA_REDIRECT_HOST=你的域名；未设时 entrypoint 回退 $host 保持旧行为。
+    # 部署时设 OA_REDIRECT_HOST=你的域名；未设时 entrypoint 回退 $host 并打告警
+    # （20261114 审计 H8：OA_REQUIRE_HTTPS=Y 时未设置会直接拒绝启动）。
     return 301 https://${OA_REDIRECT_HOST}$request_uri;
 }

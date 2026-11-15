@@ -164,7 +164,7 @@ function getComponentsByCategory(category: ComponentCategory): ComponentItem[] {
       margin-bottom: 12px;
       font-size: 14px;
       font-weight: 600;
-      color: #333;
+      color: var(--text-1);
     }
   }
 
@@ -216,7 +216,7 @@ function getComponentsByCategory(category: ComponentCategory): ComponentItem[] {
 
     .component-name {
       font-size: 12px;
-      color: #333;
+      color: var(--text-1);
       text-align: center;
     }
   }
@@ -230,7 +230,7 @@ function getComponentsByCategory(category: ComponentCategory): ComponentItem[] {
 
     ul {
       padding-left: 20px;
-      color: #666;
+      color: var(--text-2);
       font-size: 13px;
 
       li {

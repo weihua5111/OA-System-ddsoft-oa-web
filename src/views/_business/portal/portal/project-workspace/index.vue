@@ -431,7 +431,7 @@ function getIcon(icon: string) {
 .stat-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .stat-icon-wrap {
@@ -453,7 +453,7 @@ function getIcon(icon: string) {
 .stat-number {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .stat-footer {
@@ -463,7 +463,7 @@ function getIcon(icon: string) {
 }
 
 .stat-sub {
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -494,7 +494,7 @@ function getIcon(icon: string) {
   font-size: 14px;
   font-weight: 600;
   margin-bottom: 16px;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .chart-content {
@@ -513,12 +513,12 @@ function getIcon(icon: string) {
 .chart-value {
   font-size: 24px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .chart-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .chart-legend {
@@ -532,7 +532,7 @@ function getIcon(icon: string) {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .dot {
@@ -573,7 +573,7 @@ function getIcon(icon: string) {
 
 .bar-label {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .quick-grid {
@@ -584,7 +584,7 @@ function getIcon(icon: string) {
 
 .quick-item {
   background: #f7f9fc;
-  border: 1px dashed #e4e7ed;
+  border: 1px dashed var(--line-color);
   border-radius: 6px;
   padding: 16px;
   cursor: pointer;
@@ -605,11 +605,11 @@ function getIcon(icon: string) {
 .quick-name {
   font-weight: 600;
   margin-bottom: 4px;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .quick-desc {
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -624,7 +624,7 @@ function getIcon(icon: string) {
   align-items: center;
   gap: 8px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .notice-item:last-child {
@@ -635,7 +635,7 @@ function getIcon(icon: string) {
 .notice-text {
   flex: 1;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -643,7 +643,7 @@ function getIcon(icon: string) {
 
 .notice-time {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
@@ -672,13 +672,13 @@ function getIcon(icon: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #e4e7ed;
+  border: 2px solid var(--line-color);
 }
 
 .radar-value {
   font-size: 24px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .radar-labels {
@@ -689,6 +689,6 @@ function getIcon(icon: string) {
   display: flex;
   gap: 24px;
   font-size: 11px;
-  color: #606266;
+  color: var(--text-2);
 }
 </style>

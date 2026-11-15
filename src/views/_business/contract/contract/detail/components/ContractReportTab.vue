@@ -616,7 +616,7 @@ function handleExportSelect(key: string): void {
 
 .filter-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   white-space: nowrap;
 }
 
@@ -636,12 +636,12 @@ function handleExportSelect(key: string): void {
 .stat-value {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-suffix {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-left: 4px;
 }
 
@@ -661,7 +661,7 @@ function handleExportSelect(key: string): void {
 }
 
 .trend-label {
-  color: #999;
+  color: var(--text-3);
   margin-left: 8px;
 }
 
@@ -685,7 +685,7 @@ function handleExportSelect(key: string): void {
 
 .chart-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .chart-content {
@@ -753,7 +753,7 @@ function handleExportSelect(key: string): void {
 .pie-total {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .pie-legend {
@@ -776,13 +776,13 @@ function handleExportSelect(key: string): void {
 
 .legend-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   min-width: 60px;
 }
 
 .legend-value {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -802,7 +802,7 @@ function handleExportSelect(key: string): void {
 
 .bar-label {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -821,7 +821,7 @@ function handleExportSelect(key: string): void {
 .bar-track {
   flex: 1;
   height: 12px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -846,7 +846,7 @@ function handleExportSelect(key: string): void {
 
 .bar-value {
   font-size: 11px;
-  color: #666;
+  color: var(--text-2);
   min-width: 80px;
   text-align: right;
 }
@@ -895,13 +895,13 @@ function handleExportSelect(key: string): void {
 
 .warning-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
 .warning-date {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .warning-action {

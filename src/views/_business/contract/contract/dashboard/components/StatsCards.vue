@@ -172,7 +172,7 @@ function handleCardClick(type: string) {
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 

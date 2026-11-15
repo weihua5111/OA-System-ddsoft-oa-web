@@ -397,7 +397,7 @@ const openApp = (app: any) => {
 
 .user-company {
   font-size: 14px;
-  color: #85888f;
+  color: var(--text-3);
   margin: 0 0 12px 0;
 }
 
@@ -409,7 +409,7 @@ const openApp = (app: any) => {
 
 .balance-label {
   font-size: 14px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .balance-value {
@@ -466,7 +466,7 @@ const openApp = (app: any) => {
 
 .stat-label {
   font-size: 14px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .quick-actions {
@@ -500,7 +500,7 @@ const openApp = (app: any) => {
 .section-header h3 {
   font-size: 18px;
   font-weight: 600;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   margin: 0;
 }
 
@@ -543,13 +543,13 @@ const openApp = (app: any) => {
 
 .app-type {
   font-size: 12px;
-  color: #85888f;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
 .app-card-footer {
   font-size: 12px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .app-list {
@@ -604,7 +604,7 @@ const openApp = (app: any) => {
 }
 
 .last-used {
-  color: #85888f;
+  color: var(--text-3);
   font-size: 12px;
 }
 </style>

@@ -259,7 +259,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .toolbar-actions {
@@ -301,7 +301,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
 .column-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .column-body {
@@ -347,7 +347,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
 
 .card-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
   margin-bottom: 8px;
   line-height: 1.4;
@@ -371,7 +371,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .card-subtasks {
@@ -380,12 +380,12 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
   align-items: center;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px dashed #eee;
+  border-top: 1px dashed var(--line-color);
 }
 
 .subtask-progress {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .add-task-btn {
@@ -395,9 +395,9 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
   gap: 4px;
   padding: 12px;
   background: transparent;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   cursor: pointer;
   transition:
@@ -411,7 +411,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
 
 .add-task-btn:hover {
   background: rgb(var(--container-bg-color));
-  color: #0088fe;
-  border-color: #0088fe;
+  color: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color));
 }
 </style>

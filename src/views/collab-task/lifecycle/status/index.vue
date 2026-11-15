@@ -28,9 +28,12 @@ import {
   updateTaskStatus
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
+import { useAuth } from '@/hooks/business/auth';
 import type { Task } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
+import { TASK_PERMS } from '@/views/collab-task/perms';
 
 defineOptions({ name: 'CollabTaskLifecycleStatus' });
 
@@ -50,8 +53,15 @@ async function load() {
 onMounted(load);
 watch(() => store.version, load);
 
+const { can } = usePerms();
+const { hasAuth } = useAuth();
+
 /** 需要原因的操作（结束/作废/改状态） */
 function act(row: Task, status: Task['status']) {
+  if (!can('task:update')) {
+    message.warning('无任务编辑权限');
+    return;
+  }
   current.value = row;
   nextStatus.value = status;
   reason.value = '';
@@ -73,6 +83,10 @@ async function confirmStatus() {
 }
 
 async function del(row: Task) {
+  if (!can('task:delete')) {
+    message.warning('无任务删除权限');
+    return;
+  }
   await deleteTask(row.id);
   message.success('已删除，可到回收站恢复');
   store.bump();
@@ -80,6 +94,10 @@ async function del(row: Task) {
 }
 
 async function restore(id: string) {
+  if (!hasAuth(TASK_PERMS.recycle.code)) {
+    message.warning('无回收站恢复权限');
+    return;
+  }
   await restoreTask(id);
   message.success('已恢复');
   store.bump();
@@ -87,6 +105,10 @@ async function restore(id: string) {
 }
 
 async function purge(id: string) {
+  if (!hasAuth(TASK_PERMS.recycleRemove.code)) {
+    message.warning('无彻底删除权限');
+    return;
+  }
   await purgeTask(id);
   message.success('已彻底删除');
   store.bump();
@@ -165,14 +187,25 @@ const columns = computed(() => [
     <div
       v-for="r in recycle"
       :key="r.id"
-      style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0"
+      style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)"
     >
       <NText depth="3" style="font-size: 13px">{{ r.code }}</NText>
       <NText depth="2" ellipsis style="max-width: 300px">{{ r.title }}</NText>
       <NTag size="small" :bordered="false" type="error">{{ TASK_STATUS_LABEL[r.status] }}</NTag>
       <span style="margin-left: auto">
-        <NButton size="tiny" type="primary" text @click="restore(r.id)">恢复</NButton>
-        <NButton size="tiny" type="error" text style="margin-left: 8px" @click="purge(r.id)">彻底删除</NButton>
+        <NButton v-if="hasAuth(TASK_PERMS.recycle.code)" size="tiny" type="primary" text @click="restore(r.id)">
+          恢复
+        </NButton>
+        <NButton
+          v-if="hasAuth(TASK_PERMS.recycleRemove.code)"
+          size="tiny"
+          type="error"
+          text
+          style="margin-left: 8px"
+          @click="purge(r.id)"
+        >
+          彻底删除
+        </NButton>
       </span>
     </div>
   </NCard>

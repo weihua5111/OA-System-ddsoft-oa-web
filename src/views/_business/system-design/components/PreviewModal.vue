@@ -248,12 +248,12 @@ function printPreview() {
       align-items: center;
 
       .label {
-        color: #666;
+        color: var(--text-2);
         white-space: nowrap;
       }
 
       .value {
-        color: #333;
+        color: var(--text-1);
         font-weight: 500;
       }
     }
@@ -274,7 +274,7 @@ function printPreview() {
       gap: 12px;
       padding: 12px 16px;
       background: rgb(var(--container-bg-color));
-      border: 1px solid #e8e8e8;
+      border: 1px solid var(--line-color);
       border-radius: 4px;
       cursor: pointer;
       transition:
@@ -301,9 +301,9 @@ function printPreview() {
     .layout-type {
       margin-bottom: 16px;
       padding: 8px 12px;
-      background: #e6f7ff;
+      background: rgb(var(--primary-color) / 0.06);
       border-radius: 4px;
-      color: #1890ff;
+      color: rgb(var(--primary-color));
     }
 
     .layout-structure {
@@ -323,7 +323,7 @@ function printPreview() {
         border-radius: 4px;
         text-align: center;
         font-size: 12px;
-        color: #666;
+        color: var(--text-2);
       }
 
       .structure-main {
@@ -340,18 +340,18 @@ function printPreview() {
           border-radius: 4px;
           text-align: center;
           font-size: 12px;
-          color: #666;
+          color: var(--text-2);
         }
 
         .structure-content {
           flex: 1;
           padding: 20px 8px;
           background: rgb(var(--container-bg-color));
-          border: 2px dashed #d9d9d9;
+          border: 2px dashed var(--line-color);
           border-radius: 4px;
           text-align: center;
           font-size: 12px;
-          color: #999;
+          color: var(--text-3);
         }
       }
     }
@@ -372,7 +372,7 @@ function printPreview() {
       gap: 8px;
       padding: 12px 16px;
       background: rgb(var(--container-bg-color));
-      border: 1px solid #e8e8e8;
+      border: 1px solid var(--line-color);
       border-radius: 4px;
 
       i {
@@ -400,7 +400,7 @@ function printPreview() {
     align-items: center;
     justify-content: center;
     padding: 40px;
-    color: #999;
+    color: var(--text-3);
     font-size: 14px;
 
     p {

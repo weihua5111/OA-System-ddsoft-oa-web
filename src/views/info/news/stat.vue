@@ -327,12 +327,12 @@ const pieSegments = computed(() => {
 .chart-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .chart-date {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .grid-2col {
@@ -353,7 +353,7 @@ const pieSegments = computed(() => {
   flex-direction: column;
   justify-content: space-between;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   padding-right: 8px;
   text-align: right;
   width: 30px;
@@ -364,8 +364,8 @@ const pieSegments = computed(() => {
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  border-bottom: 1px solid #eee;
-  border-left: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
+  border-left: 1px solid var(--line-color);
   position: relative;
 }
 
@@ -387,7 +387,7 @@ const pieSegments = computed(() => {
 
 .bar-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 8px;
   white-space: nowrap;
 }
@@ -406,7 +406,7 @@ const pieSegments = computed(() => {
 .pie-label {
   position: absolute;
   font-size: 11px;
-  color: #333;
+  color: var(--text-1);
   transform: translate(-50%, -50%);
   text-align: center;
   line-height: 1.4;
@@ -437,7 +437,7 @@ const pieSegments = computed(() => {
 .hbar-name {
   width: 80px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   text-align: right;
   flex-shrink: 0;
   overflow: hidden;
@@ -463,6 +463,6 @@ const pieSegments = computed(() => {
   margin-left: 92px;
   margin-top: 4px;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

@@ -2416,7 +2416,7 @@ defineExpose({ show, setAddedUsers });
    不再用 NAlert 默认的浅蓝底；只作用于带 .compact-alert 的这三处，
    不影响"流程即将结束""没有可选步骤"等错误/警告提示。 */
 .step-selector-modal .n-alert.compact-alert {
-  background-color: #ffffff !important;
+  background-color: var(--surface-bg-color) !important;
 }
 
 /* 20260803-新增：把"暂无默认XX" alert 压到只剩文字高度。

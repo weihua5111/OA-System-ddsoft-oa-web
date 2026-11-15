@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 20261115-chenweihua：变更台账（FR-CORE-28）。全模块 logChange 留痕的只读投影：
+// 20261115-chenweihua：变更台账（FR-CORE-08）。全模块 logChange 留痕的只读投影：
 // 员工/字段关键字/时间范围筛选 + exportRows 导出；最新在前便于追溯。
 // 页面级守卫 hrCan(CHANGELOG_VIEW)（blacklist.vue 先例），无权限渲染空态；
 // P0 无台账专属导出码，可见即可导出（与黑名单「可见即可维护」同口径）。

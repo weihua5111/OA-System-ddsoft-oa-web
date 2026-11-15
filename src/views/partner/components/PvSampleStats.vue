@@ -1,0 +1,157 @@
+<script setup lang="ts">
+// 20261115-chenweihua：样品合格率统计面板（X1：合格率关联伙伴档案与准入终审）。
+// 依赖：demo/sample（partnerSampleStats / samplePartnerRank 口径单一来源）；被依赖：samples.vue。
+// 约束：比率数据层返回 0–1，本面板负责 ×100 展示；无已出结论记录显示 — 而非 0%。
+import { computed, h } from 'vue';
+import { type DataTableColumns, NProgress, NTag } from 'naive-ui';
+import {
+  type PartnerSampleStats,
+  SAMPLE_RATE_GOOD,
+  SAMPLE_RATE_WARN,
+  partnerName,
+  samplePartnerRank,
+  sampleStatusLabel,
+  sampleStatusTagType
+} from '../demo/sample';
+
+defineOptions({ name: 'PvSampleStats' });
+
+interface RankRow {
+  partnerId: string;
+  stats: PartnerSampleStats;
+}
+const rows = computed<RankRow[]>(() => samplePartnerRank());
+
+function rateText(rate: number | null): string {
+  return rate === null ? '—' : `${Math.round(rate * 100)}%`;
+}
+function rateStatus(rate: number | null): 'default' | 'success' | 'warning' | 'error' {
+  if (rate === null) return 'default';
+  if (rate >= SAMPLE_RATE_GOOD) return 'success';
+  if (rate >= SAMPLE_RATE_WARN) return 'warning';
+  return 'error';
+}
+
+const columns: DataTableColumns<RankRow> = [
+  {
+    title: '伙伴',
+    key: 'partnerId',
+    minWidth: 150,
+    render: r => h('div', [h('div', partnerName(r.partnerId)), h('div', { class: 't-sub' }, r.partnerId)])
+  },
+  { title: '送检总数', key: 'total', width: 90, render: r => r.stats.total },
+  { title: '已出结论', key: 'concluded', width: 90, render: r => r.stats.concluded },
+  {
+    title: '合格 / 不合格',
+    key: 'pf',
+    width: 120,
+    render: r => h('span', { class: 'num' }, `${r.stats.passed} / ${r.stats.failed}`)
+  },
+  {
+    title: '合格率',
+    key: 'passRate',
+    width: 180,
+    render: r =>
+      h('div', { class: 'rate-cell' }, [
+        h(NProgress, {
+          type: 'line',
+          percentage: r.stats.passRate === null ? 0 : Math.round(r.stats.passRate * 100),
+          status: rateStatus(r.stats.passRate),
+          height: 8,
+          class: 'rate-bar'
+        }),
+        h('span', { class: 'num rate-text' }, rateText(r.stats.passRate))
+      ])
+  },
+  {
+    title: '平均评分',
+    key: 'avgScore',
+    width: 90,
+    render: r => (r.stats.avgScore === null ? '—' : r.stats.avgScore.toFixed(1))
+  },
+  {
+    title: '最新一轮',
+    key: 'latest',
+    minWidth: 170,
+    render: r => {
+      const s = r.stats.latest;
+      if (!s) return '—';
+      return h('div', [
+        h(
+          NTag,
+          { size: 'small', type: sampleStatusTagType[s.status], bordered: false },
+          () => `${sampleStatusLabel[s.status]} · 第${s.round}轮`
+        ),
+        h('div', { class: 't-sub' }, `${s.name} · ${s.submittedAt}`)
+      ]);
+    }
+  }
+];
+</script>
+
+<template>
+  <section class="panel">
+    <div class="p-head">
+      <div>
+        <h3 class="p-title">伙伴样品合格率</h3>
+        <p class="p-desc">
+          合格率 = 合格 / (合格 +
+          不合格)，只统计已出结论记录；按合格率升序排列（风险在前）。准入终审与绩效取数引用同一口径。
+        </p>
+      </div>
+    </div>
+    <NDataTable
+      :columns="columns"
+      :data="rows"
+      :row-key="(r: RankRow) => r.partnerId"
+      :pagination="{ pageSize: 10 }"
+      :scroll-x="900"
+      size="small"
+    />
+  </section>
+</template>
+
+<style scoped>
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+}
+.p-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.p-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.p-desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.rate-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rate-bar {
+  flex: 1;
+}
+.rate-text {
+  width: 40px;
+  text-align: right;
+}
+.t-sub {
+  font-size: 12px;
+  color: var(--pv-faint);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+</style>

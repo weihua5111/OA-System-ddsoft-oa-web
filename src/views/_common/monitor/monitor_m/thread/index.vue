@@ -469,7 +469,7 @@ function getStateTagType(state: string): 'success' | 'warning' | 'error' | 'info
 }
 
 .text-gray-500 {
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .font-medium {
@@ -521,13 +521,13 @@ function getStateTagType(state: string): 'success' | 'warning' | 'error' | 'info
 
 .state-count {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .state-bar {
   flex: 1;
   height: 20px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 4px;
   overflow: hidden;
 }

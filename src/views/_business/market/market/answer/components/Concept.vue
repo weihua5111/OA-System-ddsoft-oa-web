@@ -61,7 +61,7 @@ function handleClick(item: Concept) {
   margin-right: 50px;
 }
 .text-active {
-  color: #333333;
+  color: var(--text-1);
   font-size: 16px;
   font-weight: 400;
 }

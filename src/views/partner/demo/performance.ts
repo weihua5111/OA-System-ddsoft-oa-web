@@ -6,6 +6,7 @@ import { reactive } from 'vue';
 import { gdb } from './governance';
 import type { Quadrant } from './governance';
 import { db, pushToast } from './store';
+import { blockSpecializedWrite } from './source';
 
 // ============================================================
 // 类型
@@ -538,7 +539,7 @@ function buildLogs(r: RawCard): ScorecardLog[] {
       at: dateOffset(r.reviewedAt ?? r.scoredAt),
       actor: r.reviewer,
       action: '复核通过',
-      opinion: r.reviewOpinion,
+      opinion: r.reviewOpinion ?? '',
       stage: 'review'
     });
   }
@@ -547,7 +548,7 @@ function buildLogs(r: RawCard): ScorecardLog[] {
       at: dateOffset(r.publishedAt ?? r.scoredAt),
       actor: r.publisher,
       action: '发布记分卡',
-      opinion: r.publishOpinion,
+      opinion: r.publishOpinion ?? '',
       stage: 'publish'
     });
   }
@@ -763,6 +764,8 @@ function addLog(
  * 返回 true 表示成功，调用方据此决定是否关闭弹窗（失败不关弹窗）。
  */
 export async function createScorecard(input: { partnerId: string; period: string }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   if (!input.partnerId) {
     pushToast('warning', '请选择评估伙伴');
     return false;
@@ -811,6 +814,8 @@ export async function submitScoring(
     opinion: string;
   }
 ): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const card = pdb.cards.find(c => c.id === id);
   if (!card) return false;
   if (card.status !== 'scoring') {
@@ -846,6 +851,8 @@ export async function submitReview(
   id: string,
   input: { reviewer: string; opinion: string; approved: boolean }
 ): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const card = pdb.cards.find(c => c.id === id);
   if (!card) return false;
   if (card.status !== 'reviewing') {
@@ -883,6 +890,8 @@ export async function submitReview(
 
 /** 发布记分卡：必须先完成复核 */
 export async function publishScorecard(id: string, input: { publisher: string; opinion: string }): Promise<boolean> {
+  // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
+  if (blockSpecializedWrite()) return false;
   const card = pdb.cards.find(c => c.id === id);
   if (!card) return false;
   if (card.status !== 'reviewing') {

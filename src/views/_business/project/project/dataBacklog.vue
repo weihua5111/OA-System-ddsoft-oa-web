@@ -106,13 +106,13 @@ onMounted(() => {
 .stat-value {
   font-size: 32px;
   font-weight: 600;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   margin-bottom: 8px;
 }
 
 .stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .completion-section {
@@ -126,7 +126,7 @@ onMounted(() => {
   justify-content: space-between;
   margin-bottom: 12px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .completion-value {

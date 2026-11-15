@@ -5,7 +5,7 @@
  * 被依赖：ImPage.vue（模块每个页面顶部）
  * 约束：主题切换与用户信息由宿主布局提供，本工具条不自建外壳。
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { SelectOption } from 'naive-ui';
 import ImDsDrawer from '@/views/indicator/components/ImDsDrawer.vue';
@@ -47,13 +47,23 @@ const dsType = computed<'default' | 'success' | 'warning'>(() => {
   return store.fallback ? 'warning' : 'success';
 });
 
-onMounted(async () => {
+/**
+ * 搜索候选：按需加载。
+ * 工具条在每个页面都渲染，若在 onMounted 拉全量指标表，等于每次切页都把整库拖回来。
+ * 改成「用户聚焦搜索框时才拉一次」，并限制条数。
+ */
+async function loadCandidates() {
+  if (candidates.value.length) return;
   if (!store.orgs.length) await store.loadOrgs();
-  const page = await DS.get('indicators', {});
+  const page = await DS.get('indicators', { page: 1, pageSize: 200 });
   candidates.value = page.list
     .filter(i => i.status === '启用')
     .map(i => ({ id: i.id, name: i.name, code: i.code, dept: i.dept }));
-});
+}
+
+function onSearchFocus() {
+  loadCandidates().catch(() => undefined);
+}
 
 function onUnitChange(value: string) {
   store.setUnit(value);
@@ -100,6 +110,7 @@ function refresh() {
       placeholder="搜索指标名称 / 编码"
       clearable
       @update:value="setSearch"
+      @focus="onSearchFocus"
       @select="onSearchSelect"
       @keydown.enter="onSearchEnter"
     />

@@ -88,6 +88,12 @@ export function maskBankCard(v: string): string {
   if (!v) return '';
   return '*'.repeat(Math.max(0, v.length - 4)) + v.slice(-4);
 }
+// 20261115-chenweihua：R49——金额掩码用固定串「****」而非按位打星：保留位数/量级仍可被
+// 无 SALARY_VIEW 者推断薪资区间。写入侧留痕与展示侧共用此口径，空值保持空串不伪装成有值。
+export function maskSalary(v: number | string): string {
+  const s = String(v ?? '');
+  return s === '' ? '' : '****';
+}
 
 // 20261115-chenweihua：黑名单命中按手机号精确比对（TC-CORE-30）。泛型约束 { phone } 而非裸结构类型：
 // 调用方传 HrBlacklist[] 须原样拿回 HrBlacklist（消费 name/reason 做命中提示），擦成 { phone } 会丢字段。

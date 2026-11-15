@@ -248,7 +248,7 @@ const handleAccept = () => {
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 16px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.3s,
     opacity 0.3s,
@@ -296,17 +296,17 @@ const handleAccept = () => {
 .author-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .author-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .answer-content {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.8;
   margin-bottom: 16px;
 }
@@ -332,7 +332,7 @@ const handleAccept = () => {
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .action-left,
@@ -347,7 +347,7 @@ const handleAccept = () => {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.3s,

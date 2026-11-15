@@ -227,6 +227,6 @@ watch(
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
 }
 </style>

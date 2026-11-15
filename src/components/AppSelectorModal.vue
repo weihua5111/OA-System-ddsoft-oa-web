@@ -306,7 +306,7 @@ function handleCancel() {
 <style scoped>
 .label {
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
   margin-right: 6px;
 }
 
@@ -323,7 +323,7 @@ function handleCancel() {
   align-items: center;
   justify-content: center;
   padding: 16px 8px 12px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
@@ -342,7 +342,7 @@ function handleCancel() {
 }
 .app-card.active {
   border-color: #2080f0;
-  background: #e6f0ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .app-icon {
@@ -364,7 +364,7 @@ function handleCancel() {
 
 .app-name {
   font-size: 13px;
-  color: #303133;
+  color: var(--text-1);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -398,7 +398,7 @@ function handleCancel() {
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color);
   border-radius: 6px;
   cursor: pointer;
   background: rgb(var(--container-bg-color));
@@ -414,7 +414,7 @@ function handleCancel() {
   border-color: #2080f0;
 }
 .app-list-item.active {
-  background: #e6f0ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-color: #2080f0;
 }
 
@@ -430,7 +430,7 @@ function handleCancel() {
 }
 .app-meta {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
   margin-top: 2px;
 }
 .app-check-text {
@@ -445,7 +445,7 @@ function handleCancel() {
   align-items: center;
   padding: 4px 14px;
   height: 30px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color);
   border-radius: 15px;
   cursor: pointer;
   font-size: 13px;

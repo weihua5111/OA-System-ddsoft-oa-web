@@ -576,7 +576,7 @@ defineExpose({
 
 .file-content .icon-carbon {
   font-size: 20px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .user-preview {
@@ -594,7 +594,7 @@ defineExpose({
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-radius: 20px;
   font-size: 13px;
 }
@@ -648,13 +648,13 @@ defineExpose({
 
 .btn-default {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   color: var(--text-2);
 }
 
 .btn-default:hover {
-  border-color: #1890ff;
-  color: #1890ff;
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .btn-default:disabled {
@@ -663,14 +663,14 @@ defineExpose({
 }
 
 .btn-primary {
-  background: #1890ff;
-  border: 1px solid #1890ff;
+  background: rgb(var(--primary-color));
+  border: 1px solid rgb(var(--primary-color));
   color: #fff;
 }
 
 .btn-primary:hover {
-  background: #40a9ff;
-  border-color: #40a9ff;
+  background: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color));
 }
 
 .btn-primary:disabled {

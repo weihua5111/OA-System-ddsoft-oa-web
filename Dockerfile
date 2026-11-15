@@ -64,10 +64,20 @@ FROM nginx:1.30.6 AS runtime
 #
 # OA_TLS_* 是 TLS 证书的期望位置：入口脚本按这两个文件**是否存在且非空**
 # 自动决定用 HTTPS 还是 HTTP，有证书就上 443，没证书就用 80。
+#
+# 20261114（审计 H8）：
+#   OA_REQUIRE_HTTPS=Y  → 无证书时拒绝启动（生产建议开启，避免明文回落）；
+#   OA_REDIRECT_HOST    → 填正式域名；OA_REQUIRE_HTTPS=Y 时必填（否则拒绝启动），
+#                          防止 301 跳转沿用客户端 Host 头造成开放重定向。
+# nginx 官方镜像的 master 进程需要 root 绑定 80/443，**worker 已由镜像自带的
+# `user nginx;` 以非特权用户运行**。要进一步降权请在编排层加
+# `--cap-drop=ALL --cap-add=NET_BIND_SERVICE --read-only` 并挂载 tmpfs 到
+# /var/cache/nginx /var/run；直接加 USER 会让容器无法绑定特权端口。
 ENV OA_BACKEND_HOST=host.docker.internal \
     OA_BACKEND_PORT=8083 \
     OA_ONLYOFFICE_HOST=host.docker.internal \
     OA_ONLYOFFICE_PORT=8078 \
+    OA_REQUIRE_HTTPS=N \
     OA_TLS_CERT_FILE=/etc/nginx/certs/fullchain.pem \
     OA_TLS_KEY_FILE=/etc/nginx/certs/privkey.pem
 

@@ -212,13 +212,13 @@ function handleClose() {
 
 .custom-data-label {
   min-width: 100px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
 .custom-data-value {
   flex: 1;
-  color: #333;
+  color: var(--text-1);
 }
 
 .carousel-item {

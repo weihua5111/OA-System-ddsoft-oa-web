@@ -257,16 +257,16 @@ function formatDate(value?: string) {
   margin-bottom: 8px;
   cursor: pointer;
   transition: all 0.2s;
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 
 .form-item:hover {
-  border-color: #0088fe;
+  border-color: rgb(var(--primary-color));
   background: #f5faff;
 }
 
 .form-item-active {
-  border-color: #0088fe;
+  border-color: rgb(var(--primary-color));
   background: #eef7ff;
 }
 
@@ -276,7 +276,7 @@ function formatDate(value?: string) {
   gap: 8px;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .form-item-meta {
@@ -284,20 +284,20 @@ function formatDate(value?: string) {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .radio-dot {
   display: inline-block;
   width: 16px;
   height: 16px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   border-radius: 50%;
   position: relative;
 }
 
 .radio-dot-checked {
-  border-color: #0088fe;
+  border-color: rgb(var(--primary-color));
 }
 
 .radio-dot-checked::after {
@@ -308,7 +308,7 @@ function formatDate(value?: string) {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #0088fe;
+  background: rgb(var(--primary-color));
 }
 
 .form-selector-footer {

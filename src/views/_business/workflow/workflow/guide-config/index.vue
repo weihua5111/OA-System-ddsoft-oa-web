@@ -995,12 +995,12 @@ watch(
 /* 图标按钮（与j前端 .circle 一致） */
 .circle {
   cursor: pointer;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   margin-right: 5px;
 }
 
 .circle:hover {
-  color: #40a9ff;
+  color: rgb(var(--primary-color));
 }
 
 /* 综合设置布局 */
@@ -1016,7 +1016,7 @@ watch(
 /* 标签文本 */
 .label-text {
   margin-left: 10px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 头部项 - 一行一个 */
@@ -1047,7 +1047,7 @@ watch(
 
 .head-item .field-label {
   min-width: 80px;
-  color: #666;
+  color: var(--text-2);
   flex-shrink: 0;
 }
 

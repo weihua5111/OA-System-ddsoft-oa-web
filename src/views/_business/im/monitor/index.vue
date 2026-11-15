@@ -218,7 +218,7 @@ function addLog(type: 'info' | 'error' | 'success', content: string) {
 .empty-logs {
   text-align: center;
   padding: 32px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .empty-logs i {
@@ -250,7 +250,7 @@ function addLog(type: 'info' | 'error' | 'success', content: string) {
 }
 
 .log-time {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   flex-shrink: 0;
 }

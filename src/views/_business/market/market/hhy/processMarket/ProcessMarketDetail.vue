@@ -173,7 +173,7 @@ onMounted(() => {
 .process-name {
   margin: 0 0 12px;
   font-size: 24px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .process-tags {
@@ -185,7 +185,7 @@ onMounted(() => {
 .process-stats {
   display: flex;
   gap: 24px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .stat-item {
@@ -213,14 +213,14 @@ onMounted(() => {
 
 .flowchart-placeholder {
   height: 400px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .hint {
@@ -253,7 +253,7 @@ onMounted(() => {
 
 .node-desc {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 

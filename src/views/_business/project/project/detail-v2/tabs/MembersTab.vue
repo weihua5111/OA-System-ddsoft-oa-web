@@ -462,11 +462,11 @@ function handleRemove(row: any) {
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .title-icon {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .count-tag {
@@ -486,12 +486,12 @@ function handleRemove(row: any) {
 .name-text {
   font-size: 13px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .index-num {
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 .workload-cell {
@@ -519,22 +519,22 @@ function handleRemove(row: any) {
 .role-desc {
   margin: 0 0 12px 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .role-desc strong {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 :deep(.n-data-table .n-data-table-th) {
   font-size: 13px;
   font-weight: 600;
-  color: #6b7280;
-  background: #f9fafb;
+  color: var(--text-2);
+  background: var(--fill-2);
 }
 
 :deep(.n-data-table .n-data-table-td) {
   font-size: 13px;
-  color: #374151;
+  color: var(--text-2);
 }
 </style>

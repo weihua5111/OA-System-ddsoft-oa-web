@@ -372,7 +372,7 @@ onMounted(() => {
 }
 
 :deep(.n-carousel .n-carousel-arrow:hover) {
-  background: #3186fb;
+  background: rgb(var(--primary-color));
   color: #fff;
   opacity: 1;
 }
@@ -418,11 +418,11 @@ onMounted(() => {
 }
 
 .default-icon {
-  background: #f0f0f0;
+  background: var(--fill-3);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: var(--text-3);
 }
 
 .app-name {
@@ -430,7 +430,7 @@ onMounted(() => {
   text-align: center;
   padding-top: 10px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

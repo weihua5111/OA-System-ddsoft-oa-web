@@ -507,7 +507,7 @@ onMounted(() => {
 .page-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 2026-11-04 chenweihua：区块各自成卡片后留白由卡片负责，form-body 只负责卡片间距 */
@@ -520,7 +520,7 @@ onMounted(() => {
 /* 2026-11-04 chenweihua：区块卡片——白底 + 圆角 + 极浅投影，在系统灰底上形成清晰层次 */
 .section-card {
   padding: 10px 16px 14px;
-  background-color: #ffffff;
+  background-color: var(--surface-bg-color);
   border-radius: 10px;
   box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
 }
@@ -599,13 +599,13 @@ onMounted(() => {
   align-items: center;
   margin-bottom: 10px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .section-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .reminder-item {
@@ -616,7 +616,7 @@ onMounted(() => {
 
 .item-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 

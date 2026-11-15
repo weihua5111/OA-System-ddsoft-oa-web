@@ -290,7 +290,7 @@ watch(
     align-items: center;
     justify-content: center;
     padding: 40px;
-    color: #999;
+    color: var(--text-3);
     text-align: center;
 
     p {

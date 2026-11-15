@@ -269,7 +269,7 @@ watch(
   gap: 12px;
   margin-bottom: 20px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .urge-stats {
@@ -293,7 +293,7 @@ watch(
 
     .stat-label {
       font-size: 13px;
-      color: #666;
+      color: var(--text-2);
       margin-top: 4px;
     }
   }
@@ -305,7 +305,7 @@ watch(
     align-items: center;
     gap: 8px;
     font-weight: 500;
-    color: #333;
+    color: var(--text-1);
     margin-bottom: 12px;
 
     .n-icon {

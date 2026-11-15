@@ -229,7 +229,7 @@ const handleDateChange = (timestamp: number | null) => {
   }
   span {
     font-size: 14px;
-    color: #333333;
+    color: var(--text-1);
     line-height: 17px;
   }
 }

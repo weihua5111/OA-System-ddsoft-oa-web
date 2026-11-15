@@ -454,11 +454,11 @@ const goToAppDetail = (id: number) => {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .app-description {
-  color: #85888f;
+  color: var(--text-3);
   font-size: 14px;
   line-height: 1.6;
   margin: 0;
@@ -485,7 +485,7 @@ const goToAppDetail = (id: number) => {
 
 .price-period {
   font-size: 14px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .action-buttons {
@@ -539,7 +539,7 @@ const goToAppDetail = (id: number) => {
 
 .introduce-content {
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
 }
 
 .features-list {
@@ -570,7 +570,7 @@ const goToAppDetail = (id: number) => {
 .feature-content p {
   margin: 0;
   font-size: 14px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .review-summary {
@@ -596,12 +596,12 @@ const goToAppDetail = (id: number) => {
 
 .total-score {
   font-size: 24px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .total-reviews {
   margin-top: 8px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .review-list {
@@ -612,7 +612,7 @@ const goToAppDetail = (id: number) => {
 
 .review-item {
   padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .review-header {
@@ -634,12 +634,12 @@ const goToAppDetail = (id: number) => {
 }
 
 .review-time {
-  color: #85888f;
+  color: var(--text-3);
   font-size: 12px;
 }
 
 .review-content {
-  color: #333;
+  color: var(--text-1);
   line-height: 1.6;
   margin-bottom: 12px;
 }
@@ -659,11 +659,11 @@ const goToAppDetail = (id: number) => {
   display: flex;
   justify-content: space-between;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .info-label {
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .info-value {
@@ -703,7 +703,7 @@ const goToAppDetail = (id: number) => {
 
 .similar-app-category {
   font-size: 12px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .preview-image img {

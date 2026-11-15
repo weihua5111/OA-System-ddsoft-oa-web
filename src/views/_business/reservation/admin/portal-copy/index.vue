@@ -276,7 +276,7 @@ onMounted(loadPage);
   background: transparent;
   padding: 10px 16px;
   font-size: 14px;
-  color: #64748b;
+  color: var(--text-3);
   cursor: pointer;
   border-bottom: 2px solid transparent;
 }
@@ -296,13 +296,13 @@ onMounted(loadPage);
 }
 .pc__save:disabled {
   background: #e2e8f0;
-  color: #94a3b8;
+  color: var(--text-3);
   cursor: default;
 }
 .pc__table {
   width: 100%;
   border-collapse: collapse;
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: 8px;
   overflow: hidden;
@@ -310,7 +310,7 @@ onMounted(loadPage);
 .pc__table th {
   text-align: left;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   font-weight: 500;
   padding: 10px 14px;
   border-bottom: 1px solid var(--rsv-border, #e8ecf2);
@@ -322,7 +322,7 @@ onMounted(loadPage);
 }
 .pc__key {
   font-family: 'JetBrains Mono', Consolas, monospace;
-  color: #64748b;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .pc__color {

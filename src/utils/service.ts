@@ -41,7 +41,7 @@ export function createServiceConfig(env: Env.ImportMeta) {
   });
 
   // 20260325-陈伟华-SSO：添加 SSO Center 代理配置，baseURL 必须从环境变量读取，禁止硬编码
-  // 用法：在 .env.dev 中配置 VITE_SSO_URL=http://192.168.2.20:9000
+  // 用法：在 .env.dev 中配置 VITE_SSO_URL=https://sso.example.com
   const ssoConfig: App.Service.OtherServiceConfigItem = {
     key: 'sso' as App.Service.OtherBaseURLKey,
     ws: false,

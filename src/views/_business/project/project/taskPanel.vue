@@ -279,7 +279,7 @@ onMounted(() => {
 }
 
 .more-icon {
-  color: #ccc;
+  color: var(--text-4);
   font-size: 24px;
   cursor: pointer;
   margin-top: 8px;
@@ -302,12 +302,12 @@ onMounted(() => {
 
 .user-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .deadline-normal {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .deadline-overdue {
@@ -326,7 +326,7 @@ onMounted(() => {
 
 :deep(.n-data-table-th) {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   background: var(--hover-bg-color);
 }
 </style>

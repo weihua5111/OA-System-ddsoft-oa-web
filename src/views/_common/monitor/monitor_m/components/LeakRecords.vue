@@ -498,14 +498,14 @@ defineExpose({
 
 .detail-label {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
 .detail-value {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .detail-section {

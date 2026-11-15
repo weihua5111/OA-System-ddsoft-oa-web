@@ -53,7 +53,8 @@ export const loginCredentials = {
    */
   admin: {
     username: process.env.TEST_ADMIN_USERNAME || 'admin',
-    password: process.env.TEST_ADMIN_PASSWORD || 'admin123',
+    // 20261115（审计 B3）：不再内置管理员口令回退；未配置时为空，由调用方显式失败。
+    password: process.env.TEST_ADMIN_PASSWORD || '',
     role: 'admin',
     description: '系统管理员账号'
   },

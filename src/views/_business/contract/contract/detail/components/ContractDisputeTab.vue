@@ -1304,7 +1304,7 @@ function handleUserConfirm(users: Array<{ id: number | string; name: string; pho
 }
 
 .stat-item.info {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .stat-item.default {
@@ -1328,7 +1328,7 @@ function handleUserConfirm(users: Array<{ id: number | string; name: string; pho
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .action-bar {
@@ -1365,7 +1365,7 @@ function handleUserConfirm(users: Array<{ id: number | string; name: string; pho
 
 .stage-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .user-cell,

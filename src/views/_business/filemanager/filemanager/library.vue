@@ -5,7 +5,7 @@ import { Document, Folder, Loading, MoreFilled, Plus, Search, UploadFilled } fro
 import * as libraryApi from '@/service/api/filemanager';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { formatSize } from '@/utils/format-size';
-import { openFilePreview } from '@/components/file-viewer';
+import { openFilePreview, openOfficeDocument } from '@/components/file-viewer';
 import { $t } from '@/locales';
 
 const message = useMessage();
@@ -550,6 +550,16 @@ const handleSearchClear = () => {
 // 文库文件预览 — 全站统一服务
 const handlePreviewFile = (file: any) => {
   if (!file) return;
+  // 20261113-chenweihua：Office 文档进编辑主区页（页签 + vue-router），其余类型仍走统一弹层
+  if (
+    openOfficeDocument({
+      fileId: file.id,
+      fileName: file.fileName || file.fileShowName,
+      mode: 'view'
+    })
+  ) {
+    return;
+  }
   openFilePreview({
     fileId: file.id,
     fileName: file.fileName || file.fileShowName || $t('filemanager.fileType.file'),

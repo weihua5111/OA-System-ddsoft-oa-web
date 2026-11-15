@@ -107,14 +107,14 @@ onMounted(() => {
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
 .stat-value {
   font-size: 24px;
   font-weight: 600;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   margin-bottom: 12px;
 }
 

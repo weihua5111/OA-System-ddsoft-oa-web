@@ -154,9 +154,9 @@ const iconifyStyle = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 </style>

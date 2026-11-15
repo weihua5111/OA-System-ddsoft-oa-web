@@ -480,7 +480,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .month-selector {
@@ -492,7 +492,7 @@ onMounted(() => {
 .month-display {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   min-width: 90px;
   text-align: center;
 }
@@ -511,7 +511,7 @@ onMounted(() => {
   justify-content: center;
   padding: 30px 0;
   gap: 10px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -543,7 +543,7 @@ onMounted(() => {
 }
 
 .duty-editable:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateX(2px);
 }
 
@@ -552,7 +552,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   min-width: 90px;
 }
 
@@ -574,7 +574,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   min-width: 50px;
 }
 
@@ -587,13 +587,13 @@ onMounted(() => {
 
 .person-names {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-left: 4px;
 }
 
 .person-empty {
   font-size: 12px;
-  color: #ccc;
+  color: var(--text-4);
   font-style: italic;
 }
 
@@ -603,7 +603,7 @@ onMounted(() => {
 
 .expired-text {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 人员选择弹窗 */
@@ -631,7 +631,7 @@ onMounted(() => {
   gap: 6px;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .selected-list {
@@ -663,8 +663,8 @@ onMounted(() => {
 }
 
 .user-item.selected {
-  background: #e6f4ff;
-  border-color: #0088fe;
+  background: rgb(var(--primary-color) / 0.06);
+  border-color: rgb(var(--primary-color));
 }
 
 .user-info {
@@ -675,12 +675,12 @@ onMounted(() => {
 
 .user-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-dept {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .modal-actions {
@@ -688,7 +688,7 @@ onMounted(() => {
   justify-content: flex-end;
   gap: 12px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* 响应式适配 */

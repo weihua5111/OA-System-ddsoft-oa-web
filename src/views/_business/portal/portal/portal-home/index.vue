@@ -259,7 +259,7 @@ onMounted(() => {
   margin-bottom: 16px;
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
-  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  border-radius: var(--app-radius);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
@@ -274,7 +274,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   min-height: 300px;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
@@ -283,7 +283,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   height: 200px;
-  color: #999;
+  color: var(--text-3);
   background: var(--hover-bg-color);
   border-radius: 8px;
 }

@@ -72,16 +72,16 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   body { min-height:100vh; display:flex; align-items:center; justify-content:center; ${bg} }
   .window { width:420px; background:rgb(var(--container-bg-color)); border-radius:14px; box-shadow:0 25px 70px rgba(0,0,0,0.25); overflow:hidden; }
   .window-header { height:52px; padding:0 20px; display:flex; align-items:center; justify-content:center; background:#f7f7fa; border-bottom:1px solid #e5e5ea; }
-  .window-header .title { font-size:15px; font-weight:500; color:#1d1d1f; }
+  .window-header .title { font-size:15px; font-weight:500; color:var(--text-1); }
   .window-body { padding:32px 40px 24px; }
   .brand { text-align:center; margin-bottom:24px; }
   .logo { width:48px; height:48px; object-fit:contain; border-radius:10px; }
   .logo-placeholder { display:inline-flex; align-items:center; justify-content:center; width:52px; height:52px; background:linear-gradient(135deg,var(--primary),#00a6ff); color:#fff; font-weight:700; font-size:22px; border-radius:12px; box-shadow:0 6px 18px color-mix(in srgb,var(--primary) 35%,transparent); }
-  .system-name { font-size:18px; font-weight:600; color:#1d1d1f; margin-top:12px; }
+  .system-name { font-size:18px; font-weight:600; color:var(--text-1); margin-top:12px; }
   .input-wrap { margin-bottom:14px; }
-  .input { width:100%; height:42px; padding:0 14px; border:1px solid #d2d2d7; border-radius:10px; font-size:14px; color:#1d1d1f; background:rgb(var(--container-bg-color)); outline:none; box-sizing:border-box; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
+  .input { width:100%; height:42px; padding:0 14px; border:1px solid #d2d2d7; border-radius:10px; font-size:14px; color:var(--text-1); background:rgb(var(--container-bg-color)); outline:none; box-sizing:border-box; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 10%,transparent); }
-  .checkbox-row { display:flex; align-items:center; gap:8px; font-size:13px; color:#1d1d1f; margin:12px 0 20px; cursor:pointer; }
+  .checkbox-row { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-1); margin:12px 0 20px; cursor:pointer; }
   .custom-checkbox { appearance:none; -webkit-appearance:none; width:18px; height:18px; border:1.5px solid #d2d2d7; border-radius:4px; background:rgb(var(--container-bg-color)); cursor:pointer; position:relative; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .custom-checkbox:checked { background:var(--primary); border-color:var(--primary); }
   .custom-checkbox:checked::after { content:''; position:absolute; left:5px; top:2px; width:5px; height:9px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
@@ -231,7 +231,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .window-header .title {
   font-size: 15px;
   font-weight: 500;
-  color: #1d1d1f;
+  color: var(--text-1);
 }
 .window-body {
   padding: 32px 40px 24px;
@@ -259,7 +259,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 .system-name {
   font-size: 18px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--text-1);
   margin-top: 12px;
 }
 .input-wrap {
@@ -272,7 +272,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   border: 1px solid #d2d2d7;
   border-radius: 8px;
   font-size: 14px;
-  color: #1d1d1f;
+  color: var(--text-1);
   background: rgb(var(--container-bg-color));
   outline: none;
   box-sizing: border-box;
@@ -293,7 +293,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #1d1d1f;
+  color: var(--text-1);
   margin: 12px 0 20px;
   cursor: pointer;
 }

@@ -510,7 +510,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3);
   margin-top: -8px;
   padding: 8px 12px;
   background: var(--surface-bg-color);
@@ -532,7 +532,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 60px 40px;
-  border: 2px dashed #d9d9d9;
+  border: 2px dashed var(--line-color);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -552,13 +552,13 @@ onMounted(() => {
 
 .upload-text {
   margin: 16px 0 4px 0;
-  color: #333;
+  color: var(--text-1);
   font-size: 16px;
 }
 
 .upload-hint {
   margin: 0;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -590,7 +590,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 
@@ -605,6 +605,6 @@ onMounted(() => {
 .form-actions {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

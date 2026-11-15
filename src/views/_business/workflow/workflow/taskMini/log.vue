@@ -47,23 +47,23 @@ defineOptions({ name: 'TaskMiniLog' });
 }
 
 .log-date {
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
 }
 
 .log-user {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .log-ip {
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
   margin-top: 4px;
 }
 
 .no-data {
   text-align: center;
-  color: #909399;
+  color: var(--text-3);
   padding: 40px;
 }
 </style>

@@ -19,6 +19,7 @@ import {
   settlementMetrics
 } from './demo/settlement';
 import type { PvStatTone } from './demo/theme';
+import { demoMode } from './demo/mode';
 import { db } from './demo/store';
 import PvPage from './components/PvPage.vue';
 import PvPaymentApproval from './components/PvPaymentApproval.vue';
@@ -39,7 +40,8 @@ const statusOptions = Object.keys(invoiceStatusLabel).map(k => ({
   label: invoiceStatusLabel[k as keyof typeof invoiceStatusLabel],
   value: k
 }));
-const partnerOptions = db.partners.map(p => ({ label: p.shortName, value: p.id }));
+// 20261115-mavis：computed 而非 setup 快照（审计 F5 同类）——后台态伙伴主档异步回填后下拉要能跟上
+const partnerOptions = computed(() => db.partners.map(p => ({ label: p.shortName, value: p.id })));
 const searchFilters = computed(() => [
   { key: 'status', label: '发票状态', options: statusOptions },
   { key: 'partner', label: '供应商', options: partnerOptions }
@@ -199,7 +201,8 @@ async function submitCreate(): Promise<void> {
     desc="发票 ↔ PO ↔ 收货三单匹配，数量/单价/税率任一不一致即判差异；差异处理后才能进入付款计划，付款需经财务复核批准。"
   >
     <template #actions>
-      <NPopconfirm @positive-click="resetSettlement">
+      <!-- 20261115-mavis：重置只在演示态提供（审计 F1）——后台态重播种子＝静默回退假数据 -->
+      <NPopconfirm v-if="demoMode" @positive-click="resetSettlement">
         <template #trigger>
           <NButton quaternary size="small">重置演示数据</NButton>
         </template>

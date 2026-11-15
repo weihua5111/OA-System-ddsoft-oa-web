@@ -166,7 +166,7 @@ function handleConfirm() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px dashed #d9d9d9;
+  border: 2px dashed var(--line-color);
 }
 
 .preview-image {
@@ -182,13 +182,13 @@ function handleConfirm() {
   align-items: center;
   justify-content: center;
   font-size: 48px;
-  color: #999;
+  color: var(--text-3);
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #fff;
 }
 
 .upload-tip {
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
   margin: 0;
 }

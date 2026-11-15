@@ -3565,7 +3565,7 @@ function materialNextPage() {
 }
 .sh-carousel-dot.active {
   width: 18px;
-  background: #2563eb;
+  background: rgb(var(--primary-color));
 }
 
 /* 通知公告列表（位于轮播图下方）：占满卡片剩余高度，超出滚动 */

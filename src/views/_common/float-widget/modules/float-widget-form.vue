@@ -598,7 +598,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--text-1);
   flex-shrink: 0;
 }
 .row {
@@ -618,7 +618,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
 }
 .lbl {
   font-size: 13px;
-  color: #1d1d1f;
+  color: var(--text-1);
   width: 84px;
   flex-shrink: 0;
 }
@@ -745,7 +745,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   gap: 4px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   color: #0066ff;
   font-size: 12px;
   cursor: pointer;

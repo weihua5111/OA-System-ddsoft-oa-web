@@ -150,7 +150,7 @@ function handleClick(item: any) {
 .fa-menu-label {
   margin-top: 8px;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   max-width: 100%;
   overflow: hidden;
@@ -175,21 +175,21 @@ function handleClick(item: any) {
 }
 
 .fa-menu-add {
-  border: 2px dashed #d9d9d9;
+  border: 2px dashed var(--line-color);
   background: transparent;
 }
 
 .fa-menu-add:hover {
-  border-color: #1890ff;
-  background: #f0f7ff;
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .fa-menu-add .fa-menu-icon {
   background: transparent;
-  color: #999;
+  color: var(--text-3);
 }
 
 .fa-menu-add:hover .fa-menu-icon {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 </style>

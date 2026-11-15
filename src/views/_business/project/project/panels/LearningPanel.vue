@@ -127,7 +127,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .course-list {
@@ -158,7 +158,7 @@ onMounted(() => {
 }
 
 .course-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .course-cover {
@@ -209,13 +209,13 @@ onMounted(() => {
 .course-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .course-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 
@@ -223,7 +223,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 

@@ -995,14 +995,14 @@ function formatAmount(value: number | undefined): string {
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
 .stat-value {
   font-size: 20px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-value.success {
@@ -1032,7 +1032,7 @@ function formatAmount(value: number | undefined): string {
 }
 
 .stat-total .stat-icon {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-settled .stat-icon {
@@ -1079,10 +1079,10 @@ function formatAmount(value: number | undefined): string {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 20px 0 12px 0;
   padding-left: 8px;
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 .attachment-list {
@@ -1110,13 +1110,13 @@ function formatAmount(value: number | undefined): string {
 
 .approval-comment {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
 .approval-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 </style>

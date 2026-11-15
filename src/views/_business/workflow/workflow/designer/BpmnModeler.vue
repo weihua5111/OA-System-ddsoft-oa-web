@@ -2334,7 +2334,7 @@ export default defineComponent({
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   font-size: 13px;
   line-height: 1.5;
-  color: #333;
+  color: var(--text-1);
 }
 
 .xml-preview code {
@@ -2345,7 +2345,7 @@ export default defineComponent({
 .empty-templates {
   text-align: center;
   padding: 40px 20px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .empty-templates .tip {
@@ -2386,7 +2386,7 @@ export default defineComponent({
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .template-type {
@@ -2412,7 +2412,7 @@ export default defineComponent({
 .empty-history {
   text-align: center;
   padding: 40px 20px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .history-item {
@@ -2450,6 +2450,6 @@ export default defineComponent({
 
 .history-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

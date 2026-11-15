@@ -51,7 +51,7 @@ const nStatus = (s: StepNode['status']) => STATUS_MAP[s];
 <style scoped>
 .rsv-stepbar__time {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 </style>

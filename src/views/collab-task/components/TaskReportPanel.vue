@@ -180,7 +180,7 @@ function structText(r: TaskReport): string {
           {{ r.reportCategory === 'OWNER' ? '负责人' : '参与人' }}
         </NTag>
         <NText strong style="font-size: 13px">{{ r.submitterName || userNameOf(r.submitterId) }}</NText>
-        <NTag size="tiny" :bordered="false" :color="{ color: '#f0f0f0' }">{{ REPORT_TYPE_LABEL[r.type] }}</NTag>
+        <NTag size="tiny" :bordered="false">{{ REPORT_TYPE_LABEL[r.type] }}</NTag>
         <NText v-if="r.workDate" depth="3" style="font-size: 12px">{{ r.workDate }}</NText>
         <NText depth="3" style="font-size: 12px">{{ r.submitTime }}</NText>
         <NTag v-if="r.finished === 1" size="tiny" :bordered="false" type="success">已完成</NTag>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 20261115-chenweihua：提醒中心（FR-CORE-18/23/27，TC-CORE-18/25/31）。聚合生日/周年/转正/
+// 20261115-chenweihua：提醒中心（FR-CORE-27，TC-CORE-18/25/31）。聚合生日/周年/转正/
 // 合同/证照提醒：buildReminders 现算 + hdb.reminders 已处理状态按 id 合并去重（简报口径），
 // 预警提前天数 30/60/90 可配置并持久化 localStorage（T14 承接项）。
 // 依赖：demo/store、demo/source、demo/logic、demo/mode、core/perms、共享组件。被依赖：/hr/core/reminder 路由。

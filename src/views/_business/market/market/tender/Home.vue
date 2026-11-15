@@ -660,7 +660,7 @@ const getAvatarText = (name: string) => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .list-header {
@@ -677,7 +677,7 @@ const getAvatarText = (name: string) => {
 
 .list-count {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .tender-grid {
@@ -687,7 +687,7 @@ const getAvatarText = (name: string) => {
 }
 
 .tender-card {
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
@@ -727,7 +727,7 @@ const getAvatarText = (name: string) => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px;
   line-height: 1.4;
   overflow: hidden;
@@ -750,7 +750,7 @@ const getAvatarText = (name: string) => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .info-row.deadline {
@@ -774,7 +774,7 @@ const getAvatarText = (name: string) => {
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .publisher {
@@ -782,12 +782,12 @@ const getAvatarText = (name: string) => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .publish-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .card-actions {
@@ -807,7 +807,7 @@ const getAvatarText = (name: string) => {
   justify-content: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .stat-card {
@@ -823,7 +823,7 @@ const getAvatarText = (name: string) => {
 .stat-item {
   text-align: center;
   padding: 16px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
 }
 
@@ -836,7 +836,7 @@ const getAvatarText = (name: string) => {
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .favorite-card,
@@ -874,7 +874,7 @@ const getAvatarText = (name: string) => {
 
 .favorite-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -894,7 +894,7 @@ const getAvatarText = (name: string) => {
 
 .notice-title {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

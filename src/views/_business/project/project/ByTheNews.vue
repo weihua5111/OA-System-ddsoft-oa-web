@@ -152,13 +152,13 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #666;
+  color: var(--text-2);
   flex-shrink: 0;
 }
 
 .news-icon.unread {
-  background: #e6f7ff;
-  color: #0088fe;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .news-content {
@@ -176,12 +176,12 @@ onMounted(() => {
 .news-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .news-text {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -193,7 +193,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-card) {

@@ -179,18 +179,18 @@ function getComponentName() {
     border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
-  color: #606266;
+  color: var(--text-2);
   font-size: 14px;
 }
 
 .sider-item:hover {
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .sider-item.active {
-  background: #e6f7ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   font-weight: 500;
 }
 
@@ -199,12 +199,12 @@ function getComponentName() {
 }
 
 .sider-item-num {
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
 }
 
 .sider-item.active .sider-item-num {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .taskmini-content {

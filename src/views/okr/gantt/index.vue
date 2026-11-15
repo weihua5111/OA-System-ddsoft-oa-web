@@ -248,7 +248,7 @@ async function handleSubmitPlan(cmd: OkrPlanCmd): Promise<void> {
   align-items: center;
   justify-content: space-between;
   padding: var(--okr-space-field) var(--okr-space-gap);
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 1px solid var(--okr-border);
   border-radius: 6px;
 }
@@ -285,7 +285,7 @@ async function handleSubmitPlan(cmd: OkrPlanCmd): Promise<void> {
   position: relative;
   padding: var(--okr-space-gap);
   overflow: hidden;
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 1px solid var(--okr-border);
   border-radius: 6px;
 }
@@ -354,11 +354,11 @@ async function handleSubmitPlan(cmd: OkrPlanCmd): Promise<void> {
 .merged-cell {
   font-weight: 500;
   vertical-align: top;
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 
 .gantt-table tbody tr:hover .merged-cell {
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 
 /* 换计划加一条粗分隔线，视觉上把「计划组」分开 */

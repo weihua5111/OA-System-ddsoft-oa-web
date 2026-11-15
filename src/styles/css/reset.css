@@ -327,7 +327,7 @@ textarea {
 input::placeholder,
 textarea::placeholder {
   opacity: 1; /* 1 */
-  color: #9ca3af; /* 2 */
+  color: var(--text-3); /* 2 */
 }
 
 /*
@@ -384,7 +384,7 @@ video {
 鼠标点击不触发 :focus-visible，所以不会出现默认焦点框。
 */
 *:focus-visible {
-  outline: 2px solid var(--n-color-target, #2080f0);
+  outline: 2px solid rgb(var(--primary-color));
   outline-offset: 2px;
 }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { Crud as AvueCrud } from '@smallwei/avue';
@@ -36,7 +36,7 @@ import {
   stringifyAvueOption
 } from '@/utils/avueOption';
 import { formatSecurityWarnings, scanAvueOptionJsonSecurity } from '@/utils/avueOptionSecurity';
-import { compileStrict } from '@/utils/safeEvaluator';
+import { compileStrict, fnSource } from '@/utils/safeEvaluator';
 import {
   ALIGN_OPTIONS,
   COLUMN_TYPES,
@@ -88,6 +88,13 @@ onMounted(async () => {
 
 /** 当前编辑的配置ID（新增时为 null） */
 const configId = ref<string | null>(null);
+
+/**
+ * 20261114-chenweihua：后端乐观锁版本号。保存时必须原样回传——否则两个人同时编辑同一配置，
+ * 后保存者会把前者刚存的 option 整份盖掉，而且双方都提示"保存成功"。
+ * 新增后为 0，每次保存成功后用后端返回值覆盖，不必再回查详情。
+ */
+const loadedVersion = ref<number | null>(null);
 
 /** 列配置（默认模板；正式列以后端保存的 option 为准） */
 const columns = ref<any[]>([
@@ -903,7 +910,11 @@ function addColumn() {
 
 function removeColumn(idx: number) {
   columns.value.splice(idx, 1);
-  if (selectedIndex.value >= columns.value.length) selectedIndex.value = columns.value.length - 1;
+  // 20261114-chenweihua：删空后原写法会把 selectedIndex 落到 -1，后续 v-model 绑到不存在的列，
+  // 输入被静默丢弃。收敛到 0。
+  if (selectedIndex.value >= columns.value.length) {
+    selectedIndex.value = Math.max(columns.value.length - 1, 0);
+  }
 }
 
 function moveColumn(idx: number, dir: -1 | 1) {
@@ -917,42 +928,44 @@ function moveColumn(idx: number, dir: -1 | 1) {
 /**
  * 20261003-chenweihua：A4 列批量操作。多选不破坏现有单选取编辑（selectedIndex），
  * 勾选框只负责把列纳入批量集合；操作后清空集合，避免误操作。
+ *
+ * 20261114-chenweihua：集合改存 prop 而非下标。下标会随单删/上移下移/批量删/导入回填整体位移，
+ * 集合无人同步 → 勾选第 3 列、单删第 1 列后再批量删除，删掉的是原第 4 列。
  */
-const selectedIdxs = ref<Set<number>>(new Set());
+const selectedProps = ref<Set<string>>(new Set());
 const batchWidth = ref(160);
 
-function toggleColumnSelect(idx: number) {
-  const next = new Set(selectedIdxs.value);
-  if (next.has(idx)) next.delete(idx);
-  else next.add(idx);
-  selectedIdxs.value = next;
+function toggleColumnSelect(prop: string) {
+  const next = new Set(selectedProps.value);
+  if (next.has(prop)) next.delete(prop);
+  else next.add(prop);
+  selectedProps.value = next;
 }
 
 function clearColumnSelect() {
-  selectedIdxs.value = new Set();
+  selectedProps.value = new Set();
 }
 
 function batchRemoveColumns() {
-  if (selectedIdxs.value.size === 0) return;
-  // 从大到小删，保证索引不因前面删除而错位
-  const idxs = [...selectedIdxs.value].sort((a, b) => b - a);
-  idxs.forEach(i => columns.value.splice(i, 1));
+  if (selectedProps.value.size === 0) return;
+  // 按 prop 过滤重建，不再按下标 splice
+  columns.value = columns.value.filter(col => !selectedProps.value.has(col.prop));
   clearColumnSelect();
-  if (selectedIndex.value >= columns.value.length) selectedIndex.value = columns.value.length - 1;
+  if (selectedIndex.value >= columns.value.length) {
+    selectedIndex.value = Math.max(columns.value.length - 1, 0);
+  }
 }
 
 function batchSetSearch(on: boolean) {
-  selectedIdxs.value.forEach(i => {
-    const col = columns.value[i];
-    if (col) col.search = on;
+  columns.value.forEach(col => {
+    if (selectedProps.value.has(col.prop)) col.search = on;
   });
 }
 
 function batchSetWidth(w: number) {
   if (!w || w <= 0) return;
-  selectedIdxs.value.forEach(i => {
-    const col = columns.value[i];
-    if (col) col.width = String(w);
+  columns.value.forEach(col => {
+    if (selectedProps.value.has(col.prop)) col.width = String(w);
   });
 }
 
@@ -1218,7 +1231,13 @@ const generatedOption = computed(() => {
     // 校验规则：优先使用自定义规则代码，否则用 required 快捷生成
     const rules = makeFn('form', c.rulesCode);
     if (rules) {
-      col.rules = rules();
+      // 20261114-chenweihua：规则代码由用户书写，求值失败只能让该列不出 rules。
+      // 不兜底会让异常冒泡出 computed → 整页渲染中断，连保存都点不了。
+      try {
+        col.rules = rules();
+      } catch (e) {
+        console.error(`[avue-config] 列 ${c.prop} 的校验规则代码执行失败，已跳过`, e);
+      }
     } else if (c.required) {
       const isSelect = [
         'select',
@@ -1354,7 +1373,8 @@ function serializeOption(obj: Record<string, any>, indent = 0): string {
   if (entries.length === 0) return '{}';
   const lines = entries.map(([key, val]) => {
     const k = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : `"${key}"`;
-    if (typeof val === 'function') return `${pad}  ${k}: ${val.toString()}`;
+    // 20261114-chenweihua：函数取 fnSource（编译时的源码旁路），裸 toString 会输出解释器外壳
+    if (typeof val === 'function') return `${pad}  ${k}: ${fnSource(val)}`;
     if (Array.isArray(val)) return `${pad}  ${k}: ${JSON.stringify(val)}`;
     if (typeof val === 'object') return `${pad}  ${k}: ${serializeOption(val, indent + 1)}`;
     return `${pad}  ${k}: ${JSON.stringify(val)}`;
@@ -1362,7 +1382,31 @@ function serializeOption(obj: Record<string, any>, indent = 0): string {
   return `{\n${lines.join(',\n')}\n${pad}}`;
 }
 
-const generatedCode = computed(() => serializeOption(generatedOption.value));
+/**
+ * 20261114-chenweihua：预览与生成代码统一 300ms 防抖。
+ * generatedOption 改任一属性都会整份重建（所有列对象换 identity），直接绑给 Avue 会命中它对
+ * option 的 deep watch → init() 重建全部表格列/搜索表单/弹窗表单；输入框是逐字符 v-model，
+ * 不防抖等于每敲一个字重建一次整表，列数越多越卡。生成代码同理（每键全量序列化 + 整段替换 pre）。
+ * 保存链路读的是 generatedOption.value，不受此处防抖影响。
+ */
+const previewOption = shallowRef<Record<string, unknown>>(generatedOption.value);
+const generatedCode = ref(serializeOption(generatedOption.value));
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+watch(generatedOption, next => {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    previewOption.value = next;
+    generatedCode.value = serializeOption(next);
+  }, 300);
+});
+
+onBeforeUnmount(() => {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  // 20261114-chenweihua：这两个缓存在模块作用域，不随实例销毁；离开页面时清掉，避免只增不减
+  designerPatchCache.clear();
+  lastSyncedValues.clear();
+});
 
 // ===================== 预览 =====================
 const previewData = ref([
@@ -1428,20 +1472,32 @@ function doImport() {
       showImport.value = false;
       importText.value = '';
       selectedIndex.value = 0;
+      clearColumnSelect();
+    } else {
+      message.error('导入失败：option 中缺少 column 数组');
     }
-  } catch {
-    // ignore
+  } catch (e) {
+    // 20261114-chenweihua：原先 catch 直接忽略，贴错 JSON 时界面毫无反馈，用户以为导入成功
+    console.error('[avue-config] 导入 option 失败', e);
+    message.error('导入失败：不是合法的 option JSON');
   }
 }
 
 const copied = ref(false);
 function copyCode() {
-  navigator.clipboard.writeText(generatedCode.value).then(() => {
-    copied.value = true;
-    setTimeout(() => {
-      copied.value = false;
-    }, 2000);
-  });
+  // 20261114-chenweihua：复制取实时序列化结果——代码面板有 300ms 防抖，取面板值会复制到旧内容
+  navigator.clipboard
+    .writeText(serializeOption(generatedOption.value))
+    .then(() => {
+      copied.value = true;
+      setTimeout(() => {
+        copied.value = false;
+      }, 2000);
+    })
+    .catch(() => {
+      // 20261114-chenweihua：非安全上下文/用户拒绝授权时原先是 unhandled rejection，按钮无反馈
+      message.error('复制失败：浏览器未授权剪贴板');
+    });
 }
 
 // ===================== 后端保存/加载 =====================
@@ -1454,10 +1510,36 @@ const saveDesc = ref('');
 /** 保存中 */
 const saving = ref(false);
 
+/**
+ * 20261114-chenweihua：落库前的列标识校验。prop 是表格取值与表单字段名的唯一来源：
+ * 空 → 取不到值；重复 → 两列绑同一字段直接串列；含空白/引号 → 序列化与取值都会脏；
+ * `$` 开头是 Avue 内部字段（$index 等），覆盖后表格渲染错乱。
+ * 允许 a.b 形态的嵌套路径，避免打断既有用法。
+ */
+function validateColumns(): string | null {
+  if (!columns.value.length) return '至少需要一列，无法保存';
+  const seen = new Set<string>();
+  for (const [i, col] of columns.value.entries()) {
+    const prop = String(col?.prop ?? '').trim();
+    const at = `第 ${i + 1} 列`;
+    if (!prop) return `${at}缺少字段名 (prop)`;
+    if (prop.startsWith('$')) return `${at}字段名「${prop}」不能以 $ 开头（Avue 内部字段）`;
+    if (/[\s'"]/.test(prop)) return `${at}字段名「${prop}」含空白或引号`;
+    if (seen.has(prop)) return `${at}字段名「${prop}」重复`;
+    seen.add(prop);
+  }
+  return null;
+}
+
 /** 保存配置到后端 */
 async function saveConfig() {
   if (!saveName.value.trim()) {
     message.error('请输入配置名称');
+    return;
+  }
+  const columnError = validateColumns();
+  if (columnError) {
+    message.error(columnError);
     return;
   }
   saving.value = true;
@@ -1471,8 +1553,10 @@ async function saveConfig() {
     if (saveWarn) message.warning(saveWarn);
     if (configId.value) {
       // 修改
-      const { error } = await fetchUpdateAvueConfig({
+      const { data, error } = await fetchUpdateAvueConfig({
         id: configId.value,
+        // 20261114-chenweihua：带上读取时的版本号，后端据此判并发冲突（409）
+        version: loadedVersion.value ?? undefined,
         configName: saveName.value,
         configDesc: saveDesc.value,
         optionJson
@@ -1481,6 +1565,8 @@ async function saveConfig() {
         message.error(error.message || '保存失败');
         return;
       }
+      // 后端回传新版本号，本地跟上；否则下一次保存会拿旧版本号自撞冲突
+      if (typeof data === 'number') loadedVersion.value = data;
       message.success('保存成功');
     } else {
       // 新增
@@ -1496,6 +1582,8 @@ async function saveConfig() {
       // data 为字符串 ID（后端已转 String 避免精度丢失）
       if (data) {
         configId.value = data;
+        // 新记录由后端写入初始版本 0
+        loadedVersion.value = 0;
         // 保存成功后更新 URL，使刷新页面时不丢失编辑状态
         router.replace(`/avue-config/editor/${data}`);
       }
@@ -1522,6 +1610,8 @@ async function loadConfigFromBackend(id: string | number) {
   // data.id 已由后端 @JsonSerialize(ToStringSerializer) 保障为字符串
   // 再次 String() 兜底，防止中间层序列化反转时意外转为 Number
   configId.value = String(data.id);
+  // 记录读取时的版本号，保存时回传给后端做乐观锁比较
+  loadedVersion.value = typeof data.version === 'number' ? data.version : null;
   saveName.value = data.configName || '';
   saveDesc.value = data.configDesc || '';
   // 解析 option JSON 并回填到配置器
@@ -1558,6 +1648,9 @@ function applyOptionToConfig(opt: Record<string, any>) {
       ...createDefaultColumn(0),
       ...runtimeColumnToEditor(c)
     }));
+    // 20261114-chenweihua：列集整体换掉了，选中项与批量勾选必须复位，否则指向已不存在的列
+    selectedIndex.value = 0;
+    clearColumnSelect();
   }
 }
 
@@ -2251,8 +2344,8 @@ const columnTab = ref('基础');
             <span>列配置</span>
             <ElButton type="primary" size="small" @click="addColumn">+ 添加列</ElButton>
           </div>
-          <div v-if="selectedIdxs.size > 0" class="batch-bar">
-            <span class="batch-count">已选 {{ selectedIdxs.size }} 列</span>
+          <div v-if="selectedProps.size > 0" class="batch-bar">
+            <span class="batch-count">已选 {{ selectedProps.size }} 列</span>
             <ElButton size="small" @click="batchSetSearch(true)">批量开搜索</ElButton>
             <ElButton size="small" @click="batchSetSearch(false)">批量关搜索</ElButton>
             <ElInput
@@ -2271,7 +2364,7 @@ const columnTab = ref('基础');
               v-for="(col, idx) in columns"
               :key="idx"
               class="column-item"
-              :class="{ active: selectedIndex === idx, 'col-selected': selectedIdxs.has(idx) }"
+              :class="{ active: selectedIndex === idx, 'col-selected': selectedProps.has(col.prop) }"
               @click="selectedIndex = idx"
             >
               <!--
@@ -2281,9 +2374,9 @@ const columnTab = ref('基础');
               -->
               <ElCheckbox
                 class="col-check"
-                :model-value="selectedIdxs.has(idx)"
+                :model-value="selectedProps.has(col.prop)"
                 @click.stop
-                @change="toggleColumnSelect(idx)"
+                @change="toggleColumnSelect(col.prop)"
               />
               <span class="col-idx">{{ idx + 1 }}</span>
               <span class="col-label">{{ col.label }}</span>
@@ -2887,7 +2980,7 @@ const columnTab = ref('基础');
               :is="AvueCrud"
               :search="previewSearch"
               :data="previewData"
-              :option="generatedOption"
+              :option="previewOption"
               :page="previewPage"
               @update:search="previewSearch = $event"
               @update:page="previewPage = $event"

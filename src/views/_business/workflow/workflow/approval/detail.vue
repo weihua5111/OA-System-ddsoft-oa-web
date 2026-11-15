@@ -468,19 +468,19 @@ onMounted(() => {
 }
 
 .field-label {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   min-width: 80px;
 }
 
 .field-value {
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
 }
 
 .empty-data {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   padding: 40px;
 }
 
@@ -491,7 +491,7 @@ onMounted(() => {
 .approval-actions {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .timeline-header {
@@ -510,22 +510,22 @@ onMounted(() => {
 }
 
 .timeline-time {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
   margin-top: 4px;
 }
 
 .opinion-change {
-  color: #999;
+  color: var(--text-3);
   text-decoration: line-through;
 }
 
 .opinion-arrow {
   margin: 0 8px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .opinion-new {
-  color: #333;
+  color: var(--text-1);
 }
 </style>

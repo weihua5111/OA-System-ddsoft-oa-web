@@ -587,12 +587,12 @@ onMounted(() => {
 .month-label {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .today-btn {
   font-size: 12px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 /* 星期标题 - 与j前端对齐 */
@@ -607,7 +607,7 @@ onMounted(() => {
 
 .weekday-cell {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   font-weight: 500;
 }
 
@@ -650,7 +650,7 @@ onMounted(() => {
 }
 
 .calendar-day.today {
-  background: #e6f4ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .calendar-day.today .day-text {
@@ -675,7 +675,7 @@ onMounted(() => {
 
 .day-text {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .schedule-dot {
@@ -712,7 +712,7 @@ onMounted(() => {
 .schedule-label {
   font-size: 14px;
   font-weight: 500;
-  color: #666;
+  color: var(--text-2);
 }
 
 .schedule-count {
@@ -772,7 +772,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 6px;
 }
 
@@ -781,7 +781,7 @@ onMounted(() => {
   justify-content: center;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* 深度选择器 - 覆盖Naive UI默认样式 */

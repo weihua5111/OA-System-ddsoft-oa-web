@@ -422,7 +422,7 @@ defineExpose({
 .form-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .editor-wrapper {
@@ -431,9 +431,9 @@ defineExpose({
 
 .editor-toolbar {
   padding: 8px 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px 8px 0 0;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-bottom: none;
 }
 
@@ -447,11 +447,11 @@ defineExpose({
   gap: 6px;
   margin-top: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .editor-tips code {
-  background: #f0f0f0;
+  background: var(--fill-3);
   padding: 2px 6px;
   border-radius: 4px;
   font-family: monospace;
@@ -460,7 +460,7 @@ defineExpose({
 .attachment-section {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .attachment-header {
@@ -469,7 +469,7 @@ defineExpose({
   gap: 8px;
   margin-bottom: 12px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .attachment-list {
@@ -481,7 +481,7 @@ defineExpose({
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 6px;
   margin-bottom: 8px;
 }
@@ -489,7 +489,7 @@ defineExpose({
 .file-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -497,17 +497,17 @@ defineExpose({
 
 .file-size {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .submit-section {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .submit-tips {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

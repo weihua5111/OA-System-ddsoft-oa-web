@@ -121,7 +121,7 @@ const priorityLabel = computed(() => {
 }
 
 .description {
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
 }
 </style>

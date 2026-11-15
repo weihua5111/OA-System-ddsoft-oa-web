@@ -991,7 +991,7 @@ onUnmounted(() => {
     'Segoe UI',
     Roboto,
     sans-serif;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .service-hall::-webkit-scrollbar {
   width: 6px;
@@ -1028,7 +1028,7 @@ onUnmounted(() => {
     border-color 0.25s;
 }
 .sh-header.scrolled {
-  border-bottom-color: #eef0f4;
+  border-bottom-color: var(--line-color);
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
 }
 .sh-header-inner {
@@ -1060,14 +1060,14 @@ onUnmounted(() => {
 .sh-logo-text {
   font-size: 17px;
   font-weight: 700;
-  color: #111827;
+  color: var(--text-1);
   letter-spacing: 0.5px;
 }
 .sh-logo-tag {
   font-size: 11px;
   font-weight: 600;
   color: #dc2626;
-  background: #fef2f2;
+  background: var(--danger-soft);
   border: 1px solid #fecaca;
   border-radius: 6px;
   padding: 2px 7px;
@@ -1086,7 +1086,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border-radius: 8px;
   font-size: 14px;
-  color: #4b5563;
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.15s,
@@ -1098,12 +1098,12 @@ onUnmounted(() => {
   user-select: none;
 }
 .sh-nav-item:hover {
-  color: #2563eb;
-  background: #eff6ff;
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 .sh-nav-item.active {
-  color: #2563eb;
-  background: #eff6ff;
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
   font-weight: 600;
 }
 
@@ -1121,9 +1121,9 @@ onUnmounted(() => {
   width: 200px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   border-radius: 10px;
-  background: #f9fafb;
+  background: var(--fill-2);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -1133,12 +1133,12 @@ onUnmounted(() => {
     box-shadow 0.2s;
 }
 .sh-search:focus-within {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   background: rgb(var(--container-bg-color));
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 .sh-search-icon {
-  color: #9ca3af;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 .sh-search-input {
@@ -1148,7 +1148,7 @@ onUnmounted(() => {
   outline: none;
   background: transparent;
   font-size: 13px;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .sh-header-icon-btn {
   width: 36px;
@@ -1156,7 +1156,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: #4b5563;
+  color: var(--text-2);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1170,8 +1170,8 @@ onUnmounted(() => {
     box-shadow 0.15s;
 }
 .sh-header-icon-btn:hover {
-  background: #eff6ff;
-  color: #2563eb;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 .sh-login-btn {
   display: flex;
@@ -1209,8 +1209,8 @@ onUnmounted(() => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #eff6ff;
-  color: #2563eb;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1218,7 +1218,7 @@ onUnmounted(() => {
 .sh-user-name {
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* ============================================================
@@ -1255,7 +1255,7 @@ onUnmounted(() => {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   background: rgba(37, 99, 235, 0.1);
   border: 1px solid rgba(37, 99, 235, 0.22);
   margin-bottom: 16px;
@@ -1264,13 +1264,13 @@ onUnmounted(() => {
   font-size: 34px;
   line-height: 1.3;
   font-weight: 800;
-  color: #111827;
+  color: var(--text-1);
   margin: 0 0 12px;
 }
 .sh-hero-sub {
   font-size: 14px;
   line-height: 1.8;
-  color: #6b7280;
+  color: var(--text-2);
   margin: 0 0 24px;
 }
 
@@ -1284,7 +1284,7 @@ onUnmounted(() => {
   padding: 0 8px 0 18px;
   border-radius: 14px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   transition:
     transform 0.2s,
@@ -1295,11 +1295,11 @@ onUnmounted(() => {
     box-shadow 0.2s;
 }
 .sh-hero-search:focus-within {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 10px 30px rgba(37, 99, 235, 0.18);
 }
 .sh-hero-search-icon {
-  color: #9ca3af;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 .sh-hero-search-input {
@@ -1308,7 +1308,7 @@ onUnmounted(() => {
   border: none;
   outline: none;
   font-size: 14px;
-  color: #1f2937;
+  color: var(--text-1);
   background: transparent;
 }
 .sh-hero-search-btn {
@@ -1352,10 +1352,10 @@ onUnmounted(() => {
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   border-radius: 10px;
   font-size: 13px;
-  color: #4b5563;
+  color: var(--text-2);
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   transition:
@@ -1367,9 +1367,9 @@ onUnmounted(() => {
     box-shadow 0.18s;
 }
 .sh-quick-btn:hover {
-  border-color: #2563eb;
-  color: #2563eb;
-  background: #eff6ff;
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 /* 大厅数据 */
@@ -1381,7 +1381,7 @@ onUnmounted(() => {
 }
 .sh-hero-stat {
   background: rgba(255, 255, 255, 0.75);
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 14px;
   padding: 14px 16px;
   /* 纵向布局：上行(图标+数值) / 下行(标签)，标签与图标左对齐 */
@@ -1408,18 +1408,18 @@ onUnmounted(() => {
   gap: 12px;
 }
 .sh-hero-stat-icon {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   flex-shrink: 0;
 }
 .sh-hero-stat-num {
   font-size: 22px;
   font-weight: 800;
-  color: #111827;
+  color: var(--text-1);
   line-height: 1.2;
 }
 .sh-hero-stat-label {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* Hero 右侧卡片（轮播图 + 通知公告 整合为同一张卡片，占满整列高度） */
@@ -1430,7 +1430,7 @@ onUnmounted(() => {
 }
 .sh-hero-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 18px;
   padding: 20px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
@@ -1569,7 +1569,7 @@ onUnmounted(() => {
 }
 .sh-carousel-dot.active {
   width: 18px;
-  background: #2563eb;
+  background: rgb(var(--primary-color));
 }
 
 /* 通知公告列表（位于轮播图下方）：固定高度，容纳最多 5 条，
@@ -1610,7 +1610,7 @@ onUnmounted(() => {
 }
 .sh-main-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 18px;
   padding: 28px 24px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
@@ -1625,12 +1625,12 @@ onUnmounted(() => {
 .sh-section-title {
   font-size: 22px;
   font-weight: 800;
-  color: #111827;
+  color: var(--text-1);
   margin: 0 0 6px;
 }
 .sh-section-sub {
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin: 0;
 }
 .sh-section-tip {
@@ -1638,8 +1638,8 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #9ca3af;
-  background: #f3f4f6;
+  color: var(--text-3);
+  background: var(--fill-3);
   border-radius: 999px;
   padding: 5px 12px;
   flex-shrink: 0;
@@ -1651,7 +1651,7 @@ onUnmounted(() => {
   border: none;
   background: transparent;
   font-size: 13px;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   cursor: pointer;
   font-weight: 600;
   flex-shrink: 0;
@@ -1674,7 +1674,7 @@ onUnmounted(() => {
   width: 240px;
   flex-shrink: 0;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 16px;
   padding: 12px;
   display: flex;
@@ -1706,7 +1706,7 @@ onUnmounted(() => {
   background: #f6f8fd;
 }
 .sh-cat-item.active {
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
   box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18);
 }
 .sh-cat-icon {
@@ -1728,14 +1728,14 @@ onUnmounted(() => {
 .sh-cat-name {
   font-size: 14px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .sh-cat-item.active .sh-cat-name {
-  color: #2563eb;
+  color: rgb(var(--primary-color));
 }
 .sh-cat-desc {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1746,7 +1746,7 @@ onUnmounted(() => {
   flex: 1;
   min-width: 0;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 16px;
   overflow: hidden;
 }
@@ -1760,11 +1760,11 @@ onUnmounted(() => {
 .sh-list-head {
   height: 48px;
   padding: 0 18px;
-  background: #f8fafc;
-  border-bottom: 1px solid #eef0f4;
+  background: var(--fill-2);
+  border-bottom: 1px solid var(--line-color);
   font-size: 12px;
   font-weight: 700;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .sh-list-row {
   padding: 16px 18px;
@@ -1780,7 +1780,7 @@ onUnmounted(() => {
 
 .sh-list-col-no {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 .sh-row-no {
   font-family: monospace;
@@ -1796,12 +1796,12 @@ onUnmounted(() => {
 .sh-row-name b {
   font-size: 14px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .sh-row-name i {
   font-style: normal;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1809,7 +1809,7 @@ onUnmounted(() => {
 .sh-row-time,
 .sh-row-material {
   font-size: 13px;
-  color: #4b5563;
+  color: var(--text-2);
 }
 .sh-type-badge {
   display: inline-flex;
@@ -1817,10 +1817,10 @@ onUnmounted(() => {
   font-weight: 600;
   border-radius: 6px;
   padding: 3px 9px;
-  background: #f3f4f6;
+  background: var(--fill-3);
 }
 .sh-type-online {
-  background: #fef2f2;
+  background: var(--danger-soft);
 }
 .sh-type-material {
   background: #fffbeb;
@@ -1860,7 +1860,7 @@ onUnmounted(() => {
 /* 空结果 */
 .sh-empty {
   text-align: center;
-  color: #9ca3af;
+  color: var(--text-3);
   padding: 48px 0;
   font-size: 14px;
 }
@@ -1884,7 +1884,7 @@ onUnmounted(() => {
 .sh-process-step {
   flex: 1;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 16px;
   padding: 26px 20px;
   text-align: center;
@@ -1898,7 +1898,7 @@ onUnmounted(() => {
     box-shadow 0.22s;
 }
 .sh-process-step:hover {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 12px 26px -8px rgba(37, 99, 235, 0.16);
   transform: translateY(-3px);
 }
@@ -1918,20 +1918,20 @@ onUnmounted(() => {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   display: block;
   margin-bottom: 6px;
 }
 .sh-process-title {
   font-size: 16px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0 0 8px;
 }
 .sh-process-desc {
   font-size: 12px;
   line-height: 1.7;
-  color: #9ca3af;
+  color: var(--text-3);
   margin: 0;
 }
 .sh-process-arrow {
@@ -1962,8 +1962,8 @@ onUnmounted(() => {
 .sh-notice-type {
   font-size: 11px;
   font-weight: 600;
-  color: #2563eb;
-  background: #eff6ff;
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
   border-radius: 6px;
   padding: 2px 9px;
   flex-shrink: 0;
@@ -1971,14 +1971,14 @@ onUnmounted(() => {
 .sh-notice-title {
   flex: 1;
   font-size: 14px;
-  color: #1f2937;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .sh-notice-date {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
@@ -1995,7 +1995,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 14px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--line-color);
   border-radius: 16px;
   padding: 18px;
   cursor: pointer;
@@ -2008,7 +2008,7 @@ onUnmounted(() => {
     box-shadow 0.2s;
 }
 .sh-contact-card:hover {
-  border-color: #2563eb;
+  border-color: rgb(var(--primary-color));
   box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.16);
   transform: translateY(-3px);
 }
@@ -2028,12 +2028,12 @@ onUnmounted(() => {
 .sh-contact-name {
   font-size: 15px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--text-1);
   margin: 0 0 3px;
 }
 .sh-contact-desc {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin: 0 0 4px;
 }
 .sh-contact-value {
@@ -2050,7 +2050,7 @@ onUnmounted(() => {
  * ============================================================ */
 .sh-footer {
   background: #111827;
-  color: #9ca3af;
+  color: var(--text-3);
   padding: 36px 0 28px;
 }
 .sh-footer-inner {
@@ -2075,7 +2075,7 @@ onUnmounted(() => {
   justify-content: center;
 }
 .sh-footer-links a {
-  color: #9ca3af;
+  color: var(--text-3);
   font-size: 13px;
   text-decoration: none;
   transition: color 0.15s;
@@ -2085,7 +2085,7 @@ onUnmounted(() => {
 }
 .sh-footer-copy {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 /* ============================================================
@@ -2100,7 +2100,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 50%;
   background: rgb(var(--container-bg-color));
-  color: #2563eb;
+  color: rgb(var(--primary-color));
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
   cursor: pointer;
   display: flex;
@@ -2116,7 +2116,7 @@ onUnmounted(() => {
     box-shadow 0.2s;
 }
 .sh-backtop:hover {
-  background: #2563eb;
+  background: rgb(var(--primary-color));
   color: #fff;
   transform: translateY(-2px);
 }

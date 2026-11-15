@@ -230,13 +230,13 @@ function selectComponent(component: GridComponentOption) {
 }
 
 .component-card:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateY(-2px);
 }
 
 .component-card.is-selected {
-  border-color: #0088fe;
-  background: #e6f7ff;
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .component-icon {
@@ -245,7 +245,7 @@ function selectComponent(component: GridComponentOption) {
   justify-content: center;
   width: 40px;
   height: 40px;
-  background: #0088fe;
+  background: rgb(var(--primary-color));
   color: #fff;
   border-radius: 8px;
   font-size: 18px;
@@ -259,13 +259,13 @@ function selectComponent(component: GridComponentOption) {
 .component-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .component-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -279,9 +279,9 @@ function selectComponent(component: GridComponentOption) {
 
 .selected-tip {
   padding: 12px;
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-radius: 8px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   font-size: 14px;
   text-align: center;
 }

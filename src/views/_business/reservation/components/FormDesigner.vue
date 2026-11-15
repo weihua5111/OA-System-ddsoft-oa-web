@@ -172,6 +172,6 @@ watch(
 <style scoped>
 .fd-designer {
   height: calc(100vh - 240px);
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 </style>

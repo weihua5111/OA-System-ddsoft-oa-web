@@ -133,12 +133,12 @@ watch(
 
   .log-username {
     font-weight: 600;
-    color: #333;
+    color: var(--text-1);
   }
 
   .log-date {
     font-size: 12px;
-    color: #999;
+    color: var(--text-3);
   }
 }
 
@@ -147,7 +147,7 @@ watch(
   padding: 8px 12px;
   background: var(--surface-bg-color);
   border-radius: 6px;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   line-height: 1.6;
 }

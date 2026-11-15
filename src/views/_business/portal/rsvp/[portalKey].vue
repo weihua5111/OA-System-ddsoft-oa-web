@@ -127,7 +127,7 @@ const banners = computed(() => config.value?.bannerUrls ?? []);
   align-items: center;
   gap: 12px;
   padding: 14px 32px;
-  background: #fff;
+  background: var(--surface-bg-color);
   border-bottom: 1px solid var(--rsv-border, #e8ecf2);
 }
 .rsv-portal__logo {
@@ -143,7 +143,7 @@ const banners = computed(() => config.value?.bannerUrls ?? []);
 }
 .rsv-portal__brand span {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
 }
 .rsv-portal__nav {
   margin-left: auto;
@@ -172,7 +172,7 @@ const banners = computed(() => config.value?.bannerUrls ?? []);
   opacity: 1;
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: var(--rsv-radius, 8px);
-  background-color: #fff;
+  background-color: var(--surface-bg-color);
   padding: 48px 40px;
 }
 .rsv-portal__hero h1 {
@@ -180,7 +180,7 @@ const banners = computed(() => config.value?.bannerUrls ?? []);
   margin: 0 0 8px;
 }
 .rsv-portal__hero p {
-  color: #64748b;
+  color: var(--text-3);
   margin: 0 0 24px;
 }
 .rsv-portal__entries {
@@ -195,7 +195,7 @@ const banners = computed(() => config.value?.bannerUrls ?? []);
   padding: 10px 20px;
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: var(--rsv-radius, 8px);
-  background: #fff;
+  background: var(--surface-bg-color);
   color: var(--rsv-text, #0f172a);
   cursor: pointer;
   font-size: 14px;
@@ -241,7 +241,7 @@ const banners = computed(() => config.value?.bannerUrls ?? []);
   padding: 14px;
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: var(--rsv-radius, 8px);
-  background: #fff;
+  background: var(--surface-bg-color);
   cursor: pointer;
   text-align: left;
 }
@@ -259,11 +259,11 @@ const banners = computed(() => config.value?.bannerUrls ?? []);
 }
 .rsv-portal__card span {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
 }
 .rsv-portal__footer {
   text-align: center;
-  color: #94a3b8;
+  color: var(--text-3);
   font-size: 12px;
   padding: 24px;
 }

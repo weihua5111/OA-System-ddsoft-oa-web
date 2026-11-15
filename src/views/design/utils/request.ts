@@ -107,7 +107,9 @@ service.interceptors.request.use(
 
     // 20260310-修复：添加 trunk 项目的标识请求头
     // 20260329-修复：统一使用全小写 clientid，与后端配置一致
-    config.headers.clientid = import.meta.env.VITE_APP_CLIENT_ID || 'e5cd7e4891bf95d1d19206ce24a7b32e';
+    // 20261115（审计 B3/H6）：不再把真实 clientId 作为源码回退值——它会被内联进公开产物。
+    // 未配置 VITE_APP_CLIENT_ID 时留空，由部署方在 .env 中显式提供。
+    config.headers.clientid = import.meta.env.VITE_APP_CLIENT_ID || '';
     config.headers['Accept-Language'] = 'zh-cn';
     config.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
     config.headers.Pragma = 'no-cache';

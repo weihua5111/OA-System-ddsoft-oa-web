@@ -30,12 +30,13 @@ import { useRouterPush } from '@/hooks/common/router';
 import { localStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';
 import { ssoLogout } from '@/utils/ssoApi';
-import { SSO_KEYS, getLoginUser } from '@/utils/sso';
+import { SSO_KEYS } from '@/utils/sso';
+import { clearSensitiveIndexedDb } from '@/utils/auth/clearSensitiveIndexedDb';
 import { SetupStoreId } from '@/enum';
 import { useRouteStore } from '../route';
 import { useTabStore } from '../tab';
 import useNoticeStore from '../notice';
-import { clearAuthStorage, getToken, setToken } from './shared';
+import { clearAuthStorage, clearAuthStorageAsync, getToken, setToken } from './shared';
 
 // 20260325-陈伟华-【常量】SSO 统一登出通知 Key（用于跨 Tab 通知）
 // 说明：登出时写入时间戳，其他 Tab 监听到 storage 变化后对比时间戳判断是否为自身触发
@@ -67,14 +68,9 @@ function sendUserSettingsOnUnload(payload: { locale: string; themeSettings: stri
   };
   const Authorization = getAuthorization();
   if (Authorization) headers.Authorization = Authorization;
-  try {
-    const loginUserId: unknown = getLoginUser()?.userId;
-    if (loginUserId !== null && loginUserId !== undefined && loginUserId !== '') {
-      headers['X-User-Id'] = String(loginUserId);
-    }
-  } catch {
-    // 登录态不可用时与 axios 拦截器保持一致：不送该头
-  }
+  // 20261114（开源前独立安全审计 H3）：与 axios 拦截器保持一致——不再发送
+  // X-User-Id（客户端自报身份，后端不得据此识别用户）。此处的 getLoginUser
+  // 读取也一并移除，避免两条路径的请求头不一致。
   // 卸载通道只求送达、不求响应；失败无处上报，静默吞掉避免未捕获的 rejection
   fetch(USER_SETTINGS_URL, {
     method: 'PUT',
@@ -171,7 +167,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
    */
   async function handleForceLogout() {
     // 清除所有存储（包含 SSO 统一存储）
-    clearAuthStorage();
+    await clearAuthStorageAsync();
 
     // 清除 Pinia store 状态
     const pinia = getActivePinia();
@@ -205,7 +201,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     localStorage.setItem(SSO_LOGOUT_KEY, String(Date.now()));
 
     // 20260325-陈伟华-【统一登出】同时清除 app 本地存储和 SSO 统一存储
-    clearAuthStorage();
+    await clearAuthStorageAsync();
 
     // 20260325-陈伟华-清除 Pinia store 状态
     const pinia = getActivePinia();
@@ -246,9 +242,12 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     localStorage.setItem(SSO_LOGOUT_KEY, String(Date.now()));
 
     // 20260325-陈伟华-【统一登出】立即清除存储（同步执行，确保其他 Tab 能立即感知）
+    // 20261114（审计 M1）：同步部分必须立刻完成，不能等 IndexedDB 删除；
+    // IDB 清理放在 token ref 清空之后再 await，避免异步期间守卫仍读到旧登录态。
     clearAuthStorage();
     // 20261008-chenweihua：同步清空 ref，触发响应式更新，避免路由守卫读到旧 token
     token.value = '';
+    await clearSensitiveIndexedDb();
 
     // 20260325-陈伟华-异步通知 SSO Center（不阻塞本地登出流程）
     // 即使请求失败，本地登出也已完成，用户体验不受影响

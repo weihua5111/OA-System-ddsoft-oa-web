@@ -539,7 +539,7 @@ onMounted(() => {
 
 .info-icon {
   font-size: 14px;
-  color: #8c8c8c;
+  color: var(--text-3);
   cursor: help;
 }
 
@@ -584,7 +584,7 @@ onMounted(() => {
 .month-label {
   display: block;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -604,7 +604,7 @@ onMounted(() => {
 
 .footer-item {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .footer-value {

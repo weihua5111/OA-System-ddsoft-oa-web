@@ -505,7 +505,7 @@ onMounted(() => {
 
 .info-sub {
   font-size: 12px;
-  color: #85888f;
+  color: var(--text-3);
 }
 
 .phone {

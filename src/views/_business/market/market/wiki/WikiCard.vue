@@ -220,7 +220,7 @@ const handleFavorite = () => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px;
   line-height: 1.4;
   overflow: hidden;
@@ -232,7 +232,7 @@ const handleFavorite = () => {
 
 .card-summary {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin: 0 0 12px;
   line-height: 1.6;
   overflow: hidden;
@@ -255,7 +255,7 @@ const handleFavorite = () => {
   gap: 16px;
   margin-bottom: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .stat-item {
@@ -263,7 +263,7 @@ const handleFavorite = () => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .card-footer {
@@ -277,12 +277,12 @@ const handleFavorite = () => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .update-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .action-buttons {

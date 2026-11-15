@@ -276,7 +276,7 @@ const handleClose = () => {
 
 .user-item span {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .add-user-btn {
@@ -285,10 +285,10 @@ const handleClose = () => {
   justify-content: center;
   width: 48px;
   height: 48px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 4px;
   cursor: pointer;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   transition:
     transform 0.3s,
     opacity 0.3s,
@@ -299,8 +299,8 @@ const handleClose = () => {
 }
 
 .add-user-btn:hover {
-  border-color: #1890ff;
-  color: #40a9ff;
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
 }
 
 .modal-footer {

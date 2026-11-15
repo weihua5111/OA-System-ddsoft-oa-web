@@ -288,7 +288,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
 .rich-text-content {
   min-height: 300px;
   padding: 16px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   background: var(--hover-bg-color);
   overflow: auto;
@@ -325,7 +325,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
   display: flex;
   align-items: center;
   padding: 12px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -338,7 +338,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
 }
 
 .attachment-item:hover {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
   background: #f0f9ff;
 }
 
@@ -351,7 +351,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
   background: var(--hover-bg-color);
   border-radius: 8px;
   margin-right: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .attachment-info {
@@ -361,7 +361,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
 
 .attachment-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -369,7 +369,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
 
 .attachment-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
   display: flex;
   gap: 8px;

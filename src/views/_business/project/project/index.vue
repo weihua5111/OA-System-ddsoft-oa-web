@@ -389,7 +389,7 @@ onMounted(() => {
 .entry-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-card {
@@ -411,7 +411,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .project-card {
@@ -453,7 +453,7 @@ onMounted(() => {
 
 .project-desc {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -468,7 +468,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 6px;
 }
 
@@ -483,7 +483,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .action-item {
@@ -505,13 +505,13 @@ onMounted(() => {
 }
 
 .action-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateY(-2px);
 }
 
 .action-item span {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 :deep(.n-card) {
@@ -521,11 +521,11 @@ onMounted(() => {
 :deep(.n-statistic .n-statistic-value) {
   font-size: 28px;
   font-weight: 600;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 :deep(.n-statistic .n-statistic-label) {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

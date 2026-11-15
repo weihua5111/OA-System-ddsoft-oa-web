@@ -149,9 +149,9 @@ function handleTaskClick(task: GanttTask) {
 .gantt-chart-container {
   position: relative;
   overflow: hidden;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 
 /* 确保甘特图占满容器 */

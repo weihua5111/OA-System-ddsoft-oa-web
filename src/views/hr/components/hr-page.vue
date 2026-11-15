@@ -99,7 +99,8 @@ onMounted(() => {
   box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
   cursor: pointer;
   font-size: 13px;
-  border-left: 3px solid var(--primary-color);
+  /* 宿主 --primary-color 是 r g b 三元组，须 rgb() 包裹才成色值（R49） */
+  border-left: 3px solid rgb(var(--primary-color));
 }
 .hr-toast--error {
   border-left-color: var(--error-color, #d03050);
@@ -114,7 +115,7 @@ onMounted(() => {
   margin-left: 10px;
   border: none;
   background: none;
-  color: var(--primary-color);
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 </style>

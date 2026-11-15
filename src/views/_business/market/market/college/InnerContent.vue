@@ -329,7 +329,7 @@ onMounted(() => {
 }
 
 .status-ongoing {
-  background: #1890ff;
+  background: rgb(var(--primary-color));
 }
 
 .status-ended {
@@ -346,13 +346,13 @@ onMounted(() => {
   margin: 0 0 12px 0;
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .course-desc {
   margin: 0 0 12px 0;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
 }
 
@@ -395,13 +395,13 @@ onMounted(() => {
 
 .info-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .info-value {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .teacher-info {
@@ -422,12 +422,12 @@ onMounted(() => {
 .teacher-name {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .teacher-title {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .signup-action {
@@ -471,7 +471,7 @@ onMounted(() => {
 
 .outline-count {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   font-weight: normal;
 }
 
@@ -486,7 +486,7 @@ onMounted(() => {
   align-items: flex-start;
   gap: 10px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
 }
 </style>

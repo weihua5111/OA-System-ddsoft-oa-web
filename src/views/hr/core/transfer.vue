@@ -37,6 +37,9 @@ const AFTER_KEY = 'after_';
 
 const canCreate = computed(() => hrCan(HR_PERMS.TRANSFER_CREATE));
 const canApprove = computed(() => hrCan(HR_PERMS.DOC_APPROVE));
+// 20261115-chenweihua：R49——薪资金额展示/拟定独立受 SALARY_VIEW 约束：
+// deptManager 持 TRANSFER_CREATE 可办异动但未必可看薪，金额一律掩码或隐藏。
+const canSalary = computed(() => hrCan(HR_PERMS.SALARY_VIEW));
 // 20261115-chenweihua：perms.ts 未设异动独立 effect 码，生效与创建同属域内写边界（与 hr-effects 复核同码）。
 const canEffect = canCreate;
 
@@ -104,7 +107,8 @@ const sections = computed<HrSection[]>(() => {
           { key: `${AFTER_KEY}deptId`, label: '新部门', type: 'select', options: deptOptions.value },
           { key: `${AFTER_KEY}postId`, label: '新岗位', type: 'select', options: postOptions.value },
           { key: `${AFTER_KEY}levelId`, label: '新职级', type: 'select', options: levelOptions.value },
-          { key: `${AFTER_KEY}salary`, label: '新薪资（元/月）', type: 'number' }
+          // R49：无 SALARY_VIEW 时薪资拟定字段整体隐藏，数据层 after.salary 保持原值不受影响。
+          ...(canSalary.value ? [{ key: `${AFTER_KEY}salary`, label: '新薪资（元/月）', type: 'number' as const }] : [])
         ]
       }
     ];
@@ -144,13 +148,22 @@ const drawerModel = computed<Record<string, any>>(() => {
   m[`${AFTER_KEY}postId`] = doc.after.postId;
   m[`${AFTER_KEY}levelId`] = doc.after.levelId;
   m[`${AFTER_KEY}salary`] = doc.after.salary;
-  if (editable.value) return m;
+  if (editable.value) {
+    // R49：无 SALARY_VIEW 时薪资金额不进表单模型（字段已隐藏），防全量 emit 回流明文；
+    // 解构剔除而非 delete 动态键（no-dynamic-delete，与 hr-form 错误清除同手法）。
+    if (!canSalary.value) {
+      const { [`${AFTER_KEY}salary`]: _omit, ...rest } = m;
+      return rest;
+    }
+    return m;
+  }
   m.userId = empOf(doc.userId)?.name ?? '—';
   m.types = doc.types.map(t => TYPE_LABELS[t]).join('、') || '—';
   m.cmpDept = cmpText(deptName(doc.before.deptId), deptName(doc.after.deptId));
   m.cmpPost = cmpText(postName(doc.before.postId), postName(doc.after.postId));
   m.cmpLevel = cmpText(levelName(doc.before.levelId), levelName(doc.after.levelId));
-  m.cmpSalary = cmpText(String(doc.before.salary), String(doc.after.salary));
+  // R49：无 SALARY_VIEW 时前后对照金额以「授权可见」占位，不泄露量级。
+  m.cmpSalary = canSalary.value ? cmpText(String(doc.before.salary), String(doc.after.salary)) : '授权可见';
   return m;
 });
 
@@ -164,6 +177,14 @@ function deriveTypes(doc: HrTransfer): TransferType[] {
   if (doc.after.salary !== doc.before.salary) types.push('salary');
   if (doc.types.includes('otherPost')) types.push('otherPost');
   return types;
+}
+
+// 20261115-chenweihua：R49——薪资写回独立成函数：无 SALARY_VIEW 时薪资键不入表单，
+// 保留数据层原值防缺键被 ?? 0 清零；同时收敛 onModelUpdate 圈复杂度。
+function applySalary(model: Record<string, any>) {
+  const doc = current.value;
+  if (!doc || !canSalary.value) return;
+  doc.after.salary = model[`${AFTER_KEY}salary`] ?? 0;
 }
 
 function onModelUpdate(v: Record<string, any>) {
@@ -197,7 +218,7 @@ function onModelUpdate(v: Record<string, any>) {
   doc.after.deptId = model[`${AFTER_KEY}deptId`] ?? '';
   doc.after.postId = model[`${AFTER_KEY}postId`] ?? '';
   doc.after.levelId = model[`${AFTER_KEY}levelId`] ?? '';
-  doc.after.salary = model[`${AFTER_KEY}salary`] ?? 0;
+  applySalary(model);
   // R36：after 写回后再推导，保证 types 与前后差异始终一致。
   doc.types = deriveTypes(doc);
   doc.effectDate = model.effectDate ?? '';
@@ -213,7 +234,12 @@ const compareRows = computed(() => {
     { label: '部门', before: deptName(doc.before.deptId), after: deptName(doc.after.deptId) },
     { label: '岗位', before: postName(doc.before.postId), after: postName(doc.after.postId) },
     { label: '职级', before: levelName(doc.before.levelId), after: levelName(doc.after.levelId) },
-    { label: '薪资（元/月）', before: String(doc.before.salary), after: String(doc.after.salary) }
+    // R49：对照卡与抽屉只读对照同口径——无 SALARY_VIEW 金额以「授权可见」占位。
+    {
+      label: '薪资（元/月）',
+      before: canSalary.value ? String(doc.before.salary) : '授权可见',
+      after: canSalary.value ? String(doc.after.salary) : '授权可见'
+    }
   ].map(r => ({ ...r, changed: r.before !== r.after }));
 });
 

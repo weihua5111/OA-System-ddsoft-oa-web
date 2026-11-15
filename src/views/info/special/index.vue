@@ -109,7 +109,7 @@ onMounted(async () => {
 }
 
 .page-sub {
-  color: #888;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -167,7 +167,7 @@ onMounted(async () => {
 }
 
 .special-desc {
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
   line-height: 1.5;
   display: -webkit-box;
@@ -180,7 +180,7 @@ onMounted(async () => {
 .special-meta {
   display: flex;
   gap: 12px;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 </style>

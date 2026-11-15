@@ -112,7 +112,7 @@ watch(
 }
 
 #__GLOBAL_SIDER_MENU__ .vertical-menu-loading {
-  color: #888;
+  color: var(--text-3);
 }
 
 /* 空状态纵向排布：说明文案 + 「重试」按钮（20261015-chenweihua） */

@@ -822,13 +822,13 @@ onMounted(async () => {
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -855,7 +855,7 @@ onMounted(async () => {
 .batch-card {
   margin-bottom: 16px;
   border-radius: 8px;
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border-color: #91d5ff;
 }
 
@@ -867,7 +867,7 @@ onMounted(async () => {
 
 .batch-info {
   font-size: 14px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .content-card {
@@ -924,7 +924,7 @@ onMounted(async () => {
 
 .project-desc {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -939,13 +939,13 @@ onMounted(async () => {
 
 .task-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .project-time {
   font-size: 12px;
-  color: #999;
-  border-top: 1px dashed #e8e8e8;
+  color: var(--text-3);
+  border-top: 1px dashed var(--line-color);
   padding-top: 12px;
 }
 
@@ -969,7 +969,7 @@ onMounted(async () => {
 }
 
 :deep(.project-title-link) {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 

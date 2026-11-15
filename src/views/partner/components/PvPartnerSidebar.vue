@@ -6,19 +6,30 @@
 // 约束：徽标数值一律取数据层既有口径，不在组件内另建统计口径；导航分组、顺序与路由路径与拆分前保持一致。
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { auditMetrics } from '../demo/audit';
 import { adb } from '../demo/authorization';
+import { QUOTA_WARN_RATIO, qdb, usedRatioOf } from '../demo/quota';
+import { concentrationGroups } from '../demo/analytics';
+import { approvalMetrics } from '../demo/workflow';
+import { changeMetrics } from '../demo/change';
 import { channelMetrics } from '../demo/channel';
+import { exitMetrics } from '../demo/exit';
 import { fdb } from '../demo/fulfillment';
 import { gdb, healthCounts, unclosedQbrItems } from '../demo/governance';
 import { idb } from '../demo/incentive';
+import { integrationMetrics } from '../demo/integration';
+import { notifyMetrics } from '../demo/notify';
 import { opportunityMetrics } from '../demo/opportunity';
 import { pdb } from '../demo/performance';
 import { portalMetrics, ptdb } from '../demo/portal';
 import { pdb as priceDb } from '../demo/pricebook';
+import { sampleMetrics } from '../demo/sample';
 import { serviceMetrics } from '../demo/service';
 import { sdb as settleDb } from '../demo/settlement';
 import { sdb as sourceDb } from '../demo/sourcing';
+import { demoMode } from '../demo/mode';
 import { resetDemo, stats } from '../demo/store';
+import { trainingMetrics } from '../demo/training';
 
 interface NavItem {
   path: string;
@@ -58,10 +69,19 @@ const orderBadge = computed(() => fdb.changes.filter(c => c.status === 'pending'
 const settleBadge = computed(() => settleDb.invoices.filter(i => i.status === 'pending' || i.status === 'diff').length);
 /** 记分卡徽标：待复核记分卡（发布前必须先复核） */
 const scorecardBadge = computed(() => pdb.cards.filter(c => c.status === 'reviewing').length);
+/** 样品徽标：待验收 + 验证中（采购方待办量），与样品页指标卡口径同源 */
+const sampleBadge = computed(() => {
+  const m = sampleMetrics();
+  return m.pending + m.testing;
+});
 /** 价盘徽标：待审批价格变更（与价盘页变更面板同源） */
 const priceBadge = computed(() => priceDb.changes.filter(c => c.status === 'pending').length);
 /** 授权徽标：待审批续期申请（与授权页续期面板同源） */
 const authBadge = computed(() => adb.renewals.filter(r => r.status === 'pending').length);
+/** 配额徽标：已超额 + 接近上限的配额条数（与配额页口径同源，20261115 X2） */
+const quotaBadge = computed(
+  () => qdb.quotas.filter(q => q.status === 'active' && usedRatioOf(q) >= QUOTA_WARN_RATIO).length
+);
 /** 渠道徽标：静默门店 + 越铺货订单 + 待发货超时（与渠道页健康巡检同源） */
 const channelBadge = computed(() => {
   const m = channelMetrics();
@@ -78,6 +98,37 @@ const portalBadge = computed(() => {
 const ticketBadge = computed(() => {
   const m = serviceMetrics();
   return m.responseOverdue + m.resolveOverdue;
+});
+/** 培训徽标：逾期计划 + 合规风险伙伴（与培训页逾期卡/合规风险卡同源，这两类是最该被看见的待办） */
+const trainingBadge = computed(() => {
+  const m = trainingMetrics();
+  return m.overduePlans + m.complianceRisk;
+});
+/** 变更徽标：待审批变更（与变更页待审批卡同源，审批是本页最该被看见的待办） */
+const changeBadge = computed(() => changeMetrics().pending);
+/** 审核徽标：逾期整改 + 高危待处理告警（与审核页逾期整改卡/高危告警卡同源） */
+const auditBadge = computed(() => {
+  const m = auditMetrics();
+  return m.overdueFindings + m.highOpenAlerts;
+});
+/** 退出徽标：执行中 + 清单受阻（与退出页执行中卡/受阻卡同源，这两类是最该被看见的待办） */
+const exitBadge = computed(() => {
+  const m = exitMetrics();
+  return m.executing + m.blockedCases;
+});
+/** 360 分析徽标：集中度预警角色数（与分析页集中度卡同源） */
+const analyticsBadge = computed(() => concentrationGroups().filter(g => g.level !== 'normal').length);
+/** 审批徽标：待办审批 + 超时（与审批页待办/超时卡同源，超时最该被看见） */
+const approvalBadge = computed(() => {
+  const m = approvalMetrics();
+  return m.open + m.overdue;
+});
+/** 通知徽标：未读消息（与消息中心未读卡同源） */
+const notifyBadge = computed(() => notifyMetrics().unread);
+/** 集成徽标：断开/降级接口数（与集成页状态卡同源） */
+const integrationBadge = computed(() => {
+  const m = integrationMetrics();
+  return m.degraded + m.disconnected;
 });
 
 const groups = computed<NavGroup[]>(() => [
@@ -113,7 +164,8 @@ const groups = computed<NavGroup[]>(() => [
       { path: '/partner/sourcing', label: '寻源比价', icon: 'scale', badge: sourcingBadge.value },
       { path: '/partner/orders', label: '采购订单履约', icon: 'truck', badge: orderBadge.value },
       { path: '/partner/reconciliation', label: '发票对账付款', icon: 'coin', badge: settleBadge.value },
-      { path: '/partner/scorecard', label: '绩效记分卡', icon: 'chart', badge: scorecardBadge.value }
+      { path: '/partner/scorecard', label: '绩效记分卡', icon: 'chart', badge: scorecardBadge.value },
+      { path: '/partner/samples', label: '样品验证', icon: 'flask', badge: sampleBadge.value }
     ]
   },
   {
@@ -121,13 +173,46 @@ const groups = computed<NavGroup[]>(() => [
     items: [
       { path: '/partner/pricebook', label: '价格与政策', icon: 'coin', badge: priceBadge.value },
       { path: '/partner/authorization', label: '经销商授权', icon: 'cert', badge: authBadge.value },
+      { path: '/partner/quota', label: '提货配额', icon: 'gauge', badge: quotaBadge.value },
       { path: '/partner/channel-orders', label: '渠道终端动销', icon: 'store', badge: channelBadge.value },
       { path: '/partner/joint-opportunity', label: '联合商机', icon: 'handshake', badge: oppBadge.value }
     ]
   },
   {
+    title: '采购门户（招标）',
+    items: [
+      { path: '/partner/procurement/dashboard', label: '采购总览', icon: 'grid' },
+      { path: '/partner/procurement/projects', label: '招标项目', icon: 'cert' },
+      { path: '/partner/procurement/notices', label: '公告管理', icon: 'mail' },
+      { path: '/partner/procurement/registrations', label: '报名与保证金', icon: 'check' },
+      { path: '/partner/procurement/bids', label: '投标与开标', icon: 'box' },
+      { path: '/partner/procurement/evaluations', label: '评标管理', icon: 'scale' },
+      { path: '/partner/procurement/awards', label: '定标与公示', icon: 'cert' },
+      { path: '/partner/procurement/suppliers', label: '供应商名录', icon: 'users' },
+      { path: '/partner/procurement/experts', label: '专家库与抽取', icon: 'shield' },
+      { path: '/partner/procurement/cockpit', label: '采购驾驶舱', icon: 'chart' },
+      { path: '/partner/procurement/audit', label: '流程审计', icon: 'store' }
+    ]
+  },
+  {
     title: '服务赋能与风险合规',
-    items: [{ path: '/partner/tickets', label: '服务工单', icon: 'mail', badge: ticketBadge.value }]
+    items: [
+      { path: '/partner/tickets', label: '服务工单', icon: 'mail', badge: ticketBadge.value },
+      { path: '/partner/training', label: '培训认证', icon: 'cert', badge: trainingBadge.value },
+      { path: '/partner/change', label: '变更管理', icon: 'check', badge: changeBadge.value },
+      { path: '/partner/audit', label: '现场审核', icon: 'shield', badge: auditBadge.value },
+      { path: '/partner/exit', label: '退出承接', icon: 'box', badge: exitBadge.value }
+    ]
+  },
+  {
+    title: '分析与平台',
+    items: [
+      { path: '/partner/analytics', label: '伙伴 360 分析', icon: 'target', badge: analyticsBadge.value },
+      { path: '/partner/approvals', label: '审批工作流', icon: 'stamp', badge: approvalBadge.value },
+      { path: '/partner/notifications', label: '通知消息中心', icon: 'bell', badge: notifyBadge.value },
+      { path: '/partner/integration', label: '数据同步集成', icon: 'sync', badge: integrationBadge.value },
+      { path: '/partner/cockpit', label: '经营驾驶舱', icon: 'chart' }
+    ]
   },
   {
     title: '业务协同',
@@ -140,7 +225,6 @@ const groups = computed<NavGroup[]>(() => [
       { path: '/partner/price-protection', label: '价格保护', icon: 'coin', badge: protectionBadge.value },
       { path: '/partner/channel-stock', label: '渠道库存与 POS', icon: 'box', badge: posBadge.value },
       { path: '/partner/marketing', label: '联合营销与报备', icon: 'megaphone', badge: dealBadge.value },
-      { path: '/partner/cockpit', label: '分析驾驶舱', icon: 'chart' },
       { path: '/partner/portal', label: '伙伴门户', icon: 'handshake' },
       { path: '/partner/partner-portal', label: '伙伴自助门户', icon: 'store', badge: portalBadge.value }
     ]
@@ -170,7 +254,12 @@ const icons: Record<string, string> = {
   scale: 'M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z',
   coin: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M14.5 9.5a3 3 0 0 0-4.2-.4L8.5 10.5v3h5v3l-1.8 1.4a3 3 0 0 1-4.2-.4',
   box: 'M21 8l-9-5-9 5 9 5 9-5M3 8v8l9 5 9-5V8M12 13v8',
-  megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1M17 8a5 5 0 0 1 0 8M19.5 5a9 9 0 0 1 0 14'
+  megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1M17 8a5 5 0 0 1 0 8M19.5 5a9 9 0 0 1 0 14',
+  flask: 'M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3M7.5 15h9',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2',
+  stamp: 'M5 22h14M6 18h12v-2a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2zM9 14V6a3 3 0 0 1 6 0v8',
+  bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
+  sync: 'M21 2v6h-6M3 22v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L21 8M20.5 15a9 9 0 0 1-14.9 3.4L3 16'
 };
 </script>
 
@@ -228,7 +317,8 @@ const icons: Record<string, string> = {
       </div>
     </nav>
 
-    <div class="side-foot">
+    <!-- 20261115-mavis：演示页脚只在演示态渲染（审计 F13）——后台态显示「静态演示数据」会误导，重置按钮还会重播种子 -->
+    <div v-if="demoMode" class="side-foot">
       <div class="demo-pill">
         <span class="pulse" />
         静态演示数据

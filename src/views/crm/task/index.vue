@@ -1143,7 +1143,7 @@ onMounted(() => {
 }
 
 :deep(.row-urgent) {
-  background-color: #fef2f2 !important;
+  background-color: var(--danger-soft) !important;
 }
 
 :deep(.row-urgent:hover) {

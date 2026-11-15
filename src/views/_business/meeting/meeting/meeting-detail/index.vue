@@ -507,14 +507,14 @@ onMounted(async () => {
     gap: 8px;
 
     .label {
-      color: #666;
+      color: var(--text-2);
     }
   }
 
   .meeting-content {
     margin-top: 16px;
     padding-top: 16px;
-    border-top: 1px dashed #e8e8e8;
+    border-top: 1px dashed var(--line-color);
 
     .content-label {
       font-weight: 600;
@@ -541,12 +541,12 @@ onMounted(async () => {
 
   .minutes-title {
     font-weight: 600;
-    color: #333;
+    color: var(--text-1);
   }
 
   .minutes-info {
     font-size: 12px;
-    color: #999;
+    color: var(--text-3);
   }
 }
 </style>

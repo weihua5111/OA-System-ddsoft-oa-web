@@ -228,7 +228,7 @@ onMounted(load);
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: 8px;
   margin-bottom: 6px;
@@ -246,7 +246,7 @@ onMounted(load);
   font-size: 13px;
 }
 .pa__main span {
-  color: #94a3b8;
+  color: var(--text-3);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -258,7 +258,7 @@ onMounted(load);
 }
 .pa__empty {
   text-align: center;
-  color: #94a3b8;
+  color: var(--text-3);
   padding: 32px 0;
 }
 .pa__editor {
@@ -270,7 +270,7 @@ onMounted(load);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: 8px;
   padding: 16px;
@@ -280,7 +280,7 @@ onMounted(load);
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
 }
 .pa__form input,
 .pa__form select,
@@ -347,7 +347,7 @@ onMounted(load);
 .pa__mock-card {
   flex: 1;
   height: 64px;
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-top: 3px solid;
   border-radius: 8px;
@@ -357,6 +357,6 @@ onMounted(load);
   height: 420px;
   border: 1px solid var(--rsv-border, #e8ecf2);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface-bg-color);
 }
 </style>

@@ -229,6 +229,12 @@ watch(activeTemplateId, loadTemplateComponent, { immediate: true });
 
 const SSO_PENDING_KEY = '__ruoyi_sso_pending';
 
+/**
+ * 20261114（审计 B5）：URL 直传令牌默认关闭，与 router/guard/route.ts 保持一致。
+ * 未完成 ticket 改造的历史 SSO center 可临时设 VITE_SSO_LEGACY_URL_TOKEN=Y。
+ */
+const LEGACY_URL_TOKEN_ENABLED = import.meta.env.VITE_SSO_LEGACY_URL_TOKEN === 'Y';
+
 // 20260824-新增：EULA 勾选前的挂起状态（SSO 自动跳转 / SSO 回调登录都等勾选后才执行）
 const ssoRedirectPending = ref(false);
 const pendingSsoLogin = ref<{ token: string; userStr: string | null; backend: 'srjeeping' | 'ruoyi' | null } | null>(
@@ -321,10 +327,10 @@ onMounted(async () => {
   const userStr = params.get('user');
   const backend = params.get('backend') as 'srjeeping' | 'ruoyi' | null;
 
-  // 20261112-chenweihua：本浏览器发起过 SSO 跳转时，回调必须回显一致的 state，
-  // 否则视为伪造回调拒绝登录（审计 M1）；未发起过跳转的旧式交接放行，后端鉴权兜底
-  if (token && !verifySsoState(params.get('state'))) {
-    console.warn('[SSO] 回调 state 校验失败，已拒绝本次登录交接');
+  // 20261114（审计 B5）：URL 直传令牌默认停用；仍开启时必须通过严格 state 校验
+  // （verifySsoState 现在对「无 pending state」也返回 false，防会话固定）。
+  if (token && (!LEGACY_URL_TOKEN_ENABLED || !verifySsoState(params.get('state')))) {
+    console.warn('[SSO] URL 直传令牌已停用或 state 校验失败，已拒绝本次登录交接');
     sessionStorage.removeItem(SSO_PENDING_KEY);
     window.history.replaceState({}, document.title, window.location.pathname);
     return;

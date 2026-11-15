@@ -9,7 +9,7 @@
  * 并消除 applyOptionToConfig 与 doImport 两条回填链路对 data/dicData 反向转换不一致的问题。
  */
 
-import { compileStrict } from './safeEvaluator';
+import { compileStrict, fnSource } from './safeEvaluator';
 
 /** 函数标记键：仅用于序列化协议，正常的 avue option 不会出现该键 */
 const FN_KEY = '__fn__';
@@ -41,7 +41,10 @@ function reviveFn(body: string): any {
 export function stringifyAvueOption(option: Record<string, any>): string {
   return JSON.stringify(option, (_key, value) => {
     if (typeof value === 'function') {
-      return { [FN_KEY]: value.toString() };
+      // 20261114-chenweihua：配置回调经受限引擎编译后是解释器闭包，toString() 是外壳而非用户代码，
+      // 必须取 fnSource（编译时挂的源码旁路）——否则落库的是 "(...args) => restricted(...args)"，
+      // 重载时既编译不回来，回填编辑器的代码框也是这段壳。
+      return { [FN_KEY]: fnSource(value) };
     }
     return value;
   });
@@ -68,7 +71,8 @@ export function parseAvueOption(json: string): any {
 export type AvueFn = (...args: any[]) => any;
 
 export function fnToCode(fn: AvueFn): string {
-  const text = fn.toString();
+  // 20261114-chenweihua：同 stringify——取源码旁路而不是解释器外壳，否则回填进代码框的是壳
+  const text = fnSource(fn);
   const matched = text.match(/^[^{]*\{([\s\S]*)\}$/);
   return matched ? matched[1].trim() : text;
 }

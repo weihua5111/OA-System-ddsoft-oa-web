@@ -1906,7 +1906,7 @@ onUnmounted(() => {
 }
 
 .detail-label {
-  color: #64748b;
+  color: var(--text-3);
   font-size: 13px;
   min-width: 90px;
   flex-shrink: 0;
@@ -1922,7 +1922,7 @@ onUnmounted(() => {
   color: #334155;
   font-size: 14px;
   line-height: 1.6;
-  background: #f8fafc;
+  background: var(--fill-2);
   padding: 12px;
   border-radius: 6px;
   border: 1px solid #e2e8f0;
@@ -2020,22 +2020,22 @@ onUnmounted(() => {
 /* 统一详情抽屉样式 */
 .detail-label {
   width: 100px;
-  color: #9ca3af;
+  color: var(--text-3);
   font-size: 13px;
   flex-shrink: 0;
 }
 
 .detail-value {
-  color: #374151;
+  color: var(--text-2);
   font-size: 14px;
   flex: 1;
 }
 
 .detail-content {
-  color: #4b5563;
+  color: var(--text-2);
   font-size: 14px;
   line-height: 1.6;
-  background: #f9fafb;
+  background: var(--fill-2);
   padding: 8px 12px;
   border-radius: 6px;
 }

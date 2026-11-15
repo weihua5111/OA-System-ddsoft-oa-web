@@ -195,7 +195,7 @@ onUnmounted(() => {
 
 .app-name {
   font-size: 18px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 

@@ -526,7 +526,7 @@ const formatAbs = (value: number) => {
 
 .contract-count {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .pagination-wrapper {
@@ -545,13 +545,13 @@ const formatAbs = (value: number) => {
 }
 
 .amount-paid {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   font-weight: 600;
 }
 
 .amount-separator {
   margin: 0 4px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .pending-positive {

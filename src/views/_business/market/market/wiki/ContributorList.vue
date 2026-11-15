@@ -116,7 +116,7 @@ const getAvatarText = (name: string) => {
   flex-direction: column;
   align-items: center;
   padding: 20px 16px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 12px;
   transition:
     transform 0.3s,
@@ -183,7 +183,7 @@ const getAvatarText = (name: string) => {
 .contributor-name {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 6px;
 }
 
@@ -198,7 +198,7 @@ const getAvatarText = (name: string) => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .contributor-progress {

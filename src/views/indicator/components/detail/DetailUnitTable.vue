@@ -10,6 +10,7 @@ import { computed, h } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import type { IndicatorRow, UnitValueRow } from '@/types/api/indicator';
 import ImLamp from '@/views/indicator/components/ImLamp.vue';
+import ImState from '@/views/indicator/components/ImState.vue';
 import ImYoy from '@/views/indicator/components/ImYoy.vue';
 import { fmtNum } from '../../utils';
 
@@ -55,13 +56,6 @@ const columns = computed<DataTableColumns<UnitValueRow>>(() => [
     render: row => h(ImYoy, { value: row.yoy, dir: props.ind.dir, suffix: yoySuffix.value })
   },
   {
-    title: '环比量',
-    key: 'mom',
-    width: 100,
-    align: 'right',
-    render: () => h(ImYoy, { value: d.value.mom, dir: props.ind.dir, suffix: '%' })
-  },
-  {
     title: '月度计划',
     key: 'monthPlan',
     width: 110,
@@ -104,9 +98,17 @@ const columns = computed<DataTableColumns<UnitValueRow>>(() => [
 
 <template>
   <NCard size="small" :bordered="false" title="明细数据">
-    <NDataTable :columns="columns" :data="units" :bordered="false" size="small" :max-height="360" :scroll-x="1180">
+    <NDataTable
+      :columns="columns"
+      :data="units"
+      :bordered="false"
+      size="small"
+      virtual-scroll
+      :max-height="360"
+      :scroll-x="1180"
+    >
       <template #empty>
-        <NEmpty description="当前单位视角下无明细数据" />
+        <ImState status="empty" text="当前单位视角下无明细数据" hint="可切换到上级单位视角查看" />
       </template>
     </NDataTable>
   </NCard>

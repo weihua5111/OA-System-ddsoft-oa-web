@@ -448,7 +448,7 @@ onUnmounted(() => {
 
 .compare-label {
   font-size: 14px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 
@@ -481,6 +481,6 @@ onUnmounted(() => {
 
 .desc-item {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 </style>

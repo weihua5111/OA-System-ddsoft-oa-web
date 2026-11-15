@@ -392,17 +392,17 @@ function handlePublishSuccess() {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  color: #666;
+  color: var(--text-2);
   white-space: nowrap;
 }
 
 .category-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .category-item.active {
-  background: #e6f4ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .category-item span {
@@ -458,8 +458,8 @@ function handlePublishSuccess() {
   border-radius: 50%;
   font-size: 12px;
   font-weight: 600;
-  background: #f0f0f0;
-  color: #666;
+  background: var(--fill-3);
+  color: var(--text-2);
 }
 
 .rank-gold {
@@ -483,7 +483,7 @@ function handlePublishSuccess() {
 .question-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 4px 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -492,7 +492,7 @@ function handlePublishSuccess() {
 
 .question-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .question-meta .separator {
@@ -524,19 +524,19 @@ function handlePublishSuccess() {
 
 .username {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   flex: 1;
 }
 
 .question-card .question-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -547,7 +547,7 @@ function handlePublishSuccess() {
 
 .question-content {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -562,7 +562,7 @@ function handlePublishSuccess() {
   align-items: center;
   gap: 16px;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .stat {
@@ -603,8 +603,8 @@ function handlePublishSuccess() {
   border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
-  background: #f0f0f0;
-  color: #666;
+  background: var(--fill-3);
+  color: var(--text-2);
 }
 
 .leaderboard-item .user-info {
@@ -617,7 +617,7 @@ function handlePublishSuccess() {
 
 .leaderboard-item .username {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

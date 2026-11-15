@@ -101,7 +101,7 @@ function handleClick(data: TrendsData) {
 
 .card-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -148,7 +148,7 @@ function handleClick(data: TrendsData) {
 
 .trend-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 8px;
 }
 </style>

@@ -256,7 +256,7 @@ watch(
   align-items: center;
   margin-bottom: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .selected-tags {

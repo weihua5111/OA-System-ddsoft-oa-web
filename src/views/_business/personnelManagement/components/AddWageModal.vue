@@ -413,7 +413,7 @@ function handleClose() {
   justify-content: space-between;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 16px 0 12px;
   padding-left: 8px;
   border-left: 3px solid #667eea;
@@ -422,7 +422,7 @@ function handleClose() {
 .section-hint {
   font-size: 12px;
   font-weight: 400;
-  color: #86909c;
+  color: var(--text-3);
 }
 
 .result-section {
@@ -445,7 +445,7 @@ function handleClose() {
 
 .result-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .result-value {
@@ -463,6 +463,6 @@ function handleClose() {
 
 .result-divider {
   font-size: 24px;
-  color: #ccc;
+  color: var(--text-4);
 }
 </style>

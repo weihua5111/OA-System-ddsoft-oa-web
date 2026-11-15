@@ -483,7 +483,7 @@ const goToAnswerList = () => {
 .page-title {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
@@ -508,13 +508,13 @@ const goToAnswerList = () => {
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -539,7 +539,7 @@ const goToAnswerList = () => {
 
 .filter-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .list-section :deep(.n-card) {
@@ -588,7 +588,7 @@ const goToAnswerList = () => {
 .question-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -600,7 +600,7 @@ const goToAnswerList = () => {
 
 .content-text {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.8;
 }
 
@@ -609,7 +609,7 @@ const goToAnswerList = () => {
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .meta-left {
@@ -622,7 +622,7 @@ const goToAnswerList = () => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .pagination {
@@ -630,6 +630,6 @@ const goToAnswerList = () => {
   justify-content: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 </style>

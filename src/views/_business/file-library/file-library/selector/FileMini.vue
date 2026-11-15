@@ -171,7 +171,7 @@ function handleEnter() {
 
   .file-name {
     font-size: 12px;
-    color: #333;
+    color: var(--text-1);
     text-align: center;
     max-width: 80px;
     overflow: hidden;

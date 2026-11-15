@@ -79,7 +79,7 @@ function handleCancel() {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border: 1px solid #91d5ff;
   border-radius: 8px;
   margin-bottom: 16px;
@@ -87,7 +87,7 @@ function handleCancel() {
 
 .batch-info {
   font-size: 14px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .batch-info strong {

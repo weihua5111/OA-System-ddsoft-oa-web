@@ -328,7 +328,7 @@ defineExpose({
   align-items: center;
   margin-bottom: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .comment-empty {
@@ -369,18 +369,18 @@ defineExpose({
 .reply-author {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .comment-time,
 .reply-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .reply-to {
   font-size: 12px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .reply-to::before {
@@ -390,7 +390,7 @@ defineExpose({
 .comment-body,
 .reply-body {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.6;
   margin-bottom: 8px;
 }
@@ -404,7 +404,7 @@ defineExpose({
 .comment-replies {
   margin-left: 52px;
   padding-left: 16px;
-  border-left: 2px solid #e8e8e8;
+  border-left: 2px solid var(--line-color);
   display: flex;
   flex-direction: column;
   gap: 16px;

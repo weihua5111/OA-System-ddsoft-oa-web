@@ -6,17 +6,19 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, useMessage } from 'naive-ui';
+import { NCard, NSpace, NSpin, NText, useMessage } from 'naive-ui';
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
-import interactionPlugin, { type EventDropArg } from '@fullcalendar/interaction';
-import type { CalendarOptions } from '@fullcalendar/core';
+import interactionPlugin, { type EventResizeDoneArg } from '@fullcalendar/interaction';
+import type { CalendarOptions, DateSelectArg, EventDropArg } from '@fullcalendar/core';
 import { fetchViewList, updateTask } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { useAuthStore } from '@/store/modules/auth';
+import { usePerms } from '@/views/collab-task/composables/usePerms';
 import type { Task } from '@/types/api/collab-task';
 import { PRIORITY_COLOR } from '@/types/api/collab-task';
+import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 
 defineOptions({ name: 'CollabTaskViewsCalendar' });
 
@@ -24,10 +26,22 @@ const router = useRouter();
 const store = useCollabTaskStore();
 const authStore = useAuthStore();
 const message = useMessage();
+const { can } = usePerms();
 const tasks = ref<Task[]>([]);
+const loading = ref(false);
+/** 单页上限 200：达到上限时明示，避免误以为看到了全部任务 */
+const truncated = ref(false);
 
 async function load() {
-  tasks.value = (await fetchViewList({ pageSize: 200 })).data;
+  loading.value = true;
+  try {
+    tasks.value = (await fetchViewList({ pageSize: 200 })).data;
+    truncated.value = tasks.value.length >= 200;
+  } catch (e) {
+    message.error(e instanceof Error ? `日历加载失败：${e.message}` : '日历加载失败，请稍后重试');
+  } finally {
+    loading.value = false;
+  }
 }
 onMounted(load);
 watch(() => store.version, load);
@@ -70,23 +84,66 @@ function addDay(dateStr: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-function onEventClick(info: { event: { id: string } }) {
-  store.visit({ id: info.event.id, title: '日历任务' });
+function onEventClick(info: { event: { id: string; title: string } }) {
+  const title = tasks.value.find(t => t.id === info.event.id)?.title || info.event.title;
+  store.visit({ id: info.event.id, title });
   router.push({ name: 'collab-task_report_detail', params: { id: info.event.id } });
 }
 
-/** 拖拽改期 → 更新任务计划时间 */
-async function onEventDrop(info: EventDropArg) {
+/**
+ * 拖拽改期 / 拉伸改工期共用落库逻辑。
+ * 20261115-chenweihua 失败必须 info.revert()：否则日历停在一个后端没保存的日期上，
+ * 刷新后「改期静默丢失」。拉伸（resize）此前没有处理器，同样在这里接住。
+ */
+async function persistDateChange(info: EventDropArg | EventResizeDoneArg) {
+  if (!can('task:update')) {
+    info.revert();
+    message.warning('无任务编辑权限，无法调整日期');
+    return;
+  }
   const id = info.event.id;
   const start = info.event.startStr.slice(0, 10);
   // FC end 为半开区间，回退一天得到实际截止日
   const end = info.event.endStr
     ? new Date(new Date(info.event.endStr).getTime() - 86400000).toISOString().slice(0, 10)
     : start;
-  await updateTask(id, { planStart: start, planEnd: end }, '日历拖拽调整日期');
-  message.success('已调整任务日期');
+  try {
+    await updateTask(id, { planStart: start, planEnd: end }, '日历调整日期');
+    message.success('已调整任务日期');
+    store.bump();
+    load();
+  } catch (e) {
+    info.revert();
+    message.error(e instanceof Error ? `调整失败：${e.message}` : '调整失败，已恢复原日期');
+  }
+}
+
+function onEventDrop(info: EventDropArg) {
+  return persistDateChange(info);
+}
+
+function onEventResize(info: EventResizeDoneArg) {
+  return persistDateChange(info);
+}
+
+/** 框选日期 → 新建任务并预填计划区间 */
+const showForm = ref(false);
+const presetDates = ref<{ start: string; end: string } | null>(null);
+
+function onSelectRange(info: DateSelectArg) {
+  if (!can('task:create')) {
+    message.warning('无任务新建权限');
+    return;
+  }
+  const start = info.startStr.slice(0, 10);
+  const end = info.endStr ? new Date(new Date(info.endStr).getTime() - 86400000).toISOString().slice(0, 10) : start;
+  presetDates.value = { start, end: end < start ? start : end };
+  showForm.value = true;
+}
+
+function onTaskSaved() {
+  showForm.value = false;
   store.bump();
-  load();
 }
 
 /**
@@ -107,6 +164,26 @@ const calendarOptions = computed<CalendarOptions>(() => ({
 
 <template>
   <NCard size="small" :bordered="true">
-    <FullCalendar :options="calendarOptions" @eventClick="onEventClick" @eventDrop="onEventDrop" />
+    <template #header>
+      <NSpace align="center" justify="space-between" style="width: 100%">
+        <span>任务日历（拖拽改期 / 拉伸改工期 / 框选日期新建任务）</span>
+        <NText v-if="truncated" depth="3" style="font-size: 12px">仅展示前 200 条任务，完整数据见列表视图</NText>
+      </NSpace>
+    </template>
+    <NSpin :show="loading">
+      <FullCalendar
+        :options="calendarOptions"
+        @eventClick="onEventClick"
+        @eventDrop="onEventDrop"
+        @eventResize="onEventResize"
+        @select="onSelectRange"
+      />
+    </NSpin>
+    <TaskFormDrawer
+      :show="showForm"
+      :preset-dates="presetDates"
+      @update:show="showForm = $event"
+      @saved="onTaskSaved"
+    />
   </NCard>
 </template>

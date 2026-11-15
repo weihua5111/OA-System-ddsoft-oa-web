@@ -194,7 +194,7 @@ function handleAppClick(item: AppListItem) {
 .content-body {
   margin-bottom: 16px;
   line-height: 1.6;
-  color: #666;
+  color: var(--text-2);
 }
 
 .content-apps {
@@ -235,12 +235,12 @@ function handleAppClick(item: AppListItem) {
 .content-attachments {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .attachment-title {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -257,13 +257,13 @@ function handleAppClick(item: AppListItem) {
   padding: 4px 12px;
   background: var(--hover-bg-color);
   border-radius: 4px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-size: 12px;
   text-decoration: none;
   transition: background-color 0.3s;
 
   &:hover {
-    background: #e6f7ff;
+    background: rgb(var(--primary-color) / 0.06);
   }
 
   span {

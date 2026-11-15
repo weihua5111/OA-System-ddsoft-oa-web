@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 20261113-chenweihua：分析驾驶舱演示页（决策 D4 临时演示层）。
-// 依赖：demo/business、demo/store、PvChart。被依赖：路由 /partner/cockpit。
+// 依赖：demo/business、demo/store、demo/cockpit（同比环比/目标达成/异常预警/多维下钻）、PvChart。被依赖：路由 /partner/cockpit。
 // 约束：继承主项目主题（--pv-* 令牌）；指标由演示数据实时计算；后端落地后移除。
 import { computed } from 'vue';
 import { bdb } from './demo/business';
 import { db } from './demo/store';
 import PvChart from './components/PvChart.vue';
+import PvCockpitUpgrade from './components/PvCockpitUpgrade.vue';
 import type { PvStatItem } from './demo/theme';
 import PvStatCard from './components/PvStatCard.vue';
 
@@ -194,6 +195,8 @@ const riskList = computed<PvStatItem[]>(() => [
         </div>
       </div>
     </section>
+
+    <PvCockpitUpgrade />
 
     <section class="board">
       <div class="board-head">

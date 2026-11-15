@@ -45,7 +45,7 @@ function clickMenu(i: number, name: string) {
   font-size: 16px;
   font-weight: 400;
   text-align: center;
-  color: #333333;
+  color: var(--text-1);
   padding-top: 19px;
   padding-bottom: 18px;
 }
@@ -79,6 +79,6 @@ function clickMenu(i: number, name: string) {
   font-size: 14px;
   font-weight: 400;
   text-align: center;
-  color: #333333;
+  color: var(--text-1);
 }
 </style>

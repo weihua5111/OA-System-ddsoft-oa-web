@@ -157,12 +157,27 @@ async function parseFile(blob: Blob, name: string): Promise<any> {
   return data;
 }
 
-/** 加载内核构造器：编辑态要插件全家桶，预览态只要内核 */
+/** 加载内核构造器：编辑态要插件全家桶，预览态只要内核 + 演示插件 */
 async function loadCtor(): Promise<any> {
   const key = props.mode === 'edit' ? 'edit' : 'view';
   if (!ctorCache[key]) {
     const mod: any = key === 'edit' ? await import('simple-mind-map/full.js') : await import('simple-mind-map');
-    ctorCache[key] = mod.default || mod;
+    const ctor: any = mod.default || mod;
+    if (key === 'view') {
+      // 20261114-chenweihua：只读态也要能演示。
+      // 【症状】底栏「演示」按钮点了报「当前内核未加载演示插件」。
+      // 【根因】演示走 Demonstrate 插件（instanceName='demonstrate'），而只读态为了省体积
+      //   只加载裸内核（不含任何插件）⇒ mindMap.demonstrate 不存在。
+      // 【为什么只补这一个插件】Demonstrate 只依赖内核自带 utils / keyMap，不连带
+      //   ExportPDF / ExportXMind / jszip 那套重依赖；编辑态走 full.js 已自带全部插件，两侧一致。
+      // 【Search 为什么不在这里注册】实测单独 import Search.js 会让 Vite 重新预构建该深层模块
+      //   并卡死（/node_modules/.vite/deps/simple-mind-map_src_plugins_Search__js.js 请求长期
+      //   inflight，页面永远停在 loading）。只读态的搜索改由底栏用渲染树自实现，见 MindMapFooter。
+      // 【必须在 new 之前】插件在构造实例时按 MindMap.pluginList 挂载，注册晚于构造即失效。
+      const demoMod: any = await import('simple-mind-map/src/plugins/Demonstrate.js');
+      ctor.usePlugin(demoMod.default || demoMod);
+    }
+    ctorCache[key] = ctor;
     await import('simple-mind-map/dist/simpleMindMap.esm.css');
   }
   return ctorCache[key];

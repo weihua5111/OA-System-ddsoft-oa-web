@@ -273,14 +273,14 @@ onMounted(() => {
 
 .app-name {
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
   margin-bottom: 4px;
 }
 
 .app-noun {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .omit {

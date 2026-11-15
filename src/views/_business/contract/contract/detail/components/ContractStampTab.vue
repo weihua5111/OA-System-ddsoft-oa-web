@@ -1369,7 +1369,7 @@ function exportAllRecords() {
 }
 
 .group-count {
-  color: #64748b;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -1461,7 +1461,7 @@ function exportAllRecords() {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .stamp-status {
@@ -1470,7 +1470,7 @@ function exportAllRecords() {
 
 .stamp-scope {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--text-3);
   background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 4px;
@@ -1520,7 +1520,7 @@ function exportAllRecords() {
 /* Apply No */
 :deep(.apply-no) {
   font-family: monospace;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 /* Record No */
@@ -1537,7 +1537,7 @@ function exportAllRecords() {
 /* Drawer Footer */
 .drawer-footer {
   padding: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* Reject Form */
@@ -1556,6 +1556,6 @@ function exportAllRecords() {
 
 :deep(.n-descriptions-item-label) {
   width: 100px;
-  color: #64748b;
+  color: var(--text-3);
 }
 </style>

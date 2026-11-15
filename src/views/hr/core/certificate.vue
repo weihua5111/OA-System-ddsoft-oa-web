@@ -136,7 +136,9 @@ async function saveCert() {
     pushToast('error', '到期日期须晚于发证日期');
     return;
   }
-  const payload = { ...model, type, id: editingId.value ?? nextId('CT') };
+  // 20261115-chenweihua：R49——payload 显式收敛为 HrCertificate：userId 等键由表单模型保证，
+  // 类型上不再依赖索引签名隐式放行（窄字面量推断会丢 userId）。
+  const payload = { ...model, type, id: editingId.value ?? nextId('CT') } as HrCertificate;
   if (editingId.value) {
     const old = hdb.certificates.find(c => c.id === editingId.value);
     if (!old) return;
@@ -160,7 +162,7 @@ async function saveCert() {
       editing.value = null;
       return;
     }
-    hdb.certificates.push(payload as HrCertificate);
+    hdb.certificates.push(payload);
     logChange({
       entity: 'certificate',
       entityId: payload.id,

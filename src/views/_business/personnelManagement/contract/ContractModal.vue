@@ -719,7 +719,7 @@ watch(showModal, val => {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;

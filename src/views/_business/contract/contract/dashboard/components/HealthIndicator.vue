@@ -101,7 +101,7 @@ const displayIndicators = computed(() => {
 .indicator-value {
   font-size: 12px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   /* 环径压到 56px 后，"100.0%" 这类长数值会被环的绝对定位容器挤成两行，
      Naive 的 .n-progress-custom-content 没有 nowrap，这里在文本上补齐。
      （20261105-chenweihua） */
@@ -110,7 +110,7 @@ const displayIndicators = computed(() => {
 
 .indicator-label {
   font-size: 11px;
-  color: #666;
+  color: var(--text-2);
   text-align: center;
   max-width: 90px;
   line-height: 1.3;

@@ -1164,7 +1164,7 @@ function onHelpSearchBlur() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
   transition: background 0.2s;
 }
 
@@ -1193,7 +1193,7 @@ function onHelpSearchBlur() {
 .nav-divider {
   width: 1px;
   height: 40px;
-  background: #e5e7eb;
+  background: var(--fill-3);
   margin: 0 8px;
 }
 
@@ -1276,7 +1276,7 @@ function onHelpSearchBlur() {
 }
 
 .feat-icon.blue {
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
   color: #3b82f6;
 }
 
@@ -1584,7 +1584,7 @@ function onHelpSearchBlur() {
     box-shadow 0.18s ease;
 }
 .help-search-icon:hover {
-  background: #eff6ff;
+  background: rgb(var(--primary-color) / 0.06);
   color: #3b82f6;
 }
 .help-search-icon.active {

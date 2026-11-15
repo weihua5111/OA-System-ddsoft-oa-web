@@ -7,7 +7,7 @@
 import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NInput, NModal, NSpace, NTag, useMessage } from 'naive-ui';
-import { fetchTaskPage } from '@/service/api/collab-task';
+import { deleteSavedView, fetchSavedViews, fetchTaskPage, saveSavedView, searchTasks } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, TaskQuery } from '@/types/api/collab-task';
 import TaskQueryBar from '@/views/collab-task/components/TaskQueryBar.vue';
@@ -24,21 +24,49 @@ const total = ref(0);
 const query = ref<TaskQuery>({ page: 1, pageSize: 20 });
 const loading = ref(false);
 
-/** 保存的筛选视图（localStorage 持久化） */
-const savedViews = ref<{ name: string; query: TaskQuery }[]>(
-  JSON.parse(localStorage.getItem('collab-task-views') || '[]')
-);
+/** 保存的筛选视图（P3-08：服务端持久化，跨设备可用） */
+const savedViews = ref<{ id?: string; name: string; query: TaskQuery }[]>([]);
 const showSave = ref(false);
 const viewName = ref('');
 
+async function loadViews() {
+  const views = (await fetchSavedViews()).data;
+  savedViews.value = views.map(v => {
+    let q: TaskQuery = {};
+    try {
+      q = JSON.parse(v.query) as TaskQuery;
+    } catch {
+      q = {};
+    }
+    return { id: v.id, name: v.name, query: q };
+  });
+}
+
+/** 全文检索模式（P2-13：标题/描述/编号/评论内容） */
+const fullSearch = ref(false);
+
 async function load() {
   loading.value = true;
-  const res = await fetchTaskPage(query.value);
-  tasks.value = res.data.list;
-  total.value = res.data.total;
-  loading.value = false;
+  try {
+    if (fullSearch.value && query.value.keyword?.trim()) {
+      const list = (await searchTasks(query.value.keyword.trim(), 100)).data;
+      tasks.value = list;
+      total.value = list.length;
+    } else {
+      const res = await fetchTaskPage(query.value);
+      tasks.value = res.data.list;
+      total.value = res.data.total;
+    }
+  } catch (e) {
+    message.error(e instanceof Error ? `查询失败：${e.message}` : '查询失败，请稍后重试');
+  } finally {
+    loading.value = false;
+  }
 }
-onMounted(load);
+onMounted(() => {
+  load();
+  loadViews();
+});
 watch(() => store.version, load);
 
 function onSearch(q: TaskQuery) {
@@ -51,21 +79,19 @@ function applyView(v: { query: TaskQuery }) {
   load();
 }
 
-function saveView() {
+async function saveView() {
   if (!viewName.value.trim()) return message.warning('请输入视图名称');
-  savedViews.value = [
-    ...savedViews.value.filter(v => v.name !== viewName.value),
-    { name: viewName.value.trim(), query: { ...query.value } }
-  ];
-  localStorage.setItem('collab-task-views', JSON.stringify(savedViews.value));
+  await saveSavedView({ name: viewName.value.trim(), query: JSON.stringify(query.value) });
   viewName.value = '';
   showSave.value = false;
-  message.success('筛选方案已保存');
+  message.success('筛选方案已保存到服务端');
+  loadViews();
 }
 
-function removeView(name: string) {
-  savedViews.value = savedViews.value.filter(v => v.name !== name);
-  localStorage.setItem('collab-task-views', JSON.stringify(savedViews.value));
+async function removeView(id?: string) {
+  if (!id) return;
+  await deleteSavedView(id);
+  loadViews();
 }
 
 const columns = computed(() => [
@@ -100,19 +126,32 @@ const columns = computed(() => [
         <TaskQueryBar @search="onSearch" />
         <NSpace align="center" wrap>
           <NButton size="small" secondary @click="showSave = true">保存为视图</NButton>
-          <template v-for="v in savedViews" :key="v.name">
+          <NButton
+            size="small"
+            :type="fullSearch ? 'primary' : 'default'"
+            secondary
+            @click="
+              fullSearch = !fullSearch;
+              load();
+            "
+          >
+            全文检索（含评论）
+          </NButton>
+          <template v-for="v in savedViews" :key="v.id || v.name">
             <NTag
               size="small"
               :bordered="false"
               closable
               style="cursor: pointer"
-              @close="removeView(v.name)"
+              @close="removeView(v.id)"
               @click="applyView(v)"
             >
               {{ v.name }}
             </NTag>
           </template>
-          <span style="font-size: 12px; color: #999">共 {{ total }} 条（跨项目全文检索：搜索标题/编号）</span>
+          <span style="font-size: 12px; color: var(--text-3, #999)">
+            共 {{ total }} 条{{ fullSearch ? '（全文检索：标题/描述/编号/评论内容）' : '（跨项目查询）' }}
+          </span>
         </NSpace>
       </NSpace>
     </NCard>

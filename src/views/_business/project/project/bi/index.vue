@@ -370,7 +370,7 @@ const formatPercent = (value?: number) => {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .card-actions {
@@ -400,7 +400,7 @@ const formatPercent = (value?: number) => {
 
 .summary-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 
@@ -447,7 +447,7 @@ const formatPercent = (value?: number) => {
   transform: translate(-50%, -50%);
   font-size: 32px;
   font-weight: bold;
-  color: #303133;
+  color: var(--text-1);
   z-index: 1;
 }
 
@@ -475,13 +475,13 @@ const formatPercent = (value?: number) => {
 .legend-label {
   flex: 1;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .legend-value {
   font-size: 13px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .annual-chart {
@@ -500,7 +500,7 @@ const formatPercent = (value?: number) => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .bar-chart-container {
@@ -554,11 +554,11 @@ const formatPercent = (value?: number) => {
 .bar-label {
   margin-top: 8px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 :deep(.n-card) {
   border-radius: 8px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color);
 }
 </style>

@@ -306,7 +306,7 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .tab-item {
@@ -317,7 +317,7 @@ onMounted(() => {
   gap: 6px;
   padding: 8px 12px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   background: var(--hover-bg-color);
   border-radius: 20px;
   cursor: pointer;
@@ -351,7 +351,7 @@ onMounted(() => {
 /* 更新信息 */
 .update-info {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   text-align: right;
   padding-right: 4px;
 }
@@ -364,7 +364,7 @@ onMounted(() => {
   justify-content: center;
   padding: 30px 0;
   gap: 10px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -395,7 +395,7 @@ onMounted(() => {
 }
 
 .ranking-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
   transform: translateX(2px);
 }
 
@@ -420,7 +420,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #f0f0f0;
+  background: var(--fill-3);
   flex-shrink: 0;
 }
 
@@ -431,7 +431,7 @@ onMounted(() => {
 .rank-number {
   font-size: 14px;
   font-weight: 600;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 用户头像 */
@@ -461,7 +461,7 @@ onMounted(() => {
 .user-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -469,7 +469,7 @@ onMounted(() => {
 
 .user-dept {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -502,13 +502,13 @@ onMounted(() => {
 .value {
   font-size: 22px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1;
 }
 
 .unit {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 前三名数值样式 */

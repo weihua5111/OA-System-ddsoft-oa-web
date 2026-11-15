@@ -244,17 +244,17 @@ const handleReset = () => {
 
 .filter-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   white-space: nowrap;
 }
 
 .filter-separator {
-  color: #999;
+  color: var(--text-3);
 }
 
 .filter-unit {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .filter-actions {

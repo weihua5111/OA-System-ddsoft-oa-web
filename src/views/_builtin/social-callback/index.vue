@@ -9,6 +9,7 @@ import { useAuthStore } from '@/store/modules/auth';
 import { useRouterPush } from '@/hooks/common/router';
 import { localStg } from '@/utils/storage';
 import { toggleHtmlClass } from '@/utils/common';
+import { parseSocialCallbackState, resolveSocialCallbackHost } from '@/utils/auth/socialCallback';
 
 const route = useRoute();
 const authStore = useAuthStore();
@@ -22,9 +23,19 @@ const { routerPushByKey } = useRouterPush();
 const code = route.query.code as string;
 const state = route.query.state as string;
 const source = route.query.source as string;
-const stateJson = state ? JSON.parse(atob(state)) : {};
-const tenantId = (stateJson.tenantId as string) ?? '000000';
-const domain = (stateJson.domain as string) ?? window.location.host;
+
+// 20261114（审计 B4 / L1）：state 是客户端可控输入，不再直接 JSON.parse(atob(...))。
+// 畸形 state 返回 null 并走失败分支；domain 只有命中部署方显式配置的
+// VITE_SSO_ALLOWED_REDIRECT_ORIGINS 白名单才允许跨 host 回跳，默认一律不跨域。
+const parsedState = parseSocialCallbackState(route.query.state);
+const tenantId = parsedState?.tenantId ?? '000000';
+const requestedHost = parsedState?.requestedHost ?? '';
+const currentHost = window.location.host;
+const callbackHost = parsedState ? resolveSocialCallbackHost(requestedHost, currentHost) : null;
+/** 请求了跨域 host 却不在白名单里：拒绝本次回调，避免把 code 留在可疑流程中 */
+const callbackHostDenied = Boolean(
+  parsedState && requestedHost && requestedHost.toLowerCase() !== currentHost.toLowerCase() && !callbackHost
+);
 const msg = ref('正在登录，请稍后......');
 
 const processResponse = async () => {
@@ -72,11 +83,17 @@ const loginByCode = async (data: Api.Auth.SocialLoginForm) => {
 };
 
 const init = async () => {
-  // 如果域名不相等，则重新定向处理
-  const host = window.location.host;
-  if (domain !== host) {
+  // state 畸形 / 域名不在白名单：直接失败，不做任何跳转、不消费 code
+  if (!parsedState || callbackHostDenied) {
+    console.warn('[social-callback] state 非法或回跳域名不在白名单，已拒绝本次回调');
+    handleError();
+    return;
+  }
+
+  // 跨域名回跳：host 取自白名单（而非 state 原文），仅在显式配置时启用
+  if (callbackHost) {
     const urlFull = new URL(window.location.href);
-    urlFull.host = domain;
+    urlFull.host = callbackHost;
     window.location.href = urlFull.toString();
     return;
   }

@@ -299,13 +299,13 @@ watch(
     justify-content: space-between;
     align-items: center;
     padding-bottom: 12px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--line-color);
   }
 
   .breadcrumb {
     padding: 12px 0;
     font-size: 13px;
-    color: #666;
+    color: var(--text-2);
 
     .crumb-item {
       cursor: pointer;
@@ -315,7 +315,7 @@ watch(
       }
 
       &.active {
-        color: #333;
+        color: var(--text-1);
         font-weight: 500;
       }
     }
@@ -340,7 +340,7 @@ watch(
     background: var(--hover-bg-color);
     border-radius: 6px;
     font-size: 13px;
-    color: #666;
+    color: var(--text-2);
   }
 }
 </style>

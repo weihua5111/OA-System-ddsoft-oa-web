@@ -11,6 +11,7 @@ import { useWebSocket } from '@vueuse/core';
 import { type MessageNotice, fetchFindUnreadCountList, fetchReadNotice } from '@/service/api/notification';
 import { useAuthStore } from '@/store/modules/auth';
 import { useNoticeStore } from '@/store/modules/notice';
+import { resolveWsScheme } from '@/utils/wsScheme';
 
 export interface UseNotificationWebSocketOptions {
   /** WebSocket 连接地址 */
@@ -70,7 +71,7 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
     if (customUrl) return customUrl;
 
     const { VITE_APP_BASE_URL } = import.meta.env;
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsProtocol = resolveWsScheme();
     const baseUrl = VITE_APP_BASE_URL || window.location.host;
 
     return `${wsProtocol}//${baseUrl}/ws/notification?userId=${authStore.userInfo?.user?.userId}`;

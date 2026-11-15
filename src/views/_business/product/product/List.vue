@@ -692,7 +692,7 @@ function stripHtml(html: string): string {
 .selection-info {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 :deep(.cursor-pointer) {

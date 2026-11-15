@@ -193,7 +193,7 @@ onMounted(() => {
 }
 
 .page-sub {
-  color: #888;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -282,7 +282,7 @@ onMounted(() => {
 }
 
 .video-desc {
-  color: #888;
+  color: var(--text-3);
   font-size: 12px;
   line-height: 1.5;
   margin-bottom: 8px;
@@ -295,7 +295,7 @@ onMounted(() => {
 .video-meta {
   display: flex;
   gap: 10px;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 

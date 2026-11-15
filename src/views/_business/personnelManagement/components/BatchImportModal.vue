@@ -466,7 +466,7 @@ function handleDownloadErrorReport() {
 .field-title {
   font-weight: 500;
   margin-bottom: 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tips {
@@ -478,13 +478,13 @@ function handleDownloadErrorReport() {
 .tips-title {
   font-weight: 500;
   margin-bottom: 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tips-list {
   margin: 0;
   padding-left: 20px;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
   line-height: 1.8;
 }
@@ -505,7 +505,7 @@ function handleDownloadErrorReport() {
   align-items: center;
   gap: 12px;
   padding: 40px 60px;
-  border: 2px dashed #d9d9d9;
+  border: 2px dashed var(--line-color);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -524,12 +524,12 @@ function handleDownloadErrorReport() {
 
 .upload-text {
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .upload-tip {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .uploaded-file {
@@ -548,12 +548,12 @@ function handleDownloadErrorReport() {
 
 .file-name {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .file-size {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -578,7 +578,7 @@ function handleDownloadErrorReport() {
 
 .result-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .result-item.success .result-num {

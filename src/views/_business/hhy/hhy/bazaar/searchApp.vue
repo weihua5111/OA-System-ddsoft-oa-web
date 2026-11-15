@@ -450,7 +450,7 @@ onMounted(async () => {
 }
 
 .filter-label {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 
@@ -476,7 +476,7 @@ onMounted(async () => {
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .history-section {
@@ -552,13 +552,13 @@ onMounted(async () => {
 
 .hot-text {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 应用卡片通用样式 */
 .app-card {
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
@@ -593,13 +593,13 @@ onMounted(async () => {
 .app-card-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .app-card-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -628,7 +628,7 @@ onMounted(async () => {
 
 .results-count {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .results-grid {
@@ -648,12 +648,12 @@ onMounted(async () => {
 
 .app-card-version {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .app-card-desc {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
   overflow: hidden;
   display: -webkit-box;

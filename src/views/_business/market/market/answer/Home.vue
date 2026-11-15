@@ -631,7 +631,7 @@ const handlePublishSuccess = () => {
 
 .category-tab span {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .category-tab.active {
@@ -681,7 +681,7 @@ const handlePublishSuccess = () => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .list-header {
@@ -705,7 +705,7 @@ const handlePublishSuccess = () => {
   padding: 4px 12px;
   border-radius: 4px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   transition:
     transform 0.3s,
@@ -741,7 +741,7 @@ const handlePublishSuccess = () => {
   justify-content: center;
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .stat-grid {
@@ -753,7 +753,7 @@ const handlePublishSuccess = () => {
 .stat-item {
   text-align: center;
   padding: 16px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
 }
 
@@ -766,7 +766,7 @@ const handlePublishSuccess = () => {
 
 .stat-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .quick-actions {

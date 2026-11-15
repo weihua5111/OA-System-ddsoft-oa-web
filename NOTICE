@@ -1,0 +1,29 @@
+oa-web
+Copyright 2026 广东思软信息科技有限公司
+SPDX-License-Identifier: LicenseRef-DDSoft-2.1（自定义许可，全文见 LICENSE）
+
+本产品包含第三方软件、字体、图标与数据资源。其版权归各自所有者所有，
+并依各自的许可条款使用；本文件不替代、不修改任何第三方许可。
+
+完整盘点与待办清单见：THIRD_PARTY_LICENSES.md
+机器可读依赖清单（CycloneDX 1.5）见：sbom/oa-web-sbom.cdx.json
+生成方式：pnpm sbom
+
+随本仓库分发的第三方许可文本：
+  public/vendor/pdf/cmaps/LICENSE
+  public/vendor/pdf/standard_fonts/LICENSE_FOXIT
+  public/vendor/pdf/standard_fonts/LICENSE_LIBERATION
+  public/vendor/pdf/wasm/LICENSE_JBIG2
+  public/vendor/pdf/wasm/LICENSE_OPENJPEG
+  public/vendor/pdf/wasm/LICENSE_PDFJS_JBIG2
+  public/vendor/pdf/wasm/LICENSE_PDFJS_OPENJPEG
+  public/vendor/pdf/wasm/LICENSE_PDFJS_QCMS
+  public/vendor/pdf/wasm/LICENSE_QCMS
+  public/vendor/ppt/LICENSE
+  public/vendor/ppt/NOTICE
+  public/vendor/ppt/NOTICE.md
+
+Apache-2.0 组件（@file-viewer/* 系列等）的署名与 NOTICE 义务，
+以其各自随包 NOTICE 文本为准；发布前请逐项核对并在本文件补全。
+public/umoteam-editor-external/ 下的第三方静态副本目前未随附许可文本，
+授权状态待核对（详见 THIRD_PARTY_LICENSES.md §3.2）。

@@ -13,26 +13,34 @@ import type {
   AlertResult,
   AlertRule,
   ComposeData,
+  ContributionRow,
+  DiagnosisCard as Diagnosis,
   IndicatorRow,
   Scene,
   TrendSeries,
   UnitValueRow
 } from '@/types/api/indicator';
+import ImFreshnessTag from '@/views/indicator/components/ImFreshnessTag.vue';
 import ImLamp from '@/views/indicator/components/ImLamp.vue';
 import ImPage from '@/views/indicator/components/ImPage.vue';
+import ImState from '@/views/indicator/components/ImState.vue';
 import AlertUnitsPanel from '@/views/indicator/components/detail/AlertUnitsPanel.vue';
 import ComposePanel from '@/views/indicator/components/detail/ComposePanel.vue';
 import DetailAnalysis from '@/views/indicator/components/detail/DetailAnalysis.vue';
 import DetailStats from '@/views/indicator/components/detail/DetailStats.vue';
 import DetailTrend from '@/views/indicator/components/detail/DetailTrend.vue';
+import DiagnosisCard from '@/views/indicator/components/detail/DiagnosisCard.vue';
 import HintModal from '@/views/indicator/components/detail/HintModal.vue';
 import MonitorGauges from '@/views/indicator/components/detail/MonitorGauges.vue';
 import RelatedPanel from '@/views/indicator/components/detail/RelatedPanel.vue';
+import RootCausePanel from '@/views/indicator/components/detail/RootCausePanel.vue';
 import UnitAnalysis from '@/views/indicator/components/detail/UnitAnalysis.vue';
+import { diagnose } from './data/analytics';
 import { DS } from './data/service';
+import type { GrainResult } from './data/service';
 import { alertLampOf } from './lamp';
 import { useIndicatorStore } from './store';
-import { fmtNum } from './utils';
+import { errText, fmtNum } from './utils';
 
 defineOptions({ name: 'IndicatorDetail' });
 
@@ -42,14 +50,20 @@ const store = useIndicatorStore();
 const message = useMessage();
 
 const loading = ref(true);
+const error = ref('');
 const ind = ref<IndicatorRow | null>(null);
 const series = ref<TrendSeries | null>(null);
+/** 按当前粒度（月/季/年）折算后的趋势序列，供趋势图使用 */
+const grainSeries = ref<TrendSeries | null>(null);
+const grain = ref<'月' | '季' | '年'>('月');
 const compose = ref<ComposeData | null>(null);
 const alerts = ref<AlertResult[]>([]);
 const rules = ref<AlertRule[]>([]);
 const allInds = ref<IndicatorRow[]>([]);
 const allScenes = ref<Scene[]>([]);
 const units = ref<UnitValueRow[]>([]);
+const rootCause = ref<ContributionRow[]>([]);
+const anomalies = ref<import('@/types/api/indicator').AnomalyPoint[]>([]);
 
 const drillUnit = ref(store.unitId);
 const monthIdx = ref(9);
@@ -58,8 +72,14 @@ const showHint = ref(false);
 /* DS.hintOf 读的是普通对象、不具响应式，这里镜像一份供界面求值 */
 const savedHint = ref('');
 
+/** 取数序号：并发请求只认最后一次，避免旧结果覆盖新结果 */
+let reqSeq = 0;
+let grainSeq = 0;
+
 const id = computed(() => String(route.params.id ?? ''));
 const d = computed(() => ind.value?.derive);
+/** 四态判定：数据齐了才渲染正文，否则走加载 / 出错 / 空 */
+const ready = computed(() => Boolean(ind.value && series.value && compose.value && d.value));
 const level = computed(() => alertLampOf(alerts.value, id.value));
 const ruleName = computed(() => rules.value[0]?.templateName ?? '未配置');
 const favorite = computed(() => store.isFavorite(id.value));
@@ -117,6 +137,26 @@ const related = computed(() => {
 });
 
 const relScenes = computed(() => allScenes.value.filter(sc => sc.domain === ind.value?.domain && sc.perm).slice(0, 3));
+
+/** 智能诊断：偏离 → 主因 → 建议，全部来自可解释规则 */
+const diagnosis = computed<Diagnosis | null>(() => {
+  const row = ind.value;
+  if (!row) return null;
+  const streak = alerts.value
+    .filter(a => a.level === 'warn' || a.level === 'watch')
+    .reduce((m, a) => Math.max(m, a.streak), 0);
+  return diagnose({
+    name: row.name,
+    unit: row.unit,
+    value: d.value?.cum ?? 0,
+    plan: row.target,
+    yoy: d.value?.yoy,
+    streak,
+    anomalies: anomalies.value,
+    contrib: rootCause.value,
+    kind: row.kind
+  });
+});
 
 const unitOptions = computed(() => {
   const base = [
@@ -204,41 +244,95 @@ function openScene(target: string) {
 }
 
 async function loadUnits() {
-  units.value = await DS.get('indicatorUnits', { id: id.value, unitId: drillUnit.value });
+  try {
+    units.value = await DS.get('indicatorUnits', { id: id.value, unitId: drillUnit.value });
+  } catch (err) {
+    message.error(`单位明细加载失败：${errText(err)}`);
+  }
+}
+
+/** 粒度折叠结果 → 趋势图要的 TrendSeries */
+function toTrendSeries(g: GrainResult, row: IndicatorRow): TrendSeries {
+  return {
+    labels: g.labels,
+    lastYear: g.lastYear,
+    cum: g.cum,
+    plan: g.plan,
+    yoy: g.yoy,
+    unit: row.unit,
+    kind: row.kind,
+    period: `${row.cycle}指标`,
+    forecast: g.forecast,
+    anomalies: g.anomalies,
+    lastCum: g.lastCum
+  };
 }
 
 async function load() {
   if (!id.value) return;
   loading.value = true;
+  error.value = '';
+  // 请求序号：切指标 / 切粒度 / 刷新并发时只认最后一次结果
+  reqSeq += 1;
+  const seq = reqSeq;
   try {
     if (!store.orgs.length) await store.loadOrgs();
-    const [det, ser, cmp, al, ru, all, scs, un] = await Promise.all([
+    const [det, ser, cmp, al, ru, all, scs, un, gr, cause] = await Promise.all([
       DS.get('indicatorDetail', { id: id.value }),
       DS.get('indicatorSeries', { id: id.value }),
       DS.get('indicatorCompose', { id: id.value }),
       DS.get('alertResults', { indicatorId: id.value }),
       DS.get('alertRules', { indicatorId: id.value }),
-      DS.get('indicators'),
+      // 相关指标只需一份候选集，限制条数避免把整库拉回前端
+      DS.get('indicators', { page: 1, pageSize: 200 }),
       DS.get('scenes'),
-      DS.get('indicatorUnits', { id: id.value, unitId: drillUnit.value })
+      DS.get('indicatorUnits', { id: id.value, unitId: drillUnit.value }),
+      DS.get('indicatorGrain', { id: id.value, grain: grain.value }),
+      DS.get('rootCause', { id: id.value })
     ]);
+    if (seq !== reqSeq) return;
     ind.value = det;
-    series.value = ser;
+    anomalies.value = gr.anomalies;
+    series.value = { ...ser, forecast: gr.forecast, anomalies: gr.anomalies };
+    grainSeries.value = toTrendSeries(gr, det);
     compose.value = cmp;
     alerts.value = al.list;
     rules.value = ru.list;
     allInds.value = all.list;
     allScenes.value = scs;
     units.value = un;
+    rootCause.value = cause;
     refreshHint();
+  } catch (err) {
+    if (seq !== reqSeq) return;
+    error.value = errText(err);
   } finally {
-    loading.value = false;
-    store.touch();
+    if (seq === reqSeq) {
+      loading.value = false;
+      store.touch();
+    }
+  }
+}
+
+/** 切换粒度：只重取折叠序列，不动页面其它部分 */
+async function loadGrain() {
+  if (!id.value || !ind.value) return;
+  grainSeq += 1;
+  const seq = grainSeq;
+  try {
+    const gr = await DS.get('indicatorGrain', { id: id.value, grain: grain.value });
+    if (seq !== grainSeq) return;
+    grainSeries.value = toTrendSeries(gr, ind.value);
+    anomalies.value = gr.anomalies;
+  } catch (err) {
+    if (seq !== grainSeq) return;
+    error.value = errText(err);
   }
 }
 
 onMounted(load);
 watch(id, load);
+watch(grain, loadGrain);
 watch(() => store.version, load);
 watch(
   () => store.unitId,
@@ -250,132 +344,126 @@ watch(
 
 <template>
   <ImPage title="单指标监测" :subtitle="ind ? `${ind.domain} · ${ind.dept}` : '指标详情'">
-    <NSpin :show="loading">
-      <div v-if="ind && series && compose && d" class="im-detail">
-        <NAlert type="info" :bordered="false" class="im-detail__hint">
-          <div class="im-detail__hint-row">
-            <span class="im-detail__hint-text">{{ hintText }}</span>
-            <NTag v-if="edited" size="small" type="warning" :bordered="false">已手工编辑</NTag>
-            <NButton text type="primary" size="small" @click="openHint">编辑</NButton>
-          </div>
-        </NAlert>
+    <!-- v-if 直接写全判据：vue-tsc 依赖它把 ind/series/compose 收窄为非空，改成 ready 计算属性会丢收窄 -->
+    <div v-if="ind && series && compose && d" class="im-detail">
+      <NAlert type="info" :bordered="false" class="im-detail__hint">
+        <div class="im-detail__hint-row">
+          <span class="im-detail__hint-text">{{ hintText }}</span>
+          <ImFreshnessTag :updated-at="ind.dataUpdatedAt" :cycle="ind.cycle" />
+          <NTag v-if="edited" size="small" type="warning" :bordered="false">已手工编辑</NTag>
+          <NButton text type="primary" size="small" @click="openHint">编辑</NButton>
+        </div>
+      </NAlert>
 
-        <NCard size="small" :bordered="false">
-          <template #header>
-            <div class="im-detail__head">
-              <div class="im-detail__title">
-                <span class="im-detail__name">{{ ind.name }}</span>
-                <ImLamp :level="level" />
-                <NTag size="small" type="info" :bordered="false">{{ ind.unit }}</NTag>
-                <NTag size="small" :bordered="false">{{ ind.cycle }}指标</NTag>
-                <NTag size="small" :bordered="false">{{ ind.source }}</NTag>
-                <NTag size="small" :bordered="false">{{ ind.dept }}</NTag>
-              </div>
-              <!-- 20261115-chenweihua：单位/统计时间/上期下期移到标题行，紧跟在标题与标签右侧 -->
-              <div class="im-detail__controls">
-                <NButton size="small" @click="goBack">← 返回</NButton>
-                <span class="im-detail__label">单位</span>
-                <NSelect
-                  :value="drillUnit"
-                  :options="unitOptions"
-                  size="small"
-                  class="im-detail__unit"
-                  @update:value="setUnit"
-                />
-                <span class="im-detail__label">统计时间</span>
-                <NDatePicker
-                  :value="monthValue"
-                  type="month"
-                  size="small"
-                  :is-date-disabled="disabledMonth"
-                  class="im-detail__month"
-                  @update:value="setMonth"
-                />
-                <NButton size="small" :disabled="monthIdx === 0" @click="shiftMonth(-1)">上期</NButton>
-                <NButton size="small" :disabled="monthIdx === 9" @click="shiftMonth(1)">下期</NButton>
-                <template v-if="drillUnit !== 'HQ'">
-                  <span class="im-detail__drill">穿透：{{ drillOrg?.name ?? drillUnit }}</span>
-                  <NButton text type="primary" size="small" @click="drillUp">返回上级</NButton>
-                </template>
-              </div>
+      <DiagnosisCard :card="diagnosis" />
+
+      <NCard size="small" :bordered="false">
+        <template #header>
+          <div class="im-detail__head">
+            <div class="im-detail__title">
+              <span class="im-detail__name">{{ ind.name }}</span>
+              <ImLamp :level="level" />
+              <NTag size="small" type="info" :bordered="false">{{ ind.unit }}</NTag>
+              <NTag size="small" :bordered="false">{{ ind.cycle }}指标</NTag>
+              <NTag size="small" :bordered="false">{{ ind.source }}</NTag>
+              <NTag size="small" :bordered="false">{{ ind.dept }}</NTag>
             </div>
-          </template>
-          <template #header-extra>
-            <div class="im-detail__actions">
-              <NButton size="small" :type="favorite ? 'primary' : 'default'" @click="toggleFavorite">
-                {{ favorite ? '★ 已关注' : '☆ 关注' }}
-              </NButton>
-              <NButton size="small" type="primary" @click="toggleDetail">
-                {{ detailMode ? '返回监测首页' : '二级详情页' }}
-              </NButton>
+            <!-- 20261115-chenweihua：单位/统计时间/上期下期移到标题行，紧跟在标题与标签右侧 -->
+            <div class="im-detail__controls">
+              <NButton size="small" @click="goBack">← 返回</NButton>
+              <span class="im-detail__label">单位</span>
+              <NSelect
+                :value="drillUnit"
+                :options="unitOptions"
+                size="small"
+                class="im-detail__unit"
+                @update:value="setUnit"
+              />
+              <span class="im-detail__label">统计时间</span>
+              <NDatePicker
+                :value="monthValue"
+                type="month"
+                size="small"
+                :is-date-disabled="disabledMonth"
+                class="im-detail__month"
+                @update:value="setMonth"
+              />
+              <NButton size="small" :disabled="monthIdx === 0" @click="shiftMonth(-1)">上期</NButton>
+              <NButton size="small" :disabled="monthIdx === 9" @click="shiftMonth(1)">下期</NButton>
+              <template v-if="drillUnit !== 'HQ'">
+                <span class="im-detail__drill">穿透：{{ drillOrg?.name ?? drillUnit }}</span>
+                <NButton text type="primary" size="small" @click="drillUp">返回上级</NButton>
+              </template>
             </div>
-          </template>
-
-          <div class="im-detail__meta">
-            <span>
-              指标编码
-              <b class="im-detail__num">{{ ind.code }}</b>
-            </span>
-            <NDivider vertical />
-            <span>口径：默认口径</span>
-            <NDivider vertical />
-            <span>统计时间 {{ monthLabel }}</span>
           </div>
-
-          <DetailStats
-            :ind="ind"
-            :month-idx="monthIdx"
-            :cur-val="curVal"
-            :month-plan="monthPlan"
-            :month-dev="monthDev"
-          />
-        </NCard>
-
-        <DetailAnalysis
-          v-if="detailMode"
-          :ind="ind"
-          :series="series"
-          :compose="compose"
-          :units="units"
-          :level="level"
-        />
-
-        <template v-else>
-          <div class="im-detail__row im-detail__row--2-1">
-            <MonitorGauges
-              :month-idx="monthIdx"
-              :m-score="mScore"
-              :q-score="qScore"
-              :year-rate="d.yearRate"
-              :rule-name="ruleName"
-            />
-            <ComposePanel :compose="compose" :unit="ind.unit" :precision="ind.precision" />
-          </div>
-
-          <DetailTrend :series="series" />
-
-          <div class="im-detail__row im-detail__row--2-1">
-            <UnitAnalysis
-              :units="units"
-              :kind="ind.kind"
-              :precision="ind.precision"
-              :dir="ind.dir"
-              @drill="drillDown"
-            />
-            <AlertUnitsPanel :units="units" :dir="ind.dir" :kind="ind.kind" />
-          </div>
-
-          <RelatedPanel
-            :related="related"
-            :scenes="relScenes"
-            @open-indicator="openIndicator"
-            @open-scene="openScene"
-          />
         </template>
-      </div>
+        <template #header-extra>
+          <div class="im-detail__actions">
+            <NButton size="small" :type="favorite ? 'primary' : 'default'" @click="toggleFavorite">
+              {{ favorite ? '★ 已关注' : '☆ 关注' }}
+            </NButton>
+            <NButton size="small" type="primary" @click="toggleDetail">
+              {{ detailMode ? '返回监测首页' : '二级详情页' }}
+            </NButton>
+          </div>
+        </template>
 
-      <NEmpty v-else-if="!loading" description="未找到该指标，请从指标监测列表重新进入" class="im-detail__empty" />
-    </NSpin>
+        <div class="im-detail__meta">
+          <span>
+            指标编码
+            <b class="im-detail__num">{{ ind.code }}</b>
+          </span>
+          <NDivider vertical />
+          <span>口径：默认口径</span>
+          <NDivider vertical />
+          <span>统计时间 {{ monthLabel }}</span>
+        </div>
+
+        <DetailStats :ind="ind" :month-idx="monthIdx" :cur-val="curVal" :month-plan="monthPlan" :month-dev="monthDev" />
+      </NCard>
+
+      <DetailAnalysis v-if="detailMode" :ind="ind" :series="series" :compose="compose" :units="units" :level="level" />
+
+      <template v-else>
+        <div class="im-detail__row im-detail__row--2-1">
+          <MonitorGauges
+            :month-idx="monthIdx"
+            :m-score="mScore"
+            :q-score="qScore"
+            :year-rate="d.yearRate"
+            :rule-name="ruleName"
+          />
+          <ComposePanel :compose="compose" :unit="ind.unit" :precision="ind.precision" />
+        </div>
+
+        <DetailTrend :series="grainSeries" :grain="grain" @update:grain="grain = $event" />
+
+        <RootCausePanel :rows="rootCause" :unit="ind.unit" :precision="ind.precision" :kind="ind.kind" />
+
+        <div class="im-detail__row im-detail__row--2-1">
+          <UnitAnalysis :units="units" :kind="ind.kind" :precision="ind.precision" :dir="ind.dir" @drill="drillDown" />
+          <AlertUnitsPanel :units="units" :dir="ind.dir" :kind="ind.kind" />
+        </div>
+
+        <RelatedPanel :related="related" :scenes="relScenes" @open-indicator="openIndicator" @open-scene="openScene" />
+      </template>
+    </div>
+
+    <ImState v-if="loading && !ready" status="loading" :rows="8" />
+    <ImState
+      v-else-if="error && !ready"
+      status="error"
+      text="指标详情加载失败"
+      :hint="`${error}。可点击右上角「刷新」重试，或返回指标监测列表。`"
+      class="im-detail__empty"
+    />
+    <ImState
+      v-else-if="!ready"
+      status="empty"
+      text="未找到该指标"
+      hint="请从指标监测列表重新进入，或确认指标是否已被停用"
+      class="im-detail__empty"
+    />
 
     <HintModal
       :show="showHint"

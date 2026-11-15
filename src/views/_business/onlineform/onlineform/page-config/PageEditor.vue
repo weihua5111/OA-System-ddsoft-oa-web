@@ -589,7 +589,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   padding: 16px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   overflow-y: auto;
 }
 

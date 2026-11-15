@@ -275,7 +275,7 @@ function handleRemove(index: number) {
 }
 
 .image-item:hover {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
 }
 
 .image-item.is-cover {
@@ -320,7 +320,7 @@ function handleRemove(index: number) {
 .upload-trigger {
   width: 100%;
   aspect-ratio: 4 / 3;
-  border: 2px dashed #d9d9d9;
+  border: 2px dashed var(--line-color);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -337,7 +337,7 @@ function handleRemove(index: number) {
 }
 
 .upload-trigger:hover {
-  border-color: #1890ff;
-  background: #f0f7ff;
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.06);
 }
 </style>

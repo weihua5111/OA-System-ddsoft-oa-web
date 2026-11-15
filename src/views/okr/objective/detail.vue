@@ -74,7 +74,6 @@ import {
   CYCLE_STATUS_LABEL,
   KR_TYPE_LABEL,
   METRIC_TYPE_LABEL,
-  OBJECTIVE_STATUS_LABEL,
   OBJECTIVE_VISIBILITY_DEFAULT,
   OBJECTIVE_VISIBILITY_LABEL,
   REVIEW_STATUS_LABEL
@@ -511,29 +510,36 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
 
     <SectionCard :loading="loading">
       <template v-if="objective">
-        <nav class="okr-detail__crumb" aria-label="上级目标">
-          <NButton v-if="parent" text size="tiny" type="primary" @click="goParent">
-            {{ parent.title }}
-          </NButton>
-          <span v-else-if="!isTop(objective.parentId)" class="okr-detail__crumb-muted">上级目标不可见</span>
-          <span v-else class="okr-detail__crumb-muted">顶层目标</span>
-        </nav>
+        <!--
+          20261113-chenweihua：头部第一行为「上级目标链接 + 目标标题 + 徽章」。
+          原本上级目标链接独占一行、徽章又独占一行，头部白占三行；
+          现在三者同一行依次左排，窄屏放不下时徽章整段折到第二行。
+        -->
+        <div class="okr-detail__head-row">
+          <nav class="okr-detail__crumb" aria-label="上级目标">
+            <NButton v-if="parent" text size="tiny" type="primary" @click="goParent">
+              {{ parent.title }}
+            </NButton>
+            <span v-else-if="!isTop(objective.parentId)" class="okr-detail__crumb-muted">上级目标不可见</span>
+            <span v-else class="okr-detail__crumb-muted">顶层目标</span>
+          </nav>
+          <h1 class="okr-detail__title">{{ objective.title }}</h1>
+          <!-- 徽章行从 __main 移到标题同一行的后面（与 KR 详情页头部一致） -->
+          <div class="okr-detail__badges">
+            <StatusBadge :status="objective.status" />
+            <span class="okr-detail__tag">第 {{ objective.level }} 级</span>
+            <span v-if="objective.objectiveType" class="okr-detail__tag">
+              {{ objectiveTypeLabel }}
+            </span>
+            <span class="okr-detail__tag">权重 {{ formatWeight(objective.weight) }}</span>
+            <!-- 可见性由负责人/创建人在表单里设置，这里只做呈现；越权的拦截在后端 -->
+            <span class="okr-detail__tag">可见性 {{ visibilityLabel }}</span>
+            <span v-if="objective.projectNo" class="okr-detail__tag">项目 {{ objective.projectNo }}</span>
+          </div>
+        </div>
 
         <div class="okr-detail__head">
           <div class="okr-detail__main">
-            <div class="okr-detail__badges">
-              <StatusBadge :status="objective.status" />
-              <span class="okr-detail__tag">{{ OBJECTIVE_STATUS_LABEL[objective.status] }}</span>
-              <span class="okr-detail__tag">第 {{ objective.level }} 级</span>
-              <span v-if="objective.objectiveType" class="okr-detail__tag">
-                {{ objectiveTypeLabel }}
-              </span>
-              <span class="okr-detail__tag">权重 {{ formatWeight(objective.weight) }}</span>
-              <!-- 可见性由负责人/创建人在表单里设置，这里只做呈现；越权的拦截在后端 -->
-              <span class="okr-detail__tag">可见性 {{ visibilityLabel }}</span>
-              <span v-if="objective.projectNo" class="okr-detail__tag">项目 {{ objective.projectNo }}</span>
-            </div>
-            <h1 class="okr-detail__title">{{ objective.title }}</h1>
             <p v-if="objective.description" class="okr-detail__desc">{{ objective.description }}</p>
             <!-- 20261110-chenweihua：附件点击走全站统一预览弹窗（Office/PDF 在线预览），不再是裸链接 -->
             <OkrAttachList class="okr-detail__attach" :json="objective.attachJson" />
@@ -556,13 +562,12 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
             </NAlert>
           </div>
           <div class="okr-detail__side">
-            <ProgressRing
-              :value="scorePercent"
-              :size="96"
-              :value-text="scoreText"
-              :color="scoreColor"
-              label="加权汇总分"
-            />
+            <!--
+              20261113-chenweihua：按钮行与环形进度图上下对调（原先环在上、按钮在下）。
+              __side 是 flex-direction:column，顺序完全由 DOM 决定，只挪块、不动样式；
+              操作入口前置后，进页面第一眼就是「新建 KR / 去打卡 / 关系图谱」，
+              汇总分环属于读数信息，放到下方不影响首屏取用。
+            -->
             <NSpace>
               <!-- 20261107-chenweihua：只给负责人/参与人显示；只挂到本目标 -->
               <NButton v-if="canCreateKr" size="small" type="primary" @click="openCreateKr">新建 KR</NButton>
@@ -576,8 +581,14 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
               <NButton size="small" @click="router.push({ path: '/okr/graph', query: { id: objective.id } })">
                 关系图谱
               </NButton>
-              <NButton size="small" @click="router.back()">返回</NButton>
             </NSpace>
+            <ProgressRing
+              :value="scorePercent"
+              :size="96"
+              :value-text="scoreText"
+              :color="scoreColor"
+              label="加权汇总分"
+            />
           </div>
         </div>
       </template>
@@ -826,10 +837,24 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
   color: var(--okr-danger);
 }
 
+/* 第一行容器：标题 + 徽章贴左，上级目标链接顶到行末 */
+.okr-detail__head-row {
+  display: flex;
+  /* 这一行现在有胶囊徽章，用 center 比 baseline 更贴合（baseline 会让胶囊底边压过标题基线） */
+  align-items: center;
+  /* 窄屏放不下时：徽章整段折到第二行，上级目标链接跟着换行 */
+  flex-wrap: wrap;
+  gap: 4px var(--okr-space-gap);
+  margin-bottom: var(--okr-space-field);
+}
+
 .okr-detail__crumb {
   display: flex;
   align-items: center;
-  margin-bottom: var(--okr-space-field);
+  /* 行距已交给 __head-row 的 margin-bottom，这里再留一份会变成双倍间距 */
+  margin-bottom: 0;
+  /* 20261113-chenweihua：链接改排在标题前面（行首），不再需要 margin-left:auto 顶到行末 */
+  flex: 0 0 auto;
 }
 
 .okr-detail__crumb-muted {
@@ -856,6 +881,8 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
   flex-wrap: wrap;
   align-items: center;
   gap: var(--okr-space-field);
+  /* 徽章总宽不参与压缩，压缩只发生在标题文字换行上 */
+  flex: 0 0 auto;
 }
 
 .okr-detail__tag {
@@ -867,7 +894,14 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
 }
 
 .okr-detail__title {
+  /*
+   * 20261113-chenweihua：标题位于 __head-row 行首，flex:0 1 auto = 不 grow（徽章紧贴
+   * 标题尾部而不是被推到行末）、可收缩（标题过长自己折行）。
+   * 行距由 __head-row 的 margin-bottom 统一控制，这里不再单独加下边距。
+   */
   margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: var(--okr-font-page-title-size);
   line-height: var(--okr-font-page-title-line);
   font-weight: var(--okr-font-page-title-weight);

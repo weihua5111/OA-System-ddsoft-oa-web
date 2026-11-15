@@ -558,11 +558,11 @@ watch(
 }
 
 .sub-table-item:hover {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .sub-table-item.active {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   border: 1px solid #667eea;
 }
 

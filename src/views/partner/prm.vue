@@ -195,12 +195,14 @@ function setRegText(field: 'customer' | 'project' | 'expectedDate' | 'protectUnt
 function setRegAmount(v: number | null): void {
   regForm.amount = v ?? 0;
 }
-function submitReg(): void {
+// 20261115-mavis：registerDeal 已接后台路由（审计 F2）。ok:false 且无 conflict＝后台写入失败，
+// 原因由全局请求层原样弹出，弹窗保留可重试；只有真撞单才弹撞单文案。
+async function submitReg(): Promise<void> {
   if (!regForm.customer.trim() || !regForm.project.trim()) {
     pushToast('warning', '请填写客户与项目');
     return;
   }
-  const res = registerDeal({
+  const res = await registerDeal({
     partner: regForm.partner,
     customer: regForm.customer,
     project: regForm.project,
@@ -209,7 +211,9 @@ function submitReg(): void {
     protectUntil: regForm.protectUntil
   });
   if (!res.ok) {
-    pushToast('error', `撞单：「${res.conflict?.partner}」已保护该客户+项目（至 ${res.conflict?.protectUntil}）`);
+    if (res.conflict) {
+      pushToast('error', `撞单：「${res.conflict.partner}」已保护该客户+项目（至 ${res.conflict.protectUntil}）`);
+    }
     return;
   }
   pushToast('success', '商机报备成功，进入保护期');

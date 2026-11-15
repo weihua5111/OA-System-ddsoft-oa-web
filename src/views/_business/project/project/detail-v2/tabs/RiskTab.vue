@@ -504,7 +504,7 @@ function handleRefresh() {
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
 }
 
 .page-title {
@@ -519,13 +519,13 @@ function handleRefresh() {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .ai-tag {
   background: linear-gradient(135deg, #e6f4ff, #f0f5ff);
   border: none;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   font-weight: 500;
 }
 
@@ -543,7 +543,7 @@ function handleRefresh() {
   padding: 16px 14px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -575,7 +575,7 @@ function handleRefresh() {
 
 .stat-card-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
@@ -593,7 +593,7 @@ function handleRefresh() {
 
 .stat-unit {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 风险列表卡片 */
@@ -616,7 +616,7 @@ function handleRefresh() {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 /* 抽屉样式 */
@@ -626,7 +626,7 @@ function handleRefresh() {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .rule-form {
@@ -643,7 +643,7 @@ function handleRefresh() {
 
 .risk-info-title {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   margin-bottom: 6px;
 }
 
@@ -656,7 +656,7 @@ function handleRefresh() {
 .risk-info-text {
   font-size: 13px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .form-section {
@@ -669,15 +669,15 @@ function handleRefresh() {
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .form-tip {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -690,14 +690,14 @@ function handleRefresh() {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 6px;
   margin-bottom: 12px;
 }
 
 .switch-label {
   font-size: 13px;
-  color: #374151;
+  color: var(--text-2);
 }
 
 .cycle-detail {
@@ -713,9 +713,9 @@ function handleRefresh() {
 
 .remind-option {
   padding: 10px 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 6px;
-  border: 1px solid #e8ecf0;
+  border: 1px solid var(--line-color);
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -726,13 +726,13 @@ function handleRefresh() {
 }
 
 .remind-option:hover {
-  border-color: #1890ff;
+  border-color: rgb(var(--primary-color));
   background: #f5f9ff;
 }
 
 .remind-desc {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-3);
   margin-top: 4px;
   padding-left: 24px;
 }

@@ -622,7 +622,7 @@ onUnmounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -630,7 +630,7 @@ onUnmounted(() => {
 
 .title-icon {
   font-size: 20px;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .header-actions {
@@ -681,7 +681,7 @@ onUnmounted(() => {
 
 .stat-primary .stat-icon {
   background: rgba(0, 136, 254, 0.1);
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-warning .stat-icon {
@@ -696,23 +696,23 @@ onUnmounted(() => {
 
 .stat-info .stat-icon {
   background: rgba(144, 147, 153, 0.1);
-  color: #909399;
+  color: var(--text-3);
 }
 
 .stat-info .stat-value {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -735,7 +735,7 @@ onUnmounted(() => {
 .chart-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .chart-container {
@@ -760,10 +760,10 @@ onUnmounted(() => {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .detail-list {
@@ -788,7 +788,7 @@ onUnmounted(() => {
 }
 
 .detail-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .detail-rank {
@@ -821,7 +821,7 @@ onUnmounted(() => {
 .rank-4,
 .rank-5 {
   background: var(--hover-bg-color);
-  color: #666;
+  color: var(--text-2);
 }
 
 .detail-info {
@@ -831,13 +831,13 @@ onUnmounted(() => {
 .detail-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .detail-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
 }

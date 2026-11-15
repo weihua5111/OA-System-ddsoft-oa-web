@@ -519,14 +519,14 @@ onMounted(() => {
 
 .app-name {
   font-size: 24px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 18px;
   font-weight: 600;
 }
 
 .app-desc {
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 18px;
 }
 
@@ -537,13 +537,13 @@ onMounted(() => {
 }
 
 .app-meta .value {
-  color: #333;
+  color: var(--text-1);
   margin-left: 8px;
 }
 
 .app-reason {
   font-size: 16px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -573,7 +573,7 @@ onMounted(() => {
   gap: 24px;
   padding: 15px 25px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 6px;
   cursor: pointer;
   transition: box-shadow 0.2s;

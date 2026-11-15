@@ -611,7 +611,7 @@ const searchTopic = (topic: string) => {
 .post-title {
   font-size: 28px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 16px;
   line-height: 1.4;
 }
@@ -641,7 +641,7 @@ const searchTopic = (topic: string) => {
 
 .author-time {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .post-stats {
@@ -654,7 +654,7 @@ const searchTopic = (topic: string) => {
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .post-tags {
@@ -662,13 +662,13 @@ const searchTopic = (topic: string) => {
   gap: 8px;
   margin-bottom: 24px;
   padding-bottom: 24px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .post-content {
   font-size: 15px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   min-height: 300px;
 }
 
@@ -676,7 +676,7 @@ const searchTopic = (topic: string) => {
   font-size: 20px;
   font-weight: 600;
   margin: 24px 0 12px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .post-content :deep(p) {
@@ -698,7 +698,7 @@ const searchTopic = (topic: string) => {
 .post-actions {
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
   display: flex;
   justify-content: center;
 }
@@ -717,7 +717,7 @@ const searchTopic = (topic: string) => {
 .reply-count {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .reply-list {
@@ -759,13 +759,13 @@ const searchTopic = (topic: string) => {
 
 .reply-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .reply-text {
   font-size: 14px;
   line-height: 1.7;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -789,7 +789,7 @@ const searchTopic = (topic: string) => {
 
 .input-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   font-weight: normal;
 }
 
@@ -817,7 +817,7 @@ const searchTopic = (topic: string) => {
 .card-header {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .author-profile {
@@ -831,12 +831,12 @@ const searchTopic = (topic: string) => {
   margin-top: 12px;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .author-bio {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin: 8px 0 16px;
 }
 
@@ -845,7 +845,7 @@ const searchTopic = (topic: string) => {
   justify-content: space-around;
   width: 100%;
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color);
 }
 
 .stat-item {
@@ -862,7 +862,7 @@ const searchTopic = (topic: string) => {
 
 .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .related-list {
@@ -893,7 +893,7 @@ const searchTopic = (topic: string) => {
 
 .related-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -933,8 +933,8 @@ const searchTopic = (topic: string) => {
   justify-content: center;
   font-size: 12px;
   font-weight: 600;
-  color: #999;
-  background: #f0f0f0;
+  color: var(--text-3);
+  background: var(--fill-3);
   border-radius: 4px;
 }
 
@@ -945,6 +945,6 @@ const searchTopic = (topic: string) => {
 
 .hot-title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 </style>

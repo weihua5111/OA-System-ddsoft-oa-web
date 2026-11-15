@@ -1034,7 +1034,7 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
 
 .stat-card--amount {
   background: linear-gradient(135deg, #e8f4fd 0%, #d0e8fc 100%);
-  border-left: 3px solid #0088fe;
+  border-left: 3px solid rgb(var(--primary-color));
 }
 
 /* Action Bar */
@@ -1073,7 +1073,7 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
 /* Drawer Footer */
 .drawer-footer {
   padding: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* Compare Container */
@@ -1110,7 +1110,7 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
 
 .compare-field__label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -1148,7 +1148,7 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
 
 .summary-label {
   width: 100px;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 

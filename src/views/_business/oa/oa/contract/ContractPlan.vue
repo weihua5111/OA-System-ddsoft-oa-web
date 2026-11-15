@@ -709,7 +709,7 @@ onMounted(async () => {
 .page-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 统计卡片 */
@@ -729,13 +729,13 @@ onMounted(async () => {
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -751,14 +751,14 @@ onMounted(async () => {
 
 .money-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 4px;
 }
 
 .money-value {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 计划卡片 */
@@ -775,7 +775,7 @@ onMounted(async () => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* 响应式 */

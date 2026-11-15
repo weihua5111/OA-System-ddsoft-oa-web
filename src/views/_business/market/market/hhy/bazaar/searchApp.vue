@@ -242,7 +242,7 @@ const goToDetail = (id: string) => {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .tag-list {
@@ -292,14 +292,14 @@ const goToDetail = (id: string) => {
 .app-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
   text-align: center;
 }
 
 .app-summary {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
   text-align: center;
   overflow: hidden;
@@ -312,6 +312,6 @@ const goToDetail = (id: string) => {
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

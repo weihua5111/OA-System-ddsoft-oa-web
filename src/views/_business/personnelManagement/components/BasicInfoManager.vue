@@ -315,7 +315,7 @@ function formatSex(value: string | undefined): string {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .section-actions {
@@ -341,7 +341,7 @@ function formatSex(value: string | undefined): string {
 
 .info-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .info-label.editable-label {
@@ -350,7 +350,7 @@ function formatSex(value: string | undefined): string {
 
 .info-value {
   font-size: 14px;
-  color: #303133;
+  color: var(--text-1);
   line-height: 32px;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -729,7 +729,7 @@ watch(
 }
 
 .selected-count strong {
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 
 .selected-list {
@@ -812,7 +812,7 @@ watch(
   gap: 6px;
   padding: 4px 10px;
   background: rgb(var(--container-bg-color));
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   font-size: 12px;
   color: var(--text-1);
@@ -888,7 +888,7 @@ watch(
 }
 
 .app-select-item.is-selected {
-  background: #e6f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 
 .app-select-icon {
@@ -905,6 +905,6 @@ watch(
 
 .check-icon {
   font-size: 16px;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
 }
 </style>

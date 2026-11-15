@@ -168,17 +168,17 @@ onMounted(() => {
 .user-name {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-position {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .user-department {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 :deep(.n-card) {
@@ -186,7 +186,7 @@ onMounted(() => {
 }
 
 :deep(.n-avatar) {
-  border: 2px solid #f0f0f0;
+  border: 2px solid var(--line-color);
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #fff;
   font-size: 24px;

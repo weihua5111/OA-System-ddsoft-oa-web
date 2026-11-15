@@ -212,11 +212,11 @@ onMounted(() => {
   position: absolute;
   right: 0;
   top: 0;
-  color: #ccc;
+  color: var(--text-4);
 }
 
 .more-btn:hover {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .table-container {

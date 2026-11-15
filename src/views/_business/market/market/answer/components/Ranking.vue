@@ -341,7 +341,7 @@ defineExpose({
 /* 标签切换 */
 .ranking-tabs {
   display: flex;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   padding: 0 16px;
 }
 
@@ -351,7 +351,7 @@ defineExpose({
   gap: 6px;
   padding: 14px 16px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   border-bottom: 2px solid transparent;
   transition:
@@ -384,7 +384,7 @@ defineExpose({
 
 .header-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .header-action {
@@ -429,7 +429,7 @@ defineExpose({
 }
 
 .ranking-item:hover {
-  background: #f9fafb;
+  background: var(--fill-2);
 }
 
 .ranking-item.is-top {
@@ -442,7 +442,7 @@ defineExpose({
   height: 28px;
   border-radius: 50%;
   background: #e6e7eb;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
   font-weight: 600;
   display: flex;
@@ -492,7 +492,7 @@ defineExpose({
 
 .item-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -510,7 +510,7 @@ defineExpose({
   gap: 12px;
   margin-top: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .item-meta span {
@@ -555,13 +555,13 @@ defineExpose({
 .expanded-name {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .expanded-desc {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .expanded-action {
@@ -575,14 +575,14 @@ defineExpose({
   justify-content: center;
   gap: 8px;
   padding: 24px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
 /* 底部 */
 .ranking-footer {
   padding: 12px 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .footer-tip {
@@ -590,6 +590,6 @@ defineExpose({
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

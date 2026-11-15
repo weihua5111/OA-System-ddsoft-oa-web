@@ -256,7 +256,7 @@ function openFile() {
   align-items: center;
   height: 40px;
   padding: 5px 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   cursor: pointer;
   transition: background-color 0.2s;
   user-select: none;
@@ -292,7 +292,7 @@ function openFile() {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   padding-left: 8px;
 }
 
@@ -300,7 +300,7 @@ function openFile() {
   width: 150px;
   text-align: center;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
@@ -308,7 +308,7 @@ function openFile() {
   width: 70px;
   text-align: right;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   padding-right: 8px;
   flex-shrink: 0;
 }

@@ -134,11 +134,11 @@ onMounted(() => {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .more-icon {
-  color: #ccc;
+  color: var(--text-4);
   font-size: 24px;
   cursor: pointer;
 }
@@ -162,7 +162,7 @@ onMounted(() => {
 
 :deep(.n-data-table-th) {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   background: var(--hover-bg-color);
 }
 </style>

@@ -586,7 +586,7 @@ onMounted(async () => {
 .stat-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .stat-icon-wrap {
@@ -607,7 +607,7 @@ onMounted(async () => {
 .stat-number {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
   line-height: 1;
 }
 
@@ -634,7 +634,7 @@ onMounted(async () => {
 
 .stat-sub {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -673,7 +673,7 @@ onMounted(async () => {
 .chart-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
   margin-bottom: 16px;
 }
 
@@ -703,13 +703,13 @@ onMounted(async () => {
 .legend-label {
   flex: 1;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .legend-value {
   font-size: 13px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .bar-chart {
@@ -727,7 +727,7 @@ onMounted(async () => {
 .bar-label {
   width: 80px;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
   text-align: right;
 }
 
@@ -749,7 +749,7 @@ onMounted(async () => {
   width: 30px;
   font-size: 13px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .quick-grid {
@@ -760,7 +760,7 @@ onMounted(async () => {
 
 .quick-item {
   background: #f7f9fc;
-  border: 1px dashed #e4e7ed;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
   padding: 16px;
   text-align: center;
@@ -787,22 +787,22 @@ onMounted(async () => {
 .quick-name {
   font-weight: 600;
   font-size: 14px;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .quick-desc {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .notice-text {
   margin-left: 8px;
-  color: #606266;
+  color: var(--text-2);
   font-size: 13px;
 }
 
 .notice-time {
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
 }
 

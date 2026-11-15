@@ -437,7 +437,7 @@ function onJump() {
   grid-template-columns: 280px minmax(0, 1fr);
   width: 100%;
   height: 100%;
-  background: #fff;
+  background: var(--surface-bg-color);
   font-size: 14px;
   color: #2a2a2a;
   overflow: hidden;
@@ -493,8 +493,8 @@ function onJump() {
   border-radius: 4px;
 }
 .wps-icon-btn:hover {
-  background: #f0f0f0;
-  color: #222;
+  background: var(--fill-3);
+  color: var(--text-1);
 }
 
 /* 小日历 */
@@ -509,7 +509,7 @@ function onJump() {
 }
 .wps-mini-cal-title {
   font-weight: 600;
-  color: #222;
+  color: var(--text-1);
 }
 .wps-mini-cal-nav {
   display: flex;
@@ -524,7 +524,7 @@ function onJump() {
 .wps-mini-cal-wd {
   text-align: center;
   padding: 4px 0;
-  color: #888;
+  color: var(--text-3);
 }
 .wps-mini-cal-cell {
   text-align: center;
@@ -571,15 +571,15 @@ function onJump() {
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   padding: 6px 0 8px;
 }
 .wps-mini-cat-caret {
-  color: #888;
+  color: var(--text-3);
 }
 .wps-mini-cat-add {
   margin-left: auto;
-  color: #888;
+  color: var(--text-3);
 }
 .wps-mini-cat-row {
   display: flex;
@@ -614,7 +614,7 @@ function onJump() {
   font-weight: 700;
 }
 .wps-mini-cat-label {
-  color: #333;
+  color: var(--text-1);
 }
 
 /* ---------- 主区域 ---------- */
@@ -626,7 +626,7 @@ function onJump() {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--surface-bg-color);
   overflow: hidden;
 }
 
@@ -663,7 +663,7 @@ function onJump() {
   overflow: hidden;
 }
 .wps-view-tab {
-  background: #fff;
+  background: var(--surface-bg-color);
   border: 0;
   padding: 5px 12px;
   font-size: 13px;
@@ -715,7 +715,7 @@ function onJump() {
   position: static !important;
   padding: 0;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 /* 自己的单元格内部布局：左侧日期 + 右侧农历 */

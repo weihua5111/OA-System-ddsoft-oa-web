@@ -81,7 +81,14 @@ ssl_session_timeout 1d;
 ssl_session_tickets off;
 EOF
 else
-  echo "[oa-web] 未检测到 TLS 证书 → 使用 HTTP（80 端口）"
+  # 20261114（审计 H8）：生产可设 OA_REQUIRE_HTTPS=Y 强制 fail-closed——
+  # 没有证书就不要悄悄回落明文 HTTP（refresh cookie 与 Bearer 会明文过网）。
+  if [ "${OA_REQUIRE_HTTPS:-N}" = "Y" ]; then
+    echo "[oa-web][FATAL] OA_REQUIRE_HTTPS=Y 但未检测到有效 TLS 证书，拒绝以明文 HTTP 启动" >&2
+    echo "[oa-web][FATAL]   证书: $CERT_FILE ; 私钥: $KEY_FILE" >&2
+    exit 1
+  fi
+  echo "[oa-web][WARN] 未检测到 TLS 证书 → 使用 HTTP（80 端口）。生产请挂证书或设 OA_REQUIRE_HTTPS=Y"
   echo "[oa-web]   期望的证书位置: $CERT_FILE"
   echo "[oa-web]   期望的私钥位置: $KEY_FILE"
   echo "[oa-web]   提示：把证书挂进容器这两个位置后重启容器，即自动切换为 HTTPS"
@@ -94,8 +101,17 @@ listen [::]:80 default_server;
 EOF
 fi
 
-# 20261112-chenweihua：HTTP→HTTPS 跳转主机（审计 L10）。部署时设 OA_REDIRECT_HOST=你的域名
-# 可杜绝 Host 头注入开放重定向；未设时回退 nginx 变量 $host 保持旧行为（字面量透传给模板）
+# 20261112-chenweihua：HTTP→HTTPS 跳转主机（审计 L10）。
+# 20261114（审计 H8）：`$host` 取自客户端可控的 Host 头，沿用它会把 301 跳转到
+# 任意域名（开放重定向 / 缓存投毒）。默认仍兼容旧行为但打醒目告警；
+# OA_REQUIRE_HTTPS=Y 的 fail-closed 模式下未配置则直接拒绝启动。
+if [ -z "${OA_REDIRECT_HOST:-}" ] && [ -s "$CERT_FILE" ] && [ -s "$KEY_FILE" ]; then
+  if [ "${OA_REQUIRE_HTTPS:-N}" = "Y" ]; then
+    echo "[oa-web][FATAL] OA_REQUIRE_HTTPS=Y 时须同时设置 OA_REDIRECT_HOST=你的正式域名（防 Host 头开放重定向）" >&2
+    exit 1
+  fi
+  echo "[oa-web][WARN] 未设置 OA_REDIRECT_HOST，HTTP→HTTPS 跳转沿用 Host 头（开放重定向面）。生产请显式配置" >&2
+fi
 export OA_REDIRECT_HOST="${OA_REDIRECT_HOST:-\$host}"
 
 # 交棒给官方 entrypoint：它负责 envsubst 渲染 + 处理 ipv6 / 各类 env 文件。

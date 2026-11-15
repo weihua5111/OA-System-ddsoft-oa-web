@@ -293,7 +293,7 @@ watch(
   gap: 8px;
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px 0;
 }
 
@@ -318,12 +318,12 @@ watch(
 
 .info-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .info-value {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .task-section {
@@ -333,7 +333,7 @@ watch(
 .section-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 12px 0;
 }
 
@@ -351,11 +351,11 @@ watch(
 
 .member-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .task-comment {
-  color: #333;
+  color: var(--text-1);
   line-height: 1.8;
   word-break: break-all;
 }

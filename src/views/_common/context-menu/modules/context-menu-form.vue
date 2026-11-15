@@ -660,7 +660,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--text-1);
   flex-shrink: 0;
 }
 .row {
@@ -680,7 +680,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
 }
 .lbl {
   font-size: 13px;
-  color: #1d1d1f;
+  color: var(--text-1);
   width: 84px;
   flex-shrink: 0;
 }
@@ -722,7 +722,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
 .default-menu-title {
   font-size: 13px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--text-1);
 }
 /* 一行三个网格 */
 .default-menu-grid {
@@ -736,7 +736,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   align-items: center;
   gap: 4px;
   padding: 2px 4px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 4px;
   min-width: 0;
 }
@@ -878,7 +878,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   gap: 4px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   color: #0066ff;
   font-size: 12px;
   cursor: pointer;

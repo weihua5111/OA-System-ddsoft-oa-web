@@ -204,7 +204,7 @@ function handleClose() {
   height: 200px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color);
 }
 
 .button-group {

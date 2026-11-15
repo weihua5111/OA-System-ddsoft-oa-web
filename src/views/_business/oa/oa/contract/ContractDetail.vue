@@ -595,7 +595,7 @@ onMounted(() => {
 .contract-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-right {
@@ -606,7 +606,7 @@ onMounted(() => {
 /* 金额样式 */
 .money-value {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .money-received {
@@ -619,7 +619,7 @@ onMounted(() => {
 
 .duration-tag {
   margin-left: 8px;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -649,7 +649,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -687,7 +687,7 @@ onMounted(() => {
 
 .content-text {
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   white-space: pre-wrap;
 }
 
@@ -703,7 +703,7 @@ onMounted(() => {
 
 .file-name {
   flex: 1;
-  color: #1890ff;
+  color: rgb(var(--primary-color));
   text-decoration: none;
 }
 

@@ -208,7 +208,7 @@ onMounted(() => {
 
 .more-icon {
   background: var(--hover-bg-color);
-  color: #666;
+  color: var(--text-2);
 }
 
 .app-item:hover .more-icon {
@@ -217,7 +217,7 @@ onMounted(() => {
 
 .app-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
 }
 
@@ -253,7 +253,7 @@ onMounted(() => {
 
 .more-app-item span {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 @media (max-width: 768px) {

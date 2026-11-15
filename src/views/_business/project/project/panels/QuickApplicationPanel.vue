@@ -166,7 +166,7 @@ onMounted(() => {
 .panel-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
 }
@@ -182,12 +182,12 @@ onMounted(() => {
 
 .more-icon {
   cursor: pointer;
-  color: #999;
+  color: var(--text-3);
   transition: color 0.2s;
 }
 
 .more-icon:hover {
-  color: #333;
+  color: var(--text-1);
 }
 
 .app-grid {
@@ -228,12 +228,12 @@ onMounted(() => {
 .default-icon {
   width: 48px;
   height: 48px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: var(--text-3);
 }
 
 .app-name {
@@ -241,7 +241,7 @@ onMounted(() => {
   text-align: center;
   padding-top: 8px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

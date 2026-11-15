@@ -300,12 +300,12 @@ const formatRating = (rating?: number) => {
   display: block;
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .sidebar-card {
@@ -335,7 +335,7 @@ const formatRating = (rating?: number) => {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  color: #666;
+  color: var(--text-2);
 }
 
 .category-item:hover {
@@ -343,14 +343,14 @@ const formatRating = (rating?: number) => {
 }
 
 .category-item.active {
-  background: #e6f4ff;
-  color: #1890ff;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .category-item .count {
   margin-left: auto;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .content-tabs {
@@ -429,7 +429,7 @@ const formatRating = (rating?: number) => {
 .course-name {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 0 0 8px 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -440,7 +440,7 @@ const formatRating = (rating?: number) => {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 
@@ -454,7 +454,7 @@ const formatRating = (rating?: number) => {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .course-stats span {

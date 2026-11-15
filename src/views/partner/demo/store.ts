@@ -34,7 +34,7 @@ import {
   tags as seedTags
 } from './data';
 import { demoMode } from './mode';
-import { reloadPartnerData, resourceOf } from './source';
+import { reloadDataset, resourceOf } from './source';
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
@@ -113,10 +113,11 @@ async function bw(rows: any[], op: 'create' | 'update' | 'remove', args: BwArgs 
     if (op === 'create') await partnerCreate(res, args.payload);
     else if (op === 'update') await partnerUpdate(res, args.payload);
     else await partnerRemove(res, args.ids ?? []);
-    await reloadPartnerData();
+    // 20261115-mavis：单资源刷新即可（审计 F6），不再全量重拉 56+ 个数据集
+    await reloadDataset(res);
     pushToast('success', '已同步到后台');
   } catch {
-    pushToast('error', '后台操作失败，请检查后台服务');
+    // 20261115-mavis：失败提示由全局请求层原样弹出后端 msg（审计 F7），此处不再叠加通用文案
   }
   return true;
 }
@@ -381,12 +382,18 @@ export async function addTag(name: string, color: string): Promise<void> {
 export async function removeTag(id: string): Promise<void> {
   if (await bw(db.tags, 'remove', { ids: [id] })) return;
   const snap = clone(db.tags);
+  // 20261115-mavis：撤销要同时恢复伙伴身上的 tagIds（审计 F4：原实现只恢复标签字典）
+  const partnerTagSnap = db.partners.map(p => ({ id: p.id, tagIds: [...p.tagIds] }));
   db.tags = db.tags.filter(t => t.id !== id);
   db.partners.forEach(p => {
     p.tagIds = p.tagIds.filter(t => t !== id);
   });
   pushToast('warning', '标签已删除', () => {
     db.tags = snap;
+    partnerTagSnap.forEach(s => {
+      const p = getPartner(s.id);
+      if (p) p.tagIds = [...s.tagIds];
+    });
   });
 }
 
@@ -407,7 +414,13 @@ export async function adjustGrade(
   const p = getPartner(partnerId);
   const r = p?.roles.find(x => x.type === roleType);
   if (!p || !r) return;
-  if (await bw(db.partners, 'update', { payload: { ...p } })) return;
+  // 20261115-mavis：后台载荷必须带上新等级（审计 F3：原实现 {...p} 丢失调级结果）
+  if (
+    await bw(db.partners, 'update', {
+      payload: { ...p, roles: p.roles.map(x => (x.type === roleType ? { ...x, grade: payload.grade } : x)) }
+    })
+  )
+    return;
   const old = r.grade;
   r.grade = payload.grade;
   log({
@@ -429,6 +442,11 @@ export function removeView(id: string): void {
 }
 
 export function resetDemo(): void {
+  // 20261115-mavis：重置只在演示态可用（审计 F13）——后台态重播种子＝静默回退假数据，与 F1/F8 同口径
+  if (!demoMode.value) {
+    pushToast('warning', '当前为后台服务模式，重置演示数据不可用');
+    return;
+  }
   db.partners = clone(seedPartners);
   db.contacts = clone(seedContacts);
   db.qualifications = clone(seedQualifications);

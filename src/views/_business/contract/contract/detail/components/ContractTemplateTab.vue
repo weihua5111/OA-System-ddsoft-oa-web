@@ -1335,18 +1335,18 @@ loadData();
 
 .stat-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
 .stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1);
 }
 
 .stat-value.primary {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-value.success {
@@ -1358,7 +1358,7 @@ loadData();
 }
 
 .stat-templates .stat-icon {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 .stat-uses .stat-icon {
@@ -1389,7 +1389,7 @@ loadData();
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -1420,8 +1420,8 @@ loadData();
 }
 
 .category-item.active {
-  background: #e6f7ff;
-  color: #0088fe;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .category-name {
@@ -1430,7 +1430,7 @@ loadData();
 
 .category-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   background: var(--surface-bg-color);
   padding: 2px 8px;
   border-radius: 10px;
@@ -1438,7 +1438,7 @@ loadData();
 
 .category-item.active .category-count {
   background: #0088fe20;
-  color: #0088fe;
+  color: rgb(var(--primary-color));
 }
 
 /* 条款库入口 */
@@ -1457,13 +1457,13 @@ loadData();
     border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 
 .clause-entry:hover {
-  background: #e6f7ff;
-  color: #0088fe;
+  background: rgb(var(--primary-color) / 0.06);
+  color: rgb(var(--primary-color));
 }
 
 .clause-entry span {
@@ -1505,7 +1505,7 @@ loadData();
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   flex-shrink: 0;
 }
@@ -1529,7 +1529,7 @@ loadData();
 
 .variable-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .required {
@@ -1548,7 +1548,7 @@ loadData();
 .preview-content {
   font-size: 13px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   white-space: pre-wrap;
   word-break: break-word;
   padding-right: 8px;
@@ -1563,9 +1563,9 @@ loadData();
 
 .clause-item {
   padding: 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color);
 }
 
 .clause-header {
@@ -1578,12 +1578,12 @@ loadData();
 .clause-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .clause-content {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.6;
   margin-bottom: 8px;
 }
@@ -1599,6 +1599,6 @@ loadData();
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 </style>

@@ -115,7 +115,7 @@ function handleClose() {
 .drawer-title {
   font-size: 16px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--text-1);
 }
 .drawer-body {
   display: flex;

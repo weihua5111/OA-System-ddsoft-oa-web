@@ -751,7 +751,7 @@ onMounted(async () => {
 
 .stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -781,7 +781,7 @@ onMounted(async () => {
   top: 0;
   left: 0;
   background: rgba(255, 255, 255, 0.9);
-  color: #333;
+  color: var(--text-1);
   padding: 4px 12px;
   font-size: 12px;
   border-radius: 0 10px 10px 0;
@@ -812,7 +812,7 @@ onMounted(async () => {
 
 .project-date {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .project-members {
@@ -822,7 +822,7 @@ onMounted(async () => {
 
 .more-members {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-left: 4px;
 }
 

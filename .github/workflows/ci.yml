@@ -1,6 +1,17 @@
 # ============================================================
 # oa-web CI 流水线
 #
+# 【第三方 action 固定到 commit SHA】（20261115 审计 H7）
+#   浮动 tag（@v4）可被上游改写或投毒，CI 拥有仓库 secrets 与构建产物写权限，
+#   必须钉死到不可变 commit。行尾注释保留人类可读版本号，升级时按下表重新解析：
+#     actions/checkout@v4            → 11d5960a326750d5838078e36cf38b85af677262
+#     pnpm/action-setup@v4           → b906affcce14559ad1aafd4ab0e942779e9f58b1（annotated tag 已解引用）
+#     actions/setup-node@v4          → 49933ea5288caeca8642d1e84afbd3f7d6820020
+#     actions/upload-artifact@v4     → ea165f8d65b6e75b540449e92b4886f43607fa02
+#     actions/download-artifact@v4   → d3f86a106a0bac45b974a628896c90dbdf5c8093
+#     aquasecurity/trivy-action      → 915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2（tag 实际名为 v0.28.0）
+#   SHA 来源：GitHub API git/ref/tags 与 git/tags 解引用，2026-11-15 核验。
+#
 # 【这个流水线守住什么】
 #   1. 构建能过                    —— 装依赖 + pnpm build
 #   2. 产物没有分片循环依赖        —— 曾经因为 vue → element-plus → naive-ui → vue
@@ -31,6 +42,12 @@ on:
     branches: [main, master, develop]
   workflow_dispatch:
 
+# 20261114（开源前独立安全审计 H7）：最小权限，PR 不授予写权限。
+# 生产环境建议把下列第三方 action 由浮动 tag 固定为 commit SHA
+# （tag 可被重新推送覆盖，是典型的供应链投毒入口）。
+permissions:
+  contents: read
+
 # 同一分支的新推送会取消上一次未跑完的任务
 concurrency:
   group: ci-${{ github.ref }}
@@ -55,21 +72,32 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: 安装 pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: 安装 Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
+
+      - name: 密钥扫描（全量）
+        # 20261114（审计 M6）：与 pre-commit 的 --staged 同源，CI 跑全量兜底。
+        # 存量命中（B2 的历史文档明文口令）按 scripts/secrets-baseline.json 豁免，
+        # 同一文件新写进密钥仍会红；B2 清理完成后执行 `--all --write` 把基线刷空。
+        run: pnpm check:secrets
+
+      - name: 危险汇点基线（v-html / new Function 不得增长）
+        # 20261114（审计 L5）：存量约 199 处，门禁只保证不再增加。
+        # 新增汇点必须走 sanitizeHtml / safeEvaluator，或显式更新基线并说明原因。
+        run: pnpm check:sinks
 
       - name: 构建
         run: pnpm build
@@ -104,9 +132,23 @@ jobs:
           # 3b) 密钥材料值特征（20261112-审计 L12：VITE_ 变量内联后变量名消失，
           #     只匹配变量名抓不到被内联的私钥值，补 PKCS8 base64 前缀与 PEM 头特征。
           #     PEM 头要求紧跟非空格字符——SSL 输入框 placeholder 等 UI 文案含
-          #     "-----BEGIN PRIVATE KEY----- ..." 字样，头后带空格，须排除误报）
+          #     "-----BEGIN <TYPE> PRIVATE KEY----- ..." 字样，头后带空格，须排除误报）
           if grep -rlE 'MIIEv[A-Za-z0-9+/]{40}|-----BEGIN [A-Z ]*PRIVATE KEY-----[^ ]' dist --include='*.js' | grep -q .; then
             echo "::error::产物里疑似出现私钥材料"; fail=1
+          fi
+          # 3c) 20261114（审计 H6）：VITE_ 变量被内联后变量名消失，只查键名会漏。
+          #     补查「实际值」形态：密钥类赋值、长随机串紧贴 appsecret/apiKey 等词，
+          #     以及已删除的僵尸键名（防止有人重新加回来）。
+          if grep -rlE "VITE_(TEABLE|WEATHER)_[A-Z_]*(KEY|SECRET)|(appsecret|api[_-]?key|webhook[_-]?secret)['\"]?\s*[:=]\s*['\"][A-Za-z0-9+/=_-]{24,}" dist --include='*.js' | grep -q .; then
+            echo "::error::产物里疑似内联了第三方密钥（VITE_ 值会被公开）"; fail=1
+          fi
+          # 3d) 20261114（审计 H1 / M2）：CSP 占位符必须已被构建插件替换；
+          #     内网地址不得出现在公开产物里。
+          if grep -rlE '__CSP_(CONNECT_WILDCARD|FRAME_EXTRA|WS_EXTRA)__' dist | grep -q .; then
+            echo "::error::产物里残留 CSP 占位符，构建插件未生效"; fail=1
+          fi
+          if grep -rlE '192\.168\.[0-9]+\.[0-9]+|ws://192\.168\.' dist --include='*.js' --include='*.html' | grep -q .; then
+            echo "::error::产物里出现内网地址"; fail=1
           fi
           # 4) 产物里不该再有 brotli 副本（官方 nginx 无 ngx_brotli 模块）
           if find dist -name '*.br' | grep -q .; then
@@ -116,10 +158,26 @@ jobs:
           if [ -f dist/.stats.html ]; then
             echo "::error::dist/.stats.html 不该出现在可部署产物里"; fail=1
           fi
+          # 6) 20261115（审计 B3 / H1）：产物敏感字面量硬门禁。
+          #    clean-dist 默认只告警；CI 用 --strict 让残留默认账号文案 / 私钥片段直接红。
+          if ! node scripts/clean-dist.mjs dist --strict; then
+            echo "::error::产物敏感字面量检查未通过"; fail=1
+          fi
           exit $fail
 
+      - name: 生成 SBOM（CycloneDX）
+        # 20261114（审计 L4）：依赖清单随构建产出，供下游核对冷门 / 非官方 scope 依赖。
+        run: pnpm sbom
+
+      - name: 上传 SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom
+          path: sbom/
+          retention-days: 30
+
       - name: 上传产物（供后续镜像构建使用）
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dist
           path: dist
@@ -136,12 +194,12 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # 走「预构建」路线：直接拿上一阶段产出的 dist 打镜像，
       # 避免在 CI 里重复跑一次十几分钟的 node 构建。
       - name: 取出产物
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: dist
           path: dist
@@ -155,7 +213,7 @@ jobs:
           docker images oa-web:ci --format '{{.Size}}'
 
       - name: 漏洞扫描（Trivy）
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2 # v0.28.0
         with:
           image-ref: oa-web:ci
           format: 'table'

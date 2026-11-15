@@ -195,7 +195,7 @@ onMounted(() => {
 .news-item {
   position: relative;
   padding: 12px;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
   cursor: pointer;
   transition:
@@ -235,7 +235,7 @@ onMounted(() => {
 
 .news-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -249,7 +249,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .publisher {

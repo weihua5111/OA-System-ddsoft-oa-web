@@ -584,17 +584,17 @@ watch(
 }
 
 .operation-card {
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
 }
 
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin: 16px 0 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .section-title::before {
@@ -602,7 +602,7 @@ watch(
   display: inline-block;
   width: 4px;
   height: 14px;
-  background: #1890ff;
+  background: rgb(var(--primary-color));
   margin-right: 8px;
   vertical-align: middle;
 }
@@ -622,7 +622,7 @@ watch(
 .item-actions {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px dashed #e8e8e8;
+  border-top: 1px dashed var(--line-color);
 }
 
 .form-actions {

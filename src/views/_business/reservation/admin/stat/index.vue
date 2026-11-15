@@ -184,6 +184,6 @@ onMounted(() => {
 }
 .st__kpi-label {
   font-size: 12px;
-  color: var(--n-text-color-3, #94a3b8);
+  color: var(--text-3);
 }
 </style>

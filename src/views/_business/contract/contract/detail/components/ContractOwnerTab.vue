@@ -1086,7 +1086,7 @@ function handleSelectUser() {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .owner-dates {
@@ -1094,7 +1094,7 @@ function handleSelectUser() {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .owner-actions {
@@ -1142,13 +1142,13 @@ function handleSelectUser() {
 
 .timeline-dates {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   margin: 4px 0;
 }
 
 .timeline-operator {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
   margin: 4px 0;
 }
 
@@ -1202,7 +1202,7 @@ function handleSelectUser() {
 /* User Department */
 .user-department {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 
 /* User Select List */
@@ -1215,7 +1215,7 @@ function handleSelectUser() {
 /* Drawer Footer */
 .drawer-footer {
   padding: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* Deep styles */

@@ -453,7 +453,7 @@ const simpleMarkdownToHtml = (content: string): string => {
   gap: 12px;
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .content-tips {
@@ -467,12 +467,12 @@ const simpleMarkdownToHtml = (content: string): string => {
 .popular-tags {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px dashed #eee;
+  border-top: 1px dashed var(--line-color);
 }
 
 .popular-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-right: 8px;
 }
 
@@ -490,7 +490,7 @@ const simpleMarkdownToHtml = (content: string): string => {
   padding: 20px;
   font-size: 15px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
   max-height: 600px;
   overflow-y: auto;
 }
@@ -499,21 +499,21 @@ const simpleMarkdownToHtml = (content: string): string => {
   font-size: 24px;
   font-weight: 700;
   margin: 24px 0 16px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .preview-content :deep(h2) {
   font-size: 20px;
   font-weight: 600;
   margin: 20px 0 12px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .preview-content :deep(h3) {
   font-size: 18px;
   font-weight: 600;
   margin: 16px 0 8px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .preview-content :deep(p) {

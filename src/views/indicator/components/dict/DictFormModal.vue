@@ -60,7 +60,13 @@ const rules: FormRules = {
   domain: { required: true, message: '请选择指标域', trigger: ['change', 'blur'] },
   unit: { required: true, message: '请填写计量单位', trigger: ['input', 'blur'] },
   dept: { required: true, message: '请填写管理部门', trigger: ['input', 'blur'] },
-  target: { required: true, type: 'number', message: '年度目标值须为数字', trigger: ['input', 'blur'] },
+  target: {
+    required: true,
+    type: 'number',
+    min: 0.0001,
+    message: '年度目标值须为大于 0 的数字',
+    trigger: ['input', 'blur']
+  },
   base: { required: true, type: 'number', message: '基期值须为数字', trigger: ['input', 'blur'] }
 };
 

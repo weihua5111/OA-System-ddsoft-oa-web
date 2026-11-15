@@ -631,7 +631,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 4px 8px;
-  background: var(--n-color, #f0f5ff);
+  background: rgb(var(--primary-color) / 0.06);
   border-radius: 20px;
 }
 
@@ -647,7 +647,7 @@ onMounted(() => {
 }
 
 .collapse-icon-upload :deep(.n-upload) {
-  --n-color: var(--n-color, #f5f5f5);
+  --n-color: var(--fill-3);
 }
 
 .icon-preview {
@@ -692,7 +692,7 @@ onMounted(() => {
   justify-content: center;
   border: 1px dashed var(--border-color, #d9d9d9);
   border-radius: 4px;
-  color: #999;
+  color: var(--text-3);
   font-size: 20px;
   cursor: pointer;
 }

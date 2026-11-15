@@ -247,11 +247,11 @@ onMounted(() => {
 
   .info-label {
     font-weight: 600;
-    color: #666;
+    color: var(--text-2);
   }
 
   .info-value {
-    color: #333;
+    color: var(--text-1);
   }
 }
 
@@ -281,20 +281,20 @@ onMounted(() => {
 
       .config-name {
         font-weight: 600;
-        color: #333;
+        color: var(--text-1);
       }
     }
 
     .config-value {
       font-size: 14px;
-      color: #666;
+      color: var(--text-2);
       margin-bottom: 8px;
       word-break: break-all;
     }
 
     .config-remark {
       font-size: 12px;
-      color: #999;
+      color: var(--text-3);
       margin-bottom: 12px;
     }
 

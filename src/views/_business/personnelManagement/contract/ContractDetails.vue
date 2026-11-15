@@ -398,7 +398,7 @@ onUnmounted(() => {
   background: var(--hover-bg-color);
   border-radius: 6px;
   line-height: 1.8;
-  color: #333;
+  color: var(--text-1);
 }
 
 .file-list {
@@ -428,7 +428,7 @@ onUnmounted(() => {
 }
 
 .file-name {
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 </style>

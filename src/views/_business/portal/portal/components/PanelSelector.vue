@@ -204,13 +204,13 @@ function getCategoryColor(category: string) {
 .filter-bar {
   margin-bottom: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .loading-placeholder {
   text-align: center;
   padding: 40px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .panel-grid {
@@ -272,13 +272,13 @@ function getCategoryColor(category: string) {
 .panel-item-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
 }
 
 .panel-item-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -292,7 +292,7 @@ function getCategoryColor(category: string) {
 }
 
 .selected-count {
-  color: #666;
+  color: var(--text-2);
   font-size: 13px;
 }
 </style>

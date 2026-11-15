@@ -279,7 +279,7 @@ onMounted(load);
   flex: none;
 }
 .sl__row span {
-  color: var(--n-text-color-3, #64748b);
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;

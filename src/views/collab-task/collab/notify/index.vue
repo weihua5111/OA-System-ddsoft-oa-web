@@ -23,7 +23,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
-import { fetchNotifies, markNotifyRead } from '@/service/api/collab-task';
+import { fetchNotifies, fetchNotifyRules, markNotifyRead, saveNotifyRule } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { NotifyItem } from '@/types/api/collab-task';
 
@@ -34,14 +34,50 @@ const store = useCollabTaskStore();
 const message = useMessage();
 const notifies = ref<NotifyItem[]>([]);
 const showRule = ref(false);
-const remindHours = ref(24);
+/** 提醒规则（P1-14：服务端持久化，提醒引擎按 advanceDays/免打扰/合并消费） */
+const ruleId = ref<string | undefined>(undefined);
+const advanceDays = ref(3);
 const quietMode = ref(false);
 const mergePush = ref(true);
+const savingRule = ref(false);
 
 async function load() {
   notifies.value = (await fetchNotifies()).data;
 }
-onMounted(load);
+
+async function loadRule() {
+  const rules = (await fetchNotifyRules()).data;
+  if (rules.length) {
+    const r = rules[0];
+    ruleId.value = r.ruleId;
+    advanceDays.value = r.advanceDays;
+    mergePush.value = r.mergeFlag === 1;
+    quietMode.value = Boolean(r.dndStart && r.dndEnd);
+  }
+}
+
+async function saveRule() {
+  savingRule.value = true;
+  try {
+    await saveNotifyRule({
+      ruleId: ruleId.value,
+      advanceDays: advanceDays.value,
+      mergeFlag: mergePush.value ? 1 : 0,
+      enabled: 1,
+      dndStart: quietMode.value ? '22:00:00' : undefined,
+      dndEnd: quietMode.value ? '08:00:00' : undefined
+    });
+    showRule.value = false;
+    await loadRule();
+  } finally {
+    savingRule.value = false;
+  }
+}
+
+onMounted(() => {
+  load();
+  loadRule();
+});
 watch(() => store.version, load);
 
 const unreadCount = computed(() => notifies.value.filter(n => !n.read).length);
@@ -101,31 +137,23 @@ async function readAll() {
   <!-- 提醒规则 -->
   <NModal v-model:show="showRule" preset="card" title="提醒规则设置" style="width: 440px">
     <NForm label-placement="left" label-width="140">
-      <NFormItem label="提前提醒时长(h)">
-        <NInputNumber v-model:value="remindHours" :min="1" :max="720" />
+      <NFormItem label="提前提醒天数">
+        <NInputNumber :value="advanceDays" :min="0" :max="30" @update:value="(v: number | null) => (advanceDays = v ?? 0)" />
       </NFormItem>
       <NFormItem label="同任务通知合并推送">
         <NSwitch v-model:value="mergePush" />
       </NFormItem>
-      <NFormItem label="免打扰（非工作时段）">
+      <NFormItem label="免打扰（22:00-08:00）">
         <NSwitch v-model:value="quietMode" />
       </NFormItem>
       <NText depth="3" style="font-size: 12px">
-        触发场景：任务分配 / 状态变更 / 评论@ / 验收结果 / 临近截止 / 逾期提醒（§6.4.5）
+        触发场景：任务分配 / 状态变更 / 评论@ / 验收结果 / 临近截止 / 逾期升级（三档递进，每档每日至多一条）
       </NText>
     </NForm>
     <template #footer>
       <NSpace justify="end">
         <NButton @click="showRule = false">取消</NButton>
-        <NButton
-          type="primary"
-          @click="
-            showRule = false;
-            message.success('规则已保存');
-          "
-        >
-          保存
-        </NButton>
+        <NButton type="primary" :loading="savingRule" @click="saveRule">保存</NButton>
       </NSpace>
     </template>
   </NModal>
@@ -133,6 +161,6 @@ async function readAll() {
 
 <style scoped>
 .unread {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
 }
 </style>

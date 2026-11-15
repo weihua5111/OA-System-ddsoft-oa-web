@@ -337,12 +337,16 @@ const SYSTEM_USER_LEVEL_ROUTE: ManualRoute = {
   }
 };
 
-// 20261015-用户管理：用户列表 + 分配角色。注册为 builtin constant route，侧边栏可见（hideInMenu:false），
-// 与 system-role 同理用连字符 name 走 singleLevel 分支解析 layout.base$view.system_user。
+// 20261015-用户管理：注册为 builtin constant route，侧边栏可见（hideInMenu:false），
+// 与 system-role 同理用连字符 name 走 singleLevel 分支解析 layout.base$view.xxx。
+// 20261114-chenweihua：原来指向精简版 _business/user（只有搜索/分配角色/删除），
+// 现统一指向完整页 _common/system/system_temp_migrate/user（部门树 + 新增/编辑/删除/
+// 导入导出/重置密码/状态切换），与 /svc/user、/system/system/temp/migrate/user 同一个视图，
+// 保证三个入口看到的是完全一致的用户管理，不再维护两套实现。
 const SYSTEM_USER_ROUTE: ManualRoute = {
   name: 'system-user',
   path: '/system/user',
-  component: 'layout.base$view.system_user',
+  component: 'layout.base$view.system_system_temp_migrate_user',
   meta: {
     title: 'system_user',
     i18nKey: 'route.system_user',
@@ -912,6 +916,35 @@ const WORKFLOW_BUSINESS_TABLE_ROUTE: ManualRoute = {
   }
 };
 
+// ============================================================
+// 20261113-chenweihua：文档编辑主区页（/file-editor/:fileId）。
+//
+// 为什么放 builtin：入口是文件管理/文件库点开一份 Office 文档时 router.push 过来的，
+//   必须路由启动即存在；注册在 constantRoutes 里会被 initAuthRoute→resetVueRoutes
+//   的「拆了再装」窗口命中 not-found（/design/editor 踩过同样的坑）。
+// name 用连字符无下划线 → transform 走 singleLevel 分支，才按 $ 切分 layout 与 view；
+//   view key `file_editor` 在文件底部 allViews 里手工登记（组件不在 views/ 下，
+//   elegant-router 扫不出来，漏登记就是 404）。
+// layout.base（不是 blank）：这一页要的就是「带系统外壳 + 参与多页签」，
+//   编辑器只占内容区，与预览页 /file-preview（standalone 全屏）是两种定位。
+// keepAlive: true：切页签不销毁 iframe。oa-office 内核没有本地草稿恢复
+//   （嵌入态数据真源在服务端），销毁等于把未保存的编辑直接丢掉；
+//   组件内另有 onBeforeRouteLeave 脏数据确认兜底，两道一起才安全。
+// noPadding：编辑区要贴边铺满，框架的 16px 内边距会把编辑器挤小一圈。
+// ============================================================
+const FILE_EDITOR_ROUTE: ManualRoute = {
+  name: 'file-editor',
+  path: '/file-editor/:fileId',
+  component: 'layout.base$view.file_editor',
+  meta: {
+    title: '文档编辑',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true,
+    noPadding: true
+  }
+};
+
 /** builtin routes, it must be constant and setup in vue-router */
 const builtinRoutes: ManualRoute[] = [
   ROOT_ROUTE,
@@ -920,6 +953,7 @@ const builtinRoutes: ManualRoute[] = [
   DESIGN_PREVIEW_ROUTE,
   DESIGN_PREVIEW_ID_ROUTE,
   FILE_PREVIEW_ROUTE,
+  FILE_EDITOR_ROUTE,
   WORKFLOW_FORM_DETAIL_ROUTE,
   WORKFLOW_SIMPLE_FLOW_VIEWER_ROUTE,
   WORKFLOW_EXTERNAL_ANON_START_ROUTE,
@@ -1004,7 +1038,10 @@ const builtinRoutes: ManualRoute[] = [
 const allViews = {
   ...elegantViews,
   ...extendedViews,
-  file_preview: () => import('@/components/file-viewer/FilePreviewStandalonePage.vue')
+  file_preview: () => import('@/components/file-viewer/FilePreviewStandalonePage.vue'),
+  // 20261113-chenweihua：文档编辑主区页（components/file-viewer/OaEditorPage.vue）。
+  // 与 file_preview 同理：组件不在 views/ 下，不登记 getViewName() 会抛错 → 整条路由被丢弃 → 404。
+  file_editor: () => import('@/components/file-viewer/OaEditorPage.vue')
 };
 
 /** create builtin vue routes */

@@ -7,7 +7,7 @@ import { type DataTableColumns, NTag } from 'naive-ui';
 import { partnerCreate, partnerUpdate } from '@/service/api/partner';
 import { pushToast } from '../demo/store';
 import { demoMode } from '../demo/mode';
-import { reloadPartnerData, resourceOf } from '../demo/source';
+import { reloadDataset, resourceOf } from '../demo/source';
 import PvCrud from './PvCrud.vue';
 import PvEntityForm from './PvEntityForm.vue';
 
@@ -208,20 +208,27 @@ function validate(): boolean {
   if (!ok) pushToast('warning', '请完善必填项后再保存');
   return ok;
 }
+// 20261115-mavis：防重复提交（审计 F8）——后台保存期间禁用保存按钮，避免连点产生重复记录
+const saving = ref(false);
 async function save(): Promise<void> {
+  if (saving.value) return;
   if (!validate()) return;
   const payload = { ...form };
   if (!demoMode.value) {
     const res = resourceOf(props.rows);
     if (res) {
+      saving.value = true;
       try {
         if (mode.value === 'edit' && editingRow.value) await partnerUpdate(res, { ...editingRow.value, ...payload });
         else await partnerCreate(res, payload);
-        await reloadPartnerData();
+        // 20261115-mavis：单资源刷新即可（审计 F6），不再全量重拉 56+ 个数据集
+        await reloadDataset(res);
         pushToast('success', mode.value === 'edit' ? '记录已更新' : '记录已创建');
         modalShow.value = false;
       } catch {
-        pushToast('error', '后台保存失败，请检查后台服务');
+        // 20261115-mavis：失败提示由全局请求层原样弹出后端 msg（审计 F7）；弹窗不关，便于修正后重试
+      } finally {
+        saving.value = false;
       }
       return;
     }
@@ -246,10 +253,11 @@ async function runWorkflow(w: WorkflowDef): Promise<void> {
     if (res) {
       try {
         await partnerUpdate(res, { ...drawerRow.value, [w.key ?? props.statusKey]: w.to });
-        await reloadPartnerData();
+        // 20261115-mavis：单资源刷新即可（审计 F6），不再全量重拉 56+ 个数据集
+        await reloadDataset(res);
         pushToast('success', `${w.label}成功`);
       } catch {
-        pushToast('error', '后台更新失败');
+        // 20261115-mavis：失败提示由全局请求层原样弹出后端 msg（审计 F7），此处不再叠加通用文案
       }
       return;
     }
@@ -294,7 +302,7 @@ const activeWorkflow = computed(() =>
       <template #footer>
         <NSpace justify="end">
           <NButton @click="modalShow = false">取消</NButton>
-          <NButton type="primary" @click="save">保存</NButton>
+          <NButton type="primary" :loading="saving" @click="save">保存</NButton>
         </NSpace>
       </template>
     </NModal>

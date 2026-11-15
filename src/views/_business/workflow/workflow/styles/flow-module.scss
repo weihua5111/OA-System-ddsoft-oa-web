@@ -130,7 +130,7 @@
       }
 
       &--selected {
-        background: #e6f7ff;
+        background: rgb(var(--primary-color) / 0.06);
         color: var(--flow-primary-color);
       }
     }
@@ -370,7 +370,7 @@
     font-size: var(--flow-tag-font-size);
 
     &.status-pending {
-      background: #e6f7ff;
+      background: rgb(var(--primary-color) / 0.06);
       color: var(--flow-primary-color);
     }
 
@@ -385,7 +385,7 @@
     }
 
     &.status-draft {
-      background: #f5f5f5;
+      background: var(--hover-bg-color);
       color: var(--flow-text-secondary);
     }
 
@@ -398,7 +398,7 @@
   /* 紧急程度标签 */
   .urgency-tag {
     &.urgency-normal {
-      background: #e6f7ff;
+      background: rgb(var(--primary-color) / 0.06);
       color: var(--flow-primary-color);
     }
 
@@ -531,11 +531,11 @@
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--surface-bg-color);
 
   .designer-header {
     height: 48px;
-    background: #fff;
+    background: var(--surface-bg-color);
     border-bottom: 1px solid var(--flow-table-border);
     display: flex;
     align-items: center;
@@ -558,7 +558,7 @@
     /* 左侧工具面板 */
     .designer-palette {
       width: 200px;
-      background: #fafafa;
+      background: var(--rich-table-header-bg);
       border-right: 1px solid var(--flow-table-border);
       overflow-y: auto;
       flex-shrink: 0;
@@ -567,14 +567,14 @@
     /* 中间画布 */
     .designer-canvas {
       flex: 1;
-      background: #fff;
+      background: var(--surface-bg-color);
       overflow: auto;
     }
 
     /* 右侧属性面板 */
     .designer-properties {
       width: 280px;
-      background: #fafafa;
+      background: var(--rich-table-header-bg);
       border-left: 1px solid var(--flow-table-border);
       overflow-y: auto;
       flex-shrink: 0;

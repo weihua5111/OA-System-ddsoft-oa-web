@@ -2039,7 +2039,7 @@ onMounted(() => {
 .name {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .qrcode-btn {
@@ -2048,7 +2048,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 4px;
   cursor: pointer;
   transition: background 0.3s;
@@ -2063,7 +2063,7 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 24px;
   margin-bottom: 8px;
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 
@@ -2077,7 +2077,7 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -2095,7 +2095,7 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   margin-bottom: 12px;
 }
 
@@ -2124,7 +2124,7 @@ onMounted(() => {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .section-actions {
@@ -2155,12 +2155,12 @@ onMounted(() => {
 
 .info-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--text-3);
 }
 
 .info-value {
   font-size: 14px;
-  color: #303133;
+  color: var(--text-1);
   line-height: 32px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2204,7 +2204,7 @@ onMounted(() => {
 .upload-trigger {
   width: 150px;
   height: 150px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -2220,7 +2220,7 @@ onMounted(() => {
 }
 
 .upload-tip {
-  color: #909399;
+  color: var(--text-3);
   font-size: 12px;
 }
 

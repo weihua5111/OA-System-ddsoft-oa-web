@@ -194,7 +194,7 @@ onMounted(load);
 .lg__total {
   margin-left: auto;
   font-size: 13px;
-  color: var(--n-text-color-3, #94a3b8);
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .lg__pager {

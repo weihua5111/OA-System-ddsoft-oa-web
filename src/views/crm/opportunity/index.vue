@@ -547,7 +547,7 @@ onMounted(() => {
 .kanban-card-title {
   font-size: 14px;
   font-weight: 500;
-  color: #1a1a1a;
+  color: var(--text-1);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -556,7 +556,7 @@ onMounted(() => {
 
 .kanban-card-customer {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
@@ -575,7 +575,7 @@ onMounted(() => {
 
 .kanban-card-probability {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-3);
 }
 
 .kanban-card-progress {

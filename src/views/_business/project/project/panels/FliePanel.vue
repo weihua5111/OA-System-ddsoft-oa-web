@@ -591,7 +591,7 @@ onMounted(() => {
 .panel-title {
   font-size: 18px;
   font-weight: bold;
-  color: #333;
+  color: var(--text-1);
 }
 
 .more {
@@ -623,7 +623,7 @@ onMounted(() => {
   align-items: center;
   user-select: none;
   padding: 5px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -654,7 +654,7 @@ onMounted(() => {
 }
 
 .file-default-icon {
-  color: #909399;
+  color: var(--text-3);
 }
 
 /* 文件名 */
@@ -667,7 +667,7 @@ onMounted(() => {
   -webkit-line-clamp: 1;
   overflow-wrap: break-word;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   padding: 0 5px;
 }
 
@@ -677,7 +677,7 @@ onMounted(() => {
   text-align: center;
   min-width: 150px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 /* 大小 */
@@ -687,7 +687,7 @@ onMounted(() => {
   min-width: 70px;
   text-align: right;
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 分页容器 - 100%对齐j前端 */
@@ -709,7 +709,7 @@ onMounted(() => {
 /* Naive UI 覆盖样式 */
 :deep(.n-card-header) {
   padding: 12px 20px !important;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 :deep(.n-tabs-nav) {

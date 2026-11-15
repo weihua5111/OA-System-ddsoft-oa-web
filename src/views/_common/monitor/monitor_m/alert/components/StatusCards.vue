@@ -209,21 +209,21 @@ function handleMemoryCardClick() {
 
 .card-label {
   font-size: 14px;
-  color: #8c8c8c;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
 .card-value {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
 .card-suffix {
   font-size: 14px;
   font-weight: 400;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .card-action {

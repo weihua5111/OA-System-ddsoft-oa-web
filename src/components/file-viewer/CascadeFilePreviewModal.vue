@@ -48,6 +48,8 @@ import {
 // NativePdfView 这一份实现，流程表单里内嵌 PDF 的页面也用它，全站不再各写各的 iframe。
 // 首选通道是 Flyfish 的 pdf.js（见 DeptFileViewer），本组件只在它接不了时兜底。
 import NativePdfView from './NativePdfView.vue';
+// 20261115-chenweihua：P2-02 预览动态水印
+import PreviewWatermark from './PreviewWatermark.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -1004,6 +1006,8 @@ async function commitRename() {
       </div>
     </template>
     <div class="cascade-preview">
+      <!-- 20261115-chenweihua：P2-02 预览动态水印（用户+日期平铺，泄露溯源） -->
+      <PreviewWatermark />
       <template v-if="engineReady">
         <template v-if="!skipOnline && !downloadOnly && isImage && imageSrc">
           <NImage :src="imageSrc" fit="contain" class="cascade-preview__image" />
@@ -1146,6 +1150,8 @@ async function commitRename() {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  /* 20261115-chenweihua：P2-02 水印 absolute 定位的参照系 */
+  position: relative;
 }
 
 .cascade-preview__image {

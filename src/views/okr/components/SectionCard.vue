@@ -55,7 +55,9 @@ withDefaults(
 
 .okr-section-card__header {
   display: flex;
-  align-items: flex-start;
+  /* 标题与副标题合并成一行后，整行只有一个文字行高，右侧按钮（28px）更高，
+     必须居中而不是原来的顶端对齐，否则文字会明显吊在按钮上方 */
+  align-items: center;
   justify-content: space-between;
   gap: var(--okr-space-gap);
   padding: var(--okr-space-card) var(--okr-space-card) 0;
@@ -63,6 +65,16 @@ withDefaults(
 
 .okr-section-card__titles {
   min-width: 0;
+  /*
+   * 20261113-chenweihua：标题 + 副标题由「上下两行」改为「同行横排」，
+   * 每个区块卡头部省掉一行（≈18px + 4px 上边距），13 个 OKR 页面同时受益。
+   * baseline 对齐让 15px 标题与 12px 副标题的文字基线齐平，比 center 更不违和；
+   * wrap 是窄屏兜底——容器放不下时副标题整段折到第二行，而不是被挤成多行碎字。
+   */
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
 }
 
 .okr-section-card__title {
@@ -74,7 +86,9 @@ withDefaults(
 }
 
 .okr-section-card__subtitle {
-  margin: 4px 0 0;
+  /* 上边距清 0：原来 4px 是给「副标题另起一行」用的，现在同行了，
+     间距全部交给 __titles 的 gap 控制，否则基线对齐会被这 4px 顶歪 */
+  margin: 0;
   font-size: 12px;
   line-height: 18px;
   color: var(--okr-text-tertiary);

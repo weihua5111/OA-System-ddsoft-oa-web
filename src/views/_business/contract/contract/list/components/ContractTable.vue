@@ -357,7 +357,7 @@ function rowProps(row: ContractDetail) {
 }
 
 :deep(.contract-title-link) {
-  color: #0088fe;
+  color: rgb(var(--primary-color));
   cursor: pointer;
 }
 
@@ -373,7 +373,7 @@ function rowProps(row: ContractDetail) {
 
 :deep(.user-name) {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 :deep(.user-info-card) {
@@ -387,6 +387,6 @@ function rowProps(row: ContractDetail) {
 
 :deep(.user-info-role) {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

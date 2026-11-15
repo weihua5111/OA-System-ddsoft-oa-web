@@ -186,7 +186,7 @@ onMounted(async () => {
 }
 
 .project-item:hover {
-  background: #f0f7ff;
+  background: rgb(var(--primary-color) / 0.06);
   box-shadow: 0 2px 8px rgba(0, 136, 254, 0.1);
 }
 
@@ -198,7 +198,7 @@ onMounted(async () => {
 
 .project-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -207,7 +207,7 @@ onMounted(async () => {
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .project-manager,
@@ -229,7 +229,7 @@ onMounted(async () => {
 
 .progress-text {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   min-width: 36px;
   text-align: right;
 }

@@ -99,7 +99,7 @@ async function setup(extra) {
   await page.waitForTimeout(2000);
   if (await page.locator('input[type="password"]').count()) {
     await page.fill('input[type="text"]', 'admin');
-    await page.fill('input[type="password"]', 'admin123');
+    await page.fill('input[type="password"]', process.env.TEST_ADMIN_PASSWORD || '');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(4500);
   }

@@ -433,9 +433,9 @@ function handleClose() {
   align-items: center;
   justify-content: center;
   background: rgb(var(--container-bg-color));
-  border: 1px dashed #dcdfe6;
+  border: 1px dashed var(--line-color);
   border-radius: 4px;
-  color: #c0c4cc;
+  color: var(--text-4);
   font-size: 12px;
 }
 
@@ -449,7 +449,7 @@ function handleClose() {
 .empty-tip {
   padding: 20px;
   text-align: center;
-  color: #909399;
+  color: var(--text-3);
   font-size: 14px;
   background: var(--surface-bg-color);
   border-radius: 6px;

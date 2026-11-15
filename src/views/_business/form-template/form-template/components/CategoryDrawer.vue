@@ -324,11 +324,11 @@ const renderTreeLabel = ({ label }: { label: string }) => label;
 .tree-panel {
   width: 200px;
   flex-shrink: 0;
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
   padding: 12px;
   overflow-y: auto;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
 }
 
 .list-panel {
@@ -346,7 +346,7 @@ const renderTreeLabel = ({ label }: { label: string }) => label;
 .panel-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .pagination-wrapper {

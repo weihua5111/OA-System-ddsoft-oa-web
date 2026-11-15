@@ -224,7 +224,7 @@ defineExpose({
 .app-desc {
   margin-top: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
   width: 100%;
   overflow: hidden;

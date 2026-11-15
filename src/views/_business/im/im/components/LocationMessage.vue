@@ -94,7 +94,7 @@ function openInMap() {
 
 .location-pin {
   font-size: 28px;
-  color: #1677ff;
+  color: rgb(var(--primary-color));
 }
 
 .is-mine .location-pin {

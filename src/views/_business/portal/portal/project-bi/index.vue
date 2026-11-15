@@ -309,14 +309,14 @@ const formatPercent = (value?: number) => {
 
 .summary-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--text-3);
   margin-bottom: 8px;
 }
 
 .summary-value {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1);
 }
 
 .color-purple {
@@ -382,16 +382,16 @@ const formatPercent = (value?: number) => {
 
 .legend-name {
   flex: 1;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .legend-value {
-  color: #303133;
+  color: var(--text-1);
   font-weight: 500;
 }
 
 .legend-percent {
-  color: #909399;
+  color: var(--text-3);
   width: 50px;
   text-align: right;
 }
@@ -411,7 +411,7 @@ const formatPercent = (value?: number) => {
 
 .bar-legend .legend-item {
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2);
 }
 
 .bar-chart-content {
@@ -425,8 +425,8 @@ const formatPercent = (value?: number) => {
   justify-content: space-between;
   align-items: flex-end;
   padding-right: 8px;
-  border-right: 1px solid #ebeef5;
-  color: #909399;
+  border-right: 1px solid var(--line-color);
+  color: var(--text-3);
   font-size: 12px;
   min-height: 250px;
 }
@@ -473,6 +473,6 @@ const formatPercent = (value?: number) => {
 
 .bar-label {
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2);
 }
 </style>

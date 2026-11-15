@@ -116,7 +116,7 @@ function goToToday() {
 
   .calendar-toolbar {
     padding: 12px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--line-color);
   }
 
   .calendar-component {

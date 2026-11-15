@@ -79,6 +79,12 @@ function openProfile(row: any) {
 }
 
 async function onExport() {
+  // 20261115-chenweihua：R49（R31 同口径）——导出也是受控入口，按钮 v-if 不构成授权，
+  // 授权收回后残留调用路径一律拒绝。
+  if (!hrCan(HR_PERMS.ROSTER_EXPORT)) {
+    pushToast('error', '无花名册导出权限');
+    return;
+  }
   // 20261115-chenweihua：手机号属敏感列，导出剔除（hr-io 约束：脱敏由调用方负责），部门/岗位导出名称而非 ID。
   const cols = columns.filter(c => c.key !== 'phone').map(c => ({ key: c.key, title: c.title }));
   const rows = visibleRows.value.map(e => ({
@@ -90,6 +96,11 @@ async function onExport() {
   pushToast('success', `已导出 ${rows.length} 条`);
 }
 async function onImportFile(ev: Event) {
+  // R49（R31 同口径）：导入建档是写入口，独立复核，不信任导入按钮可见性。
+  if (!hrCan(HR_PERMS.ROSTER_IMPORT)) {
+    pushToast('error', '无花名册导入权限');
+    return;
+  }
   const input = ev.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
@@ -115,7 +126,18 @@ async function onImportFile(ev: Event) {
     // eslint-disable-next-line no-await-in-loop -- 导入须逐条串行：保持行序，后台态逐条同步后才写下一条
     const handled = await backendWrite(hdb.employees, 'create', e);
     // 20261115-chenweihua：backendWrite 返回 true 表示已走后台路由（含失败拦截），本地不再重复写。
-    if (!handled) hdb.employees.push(e);
+    if (!handled) {
+      hdb.employees.push(e);
+      // R49（FR-CORE-08）：导入建档逐人留痕，台账可追溯名单来源；后台态留痕由后端事务负责。
+      logChange({
+        entity: 'employee',
+        entityId: e.id,
+        entityName: e.name,
+        field: '导入建档',
+        before: '',
+        after: `${e.employeeNo}/${e.name}`
+      });
+    }
   }
   if (valid.length) {
     // 20261115-chenweihua：后台态逐条同步可能部分失败，措辞不得宣称全部成功（审查 R24）。
@@ -127,6 +149,11 @@ async function onImportFile(ev: Event) {
   input.value = '';
 }
 async function onBatchDelete() {
+  // R49（R31 同口径）：批量删除是写入口，独立复核，不信任按钮可见性。
+  if (!hrCan(HR_PERMS.PROFILE_EDIT)) {
+    pushToast('error', '无档案编辑权限');
+    return;
+  }
   if (!checkedKeys.value.length) return;
   dialog.warning({
     title: '确认删除',
@@ -134,17 +161,50 @@ async function onBatchDelete() {
     positiveText: '删除',
     negativeText: '取消',
     onPositiveClick: async () => {
+      // R49（R42 同口径）：确认弹窗存续期角色可能切换，真正写入前再复核一次。
+      if (!hrCan(HR_PERMS.PROFILE_EDIT)) {
+        pushToast('error', '无档案编辑权限');
+        return;
+      }
       if (await backendWrite(hdb.employees, 'remove', { ids: checkedKeys.value })) return;
       const removed = hdb.employees.filter(e => checkedKeys.value.includes(e.id));
       hdb.employees = hdb.employees.filter(e => !checkedKeys.value.includes(e.id));
+      // R49（FR-CORE-08）：批量删除逐人留痕前后值，撤销恢复同样补痕。
+      removed.forEach(e => {
+        logChange({
+          entity: 'employee',
+          entityId: e.id,
+          entityName: e.name,
+          field: '删除',
+          before: `${e.employeeNo}/${e.name}`,
+          after: ''
+        });
+      });
       pushToast('success', `已删除 ${removed.length} 人`, () => {
+        // R49（R42 同口径）：撤销也是写入口，toast 存续期角色切换后点击须复核编辑权。
+        if (!hrCan(HR_PERMS.PROFILE_EDIT)) return;
         hdb.employees.push(...removed);
+        removed.forEach(e => {
+          logChange({
+            entity: 'employee',
+            entityId: e.id,
+            entityName: e.name,
+            field: '撤销删除',
+            before: '',
+            after: `${e.employeeNo}/${e.name}`
+          });
+        });
       });
       checkedKeys.value = [];
     }
   });
 }
-defineExpose({ statusFilter, openProfile });
+// 20261115-chenweihua：R49——phone 纳入关键字搜索会让无 PROFILE_EDIT 者以掩码列做精确命中
+// 探针（oracle）反推完整手机号，按授权动态决定是否纳入搜索键。
+const searchKeys = computed(() =>
+  hrCan(HR_PERMS.PROFILE_EDIT) ? ['name', 'employeeNo', 'phone'] : ['name', 'employeeNo']
+);
+defineExpose({ statusFilter, openProfile, onExport, onImportFile, onBatchDelete, checkedKeys });
 </script>
 
 <template>
@@ -192,7 +252,7 @@ defineExpose({ statusFilter, openProfile });
       ref="tableRef"
       :rows="filtered"
       :columns="columns"
-      :search-keys="['name', 'employeeNo', 'phone']"
+      :search-keys="searchKeys"
       @row-click="openProfile"
       @update:checked="k => (checkedKeys = k)"
     />

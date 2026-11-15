@@ -5,11 +5,22 @@
 // perms.ts 未设三域独立 effect 码，域内单据创建权即写边界（与页面 canEffect 同码）。
 import type { HrOffboarding, HrRegularization, HrTransfer } from '@/types/api/hr/core';
 import { HR_PERMS, hrCan } from '../core/perms';
+import { maskSalary } from './logic';
 import { hdb, localTimestamp, logChange, nextId } from './store';
 
 // R16/R27/R33：日期兜底取本地时钟（toISOString 是 UTC，与本地差时区偏移）。
 function today(): string {
   return localTimestamp().slice(0, 10);
+}
+
+// 20261115-chenweihua：R49——台账/时间线对 CHANGELOG_VIEW 持有者（deptManager/employee 时间线）
+// 可见而 SALARY_VIEW 未必持有，salary 留痕前后值在写入侧即掩码，杜绝二次泄露。
+function latestSalaryOf(userId: string): number {
+  const last = hdb.salaryHistory
+    .filter(s => s.userId === userId)
+    .sort((a, b) => a.effectDate.localeCompare(b.effectDate))
+    .pop();
+  return last?.salary ?? 0;
 }
 
 export function effectRegularization(doc: HrRegularization): { ok: boolean; msg: string } {
@@ -31,14 +42,47 @@ export function effectRegularization(doc: HrRegularization): { ok: boolean; msg:
     sourceDoc: doc.id
   });
   emp.empStatus = 'regular';
-  emp.formalDate = doc.regularDate || today();
-  if (doc.newLevelId) emp.levelId = doc.newLevelId;
+  // 20261115-chenweihua：R49（FR-CORE-08 全字段留痕）——转正不止改状态，
+  // formalDate/职级/调薪版本逐字段补前后值，台账可完整回放本次生效。
+  const formalDate = doc.regularDate || today();
+  logChange({
+    entity: 'employee',
+    entityId: emp.id,
+    entityName: emp.name,
+    field: 'formalDate',
+    before: emp.formalDate,
+    after: formalDate,
+    sourceDoc: doc.id
+  });
+  emp.formalDate = formalDate;
+  if (doc.newLevelId && doc.newLevelId !== emp.levelId) {
+    logChange({
+      entity: 'employee',
+      entityId: emp.id,
+      entityName: emp.name,
+      field: 'levelId',
+      before: emp.levelId,
+      after: doc.newLevelId,
+      sourceDoc: doc.id
+    });
+    emp.levelId = doc.newLevelId;
+  }
   if (doc.newSalary > 0) {
+    const beforeSalary = latestSalaryOf(emp.id);
     hdb.salaryHistory.push({
       id: nextId('SH'),
       userId: emp.id,
       effectDate: emp.formalDate,
       salary: doc.newSalary,
+      sourceDoc: doc.id
+    });
+    logChange({
+      entity: 'employee',
+      entityId: emp.id,
+      entityName: emp.name,
+      field: 'salary',
+      before: maskSalary(beforeSalary),
+      after: maskSalary(doc.newSalary),
       sourceDoc: doc.id
     });
   }
@@ -71,11 +115,8 @@ export function effectTransfer(doc: HrTransfer): { ok: boolean; msg: string } {
       emp[k] = next;
     }
   });
-  const lastSalary = hdb.salaryHistory
-    .filter(s => s.userId === emp.id)
-    .sort((a, b) => a.effectDate.localeCompare(b.effectDate))
-    .pop();
-  if (doc.after.salary > 0 && doc.after.salary !== (lastSalary?.salary ?? 0)) {
+  const lastSalary = latestSalaryOf(emp.id);
+  if (doc.after.salary > 0 && doc.after.salary !== lastSalary) {
     hdb.salaryHistory.push({
       id: nextId('SH'),
       userId: emp.id,
@@ -88,8 +129,8 @@ export function effectTransfer(doc: HrTransfer): { ok: boolean; msg: string } {
       entityId: emp.id,
       entityName: emp.name,
       field: 'salary',
-      before: String(lastSalary?.salary ?? 0),
-      after: String(doc.after.salary),
+      before: maskSalary(lastSalary),
+      after: maskSalary(doc.after.salary),
       sourceDoc: doc.id
     });
   }
@@ -116,11 +157,50 @@ export function effectOffboarding(doc: HrOffboarding): { ok: boolean; msg: strin
     sourceDoc: doc.id
   });
   emp.empStatus = 'left';
+  // 20261115-chenweihua：R49（FR-CORE-08 全字段留痕）——离职联动不止状态：
+  // 账号停用/最后工作日/离职原因/合同终止逐项补前后值，台账可完整回放。
+  logChange({
+    entity: 'employee',
+    entityId: emp.id,
+    entityName: emp.name,
+    field: 'accountActive',
+    before: String(emp.accountActive),
+    after: 'false',
+    sourceDoc: doc.id
+  });
   emp.accountActive = false;
-  emp.leaveDate = doc.lastWorkDate || today();
+  const leaveDate = doc.lastWorkDate || today();
+  logChange({
+    entity: 'employee',
+    entityId: emp.id,
+    entityName: emp.name,
+    field: 'leaveDate',
+    before: emp.leaveDate,
+    after: leaveDate,
+    sourceDoc: doc.id
+  });
+  emp.leaveDate = leaveDate;
+  logChange({
+    entity: 'employee',
+    entityId: emp.id,
+    entityName: emp.name,
+    field: 'leaveReason',
+    before: emp.leaveReason,
+    after: doc.type,
+    sourceDoc: doc.id
+  });
   emp.leaveReason = doc.type;
   hdb.contracts.forEach(c => {
     if (c.userId === emp.id && (c.contractStatus === 'active' || c.contractStatus === 'expiring')) {
+      logChange({
+        entity: 'contract',
+        entityId: c.id,
+        entityName: `${emp.name}-${c.type}`,
+        field: 'contractStatus',
+        before: c.contractStatus,
+        after: 'terminated',
+        sourceDoc: doc.id
+      });
       c.contractStatus = 'terminated';
     }
   });
