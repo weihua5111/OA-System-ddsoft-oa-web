@@ -2641,6 +2641,89 @@ const customRoutes: ManualRoute[] = [
         }
       }
     ]
+  },
+  // ============================================================
+  // 20261115-chenweihua：指标在线动态监测（/indicator 九页 + 指标详情）
+  //
+  // 视图全部是扁平文件（views/indicator/home.vue 等），elegant-router 只扫
+  // **/index.vue 与 **/[param].vue，故不会产出同名生成版，无需进
+  // CUSTOM_ROUTE_OVERRIDE_PREFIXES。
+  // 子路由 name 必须含下划线（transform.ts 的 isFirstLevelRoute 判据），
+  // component key 用连字符，且必须在 extended-views.ts 同步登记。
+  // ============================================================
+  {
+    name: 'indicator',
+    path: '/indicator',
+    component: 'layout.base',
+    redirect: '/indicator/home',
+    meta: {
+      title: '指标在线动态监测',
+      icon: 'lucide:activity',
+      order: 62,
+      constant: true
+    },
+    children: [
+      {
+        name: 'indicator_home',
+        path: '/indicator/home',
+        component: 'view.indicator-home',
+        meta: { title: '监测首页', icon: 'lucide:layout-dashboard', order: 1 }
+      },
+      {
+        name: 'indicator_monitor',
+        path: '/indicator/monitor',
+        component: 'view.indicator-monitor',
+        meta: { title: '指标监测', icon: 'lucide:chart-line', order: 2 }
+      },
+      {
+        name: 'indicator_detail',
+        path: '/indicator/detail/:id',
+        component: 'view.indicator-detail',
+        meta: { title: '指标详情', icon: 'lucide:file-search', hideInMenu: true }
+      },
+      {
+        name: 'indicator_dict',
+        path: '/indicator/dict',
+        component: 'view.indicator-dict',
+        meta: { title: '指标字典', icon: 'lucide:book-open', order: 3 }
+      },
+      {
+        name: 'indicator_alert',
+        path: '/indicator/alert',
+        component: 'view.indicator-alert',
+        meta: { title: '监测预警', icon: 'lucide:bell-ring', order: 4 }
+      },
+      {
+        name: 'indicator_quality',
+        path: '/indicator/quality',
+        component: 'view.indicator-quality',
+        meta: { title: '数据质量', icon: 'lucide:shield-check', order: 5 }
+      },
+      {
+        name: 'indicator_ticket',
+        path: '/indicator/ticket',
+        component: 'view.indicator-ticket',
+        meta: { title: '工单督办', icon: 'lucide:clipboard-list', order: 6 }
+      },
+      {
+        name: 'indicator_assess',
+        path: '/indicator/assess',
+        component: 'view.indicator-assess',
+        meta: { title: '考核对标', icon: 'lucide:trophy', order: 7 }
+      },
+      {
+        name: 'indicator_scene',
+        path: '/indicator/scene',
+        component: 'view.indicator-scene',
+        meta: { title: '场景库', icon: 'lucide:layers', order: 8 }
+      },
+      {
+        name: 'indicator_ops',
+        path: '/indicator/ops',
+        component: 'view.indicator-ops',
+        meta: { title: '运营管控', icon: 'lucide:settings-2', order: 9 }
+      }
+    ]
   }
 ];
 

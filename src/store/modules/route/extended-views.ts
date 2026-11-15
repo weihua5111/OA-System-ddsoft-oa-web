@@ -693,5 +693,18 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'partner-supplier-admission': () => import('@/views/partner/supplier/admission/index.vue'),
   'partner-dealer-list': () => import('@/views/partner/dealer/list/index.vue'),
   'partner-dealer-authorization': () => import('@/views/partner/dealer/authorization/index.vue'),
-  'partner-eco-list': () => import('@/views/partner/eco/list/index.vue')
+  'partner-eco-list': () => import('@/views/partner/eco/list/index.vue'),
+
+  // === 20261115-chenweihua：指标在线动态监测（/indicator）===
+  // 视图为扁平文件，elegant-router 不产出同名生成版，故只在此登记。
+  'indicator-home': () => import('@/views/indicator/home.vue'),
+  'indicator-monitor': () => import('@/views/indicator/monitor.vue'),
+  'indicator-detail': () => import('@/views/indicator/detail.vue'),
+  'indicator-dict': () => import('@/views/indicator/dict.vue'),
+  'indicator-alert': () => import('@/views/indicator/alert.vue'),
+  'indicator-quality': () => import('@/views/indicator/quality.vue'),
+  'indicator-ticket': () => import('@/views/indicator/ticket.vue'),
+  'indicator-assess': () => import('@/views/indicator/assess.vue'),
+  'indicator-scene': () => import('@/views/indicator/scene.vue'),
+  'indicator-ops': () => import('@/views/indicator/ops.vue')
 };
