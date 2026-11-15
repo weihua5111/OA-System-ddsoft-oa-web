@@ -9,6 +9,7 @@ import { NButton, NTab } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { IndicatorKind, UnitValueRow } from '@/types/api/indicator';
 import ImLamp from '@/views/indicator/components/ImLamp.vue';
+import ImNoteTip from '@/views/indicator/components/ImNoteTip.vue';
 import ImYoy from '@/views/indicator/components/ImYoy.vue';
 import { SEG_WEIGHT } from '../../constants';
 import { fmtNum } from '../../utils';
@@ -23,6 +24,12 @@ const board = ref(boards[0]);
 const weight = computed(() => SEG_WEIGHT[board.value]);
 const yoyTitle = computed(() => (props.kind === 'rate' ? '同比增量(pp)' : '累计同比(%)'));
 const yoySuffix = computed(() => (props.kind === 'rate' ? 'pp' : '%'));
+
+/** 20261116-chenweihua：口径说明改为标题右侧提示图标，文案随指标类型切换 */
+const note = computed(
+  () =>
+    `${props.kind === 'rate' ? '率指标取同比增量（百分点）' : '量指标取累计同比（%）'} · 点击单位行穿透下级 · 板块为样例权重拆分`
+);
 
 /** 率指标不做板块拆分（比率不可加权求和），量指标按样例权重折算 */
 function scaled(value: number) {
@@ -91,12 +98,10 @@ function setBoard(key: string) {
   <NCard size="small" :bordered="false" class="im-unit">
     <!-- 20261115-chenweihua：口径与操作说明移到卡片头部，和「单位分析」标题同一行 -->
     <template #header>
+      <!-- 20261116-chenweihua：口径说明改为标题右侧的感叹号提示，鼠标悬浮才展示 -->
       <div class="im-unit__head">
         <span class="im-unit__heading">单位分析</span>
-        <p class="im-unit__note">
-          {{ kind === 'rate' ? '率指标取同比增量（百分点）' : '量指标取累计同比（%）' }} · 点击单位行穿透下级 ·
-          板块为样例权重拆分
-        </p>
+        <ImNoteTip :text="note" />
         <!-- 20261116-chenweihua：板块页签由正文移到标题行右侧，页签只切换口径，表格统一在正文渲染 -->
         <NTabs :value="board" type="line" size="small" class="im-unit__tabs" @update:value="setBoard">
           <NTab v-for="b in boards" :key="b" :name="b" :tab="b" />
@@ -121,21 +126,12 @@ function setBoard(key: string) {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   width: 100%;
 }
 
 .im-unit__heading {
   flex: none;
-}
-
-.im-unit__note {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.5;
-  color: rgb(var(--base-text-color) / 0.55);
 }
 
 /* 20261116-chenweihua：标题行右侧的板块页签不参与伸缩；说明文字换行时页签仍靠右 */

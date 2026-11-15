@@ -10,6 +10,7 @@ import { computed } from 'vue';
 import type { ECOption } from '@/hooks/common/echarts';
 import type { TrendSeries } from '@/types/api/indicator';
 import ImChart from '../ImChart.vue';
+import ImNoteTip from '../ImNoteTip.vue';
 import { trendOption } from '../../charts';
 
 const props = defineProps<{ series: TrendSeries | null; grain: '月' | '季' | '年' }>();
@@ -43,9 +44,10 @@ function onGrain(value: string | number | boolean) {
   <NCard size="small" :bordered="false">
     <!-- 20261115-chenweihua：图例说明移到卡片头部，和「趋势分析」标题同一行 -->
     <template #header>
+      <!-- 20261116-chenweihua：口径说明改为标题右侧的感叹号提示，鼠标悬浮才展示 -->
       <div class="im-trend__head">
         <span class="im-trend__heading">趋势分析</span>
-        <p class="im-trend__note">{{ note }}</p>
+        <ImNoteTip :text="note" />
       </div>
     </template>
     <template #header-extra>
@@ -66,7 +68,7 @@ function onGrain(value: string | number | boolean) {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   width: 100%;
 }
 
@@ -76,14 +78,5 @@ function onGrain(value: string | number | boolean) {
 
 .im-trend__grain {
   flex: none;
-}
-
-.im-trend__note {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.5;
-  color: rgb(var(--base-text-color) / 0.55);
 }
 </style>

@@ -11,6 +11,7 @@ import { computed, h } from 'vue';
 import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { ContributionRow } from '@/types/api/indicator';
+import ImNoteTip from '@/views/indicator/components/ImNoteTip.vue';
 import ImState from '@/views/indicator/components/ImState.vue';
 import { LAMP_META } from '@/views/indicator/constants';
 import { fmtNum } from '@/views/indicator/utils';
@@ -61,6 +62,13 @@ const columns = computed<DataTableColumns<ContributionRow>>(() => [
 ]);
 
 const top = computed(() => props.rows.slice(0, 3));
+
+/** 20261116-chenweihua：口径说明改为标题右侧提示图标，文案随指标类型切换 */
+const note = computed(() =>
+  props.kind === 'rate'
+    ? '比率类指标跨维度不可加，此处按各单位与计划的偏离量分解'
+    : '按各单位与计划的偏离量分解，定位谁把指标拉偏'
+);
 </script>
 
 <template>
@@ -70,13 +78,7 @@ const top = computed(() => props.rows.slice(0, 3));
       <div class="im-root__header">
         <div class="im-root__head">
           <span class="im-root__title">根因贡献</span>
-          <span class="im-root__note">
-            {{
-              kind === 'rate'
-                ? '比率类指标跨维度不可加，此处按各单位与计划的偏离量分解'
-                : '按各单位与计划的偏离量分解，定位谁把指标拉偏'
-            }}
-          </span>
+          <ImNoteTip :text="note" />
         </div>
         <div v-if="top.length" class="im-root__top">
           <div v-for="row in top" :key="row.name" class="im-root__chip">
@@ -119,21 +121,14 @@ const top = computed(() => props.rows.slice(0, 3));
   flex: 1 1 auto;
   flex-direction: row;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
 }
 
 .im-root__title {
   font-size: 14px;
   font-weight: 600;
-}
-
-.im-root__note {
-  flex: 1 1 auto;
-  margin: 0;
-  font-size: 11px;
-  color: rgb(var(--base-text-color) / 0.45);
 }
 
 .im-root__top {

@@ -8,6 +8,7 @@
  */
 import { computed } from 'vue';
 import type { ComposeData } from '@/types/api/indicator';
+import ImNoteTip from '@/views/indicator/components/ImNoteTip.vue';
 import { CATEGORY_COLORS } from '../../constants';
 import { fmtNum } from '../../utils';
 
@@ -26,9 +27,10 @@ const total = computed(() => props.compose.items.reduce((sum, it) => sum + it.va
   <NCard size="small" :bordered="false" class="im-compose">
     <!-- 20261115-chenweihua：口径说明移到卡片头部，和「组成分析」标题同一行 -->
     <template #header>
+      <!-- 20261116-chenweihua：口径说明改为标题右侧的感叹号提示，鼠标悬浮才展示 -->
       <div class="im-compose__head">
         <span class="im-compose__heading">组成分析</span>
-        <p class="im-compose__note">{{ compose.note }}</p>
+        <ImNoteTip :text="compose.note" />
       </div>
     </template>
 
@@ -70,21 +72,12 @@ const total = computed(() => props.compose.items.reduce((sum, it) => sum + it.va
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 
 .im-compose__heading {
   flex: none;
-}
-
-.im-compose__note {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.5;
-  color: rgb(var(--base-text-color) / 0.55);
 }
 
 /* 树形容器：左侧合计节点垂直居中，右侧构成项自上而下排列 */
