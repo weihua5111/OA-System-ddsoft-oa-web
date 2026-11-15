@@ -75,26 +75,20 @@ export function gaugeOption(input: GaugeInput): ECOption {
         endAngle: 0,
         min,
         max,
-        radius: '92%',
+        radius: '96%',
         // 20261115-chenweihua：圆心由 72% 上移到 68%，给圆环下方的数值和名称留足高度，避免名称被裁切
         center: ['50%', '68%'],
-        // 20261116-chenweihua：读数落在环上，刻度与数字挪到环外侧，细分刻度由 splitNumber 控制
-        splitNumber: 4,
         axisLine: {
           lineStyle: {
-            width: 16,
-            // 20261116-chenweihua：区间色保持高饱和整段着色，不用透明降级，保证远看也能区分灯位
-            color: zones.map(z => {
-              const to = Math.min(1, Math.max(0, (z.to - min) / span));
-              return [to, z.color] as [number, string];
-            })
+            width: 14,
+            color: zones.map(z => [Math.min(1, Math.max(0, (z.to - min) / span)), z.color] as [number, string])
           }
         },
-        pointer: { width: 4, length: '58%', itemStyle: { color: p.text } },
-        anchor: { show: true, size: 6, itemStyle: { color: p.text } },
-        axisTick: { distance: 2, length: 4, lineStyle: { color: p.sub, width: 1 } },
-        splitLine: { distance: 2, length: 8, lineStyle: { color: p.sub, width: 1 } },
-        axisLabel: { distance: 12, color: p.sub, fontSize: 11 },
+        pointer: { width: 4, length: '62%', itemStyle: { color: over ? LAMP_META.warn.color : p.text } },
+        anchor: { show: true, size: 8, itemStyle: { color: p.text } },
+        axisTick: { distance: -14, length: 4, lineStyle: { color: p.sub, width: 1 } },
+        splitLine: { distance: -14, length: 10, lineStyle: { color: p.sub, width: 1 } },
+        axisLabel: { distance: -6, color: p.sub, fontSize: 11 },
         detail: {
           valueAnimation: true,
           offsetCenter: [0, '34%'],
