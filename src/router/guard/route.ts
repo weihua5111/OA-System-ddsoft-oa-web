@@ -203,6 +203,10 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   // 20261111-chenweihua：文件外部免登录分享落地页
   if (to.path.startsWith(ANON_FILE_SHARE_PATH_PREFIX)) return true;
 
+  // 20261115-chenweihua：考试管理系统静态演示（决策 E1 临时演示层）仅 dev 免登录，便于评审界面。
+  // 演示页全部使用虚构静态数据、不调用任何后端接口；生产构建不放行。后端落地后随演示路由/视图一并移除本豁免。
+  if (import.meta.env.DEV && to.path.startsWith('/exam')) return true;
+
   // 20261014-chenweihua：显式敲 /login/<内置样式>（含 /login/fallback）时，即便首帧
   // 动态路由尚未注册、to.name 还是 undefined，也必须认得这是免登录的登录页 ——
   // 否则会被当成受保护路由送进 buildUnauthedRedirectLocation，也就是跳去自定义登录页。

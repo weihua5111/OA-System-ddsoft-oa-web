@@ -723,5 +723,26 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   hr_core_talent: () => import('@/views/hr/core/talent.vue'),
   hr_core_blacklist: () => import('@/views/hr/core/blacklist.vue'),
   hr_core_change_log: () => import('@/views/hr/core/change-log.vue'),
-  hr_core_reminder: () => import('@/views/hr/core/reminder.vue')
+  hr_core_reminder: () => import('@/views/hr/core/reminder.vue'),
+  // 20261115-chenweihua：考试管理系统静态演示（决策 E1 临时演示层，后端落地后整组移除）。
+  // 外壳 exam-shell 挂 /exam 父路由常驻（与 partnerShell 同一手法），免登录放行见 guard/route.ts（仅 dev）。
+  examShell: () => import('@/views/exam/exam-shell.vue'),
+  exam_dashboard: () => import('@/views/exam/dashboard.vue'),
+  exam_questions: () => import('@/views/exam/questions.vue'),
+  exam_papers: () => import('@/views/exam/papers.vue'),
+  exam_exams: () => import('@/views/exam/exams.vue'),
+  exam_exam_detail: () => import('@/views/exam/exam-detail.vue'),
+  exam_candidates: () => import('@/views/exam/candidates.vue'),
+  exam_monitor: () => import('@/views/exam/monitor.vue'),
+  exam_grading: () => import('@/views/exam/grading.vue'),
+  exam_scores: () => import('@/views/exam/scores.vue'),
+  exam_analytics: () => import('@/views/exam/analytics.vue'),
+  exam_certificates: () => import('@/views/exam/certificates.vue'),
+  exam_settings: () => import('@/views/exam/settings.vue'),
+  exam_logs: () => import('@/views/exam/logs.vue'),
+  exam_my_exams: () => import('@/views/exam/my-exams.vue'),
+  exam_take_exam: () => import('@/views/exam/take-exam.vue'),
+  exam_exam_result: () => import('@/views/exam/exam-result.vue'),
+  exam_my_scores: () => import('@/views/exam/my-scores.vue'),
+  exam_my_certs: () => import('@/views/exam/my-certs.vue')
 };

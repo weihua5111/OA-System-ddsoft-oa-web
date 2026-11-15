@@ -2829,6 +2829,130 @@ const customRoutes: ManualRoute[] = [
         meta: { title: '提醒中心', constant: true }
       }
     ]
+  },
+  // ============================================================
+  // 考试管理系统静态演示（20261115-chenweihua，决策 E1 临时演示层）
+  //   自包含外壳（exam-shell 自带侧边栏/顶栏），不依赖 OA 登录态与后端。
+  //   免登录放行在 guard/route.ts 的 isPublicFreeAccessPath 按 /exam 前缀（仅 import.meta.env.DEV）。
+  //   父名 exam 不含下划线，子名 exam_* 含下划线（transform 判据）；视图在 extended-views.ts 登记。
+  //   后端落地后整段路由 + 视图 + 豁免一并移除，页面改挂 layout.base + 真实菜单。
+  // ============================================================
+  {
+    name: 'exam',
+    path: '/exam',
+    component: 'view.examShell',
+    redirect: '/exam/dashboard',
+    meta: { title: '考试管理', icon: 'mdi:school-outline', constant: true, hideInMenu: true, keepAlive: false },
+    children: [
+      {
+        name: 'exam_dashboard',
+        path: 'dashboard',
+        component: 'view.exam_dashboard',
+        meta: { title: '工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_questions',
+        path: 'questions',
+        component: 'view.exam_questions',
+        meta: { title: '题库管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_papers',
+        path: 'papers',
+        component: 'view.exam_papers',
+        meta: { title: '试卷管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_exams',
+        path: 'exams',
+        component: 'view.exam_exams',
+        meta: { title: '考试管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_exam_detail',
+        path: 'exams/:id',
+        component: 'view.exam_exam_detail',
+        meta: { title: '考试详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_candidates',
+        path: 'candidates',
+        component: 'view.exam_candidates',
+        meta: { title: '考生管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_monitor',
+        path: 'monitor',
+        component: 'view.exam_monitor',
+        meta: { title: '监考中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_grading',
+        path: 'grading',
+        component: 'view.exam_grading',
+        meta: { title: '阅卷中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_scores',
+        path: 'scores',
+        component: 'view.exam_scores',
+        meta: { title: '成绩管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_analytics',
+        path: 'analytics',
+        component: 'view.exam_analytics',
+        meta: { title: '统计分析', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_certificates',
+        path: 'certificates',
+        component: 'view.exam_certificates',
+        meta: { title: '证书管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_settings',
+        path: 'settings',
+        component: 'view.exam_settings',
+        meta: { title: '考试设置', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_logs',
+        path: 'logs',
+        component: 'view.exam_logs',
+        meta: { title: '操作日志', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_my_exams',
+        path: 'my-exams',
+        component: 'view.exam_my_exams',
+        meta: { title: '我的考试', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_take_exam',
+        path: 'take/:examId',
+        component: 'view.exam_take_exam',
+        meta: { title: '在线考试', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_exam_result',
+        path: 'result/:examId',
+        component: 'view.exam_exam_result',
+        meta: { title: '考试结果', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_my_scores',
+        path: 'my-scores',
+        component: 'view.exam_my_scores',
+        meta: { title: '我的成绩', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_my_certs',
+        path: 'my-certs',
+        component: 'view.exam_my_certs',
+        meta: { title: '我的证书', constant: true, hideInMenu: true }
+      }
+    ]
   }
 ];
 
@@ -2897,7 +3021,8 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 结果：8 个治理与激励页全部失配落进 404（/partner/tier 实测 not-found），而目录型页照常。
   // 与 studio / okr / teable 同因同解：前缀整体排掉生成版，由手写版接管；
   // 目录型页面（mdm/supplier/dealer/eco）已在手写 'partner' 父路由下补齐子路由，不会丢。
-  'partner'
+  'partner',
+  'exam'
 ] as const;
 
 /**
