@@ -32,4 +32,18 @@ describe('hr api', () => {
     await hrRemove('employee', ['9', '10']);
     expect(requestMock).toHaveBeenCalledWith({ url: '/hr/employee/9,10', method: 'delete' });
   });
+  // 20261115-chenweihua：T1 遗留补测——错误必须原样冒出，source 层才能据此显示空态而非假数据。
+  // 用 Once 而非持久 mockRejectedValue：vitest 5 下持久拒绝配合本文件包装式 mock 会让 .rejects 误报未处理拒绝，单次调用语义等价。
+  it('hrList 请求失败时错误原样冒出', async () => {
+    requestMock.mockRejectedValueOnce(new Error('boom'));
+    await expect(hrList('employee')).rejects.toThrow('boom');
+  });
+  it('hrList data 为 null 或缺 rows/records 时返回空数组', async () => {
+    requestMock.mockResolvedValue({ data: null });
+    expect(await hrList('employee')).toEqual([]);
+    requestMock.mockResolvedValue({ data: {} });
+    expect(await hrList('employee')).toEqual([]);
+    requestMock.mockResolvedValue({});
+    expect(await hrList('employee')).toEqual([]);
+  });
 });

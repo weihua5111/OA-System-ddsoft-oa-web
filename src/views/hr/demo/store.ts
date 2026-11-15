@@ -1,0 +1,99 @@
+// 20261115-chenweihua：人事演示状态层（临时层，后端落地即移除）。
+// 依赖：vue、demo/seed、demo/mode、demo/source。被依赖：hr 各页与共享组件。
+// 约束：单一 reactive 数据源；演示态乐观更新+撤销；后台态写操作经 source.backendWrite 路由，不静默改本地。
+import { reactive, ref } from 'vue';
+import type {
+  HrBlacklist,
+  HrCertificate,
+  HrChangeLog,
+  HrContract,
+  HrDept,
+  HrEducation,
+  HrEmployee,
+  HrFamily,
+  HrHeadcount,
+  HrJobLevel,
+  HrOffboarding,
+  HrOnboarding,
+  HrPost,
+  HrRegularization,
+  HrReminder,
+  HrRewardPunishment,
+  HrSalaryHistory,
+  HrTalent,
+  HrTransfer,
+  HrWorkExp
+} from '@/types/api/hr/core';
+import * as seed from './seed';
+
+function clone<T>(v: T): T {
+  return JSON.parse(JSON.stringify(v)) as T;
+}
+let idCounter = 90000;
+export function nextId(prefix: string): string {
+  idCounter += 1;
+  return `${prefix}${idCounter}`;
+}
+
+export interface Toast {
+  id: string;
+  type: 'success' | 'info' | 'warning' | 'error';
+  text: string;
+  undo?: () => void;
+}
+export const toasts = ref<Toast[]>([]);
+export function pushToast(type: Toast['type'], text: string, undo?: () => void): void {
+  const id = nextId('toast');
+  toasts.value.push({ id, type, text, undo });
+  window.setTimeout(() => dismissToast(id), undo ? 7000 : 3800);
+}
+export function dismissToast(id: string): void {
+  toasts.value = toasts.value.filter(t => t.id !== id);
+}
+
+export const hdb = reactive({
+  employees: clone(seed.seedEmployees) as HrEmployee[],
+  depts: clone(seed.seedDepts) as HrDept[],
+  posts: clone(seed.seedPosts) as HrPost[],
+  levels: clone(seed.seedLevels) as HrJobLevel[],
+  headcounts: clone(seed.seedHeadcounts) as HrHeadcount[],
+  contracts: clone(seed.seedContracts) as HrContract[],
+  onboardings: clone(seed.seedOnboardings) as HrOnboarding[],
+  regularizations: clone(seed.seedRegularizations) as HrRegularization[],
+  transfers: clone(seed.seedTransfers) as HrTransfer[],
+  offboardings: clone(seed.seedOffboardings) as HrOffboarding[],
+  rewardPunishments: clone(seed.seedRewardPunishments) as HrRewardPunishment[],
+  certificates: clone(seed.seedCertificates) as HrCertificate[],
+  talents: clone(seed.seedTalents) as HrTalent[],
+  blacklist: clone(seed.seedBlacklist) as HrBlacklist[],
+  changeLogs: clone(seed.seedChangeLogs) as HrChangeLog[],
+  reminders: [] as HrReminder[],
+  educations: clone(seed.seedEducations) as HrEducation[],
+  workExps: clone(seed.seedWorkExps) as HrWorkExp[],
+  families: clone(seed.seedFamilies) as HrFamily[],
+  salaryHistory: clone(seed.seedSalaryHistory) as HrSalaryHistory[]
+});
+
+export interface ChangeArgs {
+  entity: string;
+  entityId: string;
+  entityName: string;
+  field: string;
+  before: string;
+  after: string;
+  sourceDoc?: string;
+}
+export function logChange(args: ChangeArgs): void {
+  hdb.changeLogs.push({
+    id: nextId('CL'),
+    entity: args.entity,
+    entityId: args.entityId,
+    entityName: args.entityName,
+    field: args.field,
+    before: args.before,
+    after: args.after,
+    sourceDoc: args.sourceDoc ?? '',
+    operator: 'HR',
+    time: new Date().toISOString().slice(0, 19).replace('T', ' ')
+  });
+}
