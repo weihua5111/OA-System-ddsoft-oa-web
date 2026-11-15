@@ -57,11 +57,6 @@ export const COMPLETION_ZONES: GaugeZone[] = [
   { from: 101.5, to: 120, color: LAMP_META.good.color }
 ];
 
-/** 非当前区间弱化：仅对 6 位十六进制色追加透明度，其它写法原样返回，避免把 rgba 拼坏 */
-function fade(color: string, alpha = '33') {
-  return /^#[0-9A-Fa-f]{6}$/.test(color) ? `${color}${alpha}` : color;
-}
-
 export function gaugeOption(input: GaugeInput): ECOption {
   const min = input.min ?? 0;
   const max = input.max ?? 100;
@@ -72,10 +67,6 @@ export function gaugeOption(input: GaugeInput): ECOption {
   // 「（超量程）」提示就成了死代码，偏离严重的指标和刚及格的指标看起来一模一样。
   const over = input.value < min || input.value > max;
   const shown = Math.min(max, Math.max(min, input.value));
-  // 20261116-chenweihua：指针与锚点跟随当前读数命中的区间色，读数与灯色一致，不必只靠指针位置判读
-  const activeColor = over
-    ? LAMP_META.warn.color
-    : (zones.find(z => shown >= z.from && shown <= z.to)?.color ?? p.text);
   return {
     series: [
       {
@@ -84,24 +75,26 @@ export function gaugeOption(input: GaugeInput): ECOption {
         endAngle: 0,
         min,
         max,
-        radius: '96%',
+        radius: '92%',
         // 20261115-chenweihua：圆心由 72% 上移到 68%，给圆环下方的数值和名称留足高度，避免名称被裁切
         center: ['50%', '68%'],
+        // 20261116-chenweihua：读数落在环上，刻度与数字挪到环外侧，细分刻度由 splitNumber 控制
+        splitNumber: 4,
         axisLine: {
           lineStyle: {
-            width: 12,
-            // 20261116-chenweihua：当前区间保留原色，其余区间降低透明度弱化，让读数落点更醒目
+            width: 16,
+            // 20261116-chenweihua：区间色保持高饱和整段着色，不用透明降级，保证远看也能区分灯位
             color: zones.map(z => {
               const to = Math.min(1, Math.max(0, (z.to - min) / span));
-              return [to, z.color === activeColor ? z.color : fade(z.color)] as [number, string];
+              return [to, z.color] as [number, string];
             })
           }
         },
-        pointer: { width: 4, length: '62%', itemStyle: { color: activeColor } },
-        anchor: { show: true, size: 8, itemStyle: { color: activeColor } },
-        axisTick: { distance: -12, length: 4, lineStyle: { color: p.sub, width: 1 } },
-        splitLine: { distance: -12, length: 10, lineStyle: { color: p.sub, width: 1 } },
-        axisLabel: { distance: -6, color: p.sub, fontSize: 11 },
+        pointer: { width: 4, length: '58%', itemStyle: { color: p.text } },
+        anchor: { show: true, size: 6, itemStyle: { color: p.text } },
+        axisTick: { distance: 2, length: 4, lineStyle: { color: p.sub, width: 1 } },
+        splitLine: { distance: 2, length: 8, lineStyle: { color: p.sub, width: 1 } },
+        axisLabel: { distance: 12, color: p.sub, fontSize: 11 },
         detail: {
           valueAnimation: true,
           offsetCenter: [0, '34%'],
