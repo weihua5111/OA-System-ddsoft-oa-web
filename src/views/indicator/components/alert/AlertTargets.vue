@@ -84,9 +84,10 @@ watch(() => store.version, load);
 
 <template>
   <div class="im-targets">
-    <NCard size="small" :bordered="false">
+    <!-- 20261115-chenweihua：说明文字传送到页签栏右侧，和「目标值管理」页签同一行 -->
+    <Teleport to="#im-alert-extra">
       <span class="im-targets__hint">年度目标＋月度计划分解；保存后监测灯与仪表盘即时重算</span>
-    </NCard>
+    </Teleport>
 
     <NCard size="small" :bordered="false">
       <NSpin :show="loading">

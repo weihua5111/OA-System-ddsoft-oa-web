@@ -129,7 +129,8 @@ watch(filterIndicator, () => {
 
 <template>
   <div class="im-rules">
-    <NCard size="small" :bordered="false">
+    <!-- 20261115-chenweihua：筛选与新增按钮传送到页签栏右侧，和「预警规则」页签同一行 -->
+    <Teleport to="#im-alert-extra">
       <div class="im-rules__toolbar">
         <NSelect
           :value="filterIndicator ?? ''"
@@ -141,7 +142,7 @@ watch(filterIndicator, () => {
         <span class="im-rules__hint">共 {{ rows.length }} 条规则 · 模板库 {{ templates.length }} 类</span>
         <NButton type="primary" @click="openForm(null)">＋ 新增规则</NButton>
       </div>
-    </NCard>
+    </Teleport>
 
     <NCard size="small" :bordered="false">
       <NSpin :show="loading">
@@ -183,6 +184,7 @@ watch(filterIndicator, () => {
   flex-direction: row;
   align-items: center;
   gap: 12px;
+  width: 100%;
 }
 
 .im-rules__spacer {

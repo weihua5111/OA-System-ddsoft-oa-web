@@ -69,8 +69,10 @@ function useDemo() {
 
 .im-page__heading {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
 }
 
 .im-page__title {

@@ -182,7 +182,8 @@ watch(level, () => {
 
 <template>
   <div class="im-ares">
-    <NCard size="small" :bordered="false">
+    <!-- 20261115-chenweihua：筛选与灯色计数传送到页签栏右侧，和「预警结果」页签同一行 -->
+    <Teleport to="#im-alert-extra">
       <div class="im-ares__toolbar">
         <NSelect
           :value="level ?? ''"
@@ -201,7 +202,7 @@ watch(level, () => {
         <ImLamp level="good" :show-label="false" />
         <span class="im-ares__count">深绿 {{ counts.good }}</span>
       </div>
-    </NCard>
+    </Teleport>
 
     <NCard size="small" :bordered="false">
       <NSpin :show="loading">
@@ -234,6 +235,7 @@ watch(level, () => {
   flex-direction: row;
   align-items: center;
   gap: 8px;
+  width: 100%;
 }
 
 .im-ares__spacer {

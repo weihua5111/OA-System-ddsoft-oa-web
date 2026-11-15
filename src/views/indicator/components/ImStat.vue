@@ -11,7 +11,8 @@ import { fmtNum } from '../utils';
 const props = withDefaults(
   defineProps<{
     label: string;
-    value: number | string;
+    /** 数值；使用 value 插槽自定义展示时可省略 */
+    value?: number | string;
     unit?: string;
     digits?: number;
     extra?: string;
@@ -20,10 +21,12 @@ const props = withDefaults(
     color?: string;
     bg?: string;
   }>(),
-  { unit: '', digits: 0, extra: '', icon: undefined, color: '', bg: '' }
+  { value: '', unit: '', digits: 0, extra: '', icon: undefined, color: '', bg: '' }
 );
 
-const display = computed(() => (typeof props.value === 'number' ? fmtNum(props.value, props.digits) : props.value));
+const display = computed(() =>
+  typeof props.value === 'number' ? fmtNum(props.value, props.digits) : (props.value ?? '')
+);
 </script>
 
 <template>

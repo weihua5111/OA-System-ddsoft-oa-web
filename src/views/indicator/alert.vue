@@ -52,13 +52,46 @@ watch(
 <template>
   <ImPage title="监测预警" :subtitle="subtitle">
     <NCard size="small" :bordered="false">
-      <NTabs :value="tab" type="line" animated @update:value="setTab">
-        <NTabPane v-for="t in TABS" :key="t.key" :name="t.key" :tab="t.label">
-          <AlertRules v-if="t.key === 'rules'" />
-          <AlertResults v-else-if="t.key === 'results'" />
-          <AlertTargets v-else />
-        </NTabPane>
-      </NTabs>
+      <!-- 20261115-chenweihua：页签与当前页签的工具条同处卡片头部，工具条由子组件传送到 #im-alert-extra -->
+      <template #header>
+        <div class="im-alert__head">
+          <NTabs :value="tab" type="line" size="small" class="im-alert__tabs" @update:value="setTab">
+            <!-- 只借用 NTabs 渲染页签条；内容区在页签下方单独渲染，故页签面板留空 -->
+            <NTabPane v-for="t in TABS" :key="t.key" :name="t.key" :tab="t.label" />
+          </NTabs>
+          <div id="im-alert-extra" class="im-alert__extra" />
+        </div>
+      </template>
+
+      <AlertRules v-if="tab === 'rules'" />
+      <AlertResults v-else-if="tab === 'results'" />
+      <AlertTargets v-else />
     </NCard>
   </ImPage>
 </template>
+
+<style scoped>
+.im-alert__head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.im-alert__tabs {
+  flex: none;
+}
+
+.im-alert__extra {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+/* 空页签面板会撑出 padding，页签只做切换条使用 */
+.im-alert__tabs :deep(.n-tabs-pane-wrapper) {
+  display: none;
+}
+</style>
