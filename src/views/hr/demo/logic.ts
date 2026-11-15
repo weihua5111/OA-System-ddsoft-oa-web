@@ -101,8 +101,19 @@ export function buildReminders(args: ReminderArgs): HrReminder[] {
   const md = now.slice(5);
   const year = Number(now.slice(0, 4));
   // 20261115-chenweihua：提醒字段收进单对象入参，遵守 max-params≤3（规范 §1.2）。
-  const push = (r: { kind: HrReminder['kind']; userId: string; userName: string; dueDate: string; text: string }) => {
-    out.push({ id: `${r.kind}-${r.userId}-${r.dueDate}`, ...r, handled: false });
+  // R18：合同/证照提醒 id 纳入源单据 id（contract-${c.id} / certificate-${ct.id}）——
+  // 同一员工可有多份合同/证照同日到期，`${kind}-${userId}-${dueDate}` 会碰撞，
+  // 以 id 为 key 的渲染/已处理标记会互相覆盖；员工侧（birthday/anniversary/regular）
+  // 每人每 kind 每日至多一条，无碰撞，维持原公式。
+  const push = (r: {
+    id?: string;
+    kind: HrReminder['kind'];
+    userId: string;
+    userName: string;
+    dueDate: string;
+    text: string;
+  }) => {
+    out.push({ ...r, id: r.id ?? `${r.kind}-${r.userId}-${r.dueDate}`, handled: false });
   };
   employees.forEach(e => {
     if (e.empStatus === 'left' || e.empStatus === 'retired') return;
@@ -131,6 +142,7 @@ export function buildReminders(args: ReminderArgs): HrReminder[] {
     if (contractAlertState(c.endDate, now) === 'expiring') {
       const e = employees.find(x => x.id === c.userId);
       push({
+        id: `contract-${c.id}`,
         kind: 'contract',
         userId: c.userId,
         userName: e?.name ?? '',
@@ -144,6 +156,7 @@ export function buildReminders(args: ReminderArgs): HrReminder[] {
     if (contractAlertState(ct.expireDate, now) === 'expiring') {
       const e = employees.find(x => x.id === ct.userId);
       push({
+        id: `certificate-${ct.id}`,
         kind: 'certificate',
         userId: ct.userId,
         userName: e?.name ?? '',

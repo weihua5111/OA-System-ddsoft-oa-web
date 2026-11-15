@@ -1,6 +1,6 @@
 // src/views/hr/demo/__tests__/logic.spec.ts
 import { describe, expect, it } from 'vitest';
-import type { HrContract, HrEmployee } from '@/types/api/hr/core';
+import type { HrCertificate, HrContract, HrEmployee } from '@/types/api/hr/core';
 import {
   addMonths,
   buildReminders,
@@ -127,5 +127,68 @@ describe('buildReminders 提醒生成（TC-CORE-18/25/29/31）', () => {
     const rs = buildReminders({ ...base, employees: [left], contracts: [c] });
     expect(rs.some(r => r.kind === 'contract')).toBe(true);
     expect(rs.some(r => r.kind === 'birthday')).toBe(false);
+  });
+});
+
+describe('敏感字段掩码空值补充（审查测试缺口）', () => {
+  it('银行卡空值返回空串', () => expect(maskBankCard('')).toBe(''));
+});
+
+describe('buildReminders 补充边界（审查测试缺口 / R18）', () => {
+  const now = '2026-11-15';
+  const base = {
+    employees: [] as HrEmployee[],
+    contracts: [] as HrContract[],
+    certificates: [] as HrCertificate[],
+    now
+  };
+  it('入职周年命中：月日相同且早于当年 → anniversary，文案含年差', () => {
+    const e = {
+      id: 'U4',
+      name: '赵六',
+      birthday: '1990-01-01',
+      empStatus: 'regular',
+      entryDate: '2020-11-15'
+    } as HrEmployee;
+    const rs = buildReminders({ ...base, employees: [e] });
+    const a = rs.find(r => r.kind === 'anniversary' && r.userId === 'U4');
+    expect(a).toBeTruthy();
+    expect(a?.text).toContain('6 周年'); // 2026 - 2020 = 6
+    expect(a?.id).toBe(`anniversary-U4-${now}`); // 员工侧 id 公式维持不变
+  });
+  it('证照 +30 天命中 certificate 提醒（id 纳入源单据），+31 天不命中', () => {
+    const hit = { id: 'CT1', userId: 'U5', type: '注册会计师', expireDate: '2026-12-15' } as HrCertificate;
+    const miss = { id: 'CT2', userId: 'U5', type: '法律职业资格', expireDate: '2026-12-16' } as HrCertificate;
+    const rs = buildReminders({ ...base, certificates: [hit, miss] });
+    const cs = rs.filter(r => r.kind === 'certificate');
+    expect(cs).toHaveLength(1);
+    expect(cs[0].id).toBe('certificate-CT1');
+  });
+  it('retired 员工不生成生日/周年提醒（月日均命中）', () => {
+    const e = {
+      id: 'U6',
+      name: '孙七',
+      birthday: '1955-11-15',
+      empStatus: 'retired',
+      entryDate: '1990-11-15'
+    } as HrEmployee;
+    const rs = buildReminders({ ...base, employees: [e] });
+    expect(rs.some(r => r.kind === 'birthday')).toBe(false);
+    expect(rs.some(r => r.kind === 'anniversary')).toBe(false);
+  });
+  it('R18：同一员工两份 active 合同同日到期 → 两条提醒且 id 不同', () => {
+    const e = {
+      id: 'U7',
+      name: '周八',
+      birthday: '1990-01-01',
+      empStatus: 'regular',
+      entryDate: '2020-01-01'
+    } as HrEmployee;
+    const c1 = { id: 'C1', userId: 'U7', endDate: '2026-12-15', contractStatus: 'active' } as HrContract;
+    const c2 = { id: 'C2', userId: 'U7', endDate: '2026-12-15', contractStatus: 'active' } as HrContract;
+    const rs = buildReminders({ ...base, employees: [e], contracts: [c1, c2] });
+    const cs = rs.filter(r => r.kind === 'contract');
+    expect(cs).toHaveLength(2);
+    expect(cs.map(r => r.id)).toEqual(['contract-C1', 'contract-C2']);
   });
 });
