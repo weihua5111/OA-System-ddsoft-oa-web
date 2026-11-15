@@ -93,8 +93,9 @@ defineOptions({
     margin-top: 12px;
 
     // 20261114-chenweihua：按设计稿给「新建文件夹」次级按钮加浅灰底（quaternary 默认透明）
+    // 20261115-chenweihua：P3-04 改用主题令牌，暗色模式自动适配（原 #ebebeb 硬编码浅色）
     .empty-folder-btn {
-      background-color: #ebebeb;
+      background-color: var(--fm-bg-soft);
     }
   }
 

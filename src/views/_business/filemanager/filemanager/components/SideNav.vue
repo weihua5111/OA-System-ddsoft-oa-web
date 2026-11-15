@@ -12,9 +12,11 @@
  * 注意：空间维度（团队空间 / 部门空间 / 项目空间）需要后端提供空间列表接口，
  * 当前后端只暴露了个人文件树，因此这里不虚构空间入口，待接口就绪后接入。
  */
-import { computed, ref, watch } from 'vue';
-import { type DropdownOption, NBadge, NButton, NDropdown, NIcon } from 'naive-ui';
+import { computed, onMounted, ref, watch } from 'vue';
+import { type DropdownOption, NBadge, NButton, NDropdown, NIcon, NProgress } from 'naive-ui';
 import { AddOutline, CloudUploadOutline } from '@vicons/ionicons5';
+// 20261115-chenweihua：P1-03 存储配额容量条
+import { fileMyQuota } from '@/service/api/filemanager';
 import { formatSize as formatBytes } from '@/utils/format-size';
 import type { FolderItem, FolderTreeFile } from '@/types/api/filemanager';
 import { $t } from '@/locales';
@@ -211,7 +213,11 @@ const groups = computed<NavGroup[]>(() => [
       // 20261026-陈伟华：完整性检查只对 admin 开放 —— 它会全库扫描并清理孤儿文件，
       // 普通用户误触的代价不可逆，入口直接不渲染比进去再拦更清晰
       ...(props.isAdmin
-        ? [{ key: 'integrity', label: $t('filemanager.sideNav.integrityCheck'), icon: NAV_ICONS.shield }]
+        ? [
+            { key: 'integrity', label: $t('filemanager.sideNav.integrityCheck'), icon: NAV_ICONS.shield },
+            // 20261115-chenweihua：P2-12 管理控制台（存储总览/容量/异常告警），仅 admin
+            { key: 'adminConsole', label: $t('filemanager.sideNav.adminConsole'), icon: NAV_ICONS.shield }
+          ]
         : [])
     ] as NavItem[]
   }
@@ -519,6 +525,26 @@ function rowLabel(row: FolderNavRow): string {
 const summary = computed(() =>
   $t('filemanager.sideNav.summary', { n: props.itemCount, size: formatSize(props.totalSize) })
 );
+
+// 20261115-chenweihua：P1-03 存储配额容量条。数据来自后端 fe/file-manager/quota（实时 SUM），
+// 不虚构数字；接口失败时隐藏容量条，仅保留视图统计。
+const quota = ref<{ used: number; limit: number; unlimited: boolean; percent: number } | null>(null);
+const quotaText = computed(() => {
+  if (!quota.value) return '';
+  const used = formatSize(quota.value.used);
+  return quota.value.unlimited
+    ? $t('filemanager.sideNav.quotaUnlimited', { used })
+    : $t('filemanager.sideNav.quotaUsed', { used, limit: formatSize(quota.value.limit) });
+});
+async function loadQuota() {
+  try {
+    const res = await fileMyQuota();
+    quota.value = res.data ?? null;
+  } catch {
+    quota.value = null;
+  }
+}
+onMounted(loadQuota);
 </script>
 
 <template>
@@ -719,6 +745,18 @@ const summary = computed(() =>
       </section>
     </div>
 
+    <!-- 20261115-chenweihua：P1-03 存储配额容量条（后端实时用量，不限制时仅显示已用） -->
+    <div v-if="quota" class="sidenav-quota">
+      <NProgress
+        type="line"
+        :percentage="quota.unlimited ? 0 : quota.percent"
+        indicator-placement="inside"
+        :processing="!quota.unlimited && quota.percent >= 90"
+        :status="!quota.unlimited && quota.percent >= 90 ? 'warning' : 'default'"
+      />
+      <span class="sidenav-quota-text">{{ quotaText }}</span>
+    </div>
+
     <footer class="sidenav-summary">
       <span>{{ summary }}</span>
     </footer>
@@ -884,6 +922,19 @@ const summary = computed(() =>
 .sidenav-entries {
   flex-shrink: 0;
   padding-bottom: 8px;
+}
+
+// 20261115-chenweihua：P1-03 存储配额容量条
+.sidenav-quota {
+  flex-shrink: 0;
+  padding: 8px 12px 0;
+}
+
+.sidenav-quota-text {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--fm-text-inherit-muted);
 }
 
 .sidenav-summary {

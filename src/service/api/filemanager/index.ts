@@ -222,6 +222,39 @@ export const fileManagerSearchAll = (keyword: string, pageNo = 1, pageSize = 20)
   });
 };
 
+/**
+ * 20261115-chenweihua：P1-10 高级筛选参数契约（与后端 FeFileManagerController#searchAllFiles 对齐）。
+ * 时间用 'YYYY-MM-DD HH:mm:ss' 字符串而非时间戳：后端按 CAST(... AS TIMESTAMP) 比较，
+ * 字符串口径避免前后端时区换算歧义；大小统一字节，MB→字节换算由 FilterPanel 完成。
+ * 排序字段/方向后端有白名单兜底（非法值回落 createTime desc），前端仍按联合类型收紧。
+ */
+export interface FileAdvancedFilter {
+  fileType?: string | null;
+  createTimeStart?: string | null;
+  createTimeEnd?: string | null;
+  sizeMin?: number | null;
+  sizeMax?: number | null;
+  sortField?: 'name' | 'size' | 'createTime' | null;
+  sortOrder?: 'asc' | 'desc' | null;
+}
+
+/**
+ * 20261115-chenweihua：P1-10 高级筛选全局搜索。
+ * 复用 fe/file-manager/search（后端已扩展区间筛选 + 服务端排序，ACL 过滤不变）；
+ * 不改动 fileManagerSearchAll，避免影响未接线的既有调用方。
+ * 空值参数由 axios 默认序列化丢弃，不会发给后端。
+ */
+export const fileManagerSearchAdvanced = (
+  keyword: string,
+  filter: FileAdvancedFilter = {},
+  pagination: { pageNo?: number; pageSize?: number } = {}
+) => {
+  const { pageNo = 1, pageSize = 20 } = pagination;
+  return request.get<PageResult<FileListItem>>('fe/file-manager/search', {
+    params: { keyword, pageNo, pageSize, ...filter }
+  });
+};
+
 // 文件列表查询
 export const fileList = (data: {
   fileName?: string;
@@ -289,9 +322,10 @@ export const deleteRecycle = (data: { fileId: string[] }) => {
   return request.post<any>('admin/file_manager_del/deleteRecycle', data);
 };
 
-// ✅ 20260604-100%对齐：清空回收站
-export const emptyRecycle = () => {
-  return request.delete<any>('admin/file_manager_del/emptyRecycle');
+// 20261115-chenweihua：P0-09 清空回收站走后端全量端点（按用户/管理员全量分批），
+// 原实现前端只提交当前页 ID，多页回收站清不干净；旧 admin 兼容口零调用已移除
+export const emptyRecycleAll = () => {
+  return request.delete<number>('fe/file-manager/recycle/empty');
 };
 
 // 移动到回收站（新版参数：fileIds数组）
@@ -320,6 +354,11 @@ export const recycleList = (params: { pageNo?: number; pageSize?: number }) => {
 // checked-row-keys 的严格比对不兼容，所以这里按原样提交（后端 Long 参数由 Jackson 直接转换）。
 export const moveFile = (fileId: string | number, targetParentId?: string | number) => {
   return request.post<boolean>('fe/file-manager/move', null, { params: { fileId, targetParentId } });
+};
+
+// 20261115-chenweihua：P3-10 批量移动（后端单事务，任一失败整体回滚；上限 500）
+export const batchMoveFiles = (data: { fileIds: Array<string | number>; targetParentId?: string | number }) => {
+  return request.post<boolean>('fe/file-manager/move/batch', data);
 };
 
 // 更新文件排序
@@ -377,6 +416,11 @@ export const fileAuth = (fileId: number) => {
 // 检查文件权限
 export const fileAuthCheck = (fileId: number) => {
   return request.get<Record<string, string>>('fe/file-manager/auth/check', { params: { fileId } });
+};
+
+// 20261115-chenweihua：P1-09 批量检查当前用户在多个文件上的权限位（一次请求，消除列表 N+1）
+export const fileAuthCheckBatch = (fileIds: Array<number | string>) => {
+  return request.post<Record<string, Record<string, string>>>('fe/file-manager/auth/check/batch', fileIds);
 };
 
 // 授权文件权限
@@ -665,7 +709,7 @@ export const excelExportByCondition = (data: {
 };
 
 // 下载Excel
-// 20261004-chenweihua：文件名含 / ? # 时会改写请求路径，编码后再拼 URL（对齐 ExcelProcessor.vue 里同名下载接口的现有写法）
+// 20261004-chenweihua：文件名含 / ? # 时会改写请求路径，编码后再拼 URL
 export const excelDownload = (fileName: string) => {
   return request.get(`fe/file/excel/download/${encodeURIComponent(fileName)}`, {
     responseType: 'blob'
@@ -871,50 +915,165 @@ export const sliceUploaded = (uploadId: string) => {
 };
 
 // ✅ 20260604-已对齐：合并分片 - 使用旧系统路径
+// 20261115-chenweihua：P0-03 后端以 @RequestParam 接收 uploadId/parentId，改用 query 参数（原 JSON body 后端收不到）
 export const sliceMerge = (data: { uploadId: string; parentId?: number }) => {
-  return request.post<any>('fe/file/slice/merge', data);
+  return request.post<any>('fe/file/slice/merge', null, { params: data });
 };
 
 // ✅ 20260604-已对齐：取消上传 - 使用旧系统路径
+// 20261115-chenweihua：P0-03 后端以 @RequestParam 接收 uploadId，改用 query 参数
 export const sliceCancel = (data: { uploadId: string }) => {
-  return request.post<boolean>('fe/file/slice/cancel', data);
+  return request.post<boolean>('fe/file/slice/cancel', null, { params: data });
+};
+
+// ==================== 文件历史版本（20261115-chenweihua：P1-01 接线既有版本服务） ====================
+
+// 版本列表（含当前版本），分页带上限
+export const fileVersionList = (fileId: number | string, pageNo = 1, pageSize = 20) => {
+  return request.get<{ current: any; history: any[]; total: number }>('fe/file/version/list', {
+    params: { fileId, pageNo, pageSize }
+  });
+};
+
+// 回滚到指定历史版本（写操作，后端校验编辑权限）
+export const fileVersionRestore = (versionId: number | string) => {
+  return request.post<boolean>('fe/file/version/restore', null, { params: { versionId } });
+};
+
+// 历史版本下载地址（带鉴权由后端校验，浏览器直接打开需携带 token，故经 blob 下载）
+export const fileVersionDownloadUrl = (versionId: number | string) => {
+  return `/dev-api/fe/file/version/download?versionId=${encodeURIComponent(String(versionId))}`;
+};
+
+// 历史版本内容 blob（带鉴权下载，供前端转 blob: 地址触发保存）
+export const fileVersionDownloadBlob = (versionId: number | string) => {
+  return request<Blob>({
+    url: '/fe/file/version/download',
+    method: 'get',
+    params: { versionId },
+    responseType: 'blob'
+  });
+};
+
+// ==================== 打包下载（20261115-chenweihua：P1-04 流式 zip，替代逐个直链） ====================
+
+// 批量文件打包 zip（后端流式打包，逐文件鉴权）
+export const fileBatchDownloadZip = (fileIds: Array<number | string>) => {
+  return request<Blob>({
+    url: '/fe/file-manager/download/batch',
+    method: 'post',
+    data: fileIds,
+    responseType: 'blob'
+  });
+};
+
+// 文件夹递归打包 zip（保留目录层级）
+export const fileFolderDownloadZip = (folderId: number | string) => {
+  return request<Blob>({
+    url: `/fe/file-manager/download/folder/${folderId}`,
+    method: 'get',
+    responseType: 'blob'
+  });
+};
+
+// ==================== 存储配额（20261115-chenweihua：P1-03） ====================
+
+// 当前用户配额概览：used/limit/unlimited/percent
+export const fileMyQuota = () => {
+  return request.get<{ used: number; limit: number; unlimited: boolean; percent: number }>('fe/file-manager/quota');
+};
+
+// ==================== 文件评论（20261115-chenweihua：P2-07） ====================
+
+// 评论列表（含回复）
+export const fileCommentList = (fileId: number | string) => {
+  return request.get<any[]>('fe/file/comment/list', { params: { fileId } });
+};
+
+// 发表评论（楼中楼 parentId + @提及 atUsers）
+export const fileCommentAdd = (data: {
+  fileId: number | string;
+  parentId?: number | string;
+  content: string;
+  atUsers?: string;
+}) => {
+  return request.post<any>('fe/file/comment/add', data);
+};
+
+// 删除评论
+export const fileCommentDelete = (commentId: number | string) => {
+  return request.post<boolean>('fe/file/comment/delete', null, { params: { commentId } });
+};
+
+// ==================== 文件标签字典（20261115-chenweihua：P2-08） ====================
+
+// 标签列表（含颜色）
+export const fileTagList = () => {
+  return request.get<any[]>('fe/file/tag/list');
+};
+
+// 新建标签
+export const fileTagCreate = (data: { tagName: string; color?: string }) => {
+  return request.post<any>('fe/file/tag/create', data);
+};
+
+// 删除标签（管理员）
+export const fileTagDelete = (id: number | string) => {
+  return request.post<boolean>('fe/file/tag/delete', null, { params: { id } });
+};
+
+// ==================== 管理控制台（20261115-chenweihua：P2-12 / P2-10） ====================
+
+// 存储总览（文件数/总大小/文件夹数/用户数 + 容量排行）
+export const fileAdminOverview = () => {
+  return request.get<any>('fe/file/admin/overview');
+};
+
+// 容量排行（按用户）
+export const fileAdminCapacity = (limit = 20) => {
+  return request.get<any[]>('fe/file/admin/capacity', { params: { limit } });
+};
+
+// 异常行为告警（近 1 小时批量删除/下载）
+export const fileAdminAlerts = () => {
+  return request.get<any[]>('fe/file/admin/alerts');
 };
 
 // ==================== 权限继承 ====================
 
 // 设置继承权限
 export const inheritApply = (data: { parentId: number }) => {
-  return request.post<number>('fe/file-manager/inherit/apply', data);
+  return request.post<number>('fe/file/inherit/apply', data);
 };
 
 // 移除继承权限
 export const inheritRemove = (data: { parentId: number }) => {
-  return request.post<number>('fe/file-manager/inherit/remove', data);
+  return request.post<number>('fe/file/inherit/remove', data);
 };
 
 // 更新继承权限
 export const inheritUpdate = (data: { parentId: number }) => {
-  return request.post<number>('fe/file-manager/inherit/update', data);
+  return request.post<number>('fe/file/inherit/update', data);
 };
 
 // 获取继承链
 export const inheritChain = (params: { fileId: number }) => {
-  return request.get<number[]>('fe/file-manager/inherit/chain', { params });
+  return request.get<number[]>('fe/file/inherit/chain', { params });
 };
 
 // 获取最终权限（含继承）
 export const inheritFinalPermissions = (params: { fileId: number; targetUserId?: string; targetType?: string }) => {
-  return request.get<any>('fe/file-manager/inherit/final-permissions', { params });
+  return request.get<any>('fe/file/inherit/final-permissions', { params });
 };
 
 // 批量设置继承权限
 export const inheritBatchApply = (data: { fileIds: number[] }) => {
-  return request.post<number>('fe/file-manager/inherit/batch-apply', data);
+  return request.post<number>('fe/file/inherit/batch-apply', data);
 };
 
 // 清除继承权限
 export const inheritClear = (params: { fileId: number }) => {
-  return request.delete<number>('fe/file-manager/inherit/clear', { params });
+  return request.delete<number>('fe/file/inherit/clear', { params });
 };
 
 // ==================== 文件日志管理 (旧系统兼容API) ====================

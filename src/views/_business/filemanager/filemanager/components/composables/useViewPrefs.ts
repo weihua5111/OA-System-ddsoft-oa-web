@@ -18,7 +18,7 @@ const DEFAULT_KEY = 'filemanager-view-prefs';
 export type FileViewMode =
   'large-icons' | 'medium-icons' | 'small-icons' | 'list' | 'details' | 'tiles' | 'content' | 'gallery';
 export type FileDensity = 'compact' | 'standard' | 'spacious';
-export type FileSortField = 'updateDate' | 'createDate' | 'fileShowName';
+export type FileSortField = 'updateDate' | 'createDate' | 'fileShowName' | 'sortOrder';
 export type FileSortOrder = 'asc' | 'desc';
 
 export interface FileViewPrefs {
@@ -71,7 +71,7 @@ function isDensity(v: unknown): v is FileDensity {
   return v === 'compact' || v === 'standard' || v === 'spacious';
 }
 function isSortField(v: unknown): v is FileSortField {
-  return v === 'updateDate' || v === 'createDate' || v === 'fileShowName';
+  return v === 'updateDate' || v === 'createDate' || v === 'fileShowName' || v === 'sortOrder';
 }
 function isSortOrder(v: unknown): v is FileSortOrder {
   return v === 'asc' || v === 'desc';

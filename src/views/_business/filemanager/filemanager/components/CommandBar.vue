@@ -12,6 +12,8 @@ import { type DropdownOption, NBreadcrumb, NBreadcrumbItem, NButton, NDropdown, 
 import {
   CheckmarkOutline,
   ChevronDownOutline,
+  ChevronForwardOutline,
+  FilterOutline,
   GridOutline,
   ImageOutline,
   ListOutline,
@@ -38,23 +40,34 @@ interface Props {
   showClearRecycle?: boolean;
   /** 有选中项时右侧控件整体替换为批量操作条，避免一屏出现两组操作入口 */
   selectionMode?: boolean;
+  /**
+   * 20261113-chenweihua：左侧栏是否已收起。收起时面包屑左侧出现展开按钮，
+   * 未收起时不占位（trigger bar 已足够明显，多一个按钮反而是噪音）。
+   */
+  siderCollapsed?: boolean;
+  /** 20261115-chenweihua：P1-10 高级筛选是否激活（入口按钮高亮） */
+  filterActive?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   showClearRecycle: false,
-  selectionMode: false
+  selectionMode: false,
+  siderCollapsed: false,
+  filterActive: false
 });
 
 const emit = defineEmits<{
   (e: 'navigate', index: number): void;
   (e: 'update:searchKeyword', value: string): void;
   (e: 'search'): void;
+  (e: 'open-filter'): void;
   (e: 'select-sort', key: string): void;
   (e: 'toggle-sort-order'): void;
   (e: 'refresh'): void;
   (e: 'update:viewMode', mode: FileViewMode): void;
   (e: 'toggle-column', key: string): void;
   (e: 'clear-recycle'): void;
+  (e: 'expand-sider'): void;
 }>();
 
 /**
@@ -74,6 +87,19 @@ async function expandSearch() {
 // 失焦且没有关键字时收回成按钮；有关键字则保留输入框，避免用户看不清已生效的筛选条件
 function collapseSearchIfEmpty() {
   if (!props.searchKeyword) searchExpanded.value = false;
+}
+
+// 20261115-chenweihua：P1-10 输入即搜——更新关键字并触发 search（父级 handleSearch 有 300ms 防抖，不会逐字符请求）。
+function onSearchInput(value: string) {
+  emit('update:searchKeyword', value);
+  emit('search');
+}
+
+// 清空关键字时立即重查（恢复完整列表），并收回输入框
+function onSearchClear() {
+  emit('update:searchKeyword', '');
+  emit('search');
+  searchExpanded.value = false;
 }
 
 /**
@@ -165,6 +191,26 @@ defineOptions({
 <template>
   <div class="file-commandbar">
     <div class="commandbar-left">
+      <!--
+        20261113-chenweihua：侧栏收起后的展开入口。
+        trigger bar 收起后只剩分隔处一条细线，用户很容易以为左边的目录树"没了"，
+        因此在面包屑第一项（全部文件）左侧补一个显式按钮；只在收起态出现，
+        点一下即展开，展开后自动消失，不额外占用常驻横向空间。
+      -->
+      <NButton
+        v-if="siderCollapsed"
+        size="small"
+        quaternary
+        title="展开侧栏"
+        aria-label="展开侧栏"
+        @click="emit('expand-sider')"
+      >
+        <template #icon>
+          <NIcon>
+            <ChevronForwardOutline />
+          </NIcon>
+        </template>
+      </NButton>
       <NBreadcrumb separator="/">
         <NBreadcrumbItem
           v-for="(item, index) in breadcrumbs"
@@ -188,6 +234,19 @@ defineOptions({
     <div class="commandbar-right">
       <slot v-if="selectionMode" name="selection" />
       <template v-else>
+        <!-- 20261115-chenweihua：P1-10 高级筛选入口（激活态由 filterActive 标记） -->
+        <NButton
+          quaternary
+          :type="filterActive ? 'primary' : 'default'"
+          :title="$t('filemanager.filter.title')"
+          @click="emit('open-filter')"
+        >
+          <template #icon>
+            <NIcon>
+              <FilterOutline />
+            </NIcon>
+          </template>
+        </NButton>
         <!-- 折叠态：与「列设置」一致的幽灵图标按钮；点击展开输入框 -->
         <NButton
           v-if="!searchExpanded"
@@ -208,10 +267,10 @@ defineOptions({
           :placeholder="$t('filemanager.commandBar.searchPlaceholder')"
           clearable
           class="commandbar-search"
-          @update:value="emit('update:searchKeyword', $event)"
+          @update:value="onSearchInput"
           @keyup.enter="emit('search')"
           @keyup.esc="searchExpanded = false"
-          @clear="searchExpanded = false"
+          @clear="onSearchClear"
           @blur="collapseSearchIfEmpty"
         >
           <template #prefix>

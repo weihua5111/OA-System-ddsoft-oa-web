@@ -84,8 +84,12 @@ import {
   moveToRecycle,
   restoreFromRecycle,
   permanentDelete,
+  // 20261115-chenweihua：P0-09 清空回收站走后端全量端点，不再只删当前页
+  emptyRecycleAll,
   recycleList,
   moveFile,
+  // 20261115-chenweihua：P3-10 批量移动（后端单事务）
+  batchMoveFiles,
   renameFile,
   fileFolders,
   // 20261114-chenweihua：目录树里的文件节点（与 fileFolders 成对拉取，供侧栏在本地构树）
@@ -106,7 +110,8 @@ import {
   fileShareCreate,
   fileShareDelete,
   fileShareRead,
-  fileAuth,
+  // 20261115-chenweihua：P1-09 批量权限（替代逐文件 fileAuth，消除 N+1）
+  fileAuthCheckBatch,
   // ✅ 20260604-新增：日志相关API
   getLogsPage,
   getLogTypes,
@@ -121,10 +126,16 @@ import {
   // ✅ 20260910-新增：物理文件扫描API
   scanPhysicalFiles,
   // ✅ 20261005-陈伟华：全局文件搜索API（服务端搜索，含 userId 权限过滤）
-  fileManagerSearchAll,
+  // 20261115-chenweihua：P1-10 高级筛选搜索（类型/时间/大小/排序），替代 fileManagerSearchAll
+  fileManagerSearchAdvanced,
   // 20261110-chenweihua：预览前按 ID 取原始字节（绕开历史 fileHref 口径问题，见 API 注释）
-  fileContentBlob
+  fileContentBlob,
+  // 20261115-chenweihua：P1-04 批量/文件夹 zip 打包下载（替代逐个直链）
+  fileBatchDownloadZip,
+  fileFolderDownloadZip
 } from '@/service/api/filemanager';
+// 20261115-chenweihua：P1-10 高级筛选条件类型
+import type { FileAdvancedFilter } from '@/service/api/filemanager';
 import { fetchCopyFile } from '@/service/api/file';
 // 20261026-陈伟华：双引擎接入（新建空白 Office 走 mini/create；标签读写走 mini/tags*）
 import {
@@ -158,12 +169,22 @@ import CommandBar from './components/CommandBar.vue';
 import SelectionBar from './components/SelectionBar.vue';
 import StatusBar from './components/StatusBar.vue';
 import GalleryView from './components/GalleryView.vue';
-// ⚠️ 20260909-陈伟华：Inspector 右侧检查器面板已停用（见模板注释），import 一并注释避免未使用
-// import Inspector from './components/Inspector.vue';
+// 20261115-chenweihua：P1-06 属性面板激活——以抽屉承载 Inspector（不改主区三栏布局，低风险）
+import Inspector from './components/Inspector.vue';
 // ✅ 20260909-P2：引导式空状态
 import EmptyState from './components/EmptyState.vue';
 // ✅ 20260604-100%对齐：8 Tab权限设置对话框
 import FileAuthDialog from './components/FileAuthDialog.vue';
+// 20261115-chenweihua：P1-01 历史版本对话框
+import VersionHistoryDialog from './components/VersionHistoryDialog.vue';
+// 20261115-chenweihua：P2-07 文件评论抽屉
+import FileCommentDrawer from './components/FileCommentDrawer.vue';
+// 20261115-chenweihua：P2-12 管理控制台（管理员）
+import FileAdminConsole from './components/FileAdminConsole.vue';
+// 20261115-chenweihua：P1-10 高级筛选面板
+import FileFilterPanel from './components/FileFilterPanel.vue';
+// 20261115-chenweihua：P1-12 权限继承对话框
+import FileInheritDialog from './components/FileInheritDialog.vue';
 // ✅ 20260909-P2：视图/密度/排序偏好本地记忆
 import {
   type FileDensity,
@@ -463,6 +484,11 @@ const clipboardType = ref<'copy' | 'cut'>('copy');
 const logDrawerVisible = ref(false);
 const logLoading = ref(false);
 const logList = ref<any[]>([]);
+// 20261115-chenweihua：P0-10 日志分页独立状态。原实现把日志 total 写进文件列表共享的
+// total.value，打开日志抽屉会污染文件列表分页条；日志也固定 pageSize=100 无翻页。
+const logTotal = ref(0);
+const logPageNo = ref(1);
+const LOG_PAGE_SIZE = 20;
 const logTypes = ref<Record<number, string>>({});
 
 // ✅ 20260604-100%对齐：权限设置相关状态（8个Tab对话框）
@@ -472,6 +498,49 @@ const integrityDialogVisible = ref(false);
 const fileAuthFileId = ref<number | null>(null);
 const fileAuthFileName = ref('');
 const fileAuthFileHref = ref('');
+
+// 20261115-chenweihua：P1-01 历史版本对话框状态
+const versionDialogVisible = ref(false);
+const versionFileId = ref<number | string | null>(null);
+const versionFileName = ref('');
+// 20261115-chenweihua：P2-07 文件评论抽屉状态
+const commentDrawerVisible = ref(false);
+const commentFileId = ref<number | string | null>(null);
+const commentFileName = ref('');
+const handleShowComment = (file: any) => {
+  commentFileId.value = file.id;
+  commentFileName.value = file.fileName || file.fileShowName || '';
+  commentDrawerVisible.value = true;
+};
+// 20261115-chenweihua：P2-12 管理控制台（管理员）
+const adminConsoleVisible = ref(false);
+const handleShowAdminConsole = () => {
+  adminConsoleVisible.value = true;
+};
+// 20261115-chenweihua：P1-10 高级筛选状态。activeFilter 为当前生效筛选；
+// isFilterActive 判定是否有非默认筛选（用于无关键词时也触发服务端筛选搜索 + 入口激活态）。
+const showFilter = ref(false);
+const activeFilter = ref<FileAdvancedFilter>({});
+const isFilterActive = computed(() => {
+  const f = activeFilter.value;
+  return Boolean(
+    f.fileType || f.createTimeStart || f.createTimeEnd || f.sizeMin != null || f.sizeMax != null || f.sortField
+  );
+});
+const handleApplyFilter = (f: FileAdvancedFilter) => {
+  activeFilter.value = f;
+  currentPage.value = 1;
+  loadFileList();
+};
+// 20261115-chenweihua：P1-12 权限继承对话框状态
+const inheritDialogVisible = ref(false);
+const inheritFileId = ref<number | string | null>(null);
+const inheritFileName = ref('');
+const handleShowInherit = (file: any) => {
+  inheritFileId.value = file.id;
+  inheritFileName.value = file.fileName || file.fileShowName || '';
+  inheritDialogVisible.value = true;
+};
 
 // ✅ 20260604-新增：新建Office文档状态
 const createOfficeDialogVisible = ref(false);
@@ -485,7 +554,7 @@ const officeDialogTitle = computed(() => {
     docx: $t('filemanager.office.newWordDoc'),
     xlsx: $t('filemanager.office.newExcelSheet'),
     pptx: $t('filemanager.office.newPptPresentation'),
-    mindmap: '新建导图'
+    mindmap: $t('filemanager.mindmap.newMindmap')
   };
   return typeNames[officeForm.fileType] || $t('filemanager.office.newDocument');
 });
@@ -700,7 +769,7 @@ const newOptions = computed(() => [
     label: () =>
       h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
         h(NIcon, null, { default: () => h(GitNetworkOutline) }),
-        '新建导图'
+        $t('filemanager.mindmap.newMindmap')
       ]),
     key: 'mindmap'
   }
@@ -840,6 +909,73 @@ const tableColumns = computed(() => {
     });
   }
 
+  // 20261115-chenweihua：P1-01 从操作列 render 抽出「更多」菜单构建，降低 render 复杂度。
+  // 选项口径与原内联实现完全一致（编辑/重命名/移动/复制/收藏/常用/分享/日志/版本/删除/还原）。
+  function buildMoreOptions(row: any): any[] {
+    const moreOptions: any[] = [];
+    // 编辑入口 —— 文件可编辑（文件夹除外），回收站中的不提供
+    if (hasEditPermission(row) && !isFolderItem(row) && row.recycleFlag !== '1') {
+      moreOptions.push({ label: $t('filemanager.contextMenu.edit'), key: 'edit' });
+    }
+    if (hasEditPermission(row)) {
+      moreOptions.push({ label: $t('filemanager.table.rename'), key: 'rename' });
+      moreOptions.push({ label: $t('filemanager.table.move'), key: 'move' });
+      moreOptions.push({ label: $t('common.copy'), key: 'copy' });
+    }
+    moreOptions.push({
+      label:
+        activeMenu.value !== 'favorite'
+          ? isFavorite(row.id)
+            ? $t('filemanager.table.unfavorite')
+            : $t('filemanager.table.favorite')
+          : '',
+      key: 'favorite'
+    });
+    moreOptions.push({
+      label:
+        activeMenu.value !== 'common'
+          ? isCommonUse(row.id)
+            ? $t('filemanager.table.unsetCommon')
+            : $t('filemanager.table.setCommon')
+          : '',
+      key: 'commonUse'
+    });
+    if (activeMenu.value === 'share-my') {
+      moreOptions.push({ label: $t('filemanager.table.cancelShare'), key: 'cancelShare' });
+    }
+    if (activeMenu.value === 'share-to-me' && row.shareFileType === 'dir') {
+      moreOptions.push({ label: $t('filemanager.table.markRead'), key: 'markRead' });
+    }
+    // 日志 —— 文件与文件夹都要能查（谁在什么时间做了什么）
+    if (hasLogPermission(row)) {
+      moreOptions.push({ label: $t('filemanager.contextMenu.log'), key: 'log' });
+    }
+    // 历史版本 —— 仅非回收站的文件（文件夹无版本）
+    if (row.recycleFlag !== '1' && !isFolderItem(row)) {
+      moreOptions.push({ label: $t('filemanager.contextMenu.version'), key: 'version' });
+    }
+    // 20261115-chenweihua：P1-06 属性/详情（抽屉承载 Inspector）
+    moreOptions.push({ label: $t('filemanager.contextMenu.inspector'), key: 'inspector' });
+    // 20261115-chenweihua：P2-07 评论（楼中楼 + @提及）
+    if (row.recycleFlag !== '1') {
+      moreOptions.push({ label: $t('filemanager.contextMenu.comment'), key: 'comment' });
+    }
+    // 20261115-chenweihua：P1-12 权限继承（文件夹的继承链/打断/批量应用）
+    if (row.recycleFlag !== '1' && isFolderItem(row)) {
+      moreOptions.push({ label: $t('filemanager.contextMenu.inherit'), key: 'inherit' });
+    }
+    if (row.recycleFlag !== '1' && hasDeletePermission(row)) {
+      moreOptions.push({ label: $t('common.delete'), key: 'delete' });
+    }
+    if (row.recycleFlag === '1') {
+      moreOptions.push({ label: $t('filemanager.table.restore'), key: 'restore' });
+    }
+    if (row.recycleFlag === '1' && hasDeletePermission(row)) {
+      moreOptions.push({ label: $t('filemanager.table.permanentDelete'), key: 'permanentDelete' });
+    }
+    return moreOptions;
+  }
+
   // 操作列
   columns.push({
     title: $t('common.operate'),
@@ -886,56 +1022,7 @@ const tableColumns = computed(() => {
       // 更多操作下拉（性能优化：仅在需要时创建）
       // 20261026-陈伟华：加入「日志」入口后，只有日志权限的用户也需要这个下拉
       if (hasEditPermission(row) || hasDeletePermission(row) || hasLogPermission(row)) {
-        const moreOptions: any[] = [];
-        // 20261026-陈伟华：编辑入口 —— 文件可编辑（文件夹除外），回收站中的不提供
-        if (hasEditPermission(row) && !isFolderItem(row) && row.recycleFlag !== '1') {
-          moreOptions.push({ label: $t('filemanager.contextMenu.edit'), key: 'edit' });
-        }
-        if (hasEditPermission(row)) {
-          moreOptions.push({ label: $t('filemanager.table.rename'), key: 'rename' });
-          moreOptions.push({ label: $t('filemanager.table.move'), key: 'move' });
-          moreOptions.push({ label: $t('common.copy'), key: 'copy' });
-        }
-        moreOptions.push({
-          label:
-            activeMenu.value !== 'favorite'
-              ? isFavorite(row.id)
-                ? $t('filemanager.table.unfavorite')
-                : $t('filemanager.table.favorite')
-              : '',
-          key: 'favorite'
-        });
-        moreOptions.push({
-          label:
-            activeMenu.value !== 'common'
-              ? isCommonUse(row.id)
-                ? $t('filemanager.table.unsetCommon')
-                : $t('filemanager.table.setCommon')
-              : '',
-          key: 'commonUse'
-        });
-
-        if (activeMenu.value === 'share-my') {
-          moreOptions.push({ label: $t('filemanager.table.cancelShare'), key: 'cancelShare' });
-        }
-        if (activeMenu.value === 'share-to-me' && row.shareFileType === 'dir') {
-          moreOptions.push({ label: $t('filemanager.table.markRead'), key: 'markRead' });
-        }
-
-        // 20261026-陈伟华：日志 —— 文件与文件夹都要能查（谁在什么时间做了什么）
-        if (hasLogPermission(row)) {
-          moreOptions.push({ label: $t('filemanager.contextMenu.log'), key: 'log' });
-        }
-
-        if (row.recycleFlag !== '1' && hasDeletePermission(row)) {
-          moreOptions.push({ label: $t('common.delete'), key: 'delete' });
-        }
-        if (row.recycleFlag === '1') {
-          moreOptions.push({ label: $t('filemanager.table.restore'), key: 'restore' });
-        }
-        if (row.recycleFlag === '1' && hasDeletePermission(row)) {
-          moreOptions.push({ label: $t('filemanager.table.permanentDelete'), key: 'permanentDelete' });
-        }
+        const moreOptions = buildMoreOptions(row);
 
         actions.push(
           h(
@@ -1024,6 +1111,9 @@ const sortedFileList = computed(() => {
       result = new Date(a.createTime || 0).getTime() - new Date(b.createTime || 0).getTime();
     } else if (sortField.value === 'fileShowName') {
       result = String(a.fileName || '').localeCompare(String(b.fileName || ''));
+    } else if (sortField.value === 'sortOrder') {
+      // 20261115-chenweihua：P3-11 自定义（拖拽）排序按 sortOrder 升序，拖拽结果才能真正显示并持久
+      result = (a.sortOrder || 0) - (b.sortOrder || 0);
     }
     // 升序/降序
     return sortOrder.value === 'asc' ? result : -result;
@@ -1037,12 +1127,14 @@ const sortedFileList = computed(() => {
   return [...folders, ...files];
 });
 
-// ⚠️ 20260909-陈伟华：Inspector 右侧检查器面板已停用，选中文件定位变量一并注释避免未使用。
-// 原逻辑：仅在选中「恰好一个」时定位该文件；多选或空选时退化为目录统计（Inspector 内部处理）。
-// const inspectorFile = computed(() => {
-//   if (selectedIds.value.length !== 1) return null;
-//   return sortedFileList.value.find(f => f.id === selectedIds.value[0]) || null;
-// });
+// 20261115-chenweihua：P1-06 属性面板（抽屉承载 Inspector）。inspectorTarget 为当前查看的文件，
+// 由右键「属性」入口设置；空选时 Inspector 内部退化为目录统计，不塌陷。
+const inspectorDrawerVisible = ref(false);
+const inspectorTarget = ref<any>(null);
+const handleShowInspector = (file: any) => {
+  inspectorTarget.value = file;
+  inspectorDrawerVisible.value = true;
+};
 
 // ✅ 20260909-P2：视图偏好记忆。setup 顶层即注册 watch——任一偏好 ref 变更自动落盘；
 // load() 延迟到 onMounted 执行，保证在首个列表请求前用本地记忆覆盖默认值。
@@ -1088,6 +1180,28 @@ useShortcuts([
       if (selectedIds.value.length !== 1) return;
       const f = sortedFileList.value.find(x => x.id === selectedIds.value[0]);
       if (f) handleOpen(f);
+    }
+  },
+  // 20261115-chenweihua：P3-05 剪贴板快捷键 Ctrl+C/X/V（多选复制/剪切，粘贴到当前目录）
+  {
+    combo: 'ctrl+c',
+    action: () => {
+      const f = sortedFileList.value.find(x => x.id === selectedIds.value[0]);
+      if (f || selectedIds.value.length > 1) handleCopy(f);
+    }
+  },
+  {
+    combo: 'ctrl+x',
+    action: () => {
+      if (activeMenu.value === 'recycle') return;
+      const f = sortedFileList.value.find(x => x.id === selectedIds.value[0]);
+      if (f || selectedIds.value.length > 1) handleCut(f);
+    }
+  },
+  {
+    combo: 'ctrl+v',
+    action: () => {
+      void handlePasteToCurrent();
     }
   }
 ]);
@@ -1323,9 +1437,13 @@ const loadFileList = async () => {
       await loadFileAuths(fileList.value);
     } else if (activeMenu.value === 'all') {
       // ✅ 20261005-陈伟华：搜索落地——keyword 非空时优先走服务端全局搜索（已按 userId 过滤权限）
+      // 20261115-chenweihua：P1-10 关键词或高级筛选激活时走 advanced 搜索（类型/时间/大小/排序）
       const keyword = searchKeyword.value.trim();
-      if (keyword) {
-        res = await fileManagerSearchAll(keyword, currentPage.value, pageSize.value);
+      if (keyword || isFilterActive.value) {
+        res = await fileManagerSearchAdvanced(keyword, activeFilter.value, {
+          pageNo: currentPage.value,
+          pageSize: pageSize.value
+        });
         const data: any = res && res.data ? res.data : res;
         if (data && Array.isArray(data.list)) {
           fileList.value = data.list;
@@ -1454,23 +1572,23 @@ const loadFileList = async () => {
   }
 };
 
-// ✅ 20260604-新增：加载文件权限（性能优化：批量加载）
+// ✅ 20260604-新增：加载文件权限
+// 20261115-chenweihua：P1-09 改走批量端点，一次取回整页文件的当前用户权限位，
+// 消除原逐文件 fileAuth 的 N+1 请求（200 条/页=200 请求 → 1 请求，规范 §3.1）。
 const loadFileAuths = async (files: any[]) => {
   if (!files || files.length === 0) return;
-
-  // 性能优化：批量并行加载权限
-  const authPromises = files.map(async file => {
-    try {
-      const res = await fileAuth(file.id);
-      if (res.data) {
-        fileAuths.value[file.id] = res.data;
+  try {
+    const res = await fileAuthCheckBatch(files.map(f => f.id));
+    const batch = res.data || {};
+    for (const file of files) {
+      const bits = batch[String(file.id)];
+      if (bits) {
+        fileAuths.value[file.id] = bits;
       }
-    } catch (error) {
-      console.error(`加载文件权限失败: ${file.id}`, error);
     }
-  });
-
-  await Promise.allSettled(authPromises);
+  } catch (error) {
+    console.error('批量加载文件权限失败', error);
+  }
 };
 
 const loadFavoriteIds = async () => {
@@ -1501,6 +1619,12 @@ const handleMenuSelect = (index: string) => {
   if (index === 'integrity') {
     if (!isAdmin.value) return;
     integrityDialogVisible.value = true;
+    return;
+  }
+  // 20261115-chenweihua：P2-12 管理控制台（管理员），打开抽屉不重置列表
+  if (index === 'adminConsole') {
+    if (!isAdmin.value) return;
+    handleShowAdminConsole();
     return;
   }
   activeMenu.value = index;
@@ -1806,10 +1930,10 @@ async function saveMindMapCopy(fileName: string, blob: Blob) {
   const p = (n: number) => String(n).padStart(2, '0');
   const stamp = `${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}${p(now.getMinutes())}`;
   const ext = (fileName.match(/\.(xmind|smm|mind|mm)$/i) || ['.mind'])[0];
-  const base = (fileName || '导图').replace(/\.(xmind|smm|mind|mm)$/i, '');
+  const base = (fileName || $t('filemanager.mindmap.fallbackName')).replace(/\.(xmind|smm|mind|mm)$/i, '');
   const newName = `${base}(${stamp})${ext}`;
   await enqueueFiles([new File([blob], newName, { type: blob.type || 'application/json' })]);
-  message.success(`已另存为「${newName}」`);
+  message.success($t('filemanager.mindmap.saveAs', { name: newName }));
 }
 
 /**
@@ -1822,7 +1946,7 @@ async function saveMindMapCopy(fileName: string, blob: Blob) {
 async function openPendingMindmap(name: string, tries: number) {
   if (tries > 6) {
     pendingMindmapOpenName.value = '';
-    message.warning('导图已创建，可在列表中打开编辑');
+    message.warning($t('filemanager.mindmap.createdOpenLater'));
     return;
   }
   const target = sortedFileList.value.find((f: any) => (f.fileName || f.fileShowName || f.file_name || '') === name);
@@ -2070,7 +2194,7 @@ const handleCreateOffice = (type: string) => {
  * 用户点新文件即用 MindMapPreview 打开。</p>
  */
 const handleCreateMindmap = () => {
-  officeForm.fileName = '未命名导图';
+  officeForm.fileName = $t('filemanager.mindmap.defaultName');
   officeForm.fileType = 'mindmap';
   createOfficeDialogVisible.value = true;
 };
@@ -2086,7 +2210,7 @@ const handleCreateMindmap = () => {
 async function confirmCreateMindmap() {
   const rawName = officeForm.fileName.trim().replace(/\.mind$/i, '');
   if (!rawName) {
-    message.warning('请输入导图名称');
+    message.warning($t('filemanager.mindmap.nameRequired'));
     return;
   }
   // simple-mind-map 原生数据格式（getData(true) 的结果）
@@ -2103,7 +2227,7 @@ async function confirmCreateMindmap() {
   // 对齐 Office「新建即编辑」；否则用户只看到一个文件进了列表，像"上传了一个文件"而不是"新建了导图"。
   pendingMindmapOpenName.value = file.name;
   await enqueueFiles([file]);
-  message.success('导图已创建，正在打开编辑器…');
+  message.success($t('filemanager.mindmap.created'));
 }
 
 // ✅ 20260604-新增：确认创建Office文档
@@ -2322,10 +2446,8 @@ async function moveFilesToFolder(fileIds: number[], targetFolderId: number): Pro
       }
     });
 
-    // 批量移动文件
-    for (const fileId of fileIds) {
-      await moveFile(fileId, targetFolderId);
-    }
+    // 20261115-chenweihua：P3-10 批量移动走后端单事务端点（任一失败整体回滚，替代逐文件循环）
+    await batchMoveFiles({ fileIds, targetParentId: targetFolderId });
 
     message.success($t('filemanager.drag.movedToFolder', { n: fileIds.length }));
     clearSelection();
@@ -2338,51 +2460,47 @@ async function moveFilesToFolder(fileIds: number[], targetFolderId: number): Pro
 
 // 拖拽排序：更新文件在列表中的位置
 async function reorderFiles(draggedFileId: number, targetFileId: number): Promise<void> {
-  const draggedIndex = sortedFileList.value.findIndex(f => f.id === draggedFileId);
-  const targetIndex = sortedFileList.value.findIndex(f => f.id === targetFileId);
-
-  if (draggedIndex === -1 || targetIndex === -1) return;
-
   // 防止自拖拽
   if (draggedFileId === targetFileId) return;
+
+  // 20261115-chenweihua：P3-11 在临时副本上推算位置，绝不 splice computed 本身
+  const working = [...sortedFileList.value];
+  const draggedIndex = working.findIndex(f => f.id === draggedFileId);
+  const targetIndex = working.findIndex(f => f.id === targetFileId);
+  if (draggedIndex === -1 || targetIndex === -1) return;
 
   // 记录原始位置
   originalPositions.value.set(draggedFileId, draggedIndex);
 
-  // 移动文件到新位置
-  const [movedFile] = sortedFileList.value.splice(draggedIndex, 1);
-  sortedFileList.value.splice(targetIndex, 0, movedFile);
+  // 移动文件到新位置（仅临时副本，用于推算相邻 sortOrder）
+  const [movedFile] = working.splice(draggedIndex, 1);
+  working.splice(targetIndex, 0, movedFile);
 
   isSorting.value = true;
 
   // 调用后端API持久化排序
   try {
     // 改进的排序值计算：获取目标位置及其相邻文件的sortOrder，插入中间值
-    const prevSortOrder = targetIndex > 0 ? sortedFileList.value[targetIndex - 1].sortOrder || 0 : 0;
+    const prevSortOrder = targetIndex > 0 ? working[targetIndex - 1].sortOrder || 0 : 0;
     const nextSortOrder =
-      targetIndex < sortedFileList.value.length - 1
-        ? sortedFileList.value[targetIndex + 1].sortOrder || prevSortOrder + 100
+      targetIndex < working.length - 1
+        ? working[targetIndex + 1].sortOrder || prevSortOrder + 100
         : prevSortOrder + 100;
     const newSortOrder = Math.floor((prevSortOrder + nextSortOrder) / 2);
 
     await updateSortOrder(draggedFileId, newSortOrder);
 
-    // 更新本地数据
-    if (movedFile) {
-      movedFile.sortOrder = newSortOrder;
-    }
+    // 20261115-chenweihua：P3-11 写回源头 fileList（而非 computed 副本），重算/翻页/刷新不丢；
+    // 并切到自定义排序视图，让拖拽结果真正可见且与后端 sortOrder 一致
+    const source = fileList.value.find(f => f.id === draggedFileId);
+    if (source) source.sortOrder = newSortOrder;
+    sortField.value = 'sortOrder';
+    sortOrder.value = 'asc';
   } catch (error) {
     console.error('更新排序失败:', error);
     message.error($t('filemanager.drag.updateSortFailed'));
 
-    // 回滚本地状态
-    const rollbackIndex = sortedFileList.value.findIndex(f => f.id === draggedFileId);
-    if (rollbackIndex !== -1) {
-      const [rollbackFile] = sortedFileList.value.splice(rollbackIndex, 1);
-      sortedFileList.value.splice(draggedIndex, 0, rollbackFile);
-    }
-
-    // 清除原始位置记录
+    // 清除原始位置记录（未写回源头，无需回滚列表数据）
     const nextPositions = new Map(originalPositions.value);
     nextPositions.delete(draggedFileId);
     originalPositions.value = nextPositions;
@@ -2399,41 +2517,36 @@ async function handleRestorePosition(file: any): Promise<void> {
   const originalIndex = originalPositions.value.get(file.id);
   if (originalIndex === undefined) return;
 
-  const currentIndex = sortedFileList.value.findIndex(f => f.id === file.id);
+  // 20261115-chenweihua：P3-11 临时副本推算位置，写回源头 fileList
+  const working = [...sortedFileList.value];
+  const currentIndex = working.findIndex(f => f.id === file.id);
   if (currentIndex === -1) return;
 
-  // 移回原始位置
-  const [movedFile] = sortedFileList.value.splice(currentIndex, 1);
-  sortedFileList.value.splice(originalIndex, 0, movedFile);
+  const [movedFile] = working.splice(currentIndex, 1);
+  working.splice(originalIndex, 0, movedFile);
 
   // 调用后端API持久化恢复操作
   try {
     // 使用与reorderFiles相同的排序值计算逻辑
-    const prevSortOrder = originalIndex > 0 ? sortedFileList.value[originalIndex - 1].sortOrder || 0 : 0;
+    const prevSortOrder = originalIndex > 0 ? working[originalIndex - 1].sortOrder || 0 : 0;
     const nextSortOrder =
-      originalIndex < sortedFileList.value.length - 1
-        ? sortedFileList.value[originalIndex + 1].sortOrder || prevSortOrder + 100
+      originalIndex < working.length - 1
+        ? working[originalIndex + 1].sortOrder || prevSortOrder + 100
         : prevSortOrder + 100;
     const restoredSortOrder = Math.floor((prevSortOrder + nextSortOrder) / 2);
 
     await updateSortOrder(file.id, restoredSortOrder);
 
-    // 更新本地数据
-    if (movedFile) {
-      movedFile.sortOrder = restoredSortOrder;
-    }
+    // 写回源头 fileList，保证重算/刷新后不丢
+    const source = fileList.value.find(f => f.id === file.id);
+    if (source) source.sortOrder = restoredSortOrder;
+    sortField.value = 'sortOrder';
+    sortOrder.value = 'asc';
 
     message.success($t('filemanager.drag.positionRestored'));
   } catch (error) {
     console.error('恢复位置失败:', error);
     message.error($t('filemanager.drag.restoreFailed'));
-
-    // 回滚本地状态
-    const rollbackIndex = sortedFileList.value.findIndex(f => f.id === file.id);
-    if (rollbackIndex !== -1) {
-      const [rollbackFile] = sortedFileList.value.splice(rollbackIndex, 1);
-      sortedFileList.value.splice(currentIndex, 0, rollbackFile);
-    }
     return;
   }
 
@@ -2665,15 +2778,24 @@ const copyShareLink = async () => {
       document.execCommand('copy');
       ta.remove();
     }
-    message.success('链接已复制');
+    message.success($t('filemanager.shareLink.linkCopied'));
   } catch {
-    message.error('复制失败，请手动选中链接复制');
+    message.error($t('filemanager.shareLink.copyFailed'));
   }
 };
 
 // ✅ 20260604-新增：复制文件
+// 20261115-chenweihua：P3-05 剪贴板目标取「多选集合」或「单个右键目标」
+const selectionOrTarget = (file: any): any[] => {
+  if (selectedIds.value.length > 1) {
+    return sortedFileList.value.filter(f => selectedIds.value.includes(f.id));
+  }
+  return file ? [file] : [];
+};
+
 const handleCopy = (file: any) => {
-  clipboardFiles.value = [file];
+  // 20261115-chenweihua：P3-05 多选时复制全部选中项，否则复制右键目标
+  clipboardFiles.value = selectionOrTarget(file);
   clipboardType.value = 'copy';
   message.success($t('filemanager.clipboard.copied'));
   hideContextMenu();
@@ -2681,7 +2803,7 @@ const handleCopy = (file: any) => {
 
 // ✅ 20260604-新增：剪切文件
 const handleCut = (file: any) => {
-  clipboardFiles.value = [file];
+  clipboardFiles.value = selectionOrTarget(file);
   clipboardType.value = 'cut';
   message.success($t('filemanager.clipboard.cut'));
   hideContextMenu();
@@ -2699,7 +2821,9 @@ const handlePaste = async () => {
       });
       message.success($t('common.copySuccess'));
     } else {
-      await moveFile(clipboardFiles.value[0].id, contextMenuFile.value?.id || currentParentId.value || undefined);
+      // 20261115-chenweihua：P3-05 剪切粘贴移动全部剪贴板文件（原仅移动首个）
+      const target = contextMenuFile.value?.id || currentParentId.value || undefined;
+      await Promise.all(clipboardFiles.value.map(f => moveFile(f.id, target)));
       message.success($t('filemanager.clipboard.moveSuccess'));
     }
     clipboardFiles.value = [];
@@ -2722,7 +2846,8 @@ const handlePasteToCurrent = async () => {
       });
       message.success($t('common.copySuccess'));
     } else {
-      await moveFile(clipboardFiles.value[0].id, currentParentId.value || undefined);
+      // 20261115-chenweihua：P3-05 剪切粘贴移动全部剪贴板文件（原仅移动首个）
+      await Promise.all(clipboardFiles.value.map(f => moveFile(f.id, currentParentId.value || undefined)));
       message.success($t('filemanager.clipboard.moveSuccess'));
     }
     clipboardFiles.value = [];
@@ -2741,6 +2866,18 @@ const handleMoreCommand = async (command: string, file: any) => {
       break;
     case 'log':
       await handleShowLog(file);
+      break;
+    case 'version':
+      handleShowVersion(file);
+      break;
+    case 'inspector':
+      handleShowInspector(file);
+      break;
+    case 'comment':
+      handleShowComment(file);
+      break;
+    case 'inherit':
+      handleShowInherit(file);
       break;
     case 'rename':
       handleRename(file);
@@ -2833,7 +2970,8 @@ const confirmMove = guard(async () => {
   const ids = resolveTargetIds();
   if (ids.length === 0) return;
   try {
-    await Promise.all(ids.map(id => moveFile(id, targetFolderId.value || undefined)));
+    // 20261115-chenweihua：P3-10 批量移动走后端单事务端点（替代 Promise.all 逐文件）
+    await batchMoveFiles({ fileIds: ids, targetParentId: targetFolderId.value || undefined });
     message.success(
       ids.length > 1 ? $t('filemanager.move.movedItems', { n: ids.length }) : $t('filemanager.move.success')
     );
@@ -2945,49 +3083,39 @@ function selectRangeFromAnchor(file: any): void {
 /** Shift 区间选择锚点：每次非 Shift 单击选中后更新，供下一次 Shift 区间取起点 */
 const lastSelectAnchorId = ref<string | number | null>(null);
 
-const handleBatchDownload = () => {
+const handleBatchDownload = async () => {
   if (checkedList.value.length === 0) {
     message.warning($t('filemanager.download.selectFirst'));
     return;
   }
 
-  // ✅ 20260910-陈伟华：改进批量下载，添加进度提示
+  // 20261115-chenweihua：P1-04 改走后端流式 zip 打包（原逐个 a 标签直链：无文件夹下载、
+  // 大量文件被浏览器拦截、且直链不带鉴权头）。单选文件夹走递归打包，其余走批量打包。
   message.info($t('filemanager.download.batchStarted', { n: checkedList.value.length }));
-
-  // 依次下载文件（避免浏览器同时下载过多被拦截）
-  let downloadedCount = 0;
-  const total = checkedList.value.length;
-
-  const downloadNext = (index: number) => {
-    if (index >= total) {
-      message.success($t('filemanager.download.batchCompleted', { n: total }));
-      clearSelection();
+  try {
+    const onlyFolder = checkedList.value.length === 1 && isFolderItem(checkedList.value[0]);
+    const res = onlyFolder
+      ? await fileFolderDownloadZip(checkedList.value[0].id)
+      : await fileBatchDownloadZip(checkedList.value.map(f => f.id));
+    const blob = res.data;
+    if (!blob) {
+      message.error($t('filemanager.download.batchFailed'));
       return;
     }
-
-    const file = checkedList.value[index];
-    // ✅ 20261002-陈伟华：P1-7 修复，与 handleDownload 统一走真实下载端点，
-    // 不再拼接物理绝对路径 filePath（后端无 /fe/file/download/{filePath} 路由）。
-    // a[href] 浏览器直连须预拼 /dev-api 前缀经 vite proxy 去前缀转发，否则 404。
-    const downloadUrl = `/dev-api/fe/file-manager/download/byId/${file.id}`;
-
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = downloadUrl;
-    link.download = file.fileName || file.fileShowName || 'download';
+    link.href = url;
+    link.download = onlyFolder ? `${checkedList.value[0].fileName || 'folder'}.zip` : 'batch-download.zip';
     link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-
-    downloadedCount++;
-
-    // 延迟下载下一个文件，避免浏览器拦截
-    setTimeout(() => {
-      downloadNext(index + 1);
-    }, 300);
-  };
-
-  downloadNext(0);
+    URL.revokeObjectURL(url);
+    message.success($t('filemanager.download.batchCompleted', { n: checkedList.value.length }));
+    clearSelection();
+  } catch (error: any) {
+    message.error(error?.message || $t('filemanager.download.batchFailed'));
+  }
 };
 
 const handleBatchMove = () => {
@@ -3159,25 +3287,21 @@ const handlePermanentDelete = async (file: any) => {
 
 // ✅ 20260604-100%对齐：清空回收站
 const handleClearRecycle = () => {
-  // ✅ 20260604-100%对齐：旧系统确认弹窗文案
+  // 20261115-chenweihua：P0-09 原实现只提交当前页 fileList 的 ID，回收站分页时多页清不干净。
+  // 改走后端全量清空端点（按用户/管理员全量，后端分批删物理文件），前端不再枚举 ID。
   dialog.warning({
     title: $t('filemanager.dialog.clearRecycleTitle'),
-    content: $t('filemanager.dialog.permanentDeleteContent', { n: fileList.value.length }),
+    content: $t('filemanager.dialog.clearRecycleContent'),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
     // 20261104-chenweihua：清空回收站是一次性批量删除，确认后在途时忽略重复提交
     onPositiveClick: guardClearRecycle(async () => {
-      // ✅ 20260910-陈伟华：P0迁移：使用新版API permanentDelete
-      // 清空所有回收站文件
-      const allRecycleIds = fileList.value.map(f => f.id);
-      if (allRecycleIds.length > 0) {
-        try {
-          await permanentDelete(allRecycleIds);
-          message.success($t('filemanager.recycle.cleared'));
-          loadFileList();
-        } catch (error: any) {
-          message.error(error.message || $t('filemanager.recycle.clearFailed'));
-        }
+      try {
+        await emptyRecycleAll();
+        message.success($t('filemanager.recycle.cleared'));
+        loadFileList();
+      } catch (error: any) {
+        message.error(error.message || $t('filemanager.recycle.clearFailed'));
       }
     })
   });
@@ -3209,23 +3333,42 @@ const handleScanFiles = async () => {
 const handleShowLog = async (file: any) => {
   contextMenuFile.value = file;
   logDrawerVisible.value = true;
-  logLoading.value = true;
-  logList.value = [];
+  logPageNo.value = 1;
+  await loadLogPage(file.id, 1);
+  hideContextMenu();
+};
 
+// 20261115-chenweihua：P1-01 查看历史版本（仅文件，文件夹无版本）
+const handleShowVersion = (file: any) => {
+  versionFileId.value = file.id;
+  versionFileName.value = file.fileName || file.fileShowName || '';
+  versionDialogVisible.value = true;
+  hideContextMenu();
+};
+
+// 20261115-chenweihua：P0-10 日志分页加载，total 只写 logTotal，不碰文件列表分页
+const loadLogPage = async (fileId: number | string, pageNo: number) => {
+  logLoading.value = true;
   try {
     const res = await getLogsPage({
-      fileId: file.id,
-      pageNo: 1,
-      pageSize: 100
+      fileId: Number(fileId),
+      pageNo,
+      pageSize: LOG_PAGE_SIZE
     });
     logList.value = res.data && res.data.rows ? res.data.rows : [];
-    total.value = res.data && res.data.total ? res.data.total : 0;
+    logTotal.value = res.data && res.data.total ? res.data.total : 0;
+    logPageNo.value = pageNo;
   } catch (error: any) {
     message.error(error.message || $t('filemanager.log.loadFailed'));
   } finally {
     logLoading.value = false;
   }
-  hideContextMenu();
+};
+
+const handleLogPageChange = (page: number) => {
+  if (contextMenuFile.value) {
+    loadLogPage(contextMenuFile.value.id, page);
+  }
 };
 
 // ✅ 20260604-100%对齐：设置权限（打开8个Tab对话框）
@@ -3393,10 +3536,12 @@ const getFileTypeName = (type: string) => {
             :show-clear-recycle="activeMenu === 'recycle' && fileList.length > 0"
             :selection-mode="selectedIds.length > 0"
             :sider-collapsed="siderCollapsed"
+            :filter-active="isFilterActive"
             @expand-sider="siderCollapsed = false"
             @navigate="handleBreadcrumbClick"
             @update:search-keyword="searchKeyword = $event"
             @search="handleSearch"
+            @open-filter="showFilter = true"
             @select-sort="handleSortChange"
             @toggle-sort-order="toggleSortOrder"
             @refresh="loadFileList"
@@ -3480,6 +3625,8 @@ const getFileTypeName = (type: string) => {
                 :data="sortedFileList"
                 :row-key="(row: any) => row.id"
                 :checked-row-keys="selectedIds"
+                virtual-scroll
+                flex-height
                 :row-props="
                   (row: any) => ({
                     onContextmenu: (e: MouseEvent) => {
@@ -3912,7 +4059,9 @@ const getFileTypeName = (type: string) => {
               <NInput v-model:value="officeForm.fileName" :placeholder="$t('filemanager.office.fileNamePlaceholder')" />
             </NFormItem>
             <NFormItem :label="$t('filemanager.office.fileType')">
-              <NTag>{{ officeForm.fileType === 'mindmap' ? '思维导图' : officeForm.fileType }}</NTag>
+              <NTag>
+                {{ officeForm.fileType === 'mindmap' ? $t('filemanager.mindmap.mindmapLabel') : officeForm.fileType }}
+              </NTag>
             </NFormItem>
           </NForm>
           <template #action>
@@ -4092,8 +4241,8 @@ const getFileTypeName = (type: string) => {
             </div>
           </div>
           <template #action>
-            <NButton @click="shareLinkVisible = false">关闭</NButton>
-            <NButton type="primary" @click="copyShareLink">复制链接</NButton>
+            <NButton @click="shareLinkVisible = false">{{ $t('common.close') }}</NButton>
+            <NButton type="primary" @click="copyShareLink">{{ $t('filemanager.shareLink.copyLink') }}</NButton>
           </template>
         </NModal>
 
@@ -4121,6 +4270,14 @@ const getFileTypeName = (type: string) => {
                 :bordered="true"
               />
               <NEmpty v-if="logList.length === 0" :description="$t('filemanager.log.noRecords')" />
+              <NPagination
+                v-if="logTotal > LOG_PAGE_SIZE"
+                :page="logPageNo"
+                :page-size="LOG_PAGE_SIZE"
+                :item-count="logTotal"
+                class="log-pagination"
+                @update:page="handleLogPageChange"
+              />
             </div>
           </NDrawerContent>
         </NDrawer>
@@ -4132,6 +4289,53 @@ const getFileTypeName = (type: string) => {
           :file-name="fileAuthFileName"
           :file-href="fileAuthFileHref"
           @success="handleFileAuthSuccess"
+        />
+
+        <!-- 20261115-chenweihua：P1-01 历史版本对话框（列表/回滚/下载） -->
+        <VersionHistoryDialog
+          v-model="versionDialogVisible"
+          :file-id="versionFileId"
+          :file-name="versionFileName"
+          @restored="loadFileList"
+        />
+
+        <!-- 20261115-chenweihua：P1-06 属性面板（抽屉承载 Inspector，不改主区布局） -->
+        <NDrawer
+          :show="inspectorDrawerVisible"
+          :width="340"
+          placement="right"
+          @update:show="inspectorDrawerVisible = $event"
+        >
+          <NDrawerContent :title="$t('filemanager.contextMenu.inspector')" closable>
+            <Inspector
+              :file="inspectorTarget"
+              :item-count="sortedFileList.length"
+              :total-size="currentTotalSize"
+              @close="inspectorDrawerVisible = false"
+              @open="inspectorTarget && handleOpen(inspectorTarget)"
+              @download="inspectorTarget && handleDownload(inspectorTarget)"
+              @share="inspectorTarget && handleShare(inspectorTarget)"
+              @authority="inspectorTarget && handleShowAuthority(inspectorTarget)"
+              @log="inspectorTarget && handleShowLog(inspectorTarget)"
+            />
+          </NDrawerContent>
+        </NDrawer>
+
+        <!-- 20261115-chenweihua：P2-07 文件评论抽屉（楼中楼 + @提及） -->
+        <FileCommentDrawer v-model="commentDrawerVisible" :file-id="commentFileId" :file-name="commentFileName" />
+
+        <!-- 20261115-chenweihua：P2-12 管理控制台（管理员） -->
+        <FileAdminConsole v-model="adminConsoleVisible" />
+
+        <!-- 20261115-chenweihua：P1-10 高级筛选面板 -->
+        <FileFilterPanel v-model="showFilter" :filter="activeFilter" @apply="handleApplyFilter" />
+
+        <!-- 20261115-chenweihua：P1-12 权限继承对话框 -->
+        <FileInheritDialog
+          v-model="inheritDialogVisible"
+          :file-id="inheritFileId"
+          :file-name="inheritFileName"
+          @changed="loadFileList"
         />
 
         <!-- 完整性检查：复用既有组件，避免在文件视图里再堆一套表格 -->
@@ -4278,6 +4482,19 @@ const getFileTypeName = (type: string) => {
   flex: 1;
   overflow-y: auto;
   padding: 8px 16px;
+
+  // 20261115-chenweihua：P3-01 详细信息视图启用虚拟滚动——容器改为 flex 列、自身不滚，
+  // 由 NDataTable(flex-height+virtual-scroll) 内部滚动，万级行不卡顿。其余视图仍走容器滚动。
+  &.details {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    :deep(.n-data-table) {
+      flex: 1;
+      min-height: 0;
+    }
+  }
 
   // 拖拽上传时容器整体淡蓝提示（P2）
   &.drag-over {
@@ -4782,6 +4999,11 @@ const getFileTypeName = (type: string) => {
 
 .log-content {
   min-height: 200px;
+}
+
+.log-pagination {
+  margin-top: 12px;
+  justify-content: flex-end;
 }
 
 .authority-content {

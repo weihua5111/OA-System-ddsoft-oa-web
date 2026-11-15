@@ -8,6 +8,8 @@
 // 本文件的请求走裸 fetch（为拿到原生上传进度回调，无法用 axios），
 // 必须手工携带 Authorization，引入统一令牌读取函数。
 import { getAuthorization } from '@/service/request/shared';
+// 20261115-chenweihua：P0-04 全文流式 SHA-256 独立模块（便于标准向量单测）
+import { Sha256 } from './sha256';
 
 // 20260909-陈伟华：定义错误类型枚举，用于区分不同的上传错误
 export enum UploadErrorType {
@@ -39,6 +41,9 @@ export interface UploadTask {
   lastUpdateTime?: number; // 最后更新时间
   lastUploadedSize?: number; // 最后上传的大小
   fileHash?: string; // 文件hash用于断点续传
+  // 20261115-chenweihua：P0-03 fe/file/slice 链路的上传会话ID（init 返回），
+  // 分片上传/续传/合并/取消都以它为键（Redis 上下文 + 统一分片目录）
+  uploadId?: string;
   // 20261026-陈伟华：任务级目标目录。上传器是全局单例，parentId 也挂在实例上，
   // 多任务并发（尤其拖到不同文件夹）时实例字段会被后加入的任务覆盖，导致前一个任务
   // 的分片/合并落进错误目录。目录随任务走，才能保证每个任务落到自己的目标文件夹。
@@ -155,83 +160,31 @@ export class ChunkedUploader {
   }
 
   /**
-   * 增强的文件hash计算：使用Web Worker避免阻塞UI
+   * 20261115-chenweihua：P0-04 全文流式 SHA-256。
+   * 分块读取文件喂入增量摘要：内存占用恒定（不整文件读入），对全部内容计算真实哈希，
+   * 彻底消除原「>100MB 三段采样」的碰撞/伪造风险。每读若干块让出一次事件循环，避免长任务卡顿。
    */
+  /* eslint-disable no-await-in-loop, no-plusplus -- 流式哈希必须顺序分块读取（不可并行），块计数为算法固有 */
   private async calculateFileHash(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      // 对于大文件，使用采样计算hash以提高性能
-      if (file.size > 100 * 1024 * 1024) {
-        this.calculateSampleHash(file).then(resolve).catch(reject);
-      } else {
-        this.calculateFullHash(file).then(resolve).catch(reject);
+    const hasher = new Sha256();
+    const READ_SIZE = 4 * 1024 * 1024; // 4MB 一块
+    let offset = 0;
+    let blocksSinceYield = 0;
+    while (offset < file.size) {
+      const end = Math.min(offset + READ_SIZE, file.size);
+      const buffer = await file.slice(offset, end).arrayBuffer();
+      hasher.update(new Uint8Array(buffer));
+      offset = end;
+      blocksSinceYield++;
+      // 每 8 块（约 32MB）让出一次主线程，保证 UI 响应
+      if (blocksSinceYield >= 8) {
+        blocksSinceYield = 0;
+        await new Promise(resolve => setTimeout(resolve, 0));
       }
-    });
-  }
-
-  /**
-   * 完整文件hash计算
-   */
-  private async calculateFullHash(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = async e => {
-        try {
-          const buffer = e.target?.result as ArrayBuffer;
-          const hash = await this.hashBuffer(buffer);
-          resolve(hash);
-        } catch (error) {
-          reject(error);
-        }
-      };
-      reader.onerror = reject;
-      reader.readAsArrayBuffer(file);
-    });
-  }
-
-  /**
-   * 采样hash计算：对大文件计算开头、中间、结尾三段数据，提高准确性降低碰撞风险
-   * 20260909-陈伟华：优化为三段采样，从原来的只读开头1MB改为读取开头+中间+结尾各1MB
-   */
-  private async calculateSampleHash(file: File): Promise<string> {
-    try {
-      const sampleSize = 1024 * 1024; // 每段采样1MB
-      const chunks: Blob[] = [];
-
-      // 读取文件开头部分
-      chunks.push(file.slice(0, sampleSize));
-
-      // 读取文件中间部分
-      const middleStart = Math.floor((file.size - sampleSize) / 2);
-      if (middleStart > 0) {
-        chunks.push(file.slice(middleStart, middleStart + sampleSize));
-      }
-
-      // 读取文件结尾部分
-      const endStart = Math.max(0, file.size - sampleSize);
-      if (endStart > sampleSize) {
-        chunks.push(file.slice(endStart, file.size));
-      }
-
-      // 合并所有采样段
-      const combinedBlob = new Blob(chunks);
-      const arrayBuffer = await combinedBlob.arrayBuffer();
-      return await this.hashBuffer(arrayBuffer);
-    } catch (error) {
-      // 采样失败，回退到完整hash计算
-      console.warn('采样hash计算失败，回退到完整hash计算', error);
-      return this.calculateFullHash(file);
     }
+    return hasher.digest();
   }
-
-  /**
-   * 使用Web Crypto API计算hash
-   */
-  private async hashBuffer(buffer: ArrayBuffer): Promise<string> {
-    const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    return hashHex;
-  }
+  /* eslint-enable no-await-in-loop, no-plusplus */
 
   /**
    * 创建分片
@@ -258,52 +211,101 @@ export class ChunkedUploader {
   }
 
   /**
-   * 增强的文件存在性检查
+   * 20261115-chenweihua：P0-03 秒传检查改走 fe/file/slice/quick-upload/check。
+   * 后端按全文 SHA-256 + 创建者查 fe_file_manager.file_md5，命中即返回已有 fileId。
+   * 原 admin/file_upload/check-exists 是恒返回 false 的占位，秒传从未生效。
    */
-  private async checkFileExists(fileHash: string, fileName: string): Promise<boolean> {
+  private async quickUploadCheck(
+    file: File,
+    fileHash: string,
+    parentId: string | number | null
+  ): Promise<{ quickUpload: boolean; fileId?: number }> {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), this.timeout);
-
-      const response = await fetch('/dev-api/admin/file_upload/check-exists', {
-        method: 'POST',
-        // 20261017-chenweihua：补 Authorization/clientid，原缺凭据必 401（见 authHeaders 注释）
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ fileHash, fileName }),
+      const params = new URLSearchParams({ fileName: file.name, fileSize: String(file.size), fileMd5: fileHash });
+      if (parentId !== null && parentId !== undefined && parentId !== '') {
+        params.set('parentId', String(parentId));
+      }
+      const response = await fetch(`/dev-api/fe/file/slice/quick-upload/check?${params.toString()}`, {
+        method: 'GET',
+        headers: authHeaders(),
         signal: controller.signal
       });
-
       clearTimeout(timeoutId);
-
       if (!response.ok) {
-        console.warn('文件存在性检查失败:', response.status);
-        return false;
+        console.warn('秒传检查失败:', response.status);
+        return { quickUpload: false };
       }
-
       const result = await response.json();
-      return result.data?.exists === true || result.exists === true;
+      const data = result.data || {};
+      return { quickUpload: data.quickUpload === true, fileId: data.fileId };
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        console.warn('文件存在性检查超时');
+        console.warn('秒传检查超时');
       } else {
-        console.error('检查文件存在性失败:', error);
+        console.error('秒传检查失败:', error);
       }
-      return false;
+      return { quickUpload: false };
     }
   }
 
   /**
-   * 增强的分片上传（带限流）
+   * 20261115-chenweihua：P0-03 初始化分片上传会话，取得 uploadId。
+   * fe/file/slice/init 在 Redis 建立上下文（含目标目录/分片大小/总数/归属），
+   * 后续 upload/uploaded/merge/cancel 都以 uploadId 为键。sliceSize 必须与前端分片一致。
    */
-  private async uploadChunk(
-    chunk: Chunk,
-    file: File,
-    taskId: string,
-    fileHash: string,
-    totalChunks: number,
-    // 20261026-陈伟华：目标目录由调用方按任务传入，不再读实例字段 this.parentId（并发会串目录）
-    parentId: string | number | null
-  ): Promise<void> {
+  private async initUpload(params: {
+    file: File;
+    fileHash: string;
+    parentId: string | number | null;
+    sliceSize: number;
+    chunkTotal: number;
+  }): Promise<{ uploadId: string; uploadedSlices: number[] }> {
+    const { file, fileHash, parentId, sliceSize, chunkTotal } = params;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+    try {
+      const suffix = file.name.includes('.') ? file.name.split('.').pop() || '' : '';
+      const body: Record<string, unknown> = {
+        fileName: file.name,
+        fileSize: file.size,
+        fileHash,
+        fileSuffix: suffix,
+        sliceSize,
+        chunkTotal
+      };
+      if (parentId !== null && parentId !== undefined && parentId !== '') {
+        body.parentId = parentId;
+      }
+      const response = await fetch('/dev-api/fe/file/slice/init', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(body),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      if (!response.ok) {
+        throw new Error(`初始化分片上传失败: ${response.status} ${response.statusText}`);
+      }
+      const result = await response.json();
+      const isSuccess = result.code === '0' || result.code === '200' || result.code === 0 || result.code === 200;
+      if (!isSuccess || !result.data?.uploadId) {
+        throw new Error(result.msg || result.message || '初始化分片上传失败');
+      }
+      return { uploadId: result.data.uploadId, uploadedSlices: result.data.uploadedSlices || [] };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  /**
+   * 20261115-chenweihua：P0-03 分片上传改走 fe/file/slice/upload（uploadId 为键）。
+   * 后端 FeSliceUploadService.uploadSlice 统一写盘 + Redis Set 进度 + DB 落库，
+   * 与 merge 读取同一分片目录，修复原 admin 路径目录不一致导致合并永远失败的死链。
+   */
+  private async uploadChunk(chunk: Chunk, file: File, ctx: { taskId: string; uploadId: string }): Promise<void> {
+    const { taskId, uploadId } = ctx;
     const controller = new AbortController();
     this.abortControllers.set(`${taskId}-${chunk.index}`, controller);
 
@@ -317,18 +319,12 @@ export class ChunkedUploader {
 
       const chunkData = file.slice(chunk.start, chunk.end);
       const formData = new FormData();
-      formData.append('chunk', chunkData);
-      formData.append('chunkIndex', String(chunk.index));
-      formData.append('chunkTotal', String(totalChunks));
-      formData.append('fileHash', fileHash);
-      formData.append('fileName', file.name);
-      formData.append('fileSize', String(file.size));
-      formData.append('fileType', file.type || 'application/octet-stream');
-      formData.append('parentId', String(parentId || ''));
+      formData.append('file', chunkData);
+      formData.append('uploadId', uploadId);
+      formData.append('sliceIndex', String(chunk.index));
 
-      const response = await fetch('/dev-api/admin/file_upload/chunk', {
+      const response = await fetch('/dev-api/fe/file/slice/upload', {
         method: 'POST',
-        // 20261017-chenweihua：补 Authorization/clientid，原无任何头必 401；
         // FormData 不设 Content-Type，由浏览器自动生成含 boundary 的 multipart 头
         headers: authHeaders(),
         body: formData,
@@ -410,23 +406,22 @@ export class ChunkedUploader {
   }
 
   /**
-   * 增强的分片合并
+   * 20261115-chenweihua：P0-03 合并改走 fe/file/slice/merge（uploadId 为键）。
+   * 后端以 @RequestParam 接收 uploadId/parentId，故用 query 参数而非 JSON body。
+   * 合并在事务外做文件 IO、短事务落库，返回 {fileId, filePath}。
    */
-  private async mergeChunks(
-    fileHash: string,
-    fileName: string,
-    totalChunks: number,
-    parentId: string | number | null
-  ): Promise<any> {
+  private async mergeChunks(uploadId: string, parentId: string | number | null): Promise<any> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.timeout * 2); // 合并超时时间加倍
 
     try {
-      const response = await fetch('/dev-api/admin/file_upload/merge', {
+      const params = new URLSearchParams({ uploadId });
+      if (parentId !== null && parentId !== undefined && parentId !== '') {
+        params.set('parentId', String(parentId));
+      }
+      const response = await fetch(`/dev-api/fe/file/slice/merge?${params.toString()}`, {
         method: 'POST',
-        // 20261017-chenweihua：补 Authorization/clientid，原缺凭据必 401（见 authHeaders 注释）
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ fileHash, fileName, totalChunks, parentId }),
+        headers: authHeaders(),
         signal: controller.signal
       });
 
@@ -486,13 +481,14 @@ export class ChunkedUploader {
     };
 
     try {
-      // 检查是否秒传
-      if (this.enableDeduplication) {
-        const fileHash = await this.calculateFileHash(file);
-        task.fileHash = fileHash;
+      // 20261115-chenweihua：P0-04 全文 SHA-256（流式），秒传与续传都以它为键
+      const fileHash = await this.calculateFileHash(file);
+      task.fileHash = fileHash;
 
-        const exists = await this.checkFileExists(fileHash, file.name);
-        if (exists) {
+      // 检查是否秒传（fe/file/slice/quick-upload/check）
+      if (this.enableDeduplication) {
+        const { quickUpload } = await this.quickUploadCheck(file, fileHash, task.parentId ?? null);
+        if (quickUpload) {
           task.isDuplicate = true;
           task.status = 'completed';
           task.progress = 100;
@@ -505,6 +501,28 @@ export class ChunkedUploader {
       // 创建分片
       task.chunks = this.createChunks(file);
       task.totalChunks = task.chunks.length;
+
+      // 20261115-chenweihua：P0-03 初始化上传会话取 uploadId；sliceSize 与前端分片一致，
+      // 后端据此建 Redis 上下文并校验目标目录归属（P0-11）
+      const chunkSize = this.calculateChunkSize(file.size);
+      const { uploadId, uploadedSlices } = await this.initUpload({
+        file,
+        fileHash,
+        parentId: task.parentId ?? null,
+        sliceSize: chunkSize,
+        chunkTotal: task.totalChunks
+      });
+      task.uploadId = uploadId;
+      // 会话内已传分片（续传）直接标记完成
+      uploadedSlices.forEach(idx => {
+        const chunk = task.chunks.find(c => c.index === idx);
+        if (chunk) {
+          chunk.status = 'completed';
+          task.uploadedChunks++;
+          task.uploadedSize += chunk.size;
+        }
+      });
+
       this.tasks.set(taskId, task);
 
       // 添加到队列
@@ -542,6 +560,7 @@ export class ChunkedUploader {
 
   /**
    * 增强的任务处理
+   * 20261115-chenweihua：P0-03 抽出 ensureUploadSession / recordChunkProgress，降低单方法复杂度
    */
   private async processTask(taskId: string) {
     const task = this.tasks.get(taskId);
@@ -553,14 +572,11 @@ export class ChunkedUploader {
       task.lastUpdateTime = Date.now();
       task.lastUploadedSize = task.uploadedSize;
 
-      // 计算文件hash（如果还没有）
-      if (!task.fileHash) {
-        task.fileHash = await this.calculateFileHash(task.file);
-      }
+      await this.ensureUploadSession(task);
 
       // 检查断点续传
       if (this.enableResume) {
-        await this.checkResume(task, task.fileHash);
+        await this.checkResume(task);
       }
 
       // 更新初始进度
@@ -575,42 +591,16 @@ export class ChunkedUploader {
         if (chunk.status === 'completed') continue;
 
         chunk.status = 'uploading';
-        await this.uploadChunkWithRetry(
-          chunk,
-          task.file,
-          taskId,
-          task.fileHash,
-          task.totalChunks,
-          task.parentId ?? this.parentId
-        );
+        await this.uploadChunkWithRetry(chunk, task.file, { taskId, uploadId: task.uploadId! });
 
         if (currentStatus(chunk) === 'completed') {
-          task.uploadedChunks++;
-          task.uploadedSize += chunk.size;
-          task.progress = Math.round((task.uploadedChunks / task.totalChunks) * 100);
-
-          // 计算上传速度
-          const now = Date.now();
-          const timeDiff = (now - task.lastUpdateTime) / 1000; // 秒
-          if (timeDiff > 0) {
-            const sizeDiff = task.uploadedSize - task.lastUploadedSize;
-            task.speed = Math.round(sizeDiff / timeDiff); // 字节/秒
-            task.lastUpdateTime = now;
-            task.lastUploadedSize = task.uploadedSize;
-          }
-
-          this.options.onProgress?.(task);
+          this.recordChunkProgress(task, chunk);
         }
       }
 
       // 所有分片上传完成，合并
       if (currentStatus(task) !== 'paused' && task.uploadedChunks === task.totalChunks) {
-        const mergeResult = await this.mergeChunks(
-          task.fileHash,
-          task.file.name,
-          task.totalChunks,
-          task.parentId ?? this.parentId
-        );
+        const mergeResult = await this.mergeChunks(task.uploadId!, task.parentId ?? this.parentId);
         task.status = 'completed';
         task.progress = 100;
         task.speed = 0;
@@ -626,6 +616,45 @@ export class ChunkedUploader {
       task.errorType = this.classifyError(error);
       this.options.onError?.(task, error as Error);
     }
+  }
+
+  /**
+   * 20261115-chenweihua：P0-03 保障上传会话——全文哈希 + init 取 uploadId（缺失时重建）。
+   */
+  private async ensureUploadSession(task: UploadTask): Promise<void> {
+    if (!task.fileHash) {
+      task.fileHash = await this.calculateFileHash(task.file);
+    }
+    if (!task.uploadId) {
+      const init = await this.initUpload({
+        file: task.file,
+        fileHash: task.fileHash,
+        parentId: task.parentId ?? null,
+        sliceSize: this.calculateChunkSize(task.file.size),
+        chunkTotal: task.totalChunks
+      });
+      task.uploadId = init.uploadId;
+    }
+  }
+
+  /**
+   * 20261115-chenweihua：P0-03 单分片完成后的进度/速度更新（从 processTask 抽出）。
+   */
+  private recordChunkProgress(task: UploadTask, chunk: Chunk): void {
+    task.uploadedChunks++;
+    task.uploadedSize += chunk.size;
+    task.progress = Math.round((task.uploadedChunks / task.totalChunks) * 100);
+
+    const now = Date.now();
+    const timeDiff = (now - task.lastUpdateTime!) / 1000; // 秒
+    if (timeDiff > 0) {
+      const sizeDiff = task.uploadedSize - (task.lastUploadedSize ?? 0);
+      task.speed = Math.round(sizeDiff / timeDiff); // 字节/秒
+      task.lastUpdateTime = now;
+      task.lastUploadedSize = task.uploadedSize;
+    }
+
+    this.options.onProgress?.(task);
   }
 
   /**
@@ -671,15 +700,13 @@ export class ChunkedUploader {
   private async uploadChunkWithRetry(
     chunk: Chunk,
     file: File,
-    taskId: string,
-    fileHash: string,
-    totalChunks: number,
-    parentId: string | number | null
+    ctx: { taskId: string; uploadId: string }
   ): Promise<void> {
+    const { taskId } = ctx;
     for (let retry = 0; retry <= this.maxRetries; retry++) {
       const startTime = Date.now();
       try {
-        await this.uploadChunk(chunk, file, taskId, fileHash, totalChunks, parentId);
+        await this.uploadChunk(chunk, file, ctx);
         const duration = Date.now() - startTime;
 
         // 记录上传性能
@@ -706,18 +733,19 @@ export class ChunkedUploader {
   }
 
   /**
-   * 增强的断点续传检查
+   * 20261115-chenweihua：P0-03 断点续传检查改走 fe/file/slice/uploaded（uploadId 为键）。
+   * 后端 Redis Set 原子读已传分片索引（丢失时回退 DB），重启/多实例进度不丢。
+   * 原 admin/file_upload/check-resume 只查内存 ConcurrentHashMap，重启即丢。
    */
-  private async checkResume(task: UploadTask, fileHash: string): Promise<void> {
+  private async checkResume(task: UploadTask): Promise<void> {
+    if (!task.uploadId) return;
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
-      const response = await fetch('/dev-api/admin/file_upload/check-resume', {
-        method: 'POST',
-        // 20261017-chenweihua：补 Authorization/clientid，原缺凭据必 401（见 authHeaders 注释）
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ fileHash, fileName: task.file.name }),
+      const response = await fetch(`/dev-api/fe/file/slice/uploaded?uploadId=${encodeURIComponent(task.uploadId)}`, {
+        method: 'GET',
+        headers: authHeaders(),
         signal: controller.signal
       });
 
@@ -729,18 +757,16 @@ export class ChunkedUploader {
       }
 
       const result = await response.json();
-      if (result.data?.uploadedChunks) {
-        // 标记已上传的分片
-        result.data.uploadedChunks.forEach((chunkIndex: number) => {
-          const chunk = task.chunks.find(c => c.index === chunkIndex);
-          if (chunk) {
-            chunk.status = 'completed';
-            task.uploadedChunks++;
-            task.uploadedSize += chunk.size;
-          }
-        });
-        task.progress = Math.round((task.uploadedChunks / task.totalChunks) * 100);
-      }
+      const uploadedChunks: number[] = Array.isArray(result.data) ? result.data : [];
+      uploadedChunks.forEach((chunkIndex: number) => {
+        const chunk = task.chunks.find(c => c.index === chunkIndex);
+        if (chunk && chunk.status !== 'completed') {
+          chunk.status = 'completed';
+          task.uploadedChunks++;
+          task.uploadedSize += chunk.size;
+        }
+      });
+      task.progress = Math.round((task.uploadedChunks / task.totalChunks) * 100);
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         console.warn('断点续传检查超时');
@@ -785,6 +811,8 @@ export class ChunkedUploader {
 
   /**
    * 增强的取消上传
+   * 20261115-chenweihua：P0-03 通知后端 fe/file/slice/cancel 清理分片目录 + Redis + DB，
+   * 避免已取消任务的分片残留占盘（fire-and-forget，不阻塞本地取消）
    */
   cancelTask(taskId: string): boolean {
     const task = this.tasks.get(taskId);
@@ -797,6 +825,13 @@ export class ChunkedUploader {
         if (controller) {
           controller.abort();
         }
+      }
+      if (task.uploadId) {
+        const params = new URLSearchParams({ uploadId: task.uploadId });
+        fetch(`/dev-api/fe/file/slice/cancel?${params.toString()}`, {
+          method: 'POST',
+          headers: authHeaders()
+        }).catch(err => console.warn('通知后端取消上传失败:', err));
       }
       this.tasks.delete(taskId);
       return true;

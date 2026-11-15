@@ -90,6 +90,9 @@ export interface FileAuthItem {
   delAuth?: AuthFlag;
   createAuth?: AuthFlag;
   ownerAuth?: AuthFlag;
+  // 20261115-chenweihua：P1-12 后端 /auth 返回 inheritFlag/loggerAuth，补齐契约（继承 UI 判定打断用）
+  loggerAuth?: AuthFlag;
+  inheritFlag?: AuthFlag;
 }
 
 /** 授权入参：授权接口的请求体 */

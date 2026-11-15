@@ -5,6 +5,7 @@
  */
 import { type Ref, computed, ref } from 'vue';
 import { useMessage } from 'naive-ui';
+import { createFolder } from '@/service/api/filemanager';
 import { UploadErrorType, type UploadTask, chunkedUploader } from '@/utils/chunkedUpload';
 import { $t } from '@/locales';
 
@@ -83,13 +84,74 @@ export function useUpload(options: UseUploadOptions) {
       return;
     }
 
-    await enqueueFiles(Array.from(files));
+    const fileArr = Array.from(files);
+    // 20261115-chenweihua：P1-13 文件夹上传（webkitdirectory）带 webkitRelativePath，
+    // 需按相对路径重建目录结构，否则所有文件被拍平到当前目录。
+    const hasFolderPath = fileArr.some(f => (f as any).webkitRelativePath);
+    if (hasFolderPath) {
+      await uploadFolderStructure(fileArr);
+    } else {
+      await enqueueFiles(fileArr);
+    }
 
     // 清空 input，允许再次选择同名文件
     setTimeout(() => {
       target.value = '';
     }, 100);
   }
+
+  /* eslint-disable no-await-in-loop, no-continue -- 目录须逐级顺序创建（子级依赖父级返回的 ID），无法并行 */
+  /**
+   * 20261115-chenweihua：P1-13 文件夹上传保留目录结构。
+   * 按 webkitRelativePath 逐级创建文件夹（同路径复用已建 ID），再把各文件入队到其所属目录。
+   * 目录创建失败时该目录下的文件回退到基础目录，避免整批中断。
+   */
+  async function uploadFolderStructure(fileArr: File[]) {
+    const baseParentId = currentParentId.value;
+    const folderIdByPath = new Map<string, number | null>();
+    // 确保某相对目录路径存在，返回其文件夹 ID（逐级创建并缓存）
+    async function ensureFolder(dirPath: string): Promise<number | null> {
+      if (!dirPath) return baseParentId;
+      if (folderIdByPath.has(dirPath)) return folderIdByPath.get(dirPath)!;
+      const parts = dirPath.split('/').filter(Boolean);
+      let parentId: number | null = baseParentId;
+      let acc = '';
+      for (const part of parts) {
+        acc = acc ? `${acc}/${part}` : part;
+        if (folderIdByPath.has(acc)) {
+          parentId = folderIdByPath.get(acc)!;
+          continue;
+        }
+        try {
+          const res = await createFolder(part, parentId ?? undefined);
+          const newId = (res.data as any)?.id ?? res.data;
+          parentId = typeof newId === 'number' ? newId : Number(newId);
+          folderIdByPath.set(acc, parentId);
+        } catch (error) {
+          console.error('创建文件夹失败', acc, error);
+          folderIdByPath.set(acc, parentId);
+          return parentId;
+        }
+      }
+      folderIdByPath.set(dirPath, parentId);
+      return parentId;
+    }
+
+    // 按目录分组
+    const groups = new Map<string, File[]>();
+    for (const file of fileArr) {
+      const rel = (file as any).webkitRelativePath as string;
+      const dir = rel && rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '';
+      if (!groups.has(dir)) groups.set(dir, []);
+      groups.get(dir)!.push(file);
+    }
+    // 逐目录建结构并入队（addTask 按任务快照 parentId，并发安全）
+    for (const [dir, files] of groups) {
+      const folderId = await ensureFolder(dir);
+      await enqueueFiles(files, folderId);
+    }
+  }
+  /* eslint-enable no-await-in-loop, no-continue */
 
   /**
    * 统一入队入口：系统选择器、拖拽上传都汇聚到这里

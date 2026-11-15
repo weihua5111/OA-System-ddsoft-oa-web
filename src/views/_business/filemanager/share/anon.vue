@@ -394,7 +394,7 @@ onMounted(() => loadInfo());
 }
 
 .na {
-  color: #c0c4cc;
+  color: var(--text-4);
 }
 
 .empty {

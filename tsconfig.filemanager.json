@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/views/_business/filemanager/**/*.ts",
+    "src/views/_business/filemanager/**/*.vue",
+    "src/service/api/filemanager/**/*.ts",
+    "src/types/api/filemanager.ts"
+  ],
+  "exclude": ["node_modules", "dist", "tests"]
+}
