@@ -95,8 +95,9 @@ const total = computed(() => props.compose.items.reduce((sum, it) => sum + it.va
   flex-direction: column;
   justify-content: center;
   gap: 4px;
-  min-width: 104px;
-  padding: 8px 10px;
+  /* 20261116-chenweihua：节点按内容收窄，只保留最小可读宽度，给右侧构成项让出空间 */
+  min-width: 84px;
+  padding: 8px;
   border: 1px solid rgb(var(--primary-color) / 0.35);
   border-radius: 6px;
 }
