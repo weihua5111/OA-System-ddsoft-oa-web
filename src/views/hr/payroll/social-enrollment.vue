@@ -102,8 +102,10 @@ const adjustSections = computed<HrSection[]>(() => [
 ]);
 // 钳位展示（TC-PAY-03）：写入与展示同用 socialBaseClamp，个人月缴预估走 socialPersonal（只读不改规则层）。
 const enrollPreview = computed(() => {
+  // 守卫先行：m 为空时 scheme 必为 undefined，与原三元短路等价（TS18047 收窄不跨变量传播）。
   const m = enrolling.value;
-  const scheme = m ? schemeMap.value.get(m.schemeId) : undefined;
+  if (!m) return '';
+  const scheme = schemeMap.value.get(m.schemeId);
   if (!scheme) return '';
   const clamped = socialBaseClamp(Number(m.base), scheme);
   const p = socialPersonal(clamped, scheme);
@@ -114,8 +116,10 @@ function adjustTargetsOf(schemeId: string, clamped: number): HrSocialEnrollment[
   return hdb.socialEnrollments.filter(e => e.schemeId === schemeId && e.endMonth === '' && e.base !== clamped);
 }
 const adjustPreview = computed(() => {
+  // 守卫先行：m 为空时 scheme 必为 undefined，与原三元短路等价（TS18047 收窄不跨变量传播）。
   const m = adjusting.value;
-  const scheme = m ? schemeMap.value.get(m.schemeId) : undefined;
+  if (!m) return '';
+  const scheme = schemeMap.value.get(m.schemeId);
   if (!scheme || !Number.isFinite(Number(m.newBase)) || m.newBase === null) return '';
   const clamped = socialBaseClamp(Number(m.newBase), scheme);
   const count = adjustTargetsOf(scheme.id, clamped).length;
@@ -296,7 +300,9 @@ async function saveAdjust() {
   }
 }
 const stopTarget = computed(() => {
-  const en = stopping.value ? hdb.socialEnrollments.find(e => e.id === stopping.value.id) : undefined;
+  // 先取局部快照：ref 的判空收窄不穿透 find 回调闭包（TS18047），快照后语义不变。
+  const model = stopping.value;
+  const en = model ? hdb.socialEnrollments.find(e => e.id === model.id) : undefined;
   return en ? `${empMap.value.get(en.userId)?.name ?? en.userId} · ${schemeNameOf(en.schemeId)}` : '';
 });
 async function saveStop() {

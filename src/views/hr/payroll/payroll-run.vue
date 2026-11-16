@@ -171,7 +171,9 @@ async function doArchive(row: { id: string }) {
   pushToast(r.ok ? 'success' : 'error', r.msg);
 }
 const payTarget = computed(() => {
-  const run = paying.value ? hdb.payrollRuns.find(r => r.id === paying.value.id) : undefined;
+  // 先取局部快照：ref 的判空收窄不穿透 find 回调闭包（TS18047），快照后语义不变。
+  const model = paying.value;
+  const run = model ? hdb.payrollRuns.find(r => r.id === model.id) : undefined;
   return run ? `${run.month} 核算单` : '';
 });
 // 附件演示口径：只存文件名与 demo:// 占位协议（hr-form 先例）；id 派生保证 NUpload 删除定位正确。
