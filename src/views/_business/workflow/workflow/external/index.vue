@@ -676,6 +676,9 @@ onMounted(() => {
   font-weight: 600;
   line-height: 1.1;
   color: rgb(var(--primary-color, 22 93 255));
+  /* 20261116-chenweihua：数字在统计块内水平居中。父级 .hero-stat 为纵向 flex，
+     子项默认横向拉伸占满宽度，故 text-align 即可生效，仅作用于数值不动下方标签 */
+  text-align: center;
 }
 
 .stat-label {
