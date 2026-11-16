@@ -360,6 +360,9 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   contract_detail_index: () => import('@/views/_business/contract/contract/detail/index.vue'),
   contract_form_AddContract: () => import('@/views/_business/contract/contract/form/AddContract.vue'),
   contract_plan_index: () => import('@/views/_business/contract/contract/plan/index.vue'),
+  // 20261116-chenweihua：/oa/contract/homes 独立访问外壳（自带左侧合同菜单 + 子路由内容区），
+  // 路由见 routes/index.ts 的 oa-contract-homes
+  'oa-contract-homes': () => import('@/views/_business/contract/contract/homes-shell.vue'),
 
   // === Other missing views ===
   // 20261116-重复文库模块(_business/library)下线，文库统一走 /help-docs（filemanager 后端）

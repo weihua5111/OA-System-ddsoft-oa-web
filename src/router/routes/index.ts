@@ -3151,6 +3151,48 @@ const customRoutes: ManualRoute[] = [
     ]
   },
   // ============================================================
+  // 合同工作台独立访问路由（20261116-chenweihua）
+  // 与 /oa/contract/home 渲染同一张工作台，区别是自带左侧合同菜单，且菜单切换的页面
+  // 直接在右侧内容区渲染（不跳出到带系统框架的 /oa/contract/*）。
+  // 做法与 /okr/dashboards、/exam 外壳同款：父路由 component 直接是自带侧栏的外壳
+  // （view.oa-contract-homes），子路由复用既有合同视图 key，由外壳内的 RouterView 承载。
+  // 约束：
+  // 1) 父路由 name 不含下划线（顶层），子路由 name 必须含下划线（transform 的
+  //    isFirstLevelRoute 判据是 `!name.includes('_')`）；
+  // 2) 带 children 的顶层路由 component 只能写 'view.xxx'（不能写 layout.xxx$view.xxx，
+  //    那条只适用于无子路由的单级路由，否则整串被当 layout 名找不到 → 静默 404）；
+  // 3) constant + hideInMenu：仅按地址直达，不进菜单、不参与菜单权限过滤，
+  //    页面内接口仍按登录态与后端权限鉴权；
+  // 4) 详情（detail/:id）、合同计划（plan/:id）依赖必填参数，不放进外壳子路由。
+  // ============================================================
+  {
+    name: 'oa-contract-homes',
+    path: '/oa/contract/homes',
+    component: 'view.oa-contract-homes',
+    redirect: '/oa/contract/homes/home',
+    meta: { title: '合同工作台', i18nKey: 'route.oa_contract', constant: true, hideInMenu: true, keepAlive: false },
+    children: [
+      {
+        name: 'oa-contract-homes_home',
+        path: 'home',
+        component: 'view.contract_index',
+        meta: { title: '合同工作台', i18nKey: 'route.oa_contract_home', hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'oa-contract-homes_list',
+        path: 'list',
+        component: 'view.contract_list_index',
+        meta: { title: '合同列表', i18nKey: 'route.oa_contract_list', hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'oa-contract-homes_add',
+        path: 'add',
+        component: 'view.contract_form_AddContract',
+        meta: { title: '新建合同', i18nKey: 'route.oa_contract_add', hideInMenu: true, keepAlive: true }
+      }
+    ]
+  },
+  // ============================================================
   // 20261115-chenweihua：指标在线动态监测（/indicator 九页 + 指标详情）
   //
   // 视图全部是扁平文件（views/indicator/home.vue 等），elegant-router 只扫
