@@ -278,7 +278,6 @@ watch([scope, columnFilter, priorityFilter, ownerFilter, keyword], () => {
   page.value = 1;
 });
 
-
 function setViewMode(value: string | number): void {
   viewMode.value = value === 'board' ? 'board' : 'list';
 }
@@ -391,7 +390,8 @@ async function onBoardMove(taskId: string, target: TaskStatus): Promise<void> {
   if (task.status === 'PAUSED' && target === 'DRAFT') return;
 
   const previous = task.status;
-  const columnTitle = COLUMNS.find(col => BOARD_COLUMNS.find(b => b.key === col.key)?.statuses[0] === target)?.title ?? '';
+  const columnTitle =
+    COLUMNS.find(col => BOARD_COLUMNS.find(b => b.key === col.key)?.statuses[0] === target)?.title ?? '';
   task.status = target;
   try {
     await updateTaskStatus(task.id, target);
@@ -1032,8 +1032,10 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   width: 110px;
 }
 
+/* 操作列要容纳「查看/编辑/复制/存模板/删除」五个 tiny 文字按钮（含间距约 164px）
+   加上单元格左右 padding 24px，150px 会让 NSpace 挤压换行，故放宽到 200px */
 .wb-table__ops {
-  width: 150px;
+  width: 200px;
 }
 
 .wb-table__owner,
