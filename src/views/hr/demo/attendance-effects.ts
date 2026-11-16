@@ -547,7 +547,11 @@ export async function refreshMonthly(month: string): Promise<{ ok: boolean; msg:
   if (!hrCan(HR_PERMS.ATT_EDIT)) return { ok: false, msg: '无考勤编辑权限' };
   if (!MONTH.test(month)) return { ok: false, msg: '月份须为 YYYY-MM 格式' };
   if (!demoMode.value) {
+    // T10 审查 M1：成功以回填数组身份判定（lock/unlock syncFailed 同口径）——reloadDataset
+    // 失败吞错保留原数组，身份未变即判失败可重试，不得无条件 ok:true 掩盖后端不可用。
+    const before = hdb.attendanceMonthly;
     await reloadDataset('attendanceMonthly');
+    if (hdb.attendanceMonthly === before) return { ok: false, msg: '同步失败，请重试' };
     return { ok: true, msg: '已刷新后台月报' };
   }
   let refreshed = 0;

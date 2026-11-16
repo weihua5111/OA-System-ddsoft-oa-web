@@ -13,7 +13,7 @@
 // 约束：R31 写入口独立复核 hrCan（ATT_REQUEST 创建/ATT_APPROVE 审批与生效）；R29 授权收回关编辑抽屉；
 // R32 状态门先于 backendWrite；R44 异步写 in-flight 守卫（打卡/排班页先例）。
 import { computed, h, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { NTag } from 'naive-ui';
 import type { HrAttRequest, HrAttRequestKind } from '@/types/api/hr/attendance';
 import HrPage from '../components/hr-page.vue';
@@ -166,7 +166,13 @@ async function onCreate() {
   writing = true;
   try {
     // 新建即存草稿（抽屉无独立保存按钮，提交送审即草稿→pending 入口）；后台态经 backendWrite 路由。
-    if (await backendWrite(hdb.attRequests, 'create', row)) return;
+    if (await backendWrite(hdb.attRequests, 'create', row)) {
+      // T10 审查 I1：后台态建档经 hrCreate+reloadDataset 回填，按 id 重解析真源再开抽屉（R39 先例），
+      // 预设预填落在回填行上；create 失败被吞错/后端改写 id 致重解析落空则不开抽屉（避免孤儿草稿）。
+      const created = hdb.attRequests.find(r => r.id === row.id);
+      if (created) openDetail(created);
+      return;
+    }
     hdb.attRequests.push(row);
     openDetail(row);
   } finally {
@@ -295,16 +301,22 @@ async function onEffect() {
 // T9 交接（T10 携带）：异常页「去补卡」query 预设消费——kind=punchFix 时新建抽屉预设补卡，
 // 并预填员工/日期（缺省 09:00 上班卡，申请人可改）；导航不构成写入，建档仍走 onCreate 的
 // R31/R44 门，无申请权仅预设 kind 不建档；非法员工/日期不预填（提交时模型校验兜底）。
+// T10 审查 I1：预设一次性消费——识别即 router.replace 清 query，F5/回退/离开再回不重复建档；
+// 无申请权/写入被拒同样视为已消费（重复导航不反复尝试）。后台态取 onCreate 回填后按 id 重解析
+// 的真源行（R39 先例，两态同能力）；重解析落空则不预填不开抽屉，草稿可在列表查看。
 const route = useRoute();
+const router = useRouter();
 async function consumeQueryPreset() {
-  if (String(route.query?.kind ?? '') !== 'punchFix') return;
+  const query = route.query ?? {};
+  if (String(query.kind ?? '') !== 'punchFix') return;
+  const userId = String(query.userId ?? '');
+  const date = String(query.date ?? '');
+  await router.replace({ query: {} });
   createKind.value = 'punchFix';
   if (!canRequest.value) return;
   await onCreate();
   const doc = current.value;
   if (!doc || doc.status !== 'draft' || doc.kind !== 'punchFix') return;
-  const userId = String(route.query?.userId ?? '');
-  const date = String(route.query?.date ?? '');
   if (userId && hdb.employees.some(e => e.id === userId)) doc.userId = userId;
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) doc.startTime = `${date} 09:00`;
 }

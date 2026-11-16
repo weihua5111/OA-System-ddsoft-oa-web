@@ -35,7 +35,7 @@ import {
   NUpload
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hrUpdate } from '@/service/api/hr';
+import { hrCreate, hrList, hrUpdate } from '@/service/api/hr';
 import Request from '@/views/hr/attendance/request.vue';
 import HrDocDrawer from '@/views/hr/components/hr-doc-drawer.vue';
 import HrForm from '@/views/hr/components/hr-form.vue';
@@ -52,8 +52,10 @@ vi.mock('@/service/api/hr', () => ({
   hrRemove: vi.fn()
 }));
 // T10 携带（T9 交接）：「去补卡」query 预设用例需可控 query，路由替身升级为 hoisted 可变对象。
+// T10 审查 I1：replace 替身同步清 routeMock.query，模拟真实路由「消费即清预设」后的 URL 语义。
 const routeMock = vi.hoisted(() => ({ query: {} as Record<string, string> }));
-vi.mock('vue-router', () => ({ useRoute: () => routeMock, useRouter: () => ({ push: vi.fn() }) }));
+const routerMock = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock('vue-router', () => ({ useRoute: () => routeMock, useRouter: () => routerMock }));
 // R32/R44 用例需后台态鉴权放行以隔离权限门；默认 false 与先例一致（演示态不走 hasAuth）。
 const authMock = vi.hoisted(() => ({ allow: false }));
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => authMock.allow }) }));
@@ -112,6 +114,12 @@ beforeEach(() => {
   authMock.allow = false;
   toasts.value = [];
   routeMock.query = {};
+  routerMock.replace.mockReset();
+  routerMock.replace.mockImplementation(async ({ query }: any) => {
+    routeMock.query = query ?? {};
+  });
+  vi.mocked(hrList).mockReset().mockResolvedValue([]);
+  vi.mocked(hrCreate).mockReset();
   vi.mocked(hrUpdate).mockReset();
   vi.mocked(hrUpdate).mockResolvedValue({} as any);
 });
@@ -455,5 +463,56 @@ describe('去补卡 query 预设（T9 交接/T10 携带）', () => {
     routeMock.query = {};
     const plain = await mountLoaded();
     expect((plain.vm as any).show).toBe(false);
+  });
+  it('I1：消费即清 query（router.replace）；刷新/重复导航不重复建档', async () => {
+    routeMock.query = { kind: 'punchFix', userId: 'U3', date: MON };
+    const wrapper = await mountLoaded();
+    expect((wrapper.vm as any).show).toBe(true);
+    expect(routerMock.replace).toHaveBeenCalledWith({ query: {} });
+    expect(routeMock.query).toEqual({});
+    const count = hdb.attRequests.length;
+    // F5/回退语义：URL 预设已被 replace 清除，重挂载（不重播种）不再建档不开抽屉
+    const again = mountPage();
+    await flushPromises();
+    await nextTick();
+    expect((again.vm as any).show).toBe(false);
+    expect(hdb.attRequests).toHaveLength(count);
+  });
+  it('I1：后台态预设建档回填后按 id 重解析开抽屉预填（R39）；create 失败不弹孤儿抽屉', async () => {
+    await reloadHrData();
+    setDemoMode(false);
+    authMock.allow = true;
+    const backendRows: Record<string, any[]> = {
+      employee: hdb.employees.map(e => ({ ...e })),
+      attRequest: hdb.attRequests.map(r => ({ ...r }))
+    };
+    vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
+    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
+      (backendRows[res] ??= []).push({ ...payload });
+      return {};
+    });
+    await reloadHrData(); // 后台装载先行，避免与预设消费并发整轮 reload 竞态
+    routeMock.query = { kind: 'punchFix', userId: 'U3', date: MON };
+    const wrapper = mountPage();
+    await flushPromises();
+    await nextTick();
+    const vm = wrapper.vm as any;
+    expect(vi.mocked(hrCreate).mock.calls.some(c => c[0] === 'attRequest')).toBe(true);
+    expect(vm.show).toBe(true);
+    expect(vm.current.kind).toBe('punchFix');
+    expect(vm.current.userId).toBe('U3');
+    expect(vm.current.startTime).toBe(`${MON} 09:00`);
+    // current 是回填真源行而非本地孤儿对象（R39 同口径）
+    expect(vm.current).toBe(hdb.attRequests.find((r: any) => r.id === vm.current.id));
+    expect(routeMock.query).toEqual({});
+    // create 失败被吞错：回填缺行 → 按 id 重解析落空不弹抽屉，无本地草稿
+    const count = hdb.attRequests.length;
+    vi.mocked(hrCreate).mockRejectedValueOnce(new Error('backend down'));
+    routeMock.query = { kind: 'punchFix', userId: 'U3', date: MON };
+    const other = mountPage();
+    await flushPromises();
+    await nextTick();
+    expect((other.vm as any).show).toBe(false);
+    expect(hdb.attRequests).toHaveLength(count);
   });
 });

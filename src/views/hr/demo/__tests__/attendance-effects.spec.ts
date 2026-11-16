@@ -713,6 +713,24 @@ describe('后台态月报（syncFailed 成功判定，leave-balance 先例）', 
     vi.mocked(hrList).mockResolvedValue([]);
     vi.mocked(hrUpdate).mockReset();
   });
+  it('后台态刷新以回填数组身份判定（M1）：hrList 失败不回填 → 可重试错误，重试成功', async () => {
+    setDemoMode(false);
+    authMock.allow = true;
+    const before = hdb.attendanceMonthly;
+    // reloadDataset 失败吞错保留原数组 → 身份未变 → 不得无条件 ok:true（与 lock/unlock 同口径）
+    vi.mocked(hrList).mockRejectedValueOnce(new Error('backend down'));
+    const fail = await refreshMonthly(JUNE);
+    expect(fail.ok).toBe(false);
+    expect(fail.msg).toContain('同步失败');
+    expect(hdb.attendanceMonthly).toBe(before);
+    // 重试成功：回填数组替换即判定成功
+    vi.mocked(hrList).mockImplementation(async (res: string) =>
+      res === 'attendanceMonthly' ? before.map(m => ({ ...m })) : []
+    );
+    expect((await refreshMonthly(JUNE)).ok).toBe(true);
+    expect(hdb.attendanceMonthly).not.toBe(before);
+    vi.mocked(hrList).mockReset().mockResolvedValue([]);
+  });
 });
 
 describe('离职结算联动（TC-ATT-12，P0 effectOffboarding 扩展）', () => {
