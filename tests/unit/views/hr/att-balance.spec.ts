@@ -37,7 +37,7 @@ import {
   NUpload
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hrCreate, hrList } from '@/service/api/hr';
+import { hrCreate, hrList, hrUpdate } from '@/service/api/hr';
 import LeaveType from '@/views/hr/attendance/leave-type.vue';
 import LeaveBalance from '@/views/hr/attendance/leave-balance.vue';
 import LeaveBalanceLogs from '@/views/hr/attendance/leave-balance-logs.vue';
@@ -105,6 +105,7 @@ beforeEach(() => {
   toasts.value = [];
   routerMock.push.mockClear();
   vi.mocked(hrCreate).mockReset();
+  vi.mocked(hrUpdate).mockReset();
   vi.mocked(hrList).mockReset();
   vi.mocked(hrList).mockResolvedValue([]);
 });
@@ -589,5 +590,96 @@ describe('假期余额账本（P1 Task 7）', () => {
     // 回填后本地表即后台表：不本地双写、不本地留痕（后台态留痕由后端事务负责）
     expect(hdb.leaveBalances.some(b => b.userId === 'U1' && b.year === SEED_YEAR + 1)).toBe(true);
     expect(hdb.changeLogs.slice(changeLogs).filter(l => l.entity === 'leaveBalance')).toHaveLength(0);
+  });
+  it('后台态结算失败链（I1）：流水 create 失败即中止不关闭余额，弹窗保留重试成功闭环', async () => {
+    const wrapper = await mountLoaded(LeaveBalance);
+    const bal = annualBalanceOf('U3');
+    const quotaBefore = bal.quota;
+    const usedBefore = bal.used;
+    const lastWorkDate = `${SEED_YEAR}-07-01`;
+    const expected = settleAnnual({ ...bal }, lastWorkDate);
+    // 切后台态但不重载源数组：后台表以当前种子行为底本（含 U3 年假余额），失败/成功回填均替换数组。
+    setDemoMode(false);
+    authMock.allow = true;
+    const backendRows: Record<string, any[]> = {
+      leaveBalance: hdb.leaveBalances.map(b => ({ ...b })),
+      leaveBalanceLog: hdb.leaveBalanceLogs.map(l => ({ ...l }))
+    };
+    // 首笔 settle 流水 create reject 一次（backendWrite catch 吞错仍返回 true 的存量契约）。
+    let failLogOnce = true;
+    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
+      if (res === 'leaveBalanceLog' && failLogOnce) {
+        failLogOnce = false;
+        throw new Error('backend down');
+      }
+      backendRows[res]?.push({ ...payload });
+      return {};
+    });
+    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+      const rows = backendRows[res] ?? [];
+      const idx = rows.findIndex(r => r.id === payload.id);
+      if (idx >= 0) rows[idx] = { ...payload };
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      (backendRows[resource] ?? []).map(r => ({ ...r }))
+    );
+    const vm = wrapper.vm as any;
+    vm.openSettle();
+    await nextTick();
+    emitForm(wrapper, { userId: 'U3', lastWorkDate });
+    await nextTick();
+    await clickBodyButton('保存');
+    // 流水失败 → 中止成对链：余额 update 未发出、余额未关闭、无 settle 流水，弹窗保留可重试
+    expect(hrUpdate).not.toHaveBeenCalled();
+    expect(hdb.leaveBalances.find(b => b.id === bal.id)!.quota).toBe(quotaBefore);
+    expect(hdb.leaveBalanceLogs.some(l => l.balanceId === bal.id && l.kind === 'settle')).toBe(false);
+    expect(vm.settling).toBeTruthy();
+    expect(toasts.value.some(t => t.type === 'error' && t.text === '同步失败，请重试')).toBe(true);
+    // 重试：流水成功 → 余额关闭 + settle 流水回填闭环，弹窗关闭
+    await clickBodyButton('保存');
+    const current = hdb.leaveBalances.find(b => b.id === bal.id)!;
+    expect(current.quota).toBe(usedBefore);
+    const log = hdb.leaveBalanceLogs.find(l => l.balanceId === bal.id && l.kind === 'settle');
+    expect(log).toBeTruthy();
+    expect(log!.amount).toBe(expected);
+    expect(vm.settling).toBeNull();
+  });
+  it('后台态发放失败链（I1）：余额 create 失败不发流水，弹窗保留重试成功闭环', async () => {
+    const wrapper = await mountLoaded(LeaveBalance);
+    setDemoMode(false);
+    authMock.allow = true;
+    const backendRows: Record<string, any[]> = { leaveBalance: [], leaveBalanceLog: [] };
+    let failBalanceOnce = true;
+    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
+      if (res === 'leaveBalance' && failBalanceOnce) {
+        failBalanceOnce = false;
+        throw new Error('backend down');
+      }
+      backendRows[res]?.push({ ...payload });
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      (backendRows[resource] ?? []).map(r => ({ ...r }))
+    );
+    const vm = wrapper.vm as any;
+    vm.openGrant();
+    await nextTick();
+    emitForm(wrapper, { userId: 'U1', leaveTypeId: 'LT1', year: SEED_YEAR + 1 });
+    await nextTick();
+    await clickBodyButton('保存');
+    // 余额失败 → 不继续发流水（否则后台流水永久缺口）、不本地双写，弹窗保留可重试
+    expect(hrCreate).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(hrCreate).mock.calls[0][0]).toBe('leaveBalance');
+    expect(hdb.leaveBalances.some(b => b.userId === 'U1' && b.year === SEED_YEAR + 1)).toBe(false);
+    expect(vm.granting).toBeTruthy();
+    expect(toasts.value.some(t => t.type === 'error' && t.text === '同步失败，请重试')).toBe(true);
+    // 重试：两笔均成功 → 余额+grant 流水回填闭环，弹窗关闭
+    await clickBodyButton('保存');
+    const bal = hdb.leaveBalances.find(b => b.userId === 'U1' && b.year === SEED_YEAR + 1);
+    expect(bal).toBeTruthy();
+    const log = hdb.leaveBalanceLogs.find(l => l.balanceId === bal!.id && l.kind === 'grant');
+    expect(log).toBeTruthy();
+    expect(vm.granting).toBeNull();
   });
 });

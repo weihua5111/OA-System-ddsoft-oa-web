@@ -169,6 +169,15 @@ function openSettle() {
   granting.value = null;
   settling.value = { userId: null, lastWorkDate: null };
 }
+// 成对写入逐笔成功判定（reminder.vue 先例）：backendWrite 返回 true 仅表示已路由不代表成功
+// （source.ts 存量契约——hrCreate/hrUpdate 失败被 catch 吞错仍返回 true），成功回填必整体替换
+// 数组（reloadDataset），故以回填数组身份判定：未变即失败，弹错由调用方中止后续写入、保留弹窗
+// 可重试，杜绝流水永久缺口/折算天数丢失；跨记录非事务，整体原子性待后端批量端点，前端不承诺。
+function syncFailed(handled: boolean, before: any[], current: any[]): boolean {
+  if (!handled || current !== before) return false;
+  pushToast('error', '同步失败，请重试');
+  return true;
+}
 async function saveGrant() {
   if (writing) {
     pushToast('error', '余额写入进行中');
@@ -230,9 +239,13 @@ async function saveGrant() {
   };
   writing = true;
   try {
-    // 余额+流水成对写入：演示态顺序落库；后台态由后端事务保证原子性（TC-ATT-06 口径见文件头）。
+    // 余额+流水成对写入：演示态顺序落库即原子；后台态逐笔判定成功，失败即中止（syncFailed 口径）。
+    const beforeBalances = hdb.leaveBalances;
     const handled = await backendWrite(hdb.leaveBalances, 'create', balance);
+    if (syncFailed(handled, beforeBalances, hdb.leaveBalances)) return;
+    const beforeLogs = hdb.leaveBalanceLogs;
     await backendWrite(hdb.leaveBalanceLogs, 'create', log);
+    if (syncFailed(handled, beforeLogs, hdb.leaveBalanceLogs)) return;
     if (!handled) {
       hdb.leaveBalances.push(balance);
       hdb.leaveBalanceLogs.push(log);
@@ -307,10 +320,15 @@ async function saveSettle() {
         sourceDoc: ''
       };
       const before = `额度${b.quota}天/已用${b.used}天`;
+      // 逐笔成功判定同 saveGrant（syncFailed）：流水失败不得关闭余额，否则折算天数（P2 折薪）永久丢失。
+      const beforeLogs = hdb.leaveBalanceLogs;
       // eslint-disable-next-line no-await-in-loop -- 多额度类型须逐笔串行：后台态逐笔同步后才写下一笔
       const handled = await backendWrite(hdb.leaveBalanceLogs, 'create', log);
+      if (syncFailed(handled, beforeLogs, hdb.leaveBalanceLogs)) return;
+      const beforeBalances = hdb.leaveBalances;
       // eslint-disable-next-line no-await-in-loop -- 同上：流水与余额关闭成对串行写入
       await backendWrite(hdb.leaveBalances, 'update', { ...b, quota: b.used });
+      if (syncFailed(handled, beforeBalances, hdb.leaveBalances)) return;
       if (!handled) {
         hdb.leaveBalanceLogs.push(log);
         // 账本闭环：结算后该年度年假关闭，quota 收敛为 used（frozen 已守卫为 0）→ 剩余归零；
