@@ -3,6 +3,7 @@
 // 引用完整性/确定性，期望值全部由 SEED_TODAY 推导，保证任何运行日可复现（与 seed-attendance.spec 同口径）。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as seed from '../seed';
+import * as att from '../seed-attendance';
 import * as pay from '../seed-payroll';
 import { hdb } from '../store';
 import { setDemoMode } from '../mode';
@@ -150,6 +151,8 @@ describe('hr payroll seed 规模', () => {
     pay.seedSalaryItems.filter(item => item.kind === 'deduction').forEach(item => expect(item.taxable).toBe(false));
   });
   it('定薪 = 在职 175 人 × 2 版本链（入职定薪 + 年度调薪），currentVersion 指向生效最新版', () => {
+    // 钉死 P0 在职口径规模，防上游种子漂移导致薪酬种子静默缩水
+    expect(active.length).toBe(175);
     expect(pay.seedSalaryProfiles.length).toBe(active.length);
     expect(pay.seedSalaryProfileVersions.length).toBe(active.length * 2);
     expect(new Set(pay.seedSalaryProfiles.map(p => p.userId))).toEqual(activeIds);
@@ -378,6 +381,11 @@ describe('hr payroll seed 引用完整性', () => {
       const ids = rows.map(r => r.id);
       expect(new Set(ids).size).toBe(ids.length);
     });
+  });
+  it('跨集合主键不撞车：payrollRuns 与 punchRecords 同入 hdb，id 不得相交（P2-T1 审查 I1）', () => {
+    const punchIds = new Set(att.seedPunchRecords.map(r => r.id));
+    const overlap = pay.seedPayrollRuns.filter(r => punchIds.has(r.id));
+    expect(overlap).toEqual([]);
   });
 });
 

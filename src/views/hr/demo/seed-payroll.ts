@@ -250,7 +250,8 @@ export const seedPayrollRuns: HrPayrollRun[] = [2, 1, 0].map((offset, k) => {
   const month = monthOf(offset);
   const paid = offset > 0;
   return {
-    id: `PR${k + 1}`,
+    // PYR 前缀：PR 与 seed-attendance 打卡记录主键逐字相撞（同 hdb），P2-T1 审查 I1 改前缀
+    id: `PYR${k + 1}`,
     month,
     scopeDeptIds: seedDepts.map(d => d.id),
     status: paid ? 'paid' : 'draft',
