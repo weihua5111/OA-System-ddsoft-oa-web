@@ -4,6 +4,9 @@
 import { hrCreate, hrList, hrRemove, hrUpdate } from '@/service/api/hr';
 import { hdb, pushToast } from './store';
 import * as seed from './seed';
+// 20261116-chenweihua：P1 考勤种子仅追加映射条目；reloadHrData 演示分支按 Object.keys(seedMap)
+// 遍历播种，新集合自动被覆盖，既有守卫/序列号逻辑不动。
+import * as seedAtt from './seed-attendance';
 import { backendReady, demoMode } from './mode';
 
 const clone = (v: any) => JSON.parse(JSON.stringify(v));
@@ -32,7 +35,17 @@ function getDatasets(): Dataset[] {
       [hdb, 'educations', 'education'],
       [hdb, 'workExps', 'workExp'],
       [hdb, 'families', 'family'],
-      [hdb, 'salaryHistory', 'salaryHistory']
+      [hdb, 'salaryHistory', 'salaryHistory'],
+      [hdb, 'shifts', 'shift'],
+      [hdb, 'attendanceGroups', 'attendanceGroup'],
+      [hdb, 'schedules', 'schedule'],
+      [hdb, 'punchRecords', 'punchRecord'],
+      [hdb, 'leaveTypes', 'leaveType'],
+      [hdb, 'leaveBalances', 'leaveBalance'],
+      [hdb, 'leaveBalanceLogs', 'leaveBalanceLog'],
+      [hdb, 'attRequests', 'attRequest'],
+      [hdb, 'attendanceDaily', 'attendanceDaily'],
+      [hdb, 'attendanceMonthly', 'attendanceMonthly']
     ];
   }
   return datasetsCache;
@@ -105,7 +118,17 @@ const seedMap: Record<string, any> = {
   educations: seed.seedEducations,
   workExps: seed.seedWorkExps,
   families: seed.seedFamilies,
-  salaryHistory: seed.seedSalaryHistory
+  salaryHistory: seed.seedSalaryHistory,
+  shifts: seedAtt.seedShifts,
+  attendanceGroups: seedAtt.seedAttendanceGroups,
+  schedules: seedAtt.seedSchedules,
+  punchRecords: seedAtt.seedPunchRecords,
+  leaveTypes: seedAtt.seedLeaveTypes,
+  leaveBalances: seedAtt.seedLeaveBalances,
+  leaveBalanceLogs: seedAtt.seedLeaveBalanceLogs,
+  attRequests: seedAtt.seedAttRequests,
+  attendanceDaily: seedAtt.seedAttendanceDaily,
+  attendanceMonthly: seedAtt.seedAttendanceMonthly
 };
 
 let loadedMode: boolean | null = null;

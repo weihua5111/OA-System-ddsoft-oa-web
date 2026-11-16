@@ -24,7 +24,21 @@ import type {
   HrTransfer,
   HrWorkExp
 } from '@/types/api/hr/core';
+// 20261116-chenweihua：P1 考勤集合仅追加进同一 hdb（单一 reactive 数据源约束不变），P0 键与逻辑不动。
+import type {
+  HrAttRequest,
+  HrAttendanceDaily,
+  HrAttendanceGroup,
+  HrAttendanceMonthly,
+  HrLeaveBalance,
+  HrLeaveBalanceLog,
+  HrLeaveType,
+  HrPunchRecord,
+  HrSchedule,
+  HrShift
+} from '@/types/api/hr/attendance';
 import * as seed from './seed';
+import * as seedAtt from './seed-attendance';
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
@@ -71,7 +85,17 @@ export const hdb = reactive({
   educations: clone(seed.seedEducations) as HrEducation[],
   workExps: clone(seed.seedWorkExps) as HrWorkExp[],
   families: clone(seed.seedFamilies) as HrFamily[],
-  salaryHistory: clone(seed.seedSalaryHistory) as HrSalaryHistory[]
+  salaryHistory: clone(seed.seedSalaryHistory) as HrSalaryHistory[],
+  shifts: clone(seedAtt.seedShifts) as HrShift[],
+  attendanceGroups: clone(seedAtt.seedAttendanceGroups) as HrAttendanceGroup[],
+  schedules: clone(seedAtt.seedSchedules) as HrSchedule[],
+  punchRecords: clone(seedAtt.seedPunchRecords) as HrPunchRecord[],
+  leaveTypes: clone(seedAtt.seedLeaveTypes) as HrLeaveType[],
+  leaveBalances: clone(seedAtt.seedLeaveBalances) as HrLeaveBalance[],
+  leaveBalanceLogs: clone(seedAtt.seedLeaveBalanceLogs) as HrLeaveBalanceLog[],
+  attRequests: clone(seedAtt.seedAttRequests) as HrAttRequest[],
+  attendanceDaily: clone(seedAtt.seedAttendanceDaily) as HrAttendanceDaily[],
+  attendanceMonthly: clone(seedAtt.seedAttendanceMonthly) as HrAttendanceMonthly[]
 });
 
 export interface ChangeArgs {
