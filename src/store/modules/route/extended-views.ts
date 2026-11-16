@@ -834,5 +834,24 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   hr_pay_tax_deduction: () => import('@/views/hr/payroll/tax-deduction.vue'),
   hr_pay_payroll_run: () => import('@/views/hr/payroll/payroll-run.vue'),
   hr_pay_payslip: () => import('@/views/hr/payroll/payslip.vue'),
-  hr_pay_bank_export: () => import('@/views/hr/payroll/bank-export.vue')
+  hr_pay_bank_export: () => import('@/views/hr/payroll/bank-export.vue'),
+
+  // 20261116-chenweihua：人事 P3 招聘视图登记（Task 3，与 routes/index.ts 的 hr_rec_* 对应）
+  hr_rec_demand: () => import('@/views/hr/recruit/demand.vue'),
+  hr_rec_posting: () => import('@/views/hr/recruit/posting.vue'),
+  hr_rec_candidate: () => import('@/views/hr/recruit/candidate.vue'),
+  hr_rec_interview: () => import('@/views/hr/recruit/interview.vue'),
+  hr_rec_offer: () => import('@/views/hr/recruit/offer.vue'),
+
+  // 20261116-chenweihua：人事 P3 绩效视图登记（Task 3，与 routes/index.ts 的 hr_perf_* 对应）
+  hr_perf_indicator: () => import('@/views/hr/performance/indicator.vue'),
+  hr_perf_plan: () => import('@/views/hr/performance/plan.vue'),
+  hr_perf_task: () => import('@/views/hr/performance/task.vue'),
+  hr_perf_calibration: () => import('@/views/hr/performance/calibration.vue'),
+
+  // 20261116-chenweihua：人事 P3 培训视图登记（Task 3，与 routes/index.ts 的 hr_trn_* 对应）
+  hr_trn_course: () => import('@/views/hr/training/course.vue'),
+  hr_trn_plan: () => import('@/views/hr/training/plan.vue'),
+  hr_trn_enrollment: () => import('@/views/hr/training/enrollment.vue'),
+  hr_trn_record: () => import('@/views/hr/training/record.vue')
 };

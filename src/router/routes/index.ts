@@ -3542,6 +3542,87 @@ const customRoutes: ManualRoute[] = [
         path: 'payroll/bank-export',
         component: 'view.hr_pay_bank_export',
         meta: { title: '银行代发', constant: true }
+      },
+      // 20261116-chenweihua：P3 招聘 5 页（Task 3 占位接入，layout.base 继承父路由）。
+      {
+        name: 'hr_rec_demand',
+        path: 'recruit/demand',
+        component: 'view.hr_rec_demand',
+        meta: { title: '招聘需求', constant: true }
+      },
+      {
+        name: 'hr_rec_posting',
+        path: 'recruit/posting',
+        component: 'view.hr_rec_posting',
+        meta: { title: '职位发布', constant: true }
+      },
+      {
+        name: 'hr_rec_candidate',
+        path: 'recruit/candidate',
+        component: 'view.hr_rec_candidate',
+        meta: { title: '候选人管理', constant: true }
+      },
+      {
+        name: 'hr_rec_interview',
+        path: 'recruit/interview',
+        component: 'view.hr_rec_interview',
+        meta: { title: '面试管理', constant: true }
+      },
+      {
+        name: 'hr_rec_offer',
+        path: 'recruit/offer',
+        component: 'view.hr_rec_offer',
+        meta: { title: 'Offer管理', constant: true }
+      },
+      // 20261116-chenweihua：P3 绩效 4 页（Task 3 占位接入，layout.base 继承父路由）。
+      {
+        name: 'hr_perf_indicator',
+        path: 'performance/indicator',
+        component: 'view.hr_perf_indicator',
+        meta: { title: '绩效指标', constant: true }
+      },
+      {
+        name: 'hr_perf_plan',
+        path: 'performance/plan',
+        component: 'view.hr_perf_plan',
+        meta: { title: '绩效方案', constant: true }
+      },
+      {
+        name: 'hr_perf_task',
+        path: 'performance/task',
+        component: 'view.hr_perf_task',
+        meta: { title: '绩效任务', constant: true }
+      },
+      {
+        name: 'hr_perf_calibration',
+        path: 'performance/calibration',
+        component: 'view.hr_perf_calibration',
+        meta: { title: '绩效校准', constant: true }
+      },
+      // 20261116-chenweihua：P3 培训 4 页（Task 3 占位接入，layout.base 继承父路由）。
+      {
+        name: 'hr_trn_course',
+        path: 'training/course',
+        component: 'view.hr_trn_course',
+        meta: { title: '课程管理', constant: true }
+      },
+      {
+        name: 'hr_trn_plan',
+        path: 'training/plan',
+        component: 'view.hr_trn_plan',
+        meta: { title: '培训计划', constant: true }
+      },
+      {
+        name: 'hr_trn_enrollment',
+        path: 'training/enrollment',
+        component: 'view.hr_trn_enrollment',
+        meta: { title: '培训报名', constant: true }
+      },
+      {
+        name: 'hr_trn_record',
+        path: 'training/record',
+        component: 'view.hr_trn_record',
+        meta: { title: '培训记录', constant: true }
       }
     ]
   },

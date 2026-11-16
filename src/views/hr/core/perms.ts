@@ -36,7 +36,21 @@ export const HR_PERMS = {
   PAY_EDIT: 'hr:pay:edit',
   PAY_RUN: 'hr:pay:run',
   PAY_PAYSLIP: 'hr:pay:payslip',
-  PAY_EXPORT: 'hr:pay:export'
+  PAY_EXPORT: 'hr:pay:export',
+  // 20261116-chenweihua：P3 招聘权限码（Task 3 追加，码值 hr:rec:*）。
+  // 招聘域涉候选人隐私与 Offer 薪资：employee 不进任何 REC 码；deptManager 仅 VIEW（需求/面试只读本部门）。
+  REC_VIEW: 'hr:rec:view',
+  REC_EDIT: 'hr:rec:edit',
+  REC_APPROVE: 'hr:rec:approve',
+  // 20261116-chenweihua：P3 绩效权限码（Task 3 追加，码值 hr:perf:*）。
+  // deptManager 的 EDIT 限本部门 managerScore（页面侧再强制部门过滤）；校准 CALIBRATE 仅 hrAdmin。
+  PERF_VIEW: 'hr:perf:view',
+  PERF_EDIT: 'hr:perf:edit',
+  PERF_CALIBRATE: 'hr:perf:calibrate',
+  // 20261116-chenweihua：P3 培训权限码（Task 3 追加，码值 hr:trn:*）。
+  // employee 仅 VIEW（报名是页面动作，不放开 EDIT）；课程/计划维护仅 hrAdmin。
+  TRN_VIEW: 'hr:trn:view',
+  TRN_EDIT: 'hr:trn:edit'
 } as const;
 
 const EMPLOYEE_CODES = new Set<string>([
@@ -45,7 +59,10 @@ const EMPLOYEE_CODES = new Set<string>([
   HR_PERMS.ATT_VIEW,
   HR_PERMS.ATT_REQUEST,
   // 20261116-chenweihua：员工自助——本人工资条（P2 Task 3）。
-  HR_PERMS.PAY_PAYSLIP
+  HR_PERMS.PAY_PAYSLIP,
+  // 20261116-chenweihua：员工自助——本人绩效查看 + 培训查看/报名（P3 Task 3，页面侧再强制 userId 本人）。
+  HR_PERMS.PERF_VIEW,
+  HR_PERMS.TRN_VIEW
 ]);
 const MANAGER_CODES = new Set<string>([
   HR_PERMS.ROSTER_LIST,
@@ -61,7 +78,12 @@ const MANAGER_CODES = new Set<string>([
   // 20261116-chenweihua：部门主管——考勤查看/自助申请/审批；不含编辑/锁定/余额账本。
   HR_PERMS.ATT_VIEW,
   HR_PERMS.ATT_REQUEST,
-  HR_PERMS.ATT_APPROVE
+  HR_PERMS.ATT_APPROVE,
+  // 20261116-chenweihua：部门主管——招聘/培训只读；绩效可查看+本部门上级评（P3 Task 3）；不含招聘审批/绩效校准/培训编辑。
+  HR_PERMS.REC_VIEW,
+  HR_PERMS.PERF_VIEW,
+  HR_PERMS.PERF_EDIT,
+  HR_PERMS.TRN_VIEW
 ]);
 
 export function hrCan(code: string): boolean {

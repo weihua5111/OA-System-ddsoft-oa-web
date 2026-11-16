@@ -94,3 +94,75 @@ describe('hrCan PAY 权限码', () => {
     expect(hrCan(HR_PERMS.PAY_EXPORT)).toBe(false);
   });
 });
+
+// 20261116-chenweihua：P3 招聘权限码负向用例（Task 3）——招聘域仅 hrAdmin 可编辑/审批，deptManager 只读，employee 不可见。
+describe('hrCan REC 权限码', () => {
+  it('演示态 hrAdmin 拥有全部 REC 权限', () => {
+    setDemoMode(true);
+    setDemoRole('hrAdmin');
+    expect(hrCan(HR_PERMS.REC_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.REC_EDIT)).toBe(true);
+    expect(hrCan(HR_PERMS.REC_APPROVE)).toBe(true);
+  });
+  it('演示态 employee 无任何 REC 权限', () => {
+    setDemoMode(true);
+    setDemoRole('employee');
+    expect(hrCan(HR_PERMS.REC_VIEW)).toBe(false);
+    expect(hrCan(HR_PERMS.REC_EDIT)).toBe(false);
+    expect(hrCan(HR_PERMS.REC_APPROVE)).toBe(false);
+  });
+  it('演示态 deptManager 仅可查看，无编辑/审批权限', () => {
+    setDemoMode(true);
+    setDemoRole('deptManager');
+    expect(hrCan(HR_PERMS.REC_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.REC_EDIT)).toBe(false);
+    expect(hrCan(HR_PERMS.REC_APPROVE)).toBe(false);
+  });
+});
+
+// 20261116-chenweihua：P3 绩效权限码负向用例（Task 3）——deptManager 编辑限本部门 managerScore（页面侧再强制部门过滤），校准仅 hrAdmin。
+describe('hrCan PER 权限码', () => {
+  it('演示态 hrAdmin 拥有全部 PER 权限', () => {
+    setDemoMode(true);
+    setDemoRole('hrAdmin');
+    expect(hrCan(HR_PERMS.PERF_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.PERF_EDIT)).toBe(true);
+    expect(hrCan(HR_PERMS.PERF_CALIBRATE)).toBe(true);
+  });
+  it('演示态 employee 仅可查看（本人），无编辑/校准权限', () => {
+    setDemoMode(true);
+    setDemoRole('employee');
+    expect(hrCan(HR_PERMS.PERF_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.PERF_EDIT)).toBe(false);
+    expect(hrCan(HR_PERMS.PERF_CALIBRATE)).toBe(false);
+  });
+  it('演示态 deptManager 可查看/编辑（本部门），无校准权限', () => {
+    setDemoMode(true);
+    setDemoRole('deptManager');
+    expect(hrCan(HR_PERMS.PERF_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.PERF_EDIT)).toBe(true);
+    expect(hrCan(HR_PERMS.PERF_CALIBRATE)).toBe(false);
+  });
+});
+
+// 20261116-chenweihua：P3 培训权限码负向用例（Task 3）——employee 仅查看（报名走页面动作，不放开编辑）。
+describe('hrCan TRN 权限码', () => {
+  it('演示态 hrAdmin 拥有全部 TRN 权限', () => {
+    setDemoMode(true);
+    setDemoRole('hrAdmin');
+    expect(hrCan(HR_PERMS.TRN_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.TRN_EDIT)).toBe(true);
+  });
+  it('演示态 employee 仅可查看（报名），无编辑权限', () => {
+    setDemoMode(true);
+    setDemoRole('employee');
+    expect(hrCan(HR_PERMS.TRN_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.TRN_EDIT)).toBe(false);
+  });
+  it('演示态 deptManager 仅可查看，无编辑权限', () => {
+    setDemoMode(true);
+    setDemoRole('deptManager');
+    expect(hrCan(HR_PERMS.TRN_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.TRN_EDIT)).toBe(false);
+  });
+});
