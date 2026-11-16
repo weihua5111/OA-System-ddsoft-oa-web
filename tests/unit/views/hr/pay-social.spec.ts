@@ -5,7 +5,9 @@
 // 参保列表（员工/方案/基数/起止月）/登记（socialBaseClamp 钳位展示+写入，TC-PAY-03 上下限封顶）/
 // 重复在缴拒绝/仅在职可参保/年度基数批量调整（选方案+新基数→批量 update+逐笔留痕，已停缴不动）/
 // 停缴（endMonth≥startMonth）/月份格式门；
-// R31 写入口越权零写入、R29 授权收回关弹窗、R44 in-flight 并发守卫、后台态 syncFailed 逐笔判定失败链可重试。
+// R31 写入口越权零写入、R29 授权收回关弹窗、R44 in-flight 并发守卫、后台态 syncFailed 逐笔判定失败链可重试；
+// T5 审查修复：C1 留痕基数 maskSalary（deptManager 台账不见明文）/I1 base 列 SALARY_VIEW 展示掩码/
+// I2 批量逐笔按 id 重解析（批中途停缴/删除跳过，陈旧快照不得把 endMonth 写回在缴）。
 // 测试侧兜底（组件本体不背，同 pay-structure.spec.ts 先例）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6 只禁组件本体手动 import）；
 // 2) jsdom 无 ResizeObserver，NDataTable/NModal 测量依赖会抛错，本文件补 stub；
@@ -13,7 +15,7 @@
 //    不截断这条链会在 import 期崩，按先例 mock 掉 useAuth（后台态用例 allow 放行）；
 // 4) NModal/NPopconfirm teleport 到 body，弹层内按钮/文本断言统一走 document.body；
 // 5) VTU 默认 stub transition 会破坏 NModal 焦点陷阱结构（T4 经验），还原真 Transition。
-import { defineComponent, h, nextTick } from 'vue';
+import { defineComponent, h, nextTick, watch } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import {
   NAlert,
@@ -37,6 +39,8 @@ import { hrCreate, hrList, hrRemove, hrUpdate } from '@/service/api/hr';
 import * as authModule from '@/hooks/business/auth';
 import SocialScheme from '@/views/hr/payroll/social-scheme.vue';
 import SocialEnrollment from '@/views/hr/payroll/social-enrollment.vue';
+import ChangeLog from '@/views/hr/core/change-log.vue';
+import { HR_PERMS } from '@/views/hr/core/perms';
 import HrForm from '@/views/hr/components/hr-form.vue';
 import { hdb, localTimestamp, toasts } from '@/views/hr/demo/store';
 import { reloadHrData } from '@/views/hr/demo/source';
@@ -513,7 +517,7 @@ describe('参保登记（P2 Task 5，FR-PAY-03 / TC-PAY-03）', () => {
       .slice(logsBefore)
       .filter(l => l.entity === 'socialEnrollment' && l.field === '基数调整');
     expect(logs).toHaveLength(targets.length); // 逐笔留痕
-    expect(logs[0].after).toContain('8123');
+    expect(logs[0].after).toBe('基数****'); // C1 写入侧掩码：台账对 deptManager 可见，明文基数不得入留痕
     expect(vm.adjusting).toBeNull();
   });
   it('批量调整钳位与门：新基数低于下限统一钳到下限；NaN/无在缴记录拒绝', async () => {
@@ -707,5 +711,157 @@ describe('参保登记（P2 Task 5，FR-PAY-03 / TC-PAY-03）', () => {
     expect(hdb.socialEnrollments[0].endMonth).toBe(THIS_MONTH);
     expect(hdb.changeLogs.slice(logsBefore).filter(l => l.entity === 'socialEnrollment')).toHaveLength(0);
     expect(vm.stopping).toBeNull();
+  });
+  it('C1 留痕掩码：登记/调整留痕基数一律 ****，deptManager 变更台账不见明文基数', async () => {
+    const wrapper = await mountLoaded(SocialEnrollment);
+    shrinkEnrollments();
+    hdb.employees.push({ ...hdb.employees[0], id: 'U900', name: '测试员工', employeeNo: 'E900', deptId: 'D4' });
+    await nextTick();
+    const vm = wrapper.vm as any;
+    // 登记：base 100 钳到 SS1 下限（6821），留痕后值不得出现明文钳位结果
+    vm.openEnroll();
+    await nextTick();
+    emitForm(wrapper, { userId: 'U900', schemeId: 'SS1', base: 100 });
+    await nextTick();
+    await clickBodyButton('保存');
+    const added = hdb.socialEnrollments.find(e => e.userId === 'U900')!;
+    const enrollLog = hdb.changeLogs.find(
+      l => l.entity === 'socialEnrollment' && l.entityId === added.id && l.field === '参保登记'
+    )!;
+    expect(enrollLog.after).toBe(`基数**** 起缴${THIS_MONTH}`);
+    // 批量调整到 12345：逐笔 before/after 均掩码（基数=定薪基本工资钳位投影，属薪资敏感口径）
+    vm.openAdjust();
+    await nextTick();
+    emitForm(wrapper, { schemeId: 'SS1', newBase: 12345 });
+    await nextTick();
+    await clickBodyButton('保存');
+    const adjustLogs = hdb.changeLogs.filter(l => l.entity === 'socialEnrollment' && l.field === '基数调整');
+    expect(adjustLogs.length).toBeGreaterThan(0);
+    for (const l of adjustLogs) {
+      expect(l.before).toBe('基数****');
+      expect(l.after).toBe('基数****');
+    }
+    // 停缴留痕本就不含基数（在缴→停缴月），不得夹带明文
+    const active = hdb.socialEnrollments.find(e => e.schemeId === 'SS1' && e.endMonth === '')!;
+    vm.openStop(active);
+    await nextTick();
+    await clickBodyButton('保存');
+    const stopLog = hdb.changeLogs.find(
+      l => l.entity === 'socialEnrollment' && l.entityId === active.id && l.field === '停缴'
+    )!;
+    expect(stopLog.after).toBe(`停缴月${THIS_MONTH}`);
+    expect(
+      hdb.changeLogs.filter(l => l.entity === 'socialEnrollment').every(l => !/基数\d/.test(l.before + l.after))
+    ).toBe(true);
+    // deptManager 持 CHANGELOG_VIEW 不持 PAY/SALARY 码：台账可见但只见掩码（salary-mask.spec.ts 先例）
+    setDemoRole('deptManager');
+    const logPage = mountPage(ChangeLog);
+    await flushPromises();
+    await nextTick();
+    (logPage.vm as any).fieldKeyword = '基数';
+    await nextTick();
+    expect(logPage.text()).toContain('基数****');
+    expect(logPage.text()).not.toContain('12345');
+    (logPage.vm as any).fieldKeyword = '参保登记';
+    await nextTick();
+    expect(logPage.text()).toContain('基数****');
+    expect(logPage.text()).not.toContain('6821');
+  });
+  it('I1 展示侧掩码（R49）：持 PAY_VIEW 不持 SALARY_VIEW base 列「授权可见」，补授权后明文', async () => {
+    const wrapper = await mountLoaded(SocialEnrollment);
+    // 特征值避开与工号/日期数字同形（pay-structure 掩码用例经验）；不重载源数组，种子仍供展示
+    hdb.socialEnrollments[0].base = 12345;
+    await nextTick();
+    setDemoMode(false);
+    setAuth(false, new Set([HR_PERMS.PAY_VIEW]));
+    await nextTick();
+    const firstRow = () => wrapper.findAll('tbody tr')[0];
+    expect(firstRow().text()).toContain('授权可见');
+    expect(firstRow().text()).not.toContain('12345');
+    expect((wrapper.vm as any).enrollmentRows[0].baseText).toBe('授权可见');
+    // 补 SALARY_VIEW 授权 → 明文恢复（授权侧不回归）
+    setAuth(false, new Set([HR_PERMS.PAY_VIEW, HR_PERMS.SALARY_VIEW]));
+    await nextTick();
+    expect(firstRow().text()).toContain('12345');
+    expect((wrapper.vm as any).enrollmentRows[0].baseText).toBe('12345');
+  });
+  it('I2 批中并发变更（演示态）：首笔留痕后中途停缴第二笔，按 id 重解析跳过不写不留痕', async () => {
+    const wrapper = await mountLoaded(SocialEnrollment);
+    shrinkEnrollments();
+    await nextTick();
+    const vm = wrapper.vm as any;
+    const targets = hdb.socialEnrollments.filter(e => e.schemeId === 'SS1' && e.endMonth === '' && e.base !== 12345);
+    expect(targets.length).toBeGreaterThan(2);
+    const second = targets[1];
+    const secondBase = second.base;
+    vm.openAdjust();
+    await nextTick();
+    emitForm(wrapper, { schemeId: 'SS1', newBase: 12345 });
+    await nextTick();
+    const logsBefore = hdb.changeLogs.length;
+    // 模拟批中并发：首笔留痕落库即同步停缴第二笔（flush sync 在写入循环让出前生效）
+    const stopWatch = watch(
+      () => hdb.changeLogs.length,
+      n => {
+        if (n === logsBefore + 1) second.endMonth = THIS_MONTH;
+      },
+      { flush: 'sync' }
+    );
+    await clickBodyButton('保存');
+    stopWatch();
+    expect(second.endMonth).toBe(THIS_MONTH); // 不得被陈旧快照写回在缴
+    expect(second.base).toBe(secondBase); // 批中已停缴笔不调整
+    const logs = hdb.changeLogs
+      .slice(logsBefore)
+      .filter(l => l.entity === 'socialEnrollment' && l.field === '基数调整');
+    expect(logs).toHaveLength(targets.length - 1);
+    expect(logs.some(l => l.entityId === second.id)).toBe(false);
+    for (const en of targets.filter(e => e.id !== second.id)) expect(en.base).toBe(12345);
+    expect(toasts.value.some(t => t.type === 'success' && t.text === `基数调整完成：${targets.length - 1} 人`)).toBe(
+      true
+    );
+  });
+  it('I2 批中并发变更（后台态）：中途停缴笔跳过，陈旧快照不得把 endMonth 写回在缴', async () => {
+    const wrapper = await mountLoaded(SocialEnrollment);
+    setDemoMode(false);
+    setAuth(true, null);
+    shrinkEnrollments();
+    await nextTick();
+    const targets = hdb.socialEnrollments.filter(e => e.schemeId === 'SS1' && e.endMonth === '' && e.base !== 9123);
+    expect(targets.length).toBeGreaterThan(2);
+    const secondId = targets[1].id;
+    const secondBase = targets[1].base;
+    const backendRows: Record<string, any[]> = {
+      socialEnrollment: hdb.socialEnrollments.map(e => ({ ...e }))
+    };
+    let updateCalls = 0;
+    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+      updateCalls += 1;
+      const rows = backendRows[res] ?? [];
+      const idx = rows.findIndex(r => r.id === payload.id);
+      if (idx >= 0) rows[idx] = { ...payload };
+      if (updateCalls === 1) {
+        // 模拟批中并发：首笔落库后另一经办停缴第二笔（回填后 hdb 即可见）
+        rows.find(r => r.id === secondId)!.endMonth = THIS_MONTH;
+      }
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      (backendRows[resource] ?? []).map(r => ({ ...r }))
+    );
+    const vm = wrapper.vm as any;
+    vm.openAdjust();
+    await nextTick();
+    emitForm(wrapper, { schemeId: 'SS1', newBase: 9123 });
+    await nextTick();
+    await clickBodyButton('保存');
+    // 第二笔被跳过：总调用 = 目标数 - 1，且无任何 payload 指向第二笔
+    expect(hrUpdate).toHaveBeenCalledTimes(targets.length - 1);
+    const payloads = vi.mocked(hrUpdate).mock.calls.map(c => c[1] as any);
+    expect(payloads.some(p => p.id === secondId)).toBe(false);
+    const backendSecond = backendRows.socialEnrollment.find(e => e.id === secondId)!;
+    expect(backendSecond.endMonth).toBe(THIS_MONTH);
+    expect(backendSecond.base).toBe(secondBase);
+    expect(vm.adjusting).toBeNull();
   });
 });

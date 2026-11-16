@@ -2,8 +2,10 @@
 // 20261116-chenweihua：参保登记（P2 Task 5，FR-PAY-03 / TC-PAY-03）。参保列表（员工/方案/基数/起止月）+
 // 登记（选员工+方案+基数→socialBaseClamp 钳位展示+写入，socialPersonal 个人月缴预估）+年度基数批量调整
 // （选方案+新基数→在缴参保批量 update+逐笔留痕，已停缴不动；重试按 base!==目标值跳过已调记录不重复写）+
-// 停缴（endMonth≥startMonth）。基数是社保经办参数（按城市政策上下限钳位），留痕记基数不涉个人薪资掩码。
-// 依赖：demo/store、demo/source、demo/logic-payroll、core/perms、共享组件。被依赖：/hr/payroll/social-enrollment 路由。
+// 停缴（endMonth≥startMonth）。参保基数=定薪基本工资按方案上下限钳位的投影，属薪资敏感口径：
+// 写入侧留痕一律 maskSalary（台账对 deptManager 可见，明文不得入留痕），展示侧 base 列按 SALARY_VIEW
+// 掩码「授权可见」（T4 salary-profile 同口径）。批量逐笔写前按 id 重解析真源（R39），批中停缴/删除跳过。
+// 依赖：demo/store、demo/source、demo/logic、demo/logic-payroll、core/perms、共享组件。被依赖：/hr/payroll/social-enrollment 路由。
 // 约束：页面级 PAY_VIEW 守卫；R31 写入口独立复核 hrCan(PAY_EDIT)；R29 授权收回即关闭残留三弹窗；
 // R44 写入口 in-flight 守卫；批量 update 逐笔 syncFailed 判定（leave-balance 先例），跨记录非事务，
 // 整体原子性待后端批量端点，前端不承诺。
@@ -16,11 +18,13 @@ import type { HrSection } from '../components/hr-form.vue';
 import { hdb, localTimestamp, logChange, nextId, pushToast } from '../demo/store';
 import { backendWrite } from '../demo/source';
 import { demoMode } from '../demo/mode';
+import { maskSalary } from '../demo/logic';
 import { socialBaseClamp, socialPersonal } from '../demo/logic-payroll';
 import { HR_PERMS, hrCan } from '../core/perms';
 
 const canView = computed(() => hrCan(HR_PERMS.PAY_VIEW));
 const canEdit = computed(() => hrCan(HR_PERMS.PAY_EDIT));
+const canSalary = computed(() => hrCan(HR_PERMS.SALARY_VIEW));
 const THIS_MONTH = localTimestamp().slice(0, 7);
 
 const empMap = computed(() => new Map(hdb.employees.map(e => [e.id, e])));
@@ -36,13 +40,15 @@ const enrollmentRows = computed(() =>
     userName: empMap.value.get(e.userId)?.name ?? e.userId,
     employeeNo: empMap.value.get(e.userId)?.employeeNo ?? '',
     schemeName: schemeNameOf(e.schemeId),
+    // 基数=定薪基本工资钳位投影，展示侧随 SALARY_VIEW 掩码（R49，T4 同口径）
+    baseText: canSalary.value ? String(e.base) : '授权可见',
     statusText: e.endMonth ? '已停缴' : '在缴'
   }))
 );
 const columns = [
   { key: 'userName', title: '员工', width: 160, render: (r: any) => `${r.userName}（${r.employeeNo}）` },
   { key: 'schemeName', title: '社保方案', width: 120 },
-  { key: 'base', title: '缴费基数', width: 100 },
+  { key: 'baseText', title: '缴费基数', width: 100 },
   { key: 'startMonth', title: '起缴月', width: 90 },
   { key: 'endMonth', title: '停缴月', width: 90, render: (r: any) => r.endMonth || '—' },
   { key: 'statusText', title: '状态', width: 80 }
@@ -198,7 +204,7 @@ function resolveAdjust(
 function applyLocalBase(enId: string, clamped: number, scheme: HrSocialScheme): void {
   const target = hdb.socialEnrollments.find(e => e.id === enId);
   if (!target) return;
-  const before = `基数${target.base}`;
+  const before = `基数${maskSalary(target.base)}`;
   target.base = clamped;
   logChange({
     entity: 'socialEnrollment',
@@ -206,7 +212,7 @@ function applyLocalBase(enId: string, clamped: number, scheme: HrSocialScheme): 
     entityName: `${empMap.value.get(target.userId)?.name ?? target.userId} ${scheme.city} ${scheme.year}`,
     field: '基数调整',
     before,
-    after: `基数${clamped}`
+    after: `基数${maskSalary(clamped)}`
   });
 }
 // R44：后台态写是异步的，in-flight 期间登记/调整/停缴入口不得并发进入，finally 复位。
@@ -241,7 +247,7 @@ async function saveEnroll() {
         entityName: `${empMap.value.get(draft.userId)?.name ?? draft.userId} ${schemeNameOf(draft.schemeId)}`,
         field: '参保登记',
         before: '',
-        after: `基数${draft.base} 起缴${draft.startMonth}`
+        after: `基数${maskSalary(draft.base)} 起缴${draft.startMonth}`
       });
       pushToast('success', '参保登记已保存');
     }
@@ -269,14 +275,21 @@ async function saveAdjust() {
   }
   writing = true;
   try {
+    let adjusted = 0;
     for (const en of draft.targets) {
-      const beforeEnrollments = hdb.socialEnrollments;
-      // eslint-disable-next-line no-await-in-loop -- 批量调整须逐笔串行：后台态逐笔同步后才写下一笔
-      const handled = await backendWrite(hdb.socialEnrollments, 'update', { ...en, base: draft.clamped });
-      if (syncFailed(handled, beforeEnrollments, hdb.socialEnrollments)) return;
-      if (!handled) applyLocalBase(en.id, draft.clamped, draft.scheme);
+      // R39：targets 是解析期快照，逐笔写前按 id 重解析当前真源——批中被停缴/删除/已调同值的跳过，
+      // 防陈旧快照的 endMonth:'' 把已停缴记录写回在缴。
+      const current = hdb.socialEnrollments.find(e => e.id === en.id);
+      if (current && current.endMonth === '' && current.base !== draft.clamped) {
+        const beforeEnrollments = hdb.socialEnrollments;
+        // eslint-disable-next-line no-await-in-loop -- 批量调整须逐笔串行：后台态逐笔同步后才写下一笔
+        const handled = await backendWrite(hdb.socialEnrollments, 'update', { ...current, base: draft.clamped });
+        if (syncFailed(handled, beforeEnrollments, hdb.socialEnrollments)) return;
+        if (!handled) applyLocalBase(en.id, draft.clamped, draft.scheme);
+        adjusted += 1;
+      }
     }
-    if (demoMode.value) pushToast('success', `基数调整完成：${draft.targets.length} 人`);
+    if (demoMode.value) pushToast('success', `基数调整完成：${adjusted} 人`);
     adjusting.value = null;
   } finally {
     writing = false;
@@ -337,6 +350,7 @@ async function saveStop() {
 
 defineExpose({
   enrollmentRows,
+  canSalary,
   enrolling,
   adjusting,
   stopping,
