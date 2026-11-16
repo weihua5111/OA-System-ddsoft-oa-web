@@ -168,6 +168,67 @@ ensurePartnerData();
   background: rgb(var(--base-text-color) / 0.35);
   background-clip: content-box;
 }
+
+/*
+  20261116-chenweihua：工作台共用面板外观。
+  原来 dashboard.vue 与 PvDashboardLists.vue 各写了一份 .panel/.panel-head，改一处漏一处；
+  这里用 pv- 前缀放一份，两个组件直接套类名。仅限外壳内生效，不影响主系统。
+*/
+.pv-app .pv-panel {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 18px 20px;
+  min-width: 0;
+}
+.pv-app .pv-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pv-border-soft);
+}
+.pv-app .pv-panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pv-text);
+  white-space: nowrap;
+}
+.pv-app .pv-panel-extra {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 面板右上角的文字链（「全部 →」这类），键盘聚焦时复用全局 focus-visible 焦点环 */
+.pv-app .pv-link {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pv-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pv-app .pv-link:hover {
+  opacity: 0.8;
+}
+
+/* 系统开启「减少动态效果」时，演示层的脉冲/过渡全部停掉 */
+@media (prefers-reduced-motion: reduce) {
+  .pv-app *,
+  .pv-app *::before,
+  .pv-app *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
 </style>
 
 <style scoped>
