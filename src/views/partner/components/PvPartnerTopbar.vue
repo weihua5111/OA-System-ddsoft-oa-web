@@ -39,7 +39,12 @@ const icons: Record<string, string> = {
           <circle cx="11" cy="11" r="7" />
           <path d="m21 21-4.3-4.3" />
         </svg>
-        <input v-model="keyword" placeholder="搜索伙伴名称 / 信用代码…" @keyup.enter="emit('search', keyword)" />
+        <input
+          v-model="keyword"
+          aria-label="搜索伙伴名称或信用代码"
+          placeholder="搜索伙伴名称 / 信用代码…"
+          @keyup.enter="emit('search', keyword)"
+        />
       </div>
       <button class="icon-btn" title="主题设置（与主系统共用）" @click="emit('openTheme')">
         <svg
@@ -90,8 +95,8 @@ const icons: Record<string, string> = {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 0 20px;
+  gap: 12px;
+  padding: 0 16px 0 20px;
   background: var(--pv-surface);
   border-bottom: 1px solid var(--pv-border-soft);
   position: sticky;
@@ -99,39 +104,57 @@ const icons: Record<string, string> = {
   z-index: 4;
 }
 .crumb {
-  font-size: 13px;
-  color: var(--pv-muted);
   display: flex;
+  flex: 0 1 auto;
   gap: 6px;
   align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--pv-muted);
   white-space: nowrap;
-  flex: 0 0 auto;
 }
 .crumb-cur {
+  min-width: 0;
+  overflow: hidden;
   color: var(--pv-text);
   font-weight: 600;
+  text-overflow: ellipsis;
 }
-.crumb-root {
+.crumb-root,
+.crumb-sep {
   flex: 0 0 auto;
 }
 .crumb-sep {
-  color: var(--pv-faint);
+  color: var(--pv-muted);
 }
 .top-right {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
+}
+/*
+  20261116-chenweihua：右上角控件一律不收缩（图标按钮/开关/环境标识/头像），
+  只允许搜索框让位。原来标签没有 nowrap，窄屏下「演示数据」「DEV 演示」被压成两行，
+  顶栏高度被撑破；搜索框也改成弹性宽度，不再固定 200px。
+*/
+.top-right > * {
   flex: 0 0 auto;
 }
 .search {
   display: flex;
+  flex: 0 1 240px;
   align-items: center;
   gap: 7px;
+  min-width: 140px;
+  padding: 6px 11px;
+  color: var(--pv-muted);
   background: var(--pv-fill);
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
-  padding: 6px 11px;
-  color: var(--pv-faint);
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
@@ -141,10 +164,11 @@ const icons: Record<string, string> = {
   box-shadow: 0 0 0 3px var(--pv-primary-soft);
 }
 .search input {
+  width: 100%;
+  min-width: 0;
   border: 0;
   outline: 0;
   font-size: 13px;
-  width: 200px;
   background: transparent;
   color: var(--pv-text);
 }
@@ -175,6 +199,7 @@ const icons: Record<string, string> = {
   background: var(--pv-primary-soft);
   padding: 4px 9px;
   border-radius: var(--pv-radius);
+  white-space: nowrap;
 }
 .demo-switch {
   display: flex;
@@ -189,10 +214,29 @@ const icons: Record<string, string> = {
   font-size: 12px;
   font-weight: 600;
   color: var(--pv-text-2);
+  white-space: nowrap;
 }
-@media (max-width: 900px) {
-  .search input {
-    width: 120px;
+/* 宽度收紧时按「先文字、后控件」的顺序让位，保证顶栏永远单行 */
+@media (max-width: 1200px) {
+  .search {
+    flex-basis: 180px;
+  }
+}
+@media (max-width: 1100px) {
+  .ds-label {
+    display: none;
+  }
+  .demo-switch {
+    padding: 4px 8px;
+  }
+}
+@media (max-width: 980px) {
+  .env-tag {
+    display: none;
+  }
+  .search {
+    flex-basis: 150px;
+    min-width: 110px;
   }
 }
 </style>
