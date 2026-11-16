@@ -4977,6 +4977,65 @@ export function createStaticRoutes() {
 
   const routesWithoutCrm = filterGeneratedOverrideRoutes(filterDoubleCrmRoutes(generatedWithFullLoginModules));
 
+  /**
+   * 20261117-chenweihua：静态模式补挂「慢接口监控」页（/monitor/slow-log）。
+   *
+   * 【为什么需要这一步】
+   *   该页是手工新增（views/monitor/slow-log/index.vue），elegant-router 只按目录结构生成路由，
+   *   且 dynamicConstantRoutes 里那条完整的 /monitor 分组**只在 dynamic 模式被消费**
+   *   （createDynamicRoutes 才读它）。本地 .env 是 VITE_AUTH_ROUTE_MODE=static，
+   *   组装来源只有 customRoutes + crmRoutes + generatedRoutes ⇒ 不补挂就整条路由不存在，
+   *   地址栏直接落进 not-found，表现为「/monitor/slow-log 404」。
+   *
+   *   挂到生成器已有的 monitor 分组下，菜单层级与生产一致（系统监控 → 慢接口监控），
+   *   也不新增顶层菜单项。生成器若哪天不再产出 monitor 分组，这里兜底自建一个，
+   *   保证页面始终可达（宁可层级退化，也不要路由消失）。
+   */
+  function withSlowLogMonitorRoute(routes: AnyElegantRoute[]): AnyElegantRoute[] {
+    /** 子路由用相对路径：父级 /monitor 会自动拼成 /monitor/slow-log */
+    const slowLogRoute: AnyElegantRoute = {
+      name: 'monitor_slow-log',
+      path: 'slow-log',
+      component: 'view.monitor_slow-log_index',
+      meta: {
+        title: '慢接口监控',
+        i18nKey: 'route.monitor_slow_log',
+        icon: 'material-symbols:timer'
+      }
+    } as AnyElegantRoute;
+
+    let attached = false;
+
+    const merged = routes.map(route => {
+      if (route.name?.toString() !== 'monitor') return route;
+
+      attached = true;
+
+      return {
+        ...route,
+        children: [...(route.children ?? []), slowLogRoute]
+      } as AnyElegantRoute;
+    });
+
+    if (!attached) {
+      merged.push({
+        name: 'monitor',
+        path: '/monitor',
+        component: 'layout.base',
+        meta: {
+          title: '系统监控',
+          i18nKey: 'route.monitor',
+          icon: 'material-symbols:monitoring'
+        },
+        children: [slowLogRoute]
+      } as AnyElegantRoute);
+    }
+
+    return merged;
+  }
+
+  const routesWithSlowLog = withSlowLogMonitorRoute(routesWithoutCrm);
+
   // 为所有 CRM 路由添加 constant: true（临时免登录访问，开发/演示期间使用）
   function addConstantToCrmRoutes(routes: AnyElegantRoute[]): AnyElegantRoute[] {
     return routes.map(route => {
@@ -5000,7 +5059,7 @@ export function createStaticRoutes() {
     });
   }
 
-  const crmEnabledRoutes = addConstantToCrmRoutes([...routesWithoutCrm]);
+  const crmEnabledRoutes = addConstantToCrmRoutes([...routesWithSlowLog]);
 
   [...customRoutes, ...crmRoutes, ...crmEnabledRoutes].forEach(item => {
     if (item.meta?.constant) {
