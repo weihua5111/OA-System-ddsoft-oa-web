@@ -22,6 +22,8 @@ scripts/*
 # 以及两个门禁的基线数据文件。不显式放行会被 scripts/* 吞掉，clone 后构建与 CI 直接失败。
 !scripts/gen-sbom.mjs
 !scripts/clean-dist.mjs
+!scripts/license-brand-check.py
+!scripts/copyright-header.py
 !scripts/secrets-baseline.json
 !scripts/dangerous-sinks-baseline.json
 # 按钮权限白名单（docs/20261015-按钮权限开发规范.md §6.1）：check-perms-sync.mjs 的输入文件。

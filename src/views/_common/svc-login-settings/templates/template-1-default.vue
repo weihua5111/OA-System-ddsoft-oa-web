@@ -13,6 +13,7 @@ import { computed } from 'vue';
 import PwdLogin from '@/views/_builtin/login/modules/pwd-login.vue';
 import type { LoginTemplateConfig } from '../types';
 import { getDefaultConfig } from '../composables/useLoginSettings';
+import { openTechSupportDialog } from '../tech-support-dialog';
 import { esc, joinFooterLinks, techSupportHtml } from './render-utils';
 
 const props = defineProps<{ config?: LoginTemplateConfig }>();
@@ -172,10 +173,11 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
           target="_blank"
           rel="noopener noreferrer"
           class="footer-link"
+          @click.prevent="openTechSupportDialog()"
         >
           {{ config.techSupportText }}
         </a>
-        <span v-else class="footer-link">{{ config.techSupportText }}</span>
+        <span v-else class="footer-link" @click="openTechSupportDialog()">{{ config.techSupportText }}</span>
       </template>
       <template v-if="config.footerLinks?.length">
         <!-- 20261019-chenweihua-Vue 3 编译器要求 v-for 的 key 落在 <template> 上，而本仓 eslint 仍是 Vue 2 遗留规则 vue/no-v-for-template-key，两者互斥；此处按 Vue 3 正确写法并屏蔽该行规则 -->

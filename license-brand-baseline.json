@@ -1,0 +1,78 @@
+{
+  "required_files": [
+    "LICENSE",
+    "EULA.md",
+    "COMMERCIAL.md",
+    "TRADEMARK.md",
+    "CLA.md",
+    "NOTICE"
+  ],
+  "forbidden": [
+    {
+      "pattern": "LicenseRef-DDSoft-2\\.1",
+      "paths": [
+        "LICENSE",
+        "EULA.md",
+        "package.json",
+        "NOTICE",
+        "README.md"
+      ]
+    },
+    {
+      "pattern": "\"license\"\\s*:\\s*\"MIT\"",
+      "paths": [
+        "package.json"
+      ]
+    },
+    {
+      "pattern": "example\\.com",
+      "paths": [
+        "LICENSE",
+        "EULA.md"
+      ]
+    }
+  ],
+  "name": "oa-web",
+  "patterns": [
+    {
+      "pattern": "LicenseRef-DDSoft-2\\.2",
+      "min": 1,
+      "paths": [
+        "LICENSE"
+      ]
+    },
+    {
+      "pattern": "少于 1000 人",
+      "min": 1,
+      "paths": [
+        "LICENSE",
+        "EULA.md"
+      ]
+    },
+    {
+      "pattern": "techSupportText",
+      "min": 3,
+      "paths": [
+        "src"
+      ]
+    },
+    {
+      "pattern": "techSupportHtml",
+      "min": 1,
+      "paths": [
+        "src"
+      ]
+    },
+    {
+      "pattern": "无须主动签署",
+      "min": 1,
+      "paths": [
+        "LICENSE",
+        "EULA.md"
+      ]
+    }
+  ],
+  "warnings": [
+    "登录模板允许将 techSupportText 置空（为空则不渲染），需结合许可第 9.9 条核查客户的配置。"
+  ]
+}

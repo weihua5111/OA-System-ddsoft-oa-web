@@ -5,13 +5,13 @@
   "packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be",
   "description": "DDSoft OA 前端管理后台 (Vue3 + Vite + Naive UI)",
   "author": "广东思软信息科技有限公司",
-  "license": "LicenseRef-DDSoft-2.1",
-  "homepage": "https://github.com/<your-org>/oa-pc",
+  "license": "LicenseRef-DDSoft-2.2",
+  "homepage": "https://gitcode.com/chen-weihua/oa-web",
   "repository": {
-    "url": "https://github.com/<your-org>/oa-pc.git"
+    "url": "https://gitcode.com/chen-weihua/oa-web.git"
   },
   "bugs": {
-    "url": "https://github.com/<your-org>/oa-pc/issues"
+    "url": "https://gitcode.com/chen-weihua/oa-web/issues"
   },
   "keywords": [
     "vue-admin-template",

@@ -9,7 +9,8 @@ import path from 'node:path';
 import http from 'node:http';
 import https from 'node:https';
 // 20261102-新增：枚举 element-plus 按需样式子路径用（见 elementPlusStyleDeps）
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import { type Plugin, defineConfig, loadEnv } from 'vite';
 import viteCompression from 'vite-plugin-compression';
 import { transform } from 'esbuild';
@@ -98,6 +99,34 @@ const dropDebugOutputPlugin = (): Plugin => ({
 //   （下方 4 处 path.resolve）。沿用 __dirname 这个名字会一直撞 eslint 的 no-underscore-dangle，
 //   而为一处命名加行级 disable 比改名更容易被后来的人忽略。
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+const buildVersion = (() => {
+  try {
+    const pkg = JSON.parse(readFileSync(path.resolve(projectRoot, 'package.json'), 'utf-8')) as { version?: string };
+    return pkg.version ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
+})();
+
+const buildCommit = (() => {
+  if (process.env.BUILD_COMMIT) return process.env.BUILD_COMMIT.slice(0, 12);
+  try {
+    return execSync('git rev-parse --short HEAD', { cwd: projectRoot }).toString().trim();
+  } catch {
+    return 'unknown';
+  }
+})();
+
+const injectBuildFingerprintPlugin = (fingerprint: string): Plugin => ({
+  name: 'ddsoft-build-fingerprint',
+  transformIndexHtml() {
+    return [
+      { tag: 'meta', attrs: { name: 'ddsoft-build', content: fingerprint }, injectTo: 'head' as const },
+      { tag: 'meta', attrs: { name: 'ddsoft-license', content: 'LicenseRef-DDSoft-2.2' }, injectTo: 'head' as const },
+      { tag: 'meta', attrs: { name: 'ddsoft-copyright', content: '广东思软信息科技有限公司' }, injectTo: 'head' as const }
+    ];
+  }
+});
 
 /**
  * 20261017-新增：解析逗号分隔的 dev server Host 白名单（VITE_ALLOWED_HOSTS）。
@@ -278,6 +307,7 @@ export default defineConfig(configEnv => {
   const viteEnv = loadEnv(configEnv.mode, process.cwd()) as unknown as Env.ImportMeta;
 
   const buildTime = getBuildTime();
+  const buildFingerprint = `${buildVersion}-${buildCommit}-${buildTime}`;
 
   const enableProxy = configEnv.command === 'serve' && !configEnv.isPreview;
 
@@ -537,6 +567,7 @@ export default defineConfig(configEnv => {
       }
     },
     plugins: [
+      injectBuildFingerprintPlugin(buildFingerprint),
       // 20261017-修复：本机 127.x 访问收敛到 localhost（共用登录态，详见插件注释）。
       // 放在最前：configureServer 中间件按注册顺序匹配，先注册先拦截。
       createLoopbackRedirectPlugin(Boolean(viteEnv.VITE_DEV_HOST)),
@@ -583,7 +614,9 @@ export default defineConfig(configEnv => {
         : [])
     ],
     define: {
-      BUILD_TIME: JSON.stringify(buildTime)
+      BUILD_TIME: JSON.stringify(buildTime),
+      // 20261116：构建指纹全局常量，供"关于"弹窗 / 诊断面板读取
+      __DDSOFT_BUILD__: JSON.stringify(buildFingerprint)
     },
     server: {
       // 20261017 安全加固：默认只监听回环地址，开发实例不再对整网段开放。
