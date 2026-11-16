@@ -76,13 +76,13 @@ const icons: Record<string, string> = {
           </svg>
         </div>
         <div class="brand-text">
-          <strong>流程管理</strong>
+          <strong>业务管理</strong>
           <span>Workflow Center</span>
         </div>
       </div>
 
       <nav class="nav">
-        <div class="nav-title">流程管理</div>
+        <div class="nav-title">业务管理</div>
         <button
           v-for="it in navItems"
           :key="it.path"
@@ -252,7 +252,7 @@ const icons: Record<string, string> = {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  /* 与系统内容区一致的四周留白（外壳已不在 page-host 里，需自行补上） */
-  padding: 12px;
+  /* 20261117-chenweihua：按需求去掉内容区四周 12px 留白，子页面直接铺满右侧 */
+  padding: 0;
 }
 </style>
