@@ -196,46 +196,88 @@ export function getNodeClickUrl(node: MenuItem): string | undefined {
 }
 
 /**
+ * 节点「是否显示」判定。
+ *
+ * 20261108-chenweihua-补 is_show 兜底：/fe/sys/menu/getMenuByMenuType 返回的是 SELECT * 的原始行，
+ * 列名是 is_show 而不是驼峰 isShow，只读 isShow 会让过滤条件永远失效 → 隐藏菜单照样出现在侧栏导航里。
+ * 未配置（undefined/null/''）按显示处理，与 addChild.vue 的回填口径保持一致。
+ */
+function isNodeVisible(node: MenuItem): boolean {
+  const v = node?.isShow ?? node?.is_show;
+  if (v === undefined || v === null || v === '') return true;
+  return String(v) === '1' || Number(v) === 1;
+}
+
+/** 节点 ID（兼容 id/menuId/menuNodeId 三种字段） */
+function nodeIdOf(node: MenuItem): string {
+  return String(node?.id ?? node?.menuId ?? node?.menuNodeId ?? '');
+}
+
+/** 父节点 ID：空/0/1 视为顶层（兼容 parent.id 嵌套写法） */
+function nodeParentIdOf(node: MenuItem): string {
+  const raw = node?.parentId ?? node?.parent?.id ?? null;
+  return raw === null || raw === undefined || raw === '' ? '0' : String(raw);
+}
+
+/**
  * 把后端返回的菜单节点转为树形 AppMenuOption。
  * - input 兼容平铺（按 parentId 拼树）或嵌套（children）两种格式
- * - 过滤掉 isShow='0' / isShow=0 的隐藏节点
+ * - 本级「是否显示」未勾选时，本级及其所有下级（含下下级）一律不进树
  * - sort 用于排序
  */
 export function convertMenuNodesToTree(nodes: MenuItem[]): AppMenuOption[] {
   const raw = Array.isArray(nodes) ? nodes.filter(Boolean) : [];
   if (raw.length === 0) return [];
 
-  // 过滤隐藏节点（兼容 isShow=string/number）
-  // 20261108-chenweihua-补 is_show 兜底：/fe/sys/menu/getMenuByMenuType 返回的是 SELECT * 的原始行，
-  // 列名是 is_show 而不是驼峰 isShow，只读 isShow 会让过滤条件永远失效 → 隐藏菜单照样出现在侧栏导航里。
-  // 这里按「驼峰别名优先、原始列名兜底」取值，两条链路的隐藏语义保持一致。
-  const visible = raw.filter(n => {
-    const v = n?.isShow ?? n?.is_show;
-    if (v === undefined || v === null || v === '') return true;
-    return String(v) === '1' || Number(v) === 1;
-  });
-
-  const hasNested = visible.some(n => Array.isArray(n?.children) && (n?.children?.length ?? 0) > 0);
+  // 20261117-隐藏级联：旧实现只丢弃隐藏节点本身 —— 平铺数据里它的子节点会因 parentId 找不到
+  // 父级而被当成根节点提升到顶层，嵌套数据里隐藏节点下的 children 更是完全没过滤。
+  // 两种结构都改为「父级隐藏 → 整棵子树丢弃」，保证菜单管理里取消勾选后所有使用菜单的地方都不再出现。
+  const hasNested = raw.some(n => Array.isArray(n?.children) && (n?.children?.length ?? 0) > 0);
   let tree: MenuItem[];
   if (hasNested) {
-    // 嵌套结构：递归展平就够用
-    tree = visible;
+    // 嵌套结构：递归过滤，命中隐藏节点时连同其全部下级一起丢弃
+    const filterNested = (list: MenuItem[]): MenuItem[] => {
+      const result: MenuItem[] = [];
+      list.forEach(n => {
+        if (!isNodeVisible(n)) return;
+        const children = Array.isArray(n.children) ? filterNested(n.children.filter(Boolean)) : [];
+        result.push({ ...n, children: children.length > 0 ? children : undefined });
+      });
+      return result;
+    };
+    tree = filterNested(raw);
   } else {
-    // 平铺结构：按 parentId 拼树
+    // 平铺结构：先剔除「自身或任一祖先隐藏」的节点，再按 parentId 拼树
+    const sortOf = (n: MenuItem) => Number(n?.sort ?? n?.sortOrder ?? 0);
+    const allById = new Map<string, MenuItem>();
+    raw.forEach(n => {
+      const id = nodeIdOf(n);
+      if (id) allById.set(id, n);
+    });
+
+    // 沿 parentId 向上逐级判定；seen 防止脏数据造成父子成环时死循环
+    const effectivelyVisible = (node: MenuItem): boolean => {
+      let cur: MenuItem | undefined = node;
+      const seen = new Set<string>();
+      while (cur) {
+        if (!isNodeVisible(cur)) return false;
+        const pid = nodeParentIdOf(cur);
+        if (pid === '0' || pid === '1' || seen.has(pid)) return true;
+        seen.add(pid);
+        cur = allById.get(pid);
+      }
+      return true;
+    };
+    const visible = raw.filter(effectivelyVisible);
+
     const byId = new Map<string, MenuItem>();
     const childrenMap = new Map<string, MenuItem[]>();
-    const sortOf = (n: MenuItem) => Number(n?.sort ?? n?.sortOrder ?? 0);
-    const idOf = (n: MenuItem) => String(n?.id ?? n?.menuId ?? n?.menuNodeId ?? '');
-    const parentOf = (n: MenuItem) => {
-      const raw = n?.parentId ?? n?.parent?.id ?? null;
-      return raw == null || raw === '' ? '0' : String(raw);
-    };
 
     visible.forEach(n => {
-      const id = idOf(n);
+      const id = nodeIdOf(n);
       if (!id) return;
       byId.set(id, n);
-      const parentId = parentOf(n);
+      const parentId = nodeParentIdOf(n);
       const bucket = childrenMap.get(parentId) || [];
       bucket.push(n);
       childrenMap.set(parentId, bucket);
@@ -244,7 +286,7 @@ export function convertMenuNodesToTree(nodes: MenuItem[]): AppMenuOption[] {
     // 识别根：parentId=0/1/不存在；并按 sort 升序
     const rootNodes = visible
       .filter(n => {
-        const p = parentOf(n);
+        const p = nodeParentIdOf(n);
         if (p === '0' || p === '1') return true;
         return !byId.has(p);
       })
@@ -254,7 +296,7 @@ export function convertMenuNodesToTree(nodes: MenuItem[]): AppMenuOption[] {
     const buildByParent = (pid: string): MenuItem[] => {
       const bucket = (childrenMap.get(pid) || []).slice().sort((a, b) => sortOf(a) - sortOf(b));
       return bucket.map(n => {
-        const id = idOf(n);
+        const id = nodeIdOf(n);
         visited.add(id);
         const children = buildByParent(id);
         return { ...n, children: children.length > 0 ? children : undefined };
@@ -262,14 +304,14 @@ export function convertMenuNodesToTree(nodes: MenuItem[]): AppMenuOption[] {
     };
 
     const roots = rootNodes.map(n => {
-      const id = idOf(n);
+      const id = nodeIdOf(n);
       visited.add(id);
       const children = buildByParent(id);
       return { ...n, children: children.length > 0 ? children : undefined };
     });
-    // 兜底：未挂载的孤儿节点作为顶层
+    // 兜底：未挂载的孤儿节点作为顶层（祖先链上若有隐藏节点，已在上面的 effectivelyVisible 中被剔除）
     const orphans = visible
-      .filter(n => !visited.has(idOf(n)))
+      .filter(n => !visited.has(nodeIdOf(n)))
       .sort((a, b) => sortOf(a) - sortOf(b))
       .map(n => ({ ...n, children: undefined }));
 

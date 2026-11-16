@@ -24,11 +24,12 @@ function idOf(node: Record<string, unknown>): string {
 
 function parentOf(node: Record<string, unknown>): string {
   const raw = (node as any).parentId ?? (node as any).parent?.id ?? null;
-  return raw == null || raw === '' ? '0' : String(raw);
+  return raw === null || raw === undefined || raw === '' ? '0' : String(raw);
 }
 
 function isVisible(node: Record<string, unknown>): boolean {
-  const v = (node as any).isShow;
+  // 20261117：兼容原始列名 is_show（与 defaultMenu.ts 的隐藏判定口径保持一致）
+  const v = (node as any).isShow ?? (node as any).is_show;
   if (v === undefined || v === null || v === '') return true;
   return String(v) === '1' || Number(v) === 1;
 }
@@ -80,7 +81,7 @@ export function extractMenuList(payload: unknown): Record<string, unknown>[] {
 
 /** 节点数组 → 归一化树（已嵌套原样过滤；平铺按 parentId 建树+排序） */
 export function buildMenuTree(nodes: Record<string, unknown>[]): StudioMenuNode[] {
-  const raw = (Array.isArray(nodes) ? nodes : []).filter(Boolean).filter(isVisible);
+  const raw = (Array.isArray(nodes) ? nodes : []).filter(Boolean);
   if (!raw.length) return [];
 
   const sortOf = (n: Record<string, unknown>) => Number(n.sort ?? (n as any).sortOrder ?? 0);
@@ -96,19 +97,55 @@ export function buildMenuTree(nodes: Record<string, unknown>[]): StudioMenuNode[
     return node;
   };
 
-  // 已嵌套：原样递归过滤 + 排序
+  // 已嵌套：递归过滤 + 排序。
+  // 20261117-隐藏级联：本级隐藏时整棵子树丢弃，保证父级取消「是否显示」后其全部下级都不出现。
   if (raw.some(n => Array.isArray(n.children) && n.children.length)) {
-    return raw
-      .slice()
-      .sort((a, b) => sortOf(a) - sortOf(b))
-      .map(toNode)
-      .filter(n => n.id);
+    const buildNested = (list: Record<string, unknown>[]): StudioMenuNode[] =>
+      list
+        .filter(isVisible)
+        .slice()
+        .sort((a, b) => sortOf(a) - sortOf(b))
+        .map(n => {
+          const children = Array.isArray(n.children) ? buildNested(n.children as Record<string, unknown>[]) : [];
+          const node: StudioMenuNode = {
+            id: idOf(n),
+            name: String(n.name ?? ''),
+            icon: resolveIcon(n),
+            url: resolveUrl(n)
+          };
+          if (children.length) node.children = children;
+          return node;
+        })
+        .filter(n => Boolean(n.id));
+    return buildNested(raw);
   }
+
+  // 平铺：先剔除「自身或任一祖先隐藏」的节点，再按 parentId 建树。
+  // 旧实现只丢弃隐藏节点本身，其子节点会因父级缺失被提升为根节点，等于"隐藏父级"没生效。
+  const allById = new Map<string, Record<string, unknown>>();
+  raw.forEach(n => {
+    const id = idOf(n);
+    if (id) allById.set(id, n);
+  });
+  // 沿 parentId 向上逐级判定；seen 防止脏数据造成父子成环时死循环
+  const effectivelyVisible = (node: Record<string, unknown>): boolean => {
+    let cur: Record<string, unknown> | undefined = node;
+    const seen = new Set<string>();
+    while (cur) {
+      if (!isVisible(cur)) return false;
+      const pid = parentOf(cur);
+      if (pid === '0' || pid === '1' || seen.has(pid)) return true;
+      seen.add(pid);
+      cur = allById.get(pid);
+    }
+    return true;
+  };
+  const visible = raw.filter(effectivelyVisible);
 
   // 平铺：按 parentId 建树
   const byId = new Map<string, Record<string, unknown>>();
   const byParent = new Map<string, Record<string, unknown>[]>();
-  raw.forEach(n => {
+  visible.forEach(n => {
     const id = idOf(n);
     if (!id) return;
     byId.set(id, n);
@@ -137,7 +174,7 @@ export function buildMenuTree(nodes: Record<string, unknown>[]): StudioMenuNode[
         return node;
       });
 
-  const roots = raw
+  const roots = visible
     .filter(n => {
       const p = parentOf(n);
       if (p === '0' || p === '1') return true;
@@ -160,7 +197,7 @@ export function buildMenuTree(nodes: Record<string, unknown>[]): StudioMenuNode[
     })
     .filter(n => n.id);
 
-  const orphans = raw
+  const orphans = visible
     .filter(n => !visited.has(idOf(n)))
     .slice()
     .sort((a, b) => sortOf(a) - sortOf(b))
