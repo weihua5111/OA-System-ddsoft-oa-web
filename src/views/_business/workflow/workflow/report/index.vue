@@ -1,0 +1,587 @@
+<script setup lang="ts">
+/**
+ * 审批业务报表（20261117-chenweihua 新增）
+ *
+ * 页面定位：回答「量 / 快 / 质 / 负荷」四个问题，不做单条实例的操作。
+ * - 筛选：时间区间 + 左侧流程分类树；
+ * - KPI：发起量、办结量、办结率、平均办结时长、超时率、当前积压；
+ * - 图表：发起/办结趋势、流程维度、部门维度、办结时长分布；
+ * - 明细：服务端分页 + 当前筛选条件导出 CSV。
+ *
+ * 口径全部由后端计算，前端不做二次统计，避免同系统出现两套数字。
+ */
+import { computed, h, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+import * as echarts from 'echarts';
+import type { ECharts } from 'echarts';
+import { DownloadOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
+import { fetchCategoryMonitorTree } from '@/service/api/workflow';
+import {
+  exportWorkflowReport,
+  fetchWorkflowReportByCategory,
+  fetchWorkflowReportByDept,
+  fetchWorkflowReportDuration,
+  fetchWorkflowReportInstances,
+  fetchWorkflowReportSummary,
+  fetchWorkflowReportTrend
+} from '@/service/api/workflow/report';
+import type { FlowCategory } from '@/service/api/workflow/types';
+import type {
+  WorkflowReportCategoryRow,
+  WorkflowReportDeptRow,
+  WorkflowReportDurationBucket,
+  WorkflowReportInstanceRow,
+  WorkflowReportSummary,
+  WorkflowReportTrendPoint
+} from '@/service/api/workflow/report';
+import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+import FlowChart from '@/components/workflow/FlowChart.vue';
+
+defineOptions({ name: 'WorkflowReportIndex' });
+
+const message = useMessage();
+
+// ==================== 筛选 ====================
+
+/** 默认近 30 天（含今天） */
+function defaultRange(): [number, number] {
+  const end = new Date();
+  end.setHours(23, 59, 59, 999);
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - 29);
+  return [start.getTime(), end.getTime()];
+}
+
+const dateRange = ref<[number, number] | null>(defaultRange());
+
+// 分类树（左侧）
+const categoryTree = ref<FlowCategory[]>([]);
+const treeLoading = ref(false);
+const selectedCategoryId = ref<string | null>(null);
+
+/** 后端分类树 → NTree 数据（与业务监控页同一套转换规则） */
+function transformTree(data: FlowCategory[]): TreeOption[] {
+  if (!Array.isArray(data) || data.length === 0) return [];
+  return data
+    .filter(item => item && item.id)
+    .map(item => {
+      const children = item.children && item.children.length > 0 ? transformTree(item.children) : undefined;
+      return {
+        key: String(item.id),
+        label: item.name || '未命名',
+        isLeaf: !children,
+        ...(children ? { children } : {})
+      } as TreeOption;
+    });
+}
+
+const treeData = computed(() => transformTree(categoryTree.value));
+const hasCategoryData = computed(() => treeData.value.length > 0);
+
+/** 本地日期 → yyyy-MM-dd（不能用 toISOString，会因时区偏移一天） */
+function formatDay(ts: number): string {
+  const date = new Date(ts);
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** 当前筛选条件；时间只传日期，后端把结束日期按包含当天处理 */
+const filter = computed(() => ({
+  start: dateRange.value ? formatDay(dateRange.value[0]) : undefined,
+  end: dateRange.value ? formatDay(dateRange.value[1]) : undefined,
+  categoryId: selectedCategoryId.value || undefined,
+  scope: 'all' as const
+}));
+
+// ==================== 数据 ====================
+
+const loading = ref(false);
+const tableLoading = ref(false);
+const exporting = ref(false);
+
+const summary = ref<WorkflowReportSummary>({
+  startedCount: 0,
+  completedCount: 0,
+  completionRate: 0,
+  avgHours: 0,
+  timeoutRate: 0,
+  backlogCount: 0
+});
+const trendData = ref<WorkflowReportTrendPoint[]>([]);
+const categoryData = ref<WorkflowReportCategoryRow[]>([]);
+const deptData = ref<WorkflowReportDeptRow[]>([]);
+const durationData = ref<WorkflowReportDurationBucket[]>([]);
+
+const tableRows = ref<WorkflowReportInstanceRow[]>([]);
+const total = ref(0);
+const pagination = reactive({ page: 1, pageSize: 10 });
+
+const tablePagination = computed(() => ({
+  page: pagination.page,
+  pageSize: pagination.pageSize,
+  itemCount: total.value,
+  showSizePicker: true,
+  pageSizes: [10, 20, 50, 100],
+  onChange: (page: number) => {
+    pagination.page = page;
+    loadTable();
+  },
+  onUpdatePageSize: (size: number) => {
+    pagination.pageSize = size;
+    pagination.page = 1;
+    loadTable();
+  }
+}));
+
+// ==================== 图表 ====================
+
+const trendRef = ref<HTMLDivElement | null>(null);
+let trendChart: ECharts | null = null;
+
+/** 趋势图：柱=发起/办结，折线=平均办结时长（双 Y 轴） */
+function renderTrend() {
+  if (!trendRef.value) return;
+  if (!trendChart) {
+    trendChart = echarts.init(trendRef.value);
+  }
+  const rows = trendData.value;
+  trendChart.setOption(
+    {
+      tooltip: { trigger: 'axis' },
+      legend: { bottom: 0, data: ['发起量', '办结量', '平均办结时长(h)'] },
+      grid: { left: 8, right: 8, top: 24, bottom: 44, containLabel: true },
+      xAxis: { type: 'category', data: rows.map(row => row.date.slice(5)), boundaryGap: true },
+      yAxis: [
+        { type: 'value', name: '单量', minInterval: 1 },
+        { type: 'value', name: '小时', splitLine: { show: false } }
+      ],
+      series: [
+        {
+          name: '发起量',
+          type: 'bar',
+          barMaxWidth: 18,
+          data: rows.map(row => row.started),
+          itemStyle: { color: '#5470C6', borderRadius: [3, 3, 0, 0] }
+        },
+        {
+          name: '办结量',
+          type: 'bar',
+          barMaxWidth: 18,
+          data: rows.map(row => row.completed),
+          itemStyle: { color: '#91CC75', borderRadius: [3, 3, 0, 0] }
+        },
+        {
+          name: '平均办结时长(h)',
+          type: 'line',
+          yAxisIndex: 1,
+          smooth: true,
+          symbolSize: 6,
+          data: rows.map(row => row.avgHours),
+          itemStyle: { color: '#EE6666' }
+        }
+      ]
+    },
+    true
+  );
+}
+
+/** FlowChart 需要的 {name,value} 结构 */
+const categoryChartData = computed(() =>
+  categoryData.value.map(row => ({ name: row.procName || row.procKey, value: row.started }))
+);
+const deptChartData = computed(() => deptData.value.map(row => ({ name: row.deptName, value: row.started })));
+const durationChartData = computed(() => durationData.value.map(row => ({ name: row.label, value: row.count })));
+
+function handleResize() {
+  trendChart?.resize();
+}
+
+// ==================== 加载 ====================
+
+/** 加载左侧分类树 */
+async function loadCategoryTree() {
+  treeLoading.value = true;
+  try {
+    const res = await fetchCategoryMonitorTree();
+    categoryTree.value = res.data || [];
+  } catch {
+    message.error('分类加载失败');
+  } finally {
+    treeLoading.value = false;
+  }
+}
+
+/** 并行加载 5 组聚合；任一组失败只降级该卡片，不整页报错 */
+async function loadAggregates() {
+  loading.value = true;
+  const params = filter.value;
+  const results = await Promise.allSettled([
+    fetchWorkflowReportSummary(params),
+    fetchWorkflowReportTrend(params),
+    fetchWorkflowReportByCategory({ ...params, limit: 10 }),
+    fetchWorkflowReportByDept({ ...params, limit: 10 }),
+    fetchWorkflowReportDuration(params)
+  ]);
+
+  if (results[0].status === 'fulfilled' && results[0].value.data) summary.value = results[0].value.data;
+  if (results[1].status === 'fulfilled' && results[1].value.data) trendData.value = results[1].value.data;
+  if (results[2].status === 'fulfilled' && results[2].value.data) categoryData.value = results[2].value.data;
+  if (results[3].status === 'fulfilled' && results[3].value.data) deptData.value = results[3].value.data;
+  if (results[4].status === 'fulfilled' && results[4].value.data) durationData.value = results[4].value.data;
+
+  if (results.some(result => result.status === 'rejected')) {
+    message.warning('部分报表数据加载失败，其余指标不受影响');
+  }
+
+  loading.value = false;
+  await nextTick();
+  renderTrend();
+}
+
+/** 加载明细分页 */
+async function loadTable() {
+  tableLoading.value = true;
+  try {
+    const res = await fetchWorkflowReportInstances({
+      ...filter.value,
+      page: pagination.page,
+      size: pagination.pageSize
+    });
+    tableRows.value = res.data?.rows || [];
+    total.value = Number(res.data?.total || 0);
+  } catch {
+    tableRows.value = [];
+    total.value = 0;
+    message.error('明细加载失败');
+  } finally {
+    tableLoading.value = false;
+  }
+}
+
+/** 查询：聚合与明细一起刷新，明细回到第一页 */
+function handleSearch() {
+  pagination.page = 1;
+  loadAggregates();
+  loadTable();
+}
+
+/** 重置筛选 */
+function handleReset() {
+  dateRange.value = defaultRange();
+  selectedCategoryId.value = null;
+  handleSearch();
+}
+
+/** 左侧分类选择（NTree 的 key 类型是 string | number，统一转字符串） */
+function handleTreeSelect(keys: Array<string | number>) {
+  selectedCategoryId.value = keys.length > 0 ? String(keys[0]) : null;
+  handleSearch();
+}
+
+/** 导出当前筛选条件下的明细 CSV */
+async function handleExport() {
+  exporting.value = true;
+  try {
+    const res = await exportWorkflowReport(filter.value);
+    // flatRequest 的二进制响应放在 data 上（transform 对 blob 直接返回 response.data）
+    const blob = res.data as unknown as Blob;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `审批业务报表_${formatDay(Date.now())}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch {
+    message.error('导出失败，请缩小筛选范围后重试');
+  } finally {
+    exporting.value = false;
+  }
+}
+
+// ==================== 明细列 ====================
+
+/** 后端返回的 ISO / 空格时间统一成 yyyy-MM-dd HH:mm */
+function formatTime(value: string | null): string {
+  if (!value) return '—';
+  return value.replace('T', ' ').slice(0, 16);
+}
+
+function statusText(status: number): string {
+  if (status === 1) return '申请中';
+  if (status === 2) return '执行中';
+  if (status === 3) return '已办结';
+  return '已结束';
+}
+
+function statusType(status: number): 'warning' | 'info' | 'success' | 'default' {
+  if (status === 1) return 'warning';
+  if (status === 2) return 'info';
+  if (status === 3) return 'success';
+  return 'default';
+}
+
+const tableColumns = computed<DataTableColumns<WorkflowReportInstanceRow>>(() => [
+  { title: '流水号', key: 'sn', width: 150, ellipsis: { tooltip: true } },
+  { title: '标题', key: 'title', minWidth: 180, ellipsis: { tooltip: true } },
+  { title: '流程名称', key: 'processName', width: 140, ellipsis: { tooltip: true } },
+  { title: '发起人', key: 'starterName', width: 100, ellipsis: { tooltip: true } },
+  { title: '发起部门', key: 'deptName', width: 120, render: row => row.deptName || '—' },
+  { title: '发起时间', key: 'startTime', width: 150, render: row => formatTime(row.startTime) },
+  { title: '办结时间', key: 'endTime', width: 150, render: row => formatTime(row.endTime) },
+  {
+    title: '总历时',
+    key: 'durationHours',
+    width: 100,
+    render: row => (row.durationHours === null || row.durationHours === undefined ? '—' : `${row.durationHours} h`)
+  },
+  { title: '当前节点', key: 'currentStepName', width: 130, render: row => row.currentStepName || '—' },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: row =>
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: statusType(row.status) },
+        { default: () => statusText(row.status) }
+      )
+  },
+  {
+    title: '超时',
+    key: 'timeOutStatus',
+    width: 80,
+    render: row =>
+      row.timeOutStatus === 1
+        ? h(NTag, { size: 'small', bordered: false, type: 'error' }, { default: () => '超时' })
+        : '—'
+  }
+]);
+
+// ==================== 生命周期 ====================
+
+onMounted(async () => {
+  window.addEventListener('resize', handleResize);
+  await Promise.all([loadCategoryTree(), loadAggregates(), loadTable()]);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize);
+  trendChart?.dispose();
+  trendChart = null;
+});
+</script>
+
+<template>
+  <TableSiderLayout sider-title="业务分类" :sider-width="200">
+    <template #sider>
+      <NSpin :show="treeLoading">
+        <NTree
+          v-if="hasCategoryData"
+          :data="treeData"
+          :selected-keys="selectedCategoryId ? [selectedCategoryId] : []"
+          block-line
+          selectable
+          @update:selected-keys="handleTreeSelect"
+        />
+        <NEmpty v-else-if="!treeLoading" description="暂无分类数据" class="py-8" />
+      </NSpin>
+    </template>
+
+    <NCard :bordered="false" class="h-full">
+      <template #header>
+        <div class="flex items-center justify-between gap-12px">
+          <span class="text-base font-medium">审批业务报表</span>
+          <NSpace>
+            <NButton :loading="exporting" @click="handleExport">
+              <template #icon>
+                <NIcon><DownloadOutline /></NIcon>
+              </template>
+              导出
+            </NButton>
+            <NButton @click="handleSearch">
+              <template #icon>
+                <NIcon><RefreshOutline /></NIcon>
+              </template>
+              刷新
+            </NButton>
+          </NSpace>
+        </div>
+      </template>
+
+      <!-- 筛选栏 -->
+      <div class="mb-12px flex flex-wrap items-center gap-12px">
+        <NDatePicker
+          v-model:value="dateRange"
+          type="daterange"
+          clearable
+          class="date-range"
+          placeholder="发起时间"
+          @update:value="handleSearch"
+        />
+        <NButton type="primary" @click="handleSearch">
+          <template #icon>
+            <NIcon><SearchOutline /></NIcon>
+          </template>
+          查询
+        </NButton>
+        <NButton @click="handleReset">重置</NButton>
+        <span class="ml-auto text-12px text-gray-400">口径：按发起时间统计，办结率 = 已办结 / 发起量</span>
+      </div>
+
+      <NSpin :show="loading">
+        <!-- KPI -->
+        <NGrid :x-gap="12" :y-gap="12" item-responsive responsive="screen" cols="1 s:2 m:3 l:6">
+          <NGi>
+            <div class="kpi-card">
+              <span class="kpi-label">发起量</span>
+              <div class="kpi-value">
+                {{ summary.startedCount }}
+                <span class="kpi-unit">件</span>
+              </div>
+            </div>
+          </NGi>
+          <NGi>
+            <div class="kpi-card">
+              <span class="kpi-label">办结量</span>
+              <div class="kpi-value">
+                {{ summary.completedCount }}
+                <span class="kpi-unit">件</span>
+              </div>
+            </div>
+          </NGi>
+          <NGi>
+            <div class="kpi-card">
+              <span class="kpi-label">办结率</span>
+              <div class="kpi-value">
+                {{ summary.completionRate }}
+                <span class="kpi-unit">%</span>
+              </div>
+            </div>
+          </NGi>
+          <NGi>
+            <div class="kpi-card">
+              <span class="kpi-label">平均办结时长</span>
+              <div class="kpi-value">
+                {{ summary.avgHours }}
+                <span class="kpi-unit">h</span>
+              </div>
+            </div>
+          </NGi>
+          <NGi>
+            <div class="kpi-card">
+              <span class="kpi-label">超时率</span>
+              <div class="kpi-value">
+                {{ summary.timeoutRate }}
+                <span class="kpi-unit">%</span>
+              </div>
+            </div>
+          </NGi>
+          <NGi>
+            <div class="kpi-card">
+              <span class="kpi-label">当前积压</span>
+              <div class="kpi-value">
+                {{ summary.backlogCount }}
+                <span class="kpi-unit">件</span>
+              </div>
+            </div>
+          </NGi>
+        </NGrid>
+
+        <!-- 图表 -->
+        <NGrid class="mt-12px" :x-gap="12" :y-gap="12" item-responsive responsive="screen" cols="1 l:2">
+          <NGi>
+            <NCard size="small" title="发起 / 办结趋势">
+              <div ref="trendRef" class="chart-box"></div>
+              <NEmpty v-if="!loading && trendData.length === 0" description="该条件下暂无数据" class="py-6" />
+            </NCard>
+          </NGi>
+          <NGi>
+            <NCard size="small" title="流程维度 Top10（按发起量）">
+              <FlowChart type="bar" height="280px" :data="categoryChartData" />
+              <NEmpty v-if="!loading && categoryChartData.length === 0" description="暂无数据" class="py-6" />
+            </NCard>
+          </NGi>
+          <NGi>
+            <NCard size="small" title="部门维度 Top10（按发起量）">
+              <FlowChart type="bar" height="280px" :data="deptChartData" />
+              <NEmpty v-if="!loading && deptChartData.length === 0" description="暂无数据" class="py-6" />
+            </NCard>
+          </NGi>
+          <NGi>
+            <NCard size="small" title="办结时长分布">
+              <FlowChart type="bar" height="280px" :data="durationChartData" />
+              <NEmpty v-if="!loading && durationChartData.length === 0" description="暂无数据" class="py-6" />
+            </NCard>
+          </NGi>
+        </NGrid>
+      </NSpin>
+
+      <!-- 明细 -->
+      <NCard size="small" title="报表明细" class="mt-12px">
+        <NDataTable
+          remote
+          :loading="tableLoading"
+          :columns="tableColumns"
+          :data="tableRows"
+          :pagination="tablePagination"
+          :row-key="(row: WorkflowReportInstanceRow) => row.instId"
+          :scroll-x="1400"
+          striped
+        />
+        <NEmpty v-if="!tableLoading && tableRows.length === 0" description="该筛选条件下暂无数据" class="mt-6" />
+      </NCard>
+    </NCard>
+  </TableSiderLayout>
+</template>
+
+<style scoped>
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: rgb(var(--base-text-color) / 0.03);
+  border: 1px solid rgb(var(--base-text-color) / 0.06);
+}
+.kpi-label {
+  font-size: 12px;
+  color: rgb(var(--base-text-color) / 0.6);
+}
+.kpi-value {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: rgb(var(--base-text-color));
+}
+.kpi-unit {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgb(var(--base-text-color) / 0.45);
+}
+.chart-box {
+  width: 100%;
+  height: 280px;
+}
+.date-range {
+  width: 260px;
+}
+</style>

@@ -665,6 +665,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 20261117-chenweihua：/workflow/workflow/starts 独立访问外壳（自带左侧流程菜单 + 子路由内容区），
   // 路由见 routes/index.ts 的 workflow-starts
   'workflow-starts': () => import('@/views/_business/workflow/workflow/starts-shell.vue'),
+  // 20261117-chenweihua：审批业务报表视图（全局菜单 /workflow/workflow/report 与外壳 /starts/report 共用）
+  workflow_workflow_report: () => import('@/views/_business/workflow/workflow/report/index.vue'),
 
   // === 20261021-chenweihua：腾讯日历「日程管理」复刻页（/rili-calendar） ===
   // 手工登记的原因与上面一致：transform.ts 的 getViewName() 找不到 view 时会抛错并

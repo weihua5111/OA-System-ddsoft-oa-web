@@ -27,7 +27,7 @@ const router = useRouter();
 
 const navItems: NavItem[] = [
   // 20261117-chenweihua：按需求固定菜单顺序（待办工作 → 新建业务 → 外部申请 → 我的申请 →
-  // 办事中心 → 表单设计 → 业务分类 → 业务监控 → 业务定义）
+  // 办事中心 → 表单设计 → 业务分类 → 业务监控 → 业务报表 → 业务定义）
   { path: '/workflow/workflow/starts/approval', label: '待办工作', icon: 'check' },
   { path: '/workflow/workflow/starts/start', label: '新建业务', icon: 'send' },
   { path: '/workflow/workflow/starts/external', label: '外部申请', icon: 'external' },
@@ -36,6 +36,7 @@ const navItems: NavItem[] = [
   { path: '/workflow/workflow/starts/formdesign', label: '表单设计', icon: 'edit' },
   { path: '/workflow/workflow/starts/category', label: '业务分类', icon: 'folder' },
   { path: '/workflow/workflow/starts/monitor', label: '业务监控', icon: 'pulse' },
+  { path: '/workflow/workflow/starts/report', label: '业务报表', icon: 'chart' },
   { path: '/workflow/workflow/starts/definition', label: '业务定义', icon: 'sliders' }
 ];
 
@@ -58,6 +59,7 @@ const icons: Record<string, string> = {
   sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   folder: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z',
   pulse: 'M22 12h-4l-3 9L9 3l-3 9H2',
+  chart: 'M18 20V10M12 20V4M6 20v-6',
   file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
   briefcase:
     'M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2zM16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16',

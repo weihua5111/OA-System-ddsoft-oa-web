@@ -633,6 +633,7 @@ const local: App.I18n.Schema = {
     workflow_definition: '业务定义',
     workflow_category: '业务分类',
     workflow_monitor: '业务监控',
+    workflow_report: '业务报表',
     workflow_ledger: '台账',
     workflow_property_settings: '属性设置',
     workflow_guide_config: '引导配置',
@@ -967,6 +968,9 @@ const local: App.I18n.Schema = {
     workflow_workflow_freeflow: '自由业务',
     'workflow_workflow_guide-config': '引导配置',
     workflow_workflow_monitor: '业务监控',
+    // 20261117-chenweihua：elegant-router 自动生成的工作流报表路由（/workflow/workflow/report）
+    // 用 route.workflow_workflow_report 作为菜单文案；上面的 workflow_report 供独立外壳子路由使用
+    workflow_workflow_report: '业务报表',
     'workflow_workflow_one-start': '新建业务1',
     'workflow_workflow_one-start1': '新建业务-时间轴',
     'workflow_workflow_one-start2': '新建业务-圆形分类',

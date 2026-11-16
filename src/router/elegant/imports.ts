@@ -224,6 +224,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "workflow_workflow_process-app_home": () => import("@/views/_business/workflow/workflow/process-app/Home/index.vue"),
   "workflow_workflow_process-app": () => import("@/views/_business/workflow/workflow/process-app/index.vue"),
   "workflow_workflow_property-settings": () => import("@/views/_business/workflow/workflow/property-settings/index.vue"),
+  workflow_workflow_report: () => import("@/views/_business/workflow/workflow/report/index.vue"),
   workflow_workflow_settings_definitionconfig_dataoperation: () => import("@/views/_business/workflow/workflow/settings/definitionConfig/dataOperation/index.vue"),
   workflow_workflow_settings_definitionconfig_operationconfig: () => import("@/views/_business/workflow/workflow/settings/definitionConfig/operationConfig/index.vue"),
   workflow_workflow_settings_legacyconfig_dataoperation: () => import("@/views/_business/workflow/workflow/settings/legacyConfig/dataOperation/index.vue"),

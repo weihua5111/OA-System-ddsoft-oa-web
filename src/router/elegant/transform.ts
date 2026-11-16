@@ -1001,6 +1001,7 @@ const routeMap: RouteMap = {
   "workflow_workflow_process-app": "/workflow/workflow/process-app",
   "workflow_workflow_process-app_home": "/workflow/workflow/process-app/home",
   "workflow_workflow_property-settings": "/workflow/workflow/property-settings",
+  "workflow_workflow_report": "/workflow/workflow/report",
   "workflow_workflow_settings": "/workflow/workflow/settings",
   "workflow_workflow_settings_definitionconfig": "/workflow/workflow/settings/definitionconfig",
   "workflow_workflow_settings_definitionconfig_dataoperation": "/workflow/workflow/settings/definitionconfig/dataoperation",

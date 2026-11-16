@@ -3683,6 +3683,13 @@ const customRoutes: ManualRoute[] = [
         component: 'view.workflow_workflow_monitor',
         meta: { title: '业务监控', i18nKey: 'route.workflow_monitor', hideInMenu: true, keepAlive: true }
       },
+      // 20261117-chenweihua：批复业务报表，与全局菜单的 /workflow/workflow/report 复用同一视图
+      {
+        name: 'workflow-starts_report',
+        path: 'report',
+        component: 'view.workflow_workflow_report',
+        meta: { title: '业务报表', i18nKey: 'route.workflow_report', hideInMenu: true, keepAlive: true }
+      },
       // 20261117-chenweihua：外壳新增四个跨模块入口，路径统一挂在 /workflow/workflow/starts 下，
       // 复用既有视图 key（我的申请/外部申请/办事中心/表单设计），避免与原顶层路径重复注册。
       {
@@ -5301,6 +5308,11 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
           keepAlive: true
         }
       },
+      // 20261117-chenweihua：业务报表不用在这里手工登记。
+      // 页面目录 views/_business/workflow/workflow/report/ 会被 elegant-router 扫描，
+      // 自动生成 workflow_workflow_report（/workflow/workflow/report）并进入工作流菜单；
+      // 这里再写一条 /workflow/report 会与既有 /workflow/workflow/* 前缀不一致，
+      // 形成两个入口。独立外壳的入口见上方 workflow-starts_report。
       {
         name: 'workflow_ledger',
         path: 'ledger/:ledgerUrl',

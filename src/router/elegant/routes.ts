@@ -5421,6 +5421,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
+            name: 'workflow_workflow_report',
+            path: '/workflow/workflow/report',
+            component: 'view.workflow_workflow_report',
+            meta: {
+              title: 'workflow_workflow_report',
+              i18nKey: 'route.workflow_workflow_report'
+            }
+          },
+          {
             name: 'workflow_workflow_settings',
             path: '/workflow/workflow/settings',
             meta: {
