@@ -11,6 +11,8 @@
 // I1（perf-plan 先例口径）：课程/计划维护是全局配置动作——演示态写门收窄 hrAdmin（deptManager 拒），
 // 后台态仍按 TRN_EDIT 码走；R31 写入口越权零写入零请求、R29 授权收回关弹窗、R44 in-flight 并发守卫、
 // 后台态 syncFailed 失败链可重试且草稿 id 复用。
+// P3-T10 审查 I1 补齐：后台态本人隔离实测（selfMock 置非空 userId）——U2 仅本人可见/统计同口径不泄露全员、
+// 自助报名落本人+篡改他人拒+自助取消本人/他人单拒、未登录空串列表为空且报名被员工门拒（不泄露）。
 // 测试侧兜底（perf-plan.spec.ts / perf-task.spec.ts 先例）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6 只禁组件本体手动 import）；
 // 2) jsdom 无 ResizeObserver，NDataTable/NModal 测量依赖会抛错，本文件补 stub；
@@ -1099,5 +1101,124 @@ describe('培训记录与统计（P3 Task 10，FR-TRN-04 / TC-TRN-03）', () => 
     await nextTick();
     expect(wrapper.text()).toContain('无培训查看权限');
     expect(wrapper.findAll('tbody tr')).toHaveLength(0);
+  });
+});
+
+// P3-T10 审查 I1：后台态本人隔离实测。selfMock 置非空 userId 后，selfUserId 在 demoMode 翻转时
+// 重算读取登录态（selfMock.userId 非响应式，须在 setDemoMode(false) 前置好）。后台数据经 hrList 回填，
+// 与演示种子同集，隔离口径纯由 canSeeAll/selfUserId 决定，不依赖数据来源。
+describe('培训后台态本人隔离（P3-T10 审查 I1）', () => {
+  // 演示种子 → 快照为后台数据源 → 切后台态按登录 userId+精确授权回填 hdb。
+  async function setupBackend(userId: string, codes: string[]) {
+    await reloadHrData();
+    const backendRows: Record<string, any[]> = {
+      trainingEnrollment: hdb.trainingEnrollments.map(e => ({ ...e })),
+      trainingPlan: hdb.trainingPlans.map(p => ({ ...p })),
+      course: hdb.courses.map(c => ({ ...c })),
+      employee: hdb.employees.map(e => ({ ...e })),
+      dept: hdb.depts.map(d => ({ ...d }))
+    };
+    vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
+    selfMock.userId = userId;
+    setAuth(false, new Set(codes));
+    setDemoMode(false);
+    await reloadHrData();
+    return backendRows;
+  }
+
+  it('后台态 U2 仅本人可见：enrollRows/recordRows/stats 同口径不泄露全员', async () => {
+    await setupBackend('U2', [HR_PERMS.TRN_VIEW]);
+    const enroll = mountPage(Enrollment);
+    await flushPromises();
+    await nextTick();
+    const evm = enroll.vm as any;
+    // U2 种子三条：TE4 cancelled CO2 / TE5 enrolled CO4 / TE6 attended CO6，无 completed。
+    expect(evm.enrollRows).toHaveLength(3);
+    expect(evm.enrollRows.every((r: any) => r.userId === 'U2')).toBe(true);
+    expect(evm.enrollRows.map((r: any) => r.id).sort()).toEqual(['TE4', 'TE5', 'TE6']);
+    // 他人报名不进 DOM（U1 的 TE1 等不可见）。
+    expect(enroll.text()).not.toContain('新员工入职培训'); // CO1 仅 U1 等持有，U2 无
+    const record = mountPage(Record);
+    await flushPromises();
+    await nextTick();
+    const rvm = record.vm as any;
+    expect(rvm.recordRows).toHaveLength(0); // U2 无 completed
+    expect(rvm.stats.completedCount).toBe(0);
+    expect(rvm.stats.people).toBe(0);
+    expect(rvm.stats.totalCredits).toBe(0);
+    expect(rvm.stats.totalHours).toBe(0);
+    // 计划完成率仅本人可见口径：U2 无完成 → 两计划 done 0，不泄露全员 15 条完成。
+    expect(rvm.planRates.every((r: any) => r.done === 0)).toBe(true);
+  });
+
+  it('后台态 employee 自助报名落 U2 + 自助取消本人；篡改他人 userId 直调被拒零写入', async () => {
+    const backendRows = await setupBackend('U2', [HR_PERMS.TRN_VIEW]);
+    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
+      backendRows[res]?.push({ ...payload });
+      return {};
+    });
+    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+      const rows = backendRows[res] ?? [];
+      const idx = rows.findIndex(r => r.id === payload.id);
+      if (idx >= 0) rows[idx] = { ...payload };
+      return {};
+    });
+    const wrapper = mountPage(Enrollment);
+    await flushPromises();
+    await nextTick();
+    const vm = wrapper.vm as any;
+    await clickWrapperButton(wrapper, '我要报名');
+    expect(vm.enrolling.userId).toBe('U2'); // 自助报名 userId 强制本人
+    // U2 未报 CO1（持有 CO2/CO4/CO6），TP1 全部门适用，CO1 名额 9/10 未满 → 合法。
+    emitForm(wrapper, { planId: 'TP1', courseId: 'CO1' });
+    await nextTick();
+    await clickBodyButton('提交报名');
+    expect(hrCreate).toHaveBeenCalledTimes(1);
+    const created = vi.mocked(hrCreate).mock.calls[0][1] as any;
+    expect(created.userId).toBe('U2');
+    expect(created.status).toBe('enrolled');
+    expect(vm.enrolling).toBeNull();
+    expect(hdb.trainingEnrollments.some(e => e.id === created.id && e.userId === 'U2')).toBe(true);
+    // 自助取消本人 enrolled 单：经 backendWrite update，不本地双写。
+    const mine = hdb.trainingEnrollments.find(e => e.id === created.id)!;
+    const logsBefore = hdb.changeLogs.length;
+    await vm.cancelEnroll(mine);
+    await flushPromises();
+    expect(hrUpdate).toHaveBeenCalledTimes(1);
+    expect((vi.mocked(hrUpdate).mock.calls[0][1] as any).status).toBe('cancelled');
+    expect(hdb.trainingEnrollments.find(e => e.id === created.id)!.status).toBe('cancelled');
+    expect(hdb.changeLogs.slice(logsBefore)).toHaveLength(0); // 后台态不本地留痕
+    // 残留模型篡改他人 userId：本人门先于数据门拒绝，零额外写入。
+    vm.openEnroll();
+    await nextTick();
+    emitForm(wrapper, { planId: 'TP1', courseId: 'CO3', userId: 'U1' });
+    await nextTick();
+    await clickBodyButton('提交报名');
+    expect(document.body.textContent).toContain('仅可报名本人');
+    expect(hrCreate).toHaveBeenCalledTimes(1); // 未新增
+  });
+
+  it('后台态未登录（userId 空串）：列表为空不泄露，自助报名被员工门拒零写入', async () => {
+    await setupBackend('', [HR_PERMS.TRN_VIEW]);
+    const enroll = mountPage(Enrollment);
+    await flushPromises();
+    await nextTick();
+    const evm = enroll.vm as any;
+    expect(evm.enrollRows).toHaveLength(0); // 空串不匹配任何 userId
+    expect(enroll.findAll('tbody tr')).toHaveLength(0);
+    const record = mountPage(Record);
+    await flushPromises();
+    await nextTick();
+    expect((record.vm as any).recordRows).toHaveLength(0);
+    expect((record.vm as any).stats.completedCount).toBe(0);
+    // 自助报名：userId 空串 → empMap.get('') 不存在 → 员工门拒，不泄露任何报名/他人数据。
+    await clickWrapperButton(enroll, '我要报名');
+    expect(evm.enrolling.userId).toBe('');
+    emitForm(enroll, { planId: 'TP1', courseId: 'CO1' });
+    await nextTick();
+    await clickBodyButton('提交报名');
+    expect(document.body.textContent).toContain('员工不存在或不在职');
+    expect(hrCreate).not.toHaveBeenCalled();
+    expect(hdb.trainingEnrollments).toHaveLength(60); // 零写入
   });
 });
