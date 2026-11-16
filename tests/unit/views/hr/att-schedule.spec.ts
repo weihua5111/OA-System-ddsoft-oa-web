@@ -23,6 +23,7 @@ import {
   NTooltip
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hrCreate, hrList } from '@/service/api/hr';
 import Schedule from '@/views/hr/attendance/schedule.vue';
 import { hdb, toasts } from '@/views/hr/demo/store';
 import { reloadHrData } from '@/views/hr/demo/source';
@@ -36,7 +37,9 @@ vi.mock('@/service/api/hr', () => ({
   hrRemove: vi.fn()
 }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => false }) }));
+// 后台态鉴权可控：默认 false；并发守卫用例置 true 放行以隔离权限门（reminder.spec.ts R44 先例）。
+const authMock = vi.hoisted(() => ({ allow: false }));
+vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => authMock.allow }) }));
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -69,6 +72,7 @@ afterEach(() => {
 beforeEach(() => {
   setDemoMode(true);
   setDemoRole('hrAdmin');
+  authMock.allow = false;
   toasts.value = [];
 });
 
@@ -409,5 +413,89 @@ describe('排班管理（P1 Task 5）', () => {
     ag.memberIds.forEach(id => {
       expect(vm.scheduleOf(id, day)?.shiftId).toBe('SH2');
     });
+  });
+  it('复制上周幂等：有源但目标周已一致时提示无变化，区别于空源文案', async () => {
+    const wrapper = await mountLoaded(Schedule);
+    const vm = wrapper.vm as any;
+    const srcMon = dateShift(mondayOf(SEED_TODAY), 7);
+    const tgtMon = dateShift(srcMon, 7);
+    vm.batchRange = [ts(srcMon), ts(dateShift(srcMon, 6))];
+    vm.batchShiftId = 'SH2';
+    await vm.applyBatch();
+    vm.copyTargetDate = ts(tgtMon);
+    await vm.copyLastWeek();
+    await flushPromises();
+    const before = hdb.schedules.length;
+    const logCount = hdb.changeLogs.length;
+    // 第二次复制：源周有排班但目标周已一致 → 幂等 no-op，文案不得误报「上周无排班可复制」
+    await vm.copyLastWeek();
+    await flushPromises();
+    await nextTick();
+    expect(hdb.schedules.length).toBe(before);
+    expect(hdb.changeLogs.length).toBe(logCount);
+    expect(document.body.textContent).toContain('目标周与上周一致，无变化');
+    expect(document.body.textContent).not.toContain('上周无排班可复制');
+  });
+  it('单元格改班成员归属：非当前组成员拒绝零写入零留痕，组成员正常', async () => {
+    const wrapper = await mountLoaded(Schedule);
+    const vm = wrapper.vm as any;
+    const ag = scheduledGroup();
+    const outsider = hdb.employees.find(e => !ag.memberIds.includes(e.id))!;
+    expect(outsider).toBeTruthy();
+    const day = dateShift(SEED_TODAY, 1);
+    const before = hdb.schedules.length;
+    await vm.onCellShift(outsider.id, day, 'SH2');
+    await flushPromises();
+    await nextTick();
+    expect(vm.scheduleOf(outsider.id, day)).toBeUndefined();
+    expect(hdb.schedules.length).toBe(before);
+    expect(hdb.changeLogs.some(l => l.entity === 'schedule')).toBe(false);
+    expect(document.body.textContent).toContain('不在当前考勤组');
+    // 守卫只拦非组成员：同日正式成员照常写入
+    await vm.onCellShift(ag.memberIds[0], day, 'SH2');
+    await flushPromises();
+    expect(vm.scheduleOf(ag.memberIds[0], day)?.shiftId).toBe('SH2');
+  });
+  it('后台态并发批量：in-flight 守卫拒绝第二次进入，全表无重复键（R44）', async () => {
+    const wrapper = await mountLoaded(Schedule);
+    const vm = wrapper.vm as any;
+    const ag = scheduledGroup();
+    const day = dateShift(SEED_TODAY, 1);
+    vm.batchRange = [ts(day), ts(day)];
+    vm.batchShiftId = 'SH2';
+    // 切后台态但不重载源数组：组/成员/班次仍为种子（reminder.spec.ts R44 用例同口径）。
+    // hrCreate 延迟模拟 in-flight 窗口；hrList('schedule') 返回模拟后台表，
+    // backendWrite→reloadDataset 回填链路与真实一致。无守卫时两跑都在回填前读到「无行」，
+    // 会各自 create 同人同日第二条。
+    setDemoMode(false);
+    authMock.allow = true;
+    const backendRows: any[] = [];
+    vi.mocked(hrCreate).mockClear();
+    vi.mocked(hrCreate).mockImplementation(async (_res: string, payload: any) => {
+      await new Promise(resolve => {
+        setTimeout(resolve, 5);
+      });
+      backendRows.push({ ...payload });
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      resource === 'schedule' ? backendRows.map(r => ({ ...r })) : []
+    );
+    const p1 = vm.applyBatch();
+    const p2 = vm.applyBatch(); // 不 await 第一跑：守卫必须在 in-flight 窗口内拒绝
+    await Promise.all([p1, p2]);
+    await flushPromises();
+    await nextTick();
+    expect(dupKeys()).toEqual([]);
+    expect(hrCreate).toHaveBeenCalledTimes(ag.memberIds.length);
+    expect(document.body.textContent).toContain('排班写入进行中');
+    ag.memberIds.forEach(id => {
+      expect(vm.scheduleOf(id, day)?.shiftId).toBe('SH2');
+    });
+    // 复位 mock 与演示态，防实现泄漏到后续用例（R45 口径）
+    vi.mocked(hrCreate).mockReset();
+    vi.mocked(hrList).mockReset();
+    vi.mocked(hrList).mockResolvedValue([]);
+    setDemoMode(true);
   });
 });

@@ -126,7 +126,15 @@ function openCellEdit(userId: string, date: string) {
   if (!canEdit.value) return;
   cellEdit.value = { userId, date };
 }
+// 20261116-chenweihua：R44 先例（reminder.vue）——后台态写是异步的，in-flight 期间三个写入口
+// 不得并发进入：两次批量在回填前都读到「无行」，会各自 create 同人同日第二条（TC-ATT-03 破口）。
+let writing = false;
 async function onCellShift(userId: string, date: string, shiftId: string) {
+  // R44：in-flight 即拒，finally 复位。
+  if (writing) {
+    pushToast('error', '排班写入进行中');
+    return;
+  }
   // R31：写入口独立复核权限，不信任单元格可点状态。
   if (!canEdit.value) {
     pushToast('error', '无考勤编辑权限');
@@ -136,12 +144,22 @@ async function onCellShift(userId: string, date: string, shiftId: string) {
     pushToast('error', '请先选择排班制考勤组');
     return;
   }
+  // 成员归属复核：改班只允许当前组成员，防残留编辑态/直调给非组成员写排班（批量口径同源于组成员）。
+  if (!currentGroup.value.memberIds.includes(userId)) {
+    pushToast('error', '该员工不在当前考勤组');
+    return;
+  }
   if (!hdb.shifts.some(s => s.id === shiftId)) {
     pushToast('error', '班次不存在');
     return;
   }
-  await upsertSchedule({ userId, date, shiftId }, '改班');
-  cellEdit.value = null;
+  writing = true;
+  try {
+    await upsertSchedule({ userId, date, shiftId }, '改班');
+    cellEdit.value = null;
+  } finally {
+    writing = false;
+  }
 }
 
 // 20261116-chenweihua：TC-ATT-03「同人同日重复排班拒绝」口径——同人同日唯一：
@@ -187,6 +205,11 @@ function rangeDates(range: [number, number]): string[] {
   return out;
 }
 async function applyBatch() {
+  // R44：in-flight 即拒，finally 复位。
+  if (writing) {
+    pushToast('error', '排班写入进行中');
+    return;
+  }
   // R31：写入口独立复核权限，不信任按钮可见性。
   if (!canEdit.value) {
     pushToast('error', '无考勤编辑权限');
@@ -220,26 +243,36 @@ async function applyBatch() {
   }
   let created = 0;
   let updated = 0;
-  // 批量口径是全组成员（而非当前页）；周末亦可排班——排班制休息日由是否有排班行表达，不跳过。
-  for (const m of members.value) {
-    for (const date of dates) {
-      // eslint-disable-next-line no-await-in-loop -- 后台态逐条同步后才写下一条（花名册导入同口径）
-      const op = await upsertSchedule({ userId: m.id, date, shiftId }, '批量排班');
-      if (op === 'create') created += 1;
-      if (op === 'update') updated += 1;
+  writing = true;
+  try {
+    // 批量口径是全组成员（而非当前页）；周末亦可排班——排班制休息日由是否有排班行表达，不跳过。
+    for (const m of members.value) {
+      for (const date of dates) {
+        // eslint-disable-next-line no-await-in-loop -- 后台态逐条同步后才写下一条（花名册导入同口径）
+        const op = await upsertSchedule({ userId: m.id, date, shiftId }, '批量排班');
+        if (op === 'create') created += 1;
+        if (op === 'update') updated += 1;
+      }
     }
+    if (!created && !updated) {
+      pushToast('info', '所选范围排班无变化');
+      return;
+    }
+    // 后台态逐条同步可能部分失败，措辞不得宣称全部成功（花名册导入同口径）。
+    if (demoMode.value) pushToast('success', `批量排班完成：新增 ${created} 条、更新 ${updated} 条`);
+    else pushToast('success', `已提交 ${created + updated} 条（失败见逐条提示）`);
+  } finally {
+    writing = false;
   }
-  if (!created && !updated) {
-    pushToast('info', '所选范围排班无变化');
-    return;
-  }
-  // 后台态逐条同步可能部分失败，措辞不得宣称全部成功（花名册导入同口径）。
-  if (demoMode.value) pushToast('success', `批量排班完成：新增 ${created} 条、更新 ${updated} 条`);
-  else pushToast('success', `已提交 ${created + updated} 条（失败见逐条提示）`);
 }
 
 const copyTargetDate = ref<number | null>(null);
 async function copyLastWeek() {
+  // R44：in-flight 即拒，finally 复位。
+  if (writing) {
+    pushToast('error', '排班写入进行中');
+    return;
+  }
   // R31：写入口独立复核权限，不信任按钮可见性。
   if (!canEdit.value) {
     pushToast('error', '无考勤编辑权限');
@@ -259,24 +292,36 @@ async function copyLastWeek() {
   }
   const mon = mondayOf(fmtLocal(copyTargetDate.value));
   let changed = 0;
-  for (const m of members.value) {
-    for (let i = 0; i < 7; i += 1) {
-      const src = scheduleOf(m.id, dateShift(mon, i - 7));
-      // 20261116-chenweihua：只写源周有排班行的日——无行即休，不造休息行，
-      // 也不清除目标日既有排班（复制不是镜像删除，避免误删数据）。
-      if (src) {
-        // eslint-disable-next-line no-await-in-loop -- 后台态逐条同步后才写下一条（花名册导入同口径）
-        const op = await upsertSchedule({ userId: m.id, date: dateShift(mon, i), shiftId: src.shiftId }, '复制上周');
-        if (op) changed += 1;
+  let srcSeen = 0;
+  writing = true;
+  try {
+    for (const m of members.value) {
+      for (let i = 0; i < 7; i += 1) {
+        const src = scheduleOf(m.id, dateShift(mon, i - 7));
+        // 20261116-chenweihua：只写源周有排班行的日——无行即休，不造休息行，
+        // 也不清除目标日既有排班（复制不是镜像删除，避免误删数据）。
+        if (src) {
+          srcSeen += 1;
+          // eslint-disable-next-line no-await-in-loop -- 后台态逐条同步后才写下一条（花名册导入同口径）
+          const op = await upsertSchedule({ userId: m.id, date: dateShift(mon, i), shiftId: src.shiftId }, '复制上周');
+          changed += op ? 1 : 0;
+        }
       }
     }
+    // 区分空源与幂等：有源但逐日同班 no-op 时不得误报「上周无排班可复制」。
+    if (!srcSeen) {
+      pushToast('info', '上周无排班可复制');
+      return;
+    }
+    if (!changed) {
+      pushToast('info', '目标周与上周一致，无变化');
+      return;
+    }
+    if (demoMode.value) pushToast('success', `已复制上周排班 ${changed} 条`);
+    else pushToast('success', `已提交 ${changed} 条（失败见逐条提示）`);
+  } finally {
+    writing = false;
   }
-  if (!changed) {
-    pushToast('info', '上周无排班可复制');
-    return;
-  }
-  if (demoMode.value) pushToast('success', `已复制上周排班 ${changed} 条`);
-  else pushToast('success', `已提交 ${changed} 条（失败见逐条提示）`);
 }
 
 defineExpose({
@@ -419,7 +464,9 @@ defineExpose({
   position: sticky;
   left: 0;
   min-width: 90px;
-  background: var(--container-bg-color, #fff);
+  /* 宿主 --container-bg-color 是 r g b 三元组（R49 同 --primary-color 口径）：裸 var 拼进 background
+     整条声明无效被丢弃 → 粘滞列透明与滚动内容重叠；须 rgb() 包裹，兜底 255 255 255（global.css 同款）。 */
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .hr-schedule__cell {
   min-width: 84px;
