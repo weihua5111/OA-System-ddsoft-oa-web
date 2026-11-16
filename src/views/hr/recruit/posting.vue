@@ -2,7 +2,9 @@
 // 20261116-chenweihua：职位发布（P3 Task 4，FR-REC-02）。职位 CRUD（关联需求/JD/要求/salaryMin-Max/
 // 地点/渠道）+状态门 open→paused→closed（paused 可恢复 open，closed 终态拒绝一切迁移与编辑）。
 // 薪资范围属薪资敏感口径（R49 双侧）：展示列按 SALARY_VIEW 掩码「授权可见」，写入侧留痕一律
-// maskSalary（台账对 deptManager 可见，明文不得入留痕）。被面试或 Offer 引用的职位禁删
+// maskSalary（台账对 deptManager 可见，明文不得入留痕）。编辑态同口径闭合（审查 C1，transfer.vue
+// 先例）：无 SALARY_VIEW 时薪资字段整体隐藏、模型不拷明文（null 占位），保存保留真源原值防
+// HrForm 全量 emit 回流破坏；新建无真源可保值且薪资范围必填，明确拒绝。被面试或 Offer 引用的职位禁删
 // （删掉会让面试记录与 Offer 失去职位依据，salary-structure 引用禁删先例）。
 // 依赖：demo/store、demo/source、demo/logic、core/perms、共享组件。被依赖：/hr/recruit/posting 路由。
 // 约束：页面级 REC_VIEW 守卫；R31 写入口独立复核 hrCan(REC_EDIT)；R29 授权收回即关闭残留编辑弹窗；
@@ -73,8 +75,14 @@ const sections = computed<HrSection[]>(() => [
       { key: 'title', label: '职位名称', type: 'text', required: true },
       { key: 'jd', label: '岗位职责（JD）', type: 'textarea', required: true },
       { key: 'requirements', label: '任职要求', type: 'textarea', required: true },
-      { key: 'salaryMin', label: '薪资下限', type: 'number', required: true },
-      { key: 'salaryMax', label: '薪资上限', type: 'number', required: true },
+      // R49（transfer.vue 先例）：无 SALARY_VIEW 时薪资字段整体隐藏，编辑弹窗不见明文；
+      // 保存侧 resolveSalary 保留真源原值，隐藏不影响既有薪资。
+      ...(canSalary.value
+        ? [
+            { key: 'salaryMin', label: '薪资下限', type: 'number' as const, required: true },
+            { key: 'salaryMax', label: '薪资上限', type: 'number' as const, required: true }
+          ]
+        : []),
       { key: 'location', label: '工作地点', type: 'text', required: true },
       { key: 'channel', label: '发布渠道', type: 'select', required: true, options: CHANNEL_OPTIONS }
     ]
@@ -84,6 +92,14 @@ const sections = computed<HrSection[]>(() => [
 // R29：编辑权收回即关闭残留编辑弹窗（列表查看属 REC_VIEW，不收）。
 watch(canEdit, v => {
   if (!v) editing.value = null;
+});
+// R49：弹窗存续期 SALARY_VIEW 收回即清模型明文（字段随 sections 隐藏），防残留明文经
+// HrForm 全量 emit 回流；重新授权按 id 从真源补回（新建草稿无真源保持 null）。
+watch(canSalary, v => {
+  if (!editing.value) return;
+  const src = editingId.value ? hdb.jobPostings.find(p => p.id === editingId.value) : undefined;
+  editing.value.salaryMin = v ? (src?.salaryMin ?? null) : null;
+  editing.value.salaryMax = v ? (src?.salaryMax ?? null) : null;
 });
 function openCreate() {
   if (!canEdit.value) {
@@ -122,8 +138,9 @@ function openEdit(row: { id: string }) {
     title: src.title,
     jd: src.jd,
     requirements: src.requirements,
-    salaryMin: src.salaryMin,
-    salaryMax: src.salaryMax,
+    // R49：无 SALARY_VIEW 不拷明文入模型（字段已隐藏），null 占位；保存保留真源原值。
+    salaryMin: canSalary.value ? src.salaryMin : null,
+    salaryMax: canSalary.value ? src.salaryMax : null,
     location: src.location,
     channel: src.channel
   };
@@ -147,24 +164,36 @@ function salaryError(model: Record<string, any>): string {
   if (min > max) return '薪资下限不得高于上限';
   return '';
 }
+// R49 编辑态闭合（审查 C1）：无 SALARY_VIEW 时薪资字段隐藏、模型仅 null 占位——编辑保留
+// 真源原值（防 HrForm 全量 emit 浅合并把占位 null 回流覆盖明文）；新建无真源可保值且薪资
+// 范围必填，明确拒绝。有授权走薪资门。独立成函数守 complexity≤20。
+function resolveSalary(model: Record<string, any>, src?: HrJobPosting): { min: number; max: number } | string {
+  if (!canSalary.value) {
+    if (!src) return '无薪资查看权限，不能新建职位（薪资范围必填）';
+    return { min: src.salaryMin, max: src.salaryMax };
+  }
+  const err = salaryError(model);
+  if (err) return err;
+  return { min: Number(model.salaryMin), max: Number(model.salaryMax) };
+}
 // 写前数据门：关联需求存在+薪资门。通过返回 payload，拒绝返回提示文案（调用方弹错中止）；
 // 编辑按 id 重解析真源并复核关闭状态门。
 function resolvePosting(model: Record<string, any>): HrJobPosting | string {
   const demand = demandMap.value.get(model.demandId);
   if (!demand) return '关联需求不存在';
-  const err = salaryError(model);
-  if (err) return err;
   const src = editingId.value ? hdb.jobPostings.find(p => p.id === editingId.value) : undefined;
   if (editingId.value && !src) return '职位不存在或已被删除';
   if (src && src.status === 'closed') return '已关闭职位不可编辑';
+  const salary = resolveSalary(model, src);
+  if (typeof salary === 'string') return salary;
   return {
     id: editingId.value ?? model.id,
     demandId: demand.id,
     title: String(model.title ?? '').trim(),
     jd: String(model.jd ?? '').trim(),
     requirements: String(model.requirements ?? '').trim(),
-    salaryMin: Number(model.salaryMin),
-    salaryMax: Number(model.salaryMax),
+    salaryMin: salary.min,
+    salaryMax: salary.max,
     location: String(model.location ?? '').trim(),
     channel: String(model.channel ?? ''),
     status: src?.status ?? 'open'

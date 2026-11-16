@@ -3,7 +3,8 @@
 // 需求 CRUD（dept/post/headcount/deadline/reason）/编制余量校验消费 P0 headcountCheck（超编 overReason 必填）/
 // 状态机 draft→pending→recruiting→closed（审批预留 REC_APPROVE 门）/驳回退回草稿/被职位引用需求禁删；
 // 职位 CRUD（关联需求/JD/要求/薪资范围/地点/渠道）/open→paused→closed 状态门/薪资范围 SALARY_VIEW 双侧掩码
-// （R49：展示列「授权可见」+留痕 maskSalary）/被面试或 Offer 引用职位禁删；
+// （R49：展示列「授权可见」+留痕 maskSalary+编辑态闭合——无 SALARY_VIEW 弹窗无明文、保存保原薪资、新建拒绝）/
+// 被面试或 Offer 引用职位禁删；
 // R31 写入口越权零写入、R29 授权收回关弹窗、R44 in-flight 并发守卫、后台态 syncFailed 失败链可重试且草稿 id 复用。
 // 测试侧兜底（组件本体不背，同 pay-social.spec.ts 先例）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6 只禁组件本体手动 import）；
@@ -603,6 +604,63 @@ describe('职位发布（P3 Task 4，FR-REC-02）', () => {
     await nextTick();
     expect(firstRow().text()).toContain('13579~24680');
     expect((wrapper.vm as any).postingRows[0].salaryText).toBe('13579~24680');
+  });
+  it('编辑态掩码闭合（R49 审查 C1）：REC_EDIT 无 SALARY_VIEW 弹窗无明文，保存保原薪资；新建拒绝', async () => {
+    const wrapper = await mountLoaded(Posting);
+    const vm = wrapper.vm as any;
+    // 特征值避开种子数字同形；演示态先改真源，再以后台态精确授权（无 SALARY_VIEW 的编辑者）。
+    hdb.jobPostings[0].salaryMin = 13579;
+    hdb.jobPostings[0].salaryMax = 24680;
+    setDemoMode(false);
+    setAuth(false, new Set([HR_PERMS.REC_VIEW, HR_PERMS.REC_EDIT]));
+    const backendRows: Record<string, any[]> = { jobPosting: hdb.jobPostings.map(p => ({ ...p })) };
+    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+      const rows = backendRows[res] ?? [];
+      const idx = rows.findIndex(r => r.id === payload.id);
+      if (idx >= 0) rows[idx] = { ...payload };
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      (backendRows[resource] ?? []).map(r => ({ ...r }))
+    );
+    await nextTick();
+    vm.openEdit({ id: 'JP1' });
+    await flushPromises();
+    await nextTick();
+    // 模型不拷明文（null 占位）；弹窗 DOM 无明文也无薪资输入项（字段整体隐藏）
+    expect(vm.editing).toBeTruthy();
+    expect(vm.editing.salaryMin).toBeNull();
+    expect(vm.editing.salaryMax).toBeNull();
+    const modal = document.querySelector('.hr-posting__modal');
+    expect(modal).toBeTruthy();
+    expect(modal!.textContent).not.toContain('13579');
+    expect(modal!.textContent).not.toContain('24680');
+    expect(modal!.textContent).not.toContain('薪资下限');
+    expect(modal!.textContent).not.toContain('薪资上限');
+    // 只改非薪资字段保存：HrForm 全量 emit 的 null 占位不得回流破坏真源薪资（payload 保值）
+    emitForm(wrapper, { title: '前端专家（掩码编辑）' });
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(hrUpdate).toHaveBeenCalledTimes(1);
+    const payload = vi.mocked(hrUpdate).mock.calls[0][1] as any;
+    expect(payload.title).toBe('前端专家（掩码编辑）');
+    expect(payload.salaryMin).toBe(13579);
+    expect(payload.salaryMax).toBe(24680);
+    const jp1 = hdb.jobPostings.find(p => p.id === 'JP1')!;
+    expect(jp1.title).toBe('前端专家（掩码编辑）');
+    expect(jp1.salaryMin).toBe(13579);
+    expect(jp1.salaryMax).toBe(24680);
+    expect(hdb.jobPostings).toHaveLength(5);
+    expect(vm.editing).toBeNull();
+    // 新建口径：薪资范围必填且无真源可保值 → 明确拒绝零写入
+    vm.openCreate();
+    await nextTick();
+    emitForm(wrapper, { ...NEW_POSTING, salaryMin: null, salaryMax: null });
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(hrCreate).not.toHaveBeenCalled();
+    expect(hdb.jobPostings).toHaveLength(5);
+    expect(document.body.textContent).toContain('无薪资查看权限');
   });
   it('引用禁删：JP1 被面试/Offer 引用删除被拒；新建职位删除+撤销恢复', async () => {
     const wrapper = await mountLoaded(Posting);
