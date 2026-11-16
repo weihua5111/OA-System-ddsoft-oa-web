@@ -13,6 +13,8 @@ import { refreshSessionToken } from '@/utils/auth/tokenStore';
 import { installFilePreviewAutoOpen } from '@/components/file-viewer/file-preview-auto';
 // 20261113-chenweihua：IM 悬浮球全局宿主，挂在根组件、与布局无关，保证 base/blank 所有登录页都显示（详见组件头注释）
 import ImFloatGlobal from '@/views/_business/im/im/components/ImFloatGlobal.vue';
+// 20261116-chenweihua：菜单访问弹框全局宿主，菜单点击与站内直达共用同一份状态
+import MenuVisitPopup from '@/layouts/modules/global-menu/components/MenuVisitPopup.vue';
 import {
   isPreviewLikelyNeededAt,
   registerFilePreviewHostLauncher,
@@ -308,6 +310,8 @@ onUnmounted(() => {
       <RouterView class="h-full min-h-0" :class="{ 'bg-layout': !themeStore.hasCustomBackground }" />
       <!-- 20261113-IM 悬浮球全局宿主：挂在 RouterView 之外，所有页面（含 layout.blank 独立页）统一显示 -->
       <ImFloatGlobal />
+      <!-- 20261116-菜单访问弹框：菜单配置开启后，访问对应链接时展示 -->
+      <MenuVisitPopup />
       <FilePreviewHost v-if="previewHostRequested" />
       <NWatermark v-if="themeStore.watermark.visible" v-bind="watermarkProps" />
     </AppProvider>

@@ -109,6 +109,15 @@ const formMenu = ref<Record<string, any>>({
   structure: undefined,
   structureValue: '',
   contextMenuId: undefined,
+  // 20261116-chenweihua：访问弹框配置（存 ext_data），默认关闭
+  popupEnable: '0',
+  popupText: '',
+  popupUrl: '',
+  popupStrategy: 'every',
+  popupWeekday: 1,
+  popupMonthDay: 1,
+  popupLimit: 1,
+  popupAutoClose: 5,
   // 上级对象
   parent: { id: 1 }
 });
@@ -611,6 +620,32 @@ const bageTextOptions = [
   { label: '图文', value: 2 }
 ];
 
+// 20261116-chenweihua：访问弹框出现策略（单选）
+const popupStrategyOptions = [
+  { label: '每次访问都弹', value: 'every' },
+  { label: '每周首次访问（选周几）', value: 'weekly' },
+  { label: '每月首次访问（选日期）', value: 'monthly' },
+  { label: '每天 N 次', value: 'daily' },
+  { label: '仅 N 次', value: 'total' }
+];
+
+// 周几选项：值与后端 LocalDate.getDayOfWeek().getValue() 一致（周一=1）
+const popupWeekdayOptions = [
+  { label: '周一', value: 1 },
+  { label: '周二', value: 2 },
+  { label: '周三', value: 3 },
+  { label: '周四', value: 4 },
+  { label: '周五', value: 5 },
+  { label: '周六', value: 6 },
+  { label: '周日', value: 7 }
+];
+
+// 每月日期选项：与 LocalDate.getDayOfMonth() 比较，选 31 时当月没有 31 日则不弹
+const popupMonthDayOptions = Array.from({ length: 31 }, (_, index) => ({
+  label: `${index + 1} 日`,
+  value: index + 1
+}));
+
 /**
  * 20260822-修复：结构下拉展示值统一转 Number。
  * 后端 ext_data 中的 structure 可能序列化为字符串（"2"），与选项的数字 value 不严格相等时，
@@ -890,6 +925,23 @@ function loadParentMenuTree() {
 function normalizeFlagFields(source: Record<string, any> | null | undefined): void {
   formMenu.value.isShow = source?.isShow === 0 || source?.isShow === '0' ? 0 : 1;
   formMenu.value.showLink = source?.showLink === 1 || source?.showLink === '1' ? 1 : 0;
+  normalizePopupFields(source);
+}
+
+/**
+ * 20261116-chenweihua：弹框配置回显归一。
+ * ext_data 里的数字可能是字符串（JSON 值随保存端而变），NInputNumber 拿到字符串会显示异常；
+ * autoClose 的 0 是合法值（不自动关闭），不能用 || 兜底成默认 5。
+ */
+function normalizePopupFields(source: Record<string, any> | null | undefined): void {
+  formMenu.value.popupEnable = String(source?.popupEnable ?? '0') === '1' ? '1' : '0';
+  formMenu.value.popupWeekday = Number(source?.popupWeekday) || 1;
+  formMenu.value.popupMonthDay = Number(source?.popupMonthDay) || 1;
+  formMenu.value.popupLimit = Number(source?.popupLimit) || 1;
+  const rawAutoClose = source?.popupAutoClose;
+  // 空值走默认 5 秒；显式填 0 表示不自动关闭，必须原样保留
+  const autoClose = rawAutoClose === undefined || rawAutoClose === null || rawAutoClose === '' ? 5 : Number(rawAutoClose);
+  formMenu.value.popupAutoClose = Number.isFinite(autoClose) ? autoClose : 5;
 }
 
 /** 是否显示切换 */
@@ -1968,6 +2020,56 @@ watch(
           2)「文本内容」误绑 formMenu.name（菜单名称）：清空它会让提交卡在"请输入菜单名称"直接不发请求，
              保存看似成功实则零写入；图文结构的文字标签本就是菜单名称，表单上方已有该字段。
         -->
+      </NGrid>
+
+      <!-- 20261116-chenweihua：访问弹框。默认关闭，关闭时后端只看 popupEnable，其余字段不生效 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="8">
+        <NGi>
+          <NFormItem label="访问弹框">
+            <NCheckbox
+              :checked="formMenu.popupEnable === '1'"
+              @update:checked="(checked: boolean) => (formMenu.popupEnable = checked ? '1' : '0')"
+            />
+          </NFormItem>
+        </NGi>
+        <template v-if="formMenu.popupEnable === '1'">
+          <NGi>
+            <NFormItem label="弹框文字">
+              <NInput v-model:value="formMenu.popupText" placeholder="请输入弹框文字" style="width: 280px" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="弹框URL">
+              <NInput v-model:value="formMenu.popupUrl" placeholder="【查看详情】跳转地址" style="width: 280px" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="出现策略">
+              <NSelect v-model:value="formMenu.popupStrategy" :options="popupStrategyOptions" style="width: 220px" />
+            </NFormItem>
+          </NGi>
+          <NGi v-if="formMenu.popupStrategy === 'weekly'">
+            <NFormItem label="星期">
+              <NSelect v-model:value="formMenu.popupWeekday" :options="popupWeekdayOptions" style="width: 140px" />
+            </NFormItem>
+          </NGi>
+          <NGi v-if="formMenu.popupStrategy === 'monthly'">
+            <NFormItem label="日期">
+              <NSelect v-model:value="formMenu.popupMonthDay" :options="popupMonthDayOptions" style="width: 140px" />
+            </NFormItem>
+          </NGi>
+          <NGi v-if="formMenu.popupStrategy === 'daily' || formMenu.popupStrategy === 'total'">
+            <NFormItem :label="formMenu.popupStrategy === 'daily' ? '每天次数' : '总次数'">
+              <NInputNumber v-model:value="formMenu.popupLimit" :min="1" :max="9999" style="width: 140px" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="自动关闭">
+              <NInputNumber v-model:value="formMenu.popupAutoClose" :min="0" :max="3600" style="width: 140px" />
+              <NText depth="3" style="margin-left: 8px">秒，0 表示不自动关闭</NText>
+            </NFormItem>
+          </NGi>
+        </template>
       </NGrid>
 
       <!-- 自定义右键菜单 -->

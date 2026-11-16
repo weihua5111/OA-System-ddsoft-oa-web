@@ -18,7 +18,7 @@
  *     useMixMenu 的层级切分与静态菜单共用同一套消费代码。
  */
 import { computed, effectScope, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { type RouteLocationNormalized, useRouter } from 'vue-router';
 import type { RouteKey, RoutePath } from '@elegant-router/types';
 import { DEFAULT_MENU_CHANGED_EVENT, fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
 import type { MenuItem } from '@/service/api/system/menu-admin';
@@ -28,6 +28,7 @@ import { getSelectedMenuKeyPathByKey } from '@/store/modules/route/shared';
 import { splitRedirectLocation, useRouterPush } from '@/hooks/common/router';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { type AppMenuOption, convertMenuNodesToTree, getNodeClickUrl } from '@/views/_common/menu-admin/defaultMenu';
+import { checkRouteMenuVisitPopup, requestMenuVisitPopup, waitMenuVisitPopupClose } from './use-menu-visit-popup';
 
 /** 默认菜单项：App.Global.Menu + 点击分发所需的后台节点 */
 export type DefaultMenuOption = App.Global.Menu & {
@@ -165,6 +166,41 @@ function resetMenuState() {
   loaded.value = false;
 }
 
+// ============================================================================
+// 站内直达的访问弹框判定
+// ============================================================================
+
+/** 待判定的导航路径：首屏（刷新/直接输地址）会在菜单拉回之前就完成导航，先记下、菜单到位再判 */
+let pendingRoutePopupPath: string | null = null;
+/** afterEach 只注册一次（useDefaultMenu 被六种布局反复调用） */
+let routePopupRegistered = false;
+
+/**
+ * 20261116-chenweihua：菜单加载完成后再补做首屏判定。
+ *
+ * 刷新页面时 afterEach 早于默认菜单返回，那时拿不到任何节点配置；
+ * 直接丢弃会让「刷新页面」这一最常见的直达方式永远不弹。
+ */
+function flushRoutePopupCheck() {
+  if (!pendingRoutePopupPath || !loaded.value) return;
+  const targetPath = pendingRoutePopupPath;
+  pendingRoutePopupPath = null;
+  checkRouteMenuVisitPopup(dynamicMenus.value, targetPath).catch(error => {
+    // 弹框判定失败不影响页面本身；保留日志便于定位接口/网络问题
+    console.warn('[menu-popup] 站内访问弹框判定失败', error);
+  });
+}
+
+/** 注册站内导航的弹框判定：点击菜单的 SPA 跳转与直接输地址/刷新都经过 afterEach */
+function registerRoutePopupCheck(router: ReturnType<typeof useRouter>) {
+  if (routePopupRegistered) return;
+  routePopupRegistered = true;
+  router.afterEach((to: RouteLocationNormalized) => {
+    pendingRoutePopupPath = to.path;
+    flushRoutePopupCheck();
+  });
+}
+
 /** 首次调用时启动：拉取 + 注册全局监听（菜单变更事件、登录态翻转） */
 function ensureStarted() {
   if (started) return;
@@ -188,6 +224,8 @@ function ensureStarted() {
         }
       }
     );
+    // 菜单到位后补判首屏导航（刷新/直接输地址时 afterEach 早于菜单返回）
+    watch([loaded, dynamicMenus], () => flushRoutePopupCheck());
   });
 
   // 20260817-实时同步：菜单增删改成功后（见 invalidateDefaultMenuCache 派发的事件）立即重新拉取，
@@ -379,6 +417,9 @@ export function useDefaultMenu() {
   ensureStarted();
 
   const router = useRouter();
+  // 20261116-chenweihua：站内导航（点击菜单的 SPA 跳转、刷新、直接输地址）统一在 afterEach 判定弹框，
+  // 与 handleMenuSelect 里的非 SPA 分支互补，避免同一次访问被判两次而多记一次次数
+  registerRoutePopupCheck(router);
   const routeStore = useRouteStore();
   const { routerPushByKey } = useRouterPush();
 
@@ -526,6 +567,18 @@ export function useDefaultMenu() {
   }
 
   /**
+   * 整页跳转前的弹框处理。
+   *
+   * 当前窗口整页跳转会销毁本页，弹框来不及被看到，因此命中弹框时要等用户关闭再跳；
+   * 未开启/判定不弹时立即返回，不拖慢正常访问。
+   */
+  async function waitPopupClosedBeforeNavigate(node: MenuItem) {
+    if (await requestMenuVisitPopup(node)) {
+      await waitMenuVisitPopupClose();
+    }
+  }
+
+  /**
    * 统一的菜单点击入口（六种布局共用）。
    *
    * 【核心策略】默认行为 = SPA 内路由导航，不刷新浏览器
@@ -535,7 +588,7 @@ export function useDefaultMenu() {
    * 【打开方式】一律走 resolveOpenBehavior：openWay（新字段，addChild.vue【打开方式】下拉）优先，
    * 为空时降级读旧版 urlOpen/openMode，因此侧栏/横向/混合各布局遵循同一份配置。
    */
-  function handleMenuSelect(key: string | number, item?: unknown) {
+  async function handleMenuSelect(key: string | number, item?: unknown) {
     // naive-ui 的 NMenu `@update:value` 契约是 (key: string | number, item: MenuOption)：
     // MenuOption 上没有本模块的自定义字段（_node/routeName/routePath），强类型签名会让
     // 六种布局的模板绑定全部报 TS2322，因此这里按 naive-ui 的签名放宽，内部再收窄回 DefaultMenuOption。
@@ -572,6 +625,9 @@ export function useDefaultMenu() {
     if (behavior === 'newtab') {
       if (targetUrl) {
         safeOpenUrl(buildNewWindowUrl(targetUrl), '_blank');
+        // 20261116-chenweihua：先打开再判定。window.open 放在 await 之后会丢失用户手势，
+        // 被浏览器当弹窗拦截；本页不会因新窗口而销毁，判定结果回来后再展示弹框即可
+        requestMenuVisitPopup(node);
         return;
       }
     }
@@ -580,6 +636,8 @@ export function useDefaultMenu() {
     if (behavior === 'popup' || behavior === 'panel' || behavior === 'notify') {
       if (targetUrl) {
         openByBehavior(node, targetUrl);
+        // 同上：openByBehavior 内部也是 window.open，必须保持在用户手势的同步链里
+        requestMenuVisitPopup(node);
         return;
       }
     }
@@ -589,15 +647,19 @@ export function useDefaultMenu() {
     //      因此"tab标签页"与"当前窗口"共用同一条 SPA 导航链，tab 一定在标签栏中打开；
     //      独立访问页（路由 meta.standalone，如 /wecom/workbench、/service-hall）从菜单访问时
     //      自动带 _nav=1 → 完整框架 + 多页签标签栏；其余路由按各自布局正常显示。
+    // 20261116-chenweihua：该分支的访问弹框由路由 afterEach 判定（与直达共用同一入口），此处不再请求
     if (navigateSpa(option, menuKey, clickSitePath)) return;
 
     // 【整页兜底】没有可导航的前端路由：self/tab 当前窗口整页打开
     // （tab 指向外部链接或非 SPA 页面时无法进应用内标签栏，按文档退化为当前窗口）
     if (targetUrl) {
       if (behavior === 'self' || behavior === 'tab') {
+        // 20261116-chenweihua：整页跳转会销毁本页，必须等用户关闭弹框后再跳，否则弹框来不及被看到
+        await waitPopupClosedBeforeNavigate(node);
         safeOpenUrl(targetUrl.startsWith('/') ? window.location.origin + targetUrl : targetUrl, '_self');
         return;
       }
+      await requestMenuVisitPopup(node);
       openByBehavior(node, targetUrl);
       return;
     }

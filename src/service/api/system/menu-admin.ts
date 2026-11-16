@@ -115,6 +115,15 @@ export interface MenuNode {
   showLink?: number;
   popUpWidth?: string;
   popUpHeight?: string;
+  /** 20261116-chenweihua：访问弹框配置（存 sys_menu_extend.ext_data） */
+  popupEnable?: string;
+  popupText?: string;
+  popupUrl?: string;
+  popupStrategy?: string;
+  popupWeekday?: string | number;
+  popupMonthDay?: string | number;
+  popupLimit?: string | number;
+  popupAutoClose?: string | number;
   menuConfigList?: any[];
   // parent 对象用于提交
   parent?: { id: string | number };
@@ -148,6 +157,9 @@ export interface MenuItem {
   fontSize?: string;
   isShow?: string | number;
   sort?: number;
+  /** 20261116-chenweihua：访问弹框开关与策略，侧栏点击时先判开关再请求判定接口 */
+  popupEnable?: string;
+  popupStrategy?: string;
   /** 允许后端返回的 snake_case 原始列名透传 */
   [key: string]: any;
 }
@@ -533,6 +545,31 @@ export function fetchGetMenu(id: string | number) {
     url: '/fe/sys/menu/getMenu',
     method: 'get',
     params: { id }
+  });
+}
+
+/** 菜单访问弹框判定结果 */
+export interface MenuPopupCheckResult {
+  /** 本次是否弹出 */
+  show: boolean;
+  /** 弹框文字 */
+  text?: string;
+  /** 【查看详情】跳转地址 */
+  url?: string;
+  /** 自动关闭秒数，0 表示不自动关闭 */
+  autoClose?: number;
+}
+
+/**
+ * 20261116-chenweihua：菜单访问弹框判定。
+ *
+ * 计数必须由后端完成（每天 N 次 / 仅 N 次等策略），前端只负责在访问时询问一次。
+ */
+export function fetchCheckMenuPopup(menuId: string | number) {
+  return request<MenuPopupCheckResult>({
+    url: '/fe/sys/menu/popup/check',
+    method: 'post',
+    data: { menuId: String(menuId) }
   });
 }
 
