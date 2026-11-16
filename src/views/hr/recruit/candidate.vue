@@ -215,6 +215,20 @@ function depositLocal(talent: HrTalent, existing: HrTalent | undefined) {
     after: `${talent.name}/来源=候选人`
   });
 }
+// 后台态沉淀走 backendWrite（不本地双写不留痕）。talent 笔必须逐笔判定（syncFailed 同口径数组身份
+// 判定）：主单已落库且携 talentId，径直关弹窗会留下悬空 talentId+虚假成功语义且无重试路径。失败时
+// 转编辑态（editingId=draft.id）保留弹窗引导重试补沉淀：重试主单走 update 防同 id 二次 create；
+// talentId 已挂模型/落库记录，重试复用同 id 补齐悬空。返回沉淀是否成功。
+async function depositBackend(talent: HrTalent, existing: HrTalent | undefined, draftId: string): Promise<boolean> {
+  const beforeTalents = hdb.talents;
+  const handled = await backendWrite(hdb.talents, existing ? 'update' : 'create', talent);
+  if (!handled || hdb.talents === beforeTalents) {
+    editingId.value = draftId;
+    pushToast('error', '人才库沉淀失败，候选人已保存，请再次保存补沉淀');
+    return false;
+  }
+  return true;
+}
 // R44：后台态写是异步的，in-flight 期间写入口不得并发进入，finally 复位。
 let writing = false;
 async function saveCandidate() {
@@ -262,9 +276,8 @@ async function saveCandidate() {
       });
       if (draft.blacklistHit) pushToast('warning', '候选人命中黑名单，请谨慎推进招聘流程');
       pushToast('success', isEdit ? '候选人已更新' : '候选人已建档并沉淀人才库');
-    } else {
-      // 后台态沉淀同样走 backendWrite（不本地双写不留痕），失败提示由全局请求层弹出。
-      await backendWrite(hdb.talents, existingTalent ? 'update' : 'create', talent);
+    } else if (!(await depositBackend(talent, existingTalent, draft.id))) {
+      return;
     }
     editing.value = null;
     editingId.value = null;

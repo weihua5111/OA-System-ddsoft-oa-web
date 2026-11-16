@@ -442,6 +442,62 @@ describe('候选人（P3 Task 5，FR-REC-03 / TC-REC-04）', () => {
     expect(vm.editing).toBeNull();
     expect(hdb.changeLogs.some(l => l.entity === 'candidate' || l.entity === 'talent')).toBe(false); // 后台态不本地留痕
   });
+  it('后台态 candidate 成功+talent 失败：不关弹窗转编辑态引导补沉淀，重试防同 id 二次 create', async () => {
+    const wrapper = await mountLoaded(Candidate);
+    setDemoMode(false);
+    setAuth(true, null);
+    const backendRows: Record<string, any[]> = {
+      candidate: hdb.candidates.map(c => ({ ...c })),
+      talent: hdb.talents.map(t => ({ ...t }))
+    };
+    let talentFailOnce = true;
+    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
+      if (res === 'talent' && talentFailOnce) {
+        talentFailOnce = false;
+        throw new Error('talent backend down');
+      }
+      backendRows[res]?.push({ ...payload });
+      return {};
+    });
+    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+      const rows = backendRows[res] ?? [];
+      const idx = rows.findIndex(r => r.id === payload.id);
+      if (idx >= 0) rows[idx] = { ...payload };
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      (backendRows[resource] ?? []).map(r => ({ ...r }))
+    );
+    const vm = wrapper.vm as any;
+    vm.openCreate();
+    await nextTick();
+    const draftId = vm.editing.id;
+    const talentId = vm.editing.talentId;
+    emitForm(wrapper, NEW_CANDIDATE);
+    await nextTick();
+    await clickBodyButton('保存');
+    // 主单已落库、talent 笔失败：不得关弹窗显示成功语义，须留明确错误与重试路径
+    expect(hdb.candidates.some(c => c.id === draftId)).toBe(true);
+    expect(hdb.talents.some(t => t.id === talentId)).toBe(false); // 悬空窗口仅允许存在于失败引导期
+    expect(vm.editing).toBeTruthy();
+    expect(vm.editingId).toBe(draftId); // 转编辑态：重试主单走 update，防同 id 二次 create
+    expect(document.body.textContent).toContain('编辑候选人');
+    expect(toasts.value.some(t => t.type === 'error' && t.text.includes('人才库沉淀失败'))).toBe(true);
+    expect(toasts.value.some(t => t.text.includes('已建档并沉淀'))).toBe(false);
+    // 重试：主单 update 同 id + talent 复用同 id create，成功后人才库补齐、悬空消除
+    await clickBodyButton('保存');
+    expect(vi.mocked(hrCreate).mock.calls.filter(c => c[0] === 'candidate')).toHaveLength(1);
+    const updateCalls = vi.mocked(hrUpdate).mock.calls.filter(c => c[0] === 'candidate');
+    expect(updateCalls).toHaveLength(1);
+    expect((updateCalls[0][1] as any).id).toBe(draftId);
+    const talentCalls = vi.mocked(hrCreate).mock.calls.filter(c => c[0] === 'talent');
+    expect(talentCalls).toHaveLength(2);
+    expect((talentCalls[1][1] as any).id).toBe(talentId);
+    expect(hdb.talents.some(t => t.id === talentId)).toBe(true);
+    expect(hdb.candidates.find(c => c.id === draftId)!.talentId).toBe(talentId);
+    expect(vm.editing).toBeNull();
+    expect(vm.editingId).toBeNull();
+  });
   it('后台态 in-flight 守卫拒绝并发保存（R44）', async () => {
     const wrapper = await mountLoaded(Candidate);
     setDemoMode(false);
