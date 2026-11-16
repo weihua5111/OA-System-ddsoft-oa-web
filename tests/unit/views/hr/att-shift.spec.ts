@@ -27,6 +27,7 @@ import {
   NSpace,
   NSwitch,
   NTooltip,
+  NTreeSelect,
   NUpload
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -72,6 +73,7 @@ const naiveComponents = {
   NSpace,
   NSwitch,
   NTooltip,
+  NTreeSelect,
   NUpload
 };
 
@@ -91,7 +93,10 @@ beforeEach(() => {
 function mountPage(page: any) {
   const host = mount(defineComponent({ name: 'HrPageHost', render: () => h(page) }), {
     attachTo: document.body,
-    global: { components: naiveComponents }
+    // VTU 默认 stub transition 会渲染 <transition-stub> 非 DIV 节点，NModal 内 VFocusTrap.getMainEl
+    // 按「下一个 DIV 兄弟」定位主内容会误落到尾哨兵 → 弹窗内任何 focus 都被抢回哨兵，
+    // NTreeSelect 过滤输入聚焦即被 blur 关菜单。还原真 Transition 保证焦点陷阱结构正确。
+    global: { components: naiveComponents, stubs: { transition: false, 'transition-group': false } }
   });
   wrappers.push(host);
   return host.findComponent(page);
@@ -336,11 +341,14 @@ describe('考勤组管理（P1 Task 4）', () => {
     await clickWrapperButton(wrapper, '新建考勤组');
     emitForm(wrapper, { name: '测试固定组', kind: 'fixed', shiftId: 'SH2' });
     await nextTick();
-    // 成员/部门为页面直渲的 NSelect multiple（HrForm select 单选，引擎不动）
+    // 成员为页面直渲 NSelect multiple；部门为 NTreeSelect multiple（NSelect 不支持树形 options，轮2 修正）
     const multis = wrapper.findAllComponents(NSelect).filter((s: any) => s.props('multiple') === true);
-    expect(multis).toHaveLength(2);
+    expect(multis).toHaveLength(1);
     multis[0].vm.$emit('update:value', ['U1', 'U2']);
-    multis[1].vm.$emit('update:value', ['D4']);
+    const deptTree = wrapper.findComponent(NTreeSelect);
+    expect(deptTree.exists()).toBe(true);
+    expect(deptTree.props('multiple')).toBe(true);
+    deptTree.vm.$emit('update:value', ['D4']);
     await nextTick();
     // 页头 HrDemoSwitch 也含 NSwitch，加班开关限定在弹窗子树内定位，避免误触演示开关。
     wrapper.findComponent(NModal).findComponent(NSwitch).vm.$emit('update:value', true);
@@ -358,29 +366,57 @@ describe('考勤组管理（P1 Task 4）', () => {
       hdb.changeLogs.some(l => l.entity === 'attendanceGroup' && l.entityId === added.id && l.field === '新增')
     ).toBe(true);
   });
-  it('部门多选为树形选项：按 parentId 组装父子层级（I2）', async () => {
+  it('部门多选 NTreeSelect：树形 options+子部门名过滤命中+tag 回显部门名（I2 轮2）', async () => {
     const wrapper = await mountLoaded(Group);
     await clickWrapperButton(wrapper, '新建考勤组');
-    const multis = wrapper.findAllComponents(NSelect).filter((s: any) => s.props('multiple') === true);
-    expect(multis).toHaveLength(2);
-    const options = multis[1].props('options') as any[];
-    // 种子三层：D1 根；D2-D8 挂 D1；D9/D10 挂 D8；D11/D12 挂 D4 —— 根仅 D1，不再平铺 12 项
+    // NSelect 不支持树形 options（filterOptions 仅递归 type:'group'，createValOptMap 只映射顶层）：
+    // 部门必须走 NTreeSelect（roster.vue 真先例），否则子部门搜不到、选中 tag 显示裸 id。
+    const tree = wrapper.findComponent(NTreeSelect);
+    expect(tree.exists()).toBe(true);
+    expect(tree.props('multiple')).toBe(true);
+    const options = tree.props('options') as any[];
+    // 种子三层：D1 根；D2-D8 挂 D1；D9/D10 挂 D8；D11/D12 挂 D4 —— 根仅 D1，key/label/children 字段
     expect(options).toHaveLength(1);
-    expect(options[0].value).toBe('D1');
+    expect(options[0].key).toBe('D1');
     expect(options[0].label).toBe('总经办');
-    const d4 = options[0].children.find((o: any) => o.value === 'D4');
+    const d4 = options[0].children.find((o: any) => o.key === 'D4');
     expect(d4.label).toBe('研发中心');
-    expect(d4.children.map((o: any) => o.value)).toEqual(['D11', 'D12']);
-    const d8 = options[0].children.find((o: any) => o.value === 'D8');
-    expect(d8.children.map((o: any) => o.value)).toEqual(['D9', 'D10']);
+    expect(d4.children.map((o: any) => o.key)).toEqual(['D11', 'D12']);
+    const d8 = options[0].children.find((o: any) => o.key === 'D8');
+    expect(d8.children.map((o: any) => o.key)).toEqual(['D9', 'D10']);
     // 叶子不带空 children（避免渲染无效展开箭头）；全部 12 个部门都在树内可达
     expect(d4.children[0].children).toBeUndefined();
     const count = (list: any[]): number => list.reduce((n, o) => n + 1 + count(o.children ?? []), 0);
     expect(count(options)).toBe(hdb.depts.length);
-    // 树形选项仍可多选写回：选父+子两节点保存入库
+    // 行为级：打开下拉，按两层深的子部门名（D11 运营部）过滤可命中——前轮 NSelect 平铺映射搜不到
+    await tree.find('.n-base-selection').trigger('click');
+    await flushPromises();
+    await nextTick();
+    const filterInput = tree.find('input');
+    expect(filterInput.exists()).toBe(true);
+    await filterInput.setValue('运营');
+    await flushPromises();
+    await nextTick();
+    const menu = document.querySelector('.n-tree-select-menu');
+    expect(menu, '下拉菜单应已打开').toBeTruthy();
+    expect(menu!.textContent).toContain('运营部');
+    expect(menu!.textContent).not.toContain('财务部');
+    // 点击命中节点：真组件 emit 写回 editing.deptIds；选中 tag 显示部门名而非裸 id
+    const node = Array.from(menu!.querySelectorAll('.n-tree-node-content')).find(n =>
+      (n.textContent ?? '').includes('运营部')
+    );
+    expect(node, '过滤后应渲染「运营部」节点').toBeTruthy();
+    (node as HTMLElement).click();
+    await flushPromises();
+    await nextTick();
+    expect((wrapper.vm as any).editing.deptIds).toEqual(['D11']);
+    const selectionText = tree.find('.n-base-selection').text();
+    expect(selectionText).toContain('运营部');
+    expect(selectionText).not.toContain('D11');
+    // 多选写回保留断言：父+子两节点保存入库
     emitForm(wrapper, { name: '树选组', kind: 'fixed', shiftId: 'SH2' });
     await nextTick();
-    multis[1].vm.$emit('update:value', ['D4', 'D11']);
+    tree.vm.$emit('update:value', ['D4', 'D11']);
     await nextTick();
     await clickBodyButton('保存');
     expect(hdb.attendanceGroups[3].deptIds).toEqual(['D4', 'D11']);

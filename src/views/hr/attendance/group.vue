@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261116-chenweihua：考勤组管理（P1 Task 4）。直接 CRUD（NModal+HrForm，无单据流）：
 // 固定班组必须关联班次；排班制组弹窗内提示去排班页（成员班次由排班页落位）；
-// 成员/部门多选与加班开关在页面直渲 NSelect multiple/NSwitch——HrForm select 为单选且引擎不得修改。
+// 成员多选/加班开关页面直渲 NSelect multiple/NSwitch，部门用 NTreeSelect——HrForm select 为单选且引擎不得修改。
 // 引用禁删口径：排班表无 groupId，以「组成员出现在排班表」判定组被排班引用，先清理排班再删组。
 // 依赖：demo/store、demo/source、core/perms、共享组件。被依赖：/hr/attendance/group 路由。
 // 约束：R31 写入口独立复核 hrCan(ATT_EDIT)；R29 授权收回即关闭残留编辑弹窗；
@@ -67,7 +67,11 @@ const memberOptions = computed(() =>
     .filter(e => e.empStatus === 'regular' || e.empStatus === 'probation')
     .map(e => ({ label: `${e.name}（${e.employeeNo}）`, value: e.id }))
 );
-// 部门树形多选：按 parentId 组装 children（NSelect 原生支持树形 options，引擎不动，同 roster.vue 先例）。
+// 部门树形多选走 NTreeSelect（key/label/children，同 roster.vue deptTree 真先例）。
+// 轮2 纠正：前轮「NSelect 原生支持树形 options」声称有误——naive-ui 2.45.3 的 NSelect filterOptions
+// 仅递归 type:'group' 节点、createValOptMap 只映射顶层，子部门搜不到且选中 tag 显示裸 id。
+// 口径：不开 cascade、check-strategy 保持默认 all——父子节点独立勾选，父节点也可入选
+// （种子 deptIds 含父级 D4，若用 child 策略父级 tag 会被过滤不回显）。
 // 父 id 不在部门表内（种子根 parentId='0'）视为根，孤儿节点兜底为根不丢选项；叶子不带空 children。
 const deptOptions = computed(() => {
   const ids = new Set(hdb.depts.map(d => d.id));
@@ -76,7 +80,7 @@ const deptOptions = computed(() => {
       .filter(d => d.parentId === pid)
       .map(d => {
         const children = build(d.id);
-        return children.length ? { label: d.name, value: d.id, children } : { label: d.name, value: d.id };
+        return children.length ? { key: d.id, label: d.name, children } : { key: d.id, label: d.name };
       });
   const rootPids = new Set(hdb.depts.filter(d => !ids.has(d.parentId)).map(d => d.parentId));
   return [...rootPids].flatMap(pid => build(pid));
@@ -286,11 +290,13 @@ defineExpose({ groupRows, editing, openCreate, openEdit, saveGroup, removeGroup,
           />
         </NFormItem>
         <NFormItem label="所属部门">
-          <NSelect
+          <!-- NTreeSelect（R6 自动导入）：部门量级小关闭虚拟滚动，全量节点真实渲染（jsdom 可测）。 -->
+          <NTreeSelect
             :value="editing.deptIds"
             :options="deptOptions"
             multiple
             filterable
+            :virtual-scroll="false"
             placeholder="选择部门"
             @update:value="(v: string[]) => setEditField('deptIds', v)"
           />
