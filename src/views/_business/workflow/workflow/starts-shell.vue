@@ -26,21 +26,20 @@ const route = useRoute();
 const router = useRouter();
 
 const navItems: NavItem[] = [
-  { path: '/workflow/workflow/starts/start', label: '发起业务', icon: 'send' },
-  // 20261117-chenweihua：原「任务」改为「待办工作」，打开的是审批待办页（approval），
-  // 与系统菜单里的待办入口保持同一目标页
+  // 20261117-chenweihua：按需求固定菜单顺序（待办工作 → 新建业务 → 外部申请 → 我的申请 →
+  // 办事中心 → 表单设计 → 业务分类 → 业务监控 → 业务定义）
   { path: '/workflow/workflow/starts/approval', label: '待办工作', icon: 'check' },
-  { path: '/workflow/workflow/starts/definition', label: '业务定义', icon: 'sliders' },
-  { path: '/workflow/workflow/starts/category', label: '业务分类', icon: 'folder' },
-  { path: '/workflow/workflow/starts/monitor', label: '业务监控', icon: 'pulse' },
-  // 20261117-chenweihua：新增四个跨模块入口（壳内子路由复用原页面组件）
+  { path: '/workflow/workflow/starts/start', label: '新建业务', icon: 'send' },
+  { path: '/workflow/workflow/starts/external', label: '外部申请', icon: 'external' },
   { path: '/workflow/workflow/starts/mine', label: '我的申请', icon: 'file' },
   { path: '/workflow/workflow/starts/affair-progress', label: '办事中心', icon: 'briefcase' },
-  { path: '/workflow/workflow/starts/external', label: '外部申请', icon: 'external' },
-  { path: '/workflow/workflow/starts/formdesign', label: '表单设计', icon: 'edit' }
+  { path: '/workflow/workflow/starts/formdesign', label: '表单设计', icon: 'edit' },
+  { path: '/workflow/workflow/starts/category', label: '业务分类', icon: 'folder' },
+  { path: '/workflow/workflow/starts/monitor', label: '业务监控', icon: 'pulse' },
+  { path: '/workflow/workflow/starts/definition', label: '业务定义', icon: 'sliders' }
 ];
 
-/** 当前子路由高亮：访问外壳根地址时视为「发起业务」激活（路由表会重定向到子路由） */
+/** 当前子路由高亮：访问外壳根地址时视为「新建业务」激活（路由表会重定向到子路由） */
 function isActive(path: string): boolean {
   if (path === '/workflow/workflow/starts/start') {
     return route.path === '/workflow/workflow/starts' || route.path === '/workflow/workflow/starts/start';
