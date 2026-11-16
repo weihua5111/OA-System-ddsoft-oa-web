@@ -5,7 +5,8 @@
 // 补卡生效写 punchRecord(source='manual')。
 // 并发口径（TC-ATT-06）：演示态顺序执行保证一致——冻结先占额度（used+frozen），第二笔在途即被拒；
 // 后台态并发扣减一致性由后端乐观锁承担，本层 backendWrite 仅按资源路由，不承诺跨页/跨端一致性。
-// 原子性口径（onboarding-effect 先例）：先校验全部前置再一次性写入；后端阶段对应应用层单事务服务。
+// 原子性口径：演示态先校验全部前置再一次性写内存（onboarding-effect 先例）；后台态冻结/解冻是
+// 两条独立写（余额 update + 流水 create），失败由全局请求层提示，复合事务留后端单事务服务阶段。
 // 依赖：demo/store、demo/source、demo/logic-attendance。被依赖：attendance/request 页面、T9/T10 回填。
 // 口径：演示态无法定节假日日历，holidays 入参缺省空数组（规则层参数预留后台日历接入）；
 // 补卡/请假生效后的日汇总重算由 T9 recalcDaily 统一接管（触发点 T9 回填），本层不触发。
@@ -139,6 +140,8 @@ function balanceLog(args: {
 // 非账本类型（事假/病假等无余额行）不占额度直接放行；年假无该年度余额拒绝（先发放再申请）。
 export async function freezeLeave(doc: HrAttRequest): Promise<{ ok: boolean; msg: string }> {
   if (doc.kind !== 'leave') return { ok: true, msg: '' };
+  // 幂等守卫：submit 冻结成功但状态写失败重试时，本单已持有冻结（净额>0），短路防二次冻结叠加。
+  if (freezeNet(doc.id) > 0) return { ok: true, msg: '' };
   const type = hdb.leaveTypes.find(t => t.id === doc.leaveTypeId);
   if (!type) return { ok: false, msg: '假期类型不存在' };
   const year = Number(doc.startTime.slice(0, 4));
@@ -153,7 +156,8 @@ export async function freezeLeave(doc: HrAttRequest): Promise<{ ok: boolean; msg
   const days = round2(hours / HOURS_PER_DAY);
   const log = balanceLog({ balanceId: balance.id, kind: 'freeze', amount: days, docId: doc.id });
   const before = balance.frozen;
-  // 余额+流水成对写入：演示态顺序落库；后台态由后端事务+乐观锁保证原子与并发一致（TC-ATT-06）。
+  // 余额+流水成对写入（freeze/unfreeze 同口径）：后台态是两条独立写（余额 update + 流水 create），
+  // 非复合事务——任一失败由全局请求层提示，可能留下单边写；复合事务与并发一致留后端单事务服务阶段。
   const handled = await backendWrite(hdb.leaveBalances, 'update', { ...balance, frozen: round2(before + days) });
   await backendWrite(hdb.leaveBalanceLogs, 'create', log);
   if (!handled) {
@@ -176,8 +180,11 @@ export async function unfreezeLeave(doc: HrAttRequest): Promise<{ ok: boolean; m
   if (doc.kind !== 'leave') return { ok: true, msg: '' };
   const net = freezeNet(doc.id);
   if (net <= 0) return { ok: true, msg: '' };
-  const freeze = hdb.leaveBalanceLogs.find(l => l.sourceDoc === doc.id && l.kind === 'freeze');
-  const balance = hdb.leaveBalances.find(b => b.id === freeze?.balanceId);
+  // 按当前 doc 解析账本（与 effectLeave 同口径），不取首条 freeze 流水的 balanceId：
+  // 驳回→重提可改 leaveTypeId/userId/年份，再冻结落新账本；若按首条流水配对会把解冻落回旧账本，
+  // 新账本 frozen 永久泄漏。净额>0 时单据必处于最后一次冻结后的状态（draft 重提前已解冻），当前 doc 即最新冻结账本。
+  const year = Number(doc.startTime.slice(0, 4));
+  const balance = balanceOf(doc.userId, doc.leaveTypeId, year);
   if (!balance) return { ok: false, msg: '余额账本不存在，无法解冻' };
   const log = balanceLog({ balanceId: balance.id, kind: 'unfreeze', amount: net, docId: doc.id });
   const before = balance.frozen;

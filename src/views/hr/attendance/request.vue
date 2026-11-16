@@ -22,6 +22,7 @@ import HrStatusTag from '../components/hr-status-tag.vue';
 import { hdb, localTimestamp, nextId, pushToast } from '../demo/store';
 import { backendWrite } from '../demo/source';
 import { applyDocAction } from '../demo/doc-actions';
+import { docTransition } from '../demo/logic';
 import {
   dayKindOf,
   effectAttRequest,
@@ -227,6 +228,14 @@ async function onAction(action: DocAction) {
   }
   // 驳回/撤销解冻：仅 pending/approved 可能持有冻结；draft 无冻结、rejected 已解冻，直接走状态机。
   if ((action === 'reject' || action === 'cancel') && (doc.status === 'pending' || doc.status === 'approved')) {
+    // 状态迁移预检先于解冻：approved+reject 非法，若先解冻再由 applyDocAction 抛错，
+    // 会白白释放冻结且成 unhandled rejection——预检失败零写入直接提示。
+    try {
+      docTransition(doc.status, action);
+    } catch (e) {
+      pushToast('error', (e as Error).message);
+      return;
+    }
     writing = true;
     try {
       const r = await unfreezeLeave(doc);

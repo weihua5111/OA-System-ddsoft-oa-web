@@ -160,6 +160,36 @@ describe('请假余额冻结→扣减闭环（TC-ATT-05/06）', () => {
     expect(r.ok).toBe(false);
     expect(r.msg).toContain('余额');
   });
+  it('冻结幂等：submit 状态写失败重试二次 freeze 不叠加（净额守卫短路）', async () => {
+    const doc = mkDoc(); // 整日 8h=1 天
+    expect((await freezeLeave(doc)).ok).toBe(true);
+    // 模拟冻结成功但 submit 状态写失败后的重试：doc 仍 draft，二次 freeze 不得叠加
+    expect((await freezeLeave(doc)).ok).toBe(true);
+    expect(balanceOf('U3', 'LT1', YEAR)!.frozen).toBe(1);
+    expect(logsOf(doc.id, 'freeze')).toHaveLength(1);
+  });
+  it('跨账本循环：冻结→驳回解冻→改类型重提冻结→撤销，解冻落新账本旧账本不受影响', async () => {
+    const doc = mkDoc(); // U3 LT1 整日 1 天
+    const b1 = balanceOf('U3', 'LT1', YEAR)!;
+    const b2 = balanceOf('U3', 'LT8', YEAR)!; // 调休 quota 1 天，恰够第二笔
+    expect((await freezeLeave(doc)).ok).toBe(true);
+    expect(b1.frozen).toBe(1);
+    expect((await unfreezeLeave(doc)).ok).toBe(true); // 驳回：旧账本解冻
+    expect(b1.frozen).toBe(0);
+    doc.leaveTypeId = 'LT8'; // 重提改类型：再冻结落新账本
+    expect((await freezeLeave(doc)).ok).toBe(true);
+    expect(b2.frozen).toBe(1);
+    expect((await unfreezeLeave(doc)).ok).toBe(true); // 撤销：须解冻新账本而非首条 freeze 的旧账本
+    expect(b2.frozen).toBe(0);
+    expect(b1.frozen).toBe(0);
+    const unfreezes = logsOf(doc.id, 'unfreeze');
+    expect(unfreezes).toHaveLength(2);
+    expect(unfreezes[0].balanceId).toBe(b1.id);
+    expect(unfreezes[1].balanceId).toBe(b2.id);
+    // 净额归零：freeze 合计 = unfreeze 合计
+    const sum = (k: string) => logsOf(doc.id, k).reduce((s, l) => s + l.amount, 0);
+    expect(sum('freeze')).toBe(sum('unfreeze'));
+  });
   it('解冻幂等：freeze→unfreeze 净额归零，重复解冻不重复写流水', async () => {
     const doc = mkDoc({ endTime: `${FRI} 18:00:00` });
     await freezeLeave(doc);

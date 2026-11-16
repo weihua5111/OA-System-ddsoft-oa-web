@@ -258,6 +258,20 @@ describe('假勤单据中心（P1 Task 8）', () => {
     expect(doc.status).toBe('cancelled');
     expect(logsOf(doc.id, 'unfreeze')).toHaveLength(1);
   });
+  it('approved+reject 直调：状态迁移预检先于解冻，冻结不释放且不抛未处理异常', async () => {
+    const wrapper = await mountLoaded();
+    const doc = await createLeave(wrapper);
+    await clickBodyButton('提交送审');
+    await clickBodyButton('模拟审批通过');
+    const b = balanceOf('U3', 'LT1', YEAR)!;
+    expect(b.frozen).toBe(1);
+    // approved 不允许 reject：预检拒绝须先于 unfreeze，否则先释放冻结再抛错（unhandled rejection）
+    await (wrapper.vm as any).onAction('reject');
+    expect(doc.status).toBe('approved');
+    expect(b.frozen).toBe(1);
+    expect(logsOf(doc.id, 'unfreeze')).toHaveLength(0);
+    expect(document.body.textContent).toContain('不允许');
+  });
   it('待审批撤销解冻：pending→cancelled 释放冻结', async () => {
     const wrapper = await mountLoaded();
     const doc = await createLeave(wrapper);
