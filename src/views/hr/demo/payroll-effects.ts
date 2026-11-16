@@ -4,8 +4,9 @@
 // paid/archived 终态阻断重算）。
 // P2-R4 累计口径（控制器裁决）：cumulativeIncome=本年 1 月至当月各月 gross 合计——历史有效 run
 // （calculated/approved/paid/archived）明细取数，无 run 月份按生效定薪版本推补 gross 投影（不含
-// 加班/奖惩，无锁定月报输入不臆造）；prepaid 取最近 paid 明细的 taxProcess.cumulativeTax（非明细
-// tax 求和——钳 0 不退税月份两者会分叉）；cumulativeMonths=任职月数（入职月起，PAYROLL_ENTRY_OVERRIDES
+// 加班/奖惩，无锁定月报输入不臆造）；prepaid 取最近 paid/archived 明细的 taxProcess.cumulativeTax（非明细
+// tax 求和——钳 0 不退税月份两者会分叉；archived 是 paid 后的正常终态，跳过会丢 prepaid 多扣税）；
+// cumulativeMonths=任职月数（入职月起，PAYROLL_ENTRY_OVERRIDES
 // 投影同口径，Math.max(0,...) 钳位）。
 // T2 加班费口径：月报 overtimeHours 已是 overtimeConvert 折算后的计薪工时（含 1.5/2/3 倍率），
 // overtimePayFromMonthly 消费 payHours 不得再乘倍率；结构缺「基本工资」行按规则层注释返回 0 并警告。
@@ -15,7 +16,8 @@
 // 并发/原子性：R44 模块级 in-flight 守卫覆盖全部写入口；演示态先校验全部前置再一次性写内存；
 // 后台态明细由后端核算服务产出（前端不双写派生数据，refreshMonthly 先例），run 状态经 backendWrite
 // 路由，成功以回填数组身份判定（leave-balance syncFailed 先例），run+明细复合事务留后端单事务服务。
-// 性能：200 人规模一次核算 O(E×M)——历史明细按月×人一次建索引，逐人逐月查 Map 不全表扫描。
+// 性能：历史明细按月×人一次建索引，逐人逐月查 Map 不重复全表扫描；无 run 月份的投影路径
+// （versionOf/earningItemsOf/socialOf）仍是线性扫描，200 人演示规模可接受，真源接通后由后端核算承担。
 import type { HrEmployee } from '@/types/api/hr/core';
 import type { HrAttendanceMonthly } from '@/types/api/hr/attendance';
 import type {
@@ -64,9 +66,10 @@ function monthsWorked(entry: string, month: string): number {
   if (ey < ry) return rm;
   return Math.max(0, rm - Number(entry.slice(5, 7)) + 1);
 }
-// 范围集合等价键：排序后拼接，['D1','D4'] 与 ['D4','D1'] 视为同一 scope（TC-PAY-09 幂等判定）。
+// 范围集合等价键：去重+排序后拼接，['D1','D4'] 与 ['D4','D1']、['D1','D4','D1'] 视为同一 scope
+// （TC-PAY-09 幂等判定；重复部门 id 不得绕过幂等门）。
 function scopeKey(ids: string[]): string {
-  return [...ids].sort().join(',');
+  return [...new Set(ids)].sort().join(',');
 }
 function activeInScope(month: string, scopeDeptIds: string[]): HrEmployee[] {
   const scope = new Set(scopeDeptIds);
@@ -137,7 +140,7 @@ function cumulativeEngine(run: HrPayrollRun) {
     const r = runById.get(d.runId);
     if (!r) return;
     byMonthUser.set(`${r.month}|${d.userId}`, d);
-    if (r.status === 'paid') paidByMonthUser.set(`${r.month}|${d.userId}`, d);
+    if (r.status === 'paid' || r.status === 'archived') paidByMonthUser.set(`${r.month}|${d.userId}`, d);
   });
   const rm = Number(run.month.slice(5, 7));
   return {
@@ -154,7 +157,7 @@ function cumulativeEngine(run: HrPayrollRun) {
       const s = socialOf(u.id, m);
       return { gross, social: s.social, fund: s.fund };
     },
-    // prepaid=最近 paid 明细的累计应预扣税（非明细 tax 求和：钳 0 不退税月份 Σtax≠cumulativeTax）。
+    // prepaid=最近 paid/archived 明细的累计应预扣税（非明细 tax 求和：钳 0 不退税月份 Σtax≠cumulativeTax）。
     prepaid(userId: string): number {
       for (let m = rm - 1; m >= 1; m -= 1) {
         const d = paidByMonthUser.get(`${year}-${String(m).padStart(2, '0')}|${userId}`);
@@ -337,6 +340,39 @@ export async function runPayroll(runId: string): Promise<PayrollOutcome> {
       plans.push({ emp, entry, profile, version, monthly, resolved });
     }
   });
+  // 跨月顺序约定（T7 审查 I1）：累计预扣同年逐月链式，核算应按月序推进且上游先发放——
+  // prepaid 只取 paid/archived 明细，同年更早月已核算未发放（calculated/approved）时本月取数未定，
+  // warn 提示先发放上游（不阻断，演示允许跳算）；重算时同年更晚月已有非 draft run，其累计取数
+  // 基于本月旧值，warn 提示下游需依次重算。跨年累计重置，顺序门只看同年。
+  const year = run.month.slice(0, 4);
+  hdb.payrollRuns
+    .filter(
+      r =>
+        r.id !== run.id &&
+        r.month.slice(0, 4) === year &&
+        r.month < run.month &&
+        (r.status === 'calculated' || r.status === 'approved')
+    )
+    .forEach(r =>
+      issues.push({
+        userId: r.id,
+        userName: r.month,
+        level: 'warn',
+        reason: `上游 ${r.month} 已核算未发放，先发放上游再核算本月（prepaid 取数未定）`
+      })
+    );
+  if (run.status === 'calculated') {
+    hdb.payrollRuns
+      .filter(r => r.id !== run.id && r.month.slice(0, 4) === year && r.month > run.month && r.status !== 'draft')
+      .forEach(r =>
+        issues.push({
+          userId: r.id,
+          userName: r.month,
+          level: 'warn',
+          reason: `下游 ${r.month} 已有核算单，本月重算后需依次重算下游`
+        })
+      );
+  }
   const blocks = issues.filter(i => i.level === 'block').length;
   if (blocks) return { ok: false, msg: `存在 ${blocks} 项阻断异常，核算未执行`, issues };
   const engine = cumulativeEngine(run);

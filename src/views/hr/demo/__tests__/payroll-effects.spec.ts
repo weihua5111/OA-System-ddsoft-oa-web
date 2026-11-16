@@ -7,6 +7,7 @@
 // T2 加班费口径（月报 overtimeHours 已含倍率，消费 payHours 不得再乘 1.5/2/3）；
 // 跨档累计（3%→10%）/≤0 不退税/中途入职月数/reviewed 扣除/当月 effected 奖惩；
 // 状态机 draft→calculated→approved（预留）→paid→archived，重算留痕，paid 后重算阻断；
+// T7 审查：archived 月仍作 prepaid 取数源（C1）+跨月顺序 warn 门（I1）+scope 重复 id 去重判等（M1）；
 // R31 越权零写入；后台态 syncFailed 回填数组身份判定+R44 in-flight；175 人≈200 人规模全量核算。
 // vi.mock 置于 import 之后（vitest 自动提升，attendance-effects.spec.ts 先例）。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -163,6 +164,17 @@ describe('新建核算单（TC-PAY-09 幂等）', () => {
     expect(r.ok).toBe(true);
     expect(hdb.payrollRuns[hdb.payrollRuns.length - 1].id).toBe('PYRDRAFT1');
   });
+  it('scope 重复部门 id 去重后判等：不得绕过同月同 scope 幂等门（T7 审查 M1）', async () => {
+    const before = hdb.payrollRuns.length;
+    expect((await createRun(M(1), ['D1', 'D4'])).ok).toBe(true);
+    const dup = await createRun(M(1), ['D4', 'D1', 'D4']);
+    expect(dup.ok).toBe(false);
+    expect(dup.msg).toContain('已有核算单');
+    // 反向：先建含重复 id 的 scope，干净 scope 同样命中幂等门
+    expect((await createRun(M(2), ['D1', 'D1', 'D4'])).ok).toBe(true);
+    expect((await createRun(M(2), ['D4', 'D1'])).ok).toBe(false);
+    expect(hdb.payrollRuns).toHaveLength(before + 2);
+  });
 });
 
 describe('锁定门与异常分级（TC-ATT-10 / TC-PAY-08）', () => {
@@ -263,6 +275,20 @@ describe('P2-R4 累计口径（TC-PAY-04/05/06）', () => {
     expect(d3.taxProcess.cumulativeTax).toBe(780);
     expect(d3.tax).toBe(450); // 若误用 Σtax=450 会算成 330
   });
+  it('M1 paid→archived（正常终态）仍作次月 prepaid 取数源：M2 prepaid=450、税 450（T7 审查 C1）', async () => {
+    solo(`${YEAR}-01-01`, 20000);
+    [1, 2].forEach(n => lockMonth('T1', M(n)));
+    const r1 = await makeRun(M(1));
+    await runPayroll(r1);
+    await payRun(r1);
+    expect((await archiveRun(r1)).ok).toBe(true);
+    const r2 = await makeRun(M(2));
+    const r = await runPayroll(r2);
+    expect(r.ok, r.msg).toBe(true);
+    const d = detailOf(r2);
+    expect(d.taxProcess.prepaid).toBe(450); // archived 被跳过会得 0
+    expect(d.tax).toBe(450); // 误丢 prepaid 会得 900 多扣税
+  });
   it('无 run 月份按生效定薪版本推补 gross 投影：仅 3 月有 run 仍累计 1-3 月收入', async () => {
     solo(`${YEAR}-01-01`, 20000);
     lockMonth('T1', M(3));
@@ -318,6 +344,45 @@ describe('P2-R4 累计口径（TC-PAY-04/05/06）', () => {
     expect(d.socialPersonal).toBe(round2(ss1.baseMin * 0.105));
     expect(d.housingFundPersonal).toBe(round2(ss1.baseMin * 0.12));
     expect(d.taxProcess.cumulativeDeduction).toBe(round2(5000 + 2000 + d.socialPersonal + d.housingFundPersonal));
+  });
+});
+
+describe('跨月顺序门（T7 审查 I1：同年逐月链式，warn 不阻断）', () => {
+  it('同年更早月已核算未发放（calculated/approved）：warn 提示先发放上游；发放后重算警告消失 prepaid 闭合', async () => {
+    solo(`${YEAR}-01-01`, 20000);
+    [1, 2].forEach(n => lockMonth('T1', M(n)));
+    const r1 = await makeRun(M(1));
+    await runPayroll(r1); // calculated 未发放
+    const r2 = await makeRun(M(2));
+    const r = await runPayroll(r2);
+    expect(r.ok, r.msg).toBe(true); // warn 级不阻断
+    expect(r.issues.some(i => i.level === 'warn' && i.reason.includes('先发放') && i.reason.includes(M(1)))).toBe(true);
+    expect(detailOf(r2).taxProcess.prepaid).toBe(0); // 上游未发放，prepaid 取数未定
+    // approved 同样属「已核算未发放」，仍提示
+    expect((await approveRun(r1)).ok).toBe(true);
+    const ra = await runPayroll(r2);
+    expect(ra.issues.some(i => i.level === 'warn' && i.reason.includes('先发放'))).toBe(true);
+    // 发放上游后重算：警告消失，prepaid 闭合
+    await payRun(r1);
+    const again = await runPayroll(r2);
+    expect(again.ok, again.msg).toBe(true);
+    expect(again.issues.some(i => i.reason.includes('先发放'))).toBe(false);
+    expect(detailOf(r2).taxProcess.prepaid).toBe(450);
+  });
+  it('重算时同年更晚月已有非 draft 核算单：warn 提示下游需重算；draft 下游不提示', async () => {
+    solo(`${YEAR}-01-01`, 20000);
+    [1, 2, 3].forEach(n => lockMonth('T1', M(n)));
+    const r1 = await makeRun(M(1));
+    await runPayroll(r1);
+    const r2 = await makeRun(M(2));
+    await runPayroll(r2);
+    await makeRun(M(3)); // draft 下游不触发提示
+    const again = await runPayroll(r1); // 重算
+    expect(again.ok, again.msg).toBe(true);
+    expect(again.issues.some(i => i.level === 'warn' && i.reason.includes('重算下游') && i.reason.includes(M(2)))).toBe(
+      true
+    );
+    expect(again.issues.some(i => i.reason.includes(M(3)))).toBe(false);
   });
 });
 
@@ -510,7 +575,7 @@ describe('R31 越权 / 后台态 syncFailed / R44', () => {
   });
 });
 
-describe('175 人≈200 人规模全量核算（性能口径：O(E×M) 一次索引，逐人逐月不全表扫描）', () => {
+describe('175 人≈200 人规模全量核算（性能口径：历史明细一次索引查 Map；无 run 月投影路径线性扫描）', () => {
   it('锁定当月全员月报后一键核算：明细逐人恒等式 net=应发−五险一金−税−其他扣款，历史 paid 明细不动', async () => {
     const run = hdb.payrollRuns.find(r => r.status === 'draft')!;
     hdb.attendanceMonthly.forEach(m => {
