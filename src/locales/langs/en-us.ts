@@ -691,6 +691,8 @@ const local: App.I18n.Schema = {
     monitor_alert: 'Alert',
     monitor_thread: 'Thread',
     monitor_flowengine: 'FlowEngine Monitor',
+    // 20261117-chenweihua：slow request / slow SQL monitor page (/monitor/slow-log)
+    monitor_slow_log: 'Slow API Monitor',
     // Tools
     tools_dictionary: 'Dictionary',
     tools_watermark: 'Watermark',

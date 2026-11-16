@@ -486,6 +486,8 @@ const local: App.I18n.Schema = {
     monitor_cache: '缓存监控',
     monitor_online: '在线用户',
     monitor_flowengine: 'FlowEngine监控',
+    // 20261117-chenweihua：慢接口/慢SQL监控页（/monitor/slow-log）
+    monitor_slow_log: '慢接口监控',
     monitor_monitor: '监控管理',
     monitor_monitor_m: '监控面板',
     monitor_monitor_m_alert: '告警',

@@ -386,6 +386,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // === Monitor module ===
   monitor_dashboard_index: () => import('@/views/_common/monitor/monitor_m/dashboard/index.vue'),
   monitor_scheduler_index: () => import('@/views/_common/monitor/monitor_m/scheduler/index.vue'),
+  // 20261117-chenweihua：慢接口/慢SQL监控（/monitor/slow-log），页面为手工新增，需在此登记
+  'monitor_slow-log_index': () => import('@/views/monitor/slow-log/index.vue'),
   monitor_alert_index: () => import('@/views/_common/monitor/monitor_m/alert/index.vue'),
   monitor_thread_index: () => import('@/views/_common/monitor/monitor_m/thread/index.vue'),
   monitor_redis_index: () => import('@/views/_common/monitor/monitor_m/redis/index.vue'),

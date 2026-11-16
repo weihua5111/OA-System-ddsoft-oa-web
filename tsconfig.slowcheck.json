@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/typings/**/*",
+    "src/service/api/monitor/slow.ts",
+    "src/views/monitor/slow-log/**/*.vue",
+    "src/views/monitor/slow-log/**/*.ts"
+  ],
+  "exclude": ["node_modules", "dist", "tests"]
+}

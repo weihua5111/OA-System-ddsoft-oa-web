@@ -6703,6 +6703,17 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
           i18nKey: 'route.monitor_flowengine',
           icon: 'material-symbols:monitor'
         }
+      },
+      {
+        // 20261117-chenweihua：慢接口/慢SQL监控页，路径 /monitor/slow-log
+        name: 'monitor_slow-log',
+        path: 'slow-log',
+        component: 'view.monitor_slow-log_index',
+        meta: {
+          title: '慢接口监控',
+          i18nKey: 'route.monitor_slow_log',
+          icon: 'material-symbols:timer'
+        }
       }
     ]
   },
