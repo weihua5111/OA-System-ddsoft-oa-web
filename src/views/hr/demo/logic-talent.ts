@@ -17,11 +17,13 @@ function round2(n: number): number {
 
 // 20261116-chenweihua：权重合计校验——百分比口径合计须为 100，容差 0.01 含等号
 // （99.99/100.01 均合格）。IEEE754 下 |99.99-100|=0.010000000000005116，直接 <=0.01 会误拒
-// 边界值，故加 1e-9 吸收浮点噪声（远小于业务容差，不放宽实际口径）。sum 先 round2 收敛
-// 小数权重求和噪声（33.33+33.33+33.34）。空数组 sum=0 不合格：无权重不等于合格。
+// 边界值，故加 1e-9 吸收浮点噪声（远小于业务容差，不放宽实际口径）。容差判定必须以 raw 合计：
+// 先 round2 再判会把 >2 位小数的越界合计放宽（50.007+50.007=100.014 收敛成 100.01 误判合格，
+// T2 审查 Minor-1）；sum 仅展示口径 round2 收敛求和噪声（33.33+33.33+33.34）。
+// 空数组 sum=0 不合格：无权重不等于合格。
 export function validateWeights(items: { weight: number }[]): { ok: boolean; sum: number } {
-  const sum = round2(items.reduce((s, it) => s + num(it.weight), 0));
-  return { ok: Math.abs(sum - 100) <= 0.01 + 1e-9, sum };
+  const raw = items.reduce((s, it) => s + num(it.weight), 0);
+  return { ok: Math.abs(raw - 100) <= 0.01 + 1e-9, sum: round2(raw) };
 }
 
 // 20261116-chenweihua：加权得分=Σ(score×weight)/100，weight 为百分比口径（40 表示 40%）。

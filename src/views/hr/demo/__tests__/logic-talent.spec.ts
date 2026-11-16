@@ -48,6 +48,14 @@ describe('validateWeights 权重合计校验（合计 100 容差 0.01）', () =>
       sum: 100
     });
   });
+  // 20261116-chenweihua：T2 审查 Minor-1——先 round2 再判容差会把 >2 位小数的越界合计放宽：
+  // 50.007+50.007=100.014 超容差 0.01，round2 先行收敛成 100.01 后误判合格。须以 raw 合计判容差。
+  it('>2 位小数越界 100.014：raw 超容差须拒绝，不得被 round2 先行放宽（sum 仍收敛展示 100.01）', () => {
+    expect(validateWeights([{ weight: 50.007 }, { weight: 50.007 }])).toEqual({ ok: false, sum: 100.01 });
+  });
+  it('真浮点噪声权重：0.1+0.2+99.7 数学合计恰 100，IEEE754 尾巴不得误拒', () => {
+    expect(validateWeights([{ weight: 0.1 }, { weight: 0.2 }, { weight: 99.7 }])).toEqual({ ok: true, sum: 100 });
+  });
   it('种子 PP2 校验靶：40+30+20=90 → ok=false', () => {
     expect(validateWeights([{ weight: 40 }, { weight: 30 }, { weight: 20 }])).toEqual({
       ok: false,
