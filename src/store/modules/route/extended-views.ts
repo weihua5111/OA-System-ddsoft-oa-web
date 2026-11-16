@@ -641,6 +641,9 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'okr-risk': () => import('@/views/okr/risk/index.vue'),
   'okr-stat': () => import('@/views/okr/stat/index.vue'),
   'okr-gantt': () => import('@/views/okr/gantt/index.vue'),
+  // 20261116-chenweihua：/okr/dashboards 独立访问壳（自带左侧模块菜单 + 看板内容），
+  // 路由见 routes/index.ts 的 okr-dashboards（layout.blank）
+  'okr-dashboards': () => import('@/views/okr/okr-dashboards.vue'),
 
   // === 20261015-chenweihua：customRoutes 引用了却从未登记的 6 个视图 ===
   // 由 scripts/fix-elegant-router.mjs 的「view 引用交叉校验」发现：这些 key 只出现在

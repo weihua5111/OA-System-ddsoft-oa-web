@@ -2680,6 +2680,31 @@ const customRoutes: ManualRoute[] = [
     ]
   },
   // ============================================================
+  // OKR 总览看板独立访问路由（20261116-chenweihua）
+  // 与 /okr/dashboard 渲染同一张看板，区别是自带左侧 OKR 模块菜单：
+  //   /okr/dashboard 属于 layout.base，地址栏直接打开/新窗口访问时框架整体隐藏，
+  //   页面左侧没有任何导航（看板成孤立页）；本路由挂 layout.blank 并由
+  //   views/okr/okr-dashboards.vue 自绘侧栏（与 /exam/dashboard 的 exam-shell 同款效果）。
+  // 约束：
+  // 1) 顶层单级路由（name 不含下划线）的 component 必须写成 `layout.xxx$view.yyy`，
+  //    否则 transform 会把整串当 layout 名找不到而静默丢弃 → 404；
+  // 2) 视图 key 已在 extended-views.ts 登记（'okr-dashboards'）；
+  // 3) constant + hideInMenu：仅按地址直达，不进菜单、不参与菜单权限过滤，
+  //    页面内接口仍按登录态与后端权限鉴权。
+  // ============================================================
+  {
+    name: 'okr-dashboards',
+    path: '/okr/dashboards',
+    component: 'layout.blank$view.okr-dashboards',
+    meta: {
+      title: 'OKR 总览看板',
+      i18nKey: 'route.okr-dashboard',
+      constant: true,
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
+  // ============================================================
   // 数据库管理工作台（20261015-chenweihua：由 elegant 自动生成改为 customRoutes 手工注册）
   //
   // 🔴 为什么必须手工注册（生成器结构性地补不出这个 component）：
