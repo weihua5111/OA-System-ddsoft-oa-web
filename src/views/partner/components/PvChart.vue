@@ -328,12 +328,13 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
   transition: stroke-dasharray 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .donut-total {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 600;
   fill: var(--pv-text);
+  font-variant-numeric: tabular-nums;
 }
 .donut-cap {
-  font-size: 9px;
+  font-size: 11px;
   fill: var(--pv-muted);
 }
 .bar-label {
@@ -367,7 +368,7 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
   shape-rendering: crispEdges;
 }
 .axis-text {
-  font-size: 10px;
+  font-size: 11px;
   fill: var(--pv-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -382,7 +383,7 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 9px;
+  padding: 6px 10px;
   white-space: nowrap;
   pointer-events: none;
   background: var(--pv-surface);
@@ -435,7 +436,7 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
   font-style: normal;
   color: var(--pv-muted);
   font-weight: 500;
-  margin-left: 5px;
+  margin-left: 6px;
   font-size: 11px;
 }
 /* 尊重系统「减少动态效果」设置：图表过渡直接取消，避免眩晕 */

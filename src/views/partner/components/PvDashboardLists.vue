@@ -164,8 +164,8 @@ function partnerName(id: string): string {
 
 /* ===== 行动分组 ===== */
 .group + .group {
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px dashed var(--pv-border-soft);
 }
 .group-head {
@@ -244,7 +244,7 @@ function partnerName(id: string): string {
   text-overflow: ellipsis;
 }
 .row-empty {
-  padding: 18px 6px;
+  padding: 16px 6px;
   color: var(--pv-muted);
   font-size: 12px;
   text-align: center;
@@ -292,12 +292,12 @@ function partnerName(id: string): string {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px dashed var(--pv-border-soft);
 }
 .quick-btn {
-  padding: 7px 10px;
+  padding: 6px 10px;
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius-sm);
   background: var(--pv-fill);
@@ -340,7 +340,7 @@ function partnerName(id: string): string {
   flex: 0 0 auto;
   width: 6px;
   height: 6px;
-  margin-top: 7px;
+  margin-top: 6px;
   border-radius: 50%;
   background: var(--pv-primary);
 }

@@ -116,7 +116,7 @@ const icons: Record<string, string> = {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 20px;
   text-align: left;
   cursor: pointer;
   background: var(--pv-surface);
@@ -147,8 +147,8 @@ const icons: Record<string, string> = {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   color: var(--sc);
   background: color-mix(in srgb, var(--sc) 12%, transparent);
   border-radius: 10px;
@@ -163,7 +163,7 @@ const icons: Record<string, string> = {
   color: var(--pv-muted);
 }
 .kpi-value {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 600;
   line-height: 1.2;
   color: var(--pv-text);

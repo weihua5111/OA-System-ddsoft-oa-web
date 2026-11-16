@@ -178,7 +178,7 @@ ensurePartnerData();
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
-  padding: 18px 20px;
+  padding: 16px 20px;
   min-width: 0;
 }
 .pv-app .pv-panel-head {
@@ -186,7 +186,7 @@ ensurePartnerData();
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--pv-border-soft);
 }

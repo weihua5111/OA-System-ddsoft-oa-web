@@ -148,9 +148,9 @@ const icons: Record<string, string> = {
   display: flex;
   flex: 0 1 240px;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 140px;
-  padding: 6px 11px;
+  padding: 6px 12px;
   color: var(--pv-muted);
   background: var(--pv-fill);
   border: 1px solid var(--pv-border-soft);
@@ -197,14 +197,14 @@ const icons: Record<string, string> = {
   font-weight: 700;
   color: var(--pv-primary);
   background: var(--pv-primary-soft);
-  padding: 4px 9px;
+  padding: 4px 10px;
   border-radius: var(--pv-radius);
   white-space: nowrap;
 }
 .demo-switch {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   padding: 4px 10px;
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
