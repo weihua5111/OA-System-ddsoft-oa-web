@@ -255,4 +255,15 @@ const icons: Record<string, string> = {
   /* 20261117-chenweihua：按需求去掉内容区四周 12px 留白，子页面直接铺满右侧 */
   padding: 0;
 }
+/*
+  20261117-chenweihua：外部申请页（external/index.vue）自带 12px 内边距和
+  height: calc(100vh - 96px)（按系统全局 header 扣高度）。在外壳里这两项会变成
+  多出的一圈留白 + 底部露底。这里只覆盖外壳内的实例，原 /workflow/workflow/external
+  页面保持原样。
+*/
+.wf-main :deep(.external-page) {
+  padding: 0;
+  height: 100%;
+  min-height: 100%;
+}
 </style>
