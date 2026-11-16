@@ -5,6 +5,8 @@
 // 合计掩码入台账：台账对 deptManager 可见，明文不得入留痕）+发放登记联动提示；
 // 银行文件含净 pay/银行卡明文是代发必需，仅 PAY_EXPORT 授权可导出（区别于台账 SALARY_VIEW 掩码口径），
 // 屏上预览仍随 SALARY_VIEW 掩码；R31 越权零导出零留痕；R44 in-flight；
+// I1 后台态拒绝导出（exportRows 纯本地落盘无 HTTP，明文银行文件零审计——payslip remindUnsigned 先例）；
+// Minor-5 落盘异常 catch 收口零留痕可重试；Minor-4 空卡号/缺员工 warning 不阻断整批；
 // 报表侧 monthlyCost（部门/序列聚合，仅 paid/archived 计入）/costCompare（同比环比，无可比期 null）/
 // socialFundSummary（个人侧取明细、单位侧按参保方案比例）纯函数口径 + 报表 tab 掩码与空态。
 // 测试侧兜底（pay-payslip.spec.ts 先例）：注册真 N* 组件（R6 只禁组件本体手动 import）、
@@ -175,7 +177,7 @@ describe('银行代发导出页面（P2 Task 9，FR-PAY-08 / TC-PAY-11）', () =
     expect(cols.map((c: any) => c.key)).toEqual(['userName', 'net', 'bankCard']);
     expect(cols.map((c: any) => c.title)).toEqual(['姓名', '实发金额', '银行卡号']);
   });
-  it('导出明文与展示掩码：无 SALARY_VIEW 预览掩码，PAY_EXPORT 授权银行文件 net/银行卡明文', async () => {
+  it('导出明文与展示掩码：无 SALARY_VIEW 预览掩码，演示态授权导出文件 net/银行卡明文', async () => {
     const wrapper = await mountLoaded(BankExport);
     setDemoMode(false);
     setAuth(false, new Set([HR_PERMS.PAY_EXPORT, HR_PERMS.PAY_VIEW]));
@@ -187,6 +189,9 @@ describe('银行代发导出页面（P2 Task 9，FR-PAY-08 / TC-PAY-11）', () =
     expect(vm.previewRows[0].netText).toBe('授权可见');
     expect(wrapper.text()).toContain('授权可见');
     expect(wrapper.text()).not.toContain(String(scoped[0].net));
+    // I1 后明文导出仅演示态可达（后台态拒绝见下例）；文件明文不随 SALARY_VIEW 掩码（区别于台账口径）。
+    setDemoMode(true);
+    await nextTick();
     await vm.onExport();
     expect(exportRows).toHaveBeenCalledTimes(1);
     const [rows, , filename] = vi.mocked(exportRows).mock.calls[0] as any[];
@@ -198,6 +203,23 @@ describe('银行代发导出页面（P2 Task 9，FR-PAY-08 / TC-PAY-11）', () =
     expect(rows.every((r: any, i: number) => r.net === scoped[i].net)).toBe(true);
     expect(filename).toBe(`银行代发-${run.month}`);
     expect(toasts.value.some(t => t.type === 'success' && t.text === `已导出 ${scoped.length} 笔`)).toBe(true);
+  });
+  it('I1 后台态拒绝：!demoMode 导出被拒零导出零留痕，info 提示后台发起', async () => {
+    const wrapper = await mountLoaded(BankExport);
+    setDemoMode(false);
+    setAuth(false, new Set([HR_PERMS.PAY_EXPORT, HR_PERMS.PAY_VIEW, HR_PERMS.SALARY_VIEW]));
+    await nextTick();
+    const vm = wrapper.vm as any;
+    expect(vm.canExport).toBe(true);
+    const logsBefore = hdb.changeLogs.length;
+    await vm.onExport();
+    // exportRows 纯本地落盘无 HTTP：后台态导出明文银行文件即零审计，必须整口拒绝
+    expect(exportRows).not.toHaveBeenCalled();
+    expect(hdb.changeLogs).toHaveLength(logsBefore);
+    expect(
+      toasts.value.some(t => t.type === 'info' && t.text === '后台态银行代发由后端代发服务承担，请在后台发起')
+    ).toBe(true);
+    expect(toasts.value.some(t => t.type === 'success')).toBe(false);
   });
   it('合计一致（TC-PAY-11）：导出合计=run net 合计，整批导出不受预览关键字收窄', async () => {
     const wrapper = await mountLoaded(BankExport);
@@ -213,6 +235,30 @@ describe('银行代发导出页面（P2 Task 9，FR-PAY-08 / TC-PAY-11）', () =
     const [rows] = vi.mocked(exportRows).mock.calls[0] as any[];
     expect(rows).toHaveLength(scoped.length);
     expect(round2(rows.reduce((s: number, r: any) => s + r.net, 0))).toBe(netSumOf(run.id));
+  });
+  it('Minor-4 空卡号/缺员工：warning 提示不阻断整批，占位行仍入文件且留痕', async () => {
+    const wrapper = await mountLoaded(BankExport);
+    const vm = wrapper.vm as any;
+    const run = paidRunsDesc()[0];
+    const scoped = scopedOf(run.id);
+    // 第 1 行员工卡号置空；第 2 行明细指向不存在员工（缺档案 → 姓名 userId 占位、卡号空）
+    hdb.employees.find(e => e.id === scoped[0].userId)!.bankCard = '';
+    scoped[1].userId = 'USR-MISSING';
+    await nextTick();
+    await vm.onExport();
+    expect(exportRows).toHaveBeenCalledTimes(1);
+    const [rows] = vi.mocked(exportRows).mock.calls[0] as any[];
+    expect(rows).toHaveLength(scoped.length);
+    expect(rows[1].userName).toBe('USR-MISSING');
+    expect(rows[1].bankCard).toBe('');
+    expect(toasts.value.some(t => t.type === 'warning' && t.text === '1 笔明细缺员工档案，姓名/卡号按占位导出')).toBe(
+      true
+    );
+    expect(toasts.value.some(t => t.type === 'warning' && t.text === '2 笔银行卡号为空，导出后请复核补全')).toBe(true);
+    // 不阻断整批：合计断言仍闭合，成功提示与留痕照常
+    expect(round2(rows.reduce((s: number, r: any) => s + r.net, 0))).toBe(netSumOf(run.id));
+    expect(toasts.value.some(t => t.type === 'success' && t.text === `已导出 ${scoped.length} 笔`)).toBe(true);
+    expect(exportLogs(run.id)).toHaveLength(1);
   });
   it('导出留痕：操作人/时间/run/笔数入台账，合计掩码不入留痕；每次导出各留一条', async () => {
     const wrapper = await mountLoaded(BankExport);
@@ -292,6 +338,22 @@ describe('银行代发导出页面（P2 Task 9，FR-PAY-08 / TC-PAY-11）', () =
     await flushPromises();
     expect(exportRows).toHaveBeenCalledTimes(1);
     expect(toasts.value.some(t => t.type === 'error' && t.text === '导出进行中')).toBe(true);
+  });
+  it('Minor-5 异常收口：exportRows reject → error 提示零留痕，in-flight 复位可重试', async () => {
+    const wrapper = await mountLoaded(BankExport);
+    const vm = wrapper.vm as any;
+    const run = paidRunsDesc()[0];
+    vi.mocked(exportRows).mockRejectedValueOnce(new Error('write buffer failed'));
+    await vm.onExport();
+    expect(toasts.value.some(t => t.type === 'error' && t.text === '导出失败，请重试')).toBe(true);
+    // 落盘失败不得留「已导出」幻影台账
+    expect(exportLogs(run.id)).toHaveLength(0);
+    expect(toasts.value.some(t => t.type === 'success')).toBe(false);
+    // finally 复位 in-flight：重试成功且恰留一条
+    await vm.onExport();
+    expect(exportRows).toHaveBeenCalledTimes(2);
+    expect(exportLogs(run.id)).toHaveLength(1);
+    expect(toasts.value.some(t => t.type === 'success')).toBe(true);
   });
   it('tab 权限与 R29：仅 PAY_VIEW 只见报表 tab，导出权收回银行面即关', async () => {
     const wrapper = await mountLoaded(BankExport);

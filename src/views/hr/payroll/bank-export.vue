@@ -5,12 +5,14 @@
 // 报表作为本页 tab（payroll-report.vue 子组件），不另立 hr_pay_report 路由——报表与代发同属薪酬出口，
 // 共用页面入口避免路由/菜单双登记（简报二选一口径，选 tab 方案）。
 // 掩码口径（区别于台账）：银行文件含净 pay 与银行卡全号明文——这是银行代发执行的必需字段，
-// 仅 PAY_EXPORT 授权角色可导出明文银行文件；屏上预览仍随 SALARY_VIEW 掩码（授权可见）、银行卡按位打星。
+// 仅演示态 PAY_EXPORT 授权可导出明文银行文件（后台态整口拒绝，见下）；屏上预览仍随 SALARY_VIEW 掩码
+// （授权可见）、银行卡按位打星。
 // 导出留痕合计走 maskSalary：台账对 deptManager 可见（CHANGELOG_VIEW），实发合计明文不得入留痕（T5 C1 口径）。
 // 整批口径（区别于 R23）：银行文件必须整批导出（合计=核算实发合计，TC-PAY-11），预览关键字只影响屏上
 // 列表不进导出——按关键字收窄导出会破坏合计断言，故本页导出消费 run 全量明细而非引擎 filtered。
-// syncFailed 不适用：导出是只读投影+本地留痕，无 backendWrite 后台写（tax-deduction 导出同口径）；
-// 后台态留痕由后端审计日志承担，不写本地幻影台账（payslip remindUnsigned 先例）。
+// syncFailed 不适用：导出是演示态只读投影+本地留痕，无 backendWrite 后台写（tax-deduction 导出同口径）。
+// 后台态拒绝导出（T9 审查 I1）：exportRows 纯本地落盘无 HTTP，后台态导出明文银行文件即零审计——
+// 后台态银行代发由后端代发服务承担，请在后台发起（payslip remindUnsigned 先例），零导出零留痕。
 // 约束：R31 导出入口独立复核 hrCan(PAY_EXPORT)；R44 导出 in-flight 第二击拒绝；
 // R29 导出权收回即切走银行 tab；报表 tab 属 PAY_VIEW。依赖：demo/store、demo/hr-io、demo/logic、
 // demo/logic-pay-report（间接）、core/perms、共享组件与 payroll-report 子组件。被依赖：/hr/payroll/bank-export 路由。
@@ -107,6 +109,12 @@ async function onExport() {
     pushToast('error', '无银行导出权限');
     return;
   }
+  // T9 审查 I1：后台态拒绝导出——exportRows 纯本地落盘无 HTTP，明文银行文件落盘即零审计；
+  // 后台态银行代发由后端代发服务承担（payslip remindUnsigned 先例），零导出零留痕。
+  if (!demoMode.value) {
+    pushToast('info', '后台态银行代发由后端代发服务承担，请在后台发起');
+    return;
+  }
   // 状态门按真源复核（runId 可能滞留旧选择）：仅 paid 可导出。
   const run = hdb.payrollRuns.find(r => r.id === runId.value);
   if (!run || run.status !== 'paid') {
@@ -124,22 +132,29 @@ async function onExport() {
     pushToast('error', '合计与核算实发合计不一致，禁止导出');
     return;
   }
+  // T9 审查 Minor-4：空卡号/缺员工不阻断整批（合计断言优先），warning 提示人工复核补全；
+  // 缺档案行姓名以 userId 占位、卡号落空（exportRowsData 投影口径），两类各自计数（缺档案必伴随空卡号）。
+  const missingEmp = scopedDetails.value.filter(d => !empMap.value.get(d.userId)).length;
+  const emptyCard = rows.filter(r => !r.bankCard).length;
+  if (missingEmp) pushToast('warning', `${missingEmp} 笔明细缺员工档案，姓名/卡号按占位导出`);
+  if (emptyCard) pushToast('warning', `${emptyCard} 笔银行卡号为空，导出后请复核补全`);
   exporting = true;
   try {
     await exportRows(rows, exportColumns.value, `银行代发-${run.month}`);
     // 导出留痕：操作人/时间由 logChange 承载；合计掩码入台账（deptManager 可见台账，明文不得入留痕）。
-    // 后台态 changeLogs 是后台真源，留痕由后端审计日志承担，不写本地幻影台账。
-    if (demoMode.value) {
-      logChange({
-        entity: 'payrollRun',
-        entityId: run.id,
-        entityName: `${run.month} 核算单`,
-        field: '银行导出',
-        before: '',
-        after: `导出 ${rows.length} 笔，合计 ${maskSalary(detailTotal)}`
-      });
-    }
+    // 仅演示态可达（后台态已在入口拒绝），演示台账即真源，无幻影留痕问题。
+    logChange({
+      entity: 'payrollRun',
+      entityId: run.id,
+      entityName: `${run.month} 核算单`,
+      field: '银行导出',
+      before: '',
+      after: `导出 ${rows.length} 笔，合计 ${maskSalary(detailTotal)}`
+    });
     pushToast('success', `已导出 ${rows.length} 笔`);
+  } catch {
+    // T9 审查 Minor-5：落盘异常收口——error 提示、零留痕（不得留「已导出」幻影台账），finally 复位可重试。
+    pushToast('error', '导出失败，请重试');
   } finally {
     exporting = false;
   }
