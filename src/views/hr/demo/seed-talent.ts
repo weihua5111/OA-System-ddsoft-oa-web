@@ -1,5 +1,5 @@
 // 20261116-chenweihua：人事 P3 招聘绩效培训演示种子（临时层，后端落地即移除；薪资/成绩仅演示值）。
-// 依赖：types/api/hr/talent、demo/seed（SEED_TODAY/员工/部门/岗位/黑名单/入职/人才库）。被依赖：demo/store、demo/source。
+// 依赖：types/api/hr/talent、demo/seed（SEED_TODAY/员工/部门/岗位/黑名单/入职/人才库）、demo/logic（blacklistHit 纯函数）。被依赖：demo/store、demo/source。
 // 约束：确定性生成（无 Math.random）；SEED_TODAY 复用 P0 本地日口径不重复定义；
 // 边界相对 SEED_TODAY 与 P0 种子构造（RD5 超编 / CA1 黑名单命中 BL1 / PP2 权重合计 90 校验靶 /
 // PP1 待校准任务 S 级 60% 超强制比例 10% / OFR4 accepted 与 P0 待入职单双投影），任何运行日可复现。
@@ -16,7 +16,8 @@ import type {
   HrTrainingEnrollment,
   HrTrainingPlan
 } from '@/types/api/hr/talent';
-import { SEED_TODAY, seedBlacklist, seedDepts, seedEmployees, seedOnboardings, seedPosts } from './seed';
+import { blacklistHit } from './logic';
+import { SEED_TODAY, seedBlacklist, seedDepts, seedEmployees, seedOnboardings, seedPosts, seedTalents } from './seed';
 
 // 20261116-chenweihua：seed.ts 的 shift() 未导出且 P0 文件不得修改，按 seed-payroll 先例自建：
 // SEED_TODAY 解析与 toISOString 输出均为 UTC，输入日确定则输出确定，不受运行时时区跨日影响。
@@ -124,7 +125,8 @@ export const seedJobPostings: HrJobPosting[] = seedRecruitDemands.map((d, i) => 
   };
 });
 
-// 20261116-chenweihua：CA1 手机命中 P0 黑名单 BL1（blacklistHit 消费口径=手机精确比对）；
+// 20261116-chenweihua：CA1 手机命中 P0 黑名单 BL1（blacklistHit 直接消费 P0 logic 纯函数，口径唯一）；
+// CA2-CA4 沉淀 P0 人才库 TL5-TL7 并投影其姓名（外部候选1..3），避免同 talentId 双姓名；
 // CA5 复用 P0 待入职单 OB1 的姓名/手机——P0 种子 candidateId 恒空且不得修改（只管增量），
 // Offer 接受→入职投影在演示期以手机/姓名双投影表达（与 P2 PAYROLL_ENTRY_OVERRIDES 先例同口径），
 // Task 6 acceptOffer 幂等接通后以 candidateId 真源为准。
@@ -134,6 +136,8 @@ export const seedCandidates: HrCandidate[] = Array.from({ length: 50 }, (_, i) =
   if (i === 0) {
     name = seedBlacklist[0].name;
     phone = seedBlacklist[0].phone;
+  } else if (i >= 1 && i <= 3) {
+    name = seedTalents[i + 3].name;
   } else if (i === 4) {
     name = seedOnboardings[0].name;
     phone = seedOnboardings[0].phone;
@@ -149,24 +153,42 @@ export const seedCandidates: HrCandidate[] = Array.from({ length: 50 }, (_, i) =
     channel: CHANNELS[i % 4],
     tags,
     resumeUrl: i % 2 === 0 ? `/demo/resume-ca${i + 1}.pdf` : '',
-    blacklistHit: seedBlacklist.some(b => b.phone === phone),
-    // CA2-CA5 沉淀到 P0 人才库外部候选 TL5-TL8（source=candidate），其余未沉淀
-    talentId: i >= 1 && i <= 4 ? `TL${i + 4}` : '',
+    blacklistHit: blacklistHit(phone, seedBlacklist) !== undefined,
+    // CA2-CA4 沉淀到 P0 人才库外部候选 TL5-TL7（source=candidate，姓名一致投影），其余未沉淀；
+    // CA5 受 OB1 姓名约束（待入职1 ≠ 外部候选4），演示期 talentId 留空——投影限制：
+    // 双投影优先保入职链路姓名一致，Task 6 candidateId 真源接通后再沉淀人才库。
+    talentId: i >= 1 && i <= 3 ? `TL${i + 4}` : '',
     createTime: dayShift(-30 + (i % 20))
   };
 });
 
-// 20261116-chenweihua：10 名候选人（CA2-CA11）× 轮次 1-3 = 30 场；第 3 轮 c>=5 为未来排期
-// （scheduled 无评分），c%4=3 构造 failed、c%3=0 构造 passed、其余 done，四种状态齐全且轮次连续。
+// 20261116-chenweihua：Offer 状态表前置供终面状态推导（OFR(i+1)→CA(i+2)）。OFR4 accepted（CA5）
+// 即上方入职双投影；expired 单 expireDate 已过 SEED_TODAY（Task 6 过期门靶），其余有效期在未来。
+const OFFER_STATUS: HrOffer['status'][] = [
+  'draft',
+  'pending',
+  'sent',
+  'accepted',
+  'rejected',
+  'expired',
+  'sent',
+  'rejected'
+];
+
+// 20261116-chenweihua：10 名候选人（CA2-CA11）× 轮次 1-3 = 30 场；终面状态由 Offer 状态推导
+// （OFFER_STATUS[c] 即 CA(c+2) 的 Offer，c>=8 无 Offer）：sent/accepted/expired→passed（Offer 已发出
+// 终面必已通过、不得 failed 或仍在排期）、rejected→failed（CA6/CA9 与其被拒 Offer 自洽）、
+// draft/pending→done、无 Offer→scheduled 未来排期（无评分），四种状态齐全且轮次连续。
 export const seedInterviews: HrInterview[] = (() => {
   const rows: HrInterview[] = [];
   for (let c = 0; c < 10; c += 1) {
     for (let r = 1; r <= 3; r += 1) {
       let status: HrInterview['status'] = 'passed';
       if (r === 3) {
-        if (c >= 5) status = 'scheduled';
-        else if (c % 4 === 3) status = 'failed';
-        else if (c % 3 !== 0) status = 'done';
+        const offerStatus: HrOffer['status'] | undefined = OFFER_STATUS[c];
+        if (offerStatus === undefined) status = 'scheduled';
+        else if (offerStatus === 'rejected') status = 'failed';
+        else if (offerStatus === 'draft' || offerStatus === 'pending') status = 'done';
       }
       const scheduled = status === 'scheduled';
       rows.push({
@@ -191,18 +213,7 @@ export const seedInterviews: HrInterview[] = (() => {
   return rows;
 })();
 
-// 20261116-chenweihua：OFR4 accepted（候选人 CA5）即上方入职双投影；expired 单 expireDate 已过
-// SEED_TODAY（Task 6 过期门靶），其余有效期在未来；薪资取职位区间下限 +1000 保证落在区间内。
-const OFFER_STATUS: HrOffer['status'][] = [
-  'draft',
-  'pending',
-  'sent',
-  'accepted',
-  'rejected',
-  'expired',
-  'sent',
-  'rejected'
-];
+// 20261116-chenweihua：薪资取职位区间下限 +1000 保证落在区间内；状态表见上方 OFFER_STATUS。
 export const seedOffers: HrOffer[] = OFFER_STATUS.map((status, i) => {
   const posting = seedJobPostings[i % 5];
   const demand = seedRecruitDemands.find(d => d.id === posting.demandId)!;

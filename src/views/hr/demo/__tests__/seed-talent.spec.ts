@@ -241,6 +241,40 @@ describe('hr talent seed 边界', () => {
     expect(ob!.name).toBe(cand.name);
     expect(ob!.status).toBe('approved');
   });
+  it('面试/Offer 链路自洽：accepted/sent Offer 的候选人无 failed 终面且终面非 scheduled', () => {
+    const issued = tal.seedOffers.filter(o => o.status === 'accepted' || o.status === 'sent');
+    expect(issued.length).toBeGreaterThan(0);
+    issued.forEach(o => {
+      const rounds = tal.seedInterviews.filter(iv => iv.candidateId === o.candidateId);
+      expect(rounds.length).toBeGreaterThan(0);
+      const final = rounds.reduce((a, b) => (b.round > a.round ? b : a));
+      expect(final.status).not.toBe('failed');
+      expect(final.status).not.toBe('scheduled');
+    });
+    // failed 终面只允许出现在 Offer 被拒（或无 Offer）的候选人身上
+    tal.seedInterviews
+      .filter(iv => iv.status === 'failed')
+      .forEach(iv => {
+        const offer = tal.seedOffers.find(o => o.candidateId === iv.candidateId);
+        if (offer) expect(offer.status).toBe('rejected');
+      });
+  });
+  it('人才库姓名投影：CA2-CA4 姓名与 TL5-TL7 一致；CA5 受 OB1 姓名约束 talentId 留空', () => {
+    ['CA2', 'CA3', 'CA4'].forEach((id, k) => {
+      const cand = candidateOf(id);
+      const tl = seed.seedTalents.find(t => t.id === `TL${k + 5}`)!;
+      expect(cand.talentId).toBe(tl.id);
+      expect(cand.name).toBe(tl.name);
+    });
+    const ca5 = candidateOf('CA5');
+    expect(ca5.talentId).toBe('');
+    expect(ca5.name).toBe(seed.seedOnboardings[0].name);
+    tal.seedCandidates
+      .filter(c => c.talentId !== '')
+      .forEach(c => {
+        expect(c.name).toBe(seed.seedTalents.find(t => t.id === c.talentId)!.name);
+      });
+  });
   it('分布超限校准靶：PP1 待校准（managerDone）任务 S 级实际占比远超强制比例 10%', () => {
     const pool = tal.seedPerfTasks.filter(t => t.planId === 'PP1' && t.status === 'managerDone');
     expect(pool.length).toBeGreaterThanOrEqual(5);
