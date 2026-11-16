@@ -1,0 +1,239 @@
+<script setup lang="ts">
+/**
+ * 20261117-chenweihua：流程管理独立访问外壳（/workflow/workflow/starts）。
+ *
+ * 背景：/workflow/workflow/start 挂在 layout.base 下，地址栏直接访问/新窗口打开时
+ * 系统框架整体隐藏，页面左侧没有任何导航；本文件按 /okr/dashboards、
+ * /oa/contract/homes、/exam 外壳同款做法，自带左侧流程菜单 + 右侧子路由内容区，
+ * 菜单切换的页面直接在外壳内渲染，不跳出到带系统框架的 /workflow/workflow/*。
+ *
+ * 依赖：vue-router。被依赖：routes/index.ts 的 workflow-starts 父路由（5 个子路由）。
+ * 约束：菜单路径必须与路由表里的 /workflow/workflow/starts/* 一一对应；
+ *      只放全局菜单里可见的 5 个页面，台账/编辑器等带参数或隐藏页不放。
+ */
+import { useRoute, useRouter } from 'vue-router';
+
+interface NavItem {
+  /** 外壳内的子路由路径（/workflow/workflow/starts/*） */
+  path: string;
+  /** 菜单文案（与路由 i18n 中文文案保持一致） */
+  label: string;
+  /** 图标键，对应下方 icons 表 */
+  icon: string;
+}
+
+const route = useRoute();
+const router = useRouter();
+
+const navItems: NavItem[] = [
+  { path: '/workflow/workflow/starts/start', label: '发起业务', icon: 'send' },
+  { path: '/workflow/workflow/starts/task', label: '任务', icon: 'list' },
+  { path: '/workflow/workflow/starts/definition', label: '业务定义', icon: 'sliders' },
+  { path: '/workflow/workflow/starts/category', label: '业务分类', icon: 'folder' },
+  { path: '/workflow/workflow/starts/monitor', label: '业务监控', icon: 'pulse' }
+];
+
+/** 当前子路由高亮：访问外壳根地址时视为「发起业务」激活（路由表会重定向到子路由） */
+function isActive(path: string): boolean {
+  if (path === '/workflow/workflow/starts/start') {
+    return route.path === '/workflow/workflow/starts' || route.path === '/workflow/workflow/starts/start';
+  }
+  return route.path === path;
+}
+
+function go(path: string): void {
+  router.push(path);
+}
+
+/** 图标路径（feather 风格线性图标，统一 stroke 绘制，避免为几个图标引图标库） */
+const icons: Record<string, string> = {
+  send: 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z',
+  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+  folder: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z',
+  pulse: 'M22 12h-4l-3 9L9 3l-3 9H2'
+};
+</script>
+
+<template>
+  <div class="wf-standalone">
+    <aside class="wf-side">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 3v18M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong>流程管理</strong>
+          <span>Workflow Center</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-title">流程管理</div>
+        <button
+          v-for="it in navItems"
+          :key="it.path"
+          class="nav-item"
+          :class="{ active: isActive(it.path) }"
+          @click="go(it.path)"
+        >
+          <svg
+            class="nav-ico"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path :d="icons[it.icon]" />
+          </svg>
+          <span class="nav-label">{{ it.label }}</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">独立访问模式 · 菜单内容在右侧切换</div>
+    </aside>
+
+    <main class="wf-main">
+      <!-- 子路由内容区：菜单切换的流程页面都在这里渲染，不跳出外壳 -->
+      <RouterView />
+    </main>
+  </div>
+</template>
+
+<style scoped>
+/* 主题变量别名：全部映射 :root 令牌，明暗主题联动（与 okr-dashboards / homes-shell / exam-shell 同一手法） */
+.wf-standalone {
+  --wf-shell-primary: rgb(var(--primary-color));
+  --wf-shell-primary-soft: rgb(var(--primary-color) / 0.12);
+  --wf-shell-surface: rgb(var(--container-bg-color));
+  --wf-shell-text: rgb(var(--base-text-color));
+  --wf-shell-text-2: rgb(var(--base-text-color) / 0.72);
+  --wf-shell-faint: rgb(var(--base-text-color) / 0.38);
+  --wf-shell-border: rgb(var(--base-text-color) / 0.08);
+  --wf-shell-fill: rgb(var(--base-text-color) / 0.045);
+
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 12px;
+  color: var(--wf-shell-text);
+  /* 外壳挂在顶层路由（不经 layout.base / blank），页面底色与系统布局保持一致 */
+  background: rgb(var(--layout-bg-color));
+}
+.wf-side {
+  width: 216px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--wf-shell-surface);
+  border: 1px solid var(--wf-shell-border);
+  border-radius: 6px;
+  margin-right: 12px;
+  overflow: hidden;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-bottom: 1px solid var(--wf-shell-border);
+}
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--wf-shell-primary-soft);
+  color: var(--wf-shell-primary);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand-text strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--wf-shell-text);
+  white-space: nowrap;
+}
+.brand-text span {
+  font-size: 11px;
+  color: var(--wf-shell-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+.nav-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--wf-shell-faint);
+  padding: 6px 10px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wf-shell-text-2);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+  text-align: left;
+}
+.nav-item:hover {
+  background: var(--wf-shell-fill);
+}
+.nav-item.active {
+  background: var(--wf-shell-primary-soft);
+  color: var(--wf-shell-primary);
+  font-weight: 500;
+}
+.nav-ico {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+.nav-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-foot {
+  padding: 12px 16px;
+  border-top: 1px solid var(--wf-shell-border);
+  font-size: 11px;
+  color: var(--wf-shell-faint);
+}
+.wf-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  /* 与系统内容区一致的四周留白（外壳已不在 page-host 里，需自行补上） */
+  padding: 12px;
+}
+</style>

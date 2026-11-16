@@ -5065,6 +5065,62 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
   // ============================================================
+  // 流程管理独立访问路由（20261117-chenweihua）
+  // 与 /workflow/workflow/start 渲染同一张发起业务页，区别是自带左侧流程菜单，且菜单
+  // 切换的页面直接在右侧内容区渲染（不跳出到带系统框架的 /workflow/workflow/*）。
+  // 做法与 /okr/dashboards、/oa/contract/homes、/exam 外壳同款：父路由 component 直接是
+  // 自带侧栏的外壳（view.workflow-starts），子路由复用既有流程视图 key，
+  // 由外壳内的 RouterView 承载。
+  // 约束：
+  // 1) 父路由 name 不含下划线（顶层），子路由 name 必须含下划线（transform 的
+  //    isFirstLevelRoute 判据是 `!name.includes('_')`）；
+  // 2) 带 children 的顶层路由 component 只能写 'view.xxx'（不能写 layout.xxx$view.xxx，
+  //    那条只适用于无子路由的单级路由，否则整串被当 layout 名找不到 → 静默 404）；
+  // 3) constant + hideInMenu：仅按地址直达，不进菜单、不参与菜单权限过滤，
+  //    页面内接口仍按登录态与后端权限鉴权；
+  // 4) 只收全局菜单里可见的 5 个流程页面；流程台账（ledger/:ledgerUrl）、编辑器、
+  //    审批详情等带参数或隐藏页不放进外壳子路由。
+  // ============================================================
+  {
+    name: 'workflow-starts',
+    path: '/workflow/workflow/starts',
+    component: 'view.workflow-starts',
+    redirect: '/workflow/workflow/starts/start',
+    meta: { title: '流程管理', i18nKey: 'route.workflow', constant: true, hideInMenu: true, keepAlive: false },
+    children: [
+      {
+        name: 'workflow-starts_start',
+        path: 'start',
+        component: 'view.workflow_workflow_start',
+        meta: { title: '发起业务', i18nKey: 'route.workflow_start', hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'workflow-starts_task',
+        path: 'task',
+        component: 'view.workflow_workflow_task',
+        meta: { title: '任务', i18nKey: 'route.workflow_task', hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'workflow-starts_definition',
+        path: 'definition',
+        component: 'view.workflow_workflow_definition',
+        meta: { title: '业务定义', i18nKey: 'route.workflow_definition', hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'workflow-starts_category',
+        path: 'category',
+        component: 'view.workflow_workflow_category',
+        meta: { title: '业务分类', i18nKey: 'route.workflow_category', hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'workflow-starts_monitor',
+        path: 'monitor',
+        component: 'view.workflow_workflow_monitor',
+        meta: { title: '业务监控', i18nKey: 'route.workflow_monitor', hideInMenu: true, keepAlive: true }
+      }
+    ]
+  },
+  // ============================================================
   // 流程管理模块
   // ============================================================
   {
