@@ -3601,6 +3601,32 @@ const customRoutes: ManualRoute[] = [
         path: 'monitor',
         component: 'view.workflow_workflow_monitor',
         meta: { title: '业务监控', i18nKey: 'route.workflow_monitor', hideInMenu: true, keepAlive: true }
+      },
+      // 20261117-chenweihua：外壳新增四个跨模块入口，路径统一挂在 /workflow/workflow/starts 下，
+      // 复用既有视图 key（我的申请/外部申请/办事中心/表单设计），避免与原顶层路径重复注册。
+      {
+        name: 'workflow-starts_mine',
+        path: 'mine',
+        component: 'view.workflow_workflow_mine',
+        meta: { title: '我的申请', i18nKey: 'route.workflow_workflow_mine', hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'workflow-starts_affair-progress',
+        path: 'affair-progress',
+        component: 'view.affair-progress',
+        meta: { title: '办事中心', i18nKey: 'route.affair-progress', hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'workflow-starts_external',
+        path: 'external',
+        component: 'view.workflow_workflow_external',
+        meta: { title: '外部申请', i18nKey: 'route.workflow_workflow_external', hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'workflow-starts_formdesign',
+        path: 'formdesign',
+        component: 'view.formdesign',
+        meta: { title: '表单设计', i18nKey: 'route.formdesign', hideInMenu: true, keepAlive: true }
       }
     ]
   }

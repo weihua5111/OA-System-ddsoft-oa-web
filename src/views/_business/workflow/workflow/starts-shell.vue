@@ -32,7 +32,12 @@ const navItems: NavItem[] = [
   { path: '/workflow/workflow/starts/approval', label: '待办工作', icon: 'check' },
   { path: '/workflow/workflow/starts/definition', label: '业务定义', icon: 'sliders' },
   { path: '/workflow/workflow/starts/category', label: '业务分类', icon: 'folder' },
-  { path: '/workflow/workflow/starts/monitor', label: '业务监控', icon: 'pulse' }
+  { path: '/workflow/workflow/starts/monitor', label: '业务监控', icon: 'pulse' },
+  // 20261117-chenweihua：新增四个跨模块入口（壳内子路由复用原页面组件）
+  { path: '/workflow/workflow/starts/mine', label: '我的申请', icon: 'file' },
+  { path: '/workflow/workflow/starts/affair-progress', label: '办事中心', icon: 'briefcase' },
+  { path: '/workflow/workflow/starts/external', label: '外部申请', icon: 'external' },
+  { path: '/workflow/workflow/starts/formdesign', label: '表单设计', icon: 'edit' }
 ];
 
 /** 当前子路由高亮：访问外壳根地址时视为「发起业务」激活（路由表会重定向到子路由） */
@@ -53,7 +58,12 @@ const icons: Record<string, string> = {
   check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   folder: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z',
-  pulse: 'M22 12h-4l-3 9L9 3l-3 9H2'
+  pulse: 'M22 12h-4l-3 9L9 3l-3 9H2',
+  file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
+  briefcase:
+    'M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2zM16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16',
+  external: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3',
+  edit: 'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z'
 };
 </script>
 
