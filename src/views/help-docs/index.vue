@@ -102,19 +102,20 @@ async function ensureHotLoaded(folderId: string) {
   }
 }
 
-/** 串行预加载全部热门文件夹：并发跑深度递归会瞬间打出几十个请求，把接口拖慢；加载完一个 tab 就刷新一个数字 */
+/**
+ * 20261116-chenweihua：性能优化——并行预加载全部热门文件夹。
+ * 深度查询下沉后端后每个文件夹只有 1 个请求，并发量 = 配置的文件夹数，突发可控；
+ * 原先的串行等待是请求瀑布放大器：文件夹多时最后一个 tab 要等前面全部加载完才出数字。
+ * 单个文件夹失败静默，不影响其他 tab（用户点它时 ensureHotLoaded 会重新拉）。
+ */
 async function preloadHots(folders: typeof hotFolders.value) {
-  const snapshot = folders.map(folder => folder.id).join(',');
-  for (const folder of folders) {
-    // 等待期间配置又变了，这一轮立即作废
-    if (snapshot !== hotFolders.value.map(item => item.id).join(',')) return;
-    try {
-      // eslint-disable-next-line no-await-in-loop -- 有意串行，避免并发请求打爆接口
-      await ensureHotLoaded(folder.id);
-    } catch {
-      // 单个文件夹失败不影响其他 tab；用户点它时会重新拉
-    }
-  }
+  await Promise.all(
+    folders.map(folder =>
+      ensureHotLoaded(folder.id).catch(() => {
+        // 失败静默：该 tab 被点击时会重试
+      })
+    )
+  );
 }
 
 /** 热门文档右上角「更多」：进当前 tab 对应文件夹的完整列表页 */

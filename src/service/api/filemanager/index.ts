@@ -283,6 +283,14 @@ export const fileChildren = (parentId: number | string, recycleFlag = '0', pageN
   });
 };
 
+// 20261116-chenweihua：性能优化——深度查询文件夹下所有层级的文档（不含文件夹）。
+// 后端单条递归 SQL 一次返回文档数组（非分页结构），替代前端逐文件夹 BFS 调 fileChildren 的请求瀑布
+export const fileChildrenDeep = (parentId: number | string, limit = 200) => {
+  return request.get<FileListItem[]>('fe/file-manager/children/deep', {
+    params: { parentId, limit }
+  });
+};
+
 // 文件详情（20261112-chenweihua：ID 放开 string|number —— 后端雪花 ID 是字符串，禁止转 number）
 export const fileDetail = (fileId: number | string) => {
   return request.get<FileListItem>('fe/file-manager/detail', { params: { fileId } });
