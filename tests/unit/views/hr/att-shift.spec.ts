@@ -1,0 +1,435 @@
+// tests/unit/views/hr/att-shift.spec.ts
+// 20261116-chenweihua：班次管理 + 考勤组管理页面级契约（P1 Task 4，同任务两页合测）：
+// 班次 CRUD 留痕/HH:mm 格式门/负数阈值门/被考勤组引用禁删/删除撤销；
+// 考勤组 CRUD/固定班必须关联班次/排班制提示去排班页/成员部门多选与加班开关/成员有排班禁删/撤销；
+// R31 写入口越权零写入（保存/删除/撤销）、R29 授权收回关弹窗、R42 撤销闭包权限复核+恢复留痕。
+// 测试侧兜底（组件本体不背，同 certificate.spec.ts 先例）：
+// 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6 只禁组件本体手动 import）；
+// 2) jsdom 无 ResizeObserver，NDataTable/NModal 测量依赖会抛错，本文件补 stub；
+// 3) perms.ts 模块级引 useAuth → auth store → @/router 顶层 createRouter，vue-router 已被 mock，
+//    不截断这条链会在 import 期崩，按先例 mock 掉 useAuth；
+// 4) NModal/NPopconfirm teleport 到 body，弹层内按钮/文本断言统一走 document.body。
+import { defineComponent, h, nextTick } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import {
+  NAlert,
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTooltip,
+  NUpload
+} from 'naive-ui';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import Shift from '@/views/hr/attendance/shift.vue';
+import Group from '@/views/hr/attendance/group.vue';
+import HrForm from '@/views/hr/components/hr-form.vue';
+import { hdb, toasts } from '@/views/hr/demo/store';
+import { reloadHrData } from '@/views/hr/demo/source';
+import { setDemoMode, setDemoRole } from '@/views/hr/demo/mode';
+
+vi.mock('@/service/api/hr', () => ({
+  hrList: vi.fn().mockResolvedValue([]),
+  hrCreate: vi.fn(),
+  hrUpdate: vi.fn(),
+  hrRemove: vi.fn()
+}));
+const routerMock = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => routerMock }));
+vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => false }) }));
+
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+  }
+);
+
+const naiveComponents = {
+  NAlert,
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTooltip,
+  NUpload
+};
+
+// attachTo body 的 wrapper 不 unmount 会残留 DOM 污染后续用例（R4），统一登记清理。
+const wrappers: { unmount(): void }[] = [];
+afterEach(() => {
+  wrappers.forEach(w => w.unmount());
+  wrappers.length = 0;
+});
+beforeEach(() => {
+  setDemoMode(true);
+  setDemoRole('hrAdmin');
+  toasts.value = [];
+  routerMock.push.mockClear();
+});
+
+function mountPage(page: any) {
+  const host = mount(defineComponent({ name: 'HrPageHost', render: () => h(page) }), {
+    attachTo: document.body,
+    global: { components: naiveComponents }
+  });
+  wrappers.push(host);
+  return host.findComponent(page);
+}
+async function mountLoaded(page: any) {
+  await reloadHrData();
+  const wrapper = mountPage(page);
+  await flushPromises();
+  await nextTick();
+  return wrapper;
+}
+async function clickWrapperButton(wrapper: any, text: string) {
+  const btn = wrapper.findAll('button').find((b: any) => b.text() === text);
+  expect(btn, `按钮「${text}」应存在`).toBeTruthy();
+  await btn!.trigger('click');
+  await flushPromises();
+  await nextTick();
+}
+// 弹窗 teleport 到 body，按钮不在 wrapper DOM 子树内，按文本在 body 全量定位。
+async function clickBodyButton(text: string) {
+  const btn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent ?? '').trim() === text);
+  expect(btn, `按钮「${text}」应存在`).toBeTruthy();
+  (btn as HTMLButtonElement).click();
+  await flushPromises();
+  await nextTick();
+}
+// 确认层按钮限定在 popover 内找，避免命中表格行内同名触发按钮。
+async function clickPopoverButton(text: string) {
+  const btn = Array.from(document.querySelectorAll('.n-popover button')).find(
+    b => (b.textContent ?? '').trim() === text
+  );
+  expect(btn, `确认层按钮「${text}」应存在`).toBeTruthy();
+  (btn as HTMLButtonElement).click();
+  await flushPromises();
+  await nextTick();
+}
+function emitForm(wrapper: any, patch: Record<string, any>) {
+  const form = wrapper.findComponent(HrForm);
+  expect(form.exists()).toBe(true);
+  form.vm.$emit('update:modelValue', { ...(form.props('modelValue') as Record<string, any>), ...patch });
+}
+const NEW_SHIFT = {
+  name: '通宵班',
+  workStart: '22:00',
+  workEnd: '06:00',
+  flexMinutes: 0,
+  breakStart: '02:00',
+  breakEnd: '03:00',
+  lateThreshold: 10,
+  earlyThreshold: 10
+};
+
+describe('班次管理（P1 Task 4）', () => {
+  it('演示态装载 3 条种子并渲染时段/引用计数', async () => {
+    const wrapper = await mountLoaded(Shift);
+    expect(hdb.shifts).toHaveLength(3);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3);
+    expect(wrapper.text()).toContain('标准班');
+    expect(wrapper.text()).toContain('09:00 ~ 18:00');
+    // 种子三组 shiftId 均为 SH1 → 引用计数 3
+    const rows = (wrapper.vm as any).shiftRows as any[];
+    expect(rows.find(r => r.id === 'SH1').refCount).toBe(3);
+    expect(rows.find(r => r.id === 'SH2').refCount).toBe(0);
+  });
+  it('新建班次：弹窗表单保存入库并留痕', async () => {
+    const wrapper = await mountLoaded(Shift);
+    await clickWrapperButton(wrapper, '新建班次');
+    emitForm(wrapper, NEW_SHIFT);
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(hdb.shifts).toHaveLength(4);
+    const added = hdb.shifts[3];
+    expect(added.name).toBe('通宵班');
+    expect(added.workStart).toBe('22:00');
+    expect(added.workEnd).toBe('06:00');
+    expect(hdb.changeLogs.some(l => l.entity === 'shift' && l.entityId === added.id && l.field === '新增')).toBe(true);
+    expect((wrapper.vm as any).editing).toBeNull();
+  });
+  it('时间格式门：非 HH:mm 拒绝保存零写入', async () => {
+    const wrapper = await mountLoaded(Shift);
+    await clickWrapperButton(wrapper, '新建班次');
+    emitForm(wrapper, { ...NEW_SHIFT, workStart: '9:00' });
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(hdb.shifts).toHaveLength(3);
+    expect(document.body.textContent).toContain('HH:mm');
+    expect((wrapper.vm as any).editing).toBeTruthy();
+  });
+  it('阈值门：负数迟到阈值拒绝保存零写入', async () => {
+    const wrapper = await mountLoaded(Shift);
+    await clickWrapperButton(wrapper, '新建班次');
+    emitForm(wrapper, { ...NEW_SHIFT, lateThreshold: -5 });
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(hdb.shifts).toHaveLength(3);
+    expect(document.body.textContent).toContain('不能为负');
+  });
+  it('编辑班次写回真源并留痕前后值', async () => {
+    const wrapper = await mountLoaded(Shift);
+    const sh = hdb.shifts[1];
+    (wrapper.vm as any).openEdit(sh);
+    await nextTick();
+    emitForm(wrapper, { lateThreshold: 15 });
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(sh.lateThreshold).toBe(15);
+    expect(
+      hdb.changeLogs.some(
+        l => l.entity === 'shift' && l.entityId === sh.id && l.field === '班次信息' && l.after.includes('迟到15')
+      )
+    ).toBe(true);
+  });
+  it('引用禁删：被考勤组引用的班次删除被拒不产生留痕', async () => {
+    const wrapper = await mountLoaded(Shift);
+    await (wrapper.vm as any).removeShift(hdb.shifts[0]);
+    await flushPromises();
+    expect(hdb.shifts).toHaveLength(3);
+    expect(document.body.textContent).toContain('被考勤组引用');
+    expect(hdb.changeLogs.some(l => l.entity === 'shift' && l.field === '删除')).toBe(false);
+  });
+  it('删除无引用班次：先弹确认，确认后删除并可撤销恢复原位+留痕（R42）', async () => {
+    const wrapper = await mountLoaded(Shift);
+    await clickWrapperButton(wrapper, '新建班次');
+    emitForm(wrapper, NEW_SHIFT);
+    await nextTick();
+    await clickBodyButton('保存');
+    const added = hdb.shifts[3];
+    // 行内删除按钮：新班次在第 4 行
+    const delBtn = wrapper
+      .findAll('tbody tr')[3]
+      .findAll('button')
+      .find((b: any) => b.text() === '删除');
+    expect(delBtn).toBeTruthy();
+    await delBtn!.trigger('click');
+    await flushPromises();
+    await nextTick();
+    expect(hdb.shifts).toHaveLength(4); // 未确认前不动数据
+    await clickPopoverButton('删除');
+    expect(hdb.shifts).toHaveLength(3);
+    expect(hdb.changeLogs.some(l => l.entity === 'shift' && l.entityId === added.id && l.field === '删除')).toBe(true);
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.shifts).toHaveLength(4);
+    expect(hdb.shifts[3].id).toBe(added.id);
+    const log = hdb.changeLogs.find(l => l.entity === 'shift' && l.entityId === added.id && l.field === '撤销删除');
+    expect(log).toBeTruthy();
+    expect(log!.after).toContain('通宵班');
+    // 再删一次，toast 存续期角色切为 employee：撤销闭包权限复核拦截，零恢复零留痕
+    await (wrapper.vm as any).removeShift(added);
+    await flushPromises();
+    setDemoRole('employee');
+    await nextTick();
+    const undoLogs = hdb.changeLogs.filter(l => l.field === '撤销删除').length;
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.shifts.some(s => s.id === added.id)).toBe(false);
+    expect(hdb.changeLogs.filter(l => l.field === '撤销删除').length).toBe(undoLogs);
+  });
+  it('employee 无班次写入口，直调保存/删除被拒，编辑弹窗兜底关闭（R31/R29）', async () => {
+    await reloadHrData();
+    setDemoRole('employee');
+    const wrapper = mountPage(Shift);
+    await flushPromises();
+    await nextTick();
+    expect(wrapper.findAll('button').some((b: any) => b.text() === '新建班次')).toBe(false);
+    expect(wrapper.findAll('tbody button')).toHaveLength(0);
+    const before = hdb.shifts.length;
+    await (wrapper.vm as any).removeShift(hdb.shifts[2]);
+    expect(hdb.shifts).toHaveLength(before);
+    expect(document.body.textContent).toContain('无考勤编辑权限');
+    (wrapper.vm as any).openCreate();
+    expect((wrapper.vm as any).editing).toBeNull();
+    // 残留调用路径：手工置入编辑模型后直调保存，仍被权限门拒绝且零写入
+    (wrapper.vm as any).editing = { ...NEW_SHIFT };
+    await (wrapper.vm as any).saveShift();
+    expect(hdb.shifts).toHaveLength(before);
+    expect(document.body.textContent).toContain('无考勤编辑权限');
+    // R29：hrAdmin 打开编辑弹窗后收回授权 → 弹窗关闭
+    setDemoRole('hrAdmin');
+    await nextTick();
+    (wrapper.vm as any).openEdit(hdb.shifts[0]);
+    await nextTick();
+    expect((wrapper.vm as any).editing).toBeTruthy();
+    setDemoRole('employee');
+    await nextTick();
+    expect((wrapper.vm as any).editing).toBeNull();
+  });
+});
+
+describe('考勤组管理（P1 Task 4）', () => {
+  it('演示态装载 3 条种子并渲染制度/班次/成员数', async () => {
+    const wrapper = await mountLoaded(Group);
+    expect(hdb.attendanceGroups).toHaveLength(3);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3);
+    const text = wrapper.text();
+    expect(text).toContain('研发固定班');
+    expect(text).toContain('固定班');
+    expect(text).toContain('排班制');
+    expect(text).toContain('自由工时');
+    expect(text).toContain('标准班');
+    const rows = (wrapper.vm as any).groupRows as any[];
+    expect(rows.find(r => r.id === 'AG1').memberCount).toBe(hdb.attendanceGroups[0].memberIds.length);
+  });
+  it('新建固定班组：表单+成员/部门多选+加班开关保存入库并留痕', async () => {
+    const wrapper = await mountLoaded(Group);
+    await clickWrapperButton(wrapper, '新建考勤组');
+    emitForm(wrapper, { name: '测试固定组', kind: 'fixed', shiftId: 'SH2' });
+    await nextTick();
+    // 成员/部门为页面直渲的 NSelect multiple（HrForm select 单选，引擎不动）
+    const multis = wrapper.findAllComponents(NSelect).filter((s: any) => s.props('multiple') === true);
+    expect(multis).toHaveLength(2);
+    multis[0].vm.$emit('update:value', ['U1', 'U2']);
+    multis[1].vm.$emit('update:value', ['D4']);
+    await nextTick();
+    // 页头 HrDemoSwitch 也含 NSwitch，加班开关限定在弹窗子树内定位，避免误触演示开关。
+    wrapper.findComponent(NModal).findComponent(NSwitch).vm.$emit('update:value', true);
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(hdb.attendanceGroups).toHaveLength(4);
+    const added = hdb.attendanceGroups[3];
+    expect(added.name).toBe('测试固定组');
+    expect(added.kind).toBe('fixed');
+    expect(added.shiftId).toBe('SH2');
+    expect(added.memberIds).toEqual(['U1', 'U2']);
+    expect(added.deptIds).toEqual(['D4']);
+    expect(added.overtimeEnabled).toBe(true);
+    expect(
+      hdb.changeLogs.some(l => l.entity === 'attendanceGroup' && l.entityId === added.id && l.field === '新增')
+    ).toBe(true);
+  });
+  it('固定班未关联班次拒绝保存零写入', async () => {
+    const wrapper = await mountLoaded(Group);
+    await clickWrapperButton(wrapper, '新建考勤组');
+    emitForm(wrapper, { name: '缺班次组', kind: 'fixed', shiftId: null });
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(hdb.attendanceGroups).toHaveLength(3);
+    expect((wrapper.vm as any).editing).toBeTruthy();
+  });
+  it('排班制组：弹窗内提示去排班页并可跳转', async () => {
+    const wrapper = await mountLoaded(Group);
+    await clickWrapperButton(wrapper, '新建考勤组');
+    emitForm(wrapper, { name: '新排班组', kind: 'scheduled' });
+    await nextTick();
+    expect(document.body.textContent).toContain('排班页');
+    await clickBodyButton('去排班');
+    expect(routerMock.push).toHaveBeenCalledWith('/hr/attendance/schedule');
+  });
+  it('编辑考勤组写回真源并留痕，工作副本不污染真源', async () => {
+    const wrapper = await mountLoaded(Group);
+    const ag = hdb.attendanceGroups[0];
+    const beforeMembers = [...ag.memberIds];
+    (wrapper.vm as any).openEdit(ag);
+    await nextTick();
+    emitForm(wrapper, { name: '研发固定班-改' });
+    await nextTick();
+    (wrapper.vm as any).editing.memberIds.push('U1');
+    expect(ag.memberIds).toEqual(beforeMembers); // 未保存前真源不动
+    await clickBodyButton('保存');
+    expect(ag.name).toBe('研发固定班-改');
+    expect(ag.memberIds).toHaveLength(beforeMembers.length + 1);
+    expect(
+      hdb.changeLogs.some(
+        l =>
+          l.entity === 'attendanceGroup' &&
+          l.entityId === ag.id &&
+          l.field === '考勤组信息' &&
+          l.after.includes('研发固定班-改')
+      )
+    ).toBe(true);
+  });
+  it('引用禁删：成员存在排班记录的考勤组删除被拒', async () => {
+    const wrapper = await mountLoaded(Group);
+    const scheduled = hdb.attendanceGroups.find(g => g.kind === 'scheduled')!;
+    expect(hdb.schedules.some(s => scheduled.memberIds.includes(s.userId))).toBe(true);
+    await (wrapper.vm as any).removeGroup(scheduled);
+    await flushPromises();
+    expect(hdb.attendanceGroups).toHaveLength(3);
+    expect(document.body.textContent).toContain('排班');
+    expect(hdb.changeLogs.some(l => l.entity === 'attendanceGroup' && l.field === '删除')).toBe(false);
+  });
+  it('删除无排班引用的组：确认后删除，撤销恢复+留痕；降权后撤销被拦（R42）', async () => {
+    const wrapper = await mountLoaded(Group);
+    const free = hdb.attendanceGroups.find(g => g.kind === 'free')!;
+    expect(hdb.schedules.some(s => free.memberIds.includes(s.userId))).toBe(false);
+    await (wrapper.vm as any).removeGroup(free);
+    await flushPromises();
+    await nextTick();
+    expect(hdb.attendanceGroups).toHaveLength(2);
+    expect(
+      hdb.changeLogs.some(l => l.entity === 'attendanceGroup' && l.entityId === free.id && l.field === '删除')
+    ).toBe(true);
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.attendanceGroups).toHaveLength(3);
+    expect(hdb.attendanceGroups[2].id).toBe(free.id);
+    expect(
+      hdb.changeLogs.some(l => l.entity === 'attendanceGroup' && l.entityId === free.id && l.field === '撤销删除')
+    ).toBe(true);
+    // 再删一次，toast 存续期降为 employee：撤销闭包复核拦截
+    await (wrapper.vm as any).removeGroup(free);
+    await flushPromises();
+    setDemoRole('employee');
+    await nextTick();
+    const undoLogs = hdb.changeLogs.filter(l => l.field === '撤销删除').length;
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.attendanceGroups.some(g => g.id === free.id)).toBe(false);
+    expect(hdb.changeLogs.filter(l => l.field === '撤销删除').length).toBe(undoLogs);
+  });
+  it('employee 无考勤组写入口，直调保存/删除被拒，编辑弹窗兜底关闭（R31/R29）', async () => {
+    await reloadHrData();
+    setDemoRole('employee');
+    const wrapper = mountPage(Group);
+    await flushPromises();
+    await nextTick();
+    expect(wrapper.findAll('button').some((b: any) => b.text() === '新建考勤组')).toBe(false);
+    expect(wrapper.findAll('tbody button')).toHaveLength(0);
+    const before = hdb.attendanceGroups.length;
+    await (wrapper.vm as any).removeGroup(hdb.attendanceGroups[2]);
+    expect(hdb.attendanceGroups).toHaveLength(before);
+    expect(document.body.textContent).toContain('无考勤编辑权限');
+    (wrapper.vm as any).openCreate();
+    expect((wrapper.vm as any).editing).toBeNull();
+    (wrapper.vm as any).editing = {
+      name: '越权组',
+      kind: 'fixed',
+      shiftId: 'SH1',
+      memberIds: [],
+      deptIds: [],
+      overtimeEnabled: false
+    };
+    await (wrapper.vm as any).saveGroup();
+    expect(hdb.attendanceGroups).toHaveLength(before);
+    expect(document.body.textContent).toContain('无考勤编辑权限');
+    setDemoRole('hrAdmin');
+    await nextTick();
+    (wrapper.vm as any).openEdit(hdb.attendanceGroups[0]);
+    await nextTick();
+    expect((wrapper.vm as any).editing).toBeTruthy();
+    setDemoRole('employee');
+    await nextTick();
+    expect((wrapper.vm as any).editing).toBeNull();
+  });
+});
