@@ -5,6 +5,8 @@
 // （含 >2 位小数 100.014 拒绝——消费 T2 审查 Minor-1 修复后的规则层）/强制分布 gradeRatios 配置门/
 // 状态机 draft→active→closed（启用前权重+分布双门，审批预留 processInstanceId 恒空）/被任务引用方案禁删；
 // R31 写入口越权零写入、R29 授权收回关弹窗、R44 in-flight 并发守卫、后台态 syncFailed 失败链可重试且草稿 id 复用。
+// I1（P3-T7 审查裁决）：库/方案维护是全局配置动作——演示态写门收窄 hrAdmin（deptManager 持 PERF_EDIT 仍拒，
+// 该码留给 Task 8 本部门 managerScore 消费），后台态仍按码走；deptManager 负向直调写入口零写入零请求。
 // 测试侧兜底（组件本体不背，同 rec-demand.spec.ts 先例）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6 只禁组件本体手动 import）；
 // 2) jsdom 无 ResizeObserver，NDataTable/NModal 测量依赖会抛错，本文件补 stub；
@@ -336,6 +338,55 @@ describe('绩效指标库（P3 Task 7，FR-PER-01）', () => {
     await nextTick();
     expect(vm.editing).toBeTruthy();
     setDemoRole('employee');
+    await nextTick();
+    expect(vm.editing).toBeNull();
+  });
+  it('库维护收窄（I1）：deptManager 只读，直调 save/remove 零写入零请求；撤销复核同口径；收回关弹窗', async () => {
+    const wrapper = await mountLoaded(Indicator);
+    setDemoRole('deptManager');
+    await nextTick();
+    // PERF_VIEW 守卫不收：列表可见，但库维护写入口全部隐藏。
+    expect(wrapper.findAll('tbody tr')).toHaveLength(12);
+    expect(wrapper.findAll('button').some((b: any) => b.text() === '新建指标')).toBe(false);
+    expect(wrapper.findAll('button').some((b: any) => b.text() === '编辑')).toBe(false);
+    const vm = wrapper.vm as any;
+    vm.openCreate();
+    expect(vm.editing).toBeNull();
+    vm.openEdit(hdb.perfIndicators.find(x => x.id === 'PI5')!);
+    expect(vm.editing).toBeNull();
+    // 残留模型直调写入口：权限门先于数据门，零写入零请求（PI5 无引用，排除引用禁删干扰）。
+    vm.editing = { ...NEW_INDICATOR };
+    await vm.saveIndicator();
+    await vm.removeIndicator(hdb.perfIndicators.find(x => x.id === 'PI5')!);
+    expect(hdb.perfIndicators).toHaveLength(12);
+    expect(hrCreate).not.toHaveBeenCalled();
+    expect(hrUpdate).not.toHaveBeenCalled();
+    expect(hrRemove).not.toHaveBeenCalled();
+    expect(hdb.changeLogs.some(l => l.entity === 'perfIndicator')).toBe(false);
+    expect(document.body.textContent).toContain('无绩效编辑权限');
+    // R42 撤销同口径：hrAdmin 删除后 toast 存续期切 deptManager，撤销闭包复核拦截零恢复零留痕。
+    setDemoRole('hrAdmin');
+    await nextTick();
+    vm.openCreate();
+    await nextTick();
+    emitForm(wrapper, NEW_INDICATOR);
+    await nextTick();
+    await clickBodyButton('保存');
+    const added = hdb.perfIndicators[12];
+    await vm.removeIndicator(added);
+    await flushPromises();
+    setDemoRole('deptManager');
+    await nextTick();
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.perfIndicators.some(x => x.id === added.id)).toBe(false);
+    expect(hdb.changeLogs.some(l => l.entity === 'perfIndicator' && l.field === '撤销删除')).toBe(false);
+    // R29：hrAdmin 打开编辑弹窗后切 deptManager（收窄后失权）→ 弹窗关闭。
+    setDemoRole('hrAdmin');
+    await nextTick();
+    vm.openCreate();
+    await nextTick();
+    expect(vm.editing).toBeTruthy();
+    setDemoRole('deptManager');
     await nextTick();
     expect(vm.editing).toBeNull();
   });
@@ -697,6 +748,70 @@ describe('考核方案（P3 Task 7，FR-PER-02 / TC-PER-01）', () => {
     vm.editing = { ...NEW_PLAN };
     await vm.savePlan();
     expect(hrCreate).not.toHaveBeenCalled();
+  });
+  it('方案维护收窄（I1）：deptManager 只读，直调 save/remove/planAction 零写入零请求；撤销复核；收回关弹窗', async () => {
+    const wrapper = await mountLoaded(Plan);
+    setDemoRole('deptManager');
+    await nextTick();
+    // PERF_VIEW 守卫不收：列表可见，但方案维护写入口（新建/编辑/启用/关闭/删除）全部隐藏。
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    for (const text of ['新建方案', '编辑', '启用', '关闭', '删除']) {
+      expect(
+        wrapper.findAll('button').some((b: any) => b.text() === text),
+        `按钮「${text}」应隐藏`
+      ).toBe(false);
+    }
+    const vm = wrapper.vm as any;
+    vm.openCreate();
+    expect(vm.editing).toBeNull();
+    vm.openEdit(hdb.perfPlans.find(p => p.id === 'PP2')!);
+    expect(vm.editing).toBeNull();
+    // 残留模型直调写入口：权限门先于数据/状态门（PP2 权重 90 靶不得先触发权重提示），零写入零请求。
+    vm.editing = { ...NEW_PLAN };
+    await vm.savePlan();
+    await vm.removePlan(hdb.perfPlans.find(p => p.id === 'PP2')!);
+    await vm.planAction(
+      hdb.perfPlans.find(p => p.id === 'PP2')!,
+      'activate'
+    );
+    await vm.planAction(
+      hdb.perfPlans.find(p => p.id === 'PP1')!,
+      'close'
+    );
+    expect(hdb.perfPlans).toHaveLength(2);
+    expect(hdb.perfPlans.find(p => p.id === 'PP2')!.status).toBe('draft');
+    expect(hdb.perfPlans.find(p => p.id === 'PP1')!.status).toBe('active');
+    expect(hrCreate).not.toHaveBeenCalled();
+    expect(hrUpdate).not.toHaveBeenCalled();
+    expect(hrRemove).not.toHaveBeenCalled();
+    expect(hdb.changeLogs.some(l => l.entity === 'perfPlan')).toBe(false);
+    expect(document.body.textContent).toContain('无绩效编辑权限');
+    expect(document.body.textContent).not.toContain('权重合计 90，须为 100 才能启用');
+    // R42 撤销同口径：hrAdmin 删除草稿后 toast 存续期切 deptManager，撤销闭包复核拦截零恢复零留痕。
+    setDemoRole('hrAdmin');
+    await nextTick();
+    vm.openCreate();
+    await nextTick();
+    emitForm(wrapper, NEW_PLAN);
+    await nextTick();
+    await clickBodyButton('保存');
+    const added = hdb.perfPlans[2];
+    await vm.removePlan(added);
+    await flushPromises();
+    setDemoRole('deptManager');
+    await nextTick();
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.perfPlans.some(p => p.id === added.id)).toBe(false);
+    expect(hdb.changeLogs.some(l => l.entity === 'perfPlan' && l.field === '撤销删除')).toBe(false);
+    // R29：hrAdmin 打开编辑弹窗后切 deptManager（收窄后失权）→ 弹窗关闭。
+    setDemoRole('hrAdmin');
+    await nextTick();
+    vm.openCreate();
+    await nextTick();
+    expect(vm.editing).toBeTruthy();
+    setDemoRole('deptManager');
+    await nextTick();
+    expect(vm.editing).toBeNull();
   });
   it('后台态新建失败链：syncFailed 不本地双写，弹窗保留重试成功且草稿 id 复用', async () => {
     const wrapper = await mountLoaded(Plan);

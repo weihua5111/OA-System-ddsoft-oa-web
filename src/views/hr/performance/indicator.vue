@@ -4,7 +4,9 @@
 // 留痕快照的解析依据）；权重范围 0~100 且下限不高于上限、上限大于 0（全 0 范围无考核意义）；
 // 被考核方案引用的指标禁删（删掉会让方案 KPI 模板失去指标依据，salary-structure 引用禁删先例）。
 // 依赖：demo/store、demo/source、core/perms、共享组件。被依赖：/hr/performance/indicator 路由。
-// 约束：页面级 PERF_VIEW 守卫；R31 写入口独立复核 hrCan(PERF_EDIT)；R29 授权收回即关闭残留编辑弹窗；
+// 约束：页面级 PERF_VIEW 守卫；R31 写入口独立复核收窄后的库维护权（I1，P3-T7 审查：指标库维护是
+// 全局配置动作，非本部门 managerScore——演示态收窄 hrAdmin，deptManager 持 PERF_EDIT 仍拒，该码留给
+// Task 8 本部门上级评消费；后台态仍按 PERF_EDIT 码走，后端限权）；R29 授权收回即关闭残留编辑弹窗；
 // R44 写入口 in-flight 守卫；syncFailed 数组身份判定（leave-balance 先例）；草稿 id 打开弹窗一次生成
 // 挂 editing 模型（HrForm 全量 emit 浅合并保 id），失败重试复用防重复落库。
 import { computed, ref, watch } from 'vue';
@@ -15,10 +17,16 @@ import HrForm from '../components/hr-form.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, logChange, nextId, pushToast } from '../demo/store';
 import { backendWrite } from '../demo/source';
+import { demoMode, demoRole } from '../demo/mode';
 import { HR_PERMS, hrCan } from '../core/perms';
 
 const canView = computed(() => hrCan(HR_PERMS.PERF_VIEW));
-const canEdit = computed(() => hrCan(HR_PERMS.PERF_EDIT));
+// I1（P3-T7 审查）：库维护是全局配置动作——演示态收窄 hrAdmin（deptManager 拒），后台态按码走。
+// 写按钮可见性、R31 写入口复核与 R42 撤销闭包共用此口径，防三处漂移。
+function canMaintainLibrary(): boolean {
+  return demoMode.value ? demoRole.value === 'hrAdmin' : hrCan(HR_PERMS.PERF_EDIT);
+}
+const canEdit = computed(canMaintainLibrary);
 
 const SOURCE_TEXT: Record<HrPerfIndicator['dataSource'], string> = { manual: '手工', system: '系统', okr: 'OKR' };
 const SOURCE_OPTIONS = [
@@ -41,13 +49,20 @@ const indicatorRows = computed(() =>
     refCount: refCountOf(it.id)
   }))
 );
-const columns = [
-  { key: 'name', title: '指标名称', width: 160 },
-  { key: 'sourceText', title: '数据来源', width: 90 },
-  { key: 'weightText', title: '权重范围(%)', width: 110 },
-  { key: 'sequence', title: '适用序列', width: 90 },
-  { key: 'refCount', title: '方案引用', width: 100, render: (r: any) => `${r.refCount} 个方案` }
-];
+// I1：列定义随收窄写权重投影。引擎操作列按 slots.actions 存在性追加，而 slots 是 Vue 内部
+// 非响应式对象，角色切换不会使引擎 tableColumns 缓存失效——此处借读 canEdit 建立依赖，
+// 以 columns 数组身份变化驱动引擎重算，防降权后行内写按钮残留 DOM（写门仍由 R31 独立复核）。
+const columns = computed(() => {
+  // eslint-disable-next-line no-void -- 仅借读建立响应式依赖驱动列重投影，不取副作用
+  void canEdit.value;
+  return [
+    { key: 'name', title: '指标名称', width: 160 },
+    { key: 'sourceText', title: '数据来源', width: 90 },
+    { key: 'weightText', title: '权重范围(%)', width: 110 },
+    { key: 'sequence', title: '适用序列', width: 90 },
+    { key: 'refCount', title: '方案引用', width: 100, render: (r: any) => `${r.refCount} 个方案` }
+  ];
+});
 
 const formRef = ref<InstanceType<typeof HrForm>>();
 const editingId = ref<string | null>(null);
@@ -233,8 +248,9 @@ async function removeIndicator(row: { id: string }) {
       after: ''
     });
     pushToast('success', `已删除绩效指标 ${removed.name}`, () => {
-      // R42：撤销也是写入口——toast 存续期角色切换后点击须复核编辑权；插入点按当前列表状态定位。
-      if (!hrCan(HR_PERMS.PERF_EDIT)) return;
+      // R42：撤销也是写入口——toast 存续期角色切换后点击须复核收窄后的库维护权（I1 同口径）；
+      // 插入点按当前列表状态定位。
+      if (!canMaintainLibrary()) return;
       hdb.perfIndicators.splice(Math.min(idx, hdb.perfIndicators.length), 0, removed);
       logChange({
         entity: 'perfIndicator',

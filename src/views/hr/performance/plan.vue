@@ -8,7 +8,9 @@
 // 防校验靶草稿带病启用）；审批预留——processInstanceId 恒空直到对接 Flowable（demand.vue 先例）。
 // 仅草稿可编辑/可删除；被考核任务引用的方案禁删（删掉会让任务失去方案依据）。
 // 依赖：demo/store、demo/source、demo/logic-talent、core/perms、共享组件。被依赖：/hr/performance/plan 路由。
-// 约束：页面级 PERF_VIEW 守卫；R31 写入口独立复核 hrCan(PERF_EDIT)；R29 授权收回即关闭残留编辑弹窗；
+// 约束：页面级 PERF_VIEW 守卫；R31 写入口独立复核收窄后的方案维护权（I1，P3-T7 审查：方案维护是
+// 全局配置动作，非本部门 managerScore——演示态收窄 hrAdmin，deptManager 持 PERF_EDIT 仍拒，该码留给
+// Task 8 本部门上级评消费；后台态仍按 PERF_EDIT 码走，后端限权）；R29 授权收回即关闭残留编辑弹窗；
 // R44 写入口 in-flight 守卫；syncFailed 数组身份判定（leave-balance 先例）；草稿 id 打开弹窗一次生成
 // 挂 editing 模型（HrForm 全量 emit 浅合并保 id），失败重试复用防重复落库。
 import { computed, ref, watch } from 'vue';
@@ -19,11 +21,17 @@ import HrForm from '../components/hr-form.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, logChange, nextId, pushToast } from '../demo/store';
 import { backendWrite } from '../demo/source';
+import { demoMode, demoRole } from '../demo/mode';
 import { validateWeights } from '../demo/logic-talent';
 import { HR_PERMS, hrCan } from '../core/perms';
 
 const canView = computed(() => hrCan(HR_PERMS.PERF_VIEW));
-const canEdit = computed(() => hrCan(HR_PERMS.PERF_EDIT));
+// I1（P3-T7 审查）：方案维护是全局配置动作——演示态收窄 hrAdmin（deptManager 拒），后台态按码走。
+// 写按钮可见性、R31 写入口复核与 R42 撤销闭包共用此口径，防三处漂移。
+function canMaintainLibrary(): boolean {
+  return demoMode.value ? demoRole.value === 'hrAdmin' : hrCan(HR_PERMS.PERF_EDIT);
+}
+const canEdit = computed(canMaintainLibrary);
 
 const CYCLE_TEXT: Record<HrPerfPlan['cycle'], string> = {
   month: '月度',
@@ -38,7 +46,7 @@ const CYCLE_OPTIONS = [
   { label: '年度', value: 'year' }
 ];
 const STATUS_TEXT: Record<HrPerfPlan['status'], string> = { draft: '草稿', active: '启用中', closed: '已关闭' };
-// 页面状态门：closed 终态；启用/关闭走 PERF_EDIT（审批预留，将来 Flowable 回调替换启用入口）。
+// 页面状态门：closed 终态；启用/关闭走收窄后的方案维护权（I1，审批预留，将来 Flowable 回调替换启用入口）。
 const PLAN_TRANSITIONS: Record<string, Partial<Record<string, HrPerfPlan['status']>>> = {
   draft: { activate: 'active' },
   active: { close: 'closed' },
@@ -67,14 +75,21 @@ const planRows = computed(() =>
     };
   })
 );
-const columns = [
-  { key: 'name', title: '方案名称', width: 180 },
-  { key: 'cycleText', title: '周期', width: 70 },
-  { key: 'scopeText', title: '适用部门', width: 180 },
-  { key: 'weightText', title: '权重合计(%)', width: 110 },
-  { key: 'ratioText', title: '强制分布(%)', width: 160 },
-  { key: 'statusText', title: '状态', width: 80 }
-];
+// I1：列定义随收窄写权重投影。引擎操作列按 slots.actions 存在性追加，而 slots 是 Vue 内部
+// 非响应式对象，角色切换不会使引擎 tableColumns 缓存失效——此处借读 canEdit 建立依赖，
+// 以 columns 数组身份变化驱动引擎重算，防降权后行内写按钮残留 DOM（写门仍由 R31 独立复核）。
+const columns = computed(() => {
+  // eslint-disable-next-line no-void -- 仅借读建立响应式依赖驱动列重投影，不取副作用
+  void canEdit.value;
+  return [
+    { key: 'name', title: '方案名称', width: 180 },
+    { key: 'cycleText', title: '周期', width: 70 },
+    { key: 'scopeText', title: '适用部门', width: 180 },
+    { key: 'weightText', title: '权重合计(%)', width: 110 },
+    { key: 'ratioText', title: '强制分布(%)', width: 160 },
+    { key: 'statusText', title: '状态', width: 80 }
+  ];
+});
 
 const deptOptions = computed(() => hdb.depts.map(d => ({ label: d.name, value: d.id })));
 const indicatorOptions = computed(() => hdb.perfIndicators.map(it => ({ label: it.name, value: it.id })));
@@ -320,8 +335,9 @@ async function removePlan(row: { id: string }) {
       after: ''
     });
     pushToast('success', `已删除考核方案 ${removed.name}`, () => {
-      // R42：撤销也是写入口——toast 存续期角色切换后点击须复核编辑权；插入点按当前列表状态定位。
-      if (!hrCan(HR_PERMS.PERF_EDIT)) return;
+      // R42：撤销也是写入口——toast 存续期角色切换后点击须复核收窄后的方案维护权（I1 同口径）；
+      // 插入点按当前列表状态定位。
+      if (!canMaintainLibrary()) return;
       hdb.perfPlans.splice(Math.min(idx, hdb.perfPlans.length), 0, removed);
       logChange({
         entity: 'perfPlan',
@@ -344,7 +360,7 @@ function activateError(src: HrPerfPlan): string {
   if (!r.ok) return `强制分布比例合计 ${r.sum}，须为 100 才能启用`;
   return '';
 }
-// 状态流转统一入口：启用/关闭走 PERF_EDIT（审批预留）；状态门先于 backendWrite（R32），
+// 状态流转统一入口：启用/关闭走收窄后的方案维护权（I1，审批预留）；状态门先于 backendWrite（R32），
 // 非法迁移不改任何状态。
 async function planAction(row: { id: string }, action: 'activate' | 'close') {
   if (writing) {
