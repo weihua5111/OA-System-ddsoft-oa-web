@@ -39,6 +39,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrCreate, hrList } from '@/service/api/hr';
 import Punch from '@/views/hr/attendance/punch.vue';
 import HrForm from '@/views/hr/components/hr-form.vue';
+import HrCrudTable from '@/views/hr/components/hr-crud-table.vue';
 import { hdb, localTimestamp, toasts } from '@/views/hr/demo/store';
 import { reloadHrData } from '@/views/hr/demo/source';
 import { setDemoMode, setDemoRole } from '@/views/hr/demo/mode';
@@ -202,21 +203,59 @@ describe('打卡记录管理（P1 Task 6）', () => {
     expect(sources.has('manual')).toBe(true);
     expect(sources.has('import')).toBe(true);
   });
-  it('日期范围筛选+关键字：昨日+成员姓名精确命中该人昨日两条打卡', async () => {
+  it('日期范围筛选+关键字：昨日+姓名关键字命中含目标打卡（同名多人合法）', async () => {
     const wrapper = await mountLoaded(Punch);
     const vm = wrapper.vm as any;
     const emp = firstMember();
     // 种子边界：固定班首成员昨日恰两条（09:29 上班卡 / 18:05 下班卡），常规抽样避开
-    const expectCount = hdb.punchRecords.filter(p => p.userId === emp.id && p.time.startsWith(YESTERDAY)).length;
-    expect(expectCount).toBe(2);
+    const target = hdb.punchRecords.filter(p => p.userId === emp.id && p.time.startsWith(YESTERDAY));
+    expect(target.map(p => p.time).sort()).toEqual([`${YESTERDAY} 09:29:00`, `${YESTERDAY} 18:05:00`]);
     vm.dateRange = [ts(YESTERDAY), ts(YESTERDAY)];
     await nextTick();
     expect(vm.filteredRows.every((r: any) => r.time.startsWith(YESTERDAY))).toBe(true);
     expect(vm.filteredRows.length).toBe(hdb.punchRecords.filter(p => p.time.startsWith(YESTERDAY)).length);
+    // P3-R1（日期无关口径）：P0 姓名 SURNAMES[i%10]+GIVEN[i%20] 周期 20，200 人必有同名多人；
+    // 引擎 searchKeys includes 命中全部同名员工是合法行为。昨日为工作日时常规抽样给同名成员
+    // 各混入 2 条，「恰 2 行」只在昨日恰为周末（无抽样）时侥幸成立——旧断言的日期边界缺陷。
+    // 改为：按引擎同一谓词（昨日 + 任一 searchKey includes 姓名）从种子推导期望集，
+    // 断言结果集与推导一致（不漏不多），且目标成员昨日 2 条特定时刻打卡必在其中。
     const search = wrapper.find('input[placeholder="搜索关键字"]');
     await search.setValue(emp.name);
     await nextTick();
-    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    const kw = emp.name.trim().toLowerCase();
+    const empMap = new Map(hdb.employees.map(e => [e.id, e]));
+    const searchKeys = ['userName', 'employeeNo', 'time', 'remark'];
+    const expectedIds = hdb.punchRecords
+      .filter(p => p.time.startsWith(YESTERDAY))
+      .map(p => ({
+        ...p,
+        userName: empMap.get(p.userId)?.name ?? p.userId,
+        employeeNo: empMap.get(p.userId)?.employeeNo ?? ''
+      }))
+      .filter(r =>
+        searchKeys.some(k =>
+          String((r as any)[k] ?? '')
+            .toLowerCase()
+            .includes(kw)
+        )
+      )
+      .map(p => p.id)
+      .sort();
+    const got = (wrapper.findComponent(HrCrudTable).vm as any).filtered as any[];
+    expect(got.map(r => r.id).sort()).toEqual(expectedIds);
+    // 所有结果行均为昨日+同名（同名多人是合法 includes 行为，非缺陷）
+    expect(got.every(r => r.time.startsWith(YESTERDAY) && r.userName.includes(emp.name))).toBe(true);
+    // 目标成员昨日 2 条特定时刻打卡必在结果中
+    expect(
+      got
+        .filter(r => r.userId === emp.id)
+        .map(r => r.time)
+        .sort()
+    ).toEqual([`${YESTERDAY} 09:29:00`, `${YESTERDAY} 18:05:00`]);
+    // 同名成员数有限（姓名周期 20 × 部门步长 12 → 组内同名 ≤3 人 ×2 条），昨日命中必在一屏内，
+    // DOM 行数与目标时刻可直接断言；若种子扩容超屏，此断言显式失败提示改用分页口径。
+    expect(got.length).toBeLessThanOrEqual(20);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(got.length);
     expect(wrapper.text()).toContain(`${YESTERDAY} 09:29:00`);
     expect(wrapper.text()).toContain(`${YESTERDAY} 18:05:00`);
     // 清空范围恢复全量
