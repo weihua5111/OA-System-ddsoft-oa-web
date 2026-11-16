@@ -2,26 +2,49 @@
 
 > DDSoft OA 办公系统 · 前端管理后台
 
-DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA（办公自动化）前端框架，
-配套后端服务 **oajava**（Spring Boot 4.x + Flowable 流程引擎）。
+DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA（办公自动化）前端，
+配套后端服务 **oajava**（Spring Boot 4.x + Flowable 流程引擎；本地目录 `D:\dev\oa-service`）。
 
-本仓库仅包含前端部分；后端请参见同组织下的 `oajava` 仓库。
+本仓库仅包含前端部分；后端请参见同目录/同组织下的 `oa-service`（构建名 `oajava`）。
+
+同级还有两个**内嵌编辑器**静态站，由本仓通过同源 iframe 挂载（见「Office 文档预览与在线编辑」）：
+
+- `D:\dev\oa-office` —— oa-office（Quire / Ledger / Lectern 三应用，含表单填写）
+- `D:\dev\mini-office` —— mini-office（轻量办公套件）
 
 ---
+
+## 📦 模块一览
+
+业务模块按 `src/views` 的目录组织，下表是当前实际在跑的模块（括号内为 `src/views` 下的目录）：
+
+| 板块 | 模块 |
+| --- | --- |
+| 办公与协同 | 工作流 `_business/workflow`（流程定义、步骤配置 13 Tab、待办已办、我的申请、流程详情）、表单设计器 `formDesign` `super-form`、表单市场/模板 `_business/form-market` `form-template`、文件管理 `_business/filemanager` `file-library` `file`、知识库 `_business/wiki` `help-docs`、协同任务 `collab-task`、任务 `workbuddy`、日程会议 `_business/calendar` `meeting` `rili-calendar`、通知公告 `_business/notice` `notification`、通讯录 `_business/address-book` |
+| 人事与考勤 | 人事管理 `hr` `_business/personnelManagement`、考勤 `_business/attendance`、招聘 `_business/recruit` |
+| 业务中台 | CRM `crm`（扁平版）/ `crms`（完整版：客户·线索·商机·订单·财务·工单·营销）、合同 `_business/contract`、项目 `_business/project`、伙伴关系 `partner`、商品与价格 `_business/product` `price`、服务大厅 `_business/service-center` `service-items` `service`、预约 `_business/reservation`、采购门户 `_business/customer-portal` `portal` |
+| 组织与目标 | OKR `okr`、指标在线监测 `indicator`、考试 `exam`、社区 `_business/community` |
+| 内容与设计 | Studio 综合设计工具 `studio`、设计编辑器 `design` `design-entry` `design-template`、AI 设计项目 `ai-project`、信息文章平台 `info`、CMS 内容 `_business/community` 等 |
+| 平台能力 | 应用管理 `_business/app-admin`、可视化配置 `avue-config`（含 `avue-config-list` / `avue-config-preview`）、多维表格 `_business/teable`、IM `_business/im`、企业微信 `wecom`、数据库管理 `_business/database`、监控中心 `_business/monitor`、主题与外观 `_business/theme`、图标 `_business/icon` `icon-generator`、系统与工具 `_business/system-design` `tool` `tools` |
+
+模块路由与页面清单见 [docs/20261104-全项目路由总览.md](docs/20261104-全项目路由总览.md)
+（早于 Studio / 人事 P1 / 指标监测，这三处以对应日期文档为准）。
 
 ## ✨ 特性
 
 - 前后端分离架构，基于 Vue 3 `<script setup>` + TypeScript 全量类型化
-- 双 UI 组件库支持：Naive UI 与 Element Plus
+- 双 UI 组件库支持：Naive UI 与 Element Plus（表单设计器走 Element Plus）
 - 基于 UnoCSS 的原子化样式与主题定制
 - 内置 Pinia 状态管理、Vue Router（支持动态 / 静态路由）
-- 工作流支持：集成 bpmn-js 流程设计器，对接 Flowable 引擎
+- 工作流支持：集成 bpmn-js 流程设计器，对接 Flowable 引擎；表单设计器 + 物理业务表 + 步骤级字段权限
 - 富文本与文档：Tiptap / Umo Editor，支持 Word / Excel / PDF / PPT 导出
+- 文件预览与在线编辑：后端统一裁决引擎（oa-office / mini-office / OnlyOffice），另有 kkfileview 兜底预览
 - 数据可视化：ECharts 图表
 - 统一登录（SSO）支持，本地登录与 SSO 可切换（一次性票据交换，防登录 CSRF）
 - 传输安全交由 TLS（HTTPS），WebSocket / SSE 实时通信（短时效连接票据）
 - 多维表格：集成 Teable 在线数据库（服务端代理，API key 不下发前端）
-- 完善的代码规范：ESLint + Stylelint + Prettier + simple-git-hooks
+- 设计工具：Studio 综合设计工具（画布 / 组件 / 属性检查器 / 预览），含性能预算门禁
+- 完善的代码规范：ESLint + Stylelint + Prettier + simple-git-hooks，另有 20+ 条构建/质量门禁脚本
 
 ## 🧩 技术栈
 
@@ -38,6 +61,9 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 | 富文本 | Tiptap 3 / Umo Editor 11 |
 | 图表 | ECharts 6.1 |
 | 多维表格 | Teable（服务端代理集成） |
+| 表单 | FormCreate 3 / Avue 3.9 / 自研表单设计器 |
+| 文件预览 | @file-viewer/vue3 3.3 / OnlyOffice / kkfileview |
+| 设计画布 | fabric 6 / simple-mind-map 0.14 / rbush 4 |
 | HTTP | Axios 1.21 |
 | 包管理 | pnpm 10 |
 | 质量 | ESLint 9 / Vitest 5 / Playwright 1.65 |
@@ -47,16 +73,21 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 ```text
 ddsoft-web/
 ├── packages/          # 工作区子包（axios / utils / hooks / color / materials / uno-preset / scripts）
-├── src/               # 前端源码（页面、组件、store、路由、服务层）
+├── src/               # 前端源码（views 业务模块、components、store、router、service 服务层）
 ├── build/             # 构建与代理配置
 ├── public/            # 静态资源
-├── scripts/           # 构建辅助脚本
-├── docs/              # 开发过程记录
-├── doc/               # 技术手册
+├── scripts/           # 构建与质量门禁脚本（含 sync-oa-office.mjs / sync-mini-office.mjs）
+├── deploy/            # 部署模板（nginx default.conf.template 等）
+├── tests/             # Vitest 单测（*_business 同行）与 Playwright E2E（tests/e2e）
+├── docs/              # 开发过程记录与模块方案（几百篇，见 docs/README.md 索引）
+├── doc/               # 技术手册（API 对接映射等少量长期文档）
 ├── .env               # 运行环境变量（后端地址、应用标识等）
 ├── vite.config.mts    # Vite 配置（ESM）
 └── package.json
 ```
+
+`src/views` 的目录约定：`_business/<module>` 放业务模块页面，`_builtin` / `_common` 放框架自带页，
+其余顶层目录（`studio`、`okr`、`hr`、`crm`、`partner`、`indicator`、`exam`、`info`、`design`…）是独立大模块。
 
 ## 🔧 环境要求
 
@@ -76,10 +107,28 @@ pnpm install
 pnpm dev
 
 # 4. 构建生产包
-pnpm build        # 生产环境
-pnpm build:test   # 测试环境
-pnpm build:dev    # 开发环境
+pnpm build          # 生产环境（prod，含命名导出与 blank 布局两道前置校验）
+pnpm build:test     # 测试环境
+pnpm build:dev      # 开发环境
 ```
+
+`pnpm dev` 实际走 `scripts/dev-run.mjs`：先跑 `ensure-port-free` 腾出 9527，再起 Vite，避免重启后
+`EADDRINUSE`。不想让它动端口就用 `pnpm dev:prod` / `pnpm dev:test` 直接调 `vite`。
+
+### 依赖服务（按需启动，缺了对应功能会降级或报错）
+
+| 服务 | 默认地址 | 影响的功能 |
+| --- | --- | --- |
+| 后端 `oajava`（`D:\dev\oa-service`） | `http://localhost:8083` | 一切接口 |
+| SSO 统一登录中心 | `http://localhost:9000` | 走 SSO 时；本地登录可不开 |
+| oa-office（`D:\dev\oa-office`，`start.cmd`） | `http://127.0.0.1:8760` | 文档编辑 / 表单填写（Vite 代理 `/oa-office`） |
+| mini-office（`D:\dev\mini-office`） | `http://127.0.0.1:1420` | 轻量办公套件（Vite 代理 `/mini-office`） |
+| OnlyOffice DocumentServer | `http://localhost:8078` | 引擎裁决为 `onlyoffice` 时 |
+| kkfileview | `http://localhost:8012` | 预览兜底（非 Office 格式） |
+| Teable（前端 / API） | `http://localhost:3000` / `:3001` | 多维表格 |
+
+两个内嵌站的开发地址可用 `OA_OFFICE_DEV_URL` / `MINI_OFFICE_DEV_URL` 环境变量覆盖，
+这两个变量读的是**进程环境**（不是 `.env` 里的 `VITE_*`），所以启动时要写在命令前。
 
 ## 🔧 环境变量配置
 
@@ -100,9 +149,21 @@ pnpm build:dev    # 开发环境
 | `VITE_HTTP_PROXY` | 是否启用 Vite 代理访问后端（`Y`/`N`） | `Y` |
 | `VITE_WEBSOCKET_URL` | WebSocket 服务地址 | `http://localhost:8083` |
 | `VITE_APP_WEBSOCKET` | 是否启用 `/dev-api` 的 WebSocket 代理 | `Y` |
+| `VITE_SSO_ALLOWED_REDIRECT_ORIGINS` | SSO 回跳白名单（防开放重定向）；空 = 只允许本站 | 空 |
+| `VITE_SSO_LEGACY_URL_TOKEN` | 是否接受旧版 URL 携带 token（**默认关闭**，安全审计要求） | `N` |
+| `VITE_CSP_CONNECT_EXTRA` / `VITE_CSP_FRAME_EXTRA` / `VITE_CSP_WS_EXTRA` | CSP 额外放行的连接 / iframe / WebSocket 来源（内嵌编辑站就靠 `frame-src`） | 空 |
+| `VITE_CSP_UNSAFE_EVAL` | 是否放行 `unsafe-eval`（默认关；设计器等需要时单独评估） | 空 |
+| `VITE_FILE_VIEWER_ENABLED` | 是否启用文件预览/在线编辑入口 | `Y` |
+| `VITE_FILE_PREVIEW_MAX_MB` | 预览文件大小上限（与后端 `kkfileview.preview.max-file-size` 对齐） | `50` |
+| `VITE_KKFILEVIEW_SERVER_URL` | kkfileview 服务地址（预览兜底） | `http://localhost:8012` |
+| `VITE_ONLYOFFICE_URL` / `VITE_ONLYOFFICE_SDK_PATH` | OnlyOffice 服务地址与 SDK 路径 | `http://localhost:8078` / `/onlyofficeds/` |
+| `VITE_TEABLE_URL` / `VITE_TEABLE_API_URL` | Teable 前端与 API 地址 | `http://localhost:3000` / `:3001` |
+| `VITE_TEABLE_SYNC_ENABLED` / `VITE_TEABLE_SYNC_INTERVAL` | 多维表格同步开关与间隔（毫秒） | `true` / `300000` |
+| `VITE_COLLAB_TASK_DEMO` | 协同任务模块是否用演示数据 | `N` |
 
 > 改 `.env` 后需重启 `pnpm dev` 才能生效。
 > 多后台（老系统 Jeespring / 新系统 RuoYi）通过 `VITE_BACKEND_*` 系列变量切换，一般无需改动。
+> 生产环境变量在 `.env.prod`（模板 `.env.prod.example`）里。**`.env` 本身不入库**，`pnpm check:secrets` 会拦。
 
 ## 🏃 启动与运行
 
@@ -119,12 +180,46 @@ pnpm dev          # 等价于 vite --mode dev，访问 http://localhost:9527
 ### 构建
 
 ```bash
-pnpm build        # 生产环境（--mode prod）
-pnpm build:dev    # 开发环境（--mode dev）
-pnpm build:test   # 测试环境（--mode test）
+pnpm build              # 生产环境（--mode prod），先跑 check-named-exports + check-blank-layout，产物 dist/
+pnpm build:dev          # 开发环境（--mode dev）
+pnpm build:test         # 测试环境（--mode test）
+
+pnpm build:with-oa      # 主应用 + 把 ../oa-office/public 并进 dist/oa-office/
+pnpm build:with-mini    # 主应用 + 把 mini-office 产物并进 dist/mini-office/
+pnpm sync:oa-office     # 只做 oa-office 合并（可单独重跑）
+pnpm build:preview      # 轻量预览产物（vite.config.preview.mts，供 /studio/preview/ 等轻量入口）
+pnpm build:release      # 发布组合：build → sync-mini-office → build:preview → sync-preview-dist
 ```
 
-产物输出到 `dist/` 目录，部署到任意静态服务器（Nginx / 对象存储 / 静态托管）即可。
+- 产物输出到 `dist/`，部署到任意静态服务器（Nginx / 对象存储 / 静态托管）即可。
+- **`build:release` 不含 oa-office 合并**：发布若走它，需额外跑 `pnpm sync:oa-office`，否则线上 `/oa-office/` 整段 404。
+- `sync-oa-office.mjs` 会在复制前强校验 `quire/index.html`、`ledger/index.html`、`lectern/index.html`、
+  `common/oa-bridge.js` 四个文件，缺一即失败退出（避免「能打开但保存下载到本地」的半截状态）。
+- 部署模板与 Docker 说明见 [docs/20261025-Docker打包部署指南.md](docs/20261025-Docker打包部署指南.md)、
+  [docs/20261029-Docker部署-零基础手把手教程.md](docs/20261029-Docker部署-零基础手把手教程.md)。
+
+## 📄 Office 文档预览与在线编辑
+
+打开/新建 Office 文件时，**引擎由后端裁决，前端只问不猜**：
+
+1. 先调 `GET /fe/file/office/route`（`fileId` / `type` / `mode`），拿 `{ engine, url, configuredEngine }`；
+2. `engine` 可能是 `oa-office` / `mini-office` / `onlyoffice`；后端配的引擎起不来时会回退，
+   此时 `configuredEngine !== engine`，前端据此提示「实际用了备选引擎」；
+3. 非 Office 格式或引擎都不可用时，走 kkfileview 预览兜底。
+
+三处消费者（都基于 `src/components/file-viewer/OaOfficePreview.vue`，文档见 `src/components/file-viewer/README.md`）：
+
+| 场景 | 位置 | 说明 |
+| --- | --- | --- |
+| 文档编辑主区页 | 路由 `/file-editor/:fileId`（`builtin.ts`，`keepAlive`） | 文件管家/文件库点开文档；oa-office 嵌入态无本地草稿恢复，切页签不销毁 iframe |
+| 流程表单填写 | `views/_business/workflow/.../FormBody.vue`（表单 `type=7`） | 可编辑步骤 `fill`（按步骤字段权限放开），已办/挂起 `view` |
+| 帮助文档详情 | `views/help-docs/components/DocDetail.vue` | 详情区内嵌只读预览，`oa-office → onlyoffice → 占位卡` 级联 |
+
+开发态两个内嵌站由 Vite 代理：`/oa-office → OA_OFFICE_DEV_URL`（缺省 `127.0.0.1:8760`，rewrite 换成 `/public`）、
+`/mini-office → MINI_OFFICE_DEV_URL`（缺省 `127.0.0.1:1420`）。
+生产态由 nginx 同子路径 `location /oa-office/`（`root` + `try_files $uri $uri/index.html =404`，**刻意不回落主应用**）承载，
+模板在 `deploy/templates/default.conf.template`。oa-office 侧的接入细节（交递、字段权限、表单契约）见
+`D:\dev\oa-office\docs\oa-form.md` 与 `docs/oa-office 启动与认证说明.md`。
 
 ### 预览构建产物
 
@@ -136,9 +231,30 @@ pnpm preview       # 本地预览 dist/ 构建结果
 
 ```bash
 pnpm lint          # ESLint 自动修复
-pnpm typecheck     # vue-tsc 类型检查
+pnpm typecheck     # vue-tsc 类型检查（`typecheck:full` 走基线门禁）
 pnpm test          # Vitest 单元测试
-pnpm test:e2e      # Playwright 端到端测试
+pnpm test:e2e      # Playwright 端到端测试（test:e2e:studio 只跑 Studio 相关用例）
+```
+
+提交走两道钩子（`simple-git-hooks`）：`commit-msg` 校验提交信息（`pnpm commit:zh` 出中文格式），
+`pre-commit` 跑 `scripts/lint-staged.sh`——只对暂存区源码做增量 lint，外加 blank 布局登记、密钥扫描、
+SFC 语法、按钮权限四道门禁（改了 `docs/Studio/*` 或 studio 源码还会跑 `check:studio-docs`）。
+
+常用门禁（CI/发布前建议全跑一遍）：
+
+```bash
+pnpm check:secrets        # 全量密钥扫描（--all）
+pnpm check:sinks          # 危险 sink 扫描（v-html / innerHTML 等）
+pnpm check:named-exports  # 命名导出校验（build 已内置）
+pnpm check:blank-layout   # layout.blank 路由登记
+pnpm check:import-case    # 导入大小写一致性（Linux 上才炸的坑）
+pnpm check:sfc-syntax     # SFC 模板语法（--fix 之后才能查真话）
+pnpm check:ai-gate        # AI 改动闸门（check:ai-gate:cached 走缓存）
+pnpm check:perms-sync     # 按钮权限码与后端 SQL 一致性（需 ../oa-service/db）
+pnpm check:type-baseline  # 类型错误基线（避免存量债掩盖新增）
+pnpm check:chunk-cycles   # 分包循环依赖
+pnpm check:docker-deploy  # 部署模板与 Docker 一致性
+pnpm bench:studio         # Studio 性能预算
 ```
 
 ## 🔗 连接后端
@@ -172,6 +288,15 @@ pnpm test:e2e      # Playwright 端到端测试
 5. **生产环境菜单为空**
    生产环境默认使用动态路由，需后端正常返回菜单数据；
    本地调试可暂时将 `VITE_AUTH_ROUTE_MODE` 设为 `static`。
+
+6. **打开文档白屏 / 保存后文件下载到本地**
+   前者多是 oa-office 静态服务器没起（`D:\dev\oa-office` 下 `start.cmd`，8760）或 Vite 代理目标不对；
+   后者是**生产产物没同步**——`dist/oa-office/` 缺 `common/oa-bridge.js` 时编辑器会退化成纯本地文件模式，
+   重跑 `pnpm sync:oa-office`（它会校验四个必需文件）。
+
+7. **`vue-tsc` 内存不足 / 卡死**
+   用 `pnpm typecheck`（脚本已带 `--max-old-space-size=24576`），别直接调 `vue-tsc`；
+   存量类型错误用 `pnpm typecheck:full` 看基线增量，而不是要求一次性清零。
 
 ## 📜 开源协议
 
