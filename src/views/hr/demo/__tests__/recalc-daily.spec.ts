@@ -19,6 +19,9 @@ vi.mock('@/service/api/hr', () => ({
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
 }));
+// T10 起 attendance-effects 引 core/perms（月报锁定/刷新守卫），模块级 useAuth→auth store→@/router
+// 链须截断（hr-effects.spec.ts 先例）；演示态鉴权走角色集，hasAuth 不参与。
+vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => false }) }));
 
 const YEAR = Number(SEED_TODAY.slice(0, 4));
 function shiftFrom(date: string, days: number): string {

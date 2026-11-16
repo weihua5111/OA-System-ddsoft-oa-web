@@ -6,6 +6,7 @@
 import type { HrOffboarding, HrRegularization, HrTransfer } from '@/types/api/hr/core';
 import { HR_PERMS, hrCan } from '../core/perms';
 import { maskSalary } from './logic';
+import { settleAnnualOnLeave } from './attendance-effects';
 import { hdb, localTimestamp, logChange, nextId } from './store';
 
 // R16/R27/R33：日期兜底取本地时钟（toISOString 是 UTC，与本地差时区偏移）。
@@ -204,6 +205,10 @@ export function effectOffboarding(doc: HrOffboarding): { ok: boolean; msg: strin
       c.contractStatus = 'terminated';
     }
   });
+  // 20261116-chenweihua：P1 T10 联动（TC-ATT-12）——离职生效自动结算年假：settleAnnual 折算写
+  // settle 流水（sourceDoc 溯源本单）+quota 收敛关闭账本；留痕以 settle 流水承载，离职逐字段
+  // 台账（R49 口径）不追加；在途冻结账本跳过，由余额页手动结算兜底（入口仅对离职员工开放）。
+  settleAnnualOnLeave(emp.id, leaveDate, doc.id);
   doc.status = 'effected';
   return { ok: true, msg: `${emp.name} 已离职，账号已停用` };
 }

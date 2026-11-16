@@ -13,6 +13,7 @@
 // 约束：R31 写入口独立复核 hrCan（ATT_REQUEST 创建/ATT_APPROVE 审批与生效）；R29 授权收回关编辑抽屉；
 // R32 状态门先于 backendWrite；R44 异步写 in-flight 守卫（打卡/排班页先例）。
 import { computed, h, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { NTag } from 'naive-ui';
 import type { HrAttRequest, HrAttRequestKind } from '@/types/api/hr/attendance';
 import HrPage from '../components/hr-page.vue';
@@ -290,6 +291,24 @@ async function effectDoc(row: HrAttRequest) {
 async function onEffect() {
   if (current.value) await effectDoc(current.value);
 }
+
+// T9 交接（T10 携带）：异常页「去补卡」query 预设消费——kind=punchFix 时新建抽屉预设补卡，
+// 并预填员工/日期（缺省 09:00 上班卡，申请人可改）；导航不构成写入，建档仍走 onCreate 的
+// R31/R44 门，无申请权仅预设 kind 不建档；非法员工/日期不预填（提交时模型校验兜底）。
+const route = useRoute();
+async function consumeQueryPreset() {
+  if (String(route.query?.kind ?? '') !== 'punchFix') return;
+  createKind.value = 'punchFix';
+  if (!canRequest.value) return;
+  await onCreate();
+  const doc = current.value;
+  if (!doc || doc.status !== 'draft' || doc.kind !== 'punchFix') return;
+  const userId = String(route.query?.userId ?? '');
+  const date = String(route.query?.date ?? '');
+  if (userId && hdb.employees.some(e => e.id === userId)) doc.userId = userId;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) doc.startTime = `${date} 09:00`;
+}
+consumeQueryPreset().catch(() => {});
 
 defineExpose({
   requestRows,

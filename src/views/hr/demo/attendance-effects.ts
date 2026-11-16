@@ -7,7 +7,8 @@
 // 后台态并发扣减一致性由后端乐观锁承担，本层 backendWrite 仅按资源路由，不承诺跨页/跨端一致性。
 // 原子性口径：演示态先校验全部前置再一次性写内存（onboarding-effect 先例）；后台态冻结/解冻是
 // 两条独立写（余额 update + 流水 create），失败由全局请求层提示，复合事务留后端单事务服务阶段。
-// 依赖：demo/store、demo/source、demo/logic-attendance、demo/mode。被依赖：attendance/request 页面、T10。
+// 依赖：demo/store、demo/source、demo/logic-attendance、demo/mode、core/perms（T10 锁定/刷新守卫）。
+// 被依赖：attendance/request、attendance/monthly 页面、hr-effects（T10 离职结算联动）。
 // 口径：演示态无法定节假日日历，holidays 入参缺省空数组（规则层参数预留后台日历接入）；
 // T9 已接管：补卡/请假/出差/外出生效后由 effectAttRequest 统一触发 recalcDaily 重算覆盖人×日。
 import type {
@@ -17,10 +18,18 @@ import type {
   HrLeaveBalanceLog,
   HrShift
 } from '@/types/api/hr/attendance';
+import { HR_PERMS, hrCan } from '../core/perms';
 import { hdb, localTimestamp, logChange, nextId } from './store';
-import { backendWrite } from './source';
+import { backendWrite, reloadDataset } from './source';
 import { demoMode } from './mode';
-import { deductBalance, judgePunch, leaveHours, overtimeConvert } from './logic-attendance';
+import {
+  aggregateDaily,
+  deductBalance,
+  judgePunch,
+  leaveHours,
+  overtimeConvert,
+  settleAnnual
+} from './logic-attendance';
 
 const HOURS_PER_DAY = 8;
 const DATETIME = /^(\d{4})-(\d{2})-(\d{2}) ([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
@@ -487,4 +496,151 @@ export async function recalcDaily(userId: string, date: string): Promise<HrAtten
   const row: HrAttendanceDaily = { id: nextId('AD'), userId, date, shiftId: shift.id, ...fields };
   hdb.attendanceDaily.push(row);
   return row;
+}
+
+// ===== P1 Task 10：月报聚合/锁定 + 离职结算联动（FR-ATT-08，TC-ATT-09/10/12）=====
+
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+// 加班计薪回填（T2 交接）：aggregateDaily.overtimeHours 恒 0（日汇总 DTO 无加班字段，规则层签名冻结），
+// 月报层从已生效加班单据按 payHours 口径汇总（overtimeConvert 与 effectOvertime 同口径：工作日 1.5/
+// 休息日 2 或调休/法定 3，演示态 holidays 缺省空）；休息日调休单 payHours=0 不计薪；跨月单归属起始月。
+function overtimePayHoursOf(userId: string, month: string): number {
+  let total = 0;
+  hdb.attRequests.forEach(r => {
+    if (r.userId !== userId || r.kind !== 'overtime' || r.status !== 'effected') return;
+    const start = normalizeDatetime(r.startTime);
+    if (!start || start.slice(0, 7) !== month) return;
+    const kind = dayKindOf(start.slice(0, 10));
+    total += overtimeConvert(requestHours(r), kind, r.compensatory && kind === 'restday').payHours;
+  });
+  return round2(total);
+}
+// 月报刷新：在职员工×aggregateDaily(该人该月日汇总)，overtimeHours 从单据回填；已锁定行跳过
+// （TC-ATT-09，锁定计数冻结为 P2 薪酬输入）；无日汇总且无既有月报不臆造零行；既有行无日汇总重算归零
+// （日汇总是唯一输入，种子历史月无日明细属演示数据局限）。upsert 保留行 id（R39）；派生投影不留痕
+// （recalcDaily 同口径，留痕在源头写入）。后台态月报由后端聚合服务产出，前端仅 reloadDataset 回填。
+export async function refreshMonthly(month: string): Promise<{ ok: boolean; msg: string }> {
+  // R31：刷新是派生数据写入口，独立复核 ATT_EDIT（recalcDaily 触发页同码），不信任按钮可见性。
+  if (!hrCan(HR_PERMS.ATT_EDIT)) return { ok: false, msg: '无考勤编辑权限' };
+  if (!MONTH.test(month)) return { ok: false, msg: '月份须为 YYYY-MM 格式' };
+  if (!demoMode.value) {
+    await reloadDataset('attendanceMonthly');
+    return { ok: true, msg: '已刷新后台月报' };
+  }
+  let refreshed = 0;
+  let skipped = 0;
+  hdb.employees.forEach(e => {
+    if (e.empStatus !== 'regular' && e.empStatus !== 'probation') return;
+    const existing = hdb.attendanceMonthly.find(m => m.userId === e.id && m.month === month);
+    if (existing?.locked) {
+      skipped += 1;
+      return;
+    }
+    const rows = hdb.attendanceDaily.filter(r => r.userId === e.id && r.date.startsWith(month));
+    if (!rows.length && !existing) return;
+    const agg = aggregateDaily(rows);
+    agg.overtimeHours = overtimePayHoursOf(e.id, month);
+    if (existing) {
+      Object.assign(existing, agg);
+    } else {
+      hdb.attendanceMonthly.push({
+        id: nextId('AM'),
+        userId: e.id,
+        month,
+        locked: false,
+        lockedBy: '',
+        lockedTime: '',
+        ...agg
+      });
+    }
+    refreshed += 1;
+  });
+  return {
+    ok: true,
+    msg: skipped ? `已刷新 ${refreshed} 人月报，跳过锁定 ${skipped} 人` : `已刷新 ${refreshed} 人月报`
+  };
+}
+// 锁定/解锁（TC-ATT-10）：ATT_LOCK 独立复核（R31）+幂等短路+留痕；lockedBy 取台账 operator 同口径 'HR'。
+// 后台态经 backendWrite/update，成功以回填数组身份判定（backendWrite 返回 true 仅表示已路由，
+// hrUpdate 失败被 catch 吞错仍返回 true——leave-balance syncFailed 先例），失败返回可重试错误。
+export async function lockMonthly(id: string): Promise<{ ok: boolean; msg: string }> {
+  if (!hrCan(HR_PERMS.ATT_LOCK)) return { ok: false, msg: '无月报锁定权限' };
+  const row = hdb.attendanceMonthly.find(m => m.id === id);
+  if (!row) return { ok: false, msg: '月报不存在' };
+  if (row.locked) return { ok: true, msg: '已锁定' };
+  const stamp = localTimestamp();
+  const before = hdb.attendanceMonthly;
+  const handled = await backendWrite(hdb.attendanceMonthly, 'update', {
+    ...row,
+    locked: true,
+    lockedBy: 'HR',
+    lockedTime: stamp
+  });
+  if (handled) {
+    if (hdb.attendanceMonthly === before) return { ok: false, msg: '同步失败，请重试' };
+    return { ok: true, msg: '已锁定并同步后台' };
+  }
+  row.locked = true;
+  row.lockedBy = 'HR';
+  row.lockedTime = stamp;
+  logChange({
+    entity: 'attendanceMonthly',
+    entityId: row.id,
+    entityName: `${nameOf(row.userId)} ${row.month}`,
+    field: '锁定',
+    before: '未锁定',
+    after: `已锁定（${stamp}）`
+  });
+  return { ok: true, msg: '已锁定：打卡/单据不再改变该月报' };
+}
+export async function unlockMonthly(id: string): Promise<{ ok: boolean; msg: string }> {
+  if (!hrCan(HR_PERMS.ATT_LOCK)) return { ok: false, msg: '无月报锁定权限' };
+  const row = hdb.attendanceMonthly.find(m => m.id === id);
+  if (!row) return { ok: false, msg: '月报不存在' };
+  if (!row.locked) return { ok: true, msg: '月报未锁定' };
+  const before = hdb.attendanceMonthly;
+  const handled = await backendWrite(hdb.attendanceMonthly, 'update', {
+    ...row,
+    locked: false,
+    lockedBy: '',
+    lockedTime: ''
+  });
+  if (handled) {
+    if (hdb.attendanceMonthly === before) return { ok: false, msg: '同步失败，请重试' };
+    return { ok: true, msg: '已解锁并同步后台' };
+  }
+  const lockedStamp = row.lockedTime;
+  row.locked = false;
+  row.lockedBy = '';
+  row.lockedTime = '';
+  logChange({
+    entity: 'attendanceMonthly',
+    entityId: row.id,
+    entityName: `${nameOf(row.userId)} ${row.month}`,
+    field: '解锁',
+    before: `已锁定（${lockedStamp}）`,
+    after: '未锁定'
+  });
+  return { ok: true, msg: '已解锁：刷新可重算该月报' };
+}
+// 离职结算联动（TC-ATT-12，P0 effectOffboarding 生效时调用）：settleAnnual 折算最后工作日年度的
+// 年假账本，写 settle 流水（sourceDoc 溯源离职单）并 quota 收敛为 used 关闭账本（剩余归零，
+// 折算天数供 P2 薪酬折薪）。留痕以 settle 流水承载——离职生效 changeLogs 逐字段口径由 R49 冻结，
+// 此处不追加台账条目。在途冻结（frozen>0）/已结算账本跳过：前者由余额页手动结算兜底（入口仅对
+// 离职员工开放），后者幂等守卫。后台态结算由后端离职事务服务承担（effectOffboarding 演示路径）。
+export function settleAnnualOnLeave(userId: string, lastWorkDate: string, sourceDoc: string): number {
+  if (!DATE.test(lastWorkDate)) return 0;
+  const year = Number(lastWorkDate.slice(0, 4));
+  const annualIds = new Set(hdb.leaveTypes.filter(t => t.annualQuota).map(t => t.id));
+  let total = 0;
+  hdb.leaveBalances.forEach(b => {
+    if (b.userId !== userId || !annualIds.has(b.leaveTypeId) || b.year !== year) return;
+    if (b.frozen > 0) return;
+    if (hdb.leaveBalanceLogs.some(l => l.balanceId === b.id && l.kind === 'settle')) return;
+    const days = settleAnnual(b, lastWorkDate);
+    hdb.leaveBalanceLogs.push(balanceLog({ balanceId: b.id, kind: 'settle', amount: days, docId: sourceDoc }));
+    b.quota = b.used;
+    total += days;
+  });
+  return round2(total);
 }

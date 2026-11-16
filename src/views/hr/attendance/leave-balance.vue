@@ -264,6 +264,17 @@ async function saveGrant() {
     writing = false;
   }
 }
+// 结算预检（T2/T7 交接）：年度匹配账本存在+未结算+无在途冻结；空串=通过。冻结是审批中预留，
+// 在途单据未决就关闭余额会让后续扣减落空，先处理再结算。
+function settlePrecheck(targets: HrLeaveBalance[]): string {
+  if (!targets.length) return '该年度无年假余额可结算（最后工作日年份须与余额年度一致）';
+  for (const b of targets) {
+    if (hdb.leaveBalanceLogs.some(l => l.balanceId === b.id && l.kind === 'settle'))
+      return '该年度年假已结算，禁止重复结算';
+    if (b.frozen > 0) return '存在审批中冻结余额，请先处理在途单据';
+  }
+  return '';
+}
 async function saveSettle() {
   if (writing) {
     pushToast('error', '余额写入进行中');
@@ -277,8 +288,9 @@ async function saveSettle() {
   const model = settling.value;
   if (!model || !settleFormRef.value?.validate()) return;
   const emp = empMap.value.get(model.userId);
-  if (!emp) {
-    pushToast('error', '员工不存在');
+  // T10 携带（T7 交接）：手动结算仅离职员工——在职账本仍随单据变动；离职联动已自动结算，本入口是在途冻结兜底。
+  if (!emp || emp.empStatus !== 'left') {
+    pushToast('error', !emp ? '员工不存在' : '仅离职员工可结算年假');
     return;
   }
   const date = String(model.lastWorkDate ?? '');
@@ -286,25 +298,14 @@ async function saveSettle() {
     pushToast('error', '最后工作日须为有效日期');
     return;
   }
-  // T2 交接：settleAnnual 按 lastWorkDate 年份折算，调用方须保证余额年度与其一致，
-  // 否则跨年的 quota/used 会被错误折算——按年份精确匹配余额，无匹配即拒绝。
+  // T2 交接：settleAnnual 按 lastWorkDate 年份折算，按年份精确匹配余额；预检抽 settlePrecheck（复杂度门禁）。
   const year = Number(date.slice(0, 4));
   const annualIds = new Set(hdb.leaveTypes.filter(t => t.annualQuota).map(t => t.id));
   const targets = hdb.leaveBalances.filter(b => b.userId === emp.id && annualIds.has(b.leaveTypeId) && b.year === year);
-  if (!targets.length) {
-    pushToast('error', '该年度无年假余额可结算（最后工作日年份须与余额年度一致）');
+  const preErr = settlePrecheck(targets);
+  if (preErr) {
+    pushToast('error', preErr);
     return;
-  }
-  for (const b of targets) {
-    if (hdb.leaveBalanceLogs.some(l => l.balanceId === b.id && l.kind === 'settle')) {
-      pushToast('error', '该年度年假已结算，禁止重复结算');
-      return;
-    }
-    // 冻结是审批中预留：在途单据未决就关闭余额会让后续扣减落空，先处理再结算。
-    if (b.frozen > 0) {
-      pushToast('error', '存在审批中冻结余额，请先处理在途单据');
-      return;
-    }
   }
   writing = true;
   try {

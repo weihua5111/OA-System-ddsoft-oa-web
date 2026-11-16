@@ -451,6 +451,8 @@ describe('假期余额账本（P1 Task 7）', () => {
   });
   it('离职结算（TC-ATT-12）：settleAnnual 折算写 settle 流水，余额关闭剩余归零+留痕', async () => {
     const wrapper = await mountLoaded(LeaveBalance);
+    // T10 携带（T7 交接）：手动结算仅离职员工——先置离职再走结算入口
+    hdb.employees.find(e => e.id === 'U3')!.empStatus = 'left';
     const bal = annualBalanceOf('U3');
     const lastWorkDate = `${SEED_YEAR}-07-01`;
     const expected = settleAnnual({ ...bal }, lastWorkDate);
@@ -473,6 +475,7 @@ describe('假期余额账本（P1 Task 7）', () => {
   });
   it('结算年份校验：最后工作日年份与余额年度不一致拒绝零写入（T2 交接）', async () => {
     const wrapper = await mountLoaded(LeaveBalance);
+    hdb.employees.find(e => e.id === 'U3')!.empStatus = 'left';
     const bal = annualBalanceOf('U3');
     const quota = bal.quota;
     const logs = hdb.leaveBalanceLogs.length;
@@ -488,6 +491,8 @@ describe('假期余额账本（P1 Task 7）', () => {
   });
   it('结算守卫：同年重复结算拒绝；存在审批中冻结拒绝', async () => {
     const wrapper = await mountLoaded(LeaveBalance);
+    hdb.employees.find(e => e.id === 'U3')!.empStatus = 'left';
+    hdb.employees.find(e => e.id === 'U4')!.empStatus = 'left';
     const vm = wrapper.vm as any;
     vm.openSettle();
     await nextTick();
@@ -511,6 +516,21 @@ describe('假期余额账本（P1 Task 7）', () => {
     await clickBodyButton('保存');
     expect(hdb.leaveBalanceLogs.filter(l => l.kind === 'settle')).toHaveLength(settleLogs);
     expect(document.body.textContent).toContain('冻结');
+  });
+  it('结算状态门（T10 携带/T7 交接）：在职员工手动结算拒绝零写入，离职联动兜底', async () => {
+    const wrapper = await mountLoaded(LeaveBalance);
+    const bal = annualBalanceOf('U3'); // U3 种子在职（regular/probation）
+    const quota = bal.quota;
+    const logs = hdb.leaveBalanceLogs.length;
+    (wrapper.vm as any).openSettle();
+    await nextTick();
+    emitForm(wrapper, { userId: 'U3', lastWorkDate: `${SEED_YEAR}-07-01` });
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(bal.quota).toBe(quota);
+    expect(hdb.leaveBalanceLogs).toHaveLength(logs);
+    expect(document.body.textContent).toContain('仅离职员工');
+    expect((wrapper.vm as any).settling).toBeTruthy();
   });
   it('employee/deptManager 无发放结算入口，直调被拒零写入，弹窗兜底关闭（R31/R29）', async () => {
     await reloadHrData();
@@ -593,6 +613,7 @@ describe('假期余额账本（P1 Task 7）', () => {
   });
   it('后台态结算失败链（I1）：流水 create 失败即中止不关闭余额，弹窗保留重试成功闭环', async () => {
     const wrapper = await mountLoaded(LeaveBalance);
+    hdb.employees.find(e => e.id === 'U3')!.empStatus = 'left';
     const bal = annualBalanceOf('U3');
     const quotaBefore = bal.quota;
     const usedBefore = bal.used;

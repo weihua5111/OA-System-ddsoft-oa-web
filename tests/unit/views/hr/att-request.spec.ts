@@ -51,7 +51,9 @@ vi.mock('@/service/api/hr', () => ({
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
 }));
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => ({ push: vi.fn() }) }));
+// T10 携带（T9 交接）：「去补卡」query 预设用例需可控 query，路由替身升级为 hoisted 可变对象。
+const routeMock = vi.hoisted(() => ({ query: {} as Record<string, string> }));
+vi.mock('vue-router', () => ({ useRoute: () => routeMock, useRouter: () => ({ push: vi.fn() }) }));
 // R32/R44 用例需后台态鉴权放行以隔离权限门；默认 false 与先例一致（演示态不走 hasAuth）。
 const authMock = vi.hoisted(() => ({ allow: false }));
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => authMock.allow }) }));
@@ -109,6 +111,7 @@ beforeEach(() => {
   setDemoRole('hrAdmin');
   authMock.allow = false;
   toasts.value = [];
+  routeMock.query = {};
   vi.mocked(hrUpdate).mockReset();
   vi.mocked(hrUpdate).mockResolvedValue({} as any);
 });
@@ -422,5 +425,35 @@ describe('假勤单据中心（P1 Task 8）', () => {
     expect(toasts.value.some(t => t.text === '单据写入进行中')).toBe(true);
     const attUpdates = vi.mocked(hrUpdate).mock.calls.filter(c => c[0] === 'attRequest');
     expect(attUpdates).toHaveLength(1);
+  });
+});
+
+describe('去补卡 query 预设（T9 交接/T10 携带）', () => {
+  it('kind=punchFix：自动新建补卡草稿抽屉并预填员工/日期（09:00 缺省卡）', async () => {
+    routeMock.query = { kind: 'punchFix', userId: 'U3', date: MON };
+    const wrapper = await mountLoaded();
+    const vm = wrapper.vm as any;
+    expect(vm.createKind).toBe('punchFix');
+    expect(vm.show).toBe(true);
+    expect(vm.current.kind).toBe('punchFix');
+    expect(vm.current.status).toBe('draft');
+    expect(vm.current.userId).toBe('U3');
+    expect(vm.current.startTime).toBe(`${MON} 09:00`);
+    expect(hdb.attRequests.some((r: any) => r.id === vm.current.id)).toBe(true);
+  });
+  it('非法员工/日期不预填；非 punchFix kind 与无 query 不自动开抽屉', async () => {
+    routeMock.query = { kind: 'punchFix', userId: 'GHOST', date: 'bad-date' };
+    const wrapper = await mountLoaded();
+    const vm = wrapper.vm as any;
+    expect(vm.show).toBe(true);
+    expect(vm.current.userId).toBe('');
+    expect(vm.current.startTime).toBe('');
+    routeMock.query = { kind: 'overtime' };
+    const other = await mountLoaded();
+    expect((other.vm as any).show).toBe(false);
+    expect((other.vm as any).createKind).toBe('leave');
+    routeMock.query = {};
+    const plain = await mountLoaded();
+    expect((plain.vm as any).show).toBe(false);
   });
 });
