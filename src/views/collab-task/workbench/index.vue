@@ -660,7 +660,7 @@ async function saveTemplate() {
                 :value="task.priority || 2"
                 :options="PRIORITY_OPTIONS"
                 size="tiny"
-                style="width: 92px"
+                style="width: 100%"
                 @update:value="(v: Priority) => inlinePriority(task, v)"
               />
               <span v-else class="wb-badge" :style="badgeStyle(priorityMeta(task.priority))">
@@ -692,7 +692,7 @@ async function saveTemplate() {
                 type="date"
                 size="small"
                 clearable
-                style="width: 130px"
+                style="width: 100%"
                 @update:formatted-value="(v: string | null) => inlineDue(task, v)"
               />
               <template v-else>{{ dueDateOf(task) || '未排期' }}</template>
@@ -1016,8 +1016,10 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   width: 110px;
 }
 
+/* 优先级列内是 NSelect，宽度跟单元格（100%）；
+   选项文案是「P0 紧急」这类 4~5 字，扣掉左右 padding 后要留 ~96px 才不省略号 */
 .wb-table__priority {
-  width: 96px;
+  width: 120px;
 }
 
 .wb-table__status {
@@ -1028,8 +1030,10 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   width: 150px;
 }
 
+/* 计划结束列内是日期选择器，宽度跟单元格（100%）；
+   要容下 yyyy-MM-dd + 后缀图标，110px 装不下会溢出盖住右侧「查看」按钮 */
 .wb-table__due {
-  width: 110px;
+  width: 150px;
 }
 
 /* 操作列要容纳「查看/编辑/复制/存模板/删除」五个 tiny 文字按钮（含间距约 164px）
