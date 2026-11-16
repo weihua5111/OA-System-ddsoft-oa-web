@@ -47,27 +47,45 @@ onBeforeUnmount(() => {
 // donut 几何
 const R = 54;
 const C = 2 * Math.PI * R;
+/*
+  20261116-chenweihua：相邻弧段留 2 个弧长单位的间隙。
+  原来 dash 取满（frac*C），段与段首尾相接，颜色接近的两段（如 teal 与 outsourcer 灰青）
+  会糊成一段，读者分不清起点。单段弧长不足间隙时不再扣减，否则会出现负 dash 导致整段消失。
+*/
+const DONUT_GAP = 2;
 const segments = computed(() => {
   let acc = 0;
   return props.data.map((d, i) => {
     const frac = total.value ? d.value / total.value : 0;
-    const seg = { color: palette.value[i], dash: frac * C, offset: -acc * C, frac, label: d.label, value: d.value };
+    const len = frac * C;
+    const seg = {
+      color: palette.value[i],
+      dash: len > DONUT_GAP * 2 ? len - DONUT_GAP : len,
+      offset: -acc * C,
+      frac,
+      label: d.label,
+      value: d.value
+    };
     acc += frac;
     return seg;
   });
 });
 
-// line 几何（基于实际容器宽度）
-const lineW = computed(() => Math.max(200, boxW.value - 8));
-const lineH = computed(() => 100);
+/*
+  20261116-chenweihua：折线几何改用「容器高度」，不再写死 lineH = 100。
+  原来 viewBox 高 100 而容器高 220，SVG 等比缩放后上下各留白约 60px，整张图又扁又空，
+  浪费半个面板；同时补了绘图区四边留白（上给悬浮数值、下给 X 轴标签、左给 Y 轴刻度）。
+*/
+const PAD = { top: 18, right: 14, bottom: 26, left: 40 };
+const lineW = computed(() => Math.max(200, boxW.value));
+const lineH = computed(() => Math.max(80, props.height));
+const plotW = computed(() => Math.max(40, lineW.value - PAD.left - PAD.right));
+const plotH = computed(() => Math.max(30, lineH.value - PAD.top - PAD.bottom));
 const linePoints = computed(() => {
   const n = props.data.length;
-  const w = lineW.value;
-  const h = lineH.value;
-  const pad = 8;
   return props.data.map((d, i) => {
-    const x = pad + (i * (w - pad * 2)) / Math.max(1, n - 1);
-    const y = h - pad - (d.value / max.value) * (h - pad * 2);
+    const x = PAD.left + (n > 1 ? (i * plotW.value) / (n - 1) : plotW.value / 2);
+    const y = PAD.top + plotH.value - (d.value / max.value) * plotH.value;
     return { x, y, label: d.label, value: d.value };
   });
 });
@@ -76,15 +94,47 @@ const linePath = computed(() =>
 );
 const areaPath = computed(
   () =>
-    `${linePath.value} L${linePoints.value[linePoints.value.length - 1]?.x ?? 0},${lineH.value} L${linePoints.value[0]?.x ?? 0},${lineH.value} Z`
+    `${linePath.value} L${linePoints.value[linePoints.value.length - 1]?.x ?? 0},${(PAD.top + plotH.value).toFixed(1)} L${linePoints.value[0]?.x ?? 0},${(PAD.top + plotH.value).toFixed(1)} Z`
 );
+/** Y 轴刻度：0 / 半程 / 满量程三档，值取整避免出现 3.333 这类读不出的刻度 */
+const yTicks = computed(() =>
+  [0, 0.5, 1].map(r => ({ y: PAD.top + plotH.value - r * plotH.value, value: Math.round(max.value * r) }))
+);
+
+/*
+  20261116-chenweihua：折线悬浮提示。
+  只按 X 轴就近取点（不做图元命中测试），鼠标在绘图区移动时定位到最近的数据点，
+  渲染竖辅助线 + 高亮圆点 + 数值气泡；离开容器即清除，不改变任何数据口径。
+*/
+const hoverIndex = ref<number | null>(null);
+const hoverPoint = computed(() => (hoverIndex.value === null ? null : (linePoints.value[hoverIndex.value] ?? null)));
+function onPlotMove(e: PointerEvent): void {
+  if (props.type !== 'line' || !props.data.length || !container.value) return;
+  const rect = container.value.getBoundingClientRect();
+  // SVG 用 viewBox 等比缩放，需把 CSS 像素换算回 viewBox 单位再取最近点
+  const x = ((e.clientX - rect.left) * lineW.value) / rect.width;
+  const n = props.data.length;
+  const ratio = n > 1 ? (x - PAD.left) / plotW.value : 0.5;
+  hoverIndex.value = Math.min(n - 1, Math.max(0, Math.round(ratio * (n - 1))));
+}
+function clearHover(): void {
+  hoverIndex.value = null;
+}
 
 // bars 宽度也基于容器，右侧留出数值列空间
 const barW = computed(() => Math.max(120, boxW.value - 150));
 </script>
 
 <template>
-  <div ref="container" class="pv-chart" :style="{ height: `${height}px` }">
+  <div
+    ref="container"
+    class="pv-chart"
+    :class="{ 'is-donut': type === 'donut' }"
+    :style="{ height: `${height}px` }"
+    @pointermove="onPlotMove"
+    @pointerleave="clearHover"
+    @pointercancel="clearHover"
+  >
     <svg v-if="type === 'donut'" viewBox="0 0 140 140" class="chart-svg donut">
       <circle cx="70" cy="70" :r="R" fill="none" class="donut-track" stroke-width="16" />
       <circle
@@ -103,7 +153,7 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
         class="donut-seg"
       />
       <text x="70" y="66" text-anchor="middle" class="donut-total">{{ total }}</text>
-      <text x="70" y="84" text-anchor="middle" class="donut-cap">总计{{ unit }}</text>
+      <text x="70" y="84" text-anchor="middle" class="donut-cap">总计{{ unit ? `（${unit}）` : '' }}</text>
     </svg>
 
     <svg v-else-if="type === 'bars'" :viewBox="`0 0 ${boxW} ${height}`" class="chart-svg">
@@ -156,13 +206,29 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
       </g>
     </svg>
 
-    <svg v-else :viewBox="`0 0 ${lineW} ${lineH}`" class="chart-svg">
+    <svg v-else :viewBox="`0 0 ${lineW} ${lineH}`" class="chart-svg line">
       <defs>
         <linearGradient id="pvLineFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" :stop-color="palette[0]" stop-opacity="0.15" />
           <stop offset="100%" :stop-color="palette[0]" stop-opacity="0" />
         </linearGradient>
       </defs>
+      <!-- Y 轴刻度与横向网格：给曲线一个可估读的参照，不再是一根悬空的线 -->
+      <g class="grid">
+        <g v-for="t in yTicks" :key="t.value">
+          <line :x1="PAD.left" :y1="t.y" :x2="lineW - PAD.right" :y2="t.y" class="grid-line" />
+          <text :x="PAD.left - 8" :y="t.y + 3.5" text-anchor="end" class="axis-text">{{ t.value }}</text>
+        </g>
+      </g>
+      <!-- 悬浮竖辅助线画在面积填充之前，避免压住曲线 -->
+      <line
+        v-if="hoverPoint"
+        :x1="hoverPoint.x"
+        :y1="PAD.top"
+        :x2="hoverPoint.x"
+        :y2="PAD.top + plotH"
+        class="hover-guide"
+      />
       <path :d="areaPath" fill="url(#pvLineFill)" />
       <path
         :d="linePath"
@@ -182,17 +248,38 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
         stroke="#fff"
         stroke-width="1.5"
       />
+      <!-- 高亮点后画，盖在普通数据点之上 -->
+      <circle
+        v-if="hoverPoint"
+        :cx="hoverPoint.x"
+        :cy="hoverPoint.y"
+        r="5"
+        :fill="palette[0]"
+        stroke="#fff"
+        stroke-width="2"
+        class="hover-dot"
+      />
       <text
         v-for="(p, i) in linePoints"
         :key="'t' + i"
         :x="p.x"
-        :y="lineH - 2"
+        :y="lineH - 8"
         text-anchor="middle"
         class="line-x-label"
       >
         {{ p.label }}
       </text>
     </svg>
+
+    <!-- 折线数值气泡：位置用 viewBox 比例百分比，缩放时跟随数据点 -->
+    <div
+      v-if="type === 'line' && hoverPoint"
+      class="tip"
+      :style="{ left: `${(hoverPoint.x / lineW) * 100}%`, top: `${(hoverPoint.y / lineH) * 100}%` }"
+    >
+      <span class="tip-label">{{ hoverPoint.label }}</span>
+      <strong class="tip-value">{{ hoverPoint.value }}{{ unit }}</strong>
+    </div>
 
     <div v-if="type === 'donut'" class="legend">
       <div v-for="(s, i) in segments" :key="i" class="legend-item">
@@ -209,10 +296,18 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
 
 <style scoped>
 .pv-chart {
+  position: relative;
   display: flex;
   gap: 12px;
   align-items: center;
   width: 100%;
+}
+/* donut 与图例居中，且图例限宽：宽面板下不再被 flex:1 拉到最右侧 */
+.is-donut {
+  justify-content: center;
+}
+.is-donut .legend {
+  flex: 0 1 300px;
 }
 .chart-svg {
   width: 100%;
@@ -261,8 +356,49 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
   opacity: 0.85;
 }
 .line-x-label {
-  font-size: 9px;
-  fill: var(--pv-faint);
+  font-size: 11px;
+  fill: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* 折线新增：网格线 / 轴刻度 / 悬浮辅助线与气泡 */
+.grid-line {
+  stroke: rgb(var(--base-text-color) / 0.08);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.axis-text {
+  font-size: 10px;
+  fill: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hover-guide {
+  stroke: rgb(var(--base-text-color) / 0.18);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.tip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  box-shadow: 0 4px 14px rgb(var(--base-text-color) / 0.12);
+  font-size: 12px;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+.tip-label {
+  color: var(--pv-muted);
+}
+.tip-value {
+  color: var(--pv-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .legend {
   flex: 1;
@@ -297,9 +433,17 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
 }
 .lg-val em {
   font-style: normal;
-  color: var(--pv-faint);
+  color: var(--pv-muted);
   font-weight: 500;
   margin-left: 5px;
   font-size: 11px;
+}
+/* 尊重系统「减少动态效果」设置：图表过渡直接取消，避免眩晕 */
+@media (prefers-reduced-motion: reduce) {
+  .donut-seg,
+  .bar-rect,
+  .funnel-seg {
+    transition: none;
+  }
 }
 </style>
