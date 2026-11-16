@@ -2187,7 +2187,7 @@ const customRoutes: ManualRoute[] = [
   // ============================================================
   // 协同任务管理系统（20260822-新增：/collab-task 六大模块）
   // 20261115-chenweihua 生产化收口（优化清单 P0-01/04）：数据走真实后端 /oa/task/*，
-  // 演示数据仅 VITE_COLLAB_TASK_DEMO=true 显式开启；去掉 constant 免登录，模块要求登录后访问，
+  // 20261116-chenweihua 重构 T0-08：演示层已整体移除；去掉 constant 免登录，模块要求登录后访问，
   // 按钮级权限由 hasAuth + perms.ts 常量门控，数据范围由服务端 applyDataScope 强制。
   // 视图注册见 src/store/modules/route/extended-views.ts；规划见 docs/20260822-协同任务管理系统功能规划.md
   // ============================================================
@@ -3146,6 +3146,49 @@ const customRoutes: ManualRoute[] = [
         path: '/indicator/subscribe',
         component: 'view.indicator-subscribe',
         meta: { title: '订阅与通知', icon: 'lucide:bell-plus', order: 11 }
+      }
+    ]
+  },
+  // ============================================================
+  // 20261116-chenweihua：数据查询系统（/data-query 列表 / 编辑 / 详情）
+  //
+  // 视图是扁平文件（views/dataquery/list.vue 等），elegant-router 只扫
+  // **/index.vue 与 **/[param].vue，故不会产出同名生成版，无需进
+  // CUSTOM_ROUTE_OVERRIDE_PREFIXES。
+  // 子路由 name 必须含下划线（transform.ts 的 isFirstLevelRoute 判据），
+  // component key 用连字符且已在 extended-views.ts 同步登记（缺登记整条被丢弃 → 404）。
+  // 对外公开的查询页 /dq/{code} 不在本文件：未登录时动态路由尚未注册，
+  // 只能走 builtin.ts 的常量路由（DATAQUERY_OPEN_ANON_ROUTE）。
+  // ============================================================
+  {
+    name: 'data-query',
+    path: '/data-query',
+    component: 'layout.base',
+    redirect: '/data-query/list',
+    meta: {
+      title: '数据查询系统',
+      icon: 'lucide:database',
+      order: 63,
+      constant: true
+    },
+    children: [
+      {
+        name: 'data_query_list',
+        path: '/data-query/list',
+        component: 'view.dataquery-list',
+        meta: { title: '数据查询系统', icon: 'lucide:search', order: 1 }
+      },
+      {
+        name: 'data_query_edit',
+        path: '/data-query/edit',
+        component: 'view.dataquery-edit',
+        meta: { title: '配置查询系统', icon: 'lucide:settings-2', order: 2, hideInMenu: true }
+      },
+      {
+        name: 'data_query_detail',
+        path: '/data-query/detail/:id',
+        component: 'view.dataquery-detail',
+        meta: { title: '查询系统详情', icon: 'lucide:file-text', order: 3, hideInMenu: true }
       }
     ]
   },

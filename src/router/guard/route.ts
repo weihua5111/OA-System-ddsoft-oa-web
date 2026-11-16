@@ -202,6 +202,16 @@ const ANON_EXTERNAL_START_PATH = '/workflow/workflow/external/start';
  */
 const ANON_FILE_SHARE_PATH_PREFIX = '/filemanager/share/';
 
+/**
+ * 20261116-chenweihua：数据查询系统对外公开查询页 `/dq/{accessCode}`。
+ * 同样带路径参数、只能按前缀放行：前缀之后只可能是 8 位随机短码。
+ * 准入全在后端（DataQueryOpenController 两个 @SaIgnore 端点：短码有效 +
+ * 已启用 + 未过截止 + 次数未用完 + 匿名闸门 + Redis 限流），
+ * 前端这一层只解决「不被守卫踢去登录页」。注意与 /partner、/indicator 不同，
+ * 这条**不受 import.meta.env.DEV 限制** —— 它是真实对外的功能，不是演示层。
+ */
+const ANON_DATA_QUERY_PATH_PREFIX = '/dq/';
+
 function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
   if (publicFreeAccessNames.includes(to.name as RouteKey)) return true;
@@ -210,6 +220,9 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
 
   // 20261111-chenweihua：文件外部免登录分享落地页
   if (to.path.startsWith(ANON_FILE_SHARE_PATH_PREFIX)) return true;
+
+  // 20261116-chenweihua：数据查询系统对外公开查询页（生产同样放行）
+  if (to.path.startsWith(ANON_DATA_QUERY_PATH_PREFIX)) return true;
 
   // 20261113-chenweihua：伙伴管理静态演示（决策 D4 临时演示层）仅 dev 免登录，便于评审界面。
   // 演示页全部使用虚构静态数据、不调用任何后端接口；生产构建（import.meta.env.DEV 为假）不放行。

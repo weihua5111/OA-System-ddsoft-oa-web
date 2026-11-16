@@ -267,6 +267,33 @@ const FILEMANAGER_SHARE_ANON_ROUTE: ManualRoute = {
 };
 
 // ============================================================
+// 20261116-chenweihua：数据查询系统「对外公开查询页」落地路由
+//
+// 来源：列表/详情页「查询页面」按钮 → window.open(`${origin}/dq/{accessCode}`)
+// 外部访客未登录即可打开，只填查询条件、命中才出数据。
+//
+// 与 FILEMANAGER_SHARE_ANON_ROUTE 同一套路，三件事缺一不可：
+//   1) builtin 常量路由：未登录时动态路由还没注册，只有常量路由能命中；
+//   2) name 用连字符无下划线 → 走 singleLevel 分支才按 `$` 切 layout/view；
+//   3) view key `dataquery_open` 已在 extended-views.ts 登记。
+// 免登录放行不靠 meta.constant，而在 router/guard/route.ts 的
+// isPublicFreeAccessPath 按 `/dq/` 前缀放行（本条带路径参数，只能按前缀）。
+// 真正的准入在后端 DataQueryOpenController 的两个 @SaIgnore 端点：
+// 短码有效 + 已启用 + 未过截止 + 次数未用完 + 匿名/登录要求 + Redis 限流。
+// ============================================================
+const DATAQUERY_OPEN_ANON_ROUTE: ManualRoute = {
+  name: 'dataquery-open-anon',
+  path: '/dq/:code',
+  component: 'layout.blank$view.dataquery_open',
+  meta: {
+    title: '数据查询',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
+// ============================================================
 // 20260811-企业微信帮助中心 → 视频培训库（独立路由页）
 // 点击 wecom-services.vue 右上角「查看更多」打开。
 //   router.push  → SPA 内部跳转（保留主框架）
@@ -958,6 +985,8 @@ const builtinRoutes: ManualRoute[] = [
   WORKFLOW_SIMPLE_FLOW_VIEWER_ROUTE,
   WORKFLOW_EXTERNAL_ANON_START_ROUTE,
   FILEMANAGER_SHARE_ANON_ROUTE,
+  // 20261116-chenweihua：数据查询系统对外公开查询页（/dq/{code}，免登录）
+  DATAQUERY_OPEN_ANON_ROUTE,
   SYSTEM_ROLE_ROUTE,
   SYSTEM_USER_LEVEL_ROUTE,
   SYSTEM_USER_ROUTE,

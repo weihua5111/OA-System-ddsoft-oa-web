@@ -58,6 +58,9 @@ export const KEEP_BLANK_PATHS = new Set([
   // 匿名直达：外部用户免登录打开，没有 OA 框架上下文
   '/workflow/workflow/external/start',
   '/filemanager/share',
+  // 20261116-chenweihua：数据查询系统对外公开查询页（/dq/{code}），外部访客免登录打开，
+  // 只展示查询表单与结果，不套 OA 框架；对应 builtin.ts 的 DATAQUERY_OPEN_ANON_ROUTE。
+  '/dq',
   // 整块全屏编辑器：画布要铺满视口，套框架会挤压编辑区并撑出滚动条
   '/svc/login-editor',
   '/avue-config/editor',

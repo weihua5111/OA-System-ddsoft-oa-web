@@ -275,6 +275,14 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 同样只被 router/routes/builtin.ts 的 FILEMANAGER_SHARE_ANON_ROUTE 引用；
   // anon.vue 是扁平页面（扫描只认 index.vue / [param].vue），不登记就找不到视图 → 链接 404。
   filemanager_share_anon: () => import('@/views/_business/filemanager/share/anon.vue'),
+  // 20261116-chenweihua：数据查询系统四页（views/dataquery/*.vue 是扁平文件）。
+  // 前三个由 router/routes/index.ts 的 data-query 父路由引用；dataquery_open 只被
+  // builtin.ts 的 DATAQUERY_OPEN_ANON_ROUTE 引用。不登记就找不到视图，
+  // transformElegantRoutesToVueRoutes 会抛错并丢掉整条路由 → 页面 404 / 公开链接打不开。
+  'dataquery-list': () => import('@/views/dataquery/list.vue'),
+  'dataquery-edit': () => import('@/views/dataquery/edit.vue'),
+  'dataquery-detail': () => import('@/views/dataquery/detail.vue'),
+  dataquery_open: () => import('@/views/dataquery/open.vue'),
   workflow_freeflow_index: () => import('@/views/_business/workflow/workflow/freeflow/index.vue'),
   workflow_freeflow_app_page: () => import('@/views/_business/workflow/workflow/freeflow/appPage.vue'),
   workflow_freeflow_applicationAllList: () =>
