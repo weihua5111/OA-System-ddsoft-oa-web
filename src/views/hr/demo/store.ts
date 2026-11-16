@@ -37,8 +37,21 @@ import type {
   HrSchedule,
   HrShift
 } from '@/types/api/hr/attendance';
+import type {
+  HrPayrollDetail,
+  HrPayrollRun,
+  HrSalaryItem,
+  HrSalaryProfile,
+  HrSalaryProfileVersion,
+  HrSalaryStructure,
+  HrSocialEnrollment,
+  HrSocialScheme,
+  HrTaxDeduction
+} from '@/types/api/hr/payroll';
 import * as seed from './seed';
 import * as seedAtt from './seed-attendance';
+// 20261116-chenweihua：P2 薪酬集合仅追加进同一 hdb（单一 reactive 数据源约束不变），P0/P1 键与逻辑不动。
+import * as seedPay from './seed-payroll';
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
@@ -95,7 +108,16 @@ export const hdb = reactive({
   leaveBalanceLogs: clone(seedAtt.seedLeaveBalanceLogs) as HrLeaveBalanceLog[],
   attRequests: clone(seedAtt.seedAttRequests) as HrAttRequest[],
   attendanceDaily: clone(seedAtt.seedAttendanceDaily) as HrAttendanceDaily[],
-  attendanceMonthly: clone(seedAtt.seedAttendanceMonthly) as HrAttendanceMonthly[]
+  attendanceMonthly: clone(seedAtt.seedAttendanceMonthly) as HrAttendanceMonthly[],
+  salaryItems: clone(seedPay.seedSalaryItems) as HrSalaryItem[],
+  salaryStructures: clone(seedPay.seedSalaryStructures) as HrSalaryStructure[],
+  salaryProfiles: clone(seedPay.seedSalaryProfiles) as HrSalaryProfile[],
+  salaryProfileVersions: clone(seedPay.seedSalaryProfileVersions) as HrSalaryProfileVersion[],
+  socialSchemes: clone(seedPay.seedSocialSchemes) as HrSocialScheme[],
+  socialEnrollments: clone(seedPay.seedSocialEnrollments) as HrSocialEnrollment[],
+  taxDeductions: clone(seedPay.seedTaxDeductions) as HrTaxDeduction[],
+  payrollRuns: clone(seedPay.seedPayrollRuns) as HrPayrollRun[],
+  payrollDetails: clone(seedPay.seedPayrollDetails) as HrPayrollDetail[]
 });
 
 export interface ChangeArgs {

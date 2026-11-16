@@ -8,7 +8,6 @@ const local: App.I18n.Schema = {
   },
   common: {
     action: 'Action',
-    add: 'Add',
     addSuccess: 'Add Success',
     all: 'All',
     backToHome: 'Back to home',
@@ -40,7 +39,6 @@ const local: App.I18n.Schema = {
     delete: 'Delete',
     deleteSuccess: 'Delete Success',
     confirmDelete: 'Are you sure you want to delete?',
-    edit: 'Edit',
     download: 'Download',
     warning: 'Warning',
     error: 'Error',
@@ -439,7 +437,6 @@ const local: App.I18n.Schema = {
     system_client: 'Client Management',
     system_tenant: 'Tenant Management',
     'system_tenant-package': 'Tenant Package Management',
-    monitor: 'Monitor',
     monitor_logininfor: 'Login Log',
     monitor_operlog: 'Operate Log',
     monitor_cache: 'Cache Monitor',
@@ -499,7 +496,6 @@ const local: App.I18n.Schema = {
     portal_rsvp: 'Service Portal',
 
     // 20260424-Added missing route translations
-    project: 'Project Management',
     project_project_list: 'Project List',
     project_project_projectmanagement: 'Project Management',
     project_project_config: 'Project Config',
@@ -507,7 +503,6 @@ const local: App.I18n.Schema = {
     project_panel_table: 'Home Template List',
     question: 'Questionnaire',
     question_question: 'Questionnaire Management',
-    recruit: 'Recruitment',
     recruit_recruit: 'Recruitment Management',
     role: 'Role Management',
     role_role: 'Role Management',
@@ -547,14 +542,12 @@ const local: App.I18n.Schema = {
     crm_task: 'Tasks',
     crm_work_order: 'Work Orders',
     // 20260425-Added other missing route translations
-    'app-admin': 'App Management',
     'app-classify-business-type': 'Business Type Management',
     'system-design': 'System Design',
     onlineform: 'Online Form',
     onlineform_list: 'Form List',
     onlineform_edit: 'Edit Form',
     onlineform_shared: 'Shared Form',
-    'user-center': 'User Center',
     'service-management': 'Service Management',
     service_list: 'Service List',
     service_add: 'Add Service',
@@ -780,11 +773,9 @@ const local: App.I18n.Schema = {
     'app-admin': 'App Admin',
     'app-classify': 'App Category',
     'app-special': 'Special App',
-    'personal-setting': 'Personal Settings',
     'personal-setting_personal-setting': 'Personal Settings',
     'personal-setting_personal-setting_temp': 'Temp Migration',
     'personal-setting_personal-setting_temp_migrate': 'Migration',
-    'menu-admin': 'Menu Admin',
     'menu-admin_home': 'Menu Management',
     'menu-admin_group-app-center2': 'App Center',
     'form-market_form-market': 'Form Market',
@@ -819,12 +810,6 @@ const local: App.I18n.Schema = {
     'okr-change': 'Change Log',
     'okr-risk': 'Risk Board',
     'okr-stat': 'Analytics'
-  },
-  menu: {
-    system_tenant: 'Tenant Management',
-    system_log: 'Log Management',
-    'monitor_snail-job': 'Job Management',
-    monitor_admin: 'Admin Monitor'
   },
   dict: {
     sys_user_sex: {
@@ -910,106 +895,6 @@ const local: App.I18n.Schema = {
     }
   },
   page: {
-    login: {
-      common: {
-        title: 'Comprehensive Smart Work Management System',
-        subTitle: 'Provide open-source, free, and comprehensive enterprise management solutions for all businesses',
-        loginOrRegister: 'Login / Register',
-        register: 'Register',
-        userNamePlaceholder: 'Please enter user name',
-        phonePlaceholder: 'Please enter phone number',
-        codePlaceholder: 'Please enter verification code',
-        passwordPlaceholder: 'Please enter password',
-        confirmPasswordPlaceholder: 'Please enter password again',
-        codeLogin: 'Verification code login',
-        confirm: 'Confirm',
-        back: 'Back',
-        validateSuccess: 'Verification passed',
-        loginSuccess: 'Login successfully',
-        welcomeBack: 'Welcome back, {userName} !'
-      },
-      pwdLogin: {
-        title: 'Password Login',
-        rememberMe: 'Remember password',
-        forgetPassword: 'Forget password?',
-        register: 'Register',
-        otherAccountLogin: 'Other Account Login',
-        otherLoginMode: 'Other Login Mode',
-        superAdmin: 'Super Admin',
-        admin: 'Admin',
-        user: 'User',
-        wechatLogin: 'WeChat Login',
-        qqLogin: 'QQ Login',
-        weiboLogin: 'Weibo Login'
-      },
-      codeLogin: {
-        title: 'Verification Code Login',
-        getCode: 'Get verification code',
-        reGetCode: 'Reacquire after {time}s',
-        sendCodeSuccess: 'Verification code sent successfully',
-        imageCodePlaceholder: 'Please enter image verification code'
-      },
-      register: {
-        title: 'Register',
-        agreement: 'I have read and agree to',
-        protocol: '《User Agreement》',
-        policy: '《Privacy Policy》'
-      },
-      resetPwd: {
-        title: 'Reset Password'
-      },
-      bindWeChat: {
-        title: 'Bind WeChat'
-      },
-      // 20260324-SSO Login Module
-      ssoPwdLogin: {
-        title: 'SSO Login'
-      }
-    },
-    home: {
-      branchDesc:
-        'For the convenience of everyone in developing and updating the merge, we have streamlined the code of the main branch, only retaining the homepage menu, and the rest of the content has been moved to the example branch for maintenance. The preview address displays the content of the example branch.',
-      greeting: 'Good morning, {userName}, today is another day full of vitality!',
-      weatherDesc: 'Today is cloudy to clear, 20℃ - 25℃!',
-      projectCount: 'Project Count',
-      todo: 'Todo',
-      message: 'Message',
-      messageReadAllConfirm: 'Mark all as read?',
-      downloadCount: 'Download Count',
-      registerCount: 'Register Count',
-      schedule: 'Work and rest Schedule',
-      study: 'Study',
-      work: 'Work',
-      rest: 'Rest',
-      entertainment: 'Entertainment',
-      visitCount: 'Visit Count',
-      turnover: 'Turnover',
-      dealCount: 'Deal Count',
-      projectNews: {
-        title: 'Project News',
-        moreNews: 'More News',
-        desc1: 'Soybean created the open source project soybean-admin on May 28, 2021!',
-        desc2: 'Yanbowe submitted a bug to soybean-admin, the multi-tab bar will not adapt.',
-        desc3: 'Soybean is ready to do sufficient preparation for the release of soybean-admin!',
-        desc4: 'Soybean is busy writing project documentation for soybean-admin!',
-        desc5: 'Soybean just wrote some of the workbench pages casually, and it was enough to see!'
-      },
-      creativity: 'Creativity'
-    },
-    common: {
-      id: 'ID',
-      createBy: 'Creator',
-      createTime: 'Create Time',
-      updateBy: 'Updater',
-      updateTime: 'Update Time',
-      remark: 'Remark',
-      form: {
-        remark: {
-          required: 'Please enter remark',
-          invalid: 'Remark cannot be empty'
-        }
-      }
-    },
     system: {
       client: {
         title: 'Client List',
@@ -1995,7 +1880,19 @@ const local: App.I18n.Schema = {
       site: { title: 'Site Management' }
     },
     common: {
-      remarkPlaceholder: 'Please enter remark'
+      remarkPlaceholder: 'Please enter remark',
+      id: 'ID',
+      createBy: 'Creator',
+      createTime: 'Create Time',
+      updateBy: 'Updater',
+      updateTime: 'Update Time',
+      remark: 'Remark',
+      form: {
+        remark: {
+          required: 'Please enter remark',
+          invalid: 'Remark cannot be empty'
+        }
+      }
     },
     contextMenu: {
       form: {
@@ -2020,13 +1917,92 @@ const local: App.I18n.Schema = {
       shrinkPool: 'Shrink',
       startTime: 'Start Time',
       systemMonitor: 'System Monitor',
-      todaySchedule: 'Today Schedule'
+      todaySchedule: 'Today Schedule',
+      branchDesc:
+        'For the convenience of everyone in developing and updating the merge, we have streamlined the code of the main branch, only retaining the homepage menu, and the rest of the content has been moved to the example branch for maintenance. The preview address displays the content of the example branch.',
+      greeting: 'Good morning, {userName}, today is another day full of vitality!',
+      weatherDesc: 'Today is cloudy to clear, 20℃ - 25℃!',
+      projectCount: 'Project Count',
+      todo: 'Todo',
+      message: 'Message',
+      messageReadAllConfirm: 'Mark all as read?',
+      downloadCount: 'Download Count',
+      registerCount: 'Register Count',
+      schedule: 'Work and rest Schedule',
+      study: 'Study',
+      work: 'Work',
+      rest: 'Rest',
+      entertainment: 'Entertainment',
+      visitCount: 'Visit Count',
+      turnover: 'Turnover',
+      dealCount: 'Deal Count',
+      projectNews: {
+        title: 'Project News',
+        moreNews: 'More News',
+        desc1: 'Soybean created the open source project soybean-admin on May 28, 2021!',
+        desc2: 'Yanbowe submitted a bug to soybean-admin, the multi-tab bar will not adapt.',
+        desc3: 'Soybean is ready to do sufficient preparation for the release of soybean-admin!',
+        desc4: 'Soybean is busy writing project documentation for soybean-admin!',
+        desc5: 'Soybean just wrote some of the workbench pages casually, and it was enough to see!'
+      },
+      creativity: 'Creativity'
     },
     login: {
       common: {
         forgetPassword: 'Forgot Password?',
         loginBtn: 'Login',
-        rememberMe: 'Remember Me'
+        rememberMe: 'Remember Me',
+        title: 'Comprehensive Smart Work Management System',
+        subTitle: 'Provide open-source, free, and comprehensive enterprise management solutions for all businesses',
+        loginOrRegister: 'Login / Register',
+        register: 'Register',
+        userNamePlaceholder: 'Please enter user name',
+        phonePlaceholder: 'Please enter phone number',
+        codePlaceholder: 'Please enter verification code',
+        passwordPlaceholder: 'Please enter password',
+        confirmPasswordPlaceholder: 'Please enter password again',
+        codeLogin: 'Verification code login',
+        confirm: 'Confirm',
+        back: 'Back',
+        validateSuccess: 'Verification passed',
+        loginSuccess: 'Login successfully',
+        welcomeBack: 'Welcome back, {userName} !'
+      },
+      pwdLogin: {
+        title: 'Password Login',
+        rememberMe: 'Remember password',
+        forgetPassword: 'Forget password?',
+        register: 'Register',
+        otherAccountLogin: 'Other Account Login',
+        otherLoginMode: 'Other Login Mode',
+        superAdmin: 'Super Admin',
+        admin: 'Admin',
+        user: 'User',
+        wechatLogin: 'WeChat Login',
+        qqLogin: 'QQ Login',
+        weiboLogin: 'Weibo Login'
+      },
+      codeLogin: {
+        title: 'Verification Code Login',
+        getCode: 'Get verification code',
+        reGetCode: 'Reacquire after {time}s',
+        sendCodeSuccess: 'Verification code sent successfully',
+        imageCodePlaceholder: 'Please enter image verification code'
+      },
+      register: {
+        title: 'Register',
+        agreement: 'I have read and agree to',
+        protocol: '《User Agreement》',
+        policy: '《Privacy Policy》'
+      },
+      resetPwd: {
+        title: 'Reset Password'
+      },
+      bindWeChat: {
+        title: 'Bind WeChat'
+      },
+      ssoPwdLogin: {
+        title: 'SSO Login'
       }
     },
     menuAdmin: {
@@ -2259,33 +2235,6 @@ const local: App.I18n.Schema = {
       },
       prdDep: 'Production Dependency',
       devDep: 'Development Dependency'
-    }
-  },
-  form: {
-    required: 'Cannot be empty',
-    userName: {
-      required: 'Please enter user name',
-      invalid: 'User name format is incorrect'
-    },
-    phone: {
-      required: 'Please enter phone number',
-      invalid: 'Phone number format is incorrect'
-    },
-    pwd: {
-      required: 'Please enter password',
-      invalid: '6-18 characters, including letters, numbers, and underscores'
-    },
-    confirmPwd: {
-      required: 'Please enter password again',
-      invalid: 'The two passwords are inconsistent'
-    },
-    code: {
-      required: 'Please enter verification code',
-      invalid: 'Verification code format is incorrect'
-    },
-    email: {
-      required: 'Please enter email',
-      invalid: 'Email format is incorrect'
     }
   },
   dropdown: {
@@ -4122,9 +4071,31 @@ const local: App.I18n.Schema = {
     document: 'document',
     formMode: 'form mode',
     htmlMode: 'html mode',
-    code: { required: 'Please input code' },
-    pwd: { required: 'Please input password' },
-    confirmPwd: { required: 'Please input password again' }
+    code: {
+      required: 'Please input code',
+      invalid: 'Verification code format is incorrect'
+    },
+    pwd: {
+      required: 'Please input password',
+      invalid: '6-18 characters, including letters, numbers, and underscores'
+    },
+    confirmPwd: {
+      required: 'Please input password again',
+      invalid: 'The two passwords are inconsistent'
+    },
+    required: 'Cannot be empty',
+    userName: {
+      required: 'Please enter user name',
+      invalid: 'User name format is incorrect'
+    },
+    phone: {
+      required: 'Please enter phone number',
+      invalid: 'Phone number format is incorrect'
+    },
+    email: {
+      required: 'Please enter email',
+      invalid: 'Email format is incorrect'
+    }
   },
   gpt: {
     gptIntro: 'gpt intro',
@@ -4140,7 +4111,10 @@ const local: App.I18n.Schema = {
   },
   menu: {
     component: 'component',
-    tree: 'tree'
+    tree: 'tree',
+    system_tenant: 'Tenant Management',
+    system_log: 'Log Management',
+    monitor_admin: 'Admin Monitor'
   },
   message: {
     AICutoutImage: 'a i cutout image',
@@ -6235,7 +6209,8 @@ const local: App.I18n.Schema = {
       typeFile: 'File',
       fileHint: 'Files have no children; only folders can apply or break inheritance.',
       noFile: 'No file selected',
-      opsHint: '"Apply" pushes this folder\'s permissions to all descendants; "Break" removes descendants\' inherited grants.',
+      opsHint:
+        '"Apply" pushes this folder\'s permissions to all descendants; "Break" removes descendants\' inherited grants.',
       apply: 'Apply',
       applySuccess: 'Inheritance applied; {n} grants added',
       applyFailed: 'Failed to apply inheritance',
@@ -6245,7 +6220,7 @@ const local: App.I18n.Schema = {
       removeSuccess: 'Removed {n} inherited grants',
       removeFailed: 'Failed to break inheritance',
       batchTitle: 'Subfolder batch inheritance',
-      batchHint: 'Re-apply each selected subfolder\'s own permissions down its subtree.',
+      batchHint: "Re-apply each selected subfolder's own permissions down its subtree.",
       batchApply: 'Apply to {n}',
       batchCount: '{n} subfolders',
       batchEmpty: 'No subfolders',

@@ -16,19 +16,15 @@ const local: App.I18n.Schema = {
     backToHome: '返回首页',
     accessSystem: '访问系统',
     batchDelete: '批量删除',
-    clearSelection: '清空选择',
     company: '公司',
     confirm: '确认',
     confirmDelete: '确定要删除吗？',
     confirmRemove: '确定要移除吗？',
     contact: '联系方式',
-    copy: '复制',
     copyError: '复制失败',
-    copySuccess: '复制成功',
     createTime: '创建时间',
     delete: '删除',
     deleteError: '删除失败',
-    deleteFailed: '删除失败',
     deleteSuccess: '删除成功',
     disable: '禁用',
     edit: '编辑',
@@ -53,7 +49,6 @@ const local: App.I18n.Schema = {
     keyword: '关键字',
     keywordSearch: '请输入关键字',
     loadFailed: '加载失败',
-    loading: '加载中',
     loadingError: '加载错误',
     login: '登录',
     loginFailed: '登录失败',
@@ -72,10 +67,8 @@ const local: App.I18n.Schema = {
     noData: '暂无数据',
     noSelectRecord: '未选择记录',
     operate: '操作',
-    operateError: '操作失败',
     operateSuccess: '操作成功',
     operationError: '操作失败',
-    operationFailed: '操作失败',
     operationSuccess: '操作成功',
     paramError: '参数错误',
     pleaseCheckValue: '请检查值是否有效',
@@ -87,21 +80,15 @@ const local: App.I18n.Schema = {
     resetSuccess: '重置成功',
     save: '保存',
     saveError: '保存失败',
-    saveFailed: '保存失败',
     saveSuccess: '保存成功',
     search: '搜索',
     second: '秒',
-    select: '请选择',
     selectDepartment: '选择部门',
     selectPlaceholder: '请选择',
     selected: '已选择',
     sort: '排序',
-    submit: '提交',
-    success: '成功',
     tip: '提示',
-    total: '共',
     trigger: '触发',
-    unknown: '未知',
     update: '更新',
     updateError: '更新失败',
     updateExisting: '是否更新现有用户数据',
@@ -143,7 +130,6 @@ const local: App.I18n.Schema = {
     rejected: '已拒绝',
     ok: '确定',
     year: '年',
-    select: '请选择',
     /** 图标按钮无障碍标签 */
     ariaLabel: {
       close: '关闭',
@@ -478,10 +464,8 @@ const local: App.I18n.Schema = {
     403: '无权限',
     404: '页面不存在',
     500: '服务器错误',
-    'iframe-page': 'Iframe',
     home: '首页',
     system: '系统管理',
-    system_user: '用户管理',
     system_role: '角色管理',
     system_user_level: '用户上下级管理',
     system_user: '用户管理',
@@ -708,7 +692,6 @@ const local: App.I18n.Schema = {
     'address-book_address-book': '通讯录',
     answer: '问答',
     'app-admin': '应用管理',
-    'app-classify': '业务分类',
     'app-classify-business-type': '业务类型管理',
     'app-special': '专题应用',
     bi: '商业智能',
@@ -777,11 +760,6 @@ const local: App.I18n.Schema = {
     filemanager: '文件管理器',
     filemanager_filemanager: '文件管理器',
     // 20260901-补齐 avue 配置相关路由的中文文案，避免中文下面包屑显示原始 key
-    'avue-config': 'Avue 配置',
-    'avue-config-list': '配置列表',
-    'avue-config-preview': 'Avue 配置预览',
-    'avuetable-crud': '数据表格（运行时）',
-    'avue-demo': 'Avue 演示',
     'form-market': '表单市场',
     'form-market_form-market': '表单市场',
     'form-template': '表单模板',
@@ -936,35 +914,19 @@ const local: App.I18n.Schema = {
     // FlowEngine Monitor
     monitor_flowengine_monitor: 'FlowEngine监控',
     // 20260611-Added missing route translations (81 keys)
-    'address-book': '通讯录',
-    'address-book_address-book': '通讯录',
-    'app-admin': '应用管理',
     'app-classify': '应用分类',
-    'app-special': '专题应用',
     'cms_cms_friendship-link': '友情链接',
     'cms_cms_party-member': '党员管理',
     'cms_cms_person-archive': '人员档案',
     'crm_public-pool': '公海池',
     'crm_work-order': '工单',
-    'file-library': '文件库',
-    'file-library_file-library': '文件库',
-    'file-library_file-library_detail': '文件详情',
-    'file-library_file-library_integrity-check': '完整性检查',
-    'form-market': '表单市场',
-    'form-market_form-market': '表单市场',
-    'form-template': '表单模板',
-    'form-template_form-template': '表单模板',
     'hhy_hhy_app-update': '应用更新',
     'iframe-page': 'Iframe页面',
     'im_im_address-book': '通讯录',
     'meeting_meeting_meeting-add': '新增会议',
     'meeting_meeting_meeting-detail': '会议详情',
-    'menu-admin': '菜单管理',
-    'menu-admin_group-app-center2': '应用中心',
-    'menu-admin_home': '菜单管理',
     'monitor_flowengine-monitor': 'FlowEngine监控',
     'onlineform_onlineform_page-config': '页面配置',
-    'personal-setting': '个人设置',
     'personal-setting_personal-setting': '个人设置',
     'personal-setting_personal-setting_temp': '临时迁移',
     'personal-setting_personal-setting_temp_migrate': '迁移',
@@ -985,15 +947,12 @@ const local: App.I18n.Schema = {
     project_management: '项目管理',
     project_management_detail: '项目详情',
     project_management_task: '项目任务',
-    'social-callback': '社交回调',
     'system_system_temp_migrate_menu-type': '菜单类型',
     'system_system_temp_migrate_oss-config': 'OSS配置',
     'system_system_temp_migrate_tenant-package': '租户套餐',
-    'system-compare': '系统对比',
     'system-design': '系统设计',
     tool_tool: '系统工具',
     tool_tool_gen: '代码生成',
-    'user-center': '个人中心',
     'workflow_model-debug': '模型调试',
     'workflow_monitor_resource-leak': '资源泄露',
     workflow_workflow_approval: '业务办理',
@@ -1120,12 +1079,6 @@ const local: App.I18n.Schema = {
     'okr-risk': '风险看板',
     'okr-stat': '统计可视化'
   },
-  menu: {
-    system_tenant: '租户管理',
-    system_log: '日志管理',
-    'monitor_snail-job': '任务管理',
-    monitor_admin: '管理监控'
-  },
   dict: {
     sys_user_sex: {
       male: '男',
@@ -1210,106 +1163,6 @@ const local: App.I18n.Schema = {
     }
   },
   page: {
-    login: {
-      common: {
-        title: '综合智能办公管理系统',
-        subTitle: '为各行各业提供开源、免费、全面的企业管理解决方案',
-        loginOrRegister: '登录 / 注册',
-        register: '注册',
-        userNamePlaceholder: '请输入用户名',
-        phonePlaceholder: '请输入手机号',
-        codePlaceholder: '请输入验证码',
-        passwordPlaceholder: '请输入密码',
-        confirmPasswordPlaceholder: '请再次输入密码',
-        codeLogin: '验证码登录',
-        confirm: '确认',
-        back: '返回',
-        validateSuccess: '验证通过',
-        loginSuccess: '登录成功',
-        welcomeBack: '欢迎回来，{userName}！'
-      },
-      pwdLogin: {
-        title: '密码登录',
-        rememberMe: '记住密码',
-        forgetPassword: '忘记密码？',
-        register: '注册',
-        otherAccountLogin: '其他账号登录',
-        otherLoginMode: '其他登录方式',
-        superAdmin: '超级管理员',
-        admin: '管理员',
-        user: '普通用户',
-        wechatLogin: '微信登录',
-        qqLogin: 'QQ登录',
-        weiboLogin: '微博登录'
-      },
-      codeLogin: {
-        title: '验证码登录',
-        getCode: '获取验证码',
-        reGetCode: '{time}秒后重新获取',
-        sendCodeSuccess: '验证码发送成功',
-        imageCodePlaceholder: '请输入图片验证码'
-      },
-      register: {
-        title: '注册',
-        agreement: '我已阅读并同意',
-        protocol: '《用户协议》',
-        policy: '《隐私政策》'
-      },
-      resetPwd: {
-        title: '重置密码'
-      },
-      bindWeChat: {
-        title: '绑定微信'
-      },
-      // 20260324-SSO Login Module
-      ssoPwdLogin: {
-        title: 'SSO登录'
-      }
-    },
-    home: {
-      branchDesc:
-        '为了方便大家开发和更新合并，我们精简了主分支的代码，只保留了首页菜单，其余内容已移至example分支维护。预览地址显示的是example分支的内容。',
-      greeting: '早上好，{userName}，今天又是充满活力的一天！',
-      weatherDesc: '今天多云转晴，20℃ - 25℃！',
-      projectCount: '项目数量',
-      todo: '待办',
-      message: '消息',
-      messageReadAllConfirm: '确定全部已读吗？',
-      downloadCount: '下载数量',
-      registerCount: '注册数量',
-      schedule: '作息时间表',
-      study: '学习',
-      work: '工作',
-      rest: '休息',
-      entertainment: '娱乐',
-      visitCount: '访问次数',
-      turnover: '营业额',
-      dealCount: '成交数量',
-      projectNews: {
-        title: '项目动态',
-        moreNews: '更多动态',
-        desc1: 'XX',
-        desc2: 'XX',
-        desc3: 'XX',
-        desc4: 'XX',
-        desc5: 'XX'
-      },
-      creativity: '创意'
-    },
-    common: {
-      id: '编号',
-      createBy: '创建者',
-      createTime: '创建时间',
-      updateBy: '更新者',
-      updateTime: '更新时间',
-      remark: '备注',
-      form: {
-        remark: {
-          required: '请输入备注',
-          invalid: '备注不能为空'
-        }
-      }
-    },
     system: {
       client: {
         title: '客户端列表',
@@ -1669,40 +1522,6 @@ const local: App.I18n.Schema = {
         copyNewName: '新菜单名称',
         copyNewNamePlaceholder: '请输入新菜单名称',
         extend: {
-          alertTitle: '扩展配置',
-          alertDesc: '以下为菜单的高级扩展配置，如红点徽标、扩展菜单、上下文菜单等',
-          badgeConfig: '红点徽标',
-          badgeEnabled: '启用徽标',
-          badgeFormat: '徽标格式',
-          badgeFormatPlaceholder: '如 99+ 或 {total}',
-          badgeRefreshInterval: '刷新间隔(秒)',
-          badgeUrl: '数据接口',
-          badgeUrlPlaceholder: '请输入数据接口地址',
-          contextMenuConfig: '右键菜单',
-          contextMenuId: '右键菜单ID',
-          contextMenuIdPlaceholder: '请选择右键菜单',
-          editOnlyTip: '仅在编辑模式下可见',
-          moreEnabled: '启用更多',
-          moreMenuConfig: '扩展菜单',
-          moreStyle: '更多按钮样式'
-        },
-        style: {
-          backgroundColor: '背景颜色',
-          customStyle: '自定义样式',
-          customStylePlaceholder: '请输入 CSS',
-          editOnlyTip: '仅在编辑模式下可见',
-          fontColor: '字体颜色',
-          fontSize: '字体大小',
-          fontWeight: '字体粗细',
-          fontWeightPlaceholder: '请输入字体粗细',
-          preview: '预览',
-          previewText: '预览文本',
-          textAlign: '文字对齐',
-          textAlignCenter: '居中',
-          textAlignLeft: '左对齐',
-          textAlignRight: '右对齐'
-        },
-        extend: {
           seconds: '秒',
           alertDesc: '菜单扩展配置说明',
           alertTitle: '扩展配置',
@@ -1733,7 +1552,11 @@ const local: App.I18n.Schema = {
           fontWeight: '字体粗细',
           fontWeightPlaceholder: '请输入字体粗细',
           preview: '预览',
-          previewText: '预览文字'
+          previewText: '预览文字',
+          textAlign: '文字对齐',
+          textAlignCenter: '居中',
+          textAlignLeft: '左对齐',
+          textAlignRight: '右对齐'
         },
         verify: {
           type: {
@@ -2549,7 +2372,13 @@ const local: App.I18n.Schema = {
       createTime: '创建时间',
       updateBy: '更新者',
       updateTime: '更新时间',
-      remark: '备注'
+      remark: '备注',
+      form: {
+        remark: {
+          required: '请输入备注',
+          invalid: '备注不能为空'
+        }
+      }
     },
     contextMenu: {
       form: {
@@ -2599,7 +2428,10 @@ const local: App.I18n.Schema = {
       turnover: '营业额',
       visitCount: '访问数量',
       weatherDesc: '天气描述',
-      work: '工作'
+      work: '工作',
+      branchDesc:
+        '为了方便大家开发和更新合并，我们精简了主分支的代码，只保留了首页菜单，其余内容已移至example分支维护。预览地址显示的是example分支的内容。',
+      messageReadAllConfirm: '确定全部已读吗？'
     },
     login: {
       common: {
@@ -2615,18 +2447,48 @@ const local: App.I18n.Schema = {
         subTitle: '副标题',
         title: '标题',
         userNamePlaceholder: '请输入用户名',
-        validateSuccess: '验证成功'
+        validateSuccess: '验证成功',
+        loginOrRegister: '登录 / 注册',
+        codeLogin: '验证码登录',
+        confirm: '确认',
+        loginSuccess: '登录成功',
+        welcomeBack: '欢迎回来，{userName}！'
       },
       codeLogin: {
-        title: '验证码登录'
+        title: '验证码登录',
+        getCode: '获取验证码',
+        reGetCode: '{time}秒后重新获取',
+        sendCodeSuccess: '验证码发送成功',
+        imageCodePlaceholder: '请输入图片验证码'
       },
       pwdLogin: {
         forgetPassword: '忘记密码？',
         otherAccountLogin: '其它账号登录',
-        rememberMe: '记住密码'
+        rememberMe: '记住密码',
+        title: '密码登录',
+        register: '注册',
+        otherLoginMode: '其他登录方式',
+        superAdmin: '超级管理员',
+        admin: '管理员',
+        user: '普通用户',
+        wechatLogin: '微信登录',
+        qqLogin: 'QQ登录',
+        weiboLogin: '微博登录'
       },
       resetPwd: {
         title: '重置密码'
+      },
+      register: {
+        title: '注册',
+        agreement: '我已阅读并同意',
+        protocol: '《用户协议》',
+        policy: '《隐私政策》'
+      },
+      bindWeChat: {
+        title: '绑定微信'
+      },
+      ssoPwdLogin: {
+        title: 'SSO登录'
       }
     },
     menuAdmin: {
@@ -3883,33 +3745,6 @@ const local: App.I18n.Schema = {
       }
     }
   },
-  form: {
-    required: '不能为空',
-    userName: {
-      required: '请输入用户名',
-      invalid: '用户名格式不正确'
-    },
-    phone: {
-      required: '请输入手机号',
-      invalid: '手机号格式不正确'
-    },
-    pwd: {
-      required: '请输入密码',
-      invalid: '6-18个字符，包括字母、数字和下划线'
-    },
-    confirmPwd: {
-      required: '请再次输入密码',
-      invalid: '两次输入的密码不一致'
-    },
-    code: {
-      required: '请输入验证码',
-      invalid: '验证码格式不正确'
-    },
-    email: {
-      required: '请输入邮箱',
-      invalid: '邮箱格式不正确'
-    }
-  },
   dropdown: {
     closeCurrent: '关闭当前',
     closeOther: '关闭其他',
@@ -3940,7 +3775,6 @@ const local: App.I18n.Schema = {
     serialNumber: '序号',
     dateRangePlaceholder: '开始时间 至 结束时间',
     processName: '业务名称',
-    searchPlaceholder: '请输入业务名称/关键字',
     startProcess: '新建业务',
     processVersion: '业务版本',
     noProcesses: '暂无可用业务',
@@ -3958,7 +3792,6 @@ const local: App.I18n.Schema = {
     withdraw: '撤回',
     confirmWithdraw: '确定要撤回此业务吗？',
     noData: '暂无数据',
-    fail: '操作失败',
     todo: '待办',
     done: '已办',
     myApply: '我的申请',
@@ -3976,21 +3809,6 @@ const local: App.I18n.Schema = {
       completed: '已完成',
       cancelled: '已取消',
       terminated: '已终止'
-    },
-    step: {
-      name: '步骤名称'
-    },
-    form: {
-      title: '表单标题',
-      saveSuccess: '保存成功',
-      submitSuccess: '提交成功',
-      urgeSuccess: '催办成功',
-      withdrawSuccess: '撤回成功',
-      ccSuccess: '抄送成功',
-      opinion: '意见',
-      opinionPlaceholder: '请输入意见',
-      efficiencyRating: '效率评分',
-      attachment: '附件'
     },
     flowModal: {
       title: '选择业务',
@@ -4057,11 +3875,6 @@ const local: App.I18n.Schema = {
     external: {
       apply: '外部申请',
       query: '外部查询'
-    },
-    freeflow: {
-      targetUser: '目标用户',
-      applicationList: '自由业务申请',
-      newApplication: '新建申请'
     },
     addCategory: '新增分类',
     addSubCategory: '新增子分类',
@@ -4554,9 +4367,31 @@ const local: App.I18n.Schema = {
     document: '文档',
     formMode: '表单 mode',
     htmlMode: 'HTML模式',
-    code: { required: '请输入验证码' },
-    pwd: { required: '请输入密码' },
-    confirmPwd: { required: '请再次输入密码' }
+    code: {
+      required: '请输入验证码',
+      invalid: '验证码格式不正确'
+    },
+    pwd: {
+      required: '请输入密码',
+      invalid: '6-18个字符，包括字母、数字和下划线'
+    },
+    confirmPwd: {
+      required: '请再次输入密码',
+      invalid: '两次输入的密码不一致'
+    },
+    required: '不能为空',
+    userName: {
+      required: '请输入用户名',
+      invalid: '用户名格式不正确'
+    },
+    phone: {
+      required: '请输入手机号',
+      invalid: '手机号格式不正确'
+    },
+    email: {
+      required: '请输入邮箱',
+      invalid: '邮箱格式不正确'
+    }
   },
   gpt: {
     gptIntro: 'GPT介绍',
@@ -4572,7 +4407,10 @@ const local: App.I18n.Schema = {
   },
   menu: {
     component: '组件',
-    tree: '树形'
+    tree: '树形',
+    system_tenant: '租户管理',
+    system_log: '日志管理',
+    monitor_admin: '管理监控'
   },
   message: {
     AICutoutImage: 'AI抠图',

@@ -7,6 +7,9 @@ import * as seed from './seed';
 // 20261116-chenweihua：P1 考勤种子仅追加映射条目；reloadHrData 演示分支按 Object.keys(seedMap)
 // 遍历播种，新集合自动被覆盖，既有守卫/序列号逻辑不动。
 import * as seedAtt from './seed-attendance';
+// 20261116-chenweihua：P2 薪酬种子仅追加映射条目；reloadHrData 演示分支按 Object.keys(seedMap)
+// 遍历播种，新集合自动被覆盖，既有守卫/序列号逻辑不动。
+import * as seedPay from './seed-payroll';
 import { backendReady, demoMode } from './mode';
 
 const clone = (v: any) => JSON.parse(JSON.stringify(v));
@@ -45,7 +48,16 @@ function getDatasets(): Dataset[] {
       [hdb, 'leaveBalanceLogs', 'leaveBalanceLog'],
       [hdb, 'attRequests', 'attRequest'],
       [hdb, 'attendanceDaily', 'attendanceDaily'],
-      [hdb, 'attendanceMonthly', 'attendanceMonthly']
+      [hdb, 'attendanceMonthly', 'attendanceMonthly'],
+      [hdb, 'salaryItems', 'salaryItem'],
+      [hdb, 'salaryStructures', 'salaryStructure'],
+      [hdb, 'salaryProfiles', 'salaryProfile'],
+      [hdb, 'salaryProfileVersions', 'salaryProfileVersion'],
+      [hdb, 'socialSchemes', 'socialScheme'],
+      [hdb, 'socialEnrollments', 'socialEnrollment'],
+      [hdb, 'taxDeductions', 'taxDeduction'],
+      [hdb, 'payrollRuns', 'payrollRun'],
+      [hdb, 'payrollDetails', 'payrollDetail']
     ];
   }
   return datasetsCache;
@@ -128,7 +140,16 @@ const seedMap: Record<string, any> = {
   leaveBalanceLogs: seedAtt.seedLeaveBalanceLogs,
   attRequests: seedAtt.seedAttRequests,
   attendanceDaily: seedAtt.seedAttendanceDaily,
-  attendanceMonthly: seedAtt.seedAttendanceMonthly
+  attendanceMonthly: seedAtt.seedAttendanceMonthly,
+  salaryItems: seedPay.seedSalaryItems,
+  salaryStructures: seedPay.seedSalaryStructures,
+  salaryProfiles: seedPay.seedSalaryProfiles,
+  salaryProfileVersions: seedPay.seedSalaryProfileVersions,
+  socialSchemes: seedPay.seedSocialSchemes,
+  socialEnrollments: seedPay.seedSocialEnrollments,
+  taxDeductions: seedPay.seedTaxDeductions,
+  payrollRuns: seedPay.seedPayrollRuns,
+  payrollDetails: seedPay.seedPayrollDetails
 };
 
 let loadedMode: boolean | null = null;
