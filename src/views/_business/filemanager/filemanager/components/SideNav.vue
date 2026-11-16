@@ -6,8 +6,8 @@
  * 旧侧栏把空间入口（全部文件）与视图入口（最近/收藏/常用）平级罗列，
  * 用户无法区分「去哪里」和「按什么方式看」。
  *
- * 共享 / 快速访问两组是并排 chip 入口条，单独渲染在底部统计行上方（见 entryGroups），
- * 不随「全部文件」目录树滚动。
+ * 20261116-chenweihua：共享 / 快速访问两组改回逐行入口（一行一个），
+ * 组顺序即渲染顺序 —— 紧跟「全部文件」组下方，随目录树一起滚动。
  *
  * 注意：空间维度（团队空间 / 部门空间 / 项目空间）需要后端提供空间列表接口，
  * 当前后端只暴露了个人文件树，因此这里不虚构空间入口，待接口就绪后接入。
@@ -37,8 +37,6 @@ interface NavItem {
 interface NavGroup {
   title: string;
   items: NavItem[];
-  /** 20261111-chenweihua：入口少且名字短（快速访问 / 共享），并排一行展示，不占多行 */
-  inline?: boolean;
   /**
    * 20261111-chenweihua：小标题与组内条目重复时不渲染。
    * 并排入口本身自解释（最近/收藏/常用）；「文件」压在「全部文件」行上面、
@@ -156,14 +154,18 @@ const NAV_ICONS = {
 } as const;
 
 const groups = computed<NavGroup[]>(() => [
+  // 20261116-chenweihua：「全部文件」排首位，快速访问 / 共享逐行跟在它下方（组顺序即渲染顺序）
+  {
+    title: $t('filemanager.sideNav.group.files'),
+    // 20261111-chenweihua：组内第一行就是「全部文件」，上面再挂一个「文件」标题是重复
+    hideTitle: true,
+    items: [{ key: 'all', label: $t('filemanager.sideNav.allFiles'), icon: NAV_ICONS.folder }]
+  },
   // 20261026-陈伟华：快速访问（最近/收藏/常用）是日常最高频入口。
-  // 20261111-chenweihua：顺序仍排首位，但渲染位置改到底部入口条（见 entryGroups），
-  // 因为它和「共享」都是并排 chip，放在滚动区顶部会把文件树整体下推。
   {
     title: $t('filemanager.sideNav.group.quickAccess'),
-    // 20261111-chenweihua：三个高频入口压成一行 chip，标题与逐行堆叠一起去掉。
+    // 20261116-chenweihua：一行一个入口，不再压并排 chip；标题与入口名重复故不渲染。
     // 「最近 / 常用」不显示计数（看数字没有决策价值），收藏保留 —— 它是唯一按「条数」感知的入口
-    inline: true,
     hideTitle: true,
     items: [
       { key: 'recent', label: $t('filemanager.sideNav.shortRecent'), icon: NAV_ICONS.clock, hideCount: true },
@@ -173,21 +175,12 @@ const groups = computed<NavGroup[]>(() => [
   },
   {
     title: $t('filemanager.sideNav.group.share'),
-    // 20261111-chenweihua：两个共享入口同样并排一行；顺序按「别人给我的 → 我给出的」，
-    // 与用户处理共享请求的先后习惯一致。
-    // 与快速访问同理压成一行 chip，并紧跟其后 —— 两个入口条在底部统计行上方叠放
-    inline: true,
+    // 顺序按「别人给我的 → 我给出的」，与用户处理共享请求的先后习惯一致
     hideTitle: true,
     items: [
       { key: 'share-to-me', label: $t('filemanager.sideNav.shortSharedToMe'), icon: NAV_ICONS.inbox },
       { key: 'share-my', label: $t('filemanager.sideNav.shortMyShares'), icon: NAV_ICONS.share }
     ]
-  },
-  {
-    title: $t('filemanager.sideNav.group.files'),
-    // 20261111-chenweihua：组内第一行就是「全部文件」，上面再挂一个「文件」标题是重复
-    hideTitle: true,
-    items: [{ key: 'all', label: $t('filemanager.sideNav.allFiles'), icon: NAV_ICONS.folder }]
   },
   // 20261026：标签分组（参考 mini-office 门户的标签入口）。
   // 数据来自后端 /fe/file/office/mini/tags 聚合；无标签时整组不显示，不给空壳入口
@@ -222,19 +215,6 @@ const groups = computed<NavGroup[]>(() => [
     ] as NavItem[]
   }
 ]);
-
-/**
- * 20261111-chenweihua：并排入口（快速访问 / 共享）不再挤在滚动区顶部，
- * 而是单独成条、固定渲染在底部统计行（.sidenav-summary）上方。
- *
- * 【为什么拆两份】文件树展开后 .sidenav-body 是唯一的滚动区，入口条留在里面
- * 就会被树推走、滚出视野；拆出来放在滚动区之外，无论树多长都始终可见。
- * 分组数据仍由同一个 groups 计算，只按 inline 标记过滤，不维护第二份配置。
- */
-/** 滚动区里的分组：空间入口 + 标签 + 工具 */
-const mainGroups = computed(() => groups.value.filter(group => !group.inline));
-/** 底部入口条里的分组：快速访问 + 共享 */
-const entryGroups = computed(() => groups.value.filter(group => group.inline));
 
 /**
  * 20261111-chenweihua：「全部文件」= 文件系统根目录，下面按 Windows 资源管理器导航窗格
@@ -286,8 +266,8 @@ interface FolderNavRow {
   file?: FolderTreeFile;
 }
 
-/** 展开的目录键；默认展开根，首屏就能看到顶层目录，更深层按需展开 */
-const expandedKeys = ref<string[]>([ROOT_KEY]);
+/** 展开的目录键；20261116-chenweihua：默认全部折叠（首屏不展开），点箭头/目录行按需展开 */
+const expandedKeys = ref<string[]>([]);
 const expandedSet = computed(() => new Set(expandedKeys.value));
 
 /** 一次遍历建两张索引：children（父→子，按名排序）与 parents（子→父，用于反向展开祖先） */
@@ -590,7 +570,8 @@ onMounted(loadQuota);
     </div>
 
     <div class="sidenav-body">
-      <section v-for="group in mainGroups" :key="group.title" class="sidenav-group">
+      <!-- 20261116-chenweihua：所有分组（含快速访问/共享）统一在滚动区按组顺序逐行渲染 -->
+      <section v-for="group in groups" :key="group.title" class="sidenav-group">
         <h3 v-if="!group.hideTitle" class="sidenav-group-title">{{ group.title }}</h3>
         <template v-for="item in group.items" :key="item.key">
           <!--
@@ -717,34 +698,6 @@ onMounted(loadQuota);
       </section>
     </div>
 
-    <!--
-      20261111-chenweihua：快速访问 / 共享两个并排入口条固定在这里 —— 紧贴底部统计行上方，
-      不放进 .sidenav-body，避免文件树展开后把它们顶出可视区。
-    -->
-    <div class="sidenav-entries">
-      <section v-for="group in entryGroups" :key="group.title" class="sidenav-group sidenav-group--inline">
-        <button
-          v-for="item in group.items"
-          :key="item.key"
-          type="button"
-          class="sidenav-item"
-          :class="{ active: item.key === activeKey }"
-          @click="emit('select', item.key)"
-        >
-          <svg class="sidenav-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-            <path :d="item.icon" />
-          </svg>
-          <span class="sidenav-label">{{ displayLabel(item) }}</span>
-          <NBadge
-            v-if="item.key === 'share-to-me' && unreadCount > 0"
-            :value="unreadCount"
-            :max="99"
-            class="sidenav-badge"
-          />
-        </button>
-      </section>
-    </div>
-
     <!-- 20261115-chenweihua：P1-03 存储配额容量条（后端实时用量，不限制时仅显示已用） -->
     <div v-if="quota" class="sidenav-quota">
       <NProgress
@@ -805,45 +758,6 @@ onMounted(loadQuota);
   font-size: 12px;
   font-weight: 400;
   color: var(--fm-text-inherit-muted);
-}
-
-// 20261111-chenweihua：快速访问 / 共享两组收成并排 chip。
-// 侧栏只有 220px，3 个入口要在一行内放全：图标缩到 14px、字号 12px、
-// 左右内边距压到 4px，并让按钮等分宽度、内容居中；文案仍保留省略号兜底。
-.sidenav-group--inline {
-  display: flex;
-  gap: 4px;
-  // 20261111-chenweihua：入口条不再铺整条灰底 —— 通宽灰块会和下方目录树争层级，
-  // 且选中/hover 高亮落在灰底里几乎看不出来。分区改由每个 chip 自己描边完成。
-  background-color: transparent;
-
-  .sidenav-item {
-    position: relative; // 未读红点绝对定位，不挤占「分享我(N)」的文字宽度
-    flex: 1 1 0;
-    gap: 3px;
-    justify-content: center;
-    min-width: 0;
-    padding: 6px 2px;
-    font-size: 12px;
-    // 浅灰描边取代原来的灰底分区；全局 reset 是 border-box，1px 边框不会撑宽 220px 侧栏
-    border: 1px solid #f2f2f2;
-  }
-
-  .sidenav-icon {
-    width: 14px;
-    height: 14px;
-  }
-
-  .sidenav-label {
-    // 覆盖普通行的 flex: 1，否则文字会吃掉剩余宽度、图标贴左、整体无法居中
-    flex: 0 1 auto;
-  }
-
-  .sidenav-badge {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-  }
 }
 
 .sidenav-item {
@@ -916,12 +830,6 @@ onMounted(loadQuota);
 
 .sidenav-badge {
   flex-shrink: 0;
-}
-
-// 20261111-chenweihua：底部入口条与统计行同为固定区，不参与 .sidenav-body 滚动
-.sidenav-entries {
-  flex-shrink: 0;
-  padding-bottom: 8px;
 }
 
 // 20261115-chenweihua：P1-03 存储配额容量条
