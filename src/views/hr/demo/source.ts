@@ -10,6 +10,9 @@ import * as seedAtt from './seed-attendance';
 // 20261116-chenweihua：P2 薪酬种子仅追加映射条目；reloadHrData 演示分支按 Object.keys(seedMap)
 // 遍历播种，新集合自动被覆盖，既有守卫/序列号逻辑不动。
 import * as seedPay from './seed-payroll';
+// 20261116-chenweihua：P3 招聘绩效培训种子仅追加映射条目；reloadHrData 演示分支按 Object.keys(seedMap)
+// 遍历播种，新集合自动被覆盖，既有守卫/序列号逻辑不动。
+import * as seedTalent from './seed-talent';
 import { backendReady, demoMode } from './mode';
 
 const clone = (v: any) => JSON.parse(JSON.stringify(v));
@@ -57,7 +60,18 @@ function getDatasets(): Dataset[] {
       [hdb, 'socialEnrollments', 'socialEnrollment'],
       [hdb, 'taxDeductions', 'taxDeduction'],
       [hdb, 'payrollRuns', 'payrollRun'],
-      [hdb, 'payrollDetails', 'payrollDetail']
+      [hdb, 'payrollDetails', 'payrollDetail'],
+      [hdb, 'recruitDemands', 'recruitDemand'],
+      [hdb, 'jobPostings', 'jobPosting'],
+      [hdb, 'candidates', 'candidate'],
+      [hdb, 'interviews', 'interview'],
+      [hdb, 'offers', 'offer'],
+      [hdb, 'perfIndicators', 'perfIndicator'],
+      [hdb, 'perfPlans', 'perfPlan'],
+      [hdb, 'perfTasks', 'perfTask'],
+      [hdb, 'courses', 'course'],
+      [hdb, 'trainingPlans', 'trainingPlan'],
+      [hdb, 'trainingEnrollments', 'trainingEnrollment']
     ];
   }
   return datasetsCache;
@@ -149,7 +163,18 @@ const seedMap: Record<string, any> = {
   socialEnrollments: seedPay.seedSocialEnrollments,
   taxDeductions: seedPay.seedTaxDeductions,
   payrollRuns: seedPay.seedPayrollRuns,
-  payrollDetails: seedPay.seedPayrollDetails
+  payrollDetails: seedPay.seedPayrollDetails,
+  recruitDemands: seedTalent.seedRecruitDemands,
+  jobPostings: seedTalent.seedJobPostings,
+  candidates: seedTalent.seedCandidates,
+  interviews: seedTalent.seedInterviews,
+  offers: seedTalent.seedOffers,
+  perfIndicators: seedTalent.seedPerfIndicators,
+  perfPlans: seedTalent.seedPerfPlans,
+  perfTasks: seedTalent.seedPerfTasks,
+  courses: seedTalent.seedCourses,
+  trainingPlans: seedTalent.seedTrainingPlans,
+  trainingEnrollments: seedTalent.seedTrainingEnrollments
 };
 
 let loadedMode: boolean | null = null;

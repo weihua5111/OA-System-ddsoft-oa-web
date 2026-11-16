@@ -48,10 +48,25 @@ import type {
   HrSocialScheme,
   HrTaxDeduction
 } from '@/types/api/hr/payroll';
+// 20261116-chenweihua：P3 招聘绩效培训集合仅追加进同一 hdb（单一 reactive 数据源约束不变），P0-P2 键与逻辑不动。
+import type {
+  HrCandidate,
+  HrCourse,
+  HrInterview,
+  HrJobPosting,
+  HrOffer,
+  HrPerfIndicator,
+  HrPerfPlan,
+  HrPerfTask,
+  HrRecruitDemand,
+  HrTrainingEnrollment,
+  HrTrainingPlan
+} from '@/types/api/hr/talent';
 import * as seed from './seed';
 import * as seedAtt from './seed-attendance';
 // 20261116-chenweihua：P2 薪酬集合仅追加进同一 hdb（单一 reactive 数据源约束不变），P0/P1 键与逻辑不动。
 import * as seedPay from './seed-payroll';
+import * as seedTalent from './seed-talent';
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
@@ -117,7 +132,18 @@ export const hdb = reactive({
   socialEnrollments: clone(seedPay.seedSocialEnrollments) as HrSocialEnrollment[],
   taxDeductions: clone(seedPay.seedTaxDeductions) as HrTaxDeduction[],
   payrollRuns: clone(seedPay.seedPayrollRuns) as HrPayrollRun[],
-  payrollDetails: clone(seedPay.seedPayrollDetails) as HrPayrollDetail[]
+  payrollDetails: clone(seedPay.seedPayrollDetails) as HrPayrollDetail[],
+  recruitDemands: clone(seedTalent.seedRecruitDemands) as HrRecruitDemand[],
+  jobPostings: clone(seedTalent.seedJobPostings) as HrJobPosting[],
+  candidates: clone(seedTalent.seedCandidates) as HrCandidate[],
+  interviews: clone(seedTalent.seedInterviews) as HrInterview[],
+  offers: clone(seedTalent.seedOffers) as HrOffer[],
+  perfIndicators: clone(seedTalent.seedPerfIndicators) as HrPerfIndicator[],
+  perfPlans: clone(seedTalent.seedPerfPlans) as HrPerfPlan[],
+  perfTasks: clone(seedTalent.seedPerfTasks) as HrPerfTask[],
+  courses: clone(seedTalent.seedCourses) as HrCourse[],
+  trainingPlans: clone(seedTalent.seedTrainingPlans) as HrTrainingPlan[],
+  trainingEnrollments: clone(seedTalent.seedTrainingEnrollments) as HrTrainingEnrollment[]
 });
 
 export interface ChangeArgs {
