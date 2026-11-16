@@ -27,7 +27,9 @@ const router = useRouter();
 
 const navItems: NavItem[] = [
   { path: '/workflow/workflow/starts/start', label: '发起业务', icon: 'send' },
-  { path: '/workflow/workflow/starts/task', label: '任务', icon: 'list' },
+  // 20261117-chenweihua：原「任务」改为「待办工作」，打开的是审批待办页（approval），
+  // 与系统菜单里的待办入口保持同一目标页
+  { path: '/workflow/workflow/starts/approval', label: '待办工作', icon: 'check' },
   { path: '/workflow/workflow/starts/definition', label: '业务定义', icon: 'sliders' },
   { path: '/workflow/workflow/starts/category', label: '业务分类', icon: 'folder' },
   { path: '/workflow/workflow/starts/monitor', label: '业务监控', icon: 'pulse' }
@@ -48,7 +50,7 @@ function go(path: string): void {
 /** 图标路径（feather 风格线性图标，统一 stroke 绘制，避免为几个图标引图标库） */
 const icons: Record<string, string> = {
   send: 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z',
-  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   folder: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z',
   pulse: 'M22 12h-4l-3 9L9 3l-3 9H2'

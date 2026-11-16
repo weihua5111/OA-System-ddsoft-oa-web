@@ -3579,10 +3579,10 @@ const customRoutes: ManualRoute[] = [
         meta: { title: '发起业务', i18nKey: 'route.workflow_start', hideInMenu: true, keepAlive: true }
       },
       {
-        name: 'workflow-starts_task',
-        path: 'task',
-        component: 'view.workflow_workflow_task',
-        meta: { title: '任务', i18nKey: 'route.workflow_task', hideInMenu: true, keepAlive: true }
+        name: 'workflow-starts_approval',
+        path: 'approval',
+        component: 'view.workflow_workflow_approval',
+        meta: { title: '待办工作', i18nKey: 'route.workflow_approval', hideInMenu: true, keepAlive: true }
       },
       {
         name: 'workflow-starts_definition',
