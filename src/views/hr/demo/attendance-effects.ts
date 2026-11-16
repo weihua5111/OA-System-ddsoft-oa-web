@@ -7,13 +7,20 @@
 // 后台态并发扣减一致性由后端乐观锁承担，本层 backendWrite 仅按资源路由，不承诺跨页/跨端一致性。
 // 原子性口径：演示态先校验全部前置再一次性写内存（onboarding-effect 先例）；后台态冻结/解冻是
 // 两条独立写（余额 update + 流水 create），失败由全局请求层提示，复合事务留后端单事务服务阶段。
-// 依赖：demo/store、demo/source、demo/logic-attendance。被依赖：attendance/request 页面、T9/T10 回填。
+// 依赖：demo/store、demo/source、demo/logic-attendance、demo/mode。被依赖：attendance/request 页面、T10。
 // 口径：演示态无法定节假日日历，holidays 入参缺省空数组（规则层参数预留后台日历接入）；
-// 补卡/请假生效后的日汇总重算由 T9 recalcDaily 统一接管（触发点 T9 回填），本层不触发。
-import type { HrAttRequest, HrLeaveBalance, HrLeaveBalanceLog, HrShift } from '@/types/api/hr/attendance';
+// T9 已接管：补卡/请假/出差/外出生效后由 effectAttRequest 统一触发 recalcDaily 重算覆盖人×日。
+import type {
+  HrAttRequest,
+  HrAttendanceDaily,
+  HrLeaveBalance,
+  HrLeaveBalanceLog,
+  HrShift
+} from '@/types/api/hr/attendance';
 import { hdb, localTimestamp, logChange, nextId } from './store';
 import { backendWrite } from './source';
-import { deductBalance, leaveHours, overtimeConvert } from './logic-attendance';
+import { demoMode } from './mode';
+import { deductBalance, judgePunch, leaveHours, overtimeConvert } from './logic-attendance';
 
 const HOURS_PER_DAY = 8;
 const DATETIME = /^(\d{4})-(\d{2})-(\d{2}) ([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
@@ -289,7 +296,7 @@ function effectOvertime(doc: HrAttRequest, holidays: string[]): { ok: boolean; m
   });
   return { ok: true, msg: `已生效：计薪加班 ${payHours} 小时` };
 }
-// 补卡生效：写 punchRecord(source='manual')；recalcDaily 由 T9 接管（触发点 T9 回填），此处不重算。
+// 补卡生效：写 punchRecord(source='manual')；日汇总重算在 effectAttRequest 统一触发（T9 接管）。
 function effectPunchFix(doc: HrAttRequest): { ok: boolean; msg: string } {
   const time = normalizeDatetime(doc.startTime);
   if (!time) return { ok: false, msg: '补卡时间须为 YYYY-MM-DD HH:mm 格式' };
@@ -325,7 +332,7 @@ export function effectAttRequest(doc: HrAttRequest, holidays: string[] = []): { 
     if (!r.ok) return r;
     msg = r.msg;
   }
-  // businessTrip/outing：无余额/打卡联动，日汇总覆盖由 T9 recalcDaily 接管。
+  // businessTrip/outing：无余额/打卡联动，日汇总覆盖由下方 recalcDaily 触发接管（T9）。
   doc.status = 'effected';
   logChange({
     entity: 'attRequest',
@@ -336,5 +343,148 @@ export function effectAttRequest(doc: HrAttRequest, holidays: string[] = []): { 
     after: 'effected',
     sourceDoc: doc.id
   });
+  // T9 触发点接管（回填 T8 预留）：补卡/请假/出差/外出生效后重算覆盖人×日；加班不改日汇总
+  // （计薪时长由 T10 月报从单据聚合）。recalcDaily 演示态函数体同步执行（async 仅签名预留），
+  // 本调用栈内即完成日汇总替换；后台态 no-op（后端聚合服务接管），无未决异步窗口。
+  if (doc.kind !== 'overtime') {
+    effectedDates(doc).forEach(d => {
+      recalcDaily(doc.userId, d);
+    });
+  }
   return { ok: true, msg };
+}
+
+// ===== P1 Task 9：日汇总重算引擎 recalcDaily（FR-ATT-04/09，签名冻结 recalcDaily(userId,date)）=====
+
+const DAY_MS = 86400000;
+// 规则层 toMinutes 未导出且冻结不改，此处按同口径自建（HH:mm → 当日分钟数）。
+function minutesOf(clock: string): number {
+  return Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+}
+// 生效单据覆盖的人×日集合：补卡取当日；其余按起止逐日（UTC 推导，输入日确定则输出确定）。
+function effectedDates(doc: HrAttRequest): string[] {
+  const start = normalizeDatetime(doc.startTime);
+  const end = doc.kind === 'punchFix' ? start : normalizeDatetime(doc.endTime);
+  if (!start || !end) return [];
+  const out: string[] = [];
+  const endDay = tsOf(`${end.slice(0, 10)} 00:00:00`);
+  for (let t = tsOf(`${start.slice(0, 10)} 00:00:00`); t <= endDay; t += DAY_MS) {
+    out.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return out;
+}
+// 已生效请假/出差/外出对当日工作窗口的覆盖小时：按单据区间∩当日逐日交集（leaveHours 扣午休/周末）。
+// 最小单位取整是余额扣减口径（T8），日汇总反映实际覆盖，故此处取原始交集不取整。
+const COVER_KINDS: HrAttRequest['kind'][] = ['leave', 'businessTrip', 'outing'];
+function coveredHours(userId: string, date: string, shift: HrShift): number {
+  let total = 0;
+  hdb.attRequests.forEach(r => {
+    if (r.userId !== userId || r.status !== 'effected' || !COVER_KINDS.includes(r.kind)) return;
+    if (!normalizeDatetime(r.startTime) || !normalizeDatetime(r.endTime)) return;
+    const start = r.startTime > `${date} 00:00:00` ? r.startTime : `${date} 00:00:00`;
+    const end = r.endTime < `${date} 23:59:59` ? r.endTime : `${date} 23:59:59`;
+    if (end > start) total += leaveHours(start, end, shift, []);
+  });
+  return round2(total);
+}
+interface DailyJudge {
+  status: HrAttendanceDaily['status'];
+  workHours: number;
+  lateMinutes: number;
+  earlyMinutes: number;
+}
+// 工作日判定：首末卡 → 请假覆盖 → 缺卡/旷工。单状态 DTO 口径：覆盖优先取 leave，
+// 迟到早退并存取 late（分钟列两者都保留，供异常页展示）。
+function judgeDay(userId: string, date: string, shift: HrShift): DailyJudge {
+  const punches = hdb.punchRecords
+    .filter(p => p.userId === userId && p.time.slice(0, 10) === date)
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const start = minutesOf(shift.workStart);
+  const end = minutesOf(shift.workEnd);
+  const mid = (start + end) / 2;
+  const grace = Math.max(shift.flexMinutes, shift.lateThreshold);
+  // 工时取标准班次窗口小时（扣午休）：种子日汇总与 aggregateDaily 冻结口径——迟到/早退另计
+  // 分钟列与月报次数，不减工时；缺卡/旷工/休息 0，请假日减覆盖。跨天班次窗口恒 0（T4-Minor-5）。
+  const windowHours = leaveHours(`${date} ${shift.workStart}`, `${date} ${shift.workEnd}`, shift, []);
+  let late = 0;
+  let early = 0;
+  let workHours = 0;
+  if (punches.length >= 2) {
+    const first = punches[0];
+    const last = punches[punches.length - 1];
+    const firstMin = minutesOf(first.time.slice(11, 16));
+    const lastMin = minutesOf(last.time.slice(11, 16));
+    // T2 交接反例修正：首卡只取 late、末卡只取 early，不得沿用单卡中点启发式的另一侧分支。
+    if (firstMin <= mid) {
+      late = judgePunch(shift, first.time, date).late;
+    } else {
+      // 首卡晚于中点：judgePunch 落入早退分支产 late=0，按上班时刻+宽限直接算迟到（对称二次判断）。
+      const diff = firstMin - start;
+      late = diff > grace ? diff : 0;
+    }
+    if (lastMin <= mid) {
+      // 末卡早于中点（反例 09:00+13:00，中点 13:30）：judgePunch(13:00) 误判迟到 240，
+      // 此处不依赖其 late 分支，按 workEnd−earlyThreshold 口径直接算早退分钟（实为早退 300）。
+      const diff = end - lastMin;
+      early = diff > shift.earlyThreshold ? diff : 0;
+    } else {
+      early = judgePunch(shift, last.time, date).early;
+    }
+    workHours = windowHours;
+  } else if (punches.length === 1) {
+    // 单卡日按中点分上/下班（judgePunch 既有口径）。局限：无法区分「早退的单上班卡」与
+    // 「迟到的单下班卡」，中点附近单卡判定可能失真，须补卡后按首末卡口径重算消除（TC-ATT-08）。
+    const j = judgePunch(shift, punches[0].time, date);
+    late = j.late;
+    early = j.early;
+  }
+  const covered = coveredHours(userId, date, shift);
+  let status: HrAttendanceDaily['status'];
+  if (covered > 0) {
+    status = 'leave';
+    // 请假日工时=班次窗口−覆盖小时（半天假 4h 覆盖 → 工时 4，与 aggregateDaily 的 8−workHours 对账）。
+    workHours = round2(Math.max(0, windowHours - covered));
+  } else if (punches.length === 0) {
+    // 全旷工口径：无卡且无已生效请假/出差/外出覆盖。
+    status = 'absent';
+  } else if (punches.length === 1) {
+    // 缺卡不计旷工（补卡后可消除，TC-ATT-08）；工时 0 与种子口径一致，补卡重算后恢复。
+    status = 'missing';
+  } else if (late > 0) {
+    status = 'late';
+  } else if (early > 0) {
+    status = 'early';
+  } else {
+    status = 'normal';
+  }
+  return { status, workHours, lateMinutes: late, earlyMinutes: early };
+}
+// 日汇总重算：取排班/组班次（shiftOfUser 冻结口径）→当日打卡首末卡判定→请假覆盖→写 attendanceDaily
+// （替换该人该日，幂等保留既有行 id）。演示态内存同步重算；async 签名为后台演进预留——后台态日汇总
+// 由后端聚合服务产出（前端不写派生数据，避免与后端聚合双写冲突），本函数 no-op。
+// 月报锁定检查（TC-ATT-09）：该人该月月报 locked 即跳过——T10 月报聚合以日汇总为输入，锁定后
+// 日数据不得再变动，否则解锁重算会与已锁定月报口径漂移（锁定/解锁口径 T10 冻结，此处预留检查）。
+// 日汇总是派生投影：留痕在源头写入（打卡/单据/异常标记），重算本身不重复记台账。
+// 权限由触发页写入口复核（R31，punch/request 页先例），本函数只做数据规则。
+export async function recalcDaily(userId: string, date: string): Promise<HrAttendanceDaily | null> {
+  if (!demoMode.value) return null;
+  if (!hdb.employees.some(e => e.id === userId)) return null;
+  const month = date.slice(0, 7);
+  if (hdb.attendanceMonthly.some(m => m.userId === userId && m.month === month && m.locked)) return null;
+  const shift = shiftOfUser(userId, date);
+  if (!shift) return null;
+  // 周末=休息（演示态无法定节假日日历，dayKindOf holidays 缺省空，与种子 isRest 同口径）。
+  const fields: DailyJudge =
+    dayKindOf(date) === 'restday'
+      ? { status: 'rest', workHours: 0, lateMinutes: 0, earlyMinutes: 0 }
+      : judgeDay(userId, date, shift);
+  const existing = hdb.attendanceDaily.find(r => r.userId === userId && r.date === date);
+  if (existing) {
+    // 原位替换保留行 id（R39 真源口径）：重复重算不产生第二行，下游引用不漂移。
+    Object.assign(existing, fields, { shiftId: shift.id });
+    return existing;
+  }
+  const row: HrAttendanceDaily = { id: nextId('AD'), userId, date, shiftId: shift.id, ...fields };
+  hdb.attendanceDaily.push(row);
+  return row;
 }

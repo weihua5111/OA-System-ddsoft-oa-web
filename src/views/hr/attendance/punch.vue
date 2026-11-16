@@ -3,7 +3,8 @@
 // 列表（员工/时间/来源标签/备注）+日期范围筛选+关键字+分页（引擎）；
 // Excel 导入逐行校验（工号存在/时间格式）→NDialog pre-line 错误报告（R24）→有效行 source='import'；
 // 手工补录 source='manual' 留痕；删除 NPopconfirm 确认+toast 撤销（R42）。
-// 口径：日汇总重算由 T9 recalcDaily 统一接管，本页补录/导入后不触发重算（触发点 T9 回填）。
+// 口径：T9 触发点接管——补录/导入/删除/撤销后调 recalcDaily 重算涉及人×日（批量去重）；
+// 后台态重算 no-op（日汇总由后端聚合服务产出，前端不写派生数据）。
 // 依赖：demo/store、demo/source、demo/mode、demo/hr-io、core/perms、共享组件。被依赖：/hr/attendance/punch 路由。
 // 约束：R31 写入口独立复核 hrCan(ATT_EDIT)，不信任按钮可见性；R29 授权收回即关闭残留补录弹窗；
 // R44 写入口 in-flight 守卫（排班页先例）：后台态导入/补录/删除异步窗口内拒绝并发进入。
@@ -17,6 +18,7 @@ import HrForm from '../components/hr-form.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, localTimestamp, logChange, nextId, pushToast } from '../demo/store';
 import { backendWrite } from '../demo/source';
+import { recalcDaily } from '../demo/attendance-effects';
 import { demoMode } from '../demo/mode';
 import { parseWorkbook } from '../demo/hr-io';
 import { HR_PERMS, hrCan } from '../core/perms';
@@ -191,8 +193,16 @@ async function onImportFile(ev: Event) {
           before: '',
           after: punchSnapshot(rec)
         });
-        // 重算由 T9 recalcDaily 统一接管，此处不触发日汇总重算。
+        // 重算在导入落库后按人×日去重批量触发（下方），避免同人同日重复重算。
       }
+    }
+    // T9 触发点接管：导入涉及人×日去重批量重算；await 收敛在 writing 守卫窗口内（R44），
+    // 后台态 recalcDaily no-op（日汇总由后端聚合服务产出）。
+    const affected = new Set(valid.map(r => `${r.userId}|${r.time.slice(0, 10)}`));
+    for (const key of affected) {
+      const [uid, day] = key.split('|');
+      // eslint-disable-next-line no-await-in-loop -- 重算逐人×日串行，与导入逐条串行同口径
+      await recalcDaily(uid, day);
     }
     if (valid.length) {
       // 后台态逐条同步可能部分失败，措辞不得宣称全部成功（R25，roster 导入同口径）。
@@ -281,7 +291,8 @@ async function savePunch() {
       before: '',
       after: punchSnapshot(payload)
     });
-    // 重算由 T9 recalcDaily 统一接管，此处不触发日汇总重算。
+    // T9 触发点接管：补录落库即重算该人该日（writing 守卫窗口内 await，R44）。
+    await recalcDaily(emp.id, time.slice(0, 10));
     pushToast('success', '补录已保存');
     editing.value = null;
   } finally {
@@ -313,7 +324,8 @@ async function removePunch(row: HrPunchRecord) {
       before: snapshot,
       after: ''
     });
-    // 重算由 T9 recalcDaily 统一接管，此处不触发日汇总重算。
+    // T9 触发点接管：删除即重算该人该日（缺卡/旷工口径随删除回退，writing 守卫窗口内 await）。
+    await recalcDaily(removed.userId, removed.time.slice(0, 10));
     pushToast('success', `已删除打卡 ${snapshot}`, () => {
       // R42：撤销也是写入口——toast 存续期角色切换后点击须复核编辑权（R31 同口径）；
       // 插入点按当前列表状态定位（原 idx 越界则尾插），恢复补「撤销删除」留痕。
@@ -327,6 +339,8 @@ async function removePunch(row: HrPunchRecord) {
         before: '',
         after: snapshot
       });
+      // T9 触发点接管：撤销恢复也是写入口，恢复后重算该人该日（演示态函数体同步执行）。
+      recalcDaily(removed.userId, removed.time.slice(0, 10));
     });
   } finally {
     writing = false;
