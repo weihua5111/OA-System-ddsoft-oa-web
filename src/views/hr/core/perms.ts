@@ -22,10 +22,22 @@ export const HR_PERMS = {
   BLACKLIST_VIEW: 'hr:core:blacklist:view',
   CHANGELOG_VIEW: 'hr:core:changelog:view',
   SALARY_VIEW: 'hr:payroll:salary:view',
-  DOC_APPROVE: 'hr:core:approve'
+  DOC_APPROVE: 'hr:core:approve',
+  // 20261116-chenweihua：P1 考勤假期权限码（Task 3 追加，码值 hr:att:*）。
+  ATT_VIEW: 'hr:att:view',
+  ATT_EDIT: 'hr:att:edit',
+  ATT_REQUEST: 'hr:att:request',
+  ATT_APPROVE: 'hr:att:approve',
+  ATT_LOCK: 'hr:att:lock',
+  ATT_BALANCE: 'hr:att:balance'
 } as const;
 
-const EMPLOYEE_CODES = new Set<string>([HR_PERMS.ROSTER_LIST]);
+const EMPLOYEE_CODES = new Set<string>([
+  HR_PERMS.ROSTER_LIST,
+  // 20261116-chenweihua：员工自助——考勤查看 + 假勤申请。
+  HR_PERMS.ATT_VIEW,
+  HR_PERMS.ATT_REQUEST
+]);
 const MANAGER_CODES = new Set<string>([
   HR_PERMS.ROSTER_LIST,
   HR_PERMS.ROSTER_EXPORT,
@@ -36,7 +48,11 @@ const MANAGER_CODES = new Set<string>([
   HR_PERMS.RP_EDIT,
   HR_PERMS.CERT_EDIT,
   HR_PERMS.TALENT_VIEW,
-  HR_PERMS.CHANGELOG_VIEW
+  HR_PERMS.CHANGELOG_VIEW,
+  // 20261116-chenweihua：部门主管——考勤查看/自助申请/审批；不含编辑/锁定/余额账本。
+  HR_PERMS.ATT_VIEW,
+  HR_PERMS.ATT_REQUEST,
+  HR_PERMS.ATT_APPROVE
 ]);
 
 export function hrCan(code: string): boolean {

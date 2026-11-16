@@ -795,5 +795,17 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   hr_core_talent: () => import('@/views/hr/core/talent.vue'),
   hr_core_blacklist: () => import('@/views/hr/core/blacklist.vue'),
   hr_core_change_log: () => import('@/views/hr/core/change-log.vue'),
-  hr_core_reminder: () => import('@/views/hr/core/reminder.vue')
+  hr_core_reminder: () => import('@/views/hr/core/reminder.vue'),
+
+  // 20261116-chenweihua：人事 P1 考勤假期视图登记（Task 3，与 routes/index.ts 的 hr_att_* 对应）
+  hr_att_shift: () => import('@/views/hr/attendance/shift.vue'),
+  hr_att_group: () => import('@/views/hr/attendance/group.vue'),
+  hr_att_schedule: () => import('@/views/hr/attendance/schedule.vue'),
+  hr_att_punch: () => import('@/views/hr/attendance/punch.vue'),
+  hr_att_leave_type: () => import('@/views/hr/attendance/leave-type.vue'),
+  hr_att_leave_balance: () => import('@/views/hr/attendance/leave-balance.vue'),
+  hr_att_request: () => import('@/views/hr/attendance/request.vue'),
+  hr_att_daily: () => import('@/views/hr/attendance/daily.vue'),
+  hr_att_monthly: () => import('@/views/hr/attendance/monthly.vue'),
+  hr_att_exception: () => import('@/views/hr/attendance/exception.vue')
 };

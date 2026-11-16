@@ -29,3 +29,37 @@ describe('hrCan', () => {
     expect(hrCan(HR_PERMS.SALARY_VIEW)).toBe(false);
   });
 });
+
+// 20261116-chenweihua：P1 考勤权限码负向用例（Task 3）。
+describe('hrCan ATT 权限码', () => {
+  it('演示态 hrAdmin 拥有全部 ATT 权限', () => {
+    setDemoMode(true);
+    setDemoRole('hrAdmin');
+    expect(hrCan(HR_PERMS.ATT_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_EDIT)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_REQUEST)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_APPROVE)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_LOCK)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_BALANCE)).toBe(true);
+  });
+  it('演示态 employee 仅可查看与自助申请，无编辑/锁定/审批/余额权限', () => {
+    setDemoMode(true);
+    setDemoRole('employee');
+    expect(hrCan(HR_PERMS.ATT_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_REQUEST)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_EDIT)).toBe(false);
+    expect(hrCan(HR_PERMS.ATT_LOCK)).toBe(false);
+    expect(hrCan(HR_PERMS.ATT_APPROVE)).toBe(false);
+    expect(hrCan(HR_PERMS.ATT_BALANCE)).toBe(false);
+  });
+  it('演示态 deptManager 可查看/申请/审批，无编辑/锁定/余额权限', () => {
+    setDemoMode(true);
+    setDemoRole('deptManager');
+    expect(hrCan(HR_PERMS.ATT_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_REQUEST)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_APPROVE)).toBe(true);
+    expect(hrCan(HR_PERMS.ATT_EDIT)).toBe(false);
+    expect(hrCan(HR_PERMS.ATT_LOCK)).toBe(false);
+    expect(hrCan(HR_PERMS.ATT_BALANCE)).toBe(false);
+  });
+});

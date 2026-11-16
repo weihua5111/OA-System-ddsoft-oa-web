@@ -1946,24 +1946,114 @@ const customRoutes: ManualRoute[] = [
     redirect: '/exam/dashboard',
     meta: { title: '考试管理', icon: 'mdi:school-outline', constant: true, hideInMenu: true, keepAlive: false },
     children: [
-      { name: 'exam_dashboard', path: 'dashboard', component: 'view.exam_dashboard', meta: { title: '工作台', constant: true, hideInMenu: true } },
-      { name: 'exam_questions', path: 'questions', component: 'view.exam_questions', meta: { title: '题库管理', constant: true, hideInMenu: true } },
-      { name: 'exam_papers', path: 'papers', component: 'view.exam_papers', meta: { title: '试卷管理', constant: true, hideInMenu: true } },
-      { name: 'exam_exams', path: 'exams', component: 'view.exam_exams', meta: { title: '考试管理', constant: true, hideInMenu: true } },
-      { name: 'exam_exam_detail', path: 'exams/:id', component: 'view.exam_exam_detail', meta: { title: '考试详情', constant: true, hideInMenu: true } },
-      { name: 'exam_candidates', path: 'candidates', component: 'view.exam_candidates', meta: { title: '考生管理', constant: true, hideInMenu: true } },
-      { name: 'exam_monitor', path: 'monitor', component: 'view.exam_monitor', meta: { title: '监考中心', constant: true, hideInMenu: true } },
-      { name: 'exam_grading', path: 'grading', component: 'view.exam_grading', meta: { title: '阅卷中心', constant: true, hideInMenu: true } },
-      { name: 'exam_scores', path: 'scores', component: 'view.exam_scores', meta: { title: '成绩管理', constant: true, hideInMenu: true } },
-      { name: 'exam_analytics', path: 'analytics', component: 'view.exam_analytics', meta: { title: '统计分析', constant: true, hideInMenu: true } },
-      { name: 'exam_certificates', path: 'certificates', component: 'view.exam_certificates', meta: { title: '证书管理', constant: true, hideInMenu: true } },
-      { name: 'exam_settings', path: 'settings', component: 'view.exam_settings', meta: { title: '考试设置', constant: true, hideInMenu: true } },
-      { name: 'exam_logs', path: 'logs', component: 'view.exam_logs', meta: { title: '操作日志', constant: true, hideInMenu: true } },
-      { name: 'exam_my_exams', path: 'my-exams', component: 'view.exam_my_exams', meta: { title: '我的考试', constant: true, hideInMenu: true } },
-      { name: 'exam_take_exam', path: 'take/:examId', component: 'view.exam_take_exam', meta: { title: '在线考试', constant: true, hideInMenu: true } },
-      { name: 'exam_exam_result', path: 'result/:examId', component: 'view.exam_exam_result', meta: { title: '考试结果', constant: true, hideInMenu: true } },
-      { name: 'exam_my_scores', path: 'my-scores', component: 'view.exam_my_scores', meta: { title: '我的成绩', constant: true, hideInMenu: true } },
-      { name: 'exam_my_certs', path: 'my-certs', component: 'view.exam_my_certs', meta: { title: '我的证书', constant: true, hideInMenu: true } }
+      {
+        name: 'exam_dashboard',
+        path: 'dashboard',
+        component: 'view.exam_dashboard',
+        meta: { title: '工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_questions',
+        path: 'questions',
+        component: 'view.exam_questions',
+        meta: { title: '题库管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_papers',
+        path: 'papers',
+        component: 'view.exam_papers',
+        meta: { title: '试卷管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_exams',
+        path: 'exams',
+        component: 'view.exam_exams',
+        meta: { title: '考试管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_exam_detail',
+        path: 'exams/:id',
+        component: 'view.exam_exam_detail',
+        meta: { title: '考试详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_candidates',
+        path: 'candidates',
+        component: 'view.exam_candidates',
+        meta: { title: '考生管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_monitor',
+        path: 'monitor',
+        component: 'view.exam_monitor',
+        meta: { title: '监考中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_grading',
+        path: 'grading',
+        component: 'view.exam_grading',
+        meta: { title: '阅卷中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_scores',
+        path: 'scores',
+        component: 'view.exam_scores',
+        meta: { title: '成绩管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_analytics',
+        path: 'analytics',
+        component: 'view.exam_analytics',
+        meta: { title: '统计分析', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_certificates',
+        path: 'certificates',
+        component: 'view.exam_certificates',
+        meta: { title: '证书管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_settings',
+        path: 'settings',
+        component: 'view.exam_settings',
+        meta: { title: '考试设置', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_logs',
+        path: 'logs',
+        component: 'view.exam_logs',
+        meta: { title: '操作日志', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_my_exams',
+        path: 'my-exams',
+        component: 'view.exam_my_exams',
+        meta: { title: '我的考试', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_take_exam',
+        path: 'take/:examId',
+        component: 'view.exam_take_exam',
+        meta: { title: '在线考试', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_exam_result',
+        path: 'result/:examId',
+        component: 'view.exam_exam_result',
+        meta: { title: '考试结果', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_my_scores',
+        path: 'my-scores',
+        component: 'view.exam_my_scores',
+        meta: { title: '我的成绩', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'exam_my_certs',
+        path: 'my-certs',
+        component: 'view.exam_my_certs',
+        meta: { title: '我的证书', constant: true, hideInMenu: true }
+      }
     ]
   },
   // ============================================================
@@ -3161,6 +3251,67 @@ const customRoutes: ManualRoute[] = [
         path: 'core/reminder',
         component: 'view.hr_core_reminder',
         meta: { title: '提醒中心', constant: true }
+      },
+      // 20261116-chenweihua：P1 考勤假期 10 页（Task 3 占位接入，layout.base 继承父路由）。
+      {
+        name: 'hr_att_shift',
+        path: 'attendance/shift',
+        component: 'view.hr_att_shift',
+        meta: { title: '班次管理', constant: true }
+      },
+      {
+        name: 'hr_att_group',
+        path: 'attendance/group',
+        component: 'view.hr_att_group',
+        meta: { title: '考勤组', constant: true }
+      },
+      {
+        name: 'hr_att_schedule',
+        path: 'attendance/schedule',
+        component: 'view.hr_att_schedule',
+        meta: { title: '排班管理', constant: true }
+      },
+      {
+        name: 'hr_att_punch',
+        path: 'attendance/punch',
+        component: 'view.hr_att_punch',
+        meta: { title: '打卡记录', constant: true }
+      },
+      {
+        name: 'hr_att_leave_type',
+        path: 'attendance/leave-type',
+        component: 'view.hr_att_leave_type',
+        meta: { title: '假期类型', constant: true }
+      },
+      {
+        name: 'hr_att_leave_balance',
+        path: 'attendance/leave-balance',
+        component: 'view.hr_att_leave_balance',
+        meta: { title: '假期余额', constant: true }
+      },
+      {
+        name: 'hr_att_request',
+        path: 'attendance/request',
+        component: 'view.hr_att_request',
+        meta: { title: '假勤单据', constant: true }
+      },
+      {
+        name: 'hr_att_daily',
+        path: 'attendance/daily',
+        component: 'view.hr_att_daily',
+        meta: { title: '考勤日汇总', constant: true }
+      },
+      {
+        name: 'hr_att_monthly',
+        path: 'attendance/monthly',
+        component: 'view.hr_att_monthly',
+        meta: { title: '考勤月报', constant: true }
+      },
+      {
+        name: 'hr_att_exception',
+        path: 'attendance/exception',
+        component: 'view.hr_att_exception',
+        meta: { title: '考勤异常', constant: true }
       }
     ]
   }
