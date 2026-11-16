@@ -357,7 +357,9 @@ export function effectAttRequest(doc: HrAttRequest, holidays: string[] = []): { 
   // 本调用栈内即完成日汇总替换；后台态 no-op（后端聚合服务接管），无未决异步窗口。
   if (doc.kind !== 'overtime') {
     effectedDates(doc).forEach(d => {
-      recalcDaily(doc.userId, d);
+      // T9 审查 Minor-4：浮空 Promise 显式收口（no-void 禁 void 运算符，contract/offboarding 先例
+      // .catch 兜底）；演示态函数体同步完成、后台态 no-op，实际无拒绝路径。
+      recalcDaily(doc.userId, d).catch(() => {});
     });
   }
   return { ok: true, msg };
@@ -384,15 +386,33 @@ function effectedDates(doc: HrAttRequest): string[] {
 }
 // 已生效请假/出差/外出对当日工作窗口的覆盖小时：按单据区间∩当日逐日交集（leaveHours 扣午休/周末）。
 // 最小单位取整是余额扣减口径（T8），日汇总反映实际覆盖，故此处取原始交集不取整。
+// T9 审查 I1：同人同日重叠单据须先合并区间取并集再计小时（半天假 09-13+外出 09-12 覆盖 3h 非 5h），
+// 逐单累加会重复累计重叠时段致工时被多扣。合并后逐段走 leaveHours，扣午休/周末口径与单据时长一致。
 const COVER_KINDS: HrAttRequest['kind'][] = ['leave', 'businessTrip', 'outing'];
+// UTC 毫秒 → 'YYYY-MM-DD HH:mm:ss'（tsOf 逆运算，喂回 leaveHours 保持同根因 UTC 口径）。
+function datetimeOf(ts: number): string {
+  return new Date(ts).toISOString().slice(0, 19).replace('T', ' ');
+}
 function coveredHours(userId: string, date: string, shift: HrShift): number {
-  let total = 0;
+  const spans: { start: number; end: number }[] = [];
   hdb.attRequests.forEach(r => {
     if (r.userId !== userId || r.status !== 'effected' || !COVER_KINDS.includes(r.kind)) return;
     if (!normalizeDatetime(r.startTime) || !normalizeDatetime(r.endTime)) return;
     const start = r.startTime > `${date} 00:00:00` ? r.startTime : `${date} 00:00:00`;
     const end = r.endTime < `${date} 23:59:59` ? r.endTime : `${date} 23:59:59`;
-    if (end > start) total += leaveHours(start, end, shift, []);
+    if (end > start) spans.push({ start: tsOf(start), end: tsOf(end) });
+  });
+  // 按起点排序后线性合并重叠/相接区间（s.start<=last.end），并集逐段计小时。
+  spans.sort((a, b) => a.start - b.start);
+  const merged: { start: number; end: number }[] = [];
+  spans.forEach(s => {
+    const last = merged[merged.length - 1];
+    if (last && s.start <= last.end) last.end = Math.max(last.end, s.end);
+    else merged.push({ ...s });
+  });
+  let total = 0;
+  merged.forEach(s => {
+    total += leaveHours(datetimeOf(s.start), datetimeOf(s.end), shift, []);
   });
   return round2(total);
 }
@@ -405,9 +425,12 @@ interface DailyJudge {
 // 工作日判定：首末卡 → 请假覆盖 → 缺卡/旷工。单状态 DTO 口径：覆盖优先取 leave，
 // 迟到早退并存取 late（分钟列两者都保留，供异常页展示）。
 function judgeDay(userId: string, date: string, shift: HrShift): DailyJudge {
-  const punches = hdb.punchRecords
+  const sorted = hdb.punchRecords
     .filter(p => p.userId === userId && p.time.slice(0, 10) === date)
     .sort((a, b) => a.time.localeCompare(b.time));
+  // T9 审查 Minor-3：重复导入可能产生同时刻两条记录，配对前按 time 去重——
+  // 否则同一时刻被当作首末卡配对（两条 09:00 误判早退），实为单卡缺卡。
+  const punches = sorted.filter((p, i) => i === 0 || p.time !== sorted[i - 1].time);
   const start = minutesOf(shift.workStart);
   const end = minutesOf(shift.workEnd);
   const mid = (start + end) / 2;

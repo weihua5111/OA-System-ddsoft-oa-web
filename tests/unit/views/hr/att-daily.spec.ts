@@ -263,7 +263,7 @@ describe('考勤异常页（P1 Task 9）', () => {
     const logs = hdb.changeLogs.length;
     vm.markHandled(row);
     await nextTick();
-    expect(vm.handled.has(row.id)).toBe(true);
+    expect(vm.handled.has(`${row.id}|${row.status}`)).toBe(true);
     const mine = hdb.changeLogs.slice(logs);
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ entity: 'attendanceDaily', entityId: row.id, field: '异常处理' });
@@ -271,6 +271,34 @@ describe('考勤异常页（P1 Task 9）', () => {
     // 幂等：重复标记不叠加留痕
     vm.markHandled(row);
     expect(hdb.changeLogs.slice(logs)).toHaveLength(1);
+  });
+  it('标记后重算变状态须可重新标记（T9 审查 I2）：absent 标记 → 补卡变 missing → 未处理可再标记', async () => {
+    const wrapper = await mountLoaded(Exception);
+    const vm = wrapper.vm as any;
+    const emp = fixedMember(2);
+    // 建立 absent 异常行（MON 无卡无请假），页面响应式可见
+    await recalcDaily(emp.id, MON);
+    await nextTick();
+    const absentRow = vm.exceptionRows.find((r: any) => r.userId === emp.id && r.date === MON);
+    expect(absentRow.status).toBe('absent');
+    const logs = hdb.changeLogs.length;
+    vm.markHandled(absentRow);
+    await nextTick();
+    expect(vm.exceptionRows.find((r: any) => r.id === absentRow.id).isHandled).toBe(true);
+    // 补一张上班卡重算：保留行 id，状态 absent→missing——新异常事实不得被旧标记吞掉
+    hdb.punchRecords.push({ id: 'PR-T9-RE', userId: emp.id, time: `${MON} 09:00:00`, source: 'device', remark: '' });
+    await recalcDaily(emp.id, MON);
+    await nextTick();
+    const missingRow = vm.exceptionRows.find((r: any) => r.id === absentRow.id);
+    expect(missingRow.status).toBe('missing');
+    expect(missingRow.isHandled).toBe(false);
+    // 可重新标记且产生新留痕
+    vm.markHandled(missingRow);
+    await nextTick();
+    expect(vm.exceptionRows.find((r: any) => r.id === absentRow.id).isHandled).toBe(true);
+    const mine = hdb.changeLogs.slice(logs);
+    expect(mine).toHaveLength(2);
+    expect(mine[1]).toMatchObject({ entity: 'attendanceDaily', entityId: absentRow.id, before: '缺卡' });
   });
   it('employee 无标记入口，直调被拒零留痕；去补卡（导航）仍可用（R31）', async () => {
     await reloadHrData();

@@ -114,6 +114,20 @@ describe('recalcDaily 首末卡判定（T2 交接反例修正）', () => {
     expect(row!.earlyMinutes).toBe(60);
     expect(row!.status).toBe('late');
   });
+  it('同时刻重复卡去重（T9 审查 Minor-3）：两条 09:00 不得配成首末卡误判早退，仍单卡 missing', async () => {
+    punch('U3', `${MON} 09:00:00`);
+    punch('U3', `${MON} 09:00:00`);
+    const row = await recalcDaily('U3', MON);
+    expect(row!.status).toBe('missing');
+    expect(row!.earlyMinutes).toBe(0);
+    expect(row!.workHours).toBe(0);
+    // 首末时刻各重复一条 → 去重后正常配对 normal
+    punch('U3', `${MON} 18:00:00`);
+    punch('U3', `${MON} 18:00:00`);
+    const paired = await recalcDaily('U3', MON);
+    expect(paired!.status).toBe('normal');
+    expect(paired!.workHours).toBe(8);
+  });
   it('单卡日按中点分上/下班：09:31 单卡缺卡迟到 31；15:00 单卡缺卡早退 180', async () => {
     punch('U3', `${MON} 09:31:00`);
     const morning = await recalcDaily('U3', MON);
@@ -176,6 +190,21 @@ describe('recalcDaily 请假/出差覆盖与生效触发（TC-ATT-01/08）', () 
     const row = await recalcDaily('U3', MON);
     expect(row!.status).toBe('leave');
     expect(row!.workHours).toBe(5);
+  });
+  it('重叠单据覆盖合并区间（T9 审查 I1）：半天假 09-13 + 外出 09-12 → 覆盖 3h 工时 5，不重复累计', async () => {
+    mkDoc({ endTime: `${MON} 13:00:00`, hours: 4 });
+    mkDoc({ kind: 'outing', leaveTypeId: '', endTime: `${MON} 12:00:00`, hours: 3 });
+    const row = await recalcDaily('U3', MON);
+    expect(row!.status).toBe('leave');
+    // 逐单累加会得 3+3=6h（工时 2）；并集 09:00~13:00 扣午休 = 3h → 工时 5
+    expect(row!.workHours).toBe(5);
+  });
+  it('相邻不重叠单据不得过度合并：假 09-12 + 外出 14-18 → 覆盖 7h 工时 1', async () => {
+    mkDoc({ endTime: `${MON} 12:00:00`, hours: 3 });
+    mkDoc({ kind: 'outing', leaveTypeId: '', startTime: `${MON} 14:00:00`, hours: 4 });
+    const row = await recalcDaily('U3', MON);
+    expect(row!.status).toBe('leave');
+    expect(row!.workHours).toBe(1);
   });
   it('出差/外出生效同样覆盖；未生效（approved）单据不覆盖', async () => {
     mkDoc({ kind: 'businessTrip', leaveTypeId: '' });

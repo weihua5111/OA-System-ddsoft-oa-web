@@ -340,7 +340,8 @@ async function removePunch(row: HrPunchRecord) {
         after: snapshot
       });
       // T9 触发点接管：撤销恢复也是写入口，恢复后重算该人该日（演示态函数体同步执行）。
-      recalcDaily(removed.userId, removed.time.slice(0, 10));
+      // T9 审查 Minor-4：回调内不 await，浮空 Promise 显式 .catch 收口（no-void 禁 void，仓内先例）。
+      recalcDaily(removed.userId, removed.time.slice(0, 10)).catch(() => {});
     });
   } finally {
     writing = false;

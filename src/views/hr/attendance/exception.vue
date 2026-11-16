@@ -35,7 +35,12 @@ const STATUS_OPTIONS = EXCEPTION_STATUSES.map(s => ({ label: STATUS_META[s].labe
 const router = useRouter();
 const canEdit = computed(() => hrCan(HR_PERMS.ATT_EDIT));
 // 页面级已处理集合（会话态）：ref 包 Set，Vue3 集合响应式保证 has/add 追踪触发。
+// T9 审查 I2：键取 `id|status`——重算保留行 id，标记后状态变化（missing→normal→absent）是
+// 新异常事实，按裸 id 键控会被旧标记吞掉；状态变化即视为未处理，须可重新标记。
 const handled = ref<Set<string>>(new Set());
+function handledKey(row: HrAttendanceDaily): string {
+  return `${row.id}|${row.status}`;
+}
 
 const empMap = computed(() => new Map(hdb.employees.map(e => [e.id, e])));
 const shiftMap = computed(() => new Map(hdb.shifts.map(s => [s.id, s.name])));
@@ -51,7 +56,7 @@ const exceptionRows = computed(() =>
       userName: nameOf(r.userId),
       employeeNo: empMap.value.get(r.userId)?.employeeNo ?? '',
       shiftName: shiftMap.value.get(r.shiftId) ?? r.shiftId,
-      isHandled: handled.value.has(r.id)
+      isHandled: handled.value.has(handledKey(r))
     }))
     .sort((a, b) => b.date.localeCompare(a.date) || a.userId.localeCompare(b.userId))
 );
@@ -81,8 +86,9 @@ function markHandled(row: HrAttendanceDaily) {
     pushToast('error', '无考勤编辑权限');
     return;
   }
-  if (handled.value.has(row.id)) return;
-  handled.value.add(row.id);
+  const key = handledKey(row);
+  if (handled.value.has(key)) return;
+  handled.value.add(key);
   logChange({
     entity: 'attendanceDaily',
     entityId: row.id,
