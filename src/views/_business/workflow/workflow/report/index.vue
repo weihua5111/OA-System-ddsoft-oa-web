@@ -220,15 +220,20 @@ async function loadCategoryTree() {
   treeLoading.value = true;
   try {
     const res = await fetchCategoryMonitorTree();
+    if (res.error) {
+      message.error('分类加载失败');
+      return;
+    }
     categoryTree.value = res.data || [];
-  } catch {
-    message.error('分类加载失败');
   } finally {
     treeLoading.value = false;
   }
 }
 
-/** 并行加载 5 组聚合；任一组失败只降级该卡片，不整页报错 */
+/**
+ * 并行加载 5 组聚合；任一组失败只降级该卡片，不整页报错。
+ * 注意：request 是 flatRequest，HTTP/业务错误不会 reject，而是放在 res.error 上。
+ */
 async function loadAggregates() {
   loading.value = true;
   const params = filter.value;
@@ -246,7 +251,8 @@ async function loadAggregates() {
   if (results[3].status === 'fulfilled' && results[3].value.data) deptData.value = results[3].value.data;
   if (results[4].status === 'fulfilled' && results[4].value.data) durationData.value = results[4].value.data;
 
-  if (results.some(result => result.status === 'rejected')) {
+  const failed = results.some(result => result.status === 'rejected' || result.value.error !== null);
+  if (failed) {
     message.warning('部分报表数据加载失败，其余指标不受影响');
   }
 
@@ -264,12 +270,14 @@ async function loadTable() {
       page: pagination.page,
       size: pagination.pageSize
     });
-    tableRows.value = res.data?.rows || [];
-    total.value = Number(res.data?.total || 0);
-  } catch {
-    tableRows.value = [];
-    total.value = 0;
-    message.error('明细加载失败');
+    if (res.error) {
+      tableRows.value = [];
+      total.value = 0;
+      message.error('明细加载失败');
+      return;
+    }
+    tableRows.value = res.data.rows || [];
+    total.value = Number(res.data.total || 0);
   } finally {
     tableLoading.value = false;
   }
@@ -300,9 +308,12 @@ async function handleExport() {
   exporting.value = true;
   try {
     const res = await exportWorkflowReport(filter.value);
+    if (res.error || !res.data) {
+      message.error('导出失败，请缩小筛选范围后重试');
+      return;
+    }
     // flatRequest 的二进制响应放在 data 上（transform 对 blob 直接返回 response.data）
-    const blob = res.data as unknown as Blob;
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(res.data);
     const link = document.createElement('a');
     link.href = url;
     link.download = `审批业务报表_${formatDay(Date.now())}.csv`;
