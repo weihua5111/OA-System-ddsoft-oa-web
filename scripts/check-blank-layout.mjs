@@ -66,11 +66,7 @@ export const KEEP_BLANK_PATHS = new Set([
   '/avue-config/editor',
   '/avue-config/preview',
   '/design/editor',
-  '/design/preview',
-  // 20261116-chenweihua：OKR 总览看板独立访问别名（/okr/dashboards）。
-  // hideInMenu 且仅按地址直达，永远不会被菜单/标签栏打开；页面自带左侧 OKR 模块菜单
-  // （views/okr/okr-dashboards.vue，与 /exam/dashboard 的 exam-shell 同款），故用 blank 全屏。
-  '/okr/dashboards'
+  '/design/preview'
 ]);
 
 /** 允许以 layout.blank 作为父级聚合路由（带 children）的前缀：整模块都是全屏编辑器 */

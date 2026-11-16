@@ -2681,28 +2681,99 @@ const customRoutes: ManualRoute[] = [
   },
   // ============================================================
   // OKR 总览看板独立访问路由（20261116-chenweihua）
-  // 与 /okr/dashboard 渲染同一张看板，区别是自带左侧 OKR 模块菜单：
-  //   /okr/dashboard 属于 layout.base，地址栏直接打开/新窗口访问时框架整体隐藏，
-  //   页面左侧没有任何导航（看板成孤立页）；本路由挂 layout.blank 并由
-  //   views/okr/okr-dashboards.vue 自绘侧栏（与 /exam/dashboard 的 exam-shell 同款效果）。
+  // 与 /okr/dashboard 渲染同一张看板，区别是自带左侧 OKR 模块菜单，且菜单切换的页面
+  // 直接在右侧内容区渲染（不跳出到带系统框架的 /okr/*）。
+  // 做法与 /exam 的 exam-shell 完全同款：父路由 component 直接是自带侧栏的外壳
+  // （view.okr-dashboards），子路由复用既有 OKR 视图 key，由外壳内的 RouterView 承载。
   // 约束：
-  // 1) 顶层单级路由（name 不含下划线）的 component 必须写成 `layout.xxx$view.yyy`，
-  //    否则 transform 会把整串当 layout 名找不到而静默丢弃 → 404；
-  // 2) 视图 key 已在 extended-views.ts 登记（'okr-dashboards'）；
+  // 1) 父路由 name 不含下划线（顶层），子路由 name 必须含下划线 —— transform 的
+  //    isFirstLevelRoute 判据是 `!name.includes('_')`，漏下划线会被当成顶层单级路由；
+  // 2) 带 children 的顶层路由 component 只能写 'view.xxx'（不能写 layout.xxx$view.xxx，
+  //    那条只适用于无子路由的单级路由，否则整串被当 layout 名找不到 → 静默 404）；
   // 3) constant + hideInMenu：仅按地址直达，不进菜单、不参与菜单权限过滤，
-  //    页面内接口仍按登录态与后端权限鉴权。
+  //    页面内接口仍按登录态与后端权限鉴权；
+  // 4) 子路由视图 key 沿用 extended-views.ts 里已登记的 okr-*，无需新增登记。
   // ============================================================
   {
     name: 'okr-dashboards',
     path: '/okr/dashboards',
-    component: 'layout.blank$view.okr-dashboards',
-    meta: {
-      title: 'OKR 总览看板',
-      i18nKey: 'route.okr-dashboard',
-      constant: true,
-      hideInMenu: true,
-      keepAlive: false
-    }
+    component: 'view.okr-dashboards',
+    redirect: '/okr/dashboards/dashboard',
+    meta: { title: 'OKR 总览看板', i18nKey: 'route.okr-dashboard', constant: true, hideInMenu: true, keepAlive: false },
+    children: [
+      {
+        name: 'okr-dashboards_dashboard',
+        path: 'dashboard',
+        component: 'view.okr-dashboard',
+        meta: { title: 'OKR 总览看板', i18nKey: 'route.okr-dashboard', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_cycle',
+        path: 'cycle',
+        component: 'view.okr-cycle',
+        meta: { title: '周期管理', i18nKey: 'route.okr-cycle', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_objective',
+        path: 'objective',
+        component: 'view.okr-objective',
+        meta: { title: '目标管理', i18nKey: 'route.okr-objective', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_key-result',
+        path: 'key-result',
+        component: 'view.okr-key-result',
+        meta: { title: '关键结果', i18nKey: 'route.okr-key-result', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_gantt',
+        path: 'gantt',
+        component: 'view.okr-gantt',
+        meta: { title: 'OKR 甘特图', i18nKey: 'route.okr-gantt', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_checkin',
+        path: 'checkin',
+        component: 'view.okr-checkin',
+        meta: { title: '进度跟踪', i18nKey: 'route.okr-checkin', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_checkin-calendar',
+        path: 'checkin/calendar',
+        component: 'view.okr-checkin-calendar',
+        meta: { title: '打卡日历', i18nKey: 'route.okr-checkin-calendar', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_risk',
+        path: 'risk',
+        component: 'view.okr-risk',
+        meta: { title: '风险看板', i18nKey: 'route.okr-risk', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_review',
+        path: 'review',
+        component: 'view.okr-review',
+        meta: { title: '复盘沉淀', i18nKey: 'route.okr-review', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_score',
+        path: 'score',
+        component: 'view.okr-score',
+        meta: { title: '评分结算', i18nKey: 'route.okr-score', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_stat',
+        path: 'stat',
+        component: 'view.okr-stat',
+        meta: { title: '统计可视化', i18nKey: 'route.okr-stat', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'okr-dashboards_change',
+        path: 'change',
+        component: 'view.okr-change',
+        meta: { title: '变更记录', i18nKey: 'route.okr-change', constant: true, hideInMenu: true }
+      }
+    ]
   },
   // ============================================================
   // 数据库管理工作台（20261015-chenweihua：由 elegant 自动生成改为 customRoutes 手工注册）

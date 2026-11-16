@@ -1,21 +1,19 @@
 <script setup lang="ts">
 /**
- * 20261116-chenweihua：OKR 总览看板独立访问壳（/okr/dashboards）。
+ * 20261116-chenweihua：OKR 独立访问外壳（/okr/dashboards）。
  *
  * 背景：/okr/dashboard 挂在 layout.base 下，地址栏直接访问/新窗口打开时框架整体隐藏，
  * 页面左侧没有任何导航，看板成了一张「没有出口」的孤立页。
- * 本文件与 /exam/dashboard 的 exam-shell 同款思路：自带左侧模块菜单 + 右侧看板内容，
- * 直接访问 /okr/dashboards 也能在左侧看到 OKR 全部模块入口。
+ * 本文件与 /exam 的 exam-shell 同款思路：自带左侧模块菜单 + 右侧子路由内容区，
+ * 菜单切换的 OKR 页面直接用外壳内的 RouterView 渲染（不跳出到带系统框架的 /okr/*）。
  *
- * 依赖：dashboard/index.vue、vue-router。
- * 被依赖：routes/index.ts 的 okr-dashboards 路由（layout.blank）。
- * 约束：菜单只做跳转，不改动各业务页自身逻辑；点击后进入系统框架内的正式页面。
+ * 依赖：vue-router。被依赖：routes/index.ts 的 okr-dashboards 父路由（12 个子路由）。
+ * 约束：菜单路径必须与路由表里的 /okr/dashboards/* 一一对应；只做跳转，不改业务页逻辑。
  */
 import { useRoute, useRouter } from 'vue-router';
-import Dashboard from './dashboard/index.vue';
 
 interface NavItem {
-  /** 目标路由（正式模块页） */
+  /** 外壳内的子路由路径（/okr/dashboards/*） */
   path: string;
   /** 菜单文案 */
   label: string;
@@ -31,47 +29,47 @@ interface NavGroup {
 const route = useRoute();
 const router = useRouter();
 
-/** 菜单分组与 /okr 路由表一一对应（关系图谱等详情页属于二级入口，不放入菜单） */
+/** 菜单分组与 okr-dashboards 的子路由一一对应（详情/图谱属于二级入口，不放入菜单） */
 const groups: NavGroup[] = [
   {
     title: '概览',
-    items: [{ path: '/okr/dashboard', label: 'OKR 总览看板', icon: 'target' }]
+    items: [{ path: '/okr/dashboards/dashboard', label: 'OKR 总览看板', icon: 'target' }]
   },
   {
     title: '目标与计划',
     items: [
-      { path: '/okr/cycle', label: '周期管理', icon: 'calendar' },
-      { path: '/okr/objective', label: '目标管理', icon: 'goal' },
-      { path: '/okr/key-result', label: '关键结果', icon: 'list' },
-      { path: '/okr/gantt', label: '甘特图', icon: 'chart' }
+      { path: '/okr/dashboards/cycle', label: '周期管理', icon: 'calendar' },
+      { path: '/okr/dashboards/objective', label: '目标管理', icon: 'goal' },
+      { path: '/okr/dashboards/key-result', label: '关键结果', icon: 'list' },
+      { path: '/okr/dashboards/gantt', label: '甘特图', icon: 'chart' }
     ]
   },
   {
     title: '执行与跟踪',
     items: [
-      { path: '/okr/checkin', label: '进度跟踪', icon: 'pen' },
-      { path: '/okr/checkin/calendar', label: '打卡日历', icon: 'calendar' },
-      { path: '/okr/risk', label: '风险看板', icon: 'alert' }
+      { path: '/okr/dashboards/checkin', label: '进度跟踪', icon: 'pen' },
+      { path: '/okr/dashboards/checkin/calendar', label: '打卡日历', icon: 'calendar' },
+      { path: '/okr/dashboards/risk', label: '风险看板', icon: 'alert' }
     ]
   },
   {
     title: '复盘与评估',
     items: [
-      { path: '/okr/review', label: '复盘沉淀', icon: 'book' },
-      { path: '/okr/score', label: '评分结算', icon: 'scale' },
-      { path: '/okr/stat', label: '统计可视化', icon: 'chart' },
-      { path: '/okr/change', label: '变更记录', icon: 'history' }
+      { path: '/okr/dashboards/review', label: '复盘沉淀', icon: 'book' },
+      { path: '/okr/dashboards/score', label: '评分结算', icon: 'scale' },
+      { path: '/okr/dashboards/stat', label: '统计可视化', icon: 'chart' },
+      { path: '/okr/dashboards/change', label: '变更记录', icon: 'history' }
     ]
   }
 ];
 
 /**
- * 当前页高亮：本壳地址是 /okr/dashboards，但它渲染的就是看板，
- * 因此「OKR 总览看板」这一项在 /okr/dashboards 与 /okr/dashboard 下都算激活。
+ * 当前子路由高亮：按路径精确匹配；
+ * 访问外壳根地址 /okr/dashboards 时视为「OKR 总览看板」激活（路由表会重定向到子路由）。
  */
 function isActive(path: string): boolean {
-  if (path === '/okr/dashboard') {
-    return route.path === '/okr/dashboards' || route.path === '/okr/dashboard';
+  if (path === '/okr/dashboards/dashboard') {
+    return route.path === '/okr/dashboards' || route.path === '/okr/dashboards/dashboard';
   }
   return route.path === path;
 }
@@ -139,11 +137,12 @@ const icons: Record<string, string> = {
         </div>
       </nav>
 
-      <div class="side-foot">独立访问模式 · 点击菜单进入完整模块</div>
+      <div class="side-foot">独立访问模式 · 菜单内容在右侧切换</div>
     </aside>
 
     <main class="okr-main">
-      <Dashboard />
+      <!-- 子路由内容区：菜单切换的 OKR 页面都在这里渲染，不跳出外壳 -->
+      <RouterView />
     </main>
   </div>
 </template>
@@ -165,7 +164,11 @@ const icons: Record<string, string> = {
   height: 100%;
   min-height: 0;
   overflow: hidden;
+  box-sizing: border-box;
+  padding: 12px;
   color: var(--okr-shell-text);
+  /* 外壳挂在顶层路由（不经 layout.base / blank），页面底色与系统布局保持一致 */
+  background: rgb(var(--layout-bg-color));
 }
 .okr-side {
   width: 216px;
@@ -276,5 +279,7 @@ const icons: Record<string, string> = {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  /* 与系统内容区一致的四周留白（外壳已不在 page-host 里，需自行补上） */
+  padding: 12px;
 }
 </style>
