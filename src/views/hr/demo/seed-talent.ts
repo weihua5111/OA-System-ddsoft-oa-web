@@ -288,7 +288,9 @@ export const seedPerfPlans: HrPerfPlan[] = [
   }
 ];
 
-// 分数→等级演示口径（Task 2 gradeOf 冻结前的种子侧约定）：S≥90/A≥80/B≥70/C≥60/D<60。
+// 分数→等级口径（Task 2 logic-talent.gradeOf 已冻结，阈值完全一致）：S≥90/A≥80/B≥70/C≥60/D<60。
+// gradeOf 以阈值 90/80/70/60 按序配对 gradeRatios 等级序列（S/A/B/C/D），末档兜底；
+// 种子保留本地实现不 import 规则层（保持种子零逻辑依赖），对齐由 logic-talent.spec 交叉验证。
 function gradeOfScore(score: number): string {
   if (score >= 90) return 'S';
   if (score >= 80) return 'A';
