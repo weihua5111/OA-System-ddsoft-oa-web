@@ -943,7 +943,8 @@ function removeAriaHiddenFocusGuard() {
 
     <!-- 右侧主内容 -->
     <template #default>
-      <NCard :bordered="false" class="h-full">
+      <!-- 20261116-chenweihua：内容区左右内边距 16px→12px；用 content-style 只覆盖本卡片，避免 :deep 规则波及左侧分类卡片等其他实例 -->
+      <NCard :bordered="false" class="h-full" content-style="padding-left: 12px; padding-right: 12px;">
         <!-- 统计卡片区域 -->
         <!-- 20260728-临时隐藏顶部统计卡片（最近使用 / 全部业务 / 我的收藏 / 订阅动态 四张卡片） -->
         <NGrid v-if="false" :cols="4" :x-gap="16" :y-gap="16" class="mb-4">
