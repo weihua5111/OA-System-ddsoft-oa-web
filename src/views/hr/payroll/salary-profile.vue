@@ -4,10 +4,12 @@
 // （PAY_EDIT，新版本 effectDate+sourceDoc 留痕）。双投影口径：salaryProfileVersions 与 P0 salaryHistory
 // 演示期双投影（P0 effectTransfer 只写 salaryHistory，本页只写 salaryProfileVersions），版本链以本集合
 // 为准，后端统一后单一真源，不跨写 P0 集合。薪资金额展示侧按 SALARY_VIEW 掩码「授权可见」（P0 R49），
-// 写入侧留痕一律 maskSalary（台账对 deptManager 可见，明文不得入留痕）。
+// 编辑态同法（transfer.vue 先例）：无 SALARY_VIEW 时弹窗金额行只读占位、草稿不灌明文，保存金额键不入草稿
+// 沿用原版本值（定薪无原版本取结构默认值）；写入侧留痕一律 maskSalary（台账对 deptManager 可见，明文不得入留痕）。
 // 依赖：demo/store、demo/source、demo/logic、demo/logic-payroll、core/perms、共享组件。被依赖：/hr/payroll/salary-profile 路由。
 // 约束：页面级 PAY_VIEW 守卫；R31 写入口独立复核 hrCan(PAY_EDIT)；R29 授权收回即关闭残留定薪/调薪弹窗
-// （版本链查看属 PAY_VIEW，不收）；R44 in-flight 守卫；版本+档案成对写入逐笔 syncFailed（leave-balance 先例）。
+// （版本链查看属 PAY_VIEW，不收）；R44 in-flight 守卫；版本+档案成对写入逐笔 syncFailed（leave-balance 先例）；
+// 草稿 id 打开弹窗时一次生成挂 editing 模型，失败重试复用（防版本成功后档案失败换 id 重发产幻影版本）。
 import { computed, ref, watch } from 'vue';
 import type { HrEmployee } from '@/types/api/hr/core';
 import type { HrSalaryProfile, HrSalaryProfileVersion, HrSalaryStructure } from '@/types/api/hr/payroll';
@@ -97,6 +99,7 @@ const sections = computed<HrSection[]>(() => [
   }
 ]);
 // 金额行按结构薪资项预填（项名权威来自结构，只填金额）；定薪取结构默认值，调薪取当前版本金额。
+// R49 编辑态掩码：无 SALARY_VIEW 时不灌明文（null 占位，模板渲「授权可见」只读占位），保存时金额键不入草稿。
 function prefillItems(structureId: string, versionId?: string) {
   const st = structureMap.value.get(structureId);
   if (!st || !editing.value) return;
@@ -106,7 +109,7 @@ function prefillItems(structureId: string, versionId?: string) {
     return {
       itemId: id,
       name: it?.name ?? id,
-      amount: version?.items.find(x => x.itemId === id)?.amount ?? it?.amount ?? 0
+      amount: canSalary.value ? (version?.items.find(x => x.itemId === id)?.amount ?? it?.amount ?? 0) : null
     };
   });
 }
@@ -122,13 +125,30 @@ watch(
 watch(canEdit, v => {
   if (!v) editing.value = null;
 });
+// R49 编辑态掩码：授权变化即重建金额行——收回 SALARY_VIEW 时已灌入草稿的明文即清（防残留模型泄露），
+// 补授权时按原值重填（未保存修改让位于掩码闭合，transfer.vue 编辑态隐藏薪资同口径）。
+watch(canSalary, () => {
+  if (!editing.value) return;
+  const p = editingId.value ? hdb.salaryProfiles.find(x => x.id === editingId.value) : undefined;
+  const sid = p?.structureId ?? editing.value.structureId;
+  if (sid) prefillItems(sid, p?.currentVersionId);
+});
 function openSetting() {
   if (!canEdit.value) {
     pushToast('error', '无薪酬编辑权限');
     return;
   }
   editingId.value = null;
-  editing.value = { userId: null, structureId: null, effectDate: null, sourceDoc: '', items: [] };
+  // 草稿 id 打开弹窗时一次生成挂模型（HrForm 全量 emit 浅合并保键），失败重试复用防幻影版本/孤儿档案。
+  editing.value = {
+    draftId: nextId('SP'),
+    versionId: nextId('SPV'),
+    userId: null,
+    structureId: null,
+    effectDate: null,
+    sourceDoc: '',
+    items: []
+  };
 }
 function openAdjust(row: { id: string }) {
   if (!canEdit.value) {
@@ -139,11 +159,20 @@ function openAdjust(row: { id: string }) {
   const p = hdb.salaryProfiles.find(x => x.id === row.id);
   if (!p) return;
   editingId.value = p.id;
-  editing.value = { userId: p.userId, structureId: p.structureId, effectDate: null, sourceDoc: '', items: [] };
+  // 版本 id 一次生成挂模型：版本成功后档案失败重试复用，不另起新 id 产幻影版本。
+  editing.value = {
+    versionId: nextId('SPV'),
+    userId: p.userId,
+    structureId: p.structureId,
+    effectDate: null,
+    sourceDoc: '',
+    items: []
+  };
   prefillItems(p.structureId, p.currentVersionId);
 }
 function setItemAmount(idx: number, v: number | null) {
-  if (!editing.value) return;
+  // R49：掩码态金额写入口闭合，残留直调也不得把金额灌入草稿。
+  if (!editing.value || !canSalary.value) return;
   editing.value.items = editing.value.items.map((r: any, i: number) => (i === idx ? { ...r, amount: v } : r));
 }
 // 成对写入逐笔成功判定（leave-balance 先例）：以回填数组身份判定，未变即失败，中止保留弹窗可重试。
@@ -159,6 +188,21 @@ interface ProfileDraft {
   sourceDoc: string;
   items: { itemId: string; amount: number }[];
 }
+// R49 编辑态掩码的保存侧闭合：无 SALARY_VIEW 时金额键不入草稿——调薪沿用当前版本金额、定薪取结构默认值
+// （模型金额是 null 占位或 HrForm 全量 emit 回流残值，一律不信任），防持 PAY_EDIT 者借保存覆写/窥探金额。
+function trustedItems(model: Record<string, any>, structure: HrSalaryStructure): any[] {
+  if (canSalary.value) return model.items as any[];
+  const profile = editingId.value ? hdb.salaryProfiles.find(p => p.id === editingId.value) : undefined;
+  const version = hdb.salaryProfileVersions.find(v => v.id === profile?.currentVersionId);
+  return structure.itemIds.map(id => {
+    const it = hdb.salaryItems.find(x => x.id === id);
+    return {
+      itemId: id,
+      name: it?.name ?? id,
+      amount: version?.items.find(x => x.itemId === id)?.amount ?? it?.amount ?? 0
+    };
+  });
+}
 // 写前数据门：在职/结构存在/一人一档/生效日格式/金额非负有效数字（NaN/null 先拦，NaN<0 恒 false 会绕过区间门）。
 // 通过返回草稿，拒绝返回提示文案（调用方弹错中止）。
 function resolveDraft(model: Record<string, any>): ProfileDraft | string {
@@ -170,7 +214,7 @@ function resolveDraft(model: Record<string, any>): ProfileDraft | string {
   if (!editingId.value && hdb.salaryProfiles.some(p => p.userId === emp.id)) return '该员工已有定薪档案，请走调薪';
   const effectDate = String(model.effectDate ?? '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(effectDate)) return '生效日期须为有效日期';
-  const rows = model.items as any[];
+  const rows = trustedItems(model, structure);
   for (const r of rows) {
     const amount = r.amount === null || r.amount === undefined ? Number.NaN : Number(r.amount);
     if (!Number.isFinite(amount) || amount < 0) return `薪资项「${r.name}」金额须为非负有效数字`;
@@ -236,6 +280,12 @@ function applyLocalProfile(args: {
   pushToast('success', isEdit ? '调薪已保存' : '定薪已保存');
   return true;
 }
+// 草稿 id 一次生成挂 editing 模型（openSetting/openAdjust 已挂；残留无 id 模型在此补一次），
+// 失败重试复用：版本成功后档案失败若换新 id 重发，首笔版本即成幻影。
+function ensureDraftIds(model: Record<string, any>) {
+  if (!model.versionId) model.versionId = nextId('SPV');
+  if (!editingId.value && !model.draftId) model.draftId = nextId('SP');
+}
 // R44：后台态写是异步的，in-flight 期间写入口不得并发进入，finally 复位。
 let writing = false;
 async function saveProfile() {
@@ -255,11 +305,12 @@ async function saveProfile() {
     pushToast('error', draft);
     return;
   }
-  const profileId = editingId.value ?? nextId('SP');
+  ensureDraftIds(model);
+  const profileId = editingId.value ?? model.draftId;
   const old = editingId.value ? hdb.salaryProfiles.find(p => p.id === editingId.value) : undefined;
   if (editingId.value && !old) return;
   const version: HrSalaryProfileVersion = {
-    id: nextId('SPV'),
+    id: model.versionId,
     profileId,
     effectDate: draft.effectDate,
     items: draft.items,
@@ -352,7 +403,10 @@ defineExpose({
           <div class="hr-profile__items">
             <div v-for="(it, idx) in editing.items as any[]" :key="it.itemId" class="hr-profile__item">
               <span class="hr-profile__item-name">{{ it.name }}</span>
+              <!-- R49 编辑态掩码：无 SALARY_VIEW 时金额行只读占位，不渲可编辑输入（transfer.vue 先例同法） -->
+              <span v-if="!canSalary" class="hr-profile__item-masked">授权可见</span>
               <NInputNumber
+                v-else
                 :value="it.amount"
                 size="small"
                 class="hr-profile__item-amount"
@@ -397,6 +451,12 @@ defineExpose({
 }
 .hr-profile__item-amount {
   width: 200px;
+}
+.hr-profile__item-masked {
+  width: 200px;
+  font-size: 13px;
+  text-align: right;
+  opacity: 0.6;
 }
 .hr-profile__save {
   margin-top: 12px;

@@ -6,7 +6,9 @@
 // 手动定薪+调薪（新版本 effectDate+sourceDoc 留痕，写入侧 maskSalary）/重复定薪拒绝/金额日期门/
 // 双投影口径（调薪只写 salaryProfileVersions，不跨写 P0 salaryHistory）；
 // SALARY_VIEW 展示侧掩码「授权可见」（P0 R49，后台态细粒度 hasAuth 隔离 PAY_VIEW 与 SALARY_VIEW）；
-// R31 写入口越权零写入、R29 授权收回关弹窗、R44 in-flight 并发守卫、后台态 syncFailed 失败链可重试。
+// R31 写入口越权零写入、R29 授权收回关弹窗、R44 in-flight 并发守卫、后台态 syncFailed 失败链可重试；
+// 审查修复轮：R49 编辑态掩码（持 PAY_EDIT 不持 SALARY_VIEW 弹窗无明文+保存沿用原版本金额）、
+// I1 草稿 id 一次生成（结构成功后项失败/版本成功后档案失败，重试复用 id 无孤儿/重复/幻影）。
 // 测试侧兜底（组件本体不背，同 att-shift.spec.ts / att-balance.spec.ts 先例）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6 只禁组件本体手动 import）；
 // 2) jsdom 无 ResizeObserver，NDataTable/NModal/NDrawer 测量依赖会抛错，本文件补 stub；
@@ -411,6 +413,53 @@ describe('薪资结构（P2 Task 4，FR-PAY-01）', () => {
     expect(vm.editing).toBeNull();
     expect(hdb.changeLogs.some(l => l.entity === 'salaryStructure' && l.entityName === '测试薪资结构')).toBe(false);
   });
+  it('后台态结构成功后项失败：重试复用草稿 id，无孤儿结构/重复薪资项（I1）', async () => {
+    const wrapper = await mountLoaded(SalaryStructure);
+    setDemoMode(false);
+    setAuth(true, null);
+    const backendRows: Record<string, any[]> = { salaryStructure: [], salaryItem: [] };
+    let failItemOnce = true;
+    // 幂等 create 替身：按 id 去重（真实后端按主键冲突拒绝/去重）——id 稳定是重试幂等的前提，
+    // 若页面重试换新 id，此替身下会落重复行，正是审查指出的孤儿结构/重复项根因。
+    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
+      if (res === 'salaryItem' && failItemOnce) {
+        failItemOnce = false;
+        throw new Error('backend down');
+      }
+      const rows = backendRows[res] ?? [];
+      const idx = rows.findIndex(r => r.id === payload.id);
+      if (idx >= 0) rows[idx] = { ...payload };
+      else rows.push({ ...payload });
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      (backendRows[resource] ?? []).map(r => ({ ...r }))
+    );
+    const vm = wrapper.vm as any;
+    vm.openCreate();
+    await nextTick();
+    emitForm(wrapper, NEW_STRUCTURE);
+    await nextTick();
+    await clickBodyButton('保存');
+    // 结构 create 成功、首笔薪资项失败 → 中止弹窗保留；草稿 id 一次生成已挂模型/行对象
+    expect(hrCreate).toHaveBeenCalledTimes(2);
+    expect(vm.editing).toBeTruthy();
+    const structureId = vm.editing.id;
+    const itemIds = (vm.editing.items as any[]).map(r => r.id);
+    expect(structureId).toBeTruthy();
+    expect(itemIds.every(Boolean)).toBe(true);
+    await clickBodyButton('保存');
+    // 重试复用同一批 id：结构不另起新 id（首笔成功的结构不成孤儿），薪资项不重复落库
+    const structureCalls = vi.mocked(hrCreate).mock.calls.filter(c => c[0] === 'salaryStructure');
+    expect(structureCalls.map(c => (c[1] as any).id)).toEqual([structureId, structureId]);
+    const itemCalls = vi.mocked(hrCreate).mock.calls.filter(c => c[0] === 'salaryItem');
+    expect(itemCalls.map(c => (c[1] as any).id)).toEqual([itemIds[0], itemIds[0], itemIds[1]]);
+    expect(backendRows.salaryStructure).toHaveLength(1);
+    expect(backendRows.salaryItem).toHaveLength(2);
+    expect(hdb.salaryStructures.filter(s => s.name === '测试薪资结构')).toHaveLength(1);
+    expect(hdb.salaryItems.filter(x => x.structureId === structureId)).toHaveLength(2);
+    expect(vm.editing).toBeNull();
+  });
 });
 
 describe('定薪档案（P2 Task 4，FR-PAY-02）', () => {
@@ -694,6 +743,122 @@ describe('定薪档案（P2 Task 4，FR-PAY-02）', () => {
     expect(hdb.salaryProfileVersions.some(v => v.sourceDoc === '失败重试调薪')).toBe(true);
     const current = hdb.salaryProfileVersions.find(v => v.id === hdb.salaryProfiles[0].currentVersionId)!;
     expect(current.sourceDoc).toBe('失败重试调薪');
+    expect(vm.editing).toBeNull();
+  });
+  it('持 PAY_EDIT 不持 SALARY_VIEW：调薪/定薪弹窗无明文，保存沿用原版本金额（R49 编辑态掩码）', async () => {
+    const wrapper = await mountLoaded(SalaryProfile);
+    setDemoMode(false);
+    setAuth(false, new Set([HR_PERMS.PAY_VIEW, HR_PERMS.PAY_EDIT, HR_PERMS.SALARY_VIEW]));
+    await nextTick();
+    const vm = wrapper.vm as any;
+    const profile = hdb.salaryProfiles[0];
+    const oldItems = hdb.salaryProfileVersions.find(v => v.id === profile.currentVersionId)!.items.map(x => ({ ...x }));
+    // 先持授权打开弹窗再收回 SALARY_VIEW：已灌入草稿的明文须即清，不得残留模型
+    vm.openAdjust(profile);
+    await nextTick();
+    expect(vm.editing.items.find((r: any) => r.name === '基本工资').amount).toBe(9000);
+    setAuth(false, new Set([HR_PERMS.PAY_VIEW, HR_PERMS.PAY_EDIT]));
+    await nextTick();
+    expect(vm.editing.items.every((r: any) => r.amount === null)).toBe(true);
+    const modal = document.querySelector('.hr-profile__modal')!;
+    expect(modal.textContent).toContain('授权可见');
+    expect(modal.textContent).not.toContain('9000');
+    expect(modal.querySelectorAll('.hr-profile__item-amount')).toHaveLength(0); // 无可编辑金额输入
+    // 残留直调写金额也被拦：掩码态金额键不入草稿
+    vm.setItemAmount(0, 12345);
+    expect(vm.editing.items[0].amount).toBeNull();
+    const backendRows: Record<string, any[]> = {
+      salaryProfileVersion: hdb.salaryProfileVersions.map(v => ({ ...v })),
+      salaryProfile: hdb.salaryProfiles.map(p => ({ ...p }))
+    };
+    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
+      backendRows[res]?.push({ ...payload });
+      return {};
+    });
+    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+      const rows = backendRows[res] ?? [];
+      const idx = rows.findIndex(r => r.id === payload.id);
+      if (idx >= 0) rows[idx] = { ...payload };
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      (backendRows[resource] ?? []).map(r => ({ ...r }))
+    );
+    emitForm(wrapper, { effectDate: TODAY, sourceDoc: '掩码调薪' });
+    await nextTick();
+    await clickBodyButton('保存');
+    // 保存不改金额：新版本逐项沿用原当前版本金额（null 占位/回流残值均不入草稿）
+    const versions = hdb.salaryProfileVersions.filter(v => v.profileId === profile.id);
+    const added = versions[versions.length - 1];
+    expect(added.sourceDoc).toBe('掩码调薪');
+    expect(added.items).toHaveLength(oldItems.length);
+    for (const old of oldItems) {
+      expect(added.items.find(x => x.itemId === old.itemId)!.amount).toBe(old.amount);
+    }
+    expect(added.items.find(x => x.itemId === 'SI1')!.amount).toBe(9000);
+    expect(vm.editing).toBeNull();
+    // 手动定薪弹窗同口径：选结构后金额行 null 占位 + 「授权可见」，无明文输入
+    vm.openSetting();
+    await nextTick();
+    emitForm(wrapper, { structureId: 'ST1' });
+    await flushPromises();
+    await nextTick();
+    expect(vm.editing.items).toHaveLength(7);
+    expect(vm.editing.items.every((r: any) => r.amount === null)).toBe(true);
+    expect(document.querySelector('.hr-profile__modal')!.textContent).toContain('授权可见');
+    expect(document.querySelectorAll('.hr-profile__item-amount')).toHaveLength(0);
+  });
+  it('后台态版本成功后档案失败：重试复用版本 id，无幻影版本（I1）', async () => {
+    const wrapper = await mountLoaded(SalaryProfile);
+    setDemoMode(false);
+    setAuth(true, null);
+    const backendRows: Record<string, any[]> = {
+      salaryProfileVersion: hdb.salaryProfileVersions.map(v => ({ ...v })),
+      salaryProfile: hdb.salaryProfiles.map(p => ({ ...p }))
+    };
+    let failProfileOnce = true;
+    // 幂等 create 替身：按 id 去重（真实后端按主键冲突拒绝/去重），id 稳定重试才不产幻影版本。
+    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
+      const rows = backendRows[res] ?? [];
+      const idx = rows.findIndex(r => r.id === payload.id);
+      if (idx >= 0) rows[idx] = { ...payload };
+      else rows.push({ ...payload });
+      return {};
+    });
+    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+      if (res === 'salaryProfile' && failProfileOnce) {
+        failProfileOnce = false;
+        throw new Error('backend down');
+      }
+      const rows = backendRows[res] ?? [];
+      const idx = rows.findIndex(r => r.id === payload.id);
+      if (idx >= 0) rows[idx] = { ...payload };
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      (backendRows[resource] ?? []).map(r => ({ ...r }))
+    );
+    const vm = wrapper.vm as any;
+    vm.openAdjust(hdb.salaryProfiles[0]);
+    await nextTick();
+    const versionId = vm.editing.versionId;
+    expect(versionId).toBeTruthy(); // 版本 id 打开弹窗时一次生成挂模型
+    vm.editing.items.find((r: any) => r.name === '基本工资').amount = 15000;
+    emitForm(wrapper, { effectDate: TODAY, sourceDoc: '幻影重试调薪' });
+    await nextTick();
+    await clickBodyButton('保存');
+    // 版本 create 成功、档案 update 失败 → 中止弹窗保留，currentVersion 不变
+    expect(vm.editing).toBeTruthy();
+    expect(hdb.salaryProfiles[0].currentVersionId).toBe('SPV2');
+    expect(toasts.value.some(t => t.type === 'error' && t.text === '同步失败，请重试')).toBe(true);
+    await clickBodyButton('保存');
+    // 重试复用版本 id：两次 create 同 id，链上仅一新版本，首笔不成幻影
+    const versionCalls = vi.mocked(hrCreate).mock.calls.filter(c => c[0] === 'salaryProfileVersion');
+    expect(versionCalls.map(c => (c[1] as any).id)).toEqual([versionId, versionId]);
+    const versions = hdb.salaryProfileVersions.filter(v => v.profileId === hdb.salaryProfiles[0].id);
+    expect(versions).toHaveLength(3);
+    expect(versions.filter(v => v.sourceDoc === '幻影重试调薪')).toHaveLength(1);
+    expect(hdb.salaryProfiles[0].currentVersionId).toBe(versionId);
     expect(vm.editing).toBeNull();
   });
 });

@@ -6,7 +6,8 @@
 // 依赖：demo/store、demo/source、demo/logic-payroll、core/perms、共享组件。被依赖：/hr/payroll/salary-structure 路由。
 // 约束：页面级 PAY_VIEW 守卫；R31 写入口独立复核 hrCan(PAY_EDIT)；R29 授权收回即关闭残留编辑弹窗；
 // R44 写入口 in-flight 守卫；结构+薪资项成对写入逐笔 syncFailed 判定（leave-balance 先例），
-// 跨记录非事务，整体原子性待后端批量端点，前端不承诺。
+// 跨记录非事务，整体原子性待后端批量端点，前端不承诺；草稿 id 打开弹窗/首次保存时一次生成挂 editing
+// 模型与行对象，失败重试复用（防结构成功后项失败换 id 重发产孤儿结构/重复薪资项）。
 import { computed, ref, watch } from 'vue';
 import type { HrSalaryItem, HrSalaryStructure } from '@/types/api/hr/payroll';
 import HrPage from '../components/hr-page.vue';
@@ -81,7 +82,8 @@ function openCreate() {
     return;
   }
   editingId.value = null;
-  editing.value = { name: '', scope: '', items: [] };
+  // 草稿 id 打开弹窗时一次生成挂模型（HrForm 全量 emit 浅合并保键），失败重试复用防孤儿结构。
+  editing.value = { id: nextId('ST'), name: '', scope: '', items: [] };
 }
 function itemsOf(structureId: string): HrSalaryItem[] {
   const st = hdb.salaryStructures.find(s => s.id === structureId);
@@ -192,6 +194,14 @@ function applyLocalStructure(args: {
     pushToast('success', '薪资结构已新增');
   }
 }
+// 草稿 id 一次生成挂 editing 模型/行对象（HrForm 全量 emit 与单元格更新均浅合并保 id），失败重试复用：
+// 结构成功后项失败若换新 id 重发，首笔结构即成孤儿、薪资项重复落库（残留无 id 模型在此补一次）。
+function ensureDraftIds(model: Record<string, any>, rows: any[]) {
+  if (!editingId.value && !model.id) model.id = nextId('ST');
+  for (const r of rows) {
+    if (!r.id) r.id = nextId('SI');
+  }
+}
 // R44：后台态写是异步的，in-flight 期间写入口不得并发进入，finally 复位。
 let writing = false;
 async function saveStructure() {
@@ -212,7 +222,8 @@ async function saveStructure() {
     pushToast('error', rowErr);
     return;
   }
-  const structureId = editingId.value ?? nextId('ST');
+  ensureDraftIds(model, rows);
+  const structureId = editingId.value ?? model.id;
   const oldItems = editingId.value ? itemsOf(editingId.value) : [];
   const newIds = new Set(rows.map(r => r.id).filter(Boolean));
   const removedIds = oldItems.filter(it => !newIds.has(it.id)).map(it => it.id);
@@ -221,7 +232,7 @@ async function saveStructure() {
     return;
   }
   const items: HrSalaryItem[] = rows.map(r => ({
-    id: r.id || nextId('SI'),
+    id: r.id,
     structureId,
     name: String(r.name).trim(),
     kind: r.kind,
