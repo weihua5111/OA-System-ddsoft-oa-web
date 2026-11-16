@@ -67,7 +67,20 @@ const memberOptions = computed(() =>
     .filter(e => e.empStatus === 'regular' || e.empStatus === 'probation')
     .map(e => ({ label: `${e.name}（${e.employeeNo}）`, value: e.id }))
 );
-const deptOptions = computed(() => hdb.depts.map(d => ({ label: d.name, value: d.id })));
+// 部门树形多选：按 parentId 组装 children（NSelect 原生支持树形 options，引擎不动，同 roster.vue 先例）。
+// 父 id 不在部门表内（种子根 parentId='0'）视为根，孤儿节点兜底为根不丢选项；叶子不带空 children。
+const deptOptions = computed(() => {
+  const ids = new Set(hdb.depts.map(d => d.id));
+  const build = (pid: string): any[] =>
+    hdb.depts
+      .filter(d => d.parentId === pid)
+      .map(d => {
+        const children = build(d.id);
+        return children.length ? { label: d.name, value: d.id, children } : { label: d.name, value: d.id };
+      });
+  const rootPids = new Set(hdb.depts.filter(d => !ids.has(d.parentId)).map(d => d.parentId));
+  return [...rootPids].flatMap(pid => build(pid));
+});
 const sections = computed<HrSection[]>(() => [
   {
     title: '基本信息',
@@ -142,7 +155,9 @@ async function saveGroup() {
   const payload = {
     ...model,
     name,
-    shiftId: model.shiftId ?? '',
+    // 非固定班组不落 shiftId：残留值会形成隐形引用（引用计数/禁删口径都按 shiftId 匹配）。
+    // 种子里排班/自由组的默认 shiftId 残留不改（DTO 种子契约冻结），保存路径自此收敛。
+    shiftId: model.kind === 'fixed' ? (model.shiftId ?? '') : '',
     memberIds: [...(model.memberIds ?? [])],
     deptIds: [...(model.deptIds ?? [])],
     overtimeEnabled: Boolean(model.overtimeEnabled),

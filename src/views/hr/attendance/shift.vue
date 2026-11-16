@@ -104,13 +104,23 @@ function shiftModelError(m: Record<string, any>): string {
     if ((key === 'workStart' || key === 'workEnd') && !v) return `${label}必填`;
     if (v && !HHMM.test(v)) return `${label}须为 HH:mm 格式（如 09:00）`;
   }
+  // 休息时段须成对或全空：半开区间在规则层 toMinutes('')=0，会把 00:00~另一端当休息整段扣除。
+  const hasBreakStart = Boolean(String(m.breakStart ?? '').trim());
+  const hasBreakEnd = Boolean(String(m.breakEnd ?? '').trim());
+  if (hasBreakStart !== hasBreakEnd) return '休息时段须成对填写或全空';
   const nums: [string, string][] = [
     ['flexMinutes', '弹性分钟'],
     ['lateThreshold', '迟到阈值'],
     ['earlyThreshold', '早退阈值']
   ];
   for (const [key, label] of nums) {
-    if (m[key] !== null && m[key] !== undefined && Number(m[key]) < 0) return `${label}不能为负`;
+    const v = m[key];
+    // null/undefined 保存层收敛 0；其余先过有限数门——NaN<0 恒 false，单靠负数门会被非数绕过。
+    if (v !== null && v !== undefined) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return `${label}须为有效数字`;
+      if (n < 0) return `${label}不能为负`;
+    }
   }
   return '';
 }
