@@ -5,9 +5,14 @@
 // 幂等按 candidateId（重复接受返回既有、真源变更更新预填、已生效不回改）；过期门（过期不可接受）；
 // 拒绝/过期→人才库沉淀（消费 candidate 沉淀口径：source=candidate 姓名/标签对齐，已沉淀者同步+跟进）。
 // vi.mock 置于 import 之后（vitest 自动提升，与 onboarding-effect.spec.ts 同口径）。
+// 20261116-chenweihua：P3 Task 9 追加——绩效结果确认联动（FR-PER-05）：calibrated→confirmed 幂等/
+// 状态门/等级门；绩效系数投影写员工（grade→系数映射口径）；连续优秀（多周期 S/A）→salaryHistory
+// 调薪建议投影（sourceDoc=绩效建议，不改定薪真源，留痕掩码 R49）；档案时间线沉淀（entity=employee）；
+// 处分记录提示（消费 rewardPunishments 生效处分）。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { acceptOffer, depositOfferTalent } from '../talent-effects';
-import { hdb } from '../store';
+import type { EmployeePerfProjection } from '../talent-effects';
+import { acceptOffer, confirmPerf, depositOfferTalent } from '../talent-effects';
+import { hdb, localTimestamp } from '../store';
 import { reloadHrData } from '../source';
 import { setDemoMode } from '../mode';
 
@@ -181,5 +186,176 @@ describe('Offer 拒绝/过期→人才库沉淀（消费 candidate 沉淀口径�
     expect(depositOfferTalent('OFR999', 'rejected').ok).toBe(false);
     expect(hdb.talents).toHaveLength(8);
     expect(hdb.changeLogs.some(l => l.entity === 'talent')).toBe(false);
+  });
+});
+
+// 种子周期口径与 seed-talent PERIOD 同公式（本地时钟当前季度）；员工投影扩展字段经交叉类型读取。
+function seedPeriod(): string {
+  const now = localTimestamp();
+  return `${now.slice(0, 4)}-Q${Math.floor((Number(now.slice(5, 7)) - 1) / 3) + 1}`;
+}
+function perfOf(userId: string): EmployeePerfProjection {
+  return hdb.employees.find(e => e.id === userId)! as EmployeePerfProjection;
+}
+function taskOf(id: string) {
+  return hdb.perfTasks.find(t => t.id === id)!;
+}
+// 上一确认周期靶：固定早于任何运行日的种子周期（连续优秀按同方案最近确认周期序，不校验日历相邻）。
+const PRIOR_PERIOD = '2000-Q1';
+function pushPrior(userId: string, grade: string) {
+  hdb.perfTasks.push({ ...taskOf('PT25'), id: 'PT901', userId, period: PRIOR_PERIOD, grade, status: 'confirmed' });
+}
+
+describe('绩效结果确认联动（P3 Task 9，FR-PER-05）', () => {
+  beforeEach(async () => {
+    setDemoMode(true);
+    await reloadHrData();
+  });
+  it('PT13 确认：calibrated→confirmed，系数投影写员工（S→1.2）+档案时间线沉淀+perfTask 留痕溯源', () => {
+    const pt13 = taskOf('PT13'); // i=12 calibrated，加权 93.5 → S，U13
+    expect(pt13.status).toBe('calibrated');
+    expect(pt13.grade).toBe('S');
+    const r = confirmPerf('PT13');
+    expect(r.ok).toBe(true);
+    expect(r.coefficient).toBe(1.2);
+    expect(pt13.status).toBe('confirmed');
+    // 员工绩效投影（P2 核算衔接点）：perfGrade/perfCoefficient/perfPeriod
+    const emp = perfOf('U13');
+    expect(emp.perfGrade).toBe('S');
+    expect(emp.perfCoefficient).toBe(1.2);
+    expect(emp.perfPeriod).toBe(seedPeriod());
+    // 档案时间线沉淀（entity=employee）+ perfTask 结果确认留痕，sourceDoc 溯源任务
+    const empLog = hdb.changeLogs.find(l => l.entity === 'employee' && l.entityId === 'U13' && l.field === '绩效确认')!;
+    expect(empLog.sourceDoc).toBe('PT13');
+    expect(empLog.after).toContain('S');
+    expect(empLog.after).toContain('1.2');
+    expect(empLog.after).toContain(seedPeriod());
+    const taskLog = hdb.changeLogs.find(
+      l => l.entity === 'perfTask' && l.entityId === 'PT13' && l.field === '结果确认'
+    )!;
+    expect(taskLog.sourceDoc).toBe('PT13');
+    expect(taskLog.before).toContain('待确认');
+    expect(taskLog.after).toContain('已确认');
+    // 单周期 S 无上一确认周期 → 不生成调薪建议
+    expect(r.suggestion).toBeUndefined();
+    expect(hdb.salaryHistory.some(s => s.sourceDoc === '绩效建议')).toBe(false);
+    // U13 无处分记录 → 无提示
+    expect(r.punishmentTip).toBeUndefined();
+  });
+  it('幂等：confirmed 重复确认复用返回零写入零留痕（含种子已确认 PT14）', () => {
+    const first = confirmPerf('PT13');
+    expect(first.ok).toBe(true);
+    const logs = hdb.changeLogs.length;
+    const second = confirmPerf('PT13');
+    expect(second.ok).toBe(true);
+    expect(second.msg).toContain('复用');
+    expect(hdb.changeLogs.length).toBe(logs);
+    expect(taskOf('PT13').status).toBe('confirmed');
+    // 种子 confirmed PT14 直调：复用返回，不产生任何联动写入
+    const r14 = confirmPerf('PT14');
+    expect(r14.ok).toBe(true);
+    expect(hdb.changeLogs.length).toBe(logs);
+    expect(hdb.changeLogs.some(l => l.entityId === 'PT14')).toBe(false);
+    expect(perfOf('U14').perfGrade).toBeUndefined();
+  });
+  it('状态门：pending/selfDone/managerDone 拒绝零写入；任务不存在拒绝', () => {
+    for (const id of ['PT11', 'PT12', 'PT1']) {
+      const r = confirmPerf(id);
+      expect(r.ok).toBe(false);
+      expect(r.msg).toContain('仅待确认任务可确认');
+    }
+    expect(taskOf('PT11').status).toBe('pending');
+    expect(taskOf('PT12').status).toBe('selfDone');
+    expect(taskOf('PT1').status).toBe('managerDone');
+    expect(confirmPerf('PT999').ok).toBe(false);
+    expect(hdb.changeLogs.some(l => l.entity === 'employee' && l.field === '绩效确认')).toBe(false);
+    expect(perfOf('U1').perfGrade).toBeUndefined();
+  });
+  it('等级门：grade 空/不在方案等级集拒绝零写入；方案缺失拒绝', () => {
+    const pt13 = taskOf('PT13');
+    pt13.grade = 'X';
+    expect(confirmPerf('PT13').ok).toBe(false);
+    pt13.grade = '';
+    expect(confirmPerf('PT13').ok).toBe(false);
+    pt13.grade = 'S';
+    pt13.planId = 'PP999';
+    expect(confirmPerf('PT13').ok).toBe(false);
+    pt13.planId = 'PP1';
+    expect(pt13.status).toBe('calibrated');
+    expect(perfOf('U13').perfGrade).toBeUndefined();
+    expect(hdb.changeLogs.some(l => l.field === '结果确认')).toBe(false);
+  });
+  it('员工缺失拒绝联动零写入（不产生半截数据）', () => {
+    const pt13 = taskOf('PT13');
+    pt13.userId = 'U999';
+    const r = confirmPerf('PT13');
+    expect(r.ok).toBe(false);
+    expect(pt13.status).toBe('calibrated');
+    expect(hdb.changeLogs.some(l => l.field === '结果确认')).toBe(false);
+  });
+  it('连续优秀→调薪建议：上一确认周期 S+本周期 A → salaryHistory 建议投影（上浮10%）留痕掩码，定薪真源不动', () => {
+    // PT25（i=24 calibrated，加权 87.5 → A，U25）；U25 最新定薪沿革=年度调薪 11000
+    expect(taskOf('PT25').grade).toBe('A');
+    pushPrior('U25', 'S');
+    const profilesBefore = JSON.stringify(hdb.salaryProfiles);
+    const historyCount = hdb.salaryHistory.length;
+    const r = confirmPerf('PT25');
+    expect(r.ok).toBe(true);
+    expect(r.suggestion).toBeTruthy();
+    expect(r.suggestion!.before).toBe(11000);
+    expect(r.suggestion!.after).toBe(12100); // Math.round(11000×1.1)
+    expect(hdb.salaryHistory.length).toBe(historyCount + 1);
+    const sh = hdb.salaryHistory.find(s => s.id === r.suggestion!.historyId)!;
+    expect(sh.userId).toBe('U25');
+    expect(sh.salary).toBe(12100);
+    expect(sh.sourceDoc).toBe('绩效建议');
+    expect(sh.effectDate).toBe(localTimestamp().slice(0, 10));
+    // 留痕掩码（R49 写入侧）：前后值固定 ****，不泄露量级
+    const log = hdb.changeLogs.find(l => l.entity === 'employee' && l.entityId === 'U25' && l.field === '调薪建议')!;
+    expect(log.sourceDoc).toBe('PT25');
+    expect(log.before).toBe('****');
+    expect(log.after).toContain('****');
+    expect(log.after).not.toContain('11000');
+    expect(log.after).not.toContain('12100');
+    // 建议投影不改定薪真源（salaryProfiles 原样）
+    expect(JSON.stringify(hdb.salaryProfiles)).toBe(profilesBefore);
+    // 建议幂等键：状态被外部重置后重复确认，不重复生成建议（留痕溯源任务 id 命中即跳过）
+    taskOf('PT25').status = 'calibrated';
+    const again = confirmPerf('PT25');
+    expect(again.ok).toBe(true);
+    expect(again.suggestion).toBeUndefined();
+    expect(hdb.salaryHistory.length).toBe(historyCount + 1);
+    expect(hdb.changeLogs.filter(l => l.field === '调薪建议')).toHaveLength(1);
+  });
+  it('非连续优秀不生成建议：上一确认周期 B 断档；无定薪沿革不生成建议', () => {
+    pushPrior('U25', 'B');
+    const r = confirmPerf('PT25');
+    expect(r.ok).toBe(true);
+    expect(r.suggestion).toBeUndefined();
+    expect(hdb.salaryHistory.some(s => s.sourceDoc === '绩效建议')).toBe(false);
+    // 无定薪沿革：清空 U25 沿革后连续优秀也不臆造基数
+    hdb.salaryHistory = hdb.salaryHistory.filter(s => s.userId !== 'U25');
+    taskOf('PT25').status = 'calibrated';
+    hdb.perfTasks.find(t => t.id === 'PT901')!.grade = 'S';
+    const r2 = confirmPerf('PT25');
+    expect(r2.ok).toBe(true);
+    expect(r2.suggestion).toBeUndefined();
+    expect(hdb.salaryHistory.some(s => s.sourceDoc === '绩效建议')).toBe(false);
+  });
+  it('处分提示：U8 有生效处分（警告）→ punishmentTip；非生效处分不计；无处分员工无提示', () => {
+    const pt8 = taskOf('PT8'); // U8 managerDone/A，校准后确认
+    pt8.status = 'calibrated';
+    const r = confirmPerf('PT8');
+    expect(r.ok).toBe(true);
+    expect(r.punishmentTip).toContain('处分');
+    expect(r.punishmentTip).toContain('警告');
+    // 非生效（draft）处分不计入口径：U36 处分转 draft 后确认无提示
+    hdb.rewardPunishments.find(rp => rp.userId === 'U36')!.status = 'draft';
+    const pt36 = taskOf('PT36'); // U36 selfDone（grade 空）→ 造 calibrated/B 靶
+    pt36.grade = 'B';
+    pt36.status = 'calibrated';
+    const r36 = confirmPerf('PT36');
+    expect(r36.ok).toBe(true);
+    expect(r36.punishmentTip).toBeUndefined();
   });
 });

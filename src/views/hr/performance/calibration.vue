@@ -2,8 +2,9 @@
 // 20261116-chenweihua：绩效校准（P3 Task 8，FR-PER-04）。部门校准视图：方案×周期×部门范围任务等级分布
 // 经 distributionCheck 对照方案强制比例（actual/expected 人数口径，未评级占基数，超限 NAlert 警示）；
 // 校准定级（managerDone→calibrated，等级限方案 gradeRatios 等级集）；结果确认（calibrated→confirmed，
-// 审批预留——PERF 域无 APPROVE 码 Task 3 冻结，Flowable 回调将来替换确认入口；结果联动绩效系数/调薪建议/
-// 档案时间线由 Task 9 talent-effects.confirmPerf 承担，本页只做状态门与留痕）；公示范围控制（不公示/仅本部门/
+// 审批预留——PERF 域无 APPROVE 码 Task 3 冻结，Flowable 回调将来替换确认入口；演示态确认消费
+// Task 9 talent-effects.confirmPerf：系数投影/调薪建议/档案时间线/处分提示，后台态联动属后台应用层事务）；
+// 公示范围控制（不公示/仅本部门/
 // 全员公示，按方案×周期×部门键控登记+留痕；HrPerfTask/HrPerfPlan DTO 无公示字段，不改数据层，演示态公示范围
 // 为页面态+留痕口径，后台阶段由公示服务承担、employee 侧可见性届时接通）。
 // 权限：页面级 PERF_VIEW 守卫；校准内容仅 PERF_CALIBRATE（仅 hrAdmin，employee/deptManager 持 PERF_EDIT
@@ -11,6 +12,7 @@
 // （leave-balance 先例）；校准/确认均 update 既有任务无草稿 id；状态门先于 backendWrite（R32）。
 // 依赖：demo/store、demo/source、demo/logic-talent、core/perms、共享组件。被依赖：/hr/performance/calibration 路由。
 import { computed, ref, watch } from 'vue';
+import type { HrEmployee } from '@/types/api/hr/core';
 import type { HrPerfTask } from '@/types/api/hr/talent';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
@@ -18,10 +20,15 @@ import { hdb, logChange, pushToast } from '../demo/store';
 import { backendWrite } from '../demo/source';
 import { demoMode } from '../demo/mode';
 import { distributionCheck } from '../demo/logic-talent';
+import { maskSalary } from '../demo/logic';
+import type { EmployeePerfProjection } from '../demo/talent-effects';
+import { confirmPerf } from '../demo/talent-effects';
 import { HR_PERMS, hrCan } from '../core/perms';
 
 const canView = computed(() => hrCan(HR_PERMS.PERF_VIEW));
 const canCalibrate = computed(() => hrCan(HR_PERMS.PERF_CALIBRATE));
+// R49 展示侧：调薪建议金额独立受 SALARY_VIEW 约束（持 CALIBRATE 未必持 SALARY_VIEW，精确授权口径）。
+const canSalary = computed(() => hrCan(HR_PERMS.SALARY_VIEW));
 const empMap = computed(() => new Map(hdb.employees.map(e => [e.id, e])));
 const deptMap = computed(() => new Map(hdb.depts.map(d => [d.id, d.name])));
 const planMap = computed(() => new Map(hdb.perfPlans.map(p => [p.id, p])));
@@ -93,7 +100,14 @@ const calibRows = computed(() =>
     userName: nameOf(t.userId),
     deptName: deptMap.value.get(empMap.value.get(t.userId)?.deptId ?? '') ?? '',
     gradeText: t.grade || '—',
-    statusText: STATUS_TEXT[t.status]
+    statusText: STATUS_TEXT[t.status],
+    // 系数列消费员工绩效投影（confirmPerf 写入）：未确认占位不塌陷。
+    coefficientText:
+      t.status === 'confirmed'
+        ? String(
+            (empMap.value.get(t.userId) as (HrEmployee & EmployeePerfProjection) | undefined)?.perfCoefficient ?? '—'
+          )
+        : '—'
   }))
 );
 const columns = [
@@ -102,6 +116,7 @@ const columns = [
   { key: 'selfScore', title: '自评', width: 70 },
   { key: 'managerScore', title: '上级评', width: 80 },
   { key: 'gradeText', title: '等级', width: 60 },
+  { key: 'coefficientText', title: '系数', width: 60 },
   { key: 'statusText', title: '状态', width: 90 }
 ];
 
@@ -205,17 +220,22 @@ async function confirmResult(row: { id: string }) {
     const handled = await backendWrite(hdb.perfTasks, 'update', { ...src, status: 'confirmed' });
     if (syncFailed(handled, beforeTasks, hdb.perfTasks)) return;
     if (!handled) {
-      src.status = 'confirmed';
-      // 审批预留：确认即终态，Flowable 接通后由回调驱动；结果联动 Task 9 confirmPerf 承担。
-      logChange({
-        entity: 'perfTask',
-        entityId: src.id,
-        entityName: `${nameOf(src.userId)} ${src.period} 考核任务`,
-        field: '结果确认',
-        before: '待确认',
-        after: '已确认（审批预留）'
-      });
-      pushToast('success', '结果已确认');
+      // 演示态联动（内存原子，confirmPerf 内含状态/等级/员工门与幂等）；后台态上面已经
+      // backendWrite 路由返回，联动属后台应用层事务（offer 先例）。审批预留：确认即终态。
+      const r = confirmPerf(src.id);
+      if (!r.ok) {
+        pushToast('error', r.msg);
+        return;
+      }
+      pushToast('success', r.msg);
+      if (r.suggestion) {
+        // R49 展示侧：无 SALARY_VIEW 建议金额掩码，不泄露量级（留痕写入侧已掩码）。
+        const amount = canSalary.value
+          ? `${r.suggestion.before}→${r.suggestion.after}`
+          : `${maskSalary(r.suggestion.before)}→${maskSalary(r.suggestion.after)}`;
+        pushToast('info', `连续优秀，已生成调薪建议：${amount}（建议投影，不改定薪）`);
+      }
+      if (r.punishmentTip) pushToast('warning', r.punishmentTip);
     }
   } finally {
     writing = false;
@@ -290,6 +310,7 @@ async function publishRegister() {
 defineExpose({
   canView,
   canCalibrate,
+  canSalary,
   planFilter,
   periodFilter,
   deptFilter,
