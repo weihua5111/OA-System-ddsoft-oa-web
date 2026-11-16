@@ -110,8 +110,16 @@ const icons: Record<string, string> = {
     </aside>
 
     <main class="wf-main">
-      <!-- 子路由内容区：菜单切换的流程页面都在这里渲染，不跳出外壳 -->
-      <RouterView />
+      <!--
+        子路由内容区：菜单切换的流程页面都在这里渲染，不跳出外壳。
+        20261117-chenweihua：页面根必须补上 bg-layout（与 GlobalContent 的 componentClass 一致）。
+        TableSiderLayout 的 NLayout 自带白底，主框架里靠页面根上的 bg-layout 覆盖成系统底色，
+        外壳里若只给外壳自身设底色，NLayout 白底会把「左卡片-右卡片」之间的中缝也刷白，
+        表现为 /workflow/workflow/starts/* 全部没有中缝灰底。
+      -->
+      <RouterView v-slot="{ Component }">
+        <component :is="Component" v-if="Component" class="bg-layout" />
+      </RouterView>
     </main>
   </div>
 </template>
