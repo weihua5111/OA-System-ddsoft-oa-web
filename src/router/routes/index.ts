@@ -3312,6 +3312,55 @@ const customRoutes: ManualRoute[] = [
         path: 'attendance/exception',
         component: 'view.hr_att_exception',
         meta: { title: '考勤异常', constant: true }
+      },
+      // 20261116-chenweihua：P2 薪酬福利 8 页（Task 3 占位接入，layout.base 继承父路由）。
+      {
+        name: 'hr_pay_salary_structure',
+        path: 'payroll/salary-structure',
+        component: 'view.hr_pay_salary_structure',
+        meta: { title: '薪资结构', constant: true }
+      },
+      {
+        name: 'hr_pay_salary_profile',
+        path: 'payroll/salary-profile',
+        component: 'view.hr_pay_salary_profile',
+        meta: { title: '定薪档案', constant: true }
+      },
+      {
+        name: 'hr_pay_social_scheme',
+        path: 'payroll/social-scheme',
+        component: 'view.hr_pay_social_scheme',
+        meta: { title: '社保方案', constant: true }
+      },
+      {
+        name: 'hr_pay_social_enrollment',
+        path: 'payroll/social-enrollment',
+        component: 'view.hr_pay_social_enrollment',
+        meta: { title: '参保登记', constant: true }
+      },
+      {
+        name: 'hr_pay_tax_deduction',
+        path: 'payroll/tax-deduction',
+        component: 'view.hr_pay_tax_deduction',
+        meta: { title: '专项附加扣除', constant: true }
+      },
+      {
+        name: 'hr_pay_payroll_run',
+        path: 'payroll/payroll-run',
+        component: 'view.hr_pay_payroll_run',
+        meta: { title: '月度核算', constant: true }
+      },
+      {
+        name: 'hr_pay_payslip',
+        path: 'payroll/payslip',
+        component: 'view.hr_pay_payslip',
+        meta: { title: '工资条', constant: true }
+      },
+      {
+        name: 'hr_pay_bank_export',
+        path: 'payroll/bank-export',
+        component: 'view.hr_pay_bank_export',
+        meta: { title: '银行代发', constant: true }
       }
     ]
   }

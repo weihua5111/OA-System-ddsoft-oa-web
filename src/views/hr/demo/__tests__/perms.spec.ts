@@ -63,3 +63,34 @@ describe('hrCan ATT 权限码', () => {
     expect(hrCan(HR_PERMS.ATT_BALANCE)).toBe(false);
   });
 });
+
+// 20261116-chenweihua：P2 薪酬权限码负向用例（Task 3）——薪资隔离：deptManager 无任何 PAY 码。
+describe('hrCan PAY 权限码', () => {
+  it('演示态 hrAdmin 拥有全部 PAY 权限', () => {
+    setDemoMode(true);
+    setDemoRole('hrAdmin');
+    expect(hrCan(HR_PERMS.PAY_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.PAY_EDIT)).toBe(true);
+    expect(hrCan(HR_PERMS.PAY_RUN)).toBe(true);
+    expect(hrCan(HR_PERMS.PAY_PAYSLIP)).toBe(true);
+    expect(hrCan(HR_PERMS.PAY_EXPORT)).toBe(true);
+  });
+  it('演示态 employee 仅本人工资条，无查看/编辑/核算/导出权限', () => {
+    setDemoMode(true);
+    setDemoRole('employee');
+    expect(hrCan(HR_PERMS.PAY_PAYSLIP)).toBe(true);
+    expect(hrCan(HR_PERMS.PAY_VIEW)).toBe(false);
+    expect(hrCan(HR_PERMS.PAY_EDIT)).toBe(false);
+    expect(hrCan(HR_PERMS.PAY_RUN)).toBe(false);
+    expect(hrCan(HR_PERMS.PAY_EXPORT)).toBe(false);
+  });
+  it('演示态 deptManager 无任何 PAY 权限（薪资隔离）', () => {
+    setDemoMode(true);
+    setDemoRole('deptManager');
+    expect(hrCan(HR_PERMS.PAY_VIEW)).toBe(false);
+    expect(hrCan(HR_PERMS.PAY_EDIT)).toBe(false);
+    expect(hrCan(HR_PERMS.PAY_RUN)).toBe(false);
+    expect(hrCan(HR_PERMS.PAY_PAYSLIP)).toBe(false);
+    expect(hrCan(HR_PERMS.PAY_EXPORT)).toBe(false);
+  });
+});

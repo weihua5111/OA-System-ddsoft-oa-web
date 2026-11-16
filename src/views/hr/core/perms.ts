@@ -29,14 +29,23 @@ export const HR_PERMS = {
   ATT_REQUEST: 'hr:att:request',
   ATT_APPROVE: 'hr:att:approve',
   ATT_LOCK: 'hr:att:lock',
-  ATT_BALANCE: 'hr:att:balance'
+  ATT_BALANCE: 'hr:att:balance',
+  // 20261116-chenweihua：P2 薪酬权限码（Task 3 追加，码值 hr:pay:*）。
+  // 薪资隔离：deptManager 不进任何 PAY 码；employee 仅 PAY_PAYSLIP（本人工资条，页面侧再强制 userId 本人）。
+  PAY_VIEW: 'hr:pay:view',
+  PAY_EDIT: 'hr:pay:edit',
+  PAY_RUN: 'hr:pay:run',
+  PAY_PAYSLIP: 'hr:pay:payslip',
+  PAY_EXPORT: 'hr:pay:export'
 } as const;
 
 const EMPLOYEE_CODES = new Set<string>([
   HR_PERMS.ROSTER_LIST,
   // 20261116-chenweihua：员工自助——考勤查看 + 假勤申请。
   HR_PERMS.ATT_VIEW,
-  HR_PERMS.ATT_REQUEST
+  HR_PERMS.ATT_REQUEST,
+  // 20261116-chenweihua：员工自助——本人工资条（P2 Task 3）。
+  HR_PERMS.PAY_PAYSLIP
 ]);
 const MANAGER_CODES = new Set<string>([
   HR_PERMS.ROSTER_LIST,

@@ -807,5 +807,15 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   hr_att_request: () => import('@/views/hr/attendance/request.vue'),
   hr_att_daily: () => import('@/views/hr/attendance/daily.vue'),
   hr_att_monthly: () => import('@/views/hr/attendance/monthly.vue'),
-  hr_att_exception: () => import('@/views/hr/attendance/exception.vue')
+  hr_att_exception: () => import('@/views/hr/attendance/exception.vue'),
+
+  // 20261116-chenweihua：人事 P2 薪酬福利视图登记（Task 3，与 routes/index.ts 的 hr_pay_* 对应）
+  hr_pay_salary_structure: () => import('@/views/hr/payroll/salary-structure.vue'),
+  hr_pay_salary_profile: () => import('@/views/hr/payroll/salary-profile.vue'),
+  hr_pay_social_scheme: () => import('@/views/hr/payroll/social-scheme.vue'),
+  hr_pay_social_enrollment: () => import('@/views/hr/payroll/social-enrollment.vue'),
+  hr_pay_tax_deduction: () => import('@/views/hr/payroll/tax-deduction.vue'),
+  hr_pay_payroll_run: () => import('@/views/hr/payroll/payroll-run.vue'),
+  hr_pay_payslip: () => import('@/views/hr/payroll/payslip.vue'),
+  hr_pay_bank_export: () => import('@/views/hr/payroll/bank-export.vue')
 };
