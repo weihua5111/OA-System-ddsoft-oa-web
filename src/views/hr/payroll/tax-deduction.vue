@@ -16,6 +16,7 @@ import HrCrudTable from '../components/hr-crud-table.vue';
 import HrForm from '../components/hr-form.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, localTimestamp, logChange, nextId, pushToast } from '../demo/store';
+import { demoMode } from '../demo/mode';
 import { backendWrite } from '../demo/source';
 import { exportRows } from '../demo/hr-io';
 import { HR_PERMS, hrCan } from '../core/perms';
@@ -286,6 +287,19 @@ async function removeDeduction(row: { id: string }) {
     pushToast('success', `已删除申报 ${removed.kind} ${removed.year}`, () => {
       // R42：撤销也是写入口——toast 存续期角色切换后点击须复核编辑权；插入点按当前列表状态定位。
       if (!hrCan(HR_PERMS.PAY_EDIT)) return;
+      // toast 存续期演示→后台切换：数组已换后台真源，演示记录回插即幻影，拒绝恢复。
+      if (!demoMode.value) {
+        pushToast('error', '已切换后台数据源，演示删除不可撤销');
+        return;
+      }
+      // 唯一门复查：删除窗口内可能已新建同 userId+kind+year 申报（含模式往返回种的同键记录），
+      // 回插即双记录，T7 汇总只按 userId+year 求和不去重，专项扣除翻倍个税少算，同键存在即拒绝。
+      if (
+        hdb.taxDeductions.some(d => d.userId === removed.userId && d.kind === removed.kind && d.year === removed.year)
+      ) {
+        pushToast('error', '该员工该年度已有同类申报，无法撤销恢复');
+        return;
+      }
       hdb.taxDeductions.splice(Math.min(idx, hdb.taxDeductions.length), 0, removed);
       logChange({
         entity: 'taxDeduction',

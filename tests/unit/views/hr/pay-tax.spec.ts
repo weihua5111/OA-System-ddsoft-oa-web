@@ -339,6 +339,52 @@ describe('专项附加扣除（P2 Task 6，FR-PAY-04）', () => {
     expect(hdb.taxDeductions.some(x => x.id === d.id)).toBe(false);
     expect(hdb.changeLogs.filter(l => l.field === '撤销删除').length).toBe(undoLogs);
   });
+  it('删除→窗口内重建同键→撤销被拒：唯一门复查防双记录（T7 扣除翻倍个税少算）', async () => {
+    const wrapper = await mountLoaded(TaxDeduction);
+    const vm = wrapper.vm as any;
+    const d = hdb.taxDeductions[0];
+    const key = { userId: d.userId, kind: d.kind, year: d.year };
+    await vm.removeDeduction(d);
+    await flushPromises();
+    const afterDelete = hdb.taxDeductions.length;
+    // toast 存续期内新建同 userId+kind+year 申报（新 id，唯一门放行）
+    vm.openCreate();
+    await nextTick();
+    emitForm(wrapper, { ...key, monthlyAmount: 500 });
+    await nextTick();
+    await clickBodyButton('保存');
+    expect(hdb.taxDeductions).toHaveLength(afterDelete + 1);
+    const undoLogs = hdb.changeLogs.filter(l => l.field === '撤销删除').length;
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    // 撤销闭包复查唯一门：同键已存在则拒绝回插，零恢复零留痕
+    expect(hdb.taxDeductions).toHaveLength(afterDelete + 1);
+    const sameKey = hdb.taxDeductions.filter(
+      x => x.userId === key.userId && x.kind === key.kind && x.year === key.year
+    );
+    expect(sameKey).toHaveLength(1);
+    expect(sameKey[0].monthlyAmount).toBe(500); // 存活的是新建记录，非旧记录回插
+    expect(hdb.changeLogs.filter(l => l.field === '撤销删除').length).toBe(undoLogs);
+    expect(document.body.textContent).toContain('该员工该年度已有同类申报');
+  });
+  it('toast 存续期演示→后台切换：撤销拒绝把演示记录回插后台数组（幻影）', async () => {
+    const wrapper = await mountLoaded(TaxDeduction);
+    const vm = wrapper.vm as any;
+    const d = hdb.taxDeductions[0];
+    await vm.removeDeduction(d);
+    await flushPromises();
+    // 切后台并整轮替换数据源（hrList 默认空数组）：删除闭包捕获的是演示记录
+    setDemoMode(false);
+    setAuth(true, null);
+    await reloadHrData();
+    await flushPromises();
+    const backendRows = hdb.taxDeductions;
+    const undoLogs = hdb.changeLogs.filter(l => l.field === '撤销删除').length;
+    await wrapper.find('.hr-toast__undo').trigger('click');
+    expect(hdb.taxDeductions).toBe(backendRows); // 数组身份未动，零回插
+    expect(hdb.taxDeductions.some(x => x.id === d.id)).toBe(false);
+    expect(hdb.changeLogs.filter(l => l.field === '撤销删除').length).toBe(undoLogs);
+    expect(document.body.textContent).toContain('已切换后台数据源');
+  });
   it('导出申报口径：exportRows 按页面筛选+引擎关键字（R23），列含月度扣除额明文', async () => {
     const wrapper = await mountLoaded(TaxDeduction);
     const vm = wrapper.vm as any;
