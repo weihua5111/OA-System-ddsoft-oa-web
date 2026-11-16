@@ -11,7 +11,7 @@
  * <p>PDF 不用 iframe 直接嵌文件地址：后端响应带 X-Frame-Options: DENY，
  * 由 NativePdfView 统一处理（浏览器内建阅读器 + pdf.js 兜底）。</p>
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
 import { NButton, NSpin } from 'naive-ui';
 import {
   fileAccessRecord,
@@ -31,7 +31,7 @@ import {
   isOnlyOfficePreviewable,
   syncOnlyOfficeStatusFromBackend
 } from '@/components/file-viewer/onlyoffice-availability';
-import { isBrowserNativePdf } from '@/components/file-viewer/resolve-file-url';
+import { isBrowserNativePdf, isMindMapFile } from '@/components/file-viewer/resolve-file-url';
 import { getFileDetail, toDocType } from '../doc-mapper';
 import DocTypeIcon from './DocTypeIcon.vue';
 
@@ -39,6 +39,15 @@ const props = defineProps<{
   /** 文件管理器文件 ID */
   fileId: string;
 }>();
+
+/**
+ * 20261116-chenweihua：思维导图内嵌引擎（与「在线预览」弹窗同一渲染通道）。
+ *
+ * <p>按需异步加载：simple-mind-map 内核体积不小，而详情页大多数文件不是导图，
+ * 用 defineAsyncComponent 保证只有真打开导图文件时才下载这段 chunk，
+ * 与 CascadeFilePreviewModal 的接法一致，不拖累详情页首屏。</p>
+ */
+const MindMapPreview = defineAsyncComponent(() => import('@/components/file-viewer/MindMapPreview.vue'));
 
 /** 详情区可用的内嵌引擎：none 表示都不可用，显示占位卡 */
 type InlineEngine = 'none' | 'oa-office' | 'onlyoffice';
@@ -91,13 +100,23 @@ const ext = computed(() => {
 });
 const isPdf = computed(() => isBrowserNativePdf(file.value?.fileName ?? ''));
 const isOffice = computed(() => INLINE_OFFICE_EXTS.has(ext.value));
+/** 20261116-chenweihua：思维导图（.xmind/.smm/.mind/.mm）—— 判定复用全站唯一入口，避免两处清单漂移 */
+const isMindMap = computed(() => isMindMapFile(file.value?.fileName ?? ''));
+/** 导图渲染失败标记：置位后退回占位卡，用户仍可点右上角「在线预览」走全站级联链 */
+const mindMapFailed = ref(false);
+/**
+ * 20261116-chenweihua：导图是否已具备内嵌渲染条件。
+ * 字节走与图片同一条带鉴权的 blob 通道（fileHref 历史口径拿不到真实字节，见 fileContentBlob 注释），
+ * blob 地址就绪且未失败才挂载引擎，否则显示占位卡。
+ */
+const showMindMap = computed(() => isMindMap.value && Boolean(objectUrl.value) && !mindMapFailed.value);
 /**
  * 20261114-chenweihua：内嵌阅读器（PDF / Office）时预览区四边贴满白色卡片（边距 0）。
  *
  * <p>这类引擎自带工具栏与页面留白，外面再套 24px padding 等于白白吃掉两圈可视面积，
  * 文档正文被挤小。图片与「不支持内嵌」占位卡是纯内容，仍保留卡片留白才好看。</p>
  */
-const fullBleed = computed(() => isPdf.value || inlineEngine.value !== 'none');
+const fullBleed = computed(() => isPdf.value || inlineEngine.value !== 'none' || showMindMap.value);
 
 /** 释放 blob 地址，避免反复切换文件时内存泄漏 */
 function releaseObjectUrl() {
@@ -184,6 +203,8 @@ async function load(id: string) {
   releaseObjectUrl();
   file.value = null;
   inlineEngine.value = 'none';
+  // 20261116-chenweihua：换文件时清掉上一份导图的失败标记，避免新导图被旧失败连带拒渲染
+  mindMapFailed.value = false;
   favorited.value = false;
   if (!id) {
     loading.value = false;
@@ -203,12 +224,16 @@ async function load(id: string) {
     }
     // 20261114-chenweihua：Office 引擎判定不等它返回，先让内容区出结果
     decideInlineEngine(seq);
-    // 只有图片值得自己拉字节：其它类型由各自的内嵌组件/统一预览取字节
-    if (!file.value || !isImage.value) return;
+    // 20261116-chenweihua：图片与思维导图自己拉字节转 blob: 地址（导图引擎只认 url，
+    // 且 fileHref 历史口径拿不到真实字节）；其它类型由各自的内嵌组件/统一预览取字节。
+    // loading 覆盖到字节就绪为止，导图不会先闪一下「暂不支持内嵌预览」占位卡。
+    if (!file.value || (!isImage.value && !isMindMap.value)) return;
     const res: any = await fileContentBlob(id);
     if (seq !== requestSeq) return;
     const blob = res instanceof Blob ? res : res?.data;
     if (blob instanceof Blob && blob.size > 0) objectUrl.value = URL.createObjectURL(blob);
+    // 导图字节取不到（无下载权/物理丢失）：占位卡上给出真实原因，而不是笼统的「不支持」
+    else if (isMindMap.value) failureText.value = '文件内容获取失败';
   } catch {
     if (seq === requestSeq) file.value = null;
   } finally {
@@ -254,6 +279,16 @@ async function toggleFavorite() {
   } finally {
     if (seq === requestSeq) favSaving.value = false;
   }
+}
+
+/**
+ * 20261116-chenweihua：导图内嵌渲染失败（非标准结构/解析异常）。
+ * 置失败标记退回占位卡并展示真实原因；导图是纯前端渲染，没有下一个内嵌引擎可换，
+ * 不进 Office 级联链（那些引擎本来就不认导图格式），「在线预览」入口保持可用。
+ */
+function handleMindMapError(reason?: string) {
+  mindMapFailed.value = true;
+  failureText.value = reason || '导图解析失败';
 }
 
 /** 全站统一预览（引擎级联 + 下载兜底都在里面） */
@@ -323,6 +358,20 @@ onBeforeUnmount(() => {
               :src="file.fileHref || ''"
               :file-name="file.fileName"
               :height="INLINE_PREVIEW_HEIGHT"
+            />
+            <!--
+              20261116-chenweihua：思维导图（.smm/.xmind/.mind/.mm）直接内嵌导图阅读器，
+              与「在线预览」弹窗同一引擎（simple-mind-map 只读态，可缩放/拖拽/演示），
+              不再需要点按钮才能看。key 按文件重建实例，避免切文件时残留上一份画布状态。
+            -->
+            <MindMapPreview
+              v-else-if="showMindMap"
+              :key="`mm-${file.id}`"
+              class="w-full"
+              :url="objectUrl"
+              :file-name="file.fileName"
+              :height="INLINE_PREVIEW_HEIGHT"
+              @error="handleMindMapError"
             />
             <!-- Office：引擎由后端路由决定，直接内嵌在详情区内，不再需要手动点预览 -->
             <OaOfficePreview
