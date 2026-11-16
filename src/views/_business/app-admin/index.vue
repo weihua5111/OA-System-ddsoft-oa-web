@@ -434,7 +434,16 @@ const legacyColumns = computed(() => [
       h(NSpace, { justify: 'center' }, () => [
         h(NButton, { text: true, type: 'primary', onClick: () => openApp(row) }, { default: () => '查看' }),
         h(NButton, { text: true, type: 'primary', onClick: () => handleEditApp(row) }, { default: () => '编辑' }),
-        h(NButton, { text: true, type: 'error', onClick: () => handleDeleteApp(row) }, { default: () => '删除' })
+        // 20261116-chenweihua：列表视图的删除原先点了就直删，与宫格视图（NPopconfirm）不一致，
+        // 误点无法挽回；这里补上二次确认弹框，确认后才真正调用删除接口
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => handleDeleteApp(row) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error' }, { default: () => '删除' }),
+            default: () => '确认删除该应用？'
+          }
+        )
       ])
   }
 ]);
