@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// 20261115-chenweihua：考试外壳顶栏（页面标题 + 演示开关 + 角色切换 + 主题入口）。
-// 依赖：demo/mode、demo/store、types/api/exam。被依赖：exam-shell。
+// 20261115-chenweihua：考试外壳顶栏（页面标题 + 演示开关 + 角色切换 + 主题入口 + 登录用户）。
+// 依赖：demo/mode、demo/store、types/api/exam、auth store。被依赖：exam-shell。
 // 约束：开关与角色只上抛事件，由外壳统一发起数据切换；明暗/主题走主系统 app store。
 import { computed } from 'vue';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
+import { useAuthStore } from '@/store/modules/auth';
+import defaultMaleAvatar from '@/assets/imgs/im-avatar-male.svg';
 import { EXAM_ROLE_LABEL, type ExamRole } from '@/types/api/exam';
 
 const props = defineProps<{ title: string; demoMode: boolean; role: ExamRole }>();
@@ -12,10 +14,14 @@ const emit = defineEmits<{ toggleDemo: [on: boolean]; changeRole: [role: ExamRol
 
 const appStore = useAppStore();
 const themeStore = useThemeStore();
+const authStore = useAuthStore();
 const roleOptions = computed(() =>
   (Object.keys(EXAM_ROLE_LABEL) as ExamRole[]).map(r => ({ label: EXAM_ROLE_LABEL[r], value: r }))
 );
 const dark = computed(() => themeStore.darkMode);
+// 20261116-chenweihua：顶栏右侧展示当前登录用户（头像 + 昵称），未登录时昵称留空
+const userName = computed(() => authStore.userInfo.user?.nickName || '');
+const userAvatar = computed(() => (authStore.userInfo.user?.avatar as string) || defaultMaleAvatar);
 
 function toggleDark(): void {
   themeStore.toggleThemeScheme();
@@ -58,6 +64,11 @@ function toggleDark(): void {
           </svg>
         </template>
       </NButton>
+      <!-- 20261116-chenweihua：登录用户信息（头像 + 昵称），与主项目顶栏同款排版 -->
+      <div class="user-chip">
+        <NAvatar :size="30" round :src="userAvatar" />
+        <span class="user-name">{{ userName }}</span>
+      </div>
     </div>
   </header>
 </template>
@@ -99,5 +110,21 @@ function toggleDark(): void {
 }
 .role-select {
   width: 120px;
+}
+/* 20261116-chenweihua：顶栏右侧用户信息（头像 + 昵称），昵称超长省略 */
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.user-name {
+  max-width: 120px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ex-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 </style>
