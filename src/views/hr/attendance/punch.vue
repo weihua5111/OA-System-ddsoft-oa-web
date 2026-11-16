@@ -143,16 +143,19 @@ function punchSnapshot(p: HrPunchRecord): string {
 let writing = false;
 const fileInput = ref<HTMLInputElement>();
 async function onImportFile(ev: Event) {
+  const input = ev.target as HTMLInputElement;
   if (writing) {
+    // T6 审查 Minor-1：守卫早退也须复位 input，否则重选同一文件不触发 change（与 finally 同口径）。
+    input.value = '';
     pushToast('error', '打卡写入进行中');
     return;
   }
   // R31：导入是写入口，独立复核，不信任导入按钮可见性。
   if (!canEdit.value) {
+    input.value = '';
     pushToast('error', '无考勤编辑权限');
     return;
   }
-  const input = ev.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
   writing = true;

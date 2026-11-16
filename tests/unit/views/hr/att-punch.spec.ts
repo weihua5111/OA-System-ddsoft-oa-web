@@ -480,4 +480,40 @@ describe('打卡记录管理（P1 Task 6）', () => {
     expect(hrCreate).toHaveBeenCalledTimes(1);
     expect(toasts.value.some(t => t.text === '打卡写入进行中')).toBe(true);
   });
+  it('守卫早退复位 input：无权限/in-flight 拒绝后重选同一文件仍可触发（T6 审查 Minor-1）', async () => {
+    const wrapper = await mountLoaded(Punch);
+    const emp = firstMember();
+    // 无权限守卫：employee 直调导入被拒，input 须复位（否则重选同一文件不触发 change）
+    setDemoRole('employee');
+    await nextTick();
+    const denied = fakeImportEvent();
+    await (wrapper.vm as any).onImportFile(denied);
+    expect((denied.target as any).value).toBe('');
+    expect(parseWorkbook).not.toHaveBeenCalled();
+    // in-flight 守卫：后台态慢写下第二次进入被拒，其 input 同样须复位
+    setDemoRole('hrAdmin');
+    setDemoMode(false);
+    authMock.allow = true;
+    const backendRows: any[] = [];
+    vi.mocked(hrCreate).mockImplementation(async (_res: string, payload: any) => {
+      await new Promise(resolve => {
+        setTimeout(resolve, 5);
+      });
+      backendRows.push({ ...payload });
+      return {};
+    });
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      resource === 'punchRecord' ? backendRows.map(r => ({ ...r })) : []
+    );
+    vi.mocked(parseWorkbook).mockResolvedValue([{ 工号: emp.employeeNo, 打卡时间: `${YESTERDAY} 09:00` }]);
+    const vm = wrapper.vm as any;
+    const ev1 = fakeImportEvent();
+    const ev2 = fakeImportEvent();
+    const p1 = vm.onImportFile(ev1);
+    const p2 = vm.onImportFile(ev2);
+    await Promise.all([p1, p2]);
+    await flushPromises();
+    expect((ev2.target as any).value).toBe('');
+    expect(toasts.value.some(t => t.text === '打卡写入进行中')).toBe(true);
+  });
 });

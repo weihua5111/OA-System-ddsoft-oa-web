@@ -167,12 +167,17 @@ const REQUEST_REASON: Record<HrAttRequest['kind'], string> = {
   punchFix: '忘打卡补卡'
 };
 // 20261116-chenweihua：AR1（U5 年假 1 天，已生效）与余额账本 U5 的 deduct 留痕互为溯源，
-// 其余单据覆盖 5 类 × 各状态供单据中心演示；加班倍率 1.5/2/3 对应工作日/周末/法定口径。
+// 其余单据覆盖 5 类 × 各状态供单据中心演示。加班倍率按出现序取 1.5/2（工作日/休息日口径），
+// compensatory 仅倍率 2（休息日）时 true——法定假 3 倍不得调休（规则层 overtimeConvert 禁），
+// 旧 i%3 散列只产 1.5/3 且出现法定+调休非法组合（T1 审查 Minor-1 授权修正）；
+// 样本仅供列表展示，生效联动的倍率/调休资格以 dayKind 实时推导为准（attendance-effects）。
 export const seedAttRequests: HrAttRequest[] = Array.from({ length: 10 }, (_, i) => {
   const kind = REQUEST_KINDS[i % 5];
   const status = REQUEST_STATUS[i];
   const date = dayShift(-14 + i);
   const decided = status === 'approved' || status === 'effected' || status === 'rejected';
+  // 加班单据在 i%5===3 出现，出现序=floor(i/5)：第一笔 1.5（工作日）、第二笔 2（休息日+调休）。
+  const otRate = [1.5, 2][Math.floor(i / 5) % 2];
   // 20261116-chenweihua：仅请假单据携带假期类型（AR1 用年假与账本互溯，其余事假），
   // if 展开而非嵌套三元——eslint no-nested-ternary 门禁，与 P0 deptParentId 先例同口径。
   let leaveTypeId = '';
@@ -205,8 +210,8 @@ export const seedAttRequests: HrAttRequest[] = Array.from({ length: 10 }, (_, i)
     hours,
     reason: REQUEST_REASON[kind],
     agentId: '',
-    overtimeRate: kind === 'overtime' ? [1.5, 2, 3][i % 3] : 0,
-    compensatory: kind === 'overtime' && i % 2 === 0,
+    overtimeRate: kind === 'overtime' ? otRate : 0,
+    compensatory: kind === 'overtime' && otRate === 2,
     attachments: []
   };
 });
