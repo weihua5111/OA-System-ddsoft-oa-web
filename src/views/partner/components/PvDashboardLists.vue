@@ -189,7 +189,7 @@ function partnerName(id: string): string {
 }
 .count {
   padding: 0 6px;
-  border-radius: 9px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
   line-height: 18px;
@@ -213,7 +213,7 @@ function partnerName(id: string): string {
   width: 100%;
   padding: 8px 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -327,7 +327,7 @@ function partnerName(id: string): string {
   width: 100%;
   padding: 8px 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   text-align: left;
   cursor: pointer;
