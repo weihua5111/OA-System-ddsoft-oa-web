@@ -12,7 +12,6 @@
 // （leave-balance 先例）；校准/确认均 update 既有任务无草稿 id；状态门先于 backendWrite（R32）。
 // 依赖：demo/store、demo/source、demo/logic-talent、core/perms、共享组件。被依赖：/hr/performance/calibration 路由。
 import { computed, ref, watch } from 'vue';
-import type { HrEmployee } from '@/types/api/hr/core';
 import type { HrPerfTask } from '@/types/api/hr/talent';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
@@ -21,8 +20,7 @@ import { backendWrite } from '../demo/source';
 import { demoMode } from '../demo/mode';
 import { distributionCheck } from '../demo/logic-talent';
 import { maskSalary } from '../demo/logic';
-import type { EmployeePerfProjection } from '../demo/talent-effects';
-import { confirmPerf } from '../demo/talent-effects';
+import { confirmPerf, perfCoefficientOf } from '../demo/talent-effects';
 import { HR_PERMS, hrCan } from '../core/perms';
 
 const canView = computed(() => hrCan(HR_PERMS.PERF_VIEW));
@@ -101,13 +99,9 @@ const calibRows = computed(() =>
     deptName: deptMap.value.get(empMap.value.get(t.userId)?.deptId ?? '') ?? '',
     gradeText: t.grade || '—',
     statusText: STATUS_TEXT[t.status],
-    // 系数列消费员工绩效投影（confirmPerf 写入）：未确认占位不塌陷。
-    coefficientText:
-      t.status === 'confirmed'
-        ? String(
-            (empMap.value.get(t.userId) as (HrEmployee & EmployeePerfProjection) | undefined)?.perfCoefficient ?? '—'
-          )
-        : '—'
+    // 系数列按行自身 grade 经共享映射求值（P3-T9 审查 I2）：员工投影只存最新确认周期（单调守卫），
+    // 历史周期行读投影会串读新周期系数；未确认占位不塌陷。
+    coefficientText: t.status === 'confirmed' ? String(perfCoefficientOf(t.grade)) : '—'
   }))
 );
 const columns = [

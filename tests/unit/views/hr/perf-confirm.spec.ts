@@ -7,12 +7,19 @@
 // ResizeObserver stub/useAuth mock/teleport 走 document.body/真 Transition）。
 // SALARY_VIEW 独立开关：vi.mock perms 模块仅拦截 SALARY_VIEW 码（其余透传真 hrCan），
 // 演示角色无「持 CALIBRATE 但无 SALARY_VIEW」组合，精确授权掩码分支以此模拟（R49 展示侧口径）。
+// 20261117-chenweihua：P3-T9 审查回归（P3-R2）——I2 旧周期确认投影不回退+系数列按行自身 grade
+// 经导出映射求值；C1 P0 消费点 transfer.vue before.salary 预填排除建议行（transfer.spec harness 先例，
+// 补注册 NCard/NTable/NDrawer 系/NDatePicker/NTimeline 系真组件）。
 import { defineComponent, h, nextTick } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import {
   NAlert,
   NButton,
+  NCard,
   NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
   NEmpty,
   NFormItem,
   NInput,
@@ -22,7 +29,10 @@ import {
   NPopconfirm,
   NSelect,
   NSpace,
+  NTable,
   NTag,
+  NTimeline,
+  NTimelineItem,
   NTooltip
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +40,8 @@ import { hrCreate, hrList, hrRemove, hrUpdate } from '@/service/api/hr';
 import * as authModule from '@/hooks/business/auth';
 import * as permsModule from '@/views/hr/core/perms';
 import Calibration from '@/views/hr/performance/calibration.vue';
+import Transfer from '@/views/hr/core/transfer.vue';
+import HrForm from '@/views/hr/components/hr-form.vue';
 import { HR_PERMS } from '@/views/hr/core/perms';
 import { confirmPerf } from '@/views/hr/demo/talent-effects';
 import { hdb, toasts } from '@/views/hr/demo/store';
@@ -88,7 +100,11 @@ vi.stubGlobal(
 const naiveComponents = {
   NAlert,
   NButton,
+  NCard,
   NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
   NEmpty,
   NFormItem,
   NInput,
@@ -98,7 +114,10 @@ const naiveComponents = {
   NPopconfirm,
   NSelect,
   NSpace,
+  NTable,
   NTag,
+  NTimeline,
+  NTimelineItem,
   NTooltip
 };
 
@@ -279,5 +298,45 @@ describe('绩效结果联动（P3 Task 9，FR-PER-05）', () => {
     expect(hdb.changeLogs.some(l => l.entity === 'perfTask')).toBe(false);
     expect(hdb.changeLogs.some(l => l.field === '绩效确认')).toBe(false);
     expect(hdb.salaryHistory.some(s => s.sourceDoc === '绩效建议')).toBe(false);
+  });
+  it('I2 旧周期确认：投影不回退（周期单调守卫），系数列按行自身 grade 求值不串读新周期投影', async () => {
+    const wrapper = await mountLoaded(Calibration);
+    const vm = wrapper.vm as any;
+    await vm.confirmResult(taskOf('PT25')); // 当前周期 A → 投影 1.1
+    hdb.perfTasks.push({ ...taskOf('PT25'), id: 'PT903', period: '2000-Q2', grade: 'C', status: 'calibrated' });
+    await vm.confirmResult(taskOf('PT903'));
+    expect(taskOf('PT903').status).toBe('confirmed');
+    // 员工投影保持最新确认周期，不被旧周期 C/0.9 回退
+    expect(perfOf('U25').perfGrade).toBe('A');
+    expect(perfOf('U25').perfCoefficient).toBe(1.1);
+    expect(perfOf('U25').perfPeriod).not.toBe('2000-Q2');
+    await nextTick();
+    // 当前周期行系数仍 1.1（按行自身 grade 经导出映射求值，非读员工投影）
+    expect(vm.calibRows.find((r: any) => r.id === 'PT25').coefficientText).toBe('1.1');
+    // 切到旧周期：行按自身 grade C → 0.9，不串读员工最新投影 1.1
+    vm.periodFilter = '2000-Q2';
+    await nextTick();
+    expect(vm.calibRows.find((r: any) => r.id === 'PT903').coefficientText).toBe('0.9');
+  });
+  it('C1 P0 消费点：确认生成建议后新建异动单，before.salary 预填仍取定薪真源（11000 非 12100）', async () => {
+    await reloadHrData();
+    pushPrior('U25', 'S');
+    const r = confirmPerf('PT25'); // 建议行 12100（effectDate=今日）晚于年度调薪真源 11000
+    expect(r.suggestion!.after).toBe(12100);
+    const wrapper = mountPage(Transfer);
+    await flushPromises();
+    await nextTick();
+    await (wrapper.vm as any).onCreate();
+    await flushPromises();
+    await nextTick();
+    const doc = hdb.transfers[hdb.transfers.length - 1];
+    // HrForm 全量 emit 契约（transfer.spec 先例）：选员工触发 before 快照预填
+    const form = wrapper.findComponent(HrForm);
+    expect(form.exists()).toBe(true);
+    form.vm.$emit('update:modelValue', { ...(form.props('modelValue') as Record<string, any>), userId: 'U25' });
+    await nextTick();
+    expect(doc.userId).toBe('U25');
+    expect(doc.before.salary).toBe(11000);
+    expect(doc.after.salary).toBe(11000);
   });
 });

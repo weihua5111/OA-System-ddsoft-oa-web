@@ -170,6 +170,11 @@ export function depositOfferTalent(offerId: string, reason: 'rejected' | 'expire
 // grade→绩效系数映射口径（冻结）：S1.2/A1.1/B1.0/C0.9/D0.8；方案等级集可扩展，
 // 未知等级兜底 1.0（不奖不罚，暴露配置缺口而非臆造系数）。
 const PERF_COEFFICIENTS: Record<string, number> = { S: 1.2, A: 1.1, B: 1, C: 0.9, D: 0.8 };
+// 系数映射单一出口（P3-T9 审查 I2）：calibration 系数列按行自身 grade 经此求值——员工投影只存
+// 最新确认周期（下方单调守卫），历史周期行读投影会串读新周期系数。
+export function perfCoefficientOf(grade: string): number {
+  return PERF_COEFFICIENTS[grade] ?? 1;
+}
 // 连续优秀口径：当前周期与同方案同人最近确认周期序（period 字符串倒序，不校验日历相邻——
 // 未确认周期不作断档）连续 ≥2 期等级 S/A；调薪建议=最新定薪沿革×1.1（上浮 10%，四舍五入到元）。
 const EXCELLENT_GRADES = new Set(['S', 'A']);
@@ -205,9 +210,12 @@ function consecutiveExcellent(userId: string, planId: string, period: string): b
 }
 
 // 最新定薪沿革：effectDate 倒序，同日取数组后记录（年度调薪投影在入职定薪之后）。
+// P3-T9 审查 C1/I1：排除 sourceDoc='绩效建议'——建议行只是建议投影非定薪真源，以其为基数会让
+// 连续周期建议复利（11000→12100→13310）；两周期连续建议必须都锚定定薪真源。
+// P0 消费点同口径过滤（P3-R2 批准跨 phase 修复）：transfer.vue before 预填 / hr-effects 调薪判定与留痕前值。
 function latestSalary(userId: string): HrSalaryHistory | undefined {
   return hdb.salaryHistory
-    .filter(s => s.userId === userId)
+    .filter(s => s.userId === userId && s.sourceDoc !== '绩效建议')
     .reduce<HrSalaryHistory | undefined>((best, s) => (!best || s.effectDate >= best.effectDate ? s : best), undefined);
 }
 
@@ -263,14 +271,18 @@ export function confirmPerf(taskId: string): PerfConfirmResult {
   }
   const emp = hdb.employees.find(e => e.id === task.userId);
   if (!emp) return { ok: false, msg: '员工不存在，无法联动档案' };
-  const coefficient = PERF_COEFFICIENTS[task.grade] ?? 1;
+  const coefficient = perfCoefficientOf(task.grade);
   task.status = 'confirmed';
   const projection: EmployeePerfProjection = {
     perfGrade: task.grade,
     perfCoefficient: coefficient,
     perfPeriod: task.period
   };
-  Object.assign(emp, projection);
+  // 投影周期单调守卫（P3-T9 审查 I2）：旧周期补确认不得回退员工当前投影（P2 核算消费最新周期口径）；
+  // 时间线沉淀与留痕不受门控——历史周期确认仍完整可溯。
+  if (task.period >= ((emp as HrEmployee & EmployeePerfProjection).perfPeriod ?? '')) {
+    Object.assign(emp, projection);
+  }
   logChange({
     entity: 'perfTask',
     entityId: task.id,

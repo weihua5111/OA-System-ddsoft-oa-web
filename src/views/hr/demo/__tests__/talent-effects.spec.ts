@@ -9,12 +9,18 @@
 // 状态门/等级门；绩效系数投影写员工（grade→系数映射口径）；连续优秀（多周期 S/A）→salaryHistory
 // 调薪建议投影（sourceDoc=绩效建议，不改定薪真源，留痕掩码 R49）；档案时间线沉淀（entity=employee）；
 // 处分记录提示（消费 rewardPunishments 生效处分）。
+// 20261117-chenweihua：P3-T9 审查回归（P3-R2 批准 P0 消费点跨 phase 修复）——C1/I1 建议行不入定薪
+// 基数（两周期连续建议基数仍为真源 11000 非 12100）；P0 消费点 effectTransfer/effectRegularization
+// 同过滤（确认后发起异动/转正定薪基数不受建议影响）；I2 投影周期单调守卫（旧周期确认不回退）。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HrRegularization, HrTransfer } from '@/types/api/hr/core';
 import type { EmployeePerfProjection } from '../talent-effects';
 import { acceptOffer, confirmPerf, depositOfferTalent } from '../talent-effects';
+import { effectRegularization, effectTransfer } from '../hr-effects';
+import * as logic from '../logic';
 import { hdb, localTimestamp } from '../store';
 import { reloadHrData } from '../source';
-import { setDemoMode } from '../mode';
+import { setDemoMode, setDemoRole } from '../mode';
 
 vi.mock('@/service/api/hr', () => ({
   hrList: vi.fn().mockResolvedValue([]),
@@ -22,6 +28,9 @@ vi.mock('@/service/api/hr', () => ({
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
 }));
+// hr-effects 引 perms → useAuth → auth store → @/router 顶层 createRouter，不截断这条链 import 期即崩
+// （hr-effects.spec.ts 先例）；演示态鉴权走角色集，hasAuth 不参与。
+vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => false }) }));
 
 describe('Offer 接受→入职联动（P3 Task 6，FR-REC-05）', () => {
   beforeEach(async () => {
@@ -357,5 +366,84 @@ describe('绩效结果确认联动（P3 Task 9，FR-PER-05）', () => {
     const r36 = confirmPerf('PT36');
     expect(r36.ok).toBe(true);
     expect(r36.punishmentTip).toBeUndefined();
+  });
+});
+
+describe('P3-T9 审查回归（C1/I1/I2 + P0 定薪消费点，P3-R2）', () => {
+  beforeEach(async () => {
+    setDemoMode(true);
+    setDemoRole('hrAdmin');
+    await reloadHrData();
+  });
+  it('C1/I1：两周期连续建议基数仍为定薪真源（11000 非 12100）——建议行不得复利', () => {
+    pushPrior('U25', 'S');
+    const first = confirmPerf('PT25'); // 本周期 A + 上一确认周期 S → 建议 11000→12100
+    expect(first.suggestion!.before).toBe(11000);
+    expect(first.suggestion!.after).toBe(12100);
+    // 下一确认周期继续优秀：基数必须仍锚定真源 11000，不得以上一建议行 12100 复利（13310）
+    hdb.perfTasks.push({ ...taskOf('PT25'), id: 'PT902', period: '2099-Q1', grade: 'A', status: 'calibrated' });
+    const second = confirmPerf('PT902');
+    expect(second.ok).toBe(true);
+    expect(second.suggestion!.before).toBe(11000);
+    expect(second.suggestion!.after).toBe(12100);
+    const suggestions = hdb.salaryHistory.filter(s => s.sourceDoc === '绩效建议');
+    expect(suggestions).toHaveLength(2);
+    expect(suggestions.every(s => s.salary === 12100)).toBe(true);
+  });
+  it('C1 P0 消费点：确认生成建议后发起异动/转正，定薪基数不受建议影响（hr-effects 同过滤）', () => {
+    pushPrior('U25', 'S');
+    confirmPerf('PT25'); // 建议行 12100（effectDate=今日）晚于年度调薪真源 11000
+    const emp = hdb.employees.find(e => e.id === 'U25')!;
+    const historyCount = hdb.salaryHistory.length;
+    // 异动：after.salary 等于真源 11000 → 零差异零薪资写入（若被建议行 12100 污染会误判调薪并留痕前值 12100）
+    const tr: HrTransfer = {
+      ...hdb.transfers[0],
+      id: 'TR901',
+      userId: 'U25',
+      status: 'approved',
+      types: ['salary'],
+      before: { deptId: emp.deptId, postId: emp.postId, levelId: emp.levelId, salary: 11000 },
+      after: { deptId: emp.deptId, postId: emp.postId, levelId: emp.levelId, salary: 11000 },
+      effectDate: localTimestamp().slice(0, 10)
+    };
+    expect(effectTransfer(tr).ok).toBe(true);
+    expect(tr.status).toBe('effected');
+    expect(hdb.salaryHistory.length).toBe(historyCount);
+    expect(hdb.changeLogs.some(l => l.field === 'salary' && l.sourceDoc === 'TR901')).toBe(false);
+    // 转正：留痕前值取真源 11000——maskSalary 输出恒 ****，以掩码函数入参观测前值口径（R49 写入侧不变）
+    emp.empStatus = 'probation';
+    const rg: HrRegularization = {
+      ...hdb.regularizations[0],
+      id: 'RG901',
+      userId: 'U25',
+      status: 'approved',
+      newLevelId: '',
+      newSalary: 12500
+    };
+    const maskSpy = vi.spyOn(logic, 'maskSalary');
+    try {
+      expect(effectRegularization(rg).ok).toBe(true);
+      expect(maskSpy).toHaveBeenCalledWith(11000);
+      expect(maskSpy).not.toHaveBeenCalledWith(12100);
+    } finally {
+      maskSpy.mockRestore();
+    }
+    expect(hdb.salaryHistory.some(s => s.sourceDoc === 'RG901' && s.salary === 12500)).toBe(true);
+  });
+  it('I2：旧周期确认不回退员工投影（周期单调守卫），时间线沉淀与留痕不受门控', () => {
+    expect(confirmPerf('PT25').ok).toBe(true); // 当前周期 A → 投影 1.1
+    hdb.perfTasks.push({ ...taskOf('PT25'), id: 'PT903', period: '2000-Q2', grade: 'C', status: 'calibrated' });
+    const r = confirmPerf('PT903');
+    expect(r.ok).toBe(true);
+    expect(taskOf('PT903').status).toBe('confirmed');
+    // 投影保持最新确认周期（P2 核算消费最新口径），不被旧周期 C/0.9 回退
+    const emp = perfOf('U25');
+    expect(emp.perfGrade).toBe('A');
+    expect(emp.perfCoefficient).toBe(1.1);
+    expect(emp.perfPeriod).toBe(seedPeriod());
+    // 历史周期确认仍完整沉淀档案时间线（守卫只约束投影，不约束留痕）
+    expect(hdb.changeLogs.some(l => l.entity === 'employee' && l.entityId === 'U25' && l.sourceDoc === 'PT903')).toBe(
+      true
+    );
   });
 });

@@ -61,9 +61,12 @@ function postName(id: string): string {
 function levelName(id: string): string {
   return hdb.levels.find(l => l.id === id)?.name ?? '—';
 }
+// 20261117-chenweihua：P3-T9 审查 C1（P3-R2 批准跨 phase 修复）——排除 sourceDoc='绩效建议'：
+// 建议行只是建议投影非定薪真源，before.salary 预填以其为基数会把建议当既成定薪（生效时零差异
+// 误判调薪），与 hr-effects.latestSalaryOf / talent-effects.latestSalary 同口径。
 function latestSalary(userId: string): number {
   const last = hdb.salaryHistory
-    .filter(s => s.userId === userId)
+    .filter(s => s.userId === userId && s.sourceDoc !== '绩效建议')
     .sort((a, b) => a.effectDate.localeCompare(b.effectDate))
     .pop();
   return last?.salary ?? 0;

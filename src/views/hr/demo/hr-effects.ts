@@ -16,9 +16,12 @@ function today(): string {
 
 // 20261115-chenweihua：R49——台账/时间线对 CHANGELOG_VIEW 持有者（deptManager/employee 时间线）
 // 可见而 SALARY_VIEW 未必持有，salary 留痕前后值在写入侧即掩码，杜绝二次泄露。
+// 20261117-chenweihua：P3-T9 审查 C1（P3-R2 批准跨 phase 修复）——排除 sourceDoc='绩效建议'：
+// 建议行只是建议投影非定薪真源，effectTransfer 调薪判定/effectRegularization 留痕前值以其为基数
+// 会把建议当既成定薪（零差异误判调薪、前值虚高），与 talent-effects.latestSalary 同口径。
 function latestSalaryOf(userId: string): number {
   const last = hdb.salaryHistory
-    .filter(s => s.userId === userId)
+    .filter(s => s.userId === userId && s.sourceDoc !== '绩效建议')
     .sort((a, b) => a.effectDate.localeCompare(b.effectDate))
     .pop();
   return last?.salary ?? 0;
