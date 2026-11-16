@@ -3,7 +3,7 @@
 // 启用方案门+validateWeights 权重门先于写 R32）；指标目标/实际/得分+weightedScore 加权自动（task/score-modal）；
 // OKR 引用——okrRef 存引用标识，完成度为确定性演示投影（宿主 okr 无跨模块读接口，不臆造真实接口，
 // 真实口径待后端 flowengine-okr 替换），跳转 /okr；自评→上级评 pending→selfDone→managerDone（gradeOf 定级），
-// calibrated/confirmed 由校准页承担（结果联动 Task 9 confirmPerf）；详情/task/detail-modal 子组件。
+// calibrated/confirmed 由校准页承担（结果联动 Task 9 confirmPerf）；详情/评分/生成弹窗 task/ 子组件。
 // 本人隔离（payslip 先例）：演示 employee 映射 U1、deptManager 映射 D1（U1 所在部门，验收矩阵口径）；
 // 后台 selfUserId 取登录态、主管部门按 userId 解析档案 deptId，服务端登录态最终裁决。employee 仅本人自评
 // （PERF_VIEW+userId）；deptManager 持 PERF_EDIT 限本部门上级评（perms.ts 口径）跨部门拒；生成仅限 HR 全量
@@ -11,6 +11,7 @@
 // 依赖：demo/store、demo/source、demo/logic-talent、core/perms、共享组件与 task/ 子组件。被依赖：/hr/performance/task。
 // 约束：PERF_VIEW 守卫；R31 写入口独立复核；R29 授权收回关弹窗；R44 in-flight；syncFailed 数组身份判定；
 // 生成按三元组幂等无草稿 id 语义（重试跳过已同步防重复落库）；评分 update 既有任务；权重以方案快照为真源防漂移。
+// T8 审查修复：评分缺行 NaN 门（I1）/上级评职责分离排除本人（M2）/周期格式门+默认周期随 cycle（M1）。
 import { computed, ref, watch } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
 import type { HrPerfPlan, HrPerfTask } from '@/types/api/hr/talent';
@@ -22,6 +23,7 @@ import { demoMode, demoRole } from '../demo/mode';
 import { gradeOf, validateWeights, weightedScore } from '../demo/logic-talent';
 import { HR_PERMS, hrCan } from '../core/perms';
 import DetailModal from './task/detail-modal.vue';
+import GenerateModal from './task/generate-modal.vue';
 import ScoreModal from './task/score-modal.vue';
 
 const canView = computed(() => hrCan(HR_PERMS.PERF_VIEW));
@@ -66,12 +68,12 @@ function canSeeTask(t: HrPerfTask): boolean {
 function canSelfScore(t: HrPerfTask): boolean {
   return canManageAll.value || ((canView.value || canEdit.value) && t.userId === selfUserId.value);
 }
-// 上级评权：PERF_EDIT 且（HR 全量或本部门），deptManager 跨部门拒。
+// 上级评权：PERF_EDIT 且（HR 全量或本部门他人）；职责分离（M2）：非 HR 口径排除本人任务。
 function canManagerScore(t: HrPerfTask): boolean {
   if (!canEdit.value) return false;
-  return (
-    canManageAll.value || (Boolean(managerDeptId.value) && empMap.value.get(t.userId)?.deptId === managerDeptId.value)
-  );
+  if (canManageAll.value) return true;
+  const deptOk = Boolean(managerDeptId.value) && empMap.value.get(t.userId)?.deptId === managerDeptId.value;
+  return t.userId !== selfUserId.value && deptOk;
 }
 const taskRows = computed(() =>
   hdb.perfTasks.filter(canSeeTask).map(t => {
@@ -101,13 +103,18 @@ const columns = [
   { key: 'statusText', title: '状态', width: 90 },
   { key: 'okrText', title: 'OKR 完成度', width: 100 }
 ];
-// 生成默认周期取本地时钟当前季度（seed-talent PERIOD 同公式，R16 本地口径）。
+// 周期口径（M1）：格式门+默认周期随方案 cycle（month/quarter/halfYear/year），本地时钟（seed-talent 同公式，R16）。
 const now = localTimestamp();
-const defaultPeriod = `${now.slice(0, 4)}-Q${Math.floor((Number(now.slice(5, 7)) - 1) / 3) + 1}`;
+const mo = Number(now.slice(5, 7));
+const CYCLE_FMT: Record<HrPerfPlan['cycle'], { re: RegExp; hint: string; def: string }> = {
+  month: { re: /^\d{4}-(0[1-9]|1[0-2])$/, hint: 'YYYY-MM', def: now.slice(0, 7) },
+  quarter: { re: /^\d{4}-Q[1-4]$/, hint: 'YYYY-Qn', def: `${now.slice(0, 4)}-Q${Math.floor((mo - 1) / 3) + 1}` },
+  halfYear: { re: /^\d{4}-H[12]$/, hint: 'YYYY-Hn', def: `${now.slice(0, 4)}-H${mo <= 6 ? 1 : 2}` },
+  year: { re: /^\d{4}$/, hint: 'YYYY', def: now.slice(0, 4) }
+};
 const generating = ref<{ planId: string | null; period: string } | null>(null);
-const PLAN_STATUS_TEXT: Record<HrPerfPlan['status'], string> = { draft: '草稿', active: '启用中', closed: '已关闭' };
-const planOptions = computed(() =>
-  hdb.perfPlans.map(p => ({ label: `${p.name}（${PLAN_STATUS_TEXT[p.status]}）`, value: p.id }))
+const periodHint = computed(
+  () => CYCLE_FMT[planMap.value.get(generating.value?.planId ?? '')?.cycle ?? 'quarter'].hint
 );
 function openGenerate() {
   if (!canEdit.value) {
@@ -118,7 +125,13 @@ function openGenerate() {
     pushToast('error', '无任务生成权限');
     return;
   }
-  generating.value = { planId: null, period: defaultPeriod };
+  generating.value = { planId: null, period: CYCLE_FMT.quarter.def };
+}
+// 选方案即按 cycle 重置默认周期（M1，生成弹窗 pickPlan 事件）；格式门在 saveGenerate 统一承担（R32）。
+function pickPlan(v: string) {
+  if (!generating.value) return;
+  const p = planMap.value.get(v);
+  generating.value = { planId: v, period: p ? CYCLE_FMT[p.cycle].def : generating.value.period };
 }
 function scopedEmployees(plan: HrPerfPlan) {
   return hdb.employees.filter(
@@ -190,6 +203,12 @@ async function saveGenerate() {
   const period = String(model.period ?? '').trim();
   if (!period) {
     pushToast('error', '考核周期必填');
+    return;
+  }
+  // 周期格式门（M1）：随方案 cycle 校验（month→YYYY-MM/quarter→YYYY-Qn/halfYear→YYYY-Hn/year→YYYY）。
+  const fmt = CYCLE_FMT[plan.cycle];
+  if (!fmt.re.test(period)) {
+    pushToast('error', `考核周期格式须为 ${fmt.hint}`);
     return;
   }
   const fresh = generateTargets(plan, period);
@@ -264,7 +283,7 @@ function openManager(row: { id: string }) {
     return;
   }
   if (!canManagerScore(src)) {
-    pushToast('error', '仅限本部门上级评');
+    pushToast('error', '仅限本部门上级评（本人任务除外）');
     return;
   }
   if (src.status !== 'selfDone') {
@@ -296,6 +315,7 @@ function scoreError(model: Record<string, any>): string {
 }
 // 写前解析（complexity 拆分，plan.vue resolvePlan 先例）：按 id 重解析真源（R39）+按 mode 复核权限（R31）
 // +状态门（R32）+数据门+方案存在门，通过返回 payload，拒绝返回提示文案。权重以真源快照为准防漂移。
+// 数据门在按真源行构造后跑（I1）：model 缺行时 Number(undefined)=NaN 被 numOrNaN 拦截，零写入。
 function resolveScore(model: Record<string, any>): HrPerfTask | string {
   const src = hdb.perfTasks.find(t => t.id === model.id);
   if (!src) return '考核任务不存在或已被删除';
@@ -306,8 +326,6 @@ function resolveScore(model: Record<string, any>): HrPerfTask | string {
   if (src.status !== (isSelf ? 'pending' : 'selfDone')) {
     return isSelf ? '仅待自评任务可自评' : '仅待上级评任务可上级评';
   }
-  const err = scoreError(model);
-  if (err) return err;
   const plan = planMap.value.get(src.planId);
   if (!plan) return '考核方案不存在';
   const items = src.items.map(si => {
@@ -320,6 +338,8 @@ function resolveScore(model: Record<string, any>): HrPerfTask | string {
       weight: si.weight
     };
   });
+  const err = scoreError({ ...model, items });
+  if (err) return err;
   const score = Number(isSelf ? model.selfScore : model.managerScore);
   return {
     ...src,
@@ -387,6 +407,7 @@ defineExpose({
   taskRows,
   generating,
   openGenerate,
+  pickPlan,
   saveGenerate,
   scoring,
   openSelf,
@@ -432,37 +453,13 @@ defineExpose({
           </NButton>
         </template>
       </HrCrudTable>
-      <NModal
-        :show="!!generating"
-        preset="card"
-        title="生成考核任务"
-        class="hr-task__modal"
-        @update:show="
-          (v: boolean) => {
-            if (!v) generating = null;
-          }
-        "
-      >
-        <template v-if="generating">
-          <NFormItem label="考核方案" required>
-            <NSelect
-              :value="generating.planId"
-              :options="planOptions"
-              placeholder="选择启用中方案"
-              @update:value="(v: string) => (generating!.planId = v)"
-            />
-          </NFormItem>
-          <NFormItem label="考核周期" required>
-            <NInput
-              :value="generating.period"
-              placeholder="如 2026-Q4"
-              @update:value="(v: string) => (generating!.period = v)"
-            />
-          </NFormItem>
-          <div class="hr-task__hint">按方案适用部门在职员工逐人生成；同方案同周期同人幂等跳过，不重复落库。</div>
-          <NButton type="primary" block class="hr-task__save" @click="saveGenerate">生成任务</NButton>
-        </template>
-      </NModal>
+      <GenerateModal
+        v-model="generating"
+        :period-hint="periodHint"
+        @pick-plan="pickPlan"
+        @save="saveGenerate"
+        @close="generating = null"
+      />
       <ScoreModal
         v-model="scoring"
         :mode="scoring?.mode ?? 'self'"
@@ -479,18 +476,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.hr-task__modal {
-  width: 640px;
-}
-.hr-task__hint {
-  margin-top: 8px;
-  font-size: 13px;
-  /* 宿主 --primary-color 是 r g b 三元组，须 rgb() 包裹才成色值（R49） */
-  color: rgb(var(--primary-color));
-}
-.hr-task__save {
-  margin-top: 12px;
-}
 .hr-task__denied {
   min-height: 320px;
   display: flex;

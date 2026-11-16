@@ -5,6 +5,7 @@
 // deptManager 仅本部门上级评，生成仅限 HR 全量管理口径）；
 // 校准页——distributionCheck 等级分布对照强制比例超限提示/校准定级/结果确认（审批预留）/公示范围控制；
 // R31 写入口越权零写入、R29 授权收回关弹窗、R44 in-flight 并发守卫、后台态 syncFailed 失败链可重试。
+// T8 审查修复：I1 缺行模型零写入（NaN 门）/ M2 上级评职责分离排除本人 / M1 周期格式门+默认周期随 plan.cycle。
 // 测试侧兜底（perf-plan.spec.ts / pay-payslip.spec.ts 先例）：
 // 1) vitest 只挂 @vitejs/plugin-vue，模板 N* 按名解析不到，注册真组件（R6 只禁组件本体手动 import）；
 // 2) jsdom 无 ResizeObserver，NDataTable/NModal 测量依赖会抛错，本文件补 stub；
@@ -513,6 +514,133 @@ describe('绩效任务（P3 Task 8，FR-PER-03）', () => {
     expect(keys.size).toBe(fresh.length); // 三元组唯一，无重复
     expect(vm.generating).toBeNull();
     expect(hdb.changeLogs.some(l => l.entity === 'perfTask')).toBe(false);
+  });
+  it('缺行模型零写入（I1 审查）：本人任务评分模型缺指标行 → 数据门拒，NaN 不落库；补齐放行', async () => {
+    const wrapper = await mountLoaded(Task);
+    const vm = wrapper.vm as any;
+    vm.openGenerate();
+    vm.generating.planId = 'PP1';
+    vm.generating.period = '2027-Q1';
+    await vm.saveGenerate();
+    await flushPromises();
+    setDemoRole('employee');
+    await nextTick();
+    const mine = hdb.perfTasks.find(t => t.userId === 'U1' && t.period === '2027-Q1')!;
+    vm.openSelf(mine);
+    await nextTick();
+    expect(vm.scoring).toBeTruthy();
+    const fullItems = vm.scoring.items.map((x: any) => ({ ...x }));
+    // 全缺行：数据门若只校验模型存在行会放行，按真源构造后的 NaN 必须被拦（零写入）
+    vm.scoring = { ...vm.scoring, items: [], selfScore: 90 };
+    await vm.saveScore();
+    expect(toasts.value.some(t => t.type === 'error' && t.text.includes('目标/实际值须为非负有效数字'))).toBe(true);
+    expect(mine.status).toBe('pending');
+    expect(mine.selfScore).toBe(0);
+    // 部分缺行（缺末行）同样拒，真源各项保持有限数字
+    vm.scoring = { ...vm.scoring, items: fullItems.slice(0, -1), selfScore: 90 };
+    await vm.saveScore();
+    expect(mine.status).toBe('pending');
+    expect(mine.selfScore).toBe(0);
+    expect(
+      mine.items.every(x => Number.isFinite(x.target) && Number.isFinite(x.actual) && Number.isFinite(x.score))
+    ).toBe(true);
+    // 补齐后放行（对照）
+    vm.scoring = { ...vm.scoring, items: fullItems, selfScore: 90 };
+    await vm.saveScore();
+    expect(mine.status).toBe('selfDone');
+    expect(mine.selfScore).toBe(90);
+  });
+  it('上级评职责分离（M2 审查）：deptManager 同部门也不可上级评本人任务；残留模型直调零写入；他人放行', async () => {
+    const wrapper = await mountLoaded(Task);
+    const vm = wrapper.vm as any;
+    vm.openGenerate();
+    vm.generating.planId = 'PP1';
+    vm.generating.period = '2027-Q1';
+    await vm.saveGenerate();
+    await flushPromises();
+    const taskOfUser = (uid: string) => hdb.perfTasks.find(t => t.userId === uid && t.period === '2027-Q1')!;
+    // hrAdmin 代自评 U1/U13 造 selfDone 靶
+    for (const uid of ['U1', 'U13']) {
+      vm.openSelf(taskOfUser(uid));
+      await nextTick();
+      vm.scoring.selfScore = 80;
+      await vm.saveScore();
+    }
+    setDemoRole('deptManager'); // 演示映射 U1/D1：本人任务恰在本部门
+    await nextTick();
+    const mine = taskOfUser('U1');
+    vm.openManager(mine);
+    await nextTick();
+    expect(vm.scoring).toBeNull();
+    expect(document.body.textContent).toContain('仅限本部门上级评');
+    // 残留模型直调写入口：本人任务零写入
+    vm.scoring = {
+      id: mine.id,
+      mode: 'manager',
+      items: mine.items.map(x => ({ ...x })),
+      selfScore: 80,
+      managerScore: 95
+    };
+    await vm.saveScore();
+    expect(mine.status).toBe('selfDone');
+    expect(mine.managerScore).toBe(0);
+    expect(mine.grade).toBe('');
+    // 对照：本部门他人（U13）上级评仍放行
+    vm.openManager(taskOfUser('U13'));
+    await nextTick();
+    expect(vm.scoring).toBeTruthy();
+    vm.scoring.managerScore = 88;
+    await vm.saveScore();
+    expect(taskOfUser('U13').status).toBe('managerDone');
+  });
+  it('周期格式门（M1 审查）：格式随 plan.cycle 校验非法零写入；默认周期随 cycle（pickPlan）+提示联动', async () => {
+    const wrapper = await mountLoaded(Task);
+    const vm = wrapper.vm as any;
+    const pp1 = hdb.perfPlans.find(p => p.id === 'PP1')!;
+    const now = localTimestamp();
+    const errToast = (text: string) => toasts.value.some(t => t.type === 'error' && t.text === text);
+    vm.openGenerate();
+    await nextTick();
+    expect(document.querySelector('input[placeholder="格式 YYYY-Qn"]')).toBeTruthy();
+    vm.generating.planId = 'PP1';
+    // quarter：月格式/越界季/无连字符/自由文本均拒，零写入
+    for (const bad of ['2026-11', '2027-Q5', '2027Q1', 'abc']) {
+      vm.generating.period = bad;
+      await vm.saveGenerate();
+      expect(errToast('考核周期格式须为 YYYY-Qn')).toBe(true);
+      expect(hdb.perfTasks.some(t => t.period === bad)).toBe(false);
+    }
+    expect(hdb.perfTasks).toHaveLength(40);
+    // 默认周期随 cycle：选方案即重置（生成弹窗 pickPlan 事件 → 父页面）
+    vm.pickPlan('PP1');
+    expect(vm.generating.period).toBe(seedPeriod());
+    pp1.cycle = 'month';
+    vm.pickPlan('PP1');
+    await nextTick();
+    expect(vm.generating.period).toBe(now.slice(0, 7));
+    expect(document.querySelector('input[placeholder="格式 YYYY-MM"]')).toBeTruthy();
+    vm.generating.period = '2027-Q1';
+    await vm.saveGenerate();
+    expect(errToast('考核周期格式须为 YYYY-MM')).toBe(true);
+    pp1.cycle = 'halfYear';
+    vm.pickPlan('PP1');
+    expect(vm.generating.period).toBe(`${now.slice(0, 4)}-H${Number(now.slice(5, 7)) <= 6 ? 1 : 2}`);
+    vm.generating.period = '2027-01';
+    await vm.saveGenerate();
+    expect(errToast('考核周期格式须为 YYYY-Hn')).toBe(true);
+    pp1.cycle = 'year';
+    vm.pickPlan('PP1');
+    expect(vm.generating.period).toBe(now.slice(0, 4));
+    vm.generating.period = '2027-H1';
+    await vm.saveGenerate();
+    expect(errToast('考核周期格式须为 YYYY')).toBe(true);
+    expect(hdb.perfTasks).toHaveLength(40);
+    // year 合法格式放行（'2027' 周期无种子任务 → 全量在职生成）
+    vm.generating.period = '2027';
+    await vm.saveGenerate();
+    await flushPromises();
+    expect(hdb.perfTasks.filter(t => t.period === '2027')).toHaveLength(activeCount());
+    pp1.cycle = 'quarter'; // 复原种子口径
   });
 });
 
