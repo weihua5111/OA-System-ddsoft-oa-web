@@ -355,7 +355,7 @@ const logColumns = [
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px;
+  padding: 0;
   min-height: 100%;
   box-sizing: border-box;
 }
@@ -383,7 +383,7 @@ const logColumns = [
 .dq-card {
   flex: 1;
   min-height: 0;
-  padding: 12px;
+  padding: 0;
   border-radius: var(--app-radius, 6px);
   background: var(--container-bg-color, #fff);
   border: 1px solid var(--border-color, #eef0f3);
