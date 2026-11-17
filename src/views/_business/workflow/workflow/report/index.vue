@@ -178,7 +178,8 @@ function renderTrend() {
           type: 'bar',
           barMaxWidth: 18,
           data: rows.map(row => row.started),
-          itemStyle: { color: '#5470C6', borderRadius: [3, 3, 0, 0] }
+          // 20261117-chenweihua：发起量统一用系统主色蓝，与流程/部门维度图保持一致
+          itemStyle: { color: '#007AFF', borderRadius: [3, 3, 0, 0] }
         },
         {
           name: '办结量',
@@ -525,13 +526,13 @@ onBeforeUnmount(() => {
           </NGi>
           <NGi>
             <NCard size="small" title="流程维度 Top10（按发起量）">
-              <FlowChart type="bar" height="280px" :data="categoryChartData" />
+              <FlowChart type="bar" height="280px" :color="['#007AFF']" :data="categoryChartData" />
               <NEmpty v-if="!loading && categoryChartData.length === 0" description="暂无数据" class="py-6" />
             </NCard>
           </NGi>
           <NGi>
             <NCard size="small" title="部门维度 Top10（按发起量）">
-              <FlowChart type="bar" height="280px" :data="deptChartData" />
+              <FlowChart type="bar" height="280px" :color="['#007AFF']" :data="deptChartData" />
               <NEmpty v-if="!loading && deptChartData.length === 0" description="暂无数据" class="py-6" />
             </NCard>
           </NGi>
