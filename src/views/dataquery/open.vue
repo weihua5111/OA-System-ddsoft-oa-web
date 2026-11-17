@@ -166,20 +166,22 @@ function goLogin() {
               <NAlert v-if="exhausted" type="warning" :bordered="false" :show-icon="true" class="dq-open__exhausted">
                 查询次数已用完
               </NAlert>
-              <div class="dq-open__form">
-                <div v-for="column in config.queryColumns" :key="column.idx" class="dq-open__field">
-                  <label class="dq-open__label">{{ column.name }}</label>
-                  <NInput
-                    v-model:value="inputs[String(column.idx)]"
-                    placeholder="请输入"
-                    :disabled="submitting || exhausted"
-                    @keyup.enter="submit"
-                  />
+              <div class="dq-open__query">
+                <div class="dq-open__form">
+                  <div v-for="column in config.queryColumns" :key="column.idx" class="dq-open__field">
+                    <label class="dq-open__label">{{ column.name }}</label>
+                    <NInput
+                      v-model:value="inputs[String(column.idx)]"
+                      placeholder="请输入"
+                      :disabled="submitting || exhausted"
+                      @keyup.enter="submit"
+                    />
+                  </div>
                 </div>
-              </div>
-              <div class="dq-open__actions">
-                <NButton type="primary" :loading="submitting" :disabled="exhausted" @click="submit">查 询</NButton>
-                <span class="dq-open__remaining">{{ remainingText }}</span>
+                <div class="dq-open__actions">
+                  <NButton type="primary" :loading="submitting" :disabled="exhausted" @click="submit">查 询</NButton>
+                  <span class="dq-open__remaining">{{ remainingText }}</span>
+                </div>
               </div>
             </template>
           </div>
@@ -310,8 +312,18 @@ function goLogin() {
   margin-top: 20px;
 }
 
-.dq-open__form {
+/* 20261117：查询条件与操作区同一行 —— 输入框在左，查询按钮与剩余次数在右。
+   间距上移到本容器，避免两个子块各自 margin 导致底部不在一条线上 */
+.dq-open__query {
   margin-top: 20px;
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.dq-open__form {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 20px;
@@ -320,6 +332,12 @@ function goLogin() {
 @media (max-width: 720px) {
   .dq-open__form {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 窄屏放不下并排：按钮组回到输入框下方，整体按列排布 */
+  .dq-open__query {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   /* 无底卡的主查询区在小屏也保持 0 内边距，避免重新长出白色卡片的留白感 */
@@ -340,10 +358,11 @@ function goLogin() {
 }
 
 .dq-open__actions {
-  margin-top: 22px;
+  /* 与输入框同行右侧：不再单独留上边距，靠 .dq-open__query 的 flex-end 与输入框底部对齐 */
   display: flex;
   align-items: center;
   gap: 14px;
+  flex: none;
 }
 
 .dq-open__remaining {
