@@ -73,6 +73,10 @@ const savingPublish = ref(false);
 const homeConfig = ref<ConfigItem[]>([]);
 const publishConfig = ref<ConfigItem[]>([]);
 
+// 20261117-chenweihua：三张配置卡片的展开/收起状态，默认全部收起。
+// 进页面只见三个卡片头，点「展开」才显示配置内容，避免满屏复选框，也方便定位到下方的招采配置。
+const cardExpanded = reactive({ home: false, publish: false, procurement: false });
+
 // 招采首页栏目配置相关（20261117-chenweihua）
 const savingProcurement = ref(false);
 // 轮播下拉选项（/portal/portal/carousel 里的轮播列表）
@@ -310,58 +314,67 @@ onMounted(() => {
       <!-- 区块1：配置首页显示的栏目 -->
       <NCard title="信息首页栏目配置" size="small">
         <template #header-extra>
-          <NButton type="primary" size="small" :loading="savingHome" @click="saveConfig('home')">保存配置</NButton>
+          <!-- 20261117-chenweihua：展开/收起按钮（默认收起），保存按钮保持常驻 -->
+          <div style="display: flex; gap: 8px">
+            <NButton size="small" quaternary @click="cardExpanded.home = !cardExpanded.home">
+              {{ cardExpanded.home ? '收起' : '展开' }}
+            </NButton>
+            <NButton type="primary" size="small" :loading="savingHome" @click="saveConfig('home')">保存配置</NButton>
+          </div>
         </template>
 
-        <div v-if="classifyTree.length === 0 && !loading" style="color: #999; text-align: center; padding: 40px">
-          暂无分类数据（请先在【应用分类】中添加业务类型为【信息】的分类）
-        </div>
-
-        <div
-          v-for="column in classifyTree"
-          :key="column.id"
-          style="margin-bottom: 12px; padding: 12px; border: 1px solid #e8e8e8; border-radius: 6px"
-        >
-          <!-- 栏目行 -->
-          <div style="display: flex; align-items: center; margin-bottom: 8px">
-            <NCheckbox
-              :checked="isColumnSelected('home', column.id)"
-              @update:checked="toggleColumn('home', column.id, column.name)"
-            >
-              <span style="font-weight: 600">{{ column.name }}</span>
-            </NCheckbox>
+        <!-- 20261117-chenweihua：v-show 收起只隐藏不卸载 DOM，展开时无需重新渲染栏目树 -->
+        <div v-show="cardExpanded.home">
+          <div v-if="classifyTree.length === 0 && !loading" style="color: #999; text-align: center; padding: 40px">
+            暂无分类数据（请先在【应用分类】中添加业务类型为【信息】的分类）
           </div>
 
-          <!-- 子栏目行（所有级别）：一律用复选框打勾，与一级栏目交互一致（20261105 chenweihua） -->
-          <div v-if="isColumnSelected('home', column.id)" style="padding-left: 32px">
-            <div v-for="sub in column.children ?? []" :key="sub.id">
-              <div style="display: flex; align-items: center; margin-bottom: 6px">
-                <NCheckbox
-                  :checked="isSubColumnSelected('home', column.id, sub.id)"
-                  @update:checked="toggleSubColumn('home', column.id, sub.id)"
-                >
-                  {{ sub.name }}
-                </NCheckbox>
-              </div>
-              <!-- 三级子栏目：比二级再缩进 32px，逐层对齐成树 -->
-              <div v-if="sub.children && sub.children.length > 0" style="padding-left: 32px">
-                <div
-                  v-for="sub2 in sub.children"
-                  :key="sub2.id"
-                  style="display: flex; align-items: center; margin-bottom: 6px"
-                >
+          <div
+            v-for="column in classifyTree"
+            :key="column.id"
+            style="margin-bottom: 12px; padding: 12px; border: 1px solid #e8e8e8; border-radius: 6px"
+          >
+            <!-- 栏目行 -->
+            <div style="display: flex; align-items: center; margin-bottom: 8px">
+              <NCheckbox
+                :checked="isColumnSelected('home', column.id)"
+                @update:checked="toggleColumn('home', column.id, column.name)"
+              >
+                <span style="font-weight: 600">{{ column.name }}</span>
+              </NCheckbox>
+            </div>
+
+            <!-- 子栏目行（所有级别）：一律用复选框打勾，与一级栏目交互一致（20261105 chenweihua） -->
+            <div v-if="isColumnSelected('home', column.id)" style="padding-left: 32px">
+              <div v-for="sub in column.children ?? []" :key="sub.id">
+                <div style="display: flex; align-items: center; margin-bottom: 6px">
                   <NCheckbox
-                    :checked="isSubColumnSelected('home', column.id, sub2.id)"
-                    @update:checked="toggleSubColumn('home', column.id, sub2.id)"
+                    :checked="isSubColumnSelected('home', column.id, sub.id)"
+                    @update:checked="toggleSubColumn('home', column.id, sub.id)"
                   >
-                    {{ sub2.name }}
+                    {{ sub.name }}
                   </NCheckbox>
                 </div>
+                <!-- 三级子栏目：比二级再缩进 32px，逐层对齐成树 -->
+                <div v-if="sub.children && sub.children.length > 0" style="padding-left: 32px">
+                  <div
+                    v-for="sub2 in sub.children"
+                    :key="sub2.id"
+                    style="display: flex; align-items: center; margin-bottom: 6px"
+                  >
+                    <NCheckbox
+                      :checked="isSubColumnSelected('home', column.id, sub2.id)"
+                      @update:checked="toggleSubColumn('home', column.id, sub2.id)"
+                    >
+                      {{ sub2.name }}
+                    </NCheckbox>
+                  </div>
+                </div>
               </div>
+              <span v-if="!column.children || column.children.length === 0" style="color: #999; font-size: 12px">
+                （无子栏目）
+              </span>
             </div>
-            <span v-if="!column.children || column.children.length === 0" style="color: #999; font-size: 12px">
-              （无子栏目）
-            </span>
           </div>
         </div>
       </NCard>
@@ -369,60 +382,69 @@ onMounted(() => {
       <!-- 区块2：配置新建文章可选的栏目 -->
       <NCard title="新建文章栏目配置" size="small">
         <template #header-extra>
-          <NButton type="primary" size="small" :loading="savingPublish" @click="saveConfig('publish')">
-            保存配置
-          </NButton>
+          <!-- 20261117-chenweihua：展开/收起按钮（默认收起），保存按钮保持常驻 -->
+          <div style="display: flex; gap: 8px">
+            <NButton size="small" quaternary @click="cardExpanded.publish = !cardExpanded.publish">
+              {{ cardExpanded.publish ? '收起' : '展开' }}
+            </NButton>
+            <NButton type="primary" size="small" :loading="savingPublish" @click="saveConfig('publish')">
+              保存配置
+            </NButton>
+          </div>
         </template>
 
-        <div v-if="classifyTree.length === 0 && !loading" style="color: #999; text-align: center; padding: 40px">
-          暂无分类数据
-        </div>
-
-        <div
-          v-for="column in classifyTree"
-          :key="column.id"
-          style="margin-bottom: 12px; padding: 12px; border: 1px solid #e8e8e8; border-radius: 6px"
-        >
-          <!-- 栏目行 -->
-          <div style="display: flex; align-items: center; margin-bottom: 8px">
-            <NCheckbox
-              :checked="isColumnSelected('publish', column.id)"
-              @update:checked="toggleColumn('publish', column.id, column.name)"
-            >
-              <span style="font-weight: 600">{{ column.name }}</span>
-            </NCheckbox>
+        <!-- 20261117-chenweihua：v-show 收起只隐藏不卸载 DOM，展开时无需重新渲染栏目树 -->
+        <div v-show="cardExpanded.publish">
+          <div v-if="classifyTree.length === 0 && !loading" style="color: #999; text-align: center; padding: 40px">
+            暂无分类数据
           </div>
 
-          <!-- 子栏目行（递归显示所有级别）：与区块1 一致，用复选框打勾（20261105 chenweihua） -->
-          <div v-if="isColumnSelected('publish', column.id)" style="padding-left: 32px">
-            <div v-for="sub in column.children ?? []" :key="sub.id">
-              <div style="display: flex; align-items: center; margin-bottom: 6px">
-                <NCheckbox
-                  :checked="isSubColumnSelected('publish', column.id, sub.id)"
-                  @update:checked="toggleSubColumn('publish', column.id, sub.id)"
-                >
-                  {{ sub.name }}
-                </NCheckbox>
-              </div>
-              <!-- 三级子栏目：比二级再缩进 32px，逐层对齐成树 -->
-              <div v-if="sub.children && sub.children.length > 0" style="padding-left: 32px">
-                <div
-                  v-for="sub2 in sub.children"
-                  :key="sub2.id"
-                  style="display: flex; align-items: center; margin-bottom: 6px"
-                >
+          <div
+            v-for="column in classifyTree"
+            :key="column.id"
+            style="margin-bottom: 12px; padding: 12px; border: 1px solid #e8e8e8; border-radius: 6px"
+          >
+            <!-- 栏目行 -->
+            <div style="display: flex; align-items: center; margin-bottom: 8px">
+              <NCheckbox
+                :checked="isColumnSelected('publish', column.id)"
+                @update:checked="toggleColumn('publish', column.id, column.name)"
+              >
+                <span style="font-weight: 600">{{ column.name }}</span>
+              </NCheckbox>
+            </div>
+
+            <!-- 子栏目行（递归显示所有级别）：与区块1 一致，用复选框打勾（20261105 chenweihua） -->
+            <div v-if="isColumnSelected('publish', column.id)" style="padding-left: 32px">
+              <div v-for="sub in column.children ?? []" :key="sub.id">
+                <div style="display: flex; align-items: center; margin-bottom: 6px">
                   <NCheckbox
-                    :checked="isSubColumnSelected('publish', column.id, sub2.id)"
-                    @update:checked="toggleSubColumn('publish', column.id, sub2.id)"
+                    :checked="isSubColumnSelected('publish', column.id, sub.id)"
+                    @update:checked="toggleSubColumn('publish', column.id, sub.id)"
                   >
-                    {{ sub2.name }}
+                    {{ sub.name }}
                   </NCheckbox>
                 </div>
+                <!-- 三级子栏目：比二级再缩进 32px，逐层对齐成树 -->
+                <div v-if="sub.children && sub.children.length > 0" style="padding-left: 32px">
+                  <div
+                    v-for="sub2 in sub.children"
+                    :key="sub2.id"
+                    style="display: flex; align-items: center; margin-bottom: 6px"
+                  >
+                    <NCheckbox
+                      :checked="isSubColumnSelected('publish', column.id, sub2.id)"
+                      @update:checked="toggleSubColumn('publish', column.id, sub2.id)"
+                    >
+                      {{ sub2.name }}
+                    </NCheckbox>
+                  </div>
+                </div>
               </div>
+              <span v-if="!column.children || column.children.length === 0" style="color: #999; font-size: 12px">
+                （无子栏目）
+              </span>
             </div>
-            <span v-if="!column.children || column.children.length === 0" style="color: #999; font-size: 12px">
-              （无子栏目）
-            </span>
           </div>
         </div>
       </NCard>
@@ -431,42 +453,51 @@ onMounted(() => {
     <!-- 区块3：招采首页栏目配置，生效于采购首页 /procurement（20261117-chenweihua） -->
     <NCard title="招采首页栏目配置" size="small" style="margin-top: 20px">
       <template #header-extra>
-        <NButton type="primary" size="small" :loading="savingProcurement" @click="saveProcurementConfig">
-          保存配置
-        </NButton>
+        <!-- 20261117-chenweihua：展开/收起按钮（默认收起），保存按钮保持常驻 -->
+        <div style="display: flex; gap: 8px">
+          <NButton size="small" quaternary @click="cardExpanded.procurement = !cardExpanded.procurement">
+            {{ cardExpanded.procurement ? '收起' : '展开' }}
+          </NButton>
+          <NButton type="primary" size="small" :loading="savingProcurement" @click="saveProcurementConfig">
+            保存配置
+          </NButton>
+        </div>
       </template>
 
-      <!-- 采购首页轮播：下拉绑定 /portal/portal/carousel 里的轮播列表 -->
-      <div style="margin-bottom: 16px">
-        <div style="margin-bottom: 6px; font-weight: 600">采购首页轮播</div>
-        <NSelect
-          :value="procurementForm.carouselId"
-          :options="carouselOptions"
-          placeholder="选择轮播（/portal/portal/carousel）"
-          clearable
-          style="max-width: 420px"
-          @update:value="onProcurementCarouselChange"
-        />
-      </div>
+      <!-- 20261117-chenweihua：v-show 收起只隐藏不卸载 DOM，下拉选项与已选值不丢 -->
+      <div v-show="cardExpanded.procurement">
+        <!-- 采购首页轮播：下拉绑定 /portal/portal/carousel 里的轮播列表 -->
+        <div style="margin-bottom: 16px">
+          <div style="margin-bottom: 6px; font-weight: 600">采购首页轮播</div>
+          <NSelect
+            :value="procurementForm.carouselId"
+            :options="carouselOptions"
+            placeholder="选择轮播（/portal/portal/carousel）"
+            clearable
+            style="max-width: 420px"
+            @update:value="onProcurementCarouselChange"
+          />
+        </div>
 
-      <!-- 7 个栏目区块：全部多选，来源与「信息首页栏目配置」同源 -->
-      <div v-for="slot in PROC_SLOTS" :key="slot.key" style="margin-bottom: 16px">
-        <div style="margin-bottom: 6px; font-weight: 600">{{ slot.label }}</div>
-        <NSelect
-          :value="procurementForm[slot.key]"
-          :options="columnOptions"
-          multiple
-          clearable
-          filterable
-          placeholder="选择栏目（可多选）"
-          style="max-width: 640px"
-          @update:value="onProcurementColumnChange(slot.key, $event)"
-        />
-      </div>
+        <!-- 7 个栏目区块：全部多选，来源与「信息首页栏目配置」同源 -->
+        <div v-for="slot in PROC_SLOTS" :key="slot.key" style="margin-bottom: 16px">
+          <div style="margin-bottom: 6px; font-weight: 600">{{ slot.label }}</div>
+          <NSelect
+            :value="procurementForm[slot.key]"
+            :options="columnOptions"
+            multiple
+            clearable
+            filterable
+            placeholder="选择栏目（可多选）"
+            style="max-width: 640px"
+            @update:value="onProcurementColumnChange(slot.key, $event)"
+          />
+        </div>
 
-      <p style="margin: 0; color: #999; font-size: 12px">
-        轮播生效于采购首页轮播位，其余区块生效于对应区块并展示所选「信息栏目」的最新文章；未配置的区块显示空态。
-      </p>
+        <p style="margin: 0; color: #999; font-size: 12px">
+          轮播生效于采购首页轮播位，其余区块生效于对应区块并展示所选「信息栏目」的最新文章；未配置的区块显示空态。
+        </p>
+      </div>
     </NCard>
   </div>
 </template>
@@ -480,6 +511,18 @@ onMounted(() => {
      会让 flex 子项放弃 stretch，宽度退化成 fit-content —— 两张卡因此被压到 226px。
      给回 100% 后，max-width: 1200px + margin auto 的「居中且不超宽」意图不变。 */
   width: 100%;
+  /* 20261117-chenweihua：修复「招采首页栏目配置看不到、下拉不了」。
+     global.css 的页面级规则把本页根限制在 page-host 的剩余高度内（flex:1 + min-height:0），
+     内容再高也不会溢出外层 → 外层滚动条永远不出现；同时第三张卡被 flex:1 + overflow:hidden
+     压到接近 0 高并裁剪。这里让页面根自身纵向滚动，展开后的所有内容都能滚动到达。 */
+  overflow-y: auto;
+}
+
+/* 20261117-chenweihua：卡片一律按内容取高（flex:none），退出 global.css「页面级主卡片
+   撑满剩余高度」的分配 —— 否则上方两列卡展开后，第三张卡会被挤没。
+   选择器 .info-config[data-v] .n-card 权重高于 global.css 的 .page-host > div > .n-card，可稳定覆盖。 */
+.info-config :deep(.n-card) {
+  flex: none;
 }
 
 /* 20261105 chenweihua：两张配置改为一行两列。
