@@ -199,9 +199,6 @@ function registerRoutePopupCheck(router: ReturnType<typeof useRouter>) {
   routePopupRegistered = true;
   router.afterEach((to: RouteLocationNormalized) => {
     routePopupNavigationSeen = true;
-    // 新窗口打开（_full=1 且由本页 window.open 发起）已经在本页的 handleMenuSelect 里判定并弹过，
-    // 新窗口若再判一次，同一次访问会弹两个框
-    if (to.query._full === '1' && window.opener) return; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
     pendingRoutePopupPath = to.path;
     flushRoutePopupCheck();
   });
@@ -652,14 +649,22 @@ export function useDefaultMenu() {
      */
     const targetUrl =
       clickUrl || option?.routePath || (option?.routeName ? getRoutePathByRouteName(option.routeName) : undefined);
+    /**
+     * 目标地址归一后的站内路径（外链为 undefined）。
+     * 20261117-访问弹框：站内地址不论用哪种方式打开，都由目标页面自己判定弹框
+     * （App 启动即注册判定，地址栏、刷新、_nav/_full/自定义参数一律只看 path），
+     * 打开方不再重复请求，否则同一次访问会弹两次；外链页面承载不了本系统弹框，才由打开方兜底。
+     */
+    const targetSitePath = targetUrl ? toSitePath(targetUrl) : undefined;
 
     // 【新浏览器窗口】window.open 新窗口；站内地址补 _full=1，新窗口内一律只显示业务内容
     if (behavior === 'newtab') {
       if (targetUrl) {
         safeOpenUrl(buildNewWindowUrl(targetUrl), '_blank');
         // 20261116-chenweihua：先打开再判定。window.open 放在 await 之后会丢失用户手势，
-        // 被浏览器当弹窗拦截；本页不会因新窗口而销毁，判定结果回来后再展示弹框即可
-        requestMenuVisitPopup(node);
+        // 被浏览器当弹窗拦截；本页不会因新窗口而销毁，判定结果回来后再展示弹框即可。
+        // 20261117：站内地址由新窗口自行判定（下方 targetSitePath 注释），这里只给外链兜底
+        if (!targetSitePath) requestMenuVisitPopup(node);
         return;
       }
     }
@@ -669,7 +674,7 @@ export function useDefaultMenu() {
       if (targetUrl) {
         openByBehavior(node, targetUrl);
         // 同上：openByBehavior 内部也是 window.open，必须保持在用户手势的同步链里
-        requestMenuVisitPopup(node);
+        if (!targetSitePath) requestMenuVisitPopup(node);
         return;
       }
     }
@@ -686,12 +691,14 @@ export function useDefaultMenu() {
     // （tab 指向外部链接或非 SPA 页面时无法进应用内标签栏，按文档退化为当前窗口）
     if (targetUrl) {
       if (behavior === 'self' || behavior === 'tab') {
-        // 20261116-chenweihua：整页跳转会销毁本页，必须等用户关闭弹框后再跳，否则弹框来不及被看到
-        await waitPopupClosedBeforeNavigate(node);
+        // 20261116-chenweihua：整页跳转会销毁本页，必须等用户关闭弹框后再跳，否则弹框来不及被看到。
+        // 20261117：站内地址不再在本页拦截 —— 目标页重新加载后会自己判定（支持任意查询参数），
+        // 在这之前弹一次会让同一次访问弹两遍；外链才需要本页弹完再跳。
+        if (!targetSitePath) await waitPopupClosedBeforeNavigate(node);
         safeOpenUrl(targetUrl.startsWith('/') ? window.location.origin + targetUrl : targetUrl, '_self');
         return;
       }
-      await requestMenuVisitPopup(node);
+      if (!targetSitePath) await requestMenuVisitPopup(node);
       openByBehavior(node, targetUrl);
       return;
     }
