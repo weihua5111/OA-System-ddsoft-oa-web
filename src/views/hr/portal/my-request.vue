@@ -63,7 +63,9 @@ const selfUserId = computed(() => {
   if (demoMode.value) return 'U1';
   return String(useAuthStore().userInfo.user?.userId ?? '');
 });
-const selfEmp = computed(() => hdb.employees.find(e => e.id === selfUserId.value));
+// find 未命中返回 undefined，CertPanel 的 employee prop 类型为 HrEmployee | null；
+// 用 ?? null 归一以通过 vue-tsc strict null 检查（两者均为 falsy，行为语义不变）。
+const selfEmp = computed(() => hdb.employees.find(e => e.id === selfUserId.value) ?? null);
 const selfName = computed(() => (selfEmp.value ? `${selfEmp.value.name}（${selfEmp.value.employeeNo}）` : ''));
 const kindOptions = (Object.keys(KIND_META) as HrAttRequestKind[]).map(k => ({ label: KIND_META[k].label, value: k }));
 
