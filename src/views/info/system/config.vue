@@ -192,9 +192,7 @@ function fillProcurementForm(raw: unknown) {
   procurementForm.carouselId = o.carouselId ? String(o.carouselId) : null;
   PROC_SLOTS.forEach(slot => {
     const cols = Array.isArray(o[slot.configKey]) ? o[slot.configKey] : [];
-    procurementForm[slot.key] = cols
-      .map((c: any) => (c && c.columnId != null ? String(c.columnId) : ''))
-      .filter(Boolean);
+    procurementForm[slot.key] = cols.map((c: any) => String(c?.columnId ?? '')).filter(Boolean);
   });
 }
 
