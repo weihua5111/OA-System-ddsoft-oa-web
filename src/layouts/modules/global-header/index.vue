@@ -5,6 +5,9 @@ import { GLOBAL_HEADER_MENU_ID } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
 import { useThemeStore } from '@/store/modules/theme';
+// 20261117-chenweihua：顶栏应用按钮（九点图标），配置来自菜单管理「更多设置=应用」
+import AppLauncher from '@/components/business/app-launcher/app-launcher.vue';
+import { useAppLauncher } from '@/components/business/app-launcher/use-app-launcher';
 import GlobalLogo from '../global-logo/index.vue';
 import GlobalBreadcrumb from '../global-breadcrumb/index.vue';
 import GlobalSearch from '../global-search/index.vue';
@@ -32,6 +35,11 @@ const authStore = useAuthStore();
 const themeStore = useThemeStore();
 const { isFullscreen, toggle } = useFullscreen();
 
+// 20261117-chenweihua：应用按钮位置分发——左侧接管折叠按钮位，右侧放在用户头像右边
+const { appConfig } = useAppLauncher();
+const showLeftApp = computed(() => appConfig.value?.pos === 'left');
+const showRightApp = computed(() => appConfig.value?.pos === 'right');
+
 const tenantId = ref<CommonType.IdType>(authStore.userInfo?.user?.tenantId || '000000');
 
 /**
@@ -45,7 +53,13 @@ const menuStyle = computed(() => ({ ...themeStore.menuBackgroundStyle, ...themeS
 <template>
   <DarkModeContainer class="h-full flex-y-center px-16px shadow-header">
     <GlobalLogo v-if="showLogo" class="h-full" :style="{ width: themeStore.sider.width + 'px' }" />
-    <MenuToggler v-if="showMenuToggler" :collapsed="appStore.siderCollapse" @click="appStore.toggleSiderCollapse" />
+    <!-- 20261117-chenweihua：配置了左侧应用按钮时接管折叠按钮位（折叠功能仍保留在侧栏把手） -->
+    <AppLauncher v-if="showLeftApp" position="left" />
+    <MenuToggler
+      v-if="showMenuToggler && !showLeftApp"
+      :collapsed="appStore.siderCollapse"
+      @click="appStore.toggleSiderCollapse"
+    />
     <!--
       20260903-陈伟华-系统菜单容器（顶栏）
       菜单背景只下放到这一段 div 上，避免污染顶栏的 logo / 搜索 / 用户区等其他元素；
@@ -84,6 +98,8 @@ const menuStyle = computed(() => ({ ...themeStore.menuBackgroundStyle, ...themeS
       <ThemeButton v-if="!appStore.isMobile" />
       -->
       <UserAvatar />
+      <!-- 20261117-chenweihua：右侧应用按钮=用户头像右边 -->
+      <AppLauncher v-if="showRightApp" position="right" />
     </div>
   </DarkModeContainer>
 </template>

@@ -1,0 +1,498 @@
+<script setup lang="ts">
+/* eslint-disable no-underscore-dangle -- _node 是默认菜单树携带后台节点的既有约定（见 use-default-menu），非本次新引入命名 */
+/**
+ * 20261117-chenweihua：顶栏应用按钮（九点图标）+ 内容自适应弹框
+ *
+ * - 按钮：material-symbols:apps（九个圆点，离线图标包已内置，不依赖远程请求）。
+ * - 位置由配置决定：left=现折叠按钮位置（global-header 左侧插槽）；right=用户头像右边。
+ *   组件按 position prop 只在自己负责的位置渲染，另一位置渲染空。
+ * - 弹框内容随配置类型：
+ *   menu=该节点子菜单的应用网格，样式1-6 对应UI参考图；
+ *   url=iframe 加载「指定URL」（仅放行 http(s)/同源相对路径，防 javascript: 注入）；
+ *   rest=剩余菜单，占位未实现。
+ * - 弹框大小随内容自适应（NPopover 按内容撑开），仅限制不超出视口。
+ * - 应用点击复用 useDefaultMenu.handleMenuSelect 统一分发（打开方式/访问弹框遵循菜单配置）。
+ * - 样式1/6 中含子菜单的节点渲染为文件夹，点击下钻、可返回（参考图2的文件夹卡片）。
+ */
+import { computed, ref } from 'vue';
+import { NPopover } from 'naive-ui';
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
+import type { DefaultMenuOption } from '@/layouts/modules/global-menu/composables/use-default-menu';
+import { useAppLauncher } from './use-app-launcher';
+
+const props = defineProps<{
+  /** 本实例负责的位置：left=折叠按钮处；right=头像右边 */
+  position: 'left' | 'right';
+}>();
+
+defineOptions({ name: 'AppLauncher' });
+
+const { appConfig, handleMenuSelect } = useAppLauncher();
+
+/** 有配置且位置匹配才渲染按钮（未配置时顶栏保持原折叠按钮） */
+const active = computed(() => appConfig.value !== null && appConfig.value.pos === props.position);
+/** 弹框内统一用非空配置（active 已保证非空） */
+const cfg = computed(() => appConfig.value!);
+
+// ==================== 弹框状态与下钻 ====================
+
+const show = ref(false);
+/** 样式1/6 文件夹下钻栈：空栈=配置节点根目录 */
+const drillStack = ref<DefaultMenuOption[]>([]);
+/** 当前目录（下钻栈顶，未下钻时为配置节点） */
+const current = computed(() => drillStack.value[drillStack.value.length - 1] ?? cfg.value.option);
+/** 当前目录的子项（应用/文件夹/分组） */
+const items = computed(() => current.value.children ?? []);
+
+/** 弹框开关：关闭时清空下钻栈，下次打开回到根目录 */
+function handleShowChange(value: boolean) {
+  show.value = value;
+  if (!value) drillStack.value = [];
+}
+
+/** 叶子应用点击：走菜单统一点击分发后关闭弹框 */
+function clickLeaf(item: DefaultMenuOption) {
+  show.value = false;
+  handleMenuSelect(item.key, item);
+}
+
+/** 文件夹点击：下钻展示其子菜单 */
+function enterFolder(item: DefaultMenuOption) {
+  drillStack.value.push(item);
+}
+
+/** 返回上一级目录 */
+function goBack() {
+  drillStack.value.pop();
+}
+
+// ==================== 渲染数据（一次计算，模板不递归） ====================
+
+/** 递归收集分组下的叶子应用（样式2/4/5 的卡片/行/ chips 数据） */
+function leavesOf(item: DefaultMenuOption): DefaultMenuOption[] {
+  if (!item.children?.length) return [item];
+  return item.children.flatMap(leavesOf);
+}
+
+/** 样式2/4/5 分组数据：分组 + 其叶子应用列表 */
+const groups = computed(() => items.value.map(group => ({ group, apps: leavesOf(group) })));
+
+/** 样式3 列数据：顶层分组为列；列内有子菜单的二级节点作灰色小标题，叶子直接作链接 */
+const columns = computed(() =>
+  items.value.map(group => ({
+    group,
+    blocks: (group.children?.length ? group.children : [group]).map(sub =>
+      sub.children?.length ? { label: sub.label, apps: sub.children } : { label: '', apps: [sub] }
+    )
+  }))
+);
+
+/** 图标取值：优先新版图标配置 structureValue，兼容旧版 icon 字段 */
+function iconOf(item: DefaultMenuOption): string {
+  return String(item._node?.structureValue || item._node?.icon || '');
+}
+
+/** 应用描述：菜单副标题一 */
+function descOf(item: DefaultMenuOption): string {
+  return String(item._node?.subNameOne || '');
+}
+
+/** 占位文字：无图标时取名称首字 */
+function fallbackOf(item: DefaultMenuOption): string {
+  return (item.label || '').charAt(0);
+}
+
+// ==================== type=url 的 iframe ====================
+
+/** iframe 地址白名单：仅 http(s) 绝对地址或 / 开头同源相对路径，其余视为无效 */
+const iframeSrc = computed(() => {
+  const url = cfg.value.url;
+  return /^(https?:\/\/|\/)/i.test(url) ? url : '';
+});
+
+/** 弹框体样式：去内边距/圆角，宽度上限不超出视口（大小随内容自适应） */
+const popStyle = { padding: 0, borderRadius: '8px', maxWidth: 'calc(100vw - 32px)' };
+
+/** iframe 尺寸：配置值优先，上限不超出视口（弹框整体自适应内容） */
+const iframeStyle = computed(() => ({
+  width: `${Math.min(cfg.value.width, window.innerWidth - 64)}px`,
+  height: `${Math.min(cfg.value.height, window.innerHeight - 120)}px`,
+  border: '0',
+  display: 'block'
+}));
+</script>
+
+<template>
+  <NPopover
+    v-if="active"
+    :show="show"
+    trigger="click"
+    :placement="position === 'left' ? 'bottom-start' : 'bottom-end'"
+    :show-arrow="false"
+    :style="popStyle"
+    @update:show="handleShowChange"
+  >
+    <template #trigger>
+      <ButtonIcon tooltip-content="应用" :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'">
+        <SvgIcon icon="material-symbols:apps" />
+      </ButtonIcon>
+    </template>
+
+    <div class="app-pop">
+      <!-- 类型=URL：iframe 加载指定URL -->
+      <iframe v-if="cfg.type === 'url' && iframeSrc" :src="iframeSrc" :style="iframeStyle" />
+      <div v-else-if="cfg.type === 'url'" class="app-empty">指定URL无效或未配置</div>
+
+      <!-- 类型=剩余菜单：占位，后续版本实现 -->
+      <div v-else-if="cfg.type === 'rest'" class="app-empty">剩余菜单（暂未实现）</div>
+
+      <!-- 类型=菜单：子菜单应用网格，样式1-6 -->
+      <template v-else>
+        <!-- 下钻后的返回条（仅样式1/6 可下钻） -->
+        <div v-if="drillStack.length" class="app-back" @click="goBack">← 返回</div>
+        <div v-if="!items.length" class="app-empty">暂无应用</div>
+
+        <!-- 样式1：四列应用网格；含子菜单的节点=文件夹卡片（2x2 迷你图标），点击下钻 -->
+        <div v-else-if="cfg.style === '1'" class="s1-grid">
+          <div
+            v-for="item in items"
+            :key="item.key"
+            class="s1-cell"
+            :title="item.label"
+            @click="item.children?.length ? enterFolder(item) : clickLeaf(item)"
+          >
+            <div v-if="item.children?.length" class="s1-folder">
+              <SmartIcon
+                v-for="sub in item.children.slice(0, 4)"
+                :key="sub.key"
+                :icon="iconOf(sub)"
+                :size="26"
+                :fallback="fallbackOf(sub)"
+              />
+            </div>
+            <SmartIcon v-else :icon="iconOf(item)" :size="44" :fallback="fallbackOf(item)" />
+            <div class="s1-label">{{ item.label }}</div>
+          </div>
+        </div>
+
+        <!-- 样式2：分组卡片（分组标题+共N个应用；卡片=图标+名称+描述） -->
+        <div v-else-if="cfg.style === '2'" class="s2-wrap">
+          <section v-for="{ group, apps } in groups" :key="group.key">
+            <div class="s2-head">
+              {{ group.label }}
+              <span class="s2-count">共 {{ apps.length }} 个应用</span>
+            </div>
+            <div class="s2-cards">
+              <div v-for="app in apps" :key="app.key" class="s2-card" :title="app.label" @click="clickLeaf(app)">
+                <SmartIcon :icon="iconOf(app)" :size="40" :fallback="fallbackOf(app)" />
+                <div class="s2-info">
+                  <div class="s2-name">{{ app.label }}</div>
+                  <div class="s2-desc">{{ descOf(app) }}</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 样式3：多列纯文本（列=顶层分组；灰色小标题=二级分组；叶子=文本链接） -->
+        <div v-else-if="cfg.style === '3'" class="s3-wrap">
+          <div v-for="{ group, blocks } in columns" :key="group.key" class="s3-col">
+            <div class="s3-title">{{ group.label }}</div>
+            <div v-for="(block, bi) in blocks" :key="bi">
+              <div v-if="block.label" class="s3-sub">{{ block.label }}</div>
+              <div v-for="app in block.apps" :key="app.key" class="s3-link" :title="app.label" @click="clickLeaf(app)">
+                {{ app.label }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 样式4：灰底分栏面板（面板=分组标题+图标/名称/描述行） -->
+        <div v-else-if="cfg.style === '4'" class="s4-wrap">
+          <div v-for="{ group, apps } in groups" :key="group.key" class="s4-panel">
+            <div class="s4-title">{{ group.label }}</div>
+            <div v-for="app in apps" :key="app.key" class="s4-row" :title="app.label" @click="clickLeaf(app)">
+              <SmartIcon :icon="iconOf(app)" :size="20" :fallback="fallbackOf(app)" />
+              <span class="s4-name">{{ app.label }}</span>
+              <span class="s4-desc">{{ descOf(app) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 样式5：分组双列 chips（灰色小标题+图标/名称圆角条） -->
+        <div v-else-if="cfg.style === '5'" class="s5-wrap">
+          <section v-for="{ group, apps } in groups" :key="group.key">
+            <div class="s5-label">{{ group.label }}</div>
+            <div class="s5-chips">
+              <div v-for="app in apps" :key="app.key" class="s5-chip" :title="app.label" @click="clickLeaf(app)">
+                <SmartIcon :icon="iconOf(app)" :size="18" :fallback="fallbackOf(app)" />
+                <span class="s5-name">{{ app.label }}</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 样式6：双列图标+名称行；含子菜单的节点点击下钻 -->
+        <div v-else class="s6-grid">
+          <div
+            v-for="item in items"
+            :key="item.key"
+            class="s6-row"
+            :title="item.label"
+            @click="item.children?.length ? enterFolder(item) : clickLeaf(item)"
+          >
+            <SmartIcon :icon="iconOf(item)" :size="36" :fallback="fallbackOf(item)" />
+            <span class="s6-name">{{ item.label }}</span>
+          </div>
+        </div>
+      </template>
+    </div>
+  </NPopover>
+</template>
+
+<style scoped>
+/* 弹框内容容器：大小随内容自适应，仅限制不超出视口 */
+.app-pop {
+  padding: 16px;
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+}
+.app-empty {
+  padding: 24px 32px;
+  color: #999;
+  font-size: 13px;
+}
+.app-back {
+  margin-bottom: 12px;
+  color: #666;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.app-back:hover {
+  color: #2080f0;
+}
+
+/* 样式1：四列应用网格 */
+.s1-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 96px);
+  gap: 20px 12px;
+}
+.s1-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+/* 文件夹卡片：浅灰圆角底 + 2x2 迷你图标 */
+.s1-folder {
+  width: 64px;
+  height: 64px;
+  background: #f2f3f5;
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, 26px);
+  grid-auto-rows: 26px;
+  place-content: center;
+  gap: 4px;
+}
+.s1-label {
+  max-width: 96px;
+  font-size: 12px;
+  color: #333;
+  text-align: center;
+  line-height: 1.4;
+}
+.s1-cell:hover .s1-label {
+  color: #2080f0;
+}
+
+/* 样式2：分组卡片 */
+.s2-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.s2-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+.s2-count {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #999;
+}
+.s2-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.s2-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 240px;
+  padding: 12px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+.s2-card:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.s2-info {
+  min-width: 0;
+}
+.s2-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.s2-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #999;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 样式3：多列纯文本 */
+.s3-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+}
+.s3-col {
+  width: 150px;
+}
+.s3-title {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+.s3-sub {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: #999;
+}
+.s3-link {
+  display: block;
+  font-size: 13px;
+  color: #333;
+  line-height: 2.2;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.s3-link:hover {
+  color: #2080f0;
+}
+
+/* 样式4：灰底分栏面板 */
+.s4-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.s4-panel {
+  width: 280px;
+  padding: 20px;
+  background: #f7f8fa;
+  border-radius: 8px;
+}
+.s4-title {
+  margin-bottom: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
+.s4-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.s4-row:hover .s4-name {
+  color: #2080f0;
+}
+.s4-name {
+  font-size: 14px;
+  color: #333;
+}
+.s4-desc {
+  margin-left: 4px;
+  font-size: 12px;
+  color: #999;
+}
+
+/* 样式5：分组双列 chips */
+.s5-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.s5-label {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #999;
+}
+.s5-chips {
+  display: grid;
+  grid-template-columns: repeat(2, 220px);
+  gap: 8px 12px;
+}
+.s5-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f2f3f5;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.s5-chip:hover {
+  background: #e8e9eb;
+}
+.s5-name {
+  font-size: 13px;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 样式6：双列图标+名称行 */
+.s6-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 240px);
+  gap: 16px 24px;
+}
+.s6-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.s6-row:hover .s6-name {
+  color: #2080f0;
+}
+.s6-name {
+  font-size: 14px;
+  color: #333;
+}
+</style>
