@@ -231,6 +231,19 @@ describe('headcountStructure 人数结构（在职=regular+probation）', () => 
     expect(mk('2001-11-17')).toBe('25-30');
   });
 
+  it('未来入职/生日（差值为负）入未知档，不误归最高档（非法入未知口径）', () => {
+    const s = headcountStructure({
+      employees: [emp({ id: 'f', entryDate: '2026-11-18', birthday: '2027-01-01' })],
+      depts: DEPTS,
+      levels: LEVELS,
+      now: NOW
+    });
+    expect(s.tenureBands.find(b => b.name === '≥10年')!.count).toBe(0);
+    expect(s.tenureBands.at(-1)).toEqual({ name: '未知', count: 1 });
+    expect(s.ageBands.find(b => b.name === '>50')!.count).toBe(0);
+    expect(s.ageBands.at(-1)).toEqual({ name: '未知', count: 1 });
+  });
+
   it('归属/日期缺失入未知桶不丢人数：未知部门/序列/职级/学历/司龄/年龄', () => {
     const s = headcountStructure({
       employees: [emp({ id: 'x', deptId: 'DX', levelId: 'LX', education: '', entryDate: '', birthday: '' })],
@@ -466,12 +479,20 @@ describe('laborCostTrend 人力成本趋势（消费 monthlyCost paid/archived �
     ]);
   });
 
-  it('NaN 守卫：脏明细 net 非有限不产出 NaN 成本（monthlyCost round2 兜底 0）', () => {
+  it('NaN 守卫：脏明细 net 非有限不产出 NaN 成本（边界逐条净化按 0 参与）', () => {
     const runs = [run({ id: 'r', month: '2026-09' })];
     const details = [detail({ id: 'd', runId: 'r', net: Number.NaN })];
     const trend = laborCostTrend({ runs, details, months: ['2026-09'] });
     expect(trend).toEqual([{ month: '2026-09', cost: 0 }]);
     expect(Number.isFinite(trend[0].cost)).toBe(true);
+  });
+
+  it('NaN 逐条净化：单条脏 net 不吞同月合法明细（100+NaN→100），不改入参', () => {
+    const runs = [run({ id: 'r', month: '2026-09' })];
+    const dirty = detail({ id: 'd2', runId: 'r', net: Number.NaN });
+    const details = [detail({ id: 'd1', runId: 'r', net: 100 }), dirty];
+    expect(laborCostTrend({ runs, details, months: ['2026-09'] })).toEqual([{ month: '2026-09', cost: 100 }]);
+    expect(Number.isNaN(dirty.net)).toBe(true);
   });
 
   it('空数据：months 逐月输出 cost=0，不丢月份轴', () => {

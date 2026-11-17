@@ -108,8 +108,8 @@ const AGE_BANDS: { name: string; min: number; max: number }[] = [
   { name: '41-50', min: 41, max: 51 },
   { name: '>50', min: 51, max: Number.POSITIVE_INFINITY }
 ];
-// 分档：下界含等号归高档（整月/周岁口径）；日期缺失/非法入「未知」档不臆造司龄/年龄。
-// 固定轴全档输出（含 0），未知档仅有数据时追加。
+// 分档：下界含等号归高档（整月/周岁口径）；日期缺失/非法或未来日期（差值为负，无档可归）
+// 一律入「未知」档，不臆造司龄/年龄、不误归最高档。固定轴全档输出（含 0），未知档仅有数据时追加。
 function bandOf(
   active: HrEmployee[],
   bands: { name: string; min: number; max: number }[],
@@ -124,7 +124,11 @@ function bandOf(
       return;
     }
     const idx = bands.findIndex(b => v >= b.min && v < b.max);
-    counts[idx >= 0 ? idx : bands.length - 1] += 1;
+    if (idx < 0) {
+      unknown += 1;
+      return;
+    }
+    counts[idx] += 1;
   });
   const rows = bands.map((b, i) => ({ name: b.name, count: counts[i] }));
   if (unknown > 0) rows.push({ name: '未知', count: unknown });
@@ -240,15 +244,17 @@ export function attendanceAnomalyRate(args: { daily: HrAttendanceDaily[]; month:
 
 // 人力成本趋势：逐月消费 monthlyCost 的净 pay 合计（paid/archived 计入口径唯一，不建第二份聚合）。
 // 只取总额 net，部门/序列桶与总额无关，故主数据传空数组即可；无 paid/archived 核算的月份 cost=0
-// （月份轴由调用方给定，不丢月）。
+// （月份轴由调用方给定，不丢月）。边界逐条净化脏 net（NaN/Infinity 按 0 参与，num 先例「单人脏
+// 数据不传染整批」）：monthlyCost 的 round2 只对合计兜底，一条脏 net 会把整月合法明细清成 0。
 export function laborCostTrend(args: {
   runs: HrPayrollRun[];
   details: HrPayrollDetail[];
   months: string[];
 }): { month: string; cost: number }[] {
+  const details = args.details.map(d => (Number.isFinite(d.net) ? d : { ...d, net: 0 }));
   return args.months.map(m => ({
     month: m,
-    cost: monthlyCost({ month: m, runs: args.runs, details: args.details, employees: [], depts: [], levels: [] }).net
+    cost: monthlyCost({ month: m, runs: args.runs, details, employees: [], depts: [], levels: [] }).net
   }));
 }
 
