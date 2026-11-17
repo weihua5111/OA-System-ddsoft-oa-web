@@ -13,7 +13,7 @@
  * 判据补充 isLogin：悬浮球是 IM 入口，未登录（登录页 / 错误页 / 匿名分享页）不该出现，
  * 故仅在登录态下渲染，并只在登录态下启动 IM 引导与读取开关。
  */
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
@@ -37,9 +37,8 @@ const imModalVisible = ref(false);
 
 /**
  * 消息面板是否已挂载过（首次点击才置 true）。
- * 配套上面 defineAsyncComponent：不这么做，模板里只要渲染该组件就会立刻去拉它的异步
- * chunk（wecom-chat + MessageArea + SendBox 一整套），每个页面都白下载一份。
- * 只有真的点过悬浮球，才会加载并使用这份消息面板代码。
+ * 挂载与「下载 chunk」现在是两件事：chunk 由下方空闲预热提前拉好（见 prefetchImModal），
+ * 而组件实例只在真点过悬浮球后才创建，避免没点过就把整套聊天组件跑起来。
  */
 const imModalMounted = ref(false);
 
@@ -47,6 +46,52 @@ const imModalMounted = ref(false);
 function openImModal() {
   imModalMounted.value = true;
   imModalVisible.value = true;
+}
+
+/* ────────── 面板 chunk 预热（消除「点了好久才弹出」） ────────── */
+
+/**
+ * 面板异步 chunk 总量不小（ImFloatChatModal + wecom-chat + 会话列表 + 消息区 + 输入框
+ * 及各类弹窗，静态依赖图约数百 KB）。只在首次点击时才去下载、解析、编译，这段耗时
+ * 全压在点击到弹框出现之间，网络稍差就是肉眼可见的「卡好久」。
+ *
+ * 预热思路：提前把同一个模块 import 一次，让它进入 ES Module 缓存 ——
+ * defineAsyncComponent 内部用的也是 import()，命中缓存后 loader 立即 resolve，
+ * 点击时几乎只剩渲染耗时。
+ */
+
+/** 是否已发起过预热（失败会复位，允许悬停/再次点击重试） */
+let prefetched = false;
+/** 尚未触发的空闲预热取消器（卸载或悬浮球被隐藏时清理，避免无谓下载） */
+let cancelPrefetch: (() => void) | null = null;
+
+/** 加载面板 chunk；失败仅复位标记，不抛错、不影响任何现有功能 */
+function prefetchImModal() {
+  cancelPrefetch = null;
+  if (prefetched) return;
+  prefetched = true;
+  import('./ImFloatChatModal.vue').catch(() => {
+    prefetched = false;
+  });
+}
+
+/**
+ * 首屏之后的空闲期预热：避开首屏资源竞争，用户在别的页面停留时再下载也不会感知。
+ * 不支持 requestIdleCallback 的浏览器退回 3s 定时（此时首屏早已渲染完成）。
+ */
+function schedulePrefetch() {
+  if (prefetched || cancelPrefetch) return;
+  const win = window as unknown as {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    cancelIdleCallback?: (handle: number) => void;
+  };
+  if (typeof win.requestIdleCallback === 'function') {
+    const handle = win.requestIdleCallback(() => prefetchImModal(), { timeout: 3000 });
+    cancelPrefetch = () => win.cancelIdleCallback?.(handle);
+    return;
+  }
+  const timer = window.setTimeout(() => prefetchImModal(), 3000);
+  cancelPrefetch = () => window.clearTimeout(timer);
 }
 
 /**
@@ -88,6 +133,21 @@ watch(
   },
   { immediate: true }
 );
+
+/**
+ * 悬浮球可见时（登录态 + 开关开启 + 非移动端 + 非 IM 页）在空闲期预热面板 chunk。
+ * 隐藏 / 登出时撤掉未触发的预热，避免给根本不用的页面白下载。
+ */
+watch(
+  showImFloatButton,
+  visible => {
+    if (visible) schedulePrefetch();
+    else cancelPrefetch?.();
+  },
+  { immediate: true }
+);
+
+onBeforeUnmount(() => cancelPrefetch?.());
 </script>
 
 <template>
@@ -97,7 +157,8 @@ watch(
   -->
   <div>
     <!-- 悬浮球 + 全屏消息面板：所有页面（base / blank 两套布局）统一在此挂载 -->
-    <ImFloatButton v-if="showImFloatButton" @click="openImModal" />
+    <!-- 指针移入即立刻预热（用户已表现出意向，不再等空闲），点击时 chunk 多已就绪 -->
+    <ImFloatButton v-if="showImFloatButton" @click="openImModal" @pointerenter="prefetchImModal" />
     <ImFloatChatModal
       v-if="showImFloatButton && imModalMounted"
       :show="imModalVisible"
