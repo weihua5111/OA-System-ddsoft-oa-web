@@ -20,14 +20,17 @@ interface Props {
 type NumberBool = 0 | 1;
 
 const icon = computed(() => {
+  // 20261117-chenweihua：箭头样式原来写的是不带集合前缀的 ph-caret-double-*，
+  // SvgIcon 归一化后找不到对应图标，会落到本地占位图（心形 no-icon）。
+  // 改为离线包中已存在的 mdi 双箭头「<>」，形状更直观，且不依赖 Iconify 远程请求。
   const icons: Record<NumberBool, Record<NumberBool, string>> = {
     0: {
       0: 'line-md:menu-fold-left',
       1: 'line-md:menu-fold-right'
     },
     1: {
-      0: 'ph-caret-double-left-bold',
-      1: 'ph-caret-double-right-bold'
+      0: 'mdi:chevron-double-left',
+      1: 'mdi:chevron-double-right'
     }
   };
 
