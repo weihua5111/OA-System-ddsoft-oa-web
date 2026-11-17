@@ -4,13 +4,16 @@
 // 轮播数据取 portalSlides；原三组 tab 保留。
 // 20261116-chenweihua：左右比例改 1:2（左 1/3、右 2/3）；会员服务面板（含招标/投标/专家入口）按需求
 // 迁回中部侧栏（PqNoticeColumns 的 side-services），Hero 右侧只保留轮播 + 信息栏。
-// 依赖：demo/procurement-portal（publicNotices）、demo/procurement-home（portalNews/portalStats/portalSlides）。
+// 20261117-chenweihua：轮播与「通知公告」tab 改由「招采首页栏目配置」驱动（procurementHomeStore），
+// 「平台服务/资讯动态」tab 与左栏统计保持固定。
+// 依赖：procurementHomeStore（配置 + 文章）、api/carousel（轮播）、demo/procurement-home（portalNews/portalStats）。
 // 被依赖：site/home.vue。
 // 约束：只暴露公开字段与计数；配色走 --pv-*；tab 用受控 :value（仓库禁 v-model:xxx）。
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { publicNotices } from '../../../demo/procurement-portal';
-import { portalNews, portalSlides, portalStats } from '../../../demo/procurement-home';
+import { fetchCarouselById } from '@/service/api/carousel';
+import { portalNews, portalStats } from '../../../demo/procurement-home';
+import { articlesFor, loadProcurementHomeData, procurementConfig } from './procurementHomeStore';
 
 defineOptions({ name: 'PqHeroPanel' });
 
@@ -18,16 +21,25 @@ const router = useRouter();
 const keyword = ref('');
 const heroTab = ref('notice');
 
-// 20261115-chenweihua：轮播状态。5 秒自动切换、hover 暂停、卸载清定时器防泄漏；
-// 只有一帧时不启动定时器，模板里箭头与指示点也一并隐藏（与 wecom notice-card 同口径）
-const slides = portalSlides;
+// 20261117-chenweihua：轮播改为「招采首页栏目配置」选中的 /portal/portal/carousel 轮播，
+// 每个轮播图映射成一帧（title=轮播名、subtitle=图片描述）；未配置时轮播区为空态。
+interface HeroSlide {
+  id: string;
+  image: string;
+  title: string;
+  subtitle: string;
+  link: string;
+}
+
+const slides = ref<HeroSlide[]>([]);
 const slideIndex = ref(0);
 let slideTimer: ReturnType<typeof setInterval> | null = null;
 
 function startSlideTimer(): void {
-  if (slides.length <= 1 || slideTimer) return;
+  stopSlideTimer();
+  if (slides.value.length <= 1) return;
   slideTimer = setInterval(() => {
-    slideIndex.value = (slideIndex.value + 1) % slides.length;
+    slideIndex.value = (slideIndex.value + 1) % slides.value.length;
   }, 5000);
 }
 
@@ -38,14 +50,44 @@ function stopSlideTimer(): void {
 }
 
 function slidePrev(): void {
-  slideIndex.value = (slideIndex.value - 1 + slides.length) % slides.length;
+  if (!slides.value.length) return;
+  slideIndex.value = (slideIndex.value - 1 + slides.value.length) % slides.value.length;
 }
 
 function slideNext(): void {
-  slideIndex.value = (slideIndex.value + 1) % slides.length;
+  if (!slides.value.length) return;
+  slideIndex.value = (slideIndex.value + 1) % slides.value.length;
 }
 
-onMounted(startSlideTimer);
+/** 按配置轮播 ID 拉取轮播图并映射成 Hero 轮播帧 */
+async function loadSlides(): Promise<void> {
+  const carouselId = procurementConfig.value.carouselId;
+  if (!carouselId) {
+    slides.value = [];
+    return;
+  }
+  try {
+    const detail = await fetchCarouselById(carouselId);
+    const title = detail.title || '';
+    slides.value = (detail.images ?? [])
+      .filter(img => img.imageUrl)
+      .map((img, index) => ({
+        id: String(img.id ?? index),
+        image: img.imageUrl,
+        title,
+        subtitle: img.description || '',
+        link: img.linkUrl || ''
+      }));
+    slideIndex.value = 0;
+    startSlideTimer();
+  } catch {
+    slides.value = [];
+  }
+}
+
+onMounted(() => {
+  loadProcurementHomeData().then(loadSlides);
+});
 onUnmounted(stopSlideTimer);
 
 /** 「更多」按当前栏目落到对应列表页 */
@@ -55,7 +97,15 @@ const moreLink = computed(() => {
   return '/procurement/notices';
 });
 
-const latestNotices = computed(() => publicNotices({ limit: 6 }));
+const headerNotices = computed(() =>
+  articlesFor(procurementConfig.value.headerColumns)
+    .slice(0, 6)
+    .map(a => ({
+      id: a.id,
+      title: a.articleTitle || '',
+      date: (a.createTime || '').slice(5, 10)
+    }))
+);
 const latestNews = portalNews.slice(0, 5);
 
 const stats = computed(() => {
@@ -133,6 +183,7 @@ function go(link: string): void {
       -->
       <div class="hero-main">
         <div class="hero-carousel" @mouseenter="stopSlideTimer" @mouseleave="startSlideTimer">
+          <div v-if="!slides.length" class="hero-carousel-empty">未配置轮播</div>
           <div class="hero-carousel-track" :style="{ transform: `translateX(-${slideIndex * 100}%)` }">
             <div
               v-for="s in slides"
@@ -179,15 +230,18 @@ function go(link: string): void {
             <NTabs :value="heroTab" type="line" size="small" animated @update:value="onTabUpdate">
               <NTabPane name="notice" tab="通知公告">
                 <div class="hero-list">
-                  <RouterLink
-                    v-for="n in latestNotices"
-                    :key="n.id"
-                    :to="`/procurement/notices/${n.id}`"
-                    class="hero-row"
-                  >
-                    <span class="hero-row-title">{{ n.title }}</span>
-                    <span class="hero-row-date">{{ n.publishAt.slice(5, 10) }}</span>
-                  </RouterLink>
+                  <template v-if="headerNotices.length">
+                    <RouterLink
+                      v-for="n in headerNotices"
+                      :key="n.id"
+                      :to="`/info/news/detail/${n.id}`"
+                      class="hero-row"
+                    >
+                      <span class="hero-row-title">{{ n.title }}</span>
+                      <span class="hero-row-date">{{ n.date }}</span>
+                    </RouterLink>
+                  </template>
+                  <div v-else class="hero-empty">该栏目暂无已发布内容</div>
                 </div>
               </NTabPane>
               <NTabPane name="service" tab="平台服务">
@@ -311,6 +365,14 @@ function go(link: string): void {
   min-height: 228px;
   border-radius: var(--pv-radius);
   overflow: hidden;
+}
+.hero-carousel-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--pv-faint);
 }
 .hero-carousel-track {
   display: flex;
@@ -444,6 +506,14 @@ function go(link: string): void {
   display: flex;
   flex-direction: column;
   min-height: 228px;
+}
+.hero-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  font-size: 12px;
+  color: var(--pv-faint);
 }
 .hero-row {
   display: flex;

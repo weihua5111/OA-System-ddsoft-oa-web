@@ -1,24 +1,50 @@
 <script setup lang="ts">
 // 20261115-mavis：首页底部区（左：行业动态/法律法规/帮助中心三列；右：采购业务数据总览图）。
 // 20261115-chenweihua：联系我们面板按需求移除，联系信息统一收口到页脚 PqSiteFooter 的联系我们列。
-// 依赖：demo/procurement-home（资讯/制度/帮助/统计/品类分布）、components/PvChart.vue（纯 SVG 图表）。
+// 20261117-chenweihua：行业动态/法律法规/帮助中心三列改由「招采首页栏目配置」驱动（procurementHomeStore），
+// 展示所选信息栏目最新文章；「采购业务数据总览」图表与统计保持固定不配置。
+// 依赖：procurementHomeStore（配置 + 文章）、demo/procurement-home（统计/品类分布）、components/PvChart.vue（纯 SVG 图表）。
 // 被依赖：site/home.vue。
 // 约束：图表只用 PvChart；统计只暴露计数；配色走 --pv-*。
-import { computed } from 'vue';
-import {
-  PORTAL_DOCUMENTS,
-  categoryDistribution,
-  portalHelp,
-  portalNews,
-  portalStats
-} from '../../../demo/procurement-home';
+import { computed, onMounted } from 'vue';
+import { categoryDistribution, portalStats } from '../../../demo/procurement-home';
 import PvChart from '../../../components/PvChart.vue';
+import { articlesFor, loadProcurementHomeData, procurementConfig } from './procurementHomeStore';
 
 defineOptions({ name: 'PqInfoBottom' });
 
-const news = portalNews.slice(0, 6);
-const documents = PORTAL_DOCUMENTS;
-const helpItems = portalHelp;
+/** 文章 → 列表行（标题 + 发布日期），链接统一落到信息文章详情 */
+function toItems(articles: { id: string; articleTitle?: string; createTime?: string }[], limit: number) {
+  return articles.slice(0, limit).map(a => ({
+    id: a.id,
+    title: a.articleTitle || '',
+    date: (a.createTime || '').slice(0, 10)
+  }));
+}
+
+/** 行业动态/法律法规/帮助中心三列：由「招采首页栏目配置」驱动，未配置返回空数组走空态 */
+const columns = computed(() => [
+  {
+    key: 'news',
+    title: '行业动态',
+    more: '/procurement/news',
+    items: toItems(articlesFor(procurementConfig.value.newsColumns), 6)
+  },
+  {
+    key: 'rules',
+    title: '法律法规',
+    more: '/procurement/rules',
+    items: toItems(articlesFor(procurementConfig.value.rulesColumns), 6)
+  },
+  {
+    key: 'help',
+    title: '帮助中心',
+    more: '/procurement/rules',
+    items: toItems(articlesFor(procurementConfig.value.helpColumns), 6)
+  }
+]);
+
+onMounted(loadProcurementHomeData);
 
 const chartData = computed(() => categoryDistribution());
 const stats = computed(() => portalStats());
@@ -27,43 +53,18 @@ const stats = computed(() => portalStats());
 <template>
   <section class="bottom">
     <div class="bottom-cols">
-      <div class="panel info-col">
+      <div v-for="col in columns" :key="col.key" class="panel info-col">
         <div class="info-head">
-          <h2>行业动态</h2>
-          <RouterLink to="/procurement/news" class="more">更多</RouterLink>
+          <h2>{{ col.title }}</h2>
+          <RouterLink :to="col.more" class="more">更多</RouterLink>
         </div>
-        <div class="info-list">
-          <RouterLink v-for="n in news" :key="n.id" to="/procurement/news" class="info-row">
+        <div v-if="col.items.length" class="info-list">
+          <RouterLink v-for="n in col.items" :key="n.id" :to="`/info/news/detail/${n.id}`" class="info-row">
             <span class="info-title">{{ n.title }}</span>
-            <span class="info-date">{{ n.publishAt.slice(5, 10) }}</span>
+            <span class="info-date">{{ n.date }}</span>
           </RouterLink>
         </div>
-      </div>
-
-      <div class="panel info-col">
-        <div class="info-head">
-          <h2>法律法规</h2>
-          <RouterLink to="/procurement/rules" class="more">更多</RouterLink>
-        </div>
-        <div class="info-list">
-          <RouterLink v-for="d in documents" :key="d.no" to="/procurement/rules" class="info-row">
-            <span class="info-title">{{ d.name }}</span>
-            <span class="info-date">{{ d.effective.slice(5, 10) }}</span>
-          </RouterLink>
-        </div>
-      </div>
-
-      <div class="panel info-col">
-        <div class="info-head">
-          <h2>帮助中心</h2>
-          <RouterLink to="/procurement/rules" class="more">更多</RouterLink>
-        </div>
-        <div class="info-list">
-          <RouterLink v-for="h in helpItems" :key="h.label" :to="h.link" class="info-row">
-            <span class="info-title">{{ h.label }}</span>
-            <span class="info-desc">{{ h.desc }}</span>
-          </RouterLink>
-        </div>
+        <NEmpty v-else description="该栏目暂无已发布内容" class="col-empty" />
       </div>
     </div>
 
@@ -158,12 +159,8 @@ const stats = computed(() => portalStats());
   color: var(--pv-faint);
   font-variant-numeric: tabular-nums;
 }
-.info-desc {
-  font-size: 11px;
-  color: var(--pv-faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.col-empty {
+  padding: 24px 0;
 }
 .bottom-side {
   display: flex;

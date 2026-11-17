@@ -22,7 +22,7 @@ export function saveInfoSystemConfig(configKey: string, configValue: string, rem
 }
 
 /**
- * 读取信息系统配置（home_config / publish_config）。
+ * 读取信息系统配置（home_config / publish_config / procurement_home_config）。
  *
  * request 层已把后端 R 信封解包成业务数据，这里再兜一层：万一拿到的是未解包的信封
  * （含 data 字段），就取它的 data。页面侧统一走这个函数，别再直接读 res.data ——
@@ -30,7 +30,11 @@ export function saveInfoSystemConfig(configKey: string, configValue: string, rem
  */
 export function readInfoConfigMap(res: unknown): Record<string, string> {
   const obj = (res ?? {}) as Record<string, unknown>;
-  if (typeof obj.home_config === 'string' || typeof obj.publish_config === 'string') {
+  if (
+    typeof obj.home_config === 'string' ||
+    typeof obj.publish_config === 'string' ||
+    typeof obj.procurement_home_config === 'string'
+  ) {
     return obj as Record<string, string>;
   }
   const inner = obj.data;

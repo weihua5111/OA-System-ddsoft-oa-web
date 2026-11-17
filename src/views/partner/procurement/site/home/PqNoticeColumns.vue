@@ -5,22 +5,36 @@
 // （侧栏三入口 + 招标/投标/专家三入口，统一链接卡片样式）；访客点投标/专家仍先落登录。
 // 20261116-chenweihua：平台统计面板（side-stats）按需求移除，侧栏只保留会员服务面板。
 // 20261116-chenweihua：公告两列与侧栏服务面板按需求等高（mid 改拉伸对齐，服务面板撑满侧栏）。
-// 依赖：demo/procurement-portal（publicNotices）、demo/identity（身份与工作台落点）。
+// 20261117-chenweihua：中标/澄清两列改由「招采首页栏目配置」驱动（procurementHomeStore），侧栏会员服务面板保持固定。
+// 依赖：procurementHomeStore（配置 + 文章）、demo/identity（身份与工作台落点）。
 // 被依赖：site/home.vue。
 // 约束：只暴露公开字段与计数；配色走 --pv-*；商城/培训等既有能力一律跳转复用，不重复建设。
-import { computed } from 'vue';
-import { publicNotices } from '../../../demo/procurement-portal';
-import type { PublicNotice } from '../../../demo/procurement-portal';
-import type { NoticeType } from '../../../demo/procurement';
+import { computed, onMounted } from 'vue';
 import { currentIdentity } from '../../../demo/identity';
+import { articlesFor, loadProcurementHomeData, procurementConfig } from './procurementHomeStore';
 
 defineOptions({ name: 'PqNoticeColumns' });
+
+interface ColumnItem {
+  id: string;
+  title: string;
+  date: string;
+}
 
 interface NoticeColumn {
   key: string;
   title: string;
   more: string;
-  items: PublicNotice[];
+  items: ColumnItem[];
+}
+
+/** 文章 → 列表行（标题 + 发布日期），链接统一落到信息文章详情 */
+function toItems(articles: { id: string; articleTitle?: string; createTime?: string }[], limit: number): ColumnItem[] {
+  return articles.slice(0, limit).map(a => ({
+    id: a.id,
+    title: a.articleTitle || '',
+    date: (a.createTime || '').slice(0, 10)
+  }));
 }
 
 const columns = computed<NoticeColumn[]>(() => [
@@ -28,15 +42,17 @@ const columns = computed<NoticeColumn[]>(() => [
     key: 'award',
     title: '中标公告',
     more: '/procurement/results',
-    items: publicNotices({ types: ['candidate', 'result', 'sale_result'] as NoticeType[], limit: 8 })
+    items: toItems(articlesFor(procurementConfig.value.awardColumns), 8)
   },
   {
     key: 'change',
     title: '澄清变更公告',
     more: '/procurement/notices?type=change',
-    items: publicNotices({ types: ['change', 'clarification'] as NoticeType[], limit: 8 })
+    items: toItems(articlesFor(procurementConfig.value.changeColumns), 8)
   }
 ]);
+
+onMounted(loadProcurementHomeData);
 
 const isGuest = computed(() => currentIdentity.value === 'guest');
 
@@ -104,9 +120,9 @@ const serviceEntries = computed(() => [...sideServices, ...quickEntries.value]);
           <RouterLink :to="col.more" class="more">更多</RouterLink>
         </div>
         <div v-if="col.items.length" class="col-list">
-          <RouterLink v-for="n in col.items" :key="n.id" :to="`/procurement/notices/${n.id}`" class="col-row">
+          <RouterLink v-for="n in col.items" :key="n.id" :to="`/info/news/detail/${n.id}`" class="col-row">
             <span class="col-title">{{ n.title }}</span>
-            <span class="col-date">{{ n.publishAt.slice(0, 10) }}</span>
+            <span class="col-date">{{ n.date }}</span>
           </RouterLink>
         </div>
         <NEmpty v-else description="暂无公告" class="col-empty" />

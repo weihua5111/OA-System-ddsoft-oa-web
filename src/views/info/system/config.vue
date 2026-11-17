@@ -7,9 +7,10 @@
   配置存储：后台接口（/fe/info-c/system/config）
 -->
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { NButton, NCard, NCheckbox, useMessage } from 'naive-ui';
+import { onMounted, reactive, ref } from 'vue';
+import { NButton, NCard, NCheckbox, NSelect, useMessage } from 'naive-ui';
 import { fetchGetAllAppClassifyList } from '@/service/api/app-classify';
+import { fetchActiveCarousels } from '@/service/api/carousel';
 import { fetchInfoSystemConfig, readInfoConfigMap, saveInfoSystemConfig } from '@/service/api/info/system';
 
 // 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到
@@ -28,6 +29,38 @@ interface ConfigItem {
   subIds: (string | number)[];
 }
 
+/** 招采首页栏目配置里单个栏目的绑定项 */
+interface ProcurementColumnItem {
+  columnId: string;
+  columnName: string;
+}
+
+/** 招采首页栏目配置的存储结构（procurement_home_config 的 JSON） */
+interface ProcurementConfigPayload {
+  carouselId: string;
+  headerColumns: ProcurementColumnItem[];
+  awardColumns: ProcurementColumnItem[];
+  changeColumns: ProcurementColumnItem[];
+  tenderColumns: ProcurementColumnItem[];
+  newsColumns: ProcurementColumnItem[];
+  rulesColumns: ProcurementColumnItem[];
+  helpColumns: ProcurementColumnItem[];
+}
+
+/** 7 个栏目区块的槽位 key（表单字段名） */
+type ProcSlotKey = 'header' | 'award' | 'change' | 'tender' | 'news' | 'rules' | 'help';
+
+/** 7 个栏目区块的展示元信息：key 对应表单字段，configKey 对应存储字段 */
+const PROC_SLOTS: { key: ProcSlotKey; label: string; configKey: keyof ProcurementConfigPayload }[] = [
+  { key: 'header', label: '头部通知公告', configKey: 'headerColumns' },
+  { key: 'award', label: '中标公告', configKey: 'awardColumns' },
+  { key: 'change', label: '澄清变更公告', configKey: 'changeColumns' },
+  { key: 'tender', label: '招标询比价公告', configKey: 'tenderColumns' },
+  { key: 'news', label: '行业动态', configKey: 'newsColumns' },
+  { key: 'rules', label: '法律法规', configKey: 'rulesColumns' },
+  { key: 'help', label: '帮助中心', configKey: 'helpColumns' }
+];
+
 const message = useMessage();
 
 // 分类树数据
@@ -39,6 +72,26 @@ const savingPublish = ref(false);
 // 配置数据（两个区块）
 const homeConfig = ref<ConfigItem[]>([]);
 const publishConfig = ref<ConfigItem[]>([]);
+
+// 招采首页栏目配置相关（20261117-chenweihua）
+const savingProcurement = ref(false);
+// 轮播下拉选项（/portal/portal/carousel 里的轮播列表）
+const carouselOptions = ref<{ label: string; value: string }[]>([]);
+// 栏目多选下拉选项（与信息首页同源：业务类型=信息 的分类树扁平化）
+const columnOptions = ref<{ label: string; value: string }[]>([]);
+// 扁平栏目（id -> name），保存时把选中的栏目 id 映射回栏目名
+const flatColumns = ref<{ id: string; name: string }[]>([]);
+// 表单：轮播单选 + 7 个栏目多选（value 一律存字符串 id，避免数字/字符串混用导致回显失配）
+const procurementForm = reactive<{ carouselId: string | null } & Record<ProcSlotKey, string[]>>({
+  carouselId: null,
+  header: [],
+  award: [],
+  change: [],
+  tender: [],
+  news: [],
+  rules: [],
+  help: []
+});
 
 /** 加载分类树 */
 async function loadClassifyTree() {
@@ -72,6 +125,12 @@ async function loadClassifyTree() {
       }
       return false;
     });
+    // 招采首页栏目多选直接取扁平列表（一级 + 子孙），配置后按栏目名匹配文章
+    flatColumns.value = allList.map((item: any) => ({
+      id: String(item.id),
+      name: item.name || item.classifyName
+    }));
+    columnOptions.value = flatColumns.value.map(c => ({ label: c.name, value: c.id }));
     // 转换成树结构（一级栏目 + 子栏目）
     const tree: ClassifyTreeNode[] = [];
     const map: Record<string, ClassifyTreeNode> = {};
@@ -105,9 +164,78 @@ async function loadConfig() {
     if (data.publish_config) {
       publishConfig.value = JSON.parse(data.publish_config);
     }
+    if (data.procurement_home_config) {
+      fillProcurementForm(JSON.parse(data.procurement_home_config));
+    }
   } catch (e) {
     console.error('加载配置失败', e);
   }
+}
+
+/** 加载轮播下拉选项（/portal/portal/carousel 里的轮播列表） */
+async function loadCarouselOptions() {
+  try {
+    const list = await fetchActiveCarousels();
+    carouselOptions.value = list.map(item => ({
+      label: item.title || item.name || String(item.id),
+      value: String(item.id)
+    }));
+  } catch {
+    // 轮播下拉加载失败不阻断整页，保留空选项
+  }
+}
+
+/** 把存储结构回填到表单（栏目只取 id，名称在保存时再由 flatColumns 回查） */
+function fillProcurementForm(raw: unknown) {
+  if (!raw || typeof raw !== 'object') return;
+  const o = raw as Record<string, any>;
+  procurementForm.carouselId = o.carouselId ? String(o.carouselId) : null;
+  PROC_SLOTS.forEach(slot => {
+    const cols = Array.isArray(o[slot.configKey]) ? o[slot.configKey] : [];
+    procurementForm[slot.key] = cols
+      .map((c: any) => (c && c.columnId != null ? String(c.columnId) : ''))
+      .filter(Boolean);
+  });
+}
+
+/** 保存招采首页栏目配置 */
+async function saveProcurementConfig() {
+  savingProcurement.value = true;
+  try {
+    const toColumns = (ids: string[]) =>
+      ids
+        .map(id => {
+          const col = flatColumns.value.find(c => c.id === id);
+          return { columnId: id, columnName: col ? col.name : '' };
+        })
+        .filter(c => c.columnName);
+    const payload: ProcurementConfigPayload = {
+      carouselId: procurementForm.carouselId ?? '',
+      headerColumns: toColumns(procurementForm.header),
+      awardColumns: toColumns(procurementForm.award),
+      changeColumns: toColumns(procurementForm.change),
+      tenderColumns: toColumns(procurementForm.tender),
+      newsColumns: toColumns(procurementForm.news),
+      rulesColumns: toColumns(procurementForm.rules),
+      helpColumns: toColumns(procurementForm.help)
+    };
+    await saveInfoSystemConfig('procurement_home_config', JSON.stringify(payload), '招采首页栏目配置');
+    message.success('招采首页配置已保存');
+  } catch {
+    message.error('保存失败');
+  } finally {
+    savingProcurement.value = false;
+  }
+}
+
+/** 轮播下拉变更 */
+function onProcurementCarouselChange(value: string | null): void {
+  procurementForm.carouselId = value ?? null;
+}
+
+/** 栏目多选变更（naive 多选清空时可能回传 null，统一落成空数组） */
+function onProcurementColumnChange(key: ProcSlotKey, value: string[] | null): void {
+  procurementForm[key] = value ?? [];
 }
 
 /** 保存配置（保存到后台） */
@@ -167,6 +295,7 @@ function isSubColumnSelected(type: 'home' | 'publish', columnId: string | number
 onMounted(() => {
   loadClassifyTree();
   loadConfig();
+  loadCarouselOptions();
 });
 </script>
 
@@ -300,6 +429,47 @@ onMounted(() => {
         </div>
       </NCard>
     </div>
+
+    <!-- 区块3：招采首页栏目配置，生效于采购首页 /procurement（20261117-chenweihua） -->
+    <NCard title="招采首页栏目配置" size="small" style="margin-top: 20px">
+      <template #header-extra>
+        <NButton type="primary" size="small" :loading="savingProcurement" @click="saveProcurementConfig">
+          保存配置
+        </NButton>
+      </template>
+
+      <!-- 采购首页轮播：下拉绑定 /portal/portal/carousel 里的轮播列表 -->
+      <div style="margin-bottom: 16px">
+        <div style="margin-bottom: 6px; font-weight: 600">采购首页轮播</div>
+        <NSelect
+          :value="procurementForm.carouselId"
+          :options="carouselOptions"
+          placeholder="选择轮播（/portal/portal/carousel）"
+          clearable
+          style="max-width: 420px"
+          @update:value="onProcurementCarouselChange"
+        />
+      </div>
+
+      <!-- 7 个栏目区块：全部多选，来源与「信息首页栏目配置」同源 -->
+      <div v-for="slot in PROC_SLOTS" :key="slot.key" style="margin-bottom: 16px">
+        <div style="margin-bottom: 6px; font-weight: 600">{{ slot.label }}</div>
+        <NSelect
+          :value="procurementForm[slot.key]"
+          :options="columnOptions"
+          multiple
+          clearable
+          filterable
+          placeholder="选择栏目（可多选）"
+          style="max-width: 640px"
+          @update:value="onProcurementColumnChange(slot.key, $event)"
+        />
+      </div>
+
+      <p style="margin: 0; color: #999; font-size: 12px">
+        轮播生效于采购首页轮播位，其余区块生效于对应区块并展示所选「信息栏目」的最新文章；未配置的区块显示空态。
+      </p>
+    </NCard>
   </div>
 </template>
 
