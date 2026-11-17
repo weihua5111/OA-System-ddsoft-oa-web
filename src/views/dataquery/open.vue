@@ -298,6 +298,8 @@ function goLogin() {
   /* 20261117：提示文案上下各留 30px 间距 */
   padding-top: 30px;
   padding-bottom: 30px;
+  /* 20261117：提示文案左右居中 */
+  text-align: center;
   font-size: 13px;
   line-height: 1.7;
   color: var(--text-color-2, #5b6577);
@@ -320,44 +322,60 @@ function goLogin() {
   margin-top: 20px;
 }
 
-/* 20261117：查询条件与操作区同一行 —— 输入框在左，查询按钮与剩余次数在右。
-   间距上移到本容器，避免两个子块各自 margin 导致底部不在一条线上 */
+/* 20261117：查询条件与操作区同一行 —— 输入框在左，查询按钮与剩余次数紧跟最后一个输入框右侧。
+   查询条件不再拉伸占满整行，避免只有一个条件时按钮被推到页面最右边、中间留出大段空白 */
 .dq-open__query {
   margin-top: 20px;
   display: flex;
   align-items: flex-end;
+  flex-wrap: wrap;
   gap: 16px;
 }
 
 .dq-open__form {
-  flex: 1;
+  /* 宽度随条件数量收缩：一个条件就只占一个条件位，按钮组紧跟其后 */
+  flex: 0 1 auto;
   min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 14px 20px;
 }
 
-@media (max-width: 720px) {
-  .dq-open__form {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.dq-open__field {
+  /* 每个查询条件固定基准宽度，多个条件从左到右依次排列 */
+  flex: 0 1 260px;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 
+@media (max-width: 720px) {
   /* 窄屏放不下并排：按钮组回到输入框下方，整体按列排布 */
   .dq-open__query {
     flex-direction: column;
     align-items: stretch;
   }
 
+  /* 窄屏单列堆叠：输入框占满整行 */
+  .dq-open__form {
+    flex-direction: column;
+  }
+
+  /* 列方向下 flex-basis 作用于高度，必须复位成自动高度 */
+  .dq-open__field {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .dq-open__actions {
+    justify-content: flex-end;
+  }
+
   /* 无底卡的主查询区在小屏也保持 0 内边距，避免重新长出白色卡片的留白感 */
   .dq-open__card:not(.dq-open__card--plain) {
     padding: 20px;
   }
-}
-
-.dq-open__field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
 .dq-open__label {
