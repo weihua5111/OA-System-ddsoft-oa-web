@@ -13,10 +13,10 @@ function findData() {
   });
 }
 
-/** 获取组织架构树 - 兼容新后端 API */
+/** 获取组织架构树 - 20261118 部门去重：改走 system 的 /system/dept/tree */
 function treeData(params: { type?: string; isAll?: boolean }) {
   return request<any[]>({
-    url: '/fe/admin/sys/dept/tree',
+    url: '/system/dept/tree',
     method: 'get',
     params
   });
