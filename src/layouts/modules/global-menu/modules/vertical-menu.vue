@@ -95,6 +95,20 @@ watch(
           @update:value="handleMenuSelect"
         />
       </SimpleScrollbar>
+
+      <!--
+        20261117-chenweihua：菜单区右缘的收起/展开入口。
+        行为与顶栏的菜单折叠按钮完全一致（同一个 appStore.siderCollapse + toggleSiderCollapse），
+        只是常态半透明、悬停变清晰，既能看见又不抢菜单视觉。
+      -->
+      <MenuToggler
+        class="vertical-menu-toggle"
+        :class="{ 'text-white:88 !hover:text-white': inverted }"
+        arrow-icon
+        :collapsed="appStore.siderCollapse"
+        :z-index="99"
+        @click="appStore.toggleSiderCollapse"
+      />
     </div>
   </Teleport>
 </template>
@@ -109,6 +123,26 @@ watch(
   align-items: center;
   justify-content: center;
   pointer-events: none;
+}
+
+/*
+  20261117-chenweihua：菜单区右侧的收起/展开按钮
+  贴右缘、垂直居中；常态 35% 透明度（能看见但不抢眼），悬停/键盘聚焦时恢复到完全清晰。
+  按钮本身仍可点击（不设 pointer-events: none），与菜单滚动条不冲突（z-index 高于内容）。
+*/
+#__GLOBAL_SIDER_MENU__ .vertical-menu-toggle {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  z-index: 99;
+  transform: translateY(-50%);
+  opacity: 0.35;
+  transition: opacity 0.2s ease;
+}
+
+#__GLOBAL_SIDER_MENU__ .vertical-menu-toggle:hover,
+#__GLOBAL_SIDER_MENU__ .vertical-menu-toggle:focus-within {
+  opacity: 1;
 }
 
 #__GLOBAL_SIDER_MENU__ .vertical-menu-loading {
