@@ -20,11 +20,17 @@ const darkMenu = computed(
 );
 const showLogo = computed(() => themeStore.layout.mode === 'vertical');
 const menuWrapperClass = computed(() => (showLogo.value ? 'flex-1-hidden' : 'h-full'));
+
+/**
+ * 20261117-chenweihua：侧栏右边框线上的收起/展开把手。
+ * 只有 vertical 布局（顶栏 + 侧栏菜单）需要这个入口；移动端侧栏是抽屉形态，不加，避免遮住业务内容。
+ */
+const showCollapseHandle = computed(() => themeStore.layout.mode === 'vertical' && !appStore.isMobile);
 </script>
 
 <template>
   <DarkModeContainer
-    class="size-full flex-col-stretch shadow-sider"
+    class="relative size-full flex-col-stretch shadow-sider"
     :inverted="darkMenu"
     :style="themeStore.menuBackgroundStyle"
   >
@@ -46,6 +52,21 @@ const menuWrapperClass = computed(() => (showLogo.value ? 'flex-1-hidden' : 'h-f
       :class="[menuWrapperClass, themeStore.systemMenuClass]"
       :style="themeStore.systemMenuVars"
     ></div>
+
+    <!--
+      20261117-chenweihua：跨在侧栏右边框线上的收起/展开把手。
+      行为与顶栏的菜单折叠按钮完全一致（appStore.siderCollapse + toggleSiderCollapse）；
+      常态半透明、悬停/键盘聚焦变清晰，既能看见又不抢菜单与内容的视觉。
+    -->
+    <div v-if="showCollapseHandle" class="sider-collapse-handle">
+      <MenuToggler
+        :class="{ 'text-white:88 !hover:text-white': darkMenu }"
+        arrow-icon
+        :collapsed="appStore.siderCollapse"
+        :z-index="99"
+        @click="appStore.toggleSiderCollapse"
+      />
+    </div>
   </DarkModeContainer>
 </template>
 
@@ -54,5 +75,40 @@ const menuWrapperClass = computed(() => (showLogo.value ? 'flex-1-hidden' : 'h-f
    20260829-macOS：1px → 0.5px 发丝线，透明度 0.22 → 0.16，与其他 hairline 统一 */
 .global-sider-logo {
   border-bottom: 0.5px solid rgba(128, 128, 128, 0.16);
+}
+
+/*
+  20261117-chenweihua：侧栏右边框线上的收起/展开把手
+  - 水平居中压在边框线上（right:0 + translateX(50%)），一半在侧栏内、一半悬在内容区上；
+  - 背景继承侧栏底色（background: inherit），纯色/渐变/图片主题都能贴合；
+  - 常态 50% 透明度，悬停/键盘聚焦完全不透明。
+*/
+.sider-collapse-handle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  width: 16px;
+  height: 44px;
+  transform: translate(50%, -50%);
+  background: inherit;
+  border: 0.5px solid rgba(128, 128, 128, 0.22);
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+.sider-collapse-handle:hover,
+.sider-collapse-handle:focus-within {
+  opacity: 1;
+}
+
+/* 内部按钮撑满把手：去掉默认按钮内边距与固定高度，只留图标 */
+.sider-collapse-handle :deep(.n-button) {
+  width: 100%;
+  height: 100%;
+  padding: 0;
 }
 </style>
