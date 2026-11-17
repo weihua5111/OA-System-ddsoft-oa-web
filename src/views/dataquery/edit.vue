@@ -553,6 +553,10 @@ function back() {
 
 .dq-field-row {
   display: grid;
+  /* 20261117：同一行字段按内容顶部对齐。
+     grid 默认 stretch 会把较矮的 NFormItem 撑到与最高的同高，
+     naive-ui 表单项内部的 label 与输入区会按剩余高度分散，输入框被压低，与其他字段错位 */
+  align-items: start;
   gap: 16px;
 }
 
