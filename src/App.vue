@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { NConfigProvider, darkTheme } from 'naive-ui';
 import type { GlobalThemeOverrides, WatermarkProps } from 'naive-ui';
 import hljs from 'highlight.js/lib/core';
@@ -15,6 +15,8 @@ import { installFilePreviewAutoOpen } from '@/components/file-viewer/file-previe
 import ImFloatGlobal from '@/views/_business/im/im/components/ImFloatGlobal.vue';
 // 20261116-chenweihua：菜单访问弹框全局宿主，菜单点击与站内直达共用同一份状态
 import MenuVisitPopup from '@/layouts/modules/global-menu/components/MenuVisitPopup.vue';
+// 20261117-chenweihua：访问弹框的站内直达判定必须在应用启动时注册（全屏/独立访问页不渲染 GlobalMenu）
+import { ensureMenuPopupCheck } from '@/layouts/modules/global-menu/composables/use-default-menu';
 import {
   isPreviewLikelyNeededAt,
   registerFilePreviewHostLauncher,
@@ -87,6 +89,12 @@ const appStore = useAppStore();
 const siteSettingsStore = useSiteSettingsStore();
 const authStore = useAuthStore();
 const route = useRoute();
+const router = useRouter();
+
+// 20261117-chenweihua：访问弹框的 afterEach 判定原先挂在 useDefaultMenu（GlobalMenu 渲染时才执行）上，
+// 全屏首屏直连 / 刷新 / meta.standalone 独立访问页都没有 GlobalMenu → 判定从没注册 → 配了弹框也不弹。
+// 这里在应用启动时注册一次（内部幂等，且会补记当前路由，登录后的首次落点也能判定）。
+ensureMenuPopupCheck(router);
 
 /**
  * 监听登录状态，登录完成后加载站点设置。

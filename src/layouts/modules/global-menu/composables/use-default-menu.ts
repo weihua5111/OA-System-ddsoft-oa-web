@@ -174,6 +174,8 @@ function resetMenuState() {
 let pendingRoutePopupPath: string | null = null;
 /** afterEach 只注册一次（useDefaultMenu 被六种布局反复调用） */
 let routePopupRegistered = false;
+/** 注册后是否已经收到过导航：用于判断首屏导航是不是发生在本钩子注册之前 */
+let routePopupNavigationSeen = false;
 
 /**
  * 20261116-chenweihua：菜单加载完成后再补做首屏判定。
@@ -196,9 +198,39 @@ function registerRoutePopupCheck(router: ReturnType<typeof useRouter>) {
   if (routePopupRegistered) return;
   routePopupRegistered = true;
   router.afterEach((to: RouteLocationNormalized) => {
+    routePopupNavigationSeen = true;
+    // 新窗口打开（_full=1 且由本页 window.open 发起）已经在本页的 handleMenuSelect 里判定并弹过，
+    // 新窗口若再判一次，同一次访问会弹两个框
+    if (to.query._full === '1' && window.opener) return; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
     pendingRoutePopupPath = to.path;
     flushRoutePopupCheck();
   });
+
+  // 注册时机可能晚于首屏导航（App 挂载发生在首次导航进行中/之后），此时 afterEach 拿不到这一次访问。
+  // 等首屏导航落定后补记当前路由，保证「刷新 / 直接输地址」这一访问也会被判定。
+  router.isReady().then(() => {
+    if (routePopupNavigationSeen) return;
+    const currentPath = router.currentRoute.value.path;
+    if (!currentPath) return;
+    pendingRoutePopupPath = currentPath;
+    flushRoutePopupCheck();
+  });
+}
+
+/**
+ * 访问弹框的站内直达判定引导：在 App.vue 启动时调用一次（模块内幂等）。
+ *
+ * 20261117-修复「菜单已勾选访问弹框，访问菜单地址却不弹」：
+ * afterEach 原先只在 useDefaultMenu 里注册，而 useDefaultMenu 仅由完整框架的 GlobalMenu 调用；
+ * BaseLayout 的全屏分支（首屏直连、刷新、独立访问页 meta.standalone、_full=1 新窗口）不渲染
+ * GlobalMenu，这些访问方式根本没有注册判定钩子，弹框判定一次都不会发起。
+ * 改为应用启动即注册后，六种布局与全屏页面共用同一条判定链。
+ */
+export function ensureMenuPopupCheck(router: ReturnType<typeof useRouter>) {
+  registerRoutePopupCheck(router);
+  // 等首次导航（含鉴权守卫）完成后再拉菜单：App 挂载早于首屏守卫结束，
+  // 此时 token 可能尚未校验，直接请求会白白打出一条 401。
+  router.isReady().then(() => ensureStarted());
 }
 
 /** 首次调用时启动：拉取 + 注册全局监听（菜单变更事件、登录态翻转） */
