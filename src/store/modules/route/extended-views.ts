@@ -221,11 +221,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   business_portfolio_index: () => import('@/views/_business/business/business/portfolio/index.vue'),
 
   // === Attendance module ===
-  attendance_CheckIn: () => import('@/views/_business/attendance/CheckIn.vue'),
-  attendance_AttendanceRecords: () => import('@/views/_business/attendance/AttendanceRecords.vue'),
-  attendance_Location: () => import('@/views/_business/attendance/Location.vue'),
-  attendance_Group: () => import('@/views/_business/attendance/Group.vue'),
-  attendance_Rule: () => import('@/views/_business/attendance/Rule.vue'),
 
   // === OA Task module ===
   oa_task_index: () => import('@/views/_business/oa/oa/task/index.vue'),

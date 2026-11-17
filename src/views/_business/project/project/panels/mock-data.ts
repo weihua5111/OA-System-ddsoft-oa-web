@@ -1111,7 +1111,7 @@ export const mockRecentApps: RecentApp[] = [
     lastUsed: '10分钟前',
     useCount: 89,
     description: '考勤记录查询',
-    url: '/attendance/checkin'
+    url: '/hr/attendance/punch'
   },
   {
     id: '3',
