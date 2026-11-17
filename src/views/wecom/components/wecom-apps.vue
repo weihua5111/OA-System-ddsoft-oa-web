@@ -24,9 +24,10 @@ import {
   fetchGetAppSimpleList
 } from '@/service/api/system/app-admin';
 import { type AppOpenLink, openAppInNewWindow } from '@/utils/app-link';
-import promoBanner1 from '@/assets/images/hall-banner-1.jpg';
-import promoBanner2 from '@/assets/images/hall-banner-2.jpg';
-import promoBanner3 from '@/assets/images/hall-banner-3.jpg';
+import promoBanner1 from '@/assets/images/office-banner-1.jpg';
+import promoBanner2 from '@/assets/images/office-banner-2.jpg';
+import promoBanner3 from '@/assets/images/office-banner-3.jpg';
+import promoBanner4 from '@/assets/images/office-banner-4.jpg';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import { $t } from '@/locales';
 import WecomIcon from './WecomIcon.vue';
@@ -49,8 +50,8 @@ const emit = defineEmits<{
 /** 点击应用未配置链接时的提示（与 /app-admin「查看」一致） */
 const message = useMessage();
 
-/** 顶部宣传图：固定 4 张，一行占满（新增/替换只需改这个数组） */
-const promoBanners = [promoBanner1, promoBanner2, promoBanner3, '/png/1.jpg'];
+/** 顶部宣传图：固定 4 张办公场景图，一行占满（新增/替换只需改这个数组） */
+const promoBanners = [promoBanner1, promoBanner2, promoBanner3, promoBanner4];
 
 const searchQuery = ref('');
 const activeCategoryId = ref<string | null>(null);
