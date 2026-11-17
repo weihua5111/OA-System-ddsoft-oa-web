@@ -13,7 +13,7 @@
  * 判据补充 isLogin：悬浮球是 IM 入口，未登录（登录页 / 错误页 / 匿名分享页）不该出现，
  * 故仅在登录态下渲染，并只在登录态下启动 IM 引导与读取开关。
  */
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
@@ -37,8 +37,8 @@ const imModalVisible = ref(false);
 
 /**
  * 消息面板是否已挂载过（首次点击才置 true）。
- * 挂载与「下载 chunk」现在是两件事：chunk 由下方空闲预热提前拉好（见 prefetchImModal），
- * 而组件实例只在真点过悬浮球后才创建，避免没点过就把整套聊天组件跑起来。
+ * 挂载与「下载 chunk」是两件事：chunk 由全局「真闲」预加载调度器（@/utils/idle-preload）
+ * 与悬浮球 hover 预热提前拉好，组件实例只在真点过悬浮球后才创建，避免没点过就整套跑起来。
  */
 const imModalMounted = ref(false);
 
@@ -62,36 +62,14 @@ function openImModal() {
 
 /** 是否已发起过预热（失败会复位，允许悬停/再次点击重试） */
 let prefetched = false;
-/** 尚未触发的空闲预热取消器（卸载或悬浮球被隐藏时清理，避免无谓下载） */
-let cancelPrefetch: (() => void) | null = null;
 
 /** 加载面板 chunk；失败仅复位标记，不抛错、不影响任何现有功能 */
 function prefetchImModal() {
-  cancelPrefetch = null;
   if (prefetched) return;
   prefetched = true;
   import('./ImFloatChatModal.vue').catch(() => {
     prefetched = false;
   });
-}
-
-/**
- * 首屏之后的空闲期预热：避开首屏资源竞争，用户在别的页面停留时再下载也不会感知。
- * 不支持 requestIdleCallback 的浏览器退回 3s 定时（此时首屏早已渲染完成）。
- */
-function schedulePrefetch() {
-  if (prefetched || cancelPrefetch) return;
-  const win = window as unknown as {
-    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-    cancelIdleCallback?: (handle: number) => void;
-  };
-  if (typeof win.requestIdleCallback === 'function') {
-    const handle = win.requestIdleCallback(() => prefetchImModal(), { timeout: 3000 });
-    cancelPrefetch = () => win.cancelIdleCallback?.(handle);
-    return;
-  }
-  const timer = window.setTimeout(() => prefetchImModal(), 3000);
-  cancelPrefetch = () => window.clearTimeout(timer);
 }
 
 /**
@@ -133,21 +111,6 @@ watch(
   },
   { immediate: true }
 );
-
-/**
- * 悬浮球可见时（登录态 + 开关开启 + 非移动端 + 非 IM 页）在空闲期预热面板 chunk。
- * 隐藏 / 登出时撤掉未触发的预热，避免给根本不用的页面白下载。
- */
-watch(
-  showImFloatButton,
-  visible => {
-    if (visible) schedulePrefetch();
-    else cancelPrefetch?.();
-  },
-  { immediate: true }
-);
-
-onBeforeUnmount(() => cancelPrefetch?.());
 </script>
 
 <template>

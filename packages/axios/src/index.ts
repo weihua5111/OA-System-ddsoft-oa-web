@@ -2,6 +2,7 @@ import axios, { AxiosError } from 'axios';
 import type { AxiosResponse, CreateAxiosDefaults, InternalAxiosRequestConfig } from 'axios';
 import axiosRetry from 'axios-retry';
 import { nanoid } from '@sa/utils';
+import { getPendingRequestCount, markPendingRequestEnd, markPendingRequestStart } from './request-liveness';
 import { createAxiosConfig, createDefaultOptions, createRetryOptions } from './options';
 import { transformResponse } from './shared';
 import { BACKEND_ERROR_CODE, REQUEST_ID_KEY } from './constant';
@@ -31,6 +32,7 @@ function createCommonRequest<
   axiosRetry(instance, retryOptions);
 
   instance.interceptors.request.use(conf => {
+    markPendingRequestStart();
     const config: InternalAxiosRequestConfig = { ...conf };
 
     // set request id
@@ -52,6 +54,7 @@ function createCommonRequest<
 
   instance.interceptors.response.use(
     async response => {
+      markPendingRequestEnd();
       const responseType: ResponseType = (response.config?.responseType as ResponseType) || 'json';
 
       await transformResponse(response);
@@ -83,6 +86,7 @@ function createCommonRequest<
       return Promise.reject(backendError);
     },
     async (error: AxiosError<ResponseData>) => {
+      markPendingRequestEnd();
       // 20261009-chenweihua：onError 现在可能返回一个「已恢复」的响应（令牌过期时
       // 静默续期并重发，见 onError 的类型声明）。返回它即视为本次请求成功，
       // 否则这个值会被丢弃、请求仍然 reject，续期重试就等于没做。
@@ -242,6 +246,6 @@ export function createFlatRequest<ResponseData, ApiData, State extends Record<st
   return flatRequest;
 }
 
-export { BACKEND_ERROR_CODE, REQUEST_ID_KEY, createAxiosConfig };
+export { BACKEND_ERROR_CODE, REQUEST_ID_KEY, createAxiosConfig, getPendingRequestCount };
 export type * from './type';
 export type { CreateAxiosDefaults, AxiosError };

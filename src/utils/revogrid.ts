@@ -14,7 +14,7 @@
  *    所以预热只付出入口 chunk 的成本：用户不进表格页，就永远不会下载渲染分包。
  *
  * 用法约定：
- * - 预热：`src/utils/preload.ts` 的 `scheduleIdleRevoGridWarmup()`（登录后的空闲时段调用）；
+ * - 预热：`src/utils/idle-preload.ts` 的全局「真闲」预加载调度器（登录后空闲时段调用）；
  * - 使用：页面 `await ensureRevoGrid()` 拿到模块后再渲染 RevoGrid 表格组件。
  */
 

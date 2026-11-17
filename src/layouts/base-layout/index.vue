@@ -10,7 +10,6 @@ import { useThemeStore } from '@/store/modules/theme';
 import { usePortalScope } from '@/hooks/reservation';
 import { initWebSocket } from '@/utils/websocket';
 import { initSSE } from '@/utils/sse';
-import { scheduleIdleDesignerWarmup } from '@/utils/preload';
 import { appNavActivated } from '@/router/guard';
 import FloatWidgetRenderer from '@/views/_common/float-widget/modules/float-widget-renderer.vue';
 import ContextMenuRenderer from '@/views/_common/context-menu/modules/context-menu-renderer.vue';
@@ -255,9 +254,7 @@ function initRealtimeServices() {
 onMounted(() => {
   // 业务 WS / SSE 实时服务（IM 引导与悬浮开关已移到全局宿主 ImFloatGlobal）
   initRealtimeServices();
-
-  // 2026-09-16 chenweihua：勿 setTimeout(2s) 硬拉设计器；登录后延时+闲时分批暖机，不抢菜单/工作台
-  scheduleIdleDesignerWarmup();
+  // 20261117-chenweihua：设计器等闲时暖机已收口到全局「真闲」预加载调度器（App.vue 登录后启动），此处不再各自预热
 });
 
 // 全屏 → 框架切换（如直接访问全屏后点击页内链接进入应用内导航）时补初始化实时服务

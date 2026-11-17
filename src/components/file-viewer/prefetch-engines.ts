@@ -17,7 +17,7 @@ import { prefetchOnlyOfficeSdk } from './office-sdk';
  * 关键路径上立刻下载预览引擎（实测 @file-viewer 共 67 个文件 3.9MB，编辑器页面
  * 根本用不到），与 naive-ui 等首屏资源抢同一带宽窗口。
  *
- * 对齐同仓 scheduleIdleDesignerWarmup（utils/preload.ts）的 12s 口径，并同样
+ * 对齐同仓全局闲时预加载调度器（utils/idle-preload.ts）的 12s 口径，并同样
  * 尊重省流模式：预热只是「提前备好」，真正打开预览走 urgent 通道立刻加载
  * （open-file-preview.ts / CascadeFilePreviewModal），不会让用户多等。
  */

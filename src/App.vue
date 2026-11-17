@@ -8,7 +8,8 @@ import json from 'highlight.js/lib/languages/json';
 import bash from 'highlight.js/lib/languages/bash';
 import xml from 'highlight.js/lib/languages/xml';
 import { appState } from '@/store/appState';
-import { scheduleIdleDesignerWarmup, scheduleIdleRevoGridWarmup } from '@/utils/preload';
+// 20261117-chenweihua：全局「真闲」预加载调度器（设计器/RevoGrid/预览宿主/IM/路由组件/大库统一收口）
+import { startIdleScheduler } from '@/utils/idle-preload';
 import { refreshSessionToken } from '@/utils/auth/tokenStore';
 import { installFilePreviewAutoOpen } from '@/components/file-viewer/file-preview-auto';
 // 20261113-chenweihua：IM 悬浮球全局宿主，挂在根组件、与布局无关，保证 base/blank 所有登录页都显示（详见组件头注释）
@@ -37,17 +38,6 @@ import { naiveDateLocales, naiveLocales } from './locales/naive';
 const TOKEN_REFRESH_INTERVAL = 10 * 60 * 1000; // 10 分钟
 
 /**
- * 20261012-chenweihua：预览宿主的空闲兜底等待时长（毫秒）。
- *
- * 原实现在 App.vue 里静态 import 并无条件挂载 FilePreviewHost，等于把「点文件即
- * 预览」这事的启动成本硬性摊派给每一个页面 —— 设计器、工作台这类整页没有文件
- * 可点的页面也要在首屏承担它挂载后触发的引擎预热（实测 @file-viewer 系列 67 个
- * 文件 3929KB）。改为按需加载后：命中文件类路由立即挂，悬停/点击文件紧急挂，
- * 其余页面等到这个空闲窗口再补挂，不参与首屏资源竞争。
- */
-const IDLE_PREVIEW_HOST_DELAY_MS = 12_000;
-
-/**
  * 预览宿主按需加载。
  *
  * 注意这里刻意绕过 '@components/file-viewer' 的 barrel：那个入口同步 re-export 了
@@ -58,20 +48,6 @@ const FilePreviewHost = defineAsyncComponent(() => import('@/components/file-vie
 
 /** 宿主是否已被请求加载（路由白名单 / 用户意图 / 空闲兜底三条通道置位） */
 const previewHostRequested = useFilePreviewHostRequested();
-
-/** 兜底补挂：等过空闲窗口后再请求，避免与首屏资源抢带宽 */
-function scheduleIdlePreviewHost(): void {
-  window.setTimeout(() => {
-    const win = window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
-    };
-    if (typeof win.requestIdleCallback === 'function') {
-      win.requestIdleCallback(() => requestFilePreviewHost(), { timeout: 30_000 });
-    } else {
-      requestFilePreviewHost();
-    }
-  }, IDLE_PREVIEW_HOST_DELAY_MS);
-}
 
 // 注册 highlight.js 语言
 hljs.registerLanguage('json', json);
@@ -119,13 +95,9 @@ watch(
       } else {
         setTimeout(() => siteSettingsStore.initLoad(), 3000);
       }
-      // 2026-09-16 chenweihua：登录确认后才预约设计器闲时暖机（内部再延时 12s+idle），不碰业务数据接口
-      scheduleIdleDesignerWarmup();
-      // RevoGrid 表格内核同样只在登录后的空闲时段预热（内部延时 12s + idle 判定）：
-      // 只下载入口 chunk 注册 <revo-grid>，渲染分包等真正进表格页时才按需加载
-      scheduleIdleRevoGridWarmup();
-      // 20261012-chenweihua：预览宿主同样延后补挂（文件类路由由下面的 watch 提前挂）
-      scheduleIdlePreviewHost();
+      // 20261117-chenweihua：登录确认后启动全局「真闲」预加载调度器，
+      // 统一收口设计器/RevoGrid/预览宿主/IM/路由组件/大库的闲时暖机（内部再延时 + 真闲判定）
+      startIdleScheduler();
     }
   },
   { immediate: true }

@@ -6,29 +6,7 @@
  * 且延后到菜单/工作台高峰之后，避免一登录就抢带宽。
  */
 
-// RevoGrid 懒加载入口（幂等 Promise 缓存）：闲时预热与页面使用共用同一次下载
-import { ensureRevoGrid } from './revogrid';
-
 const SS_PREFIX = 'design:preload:';
-
-type IdleDeadlineLike = { timeRemaining: () => number; didTimeout: boolean };
-
-function scheduleBrowserIdle(cb: (deadline: IdleDeadlineLike) => void, timeoutMs: number) {
-  const win = window as unknown as {
-    requestIdleCallback?: (cb: (d: IdleDeadlineLike) => void, opts?: { timeout?: number }) => number;
-  };
-  if (typeof win.requestIdleCallback === 'function') {
-    win.requestIdleCallback(cb, { timeout: timeoutMs });
-  } else {
-    setTimeout(() => cb({ timeRemaining: () => 50, didTimeout: true }), Math.min(timeoutMs, 8000));
-  }
-}
-
-/** 是否正处在设计器真实使用路径（留给正式加载，闲时暖机让开） */
-function isOnDesignEditorPath(): boolean {
-  const path = location.pathname || '';
-  return path.startsWith('/design/editor') || path.startsWith('/design/preview');
-}
 
 /**
  * 空闲预拉取设计器相关 chunk（可被点击/悬停立刻调用）
@@ -50,7 +28,7 @@ export async function preloadDesignerModule(options?: { immediate?: boolean }) {
               resolve();
             }
           },
-          // 点击路径可稍催；闲时暖机走 scheduleIdleDesignerWarmup，不会靠这个短 timeout 抢跑
+          // 点击路径可稍催；闲时暖机走全局调度器（@/utils/idle-preload）的 immediate 调用，不会靠这个短 timeout 抢跑
           { timeout: 8000 }
         );
       });
@@ -84,75 +62,6 @@ async function loadDesignerModules() {
   ]);
 
   window.__DESIGNER_PRELOADED__ = true;
-}
-
-/**
- * 主站登录后闲时暖设计器资源（仅 chunk / 插件注册，不请求画板业务数据）。
- * - 不在登录瞬间执行：先等 minDelay，再等 requestIdleCallback
- * - 已在 /design/editor 则让开，避免与正式加载互抢
- * - 分批执行，批间再挂 idle，降低对菜单/工作台请求的干扰
- */
-export function scheduleIdleDesignerWarmup(options?: { minDelayMs?: number; idleTimeoutMs?: number }) {
-  if (typeof window === 'undefined') return;
-  if (window.__DESIGNER_WARMUP_SCHEDULED__) return;
-  window.__DESIGNER_WARMUP_SCHEDULED__ = true;
-
-  const minDelayMs = options?.minDelayMs ?? 12000;
-  const idleTimeoutMs = options?.idleTimeoutMs ?? 45000;
-
-  // 省流模式不主动暖
-  try {
-    const conn = (navigator as any).connection;
-    if (conn?.saveData) return;
-  } catch {
-    /* ignore */
-  }
-
-  setTimeout(() => {
-    const onIdle = (deadline: IdleDeadlineLike) => {
-      if (isOnDesignEditorPath()) {
-        return;
-      }
-      if (window.__DESIGNER_IDLE_WARM_DONE__) {
-        return;
-      }
-      // 仍忙：再等一轮，不硬开大包
-      if (!deadline.didTimeout && deadline.timeRemaining() < 15) {
-        scheduleBrowserIdle(onIdle, idleTimeoutMs);
-        return;
-      }
-      void runIdleWarmBatches();
-    };
-    scheduleBrowserIdle(onIdle, idleTimeoutMs);
-  }, minDelayMs);
-}
-
-/** 分批暖机：先 vue chunk，再插件注册，再 fabric extension */
-async function runIdleWarmBatches() {
-  if (window.__DESIGNER_IDLE_WARM_DONE__ || isOnDesignEditorPath()) {
-    return;
-  }
-
-  try {
-    await preloadDesignerModule({ immediate: true });
-  } catch {
-    /* ignore */
-  }
-
-  await new Promise<void>(resolve => {
-    scheduleBrowserIdle(() => resolve(), 20000);
-  });
-  if (isOnDesignEditorPath()) return;
-
-  try {
-    const { preloadDesignModules } = await import('@/router/guard/design');
-    preloadDesignModules();
-  } catch {
-    /* ignore */
-  }
-
-  // extension 已在 loadDesignerModules 一并暖过
-  window.__DESIGNER_IDLE_WARM_DONE__ = true;
 }
 
 let latestPreloadProjectId: string | null = null;
@@ -241,67 +150,11 @@ export function discardDesignerDataPreload(projectId?: string) {
   }
 }
 
-/**
- * 主站登录后闲时预热 RevoGrid（部门管理等页面的表格内核）。
- *
- * 与上方设计器暖机遵循同一套「性能零浪费」原则：
- * - 不在登录瞬间执行：先等 minDelayMs（默认 12s），再等 requestIdleCallback 判定真正空闲；
- * - 本轮剩余空闲时间不足（<15ms）说明页面正忙，改约下一轮再试，绝不硬开下载；
- * - 省流模式（navigator.connection.saveData）直接跳过；
- * - 全局幂等：revoGridWarmupScheduled 保证只排一次，revoGridIdleWarmDone 只暖一次；
- *   底层去重再由 ensureRevoGrid() 的 Promise 缓存兜底——预热和页面使用共用同一个请求，不会重复下载。
- *
- * 成本边界：这里只动态 import @revolist/vue3-datagrid 入口 chunk（作用是注册 <revo-grid> 自定义元素）。
- * Stencil 的渲染分包（revo-grid、revogr-data 等）要等 <revo-grid> 真正插入 DOM 才按需加载，
- * 所以用户不进表格页，就永远不会产生那部分流量。
- */
-export function scheduleIdleRevoGridWarmup(options?: { minDelayMs?: number; idleTimeoutMs?: number }) {
-  if (typeof window === 'undefined') return;
-  if (window.revoGridWarmupScheduled) return;
-  window.revoGridWarmupScheduled = true;
-
-  const minDelayMs = options?.minDelayMs ?? 12000;
-  const idleTimeoutMs = options?.idleTimeoutMs ?? 45000;
-
-  // 省流模式不主动暖
-  try {
-    const conn = (navigator as any).connection;
-    if (conn?.saveData) return;
-  } catch {
-    /* ignore */
-  }
-
-  setTimeout(() => {
-    const onIdle = (deadline: IdleDeadlineLike) => {
-      if (window.revoGridIdleWarmDone) return;
-      // 仍忙：再等一轮，不硬开包
-      if (!deadline.didTimeout && deadline.timeRemaining() < 15) {
-        scheduleBrowserIdle(onIdle, idleTimeoutMs);
-        return;
-      }
-      window.revoGridIdleWarmDone = true;
-      // 预热失败静默忽略：用户真用到表格时，页面自己 await ensureRevoGrid() 会重试
-      ensureRevoGrid().catch(() => {
-        window.revoGridIdleWarmDone = false;
-      });
-    };
-    scheduleBrowserIdle(onIdle, idleTimeoutMs);
-  }, minDelayMs);
-}
-
 declare global {
   interface Window {
     __DESIGNER_PRELOADED__?: boolean;
     __DESIGNER_DATA_PRELOADED__?: boolean;
     __DESIGNER_DATA_CACHE_PROJECT_ID__?: string;
     __DESIGNER_DATA_CACHE__?: unknown;
-    /** 已安排登录后闲时暖机（幂等） */
-    __DESIGNER_WARMUP_SCHEDULED__?: boolean;
-    /** 闲时暖机三批跑完 */
-    __DESIGNER_IDLE_WARM_DONE__?: boolean;
-    /** 已安排 RevoGrid 登录后闲时预热（幂等） */
-    revoGridWarmupScheduled?: boolean;
-    /** RevoGrid 入口 chunk 已预热完成 */
-    revoGridIdleWarmDone?: boolean;
   }
 }
