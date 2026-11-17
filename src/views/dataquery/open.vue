@@ -148,7 +148,7 @@ function goLogin() {
         </div>
 
         <template v-else-if="config">
-          <div class="dq-open__card">
+          <div class="dq-open__card dq-open__card--plain">
             <div class="dq-open__brand">
               <img v-if="config.logoUrl" :src="config.logoUrl" alt="logo" class="dq-open__logo" />
               <div v-else class="dq-open__logo dq-open__logo--empty">查询</div>
@@ -223,7 +223,7 @@ function goLogin() {
 }
 
 .dq-open__inner {
-  width: min(960px, 100%);
+  /* 20261117：公开页不再限定 960px 居中，主查询区宽度跟随页面宽度 */
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -237,6 +237,15 @@ function goLogin() {
   box-shadow: 0 6px 24px rgb(0 0 0 / 6%);
 }
 
+/* 主查询卡（logo + 系统名 + 查询表单）：不要白底卡片，
+   直接铺在页面底色上，宽度随页面；结果卡仍保留白底便于表格阅读 */
+.dq-open__card--plain {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .dq-open__fatal {
   text-align: center;
   padding: 64px 24px;
@@ -245,6 +254,8 @@ function goLogin() {
 .dq-open__brand {
   display: flex;
   align-items: center;
+  /* 20261117：logo 与系统名整体水平居中 */
+  justify-content: center;
   gap: 12px;
 }
 
@@ -308,7 +319,8 @@ function goLogin() {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dq-open__card {
+  /* 无底卡的主查询区在小屏也保持 0 内边距，避免重新长出白色卡片的留白感 */
+  .dq-open__card:not(.dq-open__card--plain) {
     padding: 20px;
   }
 }
