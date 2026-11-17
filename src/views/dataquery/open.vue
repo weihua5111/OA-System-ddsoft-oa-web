@@ -262,6 +262,11 @@ function goLogin() {
   gap: 12px;
   /* 20261117：品牌区距页面顶部 80px，与查询表单拉开层次 */
   padding-top: 80px;
+  /* 20261117：品牌区左右与上下不留额外间距 */
+  padding-left: 0;
+  padding-right: 0;
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .dq-open__logo {
@@ -290,6 +295,9 @@ function goLogin() {
 
 .dq-open__tip {
   margin: 12px 0 0;
+  /* 20261117：提示文案上下各留 30px 间距 */
+  padding-top: 30px;
+  padding-bottom: 30px;
   font-size: 13px;
   line-height: 1.7;
   color: var(--text-color-2, #5b6577);
