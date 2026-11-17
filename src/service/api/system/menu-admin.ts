@@ -90,6 +90,8 @@ export interface MenuNode {
   fontSize?: string;
   more?: string;
   moreCss?: string;
+  /** 20261117-chenweihua：应用按钮位置（更多设置=应用时：0左/1右），复用「更多设置=是」的位置字段 */
+  iconLocal?: string;
   pushType?: string;
   pointUrl?: string;
   windowWidth?: string;

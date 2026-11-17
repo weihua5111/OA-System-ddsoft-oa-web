@@ -21,7 +21,7 @@ import { computed, effectScope, ref, watch } from 'vue';
 import { type RouteLocationNormalized, useRouter } from 'vue-router';
 import type { RouteKey, RoutePath } from '@elegant-router/types';
 import { DEFAULT_MENU_CHANGED_EVENT, fetchGetDefaultMenu } from '@/service/api/system/menu-admin';
-import type { MenuItem } from '@/service/api/system/menu-admin';
+import type { MenuItem, MenuType } from '@/service/api/system/menu-admin';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouteStore } from '@/store/modules/route';
 import { getSelectedMenuKeyPathByKey } from '@/store/modules/route/shared';
@@ -67,6 +67,11 @@ function toGlobalMenus(options: AppMenuOption[]): DefaultMenuOption[] {
 // ============================================================================
 
 const dynamicMenus = ref<AppMenuOption[]>([]);
+/**
+ * 20261117-chenweihua：默认菜单类型（含类型级「更多设置」配置：more/pushType/moreCss/iconLocal/pointUrl/宽高）。
+ * 原先 fetchGetDefaultMenu 返回的 menuType 被丢弃，这里存下来透出给 use-app-launcher 解析顶栏应用按钮。
+ */
+const defaultMenuType = ref<MenuType | null>(null);
 /** 默认菜单的 App.Global.Menu 视图：转换只做一次，六种布局复用同一棵树 */
 const defaultMenuTree = computed<DefaultMenuOption[]>(() => toGlobalMenus(dynamicMenus.value));
 
@@ -128,10 +133,13 @@ async function loadDefaultMenuFromAdmin(isRetry = false) {
     if (!result) {
       // 后端明确答复「未配置默认菜单类型」（配置态、非故障）：交由空状态/静态兜底逻辑处理
       dynamicMenus.value = [];
+      defaultMenuType.value = null;
     } else {
       // 转换：MenuItem 树 -> AppMenuOption 树
       const nodes = (result.menuNodes || []) as MenuItem[];
       dynamicMenus.value = convertMenuNodesToTree(nodes);
+      // 20261117-chenweihua：同步保存菜单类型，供顶栏应用按钮读取类型级配置
+      defaultMenuType.value = result.menuType ?? null;
     }
   } catch (error) {
     console.error('[useDefaultMenu] load default menu failed', error);
@@ -162,6 +170,7 @@ function resetMenuState() {
   cancelRetry();
   retryAttempt = 0;
   dynamicMenus.value = [];
+  defaultMenuType.value = null;
   loadError.value = false;
   loaded.value = false;
 }
@@ -744,6 +753,8 @@ export function useDefaultMenu() {
 
   return {
     menuOptions,
+    // 20261117-chenweihua：透出默认菜单类型（类型级应用按钮配置来源）
+    defaultMenuType,
     loadError,
     loadingMaskVisible,
     isShowEmptyState,
