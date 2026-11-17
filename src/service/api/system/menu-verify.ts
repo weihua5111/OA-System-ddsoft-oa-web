@@ -141,3 +141,63 @@ export function fetchSaveMenuVerifyConfig(data: MenuVerifyConfig) {
     data
   });
 }
+
+/* ==================== 菜单访问校验（/fe/sys/menu 兼容入口） ==================== */
+
+/**
+ * 服务端判定的验证类型（数据源 sys_menu_extend.verify_type）。
+ *
+ * 与配置管理接口（/system/menu/verify/config）的区别：
+ *   - config 接口用于菜单管理页读写配置；
+ *   - 本组接口用于「用户打开菜单时」的运行时判定与口令校验。
+ */
+export interface MenuVerifyTypeResult {
+  verifyType: VerifyType;
+  needVerify: boolean;
+  cacheMinutes?: number;
+}
+
+/** 菜单访问密码校验结果 */
+export interface MenuPasswordVerifyResult {
+  verified: boolean;
+  menuId: string | number;
+  verifyType?: VerifyType;
+  message?: string;
+}
+
+/**
+ * 读取菜单访问验证类型
+ * @param menuId 菜单ID
+ */
+export function fetchGetMenuVerifyType(menuId: string | number) {
+  return request<MenuVerifyTypeResult>({
+    url: '/fe/sys/menu/verify/type',
+    method: 'get',
+    params: { menuId }
+  });
+}
+
+/**
+ * 提交菜单访问密码
+ * @param menuId 菜单ID
+ * @param password 用户输入的口令
+ */
+export function fetchVerifyMenuPassword(menuId: string | number, password: string) {
+  return request<MenuPasswordVerifyResult>({
+    url: '/fe/sys/menu/verify/pwd',
+    method: 'get',
+    params: { menuId, password }
+  });
+}
+
+/**
+ * 回跳域名 / IP 列表
+ *
+ * 后端当前返回空数组（无配置来源），保留接口以便后续接入白名单校验时前端无需再改。
+ */
+export function fetchGetMenuBackUris() {
+  return request<string[]>({
+    url: '/fe/sys/menu/uris/back',
+    method: 'get'
+  });
+}

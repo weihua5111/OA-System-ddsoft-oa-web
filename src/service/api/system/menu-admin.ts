@@ -119,6 +119,9 @@ export interface MenuNode {
   popUpHeight?: string;
   /** 20261116-chenweihua：访问弹框配置（存 sys_menu_extend.ext_data） */
   popupEnable?: string;
+  /** 20261118-chenweihua：菜单访问验证类型（sys_menu_extend.verify_type，0=无 1=密码 2=手机 3=用户 4=部门 5=角色）
+   *  后端菜单列表以 reqType 字段回显，点击菜单时的门禁直接读它，不再额外请求 */
+  reqType?: string | number;
   popupText?: string;
   popupUrl?: string;
   popupStrategy?: string;

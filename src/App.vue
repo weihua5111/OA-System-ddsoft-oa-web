@@ -16,6 +16,8 @@ import { installFilePreviewAutoOpen } from '@/components/file-viewer/file-previe
 import ImFloatGlobal from '@/views/_business/im/im/components/ImFloatGlobal.vue';
 // 20261116-chenweihua：菜单访问弹框全局宿主，菜单点击与站内直达共用同一份状态
 import MenuVisitPopup from '@/layouts/modules/global-menu/components/MenuVisitPopup.vue';
+// 20261118-chenweihua：菜单访问密码弹框全局宿主，与访问弹框同处挂载，所有布局/独立页共用
+import MenuPasswordModal from '@/layouts/modules/global-menu/components/MenuPasswordModal.vue';
 // 20261117-chenweihua：访问弹框的站内直达判定必须在应用启动时注册（全屏/独立访问页不渲染 GlobalMenu）
 import { ensureMenuPopupCheck } from '@/layouts/modules/global-menu/composables/use-default-menu';
 import {
@@ -292,6 +294,8 @@ onUnmounted(() => {
       <ImFloatGlobal />
       <!-- 20261116-菜单访问弹框：菜单配置开启后，访问对应链接时展示 -->
       <MenuVisitPopup />
+      <!-- 20261118-菜单访问密码：菜单配置 verifyType 后，点击菜单时先校验口令 -->
+      <MenuPasswordModal />
       <FilePreviewHost v-if="previewHostRequested" />
       <NWatermark v-if="themeStore.watermark.visible" v-bind="watermarkProps" />
     </AppProvider>

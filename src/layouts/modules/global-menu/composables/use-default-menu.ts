@@ -29,6 +29,8 @@ import { splitRedirectLocation, useRouterPush } from '@/hooks/common/router';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { type AppMenuOption, convertMenuNodesToTree, getNodeClickUrl } from '@/views/_common/menu-admin/defaultMenu';
 import { checkRouteMenuVisitPopup, requestMenuVisitPopup, waitMenuVisitPopupClose } from './use-menu-visit-popup';
+// 20261118-chenweihua：菜单访问密码门禁，与访问弹框同一处点击入口，未配置验证的菜单零请求零延迟
+import { requireMenuPassword } from './use-menu-password-verify';
 
 /** 默认菜单项：App.Global.Menu + 点击分发所需的后台节点 */
 export type DefaultMenuOption = App.Global.Menu & {
@@ -665,6 +667,14 @@ export function useDefaultMenu() {
      * 打开方不再重复请求，否则同一次访问会弹两次；外链页面承载不了本系统弹框，才由打开方兜底。
      */
     const targetSitePath = targetUrl ? toSitePath(targetUrl) : undefined;
+
+    // 【访问密码】配置了 verifyType 的菜单先过口令校验再决定打开方式。
+    // 未配置验证时 requireMenuPassword 直接返回 true（不 await 任何请求），
+    // 因此下方 window.open 仍处于用户手势的同步链里，不会被当成弹窗拦截；
+    // 真需要输密码的菜单天然是交互式操作，输完再打开属预期行为。
+    if (!(await requireMenuPassword(node))) {
+      return;
+    }
 
     // 【新浏览器窗口】window.open 新窗口；站内地址补 _full=1，新窗口内一律只显示业务内容
     if (behavior === 'newtab') {
