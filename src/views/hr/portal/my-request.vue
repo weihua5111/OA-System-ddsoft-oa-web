@@ -222,6 +222,27 @@ function normalizeDoc(doc: HrAttRequest) {
   }
   if (doc.kind !== 'leave') doc.leaveTypeId = '';
 }
+// 驳回/撤销解冻分支体（onAction 复杂度上限拆出，行为不变）：状态迁移预检先于解冻——
+// approved+reject 非法，若先解冻再由 applyDocAction 抛错会白白释放冻结（attendance/request.vue:238 先例）。
+async function unfreezeThenApply(doc: HrAttRequest, action: DocAction) {
+  try {
+    docTransition(doc.status, action);
+  } catch (e) {
+    pushToast('error', (e as Error).message);
+    return;
+  }
+  writing = true;
+  try {
+    const r = await unfreezeLeave(doc);
+    if (!r.ok) {
+      pushToast('error', r.msg);
+      return;
+    }
+    await applyDocAction(hdb.attRequests, doc, action);
+  } finally {
+    writing = false;
+  }
+}
 async function onAction(action: DocAction) {
   const doc = current.value;
   if (!doc) return;
@@ -269,25 +290,10 @@ async function onAction(action: DocAction) {
     }
     return;
   }
-  // 撤销解冻：仅 pending/approved 可能持有冻结；状态迁移预检先于解冻（request.vue 同口径）。
-  if (action === 'cancel' && (doc.status === 'pending' || doc.status === 'approved')) {
-    try {
-      docTransition(doc.status, action);
-    } catch (e) {
-      pushToast('error', (e as Error).message);
-      return;
-    }
-    writing = true;
-    try {
-      const r = await unfreezeLeave(doc);
-      if (!r.ok) {
-        pushToast('error', r.msg);
-        return;
-      }
-      await applyDocAction(hdb.attRequests, doc, action);
-    } finally {
-      writing = false;
-    }
+  // 驳回/撤销解冻：仅 pending/approved 可能持有冻结；状态迁移预检先于解冻
+  // （attendance/request.vue:237 先例，reject||cancel 双覆盖——P4-T3 审查 I2 修复前仅 cancel 会漏驳回解冻）。
+  if ((action === 'reject' || action === 'cancel') && (doc.status === 'pending' || doc.status === 'approved')) {
+    await unfreezeThenApply(doc, action);
     return;
   }
   writing = true;

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261117-chenweihua：证明开具面板（P4 Task 3 子组件，my-request.vue 超 500 行按规范拆分，FR-POR-02）。
 // 在职证明模板生成导出（exportRows 单行投影本人档案字段）；收入证明 SALARY_VIEW 授权预留——
-// 无授权零导出仅申请留痕待 HR 审批，授权后追加最新月薪（salaryHistory 按生效日倒序取首）。
+// 无授权零导出仅申请留痕待 HR 审批，授权后追加最新月薪（排除绩效建议行+同日取后，latestSalaryOf 口径）。
 // 留痕先于导出：后台态留痕同步失败即中止，不出具无台账证明；留痕只含用途与状态不含金额。
 // R31 写入口独立复核 canView；R29 授权收回关弹窗；R44 in-flight 与父页写入口径一致。
 // 依赖：demo/store、demo/source、demo/hr-io。被依赖：portal/my-request.vue。
@@ -92,9 +92,13 @@ async function applyCert() {
     }
     return;
   }
+  // 20261117-chenweihua：P4-T3 审查 I1——排除 sourceDoc='绩效建议'（建议行只是建议投影非定薪真源）
+  // 且同日取后（升序稳定排序 pop），与 hr-effects.latestSalaryOf / talent-effects.latestSalary 同口径；
+  // 该函数未导出，按 core/transfer.vue:67 先例同口径复制。
   const latest = hdb.salaryHistory
-    .filter(r => r.userId === emp.id)
-    .sort((a, b) => b.effectDate.localeCompare(a.effectDate))[0];
+    .filter(r => r.userId === emp.id && r.sourceDoc !== '绩效建议')
+    .sort((a, b) => a.effectDate.localeCompare(b.effectDate))
+    .pop();
   if (income && !latest) {
     pushToast('error', '无薪酬记录，无法开具收入证明');
     return;

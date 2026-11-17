@@ -555,6 +555,36 @@ describe('我的申请（P4 Task 3，FR-POR-01/02）', () => {
       hdb.leaveBalanceLogs.some(l => l.balanceId === bal.id && l.kind === 'unfreeze' && l.sourceDoc === doc.id)
     ).toBe(true);
   });
+  it('HR 驳回本人 pending 请假同步解冻（reject||cancel 双覆盖，attendance/request.vue:237 先例）', async () => {
+    const wrapper = await mountEmployee(MyRequest);
+    const vm = wrapper.vm as any;
+    const monday = nextMonday();
+    const bal = ensureAnnualBalance('U1', Number(monday.slice(0, 4)));
+    vm.createKind = 'leave';
+    await vm.onCreate();
+    await flushPromises();
+    const doc = vm.current;
+    vm.onModelUpdate({
+      leaveTypeId: 'LT1',
+      startTime: `${monday} 09:00`,
+      endTime: `${monday} 18:00`,
+      reason: '年假一天'
+    });
+    await vm.onAction('submit');
+    await flushPromises();
+    expect(doc.status).toBe('pending');
+    expect(bal.frozen).toBe(1);
+    // hrAdmin 演示态持审批权，selfUserId 仍 U1：驳回本人单据须与撤销同口径解冻（仅 cancel 解冻会漏）
+    setDemoRole('hrAdmin');
+    await nextTick();
+    await vm.onAction('reject');
+    await flushPromises();
+    expect(doc.status).toBe('rejected');
+    expect(bal.frozen).toBe(0);
+    expect(
+      hdb.leaveBalanceLogs.some(l => l.balanceId === bal.id && l.kind === 'unfreeze' && l.sourceDoc === doc.id)
+    ).toBe(true);
+  });
   it('余额不足拒绝提交+他人单据直调拒（R31/TC-SEC）+生效特权拒', async () => {
     const wrapper = await mountEmployee(MyRequest);
     const vm = wrapper.vm as any;
@@ -635,9 +665,11 @@ describe('我的申请（P4 Task 3，FR-POR-01/02）', () => {
     // 授权后（hrAdmin 演示态持 SALARY_VIEW，selfUserId 仍 U1）：收入证明含最新月薪
     setDemoRole('hrAdmin');
     await nextTick();
+    // 冻结口径（hr-effects.latestSalaryOf）：排除绩效建议行+同日取后
     const latest = hdb.salaryHistory
-      .filter(r => r.userId === 'U1')
-      .sort((a, b) => b.effectDate.localeCompare(a.effectDate))[0];
+      .filter(r => r.userId === 'U1' && r.sourceDoc !== '绩效建议')
+      .sort((a, b) => a.effectDate.localeCompare(b.effectDate))
+      .pop()!;
     await cert.applyCert();
     expect(exportRows).toHaveBeenCalledTimes(2);
     const [rows2, cols2, filename2] = vi.mocked(exportRows).mock.calls[1] as any[];
@@ -645,6 +677,33 @@ describe('我的申请（P4 Task 3，FR-POR-01/02）', () => {
     expect(rows2[0].monthlySalary).toBe(latest.salary);
     expect(cols2.some((c: any) => c.key === 'monthlySalary' && c.title === '月薪（元）')).toBe(true);
     expect(logsOf('U1', '').some(l => l.field === '收入证明开具')).toBe(true);
+  });
+  it('收入证明月薪排除绩效建议行且同日取后（latestSalaryOf 冻结口径，定值）', async () => {
+    const wrapper = await mountEmployee(MyRequest);
+    const vm = wrapper.vm as any;
+    const cert = wrapper.findComponent(CertPanel).vm as any;
+    setDemoRole('hrAdmin');
+    await nextTick();
+    // 定值前置：清 U1 种子薪酬行，构造真源 8000→同日 9000/9500（取后）+ 更晚建议行 20000（须排除）
+    hdb.salaryHistory
+      .filter(r => r.userId === 'U1')
+      .forEach(r => hdb.salaryHistory.splice(hdb.salaryHistory.indexOf(r), 1));
+    hdb.salaryHistory.push(
+      { id: 'SH-T3-1', userId: 'U1', effectDate: '2026-01-01', salary: 8000, sourceDoc: '入职定薪' },
+      { id: 'SH-T3-2', userId: 'U1', effectDate: '2026-02-01', salary: 9000, sourceDoc: 'TR-T3-2' },
+      { id: 'SH-T3-3', userId: 'U1', effectDate: '2026-02-01', salary: 9500, sourceDoc: 'TR-T3-3' },
+      { id: 'SH-T3-4', userId: 'U1', effectDate: '2026-03-01', salary: 20000, sourceDoc: '绩效建议' }
+    );
+    vm.openCert();
+    await nextTick();
+    cert.certKind = 'income';
+    cert.certPurpose = '贷款申请';
+    await cert.applyCert();
+    expect(exportRows).toHaveBeenCalledTimes(1);
+    const [rows, , filename] = vi.mocked(exportRows).mock.calls[0] as any[];
+    expect(filename).toBe('收入证明');
+    // 取真源同日最后一条 9500，而非建议 20000 或同日首条 9000
+    expect(rows[0].monthlySalary).toBe(9500);
   });
   it('后台态：登录 userId 投影 U6，他人单据提交零请求，本人新建经 hrCreate 回填重解析', async () => {
     const wrapper = await mountLoaded(MyRequest);

@@ -278,7 +278,7 @@ defineExpose({
   gap: 12px;
   padding: 12px 14px;
   border-radius: var(--app-radius, 6px);
-  background: var(--container-bg-color, #fff);
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid var(--divider-color, #efeff5);
 }
 .my-pf__avatar {
