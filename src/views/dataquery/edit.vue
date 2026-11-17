@@ -267,11 +267,11 @@ function back() {
 <template>
   <div class="dq-page">
     <div class="dq-page__head">
-      <div>
+      <div class="dq-page__heading">
         <h2 class="dq-page__title">{{ isEdit ? '编辑数据查询系统' : '新建数据查询系统' }}</h2>
         <p class="dq-page__tip">表格解析后只入库「结果列 + 查询列」所需的数据；原始文件不留档，换表请重新上传。</p>
       </div>
-      <NSpace>
+      <NSpace :size="12">
         <NButton @click="back">返回</NButton>
         <NButton type="primary" :loading="saving" @click="submit">保存</NButton>
       </NSpace>
@@ -279,90 +279,115 @@ function back() {
 
     <NSpin :show="loading">
       <div class="dq-grid">
-        <div class="dq-card">
-          <h3 class="dq-card__title">基本信息</h3>
-          <NForm label-placement="left" label-width="92" :show-feedback="false" size="small">
+        <section class="dq-card">
+          <header class="dq-card__head">
+            <h3 class="dq-card__title">基本信息</h3>
+            <span class="dq-card__sub">对外展示的名称、标识与查询说明</span>
+          </header>
+
+          <NForm class="dq-form" label-placement="top" :show-feedback="false" size="medium">
             <NFormItem label="系统名称" required>
-              <NInput v-model:value="form.sysName" placeholder="请输入" :maxlength="50" show-count />
+              <NInput v-model:value="form.sysName" placeholder="请输入系统名称" :maxlength="50" show-count />
             </NFormItem>
-            <NFormItem label="logo">
-              <NSpace align="center" :size="12">
+
+            <NFormItem label="Logo">
+              <div class="dq-logo-row">
                 <div class="dq-logo">
                   <img v-if="form.logoUrl" :src="form.logoUrl" alt="logo" />
                   <span v-else>无</span>
                 </div>
-                <NUpload accept="image/*" :show-file-list="false" :default-upload="false" @change="onLogoChange">
-                  <NButton size="small">上传 logo</NButton>
-                </NUpload>
-                <NButton v-if="form.logoUrl" size="small" quaternary type="error" @click="form.logoUrl = ''">
-                  移除
-                </NButton>
-              </NSpace>
+                <div class="dq-logo-actions">
+                  <div class="dq-logo-buttons">
+                    <NUpload accept="image/*" :show-file-list="false" :default-upload="false" @change="onLogoChange">
+                      <NButton size="small">上传 Logo</NButton>
+                    </NUpload>
+                    <NButton v-if="form.logoUrl" size="small" quaternary type="error" @click="form.logoUrl = ''">
+                      移除
+                    </NButton>
+                  </div>
+                  <span class="dq-field-hint">建议正方形，2MB 以内</span>
+                </div>
+              </div>
             </NFormItem>
+
             <NFormItem label="上传表格" required>
-              <NSpace vertical :size="8" style="width: 100%">
+              <div class="dq-upload">
                 <NUpload
                   accept=".xlsx,.xls,.csv"
                   :show-file-list="false"
                   :default-upload="false"
                   @change="onFileChange"
                 >
-                  <NButton size="small">选择文件</NButton>
+                  <div class="dq-dropzone">
+                    <span class="dq-dropzone__plus">+</span>
+                    <div class="dq-dropzone__text">
+                      <strong>选择电子表格</strong>
+                      <span class="dq-field-hint">支持 xlsx / xls / csv，取第一个 sheet，最多 1 万行</span>
+                    </div>
+                  </div>
                 </NUpload>
-                <div class="dq-file">
+
+                <div class="dq-file-meta">
                   <NTag v-if="pendingFile" size="small" type="success" :bordered="false">{{ pendingFile.name }}</NTag>
                   <NTag v-else-if="existingFileName" size="small" :bordered="false">
                     当前表格：{{ existingFileName }}
                   </NTag>
-                  <span v-else class="dq-muted">支持 xlsx / xls / csv，取第一个 sheet，最多 1 万行数据</span>
+                  <span v-else class="dq-field-hint">尚未选择文件</span>
+                  <span v-if="parsing" class="dq-field-hint">正在解析…</span>
+                  <template v-else-if="totalRows">
+                    <span class="dq-file-meta__sep">·</span>
+                    <span class="dq-field-hint">{{ columns.length }} 列 / {{ totalRows }} 行</span>
+                    <NButton text type="primary" size="tiny" :disabled="!pendingFile" @click="parseTable">
+                      重新解析
+                    </NButton>
+                  </template>
                 </div>
-                <NSpace align="center" :size="8">
-                  <NButton size="tiny" :disabled="!pendingFile" :loading="parsing" @click="parseTable">
-                    重新解析
-                  </NButton>
-                  <span v-if="totalRows" class="dq-muted">
-                    解析结果：{{ columns.length }} 列 / {{ totalRows }} 行数据
-                  </span>
-                </NSpace>
-              </NSpace>
+              </div>
             </NFormItem>
+
             <NFormItem label="提示文字">
               <NInput
                 v-model:value="form.promptText"
                 type="textarea"
-                :autosize="{ minRows: 2, maxRows: 4 }"
+                :autosize="{ minRows: 3, maxRows: 5 }"
                 :maxlength="500"
                 show-count
                 placeholder="显示在公开查询页标题下方，可写查询说明、注意事项"
               />
             </NFormItem>
           </NForm>
-        </div>
+        </section>
 
-        <div class="dq-card">
-          <h3 class="dq-card__title">表格配置</h3>
-          <NForm label-placement="left" label-width="92" :show-feedback="false" size="small">
-            <NFormItem label="表头行">
-              <NInputNumber
-                v-model:value="form.headerRow"
-                :min="1"
-                :disabled="!canEditTableShape"
-                style="width: 100%"
-                placeholder="请输入"
-              />
-            </NFormItem>
-            <NFormItem label="开始行">
-              <NInputNumber
-                v-model:value="form.startRow"
-                :min="2"
-                :disabled="!canEditTableShape"
-                style="width: 100%"
-                placeholder="请输入"
-              />
-            </NFormItem>
+        <section class="dq-card">
+          <header class="dq-card__head">
+            <h3 class="dq-card__title">表格配置</h3>
+            <span class="dq-card__sub">决定解析口径、可查询与可展示的列</span>
+          </header>
+
+          <NForm class="dq-form" label-placement="top" :show-feedback="false" size="medium">
+            <div class="dq-field-row dq-field-row--half">
+              <NFormItem label="表头行">
+                <NInputNumber
+                  v-model:value="form.headerRow"
+                  :min="1"
+                  :disabled="!canEditTableShape"
+                  placeholder="请输入"
+                />
+              </NFormItem>
+              <NFormItem label="开始行">
+                <NInputNumber
+                  v-model:value="form.startRow"
+                  :min="2"
+                  :disabled="!canEditTableShape"
+                  placeholder="请输入"
+                />
+              </NFormItem>
+            </div>
+
             <NAlert v-if="isEdit && !hasNewFile" type="info" :bordered="false" class="dq-hint">
               表头行 / 开始行只在「更换新表格」时可改；只改配置请保持原表格。
             </NAlert>
+
             <NFormItem label="结果列">
               <NSelect
                 v-model:value="form.resultColumns"
@@ -373,6 +398,7 @@ function back() {
                 placeholder="选择要在查询结果中显示的列"
               />
             </NFormItem>
+
             <NFormItem label="查询列">
               <NSelect
                 v-model:value="form.queryColumns"
@@ -383,39 +409,40 @@ function back() {
                 placeholder="选择作为查询条件的列（每个都必须填写）"
               />
             </NFormItem>
-            <NFormItem label="查询次数">
-              <NInputNumber
-                v-model:value="form.queryLimit"
-                :min="0"
-                :precision="0"
-                style="width: 100%"
-                placeholder="请输入，0 表示不限"
-              />
-            </NFormItem>
-            <NFormItem label="截止时间">
-              <NSpace align="center" :size="8" style="width: 100%">
-                <NDatePicker
-                  v-model:value="deadlineTs"
-                  type="datetime"
-                  clearable
-                  style="flex: 1"
-                  placeholder="不填表示不限"
-                />
-                <span v-if="deadlineTs" class="dq-muted">此时间后不可查询</span>
-              </NSpace>
-            </NFormItem>
+
+            <div class="dq-field-row dq-field-row--wide">
+              <NFormItem label="查询次数">
+                <NInputNumber v-model:value="form.queryLimit" :min="0" :precision="0" placeholder="0 表示不限" />
+              </NFormItem>
+              <NFormItem label="截止时间">
+                <div class="dq-deadline">
+                  <NDatePicker
+                    v-model:value="deadlineTs"
+                    type="datetime"
+                    clearable
+                    style="width: 100%"
+                    placeholder="不填表示不限"
+                  />
+                  <span class="dq-field-hint">此时间后不可查询</span>
+                </div>
+              </NFormItem>
+            </div>
+
             <NFormItem label="匿名查询">
-              <NSpace align="center" :size="10">
+              <div class="dq-switch-row">
                 <NSwitch v-model:value="form.anonymous" />
-                <span class="dq-muted">{{ form.anonymous ? '免登录凭链接访问' : '仅登录用户可访问' }}</span>
-              </NSpace>
+                <span class="dq-field-hint">{{ form.anonymous ? '免登录凭链接访问' : '仅登录用户可访问' }}</span>
+              </div>
             </NFormItem>
           </NForm>
-        </div>
+        </section>
       </div>
 
-      <div v-if="samples.length" class="dq-card dq-sample">
-        <h3 class="dq-card__title">数据预览（前 {{ samples.length }} 行）</h3>
+      <section v-if="samples.length" class="dq-card dq-sample">
+        <header class="dq-card__head">
+          <h3 class="dq-card__title">数据预览</h3>
+          <span class="dq-card__sub">前 {{ samples.length }} 行，用于确认列选择是否正确</span>
+        </header>
         <NDataTable
           :columns="sampleColumns"
           :data="sampleData"
@@ -425,7 +452,7 @@ function back() {
           size="small"
           :scroll-x="Math.max(columns.length * 140, 600)"
         />
-      </div>
+      </section>
     </NSpin>
   </div>
 </template>
@@ -434,9 +461,11 @@ function back() {
 .dq-page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: 18px;
+  max-width: 1440px;
   min-height: 100%;
+  margin: 0 auto;
+  padding: 24px;
   box-sizing: border-box;
 }
 
@@ -444,26 +473,34 @@ function back() {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 24px;
+}
+
+.dq-page__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .dq-page__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   color: var(--text-color, #1f2d3d);
 }
 
 .dq-page__tip {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 12px;
+  line-height: 1.6;
   color: var(--text-color-3, #8a94a6);
 }
 
 .dq-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 20px;
+  align-items: start;
 }
 
 @media (max-width: 1100px) {
@@ -473,34 +510,79 @@ function back() {
 }
 
 .dq-card {
-  padding: 16px;
-  border-radius: var(--app-radius, 6px);
+  padding: 24px;
+  border-radius: 12px;
   background: var(--container-bg-color, #fff);
   border: 1px solid var(--border-color, #eef0f3);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+}
+
+.dq-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--divider-color, #f0f2f5);
 }
 
 .dq-card__title {
-  margin: 0 0 14px;
-  font-size: 14px;
+  margin: 0;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text-color, #1f2d3d);
 }
 
-.dq-hint {
-  margin-bottom: 12px;
+.dq-card__sub {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-color-3, #8a94a6);
+}
+
+.dq-form :deep(.n-form-item) {
+  margin-bottom: 20px;
+}
+
+.dq-form :deep(.n-form-item:last-child) {
+  margin-bottom: 0;
+}
+
+.dq-form :deep(.n-form-item-label) {
+  font-weight: 500;
+}
+
+.dq-field-row {
+  display: grid;
+  gap: 16px;
+}
+
+.dq-field-row--half {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dq-field-row--wide {
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+}
+
+.dq-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 .dq-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 6px;
-  border: 1px dashed var(--border-color, #dcdfe6);
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
+  width: 48px;
+  height: 48px;
   overflow: hidden;
   font-size: 12px;
   color: var(--text-color-3, #8a94a6);
+  border: 1px dashed var(--border-color, #dcdfe6);
+  border-radius: 8px;
 }
 
 .dq-logo img {
@@ -509,19 +591,120 @@ function back() {
   object-fit: contain;
 }
 
-.dq-file {
+.dq-logo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dq-logo-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dq-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.dq-upload :deep(.n-upload) {
+  display: block;
+  width: 100%;
+}
+
+.dq-upload :deep(.n-upload-trigger) {
+  display: block;
+  width: 100%;
+}
+
+.dq-dropzone {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 20px;
+  box-sizing: border-box;
+  cursor: pointer;
+  background: var(--body-color, #fafbfc);
+  border: 1px dashed var(--border-color, #d8dee9);
+  border-radius: 10px;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.dq-dropzone:hover {
+  background: rgba(37, 99, 235, 0.04);
+  border-color: var(--primary-color, #2563eb);
+}
+
+.dq-dropzone__plus {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--primary-color, #2563eb);
+  background: rgba(37, 99, 235, 0.08);
+  border-radius: 50%;
+}
+
+.dq-dropzone__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--text-color, #1f2d3d);
+}
+
+.dq-dropzone__text strong {
+  font-weight: 500;
+}
+
+.dq-file-meta {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-height: 24px;
 }
 
-.dq-muted {
+.dq-file-meta__sep {
   font-size: 12px;
   color: var(--text-color-3, #8a94a6);
 }
 
+.dq-field-hint {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-color-3, #8a94a6);
+}
+
+.dq-deadline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.dq-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.dq-hint {
+  margin: 0 0 20px;
+}
+
 .dq-sample {
-  margin-top: 12px;
+  margin-top: 20px;
 }
 </style>
