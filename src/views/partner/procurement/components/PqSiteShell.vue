@@ -77,6 +77,13 @@ function onSearch(keyword: string): void {
 
 <template>
   <div class="pq-site">
+    <PqSiteHeader @search="onSearch">
+      <template #extra>
+        <slot name="header-extra" />
+      </template>
+    </PqSiteHeader>
+
+    <!-- 20261117-chenweihua：公告条按需求移到 header 之下、main 之上 -->
     <div v-if="noticeVisible" class="pq-notice">
       <div class="pq-notice-inner">
         <span class="pq-notice-tag">公告</span>
@@ -87,12 +94,6 @@ function onSearch(keyword: string): void {
         <NButton quaternary size="tiny" class="pq-notice-close" title="关闭公告" @click="dismissNotice">×</NButton>
       </div>
     </div>
-
-    <PqSiteHeader @search="onSearch">
-      <template #extra>
-        <slot name="header-extra" />
-      </template>
-    </PqSiteHeader>
 
     <main class="pq-main">
       <div class="pq-container" :class="props.contentClass" :style="containerStyle">
