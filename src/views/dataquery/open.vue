@@ -258,6 +258,8 @@ function goLogin() {
   /* 20261117：logo 与系统名整体水平居中 */
   justify-content: center;
   gap: 12px;
+  /* 20261117：品牌区距页面顶部 80px，与查询表单拉开层次 */
+  padding-top: 80px;
 }
 
 .dq-open__logo {
