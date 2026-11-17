@@ -182,10 +182,12 @@ describe('hrCan POR/ANALYSIS 权限码', () => {
     expect(hrCan(HR_PERMS.POR_VIEW)).toBe(true);
     expect(hrCan(HR_PERMS.ANALYSIS_VIEW)).toBe(false);
   });
-  it('演示态 deptManager 持 ANALYSIS_VIEW（本部门口径驾驶舱）', () => {
+  it('演示态 deptManager 持 ANALYSIS_VIEW（本部门口径驾驶舱），无 POR_VIEW（T2 审查 Minor-1 负向）', () => {
     setDemoMode(true);
     setDemoRole('deptManager');
     expect(hrCan(HR_PERMS.ANALYSIS_VIEW)).toBe(true);
+    // 自助门户是 employee 本人视角，deptManager 不持 POR_VIEW（管理侧走各域列表页）。
+    expect(hrCan(HR_PERMS.POR_VIEW)).toBe(false);
   });
   it('POR 域仅 view 码，无写码（自助页写动作走各域既有码）', () => {
     expect(HR_PERMS.POR_VIEW).toBe('hr:por:view');
