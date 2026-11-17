@@ -103,7 +103,8 @@ const headerNotices = computed(() =>
     .map(a => ({
       id: a.id,
       title: a.articleTitle || '',
-      date: (a.createTime || '').slice(5, 10)
+      // 20261117-chenweihua：日期按需求展示完整年月日（YYYY-MM-DD）
+      date: (a.createTime || '').slice(0, 10)
     }))
 );
 const latestNews = portalNews.slice(0, 5);
@@ -256,7 +257,7 @@ function go(link: string): void {
                 <div class="hero-list">
                   <RouterLink v-for="n in latestNews" :key="n.id" to="/procurement/news" class="hero-row">
                     <span class="hero-row-title">{{ n.title }}</span>
-                    <span class="hero-row-date">{{ n.publishAt.slice(5, 10) }}</span>
+                    <span class="hero-row-date">{{ n.publishAt.slice(0, 10) }}</span>
                   </RouterLink>
                 </div>
               </NTabPane>

@@ -196,10 +196,11 @@ const serviceEntries = computed(() => [...sideServices, ...quickEntries.value]);
   display: flex;
   flex-direction: column;
 }
+/* 20261117-chenweihua：日期与标题同一行，标题占满左侧、日期靠右 */
 .col-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 8px;
   padding: 7px 4px;
   border-bottom: 1px solid var(--pv-border-soft);
   text-decoration: none;
@@ -212,6 +213,8 @@ const serviceEntries = computed(() => [...sideServices, ...quickEntries.value]);
   background: var(--pv-fill);
 }
 .col-title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 13px;
   color: var(--pv-text);
   overflow: hidden;
@@ -222,6 +225,7 @@ const serviceEntries = computed(() => [...sideServices, ...quickEntries.value]);
   color: var(--pv-primary);
 }
 .col-date {
+  flex: 0 0 auto;
   font-size: 11px;
   color: var(--pv-faint);
   font-variant-numeric: tabular-nums;
