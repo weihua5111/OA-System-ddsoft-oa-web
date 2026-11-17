@@ -219,7 +219,8 @@ function goLogin() {
   min-height: 100vh;
   padding: 32px 16px;
   box-sizing: border-box;
-  background: var(--body-bg-color, #f5f7fa);
+  /* 20261117：公开页底色改为纯白，去掉与容器同色的灰底 */
+  background: #fff;
 }
 
 .dq-open__inner {
