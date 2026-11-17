@@ -10,6 +10,8 @@
 // 被依赖：site/home.vue。
 // 约束：只暴露公开字段与计数；配色走 --pv-*；商城/培训等既有能力一律跳转复用，不重复建设。
 import { computed, onMounted } from 'vue';
+// 20261117-chenweihua：绑定应用条目是外链，用动态组件 <a> 渲染，需显式引入 RouterLink 供 <component :is> 使用
+import { RouterLink } from 'vue-router';
 import { currentIdentity } from '../../../demo/identity';
 import { articlesFor, loadProcurementHomeData, procurementConfig } from './procurementHomeStore';
 
@@ -56,8 +58,23 @@ onMounted(loadProcurementHomeData);
 
 const isGuest = computed(() => currentIdentity.value === 'guest');
 
+/** 服务面板条目（20261117-chenweihua）：兼容站内入口与绑定应用外链 */
+interface ServiceEntry {
+  label: string;
+  desc: string;
+  link: string;
+  /** 离线图标名（无 iconUrl 时使用） */
+  icon: string;
+  /** 图标块取色（--pv-* 派生） */
+  tone: string;
+  /** 应用 PC 图标地址（绑定应用专属，有则优先于离线图标） */
+  iconUrl?: string;
+  /** 外链标记：true 用 <a> 新窗口打开，否则 RouterLink 站内跳转 */
+  external?: boolean;
+}
+
 /** 会员服务入口：20261116-chenweihua 自 Hero 区迁回，数据口径不变 */
-const sideServices = [
+const sideServices: ServiceEntry[] = [
   {
     label: '申请会员',
     desc: '统一注册，一次覆盖四类身份',
@@ -107,8 +124,23 @@ const quickEntries = computed(() => [
   }
 ]);
 
+// 20261117-chenweihua：绑定应用入口（配置页「绑定应用」所选 /app-admin 应用），
+// 展示字段保存时已解析入配置 JSON，这里零接口直接渲染；新窗口打开，图标缺省用 mdi:apps
+const boundAppEntries = computed<ServiceEntry[]>(() =>
+  procurementConfig.value.boundApps.map((a, i) => ({
+    label: a.appName,
+    desc: a.desc || '应用服务',
+    link: a.link,
+    icon: 'mdi:apps',
+    iconUrl: a.icon || undefined,
+    tone: ['primary', 'info', 'success'][i % 3],
+    external: true
+  }))
+);
+
 // 20261116-chenweihua：服务面板 = 侧栏三入口 + 招标/投标/专家三入口，竖排单列链接卡片
-const serviceEntries = computed(() => [...sideServices, ...quickEntries.value]);
+// 20261117-chenweihua：末尾追加配置页绑定的应用入口（沿用 side-service 样式）
+const serviceEntries = computed(() => [...sideServices, ...quickEntries.value, ...boundAppEntries.value]);
 </script>
 
 <template>
@@ -132,21 +164,28 @@ const serviceEntries = computed(() => [...sideServices, ...quickEntries.value]);
     <aside class="side">
       <!-- 20261116-chenweihua：原 side-auth 位置改放会员服务面板（自 Hero 区迁回，含招标/投标/专家入口） -->
       <div class="panel side-services">
-        <RouterLink
+        <!-- 20261117-chenweihua：站内入口仍走 RouterLink；绑定应用是外链，改 <a> 新窗口打开（noopener 防反向控制） -->
+        <component
+          :is="s.external ? 'a' : RouterLink"
           v-for="s in serviceEntries"
-          :key="s.label"
-          :to="s.link"
+          :key="s.external ? s.link : s.label"
+          :to="s.external ? undefined : s.link"
+          :href="s.external ? s.link : undefined"
+          :target="s.external ? '_blank' : undefined"
+          :rel="s.external ? 'noopener noreferrer' : undefined"
           class="side-service"
           :style="{ '--sc': `var(--pv-${s.tone})` }"
         >
           <span class="side-service-icon">
-            <SvgIcon :icon="s.icon" />
+            <!-- 绑定应用带 PC 图标则显示图片，否则回退离线图标 -->
+            <img v-if="s.iconUrl" :src="s.iconUrl" class="side-service-img" alt="" loading="lazy" />
+            <SvgIcon v-else :icon="s.icon" />
           </span>
           <span class="side-service-text">
             <span class="side-service-label">{{ s.label }}</span>
             <span class="side-service-desc">{{ s.desc }}</span>
           </span>
-        </RouterLink>
+        </component>
       </div>
     </aside>
   </section>
@@ -273,6 +312,13 @@ const serviceEntries = computed(() => [...sideServices, ...quickEntries.value]);
   font-size: 20px;
   color: var(--sc);
   background: color-mix(in srgb, var(--sc) 12%, transparent);
+}
+/* 20261117-chenweihua：绑定应用的 PC 图标图片，撑满 40x40 图标块并跟随圆角 */
+.side-service-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
 }
 .side-service-text {
   display: flex;

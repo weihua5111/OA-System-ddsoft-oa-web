@@ -12,6 +12,10 @@ import { NButton, NCard, NCheckbox, NSelect, useMessage } from 'naive-ui';
 import { fetchGetAllAppClassifyList } from '@/service/api/app-classify';
 import { fetchActiveCarousels } from '@/service/api/carousel';
 import { fetchInfoSystemConfig, readInfoConfigMap, saveInfoSystemConfig } from '@/service/api/info/system';
+// 20261117-chenweihua：绑定应用/绑定菜单的数据源与链接解析（与 /app-admin、/menu-admin/home 同源）
+import { type App, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
+import { type MenuItem, fetchGetAllMenus } from '@/service/api/system/menu-admin';
+import { resolveAppOpenUrl } from '@/utils/app-link';
 
 // 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到
 // eslint-disable-next-line vue/component-definition-name-casing -- 刻意用路由名（info_system_config），不能用 PascalCase
@@ -45,6 +49,28 @@ interface ProcurementConfigPayload {
   newsColumns: ProcurementColumnItem[];
   rulesColumns: ProcurementColumnItem[];
   helpColumns: ProcurementColumnItem[];
+  boundApps: ProcurementBoundAppItem[];
+  boundMenus: ProcurementBoundMenuItem[];
+}
+
+/** 绑定应用存储项（20261117-chenweihua）：保存时解析好展示字段，前台（含访客）不再调管理端接口 */
+interface ProcurementBoundAppItem {
+  appId: string;
+  appName: string;
+  /** app-link 解析出的访问地址（外链原样，站内含 origin 与 _full=1） */
+  link: string;
+  /** 应用 PC 图标（相对路径或 http URL），空则前台用默认图标 */
+  icon: string;
+  /** 入口描述（取应用简介） */
+  desc: string;
+}
+
+/** 绑定菜单存储项（20261117-chenweihua）：显示在招采首页顶部导航「首页」之后 */
+interface ProcurementBoundMenuItem {
+  menuId: string;
+  menuName: string;
+  /** 菜单路由地址（sys_menu.href） */
+  path: string;
 }
 
 /** 7 个栏目区块的槽位 key（表单字段名） */
@@ -85,9 +111,13 @@ const carouselOptions = ref<{ label: string; value: string }[]>([]);
 const columnOptions = ref<{ label: string; value: string }[]>([]);
 // 扁平栏目（id -> name），保存时把选中的栏目 id 映射回栏目名
 const flatColumns = ref<{ id: string; name: string }[]>([]);
-// 表单：轮播单选 + 7 个栏目多选（value 一律存字符串 id，避免数字/字符串混用导致回显失配）
-const procurementForm = reactive<{ carouselId: string | null } & Record<ProcSlotKey, string[]>>({
+// 表单：轮播单选 + 7 个栏目多选 + 绑定应用/菜单多选（value 一律存字符串 id，避免数字/字符串混用导致回显失配）
+const procurementForm = reactive<
+  { carouselId: string | null; boundApps: string[]; boundMenus: string[] } & Record<ProcSlotKey, string[]>
+>({
   carouselId: null,
+  boundApps: [],
+  boundMenus: [],
   header: [],
   award: [],
   change: [],
@@ -189,6 +219,50 @@ async function loadCarouselOptions() {
   }
 }
 
+// 绑定应用/绑定菜单（20261117-chenweihua）：原始列表供保存时回查展示字段，选项供下拉渲染
+const appList = ref<App[]>([]);
+const menuList = ref<MenuItem[]>([]);
+const appOptions = ref<{ label: string; value: string }[]>([]);
+const menuOptions = ref<{ label: string; value: string }[]>([]);
+
+/** 应用 id 统一成字符串（兼容个别应用只回 uuid 的情况），避免雪花号精度问题 */
+const appIdOf = (a: App) => String(a.id ?? a.uuid ?? '');
+
+/** 加载绑定应用下拉选项（/app-admin 的应用列表） */
+async function loadAppOptions() {
+  try {
+    const res = await fetchGetAppSimpleList();
+    // 兼容返回体直出数组或嵌套 data 两种形状（与 /app-admin 页面同口径）
+    const raw = res.data as unknown;
+    const list = Array.isArray(raw) ? raw : ((raw as Record<string, any>)?.data ?? []);
+    appList.value = Array.isArray(list) ? list : [];
+    appOptions.value = appList.value
+      .filter(a => appIdOf(a))
+      .map(a => ({ label: a.appName || appIdOf(a), value: appIdOf(a) }));
+  } catch {
+    // 下拉加载失败不阻断整页，保留空选项
+  }
+}
+
+/** 加载绑定菜单下拉选项（/menu-admin/home 的菜单，递归摊平树形，只列有地址且未隐藏的可点菜单） */
+async function loadMenuOptions() {
+  try {
+    const res = await fetchGetAllMenus();
+    const flat: MenuItem[] = [];
+    const walk = (items: MenuItem[]) => {
+      items.forEach(m => {
+        if (m.href && m.name && String(m.isShow ?? '1') !== '0') flat.push(m);
+        if (Array.isArray(m.children)) walk(m.children);
+      });
+    };
+    walk(Array.isArray(res.data) ? res.data : []);
+    menuList.value = flat;
+    menuOptions.value = flat.map(m => ({ label: String(m.name), value: String(m.id) }));
+  } catch {
+    // 下拉加载失败不阻断整页，保留空选项
+  }
+}
+
 /** 把存储结构回填到表单（栏目只取 id，名称在保存时再由 flatColumns 回查） */
 function fillProcurementForm(raw: unknown) {
   if (!raw || typeof raw !== 'object') return;
@@ -198,6 +272,13 @@ function fillProcurementForm(raw: unknown) {
     const cols = Array.isArray(o[slot.configKey]) ? o[slot.configKey] : [];
     procurementForm[slot.key] = cols.map((c: any) => String(c?.columnId ?? '')).filter(Boolean);
   });
+  // 绑定应用/菜单回显：只取 id，名称等展示字段保存时再回查最新数据
+  procurementForm.boundApps = Array.isArray(o.boundApps)
+    ? o.boundApps.map((a: any) => String(a?.appId ?? '')).filter(Boolean)
+    : [];
+  procurementForm.boundMenus = Array.isArray(o.boundMenus)
+    ? o.boundMenus.map((m: any) => String(m?.menuId ?? '')).filter(Boolean)
+    : [];
 }
 
 /** 保存招采首页栏目配置 */
@@ -219,7 +300,31 @@ async function saveProcurementConfig() {
       tenderColumns: toColumns(procurementForm.tender),
       newsColumns: toColumns(procurementForm.news),
       rulesColumns: toColumns(procurementForm.rules),
-      helpColumns: toColumns(procurementForm.help)
+      helpColumns: toColumns(procurementForm.help),
+      // 绑定应用：保存时解析好名称/链接/图标/描述存入 JSON，前台（含访客）零管理端依赖；
+      // 解析不出访问地址的应用直接过滤，避免首页出现死链
+      boundApps: procurementForm.boundApps
+        .map(id => {
+          const app = appList.value.find(a => appIdOf(a) === id);
+          if (!app) return null;
+          const icon = app.webIcon || '';
+          return {
+            appId: id,
+            appName: app.appName || '',
+            link: resolveAppOpenUrl(app),
+            // 图标相对路径补前导 '/'（与 /app-admin 图片口径一致），http 外链原样
+            icon: icon && !icon.startsWith('http') ? `/${icon.replace(/^\//, '')}` : icon,
+            desc: app.appDescription || ''
+          };
+        })
+        .filter((a): a is ProcurementBoundAppItem => Boolean(a && a.link)),
+      // 绑定菜单：只保留仍有路由地址的菜单，菜单被删/清空地址后自动失效
+      boundMenus: procurementForm.boundMenus
+        .map(id => {
+          const menu = menuList.value.find(m => String(m.id) === id);
+          return menu?.href ? { menuId: id, menuName: String(menu.name || ''), path: menu.href } : null;
+        })
+        .filter((m): m is ProcurementBoundMenuItem => Boolean(m))
     };
     await saveInfoSystemConfig('procurement_home_config', JSON.stringify(payload), '招采首页栏目配置');
     message.success('招采首页配置已保存');
@@ -237,6 +342,11 @@ function onProcurementCarouselChange(value: string | null): void {
 
 /** 栏目多选变更（naive 多选清空时可能回传 null，统一落成空数组） */
 function onProcurementColumnChange(key: ProcSlotKey, value: string[] | null): void {
+  procurementForm[key] = value ?? [];
+}
+
+/** 绑定应用/菜单多选变更（naive 多选清空时可能回传 null，统一落成空数组） */
+function onProcurementBindChange(key: 'boundApps' | 'boundMenus', value: string[] | null): void {
   procurementForm[key] = value ?? [];
 }
 
@@ -298,6 +408,8 @@ onMounted(() => {
   loadClassifyTree();
   loadConfig();
   loadCarouselOptions();
+  loadAppOptions();
+  loadMenuOptions();
 });
 </script>
 
@@ -494,8 +606,39 @@ onMounted(() => {
           />
         </div>
 
+        <!-- 绑定应用（20261117-chenweihua）：来源 /app-admin 应用列表，生效于采购首页右侧「会员服务」面板末尾 -->
+        <div style="margin-bottom: 16px">
+          <div style="margin-bottom: 6px; font-weight: 600">绑定应用</div>
+          <NSelect
+            :value="procurementForm.boundApps"
+            :options="appOptions"
+            multiple
+            clearable
+            filterable
+            placeholder="选择应用（可多选，/app-admin）"
+            style="max-width: 640px"
+            @update:value="onProcurementBindChange('boundApps', $event)"
+          />
+        </div>
+
+        <!-- 绑定菜单（20261117-chenweihua）：来源 /menu-admin/home 菜单，生效于采购首页顶部导航（「首页」保留最左） -->
+        <div style="margin-bottom: 16px">
+          <div style="margin-bottom: 6px; font-weight: 600">绑定菜单</div>
+          <NSelect
+            :value="procurementForm.boundMenus"
+            :options="menuOptions"
+            multiple
+            clearable
+            filterable
+            placeholder="选择菜单（可多选，/menu-admin/home）"
+            style="max-width: 640px"
+            @update:value="onProcurementBindChange('boundMenus', $event)"
+          />
+        </div>
+
         <p style="margin: 0; color: #999; font-size: 12px">
-          轮播生效于采购首页轮播位，其余区块生效于对应区块并展示所选「信息栏目」的最新文章；未配置的区块显示空态。
+          轮播生效于采购首页轮播位，栏目区块生效于对应区块并展示所选「信息栏目」的最新文章（未配置显示空态）；
+          绑定应用生效于首页右侧会员服务面板末尾（新窗口打开）；绑定菜单生效于首页顶部导航（「首页」保留最左，绑定菜单依次排在其右，未绑定则保持默认导航）。
         </p>
       </div>
     </NCard>

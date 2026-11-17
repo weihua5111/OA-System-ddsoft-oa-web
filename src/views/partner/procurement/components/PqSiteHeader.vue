@@ -7,6 +7,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ROLE_LABEL, ROLE_LANDING, currentIdentity, switchIdentity } from '../../demo/identity';
+// 20261117-chenweihua：绑定菜单生效于顶部导航，配置来自「招采首页栏目配置」（与首页共用同一份单例数据）
+import { loadProcurementHomeData, procurementConfig } from '../site/home/procurementHomeStore';
 import PqRoleSwitcher from './PqRoleSwitcher.vue';
 
 const props = withDefaults(
@@ -35,6 +37,8 @@ interface NavItem {
   path: string;
   /** 带 query 的分类入口（公告按类型直达），高亮需同时匹配 path 与 type */
   query?: Record<string, string>;
+  /** 外链标记（20261117-chenweihua）：绑定菜单里的 http 地址用 <a> 新窗口打开 */
+  external?: boolean;
 }
 
 // 20261115-mavis：对齐参考门户导航分类。商城复用既有伙伴门户（目录/订单/培训能力不重复建设）；
@@ -51,6 +55,27 @@ const navItems: NavItem[] = [
   { label: '联系我们', path: '/procurement/contact' },
   { label: '数据看板', path: '/procurement/dashboard' }
 ];
+
+// 20261117-chenweihua：顶部导航 = 配置页「绑定菜单」驱动。
+// 未绑定任何菜单时保持上面 10 项默认导航；绑定后「首页」保留最左，绑定菜单按选择顺序排在其右（替换其余静态项）。
+// 菜单地址带 ?query 时拆成 path+query 交给 RouterLink，保证站内跳转与高亮口径与静态项一致。
+const navLinks = computed<NavItem[]>(() => {
+  const bound = procurementConfig.value.boundMenus;
+  if (!bound.length) return navItems;
+  return [
+    navItems[0],
+    ...bound.map(m => {
+      // http(s) 外链：原样交给 <a> 新窗口打开，不做站内路由解析
+      if (/^https?:\/\//i.test(m.path)) return { label: m.menuName, path: m.path, external: true };
+      const [path, search = ''] = m.path.split('?');
+      const query: Record<string, string> = {};
+      new URLSearchParams(search).forEach((v, k) => {
+        query[k] = v;
+      });
+      return { label: m.menuName, path, query: Object.keys(query).length ? query : undefined };
+    })
+  ];
+});
 
 const route = useRoute();
 const router = useRouter();
@@ -120,6 +145,8 @@ function onScroll(): void {
 }
 
 onMounted(() => {
+  // 20261117-chenweihua：拉取招采首页配置（内部单例 Promise，与首页各组件共用一次请求）
+  loadProcurementHomeData();
   const el = scrollContainer();
   (el ?? window).addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -151,16 +178,29 @@ onBeforeUnmount(() => {
         </span>
       </RouterLink>
 
+      <!-- 20261117-chenweihua：导航改由绑定菜单驱动（navLinks）；外链菜单用 <a> 新窗口打开，站内仍走 RouterLink -->
       <nav class="nav-full">
-        <RouterLink
-          v-for="item in navItems"
-          :key="item.label"
-          :to="navTo(item)"
-          class="nav-link"
-          :class="{ active: isActive(item) }"
-        >
-          {{ item.label }}
-        </RouterLink>
+        <template v-for="item in navLinks">
+          <a
+            v-if="item.external"
+            :key="item.path + item.label"
+            :href="item.path"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="nav-link"
+          >
+            {{ item.label }}
+          </a>
+          <RouterLink
+            v-else
+            :key="item.path + item.label"
+            :to="navTo(item)"
+            class="nav-link"
+            :class="{ active: isActive(item) }"
+          >
+            {{ item.label }}
+          </RouterLink>
+        </template>
       </nav>
 
       <div class="header-right">

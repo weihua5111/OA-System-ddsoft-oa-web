@@ -17,6 +17,26 @@ export interface ProcurementColumn {
   columnName: string;
 }
 
+/** 绑定应用条目（20261117-chenweihua）：配置页保存时已解析好展示字段，前台（含访客）不再依赖管理端接口 */
+export interface ProcurementBoundApp {
+  appId: string;
+  appName: string;
+  /** app-link 解析出的绝对访问地址（外链原样，站内含 origin 与 _full=1） */
+  link: string;
+  /** 应用 PC 图标（相对路径或 http URL），空则前台用默认图标 */
+  icon: string;
+  /** 入口描述（取应用备注） */
+  desc: string;
+}
+
+/** 绑定菜单条目（20261117-chenweihua）：显示在招采首页顶部导航「首页」之后 */
+export interface ProcurementBoundMenu {
+  menuId: string;
+  menuName: string;
+  /** 菜单路由地址（sys_menu.href），外链以 http 开头 */
+  path: string;
+}
+
 /** 招采首页栏目配置（procurement_home_config 的 JSON 结构） */
 export interface ProcurementHomeConfig {
   /** 首页轮播：/portal/portal/carousel 里选中的轮播 ID */
@@ -35,6 +55,10 @@ export interface ProcurementHomeConfig {
   rulesColumns: ProcurementColumn[];
   /** 帮助中心 */
   helpColumns: ProcurementColumn[];
+  /** 绑定应用：显示在首页中部侧栏会员服务面板（沿用 side-service 样式） */
+  boundApps: ProcurementBoundApp[];
+  /** 绑定菜单：显示在首页顶部导航（「首页」保留在最左，绑定菜单在其右侧） */
+  boundMenus: ProcurementBoundMenu[];
 }
 
 const EMPTY_CONFIG: ProcurementHomeConfig = {
@@ -45,7 +69,9 @@ const EMPTY_CONFIG: ProcurementHomeConfig = {
   tenderColumns: [],
   newsColumns: [],
   rulesColumns: [],
-  helpColumns: []
+  helpColumns: [],
+  boundApps: [],
+  boundMenus: []
 };
 
 /** 当前配置（模块级单例，各组件共享同一份响应式数据） */
@@ -67,6 +93,32 @@ function toColumns(value: unknown): ProcurementColumn[] {
     .filter(item => item.columnName);
 }
 
+/** 绑定应用解析（20261117-chenweihua）：只保留字段完整的条目，缺访问地址的不展示，避免死链 */
+function toBoundApps(value: unknown): ProcurementBoundApp[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && Boolean(item.link))
+    .map(item => ({
+      appId: String(item.appId ?? ''),
+      appName: String(item.appName ?? ''),
+      link: String(item.link),
+      icon: String(item.icon ?? ''),
+      desc: String(item.desc ?? '')
+    }));
+}
+
+/** 绑定菜单解析（20261117-chenweihua）：只保留带路由地址的条目 */
+function toBoundMenus(value: unknown): ProcurementBoundMenu[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && Boolean(item.path))
+    .map(item => ({
+      menuId: String(item.menuId ?? ''),
+      menuName: String(item.menuName ?? ''),
+      path: String(item.path)
+    }));
+}
+
 function normalize(raw: unknown): ProcurementHomeConfig {
   if (!raw || typeof raw !== 'object') return { ...EMPTY_CONFIG };
   const o = raw as Record<string, unknown>;
@@ -78,7 +130,9 @@ function normalize(raw: unknown): ProcurementHomeConfig {
     tenderColumns: toColumns(o.tenderColumns),
     newsColumns: toColumns(o.newsColumns),
     rulesColumns: toColumns(o.rulesColumns),
-    helpColumns: toColumns(o.helpColumns)
+    helpColumns: toColumns(o.helpColumns),
+    boundApps: toBoundApps(o.boundApps),
+    boundMenus: toBoundMenus(o.boundMenus)
   };
 }
 
