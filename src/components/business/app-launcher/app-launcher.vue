@@ -50,9 +50,12 @@ function handleShowChange(value: boolean) {
   if (!value) drillStack.value = [];
 }
 
-/** 叶子应用点击：走菜单统一点击分发后关闭弹框 */
+/** 叶子应用点击：关闭弹框并清空下钻栈，再走菜单统一点击分发 */
 function clickLeaf(item: DefaultMenuOption) {
   show.value = false;
+  // 20261117-chenweihua：受控 NPopover 程序化关闭不会触发 @update:show，
+  // 必须在此手动清空下钻栈，否则下次打开会残留上次的文件夹层级
+  drillStack.value = [];
   handleMenuSelect(item.key, item);
 }
 
@@ -104,19 +107,25 @@ function fallbackOf(item: DefaultMenuOption): string {
 
 // ==================== type=url 的 iframe ====================
 
-/** iframe 地址白名单：仅 http(s) 绝对地址或 / 开头同源相对路径，其余视为无效 */
+/** iframe 地址白名单：仅 http(s) 绝对地址或单 / 开头同源相对路径，其余视为无效 */
 const iframeSrc = computed(() => {
   const url = cfg.value.url;
-  return /^(https?:\/\/|\/)/i.test(url) ? url : '';
+  // 20261117-chenweihua：相对路径须排除 // 与 /\ 开头——浏览器会把 \ 规范化为 /，
+  // "/\evil.com" 实际等价协议相对地址 "//evil.com"，会加载外部站点，故用负向前瞻拦截
+  return /^(https?:\/\/|\/(?![/\\]))/i.test(url) ? url : '';
 });
 
 /** 弹框体样式：去内边距/圆角，宽度上限不超出视口（大小随内容自适应） */
 const popStyle = { padding: 0, borderRadius: '8px', maxWidth: 'calc(100vw - 32px)' };
 
-/** iframe 尺寸：配置值优先，上限不超出视口（弹框整体自适应内容） */
+/** iframe 尺寸：配置宽高 + CSS max-* 视口上限（窗口缩放自动跟随，无需 JS 监听 resize） */
 const iframeStyle = computed(() => ({
-  width: `${Math.min(cfg.value.width, window.innerWidth - 64)}px`,
-  height: `${Math.min(cfg.value.height, window.innerHeight - 120)}px`,
+  width: `${cfg.value.width}px`,
+  height: `${cfg.value.height}px`,
+  // 20261117-chenweihua：上限交给 CSS calc，替代原 computed 内读 window.innerWidth/Height
+  // （非响应式、缩放不更新）；纯 CSS 由浏览器布局引擎处理，零运行时开销
+  maxWidth: 'calc(100vw - 64px)',
+  maxHeight: 'calc(100vh - 120px)',
   border: '0',
   display: 'block'
 }));
