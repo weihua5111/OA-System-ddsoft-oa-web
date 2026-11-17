@@ -201,3 +201,29 @@ export function fetchGetMenuBackUris() {
     method: 'get'
   });
 }
+
+/** 菜单准入校验结果（非密码类：手机/用户/部门/角色） */
+export interface MenuAccessResult {
+  verified: boolean;
+  menuId: string | number;
+  verifyType?: VerifyType;
+  /** verifyType=1 时为 true，表示需走口令校验（/fe/sys/menu/verify/pwd） */
+  needPassword?: boolean;
+  message?: string;
+}
+
+/**
+ * 菜单准入校验
+ *
+ * 按 verify_type 判定当前登录用户能否打开该菜单：
+ *   0 直接放行；1 返回 needPassword=true 交给口令接口；2 手机验证（未开通，不放行）；
+ *   3/4/5 比对当前用户的用户/部门/角色是否在菜单配置的名单内。
+ * @param menuId 菜单ID
+ */
+export function fetchCheckMenuAccess(menuId: string | number) {
+  return request<MenuAccessResult>({
+    url: '/fe/sys/menu/verify/access',
+    method: 'get',
+    params: { menuId }
+  });
+}

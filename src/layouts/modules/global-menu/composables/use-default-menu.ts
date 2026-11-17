@@ -29,8 +29,8 @@ import { splitRedirectLocation, useRouterPush } from '@/hooks/common/router';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { type AppMenuOption, convertMenuNodesToTree, getNodeClickUrl } from '@/views/_common/menu-admin/defaultMenu';
 import { checkRouteMenuVisitPopup, requestMenuVisitPopup, waitMenuVisitPopupClose } from './use-menu-visit-popup';
-// 20261118-chenweihua：菜单访问密码门禁，与访问弹框同一处点击入口，未配置验证的菜单零请求零延迟
-import { requireMenuPassword } from './use-menu-password-verify';
+// 20261118-chenweihua：菜单访问控制门禁（密码 + 手机/用户/部门/角色准入），与访问弹框同一处点击入口
+import { requireMenuAccess } from './use-menu-password-verify';
 
 /** 默认菜单项：App.Global.Menu + 点击分发所需的后台节点 */
 export type DefaultMenuOption = App.Global.Menu & {
@@ -668,11 +668,11 @@ export function useDefaultMenu() {
      */
     const targetSitePath = targetUrl ? toSitePath(targetUrl) : undefined;
 
-    // 【访问密码】配置了 verifyType 的菜单先过口令校验再决定打开方式。
-    // 未配置验证时 requireMenuPassword 直接返回 true（不 await 任何请求），
+    // 【访问控制】配置了 verifyType 的菜单先过门禁（密码 / 手机 / 用户 / 部门 / 角色）再决定打开方式。
+    // 未配置验证时 requireMenuAccess 直接返回 true（不 await 任何请求），
     // 因此下方 window.open 仍处于用户手势的同步链里，不会被当成弹窗拦截；
-    // 真需要输密码的菜单天然是交互式操作，输完再打开属预期行为。
-    if (!(await requireMenuPassword(node))) {
+    // 真需要验证的菜单天然是交互式操作，校验通过再打开属预期行为。
+    if (!(await requireMenuAccess(node))) {
       return;
     }
 
