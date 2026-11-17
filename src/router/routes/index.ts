@@ -3623,6 +3623,62 @@ const customRoutes: ManualRoute[] = [
         path: 'training/record',
         component: 'view.hr_trn_record',
         meta: { title: '培训记录', constant: true }
+      },
+      // 20261117-chenweihua：P4 员工自助门户 7 页（Task 2 占位接入，layout.base 继承父路由）。
+      {
+        name: 'hr_por_my_profile',
+        path: 'portal/my-profile',
+        component: 'view.hr_por_my_profile',
+        meta: { title: '我的档案', constant: true }
+      },
+      {
+        name: 'hr_por_my_payslip',
+        path: 'portal/my-payslip',
+        component: 'view.hr_por_my_payslip',
+        meta: { title: '我的工资条', constant: true }
+      },
+      {
+        name: 'hr_por_my_leave',
+        path: 'portal/my-leave',
+        component: 'view.hr_por_my_leave',
+        meta: { title: '我的假期', constant: true }
+      },
+      {
+        name: 'hr_por_my_request',
+        path: 'portal/my-request',
+        component: 'view.hr_por_my_request',
+        meta: { title: '我的申请', constant: true }
+      },
+      {
+        name: 'hr_por_my_cert',
+        path: 'portal/my-cert',
+        component: 'view.hr_por_my_cert',
+        meta: { title: '我的证照', constant: true }
+      },
+      {
+        name: 'hr_por_my_training',
+        path: 'portal/my-training',
+        component: 'view.hr_por_my_training',
+        meta: { title: '我的培训', constant: true }
+      },
+      {
+        name: 'hr_por_my_performance',
+        path: 'portal/my-performance',
+        component: 'view.hr_por_my_performance',
+        meta: { title: '我的绩效', constant: true }
+      },
+      // 20261117-chenweihua：P4 分析域 2 页（Task 2 占位接入，驾驶舱/报表仅 hrAdmin/deptManager 可见由页面守卫承担）。
+      {
+        name: 'hr_analysis_dashboard',
+        path: 'analysis/dashboard',
+        component: 'view.hr_analysis_dashboard',
+        meta: { title: 'HR驾驶舱', constant: true }
+      },
+      {
+        name: 'hr_analysis_report',
+        path: 'analysis/report',
+        component: 'view.hr_analysis_report',
+        meta: { title: '报表中心', constant: true }
       }
     ]
   },

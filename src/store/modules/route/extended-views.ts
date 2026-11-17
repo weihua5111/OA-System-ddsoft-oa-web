@@ -857,5 +857,18 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   hr_trn_course: () => import('@/views/hr/training/course.vue'),
   hr_trn_plan: () => import('@/views/hr/training/plan.vue'),
   hr_trn_enrollment: () => import('@/views/hr/training/enrollment.vue'),
-  hr_trn_record: () => import('@/views/hr/training/record.vue')
+  hr_trn_record: () => import('@/views/hr/training/record.vue'),
+
+  // 20261117-chenweihua：人事 P4 自助门户视图登记（Task 2，与 routes/index.ts 的 hr_por_* 对应）
+  hr_por_my_profile: () => import('@/views/hr/portal/my-profile.vue'),
+  hr_por_my_payslip: () => import('@/views/hr/portal/my-payslip.vue'),
+  hr_por_my_leave: () => import('@/views/hr/portal/my-leave.vue'),
+  hr_por_my_request: () => import('@/views/hr/portal/my-request.vue'),
+  hr_por_my_cert: () => import('@/views/hr/portal/my-cert.vue'),
+  hr_por_my_training: () => import('@/views/hr/portal/my-training.vue'),
+  hr_por_my_performance: () => import('@/views/hr/portal/my-performance.vue'),
+
+  // 20261117-chenweihua：人事 P4 分析域视图登记（Task 2，与 routes/index.ts 的 hr_analysis_* 对应）
+  hr_analysis_dashboard: () => import('@/views/hr/analysis/dashboard.vue'),
+  hr_analysis_report: () => import('@/views/hr/analysis/report.vue')
 };

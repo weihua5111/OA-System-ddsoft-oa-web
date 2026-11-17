@@ -166,3 +166,30 @@ describe('hrCan TRN 权限码', () => {
     expect(hrCan(HR_PERMS.TRN_EDIT)).toBe(false);
   });
 });
+
+// 20261117-chenweihua：P4 门户/分析权限码负向用例（Task 2）——POR 员工自助默认持；
+// ANALYSIS 仅 hrAdmin/deptManager（本部门口径由页面侧过滤），employee 不可见驾驶舱/报表。
+describe('hrCan POR/ANALYSIS 权限码', () => {
+  it('演示态 hrAdmin 拥有 POR/ANALYSIS 两码', () => {
+    setDemoMode(true);
+    setDemoRole('hrAdmin');
+    expect(hrCan(HR_PERMS.POR_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.ANALYSIS_VIEW)).toBe(true);
+  });
+  it('演示态 employee 默认持 POR_VIEW，无 ANALYSIS_VIEW', () => {
+    setDemoMode(true);
+    setDemoRole('employee');
+    expect(hrCan(HR_PERMS.POR_VIEW)).toBe(true);
+    expect(hrCan(HR_PERMS.ANALYSIS_VIEW)).toBe(false);
+  });
+  it('演示态 deptManager 持 ANALYSIS_VIEW（本部门口径驾驶舱）', () => {
+    setDemoMode(true);
+    setDemoRole('deptManager');
+    expect(hrCan(HR_PERMS.ANALYSIS_VIEW)).toBe(true);
+  });
+  it('POR 域仅 view 码，无写码（自助页写动作走各域既有码）', () => {
+    expect(HR_PERMS.POR_VIEW).toBe('hr:por:view');
+    expect(HR_PERMS.ANALYSIS_VIEW).toBe('hr:analysis:view');
+    expect(Object.values(HR_PERMS).filter(c => c.startsWith('hr:por:'))).toEqual([HR_PERMS.POR_VIEW]);
+  });
+});

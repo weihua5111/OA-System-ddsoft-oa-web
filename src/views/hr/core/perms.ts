@@ -50,7 +50,12 @@ export const HR_PERMS = {
   // 20261116-chenweihua：P3 培训权限码（Task 3 追加，码值 hr:trn:*）。
   // employee 仅 VIEW（报名是页面动作，不放开 EDIT）；课程/计划维护仅 hrAdmin。
   TRN_VIEW: 'hr:trn:view',
-  TRN_EDIT: 'hr:trn:edit'
+  TRN_EDIT: 'hr:trn:edit',
+  // 20261117-chenweihua：P4 门户/分析权限码（Task 2 追加，码值 hr:por:* / hr:analysis:*）。
+  // POR 仅 view 码：自助页写动作走各域既有码（ATT_REQUEST/PAY_PAYSLIP 等），页面侧再强制 userId 本人；
+  // ANALYSIS 仅 hrAdmin/deptManager（驾驶舱/报表），deptManager 本部门口径由页面侧过滤。
+  POR_VIEW: 'hr:por:view',
+  ANALYSIS_VIEW: 'hr:analysis:view'
 } as const;
 
 const EMPLOYEE_CODES = new Set<string>([
@@ -62,7 +67,9 @@ const EMPLOYEE_CODES = new Set<string>([
   HR_PERMS.PAY_PAYSLIP,
   // 20261116-chenweihua：员工自助——本人绩效查看 + 培训查看/报名（P3 Task 3，页面侧再强制 userId 本人）。
   HR_PERMS.PERF_VIEW,
-  HR_PERMS.TRN_VIEW
+  HR_PERMS.TRN_VIEW,
+  // 20261117-chenweihua：员工自助——门户 7 页默认持（P4 Task 2，页面侧再强制 userId 本人）。
+  HR_PERMS.POR_VIEW
 ]);
 const MANAGER_CODES = new Set<string>([
   HR_PERMS.ROSTER_LIST,
@@ -83,7 +90,9 @@ const MANAGER_CODES = new Set<string>([
   HR_PERMS.REC_VIEW,
   HR_PERMS.PERF_VIEW,
   HR_PERMS.PERF_EDIT,
-  HR_PERMS.TRN_VIEW
+  HR_PERMS.TRN_VIEW,
+  // 20261117-chenweihua：部门主管——驾驶舱/报表查看（P4 Task 2，本部门口径由页面侧过滤）。
+  HR_PERMS.ANALYSIS_VIEW
 ]);
 
 export function hrCan(code: string): boolean {
