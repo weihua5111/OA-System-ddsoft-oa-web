@@ -8,8 +8,12 @@
  *   - 站内地址统一补前端 origin 并追加 _full=1，隐藏系统布局，与菜单「新浏览器窗口」打开规则一致
  */
 
+import { fetchInitApp } from '@/service/api/system/app-admin';
+
 /** 解析应用地址所需字段（App 结构体的子集，工具函数不绑定具体页面模型） */
 export interface AppOpenLink {
+  /** 20261118-chenweihua：应用 id，打开成功后用于后台记录点击次数（常用应用按点击排序）；缺省则只打开不记录 */
+  id?: string | number | null;
   linkType?: string;
   linkUrl?: string;
   busFlowId?: string;
@@ -80,5 +84,10 @@ export function openAppInNewWindow(row: AppOpenLink): boolean {
   const target = resolveAppOpenUrl(row);
   if (!target) return false;
   window.open(target, '_blank', 'noopener,noreferrer');
+  // 20261118-chenweihua：所有应用入口（/app-admin、/wecom 宫格、应用中心等）都走这里打开，
+  // 点击记录统一收口在此，避免各页面各记一份漏记。fire-and-forget：记录失败不影响打开应用
+  if (row.id !== null && row.id !== undefined && row.id !== '') {
+    fetchInitApp(String(row.id)).catch(() => {});
+  }
   return true;
 }

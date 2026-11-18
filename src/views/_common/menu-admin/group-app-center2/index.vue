@@ -2,7 +2,11 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NEmpty, NPagination, NSpin } from 'naive-ui';
-import { fetchGetAppClassifyTree, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
+import {
+  fetchGetAppClassifyTree,
+  fetchGetAppSimpleList,
+  fetchGetRecentlyUsedApp
+} from '@/service/api/system/app-admin';
 import { fetchApprovalCounts, fetchLoadProcs, fetchStartProcess } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
 import { openAppInNewWindow } from '@/utils/app-link';
@@ -51,9 +55,12 @@ async function loadTodoBadge() {
 const onMouseUp = () => {};
 onMounted(() => {
   window.addEventListener('mouseup', onMouseUp);
+  // 20261118-chenweihua：从应用新窗口切回本页时刷新常用应用排序（仅应用 tab 需要）
+  window.addEventListener('focus', onWindowFocus);
   loadTodoBadge();
   loadApps();
   loadFavFlows();
+  loadHotApps();
   // 初始化主题和颜色
   const t = localStorage.getItem('theme_mode') || 'light';
   const c = localStorage.getItem('custom_color') || '#2D5BFF';
@@ -62,6 +69,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   window.removeEventListener('mouseup', onMouseUp);
+  window.removeEventListener('focus', onWindowFocus);
 });
 const radiusMap = ref({ small: '8px', medium: '12px', large: '16px' });
 const cardStyle = computed(() => ({
@@ -236,14 +244,27 @@ const msgFullList = ref([
   { id: 2, title: '请假申请通知', desc: '张三提交了新的请假申请', source: 'HR系统', time: '2小时前', isNew: true },
   { id: 3, title: '采购订单创建', desc: '采购订单PO-20260406已创建', source: '采购系统', time: '3小时前', isNew: true }
 ]);
-const hotApps = ref([
-  { id: 1, name: 'OA 办公', desc: '日常审批、公文流转', color: '#2D5BFF' },
-  { id: 2, name: '企业邮箱', desc: '内部邮件、消息通知', color: '#00B42A' },
-  { id: 3, name: '考勤打卡', desc: '上下班打卡、请假管理', color: '#FF7D00' },
-  { id: 1, name: 'OA 办公', desc: '日常审批、公文流转', color: '#2D5BFF' },
-  { id: 2, name: '企业邮箱', desc: '内部邮件、消息通知', color: '#00B42A' },
-  { id: 3, name: '考勤打卡', desc: '上下班打卡、请假管理', color: '#FF7D00' }
-]);
+// 20261118-chenweihua：常用应用 = 当前用户点击次数前 6（后端按 click_nums 倒序返回）。
+// 点击记录统一在 app-link 的 openAppInNewWindow 里上报，这里只负责取数展示
+const hotLoading = ref(false);
+const hotApps = ref([]);
+async function loadHotApps() {
+  hotLoading.value = true;
+  try {
+    const res = await fetchGetRecentlyUsedApp();
+    // request 封装已 unwrap 外壳：正常是 { data: [], totalCount }，兼容裸数组形态
+    const raw = Array.isArray(res.data) ? res.data : res.data?.data || [];
+    hotApps.value = raw.slice(0, 6);
+  } catch {
+    // 加载失败保持空态，不阻塞页面其它区域
+  } finally {
+    hotLoading.value = false;
+  }
+}
+// 点应用在新窗口打开，回到本页（window 重新聚焦）时刷新排序，刚点过的应用及时排前
+function onWindowFocus() {
+  if (tab.value === 'app') loadHotApps();
+}
 const recent = ref([
   { id: 1, name: 'OA 办公', color: '#2D5BFF' },
   { id: 2, name: '财务系统', color: '#00B42A' }
@@ -532,17 +553,47 @@ const recent = ref([
           <div class="panel">
             <div class="panel-head">
               <h2 :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">常用应用</h2>
-              <p :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">一键进入高频系统</p>
+              <p :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">按点击次数展示前 6 个</p>
             </div>
-            <div class="app-grid">
-              <div v-for="item in hotApps" :key="item.id" class="app-item" :style="cardStyle">
-                <div class="app-icon" :style="{ background: item.color }"></div>
-                <div class="info">
-                  <div class="name" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">{{ item.name }}</div>
-                  <div class="desc" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">{{ item.desc }}</div>
+            <!-- 20261118-chenweihua：真实常用应用（用户点击次数前6），图标/点击打开规则与下方全部应用一致 -->
+            <NSpin :show="hotLoading">
+              <div class="app-grid">
+                <div
+                  v-for="item in hotApps"
+                  :key="item.id"
+                  class="app-item"
+                  :style="cardStyle"
+                  role="button"
+                  tabindex="0"
+                  @click="handleAppClick(item)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <div
+                    class="app-icon"
+                    :style="
+                      isImgIcon(item.webIcon || item.appIcon) ? undefined : { background: customColor, color: '#fff' }
+                    "
+                  >
+                    <img v-if="isImgIcon(item.webIcon || item.appIcon)" :src="item.webIcon || item.appIcon" alt="" />
+                    <SmartIcon v-else :icon="item.webIcon || item.appIcon" :size="22" inherit-color />
+                  </div>
+                  <div class="info">
+                    <div class="name" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">
+                      {{ item.appName }}
+                    </div>
+                    <div class="desc" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">
+                      {{ item.appDescription }}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
+              <NEmpty
+                v-if="!hotLoading && hotApps.length === 0"
+                description="暂无常用应用，点击任意应用后自动记录"
+                style="padding: 40px 0"
+              />
+            </NSpin>
           </div>
           <div class="panel" style="margin-top: 40px">
             <div class="panel-head">
