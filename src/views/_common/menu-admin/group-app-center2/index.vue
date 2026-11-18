@@ -1054,12 +1054,11 @@ const recent = ref([
   width: 100%;
   max-width: 1587px;
   margin: 0 auto;
-  padding: 0 24px 24px;
+  /* 20261118-chenweihua：主体左右留白去掉（首页/应用 tab 统一），左右内边距收口到 .content 的 16px */
+  padding: 0 0 24px;
 }
 .body.with-right {
   max-width: 1440px;
-  /* 20261118-chenweihua：应用 tab 左右两栏自带内边距，主体不再留 24px 左右留白，只保留底部间距 */
-  padding: 0 0 24px;
 }
 .sidebar {
   width: 220px;
@@ -1079,7 +1078,8 @@ const recent = ref([
 }
 .content {
   flex: 1;
-  padding: 16px 32px;
+  /* 20261118-chenweihua：左右内边距 32px 改 16px，主体去留白后由这里统一控制视觉边距 */
+  padding: 16px;
   overflow-y: auto;
 }
 .right {
@@ -1103,13 +1103,16 @@ const recent = ref([
   max-width: 1440px;
   margin: 0 auto 24px;
 }
+/* 20261118-chenweihua：标题与副标题同一行显示（常用应用/全部应用两个面板头），基线对齐保证大小字号视觉齐平 */
 .panel-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
   margin-bottom: 16px;
 }
 .panel-head h2 {
   font-size: 20px;
   font-weight: 600;
-  margin-bottom: 4px;
 }
 .panel-head p {
   font-size: 13px;
