@@ -1059,11 +1059,14 @@ const recent = ref([
 }
 .body.with-right {
   max-width: 1440px;
+  /* 20261118-chenweihua：应用 tab 左右两栏自带内边距，主体不再留 24px 左右留白，只保留底部间距 */
+  padding: 0 0 24px;
 }
 .sidebar {
   width: 220px;
   border-right: 1px solid #e5e6eb;
-  padding: 20px 0;
+  /* 20261118-chenweihua：去掉侧栏上下 20px 内边距，菜单顶格与右侧内容对齐 */
+  padding: 0;
   overflow-y: auto;
   transition:
     transform 0.3s,
@@ -1083,7 +1086,8 @@ const recent = ref([
 .right {
   width: 340px;
   border-left: 1px solid #e5e6eb;
-  padding: 20px 16px;
+  /* 20261118-chenweihua：去掉右栏上下 20px 内边距，与左栏顶格保持一致，左右 16px 保留 */
+  padding: 0 16px;
   overflow-y: auto;
   transition:
     transform 0.3s,
