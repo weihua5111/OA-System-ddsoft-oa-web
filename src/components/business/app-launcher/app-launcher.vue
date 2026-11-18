@@ -15,15 +15,7 @@
  * - 应用点击复用 useDefaultMenu.handleMenuSelect 统一分发（打开方式/访问弹框遵循菜单配置）。
  * - 样式1/6 中含子菜单的节点渲染为文件夹，点击下钻、可返回（参考图2的文件夹卡片）。
  */
-import {
-  type Component,
-  type ComponentPublicInstance,
-  computed,
-  defineAsyncComponent,
-  ref,
-  shallowRef,
-  watch
-} from 'vue';
+import { type Component, computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { NPopover } from 'naive-ui';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
@@ -61,24 +53,11 @@ const current = computed(() => drillStack.value[drillStack.value.length - 1] ?? 
 /** 当前目录的子项（应用/文件夹/分组） */
 const items = computed(() => current.value.children ?? []);
 
-/**
- * 20261118-chenweihua：弹框定位到按钮右下方（左上角=按钮右下角）。
- * NPopover 没有 offset 属性，用 placement=bottom-start（左缘对齐按钮左缘、顶缘贴按钮底缘）
- * 再给弹层加 margin-left=按钮实际宽度，把左缘推到按钮右缘。
- * 按钮宽度不固定（NButton 随内容自适应），每次打开时实测一次；
- * margin 会计入 follower 的尺寸测量，视口放不下时仍由 naive-ui 自动回退，不会溢出屏幕。
- */
-const triggerRef = ref<ComponentPublicInstance | null>(null);
-const triggerWidth = ref(0);
-
 /** 弹框开关：关闭时清空下钻栈，下次打开回到根目录 */
 function handleShowChange(value: boolean) {
   show.value = value;
-  if (value) {
-    opened.value = true;
-    // ButtonIcon 根节点即触发按钮 <button>（NTooltip 不产生包裹元素），直接量宽
-    triggerWidth.value = triggerRef.value?.$el?.getBoundingClientRect().width ?? 0;
-  } else drillStack.value = [];
+  if (value) opened.value = true;
+  else drillStack.value = [];
 }
 
 /** 叶子应用点击：关闭弹框并清空下钻栈，再走菜单统一点击分发 */
@@ -146,13 +125,19 @@ const iframeSrc = computed(() => {
   return /^(https?:\/\/|\/(?![/\\]))/i.test(url) ? url : '';
 });
 
-/** 弹框体样式：去内边距/圆角，宽度上限不超出视口；margin-left 把弹框推到按钮右侧（见 handleShowChange） */
-const popStyle = computed(() => ({
+/**
+ * 20261118-chenweihua：弹框定位到按钮右下方（左上角=按钮右下角）。
+ * NPopover 没有 offset 属性：placement=bottom-start 让弹层左缘对齐按钮左缘、顶缘贴按钮底缘；
+ * vueuc Follower 每次定位都会把触发按钮宽度写入 CSS 变量 --v-target-width（挂在弹层父节点上，可继承），
+ * 用它做 margin-left 即把左缘推到按钮右缘，无需 JS 测量、按钮宽度变化自动跟随；
+ * margin 计入 follower 尺寸测量，视口放不下时仍由 naive-ui 自动回退，不会溢出屏幕。
+ */
+const popStyle = {
   padding: 0,
   borderRadius: '8px',
   maxWidth: 'calc(100vw - 32px)',
-  marginLeft: `${triggerWidth.value}px`
-}));
+  marginLeft: 'var(--v-target-width, 0px)'
+};
 
 /** URL 内容区尺寸：配置宽高 + CSS max-* 视口上限（窗口缩放自动跟随，无需 JS 监听 resize） */
 const urlStyle = computed(() => ({
@@ -231,11 +216,7 @@ watch(
       @update:show="handleShowChange"
     >
       <template #trigger>
-        <ButtonIcon
-          ref="triggerRef"
-          tooltip-content="应用"
-          :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'"
-        >
+        <ButtonIcon tooltip-content="应用" :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'">
           <SvgIcon icon="material-symbols:apps" />
         </ButtonIcon>
       </template>
