@@ -89,6 +89,11 @@ export async function hrMyPayslips(month?: string): Promise<any[]> {
 }
 
 // ===== 招聘 Offer / 绩效 / 培训自助（talent 专用端点）=====
+/** 人才跟进追加（B4-T4 Important-1：通用 PUT 的 HrTalentCmd 无 follows 字段会静默丢跟进），
+ * POST /hr/talent/{id}/follow——只提交 text，time/by 服务端赋值（审计防伪造），成功后调用方 reload talents 装配刷新 */
+export async function hrTalentFollow(id: string, text: string): Promise<void> {
+  await post(`/hr/talent/${id}/follow`, { text });
+}
 /** 培训自助取消（hr:trn:view+服务层本人/维护权校验；仅 enrolled 可取消、cancelled 幂等短路、释放名额），
  * POST /hr/trainingEnrollment/{id}/cancel（B3 专为自助设，employee 无 trn:edit 不走通用 PUT） */
 export async function hrTrainingEnrollmentCancel(id: string): Promise<void> {

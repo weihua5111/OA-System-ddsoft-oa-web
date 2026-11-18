@@ -2,11 +2,13 @@
 // 20261115-chenweihua：人才库（FR-CORE-28 / TC-CORE-28）。内部盘点与外部候选沉淀：
 // 列表（来源/标签/绩效/潜力/跟进数）+ 新建入库 + 跟进记录追加（follows: time/text/by）。
 // 页面级守卫 hrCan(TALENT_VIEW)：P0 权限粒度仅 view 码（perms.ts 无独立 edit 码），可见即可维护，
-// 写入口仍按 R31 独立复核，不信任按钮可见性。跟进人 by 与 logChange operator/种子同口径取 'HR'。
+// 写入口仍按 R31 独立复核，不信任按钮可见性。演示态跟进人 by 与 logChange operator/种子同口径取 'HR'；
+// 后台态跟进走专用端点（B4-T4 Important-1），time/by 服务端赋值。
 // 依赖：demo/store、demo/source、core/perms、共享组件。被依赖：/hr/core/talent 路由。
 // 约束：R29 授权收回即关闭残留弹窗；删除/编辑不在本页范围（简报仅跟进与新建）。
 import { computed, h, ref, watch } from 'vue';
 import { NTag } from 'naive-ui';
+import { hrTalentFollow } from '@/service/api/hr-actions';
 import type { HrTalent } from '@/types/api/hr/core';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
@@ -14,7 +16,8 @@ import HrForm from '../components/hr-form.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import HrTimeline from '../components/hr-timeline.vue';
 import { hdb, localTimestamp, logChange, nextId, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
+import { backendWrite, reloadDataset } from '../demo/source';
+import { demoMode } from '../demo/mode';
 import { HR_PERMS, hrCan } from './perms';
 
 const canView = computed(() => hrCan(HR_PERMS.TALENT_VIEW));
@@ -167,12 +170,23 @@ async function addFollow() {
     pushToast('error', '跟进内容必填');
     return;
   }
-  // R16：跟进时刻取本地时钟（toISOString 是 UTC，负偏移时区下会跨日）。
-  const payload = { ...src, follows: [...src.follows, { time: localTimestamp(), text, by: 'HR' }] };
-  if (await backendWrite(hdb.talents, 'update', payload)) {
-    following.value = null;
+  // B4-T4 Important-1：后台态跟进追加改接专用端点 POST /hr/talent/{id}/follow——
+  // 通用 PUT 走 HrTalentCmd 无 follows 字段，跟进会被静默丢弃（根治）。time/by 服务端赋值
+  // （审计防伪造），成功后 reload talents（follows 装配刷新）；失败零本地写不静默回退，
+  // 后端 msg 由全局请求层原样弹出，弹窗保留可重试。
+  if (!demoMode.value) {
+    try {
+      await hrTalentFollow(src.id, text);
+      await reloadDataset('talent');
+      pushToast('success', '跟进已追加');
+      following.value = null;
+    } catch {
+      // 失败提示由全局请求层原样弹出后端 msg；不本地双写 follows/台账
+    }
     return;
   }
+  // R16：跟进时刻取本地时钟（toISOString 是 UTC，负偏移时区下会跨日）。
+  const payload = { ...src, follows: [...src.follows, { time: localTimestamp(), text, by: 'HR' }] };
   const before = `${src.follows.length} 条`;
   src.follows = payload.follows;
   logChange({ entity: 'talent', entityId: src.id, entityName: src.name, field: '跟进', before, after: text });
