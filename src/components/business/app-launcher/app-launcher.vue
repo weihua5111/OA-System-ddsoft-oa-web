@@ -102,7 +102,10 @@ const columns = computed(() =>
 
 /** 图标取值：优先新版图标配置 structureValue，兼容旧版 icon 字段 */
 function iconOf(item: DefaultMenuOption): string {
-  return String(item._node?.structureValue || item._node?.icon || '');
+  const v = String(item._node?.structureValue || item._node?.icon || '').trim();
+  // 20261118-chenweihua：菜单无图标时落库为 '#'，SmartIcon 会当图片地址规范成 '/#' 渲染裂图；
+  // 这里视为无图标返回 ''，走 SmartIcon 自带的灰底占位块（占位不裂图）
+  return v === '#' || v === '/#' ? '' : v;
 }
 
 /** 应用描述：菜单副标题一 */
@@ -251,13 +254,8 @@ watch(
               @click="item.children?.length ? enterFolder(item) : clickLeaf(item)"
             >
               <div v-if="item.children?.length" class="s1-folder">
-                <SmartIcon
-                  v-for="sub in item.children.slice(0, 4)"
-                  :key="sub.key"
-                  :icon="iconOf(sub)"
-                  :size="26"
-                  :fallback="fallbackOf(sub)"
-                />
+                <!-- 20261118-chenweihua：迷你图标不传 fallback，无图标时渲染空灰底占位块（参考图2效果） -->
+                <SmartIcon v-for="sub in item.children.slice(0, 4)" :key="sub.key" :icon="iconOf(sub)" :size="26" />
               </div>
               <SmartIcon v-else :icon="iconOf(item)" :size="44" :fallback="fallbackOf(item)" />
               <div class="s1-label">{{ item.label }}</div>
