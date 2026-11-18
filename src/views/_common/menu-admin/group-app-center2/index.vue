@@ -10,7 +10,6 @@ import {
 import { fetchApprovalCounts, fetchLoadProcs, fetchStartProcess } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
 import { openAppInNewWindow } from '@/utils/app-link';
-import { isImgIcon } from '@/utils/icon';
 import { isHelpEnabled } from '@/views/_business/workflow/workflow/hall-config/config';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 
@@ -146,6 +145,12 @@ const pagedApps = computed(() => {
 function selectCate(id) {
   activeCate.value = id;
   appPage.value = 1; // 换分类回到第一页，避免停在新列表不存在的页码
+}
+
+// 20261118-chenweihua：图标是否为图片地址（http(s)://、站内绝对路径、data:image）——与 wecom-apps 同规则。
+// 图片地址走 <img> 铺满圆角块，本地图标名走 SmartIcon 主题色底衬白图标
+function isImgIcon(icon) {
+  return typeof icon === 'string' && /^(https?:\/\/|\/|data:image)/.test(icon);
 }
 
 // 点击应用：与 /app-admin、/wecom 宫格同一入口打开（链接解析规则收口在 app-link）
