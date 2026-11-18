@@ -1,5 +1,5 @@
 <script setup>
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NEmpty, NPagination, NSpin } from 'naive-ui';
 import {
   fetchGetAppClassifyTree,
@@ -11,6 +11,8 @@ import { useAuthStore } from '@/store/modules/auth';
 import { openAppInNewWindow } from '@/utils/app-link';
 import { isHelpEnabled } from '@/views/_business/workflow/workflow/hall-config/config';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
+// 20261118-chenweihua：全部应用顶栏的 grid/search 图标与 /wecom/apps-standalone 同源同款
+import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
 
 // 20261118-chenweihua：待办 tab 不再用 mock 表格，直接嵌入 /workflow/workflow/approval 页面组件，
 // 6 个子 tab（待我办理/我已办理/我的申请/抄送我的/我抄送的/全部）与角标随组件原样带出，两处永远一致。
@@ -136,15 +138,27 @@ async function loadApps() {
   }
 }
 
-// 当前分类下的应用（'' = 全部）
+// 20261118-chenweihua：顶栏搜索词（同 apps-standalone 搜索框），与分类过滤叠加生效
+const appSearch = ref('');
+// 当前分类 + 搜索词下的应用（'' = 全部；搜索匹配名称/描述，同 apps-standalone 口径）
 const filteredApps = computed(() => {
-  if (!activeCate.value) return appList.value;
-  return appList.value.filter(a =>
-    String(a.appGroup || '')
-      .split(',')
-      .map(s => s.trim())
-      .includes(activeCate.value)
-  );
+  const q = appSearch.value.trim().toLowerCase();
+  return appList.value.filter(a => {
+    if (
+      activeCate.value &&
+      !String(a.appGroup || '')
+        .split(',')
+        .map(s => s.trim())
+        .includes(activeCate.value)
+    )
+      return false;
+    if (q && !`${a.appName || ''} ${a.appDescription || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+});
+// 搜索词变化回到第一页，避免停在新结果不存在的页码
+watch(appSearch, () => {
+  appPage.value = 1;
 });
 // 当前页切片：数据一次拉全（精简接口无分页参数），前端切片分页
 const pagedApps = computed(() => {
@@ -152,8 +166,9 @@ const pagedApps = computed(() => {
   return filteredApps.value.slice(start, start + APP_PAGE_SIZE);
 });
 
+// 20261118-chenweihua：同 apps-standalone selectCategory——再点已选中分类取消筛选回「全部」
 function selectCate(id) {
-  activeCate.value = id;
+  activeCate.value = activeCate.value === id ? '' : id;
   appPage.value = 1; // 换分类回到第一页，避免停在新列表不存在的页码
 }
 
@@ -169,13 +184,6 @@ function handleAppClick(app) {
     window.$message?.warning('应用未配置可访问的链接地址');
   }
 }
-// 20261118-chenweihua：分类选中/未选中两套配色（dark/light 各一套），「全部」与各分类共用，
-// 避免模板里重复写同一段三元表达式
-const cateActiveStyle = computed(() => ({
-  background: themeMode.value === 'dark' ? '#2a2a2a' : '#E8F3FF',
-  color: themeMode.value === 'dark' ? '#fff' : customColor.value
-}));
-const cateNormalStyle = computed(() => ({ color: themeMode.value === 'dark' ? '#ccc' : '#4E5969' }));
 
 // ==================== 应用 tab 右侧：我收藏的流程 ====================
 // 20261118-chenweihua：与 /workflow/workflow/start 收藏 tab 同源（kind=favorite），
@@ -480,48 +488,6 @@ function onWindowFocus() {
       </div>
     </header>
     <div class="body" :class="{ 'with-right': tab === 'app' }">
-      <aside
-        v-if="tab === 'app'"
-        class="sidebar"
-        :style="{
-          background: themeMode === 'dark' ? '#161616' : '#fff',
-          borderColor: themeMode === 'dark' ? '#333' : '#E5E6EB'
-        }"
-      >
-        <!--
-          20261118-chenweihua：分类改为 /app-admin 真实分类树（同 /wecom/apps-standalone）：
-          0 应用的分类不显示，名称带 "(n)"；「全部」不过滤，点分类右侧应用列表随之过滤
-        -->
-        <div class="cate">
-          <div class="cate-title" :style="{ color: themeMode === 'dark' ? '#999' : '#86909C' }">我的应用</div>
-          <div
-            class="cate-item"
-            :class="{ active: activeCate === '' }"
-            :style="activeCate === '' ? cateActiveStyle : cateNormalStyle"
-            role="button"
-            tabindex="0"
-            @click="selectCate('')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
-          >
-            全部({{ appList.length }})
-          </div>
-          <div
-            v-for="c in appCats"
-            :key="c.id"
-            class="cate-item"
-            :class="{ active: activeCate === c.id }"
-            :style="activeCate === c.id ? cateActiveStyle : cateNormalStyle"
-            role="button"
-            tabindex="0"
-            @click="selectCate(c.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
-          >
-            {{ c.name }}({{ c.count }})
-          </div>
-        </div>
-      </aside>
       <!-- 20261118-chenweihua：卡片化——复用 cardStyle 提供背景/边框色/圆角（与应用卡片同源），非应用 tab 保持占满宽 -->
       <main class="content" :style="[cardStyle, tab !== 'app' ? { width: '100%' } : null]">
         <!--
@@ -579,12 +545,40 @@ function onWindowFocus() {
             </NSpin>
           </div>
           <div class="panel" style="margin-top: 40px">
-            <div class="panel-head">
-              <h2 :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">全部应用</h2>
-              <p :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">集团全业务系统入口</p>
+            <!--
+ 20261118-chenweihua：左栏分类删除后，分类胶囊+搜索并入全部应用顶栏，
+                 内容/样式与 /wecom/apps-standalone 的 apps-header 一致；再点已选分类回「全部」 
+-->
+            <div class="apps-header">
+              <div class="apps-title">
+                <WecomIcon name="grid" :size="18" color="rgb(var(--primary-color))" />
+                <span :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">全部应用</span>
+                <span class="apps-count">{{ appList.length }}</span>
+              </div>
+              <div class="cats-scroll">
+                <div class="apps-categories">
+                  <button
+                    v-for="c in appCats"
+                    :key="c.id"
+                    type="button"
+                    class="cat-pill"
+                    :class="{ active: activeCate === c.id }"
+                    @click="selectCate(c.id)"
+                  >
+                    <span>{{ c.name }}({{ c.count }})</span>
+                  </button>
+                </div>
+              </div>
+              <div class="apps-header-right">
+                <div class="apps-search">
+                  <WecomIcon name="search" :size="14" color="#bbb" />
+                  <input v-model="appSearch" type="text" placeholder="搜索应用名称..." class="search-input" />
+                  <button v-if="appSearch" type="button" class="search-clear" @click="appSearch = ''">✕</button>
+                </div>
+              </div>
             </div>
             <!--
-              20261118-chenweihua：真实应用数据（/app-admin 精简列表），默认全部、点左侧分类过滤；
+              20261118-chenweihua：真实应用数据（/app-admin 精简列表），默认全部、点顶栏分类胶囊过滤；
               图标规则同 /wecom/apps-standalone：图片地址铺满圆角块，本地图标名用主题色底衬白图标
             -->
             <NSpin :show="appsLoading">
@@ -1026,24 +1020,6 @@ function onWindowFocus() {
 .body.with-right {
   max-width: 1440px;
 }
-.sidebar {
-  width: 220px;
-  /* 20261118-chenweihua：卡片化——单边分隔线改四边边框（颜色取内联 borderColor），配合圆角/浅阴影成独立卡片 */
-  border: 1px solid;
-  /* 20261118-chenweihua：顶部由 cate 自带 20px 内边距提供，底部补 12px 避免滚动内容贴卡片底边 */
-  padding: 0 0 12px;
-  overflow-y: auto;
-  transition:
-    transform 0.3s,
-    opacity 0.3s,
-    background-color 0.3s,
-    border-color 0.3s,
-    color 0.3s,
-    box-shadow 0.3s;
-  /* 20261118-chenweihua：顶部外边距去掉（统一由 body 四周内边距提供），三卡片顶边对齐；圆角统一 12px */
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
 .content {
   flex: 1;
   /* 20261118-chenweihua：左右内边距 32px 改 16px，卡片化后作为卡片内边距 */
@@ -1261,16 +1237,146 @@ function onWindowFocus() {
   gap: 8px;
   font-size: 13px;
 }
-.cate {
-  padding: 20px 12px 0;
+/* 20261118-chenweihua：全部应用顶栏——同 /wecom/apps-standalone apps-header 的内容与样式；
+   左右 padding 由 content 卡片提供，这里仅保留下分隔线视觉 */
+.apps-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-color);
+  margin-bottom: 16px;
 }
-.cate-title {
+.dark .apps-header {
+  border-color: #333;
+}
+.apps-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  /* 标题不压缩，宽度不足时由分类标签区横向滚动承担 */
+  flex-shrink: 0;
+}
+.apps-count {
   font-size: 12px;
-  padding: 0 12px 8px;
+  font-weight: 600;
+  color: #fff;
+  background: rgb(var(--primary-color));
+  padding: 1px 8px;
+  border-radius: 10px;
+  line-height: 1.5;
 }
-.cate-item {
-  padding: 8px 12px;
-  font-size: 14px;
-  border-radius: 6px;
+.apps-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.apps-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--fill-2);
+  border-radius: 8px;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px;
+  width: 260px;
+  flex-shrink: 0;
+}
+.dark .apps-search {
+  background: #2a2a2a;
+}
+.apps-search:focus-within {
+  background: #e8e9f0;
+  box-shadow: 0 0 0 2px color-mix(in srgb, rgb(var(--primary-color)) 15%, transparent);
+}
+.dark .apps-search:focus-within {
+  background: #333;
+}
+.search-input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: var(--text-1);
+  flex: 1;
+  min-width: 0;
+}
+.dark .search-input {
+  color: #eee;
+}
+.search-input::placeholder {
+  color: var(--text-4);
+}
+.search-clear {
+  border: none;
+  background: transparent;
+  color: var(--text-4);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 2px;
+  line-height: 1;
+}
+.search-clear:hover {
+  color: var(--text-3);
+}
+.cats-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.apps-categories {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  /* 上下留 4px，hover 时的边框/阴影不会被滚动容器裁掉 */
+  padding: 4px 0;
+}
+.apps-categories::-webkit-scrollbar {
+  display: none;
+}
+.cat-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line-color);
+  background: rgb(var(--container-bg-color));
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-2);
+  white-space: nowrap;
+  font-weight: 500;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background-color 0.2s;
+}
+.dark .cat-pill {
+  background: #1e1e1e;
+  border-color: #333;
+  color: #ccc;
+}
+.cat-pill:hover {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+.cat-pill.active {
+  background: rgb(var(--primary-color));
+  color: #fff;
+  border-color: rgb(var(--primary-color));
 }
 </style>
