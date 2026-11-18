@@ -1859,7 +1859,11 @@ function materialNextPage() {
               </div>
               <div class="quick-grid">
                 <div v-for="q in pagedQuickApps" :key="q.id" class="quick-item">
-                  <div class="quick-icon-wrap" :style="{ backgroundColor: q.color || '#07c160' }">
+                  <!-- 20261118-chenweihua：图片图标铺满整个圆角块且不加底色；只有本地图标名才用品牌色底衬托白色图标（与 wecom-apps 同规则） -->
+                  <div
+                    class="quick-icon-wrap"
+                    :style="isImgIcon(q.icon) ? undefined : { backgroundColor: q.color || '#07c160' }"
+                  >
                     <!-- 接口应用图标：图片地址走 <img>，否则按本地图标名渲染 -->
                     <img v-if="isImgIcon(q.icon)" :src="q.icon" class="quick-icon-img" :alt="q.name" />
                     <WecomIcon v-else :name="q.iconName" :size="18" color="#fff" />
@@ -1915,7 +1919,11 @@ function materialNextPage() {
           </NTabs>
           <div v-if="activeCategory" class="app-grid">
             <div v-for="app in activeCategory.apps" :key="app.id" class="app-tile">
-              <div class="app-tile-icon" :style="{ backgroundColor: app.color || '#07c160' }">
+              <!-- 20261118-chenweihua：图片图标铺满整个圆角块且不加底色；只有本地图标名才用品牌色底衬托白色图标（与 wecom-apps 同规则） -->
+              <div
+                class="app-tile-icon"
+                :style="isImgIcon(app.icon) ? undefined : { backgroundColor: app.color || '#07c160' }"
+              >
                 <!-- 接口应用图标：图片地址走 <img>，否则按本地图标名渲染 -->
                 <img v-if="isImgIcon(app.icon)" :src="app.icon" class="app-tile-img" :alt="app.name" />
                 <WecomIcon v-else :name="app.iconName || 'grid'" :size="22" color="#fff" />
@@ -3646,12 +3654,14 @@ function materialNextPage() {
   align-items: center;
   justify-content: center;
 }
-/* 20261105：接口应用图标为图片地址时按 <img> 渲染（尺寸对齐 WecomIcon 18px） */
+/* 20261118-chenweihua：图片图标铺满整个圆角块直接展示（与 wecom-apps 同规则），圆角对齐容器 12px。
+   不给容器加 overflow:hidden —— NEW/角标是负偏移外挂的，裁切会被切掉，圆角由 img 自身承担 */
 .quick-icon-img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-  border-radius: 4px;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
 }
 .quick-icon-badge {
   position: absolute;
@@ -3786,12 +3796,14 @@ function materialNextPage() {
 .app-tile:hover .app-tile-icon {
   transform: scale(1.08);
 }
-/* 20261105：接口应用图标为图片地址时按 <img> 渲染（尺寸对齐 WecomIcon 22px） */
+/* 20261118-chenweihua：图片图标铺满整个圆角块直接展示（与 wecom-apps 同规则），圆角对齐容器 10px。
+   不给容器加 overflow:hidden —— NEW/角标是负偏移外挂的，裁切会被切掉，圆角由 img 自身承担 */
 .app-tile-img {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-  border-radius: 4px;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
 }
 .app-tile-new {
   position: absolute;
