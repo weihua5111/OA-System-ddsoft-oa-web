@@ -118,7 +118,25 @@ const pushTypeList = [
   { label: '菜单', value: '2' }
 ];
 
+// 20261118-chenweihua：「类型=菜单」时要推送的菜单下拉选项。
+// 原先这个下拉只绑了 v-model 没给 options，展开是空的根本选不了；
+// 数据源与菜单管理主页(/menu-admin/home)的菜单列表完全一致（同一个 getMenuType 接口）。
+const menuTypeOptions = ref<Array<{ label: string; value: string }>>([]);
+
 // ==================== 方法 ====================
+
+/**
+ * 20261118-chenweihua：加载「选择菜单」下拉选项。
+ * value 统一转字符串：后端 ID 是雪花号，数字形式会丢精度，且和表单里存的字符串值对不上会导致编辑回显空白。
+ */
+function loadMenuTypeOptions() {
+  fetchGetMenuTypeList().then((res: any) => {
+    const list: MenuType[] = Array.isArray(res) ? res : (res as any)?.data || [];
+    menuTypeOptions.value = list
+      .filter(m => m.id || m.menuTypeId)
+      .map(m => ({ label: String(m.name ?? ''), value: String(m.id ?? m.menuTypeId) }));
+  });
+}
 
 /** 加载菜单类型详情 */
 function loadDetail() {
@@ -382,6 +400,9 @@ async function handleSubmit() {
 }
 
 // ==================== 生命周期 ====================
+// 20261118-chenweihua：菜单下拉选项只需取一次（弹框复用期间菜单列表不会变），避免每次切换编辑都重复请求
+onMounted(loadMenuTypeOptions);
+
 watch(
   () => props.menuTypeId,
   () => {
@@ -667,8 +688,10 @@ watch(
               <template v-if="formMenu.pushType === '2'">
                 <NSelect
                   v-model:value="formMenu.menuTypeId"
+                  :options="menuTypeOptions"
                   placeholder="选择菜单"
                   clearable
+                  filterable
                   style="width: 140px; margin-left: 10px"
                 />
               </template>
