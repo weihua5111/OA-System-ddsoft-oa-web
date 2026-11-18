@@ -77,6 +77,15 @@ const cardStyle = computed(() => ({
   borderColor: themeMode.value === 'dark' ? '#333' : '#E5E6EB',
   borderRadius: radiusMap.value[round.value]
 }));
+// 20261118-chenweihua：首页/待办嵌的是完整原页（自带白卡片，同 start 页 TableSiderLayout），
+// 容器必须用系统灰底 bg-layout（rgb(var(--layout-bg-color))，暗色随主题变量自动切换）、
+// 无边框、16px 内边距——白卡片容器只用于应用/消息 tab，否则嵌页白上叠白、灰底丢失且位置偏移
+const mainStyle = computed(() => {
+  if (tab.value === 'home' || tab.value === 'todo') {
+    return { background: 'rgb(var(--layout-bg-color))', border: 'none', padding: '16px', width: '100%' };
+  }
+  return [cardStyle.value, tab.value !== 'app' ? { width: '100%' } : null];
+});
 function setTheme(mode) {
   themeMode.value = mode;
   localStorage.setItem('theme_mode', mode);
@@ -170,6 +179,13 @@ const pagedApps = computed(() => {
 function selectCate(id) {
   activeCate.value = activeCate.value === id ? '' : id;
   appPage.value = 1; // 换分类回到第一页，避免停在新列表不存在的页码
+}
+
+// 20261118-chenweihua：点「全部应用」标题回到全量——清分类+清搜索（需求：标题也要能点）
+function showAllApps() {
+  activeCate.value = '';
+  appSearch.value = '';
+  appPage.value = 1;
 }
 
 // 20261118-chenweihua：图标是否为图片地址（http(s)://、站内绝对路径、data:image）——与 wecom-apps 同规则。
@@ -488,8 +504,8 @@ function onWindowFocus() {
       </div>
     </header>
     <div class="body" :class="{ 'with-right': tab === 'app' }">
-      <!-- 20261118-chenweihua：卡片化——复用 cardStyle 提供背景/边框色/圆角（与应用卡片同源），非应用 tab 保持占满宽 -->
-      <main class="content" :style="[cardStyle, tab !== 'app' ? { width: '100%' } : null]">
+      <!-- 20261118-chenweihua：容器样式按 tab 分流——应用/消息白卡片 cardStyle，首页/待办系统灰底（同 start 页），见 mainStyle -->
+      <main class="content" :style="mainStyle">
         <!--
           20261118-chenweihua：首页 = /wecom/workbench 工作台原页嵌入，
           统计卡片/常用应用/待办提醒等全部由工作台组件自带，不再维护一份 mock
@@ -550,7 +566,16 @@ function onWindowFocus() {
               内容/样式与 /wecom/apps-standalone 的 apps-header 一致；再点已选分类回「全部」
             -->
             <div class="apps-header">
-              <div class="apps-title">
+              <!-- 20261118-chenweihua：标题可点，点击清分类+清搜索回到全量应用 -->
+              <div
+                class="apps-title"
+                role="button"
+                tabindex="0"
+                title="点击查看全部应用"
+                @click="showAllApps"
+                @keydown.enter.prevent="showAllApps"
+                @keydown.space.prevent="showAllApps"
+              >
                 <WecomIcon name="grid" :size="18" color="rgb(var(--primary-color))" />
                 <span :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">全部应用</span>
                 <span class="apps-count">{{ appList.length }}</span>
@@ -1259,6 +1284,8 @@ function onWindowFocus() {
   white-space: nowrap;
   /* 标题不压缩，宽度不足时由分类标签区横向滚动承担 */
   flex-shrink: 0;
+  /* 20261118-chenweihua：标题可点回全量，指针样式提示可交互 */
+  cursor: pointer;
 }
 .apps-count {
   font-size: 12px;
