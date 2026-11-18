@@ -955,29 +955,32 @@ function onWindowFocus() {
   left: 50%;
   transform: translateX(-50%);
 }
+/* 20261118-chenweihua：胶囊样式（同设计图）——外层浅灰全圆角胶囊，选中项白底胶囊+黑字加粗 */
 .segment {
   display: flex;
-  border-radius: 8px;
+  border-radius: 999px;
   padding: 4px;
   width: 380px;
 }
 .seg-item {
   flex: 1;
-  text-align: center;
+  /* flex 居中文字；角标改静态布局跟在文字右上，不再绝对定位 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 6px 0;
   font-size: 14px;
   color: #4e5969;
-  border-radius: 6px;
+  border-radius: 999px;
   cursor: pointer;
-  position: relative; /* 为角标定位 */
 }
 .dark .seg-item {
   color: var(--text-4);
 }
 .seg-item.active {
-  background: rgb(var(--container-bg-color));
-  color: #2d5bff;
-  font-weight: 500;
+  background: #fff;
+  color: #1d2129;
+  font-weight: 600;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
 }
 .dark .seg-item.active {
@@ -986,19 +989,19 @@ function onWindowFocus() {
 }
 /* 标签角标样式 */
 .seg-badge {
-  position: absolute;
-  top: 2px;
-  right: 20px;
+  /* 紧贴文字右上：flex 行内跟在文字后，上移半格形成右上角标视觉 */
   min-width: 16px;
   height: 16px;
   background: #f53f3f;
   color: #fff;
   font-size: 10px;
-  border-radius: 50%;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 4px;
+  margin-left: 2px;
+  transform: translateY(-6px);
 }
 .header-right {
   display: flex;
