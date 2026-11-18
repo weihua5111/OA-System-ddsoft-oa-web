@@ -171,14 +171,17 @@ const isCollapse = breakpoints.smaller('lg');
 }
 
 /* 20261118-chenweihua：收起态展开按钮的定位容器。侧栏收起后宽度为 0，
-   布局左缘即原侧栏边线；translate(-50%,-50%) 让按钮中心骑在边线上（半内半外），
-   绝对定位不占布局空间，外层页面 16px 留白足够容纳探出的半个按钮 */
+   布局左缘即原侧栏边线；绝对定位不占布局空间。
+   20261119-chenweihua：原先 translate(-50%,-50%) 让按钮骑跨边线半内半外，依赖外层
+   页面留白容纳探出部分；滚动容器左缘与布局齐平的页面会把探出的一半裁掉（只显示一半）。
+   改为仅 translateY(-50%)：按钮整体落在布局左缘内侧，正好放进右栏 24px 左留白
+   （见下方 .n-layout-content padding-left），不裁切也不遮内容，垂直居中不变 */
 .sider-expand-trigger {
   position: absolute;
   top: 50%;
   left: 0;
   z-index: 1;
-  transform: translate(-50%, -50%);
+  transform: translateY(-50%);
 }
 
 /* 20261118-chenweihua：边线展开按钮去掉 NButton 默认左右 14px 内边距，只留图标宽度，
