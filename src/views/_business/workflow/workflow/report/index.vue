@@ -418,8 +418,25 @@ onBeforeUnmount(() => {
 
     <NCard :bordered="false" class="h-full">
       <template #header>
-        <div class="flex items-center justify-between gap-12px">
+        <!-- 20261118-chenweihua：筛选与标题操作合并到卡片头同一行，压缩头部纵向空间；窄屏由 flex-wrap 自动换行 -->
+        <div class="flex flex-wrap items-center gap-12px">
           <span class="text-base font-medium">审批业务报表</span>
+          <NDatePicker
+            v-model:value="dateRange"
+            type="daterange"
+            clearable
+            class="date-range"
+            placeholder="发起时间"
+            @update:value="handleSearch"
+          />
+          <NButton type="primary" @click="handleSearch">
+            <template #icon>
+              <NIcon><SearchOutline /></NIcon>
+            </template>
+            查询
+          </NButton>
+          <NButton @click="handleReset">重置</NButton>
+          <span class="ml-auto text-12px text-gray-400">口径：按发起时间统计，办结率 = 已办结 / 发起量</span>
           <NSpace>
             <NButton :loading="exporting" @click="handleExport">
               <template #icon>
@@ -436,26 +453,6 @@ onBeforeUnmount(() => {
           </NSpace>
         </div>
       </template>
-
-      <!-- 筛选栏 -->
-      <div class="mb-12px flex flex-wrap items-center gap-12px">
-        <NDatePicker
-          v-model:value="dateRange"
-          type="daterange"
-          clearable
-          class="date-range"
-          placeholder="发起时间"
-          @update:value="handleSearch"
-        />
-        <NButton type="primary" @click="handleSearch">
-          <template #icon>
-            <NIcon><SearchOutline /></NIcon>
-          </template>
-          查询
-        </NButton>
-        <NButton @click="handleReset">重置</NButton>
-        <span class="ml-auto text-12px text-gray-400">口径：按发起时间统计，办结率 = 已办结 / 发起量</span>
-      </div>
 
       <NSpin :show="loading">
         <!-- KPI -->
