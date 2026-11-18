@@ -349,7 +349,8 @@ watch(
 
 /* 弹框内容容器：大小随内容自适应，仅限制不超出视口 */
 .app-pop {
-  padding: 16px;
+  /* 20261118-chenweihua：去掉四周内边距，内容（站内页面/iframe）与弹框边缘齐平，不再多一圈白框 */
+  padding: 0;
   max-height: calc(100vh - 120px);
   overflow: auto;
 }
