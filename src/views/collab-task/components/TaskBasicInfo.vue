@@ -87,7 +87,8 @@ watch(() => props.task?.id, load, { immediate: true });
 </script>
 
 <template>
-  <NDescriptions :column="2" bordered size="small">
+  <!-- 一行三列，标题在左、值在右；长内容字段（人员列表/富文本等）span=3 独占整行 -->
+  <NDescriptions :column="3" label-placement="left" bordered size="small">
     <NDescriptionsItem label="编号">{{ task.code }}</NDescriptionsItem>
     <NDescriptionsItem label="类型">{{ task.type || '-' }}</NDescriptionsItem>
     <NDescriptionsItem label="状态"><TaskStatusTag :status="task.status" /></NDescriptionsItem>
@@ -99,19 +100,19 @@ watch(() => props.task?.id, load, { immediate: true });
       {{ task.assigneeName || userNameOf(task.assigneeId) || '未分配' }}
     </NDescriptionsItem>
     <NDescriptionsItem label="新建人">{{ task.creatorName || userNameOf(task.creatorId) || '-' }}</NDescriptionsItem>
-    <NDescriptionsItem label="参与人" :span="2">
+    <NDescriptionsItem label="参与人" :span="3">
       <NSpace v-if="participantNames.length" :size="4">
         <NTag v-for="n in participantNames" :key="n" size="small" :bordered="false">{{ n }}</NTag>
       </NSpace>
       <span v-else>无</span>
     </NDescriptionsItem>
-    <NDescriptionsItem label="抄送人" :span="2">
+    <NDescriptionsItem label="抄送人" :span="3">
       <NSpace v-if="ccNames.length" :size="4">
         <NTag v-for="n in ccNames" :key="n" size="small" :bordered="false">{{ n }}</NTag>
       </NSpace>
       <span v-else>无</span>
     </NDescriptionsItem>
-    <NDescriptionsItem v-if="task.monitorIds?.length" label="监控人" :span="2">
+    <NDescriptionsItem v-if="task.monitorIds?.length" label="监控人" :span="3">
       <NSpace :size="4">
         <NTag v-for="n in monitorNames" :key="n" size="small" :bordered="false" type="info">{{ n }}</NTag>
       </NSpace>
@@ -130,19 +131,19 @@ watch(() => props.task?.id, load, { immediate: true });
       {{ task.milestone ? `M${task.milestoneLevel || 1} 级` : '否' }}
     </NDescriptionsItem>
 
-    <NDescriptionsItem v-if="goalNames.length" label="相关目标" :span="2">{{ goalNames.join('、') }}</NDescriptionsItem>
-    <NDescriptionsItem v-if="projectNames.length" label="相关项目" :span="2">
+    <NDescriptionsItem v-if="goalNames.length" label="相关目标" :span="3">{{ goalNames.join('、') }}</NDescriptionsItem>
+    <NDescriptionsItem v-if="projectNames.length" label="相关项目" :span="3">
       {{ projectNames.join('、') }}
     </NDescriptionsItem>
-    <NDescriptionsItem v-if="task.tags?.length" label="标签" :span="2">
+    <NDescriptionsItem v-if="task.tags?.length" label="标签" :span="3">
       <NSpace :size="4">
         <NTag v-for="tag in task.tags" :key="tag" size="small" :bordered="false">{{ tag }}</NTag>
       </NSpace>
     </NDescriptionsItem>
-    <NDescriptionsItem v-if="task.acceptanceCriteria?.length" label="验收标准" :span="2">
+    <NDescriptionsItem v-if="task.acceptanceCriteria?.length" label="验收标准" :span="3">
       <div v-for="(c, i) in task.acceptanceCriteria" :key="i">{{ i + 1 }}. {{ c }}</div>
     </NDescriptionsItem>
-    <NDescriptionsItem v-if="attachments.length" label="附件" :span="2">
+    <NDescriptionsItem v-if="attachments.length" label="附件" :span="3">
       <NSpace :size="4" wrap>
         <a v-for="a in attachments" :key="a.id" :href="a.fileUrl" @click.prevent="previewAttachment(a)">
           <NTag size="small" :bordered="false" type="info">{{ a.fileName }}</NTag>
@@ -150,13 +151,13 @@ watch(() => props.task?.id, load, { immediate: true });
       </NSpace>
     </NDescriptionsItem>
 
-    <NDescriptionsItem label="进度" :span="2">
+    <NDescriptionsItem label="进度" :span="3">
       <NProgress type="line" :percentage="task.progress" :height="12" />
     </NDescriptionsItem>
-    <NDescriptionsItem v-if="task.blockReason" label="阻塞原因" :span="2">
+    <NDescriptionsItem v-if="task.blockReason" label="阻塞原因" :span="3">
       <NTag type="error" :bordered="false">{{ task.blockReason }}</NTag>
     </NDescriptionsItem>
-    <NDescriptionsItem label="任务内容" :span="2">
+    <NDescriptionsItem label="任务内容" :span="3">
       <!-- 描述为任务创建者输入的富文本，属不可信 HTML：输出前必须过 sanitizeRichTextHtml（DOMPurify 白名单消毒），否则构成存储型 XSS -->
       <!-- eslint-disable-next-line vue/no-v-html, v-html-sanitize/require-sanitized-v-html -- 已消毒 -->
       <div v-if="hasDescription" v-html="sanitizeRichTextHtml(task.description)" />
