@@ -70,9 +70,9 @@ export interface WorkbenchCardConfig {
    * 20261105-chenweihua：改从应用分类接口取数，id 为后端 Long，前端统一 String 归一化存储
    */
   noticeColumns?: string[];
-  /** 常用应用分类 id 列表（app-classify 中业务类型=首页应用 的分类，支持多选） */
+  /** 常用应用 id 列表（20261118-chenweihua：改绑 /app-admin 应用，String(应用id) 存储，支持多选） */
   quickApps?: string[];
-  /** 系统应用分类 id 列表（app-classify 中业务类型=首页应用 的分类，支持多选） */
+  /** 系统应用 id 列表（同 quickApps 口径，/app-admin 应用；字段名沿用历史命名，避免破坏已存配置） */
   appCategoryIds?: string[];
   /** 常用资料标识列表，格式：folder:<文件夹id> / file:<文件id>（来自文件系统） */
   materials?: string[];

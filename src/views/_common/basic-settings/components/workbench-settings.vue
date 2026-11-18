@@ -16,9 +16,9 @@ import {
   NRadioGroup,
   NSelect,
   NSwitch,
-  // 20261105-chenweihua：应用分类与文件系统文件夹都存在「父级—子级—子子级」的层级，
-  // 原 NSelect 平铺下拉无法表达层级，改用框架的 NTreeSelect（树形下拉）。
-  // 两者共用同一份 TreeOption 数据模型（key/label/children/disabled/isLeaf），直接按它承载即可。
+  NTag,
+  // 信息栏目存在「父级—子级—子子级」的层级，用框架的 NTreeSelect（树形下拉）承载，
+  // 数据模型为 TreeOption（key/label/children/disabled/isLeaf）。
   NTreeSelect,
   type TreeOption,
   type UploadFileInfo,
@@ -34,8 +34,12 @@ import {
   fetchGetAllAppClassifyList,
   fetchGetBusinessTypeList
 } from '@/service/api/app-classify';
+// 20261118-chenweihua：常用应用/系统应用改绑 /app-admin 的应用（与 /app-admin 列表同一接口）
+import { type App, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
 import { fileFolders, fileList } from '@/service/api/filemanager';
 import type { FileListItem, FolderItem } from '@/types/api/filemanager';
+// 20261118-chenweihua：常用资料复用文件管理的文件选择器（目录钻取/搜索/多选），不再自建树形下拉
+import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
 import {
   type CardBackground,
   type WorkbenchCardConfig,
@@ -78,8 +82,9 @@ const rows: {
   // 20261013：工作台页已把「日历事项」与「待办数据」合并成一张卡，设置页同步只留一个开关
   { key: 'todoCalendarCard', label: '日历待办', desc: '月度日历与日程安排 + 待办/已办/抄送列表与占比图' },
   { key: 'noticeCard', label: '信息栏目', desc: '业务类型=信息 的应用分类' },
-  { key: 'quickCard', label: '常用应用', desc: '业务类型=首页应用 的应用分类' },
-  { key: 'appSection', label: '系统应用', desc: '业务类型=首页应用 的应用分类' },
+  // 20261118-chenweihua：常用应用/系统应用改选 /app-admin 的应用（原「首页应用分类」树无数据可选，已废弃）
+  { key: 'quickCard', label: '常用应用', desc: '选择应用管理中的应用，在工作台常用应用卡展示' },
+  { key: 'appSection', label: '系统应用', desc: '选择应用管理中的应用，在工作台系统应用区展示' },
   { key: 'materialCard', label: '常用资料', desc: '文件系统所选的文件夹/文件' }
 ];
 
@@ -88,26 +93,27 @@ const carouselOptions = ref<{ label: string; value: string | number }[]>([]);
 const carouselLoading = ref(false);
 
 // ══════════════════════════════════════════════════════════════
-// 20261105-chenweihua：信息栏目/常用应用/系统应用/常用资料 下拉改为接口动态取数
-//   · 信息栏目     ← app-classify 业务类型=信息 的分类
-//   · 常用应用/系统应用 ← app-classify 业务类型=首页应用 的分类（多选，绑定分类）
-//   · 常用资料     ← 文件系统（fe/file-manager）的文件夹与文件
-// ══════════════════════════════════════════════════════════════
-
-// 20261105-chenweihua：四个下拉统一改为树形选择。
-// 节点 key 全部用 String(id)：id 是后端雪花 ID（ToStringSerializer 序列化成字符串），
+// 20261118-chenweihua：各行扩展设置的数据来源
+//   · 信息栏目        ← app-classify 业务类型=信息 的分类（树形多选）
+//   · 常用应用/系统应用 ← /app-admin 应用列表（平铺多选，绑定应用 id）
+//   · 常用资料        ← 复用文件管理 FileSelector 选择文件夹/文件
+// id 全部用 String()：后端雪花 ID 经 ToStringSerializer 序列化成字符串，
 // Number() 会丢精度，且工作台侧存储的就是字符串 id，两侧口径必须一致。
+// ══════════════════════════════════════════════════════════════
 
 /** 信息栏目分类树（业务类型=信息，含子分类层级） */
 const noticeColumnTree = ref<TreeOption[]>([]);
-/** 常用应用/系统应用共用的分类树（业务类型=首页应用，含子分类层级） */
-const homeAppCategoryTree = ref<TreeOption[]>([]);
-/** 分类下拉加载中（信息栏目与首页应用分类共用一次全量分类请求） */
+/** 信息栏目分类下拉加载中 */
 const classifyLoading = ref(false);
 
-/** 常用资料目录树（文件系统文件夹层级 + 各层级下的文件；key 格式 folder:<id> / file:<id>） */
-const materialTree = ref<TreeOption[]>([]);
-const materialLoading = ref(false);
+/** 常用应用/系统应用共用的应用下拉选项（来自 /app-admin 应用列表，value=String(应用id)） */
+const appOptions = ref<{ label: string; value: string }[]>([]);
+const appsLoading = ref(false);
+
+/** 常用资料 key→名称 映射（仅供已选标签回显；key 格式 folder:<id> / file:<id>，与工作台存储一致） */
+const materialNameMap = ref<Record<string, string>>({});
+/** 文件选择器弹窗可见性 */
+const showFileSelector = ref(false);
 
 /**
  * 业务类型名称 → code 映射
@@ -216,7 +222,7 @@ function buildClassifyTree(raw: ClassifyNode[], businessName: string): TreeOptio
     .filter((x): x is TreeOption => x !== null);
 }
 
-/** 加载信息栏目 + 首页应用分类树（一次 GET 全量分类，本地按业务类型裁两棵树，避免两次请求） */
+/** 加载信息栏目分类树（GET 全量分类，本地按业务类型=信息裁剪） */
 async function loadClassifyOptions() {
   classifyLoading.value = true;
   try {
@@ -226,9 +232,7 @@ async function loadClassifyOptions() {
       message.error('加载应用分类列表失败');
       return;
     }
-    const raw = (data || []) as AppClassify[];
-    noticeColumnTree.value = buildClassifyTree(raw, '信息');
-    homeAppCategoryTree.value = buildClassifyTree(raw, '首页应用');
+    noticeColumnTree.value = buildClassifyTree((data || []) as AppClassify[], '信息');
   } catch (err) {
     console.error(err);
     message.error('加载应用分类列表失败');
@@ -238,72 +242,73 @@ async function loadClassifyOptions() {
 }
 
 /**
- * 文件系统数据 → 常用资料树
- * fileFolders() 返回的是全量扁平文件夹（带 fileParentId，无 children），文件按 fileParentId 挂到对应文件夹下；
- * 父级文件夹不存在的（孤儿数据/根目录）一律提升到根，保证任何层级都能被选到。
- * key 前缀 folder: / file: 与工作台的存储格式一致；文件为叶子，文件夹即使当前无子级也可展开（后续新增自动生效）。
+ * 20261118-chenweihua：加载 /app-admin 应用列表作为常用应用/系统应用的下拉选项。
+ * 与 wecom-apps 独立页同源（POST /sys/form/app/list）：通常返回裸数组，
+ * 个别环境包成 { data: [] }，两种形态都兼容；过滤无 id/无名称的脏数据。
  */
-function buildMaterialTree(folders: FolderItem[], files: FileListItem[]): TreeOption[] {
-  const fNode = (f: FolderItem): TreeOption => ({ key: `folder:${f.id}`, label: f.fileName, children: [] });
-  const nodeMap = new Map<string, TreeOption>();
-  folders.forEach(f => {
-    const id = keyOf(f?.id);
-    if (!id) return;
-    nodeMap.set(`folder:${id}`, fNode(f));
-  });
-
-  const roots: TreeOption[] = [];
-  /** 把节点挂到父文件夹，父级缺失则挂到根 */
-  const attach = (parentKey: string, node: TreeOption) => {
-    const parent = parentKey ? nodeMap.get(parentKey) : undefined;
-    if (parent) (parent.children as TreeOption[]).push(node);
-    else roots.push(node);
-  };
-  folders.forEach(f => {
-    const id = keyOf(f?.id);
-    if (!id) return;
-    const parentId = keyOf(f.fileParentId);
-    // 自环防御：parentId 指到自己会让节点从根消失
-    attach(parentId && parentId !== id ? `folder:${parentId}` : '', nodeMap.get(`folder:${id}`)!);
-  });
-  files.forEach(f => {
-    const id = keyOf(f?.id);
-    if (!id) return;
-    const parentId = keyOf(f.fileParentId);
-    attach(parentId ? `folder:${parentId}` : '', { key: `file:${id}`, label: f.fileName, isLeaf: true });
-  });
-
-  /** 去掉空 children：留着空数组 naive 会渲染出一个点不动的展开箭头 */
-  const trim = (list: TreeOption[]) => {
-    list.forEach(n => {
-      const kids = n.children;
-      if (kids && kids.length) trim(kids);
-      else if (kids) delete n.children;
-    });
-  };
-  trim(roots);
-  return roots;
-}
-
-/** 加载常用资料树：文件夹取 fileFolders()，文件取 fileList()（不传 fileParentId=全层级），过滤掉 folder/dir 行 */
-async function loadMaterialOptions() {
-  materialLoading.value = true;
+async function loadApps() {
+  appsLoading.value = true;
   try {
-    const [folderRes, fileRes] = await Promise.all([fileFolders(), fileList({ pageNo: 1, pageSize: 500 })]);
-    if (folderRes.error && fileRes.error) {
-      message.error('加载文件列表失败');
+    const { data, error } = await fetchGetAppSimpleList();
+    if (error) {
+      message.error('加载应用列表失败');
       return;
     }
-    materialTree.value = buildMaterialTree(
-      (folderRes.data || []) as FolderItem[],
-      ((fileRes.data?.list || []) as FileListItem[]).filter(f => f && f.fileType !== 'folder' && f.fileType !== 'dir')
-    );
+    const inner = (data as { data?: unknown } | null)?.data;
+    const arr = Array.isArray(data) ? data : inner;
+    const list = (Array.isArray(arr) ? arr : []) as App[];
+    appOptions.value = list
+      .filter(a => a && a.id !== undefined && a.id !== null && a.appName)
+      .map(a => ({ label: a.appName as string, value: String(a.id) }));
   } catch (err) {
     console.error(err);
-    message.error('加载文件列表失败');
+    message.error('加载应用列表失败');
   } finally {
-    materialLoading.value = false;
+    appsLoading.value = false;
   }
+}
+
+/**
+ * 20261118-chenweihua：加载文件夹/文件名称映射，仅供已选常用资料标签回显。
+ * 选择动作本身交给 FileSelector（支持任意层级钻取），这里不再构建目录树；
+ * 文件夹取 fileFolders()，文件取 fileList()（过滤 folder/dir 行），key 口径与工作台存储一致。
+ */
+async function loadMaterialNames() {
+  try {
+    const [folderRes, fileRes] = await Promise.all([fileFolders(), fileList({ pageNo: 1, pageSize: 500 })]);
+    const map: Record<string, string> = {};
+    ((folderRes.data || []) as FolderItem[]).forEach(f => {
+      const id = keyOf(f?.id);
+      if (id) map[`folder:${id}`] = f.fileName;
+    });
+    ((fileRes.data?.list || []) as FileListItem[]).forEach(f => {
+      const id = keyOf(f?.id);
+      if (id && f.fileType !== 'folder' && f.fileType !== 'dir') map[`file:${id}`] = f.fileName;
+    });
+    // 已有名称（选择器确认时即时写入的）优先，避免被接口旧数据覆盖
+    materialNameMap.value = { ...map, ...materialNameMap.value };
+  } catch {
+    // 回显失败静默降级：标签显示原始 key，不影响选择与保存
+  }
+}
+
+/** FileSelector 确认回调：把所选文件夹/文件追加到常用资料（按 key 去重，保留已选） */
+function onMaterialConfirm(files: FileListItem[]) {
+  const keys = new Set(config.materials ?? []);
+  files.forEach(f => {
+    if (!f || f.id === undefined || f.id === null) return;
+    // 目录判定与 FileSelector 同口径：folder=新数据，dir=历史库栏目
+    const isFolder = f.fileType === 'folder' || f.fileType === 'dir';
+    const key = `${isFolder ? 'folder' : 'file'}:${f.id}`;
+    keys.add(key);
+    materialNameMap.value[key] = f.fileName; // 即时回显，不等接口
+  });
+  config.materials = Array.from(keys);
+}
+
+/** 移除一个已选常用资料 */
+function removeMaterial(key: string) {
+  config.materials = (config.materials ?? []).filter(k => k !== key);
 }
 
 async function loadCarousels() {
@@ -408,7 +413,8 @@ onMounted(async () => {
   Object.assign(config, loaded);
   loadCarousels();
   loadClassifyOptions();
-  loadMaterialOptions();
+  loadApps();
+  loadMaterialNames();
 });
 </script>
 
@@ -501,60 +507,59 @@ onMounted(async () => {
               <NButton size="small" @click="showStatSourceDialog = true">管理数据来源</NButton>
               <span class="wb-extend-hint">配置各系统待办数据来源，驱动待办列表的二级筛选与计数</span>
             </template>
-            <!-- 常用应用行：选择展示的应用分类（业务类型=首页应用，可多选），工作台按分类展示应用 -->
+            <!--
+              20261118-chenweihua：常用应用/系统应用改选 /app-admin 的应用（平铺多选、可搜索），
+              存储字段不变（quickApps/appCategoryIds），值语义由分类 id 改为应用 id
+            -->
             <template v-else-if="row.key === 'quickCard'">
               <div class="wb-app-extend">
-                <NTreeSelect
+                <NSelect
                   :value="config.quickApps ?? []"
-                  :data="homeAppCategoryTree"
-                  :loading="classifyLoading"
-                  placeholder="选择展示的应用分类（可多选，支持子分类）"
+                  :options="appOptions"
+                  :loading="appsLoading"
+                  placeholder="选择展示的应用（可多选，可搜索）"
                   multiple
-                  checkable
-                  :cascade="false"
                   clearable
                   filterable
+                  :max-tag-count="3"
                   class="wb-wide-select"
                   @update:value="v => (config.quickApps = (v ?? []) as string[])"
                 />
-                <span class="wb-extend-hint">标题=应用分类，卡内展示该分类下的应用</span>
+                <span class="wb-extend-hint">工作台「常用应用」卡展示所选应用</span>
               </div>
             </template>
-            <!-- 系统应用行：选择展示的应用分类（业务类型=首页应用，可多选） -->
             <template v-else-if="row.key === 'appSection'">
               <div class="wb-app-extend">
-                <NTreeSelect
+                <NSelect
                   :value="config.appCategoryIds ?? []"
-                  :data="homeAppCategoryTree"
-                  :loading="classifyLoading"
-                  placeholder="选择展示的应用分类（可多选，支持子分类）"
+                  :options="appOptions"
+                  :loading="appsLoading"
+                  placeholder="选择展示的应用（可多选，可搜索）"
                   multiple
-                  checkable
-                  :cascade="false"
                   clearable
                   filterable
+                  :max-tag-count="3"
                   class="wb-wide-select"
                   @update:value="v => (config.appCategoryIds = (v ?? []) as string[])"
                 />
-                <span class="wb-extend-hint">工作台按所选分类展示标题与应用</span>
+                <span class="wb-extend-hint">工作台「系统应用」区展示所选应用</span>
               </div>
             </template>
-            <!-- 常用资料行：选择展示的文件夹/文件（可多选搜索）+ 默认布局 -->
+            <!--
+              常用资料行：20261118-chenweihua 复用文件管理 FileSelector 选择文件夹/文件（任意层级钻取、搜索、多选），
+              已选项以可移除标签展示；存储格式不变（folder:<id> / file:<id>）
+            -->
             <template v-else-if="row.key === 'materialCard'">
               <div class="wb-material-extend">
-                <NTreeSelect
-                  :value="config.materials ?? []"
-                  :data="materialTree"
-                  :loading="materialLoading"
-                  placeholder="选择展示的常用资料（文件夹/文件，可多选，支持子文件夹）"
-                  multiple
-                  checkable
-                  :cascade="false"
-                  clearable
-                  filterable
-                  class="wb-wide-select"
-                  @update:value="v => (config.materials = (v ?? []) as string[])"
-                />
+                <div class="wb-material-picker">
+                  <NButton size="small" @click="showFileSelector = true">选择文件/文件夹</NButton>
+                  <div v-if="(config.materials ?? []).length" class="wb-material-tags">
+                    <NTag v-for="key in config.materials" :key="key" size="small" closable @close="removeMaterial(key)">
+                      {{ materialNameMap[key] || key }}
+                    </NTag>
+                  </div>
+                  <span v-else class="wb-extend-hint">未选择，工作台不展示常用资料</span>
+                </div>
                 <!-- 默认布局独占第二行，占满整行宽度 -->
                 <div class="wb-extend-inline">
                   <span class="wb-extend-label">默认布局</span>
@@ -658,6 +663,15 @@ onMounted(async () => {
         </div>
       </div>
     </NModal>
+
+    <!-- 20261118-chenweihua：常用资料文件选择器（复用文件管理组件，允许文件夹+文件多选） -->
+    <FileSelector
+      v-model="showFileSelector"
+      allow-folder
+      allow-multiple
+      title="选择常用资料（文件夹/文件）"
+      @confirm="onMaterialConfirm"
+    />
   </div>
 </template>
 
@@ -734,13 +748,25 @@ onMounted(async () => {
   width: 320px;
   max-width: 100%;
 }
-/* 常用资料扩展区：纵向排列，资料多选占第一行，默认布局占第二行（整行宽） */
+/* 常用资料扩展区：纵向排列，资料选择占第一行，默认布局占第二行（整行宽） */
 .wb-material-extend {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 10px;
   max-width: 100%;
+}
+/* 20261118-chenweihua：资料选择区 = 选择按钮 + 已选标签（横向排列、自动换行） */
+.wb-material-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wb-material-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .wb-color-picker {
   width: 90px;

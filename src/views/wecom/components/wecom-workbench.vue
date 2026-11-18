@@ -14,14 +14,11 @@ import dayjs from 'dayjs';
 import { Icon } from '@iconify/vue';
 // NTabs 接入的两处通用辅助（下划线首帧兜底 + value 类型收窄），与其余页面共享一份实现
 import { fetchCarouselById } from '@/service/api/carousel';
-// 20261105-chenweihua：信息栏目/常用应用/系统应用/常用资料 由静态演示数据改为接口动态取数；
+// 20261105-chenweihua：信息栏目/常用资料 由静态演示数据改为接口动态取数；
 // request 包装器对 data 推断为 any，接口返回需显式标注契约类型，否则 lambda 参数触发 TS7006（隐式 any）
-import {
-  type AppClassify,
-  type ClassifyAppLink,
-  fetchGetAllAppClassifyList,
-  fetchGetClassifyApps
-} from '@/service/api/app-classify';
+import { type AppClassify, fetchGetAllAppClassifyList } from '@/service/api/app-classify';
+// 20261118-chenweihua：常用应用/系统应用改绑 /app-admin 的应用（与 wecom-apps 独立页同一接口）
+import { type App as AdminApp, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import { fetchInfoColumnCounts } from '@/service/api/info/interaction';
 import type { InfoArticle } from '@/service/api/info/types';
@@ -139,10 +136,10 @@ let clockTimer: ReturnType<typeof setInterval> | null = null;
 const weatherMeta = ref<WeatherMeta | null>(null);
 
 /**
- * 20261105-chenweihua：系统应用/常用应用改为接口驱动。
- * 数据链路：工作台设置勾选「业务类型=首页应用」的分类 id → 本组件按 id 拉取
- * GET /sys/appClassify/list 恢复分类名（标题）+ GET /sys/appClassify/{id}/apps 拉取分类下应用。
- * categoryAppsMap 为 id→应用列表缓存，常用应用与系统应用共用（同一 id 只请求一次）。
+ * 20261118-chenweihua：系统应用/常用应用改绑 /app-admin 的应用。
+ * 数据链路：工作台设置多选应用 id → 本组件一次拉取 POST /sys/form/app/list 应用列表，
+ * 建立 id→应用 映射（appById），常用应用与系统应用共用，不再逐分类请求。
+ * 信息栏目仍走分类名/图标映射（categoryNameMap/categoryIconMap）。
  */
 /** 应用统一展示模型（后端 AppEntity 字段 → 卡片模板字段） */
 interface AppView {
@@ -171,24 +168,21 @@ interface CategoryView {
 const categoryNameMap = ref<Record<string, string>>({});
 /** 全部分类 id→分类图标（与 categoryNameMap 同源，取 sys_app_classify.icon） */
 const categoryIconMap = ref<Record<string, string>>({});
-/** 分类 id→分类下应用（动态区块加载时按所选 id 拉取） */
-const categoryAppsMap = ref<Record<string, AppView[]>>({});
+/** 20261118-chenweihua：应用 id→应用展示模型（挂载时一次拉取 /app-admin 应用列表建立） */
+const appById = ref<Record<string, AppView>>({});
 
-/** 系统应用展示的分类：按【工作台设置-系统应用】所选 id 顺序渲染 */
-const displayCategories = computed<CategoryView[]>(() =>
-  (wbConfig.value.appCategoryIds || []).map(id => {
-    const apps = categoryAppsMap.value[id] || [];
-    return {
-      id,
-      name: categoryNameMap.value[id] || id,
-      icon: categoryIconMap.value[id] || '',
-      badge: apps.length,
-      apps
-    };
-  })
-);
+/** 系统应用固定单 tab 的 id（不再按分类分 tab，所选应用平铺在一个「系统应用」tab 下） */
+const APPS_TAB_ID = '__apps__';
 
-const activeCategoryId = ref<string>('');
+/** 系统应用：按【工作台设置-系统应用】所选应用 id 顺序渲染；无可选应用时整个 tab 区不显示 */
+const displayCategories = computed<CategoryView[]>(() => {
+  const apps = (wbConfig.value.appCategoryIds || [])
+    .map(id => appById.value[id])
+    .filter((a): a is AppView => Boolean(a));
+  return apps.length ? [{ id: APPS_TAB_ID, name: '系统应用', icon: '', badge: apps.length, apps }] : [];
+});
+
+const activeCategoryId = ref<string>(APPS_TAB_ID);
 /** 应用分类 tab 切换（工厂见 @/composables/use-line-tabs） */
 const onCategoryChange = onTabChange(activeCategoryId);
 
@@ -846,17 +840,21 @@ function nextCarousel() {
 }
 
 /**
- * 后端 AppEntity（GET /sys/appClassify/{id}/apps 实际返回）→ 卡片展示模型
- * 图标既可能是上传的图片地址（走 <img>），也可能是本地图标名（走 WecomIcon），模板按 isImgIcon 分流
+ * 20261118-chenweihua：/app-admin 应用（POST /sys/form/app/list）→ 卡片展示模型。
+ * webIcon/appIcon 是应用管理上传的图片地址，与列表页 getImageUrl 同口径：
+ * http(s)/data: 原样，其余统一补前导 / 成站内绝对路径，模板经 isImgIcon 走 <img>；
+ * 无图标时兜底本地 grid 图标。应用模型无背景色字段，color 留空走卡片默认主色。
  */
-function toAppView(a: ClassifyAppLink, index: number): AppView {
+function toAppView(a: AdminApp): AppView {
+  const raw = a.webIcon || a.appIcon || '';
+  const icon = raw && !/^(https?:|data:)/.test(raw) ? `/${raw.replace(/^\//, '')}` : raw;
   return {
-    id: String(a.id ?? `${a.appName ?? 'app'}-${index}`),
+    id: String(a.id ?? ''),
     name: a.appName || '',
-    desc: a.description || '',
-    color: a.backgroundColor || '',
-    icon: a.icon || a.appIcon || '',
-    iconName: a.icon && !isImgIcon(a.icon) ? a.icon : 'grid'
+    desc: a.appDescription || '',
+    color: '',
+    icon,
+    iconName: 'grid'
   };
 }
 
@@ -867,8 +865,8 @@ function isImgIcon(icon?: string): boolean {
 
 /**
  * 20261105-chenweihua：统一加载四个动态区块（依赖 wbConfig 已从后端加载完成）：
- * 1. GET 全量应用分类 → id→分类名映射（栏目 tab / 应用分类标题回显）
- * 2. 常用应用 + 系统应用勾选的分类 → 并行拉取各分类下应用（id 去重，同一分类只请求一次）
+ * 1. GET 全量应用分类 → id→分类名映射（信息栏目 tab 标题回显）
+ * 2. 20261118：一次拉取 /app-admin 应用列表 → id→应用映射（常用应用/系统应用共用）
  * 3. 信息栏目勾选的分类 → 生成 tabs 并加载默认栏目文章
  * 4. 常用资料勾选项 → 文件系统回查文件夹/文件信息（loadMaterials）
  */
@@ -891,26 +889,23 @@ async function loadDynamicSections() {
     console.error('[Workbench] 应用分类名称加载失败:', err);
   }
 
-  // 2. 常用应用与系统应用共用分类：并集去重后逐个拉应用
-  const catIds = Array.from(new Set([...(cfg.quickApps || []), ...(cfg.appCategoryIds || [])]));
-  const results = await Promise.all(
-    catIds.map(async id => {
-      try {
-        const { data } = await fetchGetClassifyApps(id);
-        return { id, apps: ((data || []) as ClassifyAppLink[]).filter(a => a && a.appName).map(toAppView) };
-      } catch {
-        return { id, apps: [] as AppView[] };
-      }
-    })
-  );
-  const appsMap: Record<string, AppView[]> = {};
-  results.forEach(r => {
-    appsMap[r.id] = r.apps;
-  });
-  categoryAppsMap.value = appsMap;
-  // 系统应用默认激活第一个已选分类
-  const appIds = cfg.appCategoryIds || [];
-  if (!appIds.includes(activeCategoryId.value)) activeCategoryId.value = appIds[0] ?? '';
+  // 2. 20261118-chenweihua：一次拉取 /app-admin 应用列表建立 id→应用 映射（替代原逐分类请求）。
+  //    /sys/form/app/list 通常返回裸数组，个别环境包成 { data: [] }，两种形态都兼容（与 wecom-apps 同口径）
+  try {
+    const { data, error } = await fetchGetAppSimpleList();
+    if (!error) {
+      const inner = (data as { data?: unknown } | null)?.data;
+      const arr = Array.isArray(data) ? data : inner;
+      const list = (Array.isArray(arr) ? arr : []) as AdminApp[];
+      const map: Record<string, AppView> = {};
+      list.forEach(a => {
+        if (a && a.id !== undefined && a.id !== null && a.appName) map[String(a.id)] = toAppView(a);
+      });
+      appById.value = map;
+    }
+  } catch (err) {
+    console.error('[Workbench] 应用列表加载失败:', err);
+  }
 
   // 3. 信息栏目 tabs（watch(activeNoticeTab) 不会在“值未变化”时触发，故首栏文章手动加载一次）
   const colIds = cfg.noticeColumns || [];
@@ -995,16 +990,15 @@ const typeLabels: Record<string, string> = {
 const quickPageSize = 6;
 /** 当前页码（从 1 开始） */
 const quickCurrentPage = ref(1);
-/** 卡片标题：只选 1 个分类时标题显示该分类名，多选/未选显示「常用入口」 */
+/** 卡片标题：只选 1 个应用时标题显示该应用名，多选/未选显示「常用入口」 */
 const quickCardTitle = computed(() => {
   const ids = wbConfig.value.quickApps || [];
-  return ids.length === 1 ? categoryNameMap.value[ids[0]] || $t('wecom.commonEntry') : $t('wecom.commonEntry');
+  return ids.length === 1 ? appById.value[ids[0]]?.name || $t('wecom.commonEntry') : $t('wecom.commonEntry');
 });
-/** 勾选分类（业务类型=首页应用）下的应用汇总 */
-const visibleQuickApps = computed(() => {
-  const ids = wbConfig.value.quickApps || [];
-  return ids.flatMap(id => categoryAppsMap.value[id] || []);
-});
+/** 20261118-chenweihua：按设置顺序汇总所选应用（已删除的应用自动跳过） */
+const visibleQuickApps = computed(() =>
+  (wbConfig.value.quickApps || []).map(id => appById.value[id]).filter((a): a is AppView => Boolean(a))
+);
 /** 总页数 */
 const quickTotalPages = computed(() => Math.max(1, Math.ceil(visibleQuickApps.value.length / quickPageSize)));
 /** 当前页显示的快捷应用 */
@@ -1889,11 +1883,11 @@ function materialNextPage() {
         </div>
       </div>
 
-      <!-- ═══ 系统应用（按分类展示；受工作台设置-系统应用控制）位于「常用入口」左侧，与之等高 ═══ -->
+      <!-- ═══ 系统应用（20261118：展示所选 /app-admin 应用，固定单 tab；受工作台设置-系统应用控制）═══ -->
       <div v-if="wbConfig.appSection" class="wb-card-slot wb-slot-app">
         <div class="app-section">
           <!--
-            系统应用分类 tabs（推荐应用 / 协同办公 / …）
+            系统应用 tab（固定「系统应用」单 tab，badge=所选应用数）
             20261029-chenweihua：与页面其他各组 tab 统一改用 naive-ui NTabs（type="line"）。
             选中态文字由框架转主题色，图标跟着转主色、未选中走 #888（沿用 rgb(var(--primary-color))
             而非硬编码，跟随主题色）；放不下时由框架把横向导航包进可滚动容器（VXScroll）接管，
