@@ -361,9 +361,10 @@ async function confirmRejectWorklog() {
     <!-- 实际投入：可编辑（task:update），更新时间只读，由后端自动维护 -->
     <template v-if="can('task:update')">
       <NDivider style="margin: 0">实际投入</NDivider>
+      <!-- 一行三列，标题在左、输入在右（label-width 固定 90px，保证三列输入框起点对齐） -->
       <NGrid :cols="3" :x-gap="16" responsive="screen">
         <NGi>
-          <NFormItem label="实际开始" label-placement="top">
+          <NFormItem label="实际开始" label-placement="left" label-width="90">
             <NDatePicker
               v-model:formatted-value="actualForm.actualStart"
               value-format="yyyy-MM-dd"
@@ -374,7 +375,7 @@ async function confirmRejectWorklog() {
           </NFormItem>
         </NGi>
         <NGi>
-          <NFormItem label="实际结束" label-placement="top">
+          <NFormItem label="实际结束" label-placement="left" label-width="90">
             <NDatePicker
               v-model:formatted-value="actualForm.actualEnd"
               value-format="yyyy-MM-dd"
@@ -385,7 +386,7 @@ async function confirmRejectWorklog() {
           </NFormItem>
         </NGi>
         <NGi>
-          <NFormItem label="实际工时(h)" label-placement="top">
+          <NFormItem label="实际工时(h)" label-placement="left" label-width="90">
             <NInputNumber v-model:value="actualForm.actualHours" :min="0" style="width: 100%" />
           </NFormItem>
         </NGi>
