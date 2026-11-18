@@ -931,6 +931,9 @@ function onWindowFocus() {
 }
 /* 头部 */
 .header {
+  /* 20261118-chenweihua：relative 作为 header-center 绝对定位基准，segment 才能在 header 内左右居中
+     （此前无定位祖先，基准落到外层布局，视觉偏右） */
+  position: relative;
   height: 60px;
   display: flex;
   align-items: center;
