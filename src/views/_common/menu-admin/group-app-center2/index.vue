@@ -1,12 +1,19 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { NEmpty, NPagination, NSpin } from 'naive-ui';
+import { fetchGetAppClassifyTree, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
 import { fetchApprovalCounts } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
+import { openAppInNewWindow } from '@/utils/app-link';
+import { isImgIcon } from '@/utils/icon';
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 
 // 20261118-chenweihua：待办 tab 不再用 mock 表格，直接嵌入 /workflow/workflow/approval 页面组件，
 // 6 个子 tab（待我办理/我已办理/我的申请/抄送我的/我抄送的/全部）与角标随组件原样带出，两处永远一致。
 // 异步组件：切到待办 tab 才加载，不拖慢应用中心首屏
 const ApprovalPage = defineAsyncComponent(() => import('@/views/_business/workflow/workflow/approval/index.vue'));
+// 20261118-chenweihua：首页 tab 直接嵌入 /wecom/workbench 工作台原页，不再摆一份 mock 卡片
+const WorkbenchPage = defineAsyncComponent(() => import('@/views/wecom/workbench/index.vue'));
 
 const authStore = useAuthStore();
 const tab = ref('app');
@@ -43,6 +50,7 @@ const onMouseUp = () => {};
 onMounted(() => {
   window.addEventListener('mouseup', onMouseUp);
   loadTodoBadge();
+  loadApps();
   // 初始化主题和颜色
   const t = localStorage.getItem('theme_mode') || 'light';
   const c = localStorage.getItem('custom_color') || '#2D5BFF';
@@ -65,23 +73,83 @@ function setTheme(mode) {
 function handleColorChange() {
   localStorage.setItem('custom_color', customColor.value);
 }
-// 数据列表
-const quickApps = ref([
-  { id: 1, name: 'OA 办公', desc: '审批', color: '#2D5BFF' },
-  { id: 2, name: '财务系统', desc: '报销', color: '#00B42A' },
-  { id: 3, name: '考勤打卡', desc: '请假', color: '#FF7D00' },
-  { id: 4, name: '人力资源', desc: '招聘', color: '#7B61FF' }
-]);
-const todoMiniList = ref([
-  { id: 1, title: '合同审批', source: 'OA系统' },
-  { id: 2, title: '请假申请', source: 'HR系统' },
-  { id: 3, title: '采购审核', source: '采购系统' }
-]);
-const msgMiniList = ref([
-  { id: 1, title: '审批待处理', source: 'OA系统' },
-  { id: 2, title: '入职通知', source: 'HR系统' },
-  { id: 3, title: '合同已签署', source: '法务系统' }
-]);
+// ==================== 应用 tab：分类 + 全部应用（真实数据） ====================
+// 20261118-chenweihua：数据源与 /wecom/apps-standalone 完全一致（分类树 + 启用应用精简列表），
+// 分类下应用数为 0 不显示，名称后带 "(n)"；右侧默认全部应用，点分类过滤，多时分页
+const appsLoading = ref(false);
+const appList = ref([]); // 原始 App 记录：点击走 openAppInNewWindow 统一解析链接并记录点击
+const appCats = ref([]); // { id, name, count }，只保留有应用的分类
+const activeCate = ref(''); // '' = 全部
+const appPage = ref(1);
+const APP_PAGE_SIZE = 12; // 3 列 x 4 行，与 app-grid 布局对齐
+
+async function loadApps() {
+  appsLoading.value = true;
+  try {
+    const [treeRes, appRes] = await Promise.all([fetchGetAppClassifyTree(), fetchGetAppSimpleList()]);
+    // request 封装已 unwrap 外壳：appRes.data 正常是裸数组，兼容 { data: [] } 包裹形态
+    const rawApps = Array.isArray(appRes.data) ? appRes.data : appRes.data?.data || [];
+    appList.value = rawApps;
+    // 分类树两层（根节点→分类）拍平，只留 showInApps=1 且挂了应用的分类
+    const nodes = (treeRes.data || []).flatMap(n => n.children || []);
+    appCats.value = nodes
+      .filter(c => String(c.showInApps) === '1')
+      .map(c => {
+        const id = String(c.id);
+        return {
+          id,
+          name: c.groupName || c.classifyName || c.classifyCode || '',
+          // appGroup 是逗号分隔分类 id，与 wecom-apps 同款归组规则
+          count: rawApps.filter(a =>
+            String(a.appGroup || '')
+              .split(',')
+              .map(s => s.trim())
+              .includes(id)
+          ).length
+        };
+      })
+      .filter(c => c.count > 0);
+  } catch {
+    // 加载失败保持空态，不阻塞页面其它 tab
+  } finally {
+    appsLoading.value = false;
+  }
+}
+
+// 当前分类下的应用（'' = 全部）
+const filteredApps = computed(() => {
+  if (!activeCate.value) return appList.value;
+  return appList.value.filter(a =>
+    String(a.appGroup || '')
+      .split(',')
+      .map(s => s.trim())
+      .includes(activeCate.value)
+  );
+});
+// 当前页切片：数据一次拉全（精简接口无分页参数），前端切片分页
+const pagedApps = computed(() => {
+  const start = (appPage.value - 1) * APP_PAGE_SIZE;
+  return filteredApps.value.slice(start, start + APP_PAGE_SIZE);
+});
+
+function selectCate(id) {
+  activeCate.value = id;
+  appPage.value = 1; // 换分类回到第一页，避免停在新列表不存在的页码
+}
+
+// 点击应用：与 /app-admin、/wecom 宫格同一入口打开（链接解析规则收口在 app-link）
+function handleAppClick(app) {
+  if (!openAppInNewWindow(app)) {
+    window.$message?.warning('应用未配置可访问的链接地址');
+  }
+}
+// 20261118-chenweihua：分类选中/未选中两套配色（dark/light 各一套），「全部」与各分类共用，
+// 避免模板里重复写同一段三元表达式
+const cateActiveStyle = computed(() => ({
+  background: themeMode.value === 'dark' ? '#2a2a2a' : '#E8F3FF',
+  color: themeMode.value === 'dark' ? '#fff' : customColor.value
+}));
+const cateNormalStyle = computed(() => ({ color: themeMode.value === 'dark' ? '#ccc' : '#4E5969' }));
 const msgFullList = ref([
   {
     id: 1,
@@ -101,41 +169,6 @@ const hotApps = ref([
   { id: 1, name: 'OA 办公', desc: '日常审批、公文流转', color: '#2D5BFF' },
   { id: 2, name: '企业邮箱', desc: '内部邮件、消息通知', color: '#00B42A' },
   { id: 3, name: '考勤打卡', desc: '上下班打卡、请假管理', color: '#FF7D00' }
-]);
-const allApps = ref([
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' },
-  { id: 10, name: '人力资源HR', desc: '员工、薪酬、招聘', color: '#2D5BFF' },
-  { id: 11, name: '财务系统', desc: '报销、对账、报表', color: '#00B42A' },
-  { id: 12, name: '项目管理', desc: '任务、协作、进度', color: '#FF7D00' }
 ]);
 const recent = ref([
   { id: 1, name: 'OA 办公', color: '#2D5BFF' },
@@ -379,104 +412,47 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
             <span>最近使用</span>
           </div>
         </div>
+        <!--
+          20261118-chenweihua：分类改为 /app-admin 真实分类树（同 /wecom/apps-standalone）：
+          0 应用的分类不显示，名称带 "(n)"；「全部」不过滤，点分类右侧应用列表随之过滤
+        -->
         <div class="cate">
           <div class="cate-title" :style="{ color: themeMode === 'dark' ? '#999' : '#86909C' }">我的应用</div>
           <div
-            class="cate-item active"
-            :style="{
-              background: themeMode === 'dark' ? '#2a2a2a' : '#E8F3FF',
-              color: themeMode === 'dark' ? '#fff' : customColor
-            }"
+            class="cate-item"
+            :class="{ active: activeCate === '' }"
+            :style="activeCate === '' ? cateActiveStyle : cateNormalStyle"
+            role="button"
+            tabindex="0"
+            @click="selectCate('')"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
           >
-            全部
+            全部({{ appList.length }})
           </div>
-          <div class="cate-item" :style="{ color: themeMode === 'dark' ? '#ccc' : '#4E5969' }">办公协同</div>
-          <div class="cate-item" :style="{ color: themeMode === 'dark' ? '#ccc' : '#4E5969' }">业务系统</div>
-          <div class="cate-item" :style="{ color: themeMode === 'dark' ? '#ccc' : '#4E5969' }">数据中心</div>
-          <div class="cate-item" :style="{ color: themeMode === 'dark' ? '#ccc' : '#4E5969' }">管理平台</div>
+          <div
+            v-for="c in appCats"
+            :key="c.id"
+            class="cate-item"
+            :class="{ active: activeCate === c.id }"
+            :style="activeCate === c.id ? cateActiveStyle : cateNormalStyle"
+            role="button"
+            tabindex="0"
+            @click="selectCate(c.id)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            {{ c.name }}({{ c.count }})
+          </div>
         </div>
       </aside>
       <main class="content" :style="tab !== 'app' ? { width: '100%' } : ''">
-        <!-- 首页 -->
+        <!--
+          20261118-chenweihua：首页 = /wecom/workbench 工作台原页嵌入，
+          统计卡片/常用应用/待办提醒等全部由工作台组件自带，不再维护一份 mock
+        -->
         <div v-if="tab === 'home'">
-          <div class="panel">
-            <div class="stats-wrapper">
-              <div class="home-stats">
-                <div class="stat-card" :style="cardStyle">
-                  <div class="stat-num" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">12</div>
-                  <div class="stat-label" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">待办事项</div>
-                </div>
-                <div class="stat-card" :style="cardStyle">
-                  <div class="stat-num" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">86</div>
-                  <div class="stat-label" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">已办事项</div>
-                </div>
-                <div class="stat-card" :style="cardStyle">
-                  <div class="stat-num" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">24</div>
-                  <div class="stat-label" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">抄送消息</div>
-                </div>
-                <div class="stat-card" :style="cardStyle">
-                  <div class="stat-num" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">6.2w</div>
-                  <div class="stat-label" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">本月报销</div>
-                </div>
-              </div>
-            </div>
-            <div class="home-grid">
-              <div class="home-card" :style="cardStyle">
-                <div class="section-title">常用应用</div>
-                <div class="app-grid" style="margin-top: 10px">
-                  <div v-for="app in quickApps" :key="app.id" class="app-item" :style="cardStyle">
-                    <div class="app-icon" :style="{ background: app.color }"></div>
-                    <div class="info">
-                      <div class="name" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">
-                        {{ app.name }}
-                      </div>
-                      <div class="desc" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">
-                        {{ app.desc }}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="home-card" :style="cardStyle">
-                <div class="section-title">待办提醒</div>
-                <div class="simple-list">
-                  <div v-for="item in todoMiniList" :key="item.id" class="simple-item">
-                    <span class="text" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">
-                      {{ item.title }}
-                    </span>
-                    <span class="meta" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">
-                      来源：{{ item.source }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div class="home-card" :style="cardStyle">
-                <div class="section-title">最新消息</div>
-                <div class="simple-list">
-                  <div v-for="item in msgMiniList" :key="item.id" class="simple-item">
-                    <span class="text" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">
-                      {{ item.title }}
-                    </span>
-                    <span class="meta" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">
-                      来源：{{ item.source }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div class="home-card" :style="cardStyle">
-                <div class="section-title">集团公告</div>
-                <div class="simple-list">
-                  <div
-                    v-for="(item, idx) in ['系统升级维护通知', '新员工入职培训安排', '五一假期值班安排']"
-                    :key="idx"
-                    class="simple-item"
-                  >
-                    <span class="text" :style="{ color: themeMode === 'dark' ? '#ccc' : '#4E5969' }">{{ item }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <WorkbenchPage />
         </div>
         <!-- 应用页面 -->
         <div v-if="tab === 'app'">
@@ -500,15 +476,48 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
               <h2 :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">全部应用</h2>
               <p :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">集团全业务系统入口</p>
             </div>
-            <div class="app-grid">
-              <div v-for="item in allApps" :key="item.id" class="app-item" :style="cardStyle">
-                <div class="app-icon" :style="{ background: item.color }"></div>
-                <div class="info">
-                  <div class="name" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">{{ item.name }}</div>
-                  <div class="desc" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">{{ item.desc }}</div>
+            <!--
+              20261118-chenweihua：真实应用数据（/app-admin 精简列表），默认全部、点左侧分类过滤；
+              图标规则同 /wecom/apps-standalone：图片地址铺满圆角块，本地图标名用主题色底衬白图标
+            -->
+            <NSpin :show="appsLoading">
+              <div class="app-grid">
+                <div
+                  v-for="item in pagedApps"
+                  :key="item.id"
+                  class="app-item"
+                  :style="cardStyle"
+                  role="button"
+                  tabindex="0"
+                  @click="handleAppClick(item)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <div
+                    class="app-icon"
+                    :style="
+                      isImgIcon(item.webIcon || item.appIcon) ? undefined : { background: customColor, color: '#fff' }
+                    "
+                  >
+                    <img v-if="isImgIcon(item.webIcon || item.appIcon)" :src="item.webIcon || item.appIcon" alt="" />
+                    <SmartIcon v-else :icon="item.webIcon || item.appIcon" :size="22" inherit-color />
+                  </div>
+                  <div class="info">
+                    <div class="name" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">
+                      {{ item.appName }}
+                    </div>
+                    <div class="desc" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">
+                      {{ item.appDescription }}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
+              <NEmpty v-if="!appsLoading && filteredApps.length === 0" description="暂无应用" style="padding: 40px 0" />
+              <!-- 精简接口一次拉全、前端切片分页，超过一页才显示分页条 -->
+              <div v-if="filteredApps.length > APP_PAGE_SIZE" class="app-pager">
+                <NPagination v-model:page="appPage" :page-size="APP_PAGE_SIZE" :item-count="filteredApps.length" />
+              </div>
+            </NSpin>
           </div>
         </div>
         <!-- 消息页面 -->
@@ -964,6 +973,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   gap: 14px;
   padding: 16px;
   border: 1px solid #e5e6eb;
+  cursor: pointer;
   transition:
     transform 0.2s,
     opacity 0.2s,
@@ -981,6 +991,22 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   height: 44px;
   border-radius: 12px;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+/* 20261118-chenweihua：图片图标铺满整个圆角块（同 /wecom/apps-standalone 规则） */
+.app-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* 分页条右对齐，超过一页才渲染 */
+.app-pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
 }
 .info {
   flex: 1;
@@ -993,110 +1019,11 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   font-size: 12px;
   margin-top: 2px;
 }
-/* 首页统计 */
-.stats-wrapper {
-  max-width: 1440px;
-  margin: 0 auto;
-}
-.home-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
-}
-.stat-card {
-  position: relative;
-  padding: 18px 16px 18px 68px;
-  border: 1px solid #e5e6eb;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  border-radius: 12px;
-  min-height: 97px;
-}
-.stat-card::before {
-  content: '';
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  transform: translateY(-50%);
-  box-shadow: 0 6px 14px rgba(59, 130, 246, 0.22);
-  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
-}
-.stat-card:nth-child(2)::before {
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-  box-shadow: 0 6px 14px rgba(16, 185, 129, 0.22);
-}
-.stat-card:nth-child(3)::before {
-  background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%);
-  box-shadow: 0 6px 14px rgba(139, 92, 246, 0.22);
-}
-.stat-card:nth-child(4)::before {
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-  box-shadow: 0 6px 14px rgba(245, 158, 11, 0.22);
-}
-.stat-card::after {
-  content: '';
-  position: absolute;
-  left: 27px;
-  top: 50%;
-  width: 15px;
-  height: 15px;
-  border-radius: 5px;
-  transform: translateY(-50%) rotate(45deg);
-  background: rgba(255, 255, 255, 0.92);
-}
-.stat-num {
-  font-size: 24px;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-.stat-label {
-  font-size: 13px;
-}
-/* 首页网格卡片 */
-.home-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-  max-width: 1440px;
-  margin: 0 auto;
-}
-.home-card {
-  padding: 18px;
-  border: 1px solid #e5e6eb;
-}
+/* 应用宫格固定 3 列（分页按 3 列 x 4 行 = 12 条/页切片） */
 .app-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-}
-/* 简约标题样式 */
-.section-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #1d2129;
-  margin-bottom: 12px;
-  position: relative;
-  padding-left: 8px;
-}
-.dark .section-title {
-  color: #fff;
-}
-.section-title::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 14px;
-  background: #2d5bff;
-  border-radius: 2px;
 }
 /* 统一行高列表 */
 .simple-list {
