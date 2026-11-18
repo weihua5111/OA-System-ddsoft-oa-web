@@ -400,6 +400,10 @@ async function onFile(e: Event): Promise<void> {
    .ex-body 属于 ExPage 内部节点，用 :deep 穿透；只作用于本页，其它考试页布局不受影响。 */
 .ex-page {
   height: 100%;
+  /* 20261119-chenweihua：页头/内容上下各留 8px，不贴滚动区边缘；
+     只作用于本页 ExPage 根节点（子组件根带父 scope），共享 ExPage 组件与其它考试页不动 */
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 .ex-page :deep(.ex-body) {
   flex: 1;
