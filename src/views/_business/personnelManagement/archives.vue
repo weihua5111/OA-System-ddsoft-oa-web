@@ -94,6 +94,9 @@ const router = useRouter();
 const loading = ref(false);
 const tableLoading = ref(false);
 const siderLoading = ref(false);
+// 20261118-chenweihua：部门树收起状态改为受控。收起态要隐藏 bar trigger、
+// 换成边线上的箭头按钮展开（与 TableSiderLayout 一致），必须拿到实时状态才能切换
+const siderCollapsed = ref(true);
 
 // 搜索表单
 const searchForm = ref<ArchivesQuery>({
@@ -725,7 +728,10 @@ onMounted(() => {
 
 <template>
   <NLayout has-sider class="archives-layout">
-    <!-- 左侧部门树（20261118-chenweihua：默认收起，点 trigger bar 展开，与其它业务页一致） -->
+    <!--
+      左侧部门树（20261118-chenweihua：默认收起；收起态用边线上的箭头按钮展开，
+      展开态用 bar 收起，与其它业务页一致）
+    -->
     <NLayoutSider
       bordered
       content-style="padding: 12px;"
@@ -733,8 +739,9 @@ onMounted(() => {
       :native-scrollbar="false"
       :collapsed-width="0"
       collapse-mode="width"
-      show-trigger="bar"
-      :default-collapsed="true"
+      :collapsed="siderCollapsed"
+      :show-trigger="siderCollapsed ? false : 'bar'"
+      @update:collapsed="siderCollapsed = $event"
     >
       <NSpin :show="siderLoading">
         <div class="sider-title">
@@ -754,6 +761,11 @@ onMounted(() => {
         </NScrollbar>
       </NSpin>
     </NLayoutSider>
+
+    <!-- 20261118-chenweihua：收起态的展开按钮，首页折叠按钮同款，贴侧栏边线垂直居中 -->
+    <div v-if="siderCollapsed" class="sider-expand-trigger">
+      <MenuToggler arrow-icon collapsed @click="siderCollapsed = false" />
+    </div>
 
     <!-- 右侧内容区 -->
     <NLayoutContent class="archives-content">
@@ -1180,6 +1192,17 @@ onMounted(() => {
 <style scoped>
 .archives-layout {
   height: 100%;
+  /* 20261118-chenweihua：作为收起态展开按钮的定位基准 */
+  position: relative;
+}
+
+/* 20261118-chenweihua：收起态展开按钮贴侧栏边线（收起后宽度为 0，布局左缘即边线）垂直居中 */
+.sider-expand-trigger {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 1;
+  transform: translateY(-50%);
 }
 
 .archives-content {

@@ -436,8 +436,9 @@ onBeforeUnmount(() => {
             查询
           </NButton>
           <NButton @click="handleReset">重置</NButton>
-          <span class="ml-auto text-12px text-gray-400">口径：按发起时间统计，办结率 = 已办结 / 发起量</span>
-          <NSpace>
+          <!-- 20261118-chenweihua：口径说明紧跟重置按钮，便于对照筛选口径；靠右对齐让给导出/刷新 -->
+          <span class="text-12px text-gray-400">口径：按发起时间统计，办结率 = 已办结 / 发起量</span>
+          <NSpace class="ml-auto">
             <NButton :loading="exporting" @click="handleExport">
               <template #icon>
                 <NIcon><DownloadOutline /></NIcon>

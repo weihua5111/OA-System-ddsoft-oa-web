@@ -93,14 +93,14 @@ const isCollapse = breakpoints.smaller('lg');
       <slot />
     </NGridItem>
   </NGrid>
-  <NLayout v-else has-sider class="h-full">
+  <NLayout v-else has-sider class="relative h-full">
     <NLayoutSider
       collapse-mode="width"
       :collapsed-width="0"
       :width="siderWidth"
       :collapsed="siderCollapsed"
       :native-scrollbar="false"
-      show-trigger="bar"
+      :show-trigger="siderCollapsed ? false : 'bar'"
       @update:collapsed="handleCollapsedChange"
     >
       <NCard
@@ -117,6 +117,13 @@ const isCollapse = breakpoints.smaller('lg');
         <slot name="sider" />
       </NCard>
     </NLayoutSider>
+    <!--
+      20261118-chenweihua：收起态的细条 trigger 太隐蔽，换成首页折叠按钮同款的箭头按钮，
+      贴在侧栏边线上垂直居中，展开入口更醒目；展开态仍用 bar 收起，两种状态控件形态不同
+    -->
+    <div v-if="siderCollapsed" class="sider-expand-trigger">
+      <MenuToggler arrow-icon collapsed @click="handleCollapsedChange(false)" />
+    </div>
     <NLayoutContent content-class="bg-transparent h-full" class="table-sider-content">
       <div class="h-full">
         <slot />
@@ -153,6 +160,16 @@ const isCollapse = breakpoints.smaller('lg');
 
 .content {
   min-height: calc(100vh - 196px - var(--calc-footer-height, 0px));
+}
+
+/* 20261118-chenweihua：收起态展开按钮的定位容器。侧栏收起后宽度为 0，
+   布局左缘即原侧栏边线；按钮贴边线垂直居中，绝对定位不占布局空间 */
+.sider-expand-trigger {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 1;
+  transform: translateY(-50%);
 }
 
 /* 20261111：侧栏卡片改为纵向 flex，内容区撑满剩余高度，
