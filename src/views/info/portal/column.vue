@@ -372,11 +372,8 @@ onMounted(() => {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
-  /* 20261115：列表卡片最大宽度收口。原先 flex:1 会撑满剩余屏幕，
-     宽屏下「标题 + 发布人|时间」单行内容被拉得很宽、版面松散；
-      capped 到 640px 让卡片窄一点，多出的宽度留给页面背景。
-     max-width 只限伸不限缩：窄屏时 flex 仍会正常压缩，不会溢出。 */
-  max-width: 640px;
+  /* 20261118-chenweihua：去掉 20261115 加的 640px 限宽——反馈要求列表卡片铺满剩余宽度，
+     限宽会在宽屏下卡片右侧留一大块空白；flex:1 + min-width:0 已保证铺满且窄屏正常压缩。 */
   /* 卡片高度由外层 flex 拉伸给出，min-height:0 才能把「不超界」传导到内部滚动区 */
   min-height: 0;
   display: flex;
