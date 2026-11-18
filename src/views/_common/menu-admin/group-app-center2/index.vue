@@ -78,13 +78,25 @@ const cardStyle = computed(() => ({
   borderRadius: radiusMap.value[round.value]
 }));
 // 20261118-chenweihua：首页/待办嵌的是完整原页（自带白卡片，同 start 页 TableSiderLayout），
-// 容器必须用系统灰底 bg-layout（rgb(var(--layout-bg-color))，暗色随主题变量自动切换）、
-// 无边框、16px 内边距——白卡片容器只用于应用/消息 tab，否则嵌页白上叠白、灰底丢失且位置偏移
+// 容器必须用系统灰底 bg-layout（rgb(var(--layout-bg-color))，暗色随主题变量自动切换）、无边框；
+// 内边距按 tab 分流（需求）：首页上下左右全 0 贴边嵌工作台，待办左右 0、上下保持 16；
+// 白卡片容器只用于应用/消息 tab，否则嵌页白上叠白、灰底丢失且位置偏移
 const mainStyle = computed(() => {
-  if (tab.value === 'home' || tab.value === 'todo') {
-    return { background: 'rgb(var(--layout-bg-color))', border: 'none', padding: '16px', width: '100%' };
+  if (tab.value === 'home') {
+    return { background: 'rgb(var(--layout-bg-color))', border: 'none', padding: '0', width: '100%' };
+  }
+  if (tab.value === 'todo') {
+    return { background: 'rgb(var(--layout-bg-color))', border: 'none', padding: '16px 0', width: '100%' };
   }
   return [cardStyle.value, tab.value !== 'app' ? { width: '100%' } : null];
+});
+// 20261118-chenweihua：body 外留白按 tab 分流（需求）：首页 0、待办左右 0 上下 16、
+// 应用 12px、消息保持 .body 默认 16px；与 mainStyle 内边距叠加后才是最终可见间距
+const bodyStyle = computed(() => {
+  if (tab.value === 'home') return { padding: '0' };
+  if (tab.value === 'todo') return { padding: '16px 0' };
+  if (tab.value === 'app') return { padding: '12px' };
+  return null;
 });
 function setTheme(mode) {
   themeMode.value = mode;
@@ -101,7 +113,7 @@ const appList = ref([]); // 原始 App 记录：点击走 openAppInNewWindow 统
 const appCats = ref([]); // { id, name, count }，只保留有应用的分类
 const activeCate = ref(''); // '' = 全部
 const appPage = ref(1);
-const APP_PAGE_SIZE = 12; // 3 列 x 4 行，与 app-grid 布局对齐
+const APP_PAGE_SIZE = 12; // 每页 12 条，app-grid 列数随宽度自适应
 
 async function loadApps() {
   appsLoading.value = true;
@@ -503,7 +515,7 @@ function onWindowFocus() {
         <span :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }"></span>
       </div>
     </header>
-    <div class="body">
+    <div class="body" :style="bodyStyle">
       <!-- 20261118-chenweihua：容器样式按 tab 分流——应用/消息白卡片 cardStyle，首页/待办系统灰底（同 start 页），见 mainStyle -->
       <main class="content" :style="mainStyle">
         <!--
@@ -1145,10 +1157,11 @@ function onWindowFocus() {
   font-size: 12px;
   margin-top: 2px;
 }
-/* 应用宫格固定 3 列（分页按 3 列 x 4 行 = 12 条/页切片） */
+/* 20261118-chenweihua：列数随宽度自适应——卡片最小 300px，页面够宽一行就排多个，不固定 3 列；
+   分页仍按 12 条/页切片（APP_PAGE_SIZE） */
 .app-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 10px;
 }
 /* 统一行高列表 */
