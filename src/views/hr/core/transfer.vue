@@ -16,7 +16,7 @@ import HrDocDrawer from '../components/hr-doc-drawer.vue';
 import HrStatusTag from '../components/hr-status-tag.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, localTimestamp, nextId, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
+import { backendEffect, backendWrite } from '../demo/source';
 import { applyDocAction } from '../demo/doc-actions';
 import { effectTransfer } from '../demo/hr-effects';
 import { demoMode } from '../demo/mode';
@@ -316,9 +316,9 @@ async function effectDoc(doc: HrTransfer) {
     pushToast('error', '仅已审批通过的异动单可生效');
     return;
   }
-  // 后台态生效对应后端单事务服务，当前按状态更新路由；演示态走内存原子生效。
+  // B4-T2：后台态改接 POST /hr/transfer/{id}/effect（三键/调薪/留痕后端单事务）。
   // 「到期生效」与「生效」同一入口：演示态手动模拟到期，不做日期调度（需求 §6.1）。
-  if (await backendWrite(hdb.transfers, 'update', { ...doc, status: 'effected' })) return;
+  if (await backendEffect('transfer', doc.id, ['employee', 'salaryHistory', 'changeLog'])) return;
   const r = effectTransfer(doc);
   pushToast(r.ok ? 'success' : 'error', r.msg);
 }

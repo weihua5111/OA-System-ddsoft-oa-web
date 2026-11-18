@@ -12,11 +12,12 @@
 // （leave-balance 先例）；校准/确认均 update 既有任务无草稿 id；状态门先于 backendWrite（R32）。
 // 依赖：demo/store、demo/source、demo/logic-talent、core/perms、共享组件。被依赖：/hr/performance/calibration 路由。
 import { computed, ref, watch } from 'vue';
+import { hrCalibrate, hrConfirmPerf } from '@/service/api/hr-actions';
 import type { HrPerfTask } from '@/types/api/hr/talent';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
 import { hdb, logChange, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
+import { backendWrite, reloadDataset } from '../demo/source';
 import { demoMode } from '../demo/mode';
 import { distributionCheck } from '../demo/logic-talent';
 import { maskSalary } from '../demo/logic';
@@ -172,6 +173,29 @@ async function saveCalibrate() {
   const draft = { ...src, grade: model.grade, status: 'calibrated' as const };
   writing = true;
   try {
+    if (!demoMode.value) {
+      // B4-T2：改接 POST /hr/perfPlan/{id}/calibrate（方案×周期批量校准+分布对照后端单事务，
+      // 警示不阻断）；单行校准以 adjustments 单笔提交，成功后回填任务与台账。
+      try {
+        const r = await hrCalibrate(src.planId, {
+          period: src.period,
+          adjustments: [{ taskId: src.id, grade: model.grade }]
+        });
+        await Promise.all(['perfTask', 'changeLog'].map(x => reloadDataset(x)));
+        pushToast('success', String(r?.message || '校准完成'));
+        if (r?.over) {
+          const overRows = (r.distribution ?? []).filter((d: any) => d.over);
+          pushToast(
+            'warning',
+            `等级 ${overRows.map((o: any) => `${o.grade}（实际${o.actual}/上限${o.expected}）`).join('、')} 超出强制分布比例`
+          );
+        }
+        calibrating.value = null;
+      } catch {
+        // 失败提示由全局请求层原样冒后端 msg；保留弹窗可重试，零本地写
+      }
+      return;
+    }
     const beforeTasks = hdb.perfTasks;
     const handled = await backendWrite(hdb.perfTasks, 'update', draft);
     if (syncFailed(handled, beforeTasks, hdb.perfTasks)) return;
@@ -210,6 +234,25 @@ async function confirmResult(row: { id: string }) {
   }
   writing = true;
   try {
+    if (!demoMode.value) {
+      // B4-T2：改接 POST /hr/perfTask/{id}/confirm（系数投影/调薪建议/档案时间线/处分提示
+      // 后端单事务）；建议金额服务端按 SALARY_VIEW 掩码出参，前端不再二次掩码。
+      try {
+        const r = await hrConfirmPerf(src.id);
+        await Promise.all(['perfTask', 'employee', 'salaryHistory', 'changeLog'].map(x => reloadDataset(x)));
+        pushToast('success', String(r?.message || '结果已确认'));
+        if (r?.suggestion) {
+          pushToast(
+            'info',
+            `连续优秀，已生成调薪建议：${r.suggestion.before}→${r.suggestion.after}（建议投影，不改定薪）`
+          );
+        }
+        if (r?.punishmentTip) pushToast('warning', String(r.punishmentTip));
+      } catch {
+        // 失败提示由全局请求层原样冒后端 msg；零本地写
+      }
+      return;
+    }
     const beforeTasks = hdb.perfTasks;
     const handled = await backendWrite(hdb.perfTasks, 'update', { ...src, status: 'confirmed' });
     if (syncFailed(handled, beforeTasks, hdb.perfTasks)) return;

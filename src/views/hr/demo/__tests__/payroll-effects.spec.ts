@@ -12,6 +12,7 @@
 // vi.mock 置于 import 之后（vitest 自动提升，attendance-effects.spec.ts 先例）。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrCreate, hrList, hrUpdate } from '@/service/api/hr';
+import { hrCreateRun, hrRunPayroll } from '@/service/api/hr-actions';
 import type { HrPayrollDetail, HrSalaryProfileVersion } from '@/types/api/hr/payroll';
 import type { HrRewardPunishment } from '@/types/api/hr/core';
 import { approveRun, archiveRun, createRun, payRun, runPayroll } from '../payroll-effects';
@@ -27,6 +28,14 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：核算流水线专用端点替身
+vi.mock('@/service/api/hr-actions', () => ({
+  hrCreateRun: vi.fn(),
+  hrRunPayroll: vi.fn(),
+  hrApproveRun: vi.fn().mockResolvedValue(undefined),
+  hrArchiveRun: vi.fn().mockResolvedValue(undefined),
+  hrPayRun: vi.fn().mockResolvedValue(undefined)
 }));
 // perms.ts 模块级 useAuth→auth store→@/router 链须截断（attendance-effects.spec.ts 先例）；
 // 演示态鉴权走角色集，后台态用例以 authMock.allow 放行。
@@ -518,19 +527,20 @@ describe('R31 越权 / 后台态 syncFailed / R44', () => {
     expect(hdb.payrollRuns[0].status).toBe('draft');
     expect(hdb.payrollDetails).toHaveLength(0);
   });
-  it('后台态新建失败链：syncFailed 判定不本地双写，重试复用草稿 id 成功闭环', async () => {
+  it('后台态新建失败链：专用端点失败不本地双写，重试成功闭环（B4-T2）', async () => {
     solo(`${YEAR}-01-01`, 20000);
     setDemoMode(false);
     authMock.allow = true;
     const backendRows: Record<string, any[]> = { payrollRun: [], payrollDetail: [] };
     let failOnce = true;
-    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
+    vi.mocked(hrCreateRun).mockImplementation(async (cmd: any) => {
       if (failOnce) {
         failOnce = false;
         throw new Error('backend down');
       }
-      backendRows[res]?.push({ ...payload });
-      return {};
+      const id = '9001';
+      backendRows.payrollRun.push({ id, month: cmd.month, scopeDeptIds: cmd.scopeDeptIds, status: 'draft' });
+      return id;
     });
     vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
     const r1 = await createRun(M(1), ['D1'], 'PYRDRAFT2');
@@ -539,10 +549,28 @@ describe('R31 越权 / 后台态 syncFailed / R44', () => {
     expect(hdb.payrollRuns).toHaveLength(0);
     const r2 = await createRun(M(1), ['D1'], 'PYRDRAFT2');
     expect(r2.ok, r2.msg).toBe(true);
-    expect(hdb.payrollRuns.map(r => r.id)).toEqual(['PYRDRAFT2']);
-    expect(vi.mocked(hrCreate).mock.calls.map(c => (c[1] as any).id)).toEqual(['PYRDRAFT2', 'PYRDRAFT2']);
+    expect(hdb.payrollRuns.map(r => r.id)).toEqual(['9001']); // 后端雪花 id 回填，非本地草稿 id
+    expect(hrCreate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
+    // 演示态确定性键草稿 id（PYR*）不发后端（后端生成）；数字雪花 id 透传幂等
+    expect(vi.mocked(hrCreateRun).mock.calls.every(c => (c[0] as any).draftId === undefined)).toBe(true);
+    vi.mocked(hrCreateRun).mockReset();
+    vi.mocked(hrList).mockReset().mockResolvedValue([]);
   });
-  it('后台态核算 in-flight：并发第二跑被拒（R44），首跑经回填数组身份判定成功', async () => {
+  it('后台态新建数字草稿 id 透传（雪花幂等键，B4-T2）', async () => {
+    solo(`${YEAR}-01-01`, 20000);
+    setDemoMode(false);
+    authMock.allow = true;
+    vi.mocked(hrCreateRun).mockResolvedValue('1990000000000000002');
+    vi.mocked(hrList).mockResolvedValue([]);
+    const r = await createRun(M(2), ['D1'], '1990000000000000002');
+    expect(r.ok, r.msg).toBe(true);
+    expect(hrCreateRun).toHaveBeenCalledWith(
+      expect.objectContaining({ month: M(2), scopeDeptIds: ['D1'], draftId: '1990000000000000002' })
+    );
+    vi.mocked(hrCreateRun).mockReset();
+    vi.mocked(hrList).mockReset().mockResolvedValue([]);
+  });
+  it('后台态核算 in-flight：并发第二跑被拒（R44），首跑经 hrRunPayroll+回填数组身份判定成功（B4-T2）', async () => {
     solo(`${YEAR}-01-01`, 20000);
     lockMonth('T1', M(1));
     const runId = await makeRun(M(1));
@@ -552,14 +580,13 @@ describe('R31 越权 / 后台态 syncFailed / R44', () => {
       payrollRun: hdb.payrollRuns.map(r => ({ ...r })),
       payrollDetail: []
     };
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+    vi.mocked(hrRunPayroll).mockImplementation(async (id: string) => {
       await new Promise(resolve => {
         setTimeout(resolve, 5);
       });
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+      const row = backendRows.payrollRun.find(r => r.id === id);
+      if (row) row.status = 'calculated';
+      return { ok: true, msg: '核算完成', issues: [], detailCount: 0 };
     });
     vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
     const p1 = runPayroll(runId);
@@ -568,10 +595,33 @@ describe('R31 越权 / 后台态 syncFailed / R44', () => {
     expect(b.ok).toBe(false);
     expect(b.msg).toBe('核算写入进行中');
     expect(a.ok, a.msg).toBe(true);
-    expect(hrUpdate).toHaveBeenCalledTimes(1);
+    expect(hrRunPayroll).toHaveBeenCalledTimes(1);
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
     expect(hdb.payrollRuns[0].status).toBe('calculated');
     // 明细由后端核算服务产出（前端不双写派生数据），此处后端空明细回填仍判成功
     expect(hdb.payrollDetails).toHaveLength(0);
+    vi.mocked(hrRunPayroll).mockReset();
+    vi.mocked(hrList).mockReset().mockResolvedValue([]);
+  });
+  it('后台态核算 block 结果：ok=false 携带 issues 原样透传，不回填不本地写（B4-T2）', async () => {
+    solo(`${YEAR}-01-01`, 20000);
+    const runId = await makeRun(M(1));
+    setDemoMode(false);
+    authMock.allow = true;
+    vi.mocked(hrRunPayroll).mockResolvedValue({
+      ok: false,
+      msg: '存在 1 项阻断异常，核算未执行',
+      issues: [{ userId: 'U1', userName: '张三', level: 'block', reason: '月报未锁定' }],
+      detailCount: 0
+    });
+    const before = hdb.payrollRuns;
+    const r = await runPayroll(runId);
+    expect(r.ok).toBe(false);
+    expect(r.msg).toBe('存在 1 项阻断异常，核算未执行');
+    expect(r.issues).toEqual([{ userId: 'U1', userName: '张三', level: 'block', reason: '月报未锁定' }]);
+    expect(hdb.payrollRuns).toBe(before);
+    expect(hrList).not.toHaveBeenCalled();
+    vi.mocked(hrRunPayroll).mockReset();
   });
 });
 

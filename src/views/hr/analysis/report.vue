@@ -6,11 +6,13 @@
 // 闭包展开子树，解析不到档案=空集不泄露；从属集合按 userId 归口，候选人经 需求→发布单→面试/Offer 链路归口。
 // SALARY_VIEW 字段权限：预览/导出/留痕三处共用同一掩码投影（****，R49 量级不外泄）。
 // 导出留痕：操作人/时间由 logChange 承载，报表类型/行数入 after（薪资金额明文不入留痕，bank-export T5 C1 口径）。
-// 后台态拒绝导出（bank-export I1 先例）：exportRows 纯本地落盘、logChange 本地台账非后台真源，
-// 后台态导出即零审计——后台报表导出由后端报表服务承担，零导出零留痕。
+// B4-T2：后台态预览/导出改接服务端聚合（GET /hr/report/{key}[/export]）——列定义/行投影/掩码/月轴
+// 服务端产出，导出 CSV（公式注入防护+留痕同事务服务端承载），前端 Blob 落盘不写本地幻影台账；
+// 演示态保留 definitions 客户端聚合与 exportRows 本地落盘口径。
 // R31 导出入口独立复核 hrCan；R44 in-flight 第二击拒绝；落盘异常收口零留痕可重试。
 // 依赖：demo/{store,mode,hr-io}、core/perms、report/definitions、共享 HrPage/HrCrudTable。被依赖：/hr/analysis/report 路由。
 import { computed, ref, watch } from 'vue';
+import { hrReport, hrReportExport } from '@/service/api/hr-actions';
 import { useAuthStore } from '@/store/modules/auth';
 import { hdb, logChange, pushToast } from '../demo/store';
 import { demoMode, demoRole } from '../demo/mode';
@@ -19,7 +21,7 @@ import { HR_PERMS, hrCan } from '../core/perms';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
 import { REPORTS, REPORT_COLUMNS, buildReport, maskReportRows, reportMonths } from './report/definitions';
-import type { ReportData, ReportKey } from './report/definitions';
+import type { ReportColumn, ReportData, ReportKey } from './report/definitions';
 
 const canView = computed(() => hrCan(HR_PERMS.ANALYSIS_VIEW));
 const canSalary = computed(() => hrCan(HR_PERMS.SALARY_VIEW));
@@ -86,16 +88,41 @@ const scopedData = computed<ReportData>(() => ({
 
 const reportKey = ref<ReportKey>('roster');
 const month = ref('');
-const months = computed(() => reportMonths(reportKey.value, scopedData.value));
+// B4-T2：后台态改接 GET /hr/report/{key} 服务端聚合（B4-T1 ReportVo：列定义/行投影/掩码/月轴
+// 全部服务端产出，预览不再客户端聚合）；演示态保留 definitions 纯构建器口径。
+const backendVo = ref<any | null>(null);
+async function loadBackend(): Promise<void> {
+  if (demoMode.value || !canView.value) {
+    backendVo.value = null;
+    return;
+  }
+  try {
+    const vo = await hrReport(reportKey.value, month.value || undefined);
+    backendVo.value = vo;
+    // 缺省/失效月回最新可选月由服务端裁决（vo.month），前端承接不另建口径
+    if (vo && typeof vo.month === 'string' && vo.month !== month.value) month.value = vo.month;
+  } catch {
+    backendVo.value = null; // 失败提示由全局请求层原样冒后端 msg；空态不回退假数据
+  }
+}
+const useBackend = computed(() => !demoMode.value && backendVo.value !== null);
+watch([demoMode, canView, reportKey], loadBackend, { immediate: true });
+watch(month, () => {
+  if (!demoMode.value) loadBackend();
+});
+const months = computed(() =>
+  useBackend.value ? ((backendVo.value.months ?? []) as string[]) : reportMonths(reportKey.value, scopedData.value)
+);
 const selectedCols = ref<string[]>(REPORT_COLUMNS.roster.map(c => c.key));
 const reportOptions = REPORTS.map(r => ({ label: r.label, value: r.key }));
 const monthOptions = computed(() => months.value.map(m => ({ label: m, value: m })));
 const MONTH_SCOPED = new Set<ReportKey>(['transfer', 'attendance', 'payroll']);
 const monthScoped = computed(() => MONTH_SCOPED.has(reportKey.value));
-// 切报表：月份回最新可选月、勾选重置为新报表全列（旧报表列键不残留）。
+// 切报表：勾选重置为新报表全列（旧报表列键不残留）；月份演示态回最新可选月，
+// 后台态置空由服务端缺省裁决（loadBackend 回填 vo.month，B4-T2）。
 watch(reportKey, key => {
-  month.value = reportMonths(key, scopedData.value)[0] ?? '';
   selectedCols.value = REPORT_COLUMNS[key].map(c => c.key);
+  month.value = demoMode.value ? (reportMonths(key, scopedData.value)[0] ?? '') : '';
 });
 // 数据源切换/权限变化后旧月失效即回最新月（月轴空落空串，预览空态承接）。
 watch(months, ms => {
@@ -103,10 +130,15 @@ watch(months, ms => {
 });
 
 const built = computed(() => buildReport({ key: reportKey.value, month: month.value, data: scopedData.value }));
-const reportColumns = computed(() => built.value.columns);
+const reportColumns = computed(() =>
+  useBackend.value ? ((backendVo.value.columns ?? []) as ReportColumn[]) : built.value.columns
+);
 // 预览/导出/留痕共用同一掩码投影：无 SALARY_VIEW 时屏上与文件里都只有 ****，不存在「预览掩码导出明文」旁路。
+// B4-T2：后台态行已由服务端按字段权限掩码（ReportVo.rows），前端原样消费不二次掩码。
 const reportRows = computed(() =>
-  maskReportRows({ columns: reportColumns.value, rows: built.value.rows, canSalary: canSalary.value })
+  useBackend.value
+    ? ((backendVo.value.rows ?? []) as Record<string, any>[])
+    : maskReportRows({ columns: reportColumns.value, rows: built.value.rows, canSalary: canSalary.value })
 );
 const columnOptions = computed(() => reportColumns.value.map(c => ({ label: c.title, value: c.key })));
 const checkedColumns = computed(() => reportColumns.value.filter(c => selectedCols.value.includes(c.key)));
@@ -126,9 +158,35 @@ async function onExport() {
     pushToast('error', '无分析查看权限');
     return;
   }
-  // 后台态拒绝：本地落盘+本地台账非后台真源，导出即零审计（bank-export I1 先例），零导出零留痕。
+  // B4-T2：后台态改接 GET /hr/report/{key}/export——CSV 文本出参（UTF-8 BOM+公式注入防护服务端承载），
+  // 前端 Blob 落盘；导出留痕服务端同事务（操作人/IP/时间防伪造），前端不写本地幻影台账。
   if (!demoMode.value) {
-    pushToast('info', '后台态报表导出由后端报表服务承担，请在后台发起');
+    const colKeys = checkedColumns.value.map(c => c.key);
+    if (!colKeys.length) {
+      pushToast('error', '请至少勾选一个导出列');
+      return;
+    }
+    if (!reportRows.value.length) {
+      pushToast('info', '当前报表无数据，无可导出记录');
+      return;
+    }
+    exporting = true;
+    try {
+      const vo = await hrReportExport(reportKey.value, month.value || undefined, colKeys);
+      const blob = new Blob([vo?.content ?? ''], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = String(vo?.fileName || `${reportLabel.value}.csv`);
+      a.click();
+      URL.revokeObjectURL(url);
+      pushToast('success', `已导出 ${vo?.count ?? 0} 行`);
+    } catch {
+      // 落盘/请求异常收口：error 提示、零本地留痕（服务端导出失败即零留痕），finally 复位可重试。
+      pushToast('error', '导出失败，请重试');
+    } finally {
+      exporting = false;
+    }
     return;
   }
   const cols = checkedColumns.value.map(c => ({ key: c.key, title: c.title }));
@@ -163,6 +221,9 @@ async function onExport() {
 }
 
 defineExpose({
+  backendVo,
+  useBackend,
+  loadBackend,
   canView,
   canSalary,
   deptScoped,
@@ -200,7 +261,7 @@ defineExpose({
           @update:value="(v: string | null) => (month = v ?? '')"
         />
         <span class="hr-report__count">共 {{ reportRows.length }} 行</span>
-        <NButton size="small" type="primary" @click="onExport">导出 Excel</NButton>
+        <NButton size="small" type="primary" @click="onExport">{{ demoMode ? '导出 Excel' : '导出 CSV' }}</NButton>
       </div>
       <div class="hr-report__cols">
         <span class="hr-report__cols-label">导出列</span>

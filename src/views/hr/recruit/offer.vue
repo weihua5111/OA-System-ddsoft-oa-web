@@ -15,13 +15,15 @@
 // R44 写入口 in-flight 守卫；syncFailed 数组身份判定（leave-balance 先例）；草稿 id 打开弹窗一次生成
 // 挂 editing 模型（HrForm 全量 emit 浅合并保 id），失败重试复用防重复落库。
 import { computed, ref, watch } from 'vue';
+import { hrAcceptOffer, hrDepositOffer, hrOfferAction } from '@/service/api/hr-actions';
 import type { HrOffer } from '@/types/api/hr/talent';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
 import HrForm from '../components/hr-form.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, localTimestamp, logChange, nextId, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
+import { backendWrite, reloadDataset } from '../demo/source';
+import { demoMode } from '../demo/mode';
 import { maskSalary } from '../demo/logic';
 import { acceptOffer, depositOfferTalent } from '../demo/talent-effects';
 import { HR_PERMS, hrCan } from '../core/perms';
@@ -344,6 +346,30 @@ function linkagePrecheck(src: HrOffer, next: HrOffer['status']): string {
   }
   return '';
 }
+// B4-T2：后台态专用端点分支——accept 带入职投影、reject/expire 带人才沉淀（后端单事务），
+// submit/approve/back 非联动段走 /action；成功后回填本体与从属集合，不本地双写。
+// 失败由全局请求层原样冒后端 msg；零本地写（拆出独立函数控制 offerAction 圈复杂度）。
+async function offerActionBackend(src: HrOffer, action: OfferAction, next: HrOffer['status']) {
+  const expiredByGate = action === 'accept' && next === 'expired';
+  try {
+    if (next === 'accepted') {
+      const r = await hrAcceptOffer(src.id);
+      await Promise.all(['offer', 'onboarding', 'candidate', 'changeLog'].map(x => reloadDataset(x)));
+      pushToast('success', String(r?.message || ACTION_TOAST[action]));
+    } else if (next === 'rejected' || next === 'expired') {
+      await hrDepositOffer(src.id, next);
+      await Promise.all(['offer', 'talent', 'candidate', 'changeLog'].map(x => reloadDataset(x)));
+      if (expiredByGate) pushToast('warning', 'Offer 已过有效期，不可接受，已标记过期并沉淀人才库');
+      else pushToast('success', ACTION_TOAST[action]);
+    } else {
+      await hrOfferAction(src.id, action);
+      await Promise.all(['offer', 'changeLog'].map(x => reloadDataset(x)));
+      pushToast('success', ACTION_TOAST[action]);
+    }
+  } catch {
+    // 失败提示由全局请求层原样冒后端 msg；零本地写
+  }
+}
 // 状态流转统一入口：状态门先于 backendWrite（R32），非法迁移不改任何状态。expireDate 门：
 // 过期不可接受——accept 拦下并自动转 expired（状态与事实对齐）+人才沉淀。
 async function offerAction(row: { id: string }, action: OfferAction) {
@@ -370,6 +396,11 @@ async function offerAction(row: { id: string }, action: OfferAction) {
   }
   writing = true;
   try {
+    if (!demoMode.value) {
+      // B4-T2：改接专用端点（offerActionBackend），不本地双写。
+      await offerActionBackend(src, action, next);
+      return;
+    }
     const beforeOffers = hdb.offers;
     const handled = await backendWrite(hdb.offers, 'update', { ...src, status: next });
     if (syncFailed(handled, beforeOffers, hdb.offers)) return;

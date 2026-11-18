@@ -6,6 +6,8 @@
 // 幂等替换保留行 id；月报锁定跳过（TC-ATT-09）；排班/组班次解析；幽灵员工/后台态零写入。
 // 基准日相对种子年度构造（attendance-effects.spec.ts 同口径）：6 月第一个周一 MON，星期确定。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { hrList } from '@/service/api/hr';
+import { hrRecalcDaily } from '@/service/api/hr-actions';
 import type { HrAttRequest, HrAttendanceDaily } from '@/types/api/hr/attendance';
 import { effectAttRequest, recalcDaily } from '../attendance-effects';
 import { hdb, nextId } from '../store';
@@ -18,6 +20,12 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：日汇总重算专用端点替身
+vi.mock('@/service/api/hr-actions', () => ({
+  hrRecalcDaily: vi.fn().mockResolvedValue(null),
+  hrRefreshMonthly: vi.fn().mockResolvedValue(undefined),
+  hrLockMonthly: vi.fn().mockResolvedValue(undefined)
 }));
 // T10 起 attendance-effects 引 core/perms（月报锁定/刷新守卫），模块级 useAuth→auth store→@/router
 // 链须截断（hr-effects.spec.ts 先例）；演示态鉴权走角色集，hasAuth 不参与。
@@ -166,13 +174,28 @@ describe('recalcDaily 缺卡/旷工/休息与班次解析', () => {
     const fixedRow = await recalcDaily(fixed.memberIds[0], MON);
     expect(fixedRow!.shiftId).toBe('SH1');
   });
-  it('幽灵员工不写入；后台态 no-op（日汇总由后端聚合服务产出）', async () => {
+  it('幽灵员工不写入；后台态走后端重算端点并回填（B4-T2）', async () => {
     const before = hdb.attendanceDaily.length;
     expect(await recalcDaily('GHOST', MON)).toBeNull();
     expect(hdb.attendanceDaily).toHaveLength(before);
     setDemoMode(false);
-    expect(await recalcDaily('U3', MON)).toBeNull();
-    expect(hdb.attendanceDaily).toHaveLength(before);
+    const serverRow = {
+      id: 'AD9',
+      userId: 'U3',
+      date: MON,
+      shiftId: 'S1',
+      status: 'normal',
+      workHours: 8,
+      lateMinutes: 0,
+      earlyMinutes: 0
+    };
+    vi.mocked(hrRecalcDaily).mockResolvedValueOnce(serverRow);
+    vi.mocked(hrList).mockResolvedValueOnce([serverRow]);
+    const row = await recalcDaily('U3', MON);
+    expect(hrRecalcDaily).toHaveBeenCalledWith('U3', MON);
+    expect(row?.id).toBe('AD9'); // 回填真源行，非本地推导
+    expect(hdb.attendanceDaily).toEqual([serverRow]);
+    vi.mocked(hrList).mockReset().mockResolvedValue([]);
   });
 });
 

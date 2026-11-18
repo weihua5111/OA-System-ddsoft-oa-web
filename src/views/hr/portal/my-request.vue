@@ -22,6 +22,7 @@ import { demoMode } from '../demo/mode';
 import { applyDocAction } from '../demo/doc-actions';
 import { docTransition } from '../demo/logic';
 import {
+  backendEffectAttRequest,
   dayKindOf,
   effectAttRequest,
   freezeLeave,
@@ -332,7 +333,8 @@ async function onEffect() {
   }
   writing = true;
   try {
-    if (await backendWrite(hdb.attRequests, 'update', { ...doc, status: 'effected' })) return;
+    // B4-T2：后台态改接 POST /hr/attRequest/{id}/effect（五类联动后端单事务），回填从属集合。
+    if (await backendEffectAttRequest(doc.id)) return;
     const r = effectAttRequest(doc);
     pushToast(r.ok ? 'success' : 'error', r.msg);
   } finally {

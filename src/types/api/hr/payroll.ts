@@ -103,4 +103,6 @@ export interface HrPayrollDetail {
   items: { name: string; amount: number; source: string }[];
   receipt: boolean;
   receiptTime: string;
+  /** 核算月份 yyyy-MM（B4-T2：仅后台 mine 端点回填，演示态/列表路径无此字段） */
+  month?: string;
 }

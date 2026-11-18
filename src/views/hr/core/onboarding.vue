@@ -13,7 +13,7 @@ import HrDocDrawer from '../components/hr-doc-drawer.vue';
 import HrStatusTag from '../components/hr-status-tag.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, localTimestamp, nextId, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
+import { backendEffect, backendWrite } from '../demo/source';
 import { applyDocAction } from '../demo/doc-actions';
 import { effectOnboarding } from '../demo/onboarding-effect';
 import { maskPhone } from '../demo/logic';
@@ -56,7 +56,9 @@ const sections = computed<HrSection[]>(() => {
         { key: 'probationMonths', label: '试用期月数', type: 'number' },
         // R49：无 SALARY_VIEW 时编辑态定薪字段整体隐藏（数据层 salary 保持原值）；
         // 只读态保留字段位，值由 drawerModel 以「授权可见」占位。
-        ...(canSalary.value || !editable.value ? [{ key: 'salary', label: '定薪（元/月）', type: 'number' as const }] : [])
+        ...(canSalary.value || !editable.value
+          ? [{ key: 'salary', label: '定薪（元/月）', type: 'number' as const }]
+          : [])
       ]
     },
     { title: '附件', fields: [{ key: 'attachments', label: '附件', type: 'attachment' }] }
@@ -206,9 +208,9 @@ async function effectDoc(doc: HrOnboarding) {
     pushToast('error', '仅已审批通过的入职单可生效');
     return;
   }
-  // 20261115-chenweihua：后台态生效对应后端单事务服务（建档+合同+定薪），当前按状态更新路由，
-  // 与 applyDocAction 同口径；演示态走内存原子生效。
-  if (await backendWrite(hdb.onboardings, 'update', { ...doc, status: 'effected' })) return;
+  // B4-T2：后台态改接 POST /hr/onboarding/{id}/effect（建档+合同+定薪+留痕后端单事务），
+  // 回填员工/合同/薪资沿革/台账从属集合；演示态走内存原子生效。
+  if (await backendEffect('onboarding', doc.id, ['employee', 'contract', 'salaryHistory', 'changeLog'])) return;
   const r = effectOnboarding(doc);
   pushToast(r.ok ? 'success' : 'error', r.msg);
 }

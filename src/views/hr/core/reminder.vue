@@ -11,12 +11,13 @@ import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 // NTag 仅供脚本 render 使用故手动 import；模板 N* 走构建期按需导入不手动 import（R6，org.vue 先例）。
 import { NTag } from 'naive-ui';
+import { hrCreate, hrList, hrUpdate } from '@/service/api/hr';
 import type { HrReminder } from '@/types/api/hr/core';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
 import { hdb, localTimestamp, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
-import { buildReminders } from '../demo/logic';
+import { reloadDataset } from '../demo/source';
+import { buildReminders, mergeHandledReminders, reminderMergeKey } from '../demo/logic';
 import { demoMode } from '../demo/mode';
 import { HR_PERMS, hrCan } from './perms';
 
@@ -46,10 +47,10 @@ function refreshReminders(): void {
     now: today,
     aheadDays: aheadDays.value
   });
-  // 简报口径：已处理状态按 id 合并——提醒是现算投影，handled 是人工事实，
-  // 重算不得丢事实，也不得把同一 id 叠成两条（R18 id 防碰撞是合并前提）。
-  const handledIds = new Set(hdb.reminders.filter(r => r.handled).map(r => r.id));
-  hdb.reminders = fresh.map(r => ({ ...r, handled: handledIds.has(r.id) }));
+  // B4-T2：已处理状态按 kind+userId+dueDate 业务键合并（mergeHandledReminders）——
+  // 后台台账主键是雪花 Long，现算预警 id 是确定性键（R18），两域按 id 不命中致 handled 事实丢失；
+  // 业务键合并后重算不丢事实，投影→投影/台账→投影均幂等（handled 事实随合并投影传递）。
+  hdb.reminders = mergeHandledReminders(fresh, hdb.reminders);
 }
 function setAhead(v: number): void {
   aheadDays.value = v;
@@ -80,24 +81,38 @@ function markHandled(id: string): void {
   if (!demoMode.value) {
     if (handlingIds.has(id)) return;
     handlingIds.add(id);
-    // 后台态以 update 单请求代理。R44：backendWrite 成功会触发 reloadDataset 用后台原始行
-    // 整体替换 hdb.reminders，原始行可能陈旧（handled 未回填）或重复，直接展示即绕过合并去重；
-    // 故回填成功后必须重投影——先把本次人工事实落回回填后的当前行，再 refreshReminders
-    // 现算 + 按 id 合并 handled 去重，保证列表始终是合并投影而非后台原始行。
-    // 复审：backendWrite 返回 true 仅表示已走后台路由，不代表成功（source.ts 存量契约——
-    // hrUpdate 失败被 catch 吞错仍返回 true），if (!ok) 永不生效；成功回填必整体替换数组
-    // （source.ts:58），故以回填数组身份判定成功：数组未变（写失败/映射缺失/seq 守卫跳过）
-    // 则不落 handled，行保持待处理、按钮仍在可重试，杜绝写失败后本地静默置位。
-    const before = hdb.reminders;
-    backendWrite(hdb.reminders, 'update', { ...row, handled: true })
-      .then(() => {
-        if (hdb.reminders === before) return;
-        const current = hdb.reminders.find(r => r.id === id);
+    // B4-T2：现算投影 id 是确定性键（contract-C1），后台台账主键是雪花 Long——直接 update
+    // 投影 id 会被后端 HrIds.parse 拒。写路径改按业务键定位台账真源行：先拉台账，
+    // kind+userId+dueDate 命中既有行则 update 其雪花 id，未命中则 create 落 handled 事实；
+    // 成功后回填 + 重投影（合并键保证事实不丢）。写失败由全局请求层原样冒后端 msg，
+    // 行保持待处理、按钮仍在可重试，杜绝写失败后本地静默置位（R44 复审口径）。
+    (async () => {
+      try {
+        const ledger = await hrList('reminder');
+        const key = reminderMergeKey(row);
+        const existing = ledger.find(r => reminderMergeKey(r) === key);
+        if (existing) await hrUpdate('reminder', { ...existing, handled: true });
+        else
+          await hrCreate('reminder', {
+            kind: row.kind,
+            userId: row.userId,
+            userName: row.userName,
+            dueDate: row.dueDate,
+            text: row.text,
+            handled: true
+          });
+        // 本次人工事实先落投影（回填失败也不丢本地事实），再回填台账真源 + 重投影去重
+        const current = hdb.reminders.find(r => reminderMergeKey(r) === key);
         if (current) current.handled = true;
+        await reloadDataset('reminder');
         refreshReminders();
-      })
-      .catch(() => {})
-      .finally(() => handlingIds.delete(id));
+        pushToast('success', '已标记处理');
+      } catch {
+        // 失败提示由全局请求层原样弹出后端 msg；零本地置位
+      } finally {
+        handlingIds.delete(id);
+      }
+    })();
     return;
   }
   row.handled = true;

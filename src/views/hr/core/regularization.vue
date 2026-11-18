@@ -14,7 +14,7 @@ import HrDocDrawer from '../components/hr-doc-drawer.vue';
 import HrStatusTag from '../components/hr-status-tag.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, localTimestamp, nextId, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
+import { backendEffect, backendWrite } from '../demo/source';
 import { applyDocAction } from '../demo/doc-actions';
 import { effectRegularization } from '../demo/hr-effects';
 import { addMonths } from '../demo/logic';
@@ -204,8 +204,8 @@ async function effectDoc(doc: HrRegularization) {
     pushToast('error', '仅已审批通过的转正单可生效');
     return;
   }
-  // 后台态生效对应后端单事务服务，当前按状态更新路由；演示态走内存原子生效。
-  if (await backendWrite(hdb.regularizations, 'update', { ...doc, status: 'effected' })) return;
+  // B4-T2：后台态改接 POST /hr/regularization/{id}/effect（状态/正式日期/职级/调薪+留痕后端单事务）。
+  if (await backendEffect('regularization', doc.id, ['employee', 'salaryHistory', 'changeLog'])) return;
   const r = effectRegularization(doc);
   pushToast(r.ok ? 'success' : 'error', r.msg);
 }

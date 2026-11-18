@@ -5,7 +5,8 @@
 // SALARY_VIEW 字段权限脱敏（预览+导出+留痕三处薪酬列固定串 ****，R49 量级不外泄）；
 // 导出留痕（操作人/时间/报表类型/行数入台账）；deptManager 本部门子树口径（后台 U8=D8/D9/D10，
 // 解析不到档案=空集不泄露）；ANALYSIS_VIEW 页面守卫+R31 直调导出拒绝零导出零留痕+R29 收码即撤；
-// R44 in-flight 第二击拒绝；后台态导出拒绝（本地留痕非真源，bank-export I1 先例）；空态不塌陷。
+// R44 in-flight 第二击拒绝；B4-T2 后台态导出改接 report/export 端点（服务端 CSV+留痕同事务，
+// 前端 Blob 落盘零本地幻影台账，替代 bank-export I1 拒绝口径）；空态不塌陷。
 // 测试侧兜底（analysis-dashboard.spec.ts/pay-bank.spec.ts 先例）：真 N* 组件注册、ResizeObserver stub、
 // useAuth/auth store mock、exportRows 替身接住不产生真实下载。
 import { defineComponent, h, nextTick } from 'vue';
@@ -26,6 +27,7 @@ import {
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrList } from '@/service/api/hr';
+import { hrReport, hrReportExport } from '@/service/api/hr-actions';
 import * as authModule from '@/hooks/business/auth';
 import Report from '@/views/hr/analysis/report.vue';
 import { REPORTS, buildReport, maskReportRows } from '@/views/hr/analysis/report/definitions';
@@ -46,6 +48,13 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：报表聚合/导出端点替身——hrReport 缺省 null（预览回落客户端聚合口径，既有演示/权限用例不变），
+// 导出用例单独 mockResolvedValue 服务端 CSV 出参；hrEffect 为 source.ts 传递依赖。
+vi.mock('@/service/api/hr-actions', () => ({
+  hrEffect: vi.fn().mockResolvedValue(undefined),
+  hrReport: vi.fn().mockResolvedValue(null),
+  hrReportExport: vi.fn()
 }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {}, query: {} }), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/business/auth', async () => {
@@ -76,6 +85,10 @@ vi.stubGlobal(
     disconnect = vi.fn();
   }
 );
+// B4-T2：后台态导出走服务端 CSV + 前端 Blob 落盘，createObjectURL/revokeObjectURL 替身。
+const createObjectURL = vi.fn(() => 'blob:mock');
+const revokeObjectURL = vi.fn();
+vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
 
 const naiveComponents = {
   NAlert,
@@ -107,6 +120,10 @@ beforeEach(() => {
   setAuth(false, null);
   selfMock.userId = '';
   vi.mocked(hrList).mockReset().mockResolvedValue([]);
+  vi.mocked(hrReport).mockReset().mockResolvedValue(null);
+  vi.mocked(hrReportExport).mockReset();
+  createObjectURL.mockClear();
+  revokeObjectURL.mockClear();
   vi.mocked(exportRows).mockReset();
 });
 
@@ -643,7 +660,7 @@ describe('守卫与空态（ANALYSIS_VIEW / R31 / R29 / 后台态导出）', () 
     await nextTick();
     expect(vm.canView).toBe(true);
   });
-  it('后台态导出拒绝：本地留痕非真源（bank-export I1 先例），零导出零留痕，预览仍可用', async () => {
+  it('后台态导出走 report/export 端点：服务端 CSV Blob 落盘，零本地留痕（B4-T2，替代 I1 拒绝口径）', async () => {
     const wrapper = await mountBackend(
       new Set([HR_PERMS.ANALYSIS_VIEW, HR_PERMS.PERF_CALIBRATE, HR_PERMS.SALARY_VIEW]),
       'U1'
@@ -651,13 +668,17 @@ describe('守卫与空态（ANALYSIS_VIEW / R31 / R29 / 后台态导出）', () 
     const vm = wrapper.vm as any;
     expect(vm.canView).toBe(true);
     expect(vm.reportRows).toHaveLength(200);
+    vi.mocked(hrReportExport).mockResolvedValue({ fileName: '花名册.csv', count: 200, content: '\uFEFF姓名\n张三\n' });
     const logsBefore = hdb.changeLogs.length;
     await vm.onExport();
+    await flushPromises();
+    // 导出走服务端端点（留痕同事务服务端承载），前端不写本地幻影台账、不走演示态 exportRows
+    expect(hrReportExport).toHaveBeenCalledWith('roster', undefined, expect.arrayContaining(['name']));
     expect(exportRows).not.toHaveBeenCalled();
     expect(hdb.changeLogs).toHaveLength(logsBefore);
-    expect(
-      toasts.value.some(t => t.type === 'info' && t.text === '后台态报表导出由后端报表服务承担，请在后台发起')
-    ).toBe(true);
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock');
+    expect(toasts.value.some(t => t.type === 'success' && t.text === '已导出 200 行')).toBe(true);
   });
   it('后台空数据：六报表逐一切换均空态不塌陷，无 NaN 上屏，导出提示无数据', async () => {
     await reloadHrData();

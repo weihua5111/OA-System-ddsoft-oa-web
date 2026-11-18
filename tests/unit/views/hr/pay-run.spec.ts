@@ -28,6 +28,7 @@ import {
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrCreate, hrList, hrRemove, hrUpdate } from '@/service/api/hr';
+import { hrCreateRun, hrRunPayroll } from '@/service/api/hr-actions';
 import * as authModule from '@/hooks/business/auth';
 import PayrollRun from '@/views/hr/payroll/payroll-run.vue';
 import { HR_PERMS } from '@/views/hr/core/perms';
@@ -43,6 +44,20 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：核算流水线专用端点替身（payroll-effects/source 传递依赖一并替身）。
+vi.mock('@/service/api/hr-actions', () => ({
+  hrEffect: vi.fn().mockResolvedValue(undefined),
+  hrDocAction: vi.fn().mockResolvedValue(undefined),
+  hrAttAction: vi.fn().mockResolvedValue(undefined),
+  hrRecalcDaily: vi.fn().mockResolvedValue(null),
+  hrRefreshMonthly: vi.fn().mockResolvedValue(undefined),
+  hrLockMonthly: vi.fn().mockResolvedValue(undefined),
+  hrCreateRun: vi.fn(),
+  hrRunPayroll: vi.fn(),
+  hrApproveRun: vi.fn().mockResolvedValue(undefined),
+  hrArchiveRun: vi.fn().mockResolvedValue(undefined),
+  hrPayRun: vi.fn().mockResolvedValue(undefined)
 }));
 const routerMock = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => routerMock }));
@@ -316,19 +331,20 @@ describe('月度核算页面（P2 Task 7，FR-PAY-05/06）', () => {
     expect(vm.creating).toBeNull();
     expect(vm.paying).toBeNull();
   });
-  it('后台态新建失败链：syncFailed 保留弹窗不本地双写，重试复用同草稿 id 成功闭环', async () => {
+  it('后台态新建失败链：createRun 端点失败保留弹窗不本地双写，重试成功经回填（B4-T2）', async () => {
     const wrapper = await mountLoaded(PayrollRun);
     setDemoMode(false);
     setAuth(true, null);
     const backendRows: Record<string, any[]> = { payrollRun: hdb.payrollRuns.map(r => ({ ...r })) };
     let failOnce = true;
-    vi.mocked(hrCreate).mockImplementation(async (res: string, payload: any) => {
-      if (res === 'payrollRun' && failOnce) {
+    vi.mocked(hrCreateRun).mockImplementation(async (cmd: any) => {
+      if (failOnce) {
         failOnce = false;
         throw new Error('backend down');
       }
-      backendRows[res]?.push({ ...payload });
-      return {};
+      const id = '1990000000000000001';
+      backendRows.payrollRun.push({ id, month: cmd.month, scopeDeptIds: cmd.scopeDeptIds, status: 'draft' });
+      return id;
     });
     vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
     const vm = wrapper.vm as any;
@@ -341,11 +357,16 @@ describe('月度核算页面（P2 Task 7，FR-PAY-05/06）', () => {
     expect(toasts.value.some(t => t.type === 'error' && t.text === '同步失败，请重试')).toBe(true);
     expect(hdb.payrollRuns.some(r => r.id === draftId)).toBe(false);
     await vm.saveCreate();
-    expect(hdb.payrollRuns.some(r => r.id === draftId)).toBe(true);
+    await flushPromises();
+    // 后端雪花 id 回填（非本地草稿 id）；演示态确定性键草稿 id 不发后端
+    expect(hdb.payrollRuns.some(r => r.id === '1990000000000000001')).toBe(true);
     expect(vm.creating).toBeNull();
-    expect(vi.mocked(hrCreate).mock.calls.map(c => (c[1] as any).id)).toEqual([draftId, draftId]);
+    expect(hrCreateRun).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(hrCreateRun).mock.calls.every(c => (c[0] as any).draftId === undefined)).toBe(true);
+    expect(hrCreate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
+    vi.mocked(hrCreateRun).mockReset();
   });
-  it('R44 in-flight：核算并发第二击被拒，首跑经回填成功（后台态）', async () => {
+  it('R44 in-flight：核算并发第二击被拒，首跑经 run 端点+回填成功（后台态，B4-T2）', async () => {
     const wrapper = await mountLoaded(PayrollRun);
     const run = draftRun();
     lockRunMonth();
@@ -355,14 +376,13 @@ describe('月度核算页面（P2 Task 7，FR-PAY-05/06）', () => {
       payrollRun: hdb.payrollRuns.map(r => ({ ...r })),
       payrollDetail: []
     };
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+    vi.mocked(hrRunPayroll).mockImplementation(async (id: string) => {
       await new Promise(resolve => {
         setTimeout(resolve, 5);
       });
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+      const row = backendRows.payrollRun.find(r => r.id === id);
+      if (row) row.status = 'calculated';
+      return { ok: true, msg: '核算完成', issues: [], detailCount: 0 };
     });
     vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
     const vm = wrapper.vm as any;
@@ -370,9 +390,11 @@ describe('月度核算页面（P2 Task 7，FR-PAY-05/06）', () => {
     const p2 = vm.doRun({ id: run.id });
     await Promise.all([p1, p2]);
     await flushPromises();
-    expect(hrUpdate).toHaveBeenCalledTimes(1);
+    expect(hrRunPayroll).toHaveBeenCalledTimes(1);
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
     expect(toasts.value.some(t => t.text === '核算写入进行中')).toBe(true);
     expect(hdb.payrollRuns.find(r => r.id === run.id).status).toBe('calculated');
+    vi.mocked(hrRunPayroll).mockReset();
   });
   it('核算/重算留痕掩码：台账前后值只见 ****，明文合计不入留痕（R49 写入侧）', async () => {
     const wrapper = await mountLoaded(PayrollRun);

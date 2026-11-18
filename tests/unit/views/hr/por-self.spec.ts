@@ -34,6 +34,7 @@ import {
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrCreate, hrList, hrRemove, hrUpdate } from '@/service/api/hr';
+import { hrMyPayslips, hrReceipt } from '@/service/api/hr-actions';
 import * as authModule from '@/hooks/business/auth';
 import MyProfile from '@/views/hr/portal/my-profile.vue';
 import MyPayslip from '@/views/hr/portal/my-payslip.vue';
@@ -57,6 +58,17 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：专用动作端点替身（mine/receipt/假勤六端点/核心单据 effect+action，防真实请求）。
+vi.mock('@/service/api/hr-actions', () => ({
+  hrEffect: vi.fn().mockResolvedValue(undefined),
+  hrDocAction: vi.fn().mockResolvedValue(undefined),
+  hrAttAction: vi.fn().mockResolvedValue(undefined),
+  hrRecalcDaily: vi.fn().mockResolvedValue(null),
+  hrRefreshMonthly: vi.fn().mockResolvedValue(undefined),
+  hrLockMonthly: vi.fn().mockResolvedValue(undefined),
+  hrReceipt: vi.fn().mockResolvedValue(undefined),
+  hrMyPayslips: vi.fn().mockResolvedValue([])
 }));
 const routerMock = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {}, query: {} }), useRouter: () => routerMock }));
@@ -131,6 +143,8 @@ beforeEach(() => {
   vi.mocked(hrCreate).mockReset();
   vi.mocked(hrUpdate).mockReset();
   vi.mocked(hrRemove).mockReset();
+  vi.mocked(hrReceipt).mockReset().mockResolvedValue(undefined);
+  vi.mocked(hrMyPayslips).mockReset().mockResolvedValue([]);
   vi.mocked(exportRows).mockReset();
 });
 
@@ -375,56 +389,60 @@ describe('我的工资条（P4 Task 3，FR-POR-01 / TC-SEC-01）', () => {
     expect(hdb.changeLogs).toHaveLength(logsBefore);
     expect(toasts.value.some(t => t.type === 'error' && t.text === '无签收权限')).toBe(true);
   });
-  it('后台态登录 userId 投影：U6 本人列表，他人签收零请求，本人签收经回填；syncFailed 重试同 id；R44', async () => {
+  it('后台态登录 userId 投影：U6 本人列表经 mine 端点，他人签收零请求，本人签收经 receipt 回填；失败重试同 id；R44', async () => {
+    // B4-T2：本人列表改接 GET /hr/payrollDetail/mine（全月份，服务端登录态强制本人）。
+    const mineRows = hdb.payrollDetails.filter(d => d.userId === 'U6').map(d => ({ ...d }));
+    vi.mocked(hrMyPayslips).mockResolvedValue(mineRows);
     const wrapper = await mountLoaded(MyPayslip);
     setDemoMode(false);
     setAuth(false, new Set([HR_PERMS.POR_VIEW, HR_PERMS.PAY_PAYSLIP]));
     selfMock.userId = 'U6';
     await nextTick();
+    await flushPromises();
     const vm = wrapper.vm as any;
     expect(vm.selfUserId).toBe('U6');
-    const mine = hdb.payrollDetails.filter(d => d.userId === 'U6');
-    expect(vm.mySlips).toHaveLength(mine.length);
+    expect(hrMyPayslips).toHaveBeenCalledWith(); // 全月份，不传 month
+    expect(vm.mySlips).toHaveLength(mineRows.length);
     expect(vm.mySlips.every((r: any) => r.userId === 'U6')).toBe(true);
     const other = hdb.payrollDetails.find(d => d.userId === 'U1')!;
     await vm.signReceipt({ id: other.id });
+    expect(hrReceipt).not.toHaveBeenCalled();
     expect(hrUpdate).not.toHaveBeenCalled();
     expect(other.receipt).toBe(false);
     expect(toasts.value.some(t => t.type === 'error' && t.text === '无签收权限')).toBe(true);
-    const backendRows: Record<string, any[]> = { payrollDetail: hdb.payrollDetails.map(d => ({ ...d })) };
+    // 本人签收：receipt 失败不本地双写不留痕（全局请求层冒后端 msg），重试同 id 成功后重拉 mine
     let failOnce = true;
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
-      if (res === 'payrollDetail' && failOnce) {
+    vi.mocked(hrReceipt).mockImplementation(async (id: string) => {
+      if (failOnce) {
         failOnce = false;
         throw new Error('backend down');
       }
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+      const row = mineRows.find(d => d.id === id);
+      if (row) {
+        row.receipt = true;
+        row.receiptTime = '2026-11-17 10:00:00';
+      }
     });
-    vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
-    const own = hdb.payrollDetails.find(d => d.userId === 'U6' && !d.receipt)!;
+    const own = mineRows.find(d => !d.receipt)!;
     const logsBefore = hdb.changeLogs.length;
     await vm.signReceipt({ id: own.id });
-    expect(toasts.value.some(t => t.type === 'error' && t.text === '同步失败，请重试')).toBe(true);
-    expect(hdb.payrollDetails.find(d => d.id === own.id)!.receipt).toBe(false);
+    await flushPromises();
+    expect(mineRows.find(d => d.id === own.id)!.receipt).toBe(false);
     expect(hdb.changeLogs).toHaveLength(logsBefore);
     await vm.signReceipt({ id: own.id });
     await flushPromises();
-    expect(hdb.payrollDetails.find(d => d.id === own.id)!.receipt).toBe(true);
-    expect(vi.mocked(hrUpdate).mock.calls.map(c => (c[1] as any).id)).toEqual([own.id, own.id]);
+    expect(vm.mySlips.find((r: any) => r.id === own.id).receipt).toBe(true);
+    expect(vi.mocked(hrReceipt).mock.calls.map(c => c[0])).toEqual([own.id, own.id]);
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
     // R44：in-flight 第二击拒绝
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+    vi.mocked(hrReceipt).mockImplementation(async (id: string) => {
       await new Promise(resolve => {
         setTimeout(resolve, 5);
       });
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+      const row = mineRows.find(d => d.id === id);
+      if (row) row.receipt = true;
     });
-    const unsigned = hdb.payrollDetails.filter(d => d.userId === 'U6' && !d.receipt);
+    const unsigned = mineRows.filter(d => !d.receipt);
     const p1 = vm.signReceipt({ id: unsigned[0].id });
     const p2 = vm.signReceipt({ id: unsigned[0].id });
     await Promise.all([p1, p2]);
@@ -443,19 +461,25 @@ describe('我的工资条（P4 Task 3，FR-POR-01 / TC-SEC-01）', () => {
     expect(vm.expanded.size).toBe(0);
     expect(wrapper.text()).toContain('无自助门户访问权限');
     expect(wrapper.findAll('.hr-my-slip__card')).toHaveLength(0);
-    // 后台态仅 POR_VIEW 无 PAY_PAYSLIP：本人金额掩码「授权可见」，签收拒；补码后明文
+    // 后台态仅 POR_VIEW 无 PAY_PAYSLIP：mine 不拉取零行（B4-T2），签收拒；补码后 mine 回填本人金额明文
     setDemoMode(false);
     setAuth(false, new Set([HR_PERMS.POR_VIEW]));
     selfMock.userId = 'U1';
     await nextTick();
-    expect(vm.mySlips[0].netText).toBe('授权可见');
+    await flushPromises();
+    expect(vm.mySlips).toHaveLength(0);
+    expect(hrMyPayslips).not.toHaveBeenCalled();
     const own = hdb.payrollDetails.find(d => d.userId === 'U1' && !d.receipt)!;
     await vm.signReceipt({ id: own.id });
     expect(own.receipt).toBe(false);
+    expect(hrReceipt).not.toHaveBeenCalled();
     expect(hrUpdate).not.toHaveBeenCalled();
     expect(toasts.value.some(t => t.type === 'error' && t.text === '无签收权限')).toBe(true);
+    vi.mocked(hrMyPayslips).mockResolvedValue(hdb.payrollDetails.filter(d => d.userId === 'U1').map(d => ({ ...d })));
     setAuth(false, new Set([HR_PERMS.POR_VIEW, HR_PERMS.PAY_PAYSLIP]));
     await nextTick();
+    await flushPromises();
+    expect(vm.mySlips.length).toBeGreaterThan(0);
     expect(vm.mySlips[0].netText).toBe(String(vm.mySlips[0].net));
   });
 });

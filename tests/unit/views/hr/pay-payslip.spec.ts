@@ -26,6 +26,7 @@ import {
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrCreate, hrList, hrRemove, hrUpdate } from '@/service/api/hr';
+import { hrMyPayslips, hrReceipt } from '@/service/api/hr-actions';
 import * as authModule from '@/hooks/business/auth';
 import Payslip from '@/views/hr/payroll/payslip.vue';
 import { HR_PERMS } from '@/views/hr/core/perms';
@@ -44,6 +45,12 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：签收/mine 专用端点替身（hrEffect 为 source.ts 传递依赖，一并替身防真实请求）。
+vi.mock('@/service/api/hr-actions', () => ({
+  hrEffect: vi.fn().mockResolvedValue(undefined),
+  hrReceipt: vi.fn().mockResolvedValue(undefined),
+  hrMyPayslips: vi.fn().mockResolvedValue([])
 }));
 const routerMock = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => routerMock }));
@@ -109,6 +116,8 @@ beforeEach(() => {
   vi.mocked(hrCreate).mockReset();
   vi.mocked(hrUpdate).mockReset();
   vi.mocked(hrRemove).mockReset();
+  vi.mocked(hrReceipt).mockReset().mockResolvedValue(undefined);
+  vi.mocked(hrMyPayslips).mockReset().mockResolvedValue([]);
   vi.mocked(exportRows).mockReset();
 });
 
@@ -269,43 +278,46 @@ describe('工资条签收页面（P2 Task 8，FR-PAY-07 / TC-SEC-01）', () => {
     expect(hdb.changeLogs).toHaveLength(logsBefore);
     expect(toasts.value.some(t => t.type === 'error' && t.text === '无薪酬查看权限')).toBe(true);
   });
-  it('后台态本人隔离：登录 userId 强制本人（非 U1 映射），他人签收零请求，本人签收经后台回填', async () => {
+  it('后台态本人隔离：登录 userId 强制本人（mine 端点服务端裁决），他人签收零请求，本人签收经 receipt+mine 回填', async () => {
+    // B4-T2：employee 无 SALARY_VIEW 不能列全量明细，本人列表改接 GET /hr/payrollDetail/mine。
+    const mineRows = hdb.payrollDetails.filter(d => d.userId === 'U6').map(d => ({ ...d }));
+    vi.mocked(hrMyPayslips).mockResolvedValue(mineRows);
     const wrapper = await mountLoaded(Payslip);
     setDemoMode(false);
     setAuth(false, new Set([HR_PERMS.PAY_PAYSLIP]));
     selfMock.userId = 'U6';
     await nextTick();
+    await flushPromises();
     const vm = wrapper.vm as any;
     expect(vm.canManage).toBe(false);
     expect(vm.selfUserId).toBe('U6');
-    const mine = hdb.payrollDetails.filter(d => d.userId === 'U6');
-    expect(vm.mySlips).toHaveLength(mine.length);
+    expect(hrMyPayslips).toHaveBeenCalledWith(); // 全月份，不传 month
+    expect(vm.mySlips).toHaveLength(mineRows.length);
     expect(vm.mySlips.every((r: any) => r.userId === 'U6')).toBe(true);
     // 越权：他人明细签收零后台请求零本地写入
     const other = hdb.payrollDetails.find(d => d.userId === 'U1')!;
     await vm.signReceipt({ id: other.id });
+    expect(hrReceipt).not.toHaveBeenCalled();
     expect(hrUpdate).not.toHaveBeenCalled();
     expect(other.receipt).toBe(false);
     expect(toasts.value.some(t => t.type === 'error' && t.text === '无签收权限')).toBe(true);
-    // 本人签收：update 既有明细（无草稿 id），成功后以回填数组身份判定
-    const backendRows: Record<string, any[]> = { payrollDetail: hdb.payrollDetails.map(d => ({ ...d })) };
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+    // 本人签收：POST /hr/payrollDetail/{id}/receipt（服务端本人裁决），成功后重拉 mine 呈现
+    vi.mocked(hrReceipt).mockImplementation(async (id: string) => {
+      const row = mineRows.find(d => d.id === id);
+      if (row) {
+        row.receipt = true;
+        row.receiptTime = '2026-11-17 10:00:00';
+      }
     });
-    vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
-    const own = hdb.payrollDetails.find(d => d.userId === 'U6' && !d.receipt)!;
+    const own = mineRows.find(d => !d.receipt)!;
+    const logsBefore = hdb.changeLogs.length;
     await vm.signReceipt({ id: own.id });
     await flushPromises();
-    expect(hrUpdate).toHaveBeenCalledTimes(1);
-    const [res, payload] = vi.mocked(hrUpdate).mock.calls[0] as any[];
-    expect(res).toBe('payrollDetail');
-    expect(payload.id).toBe(own.id);
-    expect(payload.receipt).toBe(true);
-    expect(payload.receiptTime).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
-    expect(hdb.payrollDetails.find(d => d.id === own.id)!.receipt).toBe(true);
+    expect(hrReceipt).toHaveBeenCalledTimes(1);
+    expect(hrReceipt).toHaveBeenCalledWith(own.id);
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
+    expect(hdb.changeLogs).toHaveLength(logsBefore); // 留痕服务端承载
+    expect(vm.mySlips.find((r: any) => r.id === own.id).receipt).toBe(true);
   });
   it('SALARY_VIEW 展示掩码：仅 PAY_VIEW 列表实发与抽屉金额「授权可见」，补授权后明文', async () => {
     const wrapper = await mountLoaded(Payslip);
@@ -380,48 +392,53 @@ describe('工资条签收页面（P2 Task 8，FR-PAY-07 / TC-SEC-01）', () => {
     expect(exportRows).toHaveBeenCalledTimes(2);
     expect(toasts.value.some(t => t.type === 'info' && t.text === '当前筛选无未签收记录')).toBe(true);
   });
-  it('后台态签收失败链：syncFailed 不本地双写不留痕，重试同 id 成功闭环', async () => {
+  it('后台态签收失败链：receipt 失败不本地双写不留痕，重试同 id 成功闭环（B4-T2）', async () => {
     const wrapper = await mountLoaded(Payslip);
     setDemoMode(false);
     setAuth(true, null);
     const backendRows: Record<string, any[]> = { payrollDetail: hdb.payrollDetails.map(d => ({ ...d })) };
     let failOnce = true;
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
-      if (res === 'payrollDetail' && failOnce) {
+    vi.mocked(hrReceipt).mockImplementation(async (id: string) => {
+      if (failOnce) {
         failOnce = false;
         throw new Error('backend down');
       }
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+      const row = backendRows.payrollDetail.find(d => d.id === id);
+      if (row) {
+        row.receipt = true;
+        row.receiptTime = '2026-11-17 10:00:00';
+      }
     });
     vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
     const vm = wrapper.vm as any;
     const target = hdb.payrollDetails.find(d => !d.receipt)!;
     const logsBefore = hdb.changeLogs.length;
     await vm.signReceipt({ id: target.id });
-    expect(toasts.value.some(t => t.type === 'error' && t.text === '同步失败，请重试')).toBe(true);
+    await flushPromises();
+    // 失败提示由全局请求层原样冒后端 msg；页面零本地置位零留痕，可重试
     expect(hdb.payrollDetails.find(d => d.id === target.id)!.receipt).toBe(false);
     expect(hdb.changeLogs).toHaveLength(logsBefore);
+    expect(toasts.value.some(t => t.type === 'success' && t.text === '签收成功')).toBe(false);
     await vm.signReceipt({ id: target.id });
     await flushPromises();
     expect(hdb.payrollDetails.find(d => d.id === target.id)!.receipt).toBe(true);
-    expect(vi.mocked(hrUpdate).mock.calls.map(c => (c[1] as any).id)).toEqual([target.id, target.id]);
+    expect(vi.mocked(hrReceipt).mock.calls.map(c => c[0])).toEqual([target.id, target.id]);
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
   });
-  it('R44 in-flight：签收并发第二击被拒，首击经回填成功（后台态）', async () => {
+  it('R44 in-flight：签收并发第二击被拒，首击经回填成功（后台态，B4-T2 receipt 端点）', async () => {
     const wrapper = await mountLoaded(Payslip);
     setDemoMode(false);
     setAuth(true, null);
     const backendRows: Record<string, any[]> = { payrollDetail: hdb.payrollDetails.map(d => ({ ...d })) };
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+    vi.mocked(hrReceipt).mockImplementation(async (id: string) => {
       await new Promise(resolve => {
         setTimeout(resolve, 5);
       });
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+      const row = backendRows.payrollDetail.find(d => d.id === id);
+      if (row) {
+        row.receipt = true;
+        row.receiptTime = '2026-11-17 10:00:00';
+      }
     });
     vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
     const vm = wrapper.vm as any;
@@ -430,7 +447,7 @@ describe('工资条签收页面（P2 Task 8，FR-PAY-07 / TC-SEC-01）', () => {
     const p2 = vm.signReceipt({ id: unsigned[1].id });
     await Promise.all([p1, p2]);
     await flushPromises();
-    expect(hrUpdate).toHaveBeenCalledTimes(1);
+    expect(hrReceipt).toHaveBeenCalledTimes(1);
     expect(toasts.value.some(t => t.text === '签收写入进行中')).toBe(true);
     expect(hdb.payrollDetails.find(d => d.id === unsigned[0].id)!.receipt).toBe(true);
     expect(hdb.payrollDetails.find(d => d.id === unsigned[1].id)!.receipt).toBe(false);

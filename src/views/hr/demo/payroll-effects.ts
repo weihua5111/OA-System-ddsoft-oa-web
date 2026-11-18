@@ -18,6 +18,7 @@
 // 路由，成功以回填数组身份判定（leave-balance syncFailed 先例），run+明细复合事务留后端单事务服务。
 // 性能：历史明细按月×人一次建索引，逐人逐月查 Map 不重复全表扫描；无 run 月份的投影路径
 // （versionOf/earningItemsOf/socialOf）仍是线性扫描，200 人演示规模可接受，真源接通后由后端核算承担。
+import { hrApproveRun, hrArchiveRun, hrCreateRun, hrPayRun, hrRunPayroll } from '@/service/api/hr-actions';
 import type { HrEmployee } from '@/types/api/hr/core';
 import type { HrAttendanceMonthly } from '@/types/api/hr/attendance';
 import type {
@@ -31,7 +32,8 @@ import type {
 } from '@/types/api/hr/payroll';
 import { HR_PERMS, hrCan } from '../core/perms';
 import { hdb, localTimestamp, logChange, nextId } from './store';
-import { backendWrite, reloadDataset } from './source';
+import { reloadDataset } from './source';
+import { demoMode } from './mode';
 import { maskSalary } from './logic';
 import { calcGross, monthTax, overtimePayFromMonthly, round2, socialBaseClamp, socialPersonal } from './logic-payroll';
 import { PAYROLL_ENTRY_OVERRIDES } from './seed-payroll';
@@ -287,9 +289,17 @@ export async function createRun(month: string, scopeDeptIds: string[], draftId?:
   };
   writing = true;
   try {
-    const beforeRuns = hdb.payrollRuns;
-    const handled = await backendWrite(hdb.payrollRuns, 'create', run);
-    if (handled) {
+    if (!demoMode.value) {
+      // B4-T2：改接 POST /hr/payrollRun（draft 单+逐人骨架后端单事务；draftId 幂等/同月同 scope 拒在服务层）。
+      // 演示态确定性键草稿 id 不发后端（hrCreateRun 仅透传数字雪花 id）；成功以回填数组身份判定。
+      try {
+        // 演示态确定性键草稿 id（PYR*）不发后端（后端生成）；数字雪花 id 透传作幂等键
+        await hrCreateRun({ month, scopeDeptIds, draftId: draftId && /^\d+$/.test(draftId) ? draftId : undefined });
+      } catch {
+        return fail('同步失败，请重试');
+      }
+      const beforeRuns = hdb.payrollRuns;
+      await reloadDataset('payrollRun');
       if (syncFailed(beforeRuns, hdb.payrollRuns)) return fail('同步失败，请重试');
       return { ok: true, msg: '核算单已创建并同步后台', issues: [] };
     }
@@ -308,6 +318,37 @@ export async function createRun(month: string, scopeDeptIds: string[], draftId?:
   }
 }
 
+// B4-T2：后台态核算专用端点分支——POST /hr/payrollRun/{id}/run，锁定门/异常分级/累计预扣全链路
+// 后端单事务，block 结果 ok=false 携带 issues 原样透传（不回填不本地写）；前端不双写派生明细。
+// 拆出独立函数控制 runPayroll 圈复杂度；writing 守卫窗口与演示态同口径（R44）。
+async function runPayrollBackend(runId: string): Promise<PayrollOutcome> {
+  writing = true;
+  try {
+    let result: any;
+    try {
+      result = await hrRunPayroll(runId);
+    } catch {
+      return fail('同步失败，请重试');
+    }
+    const issues: PayrollIssue[] = (result?.issues ?? []).map((i: any) => ({
+      userId: String(i.userId ?? ''),
+      userName: String(i.userName ?? ''),
+      level: i.level === 'block' ? 'block' : 'warn',
+      reason: String(i.reason ?? '')
+    }));
+    if (!result?.ok) return { ok: false, msg: String(result?.msg ?? '核算未执行'), issues };
+    const beforeRuns = hdb.payrollRuns;
+    await reloadDataset('payrollRun');
+    if (syncFailed(beforeRuns, hdb.payrollRuns)) return fail('同步失败，请重试');
+    const beforeDetails = hdb.payrollDetails;
+    await reloadDataset('payrollDetail');
+    if (syncFailed(beforeDetails, hdb.payrollDetails)) return fail('同步失败，请重试');
+    return { ok: true, msg: String(result.msg || '核算已同步后台（明细由后端核算服务产出）'), issues };
+  } finally {
+    writing = false;
+  }
+}
+
 export async function runPayroll(runId: string): Promise<PayrollOutcome> {
   const denied = guard();
   if (denied) return denied;
@@ -316,6 +357,7 @@ export async function runPayroll(runId: string): Promise<PayrollOutcome> {
   // R32 状态门先于写入：paid/archived 终态阻断（TC-PAY-13）；approved 预留态禁重算（须先撤销审定）。
   if (run.status === 'paid' || run.status === 'archived') return fail('核算单已发放，不得重算');
   if (run.status === 'approved') return fail('核算单已审定，不得重算（审批流预留）');
+  if (!demoMode.value) return runPayrollBackend(runId);
   const employees = activeInScope(run.month, run.scopeDeptIds);
   if (!employees.length) return fail('范围内无在职应核算员工');
   const issues: PayrollIssue[] = [];
@@ -381,16 +423,8 @@ export async function runPayroll(runId: string): Promise<PayrollOutcome> {
   const before = isRecalc ? summaryOf(hdb.payrollDetails.filter(d => d.runId === run.id)) : 'draft';
   writing = true;
   try {
-    const beforeRuns = hdb.payrollRuns;
-    const handled = await backendWrite(hdb.payrollRuns, 'update', { ...run, status: 'calculated' });
-    if (handled) {
-      if (syncFailed(beforeRuns, hdb.payrollRuns)) return fail('同步失败，请重试');
-      const beforeDetails = hdb.payrollDetails;
-      await reloadDataset('payrollDetail');
-      if (syncFailed(beforeDetails, hdb.payrollDetails)) return fail('同步失败，请重试');
-      return { ok: true, msg: '核算已同步后台（明细由后端核算服务产出）', issues };
-    }
     // 演示态：原位替换该 run 明细（保持数组身份，resourceOf 映射不失效），重算不产生第二份。
+    // 后台态已在上方专用端点分支返回（B4-T2），此处仅演示态内存原子写。
     for (let i = hdb.payrollDetails.length - 1; i >= 0; i -= 1) {
       if (hdb.payrollDetails[i].runId === run.id) hdb.payrollDetails.splice(i, 1);
     }
@@ -415,9 +449,16 @@ export async function runPayroll(runId: string): Promise<PayrollOutcome> {
 }
 
 // 状态推进通用门（审定/归档）：from 态校验先于写入（R32），留痕前后状态。
+// B4-T2：后台态改接 /approve、/archive 专用端点（幂等短路+留痕后端承载）。
 async function advance(
   runId: string,
-  spec: { from: HrPayrollRunStatus; to: HrPayrollRunStatus; field: string; deny: string }
+  spec: {
+    from: HrPayrollRunStatus;
+    to: HrPayrollRunStatus;
+    field: string;
+    deny: string;
+    endpoint: 'approve' | 'archive';
+  }
 ): Promise<PayrollOutcome> {
   const denied = guard();
   if (denied) return denied;
@@ -426,9 +467,15 @@ async function advance(
   if (run.status !== spec.from) return fail(spec.deny);
   writing = true;
   try {
-    const beforeRuns = hdb.payrollRuns;
-    const handled = await backendWrite(hdb.payrollRuns, 'update', { ...run, status: spec.to });
-    if (handled) {
+    if (!demoMode.value) {
+      try {
+        if (spec.endpoint === 'approve') await hrApproveRun(runId);
+        else await hrArchiveRun(runId);
+      } catch {
+        return fail('同步失败，请重试');
+      }
+      const beforeRuns = hdb.payrollRuns;
+      await reloadDataset('payrollRun');
       if (syncFailed(beforeRuns, hdb.payrollRuns)) return fail('同步失败，请重试');
       return { ok: true, msg: `${spec.field}已同步后台`, issues: [] };
     }
@@ -448,10 +495,16 @@ async function advance(
 }
 // 审定（审批流预留）：processInstanceId 留空，审批系统对接后由流程回调驱动。
 export async function approveRun(runId: string): Promise<PayrollOutcome> {
-  return advance(runId, { from: 'calculated', to: 'approved', field: '审定', deny: '仅已核算单可审定' });
+  return advance(runId, {
+    from: 'calculated',
+    to: 'approved',
+    field: '审定',
+    deny: '仅已核算单可审定',
+    endpoint: 'approve'
+  });
 }
 export async function archiveRun(runId: string): Promise<PayrollOutcome> {
-  return advance(runId, { from: 'paid', to: 'archived', field: '归档', deny: '仅已发放单可归档' });
+  return advance(runId, { from: 'paid', to: 'archived', field: '归档', deny: '仅已发放单可归档', endpoint: 'archive' });
 }
 
 export async function payRun(runId: string, paidTime = '', voucher = ''): Promise<PayrollOutcome> {
@@ -466,9 +519,15 @@ export async function payRun(runId: string, paidTime = '', voucher = ''): Promis
   if (!stamp) return fail('发放时间须为 YYYY-MM-DD HH:mm 格式');
   writing = true;
   try {
-    const beforeRuns = hdb.payrollRuns;
-    const handled = await backendWrite(hdb.payrollRuns, 'update', { ...run, status: 'paid', paidTime: stamp });
-    if (handled) {
+    if (!demoMode.value) {
+      // B4-T2：改接 POST /hr/payrollRun/{id}/pay（paidTime+voucher 凭证落附件真源，留痕后端承载）。
+      try {
+        await hrPayRun(runId, { paidTime: stamp, voucher });
+      } catch {
+        return fail('同步失败，请重试');
+      }
+      const beforeRuns = hdb.payrollRuns;
+      await reloadDataset('payrollRun');
       if (syncFailed(beforeRuns, hdb.payrollRuns)) return fail('同步失败，请重试');
       return { ok: true, msg: '发放已登记并同步后台', issues: [] };
     }

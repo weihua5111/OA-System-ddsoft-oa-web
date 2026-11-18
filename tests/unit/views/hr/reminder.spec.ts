@@ -45,6 +45,10 @@ vi.mock('@/service/api/hr', () => ({
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
 }));
+// B4-T2：hrEffect 为 source.ts 传递依赖，替身防真实请求。
+vi.mock('@/service/api/hr-actions', () => ({
+  hrEffect: vi.fn().mockResolvedValue(undefined)
+}));
 const pushMock = vi.fn();
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => ({ push: pushMock }) }));
 // 后台态鉴权可控：默认 false，R44 用例置 true 放行以隔离权限门、专验写后重投影。
@@ -164,7 +168,7 @@ describe('提醒中心（TC-CORE-18/25/31）', () => {
     expect(hdb.reminders.find(r => r.id === target!.id)?.handled).toBe(false);
     expect(wrapper.text()).toContain('无提醒处理权限');
   });
-  it('后台态 markHandled 写后重投影：按 id 去重且 handled 保留，连点只发一次请求（R44）', async () => {
+  it('后台态 markHandled 写后重投影：按业务键定位雪花台账行 update，合并去重且 handled 保留，连点只发一次请求（R44，B4-T2）', async () => {
     const wrapper = mountReminder();
     await nextTick();
     await nextTick();
@@ -174,7 +178,11 @@ describe('提醒中心（TC-CORE-18/25/31）', () => {
     setDemoMode(false);
     authMock.allow = true;
     vi.mocked(hrUpdate).mockClear();
-    // 模拟 backendWrite→reloadDataset 回填：后台原始行含陈旧 handled（未回填）、重复 id、投影外过期行。
+    // 台账真源是雪花 id（非投影确定性键）：含陈旧 handled、重复行、投影外过期行。
+    const ledger: HrReminder[] = [
+      { ...target, id: '1990000000000000001', handled: false },
+      { ...target, id: '1990000000000000001', handled: false }
+    ];
     const stale: HrReminder = {
       id: 'birthday-U999-2000-01-01',
       kind: 'birthday',
@@ -185,16 +193,22 @@ describe('提醒中心（TC-CORE-18/25/31）', () => {
       handled: false
     };
     vi.mocked(hrList).mockImplementation(async (resource: string) =>
-      resource === 'reminder' ? [{ ...target, handled: false }, { ...target, handled: false }, stale] : []
+      resource === 'reminder' ? [...ledger.map(r => ({ ...r })), { ...stale }] : []
     );
-    // 连点两次：in-flight 守卫只允许一次 update 请求。
+    vi.mocked(hrUpdate).mockImplementation(async (_res: string, payload: any) => {
+      const row = ledger.find(r => r.id === payload.id);
+      if (row) row.handled = Boolean(payload.handled);
+    });
+    // 连点两次：in-flight 守卫只允许一次 update 请求（按业务键命中的雪花 id）。
     (wrapper.vm as any).markHandled(target.id);
     (wrapper.vm as any).markHandled(target.id);
     await flushPromises();
     expect(hrUpdate).toHaveBeenCalledTimes(1);
     expect(vi.mocked(hrUpdate).mock.calls[0][0]).toBe('reminder');
+    expect((vi.mocked(hrUpdate).mock.calls[0][1] as any).id).toBe('1990000000000000001');
     expect((vi.mocked(hrUpdate).mock.calls[0][1] as any).handled).toBe(true);
-    // 写后重投影：列表等于 buildReminders 现算结果（去重、剔除投影外陈旧行），本次 handled 事实保留。
+    // 写后重投影：列表等于 buildReminders 现算结果（去重、剔除投影外陈旧行），
+    // handled 事实按 kind+userId+dueDate 业务键从雪花台账命中投影行。
     const expected = buildReminders({
       employees: hdb.employees,
       contracts: hdb.contracts,
@@ -208,7 +222,7 @@ describe('提醒中心（TC-CORE-18/25/31）', () => {
     expect(hdb.reminders.some(r => r.id === stale.id)).toBe(false);
     setDemoMode(true);
   });
-  it('后台态 markHandled 写失败不静默置位：行保持待处理、按钮仍在、可重试（复审）', async () => {
+  it('后台态 markHandled 写失败不静默置位：行保持待处理、按钮仍在、可重试（复审，B4-T2）', async () => {
     const wrapper = mountReminder();
     await nextTick();
     await nextTick();
@@ -218,14 +232,16 @@ describe('提醒中心（TC-CORE-18/25/31）', () => {
     setDemoMode(false);
     authMock.allow = true;
     vi.mocked(hrUpdate).mockClear();
-    // source.ts 存量契约：hrUpdate reject 被 backendWrite catch 吞错仍返回 true，
-    // 失败只能以「回填数组未被整体替换」判定。Once 限定本次调用，防实现泄漏到其他用例（R45）。
+    // 台账存在业务键命中行（雪花 id）：写路径走 update；reject 时零本地置位零回填。
+    vi.mocked(hrList).mockImplementation(async (resource: string) =>
+      resource === 'reminder' ? [{ ...target, id: '1990000000000000001', handled: false }] : []
+    );
     const before = hdb.reminders;
     vi.mocked(hrUpdate).mockRejectedValueOnce(new Error('backend 500'));
     (wrapper.vm as any).markHandled(target.id);
     await flushPromises();
     expect(hrUpdate).toHaveBeenCalledTimes(1);
-    // 写失败：数组未整体替换 → 不本地置位，行保持待处理。
+    // 写失败：未达回填 → 数组未整体替换 → 不本地置位，行保持待处理。
     expect(hdb.reminders).toBe(before);
     expect(hdb.reminders.find(r => r.id === target.id)?.handled).toBe(false);
     await nextTick();

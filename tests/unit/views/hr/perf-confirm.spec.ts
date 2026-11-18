@@ -37,6 +37,7 @@ import {
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrCreate, hrList, hrRemove, hrUpdate } from '@/service/api/hr';
+import { hrConfirmPerf } from '@/service/api/hr-actions';
 import * as authModule from '@/hooks/business/auth';
 import * as permsModule from '@/views/hr/core/perms';
 import Calibration from '@/views/hr/performance/calibration.vue';
@@ -57,6 +58,19 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：绩效确认专用端点替身（calibration/source 传递依赖一并替身）。
+vi.mock('@/service/api/hr-actions', () => ({
+  hrEffect: vi.fn().mockResolvedValue(undefined),
+  hrDocAction: vi.fn().mockResolvedValue(undefined),
+  hrAttAction: vi.fn().mockResolvedValue(undefined),
+  hrRecalcDaily: vi.fn().mockResolvedValue(null),
+  hrRefreshMonthly: vi.fn().mockResolvedValue(undefined),
+  hrLockMonthly: vi.fn().mockResolvedValue(undefined),
+  hrCalibrate: vi.fn().mockResolvedValue({ message: '校准完成', adjusted: 1, over: false, distribution: [] }),
+  hrConfirmPerf: vi
+    .fn()
+    .mockResolvedValue({ message: '已确认', coefficient: '1.1', suggestion: null, punishmentTip: null })
 }));
 const routerMock = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => routerMock }));
@@ -259,35 +273,39 @@ describe('绩效结果联动（P3 Task 9，FR-PER-05）', () => {
     await vm.confirmResult(taskOf('PT13'));
     expect(hrUpdate).not.toHaveBeenCalled();
   });
-  it('后台态确认失败链：syncFailed 不本地双写不联动，重试成功联动属后台应用层；R44 并发守卫', async () => {
+  it('后台态确认失败链：confirm 端点失败不本地双写不联动，重试成功联动属后台应用层；R44 并发守卫（B4-T2）', async () => {
     const wrapper = await mountLoaded(Calibration);
     setDemoMode(false);
     setAuth(true, null);
-    const backendRows: Record<string, any[]> = { perfTask: hdb.perfTasks.map(t => ({ ...t })) };
+    const backendRows: Record<string, any[]> = {
+      perfTask: hdb.perfTasks.map(t => ({ ...t })),
+      employee: hdb.employees.map(e => ({ ...e })),
+      salaryHistory: hdb.salaryHistory.map(s => ({ ...s }))
+    };
     let failOnce = true;
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
-      if (res === 'perfTask' && failOnce) {
+    vi.mocked(hrConfirmPerf).mockImplementation(async (taskId: string) => {
+      if (failOnce) {
         failOnce = false;
         throw new Error('backend down');
       }
       await new Promise(resolve => {
         setTimeout(resolve, 5);
       });
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+      const row = backendRows.perfTask.find(t => t.id === taskId);
+      if (row) row.status = 'confirmed';
+      return { message: '已确认', coefficient: '1.1', suggestion: null, punishmentTip: null };
     });
     vi.mocked(hrList).mockImplementation(async (resource: string) =>
       (backendRows[resource] ?? []).map(r => ({ ...r }))
     );
     const vm = wrapper.vm as any;
     await vm.confirmResult(taskOf('PT13'));
-    expect(hrUpdate).toHaveBeenCalledTimes(1);
-    expect(toasts.value.some(t => t.type === 'error' && t.text === '同步失败，请重试')).toBe(true);
-    expect(taskOf('PT13').status).toBe('calibrated'); // 失败不本地双写
+    await flushPromises();
+    expect(hrConfirmPerf).toHaveBeenCalledTimes(1);
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
+    expect(taskOf('PT13').status).toBe('calibrated'); // 失败不本地双写（后端 msg 由全局请求层冒出）
     expect(perfOf('U13').perfGrade).toBeUndefined(); // 失败不联动
-    // R44：in-flight 窗口内并发进入被拒
+    // R44：in-flight 窗口内并发进入被拒；首击经 confirm 端点+回填成功
     const p1 = vm.confirmResult(taskOf('PT13'));
     const p2 = vm.confirmResult(taskOf('PT13'));
     await Promise.all([p1, p2]);
@@ -298,6 +316,9 @@ describe('绩效结果联动（P3 Task 9，FR-PER-05）', () => {
     expect(hdb.changeLogs.some(l => l.entity === 'perfTask')).toBe(false);
     expect(hdb.changeLogs.some(l => l.field === '绩效确认')).toBe(false);
     expect(hdb.salaryHistory.some(s => s.sourceDoc === '绩效建议')).toBe(false);
+    vi.mocked(hrConfirmPerf)
+      .mockReset()
+      .mockResolvedValue({ message: '已确认', coefficient: '1.1', suggestion: null, punishmentTip: null });
   });
   it('I2 旧周期确认：投影不回退（周期单调守卫），系数列按行自身 grade 求值不串读新周期投影', async () => {
     const wrapper = await mountLoaded(Calibration);

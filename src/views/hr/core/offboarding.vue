@@ -17,7 +17,7 @@ import HrDocDrawer from '../components/hr-doc-drawer.vue';
 import HrStatusTag from '../components/hr-status-tag.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, localTimestamp, nextId, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
+import { backendEffect, backendWrite } from '../demo/source';
 import { applyDocAction } from '../demo/doc-actions';
 import { effectOffboarding } from '../demo/hr-effects';
 import { demoMode } from '../demo/mode';
@@ -240,8 +240,16 @@ function doEffect(doc: HrOffboarding): { ok: boolean; msg: string } {
     return { ok: false, msg };
   }
   if (!demoMode.value) {
-    // doEffect 同步返回（页面契约），后台路由异步由其自身回填与提示；错误已由 backendWrite/全局请求层处理。
-    backendWrite(hdb.offboardings, 'update', { ...doc, status: 'effected' }).catch(() => {});
+    // B4-T2：改接 POST /hr/offboarding/{id}/effect——停用账号/终止合同/年假结算后端单事务
+    // （settleAnnualOnLeave 不再客户端结算）；doEffect 同步返回（页面契约），异步回填与提示由
+    // backendEffect/全局请求层承载，失败原样冒后端 msg 不本地写。
+    backendEffect('offboarding', doc.id, [
+      'employee',
+      'contract',
+      'leaveBalance',
+      'leaveBalanceLog',
+      'changeLog'
+    ]).catch(() => {});
     return { ok: true, msg: '生效请求已提交后台' };
   }
   const r = effectOffboarding(doc);

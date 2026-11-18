@@ -101,6 +101,19 @@ export function blacklistHit<T extends { phone: string }>(phone: string, list: T
   return list.find(b => b.phone === phone);
 }
 
+// 20261117-chenweihua：B4-T2——reminder handled 合并键。后台台账主键是雪花 Long，现算预警 id
+// 是确定性键（contract-${id}/certificate-${id}，R18），两域按 id 不命中致后台态 handled 事实丢失；
+// 合并改按 kind+userId+dueDate 业务键（同人同 kind 同到期日语义唯一；R18 多合同同日到期碰撞
+// 由本键口径承接——标记一条即视为该人该日该类预警已处理，简报裁决）。
+export function reminderMergeKey(r: Pick<HrReminder, 'kind' | 'userId' | 'dueDate'>): string {
+  return `${r.kind}|${r.userId}|${r.dueDate}`;
+}
+// 现算投影 + 台账 handled 事实合并：返回新数组不改入参；台账未处理行不置位。
+export function mergeHandledReminders(fresh: HrReminder[], ledger: HrReminder[]): HrReminder[] {
+  const handled = new Set(ledger.filter(r => r.handled).map(reminderMergeKey));
+  return fresh.map(r => ({ ...r, handled: handled.has(reminderMergeKey(r)) }));
+}
+
 export interface ReminderArgs {
   employees: HrEmployee[];
   contracts: HrContract[];

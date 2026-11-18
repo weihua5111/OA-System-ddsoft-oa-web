@@ -11,12 +11,13 @@
 // 依赖：demo/store、demo/source、demo/hr-io、demo/logic-payroll、core/perms、共享组件与 run/payslip 子组件。
 // 被依赖：/hr/payroll/payslip 路由。
 import { computed, ref, watch } from 'vue';
+import { hrMyPayslips, hrReceipt } from '@/service/api/hr-actions';
 import { useAuthStore } from '@/store/modules/auth';
 import type { HrPayrollDetail, HrPayrollRunStatus } from '@/types/api/hr/payroll';
 import HrPage from '../components/hr-page.vue';
 import HrCrudTable from '../components/hr-crud-table.vue';
 import { hdb, localTimestamp, logChange, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
+import { backendWrite, normalizeAmounts, reloadDataset } from '../demo/source';
 import { demoMode } from '../demo/mode';
 import { exportRows } from '../demo/hr-io';
 import { round2 } from '../demo/logic-payroll';
@@ -52,7 +53,7 @@ function toRow(d: HrPayrollDetail) {
     ...d,
     userName: emp?.name ?? d.userId,
     employeeNo: emp?.employeeNo ?? '',
-    month: monthOf(d.runId),
+    month: d.month || monthOf(d.runId), // B4-T2：mine 出参自带月份（employee 无 run 列表权）
     receiptText: d.receipt ? '已签收' : '未签收',
     receiptTimeText: d.receiptTime || '—',
     netText: canSeeAmount(d) ? String(d.net) : '授权可见'
@@ -108,9 +109,24 @@ const columns = [
 const tableRef = ref<InstanceType<typeof HrCrudTable>>();
 
 // employee 侧：本人明细投影（userId 强制本人，他人明细不进 DOM）；展开态按明细 id 键控。
+// B4-T2：后台态 employee 无 SALARY_VIEW 不能列全量明细，改接 GET /hr/payrollDetail/mine
+// （全月份，服务端登录态强制本人）；金额顶层字符串经 normalizeAmounts 归一。
+const mineSlips = ref<HrPayrollDetail[]>([]);
+async function loadMine(): Promise<void> {
+  if (demoMode.value || !canSelf.value || canManage.value) {
+    mineSlips.value = [];
+    return;
+  }
+  try {
+    const rows = await hrMyPayslips();
+    mineSlips.value = normalizeAmounts('payrollDetail', rows) as HrPayrollDetail[];
+  } catch {
+    mineSlips.value = []; // 失败提示由全局请求层原样冒后端 msg；空态不回退假数据
+  }
+}
+watch([demoMode, canSelf, canManage], loadMine, { immediate: true });
 const mySlips = computed(() =>
-  hdb.payrollDetails
-    .filter(d => d.userId === selfUserId.value)
+  (demoMode.value ? hdb.payrollDetails.filter(d => d.userId === selfUserId.value) : mineSlips.value)
     .map(toRow)
     .sort(byMonthDesc)
 );
@@ -155,8 +171,8 @@ async function signReceipt(row: { id: string }) {
     pushToast('error', '签收写入进行中');
     return;
   }
-  // 列表行是派生副本，按 id 重解析真源（R39 同口径）。
-  const d = hdb.payrollDetails.find(x => x.id === row.id);
+  // 列表行是派生副本，按 id 重解析真源（R39 同口径）；employee 侧真源是 mine 投影（B4-T2）。
+  const d = hdb.payrollDetails.find(x => x.id === row.id) ?? mineSlips.value.find(x => x.id === row.id);
   if (!d) return;
   // R31：写入口独立复核权限，不信任按钮可见性；越权零写入。
   if (!canSign(d)) {
@@ -169,6 +185,19 @@ async function signReceipt(row: { id: string }) {
   }
   writing = true;
   try {
+    if (!demoMode.value) {
+      // B4-T2：改接 POST /hr/payrollDetail/{id}/receipt（本人或 PAY_VIEW 代签服务端裁决，
+      // 代签留痕区分 operator≠userId）；HR 侧回填全量明细，employee 侧重拉 mine。
+      try {
+        await hrReceipt(d.id);
+        if (canManage.value) await reloadDataset('payrollDetail');
+        else await loadMine();
+        pushToast('success', '签收成功');
+      } catch {
+        // 失败提示由全局请求层原样冒后端 msg；不本地双写不本地留痕
+      }
+      return;
+    }
     const receiptTime = localTimestamp();
     const beforeDetails = hdb.payrollDetails;
     // 签收是 update 既有明细（无草稿 id）；receiptTime 本地时钟留痕（R16）。

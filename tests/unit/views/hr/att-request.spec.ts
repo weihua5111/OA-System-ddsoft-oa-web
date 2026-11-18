@@ -36,6 +36,7 @@ import {
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrCreate, hrList, hrUpdate } from '@/service/api/hr';
+import { hrAttAction } from '@/service/api/hr-actions';
 import Request from '@/views/hr/attendance/request.vue';
 import HrDocDrawer from '@/views/hr/components/hr-doc-drawer.vue';
 import HrForm from '@/views/hr/components/hr-form.vue';
@@ -50,6 +51,15 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：假勤六端点/核心单据动作/月报端点替身（attendance-effects/doc-actions/source 传递依赖）。
+vi.mock('@/service/api/hr-actions', () => ({
+  hrEffect: vi.fn().mockResolvedValue(undefined),
+  hrDocAction: vi.fn().mockResolvedValue(undefined),
+  hrAttAction: vi.fn().mockResolvedValue(undefined),
+  hrRecalcDaily: vi.fn().mockResolvedValue(null),
+  hrRefreshMonthly: vi.fn().mockResolvedValue(undefined),
+  hrLockMonthly: vi.fn().mockResolvedValue(undefined)
 }));
 // T10 携带（T9 交接）：「去补卡」query 预设用例需可控 query，路由替身升级为 hoisted 可变对象。
 // T10 审查 I1：replace 替身同步清 routeMock.query，模拟真实路由「消费即清预设」后的 URL 语义。
@@ -414,16 +424,16 @@ describe('假勤单据中心（P1 Task 8）', () => {
     expect(hrUpdate).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('已生效');
   });
-  it('R44：后台态提交 in-flight 守卫拒绝并发进入，不重复路由', async () => {
+  it('R44：后台态提交 in-flight 守卫拒绝并发进入，不重复路由（B4-T2 attRequest/submit 端点）', async () => {
     const wrapper = await mountLoaded();
     await createLeave(wrapper);
     setDemoMode(false);
     authMock.allow = true;
-    vi.mocked(hrUpdate).mockImplementation(async () => {
+    vi.mocked(hrAttAction).mockClear();
+    vi.mocked(hrAttAction).mockImplementation(async () => {
       await new Promise(resolve => {
         setTimeout(resolve, 5);
       });
-      return {} as any;
     });
     const vm = wrapper.vm as any;
     const p1 = vm.onAction('submit');
@@ -431,8 +441,11 @@ describe('假勤单据中心（P1 Task 8）', () => {
     await Promise.all([p1, p2]);
     await flushPromises();
     expect(toasts.value.some(t => t.text === '单据写入进行中')).toBe(true);
-    const attUpdates = vi.mocked(hrUpdate).mock.calls.filter(c => c[0] === 'attRequest');
-    expect(attUpdates).toHaveLength(1);
+    // 提交走 attRequest 专用 submit 端点（冻结后端单事务），不再走通用 CRUD 编排
+    expect(hrAttAction).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(hrAttAction).mock.calls[0][1]).toBe('submit');
+    expect(hrUpdate).not.toHaveBeenCalled();
+    vi.mocked(hrAttAction).mockReset().mockResolvedValue(undefined);
   });
 });
 

@@ -10,7 +10,8 @@
 // 锁定→补卡→重算跳过→解锁刷新全-loop、离职结算联动 settleAnnualOnLeave（settle 流水+quota 收敛）。
 // vi.mock 置于 import 之后（vitest 自动提升，与 onboarding-effect.spec.ts 同口径）。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hrList, hrUpdate } from '@/service/api/hr';
+import { hrCreate, hrList, hrUpdate } from '@/service/api/hr';
+import { hrLockMonthly, hrRefreshMonthly } from '@/service/api/hr-actions';
 import type { HrAttRequest, HrAttendanceDaily } from '@/types/api/hr/attendance';
 import {
   balanceOf,
@@ -41,6 +42,12 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：月报刷新/锁定/解锁专用端点替身
+vi.mock('@/service/api/hr-actions', () => ({
+  hrRefreshMonthly: vi.fn().mockResolvedValue(undefined),
+  hrLockMonthly: vi.fn().mockResolvedValue(undefined),
+  hrRecalcDaily: vi.fn().mockResolvedValue(null)
 }));
 // T10 起 attendance-effects 引 core/perms（锁定/刷新守卫），模块级 useAuth→auth store→@/router
 // 链须截断（hr-effects.spec.ts 先例）；演示态鉴权走角色集，后台态用例以 authMock.allow 放行。
@@ -681,8 +688,8 @@ describe('月报锁定/解锁（TC-ATT-10）', () => {
   });
 });
 
-describe('后台态月报（syncFailed 成功判定，leave-balance 先例）', () => {
-  it('刷新走 reloadDataset 回填；锁定/解锁以回填数组身份判定成功，失败可重试', async () => {
+describe('后台态月报（B4-T2 专用端点 + syncFailed 成功判定，leave-balance 先例）', () => {
+  it('刷新走 hrRefreshMonthly+回填；锁定/解锁走 hrLockMonthly，以回填数组身份判定成功，失败可重试', async () => {
     clearMonth(JUNE);
     mkDaily('U3', MON);
     await refreshMonthly(JUNE);
@@ -691,27 +698,30 @@ describe('后台态月报（syncFailed 成功判定，leave-balance 先例）', 
     authMock.allow = true;
     const backendRows: Record<string, any[]> = { attendanceMonthly: hdb.attendanceMonthly.map(m => ({ ...m })) };
     vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+    vi.mocked(hrLockMonthly).mockImplementation(async (rid: string, lock: boolean) => {
+      const row = backendRows.attendanceMonthly.find(m => m.id === rid);
+      if (row) row.locked = lock;
     });
     const before = hdb.attendanceMonthly;
     expect((await refreshMonthly(JUNE)).ok).toBe(true);
+    expect(hrRefreshMonthly).toHaveBeenCalledWith(JUNE);
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
     expect(hdb.attendanceMonthly).not.toBe(before); // 后台聚合产出，前端不本地推导
     expect((await lockMonthly(id)).ok).toBe(true);
+    expect(hrLockMonthly).toHaveBeenCalledWith(id, true);
     expect(hdb.attendanceMonthly.find(m => m.id === id)!.locked).toBe(true);
-    // hrUpdate reject → backendWrite 吞错不回填 → 数组身份未变 → 判定失败可重试
-    vi.mocked(hrUpdate).mockRejectedValueOnce(new Error('backend down'));
+    // hrLockMonthly reject → 不回填 → 数组身份未变 → 判定失败可重试
+    vi.mocked(hrLockMonthly).mockRejectedValueOnce(new Error('backend down'));
     const fail = await unlockMonthly(id);
     expect(fail.ok).toBe(false);
     expect(fail.msg).toContain('同步失败');
     expect(hdb.attendanceMonthly.find(m => m.id === id)!.locked).toBe(true);
     expect((await unlockMonthly(id)).ok).toBe(true);
+    expect(hrLockMonthly).toHaveBeenLastCalledWith(id, false);
     expect(hdb.attendanceMonthly.find(m => m.id === id)!.locked).toBe(false);
-    vi.mocked(hrList).mockResolvedValue([]);
-    vi.mocked(hrUpdate).mockReset();
+    vi.mocked(hrList).mockReset().mockResolvedValue([]);
+    vi.mocked(hrLockMonthly).mockReset().mockResolvedValue(undefined);
+    vi.mocked(hrRefreshMonthly).mockReset().mockResolvedValue(undefined);
   });
   it('后台态刷新以回填数组身份判定（M1）：hrList 失败不回填 → 可重试错误，重试成功', async () => {
     setDemoMode(false);
@@ -730,6 +740,19 @@ describe('后台态月报（syncFailed 成功判定，leave-balance 先例）', 
     expect((await refreshMonthly(JUNE)).ok).toBe(true);
     expect(hdb.attendanceMonthly).not.toBe(before);
     vi.mocked(hrList).mockReset().mockResolvedValue([]);
+  });
+  it('后台态冻结/解冻由后端 submit/reject/cancel 单事务承载，前端不双写（B4-T2）', async () => {
+    setDemoMode(false);
+    authMock.allow = true;
+    const doc = { ...seedAttRequests[0], kind: 'leave' } as HrAttRequest;
+    const balancesBefore = hdb.leaveBalances;
+    const logsBefore = hdb.leaveBalanceLogs;
+    expect((await freezeLeave(doc)).ok).toBe(true);
+    expect((await unfreezeLeave(doc)).ok).toBe(true);
+    expect(hdb.leaveBalances).toBe(balancesBefore);
+    expect(hdb.leaveBalanceLogs).toBe(logsBefore);
+    expect(hrUpdate).not.toHaveBeenCalled();
+    expect(hrCreate).not.toHaveBeenCalled();
   });
 });
 

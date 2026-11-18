@@ -11,6 +11,7 @@
 // 被依赖：attendance/request、attendance/monthly 页面、hr-effects（T10 离职结算联动）。
 // 口径：演示态无法定节假日日历，holidays 入参缺省空数组（规则层参数预留后台日历接入）；
 // T9 已接管：补卡/请假/出差/外出生效后由 effectAttRequest 统一触发 recalcDaily 重算覆盖人×日。
+import { hrAttAction, hrLockMonthly, hrRecalcDaily, hrRefreshMonthly } from '@/service/api/hr-actions';
 import type {
   HrAttRequest,
   HrAttendanceDaily,
@@ -19,7 +20,7 @@ import type {
   HrShift
 } from '@/types/api/hr/attendance';
 import { HR_PERMS, hrCan } from '../core/perms';
-import { hdb, localTimestamp, logChange, nextId } from './store';
+import { hdb, localTimestamp, logChange, nextId, pushToast } from './store';
 import { backendWrite, reloadDataset } from './source';
 import { demoMode } from './mode';
 import {
@@ -155,6 +156,8 @@ function balanceLog(args: {
 // 提交冻结（TC-ATT-05/06）：deductBalance 纯函数校验（used+frozen 口径）通过后 frozen 落账+freeze 流水。
 // 非账本类型（事假/病假等无余额行）不占额度直接放行；年假无该年度余额拒绝（先发放再申请）。
 export async function freezeLeave(doc: HrAttRequest): Promise<{ ok: boolean; msg: string }> {
+  // B4-T2：后台态冻结由后端 submit 单事务承载（余额校验+冻结原子），前端不双写两条独立写。
+  if (!demoMode.value) return { ok: true, msg: '' };
   if (doc.kind !== 'leave') return { ok: true, msg: '' };
   // 幂等守卫：submit 冻结成功但状态写失败重试时，本单已持有冻结（净额>0），短路防二次冻结叠加。
   if (freezeNet(doc.id) > 0) return { ok: true, msg: '' };
@@ -193,6 +196,8 @@ export async function freezeLeave(doc: HrAttRequest): Promise<{ ok: boolean; msg
 }
 // 驳回/撤销解冻：按账本净额释放（freeze−unfreeze），重复调用幂等——驳回后再撤销不重复解冻。
 export async function unfreezeLeave(doc: HrAttRequest): Promise<{ ok: boolean; msg: string }> {
+  // B4-T2：后台态解冻由后端 reject/cancel 单事务承载（账本净额幂等），前端不双写。
+  if (!demoMode.value) return { ok: true, msg: '' };
   if (doc.kind !== 'leave') return { ok: true, msg: '' };
   const net = freezeNet(doc.id);
   if (net <= 0) return { ok: true, msg: '' };
@@ -367,6 +372,26 @@ export function effectAttRequest(doc: HrAttRequest, holidays: string[] = []): { 
 
 // ===== P1 Task 9：日汇总重算引擎 recalcDaily（FR-ATT-04/09，签名冻结 recalcDaily(userId,date)）=====
 
+// B4-T2：假勤单据生效后台态统一入口——POST /hr/attRequest/{id}/effect（五类原子联动后端单事务：
+// 请假扣减/调休入账/补卡写 manual/日汇总重算），成功后回填从属集合；前端不双写派生数据。
+// 契约与 backendWrite 同：演示态 false（调用方走 effectAttRequest 内存原子生效）；后台态已路由即 true，
+// 失败由全局请求层原样冒后端 msg，不静默回退本地写。request.vue/my-request.vue 共用。
+export async function backendEffectAttRequest(id: string): Promise<boolean> {
+  if (demoMode.value) return false;
+  try {
+    await hrAttAction(id, 'effect');
+    await Promise.all(
+      ['attRequest', 'leaveBalance', 'leaveBalanceLog', 'attendanceDaily', 'punchRecord', 'changeLog'].map(r =>
+        reloadDataset(r)
+      )
+    );
+    pushToast('success', '已生效并同步后台');
+  } catch {
+    // 失败提示由全局请求层原样弹出后端 msg；零本地写
+  }
+  return true;
+}
+
 const DAY_MS = 86400000;
 // 规则层 toMinutes 未导出且冻结不改，此处按同口径自建（HH:mm → 当日分钟数）。
 function minutesOf(clock: string): number {
@@ -499,7 +524,17 @@ function judgeDay(userId: string, date: string, shift: HrShift): DailyJudge {
 // 日汇总是派生投影：留痕在源头写入（打卡/单据/异常标记），重算本身不重复记台账。
 // 权限由触发页写入口复核（R31，punch/request 页先例），本函数只做数据规则。
 export async function recalcDaily(userId: string, date: string): Promise<HrAttendanceDaily | null> {
-  if (!demoMode.value) return null;
+  if (!demoMode.value) {
+    // B4-T2：后台态改接 POST /hr/attendanceDaily/recalc（后端聚合服务产出，前端不写派生数据），
+    // 成功后 reloadDataset 回填真源行；失败由全局请求层冒后端 msg，返回 null 不本地推导。
+    try {
+      await hrRecalcDaily(userId, date);
+      await reloadDataset('attendanceDaily');
+      return hdb.attendanceDaily.find(r => r.userId === userId && r.date === date) ?? null;
+    } catch {
+      return null;
+    }
+  }
   if (!hdb.employees.some(e => e.id === userId)) return null;
   const month = date.slice(0, 7);
   if (hdb.attendanceMonthly.some(m => m.userId === userId && m.month === month && m.locked)) return null;
@@ -547,8 +582,14 @@ export async function refreshMonthly(month: string): Promise<{ ok: boolean; msg:
   if (!hrCan(HR_PERMS.ATT_EDIT)) return { ok: false, msg: '无考勤编辑权限' };
   if (!MONTH.test(month)) return { ok: false, msg: '月份须为 YYYY-MM 格式' };
   if (!demoMode.value) {
+    // B4-T2：改接 POST /hr/attendanceMonthly/refresh（后端 daily 聚合 upsert，锁定行跳过）。
     // T10 审查 M1：成功以回填数组身份判定（lock/unlock syncFailed 同口径）——reloadDataset
     // 失败吞错保留原数组，身份未变即判失败可重试，不得无条件 ok:true 掩盖后端不可用。
+    try {
+      await hrRefreshMonthly(month);
+    } catch {
+      return { ok: false, msg: '同步失败，请重试' };
+    }
     const before = hdb.attendanceMonthly;
     await reloadDataset('attendanceMonthly');
     if (hdb.attendanceMonthly === before) return { ok: false, msg: '同步失败，请重试' };
@@ -595,18 +636,19 @@ export async function lockMonthly(id: string): Promise<{ ok: boolean; msg: strin
   const row = hdb.attendanceMonthly.find(m => m.id === id);
   if (!row) return { ok: false, msg: '月报不存在' };
   if (row.locked) return { ok: true, msg: '已锁定' };
-  const stamp = localTimestamp();
-  const before = hdb.attendanceMonthly;
-  const handled = await backendWrite(hdb.attendanceMonthly, 'update', {
-    ...row,
-    locked: true,
-    lockedBy: 'HR',
-    lockedTime: stamp
-  });
-  if (handled) {
+  if (!demoMode.value) {
+    // B4-T2：改接 POST /hr/attendanceMonthly/{id}/lock（幂等+留痕后端承载），回填数组身份判定成功。
+    try {
+      await hrLockMonthly(id, true);
+    } catch {
+      return { ok: false, msg: '同步失败，请重试' };
+    }
+    const before = hdb.attendanceMonthly;
+    await reloadDataset('attendanceMonthly');
     if (hdb.attendanceMonthly === before) return { ok: false, msg: '同步失败，请重试' };
     return { ok: true, msg: '已锁定并同步后台' };
   }
+  const stamp = localTimestamp();
   row.locked = true;
   row.lockedBy = 'HR';
   row.lockedTime = stamp;
@@ -625,14 +667,15 @@ export async function unlockMonthly(id: string): Promise<{ ok: boolean; msg: str
   const row = hdb.attendanceMonthly.find(m => m.id === id);
   if (!row) return { ok: false, msg: '月报不存在' };
   if (!row.locked) return { ok: true, msg: '月报未锁定' };
-  const before = hdb.attendanceMonthly;
-  const handled = await backendWrite(hdb.attendanceMonthly, 'update', {
-    ...row,
-    locked: false,
-    lockedBy: '',
-    lockedTime: ''
-  });
-  if (handled) {
+  if (!demoMode.value) {
+    // B4-T2：改接 POST /hr/attendanceMonthly/{id}/unlock（幂等+留痕后端承载），回填数组身份判定成功。
+    try {
+      await hrLockMonthly(id, false);
+    } catch {
+      return { ok: false, msg: '同步失败，请重试' };
+    }
+    const before = hdb.attendanceMonthly;
+    await reloadDataset('attendanceMonthly');
     if (hdb.attendanceMonthly === before) return { ok: false, msg: '同步失败，请重试' };
     return { ok: true, msg: '已解锁并同步后台' };
   }

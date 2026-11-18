@@ -2,6 +2,7 @@
 // 依赖：demo/store(hdb)、demo/seed、demo/mode、service/api/hr。被依赖：hr 各页写操作与 hr-page。
 // 约束：关闭后不静默回退假数据；资源映射实时比对（数组整体替换后仍有效）；序列号守卫防旧响应覆盖。
 import { hrCreate, hrList, hrRemove, hrUpdate } from '@/service/api/hr';
+import { hrEffect } from '@/service/api/hr-actions';
 import { hdb, pushToast } from './store';
 import * as seed from './seed';
 // 20261116-chenweihua：P1 考勤种子仅追加映射条目；reloadHrData 演示分支按 Object.keys(seedMap)
@@ -16,6 +17,63 @@ import * as seedTalent from './seed-talent';
 import { backendReady, demoMode } from './mode';
 
 const clone = (v: any) => JSON.parse(JSON.stringify(v));
+
+// 20261117-chenweihua：B4-T2 金额归一适配层——后端全局 Number→String 序列化（雪花 id 防精度丢失），
+// 顶层 BigDecimal 金额字段到前端是字符串，规则层/展示层按 Number 消费会串型（'12000.00'+1 拼接）。
+// 按资源金额字段映射归一（实体 BigDecimal 列逐一对账）；JSON 块后端已桥接对象不处理；
+// 掩码串「****」/空串/null 原样保留（R49 掩码不得转 NaN）；Integer 计数字段不在本层范围（简报口径）。
+const AMOUNT_FIELDS: Record<string, string[]> = {
+  attendanceDaily: ['workHours'],
+  attendanceMonthly: ['shouldDays', 'actualDays', 'leaveHours', 'overtimeHours'],
+  attRequest: ['hours', 'overtimeRate'],
+  leaveBalance: ['quota', 'used', 'frozen'],
+  leaveBalanceLog: ['amount'],
+  leaveType: ['payRatio'],
+  jobLevel: ['salaryMin', 'salaryMax'],
+  onboarding: ['salary'],
+  regularization: ['newSalary'],
+  rewardPunishment: ['amount'],
+  salaryHistory: ['salary'],
+  payrollDetail: ['gross', 'socialPersonal', 'housingFundPersonal', 'tax', 'otherDeduction', 'net'],
+  salaryItem: ['amount'],
+  socialEnrollment: ['base'],
+  socialScheme: [
+    'pensionUnit',
+    'pensionPersonal',
+    'medicalUnit',
+    'medicalPersonal',
+    'unemploymentUnit',
+    'unemploymentPersonal',
+    'injuryUnit',
+    'maternityUnit',
+    'housingFundUnit',
+    'housingFundPersonal',
+    'baseMin',
+    'baseMax'
+  ],
+  taxDeduction: ['monthlyAmount'],
+  course: ['hours', 'credits'],
+  jobPosting: ['salaryMin', 'salaryMax'],
+  offer: ['salary'],
+  perfIndicator: ['weightMin', 'weightMax'],
+  perfTask: ['selfScore', 'managerScore'],
+  trainingEnrollment: ['score', 'credits'],
+  trainingPlan: ['budget']
+};
+// 数字串→Number；非数字串（掩码/空串）与非字符串原样返回。导出供 mine 等专用端点出参复用。
+export function normalizeAmounts(resource: string, rows: any[]): any[] {
+  const fields = AMOUNT_FIELDS[resource];
+  if (!fields || !Array.isArray(rows)) return rows;
+  return rows.map(row => {
+    if (!row || typeof row !== 'object') return row;
+    const out = { ...row };
+    fields.forEach(f => {
+      const v = out[f];
+      if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) out[f] = Number(v);
+    });
+    return out;
+  });
+}
 
 type Dataset = [any, string, string];
 let datasetsCache: Dataset[] | null = null;
@@ -94,7 +152,7 @@ export async function reloadDataset(resource: string): Promise<void> {
   try {
     const rows = await hrList(resource);
     if (seq !== reloadSeq || demoMode.value) return;
-    obj[key] = rows;
+    obj[key] = normalizeAmounts(resource, rows);
   } catch {
     // 回填失败保留现有数据由调用方重试；错误提示已由全局请求层弹出
   }
@@ -121,6 +179,22 @@ export async function backendWrite(rows: any[], op: 'create' | 'update' | 'remov
     pushToast('success', '已同步到后台');
   } catch {
     // 失败提示由全局请求层原样弹出后端 msg，此处不叠加通用文案
+  }
+  return true;
+}
+
+// 20261117-chenweihua：B4-T2——核心四单据生效改接 POST /hr/{resource}/{id}/effect（后端单事务联动：
+// 建档/转正/异动/离职+年假结算+留痕），成功后回填本体与从属集合（前端不双写派生数据）。
+// 契约与 backendWrite 同：演示态返回 false（调用方走演示态内存原子生效）；后台态已路由即 true，
+// 失败由全局请求层原样冒后端 msg，不静默回退演示态本地写。
+export async function backendEffect(resource: string, id: string, extras: string[] = []): Promise<boolean> {
+  if (demoMode.value) return false;
+  try {
+    await hrEffect(resource, id);
+    await Promise.all([resource, ...extras].map(r => reloadDataset(r)));
+    pushToast('success', '已生效并同步后台');
+  } catch {
+    // 失败提示由全局请求层原样弹出后端 msg；零本地写
   }
   return true;
 }
@@ -199,7 +273,7 @@ export async function reloadHrData(): Promise<void> {
         // 序列号守卫必须在赋值前：旧请求晚归不得覆盖新数据源（TC-DEMO-05）
         if (seq !== reloadSeq) return false;
         if (rows.length === 500) capHit = true;
-        obj[key] = rows;
+        obj[key] = normalizeAmounts(res, rows);
         return true;
       } catch {
         if (seq === reloadSeq) obj[key] = [];

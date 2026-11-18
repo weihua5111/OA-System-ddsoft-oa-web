@@ -31,6 +31,7 @@ import {
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrCreate, hrList, hrRemove, hrUpdate } from '@/service/api/hr';
+import { hrAcceptOffer } from '@/service/api/hr-actions';
 import * as authModule from '@/hooks/business/auth';
 import Offer from '@/views/hr/recruit/offer.vue';
 import { HR_PERMS } from '@/views/hr/core/perms';
@@ -47,6 +48,13 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：Offer 专用动作端点替身（accept/deposit/action；hrEffect 为 source.ts 传递依赖）。
+vi.mock('@/service/api/hr-actions', () => ({
+  hrEffect: vi.fn().mockResolvedValue(undefined),
+  hrAcceptOffer: vi.fn().mockResolvedValue({ message: '已接受', onboardingId: 'OB9' }),
+  hrDepositOffer: vi.fn().mockResolvedValue(undefined),
+  hrOfferAction: vi.fn().mockResolvedValue(undefined)
 }));
 const routerMock = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => routerMock }));
@@ -521,16 +529,15 @@ describe('Offer 管理（P3 Task 6，FR-REC-05）', () => {
     expect(vm.editing).toBeNull();
     expect(hdb.changeLogs.some(l => l.entity === 'offer')).toBe(false); // 后台态不本地留痕
   });
-  it('后台态接受：offer 状态经 backendWrite 路由，联动属后台应用层事务不本地双写（effectOnboarding 先例）', async () => {
+  it('后台态接受：走 accept 专用端点（入职投影后端联动），不本地双写不本地留痕（B4-T2）', async () => {
     const wrapper = await mountLoaded(Offer);
     setDemoMode(false);
     setAuth(true, null);
     const backendRows: Record<string, any[]> = { offer: hdb.offers.map(o => ({ ...o })) };
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+    vi.mocked(hrAcceptOffer).mockImplementation(async (id: string) => {
+      const row = backendRows.offer.find(o => o.id === id);
+      if (row) row.status = 'accepted';
+      return { message: '已接受 Offer', onboardingId: 'OB9' };
     });
     vi.mocked(hrList).mockImplementation(async (resource: string) =>
       (backendRows[resource] ?? []).map(r => ({ ...r }))
@@ -540,13 +547,15 @@ describe('Offer 管理（P3 Task 6，FR-REC-05）', () => {
       hdb.offers.find(o => o.id === 'OFR3')!,
       'accept'
     );
-    const call = vi.mocked(hrUpdate).mock.calls.find(c => c[0] === 'offer')!;
-    expect((call[1] as any).status).toBe('accepted');
-    expect(hdb.offers.find(o => o.id === 'OFR3')!.status).toBe('accepted');
+    await flushPromises();
+    expect(hrAcceptOffer).toHaveBeenCalledWith('OFR3');
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
+    expect(hdb.offers.find(o => o.id === 'OFR3')!.status).toBe('accepted'); // 经回填呈现
     expect(hdb.onboardings.find(o => o.candidateId === 'CA4')).toBeUndefined(); // 不本地双写
     expect(hdb.changeLogs.some(l => l.entity === 'offer' || l.entity === 'onboarding' || l.entity === 'talent')).toBe(
       false
     );
+    vi.mocked(hrAcceptOffer).mockReset().mockResolvedValue({ message: '已接受', onboardingId: 'OB9' });
   });
   it('后台态 in-flight 守卫拒绝并发保存（R44）', async () => {
     const wrapper = await mountLoaded(Offer);

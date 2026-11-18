@@ -225,3 +225,74 @@ describe('buildReminders 补充边界（审查测试缺口 / R18）', () => {
     expect(cs.map(r => r.id)).toEqual(['contract-C1', 'contract-C2']);
   });
 });
+
+// B4-T2（20261117-chenweihua）：reminder handled 合并键修复——后台台账主键是雪花 Long，
+// 现算预警 id 是确定性键（contract-${id}），两域按 id 不命中；合并改按 kind+userId+dueDate。
+describe('B4-T2 mergeHandledReminders（kind+userId+dueDate 合并键）', () => {
+  const fresh = [
+    {
+      id: 'contract-C1',
+      kind: 'contract',
+      userId: 'U7',
+      userName: '张三',
+      dueDate: '2026-12-15',
+      text: '合同到期',
+      handled: false
+    },
+    {
+      id: 'certificate-CT1',
+      kind: 'certificate',
+      userId: 'U7',
+      userName: '张三',
+      dueDate: '2026-12-20',
+      text: '证照到期',
+      handled: false
+    },
+    {
+      id: 'birthday-U7-2026-11-17',
+      kind: 'birthday',
+      userId: 'U7',
+      userName: '张三',
+      dueDate: '2026-11-17',
+      text: '生日',
+      handled: false
+    }
+  ] as any[];
+  it('雪花 id 台账行按 kind+userId+dueDate 命中现算行，handled 事实不丢', async () => {
+    const { mergeHandledReminders } = await import('../logic');
+    const ledger = [
+      {
+        id: '1990000000000000001',
+        kind: 'contract',
+        userId: 'U7',
+        userName: '张三',
+        dueDate: '2026-12-15',
+        text: '合同到期',
+        handled: true
+      }
+    ] as any[];
+    const merged = mergeHandledReminders(fresh, ledger);
+    expect(merged[0].handled).toBe(true);
+    expect(merged[0].id).toBe('contract-C1'); // 现算投影 id 保持确定性键
+    expect(merged[1].handled).toBe(false);
+    expect(merged[2].handled).toBe(false);
+  });
+  it('未处理台账行不置位；dueDate/kind/userId 任一不同不命中', async () => {
+    const { mergeHandledReminders } = await import('../logic');
+    const ledger = [
+      { id: '1', kind: 'contract', userId: 'U7', dueDate: '2026-12-15', handled: false },
+      { id: '2', kind: 'contract', userId: 'U7', dueDate: '2026-12-16', handled: true },
+      { id: '3', kind: 'certificate', userId: 'U8', dueDate: '2026-12-20', handled: true },
+      { id: '4', kind: 'contract', userId: 'U8', dueDate: '2026-12-15', handled: true }
+    ] as any[];
+    const merged = mergeHandledReminders(fresh, ledger);
+    expect(merged.every(r => !r.handled)).toBe(true);
+  });
+  it('空台账全待处理；不改动入参数组', async () => {
+    const { mergeHandledReminders } = await import('../logic');
+    const merged = mergeHandledReminders(fresh, []);
+    expect(merged.every(r => !r.handled)).toBe(true);
+    expect(fresh[0].handled).toBe(false);
+    expect(merged).not.toBe(fresh);
+  });
+});

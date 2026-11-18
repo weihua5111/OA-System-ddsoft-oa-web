@@ -7,8 +7,9 @@
 // HrDept 无 ancestors 字段），解析不到档案=空集不泄露；成本卡/成本图 SALARY_VIEW 掩码（****）。
 // 图表走共享 useEcharts（dashboard/chart-box.vue），主题继承；空态 NEmpty 不塌陷。
 // 依赖：demo/{store,mode,logic,logic-dashboard}、core/perms、hooks/common/echarts。被依赖：/hr/analysis/dashboard 路由。
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { hrDashboard } from '@/service/api/hr-actions';
 import { useAuthStore } from '@/store/modules/auth';
 import type { DashboardCard, HeadcountStructure } from '../demo/logic-dashboard';
 import {
@@ -22,7 +23,7 @@ import {
   trainingCoverage,
   turnoverRate
 } from '../demo/logic-dashboard';
-import { buildReminders } from '../demo/logic';
+import { buildReminders, mergeHandledReminders } from '../demo/logic';
 import { hdb, localTimestamp, pushToast } from '../demo/store';
 import { demoMode, demoRole } from '../demo/mode';
 import { HR_PERMS, hrCan } from '../core/perms';
@@ -32,15 +33,57 @@ import { costLineOptionOf, flowTrendOptionOf, funnelOptionOf, perfBarOptionOf, p
 
 const router = useRouter();
 const canView = computed(() => hrCan(HR_PERMS.ANALYSIS_VIEW));
-const canSalary = computed(() => hrCan(HR_PERMS.SALARY_VIEW));
+// B4-T2：后台态改接 GET /hr/dashboard 服务端聚合（B4-T1 DashboardVo），演示态保留客户端聚合。
+// 后端全局 Number→String 序列化（雪花 id 防精度丢失），BigDecimal 比率/Integer 计数到前端是字符串，
+// 下方 numOf/intOf/nameCounts 统一归一为 Number（null 透传，展示侧落「—」不臆造 0）。
+const backendVo = ref<any | null>(null);
+async function loadBackend(): Promise<void> {
+  if (demoMode.value || !canView.value) {
+    backendVo.value = null;
+    return;
+  }
+  try {
+    backendVo.value = await hrDashboard();
+  } catch {
+    backendVo.value = null; // 失败提示由全局请求层原样冒后端 msg；空态不回退假数据
+  }
+}
+watch([demoMode, canView], loadBackend, { immediate: true });
+const useBackend = computed(() => !demoMode.value && backendVo.value !== null);
+function numOf(v: any): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+function intOf(v: any): number {
+  return numOf(v) ?? 0;
+}
+function nameCounts(rows: any[]): { name: string; count: number }[] {
+  return (rows ?? []).map(r => ({ name: String(r.name ?? ''), count: intOf(r.count) }));
+}
+const EMPTY_STRUCTURE = { byDept: [], bySequence: [], byLevel: [], tenureBands: [], ageBands: [], education: [] };
+function adaptStructure(s: any) {
+  if (!s) return EMPTY_STRUCTURE;
+  return {
+    byDept: nameCounts(s.byDept),
+    bySequence: nameCounts(s.bySequence),
+    byLevel: nameCounts(s.byLevel),
+    tenureBands: nameCounts(s.tenureBands),
+    ageBands: nameCounts(s.ageBands),
+    education: nameCounts(s.education)
+  };
+}
+// 成本卡可见性门：后台态以服务端 SALARY_VIEW 判定为准（vo.canSalary），演示态走 hrCan。
+const canSalary = computed(() => (useBackend.value ? Boolean(backendVo.value.canSalary) : hrCan(HR_PERMS.SALARY_VIEW)));
 // 全量管理口径：演示态 hrAdmin；后台态以 PERF_CALIBRATE 持有者近似（校准仅 hrAdmin，perf/task.vue 冻结先例）。
 const canManageAll = computed(() => (demoMode.value ? demoRole.value === 'hrAdmin' : hrCan(HR_PERMS.PERF_CALIBRATE)));
-const deptScoped = computed(() => !canManageAll.value);
+const deptScoped = computed(() => (useBackend.value ? Boolean(backendVo.value.deptScoped) : !canManageAll.value));
 // 本人 userId：演示态映射 U1；后台态取登录态（空串=未登录，部门口径落空集不泄露）。
 const selfUserId = computed(() => (demoMode.value ? 'U1' : String(useAuthStore().userInfo.user?.userId ?? '')));
-const managerDeptId = computed(() =>
-  demoMode.value ? 'D1' : (hdb.employees.find(e => e.id === selfUserId.value)?.deptId ?? '')
-);
+const managerDeptId = computed(() => {
+  if (useBackend.value) return String(backendVo.value.managerDeptId ?? '');
+  return demoMode.value ? 'D1' : (hdb.employees.find(e => e.id === selfUserId.value)?.deptId ?? '');
+});
 // 基准日/月/季：本地日历口径（R16/R46，localTimestamp 同源），页面生命周期内定值。
 const today = localTimestamp().slice(0, 10);
 const month = today.slice(0, 7);
@@ -83,27 +126,73 @@ function byUser<T extends { userId: string }>(rows: T[]): T[] {
 }
 
 const structure = computed(() =>
-  headcountStructure({ employees: scopedEmployees.value, depts: hdb.depts, levels: hdb.levels, now: today })
+  useBackend.value
+    ? adaptStructure(backendVo.value.structure)
+    : headcountStructure({ employees: scopedEmployees.value, depts: hdb.depts, levels: hdb.levels, now: today })
 );
-const turnover = computed(() => turnoverRate({ employees: scopedEmployees.value, month }));
+const turnover = computed(() =>
+  useBackend.value
+    ? {
+        rate: numOf(backendVo.value.turnover?.rate),
+        left: intOf(backendVo.value.turnover?.left),
+        avg: intOf(backendVo.value.turnover?.avg)
+      }
+    : turnoverRate({ employees: scopedEmployees.value, month })
+);
 const utilization = computed(() =>
-  headcountUtilization({
-    headcounts: deptIds.value ? hdb.headcounts.filter(h => deptIds.value!.has(h.deptId)) : hdb.headcounts,
-    employees: scopedEmployees.value
-  })
+  useBackend.value
+    ? {
+        used: intOf(backendVo.value.utilization?.used),
+        total: intOf(backendVo.value.utilization?.total),
+        rate: numOf(backendVo.value.utilization?.rate),
+        over: intOf(backendVo.value.utilization?.over)
+      }
+    : headcountUtilization({
+        headcounts: deptIds.value ? hdb.headcounts.filter(h => deptIds.value!.has(h.deptId)) : hdb.headcounts,
+        employees: scopedEmployees.value
+      })
 );
-const anomalyRate = computed(() => attendanceAnomalyRate({ daily: byUser(hdb.attendanceDaily), month }));
+const anomalyRate = computed(() =>
+  useBackend.value
+    ? numOf(backendVo.value.anomalyRate)
+    : attendanceAnomalyRate({ daily: byUser(hdb.attendanceDaily), month })
+);
 // 成本：明细按 userId 归口本部门（runs 是全公司核算单，部门成本=其明细子集净 pay 合计，口径由 monthlyCost 承担）。
 const costTrend = computed(() =>
-  laborCostTrend({ runs: hdb.payrollRuns, details: byUser(hdb.payrollDetails), months })
+  useBackend.value
+    ? ((backendVo.value.costTrend ?? []) as any[]).map((r: any) => ({
+        month: String(r.month ?? ''),
+        cost: numOf(r.cost) ?? 0
+      }))
+    : laborCostTrend({ runs: hdb.payrollRuns, details: byUser(hdb.payrollDetails), months })
 );
-const perfDist = computed(() => perfDistribution({ tasks: byUser(hdb.perfTasks), period: perfPeriod }));
+const perfDist = computed(() =>
+  useBackend.value
+    ? ((backendVo.value.perfDist ?? []) as any[]).map((r: any) => ({
+        grade: String(r.grade ?? ''),
+        count: intOf(r.count)
+      }))
+    : perfDistribution({ tasks: byUser(hdb.perfTasks), period: perfPeriod })
+);
 const training = computed(() =>
-  trainingCoverage({ enrollments: byUser(hdb.trainingEnrollments), employees: scopedEmployees.value })
+  useBackend.value
+    ? {
+        covered: intOf(backendVo.value.training?.covered),
+        rate: numOf(backendVo.value.training?.rate),
+        avgCredits: numOf(backendVo.value.training?.avgCredits)
+      }
+    : trainingCoverage({ enrollments: byUser(hdb.trainingEnrollments), employees: scopedEmployees.value })
 );
 // 漏斗部门口径：需求按 deptId → 发布单 → 面试/Offer 按 postingId → 候选人经面试/Offer 链路归口
 // （候选人无部门字段，未进链路者不归属任何部门）；入职单自带 deptId 直接过滤。全量口径原样透传（T1 定值）。
 const funnel = computed(() => {
+  if (useBackend.value) {
+    return ((backendVo.value.funnel ?? []) as any[]).map((r: any) => ({
+      name: String(r.name ?? ''),
+      count: intOf(r.count),
+      rate: numOf(r.rate)
+    }));
+  }
   const set = deptIds.value;
   if (!set) {
     return recruitFunnel({
@@ -131,6 +220,8 @@ const funnel = computed(() => {
 // 预警数：合同/证照到期未处理条数。buildReminders 现算 + handled 人工事实按 id 合并（reminder.vue 口径），
 // 窗口定值 30 天（驾驶舱是全局概览，不随提醒中心页内 aheadDays 配置漂移）。
 const alertCount = computed(() => {
+  // B4-T2：后台态预警数由服务端聚合（现算+台账 handled 合并，窗口定值 30 天）直接消费。
+  if (useBackend.value) return intOf(backendVo.value.alertCount);
   const fresh = buildReminders({
     employees: scopedEmployees.value,
     contracts: byUser(hdb.contracts),
@@ -138,28 +229,41 @@ const alertCount = computed(() => {
     now: today,
     aheadDays: 30
   });
-  const handled = new Set(hdb.reminders.filter(r => r.handled).map(r => r.id));
-  return fresh.filter(r => (r.kind === 'contract' || r.kind === 'certificate') && !handled.has(r.id)).length;
+  // B4-T2：handled 合并键改 kind+userId+dueDate（雪花 id 与确定性键两域不命中，reminder.vue 同口径）。
+  const merged = mergeHandledReminders(fresh, hdb.reminders);
+  return merged.filter(r => (r.kind === 'contract' || r.kind === 'certificate') && !r.handled).length;
 });
 // 在职口径全模块统一：试用+正式（logic-dashboard isActive 同口径，规则层未导出不改）。
-const activeCount = computed(
-  () => scopedEmployees.value.filter(e => e.empStatus === 'regular' || e.empStatus === 'probation').length
+const activeCount = computed(() =>
+  useBackend.value
+    ? intOf(backendVo.value.activeCount)
+    : scopedEmployees.value.filter(e => e.empStatus === 'regular' || e.empStatus === 'probation').length
 );
-const cards = computed(() =>
-  dashboardCards({
-    activeCount: activeCount.value,
-    turnoverRate: turnover.value.rate,
-    utilizationRate: utilization.value.rate,
-    anomalyRate: anomalyRate.value,
-    monthCost: costTrend.value.at(-1)?.cost ?? 0,
-    trainingRate: training.value.rate,
-    alertCount: alertCount.value
-  })
+const cards = computed<DashboardCard[]>(() =>
+  useBackend.value
+    ? (backendVo.value.cards ?? []).map((c: any) => ({
+        key: String(c.key ?? ''),
+        label: String(c.label ?? ''),
+        value: numOf(c.value),
+        drillPath: String(c.drillPath ?? '')
+      }))
+    : dashboardCards({
+        activeCount: activeCount.value,
+        turnoverRate: turnover.value.rate,
+        utilizationRate: utilization.value.rate,
+        anomalyRate: anomalyRate.value,
+        monthCost: costTrend.value.at(-1)?.cost ?? 0,
+        trainingRate: training.value.rate,
+        alertCount: alertCount.value
+      })
 );
 // 展示口径：null 落「—」不臆造 0%；成本无 SALARY_VIEW 固定串掩码（maskSalary R49 精神，量级不外泄）。
+// B4-T2：卡片按归一后的 Number value 渲染（String(Number) 去 BigDecimal 尾零差异，与服务端 text 口径对齐）。
 function cardText(c: DashboardCard): string {
-  if (c.value === null) return '—';
+  // 掩码先于 null 判定：后台态无 SALARY_VIEW 时服务端成本卡 value=null+text=****，
+  // 若先落「—」会把「无权限」误呈现为「无数据」（B4-T2 契约）。
   if (c.key === 'laborCost' && !canSalary.value) return '****';
+  if (c.value === null) return '—';
   return String(c.value);
 }
 // 下钻：目标列表页自带守卫；本页守卫拒绝后残留卡片直调也不得跳转（R31 独立复核）。
@@ -184,11 +288,22 @@ const structureRows = computed(() => structure.value[structureDim.value]);
 // 入离职趋势：入职按 entryDate 落月（含其后离职者，入职是历史事实）、离职按 left+leaveDate 落月，
 // 与 turnoverRate 分子同口径；页面侧逐月计数（logic-dashboard 无趋势函数，不建第二份比率口径）。
 const flowTrend = computed(() =>
-  months.map(m => ({
-    month: m,
-    hired: scopedEmployees.value.filter(e => e.entryDate.slice(0, 7) === m).length,
-    left: scopedEmployees.value.filter(e => e.empStatus === 'left' && e.leaveDate.slice(0, 7) === m).length
-  }))
+  useBackend.value
+    ? ((backendVo.value.flowTrend ?? []) as any[]).map((r: any) => ({
+        month: String(r.month ?? ''),
+        hired: intOf(r.hired),
+        left: intOf(r.left)
+      }))
+    : months.map(m => ({
+        month: m,
+        hired: scopedEmployees.value.filter(e => e.entryDate.slice(0, 7) === m).length,
+        left: scopedEmployees.value.filter(e => e.empStatus === 'left' && e.leaveDate.slice(0, 7) === m).length
+      }))
+);
+// 基准日/季展示：后台态消费服务端口径元数据（页面生命周期定值由服务端承接），演示态本地时钟。
+const displayToday = computed(() => (useBackend.value ? String(backendVo.value.today ?? today) : today));
+const displayPerfPeriod = computed(() =>
+  useBackend.value ? String(backendVo.value.perfPeriod ?? perfPeriod) : perfPeriod
 );
 
 const pieOption = computed(() => pieOptionOf(structureRows.value));
@@ -204,6 +319,11 @@ const hasPerf = computed(() => perfDist.value.length > 0);
 const hasCost = computed(() => costTrend.value.some(r => r.cost > 0));
 
 defineExpose({
+  backendVo,
+  useBackend,
+  loadBackend,
+  displayToday,
+  displayPerfPeriod,
   canView,
   canSalary,
   deptScoped,
@@ -268,7 +388,7 @@ defineExpose({
         </section>
         <section class="hr-dash__panel">
           <header class="hr-dash__panel-head">
-            <span>绩效等级分布（{{ perfPeriod }}）</span>
+            <span>绩效等级分布（{{ displayPerfPeriod }}）</span>
           </header>
           <ChartBox v-if="hasPerf" :option="perfOption" />
           <NEmpty v-else description="暂无数据" />
@@ -307,7 +427,7 @@ defineExpose({
             <div class="hr-dash__fact">
               <span class="hr-dash__fact-label">口径说明</span>
               <span class="hr-dash__fact-value hr-dash__fact-note">
-                {{ deptScoped ? '本部门及子部门' : '全公司' }} · 截至 {{ today }}
+                {{ deptScoped ? '本部门及子部门' : '全公司' }} · 截至 {{ displayToday }}
               </span>
             </div>
           </div>

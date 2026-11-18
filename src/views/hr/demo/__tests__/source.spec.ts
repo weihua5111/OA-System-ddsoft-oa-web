@@ -152,3 +152,62 @@ describe('hr demo source 审查修复（R15）', () => {
     expect(hdb.employees.length).toBe(200); // 晚归回填被丢弃，种子未被覆盖
   });
 });
+
+// B4-T2（20261117-chenweihua）：金额归一适配层——后端全局 Number→String 序列化，
+// 顶层 BigDecimal 金额字段字符串→Number 按资源映射归一；掩码串「****」/空串/null 原样保留；
+// JSON 块后端已桥接对象不处理；Integer 计数字段不在金额归一范围（简报口径）。
+describe('B4-T2 金额归一（reload 适配层）', () => {
+  beforeEach(() => {
+    listMock.mockReset();
+    setDemoMode(true);
+  });
+  it('后台态 reloadHrData：payrollDetail/offer/leaveBalance 金额字段归一为 Number', async () => {
+    setDemoMode(false);
+    listMock.mockImplementation(async (res: string) => {
+      if (res === 'payrollDetail')
+        return [{ id: '1', gross: '12000.00', net: '9557.50', tax: '142.50', otherDeduction: '0', userId: '777' }];
+      if (res === 'offer') return [{ id: 'O1', salary: '8000' }];
+      if (res === 'leaveBalance') return [{ id: 'LB1', quota: '10.00', used: '2.50', frozen: '0' }];
+      return [];
+    });
+    await reloadHrData();
+    expect(hdb.payrollDetails[0].gross).toBe(12000);
+    expect(hdb.payrollDetails[0].net).toBe(9557.5);
+    expect(hdb.payrollDetails[0].tax).toBe(142.5);
+    expect(hdb.payrollDetails[0].otherDeduction).toBe(0);
+    expect(hdb.payrollDetails[0].userId).toBe('777'); // id 域不动
+    expect(hdb.offers[0].salary).toBe(8000);
+    expect(hdb.leaveBalances[0].quota).toBe(10);
+    expect(hdb.leaveBalances[0].used).toBe(2.5);
+    expect(hdb.leaveBalances[0].frozen).toBe(0);
+  });
+  it('掩码串/空串/null 原样保留不转 NaN；非金额字段不动', async () => {
+    setDemoMode(false);
+    listMock.mockImplementation(async (res: string) => {
+      if (res === 'offer') return [{ id: 'O1', salary: '****', expireDate: '2026-12-01' }];
+      if (res === 'salaryHistory') return [{ id: 'SH1', salary: '', effectDate: '2026-01-01' }];
+      if (res === 'onboarding') return [{ id: 'OB1', salary: null, name: '张三' }];
+      if (res === 'headcount') return [{ id: 'HC1', count: '5' }];
+      return [];
+    });
+    await reloadHrData();
+    expect(hdb.offers[0].salary).toBe('****');
+    expect(hdb.offers[0].expireDate).toBe('2026-12-01');
+    expect(hdb.salaryHistory[0].salary).toBe('');
+    expect(hdb.onboardings[0].salary).toBeNull();
+    expect(hdb.headcounts[0].count).toBe('5'); // Integer 计数不在金额归一范围
+  });
+  it('reloadDataset 单资源回填同样归一；演示态种子不受影响', async () => {
+    setDemoMode(false);
+    listMock.mockResolvedValue([{ id: 'PD1', runId: 'R1', userId: 'U1', gross: '100.00', net: '90.00' }]);
+    await reloadHrData();
+    listMock.mockResolvedValue([{ id: 'PD2', runId: 'R1', userId: 'U1', gross: '200.00', net: '180.00' }]);
+    const { reloadDataset } = await import('../source');
+    await reloadDataset('payrollDetail');
+    expect(hdb.payrollDetails[0].gross).toBe(200);
+    expect(hdb.payrollDetails[0].net).toBe(180);
+    setDemoMode(true);
+    await reloadHrData();
+    expect(typeof hdb.payrollDetails[0].gross).toBe('number'); // 种子本就是 Number
+  });
+});

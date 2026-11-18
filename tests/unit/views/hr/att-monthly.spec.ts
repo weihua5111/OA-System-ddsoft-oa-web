@@ -36,6 +36,7 @@ import {
 } from 'naive-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hrList, hrUpdate } from '@/service/api/hr';
+import { hrLockMonthly, hrRefreshMonthly } from '@/service/api/hr-actions';
 import Monthly from '@/views/hr/attendance/monthly.vue';
 import { hdb, localTimestamp, nextId, toasts } from '@/views/hr/demo/store';
 import { reloadHrData } from '@/views/hr/demo/source';
@@ -51,6 +52,15 @@ vi.mock('@/service/api/hr', () => ({
   hrCreate: vi.fn(),
   hrUpdate: vi.fn(),
   hrRemove: vi.fn()
+}));
+// B4-T2：月报刷新/锁定/解锁专用端点替身（attendance-effects/source 传递依赖一并替身）。
+vi.mock('@/service/api/hr-actions', () => ({
+  hrEffect: vi.fn().mockResolvedValue(undefined),
+  hrDocAction: vi.fn().mockResolvedValue(undefined),
+  hrAttAction: vi.fn().mockResolvedValue(undefined),
+  hrRecalcDaily: vi.fn().mockResolvedValue(null),
+  hrRefreshMonthly: vi.fn().mockResolvedValue(undefined),
+  hrLockMonthly: vi.fn().mockResolvedValue(undefined)
 }));
 vi.mock('@/views/hr/demo/hr-io', async importOriginal => {
   const mod = await importOriginal<typeof import('@/views/hr/demo/hr-io')>();
@@ -351,7 +361,7 @@ describe('考勤月报页（P1 Task 10）', () => {
     expect(row.locked).toBe(false);
     expect(hdb.changeLogs).toHaveLength(logs);
   });
-  it('后台态锁定：syncFailed 成功判定失败可重试；R44 in-flight 拒绝并发进入', async () => {
+  it('后台态锁定：lock 端点失败可重试；R44 in-flight 拒绝并发进入（B4-T2 专用端点）', async () => {
     const wrapper = await mountLoaded(Monthly);
     const vm = wrapper.vm as any;
     const row = vm.filteredRows.find((r: any) => r.userId === 'U3');
@@ -359,36 +369,39 @@ describe('考勤月报页（P1 Task 10）', () => {
     authMock.allow = true;
     const backendRows: Record<string, any[]> = { attendanceMonthly: hdb.attendanceMonthly.map(m => ({ ...m })) };
     vi.mocked(hrList).mockImplementation(async (res: string) => (backendRows[res] ?? []).map(r => ({ ...r })));
-    vi.mocked(hrUpdate).mockImplementation(async (res: string, payload: any) => {
+    vi.mocked(hrLockMonthly).mockImplementation(async (id: string, lock: boolean) => {
       await new Promise(resolve => {
         setTimeout(resolve, 5);
       });
-      const rows = backendRows[res] ?? [];
-      const idx = rows.findIndex(r => r.id === payload.id);
-      if (idx >= 0) rows[idx] = { ...payload };
-      return {};
+      const target = backendRows.attendanceMonthly.find(m => m.id === id);
+      if (target) target.locked = lock;
     });
     // R44：不 await 第一跑，第二跑必须在 in-flight 窗口内被拒
     const p1 = vm.doLock(row);
     const p2 = vm.doLock(row);
     await Promise.all([p1, p2]);
     await flushPromises();
-    expect(hrUpdate).toHaveBeenCalledTimes(1);
+    expect(hrLockMonthly).toHaveBeenCalledTimes(1);
+    expect(hrLockMonthly).toHaveBeenCalledWith(row.id, true);
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD 编排
     expect(toasts.value.some(t => t.text === '月报写入进行中')).toBe(true);
     expect(hdb.attendanceMonthly.find(m => m.id === row.id)!.locked).toBe(true);
-    // 失败链：hrUpdate reject → 不回填 → 数组身份未变 → 判定失败，本地不乐观锁定
+    // 失败链：lock 端点 reject → 不回填 → 数组身份未变 → 判定失败，本地不乐观锁定
     const other = vm.filteredRows.find((r: any) => r.userId === 'U4');
-    vi.mocked(hrUpdate).mockRejectedValueOnce(new Error('backend down'));
+    vi.mocked(hrLockMonthly).mockRejectedValueOnce(new Error('backend down'));
     await vm.doLock(other);
     expect(toasts.value.some(t => t.type === 'error' && t.text === '同步失败，请重试')).toBe(true);
     expect(hdb.attendanceMonthly.find(m => m.id === other.id)!.locked).toBe(false);
     // 重试成功：回填数组替换，锁定落库
     await vm.doLock(other);
     expect(hdb.attendanceMonthly.find(m => m.id === other.id)!.locked).toBe(true);
-    // 后台刷新走 reloadDataset（月报由后端聚合服务产出）
+    // 后台刷新走 refresh 端点 + reloadDataset（月报由后端聚合服务产出）
     const before = hdb.attendanceMonthly;
     await vm.onRefresh();
+    expect(hrRefreshMonthly).toHaveBeenCalledTimes(1);
     expect(hdb.attendanceMonthly).not.toBe(before);
     expect(vi.mocked(hrList).mock.calls.some(c => c[0] === 'attendanceMonthly')).toBe(true);
+    vi.mocked(hrLockMonthly).mockReset().mockResolvedValue(undefined);
+    vi.mocked(hrRefreshMonthly).mockReset().mockResolvedValue(undefined);
   });
 });
