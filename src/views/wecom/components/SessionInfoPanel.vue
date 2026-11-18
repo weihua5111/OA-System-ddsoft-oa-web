@@ -1300,10 +1300,11 @@ async function backfillGroupFiles() {
 }
 
 /* ─── 右上角关闭按钮 ─── */
+/* 20261118 chenweihua：左移 12px，与全屏消息面板右上角关闭按钮同处顶行时错开，避免重叠 */
 .panel-close-btn {
   position: absolute;
   top: 8px;
-  right: 8px;
+  right: 20px;
   width: 22px;
   height: 22px;
   border-radius: 4px;
