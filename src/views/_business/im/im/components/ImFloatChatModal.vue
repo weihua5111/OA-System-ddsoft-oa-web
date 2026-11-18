@@ -203,11 +203,12 @@ watch(
   opacity: 0.72;
 }
 
-/* 右上角关闭按钮：绝对定位浮在面板内容之上（z-index 高于 loading，初始化期间也能关） */
+/* 右上角关闭按钮：绝对定位浮在面板内容之上（z-index 高于 loading，初始化期间也能关）
+   20261118 chenweihua：整体右移 4px，热区少量出血到屏幕外，让图标更贴右边缘 */
 .im-modal-close {
   position: absolute;
   top: 8px;
-  right: 0px;
+  right: -4px;
   z-index: 4;
   display: flex;
   align-items: center;
