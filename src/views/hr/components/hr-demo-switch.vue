@@ -17,7 +17,7 @@ async function onToggle(v: boolean) {
         <NSwitch :value="demoMode" size="small" @update:value="onToggle" />
       </div>
     </template>
-    开=静态演示数据；关=真实后台接口（未就绪的域显示空态）
+    开=静态演示种子数据（需显式开启）；关=真实后台接口（生产默认，未就绪的域显示空态）
   </NTooltip>
 </template>
 
