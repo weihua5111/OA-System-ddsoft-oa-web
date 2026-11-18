@@ -3786,6 +3786,9 @@ function materialNextPage() {
   min-height: 0;
   align-content: start;
   overflow-y: auto;
+  /* 20261118-chenweihua：首行磁贴 hover 上浮 3px（translateY），滚动容器按 padding box 裁切，
+     不留顶部余量会把上浮后的上边框切掉 —— 预留与上浮量等高的 padding-top */
+  padding-top: 3px;
 }
 .app-tile {
   position: relative;
