@@ -467,7 +467,8 @@ onMounted(() => {
 }
 
 .article-item {
-  padding: 16px;
+  /* 20261118-chenweihua：条目上下内边距收窄为 8px（左右保持 16px），列表更紧凑。 */
+  padding: 8px 16px;
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
