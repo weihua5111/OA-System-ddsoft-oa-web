@@ -1211,6 +1211,14 @@ onMounted(() => {
   transition: none;
 }
 
+/* 20261118-chenweihua：与 TableSiderLayout 同款边线把手：去左右内边距、白底+浅阴影，避免透明底悬空感 */
+.sider-expand-trigger :deep(.n-button) {
+  padding-left: 0;
+  padding-right: 0;
+  background-color: var(--surface-bg-color, #fff);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
 .archives-content {
   padding: 16px;
   min-height: calc(100vh - 32px);

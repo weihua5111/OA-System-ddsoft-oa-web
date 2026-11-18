@@ -183,6 +183,11 @@ const isCollapse = breakpoints.smaller('lg');
 .sider-expand-trigger :deep(.n-button) {
   padding-left: 0;
   padding-right: 0;
+  /* 20261118-chenweihua：默认透明底骑在边线上像悬空图标，补白底+浅阴影做成实体小把手。
+     内联样式只写了 --n-color 变量，这里直接覆盖 background-color，优先级压过 .n-button 基础规则；
+     悬停时图标仍走 NButton 自带的变蓝反馈 */
+  background-color: var(--surface-bg-color, #fff);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
 /* 20261111：侧栏卡片改为纵向 flex，内容区撑满剩余高度，
