@@ -100,8 +100,19 @@ async function loadApps() {
     // request 封装已 unwrap 外壳：appRes.data 正常是裸数组，兼容 { data: [] } 包裹形态
     const rawApps = Array.isArray(appRes.data) ? appRes.data : appRes.data?.data || [];
     appList.value = rawApps;
-    // 分类树两层（根节点→分类）拍平，只留 showInApps=1 且挂了应用的分类
-    const nodes = (treeRes.data || []).flatMap(n => n.children || []);
+    // 20261118-chenweihua：分类可能直接挂在根节点上（/app-admin 左树就是单层），拍平必须连根节点自身一起收，
+    // 与 wecom-apps 的 flattenClassifyTree 同规则；只取 children 会漏掉全部分类
+    const nodes = [];
+    const walk = list => {
+      for (const n of list || []) {
+        if (n && n.id !== undefined && n.id !== null) {
+          nodes.push(n);
+          if (n.children?.length) walk(n.children);
+        }
+      }
+    };
+    walk(treeRes.data);
+    // 只留 showInApps=1 且挂了应用的分类
     appCats.value = nodes
       .filter(c => String(c.showInApps) === '1')
       .map(c => {
