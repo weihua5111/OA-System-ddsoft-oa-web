@@ -1,8 +1,16 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { fetchApprovalCounts } from '@/service/api/workflow';
+import { useAuthStore } from '@/store/modules/auth';
+
+// 20261118-chenweihua：待办 tab 不再用 mock 表格，直接嵌入 /workflow/workflow/approval 页面组件，
+// 6 个子 tab（待我办理/我已办理/我的申请/抄送我的/我抄送的/全部）与角标随组件原样带出，两处永远一致。
+// 异步组件：切到待办 tab 才加载，不拖慢应用中心首屏
+const ApprovalPage = defineAsyncComponent(() => import('@/views/_business/workflow/workflow/approval/index.vue'));
+
+const authStore = useAuthStore();
 const tab = ref('app');
 const msgTab = ref('all');
-const todoTab = ref('all');
 const themeMode = ref('light');
 const customColor = ref('#2D5BFF');
 const round = ref('medium');
@@ -12,8 +20,20 @@ const tabBadge = ref({
   home: 3, // 首页角标数量
   app: 2, // 应用角标数量
   msg: 8, // 消息角标数量
-  todo: 12 // 待办角标数量
+  todo: 0 // 20261118-chenweihua：待办角标 = approval 页「待我办理」todoCount，进页面拉真实统计
 });
+
+// 20261118-chenweihua：与 approval 页 updateCounts 同源（GET /workflow/task/counts）。
+// userId 必须传 .user.userId（authStore.userInfo 结构是 { user: { userId } }），不传后端按 null 过滤全 0
+async function loadTodoBadge() {
+  try {
+    const userId = String(authStore.userInfo?.user?.userId ?? '');
+    const res = await fetchApprovalCounts(userId || undefined);
+    tabBadge.value.todo = Number(res.data?.todoCount) || 0;
+  } catch {
+    // 统计失败不阻塞页面，角标保持 0（与 approval 页角标 0 隐藏同款兜底）
+  }
+}
 // 悬浮按钮拖动逻辑
 // 开始拖动
 // 拖动中
@@ -22,6 +42,7 @@ const tabBadge = ref({
 const onMouseUp = () => {};
 onMounted(() => {
   window.addEventListener('mouseup', onMouseUp);
+  loadTodoBadge();
   // 初始化主题和颜色
   const t = localStorage.getItem('theme_mode') || 'light';
   const c = localStorage.getItem('custom_color') || '#2D5BFF';
@@ -72,35 +93,6 @@ const msgFullList = ref([
   },
   { id: 2, title: '请假申请通知', desc: '张三提交了新的请假申请', source: 'HR系统', time: '2小时前', isNew: true },
   { id: 3, title: '采购订单创建', desc: '采购订单PO-20260406已创建', source: '采购系统', time: '3小时前', isNew: true }
-]);
-const todoFullList = ref([
-  {
-    id: 1,
-    title: '合同审批单-20260401',
-    type: '合同',
-    source: 'OA系统',
-    userName: '张三',
-    time: '2026-04-06',
-    tagColor: '#E8F3FF'
-  },
-  {
-    id: 2,
-    title: '员工请假申请',
-    type: '请假',
-    source: 'HR系统',
-    userName: '李四',
-    time: '2026-04-06',
-    tagColor: '#E6FFEA'
-  },
-  {
-    id: 3,
-    title: '采购订单审核',
-    type: '采购',
-    source: '采购系统',
-    userName: '王五',
-    time: '2026-04-06',
-    tagColor: '#FFF3E0'
-  }
 ]);
 const hotApps = ref([
   { id: 1, name: 'OA 办公', desc: '日常审批、公文流转', color: '#2D5BFF' },
@@ -597,76 +589,12 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
             </div>
           </div>
         </div>
-        <!-- 待办页面 -->
+        <!--
+          20261118-chenweihua：待办页面 = /workflow/workflow/approval 原页嵌入，
+          6 个子 tab 与角标全部由组件自带，不再维护一份 mock 表格
+        -->
         <div v-if="tab === 'todo'">
-          <div class="panel">
-            <div class="todo-stats">
-              <div
-                class="ts"
-                :class="{ act: todoTab === 'all' }"
-                role="button"
-                tabindex="0"
-                @click="todoTab = 'all'"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-              >
-                全部(12)
-              </div>
-              <div
-                class="ts"
-                :class="{ act: todoTab === 'me' }"
-                role="button"
-                tabindex="0"
-                @click="todoTab = 'me'"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-              >
-                待我审批(8)
-              </div>
-              <div
-                class="ts"
-                :class="{ act: todoTab === 'cc' }"
-                role="button"
-                tabindex="0"
-                @click="todoTab = 'cc'"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-              >
-                抄送我(4)
-              </div>
-            </div>
-            <div class="todo-table">
-              <div
-                class="todo-head"
-                :style="{
-                  background: themeMode === 'dark' ? '#242424' : '#F9FAFB',
-                  color: themeMode === 'dark' ? '#aaa' : '#86909C'
-                }"
-              >
-                <div>标题</div>
-                <div>类型</div>
-                <div>来源系统</div>
-                <div>发起人</div>
-                <div>时间</div>
-                <div>操作</div>
-              </div>
-              <div v-for="item in todoFullList" :key="item.id" class="todo-row" :style="cardStyle">
-                <div :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">{{ item.title }}</div>
-                <div>
-                  <span class="tag" :style="{ background: item.tagColor, color: '#333' }">
-                    {{ item.type }}
-                  </span>
-                </div>
-                <div class="source-text" :style="{ color: customColor }">{{ item.source }}</div>
-                <div :style="{ color: themeMode === 'dark' ? '#ccc' : '#4E5969' }">{{ item.userName }}</div>
-                <div :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">{{ item.time }}</div>
-                <div class="todo-action">
-                  <button class="btn-pri" :style="{ background: customColor }">处理</button>
-                  <button class="btn-view">查看</button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <ApprovalPage />
         </div>
       </main>
       <aside
@@ -1245,79 +1173,6 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   font-size: 12px;
   padding: 2px 6px;
   border-radius: 5px;
-}
-/* 待办页面 */
-.todo-stats {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 16px;
-  font-size: 14px;
-}
-.ts {
-  color: var(--text-3);
-  cursor: pointer;
-}
-.dark .ts {
-  color: #aaa;
-}
-.ts.act {
-  color: #2d5bff;
-  font-weight: 500;
-}
-.todo-head {
-  display: grid;
-  grid-template-columns: 3fr 1fr 1.2fr 1fr 1fr 1.2fr;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 13px;
-  margin-bottom: 8px;
-}
-.todo-row {
-  display: grid;
-  grid-template-columns: 3fr 1fr 1.2fr 1fr 1fr 1.2fr;
-  padding: 14px 16px;
-  border: 1px solid #e5e6eb;
-  align-items: center;
-  margin-bottom: 8px;
-  font-size: 14px;
-}
-.tag {
-  padding: 4px 8px;
-  border-radius: 5px;
-  font-size: 12px;
-}
-.source-text {
-  font-weight: 500;
-}
-.todo-action {
-  display: flex;
-  gap: 8px;
-}
-.btn-pri {
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.btn-view {
-  border: 1px solid var(--line-color);
-  background: rgb(var(--container-bg-color));
-  color: #4e5969;
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.btn-view:hover {
-  border-color: #c0c6cf;
-  color: #1d2129;
-}
-.dark .btn-view {
-  background: #272727;
-  border-color: #444;
-  color: var(--text-4);
 }
 /* 右侧面板 */
 .right-box {
