@@ -444,6 +444,18 @@ function openFlowDetail(row: FlowTodoRow) {
   );
 }
 
+/**
+ * 20261118-chenweihua：动态数据四张统计卡点击 → 新浏览器窗口打开对应页面。
+ * 待办/已办/抄送三卡 → 审批中心 /workflow/workflow/approval 的同名 tab，
+ * ?tab=todo/done/cc 由 approval/index.vue 的 applyRouteQuery 原生支持（setup 阶段消费，首屏即落在目标 tab）；
+ * 消息卡 → 消息中心 /notification/notification。
+ * 拼法与 rili-calendar 跳审批中心完全一致：origin + 路径 + window.open(_blank)；
+ * 新窗口首次加载没有应用内导航标记，base-layout 自动走全屏无框架模式，无需额外 _full/_nav 参数。
+ */
+function openStatCard(path: string) {
+  window.open(`${window.location.origin}${path}`, '_blank');
+}
+
 /* ──────────── 待办占比饼图（日历卡片下方）：我新建 / 我办理 / 抄送我的 ──────────── */
 
 /** 三种归属维度的展示元数据（label + 配色，与设计稿一致） */
@@ -1503,7 +1515,8 @@ function materialNextPage() {
           <!-- 动态数据（统计卡片） -->
           <div v-if="wbConfig.statCards" class="wb-card-slot wb-slot-stat">
             <div class="stat-cards-row">
-              <div class="stat-card-item">
+              <!-- 20261118-chenweihua：四张统计卡可点击，新浏览器窗口打开对应页面（openStatCard） -->
+              <div class="stat-card-item" @click="openStatCard('/workflow/workflow/approval?tab=todo')">
                 <div class="stat-card-icon" style="background: #e3f2fd">
                   <WecomIcon name="list-checks" :size="18" color="#2196F3" />
                 </div>
@@ -1512,7 +1525,7 @@ function materialNextPage() {
                   <span class="stat-card-label">{{ $t('wecom.statTodoItem') }}</span>
                 </div>
               </div>
-              <div class="stat-card-item">
+              <div class="stat-card-item" @click="openStatCard('/workflow/workflow/approval?tab=done')">
                 <div
                   class="stat-card-icon"
                   style="background: color-mix(in srgb, rgb(var(--primary-color)) 10%, var(--mix-base))"
@@ -1524,7 +1537,7 @@ function materialNextPage() {
                   <span class="stat-card-label">{{ $t('wecom.statDoneItem') }}</span>
                 </div>
               </div>
-              <div class="stat-card-item">
+              <div class="stat-card-item" @click="openStatCard('/workflow/workflow/approval?tab=cc')">
                 <div class="stat-card-icon" style="background: #ede7f6">
                   <WecomIcon name="send" :size="18" color="#8B5CF6" />
                 </div>
@@ -1533,7 +1546,7 @@ function materialNextPage() {
                   <span class="stat-card-label">{{ $t('wecom.statCcMessage') }}</span>
                 </div>
               </div>
-              <div class="stat-card-item">
+              <div class="stat-card-item" @click="openStatCard('/notification/notification')">
                 <div class="stat-card-icon" style="background: #fce4ec">
                   <WecomIcon name="bell" :size="18" color="#E91E63" />
                 </div>
