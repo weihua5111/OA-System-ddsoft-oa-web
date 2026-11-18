@@ -1157,11 +1157,11 @@ function onWindowFocus() {
   font-size: 12px;
   margin-top: 2px;
 }
-/* 20261118-chenweihua：列数随宽度自适应——卡片最小 300px，页面够宽一行就排多个，不固定 3 列；
-   分页仍按 12 条/页切片（APP_PAGE_SIZE） */
+/* 20261118-chenweihua：卡片宽度固定 300px（不随页面拉伸），列数由 auto-fill 按容器宽度自适应——
+   页面够宽一行就排多个，不固定 3 列；分页仍按 12 条/页切片（APP_PAGE_SIZE） */
 .app-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, 300px);
   gap: 10px;
 }
 /* 统一行高列表 */
