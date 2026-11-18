@@ -518,7 +518,8 @@ function onWindowFocus() {
           </div>
         </div>
       </aside>
-      <main class="content" :style="tab !== 'app' ? { width: '100%' } : ''">
+      <!-- 20261118-chenweihua：卡片化——复用 cardStyle 提供背景/边框色/圆角（与应用卡片同源），非应用 tab 保持占满宽 -->
+      <main class="content" :style="[cardStyle, tab !== 'app' ? { width: '100%' } : null]">
         <!--
           20261118-chenweihua：首页 = /wecom/workbench 工作台原页嵌入，
           统计卡片/常用应用/待办提醒等全部由工作台组件自带，不再维护一份 mock
@@ -774,6 +775,8 @@ function onWindowFocus() {
   flex-direction: column;
   background: var(--surface-bg-color);
   overflow: hidden;
+  /* 20261118-chenweihua：外层容器四角加圆角（overflow:hidden 已有，头部/子元素不会溢出圆角） */
+  border-radius: 12px;
   transition:
     transform 0.3s,
     opacity 0.3s,
@@ -1006,17 +1009,19 @@ function onWindowFocus() {
   width: 100%;
   max-width: 1587px;
   margin: 0 auto;
-  /* 20261118-chenweihua：主体左右留白去掉（首页/应用 tab 统一），左右内边距收口到 .content 的 16px */
-  padding: 0 0 24px;
+  /* 20261118-chenweihua：三列改卡片——四周 16px 内边距形成卡片外留白，gap 16px 为卡片间距 */
+  padding: 16px;
+  gap: 16px;
 }
 .body.with-right {
   max-width: 1440px;
 }
 .sidebar {
   width: 220px;
-  border-right: 1px solid #e5e6eb;
-  /* 20261118-chenweihua：去掉侧栏上下 20px 内边距，菜单顶格与右侧内容对齐 */
-  padding: 0;
+  /* 20261118-chenweihua：卡片化——单边分隔线改四边边框（颜色取内联 borderColor），配合圆角/浅阴影成独立卡片 */
+  border: 1px solid;
+  /* 20261118-chenweihua：顶部由 cate 自带 20px 内边距提供，底部补 12px 避免滚动内容贴卡片底边 */
+  padding: 0 0 12px;
   overflow-y: auto;
   transition:
     transform 0.3s,
@@ -1025,20 +1030,25 @@ function onWindowFocus() {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  margin-top: 16px;
-  border-radius: 8px;
+  /* 20261118-chenweihua：顶部外边距去掉（统一由 body 四周内边距提供），三卡片顶边对齐；圆角统一 12px */
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 .content {
   flex: 1;
-  /* 20261118-chenweihua：左右内边距 32px 改 16px，主体去留白后由这里统一控制视觉边距 */
+  /* 20261118-chenweihua：左右内边距 32px 改 16px，卡片化后作为卡片内边距 */
   padding: 16px;
   overflow-y: auto;
+  /* 20261118-chenweihua：卡片化——背景/边框色/圆角取内联 cardStyle（与应用卡片同源），这里补四边边框与浅阴影 */
+  border: 1px solid;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 .right {
   width: 340px;
-  border-left: 1px solid #e5e6eb;
-  /* 20261118-chenweihua：去掉右栏上下 20px 内边距，与左栏顶格保持一致，左右 16px 保留 */
-  padding: 0 16px;
+  /* 20261118-chenweihua：卡片化——单边分隔线改四边边框（颜色取内联 borderColor） */
+  border: 1px solid;
+  /* 20261118-chenweihua：卡片化后改四周 16px 内边距，内部灰底盒子不贴卡片边框 */
+  padding: 16px;
   overflow-y: auto;
   transition:
     transform 0.3s,
@@ -1047,8 +1057,9 @@ function onWindowFocus() {
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  margin-top: 16px;
-  border-radius: 8px;
+  /* 20261118-chenweihua：顶部外边距去掉（统一由 body 四周内边距提供），三卡片顶边对齐；圆角统一 12px */
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 /* 面板 */
 .panel {
