@@ -1196,13 +1196,19 @@ onMounted(() => {
   position: relative;
 }
 
-/* 20261118-chenweihua：收起态展开按钮贴侧栏边线（收起后宽度为 0，布局左缘即边线）垂直居中 */
+/* 20261118-chenweihua：收起态展开按钮中心骑在侧栏边线上（收起后宽度为 0，布局左缘即边线），
+   半内半外、垂直居中，与 TableSiderLayout 一致 */
 .sider-expand-trigger {
   position: absolute;
   top: 50%;
   left: 0;
   z-index: 1;
-  transform: translateY(-50%);
+  transform: translate(-50%, -50%);
+}
+
+/* 20261118-chenweihua：与 TableSiderLayout 同因，宽度渐变动画逐帧重排导致卡顿，改瞬时收合 */
+.archives-layout :deep(.n-layout-sider) {
+  transition: none;
 }
 
 .archives-content {

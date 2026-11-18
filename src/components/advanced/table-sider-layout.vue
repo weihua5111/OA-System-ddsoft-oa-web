@@ -168,13 +168,14 @@ const isCollapse = breakpoints.smaller('lg');
 }
 
 /* 20261118-chenweihua：收起态展开按钮的定位容器。侧栏收起后宽度为 0，
-   布局左缘即原侧栏边线；按钮贴边线垂直居中，绝对定位不占布局空间 */
+   布局左缘即原侧栏边线；translate(-50%,-50%) 让按钮中心骑在边线上（半内半外），
+   绝对定位不占布局空间，外层页面 16px 留白足够容纳探出的半个按钮 */
 .sider-expand-trigger {
   position: absolute;
   top: 50%;
   left: 0;
   z-index: 1;
-  transform: translateY(-50%);
+  transform: translate(-50%, -50%);
 }
 
 /* 20261118-chenweihua：边线展开按钮去掉 NButton 默认左右 14px 内边距，只留图标宽度，
@@ -219,6 +220,9 @@ const isCollapse = breakpoints.smaller('lg');
   border-radius: var(--app-radius);
   display: flex;
   flex-direction: column;
+  /* 20261118-chenweihua：宽度渐变动画会让内容区大表格每帧重排，展开/收起明显卡顿；
+     改瞬时收合，去掉逐帧重排，交互跟手 */
+  transition: none;
 }
 
 /* Naive UI NLayoutSider 内部用 NScrollbar 包装滚动，scrollbar 默认是 block 布局，
