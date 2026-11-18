@@ -287,7 +287,8 @@ const activeMenu = ref('all');
 // 20261113-chenweihua：左侧栏收起状态。trigger bar 收起后只剩一条细线，不好找，
 // 所以把状态提到页面这一层：TableSiderLayout 变更时同步进来，面包屑左侧的展开
 // 按钮直接改写它来反向展开（详见 components/advanced/table-sider-layout.vue 的 collapsed）。
-const siderCollapsed = ref(false);
+// 20261118-chenweihua：与其它业务页统一默认收起，需要时经面包屑左侧按钮或 trigger bar 展开
+const siderCollapsed = ref(true);
 // 20261026-陈伟华：标签视图（对齐 mini-office 门户六入口）。
 // activeMenu 用 `tag:<标签名>` 形态承载当前选中标签；侧栏标签组数据来自后端聚合接口
 const tagCloud = ref<MiniTagItem[]>([]);

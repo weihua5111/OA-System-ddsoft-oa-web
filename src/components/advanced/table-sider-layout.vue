@@ -38,8 +38,9 @@ interface Props {
   collapsed?: boolean;
 }
 
-/** 收起状态的真正来源：父级未传 collapsed 时完全由本组件自管，保持原有行为 */
-const siderCollapsed = ref(false);
+/** 收起状态的真正来源：父级未传 collapsed 时完全由本组件自管。
+    20261118-chenweihua：默认收起，把宽度让给主内容区；需要分类树时点 trigger bar 展开 */
+const siderCollapsed = ref(true);
 
 // 父级传值时才跟随父级（undefined = 不接管）；immediate 让首屏就能取到父级给的初值。
 // 本组件自身触发的变更会经由 emit 写回父级，再回流到这里，值已相同，不会形成循环。

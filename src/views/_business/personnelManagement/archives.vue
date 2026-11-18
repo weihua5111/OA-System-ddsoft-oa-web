@@ -725,7 +725,7 @@ onMounted(() => {
 
 <template>
   <NLayout has-sider class="archives-layout">
-    <!-- 左侧部门树 -->
+    <!-- 左侧部门树（20261118-chenweihua：默认收起，点 trigger bar 展开，与其它业务页一致） -->
     <NLayoutSider
       bordered
       content-style="padding: 12px;"
@@ -734,6 +734,7 @@ onMounted(() => {
       :collapsed-width="0"
       collapse-mode="width"
       show-trigger="bar"
+      :default-collapsed="true"
     >
       <NSpin :show="siderLoading">
         <div class="sider-title">
