@@ -5,7 +5,7 @@ import { GLOBAL_HEADER_MENU_ID } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
 import { useThemeStore } from '@/store/modules/theme';
-// 20261117-chenweihua：顶栏应用按钮（九点图标），配置来自菜单管理「更多设置=应用」
+// 20261117-chenweihua：顶栏应用按钮（九点图标），配置来自菜单管理「更多设置=是」
 import AppLauncher from '@/components/business/app-launcher/app-launcher.vue';
 import { useAppLauncher } from '@/components/business/app-launcher/use-app-launcher';
 import GlobalLogo from '../global-logo/index.vue';

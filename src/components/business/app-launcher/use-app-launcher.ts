@@ -1,13 +1,16 @@
 /**
  * 20261117-chenweihua：顶栏应用按钮（九点图标）配置解析
  *
+ * 20261118-chenweihua：触发开关统一用既有的「更多设置=是」(more='1')，不再另设「应用」选项——
+ * 后台字段和旧版表单都按 是/否 存，另起一个值会导致配了「是」也出不来按钮、折叠按钮也不让位。
+ *
  * 两级配置来源（节点级优先于类型级）：
- * 1. 类型级（主入口）：/menu-admin/home 编辑菜单弹框（addStair.vue）「更多设置=应用」，
- *    字段存 sys_menu_type：more='app'、pushType(2菜单/1URL/0剩余)、moreCss(样式1-6)、
+ * 1. 类型级（主入口）：/menu-admin/home 编辑菜单弹框（addStair.vue）「更多设置=是」，
+ *    字段存 sys_menu_type：more='1'、pushType(2菜单/1URL/0剩余)、moreCss(样式1-6)、
  *    iconLocal(0左/1右)、pointUrl、windowWidth/windowHeight，
  *    经 useDefaultMenu 的 defaultMenuType 透出（/fe/sys/menu/type/default）。
- * 2. 节点级（覆盖）：菜单节点（addChild.vue）「更多设置=应用」，字段存 sys_menu_extend.ext_data
- *    （appType/appStyle/appPos + pointUrl/windowWidth/windowHeight）。
+ * 2. 节点级（覆盖）：菜单节点（addChild.vue）「更多设置=是」，字段存 sys_menu_extend.ext_data
+ *    （pushType/moreCss/appPos + pointUrl/windowWidth/windowHeight）。
  *    一套默认菜单只允许一个应用节点，按菜单顺序取第一个命中的节点。
  *
  * 数据源复用 useDefaultMenu 的生效菜单树：已含可见性级联过滤（隐藏节点不生效），
@@ -20,7 +23,7 @@ import { type DefaultMenuOption, useDefaultMenu } from '@/layouts/modules/global
 
 /** 应用按钮运行时配置 */
 export interface AppLauncherConfig {
-  /** 配置了 more=app 的后台菜单节点（仅节点级配置有；类型级配置没有对应节点） */
+  /** 配置了 more=1 的后台菜单节点（仅节点级配置有；类型级配置没有对应节点） */
   node?: MenuItem;
   /** 生效菜单树中的菜单项（带 key/children，供点击分发与网格渲染） */
   option: DefaultMenuOption;
@@ -37,10 +40,18 @@ export interface AppLauncherConfig {
   height: number;
 }
 
-/** 按菜单顺序深度优先取第一个 more=app 的节点（节点级覆盖配置） */
+/** 推送类型 → 弹框内容类型：'1'指定URL / '0'剩余菜单（占位未实现）/ 其余按菜单（'2'，默认） */
+function typeFromPush(pushType: unknown): AppLauncherConfig['type'] {
+  const value = String(pushType ?? '');
+  if (value === '1') return 'url';
+  if (value === '0') return 'rest';
+  return 'menu';
+}
+
+/** 按菜单顺序深度优先取第一个 more=1（更多设置=是）的节点（节点级覆盖配置） */
 function findAppOption(list: DefaultMenuOption[]): DefaultMenuOption | undefined {
   for (const item of list) {
-    if (String(item._node?.more ?? '') === 'app') return item;
+    if (String(item._node?.more ?? '') === '1') return item;
     if (item.children?.length) {
       const found = findAppOption(item.children);
       if (found) return found;
@@ -49,14 +60,13 @@ function findAppOption(list: DefaultMenuOption[]): DefaultMenuOption | undefined
   return undefined;
 }
 
-/** 节点级配置 → 运行时配置（类型/样式/位置带默认值兜底：历史数据可能只写了 more=app 没写子字段） */
+/** 节点级配置 → 运行时配置（类型/样式/位置带默认值兜底：历史数据可能只写了 more=1 没写子字段） */
 function buildNodeConfig(option: DefaultMenuOption, node: MenuItem): AppLauncherConfig {
-  const type = node.appType === 'url' || node.appType === 'rest' ? node.appType : 'menu';
   return {
     node,
     option,
-    type,
-    style: String(node.appStyle || '1'),
+    type: typeFromPush(node.pushType),
+    style: String(node.moreCss || '1'),
     pos: node.appPos === 'right' ? 'right' : 'left',
     url: String(node.pointUrl ?? '').trim(),
     width: Number(node.windowWidth) || 960,
@@ -64,15 +74,9 @@ function buildNodeConfig(option: DefaultMenuOption, node: MenuItem): AppLauncher
   };
 }
 
-/** 类型级配置（sys_menu_type.more='app'）→ 运行时配置 */
+/** 类型级配置（sys_menu_type.more='1'）→ 运行时配置 */
 function buildTypeConfig(mt: MenuType, menuOptions: DefaultMenuOption[]): AppLauncherConfig {
-  // pushType：'2'菜单（默认）/ '1'指定URL / '0'剩余菜单（占位未实现，弹框内仅提示）
-  let type: AppLauncherConfig['type'] = 'menu';
-  if (mt.pushType === '1') {
-    type = 'url';
-  } else if (mt.pushType === '0') {
-    type = 'rest';
-  }
+  const type = typeFromPush(mt.pushType);
   // 合成根菜单项：type=menu 时网格内容即整套默认菜单树（点击分发仍走各节点自身配置）
   const root: DefaultMenuOption = {
     key: 'app-launcher-type-root',
@@ -104,9 +108,9 @@ export function useAppLauncher() {
     const node = option?._node;
     if (option && node) return buildNodeConfig(option, node);
 
-    // 类型级：菜单类型「更多设置=应用」
+    // 类型级：菜单类型「更多设置=是」
     const mt = defaultMenuType.value;
-    if (!mt || String(mt.more ?? '') !== 'app') return null;
+    if (!mt || String(mt.more ?? '') !== '1') return null;
     return buildTypeConfig(mt, menuOptions.value);
   });
 

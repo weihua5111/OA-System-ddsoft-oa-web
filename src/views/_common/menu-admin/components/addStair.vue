@@ -94,12 +94,11 @@ const predefineColors = [
 ];
 
 // 更多设置选项
-// 20261117-chenweihua：新增「应用」（顶栏九点应用按钮，类型级配置）与「剩余菜单」（占位未实现）
+// 20261118-chenweihua：只留 是/否。「是」就是顶栏应用按钮的开关（位置/样式/内容都在其下配置），
+// 原先另加的「应用」「剩余菜单」与后台既有数据对不上，配了「是」反而不生效，故去掉
 const moreShowList = [
   { label: '是', value: '1' },
-  { label: '否', value: '0' },
-  { label: '应用', value: 'app' },
-  { label: '剩余菜单', value: 'rest' }
+  { label: '否', value: '0' }
 ];
 
 // 更多样式选项
@@ -199,8 +198,8 @@ function moreShowSelect(val: string | null) {
     formMenu.value.moreCss = undefined;
     formMenu.value.pushType = undefined;
   }
-  // 20261117-chenweihua：选「应用」时补默认子配置（类型=菜单、样式1、位置=左侧），已有值不覆盖（编辑回显场景）
-  if (val === 'app') {
+  // 20261118-chenweihua：选「是」时补默认子配置（内容=菜单、样式1、位置=左侧），已有值不覆盖（编辑回显场景）
+  if (val === '1') {
     if (!formMenu.value.pushType) formMenu.value.pushType = '2';
     if (!formMenu.value.moreCss) formMenu.value.moreCss = '1';
     if (!formMenu.value.iconLocal) formMenu.value.iconLocal = '0';
@@ -674,60 +673,6 @@ watch(
                 />
               </template>
             </template>
-            <!--
-              20261117-chenweihua：更多设置=应用 → 顶栏九点应用按钮（类型级配置）。
-              全部映射现有字段：pushType(2菜单/1URL/0剩余) iconLocal(0左/1右) moreCss(样式1-6)
-              pointUrl/windowWidth/windowHeight，保存走既有 fetchAddMenuType，无需新增字段。
-            -->
-            <template v-if="formMenu.more === 'app'">
-              <NSelect
-                v-model:value="formMenu.pushType"
-                :options="pushTypeList"
-                placeholder="类型"
-                style="width: 120px; margin-left: 10px"
-                @update:value="psuhChangeSelect"
-              />
-              <NSelect
-                v-model:value="formMenu.iconLocal"
-                :options="[
-                  { label: '左侧', value: '0' },
-                  { label: '右侧', value: '1' }
-                ]"
-                placeholder="位置"
-                style="width: 120px; margin-left: 10px"
-              />
-              <!-- 类型=菜单：弹框按样式1-6展示整套默认菜单的应用网格 -->
-              <NSelect
-                v-if="formMenu.pushType === '2'"
-                v-model:value="formMenu.moreCss"
-                :options="moreList"
-                placeholder="样式"
-                style="width: 120px; margin-left: 10px"
-                @update:value="moreChangeSelect"
-              />
-              <!-- 类型=URL：弹框 iframe 加载指定URL，宽高未配置时运行时默认 960x640 -->
-              <template v-if="formMenu.pushType === '1'">
-                <NInput
-                  v-model:value="formMenu.pointUrl"
-                  placeholder="指定URL"
-                  style="width: 190px; margin-left: 10px"
-                />
-                <NInput
-                  v-model:value="formMenu.windowWidth"
-                  placeholder="宽度"
-                  style="width: 55px; margin-left: 10px"
-                />
-                <NInput
-                  v-model:value="formMenu.windowHeight"
-                  placeholder="高度"
-                  style="width: 55px; margin-left: 10px"
-                />
-              </template>
-              <!-- 类型=剩余菜单：功能占位，后续版本实现 -->
-              <span v-if="formMenu.pushType === '0'" class="app-rest-tip">剩余菜单功能暂未实现</span>
-            </template>
-            <!-- 20261117-chenweihua：更多设置=剩余菜单：功能占位，后续版本实现 -->
-            <span v-if="formMenu.more === 'rest'" class="app-rest-tip">剩余菜单功能暂未实现</span>
           </NFormItem>
         </NGi>
       </NGrid>
@@ -863,13 +808,6 @@ watch(
   flex-basis: 100%;
   width: 100%;
   margin-bottom: 8px;
-}
-
-/* 20261117-chenweihua：剩余菜单占位提示（功能暂未实现） */
-.app-rest-tip {
-  margin-left: 10px;
-  color: #999;
-  font-size: 12px;
 }
 
 :deep(.n-form-item-blank) {

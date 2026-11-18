@@ -100,11 +100,8 @@ const formMenu = ref<Record<string, any>>({
   site: undefined,
   more: undefined,
   moreCss: undefined,
-  // 20261117-chenweihua：顶栏应用按钮配置（与 popup* 字段同链路存 ext_data）
-  // appType=弹框内容类型（menu=子菜单应用网格 url=iframe加载指定URL rest=剩余菜单占位）
-  // appStyle=应用网格样式1-6；appPos=按钮位置（left=折叠按钮处 right=头像右边）
-  appType: 'menu',
-  appStyle: '1',
+  // 20261118-chenweihua：顶栏应用按钮位置（与 popup* 字段同链路存 ext_data）
+  // left=折叠按钮处 right=头像右边；内容类型/样式复用「更多设置=是」既有的 pushType/moreCss
   appPos: 'left',
   pushType: undefined,
   showLighting: undefined,
@@ -614,19 +611,10 @@ const levelOptions = [
 ];
 
 // 更多设置选项
-// 20261117-chenweihua：是/否 保留为旧版「是否显示更多菜单」开关；新增 应用/剩余菜单 两个选项配置顶栏应用按钮
+// 20261118-chenweihua：只留 是/否，「是」即顶栏应用按钮开关（与菜单类型级 addStair 保持一致）
 const moreShowListOptions = [
   { label: '是', value: '1' },
-  { label: '否', value: '0' },
-  { label: '应用', value: 'app' },
-  { label: '剩余菜单', value: 'rest' }
-];
-
-// 20261117-chenweihua：应用按钮弹框内容类型
-const appTypeOptions = [
-  { label: '菜单', value: 'menu' },
-  { label: 'URL', value: 'url' },
-  { label: '剩余菜单', value: 'rest' }
+  { label: '否', value: '0' }
 ];
 
 // 20261117-chenweihua：应用网格样式1-6（对应UI参考图1-6）
@@ -645,12 +633,12 @@ const appPosOptions = [
   { label: '右侧', value: 'right' }
 ];
 
-/** 更多设置切换：选「应用」时补齐类型/样式/位置默认值，避免回显空下拉 */
+/** 更多设置切换：选「是」时补齐内容/样式/位置默认值，避免回显空下拉 */
 function handleMoreChange(value: string) {
   formMenu.value.more = value;
-  if (value === 'app') {
-    if (!formMenu.value.appType) formMenu.value.appType = 'menu';
-    if (!formMenu.value.appStyle) formMenu.value.appStyle = '1';
+  if (value === '1') {
+    if (!formMenu.value.pushType) formMenu.value.pushType = '2';
+    if (!formMenu.value.moreCss) formMenu.value.moreCss = '1';
     if (!formMenu.value.appPos) formMenu.value.appPos = 'left';
   }
 }
@@ -1927,79 +1915,21 @@ watch(
             />
           </NFormItem>
         </NGi>
-        <!-- 20261117-chenweihua：更多设置=应用 → 顶栏九点应用按钮配置（类型/位置/样式/指定URL） -->
-        <template v-if="formMenu.more === 'app'">
-          <NGi>
-            <NFormItem label="类型">
-              <NSelect
-                v-model:value="formMenu.appType"
-                :options="appTypeOptions"
-                placeholder="类型"
-                style="width: 120px"
-              />
-            </NFormItem>
-          </NGi>
-          <NGi>
-            <NFormItem label="位置">
-              <NSelect
-                v-model:value="formMenu.appPos"
-                :options="appPosOptions"
-                placeholder="位置"
-                style="width: 120px"
-              />
-            </NFormItem>
-          </NGi>
-          <!-- 类型=菜单：按样式展示该节点子菜单应用网格 -->
-          <NGi v-if="formMenu.appType === 'menu'">
-            <NFormItem label="样式">
-              <NSelect
-                v-model:value="formMenu.appStyle"
-                :options="appStyleOptions"
-                placeholder="样式"
-                style="width: 120px"
-              />
-            </NFormItem>
-          </NGi>
-          <!-- 类型=URL：弹框 iframe 加载指定URL（复用 pointUrl/windowWidth/windowHeight 字段） -->
-          <template v-if="formMenu.appType === 'url'">
-            <NGi>
-              <NFormItem label="指定URL">
-                <NInput v-model:value="formMenu.pointUrl" placeholder="指定URL" style="width: 200px" />
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="弹窗尺寸">
-                <NSpace align="center" :size="4">
-                  <NInputNumber v-model:value="formMenu.windowWidth" placeholder="宽" :min="100" style="width: 90px" />
-                  <NText>×</NText>
-                  <NInputNumber v-model:value="formMenu.windowHeight" placeholder="高" :min="100" style="width: 90px" />
-                  <NText depth="3" style="font-size: 12px">px</NText>
-                </NSpace>
-              </NFormItem>
-            </NGi>
-          </template>
-          <!-- 类型=剩余菜单：功能占位，后续版本实现 -->
-          <NGi v-if="formMenu.appType === 'rest'">
-            <NFormItem label="提示">
-              <NText depth="3">剩余菜单功能暂未实现</NText>
-            </NFormItem>
-          </NGi>
-        </template>
-        <!-- 更多设置=剩余菜单：功能占位，后续版本实现 -->
-        <NGi v-if="formMenu.more === 'rest'">
-          <NFormItem label="提示">
-            <NText depth="3">剩余菜单功能暂未实现</NText>
+        <!--
+          20261118-chenweihua：更多设置=是 即顶栏应用按钮开关（节点级配置，优先于菜单类型级）。
+          位置=按钮落点（左侧顶掉折叠按钮 / 右侧头像旁）；更多样式1-6 决定弹框应用网格形态；
+          推送类型决定弹框内容：菜单=子菜单网格，指定URL=iframe 加载该地址。
+        -->
+        <NGi v-if="formMenu.more === '1'">
+          <NFormItem label="位置">
+            <NSelect v-model:value="formMenu.appPos" :options="appPosOptions" placeholder="位置" style="width: 120px" />
           </NFormItem>
         </NGi>
         <NGi v-if="formMenu.more === '1'">
           <NFormItem label="更多样式">
             <NSelect
               v-model:value="formMenu.moreCss"
-              :options="[
-                { label: '样式 1', value: '1' },
-                { label: '样式 2', value: '2' },
-                { label: '样式 3', value: '3' }
-              ]"
+              :options="appStyleOptions"
               placeholder="请选择"
               clearable
               style="width: 120px"
