@@ -271,8 +271,9 @@ onActivated(() => {
 </template>
 
 <style scoped>
+/* 根容器内边距清零，卡片贴边布局 —— chenweihua 2026-11-18 */
 .avue-config-list {
-  padding: 16px;
+  padding: 0;
   height: 100%;
   box-sizing: border-box;
 }
