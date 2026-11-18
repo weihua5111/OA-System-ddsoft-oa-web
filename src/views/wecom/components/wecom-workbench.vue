@@ -19,6 +19,7 @@ import { fetchCarouselById } from '@/service/api/carousel';
 import { type AppClassify, fetchGetAllAppClassifyList } from '@/service/api/app-classify';
 // 20261118-chenweihua：常用应用/系统应用改绑 /app-admin 的应用（与 wecom-apps 独立页同一接口）
 import { type App as AdminApp, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
+// 20261118-chenweihua：应用点击与 wecom-apps/app-admin「查看」同一入口，链接解析规则收口在 utils/app-link
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import { fetchInfoColumnCounts } from '@/service/api/info/interaction';
 import type { InfoArticle } from '@/service/api/info/types';
@@ -29,6 +30,7 @@ import { type FlowApprovalData, fetchCCList, fetchDoneList, fetchTodoList } from
 import { fetchApprovalCounts } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
 import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
+import { type AppOpenLink, openAppInNewWindow } from '@/utils/app-link';
 // 20261105-chenweihua：常用资料与文件系统统一 —— 文件夹可点进去、文件可点开预览，
 // 图标直接复用文件管理页的 FileIcons（彩色填充的 Win11 风格），不再自绘一套线性图标；
 // openFilePreview 也是文件系统那一个入口，预览能力（Office/图片/视频/下载兜底）完全一致。
@@ -152,6 +154,8 @@ interface AppView {
   icon: string;
   /** 本地图标名（无图片地址时兜底） */
   iconName: string;
+  /** 20261118-chenweihua：保留原始应用记录（链接字段子集），点击交给 utils/app-link 解析，与 wecom-apps 同规则 */
+  link: AppOpenLink;
   isNew?: boolean;
   badge?: string;
 }
@@ -854,13 +858,20 @@ function toAppView(a: AdminApp): AppView {
     desc: a.appDescription || '',
     color: '',
     icon,
-    iconName: 'grid'
+    iconName: 'grid',
+    // 保留原始记录，点击时交给 utils/app-link 解析链接（与 wecom-apps、/app-admin「查看」同一套规则）
+    link: a
   };
 }
 
 /** 图标是否为图片地址（http(s)://、站内绝对路径、data:image） */
 function isImgIcon(icon?: string): boolean {
   return Boolean(icon) && /^(https?:\/\/|\/|data:image)/.test(icon);
+}
+
+/** 20261118-chenweihua：点击应用与 wecom-apps 独立页同规则——统一走 utils/app-link 新窗口打开，未配链接给同款提示 */
+function openApp(app: AppView) {
+  if (!openAppInNewWindow(app.link || {})) window.$message?.warning('应用未配置可访问的链接地址');
 }
 
 /**
@@ -1858,7 +1869,17 @@ function materialNextPage() {
                 </div>
               </div>
               <div class="quick-grid">
-                <div v-for="q in pagedQuickApps" :key="q.id" class="quick-item">
+                <!-- 20261118-chenweihua：点击打开应用，与 wecom-apps 磁贴同款交互（含键盘回车/空格触发） -->
+                <div
+                  v-for="q in pagedQuickApps"
+                  :key="q.id"
+                  class="quick-item"
+                  role="button"
+                  tabindex="0"
+                  @click="openApp(q)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <!-- 20261118-chenweihua：图片图标铺满整个圆角块且不加底色；只有本地图标名才用品牌色底衬托白色图标（与 wecom-apps 同规则） -->
                   <div
                     class="quick-icon-wrap"
@@ -1918,7 +1939,17 @@ function materialNextPage() {
             </NTab>
           </NTabs>
           <div v-if="activeCategory" class="app-grid">
-            <div v-for="app in activeCategory.apps" :key="app.id" class="app-tile">
+            <!-- 20261118-chenweihua：点击打开应用，与 wecom-apps 磁贴同款交互（含键盘回车/空格触发） -->
+            <div
+              v-for="app in activeCategory.apps"
+              :key="app.id"
+              class="app-tile"
+              role="button"
+              tabindex="0"
+              @click="openApp(app)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <!-- 20261118-chenweihua：图片图标铺满整个圆角块且不加底色；只有本地图标名才用品牌色底衬托白色图标（与 wecom-apps 同规则） -->
               <div
                 class="app-tile-icon"
