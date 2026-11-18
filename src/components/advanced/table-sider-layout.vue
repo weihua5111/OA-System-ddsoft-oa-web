@@ -124,7 +124,12 @@ const isCollapse = breakpoints.smaller('lg');
     <div v-if="siderCollapsed" class="sider-expand-trigger">
       <MenuToggler arrow-icon collapsed @click="handleCollapsedChange(false)" />
     </div>
-    <NLayoutContent content-class="bg-transparent h-full" class="table-sider-content">
+    <!-- 20261118-chenweihua：收起态给内容区加 collapsed 类，去掉左侧 24px 中缝（见文末样式） -->
+    <NLayoutContent
+      content-class="bg-transparent h-full"
+      class="table-sider-content"
+      :class="{ 'table-sider-content--collapsed': siderCollapsed }"
+    >
       <div class="h-full">
         <slot />
       </div>
@@ -192,6 +197,12 @@ const isCollapse = breakpoints.smaller('lg');
   background-color: transparent;
   /* 20260829-macOS：25px → 24px，对齐 8px 网格 */
   padding-left: 24px;
+}
+
+/* 20261118-chenweihua：侧栏收起后宽度为 0，左侧不再有侧栏，24px 中缝失去意义，
+   去掉让内容贴左缘；多一个类名提高优先级，稳定压过上面的基础规则。展开态不受影响 */
+:deep(.n-layout-content.table-sider-content--collapsed) {
+  padding-left: 0;
 }
 
 :deep(.n-layout-sider) {
