@@ -170,18 +170,26 @@ const isCollapse = breakpoints.smaller('lg');
   min-height: calc(100vh - 196px - var(--calc-footer-height, 0px));
 }
 
+/* 20261119-chenweihua：naive-ui 的 .n-layout 默认 overflow:hidden，会把骑跨布局左缘、
+   探出外侧的半个展开按钮裁掉（只显示一半）。这里对本组件的布局根放开 overflow，
+   让按钮能完整骑在边线上；侧栏/内容区内部各有独立滚动容器兜底，放开外层不会溢内容。
+   不用 :deep——scope 属性直接落在选择器上，精确命中本组件 NLayout 根（子组件根带父 scope），
+   不影响全站其它 NLayout */
+.n-layout--has-sider {
+  overflow: visible;
+}
+
 /* 20261118-chenweihua：收起态展开按钮的定位容器。侧栏收起后宽度为 0，
    布局左缘即原侧栏边线；绝对定位不占布局空间。
-   20261119-chenweihua：原先 translate(-50%,-50%) 让按钮骑跨边线半内半外，依赖外层
-   页面留白容纳探出部分；滚动容器左缘与布局齐平的页面会把探出的一半裁掉（只显示一半）。
-   改为仅 translateY(-50%)：按钮整体落在布局左缘内侧，正好放进右栏 24px 左留白
-   （见下方 .n-layout-content padding-left），不裁切也不遮内容，垂直居中不变 */
+   20261119-chenweihua：translate(-50%,-50%) 让按钮中心骑在布局左边框线上（半内半外）；
+   探出的半个按钮（约 10px）落在页面内容区统一 16px 左留白里（page-host p-16px），
+   裁切问题由上方 .n-layout--has-sider 的 overflow:visible 解决，按钮完整可见 */
 .sider-expand-trigger {
   position: absolute;
   top: 50%;
   left: 0;
   z-index: 1;
-  transform: translateY(-50%);
+  transform: translate(-50%, -50%);
 }
 
 /* 20261118-chenweihua：边线展开按钮去掉 NButton 默认左右 14px 内边距，只留图标宽度，
