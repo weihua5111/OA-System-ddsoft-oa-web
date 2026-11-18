@@ -194,7 +194,8 @@ init();
 </script>
 
 <template>
-  <DarkModeContainer class="size-full flex-y-center px-16px shadow-tab">
+  <!-- 20261118-chenweihua：应用启动器弹框锚点标记（app-launcher 取该容器左上角坐标作弹框起点） -->
+  <DarkModeContainer data-app-launcher-anchor class="size-full flex-y-center px-16px shadow-tab">
     <div ref="bsWrapper" class="h-full flex-1-hidden">
       <BetterScroll ref="bsScroll" :options="{ scrollX: true, scrollY: false, click: !isPCFlag }" @click="removeFocus">
         <div

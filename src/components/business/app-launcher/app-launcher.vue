@@ -17,6 +17,7 @@
  */
 import { type Component, computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { useElementBounding } from '@vueuse/core';
 import { NPopover } from 'naive-ui';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import type { DefaultMenuOption } from '@/layouts/modules/global-menu/composables/use-default-menu';
@@ -46,6 +47,14 @@ const show = ref(false);
  * 之后每次点击只是显隐切换，iframe / 内联页都不会重新加载，没有等待感。
  */
 const opened = ref(false);
+/**
+ * 20261118-chenweihua：弹框锚点=标签栏容器左上角（global-tab 上的 data-app-launcher-anchor 标记）。
+ * NPopover 的 x/y 会透传给 vueuc Follower 作为"点锚"（取代触发按钮的 rect），
+ * 配合 placement=bottom-start，弹框左上角就精确落在 (x, y)=容器左上角；
+ * useElementBounding 经 ResizeObserver+窗口 resize/scroll 自动重算，侧栏收扩、窗口缩放都跟随，无需手动测量。
+ */
+const anchorEl = ref<HTMLElement | null>(null);
+const { left: anchorLeft, top: anchorTop, update: updateAnchor } = useElementBounding(anchorEl);
 /** 样式1/6 文件夹下钻栈：空栈=配置节点根目录 */
 const drillStack = ref<DefaultMenuOption[]>([]);
 /** 当前目录（下钻栈顶，未下钻时为配置节点） */
@@ -56,8 +65,15 @@ const items = computed(() => current.value.children ?? []);
 /** 弹框开关：关闭时清空下钻栈，下次打开回到根目录 */
 function handleShowChange(value: boolean) {
   show.value = value;
-  if (value) opened.value = true;
-  else drillStack.value = [];
+  if (value) {
+    opened.value = true;
+    // 20261118-chenweihua：锚点是布局节点，首次打开时必然已渲染；懒取并缓存，
+    // 取到后立即同步重算一次坐标，保证弹框首帧就落在容器左上角（不等 ResizeObserver 异步回调）
+    if (!anchorEl.value) {
+      anchorEl.value = document.querySelector<HTMLElement>('[data-app-launcher-anchor]');
+      updateAnchor();
+    }
+  } else drillStack.value = [];
 }
 
 /** 叶子应用点击：关闭弹框并清空下钻栈，再走菜单统一点击分发 */
@@ -128,18 +144,11 @@ const iframeSrc = computed(() => {
   return /^(https?:\/\/|\/(?![/\\]))/i.test(url) ? url : '';
 });
 
-/**
- * 20261118-chenweihua：弹框定位到按钮右下方（左上角=按钮右下角）。
- * NPopover 没有 offset 属性：placement=bottom-start 让弹层左缘对齐按钮左缘、顶缘贴按钮底缘；
- * vueuc Follower 每次定位都会把触发按钮宽度写入 CSS 变量 --v-target-width（挂在弹层父节点上，可继承），
- * 用它做 margin-left 即把左缘推到按钮右缘，无需 JS 测量、按钮宽度变化自动跟随；
- * margin 计入 follower 尺寸测量，视口放不下时仍由 naive-ui 自动回退，不会溢出屏幕。
- */
+/** 20261118-chenweihua：弹框内容样式；定位由 x/y 点锚负责（见 anchorEl），这里只管圆角与视口上限 */
 const popStyle = {
   padding: 0,
   borderRadius: '8px',
-  maxWidth: 'calc(100vw - 32px)',
-  marginLeft: 'var(--v-target-width, 0px)'
+  maxWidth: 'calc(100vw - 32px)'
 };
 
 /** URL 内容区尺寸：配置宽高 + CSS max-* 视口上限（窗口缩放自动跟随，无需 JS 监听 resize） */
@@ -204,16 +213,15 @@ watch(
 
 <template>
   <div class="app-launcher">
-    <!--
- 20261118-chenweihua：placement 统一 bottom-start，配合 popStyle 的 margin-left=按钮宽，
-         弹框左上角落在触发按钮右下角 
--->
+    <!-- 20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始 -->
     <NPopover
       v-if="active"
       :show="show"
       trigger="click"
       display-directive="show"
       placement="bottom-start"
+      :x="anchorLeft"
+      :y="anchorTop"
       :show-arrow="false"
       :style="popStyle"
       @update:show="handleShowChange"
