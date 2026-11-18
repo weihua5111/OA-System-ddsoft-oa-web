@@ -503,7 +503,7 @@ function onWindowFocus() {
         <span :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }"></span>
       </div>
     </header>
-    <div class="body" :class="{ 'with-right': tab === 'app' }">
+    <div class="body">
       <!-- 20261118-chenweihua：容器样式按 tab 分流——应用/消息白卡片 cardStyle，首页/待办系统灰底（同 start 页），见 mainStyle -->
       <main class="content" :style="mainStyle">
         <!--
@@ -1035,15 +1035,11 @@ function onWindowFocus() {
   flex: 1;
   display: flex;
   overflow: hidden;
+  /* 20261118-chenweihua：去掉 1587px/1440px 宽度上限与自动居中，内容区随整页宽度自适应（需求：tab 内容铺满整页） */
   width: 100%;
-  max-width: 1587px;
-  margin: 0 auto;
   /* 20261118-chenweihua：三列改卡片——四周 16px 内边距形成卡片外留白，gap 16px 为卡片间距 */
   padding: 16px;
   gap: 16px;
-}
-.body.with-right {
-  max-width: 1440px;
 }
 .content {
   flex: 1;
@@ -1074,8 +1070,8 @@ function onWindowFocus() {
 }
 /* 面板 */
 .panel {
-  max-width: 1440px;
-  margin: 0 auto 24px;
+  /* 20261118-chenweihua：去掉 1440px 上限与自动居中，面板随内容区铺满整页宽 */
+  margin: 0 0 24px;
 }
 /* 20261118-chenweihua：标题与副标题同一行显示（常用应用/全部应用两个面板头），基线对齐保证大小字号视觉齐平 */
 .panel-head {
