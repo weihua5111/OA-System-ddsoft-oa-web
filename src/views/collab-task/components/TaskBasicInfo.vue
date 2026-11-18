@@ -88,7 +88,7 @@ watch(() => props.task?.id, load, { immediate: true });
 
 <template>
   <!-- 一行三列，标题在左、值在右；长内容字段（人员列表/富文本等）span=3 独占整行 -->
-  <NDescriptions :column="3" label-placement="left" bordered size="small">
+  <NDescriptions :column="3" label-placement="left" label-align="right" bordered size="small">
     <NDescriptionsItem label="编号">{{ task.code }}</NDescriptionsItem>
     <NDescriptionsItem label="类型">{{ task.type || '-' }}</NDescriptionsItem>
     <NDescriptionsItem label="状态"><TaskStatusTag :status="task.status" /></NDescriptionsItem>
