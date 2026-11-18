@@ -264,8 +264,10 @@ const msgFullList = ref([
 // 点击记录统一在 app-link 的 openAppInNewWindow 里上报，这里只负责取数展示
 const hotLoading = ref(false);
 const hotApps = ref([]);
-async function loadHotApps() {
-  hotLoading.value = true;
+// 20261118-chenweihua：silent=true 静默刷新——不置 hotLoading，NSpin 遮罩不出现。
+// 此前聚焦刷新会亮遮罩盖住宫格，吞掉回到页面后的第一次点击（表现为"第一次点只变排序、不打开应用"）
+async function loadHotApps(silent = false) {
+  if (!silent) hotLoading.value = true;
   try {
     const res = await fetchGetRecentlyUsedApp();
     // request 封装已 unwrap 外壳：正常是 { data: [], totalCount }，兼容裸数组形态
@@ -274,12 +276,12 @@ async function loadHotApps() {
   } catch {
     // 加载失败保持空态，不阻塞页面其它区域
   } finally {
-    hotLoading.value = false;
+    if (!silent) hotLoading.value = false;
   }
 }
-// 点应用在新窗口打开，回到本页（window 重新聚焦）时刷新排序，刚点过的应用及时排前
+// 点应用在新窗口打开，回到本页（window 重新聚焦）时静默刷新排序，刚点过的应用及时排前且不挡点击
 function onWindowFocus() {
-  if (tab.value === 'app') loadHotApps();
+  if (tab.value === 'app') loadHotApps(true);
 }
 </script>
 
