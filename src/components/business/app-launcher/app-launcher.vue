@@ -8,13 +8,15 @@
  *   组件按 position prop 只在自己负责的位置渲染，另一位置渲染空。
  * - 弹框内容随配置类型：
  *   menu=该节点子菜单的应用网格，样式1-6 对应UI参考图；
- *   url=iframe 加载「指定URL」（仅放行 http(s)/同源相对路径，防 javascript: 注入）；
+ *   url=「指定URL」内容：站内地址直接挂路由组件，站外地址才用 iframe
+ *       （仅放行 http(s)/同源相对路径，防 javascript: 注入）；
  *   rest=剩余菜单，占位未实现。
  * - 弹框大小随内容自适应（NPopover 按内容撑开），仅限制不超出视口。
  * - 应用点击复用 useDefaultMenu.handleMenuSelect 统一分发（打开方式/访问弹框遵循菜单配置）。
  * - 样式1/6 中含子菜单的节点渲染为文件夹，点击下钻、可返回（参考图2的文件夹卡片）。
  */
-import { computed, ref } from 'vue';
+import { type Component, computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { NPopover } from 'naive-ui';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import type { DefaultMenuOption } from '@/layouts/modules/global-menu/composables/use-default-menu';
@@ -37,6 +39,13 @@ const cfg = computed(() => appConfig.value!);
 // ==================== 弹框状态与下钻 ====================
 
 const show = ref(false);
+/**
+ * 20261118-chenweihua：弹框内容是否已挂载过。
+ * NPopover 用 display-directive="show" 后弹层不再随关闭销毁，但它在首次打开前就会渲染插槽，
+ * 所以内容再用本标志兜一层：首次点击前不挂载（不提前发请求），首次打开后常驻，
+ * 之后每次点击只是显隐切换，iframe / 内联页都不会重新加载，没有等待感。
+ */
+const opened = ref(false);
 /** 样式1/6 文件夹下钻栈：空栈=配置节点根目录 */
 const drillStack = ref<DefaultMenuOption[]>([]);
 /** 当前目录（下钻栈顶，未下钻时为配置节点） */
@@ -47,7 +56,8 @@ const items = computed(() => current.value.children ?? []);
 /** 弹框开关：关闭时清空下钻栈，下次打开回到根目录 */
 function handleShowChange(value: boolean) {
   show.value = value;
-  if (!value) drillStack.value = [];
+  if (value) opened.value = true;
+  else drillStack.value = [];
 }
 
 /** 叶子应用点击：关闭弹框并清空下钻栈，再走菜单统一点击分发 */
@@ -105,7 +115,7 @@ function fallbackOf(item: DefaultMenuOption): string {
   return (item.label || '').charAt(0);
 }
 
-// ==================== type=url 的 iframe ====================
+// ==================== type=url 的内容（站内组件 / 站外 iframe） ====================
 
 /** iframe 地址白名单：仅 http(s) 绝对地址或单 / 开头同源相对路径，其余视为无效 */
 const iframeSrc = computed(() => {
@@ -118,8 +128,8 @@ const iframeSrc = computed(() => {
 /** 弹框体样式：去内边距/圆角，宽度上限不超出视口（大小随内容自适应） */
 const popStyle = { padding: 0, borderRadius: '8px', maxWidth: 'calc(100vw - 32px)' };
 
-/** iframe 尺寸：配置宽高 + CSS max-* 视口上限（窗口缩放自动跟随，无需 JS 监听 resize） */
-const iframeStyle = computed(() => ({
+/** URL 内容区尺寸：配置宽高 + CSS max-* 视口上限（窗口缩放自动跟随，无需 JS 监听 resize） */
+const urlStyle = computed(() => ({
   width: `${cfg.value.width}px`,
   height: `${cfg.value.height}px`,
   // 20261117-chenweihua：上限交给 CSS calc，替代原 computed 内读 window.innerWidth/Height
@@ -129,142 +139,230 @@ const iframeStyle = computed(() => ({
   border: '0',
   display: 'block'
 }));
+
+/**
+ * 20261118-chenweihua：取「指定URL」里的站内路径，非站内返回空串。
+ * 站内地址原来用 iframe 打开，等于把整个前端应用在 iframe 里重新启动一遍
+ * （重新下载入口、重新登录态初始化、重新拉菜单），所以点开明显要等一下。
+ */
+function internalPathOf(url: string): string {
+  if (/^\/(?![/\\])/.test(url)) return url;
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === window.location.origin ? parsed.pathname + parsed.search + parsed.hash : '';
+  } catch {
+    // 非绝对地址（如 "abc.html"）交给 iframe 分支处理
+    return '';
+  }
+}
+
+const router = useRouter();
+/** 站内地址对应的页面组件；为空表示该地址只能走 iframe */
+const innerView = shallowRef<Component | null>(null);
+
+// 20261118-chenweihua：配置就绪即解析并预取页面 chunk，点击时组件已在内存里，弹框直接出内容。
+// 监听 appConfig 而非 cfg：未配置应用时 cfg 是 null 断言，读它会抛错。
+watch(
+  appConfig,
+  config => {
+    innerView.value = null;
+    if (!config || config.type !== 'url') return;
+    const path = internalPathOf(config.url);
+    // 带 query/hash 或动态路由参数的地址仍走 iframe：内联挂载不经路由跳转，
+    // 页面里的 useRoute() 拿不到这些参数，直接挂会渲染出错误内容
+    if (!path || /[?#]/.test(path)) return;
+    const { matched, params } = router.resolve(path);
+    if (Object.keys(params).length) return;
+    const raw = matched[matched.length - 1]?.components?.default;
+    if (!raw) return;
+    // 路由里注册的是 () => import('...') 懒加载器（零参函数），其余情况按已解析组件直接用
+    if (typeof raw === 'function' && raw.length === 0) {
+      const loader = raw as () => Promise<Component | { default: Component }>;
+      loader().catch(() => undefined);
+      innerView.value = defineAsyncComponent(loader);
+    } else {
+      innerView.value = raw as Component;
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <NPopover
-    v-if="active"
-    :show="show"
-    trigger="click"
-    :placement="position === 'left' ? 'bottom-start' : 'bottom-end'"
-    :show-arrow="false"
-    :style="popStyle"
-    @update:show="handleShowChange"
-  >
-    <template #trigger>
-      <ButtonIcon tooltip-content="应用" :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'">
-        <SvgIcon icon="material-symbols:apps" />
-      </ButtonIcon>
-    </template>
+  <div class="app-launcher">
+    <NPopover
+      v-if="active"
+      :show="show"
+      trigger="click"
+      display-directive="show"
+      :placement="position === 'left' ? 'bottom-start' : 'bottom-end'"
+      :show-arrow="false"
+      :style="popStyle"
+      @update:show="handleShowChange"
+    >
+      <template #trigger>
+        <ButtonIcon tooltip-content="应用" :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'">
+          <SvgIcon icon="material-symbols:apps" />
+        </ButtonIcon>
+      </template>
 
-    <div class="app-pop">
-      <!-- 类型=URL：iframe 加载指定URL -->
-      <iframe v-if="cfg.type === 'url' && iframeSrc" :src="iframeSrc" :style="iframeStyle" />
-      <div v-else-if="cfg.type === 'url'" class="app-empty">指定URL无效或未配置</div>
-
-      <!-- 类型=剩余菜单：占位，后续版本实现 -->
-      <div v-else-if="cfg.type === 'rest'" class="app-empty">剩余菜单（暂未实现）</div>
-
-      <!-- 类型=菜单：子菜单应用网格，样式1-6 -->
-      <template v-else>
-        <!-- 下钻后的返回条（仅样式1/6 可下钻） -->
-        <div v-if="drillStack.length" class="app-back" @click="goBack">← 返回</div>
-        <div v-if="!items.length" class="app-empty">暂无应用</div>
-
-        <!-- 样式1：四列应用网格；含子菜单的节点=文件夹卡片（2x2 迷你图标），点击下钻 -->
-        <div v-else-if="cfg.style === '1'" class="s1-grid">
-          <div
-            v-for="item in items"
-            :key="item.key"
-            class="s1-cell"
-            :title="item.label"
-            @click="item.children?.length ? enterFolder(item) : clickLeaf(item)"
-          >
-            <div v-if="item.children?.length" class="s1-folder">
-              <SmartIcon
-                v-for="sub in item.children.slice(0, 4)"
-                :key="sub.key"
-                :icon="iconOf(sub)"
-                :size="26"
-                :fallback="fallbackOf(sub)"
-              />
-            </div>
-            <SmartIcon v-else :icon="iconOf(item)" :size="44" :fallback="fallbackOf(item)" />
-            <div class="s1-label">{{ item.label }}</div>
+      <div v-if="opened" class="app-pop">
+        <!-- 类型=URL：站内地址直接挂页面组件（无 iframe 启动等待），站外地址才用 iframe -->
+        <template v-if="cfg.type === 'url'">
+          <div v-if="innerView" class="app-inner" :style="urlStyle">
+            <component :is="innerView" />
           </div>
-        </div>
+          <iframe v-else-if="iframeSrc" :src="iframeSrc" :style="urlStyle" />
+          <div v-else class="app-empty">指定URL无效或未配置</div>
+        </template>
 
-        <!-- 样式2：分组卡片（分组标题+共N个应用；卡片=图标+名称+描述） -->
-        <div v-else-if="cfg.style === '2'" class="s2-wrap">
-          <section v-for="{ group, apps } in groups" :key="group.key">
-            <div class="s2-head">
-              {{ group.label }}
-              <span class="s2-count">共 {{ apps.length }} 个应用</span>
+        <!-- 类型=剩余菜单：占位，后续版本实现 -->
+        <div v-else-if="cfg.type === 'rest'" class="app-empty">剩余菜单（暂未实现）</div>
+
+        <!-- 类型=菜单：子菜单应用网格，样式1-6 -->
+        <template v-else>
+          <!-- 下钻后的返回条（仅样式1/6 可下钻） -->
+          <div v-if="drillStack.length" class="app-back" @click="goBack">← 返回</div>
+          <div v-if="!items.length" class="app-empty">暂无应用</div>
+
+          <!-- 样式1：四列应用网格；含子菜单的节点=文件夹卡片（2x2 迷你图标），点击下钻 -->
+          <div v-else-if="cfg.style === '1'" class="s1-grid">
+            <div
+              v-for="item in items"
+              :key="item.key"
+              class="s1-cell"
+              :title="item.label"
+              @click="item.children?.length ? enterFolder(item) : clickLeaf(item)"
+            >
+              <div v-if="item.children?.length" class="s1-folder">
+                <SmartIcon
+                  v-for="sub in item.children.slice(0, 4)"
+                  :key="sub.key"
+                  :icon="iconOf(sub)"
+                  :size="26"
+                  :fallback="fallbackOf(sub)"
+                />
+              </div>
+              <SmartIcon v-else :icon="iconOf(item)" :size="44" :fallback="fallbackOf(item)" />
+              <div class="s1-label">{{ item.label }}</div>
             </div>
-            <div class="s2-cards">
-              <div v-for="app in apps" :key="app.key" class="s2-card" :title="app.label" @click="clickLeaf(app)">
-                <SmartIcon :icon="iconOf(app)" :size="40" :fallback="fallbackOf(app)" />
-                <div class="s2-info">
-                  <div class="s2-name">{{ app.label }}</div>
-                  <div class="s2-desc">{{ descOf(app) }}</div>
+          </div>
+
+          <!-- 样式2：分组卡片（分组标题+共N个应用；卡片=图标+名称+描述） -->
+          <div v-else-if="cfg.style === '2'" class="s2-wrap">
+            <section v-for="{ group, apps } in groups" :key="group.key">
+              <div class="s2-head">
+                {{ group.label }}
+                <span class="s2-count">共 {{ apps.length }} 个应用</span>
+              </div>
+              <div class="s2-cards">
+                <div v-for="app in apps" :key="app.key" class="s2-card" :title="app.label" @click="clickLeaf(app)">
+                  <SmartIcon :icon="iconOf(app)" :size="40" :fallback="fallbackOf(app)" />
+                  <div class="s2-info">
+                    <div class="s2-name">{{ app.label }}</div>
+                    <div class="s2-desc">{{ descOf(app) }}</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- 样式3：多列纯文本（列=顶层分组；灰色小标题=二级分组；叶子=文本链接） -->
+          <div v-else-if="cfg.style === '3'" class="s3-wrap">
+            <div v-for="{ group, blocks } in columns" :key="group.key" class="s3-col">
+              <div class="s3-title">{{ group.label }}</div>
+              <div v-for="(block, bi) in blocks" :key="bi">
+                <div v-if="block.label" class="s3-sub">{{ block.label }}</div>
+                <div
+                  v-for="app in block.apps"
+                  :key="app.key"
+                  class="s3-link"
+                  :title="app.label"
+                  @click="clickLeaf(app)"
+                >
+                  {{ app.label }}
                 </div>
               </div>
             </div>
-          </section>
-        </div>
+          </div>
 
-        <!-- 样式3：多列纯文本（列=顶层分组；灰色小标题=二级分组；叶子=文本链接） -->
-        <div v-else-if="cfg.style === '3'" class="s3-wrap">
-          <div v-for="{ group, blocks } in columns" :key="group.key" class="s3-col">
-            <div class="s3-title">{{ group.label }}</div>
-            <div v-for="(block, bi) in blocks" :key="bi">
-              <div v-if="block.label" class="s3-sub">{{ block.label }}</div>
-              <div v-for="app in block.apps" :key="app.key" class="s3-link" :title="app.label" @click="clickLeaf(app)">
-                {{ app.label }}
+          <!-- 样式4：灰底分栏面板（面板=分组标题+图标/名称/描述行） -->
+          <div v-else-if="cfg.style === '4'" class="s4-wrap">
+            <div v-for="{ group, apps } in groups" :key="group.key" class="s4-panel">
+              <div class="s4-title">{{ group.label }}</div>
+              <div v-for="app in apps" :key="app.key" class="s4-row" :title="app.label" @click="clickLeaf(app)">
+                <SmartIcon :icon="iconOf(app)" :size="20" :fallback="fallbackOf(app)" />
+                <span class="s4-name">{{ app.label }}</span>
+                <span class="s4-desc">{{ descOf(app) }}</span>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- 样式4：灰底分栏面板（面板=分组标题+图标/名称/描述行） -->
-        <div v-else-if="cfg.style === '4'" class="s4-wrap">
-          <div v-for="{ group, apps } in groups" :key="group.key" class="s4-panel">
-            <div class="s4-title">{{ group.label }}</div>
-            <div v-for="app in apps" :key="app.key" class="s4-row" :title="app.label" @click="clickLeaf(app)">
-              <SmartIcon :icon="iconOf(app)" :size="20" :fallback="fallbackOf(app)" />
-              <span class="s4-name">{{ app.label }}</span>
-              <span class="s4-desc">{{ descOf(app) }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 样式5：分组双列 chips（灰色小标题+图标/名称圆角条） -->
-        <div v-else-if="cfg.style === '5'" class="s5-wrap">
-          <section v-for="{ group, apps } in groups" :key="group.key">
-            <div class="s5-label">{{ group.label }}</div>
-            <div class="s5-chips">
-              <div v-for="app in apps" :key="app.key" class="s5-chip" :title="app.label" @click="clickLeaf(app)">
-                <SmartIcon :icon="iconOf(app)" :size="18" :fallback="fallbackOf(app)" />
-                <span class="s5-name">{{ app.label }}</span>
+          <!-- 样式5：分组双列 chips（灰色小标题+图标/名称圆角条） -->
+          <div v-else-if="cfg.style === '5'" class="s5-wrap">
+            <section v-for="{ group, apps } in groups" :key="group.key">
+              <div class="s5-label">{{ group.label }}</div>
+              <div class="s5-chips">
+                <div v-for="app in apps" :key="app.key" class="s5-chip" :title="app.label" @click="clickLeaf(app)">
+                  <SmartIcon :icon="iconOf(app)" :size="18" :fallback="fallbackOf(app)" />
+                  <span class="s5-name">{{ app.label }}</span>
+                </div>
               </div>
-            </div>
-          </section>
-        </div>
-
-        <!-- 样式6：双列图标+名称行；含子菜单的节点点击下钻 -->
-        <div v-else class="s6-grid">
-          <div
-            v-for="item in items"
-            :key="item.key"
-            class="s6-row"
-            :title="item.label"
-            @click="item.children?.length ? enterFolder(item) : clickLeaf(item)"
-          >
-            <SmartIcon :icon="iconOf(item)" :size="36" :fallback="fallbackOf(item)" />
-            <span class="s6-name">{{ item.label }}</span>
+            </section>
           </div>
-        </div>
-      </template>
-    </div>
-  </NPopover>
+
+          <!-- 样式6：双列图标+名称行；含子菜单的节点点击下钻 -->
+          <div v-else class="s6-grid">
+            <div
+              v-for="item in items"
+              :key="item.key"
+              class="s6-row"
+              :title="item.label"
+              @click="item.children?.length ? enterFolder(item) : clickLeaf(item)"
+            >
+              <SmartIcon :icon="iconOf(item)" :size="36" :fallback="fallbackOf(item)" />
+              <span class="s6-name">{{ item.label }}</span>
+            </div>
+          </div>
+        </template>
+      </div>
+    </NPopover>
+
+    <!--
+    20261118-chenweihua：透明点击层。
+    iframe 里的点击不会冒泡到父页面，NPopover 自带的 clickoutside 收不到，
+    导致「点弹框外面关不掉」。这里在弹框下方铺一层全透明层接住这些点击并关闭弹框；
+    完全透明、不拦截滚动，视觉上与原来的下拉弹框一致。
+  -->
+    <Teleport v-if="show" to="body">
+      <div class="app-click-layer" @click="handleShowChange(false)" />
+    </Teleport>
+  </div>
 </template>
 
 <style scoped>
+/* 20261118-chenweihua：根节点只为承载「按钮 + 透明点击层」两个并列节点，
+   display:contents 让它不产生盒子，顶栏 flex 仍直接把按钮当子项，布局与原来完全一致 */
+.app-launcher {
+  display: contents;
+}
+
 /* 弹框内容容器：大小随内容自适应，仅限制不超出视口 */
 .app-pop {
   padding: 16px;
   max-height: calc(100vh - 120px);
   overflow: auto;
+}
+/* 站内页面容器：页面自身 height:100%，由这里的固定宽高撑开；滚动交给页面内部 */
+.app-inner {
+  overflow: hidden;
+}
+
+/* 透明点击层：盖住页面内容接住 iframe 区域的点击，z-index 低于 naive-ui 弹层起始值 2000 */
+.app-click-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1999;
 }
 .app-empty {
   padding: 24px 32px;
