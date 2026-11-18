@@ -95,6 +95,37 @@ describe('applyDocAction', () => {
     const listed = vi.mocked(hrList).mock.calls.map(c => c[0]);
     expect(listed).toEqual(expect.arrayContaining(['attRequest', 'leaveBalance', 'leaveBalanceLog']));
   });
+  it('后台态假勤动作回填含 changeLog 台账（R1 Minor-2：后端写留痕，前端对齐 effect 路径）', async () => {
+    const doc = hdb.attRequests[0];
+    doc.status = 'draft';
+    setDemoMode(false);
+    // 服务端留痕替身：submit 后端单事务写 changeLog，前端回填呈现不本地双写。
+    const serverLog = {
+      id: 'CL-SRV-1',
+      entity: 'attRequest',
+      entityId: doc.id,
+      entityName: doc.id,
+      field: 'status',
+      before: 'draft',
+      after: 'pending'
+    };
+    vi.mocked(hrList).mockImplementation(async (res: string) => (res === 'changeLog' ? [serverLog] : []));
+    const ok = await applyDocAction(hdb.attRequests, doc, 'submit');
+    expect(ok).toBe(true);
+    expect(hrAttAction).toHaveBeenCalledWith(doc.id, 'submit', '');
+    const listed = vi.mocked(hrList).mock.calls.map(c => c[0]);
+    expect(listed).toEqual(
+      expect.arrayContaining([
+        'attRequest',
+        'leaveBalance',
+        'leaveBalanceLog',
+        'attendanceDaily',
+        'punchRecord',
+        'changeLog'
+      ])
+    );
+    expect(hdb.changeLogs).toEqual([serverLog]); // 台账整体替换为服务端留痕，零本地幻影行
+  });
   it('后台态无专用端点的资源（奖惩）仍走通用 update 路由（B4-T2 兜底）', async () => {
     const doc = hdb.rewardPunishments[0];
     doc.status = 'draft';

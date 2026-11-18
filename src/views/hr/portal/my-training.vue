@@ -10,6 +10,7 @@
 // 草稿 id 打开弹窗一次生成挂模型，失败重试复用防重复落库（enrollment 先例）。
 // 依赖：demo/store、demo/source、demo/mode、demo/logic-talent、core/perms、共享组件。被依赖：/hr/portal/my-training 路由。
 import { computed, ref, watch } from 'vue';
+import { hrTrainingEnrollmentCancel } from '@/service/api/hr-actions';
 import { useAuthStore } from '@/store/modules/auth';
 import type { HrTrainingEnrollment } from '@/types/api/hr/talent';
 import HrPage from '../components/hr-page.vue';
@@ -17,7 +18,7 @@ import HrCrudTable from '../components/hr-crud-table.vue';
 import HrForm from '../components/hr-form.vue';
 import type { HrSection } from '../components/hr-form.vue';
 import { hdb, logChange, nextId, pushToast } from '../demo/store';
-import { backendWrite } from '../demo/source';
+import { backendWrite, reloadDataset } from '../demo/source';
 import { demoMode } from '../demo/mode';
 import { creditsSum } from '../demo/logic-talent';
 import { HR_PERMS, hrCan } from '../core/perms';
@@ -205,6 +206,19 @@ async function cancelEnroll(row: { id: string }) {
   }
   writing = true;
   try {
+    // B4-T2 R1：后台态自助取消改接专用端点（hr:trn:view+服务层本人/维护权校验，B3 专为自助设）——
+    // 通用 PUT /hr/trainingEnrollment 需 hr:trn:edit，employee 仅 trn:view 必 403。成功后回填
+    // 本体+changeLog（后端单事务写留痕）；失败不本地改状态不本地留痕，后端 msg 由全局请求层弹出。
+    if (!demoMode.value) {
+      try {
+        await hrTrainingEnrollmentCancel(src.id);
+        await Promise.all([reloadDataset('trainingEnrollment'), reloadDataset('changeLog')]);
+        pushToast('success', '报名已取消，名额已释放');
+      } catch {
+        // 后端 msg 全局弹出，零本地写（不静默回退演示态本地取消）
+      }
+      return;
+    }
     const beforeRows = hdb.trainingEnrollments;
     const handled = await backendWrite(hdb.trainingEnrollments, 'update', { ...src, status: 'cancelled' });
     if (syncFailed(handled, beforeRows, hdb.trainingEnrollments)) return;

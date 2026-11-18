@@ -88,7 +88,12 @@ export async function hrMyPayslips(month?: string): Promise<any[]> {
   return Array.isArray(rows) ? rows : [];
 }
 
-// ===== 招聘 Offer / 绩效（talent 专用端点）=====
+// ===== 招聘 Offer / 绩效 / 培训自助（talent 专用端点）=====
+/** 培训自助取消（hr:trn:view+服务层本人/维护权校验；仅 enrolled 可取消、cancelled 幂等短路、释放名额），
+ * POST /hr/trainingEnrollment/{id}/cancel（B3 专为自助设，employee 无 trn:edit 不走通用 PUT） */
+export async function hrTrainingEnrollmentCancel(id: string): Promise<void> {
+  await post(`/hr/trainingEnrollment/${id}/cancel`);
+}
 /** 接受 Offer（sent→accepted+入职投影；过期自动转 expired+沉淀），返回 {message,onboardingId} */
 export async function hrAcceptOffer(id: string): Promise<any> {
   return post(`/hr/offer/${id}/accept`);

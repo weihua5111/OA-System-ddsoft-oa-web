@@ -2,6 +2,7 @@
 // 20261117-chenweihua：B4-T2 前端后台态接线页面级契约——生效路径改接专用端点（不再客户端编排通用 CRUD）：
 // 核心四单据 effect→/hr/{res}/{id}/effect；假勤 effect→/hr/attRequest/{id}/effect；
 // Offer accept/deposit/action；绩效 calibrate/confirm；工资条 receipt+mine（含 employee 无 SALARY_VIEW 路径）；
+// 培训自助取消 cancel（R1：employee 仅 trn:view 走专用端点，不走通用 PUT）；
 // 提醒 handled 合并键 kind+userId+dueDate + 台账写路径按业务键定位雪花 id；
 // 驾驶舱/报表后台态消费服务端聚合（Number→String 归一、卡片按 value 去尾零、导出 CSV Blob）。
 // 演示态分支保留不动（各页既有 spec 覆盖）；后台态失败不本地双写不静默回退（全局请求层冒后端 msg）。
@@ -19,7 +20,9 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NModal,
   NPagination,
+  NPopconfirm,
   NSelect,
   NSpace,
   NSwitch,
@@ -41,7 +44,8 @@ import {
   hrOfferAction,
   hrReceipt,
   hrReport,
-  hrReportExport
+  hrReportExport,
+  hrTrainingEnrollmentCancel
 } from '@/service/api/hr-actions';
 import * as authModule from '@/hooks/business/auth';
 import Onboarding from '@/views/hr/core/onboarding.vue';
@@ -51,6 +55,7 @@ import Offer from '@/views/hr/recruit/offer.vue';
 import Calibration from '@/views/hr/performance/calibration.vue';
 import Payslip from '@/views/hr/payroll/payslip.vue';
 import MyPayslip from '@/views/hr/portal/my-payslip.vue';
+import MyTraining from '@/views/hr/portal/my-training.vue';
 import Reminder from '@/views/hr/core/reminder.vue';
 import Dashboard from '@/views/hr/analysis/dashboard.vue';
 import Report from '@/views/hr/analysis/report.vue';
@@ -91,7 +96,8 @@ vi.mock('@/service/api/hr-actions', () => ({
     .mockResolvedValue({ message: '已确认', coefficient: '1.1', suggestion: null, punishmentTip: null }),
   hrDashboard: vi.fn().mockResolvedValue(null),
   hrReport: vi.fn().mockResolvedValue(null),
-  hrReportExport: vi.fn().mockResolvedValue({ fileName: '花名册.csv', count: 1, content: '\uFEFF姓名\n张三\n' })
+  hrReportExport: vi.fn().mockResolvedValue({ fileName: '花名册.csv', count: 1, content: '\uFEFF姓名\n张三\n' }),
+  hrTrainingEnrollmentCancel: vi.fn().mockResolvedValue(undefined)
 }));
 const routerMock = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {}, query: {} }), useRouter: () => routerMock }));
@@ -140,7 +146,9 @@ const naiveComponents = {
   NDrawerContent,
   NEmpty,
   NInput,
+  NModal,
   NPagination,
+  NPopconfirm,
   NSelect,
   NSpace,
   NSwitch,
@@ -180,7 +188,8 @@ beforeEach(async () => {
     hrDashboard,
     hrReport,
     hrReportExport,
-    hrMyPayslips
+    hrMyPayslips,
+    hrTrainingEnrollmentCancel
   ].forEach(fn => vi.mocked(fn).mockClear());
   vi.mocked(hrMyPayslips).mockResolvedValue([]);
   vi.mocked(hrDashboard).mockResolvedValue(null);
@@ -414,6 +423,65 @@ describe('B4-T2 工资条签收改接 receipt + mine 全月份', () => {
     await flushPromises();
     expect(hrReceipt).toHaveBeenCalledWith('PD9');
     expect(hrUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe('B4-T2 R1 培训自助取消改接专用端点（employee 403 修复）', () => {
+  it('employee 仅 trn:view：取消走 hrTrainingEnrollmentCancel(id)+本体/台账回填，不走 hrUpdate', async () => {
+    const wrapper = await mountDemo(MyTraining);
+    const vm = wrapper.vm as any;
+    const own = hdb.trainingEnrollments.find(e => e.userId === 'U6' && e.status === 'enrolled')!;
+    expect(own).toBeTruthy();
+    // employee 口径：仅 POR_VIEW+TRN_VIEW，无 TRN_EDIT——通用 PUT 必 403，专用端点服务层本人裁决。
+    setAuth(false, new Set([HR_PERMS.POR_VIEW, HR_PERMS.TRN_VIEW]));
+    selfMock.userId = 'U6';
+    setDemoMode(false);
+    await nextTick();
+    expect(vm.selfUserId).toBe('U6');
+    const serverRow = { ...own, status: 'cancelled' };
+    const serverLog = {
+      id: 'CL-TRN-1',
+      entity: 'trainingEnrollment',
+      entityId: own.id,
+      field: '取消报名',
+      before: '已报名',
+      after: '已取消'
+    };
+    vi.mocked(hrList).mockImplementation(async (res: string) => {
+      if (res === 'trainingEnrollment') return [serverRow];
+      if (res === 'changeLog') return [serverLog];
+      return [];
+    });
+    await vm.cancelEnroll({ id: own.id });
+    await flushPromises();
+    expect(hrTrainingEnrollmentCancel).toHaveBeenCalledWith(own.id);
+    expect(hrUpdate).not.toHaveBeenCalled(); // 不再走通用 CRUD（hr:trn:edit）
+    expect(hrCreate).not.toHaveBeenCalled();
+    expect(own.status).toBe('enrolled'); // 不本地乐观更新，回填呈现
+    expect(hdb.trainingEnrollments).toEqual([serverRow]);
+    expect(hdb.changeLogs).toEqual([serverLog]); // 留痕服务端承载，零本地幻影台账
+    const listed = vi.mocked(hrList).mock.calls.map(c => c[0]);
+    expect(listed).toEqual(expect.arrayContaining(['trainingEnrollment', 'changeLog']));
+    expect(toasts.value.some(t => t.type === 'success' && t.text === '报名已取消，名额已释放')).toBe(true);
+  });
+  it('端点失败：零本地改状态零本地留痕不回填（后端 msg 全局冒出，不静默回退本地取消）', async () => {
+    const wrapper = await mountDemo(MyTraining);
+    const vm = wrapper.vm as any;
+    const own = hdb.trainingEnrollments.find(e => e.userId === 'U6' && e.status === 'enrolled')!;
+    setAuth(false, new Set([HR_PERMS.POR_VIEW, HR_PERMS.TRN_VIEW]));
+    selfMock.userId = 'U6';
+    setDemoMode(false);
+    await nextTick();
+    vi.mocked(hrTrainingEnrollmentCancel).mockRejectedValueOnce(new Error('backend down'));
+    vi.mocked(hrList).mockClear();
+    const logsBefore = hdb.changeLogs.length;
+    await vm.cancelEnroll({ id: own.id });
+    await flushPromises();
+    expect(own.status).toBe('enrolled');
+    expect(hdb.changeLogs.length).toBe(logsBefore);
+    expect(hrUpdate).not.toHaveBeenCalled();
+    expect(hrList).not.toHaveBeenCalled(); // 失败不回填
+    expect(toasts.value.some(t => t.type === 'success')).toBe(false);
   });
 });
 

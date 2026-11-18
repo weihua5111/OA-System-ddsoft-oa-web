@@ -14,8 +14,16 @@ import { localTimestamp, logChange, pushToast } from './store';
 
 // 核心四单据有 /action 专用端点（B0 DocActionService）；attRequest 是六独立端点（B1）。
 const DOC_ACTION_RESOURCES = new Set(['onboarding', 'regularization', 'transfer', 'offboarding']);
-// 假勤动作后端单事务联动余额/流水/日汇总/打卡，回填从属集合（前端不双写派生数据）。
-const ATT_RELOAD_RESOURCES = ['attRequest', 'leaveBalance', 'leaveBalanceLog', 'attendanceDaily', 'punchRecord'];
+// 假勤动作后端单事务联动余额/流水/日汇总/打卡并写留痕，回填从属集合含 changeLog 台账
+// （R1 Minor-2：与 effect 路径对齐，前端不双写派生数据）。
+const ATT_RELOAD_RESOURCES = [
+  'attRequest',
+  'leaveBalance',
+  'leaveBalanceLog',
+  'attendanceDaily',
+  'punchRecord',
+  'changeLog'
+];
 const ACTION_TEXT = {
   submit: '提交送审',
   approve: '审批通过',
