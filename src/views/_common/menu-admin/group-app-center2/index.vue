@@ -22,7 +22,8 @@ const ApprovalPage = defineAsyncComponent(() => import('@/views/_business/workfl
 const WorkbenchPage = defineAsyncComponent(() => import('@/views/wecom/workbench/index.vue'));
 
 const authStore = useAuthStore();
-const tab = ref('app');
+// 20261118-chenweihua：进入页面默认选中首页 tab（需求）；应用/收藏等数据仍在 onMounted 预加载，切 tab 不额外等待
+const tab = ref('home');
 const msgTab = ref('all');
 const themeMode = ref('light');
 const customColor = ref('#2D5BFF');
