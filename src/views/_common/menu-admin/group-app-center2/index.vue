@@ -281,10 +281,6 @@ async function loadHotApps() {
 function onWindowFocus() {
   if (tab.value === 'app') loadHotApps();
 }
-const recent = ref([
-  { id: 1, name: 'OA 办公', color: '#2D5BFF' },
-  { id: 2, name: '财务系统', color: '#00B42A' }
-]);
 </script>
 
 <template>
@@ -488,35 +484,6 @@ const recent = ref([
           borderColor: themeMode === 'dark' ? '#333' : '#E5E6EB'
         }"
       >
-        <div class="menu">
-          <div
-            class="menu-item active"
-            :style="{
-              background: themeMode === 'dark' ? '#2a2a2a' : '#E8F3FF',
-              color: themeMode === 'dark' ? '#fff' : customColor
-            }"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="14" y="14" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-            </svg>
-            <span>全部应用</span>
-          </div>
-          <div class="menu-item" :style="{ color: themeMode === 'dark' ? '#ccc' : '#4E5969' }">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10 a2 2 0 0 1 2 2z" />
-            </svg>
-            <span>我的收藏</span>
-          </div>
-          <div class="menu-item" :style="{ color: themeMode === 'dark' ? '#ccc' : '#4E5969' }">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-            <span>最近使用</span>
-          </div>
-        </div>
         <!--
           20261118-chenweihua：分类改为 /app-admin 真实分类树（同 /wecom/apps-standalone）：
           0 应用的分类不显示，名称带 "(n)"；「全部」不过滤，点分类右侧应用列表随之过滤
@@ -775,21 +742,6 @@ const recent = ref([
             </div>
             <NEmpty v-else-if="!favLoading" description="暂无收藏流程" size="small" style="padding: 12px 0" />
           </NSpin>
-        </div>
-        <div
-          class="right-box"
-          style="margin-top: 20px"
-          :style="{ background: themeMode === 'dark' ? '#222' : '#F9FAFB' }"
-        >
-          <div class="box-title" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">最近访问</div>
-          <div class="recent-list">
-            <div v-for="item in recent" :key="item.id" class="recent-item" :style="cardStyle">
-              <div class="recent-icon" :style="{ background: item.color }"></div>
-              <div class="recent-name" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">
-                {{ item.name }}
-              </div>
-            </div>
-          </div>
         </div>
         <div
           class="right-box"
@@ -1282,46 +1234,11 @@ const recent = ref([
   font-weight: 500;
   margin-bottom: 12px;
 }
-.recent-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.recent-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid #e5e6eb;
-}
-.recent-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  flex-shrink: 0;
-}
-.recent-name {
-  font-size: 13px;
-  font-weight: 500;
-}
 .notice {
   display: flex;
   flex-direction: column;
   gap: 8px;
   font-size: 13px;
-}
-/* 菜单 */
-.menu {
-  padding: 0 12px;
-}
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 6px;
-  font-size: 14px;
-  margin-bottom: 4px;
 }
 .cate {
   padding: 20px 12px 0;
