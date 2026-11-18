@@ -319,15 +319,15 @@ async function confirmRejectWorklog() {
   <!-- 报告提交类任务：整页报告布局（页头/概览/双栏信息/提交与审批） -->
   <ReportTaskDetail v-else-if="task && isReportTask" :task="task" @changed="load" />
   <div v-else-if="task" style="display: flex; flex-direction: column; gap: 12px">
-    <!-- 固定快捷操作栏 -->
-    <NCard size="small">
+    <!-- 固定快捷操作栏：紧凑内边距，高度贴合两行内容，不留多余空白 -->
+    <NCard size="small" content-style="padding: 8px 12px">
       <NSpace align="center" wrap>
         <span style="font-weight: 600">{{ task.code }}</span>
         <TaskStatusTag :status="task.status" />
         <TaskPriorityTag :priority="task.priority" />
         <NText depth="3">{{ task.title }}</NText>
       </NSpace>
-      <NDivider style="margin: 10px 0" />
+      <NDivider style="margin: 6px 0" />
       <NSpace align="center" wrap>
         <template v-if="can('task:update')">
           <span style="font-size: 13px">进度</span>
