@@ -15,7 +15,15 @@
  * - 应用点击复用 useDefaultMenu.handleMenuSelect 统一分发（打开方式/访问弹框遵循菜单配置）。
  * - 样式1/6 中含子菜单的节点渲染为文件夹，点击下钻、可返回（参考图2的文件夹卡片）。
  */
-import { type Component, computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
+import {
+  type Component,
+  type ComponentPublicInstance,
+  computed,
+  defineAsyncComponent,
+  ref,
+  shallowRef,
+  watch
+} from 'vue';
 import { useRouter } from 'vue-router';
 import { NPopover } from 'naive-ui';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
@@ -53,11 +61,24 @@ const current = computed(() => drillStack.value[drillStack.value.length - 1] ?? 
 /** 当前目录的子项（应用/文件夹/分组） */
 const items = computed(() => current.value.children ?? []);
 
+/**
+ * 20261118-chenweihua：弹框定位到按钮右下方（左上角=按钮右下角）。
+ * NPopover 没有 offset 属性，用 placement=bottom-start（左缘对齐按钮左缘、顶缘贴按钮底缘）
+ * 再给弹层加 margin-left=按钮实际宽度，把左缘推到按钮右缘。
+ * 按钮宽度不固定（NButton 随内容自适应），每次打开时实测一次；
+ * margin 会计入 follower 的尺寸测量，视口放不下时仍由 naive-ui 自动回退，不会溢出屏幕。
+ */
+const triggerRef = ref<ComponentPublicInstance | null>(null);
+const triggerWidth = ref(0);
+
 /** 弹框开关：关闭时清空下钻栈，下次打开回到根目录 */
 function handleShowChange(value: boolean) {
   show.value = value;
-  if (value) opened.value = true;
-  else drillStack.value = [];
+  if (value) {
+    opened.value = true;
+    // ButtonIcon 根节点即触发按钮 <button>（NTooltip 不产生包裹元素），直接量宽
+    triggerWidth.value = triggerRef.value?.$el?.getBoundingClientRect().width ?? 0;
+  } else drillStack.value = [];
 }
 
 /** 叶子应用点击：关闭弹框并清空下钻栈，再走菜单统一点击分发 */
@@ -125,8 +146,13 @@ const iframeSrc = computed(() => {
   return /^(https?:\/\/|\/(?![/\\]))/i.test(url) ? url : '';
 });
 
-/** 弹框体样式：去内边距/圆角，宽度上限不超出视口（大小随内容自适应） */
-const popStyle = { padding: 0, borderRadius: '8px', maxWidth: 'calc(100vw - 32px)' };
+/** 弹框体样式：去内边距/圆角，宽度上限不超出视口；margin-left 把弹框推到按钮右侧（见 handleShowChange） */
+const popStyle = computed(() => ({
+  padding: 0,
+  borderRadius: '8px',
+  maxWidth: 'calc(100vw - 32px)',
+  marginLeft: `${triggerWidth.value}px`
+}));
 
 /** URL 内容区尺寸：配置宽高 + CSS max-* 视口上限（窗口缩放自动跟随，无需 JS 监听 resize） */
 const urlStyle = computed(() => ({
@@ -190,23 +216,32 @@ watch(
 
 <template>
   <div class="app-launcher">
+    <!--
+ 20261118-chenweihua：placement 统一 bottom-start，配合 popStyle 的 margin-left=按钮宽，
+         弹框左上角落在触发按钮右下角 
+-->
     <NPopover
       v-if="active"
       :show="show"
       trigger="click"
       display-directive="show"
-      :placement="position === 'left' ? 'bottom-start' : 'bottom-end'"
+      placement="bottom-start"
       :show-arrow="false"
       :style="popStyle"
       @update:show="handleShowChange"
     >
       <template #trigger>
-        <ButtonIcon tooltip-content="应用" :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'">
+        <ButtonIcon
+          ref="triggerRef"
+          tooltip-content="应用"
+          :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'"
+        >
           <SvgIcon icon="material-symbols:apps" />
         </ButtonIcon>
       </template>
 
-      <div v-if="opened" class="app-pop">
+      <!-- 20261118-chenweihua：菜单类内容四周留 16px；URL 类（站内页/iframe）保持齐平不加白边 -->
+      <div v-if="opened" class="app-pop" :class="{ 'app-pop--flush': cfg.type === 'url' }">
         <!-- 类型=URL：站内地址直接挂页面组件（无 iframe 启动等待），站外地址才用 iframe -->
         <template v-if="cfg.type === 'url'">
           <div v-if="innerView" class="app-inner" :style="urlStyle">
@@ -349,10 +384,14 @@ watch(
 
 /* 弹框内容容器：大小随内容自适应，仅限制不超出视口 */
 .app-pop {
-  /* 20261118-chenweihua：去掉四周内边距，内容（站内页面/iframe）与弹框边缘齐平，不再多一圈白框 */
-  padding: 0;
+  /* 20261118-chenweihua：菜单类内容四周留 16px 内边距（用户浏览器检视器确认的效果） */
+  padding: 16px;
   max-height: calc(100vh - 120px);
   overflow: auto;
+}
+/* URL 类内容（站内页面/iframe）与弹框边缘齐平，不加白边（保持原有功能不变） */
+.app-pop--flush {
+  padding: 0;
 }
 /* 站内页面容器：页面自身 height:100%，由这里的固定宽高撑开；滚动交给页面内部 */
 .app-inner {
@@ -383,6 +422,8 @@ watch(
 
 /* 样式1：四列应用网格 */
 .s1-grid {
+  /* 20261118-chenweihua：网格自身再留 16px 内边距（用户浏览器检视器确认的效果） */
+  padding: 16px;
   display: grid;
   grid-template-columns: repeat(4, 96px);
   gap: 20px 12px;
