@@ -177,6 +177,13 @@ const isCollapse = breakpoints.smaller('lg');
   transform: translateY(-50%);
 }
 
+/* 20261118-chenweihua：边线展开按钮去掉 NButton 默认左右 14px 内边距，只留图标宽度，
+   更贴边线。选择器限定在本触发器内，不影响首页等其它 MenuToggler/ButtonIcon 实例 */
+.sider-expand-trigger :deep(.n-button) {
+  padding-left: 0;
+  padding-right: 0;
+}
+
 /* 20261111：侧栏卡片改为纵向 flex，内容区撑满剩余高度，
    避免分类树条目少时卡片内容区比侧栏容器矮、底部留出空白 */
 .sider-layout-card {
