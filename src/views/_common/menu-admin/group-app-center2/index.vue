@@ -1,6 +1,5 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { NEmpty, NPagination, NSpin } from 'naive-ui';
 import {
   fetchGetAppClassifyTree,
@@ -181,7 +180,6 @@ const cateNormalStyle = computed(() => ({ color: themeMode.value === 'dark' ? '#
 // ==================== 应用 tab 右侧：我收藏的流程 ====================
 // 20261118-chenweihua：与 /workflow/workflow/start 收藏 tab 同源（kind=favorite），
 // 点行即发起流程，发起规则（事项指南/引导/直接发起）与 start 页 handleStartFlow 完全一致
-const router = useRouter();
 const favLoading = ref(false);
 const favFlows = ref([]);
 async function loadFavFlows() {
@@ -209,17 +207,21 @@ async function handleFavClick(flow) {
     } catch {
       helpEnabled = false;
     }
-    // 启用事项指南：跳帮助预览页，procKey 必带（后端发起强依赖），_full=1 全屏不套后台框架
+    // 20261118-chenweihua：收藏流程统一在新浏览器窗口打开（需求），不再 router.push 占用当前页
+    // 启用事项指南：新窗口开帮助预览页，procKey 必带（后端发起强依赖），_full=1 全屏不套后台框架
     if (helpEnabled) {
-      router.push({
-        path: '/workflow/workflow/hall-config/preview',
-        query: { definitionId: flowId, name: flow.name ?? '', procKey: String(flow.key ?? ''), _full: '1' }
+      const q = new URLSearchParams({
+        definitionId: flowId,
+        name: flow.name ?? '',
+        procKey: String(flow.key ?? ''),
+        _full: '1'
       });
+      window.open(`/workflow/workflow/hall-config/preview?${q.toString()}`, '_blank');
       return;
     }
-    // 引导发起启用：跳引导页
+    // 引导发起启用：新窗口开引导页，_full=1 全屏不套后台框架（同新窗口惯例）
     if (Number(flow.bootCreateStatus) === 1) {
-      router.push({ path: `/workflow/guide/${flow.id}` });
+      window.open(`/workflow/guide/${flow.id}?_full=1`, '_blank');
       return;
     }
     // 传统模式：直接调发起接口，成功后新开页进入办理详情（保留当前页上下文）
