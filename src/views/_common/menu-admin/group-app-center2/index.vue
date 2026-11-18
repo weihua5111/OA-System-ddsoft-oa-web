@@ -1,11 +1,13 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { NEmpty, NPagination, NSpin } from 'naive-ui';
 import { fetchGetAppClassifyTree, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
-import { fetchApprovalCounts } from '@/service/api/workflow';
+import { fetchApprovalCounts, fetchLoadProcs, fetchStartProcess } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
 import { openAppInNewWindow } from '@/utils/app-link';
 import { isImgIcon } from '@/utils/icon';
+import { isHelpEnabled } from '@/views/_business/workflow/workflow/hall-config/config';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 
 // 20261118-chenweihua：待办 tab 不再用 mock 表格，直接嵌入 /workflow/workflow/approval 页面组件，
@@ -51,6 +53,7 @@ onMounted(() => {
   window.addEventListener('mouseup', onMouseUp);
   loadTodoBadge();
   loadApps();
+  loadFavFlows();
   // 初始化主题和颜色
   const t = localStorage.getItem('theme_mode') || 'light';
   const c = localStorage.getItem('custom_color') || '#2D5BFF';
@@ -150,6 +153,77 @@ const cateActiveStyle = computed(() => ({
   color: themeMode.value === 'dark' ? '#fff' : customColor.value
 }));
 const cateNormalStyle = computed(() => ({ color: themeMode.value === 'dark' ? '#ccc' : '#4E5969' }));
+
+// ==================== 应用 tab 右侧：我收藏的流程 ====================
+// 20261118-chenweihua：与 /workflow/workflow/start 收藏 tab 同源（kind=favorite），
+// 点行即发起流程，发起规则（事项指南/引导/直接发起）与 start 页 handleStartFlow 完全一致
+const router = useRouter();
+const favLoading = ref(false);
+const favFlows = ref([]);
+async function loadFavFlows() {
+  favLoading.value = true;
+  try {
+    const res = await fetchLoadProcs({ kind: 'favorite', page: 1, size: 20 });
+    // 接口兼容两种返回形态：{ list, total } 包裹或裸数组（同 start 页收藏列表取数）
+    favFlows.value = Array.isArray(res.data) ? res.data : res.data?.list || [];
+  } catch {
+    // 加载失败保持空态，不阻塞页面其它区域
+  } finally {
+    favLoading.value = false;
+  }
+}
+// 防重入：同一流程发起请求未返回前忽略连点（同 start 页 startingIds 机制）
+const startingIds = ref(new Set());
+async function handleFavClick(flow) {
+  const flowId = String(flow.id);
+  if (startingIds.value.has(flowId)) return;
+  startingIds.value.add(flowId);
+  try {
+    let helpEnabled = false;
+    try {
+      helpEnabled = await isHelpEnabled(flowId);
+    } catch {
+      helpEnabled = false;
+    }
+    // 启用事项指南：跳帮助预览页，procKey 必带（后端发起强依赖），_full=1 全屏不套后台框架
+    if (helpEnabled) {
+      router.push({
+        path: '/workflow/workflow/hall-config/preview',
+        query: { definitionId: flowId, name: flow.name ?? '', procKey: String(flow.key ?? ''), _full: '1' }
+      });
+      return;
+    }
+    // 引导发起启用：跳引导页
+    if (Number(flow.bootCreateStatus) === 1) {
+      router.push({ path: `/workflow/guide/${flow.id}` });
+      return;
+    }
+    // 传统模式：直接调发起接口，成功后新开页进入办理详情（保留当前页上下文）
+    const res = await fetchStartProcess({
+      procId: flow.id ?? '',
+      procKey: flow.key ?? undefined,
+      title: flow.name,
+      urgency: flow.defaultUrgency || 'general'
+    });
+    window.$message?.success('流程发起成功');
+    if (res.data?.instId) {
+      const instanceId = res.data.instId;
+      // definitionId 用返回的 procId（model_xxx:2:yyy 格式），不是流程定义 id
+      const definitionId = res.data.procId || flow.id;
+      window.open(
+        `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}` +
+          `?instanceId=${encodeURIComponent(instanceId)}` +
+          `&procId=${encodeURIComponent(definitionId)}` +
+          `&stepId=&taskId=&view=true`,
+        '_blank'
+      );
+    }
+  } catch {
+    window.$message?.error('流程发起失败');
+  } finally {
+    startingIds.value.delete(flowId);
+  }
+}
 const msgFullList = ref([
   {
     id: 1,
@@ -174,7 +248,6 @@ const recent = ref([
   { id: 1, name: 'OA 办公', color: '#2D5BFF' },
   { id: 2, name: '财务系统', color: '#00B42A' }
 ]);
-const todoData = ref({ todo: 12, done: 86, cc: 5 });
 </script>
 
 <template>
@@ -614,22 +687,32 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
           borderColor: themeMode === 'dark' ? '#333' : '#E5E6EB'
         }"
       >
+        <!--
+          20261118-chenweihua：「我的待办」改为「我收藏的流程」，与 start 页收藏 tab 同源，
+          点行发起流程（事项指南/引导/直接发起规则与 start 页一致）
+        -->
         <div class="right-box" :style="{ background: themeMode === 'dark' ? '#222' : '#F9FAFB' }">
-          <div class="box-title" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">我的待办</div>
-          <div class="todo-grid">
-            <div class="todo-card" :style="cardStyle">
-              <div class="todo-num blue" :style="{ color: customColor }">{{ todoData.todo }}</div>
-              <div class="todo-label" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">待办</div>
+          <div class="box-title" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">我收藏的流程</div>
+          <NSpin :show="favLoading">
+            <div v-if="favFlows.length" class="simple-list">
+              <div
+                v-for="flow in favFlows"
+                :key="flow.id"
+                class="simple-item fav-item"
+                role="button"
+                tabindex="0"
+                @click="handleFavClick(flow)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <span class="text" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">{{ flow.name }}</span>
+                <span class="meta" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">
+                  {{ flow.categoryName }}
+                </span>
+              </div>
             </div>
-            <div class="todo-card" :style="cardStyle">
-              <div class="todo-num green" :style="{ color: '#00B42A' }">{{ todoData.done }}</div>
-              <div class="todo-label" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">已办</div>
-            </div>
-            <div class="todo-card" :style="cardStyle">
-              <div class="todo-num orange" :style="{ color: '#FF7D00' }">{{ todoData.cc }}</div>
-              <div class="todo-label" :style="{ color: themeMode === 'dark' ? '#aaa' : '#86909C' }">抄送我</div>
-            </div>
-          </div>
+            <NEmpty v-else-if="!favLoading" description="暂无收藏流程" size="small" style="padding: 12px 0" />
+          </NSpin>
         </div>
         <div
           class="right-box"
@@ -1045,6 +1128,21 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   font-size: 12px;
   white-space: nowrap;
 }
+/* 20261118-chenweihua：收藏流程行可点击发起，给出指针与悬浮反馈 */
+.fav-item {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 4px 6px;
+  margin: 0 -6px;
+}
+.fav-item:hover {
+  background: rgba(45, 91, 255, 0.06);
+}
+.fav-item .text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* 消息页面 */
 .msg-tabs {
   display: flex;
@@ -1110,28 +1208,6 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 });
   font-size: 14px;
   font-weight: 500;
   margin-bottom: 12px;
-}
-.todo-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-.todo-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 8px;
-  border: 1px solid #e5e6eb;
-  aspect-ratio: 1/1;
-}
-.todo-num {
-  font-size: 20px;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-.todo-label {
-  font-size: 12px;
 }
 .recent-list {
   display: grid;
