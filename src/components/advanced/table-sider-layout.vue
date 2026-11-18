@@ -125,9 +125,9 @@ const isCollapse = breakpoints.smaller('lg');
       <MenuToggler arrow-icon collapsed @click="handleCollapsedChange(false)" />
     </div>
     <!--
- 20261118-chenweihua：左中缝改内联 style 直控（内联优先级最高，不会被业务页同名 deep 规则顶掉）：
-         收起态侧栏宽度为 0，中缝失去意义置 0 让内容贴左缘；展开态保持 24px 
--->
+      20261118-chenweihua：左中缝改内联 style 直控（内联优先级最高，不会被业务页同名 deep 规则顶掉）：
+      收起态侧栏宽度为 0，中缝失去意义置 0 让内容贴左缘；展开态保持 24px
+    -->
     <NLayoutContent
       content-class="bg-transparent h-full"
       class="table-sider-content"
