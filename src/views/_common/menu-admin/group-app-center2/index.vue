@@ -740,7 +740,12 @@ function onWindowFocus() {
           20261118-chenweihua：待办页面 = /workflow/workflow/approval 原页嵌入，
           6 个子 tab 与角标全部由组件自带，不再维护一份 mock 表格
         -->
-        <div v-if="tab === 'todo'">
+        <!--
+          20261118-chenweihua：包裹层必须补 height:100% 接通高度链——approval 页根 NLayout 用 h-full
+          （百分比高度），父级无定高时失效，layout 高度退化为子内容自然高：侧栏展开时被分类树撑开、
+          收起后只剩 tab 行高，flex-height 表格随之塌缩。main.content 是定高 flex 项，此处 100% 可解析
+        -->
+        <div v-if="tab === 'todo'" class="todo-embed">
           <ApprovalPage />
         </div>
       </main>
@@ -1052,6 +1057,15 @@ function onWindowFocus() {
   /* 20261118-chenweihua：三列改卡片——四周 16px 内边距形成卡片外留白，gap 16px 为卡片间距 */
   padding: 16px;
   gap: 16px;
+}
+/* 20261118-chenweihua：仅本页嵌入的工作台实例微调主体留白（顶 12px、底 0，组件原值 0 0 8px）；
+   :deep 只作用于本页 .body 后代，/wecom 独立页共用同组件不受影响 */
+.body :deep(.workbench-body) {
+  padding: 12px 0 0;
+}
+/* 20261118-chenweihua：待办嵌入层定高，接通 approval 页 h-full / flex-height 定高链（根因见模板注释） */
+.todo-embed {
+  height: 100%;
 }
 .content {
   flex: 1;
