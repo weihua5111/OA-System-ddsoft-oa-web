@@ -3076,6 +3076,11 @@ function materialNextPage() {
   width: 100%;
   box-sizing: border-box;
   flex-shrink: 0;
+  /* 20261118-chenweihua：卡片 hover 上浮 translateY(-3px)，而独立页关掉轮播/横幅时
+     页面壳会把主体网格的上边距归零，统计卡紧贴 .wecom-workbench 滚动容器上沿，
+     上浮的 3px（含上边框）会被容器裁掉。这里预留 3px 顶部内边距兜住上浮量
+     （与 app-grid 的 hover 裁切修复同一手法）。 */
+  padding-top: 3px;
 }
 .stat-card-item {
   /* flex-basis 为 0 且允许收缩，4 张卡片均分整行宽度，强制一行显示 */
