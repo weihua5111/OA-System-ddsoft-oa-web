@@ -416,13 +416,8 @@ const recent = ref([
       </div>
     </div>
     <!-- 顶部导航 -->
-    <header
-      class="header"
-      :style="{
-        background: themeMode === 'dark' ? '#1a1a1a' : '#fff',
-        borderColor: themeMode === 'dark' ? '#333' : '#E5E6EB'
-      }"
-    >
+    <!-- 20261118-chenweihua：头部背景改透明与页面底色融合；borderColor 保留，供底部浅色分隔线取色 -->
+    <header class="header" :style="{ borderColor: themeMode === 'dark' ? '#333' : '#E5E6EB' }">
       <div class="header-left"></div>
       <div class="header-center">
         <div class="segment" :style="{ background: themeMode === 'dark' ? '#2a2a2a' : '#F5F7FA' }">
@@ -990,7 +985,11 @@ const recent = ref([
     border-color 0.3s,
     color 0.3s,
     box-shadow 0.3s;
-  margin: 0 24px;
+  /* 20261118-chenweihua：左右 24px 外边距去掉，与下方主体左右对齐；背景透明与页面底色融合；
+     仅保留底部 1px 浅色线（颜色取内联 borderColor）与主体做区分 */
+  margin: 0;
+  background: transparent;
+  border-bottom: 1px solid;
 }
 .header-center {
   position: absolute;
@@ -1129,15 +1128,15 @@ const recent = ref([
   border: 1px solid #e5e6eb;
   cursor: pointer;
   transition:
-    transform 0.2s,
     opacity 0.2s,
     background-color 0.2s,
     border-color 0.2s,
     color 0.2s,
     box-shadow 0.2s;
 }
+/* 20261118-chenweihua：去掉 hover 上移 2px 的位移——元素在 mousedown/mouseup 之间移动
+   会让快速点击落空（表现为"弹跳、点两次才打开"），hover 反馈只保留阴影 */
 .app-item:hover {
-  transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
 }
 .app-icon {
