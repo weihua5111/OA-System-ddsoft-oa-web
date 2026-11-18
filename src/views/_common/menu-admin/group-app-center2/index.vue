@@ -546,9 +546,9 @@ function onWindowFocus() {
           </div>
           <div class="panel" style="margin-top: 40px">
             <!--
- 20261118-chenweihua：左栏分类删除后，分类胶囊+搜索并入全部应用顶栏，
-                 内容/样式与 /wecom/apps-standalone 的 apps-header 一致；再点已选分类回「全部」 
--->
+              20261118-chenweihua：左栏分类删除后，分类胶囊+搜索并入全部应用顶栏，
+              内容/样式与 /wecom/apps-standalone 的 apps-header 一致；再点已选分类回「全部」
+            -->
             <div class="apps-header">
               <div class="apps-title">
                 <WecomIcon name="grid" :size="18" color="rgb(var(--primary-color))" />
