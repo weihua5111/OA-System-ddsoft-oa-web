@@ -709,7 +709,11 @@ function onWindowFocus() {
               </div>
             </div>
             <div class="msg-list">
-              <div v-for="item in msgFullList" :key="item.id" class="msg-item" :style="cardStyle">
+              <!--
+ 20261119-chenweihua：msg-full-item 紧凑单行样式只作用于本消息列表，
+                   不波及消息弹窗里共用 .msg-item 的条目 
+-->
+              <div v-for="item in msgFullList" :key="item.id" class="msg-item msg-full-item" :style="cardStyle">
                 <div class="msg-content">
                   <div class="msg-title" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">
                     {{ item.title }}
@@ -1269,6 +1273,48 @@ function onWindowFocus() {
   font-size: 12px;
   padding: 2px 6px;
   border-radius: 5px;
+}
+/* 20261119-chenweihua：消息列表条目紧凑化——原「标题/描述/来源+时间」三行卡片约 106px 高，
+   改为单行横排约 35px（≈原高 1/3）：标题居左、描述居中弹性宽超出省略、来源+时间靠右，
+   信息不丢失只压扁；同时去掉下边框线（其余三边保留）。
+   选择器全部限定 .msg-full-item，消息弹窗里共用 .msg-item 的条目不受影响 */
+.msg-full-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* 上下内边距 14px → 6px，配合单行内容把总高压到约 1/3 */
+  padding: 6px 14px;
+  border-bottom: none;
+}
+/* 内容区撑满剩余宽度，内部三段横排；min-width:0 让描述可被压缩出省略号 */
+.msg-full-item .msg-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.msg-full-item .msg-title {
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+.msg-full-item .msg-desc {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msg-full-item .msg-bottom {
+  flex-shrink: 0;
+  gap: 8px;
+}
+/* 「新」角标改回正常流排在最右、随条目垂直居中；
+   原 absolute(top:14px) 在 35px 矮条目里会溢出，且会盖住右侧时间 */
+.msg-full-item .msg-badge {
+  position: static;
+  flex-shrink: 0;
 }
 /* 右侧面板 */
 .right-box {
