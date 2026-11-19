@@ -93,8 +93,10 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
   ];
   // 20261115-chenweihua：操作列只在页面给了 actions 插槽时出现，只读列表不多一列空白「操作」；
   // 插槽经 render 桥接是 Naive 标准做法（render 里调 slots），不引入私有单元格分发约定。
+  // 20261119-chenweihua：列宽 160→180——相邻按钮加 12px 间距后，最宽情形（职位发布页 4 个双字按钮）
+  // 4×26+3×12=140px 加单元格内边距仍放得下，不折行。
   if (slots.actions) {
-    cols.push({ key: '__actions', title: '操作', width: 160, render: (row: any) => slots.actions?.({ row }) });
+    cols.push({ key: '__actions', title: '操作', width: 180, render: (row: any) => slots.actions?.({ row }) });
   }
   return cols;
 });
@@ -174,5 +176,11 @@ function onChecked(keys: DataTableRowKey[]) {
 .hr-crud__total {
   font-size: 12px;
   opacity: 0.7;
+}
+/* 20261119-chenweihua：操作列文字按钮横向间距——各页 #actions 插槽的按钮是 td 直接子元素
+   （NPopconfirm 触发器不加包裹层），相邻按钮补 12px 左间距；v-if 注释占位不影响 + 选择器。
+   只命中操作列直接子级，不影响其他列与单元格内下拉。 */
+:deep(.n-data-table-td[data-col-key='__actions'] > .n-button + .n-button) {
+  margin-left: 12px;
 }
 </style>
