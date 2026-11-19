@@ -26,6 +26,9 @@ import { useAppLauncher } from './use-app-launcher';
 const props = defineProps<{
   /** 本实例负责的位置：left=折叠按钮处；right=头像右边 */
   position: 'left' | 'right';
+  /** 20261119-chenweihua：弹框点锚的可选追加偏移（px）——宿主页面（应用中心左槽）要求弹框离上/左更远；
+      不传则 x/y 仍精确落在锚点，顶栏原实例行为不变 */
+  popOffset?: { x?: number; y?: number };
 }>();
 
 defineOptions({ name: 'AppLauncher' });
@@ -228,15 +231,18 @@ watch(
     >
       <SvgIcon icon="material-symbols:apps" />
     </ButtonIcon>
-    <!-- 20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始 -->
+    <!--
+ 20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始；
+         20261119-chenweihua：popOffset 为宿主实例可选追加偏移（应用中心左槽要求离上/左更远），不传仍落锚点 
+-->
     <NPopover
       v-if="active"
       :show="show"
       trigger="click"
       display-directive="show"
       placement="bottom-start"
-      :x="anchorLeft"
-      :y="anchorTop"
+      :x="anchorLeft + (popOffset?.x ?? 0)"
+      :y="anchorTop + (popOffset?.y ?? 0)"
       :show-arrow="false"
       :style="popStyle"
       @update:show="handleShowChange"

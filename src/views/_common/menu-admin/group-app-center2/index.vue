@@ -490,7 +490,11 @@ function onWindowFocus() {
         仅当菜单配置 pos=left（即顶栏左侧按钮显示）时这里才渲染；按钮显示逻辑与弹框内容零改动
       -->
       <div class="header-left h-full flex-y-center">
-        <AppLauncher position="left" />
+        <!--
+ 20261119-chenweihua：本页左槽弹框点锚追加 16px 上/左偏移（用户要求离上/左间距大点），
+             仅本实例生效，顶栏原按钮弹框仍精确落锚点 
+-->
+        <AppLauncher position="left" :pop-offset="{ x: 16, y: 16 }" />
       </div>
       <div class="header-center">
         <div class="segment" :style="{ background: themeMode === 'dark' ? '#2a2a2a' : '#F5F7FA' }">
