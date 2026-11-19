@@ -1516,9 +1516,15 @@ function materialNextPage() {
           <div v-if="wbConfig.statCards" class="wb-card-slot wb-slot-stat">
             <div class="stat-cards-row">
               <!-- 20261118-chenweihua：四张统计卡可点击，新浏览器窗口打开对应页面（openStatCard） -->
+              <!--
+ 20261119-chenweihua：四个图标换成一眼能读出语义的形状（都取自现有 icons.ts，不新增 SVG）：
+                   待办=空勾选框清单 list-todo（原 list-checks 只是三条横线，和消息列表分不清）、
+                   已办=方框大勾 check-double（与待办的空框形成"未办/已办"对照）、
+                   抄送=信封 mail（抄送即 CC，纸飞机更像"发送"）、消息=喇叭 megaphone（通知广播）。 
+-->
               <div class="stat-card-item" @click="openStatCard('/workflow/workflow/approval?tab=todo')">
                 <div class="stat-card-icon" style="background: #e3f2fd">
-                  <WecomIcon name="list-checks" :size="18" color="#2196F3" />
+                  <WecomIcon name="list-todo" :size="18" color="#2196F3" />
                 </div>
                 <div class="stat-card-info">
                   <span class="stat-card-num">12</span>
@@ -1530,7 +1536,7 @@ function materialNextPage() {
                   class="stat-card-icon"
                   style="background: color-mix(in srgb, rgb(var(--primary-color)) 10%, var(--mix-base))"
                 >
-                  <WecomIcon name="clipboard-check" :size="18" color="rgb(var(--primary-color))" />
+                  <WecomIcon name="check-double" :size="18" color="rgb(var(--primary-color))" />
                 </div>
                 <div class="stat-card-info">
                   <span class="stat-card-num">86</span>
@@ -1539,7 +1545,7 @@ function materialNextPage() {
               </div>
               <div class="stat-card-item" @click="openStatCard('/workflow/workflow/approval?tab=cc')">
                 <div class="stat-card-icon" style="background: #ede7f6">
-                  <WecomIcon name="send" :size="18" color="#8B5CF6" />
+                  <WecomIcon name="mail" :size="18" color="#8B5CF6" />
                 </div>
                 <div class="stat-card-info">
                   <span class="stat-card-num">24</span>
@@ -1548,7 +1554,7 @@ function materialNextPage() {
               </div>
               <div class="stat-card-item" @click="openStatCard('/notification/notification')">
                 <div class="stat-card-icon" style="background: #fce4ec">
-                  <WecomIcon name="bell" :size="18" color="#E91E63" />
+                  <WecomIcon name="megaphone" :size="18" color="#E91E63" />
                 </div>
                 <div class="stat-card-info">
                   <span class="stat-card-num">5</span>
