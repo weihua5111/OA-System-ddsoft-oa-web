@@ -196,6 +196,15 @@ defineExpose({
 
 <template>
   <HrPage title="我的档案">
+    <!-- 20261119-chenweihua：维护申请行汇入标题行工具条（用户反馈与标题同行），窄屏由页框 head 自动换行 -->
+    <template #toolbar>
+      <div v-if="canView && selfEmp" class="my-pf__actions">
+        <NButton size="small" type="primary" @click="openRequest">维护申请</NButton>
+        <span class="my-pf__hint">
+          部门/岗位/职级/员工状态由入职/转正/异动/离职单据驱动变更；其余字段修改经 HR 审核后生效
+        </span>
+      </div>
+    </template>
     <template v-if="canView && selfEmp">
       <div class="my-pf__head">
         <div class="my-pf__avatar">{{ selfEmp.name.slice(0, 1) }}</div>
@@ -206,12 +215,6 @@ defineExpose({
           </div>
           <div class="my-pf__sub">{{ selfEmp.employeeNo }} · {{ deptName }} · {{ postName }} · {{ levelName }}</div>
         </div>
-      </div>
-      <div class="my-pf__actions">
-        <NButton size="small" type="primary" @click="openRequest">维护申请</NButton>
-        <span class="my-pf__hint">
-          部门/岗位/职级/员工状态由入职/转正/异动/离职单据驱动变更；其余字段修改经 HR 审核后生效
-        </span>
       </div>
       <div class="my-pf__grid">
         <div v-for="f in keyFields" :key="f.label" class="my-pf__field">
@@ -318,8 +321,6 @@ defineExpose({
   flex-direction: row;
   align-items: center;
   gap: 10px;
-  /* 20261119-chenweihua：与上方档案头卡片拉开 12px 垂直间距（用户反馈两块贴在一起）。 */
-  margin-top: 12px;
 }
 .my-pf__hint {
   font-size: 12px;
@@ -329,6 +330,8 @@ defineExpose({
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 4px 20px;
+  /* 20261119-chenweihua：维护申请行移入标题行后，字段网格与档案头卡片补 12px 垂直间距。 */
+  margin-top: 12px;
 }
 .my-pf__field {
   display: flex;
