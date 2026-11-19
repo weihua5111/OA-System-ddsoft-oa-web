@@ -350,7 +350,8 @@ defineExpose({
   min-width: 0;
   word-break: break-all;
 }
-.my-pf__modal {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.my-pf__modal) {
   width: 640px;
 }
 .my-pf__empty {

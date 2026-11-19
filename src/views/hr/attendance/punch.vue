@@ -425,7 +425,8 @@ defineExpose({ punchRows, filteredRows, dateRange, editing, openCreate, savePunc
   font-size: 12px;
   opacity: 0.7;
 }
-.hr-punch__modal {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.hr-punch__modal) {
   width: 640px;
 }
 .hr-punch__save {

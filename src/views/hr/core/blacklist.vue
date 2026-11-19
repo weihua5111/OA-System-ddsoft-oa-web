@@ -204,7 +204,8 @@ defineExpose({ editing, openCreate, saveBlacklist, removeBlacklist });
 </template>
 
 <style scoped>
-.hr-blacklist__modal {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.hr-blacklist__modal) {
   width: 640px;
 }
 .hr-blacklist__hit {

@@ -348,7 +348,8 @@ defineExpose({ alertOnly, userFilter, terminateReason, openDetail, openRenew, on
   font-size: 12px;
   opacity: 0.75;
 }
-.hr-contract__renew {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.hr-contract__renew) {
   width: 460px;
 }
 .hr-contract__renew-meta {

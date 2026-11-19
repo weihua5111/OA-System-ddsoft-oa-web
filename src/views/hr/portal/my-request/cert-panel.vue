@@ -176,7 +176,8 @@ defineExpose({ show, certKind, certPurpose, open, applyCert });
 </template>
 
 <style scoped>
-.my-cert__modal {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.my-cert__modal) {
   width: 560px;
 }
 .my-cert__form {

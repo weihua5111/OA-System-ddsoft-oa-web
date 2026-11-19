@@ -282,7 +282,8 @@ defineExpose({ certRows, certGaps, missingCerts, alertOnly, editing, openCreate,
 .hr-cert__banner {
   margin-bottom: 10px;
 }
-.hr-cert__modal {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.hr-cert__modal) {
   width: 640px;
 }
 .hr-cert__save {

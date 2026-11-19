@@ -297,7 +297,8 @@ defineExpose({
   /* 宿主 --primary-color 是 r g b 三元组，须 rgb() 包裹才成色值（R49） */
   color: rgb(var(--primary-color));
 }
-.hr-my-trn__modal {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.hr-my-trn__modal) {
   width: 640px;
 }
 .hr-my-trn__save {

@@ -377,7 +377,8 @@ defineExpose({ structureRows, editing, openCreate, openEdit, saveStructure, remo
 </template>
 
 <style scoped>
-.hr-structure__modal {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.hr-structure__modal) {
   width: 720px;
 }
 .hr-structure__save {

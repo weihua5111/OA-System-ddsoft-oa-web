@@ -310,7 +310,8 @@ defineExpose({ indicatorRows, editing, editingId, openCreate, openEdit, saveIndi
 </template>
 
 <style scoped>
-.hr-indicator__modal {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.hr-indicator__modal) {
   width: 640px;
 }
 .hr-indicator__save {

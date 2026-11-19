@@ -256,7 +256,8 @@ defineExpose({ editing, following, followText, openCreate, openFollow, saveTalen
 </template>
 
 <style scoped>
-.hr-talent__modal {
+/* 20261119-chenweihua：弹框经 teleport 挂 body，不带本页 scoped 属性，宽度须 :global 才生效。 */
+:global(.hr-talent__modal) {
   width: 640px;
 }
 .hr-talent__save {
