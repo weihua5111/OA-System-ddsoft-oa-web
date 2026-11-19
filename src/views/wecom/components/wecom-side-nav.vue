@@ -155,7 +155,8 @@ const navItems: NavItem[] = [
   { key: 'workai', label: $t('wecom.navAgent'), icon: 'ai-agent' },
   { key: 'contact', label: $t('wecom.navContacts'), icon: 'contacts' },
   { key: 'workbench', label: $t('wecom.navApps'), icon: 'grid' },
-  { key: 'service', label: $t('wecom.navServices'), icon: 'briefcase' },
+  // 20261119-按要求隐藏「服务」导航入口（注释保留，便于恢复）
+  // { key: 'service', label: $t('wecom.navServices'), icon: 'briefcase' },
   { key: 'profile', label: $t('wecom.navMine'), icon: 'profile' }
 ];
 
