@@ -104,23 +104,19 @@ const cardStyle = computed(() => ({
 }));
 // 20261118-chenweihua：首页/待办嵌的是完整原页（自带白卡片，同 start 页 TableSiderLayout），
 // 容器必须用系统灰底 bg-layout（rgb(var(--layout-bg-color))，暗色随主题变量自动切换）、无边框；
-// 内边距按 tab 分流（需求）：首页上下左右全 0 贴边嵌工作台，待办左右 0、上下保持 16；
-// 白卡片容器只用于应用/消息 tab，否则嵌页白上叠白、灰底丢失且位置偏移
+// 20261119-chenweihua：贴边嵌页 home/im/todo 内边距统一全 0——待办原「上下保持 16」与 bodyStyle
+// 叠加成上下两条灰带，按用户要求去掉；白卡片容器只用于应用/通知 tab，否则嵌页白上叠白
 const mainStyle = computed(() => {
-  // 20261119-chenweihua：消息 tab 同首页贴边（嵌 /wecom 整页，自带画布底色）
-  if (tab.value === 'home' || tab.value === 'im') {
+  // 20261119-chenweihua：消息/待办同首页贴边（嵌页自带画布底色或白卡片，容器不再留白）
+  if (tab.value === 'home' || tab.value === 'im' || tab.value === 'todo') {
     return { background: 'rgb(var(--layout-bg-color))', border: 'none', padding: '0', width: '100%' };
-  }
-  if (tab.value === 'todo') {
-    return { background: 'rgb(var(--layout-bg-color))', border: 'none', padding: '16px 0', width: '100%' };
   }
   return [cardStyle.value, tab.value !== 'app' ? { width: '100%' } : null];
 });
-// 20261118-chenweihua：body 外留白按 tab 分流（需求）：首页 0、待办左右 0 上下 16、
-// 应用 12px、消息保持 .body 默认 16px；与 mainStyle 内边距叠加后才是最终可见间距
+// 20261118-chenweihua：body 外留白按 tab 分流（需求）：应用 12px、通知保持 .body 默认 16px；
+// 20261119-chenweihua：home/im/todo 贴边嵌页统一 0（待办原上下 16 与 mainStyle 叠加成上下灰带，已去掉）
 const bodyStyle = computed(() => {
-  if (tab.value === 'home' || tab.value === 'im') return { padding: '0' };
-  if (tab.value === 'todo') return { padding: '16px 0' };
+  if (tab.value === 'home' || tab.value === 'im' || tab.value === 'todo') return { padding: '0' };
   if (tab.value === 'app') return { padding: '12px' };
   return null;
 });
