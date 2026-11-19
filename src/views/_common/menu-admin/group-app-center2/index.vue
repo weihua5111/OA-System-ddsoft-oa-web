@@ -1030,7 +1030,9 @@ function onWindowFocus() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 24px;
+  /* 20261119-chenweihua：左内边距改 0——左槽应用按钮贴页面最左、不留间距（用户要求）；
+     中间胶囊绝对定位居中、右侧操作区靠右内边距撑住，二者都不受左内边距影响 */
+  padding: 0 24px 0 0;
   flex-shrink: 0;
   transition:
     transform 0.3s,
