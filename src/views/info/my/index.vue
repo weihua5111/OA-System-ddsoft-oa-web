@@ -162,7 +162,8 @@ onMounted(() => {
 .my-page {
   max-width: 960px;
   margin: 0 auto;
-  padding: 24px 16px;
+  /* 20261119-chenweihua：外层容器已有内边距，这里再留 24px/16px 会双层留白，故去掉自身四周内边距 */
+  padding: 0;
 }
 
 .article-list {
@@ -175,13 +176,65 @@ onMounted(() => {
   background: rgb(var(--container-bg-color));
   border-radius: 10px;
   padding: 16px;
+  /* 20261119-chenweihua：标题 + 摘要 + 操作区排成一行。
+     卡片占满剩余宽度，操作区靠右且与卡片首行对齐（flex-start），不再另起一行。 */
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* 20261119-chenweihua：以下深度选择器只作用于本页列表内的文章卡片，
+   不改 InfoArticleCard 组件本身（信息门户/社区等页面仍用原来的竖排卡片）。
+   卡片外壳（边框/底色/内边距/外边距）交给外层 .article-item，避免出现"卡片套卡片"的双层框。 */
+.article-item :deep(.info-article-card) {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.article-item :deep(.info-article-card:hover) {
+  box-shadow: none;
+}
+
+/* 无图卡片：标题与摘要并排，作者/时间/统计整行换到第二行 */
+.article-item :deep(.layout-none) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.article-item :deep(.card-header) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+}
+
+/* 摘要由两行截断改为单行省略，才能和标题同处一行 */
+.article-item :deep(.article-summary) {
+  flex: 1 1 120px;
+  min-width: 0;
+  margin: 0;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.article-item :deep(.card-footer) {
+  flex: 0 0 100%;
+  margin-top: 6px;
 }
 
 .item-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 10px;
+  /* 与卡片首行同行，故不再需要顶部间距；宽度固定不被长标题挤压 */
+  flex-shrink: 0;
+  margin-top: 0;
 }
 
 .load-more {
