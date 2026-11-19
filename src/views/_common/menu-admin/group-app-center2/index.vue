@@ -1,5 +1,6 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useFullscreen } from '@vueuse/core';
 import { NEmpty, NPagination, NSpin } from 'naive-ui';
 import {
   fetchGetAppClassifyTree,
@@ -7,8 +8,16 @@ import {
   fetchGetRecentlyUsedApp
 } from '@/service/api/system/app-admin';
 import { fetchApprovalCounts, fetchLoadProcs, fetchStartProcess } from '@/service/api/workflow';
+import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
+import { useThemeStore } from '@/store/modules/theme';
 import { openAppInNewWindow } from '@/utils/app-link';
+// 20261119-chenweihua：头部右侧操作区复用全局顶栏（global-header）右侧的原组件，
+// 与顶栏同源同款，两处行为永远一致；TenantSelect/FullScreen/AppLauncher 走 unplugin 自动按需导入
+import { useAppLauncher } from '@/components/business/app-launcher/use-app-launcher';
+import GlobalSearch from '@/layouts/modules/global-search/index.vue';
+import MessageButton from '@/layouts/modules/global-header/components/message-button.vue';
+import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
 import { isHelpEnabled } from '@/views/_business/workflow/workflow/hall-config/config';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 // 20261118-chenweihua：全部应用顶栏的 grid/search 图标与 /wecom/apps-standalone 同源同款
@@ -22,6 +31,14 @@ const ApprovalPage = defineAsyncComponent(() => import('@/views/_business/workfl
 const WorkbenchPage = defineAsyncComponent(() => import('@/views/wecom/workbench/index.vue'));
 
 const authStore = useAuthStore();
+// 20261119-chenweihua：头部右侧操作区的显示条件与全局顶栏保持一致——
+// 移动端隐藏租户/搜索/全屏，搜索随主题配置开关，应用按钮仅 pos=right 时出现在头像右边
+const appStore = useAppStore();
+const themeStore = useThemeStore();
+const { isFullscreen, toggle } = useFullscreen();
+const { appConfig } = useAppLauncher();
+const showRightApp = computed(() => appConfig.value?.pos === 'right');
+const tenantId = ref(authStore.userInfo?.user?.tenantId || '000000');
 // 20261118-chenweihua：进入页面默认选中首页 tab（需求）；应用/收藏等数据仍在 onMounted 预加载，切 tab 不额外等待
 const tab = ref('home');
 const msgTab = ref('all');
@@ -523,6 +540,18 @@ function onWindowFocus() {
       </div>
       <div class="header-right">
         <span :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }"></span>
+        <!--
+          20261119-chenweihua：全局顶栏右侧操作区原样搬入（global-header 的原 div），
+          内层沿用顶栏的 flex-y-center 无间距排布，按钮间距/样式与顶栏完全一致
+        -->
+        <div class="h-full flex-y-center justify-end">
+          <TenantSelect v-if="!appStore.isMobile" v-model:value="tenantId" class="mr-12px w-150px" />
+          <GlobalSearch v-if="themeStore.header.globalSearch.visible && !appStore.isMobile" />
+          <MessageButton />
+          <FullScreen v-if="!appStore.isMobile" :full="isFullscreen" @click="toggle" />
+          <UserAvatar />
+          <AppLauncher v-if="showRightApp" position="right" />
+        </div>
       </div>
     </header>
     <div class="body" :style="bodyStyle">
