@@ -232,8 +232,10 @@ function moreChangeSelect(val: string | null) {
 /** 推送类型选择 */
 function psuhChangeSelect(val: string | null) {
   formMenu.value.pushType = val ?? undefined;
+  // 20261119-chenweihua：pointUrl 是「推送目标」复用字段（'1'存URL / '2'存所选菜单ID），
+  // 切换类型必须清空另一形态的旧值，否则菜单ID会串进URL输入框（或反之）
+  formMenu.value.pointUrl = '';
   if (val !== '1') {
-    formMenu.value.pointUrl = '';
     formMenu.value.windowWidth = '';
     formMenu.value.windowHeight = '';
   }
@@ -686,8 +688,16 @@ watch(
                 />
               </template>
               <template v-if="formMenu.pushType === '2'">
+                <!--
+                  20261119-chenweihua：改绑 pointUrl（推送目标）。原先绑 menuTypeId 有两个致命问题：
+                  1) menuTypeId 是记录主键的兜底字段（后端 id 缺失时拿它当编辑ID），选中菜单会污染主键，
+                     新建时甚至会把表单数据写进所选菜单那条记录；
+                  2) 后端 sys_menu_type 没有「所选菜单」列，回显时 menuTypeId 是记录自身ID或空，选值必丢。
+                  pointUrl 语义即「推送目标」：类型=指定URL 存URL、类型=菜单 存所选菜单ID，
+                  两个输入控件 v-if 互斥共用同一字段，切换类型时由 psuhChangeSelect 清空互不串值。
+                -->
                 <NSelect
-                  v-model:value="formMenu.menuTypeId"
+                  v-model:value="formMenu.pointUrl"
                   :options="menuTypeOptions"
                   placeholder="选择菜单"
                   clearable
