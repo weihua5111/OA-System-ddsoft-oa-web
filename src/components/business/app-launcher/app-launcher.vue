@@ -393,6 +393,12 @@ watch(
 .app-inner {
   overflow: hidden;
 }
+/* 20261119-chenweihua：弹框内嵌的菜单管理页四周留 8px（浏览器检视器确认的效果）。
+   只作用于弹框里的 .menu-admin-home 根节点：独立菜单管理页的间距由 page-host 注入（p-16px），
+   页面自身加 padding 会间距加倍，故收口在容器侧，页面组件零改动 */
+.app-inner :deep(.menu-admin-home) {
+  padding: 8px;
+}
 
 /* 透明点击层：盖住页面内容接住 iframe 区域的点击，z-index 低于 naive-ui 弹层起始值 2000 */
 .app-click-layer {
