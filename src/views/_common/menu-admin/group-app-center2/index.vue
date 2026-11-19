@@ -481,7 +481,13 @@ function onWindowFocus() {
     <!-- 顶部导航 -->
     <!-- 20261118-chenweihua：头部背景改透明与页面底色融合；borderColor 保留，供底部浅色分隔线取色 -->
     <header class="header" :style="{ borderColor: themeMode === 'dark' ? '#333' : '#E5E6EB' }">
-      <div class="header-left"></div>
+      <!--
+        20261119-chenweihua：左槽同步显示顶栏的应用按钮（九点）——AppLauncher 自带 pos 匹配守卫，
+        仅当菜单配置 pos=left（即顶栏左侧按钮显示）时这里才渲染；按钮显示逻辑与弹框内容零改动
+      -->
+      <div class="header-left h-full flex-y-center">
+        <AppLauncher position="left" />
+      </div>
       <div class="header-center">
         <div class="segment" :style="{ background: themeMode === 'dark' ? '#2a2a2a' : '#F5F7FA' }">
           <!-- 首页标签 - 带角标 -->
