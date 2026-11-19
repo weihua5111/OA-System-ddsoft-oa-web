@@ -345,38 +345,6 @@ defineExpose({
 
 <template>
   <HrPage title="假勤单据">
-    <div class="hr-request__filters">
-      <NSelect
-        :value="filterKind"
-        :options="kindOptions"
-        placeholder="单据类型"
-        clearable
-        size="small"
-        class="hr-request__filter"
-        @update:value="(v: string | null) => (filterKind = v)"
-      />
-      <NSelect
-        :value="filterUserId"
-        :options="employeeOptions"
-        placeholder="员工"
-        filterable
-        clearable
-        size="small"
-        class="hr-request__filter"
-        @update:value="(v: string | null) => (filterUserId = v)"
-      />
-      <NSelect
-        :value="filterStatus"
-        :options="STATUS_OPTIONS"
-        placeholder="状态"
-        clearable
-        size="small"
-        class="hr-request__filter"
-        @update:value="(v: string | null) => (filterStatus = v)"
-      />
-      <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，打卡页同口径）。 -->
-      <span class="hr-request__total">共 {{ visibleRows.length }} 条</span>
-    </div>
     <HrCrudTable
       ref="tableRef"
       :rows="filteredRows"
@@ -396,6 +364,37 @@ defineExpose({
           />
           <NButton v-if="canRequest" size="small" type="primary" @click="onCreate">新建单据</NButton>
         </div>
+        <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+        <NSelect
+          :value="filterKind"
+          :options="kindOptions"
+          placeholder="单据类型"
+          clearable
+          size="small"
+          class="hr-request__filter"
+          @update:value="(v: string | null) => (filterKind = v)"
+        />
+        <NSelect
+          :value="filterUserId"
+          :options="employeeOptions"
+          placeholder="员工"
+          filterable
+          clearable
+          size="small"
+          class="hr-request__filter"
+          @update:value="(v: string | null) => (filterUserId = v)"
+        />
+        <NSelect
+          :value="filterStatus"
+          :options="STATUS_OPTIONS"
+          placeholder="状态"
+          clearable
+          size="small"
+          class="hr-request__filter"
+          @update:value="(v: string | null) => (filterStatus = v)"
+        />
+        <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，打卡页同口径）。 -->
+        <span class="hr-request__total">共 {{ visibleRows.length }} 条</span>
       </template>
       <template #actions="{ row }">
         <NButton text size="small" type="primary" @click="openDetail(row)">详情</NButton>
@@ -425,13 +424,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.hr-request__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .hr-request__filter {
   width: 160px;
 }

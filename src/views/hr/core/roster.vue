@@ -226,31 +226,6 @@ defineExpose({ statusFilter, openProfile, onExport, onImportFile, onBatchDelete,
       </NButton>
       <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="onImportFile" />
     </template>
-    <div class="roster__filters">
-      <NTreeSelect
-        :value="deptFilter"
-        :options="deptTree"
-        placeholder="部门"
-        clearable
-        size="small"
-        class="roster__dept"
-        @update:value="(v: string | null) => (deptFilter = v)"
-      />
-      <NSelect
-        :value="statusFilter"
-        :options="statusOptions"
-        placeholder="员工状态"
-        clearable
-        size="small"
-        class="roster__status"
-        @update:value="(v: string | null) => (statusFilter = v)"
-      />
-      <!--
-        20261115-chenweihua：引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持；
-        口径统一取引擎 filtered（含关键字过滤），与分页条/导出同源（审查 R23）。
-      -->
-      <span class="roster__total">共 {{ visibleRows.length }} 条</span>
-    </div>
     <HrCrudTable
       ref="tableRef"
       :rows="filtered"
@@ -259,18 +234,38 @@ defineExpose({ statusFilter, openProfile, onExport, onImportFile, onBatchDelete,
       :preset-keyword="presetKeyword"
       @row-click="openProfile"
       @update:checked="k => (checkedKeys = k)"
-    />
+    >
+      <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条（引擎 Teleport，筛选→搜索阅读序） -->
+      <template #toolbar>
+        <NTreeSelect
+          :value="deptFilter"
+          :options="deptTree"
+          placeholder="部门"
+          clearable
+          size="small"
+          class="roster__dept"
+          @update:value="(v: string | null) => (deptFilter = v)"
+        />
+        <NSelect
+          :value="statusFilter"
+          :options="statusOptions"
+          placeholder="员工状态"
+          clearable
+          size="small"
+          class="roster__status"
+          @update:value="(v: string | null) => (statusFilter = v)"
+        />
+        <!--
+          20261115-chenweihua：引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持；
+          口径统一取引擎 filtered（含关键字过滤），与分页条/导出同源（审查 R23）。
+        -->
+        <span class="roster__total">共 {{ visibleRows.length }} 条</span>
+      </template>
+    </HrCrudTable>
   </HrPage>
 </template>
 
 <style scoped>
-.roster__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .roster__dept {
   width: 200px;
 }

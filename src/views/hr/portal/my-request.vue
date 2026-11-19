@@ -379,28 +379,6 @@ defineExpose({
 <template>
   <HrPage title="我的申请">
     <template v-if="canView">
-      <div class="my-req__filters">
-        <NSelect
-          :value="filterKind"
-          :options="kindOptions"
-          placeholder="单据类型"
-          clearable
-          size="small"
-          class="my-req__filter"
-          @update:value="(v: string | null) => (filterKind = v)"
-        />
-        <NSelect
-          :value="filterStatus"
-          :options="STATUS_OPTIONS"
-          placeholder="状态"
-          clearable
-          size="small"
-          class="my-req__filter"
-          @update:value="(v: string | null) => (filterStatus = v)"
-        />
-        <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23）。 -->
-        <span class="my-req__total">共 {{ visibleRows.length }} 条</span>
-      </div>
       <HrCrudTable
         ref="tableRef"
         :rows="filteredRows"
@@ -421,6 +399,27 @@ defineExpose({
             <NButton v-if="canRequest" size="small" type="primary" @click="onCreate">新建申请</NButton>
             <NButton size="small" @click="openCert">证明开具</NButton>
           </div>
+          <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+          <NSelect
+            :value="filterKind"
+            :options="kindOptions"
+            placeholder="单据类型"
+            clearable
+            size="small"
+            class="my-req__filter"
+            @update:value="(v: string | null) => (filterKind = v)"
+          />
+          <NSelect
+            :value="filterStatus"
+            :options="STATUS_OPTIONS"
+            placeholder="状态"
+            clearable
+            size="small"
+            class="my-req__filter"
+            @update:value="(v: string | null) => (filterStatus = v)"
+          />
+          <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23）。 -->
+          <span class="my-req__total">共 {{ visibleRows.length }} 条</span>
         </template>
         <template #actions="{ row }">
           <NButton text size="small" type="primary" @click="openDetail(row)">详情</NButton>
@@ -446,13 +445,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.my-req__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .my-req__filter {
   width: 160px;
 }

@@ -99,54 +99,49 @@ defineExpose({ dailyRows, filteredRows, month, filterUserId, filterStatus });
 
 <template>
   <HrPage title="考勤日汇总">
-    <div class="hr-daily__filters">
-      <NDatePicker
-        :value="monthTs"
-        type="month"
-        clearable
-        size="small"
-        class="hr-daily__month"
-        @update:value="onMonthUpdate"
-      />
-      <NSelect
-        :value="filterUserId"
-        :options="employeeOptions"
-        placeholder="员工"
-        filterable
-        clearable
-        size="small"
-        class="hr-daily__filter"
-        @update:value="(v: string | null) => (filterUserId = v)"
-      />
-      <NSelect
-        :value="filterStatus"
-        :options="STATUS_OPTIONS"
-        placeholder="状态"
-        clearable
-        size="small"
-        class="hr-daily__filter"
-        @update:value="(v: string | null) => (filterStatus = v)"
-      />
-      <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，打卡页同口径）。 -->
-      <span class="hr-daily__total">共 {{ visibleRows.length }} 条</span>
-    </div>
     <HrCrudTable
       ref="tableRef"
       :rows="filteredRows"
       :columns="columns"
       :search-keys="['userName', 'employeeNo', 'date', 'shiftName']"
-    />
+    >
+      <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+      <template #toolbar>
+        <NDatePicker
+          :value="monthTs"
+          type="month"
+          clearable
+          size="small"
+          class="hr-daily__month"
+          @update:value="onMonthUpdate"
+        />
+        <NSelect
+          :value="filterUserId"
+          :options="employeeOptions"
+          placeholder="员工"
+          filterable
+          clearable
+          size="small"
+          class="hr-daily__filter"
+          @update:value="(v: string | null) => (filterUserId = v)"
+        />
+        <NSelect
+          :value="filterStatus"
+          :options="STATUS_OPTIONS"
+          placeholder="状态"
+          clearable
+          size="small"
+          class="hr-daily__filter"
+          @update:value="(v: string | null) => (filterStatus = v)"
+        />
+        <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，打卡页同口径）。 -->
+        <span class="hr-daily__total">共 {{ visibleRows.length }} 条</span>
+      </template>
+    </HrCrudTable>
   </HrPage>
 </template>
 
 <style scoped>
-.hr-daily__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .hr-daily__month {
   width: 140px;
 }

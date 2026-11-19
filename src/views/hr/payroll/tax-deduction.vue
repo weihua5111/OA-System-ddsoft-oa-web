@@ -352,35 +352,6 @@ defineExpose({
 <template>
   <HrPage title="专项附加扣除">
     <template v-if="canView">
-      <div class="hr-tax__filters">
-        <NSelect
-          :value="filterYear"
-          :options="yearOptions"
-          placeholder="年度"
-          clearable
-          size="small"
-          class="hr-tax__filter"
-          @update:value="(v: number | null) => (filterYear = v)"
-        />
-        <NSelect
-          :value="filterKind"
-          :options="kindOptions"
-          placeholder="扣除类别"
-          clearable
-          size="small"
-          class="hr-tax__filter"
-          @update:value="(v: string | null) => (filterKind = v)"
-        />
-        <NSelect
-          :value="filterReviewed"
-          :options="reviewedOptions"
-          placeholder="审核状态"
-          clearable
-          size="small"
-          class="hr-tax__filter"
-          @update:value="(v: string | null) => (filterReviewed = v)"
-        />
-      </div>
       <HrCrudTable
         ref="tableRef"
         :rows="deductionRows"
@@ -392,6 +363,34 @@ defineExpose({
             <NButton v-if="canEdit" size="small" type="primary" @click="openCreate">新增申报</NButton>
             <NButton size="small" @click="onExport">导出</NButton>
           </div>
+          <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+          <NSelect
+            :value="filterYear"
+            :options="yearOptions"
+            placeholder="年度"
+            clearable
+            size="small"
+            class="hr-tax__filter"
+            @update:value="(v: number | null) => (filterYear = v)"
+          />
+          <NSelect
+            :value="filterKind"
+            :options="kindOptions"
+            placeholder="扣除类别"
+            clearable
+            size="small"
+            class="hr-tax__filter"
+            @update:value="(v: string | null) => (filterKind = v)"
+          />
+          <NSelect
+            :value="filterReviewed"
+            :options="reviewedOptions"
+            placeholder="审核状态"
+            clearable
+            size="small"
+            class="hr-tax__filter"
+            @update:value="(v: string | null) => (filterReviewed = v)"
+          />
         </template>
         <template v-if="canEdit" #actions="{ row }">
           <NButton text size="small" type="primary" @click="openEdit(row)">编辑</NButton>
@@ -432,13 +431,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.hr-tax__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
 .hr-tax__filter {
   width: 160px;
 }

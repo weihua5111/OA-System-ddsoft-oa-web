@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261115-chenweihua：HR 页框。统一完成数据装载、演示开关、角色切换、提示与后台未就绪空态提示。
 // 依赖：demo/source、demo/store、demo/mode。被依赖：全部 hr 页面。
-import { inject, onMounted } from 'vue';
+import { inject, onMounted, provide, ref } from 'vue';
 import { ensureHrData } from '../demo/source';
 import { backendReady, demoMode, demoRole, setDemoRole } from '../demo/mode';
 import { dismissToast, toasts } from '../demo/store';
@@ -11,6 +11,10 @@ defineProps<{ title: string }>();
 // 20261119-chenweihua：工作台嵌入态（workspace provide hrEmbedded）下，演示开关/角色由全局顶栏接管，
 // 页框隐藏自带 chrome 避免重复；深链独立访问（无 provider）保持原样。
 const embedded = inject<boolean>('hrEmbedded', false);
+// 20261119-chenweihua：标题行作为单行工具条锚点下发，列表引擎搜索行/页面筛选行
+// 通过 Teleport 汇入此行，实现标题、筛选、搜索、按钮同行（窄屏自动换行）。
+const headEl = ref<HTMLElement | null>(null);
+provide('hrPageHead', headEl);
 const roleOptions = [
   { label: 'HR 管理员', value: 'hrAdmin' },
   { label: '部门负责人', value: 'deptManager' },
@@ -23,7 +27,7 @@ onMounted(() => {
 
 <template>
   <div class="hr-page">
-    <div class="hr-page__head">
+    <div ref="headEl" class="hr-page__head">
       <h2 class="hr-page__title">{{ title }}</h2>
       <NSpace align="center" :size="12">
         <slot name="toolbar" />
@@ -69,11 +73,13 @@ onMounted(() => {
   gap: 12px;
   height: 100%;
 }
+/* 20261119-chenweihua：单行工具条布局，标题/按钮/筛选/搜索依次排布，放不下时换行 */
 .hr-page__head {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px 12px;
 }
 .hr-page__title {
   margin: 0;

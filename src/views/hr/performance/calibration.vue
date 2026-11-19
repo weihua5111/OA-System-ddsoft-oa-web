@@ -369,19 +369,6 @@ defineExpose({
   <HrPage title="绩效校准">
     <template v-if="canView">
       <template v-if="canCalibrate">
-        <div class="hr-cal__filters">
-          <NSelect v-model:value="planFilter" :options="planOptions" size="small" class="hr-cal__plan" />
-          <NSelect v-model:value="periodFilter" :options="periodOptions" size="small" class="hr-cal__period" />
-          <NSelect
-            v-model:value="deptFilter"
-            :options="deptOptions"
-            clearable
-            placeholder="全部部门"
-            size="small"
-            class="hr-cal__dept"
-          />
-          <span class="hr-cal__stats">共 {{ stats.total }} 人 · 已确认 {{ stats.confirmed }}</span>
-        </div>
         <NAlert :type="overGrades.length ? 'warning' : 'success'" :bordered="false" class="hr-cal__alert">
           {{ distText }}
         </NAlert>
@@ -408,6 +395,20 @@ defineExpose({
           :columns="columns"
           :search-keys="['userName', 'deptName', 'gradeText', 'statusText']"
         >
+          <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+          <template #toolbar>
+            <NSelect v-model:value="planFilter" :options="planOptions" size="small" class="hr-cal__plan" />
+            <NSelect v-model:value="periodFilter" :options="periodOptions" size="small" class="hr-cal__period" />
+            <NSelect
+              v-model:value="deptFilter"
+              :options="deptOptions"
+              clearable
+              placeholder="全部部门"
+              size="small"
+              class="hr-cal__dept"
+            />
+            <span class="hr-cal__stats">共 {{ stats.total }} 人 · 已确认 {{ stats.confirmed }}</span>
+          </template>
           <template #actions="{ row }">
             <NButton v-if="row.status === 'managerDone'" text size="small" type="primary" @click="openCalibrate(row)">
               校准
@@ -464,13 +465,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.hr-cal__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
 .hr-cal__plan {
   width: 220px;
 }

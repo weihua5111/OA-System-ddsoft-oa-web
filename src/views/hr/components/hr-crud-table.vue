@@ -4,7 +4,7 @@
 // 约束：不做服务端分页（演示态全量内存；后台态由 source 拉全量）；
 // 自定义列只走 Naive 标准 render（调用方传渲染函数），不造 slotName 私有约定；
 // rows 整体替换会重置勾选与页码（勾选非空时同步 emit update:checked([])，下游勿在替换后沿用旧勾选键）。
-import { computed, ref, useSlots, watch } from 'vue';
+import { type Ref, computed, inject, ref, useSlots, watch } from 'vue';
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
 
 export interface HrColumn {
@@ -22,8 +22,12 @@ const props = withDefaults(
     rowKey?: string;
     pageSize?: number;
     presetKeyword?: string;
+    /** 20261119-chenweihua：tab/抽屉等内嵌列表置 true，搜索行保留原地，不汇入页框标题行 */
+    inlineToolbar?: boolean;
+    /** 20261119-chenweihua：同页多列表汇入同一标题行时区分搜索框（如职级/岗位两表） */
+    searchPlaceholder?: string;
   }>(),
-  { rowKey: 'id', pageSize: 20, presetKeyword: '' }
+  { rowKey: 'id', pageSize: 20, presetKeyword: '', inlineToolbar: false, searchPlaceholder: '搜索关键字' }
 );
 
 const emit = defineEmits<{
@@ -32,6 +36,9 @@ const emit = defineEmits<{
 }>();
 
 const slots = useSlots();
+// 20261119-chenweihua：搜索行汇入页框标题行（标题/筛选/搜索/按钮同行）；
+// 页框外使用（无 provider，如抽屉内嵌列表）时 disabled 原地渲染，行为不变。
+const headEl = props.inlineToolbar ? ref(null) : inject<Ref<HTMLElement | null>>('hrPageHead', ref(null));
 const keyword = ref('');
 const page = ref(1);
 // 20261115-chenweihua：勾选键与 naive-ui checked-row-keys 对齐（键可能是数字），同 PvCrud 先例。
@@ -107,17 +114,23 @@ function onChecked(keys: DataTableRowKey[]) {
 
 <template>
   <div class="hr-crud">
-    <NSpace class="hr-crud__toolbar" align="center" justify="space-between">
-      <NInput
-        :value="keyword"
-        placeholder="搜索关键字"
-        clearable
-        style="width: 240px"
-        size="small"
-        @update:value="(v: string) => (keyword = v)"
-      />
-      <NSpace align="center" :size="8"><slot name="toolbar" /></NSpace>
-    </NSpace>
+    <Teleport :to="headEl || 'body'" :disabled="!headEl">
+      <!--
+ 20261119-chenweihua：插槽内容（页面筛选/按钮）在前、搜索框在后，保持「筛选→搜索」阅读序；
+           无插槽时不渲染空 NSpace，避免多余间隙 
+-->
+      <NSpace class="hr-crud__toolbar" align="center" :size="8">
+        <NSpace v-if="slots.toolbar" align="center" :size="8"><slot name="toolbar" /></NSpace>
+        <NInput
+          :value="keyword"
+          :placeholder="searchPlaceholder"
+          clearable
+          style="width: 240px"
+          size="small"
+          @update:value="(v: string) => (keyword = v)"
+        />
+      </NSpace>
+    </Teleport>
     <!-- 20261115-chenweihua：空态与表格互斥渲染，避免 NDataTable 自带空态与下方空态容器叠出两个「暂无数据」。 -->
     <NDataTable
       v-if="filtered.length"

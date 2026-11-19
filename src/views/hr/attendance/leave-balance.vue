@@ -379,38 +379,6 @@ defineExpose({
 
 <template>
   <HrPage title="假期余额">
-    <div class="hr-balance__filters">
-      <NSelect
-        :value="filterUserId"
-        :options="employeeOptions"
-        placeholder="员工"
-        filterable
-        clearable
-        size="small"
-        class="hr-balance__filter"
-        @update:value="(v: string | null) => (filterUserId = v)"
-      />
-      <NSelect
-        :value="filterTypeId"
-        :options="typeOptions"
-        placeholder="假期类型"
-        clearable
-        size="small"
-        class="hr-balance__filter"
-        @update:value="(v: string | null) => (filterTypeId = v)"
-      />
-      <NSelect
-        :value="filterYear"
-        :options="yearOptions"
-        placeholder="年度"
-        clearable
-        size="small"
-        class="hr-balance__filter"
-        @update:value="(v: number | null) => (filterYear = v)"
-      />
-      <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，打卡页同口径）。 -->
-      <span class="hr-balance__total">共 {{ visibleRows.length }} 条</span>
-    </div>
     <HrCrudTable
       ref="tableRef"
       :rows="filteredRows"
@@ -422,6 +390,37 @@ defineExpose({
           <NButton v-if="canBalance" size="small" type="primary" @click="openGrant">发放年假</NButton>
           <NButton v-if="canBalance" size="small" @click="openSettle">离职结算</NButton>
         </div>
+        <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+        <NSelect
+          :value="filterUserId"
+          :options="employeeOptions"
+          placeholder="员工"
+          filterable
+          clearable
+          size="small"
+          class="hr-balance__filter"
+          @update:value="(v: string | null) => (filterUserId = v)"
+        />
+        <NSelect
+          :value="filterTypeId"
+          :options="typeOptions"
+          placeholder="假期类型"
+          clearable
+          size="small"
+          class="hr-balance__filter"
+          @update:value="(v: string | null) => (filterTypeId = v)"
+        />
+        <NSelect
+          :value="filterYear"
+          :options="yearOptions"
+          placeholder="年度"
+          clearable
+          size="small"
+          class="hr-balance__filter"
+          @update:value="(v: number | null) => (filterYear = v)"
+        />
+        <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，打卡页同口径）。 -->
+        <span class="hr-balance__total">共 {{ visibleRows.length }} 条</span>
       </template>
       <template #actions="{ row }">
         <NButton text size="small" type="primary" @click="openLogs(row)">流水</NButton>
@@ -465,13 +464,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.hr-balance__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .hr-balance__filter {
   width: 180px;
 }

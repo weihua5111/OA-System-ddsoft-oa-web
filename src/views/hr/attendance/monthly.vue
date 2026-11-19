@@ -210,37 +210,6 @@ defineExpose({
 
 <template>
   <HrPage title="考勤月报">
-    <div class="hr-monthly__filters">
-      <NDatePicker
-        :value="monthTs"
-        type="month"
-        clearable
-        size="small"
-        class="hr-monthly__month"
-        @update:value="onMonthUpdate"
-      />
-      <NSelect
-        :value="filterUserId"
-        :options="employeeOptions"
-        placeholder="员工"
-        filterable
-        clearable
-        size="small"
-        class="hr-monthly__filter"
-        @update:value="(v: string | null) => (filterUserId = v)"
-      />
-      <NSelect
-        :value="filterLocked"
-        :options="LOCK_OPTIONS"
-        placeholder="锁定状态"
-        clearable
-        size="small"
-        class="hr-monthly__filter"
-        @update:value="(v: string | null) => (filterLocked = v)"
-      />
-      <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，日汇总页同口径）。 -->
-      <span class="hr-monthly__total">共 {{ visibleRows.length }} 条</span>
-    </div>
     <HrCrudTable
       ref="tableRef"
       :rows="filteredRows"
@@ -252,6 +221,36 @@ defineExpose({
           <NButton v-if="canEdit" size="small" type="primary" @click="onRefresh">刷新月报</NButton>
           <NButton size="small" @click="onExport">导出</NButton>
         </div>
+        <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+        <NDatePicker
+          :value="monthTs"
+          type="month"
+          clearable
+          size="small"
+          class="hr-monthly__month"
+          @update:value="onMonthUpdate"
+        />
+        <NSelect
+          :value="filterUserId"
+          :options="employeeOptions"
+          placeholder="员工"
+          filterable
+          clearable
+          size="small"
+          class="hr-monthly__filter"
+          @update:value="(v: string | null) => (filterUserId = v)"
+        />
+        <NSelect
+          :value="filterLocked"
+          :options="LOCK_OPTIONS"
+          placeholder="锁定状态"
+          clearable
+          size="small"
+          class="hr-monthly__filter"
+          @update:value="(v: string | null) => (filterLocked = v)"
+        />
+        <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，日汇总页同口径）。 -->
+        <span class="hr-monthly__total">共 {{ visibleRows.length }} 条</span>
       </template>
       <template #actions="{ row }">
         <NButton v-if="canLock && !row.locked" text size="small" type="warning" @click="lockRow(row)">锁定</NButton>
@@ -262,13 +261,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.hr-monthly__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .hr-monthly__month {
   width: 140px;
 }

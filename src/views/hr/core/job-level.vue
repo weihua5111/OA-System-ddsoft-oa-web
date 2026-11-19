@@ -181,11 +181,17 @@ defineExpose({ postRows, openCreate, openEdit, saveLevel, removeLevel, editing }
 <template>
   <HrPage title="岗位职级">
     <div class="job-level__section">
-      <div class="job-level__head">
-        <h3>职级体系</h3>
-        <NButton v-if="hrCan(HR_PERMS.ORG_EDIT)" size="small" type="primary" @click="openCreate">新增职级</NButton>
-      </div>
-      <HrCrudTable :rows="hdb.levels" :columns="levelColumns" :search-keys="['code', 'name', 'sequence']">
+      <!-- 20261119-chenweihua：分节标题/新增按钮汇入标题行单行工具条，两表搜索框以占位符区分 -->
+      <HrCrudTable
+        :rows="hdb.levels"
+        :columns="levelColumns"
+        :search-keys="['code', 'name', 'sequence']"
+        search-placeholder="搜索职级"
+      >
+        <template #toolbar>
+          <h3>职级体系</h3>
+          <NButton v-if="hrCan(HR_PERMS.ORG_EDIT)" size="small" type="primary" @click="openCreate">新增职级</NButton>
+        </template>
         <template v-if="hrCan(HR_PERMS.ORG_EDIT)" #actions="{ row }">
           <NButton text size="small" type="primary" @click="openEdit(row)">编辑</NButton>
           <NButton text size="small" type="error" @click="removeLevel(row)">删除</NButton>
@@ -193,8 +199,16 @@ defineExpose({ postRows, openCreate, openEdit, saveLevel, removeLevel, editing }
       </HrCrudTable>
     </div>
     <div class="job-level__section">
-      <h3>岗位列表（sys_post 投影 · 只读）</h3>
-      <HrCrudTable :rows="postRows" :columns="postColumns" :search-keys="['code', 'name', 'levelName', 'certText']" />
+      <HrCrudTable
+        :rows="postRows"
+        :columns="postColumns"
+        :search-keys="['code', 'name', 'levelName', 'certText']"
+        search-placeholder="搜索岗位"
+      >
+        <template #toolbar>
+          <h3>岗位列表（sys_post 投影 · 只读）</h3>
+        </template>
+      </HrCrudTable>
     </div>
     <NModal
       :show="!!editing"
@@ -223,12 +237,6 @@ defineExpose({ postRows, openCreate, openEdit, saveLevel, removeLevel, editing }
 }
 .job-level__section + .job-level__section {
   margin-top: 16px;
-}
-.job-level__head {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
 }
 h3 {
   font-size: 14px;

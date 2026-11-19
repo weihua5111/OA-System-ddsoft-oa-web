@@ -128,7 +128,7 @@ defineExpose({ canSalary, month, monthOptions, dimension, cost, compare, summary
           <span class="hr-pay-report__value">{{ cost.headcount }}</span>
         </div>
       </div>
-      <HrCrudTable :rows="reportRows" :columns="columns" :search-keys="['name']" row-key="key" />
+      <HrCrudTable inline-toolbar :rows="reportRows" :columns="columns" :search-keys="['name']" row-key="key" />
       <div class="hr-pay-report__social">
         <div class="hr-pay-report__social-title">社保公积金汇总（{{ summary.month }}）</div>
         <div class="hr-pay-report__social-grid">

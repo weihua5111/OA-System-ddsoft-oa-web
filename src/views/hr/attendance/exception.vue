@@ -134,35 +134,36 @@ defineExpose({ exceptionRows, filteredRows, filterUserId, filterStatus, handled,
 
 <template>
   <HrPage title="考勤异常">
-    <div class="hr-exception__filters">
-      <NSelect
-        :value="filterUserId"
-        :options="employeeOptions"
-        placeholder="员工"
-        filterable
-        clearable
-        size="small"
-        class="hr-exception__filter"
-        @update:value="(v: string | null) => (filterUserId = v)"
-      />
-      <NSelect
-        :value="filterStatus"
-        :options="STATUS_OPTIONS"
-        placeholder="异常类型"
-        clearable
-        size="small"
-        class="hr-exception__filter"
-        @update:value="(v: string | null) => (filterStatus = v)"
-      />
-      <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，打卡页同口径）。 -->
-      <span class="hr-exception__total">共 {{ visibleRows.length }} 条</span>
-    </div>
     <HrCrudTable
       ref="tableRef"
       :rows="filteredRows"
       :columns="columns"
       :search-keys="['userName', 'employeeNo', 'date', 'shiftName']"
     >
+      <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+      <template #toolbar>
+        <NSelect
+          :value="filterUserId"
+          :options="employeeOptions"
+          placeholder="员工"
+          filterable
+          clearable
+          size="small"
+          class="hr-exception__filter"
+          @update:value="(v: string | null) => (filterUserId = v)"
+        />
+        <NSelect
+          :value="filterStatus"
+          :options="STATUS_OPTIONS"
+          placeholder="异常类型"
+          clearable
+          size="small"
+          class="hr-exception__filter"
+          @update:value="(v: string | null) => (filterStatus = v)"
+        />
+        <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，打卡页同口径）。 -->
+        <span class="hr-exception__total">共 {{ visibleRows.length }} 条</span>
+      </template>
       <template #actions="{ row }">
         <NButton text size="small" type="primary" @click="goFix(row)">去补卡</NButton>
         <NButton v-if="canEdit && !row.isHandled" text size="small" type="success" @click="markHandled(row)">
@@ -174,13 +175,6 @@ defineExpose({ exceptionRows, filteredRows, filterUserId, filterStatus, handled,
 </template>
 
 <style scoped>
-.hr-exception__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .hr-exception__filter {
   width: 160px;
 }

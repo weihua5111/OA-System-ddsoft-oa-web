@@ -250,16 +250,36 @@ defineExpose({ canSalary, saveBasic });
           />
         </NTabPane>
         <NTabPane name="cert" tab="证照">
-          <HrCrudTable :rows="certRows" :columns="certificateColumns" :search-keys="['type', 'certNo', 'issuer']" />
+          <HrCrudTable
+            :rows="certRows"
+            :columns="certificateColumns"
+            :search-keys="['type', 'certNo', 'issuer']"
+            inline-toolbar
+          />
         </NTabPane>
         <NTabPane name="contract" tab="合同">
-          <HrCrudTable :rows="contractRows" :columns="contractColumns" :search-keys="['type', 'contractStatus']" />
+          <HrCrudTable
+            :rows="contractRows"
+            :columns="contractColumns"
+            :search-keys="['type', 'contractStatus']"
+            inline-toolbar
+          />
         </NTabPane>
         <NTabPane name="rp" tab="奖惩">
-          <HrCrudTable :rows="rpRows" :columns="rewardPunishmentColumns" :search-keys="['category', 'reason']" />
+          <HrCrudTable
+            :rows="rpRows"
+            :columns="rewardPunishmentColumns"
+            :search-keys="['category', 'reason']"
+            inline-toolbar
+          />
         </NTabPane>
         <NTabPane v-if="canSalary" name="salary" tab="薪酬沿革">
-          <HrCrudTable :rows="salaryRows" :columns="salaryColumns" :search-keys="['effectDate', 'sourceDoc']" />
+          <HrCrudTable
+            :rows="salaryRows"
+            :columns="salaryColumns"
+            :search-keys="['effectDate', 'sourceDoc']"
+            inline-toolbar
+          />
         </NTabPane>
         <NTabPane name="timeline" tab="异动时间线">
           <HrTimeline :items="timelineItems" />

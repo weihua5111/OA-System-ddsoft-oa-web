@@ -296,20 +296,6 @@ defineExpose({
 <template>
   <HrPage title="工资条">
     <template v-if="canManage">
-      <div class="hr-slip__filters">
-        <NSelect
-          v-model:value="runFilter"
-          :options="runOptions"
-          clearable
-          placeholder="全部核算单"
-          size="small"
-          class="hr-slip__run"
-        />
-        <NSelect v-model:value="statusFilter" :options="statusOptions" size="small" class="hr-slip__status" />
-        <span class="hr-slip__stats">
-          已签收 {{ receiptStats.signed }} / 总数 {{ receiptStats.total }}（签收率 {{ receiptStats.rate }}%）
-        </span>
-      </div>
       <HrCrudTable
         ref="tableRef"
         :rows="detailRows"
@@ -322,6 +308,19 @@ defineExpose({
             <NButton size="small" @click="remindUnsigned">提醒未签收</NButton>
             <NButton size="small" type="primary" @click="exportUnsigned">导出未签收名单</NButton>
           </div>
+          <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+          <NSelect
+            v-model:value="runFilter"
+            :options="runOptions"
+            clearable
+            placeholder="全部核算单"
+            size="small"
+            class="hr-slip__run"
+          />
+          <NSelect v-model:value="statusFilter" :options="statusOptions" size="small" class="hr-slip__status" />
+          <span class="hr-slip__stats">
+            已签收 {{ receiptStats.signed }} / 总数 {{ receiptStats.total }}（签收率 {{ receiptStats.rate }}%）
+          </span>
         </template>
         <template #actions="{ row }">
           <NButton v-if="!row.receipt" text size="small" type="primary" @click="signReceipt(row)">签收</NButton>
@@ -357,13 +356,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.hr-slip__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
 .hr-slip__run {
   width: 220px;
 }

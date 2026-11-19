@@ -242,8 +242,9 @@ defineExpose({
 
 <template>
   <HrPage title="报表中心">
-    <template v-if="canView">
-      <div class="hr-report__filters">
+    <!-- 20261119-chenweihua：报表/月份/导出放页级工具条单行显示，且不随预览表 v-if 隐藏（取消全部勾选时仍可切换报表） -->
+    <template #toolbar>
+      <template v-if="canView">
         <NSelect
           :value="reportKey"
           :options="reportOptions"
@@ -262,7 +263,9 @@ defineExpose({
         />
         <span class="hr-report__count">共 {{ reportRows.length }} 行</span>
         <NButton size="small" type="primary" @click="onExport">{{ demoMode ? '导出 Excel' : '导出 CSV' }}</NButton>
-      </div>
+      </template>
+    </template>
+    <template v-if="canView">
       <div class="hr-report__cols">
         <span class="hr-report__cols-label">导出列</span>
         <NCheckboxGroup
@@ -290,13 +293,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.hr-report__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
 .hr-report__type {
   width: 160px;
 }

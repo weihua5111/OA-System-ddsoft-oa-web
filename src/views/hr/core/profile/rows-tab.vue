@@ -52,7 +52,8 @@ function save() {
 
 <template>
   <div class="pf-rows">
-    <HrCrudTable :rows="rows" :columns="columns" :search-keys="searchKeys">
+    <!-- 20261119-chenweihua：页签内嵌列表，搜索行原地保留，不汇入页框标题行 -->
+    <HrCrudTable :rows="rows" :columns="columns" :search-keys="searchKeys" inline-toolbar>
       <template #toolbar>
         <NButton v-if="canEdit" size="small" type="primary" @click="startEdit">编辑{{ title }}</NButton>
       </template>

@@ -98,36 +98,6 @@ defineExpose({ userFilter, fieldKeyword, timeRange, onExport });
 <template>
   <HrPage title="变更台账">
     <template v-if="canView">
-      <div class="hr-changelog__filters">
-        <NSelect
-          :value="userFilter"
-          :options="userOptions"
-          placeholder="员工"
-          filterable
-          clearable
-          size="small"
-          class="hr-changelog__user"
-          @update:value="(v: string | null) => (userFilter = v)"
-        />
-        <NInput
-          :value="fieldKeyword"
-          placeholder="字段关键字"
-          clearable
-          size="small"
-          class="hr-changelog__field"
-          @update:value="(v: string) => (fieldKeyword = v)"
-        />
-        <NDatePicker
-          :formatted-value="timeRange"
-          type="daterange"
-          value-format="yyyy-MM-dd"
-          clearable
-          size="small"
-          class="hr-changelog__range"
-          @update:formatted-value="(v: [string, string] | null) => (timeRange = v)"
-        />
-        <span class="hr-changelog__total">共 {{ visibleRows.length }} 条</span>
-      </div>
       <HrCrudTable
         ref="tableRef"
         :rows="filtered"
@@ -136,6 +106,35 @@ defineExpose({ userFilter, fieldKeyword, timeRange, onExport });
       >
         <template #toolbar>
           <NButton size="small" @click="onExport">导出</NButton>
+          <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+          <NSelect
+            :value="userFilter"
+            :options="userOptions"
+            placeholder="员工"
+            filterable
+            clearable
+            size="small"
+            class="hr-changelog__user"
+            @update:value="(v: string | null) => (userFilter = v)"
+          />
+          <NInput
+            :value="fieldKeyword"
+            placeholder="字段关键字"
+            clearable
+            size="small"
+            class="hr-changelog__field"
+            @update:value="(v: string) => (fieldKeyword = v)"
+          />
+          <NDatePicker
+            :formatted-value="timeRange"
+            type="daterange"
+            value-format="yyyy-MM-dd"
+            clearable
+            size="small"
+            class="hr-changelog__range"
+            @update:formatted-value="(v: [string, string] | null) => (timeRange = v)"
+          />
+          <span class="hr-changelog__total">共 {{ visibleRows.length }} 条</span>
         </template>
       </HrCrudTable>
     </template>
@@ -146,13 +145,6 @@ defineExpose({ userFilter, fieldKeyword, timeRange, onExport });
 </template>
 
 <style scoped>
-.hr-changelog__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .hr-changelog__user {
   width: 200px;
 }

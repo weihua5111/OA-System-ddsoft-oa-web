@@ -190,17 +190,6 @@ defineExpose({
     >
       <NTabPane v-if="canExport" name="bank" tab="银行代发">
         <div v-if="paidRuns.length" class="hr-bank__body">
-          <div class="hr-bank__filters">
-            <NSelect
-              :value="runId"
-              :options="runOptions"
-              placeholder="选择已发放核算单"
-              size="small"
-              class="hr-bank__run"
-              @update:value="(v: string | null) => (runId = v)"
-            />
-            <span class="hr-bank__total">整批合计 {{ totalText }}（{{ exportRowsData.length }} 笔）</span>
-          </div>
           <NAlert v-if="selectedRun" type="info" :bordered="false" class="hr-bank__paid">
             已登记发放：{{ selectedRun.paidTime }}，银行文件供代发执行/复核；发放登记在月度核算页完成。
           </NAlert>
@@ -214,11 +203,24 @@ defineExpose({
               </NButton>
             </div>
           </div>
-          <HrCrudTable :rows="previewRows" :columns="previewColumns" :search-keys="['userName', 'employeeNo']">
+          <HrCrudTable
+            inline-toolbar
+            :rows="previewRows"
+            :columns="previewColumns"
+            :search-keys="['userName', 'employeeNo']"
+          >
+            <!-- 20261119-chenweihua：核算单筛选/整批合计汇入表工具条，与搜索/导出单行显示 -->
             <template #toolbar>
-              <div key="tools" class="hr-bank__tools">
-                <NButton size="small" type="primary" @click="onExport">导出银行文件</NButton>
-              </div>
+              <NSelect
+                :value="runId"
+                :options="runOptions"
+                placeholder="选择已发放核算单"
+                size="small"
+                class="hr-bank__run"
+                @update:value="(v: string | null) => (runId = v)"
+              />
+              <span class="hr-bank__total">整批合计 {{ totalText }}（{{ exportRowsData.length }} 笔）</span>
+              <NButton size="small" type="primary" @click="onExport">导出银行文件</NButton>
             </template>
           </HrCrudTable>
           <div class="hr-bank__hint">
@@ -244,12 +246,6 @@ defineExpose({
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-.hr-bank__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
 }
 .hr-bank__run {
   width: 220px;
@@ -280,12 +276,6 @@ defineExpose({
   font-size: 13px;
   border: 1px solid rgb(var(--primary-color) / 0.3);
   border-radius: var(--app-radius, 6px);
-}
-.hr-bank__tools {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
 }
 .hr-bank__hint {
   font-size: 13px;

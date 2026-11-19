@@ -364,24 +364,25 @@ defineExpose({ punchRows, filteredRows, dateRange, editing, openCreate, savePunc
         <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="onImportFile" />
       </div>
     </template>
-    <div class="hr-punch__filters">
-      <NDatePicker
-        :value="dateRange"
-        type="daterange"
-        clearable
-        size="small"
-        class="hr-punch__range"
-        @update:value="(v: [number, number] | null) => (dateRange = v)"
-      />
-      <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，roster 同口径）。 -->
-      <span class="hr-punch__total">共 {{ visibleRows.length }} 条</span>
-    </div>
     <HrCrudTable
       ref="tableRef"
       :rows="filteredRows"
       :columns="columns"
       :search-keys="['userName', 'employeeNo', 'time', 'remark']"
     >
+      <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+      <template #toolbar>
+        <NDatePicker
+          :value="dateRange"
+          type="daterange"
+          clearable
+          size="small"
+          class="hr-punch__range"
+          @update:value="(v: [number, number] | null) => (dateRange = v)"
+        />
+        <!-- 引擎分页条在结果 ≤pageSize 时不渲染，小结果集总数须页面自持（R23，roster 同口径）。 -->
+        <span class="hr-punch__total">共 {{ visibleRows.length }} 条</span>
+      </template>
       <template v-if="canEdit" #actions="{ row }">
         <NPopconfirm positive-text="删除" @positive-click="() => removePunch(row)">
           <template #trigger>
@@ -416,13 +417,6 @@ defineExpose({ punchRows, filteredRows, dateRange, editing, openCreate, savePunc
   flex-direction: row;
   align-items: center;
   gap: 8px;
-}
-.hr-punch__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
 }
 .hr-punch__range {
   width: 260px;

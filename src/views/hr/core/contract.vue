@@ -247,19 +247,6 @@ defineExpose({ alertOnly, userFilter, terminateReason, openDetail, openRenew, on
       ，请及时续订或终止。
       <NButton text type="primary" size="small" @click="alertOnly = true">仅看预警</NButton>
     </NAlert>
-    <div class="hr-contract__filters">
-      <NSelect
-        :value="userFilter"
-        :options="userOptions"
-        placeholder="员工"
-        filterable
-        clearable
-        size="small"
-        class="hr-contract__user"
-        @update:value="(v: string | null) => (userFilter = v)"
-      />
-      <span class="hr-contract__total">共 {{ visibleRows.length }} 条</span>
-    </div>
     <HrCrudTable
       ref="tableRef"
       :rows="filtered"
@@ -269,6 +256,18 @@ defineExpose({ alertOnly, userFilter, terminateReason, openDetail, openRenew, on
     >
       <template #toolbar>
         <NCheckbox :checked="alertOnly" @update:checked="(v: boolean) => (alertOnly = v)">仅看预警</NCheckbox>
+        <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+        <NSelect
+          :value="userFilter"
+          :options="userOptions"
+          placeholder="员工"
+          filterable
+          clearable
+          size="small"
+          class="hr-contract__user"
+          @update:value="(v: string | null) => (userFilter = v)"
+        />
+        <span class="hr-contract__total">共 {{ visibleRows.length }} 条</span>
       </template>
       <template #actions="{ row }">
         <NButton text size="small" type="primary" @click="openDetail(row)">详情</NButton>
@@ -332,13 +331,6 @@ defineExpose({ alertOnly, userFilter, terminateReason, openDetail, openRenew, on
 
 <style scoped>
 .hr-contract__banner {
-  margin-bottom: 10px;
-}
-.hr-contract__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
   margin-bottom: 10px;
 }
 .hr-contract__user {

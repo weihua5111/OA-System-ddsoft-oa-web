@@ -177,31 +177,32 @@ defineExpose({ aheadDays, kindFilter, pendingOnly, setAhead, refreshReminders, m
     <template #toolbar>
       <NButton size="small" @click="refreshReminders">刷新</NButton>
     </template>
-    <div class="hr-reminder__filters">
-      <span class="hr-reminder__ahead-label">合同/证照预警</span>
-      <NSelect
-        :value="aheadDays"
-        :options="aheadOptions"
-        size="small"
-        class="hr-reminder__ahead"
-        @update:value="setAhead"
-      />
-      <NSelect
-        :value="kindFilter"
-        :options="kindOptions"
-        placeholder="提醒类型"
-        clearable
-        size="small"
-        class="hr-reminder__kind"
-        @update:value="(v: string | null) => (kindFilter = v)"
-      />
-      <NCheckbox :checked="pendingOnly" @update:checked="(v: boolean) => (pendingOnly = v)">仅看待处理</NCheckbox>
-      <span class="hr-reminder__total">
-        共 {{ visibleRows.length }} 条 ·
-        <span class="hr-reminder__pending">待处理 {{ pendingCount }} 条</span>
-      </span>
-    </div>
     <HrCrudTable ref="tableRef" :rows="filtered" :columns="columns" :search-keys="['userName', 'text', 'dueDate']">
+      <!-- 20261119-chenweihua：筛选行汇入标题行单行工具条 -->
+      <template #toolbar>
+        <span class="hr-reminder__ahead-label">合同/证照预警</span>
+        <NSelect
+          :value="aheadDays"
+          :options="aheadOptions"
+          size="small"
+          class="hr-reminder__ahead"
+          @update:value="setAhead"
+        />
+        <NSelect
+          :value="kindFilter"
+          :options="kindOptions"
+          placeholder="提醒类型"
+          clearable
+          size="small"
+          class="hr-reminder__kind"
+          @update:value="(v: string | null) => (kindFilter = v)"
+        />
+        <NCheckbox :checked="pendingOnly" @update:checked="(v: boolean) => (pendingOnly = v)">仅看待处理</NCheckbox>
+        <span class="hr-reminder__total">
+          共 {{ visibleRows.length }} 条 ·
+          <span class="hr-reminder__pending">待处理 {{ pendingCount }} 条</span>
+        </span>
+      </template>
       <template #actions="{ row }">
         <NButton v-if="canHandle && !row.handled" text size="small" type="primary" @click="markHandled(row.id)">
           标记已处理
@@ -213,13 +214,6 @@ defineExpose({ aheadDays, kindFilter, pendingOnly, setAhead, refreshReminders, m
 </template>
 
 <style scoped>
-.hr-reminder__filters {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .hr-reminder__ahead-label {
   font-size: 12px;
   opacity: 0.75;
