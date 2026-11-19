@@ -9,7 +9,20 @@
  * - 负责人可对单条汇报快速评价，也可用「结项汇报」一次性补齐评价 + 标记完成（ClosingReportModal）。
  */
 import { computed, ref, watch } from 'vue';
-import { NButton, NEllipsis, NEmpty, NInput, NModal, NRadio, NRadioGroup, NSpace, NTable, NTag, NText, useMessage } from 'naive-ui';
+import {
+  NButton,
+  NEllipsis,
+  NEmpty,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NTable,
+  NTag,
+  NText,
+  useMessage
+} from 'naive-ui';
 import { ensureUserNames, fetchReportStats, fetchReports, reviewReport, userNameOf } from '@/service/api/collab-task';
 import { useAuthStore } from '@/store/modules/auth';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
@@ -29,12 +42,11 @@ const stats = ref<MemberReportStat[]>([]);
 const reports = ref<TaskReport[]>([]);
 
 /** 是否任务负责人（后端只允许负责人结项/评价，故按钮显隐同口径） */
-const isOwner = computed(() => !!props.task && String(props.task.assigneeId || '') === me.value);
+const isOwner = computed(() => Boolean(props.task) && String(props.task.assigneeId || '') === me.value);
 /** 是否任务成员（负责人或参与人），成员才能提交完成情况汇报 */
 const isMember = computed(
   () =>
-    !!props.task &&
-    [props.task.assigneeId, ...(props.task.participantIds || [])].map(String).includes(me.value)
+    Boolean(props.task) && [props.task.assigneeId, ...(props.task.participantIds || [])].map(String).includes(me.value)
 );
 
 /** 参与人汇报（结项时要逐条评价，负责人自己的结项汇报不再参与评价） */
@@ -117,9 +129,7 @@ function structText(r: TaskReport): string {
         参与人可随时提交完成情况汇报；负责人结项前须逐条评价，当前待评价 {{ unreviewedTotal }} 条。
       </NText>
       <NSpace>
-        <NButton v-if="isMember" size="small" type="primary" secondary @click="openCreate">
-          提交完成情况汇报
-        </NButton>
+        <NButton v-if="isMember" size="small" type="primary" secondary @click="openCreate">提交完成情况汇报</NButton>
         <NButton v-if="isOwner" size="small" type="success" :disabled="unreviewedTotal > 0" @click="showClosing = true">
           结项汇报{{ unreviewedTotal > 0 ? `（${unreviewedTotal} 条待评价）` : '' }}
         </NButton>
@@ -173,7 +183,7 @@ function structText(r: TaskReport): string {
     <div
       v-for="r in reports"
       :key="r.id"
-      style="border: 1px solid #efeff5; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px"
+      style="border: 1px solid #efeff5; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; background: #fff"
     >
       <NSpace align="center" :wrap="false" style="margin-bottom: 6px">
         <NTag size="small" :bordered="false" :type="r.reportCategory === 'OWNER' ? 'info' : 'default'">
@@ -184,7 +194,9 @@ function structText(r: TaskReport): string {
         <NText v-if="r.workDate" depth="3" style="font-size: 12px">{{ r.workDate }}</NText>
         <NText depth="3" style="font-size: 12px">{{ r.submitTime }}</NText>
         <NTag v-if="r.finished === 1" size="tiny" :bordered="false" type="success">已完成</NTag>
-        <NTag v-else-if="r.finished === 0" size="tiny" :bordered="false" type="warning">完成 {{ r.finishProgress ?? 0 }}%</NTag>
+        <NTag v-else-if="r.finished === 0" size="tiny" :bordered="false" type="warning">
+          完成 {{ r.finishProgress ?? 0 }}%
+        </NTag>
         <NTag v-if="r.actualHours != null" size="tiny" :bordered="false">投入 {{ r.actualHours }}h</NTag>
         <NTag v-if="r.reviewApproved == null" size="tiny" :bordered="false" type="error">待评价</NTag>
         <NTag v-else size="tiny" :bordered="false" :type="r.reviewApproved ? 'success' : 'warning'">
@@ -219,12 +231,14 @@ function structText(r: TaskReport): string {
       preset="card"
       title="评价汇报"
       style="width: 480px"
-      @update:show="v => { if (!v) reviewing = null; }"
+      @update:show="
+        v => {
+          if (!v) reviewing = null;
+        }
+      "
     >
       <NSpace vertical>
-        <NText depth="3" style="font-size: 12px">
-          {{ reviewing?.submitterName }}｜{{ reviewing?.submitTime }}
-        </NText>
+        <NText depth="3" style="font-size: 12px">{{ reviewing?.submitterName }}｜{{ reviewing?.submitTime }}</NText>
         <NRadioGroup v-model:value="reviewForm.approved">
           <NRadio :value="true">认可</NRadio>
           <NRadio :value="false">不认可</NRadio>

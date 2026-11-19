@@ -320,7 +320,7 @@ async function confirmRejectWorklog() {
   <ReportTaskDetail v-else-if="task && isReportTask" :task="task" @changed="load" />
   <div v-else-if="task" style="display: flex; flex-direction: column; gap: 12px">
     <!-- 固定快捷操作栏：紧凑内边距，高度贴合两行内容，不留多余空白 -->
-    <NCard size="small" content-style="padding: 8px 12px">
+    <NCard size="small" content-style="padding: 8px 12px 4px">
       <NSpace align="center" wrap>
         <span style="font-weight: 600">{{ task.code }}</span>
         <TaskStatusTag :status="task.status" />
@@ -359,8 +359,9 @@ async function confirmRejectWorklog() {
     <TaskBasicInfo :task="task" />
 
     <!-- 实际投入：可编辑（task:update），更新时间只读，由后端自动维护 -->
-    <template v-if="can('task:update')">
-      <NDivider style="margin: 0">实际投入</NDivider>
+    <!-- 白色卡片承载，与快捷操作栏/基础信息表视觉统一 -->
+    <NCard v-if="can('task:update')" size="small" content-style="padding: 8px 12px">
+      <NDivider style="margin: 0 0 8px">实际投入</NDivider>
       <!-- 一行三列，标题在左、输入在右（label-width 固定 90px，保证三列输入框起点对齐） -->
       <NGrid :cols="3" :x-gap="16" responsive="screen">
         <NGi>
@@ -394,7 +395,7 @@ async function confirmRejectWorklog() {
       <NSpace justify="end">
         <NButton size="small" type="primary" @click="saveActual">保存实际信息</NButton>
       </NSpace>
-    </template>
+    </NCard>
     <NText depth="3" style="display: block; font-size: 12px">更新时间：{{ task.updateTime || '-' }}</NText>
 
     <NTabs v-model:value="activeTab" type="line" animated>
