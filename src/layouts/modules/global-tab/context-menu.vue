@@ -26,8 +26,12 @@ interface Props {
 
 const visible = defineModel<boolean>('visible');
 
-const { removeTab, clearTabs, clearLeftTabs, clearRightTabs, fixTab, unfixTab, isTabRetain, homeTab, tabs } =
-  useTabStore();
+const tabStore = useTabStore();
+// 20261120-chenweihua：只解构方法，不解构 tabs。
+// store 暴露的 tabs 是 computed(allTabs)，每次重算都返回**新数组**，
+// 解构等于把组件初始化那一刻的数组拍成快照：之后新开的标签不在快照里，
+// 「新窗口打开」就会因为找不到 tab 而静默失败（表现为老标签能开、新标签点了没反应）。
+const { removeTab, clearTabs, clearLeftTabs, clearRightTabs, fixTab, unfixTab, isTabRetain, homeTab } = tabStore;
 const { SvgIconVNode } = useSvgIcon();
 
 type DropdownOption = {
@@ -115,7 +119,8 @@ function hideDropdown() {
  * Chrome/Firefox 会当成弹出窗口（独立小窗口）而不是页签。
  */
 function openTabInNewWindow() {
-  const tab = tabs.find(item => item.id === props.tabId);
+  // 20261120-chenweihua：实时从 store 取标签（含首页标签），不能用初始化时的数组快照
+  const tab = tabStore.tabs.find(item => item.id === props.tabId);
   if (!tab) return;
 
   const url = new URL(tab.fullPath, window.location.origin);
