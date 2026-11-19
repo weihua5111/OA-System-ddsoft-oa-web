@@ -256,7 +256,8 @@ loadHome();
 .info-system {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 16px;
+  /* 20261119-chenweihua：外层容器已有内边距，这里再留 16px 会双层留白，故去掉自身四周内边距 */
+  padding: 0;
 }
 
 .top-bar {
