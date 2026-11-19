@@ -175,13 +175,18 @@ defineExpose({ recordRows, stats, planRates });
 }
 .hr-trn-record__rates {
   display: flex;
-  flex-direction: column;
+  /* 20261119-chenweihua：计划完成率卡片改同行排列（用户反馈），窄屏自动换行 */
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
 }
 .hr-trn-record__rate {
   display: flex;
   justify-content: space-between;
+  /* 20261119-chenweihua：同行等分——基准 420px 容纳「计划名+完成率」最长文案，有余量均分、不足换行 */
+  flex: 1 1 420px;
+  gap: 12px;
   font-size: 13px;
   padding: 6px 12px;
   border: 1px solid var(--divider-color, #efeff5);
