@@ -12,7 +12,7 @@
  *       （仅放行 http(s)/同源相对路径，防 javascript: 注入）；
  *   rest=剩余菜单，占位未实现。
  * - 弹框大小随内容自适应（NPopover 按内容撑开），仅限制不超出视口。
- * - 应用点击复用 useDefaultMenu.handleMenuSelect 统一分发（打开方式/访问弹框遵循菜单配置）。
+ * - 应用点击复用 useDefaultMenu.handleMenuSelect 统一分发；弹框内一律新浏览器窗口打开（见 clickLeaf），访问弹框仍遵循菜单配置。
  * - 样式1/6 中含子菜单的节点渲染为文件夹，点击下钻、可返回（参考图2的文件夹卡片）。
  */
 import { type Component, computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
@@ -85,7 +85,13 @@ function clickLeaf(item: DefaultMenuOption) {
   // 20261117-chenweihua：受控 NPopover 程序化关闭不会触发 @update:show，
   // 必须在此手动清空下钻栈，否则下次打开会残留上次的文件夹层级
   drillStack.value = [];
-  handleMenuSelect(item.key, item);
+  // 20261120-chenweihua：弹框内打开的应用一律新浏览器窗口，不受节点自身打开方式配置限制（仅本弹框单独处理）：
+  // 浅克隆 item 并只覆盖 _node.openWay='newPage'——resolveOpenBehavior 优先读 openWay，
+  // 会盖过旧字段 open_way/urlOpen 的任意配置；分发端对带 _node 的传入项原样使用，
+  // 克隆不会污染原菜单树，侧栏等其它入口仍按节点配置打开。
+  // verifyType/href 等其余字段原样保留，访问门禁/访问弹框逻辑不变，
+  // 无验证配置时 window.open 仍在用户手势同步链内，不会被浏览器拦截。
+  handleMenuSelect(item.key, { ...item, _node: { ...item._node, openWay: 'newPage' } });
 }
 
 /** 文件夹点击：下钻展示其子菜单 */
