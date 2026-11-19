@@ -172,8 +172,16 @@ export async function backendWrite(rows: any[], op: 'create' | 'update' | 'remov
     return true;
   }
   try {
-    if (op === 'create') await hrCreate(res, payload);
-    else if (op === 'update') await hrUpdate(res, payload);
+    if (op === 'create') {
+      // 20261119-chenweihua：创建剥离本地演示 id——演示行主键是 nextId('OB') 类字符串编号（如 OB90003），
+      // 后端 Cmd.id 为 Long 雪花，直传触发 JSON parse error（"OB90003" 无法反序列化为 Long）。
+      // 后端 create 主键一律服务端生成（cmd.id 仅修改必带），成功后 reloadDataset 按真实主键整表回填，
+      // 本地编号在后台态无消费方；浅拷贝后删除，不污染调用方行对象（演示回退分支仍复用原行）。
+      // 与 payroll-effects「演示态确定性键草稿 id 不发后端」、reminder 净荷创建同口径。
+      const data = { ...payload };
+      delete data.id;
+      await hrCreate(res, data);
+    } else if (op === 'update') await hrUpdate(res, payload);
     else await hrRemove(res, payload?.ids ?? []);
     await reloadDataset(res);
     pushToast('success', '已同步到后台');
