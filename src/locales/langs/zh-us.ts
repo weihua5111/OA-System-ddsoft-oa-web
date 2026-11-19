@@ -354,6 +354,11 @@ const local: App.I18n.Schema = {
         title: '菜单高度',
         item: '菜单项目高度'
       },
+      // 20261120-chenweihua：顶页浮空间隙设置（通用面板开关+间隙值）
+      homeFloat: {
+        title: '顶页浮空间隙',
+        size: '间隙值(px)'
+      },
       gradientEditor: {
         startColor: '起始颜色',
         endColor: '结束颜色',

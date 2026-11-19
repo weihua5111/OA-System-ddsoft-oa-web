@@ -311,6 +311,11 @@ const local: App.I18n.Schema = {
         title: 'Menu Height',
         item: 'Menu Item Height'
       },
+      // 20261120-chenweihua：顶页浮空间隙设置（通用面板开关+间隙值）
+      homeFloat: {
+        title: 'Home Float Gap',
+        size: 'Gap (px)'
+      },
       gradientEditor: {
         startColor: 'Start Color',
         endColor: 'End Color',
@@ -693,6 +698,7 @@ const local: App.I18n.Schema = {
     monitor_flowengine: 'FlowEngine Monitor',
     // 20261117-chenweihua：slow request / slow SQL monitor page (/monitor/slow-log)
     monitor_slow_log: 'Slow API Monitor',
+    monitor_slow_page: 'Slow Page Monitor',
     // Tools
     tools_dictionary: 'Dictionary',
     tools_watermark: 'Watermark',

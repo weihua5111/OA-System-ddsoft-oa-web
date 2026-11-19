@@ -65,6 +65,12 @@ export const themeSettings: App.Theme.ThemeSetting = {
     tab: 14,
     content: 14
   },
+  // 20261120-chenweihua：顶页浮空间隙——默认不开启；开启后工作台整页四周按 size 注入内边距，
+  // 整体浮在布局背景上（观感同 HR 工作台在标签页打开）；旧缓存经 defu 深合并自动补默认值
+  homeFloat: {
+    visible: false,
+    size: 16
+  },
   background: {
     type: 'none',
     color: '#F5F5F5',

@@ -39,6 +39,13 @@ declare namespace App {
         /** Page animate mode */
         animateMode: UnionKey.ThemePageAnimateMode;
       };
+      /** 20261120-chenweihua：顶页浮空间隙（开启后工作台整页四周内边距，默认关闭） */
+      homeFloat: {
+        /** Whether to enable */
+        visible: boolean;
+        /** Gap size (px) */
+        size: number;
+      };
       /** Header */
       header: {
         /** Header height */
@@ -600,6 +607,11 @@ declare namespace App {
           globalSearch: {
             title: string;
             visible: string;
+          };
+          // 20261120-chenweihua：顶页浮空间隙设置文案（通用面板开关+间隙值）
+          homeFloat: {
+            title: string;
+            size: string;
           };
         };
         configOperation: {
