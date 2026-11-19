@@ -33,6 +33,10 @@ defineOptions({
 const route = useRoute();
 const appStore = useAppStore();
 const themeStore = useThemeStore();
+
+// 20261120-chenweihua：顶页整页浮空间隙开关——仅工作台路由（根路径 / 的重定向落地页）生效，
+// 复刻 HR 工作台在标签页里打开时整体浮在布局背景上、四周留间隙的观感；其它路由不启用
+const isHomeFloat = computed(() => route.name === 'wecom-workbench');
 const { secondLevelMenus, childLevelMenus, isActiveFirstLevelMenuHasChildren } = provideMixMenuContext();
 
 // D-2（20261007）：预约门户作用域。base-layout 是全部 /reservation/** 页面的外壳，
@@ -272,7 +276,13 @@ watch(isFullscreenContent, fullscreen => {
     嵌套时 theme 缺省即继承 App.vue 的系统主题，这里只叠加门户主色（naiveThemeOverrides）。
   -->
   <NConfigProvider :theme-overrides="naiveThemeOverrides" abstract>
-    <div v-bind="$attrs">
+    <!--
+ 20261120-chenweihua：顶页（工作台）整页四周浮空间隙——仅该路由给根容器加 16px 内边距
+         （与 HR 工作台在标签页打开时 page-host 的外间隙同值），顶栏/侧栏/内容整体浮在布局背景上；
+         AdminLayout 内部绝对定位均相对其自身根节点，外层内边距可整体内缩而不破坏吸顶/侧栏布局；
+         其它路由此层无内边距，零影响 
+-->
+    <div v-bind="$attrs" :class="{ 'p-16px': isHomeFloat }">
       <!-- 流程详情页（workflow-form-detail）：隐藏所有导航框架，仅渲染页面内容 -->
       <div v-if="isPopupWindow" class="h-full min-h-0 flex-1 overflow-y-auto">
         <GlobalContent :show-padding="true" />
