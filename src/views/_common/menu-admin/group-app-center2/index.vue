@@ -491,10 +491,10 @@ function onWindowFocus() {
       -->
       <div class="header-left h-full flex-y-center">
         <!--
- 20261119-chenweihua：本页左槽弹框点锚追加 16px 上/左偏移（用户要求离上/左间距大点），
-             仅本实例生效，顶栏原按钮弹框仍精确落锚点 
+ 20261119-chenweihua：本页左槽弹框点锚追加偏移左 16px、上 8px（用户先要求离上/左大点，后又要求上边上移一点），
+             仅本实例生效，顶栏原按钮弹框仍精确落锚点
 -->
-        <AppLauncher position="left" :pop-offset="{ x: 16, y: 16 }" />
+        <AppLauncher position="left" :pop-offset="{ x: 16, y: 8 }" />
       </div>
       <div class="header-center">
         <div class="segment" :style="{ background: themeMode === 'dark' ? '#2a2a2a' : '#F5F7FA' }">
