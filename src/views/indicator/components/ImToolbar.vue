@@ -2,15 +2,14 @@
 /**
  * 指标在线动态监测 — 模块工具条
  * 依赖：../store、../data/service
- * 被依赖：ImPage.vue（模块每个页面顶部）
- * 约束：主题切换与用户信息由宿主布局提供，本工具条不自建外壳。
+ * 被依赖：ImTopbar.vue（20261119 起上移到外壳通用顶栏，全模块一份）
+ * 约束：主题切换与用户信息由外壳顶栏提供，本工具条不自建外壳。
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { SelectOption } from 'naive-ui';
 import ImDsDrawer from '@/views/indicator/components/ImDsDrawer.vue';
 import { DS } from '../data/service';
-import type { DsMode } from '../data/service';
 import { useIndicatorStore } from '../store';
 
 const router = useRouter();
@@ -37,12 +36,16 @@ const searchOptions = computed(() => {
     .map(i => ({ label: `${i.name}（${i.code} · ${i.dept}）`, value: i.id }));
 });
 
-const dsLabel = computed(() => {
-  if (store.dsMode === 'demo') return '演示数据';
-  return store.fallback ? '接口降级' : '接口数据';
+// 20261115-chenweihua：演示开关对齐 partner PvPartnerTopbar 的「演示数据」开关——开＝演示数据、关＝后台接口。
+// 默认开＝演示态（与 partner 一致）；拨关即切后台接口。环境标签沿用「DEV 演示 / 后台模式」，另保留「接口降级」提示。
+const demoOn = computed(() => store.dsMode === 'demo');
+
+const envLabel = computed(() => {
+  if (store.dsMode === 'demo') return 'DEV 演示';
+  return store.fallback ? '接口降级' : '后台模式';
 });
 
-const dsType = computed<'default' | 'success' | 'warning'>(() => {
+const envType = computed<'default' | 'success' | 'warning'>(() => {
   if (store.dsMode === 'demo') return 'default';
   return store.fallback ? 'warning' : 'success';
 });
@@ -90,9 +93,9 @@ function onSearchEnter() {
   router.push('/indicator/monitor');
 }
 
-function quickSwitch() {
-  const next: DsMode = store.dsMode === 'demo' ? 'api' : 'demo';
-  store.setDsMode(next);
+// 本仓 ESLint 禁 v-model:xxx，开关一律显式 setter
+function onDemoToggle(on: boolean) {
+  store.setDsMode(on ? 'demo' : 'api');
 }
 
 function refresh() {
@@ -115,15 +118,15 @@ function refresh() {
       @keydown.enter="onSearchEnter"
     />
 
-    <NTag :type="dsType" size="small" round class="im-toolbar__ds" @click="showDs = true">
-      {{ dsLabel }}
-    </NTag>
-    <NTooltip>
-      <template #trigger>
-        <NButton size="tiny" quaternary @click="quickSwitch">切换数据源</NButton>
-      </template>
-      在演示数据与后台接口之间一键切换
-    </NTooltip>
+    <!--
+      20261115-chenweihua：数据源一键切换开关，对齐 partner 右上角「演示数据」开关（PvPartnerTopbar）。
+      开＝演示数据、关＝后台接口；默认开＝演示态（与 partner 一致），拨关即切后台接口。
+    -->
+    <div class="im-toolbar__dswrap" :title="demoOn ? '当前使用静态演示数据，关闭后切换为后台接口' : '当前使用后台接口'">
+      <span class="im-toolbar__dslabel">演示数据</span>
+      <NSwitch :value="demoOn" size="small" @update:value="onDemoToggle" />
+    </div>
+    <NTag :type="envType" size="small" round class="im-toolbar__env">{{ envLabel }}</NTag>
     <NButton size="tiny" quaternary @click="showDs = true">数据源设置</NButton>
 
     <div class="im-toolbar__unit">
@@ -157,11 +160,28 @@ function refresh() {
   width: 240px;
 }
 
-/* 20261115-chenweihua：数据源标签高度对齐同排 small 尺寸的搜索框 / 下拉（28px），
-   双类选择器保证压过 Naive 的 .n-tag 单类规则 */
-.im-toolbar .im-toolbar__ds {
+/* 20261115-chenweihua：演示开关外框对齐 partner PvPartnerTopbar 的 .demo-switch（描边胶囊），
+   高度对齐同排 small 控件（28px）；配色走宿主主题令牌，不引 partner 的 --pv-*。 */
+.im-toolbar__dswrap {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
   height: 28px;
-  cursor: pointer;
+  padding: 0 10px;
+  border: 1px solid rgb(var(--base-text-color) / 0.15);
+  border-radius: 14px;
+}
+
+.im-toolbar__dslabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--base-text-color) / 0.75);
+}
+
+/* 环境标签高度对齐同排 small 控件（28px），双类选择器压过 Naive 的 .n-tag 单类规则 */
+.im-toolbar .im-toolbar__env {
+  height: 28px;
 }
 
 .im-toolbar__unit {

@@ -3200,11 +3200,14 @@ const customRoutes: ManualRoute[] = [
   // CUSTOM_ROUTE_OVERRIDE_PREFIXES。
   // 子路由 name 必须含下划线（transform.ts 的 isFirstLevelRoute 判据），
   // component key 用连字符，且必须在 extended-views.ts 同步登记。
+  // 20261119-chenweihua：父路由组件由 layout.base 换成 view.indicatorShell（与 partnerShell 同一手法）：
+  // 外壳自带左导航/通用顶栏，挂父路由这一层才常驻，跳转只换内容区；
+  // 子页导航改由外壳侧栏承担，主菜单只保留父级入口，子路由全部 hideInMenu。
   // ============================================================
   {
     name: 'indicator',
     path: '/indicator',
-    component: 'layout.base',
+    component: 'view.indicatorShell',
     redirect: '/indicator/home',
     meta: {
       title: '指标在线动态监测',
@@ -3217,13 +3220,13 @@ const customRoutes: ManualRoute[] = [
         name: 'indicator_home',
         path: '/indicator/home',
         component: 'view.indicator-home',
-        meta: { title: '监测首页', icon: 'lucide:layout-dashboard', order: 1 }
+        meta: { title: '监测首页', icon: 'lucide:layout-dashboard', order: 1, hideInMenu: true }
       },
       {
         name: 'indicator_monitor',
         path: '/indicator/monitor',
         component: 'view.indicator-monitor',
-        meta: { title: '指标监测', icon: 'lucide:chart-line', order: 2 }
+        meta: { title: '指标监测', icon: 'lucide:chart-line', order: 2, hideInMenu: true }
       },
       {
         name: 'indicator_detail',
@@ -3235,55 +3238,55 @@ const customRoutes: ManualRoute[] = [
         name: 'indicator_dict',
         path: '/indicator/dict',
         component: 'view.indicator-dict',
-        meta: { title: '指标字典', icon: 'lucide:book-open', order: 3 }
+        meta: { title: '指标字典', icon: 'lucide:book-open', order: 3, hideInMenu: true }
       },
       {
         name: 'indicator_alert',
         path: '/indicator/alert',
         component: 'view.indicator-alert',
-        meta: { title: '监测预警', icon: 'lucide:bell-ring', order: 4 }
+        meta: { title: '监测预警', icon: 'lucide:bell-ring', order: 4, hideInMenu: true }
       },
       {
         name: 'indicator_quality',
         path: '/indicator/quality',
         component: 'view.indicator-quality',
-        meta: { title: '数据质量', icon: 'lucide:shield-check', order: 5 }
+        meta: { title: '数据质量', icon: 'lucide:shield-check', order: 5, hideInMenu: true }
       },
       {
         name: 'indicator_ticket',
         path: '/indicator/ticket',
         component: 'view.indicator-ticket',
-        meta: { title: '工单督办', icon: 'lucide:clipboard-list', order: 6 }
+        meta: { title: '工单督办', icon: 'lucide:clipboard-list', order: 6, hideInMenu: true }
       },
       {
         name: 'indicator_assess',
         path: '/indicator/assess',
         component: 'view.indicator-assess',
-        meta: { title: '考核对标', icon: 'lucide:trophy', order: 7 }
+        meta: { title: '考核对标', icon: 'lucide:trophy', order: 7, hideInMenu: true }
       },
       {
         name: 'indicator_scene',
         path: '/indicator/scene',
         component: 'view.indicator-scene',
-        meta: { title: '场景库', icon: 'lucide:layers', order: 8 }
+        meta: { title: '场景库', icon: 'lucide:layers', order: 8, hideInMenu: true }
       },
       {
         name: 'indicator_ops',
         path: '/indicator/ops',
         component: 'view.indicator-ops',
-        meta: { title: '运营管控', icon: 'lucide:settings-2', order: 9 }
+        meta: { title: '运营管控', icon: 'lucide:settings-2', order: 9, hideInMenu: true }
       },
       {
         name: 'indicator_lineage',
         path: '/indicator/lineage',
         component: 'view.indicator-lineage',
-        meta: { title: '指标血缘', icon: 'lucide:git-branch', order: 10 }
+        meta: { title: '指标血缘', icon: 'lucide:git-branch', order: 10, hideInMenu: true }
       },
       {
         name: 'indicator_subscribe',
         path: '/indicator/subscribe',
         component: 'view.indicator-subscribe',
-        meta: { title: '订阅与通知', icon: 'lucide:bell-plus', order: 11 }
+        meta: { title: '订阅与通知', icon: 'lucide:bell-plus', order: 11, hideInMenu: true }
       }
     ]
   },
@@ -5066,6 +5069,21 @@ export function createStaticRoutes() {
       }
     } as AnyElegantRoute;
 
+    /**
+     * 20261118-chenweihua：慢页面看板（/monitor/slow-page）。
+     * 与慢接口页同一分组：慢接口回答「哪个接口慢」，慢页面回答「用户等的那几秒花在哪一段」。
+     */
+    const slowPageRoute: AnyElegantRoute = {
+      name: 'monitor_slow-page',
+      path: 'slow-page',
+      component: 'view.monitor_slow-page_index',
+      meta: {
+        title: '慢页面监控',
+        i18nKey: 'route.monitor_slow_page',
+        icon: 'material-symbols:hourglass-top'
+      }
+    } as AnyElegantRoute;
+
     let attached = false;
 
     const merged = routes.map(route => {
@@ -5075,7 +5093,7 @@ export function createStaticRoutes() {
 
       return {
         ...route,
-        children: [...(route.children ?? []), slowLogRoute]
+        children: [...(route.children ?? []), slowLogRoute, slowPageRoute]
       } as AnyElegantRoute;
     });
 
@@ -5089,7 +5107,7 @@ export function createStaticRoutes() {
           i18nKey: 'route.monitor',
           icon: 'material-symbols:monitoring'
         },
-        children: [slowLogRoute]
+        children: [slowLogRoute, slowPageRoute]
       } as AnyElegantRoute);
     }
 

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
  * 指标在线动态监测 — 页面外壳
- * 依赖：ImToolbar.vue、../store
+ * 依赖：../store
  * 被依赖：模块全部路由页面
  * 约束：不自设背景色，表面与文字全部走宿主主题令牌；
  *       宿主 .page-host 会把页面根节点变成 flex 列，横向区块需显式 row。
+ * 20261119-chenweihua：通用工具条 ImToolbar 上移到外壳顶栏 ImTopbar（全模块一份、切页不重建），
+ *       页头只保留标题/副标题。
  */
 import { computed } from 'vue';
-import ImToolbar from '@/views/indicator/components/ImToolbar.vue';
 import { useIndicatorStore } from '../store';
 
 defineProps<{ title: string; subtitle?: string }>();
@@ -32,7 +33,6 @@ function useDemo() {
         <h2 class="im-page__title">{{ title }}</h2>
         <p v-if="subtitle" class="im-page__subtitle">{{ subtitle }}</p>
       </div>
-      <ImToolbar />
     </div>
 
     <NAlert v-if="showFallback" type="warning" :bordered="false" class="im-page__fallback">

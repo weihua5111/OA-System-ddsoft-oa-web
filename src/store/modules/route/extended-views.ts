@@ -383,6 +383,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   monitor_scheduler_index: () => import('@/views/_common/monitor/monitor_m/scheduler/index.vue'),
   // 20261117-chenweihua：慢接口/慢SQL监控（/monitor/slow-log），页面为手工新增，需在此登记
   'monitor_slow-log_index': () => import('@/views/monitor/slow-log/index.vue'),
+  // 20261118-chenweihua：慢页面监控（/monitor/slow-page），手工新增页面同样必须登记
+  'monitor_slow-page_index': () => import('@/views/monitor/slow-page/index.vue'),
   monitor_alert_index: () => import('@/views/_common/monitor/monitor_m/alert/index.vue'),
   monitor_thread_index: () => import('@/views/_common/monitor/monitor_m/thread/index.vue'),
   monitor_redis_index: () => import('@/views/_common/monitor/monitor_m/redis/index.vue'),
@@ -783,6 +785,9 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
 
   // === 20261115-chenweihua：指标在线动态监测（/indicator）===
   // 视图为扁平文件，elegant-router 不产出同名生成版，故只在此登记。
+  // 20261119-chenweihua：外壳 indicator-shell 挂 /indicator 父路由常驻（与 partnerShell 同一手法），
+  // 左导航 + 通用顶栏 + 内容区 RouterView，子页只换内容区。
+  indicatorShell: () => import('@/views/indicator/indicator-shell.vue'),
   'indicator-home': () => import('@/views/indicator/home.vue'),
   'indicator-monitor': () => import('@/views/indicator/monitor.vue'),
   'indicator-detail': () => import('@/views/indicator/detail.vue'),
