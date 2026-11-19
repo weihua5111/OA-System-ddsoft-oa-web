@@ -1163,8 +1163,13 @@ function onWindowFocus() {
 .im-embed {
   height: 100%;
 }
-.im-embed :deep(.wecom-main) {
+/* 20261119-chenweihua：嵌入实例内容卡左右贴边、不留画布间距（用户要求），上下 12px 留白保留。
+   选择器带上 .wecom-app.no-side-nav 同结构：外壳该规则补了 margin-left:12px，
+   只有特异性不低于它才能压过；高度也一并收在这条规则里 */
+.im-embed :deep(.wecom-app.no-side-nav .wecom-main) {
   height: calc(100% - 24px);
+  margin-left: 0;
+  margin-right: 0;
 }
 .content {
   flex: 1;
