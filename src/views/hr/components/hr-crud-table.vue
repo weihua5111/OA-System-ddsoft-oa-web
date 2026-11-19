@@ -21,8 +21,9 @@ const props = withDefaults(
     searchKeys: string[];
     rowKey?: string;
     pageSize?: number;
+    presetKeyword?: string;
   }>(),
-  { rowKey: 'id', pageSize: 20 }
+  { rowKey: 'id', pageSize: 20, presetKeyword: '' }
 );
 
 const emit = defineEmits<{
@@ -51,6 +52,15 @@ watch(
 watch(keyword, () => {
   page.value = 1;
 });
+// 20261119-chenweihua：外部预置关键字（工作台顶栏全局搜索→花名册 query.keyword）变化时同步内部搜索框；
+// immediate 保证首帧即应用预置值（避免在 root 读 props 丢失响应性）。
+watch(
+  () => props.presetKeyword,
+  v => {
+    keyword.value = v ?? '';
+  },
+  { immediate: true }
+);
 
 const filtered = computed(() => {
   const kw = keyword.value.trim().toLowerCase();

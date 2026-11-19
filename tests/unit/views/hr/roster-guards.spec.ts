@@ -41,7 +41,7 @@ vi.mock('@/views/hr/demo/hr-io', async importOriginal => {
   const mod = await importOriginal<typeof import('@/views/hr/demo/hr-io')>();
   return { ...mod, exportRows: vi.fn(), parseWorkbook: vi.fn() };
 });
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }), useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: {}, query: {} }), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/business/auth', () => ({ useAuth: () => ({ hasAuth: () => false }) }));
 
 vi.stubGlobal(

@@ -47,6 +47,11 @@ vi.mock('@/hooks/business/auth', async () => {
     }
   };
 });
+// 20261119-chenweihua：顶栏静态 import 会连带 app store→router/index.ts（需 createWebHashHistory），
+// 超出本壳层 spec 的 vue-router 最小 mock；整模块替身隔离重型依赖，顶栏自身契约见 hr-workspace-topbar.spec。
+vi.mock('@/views/hr/components/hr-workspace-topbar.vue', () => ({
+  default: { name: 'HrWorkspaceTopbar', template: '<div class="hr-topbar-stub" />' }
+}));
 
 function mountWorkspace() {
   return mount(HrWorkspace, {
@@ -117,5 +122,36 @@ describe('HrWorkspace 单页工作台', () => {
     const w = mountWorkspace();
     await flushPromises();
     expect((w.vm as any).activeKey).toBe('hr_core_roster');
+  });
+
+  it('顶栏搜索定位花名册并写入 query.keyword（trim）', async () => {
+    const w = mountWorkspace();
+    await flushPromises();
+    (w.vm as any).onSearch('  张三  ');
+    await nextTick();
+    expect((w.vm as any).activeKey).toBe('hr_core_roster');
+    expect(routerMock.replace).toHaveBeenCalledWith(
+      expect.objectContaining({ query: expect.objectContaining({ page: 'core/roster', keyword: '张三' }) })
+    );
+  });
+
+  it('顶栏搜索空关键字清除 query.keyword', async () => {
+    routeState.query = { page: 'core/roster', keyword: '旧' };
+    const w = mountWorkspace();
+    await flushPromises();
+    (w.vm as any).onSearch('   ');
+    await nextTick();
+    const arg = routerMock.replace.mock.calls.at(-1)[0];
+    expect(arg.query.page).toBe('core/roster');
+    expect(arg.query.keyword).toBeUndefined();
+  });
+
+  it('顶栏面包屑随选中页变化', async () => {
+    const w = mountWorkspace();
+    await flushPromises();
+    expect((w.vm as any).activeLabel).toBe('员工花名册');
+    (w.vm as any).select('hr_att_punch');
+    await nextTick();
+    expect((w.vm as any).activeLabel).toBe('打卡记录');
   });
 });

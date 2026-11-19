@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // 20261115-chenweihua：HR 页框。统一完成数据装载、演示开关、角色切换、提示与后台未就绪空态提示。
 // 依赖：demo/source、demo/store、demo/mode。被依赖：全部 hr 页面。
-import { onMounted } from 'vue';
+import { inject, onMounted } from 'vue';
 import { ensureHrData } from '../demo/source';
 import { backendReady, demoMode, demoRole, setDemoRole } from '../demo/mode';
 import { dismissToast, toasts } from '../demo/store';
 import HrDemoSwitch from './hr-demo-switch.vue';
 
 defineProps<{ title: string }>();
+// 20261119-chenweihua：工作台嵌入态（workspace provide hrEmbedded）下，演示开关/角色由全局顶栏接管，
+// 页框隐藏自带 chrome 避免重复；深链独立访问（无 provider）保持原样。
+const embedded = inject<boolean>('hrEmbedded', false);
 const roleOptions = [
   { label: 'HR 管理员', value: 'hrAdmin' },
   { label: '部门负责人', value: 'deptManager' },
@@ -25,14 +28,14 @@ onMounted(() => {
       <NSpace align="center" :size="12">
         <slot name="toolbar" />
         <NSelect
-          v-if="demoMode"
+          v-if="demoMode && !embedded"
           :value="demoRole"
           :options="roleOptions"
           size="small"
           style="width: 130px"
           @update:value="(v: any) => setDemoRole(v)"
         />
-        <HrDemoSwitch />
+        <HrDemoSwitch v-if="!embedded" />
       </NSpace>
     </div>
     <NAlert v-if="!demoMode && !backendReady" type="warning" :bordered="false" class="hr-page__alert">

@@ -3,19 +3,22 @@
 // 8 域分组导航（域按 view 码门控），右侧懒加载嵌入现有 55 页组件（零改动，经 extendedViews 单一 import 真源）；
 // 选中态同步 URL query.page（刷新/分享保持），现有 /hr/* 路由保留作深链。
 // 20261119-chenweihua：左导航样式照 PvPartnerSidebar（品牌区+分组 SVG 图标按钮+选中左竖条+徽标+--pv-* 主题变量），与伙伴管理一致。
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, defineAsyncComponent, provide, ref, watch } from 'vue';
+import { type LocationQueryRaw, useRoute, useRouter } from 'vue-router';
 import { extendedViews } from '@/store/modules/route/extended-views';
 import { hrCan } from './core/perms';
 import { demoMode } from './demo/mode';
 import { hdb } from './demo/store';
-import HrDemoSwitch from './components/hr-demo-switch.vue';
+import HrWorkspaceTopbar from './components/hr-workspace-topbar.vue';
 import { HR_NAV_DOMAINS, HR_WORKSPACE_DEFAULT_KEY, findPageByKey, findPageByPath } from './workspace/nav';
 
 defineOptions({ name: 'HrWorkspace' });
 
 const route = useRoute();
 const router = useRouter();
+
+// 20261119-chenweihua：嵌入态标记——hr-page 据此隐藏自带的演示开关/角色选择器，全局 chrome 由顶栏接管，避免重复。
+provide('hrEmbedded', true);
 
 /** 域可见性按 view 码门控（hrCan），无权域整组隐藏 */
 const domains = computed(() => HR_NAV_DOMAINS.filter(d => hrCan(d.viewCode)));
@@ -49,6 +52,21 @@ function select(key: string): void {
   if (!page) return;
   activeKey.value = key;
   router.replace({ query: { ...route.query, page: page.path } });
+}
+
+/** 顶栏面包屑当前页名 */
+const activeLabel = computed(() => findPageByKey(activeKey.value)?.label ?? '人事工作台');
+
+/** 顶栏全局搜索：定位到花名册并把关键字写入 query.keyword（花名册据此预置过滤，同伙伴搜索→列表口径） */
+function onSearch(raw: string): void {
+  const keyword = raw.trim();
+  const roster = findPageByKey(HR_WORKSPACE_DEFAULT_KEY);
+  if (!roster || !domains.value.some(d => d.pages.some(p => p.key === roster.key))) return;
+  activeKey.value = roster.key;
+  const query: LocationQueryRaw = { ...route.query, page: roster.path };
+  if (keyword) query.keyword = keyword;
+  else delete query.keyword;
+  router.replace({ query });
 }
 
 /** 浏览器前进/后退或外部改 query 时同步选中态 */
@@ -94,7 +112,7 @@ const icons: Record<string, string> = {
   sync: 'M21 2v6h-6M3 22v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L21 8M20.5 15a9 9 0 0 1-14.9 3.4L3 16'
 };
 
-defineExpose({ select, activeKey });
+defineExpose({ select, onSearch, activeKey, activeLabel });
 </script>
 
 <template>
@@ -148,19 +166,21 @@ defineExpose({ select, activeKey });
         </div>
       </nav>
 
-      <div class="side-foot">
-        <div v-if="demoMode" class="demo-pill">
+      <div v-if="demoMode" class="side-foot">
+        <div class="demo-pill">
           <span class="pulse" />
           静态演示数据
         </div>
-        <HrDemoSwitch />
       </div>
     </aside>
 
-    <main class="hr-content">
-      <component :is="activeComponent" v-if="activeComponent" :key="activeKey" />
-      <NEmpty v-else description="无可用页面" />
-    </main>
+    <div class="hr-main">
+      <HrWorkspaceTopbar :title="activeLabel" @search="onSearch" />
+      <main class="hr-content">
+        <component :is="activeComponent" v-if="activeComponent" :key="activeKey" />
+        <NEmpty v-else description="无可用页面" />
+      </main>
+    </div>
   </div>
 </template>
 
@@ -174,9 +194,11 @@ defineExpose({ select, activeKey });
   --pv-muted: rgb(var(--base-text-color) / 0.55);
   --pv-faint: rgb(var(--base-text-color) / 0.38);
   --pv-border-soft: rgb(var(--base-text-color) / 0.08);
+  --pv-border: rgb(var(--base-text-color) / 0.12);
   --pv-fill: rgb(var(--base-text-color) / 0.045);
   --pv-radius: 6px;
   --pv-warning: rgb(var(--warning-color));
+  --pv-layout: rgb(var(--layout-bg-color));
 
   display: flex;
   flex-direction: row;
@@ -185,6 +207,14 @@ defineExpose({ select, activeKey });
   min-height: 0;
   width: 100%;
   color: var(--pv-text);
+}
+.hr-main {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--pv-layout);
 }
 .hr-side {
   width: 220px;

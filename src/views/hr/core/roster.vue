@@ -2,7 +2,7 @@
 // 20261115-chenweihua：员工花名册（FR-CORE-05）。主数据投影 sys_user，筛选/导入导出/敏感脱敏。
 // 依赖：demo/store、demo/source、demo/mode、demo/hr-io、core/perms、共享组件。被依赖：/hr/core/roster 路由。
 import { computed, h, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useDialog } from 'naive-ui';
 import type { DataTableRowKey } from 'naive-ui';
 import HrPage from '../components/hr-page.vue';
@@ -16,6 +16,9 @@ import { exportRows, parseWorkbook, validateEmployeeImport } from '../demo/hr-io
 import { HR_PERMS, hrCan } from './perms';
 
 const router = useRouter();
+const route = useRoute();
+// 20261119-chenweihua：工作台顶栏全局搜索经 query.keyword 预置花名册过滤（深链亦可携带）。
+const presetKeyword = computed(() => (typeof route.query.keyword === 'string' ? route.query.keyword : ''));
 const dialog = useDialog();
 const deptFilter = ref<string | null>(null);
 const statusFilter = ref<string | null>(null);
@@ -253,6 +256,7 @@ defineExpose({ statusFilter, openProfile, onExport, onImportFile, onBatchDelete,
       :rows="filtered"
       :columns="columns"
       :search-keys="searchKeys"
+      :preset-keyword="presetKeyword"
       @row-click="openProfile"
       @update:checked="k => (checkedKeys = k)"
     />
