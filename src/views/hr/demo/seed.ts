@@ -80,7 +80,8 @@ export const seedDepts: HrDept[] = DEPT_NAMES.map((name, i) => ({
   // 三层：D1 根；D2-D8 挂 D1；D9/D10 挂 D8（销售大区）；D11/D12 挂 D4
   parentId: deptParentId(i),
   name,
-  leader: `负责人${i + 1}`,
+  // 20261119-chenweihua：空串占位，seedEmployees 生成后回填本部门首位成员真实姓名（见下）。
+  leader: '',
   orderNum: i + 1,
   status: '0'
 }));
@@ -215,6 +216,12 @@ export const seedEmployees: HrEmployee[] = Array.from({ length: 200 }, (_, i) =>
     leaveDate: status === 'left' ? shift(-10 - (i % 60)) : '',
     leaveReason: status === 'left' ? '个人发展' : ''
   };
+});
+
+// 20261119-chenweihua：部门负责人回填真实姓名——原「负责人N」占位与组织树「负责人」前缀叠字
+// （读作「负责人 负责人1」，用户反馈）。deptId=D(i%12+1)，故 D(i+1) 的首位成员即 seedEmployees[i]（i<12 均在编）。
+seedDepts.forEach((d, i) => {
+  d.leader = seedEmployees[i].name;
 });
 
 export const seedHeadcounts: HrHeadcount[] = seedDepts.slice(1).flatMap((d, di) =>
