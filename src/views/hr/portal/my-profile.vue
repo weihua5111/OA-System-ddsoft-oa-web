@@ -318,6 +318,8 @@ defineExpose({
   flex-direction: row;
   align-items: center;
   gap: 10px;
+  /* 20261119-chenweihua：与上方档案头卡片拉开 12px 垂直间距（用户反馈两块贴在一起）。 */
+  margin-top: 12px;
 }
 .my-pf__hint {
   font-size: 12px;
