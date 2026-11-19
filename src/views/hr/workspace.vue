@@ -353,15 +353,16 @@ defineExpose({ select, onSearch, activeKey, activeLabel });
   }
 }
 /* 20261119-chenweihua：右侧内容区整体做成卡片（容器底色+圆角+细边+浅投影），
-   上/下/左留 12px 间隙，右侧贴齐视口不留边距（右角直角、去右边框），
-   滚动仍在卡片内部，内页 height:100% 布局不受影响 */
+   上/左留 12px 间隙，右侧贴齐视口不留边距（右角直角、去右边框），
+   滚动仍在卡片内部，内页 height:100% 布局不受影响。
+   20261119-chenweihua：底部边距去除（用户拍板）——margin/padding 下侧归零，内容直达视口底部。 */
 .hr-content {
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  margin: 12px 0 12px 12px;
-  padding: 16px;
+  margin: 12px 0 0 12px;
+  padding: 16px 16px 0;
   box-sizing: border-box;
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
