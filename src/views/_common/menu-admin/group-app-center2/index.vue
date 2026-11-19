@@ -1159,10 +1159,11 @@ function onWindowFocus() {
   height: 100%;
 }
 /* 20261119-chenweihua：待办嵌入实例内容区上下 6px、左右 10px（用户指定值）；
+   20261120-chenweihua：左右 10 调 12（用户指定），上下不变；
    Tab 的 pt-1 仍归零只留自身 padding。特异性高于原页 .approval-card :deep(.n-card-content)、
    全局 .n-card > .n-card-content 与 .pt-1，仅嵌入实例生效，/workflow 原页不变 */
 .todo-embed :deep(.approval-card .n-card-content) {
-  padding: 6px 10px;
+  padding: 6px 12px;
 }
 .todo-embed :deep(.approval-tabs) {
   padding-top: 0;
