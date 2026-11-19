@@ -44,6 +44,10 @@ type TabKey = 'chat' | 'workai' | 'contact' | 'workbench' | 'service' | 'profile
  */
 type ChatSubTab = 'chat' | 'contact' | 'todo' | 'workbench';
 
+// 20261119-chenweihua：嵌入场景的可选开关——宿主（如应用中心「消息」tab）嵌本外壳时传 no-side-nav
+// 撤掉左侧导航；路由入口（/wecom、/wecom/apps 等）不传该 prop，行为与原来完全一致
+const props = defineProps<{ noSideNav?: boolean }>();
+
 /**
  * 20261108-chenweihua：「应用」的独立路由地址。
  * 20261112-chenweihua：由单值常量升级为「path → 选中 Tab」映射表，再加独立地址只多一行表项。
@@ -75,8 +79,10 @@ const chatSubTab = ref<ChatSubTab>('chat');
  *   同一份组件与同一份 Pinia 数据，天然一致。
  * 布局侧配套：/wecom/chat 用 layout.base$view.wecom 并在 meta 里声明 standalone: true，
  * 这样菜单里可选【tab标签页】（带 _nav=1 → 框架 + 顶部标签栏），地址栏直连仍是全屏。
+ * 20261119-chenweihua：追加 prop noSideNav——被应用中心「消息」tab 嵌入时同样撤掉左侧导航，
+ * 复用下面 .no-side-nav 的既有布局适配（高度 100% + 左沿补 12px 留白），不另写一套样式。
  */
-const hideSideNav = computed(() => route.path === '/wecom/chat');
+const hideSideNav = computed(() => props.noSideNav || route.path === '/wecom/chat');
 
 /**
  * 「裸面板」状态：撤掉 .wecom-main 这层白卡片背衬，让内容直接铺在画布 / 系统背景上。

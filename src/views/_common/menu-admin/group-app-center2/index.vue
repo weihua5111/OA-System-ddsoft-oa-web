@@ -30,8 +30,9 @@ import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
 const ApprovalPage = defineAsyncComponent(() => import('@/views/_business/workflow/workflow/approval/index.vue'));
 // 20261118-chenweihua：首页 tab 直接嵌入 /wecom/workbench 工作台原页，不再摆一份 mock 卡片
 const WorkbenchPage = defineAsyncComponent(() => import('@/views/wecom/workbench/index.vue'));
-// 20261119-chenweihua：消息 tab 嵌入 /wecom 外壳整页组件——其默认 activeTab 即 chat（消息），
-// 与点 /wecom 左侧「消息」导航后的页面同组件同状态；异步加载不拖慢首屏
+// 20261119-chenweihua：消息 tab 嵌入 /wecom 外壳组件——其默认 activeTab 即 chat（消息），
+// 与点 /wecom 左侧「消息」导航后的页面同组件同状态；异步加载不拖慢首屏。
+// 嵌入时传 no-side-nav 撤掉左侧导航条（用户要求），复用外壳既有 .no-side-nav 布局适配
 const WecomPage = defineAsyncComponent(() => import('@/views/wecom/index.vue'));
 
 const authStore = useAuthStore();
@@ -825,11 +826,12 @@ function onWindowFocus() {
           收起后只剩 tab 行高，flex-height 表格随之塌缩。main.content 是定高 flex 项，此处 100% 可解析
         -->
         <!--
-          20261119-chenweihua：消息 tab 嵌入 /wecom 整页组件（默认即消息子 tab），
-          与点 /wecom 左侧「消息」导航后同组件同状态；im-embed 定高接通其内部高度链
+          20261119-chenweihua：消息 tab 嵌入 /wecom 组件（默认即消息子 tab），
+          与点 /wecom 左侧「消息」导航后同组件同状态；im-embed 定高接通其内部高度链。
+          no-side-nav：嵌入时不渲染左侧导航条（用户要求），外壳走既有 .no-side-nav 适配
         -->
         <div v-if="tab === 'im'" class="im-embed">
-          <WecomPage />
+          <WecomPage no-side-nav />
         </div>
         <div v-if="tab === 'todo'" class="todo-embed">
           <ApprovalPage />
@@ -1155,15 +1157,12 @@ function onWindowFocus() {
 .todo-embed {
   height: 100%;
 }
-/* 20261119-chenweihua：消息嵌入层定高（同 todo-embed），并把 /wecom 外壳基于 100vh 的高度链
-   改接嵌入容器（思路同其 .no-side-nav 适配）；:deep 只作用于本页嵌入实例，/wecom 独立页不受影响 */
+/* 20261119-chenweihua：消息嵌入层定高（同 todo-embed）。嵌入实例传 no-side-nav，
+   外壳自身高度已由 .no-side-nav 规则置 100%，只剩 .wecom-main 的 100vh 需改接嵌入容器；
+   :deep 只作用于本页嵌入实例，/wecom 独立页不受影响 */
 .im-embed {
   height: 100%;
 }
-.im-embed :deep(.wecom-app) {
-  height: 100%;
-}
-.im-embed :deep(.wecom-side-nav),
 .im-embed :deep(.wecom-main) {
   height: calc(100% - 24px);
 }
