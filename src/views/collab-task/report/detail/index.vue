@@ -320,7 +320,12 @@ async function confirmRejectWorklog() {
   <ReportTaskDetail v-else-if="task && isReportTask" :task="task" @changed="load" />
   <div v-else-if="task" style="display: flex; flex-direction: column; gap: 12px">
     <!-- 固定快捷操作栏：紧凑内边距，高度贴合两行内容，不留多余空白 -->
-    <NCard size="small" content-style="padding: 8px 12px 4px">
+    <!--
+ flex:0 0 auto：全局 .page-host 规则(B)会把页级卡片 flex:1 撑满剩余高度，
+         本卡后面紧跟的不是 .n-card，豁免规则(C)不命中，须显式按内容收缩，
+         否则操作行下方被撑出大片空白 
+-->
+    <NCard size="small" style="flex: 0 0 auto" content-style="padding: 8px 12px 4px">
       <NSpace align="center" wrap>
         <span style="font-weight: 600">{{ task.code }}</span>
         <TaskStatusTag :status="task.status" />
@@ -360,7 +365,8 @@ async function confirmRejectWorklog() {
 
     <!-- 实际投入：可编辑（task:update），更新时间只读，由后端自动维护 -->
     <!-- 白色卡片承载，与快捷操作栏/基础信息表视觉统一 -->
-    <NCard v-if="can('task:update')" size="small" content-style="padding: 8px 12px">
+    <!-- flex:0 0 auto：同快捷操作栏，豁免全局页级卡片 flex:1 撑满，按内容收缩 -->
+    <NCard v-if="can('task:update')" size="small" style="flex: 0 0 auto" content-style="padding: 8px 12px">
       <NDivider style="margin: 0 0 8px">实际投入</NDivider>
       <!-- 一行三列，标题在左、输入在右（label-width 固定 90px，保证三列输入框起点对齐） -->
       <NGrid :cols="3" :x-gap="16" responsive="screen">
