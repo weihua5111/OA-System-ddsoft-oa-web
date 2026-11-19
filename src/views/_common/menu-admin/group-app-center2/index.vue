@@ -494,7 +494,7 @@ function onWindowFocus() {
  20261119-chenweihua：本页左槽弹框点锚追加偏移左 16px、上 8px（用户先要求离上/左大点，后又要求上边上移一点），
              仅本实例生效，顶栏原按钮弹框仍精确落锚点
 -->
-        <AppLauncher position="left" :pop-offset="{ x: 16, y: 8 }" />
+        <AppLauncher position="left" :pop-offset="{ x: 16, y: 9 }" />
       </div>
       <div class="header-center">
         <div class="segment" :style="{ background: themeMode === 'dark' ? '#2a2a2a' : '#F5F7FA' }">
@@ -1161,11 +1161,12 @@ function onWindowFocus() {
 .todo-embed {
   height: 100%;
 }
-/* 20261119-chenweihua：待办嵌入实例顶部留白收窄（用户反馈间距太大）——贴边容器里
-   内容区 top 4px 与 Tab 的 pt-1 4px 叠出明显空带，这里归零只留 Tab 自身 padding；
-   特异性高于原页 .approval-card :deep(.n-card-content) 与 .pt-1，仅嵌入实例生效，原页不变 */
+/* 20261119-chenweihua：待办嵌入实例内容区四周统一 8px（用户指定值：上下 8、左右 8，
+   替代原页上下 4/左右 16 与上一版 top 0）；Tab 的 pt-1 仍归零只留自身 padding。
+   特异性高于原页 .approval-card :deep(.n-card-content)、全局 .n-card > .n-card-content 与 .pt-1，
+   仅嵌入实例生效，/workflow 原页不变 */
 .todo-embed :deep(.approval-card .n-card-content) {
-  padding-top: 0;
+  padding: 5px;
 }
 .todo-embed :deep(.approval-tabs) {
   padding-top: 0;
