@@ -139,7 +139,8 @@ defineExpose({ select, onSearch, activeKey, activeLabel });
 
       <nav class="nav">
         <div v-for="g in domains" :key="g.key" class="nav-group">
-          <div class="nav-title">{{ g.label }}</div>
+          <!-- 20261119-chenweihua：无标题域（置顶 HR驾驶舱）不渲染分组标题，按钮直接顶到导航最上方 -->
+          <div v-if="g.label" class="nav-title">{{ g.label }}</div>
           <button
             v-for="p in g.pages"
             :key="p.key"

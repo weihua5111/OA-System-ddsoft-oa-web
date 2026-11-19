@@ -24,6 +24,14 @@ export interface HrNavDomain {
 }
 
 export const HR_NAV_DOMAINS: HrNavDomain[] = [
+  // 20261119-chenweihua：HR驾驶舱置顶为导航第一个菜单（用户拍板）。独立无标题域（label 空，
+  // workspace 不渲染分组标题），门控仍走 ANALYSIS_VIEW——无权时整组隐藏，不牵连其余域。
+  {
+    key: 'dashboard',
+    label: '',
+    viewCode: HR_PERMS.ANALYSIS_VIEW,
+    pages: [{ key: 'hr_analysis_dashboard', path: 'analysis/dashboard', label: 'HR驾驶舱', icon: 'grid' }]
+  },
   {
     key: 'core',
     label: '核心人事',
@@ -129,10 +137,7 @@ export const HR_NAV_DOMAINS: HrNavDomain[] = [
     key: 'analysis',
     label: '分析驾驶舱',
     viewCode: HR_PERMS.ANALYSIS_VIEW,
-    pages: [
-      { key: 'hr_analysis_dashboard', path: 'analysis/dashboard', label: 'HR驾驶舱', icon: 'grid' },
-      { key: 'hr_analysis_report', path: 'analysis/report', label: '报表中心', icon: 'chart' }
-    ]
+    pages: [{ key: 'hr_analysis_report', path: 'analysis/report', label: '报表中心', icon: 'chart' }]
   }
 ];
 

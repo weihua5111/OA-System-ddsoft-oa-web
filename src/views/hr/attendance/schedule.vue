@@ -346,55 +346,61 @@ defineExpose({
 
 <template>
   <HrPage title="排班管理">
-    <NSpace align="center" :size="8" class="hr-schedule__bar">
-      <!--
- 20261119-chenweihua：下拉菜单宽度不跟随触发器（consistent-menu-width=false），按最长选项
-           文字自适应展开，考勤组/班次全称可见；单元格改班触发器受列宽约束保持原宽，菜单同样自适应，
-           不撑破月视图网格。 
+    <!--
+ 20261119-chenweihua：两组工具条汇入页框标题行（#toolbar 插槽），标题/考勤组/月份导航/
+         批量排班/复制上周同行显示，窄屏自动换行；批量组仍受 canEdit 门控。 
 -->
-      <NSelect
-        :value="groupId"
-        :options="groupOptions"
-        size="small"
-        :consistent-menu-width="false"
-        class="hr-schedule__group-select"
-        placeholder="选择排班制考勤组"
-        @update:value="(v: string) => (groupId = v)"
-      />
-      <NButton size="small" @click="stepMonth(-1)">上一月</NButton>
-      <span class="hr-schedule__month">{{ month }}</span>
-      <NButton size="small" @click="stepMonth(1)">下一月</NButton>
-    </NSpace>
-    <NSpace v-if="canEdit" align="center" :size="8" class="hr-schedule__bar">
-      <NDatePicker
-        :value="batchRange"
-        type="daterange"
-        size="small"
-        clearable
-        class="hr-schedule__range"
-        @update:value="(v: [number, number] | null) => (batchRange = v)"
-      />
-      <NSelect
-        :value="batchShiftId"
-        :options="shiftOptions"
-        size="small"
-        :consistent-menu-width="false"
-        class="hr-schedule__shift-select"
-        placeholder="班次"
-        @update:value="(v: string) => (batchShiftId = v)"
-      />
-      <NButton size="small" type="primary" @click="applyBatch">批量排班</NButton>
-      <NDatePicker
-        :value="copyTargetDate"
-        type="date"
-        size="small"
-        clearable
-        placeholder="目标周任一天"
-        class="hr-schedule__copy-date"
-        @update:value="(v: number | null) => (copyTargetDate = v)"
-      />
-      <NButton size="small" @click="copyLastWeek">复制上周</NButton>
-    </NSpace>
+    <template #toolbar>
+      <NSpace align="center" :size="8" class="hr-schedule__bar">
+        <!--
+ 20261119-chenweihua：下拉菜单宽度不跟随触发器（consistent-menu-width=false），按最长选项
+             文字自适应展开，考勤组/班次全称可见；单元格改班触发器受列宽约束保持原宽，菜单同样自适应，
+             不撑破月视图网格。 
+-->
+        <NSelect
+          :value="groupId"
+          :options="groupOptions"
+          size="small"
+          :consistent-menu-width="false"
+          class="hr-schedule__group-select"
+          placeholder="选择排班制考勤组"
+          @update:value="(v: string) => (groupId = v)"
+        />
+        <NButton size="small" @click="stepMonth(-1)">上一月</NButton>
+        <span class="hr-schedule__month">{{ month }}</span>
+        <NButton size="small" @click="stepMonth(1)">下一月</NButton>
+      </NSpace>
+      <NSpace v-if="canEdit" align="center" :size="8" class="hr-schedule__bar">
+        <NDatePicker
+          :value="batchRange"
+          type="daterange"
+          size="small"
+          clearable
+          class="hr-schedule__range"
+          @update:value="(v: [number, number] | null) => (batchRange = v)"
+        />
+        <NSelect
+          :value="batchShiftId"
+          :options="shiftOptions"
+          size="small"
+          :consistent-menu-width="false"
+          class="hr-schedule__shift-select"
+          placeholder="班次"
+          @update:value="(v: string) => (batchShiftId = v)"
+        />
+        <NButton size="small" type="primary" @click="applyBatch">批量排班</NButton>
+        <NDatePicker
+          :value="copyTargetDate"
+          type="date"
+          size="small"
+          clearable
+          placeholder="目标周任一天"
+          class="hr-schedule__copy-date"
+          @update:value="(v: number | null) => (copyTargetDate = v)"
+        />
+        <NButton size="small" @click="copyLastWeek">复制上周</NButton>
+      </NSpace>
+    </template>
     <div v-if="currentGroup && members.length" class="hr-schedule__grid-wrap">
       <NTable size="small" :bordered="true" :single-line="false">
         <thead>
