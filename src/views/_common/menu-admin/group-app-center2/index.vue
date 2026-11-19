@@ -576,7 +576,11 @@ function onWindowFocus() {
         -->
         <div class="h-full flex-y-center justify-end">
           <TenantSelect v-if="!appStore.isMobile" v-model:value="tenantId" class="mr-12px w-150px" />
-          <GlobalSearch v-if="themeStore.header.globalSearch.visible && !appStore.isMobile" />
+          <!--
+ 20261119-chenweihua：本页搜索按钮点击后新浏览器标签页打开门户搜索页（用户要求）；
+            顶栏实例不传 new-tab，保持同标签页跳转
+          -->
+          <GlobalSearch v-if="themeStore.header.globalSearch.visible && !appStore.isMobile" new-tab />
           <MessageButton />
           <FullScreen v-if="!appStore.isMobile" :full="isFullscreen" @click="toggle" />
           <UserAvatar />
