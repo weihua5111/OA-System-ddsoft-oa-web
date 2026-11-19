@@ -48,6 +48,8 @@ const error = ref('');
 const summary = ref<HomeSummary | null>(null);
 const notices = ref<NoticeItem[]>([]);
 const todos = ref<TodoItem[]>([]);
+// 20261119-chenweihua：待办中心卡片暂时不显示，恢复时置 true
+const showTodoCenter = false;
 const scenes = ref<Scene[]>([]);
 const indicators = ref<IndicatorRow[]>([]);
 const supervision = ref<Supervision[]>([]);
@@ -149,7 +151,7 @@ function go(route: string) {
           <ImStat label="纳入监测" :value="summary.monitored" extra="配置生效预警规则" :icon="PulseOutline" />
         </div>
 
-        <NCard size="small" :bordered="false">
+        <NCard v-if="showTodoCenter" size="small" :bordered="false">
           <template #header>
             <div class="im-home__cardhead">
               <span>待办中心</span>
