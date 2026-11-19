@@ -11,6 +11,7 @@ import { fetchApprovalCounts, fetchLoadProcs, fetchStartProcess } from '@/servic
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
 import { useThemeStore } from '@/store/modules/theme';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { openAppInNewWindow } from '@/utils/app-link';
 // 20261119-chenweihua：头部右侧操作区复用全局顶栏（global-header）右侧的原组件，
 // 与顶栏同源同款，两处行为永远一致；TenantSelect/FullScreen/AppLauncher 走 unplugin 自动按需导入
@@ -29,12 +30,17 @@ import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
 const ApprovalPage = defineAsyncComponent(() => import('@/views/_business/workflow/workflow/approval/index.vue'));
 // 20261118-chenweihua：首页 tab 直接嵌入 /wecom/workbench 工作台原页，不再摆一份 mock 卡片
 const WorkbenchPage = defineAsyncComponent(() => import('@/views/wecom/workbench/index.vue'));
+// 20261119-chenweihua：消息 tab 嵌入 /wecom 外壳整页组件——其默认 activeTab 即 chat（消息），
+// 与点 /wecom 左侧「消息」导航后的页面同组件同状态；异步加载不拖慢首屏
+const WecomPage = defineAsyncComponent(() => import('@/views/wecom/index.vue'));
 
 const authStore = useAuthStore();
 // 20261119-chenweihua：头部右侧操作区的显示条件与全局顶栏保持一致——
 // 移动端隐藏租户/搜索/全屏，搜索随主题配置开关，应用按钮仅 pos=right 时出现在头像右边
 const appStore = useAppStore();
 const themeStore = useThemeStore();
+// 20261119-chenweihua：消息 tab 角标与 /wecom 左侧「消息」导航同源（IM 会话未读总数）
+const systemDesignStore = useSystemDesignStore();
 const { isFullscreen, toggle } = useFullscreen();
 const { appConfig } = useAppLauncher();
 const showRightApp = computed(() => appConfig.value?.pos === 'right');
@@ -100,7 +106,8 @@ const cardStyle = computed(() => ({
 // 内边距按 tab 分流（需求）：首页上下左右全 0 贴边嵌工作台，待办左右 0、上下保持 16；
 // 白卡片容器只用于应用/消息 tab，否则嵌页白上叠白、灰底丢失且位置偏移
 const mainStyle = computed(() => {
-  if (tab.value === 'home') {
+  // 20261119-chenweihua：消息 tab 同首页贴边（嵌 /wecom 整页，自带画布底色）
+  if (tab.value === 'home' || tab.value === 'im') {
     return { background: 'rgb(var(--layout-bg-color))', border: 'none', padding: '0', width: '100%' };
   }
   if (tab.value === 'todo') {
@@ -111,7 +118,7 @@ const mainStyle = computed(() => {
 // 20261118-chenweihua：body 外留白按 tab 分流（需求）：首页 0、待办左右 0 上下 16、
 // 应用 12px、消息保持 .body 默认 16px；与 mainStyle 内边距叠加后才是最终可见间距
 const bodyStyle = computed(() => {
-  if (tab.value === 'home') return { padding: '0' };
+  if (tab.value === 'home' || tab.value === 'im') return { padding: '0' };
   if (tab.value === 'todo') return { padding: '16px 0' };
   if (tab.value === 'app') return { padding: '12px' };
   return null;
@@ -516,7 +523,7 @@ function onWindowFocus() {
             应用
             <div v-if="tabBadge.app > 0" class="seg-badge">{{ tabBadge.app }}</div>
           </div>
-          <!-- 消息标签 - 带角标 -->
+          <!-- 通知标签 - 带角标（20261119-chenweihua：原「消息」tab 改名「通知」，内容不动） -->
           <div
             class="seg-item"
             :class="{ active: tab === 'msg' }"
@@ -526,8 +533,24 @@ function onWindowFocus() {
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
-            消息
+            通知
             <div v-if="tabBadge.msg > 0" class="seg-badge">{{ tabBadge.msg }}</div>
+          </div>
+          <!--
+            20261119-chenweihua：新增「消息」tab——点它嵌入 /wecom 左侧「消息」导航同款整页组件；
+            角标与该导航同源（IM 会话未读总数）
+          -->
+          <div
+            class="seg-item"
+            :class="{ active: tab === 'im' }"
+            role="button"
+            tabindex="0"
+            @click="tab = 'im'"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            消息
+            <div v-if="systemDesignStore.totalUnread > 0" class="seg-badge">{{ systemDesignStore.totalUnread }}</div>
           </div>
           <!-- 待办标签 - 带角标 -->
           <div
@@ -801,6 +824,13 @@ function onWindowFocus() {
           （百分比高度），父级无定高时失效，layout 高度退化为子内容自然高：侧栏展开时被分类树撑开、
           收起后只剩 tab 行高，flex-height 表格随之塌缩。main.content 是定高 flex 项，此处 100% 可解析
         -->
+        <!--
+          20261119-chenweihua：消息 tab 嵌入 /wecom 整页组件（默认即消息子 tab），
+          与点 /wecom 左侧「消息」导航后同组件同状态；im-embed 定高接通其内部高度链
+        -->
+        <div v-if="tab === 'im'" class="im-embed">
+          <WecomPage />
+        </div>
         <div v-if="tab === 'todo'" class="todo-embed">
           <ApprovalPage />
         </div>
@@ -1124,6 +1154,18 @@ function onWindowFocus() {
 /* 20261118-chenweihua：待办嵌入层定高，接通 approval 页 h-full / flex-height 定高链（根因见模板注释） */
 .todo-embed {
   height: 100%;
+}
+/* 20261119-chenweihua：消息嵌入层定高（同 todo-embed），并把 /wecom 外壳基于 100vh 的高度链
+   改接嵌入容器（思路同其 .no-side-nav 适配）；:deep 只作用于本页嵌入实例，/wecom 独立页不受影响 */
+.im-embed {
+  height: 100%;
+}
+.im-embed :deep(.wecom-app) {
+  height: 100%;
+}
+.im-embed :deep(.wecom-side-nav),
+.im-embed :deep(.wecom-main) {
+  height: calc(100% - 24px);
 }
 .content {
   flex: 1;
