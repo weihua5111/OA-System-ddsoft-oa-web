@@ -1161,12 +1161,11 @@ function onWindowFocus() {
 .todo-embed {
   height: 100%;
 }
-/* 20261119-chenweihua：待办嵌入实例内容区四周统一 8px（用户指定值：上下 8、左右 8，
-   替代原页上下 4/左右 16 与上一版 top 0）；Tab 的 pt-1 仍归零只留自身 padding。
-   特异性高于原页 .approval-card :deep(.n-card-content)、全局 .n-card > .n-card-content 与 .pt-1，
-   仅嵌入实例生效，/workflow 原页不变 */
+/* 20261119-chenweihua：待办嵌入实例内容区上下 6px、左右 10px（用户指定值）；
+   Tab 的 pt-1 仍归零只留自身 padding。特异性高于原页 .approval-card :deep(.n-card-content)、
+   全局 .n-card > .n-card-content 与 .pt-1，仅嵌入实例生效，/workflow 原页不变 */
 .todo-embed :deep(.approval-card .n-card-content) {
-  padding: 5px;
+  padding: 6px 10px;
 }
 .todo-embed :deep(.approval-tabs) {
   padding-top: 0;
