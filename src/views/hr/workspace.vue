@@ -321,13 +321,20 @@ defineExpose({ select, activeKey });
     opacity: 0.3;
   }
 }
+/* 20261119-chenweihua：右侧内容区整体做成卡片（容器底色+圆角+细边+浅投影），
+   外边距 12px 与左导航/视口留出间隙，滚动仍在卡片内部，内页 height:100% 布局不受影响 */
 .hr-content {
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px;
+  margin: 12px;
+  padding: 16px;
   box-sizing: border-box;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
 }
 @media (max-width: 900px) {
   .hr-side {
