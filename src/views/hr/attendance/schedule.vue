@@ -347,10 +347,16 @@ defineExpose({
 <template>
   <HrPage title="排班管理">
     <NSpace align="center" :size="8" class="hr-schedule__bar">
+      <!--
+ 20261119-chenweihua：下拉菜单宽度不跟随触发器（consistent-menu-width=false），按最长选项
+           文字自适应展开，考勤组/班次全称可见；单元格改班触发器受列宽约束保持原宽，菜单同样自适应，
+           不撑破月视图网格。 
+-->
       <NSelect
         :value="groupId"
         :options="groupOptions"
         size="small"
+        :consistent-menu-width="false"
         class="hr-schedule__group-select"
         placeholder="选择排班制考勤组"
         @update:value="(v: string) => (groupId = v)"
@@ -372,6 +378,7 @@ defineExpose({
         :value="batchShiftId"
         :options="shiftOptions"
         size="small"
+        :consistent-menu-width="false"
         class="hr-schedule__shift-select"
         placeholder="班次"
         @update:value="(v: string) => (batchShiftId = v)"
@@ -407,6 +414,7 @@ defineExpose({
                 :value="scheduleOf(m.id, date)?.shiftId ?? null"
                 :options="shiftOptions"
                 size="small"
+                :consistent-menu-width="false"
                 @update:value="(v: string) => onCellShift(m.id, date, v)"
               />
               <span v-else>{{ cellText(m.id, date) }}</span>
