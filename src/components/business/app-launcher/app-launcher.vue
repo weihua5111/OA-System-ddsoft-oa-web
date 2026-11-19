@@ -231,6 +231,7 @@ watch(
     -->
     <ButtonIcon
       v-if="active"
+      class="app-launcher-btn"
       tooltip-content="应用"
       :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'"
       @click="handleShowChange(!show)"
@@ -388,6 +389,18 @@ watch(
    display:contents 让它不产生盒子，顶栏 flex 仍直接把按钮当子项，布局与原来完全一致 */
 .app-launcher {
   display: contents;
+}
+
+/* 20261120-chenweihua：九点按钮 hover/按下/聚焦 去灰底、图标变主题蓝（用户要求）。
+   直接覆盖 naive 按钮的 CSS 变量（元素级变量优先于任何选择器优先级），
+   图标 fill=currentColor 随文字色变蓝；顶栏与页头左槽两实例同款生效 */
+.app-launcher :deep(.app-launcher-btn) {
+  --n-color-hover: transparent;
+  --n-color-pressed: transparent;
+  --n-color-focus: transparent;
+  --n-text-color-hover: rgb(var(--primary-color));
+  --n-text-color-pressed: rgb(var(--primary-color));
+  --n-text-color-focus: rgb(var(--primary-color));
 }
 
 /* 弹框内容容器：大小随内容自适应，仅限制不超出视口 */
