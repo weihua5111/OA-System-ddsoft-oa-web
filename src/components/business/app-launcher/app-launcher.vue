@@ -26,9 +26,6 @@ import { useAppLauncher } from './use-app-launcher';
 const props = defineProps<{
   /** 本实例负责的位置：left=折叠按钮处；right=头像右边 */
   position: 'left' | 'right';
-  /** 20261119-chenweihua：弹框点锚的可选追加偏移（px）——宿主页面（应用中心左槽）要求弹框离上/左更远；
-      不传则 x/y 仍精确落在锚点，顶栏原实例行为不变 */
-  popOffset?: { x?: number; y?: number };
 }>();
 
 defineOptions({ name: 'AppLauncher' });
@@ -238,18 +235,15 @@ watch(
     >
       <SvgIcon icon="material-symbols:apps" />
     </ButtonIcon>
-    <!--
- 20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始；
-         20261119-chenweihua：popOffset 为宿主实例可选追加偏移（应用中心左槽要求离上/左更远），不传仍落锚点 
--->
+    <!-- 20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始 -->
     <NPopover
       v-if="active"
       :show="show"
       trigger="click"
       display-directive="show"
       placement="bottom-start"
-      :x="anchorLeft + (popOffset?.x ?? 0)"
-      :y="anchorTop + (popOffset?.y ?? 0)"
+      :x="anchorLeft"
+      :y="anchorTop"
       :show-arrow="false"
       :style="popStyle"
       @update:show="handleShowChange"
@@ -392,15 +386,15 @@ watch(
 }
 
 /* 20261120-chenweihua：九点按钮 hover/按下/聚焦 去灰底、图标变主题蓝（用户要求）。
-   naive 把 --n-color-hover 等变量写在按钮内联 style 上，内联优先级高于样式表，
-   必须 !important 才能盖掉；图标 fill=currentColor 随文字色变蓝；顶栏与页头左槽两实例同款生效 */
+   直接覆盖 naive 按钮的 CSS 变量（元素级变量优先于任何选择器优先级），
+   图标 fill=currentColor 随文字色变蓝；顶栏与页头左槽两实例同款生效 */
 .app-launcher :deep(.app-launcher-btn) {
-  --n-color-hover: transparent !important;
-  --n-color-pressed: transparent !important;
-  --n-color-focus: transparent !important;
-  --n-text-color-hover: rgb(var(--primary-color)) !important;
-  --n-text-color-pressed: rgb(var(--primary-color)) !important;
-  --n-text-color-focus: rgb(var(--primary-color)) !important;
+  --n-color-hover: transparent;
+  --n-color-pressed: transparent;
+  --n-color-focus: transparent;
+  --n-text-color-hover: rgb(var(--primary-color));
+  --n-text-color-pressed: rgb(var(--primary-color));
+  --n-text-color-focus: rgb(var(--primary-color));
 }
 
 /* 弹框内容容器：大小随内容自适应，仅限制不超出视口 */
