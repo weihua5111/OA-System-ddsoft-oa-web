@@ -299,6 +299,15 @@ const msgFullList = ref([
   { id: 2, title: '请假申请通知', desc: '张三提交了新的请假申请', source: 'HR系统', time: '2小时前', isNew: true },
   { id: 3, title: '采购订单创建', desc: '采购订单PO-20260406已创建', source: '采购系统', time: '3小时前', isNew: true }
 ]);
+// 20261119-chenweihua：消息搜索关键词，空串 = 不过滤
+const msgKeyword = ref('');
+// 20261119-chenweihua：按标题/描述/来源做不区分大小写的包含匹配；
+// 关键词为空直接返回原数组，不做无谓的遍历拼接
+const filteredMsgList = computed(() => {
+  const kw = msgKeyword.value.trim().toLowerCase();
+  if (!kw) return msgFullList.value;
+  return msgFullList.value.filter(item => `${item.title}${item.desc}${item.source}`.toLowerCase().includes(kw));
+});
 // 20261118-chenweihua：常用应用 = 当前用户点击次数前 6（后端按 click_nums 倒序返回）。
 // 点击记录统一在 app-link 的 openAppInNewWindow 里上报，这里只负责取数展示
 const hotLoading = ref(false);
@@ -707,13 +716,18 @@ function onWindowFocus() {
               >
                 通知
               </div>
+              <!--
+ 20261119-chenweihua：消息搜索框，与分类 tab 同行靠右，
+                   输入即按标题/描述/来源实时过滤下方列表 
+-->
+              <input v-model="msgKeyword" class="msg-search" type="text" placeholder="搜索消息" />
             </div>
             <div class="msg-list">
               <!--
  20261119-chenweihua：msg-full-item 紧凑单行样式只作用于本消息列表，
                    不波及消息弹窗里共用 .msg-item 的条目 
 -->
-              <div v-for="item in msgFullList" :key="item.id" class="msg-item msg-full-item" :style="cardStyle">
+              <div v-for="item in filteredMsgList" :key="item.id" class="msg-item msg-full-item" :style="cardStyle">
                 <div class="msg-content">
                   <div class="msg-title" :style="{ color: themeMode === 'dark' ? '#fff' : '#1D2129' }">
                     {{ item.title }}
@@ -738,6 +752,8 @@ function onWindowFocus() {
                 </div>
                 <div v-if="item.isNew" class="msg-badge">新</div>
               </div>
+              <!-- 20261119-chenweihua：搜索无结果时的空态提示（NEmpty 为本页已引入组件） -->
+              <NEmpty v-if="!filteredMsgList.length" description="暂无匹配消息" />
             </div>
           </div>
         </div>
@@ -1221,6 +1237,8 @@ function onWindowFocus() {
 /* 消息页面 */
 .msg-tabs {
   display: flex;
+  /* 20261119-chenweihua：搜索框比 tab 文字高，同行元素改垂直居中对齐 */
+  align-items: center;
   gap: 20px;
   margin-bottom: 16px;
   font-size: 14px;
@@ -1235,6 +1253,25 @@ function onWindowFocus() {
 .mt.act {
   color: #2d5bff;
   font-weight: 500;
+}
+/* 20261119-chenweihua：消息搜索框。margin-left:auto 推到 tab 行最右；
+   边框/圆角与消息卡片同款（1px #e5e6eb），聚焦转主题蓝；透明底随页面明暗主题 */
+.msg-search {
+  margin-left: auto;
+  width: 180px;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  outline: none;
+}
+.msg-search:focus {
+  border-color: #2d5bff;
+}
+.dark .msg-search {
+  border-color: #444;
 }
 .msg-list {
   display: flex;
