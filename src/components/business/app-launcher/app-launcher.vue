@@ -213,6 +213,21 @@ watch(
 
 <template>
   <div class="app-launcher">
+    <!--
+      20261119-chenweihua：按钮必须独立渲染，不能放 NPopover 的 trigger 插槽。
+      naive-ui Popover 一旦收到 x/y（含初始 0）即进入「手动定位」模式（源码 positionManually），
+      该模式下 trigger 插槽整个不渲染（VTarget 输出 null）——这正是「配置正常、active=true、
+      容器已挂载，九宫格按钮却凭空消失」的根因。改为：按钮直接作顶栏子元素，点击切换受控 show；
+      NPopover 只负责弹层，x/y 点锚定位行为不变。
+    -->
+    <ButtonIcon
+      v-if="active"
+      tooltip-content="应用"
+      :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'"
+      @click="handleShowChange(!show)"
+    >
+      <SvgIcon icon="material-symbols:apps" />
+    </ButtonIcon>
     <!-- 20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始 -->
     <NPopover
       v-if="active"
@@ -226,12 +241,6 @@ watch(
       :style="popStyle"
       @update:show="handleShowChange"
     >
-      <template #trigger>
-        <ButtonIcon tooltip-content="应用" :tooltip-placement="position === 'left' ? 'bottom-start' : 'bottom-end'">
-          <SvgIcon icon="material-symbols:apps" />
-        </ButtonIcon>
-      </template>
-
       <!-- 20261118-chenweihua：菜单类内容四周留 16px；URL 类（站内页/iframe）保持齐平不加白边 -->
       <div v-if="opened" class="app-pop" :class="{ 'app-pop--flush': cfg.type === 'url' }">
         <!-- 类型=URL：站内地址直接挂页面组件（无 iframe 启动等待），站外地址才用 iframe -->
