@@ -1161,6 +1161,15 @@ function onWindowFocus() {
 .todo-embed {
   height: 100%;
 }
+/* 20261119-chenweihua：待办嵌入实例顶部留白收窄（用户反馈间距太大）——贴边容器里
+   内容区 top 4px 与 Tab 的 pt-1 4px 叠出明显空带，这里归零只留 Tab 自身 padding；
+   特异性高于原页 .approval-card :deep(.n-card-content) 与 .pt-1，仅嵌入实例生效，原页不变 */
+.todo-embed :deep(.approval-card .n-card-content) {
+  padding-top: 0;
+}
+.todo-embed :deep(.approval-tabs) {
+  padding-top: 0;
+}
 /* 20261119-chenweihua：消息嵌入层定高（同 todo-embed）。嵌入实例传 no-side-nav，
    外壳自身高度已由 .no-side-nav 规则置 100%，只剩 .wecom-main 的 100vh 需改接嵌入容器；
    :deep 只作用于本页嵌入实例，/wecom 独立页不受影响 */
