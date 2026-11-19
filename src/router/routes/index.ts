@@ -3347,7 +3347,7 @@ const customRoutes: ManualRoute[] = [
         name: 'hr_workspace',
         path: 'workspace',
         component: 'view.hr_workspace',
-        meta: { title: '人事工作台', constant: true }
+        meta: { title: '人事工作台', constant: true, standalone: true, hideInMenu: true }
       },
       {
         name: 'hr_core_org',

@@ -1,12 +1,12 @@
 // 20261115-chenweihua：人事演示开关（决策 D7）。关闭后数据层改走 /hr/* 后台。
-// 20261117-chenweihua：B4-T5 生产落地裁决——生产默认后台态（无键=后台真实数据），演示 opt-in：
-// 仅 localStorage 显式 'on' 才开启演示种子；切换 UX 不变（setDemoMode 读写同一键）。
+// 20261119-chenweihua：用户裁决——演示开关默认开（无键=演示种子），仅显式 'off' 才切后台真实数据；
+// 切换 UX 不变（setDemoMode 读写同一键）。
 // 依赖：vue。被依赖：demo/source、hr-page、hr-demo-switch。
 // 约束：持久化 localStorage；关闭后不静默回退假数据（规范 §1.2）。
 import { ref } from 'vue';
 
 const KEY = 'hr-demo-mode';
-export const demoMode = ref(localStorage.getItem(KEY) === 'on');
+export const demoMode = ref(localStorage.getItem(KEY) !== 'off');
 export const backendReady = ref(false);
 
 export function setDemoMode(on: boolean): void {

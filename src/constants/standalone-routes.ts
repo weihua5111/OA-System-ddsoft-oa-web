@@ -27,6 +27,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { name: 'help-docs_category', path: '/help-docs/category/:id' },
   { name: 'help-docs_doc', path: '/help-docs/doc/:id' },
   { name: 'help-docs_records', path: '/help-docs/records' },
+  { name: 'hr_workspace', path: 'workspace' },
   { name: 'icon-generator', path: '/icon-generator' },
   { name: 'portal_carousel_blank', path: '/portal/portal/carousel' },
   { name: 'rili-calendar', path: '/rili-calendar' },

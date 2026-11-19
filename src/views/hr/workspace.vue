@@ -181,6 +181,7 @@ defineExpose({ select, activeKey });
   display: flex;
   flex-direction: row;
   flex: 1 1 0;
+  height: 100%;
   min-height: 0;
   width: 100%;
   color: var(--pv-text);

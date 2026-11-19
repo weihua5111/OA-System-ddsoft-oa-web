@@ -1,5 +1,5 @@
 // src/views/hr/demo/__tests__/mode.spec.ts
-// 20261117-chenweihua：B4-T5 语义翻转——生产默认后台态（无键=后台真实数据），演示 opt-in（仅显式 'on'）。
+// 20261119-chenweihua：用户裁决——演示开关默认开（无键=演示种子），仅显式 'off' 才切后台真实数据。
 // demoMode 在模块加载时一次性读 localStorage，故默认值用例用 vi.resetModules + 动态 import 取全新模块，
 // 保证断言测的是「加载时默认」而非上一用例遗留的内存态（有区分度）。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,21 +12,21 @@ async function importFreshMode() {
 
 describe('hr demo mode', () => {
   beforeEach(() => localStorage.clear());
-  it('无键默认后台态（生产默认，演示 opt-in）', async () => {
+  it('无键默认演示态（演示默认开）', async () => {
     expect(localStorage.getItem('hr-demo-mode')).toBeNull();
-    const fresh = await importFreshMode();
-    expect(fresh.demoMode.value).toBe(false);
-  });
-  it('显式 on 才开启演示', async () => {
-    localStorage.setItem('hr-demo-mode', 'on');
     const fresh = await importFreshMode();
     expect(fresh.demoMode.value).toBe(true);
   });
-  it('非 on 值（off/脏值）一律后台态，不静默回退演示', async () => {
+  it('显式 off 才关闭演示切后台', async () => {
     localStorage.setItem('hr-demo-mode', 'off');
-    expect((await importFreshMode()).demoMode.value).toBe(false);
+    const fresh = await importFreshMode();
+    expect(fresh.demoMode.value).toBe(false);
+  });
+  it('非 off 值（on/脏值）一律演示态', async () => {
+    localStorage.setItem('hr-demo-mode', 'on');
+    expect((await importFreshMode()).demoMode.value).toBe(true);
     localStorage.setItem('hr-demo-mode', '1');
-    expect((await importFreshMode()).demoMode.value).toBe(false);
+    expect((await importFreshMode()).demoMode.value).toBe(true);
   });
   it('setDemoMode 持久化到 hr-demo-mode', () => {
     setDemoMode(false);
