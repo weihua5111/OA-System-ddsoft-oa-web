@@ -1903,7 +1903,7 @@ function materialNextPage() {
                     <WecomIcon v-else :name="q.iconName" :size="18" color="#fff" />
                     <span v-if="q.badge" class="quick-icon-badge">{{ q.badge }}</span>
                   </div>
-                  <span>{{ q.name }}</span>
+                  <span class="quick-name" :title="q.name">{{ q.name }}</span>
                 </div>
               </div>
               <!-- 分页控件（应用较多时显示） -->
@@ -3662,6 +3662,10 @@ function materialNextPage() {
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  /* 20261119-chenweihua：每页固定 6 个（3列×2行），行高按剩余空间均分。
+     原来行高由内容撑开，卡片是固定高度（--wb-h-row3），第二行连同应用名会被裁在可视区外，
+     看着就是「第二行没有名字」。改成两行等分后，两行始终完整落在卡片内。 */
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 10px;
   /* 20261105 需求②：卡片固定高度，宫格放不下时纵向滚动（align-content:start 防止行被拉伸居中） */
   flex: 1;
@@ -3673,8 +3677,11 @@ function materialNextPage() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 14px 6px;
+  /* 20261119-chenweihua：压缩上下留白并居中，保证「图标48 + 间距 + 名称」在等分行高里放得下 */
+  justify-content: center;
+  min-height: 0;
+  gap: 6px;
+  padding: 4px 6px;
   border-radius: 10px;
   cursor: pointer;
   transition:
@@ -3694,8 +3701,19 @@ function materialNextPage() {
   transform: translateY(-2px);
   box-shadow: 0 4px 10px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
 }
+/* 20261119-chenweihua：应用名单行显示，超长用省略号，鼠标悬浮看全称（title）。
+   原来允许换行，名字长的应用会把条目撑高，固定高度卡片里名字就被挤到裁切区外看不见。 */
+.quick-name {
+  max-width: 100%;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .quick-icon-wrap {
   position: relative;
+  /* 图标不参与压缩：空间紧张时先保住图标尺寸，名称行才不会被顶出去 */
+  flex-shrink: 0;
   width: 48px;
   height: 48px;
   border-radius: 12px;
