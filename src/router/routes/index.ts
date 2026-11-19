@@ -3340,9 +3340,15 @@ const customRoutes: ManualRoute[] = [
     name: 'hr',
     path: '/hr',
     component: 'layout.base',
-    redirect: '/hr/core/roster',
+    redirect: '/hr/workspace',
     meta: { title: '人事管理', icon: 'mdi:account-tie', constant: true },
     children: [
+      {
+        name: 'hr_workspace',
+        path: 'workspace',
+        component: 'view.hr_workspace',
+        meta: { title: '人事工作台', constant: true }
+      },
       {
         name: 'hr_core_org',
         path: 'core/org',

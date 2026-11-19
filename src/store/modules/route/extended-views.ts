@@ -797,6 +797,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'indicator-subscribe': () => import('@/views/indicator/subscribe.vue'),
 
   // 20261115-chenweihua：人事 P0 演示视图登记（与 routes/index.ts 的 /hr 块对应）
+  hr_workspace: () => import('@/views/hr/workspace.vue'),
   hr_core_org: () => import('@/views/hr/core/org.vue'),
   hr_core_job_level: () => import('@/views/hr/core/job-level.vue'),
   hr_core_roster: () => import('@/views/hr/core/roster.vue'),
