@@ -48,7 +48,11 @@ async function handleReadAll() {
 /** 跳转通知中心 */
 function toAllNotifications() {
   show.value = false;
-  router.push('/notification/notification');
+  // 20261119-chenweihua：「查看全部」用独立浏览器窗口打开消息中心——
+  // window.open 带 width/height 窗口特征参数时浏览器按新窗口而非新标签页打开，
+  // 既不占用主窗口标签栏，也不打断当前页面。
+  const { href } = router.resolve('/notification/notification');
+  window.open(href, '_blank', 'noopener,noreferrer,width=1200,height=800');
 }
 
 /** 点击单条消息 */
