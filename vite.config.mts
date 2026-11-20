@@ -788,7 +788,13 @@ export default defineConfig(configEnv => {
           // dev 下首开的全部耗时都花在「逐个发现并转译」上；warmup 把这条链在
           // server.listen 期间转完存进模块图，代价只是启动略慢，生产构建不受影响。
           // 与上方 studio 两个入口同理：菜单点击/深链进来的页面不该让用户付冷启动。
-          './src/views/_business/workflow/workflow/definition/index.vue'
+          './src/views/_business/workflow/workflow/definition/index.vue',
+          // 20261120-chenweihua：登录后默认首页（/wecom/workbench，routeHome 缺省值）。
+          // 主体 wecom-workbench.vue 2500+ 行，dev 下首访要现转译它和它的依赖链，
+          // 是「登录后第一个页面慢」的主要来源；与上方 studio/流程定义同一处理，
+          // server.listen 期间预转译存进模块图。壳页（workbench/index.vue）只有几行，
+          // 预热重组件即覆盖其绝大部分依赖；/wecom 壳页静态引用同一组件，同样受益。
+          './src/views/wecom/components/wecom-workbench.vue'
         ]
       }
     },

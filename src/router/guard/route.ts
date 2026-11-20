@@ -270,6 +270,10 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
  * 为什么能命中同一份代码：这里写的别名路径与 router/elegant/imports.ts 里
  * studio_editor / studio_preview 指向的是同一个模块 id。dev 下同一个 URL 请求复用一次转译结果，
  * prod 下 Rollup 解析到同一个 chunk，不会额外多打一份包。
+ *
+ * 20261120-chenweihua：登录后默认首页（/wecom/workbench，routeHome 缺省值）同样冷启动预取。
+ * 壳页只有几行，真实内容在 defineAsyncComponent 里的 wecom-workbench.vue（2500+ 行），
+ * 只预热壳 chunk 没有意义，直接预热重组件本体；/wecom 壳页静态引用同一组件，一并命中。
  */
 function prefetchTargetViewChunk(path: unknown): void {
   if (typeof path !== 'string') return;
@@ -284,6 +288,11 @@ function prefetchTargetViewChunk(path: unknown): void {
   }
   if (path.startsWith('/workflow/business-table/')) {
     import('@/views/_business/workflow/workflow/business-table/index.vue').catch(() => undefined);
+    return;
+  }
+  // 其余 /wecom/* 子页（应用/培训/服务等）不需要工作台组件，不预热
+  if (path === '/wecom' || path.startsWith('/wecom/workbench')) {
+    import('@/views/wecom/components/wecom-workbench.vue').catch(() => undefined);
   }
 }
 

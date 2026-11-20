@@ -40,7 +40,11 @@ import {
   type FileIconType,
   normalizeFileIcon
 } from '@/views/_business/filemanager/filemanager/components/fileIconType';
-import { openFilePreview } from '@/components/file-viewer';
+// 20261120-chenweihua：直连轻模块，不走 @/components/file-viewer 桶文件。
+// 桶文件静态 re-export 了 CascadeFilePreviewModal / FilePreviewHost / NativePdfView 等
+// 十几个预览弹层模块，首屏只用 openFilePreview 这一个函数却要把它们全部下载/转译
+// （与 20261112 im-unread 绕过 business 桶文件同一问题同一修法）。
+import { openFilePreview } from '@/components/file-viewer/open-file-preview';
 import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
 // 20261105-chenweihua：分类图标与菜单图标同源（在线图标/图标库/本地上传三选一），
@@ -895,9 +899,22 @@ function openApp(app: AppView) {
  */
 async function loadDynamicSections() {
   const cfg = wbConfig.value;
+  // 20261120-chenweihua：分类与应用列表两个请求互不依赖，由串行 await 改为并行发起，
+  // 首屏少付一次接口往返。catch 保留原「打日志 + 跳过该区块」语义，失败返回 null 不影响另一路。
+  const [classifyRes, appListRes] = await Promise.all([
+    fetchGetAllAppClassifyList().catch(err => {
+      console.error('[Workbench] 应用分类名称加载失败:', err);
+      return null;
+    }),
+    fetchGetAppSimpleList().catch(err => {
+      console.error('[Workbench] 应用列表加载失败:', err);
+      return null;
+    })
+  ]);
+
   // 1. 分类名称 + 分类图标映射（图标在【应用分类-新增/编辑分类】配置，三种来源统一编码成单个字符串）
-  try {
-    const { data, error } = await fetchGetAllAppClassifyList();
+  if (classifyRes) {
+    const { data, error } = classifyRes;
     if (!error && data) {
       const map: Record<string, string> = {};
       const iconMap: Record<string, string> = {};
@@ -908,14 +925,12 @@ async function loadDynamicSections() {
       categoryNameMap.value = map;
       categoryIconMap.value = iconMap;
     }
-  } catch (err) {
-    console.error('[Workbench] 应用分类名称加载失败:', err);
   }
 
   // 2. 20261118-chenweihua：一次拉取 /app-admin 应用列表建立 id→应用 映射（替代原逐分类请求）。
   //    /sys/form/app/list 通常返回裸数组，个别环境包成 { data: [] }，两种形态都兼容（与 wecom-apps 同口径）
-  try {
-    const { data, error } = await fetchGetAppSimpleList();
+  if (appListRes) {
+    const { data, error } = appListRes;
     if (!error) {
       const inner = (data as { data?: unknown } | null)?.data;
       const arr = Array.isArray(data) ? data : inner;
@@ -926,8 +941,6 @@ async function loadDynamicSections() {
       });
       appById.value = map;
     }
-  } catch (err) {
-    console.error('[Workbench] 应用列表加载失败:', err);
   }
 
   // 3. 信息栏目 tabs（watch(activeNoticeTab) 不会在“值未变化”时触发，故首栏文章手动加载一次）
