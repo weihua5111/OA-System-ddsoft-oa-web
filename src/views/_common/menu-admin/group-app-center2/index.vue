@@ -361,8 +361,8 @@ function onWindowFocus() {
 </script>
 
 <template>
-  <!-- 20261120-chenweihua：home/app 两 tab 头部作独立圆角卡片（head-card，见样式区注释），其余 tab 原样 -->
-  <div class="app-center" :class="[themeMode, { 'head-card': tab === 'home' || tab === 'app' }]">
+  <!-- 20261120-chenweihua：home/im 两 tab 头部作独立圆角卡片（head-card，见样式区注释），其余 tab（含应用）原样 -->
+  <div class="app-center" :class="[themeMode, { 'head-card': tab === 'home' || tab === 'im' }]">
     <!-- 可拖动的主题设置悬浮按钮 -->
     <div
       v-if="false"
@@ -925,7 +925,7 @@ function onWindowFocus() {
 .app-center.dark {
   background: #121212;
 }
-/* 20261120-chenweihua：首页/应用两 tab 头部独立圆角卡片（用户要求）：容器换系统灰底
+/* 20261120-chenweihua：首页/消息两 tab 头部独立圆角卡片（用户要求，应用 tab 明确不动）：容器换系统灰底
    （与嵌页画布同色，圆角缺口露灰），header 自身取主题面板色 + 四角 12px 圆角 + 去底部灰线；
    其它 tab 保持原白容器+上圆角+底部分隔线。置于 .app-center.dark 之后，同特异性覆盖深色容器底 */
 .app-center.head-card {
