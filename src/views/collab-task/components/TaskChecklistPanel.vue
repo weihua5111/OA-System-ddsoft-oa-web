@@ -81,7 +81,7 @@ function todayStr(): string {
 }
 
 /** 到期：有下次检查日且不早于当天；ONCE 项完成后后端置空该列，自然不再提示 */
-const isDue = (c: CheckItem) => !c.done && !!c.nextCheckDate && c.nextCheckDate <= todayStr();
+const isDue = (c: CheckItem) => !c.done && Boolean(c.nextCheckDate) && c.nextCheckDate <= todayStr();
 
 async function load() {
   if (!props.taskId) return;
@@ -97,7 +97,10 @@ function onCycleChange(v: CheckCycle) {
 }
 
 async function addItem() {
-  const lines = form.value.titles.split('\n').map(s => s.trim()).filter(Boolean);
+  const lines = form.value.titles
+    .split('\n')
+    .map(s => s.trim())
+    .filter(Boolean);
   if (!form.value.subTaskId) return message.warning('请选择关联的子任务');
   if (!lines.length) return message.warning('请填写检查内容');
   if (lines.length > 1) {
@@ -161,7 +164,8 @@ async function saveRecord() {
     </NAlert>
 
     <template v-else-if="can('task:update')">
-      <NGrid :cols="4" :x-gap="12" responsive="screen" item-responsive>
+      <!-- y-gap：字段总跨度超过 4 列会折行（窄屏折得更多），只设 x-gap 时上下两行紧贴，补 12px 行距与列距一致 -->
+      <NGrid :cols="4" :x-gap="12" :y-gap="12" responsive="screen" item-responsive>
         <NGi span="4 m:2">
           <NInput
             v-model:value="form.titles"
@@ -177,7 +181,12 @@ async function saveRecord() {
           <NSelect v-model:value="form.assigneeId" :options="memberOptions" placeholder="检查人（可选）" clearable />
         </NGi>
         <NGi>
-          <NSelect :value="form.checkCycle" :options="cycleOptions" placeholder="检查周期" @update:value="onCycleChange" />
+          <NSelect
+            :value="form.checkCycle"
+            :options="cycleOptions"
+            placeholder="检查周期"
+            @update:value="onCycleChange"
+          />
         </NGi>
         <NGi>
           <NDatePicker
@@ -211,7 +220,13 @@ async function saveRecord() {
     <div
       v-for="c in items"
       :key="c.id"
-      style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)"
+      style="
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px dashed var(--line-color, #f0f0f0);
+      "
     >
       <NCheckbox :checked="c.done" :disabled="!can('task:update')" @update:checked="toggle(c)">
         <span :style="c.done ? 'color:#999;text-decoration:line-through' : ''">{{ c.title }}</span>
