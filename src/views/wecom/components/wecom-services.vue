@@ -334,7 +334,8 @@ const features = [
     iconColor: 'blue',
     title: $t('wecom.featProjectDesign'),
     desc: $t('wecom.featProjectDesignDesc'),
-    link: '/ai-project'
+    // 20261120-chenweihua：项目设计入口改跳 Studio 综合设计工具（原 /ai-project 废弃）
+    link: '/studio'
   },
   {
     iconName: 'bar-chart',
