@@ -235,14 +235,17 @@ watch(
     >
       <SvgIcon icon="material-symbols:apps" />
     </ButtonIcon>
-    <!-- 20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始 -->
+    <!--
+      20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始；
+      20261120-chenweihua：x 追加 16px 左间距（用户要求弹框离左边有点距离），y 仍精确落锚点
+    -->
     <NPopover
       v-if="active"
       :show="show"
       trigger="click"
       display-directive="show"
       placement="bottom-start"
-      :x="anchorLeft"
+      :x="anchorLeft + 16"
       :y="anchorTop"
       :show-arrow="false"
       :style="popStyle"
@@ -443,11 +446,12 @@ watch(
 
 /* 样式1：四列应用网格 */
 .s1-grid {
-  /* 20261118-chenweihua：网格自身再留 16px 内边距（用户浏览器检视器确认的效果） */
+  /* 20261118-chenweihua：网格自身再留 16px 内边距（用户浏览器检视器确认的效果）；
+     20261120-chenweihua：列宽 96→112、列距 12→16，弹框整体加宽（用户要求宽度大点） */
   padding: 16px;
   display: grid;
-  grid-template-columns: repeat(4, 96px);
-  gap: 20px 12px;
+  grid-template-columns: repeat(4, 112px);
+  gap: 20px 16px;
 }
 .s1-cell {
   display: flex;
@@ -469,7 +473,8 @@ watch(
   gap: 4px;
 }
 .s1-label {
-  max-width: 96px;
+  /* 20261120-chenweihua：随列宽同步加宽，长名称少截断 */
+  max-width: 112px;
   font-size: 12px;
   color: #333;
   text-align: center;
