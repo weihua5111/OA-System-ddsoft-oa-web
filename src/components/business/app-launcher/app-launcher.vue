@@ -19,6 +19,7 @@ import { type Component, computed, defineAsyncComponent, ref, shallowRef, watch 
 import { useRouter } from 'vue-router';
 import { useElementBounding } from '@vueuse/core';
 import { NPopover } from 'naive-ui';
+import { useThemeStore } from '@/store/modules/theme';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import type { DefaultMenuOption } from '@/layouts/modules/global-menu/composables/use-default-menu';
 import { useAppLauncher } from './use-app-launcher';
@@ -31,6 +32,8 @@ const props = defineProps<{
 defineOptions({ name: 'AppLauncher' });
 
 const { appConfig, handleMenuSelect } = useAppLauncher();
+// 20261120-chenweihua：弹框深色适配需读系统深浅色（html.dark class 的唯一开关，含 auto 跟随系统）
+const themeStore = useThemeStore();
 
 /** 有配置且位置匹配才渲染按钮（未配置时顶栏保持原折叠按钮） */
 const active = computed(() => appConfig.value !== null && appConfig.value.pos === props.position);
@@ -150,12 +153,15 @@ const iframeSrc = computed(() => {
   return /^(https?:\/\/|\/(?![/\\]))/i.test(url) ? url : '';
 });
 
-/** 20261118-chenweihua：弹框内容样式；定位由 x/y 点锚负责（见 anchorEl），这里只管圆角与视口上限 */
-const popStyle = {
+/** 20261118-chenweihua：弹框内容样式；定位由 x/y 点锚负责（见 anchorEl），这里只管圆角与视口上限；
+    20261120-chenweihua：深色适配（用户要求）——深色时弹层底色/文字色显式指定，与应用中心深色palette（#1e1e1e 底）一致，
+    实测弹层在深色下仍白底，不依赖 naive 弹层自身深浅；浅色保持 naive 默认 */
+const popStyle = computed(() => ({
   padding: 0,
   borderRadius: '8px',
-  maxWidth: 'calc(100vw - 32px)'
-};
+  maxWidth: 'calc(100vw - 32px)',
+  ...(themeStore.darkMode ? { background: '#1e1e1e', color: '#fff' } : null)
+}));
 
 /** URL 内容区尺寸：配置宽高 + CSS max-* 视口上限（窗口缩放自动跟随，无需 JS 监听 resize） */
 const urlStyle = computed(() => ({
@@ -237,7 +243,7 @@ watch(
     </ButtonIcon>
     <!--
       20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始；
-      20261120-chenweihua：x 追加 16px 左间距、y 追加 4px 上间距（用户要求），弹框不再精确贴锚点
+      20261120-chenweihua：x 追加 16px 左间距、y 追加 9px 上间距（用户要求），弹框不再精确贴锚点
     -->
     <NPopover
       v-if="active"
@@ -246,7 +252,7 @@ watch(
       display-directive="show"
       placement="bottom-start"
       :x="anchorLeft + 16"
-      :y="anchorTop + 4"
+      :y="anchorTop + 9"
       :show-arrow="false"
       :style="popStyle"
       @update:show="handleShowChange"
@@ -669,5 +675,48 @@ watch(
 .s6-name {
   font-size: 14px;
   color: #333;
+}
+
+/* 20261120-chenweihua：深色主题适配（用户要求）。弹层底色已由 popStyle 按 darkMode 注入，
+   这里把内部硬编码浅色系换深色palette（同应用中心：#2a2a2a 卡底 / #333 边框 / #eee 主文字）；
+   html.dark 前缀只命中深色，浅色原值不变；hover 蓝规则特异性更高仍生效；
+   :deep 仅作用于弹框内 SmartIcon 子节点，不影响其它页面 */
+html.dark .s1-label,
+html.dark .s2-head,
+html.dark .s2-name,
+html.dark .s3-title,
+html.dark .s3-link,
+html.dark .s4-title,
+html.dark .s4-name,
+html.dark .s5-name,
+html.dark .s6-name {
+  color: #eee;
+}
+html.dark .app-back {
+  color: #ccc;
+}
+html.dark .s2-head {
+  border-bottom-color: #333;
+}
+html.dark .s2-card {
+  background: #2a2a2a;
+  border-color: #333;
+}
+html.dark .s1-folder,
+html.dark .s5-chip,
+html.dark .s4-panel {
+  background: #2a2a2a;
+}
+html.dark .s5-chip:hover {
+  background: #333;
+}
+/* 无图标占位块：浅灰底换深灰底，深色下不刺眼 */
+html.dark .app-pop :deep(.no-icon-placeholder) {
+  background: #3a3a3a;
+  color: #ccc;
+}
+/* iconify 图标颜色由菜单配置内联写死（#333 等深色），深底上不可见，深色下统一浅灰保证可见性 */
+html.dark .app-pop :deep(.iconify-wrap) {
+  color: #ccc !important;
 }
 </style>
