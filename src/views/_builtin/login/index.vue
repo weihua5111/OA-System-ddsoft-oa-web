@@ -31,7 +31,10 @@ import { getToken } from '@/store/modules/auth/shared';
 import { splitRedirectLocation, useRouterPush } from '@/hooks/common/router';
 import { normalizeCustomLoginRoute, resolveForcedLoginTemplate } from '@/utils/auth/customLoginEntryCore';
 import { createSsoState, verifySsoState } from '@/utils/auth/ssoState';
-import loginBackground from '@/assets/svg-icon/login-background.svg';
+// 20261120-chenweihua：原 login-background.svg 的 import 从未被使用（模板里没有引用），
+// 但文件放在 src/assets/svg-icon 下会被 vite-plugin-svg-icons 打进全局雪碧图，
+// 所有页面（含首页）都要为它多下载约 192KB。现文件已移到 src/assets/images，
+// 这里直接删掉这条死 import，雪碧图不再包含它。
 import { getDefaultConfig, useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
 import type { LoginTemplateConfig, LoginTemplateId } from '@/views/_common/svc-login-settings/types';
 import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';

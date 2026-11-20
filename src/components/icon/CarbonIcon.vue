@@ -15,23 +15,56 @@
     <CarbonIcon name="stop-filled" :size="20" />
 -->
 <script setup lang="ts">
-import { computed } from 'vue';
-import * as CarbonIcons from '@vicons/carbon';
+import { type Component, computed } from 'vue';
+/*
+ * 20261120-chenweihua：按名精确引入，替代 `import * as CarbonIcons from '@vicons/carbon'`。
+ *
+ * 【原写法的问题】CarbonIcon 在 main.ts 里被 app.component 全局注册，属于首屏入口依赖；
+ * 而命名空间导入 + 运行期 `lib[raw]` 动态取属性，Rollup 无法判断用到哪些成员，
+ * 于是把 @vicons/carbon 整包（1000+ 个图标模块、原始体积约 2.1MB）全部打进入口 chunk。
+ * 这些图标首屏一个都用不到，却要下载、解析、注册，是首屏变慢的主要来源之一。
+ *
+ * 【改法】只显式引入全库实际使用到的图标，Rollup 可正常 tree-shake。
+ * 新增图标时在下面 import 与 iconMap 各补一行即可；遗漏时组件会渲染占位符 "?"，
+ * 便于一眼发现，不会再静默整包膨胀。
+ */
+import {
+  Add,
+  Application,
+  At,
+  Calendar,
+  ChartLine,
+  ChevronDown,
+  ChevronRight,
+  Close,
+  Copy,
+  Crop,
+  Document,
+  Download,
+  Edit,
+  FaceActivated,
+  Image,
+  Location,
+  Maximize,
+  Microphone,
+  OverflowMenuHorizontal,
+  Phone,
+  Pin,
+  Search,
+  Send,
+  Star,
+  StopFilled,
+  Task,
+  Time,
+  TrashCan,
+  Video
+} from '@vicons/carbon';
 
 const props = withDefaults(defineProps<Props>(), {
   size: 18,
   color: undefined,
   depth: undefined
 });
-
-// 把 kebab-case 转为 PascalCase，例如 "face-activated" -> "FaceActivated"
-function toPascal(name: string): string {
-  return name
-    .split(/[-_]/)
-    .filter(Boolean)
-    .map(s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase())
-    .join('');
-}
 
 interface Props {
   name: string;
@@ -40,15 +73,59 @@ interface Props {
   depth?: 1 | 2 | 3 | 4 | 5;
 }
 
-const resolvedIcon = computed(() => {
-  // 用户可能传入 "i-carbon-search" 或 "search" 或 "Search"，统一归一
-  const raw = props.name.replace(/^i-carbon-/, '').trim();
-  if (!raw) return null;
+/**
+ * kebab-case 名称 -> 图标组件。
+ * 键统一用 carbon 官方名的小写连字符形式（与 UnoCSS 的 i-carbon-xxx 完全一致），
+ * 调用方传 "search" / "i-carbon-search" / "Search" 都能命中。
+ */
+const iconMap: Record<string, Component> = {
+  add: Add,
+  application: Application,
+  at: At,
+  calendar: Calendar,
+  'chart-line': ChartLine,
+  'chevron-down': ChevronDown,
+  'chevron-right': ChevronRight,
+  close: Close,
+  copy: Copy,
+  crop: Crop,
+  document: Document,
+  download: Download,
+  edit: Edit,
+  'face-activated': FaceActivated,
+  image: Image,
+  location: Location,
+  maximize: Maximize,
+  microphone: Microphone,
+  'overflow-menu-horizontal': OverflowMenuHorizontal,
+  phone: Phone,
+  pin: Pin,
+  search: Search,
+  send: Send,
+  star: Star,
+  'stop-filled': StopFilled,
+  task: Task,
+  time: Time,
+  'trash-can': TrashCan,
+  video: Video
+};
 
-  // 先按用户原名查，再按 PascalCase 查
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const lib = CarbonIcons as Record<string, any>;
-  return lib[raw] || lib[toPascal(raw)] || null;
+/**
+ * 把调用方传入的名称归一成 kebab-case：
+ * 去掉 i-carbon- 前缀，"FaceActivated" -> "face-activated"，"face_activated" -> "face-activated"。
+ */
+function toKebab(name: string): string {
+  return name
+    .replace(/^i-carbon-/, '')
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/[_\s]+/g, '-')
+    .toLowerCase();
+}
+
+const resolvedIcon = computed(() => {
+  const key = toKebab(props.name);
+  return key ? iconMap[key] || null : null;
 });
 
 // 直接应用样式，不走 NIcon（避免双重嵌套警告）

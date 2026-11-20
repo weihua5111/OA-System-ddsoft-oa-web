@@ -2,8 +2,16 @@
  * 全局「真闲」预加载调度器。
  *
  * 目标：把散落在各处的「闲时暖机」（设计器 / RevoGrid / 预览宿主 / IM 面板）统一收口，
- * 并在真正空闲时，分批预热全部懒加载路由组件 + 少数最重的第三方库 chunk，
- * 让用户点到任何页面时都几乎秒开。IM 悬浮球「点了好久才弹出」就是这类问题的一个缩影。
+ * 并在真正空闲时分批预热「当前用户菜单里的路由组件」+ 少数最重的第三方库 chunk，
+ * 让用户点到菜单页面时几乎秒开。IM 悬浮球「点了好久才弹出」就是这类问题的一个缩影。
+ *
+ * 20261120-chenweihua：预热范围从「全部 493 个懒加载路由」收敛为「用户菜单可见的路由」。
+ * 原因：全量预热意味着每次登录后都要在后台下载几十 MB 的页面 chunk（dist 里 JS 合计约 56MB），
+ * 与用户真正点击的页面、接口请求抢同一批 HTTP 连接与带宽——这恰恰是「登录后第一次访问仍然慢」
+ * 的直接来源；而绝大多数用户一次会话只看几个菜单页面，其余 chunk 纯属白下载，
+ * 还会把大量页面模块常驻内存。菜单路由是用户真实会点的集合（通常十几到几十个），
+ * 既保住了「点到就秒开」，又不会把带宽吃光；菜单以外的页面仍由 hover / 视口预取兜底
+ * （见 src/router/preload.ts）。
  *
  * 「真闲」与以往只用 requestIdleCallback 不同，需同时满足：
  *   1. 主线程空闲（requestIdleCallback 回调内）；
@@ -12,13 +20,12 @@
  *   4. 省流模式未开启、页面可见、不在设计器编辑/预览路径。
  * 任何一条不满足即让路暂停，绝不与正在使用的功能或并发请求抢带宽。
  *
- * 限流：同时进行中的任务不超过 MAX_INFLIGHT，避免一次空闲把 493 个 chunk 全打出去。
+ * 限流：同时进行中的任务不超过 MAX_INFLIGHT，避免一次空闲把整批 chunk 全打出去。
  */
 import { getPendingRequestCount } from '@sa/axios';
 import { preloadDesignerModule } from '@/utils/preload';
 import { ensureRevoGrid } from '@/utils/revogrid';
 import { requestFilePreviewHost } from '@/components/file-viewer/host-bootstrap';
-import { views } from '@/router/elegant/imports';
 
 /** 判定「真闲」所需的用户交互静默时长（毫秒） */
 const IDLE_AFTER_MS = 5000;
@@ -149,13 +156,61 @@ export function startIdleScheduler(): void {
   registerTask(() => import('echarts').then(() => {}));
   registerTask(() => import('@tiptap/vue-3').then(() => {}));
 
-  // ── 3. 全部懒加载路由组件（约 493 个，逐个预热，命中后进入页面秒开）──
-  // views 类型是「同步组件 | 懒加载函数」，但 elegant 生成的 views 实际全部是 () => import(...)，
-  // 用 typeof === 'function' 过滤后断言为懒加载函数类型（运行时安全，仅类型窄化）。
-  const lazyLoaders = Object.values(views).filter(view => typeof view === 'function') as Array<() => Promise<unknown>>;
-  lazyLoaders.forEach(loader => {
-    registerTask(() => loader().then(() => {}));
-  });
+  // ── 3. 当前用户菜单里的路由组件（见文件头 20261120 说明：不再全量预热 493 个路由）──
+  registerTask(() => warmMenuRoutes(0));
 
   requestIdle(drain);
+}
+
+/**
+ * 预热「用户菜单可见路由」的懒加载组件。
+ *
+ * 为什么按菜单而不是按 views 全量表：views 里是全部 493 个页面，其中大部分与当前用户无关，
+ * 全量预热等于每次登录都在后台拉几十 MB；菜单才是这个账号真实会点的集合。
+ *
+ * 取数链路：菜单项的 key 即路由 name（App.Global.Menu 类型注释已明确），
+ * 因此直接用 router.getRoutes() 按 name 命中路由记录，取 components.default 的懒加载函数。
+ *
+ * 容错：菜单尚未就绪（登录后菜单接口还没回来）时本轮拿不到数据，
+ * 隔 5s 重试，最多 3 次；仍为空则放弃——hover / 视口预取仍会兜底，不影响任何功能。
+ *
+ * @param attempt 已重试次数
+ */
+async function warmMenuRoutes(attempt: number): Promise<void> {
+  try {
+    const [{ useRouteStore }, { getVueRouter }] = await Promise.all([
+      import('@/store/modules/route'),
+      import('@/router')
+    ]);
+
+    // 递归收集菜单树里的全部路由 name（分组节点也收，命中不到路由记录时自然被跳过）
+    const menuRouteNames = new Set<string>();
+    const collectNames = (items: App.Global.Menu[]) => {
+      items.forEach(item => {
+        menuRouteNames.add(item.key);
+        if (item.children?.length) collectNames(item.children);
+      });
+    };
+    collectNames(useRouteStore().menus);
+
+    const loaders = new Set<() => Promise<unknown>>();
+    getVueRouter()
+      .getRoutes()
+      .forEach(record => {
+        if (typeof record.name !== 'string' || !menuRouteNames.has(record.name)) return;
+        const component = record.components?.default;
+        // 只预热真正的懒加载组件；同步组件（如公共壳子）早已随入口加载，无需重复
+        if (typeof component === 'function') loaders.add(component as () => Promise<unknown>);
+      });
+
+    if (loaders.size === 0) {
+      if (attempt < 3) registerTask(() => warmMenuRoutes(attempt + 1), 5000);
+      return;
+    }
+
+    // 每个页面单独成一个任务，由统一的「真闲 + 并发上限」调度，随时给用户操作让路
+    loaders.forEach(loader => registerTask(() => loader().then(() => {})));
+  } catch {
+    // 路由/菜单尚未初始化：静默放弃本次预热
+  }
 }
