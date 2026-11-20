@@ -195,7 +195,8 @@ init();
 
 <template>
   <!-- 20261118-chenweihua：应用启动器弹框锚点标记（app-launcher 取该容器左上角坐标作弹框起点） -->
-  <DarkModeContainer data-app-launcher-anchor class="size-full flex-y-center px-16px shadow-tab">
+  <!-- 20261120-chenweihua：标签栏容器左右内边距归零（px-16px → px-0）；仅改标签栏这一处实例，顶栏的 px-16px 不受影响 -->
+  <DarkModeContainer data-app-launcher-anchor class="size-full flex-y-center px-0 shadow-tab">
     <div ref="bsWrapper" class="h-full flex-1-hidden">
       <BetterScroll ref="bsScroll" :options="{ scrollX: true, scrollY: false, click: !isPCFlag }" @click="removeFocus">
         <div
@@ -238,7 +239,7 @@ init();
 </template>
 
 <style scoped>
-/* 20261120-chenweihua：标签栏下边线太黑，按用户要求改浅灰发丝线。
+/* 20261120-chenweihua：标签栏下边线太黑，改浅灰发丝线。
    shadow-tab 的 box-shadow 走主题令牌（缓存值偏深，0 0 0 0.5px 会在标签栏四周描边，
    顶边那条紧贴顶栏底部，即用户看到的「顶栏下边线发黑」），
    这里用 scoped 规则仅覆盖标签栏为浅灰底线，与顶栏下边线同口径；中性灰深浅色模式均适用。 */
