@@ -83,10 +83,12 @@ watch(
 
 /** 富文本空判断：去掉标签后无字符即视为没写 */
 function hasText(html?: string): boolean {
-  return !!String(html || '')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, '')
-    .trim();
+  return Boolean(
+    String(html || '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, '')
+      .trim()
+  );
 }
 
 async function save() {
@@ -127,7 +129,8 @@ async function save() {
     style="width: 760px"
     @update:show="v => emit('update:show', v)"
   >
-    <NGrid :cols="2" :x-gap="16" responsive="screen" item-responsive>
+    <!-- 20261120：y-gap 补上下间距，各行输入组件不再上下贴边（x-gap 只管左右） -->
+    <NGrid :cols="2" :x-gap="16" :y-gap="12" responsive="screen" item-responsive>
       <NGi span="2 m:1">
         <NDatePicker
           v-model:formatted-value="form.workDate"
@@ -141,11 +144,21 @@ async function save() {
       <NGi span="2 m:1">
         <NSelect
           v-model:value="form.type"
-          :options="(Object.entries(REPORT_TYPE_LABEL) as [string, string][]).map(([v, l]) => ({ label: l, value: v as ReportType }))"
+          :options="
+            (Object.entries(REPORT_TYPE_LABEL) as [string, string][]).map(([v, l]) => ({
+              label: l,
+              value: v as ReportType
+            }))
+          "
         />
       </NGi>
       <NGi span="2">
-        <NInput v-model:value="form.workItems" type="textarea" :rows="2" placeholder="本周期完成的工作事项（一行一条）" />
+        <NInput
+          v-model:value="form.workItems"
+          type="textarea"
+          :rows="2"
+          placeholder="本周期完成的工作事项（一行一条）"
+        />
       </NGi>
       <NGi span="2">
         <RichTextEditor v-model="form.content" :height="180" placeholder="完成情况说明（支持加粗、列表、粘贴截图）" />
@@ -173,12 +186,18 @@ async function save() {
           <span style="font-size: 13px">h</span>
         </NSpace>
       </NGi>
-      <NGi span="2 m:1"><NInput v-model:value="form.problems" type="textarea" :rows="2" placeholder="遇到什么问题" /></NGi>
+      <NGi span="2 m:1">
+        <NInput v-model:value="form.problems" type="textarea" :rows="2" placeholder="遇到什么问题" />
+      </NGi>
       <NGi span="2 m:1">
         <NInput v-model:value="form.solutions" type="textarea" :rows="2" placeholder="如何解决" />
       </NGi>
-      <NGi span="2 m:1"><NInput v-model:value="form.supports" type="textarea" :rows="2" placeholder="需要什么支持" /></NGi>
-      <NGi span="2 m:1"><NInput v-model:value="form.nextPlan" type="textarea" :rows="2" placeholder="下一步的工作" /></NGi>
+      <NGi span="2 m:1">
+        <NInput v-model:value="form.supports" type="textarea" :rows="2" placeholder="需要什么支持" />
+      </NGi>
+      <NGi span="2 m:1">
+        <NInput v-model:value="form.nextPlan" type="textarea" :rows="2" placeholder="下一步的工作" />
+      </NGi>
     </NGrid>
 
     <template #footer>
