@@ -33,6 +33,7 @@ const WorkbenchPage = defineAsyncComponent(() => import('@/views/wecom/workbench
 // 20261119-chenweihua：消息 tab 嵌入 /wecom 外壳组件——其默认 activeTab 即 chat（消息），
 // 与点 /wecom 左侧「消息」导航后的页面同组件同状态；异步加载不拖慢首屏。
 // 嵌入时传 no-side-nav 撤掉左侧导航条（用户要求），复用外壳既有 .no-side-nav 布局适配
+// 20261120-chenweihua：配合模板 v-show 常驻挂载——chunk 进页面即后台预取、IM 后台初始化，切 tab 零等待
 const WecomPage = defineAsyncComponent(() => import('@/views/wecom/index.vue'));
 
 const authStore = useAuthStore();
@@ -834,8 +835,10 @@ function onWindowFocus() {
           20261119-chenweihua：消息 tab 嵌入 /wecom 组件（默认即消息子 tab），
           与点 /wecom 左侧「消息」导航后同组件同状态；im-embed 定高接通其内部高度链。
           no-side-nav：嵌入时不渲染左侧导航条（用户要求），外壳走既有 .no-side-nav 适配
+          20261120-chenweihua：v-if 改 v-show（用户要求立即打开）：原先每次切换销毁重建，
+          等异步 chunk + IM 初始化；现进页面一次挂载常驻、后台完成初始化，切 tab 只切显隐零等待
         -->
-        <div v-if="tab === 'im'" class="im-embed">
+        <div v-show="tab === 'im'" class="im-embed">
           <WecomPage no-side-nav />
         </div>
         <div v-if="tab === 'todo'" class="todo-embed">
