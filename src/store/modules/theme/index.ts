@@ -1,4 +1,4 @@
-import { computed, effectScope, onScopeDispose, ref, toRefs, watch } from 'vue';
+import { computed, effectScope, nextTick, onScopeDispose, ref, toRefs, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useDateFormat, useEventListener, useNow, usePreferredColorScheme } from '@vueuse/core';
 import { defineStore } from 'pinia';
@@ -399,11 +399,26 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   const themeSchemeStorageKey = `${storagePrefix}themeScheme`;
   const themeSettingsStorageKey = `${storagePrefix}themeSettings`;
 
+  // 20261120-chenweihua：跨标签同步回声抑制（实测深/浅色不停翻转的根因修复）：
+  // storage 事件应用来的变更只在本标签渲染，不得再被 scheme watcher 回写 localStorage、
+  // 不得被 deep watcher 存后端——否则两个初始值不同的标签会「收到对方值→回写→对方再收到」
+  // 无限互翻。watcher 异步 flush，标志须在 nextTick（watcher job 之后）释放才能罩住回调。
+  let crossTabApplying = 0;
+  function applyCrossTab(fn: () => void) {
+    crossTabApplying += 1;
+    fn();
+    nextTick(() => {
+      crossTabApplying -= 1;
+    });
+  }
+
   function applyCrossTabThemeColor(primary?: string) {
     if (!primary) return;
     // 防止跨标签回写造成的循环：值一致则直接跳过
     if (settings.value.themeColor === primary) return;
-    settings.value.themeColor = primary;
+    applyCrossTab(() => {
+      settings.value.themeColor = primary;
+    });
   }
 
   // 20260808-【跨标签页深/浅色同步】同步的是 themeScheme(light|dark|auto) 而非 darkMode 布尔，
@@ -418,7 +433,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     // 【临时排查-主题闪烁】定位后移除
     console.warn('[theme-debug] 跨标签 scheme 同步 →', scheme, '当前=', settings.value.themeScheme);
     console.trace('[theme-debug] applyCrossTabThemeScheme 调用栈');
-    settings.value.themeScheme = scheme as UnionKey.ThemeScheme;
+    applyCrossTab(() => {
+      settings.value.themeScheme = scheme as UnionKey.ThemeScheme;
+    });
   }
 
   /** 安全解析 storage 事件里的值(localStg 存的是 JSON.stringify 后的字符串) */
@@ -453,8 +470,10 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
           );
           console.trace('[theme-debug] themeSettings storage 事件调用栈');
         }
-        // 浅层合并：保留当前引用避免打断 reactive，新值覆盖旧值
-        Object.assign(settings.value, parsed);
+        // 浅层合并：保留当前引用避免打断 reactive，新值覆盖旧值（回声抑制，见 applyCrossTab）
+        applyCrossTab(() => {
+          Object.assign(settings.value, parsed);
+        });
       } catch {}
     }
   });
@@ -505,6 +524,8 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
           }
           return;
         }
+        // 20261120-chenweihua：跨标签应用来的变更不回写（回声抑制），否则多标签互翻
+        if (crossTabApplying > 0) return;
         localStg.set('themeScheme', val);
       },
       { immediate: true }
@@ -547,6 +568,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
       () => settings.value,
       () => {
         setupThemeVarsToGlobal();
+        // 20261120-chenweihua：跨标签应用来的变更不存后端（回声抑制）——后端只收本标签用户主动改的设置，
+        // 避免把对方标签的旧值再存回去、经后端同步链路反向注入形成循环
+        if (crossTabApplying > 0) return;
         // 防抖 1.5s 后保存到后端，避免频繁拖拽/输入时多次请求
         if (saveTimer) clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
