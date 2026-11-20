@@ -11,11 +11,13 @@ import { establishRefreshCredential } from '@/service/api/auth';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouteStore } from '@/store/modules/route';
 import { getToken, setToken } from '@/store/modules/auth/shared';
+import { extendedViews } from '@/store/modules/route/extended-views';
 import { splitRedirectLocation } from '@/hooks/common/router';
 import { ensureSessionToken } from '@/utils/auth/tokenStore';
 import { verifySsoState } from '@/utils/auth/ssoState';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getRouteName } from '@/router/elegant/transform';
+import { views } from '@/router/elegant/imports';
 
 /**
  * 20261114（审计 B5）：`?token=` 直信交接默认**关闭**。
@@ -293,6 +295,15 @@ function prefetchTargetViewChunk(path: unknown): void {
   // 其余 /wecom/* 子页（应用/培训/服务等）不需要工作台组件，不预热
   if (path === '/wecom' || path.startsWith('/wecom/workbench')) {
     import('@/views/wecom/components/wecom-workbench.vue').catch(() => undefined);
+  }
+
+  // 通用兜底：按 path 精确命中 elegant 视图表就预取，让代码下载与菜单请求重叠。
+  // 带动态段的路径命不中，交给 hover / 视口预取兜底，不强行猜测。
+  const key = getRouteName(path as RoutePath);
+  if (!key) return;
+  const loader = (views as Record<string, unknown>)[key] ?? extendedViews[key];
+  if (typeof loader === 'function') {
+    (loader as () => Promise<unknown>)().catch(() => undefined);
   }
 }
 
@@ -1127,6 +1138,10 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
     return resolveUnauthedInitRouteLocation(router, to, routeStore);
   }
 
+  // 登录态一确认就把目标视图 chunk 拉起来，与后面的权限补拉 / 菜单初始化重叠；
+  // 放在所有阻塞 await 之前，避免「先等 HTTP、再取代码」的串行浪费。这里刻意不 await。
+  prefetchTargetViewChunk(to.path);
+
   // 已登录但权限为空时补拉用户信息（详见 refillUserPermissionsIfNeeded 注释）
   await refillUserPermissionsIfNeeded(authStore);
 
@@ -1143,10 +1158,8 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
       return null;
     }
 
-    // 走到这里说明必须阻塞等 initAuthRoute。趁这段等待把目标视图 chunk 并行下载掉，
-    // 避免「先等一轮 HTTP 回来、再开始取代码」的串行浪费。这里刻意不 await，让它与下面的等待重叠。
-    prefetchTargetViewChunk(to.path);
-
+    // 走到这里说明必须阻塞等 initAuthRoute；
+    // 目标 chunk 已在上方提前预取，此处只等鉴权，鉴权语义与放行条件不变。
     try {
       await ensureAuthRouteInit(routeStore);
     } catch (e) {

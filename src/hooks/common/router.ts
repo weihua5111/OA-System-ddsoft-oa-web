@@ -150,9 +150,8 @@ export function useRouterPush(inSetup = true) {
     if (await tryCompleteCenterLogin()) return;
 
     // 20260609-修复：从 window.location.href 直接解析 redirect 参数（避免 replaceState 后 route.value 不更新的问题）
-    let redirect: string | undefined;
     const url = new URL(window.location.href);
-    redirect = url.searchParams.get('redirect') || undefined;
+    const redirect = url.searchParams.get('redirect') || undefined;
 
     if (needRedirect && redirect) {
       // 处理编码的 hash（%23 -> #）
@@ -187,6 +186,9 @@ export function useRouterPush(inSetup = true) {
 
       await routerPush({ path, query, hash });
     } else {
+      // 登录成功后先预热默认首页的真实内容组件（壳页很薄，重组件在壳内异步挂载），
+      // 让代码下载与随后的菜单初始化并行；失败不影响跳转。
+      import('@/views/wecom/components/wecom-workbench.vue').catch(() => undefined);
       await toHome();
     }
   }

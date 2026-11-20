@@ -1,12 +1,8 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onUnmounted, watch } from 'vue';
+import { computed, defineAsyncComponent, onMounted, onUnmounted, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NConfigProvider, darkTheme } from 'naive-ui';
-import type { GlobalThemeOverrides, WatermarkProps } from 'naive-ui';
-import hljs from 'highlight.js/lib/core';
-import json from 'highlight.js/lib/languages/json';
-import bash from 'highlight.js/lib/languages/bash';
-import xml from 'highlight.js/lib/languages/xml';
+import type { WatermarkProps } from 'naive-ui';
 import { appState } from '@/store/appState';
 // 20261117-chenweihua：全局「真闲」预加载调度器（设计器/RevoGrid/预览宿主/IM/路由组件/大库统一收口）
 import { startIdleScheduler } from '@/utils/idle-preload';
@@ -14,10 +10,6 @@ import { refreshSessionToken } from '@/utils/auth/tokenStore';
 import { installFilePreviewAutoOpen } from '@/components/file-viewer/file-preview-auto';
 // 20261113-chenweihua：IM 悬浮球全局宿主，挂在根组件、与布局无关，保证 base/blank 所有登录页都显示（详见组件头注释）
 import ImFloatGlobal from '@/views/_business/im/im/components/ImFloatGlobal.vue';
-// 20261116-chenweihua：菜单访问弹框全局宿主，菜单点击与站内直达共用同一份状态
-import MenuVisitPopup from '@/layouts/modules/global-menu/components/MenuVisitPopup.vue';
-// 20261118-chenweihua：菜单访问密码弹框全局宿主，与访问弹框同处挂载，所有布局/独立页共用
-import MenuPasswordModal from '@/layouts/modules/global-menu/components/MenuPasswordModal.vue';
 // 20261117-chenweihua：访问弹框的站内直达判定必须在应用启动时注册（全屏/独立访问页不渲染 GlobalMenu）
 import { ensureMenuPopupCheck } from '@/layouts/modules/global-menu/composables/use-default-menu';
 import {
@@ -32,6 +24,20 @@ import { useAppStore } from './store/modules/app';
 import { useSiteSettingsStore } from './store/modules/site-settings';
 import { useAuthStore } from './store/modules/auth';
 import { naiveDateLocales, naiveLocales } from './locales/naive';
+
+// 两个弹层都是 NModal :show 自守卫：关闭时不输出任何 DOM，异步化不会出现可见元素迟到或撑开布局。
+// 首屏只保留组件壳，模板/逻辑等用户真正触发弹框时才下载。
+const MenuVisitPopup = defineAsyncComponent(
+  () => import('@/layouts/modules/global-menu/components/MenuVisitPopup.vue')
+);
+const MenuPasswordModal = defineAsyncComponent(
+  () => import('@/layouts/modules/global-menu/components/MenuPasswordModal.vue')
+);
+
+// 代码高亮只在真正渲染代码块时才需要，首屏不下载语言包；
+// 类型级 import 不会把 highlight.js 拉回静态依赖图。
+type HljsInstance = (typeof import('highlight.js/lib/core'))['default'];
+const hljsInstance = shallowRef<HljsInstance | undefined>(undefined);
 
 /** 2026-10-08 chenweihua：定时刷新 token 间隔（毫秒）
  * 策略：后端 access token 有效期约 1 小时，refresh cookie 同周期。
@@ -50,13 +56,6 @@ const FilePreviewHost = defineAsyncComponent(() => import('@/components/file-vie
 
 /** 宿主是否已被请求加载（路由白名单 / 用户意图 / 空闲兜底三条通道置位） */
 const previewHostRequested = useFilePreviewHostRequested();
-
-// 注册 highlight.js 语言
-hljs.registerLanguage('json', json);
-hljs.registerLanguage('bash', bash);
-hljs.registerLanguage('xml', xml);
-hljs.registerLanguage('html', xml);
-hljs.registerLanguage('vue', xml);
 
 defineOptions({
   name: 'App'
@@ -168,10 +167,6 @@ const watermarkProps = computed<WatermarkProps>(() => {
   };
 });
 
-const naiveThemeOverrides = computed<GlobalThemeOverrides>(() => ({
-  common: {}
-}));
-
 /** 主题背景样式（纯色/渐变/图片）：铺到应用根容器，保证整屏（含内容区之外的边角）一致 */
 const bgStyle = computed(() => themeStore.backgroundStyle);
 
@@ -205,7 +200,32 @@ watch(
   { immediate: true }
 );
 
-const hljsInstance = hljs;
+onMounted(() => {
+  // 高亮器异步补齐：NConfigProvider 的 hljs 是可选 prop，未就绪时代码块只是暂不高亮，不影响任何页面显隐。
+  Promise.all([
+    import('highlight.js/lib/core'),
+    import('highlight.js/lib/languages/json'),
+    import('highlight.js/lib/languages/bash'),
+    import('highlight.js/lib/languages/xml')
+  ])
+    .then(([core, json, bash, xml]) => {
+      core.default.registerLanguage('json', json.default);
+      core.default.registerLanguage('bash', bash.default);
+      core.default.registerLanguage('xml', xml.default);
+      core.default.registerLanguage('html', xml.default);
+      core.default.registerLanguage('vue', xml.default);
+      hljsInstance.value = core.default;
+    })
+    .catch(() => undefined);
+
+  installFilePreviewAutoOpen();
+  // 20261114-chenweihua：把「让宿主挂上」的动作注册到 window。
+  // 业务侧（open-file-preview）调 requestFilePreviewHost 时，即使因为热更新换了模块实例，
+  // 也能真正触发到当前这个 App 的 v-if —— 否则就是「点了文件不弹预览、刷新才好」。
+  registerFilePreviewHostLauncher(() => {
+    previewHostRequested.value = true;
+  });
+});
 
 /**
  * 2026-10-08 chenweihua：定时刷新 token 机制

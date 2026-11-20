@@ -157,4 +157,23 @@ self.addEventListener('message', event => {
       caches.keys().then(names => Promise.all(names.map(n => caches.delete(n))))
     );
   }
+  // 页面空闲后把首屏已加载的静态资源回填缓存；URL 由页面从 performance 里取，
+  // 这里只读不发起新路由请求，失败项静默跳过，不影响缓存里的其它资源。
+  if (data.type === 'WARM_STATIC' && Array.isArray(data.urls)) {
+    event.waitUntil(
+      (async () => {
+        const cache = await caches.open(STATIC);
+        await Promise.all(
+          data.urls.slice(0, 60).map(async url => {
+            try {
+              const res = await fetch(url, { cache: 'force-cache' });
+              if (isCacheableAsset(res, new URL(url).pathname)) await cache.put(url, res.clone());
+            } catch {
+              // 单项失败不影响其它资源
+            }
+          })
+        );
+      })()
+    );
+  }
 });

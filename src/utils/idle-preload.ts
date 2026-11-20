@@ -29,10 +29,10 @@ import { requestFilePreviewHost } from '@/components/file-viewer/host-bootstrap'
 
 /** 判定「真闲」所需的用户交互静默时长（毫秒） */
 const IDLE_AFTER_MS = 5000;
-/** 登录后重型暖机（设计器 / RevoGrid / 预览宿主）的延迟，与原 scheduleIdle*Warmup 的 12s 口径一致 */
-const HEAVY_WARMUP_DELAY_MS = 12000;
-/** 同时进行中的预加载任务上限：既不瞬间打满全部 chunk 请求，也留出并发余量 */
-const MAX_INFLIGHT = 3;
+/** 登录后重型暖机（设计器 / RevoGrid / 预览宿主）的延迟：让菜单路由预热先跑完，不与首访页面抢带宽 */
+const HEAVY_WARMUP_DELAY_MS = 20000;
+/** 同时进行中的预加载任务上限：留出并发余量给真实点击的页面 */
+const MAX_INFLIGHT = 2;
 
 interface IdleTask {
   /** 最早可执行时间戳（Date.now() 毫秒），实现「登录后延迟 N 秒再暖」 */
@@ -185,31 +185,43 @@ async function warmMenuRoutes(attempt: number): Promise<void> {
 
     // 递归收集菜单树里的全部路由 name（分组节点也收，命中不到路由记录时自然被跳过）
     const menuRouteNames = new Set<string>();
-    const collectNames = (items: App.Global.Menu[]) => {
+    const topLevelMenuNames = new Set<string>();
+    const collectNames = (items: App.Global.Menu[], topLevel = true) => {
       items.forEach(item => {
         menuRouteNames.add(item.key);
-        if (item.children?.length) collectNames(item.children);
+        if (topLevel) topLevelMenuNames.add(item.key);
+        if (item.children?.length) collectNames(item.children, false);
       });
     };
     collectNames(useRouteStore().menus);
 
-    const loaders = new Set<() => Promise<unknown>>();
-    getVueRouter()
-      .getRoutes()
-      .forEach(record => {
-        if (typeof record.name !== 'string' || !menuRouteNames.has(record.name)) return;
-        const component = record.components?.default;
-        // 只预热真正的懒加载组件；同步组件（如公共壳子）早已随入口加载，无需重复
-        if (typeof component === 'function') loaders.add(component as () => Promise<unknown>);
-      });
+    const loaders = new Map<string, () => Promise<unknown>>();
+    const currentRouteName = getVueRouter().currentRoute.value.name;
+    // 显式声明记录形状：getVueRouter() 的返回类型在存量配置下推不出回调参数，避免 implicit any
+    const routeRecords = getVueRouter().getRoutes() as unknown as Array<{
+      name?: string | symbol;
+      components?: Record<string, unknown>;
+    }>;
+    routeRecords.forEach(record => {
+      if (typeof record.name !== 'string' || !menuRouteNames.has(record.name)) return;
+      const component = record.components?.default;
+      // 只预热真正的懒加载组件；同步组件（如公共壳子）早已随入口加载，无需重复
+      if (typeof component === 'function') loaders.set(record.name, component as () => Promise<unknown>);
+    });
 
     if (loaders.size === 0) {
       if (attempt < 3) registerTask(() => warmMenuRoutes(attempt + 1), 5000);
       return;
     }
 
-    // 每个页面单独成一个任务，由统一的「真闲 + 并发上限」调度，随时给用户操作让路
-    loaders.forEach(loader => registerTask(() => loader().then(() => {})));
+    // 用户当前所在页与默认首页优先，其次一级菜单，其余排最后；每个页面单独成任务，随时给用户操作让路
+    const warmPriority = (name: string): number => {
+      if (name === currentRouteName || name === 'wecom-workbench') return 0;
+      return topLevelMenuNames.has(name) ? 1 : 2;
+    };
+    [...loaders]
+      .sort((a, b) => warmPriority(a[0]) - warmPriority(b[0]))
+      .forEach(([, loader]) => registerTask(() => loader().then(() => {})));
   } catch {
     // 路由/菜单尚未初始化：静默放弃本次预热
   }

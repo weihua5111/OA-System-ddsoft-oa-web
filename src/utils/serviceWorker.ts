@@ -43,6 +43,7 @@ export function registerServiceWorker() {
   navigator.serviceWorker
     .register(swUrl)
     .then(registration => {
+      warmStaticCacheAfterIdle(registration);
       if (registration.waiting && navigator.serviceWorker.controller) {
         notifyUpdate();
       }
@@ -59,6 +60,40 @@ export function registerServiceWorker() {
     .catch(() => {
       // 注册失败静默（开发/非 HTTPS）
     });
+}
+
+/**
+ * 把本次首屏已经加载过的静态资源回填到 SW 缓存。
+ *
+ * 只读取 performance 里已有的 URL，不额外下载 —— 首次访问零带宽成本；
+ * 二次访问与 window.open 新窗口走 CacheFirst 直接命中。真正空闲后才做，
+ * 避免与首屏接口和 chunk 下载争抢连接。
+ */
+function warmStaticCacheAfterIdle(registration: ServiceWorkerRegistration): void {
+  const win = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+  };
+
+  const run = () => {
+    const active = registration.active;
+    if (!active) return;
+    const origin = window.location.origin;
+    const urls = performance
+      .getEntriesByType('resource')
+      .map(entry => entry.name)
+      .filter(url => {
+        if (!url.startsWith(origin)) return false;
+        return /\.(?:js|css|woff2?|svg|png|webp)$/i.test(new URL(url).pathname);
+      })
+      .slice(0, 60);
+    if (urls.length) active.postMessage({ type: 'WARM_STATIC', urls });
+  };
+
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(run, { timeout: 8000 });
+  } else {
+    window.setTimeout(run, 4000);
+  }
 }
 
 /**
