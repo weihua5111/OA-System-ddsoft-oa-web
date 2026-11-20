@@ -45,6 +45,7 @@ import {
   approveWorklog,
   fetchComments,
   fetchCosts,
+  fetchNextStatuses,
   fetchRelations,
   fetchSubTasks,
   fetchTaskDetail,
@@ -136,8 +137,35 @@ const acceptForm = ref({
   items: [{ name: '功能完整性', passed: true }]
 });
 
-/** 状态标签悬停下拉的选项（key 即状态枚举，NDropdown @select 直接回传） */
+/** 状态标签下拉的全量选项（key 即状态枚举，NDropdown @select 直接回传） */
 const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, key: v }));
+
+/** 前端状态串 → 后端状态码（与后端 OaTaskStatus 九态一一对应，同编辑抽屉口径） */
+const STATUS_CODE: Record<string, number> = {
+  DRAFT: 1,
+  TODO: 2,
+  DOING: 3,
+  SUBMITTED: 4,
+  AUDITING: 5,
+  DONE: 6,
+  PAUSED: 7,
+  CANCELLED: 8,
+  VOID: 9
+};
+
+/** 当前状态的合法目标态码表：null=尚未取到（回退全量选项，后端状态机兜底）；[]=终态，无可流转目标 */
+const nextStatusCodes = ref<number[] | null>(null);
+
+/**
+ * 状态菜单只列「合法目标态」：后端状态机禁止跳跃流转（如 待开始 只能→进行中/已取消/已结束），
+ * 全量列出会让用户选到被拒绝的选项（表现为"选择不生效"）。与编辑抽屉共用 next 接口，
+ * 无项目工作流配置时后端自动回退默认状态机。
+ */
+const nextStatusOptions = computed(() => {
+  if (nextStatusCodes.value === null) return statusOptions;
+  const allowed = new Set(nextStatusCodes.value.map(String));
+  return statusOptions.filter(o => allowed.has(String(STATUS_CODE[String(o.key)])));
+});
 
 /** 拉取任务本体与各标签页数据；任务本体失败时其余接口不再请求 */
 async function load() {
@@ -161,7 +189,9 @@ async function load() {
     };
     if (task.value) store.visit(task.value);
 
-    const [logRes, subRes, worklogRes, costRes, relationRes, commentRes, parentRes] = await Promise.all([
+    // 状态菜单的合法目标态随任务本体一起刷新（状态变更后 load 会重取）
+    const statusCode = STATUS_CODE[data.status];
+    const [logRes, subRes, worklogRes, costRes, relationRes, commentRes, parentRes, nextRes] = await Promise.all([
       fetchTaskLogs(taskId.value),
       fetchSubTasks(taskId.value),
       fetchWorklogs(taskId.value),
@@ -169,8 +199,11 @@ async function load() {
       fetchRelations(taskId.value),
       fetchComments(taskId.value),
       // 父任务单独失败不拖垮整页（catch 收敛为 null，面板不显示父任务行）
-      data.parentId ? fetchTaskDetail(data.parentId).catch(() => null) : Promise.resolve(null)
+      data.parentId ? fetchTaskDetail(data.parentId).catch(() => null) : Promise.resolve(null),
+      // 目标态接口失败同样不拖垮整页：收敛为 null 后菜单回退全量，非法流转仍由后端拒绝
+      statusCode === undefined ? Promise.resolve(null) : fetchNextStatuses(data.projectId, statusCode).catch(() => null)
     ]);
+    nextStatusCodes.value = nextRes ? nextRes.data : null;
     parentTask.value = parentRes ? parentRes.data : null;
     logs.value = logRes.data;
     // 子任务一次取回，子任务面板与检查事项面板（关联子任务必选）共用
@@ -205,7 +238,7 @@ async function saveProgress() {
 }
 
 /**
- * 20261120：状态标签悬停下拉选中即自动保存（替代原快捷栏「状态 select + 流转按钮 + 原因输入」）。
+ * 20261120：状态标签点击下拉选中即自动保存（替代原快捷栏「状态 select + 流转按钮 + 原因输入」）。
  * 后端 reason 为可选参数（空时日志记「状态变更」），此处传固定说明留痕；
  * 非法流转由服务端状态机裁决，失败经全局拦截器报错，标签保持原状态。
  */
@@ -338,9 +371,17 @@ async function confirmRejectWorklog() {
       <NSpace align="center" justify="space-between" wrap>
         <NSpace align="center" wrap>
           <span style="font-weight: 600">{{ task.code }}</span>
-          <!-- 20261120：状态标签悬停出下拉，选中即自动保存；无 task:update 权限时下拉禁用，仅展示 -->
-          <NDropdown trigger="hover" :options="statusOptions" :disabled="!can('task:update')" @select="onStatusSelect">
-            <span style="display: inline-flex; cursor: pointer">
+          <!--
+            20261120：状态标签点击出下拉（hover 触发不符合"点击选择"直觉），只列合法目标态，
+            选中即自动保存；无 task:update 权限或终态无可选目标时下拉禁用，仅展示
+          -->
+          <NDropdown
+            trigger="click"
+            :options="nextStatusOptions"
+            :disabled="!can('task:update') || !nextStatusOptions.length"
+            @select="onStatusSelect"
+          >
+            <span style="display: inline-flex; cursor: pointer" title="点击切换状态">
               <TaskStatusTag :status="task.status" />
             </span>
           </NDropdown>
