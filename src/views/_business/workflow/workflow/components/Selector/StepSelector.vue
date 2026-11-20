@@ -13,23 +13,26 @@
  *
  * === 本组件职责（6 步引导）===
  * 第一步：选择下一步骤（Radio，单选；从 fetchNextSteps 返回的 nextStepList 中选）
- * 第二步：选择主办人（单选头像，自动选默认主办人）
- * 第三步：选择经办人（多选 checkbox，自动清空主办人冲突项）
+ * 第二步：选择主办人（单选 checkbox，可选可不选，默认不选中，用户手动点选 1 人）
+ * 第三步：选择经办人（多选 checkbox；当前主办人自动勾选且不可取消/移除）
  * 第四步：选择抄送人（多选 checkbox，默认显示，由步骤配置的 showCopyUser 控制）
  * 第五步：填写通知消息（自动生成模板，用户可编辑）
  * 第六步：填写审批意见 + 上传附件（可选）
  *
- * === 人员去重机制（前端兜底）===
- * - 主办人选中时，自动从经办人列表移除同一人（handleSponsorChange）
- * - 经办人选中时，自动过滤掉已选主办人（handleParticipantChange）
+ * === 主办人自动经办机制（20261121-chenweihua：注释对齐现行实现）===
+ * - 主办人选中时，自动把此人加入经办人列表第一位（handleSponsorToggle → syncSponsorToParticipants，
+ *   watch(selectedSponsor) 兜底所有赋值路径）
+ * - 当前主办人对应的经办人 checkbox 置 disabled、× 移除按钮隐藏，
+ *   removeParticipant / handleParticipantChange 双重拦截，不允许人为取消或删除
+ * - 主办人取消/变更瞬间，原主办人的经办人条目自动解除锁定（保留在经办人里，可人为取消）
  * - 抄送人与主办人/经办人允许重叠（业务上允许知会同一人）
- * - 最终提交时再次用 Set 去重，防止并发修改
+ * - 最终提交时经办人列表去重（Set），主办人必然包含在 participants 中
  *
  * === 步骤切换逻辑（stepChg 对齐）===
  * watch(selectedStepId) 监听步骤切换：
  * - 从 fullStepData 中找到选中步骤的配置（sponsorsOffice/participantsOffice/copyUserOffice）
  * - 更新 stepConfig 对应的人员数据，实现动态切换
- * - 清空已选的主办人/经办人/抄送人，重新自动选中默认主办人
+ * - 清空已选的主办人/经办人/抄送人（主办人默认不选中，由用户手动点选）
  *
  * === 后端 API ===
  * - GET /workflow/task/{taskId}/next-steps → 获取下一步骤列表（含人员配置）
