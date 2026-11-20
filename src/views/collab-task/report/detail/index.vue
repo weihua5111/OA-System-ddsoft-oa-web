@@ -237,17 +237,48 @@ async function saveProgress() {
   load();
 }
 
+/** 日志后台刷新的请求序号：连续切换状态时丢弃过期响应，避免旧日志覆盖新日志 */
+let logRefreshSeq = 0;
+
 /**
  * 20261120：状态标签点击下拉选中即自动保存（替代原快捷栏「状态 select + 流转按钮 + 原因输入」）。
  * 后端 reason 为可选参数（空时日志记「状态变更」），此处传固定说明留痕；
  * 非法流转由服务端状态机裁决，失败经全局拦截器报错，标签保持原状态。
+ *
+ * 时效性：保存成功后立即把新状态写回本地 task（标签即时变色），不再走整页 load()
+ * （任务本体 + 8 个标签页接口 + 全屏 spin，标签要等全部回来才更新，体感慢）；
+ * 仅后台静默刷新「新状态的合法目标态」与「操作日志」两份轻量数据。
  */
 async function onStatusSelect(key: string | number) {
   const status = String(key) as Task['status'];
   if (!task.value || status === task.value.status) return;
   await updateTaskStatus(taskId.value, status, '详情页状态标签快捷变更');
+  // 本地立即写回：状态标签/相关展示即时刷新；失败时上面已抛错，不会执行到这里
+  task.value.status = status;
   message.success('状态已更新');
-  load();
+
+  // 菜单先置空（暂时禁用），等新状态的合法目标态取回再启用，避免旧选项造成非法流转
+  nextStatusCodes.value = [];
+  const code = STATUS_CODE[status];
+  if (code !== undefined) {
+    fetchNextStatuses(task.value.projectId, code)
+      .then(res => {
+        // 过期响应丢弃：期间又切了状态时，以最新状态的目标态为准
+        if (task.value?.status === status) nextStatusCodes.value = res.data;
+      })
+      .catch(() => {
+        if (task.value?.status === status) nextStatusCodes.value = null;
+      });
+  }
+
+  // 状态变更会新增一条操作日志，后台补刷动态列表；失败静默，不影响已生效的状态
+  logRefreshSeq += 1;
+  const seq = logRefreshSeq;
+  fetchTaskLogs(taskId.value)
+    .then(res => {
+      if (seq === logRefreshSeq) logs.value = res.data;
+    })
+    .catch(() => undefined);
 }
 
 /**
