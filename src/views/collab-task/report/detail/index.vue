@@ -6,7 +6,7 @@
  * 各维护一套详情，功能不一致（抽屉有状态流转/转派/实际投入/汇报，页面只有只读信息），
  * 现已合并到本页，列表与看板的「打开详情」统一在新浏览器窗口打开本页。
  *
- * 页头：快捷操作栏（进度、状态流转、转派、提交验收）+ 基础信息 + 实际投入；
+ * 页头：快捷操作栏（进度、提交验收）+ 状态标签悬停下拉直改（自动保存）+ 基础信息 + 实际投入；
  * 标签页：汇报 / 检查事项 / 子任务 / 工时成本 / 评论协作 / 操作日志 / 关联关系。
  *
  * 依赖：@/service/api/collab-task、@/views/collab-task/components/*
@@ -21,6 +21,7 @@ import {
   NDescriptions,
   NDescriptionsItem,
   NDivider,
+  NDropdown,
   NEmpty,
   NForm,
   NFormItem,
@@ -42,7 +43,6 @@ import {
 import {
   addComment,
   approveWorklog,
-  assignTask,
   fetchComments,
   fetchCosts,
   fetchRelations,
@@ -80,7 +80,6 @@ import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue'
 import TaskReportPanel from '@/views/collab-task/components/TaskReportPanel.vue';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import TaskSubtaskPanel from '@/views/collab-task/components/TaskSubtaskPanel.vue';
-import UserSelect from '@/views/collab-task/components/UserSelect.vue';
 import ReportTaskDetail from '@/views/collab-task/components/ReportTaskDetail.vue';
 
 defineOptions({ name: 'CollabTaskReportDetail' });
@@ -126,9 +125,6 @@ const activeTab = ref('sub');
 
 /** 快捷操作状态 */
 const quickProgress = ref(0);
-const newStatus = ref('');
-const newAssignee = ref('');
-const reason = ref('');
 /** 基础信息下方可编辑的实际投入（仅 task:update 可见） */
 const actualForm = ref<{ actualStart?: string; actualEnd?: string; actualHours?: number }>({});
 const showAccept = ref(false);
@@ -140,7 +136,8 @@ const acceptForm = ref({
   items: [{ name: '功能完整性', passed: true }]
 });
 
-const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
+/** 状态标签悬停下拉的选项（key 即状态枚举，NDropdown @select 直接回传） */
+const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, key: v }));
 
 /** 拉取任务本体与各标签页数据；任务本体失败时其余接口不再请求 */
 async function load() {
@@ -157,14 +154,11 @@ async function load() {
     data.actualHours = Number(data.actualHours) || 0;
     task.value = data;
     quickProgress.value = data.progress;
-    newStatus.value = data.status;
-    newAssignee.value = data.assigneeId || '';
     actualForm.value = {
       actualStart: data.actualStart,
       actualEnd: data.actualEnd,
       actualHours: data.actualHours
     };
-    reason.value = '';
     if (task.value) store.visit(task.value);
 
     const [logRes, subRes, worklogRes, costRes, relationRes, commentRes, parentRes] = await Promise.all([
@@ -210,27 +204,16 @@ async function saveProgress() {
   load();
 }
 
-async function saveStatus() {
-  if (newStatus.value && newStatus.value !== task.value?.status) {
-    // 20261115-chenweihua 与转派同口径：改状态必须留原因，placeholder 提示不等于校验
-    if (!reason.value.trim()) {
-      message.warning('改状态需填写原因');
-      return;
-    }
-    await updateTaskStatus(taskId.value, newStatus.value as Task['status'], reason.value || undefined);
-    message.success('状态已更新');
-    load();
-  }
-}
-
-async function saveAssignee() {
-  if (!newAssignee.value) return;
-  if (task.value?.assigneeId && task.value.assigneeId !== newAssignee.value && !reason.value) {
-    message.warning('转派需填写原因');
-    return;
-  }
-  await assignTask(taskId.value, newAssignee.value, reason.value || undefined);
-  message.success('已转派');
+/**
+ * 20261120：状态标签悬停下拉选中即自动保存（替代原快捷栏「状态 select + 流转按钮 + 原因输入」）。
+ * 后端 reason 为可选参数（空时日志记「状态变更」），此处传固定说明留痕；
+ * 非法流转由服务端状态机裁决，失败经全局拦截器报错，标签保持原状态。
+ */
+async function onStatusSelect(key: string | number) {
+  const status = String(key) as Task['status'];
+  if (!task.value || status === task.value.status) return;
+  await updateTaskStatus(taskId.value, status, '详情页状态标签快捷变更');
+  message.success('状态已更新');
   load();
 }
 
@@ -355,7 +338,12 @@ async function confirmRejectWorklog() {
       <NSpace align="center" justify="space-between" wrap>
         <NSpace align="center" wrap>
           <span style="font-weight: 600">{{ task.code }}</span>
-          <TaskStatusTag :status="task.status" />
+          <!-- 20261120：状态标签悬停出下拉，选中即自动保存；无 task:update 权限时下拉禁用，仅展示 -->
+          <NDropdown trigger="hover" :options="statusOptions" :disabled="!can('task:update')" @select="onStatusSelect">
+            <span style="display: inline-flex; cursor: pointer">
+              <TaskStatusTag :status="task.status" />
+            </span>
+          </NDropdown>
           <TaskPriorityTag :priority="task.priority" />
           <NText depth="3">{{ task.title }}</NText>
         </NSpace>
@@ -365,27 +353,7 @@ async function confirmRejectWorklog() {
             <NSlider v-model:value="quickProgress" :min="0" :max="100" style="width: 140px" />
             <NButton size="small" type="primary" secondary @click="saveProgress">保存</NButton>
           </template>
-          <template v-if="can('task:update')">
-            <span style="font-size: 13px">状态</span>
-            <NSelect v-model:value="newStatus" :options="statusOptions" size="small" style="width: 110px" />
-            <NButton size="small" @click="saveStatus">流转</NButton>
-          </template>
-          <template v-if="can('task:assign')">
-            <span style="font-size: 13px">转派</span>
-            <div style="width: 110px">
-              <UserSelect v-model:value="newAssignee" size="small" />
-            </div>
-          </template>
-          <template v-if="can('task:assign') || can('task:update')">
-            <NInput
-              v-model:value="reason"
-              size="small"
-              placeholder="操作原因（转派/改状态必填）"
-              style="width: 180px"
-            />
-          </template>
-          <!-- 20261120：确认（转派）移到操作原因右边，先填原因再确认 -->
-          <NButton v-if="can('task:assign')" size="small" @click="saveAssignee">确认</NButton>
+          <!-- 20261120：状态 select/流转/转派/操作原因/确认已删除，状态改为页头标签悬停下拉直改 -->
           <NButton v-if="can('task:accept')" size="small" type="success" secondary @click="showAccept = true">
             提交验收
           </NButton>
