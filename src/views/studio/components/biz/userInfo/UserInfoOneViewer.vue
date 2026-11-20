@@ -230,7 +230,7 @@ function onAction(id: string) {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 10px;
   padding: 12px;
   color: #1f2937;
@@ -322,7 +322,7 @@ function onAction(id: string) {
   font-size: 12px;
   font-weight: 500;
   color: #4b5563;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: none;
   border-radius: 8px;
   cursor: pointer;

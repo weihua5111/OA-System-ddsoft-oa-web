@@ -71,7 +71,7 @@ const getSchedule = (day: string) => scheduleList.value.some(s => day.includes('
 .calendar-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
@@ -80,11 +80,11 @@ const getSchedule = (day: string) => scheduleList.value.some(s => day.includes('
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .panel-content {
   padding: 12px 16px;
@@ -108,7 +108,7 @@ const getSchedule = (day: string) => scheduleList.value.some(s => day.includes('
 }
 .schedule-title {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 8px;
 }
 .schedule-item {
@@ -129,7 +129,7 @@ const getSchedule = (day: string) => scheduleList.value.some(s => day.includes('
   gap: 8px;
 }
 .schedule-name {
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-size: 14px;
 }
 </style>

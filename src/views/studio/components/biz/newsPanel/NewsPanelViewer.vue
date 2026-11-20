@@ -256,7 +256,7 @@ function handleMore(action: MoreAction) {
 .nsp__dot--active {
   width: 14px;
   border-radius: 3px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .nsp__list {
   flex: 1;

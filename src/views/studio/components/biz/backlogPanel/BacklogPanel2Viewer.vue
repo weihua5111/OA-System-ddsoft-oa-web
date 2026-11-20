@@ -286,7 +286,7 @@ function markAsRead(item: PendingItem) {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -294,7 +294,7 @@ function markAsRead(item: PendingItem) {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .blp2__tabs {
   display: flex;
@@ -305,11 +305,11 @@ function markAsRead(item: PendingItem) {
   align-items: center;
   gap: 4px;
   padding: 5px 10px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .blp2__tab--active {
@@ -326,7 +326,7 @@ function markAsRead(item: PendingItem) {
   line-height: 14px;
 }
 .blp2__tab--active .blp2__tab-count {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #409eff;
 }
 .blp2__body {
@@ -340,11 +340,11 @@ function markAsRead(item: PendingItem) {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   transition: background 0.2s;
 }
 .blp2__row:hover {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .blp2__checkbox {
   width: 16px;
@@ -383,7 +383,7 @@ function markAsRead(item: PendingItem) {
 }
 .blp2__row-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -398,7 +398,7 @@ function markAsRead(item: PendingItem) {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .blp2__tag {
   padding: 0 6px;
@@ -430,7 +430,7 @@ function markAsRead(item: PendingItem) {
   padding: 4px 10px;
   border: 1px solid #409eff;
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #409eff;
   font-size: 12px;
   cursor: pointer;
@@ -442,7 +442,7 @@ function markAsRead(item: PendingItem) {
 .blp2__empty {
   padding: 48px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .blp2__mask {
   position: fixed;
@@ -456,7 +456,7 @@ function markAsRead(item: PendingItem) {
 .blp2__dialog {
   width: 440px;
   max-width: calc(100vw - 32px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
 }
@@ -465,16 +465,16 @@ function markAsRead(item: PendingItem) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .blp2__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .blp2__form {
@@ -487,19 +487,19 @@ function markAsRead(item: PendingItem) {
 .blp2__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .blp2__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .blp2__input:focus {
   border-color: #409eff;
@@ -509,15 +509,15 @@ function markAsRead(item: PendingItem) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .blp2__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .blp2__btn--primary {

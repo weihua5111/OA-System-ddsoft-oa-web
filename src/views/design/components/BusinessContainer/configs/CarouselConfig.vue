@@ -344,14 +344,14 @@ const removeImage = (index: number) => {
 
 .config-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   white-space: nowrap;
   line-height: 44px; /* 对齐样式预览图 */
 }
 
 .config-label-inline {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   width: 80px;
   flex-shrink: 0;
 }
@@ -364,7 +364,7 @@ const removeImage = (index: number) => {
 .style-item {
   position: relative;
   cursor: pointer;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   padding: 2px;
   transition: all 0.2s;
@@ -397,7 +397,7 @@ const removeImage = (index: number) => {
 
 .config-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-top: 8px;
   margin-left: 80px;
 }
@@ -414,14 +414,14 @@ const removeImage = (index: number) => {
 }
 
 .image-table {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-bottom: none;
 }
 
 .table-img-preview {
   width: 60px;
   height: 34px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -449,7 +449,7 @@ const removeImage = (index: number) => {
 
 .unit {
   font-size: 14px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .dialog-footer {

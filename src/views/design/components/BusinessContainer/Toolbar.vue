@@ -322,7 +322,7 @@ defineExpose({
 .bc-toolbar {
   position: fixed;
   display: flex;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #e0e0e0;
   border-radius: 4px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
@@ -335,7 +335,7 @@ defineExpose({
   &-btn {
     padding: 8px 16px;
     font-size: 14px;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
     cursor: pointer;
     border-right: 1px solid #e0e0e0;
     transition: background-color 0.2s;

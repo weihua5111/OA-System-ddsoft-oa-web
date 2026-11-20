@@ -313,7 +313,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   gap: 8px;
 }
 .tp3__header :deep(.panel-header) {
@@ -346,7 +346,7 @@ function handleMore(action: MoreAction) {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 4px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-wrap: wrap;
 }
 .tp3__item-main {
@@ -373,7 +373,7 @@ function handleMore(action: MoreAction) {
 }
 .tp3__title-text {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -409,9 +409,9 @@ function handleMore(action: MoreAction) {
 }
 .tp3__project {
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   padding: 1px 6px;
-  background: #f0f2f5;
+  background: var(--fill-3, rgb(240, 241, 245));
   border-radius: 3px;
 }
 .tp3__avatar {
@@ -426,7 +426,7 @@ function handleMore(action: MoreAction) {
 }
 .tp3__due {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .tp3__due--overdue {
   color: #f56c6c;
@@ -444,7 +444,7 @@ function handleMore(action: MoreAction) {
 .tp3__empty {
   padding: 40px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .tp3__mask {
   position: fixed;
@@ -459,7 +459,7 @@ function handleMore(action: MoreAction) {
   width: 440px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 64px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -470,16 +470,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .tp3__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .tp3__form {
@@ -493,19 +493,19 @@ function handleMore(action: MoreAction) {
 .tp3__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .tp3__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: inherit;
 }
 .tp3__input:focus {
@@ -516,15 +516,15 @@ function handleMore(action: MoreAction) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .tp3__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .tp3__btn--primary {

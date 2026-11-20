@@ -142,7 +142,7 @@ const handleClick = (item: QuickItem) => {
 .user-info-two-viewer {
   width: 100%;
   min-height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   overflow: hidden;
 }
 .panel-header {
@@ -150,12 +150,12 @@ const handleClick = (item: QuickItem) => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
-  border-bottom: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-size: 16px;
 }
 .time {
@@ -216,7 +216,7 @@ const handleClick = (item: QuickItem) => {
   flex-direction: column;
   align-items: center;
   padding: 16px 8px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;
@@ -238,7 +238,7 @@ const handleClick = (item: QuickItem) => {
 }
 .quick-label {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-weight: 500;
 }
 .quick-count {

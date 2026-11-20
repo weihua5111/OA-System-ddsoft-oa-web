@@ -302,13 +302,13 @@ watch(
 
 .label {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   white-space: nowrap;
 }
 
 .unit {
   font-size: 14px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .data-section {
@@ -339,20 +339,20 @@ watch(
 .file-count {
   margin-left: 8px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .uploaded-files {
   margin-top: 16px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 4px;
 }
 
 .section-title {
   font-size: 14px;
   font-weight: 500;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 12px;
 }
 
@@ -367,11 +367,11 @@ watch(
 .folder-path {
   font-size: 13px;
   font-weight: 500;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   margin-bottom: 8px;
 
   .path-separator {
-    color: #909399;
+    color: var(--text-3, rgb(136, 136, 136));
     margin: 0 4px;
   }
 }
@@ -387,8 +387,8 @@ watch(
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  background: #fff;
-  border: 1px solid #dcdfe6;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
 }

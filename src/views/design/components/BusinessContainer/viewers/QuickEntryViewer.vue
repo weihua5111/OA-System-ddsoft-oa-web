@@ -64,7 +64,7 @@ const pagedApps = computed(() =>
   box-sizing: border-box;
 }
 .right-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   /* 不设自带圆角：外轮廓由设计编辑器「样式-圆角」设置控制 */
   padding: 16px 18px;
   border: 1px solid #eef0f5;
@@ -84,7 +84,7 @@ const pagedApps = computed(() =>
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin: 0;
   display: flex;
   align-items: center;

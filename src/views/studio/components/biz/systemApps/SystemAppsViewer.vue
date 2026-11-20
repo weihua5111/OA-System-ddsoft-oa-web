@@ -175,7 +175,7 @@ function handleOpen(app: SysApp) {
   position: relative;
   padding: 6px 12px;
   border: 1px solid #e5e7eb;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 20px;
   font-size: 12px;
   color: #666;
@@ -216,7 +216,7 @@ function handleOpen(app: SysApp) {
   gap: 10px;
   padding: 12px;
   border: 1px solid #eef0f5;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   cursor: pointer;
   font: inherit;
@@ -247,7 +247,7 @@ function handleOpen(app: SysApp) {
   top: -5px;
   right: -6px;
   padding: 1px 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #ff4d4f;
   color: #ff4d4f;
   font-size: 9px;
@@ -289,7 +289,7 @@ function handleOpen(app: SysApp) {
 }
 .sa__tile-desc {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

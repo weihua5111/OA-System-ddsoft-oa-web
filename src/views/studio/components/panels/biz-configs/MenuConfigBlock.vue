@@ -1126,7 +1126,7 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   background: transparent;
   border: none;
   border-radius: 50%;

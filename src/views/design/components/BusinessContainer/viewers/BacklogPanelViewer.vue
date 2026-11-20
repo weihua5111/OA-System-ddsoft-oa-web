@@ -440,7 +440,7 @@ const handleBuiltinMore = () => {
 .backlog-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -448,12 +448,12 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .panel-content {
   padding: 12px 16px;
@@ -469,7 +469,7 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   cursor: pointer;
   transition: all 0.2s;
   border: 1px solid transparent;
@@ -491,7 +491,7 @@ const handleBuiltinMore = () => {
   color: #67c23a;
 }
 .entry-card.pending .entry-icon {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .entry-card.approve .entry-icon {
   color: #f56c6c;
@@ -505,15 +505,15 @@ const handleBuiltinMore = () => {
 .entry-name {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 2px;
 }
 .entry-desc {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .entry-arrow {
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .recent-section,
 .stats-section {
@@ -528,10 +528,10 @@ const handleBuiltinMore = () => {
 .section-title {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .recent-list {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   overflow: hidden;
 }
 .recent-item {
@@ -539,14 +539,14 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   transition: background 0.2s;
 }
 .recent-item:last-child {
   border-bottom: none;
 }
 .recent-item:hover {
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .item-content {
   flex: 1;
@@ -554,7 +554,7 @@ const handleBuiltinMore = () => {
 }
 .item-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 .item-title.completed {
@@ -568,10 +568,10 @@ const handleBuiltinMore = () => {
   font-size: 12px;
 }
 .item-project {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .item-date {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .item-date.overdue {
   color: #f56c6c;
@@ -581,7 +581,7 @@ const handleBuiltinMore = () => {
   flex-direction: column;
   align-items: center;
   padding: 32px;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .empty-recent .el-icon {
   font-size: 32px;
@@ -593,7 +593,7 @@ const handleBuiltinMore = () => {
   gap: 12px;
 }
 .stat-card {
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   padding: 16px;
   text-align: center;
 }
@@ -608,6 +608,6 @@ const handleBuiltinMore = () => {
 }
 .stat-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 </style>

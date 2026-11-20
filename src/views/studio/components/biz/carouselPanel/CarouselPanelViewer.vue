@@ -247,7 +247,7 @@ function openLink(link?: string) {
 .c {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
 }
@@ -357,7 +357,7 @@ function openLink(link?: string) {
   z-index: 2;
 }
 .arrow:hover {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   transform: translateY(-50%) scale(1.08);
 }
 .arrow.left {

@@ -729,15 +729,15 @@ const resolvedFooterUrl = computed(() => {
   overflow: auto;
   /* 20260914-chenweihua-区域背景走变量 + !important，改设置即时可见 */
   background: var(--lc-region-bg, transparent) !important;
-  border-color: #ebeef5;
+  border-color: var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .lc-aside {
-  border-right: 1px solid #ebeef5;
+  border-right: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .lc-header {
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 /* 20260914-chenweihua-品牌 + 菜单集群(含更多) + 用户 横/纵排布 */
@@ -873,7 +873,7 @@ const resolvedFooterUrl = computed(() => {
 
 .lc-el-menu :deep(.el-menu-item:hover),
 .lc-el-menu :deep(.el-sub-menu__title:hover) {
-  background-color: var(--lc-menu-hover-bg, #f5f7fa) !important;
+  background-color: var(--lc-menu-hover-bg, var(--fill-2, rgb(247, 248, 250))) !important;
   color: var(--lc-menu-hover-color, #409eff) !important;
 }
 
@@ -977,12 +977,12 @@ const resolvedFooterUrl = computed(() => {
 }
 
 .lc-footer {
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .lc-footer-link {
@@ -1014,7 +1014,7 @@ const resolvedFooterUrl = computed(() => {
   height: auto;
   border: 0;
   display: block;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: var(--lc-main-radius, 0px);
   overflow: hidden;
 }
@@ -1026,7 +1026,7 @@ const resolvedFooterUrl = computed(() => {
   min-height: 0;
   height: auto;
   overflow: auto;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   box-sizing: border-box;
   border-radius: var(--lc-main-radius, 0px);
   line-height: normal;
@@ -1043,7 +1043,7 @@ const resolvedFooterUrl = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 13px;
   padding: 8px;
   box-sizing: border-box;

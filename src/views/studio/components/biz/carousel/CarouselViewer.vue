@@ -264,7 +264,7 @@ function handleImgError(e: Event) {
   text-decoration: none;
   border-radius: 8px;
   overflow: hidden;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
   cursor: pointer;
   transition:
@@ -279,7 +279,7 @@ function handleImgError(e: Event) {
   width: 100%;
   aspect-ratio: 16/9;
   overflow: hidden;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .carousel-viewer__card-img img {
   width: 100%;

@@ -277,7 +277,7 @@ const handleBuiltinMore = () => {
 .backlog-panel2-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -285,14 +285,14 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-wrap: wrap;
   gap: 8px;
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .header-tabs {
   display: flex;
@@ -308,13 +308,13 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   transition: background 0.2s;
 }
 .todo-item:hover,
 .done-item:hover,
 .pending-item:hover {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .item-content {
   flex: 1;
@@ -322,7 +322,7 @@ const handleBuiltinMore = () => {
 }
 .item-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -337,7 +337,7 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .item-date.overdue {
   color: #f56c6c;
@@ -358,7 +358,7 @@ const handleBuiltinMore = () => {
   flex-direction: column;
   align-items: center;
   padding: 48px;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .empty-state .el-icon {
   font-size: 48px;

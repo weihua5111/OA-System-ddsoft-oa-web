@@ -139,7 +139,7 @@ const handleAppClick = (app: AppItem) => {
 .app-viewer {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
 }
 
@@ -148,9 +148,9 @@ const handleAppClick = (app: AppItem) => {
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 0 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-shrink: 0;
   min-height: 44px;
 }
@@ -163,7 +163,7 @@ const handleAppClick = (app: AppItem) => {
 .folder-tab {
   padding: 0 16px;
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
   position: relative;
   transition: all 0.2s;
@@ -210,7 +210,7 @@ const handleAppClick = (app: AppItem) => {
   transition: background 0.2s;
 
   &:hover {
-    background: #f5f7fa;
+    background: var(--fill-2, rgb(247, 248, 250));
   }
 }
 
@@ -218,7 +218,7 @@ const handleAppClick = (app: AppItem) => {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -239,7 +239,7 @@ const handleAppClick = (app: AppItem) => {
 
 .app-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   text-align: center;
   width: 100%;
   line-height: 1.4;
@@ -254,7 +254,7 @@ const handleAppClick = (app: AppItem) => {
   flex-direction: row;
   align-items: center;
   gap: 12px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 12px;
   border-radius: 8px;
   box-shadow: 0 0 8px rgba(0, 0, 0, 0.12);
@@ -296,7 +296,7 @@ const handleAppClick = (app: AppItem) => {
 
 .app-name-row {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-weight: 500;
   margin-bottom: 4px;
   line-height: 1.4;

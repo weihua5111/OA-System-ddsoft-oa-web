@@ -224,7 +224,7 @@ function handleMore(action: MoreAction) {
 .mp1__header {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .mp1__header :deep(.panel-header) {
   flex: 1;

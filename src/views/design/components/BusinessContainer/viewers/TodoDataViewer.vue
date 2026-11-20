@@ -80,7 +80,7 @@ const todoTypeColors: Record<string, string> = {
   box-sizing: border-box;
 }
 .main-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   /* 不设自带圆角：外轮廓由设计编辑器「样式-圆角」设置控制 */
   padding: 16px 18px;
   border: 1px solid #eef0f5;
@@ -148,7 +148,7 @@ const todoTypeColors: Record<string, string> = {
 .todo-title {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;

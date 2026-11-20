@@ -83,7 +83,7 @@ const trackCode = ref('');
   gap: 24px;
   padding: 26px 28px;
   border-radius: 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #ececf1;
   flex-wrap: wrap;
 }

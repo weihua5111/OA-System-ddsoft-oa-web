@@ -308,7 +308,7 @@ const handleBuiltinMore = () => {
 .duty-management-panel {
   width: 100%;
   height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   display: flex;
   flex-direction: column;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -320,8 +320,8 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
-  border-bottom: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .header-left {
@@ -339,7 +339,7 @@ const handleBuiltinMore = () => {
 .header-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .header-right {
@@ -364,7 +364,7 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
@@ -404,7 +404,7 @@ const handleBuiltinMore = () => {
 .stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .stat-label {
@@ -417,7 +417,7 @@ const handleBuiltinMore = () => {
   justify-content: center;
   gap: 24px;
   padding: 12px 20px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   margin: 0 20px;
 }
 
@@ -448,7 +448,7 @@ const handleBuiltinMore = () => {
 
 .duty-calendar {
   margin: 16px 20px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
@@ -456,8 +456,8 @@ const handleBuiltinMore = () => {
 .calendar-header {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  background: #fafafa;
-  border-bottom: 1px solid #eee;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .header-cell.week {
@@ -514,7 +514,7 @@ const handleBuiltinMore = () => {
 .day-number {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .duty-badge {
@@ -545,7 +545,7 @@ const handleBuiltinMore = () => {
 }
 
 .info-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
@@ -560,7 +560,7 @@ const handleBuiltinMore = () => {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 12px;
 }
 
@@ -605,6 +605,6 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 </style>

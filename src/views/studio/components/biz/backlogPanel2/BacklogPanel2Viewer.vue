@@ -209,14 +209,14 @@ function handleMore(action: MoreAction) {
 }
 .blp2__header {
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .blp2__stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .blp2__stat {
   display: flex;
@@ -227,14 +227,14 @@ function handleMore(action: MoreAction) {
 .blp2__stat-num {
   font-size: 20px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .blp2__stat-num--high {
   color: #f56c6c;
 }
 .blp2__stat-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .blp2__list {
   flex: 1;
@@ -275,7 +275,7 @@ function handleMore(action: MoreAction) {
 }
 .blp2__title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -285,10 +285,10 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .blp2__project {
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -297,7 +297,7 @@ function handleMore(action: MoreAction) {
   padding: 2px 8px;
   border: 1px solid #67c23a;
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #67c23a;
   font-size: 11px;
   cursor: pointer;
@@ -305,7 +305,7 @@ function handleMore(action: MoreAction) {
 .blp2__empty {
   text-align: center;
   padding: 32px 0;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
   font-size: 14px;
 }
 </style>

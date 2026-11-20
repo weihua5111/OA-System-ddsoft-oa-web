@@ -273,7 +273,7 @@ function handleMore(action: MoreAction) {
 .nop2__header {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   gap: 8px;
 }
 .nop2__header :deep(.panel-header) {
@@ -282,7 +282,7 @@ function handleMore(action: MoreAction) {
 }
 .nop2__seg {
   display: flex;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   overflow: hidden;
   margin-right: 16px;
@@ -291,13 +291,13 @@ function handleMore(action: MoreAction) {
 .nop2__seg-btn {
   padding: 4px 10px;
   border: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .nop2__seg-btn + .nop2__seg-btn {
-  border-left: 1px solid #e4e7ed;
+  border-left: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .nop2__seg-btn--active {
   background: #409eff;
@@ -397,14 +397,14 @@ function handleMore(action: MoreAction) {
 .nop2__dot--active {
   width: 14px;
   border-radius: 3px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .nop2__list {
   flex: 1;
   overflow-y: auto;
 }
 .nop2__item {
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   margin-bottom: 8px;
   overflow: hidden;
@@ -419,12 +419,12 @@ function handleMore(action: MoreAction) {
   width: 100%;
   padding: 10px 12px;
   border: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   cursor: pointer;
   text-align: left;
 }
 .nop2__item-header:hover {
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .nop2__important {
   padding: 1px 6px;
@@ -438,7 +438,7 @@ function handleMore(action: MoreAction) {
   flex: 1;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -449,7 +449,7 @@ function handleMore(action: MoreAction) {
   flex-shrink: 0;
 }
 .nop2__fold-arrow {
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
   font-size: 12px;
   transition: transform 0.2s;
 }
@@ -460,7 +460,7 @@ function handleMore(action: MoreAction) {
 }
 .nop2__detail-row {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 8px;
 }
 .nop2__label {
@@ -500,13 +500,13 @@ function handleMore(action: MoreAction) {
 .nop2__empty {
   padding: 32px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .nop2__logs {
   padding-top: 8px;
-  border-top: 1px dashed #e4e7ed;
+  border-top: 1px dashed var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   line-height: 1.8;
   flex-shrink: 0;
 }

@@ -281,7 +281,7 @@ function handleMore(action: MoreAction) {
 .mp2__header {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .mp2__header :deep(.panel-header) {
   flex: 1;
@@ -462,7 +462,7 @@ function handleMore(action: MoreAction) {
   height: 24px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #374151;
   font-size: 14px;
   cursor: pointer;

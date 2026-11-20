@@ -367,7 +367,7 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 10px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
@@ -396,7 +396,7 @@ function handleMore(action: MoreAction) {
 .blp__card-name {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 2px;
   display: flex;
   align-items: center;
@@ -411,13 +411,13 @@ function handleMore(action: MoreAction) {
 }
 .blp__card-desc {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .blp__arrow {
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
   font-size: 16px;
 }
 .blp__section {
@@ -432,7 +432,7 @@ function handleMore(action: MoreAction) {
 .blp__section-title {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .blp__link {
   border: none;
@@ -442,7 +442,7 @@ function handleMore(action: MoreAction) {
   cursor: pointer;
 }
 .blp__recent {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 8px;
   overflow: hidden;
 }
@@ -451,14 +451,14 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   transition: background 0.2s;
 }
 .blp__recent-item:last-child {
   border-bottom: none;
 }
 .blp__recent-item:hover {
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .blp__checkbox {
   width: 16px;
@@ -473,7 +473,7 @@ function handleMore(action: MoreAction) {
 }
 .blp__recent-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -505,10 +505,10 @@ function handleMore(action: MoreAction) {
   background: #909399;
 }
 .blp__recent-project {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .blp__recent-date {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .blp__recent-date--overdue {
   color: #f56c6c;
@@ -524,8 +524,8 @@ function handleMore(action: MoreAction) {
 .blp__empty {
   padding: 24px;
   text-align: center;
-  color: #c0c4cc;
-  background: #fafafa;
+  color: var(--text-4, rgb(187, 187, 187));
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 8px;
 }
 .blp__stats {
@@ -534,7 +534,7 @@ function handleMore(action: MoreAction) {
   gap: 12px;
 }
 .blp__stat {
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 8px;
   padding: 16px;
   text-align: center;
@@ -550,7 +550,7 @@ function handleMore(action: MoreAction) {
 }
 .blp__stat-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 /* 编辑待办弹层 */
 .blp__mask {
@@ -567,7 +567,7 @@ function handleMore(action: MoreAction) {
   max-width: calc(100vw - 32px);
   padding: 20px;
   border-radius: 12px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
 }
 .blp__dialog-title {

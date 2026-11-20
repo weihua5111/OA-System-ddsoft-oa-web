@@ -263,7 +263,7 @@ function handleMore(action: MoreAction) {
 .dm__header {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   gap: 8px;
 }
 .dm__header-left {
@@ -301,11 +301,11 @@ function handleMore(action: MoreAction) {
 }
 .dm__month {
   padding: 5px 8px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #333;
-  background: #fff;
+  color: var(--text-1, rgb(26, 26, 26));
+  background: rgb(var(--container-bg-color, 255 255 255));
   outline: none;
 }
 .dm__primary {
@@ -333,7 +333,7 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 12px;
   padding: 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
@@ -367,7 +367,7 @@ function handleMore(action: MoreAction) {
 .dm__stat-value {
   font-size: 22px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   line-height: 1.2;
 }
 .dm__stat-label {
@@ -379,7 +379,7 @@ function handleMore(action: MoreAction) {
   justify-content: center;
   gap: 24px;
   padding: 10px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   margin-bottom: 12px;
 }
@@ -405,7 +405,7 @@ function handleMore(action: MoreAction) {
   background: #52c41a;
 }
 .dm__calendar {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
   margin-bottom: 12px;
@@ -414,8 +414,8 @@ function handleMore(action: MoreAction) {
 .dm__week-head {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  background: #fafafa;
-  border-bottom: 1px solid #eee;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .dm__week-cell {
   padding: 8px;
@@ -457,7 +457,7 @@ function handleMore(action: MoreAction) {
 .dm__day-num {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .dm__day--today .dm__day-num {
   color: #fff;
@@ -488,7 +488,7 @@ function handleMore(action: MoreAction) {
   flex-direction: column;
   gap: 6px;
   padding: 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
@@ -498,7 +498,7 @@ function handleMore(action: MoreAction) {
 .dm__info-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 .dm__type-badge {
@@ -527,7 +527,7 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .dm__avatar {
   display: inline-flex;
@@ -557,7 +557,7 @@ function handleMore(action: MoreAction) {
 .dm__dialog {
   width: 420px;
   max-width: calc(100vw - 32px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -568,16 +568,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .dm__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .dm__form {
@@ -590,19 +590,19 @@ function handleMore(action: MoreAction) {
 .dm__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .dm__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: inherit;
 }
 .dm__input:focus {
@@ -616,15 +616,15 @@ function handleMore(action: MoreAction) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .dm__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .dm__btn--primary {

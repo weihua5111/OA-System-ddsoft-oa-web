@@ -239,7 +239,7 @@ const cancelAll = () => {
 .data-selector-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -248,12 +248,12 @@ const cancelAll = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .title {
     font-size: 16px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -267,7 +267,7 @@ const cancelAll = () => {
   align-items: center;
   gap: 8px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   margin-bottom: 16px;
   min-height: 44px;
 
@@ -291,7 +291,7 @@ const cancelAll = () => {
 }
 
 .tree-container {
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding: 8px;
   max-height: 300px;
   overflow-y: auto;
@@ -304,7 +304,7 @@ const cancelAll = () => {
     height: 36px;
 
     &:hover {
-      background: #f5f7fa;
+      background: var(--fill-2, rgb(247, 248, 250));
     }
   }
 
@@ -329,7 +329,7 @@ const cancelAll = () => {
 .node-label {
   flex: 1;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .node-count {
@@ -345,7 +345,7 @@ const cancelAll = () => {
   gap: 8px;
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .actions-label {
     font-size: 13px;

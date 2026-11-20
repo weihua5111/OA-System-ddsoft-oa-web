@@ -112,6 +112,10 @@
       不能加 defer/module，否则首帧时序会变。
     -->
     <script src="/boot/first-paint.js"></script>
+    <!-- 20261120-chenweihua：首帧主题boot。把用户主题设置（localStorage 缓存）解析成
+         <html class="dark"> 提前写上去，加载屏与首屏底色才不会先白后黑。
+         必须同步、早于下面这段 loading 样式；script-src 'self'，无需 unsafe-inline。 -->
+    <script src="/boot/theme-boot.js"></script>
     <!-- 20260410-前端优化-内嵌 Loading 屏：让浏览器在 JS 执行前就渲染 loading，避免白屏 -->
     <style>
       /* Loading 屏基础样式：position:fixed + 居中写在行内，防止浏览器默认 body{margin:8px} 导致首次渲染位置偏上 */
@@ -193,19 +197,32 @@
           opacity: 1;
         }
       }
-      /* 暗色模式支持 */
-      @media (prefers-color-scheme: dark) {
-        #app-loading {
-          background-color: #1a1a1a;
-        }
-        .loading-brand {
-          color: #63e0b3;
-        }
-        .loading-subtitle,
-        .loading-title,
-        .loading-dots {
-          color: #606266;
-        }
+      /* 暗色：判据是 <html class="dark">，由 /boot/theme-boot.js 在首帧前按**用户主题设置**
+         写入；不再用 prefers-color-scheme——那是系统偏好，用户在本系统里选深色、
+         系统却是浅色时，加载屏会先白后黑地闪一下（20261120-chenweihua） */
+      html.dark {
+        background-color: #1c1c1e;
+      }
+      html.dark #app-loading {
+        background-color: #1c1c1e;
+      }
+      html.dark .loading-brand {
+        color: #5b9bff;
+      }
+      html.dark .loading-title,
+      html.dark .loading-subtitle {
+        color: #8e8e93;
+      }
+      html.dark .loading-dots {
+        background: #8e8e93;
+      }
+      /* 环形进度：轨道与进度弧都是 SVG presentation attribute（#e4e7ed / #2080f0），
+         用 CSS stroke 覆盖，暗色下换成 #3a3a3c 轨道 + 提亮的主题蓝 */
+      html.dark .loading-ring circle:first-child {
+        stroke: #3a3a3c;
+      }
+      html.dark .loading-ring circle:not(:first-child) {
+        stroke: #5b9bff;
       }
     </style>
     <style>

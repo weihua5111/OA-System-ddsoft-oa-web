@@ -313,7 +313,7 @@ function onDynamicDataToggle(checked: boolean) {
   width: 36px;
   height: 36px;
   object-fit: contain;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #e5e7eb;
   border-radius: 6px;
 }
@@ -337,7 +337,7 @@ function onDynamicDataToggle(checked: boolean) {
 
 .ahc-clear {
   color: #ef4444;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-color: #fecaca;
 }
 
@@ -354,7 +354,7 @@ function onDynamicDataToggle(checked: boolean) {
   height: 32px;
   padding: 0;
   margin-top: 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #e5e7eb;
   border-radius: 4px;
   cursor: pointer;

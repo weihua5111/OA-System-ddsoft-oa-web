@@ -104,7 +104,7 @@ function handleImgError(e: Event) {
   padding: 10px 24px;
   font-size: 14px;
   color: #667eea;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: none;
   border-radius: 8px;
   cursor: pointer;

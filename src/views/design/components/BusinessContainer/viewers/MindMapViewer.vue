@@ -278,7 +278,7 @@ const getRY = (idx: number) => {
 .mindmap-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 
@@ -287,11 +287,11 @@ const getRY = (idx: number) => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .panel-header .title {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-size: 16px;
 }
 
@@ -381,7 +381,7 @@ const getRY = (idx: number) => {
   display: flex;
   gap: 8px;
   padding: 12px 0;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   margin-top: 8px;
 }
 </style>

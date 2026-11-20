@@ -101,7 +101,7 @@ const list = ref([
 .c {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
 }
@@ -160,7 +160,7 @@ const list = ref([
   color: #f5222d;
 }
 .chart {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   padding: 12px;
@@ -243,7 +243,7 @@ const list = ref([
 }
 .rn.r4,
 .rn.r5 {
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   color: #666;
 }
 .lv {
@@ -251,7 +251,7 @@ const list = ref([
 }
 .pb {
   height: 6px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   border-radius: 3px;
   overflow: hidden;
 }

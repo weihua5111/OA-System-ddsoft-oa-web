@@ -140,7 +140,7 @@ const handleAction = (action: QuickAction) => {
 .user-card {
   display: flex;
   gap: 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   padding: 16px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -184,7 +184,7 @@ const handleAction = (action: QuickAction) => {
 .user-name {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 .user-position {

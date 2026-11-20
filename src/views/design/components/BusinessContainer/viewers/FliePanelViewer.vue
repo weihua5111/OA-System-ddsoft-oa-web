@@ -322,7 +322,7 @@ const handleBuiltinMore = () => {
 .file-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -330,12 +330,12 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .header-actions {
   display: flex;
@@ -357,7 +357,7 @@ const handleBuiltinMore = () => {
   margin-top: 12px;
 }
 .file-card {
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding: 12px;
   transition: all 0.2s;
   display: flex;
@@ -390,7 +390,7 @@ const handleBuiltinMore = () => {
 }
 .file-preview .file-icon {
   font-size: 40px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .file-preview.doc .file-icon {
   color: #409eff;
@@ -402,7 +402,7 @@ const handleBuiltinMore = () => {
   color: #e6a23c;
 }
 .file-preview.archive .file-icon {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .file-info {
   width: 100%;
@@ -411,7 +411,7 @@ const handleBuiltinMore = () => {
 .file-name {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -422,7 +422,7 @@ const handleBuiltinMore = () => {
   justify-content: center;
   gap: 8px;
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 6px;
 }
 .file-uploader {
@@ -438,7 +438,7 @@ const handleBuiltinMore = () => {
   gap: 4px;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   width: 100%;
   justify-content: center;
 }
@@ -465,7 +465,7 @@ const handleBuiltinMore = () => {
 }
 .upload-icon {
   font-size: 48px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 12px;
 }
 .upload-text {
@@ -479,7 +479,7 @@ const handleBuiltinMore = () => {
 }
 .upload-hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .preview-content {
   padding: 12px 0;
@@ -487,7 +487,7 @@ const handleBuiltinMore = () => {
 .preview-info {
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .preview-name {
   font-size: 16px;
@@ -498,7 +498,7 @@ const handleBuiltinMore = () => {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .preview-placeholder {
   display: flex;
@@ -506,8 +506,8 @@ const handleBuiltinMore = () => {
   align-items: center;
   justify-content: center;
   height: 300px;
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--fill-2, rgb(247, 248, 250));
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .preview-placeholder .el-icon {
   font-size: 48px;

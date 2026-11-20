@@ -195,7 +195,7 @@ const submitComment = () => {
 .comment-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
 }
 .panel-header {
@@ -203,11 +203,11 @@ const submitComment = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-size: 16px;
 }
 .panel-content {
@@ -246,7 +246,7 @@ const submitComment = () => {
 .comment-author {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .comment-time {
   font-size: 12px;
@@ -276,7 +276,7 @@ const submitComment = () => {
 .reply-list {
   margin-top: 12px;
   padding-left: 12px;
-  border-left: 2px solid #eee;
+  border-left: 2px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .reply-item {
   display: flex;

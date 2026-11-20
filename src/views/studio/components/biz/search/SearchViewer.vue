@@ -137,7 +137,7 @@ function handleSearch() {
 }
 .search-viewer__box:focus-within {
   border-color: #2563eb;
-  background: #ffffff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .search-viewer__icon {
   width: 18px;
@@ -194,19 +194,19 @@ function handleSearch() {
 /* ===== 六款样式变体（对齐 design SearchConfig SVG 语义） ===== */
 /* 1 直角经典：白底直角框 + 文字按钮 */
 .search-viewer__box--1 {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-color: #d1d5db;
   border-radius: 0;
 }
 /* 2 圆角搜索：白底圆角框 + 文字按钮 */
 .search-viewer__box--2 {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-color: #d1d5db;
   border-radius: 6px;
 }
 /* 3 通栏圆角：整条通栏圆角背景，右侧实色按钮 */
 .search-viewer__box--3 {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-color: #bfdbfe;
   border-radius: 6px;
 }
@@ -227,7 +227,7 @@ function handleSearch() {
 }
 /* 5 描边搜索：大圆角白底描边 + 右侧放大镜 */
 .search-viewer__box--5 {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-color: #d1d5db;
   border-radius: 30px;
 }
@@ -236,7 +236,7 @@ function handleSearch() {
 }
 /* 6 圆角放大镜：直角白框 + 右侧放大镜图标 */
 .search-viewer__box--6 {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-color: #d1d5db;
   border-radius: 4px;
 }

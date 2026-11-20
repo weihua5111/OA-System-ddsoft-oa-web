@@ -287,7 +287,7 @@ const handleItemClick = (item: CarouselImage) => {
     box-shadow 0.2s;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   height: 100%;
 
   &:hover {
@@ -299,7 +299,7 @@ const handleItemClick = (item: CarouselImage) => {
     width: 100%;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    background: #f5f7fa;
+    background: var(--fill-2, rgb(247, 248, 250));
     flex-shrink: 0;
 
     img {
@@ -311,14 +311,14 @@ const handleItemClick = (item: CarouselImage) => {
 
   .text-content {
     padding: 12px;
-    background: #fff;
+    background: rgb(var(--container-bg-color, 255 255 255));
     flex: 1;
     display: flex;
     flex-direction: column;
 
     .desc-text {
       font-size: 15px;
-      color: #333;
+      color: var(--text-1, rgb(26, 26, 26));
       font-weight: 600;
       line-height: 1.5;
 

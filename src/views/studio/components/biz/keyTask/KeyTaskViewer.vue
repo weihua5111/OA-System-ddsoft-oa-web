@@ -400,7 +400,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   gap: 8px;
 }
 .kt__header :deep(.panel-header) {
@@ -438,20 +438,20 @@ function handleMore(action: MoreAction) {
 }
 .kt__seg {
   display: flex;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   overflow: hidden;
 }
 .kt__seg-btn {
   padding: 5px 12px;
   border: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .kt__seg-btn + .kt__seg-btn {
-  border-left: 1px solid #e4e7ed;
+  border-left: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .kt__seg-btn--active {
   background: #409eff;
@@ -459,11 +459,11 @@ function handleMore(action: MoreAction) {
 }
 .kt__select {
   padding: 5px 8px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #606266;
-  background: #fff;
+  color: var(--text-2, rgb(102, 102, 102));
+  background: rgb(var(--container-bg-color, 255 255 255));
   outline: none;
 }
 .kt__list {
@@ -479,8 +479,8 @@ function handleMore(action: MoreAction) {
   align-items: flex-start;
   gap: 10px;
   padding: 12px;
-  background: #fff;
-  border: 1px solid #e4e7ed;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 6px;
   overflow: hidden;
   transition: box-shadow 0.2s;
@@ -494,7 +494,7 @@ function handleMore(action: MoreAction) {
   background: #fff5f5;
 }
 .kt__item--completed {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .kt__indicator {
   position: absolute;
@@ -534,7 +534,7 @@ function handleMore(action: MoreAction) {
 .kt__item-title {
   font-weight: 500;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .kt__item-title--done {
   text-decoration: line-through;
@@ -567,7 +567,7 @@ function handleMore(action: MoreAction) {
   flex-wrap: wrap;
   gap: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .kt__meta-item {
@@ -582,8 +582,8 @@ function handleMore(action: MoreAction) {
   padding: 0 6px;
   border-radius: 3px;
   font-size: 11px;
-  background: #f0f2f5;
-  color: #909399;
+  background: var(--fill-3, rgb(240, 241, 245));
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .kt__status--doing {
   background: #ecf5ff;
@@ -634,7 +634,7 @@ function handleMore(action: MoreAction) {
   width: 480px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 64px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -645,16 +645,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .kt__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .kt__form {
@@ -668,19 +668,19 @@ function handleMore(action: MoreAction) {
 .kt__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .kt__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: inherit;
 }
 .kt__input:focus {
@@ -694,15 +694,15 @@ function handleMore(action: MoreAction) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .kt__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .kt__btn--primary {

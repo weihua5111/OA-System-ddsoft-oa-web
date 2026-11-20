@@ -136,14 +136,14 @@ const table = ref([
 .c {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
 }
 .h {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .h :deep(.panel-header) {
   flex: 1;
@@ -173,7 +173,7 @@ const table = ref([
   margin-bottom: 14px;
 }
 .si {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 8px;
   padding: 12px;
   text-align: center;
@@ -205,7 +205,7 @@ const table = ref([
   color: #f5222d;
 }
 .chart {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 10px;
   padding: 14px;
   margin-bottom: 14px;
@@ -232,7 +232,7 @@ const table = ref([
 .bw {
   width: 30px;
   height: 150px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   border-radius: 4px;
   display: flex;
   align-items: flex-end;
@@ -266,7 +266,7 @@ const table = ref([
   transform: translate(-50%, -50%);
   width: 70px;
   height: 70px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 50%;
 }
 .leg {
@@ -287,7 +287,7 @@ const table = ref([
   border-radius: 2px;
 }
 .tbl {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 10px;
   overflow: hidden;
 }
@@ -295,7 +295,7 @@ const table = ref([
   display: grid;
   grid-template-columns: 1fr 90px 90px 130px;
   padding: 10px 14px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   font-size: 12px;
   font-weight: 600;
   color: #666;
@@ -307,7 +307,7 @@ const table = ref([
   font-size: 13px;
   color: #374151;
   align-items: center;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .cv {
   font-weight: 600;

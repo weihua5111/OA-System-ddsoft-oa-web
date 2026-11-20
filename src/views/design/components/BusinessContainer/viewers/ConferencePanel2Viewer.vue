@@ -453,7 +453,7 @@ function createMeeting() {
 .conference-panel2-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -461,12 +461,12 @@ function createMeeting() {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .header-actions {
   display: flex;
@@ -504,7 +504,7 @@ function createMeeting() {
   font-size: 13px;
 }
 .time-range {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 12px;
 }
 .participants-cell {
@@ -517,7 +517,7 @@ function createMeeting() {
 .more-count {
   margin-left: 4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pagination-wrapper {
   display: flex;
@@ -550,11 +550,11 @@ function createMeeting() {
 }
 .detail-item .label {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .detail-item .value {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .detail-desc {
   margin-bottom: 16px;
@@ -562,7 +562,7 @@ function createMeeting() {
 .detail-desc .label {
   display: block;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .detail-desc p {
@@ -572,13 +572,13 @@ function createMeeting() {
   line-height: 1.6;
 }
 .detail-participants {
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding-top: 12px;
 }
 .detail-participants .label {
   display: block;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 8px;
 }
 .participant-list {

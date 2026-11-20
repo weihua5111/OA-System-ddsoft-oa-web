@@ -334,18 +334,18 @@ const members = [
 .project-viewer {
   width: 100%;
   min-height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   padding: 16px;
 }
 .project-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 .proj-header {
   padding: 24px 32px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -364,12 +364,12 @@ const members = [
 .proj-title {
   font-size: 20px;
   font-weight: 700;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 .proj-meta {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .proj-header-right {
   display: flex;
@@ -393,7 +393,7 @@ const members = [
   align-items: center;
   gap: 6px;
   background: #f4f4f5;
-  color: #4e5969;
+  color: var(--text-2, rgb(102, 102, 102));
   border: none;
   padding: 8px 14px;
   font-size: 13px;
@@ -403,30 +403,30 @@ const members = [
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .stat-item {
   padding: 16px;
 }
 .stat-label {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .stat-value {
   font-size: 20px;
   font-weight: 700;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .stat-desc {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-top: 2px;
 }
 .progress-bar {
   width: 100%;
   height: 6px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   margin-top: 6px;
 }
 .progress-fill {
@@ -454,12 +454,12 @@ const members = [
 
 .info-section {
   padding: 24px 32px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .section-title {
   font-size: 15px;
   font-weight: 600;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 16px;
 }
 .info-grid {
@@ -474,13 +474,13 @@ const members = [
 }
 .info-label {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .info-value {
   font-size: 13px;
   font-weight: 500;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .info-desc {
   background: #f9fafb;
@@ -489,7 +489,7 @@ const members = [
 }
 .desc-text {
   font-size: 13px;
-  color: #4e5969;
+  color: var(--text-2, rgb(102, 102, 102));
   line-height: 1.6;
   margin-top: 4px;
 }
@@ -508,7 +508,7 @@ const members = [
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #e5e7eb;
   font-size: 12px;
   cursor: pointer;
@@ -536,14 +536,14 @@ const members = [
 
 .tabs-bar {
   display: flex;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   overflow-x: auto;
   padding: 0 32px;
 }
 .tab-item {
   padding: 14px 16px;
   font-size: 14px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
   border-bottom: 2px solid transparent;
   white-space: nowrap;
@@ -575,7 +575,7 @@ const members = [
 .task-name {
   font-size: 14px;
   font-weight: 500;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .task-status {
   font-size: 12px;
@@ -585,7 +585,7 @@ const members = [
 }
 .task-meta {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .member-grid {
@@ -615,11 +615,11 @@ const members = [
 .member-name {
   font-size: 14px;
   font-weight: 500;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .member-role {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .detail-item {
@@ -629,7 +629,7 @@ const members = [
   font-size: 14px;
 }
 .detail-item span {
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .finance-grid {
@@ -642,14 +642,14 @@ const members = [
   padding: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .gantt-placeholder {
   text-align: center;
   padding: 40px;
   background: #f9fafb;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .progress-track {
@@ -660,13 +660,13 @@ const members = [
   display: flex;
   justify-content: space-between;
   font-size: 13px;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .track-bar {
   width: 100%;
   height: 8px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
 }
 .track-fill {
   height: 100%;
@@ -680,12 +680,12 @@ const members = [
 }
 .comm-meta {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .comm-text {
   font-size: 14px;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .flow-item {
@@ -711,7 +711,7 @@ const members = [
   padding: 10px 12px;
   margin-bottom: 8px;
   font-size: 14px;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .file-link {
   color: #165dff;
@@ -727,11 +727,11 @@ const members = [
 .risk-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 .risk-desc {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 </style>

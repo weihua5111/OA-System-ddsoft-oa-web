@@ -524,7 +524,7 @@ const menuPlaceholder = computed(() => {
 .lc {
   display: flex;
   border-radius: 8px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 14px;
   color: #1f2937;
   box-sizing: border-box;
@@ -632,7 +632,7 @@ const menuPlaceholder = computed(() => {
   flex: 1;
   width: 100%;
   border: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .lc__placeholder {
   flex: 1;

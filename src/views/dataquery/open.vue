@@ -222,7 +222,7 @@ function goLogin() {
   padding: 32px 16px;
   box-sizing: border-box;
   /* 20261117：公开页底色改为纯白，去掉与容器同色的灰底 */
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .dq-open__inner {
@@ -236,7 +236,7 @@ function goLogin() {
 .dq-open__card {
   padding: 28px;
   border-radius: 12px;
-  background: var(--container-bg-color, #fff);
+  background: var(--container-bg-color, rgb(var(--container-bg-color, 255 255 255)));
   box-shadow: 0 6px 24px rgb(0 0 0 / 6%);
 }
 

@@ -178,7 +178,7 @@ function handleMore(action: MoreAction) {
 .cf__header {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   gap: 8px;
 }
 .cf__header :deep(.panel-header) {
@@ -211,7 +211,7 @@ function handleMore(action: MoreAction) {
 .cf__tabs {
   display: flex;
   gap: 4px;
-  border-bottom: 2px solid #e4e7ed;
+  border-bottom: 2px solid var(--line-color, rgba(0, 0, 0, 0.08));
   margin-bottom: 10px;
 }
 .cf__tab {
@@ -222,9 +222,9 @@ function handleMore(action: MoreAction) {
   border: none;
   border-bottom: 2px solid transparent;
   margin-bottom: -2px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .cf__tab--active {
@@ -235,8 +235,8 @@ function handleMore(action: MoreAction) {
 .cf__tab-count {
   padding: 0 6px;
   border-radius: 8px;
-  background: #f0f2f5;
-  color: #909399;
+  background: var(--fill-3, rgb(240, 241, 245));
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 11px;
   line-height: 16px;
 }
@@ -250,19 +250,19 @@ function handleMore(action: MoreAction) {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 4px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .cf__title-text {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .cf__meta {
   display: flex;
   gap: 14px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   flex-wrap: wrap;
 }
 .cf__status {
@@ -277,12 +277,12 @@ function handleMore(action: MoreAction) {
 }
 .cf__status--ended {
   background: #f4f4f5;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .cf__empty {
   padding: 48px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .cf__mask {
   position: fixed;
@@ -296,7 +296,7 @@ function handleMore(action: MoreAction) {
 .cf__dialog {
   width: 420px;
   max-width: calc(100vw - 32px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -307,16 +307,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .cf__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .cf__form {
@@ -329,19 +329,19 @@ function handleMore(action: MoreAction) {
 .cf__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .cf__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: inherit;
 }
 .cf__input:focus {
@@ -352,15 +352,15 @@ function handleMore(action: MoreAction) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .cf__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .cf__btn--primary {

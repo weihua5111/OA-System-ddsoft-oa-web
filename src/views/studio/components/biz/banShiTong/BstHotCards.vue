@@ -149,7 +149,7 @@ defineProps<{
   flex-direction: column;
   border: 1px solid #ececf1;
   border-radius: 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
   cursor: pointer;
   transition:

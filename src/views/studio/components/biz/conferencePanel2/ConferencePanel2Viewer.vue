@@ -503,7 +503,7 @@ function handleMore(action: MoreAction) {
 .cf2__header {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   gap: 8px;
 }
 .cf2__header :deep(.panel-header) {
@@ -520,12 +520,12 @@ function handleMore(action: MoreAction) {
 .cf2__search {
   width: 160px;
   padding: 5px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .cf2__search:focus {
   border-color: #409eff;
@@ -557,7 +557,7 @@ function handleMore(action: MoreAction) {
 .cf2__status-tabs {
   display: flex;
   gap: 4px;
-  background: #f0f2f5;
+  background: var(--fill-3, rgb(240, 241, 245));
   border-radius: 6px;
   padding: 3px;
 }
@@ -567,22 +567,22 @@ function handleMore(action: MoreAction) {
   border-radius: 4px;
   background: transparent;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .cf2__status-btn--active {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #409eff;
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 .cf2__select {
   padding: 5px 8px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #606266;
-  background: #fff;
+  color: var(--text-2, rgb(102, 102, 102));
+  background: rgb(var(--container-bg-color, 255 255 255));
   outline: none;
 }
 .cf2__table {
@@ -596,25 +596,25 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .cf2__tr--head {
-  background: #f5f7fa;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   position: sticky;
   top: 0;
 }
 .cf2__th {
   font-size: 12px;
   font-weight: 600;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .cf2__th--theme {
   text-align: left;
 }
 .cf2__td {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -642,7 +642,7 @@ function handleMore(action: MoreAction) {
   font-size: 13px;
 }
 .cf2__time-range {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 11px;
 }
 .cf2__status {
@@ -660,7 +660,7 @@ function handleMore(action: MoreAction) {
 }
 .cf2__status--ended {
   background: #f4f4f5;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .cf2__members {
   display: flex;
@@ -686,12 +686,12 @@ function handleMore(action: MoreAction) {
 .cf2__more-count {
   margin-left: 5px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .cf2__link {
   border: none;
   background: none;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 12px;
   cursor: pointer;
   margin-right: 6px;
@@ -702,7 +702,7 @@ function handleMore(action: MoreAction) {
 .cf2__empty {
   padding: 40px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .cf2__pager {
   display: flex;
@@ -714,11 +714,11 @@ function handleMore(action: MoreAction) {
   min-width: 26px;
   height: 26px;
   padding: 0 6px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .cf2__page--active {
@@ -739,7 +739,7 @@ function handleMore(action: MoreAction) {
   width: 500px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 64px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -750,16 +750,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .cf2__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .cf2__form {
@@ -783,7 +783,7 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   cursor: pointer;
 }
 .cf2__checkbox {
@@ -794,19 +794,19 @@ function handleMore(action: MoreAction) {
 .cf2__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .cf2__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: inherit;
 }
 .cf2__input:focus {
@@ -820,15 +820,15 @@ function handleMore(action: MoreAction) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .cf2__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .cf2__btn--primary {
@@ -849,7 +849,7 @@ function handleMore(action: MoreAction) {
 .cf2__detail-title {
   margin: 0;
   font-size: 18px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .cf2__detail-grid {
   display: grid;
@@ -862,11 +862,11 @@ function handleMore(action: MoreAction) {
   flex-direction: column;
   gap: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .cf2__detail-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .cf2__detail-desc {
   margin-bottom: 14px;
@@ -878,7 +878,7 @@ function handleMore(action: MoreAction) {
   line-height: 1.6;
 }
 .cf2__detail-members {
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding-top: 12px;
 }
 .cf2__member-list {
@@ -892,6 +892,6 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 </style>

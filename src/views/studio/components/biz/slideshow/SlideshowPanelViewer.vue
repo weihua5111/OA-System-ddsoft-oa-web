@@ -126,14 +126,14 @@ const next = () => {
 .c {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
 }
 .h {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .h :deep(.panel-header) {
   flex: 1;
@@ -243,7 +243,7 @@ const next = () => {
   width: 28px;
   height: 28px;
   border: 1px solid #d1d5db;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 50%;
   cursor: pointer;
   font-size: 14px;

@@ -232,7 +232,7 @@ const searchKeyword = ref('');
 .bst-stats-grid {
   display: grid;
   gap: 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(26, 27, 35, 0.08);
   padding: 26px 30px;

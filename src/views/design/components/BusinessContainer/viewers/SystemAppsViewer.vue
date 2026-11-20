@@ -122,7 +122,7 @@ const activeCategory = computed(
   align-items: center;
   gap: 12px;
   padding: 14px 16px 14px 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #e8eaef;
   border-radius: 16px;
   overflow: hidden;
@@ -144,7 +144,7 @@ const activeCategory = computed(
   font-size: 9px;
   font-weight: 700;
   color: #ff4d4f;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 1px 4px;
   border-radius: 4px;
   border: 1px solid #ff4d4f;
@@ -187,7 +187,7 @@ const activeCategory = computed(
 }
 .app-tile-desc {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   text-align: left;
   white-space: nowrap;
   overflow: hidden;

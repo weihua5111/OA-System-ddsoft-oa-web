@@ -175,7 +175,7 @@ const formatAbs = (value: number) => {
 .statistical-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -184,12 +184,12 @@ const formatAbs = (value: number) => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .title {
     font-size: 16px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -215,7 +215,7 @@ const formatAbs = (value: number) => {
 }
 
 .stat-item {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 8px;
   padding: 16px;
   text-align: center;
@@ -253,7 +253,7 @@ const formatAbs = (value: number) => {
 }
 
 .chart-container {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 16px;
@@ -276,7 +276,7 @@ const formatAbs = (value: number) => {
   justify-content: space-around;
   height: 180px;
   padding-bottom: 24px;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .bar-item {
@@ -289,7 +289,7 @@ const formatAbs = (value: number) => {
 .bar-wrapper {
   width: 36px;
   height: 160px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   border-radius: 4px;
   display: flex;
   align-items: flex-end;
@@ -335,7 +335,7 @@ const formatAbs = (value: number) => {
     transform: translate(-50%, -50%);
     width: 80px;
     height: 80px;
-    background: #fafafa;
+    background: var(--fill-2, rgb(247, 248, 250));
     border-radius: 50%;
   }
 }
@@ -367,11 +367,11 @@ const formatAbs = (value: number) => {
 
 .legend-value {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .data-table {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 12px;
   overflow: hidden;
 }
@@ -380,7 +380,7 @@ const formatAbs = (value: number) => {
   display: grid;
   grid-template-columns: 1fr 100px 100px 150px;
   padding: 12px 16px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   font-size: 12px;
   font-weight: 600;
   color: #666;
@@ -391,7 +391,7 @@ const formatAbs = (value: number) => {
   grid-template-columns: 1fr 100px 100px 150px;
   padding: 12px 16px;
   align-items: center;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   &:last-child {
     border-bottom: none;
@@ -400,13 +400,13 @@ const formatAbs = (value: number) => {
 
 .row-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .row-value {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   text-align: right;
 }
 

@@ -283,7 +283,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   padding: 4px 4px 4px 12px;
   width: 460px;
@@ -303,7 +303,7 @@ onUnmounted(() => {
   padding: 0 4px;
 }
 .cb-search-input :deep(.el-input__inner) {
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .cb-stats {
   display: flex;
@@ -373,6 +373,6 @@ onUnmounted(() => {
 }
 .cb-dot.active {
   width: 18px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 </style>

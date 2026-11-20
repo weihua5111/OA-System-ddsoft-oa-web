@@ -930,7 +930,7 @@ onBeforeUnmount(() => {
 .section-title {
   font-size: 13px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   margin: 12px 0 8px;
 }
 
@@ -955,7 +955,7 @@ onBeforeUnmount(() => {
 .label {
   flex: 0 0 96px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   line-height: 28px;
 }
 
@@ -980,7 +980,7 @@ onBeforeUnmount(() => {
 
 .hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   line-height: 1.4;
 }
 
@@ -989,7 +989,7 @@ onBeforeUnmount(() => {
   height: 28px;
   object-fit: contain;
   border-radius: 4px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .logo-thumb {
@@ -1013,7 +1013,7 @@ onBeforeUnmount(() => {
 .dialog-tip {
   margin: 0;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   line-height: 1.5;
 
   a {
@@ -1023,16 +1023,16 @@ onBeforeUnmount(() => {
 
 .bg-block {
   padding: 8px 10px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   min-width: 0;
 }
 
 .bg-block-title {
   font-size: 12px;
   font-weight: 600;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   margin-bottom: 6px;
 }
 </style>

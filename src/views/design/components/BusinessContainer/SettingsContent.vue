@@ -625,7 +625,7 @@ defineExpose({
   transition: background-color 0.2s;
 
   &:hover {
-    background-color: #f5f7fa;
+    background-color: var(--fill-2, rgb(247, 248, 250));
   }
 
   &.active {

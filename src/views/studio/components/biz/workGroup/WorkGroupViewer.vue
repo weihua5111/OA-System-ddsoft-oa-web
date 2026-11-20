@@ -308,7 +308,7 @@ function handleMoreClick(action: MoreAction) {
 }
 .wg__card {
   position: relative;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 10px;
   padding: 14px;
   transition: box-shadow 0.2s;
@@ -359,7 +359,7 @@ function handleMoreClick(action: MoreAction) {
   top: 52px;
   right: 12px;
   z-index: 5;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
@@ -394,7 +394,7 @@ function handleMoreClick(action: MoreAction) {
   flex: 1;
   height: 6px;
   border-radius: 999px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   overflow: hidden;
 }
 .wg__bar--sm {
@@ -461,7 +461,7 @@ function handleMoreClick(action: MoreAction) {
 }
 .wg__modal-body {
   width: 320px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -489,7 +489,7 @@ function handleMoreClick(action: MoreAction) {
   padding: 7px 16px;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
   cursor: pointer;
 }

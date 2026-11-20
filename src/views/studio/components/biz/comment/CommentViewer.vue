@@ -206,7 +206,7 @@ function handleMoreClick(action: MoreAction) {
   padding: 6px 14px;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
   cursor: pointer;
 }
@@ -221,7 +221,7 @@ function handleMoreClick(action: MoreAction) {
   padding: 10px;
   border: 1px dashed #d1d5db;
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   font-size: 13px;
   color: #6b7280;
   cursor: pointer;
@@ -271,7 +271,7 @@ function handleMoreClick(action: MoreAction) {
 .cm__replies {
   margin-top: 10px;
   padding-left: 10px;
-  border-left: 2px solid #f0f0f0;
+  border-left: 2px solid var(--line-color, rgba(0, 0, 0, 0.08));
   display: flex;
   flex-direction: column;
   gap: 8px;

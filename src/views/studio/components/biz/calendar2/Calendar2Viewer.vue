@@ -452,7 +452,7 @@ const save = () => {
 .c {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   position: relative;
@@ -460,7 +460,7 @@ const save = () => {
 .h {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -478,7 +478,7 @@ const save = () => {
 .tb {
   padding: 4px 8px;
   border: 1px solid #d1d5db;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 6px;
   font-size: 12px;
   cursor: pointer;
@@ -560,7 +560,7 @@ const save = () => {
   border-right: none;
 }
 .cd.om {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .cd.om .dn {
   color: #d1d5db;
@@ -632,7 +632,7 @@ const save = () => {
   padding: 1px 3px;
 }
 .det {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   padding: 10px;
   border-radius: 6px;
 }
@@ -660,7 +660,7 @@ const save = () => {
   display: flex;
   gap: 8px;
   padding: 8px 10px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-left: 3px solid;
   margin-bottom: 6px;
   font-size: 12px;
@@ -779,7 +779,7 @@ const save = () => {
   z-index: 100;
 }
 .db {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 10px;
   width: 420px;
   padding: 14px;
@@ -827,7 +827,7 @@ const save = () => {
 .daf button {
   padding: 5px 12px;
   border: 1px solid #d1d5db;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 6px;
   font-size: 12px;
   cursor: pointer;

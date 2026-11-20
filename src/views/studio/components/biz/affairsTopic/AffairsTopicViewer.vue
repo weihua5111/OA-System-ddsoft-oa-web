@@ -119,7 +119,7 @@ function handleMoreClick(_action: MoreAction) {}
 }
 .at__card {
   position: relative;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #eef0f3;
   border-radius: 10px;
   overflow: hidden;
@@ -188,7 +188,7 @@ function handleMoreClick(_action: MoreAction) {}
   gap: 6px;
   padding: 8px 12px;
   border-top: 1px solid #f3f4f6;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .at__tag {
   padding: 1px 7px;

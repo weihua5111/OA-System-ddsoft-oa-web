@@ -261,7 +261,7 @@ function submitAdd() {
   padding: 4px 10px;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 12px;
   color: #374151;
   cursor: pointer;
@@ -373,7 +373,7 @@ function submitAdd() {
   height: 28px;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   cursor: pointer;
 }
 .ab__pager button:disabled {
@@ -391,7 +391,7 @@ function submitAdd() {
 }
 .ab__modal-body {
   width: 300px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -418,7 +418,7 @@ function submitAdd() {
   padding: 8px 16px;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
   cursor: pointer;
 }

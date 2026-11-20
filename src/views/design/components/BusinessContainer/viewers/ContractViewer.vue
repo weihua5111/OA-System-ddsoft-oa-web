@@ -312,17 +312,17 @@ const closeDetail = () => {
 .contract-viewer {
   width: 100%;
   min-height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .contract-list-page,
 .contract-detail-page {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   min-height: 100%;
 }
 
 .list-header {
   padding: 24px 32px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -330,7 +330,7 @@ const closeDetail = () => {
 .list-header h2 {
   font-size: 18px;
   font-weight: 600;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .btn-primary {
   display: flex;
@@ -349,7 +349,7 @@ const closeDetail = () => {
   align-items: center;
   gap: 6px;
   background: #f4f4f5;
-  color: #4e5969;
+  color: var(--text-2, rgb(102, 102, 102));
   border: none;
   padding: 8px 14px;
   font-size: 13px;
@@ -367,13 +367,13 @@ const closeDetail = () => {
 }
 .stat-label {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .stat-card.blue {
   background: #eff6ff;
@@ -397,7 +397,7 @@ const closeDetail = () => {
   background: #f9fafb;
   font-size: 13px;
   font-weight: 500;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   border-bottom: 1px solid #e5e7eb;
 }
 .table-row {
@@ -405,8 +405,8 @@ const closeDetail = () => {
   grid-template-columns: 1.5fr 2fr 1.5fr 1fr 1.2fr 1fr 0.8fr;
   padding: 12px 16px;
   font-size: 14px;
-  color: #1d2129;
-  border-bottom: 1px solid #f0f0f0;
+  color: var(--text-1, rgb(26, 26, 26));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   align-items: center;
   cursor: pointer;
   transition: background 0.2s;
@@ -434,7 +434,7 @@ const closeDetail = () => {
 /* 详情页 */
 .detail-header {
   padding: 24px 32px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -445,7 +445,7 @@ const closeDetail = () => {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 14px;
   cursor: pointer;
   margin-bottom: 8px;
@@ -462,11 +462,11 @@ const closeDetail = () => {
 .detail-title {
   font-size: 20px;
   font-weight: 700;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .detail-meta {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .detail-header-right {
   display: flex;
@@ -476,24 +476,24 @@ const closeDetail = () => {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .stat-item {
   padding: 16px;
 }
 .stat-label {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .stat-value {
   font-size: 20px;
   font-weight: 700;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .stat-desc {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-top: 2px;
 }
 .stat-item.blue {
@@ -517,12 +517,12 @@ const closeDetail = () => {
 
 .info-section {
   padding: 24px 32px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .section-title {
   font-size: 15px;
   font-weight: 600;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 16px;
 }
 .info-grid {
@@ -537,13 +537,13 @@ const closeDetail = () => {
 }
 .info-label {
   font-size: 12px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .info-value {
   font-size: 13px;
   font-weight: 500;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .info-desc {
   background: #f9fafb;
@@ -552,7 +552,7 @@ const closeDetail = () => {
 }
 .desc-text {
   font-size: 13px;
-  color: #4e5969;
+  color: var(--text-2, rgb(102, 102, 102));
   line-height: 1.6;
   margin-top: 4px;
 }
@@ -571,7 +571,7 @@ const closeDetail = () => {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #e5e7eb;
   font-size: 12px;
   cursor: pointer;
@@ -588,13 +588,13 @@ const closeDetail = () => {
 
 .tabs-bar {
   display: flex;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding: 0 32px;
 }
 .tab-item {
   padding: 14px 16px;
   font-size: 14px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
   border-bottom: 2px solid transparent;
   transition: all 0.2s;
@@ -619,12 +619,12 @@ const closeDetail = () => {
 .payment-header {
   font-size: 14px;
   font-weight: 600;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 .payment-meta {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pass {
   color: #16a34a;
@@ -642,7 +642,7 @@ const closeDetail = () => {
   font-size: 14px;
 }
 .detail-item span {
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .file-doc-item {
@@ -653,7 +653,7 @@ const closeDetail = () => {
   padding: 10px 12px;
   margin-bottom: 8px;
   font-size: 14px;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .file-link {
   color: #165dff;
@@ -668,11 +668,11 @@ const closeDetail = () => {
 .risk-title {
   font-size: 14px;
   font-weight: 600;
-  color: #1d2129;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 .risk-desc {
   font-size: 13px;
-  color: #86909c;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 </style>

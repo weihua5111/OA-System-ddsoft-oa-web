@@ -412,7 +412,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   gap: 8px;
 }
 .pp__header :deep(.panel-header) {
@@ -438,7 +438,7 @@ function handleMore(action: MoreAction) {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .pp__header-actions {
   display: flex;
@@ -479,7 +479,7 @@ function handleMore(action: MoreAction) {
 .pp__types {
   display: flex;
   gap: 4px;
-  background: #f0f2f5;
+  background: var(--fill-3, rgb(240, 241, 245));
   border-radius: 6px;
   padding: 3px;
 }
@@ -489,22 +489,22 @@ function handleMore(action: MoreAction) {
   border-radius: 4px;
   background: transparent;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .pp__type-btn--active {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #409eff;
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 .pp__select {
   padding: 5px 8px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #606266;
-  background: #fff;
+  color: var(--text-2, rgb(102, 102, 102));
+  background: rgb(var(--container-bg-color, 255 255 255));
   outline: none;
 }
 .pp__grid {
@@ -518,7 +518,7 @@ function handleMore(action: MoreAction) {
 .pp__card {
   position: relative;
   padding: 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
   display: flex;
@@ -558,11 +558,11 @@ function handleMore(action: MoreAction) {
 .pp__card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .pp__card-desc {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -589,20 +589,20 @@ function handleMore(action: MoreAction) {
 }
 .pp__progress-text {
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   min-width: 36px;
   text-align: right;
 }
 .pp__card-meta {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pp__card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-top: 8px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .pp__members {
   display: flex;
@@ -628,7 +628,7 @@ function handleMore(action: MoreAction) {
 .pp__more-count {
   margin-left: 6px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pp__actions {
   display: flex;
@@ -659,13 +659,13 @@ function handleMore(action: MoreAction) {
 }
 .pp__status--paused {
   background: #f4f4f5;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pp__empty {
   grid-column: 1 / -1;
   padding: 48px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .pp__mask {
   position: fixed;
@@ -680,7 +680,7 @@ function handleMore(action: MoreAction) {
   width: 500px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 64px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -691,16 +691,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .pp__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .pp__form {
@@ -722,19 +722,19 @@ function handleMore(action: MoreAction) {
 .pp__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .pp__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: inherit;
 }
 .pp__input:focus {
@@ -748,15 +748,15 @@ function handleMore(action: MoreAction) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .pp__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .pp__btn--primary {
@@ -777,7 +777,7 @@ function handleMore(action: MoreAction) {
 .pp__detail-title {
   margin: 0;
   font-size: 18px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .pp__detail-tags {
   display: flex;
@@ -795,18 +795,18 @@ function handleMore(action: MoreAction) {
   gap: 12px;
   margin-bottom: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .pp__detail-item {
   display: flex;
   flex-direction: column;
   gap: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .pp__detail-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pp__detail-members {
 }
@@ -821,6 +821,6 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 </style>

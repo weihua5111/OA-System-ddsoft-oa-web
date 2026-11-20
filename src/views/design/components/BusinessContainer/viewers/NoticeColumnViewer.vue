@@ -136,7 +136,7 @@ onUnmounted(() => {
   box-sizing: border-box;
 }
 .right-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   /* 不设自带圆角：外轮廓由设计编辑器「样式-圆角」设置控制 */
   padding: 16px 18px;
   border: 1px solid #eef0f5;
@@ -262,7 +262,7 @@ onUnmounted(() => {
 }
 .sh-carousel-dot.active {
   width: 18px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .sh-article-col {
   display: flex;

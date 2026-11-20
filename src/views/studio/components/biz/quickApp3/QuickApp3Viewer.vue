@@ -191,7 +191,7 @@ function removeApp(index: number) {
 .qa3__modal-body {
   width: 320px;
   max-height: 70vh;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   padding: 16px;
   display: flex;

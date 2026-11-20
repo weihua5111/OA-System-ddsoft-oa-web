@@ -140,7 +140,7 @@ defineOptions({ name: 'LayoutNavMorePanel' });
 }
 
 .lc-more-trigger:hover {
-  background: var(--lc-menu-hover-bg, #f5f7fa);
+  background: var(--lc-menu-hover-bg, var(--fill-2, rgb(247, 248, 250)));
 }
 
 .lc-more-trigger__img {
@@ -202,12 +202,12 @@ defineOptions({ name: 'LayoutNavMorePanel' });
 .lc-more-app__head-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .lc-more-app__head-count {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .lc-more-app__grid {
@@ -224,7 +224,7 @@ defineOptions({ name: 'LayoutNavMorePanel' });
   padding: 10px;
   border: 0;
   border-radius: 8px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   cursor: pointer;
   box-shadow: 0 0 0 1px #ebeef5 inset;
 }
@@ -259,14 +259,14 @@ defineOptions({ name: 'LayoutNavMorePanel' });
 .lc-more-app__card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   line-height: 1.3;
 }
 
 .lc-more-app__card-intro {
   margin-top: 4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -277,7 +277,7 @@ defineOptions({ name: 'LayoutNavMorePanel' });
 .lc-more-empty {
   padding: 24px;
   text-align: center;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 13px;
 }
 </style>

@@ -511,7 +511,7 @@ function structText(r: TaskReport): string {
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #efeff5;
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(31, 34, 37, 0.06);
@@ -547,7 +547,7 @@ function structText(r: TaskReport): string {
 }
 .rtd-stat {
   padding: 12px 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid #efeff5;
   border-radius: 8px;
 }

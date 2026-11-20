@@ -129,7 +129,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
@@ -213,7 +213,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
    方角输入框 + 实心主色按钮 + 灰底圆形第三方图标
    =================================================================== */
 .lp-viewer.is-system {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .lp-viewer.is-system .lp-card__title {
@@ -246,7 +246,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
    =================================================================== */
 .lp-viewer.is-default {
   position: relative;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 /* 强调条：卡片顶部 4px 渐变 */
@@ -315,7 +315,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
    顶部灰色标题栏 + 圆角边框输入框 + 圆角渐变按钮
    =================================================================== */
 .lp-viewer.is-feishu {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .lp-viewer.is-feishu .lp-card {
@@ -410,7 +410,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
    =================================================================== */
 .lp-viewer.is-darktech {
   position: relative;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 /* 顶部页签条：模拟「密码登录 / 短信登录」那一行的视觉 */
@@ -436,7 +436,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
 .lp-viewer.is-darktech .lp-card__head {
   padding-bottom: 16px;
   margin-bottom: 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .lp-viewer.is-darktech .lp-card__form .n-input {
@@ -463,7 +463,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
    纯白无阴影 + 只有下边线的输入框 + 近黑按钮
    =================================================================== */
 .lp-viewer.is-minimal {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .lp-viewer.is-minimal .lp-card {
@@ -479,7 +479,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
 .lp-viewer.is-minimal .lp-card__head {
   margin-bottom: 26px;
   padding-bottom: 18px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .lp-viewer.is-minimal .lp-card__sub {

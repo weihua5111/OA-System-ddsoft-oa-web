@@ -195,7 +195,7 @@ input {
   height: 100%;
   padding: 0 16px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 
   &::placeholder {
     color: #999;
@@ -210,8 +210,8 @@ input {
 
   .input-part {
     flex: 1;
-    background: #fff;
-    border: 1px solid #dcdfe6;
+    background: rgb(var(--container-bg-color, 255 255 255));
+    border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
     border-right: none;
     display: flex;
     align-items: center;
@@ -254,7 +254,7 @@ input {
 .input-full {
   width: 100%;
   height: 44px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   display: flex;
   align-items: center;
   position: relative;
@@ -273,7 +273,7 @@ input {
 /* 样式 3 */
 .style-3 {
   .style-3-border {
-    border: 2px solid #dcdfe6;
+    border: 2px solid var(--line-color, rgba(0, 0, 0, 0.08));
   }
 }
 
@@ -282,7 +282,7 @@ input {
 /* 样式 5 */
 .style-5 {
   .round-border {
-    border: 1px solid #dcdfe6;
+    border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
     border-radius: 22px;
   }
 }
@@ -290,7 +290,7 @@ input {
 /* 样式 6 */
 .style-6 {
   .simple-border {
-    border: 1px solid #dcdfe6;
+    border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
     border-radius: 4px;
   }
 }
@@ -308,8 +308,8 @@ input {
 
 .keyword-tag {
   font-size: 14px;
-  color: #333;
-  background-color: #fff !important;
+  color: var(--text-1, rgb(26, 26, 26));
+  background-color: rgb(var(--container-bg-color, 255 255 255)) !important;
   padding: 4px 10px;
   border-radius: 4px;
   cursor: pointer;

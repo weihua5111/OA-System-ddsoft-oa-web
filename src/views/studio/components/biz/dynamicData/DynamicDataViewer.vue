@@ -67,7 +67,7 @@ const dataItems = computed(() => resolveBizList<DataItem>(props.config, 'items')
   justify-content: center;
   gap: 8px;
   padding: 20px 16px;
-  background: #ffffff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 10px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }

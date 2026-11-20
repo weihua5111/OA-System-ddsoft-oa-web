@@ -196,7 +196,7 @@ const maxScore = computed(() => {
 .ranking-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -205,12 +205,12 @@ const maxScore = computed(() => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .title {
     font-size: 16px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -311,7 +311,7 @@ const maxScore = computed(() => {
 .item-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 2px;
 }
 
@@ -348,7 +348,7 @@ const maxScore = computed(() => {
   display: flex;
   align-items: center;
   padding: 10px 12px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   gap: 12px;
 }
 

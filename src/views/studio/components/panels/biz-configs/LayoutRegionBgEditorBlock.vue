@@ -263,7 +263,7 @@ async function onFileChange(e: Event) {
   flex: 0 0 110px;
   max-width: 110px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   line-height: 28px;
   white-space: nowrap;
   overflow: visible;
@@ -311,7 +311,7 @@ async function onFileChange(e: Event) {
   flex: 1;
   height: 36px;
   border-radius: 4px;
-  border: 1px solid #ebeef5;
-  background-color: #f5f7fa;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
+  background-color: var(--fill-2, rgb(247, 248, 250));
 }
 </style>

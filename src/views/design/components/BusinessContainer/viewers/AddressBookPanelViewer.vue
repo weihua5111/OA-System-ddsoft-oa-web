@@ -421,7 +421,7 @@ const handleBuiltinMore = () => {
 .address-book-panel {
   width: 100%;
   height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   display: flex;
   flex-direction: column;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -432,8 +432,8 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
-  border-bottom: 1px solid #ebeef5;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .header-left {
@@ -451,7 +451,7 @@ const handleBuiltinMore = () => {
 .header-title {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .header-right {
@@ -472,8 +472,8 @@ const handleBuiltinMore = () => {
 
 .dept-tree-panel {
   width: 220px;
-  background: #fff;
-  border-right: 1px solid #ebeef5;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-right: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding: 12px;
   overflow-y: auto;
 }
@@ -484,7 +484,7 @@ const handleBuiltinMore = () => {
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   padding: 8px 4px;
   margin-bottom: 8px;
 }
@@ -503,7 +503,7 @@ const handleBuiltinMore = () => {
 .node-icon {
   display: flex;
   align-items: center;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .node-label {
@@ -513,7 +513,7 @@ const handleBuiltinMore = () => {
 
 .node-count {
   font-size: 11px;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
   background: #f4f4f5;
   padding: 2px 6px;
   border-radius: 10px;
@@ -530,8 +530,8 @@ const handleBuiltinMore = () => {
   display: flex;
   gap: 8px;
   padding: 12px 16px;
-  background: #fff;
-  border-bottom: 1px solid #ebeef5;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .filter-tag {
@@ -557,7 +557,7 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 16px;
   padding: 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
@@ -596,13 +596,13 @@ const handleBuiltinMore = () => {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 
 .contact-dept {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 6px;
 }
 
@@ -616,11 +616,11 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
 }
 
 .meta-item svg {
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 
 .contact-actions {
@@ -638,8 +638,8 @@ const handleBuiltinMore = () => {
   display: flex;
   justify-content: center;
   padding: 12px;
-  background: #fff;
-  border-top: 1px solid #ebeef5;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 :deep(.el-tree) {

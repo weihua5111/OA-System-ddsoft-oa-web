@@ -166,7 +166,7 @@ function handleClick(app: AppItem) {
 .appv {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   box-sizing: border-box;
@@ -177,7 +177,7 @@ function handleClick(app: AppItem) {
   display: flex;
   gap: 2px;
   padding: 0 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-shrink: 0;
   overflow-x: auto;
 }
@@ -185,7 +185,7 @@ function handleClick(app: AppItem) {
   position: relative;
   padding: 10px 14px;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   background: none;
   border: none;
   cursor: pointer;
@@ -271,7 +271,7 @@ function handleClick(app: AppItem) {
   padding: 10px 12px;
   text-decoration: none;
   border-radius: 8px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
   cursor: pointer;
   transition:

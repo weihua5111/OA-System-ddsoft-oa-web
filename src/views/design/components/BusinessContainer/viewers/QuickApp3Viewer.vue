@@ -129,7 +129,7 @@ const removeApp = (index: number) => {
 .quick-app3-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
 }
 .panel-header {
@@ -137,11 +137,11 @@ const removeApp = (index: number) => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-size: 16px;
 }
 .header-actions {
@@ -188,7 +188,7 @@ const removeApp = (index: number) => {
 .app-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 2px;
 }
 .app-desc {
@@ -199,7 +199,7 @@ const removeApp = (index: number) => {
   flex-shrink: 0;
 }
 .action-icon {
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
   transition: color 0.2s;
 }
 .manage-list {
@@ -225,6 +225,6 @@ const removeApp = (index: number) => {
 .manage-name {
   flex: 1;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 </style>

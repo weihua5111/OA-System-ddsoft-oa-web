@@ -185,7 +185,7 @@ const handleBuiltinMore = () => {
 .affairs-topic-panel {
   width: 100%;
   height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   display: flex;
   flex-direction: column;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -196,7 +196,7 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 14px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .header-left {
@@ -214,7 +214,7 @@ const handleBuiltinMore = () => {
 .header-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .topic-grid {
@@ -227,11 +227,11 @@ const handleBuiltinMore = () => {
 }
 
 .topic-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
   cursor: pointer;
   transition: all 0.3s;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   position: relative;
 }
 
@@ -277,7 +277,7 @@ const handleBuiltinMore = () => {
 .topic-name {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 
@@ -308,8 +308,8 @@ const handleBuiltinMore = () => {
   justify-content: center;
   gap: 8px;
   padding: 10px 16px;
-  background: #fafafa;
-  border-top: 1px solid #f0f0f0;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .hot-tag,

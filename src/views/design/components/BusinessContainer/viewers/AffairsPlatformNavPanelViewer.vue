@@ -348,7 +348,7 @@ const showAllServices = () => {
 .affairs-platform-nav {
   width: 100%;
   height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   display: flex;
   flex-direction: column;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -360,8 +360,8 @@ const showAllServices = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
-  border-bottom: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .header-left {
@@ -379,12 +379,12 @@ const showAllServices = () => {
 .header-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .quick-entry {
   padding: 16px 20px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .entry-tabs {
@@ -431,7 +431,7 @@ const showAllServices = () => {
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   padding: 16px 20px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .category-item {
@@ -443,7 +443,7 @@ const showAllServices = () => {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 
 .category-item:hover {
@@ -480,7 +480,7 @@ const showAllServices = () => {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 12px;
 }
 
@@ -510,7 +510,7 @@ const showAllServices = () => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
@@ -528,7 +528,7 @@ const showAllServices = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   flex-shrink: 0;
 }
 
@@ -542,7 +542,7 @@ const showAllServices = () => {
 .hot-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .hot-count {
@@ -576,14 +576,14 @@ const showAllServices = () => {
 }
 
 .topic-content {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 12px;
 }
 
 .topic-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 
@@ -607,7 +607,7 @@ const showAllServices = () => {
 }
 
 .announcement-list {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   overflow: hidden;
 }
@@ -627,7 +627,7 @@ const showAllServices = () => {
 }
 
 .announcement-item:hover {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 
 .ann-badge {
@@ -656,7 +656,7 @@ const showAllServices = () => {
 .ann-title {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

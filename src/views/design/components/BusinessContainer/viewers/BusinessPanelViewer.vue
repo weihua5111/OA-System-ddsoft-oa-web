@@ -208,7 +208,7 @@ const handleBuiltinMore = () => {
 .business-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -218,11 +218,11 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-size: 16px;
 }
 .tab-label {
@@ -257,7 +257,7 @@ const handleBuiltinMore = () => {
 .task-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -277,7 +277,7 @@ const handleBuiltinMore = () => {
   justify-content: space-around;
   padding: 12px 16px;
   background: #f9fafb;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .stat-card {
   text-align: center;

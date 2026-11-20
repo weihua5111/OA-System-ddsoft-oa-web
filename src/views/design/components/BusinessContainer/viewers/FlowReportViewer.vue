@@ -124,7 +124,7 @@ const formatAbs = (value: number) => {
 .flow-report-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
 }
 .panel-header {
@@ -132,11 +132,11 @@ const formatAbs = (value: number) => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-size: 16px;
 }
 .panel-content {
@@ -169,7 +169,7 @@ const formatAbs = (value: number) => {
 .stat-value {
   font-size: 20px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .stat-label {
   font-size: 12px;
@@ -200,7 +200,7 @@ const formatAbs = (value: number) => {
 .chart-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 12px;
 }
 .bar-chart {
@@ -244,7 +244,7 @@ const formatAbs = (value: number) => {
   align-items: center;
   gap: 6px;
   padding: 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .pie-color {
   width: 10px;
@@ -258,6 +258,6 @@ const formatAbs = (value: number) => {
 .pie-value {
   font-size: 12px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 </style>

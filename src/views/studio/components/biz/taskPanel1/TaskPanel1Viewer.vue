@@ -349,7 +349,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   gap: 8px;
 }
 .tp1__header :deep(.panel-header) {
@@ -365,12 +365,12 @@ function handleMore(action: MoreAction) {
 .tp1__search {
   width: 160px;
   padding: 5px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .tp1__search:focus {
   border-color: #409eff;
@@ -397,17 +397,17 @@ function handleMore(action: MoreAction) {
   gap: 12px;
   margin-bottom: 12px;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 6px;
   flex-wrap: wrap;
 }
 .tp1__select {
   padding: 5px 8px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #606266;
-  background: #fff;
+  color: var(--text-2, rgb(102, 102, 102));
+  background: rgb(var(--container-bg-color, 255 255 255));
   outline: none;
 }
 .tp1__check {
@@ -415,7 +415,7 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .tp1__checkbox {
@@ -436,7 +436,7 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 6px;
   transition: box-shadow 0.2s;
 }
@@ -444,7 +444,7 @@ function handleMore(action: MoreAction) {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 .tp1__item--done {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .tp1__item--done .tp1__name {
   text-decoration: line-through;
@@ -463,7 +463,7 @@ function handleMore(action: MoreAction) {
 .tp1__name {
   font-weight: 500;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .tp1__name--done {
   text-decoration: line-through;
@@ -488,7 +488,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .tp1__date--overdue {
   color: #f56c6c;
@@ -527,7 +527,7 @@ function handleMore(action: MoreAction) {
   width: 460px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 64px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -538,16 +538,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .tp1__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .tp1__form {
@@ -561,19 +561,19 @@ function handleMore(action: MoreAction) {
 .tp1__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .tp1__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: inherit;
 }
 .tp1__input:focus {
@@ -587,15 +587,15 @@ function handleMore(action: MoreAction) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .tp1__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .tp1__btn--primary {

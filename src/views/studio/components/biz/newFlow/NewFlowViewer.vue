@@ -267,7 +267,7 @@ function handleMore(action: MoreAction) {
 .nf__header {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .nf__header :deep(.panel-header) {
   flex: 1;
@@ -336,7 +336,7 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 10px;
   padding: 12px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   cursor: pointer;
   transition: box-shadow 0.15s;
@@ -375,7 +375,7 @@ function handleMore(action: MoreAction) {
   padding: 5px 14px;
   border: none;
   border-radius: 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #6b7280;
   font-size: 13px;
   white-space: nowrap;
@@ -395,7 +395,7 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   cursor: pointer;
   transition: background 0.15s;
@@ -456,7 +456,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   justify-content: space-around;
   padding: 10px 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-top: 1px solid #e5e7eb;
 }
 .nf__quick button {

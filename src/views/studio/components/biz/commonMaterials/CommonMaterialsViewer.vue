@@ -275,7 +275,7 @@ function typeLabel(type?: string): string {
   align-items: center;
   justify-content: center;
   border: 1px solid #e5e7eb;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 6px;
   color: #888;
   font-size: 13px;
@@ -318,7 +318,7 @@ function typeLabel(type?: string): string {
   flex: 1;
   min-width: 0;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -328,7 +328,7 @@ function typeLabel(type?: string): string {
   flex-shrink: 0;
   width: 50px;
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   text-align: center;
   white-space: nowrap;
 }
@@ -379,7 +379,7 @@ function typeLabel(type?: string): string {
 .cm__cell-name {
   max-width: 100%;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -396,7 +396,7 @@ function typeLabel(type?: string): string {
   height: 24px;
   padding: 0 6px;
   border: 1px solid #e5e7eb;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 6px;
   font-size: 12px;
   color: #555;

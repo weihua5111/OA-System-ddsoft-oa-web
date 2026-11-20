@@ -703,7 +703,7 @@ watch(() => props.modelValue, (val) => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   border-radius: 50%;
   transition: all 0.2s;
   
@@ -717,11 +717,11 @@ watch(() => props.modelValue, (val) => {
 .help-content {
   font-size: 13px;
   line-height: 1.8;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   
   h4 {
     font-size: 14px;
-    color: #303133;
+    color: var(--text-1, rgb(26, 26, 26));
     margin: 16px 0 8px 0;
     padding-left: 8px;
     border-left: 3px solid #409eff;
@@ -741,11 +741,11 @@ watch(() => props.modelValue, (val) => {
   }
   
   b {
-    color: #303133;
+    color: var(--text-1, rgb(26, 26, 26));
   }
   
   .help-tip {
-    color: #909399;
+    color: var(--text-3, rgb(136, 136, 136));
     font-size: 12px;
     margin: 4px 0 8px 0;
   }
@@ -760,7 +760,7 @@ watch(() => props.modelValue, (val) => {
 .config-label {
   width: 110px;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   text-align: right;
   padding-right: 12px;
   flex-shrink: 0;
@@ -785,7 +785,7 @@ watch(() => props.modelValue, (val) => {
 .inline-label {
   margin-left: 20px;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
 }
 
 .config-select {
@@ -847,7 +847,7 @@ watch(() => props.modelValue, (val) => {
 .config-section-title {
   font-size: 13px;
   font-weight: 500;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   margin: 16px 0 8px 0;
   padding-left: 8px;
   border-left: 3px solid #409eff;
@@ -860,7 +860,7 @@ watch(() => props.modelValue, (val) => {
     font-size: 13px;
     height: 36px;
     line-height: 36px;
-    background: #f5f7fa;
+    background: var(--fill-2, rgb(247, 248, 250));
     padding-left: 12px;
   }
   

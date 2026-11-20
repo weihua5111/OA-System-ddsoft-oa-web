@@ -975,7 +975,7 @@ function removeFooterLink(kind: 'quick' | 'support', idx: number) {
   gap: 10px;
   font-size: 13px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   margin: 14px 0 8px;
 }
 
@@ -1024,7 +1024,7 @@ function removeFooterLink(kind: 'quick' | 'support', idx: number) {
 .label {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   line-height: 28px;
   white-space: nowrap;
 }
@@ -1048,7 +1048,7 @@ function removeFooterLink(kind: 'quick' | 'support', idx: number) {
   height: 28px;
   border-radius: 6px;
   object-fit: cover;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .bg-preview {
@@ -1056,7 +1056,7 @@ function removeFooterLink(kind: 'quick' | 'support', idx: number) {
   height: 28px;
   border-radius: 6px;
   object-fit: cover;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .custom-preview {
@@ -1064,7 +1064,7 @@ function removeFooterLink(kind: 'quick' | 'support', idx: number) {
   min-width: 0;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .preset-row {
@@ -1107,21 +1107,21 @@ function removeFooterLink(kind: 'quick' | 'support', idx: number) {
 .tip {
   margin: 0 0 6px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   line-height: 1.5;
 }
 
 .tip-inline {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .stat-block {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 8px;
   padding: 8px 12px 10px;
   margin-bottom: 10px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 
 .stat-head {
@@ -1132,7 +1132,7 @@ function removeFooterLink(kind: 'quick' | 'support', idx: number) {
   margin-bottom: 8px;
   font-size: 12px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .link-row {

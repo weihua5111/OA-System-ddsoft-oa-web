@@ -251,7 +251,7 @@ const showScan = () => {
 .address-book-panel-v2 {
   width: 100%;
   height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   display: flex;
   flex-direction: column;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -259,17 +259,17 @@ const showScan = () => {
 
 .search-bar {
   padding: 12px 16px;
-  background: #f7f8fa;
-  border-bottom: 1px solid #eee;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .search-box {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   padding: 8px 12px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .search-icon {
@@ -301,8 +301,8 @@ const showScan = () => {
   justify-content: center;
   gap: 2px;
   padding: 8px 16px;
-  background: #fafafa;
-  border-bottom: 1px solid #eee;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .index-letter {
@@ -341,7 +341,7 @@ const showScan = () => {
   display: flex;
   align-items: center;
   padding: 6px 16px;
-  background: #f7f8fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   position: sticky;
   top: 0;
 }
@@ -349,7 +349,7 @@ const showScan = () => {
 .letter {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-right: 8px;
 }
 
@@ -395,7 +395,7 @@ const showScan = () => {
 .contact-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .contact-position {
@@ -430,8 +430,8 @@ const showScan = () => {
   display: flex;
   justify-content: space-around;
   padding: 12px 0;
-  background: #fafafa;
-  border-top: 1px solid #eee;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .action-item {
@@ -446,7 +446,7 @@ const showScan = () => {
 }
 
 .action-item:hover {
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
 }
 
 .action-item span {

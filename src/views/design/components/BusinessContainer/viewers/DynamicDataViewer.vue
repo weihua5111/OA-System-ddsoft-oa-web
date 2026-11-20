@@ -70,7 +70,7 @@ import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   padding: 14px 16px;
   border: 1px solid #eef0f5;

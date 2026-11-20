@@ -356,7 +356,7 @@ function saveSchedule() {
 .calendar1-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -364,12 +364,12 @@ function saveSchedule() {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .header-actions {
   display: flex;
@@ -383,7 +383,7 @@ function saveSchedule() {
 }
 .mini-calendar {
   width: 200px;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   padding: 12px;
   flex-shrink: 0;
@@ -421,7 +421,7 @@ function saveSchedule() {
   cursor: pointer;
 }
 .day:hover {
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .day.other-month {
   color: #ccc;
@@ -497,7 +497,7 @@ function saveSchedule() {
 }
 .name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 .meta {
@@ -517,7 +517,7 @@ function saveSchedule() {
   gap: 4px;
 }
 .upcoming-section {
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding-top: 12px;
 }
 .upcoming-item {
@@ -545,11 +545,11 @@ function saveSchedule() {
 }
 .date-badge .month {
   font-size: 10px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .upcoming-item .info .title {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .upcoming-item .info .time {
   font-size: 12px;

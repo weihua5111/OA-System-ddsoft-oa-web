@@ -286,7 +286,7 @@ const formatPercent = (completed: number, total: number) => {
 .work-group-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -294,12 +294,12 @@ const formatPercent = (completed: number, total: number) => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .panel-content {
   padding: 12px 16px;
@@ -311,7 +311,7 @@ const formatPercent = (completed: number, total: number) => {
   margin-top: 12px;
 }
 .group-card {
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding: 16px;
   transition: box-shadow 0.2s;
 }
@@ -344,7 +344,7 @@ const formatPercent = (completed: number, total: number) => {
 }
 .group-meta {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .group-desc {
   font-size: 13px;
@@ -359,22 +359,22 @@ const formatPercent = (completed: number, total: number) => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .progress-value {
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .member-section {
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding-top: 12px;
 }
 .section-title {
   font-size: 13px;
   font-weight: 500;
   margin-bottom: 10px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .member-list {
   display: flex;
@@ -402,7 +402,7 @@ const formatPercent = (completed: number, total: number) => {
 }
 .member-role {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .member-progress {
   flex: 1;
@@ -412,7 +412,7 @@ const formatPercent = (completed: number, total: number) => {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 3px;
 }
 .percent {

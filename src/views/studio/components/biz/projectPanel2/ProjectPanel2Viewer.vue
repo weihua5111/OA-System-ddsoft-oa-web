@@ -419,7 +419,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   gap: 8px;
 }
 .pp2__header :deep(.panel-header) {
@@ -435,12 +435,12 @@ function handleMore(action: MoreAction) {
 .pp2__search {
   width: 160px;
   padding: 5px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .pp2__search:focus {
   border-color: #409eff;
@@ -458,7 +458,7 @@ function handleMore(action: MoreAction) {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .pp2__header-actions {
   display: flex;
@@ -468,12 +468,12 @@ function handleMore(action: MoreAction) {
 .pp2__search {
   width: 180px;
   padding: 5px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .pp2__search:focus {
   border-color: #409eff;
@@ -512,25 +512,25 @@ function handleMore(action: MoreAction) {
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .pp2__tr--head {
-  background: #f5f7fa;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   position: sticky;
   top: 0;
 }
 .pp2__th {
   font-size: 12px;
   font-weight: 600;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pp2__th--name {
   text-align: left;
 }
 .pp2__td {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -579,7 +579,7 @@ function handleMore(action: MoreAction) {
   color: #e6a23c;
 }
 .pp2__priority--low {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pp2__status {
   padding: 1px 8px;
@@ -596,7 +596,7 @@ function handleMore(action: MoreAction) {
 }
 .pp2__status--paused {
   background: #f4f4f5;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pp2__td--prog {
 }
@@ -619,7 +619,7 @@ function handleMore(action: MoreAction) {
 }
 .pp2__progress-text {
   font-size: 11px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   min-width: 32px;
   text-align: right;
 }
@@ -641,7 +641,7 @@ function handleMore(action: MoreAction) {
 .pp2__more-count {
   margin-left: 6px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .pp2__td--date {
 }
@@ -658,7 +658,7 @@ function handleMore(action: MoreAction) {
 .pp2__empty {
   padding: 40px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .pp2__pager {
   display: flex;
@@ -670,11 +670,11 @@ function handleMore(action: MoreAction) {
   min-width: 26px;
   height: 26px;
   padding: 0 6px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .pp2__page--active {
@@ -685,7 +685,7 @@ function handleMore(action: MoreAction) {
 .pp2__empty {
   padding: 40px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .pp2__mask {
   position: fixed;
@@ -700,7 +700,7 @@ function handleMore(action: MoreAction) {
   width: 480px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 64px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -711,16 +711,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .pp2__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .pp2__form {
@@ -742,19 +742,19 @@ function handleMore(action: MoreAction) {
 .pp2__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .pp2__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: inherit;
 }
 .pp2__input:focus {
@@ -778,15 +778,15 @@ function handleMore(action: MoreAction) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .pp2__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .pp2__btn--primary {

@@ -216,7 +216,7 @@ function handleAnnouncementClick(_item: Announcement) {}
   display: flex;
   gap: 10px;
   padding: 12px 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .apn__entry-tab {
   flex: 1;
@@ -244,7 +244,7 @@ function handleAnnouncementClick(_item: Announcement) {}
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
   padding: 12px 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-top: 1px solid #f3f4f6;
 }
 .apn__cat {
@@ -254,7 +254,7 @@ function handleAnnouncementClick(_item: Announcement) {}
   gap: 6px;
   padding: 10px 4px;
   border-radius: 10px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   cursor: pointer;
   transition: background 0.2s;
 }
@@ -305,7 +305,7 @@ function handleAnnouncementClick(_item: Announcement) {}
   align-items: center;
   gap: 10px;
   padding: 10px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 10px;
   cursor: pointer;
   transition: box-shadow 0.2s;
@@ -320,7 +320,7 @@ function handleAnnouncementClick(_item: Announcement) {}
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-size: 14px;
   font-weight: 700;
   flex-shrink: 0;
@@ -376,7 +376,7 @@ function handleAnnouncementClick(_item: Announcement) {}
   font-size: 10px;
 }
 .apn__ann-list {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 10px;
   overflow: hidden;
 }
@@ -392,7 +392,7 @@ function handleAnnouncementClick(_item: Announcement) {}
   border-bottom: none;
 }
 .apn__ann:hover {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .apn__ann-badge {
   padding: 2px 8px;
@@ -415,7 +415,7 @@ function handleAnnouncementClick(_item: Announcement) {}
 .apn__ann-title {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -136,7 +136,7 @@ const handleArticleClick = (article: any) => {
 .article-viewer {
   width: 100%;
   height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -173,7 +173,7 @@ const handleArticleClick = (article: any) => {
   flex: 1;
   width: 0;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -204,8 +204,8 @@ const handleArticleClick = (article: any) => {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f5f7fa;
-    color: #606266;
+    background: var(--fill-2, rgb(247, 248, 250));
+    color: var(--text-2, rgb(102, 102, 102));
     cursor: pointer;
     transition: all 0.2s;
 
@@ -222,7 +222,7 @@ const handleArticleClick = (article: any) => {
 
   .page-info {
     font-size: 13px;
-    color: #606266;
+    color: var(--text-2, rgb(102, 102, 102));
     min-width: 40px;
     text-align: center;
   }

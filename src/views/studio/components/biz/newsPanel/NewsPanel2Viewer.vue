@@ -160,7 +160,7 @@ function handleMore(action: MoreAction) {
   border: 1px solid #d1d5db;
   border-radius: 6px;
   font-size: 12px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #374151;
   outline: none;
   flex-shrink: 0;

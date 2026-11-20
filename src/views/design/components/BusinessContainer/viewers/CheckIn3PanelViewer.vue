@@ -278,7 +278,7 @@ onUnmounted(() => {
 .checkin3-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -287,13 +287,13 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .title {
     font-size: 16px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -306,7 +306,7 @@ onUnmounted(() => {
 .current-month {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   min-width: 100px;
   text-align: center;
 }
@@ -323,7 +323,7 @@ onUnmounted(() => {
 
 .stat-item {
   flex: 1;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   padding: 12px;
   text-align: center;
@@ -332,7 +332,7 @@ onUnmounted(() => {
 .stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 
   &.success {
     color: #52c41a;
@@ -352,7 +352,7 @@ onUnmounted(() => {
 }
 
 .calendar {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 16px;
@@ -389,7 +389,7 @@ onUnmounted(() => {
   justify-content: center;
   border-radius: 8px;
   position: relative;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 
   &.empty {
     background: transparent;
@@ -427,7 +427,7 @@ onUnmounted(() => {
 
 .day-number {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .record-dot {
@@ -486,7 +486,7 @@ onUnmounted(() => {
 }
 
 .today-checkin {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -513,7 +513,7 @@ onUnmounted(() => {
   .time-value {
     font-size: 18px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 

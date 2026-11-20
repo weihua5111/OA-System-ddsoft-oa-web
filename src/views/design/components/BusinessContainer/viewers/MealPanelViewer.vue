@@ -310,8 +310,8 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
-  border-bottom: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .header-left {
@@ -329,7 +329,7 @@ const handleBuiltinMore = () => {
 .header-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .header-right {
@@ -346,7 +346,7 @@ const handleBuiltinMore = () => {
   display: flex;
   justify-content: space-around;
   padding: 16px 20px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   margin-bottom: 12px;
 }
 
@@ -386,7 +386,7 @@ const handleBuiltinMore = () => {
 .date-num {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .date-item.active .date-num {
@@ -416,7 +416,7 @@ const handleBuiltinMore = () => {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 12px;
 }
 
@@ -431,7 +431,7 @@ const handleBuiltinMore = () => {
 }
 
 .meal-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 16px;
   border: 2px solid transparent;
   transition: all 0.2s;
@@ -472,7 +472,7 @@ const handleBuiltinMore = () => {
 .meal-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 2px;
 }
 
@@ -484,7 +484,7 @@ const handleBuiltinMore = () => {
 .meal-details {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px dashed #eee;
+  border-top: 1px dashed var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .package-list {
@@ -495,7 +495,7 @@ const handleBuiltinMore = () => {
 
 .package-item {
   padding: 12px;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   cursor: pointer;
   transition: all 0.2s;
 }
@@ -520,7 +520,7 @@ const handleBuiltinMore = () => {
 .package-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .package-price {
@@ -536,7 +536,7 @@ const handleBuiltinMore = () => {
 
 .remark-section {
   padding: 16px 20px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   margin-top: 12px;
 }
 
@@ -566,8 +566,8 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
-  border-top: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .order-summary {

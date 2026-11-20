@@ -15,6 +15,14 @@ html {
   color: rgb(var(--base-text-color));
 }
 
+/* 20261120-chenweihua：暗色画布兜底。
+   自定义样式页若自身没铺底色，浏览器默认画布是白的，会出现「卡片变暗、四周仍白一片」。
+   这里把 html/body 铺成主题 layout 色（暗色 rgb(28,28,30)），页面自己设了底色仍可覆盖。 */
+html.dark,
+html.dark body {
+  background-color: rgb(var(--layout-bg-color));
+}
+
 /**
  * 20260804-全局修复：所有 NDataTable 的横向滚动条统一在表格内部生效，
  * 杜绝"外层 layout 被表格内容撑开 → 整页出现横向滚动 + 表格内滚动条拖不到头"。
@@ -145,6 +153,10 @@ body,
 }
 
 html.dark {
+  /* 20261120-chenweihua：让原生滚动条、输入框、日期选择器等系统控件也走深色，
+     否则暗色页面里会冒出白滚动条/白输入框 */
+  color-scheme: dark;
+
   --surface-bg-color: rgb(44, 44, 46);
   --hover-bg-color: rgba(255, 255, 255, 0.06);
   --active-bg-color: rgba(10, 132, 255, 0.2);

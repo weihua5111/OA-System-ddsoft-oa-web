@@ -771,7 +771,7 @@ onMounted(() => {
 .dashboard-container {
   height: 100%;
   overflow: auto;
-  background: #f5f6f8;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 
 /* 展开收起动画 */

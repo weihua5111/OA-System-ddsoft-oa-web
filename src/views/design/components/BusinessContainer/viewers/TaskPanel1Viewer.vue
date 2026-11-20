@@ -327,7 +327,7 @@ function saveTask() {
 .task-panel1-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -335,12 +335,12 @@ function saveTask() {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .header-actions {
   display: flex;
@@ -356,7 +356,7 @@ function saveTask() {
   gap: 12px;
   margin-bottom: 12px;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 4px;
 }
 .task-list {
@@ -369,7 +369,7 @@ function saveTask() {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   transition: box-shadow 0.2s;
 }
@@ -377,7 +377,7 @@ function saveTask() {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 .task-item.completed {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .task-item.completed .task-name {
   text-decoration: line-through;
@@ -401,7 +401,7 @@ function saveTask() {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .meta-item {
   display: flex;

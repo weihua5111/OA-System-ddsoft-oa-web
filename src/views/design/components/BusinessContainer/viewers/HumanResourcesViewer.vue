@@ -1018,7 +1018,7 @@ const getStatusTag = status => {
   width: 100%;
   min-height: 100%;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  background: #f0f2f5;
+  background: var(--fill-3, rgb(240, 241, 245));
   display: flex;
   flex-direction: column;
 }
@@ -1114,8 +1114,8 @@ const getStatusTag = status => {
 /* 侧边栏 */
 .hr-sidebar {
   width: 200px;
-  background: #fff;
-  border-right: 1px solid #e8e8e8;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-right: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   overflow-y: auto;
   flex-shrink: 0;
 }
@@ -1227,7 +1227,7 @@ const getStatusTag = status => {
   margin-bottom: 20px;
 }
 .stat-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 20px;
   display: flex;
   align-items: center;
@@ -1287,7 +1287,7 @@ const getStatusTag = status => {
   gap: 12px;
 }
 .mini-stat {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 14px 12px;
   text-align: center;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -1322,7 +1322,7 @@ const getStatusTag = status => {
   gap: 16px;
 }
 .chart-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
@@ -1342,7 +1342,7 @@ const getStatusTag = status => {
   height: 100px;
   border-radius: 50%;
   position: relative;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
 }
 .pie-seg {
   position: absolute;
@@ -1382,7 +1382,7 @@ const getStatusTag = status => {
   align-items: flex-end;
   justify-content: space-around;
   height: 120px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
@@ -1421,7 +1421,7 @@ const getStatusTag = status => {
 
 /* 薪资横向条形图 */
 .hbar-chart {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
@@ -1444,7 +1444,7 @@ const getStatusTag = status => {
 .hbar-bar {
   flex: 1;
   height: 16px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   overflow: hidden;
 }
 .hbar-fill {
@@ -1466,7 +1466,7 @@ const getStatusTag = status => {
   margin-bottom: 16px;
 }
 .emp-stat {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 12px 24px;
   display: flex;
   flex-direction: column;
@@ -1485,7 +1485,7 @@ const getStatusTag = status => {
 
 /* 表格 */
 .table-wrapper {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   overflow: hidden;
 }
@@ -1494,7 +1494,7 @@ const getStatusTag = status => {
   border-collapse: collapse;
 }
 .data-table thead {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .data-table th {
   padding: 12px 16px;
@@ -1502,17 +1502,17 @@ const getStatusTag = status => {
   font-weight: 600;
   color: #595959;
   text-align: left;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   white-space: nowrap;
 }
 .data-table td {
   padding: 12px 16px;
   font-size: 13px;
   color: #262626;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .data-table tbody tr:hover {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .data-table tbody tr:last-child td {
   border-bottom: none;
@@ -1566,7 +1566,7 @@ const getStatusTag = status => {
   margin-bottom: 16px;
 }
 .att-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 20px;
   text-align: center;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -1589,7 +1589,7 @@ const getStatusTag = status => {
   margin-bottom: 16px;
 }
 .sal-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
@@ -1616,7 +1616,7 @@ const getStatusTag = status => {
   gap: 16px;
 }
 .rec-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
@@ -1647,7 +1647,7 @@ const getStatusTag = status => {
 }
 .rec-bar {
   height: 6px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   overflow: hidden;
 }
 .rec-fill {
@@ -1662,7 +1662,7 @@ const getStatusTag = status => {
   margin-bottom: 16px;
 }
 .ct-stat {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 12px 24px;
   display: flex;
   flex-direction: column;
@@ -1686,7 +1686,7 @@ const getStatusTag = status => {
   gap: 16px;
 }
 .train-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
@@ -1717,7 +1717,7 @@ const getStatusTag = status => {
 
 /* 占位视图 */
 .other-module .placeholder-view {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 60px;
   text-align: center;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);

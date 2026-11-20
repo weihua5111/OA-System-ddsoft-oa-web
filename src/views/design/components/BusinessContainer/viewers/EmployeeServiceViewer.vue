@@ -968,7 +968,7 @@ onUnmounted(() => {
   h1 {
     font-size: 20px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -991,7 +991,7 @@ onUnmounted(() => {
   .current-time {
     font-size: 18px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -1016,7 +1016,7 @@ onUnmounted(() => {
   .user-name {
     font-size: 14px;
     font-weight: 500;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 
   .user-role {
@@ -1095,7 +1095,7 @@ onUnmounted(() => {
 .hero-greeting {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 12px;
 }
 
@@ -1130,7 +1130,7 @@ onUnmounted(() => {
 
 .btn-secondary {
   padding: 12px 24px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #667eea;
   border: 1px solid #667eea;
   font-size: 14px;
@@ -1192,7 +1192,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 12px;
   padding: 20px 12px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   cursor: pointer;
   transition: all 0.2s;
 
@@ -1214,7 +1214,7 @@ onUnmounted(() => {
 .service-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .service-desc {
@@ -1262,7 +1262,7 @@ onUnmounted(() => {
   transition: all 0.2s;
 
   &.btn-clock-in {
-    background: #fff;
+    background: rgb(var(--container-bg-color, 255 255 255));
     color: #667eea;
 
     &:hover {
@@ -1308,12 +1308,12 @@ onUnmounted(() => {
   align-items: center;
   gap: 16px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   cursor: pointer;
   transition: all 0.2s;
 
   &:hover {
-    background: #f0f0f0;
+    background: var(--fill-3, rgb(240, 241, 245));
   }
 }
 
@@ -1332,7 +1332,7 @@ onUnmounted(() => {
 
 .todo-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 
@@ -1385,7 +1385,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 
 .notice-tag {
@@ -1406,7 +1406,7 @@ onUnmounted(() => {
 .notice-title {
   flex: 1;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .notice-date {
@@ -1430,7 +1430,7 @@ onUnmounted(() => {
 
 .btn-query {
   padding: 8px 20px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   color: #667eea;
   border: none;
   border-radius: 6px;
@@ -1505,7 +1505,7 @@ onUnmounted(() => {
   .summary-value {
     font-size: 28px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 
   .summary-label {
@@ -1528,18 +1528,18 @@ onUnmounted(() => {
     td {
       padding: 14px 20px;
       text-align: left;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
     }
 
     th {
-      background: #fafafa;
+      background: var(--fill-2, rgb(247, 248, 250));
       font-size: 13px;
       color: #666;
     }
 
     td {
       font-size: 14px;
-      color: #333;
+      color: var(--text-1, rgb(26, 26, 26));
     }
   }
 }
@@ -1610,7 +1610,7 @@ onUnmounted(() => {
 .salary-amount {
   text-align: center;
   padding: 32px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .amount-label {
     display: block;
@@ -1636,7 +1636,7 @@ onUnmounted(() => {
 .detail-section {
   h4 {
     font-size: 15px;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
     margin-bottom: 16px;
     padding-bottom: 8px;
     border-bottom: 2px solid #667eea;
@@ -1654,11 +1654,11 @@ onUnmounted(() => {
   }
 
   .detail-value {
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 
   &.highlight {
-    border-top: 1px dashed #f0f0f0;
+    border-top: 1px dashed var(--line-color, rgba(0, 0, 0, 0.08));
     margin-top: 8px;
     padding-top: 16px;
     font-weight: 600;
@@ -1687,7 +1687,7 @@ onUnmounted(() => {
 
   h4 {
     font-size: 16px;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
     margin-bottom: 16px;
   }
 }
@@ -1701,7 +1701,7 @@ onUnmounted(() => {
 .balance-item {
   text-align: center;
   padding: 20px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 12px;
 
   .balance-value {
@@ -1726,7 +1726,7 @@ onUnmounted(() => {
 
   h4 {
     font-size: 16px;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
     margin-bottom: 16px;
   }
 }
@@ -1740,18 +1740,18 @@ onUnmounted(() => {
     td {
       padding: 12px 16px;
       text-align: left;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
     }
 
     th {
-      background: #fafafa;
+      background: var(--fill-2, rgb(247, 248, 250));
       font-size: 13px;
       color: #666;
     }
 
     td {
       font-size: 14px;
-      color: #333;
+      color: var(--text-1, rgb(26, 26, 26));
     }
   }
 }
@@ -1793,7 +1793,7 @@ onUnmounted(() => {
 .course-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 8px;
 }
 
@@ -1827,7 +1827,7 @@ onUnmounted(() => {
 .progress-bar {
   flex: 1;
   height: 6px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   border-radius: 3px;
   overflow: hidden;
 
@@ -1873,7 +1873,7 @@ onUnmounted(() => {
 .category-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 16px;
   padding-left: 12px;
   border-left: 4px solid #667eea;
@@ -1891,7 +1891,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 20px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
@@ -1914,7 +1914,7 @@ onUnmounted(() => {
 
 .item-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 /* 人力资源内容 */
@@ -1958,7 +1958,7 @@ onUnmounted(() => {
 .hr-name {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 
@@ -2010,7 +2010,7 @@ onUnmounted(() => {
 .notice-full-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 8px;
 }
 
@@ -2048,7 +2048,7 @@ onUnmounted(() => {
 
   .btn-search {
     padding: 12px 24px;
-    background: #fff;
+    background: rgb(var(--container-bg-color, 255 255 255));
     color: #667eea;
     border: none;
     border-radius: 8px;
@@ -2071,7 +2071,7 @@ onUnmounted(() => {
 
   h4 {
     font-size: 15px;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
     margin-bottom: 12px;
   }
 }
@@ -2084,14 +2084,14 @@ onUnmounted(() => {
 
 .help-question {
   padding: 10px 12px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 6px;
   font-size: 13px;
   color: #666;
   cursor: pointer;
 
   &:hover {
-    background: #f0f0f0;
+    background: var(--fill-3, rgb(240, 241, 245));
     color: #667eea;
   }
 }
@@ -2130,7 +2130,7 @@ onUnmounted(() => {
 .doc-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 

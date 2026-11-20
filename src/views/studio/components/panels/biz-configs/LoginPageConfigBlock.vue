@@ -654,7 +654,7 @@ function onToggle(key: keyof typeof TOGGLE_REFS, value: boolean) {
   margin-top: 4px;
   padding: 14px;
   overflow: hidden;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 2px dashed #ef4444;
   border-radius: 6px;
 }
@@ -672,7 +672,7 @@ function onToggle(key: keyof typeof TOGGLE_REFS, value: boolean) {
   padding: 0;
   border: 1px solid #e5e7eb;
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   cursor: pointer;
 }
 </style>

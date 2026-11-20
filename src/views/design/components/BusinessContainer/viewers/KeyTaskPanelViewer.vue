@@ -356,7 +356,7 @@ const handleBuiltinMore = () => {
 .key-task-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -364,12 +364,12 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .panel-content {
   padding: 12px 16px;
@@ -390,8 +390,8 @@ const handleBuiltinMore = () => {
   align-items: flex-start;
   gap: 10px;
   padding: 12px;
-  background: #fff;
-  border: 1px solid #e4e7ed;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   transition: all 0.2s;
   position: relative;
@@ -405,7 +405,7 @@ const handleBuiltinMore = () => {
   background: #fff5f5;
 }
 .task-item.completed {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .task-priority-indicator {
   position: absolute;
@@ -441,7 +441,7 @@ const handleBuiltinMore = () => {
 .task-title {
   font-weight: 500;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .task-title.completed {
   text-decoration: line-through;
@@ -457,7 +457,7 @@ const handleBuiltinMore = () => {
   flex-wrap: wrap;
   gap: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .meta-item {

@@ -118,7 +118,7 @@ const handleBuiltinMore = () => {
 .recent-app-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
 }
 .panel-header {
@@ -126,11 +126,11 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-size: 16px;
 }
 .panel-content {
@@ -149,7 +149,7 @@ const handleBuiltinMore = () => {
   transition: background 0.2s;
 }
 .app-item:hover {
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .app-icon {
   display: flex;
@@ -168,7 +168,7 @@ const handleBuiltinMore = () => {
 .app-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 2px;
 }
 .app-meta {

@@ -305,7 +305,7 @@ const inProgressVideos = ref(15);
   width: 100%;
   min-height: 100%;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  background: #f0f2f5;
+  background: var(--fill-3, rgb(240, 241, 245));
 }
 
 /* 顶部导航 */
@@ -397,7 +397,7 @@ const inProgressVideos = ref(15);
 .tp-tab {
   padding: 7px 16px;
   border-radius: 20px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
   color: #595959;
   cursor: pointer;
@@ -422,7 +422,7 @@ const inProgressVideos = ref(15);
   margin-bottom: 20px;
 }
 .overview-item {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 10px;
   padding: 16px;
   display: flex;
@@ -490,7 +490,7 @@ const inProgressVideos = ref(15);
   gap: 14px;
 }
 .hot-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -510,7 +510,7 @@ const inProgressVideos = ref(15);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   transition: transform 0.2s;
 }
 .hot-cover:hover .cover-play {
@@ -571,7 +571,7 @@ const inProgressVideos = ref(15);
   gap: 14px;
 }
 .video-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -591,7 +591,7 @@ const inProgressVideos = ref(15);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   transition: transform 0.2s;
 }
 .video-cover:hover .cover-play {
@@ -642,8 +642,8 @@ const inProgressVideos = ref(15);
 }
 .page-btn {
   padding: 6px 12px;
-  border: 1px solid #e8e8e8;
-  background: #fff;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 6px;
   font-size: 13px;
   color: #595959;
@@ -665,7 +665,7 @@ const inProgressVideos = ref(15);
   cursor: pointer;
 }
 .page-num:hover {
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
 }
 .page-num.active {
   background: #3b82f6;

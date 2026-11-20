@@ -762,7 +762,7 @@ onBeforeUnmount(() => guard.abort());
 /* ---------- 用户区（复用 LayoutNavUser，侧边模式） ---------- */
 .menu-viewer__user {
   flex-shrink: 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .menu-viewer__user--top {
   margin-left: 16px;
@@ -801,7 +801,7 @@ onBeforeUnmount(() => guard.abort());
   padding: 0 14px;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-shrink: 0;
 }
 
@@ -833,7 +833,7 @@ onBeforeUnmount(() => guard.abort());
 /* 搜索框 */
 .search-section {
   padding: 12px 14px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-shrink: 0;
 }
 .search-input input {
@@ -844,7 +844,7 @@ onBeforeUnmount(() => guard.abort());
   border-radius: 4px;
   font-size: 14px;
   outline: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   box-sizing: border-box;
 }
 .search-input input::placeholder {
@@ -930,7 +930,7 @@ onBeforeUnmount(() => guard.abort());
 }
 
 .submenu {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .submenu-item {
   display: flex;
@@ -984,7 +984,7 @@ onBeforeUnmount(() => guard.abort());
   position: absolute;
   left: 100%;
   width: 180px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   box-shadow: 2px 2px 12px rgba(0, 0, 0, 0.15);
   border-radius: 4px;
   padding: 8px 0;
@@ -1038,7 +1038,7 @@ onBeforeUnmount(() => guard.abort());
   display: flex;
   align-items: center;
   height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 0 16px;
   box-sizing: border-box;
   overflow: hidden;
@@ -1059,8 +1059,8 @@ onBeforeUnmount(() => guard.abort());
   flex-shrink: 0;
 }
 .app-grid-icon:hover {
-  background: #f0f0f0;
-  color: #333;
+  background: var(--fill-3, rgb(240, 241, 245));
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .app-grid-icon svg {
   display: block;
@@ -1123,7 +1123,7 @@ onBeforeUnmount(() => guard.abort());
   top: 100%;
   left: 0;
   min-width: 140px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
   border-radius: 4px;
   padding: 8px 0;
@@ -1199,7 +1199,7 @@ onBeforeUnmount(() => guard.abort());
 }
 
 .app-modal-content {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -1221,7 +1221,7 @@ onBeforeUnmount(() => guard.abort());
 .app-modal-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .app-modal-close {
@@ -1237,7 +1237,7 @@ onBeforeUnmount(() => guard.abort());
 }
 .app-modal-close:hover {
   background: #e0e0e0;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .app-modal-iframe {

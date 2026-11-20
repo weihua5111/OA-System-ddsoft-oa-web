@@ -190,7 +190,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
   min-width: 0;
   font-size: 13px;
   font-weight: 500;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -198,7 +198,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
 .lnu__caret {
   flex-shrink: 0;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   line-height: 1;
 }
 .lnu__menu {
@@ -208,7 +208,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
   z-index: 30;
   min-width: 128px;
   padding: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
 }
@@ -224,7 +224,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
   border: 0;
   background: transparent;
   font-size: 13px;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   text-align: left;
   cursor: pointer;
   border-radius: 6px;

@@ -256,7 +256,7 @@ onUnmounted(stop);
   right: 8px;
 }
 .carousel-base__arrow:hover {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .carousel-base__indicators {
@@ -279,7 +279,7 @@ onUnmounted(stop);
   transition: background 0.2s;
 }
 .carousel-base__dot.is-active {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .carousel-base__counter {

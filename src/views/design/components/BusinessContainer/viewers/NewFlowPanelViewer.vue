@@ -353,7 +353,7 @@ const showHistory = () => {
 .new-flow-panel {
   width: 100%;
   height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   display: flex;
   flex-direction: column;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -365,8 +365,8 @@ const showHistory = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
-  border-bottom: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .header-left {
@@ -384,12 +384,12 @@ const showHistory = () => {
 .header-title {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .search-section {
   padding: 16px 20px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .section {
@@ -402,7 +402,7 @@ const showHistory = () => {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 12px;
 }
 
@@ -421,7 +421,7 @@ const showHistory = () => {
   align-items: center;
   gap: 12px;
   padding: 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   cursor: pointer;
   transition: all 0.2s;
   border: 1px solid transparent;
@@ -450,7 +450,7 @@ const showHistory = () => {
 .flow-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
 }
 
@@ -477,7 +477,7 @@ const showHistory = () => {
 
 .category-tab {
   padding: 8px 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
   color: #666;
   cursor: pointer;
@@ -506,7 +506,7 @@ const showHistory = () => {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   cursor: pointer;
   transition: all 0.2s;
 }
@@ -540,7 +540,7 @@ const showHistory = () => {
 .flow-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .flow-badge {
@@ -564,8 +564,8 @@ const showHistory = () => {
   display: flex;
   justify-content: space-around;
   padding: 16px 20px;
-  background: #fff;
-  border-top: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .quick-item {

@@ -190,7 +190,7 @@ function handleMore(action: MoreAction) {
 .nop__item-title {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -226,6 +226,6 @@ function handleMore(action: MoreAction) {
 .nop__empty {
   padding: 32px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 </style>

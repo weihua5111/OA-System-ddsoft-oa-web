@@ -914,10 +914,10 @@ async function onBgFile(ev: Event) {
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   margin: 4px 0 0;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-left: 3px solid var(--st-accent, #3b82f6);
   border-radius: 6px;
 }
@@ -996,7 +996,7 @@ async function onBgFile(ev: Event) {
   min-width: 0;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 /* 颜色预设色板 */
@@ -1038,7 +1038,7 @@ async function onBgFile(ev: Event) {
 /* 提示文本 */
 .bst-hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   line-height: 1.5;
 }
 
@@ -1046,7 +1046,7 @@ async function onBgFile(ev: Event) {
 .bst-sub-label {
   width: auto;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -1109,7 +1109,7 @@ async function onBgFile(ev: Event) {
   flex: 0 0 56px;
   max-width: 56px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   text-align: left;
   white-space: nowrap;
   overflow: visible;

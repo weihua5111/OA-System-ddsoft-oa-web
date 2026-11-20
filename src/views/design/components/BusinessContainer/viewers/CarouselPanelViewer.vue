@@ -227,7 +227,7 @@ const handleClick = (item: CarouselImage) => {
 .carousel-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -236,12 +236,12 @@ const handleClick = (item: CarouselImage) => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .title {
     font-size: 16px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -417,7 +417,7 @@ const handleClick = (item: CarouselImage) => {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 
   &:hover {
-    background: #fff;
+    background: rgb(var(--container-bg-color, 255 255 255));
     transform: scale(1.1);
   }
 }

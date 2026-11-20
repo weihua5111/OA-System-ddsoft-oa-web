@@ -275,7 +275,7 @@ const handleBuiltinMore = () => {
 .checkin4-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -284,13 +284,13 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .title {
     font-size: 16px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -306,7 +306,7 @@ const handleBuiltinMore = () => {
 
 .summary-card {
   flex: 1;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -340,7 +340,7 @@ const handleBuiltinMore = () => {
   .card-value {
     font-size: 24px;
     font-weight: 700;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 
   .card-label {
@@ -350,7 +350,7 @@ const handleBuiltinMore = () => {
 }
 
 .week-calendar {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   overflow: hidden;
   margin-bottom: 16px;
@@ -359,8 +359,8 @@ const handleBuiltinMore = () => {
 .calendar-header {
   display: grid;
   grid-template-columns: 60px repeat(7, 1fr);
-  background: #fafafa;
-  border-bottom: 1px solid #f0f0f0;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .header-cell {
@@ -408,7 +408,7 @@ const handleBuiltinMore = () => {
 
 .row-label {
   padding: 12px 8px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   font-size: 12px;
   color: #666;
   display: flex;
@@ -435,7 +435,7 @@ const handleBuiltinMore = () => {
 .time-text {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .hours-text {
@@ -471,7 +471,7 @@ const handleBuiltinMore = () => {
 }
 
 .weekly-chart {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 16px;
@@ -480,7 +480,7 @@ const handleBuiltinMore = () => {
 .chart-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 16px;
 }
 
@@ -533,7 +533,7 @@ const handleBuiltinMore = () => {
 }
 
 .week-notes {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   overflow: hidden;
 }
@@ -543,10 +543,10 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .notes-list {
@@ -571,6 +571,6 @@ const handleBuiltinMore = () => {
 
 .note-content {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 </style>

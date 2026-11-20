@@ -195,7 +195,7 @@ const formatAbs = (value: number) => {
 .data-center-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -204,13 +204,13 @@ const formatAbs = (value: number) => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .title {
     font-size: 16px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -248,7 +248,7 @@ const formatAbs = (value: number) => {
 .stat-value {
   font-size: 20px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .stat-label {
@@ -275,7 +275,7 @@ const formatAbs = (value: number) => {
 }
 
 .chart-section {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 16px;
   margin-bottom: 16px;
 }
@@ -290,7 +290,7 @@ const formatAbs = (value: number) => {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .chart-container {
@@ -310,7 +310,7 @@ const formatAbs = (value: number) => {
   align-items: flex-end;
   justify-content: space-around;
   height: 100%;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .placeholder-bar {
@@ -331,7 +331,7 @@ const formatAbs = (value: number) => {
 }
 
 .data-list {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
 }
 
@@ -339,7 +339,7 @@ const formatAbs = (value: number) => {
   display: grid;
   grid-template-columns: 50px 1fr 80px 100px;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   font-size: 12px;
   font-weight: 600;
   color: #666;
@@ -380,26 +380,26 @@ const formatAbs = (value: number) => {
   }
   &.rank-4,
   &.rank-5 {
-    background: #f0f0f0;
+    background: var(--fill-3, rgb(240, 241, 245));
     color: #666;
   }
 }
 
 .item-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .item-value {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   text-align: right;
 }
 
 .item-bar {
   height: 8px;
-  background: #f0f0f0;
+  background: var(--fill-3, rgb(240, 241, 245));
   overflow: hidden;
 }
 

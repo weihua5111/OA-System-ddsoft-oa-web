@@ -101,7 +101,7 @@ const pagedList = computed(() =>
   overflow: hidden;
 }
 .material-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   /* 不设自带圆角：外轮廓由设计编辑器「样式-圆角」设置控制 */
   padding: 16px 18px;
   border: 1px solid #eef0f5;
@@ -120,7 +120,7 @@ const pagedList = computed(() =>
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin: 0;
   display: flex;
   align-items: center;
@@ -147,7 +147,7 @@ const pagedList = computed(() =>
 }
 .material-more {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-left: 12px;
   white-space: nowrap;
 }
@@ -179,7 +179,7 @@ const pagedList = computed(() =>
   flex: 1;
   min-width: 0;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -188,7 +188,7 @@ const pagedList = computed(() =>
 .material-list-type {
   flex-shrink: 0;
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   min-width: 48px;
   text-align: center;
 }
@@ -232,7 +232,7 @@ const pagedList = computed(() =>
 }
 .material-grid-name {
   font-size: 12px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   text-align: center;
   white-space: nowrap;
   overflow: hidden;

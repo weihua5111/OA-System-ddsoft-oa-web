@@ -167,7 +167,7 @@ function handleMore() {
   padding: 5px 12px;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
   color: #374151;
   cursor: pointer;
@@ -194,7 +194,7 @@ function handleMore() {
   padding: 14px 8px;
   border: 1px solid #ececf1;
   border-radius: 10px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   cursor: pointer;
   transition: box-shadow 0.2s;
 }

@@ -259,7 +259,7 @@ function handleMore(action: MoreAction) {
 .ml__header {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   gap: 8px;
 }
 .ml__header-left {
@@ -297,20 +297,20 @@ function handleMore(action: MoreAction) {
 }
 .ml__week-select {
   padding: 5px 8px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #333;
-  background: #fff;
+  color: var(--text-1, rgb(26, 26, 26));
+  background: rgb(var(--container-bg-color, 255 255 255));
   outline: none;
 }
 .ml__history {
   padding: 5px 12px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 
@@ -322,8 +322,8 @@ function handleMore(action: MoreAction) {
   display: flex;
   justify-content: space-around;
   padding: 12px 16px;
-  background: #fff;
-  border-bottom: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .ml__date {
   position: relative;
@@ -355,7 +355,7 @@ function handleMore(action: MoreAction) {
 .ml__date-num {
   font-size: 17px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .ml__date--active .ml__date-num {
   color: #fff;
@@ -376,12 +376,12 @@ function handleMore(action: MoreAction) {
 .ml__section-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 12px;
 }
 .ml__meal-card {
   padding: 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: 2px solid transparent;
   border-radius: 8px;
   margin-bottom: 12px;
@@ -420,7 +420,7 @@ function handleMore(action: MoreAction) {
 .ml__meal-name {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 2px;
 }
 .ml__meal-time {
@@ -455,7 +455,7 @@ function handleMore(action: MoreAction) {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   transition: transform 0.2s;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
@@ -468,14 +468,14 @@ function handleMore(action: MoreAction) {
 .ml__packages {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px dashed #eee;
+  border-top: 1px dashed var(--line-color, rgba(0, 0, 0, 0.08));
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 .ml__package {
   padding: 10px 12px;
-  border: 1px solid #eee;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
@@ -497,7 +497,7 @@ function handleMore(action: MoreAction) {
 .ml__package-name {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .ml__package-price {
   font-size: 15px;
@@ -510,8 +510,8 @@ function handleMore(action: MoreAction) {
 }
 .ml__remark {
   padding: 12px 16px;
-  background: #fff;
-  border-top: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   position: relative;
 }
 .ml__remark .ml__section-title {
@@ -520,15 +520,15 @@ function handleMore(action: MoreAction) {
 .ml__textarea {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   resize: none;
   box-sizing: border-box;
   font-family: inherit;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .ml__textarea:focus {
   border-color: #667eea;
@@ -546,8 +546,8 @@ function handleMore(action: MoreAction) {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  background: #fff;
-  border-top: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-shrink: 0;
 }
 .ml__summary {
@@ -580,7 +580,7 @@ function handleMore(action: MoreAction) {
 }
 .ml__summary-empty {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
   line-height: 22px;
 }
 .ml__footer-right {

@@ -238,7 +238,7 @@ onMounted(() => {
   padding: 22px 20px;
   border: 1px solid #ececf1;
   border-radius: 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   transition:
     box-shadow 0.2s,
     transform 0.2s;
@@ -288,7 +288,7 @@ onMounted(() => {
   padding: 22px;
   border: 1px solid #ececf1;
   border-radius: 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   cursor: pointer;
   transition:
     box-shadow 0.2s,

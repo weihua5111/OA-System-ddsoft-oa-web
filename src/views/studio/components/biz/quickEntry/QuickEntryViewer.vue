@@ -215,7 +215,7 @@ function handleOpen(app: QuickApp) {
   height: 24px;
   padding: 0 6px;
   border: 1px solid #e5e7eb;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 6px;
   font-size: 12px;
   color: #555;

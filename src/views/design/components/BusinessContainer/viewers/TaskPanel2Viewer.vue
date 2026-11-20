@@ -319,7 +319,7 @@ const handleBuiltinMore = () => {
 .task-panel2-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -327,12 +327,12 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .panel-content {
   padding: 12px 16px;
@@ -345,7 +345,7 @@ const handleBuiltinMore = () => {
 }
 .kanban-column {
   width: 280px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   flex-shrink: 0;
 }
 .column-header {
@@ -353,7 +353,7 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px;
-  border-bottom: 1px solid #e4e7ed;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .column-title {
   font-weight: 600;
@@ -366,7 +366,7 @@ const handleBuiltinMore = () => {
   overflow-y: auto;
 }
 .task-card {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 10px;
   margin-bottom: 8px;
   border-left: 3px solid #909399;
@@ -389,7 +389,7 @@ const handleBuiltinMore = () => {
 }
 .priority-low {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .card-title {
   font-weight: 500;
@@ -399,7 +399,7 @@ const handleBuiltinMore = () => {
 }
 .card-project {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 8px;
 }
 .card-footer {
@@ -418,7 +418,7 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 2px;
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .due-date.overdue {
   color: #f56c6c;
@@ -428,7 +428,7 @@ const handleBuiltinMore = () => {
   align-items: center;
   justify-content: center;
   height: 100px;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
   font-size: 13px;
 }
 </style>

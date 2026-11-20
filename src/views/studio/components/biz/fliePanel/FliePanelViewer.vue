@@ -284,7 +284,7 @@ function handleMore(action: MoreAction) {
 .fl__header {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   gap: 8px;
 }
 .fl__header :deep(.panel-header) {
@@ -301,12 +301,12 @@ function handleMore(action: MoreAction) {
 .fl__search {
   width: 160px;
   padding: 5px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .fl__search:focus {
   border-color: #409eff;
@@ -330,7 +330,7 @@ function handleMore(action: MoreAction) {
 .fl__tabs {
   display: flex;
   gap: 4px;
-  border-bottom: 2px solid #e4e7ed;
+  border-bottom: 2px solid var(--line-color, rgba(0, 0, 0, 0.08));
   margin-bottom: 12px;
 }
 .fl__tab {
@@ -341,9 +341,9 @@ function handleMore(action: MoreAction) {
   border: none;
   border-bottom: 2px solid transparent;
   margin-bottom: -2px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .fl__tab--active {
@@ -354,8 +354,8 @@ function handleMore(action: MoreAction) {
 .fl__tab-count {
   padding: 0 6px;
   border-radius: 8px;
-  background: #f0f2f5;
-  color: #909399;
+  background: var(--fill-3, rgb(240, 241, 245));
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 11px;
   line-height: 16px;
 }
@@ -369,7 +369,7 @@ function handleMore(action: MoreAction) {
 }
 .fl__card {
   padding: 12px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -416,13 +416,13 @@ function handleMore(action: MoreAction) {
   color: #e6a23c;
 }
 .fl__preview--archive .fl__ext {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .fl__name {
   width: 100%;
   font-size: 12px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -432,7 +432,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   gap: 8px;
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .fl__uploader {
   display: flex;
@@ -457,7 +457,7 @@ function handleMore(action: MoreAction) {
   width: 100%;
   justify-content: center;
   padding-top: 6px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .fl__action {
   border: none;
@@ -474,7 +474,7 @@ function handleMore(action: MoreAction) {
   grid-column: 1 / -1;
   padding: 48px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .fl__pager {
   display: flex;
@@ -486,11 +486,11 @@ function handleMore(action: MoreAction) {
   min-width: 26px;
   height: 26px;
   padding: 0 6px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .fl__page--active {
@@ -510,7 +510,7 @@ function handleMore(action: MoreAction) {
 .fl__dialog {
   width: 420px;
   max-width: calc(100vw - 32px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -524,16 +524,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .fl__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .fl__upload-area {
@@ -565,11 +565,11 @@ function handleMore(action: MoreAction) {
 }
 .fl__upload-text {
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
 }
 .fl__upload-hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .fl__file-input {
   position: absolute;
@@ -584,16 +584,16 @@ function handleMore(action: MoreAction) {
   font-size: 15px;
   font-weight: 600;
   margin-bottom: 8px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .fl__preview-meta {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .fl__preview-placeholder {
   display: flex;
@@ -602,30 +602,30 @@ function handleMore(action: MoreAction) {
   justify-content: center;
   gap: 12px;
   height: 240px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 6px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 13px;
 }
 .fl__preview-big {
   font-size: 20px;
   font-weight: 700;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .fl__dialog-footer {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .fl__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .fl__btn--primary {

@@ -126,7 +126,7 @@ function handleMore(action: MoreAction) {
 .c {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
 }
@@ -205,7 +205,7 @@ function handleMore(action: MoreAction) {
   width: 26px;
   height: 26px;
   border: 1px solid #d1d5db;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 6px;
   cursor: pointer;
 }

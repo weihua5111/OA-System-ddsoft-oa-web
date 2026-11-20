@@ -172,7 +172,7 @@ function onClick(id: string) {
 .u2 {
   display: flex;
   flex-direction: column;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 12px;
   overflow: hidden;
   box-sizing: border-box;
@@ -184,7 +184,7 @@ function onClick(id: string) {
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-bottom: 1px solid #e5e7eb;
 }
 .u2__title {
@@ -264,7 +264,7 @@ function onClick(id: string) {
   align-items: center;
   gap: 6px;
   padding: 14px 6px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border: none;
   border-radius: 10px;
   cursor: pointer;

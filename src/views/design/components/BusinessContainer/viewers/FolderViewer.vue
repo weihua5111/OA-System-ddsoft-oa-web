@@ -381,7 +381,7 @@ watch(
 .folder-viewer {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
 }
 
@@ -389,9 +389,9 @@ watch(
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 0 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-shrink: 0;
   min-height: 44px;
 }
@@ -404,7 +404,7 @@ watch(
 .folder-tab {
   padding: 0 16px;
   font-size: 14px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
   position: relative;
   transition: all 0.2s;
@@ -445,7 +445,7 @@ watch(
   display: flex;
   align-items: center;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
 
   .breadcrumb-item {
     &.link {
@@ -471,9 +471,9 @@ watch(
     height: 24px;
     border-radius: 4px;
     cursor: pointer;
-    color: #606266;
+    color: var(--text-2, rgb(102, 102, 102));
     transition: all 0.2s;
-    background: #f5f7fa;
+    background: var(--fill-2, rgb(247, 248, 250));
 
     &:hover:not(.disabled) {
       background: #ecf5ff;
@@ -488,7 +488,7 @@ watch(
 
   .page-info {
     font-size: 12px;
-    color: #909399;
+    color: var(--text-3, rgb(136, 136, 136));
     min-width: 32px;
     text-align: center;
   }
@@ -520,7 +520,7 @@ watch(
   position: relative;
 
   &:hover {
-    background: #f5f7fa;
+    background: var(--fill-2, rgb(247, 248, 250));
   }
 }
 
@@ -546,7 +546,7 @@ watch(
 
 .item-name {
   font-size: 14px;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   text-align: center;
   word-break: break-all;
   display: -webkit-box;
@@ -559,7 +559,7 @@ watch(
 }
 
 .item-count {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .folder-empty {
@@ -567,7 +567,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 14px;
 }
 </style>

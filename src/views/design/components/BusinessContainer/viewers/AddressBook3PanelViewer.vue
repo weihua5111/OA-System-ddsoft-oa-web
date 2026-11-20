@@ -326,8 +326,8 @@ const handleGroupClick = (group: any) => {
 }
 
 .top-nav {
-  background: #fff;
-  border-bottom: 1px solid #eee;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding: 0 16px;
 }
 
@@ -364,7 +364,7 @@ const handleGroupClick = (group: any) => {
 
 .search-section {
   padding: 16px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   margin-bottom: 8px;
 }
 
@@ -427,7 +427,7 @@ const handleGroupClick = (group: any) => {
 }
 
 .contact-section {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 12px;
   overflow: hidden;
 }
@@ -439,9 +439,9 @@ const handleGroupClick = (group: any) => {
   padding: 14px 16px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  color: var(--text-1, rgb(26, 26, 26));
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .section-header svg {
@@ -473,7 +473,7 @@ const handleGroupClick = (group: any) => {
 }
 
 .dept-header:hover {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 
 .dept-left {
@@ -489,7 +489,7 @@ const handleGroupClick = (group: any) => {
 
 .dept-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .dept-count {
@@ -522,7 +522,7 @@ const handleGroupClick = (group: any) => {
 .contact-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .contact-title {
@@ -580,7 +580,7 @@ const handleGroupClick = (group: any) => {
 .group-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 
 .group-meta {

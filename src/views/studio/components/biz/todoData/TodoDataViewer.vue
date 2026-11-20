@@ -107,7 +107,7 @@ function handleClick(item: TodoItem) {
 .todo-data-viewer {
   width: 100%;
   height: 100%;
-  background: #ffffff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;

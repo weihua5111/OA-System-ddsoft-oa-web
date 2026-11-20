@@ -551,7 +551,7 @@ function getPriorityLabel(priority: string) {
 .calendar2-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -559,12 +559,12 @@ function getPriorityLabel(priority: string) {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .header-actions {
   display: flex;
@@ -585,25 +585,25 @@ function getPriorityLabel(priority: string) {
   gap: 12px;
   margin-bottom: 12px;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .calendar-container {
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   overflow: hidden;
   margin-bottom: 16px;
 }
 .week-header {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  background: #f5f7fa;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--fill-2, rgb(247, 248, 250));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .weekday-cell {
   padding: 10px;
   text-align: center;
   font-weight: 500;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
 }
 .calendar-body {
   display: grid;
@@ -612,22 +612,22 @@ function getPriorityLabel(priority: string) {
 .calendar-cell {
   min-height: 100px;
   padding: 4px;
-  border-right: 1px solid #e4e7ed;
-  border-bottom: 1px solid #e4e7ed;
+  border-right: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   cursor: pointer;
   transition: background 0.2s;
 }
 .calendar-cell:hover {
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .calendar-cell:nth-child(7n) {
   border-right: none;
 }
 .calendar-cell.other-month {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
 }
 .calendar-cell.other-month .day-num {
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .calendar-cell.today {
   background: #ecf5ff;
@@ -695,11 +695,11 @@ function getPriorityLabel(priority: string) {
 }
 .more-events {
   font-size: 10px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   padding: 2px 4px;
 }
 .detail-panel {
-  background: #fafafa;
+  background: var(--fill-2, rgb(247, 248, 250));
   padding: 12px;
 }
 .detail-header {
@@ -708,7 +708,7 @@ function getPriorityLabel(priority: string) {
   align-items: center;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .detail-date {
   font-weight: 600;
@@ -716,14 +716,14 @@ function getPriorityLabel(priority: string) {
 }
 .event-count {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .empty-detail {
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 32px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .empty-detail .el-icon {
   font-size: 36px;
@@ -738,7 +738,7 @@ function getPriorityLabel(priority: string) {
   display: flex;
   gap: 10px;
   padding: 10px 12px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-left: 3px solid;
   transition: opacity 0.3s;
 }
@@ -778,7 +778,7 @@ function getPriorityLabel(priority: string) {
 }
 .event-title-text {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   font-weight: 500;
 }
 .event-details {
@@ -786,7 +786,7 @@ function getPriorityLabel(priority: string) {
   flex-wrap: wrap;
   gap: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .detail-item {
   display: flex;
@@ -806,11 +806,11 @@ function getPriorityLabel(priority: string) {
 .category-legend {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .legend-title {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 8px;
 }
 .legend-items {

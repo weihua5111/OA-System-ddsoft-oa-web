@@ -468,7 +468,7 @@ const handleBuiltinMore = () => {
 .project-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -476,12 +476,12 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .panel-content {
   padding: 12px 16px;
@@ -490,7 +490,7 @@ const handleBuiltinMore = () => {
   display: flex;
   gap: 24px;
   padding: 12px 16px;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 4px;
   margin-bottom: 12px;
 }
@@ -502,7 +502,7 @@ const handleBuiltinMore = () => {
 .stat-value {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .stat-value.ongoing {
   color: #409eff;
@@ -515,7 +515,7 @@ const handleBuiltinMore = () => {
 }
 .stat-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-top: 2px;
 }
 .filter-section {
@@ -530,7 +530,7 @@ const handleBuiltinMore = () => {
   gap: 12px;
 }
 .project-card {
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   padding: 12px;
   transition: box-shadow 0.2s;
@@ -569,7 +569,7 @@ const handleBuiltinMore = () => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-bottom: 4px;
 }
 .progress-value {
@@ -588,7 +588,7 @@ const handleBuiltinMore = () => {
   font-size: 13px;
 }
 .info-row .label {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   min-width: 60px;
 }
 .avatar-group {
@@ -604,7 +604,7 @@ const handleBuiltinMore = () => {
 }
 .more {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   margin-left: 4px;
 }
 .overdue {
@@ -613,7 +613,7 @@ const handleBuiltinMore = () => {
 .card-footer {
   display: flex;
   gap: 8px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   padding-top: 10px;
 }
 .empty-state {
@@ -648,7 +648,7 @@ const handleBuiltinMore = () => {
 .detail-section h4 {
   margin: 0 0 8px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .info-grid {
   display: grid;
@@ -661,7 +661,7 @@ const handleBuiltinMore = () => {
   font-size: 13px;
 }
 .info-item .label {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .detail-section p {
   margin: 0;

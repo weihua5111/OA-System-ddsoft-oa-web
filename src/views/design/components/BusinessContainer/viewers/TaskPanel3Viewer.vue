@@ -266,7 +266,7 @@ const handleBuiltinMore = () => {
 .task-panel3-viewer {
   width: 100%;
   min-height: 100%;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow-y: auto;
 }
 .panel-header {
@@ -274,12 +274,12 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .title {
   font-weight: 600;
   font-size: 16px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .panel-content {
   padding: 12px 16px;
@@ -298,7 +298,7 @@ const handleBuiltinMore = () => {
   transition: all 0.2s;
 }
 .task-item:hover {
-  background: #f0f2f5;
+  background: var(--fill-3, rgb(240, 241, 245));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 .task-priority {
@@ -311,7 +311,7 @@ const handleBuiltinMore = () => {
 .task-title {
   font-weight: 500;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -322,7 +322,7 @@ const handleBuiltinMore = () => {
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .task-date {
   display: flex;
@@ -346,7 +346,7 @@ const handleBuiltinMore = () => {
   flex-direction: column;
   align-items: center;
   padding: 48px;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
 }
 .empty-list .el-icon {
   font-size: 48px;

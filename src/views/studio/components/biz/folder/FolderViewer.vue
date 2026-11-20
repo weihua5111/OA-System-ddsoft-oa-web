@@ -360,7 +360,7 @@ if (rootFolder.value) {
 .folder-viewer {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
 }
 
@@ -371,7 +371,7 @@ if (rootFolder.value) {
   justify-content: space-between;
   min-height: 44px;
   padding: 0 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-shrink: 0;
   gap: 8px;
 }
@@ -386,7 +386,7 @@ if (rootFolder.value) {
   padding: 0 16px;
   font-size: 14px;
   font-family: inherit;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   background: none;
   border: none;
   cursor: pointer;
@@ -451,8 +451,8 @@ if (rootFolder.value) {
   padding: 0;
   border: none;
   border-radius: 4px;
-  background: #f5f7fa;
-  color: #606266;
+  background: var(--fill-2, rgb(247, 248, 250));
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
   transition: all 0.2s;
 
@@ -469,7 +469,7 @@ if (rootFolder.value) {
 
 .page-info {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   min-width: 32px;
   text-align: center;
 }
@@ -495,7 +495,7 @@ if (rootFolder.value) {
   transition: background 0.2s;
 
   &:hover {
-    background: #f5f7fa;
+    background: var(--fill-2, rgb(247, 248, 250));
   }
 }
 
@@ -520,7 +520,7 @@ if (rootFolder.value) {
 
 .item-name {
   font-size: 14px;
-  color: #303133;
+  color: var(--text-1, rgb(26, 26, 26));
   text-align: center;
   word-break: break-all;
   display: -webkit-box;
@@ -533,7 +533,7 @@ if (rootFolder.value) {
 }
 
 .item-count {
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 
 .folder-empty {
@@ -541,7 +541,7 @@ if (rootFolder.value) {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   font-size: 14px;
 }
 

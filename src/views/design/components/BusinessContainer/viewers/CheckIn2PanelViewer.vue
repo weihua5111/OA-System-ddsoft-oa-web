@@ -271,7 +271,7 @@ const handleBuiltinMore = () => {
 .checkin2-panel-viewer {
   width: 100%;
   min-height: 100%;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -280,13 +280,13 @@ const handleBuiltinMore = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 
   .title {
     font-size: 16px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 }
 
@@ -327,7 +327,7 @@ const handleBuiltinMore = () => {
 }
 
 .checkin-options {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 16px;
   margin-bottom: 16px;
 
@@ -347,7 +347,7 @@ const handleBuiltinMore = () => {
       .el-radio-button__inner {
         width: 100%;
         border-radius: 0;
-        border-left: 1px solid #dcdfe6;
+        border-left: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
       }
 
       &:first-child .el-radio-button__inner {
@@ -362,7 +362,7 @@ const handleBuiltinMore = () => {
 }
 
 .checkin-action {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 20px;
   text-align: center;
   margin-bottom: 16px;
@@ -374,7 +374,7 @@ const handleBuiltinMore = () => {
   .current-time {
     font-size: 36px;
     font-weight: 700;
-    color: #333;
+    color: var(--text-1, rgb(26, 26, 26));
   }
 
   .current-date {
@@ -402,7 +402,7 @@ const handleBuiltinMore = () => {
 }
 
 .week-calendar {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   padding: 16px;
   margin-bottom: 16px;
 }
@@ -436,7 +436,7 @@ const handleBuiltinMore = () => {
   align-items: center;
   justify-content: center;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   border-radius: 50%;
   position: relative;
 
@@ -461,13 +461,13 @@ const handleBuiltinMore = () => {
     color: #fff;
 
     &::after {
-      background: #fff;
+      background: rgb(var(--container-bg-color, 255 255 255));
     }
   }
 }
 
 .recent-records {
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   overflow: hidden;
 }
 
@@ -475,8 +475,8 @@ const handleBuiltinMore = () => {
   padding: 12px 16px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
-  border-bottom: 1px solid #f0f0f0;
+  color: var(--text-1, rgb(26, 26, 26));
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
 .record-item {
@@ -520,7 +520,7 @@ const handleBuiltinMore = () => {
 
 .record-type-text {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 2px;
 }
 

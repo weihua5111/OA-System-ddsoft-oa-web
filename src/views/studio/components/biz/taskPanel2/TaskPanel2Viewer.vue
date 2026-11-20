@@ -327,7 +327,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   gap: 8px;
 }
 .tp2__header :deep(.panel-header) {
@@ -361,7 +361,7 @@ function handleMore(action: MoreAction) {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #f5f7fa;
+  background: var(--fill-2, rgb(247, 248, 250));
   border-radius: 8px;
 }
 .tp2__col-head {
@@ -378,9 +378,9 @@ function handleMore(action: MoreAction) {
 .tp2__col-count {
   padding: 0 8px;
   border-radius: 8px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 12px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .tp2__col-body {
   flex: 1;
@@ -392,7 +392,7 @@ function handleMore(action: MoreAction) {
 }
 .tp2__card {
   padding: 10px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 6px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
@@ -424,7 +424,7 @@ function handleMore(action: MoreAction) {
 .tp2__card-title {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
   line-height: 1.4;
 }
@@ -436,14 +436,14 @@ function handleMore(action: MoreAction) {
 }
 .tp2__project {
   font-size: 11px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   padding: 1px 6px;
-  background: #f0f2f5;
+  background: var(--fill-3, rgb(240, 241, 245));
   border-radius: 3px;
 }
 .tp2__due {
   font-size: 11px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
 }
 .tp2__card-foot {
   display: flex;
@@ -462,7 +462,7 @@ function handleMore(action: MoreAction) {
 }
 .tp2__assignee {
   font-size: 12px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   flex: 1;
 }
 .tp2__link {
@@ -475,7 +475,7 @@ function handleMore(action: MoreAction) {
 .tp2__empty {
   padding: 24px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--text-4, rgb(187, 187, 187));
   font-size: 12px;
 }
 .tp2__mask {
@@ -490,7 +490,7 @@ function handleMore(action: MoreAction) {
 .tp2__dialog {
   width: 420px;
   max-width: calc(100vw - 32px);
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -501,16 +501,16 @@ function handleMore(action: MoreAction) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
 }
 .tp2__close {
   border: none;
   background: none;
   font-size: 20px;
-  color: #909399;
+  color: var(--text-3, rgb(136, 136, 136));
   cursor: pointer;
 }
 .tp2__form {
@@ -523,19 +523,19 @@ function handleMore(action: MoreAction) {
 .tp2__field-label {
   display: block;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   margin-bottom: 6px;
 }
 .tp2__input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1, rgb(26, 26, 26));
   outline: none;
   box-sizing: border-box;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: inherit;
 }
 .tp2__input:focus {
@@ -546,15 +546,15 @@ function handleMore(action: MoreAction) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 .tp2__btn {
   padding: 7px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 4px;
-  background: #fff;
+  background: rgb(var(--container-bg-color, 255 255 255));
   font-size: 13px;
-  color: #606266;
+  color: var(--text-2, rgb(102, 102, 102));
   cursor: pointer;
 }
 .tp2__btn--primary {
