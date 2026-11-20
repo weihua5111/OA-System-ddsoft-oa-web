@@ -362,6 +362,10 @@ function onWindowFocus() {
 
 <template>
   <!-- 20261120-chenweihua：home/im 两 tab 头部作独立圆角卡片（head-card，见样式区注释），其余 tab（含应用）原样 -->
+  <!--
+ 20261120-chenweihua：本页 script 为纯 JS（无 lang="ts"），模板表达式不得出现 TS as 断言
+       （否则浏览器报 SyntaxError: Unexpected identifier 'as'）；键盘可达性统一 $event.currentTarget?.click()（可选链保护） 
+-->
   <div class="app-center" :class="[themeMode, { 'head-card': tab === 'home' || tab === 'im' }]">
     <!-- 可拖动的主题设置悬浮按钮 -->
     <div
