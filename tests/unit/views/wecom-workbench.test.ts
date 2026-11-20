@@ -18,6 +18,7 @@
  * 否则 jsdom 会真发 XHR（ERR_NETWORK）且时序不定；桩数据的内容即断言里的条数与文案。
  */
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
@@ -25,8 +26,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/locales';
 import WecomWorkbench from '@/views/wecom/components/wecom-workbench.vue';
 
-/** 网格布局的定位类只存在于样式表里，jsdom 取不到 scoped 样式，只能回读源码核对 */
-const SFC_PATH = 'D:/dev/oa-web/src/views/wecom/components/wecom-workbench.vue';
+/** 网格布局的定位类只存在于样式表里，jsdom 取不到 scoped 样式，只能回读源码核对（路径按仓库根解析） */
+const SFC_PATH = resolve(process.cwd(), 'src/views/wecom/components/wecom-workbench.vue');
 
 const SFC_SRC = readFileSync(SFC_PATH, 'utf8');
 
@@ -39,7 +40,7 @@ const SFC_SRC = readFileSync(SFC_PATH, 'utf8');
  * （由 SFC 末尾的 <style scoped src> 引入，服务大厅共用同一份），
  * 因此这里把两份源码拼接后再匹配 —— 断言的仍是「组件实际生效的样式」，只是来源多了一处。
  */
-const TABS_CSS_PATH = 'D:/dev/oa-web/src/styles/css/wecom-tabs.css';
+const TABS_CSS_PATH = resolve(process.cwd(), 'src/styles/css/wecom-tabs.css');
 
 /** 去块注释（外部 css 里也有大量说明注释，同样不能算成规则） */
 function stripComments(src: string) {

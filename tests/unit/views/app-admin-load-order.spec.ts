@@ -4,11 +4,13 @@
  * 用「选项接口永不返回」复现，保证列表不会跟着一起挂住。
  */
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { parse } from '@vue/compiler-sfc';
 import { describe, expect, it, vi } from 'vitest';
 
-const SFC_PATH = 'D:/dev/oa-web/src/views/_business/app-admin/index.vue';
+// 按仓库根（vitest 运行的 cwd）解析，跨平台通用（不写死本机盘符）
+const SFC_PATH = resolve(process.cwd(), 'src/views/_business/app-admin/index.vue');
 const SCRIPT = parse(readFileSync(SFC_PATH, 'utf8')).descriptor.scriptSetup?.content ?? '';
 
 /** 取 onMounted(...) 的实参（箭头函数）原文，不受回调体内部分号影响 */

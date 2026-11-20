@@ -1,7 +1,10 @@
 import { chromium } from 'playwright';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const BASE = 'http://localhost:9527';
-const SHOT = 'D:/dev/ap-affair-progress-check.png';
+// 截图落到系统临时目录，跨平台通用，也不会把图片写进仓库
+const SHOT = join(tmpdir(), 'ap-affair-progress-check.png');
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();

@@ -39,6 +39,7 @@ if (!PERF_USERNAME || !PERF_PASSWORD || !PERF_CLIENT_ID) {
   throw new Error('[perf] 请先设置 TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD / TEST_CLIENT_ID');
 }
 import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const BASE = 'http://127.0.0.1:9527';
 const BACKEND = 'http://127.0.0.1:8083';
@@ -484,7 +485,7 @@ async function main() {
   }
 
   out.meta.finishedAt = new Date().toLocaleString('zh-CN', { hour12: false });
-  writeFileSync('D:/dev/oa-web/docs/.fe82-perf-raw.json', JSON.stringify(out, null, 2));
+  writeFileSync(fileURLToPath(new URL('../../docs/.fe82-perf-raw.json', import.meta.url)), JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out, null, 2));
   await browser.close();
 }

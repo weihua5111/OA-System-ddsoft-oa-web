@@ -49,8 +49,11 @@
  */
 
 import { chromium } from '@playwright/test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-const PROFILE_DIR = 'C:/Users/45113/AppData/Local/Temp/studio-perf-profile';
+// 浏览器 profile 目录落在系统临时目录，跨平台通用（原来写死 C:/Users/<本人>/...）
+const PROFILE_DIR = join(tmpdir(), 'studio-perf-profile');
 const PROJECT_ID = '9001002003004005001';
 const CANVAS_ID = '9001002003004005002';
 const PAGE_ID = '9001002003004005003';
