@@ -44,8 +44,7 @@ import {
   updateTask,
   uploadTaskAttachment
 } from '@/service/api/collab-task';
-import { fetchObjectives } from '@/service/api/okr';
-import { fetchProjectList } from '@/service/api/project';
+import { fetchObjectives, fetchSelectableProjects } from '@/service/api/okr';
 import { useAuthStore } from '@/store/modules/auth';
 import type { Priority, Task, TaskAttachment, TaskFieldDef, TaskInput, TaskStatus } from '@/types/api/collab-task';
 import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
@@ -312,11 +311,15 @@ async function loadGoalOptions() {
   goalOptions.value = (res.data || []).map(o => ({ label: o.title, value: String(o.id) }));
 }
 
-/** 相关项目：自己有权限的项目（复用 /oa/project/list） */
+/**
+ * 相关项目：复用项目网关选择器 /okr/project/selectable。
+ * 20261120：原 /oa/project/list 在后端不存在（项目域空壳），打开表单即 404，
+ * 且 Promise.all 一路 reject 中断后续自定义字段等加载，表现为控制台 2 条报错。
+ */
 async function loadProjectOptions() {
   if (projectOptions.value.length) return;
-  const res = await fetchProjectList({});
-  projectOptions.value = (res.data || []).map(p => ({ label: p.title || p.name || '', value: String(p.id) }));
+  const res = await fetchSelectableProjects();
+  projectOptions.value = (res.data || []).map(p => ({ label: p.projectName || '', value: String(p.projectId) }));
 }
 
 /** 打开：重置表单 + 加载各类选项/已有附件 */
