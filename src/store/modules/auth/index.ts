@@ -628,6 +628,10 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
         const parsed = JSON.parse(user.themeSettings);
         // 校验基本结构（至少有 themeScheme 和 themeColor 才能认为是合法主题设置）
         if (parsed && typeof parsed === 'object' && parsed.themeScheme !== undefined) {
+          // 20261120-chenweihua：后端值与本地缓存一致直接跳过——getUserInfo 频繁调用，
+          // 重复写同值进 localStorage 会触发跨标签事件与 watcher 空转，喂养振荡循环
+          const cachedTheme = localStg.get('themeSettings');
+          if (cachedTheme && JSON.stringify(cachedTheme) === JSON.stringify(parsed)) return;
           // 【临时排查-主题闪烁】记录每次后端主题覆盖，定位后移除
           console.warn('[theme-debug] 后端同步主题 scheme=', parsed.themeScheme, 'userId=', user.userId);
           console.trace('[theme-debug] syncUserSettingsFromBackend 调用栈');

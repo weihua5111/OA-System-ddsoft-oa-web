@@ -404,6 +404,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   // 不得被 deep watcher 存后端——否则两个初始值不同的标签会「收到对方值→回写→对方再收到」
   // 无限互翻。watcher 异步 flush，标志须在 nextTick（watcher job 之后）释放才能罩住回调。
   let crossTabApplying = 0;
+  // 20261120-chenweihua：熔断冷却时间戳——互翻循环的同步事件间隔几百毫秒，
+  // 正常用户跨标签同步是孤立单次事件，1s 内连发的同步视为循环回声丢弃
+  let lastCrossTabSchemeAt = 0;
   function applyCrossTab(fn: () => void) {
     crossTabApplying += 1;
     fn();
@@ -433,6 +436,11 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     // 【临时排查-主题闪烁】定位后移除
     console.warn('[theme-debug] 跨标签 scheme 同步 →', scheme, '当前=', settings.value.themeScheme);
     console.trace('[theme-debug] applyCrossTabThemeScheme 调用栈');
+    // 20261120-chenweihua：冷却熔断——即使个别标签仍跑旧 bundle 持续互写，
+    // 本标签对 1s 内连发的同步事件丢弃，振荡到不了渲染层
+    const now = Date.now();
+    if (now - lastCrossTabSchemeAt < 1000) return;
+    lastCrossTabSchemeAt = now;
     applyCrossTab(() => {
       settings.value.themeScheme = scheme as UnionKey.ThemeScheme;
     });
