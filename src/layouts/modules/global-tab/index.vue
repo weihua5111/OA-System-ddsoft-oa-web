@@ -237,4 +237,12 @@ init();
   />
 </template>
 
-<style scoped></style>
+<style scoped>
+/* 20261120-chenweihua：标签栏下边线太黑，按用户要求改浅灰发丝线。
+   shadow-tab 的 box-shadow 走主题令牌（缓存值偏深，0 0 0 0.5px 会在标签栏四周描边，
+   顶边那条紧贴顶栏底部，即用户看到的「顶栏下边线发黑」），
+   这里用 scoped 规则仅覆盖标签栏为浅灰底线，与顶栏下边线同口径；中性灰深浅色模式均适用。 */
+.bg-container {
+  box-shadow: 0 1px 0 0 rgba(128, 128, 128, 0.2);
+}
+</style>
