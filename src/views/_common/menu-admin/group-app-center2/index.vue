@@ -1164,8 +1164,9 @@ function onWindowFocus() {
   overflow: hidden;
   /* 20261118-chenweihua：去掉 1587px/1440px 宽度上限与自动居中，内容区随整页宽度自适应（需求：tab 内容铺满整页） */
   width: 100%;
-  /* 20261118-chenweihua：三列改卡片——四周 16px 内边距形成卡片外留白，gap 16px 为卡片间距 */
-  padding: 16px;
+  /* 20261118-chenweihua：三列改卡片——四周内边距形成卡片外留白，gap 16px 为卡片间距；
+     20261120-chenweihua：外留白按用户要求 16 改 12（仅本页 .body，各 tab 内联 padding 优先照旧） */
+  padding: 12px;
   gap: 16px;
 }
 /* 20261118-chenweihua：仅本页嵌入的工作台实例微调主体留白（顶 12px、底 0，组件原值 0 0 8px）；
