@@ -56,6 +56,18 @@ function elementPlusStyleDeps(): string[] {
 }
 
 /**
+ * 低频重型库各自成片：与别的低频库共用一片时，只用到其中一个的页面也会被下载全部。
+ * 调用点已确认 id 在 node_modules 内，按包名匹配即可，跨平台路径无需处理斜杠。
+ * 独立成函数是为了不让 manualChunks 的分支数超过复杂度门禁。
+ */
+function lowFrequencyChunk(id: string): string | undefined {
+  if (id.includes('@fullcalendar')) return 'fullcalendar';
+  if (id.includes('@umoteam')) return 'umo-editor';
+  if (id.includes('codemirror')) return 'codemirror';
+  return undefined;
+}
+
+/**
  * 20261016-安全修复：生产构建移除调试输出。
  *   - console.log/info/debug：可能携带业务数据与内部结构，属信息泄露面；
  *   - debugger：会在线上意外中断排障；
@@ -998,7 +1010,29 @@ export default defineConfig(configEnv => {
             // 该模块 id 以 \0 开头（虚拟模块），不含 node_modules，所以必须放在上面的 node_modules 判断之前。
             if (id.startsWith('\0commonjsHelpers.js')) return 'cjs-helpers';
 
+            // 20261120-chenweihua：Vite 自身的运行期助手（\0vite/preload-helper.js 等）同样必须独立成片。
+            // 原因：它不含 node_modules，原来走「交给 Rollup 自动分配」，实测被并进了 office 分片
+            // （jspdf/exceljs 那一组，1.34MB）。而入口的动态 import 包装需要静态 import 这个助手，
+            // 于是 office 分片成了首屏静态依赖，index.html 会直接 modulepreload 整个文档处理分片。
+            if (id.startsWith('\0vite/')) return 'vite-helpers';
+
             if (!id.includes('node_modules')) return undefined;
+
+            // 20261120-chenweihua：入口静态使用的中小型共享依赖独立成片（必须早于下面的重分包判断）。
+            // 这些库本身不大，但都是 element-plus / tiptap / office 等重分片的传递依赖，
+            // 未显式分组时 Rollup 会把它们并进那些重分片；而入口（store / layout / utils / App.vue）
+            // 静态用到其中符号（dayjs 语言包、@vueuse 的 useEventListener/useStorage、
+            // crypto-js 的 Crypto、highlight.js 的代码高亮、sortablejs），于是整个重分片变成
+            // 首屏静态依赖，被 index.html modulepreload 提前全量下载 —— 实测因此多预取了
+            // element-plus 1.07MB、tiptap 1.05MB、office 1.34MB、vendor-codemirror 0.59MB。
+            // 显式成片后首屏只多几十 KB，这些重分片回到「页面真正用到才下载」。
+            if (
+              /[\\/]node_modules[\\/](dayjs|@vueuse|lodash-es|sortablejs|crypto-js|highlight\.js|lowlight)[\\/]/.test(
+                id
+              )
+            ) {
+              return 'vendor-shared';
+            }
 
             // Vue 核心（含官方 @vue/* 运行时子包）
             if (/[\\/]node_modules[\\/](vue|vue-router|pinia)[\\/]/.test(id)) return 'vue';
@@ -1025,8 +1059,8 @@ export default defineConfig(configEnv => {
             if (/[\\/]node_modules[\\/]pdfjs-dist[\\/]/.test(id)) return 'pdf';
             if (/[\\/]node_modules[\\/](docx|jspdf|jspdf-autotable|exceljs)[\\/]/.test(id)) return 'office';
 
-            // 其余依赖交给 Rollup 自动分包
-            return undefined;
+            // 其余依赖交给 Rollup 自动分包（低频重型库先各自成片）
+            return lowFrequencyChunk(id);
           }
         }
       },
