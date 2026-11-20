@@ -104,4 +104,12 @@ const menuStyle = computed(() => ({ ...themeStore.menuBackgroundStyle, ...themeS
   </DarkModeContainer>
 </template>
 
-<style scoped></style>
+<style scoped>
+/* 20261120-chenweihua：顶栏下边线太黑，按用户要求改浅灰发丝线。
+   shadow-header 的 box-shadow 走主题令牌（localStorage 缓存值可能偏深），
+   这里用 scoped 规则（.bg-container[data-v] 特异性高于 .shadow-header）仅覆盖顶栏，
+   不影响侧栏 / 标签栏；中性灰 rgba 在深浅色模式下都呈浅灰。 */
+.bg-container {
+  box-shadow: 0 1px 0 0 rgba(128, 128, 128, 0.2);
+}
+</style>
