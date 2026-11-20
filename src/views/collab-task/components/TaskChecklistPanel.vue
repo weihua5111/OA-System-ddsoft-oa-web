@@ -20,7 +20,6 @@ import {
   NGi,
   NGrid,
   NInput,
-  NModal,
   NPopconfirm,
   NRadio,
   NRadioGroup,
@@ -128,22 +127,32 @@ async function remove(c: CheckItem) {
   load();
 }
 
-/* ===== 检查结果（定时检查填写 + 历史记录） ===== */
-const showRecord = ref(false);
-const recordItem = ref<CheckItem | null>(null);
+/* ===== 检查结果（定时检查填写 + 历史记录；面板行内展开在事项行下方，不再用弹窗） ===== */
+// 当前展开面板的事项 id：同一时刻只展开一条，再点同一条的「检查结果」即收起
+const expandedId = ref<string | null>(null);
 const records = ref<CheckRecord[]>([]);
 const recordForm = ref({ checkDate: todayStr(), result: '', finished: true });
+// 展开项从最新 items 派生：saveRecord 后 load() 会整体替换 items，
+// 缓存旧对象会拿到过期的 done / nextCheckDate
+const expandedItem = computed(() => items.value.find(i => i.id === expandedId.value) || null);
 
-async function openRecord(c: CheckItem) {
-  recordItem.value = c;
+/** 点「检查结果」：展开/收起该事项行下方的检查面板；展开时重置表单并拉取历史 */
+async function toggleRecord(c: CheckItem) {
+  if (expandedId.value === c.id) {
+    expandedId.value = null;
+    return;
+  }
+  expandedId.value = c.id;
   recordForm.value = { checkDate: todayStr(), result: '', finished: true };
+  // 先清空再拉取，避免切换事项时闪现上一条的历史记录
+  records.value = [];
   records.value = (await fetchCheckRecords(c.id)).data;
-  showRecord.value = true;
 }
 
 async function saveRecord() {
-  const c = recordItem.value;
-  if (!c) return;
+  const c = expandedItem.value;
+  // 已完成事项只读历史、不允许再追加记录（按钮仍可展开查看）
+  if (!c || c.done) return;
   await addCheckRecord({
     checkItemId: c.id,
     checkDate: recordForm.value.checkDate,
@@ -217,77 +226,69 @@ async function saveRecord() {
     <NDivider style="margin: 12px 0" />
 
     <NEmpty v-if="!items.length" description="暂无检查事项" size="small" />
-    <div
-      v-for="c in items"
-      :key="c.id"
-      style="
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 0;
-        border-bottom: 1px dashed var(--line-color, #f0f0f0);
-      "
-    >
-      <NCheckbox :checked="c.done" :disabled="!can('task:update')" @update:checked="toggle(c)">
-        <span :style="c.done ? 'color:#999;text-decoration:line-through' : ''">{{ c.title }}</span>
-      </NCheckbox>
-      <NTag v-if="c.subTaskTitle" size="tiny" :bordered="false" type="info">{{ c.subTaskTitle }}</NTag>
-      <NTag v-if="c.checkCycle && c.checkCycle !== 'ONCE'" size="tiny" :bordered="false">
-        {{ CHECK_CYCLE_LABEL[c.checkCycle] }}
-      </NTag>
-      <NTag v-if="isDue(c)" size="tiny" :bordered="false" type="error">今日待检查</NTag>
-      <span style="font-size: 12px; color: #999; margin-left: auto">
-        {{ c.assigneeId ? userNameOf(c.assigneeId) : '' }}
-        {{ c.nextCheckDate ? ' 下次:' + c.nextCheckDate : '' }}{{ c.dueDate ? ' 截止:' + c.dueDate : '' }}
-      </span>
-      <NButton size="tiny" text type="primary" :disabled="c.done" @click="openRecord(c)">检查结果</NButton>
-      <NPopconfirm v-if="can('task:delete')" @positive-click="remove(c)">
-        <template #trigger><NButton size="tiny" text type="error">删除</NButton></template>
-        删除后历史检查记录一并失效，确认删除？
-      </NPopconfirm>
-    </div>
-
-    <!-- 检查结果：一次填写即追加记录，历史全保留 -->
-    <NModal
-      :show="showRecord"
-      preset="card"
-      :title="`检查结果 · ${recordItem?.title || ''}`"
-      style="width: 560px"
-      @update:show="v => (showRecord = v)"
-    >
-      <NSpace vertical :size="10">
-        <NSpace align="center" :size="8">
-          <span style="font-size: 13px">检查日</span>
-          <NDatePicker
-            v-model:formatted-value="recordForm.checkDate"
-            value-format="yyyy-MM-dd"
-            type="date"
-            style="width: 150px"
-          />
-          <NRadioGroup v-model:value="recordForm.finished" size="small">
-            <NRadio :value="true">已完成</NRadio>
-            <NRadio :value="false">未完成</NRadio>
-          </NRadioGroup>
-        </NSpace>
-        <NInput v-model:value="recordForm.result" type="textarea" :rows="3" placeholder="检查情况与结论说明" />
-        <NSpace justify="end">
-          <NButton type="primary" @click="saveRecord">记录本次检查</NButton>
-        </NSpace>
-      </NSpace>
-
-      <NDivider style="margin: 12px 0 8px">历史检查（{{ records.length }} 次）</NDivider>
-      <NEmpty v-if="!records.length" description="暂无检查记录" size="small" />
-      <div
-        v-for="r in records"
-        :key="r.id"
-        style="display: flex; gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed #f5f5f5"
-      >
-        <NTag size="tiny" :bordered="false" :type="r.finished ? 'success' : 'warning'">
-          {{ r.finished ? '完成' : '未完成' }}
+    <!--
+ 每条事项两层：上层 flex 行保持原样（「检查结果」按钮仍在行内），
+         点击后检查面板展开在该行下方；虚线分隔线在外层底部，整条事项共用一条 
+-->
+    <div v-for="c in items" :key="c.id" style="padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <NCheckbox :checked="c.done" :disabled="!can('task:update')" @update:checked="toggle(c)">
+          <span :style="c.done ? 'color:#999;text-decoration:line-through' : ''">{{ c.title }}</span>
+        </NCheckbox>
+        <NTag v-if="c.subTaskTitle" size="tiny" :bordered="false" type="info">{{ c.subTaskTitle }}</NTag>
+        <NTag v-if="c.checkCycle && c.checkCycle !== 'ONCE'" size="tiny" :bordered="false">
+          {{ CHECK_CYCLE_LABEL[c.checkCycle] }}
         </NTag>
-        <span style="color: #666">{{ r.checkDate }}｜{{ r.checkByName || userNameOf(r.checkBy) }}</span>
-        <span style="color: #999">{{ r.result }}</span>
+        <NTag v-if="isDue(c)" size="tiny" :bordered="false" type="error">今日待检查</NTag>
+        <span style="font-size: 12px; color: #999; margin-left: auto">
+          {{ c.assigneeId ? userNameOf(c.assigneeId) : '' }}
+          {{ c.nextCheckDate ? ' 下次:' + c.nextCheckDate : '' }}{{ c.dueDate ? ' 截止:' + c.dueDate : '' }}
+        </span>
+        <!-- 已完成事项也可展开查看历史（追加记录在面板内按 done 禁用），故按钮不再整体禁用 -->
+        <NButton size="tiny" text type="primary" @click="toggleRecord(c)">检查结果</NButton>
+        <NPopconfirm v-if="can('task:delete')" @positive-click="remove(c)">
+          <template #trigger><NButton size="tiny" text type="error">删除</NButton></template>
+          删除后历史检查记录一并失效，确认删除？
+        </NPopconfirm>
       </div>
-    </NModal>
+      <!--
+ 检查面板：行内展开在事项下方，左缩进 24px（勾选框 16px + 间距 8px）与标题对齐；
+           上半追加本次检查，下半按时间倒序保留全部历史 
+-->
+      <div v-if="expandedId === c.id" style="padding: 8px 0 4px 24px">
+        <NSpace vertical :size="10">
+          <NSpace align="center" :size="8">
+            <span style="font-size: 13px">检查日</span>
+            <NDatePicker
+              v-model:formatted-value="recordForm.checkDate"
+              value-format="yyyy-MM-dd"
+              type="date"
+              style="width: 150px"
+            />
+            <NRadioGroup v-model:value="recordForm.finished" size="small">
+              <NRadio :value="true">已完成</NRadio>
+              <NRadio :value="false">未完成</NRadio>
+            </NRadioGroup>
+          </NSpace>
+          <NInput v-model:value="recordForm.result" type="textarea" :rows="3" placeholder="检查情况与结论说明" />
+          <NSpace justify="end">
+            <NButton type="primary" :disabled="c.done" @click="saveRecord">记录本次检查</NButton>
+          </NSpace>
+        </NSpace>
+        <NDivider style="margin: 12px 0 8px">历史检查（{{ records.length }} 次）</NDivider>
+        <NEmpty v-if="!records.length" description="暂无检查记录" size="small" />
+        <div
+          v-for="r in records"
+          :key="r.id"
+          style="display: flex; gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed #f5f5f5"
+        >
+          <NTag size="tiny" :bordered="false" :type="r.finished ? 'success' : 'warning'">
+            {{ r.finished ? '完成' : '未完成' }}
+          </NTag>
+          <span style="color: #666">{{ r.checkDate }}｜{{ r.checkByName || userNameOf(r.checkBy) }}</span>
+          <span style="color: #999">{{ r.result }}</span>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
