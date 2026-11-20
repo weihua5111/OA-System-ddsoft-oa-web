@@ -49,7 +49,14 @@ const tenantId = ref(authStore.userInfo?.user?.tenantId || '000000');
 // 20261118-chenweihua：进入页面默认选中首页 tab（需求）；应用/收藏等数据仍在 onMounted 预加载，切 tab 不额外等待
 const tab = ref('home');
 const msgTab = ref('all');
-const themeMode = ref('light');
+/**
+ * 20261120-chenweihua：深浅色跟随系统主题，不再用本页私有 localStorage 键。
+ * 原来 themeMode 读的是 'theme_mode' 键——全仓只有本页自己读写，应用切到深色时
+ * 没有任何地方写它，于是暗色模式下本页所有内联配色都停在亮色（整页白底）。
+ * 现直接取 themeStore.darkMode（<html> 上 dark class 的唯一开关，含 auto 跟随系统），
+ * 派生 'dark'/'light' 字符串，模板 :class 与内联配色沿用原有判断，无需再改。
+ */
+const themeMode = computed(() => (themeStore.darkMode ? 'dark' : 'light'));
 const customColor = ref('#2D5BFF');
 const round = ref('medium');
 const showMsgModal = ref(false); // 消息弹窗控制
@@ -86,11 +93,8 @@ onMounted(() => {
   loadApps();
   loadFavFlows();
   loadHotApps();
-  // 初始化主题和颜色
-  const t = localStorage.getItem('theme_mode') || 'light';
-  const c = localStorage.getItem('custom_color') || '#2D5BFF';
-  themeMode.value = t;
-  customColor.value = c;
+  // 20261120-chenweihua：深浅色已在 themeMode 里按 themeStore.darkMode 派生，这里只初始化自定义主色
+  customColor.value = localStorage.getItem('custom_color') || '#2D5BFF';
 });
 onBeforeUnmount(() => {
   window.removeEventListener('mouseup', onMouseUp);
@@ -121,8 +125,9 @@ const bodyStyle = computed(() => {
   return null;
 });
 function setTheme(mode) {
-  themeMode.value = mode;
-  localStorage.setItem('theme_mode', mode);
+  // 20261120-chenweihua：主题开关收口到 theme store，与顶栏切换/后端保存同一条链路；
+  // 原来写 themeMode + localStorage 'theme_mode'（themeMode 现为派生值，不可写）
+  themeStore.setThemeScheme(mode);
 }
 function handleColorChange() {
   localStorage.setItem('custom_color', customColor.value);
@@ -1613,5 +1618,30 @@ function onWindowFocus() {
   background: rgb(var(--primary-color));
   color: #fff;
   border-color: rgb(var(--primary-color));
+}
+/* ===== 20261120-chenweihua：暗色补齐 =====
+   本页配色统一由 themeMode（= themeStore.darkMode）驱动，以下几处此前只给了亮色值，
+   暗色下要么是亮色描边、要么阴影完全看不见。一律用 html.dark 前缀（仓库既定写法：
+   写 :global(html.dark) 会被 scoped 编译丢掉后半段，直接写 html.dark 才保住选择器） */
+html.dark .msg-item {
+  /* 弹窗内条目与列表条目共用这条 1px 边框：列表有内联 cardStyle 覆盖色，
+     弹窗条目没有，暗色下会露出 #e5e6eb 亮线 */
+  border-color: #333;
+}
+html.dark .content,
+html.dark .right {
+  /* 两处卡片阴影是 4% 透明黑，在 #121212 底上完全不可见，暗色加深到 32% */
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+html.dark .app-item:hover {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+html.dark .msg-modal {
+  /* 弹窗阴影保持原几何（0 10px 40px），只把亮度从 10% 提到 50% */
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+html.dark .fav-item:hover {
+  /* 收藏行 hover 底原是 6% 主题色，暗底上几乎看不出来，提到 16% */
+  background: rgba(45, 91, 255, 0.16);
 }
 </style>
