@@ -319,44 +319,52 @@ async function confirmRejectWorklog() {
   <!-- 报告提交类任务：整页报告布局（页头/概览/双栏信息/提交与审批） -->
   <ReportTaskDetail v-else-if="task && isReportTask" :task="task" @changed="load" />
   <div v-else-if="task" style="display: flex; flex-direction: column; gap: 12px">
-    <!-- 固定快捷操作栏：紧凑内边距，高度贴合两行内容，不留多余空白 -->
+    <!-- 固定快捷操作栏：紧凑内边距，标题与操作同一行，高度贴合内容，不留多余空白 -->
     <!--
  flex:0 0 auto：全局 .page-host 规则(B)会把页级卡片 flex:1 撑满剩余高度，
          本卡后面紧跟的不是 .n-card，豁免规则(C)不命中，须显式按内容收缩，
          否则操作行下方被撑出大片空白 
 -->
-    <NCard size="small" style="flex: 0 0 auto" content-style="padding: 8px 12px 4px">
-      <NSpace align="center" wrap>
-        <span style="font-weight: 600">{{ task.code }}</span>
-        <TaskStatusTag :status="task.status" />
-        <TaskPriorityTag :priority="task.priority" />
-        <NText depth="3">{{ task.title }}</NText>
-      </NSpace>
-      <NDivider style="margin: 6px 0" />
-      <NSpace align="center" wrap>
-        <template v-if="can('task:update')">
-          <span style="font-size: 13px">进度</span>
-          <NSlider v-model:value="quickProgress" :min="0" :max="100" style="width: 140px" />
-          <NButton size="small" type="primary" secondary @click="saveProgress">保存</NButton>
-        </template>
-        <template v-if="can('task:update')">
-          <span style="font-size: 13px">状态</span>
-          <NSelect v-model:value="newStatus" :options="statusOptions" size="small" style="width: 110px" />
-          <NButton size="small" @click="saveStatus">流转</NButton>
-        </template>
-        <template v-if="can('task:assign')">
-          <span style="font-size: 13px">转派</span>
-          <div style="width: 110px">
-            <UserSelect v-model:value="newAssignee" size="small" />
-          </div>
-          <NButton size="small" @click="saveAssignee">确认</NButton>
-        </template>
-        <template v-if="can('task:assign') || can('task:update')">
-          <NInput v-model:value="reason" size="small" placeholder="操作原因（转派/改状态必填）" style="width: 180px" />
-        </template>
-        <NButton v-if="can('task:accept')" size="small" type="success" secondary @click="showAccept = true">
-          提交验收
-        </NButton>
+    <NCard size="small" style="flex: 0 0 auto" content-style="padding: 8px 12px">
+      <!-- 20261120：标题信息居左、快捷操作居右，同一行展示（窄屏自动换行） -->
+      <NSpace align="center" justify="space-between" wrap>
+        <NSpace align="center" wrap>
+          <span style="font-weight: 600">{{ task.code }}</span>
+          <TaskStatusTag :status="task.status" />
+          <TaskPriorityTag :priority="task.priority" />
+          <NText depth="3">{{ task.title }}</NText>
+        </NSpace>
+        <NSpace align="center" wrap>
+          <template v-if="can('task:update')">
+            <span style="font-size: 13px">进度</span>
+            <NSlider v-model:value="quickProgress" :min="0" :max="100" style="width: 140px" />
+            <NButton size="small" type="primary" secondary @click="saveProgress">保存</NButton>
+          </template>
+          <template v-if="can('task:update')">
+            <span style="font-size: 13px">状态</span>
+            <NSelect v-model:value="newStatus" :options="statusOptions" size="small" style="width: 110px" />
+            <NButton size="small" @click="saveStatus">流转</NButton>
+          </template>
+          <template v-if="can('task:assign')">
+            <span style="font-size: 13px">转派</span>
+            <div style="width: 110px">
+              <UserSelect v-model:value="newAssignee" size="small" />
+            </div>
+          </template>
+          <template v-if="can('task:assign') || can('task:update')">
+            <NInput
+              v-model:value="reason"
+              size="small"
+              placeholder="操作原因（转派/改状态必填）"
+              style="width: 180px"
+            />
+          </template>
+          <!-- 20261120：确认（转派）移到操作原因右边，先填原因再确认 -->
+          <NButton v-if="can('task:assign')" size="small" @click="saveAssignee">确认</NButton>
+          <NButton v-if="can('task:accept')" size="small" type="success" secondary @click="showAccept = true">
+            提交验收
+          </NButton>
+        </NSpace>
       </NSpace>
     </NCard>
 
