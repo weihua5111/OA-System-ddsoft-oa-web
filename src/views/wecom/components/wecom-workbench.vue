@@ -76,7 +76,8 @@ function hexToRgbTriple(color: string | undefined): string {
       .map(c => c + c)
       .join('');
   const n = Number.parseInt(hex, 16);
-  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+  // 20261120-chenweihua：n 为 6 位 hex 解析出的非负整数（≤0xFFFFFF），整除取模与位移掩码逐位等价，避开 no-bitwise
+  return `${Math.floor(n / 65536) % 256} ${Math.floor(n / 256) % 256} ${n % 256}`;
 }
 
 /** 纯色横幅样式：指定颜色模式在当前元素上覆盖 --primary-color，其余沿用主题色渐变逻辑 */
@@ -236,8 +237,9 @@ const calendarGrid = computed(() => {
   const todayStr = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
   const rows: { day: number; isToday: boolean; hasEvent: boolean }[][] = [];
   let week: { day: number; isToday: boolean; hasEvent: boolean }[] = [];
-  for (let i = 0; i < firstDay; i++) week.push({ day: 0, isToday: false, hasEvent: false });
-  for (let d = 1; d <= daysInMonth; d++) {
+  // 20261120-chenweihua：循环自增改 +=1，后缀取值不参与表达式，语义不变（no-plusplus）
+  for (let i = 0; i < firstDay; i += 1) week.push({ day: 0, isToday: false, hasEvent: false });
+  for (let d = 1; d <= daysInMonth; d += 1) {
     const ds = `${year}-${month}-${d}`;
     week.push({ day: d, isToday: ds === todayStr, hasEvent: calEvents.some(e => e.day === d) });
     if (week.length === 7) {
@@ -726,15 +728,7 @@ const carouselIndex = ref(0);
 const carouselRevealed = ref(false);
 let carouselTimer: ReturnType<typeof setInterval> | null = null;
 
-/** 热门搜索标签 */
-const hotSearchTags = [
-  $t('wecom.wbHotSearch1'),
-  $t('wecom.wbHotSearch2'),
-  $t('wecom.wbHotSearch3'),
-  $t('wecom.wbHotSearch4'),
-  $t('wecom.wbHotSearch5'),
-  $t('wecom.wbHotSearch6')
-];
+// 20261120-chenweihua：hotSearchTags 全文件（含 template）零引用，属死代码，删除以清 no-unused-vars
 
 /** 搜索关键词 */
 const searchKeyword = ref('');
@@ -850,14 +844,7 @@ function openNoticeSlide(slide: NoticeSlide) {
   }
 }
 
-/** 上一张 */
-function prevCarousel() {
-  carouselIndex.value = (carouselIndex.value - 1 + carouselSlides.value.length) % carouselSlides.value.length;
-}
-/** 下一张 */
-function nextCarousel() {
-  carouselIndex.value = (carouselIndex.value + 1) % carouselSlides.value.length;
-}
+// 20261120-chenweihua：prevCarousel/nextCarousel 全文件（含 template）零引用，轮播由定时器驱动，删除以清 no-unused-vars
 
 /**
  * 20261118-chenweihua：/app-admin 应用（POST /sys/form/app/list）→ 卡片展示模型。
@@ -1012,12 +999,7 @@ onUnmounted(() => {
   if (clockTimer) clearInterval(clockTimer);
 });
 
-const typeLabels: Record<string, string> = {
-  approval: $t('wecom.typeApproval'),
-  task: $t('wecom.typeTask'),
-  notice: $t('wecom.typeNotice'),
-  cc: $t('wecom.typeCc')
-};
+// 20261120-chenweihua：typeLabels 全文件（含 template）零引用，类型文案已由一级 tab 承担，删除以清 no-unused-vars
 // 20261105-chenweihua：原 todoTypeColors（演示数据按 type 取行首点颜色）已删 ——
 // 待办列表换成流程真实数据后，类型点颜色由一级 tab 决定，见上方 FLOW_TAB_DOT。
 
@@ -1044,11 +1026,12 @@ const pagedQuickApps = computed(() => {
 });
 /** 上一页 */
 function quickPrevPage() {
-  if (quickCurrentPage.value > 1) quickCurrentPage.value--;
+  // 20261120-chenweihua：独立语句自增/自减改 +=1/-=1，后缀取值未被使用，语义不变（no-plusplus）
+  if (quickCurrentPage.value > 1) quickCurrentPage.value -= 1;
 }
 /** 下一页 */
 function quickNextPage() {
-  if (quickCurrentPage.value < quickTotalPages.value) quickCurrentPage.value++;
+  if (quickCurrentPage.value < quickTotalPages.value) quickCurrentPage.value += 1;
 }
 
 /* ── 常用资料 ── */
@@ -1280,11 +1263,12 @@ function goMaterialCrumb(index: number) {
 }
 /** 上一页 */
 function materialPrevPage() {
-  if (materialCurrentPage.value > 1) materialCurrentPage.value--;
+  // 20261120-chenweihua：独立语句自增/自减改 +=1/-=1，后缀取值未被使用，语义不变（no-plusplus）
+  if (materialCurrentPage.value > 1) materialCurrentPage.value -= 1;
 }
 /** 下一页 */
 function materialNextPage() {
-  if (materialCurrentPage.value < materialTotalPages.value) materialCurrentPage.value++;
+  if (materialCurrentPage.value < materialTotalPages.value) materialCurrentPage.value += 1;
 }
 </script>
 
@@ -1612,7 +1596,8 @@ function materialNextPage() {
                   </div>
                   <div class="cal-grid">
                     <div v-for="w in weekDays" :key="w" class="cal-weekday">{{ w }}</div>
-                    <template v-for="row in calendarGrid" :key="row[0].day + '_' + row[6].day">
+                    <!-- 20261120-chenweihua：key 须落在真实子元素上（vue/no-v-for-template-key）；内层 div 已按唯一日期 key 区分，行身份由其覆盖，渲染不变 -->
+                    <template v-for="row in calendarGrid">
                       <div
                         v-for="cell in row"
                         :key="cell.day || Math.random()"

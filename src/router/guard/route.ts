@@ -503,133 +503,172 @@ function hasRoutePermission(to: RouteLocationNormalized, authStore: ReturnType<t
   return routePerms.some(perm => perms.includes(perm));
 }
 
-export function createRouteGuard(router: Router) {
-  router.beforeEach(async (to, from, next) => {
-    // IM 深链归一化：自定义协议 / ?im= / 非 wecom 路径上的 sessionId → /wecom
-    try {
-      const { parseImDeepLink, parseImDeepLinkFromLocation } =
-        await import('@/views/_business/im/im/utils/im-deeplink');
-      const rawCandidates = [
-        String(to.query.im || ''),
-        to.fullPath,
-        typeof window !== 'undefined' ? window.location.href : ''
-      ];
-      const target =
-        rawCandidates.map(parseImDeepLink).find(Boolean) ||
-        (typeof window !== 'undefined' ? parseImDeepLinkFromLocation() : null);
+/**
+ * 20261120-chenweihua：IM 深链归一化从守卫主回调抽出 —— 主回调圈复杂度远超 ESLint 上限，
+ * 这段 try/catch + 多重短路是其中一大块。抽成「已调用 next 则返回 true」的出口，
+ * 判断顺序、短路语义与 next/return 时序与原实现逐字一致；未命中返回 false 交回主回调。
+ */
+async function redirectImDeepLink(to: RouteLocationNormalized, next: NavigationGuardNext): Promise<boolean> {
+  // IM 深链归一化：自定义协议 / ?im= / 非 wecom 路径上的 sessionId → /wecom
+  try {
+    const { parseImDeepLink, parseImDeepLinkFromLocation } = await import('@/views/_business/im/im/utils/im-deeplink');
+    const rawCandidates = [
+      String(to.query.im || ''),
+      to.fullPath,
+      typeof window !== 'undefined' ? window.location.href : ''
+    ];
+    const target =
+      rawCandidates.map(parseImDeepLink).find(Boolean) ||
+      (typeof window !== 'undefined' ? parseImDeepLinkFromLocation() : null);
 
-      if (target?.sessionId) {
-        const alreadyOnWecom =
-          (to.path === '/wecom' || to.path.startsWith('/wecom/')) &&
-          String(to.query.sessionId || '') === target.sessionId;
-        if (!alreadyOnWecom) {
-          next({
-            path: '/wecom',
-            query: {
-              sessionId: target.sessionId,
-              type: target.chatType,
-              ...(target.from ? { from: target.from } : {})
-            },
-            replace: true
-          });
-          return;
-        }
-      }
-    } catch {
-      /* ignore deeplink errors */
-    }
-
-    {
-      const match = to.path.match(/^\/workflow\/form\/detail\/([^/]+)\/(.*)$/);
-      if (match) {
-        const [, instanceId, definitionId] = match;
-        const q: Record<string, string> = {};
-        for (const [k, v] of Object.entries(to.query || {})) {
-          q[k] = String(v);
-        }
+    if (target?.sessionId) {
+      const alreadyOnWecom =
+        (to.path === '/wecom' || to.path.startsWith('/wecom/')) &&
+        String(to.query.sessionId || '') === target.sessionId;
+      if (!alreadyOnWecom) {
         next({
-          path: `/workflow/form-detail/${instanceId}/${definitionId}`,
-          query: q,
+          path: '/wecom',
+          query: {
+            sessionId: target.sessionId,
+            type: target.chatType,
+            ...(target.from ? { from: target.from } : {})
+          },
           replace: true
         });
-        return;
+        return true;
       }
     }
+  } catch {
+    /* ignore deeplink errors */
+  }
+  return false;
+}
 
-    if (to.path === '/workflow/approval/detail') {
-      const q = to.query || {};
-      const instanceId = (q.instanceId as string) || (q.dataId as string) || '';
-      const definitionId = (q.formId as string) || '';
-      next({
-        path: `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}`,
-        query: { instanceId, procId: definitionId, view: 'true' },
-        replace: true
-      });
-      return;
+/**
+ * 20261120-chenweihua：旧版工作流表单详情深链改写从主回调抽出（降复杂度）。
+ * 两段改写各自命中即 next+return，未命中交回主回调，顺序与副作用不变。
+ */
+function redirectLegacyWorkflowDetail(to: RouteLocationNormalized, next: NavigationGuardNext): boolean {
+  const match = to.path.match(/^\/workflow\/form\/detail\/([^/]+)\/(.*)$/);
+  if (match) {
+    const [, instanceId, definitionId] = match;
+    const q: Record<string, string> = {};
+    for (const [k, v] of Object.entries(to.query || {})) {
+      q[k] = String(v);
     }
+    next({
+      path: `/workflow/form-detail/${instanceId}/${definitionId}`,
+      query: q,
+      replace: true
+    });
+    return true;
+  }
 
-    // 20261008-fix：SSO 交接参数必须从 to.query 读取（守卫执行阶段地址栏尚未更新，
-    // window.location.search 仍是上一页 URL，在 SPA push / 冷启动第二轮导航下永远读不到 token）
-    const q = to.query;
-    const hasTokenParam = typeof q.token === 'string' && q.token.length > 0;
-    const hasUserParam = typeof q.user === 'string' && q.user.length > 0;
-    // 20261113-chenweihua（审计 M1）：一次性票据交接路径
-    const hasTicketParam = typeof q.ticket === 'string' && q.ticket.length > 0;
+  if (to.path === '/workflow/approval/detail') {
+    const q = to.query || {};
+    const instanceId = (q.instanceId as string) || (q.dataId as string) || '';
+    const definitionId = (q.formId as string) || '';
+    next({
+      path: `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}`,
+      query: { instanceId, procId: definitionId, view: 'true' },
+      replace: true
+    });
+    return true;
+  }
+  return false;
+}
 
-    if ((hasTokenParam && hasUserParam) || hasTicketParam) {
-      const routeStore = useRouteStore();
-      if (!routeStore.isInitConstantRoute) {
-        await routeStore.initConstantRoute();
-      }
-      // 无论是否冷启动，都先恢复 SSO 登录态：令牌入内存 + 写入 sso_user 等非凭据信息
-      await restoreSSOLoginFromUrl(to);
-      if (to.name === 'login') {
-        next();
-        return;
-      }
-      // 剥离交接参数后再进入下一轮守卫（干净 URL），避免凭据残留在地址栏 / 浏览历史
-      next({
-        path: to.path,
-        query: stripSSOQuery(to.query),
-        hash: to.hash,
-        replace: true
-      });
-      return;
+/**
+ * 20261120-chenweihua：SSO token/ticket 交接从主回调抽出（降复杂度）。
+ * 命中交接参数时先补常量路由、恢复登录态，再按原逻辑 next；await 时序与短路不变。
+ */
+async function handleSsoHandoff(to: RouteLocationNormalized, next: NavigationGuardNext): Promise<boolean> {
+  // 20261008-fix：SSO 交接参数必须从 to.query 读取（守卫执行阶段地址栏尚未更新，
+  // window.location.search 仍是上一页 URL，在 SPA push / 冷启动第二轮导航下永远读不到 token）
+  const q = to.query;
+  const hasTokenParam = typeof q.token === 'string' && q.token.length > 0;
+  const hasUserParam = typeof q.user === 'string' && q.user.length > 0;
+  // 20261113-chenweihua（审计 M1）：一次性票据交接路径
+  const hasTicketParam = typeof q.ticket === 'string' && q.ticket.length > 0;
+
+  if ((hasTokenParam && hasUserParam) || hasTicketParam) {
+    const routeStore = useRouteStore();
+    if (!routeStore.isInitConstantRoute) {
+      await routeStore.initConstantRoute();
     }
+    // 无论是否冷启动，都先恢复 SSO 登录态：令牌入内存 + 写入 sso_user 等非凭据信息
+    await restoreSSOLoginFromUrl(to);
+    if (to.name === 'login') {
+      next();
+      return true;
+    }
+    // 剥离交接参数后再进入下一轮守卫（干净 URL），避免凭据残留在地址栏 / 浏览历史
+    next({
+      path: to.path,
+      query: stripSSOQuery(to.query),
+      hash: to.hash,
+      replace: true
+    });
+    return true;
+  }
+  return false;
+}
 
-    // 20261013-chenweihua：未登录时解析「全自定义」登录入口。
+/**
+ * 20261120-chenweihua：未登录冷启动解析「全自定义」登录入口从主回调抽出（降复杂度）。
+ * 调用点仍须早于静默续期与 initRoute —— 续期判据依赖入口是否解析完，顺序反了会把
+ * 自定义登录页首帧误判成受保护页、打一次必然失败的 refresh 并糊住登录页（原注释保留如下）。
+ */
+async function resolveCustomLoginEntryIfCold(to: RouteLocationNormalized): Promise<void> {
+  // 20261013-chenweihua：未登录时解析「全自定义」登录入口。
+  //
+  // 必须放在 initRoute 之前：initRoute 里有「!isLogin 且不在免登录白名单 → 返回登录页」。
+  // 若那时还没读到入口配置，直接打开自定义登录页 URL 的用户（换浏览器 / 新设备 /
+  // 清过缓存）会被判成「不在白名单」而弹去内置登录页 —— 正是用户明确不要的
+  // 「先闪一下默认登录页再跳走」。
+  //
+  // 20261014-chenweihua：整体提到「静默续期」之前 —— 续期要不要做，取决于
+  // 当前地址是不是免登录落地页，而自定义登录入口只有解析完才知道。
+  // 顺序反了时，自定义登录页首帧会误判成受保护页 → 打一次必然失败的 refresh →
+  // 弹「登录状态已失效，请重新登录」并清登录态，把用户自己的登录页糊住。
+  //
+  // 已经在登录页上时不回源：`/login/fallback` 这条人工兜底通道的全部价值就是
+  // 「不依赖任何配置与后端」，此处多发一次请求既无意义，又会在后端不可达时
+  // 平白拖慢这个逃生入口的首屏。
+  if (!getToken() && !isUnauthedLandingPath(to)) {
+    // 本地缓存命中 → peekCustomLoginRoute 同步返回，不进 if、不发请求，零额外开销。
+    // 未命中（换浏览器 / 新设备 / 清过缓存）→ 回源一次未鉴权接口并写回本地，
+    // 让「第一次访问就直达自定义路由」在这些场景下同样成立。
     //
-    // 必须放在 initRoute 之前：initRoute 里有「!isLogin 且不在免登录白名单 → 返回登录页」。
-    // 若那时还没读到入口配置，直接打开自定义登录页 URL 的用户（换浏览器 / 新设备 /
-    // 清过缓存）会被判成「不在白名单」而弹去内置登录页 —— 正是用户明确不要的
-    // 「先闪一下默认登录页再跳走」。
-    //
-    // 20261014-chenweihua：整体提到「静默续期」之前 —— 续期要不要做，取决于
-    // 当前地址是不是免登录落地页，而自定义登录入口只有解析完才知道。
-    // 顺序反了时，自定义登录页首帧会误判成受保护页 → 打一次必然失败的 refresh →
-    // 弹「登录状态已失效，请重新登录」并清登录态，把用户自己的登录页糊住。
-    //
-    // 已经在登录页上时不回源：`/login/fallback` 这条人工兜底通道的全部价值就是
-    // 「不依赖任何配置与后端」，此处多发一次请求既无意义，又会在后端不可达时
-    // 平白拖慢这个逃生入口的首屏。
-    if (!getToken() && !isUnauthedLandingPath(to)) {
-      // 本地缓存命中 → peekCustomLoginRoute 同步返回，不进 if、不发请求，零额外开销。
-      // 未命中（换浏览器 / 新设备 / 清过缓存）→ 回源一次未鉴权接口并写回本地，
-      // 让「第一次访问就直达自定义路由」在这些场景下同样成立。
-      //
-      // 动态 import 的原因见文件头 readCustomLoginEntryFromStorage 的注释：
-      // 守卫不能静态连到 API 链（本仓已知的 ESM 环，见 router/routes/builtin.ts）。
-      // 失败一律吞掉 → 按「未启用 custom」回退内置登录页，
-      // 绝不会因这次附加读取把用户卡在导航上。
-      try {
-        if (!readCustomLoginEntryFromStorage()) {
-          const { resolveCustomLoginRoute } = await import('@/utils/auth/customLoginEntry');
-          await resolveCustomLoginRoute();
-        }
-      } catch (e) {
-        console.warn('[router-guard] 解析自定义登录入口失败，回退内置登录页:', e);
+    // 动态 import 的原因见文件头 readCustomLoginEntryFromStorage 的注释：
+    // 守卫不能静态连到 API 链（本仓已知的 ESM 环，见 router/routes/builtin.ts）。
+    // 失败一律吞掉 → 按「未启用 custom」回退内置登录页，
+    // 绝不会因这次附加读取把用户卡在导航上。
+    try {
+      if (!readCustomLoginEntryFromStorage()) {
+        const { resolveCustomLoginRoute } = await import('@/utils/auth/customLoginEntry');
+        await resolveCustomLoginRoute();
       }
+    } catch (e) {
+      console.warn('[router-guard] 解析自定义登录入口失败，回退内置登录页:', e);
     }
+  }
+}
+
+export function createRouteGuard(router: Router) {
+  router.beforeEach(async (to, from, next) => {
+    // 20261120-chenweihua：IM 深链归一化抽成私有出口（主回调降复杂度），命中即 next+return，详见 redirectImDeepLink
+    if (await redirectImDeepLink(to, next)) return;
+
+    // 20261120-chenweihua：旧版工作流详情深链改写抽成私有出口（主回调降复杂度），详见 redirectLegacyWorkflowDetail
+    if (redirectLegacyWorkflowDetail(to, next)) return;
+
+    // 20261120-chenweihua：SSO token/ticket 交接抽成私有出口（主回调降复杂度），详见 handleSsoHandoff
+    if (await handleSsoHandoff(to, next)) return;
+
+    // 20261120-chenweihua：未登录冷启动解析自定义登录入口抽成私有函数（主回调降复杂度），
+    // 仍须早于静默续期与 initRoute，原因详见 resolveCustomLoginEntryIfCold
+    await resolveCustomLoginEntryIfCold(to);
 
     // 刷新页面后内存里的 token 已丢失，先用 refresh cookie 静默换一个
     // 20261008-chenweihua：导航到登录页时不静默续期，避免登出后被路由守卫拉回工作台
@@ -985,6 +1024,65 @@ async function refillUserPermissionsIfNeeded(authStore: ReturnType<typeof useAut
   await authStore.initUserInfo();
 }
 
+/**
+ * 20261120-chenweihua：not-found 深链重匹配从 initRoute 抽出（其圈复杂度超 ESLint 上限）。
+ * 原块所有路径都 return，抽出后由调用方 `return rematchNotFoundRoute(...)` 承接，
+ * ensureAuthRouteInit 的 await 时序、resolve 判定与回退位置逐字不变。
+ */
+async function rematchNotFoundRoute(
+  router: Router,
+  to: RouteLocationNormalized,
+  routeStore: ReturnType<typeof useRouteStore>
+): Promise<RouteLocationRaw | null> {
+  const notFoundRoute: RouteKey = 'not-found';
+  if (!routeStore.isInitAuthRoute) {
+    try {
+      await ensureAuthRouteInit(routeStore);
+    } catch (e) {
+      console.error('[initAuthRoute] 深链恢复失败:', e);
+      return deepLinkRecoveryFailedLocation(router, to);
+    }
+  }
+  const resolved = router.resolve({
+    path: to.path,
+    query: to.query,
+    hash: to.hash
+  });
+  if (resolved.name && resolved.name !== notFoundRoute) {
+    return {
+      path: to.fullPath,
+      replace: true,
+      query: to.query,
+      hash: to.hash
+    };
+  }
+  // builtin 已注册仍解析不到 → 真 404，不再死循环 rematch
+  return null;
+}
+
+/**
+ * 20261120-chenweihua：initRoute 的未登录分支抽出（降复杂度）。
+ * 白名单放行（onRouteSwitchWhenNotLoggedIn + null）与自定义入口直达的判定顺序、短路语义不变。
+ */
+function resolveUnauthedInitRouteLocation(
+  router: Router,
+  to: RouteLocationNormalized,
+  routeStore: ReturnType<typeof useRouteStore>
+): RouteLocationRaw | null {
+  // 20261120-chenweihua：isNotFoundRoute 改由 to.name 就地推导（与 initRoute 同口径），避免超出 max-params 上限
+  const isNotFoundRoute = to.name === 'not-found';
+  // 20261002-收紧访问控制：未登录仅放行白名单（登录页/错误页/SSO 回调/自定义登录入口），
+  // 其余页面（包括仍标记 constant: true 的内部业务页、对外门户、设计器/预览等）一律跳登录入口。
+  if (isPublicFreeAccessPath(to) && !isNotFoundRoute) {
+    routeStore.onRouteSwitchWhenNotLoggedIn();
+    return null;
+  }
+
+  // 20261013-chenweihua：配了「全自定义」就直接去管理员指定的路由，
+  // 而不是先经过内置 /login（否则用户会看到一次多余的页面切换）。
+  return buildUnauthedRedirectLocation(router, to);
+}
+
 async function initRoute(router: Router, to: RouteLocationNormalized): Promise<RouteLocationRaw | null> {
   const routeStore = useRouteStore();
   const authStore = useAuthStore();
@@ -1017,45 +1115,16 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
   // `return location` 重新解析，click 走的是本分支，没有重新解析的机会。
   // 本仓库里凡是被 resetVueRoutes 拆过的路由都有这个窗口问题，
   // 按前缀枚举永远枚举不全（下次新增模块又会复发），故一律 rematch。
+  // 20261120-chenweihua：not-found 重匹配整块抽成私有函数（initRoute 降复杂度），原块各路径均 return，语义不变
   if (isNotFoundRoute) {
-    if (!routeStore.isInitAuthRoute) {
-      try {
-        await ensureAuthRouteInit(routeStore);
-      } catch (e) {
-        console.error('[initAuthRoute] 深链恢复失败:', e);
-        return deepLinkRecoveryFailedLocation(router, to);
-      }
-    }
-    const resolved = router.resolve({
-      path: to.path,
-      query: to.query,
-      hash: to.hash
-    });
-    if (resolved.name && resolved.name !== notFoundRoute) {
-      return {
-        path: to.fullPath,
-        replace: true,
-        query: to.query,
-        hash: to.hash
-      };
-    }
-    // builtin 已注册仍解析不到 → 真 404，不再死循环 rematch
-    return null;
+    return rematchNotFoundRoute(router, to, routeStore);
   }
 
   const isLogin = Boolean(getToken());
 
+  // 20261120-chenweihua：未登录分支抽成私有函数（initRoute 降复杂度），白名单放行/自定义入口直达顺序不变
   if (!isLogin) {
-    // 20261002-收紧访问控制：未登录仅放行白名单（登录页/错误页/SSO 回调/自定义登录入口），
-    // 其余页面（包括仍标记 constant: true 的内部业务页、对外门户、设计器/预览等）一律跳登录入口。
-    if (isPublicFreeAccessPath(to) && !isNotFoundRoute) {
-      routeStore.onRouteSwitchWhenNotLoggedIn();
-      return null;
-    }
-
-    // 20261013-chenweihua：配了「全自定义」就直接去管理员指定的路由，
-    // 而不是先经过内置 /login（否则用户会看到一次多余的页面切换）。
-    return buildUnauthedRedirectLocation(router, to);
+    return resolveUnauthedInitRouteLocation(router, to, routeStore);
   }
 
   // 已登录但权限为空时补拉用户信息（详见 refillUserPermissionsIfNeeded 注释）
@@ -1066,7 +1135,8 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
     const isDesignDeepLinkHit = designDeepLinkPath && !isNotFoundRoute && Boolean(to.meta.constant);
 
     if (isDesignDeepLinkHit) {
-      void ensureAuthRouteInit(routeStore).catch(e => {
+      // 20261120-chenweihua：已有 .catch 兜底 rejection，去掉 void 前缀即满足 no-void；刻意不 await，保持后台初始化与放行并行的原时序
+      ensureAuthRouteInit(routeStore).catch(e => {
         console.error('[initAuthRoute] 后台初始化失败:', e);
       });
       routeStore.onRouteSwitchWhenLoggedIn();

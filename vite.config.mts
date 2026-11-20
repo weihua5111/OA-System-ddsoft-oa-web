@@ -9,7 +9,8 @@ import path from 'node:path';
 import http from 'node:http';
 import https from 'node:https';
 // 20261102-新增：枚举 element-plus 按需样式子路径用（见 elementPlusStyleDeps）
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+// 20261120-chenweihua：sort-imports 区分大小写，'F'<'d'，readFileSync 须排在 readdirSync 前；仅调整成员顺序，导入内容不变
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { type Plugin, defineConfig, loadEnv } from 'vite';
 import viteCompression from 'vite-plugin-compression';
