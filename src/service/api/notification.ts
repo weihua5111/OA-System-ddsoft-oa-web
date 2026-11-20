@@ -107,6 +107,17 @@ export interface UnReadTotalResponse {
 // ==================== 字段映射工具 ====================
 
 /**
+ * 20261121-chenweihua：历史消息跳转地址归一化。
+ * 旧后端写入的是不存在的路由 /workflow/workflow/mine/detail/{instId}（点击 404），
+ * 这里统一替换为真实路由 /workflow/form-detail/{instId}/（definitionId 可空但必须保留尾斜杠），
+ * 让存量消息也能点开流程详情；其他地址原样返回。
+ */
+function normalizeContentUrl(url: string): string {
+  const m = /^\/workflow\/workflow\/mine\/detail\/([^/?#]+)/.exec(url);
+  return m ? `/workflow/form-detail/${m[1]}/` : url;
+}
+
+/**
  * 将后端 Map<String, Object> 映射为前端 SysMessage
  * 处理字段名差异（驼峰/下划线兼容）
  */
@@ -114,13 +125,15 @@ function mapMessageItem(item: Record<string, any>): SysMessage {
   return {
     ...item,
     id: Number(item.id) || undefined,
-    readFlag: String(item.readFlag ?? '0'),
-    userName: item.userName || item.user_name || '系统消息',
-    userPhoto: item.userPhoto || item.user_photo || '',
-    moduleName: item.moduleName || item.module_name || '',
-    functionName: item.functionName || item.function_name || '',
+    // 20261121-chenweihua：PG JDBC 返回 map 时键全小写（read_flag/username/...），
+    // 之前只认驼峰/下划线 → readFlag 恒为 '0'、发送人落回"系统消息"；这里补全小写键兼容。
+    readFlag: String(item.readFlag ?? item.read_flag ?? '0'),
+    userName: item.userName || item.user_name || item.username || '系统消息',
+    userPhoto: item.userPhoto || item.user_photo || item.userphoto || '',
+    moduleName: item.moduleName || item.module_name || item.modulename || '',
+    functionName: item.functionName || item.function_name || item.functionname || '',
     createDate: item.createDate || item.create_date || item.createTime || item.create_time || '',
-    contentUrl: item.contentUrl || item.content_url || item.contenturl || '',
+    contentUrl: normalizeContentUrl(item.contentUrl || item.content_url || item.contenturl || ''),
     appContentUrl: item.appContentUrl || item.app_content_url || item.appcontenturl || '',
     isDelete: String(item.isDelete ?? item.is_delete ?? '0'),
     isRiCheng: String(item.isRiCheng ?? item.is_ri_cheng ?? 'false')
@@ -132,10 +145,18 @@ function mapMessageItem(item: Record<string, any>): SysMessage {
  */
 function mapMessageListResponse(raw: any): MessageListResponse {
   const payload = raw?.data ?? raw ?? [];
-  const list = Array.isArray(payload) ? payload : Array.isArray(payload?.records) ? payload.records : [];
+  // 20261121-chenweihua：findPcTotalNoticeList 后端改为返回 {data: 当前页记录, totalCount: 总数}，
+  // request 解包后 raw 即该对象、payload=raw.data=数组；totalCount 需从 raw.totalCount 兜底取。
+  const list = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.data)
+      ? payload.data
+      : Array.isArray(payload?.records)
+        ? payload.records
+        : [];
   return {
     data: list.map(mapMessageItem),
-    totalCount: Number(payload?.totalCount ?? payload?.total ?? list.length ?? 0)
+    totalCount: Number(payload?.totalCount ?? payload?.total ?? raw?.totalCount ?? raw?.total ?? list.length ?? 0)
   };
 }
 

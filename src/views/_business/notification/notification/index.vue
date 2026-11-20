@@ -195,10 +195,12 @@ function handleSubViewDetails(message: SysMessage) {
     const id = message.contentUrl?.substring(message.contentUrl.indexOf('=') + 1);
     if (id) calendarRef.value?.show(id);
   } else if (message.contentUrl) {
-    // 20261109-chenweihua：点消息用新浏览器窗口打开详情页，并把这条标为已读。
+    // 20261109-chenweihua：点消息用新浏览器窗口打开详情页（同步先开，避免被浏览器弹窗拦截）。
     window.open(message.contentUrl, '_blank');
-    markViewedRead(message);
   }
+  // 20261121-chenweihua：标已读移到分支外——历史消息 contentUrl 可能为空无法跳转，
+  // 但点击仍应标已读并递减角标，否则旧消息永远挂着未读。
+  markViewedRead(message);
 }
 
 /** 主列表视图详情 */
@@ -207,10 +209,12 @@ function handleMainViewDetails(message: SysMessage) {
     const id = message.contentUrl?.substring(message.contentUrl.indexOf('=') + 1);
     if (id) calendarRef.value?.show(id);
   } else if (message.contentUrl) {
-    // 20261109-chenweihua：点消息用新浏览器窗口打开详情页，并把这条标为已读。
+    // 20261109-chenweihua：点消息用新浏览器窗口打开详情页（同步先开，避免被浏览器弹窗拦截）。
     window.open(message.contentUrl, '_blank');
-    markViewedRead(message);
   }
+  // 20261121-chenweihua：标已读移到分支外——历史消息 contentUrl 可能为空无法跳转，
+  // 但点击仍应标已读并递减角标，否则旧消息永远挂着未读。
+  markViewedRead(message);
 }
 
 /**
