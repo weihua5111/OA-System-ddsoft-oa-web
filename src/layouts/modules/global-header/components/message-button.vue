@@ -25,8 +25,29 @@ const noticeStore = useNoticeStore();
 const systemDesignStore = useSystemDesignStore();
 const { state, unreadCount } = storeToRefs(noticeStore);
 
-/** 角标 = OA 未读 + IM 会话未读 */
-const noticeNum = computed(() => (unreadCount.value || 0) + (systemDesignStore.totalUnread || 0));
+/**
+ * 20261121-chenweihua：助手流程通知的未读镜像扣减。
+ * 同一条待办/抄送在 fe_oa_notice 与助手好友会话各记一次未读，铃铛=OA+IM 汇总会 +2；
+ * 逻辑未读应为两侧较大值，故扣减 min(OA 流程未读, 助手会话未读)。
+ * 由两个 store 的响应式数据实时推导：任一侧已读（含联动已读）后自动收敛，无陈旧缓存。
+ */
+const assistantMirroredUnread = computed(() => {
+  const wf = state.value.notices.filter(n => n.kind === 'oa' && (n.functionCode === '201' || n.functionCode === '204'));
+  const wfUnread = wf.filter(n => !n.read).length;
+  if (!wfUnread) return 0;
+  const peerIds = new Set(wf.map(n => String(n.userId || '')).filter(Boolean));
+  if (!peerIds.size) return 0;
+  const imUnread = (systemDesignStore.messageList || []).reduce((sum: number, s: any) => {
+    if (s?.type !== 'friend' || !peerIds.has(String(s?.toUserId || ''))) return sum;
+    return sum + (Number(s?.badge) || Number(s?.unRead) || 0);
+  }, 0);
+  return Math.min(wfUnread, imUnread);
+});
+
+/** 角标 = OA 未读 + IM 会话未读 - 助手镜像重复 */
+const noticeNum = computed(
+  () => (unreadCount.value || 0) + (systemDesignStore.totalUnread || 0) - assistantMirroredUnread.value
+);
 
 /** 弹窗内显示的消息列表（最多 10 条） */
 const displayNotices = computed(() => state.value.notices.slice(0, 10));
@@ -130,8 +151,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleClickNotice(message)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="min-w-0 flex-col justify-between gap-3px">
                 <div class="flex items-center gap-6px">

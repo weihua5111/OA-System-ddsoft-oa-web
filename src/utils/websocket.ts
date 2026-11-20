@@ -255,7 +255,12 @@ export const initWebSocket = (url: string) => {
           const title = parsed.title || fallbackTitle;
 
           useNoticeStore().addNotice({
-            message: humanContent,
+            // 20261121-chenweihua：与 fe_oa_notice 落库行同口径（标题整句 + contentUrl）：
+            // ① 铃铛实时条目可点击跳转（原来无 contentUrl 点了没反应）；
+            // ② 去重键 messageKey(contentUrl|content) 与 DB 行一致，loadNotices 合并/计数不会错配。
+            message: parsed.title || humanContent,
+            contentUrl: parsed.targetUrl || '',
+            kind: 'oa',
             read: false,
             time: new Date().toLocaleString(getLocale())
           });

@@ -15,6 +15,8 @@ import {
   markMessageAsRead
 } from '@/service/api/notification';
 import { getSysMessages, getSysMsgUnreadCount, markAllSysMsgRead, markSysMsgRead } from '@/service/api/im-social';
+// 20261121-chenweihua：读 OA 流程通知时联动读助手好友会话（IM 副本已读同步）
+import { markAsRead as imMarkAsRead } from '@/service/api/im-message';
 import { SetupStoreId } from '@/enum';
 
 /** 通知项（内存中的实时推送消息） */
@@ -33,6 +35,10 @@ export interface NoticeItem {
   msgId?: string;
   /** 点击消息要跳转的地址（新窗口打开） */
   contentUrl?: string;
+  /** 20261121-chenweihua：OA 功能编码（201=流程待办、204=流程抄送），用于助手会话镜像去重 */
+  functionCode?: string;
+  /** 20261121-chenweihua：OA 发送人 userId（流程通知=助手账号），读 OA 时联动读助手会话用 */
+  userId?: string;
 }
 
 /**
@@ -186,6 +192,11 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
           await markSysMsgRead({ msgId: mirroredId });
           mirroredSysMsgId.delete(key);
         }
+        // 20261121-chenweihua：流程待办/抄送的 IM 副本是助手好友会话，标 OA 已读时联动读该会话，
+        // 否则助手会话永远未读、铃铛角标不消（与当年 sys 镜像同类问题）。
+        if ((notice.functionCode === '201' || notice.functionCode === '204') && notice.userId) {
+          await imMarkAsRead({ fromUserId: notice.userId, type: 'friend' });
+        }
       }
     } catch {
       // 标已读失败不打扰用户（静默）
@@ -204,6 +215,14 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     } catch {
       // 同上
     }
+    // 20261121-chenweihua：OA 全读不覆盖 IM 好友会话，助手流程会话需逐会话联动已读
+    const assistantIds = new Set(
+      state.notices
+        .filter(n => (n.functionCode === '201' || n.functionCode === '204') && n.userId)
+        .map(n => String(n.userId))
+    );
+    // 并行联动已读（助手账号通常仅 1 个）；每个请求自带 catch，单个失败静默、不影响其余会话与 OA 全读
+    await Promise.all([...assistantIds].map(id => imMarkAsRead({ fromUserId: id, type: 'friend' }).catch(() => null)));
     state.notices.forEach(item => {
       item.read = true;
     });
@@ -275,7 +294,10 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
             contentUrl: item.contentUrl || '',
             read: item.readFlag === '1',
             time: item.createTime || item.createDate || '',
-            kind: 'oa'
+            kind: 'oa',
+            // 20261121-chenweihua：带上功能编码/发送人，供助手会话镜像去重与联动已读
+            functionCode: item.functionCode || '',
+            userId: item.userId || ''
           });
         });
       }
@@ -337,8 +359,19 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     const oaKeys = new Set(oaItems.filter(i => !i.read).map(i => messageKey(i.contentUrl, i.message)));
     const mirrored = imItems.filter(i => !i.read && oaKeys.has(messageKey(i.contentUrl, i.message))).length;
 
-    // 保留 IM 会话预览（实时推送来的聊天摘要），它们不属于系统消息
-    const chatPreviews = state.notices.filter(n => n.kind === 'im');
+    // 保留 IM 会话预览（实时推送来的聊天摘要），它们不属于系统消息。
+    // 20261121-chenweihua：助手流程通知在 fe_oa_notice 与 IM 好友会话各存一份，
+    // 铃铛只保留 OA 行（带已读/跳转口径），丢弃正文相同的助手会话预览，避免同一条消息显示两条。
+    // 预览文案格式为 `${fromName}：${content}`，按正文与 OA 流程行精确匹配；
+    // 用户关闭 msg 渠道时无 OA 行，预览保留不误丢。
+    const wfContents = new Set(
+      oaItems.filter(i => i.functionCode === '201' || i.functionCode === '204').map(i => String(i.message))
+    );
+    const chatPreviews = state.notices.filter(n => {
+      if (n.kind !== 'im' || n.chatType !== 'friend') return true;
+      const body = String(n.message).slice(String(n.title || '').length + 1);
+      return !wfContents.has(body);
+    });
     state.notices = [...merged, ...chatPreviews].slice(0, 50);
 
     countedKeys.clear();
