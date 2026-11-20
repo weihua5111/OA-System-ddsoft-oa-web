@@ -2218,3 +2218,14 @@ _help_docs_*.png
 _pv_*.png
 # SBOM 是发布附件，不是源码：`pnpm sbom` 生成，随 Release 附出
 /sbom/
+
+# ===== 20261120：本地临时产物与备份目录（防 git add -A 误入库） =====
+# 构建/校验临时产物（目录如 .tmp-csp-verify，文件如 .tmp-info-*.txt/.patch）
+/.tmp-*
+# 本地二进制包：体积大且非源码
+/.work/node.zip
+# UI 审计用的源码快照备份
+/docs/.ui-audit-backup/
+# Python 工具缓存
+__pycache__/
+*.pyc
