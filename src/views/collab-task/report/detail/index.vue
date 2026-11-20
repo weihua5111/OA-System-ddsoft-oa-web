@@ -28,7 +28,6 @@ import {
   NInputNumber,
   NModal,
   NSelect,
-  NSlider,
   NSpace,
   NSpin,
   NTabPane,
@@ -51,7 +50,6 @@ import {
   likeComment,
   rejectWorklog,
   submitAcceptance,
-  updateTaskProgress,
   updateTaskStatus
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
@@ -125,9 +123,6 @@ const comments = ref<TaskComment[]>([]);
 /** 当前标签页：基础信息在页头，默认停在「子任务」 */
 const activeTab = ref('sub');
 
-/** 快捷操作状态 */
-const quickProgress = ref(0);
-
 const showAccept = ref(false);
 const acceptForm = ref({
   method: 'SINGLE' as AcceptMethod,
@@ -183,7 +178,6 @@ async function load() {
     data.priority = Number(data.priority) as Task['priority'];
     data.actualHours = Number(data.actualHours) || 0;
     task.value = data;
-    quickProgress.value = data.progress;
     if (task.value) store.visit(task.value);
 
     // 状态菜单的合法目标态随任务本体一起刷新（状态变更后 load 会重取）
@@ -228,14 +222,22 @@ const costTotal = computed(() => {
   return { est, act, over: act > est };
 });
 
-async function saveProgress() {
-  await updateTaskProgress(taskId.value, quickProgress.value, '详情页快捷更新');
-  message.success('进度已更新');
-  load();
-}
-
-/** 日志后台刷新的请求序号：连续切换状态时丢弃过期响应，避免旧日志覆盖新日志 */
+/** 日志后台刷新的请求序号：连续切换状态/改进度时丢弃过期响应，避免旧日志覆盖新日志 */
 let logRefreshSeq = 0;
+
+/**
+ * 20261120：后台静默补刷操作日志（状态直改、负责人悬停改进度后都会新增一条日志）。
+ * 失败静默：日志只是留痕展示，取不到不影响已生效的业务变更。
+ */
+function refreshLogs() {
+  logRefreshSeq += 1;
+  const seq = logRefreshSeq;
+  fetchTaskLogs(taskId.value)
+    .then(res => {
+      if (seq === logRefreshSeq) logs.value = res.data;
+    })
+    .catch(() => undefined);
+}
 
 /**
  * 20261120：状态标签点击下拉选中即自动保存（替代原快捷栏「状态 select + 流转按钮 + 原因输入」）。
@@ -269,13 +271,7 @@ async function onStatusSelect(key: string | number) {
   }
 
   // 状态变更会新增一条操作日志，后台补刷动态列表；失败静默，不影响已生效的状态
-  logRefreshSeq += 1;
-  const seq = logRefreshSeq;
-  fetchTaskLogs(taskId.value)
-    .then(res => {
-      if (seq === logRefreshSeq) logs.value = res.data;
-    })
-    .catch(() => undefined);
+  refreshLogs();
 }
 
 /** 子任务面板内变更（增删改）后刷新详情 */
@@ -384,14 +380,10 @@ async function confirmRejectWorklog() {
             </span>
           </NDropdown>
           <TaskPriorityTag :priority="task.priority" />
-          <NText depth="3">{{ task.code }}</NText>
+          <!-- 20261120：页头编号已删除（基础信息表已有「编号」行，页头不再重复展示） -->
         </NSpace>
         <NSpace align="center" wrap>
-          <template v-if="can('task:update')">
-            <span style="font-size: 13px">进度</span>
-            <NSlider v-model:value="quickProgress" :min="0" :max="100" style="width: 140px" />
-            <NButton size="small" type="primary" secondary @click="saveProgress">保存</NButton>
-          </template>
+          <!-- 20261120：快捷栏「进度」滑条已移入基础信息表「负责人」单元格悬停弹层，此处不再展示 -->
           <!-- 20261120：状态 select/流转/转派/操作原因/确认已删除，状态改为页头标签悬停下拉直改 -->
           <NButton v-if="can('task:accept')" size="small" type="success" secondary @click="showAccept = true">
             提交验收
@@ -405,6 +397,7 @@ async function confirmRejectWorklog() {
       :task="task"
       :status-options="can('task:update') ? nextStatusOptions : []"
       @status-select="onStatusSelect"
+      @progress-saved="refreshLogs"
     />
 
     <NText depth="3" style="display: block; font-size: 12px">更新时间：{{ task.updateTime || '-' }}</NText>
@@ -430,6 +423,7 @@ async function confirmRejectWorklog() {
         <NTabPane name="sub" tab="父子任务">
           <TaskSubtaskPanel
             :task-id="taskId"
+            :task="task"
             :sub-tasks="subtasks"
             :parent-task="parentTask"
             @changed="onPanelChanged"

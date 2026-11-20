@@ -11,12 +11,15 @@
  */
 import { computed, ref, watch } from 'vue';
 import {
+  NButton,
   NDatePicker,
   NDescriptions,
   NDescriptionsItem,
   NDropdown,
   NInputNumber,
+  NPopover,
   NProgress,
+  NSlider,
   NSpace,
   NTag,
   useMessage
@@ -26,6 +29,7 @@ import {
   fetchTaskAttachments,
   fetchTaskDetail,
   updateTask,
+  updateTaskProgress,
   userNameOf
 } from '@/service/api/collab-task';
 import { fetchObjectives } from '@/service/api/okr';
@@ -47,12 +51,14 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** 状态下拉选中，交由父页执行流转保存 */
   (e: 'statusSelect', key: string): void;
+  /** 20261120：负责人悬停改进度保存成功，父页据此后台补刷操作日志 */
+  (e: 'progressSaved'): void;
 }>();
 
 const message = useMessage();
 
-/** 工时属成本字段，沿用抽屉的字段级权限显隐 */
-const { canField } = usePerms();
+/** 工时属成本字段，沿用抽屉的字段级权限显隐；task:update 控制负责人悬停改进度入口 */
+const { can, canField } = usePerms();
 
 /** 当前用户是否任务负责人：仅负责人可编辑实际开始/结束/工时 */
 const isOwner = computed(() => props.task.assigneeId === getCurrentUserId());
@@ -93,6 +99,30 @@ const durationText = computed(() => {
 
 /** 富文本描述含 HTML 标签，纯文本插值会把标签当正文显示 */
 const hasDescription = computed(() => Boolean(props.task?.description && props.task.description.trim()));
+
+// ==================== 进度（20261120 从页头快捷栏移入「负责人」单元格悬停弹层） ====================
+
+/** 弹层内滑条草稿值：打开弹层时才同步任务现值，拖动未保存不影响 task.progress */
+const progressDraft = ref(0);
+
+/** 弹层每次打开都把草稿重置为任务现值，避免上次未保存的拖动残留 */
+function onProgressPopoverShow(show: boolean) {
+  if (show) progressDraft.value = Number(props.task.progress) || 0;
+}
+
+/**
+ * 保存进度：与原快捷栏滑条同一接口（updateTaskProgress，后端记操作日志）。
+ * 成功后只把新进度写回本地 task（下方「进度」NProgress 行即时刷新），不整页重载；
+ * 父页监听 progressSaved 后台补刷操作日志。失败由全局拦截器报错，不写回本地。
+ */
+async function saveProgress() {
+  const t = props.task;
+  await updateTaskProgress(t.id, progressDraft.value, '详情页负责人悬停更新');
+  // 与实际投入自动保存同口径：经局部别名写回，避免直接改 props 触发 vue/no-mutating-props
+  Object.assign(t, { progress: progressDraft.value });
+  message.success('进度已更新');
+  emit('progressSaved');
+}
 
 // ==================== 实际投入（20261120 从详情页底部卡片移入表格，仅负责人可编辑，自动保存） ====================
 
@@ -191,8 +221,21 @@ watch(() => props.task?.id, load, { immediate: true });
     <NDescriptionsItem label="分类">{{ task.category || '-' }}</NDescriptionsItem>
     <NDescriptionsItem label="风险">{{ RISK_TEXT[task.riskLevel || 'NONE'] }}</NDescriptionsItem>
 
+    <!-- 20261120：鼠标悬停负责人弹出进度滑条（原页头快捷栏同款），有 task:update 权限才可编辑 -->
     <NDescriptionsItem label="负责人">
-      {{ task.assigneeName || userNameOf(task.assigneeId) || '未分配' }}
+      <NPopover v-if="can('task:update')" trigger="hover" placement="bottom" @update:show="onProgressPopoverShow">
+        <template #trigger>
+          <span style="cursor: pointer" title="悬停可修改任务进度">
+            {{ task.assigneeName || userNameOf(task.assigneeId) || '未分配' }}
+          </span>
+        </template>
+        <NSpace align="center" :size="8" :wrap="false">
+          <span style="font-size: 13px">进度</span>
+          <NSlider v-model:value="progressDraft" :min="0" :max="100" style="width: 140px" />
+          <NButton size="small" type="primary" secondary @click="saveProgress">保存</NButton>
+        </NSpace>
+      </NPopover>
+      <span v-else>{{ task.assigneeName || userNameOf(task.assigneeId) || '未分配' }}</span>
     </NDescriptionsItem>
     <NDescriptionsItem label="新建人">{{ task.creatorName || userNameOf(task.creatorId) || '-' }}</NDescriptionsItem>
     <NDescriptionsItem label="参与人" :span="3">
