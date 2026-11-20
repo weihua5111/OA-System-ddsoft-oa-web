@@ -36,6 +36,9 @@ import {
 } from '@/service/api/im-app';
 import { request } from '@/service/request';
 import { useAuthStore } from '@/store/modules/auth';
+// 20261121-chenweihua：助手私聊已读 → 对齐铃铛内存 OA 未读并广播（通知页角标实时递减）
+import { useNoticeStore } from '@/store/modules/notice';
+import { emitNoticeRead } from '@/utils/notice-read-sync';
 import { getLocale } from '@/utils/format';
 import { extractList, extractTotal, isOk } from '@/utils/response';
 import { fetchChatHistoryCompat } from '@/views/_business/im/im/api';
@@ -2414,9 +2417,19 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         // clearUnread 只清会话未读数，不落 im_message.is_read 也不推回执。
         // 这里补调 /fe/im/message/read，后端 markAsRead 会置 is_read 并向对方推 msg_state，
         // 让对方界面上能看到「已读」。回执失败只记日志，不阻断标记已读主流程。
-        markMessageRead({ fromUserId: toUserId, type: session.type || session.sessionType || 'friend' })
+        const chatType = session.type || session.sessionType || 'friend';
+        markMessageRead({ fromUserId: toUserId, type: chatType })
           .then((r: any) => {
-            if (!isOk(r)) console.warn('[IM] 已读回执发送失败:', r?.msg || r?.message);
+            if (!isOk(r)) {
+              console.warn('[IM] 已读回执发送失败:', r?.msg || r?.message);
+              return;
+            }
+            // 20261121-chenweihua：私聊已读成功后，后端已镜像读掉该发送人的 OA 流程通知（待办/抄送）。
+            // 这里对齐铃铛角标的内存 OA 未读，并广播让通知页（含其他标签页）从后端刷新角标。
+            if (chatType === 'friend') {
+              useNoticeStore().syncAssistantOaRead(toUserId);
+              emitNoticeRead();
+            }
           })
           .catch((err: any) => console.warn('[IM] 已读回执发送异常:', err));
         return true;

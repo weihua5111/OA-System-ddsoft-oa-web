@@ -24,6 +24,8 @@ import {
   markAllMessageAsRead,
   markMessageAsRead
 } from '@/service/api/notification';
+// 20261121-chenweihua：已读成功后广播，通知页/其他标签页角标实时刷新
+import { emitNoticeRead } from '@/utils/notice-read-sync';
 
 export interface UseMessageListOptions {
   /** 构建 fetch 参数（受外部过滤条件影响：moduleCode/functionCode/readFlag 等） */
@@ -155,6 +157,8 @@ export function useMessageList(options: UseMessageListOptions) {
       if (emitUnread && totalCount.value > 0) {
         onUnreadCountChange?.(totalCount.value - 1);
       }
+      // 20261121-chenweihua：广播已读（本页 + 其他标签页角标实时递减）
+      emitNoticeRead();
     }
     return !error;
   }
@@ -172,6 +176,8 @@ export function useMessageList(options: UseMessageListOptions) {
       checkedMessages.value = [];
       // 重新 fetch 获取最新未读数
       await fetch();
+      // 20261121-chenweihua：广播已读（本页 + 其他标签页角标实时递减）
+      emitNoticeRead();
     }
   }
 
@@ -186,6 +192,8 @@ export function useMessageList(options: UseMessageListOptions) {
       });
       checkedMessages.value = [];
       if (emitUnread) onUnreadCountChange?.(0);
+      // 20261121-chenweihua：广播已读（本页 + 其他标签页角标实时递减）
+      emitNoticeRead();
     }
   }
 

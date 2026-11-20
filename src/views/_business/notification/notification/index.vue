@@ -11,7 +11,7 @@
  * 4. 右上角"个性化设置"按钮保留入口；关键字筛选保留（20261110：去掉日期范围筛选与页面标题）。
  * 5. 全部已读 / 删除 / 标记已读逻辑通过 MessageListPanel 事件统一处理。
  */
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   type MessageQuery,
@@ -21,6 +21,8 @@ import {
   markMessageAsRead
 } from '@/service/api/notification';
 import { useMessageList } from '@/composables/use-message-list';
+// 20261121-chenweihua：任意入口已读（本页/铃铛/IM 助手会话/其他标签页）→ 角标实时递减
+import { emitNoticeRead, onNoticeRead } from '@/utils/notice-read-sync';
 import { $t } from '@/locales';
 import CarbonCopyTab from './components/CarbonCopyTab.vue';
 import FlowTodoTab from './components/FlowTodoTab.vue';
@@ -187,20 +189,6 @@ function handleDeleteOne(_message: SysMessage) {
   window.$message?.warning($t('page.notification.deleteNotSupported'));
 }
 
-/** 标记全部已读（主列表） */
-async function handleMarkAllReadMain() {
-  await mainList.handleMarkAllRead();
-  await refreshTabUnreadCounts();
-  await refreshTotalUnread();
-}
-
-/** 标记选中已读（主列表） */
-async function handleMarkSelectedReadMain() {
-  await mainList.handleMarkSelectedRead();
-  await refreshTabUnreadCounts();
-  await refreshTotalUnread();
-}
-
 /** 子组件视图详情 */
 function handleSubViewDetails(message: SysMessage) {
   if (message.isRiCheng === 'true') {
@@ -236,8 +224,8 @@ async function markViewedRead(message: SysMessage) {
   try {
     await markMessageAsRead(Number(message.id), true);
     message.readFlag = '1';
-    await refreshTabUnreadCounts();
-    await refreshTotalUnread();
+    // 20261121-chenweihua：广播已读，本页角标由统一监听器刷新，其他标签页同步递减
+    emitNoticeRead();
   } catch {
     // 静默失败
   }
@@ -287,11 +275,27 @@ watch(activeTab, async (val, oldVal) => {
   }
 });
 
+/**
+ * 20261121-chenweihua：已读广播监听器解绑函数。
+ * 任意入口（本页列表、顶栏铃铛下拉、IM 助手会话、其他浏览器标签页的通知页）
+ * 标已读成功后都会广播；这里统一从后端刷新角标（后端已提交为准，零漂移）。
+ * composable 的已读方法只广播不刷新，避免同一页出现双份刷新请求。
+ */
+let offNoticeRead: (() => void) | null = null;
+
 onMounted(async () => {
+  offNoticeRead = onNoticeRead(() => {
+    refreshTotalUnread();
+    refreshTabUnreadCounts();
+  });
   await Promise.all([refreshTotalUnread(), refreshTabUnreadCounts()]);
   if (showMainList.value) {
     await mainList.fetch();
   }
+});
+
+onUnmounted(() => {
+  offNoticeRead?.();
 });
 </script>
 
@@ -380,8 +384,8 @@ onMounted(async () => {
         @update:page-size="mainList.handlePageSizeChange"
         @check="mainList.handleCheck"
         @select-all="mainList.handleSelectAll"
-        @mark-selected-read="handleMarkSelectedReadMain"
-        @mark-all-read="handleMarkAllReadMain"
+        @mark-selected-read="mainList.handleMarkSelectedRead"
+        @mark-all-read="mainList.handleMarkAllRead"
         @delete-selected="handleDeleteSelected"
         @delete-one="handleDeleteOne"
         @mark-one="mainList.handleMarkOne"

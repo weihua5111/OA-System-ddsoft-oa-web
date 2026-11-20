@@ -17,6 +17,8 @@ import {
 import { getSysMessages, getSysMsgUnreadCount, markAllSysMsgRead, markSysMsgRead } from '@/service/api/im-social';
 // 20261121-chenweihua：读 OA 流程通知时联动读助手好友会话（IM 副本已读同步）
 import { markAsRead as imMarkAsRead } from '@/service/api/im-message';
+// 20261121-chenweihua：已读成功后广播，通知中心页（含其他标签页）角标实时递减
+import { emitNoticeRead } from '@/utils/notice-read-sync';
 import { SetupStoreId } from '@/enum';
 
 /** 通知项（内存中的实时推送消息） */
@@ -185,7 +187,9 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
           await markSysMsgRead({ msgId: String(notice.msgId || notice.id) });
         }
       } else if (notice.id) {
-        await markMessageAsRead(Number(notice.id), true);
+        const { error } = await markMessageAsRead(Number(notice.id), true);
+        // 20261121-chenweihua：OA 已读落库成功才广播（通知页角标以后端为准刷新）
+        if (!error) emitNoticeRead();
         // 同一条消息的 IM 副本也要标已读，否则下次拉列表未读数又把它算回来
         const mirroredId = mirroredSysMsgId.get(key);
         if (mirroredId) {
@@ -206,7 +210,9 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
   /** 全部标记已读（内存 + 后端 OA + IM 系统消息） */
   const readAll = async () => {
     try {
-      await markAllMessageAsRead();
+      const { error } = await markAllMessageAsRead();
+      // 20261121-chenweihua：OA 全读落库成功才广播（通知页角标以后端为准刷新）
+      if (!error) emitNoticeRead();
     } catch {
       // 后端失败不阻塞内存操作
     }
@@ -228,6 +234,31 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     });
     unreadCount.value = 0;
     countedKeys.clear();
+  };
+
+  /**
+   * 20261121-chenweihua：IM 助手会话被阅读后，把内存里对应的 OA 流程通知行同步为已读（仅内存）。
+   * <p>
+   * 后端在 IM 已读接口里已镜像标掉 fe_oa_notice 行（markFlowNoticesReadBySender），
+   * 这里只对齐铃铛角标的内存口径：否则 IM 未读清零了、内存 OA 未读还挂着，铃铛数字不减。
+   * 不调任何 API、不广播（广播由调用方在 IM 已读成功后统一发）。
+   */
+  const syncAssistantOaRead = (fromUserId: string) => {
+    const senderId = String(fromUserId || '');
+    if (!senderId) return;
+    state.notices.forEach(item => {
+      if (
+        item.kind === 'oa' &&
+        !item.read &&
+        (item.functionCode === '201' || item.functionCode === '204') &&
+        String(item.userId) === senderId
+      ) {
+        item.read = true;
+        if (countedKeys.delete(messageKey(item.contentUrl, item.message))) {
+          unreadCount.value = Math.max(0, unreadCount.value - 1);
+        }
+      }
+    });
   };
 
   /** 清空内存消息 */
@@ -392,6 +423,7 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     readNotice,
     markItemRead,
     readAll,
+    syncAssistantOaRead,
     clearNotice,
     // 未读计数
     syncUnreadCount,
