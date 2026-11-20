@@ -5368,6 +5368,13 @@ const local: App.I18n.Schema = {
     featThemeConfigDesc: '系统主题样式配置与个性化设置',
     featWorkbenchSetting: '工作台设置',
     featWorkbenchSettingDesc: '工作台卡片显示与个性化设置',
+    // 20261120-chenweihua：服务页新增慢查询记录/超级表格/超级表单三张功能卡片文案
+    featSlowLog: '慢查询记录',
+    featSlowLogDesc: '查看数据库慢查询日志，定位性能瓶颈',
+    featSuperTable: '超级表格',
+    featSuperTableDesc: '在线配置高性能数据表格',
+    featSuperForm: '超级表单',
+    featSuperFormDesc: '可视化设计并发布业务表单',
     upcomingCookie: '【功能】Cookie部分授权',
     upcomingOverseasSms: '【功能】海外短信',
     upcomingCarouselStyle: '【样式】轮播新样式',

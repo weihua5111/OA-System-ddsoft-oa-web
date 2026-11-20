@@ -5065,6 +5065,13 @@ const local: App.I18n.Schema = {
     featThemeConfigDesc: 'Configure site theme style',
     featWorkbenchSetting: 'Workbench Settings',
     featWorkbenchSettingDesc: 'Personalize workbench parameters',
+    // 20261120-chenweihua：服务页新增慢查询记录/超级表格/超级表单三张功能卡片文案
+    featSlowLog: 'Slow Query Log',
+    featSlowLogDesc: 'Inspect slow SQL logs to locate performance bottlenecks',
+    featSuperTable: 'Super Table',
+    featSuperTableDesc: 'Configure high-performance data tables online',
+    featSuperForm: 'Super Form',
+    featSuperFormDesc: 'Design and publish business forms visually',
     upcomingCookie: 'Cookie compliance notice',
     upcomingOverseasSms: 'Overseas SMS channel',
     upcomingCarouselStyle: 'Carousel style upgrade',

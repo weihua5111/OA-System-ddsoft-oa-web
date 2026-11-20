@@ -415,6 +415,28 @@ const features = [
     title: $t('wecom.featWorkbenchSetting'),
     desc: $t('wecom.featWorkbenchSettingDesc'),
     link: '/svc/basic?menu=workbench'
+  },
+  // 20261120-chenweihua：工作台设置右侧新增三张功能卡片，均新窗口打开对应页面
+  {
+    iconName: 'clock',
+    iconColor: 'orange',
+    title: $t('wecom.featSlowLog'),
+    desc: $t('wecom.featSlowLogDesc'),
+    link: '/monitor/slow-log'
+  },
+  {
+    iconName: 'table',
+    iconColor: 'blue',
+    title: $t('wecom.featSuperTable'),
+    desc: $t('wecom.featSuperTableDesc'),
+    link: '/avue-config-list'
+  },
+  {
+    iconName: 'file-text',
+    iconColor: 'green',
+    title: $t('wecom.featSuperForm'),
+    desc: $t('wecom.featSuperFormDesc'),
+    link: '/super-form'
   }
 ];
 
