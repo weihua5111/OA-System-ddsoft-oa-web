@@ -219,8 +219,12 @@ const columns = computed(() => [
             style="border: 1px solid var(--line-color, #f0f0f0); border-radius: 8px; padding: 10px; margin-top: 8px"
           >
             <NSpace align="center" size="8">
-              <NTag :type="a.result === 'PASS' ? 'success' : 'error'" size="small" :bordered="false">
-                {{ a.result === 'PASS' ? '通过' : '驳回' }}
+              <NTag
+                :type="a.result === 'PASS' ? 'success' : a.result === 'REJECT' ? 'error' : 'warning'"
+                size="small"
+                :bordered="false"
+              >
+                {{ a.result === 'PASS' ? '通过' : a.result === 'REJECT' ? '驳回' : '待验收' }}
               </NTag>
               <NTag size="small" :bordered="false">
                 {{ ACCEPT_METHOD_LABEL[a.method] }}
@@ -336,7 +340,9 @@ const columns = computed(() => [
     <template #footer>
       <NSpace justify="end">
         <NButton @click="showAudit = false">取消</NButton>
-        <NButton v-if="current?.status === 'AUDITING' && can('task:accept')" type="primary" @click="confirmAccept">确认验收</NButton>
+        <NButton v-if="current?.status === 'AUDITING' && can('task:accept')" type="primary" @click="confirmAccept">
+          确认验收
+        </NButton>
         <NButton v-else-if="can('task:audit')" type="primary" @click="submitAudit">提交申请</NButton>
       </NSpace>
     </template>

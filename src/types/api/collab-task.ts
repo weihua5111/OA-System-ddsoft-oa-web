@@ -682,7 +682,8 @@ export interface Acceptance {
   id: string;
   taskId: string;
   method: AcceptMethod;
-  result: 'PASS' | 'REJECT';
+  /** PENDING=待验收（后端 result 0，会签/逐级未落定） */
+  result: 'PASS' | 'REJECT' | 'PENDING';
   /** 驳回原因 */
   rejectReason?: string;
   /** 验收项清单 */

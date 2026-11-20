@@ -187,8 +187,12 @@ function exportCsv() {
             :key="a.id"
             style="font-size: 13px; padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)"
           >
-            <NTag size="small" :type="a.result === 'PASS' ? 'success' : 'error'" :bordered="false">
-              {{ a.result === 'PASS' ? '通过' : '驳回' }}
+            <NTag
+              size="small"
+              :type="a.result === 'PASS' ? 'success' : a.result === 'REJECT' ? 'error' : 'warning'"
+              :bordered="false"
+            >
+              {{ a.result === 'PASS' ? '通过' : a.result === 'REJECT' ? '驳回' : '待验收' }}
             </NTag>
             <span style="margin-left: 8px">{{ a.acceptorName }} {{ a.acceptTime }}</span>
             <NText v-if="a.rejectReason" depth="3" style="margin-left: 12px">原因：{{ a.rejectReason }}</NText>

@@ -1348,35 +1348,56 @@ export function submitAcceptance(
   input: Omit<Acceptance, 'id' | 'taskId' | 'acceptorId' | 'acceptorName' | 'acceptTime'>
 ): Promise<ApiResult<Acceptance>> {
   return strictCall(
-    request<number>({
-      url: '/oa/task/acceptance/create',
-      method: 'post',
-      data: { taskId: Number(taskId), result: input.result, comment: input.comment }
-    }).then(id => ({
-      ...input,
-      id: String(id),
-      taskId,
-      acceptorId: '',
-      acceptorName: '我',
-      acceptTime: ''
-    }))
+    (async () => {
+      // 20261120-chenweihua 对齐后端验收契约：先创建验收单（mode 小写 + acceptanceItems 明细），
+      // 再按验收结果 approve/reject 落定。原先只发 {taskId,result,comment}，
+      // 验收方式/明细/评分全被丢弃，后端校验明细为空报「验收明细不能为空」。
+      const id = await request<number>({
+        url: '/oa/task/acceptance/create',
+        method: 'post',
+        data: {
+          taskId: Number(taskId),
+          mode: input.method.toLowerCase(),
+          acceptanceItems: input.items.map(i => i.name)
+        }
+      });
+      if (input.result === 'REJECT') {
+        await request({
+          url: `/oa/task/acceptance/reject/${id}`,
+          method: 'put',
+          params: { reason: input.rejectReason || input.comment || '验收驳回' }
+        });
+      } else {
+        await request({
+          url: `/oa/task/acceptance/approve/${id}`,
+          method: 'put',
+          params: { score: input.scores.total, comment: input.comment || '验收通过' }
+        });
+      }
+      return { ...input, id: String(id), taskId, acceptorId: '', acceptorName: '我', acceptTime: '' };
+    })()
   );
 }
 
 /** 后端验收 VO → 前端 Acceptance（缺省字段给安全默认值） */
 function mapAcceptance(v: any, taskId: string): Acceptance {
+  // 20261120-chenweihua 后端 VO 口径：mode 小写、result 0待验收1通过2驳回、
+  // score 为综合分（无分项）、acceptanceItems 字符串明细、approveTime 验收时间
+  let result: Acceptance['result'] = 'PENDING';
+  if (v.result === 1) result = 'PASS';
+  else if (v.result === 2) result = 'REJECT';
   return {
     id: String(v.id),
     taskId: String(v.taskId ?? taskId),
-    method: v.method || 'SINGLE',
-    result: v.result === 'PASS' ? 'PASS' : 'REJECT',
-    rejectReason: v.rejectReason,
-    items: v.items || [],
-    scores: v.scores || { quality: 0, timeliness: 0, cost: 0, total: 0 },
+    method: String(v.mode || 'single').toUpperCase() as Acceptance['method'],
+    result,
+    rejectReason: result === 'REJECT' ? v.comment : undefined,
+    items: (v.acceptanceItems || []).map((name: string) => ({ name, passed: result === 'PASS' })),
+    scores: { quality: 0, timeliness: 0, cost: 0, total: v.score ?? 0 },
     comment: v.comment,
-    acceptorId: String(v.acceptorId ?? ''),
-    acceptorName: displayName(v.acceptorId, v.acceptorName),
-    acceptTime: v.acceptTime || v.createTime || ''
+    acceptorId: String(v.approverId ?? ''),
+    acceptorName: displayName(v.approverId, v.approverName),
+    acceptTime: v.approveTime || v.createTime || ''
   };
 }
 
