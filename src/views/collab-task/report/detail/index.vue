@@ -404,115 +404,122 @@ async function confirmRejectWorklog() {
     </NCard>
     <NText depth="3" style="display: block; font-size: 12px">更新时间：{{ task.updateTime || '-' }}</NText>
 
-    <NTabs v-model:value="activeTab" type="line" animated>
-      <!-- 汇报（参与人完成情况 + 负责人结项汇报） -->
-      <NTabPane name="report" tab="汇报">
-        <TaskReportPanel :task-id="taskId" :task="task" @changed="onPanelChanged" />
-      </NTabPane>
+    <!--
+ 20261120：标签页整体包进白底卡片，汇报/检查事项/子任务/工时成本/评论协作/操作日志/关联关系
+         各 pane 不再落在灰色页面底上。flex:0 0 auto 豁免全局 .page-host 规则(B)：
+         否则本卡被 flex:1 撑满剩余高度，且 overflow:hidden!important 会裁切长内容 
+-->
+    <NCard size="small" style="flex: 0 0 auto" content-style="padding: 8px 12px">
+      <NTabs v-model:value="activeTab" type="line" animated>
+        <!-- 汇报（参与人完成情况 + 负责人结项汇报） -->
+        <NTabPane name="report" tab="汇报">
+          <TaskReportPanel :task-id="taskId" :task="task" @changed="onPanelChanged" />
+        </NTabPane>
 
-      <!-- 检查事项（带周期与检查结果记录，必须关联直接子任务） -->
-      <NTabPane name="items" tab="检查事项">
-        <TaskChecklistPanel :task-id="taskId" :task="task" :sub-tasks="subtasks" />
-      </NTabPane>
+        <!-- 检查事项（带周期与检查结果记录，必须关联直接子任务） -->
+        <NTabPane name="items" tab="检查事项">
+          <TaskChecklistPanel :task-id="taskId" :task="task" :sub-tasks="subtasks" />
+        </NTabPane>
 
-      <!-- 子任务（任务分解：新建/指派/就地钻取） -->
-      <NTabPane name="sub" tab="子任务">
-        <TaskSubtaskPanel :task-id="taskId" :sub-tasks="subtasks" @changed="onPanelChanged" @open="openSubtask" />
-      </NTabPane>
+        <!-- 子任务（任务分解：新建/指派/就地钻取） -->
+        <NTabPane name="sub" tab="子任务">
+          <TaskSubtaskPanel :task-id="taskId" :sub-tasks="subtasks" @changed="onPanelChanged" @open="openSubtask" />
+        </NTabPane>
 
-      <!-- 工时成本 -->
-      <NTabPane name="cost" tab="工时成本">
-        <NDescriptions :column="3" bordered size="small" style="margin-bottom: 12px">
-          <NDescriptionsItem label="预估成本">¥{{ costTotal.est.toLocaleString(getLocale()) }}</NDescriptionsItem>
-          <NDescriptionsItem label="实际成本">¥{{ costTotal.act.toLocaleString(getLocale()) }}</NDescriptionsItem>
-          <NDescriptionsItem label="状态">
-            <NTag v-if="costTotal.over" type="error" size="small" :bordered="false">超支预警</NTag>
-            <NTag v-else type="success" size="small" :bordered="false">正常</NTag>
-          </NDescriptionsItem>
-        </NDescriptions>
-        <div v-for="c in costs" :key="c.id" style="display: flex; gap: 12px; font-size: 13px; padding: 4px 0">
-          <NTag size="small" :bordered="false">
-            {{ { LABOR: '人工', MATERIAL: '物资', OUTSOURCE: '外包' }[c.type] }}
-          </NTag>
-          <span>{{ c.name }}</span>
-          <NText depth="3">预估 ¥{{ c.estCost }} / 实际 ¥{{ c.actualCost }}</NText>
-        </div>
-        <NDivider />
-        <div v-for="w in worklogs" :key="w.id" style="display: flex; gap: 12px; font-size: 13px; padding: 4px 0">
-          <NTag size="small" :bordered="false">{{ w.workDate }}</NTag>
-          <span>{{ w.userName }}</span>
-          <span style="color: var(--text-2, #666)">{{ w.hours }}h</span>
-          <NText depth="3" ellipsis style="max-width: 300px">{{ w.note }}</NText>
-          <!-- 20261116-chenweihua：size 需数值绑定，字符串 "4" 不符合 SpaceSize 类型 -->
-          <NSpace
-            v-if="canApproveWorklog && w.status !== 'APPROVED' && w.status !== 'REJECTED'"
-            :size="4"
-            style="margin-left: auto"
+        <!-- 工时成本 -->
+        <NTabPane name="cost" tab="工时成本">
+          <NDescriptions :column="3" bordered size="small" style="margin-bottom: 12px">
+            <NDescriptionsItem label="预估成本">¥{{ costTotal.est.toLocaleString(getLocale()) }}</NDescriptionsItem>
+            <NDescriptionsItem label="实际成本">¥{{ costTotal.act.toLocaleString(getLocale()) }}</NDescriptionsItem>
+            <NDescriptionsItem label="状态">
+              <NTag v-if="costTotal.over" type="error" size="small" :bordered="false">超支预警</NTag>
+              <NTag v-else type="success" size="small" :bordered="false">正常</NTag>
+            </NDescriptionsItem>
+          </NDescriptions>
+          <div v-for="c in costs" :key="c.id" style="display: flex; gap: 12px; font-size: 13px; padding: 4px 0">
+            <NTag size="small" :bordered="false">
+              {{ { LABOR: '人工', MATERIAL: '物资', OUTSOURCE: '外包' }[c.type] }}
+            </NTag>
+            <span>{{ c.name }}</span>
+            <NText depth="3">预估 ¥{{ c.estCost }} / 实际 ¥{{ c.actualCost }}</NText>
+          </div>
+          <NDivider />
+          <div v-for="w in worklogs" :key="w.id" style="display: flex; gap: 12px; font-size: 13px; padding: 4px 0">
+            <NTag size="small" :bordered="false">{{ w.workDate }}</NTag>
+            <span>{{ w.userName }}</span>
+            <span style="color: var(--text-2, #666)">{{ w.hours }}h</span>
+            <NText depth="3" ellipsis style="max-width: 300px">{{ w.note }}</NText>
+            <!-- 20261116-chenweihua：size 需数值绑定，字符串 "4" 不符合 SpaceSize 类型 -->
+            <NSpace
+              v-if="canApproveWorklog && w.status !== 'APPROVED' && w.status !== 'REJECTED'"
+              :size="4"
+              style="margin-left: auto"
+            >
+              <NButton size="tiny" type="success" secondary @click="onApproveWorklog(w.id)">通过</NButton>
+              <NButton size="tiny" type="error" secondary @click="openRejectWorklog(w.id)">驳回</NButton>
+            </NSpace>
+            <NTag
+              v-else
+              size="tiny"
+              :bordered="false"
+              :type="w.status === 'APPROVED' ? 'success' : w.status === 'REJECTED' ? 'error' : 'warning'"
+              style="margin-left: auto"
+            >
+              {{ w.status === 'APPROVED' ? '已审批' : w.status === 'REJECTED' ? '已驳回' : '待审批' }}
+            </NTag>
+          </div>
+        </NTabPane>
+
+        <!-- 评论协作 -->
+        <NTabPane name="comment" tab="评论协作">
+          <CommentList :comments="comments" @add="onAddComment" @like="onLikeComment" />
+        </NTabPane>
+
+        <!-- 操作日志 -->
+        <NTabPane name="logs" tab="操作日志">
+          <div
+            v-for="l in logs"
+            :key="l.id"
+            style="
+              display: flex;
+              gap: 8px;
+              padding: 6px 0;
+              font-size: 13px;
+              border-bottom: 1px dashed var(--line-color, #f0f0f0);
+            "
           >
-            <NButton size="tiny" type="success" secondary @click="onApproveWorklog(w.id)">通过</NButton>
-            <NButton size="tiny" type="error" secondary @click="openRejectWorklog(w.id)">驳回</NButton>
-          </NSpace>
-          <NTag
-            v-else
-            size="tiny"
-            :bordered="false"
-            :type="w.status === 'APPROVED' ? 'success' : w.status === 'REJECTED' ? 'error' : 'warning'"
-            style="margin-left: auto"
+            <NTag size="small" :bordered="false">{{ l.action }}</NTag>
+            <span style="color: var(--text-2, #666)">{{ l.operatorName }} {{ l.createTime }}</span>
+            <span v-if="l.before || l.after" style="color: var(--text-3, #999); margin-left: auto">
+              {{ l.before || '' }} → {{ l.after || '' }}{{ l.reason ? `（${l.reason}）` : '' }}
+            </span>
+          </div>
+        </NTabPane>
+
+        <!-- 关联关系 -->
+        <NTabPane name="relation" tab="关联关系">
+          <div
+            v-for="r in relations"
+            :key="r.id"
+            style="
+              display: flex;
+              gap: 8px;
+              align-items: center;
+              padding: 6px 0;
+              font-size: 13px;
+              border-bottom: 1px dashed var(--line-color, #f0f0f0);
+            "
           >
-            {{ w.status === 'APPROVED' ? '已审批' : w.status === 'REJECTED' ? '已驳回' : '待审批' }}
-          </NTag>
-        </div>
-      </NTabPane>
-
-      <!-- 评论协作 -->
-      <NTabPane name="comment" tab="评论协作">
-        <CommentList :comments="comments" @add="onAddComment" @like="onLikeComment" />
-      </NTabPane>
-
-      <!-- 操作日志 -->
-      <NTabPane name="logs" tab="操作日志">
-        <div
-          v-for="l in logs"
-          :key="l.id"
-          style="
-            display: flex;
-            gap: 8px;
-            padding: 6px 0;
-            font-size: 13px;
-            border-bottom: 1px dashed var(--line-color, #f0f0f0);
-          "
-        >
-          <NTag size="small" :bordered="false">{{ l.action }}</NTag>
-          <span style="color: var(--text-2, #666)">{{ l.operatorName }} {{ l.createTime }}</span>
-          <span v-if="l.before || l.after" style="color: var(--text-3, #999); margin-left: auto">
-            {{ l.before || '' }} → {{ l.after || '' }}{{ l.reason ? `（${l.reason}）` : '' }}
-          </span>
-        </div>
-      </NTabPane>
-
-      <!-- 关联关系 -->
-      <NTabPane name="relation" tab="关联关系">
-        <div
-          v-for="r in relations"
-          :key="r.id"
-          style="
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            padding: 6px 0;
-            font-size: 13px;
-            border-bottom: 1px dashed var(--line-color, #f0f0f0);
-          "
-        >
-          <NTag size="small" :bordered="false" type="info">
-            {{ { PREDECESSOR: '前置', SUCCESSOR: '后置', BLOCK: '阻塞', REFERENCE: '引用', SAME: '同类' }[r.type] }}
-          </NTag>
-          <span>{{ r.targetId ? `任务 ${r.targetId}` : '' }}</span>
-          <NText v-if="r.refNo" depth="3" style="margin-left: auto">外部单据：{{ r.refType }} #{{ r.refNo }}</NText>
-        </div>
-        <NEmpty v-if="!relations.length" description="暂无关联" />
-      </NTabPane>
-    </NTabs>
+            <NTag size="small" :bordered="false" type="info">
+              {{ { PREDECESSOR: '前置', SUCCESSOR: '后置', BLOCK: '阻塞', REFERENCE: '引用', SAME: '同类' }[r.type] }}
+            </NTag>
+            <span>{{ r.targetId ? `任务 ${r.targetId}` : '' }}</span>
+            <NText v-if="r.refNo" depth="3" style="margin-left: auto">外部单据：{{ r.refType }} #{{ r.refNo }}</NText>
+          </div>
+          <NEmpty v-if="!relations.length" description="暂无关联" />
+        </NTabPane>
+      </NTabs>
+    </NCard>
 
     <!-- 工时驳回原因（P1-07） -->
     <NModal
