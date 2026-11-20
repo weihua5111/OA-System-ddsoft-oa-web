@@ -1,4 +1,4 @@
-﻿# DDSoft Web
+# DDSoft Web
 
 > DDSoft OA 办公系统 · 前端管理后台
 
@@ -15,6 +15,7 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 
 - [项目定位](#项目定位)
 - [许可](#许可)
+- [备案](#备案)
 - [快速开始](#快速开始)
 - [架构与目录](#架构与目录)
 - [配置说明](#配置说明)
@@ -35,14 +36,14 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 
 业务模块按 `src/views` 的目录组织，下表是当前实际在跑的模块（括号内为 `src/views` 下的目录）：
 
-| 板块 | 模块 |
-| --- | --- |
+| 板块    | 模块                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 办公与协同 | 工作流 `_business/workflow`（流程定义、步骤配置 13 Tab、待办已办、我的申请、流程详情）、表单设计器 `formDesign` `super-form`、表单市场/模板 `_business/form-market` `form-template`、文件管理 `_business/filemanager` `file-library` `file`、知识库 `_business/wiki` `help-docs`、协同任务 `collab-task`、任务 `workbuddy`、日程会议 `_business/calendar` `meeting` `rili-calendar`、通知公告 `_business/notice` `notification`、通讯录 `_business/address-book` |
-| 人事与考勤 | 人事管理 `hr` `_business/personnelManagement`、考勤 `_business/attendance`、招聘 `_business/recruit` |
-| 业务中台 | CRM `crm`（扁平版）/ `crms`（完整版：客户·线索·商机·订单·财务·工单·营销）、合同 `_business/contract`、项目 `_business/project`、伙伴关系 `partner`、商品与价格 `_business/product` `price`、服务大厅 `_business/service-center` `service-items` `service`、预约 `_business/reservation`、采购门户 `_business/customer-portal` `portal` |
-| 组织与目标 | OKR `okr`、指标在线监测 `indicator`、考试 `exam`、社区 `_business/community` |
-| 内容与设计 | Studio 综合设计工具 `studio`、设计编辑器 `design` `design-entry` `design-template`、AI 设计项目 `ai-project`、信息文章平台 `info`、CMS 内容 `_business/community` 等 |
-| 平台能力 | 应用管理 `_business/app-admin`、可视化配置 `avue-config`（含 `avue-config-list` / `avue-config-preview`）、多维表格 `_business/teable`、IM `_business/im`、企业微信 `wecom`、数据库管理 `_business/database`、监控中心 `_business/monitor`、主题与外观 `_business/theme`、图标 `_business/icon` `icon-generator`、系统与工具 `_business/system-design` `tool` `tools` |
+| 人事与考勤 | 人事管理 `hr` `_business/personnelManagement`、考勤 `_business/attendance`、招聘 `_business/recruit`                                                                                                                                                                                                                                                                                              |
+| 业务中台  | CRM `crm`（扁平版）/ `crms`（完整版：客户·线索·商机·订单·财务·工单·营销）、合同 `_business/contract`、项目 `_business/project`、伙伴关系 `partner`、商品与价格 `_business/product` `price`、服务大厅 `_business/service-center` `service-items` `service`、预约 `_business/reservation`、采购门户 `_business/customer-portal` `portal`                                                                                                         |
+| 组织与目标 | OKR `okr`、指标在线监测 `indicator`、考试 `exam`、社区 `_business/community`                                                                                                                                                                                                                                                                                                                         |
+| 内容与设计 | Studio 综合设计工具 `studio`、设计编辑器 `design` `design-entry` `design-template`、AI 设计项目 `ai-project`、信息文章平台 `info`、CMS 内容 `_business/community` 等                                                                                                                                                                                                                                                |
+| 平台能力  | 应用管理 `_business/app-admin`、可视化配置 `avue-config`（含 `avue-config-list` / `avue-config-preview`）、多维表格 `_business/teable`、IM `_business/im`、企业微信 `wecom`、数据库管理 `_business/database`、监控中心 `_business/monitor`、主题与外观 `_business/theme`、图标 `_business/icon` `icon-generator`、系统与工具 `_business/system-design` `tool` `tools`                                                                     |
 
 模块路由与页面清单见 [docs/20261104-全项目路由总览.md](docs/20261104-全项目路由总览.md)。
 
@@ -64,25 +65,25 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 
 ### 技术栈
 
-| 分类 | 技术 |
-| --- | --- |
-| 框架 | Vue 3.5 |
-| 构建 | Vite 7.3 |
-| 语言 | TypeScript 5.9 |
-| 状态管理 | Pinia 4 |
-| 路由 | Vue Router 4.6 |
-| UI 组件 | Naive UI 2.45 / Element Plus 2.14 |
-| 样式 | UnoCSS 66 |
-| 工作流 | bpmn-js 18 / Flowable |
-| 富文本 | Tiptap 3 / Umo Editor 11 |
-| 图表 | ECharts 6.1 |
-| 多维表格 | Teable（服务端代理集成） |
-| 表单 | FormCreate 3 / Avue 3.9 / 自研表单设计器 |
-| 文件预览 | @file-viewer/vue3 3.3 / OnlyOffice / kkfileview |
-| 设计画布 | fabric 6 / simple-mind-map 0.14 / rbush 4 |
-| HTTP | Axios 1.21 |
-| 包管理 | pnpm 10 |
-| 质量 | ESLint 9 / Vitest 5 / Playwright 1.65 |
+| 分类    | 技术                                              |
+| ----- | ----------------------------------------------- |
+| 框架    | Vue 3.5                                         |
+| 构建    | Vite 7.3                                        |
+| 语言    | TypeScript 5.9                                  |
+| 状态管理  | Pinia 4                                         |
+| 路由    | Vue Router 4.6                                  |
+| UI 组件 | Naive UI 2.45 / Element Plus 2.14               |
+| 样式    | UnoCSS 66                                       |
+| 工作流   | bpmn-js 18 / Flowable                           |
+| 富文本   | Tiptap 3 / Umo Editor 11                        |
+| 图表    | ECharts 6.1                                     |
+| 多维表格  | Teable（服务端代理集成）                                 |
+| 表单    | FormCreate 3 / Avue 3.9 / 自研表单设计器               |
+| 文件预览  | @file-viewer/vue3 3.3 / OnlyOffice / kkfileview |
+| 设计画布  | fabric 6 / simple-mind-map 0.14 / rbush 4       |
+| HTTP  | Axios 1.21                                      |
+| 包管理   | pnpm 10                                         |
+| 质量    | ESLint 9 / Vitest 5 / Playwright 1.65           |
 
 ---
 
@@ -92,16 +93,29 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 
 完整条款与授权流程见：
 
-| 文件 | 内容 |
-| ---- | ---- |
-| [`LICENSE`](./LICENSE) | 源代码许可 2.2：复制、修改、内部实施、衍生成果归属与授权分级 |
-| [`EULA.md`](./EULA.md) | 软件许可及服务协议 3.2：最终用户安装、部署、使用即视为同意 |
-| [`COMMERCIAL.md`](./COMMERCIAL.md) | 商业授权：免费/付费界线、计价、申请流程、授权边界与违约后果 |
-| [`NOTICE`](./NOTICE) | 第三方组件声明 |
+| 文件                                 | 内容                               |
+| ---------------------------------- | -------------------------------- |
+| [`LICENSE`](./LICENSE)             | 源代码许可 2.2：复制、修改、内部实施、衍生成果归属与授权分级 |
+| [`EULA.md`](./EULA.md)             | 软件许可及服务协议 3.2：最终用户安装、部署、使用即视为同意  |
+| [`COMMERCIAL.md`](./COMMERCIAL.md) | 商业授权：免费/付费界线、计价、申请流程、授权边界与违约后果   |
+| [`NOTICE`](./NOTICE)               | 第三方组件声明                          |
 
 > 登录页底部的「技术支持」标识、其弹框与链接、`DDSoft` 商标与标识不得移除或改写，移除须取得书面授权（`LICENSE` 第 9.9 条）。
 >
 > 本软件基于 RuoYi-Vue-Plus（MIT, © 2024 xlsea）与 Soybean Admin 构建，其上游部分仍遵循上游 MIT 许可证，详见 [`LICENSE`](./LICENSE) 附录 A。
+
+### 备案
+
+本项目采用备案登记制。使用单位自主发送邮件至 **18826425029@qq.com** 即完成备案，无需再访问 `www.weiteam.cn:8086` 网站。
+
+邮件内容请包含：
+
+- 使用单位
+- 使用人数
+- 单位联系人
+- 联系电话
+
+若联系人离职或暂时联系不到，请补发邮件提供更详细信息。备案仅用于登记，不用于其他用途。
 
 ---
 
@@ -132,22 +146,22 @@ pnpm build:dev      # 开发环境
 
 `pnpm dev` 实际走 `scripts/dev-run.mjs`：先跑 `ensure-port-free` 腾出 9527，再起 Vite，避免重启后 `EADDRINUSE`。不想让它动端口就用 `pnpm dev:prod` / `pnpm dev:test` 直接调 `vite`。
 
-开发模式默认使用**静态路由**（`VITE_AUTH_ROUTE_MODE=static`），无需后端返回菜单即可本地调试页面。
+开发模式默认使用**静态路由**（`VITE_AUTH_ROUTE_MODE=static`），无需后端返回菜单即可本地调试页面。  
 所有 `/dev-api`、`/admin`、`/api`、`/oauth`、`/flowhost`、`/config`、`/resource`、`/sso` 请求由 Vite 代理转发到 `VITE_SERVICE_BASE_URL` / `VITE_SSO_URL`。
 
 ### 依赖服务（按需启动，缺了对应功能会降级或报错）
 
-| 服务 | 默认地址 | 影响的功能 |
-| --- | --- | --- |
-| 后端 `oa-service` | `http://localhost:8083` | 一切接口 |
-| SSO 统一登录中心 | `http://localhost:9000` | 走 SSO 时；本地登录可不开 |
-| oa-office（`start.cmd`） | `http://127.0.0.1:8760` | 文档编辑 / 表单填写（Vite 代理 `/oa-office`） |
-| mini-office | `http://127.0.0.1:1420` | 轻量办公套件（Vite 代理 `/mini-office`） |
-| OnlyOffice DocumentServer | `http://localhost:8078` | 引擎裁决为 `onlyoffice` 时 |
-| kkfileview | `http://localhost:8012` | 预览兜底（非 Office 格式） |
-| Teable（前端 / API） | `http://localhost:3000` / `:3001` | 多维表格 |
+| 服务                        | 默认地址                              | 影响的功能                             |
+| ------------------------- | --------------------------------- | --------------------------------- |
+| 后端 `oa-service`           | `http://localhost:8083`           | 一切接口                              |
+| SSO 统一登录中心                | `http://localhost:9000`           | 走 SSO 时；本地登录可不开                   |
+| oa-office（`start.cmd`）    | `http://127.0.0.1:8760`           | 文档编辑 / 表单填写（Vite 代理 `/oa-office`） |
+| mini-office               | `http://127.0.0.1:1420`           | 轻量办公套件（Vite 代理 `/mini-office`）    |
+| OnlyOffice DocumentServer | `http://localhost:8078`           | 引擎裁决为 `onlyoffice` 时              |
+| kkfileview                | `http://localhost:8012`           | 预览兜底（非 Office 格式）                 |
+| Teable（前端 / API）          | `http://localhost:3000` / `:3001` | 多维表格                              |
 
-两个内嵌站的开发地址可用 `OA_OFFICE_DEV_URL` / `MINI_OFFICE_DEV_URL` 环境变量覆盖，
+两个内嵌站的开发地址可用 `OA_OFFICE_DEV_URL` / `MINI_OFFICE_DEV_URL` 环境变量覆盖，  
 这两个变量读的是**进程环境**（不是 `.env` 里的 `VITE_*`），所以启动时要写在命令前。
 
 ---
@@ -170,7 +184,7 @@ ddsoft-web/
 └── package.json
 ```
 
-`src/views` 的目录约定：`_business/<module>` 放业务模块页面，`_builtin` / `_common` 放框架自带页，
+`src/views` 的目录约定：`_business/<module>` 放业务模块页面，`_builtin` / `_common` 放框架自带页，  
 其余顶层目录（`studio`、`okr`、`hr`、`crm`、`partner`、`indicator`、`exam`、`info`、`design`…）是独立大模块。
 
 ---
@@ -179,35 +193,35 @@ ddsoft-web/
 
 运行前请编辑仓库根目录的 `.env`（开发环境也可使用 `.env.development`）。常用配置项：
 
-| 变量 | 说明 | 默认值 |
-| --- | --- | --- |
-| `VITE_SERVICE_BASE_URL` | 后端 `oa-service` 服务地址 | `http://localhost:8083` |
-| `VITE_APP_BASE_API` | 前端 API 前缀（经 Vite 代理转发到后端） | `/dev-api` |
-| `VITE_SSO_URL` | SSO 统一登录中心地址 | `http://localhost:9000` |
-| `VITE_SSO_API_BASE` | SSO 接口前缀（代理到 `VITE_SSO_URL`） | `/sso/api` |
-| `VITE_SSO_AUTO_REDIRECT` | 登录页是否自动跳转 SSO（`N`=本地登录） | `N` |
-| `VITE_APP_ID` | 应用标识（须唯一，区分接入应用） | `ddsoft-web` |
-| `VITE_APP_TITLE` | 浏览器标题 | `DDSoft` |
-| `VITE_APP_CLIENT_ID` | OAuth 客户端 ID（须与后端 `sys_client.client_id` 一致） | 见 `.env` |
-| `VITE_APP_ENCRYPT` | 已退役：接口 RSA 加解密链路已移除，传输安全交由 TLS（HTTPS）。旧 `.env` 中此项可删除 | — |
-| `VITE_AUTH_ROUTE_MODE` | 路由模式（`static`=静态 / `dynamic`=动态） | `static` |
-| `VITE_HTTP_PROXY` | 是否启用 Vite 代理访问后端（`Y`/`N`） | `Y` |
-| `VITE_WEBSOCKET_URL` | WebSocket 服务地址 | `http://localhost:8083` |
-| `VITE_APP_WEBSOCKET` | 是否启用 `/dev-api` 的 WebSocket 代理 | `Y` |
-| `VITE_SSO_ALLOWED_REDIRECT_ORIGINS` | SSO 回跳白名单（防开放重定向）；空 = 只允许本站 | 空 |
-| `VITE_SSO_LEGACY_URL_TOKEN` | 是否接受旧版 URL 携带 token（**默认关闭**，安全审计要求） | `N` |
-| `VITE_CSP_CONNECT_EXTRA` / `VITE_CSP_FRAME_EXTRA` / `VITE_CSP_WS_EXTRA` | CSP 额外放行的连接 / iframe / WebSocket 来源（内嵌编辑站就靠 `frame-src`） | 空 |
-| `VITE_CSP_UNSAFE_EVAL` | 是否放行 `unsafe-eval`（默认关；设计器等需要时单独评估） | 空 |
-| `VITE_FILE_VIEWER_ENABLED` | 是否启用文件预览/在线编辑入口 | `Y` |
-| `VITE_FILE_PREVIEW_MAX_MB` | 预览文件大小上限（与后端 `kkfileview.preview.max-file-size` 对齐） | `50` |
-| `VITE_KKFILEVIEW_SERVER_URL` | kkfileview 服务地址（预览兜底） | `http://localhost:8012` |
-| `VITE_ONLYOFFICE_URL` / `VITE_ONLYOFFICE_SDK_PATH` | OnlyOffice 服务地址与 SDK 路径 | `http://localhost:8078` / `/onlyofficeds/` |
-| `VITE_TEABLE_URL` / `VITE_TEABLE_API_URL` | Teable 前端与 API 地址 | `http://localhost:3000` / `:3001` |
-| `VITE_TEABLE_SYNC_ENABLED` / `VITE_TEABLE_SYNC_INTERVAL` | 多维表格同步开关与间隔（毫秒） | `true` / `300000` |
-| `VITE_COLLAB_TASK_DEMO` | 协同任务模块是否用演示数据 | `N` |
+| 变量                                                                      | 说明                                                       | 默认值                                        |
+| ----------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------ |
+| `VITE_SERVICE_BASE_URL`                                                 | 后端 `oa-service` 服务地址                                     | `http://localhost:8083`                    |
+| `VITE_APP_BASE_API`                                                     | 前端 API 前缀（经 Vite 代理转发到后端）                                | `/dev-api`                                 |
+| `VITE_SSO_URL`                                                          | SSO 统一登录中心地址                                             | `http://localhost:9000`                    |
+| `VITE_SSO_API_BASE`                                                     | SSO 接口前缀（代理到 `VITE_SSO_URL`）                             | `/sso/api`                                 |
+| `VITE_SSO_AUTO_REDIRECT`                                                | 登录页是否自动跳转 SSO（`N`=本地登录）                                  | `N`                                        |
+| `VITE_APP_ID`                                                           | 应用标识（须唯一，区分接入应用）                                         | `ddsoft-web`                               |
+| `VITE_APP_TITLE`                                                        | 浏览器标题                                                    | `DDSoft`                                   |
+| `VITE_APP_CLIENT_ID`                                                    | OAuth 客户端 ID（须与后端 `sys_client.client_id` 一致）             | 见 `.env`                                   |
+| `VITE_APP_ENCRYPT`                                                      | 已退役：接口 RSA 加解密链路已移除，传输安全交由 TLS（HTTPS）。旧 `.env` 中此项可删除    | —                                          |
+| `VITE_AUTH_ROUTE_MODE`                                                  | 路由模式（`static`=静态 / `dynamic`=动态）                         | `static`                                   |
+| `VITE_HTTP_PROXY`                                                       | 是否启用 Vite 代理访问后端（`Y`/`N`）                                | `Y`                                        |
+| `VITE_WEBSOCKET_URL`                                                    | WebSocket 服务地址                                           | `http://localhost:8083`                    |
+| `VITE_APP_WEBSOCKET`                                                    | 是否启用 `/dev-api` 的 WebSocket 代理                           | `Y`                                        |
+| `VITE_SSO_ALLOWED_REDIRECT_ORIGINS`                                     | SSO 回跳白名单（防开放重定向）；空 = 只允许本站                              | 空                                          |
+| `VITE_SSO_LEGACY_URL_TOKEN`                                             | 是否接受旧版 URL 携带 token（**默认关闭**，安全审计要求）                     | `N`                                        |
+| `VITE_CSP_CONNECT_EXTRA` / `VITE_CSP_FRAME_EXTRA` / `VITE_CSP_WS_EXTRA` | CSP 额外放行的连接 / iframe / WebSocket 来源（内嵌编辑站就靠 `frame-src`） | 空                                          |
+| `VITE_CSP_UNSAFE_EVAL`                                                  | 是否放行 `unsafe-eval`（默认关；设计器等需要时单独评估）                      | 空                                          |
+| `VITE_FILE_VIEWER_ENABLED`                                              | 是否启用文件预览/在线编辑入口                                          | `Y`                                        |
+| `VITE_FILE_PREVIEW_MAX_MB`                                              | 预览文件大小上限（与后端 `kkfileview.preview.max-file-size` 对齐）      | `50`                                       |
+| `VITE_KKFILEVIEW_SERVER_URL`                                            | kkfileview 服务地址（预览兜底）                                    | `http://localhost:8012`                    |
+| `VITE_ONLYOFFICE_URL` / `VITE_ONLYOFFICE_SDK_PATH`                      | OnlyOffice 服务地址与 SDK 路径                                  | `http://localhost:8078` / `/onlyofficeds/` |
+| `VITE_TEABLE_URL` / `VITE_TEABLE_API_URL`                               | Teable 前端与 API 地址                                        | `http://localhost:3000` / `:3001`          |
+| `VITE_TEABLE_SYNC_ENABLED` / `VITE_TEABLE_SYNC_INTERVAL`                | 多维表格同步开关与间隔（毫秒）                                          | `true` / `300000`                          |
+| `VITE_COLLAB_TASK_DEMO`                                                 | 协同任务模块是否用演示数据                                            | `N`                                        |
 
-> 改 `.env` 后需重启 `pnpm dev` 才能生效。
-> 多后台（老系统 Jeespring / 新系统 RuoYi）通过 `VITE_BACKEND_*` 系列变量切换，一般无需改动。
+> 改 `.env` 后需重启 `pnpm dev` 才能生效。  
+> 多后台（老系统 Jeespring / 新系统 RuoYi）通过 `VITE_BACKEND_*` 系列变量切换，一般无需改动。  
 > 生产环境变量在 `.env.prod`（模板 `.env.prod.example`）里。**`.env` 本身不入库**，`pnpm check:secrets` 会拦。
 
 ---
@@ -230,9 +244,9 @@ pnpm preview            # 本地预览 dist/ 构建结果
 
 - 产物输出到 `dist/`，部署到任意静态服务器（Nginx / 对象存储 / 静态托管）即可。
 - **`build:release` 不含 oa-office 合并**：发布若走它，需额外跑 `pnpm sync:oa-office`，否则线上 `/oa-office/` 整段 404。
-- `sync-oa-office.mjs` 会在复制前强校验 `quire/index.html`、`ledger/index.html`、`lectern/index.html`、
+- `sync-oa-office.mjs` 会在复制前强校验 `quire/index.html`、`ledger/index.html`、`lectern/index.html`、  
   `common/oa-bridge.js` 四个文件，缺一即失败退出（避免「能打开但保存下载到本地」的半截状态）。
-- 部署模板与 Docker 说明见 [docs/20261025-Docker打包部署指南.md](docs/20261025-Docker打包部署指南.md)、
+- 部署模板与 Docker 说明见 [docs/20261025-Docker打包部署指南.md](docs/20261025-Docker打包部署指南.md)、  
   [docs/20261029-Docker部署-零基础手把手教程.md](docs/20261029-Docker部署-零基础手把手教程.md)。
 
 ---
@@ -246,8 +260,8 @@ pnpm test          # Vitest 单元测试
 pnpm test:e2e      # Playwright 端到端测试（test:e2e:studio 只跑 Studio 相关用例）
 ```
 
-提交走两道钩子（`simple-git-hooks`）：`commit-msg` 校验提交信息（`pnpm commit:zh` 出中文格式），
-`pre-commit` 跑 `scripts/lint-staged.sh`——只对暂存区源码做增量 lint，外加 blank 布局登记、密钥扫描、
+提交走两道钩子（`simple-git-hooks`）：`commit-msg` 校验提交信息（`pnpm commit:zh` 出中文格式），  
+`pre-commit` 跑 `scripts/lint-staged.sh`——只对暂存区源码做增量 lint，外加 blank 布局登记、密钥扫描、  
 SFC 语法、按钮权限四道门禁（改了 `docs/Studio/*` 或 studio 源码还会跑 `check:studio-docs`）。
 
 常用门禁（CI/发布前建议全跑一遍）：
@@ -267,36 +281,10 @@ pnpm check:docker-deploy  # 部署模板与 Docker 一致性
 pnpm bench:studio         # Studio 性能预算
 ```
 
----
-
-## Office 文档预览与在线编辑
-
-打开/新建 Office 文件时，**引擎由后端裁决，前端只问不猜**：
-
-1. 先调 `GET /fe/file/office/route`（`fileId` / `type` / `mode`），拿 `{ engine, url, configuredEngine }`；
-2. `engine` 可能是 `oa-office` / `mini-office` / `onlyoffice`；后端配的引擎起不来时会回退，
-   此时 `configuredEngine !== engine`，前端据此提示「实际用了备选引擎」；
-3. 非 Office 格式或引擎都不可用时，走 kkfileview 预览兜底。
-
-三处消费者（都基于 `src/components/file-viewer/OaOfficePreview.vue`，文档见 `src/components/file-viewer/README.md`）：
-
-| 场景 | 位置 | 说明 |
-| --- | --- | --- |
-| 文档编辑主区页 | 路由 `/file-editor/:fileId`（`builtin.ts`，`keepAlive`） | 文件管家/文件库点开文档；oa-office 嵌入态无本地草稿恢复，切页签不销毁 iframe |
-| 流程表单填写 | `views/_business/workflow/.../FormBody.vue`（表单 `type=7`） | 可编辑步骤 `fill`（按步骤字段权限放开），已办/挂起 `view` |
-| 帮助文档详情 | `views/help-docs/components/DocDetail.vue` | 详情区内嵌只读预览，`oa-office → onlyoffice → 占位卡` 级联 |
-
-开发态两个内嵌站由 Vite 代理：`/oa-office → OA_OFFICE_DEV_URL`（缺省 `127.0.0.1:8760`，rewrite 换成 `/public`）、
-`/mini-office → MINI_OFFICE_DEV_URL`（缺省 `127.0.0.1:1420`）。
-生产态由 nginx 同子路径 `location /oa-office/`（`root` + `try_files $uri $uri/index.html =404`，**刻意不回落主应用**）承载，
-模板在 `deploy/templates/default.conf.template`。oa-office 侧的接入细节（交递、字段权限、表单契约）见
-`oa-office/docs/oa-form.md` 与 `docs/20261111-oa-office启动与部署指南.md`。
-
----
 
 ## 连接后端
 
-前端通过 `VITE_SERVICE_BASE_URL` 访问后端 `oa-service`，开发环境下由 Vite 代理转发。
+前端通过 `VITE_SERVICE_BASE_URL` 访问后端 `oa-service`，开发环境下由 Vite 代理转发。  
 `VITE_APP_CLIENT_ID` 必须与后端 `sys_client` 表中的 `client_id` 保持一致，否则登录会失败。
 
 后端 `oa-service` 启动要点（独立仓库）：
@@ -310,31 +298,25 @@ pnpm bench:studio         # Studio 性能预算
 
 ## 常见问题
 
-1. **`pnpm dev` 启动白屏 / 接口 404**
-   确认后端 `oa-service` 已启动且端口与 `VITE_SERVICE_BASE_URL` 一致；
+1. **`pnpm dev` 启动白屏 / 接口 404**  
+   确认后端 `oa-service` 已启动且端口与 `VITE_SERVICE_BASE_URL` 一致；  
    确认 `VITE_HTTP_PROXY=Y` 已开启。
-
-2. **登录失败 / 重定向异常**
-   检查 `VITE_APP_CLIENT_ID` 是否与后端 `sys_client.client_id` 匹配；
+2. **登录失败 / 重定向异常**  
+   检查 `VITE_APP_CLIENT_ID` 是否与后端 `sys_client.client_id` 匹配；  
    若不想走 SSO，将 `VITE_SSO_AUTO_REDIRECT` 设为 `N` 使用本地登录。
-
-3. **`node_modules` 缺失或依赖异常**
+3. **`node_modules` 缺失或依赖异常**  
    删除 `node_modules` 与 `pnpm-lock.yaml` 后重新 `pnpm install`。
-
-4. **类型检查报 `createAxiosConfig` 未导出**
+4. **类型检查报 `createAxiosConfig` 未导出**  
    确保依赖正常安装；该导出来自工作区子包 `@sa/axios`，依赖缺失时会报错。
-
-5. **生产环境菜单为空**
-   生产环境默认使用动态路由，需后端正常返回菜单数据；
+5. **生产环境菜单为空**  
+   生产环境默认使用动态路由，需后端正常返回菜单数据；  
    本地调试可暂时将 `VITE_AUTH_ROUTE_MODE` 设为 `static`。
-
-6. **打开文档白屏 / 保存后文件下载到本地**
-   前者多是 oa-office 静态服务器没起（`start.cmd`，8760）或 Vite 代理目标不对；
-   后者是**生产产物没同步**——`dist/oa-office/` 缺 `common/oa-bridge.js` 时编辑器会退化成纯本地文件模式，
+6. **打开文档白屏 / 保存后文件下载到本地**  
+   前者多是 oa-office 静态服务器没起（`start.cmd`，8760）或 Vite 代理目标不对；  
+   后者是**生产产物没同步**——`dist/oa-office/` 缺 `common/oa-bridge.js` 时编辑器会退化成纯本地文件模式，  
    重跑 `pnpm sync:oa-office`（它会校验四个必需文件）。
-
-7. **`vue-tsc` 内存不足 / 卡死**
-   用 `pnpm typecheck`（脚本已带 `--max-old-space-size=24576`），别直接调 `vue-tsc`；
+7. **`vue-tsc` 内存不足 / 卡死**  
+   用 `pnpm typecheck`（脚本已带 `--max-old-space-size=24576`），别直接调 `vue-tsc`；  
    存量类型错误用 `pnpm typecheck:full` 看基线增量，而不是要求一次性清零。
 
 ---
@@ -351,7 +333,7 @@ pnpm bench:studio         # Studio 性能预算
 
 请勿通过公开 Issue 报告安全漏洞。私有披露渠道与项目威胁模型见 [`SECURITY.md`](./SECURITY.md)。
 
-> 纯前端产物的任何内容都可被访问者读取。前端校验只是交互约束，不是安全边界；
+> 纯前端产物的任何内容都可被访问者读取。前端校验只是交互约束，不是安全边界；  
 > 身份、租户、权限必须以服务端验签后的 token 为唯一依据，密钥一律不得进入 `VITE_*` 变量。
 
 ---
