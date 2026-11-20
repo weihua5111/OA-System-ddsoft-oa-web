@@ -13,7 +13,7 @@
  * 被依赖：src/router/routes/index.ts（path: /collab-task/report/detail/:id）
  */
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import {
   NButton,
   NCard,
@@ -86,7 +86,6 @@ import ReportTaskDetail from '@/views/collab-task/components/ReportTaskDetail.vu
 defineOptions({ name: 'CollabTaskReportDetail' });
 
 const route = useRoute();
-const router = useRouter();
 const store = useCollabTaskStore();
 const message = useMessage();
 /** 快捷操作按操作位权限显隐 */
@@ -116,6 +115,8 @@ const loading = ref(true);
 const loadError = ref('');
 const logs = ref<TaskLog[]>([]);
 const subtasks = ref<Task[]>([]);
+/** 父任务：parentId 存在时拉取，父子任务面板「有才显示」 */
+const parentTask = ref<Task | null>(null);
 const worklogs = ref<Worklog[]>([]);
 const costs = ref<CostItem[]>([]);
 const relations = ref<TaskRelation[]>([]);
@@ -166,14 +167,17 @@ async function load() {
     reason.value = '';
     if (task.value) store.visit(task.value);
 
-    const [logRes, subRes, worklogRes, costRes, relationRes, commentRes] = await Promise.all([
+    const [logRes, subRes, worklogRes, costRes, relationRes, commentRes, parentRes] = await Promise.all([
       fetchTaskLogs(taskId.value),
       fetchSubTasks(taskId.value),
       fetchWorklogs(taskId.value),
       fetchCosts(taskId.value),
       fetchRelations(taskId.value),
-      fetchComments(taskId.value)
+      fetchComments(taskId.value),
+      // 父任务单独失败不拖垮整页（catch 收敛为 null，面板不显示父任务行）
+      data.parentId ? fetchTaskDetail(data.parentId).catch(() => null) : Promise.resolve(null)
     ]);
+    parentTask.value = parentRes ? parentRes.data : null;
     logs.value = logRes.data;
     // 子任务一次取回，子任务面板与检查事项面板（关联子任务必选）共用
     subtasks.value = subRes.data;
@@ -183,6 +187,7 @@ async function load() {
     comments.value = commentRes.data;
   } catch (e) {
     task.value = null;
+    parentTask.value = null;
     loadError.value = e instanceof Error ? e.message : '任务加载失败，请稍后重试';
   } finally {
     loading.value = false;
@@ -264,9 +269,9 @@ function onPanelChanged() {
   load();
 }
 
-/** 子任务面板点标题：在同一个详情窗口内切到该子任务 */
+/** 父/子任务点标题：新浏览器标签页打开详情（与列表页同口径，不覆盖当前页） */
 function openSubtask(id: string) {
-  router.push(`/collab-task/report/detail/${id}`);
+  window.open(`${window.location.origin}/collab-task/report/detail/${id}`, '_blank');
 }
 
 async function submitAccept() {
@@ -446,9 +451,15 @@ async function confirmRejectWorklog() {
           <TaskChecklistPanel :task-id="taskId" :task="task" :sub-tasks="subtasks" />
         </NTabPane>
 
-        <!-- 子任务（任务分解：新建/指派/就地钻取） -->
-        <NTabPane name="sub" tab="子任务">
-          <TaskSubtaskPanel :task-id="taskId" :sub-tasks="subtasks" @changed="onPanelChanged" @open="openSubtask" />
+        <!-- 父子任务：父任务/子任务有才显示，点标题新标签页打开 -->
+        <NTabPane name="sub" tab="父子任务">
+          <TaskSubtaskPanel
+            :task-id="taskId"
+            :sub-tasks="subtasks"
+            :parent-task="parentTask"
+            @changed="onPanelChanged"
+            @open="openSubtask"
+          />
         </NTabPane>
 
         <!-- 工时成本 -->
