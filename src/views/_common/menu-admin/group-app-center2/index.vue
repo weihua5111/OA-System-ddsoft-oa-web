@@ -1452,6 +1452,9 @@ function onWindowFocus() {
   display: flex;
   align-items: center;
   gap: 8px;
+  /* 20261120-chenweihua：IM 常驻挂载后其全局 im-module.scss 的 .msg-content border-bottom
+     泄漏到本页通知条目（底部多一条线），这里显式去除；特异性高于全局规则，仅本页生效 */
+  border-bottom: none;
 }
 .msg-full-item .msg-title {
   flex-shrink: 0;
