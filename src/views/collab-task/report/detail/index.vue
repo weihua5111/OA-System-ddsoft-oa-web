@@ -66,6 +66,7 @@ import type {
   CostItem,
   Task,
   TaskComment,
+  TaskInput,
   TaskLog,
   TaskRelation,
   Worklog
@@ -228,15 +229,34 @@ async function saveAssignee() {
   load();
 }
 
-/** 保存实际投入，仅传变更项，避免覆盖无关字段 */
+/**
+ * 实际投入自动保存（20261120 去掉手动保存按钮）：输入变化后延时 1 秒提交，仅传变更项。
+ * 保存后只把变更写回 task 本地，不走 load()：整页重载会重置表单、打断连续输入。
+ * load() 重置 actualForm 同样触发 watch，但此时与 task 现值一致，比对后跳过，不会误保存。
+ */
+let actualSaveTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  actualForm,
+  () => {
+    clearTimeout(actualSaveTimer);
+    actualSaveTimer = setTimeout(saveActual, 1000);
+  },
+  { deep: true }
+);
+
 async function saveActual() {
-  await updateTask(taskId.value, {
-    actualStart: actualForm.value.actualStart,
-    actualEnd: actualForm.value.actualEnd,
-    actualHours: actualForm.value.actualHours
-  });
-  message.success('实际信息已更新');
-  load();
+  const t = task.value;
+  if (!t) return;
+  const f = actualForm.value;
+  // 与 task 现值逐项比对，无变化不发请求，避免覆盖无关字段
+  const patch: TaskInput = {};
+  if (f.actualStart !== t.actualStart) patch.actualStart = f.actualStart;
+  if (f.actualEnd !== t.actualEnd) patch.actualEnd = f.actualEnd;
+  if (f.actualHours !== t.actualHours) patch.actualHours = f.actualHours;
+  if (!Object.keys(patch).length) return;
+  await updateTask(taskId.value, patch);
+  Object.assign(t, patch);
+  message.success('实际信息已自动保存');
 }
 
 /** 子任务面板内变更（增删改）后刷新详情 */
@@ -371,7 +391,7 @@ async function confirmRejectWorklog() {
     <!-- 基础信息：直接展示在顶部快捷操作栏下方 -->
     <TaskBasicInfo :task="task" />
 
-    <!-- 实际投入：可编辑（task:update），更新时间只读，由后端自动维护 -->
+    <!-- 实际投入：可编辑（task:update），输入后延时 1 秒自动保存；更新时间只读，由后端自动维护 -->
     <!-- 白色卡片承载，与快捷操作栏/基础信息表视觉统一 -->
     <!-- flex:0 0 auto：同快捷操作栏，豁免全局页级卡片 flex:1 撑满，按内容收缩 -->
     <NCard v-if="can('task:update')" size="small" style="flex: 0 0 auto" content-style="padding: 8px 12px">
@@ -406,9 +426,6 @@ async function confirmRejectWorklog() {
           </NFormItem>
         </NGi>
       </NGrid>
-      <NSpace justify="end">
-        <NButton size="small" type="primary" @click="saveActual">保存实际信息</NButton>
-      </NSpace>
     </NCard>
     <NText depth="3" style="display: block; font-size: 12px">更新时间：{{ task.updateTime || '-' }}</NText>
 
