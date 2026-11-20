@@ -17,7 +17,6 @@ import { useRoute } from 'vue-router';
 import {
   NButton,
   NCard,
-  NDatePicker,
   NDescriptions,
   NDescriptionsItem,
   NDivider,
@@ -25,8 +24,6 @@ import {
   NEmpty,
   NForm,
   NFormItem,
-  NGi,
-  NGrid,
   NInput,
   NInputNumber,
   NModal,
@@ -54,7 +51,6 @@ import {
   likeComment,
   rejectWorklog,
   submitAcceptance,
-  updateTask,
   updateTaskProgress,
   updateTaskStatus
 } from '@/service/api/collab-task';
@@ -67,13 +63,13 @@ import type {
   CostItem,
   Task,
   TaskComment,
-  TaskInput,
   TaskLog,
   TaskRelation,
   Worklog
 } from '@/types/api/collab-task';
 import { ACCEPT_METHOD_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
+import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
 import CommentList from '@/views/collab-task/components/CommentList.vue';
 import TaskBasicInfo from '@/views/collab-task/components/TaskBasicInfo.vue';
 import TaskChecklistPanel from '@/views/collab-task/components/TaskChecklistPanel.vue';
@@ -96,6 +92,11 @@ const canApproveWorklog = computed(() => hasAuth(TASK_PERMS.worklogApprove.code)
 const taskId = computed(() => (route.params.id as string) || '');
 
 const task = ref<Task | null>(null);
+/** 当前用户是否任务负责人：负责人可直接改任意状态（与后端负责人绕过规则一致） */
+const isOwner = computed(() => {
+  const t = task.value;
+  return t !== null && t.assigneeId === getCurrentUserId();
+});
 /**
  * 报告提交类任务（如「月度报告提交」）走整页报告布局 ReportTaskDetail，
  * 其余任务保持原通用详情不动。识别口径：类型文案 / category / 报告自定义字段三者命中其一。
@@ -126,8 +127,7 @@ const activeTab = ref('sub');
 
 /** 快捷操作状态 */
 const quickProgress = ref(0);
-/** 基础信息下方可编辑的实际投入（仅 task:update 可见） */
-const actualForm = ref<{ actualStart?: string; actualEnd?: string; actualHours?: number }>({});
+
 const showAccept = ref(false);
 const acceptForm = ref({
   method: 'SINGLE' as AcceptMethod,
@@ -162,6 +162,8 @@ const nextStatusCodes = ref<number[] | null>(null);
  * 无项目工作流配置时后端自动回退默认状态机。
  */
 const nextStatusOptions = computed(() => {
+  // 负责人可直接改任意状态（与后端负责人绕过规则一致）
+  if (isOwner.value) return statusOptions.filter(o => o.key !== task.value?.status);
   if (nextStatusCodes.value === null) return statusOptions;
   const allowed = new Set(nextStatusCodes.value.map(String));
   return statusOptions.filter(o => allowed.has(String(STATUS_CODE[String(o.key)])));
@@ -182,11 +184,6 @@ async function load() {
     data.actualHours = Number(data.actualHours) || 0;
     task.value = data;
     quickProgress.value = data.progress;
-    actualForm.value = {
-      actualStart: data.actualStart,
-      actualEnd: data.actualEnd,
-      actualHours: data.actualHours
-    };
     if (task.value) store.visit(task.value);
 
     // 状态菜单的合法目标态随任务本体一起刷新（状态变更后 load 会重取）
@@ -281,36 +278,6 @@ async function onStatusSelect(key: string | number) {
     .catch(() => undefined);
 }
 
-/**
- * 实际投入自动保存（20261120 去掉手动保存按钮）：输入变化后延时 1 秒提交，仅传变更项。
- * 保存后只把变更写回 task 本地，不走 load()：整页重载会重置表单、打断连续输入。
- * load() 重置 actualForm 同样触发 watch，但此时与 task 现值一致，比对后跳过，不会误保存。
- */
-let actualSaveTimer: ReturnType<typeof setTimeout> | undefined;
-watch(
-  actualForm,
-  () => {
-    clearTimeout(actualSaveTimer);
-    actualSaveTimer = setTimeout(saveActual, 1000);
-  },
-  { deep: true }
-);
-
-async function saveActual() {
-  const t = task.value;
-  if (!t) return;
-  const f = actualForm.value;
-  // 与 task 现值逐项比对，无变化不发请求，避免覆盖无关字段
-  const patch: TaskInput = {};
-  if (f.actualStart !== t.actualStart) patch.actualStart = f.actualStart;
-  if (f.actualEnd !== t.actualEnd) patch.actualEnd = f.actualEnd;
-  if (f.actualHours !== t.actualHours) patch.actualHours = f.actualHours;
-  if (!Object.keys(patch).length) return;
-  await updateTask(taskId.value, patch);
-  Object.assign(t, patch);
-  message.success('实际信息已自动保存');
-}
-
 /** 子任务面板内变更（增删改）后刷新详情 */
 function onPanelChanged() {
   load();
@@ -401,7 +368,7 @@ async function confirmRejectWorklog() {
       <!-- 20261120：标题信息居左、快捷操作居右，同一行展示（窄屏自动换行） -->
       <NSpace align="center" justify="space-between" wrap>
         <NSpace align="center" wrap>
-          <span style="font-weight: 600">{{ task.code }}</span>
+          <span style="font-weight: 600">{{ task.title }}</span>
           <!--
             20261120：状态标签点击出下拉（hover 触发不符合"点击选择"直觉），只列合法目标态，
             选中即自动保存；无 task:update 权限或终态无可选目标时下拉禁用，仅展示
@@ -417,7 +384,7 @@ async function confirmRejectWorklog() {
             </span>
           </NDropdown>
           <TaskPriorityTag :priority="task.priority" />
-          <NText depth="3">{{ task.title }}</NText>
+          <NText depth="3">{{ task.code }}</NText>
         </NSpace>
         <NSpace align="center" wrap>
           <template v-if="can('task:update')">
@@ -433,45 +400,13 @@ async function confirmRejectWorklog() {
       </NSpace>
     </NCard>
 
-    <!-- 基础信息：直接展示在顶部快捷操作栏下方 -->
-    <TaskBasicInfo :task="task" />
+    <!-- 基础信息：直接展示在顶部快捷操作栏下方；状态下拉与实际投入（仅负责人）在表格内编辑 -->
+    <TaskBasicInfo
+      :task="task"
+      :status-options="can('task:update') ? nextStatusOptions : []"
+      @status-select="onStatusSelect"
+    />
 
-    <!-- 实际投入：可编辑（task:update），输入后延时 1 秒自动保存；更新时间只读，由后端自动维护 -->
-    <!-- 白色卡片承载，与快捷操作栏/基础信息表视觉统一 -->
-    <!-- flex:0 0 auto：同快捷操作栏，豁免全局页级卡片 flex:1 撑满，按内容收缩 -->
-    <NCard v-if="can('task:update')" size="small" style="flex: 0 0 auto" content-style="padding: 8px 12px">
-      <NDivider style="margin: 0 0 8px">实际投入</NDivider>
-      <!-- 一行三列，标题在左、输入在右（label-width 固定 90px，保证三列输入框起点对齐） -->
-      <NGrid :cols="3" :x-gap="16" responsive="screen">
-        <NGi>
-          <NFormItem label="实际开始" label-placement="left" label-width="90">
-            <NDatePicker
-              v-model:formatted-value="actualForm.actualStart"
-              value-format="yyyy-MM-dd"
-              type="date"
-              clearable
-              style="width: 100%"
-            />
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="实际结束" label-placement="left" label-width="90">
-            <NDatePicker
-              v-model:formatted-value="actualForm.actualEnd"
-              value-format="yyyy-MM-dd"
-              type="date"
-              clearable
-              style="width: 100%"
-            />
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="实际工时(h)" label-placement="left" label-width="90">
-            <NInputNumber v-model:value="actualForm.actualHours" :min="0" style="width: 100%" />
-          </NFormItem>
-        </NGi>
-      </NGrid>
-    </NCard>
     <NText depth="3" style="display: block; font-size: 12px">更新时间：{{ task.updateTime || '-' }}</NText>
 
     <!--

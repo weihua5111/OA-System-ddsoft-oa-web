@@ -10,21 +10,52 @@
  *   任一辅助查询失败只降级为显示 ID，不影响基础信息本身。
  */
 import { computed, ref, watch } from 'vue';
-import { NDescriptions, NDescriptionsItem, NProgress, NSpace, NTag } from 'naive-ui';
-import { ensureUserNames, fetchTaskAttachments, fetchTaskDetail, userNameOf } from '@/service/api/collab-task';
+import {
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDropdown,
+  NInputNumber,
+  NProgress,
+  NSpace,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
+  ensureUserNames,
+  fetchTaskAttachments,
+  fetchTaskDetail,
+  updateTask,
+  userNameOf
+} from '@/service/api/collab-task';
 import { fetchObjectives } from '@/service/api/okr';
 import { fetchProjectList } from '@/service/api/project';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { openFilePreview } from '@/components/file-viewer/open-file-preview';
-import type { Task, TaskAttachment } from '@/types/api/collab-task';
+import type { Task, TaskAttachment, TaskInput } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
+import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
 import TaskStatusTag from './TaskStatusTag.vue';
 import TaskPriorityTag from './TaskPriorityTag.vue';
 
-const props = defineProps<{ task: Task }>();
+const props = defineProps<{
+  task: Task;
+  /** 状态下拉选项（空数组=只读），由父页按权限/负责人规则决定 */
+  statusOptions?: { label: string; key: string }[];
+}>();
+
+const emit = defineEmits<{
+  /** 状态下拉选中，交由父页执行流转保存 */
+  (e: 'statusSelect', key: string): void;
+}>();
+
+const message = useMessage();
 
 /** 工时属成本字段，沿用抽屉的字段级权限显隐 */
 const { canField } = usePerms();
+
+/** 当前用户是否任务负责人：仅负责人可编辑实际开始/结束/工时 */
+const isOwner = computed(() => props.task.assigneeId === getCurrentUserId());
 
 /** 风险等级整数在映射层已转枚举，这里只做中文展示 */
 const RISK_TEXT: Record<string, string> = { NONE: '无', LOW: '低', MID: '中', HIGH: '高' };
@@ -63,6 +94,50 @@ const durationText = computed(() => {
 /** 富文本描述含 HTML 标签，纯文本插值会把标签当正文显示 */
 const hasDescription = computed(() => Boolean(props.task?.description && props.task.description.trim()));
 
+// ==================== 实际投入（20261120 从详情页底部卡片移入表格，仅负责人可编辑，自动保存） ====================
+
+const actualForm = ref<{ actualStart: string | null; actualEnd: string | null; actualHours?: number }>({
+  actualStart: null,
+  actualEnd: null
+});
+
+// 任务加载/刷新（父页 load() 替换 task 对象）后同步表单
+watch(
+  () => [props.task.actualStart, props.task.actualEnd, props.task.actualHours] as const,
+  ([s, e, h]) => {
+    actualForm.value = { actualStart: s ?? null, actualEnd: e ?? null, actualHours: h };
+  },
+  { immediate: true }
+);
+
+/**
+ * 实际投入自动保存：输入变化后延时 1 秒提交，仅传变更项。
+ * 保存后只把变更写回 task 本地，不触发整页重载：整页重载会重置表单、打断连续输入。
+ */
+let actualSaveTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  actualForm,
+  () => {
+    clearTimeout(actualSaveTimer);
+    actualSaveTimer = setTimeout(saveActual, 1000);
+  },
+  { deep: true }
+);
+
+async function saveActual() {
+  const t = props.task;
+  const f = actualForm.value;
+  // 与 task 现值逐项比对，无变化不发请求，避免覆盖无关字段
+  const patch: TaskInput = {};
+  if ((f.actualStart ?? undefined) !== t.actualStart) patch.actualStart = f.actualStart ?? undefined;
+  if ((f.actualEnd ?? undefined) !== t.actualEnd) patch.actualEnd = f.actualEnd ?? undefined;
+  if (f.actualHours !== t.actualHours) patch.actualHours = f.actualHours;
+  if (!Object.keys(patch).length) return;
+  await updateTask(t.id, patch);
+  Object.assign(t, patch);
+  message.success('实际信息已自动保存');
+}
+
 async function load() {
   const t = props.task;
   if (!t?.id) return;
@@ -88,10 +163,30 @@ watch(() => props.task?.id, load, { immediate: true });
 
 <template>
   <!-- 一行三列，标题在左、值在右；长内容字段（人员列表/富文本等）span=3 独占整行 -->
-  <NDescriptions :column="3" label-placement="left" label-align="right" bordered size="small">
+  <!-- 20261120：标签列固定宽+不换行，避免长任务内容把标签列挤压成竖排换行 -->
+  <NDescriptions
+    :column="3"
+    label-placement="left"
+    label-align="right"
+    bordered
+    size="small"
+    label-style="width: 110px; white-space: nowrap;"
+  >
     <NDescriptionsItem label="编号">{{ task.code }}</NDescriptionsItem>
     <NDescriptionsItem label="类型">{{ task.type || '-' }}</NDescriptionsItem>
-    <NDescriptionsItem label="状态"><TaskStatusTag :status="task.status" /></NDescriptionsItem>
+    <NDescriptionsItem label="状态">
+      <!-- 点击出下拉改状态（选项由父页传入：负责人全量、其余合法目标态），选中即自动保存 -->
+      <NDropdown
+        trigger="click"
+        :options="statusOptions || []"
+        :disabled="!statusOptions?.length"
+        @select="(key: string | number) => emit('statusSelect', String(key))"
+      >
+        <span style="display: inline-flex; cursor: pointer" title="点击切换状态">
+          <TaskStatusTag :status="task.status" />
+        </span>
+      </NDropdown>
+    </NDescriptionsItem>
     <NDescriptionsItem label="优先级"><TaskPriorityTag :priority="task.priority" /></NDescriptionsItem>
     <NDescriptionsItem label="分类">{{ task.category || '-' }}</NDescriptionsItem>
     <NDescriptionsItem label="风险">{{ RISK_TEXT[task.riskLevel || 'NONE'] }}</NDescriptionsItem>
@@ -121,11 +216,45 @@ watch(() => props.task?.id, load, { immediate: true });
     <NDescriptionsItem label="层级">第 {{ (task.level ?? 0) + 1 }} 级</NDescriptionsItem>
 
     <NDescriptionsItem label="计划时间">{{ task.planStart || '-' }} ~ {{ task.planEnd || '-' }}</NDescriptionsItem>
-    <NDescriptionsItem label="实际时间">{{ task.actualStart || '-' }} ~ {{ task.actualEnd || '-' }}</NDescriptionsItem>
-    <NDescriptionsItem label="工期">{{ durationText }}</NDescriptionsItem>
-    <NDescriptionsItem v-if="canField('cost')" label="工时">
-      {{ task.actualHours ?? 0 }} / {{ task.estHours ?? 0 }} h
+    <!-- 实际开始/结束：负责人可在表格内直接改（自动保存），其余只读 -->
+    <NDescriptionsItem label="实际开始">
+      <NDatePicker
+        v-if="isOwner"
+        v-model:formatted-value="actualForm.actualStart"
+        value-format="yyyy-MM-dd"
+        type="date"
+        clearable
+        size="small"
+        style="width: 100%"
+      />
+      <span v-else>{{ task.actualStart || '-' }}</span>
     </NDescriptionsItem>
+    <NDescriptionsItem label="实际结束">
+      <NDatePicker
+        v-if="isOwner"
+        v-model:formatted-value="actualForm.actualEnd"
+        value-format="yyyy-MM-dd"
+        type="date"
+        clearable
+        size="small"
+        style="width: 100%"
+      />
+      <span v-else>{{ task.actualEnd || '-' }}</span>
+    </NDescriptionsItem>
+    <NDescriptionsItem label="工期">{{ durationText }}</NDescriptionsItem>
+    <!-- 实际工时：负责人可编辑（自动保存）；预估工时只读 -->
+    <NDescriptionsItem v-if="canField('cost')" label="实际工时">
+      <NInputNumber
+        v-if="isOwner"
+        v-model:value="actualForm.actualHours"
+        :min="0"
+        size="small"
+        :show-button="false"
+        style="width: 100%"
+      />
+      <span v-else>{{ task.actualHours ?? 0 }} h</span>
+    </NDescriptionsItem>
+    <NDescriptionsItem v-if="canField('cost')" label="预估工时">{{ task.estHours ?? 0 }} h</NDescriptionsItem>
     <NDescriptionsItem label="权重">{{ task.weight ?? '-' }}</NDescriptionsItem>
     <NDescriptionsItem label="里程碑">
       {{ task.milestone ? `M${task.milestoneLevel || 1} 级` : '否' }}
