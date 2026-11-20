@@ -217,34 +217,33 @@ async function saveRecord() {
     <NDivider style="margin: 12px 0" />
 
     <NEmpty v-if="!items.length" description="暂无检查事项" size="small" />
-    <div
-      v-for="c in items"
-      :key="c.id"
-      style="
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 0;
-        border-bottom: 1px dashed var(--line-color, #f0f0f0);
-      "
-    >
-      <NCheckbox :checked="c.done" :disabled="!can('task:update')" @update:checked="toggle(c)">
-        <span :style="c.done ? 'color:#999;text-decoration:line-through' : ''">{{ c.title }}</span>
-      </NCheckbox>
-      <NTag v-if="c.subTaskTitle" size="tiny" :bordered="false" type="info">{{ c.subTaskTitle }}</NTag>
-      <NTag v-if="c.checkCycle && c.checkCycle !== 'ONCE'" size="tiny" :bordered="false">
-        {{ CHECK_CYCLE_LABEL[c.checkCycle] }}
-      </NTag>
-      <NTag v-if="isDue(c)" size="tiny" :bordered="false" type="error">今日待检查</NTag>
-      <span style="font-size: 12px; color: #999; margin-left: auto">
-        {{ c.assigneeId ? userNameOf(c.assigneeId) : '' }}
-        {{ c.nextCheckDate ? ' 下次:' + c.nextCheckDate : '' }}{{ c.dueDate ? ' 截止:' + c.dueDate : '' }}
-      </span>
-      <NButton size="tiny" text type="primary" :disabled="c.done" @click="openRecord(c)">检查结果</NButton>
-      <NPopconfirm v-if="can('task:delete')" @positive-click="remove(c)">
-        <template #trigger><NButton size="tiny" text type="error">删除</NButton></template>
-        删除后历史检查记录一并失效，确认删除？
-      </NPopconfirm>
+    <!--
+ 每个事项分两层：上层 flex 行放勾选/标题/标签/元信息/删除；
+         「检查结果」按钮单独放到行下方，左缩进 24px（勾选框 16px + 标签间距 8px）与标题对齐，
+         虚线分隔线移到外层底部，保证整条事项（含下方按钮）共用一条分隔线 
+-->
+    <div v-for="c in items" :key="c.id" style="padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <NCheckbox :checked="c.done" :disabled="!can('task:update')" @update:checked="toggle(c)">
+          <span :style="c.done ? 'color:#999;text-decoration:line-through' : ''">{{ c.title }}</span>
+        </NCheckbox>
+        <NTag v-if="c.subTaskTitle" size="tiny" :bordered="false" type="info">{{ c.subTaskTitle }}</NTag>
+        <NTag v-if="c.checkCycle && c.checkCycle !== 'ONCE'" size="tiny" :bordered="false">
+          {{ CHECK_CYCLE_LABEL[c.checkCycle] }}
+        </NTag>
+        <NTag v-if="isDue(c)" size="tiny" :bordered="false" type="error">今日待检查</NTag>
+        <span style="font-size: 12px; color: #999; margin-left: auto">
+          {{ c.assigneeId ? userNameOf(c.assigneeId) : '' }}
+          {{ c.nextCheckDate ? ' 下次:' + c.nextCheckDate : '' }}{{ c.dueDate ? ' 截止:' + c.dueDate : '' }}
+        </span>
+        <NPopconfirm v-if="can('task:delete')" @positive-click="remove(c)">
+          <template #trigger><NButton size="tiny" text type="error">删除</NButton></template>
+          删除后历史检查记录一并失效，确认删除？
+        </NPopconfirm>
+      </div>
+      <div style="margin-top: 4px; padding-left: 24px">
+        <NButton size="tiny" text type="primary" :disabled="c.done" @click="openRecord(c)">检查结果</NButton>
+      </div>
     </div>
 
     <!-- 检查结果：一次填写即追加记录，历史全保留 -->
