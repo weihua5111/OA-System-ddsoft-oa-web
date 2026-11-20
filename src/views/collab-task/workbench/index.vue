@@ -267,10 +267,66 @@ const visibleTasks = computed(() => {
   });
 });
 
-/** 列表视图分页切片（看板视图不分页，按列全量展示已加载任务） */
-const pagedTasks = computed(() => {
+/* ======================= 列表树形层级（父子任务，参考部门管理树表的组树做法） ======================= */
+
+/** 树节点：任务本体 + 直接子节点（按 parentId 在「已筛选任务集」内组装） */
+interface TaskNode {
+  task: Task;
+  children: TaskNode[];
+}
+
+/**
+ * 把筛选后的一维任务集组装成树：
+ * - parentId 能在当前集合里找到 → 挂到父节点下，子任务紧跟父任务展示；
+ * - 找不到（父任务被筛掉 / 超出加载上限 / 本身是顶级）→ 作为根节点，保证筛选结果不丢行。
+ * 后端已按 sortOrder,id 排序，Map 保持插入顺序，组树后同级相对顺序不变。
+ */
+const treeRoots = computed<TaskNode[]>(() => {
+  const nodes = new Map<string, TaskNode>();
+  visibleTasks.value.forEach(task => nodes.set(task.id, { task, children: [] }));
+  const roots: TaskNode[] = [];
+  nodes.forEach(node => {
+    const parent = node.task.parentId ? nodes.get(node.task.parentId) : undefined;
+    // parent !== node 防自引用；互为父子的环会整体脱离根集而不被渲染（后端限制最多 5 层，正常不会出现）
+    if (parent && parent !== node) parent.children.push(node);
+    else roots.push(node);
+  });
+  return roots;
+});
+
+/** 处于收起态的父任务 id 集合（默认全部展开，下级任务直接可见）；整体替换 Set 以触发响应式 */
+const collapsedIds = ref(new Set<string>());
+
+/** 展开 / 收起某个父任务的子树 */
+function toggleExpand(id: string): void {
+  const next = new Set(collapsedIds.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  collapsedIds.value = next;
+}
+
+/** 分页按「根任务」切片：子任务永远跟随父任务同页展示，不会被分页拆散（看板视图不分页，不受影响） */
+const pagedRoots = computed(() => {
   const start = (page.value - 1) * pageSize.value;
-  return visibleTasks.value.slice(start, start + pageSize.value);
+  return treeRoots.value.slice(start, start + pageSize.value);
+});
+
+/** 表格行：深度优先拍平后的节点，带缩进深度与直接子任务数 */
+interface TreeRow {
+  task: Task;
+  depth: number;
+  childCount: number;
+}
+
+/** 当前页的展示行 = 根任务子树深度优先拍平；收起的父任务跳过其子树 */
+const pagedRows = computed<TreeRow[]>(() => {
+  const rows: TreeRow[] = [];
+  const walk = (node: TaskNode, depth: number): void => {
+    rows.push({ task: node.task, depth, childCount: node.children.length });
+    if (!collapsedIds.value.has(node.task.id)) node.children.forEach(child => walk(child, depth + 1));
+  };
+  pagedRoots.value.forEach(root => walk(root, 0));
+  return rows;
 });
 
 // 筛选/范围变化回到第一页，避免停在空页
@@ -648,68 +704,99 @@ async function saveTemplate() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="task in pagedTasks" :key="task.id" :class="{ 'wb-table__row--done': task.status === 'DONE' }">
+          <tr
+            v-for="row in pagedRows"
+            :key="row.task.id"
+            :class="{ 'wb-table__row--done': row.task.status === 'DONE' }"
+          >
             <td>
-              <div class="wb-item__title wb-item__title--link" @click="openDetail(task)">{{ task.title }}</div>
-              <div v-if="plainDescription(task)" class="wb-item__note">{{ plainDescription(task) }}</div>
+              <!-- 树形缩进：每深一级左移 20px，子任务紧跟在父任务下方（参考部门管理树表） -->
+              <div :style="{ paddingLeft: `${row.depth * 20}px` }">
+                <div class="wb-item__head">
+                  <!-- 有子任务：展开/收起箭头；叶子任务用等宽占位保持标题对齐 -->
+                  <button
+                    v-if="row.childCount"
+                    type="button"
+                    class="wb-tree__toggle"
+                    :aria-expanded="!collapsedIds.has(row.task.id)"
+                    :title="collapsedIds.has(row.task.id) ? '展开子任务' : '收起子任务'"
+                    @click="toggleExpand(row.task.id)"
+                  >
+                    <SvgIcon
+                      icon="mdi:chevron-down"
+                      class="wb-tree__arrow"
+                      :class="{ 'is-collapsed': collapsedIds.has(row.task.id) }"
+                    />
+                  </button>
+                  <span v-else class="wb-tree__placeholder" aria-hidden="true"></span>
+                  <div class="wb-item__title wb-item__title--link" @click="openDetail(row.task)">
+                    {{ row.task.title }}
+                  </div>
+                  <!-- 直接子任务数徽标：收起时也能知道下面挂了多少任务 -->
+                  <span v-if="row.childCount" class="wb-tree__count" title="直接子任务数">{{ row.childCount }}</span>
+                </div>
+                <div v-if="plainDescription(row.task)" class="wb-item__note wb-item__note--indent">
+                  {{ plainDescription(row.task) }}
+                </div>
+              </div>
             </td>
-            <td>{{ task.assigneeName || '未分配' }}</td>
+            <td>{{ row.task.assigneeName || '未分配' }}</td>
             <td>
               <NSelect
                 v-if="can('task:update')"
-                :value="task.priority || 2"
+                :value="row.task.priority || 2"
                 :options="PRIORITY_OPTIONS"
                 size="tiny"
                 style="width: 100%"
-                @update:value="(v: Priority) => inlinePriority(task, v)"
+                @update:value="(v: Priority) => inlinePriority(row.task, v)"
               />
-              <span v-else class="wb-badge" :style="badgeStyle(priorityMeta(task.priority))">
-                {{ priorityMeta(task.priority).label }}
+              <span v-else class="wb-badge" :style="badgeStyle(priorityMeta(row.task.priority))">
+                {{ priorityMeta(row.task.priority).label }}
               </span>
             </td>
             <td>
-              <span class="wb-badge" :style="badgeStyle(STATUS_META[task.status])">
-                {{ STATUS_META[task.status].label }}
+              <span class="wb-badge" :style="badgeStyle(STATUS_META[row.task.status])">
+                {{ STATUS_META[row.task.status].label }}
               </span>
             </td>
             <td>
               <div class="wb-progress">
                 <NProgress
                   type="line"
-                  :percentage="progressOf(task)"
+                  :percentage="progressOf(row.task)"
                   :height="6"
                   :show-indicator="false"
-                  :color="progressColor(task)"
+                  :color="progressColor(row.task)"
                 />
-                <span class="wb-progress__text">{{ progressOf(task) }}%</span>
+                <span class="wb-progress__text">{{ progressOf(row.task) }}%</span>
               </div>
             </td>
-            <td :class="{ 'wb-due--danger': isOverdue(task) }">
+            <td :class="{ 'wb-due--danger': isOverdue(row.task) }">
               <NDatePicker
                 v-if="can('task:update')"
-                :formatted-value="dueDateOf(task) || null"
+                :formatted-value="dueDateOf(row.task) || null"
                 value-format="yyyy-MM-dd"
                 type="date"
                 size="small"
                 clearable
                 style="width: 100%"
-                @update:formatted-value="(v: string | null) => inlineDue(task, v)"
+                @update:formatted-value="(v: string | null) => inlineDue(row.task, v)"
               />
-              <template v-else>{{ dueDateOf(task) || '未排期' }}</template>
+              <template v-else>{{ dueDateOf(row.task) || '未排期' }}</template>
             </td>
             <td>
               <NSpace size="small" :wrap="false">
-                <NButton text size="tiny" type="primary" @click="openDetail(task)">查看</NButton>
-                <NButton v-if="can('task:update')" text size="tiny" type="primary" @click="openEdit(task)">
+                <NButton text size="tiny" type="primary" @click="openDetail(row.task)">查看</NButton>
+                <NButton v-if="can('task:update')" text size="tiny" type="primary" @click="openEdit(row.task)">
                   编辑
                 </NButton>
-                <NButton v-if="can('task:create')" text size="tiny" @click="duplicateTask(task)">复制</NButton>
-                <NButton v-if="can('task:create')" text size="tiny" @click="openTemplate(task)">存模板</NButton>
-                <NPopconfirm v-if="can('task:delete')" @positive-click="removeTask(task)">
+                <NButton v-if="can('task:create')" text size="tiny" @click="duplicateTask(row.task)">复制</NButton>
+                <NButton v-if="can('task:create')" text size="tiny" @click="openTemplate(row.task)">存模板</NButton>
+                <NPopconfirm v-if="can('task:delete')" @positive-click="removeTask(row.task)">
                   <template #trigger>
                     <NButton text size="tiny" type="error">删除</NButton>
                   </template>
-                  删除「{{ task.title }}」？删除后可在回收站恢复。
+                  删除「{{ row.task.title }}」？删除后可在回收站恢复。
                 </NPopconfirm>
               </NSpace>
             </td>
@@ -717,10 +804,11 @@ async function saveTemplate() {
         </tbody>
       </table>
       <div v-if="visibleTasks.length" class="wb-pagination">
+        <!-- 分页按根任务计数：子任务跟随父任务同页，不单独占分页名额 -->
         <NPagination
           :page="page"
           :page-size="pageSize"
-          :item-count="visibleTasks.length"
+          :item-count="treeRoots.length"
           :page-sizes="[20, 50, 100]"
           show-size-picker
           size="small"
@@ -1048,6 +1136,73 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
 .wb-table__due,
 .wb-table__ops {
   white-space: nowrap;
+}
+
+/* ===== 树形层级（父子任务） ===== */
+/* 标题行：展开箭头 + 标题 + 子任务数徽标 横向排布，标题拿剩余宽度并省略号截断 */
+.wb-item__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wb-item__head .wb-item__title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 展开/收起按钮：原生 button，Enter/Space 交给浏览器；只变图标色与浅底，不抢标题视觉 */
+.wb-tree__toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  color: var(--text-2);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+}
+
+.wb-tree__toggle:hover {
+  color: rgb(var(--primary-color, 32 128 240));
+  background: rgb(var(--primary-color, 32 128 240) / 0.08);
+}
+
+/* SvgIcon 根节点不挂本组件 scope，必须 :deep()（与筛选条图标同理）；收起时箭头朝右 */
+.wb-tree__toggle :deep(.wb-tree__arrow) {
+  font-size: 16px;
+  transition: transform 0.15s ease;
+}
+
+.wb-tree__toggle :deep(.wb-tree__arrow.is-collapsed) {
+  transform: rotate(-90deg);
+}
+
+/* 叶子任务占位：与箭头等宽，保证同级标题左缘对齐 */
+.wb-tree__placeholder {
+  flex-shrink: 0;
+  width: 18px;
+}
+
+/* 直接子任务数徽标 */
+.wb-tree__count {
+  flex-shrink: 0;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-2);
+  background: rgb(var(--primary-color, 32 128 240) / 0.08);
+  border-radius: 999px;
+}
+
+/* 描述预览与标题文字左缘对齐（让开 18px 箭头 + 4px 间距） */
+.wb-item__note--indent {
+  margin-left: 22px;
 }
 
 .wb-item__title {
