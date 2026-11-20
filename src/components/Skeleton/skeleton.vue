@@ -67,6 +67,16 @@ const animationClass = computed(() => (props.animated ? 'skeleton-animated' : ''
   background-size: 200% 100%;
 }
 
+/**
+ * 20261120-chenweihua：暗色骨架。
+ * 原来只有亮色渐变，暗色主题下全站每处骨架屏都是一块发亮的水泥灰
+ * （加载中的页面尤其明显）。这里按暗色令牌重给一版同向渐变，亮色分支原样保留。
+ */
+html.dark .skeleton {
+  background: linear-gradient(90deg, rgb(58, 58, 60) 25%, rgb(72, 72, 74) 50%, rgb(58, 58, 60) 75%);
+  background-size: 200% 100%;
+}
+
 .skeleton-animated {
   animation: skeleton-shimmer 1.5s infinite;
 }

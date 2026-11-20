@@ -204,6 +204,11 @@ html.dark {
   /* 卡片阴影（暗色下纯黑阴影不可见，需加深） */
   --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.04);
   --shadow-2: 0 10px 24px -8px rgba(0, 0, 0, 0.12);
+
+  /* 20261120-chenweihua：工作台里的三个常用灰阶，亮色取值与原先硬编码字面量一致 */
+  --divider-soft: rgb(242, 244, 248); /* 列表行之间的浅分隔线（#f2f4f8） */
+  --divider-base: rgb(224, 224, 230); /* 小控件描边，比 --line-color 实一点（#e0e0e6） */
+  --hover-strong: rgb(232, 233, 240); /* 比 --fill-2 再深一档的 hover 底（#e8e9f0） */
 }
 
 html.dark {
@@ -228,6 +233,12 @@ html.dark {
 
   --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-2: 0 10px 24px -8px rgba(0, 0, 0, 0.55);
+
+  /* 20261120-chenweihua：暗色下分隔线不能沿用浅色灰（会变成一条发亮的白线），
+     换成低透明白；hover 底则在深底上稍微提亮一档 */
+  --divider-soft: rgba(255, 255, 255, 0.06);
+  --divider-base: rgba(255, 255, 255, 0.18);
+  --hover-strong: rgb(72, 72, 74);
 }
 
 /**

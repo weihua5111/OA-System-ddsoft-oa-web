@@ -1381,7 +1381,7 @@ function materialNextPage() {
 
             <!-- 搜索框 -->
             <div class="search-bar">
-              <WecomIcon name="search" :size="16" color="#999" />
+              <WecomIcon name="search" :size="16" color="rgb(var(--text-3))" />
               <input
                 v-model="searchKeyword"
                 class="search-input"
@@ -1580,13 +1580,13 @@ function materialNextPage() {
                     </h3>
                     <div class="cal-nav">
                       <button class="cal-nav-btn" :title="$t('wecom.prevMonth')" @click="prevMonth">
-                        <WecomIcon name="chevron-left" :size="14" color="#999" />
+                        <WecomIcon name="chevron-left" :size="14" color="rgb(var(--text-3))" />
                       </button>
                       <span class="cal-nav-label">
                         {{ $t('wecom.calNavLabel', { year: calYear, month: calMonth + 1 }) }}
                       </span>
                       <button class="cal-nav-btn" :title="$t('wecom.nextMonth')" @click="nextMonth">
-                        <WecomIcon name="chevron-right" :size="14" color="#999" />
+                        <WecomIcon name="chevron-right" :size="14" color="rgb(var(--text-3))" />
                       </button>
                     </div>
                     <!-- 20261022：「更多」作为 .cal-side-head 直接子元素，靠 margin-left:auto 居右；点击在新窗口打开 /rili-calendar -->
@@ -1685,7 +1685,7 @@ function materialNextPage() {
                           <WecomIcon
                             :name="tab.icon"
                             :size="14"
-                            :color="todoReadFilter === tab.key ? 'rgb(var(--primary-color))' : '#888'"
+                            :color="todoReadFilter === tab.key ? 'rgb(var(--primary-color))' : 'rgb(var(--text-3))'"
                           />
                           <span>{{ tab.label }}</span>
                           <!-- 20261105-chenweihua：角标改取 /workflow/task/counts（与审批页 tab 角标同源），不再用演示数据 -->
@@ -1913,11 +1913,11 @@ function materialNextPage() {
               <!-- 分页控件（应用较多时显示） -->
               <div v-if="visibleQuickApps.length > quickPageSize" class="quick-pagination">
                 <button class="quick-page-btn" :disabled="quickCurrentPage === 1" @click="quickPrevPage">
-                  <WecomIcon name="chevron-left" :size="14" color="#666" />
+                  <WecomIcon name="chevron-left" :size="14" color="rgb(var(--text-2))" />
                 </button>
                 <span class="quick-page-info">{{ quickCurrentPage }} / {{ quickTotalPages }}</span>
                 <button class="quick-page-btn" :disabled="quickCurrentPage === quickTotalPages" @click="quickNextPage">
-                  <WecomIcon name="chevron-right" :size="14" color="#666" />
+                  <WecomIcon name="chevron-right" :size="14" color="rgb(var(--text-2))" />
                 </button>
               </div>
             </div>
@@ -2021,7 +2021,7 @@ function materialNextPage() {
                 <div v-if="materialCrumbs.length" class="material-breadcrumb">
                   <span class="material-crumb" role="button" tabindex="0" @click="goMaterialCrumb(-1)">
                     <!-- 20261108-chenweihua：文字放大到 14px 后，返回箭头同步 14px，避免图标显小、行高突兀 -->
-                    <WecomIcon name="chevron-left" :size="14" color="#999" />
+                    <WecomIcon name="chevron-left" :size="14" color="rgb(var(--text-3))" />
                     {{ $t('wecom.commonMaterials') }}
                   </span>
                   <span v-for="(crumb, i) in materialCrumbs" :key="crumb.id" class="material-crumb-group">
@@ -2055,7 +2055,7 @@ function materialNextPage() {
                     <WecomIcon
                       name="list"
                       :size="14"
-                      :color="materialViewMode === 'list' ? 'rgb(var(--primary-color))' : '#999'"
+                      :color="materialViewMode === 'list' ? 'rgb(var(--primary-color))' : 'rgb(var(--text-3))'"
                     />
                   </button>
                   <button
@@ -2067,7 +2067,7 @@ function materialNextPage() {
                     <WecomIcon
                       name="grid"
                       :size="14"
-                      :color="materialViewMode === 'grid' ? 'rgb(var(--primary-color))' : '#999'"
+                      :color="materialViewMode === 'grid' ? 'rgb(var(--primary-color))' : 'rgb(var(--text-3))'"
                     />
                   </button>
                 </div>
@@ -2133,7 +2133,7 @@ function materialNextPage() {
             <!-- 分页控件（当前层总条数超过每页条数时显示） -->
             <div v-if="materialSource.length > materialPageSize" class="material-pagination">
               <button class="material-page-btn" :disabled="materialCurrentPage === 1" @click="materialPrevPage">
-                <WecomIcon name="chevron-left" :size="14" color="#666" />
+                <WecomIcon name="chevron-left" :size="14" color="rgb(var(--text-2))" />
               </button>
               <span class="material-page-info">{{ materialCurrentPage }} / {{ materialTotalPages }}</span>
               <button
@@ -2141,7 +2141,7 @@ function materialNextPage() {
                 :disabled="materialCurrentPage === materialTotalPages"
                 @click="materialNextPage"
               >
-                <WecomIcon name="chevron-right" :size="14" color="#666" />
+                <WecomIcon name="chevron-right" :size="14" color="rgb(var(--text-2))" />
               </button>
             </div>
           </div>
@@ -3311,7 +3311,7 @@ function materialNextPage() {
   cursor: pointer;
 }
 .cal-nav-btn:hover {
-  background: #e8e9f0;
+  background: var(--hover-strong);
 }
 /* 「更多」文字按钮：与 .cal-nav-btn 同高(24px)/同圆角/同灰底；margin-left:auto 在 .cal-side-head 内靠右对齐 */
 .cal-more-btn {
@@ -3328,7 +3328,7 @@ function materialNextPage() {
   margin-left: auto;
 }
 .cal-more-btn:hover {
-  background: #e8e9f0;
+  background: var(--hover-strong);
   color: rgb(var(--primary-color));
 }
 .cal-nav-label {
@@ -3608,7 +3608,7 @@ function materialNextPage() {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: #d7dbe4;
+  background: var(--divider-base);
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -3638,7 +3638,9 @@ function materialNextPage() {
   align-items: center;
   gap: 10px;
   padding: 10px 6px;
-  border-bottom: 1px solid #f2f4f8;
+  /* 20261120-chenweihua：行间分隔线改走令牌。原来写死 #f2f4f8，暗色下是深底上一条发亮的白线；
+     令牌亮色值就是 #f2f4f8，暗色换 rgba(255,255,255,.06)，亮色零变化 */
+  border-bottom: 1px solid var(--divider-soft);
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -4035,7 +4037,7 @@ function materialNextPage() {
     box-shadow 0.2s;
 }
 .view-toggle-btn:hover {
-  background: #e8e9f0;
+  background: var(--hover-strong);
 }
 .view-toggle-btn.active {
   background: rgb(var(--container-bg-color));
@@ -4231,7 +4233,7 @@ function materialNextPage() {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid #e0e0e6;
+  border: 1px solid var(--divider-base);
   background: rgb(var(--container-bg-color));
   border-radius: 6px;
   cursor: pointer;

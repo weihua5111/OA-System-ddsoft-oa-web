@@ -86,6 +86,11 @@ defineOptions({ name: 'WorkbenchSkeleton' });
   box-sizing: border-box;
 }
 
+/* 20261120-chenweihua：暗色下轮播占位不能是浅蓝渐变，换成深色同向渐变 */
+html.dark .wsk-carousel-inner {
+  background: linear-gradient(120deg, rgb(38, 41, 50) 0%, rgb(30, 33, 41) 100%);
+}
+
 .wsk-carousel-left {
   display: flex;
   flex-direction: column;
