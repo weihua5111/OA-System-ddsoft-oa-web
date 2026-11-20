@@ -43,6 +43,7 @@ import {
 import type { CheckCycle, CheckItem, CheckRecord, Task } from '@/types/api/collab-task';
 import { CHECK_CYCLE_LABEL } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
+import UserSelect from './UserSelect.vue';
 
 const props = defineProps<{ taskId: string; task: Task | null; subTasks: Task[] }>();
 
@@ -56,17 +57,13 @@ const form = ref({
   titles: '',
   checkCycle: 'ONCE' as CheckCycle,
   nextCheckDate: undefined as string | undefined,
-  assigneeId: undefined as string | undefined,
+  // 检查人走人员选择器（UserSelect），其清空时回传 null，故类型含 null
+  assigneeId: null as string | null,
   dueDate: undefined as string | undefined
 });
 
 /** 可选关联的子任务（后端仅接受直接子任务，故数据源就是父任务的 children） */
 const subOptions = computed(() => props.subTasks.map(t => ({ label: t.title, value: t.id })));
-/** 检查人候选：本任务负责人 + 参与人，真实 id，不用演示用户 */
-const memberOptions = computed(() => {
-  const ids = [...new Set([props.task?.assigneeId, ...(props.task?.participantIds || [])].filter(Boolean) as string[])];
-  return ids.map(id => ({ label: userNameOf(id) || id, value: id }));
-});
 
 const cycleOptions = (Object.entries(CHECK_CYCLE_LABEL) as [CheckCycle, string][]).map(([v, l]) => ({
   label: l,
@@ -187,7 +184,8 @@ async function saveRecord() {
           <NSelect v-model:value="form.subTaskId" :options="subOptions" placeholder="关联子任务（必选）" filterable />
         </NGi>
         <NGi>
-          <NSelect v-model:value="form.assigneeId" :options="memberOptions" placeholder="检查人（可选）" clearable />
+          <!-- 20261120：检查人改用人员选择器（全量用户按部门分组、可搜索），不再局限于负责人+参与人 -->
+          <UserSelect v-model:value="form.assigneeId" placeholder="检查人（可选）" />
         </NGi>
         <NGi>
           <NSelect
