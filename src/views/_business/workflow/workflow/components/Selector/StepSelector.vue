@@ -1618,10 +1618,11 @@ function handleUpload(options: {
 
 /**
  * 确认提交
- * @description 提交前校验所有必填项：
+ * @description 提交前校验所有必填项（20261121-chenweihua 更新人员规则）：
  * 1. 必须选择下一步骤（除非流程结束或noDialog免选步骤）
- * 2. 如果步骤配置显示主办人选择，必须选择主办人
- * 3. 如果步骤配置显示经办人选择，必须选择至少一个经办人
+ * 2. 主办人可有可无（可选）；有主办人时后端自动把主办人计入经办人之一
+ * 3. 经办人必须有：主办人、经办人都未选时拦截提交，
+ *    提示「流程步骤办理人（主办人或经办人）不能空」
  * 4. 如果步骤配置显示抄送人选择，可以多选
  * 5. allowSelectUser控制是否允许增删人员
  */
@@ -1650,50 +1651,51 @@ function handleConfirm() {
     return;
   }
 
-  // 校验主办人（如果步骤配置要求显示且"实际可自选"才校验）
-  // 【20260802-重做】"实际可自选"（canAddSponsor）的判定已改为：
-  //     hasParticipant OR allowSelectUser
-  // 即"步骤有经办人 OR 允许自选"任一为真，+/- 按钮就显示。
-  // 若 canAddSponsor=true 但用户没选主办人 → 提示请选（继续走严格校验）。
-  if (stepConfig.showSponsor && canAddSponsor.value && !selectedSponsor.value) {
-    message.warning('请选择主办人');
-    return;
-  }
+  // 20261121-chenweihua：主办人改为可选（可有可无），移除原「必须选择主办人」校验。
+  // 有主办人时后端自动把主办人计入经办人之一，因此只选主办人也满足「经办人必须有」。
 
-  // 校验经办人（如果步骤配置要求显示且"实际可自选"才校验）
-  if (stepConfig.showParticipant && canAddParticipant.value && selectedParticipants.value.length === 0) {
-    message.warning('请选择至少一个经办人');
+  // 校验经办人（20261121-chenweihua：主办人、经办人都未选才拦截；
+  // 只选了主办人视为已有办理人，后端自动合并。showParticipant=false /
+  // canAddParticipant=false 时跳过本项，由末尾兜底校验拦截）
+  if (
+    stepConfig.showParticipant &&
+    canAddParticipant.value &&
+    selectedParticipants.value.length === 0 &&
+    !selectedSponsor.value
+  ) {
+    message.warning('流程步骤办理人（主办人或经办人）不能空');
     return;
   }
 
   // 20260731-新增：校验找不到经办人时的处理策略
   // 【20260802-调整】条件从 "!allowSelectUser" 改成 "!canAddParticipant"，
   // 即"实际不允许自选"（默认人员为空且未勾选允许自选）时才走 noParticipantStrategy 兜底。
-  if (stepConfig.showParticipant && !canAddParticipant.value) {
+  // 20261121-chenweihua：已选主办人时视为有办理人（主办人自动是经办人之一），跳过策略阻断；
+  // 提示文案统一为「流程步骤办理人（主办人或经办人）不能空」。
+  if (stepConfig.showParticipant && !canAddParticipant.value && !selectedSponsor.value) {
     if (!hasAnyUser(stepConfig.participantsOffice)) {
       const strategy = stepConfig.noParticipantStrategy || 'alert';
       if (strategy === 'error') {
-        message.error('该步骤未配置经办人，无法提交');
+        message.error('流程步骤办理人（主办人或经办人）不能空，请联系管理员在流程设计器中配置');
         return;
       } else if (strategy === 'alert') {
-        message.warning('该步骤未配置经办人，请先在步骤设置中配置');
+        message.warning('流程步骤办理人（主办人或经办人）不能空，请联系管理员');
         return;
       }
-      // skip: 允许跳过继续（交给 §10 强制兜底校验）
+      // skip: 允许跳过继续（交给末尾强制兜底校验）
     }
   }
 
-  // ============ 20260803-修复：目标步骤必须实际选择主办人或经办人（强制校验）============
-  // 【产品规则】提交时必须明确选择主办人或经办人之一，不能仅靠候选组自动通过。
-  // - 主办人：selectedSponsor 必须有值
-  // - 经办人：selectedParticipants 必须至少有一个
-  // 两者只要有一个有实际选择值就算通过（OR 逻辑：主办人 OR 经办人）
+  // ============ 目标步骤必须有办理人（强制兜底校验）============
+  // 【产品规则 20261121-chenweihua】经办人必须有，主办人可有可无：
+  // 主办人、经办人两者只要有一个有实际选择值就算通过（OR 逻辑），
+  // 只选主办人时后端自动把主办人计入经办人之一；两者都空则拦截提交。
   // 抄送人不在校验范围内——抄送不参与办理。
   const hasSelectedSponsor = Boolean(selectedSponsor.value);
   const hasSelectedParticipants = Array.isArray(selectedParticipants.value) && selectedParticipants.value.length > 0;
 
   if (!hasSelectedSponsor && !hasSelectedParticipants) {
-    message.warning('请选择主办人或经办人，必须明确选择其中之一才能提交');
+    message.warning('流程步骤办理人（主办人或经办人）不能空');
     return;
   }
 
