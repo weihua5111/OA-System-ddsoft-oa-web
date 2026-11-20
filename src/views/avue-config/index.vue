@@ -3127,9 +3127,16 @@ const columnTab = ref('基础');
   overflow: hidden;
 }
 .panel {
-  background: #fff;
+  /*
+   * 20261120-chenweihua：面板底色/描边改走 Element Plus 语义变量。
+   * 本页所有控件都是 el-*，EP 官方暗色变量表（deferredBootstrap 里已引入，选择器 html.dark）
+   * 一挂上就把 --el-bg-color-overlay 变成 #1d1e1f、--el-border-color-lighter 变成 #363637；
+   * 原来写死 #fff / #ebeef5 会把整块面板留在亮色里，暗色下变成"白卡片里套着黑输入框"。
+   * 亮色主题下这两个变量与原来的字面量逐位相等（#ffffff / #ebeef5），零视觉变化。
+   */
+  background: var(--el-bg-color-overlay);
   border-radius: 8px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--el-border-color-lighter);
   display: flex;
   flex-direction: column;
 }
@@ -3137,7 +3144,7 @@ const columnTab = ref('基础');
   padding: 10px 14px;
   font-size: 14px;
   font-weight: 600;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--el-border-color-lighter);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -3171,7 +3178,7 @@ const columnTab = ref('基础');
 }
 .panel-tabs :deep(.el-tabs__nav-wrap::after) {
   height: 1px;
-  background-color: #ebeef5;
+  background-color: var(--el-border-color-lighter);
 }
 .panel-tabs :deep(.el-tabs__item) {
   height: 26px;
@@ -3197,7 +3204,7 @@ const columnTab = ref('基础');
 }
 .cfg-row label {
   font-size: 12px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   font-weight: 500;
 }
 /* 20261104-chenweihua：el-input / el-textarea / el-select 宽度本就是 100%，无需覆盖；
@@ -3252,11 +3259,12 @@ const columnTab = ref('基础');
   transition: background 0.15s;
 }
 .column-item:hover {
-  background: #f5f7fa;
+  background: var(--el-fill-color-light);
 }
+/* 选中态：浅主色底 + 主色文字，亮色 #ecf5ff/#409eff，暗色 #18222b/#409eff */
 .column-item.active {
-  background: #ecf5ff;
-  color: #409eff;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
 }
 .col-idx {
   width: 20px;
@@ -3270,7 +3278,7 @@ const columnTab = ref('基础');
   flex-shrink: 0;
 }
 .column-item.active .col-idx {
-  background: #409eff;
+  background: var(--el-color-primary);
   color: #fff;
 }
 .col-label {
@@ -3282,7 +3290,7 @@ const columnTab = ref('基础');
 }
 .col-type {
   font-size: 11px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   background: #f4f4f5;
   padding: 1px 6px;
   border-radius: 3px;
@@ -3299,8 +3307,8 @@ const columnTab = ref('基础');
   height: auto;
 }
 .column-item.col-selected {
-  background: #fdf6ec;
-  box-shadow: inset 2px 0 0 #e6a23c;
+  background: var(--el-color-warning-light-9);
+  box-shadow: inset 2px 0 0 var(--el-color-warning);
 }
 .batch-bar {
   display: flex;
@@ -3308,13 +3316,13 @@ const columnTab = ref('基础');
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  background: #f5f7fa;
-  border: 1px solid #ebeef5;
+  background: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
 }
 .batch-count {
   font-size: 12px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   margin-right: 2px;
 }
 /* 20261104-chenweihua：批量宽度输入框换成 el-input，边框/内边距交给组件，只定宽（同 .cfg-input，走变量下发） */
@@ -3365,7 +3373,7 @@ const columnTab = ref('基础');
   z-index: 9999;
 }
 .import-dialog {
-  background: #fff;
+  background: var(--el-bg-color-overlay);
   border-radius: 8px;
   padding: 20px;
   width: 500px;
@@ -3387,5 +3395,36 @@ const columnTab = ref('基础');
   justify-content: flex-end;
   gap: 8px;
   margin-top: 12px;
+}
+
+/*
+ * ═══ 20261120-chenweihua 暗色补齐 ═══
+ * 上面能换成 EP 变量的已换（EP 官方暗色表一挂上就跟着翻）。
+ * 这里只处理两类没法换变量的地方：
+ * 1) 亮色值在 EP 变量里没有逐位相等的对应项（#e4e7ed / #f4f4f5），换成变量会动到亮色观感，
+ *    所以亮色保留原字面量，暗色单独覆盖；
+ * 2) 左侧预览区由 @smallwei/avue 渲染，avue 自带的 index.css 里是写死的 Element UI 亮色值
+ *    （th 白底、td 白底、表头黑字），优先级压过 EP 暗色变量，必须显式改回来。
+ */
+html.dark .col-idx {
+  background: var(--el-fill-color-dark);
+}
+html.dark .col-type {
+  background: var(--el-fill-color-light);
+}
+html.dark .panel-body-preview :deep(.avue-crud__header) {
+  background-color: transparent;
+}
+html.dark .panel-body-preview :deep(.el-table th.el-table__cell) {
+  background-color: var(--el-table-header-bg-color);
+  color: var(--el-table-header-text-color);
+  border-color: var(--el-table-border-color);
+}
+html.dark .panel-body-preview :deep(.el-table td.el-table__cell) {
+  background-color: transparent;
+  border-color: var(--el-table-border-color);
+}
+html.dark .panel-body-preview :deep(.el-table__row--striped td.el-table__cell) {
+  background-color: var(--el-fill-color-light);
 }
 </style>
