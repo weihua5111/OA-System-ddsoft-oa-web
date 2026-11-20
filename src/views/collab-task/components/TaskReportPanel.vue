@@ -110,15 +110,15 @@ function editable(r: TaskReport) {
   return r.reportCategory !== 'OWNER' && String(r.submitterId) === me.value && r.reviewApproved == null;
 }
 
-/** 明细展开：富文本说明用 v-html（与 TaskBasicInfo 描述展示同一约定） */
-function structText(r: TaskReport): string {
+/** 明细展开：结构化五项标题各占一行（20261120 由「 | 」横排改为逐行返回） */
+function structParts(r: TaskReport): string[] {
   const parts: string[] = [];
   if (r.workItems) parts.push(`工作事项：${r.workItems}`);
   if (r.problems) parts.push(`遇到问题：${r.problems}`);
   if (r.solutions) parts.push(`如何解决：${r.solutions}`);
   if (r.supports) parts.push(`需要支持：${r.supports}`);
   if (r.nextPlan) parts.push(`下一步：${r.nextPlan}`);
-  return parts.join('  |  ');
+  return parts;
 }
 </script>
 
@@ -209,9 +209,12 @@ function structText(r: TaskReport): string {
         <!-- eslint-disable-next-line vue/no-v-html, v-html-sanitize/require-sanitized-v-html -- 已消毒 -->
         <span v-html="sanitizeRichTextHtml(r.content)"></span>
       </NEllipsis>
-      <NText v-if="structText(r)" depth="3" style="display: block; margin-top: 4px; font-size: 12px">
-        {{ structText(r) }}
-      </NText>
+      <!-- 20261120：工作事项/遇到问题/如何解决/需要支持/下一步 一个标题单独一行 -->
+      <div v-if="structParts(r).length" style="margin-top: 4px">
+        <NText v-for="(p, i) in structParts(r)" :key="i" depth="3" style="display: block; font-size: 12px">
+          {{ p }}
+        </NText>
+      </div>
       <NText v-if="r.reviewRemark" depth="3" style="display: block; margin-top: 4px; font-size: 12px">
         评价（{{ r.reviewerName || '-' }} {{ r.reviewTime || '' }}）：{{ r.reviewRemark }}
       </NText>
