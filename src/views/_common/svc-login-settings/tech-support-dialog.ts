@@ -37,7 +37,6 @@ export const RIGHTS_STATEMENT = [
 ];
 
 export const SUPPORT_EMAIL = '18826425029@qq.com';
-export const FILING_SYSTEM_URL = 'http://www.weiteam.cn:8086';
 
 const OVERLAY_ID = 'ddsoft-tech-support-overlay';
 
@@ -110,8 +109,7 @@ export function openTechSupportDialog(): void {
     </div>
 
     <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
-      备案系统 <a href="${escapeHtml(FILING_SYSTEM_URL)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">${escapeHtml(FILING_SYSTEM_URL)}</a>
-      ｜ 技术支持邮箱 <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#2563eb;text-decoration:none;">${escapeHtml(SUPPORT_EMAIL)}</a>
+      技术支持邮箱 <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#2563eb;text-decoration:none;">${escapeHtml(SUPPORT_EMAIL)}</a>
     </div>
   `;
 
