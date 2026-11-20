@@ -155,10 +155,12 @@ async function loadProjectList() {
       pageNo: 1,
       pageSize: 100
     });
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
+      // 后端分页有三种历史形态：{list} / {records} / {rows}
       const data = res.data as any;
-      if (data?.list) {
-        projectList.value = data.list;
+      const list = data?.list ?? data?.records ?? data?.rows;
+      if (list) {
+        projectList.value = list;
       } else if (Array.isArray(data)) {
         projectList.value = data;
       }
@@ -190,10 +192,12 @@ async function loadTaskList() {
       res = await fetchProjectTaskList('all', params);
     }
 
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
+      // 后端分页有三种历史形态：{list} / {records} / {rows}
       const data = res.data as any;
-      if (data?.list) {
-        taskList.value = data.list.map((t: any) => ({
+      const list = data?.list ?? data?.records ?? data?.rows;
+      if (list) {
+        taskList.value = list.map((t: any) => ({
           ...t,
           projectName: t.projectName || t.project?.projectName || '-'
         }));

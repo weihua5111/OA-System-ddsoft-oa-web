@@ -96,6 +96,9 @@ declare namespace Api {
       otherPostDeptNames?: string;
     };
 
+    /** 用户信息别名：store/auth、service/user、login、migrate user 等 17+ 处引用 Api.System.User */
+    type User = UserInfo;
+
     /** 用户查询参数 */
     type UserSearchParams = {
       pageNum?: number;
@@ -501,6 +504,9 @@ declare namespace Api {
 
     /** 参数列表 */
     type ConfigList = Api.Common.PaginatingQueryRecord<Config>;
+
+    /** 公告类型（sys_notice_type 字典：0=通知 1=公告）。用 string 而非窄联合，避免 DictSelect/DictRadio 绑定产生新 TS2322 */
+    type NoticeType = string;
 
     /** 通知公告 */
     type Notice = Common.CommonRecord<{

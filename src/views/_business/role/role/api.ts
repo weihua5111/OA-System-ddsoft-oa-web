@@ -1,6 +1,6 @@
 import { request } from '@/service/request';
 import type { AdminMenuNode } from '@/service/api/system/menu';
-import type { RoleItem, RoleSearchParams, UserItem, UserSearchParams } from './types';
+import type { RoleItem, RoleSearchParams, UserItem } from './types';
 
 // ============ 多套菜单授权（admin 侧接口）============
 //
@@ -141,51 +141,6 @@ export function fetchUnassignUserFromRole(params: { roleId: CommonType.IdType; u
     method: 'PUT',
     data: params
   });
-}
-
-/** 获取用户列表（用于选择） */
-export function fetchGetUserListForSelect(params: UserSearchParams) {
-  return request<Api.Common.PaginatingQueryRecord<UserItem>>({
-    url: '/admin/user/page',
-    method: 'GET',
-    params
-  });
-}
-
-/** 获取上下级用户关系列表 */
-export function fetchGetLevelUserList() {
-  return request<LevelUserConfig[]>({
-    url: '/admin/user/level/list',
-    method: 'GET'
-  });
-}
-
-/** 保存上下级用户配置 */
-export function fetchSaveLevelUser(data: LevelUserConfig) {
-  return request({
-    url: '/admin/user/level',
-    method: 'POST',
-    data
-  });
-}
-
-/** 删除上下级用户配置 */
-export function fetchDeleteLevelUser(id: CommonType.IdType) {
-  return request({
-    url: '/admin/user/level',
-    method: 'DELETE',
-    params: { id }
-  });
-}
-
-export interface LevelUserConfig {
-  id?: CommonType.IdType;
-  userId: CommonType.IdType;
-  userName: string;
-  photo?: string;
-  levelType: number;
-  children: UserItem[];
-  userList: UserItem[];
 }
 
 export type { AdminMenuNode };

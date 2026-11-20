@@ -86,7 +86,7 @@ export function openAppInNewWindow(row: AppOpenLink): boolean {
   window.open(target, '_blank', 'noopener,noreferrer');
   // 20261118-chenweihua：所有应用入口（/app-admin、/wecom 宫格、应用中心等）都走这里打开，
   // 点击记录统一收口在此，避免各页面各记一份漏记。fire-and-forget：记录失败不影响打开应用
-  if (row.id !== null && row.id !== undefined && row.id !== '') {
+  if (row.id != null && row.id !== '') {
     fetchInitApp(String(row.id)).catch(() => {});
   }
   return true;

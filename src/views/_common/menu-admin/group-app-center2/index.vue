@@ -113,7 +113,7 @@ const mainStyle = computed(() => {
   }
   return [cardStyle.value, tab.value !== 'app' ? { width: '100%' } : null];
 });
-// 20261118-chenweihua：body 外留白按 tab 分流（需求）：应用 12px、通知保持 .body 默认（20261120 收 12px）；
+// 20261118-chenweihua：body 外留白按 tab 分流（需求）：应用 12px、通知保持 .body 默认 16px；
 // 20261119-chenweihua：home/im/todo 贴边嵌页统一 0（待办原上下 16 与 mainStyle 叠加成上下灰带，已去掉）
 const bodyStyle = computed(() => {
   if (tab.value === 'home' || tab.value === 'im' || tab.value === 'todo') return { padding: '0' };
@@ -1144,9 +1144,8 @@ function onWindowFocus() {
   overflow: hidden;
   /* 20261118-chenweihua：去掉 1587px/1440px 宽度上限与自动居中，内容区随整页宽度自适应（需求：tab 内容铺满整页） */
   width: 100%;
-  /* 20261118-chenweihua：三列改卡片——四周内边距形成卡片外留白，gap 16px 为卡片间距；
-     20261120-chenweihua：内边距 16 收 12（用户指定），仅本页 .body；各 tab 内联覆盖（贴边 0 / 应用 12）不变 */
-  padding: 12px;
+  /* 20261118-chenweihua：三列改卡片——四周 16px 内边距形成卡片外留白，gap 16px 为卡片间距 */
+  padding: 16px;
   gap: 16px;
 }
 /* 20261118-chenweihua：仅本页嵌入的工作台实例微调主体留白（顶 12px、底 0，组件原值 0 0 8px）；
@@ -1159,11 +1158,10 @@ function onWindowFocus() {
   height: 100%;
 }
 /* 20261119-chenweihua：待办嵌入实例内容区上下 6px、左右 10px（用户指定值）；
-   20261120-chenweihua：左右 10 调 12（用户指定），上下不变；
    Tab 的 pt-1 仍归零只留自身 padding。特异性高于原页 .approval-card :deep(.n-card-content)、
    全局 .n-card > .n-card-content 与 .pt-1，仅嵌入实例生效，/workflow 原页不变 */
 .todo-embed :deep(.approval-card .n-card-content) {
-  padding: 6px 12px;
+  padding: 6px 10px;
 }
 .todo-embed :deep(.approval-tabs) {
   padding-top: 0;

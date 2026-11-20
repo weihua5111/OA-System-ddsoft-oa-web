@@ -21,6 +21,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { AddOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 // 修复：显式使用 .vue 默认导入，避免当前 Vite 配置下同目录组件解析失败
 import type { MeetingRoom } from '../types';
 import { deleteMeetingRoom, fetchCompanyTree, fetchMeetingRoomList } from '../api';
@@ -64,7 +65,7 @@ const viewingRoom = ref<MeetingRoom | null>(null);
 
 /** 表格列 */
 const columns: DataTableColumns<MeetingRoom> = [
-  { title: '归属公司', key: 'company.name', width: 150 },
+  { title: '归属公司', key: 'companyName', width: 150 },
   { title: '会议室名称', key: 'name', width: 150 },
   { title: '会议室地点', key: 'address', width: 200 },
   { title: '会议室类型', key: 'typeVal', width: 120, align: 'center' },
@@ -129,8 +130,8 @@ async function loadRoomList() {
     if (queryParams.value.companyId) params.companyId = queryParams.value.companyId;
 
     const res = await fetchMeetingRoomList(params);
-    if (res?.code === '0' || res?.code === 0) {
-      roomList.value = res.data || [];
+    if (res?.data !== null && res?.data !== undefined) {
+      roomList.value = res.data.records ?? [];
     }
   } catch (error) {
     console.error('加载会议室列表失败:', error);
@@ -144,7 +145,7 @@ async function loadRoomList() {
 async function loadCompanyTree() {
   try {
     const res = await fetchCompanyTree();
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
       companyTree.value = res.data || [];
     }
   } catch (error) {

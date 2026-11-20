@@ -36,6 +36,7 @@ export interface DataQueryDetail {
   anonymous: boolean;
   status: string;
   fileName?: string;
+  hasSourceFile?: boolean;
   dataRowCount?: number;
   accessCode?: string;
   createBy?: string;

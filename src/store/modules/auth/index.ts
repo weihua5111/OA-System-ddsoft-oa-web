@@ -32,6 +32,10 @@ import { getServiceBaseURL } from '@/utils/service';
 import { ssoLogout } from '@/utils/ssoApi';
 import { SSO_KEYS } from '@/utils/sso';
 import { clearSensitiveIndexedDb } from '@/utils/auth/clearSensitiveIndexedDb';
+// 20261119-chenweihua：开发环境免登录的两个「刹车/解除」入口。
+// 模块内部自带 import.meta.env.DEV 判断（生产构建里整段失效），这里只留单语句调用，
+// 不给已到复杂度上限的 login() / logout() 再加分支。
+import { clearDevAutoLoginOptOut, markDevAutoLoginOptOut } from '@/utils/auth/devAutoLogin';
 import { SetupStoreId } from '@/enum';
 import { useRouteStore } from '../route';
 import { useTabStore } from '../tab';
@@ -229,6 +233,12 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   async function logout() {
     const currentToken = token.value || getToken() || '';
 
+    // 20261119-chenweihua：开发环境自动登录的「刹车」。
+    // 必须在任何清会话动作之前写，否则清完后守卫下一轮导航就会把用户又自动登回去，
+    // 表现为「点了退出，页面闪一下还是登录态」。
+    // 只在这一主动退出路径写标记；resetStore（凭据失效/被踢）不写 —— 那种情况应该继续免登录。
+    markDevAutoLoginOptOut();
+
     // 20261008-chenweihua：先通知后端清除 refresh cookie，再清前端。
     // 令牌内存化后，每次导航都会用 refresh cookie 静默续期；
     // 若不清除 cookie，点击浏览器返回按钮时守卫会重新换发 token，导致"退出后仍登录"。
@@ -391,6 +401,9 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       _isLoggingIn = false;
 
       if (pass) {
+        // 20261119-chenweihua：手动登录成功 → 解除开发环境自动登录的刹车。
+        // 场景：退出后切了另一个账号调试，之后重开标签页应当回到默认的自动登录账号。
+        clearDevAutoLoginOptOut();
         // 20260823-修复：checkTabClear 只负责清理历史 Tab，不再影响 redirect 跳转。
         // 原逻辑：首次登录或 lastLoginUserId 缺失时 isClear=true → needRedirect=false
         // → 登录后永远跳首页，URL 上的 ?redirect=/xxx 被丢弃，导致
@@ -615,6 +628,9 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
         const parsed = JSON.parse(user.themeSettings);
         // 校验基本结构（至少有 themeScheme 和 themeColor 才能认为是合法主题设置）
         if (parsed && typeof parsed === 'object' && parsed.themeScheme !== undefined) {
+          // 【临时排查-主题闪烁】记录每次后端主题覆盖，定位后移除
+          console.warn('[theme-debug] 后端同步主题 scheme=', parsed.themeScheme, 'userId=', user.userId);
+          console.trace('[theme-debug] syncUserSettingsFromBackend 调用栈');
           localStg.set('themeSettings', parsed);
           // 同时应用到已初始化的 themeStore（解决登录后 store 已用默认值初始化的问题）
           // themeStore 已在函数顶部导入，此处直接复用

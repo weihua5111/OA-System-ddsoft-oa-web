@@ -26,6 +26,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { ArrowBackOutline } from '@vicons/ionicons5';
 
 // 修复：显式使用 .vue 默认导入，避免目录级别导入在当前 Vite 配置下解析失败
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
@@ -124,8 +125,7 @@ const agendaColumns: DataTableColumns<MeetingAgenda> = [
 const personColumns: DataTableColumns<MeetingPerson> = [
   { title: '姓名', key: 'user.name', width: 100 },
   { title: '部门', key: 'user.officeName', width: 150 },
-  { title: '职位', key: 'user.positionName', width: 100 },
-  { title: '联系方式', key: 'user.mobile', width: 120 },
+  { title: '联系方式', key: 'user.mobile', width: 130 },
   { title: '签到状态', key: 'signFlag', width: 100 }
 ];
 
@@ -158,7 +158,7 @@ async function loadMeetingDetail() {
 
   try {
     const res = await fetchMeetingDetail(meetingId);
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
       meetingDetail.value = res.data;
     }
   } catch (error) {
@@ -176,7 +176,7 @@ async function loadPersonList() {
 
   try {
     const res = await fetchMeetingPerson(meetingId);
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
       personList.value = res.data || [];
     }
   } catch (error) {
@@ -191,7 +191,7 @@ async function loadDeptList() {
 
   try {
     const res = await fetchMeetingDept(meetingId);
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
       deptList.value = res.data || [];
     }
   } catch (error) {
@@ -206,7 +206,7 @@ async function loadAgendaList() {
 
   try {
     const res = await fetchMeetingAgenda(meetingId);
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
       agendaList.value = res.data || [];
     }
   } catch (error) {
@@ -221,7 +221,7 @@ async function loadMinutesList() {
 
   try {
     const res = await fetchMeetingMinutes(meetingId);
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
       minutesList.value = res.data || [];
     }
   } catch (error) {
@@ -277,9 +277,9 @@ function canShow(type: string): boolean {
     case 'signin':
       return new Date(meeting.endDate || '') > new Date();
     case 'edit':
-      return meeting.createBy?.id === currentUserId;
     case 'delete':
-      return meeting.createBy?.id === currentUserId;
+      // 后端详情不返回创建人，按「未取消即可维护」控制，避免按钮永远不显示
+      return (meeting.statusText || meeting.status) !== '已取消';
     default:
       return false;
   }
@@ -436,7 +436,9 @@ onMounted(async () => {
                 <NListItem v-for="item in minutesList" :key="item.id">
                   <div class="minutes-item">
                     <span class="minutes-title">{{ item.title || '会议纪要' }}</span>
-                    <span class="minutes-info">记录人：{{ item.createBy?.name }} | 时间：{{ item.createDate }}</span>
+                    <span class="minutes-info">
+                      记录人：{{ item.createByName }} | 时间：{{ item.createTime || item.createDate }}
+                    </span>
                   </div>
                 </NListItem>
               </NList>

@@ -19,7 +19,6 @@ import {
   updateTask
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
-import { setMockScale } from '@/views/collab-task/mock/store';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import type { Dependency, GanttNode, TaskBaseline } from '@/types/api/collab-task';
 import { TASK_STATUS_COLOR } from '@/types/api/collab-task';
@@ -36,14 +35,6 @@ const deps = ref<Dependency[]>([]);
 const projectId = ref<string>('');
 const onlyCritical = ref(false);
 const loading = ref(false);
-const isDev = import.meta.env.DEV;
-const scale = ref(0);
-const scaleOptions = [
-  { label: '默认演示数据', value: 0 },
-  { label: '千级 (1000)', value: 1000 },
-  { label: '五千级 (5000)', value: 5000 },
-  { label: '万级 (10000)', value: 10000 }
-];
 
 /* ===== P2-07 基线 ===== */
 const baselines = ref<TaskBaseline[]>([]);
@@ -125,12 +116,6 @@ async function load() {
 }
 onMounted(load);
 watch(() => store.version, load);
-
-function onScaleChange(v: number) {
-  setMockScale(v);
-  projectId.value = '';
-  load();
-}
 
 const projectOptions = computed(() => {
   const map = new Map<string, string>();
@@ -216,7 +201,10 @@ function exportPng() {
   const DAY = 14;
   const ROW = 26;
   const LEFT = 220;
-  const times = rows.flatMap(n => [new Date(n.planStart || n.planEnd || '').getTime(), new Date(n.planEnd || n.planStart || '').getTime()]);
+  const times = rows.flatMap(n => [
+    new Date(n.planStart || n.planEnd || '').getTime(),
+    new Date(n.planEnd || n.planStart || '').getTime()
+  ]);
   const min = Math.min(...times) - 2 * 86400000;
   const max = Math.max(...times) + 2 * 86400000;
   const days = Math.max(1, Math.ceil((max - min) / 86400000));
@@ -272,14 +260,12 @@ function exportPng() {
           placeholder="全部项目"
           clearable
           style="width: 200px"
-          @update:value="(v: string | null) => { projectId = v || ''; load(); }"
-        />
-        <NSelect
-          v-if="isDev"
-          :value="scale"
-          :options="scaleOptions"
-          style="width: 160px"
-          @update:value="onScaleChange"
+          @update:value="
+            (v: string | null) => {
+              projectId = v || '';
+              load();
+            }
+          "
         />
         <NCheckbox :checked="onlyCritical" @update:checked="(v: boolean) => (onlyCritical = v)">
           关键路径专属视图（隐藏非关键）
@@ -294,7 +280,9 @@ function exportPng() {
           style="width: 200px"
           @update:value="onBaselineChange"
         />
-        <NButton v-if="can('task:update')" size="small" secondary @click="showSaveBaseline = true">保存当前为基线</NButton>
+        <NButton v-if="can('task:update')" size="small" secondary @click="showSaveBaseline = true">
+          保存当前为基线
+        </NButton>
         <NTag v-if="baselineId" size="small" :type="deviationCount ? 'warning' : 'success'" :bordered="false">
           偏差 {{ deviationCount }} 项
         </NTag>
@@ -311,8 +299,18 @@ function exportPng() {
       @create-dep="onCreateDep"
     />
 
-    <NModal :show="showSaveBaseline" preset="card" title="保存当前计划为基线" style="width: 420px" @update:show="(v: boolean) => (showSaveBaseline = v)">
-      <NInput :value="baselineName" placeholder="基线名称，如：立项评审版" @update:value="(v: string) => (baselineName = v)" />
+    <NModal
+      :show="showSaveBaseline"
+      preset="card"
+      title="保存当前计划为基线"
+      style="width: 420px"
+      @update:show="(v: boolean) => (showSaveBaseline = v)"
+    >
+      <NInput
+        :value="baselineName"
+        placeholder="基线名称，如：立项评审版"
+        @update:value="(v: string) => (baselineName = v)"
+      />
       <template #footer>
         <NSpace justify="end">
           <NButton @click="showSaveBaseline = false">取消</NButton>

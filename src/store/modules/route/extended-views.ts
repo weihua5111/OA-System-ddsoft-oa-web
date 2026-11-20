@@ -601,6 +601,9 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // /info/article/** 保留为跳转别名（不再需要组件映射）。
   info_special_detail: () => import('@/views/info/special/detail/index.vue'),
   // 20261104-信息平台新版页面（按设计稿实现，静态数据）
+  // 20261119-chenweihua：/info 常驻外壳（左导航 + 通用顶栏 + 右侧内容区），
+  // 由 routes/index.ts 的 info 父路由以 view.infoShell 引用（手法同 indicatorShell / partnerShell）。
+  infoShell: () => import('@/views/info/info-shell.vue'),
   info_portal: () => import('@/views/info/portal/index.vue'),
   info_portal_column: () => import('@/views/info/portal/column.vue'),
   info_news_list: () => import('@/views/info/news/list.vue'),

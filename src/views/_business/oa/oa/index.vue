@@ -9,7 +9,7 @@ const modules = [
   { name: '项目管理', path: '/oa/project', icon: FolderOutline, color: '#52c41a', desc: '项目规划、阶段、里程碑管理' },
   {
     name: '会议管理',
-    path: '/oa/meeting',
+    path: '/meeting/meeting',
     icon: VideocamOutline,
     color: '#faad14',
     desc: '会议室预约、会议通知、签到'

@@ -16,9 +16,13 @@ import {
   type UnreachableNoticeKind,
   getAuthorization,
   handleExpiredRequest,
+  resetBackendUnreachableNotice,
   showBackendUnreachableOnce,
   showErrorMsg
 } from './shared';
+// 20261117-chenweihua：撞上「连不上 / 超时」时顺手起一个探活等待，
+// 让「后端正在重启」这件事对用户可见，而不是只留一句「请求已超时」。
+import { watchBackendRecovery } from './backend-watch';
 import type { RequestInstanceState } from './type';
 
 // 20261113-chenweihua：接口加密链路已退役（审计 E4，后端 api-decrypt.enabled=false），
@@ -358,6 +362,10 @@ export const request = createFlatRequest(
       refreshTokenPromise: null
     } as RequestInstanceState,
     transform(response: AxiosResponse<App.Service.Response<any>>) {
+      // 有一次请求成功，说明后台已恢复：复位「后台不可用」提示状态，
+      // 下一次真正的失败才允许重新提示（避免持续超时每 30 秒刷一条）。
+      resetBackendUnreachableNotice();
+
       // 二进制数据则直接返回
       if (response.request.responseType === 'blob' || response.request.responseType === 'arraybuffer') {
         return response.data;
@@ -562,7 +570,7 @@ export const request = createFlatRequest(
       // 同样需要窄化：AxiosError.config 的静态类型不含该自定义字段
       const skipGlobal = (error.config as (InternalAxiosRequestConfig & { skipGlobalError?: boolean }) | undefined)
         ?.skipGlobalError;
-      if (!skipGlobal) notifyRequestFailure(error, message);
+      if (!skipGlobal) await notifyRequestFailure(error, message);
 
       return undefined;
     }
@@ -576,19 +584,28 @@ export const request = createFlatRequest(
  * 一次登录页加载会并发打 /auth/tenant/list、/system/loginSettings、/auth/code 等十几个请求，
  * 后端没起来时每条都各自弹一条 `网关不可用（502）：GET xxx — Bad Gateway`，红 toast 叠成一面墙：
  * 文案是排障用的（用户看不懂 502 与自己的关系），数量又制造出「出了很多事」的错觉。
- * 这里把这一类合并成一句可读、可执行的提示（30 秒节流）；方法 / 接口 / 状态码 / 响应体
+ * 这里把这一类合并成一句可读、可执行的提示；方法 / 接口 / 状态码 / 响应体
  * 早已由 describeHttpError、describeTransportFailure 逐条打进控制台，排障信息一条不减。
  *
  * 20261110-chenweihua：合并的只是「条数」，不是「原因」。这里按 unreachableNoticeOf
- * 分成「连不上」与「响应超时」两类分别提示（各自节流），因为两者的可执行动作不同；
- * 后台活着、只是请求在本地排队超时的场景，绝不能再让用户去「确认后端服务状态」。
+ * 分成「连不上」与「响应超时」两类分别提示，因为两者的可执行动作不同。
+ *
+ * 20261118-chenweihua：先探活再决定提示。
+ * 原先只要超时就直接弹「后台未响应/等待恢复」，探活 2s 后又立刻弹「已恢复」——
+ * 后端明明活着、只是接口慢，用户会连续看到「超时 → 恢复 → 超时 → 恢复」。
+ * 现在先连续两次探活：后端活着就只提示一次超时，不再进入等待流程；
+ * 确认后端不在才显示唯一的等待提示，恢复后只提示一次。
  *
  * 抽成函数（而不是在 onError 里加 if/else）是因为 onError 的圈复杂度已顶到 ESLint 上限 20。
  */
-function notifyRequestFailure(error: HttpErrorLike, message: string) {
+async function notifyRequestFailure(error: HttpErrorLike, message: string) {
   const notice = unreachableNoticeOf(error);
   if (notice) {
-    showBackendUnreachableOnce(notice, error.config?.timeout);
+    // 先确认后端是否真的不可用：alive 只说明接口慢，不进入等待/恢复提示
+    const backendState = await watchBackendRecovery();
+    if (backendState === 'alive') {
+      showBackendUnreachableOnce(notice, error.config?.timeout);
+    }
     return;
   }
   showErrorMsg(request.state, message);

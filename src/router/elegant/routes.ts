@@ -531,6 +531,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         ]
       },
       {
+        name: 'collab-task_my',
+        path: '/collab-task/my',
+        component: 'view.collab-task_my',
+        meta: {
+          title: 'collab-task_my',
+          i18nKey: 'route.collab-task_my'
+        }
+      },
+      {
         name: 'collab-task_report',
         path: '/collab-task/report',
         meta: {
@@ -573,6 +582,34 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'collab-task_report_report',
               i18nKey: 'route.collab-task_report_report'
+            }
+          }
+        ]
+      },
+      {
+        name: 'collab-task_space',
+        path: '/collab-task/space',
+        component: 'view.collab-task_space',
+        meta: {
+          title: 'collab-task_space',
+          i18nKey: 'route.collab-task_space'
+        }
+      },
+      {
+        name: 'collab-task_task',
+        path: '/collab-task/task',
+        meta: {
+          title: 'collab-task_task',
+          i18nKey: 'route.collab-task_task'
+        },
+        children: [
+          {
+            name: 'collab-task_task_detail',
+            path: '/collab-task/task/detail/:id',
+            component: 'view.collab-task_task_detail',
+            meta: {
+              title: 'collab-task_task_detail',
+              i18nKey: 'route.collab-task_task_detail'
             }
           }
         ]
@@ -2991,6 +3028,7 @@ export const generatedRoutes: GeneratedRoute[] = [
       {
         name: 'meeting_meeting',
         path: '/meeting/meeting',
+        component: 'view.meeting_meeting',
         meta: {
           title: 'meeting_meeting',
           i18nKey: 'route.meeting_meeting'
@@ -3240,6 +3278,24 @@ export const generatedRoutes: GeneratedRoute[] = [
             ]
           }
         ]
+      },
+      {
+        name: 'monitor_slow-log',
+        path: '/monitor/slow-log',
+        component: 'view.monitor_slow-log',
+        meta: {
+          title: 'monitor_slow-log',
+          i18nKey: 'route.monitor_slow-log'
+        }
+      },
+      {
+        name: 'monitor_slow-page',
+        path: '/monitor/slow-page',
+        component: 'view.monitor_slow-page',
+        meta: {
+          title: 'monitor_slow-page',
+          i18nKey: 'route.monitor_slow-page'
+        }
       }
     ]
   },
@@ -3307,15 +3363,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'oa_oa_contract',
               i18nKey: 'route.oa_oa_contract'
-            }
-          },
-          {
-            name: 'oa_oa_meeting',
-            path: '/oa/oa/meeting',
-            component: 'view.oa_oa_meeting',
-            meta: {
-              title: 'oa_oa_meeting',
-              i18nKey: 'route.oa_oa_meeting'
             }
           },
           {

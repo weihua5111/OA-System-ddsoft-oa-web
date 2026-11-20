@@ -67,6 +67,8 @@ export interface SlowLogQuery {
   logType?: SlowLogType | null;
   /** 最小耗时（ms） */
   minMs?: number | null;
+  /** 请求内 SQL 条数精确匹配（0=零 SQL 慢接口） */
+  sqlCount?: number | null;
   /** 接口/Mapper 关键字 */
   keyword?: string | null;
   /** 用户关键字 */

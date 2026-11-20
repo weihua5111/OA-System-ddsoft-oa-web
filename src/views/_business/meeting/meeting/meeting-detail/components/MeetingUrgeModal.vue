@@ -83,7 +83,7 @@ const statsInfo = computed(() => {
 async function loadMeetingDept() {
   try {
     const res = await fetchMeetingDept(props.meetingId);
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
       deptList.value = res.data || [];
     }
   } catch (error) {
@@ -95,7 +95,7 @@ async function loadMeetingDept() {
 async function loadMeetingPerson() {
   try {
     const res = await fetchMeetingPerson(props.meetingId);
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
       personList.value = res.data || [];
     }
   } catch (error) {

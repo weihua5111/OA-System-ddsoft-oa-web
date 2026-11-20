@@ -3,7 +3,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NCard, NDescriptions, NDescriptionsItem, NEmpty, NSpace, NSpin, NTag } from 'naive-ui';
-import { fetchDataQueryDetail, fetchDataQueryOpenLink } from '@/service/api/dataquery';
+import { downloadDataQuerySource, fetchDataQueryDetail, fetchDataQueryOpenLink } from '@/service/api/dataquery';
 import type { DataQueryDetail } from '@/types/api/dataquery';
 
 const route = useRoute();
@@ -39,6 +39,25 @@ async function openQueryPage() {
     window.$message?.error(error?.message || '获取查询链接失败');
   }
 }
+
+async function downloadSource() {
+  const filename = detail.value?.fileName || 'data-query-source';
+  try {
+    const result: any = await downloadDataQuerySource(id.value);
+    const blob: Blob | undefined = result instanceof Blob ? result : result?.data;
+    if (!blob) throw new Error('未获取到表格文件');
+    const a = document.createElement('a');
+    const href = URL.createObjectURL(blob);
+    a.href = href;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  } catch (error: any) {
+    window.$message?.error(error?.message || '下载原表格失败');
+  }
+}
 </script>
 
 <template>
@@ -50,6 +69,7 @@ async function openQueryPage() {
       </div>
       <NSpace>
         <NButton @click="back">返回</NButton>
+        <NButton v-if="detail?.hasSourceFile" @click="downloadSource">下载表格</NButton>
         <NButton @click="openQueryPage">查询页面</NButton>
         <NButton type="primary" @click="edit">编辑</NButton>
       </NSpace>

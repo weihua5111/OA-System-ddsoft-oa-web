@@ -41,14 +41,6 @@ export interface UserItem {
   officeId?: CommonType.IdType;
 }
 
-/** 用户搜索参数 */
-export interface UserSearchParams extends Api.Common.PagingParams {
-  userName?: string;
-  loginName?: string;
-  phonenumber?: string;
-  status?: Api.Common.EnableStatus | null;
-}
-
 /** 角色类型选项 */
 export const roleTypeOptions: Array<{ value: string; label: string }> = [
   { value: 'assignment', label: '任务分配' },
@@ -66,13 +58,3 @@ export const dataScopeOptions: Array<{ value: string; label: string }> = [
   { value: '8', label: '仅本人数据' },
   { value: '9', label: '按明细设置' }
 ];
-
-/** 上下级类型 */
-export enum LevelType {
-  /** 同级用户 */
-  Equal = 3,
-  /** 下级用户 */
-  Subordinate = 2,
-  /** 上级用户 */
-  Superior = 1
-}

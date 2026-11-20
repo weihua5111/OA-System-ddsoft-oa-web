@@ -390,6 +390,40 @@ declare namespace App {
     };
 
     type Schema = {
+      workflow: Record<string, any>; // both
+      contract: Record<string, any>; // both
+      paneltable: Record<string, any>; // both
+      appClassify: Record<string, any>; // both
+      agenda: Record<string, any>; // both
+      ai: Record<string, any>; // both
+      basics: Record<string, any>; // both
+      chart: Record<string, any>; // both
+      computed: Record<string, any>; // both
+      crm: Record<string, any>; // both
+      default: Record<string, any>; // both
+      designer: Record<string, any>; // both
+      event: Record<string, any>; // both
+      fc: Record<string, any>; // both
+      fetch: Record<string, any>; // both
+      gpt: Record<string, any>; // both
+      language: Record<string, any>; // both
+      message: Record<string, any>; // both
+      personalSetting: Record<string, any>; // both
+      props: Record<string, any>; // both
+      recruit: Record<string, any>; // both
+      struct: Record<string, any>; // both
+      style: Record<string, any>; // both
+      tableOptions: Record<string, any>; // both
+      validate: Record<string, any>; // both
+      warning: Record<string, any>; // both
+      waterMark: Record<string, any>; // both
+      websocket: Record<string, any>; // both
+      selector: Record<string, any>; // both
+      wecom: Record<string, any>; // both
+      calendar: Record<string, any>; // both
+      oa: Record<string, any>; // both
+      portal: Record<string, any>; // both
+      price?: Record<string, any>; // en-only
       system: {
         title: string;
         updateTitle: string;
@@ -398,6 +432,73 @@ declare namespace App {
         updateCancel: string;
       };
       common: {
+        addError?: string; // zh-only
+        all: string; // both
+        back?: string; // zh-only
+        company: string; // both
+        confirmRemove?: string; // zh-only
+        contact: string; // both
+        copyError?: string; // zh-only
+        createTime?: string; // zh-only
+        deleteError?: string; // zh-only
+        disable?: string; // zh-only
+        editSuccess?: string; // zh-only
+        enable?: string; // zh-only
+        expand?: string; // zh-only
+        getDataError?: string; // zh-only
+        getError?: string; // zh-only
+        inputPlaceholder?: string; // zh-only
+        items?: string; // zh-only
+        keyword?: string; // zh-only
+        loadFailed?: string; // zh-only
+        loadingError?: string; // zh-only
+        loginFailed?: string; // zh-only
+        loginSuccess?: string; // zh-only
+        manage?: string; // zh-only
+        moveDown?: string; // zh-only
+        moveToBottom?: string; // zh-only
+        moveToTop?: string; // zh-only
+        moveUp?: string; // zh-only
+        operateSuccess?: string; // zh-only
+        operationError?: string; // zh-only
+        operationSuccess?: string; // zh-only
+        paramError?: string; // zh-only
+        position_info: string; // both
+        print?: string; // zh-only
+        remove?: string; // zh-only
+        resetSuccess?: string; // zh-only
+        saveError?: string; // zh-only
+        selectDepartment: string; // both
+        selectPlaceholder?: string; // zh-only
+        sort?: string; // zh-only
+        updateError?: string; // zh-only
+        upload: string; // both
+        uploadFail?: string; // zh-only
+        uploadFailed?: string; // zh-only
+        uploadSuccess?: string; // zh-only
+        userDetail: string; // both
+        user_role: string; // both
+        view?: string; // zh-only
+        success?: string; // zh-only
+        total?: string; // zh-only
+        unknown: string; // both
+        fail?: string; // zh-only
+        invalid?: string; // zh-only
+        pending?: string; // zh-only
+        approved?: string; // zh-only
+        rejected?: string; // zh-only
+        ok?: string; // zh-only
+        year?: string; // zh-only
+        loading: string; // both
+        submit: string; // both
+        select: string; // both
+        copy: string; // both
+        clearSelection: string; // both
+        copySuccess: string; // both
+        saveFailed: string; // both
+        deleteFailed: string; // both
+        operateError: string; // both
+        operationFailed: string; // both
         action: string;
         add: string;
         addSuccess: string;
@@ -591,6 +692,12 @@ declare namespace App {
           };
         };
         general: {
+          fontSize: Record<string, any>; // both
+          menuHeight: Record<string, any>; // both
+          gradientEditor: Record<string, any>; // both
+          background: Record<string, any>; // both
+          menuBackground: Record<string, any>; // both
+          menuSettings: Record<string, any>; // both
           title: string;
           watermark: {
             title: string;
@@ -630,11 +737,26 @@ declare namespace App {
           striped: string;
         };
       };
-      route: Record<I18nRouteKey, string>;
+      route: Record<string, string>;
       menu: Record<string, string>;
       dict: Record<string, Record<string, string>>;
       page: {
+        price: Record<string, any>; // both
+        product: Record<string, any>; // both
+        tools: Record<string, any>; // both
+        session: Record<string, any>; // both
+        spotCheck: Record<string, any>; // both
+        notification: Record<string, any>; // both
+        appAdmin: Record<string, any>; // both
+        appClassify: Record<string, any>; // both
+        cms: Record<string, any>; // both
+        contextMenu: Record<string, any>; // both
+        menuAdmin: Record<string, any>; // both
+        module: Record<string, any>; // both
+        paneltable: Record<string, any>; // both
+        personalSetting?: Record<string, any>; // zh-only
         common: {
+          remarkPlaceholder: string; // both
           id: string;
           createBy: string;
           createTime: string;
@@ -646,7 +768,11 @@ declare namespace App {
           };
         };
         login: {
+          ssoPwdLogin: Record<string, any>; // both
           common: {
+            forgetPassword: string; // both
+            loginBtn: string; // both
+            rememberMe: string; // both
             title: string;
             subTitle: string;
             loginOrRegister: string;
@@ -664,6 +790,9 @@ declare namespace App {
             welcomeBack: string;
           };
           pwdLogin: {
+            wechatLogin: string; // both
+            qqLogin: string; // both
+            weiboLogin: string; // both
             title: string;
             rememberMe: string;
             forgetPassword: string;
@@ -695,6 +824,23 @@ declare namespace App {
           };
         };
         home: {
+          allMeetings: string; // both
+          meetingRoom: string; // both
+          meetingStatus: string; // both
+          meetingTopic: string; // both
+          moreDetails: string; // both
+          myFiles: string; // both
+          noFiles: string; // both
+          noSchedule: string; // both
+          rankingList: string; // both
+          recentFiles: string; // both
+          refreshData: string; // both
+          sharedFiles: string; // both
+          shrinkPool: string; // both
+          startTime: string; // both
+          systemMonitor: string; // both
+          todaySchedule: string; // both
+          messageReadAllConfirm: string; // both
           branchDesc: string;
           greeting: string;
           weatherDesc: string;
@@ -723,6 +869,8 @@ declare namespace App {
           creativity: string;
         };
         system: {
+          menuBadge: Record<string, any>; // both
+          menuType: Record<string, any>; // both
           client: {
             title: string;
             clientId: string;
@@ -855,6 +1003,12 @@ declare namespace App {
             dictTypeIsEmpty: string;
           };
           menu: {
+            copyMenu?: string; // zh-only
+            copyNewName?: string; // zh-only
+            copyNewNamePlaceholder?: string; // zh-only
+            extend: Record<string, any>; // both
+            style: Record<string, any>; // both
+            verify: Record<string, any>; // both
             title: string;
             parentId: string;
             iconType: string;
@@ -1081,6 +1235,9 @@ declare namespace App {
             statusChangeSuccess: string;
           };
           user: {
+            loginName: string; // both
+            selectLower: string; // both
+            selectSuperior: string; // both
             title: string;
             userName: string;
             nickName: string;
@@ -1135,6 +1292,11 @@ declare namespace App {
         };
       };
       form: {
+        appendChild: string; // both
+        componentMode: string; // both
+        document: string; // both
+        formMode: string; // both
+        htmlMode: string; // both
         required: string;
         userName: FormMsg;
         phone: FormMsg;
@@ -1156,7 +1318,7 @@ declare namespace App {
         pin: string;
         unpin: string;
       };
-      datatable: {
+      datatable?: {
         itemCount: string;
       };
       fileLibrary: {
@@ -1367,6 +1529,14 @@ declare namespace App {
         };
       };
       filemanager: {
+        version: Record<string, any>; // both
+        comment: Record<string, any>; // both
+        admin: Record<string, any>; // both
+        mindmap: Record<string, any>; // both
+        shareLink: Record<string, any>; // both
+        filter: Record<string, any>; // both
+        inherit: Record<string, any>; // both
+        tags: Record<string, any>; // both
         auth: {
           accessPermission: string;
           batchSetFailed: string;
@@ -1444,6 +1614,12 @@ declare namespace App {
           removed: string;
         };
         contextMenu: {
+          edit: string; // both
+          log: string; // both
+          version: string; // both
+          inspector: string; // both
+          comment: string; // both
+          inherit: string; // both
           cut: string;
           moveTo: string;
           open: string;
@@ -1466,6 +1642,7 @@ declare namespace App {
           standard: string;
         };
         dialog: {
+          clearRecycleContent: string; // both
           cancelShareContent: string;
           clearRecycleTitle: string;
           deleteFileTitle: string;
@@ -1478,6 +1655,7 @@ declare namespace App {
           startScan: string;
         };
         download: {
+          batchFailed: string; // both
           batchCompleted: string;
           batchStarted: string;
           selectFirst: string;
@@ -1874,9 +2052,18 @@ declare namespace App {
           toUserSuccess: string;
         };
         sideNav: {
+          adminConsole: string; // both
+          shortCommon: string; // both
+          shortFavorite: string; // both
+          shortMyShares: string; // both
+          shortRecent: string; // both
+          shortSharedToMe: string; // both
+          quotaUsed: string; // both
+          quotaUnlimited: string; // both
           allFiles: string;
           commonFiles: string;
           group: {
+            tags: string; // both
             files: string;
             quickAccess: string;
             share: string;

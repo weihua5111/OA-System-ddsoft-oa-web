@@ -26,7 +26,7 @@ import {
 import type { FormItemRule, FormRules } from 'naive-ui';
 import moment from 'dayjs';
 import type { MeetingAgenda, MeetingDetail, MeetingRoom, MeetingSaveRequest } from '../types';
-import { deleteUploadedFile, saveMeeting, uploadMeetingFile } from '../api';
+import { saveMeeting, uploadMeetingFile } from '../api';
 import BasicInfoForm from './components/BasicInfoForm.vue';
 // 修复：显式使用 .vue 默认导入，避免 Vite 在当前配置下无法解析同名组件模块
 import AgendaForm from './components/AgendaForm.vue';

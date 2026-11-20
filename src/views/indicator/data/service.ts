@@ -55,7 +55,9 @@ export interface RequestTrace {
   error?: string;
 }
 
-/** 读数据源模式：隐私模式 / 策略禁用时 localStorage 会抛错，兜底回演示态，不能让模块 import 就崩 */
+// 20261115-chenweihua：按用户口径「默认开、切换后走后台接口、和 partner 演示开关一样」——
+// 开关开＝演示数据且默认开，拨关即切后台接口（接口态链路已打通、门禁已开）。演示数据保留不删，LS 记住上次选择。
+/** 读数据源模式：隐私模式 / 策略禁用时 localStorage 会抛错，兜底同样回演示态，不能让模块 import 就崩 */
 function readMode(): DsMode {
   try {
     return (window.localStorage.getItem(LS_MODE) as DsMode | null) ?? 'demo';

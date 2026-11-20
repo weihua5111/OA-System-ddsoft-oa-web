@@ -23,7 +23,7 @@ export interface SupportChannel {
 /** 源码仓库通道。留空 = 不展示该项。 */
 export const SUPPORT_CHANNELS: SupportChannel[] = [
   { name: 'GitCode', url: 'https://gitcode.com/chen-weihua/oa-web' },
-  { name: 'GitHub', url: '' },
+  { name: 'GitHub', url: 'https://github.com/llm52283/oa-web' },
   { name: 'Gitee', url: '' }
 ];
 

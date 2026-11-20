@@ -57,9 +57,9 @@ async function loadLogList() {
 
   try {
     const res = await fetchMeetingLog({ tableId: props.meetingId });
-    if (res?.code === '0' || res?.code === 0) {
-      // 处理日志数据，格式化日期
-      logList.value = (res.data || []).map(log => {
+    if (res?.data !== null && res?.data !== undefined) {
+      // 分页接口的 data 是 { records, total }
+      logList.value = (res.data.records ?? []).map(log => {
         const { date, time } = formatLogDate(log.createDate);
         return {
           ...log,

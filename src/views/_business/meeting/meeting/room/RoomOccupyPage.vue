@@ -72,8 +72,8 @@ const menuOptions = computed(() => {
 async function loadMeetingRoomList() {
   try {
     const res = await fetchMeetingRoomList();
-    if (res?.code === '0' || res?.code === 0) {
-      roomList.value = res.data || [];
+    if (res?.data !== null && res?.data !== undefined) {
+      roomList.value = res.data.records ?? [];
       // 如果有roomId参数，设置当前会议室
       if (roomId.value) {
         currentRoomId.value = roomId.value;
@@ -90,14 +90,18 @@ async function loadMeetingRoomList() {
 async function loadRoomEvents(roomId: string) {
   try {
     const res = await fetchMeetingRoomUsageList({ roomId });
-    if (res?.code === '0' || res?.code === 0) {
-      events.value = (res.data || []).map(item => ({
-        id: item.meeting.id,
-        title: item.meeting.title,
-        start: item.meeting.beginDate || '',
-        end: item.meeting.endDate || '',
-        backgroundColor: '#FF685E'
-      }));
+    if (res?.data !== null && res?.data !== undefined) {
+      // 后端返回占用投影：{ id, name(会议标题), address("开始 ~ 结束") }
+      events.value = (res.data || []).map(item => {
+        const [begin = '', finish = ''] = (item.address || '').split(' ~ ');
+        return {
+          id: item.id,
+          title: item.name || '',
+          start: begin,
+          end: finish,
+          backgroundColor: '#FF685E'
+        };
+      });
     }
   } catch (error) {
     console.error('加载会议室占用数据失败:', error);

@@ -134,40 +134,56 @@ function noticeTextOf(kind: UnreachableNoticeKind, timeoutMs?: number): string {
   return `后台 ${seconds ? `${seconds}s 内` : ''}未返回响应（请求已超时），请稍后重试；持续超时需排查接口耗时`;
 }
 
-/** 提示时长：比默认略长，留出读完这句话的时间 */
+/**
+ * 提示时长：比默认略长，留出读完这句话的时间
+ */
 const UNREACHABLE_TOAST_DURATION = 8000;
 
 /**
- * 节流窗口：同一个窗口内只提示一次。
- * 取值要大于「一轮页面加载并发失败」的总耗时（含 10s 超时），否则后到的超时请求
- * 会在第一条提示之后又补一条，等于没合并。
+ * 同类提示的最小间隔：30 秒。
+ * 只有「提示已经过一次成功请求重置」后，下一次失败才会再次提示；
+ * 这个间隔只是为了挡住「成功/失败快速抖动」造成的连弹。
  */
 const UNREACHABLE_TOAST_GAP = 30000;
 
 /**
- * 各类提示上一次弹出的时间戳（0 = 从未弹过）。
- * 按类分开计时：否则一批超时把窗口占满后，紧随其后的真·连不上（后端此时真的
- * 挂了）会被压掉，等于把更要命的信息丢了。
+ * 当前这一类失败是否已经提示过。
+ * 语义从「30 秒节流」改为「一次故障周期只提示一次」：
+ * 后端持续不可用时，不再每 30 秒补一条；只要有一次请求成功（后端恢复），
+ * 调用 resetBackendUnreachableNotice 复位，下一次真正的失败才会重新提示。
  */
+const noticeShown: Record<UnreachableNoticeKind, boolean> = { unreachable: false, timeout: false };
+
+/** 每类提示最后一次弹出的时间戳（0 = 从未弹过），用于挡住抖动 */
 const lastNoticeAt: Record<UnreachableNoticeKind, number> = { unreachable: 0, timeout: 0 };
 
-/** 弹出「后台没给出可用答复」提示（同类节流：30 秒内只弹一条） */
+/** 弹出「后台没给出可用答复」提示（同一故障周期只弹一条） */
 export function showBackendUnreachableOnce(kind: UnreachableNoticeKind, timeoutMs?: number) {
+  if (noticeShown[kind]) return;
+
   const now = Date.now();
   if (now - lastNoticeAt[kind] < UNREACHABLE_TOAST_GAP) return;
 
+  noticeShown[kind] = true;
   lastNoticeAt[kind] = now;
   window.$message?.warning(noticeTextOf(kind, timeoutMs), { duration: UNREACHABLE_TOAST_DURATION });
+}
+
+/**
+ * 有请求成功时复位提示状态。
+ * 只在「成功」这一侧复位，失败侧不再自行解除，避免后端一直不通时反复刷屏。
+ */
+export function resetBackendUnreachableNotice() {
+  noticeShown.unreachable = false;
+  noticeShown.timeout = false;
 }
 
 /**
  * 当前是否正处于「后台没给出可用答复」提示周期内（任一类）。
  *
  * 用途：调用方自己那条「加载失败，已用本地缓存」的提示可以省掉 —— 全局那条已经
- * 说明了同一件事，叠着只会重新变成刷屏。判断依赖 lastNoticeAt，
- * 而请求层的 onError 一定先于调用方拿到 error 执行，因此这里的时序是可靠的。
+ * 说明了同一件事，叠着只会重新变成刷屏。
  */
 export function isBackendUnreachableNoticeActive() {
-  const now = Date.now();
-  return now - lastNoticeAt.unreachable < UNREACHABLE_TOAST_GAP || now - lastNoticeAt.timeout < UNREACHABLE_TOAST_GAP;
+  return noticeShown.unreachable || noticeShown.timeout;
 }

@@ -1,400 +1,490 @@
 <script setup lang="ts">
 /**
- * 性能监控主页 - Performance Monitor
+ * 系统运行监控（FlowEngine 本项目）
  *
- * 功能：
- * 1. 双系统性能监控与优化管理
- * 2. flowsvc系统 (HikariCP) 监控
- * 3. srjeeping系统 (Druid) 监控
- * 4. 系统对比分析
- * 5. 自动优化配置
- * 6. 操作日志记录
+ * 20261119-chenweihua：整页重写。
+ * 旧版是「flowsvc(HikariCP) + srjeeping(Druid) 双系统对比」，监控的是两个历史工程，
+ * 数据由前端 Math.random 生成，调用的 /actuator、/druid 接口后端一律 401；
+ * 401 还会经「换发 → 重发仍 401」清掉登录态、把人踢回登录页 —— 已整体移除。
  *
- * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
+ * 现在只监控本项目，数据全部来自受保护接口 GET /monitor/system/summary：
+ * HikariCP 实时连接池、当前库 pg_stat_activity 会话、JVM 堆/线程/GC、主机 CPU 与内存。
+ * 前端 5s 轮询，本地保留最近 30 个采样点画趋势条，不再产生额外后端查询。
  */
-import { defineOptions, onMounted, onUnmounted, ref } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NEmpty,
-  NForm,
-  NFormItem,
-  NInputNumber,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NTabPane,
-  NTabs,
-  NTag,
-  useMessage
-} from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-import { AnalyticsOutline, RefreshOutline } from '@vicons/ionicons5';
-import { getLocale } from '@/utils/format';
-import SystemMonitor from './components/SystemMonitor.vue';
-import ActuatorMonitor from './components/ActuatorMonitor.vue';
-import SystemCompare from './components/SystemCompare.vue';
-import type { OperationLog, SystemPerformanceData } from './api';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { NAlert, NCard, NSwitch, NTag } from 'naive-ui';
+import { type SystemSummary, getSystemSummary } from '@/service/api/monitor/system';
 
-defineOptions({ name: 'PerformanceMonitor' });
+defineOptions({ name: 'SystemRuntimeMonitor' });
 
-const message = useMessage();
+const POLL_MS = 5000;
+/** 趋势条保留的采样点数：5s × 30 ≈ 2.5 分钟 */
+const HISTORY_SIZE = 30;
 
-// 状态
-const activeTab = ref('flowsvc');
+const summary = ref<SystemSummary | null>(null);
 const loading = ref(false);
+const errorText = ref('');
+const autoRefresh = ref(true);
+const updatedAt = ref('');
+const poolHistory = ref<number[]>([]);
+const heapHistory = ref<number[]>([]);
 
-// 系统数据
-const flowsvcData = ref<SystemPerformanceData | null>(null);
-const srjeepingData = ref<SystemPerformanceData | null>(null);
+let timer: number | null = null;
 
-// 自动优化配置
-const autoOptimize = ref(false);
-const checkInterval = ref(300000);
-const poolThreshold = ref(80);
-const autoOptimizeTimer = ref<number | null>(null);
+const pool = computed(() => summary.value?.pool);
+const db = computed(() => summary.value?.db);
+const jvm = computed(() => summary.value?.jvm);
+const threads = computed(() => summary.value?.threads);
+const gc = computed(() => summary.value?.gc);
+const os = computed(() => summary.value?.os);
 
-// 操作日志
-const operationLogs = ref<OperationLog[]>([]);
-
-// 检查间隔选项
-const intervalOptions = [
-  { label: '1分钟', value: 60000 },
-  { label: '5分钟', value: 300000 },
-  { label: '10分钟', value: 600000 },
-  { label: '30分钟', value: 1800000 }
-];
-
-// 日志列表
-const logColumns: DataTableColumns<OperationLog> = [
-  {
-    title: '时间',
-    key: 'time',
-    width: 180,
-    render: row => {
-      const date = new Date(row.time);
-      return date.toLocaleString(getLocale());
-    }
-  },
-  { title: '系统', key: 'system', width: 100 },
-  { title: '操作', key: 'operation' },
-  { title: '结果', key: 'result' },
-  {
-    title: '状态',
-    key: 'status',
-    width: 80,
-    render: row => {
-      const colorMap: Record<string, string> = {
-        success: 'success',
-        error: 'error',
-        warning: 'warning'
-      };
-      const textMap: Record<string, string> = {
-        success: '成功',
-        error: '失败',
-        warning: '警告'
-      };
-      return h(
-        NTag,
-        { type: colorMap[row.status] || 'default', size: 'small' },
-        { default: () => textMap[row.status] || row.status }
-      );
-    }
+/** 告警判定：连接排队、堆超 85%、死锁、库统计不可用 */
+const alerts = computed<string[]>(() => {
+  const list: string[] = [];
+  if ((pool.value?.pending ?? 0) > 0) {
+    list.push(`${pool.value?.pending} 个线程正在等待连接池（连接不够用或存在长事务）`);
   }
-];
+  if ((jvm.value?.heapUsagePercent ?? 0) >= 85) {
+    list.push(`堆使用率 ${jvm.value?.heapUsagePercent}%，已超过 85%`);
+  }
+  if ((threads.value?.deadlocked ?? 0) > 0) {
+    list.push(`检测到 ${threads.value?.deadlocked} 个死锁线程`);
+  }
+  if (db.value?.available === false) {
+    list.push(`数据库会话统计不可用：${db.value?.reason ?? '未知原因'}`);
+  }
+  return list;
+});
 
-// 加载系统数据
-async function loadSystemData() {
+const healthy = computed(() => alerts.value.length === 0);
+
+const uptimeText = computed(() => {
+  const seconds = summary.value?.uptimeSeconds ?? 0;
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (days > 0) return `${days} 天 ${hours} 小时`;
+  if (hours > 0) return `${hours} 小时 ${minutes} 分`;
+  return `${minutes} 分 ${seconds % 60} 秒`;
+});
+
+const cpuText = computed(() => {
+  const value = os.value?.cpuLoadPercent;
+  return value === undefined || value < 0 ? '-' : `${value}%`;
+});
+
+const hostMemoryText = computed(() => {
+  const total = os.value?.memoryTotalMb;
+  if (!total) return '-';
+  const free = os.value?.memoryFreeMb ?? 0;
+  return `${free} / ${total} MB 可用`;
+});
+
+function clampPercent(value?: number) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(Math.max(value as number, 0), 100);
+}
+
+/** 柱高按窗口内最大值归一化 */
+function toBars(history: number[]) {
+  const max = Math.max(...history, 1);
+  return history.map(item => Math.max(2, Math.round((item / max) * 100)));
+}
+
+async function load() {
+  if (loading.value) return;
   loading.value = true;
   try {
-    // 模拟获取flowsvc数据
-    flowsvcData.value = {
-      system: 'flowsvc',
-      timestamp: Date.now(),
-      type: 'actuator',
-      data: {
-        active: Math.floor(Math.random() * 10) + 5,
-        idle: Math.floor(Math.random() * 10) + 10,
-        total: 20,
-        max: 20,
-        min: 5,
-        pending: Math.floor(Math.random() * 3),
-        activeUsage: 0
-      }
-    };
-    (flowsvcData.value.data as any).activeUsage = Math.round(
-      ((flowsvcData.value.data as any).active / (flowsvcData.value.data as any).max) * 100
-    );
-
-    // 模拟获取srjeeping数据
-    srjeepingData.value = {
-      system: 'srjeeping',
-      timestamp: Date.now(),
-      type: 'druid',
-      data: {
-        ActiveCount: Math.floor(Math.random() * 20) + 10,
-        PoolingCount: Math.floor(Math.random() * 20) + 20,
-        MaxActive: 50,
-        MinActive: 10,
-        WaitThreadCount: Math.floor(Math.random() * 2)
-      }
-    };
-  } catch (error) {
-    console.error('加载系统数据失败:', error);
-    message.error('加载系统数据失败');
+    const { data, error } = await getSystemSummary();
+    if (error || !data) {
+      errorText.value = '取不到运行态数据：确认后端 8083 在运行、当前账号已登录（该接口与慢接口监控一样需要登录态）';
+      return;
+    }
+    errorText.value = '';
+    summary.value = data;
+    updatedAt.value = new Date(data.timestamp).toLocaleTimeString();
+    poolHistory.value = [...poolHistory.value, data.pool?.active ?? 0].slice(-HISTORY_SIZE);
+    heapHistory.value = [...heapHistory.value, data.jvm?.heapUsagePercent ?? 0].slice(-HISTORY_SIZE);
   } finally {
     loading.value = false;
   }
 }
 
-// 刷新数据
-function handleRefresh() {
-  loadSystemData();
-  message.success('刷新成功');
-}
-
-// 自动优化开关变化
-function handleAutoOptimizeChange(checked: boolean) {
-  if (checked) {
-    startAutoOptimize();
-    addLog('系统', '启用自动优化', '自动优化已启动', 'success');
-  } else {
-    stopAutoOptimize();
-    addLog('系统', '停止自动优化', '自动优化已停止', 'success');
-  }
-
-  // 保存配置到localStorage
-  saveConfig();
-}
-
-// 启动自动优化
-function startAutoOptimize() {
-  stopAutoOptimize();
-
-  autoOptimizeTimer.value = window.setInterval(() => {
-    checkAndOptimize();
-  }, checkInterval.value);
-
-  // 立即执行一次检查
-  checkAndOptimize();
-}
-
-// 停止自动优化
-function stopAutoOptimize() {
-  if (autoOptimizeTimer.value) {
-    clearInterval(autoOptimizeTimer.value);
-    autoOptimizeTimer.value = null;
+function stopTimer() {
+  if (timer !== null) {
+    window.clearInterval(timer);
+    timer = null;
   }
 }
 
-// 检查并优化
-async function checkAndOptimize() {
-  // 模拟检查
-  if (flowsvcData.value) {
-    const usage = (flowsvcData.value.data as any).activeUsage || 0;
-    if (usage >= poolThreshold.value) {
-      addLog('flowsvc', '自动优化触发', `连接池使用率${usage}%，超过阈值${poolThreshold.value}%`, 'warning');
-    }
-  }
-
-  if (srjeepingData.value) {
-    const data = srjeepingData.value.data as any;
-    const usage = data.MaxActive > 0 ? Math.round((data.ActiveCount / data.MaxActive) * 100) : 0;
-    if (usage >= poolThreshold.value) {
-      addLog('srjeeping', '自动优化触发', `连接池使用率${usage}%，超过阈值${poolThreshold.value}%`, 'warning');
-    }
-  }
-
-  // 重新加载数据
-  await loadSystemData();
-}
-
-// 添加日志
-function addLog(system: string, operation: string, result: string, status: 'success' | 'error' | 'warning') {
-  operationLogs.value.unshift({
-    id: Date.now().toString(),
-    time: Date.now(),
-    system: system as any,
-    operation,
-    result,
-    status
-  });
-
-  // 只保留最近100条日志
-  if (operationLogs.value.length > 100) {
-    operationLogs.value = operationLogs.value.slice(0, 100);
+function syncTimer() {
+  stopTimer();
+  if (autoRefresh.value) {
+    timer = window.setInterval(load, POLL_MS);
   }
 }
 
-// 保存配置
-function saveConfig() {
-  localStorage.setItem(
-    'performanceOptimizeConfig',
-    JSON.stringify({
-      enabled: autoOptimize.value,
-      interval: checkInterval.value,
-      threshold: poolThreshold.value
-    })
-  );
-}
-
-// 加载配置
-function loadConfig() {
-  const savedConfig = localStorage.getItem('performanceOptimizeConfig');
-  if (savedConfig) {
-    const config = JSON.parse(savedConfig);
-    autoOptimize.value = config.enabled || false;
-    checkInterval.value = config.interval || 300000;
-    poolThreshold.value = config.threshold || 80;
-
-    if (autoOptimize.value) {
-      startAutoOptimize();
-    }
-  }
-}
-
-// 切换标签页时刷新数据
-function handleTabChange(key: string) {
-  activeTab.value = key;
-  loadSystemData();
-}
-
-// 生命周期
 onMounted(() => {
-  loadSystemData();
-  loadConfig();
+  load();
+  syncTimer();
 });
 
-onUnmounted(() => {
-  stopAutoOptimize();
-});
+onUnmounted(stopTimer);
 </script>
 
 <template>
-  <div class="performance-monitor">
-    <!-- 页面标题 -->
-    <NCard :bordered="false" class="mb-4">
-      <template #header>
-        <div class="header-content">
-          <div class="header-left">
-            <NIcon aria-hidden="true"><AnalyticsOutline /></NIcon>
-            <span class="header-title">系统性能监控与优化管理</span>
-          </div>
-          <NSpace>
-            <NButton type="primary" :loading="loading" @click="handleRefresh">
-              <template #icon>
-                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
-              </template>
-              刷新数据
-            </NButton>
-          </NSpace>
+  <div class="runtime-monitor">
+    <div class="headline">
+      <div>
+        <div class="title">系统运行监控</div>
+        <div class="subtitle">
+          {{ summary?.app || 'FlowEngine' }} · Java {{ summary?.javaVersion || '-' }} · 已运行 {{ uptimeText }}
         </div>
-      </template>
-
-      <!-- 系统选择标签页 -->
-      <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
-        <NTabPane name="flowsvc" tab="流程服务平台系统 (flowsvc - HikariCP)">
-          <ActuatorMonitor api-base-url="/flowhost" @refresh="loadSystemData" />
-        </NTabPane>
-
-        <NTabPane name="srjeeping" tab="OA主系统 (srjeeping - Druid)">
-          <SystemMonitor api-base-url="/api" @refresh="loadSystemData" />
-        </NTabPane>
-
-        <NTabPane name="compare" tab="对比分析">
-          <SystemCompare :flowsvc-data="flowsvcData" :srjeeping-data="srjeepingData" :loading="loading" />
-        </NTabPane>
-      </NTabs>
-    </NCard>
-
-    <!-- 自动优化配置 -->
-    <NCard title="自动优化配置" :bordered="false" class="mb-4">
-      <NForm :model="{}" :inline="true" label-placement="left">
-        <NFormItem label="启用自动优化">
-          <NSwitch v-model:value="autoOptimize" @update:value="handleAutoOptimizeChange" />
-        </NFormItem>
-
-        <NFormItem label="检查间隔">
-          <NSelect
-            v-model:value="checkInterval"
-            :options="intervalOptions"
-            style="width: 150px"
-            :disabled="!autoOptimize"
-            @update:value="saveConfig"
-          />
-        </NFormItem>
-
-        <NFormItem label="连接池使用率阈值">
-          <NInputNumber
-            v-model:value="poolThreshold"
-            :min="50"
-            :max="95"
-            :disabled="!autoOptimize"
-            style="width: 100px"
-            @update:value="saveConfig"
-          />
-          <span style="margin-left: 8px">%</span>
-        </NFormItem>
-      </NForm>
-
-      <div class="optimize-tip">
-        <NTag type="info" size="small">提示: 当连接池使用率超过阈值时，系统将自动执行优化操作</NTag>
       </div>
-    </NCard>
+      <div class="actions">
+        <NTag :type="healthy ? 'success' : 'warning'" size="small" round>
+          {{ healthy ? '运行正常' : `${alerts.length} 项告警` }}
+        </NTag>
+        <span class="refresh-note">每 {{ POLL_MS / 1000 }}s 刷新</span>
+        <NSwitch v-model:value="autoRefresh" size="small" @update:value="() => syncTimer()" />
+        <a class="link-btn" href="/monitor/slow-log">慢接口 / 慢 SQL</a>
+        <button class="link-btn" type="button" @click="load">立即刷新</button>
+      </div>
+    </div>
 
-    <!-- 操作日志 -->
-    <NCard title="操作日志" :bordered="false">
-      <template #header-extra>
-        <NTag type="default" size="small">共 {{ operationLogs.length }} 条记录</NTag>
-      </template>
+    <NAlert v-if="errorText" type="error" :bordered="false" class="block-alert">{{ errorText }}</NAlert>
+    <NAlert v-else-if="alerts.length" type="warning" :bordered="false" class="block-alert">
+      <span v-for="item in alerts" :key="item" class="alert-item">· {{ item }}</span>
+    </NAlert>
 
-      <NDataTable
-        v-if="operationLogs.length > 0"
-        :columns="logColumns"
-        :data="operationLogs"
-        :pagination="{ pageSize: 10 }"
-        :max-height="300"
-        size="small"
-        striped
-      />
+    <div class="grid">
+      <!-- 连接池 -->
+      <NCard title="数据库连接池（HikariCP）" size="small">
+        <div class="pool-name mono">{{ pool?.poolName || '未接入' }}</div>
+        <div class="usage-row">
+          <div class="usage-bar">
+            <div class="usage-fill" :style="{ width: `${clampPercent(pool?.usagePercent)}%` }" />
+          </div>
+          <span class="usage-text">{{ pool?.usagePercent ?? 0 }}%</span>
+        </div>
+        <div class="kv-grid">
+          <div>
+            <span>活跃</span>
+            <b>{{ pool?.active ?? 0 }}</b>
+          </div>
+          <div>
+            <span>空闲</span>
+            <b>{{ pool?.idle ?? 0 }}</b>
+          </div>
+          <div>
+            <span>总连接</span>
+            <b>{{ pool?.total ?? 0 }}</b>
+          </div>
+          <div>
+            <span>上限 / 下限</span>
+            <b>{{ pool?.max ?? 0 }} / {{ pool?.min ?? 0 }}</b>
+          </div>
+          <div :class="{ danger: (pool?.pending ?? 0) > 0 }">
+            <span>等待线程</span>
+            <b>{{ pool?.pending ?? 0 }}</b>
+          </div>
+        </div>
+        <div class="spark">
+          <div
+            v-for="(bar, index) in toBars(poolHistory)"
+            :key="index"
+            class="spark-bar"
+            :style="{ height: `${bar}%` }"
+          />
+        </div>
+        <div class="spark-note">近 {{ HISTORY_SIZE }} 次采样的活跃连接数</div>
+      </NCard>
 
-      <NEmpty v-else description="暂无操作日志" />
-    </NCard>
+      <!-- 数据库会话 -->
+      <NCard title="数据库会话（pg_stat_activity）" size="small">
+        <div class="kv-grid two">
+          <div>
+            <span>总会话</span>
+            <b>{{ db?.total ?? 0 }}</b>
+          </div>
+          <div>
+            <span>活跃</span>
+            <b>{{ db?.active ?? 0 }}</b>
+          </div>
+          <div>
+            <span>空闲</span>
+            <b>{{ db?.idle ?? 0 }}</b>
+          </div>
+          <div :class="{ danger: (db?.waiting ?? 0) > 0 }">
+            <span>锁等待</span>
+            <b>{{ db?.waiting ?? 0 }}</b>
+          </div>
+        </div>
+        <div class="tip">
+          总会话骤增且活跃占满 → 应用侧连接或长事务；锁等待持续 &gt; 0 → 有语句在等锁，慢接口常由此而来。
+        </div>
+      </NCard>
+
+      <!-- 堆内存 -->
+      <NCard title="JVM 堆内存" size="small">
+        <div class="usage-row">
+          <div class="usage-bar">
+            <div class="usage-fill warn" :style="{ width: `${clampPercent(jvm?.heapUsagePercent)}%` }" />
+          </div>
+          <span class="usage-text">{{ jvm?.heapUsagePercent ?? 0 }}%</span>
+        </div>
+        <div class="kv-grid">
+          <div>
+            <span>已用</span>
+            <b>{{ jvm?.heapUsedMb ?? 0 }} MB</b>
+          </div>
+          <div>
+            <span>已提交</span>
+            <b>{{ jvm?.heapCommittedMb ?? 0 }} MB</b>
+          </div>
+          <div>
+            <span>上限</span>
+            <b>{{ jvm?.heapMaxMb ?? 0 }} MB</b>
+          </div>
+          <div>
+            <span>非堆已用</span>
+            <b>{{ jvm?.nonHeapUsedMb ?? 0 }} MB</b>
+          </div>
+        </div>
+        <div class="spark">
+          <div
+            v-for="(bar, index) in toBars(heapHistory)"
+            :key="index"
+            class="spark-bar warn"
+            :style="{ height: `${bar}%` }"
+          />
+        </div>
+        <div class="spark-note">近 {{ HISTORY_SIZE }} 次采样的堆使用率</div>
+      </NCard>
+
+      <!-- 线程 -->
+      <NCard title="线程" size="small">
+        <div class="kv-grid two">
+          <div>
+            <span>存活</span>
+            <b>{{ threads?.live ?? 0 }}</b>
+          </div>
+          <div>
+            <span>峰值</span>
+            <b>{{ threads?.peak ?? 0 }}</b>
+          </div>
+          <div>
+            <span>守护线程</span>
+            <b>{{ threads?.daemon ?? 0 }}</b>
+          </div>
+          <div :class="{ danger: (threads?.deadlocked ?? 0) > 0 }">
+            <span>死锁</span>
+            <b>{{ threads?.deadlocked ?? 0 }}</b>
+          </div>
+        </div>
+        <div class="tip">线程数持续爬升且不回落，通常是阻塞型接口（等锁、等连接、等外部 HTTP）在堆积。</div>
+      </NCard>
+
+      <!-- GC -->
+      <NCard title="GC" size="small">
+        <div class="kv-grid two">
+          <div>
+            <span>累计次数</span>
+            <b>{{ gc?.count ?? 0 }}</b>
+          </div>
+          <div>
+            <span>累计耗时</span>
+            <b>{{ gc?.timeMs ?? 0 }} ms</b>
+          </div>
+        </div>
+        <div class="tip">{{ (gc?.names || []).join(' / ') || '未取得收集器信息' }}</div>
+      </NCard>
+
+      <!-- 主机 -->
+      <NCard title="主机与 CPU" size="small">
+        <div class="kv-grid two">
+          <div>
+            <span>CPU 负载</span>
+            <b>{{ cpuText }}</b>
+          </div>
+          <div>
+            <span>系统负载均值</span>
+            <b>{{ os?.loadAverage ?? 0 }}</b>
+          </div>
+          <div>
+            <span>处理器核数</span>
+            <b>{{ os?.processors ?? 0 }}</b>
+          </div>
+          <div>
+            <span>物理内存</span>
+            <b>{{ hostMemoryText }}</b>
+          </div>
+        </div>
+      </NCard>
+    </div>
+
+    <div class="footnote">
+      数据来源：后端
+      <code>/monitor/system/summary</code>
+      （JMX + HikariCP 池实例 + 一次 pg_stat_activity 查询），页面不含任何模拟数据。 最后更新 {{ updatedAt || '-' }}。
+    </div>
   </div>
 </template>
 
 <style scoped>
-.performance-monitor {
+.runtime-monitor {
   padding: 16px;
-  background: var(--hover-bg-color);
-  min-height: calc(100vh - 120px);
 }
 
-.mb-4 {
-  margin-bottom: 16px;
-}
-
-.header-content {
+.headline {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
 }
 
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.header-title {
-  font-size: 18px;
+.title {
+  font-size: 20px;
   font-weight: 600;
 }
 
-.optimize-tip {
+.subtitle {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #86909c;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.refresh-note {
+  font-size: 12px;
+  color: #86909c;
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  color: #165dff;
+  cursor: pointer;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.block-alert {
+  margin-bottom: 12px;
+}
+
+.alert-item {
+  display: block;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.pool-name {
+  font-size: 12px;
+  color: #86909c;
+  margin-bottom: 8px;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.usage-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.usage-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.usage-fill {
+  height: 100%;
+  background: #165dff;
+  transition: width 0.3s ease;
+}
+
+.usage-fill.warn {
+  background: #fa8c16;
+}
+
+.usage-text {
+  font-size: 12px;
+  color: #4e5969;
+  min-width: 44px;
+  text-align: right;
+}
+
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+  font-size: 12px;
+}
+
+.kv-grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kv-grid span {
+  display: block;
+  color: #86909c;
+}
+
+.kv-grid b {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2329;
+}
+
+.kv-grid .danger b {
+  color: #f53f3f;
+}
+
+.spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 40px;
   margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line-color);
+}
+
+.spark-bar {
+  flex: 1;
+  background: rgba(22, 93, 255, 0.55);
+  border-radius: 2px 2px 0 0;
+}
+
+.spark-bar.warn {
+  background: rgba(250, 140, 22, 0.6);
+}
+
+.spark-note,
+.tip,
+.footnote {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #86909c;
+  line-height: 1.6;
+}
+
+.footnote {
+  margin-top: 14px;
 }
 </style>

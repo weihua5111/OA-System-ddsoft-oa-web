@@ -50,7 +50,7 @@ const columns: DataTableColumns<MeetingDetail> = [
   },
   {
     title: '会议室',
-    key: 'room.name',
+    key: 'roomName',
     width: 120
   },
   {
@@ -90,7 +90,7 @@ const columns: DataTableColumns<MeetingDetail> = [
   },
   {
     title: '新建人',
-    key: 'createBy.name',
+    key: 'createByName',
     width: 100,
     align: 'center'
   },

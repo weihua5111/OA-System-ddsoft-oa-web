@@ -48,6 +48,28 @@ export function fetchDataQueryPreview(file: File, headerRow: number, startRow: n
   );
 }
 
+/** 按已留存的原表格预解析：编辑页改表头行/开始行时使用（不重新上传文件） */
+export function fetchDataQuerySourcePreview(id: string, headerRow: number, startRow: number) {
+  return unwrap<DataQueryPreview>(
+    request({
+      url: `${BASE_URL}/manage/${id}/preview`,
+      method: 'get',
+      params: { headerRow, startRow }
+    })
+  );
+}
+
+/** 下载上传过的原始电子表格（blob，带鉴权头） */
+export async function downloadDataQuerySource(id: string): Promise<Blob> {
+  const { data, error } = await request<Blob, 'blob'>({
+    url: `${BASE_URL}/manage/${id}/download`,
+    method: 'get',
+    responseType: 'blob'
+  });
+  if (error) throw error;
+  return data as Blob;
+}
+
 export function saveDataQuery(file: File, config: DataQuerySaveConfig) {
   const formData = new FormData();
   formData.append('file', file);
@@ -69,7 +91,7 @@ export function updateDataQuery(file: File | null, config: DataQuerySaveConfig) 
     formData.append('file', file);
   }
   formData.append('config', new Blob([JSON.stringify(config)], { type: 'application/json' }));
-  return unwrap<void>(
+  return unwrap<undefined>(
     request({
       url: `${BASE_URL}/manage/update`,
       method: 'post',
@@ -80,11 +102,11 @@ export function updateDataQuery(file: File | null, config: DataQuerySaveConfig) 
 }
 
 export function changeDataQueryStatus(id: string, status: string) {
-  return unwrap<void>(request({ url: `${BASE_URL}/manage/status`, method: 'post', data: { id, status } }));
+  return unwrap<undefined>(request({ url: `${BASE_URL}/manage/status`, method: 'post', data: { id, status } }));
 }
 
 export function deleteDataQuery(id: string) {
-  return unwrap<void>(request({ url: `${BASE_URL}/manage/delete`, method: 'post', data: { id } }));
+  return unwrap<undefined>(request({ url: `${BASE_URL}/manage/delete`, method: 'post', data: { id } }));
 }
 
 export function fetchDataQueryLogs(params: { id: string; pageNum: number; pageSize: number }) {

@@ -97,6 +97,22 @@ export function setupRouter(app: App) {
   // 【2026-08-08 性能优化】注册智能预加载：菜单 hover → preload；路由空闲 → preload；
   // 链接进入视口 → preload，点击瞬间已下载好，比 navigation 才开始下载快 200-500ms
   setupSmartPreload(router);
+
+  // 20261118-chenweihua：页面级耗时采集（慢页面监控的数据来源）。
+  // 动态 import 而不是静态：router/index 在首屏关键路径上，采集器属于旁路能力，
+  // 必须让首屏先渲染完再异步加载，不能为统计多付一次同步解析成本。
+  // 失败只留 warn：采集不到数据不该影响任何页面。
+  import('@/service/request/page-metric')
+    .then(({ startPageMetricCollector, notifyPageChanged }) => {
+      startPageMetricCollector();
+      router.afterEach(to => {
+        notifyPageChanged(to.path, to.meta?.title ? String(to.meta.title) : undefined);
+      });
+    })
+    .catch(error => {
+      console.warn('[page-metric] 采集器加载失败，慢页面监控将缺少前端数据:', error);
+    });
+
   // 不再 await router.isReady()，让 Vue 先挂载，路由在后端解析
   // 浏览器能更快渲染 loading 面板，用户看到加载动画，而不是白屏
   router.isReady();

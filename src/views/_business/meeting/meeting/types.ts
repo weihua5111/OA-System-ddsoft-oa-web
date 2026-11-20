@@ -7,14 +7,15 @@
 import type { UserInfo } from '@/types';
 
 /** ========== 会议状态枚举 ========== */
-export type MeetingStatus = '未开始' | '即将开始' | '进行中' | '已完成';
+export type MeetingStatus = '未开始' | '即将开始' | '进行中' | '已完成' | '已取消';
 
 /** 会议状态映射 */
 export const MEETING_STATUS_MAP: Record<MeetingStatus, { label: string; color: string; bgColor: string }> = {
   未开始: { label: '未开始', color: '#8c8c8c', bgColor: '#f5f5f5' },
   即将开始: { label: '即将开始', color: '#FF685E', bgColor: '#fff1f0' },
   进行中: { label: '进行中', color: '#1890FF', bgColor: '#e6f7ff' },
-  已完成: { label: '已完成', color: '#52C41A', bgColor: '#f6ffed' }
+  已完成: { label: '已完成', color: '#52C41A', bgColor: '#f6ffed' },
+  已取消: { label: '已取消', color: '#8c8c8c', bgColor: '#f5f5f5' }
 };
 
 /** ========== 会议基本类型 ========== */
@@ -33,6 +34,8 @@ export interface MeetingBase {
   typeName?: string;
   /** 会议状态 */
   status?: MeetingStatus;
+  /** 会议状态名称（后端 getStatusText 下发） */
+  statusText?: string;
   /** 开始时间 */
   beginDate?: string;
   /** 结束时间 */
@@ -59,8 +62,12 @@ export interface MeetingBase {
   createById?: number;
   /** 会议室ID */
   roomId?: string;
+  /** 会议室名称（列表接口平铺下发） */
+  roomName?: string;
   /** 会议室 */
   room?: MeetingRoom;
+  /** 新建人姓名（列表接口平铺下发） */
+  createByName?: string;
   /** 主持人ID */
   hostUserId?: number;
   /** 主持人 */
@@ -258,8 +265,12 @@ export interface MeetingMinutes {
   noticeType?: string;
   /** 创建时间 */
   createDate?: string;
+  /** 创建时间（后端字段名） */
+  createTime?: string;
   /** 创建人 */
   createBy?: UserInfo;
+  /** 创建人姓名（后端平铺下发） */
+  createByName?: string;
   /** 附件列表 */
   dataFileList?: MeetingFile[];
   /** 抄送人列表 */

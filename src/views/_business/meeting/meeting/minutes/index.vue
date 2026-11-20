@@ -27,6 +27,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import { AddOutline, CloseOutline, LinkOutline, TrashOutline } from '@vicons/ionicons5';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { AgendaDetails, AgendaMatter, MeetingMinutes, SysData } from '../types';
 import { fetchMeetingMinutes, saveMeetingMinutes } from '../api';
@@ -104,7 +105,7 @@ async function loadMinutes() {
 
   try {
     const res = await fetchMeetingMinutes(props.meetingId);
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data !== null && res?.data !== undefined) {
       const data = res.data || [];
       if (data.length > 0) {
         const minutes = data[0];
@@ -360,7 +361,7 @@ watch(
                   />
                 </div>
                 <NButton quaternary @click="handleAddPerson">
-                  <template #icon><NIcon :component="PlusOutline" aria-hidden="true" /></template>
+                  <template #icon><NIcon :component="AddOutline" aria-hidden="true" /></template>
                   添加
                 </NButton>
               </div>
@@ -465,7 +466,7 @@ watch(
                               />
                             </div>
                             <NButton size="small" quaternary @click="handleAddMatterPerson(agendaIndex, matterIndex)">
-                              <template #icon><NIcon :component="PlusOutline" aria-hidden="true" /></template>
+                              <template #icon><NIcon :component="AddOutline" aria-hidden="true" /></template>
                               添加
                             </NButton>
                           </div>
@@ -484,14 +485,14 @@ watch(
                               />
                             </div>
                             <NButton size="small" quaternary @click="handleAddTask(agendaIndex, matterIndex)">
-                              <template #icon><NIcon :component="PlusOutline" aria-hidden="true" /></template>
+                              <template #icon><NIcon :component="AddOutline" aria-hidden="true" /></template>
                               关联任务
                             </NButton>
                           </div>
                         </NFormItem>
                       </div>
                       <NButton @click="addMatter(agenda)">
-                        <template #icon><NIcon :component="PlusOutline" aria-hidden="true" /></template>
+                        <template #icon><NIcon :component="AddOutline" aria-hidden="true" /></template>
                         添加交办事项
                       </NButton>
                     </div>

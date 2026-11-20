@@ -31,8 +31,6 @@ declare namespace Env {
     readonly VITE_ICON_LOCAL_PREFIX: 'icon-local';
     /** backend service base url */
     readonly VITE_SERVICE_BASE_URL: string;
-    /** 协同任务模块演示模式开关（'true' 才启用内存 Mock，默认关闭；见优化清单 P0-01） */
-    readonly VITE_COLLAB_TASK_DEMO?: string;
     /**
      * success code of backend service
      *
@@ -273,6 +271,25 @@ declare namespace Env {
      * 两者都齐了才会「页面能打开 + 接口不报跨域」。
      */
     readonly VITE_ALLOWED_HOSTS?: string;
+    /**
+     * 20261119-chenweihua：开发环境「自动以固定账号登录」总开关。
+     *
+     * `Y` + 下面三个变量齐备时才生效；**生产构建里始终不生效**（判据是编译期常量
+     * {@link import.meta.env.DEV}，不是这个开关），所以生产配置里留空或写 N 即可。
+     *
+     * 它走的是真实 `/auth/login`，不做任何后端后门：令牌仍只存内存、仍靠 HttpOnly
+     * refresh cookie 续期，与手动登录的链路完全相同。
+     *
+     * ⚠️ 这三个变量会被内联进前端产物：只在本地 `.env`（已 gitignore）里配，
+     * 不要写进 `.env.prod` / `*.example`，也不要用真实高权限账号。
+     */
+    readonly VITE_AUTO_LOGIN?: CommonType.YesOrNo | 'false';
+    /** 自动登录使用的用户名（仅 dev） */
+    readonly VITE_AUTO_LOGIN_USERNAME?: string;
+    /** 自动登录使用的密码（仅 dev，会内联进本地产物） */
+    readonly VITE_AUTO_LOGIN_PASSWORD?: string;
+    /** 自动登录使用的租户 ID，缺省 `000000`（仅 dev） */
+    readonly VITE_AUTO_LOGIN_TENANT_ID?: string;
   }
 }
 

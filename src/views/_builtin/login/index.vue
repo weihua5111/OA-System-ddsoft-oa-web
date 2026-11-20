@@ -209,7 +209,8 @@ let templateLoadSeq = 0;
 // 20261112-chenweihua：后台配置回源可能改 activeTemplateId。序号只认最后一次请求，避免
 // 旧模板慢返回覆盖新模板；切换期间留着旧组件，登录页不闪回骨架屏。
 async function loadTemplateComponent(id: string) {
-  const seq = ++templateLoadSeq;
+  templateLoadSeq += 1;
+  const seq = templateLoadSeq;
   const loader = templateLoaders[id] || templateLoaders.system;
   try {
     const component = await loader();

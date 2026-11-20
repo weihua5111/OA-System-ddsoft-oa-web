@@ -1,10 +1,10 @@
 /**
  * 用户上下级配置 - 本地缓存层
  *
- * 前端先行：数据缓存到 localStorage，后端对接完成后再替换为接口调用。
- * 每个 levelType（1=上级 2=下级 3=同级）单独存一份数组。
+ * 数据缓存到 localStorage，每个 levelType（1=上级 2=下级 3=同级）单独存一份数组。
  *
- * 后端契约（待实现）：/admin/user/level/list、/admin/user/level、DELETE /admin/user/level
+ * 20261116：原「后端契约（待实现）/admin/user/level*」从未实现，配套死 API 函数与
+ * 死组件（SuperiorSelect/LowerLevelSelect）已清理；本缓存层是 user-level 页的正式数据源。
  */
 
 const STORAGE_PREFIX = 'oa_user_level_';

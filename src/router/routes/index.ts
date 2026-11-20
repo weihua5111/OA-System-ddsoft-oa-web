@@ -2926,133 +2926,177 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ========== 20261104-信息文章平台新版页面（6 个） ==========
+  // ============================================================
+  // 20261104-信息文章平台（/info 十五页）
+  // 20261119-chenweihua：父路由组件由 layout.base 换成 view.infoShell（与 partnerShell / indicatorShell 同一手法）：
+  // 外壳自带左导航/通用顶栏，挂父路由这一层才常驻，跳转只换内容区；
+  // 子页导航改由外壳侧栏承担，主菜单只保留父级入口，子路由全部 hideInMenu。
+  // 原 10 条扁平路由（layout.base$view.info_*）收拢进父路由，name/path 不变，
+  // 应用内 router.push 与后端菜单 routePath 均不受影响；activePath 随之移除
+  // （子页不再渲染进 OA 框架，菜单高亮由外壳侧栏承担）。
+  // info_my / info_special / info_special_detail / info_system / info_video 五个目录型页
+  // 原由 elegant-router 生成，现一并收拢手写登记，生成版由 CUSTOM_ROUTE_OVERRIDE_PREFIXES
+  // 的 'info' 前缀整体排除（否则登录后同名覆盖，外壳被 layout.base 顶掉）。
+  // 子路由 name 必须含下划线（transform.ts 的 isFirstLevelRoute 判据），
+  // 外壳视图已在 extended-views.ts 登记（缺登记整条被丢弃 → 404）。
+  // ============================================================
   {
-    name: 'info_portal',
-    path: '/info/portal',
-    component: 'layout.base$view.info_portal',
+    name: 'info',
+    path: '/info',
+    component: 'view.infoShell',
+    redirect: '/info/portal',
     meta: {
-      title: '信息首页',
-      i18nKey: 'route.info_portal',
+      title: '信息平台',
+      i18nKey: 'route.info',
+      icon: 'lucide:newspaper',
+      order: 64,
+      constant: true
+    },
+    children: [
+      {
+        name: 'info_portal',
+        path: '/info/portal',
+        component: 'view.info_portal',
+        meta: { title: '信息首页', i18nKey: 'route.info_portal', constant: true, hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'info_portal_column',
+        path: '/info/portal/column',
+        component: 'view.info_portal_column',
+        meta: { title: '信息中心', i18nKey: 'route.info_portal_column', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'info_news_list',
+        path: '/info/news/list',
+        component: 'view.info_news_list',
+        meta: { title: '信息列表', i18nKey: 'route.info_news_list', constant: true, hideInMenu: true, keepAlive: true }
+      },
+      {
+        name: 'info_news_detail',
+        path: '/info/news/detail/:id',
+        component: 'view.info_news_detail',
+        props: true,
+        meta: {
+          title: '信息详情',
+          i18nKey: 'route.info_news_detail',
+          constant: true,
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'info_news_audit',
+        path: '/info/news/audit',
+        component: 'view.info_news_audit',
+        meta: { title: '信息审核', i18nKey: 'route.info_news_audit', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'info_news_stat',
+        path: '/info/news/stat',
+        component: 'view.info_news_stat',
+        meta: { title: '信息统计', i18nKey: 'route.info_news_stat', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'info_news_publish',
+        path: '/info/news/publish',
+        component: 'view.info_news_publish',
+        meta: { title: '新建新闻', i18nKey: 'route.info_news_publish', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'info_system',
+        path: '/info/system',
+        component: 'view.info_system',
+        meta: { title: '信息系统', i18nKey: 'route.info_system', hideInMenu: true }
+      },
+      {
+        name: 'info_system_config',
+        path: '/info/system/config',
+        component: 'view.info_system_config',
+        meta: { title: '信息配置', i18nKey: 'route.info_system_config', constant: true, hideInMenu: true }
+      },
+      // 公告管理：/fe/info-c/manage/notice/{page,delete} 与公告发布接口的消费页，
+      // 全员公告的已读人数、个人消息的已读状态都在这一页对账。
+      {
+        name: 'info_system_notice',
+        path: '/info/system/notice',
+        component: 'view.info_system_notice',
+        meta: { title: '公告管理', i18nKey: 'route.info_system_notice', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'info_special',
+        path: '/info/special',
+        component: 'view.info_special',
+        meta: { title: '信息专题', i18nKey: 'route.info_special', hideInMenu: true }
+      },
+      {
+        name: 'info_special_detail',
+        // 20261119-chenweihua：带 :id 参数段——专题列表按 /info/special/detail/${id} 跳转、
+        // 详情页读 route.params.id；生成版路径漏了参数段，此处以手写版为准。
+        path: '/info/special/detail/:id',
+        component: 'view.info_special_detail',
+        props: true,
+        meta: { title: '专题详情', i18nKey: 'route.info_special_detail', hideInMenu: true }
+      },
+      // 专题管理：/info/special 只做浏览，专题的新建/编辑/启停/删除需要独立入口
+      // （special.ts 的 page/detail/save/delete/status 五个接口此前没有任何页面消费）。
+      {
+        name: 'info_special_manage',
+        path: '/info/special/manage',
+        component: 'view.info_special_manage',
+        meta: { title: '专题管理', i18nKey: 'route.info_special_manage', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'info_video',
+        path: '/info/video',
+        component: 'view.info_video',
+        meta: { title: '信息视频', i18nKey: 'route.info_video', hideInMenu: true }
+      },
+      {
+        name: 'info_my',
+        path: '/info/my',
+        component: 'view.info_my',
+        meta: { title: '我的信息', i18nKey: 'route.info_my', hideInMenu: true }
+      }
+    ]
+  },
+
+  // 20261119-chenweihua：/info/article/** 三条历史跳转别名（旧 views/info/article/** 已删除，
+  // 详情页与发布页收口到 views/info/news/**）。原登记在 dynamicConstantRoutes 里——那是个死容器
+  // （meta.constant 项被 createDynamicRoutes 归到 constantRoutes 后整份丢弃，static 模式又不读它），
+  // 别名从未进过路由表；随 info 外壳改造一并移到 customRoutes，历史链接、收藏与外部入口真正可用。
+  {
+    name: 'route_alias_info_article_detail',
+    path: '/info/article/detail/:id',
+    redirect: (to: RouteLocationNormalized) => ({
+      path: `/info/news/detail/${to.params.id}`
+    }),
+    meta: {
+      title: '文章详情别名',
       constant: true,
-      hideInMenu: true,
-      activePath: '/info/system',
-      keepAlive: true
+      hideInMenu: true
     }
   },
   {
-    name: 'info_news_list',
-    path: '/info/news/list',
-    component: 'layout.base$view.info_news_list',
+    name: 'route_alias_info_article_editor',
+    path: '/info/article/editor',
+    redirect: '/info/news/publish',
     meta: {
-      title: '信息列表',
-      i18nKey: 'route.info_news_list',
+      title: '发布文章别名',
       constant: true,
-      hideInMenu: true,
-      activePath: '/info/system',
-      keepAlive: true
+      hideInMenu: true
     }
   },
   {
-    name: 'info_news_detail',
-    path: '/info/news/detail/:id',
-    component: 'layout.base$view.info_news_detail',
-    props: true,
+    name: 'route_alias_info_article_editor_id',
+    path: '/info/article/editor/:id',
+    redirect: (to: RouteLocationNormalized) => ({
+      path: '/info/news/publish',
+      query: { id: to.params.id }
+    }),
     meta: {
-      title: '信息详情',
-      i18nKey: 'route.info_news_detail',
+      title: '编辑文章别名',
       constant: true,
-      hideInMenu: true,
-      activePath: '/info/news/list',
-      keepAlive: true
-    }
-  },
-  {
-    name: 'info_news_audit',
-    path: '/info/news/audit',
-    component: 'layout.base$view.info_news_audit',
-    meta: {
-      title: '信息审核',
-      i18nKey: 'route.info_news_audit',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/system'
-    }
-  },
-  {
-    name: 'info_news_stat',
-    path: '/info/news/stat',
-    component: 'layout.base$view.info_news_stat',
-    meta: {
-      title: '信息统计',
-      i18nKey: 'route.info_news_stat',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/system'
-    }
-  },
-  {
-    name: 'info_news_publish',
-    path: '/info/news/publish',
-    component: 'layout.base$view.info_news_publish',
-    meta: {
-      title: '新建新闻',
-      i18nKey: 'route.info_news_publish',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/news/list'
-    }
-  },
-  {
-    name: 'info_system_config',
-    path: '/info/system/config',
-    component: 'layout.base$view.info_system_config',
-    meta: {
-      title: '信息配置',
-      i18nKey: 'route.info_system_config',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/system'
-    }
-  },
-  // 公告管理：/fe/info-c/manage/notice/{page,delete} 与公告发布接口的消费页，
-  // 全员公告的已读人数、个人消息的已读状态都在这一页对账。
-  {
-    name: 'info_system_notice',
-    path: '/info/system/notice',
-    component: 'layout.base$view.info_system_notice',
-    meta: {
-      title: '公告管理',
-      i18nKey: 'route.info_system_notice',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/system'
-    }
-  },
-  // 专题管理：/info/special 只做浏览，专题的新建/编辑/启停/删除需要独立入口
-  // （special.ts 的 page/detail/save/delete/status 五个接口此前没有任何页面消费）。
-  {
-    name: 'info_special_manage',
-    path: '/info/special/manage',
-    component: 'layout.base$view.info_special_manage',
-    meta: {
-      title: '专题管理',
-      i18nKey: 'route.info_special_manage',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/special'
-    }
-  },
-  {
-    name: 'info_portal_column',
-    path: '/info/portal/column',
-    component: 'layout.base$view.info_portal_column',
-    meta: {
-      title: '信息中心',
-      i18nKey: 'route.info_portal_column',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/portal'
+      hideInMenu: true
     }
   },
 
@@ -3859,7 +3903,14 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 生成器按 views/exam/ 目录扫描会产出同名父路由 'exam'（layout.base），与手写常驻外壳
   // view.examShell 同名 ⇒ 登录后按同名覆盖手写版，子页失配落 404（与 partner 同因同解）。
   // 前缀整体排掉生成版，由 customRoutes 里手写的 'exam' 父路由 + 18 个子路由接管。
-  'exam'
+  'exam',
+  // 20261119-chenweihua：/info 全家族收拢进手写 info 父路由（view.infoShell 常驻外壳）。
+  // 生成版 info 父级与 info_my / info_special / info_special_detail / info_system / info_video
+  // 五个目录型子页仍会被 elegant-router 扫出来，不排除的话 static 模式登录后同名覆盖，
+  // 外壳被 layout.base 顶掉；且生成版 info_special_detail 路径漏了 :id 参数段。
+  // 前缀按 name === 'info' 或 'info_' 开头匹配，恰好覆盖整族（含原 GENERATED_ROUTE_OVERRIDE_NAMES
+  // 里的 info_portal，该项自此冗余但保留不动）。
+  'info'
 ] as const;
 
 /**
@@ -6889,110 +6940,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       i18nKey: 'route.answer',
       constant: true,
       hideInMenu: true
-    }
-  },
-  // ==================== Info 信息文章发布平台模块 ====================
-  // 20260823-信息平台：/info/system 门户首页（免登录），配合 /info/my 我的、/info/special 专题、/info/video 视频。
-  // 20261106-详情页与发布页收口到 views/info/news/**（旧 views/info/article/** 已删除）：
-  // 这里保留 /info/article/** 三条路径作为跳转别名，历史链接、收藏与外部入口仍然可用。
-  {
-    name: 'info_system',
-    path: '/info/system',
-    component: 'layout.base$view.info_system',
-    meta: {
-      title: '信息平台',
-      i18nKey: 'route.info_system',
-      icon: 'i-ant-design-file-text-outlined',
-      order: 12,
-      constant: true,
-      keepAlive: true
-    }
-  },
-  {
-    name: 'route_alias_info_article_detail',
-    path: '/info/article/detail/:id',
-    redirect: (to: RouteLocationNormalized) => ({
-      path: `/info/news/detail/${to.params.id}`
-    }),
-    meta: {
-      title: '文章详情别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'route_alias_info_article_editor',
-    path: '/info/article/editor',
-    redirect: '/info/news/publish',
-    meta: {
-      title: '发布文章别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'route_alias_info_article_editor_id',
-    path: '/info/article/editor/:id',
-    redirect: (to: RouteLocationNormalized) => ({
-      path: '/info/news/publish',
-      query: { id: to.params.id }
-    }),
-    meta: {
-      title: '编辑文章别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'info_my',
-    path: '/info/my',
-    component: 'layout.base$view.info_my',
-    meta: {
-      title: '我的信息',
-      i18nKey: 'route.info_my',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/system',
-      keepAlive: true
-    }
-  },
-  {
-    name: 'info_special',
-    path: '/info/special',
-    component: 'layout.base$view.info_special',
-    meta: {
-      title: '信息专题',
-      i18nKey: 'route.info_special',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/system',
-      keepAlive: true
-    }
-  },
-  {
-    name: 'info_special_detail',
-    path: '/info/special/detail/:id',
-    component: 'layout.base$view.info_special_detail',
-    props: true,
-    meta: {
-      title: '专题详情',
-      i18nKey: 'route.info_special_detail',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/system'
-    }
-  },
-  {
-    name: 'info_video',
-    path: '/info/video',
-    component: 'layout.base$view.info_video',
-    meta: {
-      title: '信息视频',
-      i18nKey: 'route.info_video',
-      constant: true,
-      hideInMenu: true,
-      activePath: '/info/system',
-      keepAlive: true
     }
   }
   // 20260812-服务设置页「应用」9 个图标（基础设置/用户/部门/角色/菜单/字典/岗位/参数/分类）

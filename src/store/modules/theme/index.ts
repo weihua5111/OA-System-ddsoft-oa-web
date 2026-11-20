@@ -217,6 +217,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
    * @param themeScheme
    */
   function setThemeScheme(themeScheme: UnionKey.ThemeScheme) {
+    // 【临时排查-主题闪烁】定位后移除
+    console.warn('[theme-debug] setThemeScheme →', themeScheme);
+    console.trace('[theme-debug] setThemeScheme 调用栈');
     settings.value.themeScheme = themeScheme;
   }
 
@@ -336,6 +339,14 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
    * 用 Object.assign 合并到当前 settings，保留 reactive 引用并触发 deep watcher
    */
   function loadThemeSettings(newSettings: Partial<App.Theme.ThemeSetting>) {
+    // 【临时排查-主题闪烁】定位后移除
+    console.warn(
+      '[theme-debug] loadThemeSettings 收到 scheme=',
+      newSettings.themeScheme,
+      '当前 scheme=',
+      settings.value.themeScheme
+    );
+    console.trace('[theme-debug] loadThemeSettings 调用栈');
     Object.assign(settings.value, newSettings);
   }
 
@@ -404,6 +415,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     if (!validThemeSchemes.includes(scheme as UnionKey.ThemeScheme)) return;
     // 防止跨标签回写造成的循环：值一致则直接跳过
     if (settings.value.themeScheme === scheme) return;
+    // 【临时排查-主题闪烁】定位后移除
+    console.warn('[theme-debug] 跨标签 scheme 同步 →', scheme, '当前=', settings.value.themeScheme);
+    console.trace('[theme-debug] applyCrossTabThemeScheme 调用栈');
     settings.value.themeScheme = scheme as UnionKey.ThemeScheme;
   }
 
@@ -429,6 +443,16 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
       // 场景：用户在 A 标签改了字号/背景/菜单高度并保存，B 标签应实时同步
       try {
         const parsed = JSON.parse(e.newValue) as App.Theme.ThemeSetting;
+        // 【临时排查-主题闪烁】定位后移除
+        if (parsed.themeScheme !== settings.value.themeScheme) {
+          console.warn(
+            '[theme-debug] 跨标签 themeSettings 同步 scheme →',
+            parsed.themeScheme,
+            '当前=',
+            settings.value.themeScheme
+          );
+          console.trace('[theme-debug] themeSettings storage 事件调用栈');
+        }
         // 浅层合并：保留当前引用避免打断 reactive，新值覆盖旧值
         Object.assign(settings.value, parsed);
       } catch {}
@@ -441,6 +465,17 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     watch(
       darkMode,
       val => {
+        // 【临时排查-主题闪烁】darkMode 是 html.dark 的唯一开关，这里记录每次翻转及成因，定位后移除
+        console.warn(
+          '[theme-debug] darkMode 翻转 →',
+          val,
+          '| scheme=',
+          settings.value.themeScheme,
+          '| os=',
+          osTheme.value,
+          '| loginScene=',
+          loginScene.value
+        );
         toggleCssDarkMode(val);
         localStg.set('darkMode', val);
       },

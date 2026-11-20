@@ -9,7 +9,7 @@
  *   3. 点开详情能看到后端推定的根因 + 逐条 SQL 明细（耗时、行数、Mapper、SQL 文本）；
  *   4. 导出走 POST + CSV，Excel 直接可开，字段与列表一致，便于贴给 DBA 或开发。
  */
-import { computed, h, onMounted, ref } from 'vue';
+import { computed, h, nextTick, onMounted, ref } from 'vue';
 import {
   NAlert,
   NButton,
@@ -67,6 +67,7 @@ const searchParams = ref<SlowLogQuery>({
   pageNum: 1,
   pageSize: 10,
   minMs: 1000,
+  sqlCount: null,
   keyword: '',
   username: '',
   traceId: ''
@@ -208,8 +209,60 @@ async function loadSummary() {
   summaryLoading.value = true;
   const { data: res, error } = await fetchSlowLogSummary();
   summaryLoading.value = false;
-  if (error) return;
-  summary.value = res ?? summary.value;
+  if (error || !res) return;
+
+  // 后端 Long 以字符串序列化（避免 JS 精度丢失），汇总卡片与筛选条件都按数字使用
+  const toNumber = (value: unknown) => {
+    const num = Number(value);
+    return Number.isFinite(num) ? num : 0;
+  };
+
+  summary.value = {
+    total: toNumber(res.total),
+    maxMs: toNumber(res.maxMs),
+    requestCount: toNumber(res.requestCount),
+    sqlCount: toNumber(res.sqlCount),
+    noSqlRequestCount: toNumber(res.noSqlRequestCount)
+  };
+}
+
+/** 汇总卡片下钻：把卡片口径翻译成列表筛选条件，而不是另起一套弹窗数据 */
+type SummaryKey = 'total' | 'max' | 'request' | 'sql' | 'noSql';
+const summaryActive = ref<SummaryKey | null>(null);
+
+function clearQueryFilters() {
+  const pageSize = searchParams.value.pageSize || 10;
+  dateRange.value = null;
+  logType.value = 'ALL';
+  searchParams.value = {
+    pageNum: 1,
+    pageSize,
+    minMs: null,
+    sqlCount: null,
+    keyword: '',
+    username: '',
+    traceId: ''
+  };
+}
+
+function drillSummary(key: SummaryKey) {
+  clearQueryFilters();
+  summaryActive.value = key;
+
+  if (key === 'max') {
+    // 列表固定按总耗时倒序，取 maxMs 作为下限即可让最慢记录排在最上面
+    searchParams.value.minMs = summary.value.maxMs;
+  } else if (key === 'request') {
+    logType.value = 'REQUEST';
+  } else if (key === 'sql') {
+    logType.value = 'SQL';
+  } else if (key === 'noSql') {
+    logType.value = 'REQUEST';
+    searchParams.value.sqlCount = 0;
+  }
+
+  getDataByPage();
+  nextTick(() => document.getElementById('slow-log-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
 
 /** 详情抽屉 */
@@ -234,21 +287,17 @@ async function openDetail(row: SlowLogRecord) {
 const detailDrawerWidth = computed(() => (appStore.isMobile ? '100%' : 780));
 
 function handleSearch() {
+  summaryActive.value = null;
+  // sqlCount 只由“零SQL慢接口”卡片下钻时写入，用户手动查询时清掉，避免隐藏条件残留
+  searchParams.value.sqlCount = null;
   getDataByPage();
   loadSummary();
 }
 
 function handleReset() {
-  dateRange.value = null;
-  logType.value = 'ALL';
-  searchParams.value = {
-    pageNum: 1,
-    pageSize: 10,
-    minMs: 1000,
-    keyword: '',
-    username: '',
-    traceId: ''
-  };
+  summaryActive.value = null;
+  clearQueryFilters();
+  searchParams.value.minMs = 1000;
   getDataByPage();
   loadSummary();
 }
@@ -274,19 +323,54 @@ onMounted(() => {
       <NSpin :show="summaryLoading">
         <NGrid :cols="appStore.isMobile ? 2 : 5" :x-gap="12">
           <NGridItem>
-            <NStatistic label="慢记录总数" :value="summary.total" />
+            <div
+              class="summary-card"
+              :class="{ 'is-active': summaryActive === 'total' }"
+              title="点击查看全部慢记录"
+              @click="drillSummary('total')"
+            >
+              <NStatistic label="慢记录总数" :value="summary.total" />
+            </div>
           </NGridItem>
           <NGridItem>
-            <NStatistic label="最慢耗时(ms)" :value="summary.maxMs" />
+            <div
+              class="summary-card"
+              :class="{ 'is-active': summaryActive === 'max' }"
+              title="点击查看最慢记录"
+              @click="drillSummary('max')"
+            >
+              <NStatistic label="最慢耗时(ms)" :value="summary.maxMs" />
+            </div>
           </NGridItem>
           <NGridItem>
-            <NStatistic label="慢接口次数" :value="summary.requestCount" />
+            <div
+              class="summary-card"
+              :class="{ 'is-active': summaryActive === 'request' }"
+              title="点击只看接口记录"
+              @click="drillSummary('request')"
+            >
+              <NStatistic label="慢接口次数" :value="summary.requestCount" />
+            </div>
           </NGridItem>
           <NGridItem>
-            <NStatistic label="慢SQL次数(无接口)" :value="summary.sqlCount" />
+            <div
+              class="summary-card"
+              :class="{ 'is-active': summaryActive === 'sql' }"
+              title="点击只看无接口的慢 SQL"
+              @click="drillSummary('sql')"
+            >
+              <NStatistic label="慢SQL次数(无接口)" :value="summary.sqlCount" />
+            </div>
           </NGridItem>
           <NGridItem>
-            <NStatistic label="零SQL慢接口" :value="summary.noSqlRequestCount" />
+            <div
+              class="summary-card"
+              :class="{ 'is-active': summaryActive === 'noSql' }"
+              title="点击只看零 SQL 的慢接口"
+              @click="drillSummary('noSql')"
+            >
+              <NStatistic label="零SQL慢接口" :value="summary.noSqlRequestCount" />
+            </div>
           </NGridItem>
         </NGrid>
       </NSpin>
@@ -294,7 +378,7 @@ onMounted(() => {
 
     <!-- 搜索区 -->
     <NCard :bordered="false" size="small">
-      <NForm :model="searchParams" :show-feedback="false" inline label-placement="left">
+      <NForm :model="searchParams" :show-feedback="false" inline label-placement="left" class="flex flex-wrap gap-y-3">
         <NFormItem label="类型">
           <NSelect v-model:value="logType" :options="LOG_TYPE_OPTIONS" class="w-130px" placeholder="全部类型" />
         </NFormItem>
@@ -342,7 +426,7 @@ onMounted(() => {
     </NCard>
 
     <!-- 列表：默认按总耗时倒序（服务端排序） -->
-    <NCard :bordered="false" size="small" class="flex-1-hidden">
+    <NCard id="slow-log-list" :bordered="false" size="small" class="flex-1-hidden">
       <template #header>
         <div class="flex items-center gap-8px">
           <span class="font-medium">慢请求列表</span>
@@ -440,3 +524,23 @@ onMounted(() => {
     </NDrawer>
   </div>
 </template>
+
+<style scoped>
+.summary-card {
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+  background-color: rgba(128, 128, 128, 0.08);
+}
+
+.summary-card.is-active {
+  background-color: rgba(128, 128, 128, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.25);
+}
+</style>

@@ -13,14 +13,12 @@
  * - 采用窗口化虚拟滚动（vertical windowing + 上下占位），仅渲染可视区 ± 缓冲行，
  *   任务条 DOM 数量恒定在「视口行数 + 2×缓冲」，万级数据依然流畅；
  * - 依赖箭头坐标用「行号索引 Map」O(1) 查表，规避 O(n) findIndex；
- * - 时间刻度/网格线按时间列渲染（数量取决于日期跨度而非任务数），不随任务量增长；
- * - 数据规模可在甘特页「数据规模」下拉切 0/1000/5000/10000 实测（见 mock/store.setMockScale）。
+ * - 时间刻度/网格线按时间列渲染（数量取决于日期跨度而非任务数），不随任务量增长。
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { NCard, NEmpty, NRadioButton, NRadioGroup, NTag } from 'naive-ui';
 import type { Dependency, GanttNode } from '@/types/api/collab-task';
 import { TASK_STATUS_COLOR, TASK_STATUS_LABEL } from '@/types/api/collab-task';
-import { isOverdue } from '@/views/collab-task/mock/store';
 
 const props = withDefaults(
   defineProps<{
@@ -41,6 +39,16 @@ const emit = defineEmits<{
   /** P2-08：从任务条右侧圆点拖到另一任务条建立依赖 */
   (e: 'create-dep', fromId: string, toId: string): void;
 }>();
+
+// 20261116-chenweihua：T0-08 演示层移除，逾期判定按原口径内联（终态/暂停不算逾期，
+// 计划结束早于今天且进度未满即逾期）；原本 import 自 mock/store，禁止演示代码进生产。
+function isOverdue(t: GanttNode): boolean {
+  if (t.status === 'DONE' || t.status === 'CANCELLED' || t.status === 'VOID' || t.status === 'PAUSED') return false;
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return Boolean(t.planEnd) && (t.planEnd as string) < today && t.progress < 100;
+}
 
 /* ===== P2-08 拖拽改期 / 拖拽建依赖 ===== */
 type Mode = 'day' | 'week' | 'month';
@@ -324,13 +332,24 @@ function depPath(d: Dependency): string | null {
     <div
       v-else
       ref="scrollRef"
-      :style="{ overflow: 'auto', border: '1px solid var(--line-color, #ececec)', borderRadius: '6px', height: props.height }"
+      :style="{
+        overflow: 'auto',
+        border: '1px solid var(--line-color, #ececec)',
+        borderRadius: '6px',
+        height: props.height
+      }"
       @scroll="onScroll"
     >
       <!-- 内层行布局：总高度由 rows 撑起，保证滚动条真实等于任务总量 -->
       <div :style="{ display: 'flex', height: totalHeight + 'px', width: LEFT_W + axisWidth + 'px' }">
         <!-- 左侧任务列表（上/下占位 + 可视行） -->
-        <div :style="{ width: LEFT_W + 'px', minWidth: LEFT_W + 'px', borderRight: '1px solid var(--line-color, #ececec)' }">
+        <div
+          :style="{
+            width: LEFT_W + 'px',
+            minWidth: LEFT_W + 'px',
+            borderRight: '1px solid var(--line-color, #ececec)'
+          }"
+        >
           <div
             :style="{
               height: HEADER_H + 'px',
@@ -418,7 +437,11 @@ function depPath(d: Dependency): string | null {
                 borderRadius: '3px',
                 background: '#90939966',
                 left: xOf(baseline[r.id].start || baseline[r.id].end) + 'px',
-                width: Math.max(6, xOf(baseline[r.id].end || baseline[r.id].start) - xOf(baseline[r.id].start || baseline[r.id].end)) + 'px',
+                width:
+                  Math.max(
+                    6,
+                    xOf(baseline[r.id].end || baseline[r.id].start) - xOf(baseline[r.id].start || baseline[r.id].end)
+                  ) + 'px',
                 top: HEADER_H + i * ROW_H + ROW_H - 9 + 'px'
               }"
               :title="`基线：${baseline[r.id].start || '?'} ~ ${baseline[r.id].end || '?'}`"

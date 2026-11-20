@@ -86,7 +86,7 @@ function handleCardClick(meeting: MeetingDetail) {
           <div class="meta-item">
             <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
             <span>新建人：</span>
-            <span class="meta-value">{{ meeting.createBy?.name }}</span>
+            <span class="meta-value">{{ meeting.createByName }}</span>
           </div>
           <div class="meta-item">
             <NIcon :component="CalendarOutline" :size="14" aria-hidden="true" />

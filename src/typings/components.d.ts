@@ -12,6 +12,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AppLauncher: typeof import('./../components/business/app-launcher/app-launcher.vue')['default']
     AppProvider: typeof import('./../components/common/app-provider.vue')['default']
     AppSelectorModal: typeof import('./../components/AppSelectorModal.vue')['default']
     ArticleSelectorModal: typeof import('./../components/ArticleSelectorModal.vue')['default']
@@ -299,6 +300,7 @@ declare module 'vue' {
 
 // For TSX support
 declare global {
+  const AppLauncher: typeof import('./../components/business/app-launcher/app-launcher.vue')['default']
   const AppProvider: typeof import('./../components/common/app-provider.vue')['default']
   const AppSelectorModal: typeof import('./../components/AppSelectorModal.vue')['default']
   const ArticleSelectorModal: typeof import('./../components/ArticleSelectorModal.vue')['default']

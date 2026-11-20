@@ -50,7 +50,13 @@ export default defineConfig(
       // 注册，在此覆盖其规则会让 ESLint 启动即报「could not find plugin」。
       // soybean 内置规则已含等价配置（error + varsIgnorePattern/argsIgnorePattern '^_'），故不重复声明。
       'vue/define-macros-order': ['error', { order: ['defineProps', 'defineEmits'] }],
-      'vue/no-setup-props-reactivity-loss': 'warn'
+      'vue/no-setup-props-reactivity-loss': 'warn',
+      // 本项目是 Vue 3（vue ^3.5.45）。`v-model:arg`（如 NInput 的 v-model:value）是 Vue 3 合法语法，
+      // 而 vue/no-v-model-argument 是 Vue 2 规则（「v-model 不得带参数」），由 soybean 预设误套到 Vue 3，
+      // 全仓产生 7249 条纯误报（20261116 实测，样本 src/components/AppSelectorModal.vue:198 v-model:value）。
+      // 关闭它不掩盖任何真实缺陷——该规则在 Vue 3 下无有效语义。其余 Vue 2 预设误报规则见
+      // docs/20261116-存量类型与Lint错误消减报告.md §五，需预设级修复。
+      'vue/no-v-model-argument': 'off'
       // 曾一度关闭 '@typescript-eslint/consistent-type-imports'，属误诊。真因是项目遗留的
       // @typescript-eslint/* ^5.62.0 直接依赖与 soybean 自带的 8.x 形成「v8 插件 × v5 parser」
       // AST 错配（v5 对无 extends 的接口产出 extends: undefined）。

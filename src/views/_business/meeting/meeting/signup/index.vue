@@ -19,10 +19,12 @@ import {
   NSpace,
   NSpin,
   NTag,
+  NTreeSelect,
   useMessage
 } from 'naive-ui';
+import { AddOutline, CloseOutline } from '@vicons/ionicons5';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import { deptSignup, meetingSignup, singleSignup } from '../api';
+import { deptSignup, fetchCompanyTree, singleSignup } from '../api';
 
 const props = withDefaults(
   defineProps<{
@@ -40,7 +42,7 @@ const emit = defineEmits<{
 }>();
 const route = useRoute();
 const currentMeetingId = computed(() => {
-  const routeMeetingId = route.query.id;
+  const routeMeetingId = route.query.meetingId ?? route.query.id;
   return props.meetingId || (Array.isArray(routeMeetingId) ? routeMeetingId[0] : routeMeetingId) || '';
 });
 
@@ -54,6 +56,24 @@ const signupMode = ref<'single' | 'dept'>('single');
 
 /** 备注 */
 const memo = ref('');
+
+/** 单位报名时的报名单位（后端 deptSignup 要求真实部门ID） */
+const signupDeptId = ref<number | null>(null);
+
+/** 部门树选项 */
+const deptTree = ref<any[]>([]);
+
+/** 加载部门树 */
+async function loadDeptTree() {
+  try {
+    const res = await fetchCompanyTree();
+    if (res?.data) {
+      deptTree.value = res.data;
+    }
+  } catch (error) {
+    console.error('加载部门树失败:', error);
+  }
+}
 
 /** 参与人员列表 */
 const joinUserList = ref<Array<{ id: number; name: string; photo?: string; nickName?: string; userName?: string }>>([]);
@@ -111,6 +131,7 @@ function handleClose() {
 function resetForm() {
   signupMode.value = 'single';
   memo.value = '';
+  signupDeptId.value = null;
   joinUserList.value = [];
   leaveUserList.value = [];
 }
@@ -140,6 +161,11 @@ async function handleSubmit() {
       message.success('个人报名成功');
     } else {
       // 单位报名
+      if (!signupDeptId.value) {
+        message.error('请选择报名单位');
+        loading.value = false;
+        return;
+      }
       if (joinUserList.value.length === 0 && leaveUserList.value.length === 0) {
         message.error('请选择参加人或请假人');
         loading.value = false;
@@ -148,7 +174,7 @@ async function handleSubmit() {
 
       await deptSignup({
         meetingId: currentMeetingId.value,
-        deptId: 0, // TODO: 从当前用户信息获取
+        deptId: signupDeptId.value,
         memo: memo.value,
         userIds: [...joinUserList.value.map(u => String(u.id)), ...leaveUserList.value.map(u => String(u.id))],
         contentUrl: '/meeting/meetingDetails?id=',
@@ -173,6 +199,7 @@ watch(
   val => {
     if (val) {
       resetForm();
+      loadDeptTree();
     }
   }
 );
@@ -189,6 +216,17 @@ watch(
               <NRadio value="single">个人报名</NRadio>
               <NRadio value="dept">单位报名</NRadio>
             </NRadioGroup>
+          </NFormItem>
+
+          <!-- 报名单位（单位报名时显示） -->
+          <NFormItem v-show="signupMode === 'dept'" label="报名单位" required>
+            <NTreeSelect
+              v-model:value="signupDeptId"
+              :options="deptTree"
+              placeholder="请选择报名单位"
+              clearable
+              default-expand-all
+            />
           </NFormItem>
 
           <!-- 参与人员（单位报名时显示） -->

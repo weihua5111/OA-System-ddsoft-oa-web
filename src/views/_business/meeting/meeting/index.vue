@@ -41,11 +41,13 @@ import MeetingFilters from './meeting-list/components/MeetingFilters.vue';
 import MeetingAddModal from './meeting-add/index.vue';
 import type { MeetingDetail, MeetingRoom } from './types';
 import {
+  cancelMeeting,
   deleteMeeting,
   fetchMeetingCount,
   fetchMeetingList,
   fetchMeetingRoomSelectList,
-  fetchMeetingTypeDict
+  fetchMeetingTypeDict,
+  meetingSignIn
 } from './api';
 
 const router = useRouter();
@@ -59,8 +61,14 @@ const viewMode = ref<ViewMode>('list');
 /** 加载状态 */
 const loading = ref(false);
 
+/** 列表行：在详情字段上挂两段操作按钮（首两个直接展示，其余进"更多"） */
+interface MeetingRow extends MeetingDetail {
+  _action1?: string[];
+  _action2?: string[];
+}
+
 /** 会议列表 */
-const meetingList = ref<MeetingDetail[]>([]);
+const meetingList = ref<MeetingRow[]>([]);
 
 /** 会议统计数据 */
 const statistics = ref({
@@ -129,13 +137,13 @@ const calendarMenus = computed(() => {
   return [{ key: '-1', label: '全部会议日程' }, ...menus];
 });
 
-/** 状态选项映射 */
+/** 状态选项映射（code 是后端存储的状态码，status 列就是存这个） */
 const statusOptions = [
-  { label: '全部', value: '0' },
-  { label: '未开始', value: '1' },
-  { label: '即将开始', value: '2' },
-  { label: '进行中', value: '3' },
-  { label: '已完成', value: '4' }
+  { label: '全部', value: '0', code: '' },
+  { label: '未开始', value: '1', code: 'not_started' },
+  { label: '即将开始', value: '2', code: 'starting' },
+  { label: '进行中', value: '3', code: 'ongoing' },
+  { label: '已完成', value: '4', code: 'completed' }
 ];
 
 /** 获取状态类型 */
@@ -144,7 +152,8 @@ function getStatusType(status?: string): 'default' | 'info' | 'success' | 'warni
     未开始: 'default',
     即将开始: 'warning',
     进行中: 'info',
-    已完成: 'success'
+    已完成: 'success',
+    已取消: 'default'
   };
   return map[status || ''] || 'default';
 }
@@ -155,7 +164,8 @@ function getStatusColor(status?: string): string {
     未开始: '#8c8c8c',
     即将开始: '#FF685E',
     进行中: '#1890FF',
-    已完成: '#52C41A'
+    已完成: '#52C41A',
+    已取消: '#bfbfbf'
   };
   return map[status || ''] || '#8c8c8c';
 }
@@ -182,7 +192,7 @@ const columns: DataTableColumns<MeetingDetail> = [
   },
   {
     title: '会议室',
-    key: 'room.name',
+    key: 'roomName',
     width: 120
   },
   {
@@ -191,14 +201,15 @@ const columns: DataTableColumns<MeetingDetail> = [
     width: 100,
     align: 'center',
     render(row) {
+      const text = row.statusText || row.status || '';
       return h(
         NTag,
         {
-          type: getStatusType(row.status),
+          type: getStatusType(text),
           size: 'small',
           round: true
         },
-        { default: () => row.status || '' }
+        { default: () => text }
       );
     }
   },
@@ -222,7 +233,7 @@ const columns: DataTableColumns<MeetingDetail> = [
   },
   {
     title: '新建人',
-    key: 'createBy.name',
+    key: 'createByName',
     width: 100,
     align: 'center'
   },
@@ -272,6 +283,13 @@ const columns: DataTableColumns<MeetingDetail> = [
   }
 ];
 
+/** 时间戳 → 本地 yyyy-MM-dd */
+function formatDateOnly(ts: number): string {
+  const d = new Date(ts);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 /** 加载会议列表 */
 async function loadMeetingList() {
   loading.value = true;
@@ -284,20 +302,21 @@ async function loadMeetingList() {
 
     if (filters.value.title) params.title = filters.value.title;
     if (filters.value.roomId) params.roomId = filters.value.roomId;
+    // 后端按 DATE(begin_date) 比较，只认 yyyy-MM-dd，不要传 ISO 时间串
     if (filters.value.beginBeginDate) {
-      params.beginBeginDate = new Date(filters.value.beginBeginDate).toISOString();
+      params.beginBeginDate = formatDateOnly(filters.value.beginBeginDate);
     }
     if (filters.value.endBeginDate) {
-      params.endBeginDate = new Date(filters.value.endBeginDate).toISOString();
+      params.endBeginDate = formatDateOnly(filters.value.endBeginDate);
     }
     if (statusTab.value !== '0') {
-      params.status = statusOptions.find(s => s.value === statusTab.value)?.label;
+      params.status = statusOptions.find(s => s.value === statusTab.value)?.code;
     }
 
     const res = await fetchMeetingList(params);
-    if (res?.code === '0' || res?.code === 0) {
-      meetingList.value = res.data || [];
-      total.value = res.totalCount || res.data?.length || 0;
+    if (res?.data) {
+      meetingList.value = res.data.records ?? [];
+      total.value = res.data.total ?? 0;
       // 处理会议列表
       meetingList.value = meetingList.value.map(m => ({
         ...m,
@@ -317,12 +336,13 @@ async function loadMeetingList() {
 async function loadStatistics() {
   try {
     const res = await fetchMeetingCount();
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data) {
       const data = res.data || [];
       let all = 0;
-      data.forEach((d: { status: string; count: number }) => {
+      data.forEach((d: { status: string; statusName?: string; count: number }) => {
+        // 后端下发 { status: 'not_started', statusName: '未开始', count }
         all += d.count;
-        switch (d.status) {
+        switch (d.statusName || d.status) {
           case '未开始':
             statistics.value.notStarted = d.count;
             break;
@@ -334,6 +354,8 @@ async function loadStatistics() {
             break;
           case '已完成':
             statistics.value.completed = d.count;
+            break;
+          default:
             break;
         }
       });
@@ -348,7 +370,7 @@ async function loadStatistics() {
 async function loadRoomList() {
   try {
     const res = await fetchMeetingRoomSelectList();
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data) {
       roomList.value = res.data || [];
     }
   } catch (error) {
@@ -360,7 +382,7 @@ async function loadRoomList() {
 async function loadMeetingTypeList() {
   try {
     const res = await fetchMeetingTypeDict();
-    if (res?.code === '0' || res?.code === 0) {
+    if (res?.data) {
       meetingTypeList.value = res.data || [];
     }
   } catch (error) {
@@ -374,21 +396,23 @@ function getMeetingActions(meeting: MeetingDetail): string[] {
   const now = new Date();
   const deadline = meeting.deadline ? new Date(meeting.deadline) : null;
   const endDate = meeting.endDate ? new Date(meeting.endDate) : null;
+  // 已取消的会议只读：不再出现报名/签到/编辑入口
+  const isCancelled = (meeting.statusText || meeting.status) === '已取消';
 
   // 可报名
-  if (deadline && deadline > now) {
+  if (!isCancelled && deadline && deadline > now) {
     actions.push(meeting.joinFlag === '1' ? '已报名' : '报名');
   }
 
   // 可签到
-  if (endDate && endDate > now) {
+  if (!isCancelled && endDate && endDate > now) {
     actions.push(meeting.signFlag === '1' ? '已签到' : '签到');
   }
 
-  // 可编辑/删除
-  if (meeting.createBy?.id === 1) {
-    // TODO: 替换为当前用户ID
+  // 可编辑/取消/删除
+  if (!isCancelled) {
     actions.push('编辑');
+    actions.push('取消');
     actions.push('删除');
   }
 
@@ -406,7 +430,7 @@ function handleAction(action: string, meeting: MeetingDetail) {
   switch (action) {
     case '报名':
     case '已报名':
-      router.push({ name: 'meeting-signup', query: { meetingId: meeting.id } });
+      router.push({ name: 'meeting_meeting_signup', query: { meetingId: meeting.id } });
       break;
     case '编辑':
       editingMeeting.value = meeting;
@@ -414,6 +438,9 @@ function handleAction(action: string, meeting: MeetingDetail) {
       break;
     case '删除':
       handleDelete(meeting);
+      break;
+    case '取消':
+      handleCancel(meeting);
       break;
     case '签到':
     case '已签到':
@@ -428,7 +455,7 @@ function handleAction(action: string, meeting: MeetingDetail) {
 
 /** 跳转详情 */
 function goToDetail(meeting: MeetingDetail) {
-  router.push({ name: 'meeting-detail', query: { id: meeting.id } });
+  router.push({ name: 'meeting_meeting_meeting-detail', query: { id: meeting.id } });
 }
 
 /** 删除会议 */
@@ -446,8 +473,35 @@ async function handleDelete(meeting: MeetingDetail) {
 
 /** 签到 */
 async function handleSignIn(meeting: MeetingDetail) {
-  message.success('签到成功');
-  await loadMeetingList();
+  try {
+    await meetingSignIn(meeting.id);
+    message.success('签到成功');
+    await loadMeetingList();
+  } catch (error) {
+    console.error('签到失败:', error);
+    message.error('签到失败');
+  }
+}
+
+/** 取消会议 */
+function handleCancel(meeting: MeetingDetail) {
+  window.$dialog?.warning({
+    title: '取消会议',
+    content: `确定取消会议"${meeting.title}"吗？取消后会议不再执行，但记录会保留。`,
+    positiveText: '确定取消',
+    negativeText: '再想想',
+    onPositiveClick: async () => {
+      try {
+        await cancelMeeting(meeting.id);
+        message.success('会议已取消');
+        await loadMeetingList();
+        await loadStatistics();
+      } catch (error) {
+        console.error('取消会议失败:', error);
+        message.error('取消会议失败');
+      }
+    }
+  });
 }
 
 /** 切换状态Tab */
@@ -514,7 +568,7 @@ async function handleEditSuccess() {
 
 /** 日历事件点击 */
 function handleCalendarEventClick(meetingId: string) {
-  router.push({ name: 'meeting-detail', query: { id: meetingId } });
+  router.push({ name: 'meeting_meeting_meeting-detail', query: { id: meetingId } });
 }
 
 /** 日历侧边栏选择 */

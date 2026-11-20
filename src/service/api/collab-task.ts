@@ -6,13 +6,12 @@
  * - 请求失败（未实现/网络异常/鉴权失败）一律上抛：全局拦截器报错 + 调用方空态，
  *   不再静默回退内存 Mock——旧兜底会在后端故障时展示「张伟/李娜」假任务且无提示，
  *   用户无法信任界面任何数字（写接口兜底更是「提示成功但库里没有」的假成功）；
- * - 演示数据仅当 .env 显式配置 VITE_COLLAB_TASK_DEMO=true 时启用（默认关闭）；
+ * - 演示层已于 20261116 重构 T0-08 整体移除（规范禁 mock 兜底/演示开关进生产）；
  * - 后端 VO 与前端模型存在字段差异，由下方映射层统一转换（状态/优先级整数→枚举、
  *   ownerId→assigneeId、MyBatis-Plus 分页 records/total→ 前端 list/total、人名 ID→展示名等）。
  */
 import { request as flatRequest } from '@/service/request';
 import { getAuthorization } from '@/service/request/shared';
-import * as mock from '@/views/collab-task/mock/store';
 import type {
   Acceptance,
   ApiResult,
@@ -58,9 +57,6 @@ import type {
   UserInfo,
   Worklog
 } from '@/types/api/collab-task';
-
-/** 演示模式：仅 .env 显式 VITE_COLLAB_TASK_DEMO=true 启用（默认关闭，生产构建恒 false） */
-const USE_MOCK = import.meta.env.VITE_COLLAB_TASK_DEMO === 'true';
 
 /**
  * 解包后的请求函数，调用签名与 `@/service/request` 的 request 完全一致。
@@ -239,17 +235,11 @@ function toPickerDate(v?: unknown): string | undefined {
   return v == null || v === '' ? undefined : String(v).slice(0, 10);
 }
 
-/** Mock 适配：同步调用包装为 Promise<ApiResult<T>> */
-function mockResolve<T>(data: T, message = 'success'): Promise<ApiResult<T>> {
-  return Promise.resolve({ code: 0, message, data });
-}
-
 /**
  * 读请求通道：失败原样上抛（全局拦截器报错 + 调用方空态），绝不回退 Mock。
  * 20261115-chenweihua P0-01：原 catch→mockFn 的静默兜底已移除，理由见文件头。
- * mockFn 仅在显式演示模式（USE_MOCK）下消费。
  */
-async function realCall<T>(promise: Promise<T>, mockFn: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
+async function realCall<T>(promise: Promise<T>): Promise<ApiResult<T>> {
   // 20261023-chenweihua 为什么先等姓名缓存：读接口的返回几乎都要把后端 userId 反查成姓名
   // （mapTask / mapReport / mapCheckRecord / 汇报统计…），而这份缓存原先只在详情面板挂载时按需拉取，
   // 列表首屏必然早于它完成，于是看板卡片上出现「用户1」。放在这个唯一出口处统一预热：
@@ -257,7 +247,6 @@ async function realCall<T>(promise: Promise<T>, mockFn: () => Promise<ApiResult<
   // 已完成的 Promise，全站只会真正发出一次 /admin/userselector/list。fetchUsers 自身不走 realCall，
   // 不存在递归；其内部已 try/catch，绝不会 reject，因此预热失败也不会影响本请求。
   await ensureUserNames();
-  if (USE_MOCK) return mockFn();
   return ok(await promise);
 }
 
@@ -461,10 +450,6 @@ export async function fetchUsers(): Promise<ApiResult<UserInfo[]>> {
 
 /** 任务分页查询 */
 export function fetchTaskPage(params: TaskQuery = {}): Promise<ApiResult<PageResult<Task>>> {
-  if (USE_MOCK) {
-    const { list, total } = mock.listTasks(params);
-    return mockResolve({ list, total, page: params.page || 1, pageSize: params.pageSize || 50 });
-  }
   return realCall(
     taskReq(
       request<{ records: any[]; total: number; current: number; size: number }>({
@@ -477,11 +462,7 @@ export function fetchTaskPage(params: TaskQuery = {}): Promise<ApiResult<PageRes
       total: page?.total ?? 0,
       page: page?.current ?? params.page ?? 1,
       pageSize: page?.size ?? params.pageSize ?? 50
-    })),
-    () => {
-      const { list, total } = mock.listTasks(params);
-      return mockResolve({ list, total, page: params.page || 1, pageSize: params.pageSize || 50 });
-    }
+    }))
   );
 }
 
@@ -557,18 +538,10 @@ async function taskReq<T>(p: Promise<T>): Promise<T> {
 
 /** 任务详情 */
 export function fetchTaskDetail(id: string): Promise<ApiResult<Task>> {
-  if (USE_MOCK) {
-    const task = mock.getTask(id);
-    return task ? mockResolve(task) : Promise.reject(new Error(`任务不存在: ${id}`));
-  }
   return realCall(
     taskReq(request<any>({ url: `/oa/task/detail/${id}`, method: 'get' })).then(vo =>
       mapTask(vo, v => userNameCache.get(v || '') || mockName(v))
-    ),
-    () => {
-      const task = mock.getTask(id);
-      return task ? mockResolve(task) : Promise.reject(new Error(`任务不存在: ${id}`));
-    }
+    )
   );
 }
 
@@ -599,7 +572,6 @@ export function createTask(input: TaskInput): Promise<ApiResult<Task>> {
     customFields: input.customFields,
     setId: input.setId ? Number(input.setId) : undefined
   };
-  if (USE_MOCK) return mockResolve(mock.createTask(input), '创建成功');
   return strictCall(
     request<number>({ url: '/oa/task/create', method: 'post', data: dto }).then(id => mapTask({ ...dto, id })),
     '创建成功'
@@ -634,10 +606,6 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Promi
     setId: patch.setId ? Number(patch.setId) : undefined,
     deadlineChangeReason: reason
   };
-  if (USE_MOCK) {
-    const task = mock.updateTask(id, patch, reason);
-    return task ? mockResolve(task, '更新成功') : Promise.reject(new Error('任务不存在'));
-  }
   return strictCall(
     request<void>({ url: '/oa/task/update', method: 'put', data: dto }).then(
       () => ({ ...mapTask({ id: Number(id), ...dto }), id }) as Task
@@ -648,7 +616,6 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Promi
 
 /** 删除（软删进回收站） */
 export function deleteTask(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.deleteTask(id), '已删除');
   return strictCall(
     request<void>({ url: `/oa/task/delete/${id}`, method: 'delete' }).then(() => true),
     '已删除'
@@ -659,7 +626,6 @@ export function deleteTask(id: string): Promise<ApiResult<boolean>> {
 
 /** 状态流转 */
 export function updateTaskStatus(id: string, status: Task['status'], reason?: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.setStatus(id, status, reason), '状态已更新');
   return strictCall(
     request<void>({
       url: `/oa/task/status/${id}`,
@@ -672,7 +638,6 @@ export function updateTaskStatus(id: string, status: Task['status'], reason?: st
 
 /** 进度填报 */
 export function updateTaskProgress(id: string, progress: number, note?: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.setProgress(id, progress, note), '进度已更新');
   return strictCall(
     request<void>({ url: `/oa/task/progress/${id}`, method: 'put', params: { progress } }).then(() => true),
     '进度已更新'
@@ -681,7 +646,6 @@ export function updateTaskProgress(id: string, progress: number, note?: string):
 
 /** 阻塞标记（后端无独立接口，复用更新接口写入阻塞说明） */
 export function markBlocked(id: string, reason: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.setBlocked(id, reason), '已标记阻塞');
   return strictCall(
     request<void>({ url: `/oa/task/update`, method: 'put', data: { id: Number(id), blockReason: reason } }).then(
       () => true
@@ -692,7 +656,6 @@ export function markBlocked(id: string, reason: string): Promise<ApiResult<boole
 
 /** 分配负责人 */
 export async function assignTask(id: string, assigneeId: string, reason?: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.updateTask(id, { assigneeId }, reason) !== undefined, '分配成功');
   // 20261023-chenweihua 为什么这里要预热：executorName 由前端取值后交给后端原样写入操作日志，
   // 缓存未就绪时落库的就是「用户1」这类占位名，且属于持久数据、日后刷新也纠正不了；
   // 读接口只是当次显示姓名，用 taskReq 并发预热即可，写接口这一次等待是必要的（缓存命中时零开销）。
@@ -709,10 +672,6 @@ export async function assignTask(id: string, assigneeId: string, reason?: string
 
 /** 复制任务 */
 export function copyTask(id: string, withChildren = true): Promise<ApiResult<Task>> {
-  if (USE_MOCK) {
-    const task = mock.copyTask(id);
-    return task ? mockResolve(task, '复制成功') : Promise.reject(new Error('任务不存在'));
-  }
   return strictCall(
     request<number>({ url: `/oa/task/copy/${id}`, method: 'post', params: { withChildren } }).then(newId =>
       mapTask({ id: newId })
@@ -725,7 +684,6 @@ export function copyTask(id: string, withChildren = true): Promise<ApiResult<Tas
 
 /** 列表视图数据 */
 export function fetchViewList(params: TaskQuery = {}): Promise<ApiResult<Task[]>> {
-  if (USE_MOCK) return mockResolve(mock.listTasks(params).list);
   return realCall(
     taskReq(
       request<any>({
@@ -733,19 +691,12 @@ export function fetchViewList(params: TaskQuery = {}): Promise<ApiResult<Task[]>
         method: 'get',
         params: toQuery({ ...params, page: undefined, pageSize: undefined })
       })
-    ).then((list: any[]) => (list || []).map((vo: any) => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)))),
-    () => mockResolve(mock.listTasks(params).list)
+    ).then((list: any[]) => (list || []).map((vo: any) => mapTask(vo, v => userNameCache.get(v || '') || mockName(v))))
   );
 }
 
 /** 看板视图：后端返回 [{code,name,tasks}]，前端按状态枚举聚合兼容 */
 export function fetchViewKanban(params: TaskQuery = {}): Promise<ApiResult<Record<string, Task[]>>> {
-  if (USE_MOCK) {
-    const { list } = mock.listTasks(params);
-    const grouped: Record<string, Task[]> = {};
-    list.forEach(t => (grouped[t.status] = grouped[t.status] || []).push(t));
-    return mockResolve(grouped);
-  }
   return realCall(
     taskReq(request<any>({ url: '/oa/task/view/kanban', method: 'get', params: toQuery(params) })).then(columns => {
       const grouped: Record<string, Task[]> = {};
@@ -754,33 +705,23 @@ export function fetchViewKanban(params: TaskQuery = {}): Promise<ApiResult<Recor
         grouped[key] = (col?.tasks || []).map((vo: any) => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)));
       });
       return grouped;
-    }),
-    () => {
-      const { list } = mock.listTasks(params);
-      const g: Record<string, Task[]> = {};
-      list.forEach(t => (g[t.status] = g[t.status] || []).push(t));
-      return mockResolve(g);
-    }
+    })
   );
 }
 
 /** 甘特图树（后端扁平 GanttTaskVO → 前端 GanttNode 树） */
 export function fetchViewGantt(projectId?: string): Promise<ApiResult<GanttNode[]>> {
-  if (USE_MOCK) return mockResolve(mock.getGanttTree(projectId));
   return realCall(
     taskReq(request<any>({ url: '/oa/task/view/gantt', method: 'get', params: { projectId } })).then(list =>
       buildGanttTree(list || [])
-    ),
-    () => mockResolve(mock.getGanttTree(projectId))
+    )
   );
 }
 
 /** 上下级结构树（真实后端：/oa/task/view/tree） */
 export function fetchViewTree(): Promise<ApiResult<GanttNode[]>> {
-  if (USE_MOCK) return mockResolve(mock.getGanttTree());
   return realCall(
-    taskReq(request<any>({ url: '/oa/task/view/tree', method: 'get' })).then(list => buildGanttTree(list || [])),
-    () => mockResolve(mock.getGanttTree())
+    taskReq(request<any>({ url: '/oa/task/view/tree', method: 'get' })).then(list => buildGanttTree(list || []))
   );
 }
 
@@ -822,24 +763,19 @@ export function fetchStatistics(
   scope: 'global' | 'mine' | 'team' = 'global',
   days = 14
 ): Promise<ApiResult<TaskStatistics>> {
-  if (USE_MOCK) return mockResolve(mock.getStatistics(scope, days));
   const url = scope === 'mine' ? '/oa/task/statistics/my' : '/oa/task/statistics';
-  return realCall(request<TaskStatistics>({ url, method: 'get', params: { days } }), () =>
-    mockResolve(mock.getStatistics(scope, days))
-  );
+  return realCall(request<TaskStatistics>({ url, method: 'get', params: { days } }));
 }
 
 /** 团队成员总览（管理者工作台） */
 export function fetchTeamOverview(): Promise<
   ApiResult<{ name: string; total: number; done: number; doing: number; overdue: number }[]>
 > {
-  if (USE_MOCK) return mockResolve(mock.getTeamOverview());
   return realCall(
     request<{ name: string; total: number; done: number; doing: number; overdue: number }[]>({
       url: '/oa/task/report/team-summary',
       method: 'get'
-    }),
-    () => mockResolve(mock.getTeamOverview())
+    })
   );
 }
 
@@ -853,12 +789,10 @@ export function fetchTeamOverview(): Promise<
  * 数据量大时既慢又会漏掉未挂上树的节点，故由后端按 parent_id 直查（走 idx 索引）。
  */
 export function fetchSubTasks(taskId: string): Promise<ApiResult<Task[]>> {
-  if (USE_MOCK) return mockResolve(mock.listTasks({ parentId: taskId }).list);
   return realCall(
     taskReq(request<any[]>({ url: `/oa/task/children/${taskId}`, method: 'get' })).then(list =>
       (list || []).map(vo => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)))
-    ),
-    () => mockResolve(mock.listTasks({ parentId: taskId }).list)
+    )
   );
 }
 
@@ -889,12 +823,10 @@ function mapCheckItem(v: any, taskId: string): CheckItem {
 }
 
 export function fetchCheckItems(taskId: string): Promise<ApiResult<CheckItem[]>> {
-  if (USE_MOCK) return mockResolve(mock.listCheckItems(taskId));
   return realCall(
     request<any[]>({ url: `/oa/task/checklist/list/${taskId}`, method: 'get' }).then(list =>
       (list || []).map(v => mapCheckItem(v, taskId))
-    ),
-    () => mockResolve(mock.listCheckItems(taskId))
+    )
   );
 }
 
@@ -910,7 +842,6 @@ export function addCheckItem(
   title: string,
   opts: Partial<Pick<CheckItemInput, 'subTaskId' | 'assigneeId' | 'dueDate' | 'checkCycle' | 'nextCheckDate'>> = {}
 ): Promise<ApiResult<CheckItem>> {
-  if (USE_MOCK) return mockResolve(mock.addCheckItem(taskId, title, opts.assigneeId, opts.dueDate), '已添加');
   return strictCall(
     request<number>({
       url: '/oa/task/checklist/add',
@@ -946,10 +877,6 @@ export function addCheckItem(
 /** 批量新建（整批共用一个子任务）：一次请求，避免 N 次往返 */
 export function batchAddCheckItems(taskId: string, subTaskId: string, titles: string[]): Promise<ApiResult<boolean>> {
   const list = titles.map(t => t.trim()).filter(Boolean);
-  if (USE_MOCK) {
-    list.forEach(t => mock.addCheckItem(taskId, t));
-    return mockResolve(true, '已添加');
-  }
   return strictCall(
     request<void>({
       url: `/oa/task/checklist/batch/add/${taskId}`,
@@ -963,7 +890,6 @@ export function batchAddCheckItems(taskId: string, subTaskId: string, titles: st
 
 /** 更新/切换检查项：优先 toggle 状态，其余字段走 update */
 export function updateCheckItem(id: string, patch: Partial<CheckItem>): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.updateCheckItem(id, patch), '已更新');
   if (patch.done !== undefined) {
     return strictCall(
       request<void>({ url: `/oa/task/checklist/toggle/${id}`, method: 'put', params: { isChecked: patch.done } }).then(
@@ -983,7 +909,6 @@ export function updateCheckItem(id: string, patch: Partial<CheckItem>): Promise<
 }
 
 export function removeCheckItem(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.removeCheckItem(id), '已删除');
   return strictCall(
     request<void>({ url: `/oa/task/checklist/delete/${id}`, method: 'delete' }).then(() => true),
     '已删除'
@@ -1011,8 +936,7 @@ export function fetchCheckRecords(checkItemId: string): Promise<ApiResult<CheckR
   return realCall(
     taskReq(request<any[]>({ url: `/oa/task/checklist/record/list/${checkItemId}`, method: 'get' })).then(list =>
       (list || []).map(mapCheckRecord)
-    ),
-    () => mockResolve<CheckRecord[]>([])
+    )
   );
 }
 
@@ -1110,11 +1034,9 @@ export async function deleteTaskAttachment(taskId: string, id: string): Promise<
 /* ================= 依赖（真实后端：/oa/task/predecessor|successor） ================= */
 
 export function fetchDependencies(taskId?: string): Promise<ApiResult<Dependency[]>> {
-  if (USE_MOCK) return mockResolve(mock.listDependencies(taskId));
-  // 后端无「全量依赖」接口（仅 /predecessor/list/{taskId}）。无 taskId 时若直接请求
-  // /oa/task/predecessor/list 会得到 405，故在此回退演示数据。
-  // 甘特图真实依赖由 /view/gantt 随节点 dependencies 返回。
-  if (!taskId) return mockResolve(mock.listDependencies());
+  // 20261116-chenweihua：无 taskId 返回空列表（真实语义：未指定任务即无依赖）。
+  // 旧演示兜底已随 T0-08 移除；甘特真实依赖由 /view/gantt 随节点下发。
+  if (!taskId) return ok([]);
   return realCall(
     request<any>({ url: `/oa/task/predecessor/list/${taskId}`, method: 'get' }).then(list =>
       (list || []).map((v: any) => ({
@@ -1124,8 +1046,7 @@ export function fetchDependencies(taskId?: string): Promise<ApiResult<Dependency
         type: v.type || 'FS',
         lagDays: v.lagDays || 0
       }))
-    ),
-    () => mockResolve(mock.listDependencies(taskId))
+    )
   );
 }
 
@@ -1135,7 +1056,6 @@ export function addDependency(
   type: Dependency['type'],
   lagDays = 0
 ): Promise<ApiResult<Dependency>> {
-  if (USE_MOCK) return mockResolve(mock.addDependency(taskId, targetId, type, lagDays), '依赖已建立');
   return strictCall(
     request<number>({
       url: `/oa/task/predecessor/${taskId}`,
@@ -1152,14 +1072,12 @@ export function addDependency(
 }
 
 export function removeDependency(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.removeDependency(id), '依赖已删除');
   return strictCall(request<void>({ url: `/oa/task/predecessor/${id}`, method: 'delete' }).then(() => true));
 }
 
 /* ================= 评论（真实后端：/oa/task/comment） ================= */
 
 export function fetchComments(taskId: string): Promise<ApiResult<TaskComment[]>> {
-  if (USE_MOCK) return mockResolve(mock.listComments(taskId));
   return realCall(
     taskReq(request<any>({ url: `/oa/task/comment/list/${taskId}`, method: 'get' })).then(list =>
       (list || []).map((v: any) => ({
@@ -1174,8 +1092,7 @@ export function fetchComments(taskId: string): Promise<ApiResult<TaskComment[]>>
         likes: v.likeCount ?? 0,
         mentions: (v.atUsers || []).map((x: any) => ({ type: 'USER' as const, id: String(x) }))
       }))
-    ),
-    () => mockResolve(mock.listComments(taskId))
+    )
   );
 }
 
@@ -1187,7 +1104,6 @@ export function addComment(
   const parentId = payload?.parentId;
   const scope = payload?.scope ?? 'INTERNAL';
   const mentions = payload?.mentions ?? [];
-  if (USE_MOCK) return mockResolve(mock.addComment(taskId, content, parentId, scope), '评论成功');
   const dto = { taskId: Number(taskId), comment: content, userId: null as any, atUsers: mentions.map(Number) };
   const url = parentId ? `/oa/task/comment/reply/${parentId}` : '/oa/task/comment/create';
   return strictCall(
@@ -1207,7 +1123,6 @@ export function addComment(
 }
 
 export function likeComment(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.likeComment(id), '已点赞');
   return strictCall(request<void>({ url: `/oa/task/comment/like/${id}`, method: 'post' }).then(() => true));
 }
 
@@ -1267,12 +1182,8 @@ function mapReport(v: any): TaskReport {
 }
 
 export function fetchReports(taskId?: string): Promise<ApiResult<TaskReport[]>> {
-  if (USE_MOCK) return mockResolve(mock.listReports(taskId));
   const url = taskId ? `/oa/task/report/list/${taskId}` : '/oa/task/report/list';
-  return realCall(
-    taskReq(request<any[]>({ url, method: 'get' })).then(list => (list || []).map(mapReport)),
-    () => mockResolve(mock.listReports(taskId))
-  );
+  return realCall(taskReq(request<any[]>({ url, method: 'get' })).then(list => (list || []).map(mapReport)));
 }
 
 /**
@@ -1283,11 +1194,6 @@ export function fetchReports(taskId?: string): Promise<ApiResult<TaskReport[]>> 
  * 原实现发送的 type、title 后端并不存在；写接口改走 strictCall，失败不再伪装成功。
  */
 export function submitReport(input: ReportInput): Promise<ApiResult<TaskReport>> {
-  if (USE_MOCK)
-    return mockResolve(
-      mock.submitReport(input.taskId, { type: input.type || 'DAILY', title: '', content: input.content }),
-      '汇报已提交'
-    );
   const dto = {
     taskId: Number(input.taskId),
     content: input.content,
@@ -1312,7 +1218,6 @@ export function submitReport(input: ReportInput): Promise<ApiResult<TaskReport>>
 
 /** 更新已有汇报（负责人退回后参与人修改，走同一 12 分量 DTO） */
 export function updateReport(id: string, input: ReportInput): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(true, '汇报已更新');
   return strictCall(
     request<void>({
       url: `/oa/task/report/update/${id}`,
@@ -1341,7 +1246,6 @@ export function updateReport(id: string, input: ReportInput): Promise<ApiResult<
  * 后端 DTO 要求 reviewComment + approved 两个字段，原实现只发 reviewRemark 会被判参数非法。
  */
 export function reviewReport(id: string, remark: string, approved = true): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.reviewReport(id, remark), '批阅完成');
   return strictCall(
     request<void>({
       url: `/oa/task/report/review/${id}`,
@@ -1358,7 +1262,6 @@ export function convertReportToCheckItem(
   content: string,
   subTaskId: string
 ): Promise<ApiResult<string>> {
-  if (USE_MOCK) return mockResolve(reportId, '已转为检查项');
   return strictCall(
     request<number>({
       url: `/oa/task/report/convert/${reportId}/checklist`,
@@ -1387,8 +1290,7 @@ export function fetchReportStats(taskId: string): Promise<ApiResult<MemberReport
         overdue: Boolean(v.overdue),
         unreviewedCount: Number(v.unreviewedCount ?? 0)
       }))
-    ),
-    () => mockResolve<MemberReportStat[]>([])
+    )
   );
 }
 
@@ -1422,12 +1324,10 @@ export function submitClosingReport(input: ClosingReportInput): Promise<ApiResul
 /* ================= 验收（真实后端：/oa/task/acceptance） ================= */
 
 export function fetchAcceptances(taskId: string): Promise<ApiResult<Acceptance[]>> {
-  if (USE_MOCK) return mockResolve(mock.listAcceptances(taskId));
   return realCall(
     taskReq(request<any>({ url: `/oa/task/acceptance/list/${taskId}`, method: 'get' })).then(list =>
       (list || []).map((v: any) => mapAcceptance(v, taskId))
-    ),
-    () => mockResolve(mock.listAcceptances(taskId))
+    )
   );
 }
 
@@ -1435,7 +1335,6 @@ export function submitAcceptance(
   taskId: string,
   input: Omit<Acceptance, 'id' | 'taskId' | 'acceptorId' | 'acceptorName' | 'acceptTime'>
 ): Promise<ApiResult<Acceptance>> {
-  if (USE_MOCK) return mockResolve(mock.submitAcceptance(taskId, input), '验收已提交');
   return strictCall(
     request<number>({
       url: '/oa/task/acceptance/create',
@@ -1472,7 +1371,6 @@ function mapAcceptance(v: any, taskId: string): Acceptance {
 /* ================= 日志 / 风险 / 通知 ================= */
 
 export function fetchTaskLogs(taskId?: string): Promise<ApiResult<TaskLog[]>> {
-  if (USE_MOCK) return mockResolve(mock.listLogs(taskId));
   const url = taskId ? `/oa/task/log/task/${taskId}` : '/oa/task/log/list';
   return realCall(
     taskReq(request<any>({ url, method: 'get' })).then(list =>
@@ -1490,13 +1388,11 @@ export function fetchTaskLogs(taskId?: string): Promise<ApiResult<TaskLog[]>> {
         after: v.afterValue,
         reason: v.reason
       }))
-    ),
-    () => mockResolve(mock.listLogs(taskId))
+    )
   );
 }
 
 export function fetchRiskEvents(taskId?: string): Promise<ApiResult<RiskEvent[]>> {
-  if (USE_MOCK) return mockResolve(mock.listRisks(taskId));
   return realCall(
     request<any>({ url: '/oa/task/risk/list', method: 'get', params: { taskId } }).then(list =>
       (list || []).map((v: any) => ({
@@ -1509,23 +1405,19 @@ export function fetchRiskEvents(taskId?: string): Promise<ApiResult<RiskEvent[]>
         handled: Boolean(v.handled),
         handleTime: v.handleTime
       }))
-    ),
-    () => mockResolve(mock.listRisks(taskId))
+    )
   );
 }
 
 export function urgeTask(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.urgeTask(id), '已发送督办');
   return strictCall(request<void>({ url: `/oa/task/risk/urge/${id}`, method: 'post' }).then(() => true));
 }
 
 export function handleRisk(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.handleRisk(id), '已处理');
   return strictCall(request<void>({ url: `/oa/task/risk/resolve/${id}`, method: 'put' }).then(() => true));
 }
 
 export function fetchNotifies(): Promise<ApiResult<NotifyItem[]>> {
-  if (USE_MOCK) return mockResolve(mock.listNotifies());
   return realCall(
     request<any>({ url: '/oa/task/notify/list', method: 'get' }).then(list =>
       (list || []).map((v: any) => ({
@@ -1537,20 +1429,17 @@ export function fetchNotifies(): Promise<ApiResult<NotifyItem[]>> {
         read: Boolean(v.read),
         createTime: v.createTime || ''
       }))
-    ),
-    () => mockResolve(mock.listNotifies())
+    )
   );
 }
 
 export function markNotifyRead(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.markNotifyRead(id), '已读');
   return strictCall(request<void>({ url: `/oa/task/notify/read/${id}`, method: 'put' }).then(() => true));
 }
 
 /* ================= 分享（真实后端：/oa/task/share） ================= */
 
 export function fetchShares(taskId?: string): Promise<ApiResult<ShareLink[]>> {
-  if (USE_MOCK) return mockResolve(mock.listShares(taskId));
   return realCall(
     request<any>({ url: '/oa/task/share/list', method: 'get', params: { taskId } }).then(list =>
       (list || []).map((v: any) => ({
@@ -1565,8 +1454,7 @@ export function fetchShares(taskId?: string): Promise<ApiResult<ShareLink[]>> {
         revoked: Boolean(v.revoked),
         accessLog: v.accessLog || []
       }))
-    ),
-    () => mockResolve(mock.listShares(taskId))
+    )
   );
 }
 
@@ -1574,7 +1462,6 @@ export function createShare(
   taskId: string,
   input: { perm: ShareLink['perm']; password?: string; expireAt?: string; watermark?: boolean }
 ): Promise<ApiResult<ShareLink>> {
-  if (USE_MOCK) return mockResolve(mock.createShare(taskId, input), '分享链接已生成');
   return strictCall(
     request<number>({
       url: '/oa/task/share/create',
@@ -1602,14 +1489,12 @@ export function createShare(
 }
 
 export function revokeShare(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.revokeShare(id), '已撤销分享');
   return strictCall(request<void>({ url: `/oa/task/share/revoke/${id}`, method: 'delete' }).then(() => true));
 }
 
 /* ================= 工时 / 成本 / 关联 ================= */
 
 export function fetchWorklogs(taskId: string): Promise<ApiResult<Worklog[]>> {
-  if (USE_MOCK) return mockResolve(mock.listWorklogs(taskId));
   return realCall(
     taskReq(request<any>({ url: `/oa/task/worklog/list/${taskId}`, method: 'get' })).then(list =>
       (list || []).map((v: any) => ({
@@ -1622,8 +1507,7 @@ export function fetchWorklogs(taskId: string): Promise<ApiResult<Worklog[]>> {
         note: v.note || '',
         status: v.status || 'DRAFT'
       }))
-    ),
-    () => mockResolve(mock.listWorklogs(taskId))
+    )
   );
 }
 
@@ -1631,7 +1515,6 @@ export function addWorklog(
   taskId: string,
   input: Pick<Worklog, 'workDate' | 'hours' | 'note'>
 ): Promise<ApiResult<Worklog>> {
-  if (USE_MOCK) return mockResolve(mock.addWorklog(taskId, input), '工时已填报');
   return strictCall(
     request<number>({
       url: '/oa/task/worklog/create',
@@ -1651,7 +1534,6 @@ export function addWorklog(
 }
 
 export function fetchCosts(taskId: string): Promise<ApiResult<CostItem[]>> {
-  if (USE_MOCK) return mockResolve(mock.listCosts(taskId));
   return realCall(
     request<any>({ url: '/oa/task/cost/list', method: 'get', params: { taskId } }).then(list =>
       (list || []).map((v: any) => ({
@@ -1662,8 +1544,7 @@ export function fetchCosts(taskId: string): Promise<ApiResult<CostItem[]>> {
         estCost: v.estCost ?? 0,
         actualCost: v.actualCost ?? 0
       }))
-    ),
-    () => mockResolve(mock.listCosts(taskId))
+    )
   );
 }
 
@@ -1671,7 +1552,6 @@ export function addCost(
   taskId: string,
   input: Pick<CostItem, 'type' | 'name' | 'estCost' | 'actualCost'>
 ): Promise<ApiResult<CostItem>> {
-  if (USE_MOCK) return mockResolve(mock.addCost(taskId, input), '成本已添加');
   return strictCall(
     request<number>({
       url: '/oa/task/cost/create',
@@ -1695,7 +1575,6 @@ export function addCost(
 }
 
 export function fetchRelations(taskId: string): Promise<ApiResult<TaskRelation[]>> {
-  if (USE_MOCK) return mockResolve(mock.listRelations(taskId));
   return realCall(
     request<any>({ url: '/oa/task/relation/list', method: 'get', params: { taskId } }).then(list =>
       (list || []).map((v: any) => ({
@@ -1709,8 +1588,7 @@ export function fetchRelations(taskId: string): Promise<ApiResult<TaskRelation[]
         refType: v.refType,
         refNo: v.refNo
       }))
-    ),
-    () => mockResolve(mock.listRelations(taskId))
+    )
   );
 }
 
@@ -1722,7 +1600,6 @@ export function fetchRelations(taskId: string): Promise<ApiResult<TaskRelation[]
  * 写接口走 strictCall，失败直接上抛，避免「提示已保存、关联却没落库」。
  */
 export function createTaskRelation(taskId: string, targetTaskId: string): Promise<ApiResult<number>> {
-  if (USE_MOCK) return mockResolve(0, '关联成功');
   return strictCall(
     request<number>({
       url: '/oa/task/relation/create',
@@ -1740,12 +1617,10 @@ export function createTaskRelation(taskId: string, targetTaskId: string): Promis
 
 /** 解除任务关联（把「相关任务」切空或换成其它任务时调用） */
 export function deleteTaskRelation(relationId: string): Promise<ApiResult<void>> {
-  if (USE_MOCK) return mockResolve(undefined, '已解除关联');
   return strictCall(request<void>({ url: `/oa/task/relation/delete/${relationId}`, method: 'delete' }), '已解除关联');
 }
 
 export function fetchProgressLogs(taskId: string): Promise<ApiResult<ProgressLog[]>> {
-  if (USE_MOCK) return mockResolve(mock.listProgressLogs(taskId));
   return realCall(
     taskReq(request<any>({ url: `/oa/task/log/task/${taskId}`, method: 'get' })).then(list =>
       (list || [])
@@ -1759,30 +1634,25 @@ export function fetchProgressLogs(taskId: string): Promise<ApiResult<ProgressLog
           userName: displayName(v.operatorId, v.operatorName),
           createTime: v.createTime || ''
         }))
-    ),
-    () => mockResolve(mock.listProgressLogs(taskId))
+    )
   );
 }
 
 /* ================= 回收站（真实后端：/oa/task/recycle） ================= */
 
 export function fetchRecycleList(): Promise<ApiResult<Task[]>> {
-  if (USE_MOCK) return mockResolve(mock.listRecycle());
   return realCall(
     taskReq(request<any>({ url: '/oa/task/recycle/page', method: 'get' })).then(page =>
       (page?.records || page || []).map((vo: any) => mapTask(vo, v => userNameCache.get(v || '') || mockName(v)))
-    ),
-    () => mockResolve(mock.listRecycle())
+    )
   );
 }
 
 export function restoreTask(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.restoreTask(id), '已恢复');
   return strictCall(request<void>({ url: `/oa/task/recycle/restore/${id}`, method: 'put' }).then(() => true));
 }
 
 export function purgeTask(id: string): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) return mockResolve(mock.purgeTask(id), '已彻底删除');
   return strictCall(request<void>({ url: `/oa/task/recycle/delete/${id}`, method: 'delete' }).then(() => true));
 }
 
@@ -1876,7 +1746,9 @@ export function fetchTaskPermScope(): Promise<ApiResult<TaskPermScope>> {
     request<any>({ url: '/oa/task/perm/scope', method: 'get' }).then(v => ({
       userId: String(v.userId ?? ''),
       role: (v.role === 'SYSTEM' || v.role === 'LEADER' ? v.role : 'MEMBER') as TaskPermScope['role'],
-      dataScope: (['all', 'dept', 'deptAndChild', 'custom'].includes(v.dataScope) ? v.dataScope : 'self') as TaskPermScope['dataScope'],
+      dataScope: (['all', 'dept', 'deptAndChild', 'custom'].includes(v.dataScope)
+        ? v.dataScope
+        : 'self') as TaskPermScope['dataScope'],
       visibleFields: v.visibleFields || [],
       commentScope: (v.commentScope === 'all' ? 'all' : 'self') as TaskPermScope['commentScope']
     }))
@@ -1887,10 +1759,6 @@ export function fetchTaskPermScope(): Promise<ApiResult<TaskPermScope>> {
 
 /** 批量改状态：后端 /status/batch 单事务，任一失败整体回滚 */
 export function batchUpdateTaskStatus(ids: string[], status: Task['status']): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) {
-    ids.forEach(id => mock.setStatus(id, status));
-    return mockResolve(true, '状态已更新');
-  }
   return strictCall(
     request<unknown>({
       url: '/oa/task/status/batch',
@@ -1904,10 +1772,6 @@ export function batchUpdateTaskStatus(ids: string[], status: Task['status']): Pr
 
 /** 批量删除（软删进回收站）：后端 /delete/batch 单事务 */
 export function batchDeleteTasks(ids: string[]): Promise<ApiResult<boolean>> {
-  if (USE_MOCK) {
-    ids.forEach(id => mock.deleteTask(id));
-    return mockResolve(true, '已删除');
-  }
   return strictCall(
     request<unknown>({ url: '/oa/task/delete/batch', method: 'delete', data: ids.map(Number) }).then(() => true),
     '批量删除成功'

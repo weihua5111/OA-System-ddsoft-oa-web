@@ -26,7 +26,6 @@ declare module 'bpmn-js' {
 }
 
 declare module 'bpmn-js/lib/Modeler' {
-  import { Emitter } from 'diagram-js/lib/core/EventBus';
   import Canvas from 'diagram-js/lib/core/Canvas';
 
   export interface SaveResult {

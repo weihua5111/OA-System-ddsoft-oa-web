@@ -2,8 +2,8 @@
 // 20261116-chenweihua：数据查询系统 新增/编辑页（对应截图 1 的两列表单）。
 // 依赖：@/service/api/dataquery、@/service/api/system/personal-setting（统一附件上传，logo 用）。
 // 约束：
-//   1. 「表头行 / 开始行」只在**换了新表格**时可改 —— 数据库里存的是解析后的行数据，
-//      只改配置不换文件会让「表头行」变成一句与数据无关的空话（后端 update 也按此约定忽略它）。
+//   1. 「表头行 / 开始行」随时可改：换新表时按新文件解析；未换文件但改口径时，
+//      按后端留存的原表格重新解析并重建行数据（不能只改配置，否则行数据与口径自相矛盾）。
 //   2. 选列一律用下拉多选（带列字母），不让人手填列名；表头重名时靠字母区分。
 //   3. 上传后先预解析（不落库），拿到列名与行数再做选择，最后保存时才写库。
 import { computed, onMounted, reactive, ref, watch } from 'vue';
@@ -24,9 +24,16 @@ import {
   NTag,
   NUpload
 } from 'naive-ui';
-import { fetchDataQueryDetail, fetchDataQueryPreview, saveDataQuery, updateDataQuery } from '@/service/api/dataquery';
+import {
+  downloadDataQuerySource,
+  fetchDataQueryDetail,
+  fetchDataQueryPreview,
+  fetchDataQuerySourcePreview,
+  saveDataQuery,
+  updateDataQuery
+} from '@/service/api/dataquery';
 import { uploadFile } from '@/service/api/system/personal-setting';
-import type { DataQueryColumn } from '@/types/api/dataquery';
+import type { DataQueryColumn, DataQueryPreview } from '@/types/api/dataquery';
 
 const route = useRoute();
 const router = useRouter();
@@ -60,14 +67,19 @@ const deadlineTs = ref<number | null>(null);
 const pendingFile = ref<File | null>(null);
 const existingFileName = ref('');
 const existingRowCount = ref(0);
+const hasSourceFile = ref(false);
 
 const columns = ref<DataQueryColumn[]>([]);
 const totalRows = ref(0);
 const samples = ref<string[][]>([]);
 
 const hasNewFile = computed(() => Boolean(pendingFile.value));
-/** 表头行/开始行只在「新建」或「换了新表格」时可编辑 */
-const canEditTableShape = computed(() => !isEdit.value || hasNewFile.value);
+/** 最近一次成功解析所用的表头行/开始行：既用于挡掉初次加载触发的无谓重解析，也用于拦截「改了口径但解析还没回来就保存」 */
+const lastParsedShape = reactive({ headerRow: 1, startRow: 2 });
+const shapeDirty = computed(
+  () => form.headerRow !== lastParsedShape.headerRow || form.startRow !== lastParsedShape.startRow
+);
+const originalShape = reactive({ headerRow: 1, startRow: 2 });
 
 const columnOptions = computed(() =>
   columns.value.map(column => ({ label: `${column.name}（${column.letter}）`, value: column.idx }))
@@ -103,6 +115,10 @@ onMounted(async () => {
     // 直接喂 NInputNumber 会出现「数字框里显示字符串」甚至比较/自增异常，统一 Number 归一。
     form.headerRow = toNumber(detail.headerRow, 1);
     form.startRow = toNumber(detail.startRow, 2);
+    originalShape.headerRow = form.headerRow;
+    originalShape.startRow = form.startRow;
+    lastParsedShape.headerRow = form.headerRow;
+    lastParsedShape.startRow = form.startRow;
     form.queryLimit = toNumber(detail.queryLimit, 0);
     form.anonymous = detail.anonymous !== false;
     form.version = toNumber(detail.version, 1);
@@ -115,6 +131,7 @@ onMounted(async () => {
     totalRows.value = toNumber(detail.dataRowCount, 0);
     existingFileName.value = detail.fileName || '';
     existingRowCount.value = totalRows.value;
+    hasSourceFile.value = detail.hasSourceFile === true;
     if (detail.deadline) {
       const parsed = new Date(String(detail.deadline).replace(' ', 'T')).getTime();
       deadlineTs.value = Number.isNaN(parsed) ? null : parsed;
@@ -130,7 +147,7 @@ function onFileChange(options: { fileList: any[] }) {
   const last = options.fileList[options.fileList.length - 1];
   pendingFile.value = last?.file ?? null;
   if (pendingFile.value) {
-    void parseTable();
+    parseTable();
   }
 }
 
@@ -138,11 +155,52 @@ let parseTimer: ReturnType<typeof setTimeout> | null = null;
 watch(
   () => [form.headerRow, form.startRow],
   () => {
-    if (!pendingFile.value) return;
+    // 初次加载、或改回最近一次成功解析的口径，不需要再打一次预解析
+    if (!pendingFile.value && !shapeDirty.value) {
+      if (parseTimer) clearTimeout(parseTimer);
+      return;
+    }
     if (parseTimer) clearTimeout(parseTimer);
-    parseTimer = setTimeout(() => void parseTable(), 400);
+    parseTimer = setTimeout(() => {
+      if (pendingFile.value) {
+        parseTable();
+      } else if (isEdit.value) {
+        previewExistingShape();
+      }
+    }, 400);
   }
 );
+
+/** 列选择按「列名 + 同名出现次序」迁移，避免表头行变化后旧下标落到同位置的另一列 */
+function remapSelection(selected: number[], previous: DataQueryColumn[], next: DataQueryColumn[]) {
+  if (!previous.length) {
+    return selected.filter(idx => next.some(column => column.idx === idx));
+  }
+  return selected
+    .map(idx => {
+      const old = previous.find(column => column.idx === idx);
+      if (!old) return -1;
+      const occurrence = previous.filter(column => column.name === old.name).findIndex(column => column.idx === idx);
+      const matched = next.filter(column => column.name === old.name)[occurrence];
+      return matched ? matched.idx : -1;
+    })
+    .filter(idx => idx >= 0);
+}
+
+/** 把一次预解析结果落到页面：列、行数、样例，并按列名迁移已选列 */
+function applyPreview(preview: DataQueryPreview) {
+  const previousColumns = columns.value;
+  const resultColumns = remapSelection(form.resultColumns, previousColumns, preview.columns || []);
+  const queryColumns = remapSelection(form.queryColumns, previousColumns, preview.columns || []);
+  columns.value = preview.columns || [];
+  totalRows.value = preview.totalRows || 0;
+  samples.value = preview.sampleRows || [];
+  form.resultColumns = resultColumns;
+  form.queryColumns = queryColumns;
+  if (!form.resultColumns.length) {
+    form.resultColumns = columns.value.slice(0, Math.min(5, columns.value.length)).map(item => item.idx);
+  }
+}
 
 /** 预解析：拿列名、数据行数、前 3 行样例（不落库） */
 async function parseTable() {
@@ -154,22 +212,43 @@ async function parseTable() {
   parsing.value = true;
   try {
     const preview = await fetchDataQueryPreview(pendingFile.value, form.headerRow, form.startRow);
-    columns.value = preview.columns || [];
-    totalRows.value = preview.totalRows || 0;
-    samples.value = preview.sampleRows || [];
-    // 换表后旧列可能已不存在，剔除无效选择，避免保存时后端报「所选列不存在」
-    const validIdx = new Set(columns.value.map(item => item.idx));
-    form.resultColumns = form.resultColumns.filter(idx => validIdx.has(idx));
-    form.queryColumns = form.queryColumns.filter(idx => validIdx.has(idx));
-    if (!form.resultColumns.length) {
-      form.resultColumns = columns.value.slice(0, Math.min(5, columns.value.length)).map(item => item.idx);
-    }
+    applyPreview(preview);
+    lastParsedShape.headerRow = form.headerRow;
+    lastParsedShape.startRow = form.startRow;
     window.$message?.success(`解析成功：${columns.value.length} 列，${preview.totalRows} 行数据`);
   } catch (error: any) {
     columns.value = [];
     samples.value = [];
     totalRows.value = 0;
     window.$message?.error(error?.message || '表格解析失败');
+  } finally {
+    parsing.value = false;
+  }
+}
+
+/**
+ * 编辑已有系统时改表头行/开始行：按后端留存的原表格重新解析。
+ * 不重新上传文件也能拿到新口径的列名与数据行数，保存时后端会用同一份原文件重建行数据。
+ */
+async function previewExistingShape() {
+  if (!isEdit.value) return;
+  if (!form.headerRow || !form.startRow || form.startRow <= form.headerRow) {
+    window.$message?.warning('开始行必须大于表头行');
+    return;
+  }
+  if (!hasSourceFile.value) {
+    window.$message?.warning('当前系统的原表格未留存，调整表头行/开始行需重新上传表格');
+    return;
+  }
+  parsing.value = true;
+  try {
+    const preview = await fetchDataQuerySourcePreview(editId.value, form.headerRow, form.startRow);
+    applyPreview(preview);
+    lastParsedShape.headerRow = form.headerRow;
+    lastParsedShape.startRow = form.startRow;
+    window.$message?.success(`已按新口径重新解析：${columns.value.length} 列，${preview.totalRows} 行数据`);
+  } catch (error: any) {
+    window.$message?.error(error?.message || '按原表格重新解析失败');
   } finally {
     parsing.value = false;
   }
@@ -208,6 +287,40 @@ function formatDateTime(ts: number) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
+/** 触发浏览器下载（走 blob，不暴露后端地址与令牌） */
+function saveBlob(blob: Blob, filename: string) {
+  const a = document.createElement('a');
+  const href = URL.createObjectURL(blob);
+  a.href = href;
+  a.download = filename || 'data-query-source';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // 立即 revoke 在部分浏览器会掐断正在读取的 blob，延后一拍释放
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
+/** 下载上传过的原表格：待保存的新文件直接从本地 File 取，已保存的走后端留存 */
+async function downloadSource() {
+  const filename = pendingFile.value?.name || existingFileName.value || 'data-query-source';
+  if (pendingFile.value) {
+    saveBlob(pendingFile.value, filename);
+    return;
+  }
+  if (!hasSourceFile.value) {
+    window.$message?.warning('当前系统的原表格未留存，无法下载；重新上传后可下载');
+    return;
+  }
+  try {
+    const result: any = await downloadDataQuerySource(editId.value);
+    const blob: Blob | undefined = result instanceof Blob ? result : result?.data;
+    if (!blob) throw new Error('未获取到表格文件');
+    saveBlob(blob, filename);
+  } catch (error: any) {
+    window.$message?.error(error?.message || '下载原表格失败');
+  }
+}
+
 function buildConfig() {
   return {
     id: editId.value || undefined,
@@ -228,17 +341,25 @@ function buildConfig() {
 function validate() {
   if (!form.sysName.trim()) return '请填写系统名称';
   if (form.sysName.trim().length > 50) return '系统名称不能超过 50 个字符';
+  if (!form.headerRow || !form.startRow || form.startRow <= form.headerRow) return '开始行必须大于表头行';
   if (!form.resultColumns.length) return '请至少选择一个结果列';
   if (!form.queryColumns.length) return '请至少选择一个查询列';
   if (!isEdit.value && !pendingFile.value) return '请上传电子表格';
-  if (form.queryLimit != null && form.queryLimit < 0) return '查询次数不能为负数（0 表示不限）';
+  const shapeChanged = form.headerRow !== originalShape.headerRow || form.startRow !== originalShape.startRow;
+  if (isEdit.value && shapeChanged && !pendingFile.value && !hasSourceFile.value) {
+    return '原表格未留存，调整表头行/开始行需重新上传表格';
+  }
+  if (parsing.value || shapeDirty.value) {
+    return '表格口径已修改，请等待重新解析成功后再保存';
+  }
+  if (form.queryLimit < 0) return '查询次数不能为负数（0 表示不限）';
   return '';
 }
 
 async function submit() {
-  const error = validate();
-  if (error) {
-    window.$message?.warning(error);
+  const validationError = validate();
+  if (validationError) {
+    window.$message?.warning(validationError);
     return;
   }
   saving.value = true;
@@ -269,7 +390,9 @@ function back() {
     <div class="dq-page__head">
       <div class="dq-page__heading">
         <h2 class="dq-page__title">{{ isEdit ? '编辑数据查询系统' : '新建数据查询系统' }}</h2>
-        <p class="dq-page__tip">表格解析后只入库「结果列 + 查询列」所需的数据；原始文件不留档，换表请重新上传。</p>
+        <p class="dq-page__tip">
+          表格解析后只入库「结果列 + 查询列」所需的数据；原表格会留存，可随时下载或按新表头重新解析。
+        </p>
       </div>
       <NSpace :size="12">
         <NButton @click="back">返回</NButton>
@@ -337,10 +460,20 @@ function back() {
                   <template v-else-if="totalRows">
                     <span class="dq-file-meta__sep">·</span>
                     <span class="dq-field-hint">{{ columns.length }} 列 / {{ totalRows }} 行</span>
-                    <NButton text type="primary" size="tiny" :disabled="!pendingFile" @click="parseTable">
+                    <NButton
+                      text
+                      type="primary"
+                      size="tiny"
+                      :disabled="!pendingFile && !hasSourceFile"
+                      @click="pendingFile ? parseTable() : previewExistingShape()"
+                    >
                       重新解析
                     </NButton>
                   </template>
+                  <NButton v-if="pendingFile || hasSourceFile" text type="primary" size="tiny" @click="downloadSource">
+                    下载原表格
+                  </NButton>
+                  <NButton v-else text size="tiny" disabled>原文件未留存</NButton>
                 </div>
               </div>
             </NFormItem>
@@ -367,25 +500,19 @@ function back() {
           <NForm class="dq-form" label-placement="top" :show-feedback="false" size="medium">
             <div class="dq-field-row dq-field-row--half">
               <NFormItem label="表头行">
-                <NInputNumber
-                  v-model:value="form.headerRow"
-                  :min="1"
-                  :disabled="!canEditTableShape"
-                  placeholder="请输入"
-                />
+                <NInputNumber v-model:value="form.headerRow" :min="1" placeholder="请输入" />
               </NFormItem>
               <NFormItem label="开始行">
-                <NInputNumber
-                  v-model:value="form.startRow"
-                  :min="2"
-                  :disabled="!canEditTableShape"
-                  placeholder="请输入"
-                />
+                <NInputNumber v-model:value="form.startRow" :min="2" placeholder="请输入" />
               </NFormItem>
             </div>
 
             <NAlert v-if="isEdit && !hasNewFile" type="info" :bordered="false" class="dq-hint">
-              表头行 / 开始行只在「更换新表格」时可改；只改配置请保持原表格。
+              {{
+                hasSourceFile
+                  ? '调整表头行 / 开始行会按留存的原表格重新解析，保存后覆盖当前行数据。'
+                  : '当前系统的原表格未留存；调整表头行 / 开始行需重新上传表格。'
+              }}
             </NAlert>
 
             <NFormItem label="结果列">

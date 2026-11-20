@@ -336,11 +336,15 @@ declare module "@elegant-router/types" {
     "collab-task_monitor_query": "/collab-task/monitor/query";
     "collab-task_monitor_risk": "/collab-task/monitor/risk";
     "collab-task_monitor_view": "/collab-task/monitor/view";
+    "collab-task_my": "/collab-task/my";
     "collab-task_report": "/collab-task/report";
     "collab-task_report_custom": "/collab-task/report/custom";
     "collab-task_report_detail": "/collab-task/report/detail";
     "collab-task_report_detail-table": "/collab-task/report/detail-table";
     "collab-task_report_report": "/collab-task/report/report";
+    "collab-task_space": "/collab-task/space";
+    "collab-task_task": "/collab-task/task";
+    "collab-task_task_detail": "/collab-task/task/detail/:id";
     "collab-task_views": "/collab-task/views";
     "collab-task_views_calendar": "/collab-task/views/calendar";
     "collab-task_views_chart": "/collab-task/views/chart";
@@ -624,6 +628,8 @@ declare module "@elegant-router/types" {
     "monitor_monitor_m_scheduler": "/monitor/monitor/m/scheduler";
     "monitor_monitor_m_thread": "/monitor/monitor/m/thread";
     "monitor_monitor_m_websocket": "/monitor/monitor/m/websocket";
+    "monitor_slow-log": "/monitor/slow-log";
+    "monitor_slow-page": "/monitor/slow-page";
     "notice": "/notice";
     "notice_options": "/notice/options";
     "notification": "/notification";
@@ -631,7 +637,6 @@ declare module "@elegant-router/types" {
     "oa": "/oa";
     "oa_oa": "/oa/oa";
     "oa_oa_contract": "/oa/oa/contract";
-    "oa_oa_meeting": "/oa/oa/meeting";
     "oa_oa_project": "/oa/oa/project";
     "oa_oa_task": "/oa/oa/task";
     "oa_oa_task_taskdetail": "/oa/oa/task/taskdetail";
@@ -1424,7 +1429,6 @@ declare module "@elegant-router/types" {
     | "notification_notification"
     | "oa_oa_contract"
     | "oa_oa"
-    | "oa_oa_meeting"
     | "oa_oa_project"
     | "oa_oa_task"
     | "oa_oa_task_taskdetail"
@@ -1617,10 +1621,13 @@ declare module "@elegant-router/types" {
     | "collab-task_monitor_query"
     | "collab-task_monitor_risk"
     | "collab-task_monitor_view"
+    | "collab-task_my"
     | "collab-task_report_custom"
     | "collab-task_report_detail-table"
     | "collab-task_report_detail"
     | "collab-task_report_report"
+    | "collab-task_space"
+    | "collab-task_task_detail"
     | "collab-task_views_calendar"
     | "collab-task_views_chart"
     | "collab-task_views_gantt"
@@ -1778,6 +1785,8 @@ declare module "@elegant-router/types" {
     | "info_special"
     | "info_system"
     | "info_video"
+    | "monitor_slow-log"
+    | "monitor_slow-page"
     | "okr_change"
     | "okr_checkin"
     | "okr_cycle"

@@ -631,9 +631,7 @@ export function createRouteGuard(router: Router) {
     // 20261014-chenweihua：判据统一收敛到 isUnauthedLandingPath —— 它同时覆盖
     // `/login/<module>`（原来只看 `/login` 精确相等）与自定义登录入口
     // （原来完全没覆盖：在自定义登录页冷启动会打一次必然失败的换发并弹错误提示）。
-    if (!getToken() && !isUnauthedLandingPath(to)) {
-      await ensureSessionToken();
-    }
+    await bootstrapSessionIfMissing(to);
     restoreSSOUserInfo();
 
     // 20261014-chenweihua：登录落地页（显式样式登录页 / 自定义登录入口）直接渲染，
@@ -724,6 +722,32 @@ export function createRouteGuard(router: Router) {
 
     handleRouteSwitch(to, from, next);
   });
+}
+
+/**
+ * 20261119-chenweihua：没有会话时先尝试把会话补上（开发免登录 → 静默续期）。
+ *
+ * 抽成独立函数的两个原因：
+ *   1. 守卫主函数（`beforeEach` 的异步箭头）圈复杂度已到 50（上限 20，仓库既有基线），
+ *      在那里再写两个 `if` 会把存量错误推到 52；这里让它只留一条 `await` 语句。
+ *   2. 逻辑本身有明确顺序：**先真登录、再考虑换发**。没登录过的人没有 refresh cookie，
+ *      直接换发必然 401 并弹「登录状态已失效」，反而挡住自动登录。
+ *
+ * 免登录只在 dev 生效，且只调用真实 `/auth/login`，不做任何后端后门；
+ * 生产构建里 `import.meta.env.DEV` 为编译期 false，这段动态 import 连分支一起被移除。
+ * 用动态 import 而非静态：守卫新增静态 import 会踩本仓已记录的 ESM 环（见上方 customLoginEntry 注释）。
+ */
+async function bootstrapSessionIfMissing(to: RouteLocationNormalized) {
+  if (getToken() || isUnauthedLandingPath(to)) return;
+
+  if (import.meta.env.DEV) {
+    const { ensureDevAutoLogin } = await import('@/utils/auth/devAutoLogin');
+    await ensureDevAutoLogin();
+  }
+
+  if (!getToken()) {
+    await ensureSessionToken();
+  }
 }
 
 /**

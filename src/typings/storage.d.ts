@@ -17,6 +17,8 @@ declare namespace StorageType {
   interface Local {
     /** The i18n language */
     lang: App.I18n.LangType;
+    /** Whether the user has explicitly switched language (see locales/index.ts setLocale, 20260617) */
+    lang_user_set: App.I18n.LangType;
     /** The token */
     token: string;
     /** Fixed sider with mix-menu */
