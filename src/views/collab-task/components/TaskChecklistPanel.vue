@@ -50,6 +50,8 @@ const props = defineProps<{ taskId: string; task: Task | null; subTasks: Task[] 
 const message = useMessage();
 const { can } = usePerms();
 const items = ref<CheckItem[]>([]);
+/** 全部事项的检查记录（按检查日倒序），load 时并发拉取；声明须先于 load（watch immediate 会立即调用） */
+const allRecords = ref<CheckRecord[]>([]);
 
 /** 新建表单：titles 支持一行一条 */
 const form = ref({
@@ -82,7 +84,14 @@ const isDue = (c: CheckItem) => !c.done && Boolean(c.nextCheckDate) && c.nextChe
 async function load() {
   if (!props.taskId) return;
   await ensureUserNames();
-  items.value = (await fetchCheckItems(props.taskId)).data;
+  const list = (await fetchCheckItems(props.taskId)).data;
+  items.value = list;
+  // 20261120：检查记录常驻显示在事项标题下方，故并发拉取全部事项的历史（后端仅支持按项查询）
+  const lists = await Promise.all(list.map(c => fetchCheckRecords(c.id)));
+  allRecords.value = lists
+    .map(r => r.data)
+    .flat()
+    .sort((a, b) => b.checkDate.localeCompare(a.checkDate));
 }
 watch(() => props.taskId, load, { immediate: true });
 
@@ -124,26 +133,37 @@ async function remove(c: CheckItem) {
   load();
 }
 
-/* ===== 检查结果（定时检查填写 + 历史记录；面板行内展开在事项行下方，不再用弹窗） ===== */
-// 当前展开面板的事项 id：同一时刻只展开一条，再点同一条的「检查结果」即收起
+/* ===== 检查结果（记录常驻展示在事项标题下方；录入面板仍由「检查结果」按钮行内展开） ===== */
+// 当前展开录入面板的事项 id：同一时刻只展开一条，再点同一条的「检查结果」即收起
 const expandedId = ref<string | null>(null);
-const records = ref<CheckRecord[]>([]);
 const recordForm = ref({ checkDate: todayStr(), result: '', finished: true });
 // 展开项从最新 items 派生：saveRecord 后 load() 会整体替换 items，
 // 缓存旧对象会拿到过期的 done / nextCheckDate
 const expandedItem = computed(() => items.value.find(i => i.id === expandedId.value) || null);
 
-/** 点「检查结果」：展开/收起该事项行下方的检查面板；展开时重置表单并拉取历史 */
-async function toggleRecord(c: CheckItem) {
+/** 按事项分组的记录（allRecords 已倒序，组内仍倒序）；常驻渲染下避免每条事项都全量 filter */
+const recordsByItem = computed(() => {
+  const map = new Map<string, CheckRecord[]>();
+  for (const r of allRecords.value) {
+    const list = map.get(r.checkItemId);
+    if (list) list.push(r);
+    else map.set(r.checkItemId, [r]);
+  }
+  return map;
+});
+
+function recordsOf(checkItemId: string) {
+  return recordsByItem.value.get(checkItemId) || [];
+}
+
+/** 点「检查结果」：展开/收起该事项行下方的录入面板并重置表单（历史记录已常驻展示，无需拉取） */
+function toggleRecord(c: CheckItem) {
   if (expandedId.value === c.id) {
     expandedId.value = null;
     return;
   }
   expandedId.value = c.id;
   recordForm.value = { checkDate: todayStr(), result: '', finished: true };
-  // 先清空再拉取，避免切换事项时闪现上一条的历史记录
-  records.value = [];
-  records.value = (await fetchCheckRecords(c.id)).data;
 }
 
 async function saveRecord() {
@@ -156,9 +176,8 @@ async function saveRecord() {
     result: recordForm.value.result || undefined,
     finished: recordForm.value.finished
   });
-  records.value = (await fetchCheckRecords(c.id)).data;
-  // 后端会按周期顺延 nextCheckDate（ONCE 则置空并置完成），必须重取列表才能看到新日期
-  load();
+  // 后端会按周期顺延 nextCheckDate（ONCE 则置空并置完成），重取列表与全部记录才能看到新日期/新记录
+  await load();
   recordForm.value.result = '';
 }
 </script>
@@ -225,9 +244,9 @@ async function saveRecord() {
 
     <NEmpty v-if="!items.length" description="暂无检查事项" size="small" />
     <!--
- 每条事项两层：上层 flex 行保持原样（「检查结果」按钮仍在行内），
-         点击后检查面板展开在该行下方；虚线分隔线在外层底部，整条事项共用一条 
--->
+      每条事项三层：标题 flex 行（「检查结果」按钮仍在行内）→ 录入面板（点按钮展开）
+      → 检查记录（常驻显示，无需点按钮）；虚线分隔线在外层底部，整条事项共用一条
+    -->
     <div v-for="c in items" :key="c.id" style="padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)">
       <div style="display: flex; align-items: center; gap: 8px">
         <NCheckbox :checked="c.done" :disabled="!can('task:update')" @update:checked="toggle(c)">
@@ -249,10 +268,7 @@ async function saveRecord() {
           删除后历史检查记录一并失效，确认删除？
         </NPopconfirm>
       </div>
-      <!--
- 检查面板：行内展开在事项下方，左缩进 24px（勾选框 16px + 间距 8px）与标题对齐；
-           上半追加本次检查，下半按时间倒序保留全部历史 
--->
+      <!-- 录入面板：由「检查结果」按钮行内展开，左缩进 24px（勾选框 16px + 间距 8px）与标题对齐 -->
       <div v-if="expandedId === c.id" style="padding: 8px 0 4px 24px">
         <NSpace vertical :size="10">
           <NSpace align="center" :size="8">
@@ -273,10 +289,11 @@ async function saveRecord() {
             <NButton type="primary" :disabled="c.done" @click="saveRecord">记录本次检查</NButton>
           </NSpace>
         </NSpace>
-        <NDivider style="margin: 12px 0 8px">历史检查（{{ records.length }} 次）</NDivider>
-        <NEmpty v-if="!records.length" description="暂无检查记录" size="small" />
+      </div>
+      <!-- 20261120：检查记录常驻显示在检查标题下方（按检查日倒序），无需点「检查结果」 -->
+      <div v-if="recordsOf(c.id).length" style="padding: 4px 0 0 24px">
         <div
-          v-for="r in records"
+          v-for="r in recordsOf(c.id)"
           :key="r.id"
           style="display: flex; gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed #f5f5f5"
         >
