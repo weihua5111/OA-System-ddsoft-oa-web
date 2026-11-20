@@ -5,8 +5,9 @@
  * 选中的提及随评论上送 atUsers 并触发后端通知；移除硬编码假名快捷@。
  */
 import { computed, onMounted, ref } from 'vue';
-import { NButton, NEmpty, NInput, NSelect, NSpace, NTag, NText } from 'naive-ui';
+import { NButton, NEmpty, NInput, NSpace, NTag, NText } from 'naive-ui';
 import { fetchUsers } from '@/service/api/collab-task';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { TaskComment, UserInfo } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 
@@ -25,11 +26,30 @@ const content = ref('');
 const scope = ref<TaskComment['scope']>('INTERNAL');
 const replyingTo = ref<string | undefined>(undefined);
 
-/** @提及候选（真实用户）与当前选中 */
+/** 用户姓名映射（真实用户接口）：仅用于评论列表把提及 id 反查成姓名 */
 const users = ref<UserInfo[]>([]);
-const mentionedIds = ref<string[]>([]);
-const userOptions = computed(() => users.value.map(u => ({ label: u.name, value: String(u.id) })));
 const nameOf = (id: string) => users.value.find(u => String(u.id) === id)?.name || id;
+
+/**
+ * 20261120：@ 提及改用全站统一人员选择器（design UserSelector，ref+show() 接入，
+ * 见 docs/20260515-UserSelector 用户选择器使用指南.md）。原 NSelect 下拉依赖
+ * fetchUsers 一次拉全量，接口异常时下拉没有任何选项；选择器自带组织树/搜索/分页，稳定可用。
+ */
+const mentionSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+/** 已选提及人员（id+name）：name 直接用于输入区标签展示，不依赖姓名缓存 */
+const mentionedUsers = ref<{ id: string; name: string }[]>([]);
+/** 打开选择器并带入当前已选，便于增删 */
+function openMentionSelector() {
+  mentionSelectorRef.value?.show(mentionedUsers.value);
+}
+/** 选择器确定：回传选中人员，统一转成字符串 id */
+function onMentionConfirm(list: { id: string | number; name: string }[]) {
+  mentionedUsers.value = list.map(u => ({ id: String(u.id), name: u.name }));
+}
+/** 输入区标签点 × 移除单个提及 */
+function removeMention(id: string) {
+  mentionedUsers.value = mentionedUsers.value.filter(u => u.id !== id);
+}
 
 onMounted(async () => {
   users.value = (await fetchUsers()).data;
@@ -55,10 +75,10 @@ function submit(parentId?: string) {
     content: text,
     parentId: parentId || undefined,
     scope: scope.value,
-    mentions: [...mentionedIds.value]
+    mentions: mentionedUsers.value.map(u => u.id)
   });
   content.value = '';
-  mentionedIds.value = [];
+  mentionedUsers.value = [];
   replyingTo.value = undefined;
 }
 
@@ -88,19 +108,23 @@ function toggleScope() {
         >
           {{ scope === 'INTERNAL' ? '内部评论' : '外部评论' }}
         </NTag>
-        <NSelect
-          :value="mentionedIds"
-          :options="userOptions"
-          multiple
-          filterable
+        <!-- @ 提及：打开统一人员选择器；已选人员以可关闭标签展示，点 × 移除 -->
+        <NButton size="small" secondary @click="openMentionSelector">@ 提及成员</NButton>
+        <NTag
+          v-for="u in mentionedUsers"
+          :key="u.id"
           size="small"
-          placeholder="@ 提及成员（可多选）"
-          style="min-width: 220px"
-          :max-tag-count="2"
-          @update:value="(v: string[]) => (mentionedIds = v)"
-        />
+          closable
+          :bordered="false"
+          type="info"
+          @close="removeMention(u.id)"
+        >
+          {{ u.name }}
+        </NTag>
         <NButton size="small" type="primary" @click="submit()">发表</NButton>
       </NSpace>
+      <!-- 人员选择器弹框：指南接入方式 ref+show()，@confirm 回传选中人员；多选不限制人数 -->
+      <UserSelector ref="mentionSelectorRef" :limit="0" @confirm="onMentionConfirm" />
     </div>
 
     <!-- 评论列表 -->
