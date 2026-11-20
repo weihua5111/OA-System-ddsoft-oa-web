@@ -818,7 +818,9 @@ function mapCheckItem(v: any, taskId: string): CheckItem {
     subTaskId: v.subTaskId != null ? String(v.subTaskId) : undefined,
     subTaskTitle: v.subTaskTitle || undefined,
     checkCycle: (v.checkCycle || 'ONCE') as CheckCycle,
-    nextCheckDate: toPickerDate(v.nextCheckDate)
+    nextCheckDate: toPickerDate(v.nextCheckDate),
+    // 20261120：新建人 id 透出，供面板控制「仅新建人可编辑」
+    createBy: v.createBy === null || v.createBy === undefined ? undefined : String(v.createBy)
   };
 }
 
@@ -898,11 +900,21 @@ export function updateCheckItem(id: string, patch: Partial<CheckItem>): Promise<
       '已更新'
     );
   }
+  // 20261120：编辑支持全部字段（后端仅新建人可编辑）。
+  // 检查人/下次检查日/截止日为空时发 null 显式清空（后端显式 set 列）；子任务/周期非空才更新
   return strictCall(
     request<void>({
       url: `/oa/task/checklist/update/${id}`,
       method: 'put',
-      data: { id: Number(id), content: patch.title }
+      data: {
+        id: Number(id),
+        content: patch.title,
+        subTaskId: patch.subTaskId ? Number(patch.subTaskId) : undefined,
+        assigneeId: patch.assigneeId ? Number(patch.assigneeId) : null,
+        checkCycle: patch.checkCycle,
+        nextCheckDate: patch.nextCheckDate ?? null,
+        dueDate: patch.dueDate ?? null
+      }
     }).then(() => true),
     '已更新'
   );

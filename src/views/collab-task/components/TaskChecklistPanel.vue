@@ -42,8 +42,10 @@ import {
 } from '@/service/api/collab-task';
 import type { CheckCycle, CheckItem, CheckRecord, Task } from '@/types/api/collab-task';
 import { CHECK_CYCLE_LABEL } from '@/types/api/collab-task';
+import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
-import UserSelect from './UserSelect.vue';
+// 20261120：全站统一人员选择器弹框（接入方式见 docs/20260515-UserSelector 用户选择器使用指南.md）
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 const props = defineProps<{ taskId: string; task: Task | null; subTasks: Task[] }>();
 
@@ -59,10 +61,50 @@ const form = ref({
   titles: '',
   checkCycle: 'ONCE' as CheckCycle,
   nextCheckDate: undefined as string | undefined,
-  // 检查人走人员选择器（UserSelect），其清空时回传 null，故类型含 null
+  // 20261120：检查人走 UserSelector 弹框（单选 limit=1）；assigneeName 仅用于只读输入框回显姓名
   assigneeId: null as string | null,
+  assigneeName: '',
   dueDate: undefined as string | undefined
 });
+
+/** 20261120：当前行内编辑的事项 id（null=未在编辑）；编辑表单与新建表单字段一致，标题为单行 */
+const editingId = ref<string | null>(null);
+const editForm = ref({
+  title: '',
+  subTaskId: null as string | null,
+  checkCycle: 'ONCE' as CheckCycle,
+  nextCheckDate: undefined as string | undefined,
+  assigneeId: null as string | null,
+  assigneeName: '',
+  dueDate: undefined as string | undefined
+});
+
+/* ===== 统一人员选择器：新建/编辑共用一个弹框实例（指南：ref + show() 打开，@confirm 回传） ===== */
+const selectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+/** 选择器当前正在为哪个表单选人 */
+const selectorTarget = ref<'create' | 'edit'>('create');
+
+/** 打开选择器并带入当前已选检查人，便于改选；空数组=无预选 */
+function openSelector(target: 'create' | 'edit') {
+  selectorTarget.value = target;
+  const f = target === 'edit' ? editForm.value : form.value;
+  selectorRef.value?.show(f.assigneeId ? [{ id: f.assigneeId, name: f.assigneeName }] : []);
+}
+
+/** 选择器确定：单选取第一个；回传空数组即清空 */
+function onSelectorConfirm(list: { id: string | number; name: string }[]) {
+  const u = list[0];
+  const f = selectorTarget.value === 'edit' ? editForm.value : form.value;
+  f.assigneeId = u ? String(u.id) : null;
+  f.assigneeName = u ? u.name : '';
+}
+
+/** 点输入框右侧 × 清空检查人（模板侧 .stop 阻止冒泡，避免误触发打开选择器） */
+function clearAssignee(target: 'create' | 'edit') {
+  const f = target === 'edit' ? editForm.value : form.value;
+  f.assigneeId = null;
+  f.assigneeName = '';
+}
 
 /** 可选关联的子任务（后端仅接受直接子任务，故数据源就是父任务的 children） */
 const subOptions = computed(() => props.subTasks.map(t => ({ label: t.title, value: t.id })));
@@ -162,14 +204,16 @@ function toggleRecord(c: CheckItem) {
     expandedId.value = null;
     return;
   }
+  editingId.value = null; // 20261120：与编辑面板互斥，同一时刻只展开一个行内面板
   expandedId.value = c.id;
   recordForm.value = { checkDate: todayStr(), result: '', finished: true };
 }
 
 async function saveRecord() {
   const c = expandedItem.value;
-  // 已完成事项只读历史、不允许再追加记录（按钮仍可展开查看）
-  if (!c || c.done) return;
+  // 20261120：已完成事项也允许追加记录（后端 record/add 不禁止重复记录），
+  // 修复「提交一次后按钮置灰无法再提交」
+  if (!c) return;
   await addCheckRecord({
     checkItemId: c.id,
     checkDate: recordForm.value.checkDate,
@@ -179,6 +223,62 @@ async function saveRecord() {
   // 后端会按周期顺延 nextCheckDate（ONCE 则置空并置完成），重取列表与全部记录才能看到新日期/新记录
   await load();
   recordForm.value.result = '';
+}
+
+/* ===== 编辑检查事项（20261120：仅新建人可编辑，与后端服务层校验同口径） ===== */
+/** 有更新权限 且（历史数据无新建人 或 当前用户就是新建人） */
+function canEdit(c: CheckItem) {
+  return can('task:update') && (!c.createBy || c.createBy === getCurrentUserId());
+}
+
+/** 点「编辑」：展开/收起行内编辑面板并回填当前值；与检查结果录入面板互斥 */
+function openEdit(c: CheckItem) {
+  if (editingId.value === c.id) {
+    editingId.value = null;
+    return;
+  }
+  expandedId.value = null;
+  editingId.value = c.id;
+  editForm.value = {
+    title: c.title,
+    subTaskId: c.subTaskId ?? null,
+    checkCycle: c.checkCycle || 'ONCE',
+    nextCheckDate: c.nextCheckDate,
+    assigneeId: c.assigneeId ?? null,
+    assigneeName: c.assigneeId ? userNameOf(c.assigneeId) : '',
+    dueDate: c.dueDate
+  };
+}
+
+/** 编辑切到周期项时默认今天要查一次（与新建同逻辑） */
+function onEditCycleChange(v: CheckCycle) {
+  editForm.value.checkCycle = v;
+  if (v !== 'ONCE' && !editForm.value.nextCheckDate) editForm.value.nextCheckDate = todayStr();
+}
+
+async function saveEdit() {
+  const c = items.value.find(i => i.id === editingId.value);
+  if (!c) return;
+  const title = editForm.value.title.trim();
+  if (!title) {
+    message.warning('请填写检查内容');
+    return;
+  }
+  if (!editForm.value.subTaskId) {
+    message.warning('请选择关联的子任务');
+    return;
+  }
+  // 全字段提交：检查人/日期为空时发 undefined，由 API 层转 null 显式清空
+  await updateCheckItem(c.id, {
+    title,
+    subTaskId: editForm.value.subTaskId,
+    checkCycle: editForm.value.checkCycle,
+    nextCheckDate: editForm.value.nextCheckDate,
+    dueDate: editForm.value.dueDate,
+    assigneeId: editForm.value.assigneeId || undefined
+  });
+  editingId.value = null;
+  load();
 }
 </script>
 
@@ -203,8 +303,12 @@ async function saveRecord() {
           <NSelect v-model:value="form.subTaskId" :options="subOptions" placeholder="关联子任务（必选）" filterable />
         </NGi>
         <NGi>
-          <!-- 20261120：检查人改用人员选择器（全量用户按部门分组、可搜索），不再局限于负责人+参与人 -->
-          <UserSelect v-model:value="form.assigneeId" placeholder="检查人（可选）" />
+          <!-- 20261120：按指南用 UserSelector 弹框选检查人；只读输入框回显姓名，点击打开、× 清空 -->
+          <NInput readonly :value="form.assigneeName" placeholder="检查人（可选）" @click="openSelector('create')">
+            <template #suffix>
+              <span v-if="form.assigneeId" style="cursor: pointer" @click.stop="clearAssignee('create')">×</span>
+            </template>
+          </NInput>
         </NGi>
         <NGi>
           <NSelect
@@ -261,12 +365,69 @@ async function saveRecord() {
           {{ c.assigneeId ? userNameOf(c.assigneeId) : '' }}
           {{ c.nextCheckDate ? ' 下次:' + c.nextCheckDate : '' }}{{ c.dueDate ? ' 截止:' + c.dueDate : '' }}
         </span>
-        <!-- 已完成事项也可展开查看历史（追加记录在面板内按 done 禁用），故按钮不再整体禁用 -->
+        <!-- 已完成事项也可展开查看历史并追加记录，故按钮不禁用 -->
         <NButton size="tiny" text type="primary" @click="toggleRecord(c)">检查结果</NButton>
+        <!-- 20261120：仅新建人可编辑（与后端同口径）；历史数据 createBy 为空时放行 -->
+        <NButton v-if="canEdit(c)" size="tiny" text type="primary" @click="openEdit(c)">编辑</NButton>
         <NPopconfirm v-if="can('task:delete')" @positive-click="remove(c)">
           <template #trigger><NButton size="tiny" text type="error">删除</NButton></template>
           删除后历史检查记录一并失效，确认删除？
         </NPopconfirm>
+      </div>
+      <!-- 20261120：行内编辑面板（仅新建人可打开），字段与新建表单一致；左缩进与标题对齐 -->
+      <div v-if="editingId === c.id" style="padding: 8px 0 4px 24px">
+        <NGrid :cols="4" :x-gap="12" :y-gap="12" responsive="screen" item-responsive>
+          <NGi span="4 m:2">
+            <NInput v-model:value="editForm.title" placeholder="检查内容" />
+          </NGi>
+          <NGi>
+            <NSelect
+              v-model:value="editForm.subTaskId"
+              :options="subOptions"
+              placeholder="关联子任务（必选）"
+              filterable
+            />
+          </NGi>
+          <NGi>
+            <NInput readonly :value="editForm.assigneeName" placeholder="检查人（可选）" @click="openSelector('edit')">
+              <template #suffix>
+                <span v-if="editForm.assigneeId" style="cursor: pointer" @click.stop="clearAssignee('edit')">×</span>
+              </template>
+            </NInput>
+          </NGi>
+          <NGi>
+            <NSelect
+              :value="editForm.checkCycle"
+              :options="cycleOptions"
+              placeholder="检查周期"
+              @update:value="onEditCycleChange"
+            />
+          </NGi>
+          <NGi>
+            <NDatePicker
+              v-model:formatted-value="editForm.nextCheckDate"
+              value-format="yyyy-MM-dd"
+              type="date"
+              clearable
+              placeholder="下次检查日"
+              style="width: 100%"
+            />
+          </NGi>
+          <NGi>
+            <NDatePicker
+              v-model:formatted-value="editForm.dueDate"
+              value-format="yyyy-MM-dd"
+              type="date"
+              clearable
+              placeholder="截止日（可选）"
+              style="width: 100%"
+            />
+          </NGi>
+          <NGi style="display: flex; align-items: center; gap: 8px">
+            <NButton type="primary" size="small" @click="saveEdit">保存</NButton>
+            <NButton size="small" @click="editingId = null">取消</NButton>
+          </NGi>
+        </NGrid>
       </div>
       <!-- 录入面板：由「检查结果」按钮行内展开，左缩进 24px（勾选框 16px + 间距 8px）与标题对齐 -->
       <div v-if="expandedId === c.id" style="padding: 8px 0 4px 24px">
@@ -286,7 +447,8 @@ async function saveRecord() {
           </NSpace>
           <NInput v-model:value="recordForm.result" type="textarea" :rows="3" placeholder="检查情况与结论说明" />
           <NSpace justify="end">
-            <NButton type="primary" :disabled="c.done" @click="saveRecord">记录本次检查</NButton>
+            <!-- 20261120：已完成事项也可追加记录，不再按 done 禁用 -->
+            <NButton type="primary" @click="saveRecord">记录本次检查</NButton>
           </NSpace>
         </NSpace>
       </div>
@@ -305,5 +467,7 @@ async function saveRecord() {
         </div>
       </div>
     </div>
+    <!-- 20261120：统一人员选择器弹框（指南：ref+show()，@confirm 回传选中人员）；新建/编辑共用，单选 -->
+    <UserSelector ref="selectorRef" :limit="1" @confirm="onSelectorConfirm" />
   </div>
 </template>

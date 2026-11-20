@@ -389,6 +389,8 @@ export interface CheckItem {
   checkCycle?: CheckCycle;
   /** 下次检查日 yyyy-MM-dd；ONCE 项完成后由后端置空 */
   nextCheckDate?: string;
+  /** 新建人 id（20261120：前端据此控制「编辑」按钮仅新建人可见；历史数据可能为空） */
+  createBy?: string;
 }
 
 /** 检查事项新建入参（与后端 OaTaskCheckItemCreateDTO 7 分量对齐） */
