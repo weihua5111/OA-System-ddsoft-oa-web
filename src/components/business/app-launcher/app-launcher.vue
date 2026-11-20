@@ -237,7 +237,7 @@ watch(
     </ButtonIcon>
     <!--
       20261118-chenweihua：x/y 点锚=标签栏容器左上角，bottom-start 使弹框左上角从该点开始；
-      20261120-chenweihua：x 追加 16px 左间距（用户要求弹框离左边有点距离），y 仍精确落锚点
+      20261120-chenweihua：x 追加 16px 左间距、y 追加 4px 上间距（用户要求），弹框不再精确贴锚点
     -->
     <NPopover
       v-if="active"
@@ -246,7 +246,7 @@ watch(
       display-directive="show"
       placement="bottom-start"
       :x="anchorLeft + 16"
-      :y="anchorTop"
+      :y="anchorTop + 4"
       :show-arrow="false"
       :style="popStyle"
       @update:show="handleShowChange"
