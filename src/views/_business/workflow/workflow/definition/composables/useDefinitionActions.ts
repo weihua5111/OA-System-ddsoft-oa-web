@@ -110,6 +110,8 @@ export function useDefinitionActions(options: {
    * 这里记录当前行的流程版本号，随弹窗一起下发。
    */
   const workNameExpressionProcVersion = ref<number>(1);
+  /** 20261121-chenweihua：当前行定义名称，供弹窗「逻辑名称预览」渲染 {F}业务名 占位符 */
+  const workNameExpressionDefinitionName = ref<string>('');
 
   // ==================== 权限设置抽屉状态 ====================
   const authorityDrawerVisible = ref(false);
@@ -328,6 +330,8 @@ export function useDefinitionActions(options: {
    */
   function handleWorkNameExpression(row: FlowDefinition) {
     workNameExpressionDefinitionId.value = row.id;
+    // 20261121-chenweihua：下发定义名称，弹窗预览 {F} 占位符用
+    workNameExpressionDefinitionName.value = row.name;
     // 20261102-修复（审计项⑥）：一并下发流程版本号，弹窗内 fetchGetStepSetting 需要
     // (procId, procVersion, stepId) 三元组才能取到对应版本的步骤设置。
     workNameExpressionProcVersion.value = Number((row as any).procVersion ?? row.version ?? 1) || 1;
@@ -691,6 +695,7 @@ export function useDefinitionActions(options: {
     workNameExpressionModalVisible,
     workNameExpressionDefinitionId,
     workNameExpressionProcVersion,
+    workNameExpressionDefinitionName,
     authorityDrawerVisible,
     authorityDefinitionId,
     appConfigModalVisible,

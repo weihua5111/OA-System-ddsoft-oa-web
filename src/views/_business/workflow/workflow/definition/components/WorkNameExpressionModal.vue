@@ -17,9 +17,7 @@
  * - 业务逻辑步骤一行一行对应
  * - 界面布局与UI设计与j前端一致
  */
-import { defineOptions } from 'vue';
-import { onMounted, reactive, ref } from 'vue';
-import { watch } from 'vue';
+import { computed, defineOptions, reactive, ref, watch } from 'vue';
 import { NButton, NForm, NFormItem, NInput, NInputNumber, NModal, NSelect, NSpin, useMessage } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
 import {
@@ -29,6 +27,8 @@ import {
   fetchGetWorkNameExpression,
   fetchSaveWorkNameExpressionV2
 } from '@/service/api/workflow';
+// 20261121-chenweihua：逻辑名称预览需要当前登录用户（姓名/部门）与角色信息
+import { useAuthStore } from '@/store/modules/auth';
 import {
   buildStepSettingIndex,
   extractFormListFromStepSet,
@@ -53,6 +53,8 @@ interface Props {
   definitionId?: string;
   /** 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion */
   procVersion?: number;
+  /** 20261121-chenweihua：流程定义名称，供预览渲染 {F}业务名 占位符 */
+  definitionName?: string;
 }
 
 interface Emits {
@@ -62,6 +64,8 @@ interface Emits {
 
 // ==================== 状态 ====================
 const message = useMessage();
+// 20261121-chenweihua：预览 {U}/{R}/{SD}/{LD} 占位符时读取当前登录态
+const authStore = useAuthStore();
 const loading = ref(false);
 const submitting = ref(false);
 
@@ -99,6 +103,69 @@ const formFieldVal = ref<string>('');
 // 所有步骤的表单字段 - 对应j前端 stepAllFormFieldList
 // 20261102-修复（审计项⑥）：同上，用 `= {}` 清空而不是无效的 `.length = 0`
 let stepAllFormFieldList: Record<string, SelectOption[]> = {};
+
+// ==================== 逻辑名称预览 ====================
+/**
+ * 20261121-chenweihua：反查表单字段占位符对应的字段名。
+ * 占位符形如 {stepId#formId#formVersion#fieldId}（插入时整体被 toUpperCase），
+ * 而缓存 key（formId#formVersion）与字段 value 是小写 hex，故匹配一律忽略大小写，
+ * 与后端 WorkNameEvaluationService 的求值口径一致。
+ * 字段值要等发起后表单保存才产生，这里仅预览〔字段名〕，查不到时显示〔表单字段〕。
+ */
+function previewFormFieldToken(parts: string[]): string {
+  const formKey = `${parts[1]}#${parts[2]}`.toLowerCase();
+  const key = Object.keys(stepAllFormFieldList).find(k => k.toLowerCase() === formKey);
+  const field = key
+    ? stepAllFormFieldList[key].find(f => String(f.value).toLowerCase() === parts[3].toLowerCase())
+    : undefined;
+  const label = field && typeof field.label === 'string' ? field.label : '';
+  return `〔${label || '表单字段'}〕`;
+}
+
+/**
+ * 20261121-chenweihua：表达式实时预览，占位符语义与后端 WorkNameEvaluationService 一致：
+ * - {Y}{M}{D}{H}{I}{S} 按当前时间渲染（实际以发起时刻为准）；
+ * - {U}{R}{SD}{LD}{F} 用当前登录用户/角色/部门与流程定义名渲染；
+ * - {N} 按「计数器起始值 + 显示长度」给出示例编号（实际值在发起时原子取号）；
+ * - {FS}{RUN} 运行时才有确定值，用〔说明〕占位展示；{FTN} 优先取首步骤名；
+ * - 表单字段占位符交给 previewFormFieldToken 反查字段名。
+ * stepAllFormFieldList 虽是普通对象（非响应式），但表达式每次插入/编辑都会触发
+ * 本 computed 重算，届时读到的即是最新缓存，无需额外响应式包装。
+ */
+const expressionPreview = computed(() => {
+  const expr = formData.workNameExpression;
+  if (!expr || expr === 'null') return '';
+
+  const now = new Date();
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const user = authStore.userInfo.user;
+  const firstStep = allSteps.value[0]?.label;
+  // 上下文占位符 → 预览值映射（查表代替长 switch，未知占位符原样保留）
+  const contextValues: Record<string, string> = {
+    Y: String(now.getFullYear()),
+    M: pad2(now.getMonth() + 1),
+    D: pad2(now.getDate()),
+    H: pad2(now.getHours()),
+    I: pad2(now.getMinutes()),
+    S: pad2(now.getSeconds()),
+    U: user?.nickName || user?.userName || '〔用户姓名〕',
+    R: authStore.userInfo.roles.join(',') || '〔角色〕',
+    SD: user?.deptName || '〔部门〕',
+    LD: user?.deptName || '〔部门〕',
+    F: props.definitionName || '〔业务名〕',
+    FS: '〔分类名〕',
+    RUN: '〔流水号〕',
+    FTN: typeof firstStep === 'string' && firstStep ? firstStep : '〔首步骤名〕',
+    N: String(formData.autoBeginNumber ?? 1).padStart(formData.autoNumberLength || 0, '0')
+  };
+
+  return expr.replace(/\{([^{}]+)\}/g, (raw, token: string) => {
+    const parts = token.split('#');
+    // 表单字段占位符：固定 4 段 stepId#formId#formVersion#fieldId
+    if (parts.length === 4) return previewFormFieldToken(parts);
+    return contextValues[token.toUpperCase()] ?? raw;
+  });
+});
 
 // ==================== 方法 ====================
 
@@ -393,6 +460,12 @@ watch(
           />
         </NFormItem>
 
+        <!-- 20261121-chenweihua：逻辑名称预览，随表达式实时刷新；运行时占位符以〔说明〕展示 -->
+        <NFormItem label="逻辑名称预览" :show-feedback="false">
+          <span v-if="expressionPreview" class="work-name-preview">{{ expressionPreview }}</span>
+          <span v-else class="work-name-preview-empty">填写表达式后此处实时预览生成的逻辑名称</span>
+        </NFormItem>
+
         <!-- 表达式变量说明 -->
         <NFormItem label="自动工作名称表达式说明">
           <div class="expression-helper">
@@ -629,5 +702,22 @@ watch(
   border-radius: 4px;
   font-size: 13px;
   line-height: 1.6;
+}
+
+/* 20261121-chenweihua：逻辑名称预览样式（与表达式说明区底色一致，便于对照） */
+.work-name-preview {
+  width: 100%;
+  padding: 8px;
+  background: var(--hover-bg-color);
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.work-name-preview-empty {
+  color: var(--wfd-primary);
+  opacity: 0.6;
+  font-size: 13px;
 }
 </style>

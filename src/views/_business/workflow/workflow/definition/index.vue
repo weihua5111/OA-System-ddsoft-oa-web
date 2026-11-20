@@ -92,6 +92,7 @@ const {
   workNameExpressionModalVisible,
   workNameExpressionDefinitionId,
   workNameExpressionProcVersion,
+  workNameExpressionDefinitionName,
   authorityDrawerVisible,
   authorityDefinitionId,
   appConfigModalVisible,
@@ -344,6 +345,7 @@ onMounted(() => {
       v-model:visible="workNameExpressionModalVisible"
       :definition-id="workNameExpressionDefinitionId"
       :proc-version="workNameExpressionProcVersion"
+      :definition-name="workNameExpressionDefinitionName"
       @success="loadData"
     />
 
