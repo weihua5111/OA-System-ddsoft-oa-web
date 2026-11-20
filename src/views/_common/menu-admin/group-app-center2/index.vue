@@ -1411,9 +1411,18 @@ function onWindowFocus() {
   display: flex;
   align-items: center;
   gap: 8px;
-  /* 上下内边距 14px → 6px，配合单行内容把总高压到约 1/3 */
-  padding: 6px 14px;
+  /* 20261120-chenweihua：按用户要求条目高度再小一点——上下内边距 6px → 4px */
+  padding: 4px 14px;
+  /* 20261120-chenweihua：清掉消息弹窗 .msg-item 规则泄漏到列表条目的 margin-bottom:8px，
+     条目间距只由 .msg-list 的 gap 统一控制，避免双重间距把行距撑高 */
+  margin-bottom: 0;
+  /* 下边线去除（其余三边保留） */
   border-bottom: none;
+}
+/* 20261120-chenweihua：条目内「来源」徽标去掉上下内边距（左右保留），
+   进一步压矮单行内容高度；选择器限定 .msg-full-item，消息弹窗里的徽标不受影响 */
+.msg-full-item .msg-source-badge {
+  padding: 0 6px;
 }
 /* 内容区撑满剩余宽度，内部三段横排；min-width:0 让描述可被压缩出省略号 */
 .msg-full-item .msg-content {
