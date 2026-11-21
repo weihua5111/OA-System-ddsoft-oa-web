@@ -55,6 +55,8 @@ interface Props {
   procVersion?: number;
   /** 20261121-chenweihua：流程定义名称，供预览渲染 {F}业务名 占位符 */
   definitionName?: string;
+  /** 20261121-chenweihua：流程分类名，供预览渲染 {FS}分类名 占位符；无分类时为空串（不显示） */
+  definitionCategoryName?: string;
 }
 
 interface Emits {
@@ -125,10 +127,12 @@ function previewFormFieldToken(parts: string[]): string {
 /**
  * 20261121-chenweihua：表达式实时预览，占位符语义与后端 WorkNameEvaluationService 一致：
  * - {Y}{M}{D}{H}{I}{S} 按当前时间渲染（实际以发起时刻为准）；
- * - {U}{R}{SD}{LD}{F} 用当前登录用户/角色/部门与流程定义名渲染；
+ * - {U}{R}{SD}{LD}{F}{FTN} 用当前登录用户/角色/部门、流程定义名与首步骤名渲染；
+ * - {FS} 用当前流程的真实分类名渲染，无分类渲染空串；
  * - {N} 按「计数器起始值 + 显示长度」给出示例编号（实际值在发起时原子取号）；
- * - {FS}{RUN} 运行时才有确定值，用〔说明〕占位展示；{FTN} 优先取首步骤名；
- * - 表单字段占位符交给 previewFormFieldToken 反查字段名。
+ * - 配置期可确定值的占位符取不到值一律渲染空串（与后端「取不到值不显示在标题中」一致），
+ *   仅 {RUN} 与表单字段保留〔说明〕提示（运行时才产生的值，属预览提示而非标题残留）；
+ * - 未知占位符渲染空串；表单字段占位符交给 previewFormFieldToken 反查字段名。
  * stepAllFormFieldList 虽是普通对象（非响应式），但表达式每次插入/编辑都会触发
  * 本 computed 重算，届时读到的即是最新缓存，无需额外响应式包装。
  */
@@ -140,7 +144,8 @@ const expressionPreview = computed(() => {
   const pad2 = (n: number) => String(n).padStart(2, '0');
   const user = authStore.userInfo.user;
   const firstStep = allSteps.value[0]?.label;
-  // 上下文占位符 → 预览值映射（查表代替长 switch，未知占位符原样保留）
+  // 上下文占位符 → 预览值映射（查表代替长 switch）；
+  // 20261121-chenweihua：配置期可确定值的占位符取不到值渲染空串，不显示在预览标题中
   const contextValues: Record<string, string> = {
     Y: String(now.getFullYear()),
     M: pad2(now.getMonth() + 1),
@@ -148,22 +153,24 @@ const expressionPreview = computed(() => {
     H: pad2(now.getHours()),
     I: pad2(now.getMinutes()),
     S: pad2(now.getSeconds()),
-    U: user?.nickName || user?.userName || '〔用户姓名〕',
-    R: authStore.userInfo.roles.join(',') || '〔角色〕',
-    SD: user?.deptName || '〔部门〕',
-    LD: user?.deptName || '〔部门〕',
-    F: props.definitionName || '〔业务名〕',
-    FS: '〔分类名〕',
+    U: user?.nickName || user?.userName || '',
+    R: authStore.userInfo.roles.join(',') || '',
+    SD: user?.deptName || '',
+    LD: user?.deptName || '',
+    F: props.definitionName || '',
+    FS: props.definitionCategoryName || '',
+    // 流水号运行时才取号，预览保留〔说明〕提示
     RUN: '〔流水号〕',
-    FTN: typeof firstStep === 'string' && firstStep ? firstStep : '〔首步骤名〕',
+    FTN: typeof firstStep === 'string' && firstStep ? firstStep : '',
     N: String(formData.autoBeginNumber ?? 1).padStart(formData.autoNumberLength || 0, '0')
   };
 
-  return expr.replace(/\{([^{}]+)\}/g, (raw, token: string) => {
+  return expr.replace(/\{([^{}]+)\}/g, (_raw, token: string) => {
     const parts = token.split('#');
     // 表单字段占位符：固定 4 段 stepId#formId#formVersion#fieldId
     if (parts.length === 4) return previewFormFieldToken(parts);
-    return contextValues[token.toUpperCase()] ?? raw;
+    // 20261121-chenweihua：未知占位符取不到值渲染空串，与后端口径一致
+    return contextValues[token.toUpperCase()] ?? '';
   });
 });
 

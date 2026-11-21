@@ -93,6 +93,7 @@ const {
   workNameExpressionDefinitionId,
   workNameExpressionProcVersion,
   workNameExpressionDefinitionName,
+  workNameExpressionDefinitionCategoryName,
   authorityDrawerVisible,
   authorityDefinitionId,
   appConfigModalVisible,
@@ -346,6 +347,7 @@ onMounted(() => {
       :definition-id="workNameExpressionDefinitionId"
       :proc-version="workNameExpressionProcVersion"
       :definition-name="workNameExpressionDefinitionName"
+      :definition-category-name="workNameExpressionDefinitionCategoryName"
       @success="loadData"
     />
 

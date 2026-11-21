@@ -112,6 +112,8 @@ export function useDefinitionActions(options: {
   const workNameExpressionProcVersion = ref<number>(1);
   /** 20261121-chenweihua：当前行定义名称，供弹窗「逻辑名称预览」渲染 {F}业务名 占位符 */
   const workNameExpressionDefinitionName = ref<string>('');
+  /** 20261121-chenweihua：当前行流程分类名，供预览渲染 {FS}分类名 占位符；无分类为空串（不显示） */
+  const workNameExpressionDefinitionCategoryName = ref<string>('');
 
   // ==================== 权限设置抽屉状态 ====================
   const authorityDrawerVisible = ref(false);
@@ -332,6 +334,8 @@ export function useDefinitionActions(options: {
     workNameExpressionDefinitionId.value = row.id;
     // 20261121-chenweihua：下发定义名称，弹窗预览 {F} 占位符用
     workNameExpressionDefinitionName.value = row.name;
+    // 20261121-chenweihua：下发分类名（列表行 categoryName，旧数据兜底 catename），预览 {FS} 用；无分类为空串
+    workNameExpressionDefinitionCategoryName.value = (row as any).categoryName || (row as any).catename || '';
     // 20261102-修复（审计项⑥）：一并下发流程版本号，弹窗内 fetchGetStepSetting 需要
     // (procId, procVersion, stepId) 三元组才能取到对应版本的步骤设置。
     workNameExpressionProcVersion.value = Number((row as any).procVersion ?? row.version ?? 1) || 1;
@@ -696,6 +700,7 @@ export function useDefinitionActions(options: {
     workNameExpressionDefinitionId,
     workNameExpressionProcVersion,
     workNameExpressionDefinitionName,
+    workNameExpressionDefinitionCategoryName,
     authorityDrawerVisible,
     authorityDefinitionId,
     appConfigModalVisible,
