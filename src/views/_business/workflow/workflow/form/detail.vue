@@ -2153,6 +2153,92 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
 }
 
 /**
+ * 20261121-P1-6 修复：提交前把普通表单（form-create）数据落物理业务表。
+ * 背景：submitstp 之前只刷盘 oa-office 文档，普通表单数据提交时不落库——
+ * 用户改完表单不点"暂存"直接提交，下一审批人读到的还是旧数据。
+ * 实现：与 savedraft 完全相同的保存契约（fetchSaveFormData，isDraft=true），
+ * 逐张保存自有表单 + 共享表单；任何一张保存失败即抛错中止提交，
+ * 保证"流程推进时表单数据一定是最新的"。
+ * 说明：isDraft 保持 true 与手动暂存一致——物理表是下一步读取的唯一数据源，
+ * isDraft=false 会拒绝空表单并改写 data_status，给无必填项的审批步骤引入新风险。
+ * 本函数不管理 dataLoading（由调用方 submitstp 统一持有），不弹提示（失败信息走提交 catch）。
+ */
+async function saveFormTablesBeforeSubmit() {
+  const formKeyResolved = resolveFormKeyForBiz();
+  const hasOaOffice = hasOaOfficeForm.value;
+  // 与 savedraft 同一守卫：既无表单标识也无 oa-office 文档 = 流程配置错误，明确报错而非静默提交
+  if (!formKeyResolved.formKey && !hasOaOffice) {
+    throw new Error('无法获取表单标识，提交前表单保存失败。请检查流程配置是否正确关联了表单。');
+  }
+  const latestFormData = formBodyRef.value?.getFormData?.() ?? {};
+  const formDataEntryList: FormDataEntry[] = formBodyRef.value?.getFormDataList?.() ?? [];
+  // 保存清单（与 savedraft 一致）：多表单逐张写各自行；共享表单带 shareStepId 写源步骤行；
+  // 单表单用 resolveFormKeyForBiz 的解析结果。oa-office 步骤无 formKey → 清单为空，跳过（文档已刷盘）。
+  const saveTargets =
+    formDataEntryList.length > 0
+      ? formDataEntryList.map(entry => ({
+          formKey: `fd_${entry.formId}`,
+          formVersion: Number(entry.formVersion ?? 1),
+          currentStepId: entry.currentStepId || formKeyResolved.currentStepId,
+          shareStepId: entry.shareStepId,
+          formData: entry.data || {}
+        }))
+      : formKeyResolved.formKey
+        ? [
+            {
+              formKey: formKeyResolved.formKey,
+              formVersion: Number(formKeyResolved.formVersion ?? 1),
+              currentStepId: formKeyResolved.currentStepId,
+              shareStepId: formKeyResolved.shareStepId,
+              formData: latestFormData || {}
+            }
+          ]
+        : [];
+  for (const target of saveTargets) {
+    const saveBizRes: any = await fetchSaveFormData({
+      instId: instanceId.value,
+      procId: (profile.value as any)?.definitionId || '',
+      procKey: (profile.value as any)?.definitionKey || '',
+      taskId: taskId.value || '',
+      currentStepId: target.currentStepId,
+      shareStepId: target.shareStepId,
+      formKey: target.formKey,
+      formVersion: target.formVersion,
+      formData: target.formData || {},
+      isDraft: true,
+      operator: ''
+    });
+    // 成功判定与 savedraft 一致：兼容 {success:true} 与 {data:{success:true}} 两种响应形态
+    const hasError = saveBizRes?.error && String(saveBizRes.error).length > 0;
+    const inner =
+      saveBizRes && typeof saveBizRes.success !== 'boolean' && saveBizRes.data ? saveBizRes.data : saveBizRes;
+    if (!((inner?.success === true || inner?.code === 200) && !hasError)) {
+      throw new Error(`提交前表单保存失败${hasError ? `: ${saveBizRes.error}` : '，请重试'}`);
+    }
+  }
+}
+
+/**
+ * 20261121-P1-3/P1-5 修复：提交成功后的统一清理（直提 / 步骤选择器两条提交路径共用）。
+ * 1. 清空意见输入与同意/不同意勾选：不清的话，下一步提交会经 `payload.opinion || opinionTxt`
+ *    把上一步的旧意见重复提交。
+ * 2. 移除 URL 上的 taskId/stepId：这两个 computed 是 query 优先，提交后旧 taskId 已完成，
+ *    不同步 URL 则同页连续办理（发起人兼下一节点审批人）第二次提交必用旧 taskId 失败。
+ *    移除后自动回落到 loadProfile 刷新出的 profile.curTaskId / curStepId。
+ * 调用时机：必须在提交日志记录之后（日志还要读意见内容）、loadProfile 完成之后
+ * （保证回落到的是最新 profile 值）。
+ */
+function resetAfterSubmit() {
+  opinionTxt.value = '';
+  approvalResultVals.value = [];
+  const nextQuery = { ...route.query };
+  delete nextQuery.taskId;
+  delete nextQuery.stepId;
+  // 仅改 query 不改路径，不会触发组件重建；导航被路由守卫拦截时静默忽略（不影响已成功的提交）
+  router.replace({ query: nextQuery }).catch(() => {});
+}
+
+/**
  * 提交任务（对齐 tr submitstp / stepSignSubmit 流程）
  * @param isRuleJump true=普通提交（走规则跳转） / false=自由调转
  *
@@ -2215,6 +2301,10 @@ async function submitstp(isRuleJump: boolean) {
       message.error(flushErr?.message || 'oa-office 文档保存失败，请重试后再提交');
       return;
     }
+    // 20261121-P1-6 修复：oa-office 刷盘后，再把普通表单数据落物理业务表。
+    // 失败直接抛错中止提交（走下方 catch 弹错误提示），避免"流程推进了但表单还是旧数据"。
+    // 步骤选择器路径同样被覆盖：选择器是在本函数保存成功之后才打开的。
+    await saveFormTablesBeforeSubmit();
     // 2. 获取下一步骤列表
     // 20260731-修复：request transform 已解包 R.data，res 本身就是数组，res?.data 永远 undefined
     const res = await fetchNextSteps(taskId.value);
@@ -2227,11 +2317,13 @@ async function submitstp(isRuleJump: boolean) {
     // 不弹框的条件（同时满足）：
     //   ① 下一步是已知的（有且仅有一个步骤）
     //   ② 步骤设置中打勾了"审批不弹框"（noDialog=true）
+    //   ③ 下一步不是 end（20261121-P1-1 修复：end 必须弹框让用户确认"流程结束"，
+    //      否则下方直提分支的 stepId!=='end' 不成立 → 抛"提交条件不满足"，最后一步永远提不出去）
     // 所有其他情况都弹框：0个步骤、多个步骤、单步骤但未勾"审批不弹框"、end步骤。
     const hasSingleStep = nextSteps.length === 1;
     const step = hasSingleStep ? nextSteps[0] : null;
     const noDialogChecked = step?.noDialog === true;
-    const needSelector = !hasSingleStep || !noDialogChecked;
+    const needSelector = !hasSingleStep || !noDialogChecked || step?.stepId === 'end';
 
     if (needSelector) {
       // 需要用户选择步骤，打开 StepSelector。
@@ -2273,7 +2365,15 @@ async function submitstp(isRuleJump: boolean) {
     // end 步骤也走 StepSelector，让用户在选择器里看到"流程结束"的确认，避免误操作。
     if (hasSingleStep && noDialogChecked && step?.stepId !== 'end') {
       // 下一步已知 + 步骤设置了"审批不弹框"：直接提交（后端会校验并返回明确错误）
-      await submitTaskToStep(step);
+      // 20261121-P1-2 修复：/next-steps 返回的是后端 NextStepVO，办理人字段叫
+      // sponsorUserIds/participantUserIds（数组），而 submitTaskToStep 只读 sponsors/participants。
+      // 之前把原始 VO 直接传入 → 办理人全空 → 后端 verifyBeforeSubmit 抛"下一步用户为空不能提交"。
+      // 这里做字段映射；抄送人不映射（未触碰 ccUserIdsTouched，后端沿用步骤预设 copyList）。
+      await submitTaskToStep({
+        ...step,
+        sponsors: step.sponsorUserIds,
+        participants: step.participantUserIds
+      });
     } else {
       // 不应该走到这里：所有其他情况 needSelector 都为 true，已在上面的 if(needSelector) 处理完并 return。
       // 为防万一，抛明确错误而不是静默失败。
@@ -2325,6 +2425,8 @@ async function submitstp(isRuleJump: boolean) {
       console.warn('[detail] 提交日志记录失败:', e);
     }
     await Promise.all([loadProfile(), loadOpinions()]);
+    // 20261121-P1-3/P1-5：刷新完成后清意见 + 同步 URL（必须在日志与 loadProfile 之后，见函数注释）
+    resetAfterSubmit();
 
     // 通知父窗口关闭（嵌入场景）
     if (window.parent && (window.parent as any).showClose) {
@@ -3028,6 +3130,8 @@ async function onStepSelectorOk(payload: {
 
     // 刷新数据
     await Promise.all([loadProfile(), loadOpinions()]);
+    // 20261121-P1-3/P1-5：刷新完成后清意见 + 同步 URL（必须在日志与 loadProfile 之后，见函数注释）
+    resetAfterSubmit();
 
     // 通知父窗口关闭（嵌入场景）
     if (window.parent && (window.parent as any).showClose) {
