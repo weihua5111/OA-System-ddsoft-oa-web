@@ -2347,6 +2347,8 @@ async function submitTaskToStep(nextStep: {
   sponsors?: string[] | string;
   participants?: string[] | string;
   ccUserIds?: string[] | string;
+  /** 20261121-chenweihua：用户是否显式增删改过抄送人（true 时 ccUserIds 才作为最终抄送人回传） */
+  ccUserIdsTouched?: boolean;
   opinion?: string;
   /** 20260731-新增 */
   actionType?: 'next' | 'reject' | 'free';
@@ -2429,8 +2431,11 @@ async function submitTaskToStep(nextStep: {
     submitParams.targetUserId = allTargetUserIds.join(',');
   }
 
-  // 抄送人（如果有）
-  if (finalCcUserIds.length > 0) {
+  // 20261121-chenweihua：抄送人以提交时最终选择为准（需求 1.3）。
+  // 仅当用户在弹框里显式增删改过抄送人（ccUserIdsTouched）时才回传 ccUserIds：
+  // - 非空 → 后端以该列表为最终抄送人；空串 → 用户显式清空，本次不抄送；
+  // - 未触碰则不传，后端沿用步骤预设 copyList（保持"不动=按预设抄送"的默认行为）。
+  if (nextStep?.ccUserIdsTouched) {
     submitParams.ccUserIds = finalCcUserIds.join(',');
   }
 
@@ -2928,6 +2933,8 @@ async function onStepSelectorOk(payload: {
   sponsor?: string;
   participants?: string;
   ccUserIds?: string;
+  /** 20261121-chenweihua：用户是否显式增删改过抄送人（StepSelector 回传） */
+  ccUserIdsTouched?: boolean;
   message?: string;
   opinion?: string;
   attachments?: any[];
@@ -2964,6 +2971,8 @@ async function onStepSelectorOk(payload: {
       sponsors: payload.sponsor || '',
       participants: payload.participants || '',
       ccUserIds: payload.ccUserIds || '',
+      // 20261121-chenweihua：透传抄送触碰标记，决定 ccUserIds 是否作为最终抄送人
+      ccUserIdsTouched: payload.ccUserIdsTouched === true,
       // 优先使用 StepSelector 中填写的意见，否则使用主页面意见
       opinion: payload.opinion || opinionTxt.value,
       // 20260731-新增：动作类型与退回二级模式
@@ -4040,8 +4049,8 @@ function onFoldedButtonSelect(key: string) {
                   role="button"
                   tabindex="0"
                   @click="handleStepClick(idx, step)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <div class="wf-step-dot">
                     <!-- iconType=1 用内置 icon -->
@@ -4100,8 +4109,8 @@ function onFoldedButtonSelect(key: string) {
                       role="button"
                       tabindex="0"
                       @click.stop="handleStepClick(idx, step)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       <NAvatar
                         v-if="getStepIcon(step, getStepStatus(step))"
@@ -4242,8 +4251,8 @@ function onFoldedButtonSelect(key: string) {
               @toggle-relevant-data="toggleblock('relevantData')"
               @submit-opinion="submitOpinion"
               @quick-opinion-select="handleChange"
-              @update:opinionTxt="(v: string) => (opinionTxt = v)"
-              @update:approvalResult="(v: any) => setApprovalResult(v)"
+              @update:opinion-txt="(v: string) => (opinionTxt = v)"
+              @update:approval-result="(v: any) => setApprovalResult(v)"
               @att-download="downloadAttachment"
               @att-remove="removeatt"
               @att-read="readAtt"
@@ -4462,8 +4471,8 @@ function onFoldedButtonSelect(key: string) {
               @toggle-relevant-data="toggleblock('relevantData')"
               @submit-opinion="submitOpinion"
               @quick-opinion-select="handleChange"
-              @update:opinionTxt="(v: string) => (opinionTxt = v)"
-              @update:approvalResult="(v: any) => setApprovalResult(v)"
+              @update:opinion-txt="(v: string) => (opinionTxt = v)"
+              @update:approval-result="(v: any) => setApprovalResult(v)"
               @att-download="downloadAttachment"
               @att-remove="removeatt"
               @att-read="readAtt"
@@ -4678,8 +4687,8 @@ function onFoldedButtonSelect(key: string) {
             @toggle-relevant-data="toggleblock('relevantData')"
             @submit-opinion="submitOpinion"
             @quick-opinion-select="handleChange"
-            @update:opinionTxt="(v: string) => (opinionTxt = v)"
-            @update:approvalResult="(v: any) => setApprovalResult(v)"
+            @update:opinion-txt="(v: string) => (opinionTxt = v)"
+            @update:approval-result="(v: any) => setApprovalResult(v)"
             @att-download="downloadAttachment"
             @att-remove="removeatt"
             @att-read="readAtt"

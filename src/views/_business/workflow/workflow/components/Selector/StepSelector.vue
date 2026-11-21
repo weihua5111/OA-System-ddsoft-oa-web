@@ -134,6 +134,12 @@ interface StepConfirmData {
   participants: string;
   /** 抄送人用户ID列表（逗号分隔） */
   ccUserIds: string;
+  /**
+   * 20261121-chenweihua：用户是否显式增删改过抄送人。
+   * 抄送候选默认不勾选（未触碰=按步骤预设抄送），只有用户动过抄送选择，
+   * 最终勾选结果（含清空=不抄送）才作为最终抄送人回传后端（需求 1.3）。
+   */
+  ccUserIdsTouched?: boolean;
   /** 消息通知内容 */
   message: string;
   /** 审批意见 */
@@ -229,6 +235,9 @@ const selectedParticipants = ref<string[]>([]);
 
 /** 已选中的抄送人 */
 const selectedCopyUsers = ref<string[]>([]);
+// 20261121-chenweihua：抄送选择是否被用户显式修改过（勾选/取消/删除候选/追加）。
+// 用于区分"未触碰（按预设抄送）"与"显式清空（不抄送）"——两者勾选结果都是空数组。
+const copyUserTouched = ref(false);
 
 /** 审批意见 */
 const opinionText = ref('');
@@ -485,6 +494,7 @@ watch(selectedStepId, newStepId => {
   selectedSponsor.value = '';
   selectedParticipants.value = [];
   selectedCopyUsers.value = [];
+  copyUserTouched.value = false; // 20261121-chenweihua：换步骤后抄送恢复"未触碰=按预设"
 });
 
 /**
@@ -737,6 +747,7 @@ function setAddedUsers(kind: 'sponsor' | 'participant' | 'copy', users: Array<Re
     const ids = users.map(u => String(u.id || u.userId || '')).filter(Boolean);
     const set = new Set([...selectedCopyUsers.value, ...ids]);
     selectedCopyUsers.value = Array.from(set);
+    copyUserTouched.value = true; // 20261121-chenweihua：追加抄送人=显式修改，最终选择生效
   }
 }
 
@@ -826,6 +837,7 @@ async function show(instId: string, taskId: string, stepId: string, workName: st
   loadError.value = '';
   selectedParticipants.value = [];
   selectedCopyUsers.value = [];
+  copyUserTouched.value = false; // 20261121-chenweihua：每次打开弹框重置抄送触碰标记
   opinionText.value = '';
   // 20260731-调整：仅当 noticeMessage 是空或仍然匹配模板时，才注入真实标题。
   // 已有用户自定义内容时绝不覆盖。
@@ -1209,6 +1221,7 @@ watch(actionMode, async newMode => {
   selectedSponsor.value = '';
   selectedParticipants.value = [];
   selectedCopyUsers.value = [];
+  copyUserTouched.value = false; // 20261121-chenweihua：切换动作类型重置抄送触碰标记
 
   if (newMode === 'next') {
     // 切到 next：清空 reject/free 的残留人员配置
@@ -1263,6 +1276,7 @@ watch(rejectMode, async mode => {
   selectedSponsor.value = '';
   selectedParticipants.value = [];
   selectedCopyUsers.value = [];
+  copyUserTouched.value = false; // 20261121-chenweihua：切换退回模式重置抄送触碰标记
 
   // ★★★ 20260803-架构重构：从 dataCache 同步读，不再调后端
   if (mode === 'source') {
@@ -1478,6 +1492,7 @@ function removeCopyUser(userId: string) {
 
   // 1. 取消勾选
   selectedCopyUsers.value = selectedCopyUsers.value.filter(id => String(id) !== uid);
+  copyUserTouched.value = true; // 20261121-chenweihua：删除抄送候选=显式修改，最终选择生效
 
   // 2. 从候选列表 copyUserOffice 中真删除该人员
   removeUserFromOfficeList('copyUserOffice', uid);
@@ -1567,6 +1582,8 @@ function ensureUserInOfficeList(targetKey: 'sponsorsOffice' | 'participantsOffic
  * @description 抄送人允许与主办人、经办人重叠，不需要去重
  */
 function handleCopyUserChange(values: string[]) {
+  // 20261121-chenweihua：勾选/取消即显式修改——即使全部取消（清空=不抄送）也要让最终选择生效
+  copyUserTouched.value = true;
   if (!Array.isArray(values)) {
     selectedCopyUsers.value = [];
     return;
@@ -1731,6 +1748,8 @@ function emitConfirm() {
     sponsor,
     participants,
     ccUserIds,
+    // 20261121-chenweihua：仅当用户显式动过抄送选择时，后端才以最终勾选为准（需求 1.3）
+    ccUserIdsTouched: copyUserTouched.value,
     message: noticeMessage.value || '',
     opinion: opinionText.value || '',
     attachments: Array.isArray(fileList.value) ? [...fileList.value] : [],

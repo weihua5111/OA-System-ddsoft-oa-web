@@ -1341,6 +1341,8 @@ export function fetchSubmitTask(data: {
   sponsor?: string;
   /** 经办人 userId 列表（逗号分隔）。对应后端 TaskActionDTO.participants。 */
   participants?: string;
+  /** 20261121-chenweihua：最终抄送人（逗号分隔；空串=不抄送；不传=用步骤预设）。对应后端 TaskActionDTO.ccUserIds。 */
+  ccUserIds?: string;
   /** 兼容字段：sponsor + participants 合并。 */
   targetUserId?: string;
   variables?: Record<string, any>;
