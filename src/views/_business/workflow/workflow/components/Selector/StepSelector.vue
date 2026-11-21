@@ -1691,7 +1691,11 @@ function handleConfirm() {
   // 校验经办人（20261121-chenweihua：主办人、经办人都未选才拦截；
   // 只选了主办人视为已有办理人，后端自动合并。showParticipant=false /
   // canAddParticipant=false 时跳过本项，由末尾兜底校验拦截）
+  // 20261121-chenweihua：D6 补全——退回（reject）目标是历史步骤，办理人由后端按历史
+  // 办理记录确定，弹框不展示人员选择区，本项与末尾兜底一样跳过；此前仅兜底处加了
+  // reject 豁免，退回未选人时仍被本项拦截，与后端退回语义不一致。
   if (
+    actionMode.value !== 'reject' &&
     stepConfig.showParticipant &&
     canAddParticipant.value &&
     selectedParticipants.value.length === 0 &&
@@ -1706,7 +1710,14 @@ function handleConfirm() {
   // 即"实际不允许自选"（默认人员为空且未勾选允许自选）时才走 noParticipantStrategy 兜底。
   // 20261121-chenweihua：已选主办人时视为有办理人（主办人自动是经办人之一），跳过策略阻断；
   // 提示文案统一为「流程步骤办理人（主办人或经办人）不能空」。
-  if (stepConfig.showParticipant && !canAddParticipant.value && !selectedSponsor.value) {
+  // 20261121-chenweihua：D6 补全——同上，退回模式办理人由后端按历史记录确定，
+  // 不走 noParticipantStrategy 阻断（error/alert 策略仅约束 next/free 目标步骤）
+  if (
+    actionMode.value !== 'reject' &&
+    stepConfig.showParticipant &&
+    !canAddParticipant.value &&
+    !selectedSponsor.value
+  ) {
     if (!hasAnyUser(stepConfig.participantsOffice)) {
       const strategy = stepConfig.noParticipantStrategy || 'alert';
       if (strategy === 'error') {
