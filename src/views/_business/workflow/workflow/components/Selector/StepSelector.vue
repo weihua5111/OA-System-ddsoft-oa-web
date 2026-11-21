@@ -2056,8 +2056,13 @@ defineExpose({ show, setAddedUsers });
                        3. 如果 sponsorsOffice 还有其他人，自动选第一个为新主办人（兜底体验）
                        4. 经办人中的他保留（disabled 自动解除） 
 -->
+                    <!--
+ 20261121-chenweihua：D5 不允许自选（allowSelectUser=false）时
+                         隐藏 × 移除按钮——预设人员禁止增删改，与"添加"按钮同口径。
+                         勾选/取消勾选仍保留（预设默认不勾选，需用户手动点选，见 D4 设计）。 
+-->
                     <NButton
-                      v-if="selectedSponsor !== String(user.id)"
+                      v-if="stepConfig.allowSelectUser && selectedSponsor !== String(user.id)"
                       text
                       type="error"
                       size="tiny"
@@ -2147,8 +2152,9 @@ defineExpose({ show, setAddedUsers });
                            - 未选时：X 等价"清除该候选（不选中）"
                            这样候选列表里所有非主办人都有"一键移除"按钮。 
 -->
+                      <!-- 20261121-chenweihua：D5 不允许自选时隐藏 × 移除按钮（预设人员禁止增删改） -->
                       <NButton
-                        v-if="selectedSponsor !== String(user.id)"
+                        v-if="stepConfig.allowSelectUser && selectedSponsor !== String(user.id)"
                         text
                         type="error"
                         size="tiny"
@@ -2220,7 +2226,9 @@ defineExpose({ show, setAddedUsers });
                            - 已选时：X 等价"取消选中 + 从候选列表删除"
                            - 未选时：X 等价"清除该候选（不选中）" 
 -->
+                      <!-- 20261121-chenweihua：D5 不允许自选时隐藏 × 移除按钮（预设人员禁止增删改） -->
                       <NButton
+                        v-if="stepConfig.allowSelectUser"
                         text
                         type="error"
                         size="tiny"
