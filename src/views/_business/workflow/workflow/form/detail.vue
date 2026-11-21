@@ -1809,7 +1809,13 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     // 前端必须报错，让用户知道"本次暂存无效"。
     // 20261111-chenweihua：绑了 oa-office 的步骤天然没有 fd_ 业务表，
     // 表单值由 iframe 桥接层负责保存，这里不能判成"暂存失败"。
-    if (!formKeyResolved.formKey && !hasOaOfficeForm.value) {
+    // 20261121-修复：完全没关联表单的流程（无 formKey / 非 oa-office / 无多表单条目）
+    // 属于合法配置，表单数据为空无需落库，不再判为失败——否则暂存会被卡死，
+    // 与提交路径（saveFormTablesBeforeSubmit 同样的跳过口径）保持一致。
+    // 只有"确有表单来源却解析不出 formKey"才是配置错误，仍需报错。
+    if (!formKeyResolved.formKey && !hasOaOfficeForm.value && formDataEntryList.length === 0) {
+      console.info('[savedraft] 本流程未关联表单，跳过表单数据落库（仅保存意见/附件）');
+    } else if (!formKeyResolved.formKey && !hasOaOfficeForm.value) {
       console.error(
         '[savedraft] ❌ 无法获取表单标识（profile.formConfig 中无 formId），物理业务表无法保存，本次暂存无效'
       );
@@ -2166,12 +2172,15 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
 async function saveFormTablesBeforeSubmit() {
   const formKeyResolved = resolveFormKeyForBiz();
   const hasOaOffice = hasOaOfficeForm.value;
-  // 与 savedraft 同一守卫：既无表单标识也无 oa-office 文档 = 流程配置错误，明确报错而非静默提交
-  if (!formKeyResolved.formKey && !hasOaOffice) {
-    throw new Error('无法获取表单标识，提交前表单保存失败。请检查流程配置是否正确关联了表单。');
-  }
   const latestFormData = formBodyRef.value?.getFormData?.() ?? {};
   const formDataEntryList: FormDataEntry[] = formBodyRef.value?.getFormDataList?.() ?? [];
+  // 20261121-修复：流程根本没有关联表单（无单表单 formKey、无 oa-office 文档、也无多表单条目）
+  // 时没有任何表单数据需要落库，应当直接跳过——否则无表单流程永远提不出去
+  // （用户新建流程未绑表单是合法场景，页面本就显示"该流程无关联表单配置"）。
+  // 只有"有表单来源却拿不到 formKey"才属于配置错误，交由下面的清单逻辑处理。
+  if (!formKeyResolved.formKey && !hasOaOffice && formDataEntryList.length === 0) {
+    return;
+  }
   // 保存清单（与 savedraft 一致）：多表单逐张写各自行；共享表单带 shareStepId 写源步骤行；
   // 单表单用 resolveFormKeyForBiz 的解析结果。oa-office 步骤无 formKey → 清单为空，跳过（文档已刷盘）。
   const saveTargets =
