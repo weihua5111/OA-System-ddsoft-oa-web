@@ -33,7 +33,6 @@ import {
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import { getUserSelectorTree } from '@/views/design/api/user';
 
 const props = withDefaults(defineProps<Props>(), {
   stepUserConfig: () => ({}),
@@ -570,8 +569,6 @@ const handleTypeOptions = [
 /** 主办人设置 */
 const showSponsor = ref(props.stepUserConfig?.showSponsor ?? false);
 const checkSponsor = ref(props.stepUserConfig?.checkSponsor ?? false);
-/** 全局用户 ID → 名称映射，用于补全从后端 userList 加载时的 name 字段 */
-const userNameMap = ref<Record<string, string>>({});
 const sponsorList = ref<SponsorItem[]>(
   props.stepUserConfig?.sponsorList?.length
     ? JSON.parse(JSON.stringify(props.stepUserConfig.sponsorList))
@@ -642,33 +639,6 @@ async function fetchPositionList() {
   }
 }
 
-/**
- * 从后端用户树加载全局 id→name 映射，用于补全 fromBackendUserItem 中丢失的 name 字段。
- * 后端 fe_wf_step_setting.user_config JSON 只存 {id}，不存用户姓名，
- * 所以 watch 加载 stepUserConfig 时需要异步从后端补全 name，让 UserSelector 右侧"已选人员"区显示完整信息。
- */
-async function loadUserNameMap(): Promise<void> {
-  try {
-    const res = await getUserSelectorTree();
-    const dataArr = Array.isArray(res) ? res : res?.data || [];
-    const deptNode = (dataArr || []).find((item: any) => item.key === '$dept');
-    const deptList: any[] = deptNode?.children || [];
-    const map: Record<string, string> = {};
-    for (const dept of deptList) {
-      const users: any[] = Array.isArray(dept.users) ? dept.users : [];
-      for (const u of users) {
-        const id = String(u.userId ?? u.id ?? '');
-        if (!id) continue;
-        // 优先用 nickName，其次 userName（与后端 /admin/userselector/list 返回 name 字段一致）
-        map[id] = u.nickName || u.name || u.userName || '';
-      }
-    }
-    userNameMap.value = map;
-  } catch (error) {
-    console.warn('[UserConfigPanel] 加载用户名称映射失败（不影响主流程）:', error);
-  }
-}
-
 /** 用户选择器相关状态 */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const deptSelectorVisible = ref(false);
@@ -693,127 +663,23 @@ const positionOptions = computed(() => positionList.value.map(p => ({ label: p.l
 // ==================== 方法 ====================
 
 /**
- * 把后端 user_config JSON 格式转回前端内部格式。
- * 20260805-P0-fix (#22)：兼容三种后端格式：
- *   1. 新格式（前端当前保存）：{ userGroup: "user", userList: [{id, name}] }
- *   2. 历史格式（WorkflowStartStepApplicationService 读取）：{ sponsorUserGroup: "user", sponsor: [{id, name}] }
- *   3. 旧格式（极早期）：{ sponsorUserGroup: "user", sponsor: [{userId, userName}] }
- *
- * 前端内部：{ sponsorUserGroup: "user", sponsor: [{id: "1", name: ""}], ... }
- * 注：userList 只含 id，重新加载后 name 为空（后端不存用户姓名）。
+ * 步骤人员项在「前端内部 → user_config → 回显」全程使用同一套字段：
+ *   主办人 { sponsorUserGroup, sponsor: [{id, name, ...}] }
+ *   经办人 { partnerUserGroup, participants: [{id, name, ...}] }
+ *   抄送人 { copyUserGroup, copy: [{id, name, ...}] }
+ * 因此保存/回显都只需深拷贝，不做字段改名、不做缺省补全。
  */
-function fromBackendUserItem(backendItem: any, userGroupKey: string, userListKey: string): any {
-  if (!backendItem) return null;
-  // 2026-10-16 审计 N4：与 toBackendUserItem 对称，先整体保留后端对象，
-  // 否则即便库里存了 conditionUserList，回显时也会被这里重建掉而永远不显示。
-  const result: any = { ...backendItem };
-
-  // 20260805-P0-fix (#22)：userGroup 字段优先用后端当前字段名（userGroup），
-  // 缺省时回退到 sponsorUserGroup / participantUserGroup / copyUserGroup 等历史字段。
-  let userGroup = backendItem.userGroup;
-  if (userGroup == null || userGroup === '') {
-    if (userGroupKey === 'sponsorUserGroup') userGroup = backendItem.sponsorUserGroup;
-    else if (userGroupKey === 'partnerUserGroup') userGroup = backendItem.partnerUserGroup;
-    else if (userGroupKey === 'copyUserGroup') userGroup = backendItem.copyUserGroup;
-  }
-  if (userGroupKey === 'sponsorUserGroup') result.sponsorUserGroup = userGroup;
-  else if (userGroupKey === 'partnerUserGroup') result.partnerUserGroup = userGroup;
-  else if (userGroupKey === 'copyUserGroup') result.copyUserGroup = userGroup;
-
-  // 20260805-P0-fix (#22)：userList 字段优先用后端 userList，兜底 sponsor / participant / participants
-  let backendUserList = backendItem.userList;
-  if (backendUserList == null && userListKey === 'sponsor') {
-    backendUserList = backendItem.sponsor;
-  } else if (backendUserList == null && (userListKey === 'participants' || userListKey === 'participant')) {
-    backendUserList = backendItem.participant ?? backendItem.participants;
-  } else if (backendUserList == null && userListKey === 'copy') {
-    backendUserList = backendItem.copy;
-  }
-
-  // userList: [{id, name}] → [{id, name, ...}]
-  // 后端 user_config JSON 现在直接存了 name（toBackendUserItem 时把前端 name 一并存进去），
-  // 这里直接读取，不再依赖 userNameMap 异步补全。
-  // 兜底：如果后端存的是旧格式（只有 id 没 name），再尝试从 userNameMap 补全。
-  const frontendUsers = Array.isArray(backendUserList)
-    ? backendUserList
-        .map((u: any) => {
-          const id = String(u.id || u.userId || '');
-          const directName = u.name || u.nickname || u.userName || '';
-          return {
-            id,
-            name: directName || userNameMap.value[id] || '',
-            loginame: u.userName || u.username || '',
-            photo: u.avatar || ''
-          };
-        })
-        .filter((u: any) => u.id)
-    : [];
-  if (userListKey === 'sponsor') result.sponsor = frontendUsers;
-  else if (userListKey === 'participants') result.participants = frontendUsers;
-  else if (userListKey === 'copy') result.copy = frontendUsers;
-
-  // 【关键修复】补全 *UserName 字段（前端 NInput 显示用）。
-  // 之前这个字段没从 backendItem 还原，导致 NInput 永远显示空白。
-  // 现在从 frontendUsers 拼出逗号分隔的名字串。
-  const userNames = frontendUsers
-    .map((u: any) => u.name)
-    .filter(Boolean)
-    .join(',');
-  if (userGroupKey === 'sponsorUserGroup') result.sponsorUserName = userNames;
-  else if (userGroupKey === 'partnerUserGroup') result.participantUserName = userNames;
-  else if (userGroupKey === 'copyUserGroup') result.copyUserName = userNames;
-  return result;
-}
-
-/**
- * 把前端内部的用户 item 格式转成后端 user_config JSON 期望的格式。
- * 后端 resolveUserGroupsFromStepSettingJson 读：
- *   - userGroup：逻辑用户组名（字符串，如 "user"）
- *   - userList：直接用户 ID 列表（[{id: "1"}, {id: "2"}]）
- *
- * 前端内部格式：
- *   - 主办人 item：{ sponsorUserGroup, sponsorUserName, sponsor: [{id, name}], deptType, ... }
- *   - 经办人 item：{ partnerUserGroup, participantUserName, participants: [{id, name}], deptType, ... }
- *   - 抄送人 item：{ copyUserGroup, copyUserName, copy: [{id, name}], deptType, ... }
- */
-function toBackendUserItem(frontendItem: any, userGroupKey: string, userListKey: string): any {
-  if (!frontendItem) return null;
-  // 2026-10-16 审计 N4：原实现从零重建 {deptType, userGroup, userList} 三个 key，
-  // 把 conditionUserList（条件用户 → 条件行 → 表单/字段/SQL/接口/数据库连接，最深 5 层）
-  // 整棵子树连同 userType、formId、formFieldList 等一并丢弃：子级能配置、能保存成功，
-  // 但重新打开后条件区全空、来源选择器回退默认。
-  // 改为先展开前端对象整体保留，再覆盖下面需要改名的 userGroup / userList。
-  const result: any = { ...frontendItem };
-  // userGroup 字段
-  if (userGroupKey === 'sponsorUserGroup') result.userGroup = frontendItem.sponsorUserGroup;
-  else if (userGroupKey === 'partnerUserGroup') result.userGroup = frontendItem.partnerUserGroup;
-  else if (userGroupKey === 'copyUserGroup') result.userGroup = frontendItem.copyUserGroup;
-  // userList：保存完整用户对象（含 id + name），后端 resolveUserGroupsFromStepSettingJson 只读 id 字段。
-  // 这里把 name 也存进去，刷新时 fromBackendUserItem 可以直接拿，不用再调 /admin/userselector/tree 异步补全。
-  const frontendUsers = frontendItem[userListKey];
-  result.userList = Array.isArray(frontendUsers)
-    ? frontendUsers
-        .map((u: any) => ({
-          id: String(u.id || u.userId || ''),
-          userId: String(u.id || u.userId || ''),
-          name: u.name || '',
-          nickname: u.name || ''
-        }))
-        .filter((u: any) => u.id)
-    : [];
-  return result;
+function cloneUserItem(item: any): any {
+  return item ? JSON.parse(JSON.stringify(item)) : item;
 }
 
 /** 更新配置并通知父组件 */
 function updateConfig() {
-  // 主办人列表：sponsorUserGroup -> userGroup, sponsor -> userList
-  const backendSponsorList = sponsorList.value.map(item => toBackendUserItem(item, 'sponsorUserGroup', 'sponsor'));
-  // 经办人列表：partnerUserGroup -> userGroup, participants -> userList
-  const backendParticipantList = participantList.value.map(item =>
-    toBackendUserItem(item, 'partnerUserGroup', 'participants')
-  );
-  // 抄送人列表：copyUserGroup -> userGroup, copy -> userList
-  const backendCopyList = copyList.value.map(item => toBackendUserItem(item, 'copyUserGroup', 'copy'));
+  // 人员字段与 user_config 一致（sponsorUserGroup+sponsor / partnerUserGroup+participants /
+  // copyUserGroup+copy），直接深拷贝下发，不改名、不额外补字段
+  const backendSponsorList = cloneUserItem(sponsorList.value);
+  const backendParticipantList = cloneUserItem(participantList.value);
+  const backendCopyList = cloneUserItem(copyList.value);
 
   emit('update:stepUserConfig', {
     showSponsor: showSponsor.value,
@@ -837,21 +703,18 @@ watch(
   () => props.stepUserConfig,
   async newVal => {
     if (newVal) {
-      // 异步加载用户名称映射，仅用于"老格式后端数据（无 name）"的兜底补全。
-      // 不 await —— 不阻塞后续 state 更新，因为 fromBackendUserItem 已经能从 backendItem 直接读 name。
-      loadUserNameMap();
       showSponsor.value = newVal.showSponsor ?? false;
       checkSponsor.value = newVal.checkSponsor ?? false;
       checkParticipantUser.value = newVal.checkParticipantUser ?? false;
       checkCopyUser.value = newVal.checkCopyUser ?? false;
       sponsorList.value = newVal.sponsorList?.length
-        ? newVal.sponsorList.map((item: any) => fromBackendUserItem(item, 'sponsorUserGroup', 'sponsor'))
+        ? cloneUserItem(newVal.sponsorList)
         : [{ sponsorUserGroup: 'user', sponsorUserName: '', sponsor: [], deptType: 1 }];
       participantList.value = newVal.participantList?.length
-        ? newVal.participantList.map((item: any) => fromBackendUserItem(item, 'partnerUserGroup', 'participants'))
+        ? cloneUserItem(newVal.participantList)
         : [{ partnerUserGroup: 'user', participantUserName: '', participants: [], deptType: 1 }];
       copyList.value = newVal.copyList?.length
-        ? newVal.copyList.map((item: any) => fromBackendUserItem(item, 'copyUserGroup', 'copy'))
+        ? cloneUserItem(newVal.copyList)
         : [{ copyUserGroup: 'user', copyUserName: '', copy: [], deptType: 1 }];
       // 兼容：保存/读取过程中以下数字字段可能被序列化成字符串 '1'/'2'/'3' 或丢失类型。
       // NSelect 用严格相等匹配，类型不匹配会显示原始数字而非 label。
