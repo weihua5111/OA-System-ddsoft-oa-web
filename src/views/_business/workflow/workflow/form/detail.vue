@@ -2321,6 +2321,20 @@ async function submitstp(isRuleJump: boolean) {
     const rawArr = Array.isArray(res) ? res : Array.isArray((res as any)?.data) ? (res as any).data : [];
     const nextSteps: any[] = rawArr;
 
+    // 20261121-chenweihua：D3 会签 —— 后端按【协同工作】配置判定当前用户本次提交
+    // "仅记录会签意见、不推进流程"（recordOnly=true，如：经办人未达提交门槛/非指定提交人）。
+    // 此时无需选择下一步和人员：不带 nextStepId 直接提交，后端记录意见并标记本人已办，
+    // 操作日志由后端统一写入（避免与下方前端日志重复）。
+    if (nextSteps.length > 0 && nextSteps.every((s: any) => s.recordOnly === true)) {
+      const collabMsg = await submitTaskToStep({ opinion: opinionTxt.value });
+      message.success(collabMsg || '会签意见已记录');
+      manualActiveStepId.value = null;
+      curClickStepId.value = null;
+      await Promise.all([loadProfile(), loadOpinions()]);
+      resetAfterSubmit();
+      return;
+    }
+
     // 3. 判断是否需要打开步骤选择器
     // 20260731-重构：严格以 noDialog 为准，同时要求下一步已知（nextSteps.length === 1）。
     // 不弹框的条件（同时满足）：
@@ -2372,13 +2386,15 @@ async function submitstp(isRuleJump: boolean) {
 
     // 4. 不需要选择步骤，直接提交（只有 hasSingleStep && noDialogChecked 时才走此分支）
     // end 步骤也走 StepSelector，让用户在选择器里看到"流程结束"的确认，避免误操作。
+    // 20261121-chenweihua：D3 —— 后端可能返回会签提示文案（记录意见而非推进），优先展示
+    let submitMsg: string | null = null;
     if (hasSingleStep && noDialogChecked && step?.stepId !== 'end') {
       // 下一步已知 + 步骤设置了"审批不弹框"：直接提交（后端会校验并返回明确错误）
       // 20261121-P1-2 修复：/next-steps 返回的是后端 NextStepVO，办理人字段叫
       // sponsorUserIds/participantUserIds（数组），而 submitTaskToStep 只读 sponsors/participants。
       // 之前把原始 VO 直接传入 → 办理人全空 → 后端 verifyBeforeSubmit 抛"下一步用户为空不能提交"。
       // 这里做字段映射；抄送人不映射（未触碰 ccUserIdsTouched，后端沿用步骤预设 copyList）。
-      await submitTaskToStep({
+      submitMsg = await submitTaskToStep({
         ...step,
         sponsors: step.sponsorUserIds,
         participants: step.participantUserIds
@@ -2390,7 +2406,7 @@ async function submitstp(isRuleJump: boolean) {
     }
 
     // 只有真正提交到后端了才显示"提交成功"，后端会抛出明确错误表示失败。
-    message.success('提交成功');
+    message.success(submitMsg || '提交成功');
     // 20260731-新增：提交成功后清空手动选中的步骤，让 loadProfile 自动定位到最新激活步骤
     //   否则 manualActiveStepId 还在，导致 steps 始终显示老的高亮步骤。
     manualActiveStepId.value = null;
@@ -3092,9 +3108,10 @@ async function onStepSelectorOk(payload: {
     };
 
     // 2. 调用统一的提交函数（内部已做人员去重和参数标准化）
-    await submitTaskToStep(nextStepInfo);
+    // 20261121-chenweihua：D3 —— 后端可能返回会签提示文案（记录意见而非推进），优先展示
+    const collabMsg = await submitTaskToStep(nextStepInfo);
 
-    message.success('提交成功');
+    message.success(collabMsg || '提交成功');
     showStepSelector.value = false;
     // 20260731-新增：提交成功后清空手动选中的步骤，让 loadProfile 自动定位到最新激活步骤
     manualActiveStepId.value = null;

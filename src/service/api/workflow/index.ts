@@ -1348,7 +1348,9 @@ export function fetchSubmitTask(data: {
   variables?: Record<string, any>;
   formData?: Record<string, any>;
 }) {
-  return request<void>({
+  // 20261121-chenweihua：D3 会签 —— 后端返回提示文案（如"会签意见已记录，待主办人提交"），
+  // 正常推进时为 null；前端优先展示该文案，让用户知道本次是"记录意见"还是"推进流程"。
+  return request<string | null>({
     url: '/workflow/task/complete',
     method: 'post',
     data
