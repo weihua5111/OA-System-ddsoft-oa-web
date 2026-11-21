@@ -1121,10 +1121,16 @@ function applyNextStepsToUI() {
   // 20261111-chenweihua：走到这里说明 next-steps 已有结果，允许空状态提示出现在界面上
   nextStepsLoaded.value = true;
   if (safeData.length === 0) {
-    // 后端返回空（可能是流程已结束）
+    // 20261121-chenweihua：D6 —— 空列表 ≠ 流程结束。
+    // 后端 getNextStepInfosByTaskId 在下一节点是结束事件时会返回 stepType='end' 的标记条目，
+    // 因此"真正的流程结束"一定带 end 条目；空列表只可能是任务已被办理/回收、
+    // 流程定义异常或接口异常，绝不能据此判结束（否则会绕过人员校验直接结束流程）。
+    // 这里保持 isFlowEnd=false，界面走"没有可选的下一步骤"空态提示（含重新加载按钮），
+    // handleConfirm 里另有拦截，空列表时不允许提交。
     stepConfig.nextStepList = [];
     fullStepData.value = [];
-    isFlowEnd.value = true;
+    isFlowEnd.value = false;
+    selectedStepId.value = '';
     return;
   }
   fullStepData.value = safeData;
@@ -1135,7 +1141,8 @@ function applyNextStepsToUI() {
     defaultStep: Boolean(item.defaultStep)
   }));
 
-  const isEnd = safeData.length === 1 && safeData[0].stepId === 'end';
+  // 20261121-chenweihua：D6 —— 仅当列表里出现结束标记条目（stepId='end' 或 stepType='end'）才算流程结束
+  const isEnd = safeData.length === 1 && (safeData[0].stepId === 'end' || safeData[0].stepType === 'end');
   if (isEnd) {
     isFlowEnd.value = true;
     stepConfig.sponsorsOffice = [];
@@ -1653,6 +1660,13 @@ function handleConfirm() {
     return;
   }
 
+  // 20261121-chenweihua：D6 —— next 模式下下一步列表为空（且不是结束标记）时禁止提交。
+  // 空列表说明任务状态或流程定义异常，不能当作"流程结束"放行，提示用户排查。
+  if (actionMode.value === 'next' && stepConfig.nextStepList.length === 0) {
+    message.error('未获取到下一步骤信息，无法提交，请重新加载或联系管理员检查流程配置');
+    return;
+  }
+
   // 20260731-新增：noDialog 免选步骤 - 直接跳过人员选择
   if (stepConfig.noDialog) {
     emitConfirm();
@@ -1711,12 +1725,16 @@ function handleConfirm() {
   // 主办人、经办人两者只要有一个有实际选择值就算通过（OR 逻辑），
   // 只选主办人时后端自动把主办人计入经办人之一；两者都空则拦截提交。
   // 抄送人不在校验范围内——抄送不参与办理。
-  const hasSelectedSponsor = Boolean(selectedSponsor.value);
-  const hasSelectedParticipants = Array.isArray(selectedParticipants.value) && selectedParticipants.value.length > 0;
+  // 20261121-chenweihua：D6 —— 退回（reject）目标是历史步骤，办理人由后端按历史办理记录确定，
+  // 弹框里也不展示人员选择区，故跳过本项校验；next/free 目标为用户任务步骤，必须有办理人。
+  if (actionMode.value !== 'reject') {
+    const hasSelectedSponsor = Boolean(selectedSponsor.value);
+    const hasSelectedParticipants = Array.isArray(selectedParticipants.value) && selectedParticipants.value.length > 0;
 
-  if (!hasSelectedSponsor && !hasSelectedParticipants) {
-    message.warning('流程步骤办理人（主办人或经办人）不能空');
-    return;
+    if (!hasSelectedSponsor && !hasSelectedParticipants) {
+      message.warning('流程步骤办理人（主办人或经办人）不能空');
+      return;
+    }
   }
 
   emitConfirm();
@@ -1744,7 +1762,9 @@ function emitConfirm() {
     instId: flowInfo.instId,
     taskId: flowInfo.taskId,
     stepId: flowInfo.stepId,
-    nextStepId: selectedStepId.value || 'end',
+    // 20261121-chenweihua：D6 —— 只有真结束（end 标记）才回退为 'end'；
+    // 未选步骤时回传空串，由 detail.vue/后端按默认连线处理，杜绝误判结束
+    nextStepId: selectedStepId.value || (isFlowEnd.value || isSingleEndStep.value ? 'end' : ''),
     sponsor,
     participants,
     ccUserIds,
