@@ -25,7 +25,8 @@
  * 11. 意见附件上传：NUpload(FormBody 内) action=/flowengine/file/upload?module=workflow、提交意见时 JSON.stringify(opiattaches) 落库。
  * 12. 8 个 ref 子组件引用：step-selector/user-selector/data-selector/process-image/
  *     process-inst-operate-log/dispose-detail/entrust-selector/form-detail。
- * 13. 定时器：setTimer 10 秒自动暂存，beforeDestroy 清理。
+ * 13. 暂存：savedraft() 为手动暂存（saveDraft 按钮触发，source 默认 manual）；
+ *     本组件并无"10 秒定时自动暂存"定时器，onBeforeUnmount 仅清理大数据结构（无定时器可清）。
  *
  * 性能优化要点：
  * - profile 使用 shallowRef 包裹（不深度响应，减少重渲染）
