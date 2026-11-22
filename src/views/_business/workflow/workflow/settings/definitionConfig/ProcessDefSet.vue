@@ -3274,7 +3274,15 @@ function loadBasicOptions(stepKey: string) {
 
   // 从 allFlowNodeData 加载到 curFlowNodeData（如果存在）
   if (allFlowNodeData.value[stepKey]) {
-    curFlowNodeData.value = JSON.parse(JSON.stringify(allFlowNodeData.value[stepKey]));
+    const cachedNode = JSON.parse(JSON.stringify(allFlowNodeData.value[stepKey]));
+    // 20261122-chenweihua：极简流程图新建的流程，步骤首次进入时还没有 step_setting 行，
+    // markEmptyStepsAsLoaded 只建了 { id } 占位节点；直接搬进 curFlowNodeData 后 basic 为
+    // undefined，后续 saveBasicOptions() 读 .basic.isOpinionEfficiency 会抛 TypeError，
+    // 表现为「保存配置」点了没反应（只留一条控制台错误）。这里补齐 basic 根节点。
+    if (!cachedNode.basic) {
+      cachedNode.basic = JSON.parse(JSON.stringify(DEFAULT_BASIC));
+    }
+    curFlowNodeData.value = cachedNode;
   } else {
     // 如果 allFlowNodeData 中没有该步骤的数据，使用默认值初始化
     // 注意：这里使用内联默认值，避免引用问题
