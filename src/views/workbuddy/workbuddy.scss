@@ -80,6 +80,18 @@ html.dark {
   box-sizing: border-box;
 }
 
+/* 20261122-chenweihua：独立路由 /workai 主区不显示的修复。
+   global.css 的「.page-host > div / section」会把页面根强制设为纵向 flex
+   （flex-direction:column，特异性 0,1,1，高于 .workbuddy-page 的 0,1,0）。
+   直连 /workai 时 .workbuddy-page 恰为 .page-host 直接子级，被改成纵向排布后
+   侧栏与主区上下堆叠，主区被推出视口并由 overflow:hidden 裁掉（整块不显示）；
+   /wecom 内嵌时 .workbuddy-page 不是 .page-host 直接子级，不命中该规则故正常。
+   这里用 (0,2,1) 特异性仅覆盖 flex-direction 一个属性恢复横向排布，
+   其余（flex:1/min-height:0 等高度自适应）沿用全局规则，不影响其它页面。 */
+.page-host > div.workbuddy-page {
+  flex-direction: row;
+}
+
 /* ─── 企业微信页内承载：适配右侧主区域 flex 容器 ─── */
 .wecom-workai-wrap {
   flex: 1;
