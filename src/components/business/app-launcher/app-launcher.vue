@@ -288,7 +288,8 @@ watch(
             >
               <div v-if="item.children?.length" class="s1-folder">
                 <!-- 20261118-chenweihua：迷你图标不传 fallback，无图标时渲染空灰底占位块（参考图2效果） -->
-                <SmartIcon v-for="sub in item.children.slice(0, 4)" :key="sub.key" :icon="iconOf(sub)" :size="26" />
+                <!-- 20261122-chenweihua：文件夹底卡缩到与普通图标同尺寸(44)，迷你图标 26→18 保证 2x2+间距放得下 -->
+                <SmartIcon v-for="sub in item.children.slice(0, 4)" :key="sub.key" :icon="iconOf(sub)" :size="18" />
               </div>
               <SmartIcon v-else :icon="iconOf(item)" :size="44" :fallback="fallbackOf(item)" />
               <div class="s1-label">{{ item.label }}</div>
@@ -468,13 +469,15 @@ watch(
 }
 /* 文件夹卡片：浅灰圆角底 + 2x2 迷你图标 */
 .s1-folder {
-  width: 64px;
-  height: 64px;
+  /* 20261122-chenweihua：与普通应用图标(44x44)同尺寸，网格行高对齐不再忽大忽小；
+     迷你图标 18x18 + 4px 间距 = 40，居中后四周各留 2px */
+  width: 44px;
+  height: 44px;
   background: #f2f3f5;
-  border-radius: 10px;
+  border-radius: 8px;
   display: grid;
-  grid-template-columns: repeat(2, 26px);
-  grid-auto-rows: 26px;
+  grid-template-columns: repeat(2, 18px);
+  grid-auto-rows: 18px;
   place-content: center;
   gap: 4px;
 }
