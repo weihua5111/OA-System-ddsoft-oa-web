@@ -191,6 +191,11 @@ export function buildImLongPollingUrl(): string {
  */
 export function buildImSseUrl(): string {
   const ticket = getImConnectionTicket();
-  const query = ticket ? `?ticket=${encodeURIComponent(ticket)}` : '';
-  return `${getImApiBase()}/fe/im/transport/sse/connect${query}`;
+  // 无票据时不带任何 query（保持历史行为：后端回 401 继续降级）
+  if (!ticket) return `${getImApiBase()}/fe/im/transport/sse/connect`;
+  // 20261122-chenweihua：与 WS 握手一致带上同 Tab 实例 ID（sessionStorage 级，刷新不变）。
+  // 后端据此挤掉同 Tab 的旧连接：刷新/断线后浏览器侧 EventSource 已关，但 dev 代理
+  // 未必把断开传给后端，旧连接心跳仍"发送成功"而成僵尸，攒满单用户上限后新连接被 429。
+  const params = new URLSearchParams({ ticket, instanceId: getOrCreateImTabInstanceId() });
+  return `${getImApiBase()}/fe/im/transport/sse/connect?${params.toString()}`;
 }
