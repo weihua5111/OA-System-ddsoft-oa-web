@@ -49,7 +49,9 @@ export type DefaultMenuOption = App.Global.Menu & {
  * 与 FirstLevelMenu「按 routeKey 回传选中项」、useMixMenu「按 key 切分层级」的用法天然一致；
  * 纯外链节点没有 routeName，key 退化为菜单 ID，此时点击链仍按 _node 的 URL 打开，不受影响。
  */
-function toGlobalMenus(options: AppMenuOption[]): DefaultMenuOption[] {
+// 20261122-chenweihua：导出供 use-app-launcher 复用——类型级「所选菜单」拉回的目标菜单树
+// 也要转成同一形状（补齐 routeKey/routePath），点击分发才能与默认菜单走完全相同的链路
+export function toGlobalMenus(options: AppMenuOption[]): DefaultMenuOption[] {
   return options.map(option => ({
     key: option.key,
     label: option.label,

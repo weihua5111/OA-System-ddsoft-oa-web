@@ -17,9 +17,15 @@
  * 点击分发复用 handleMenuSelect（打开方式/访问弹框等全部遵循菜单自身配置）。
  */
 /* eslint-disable no-underscore-dangle -- _node 是默认菜单树携带后台节点的既有约定（见 use-default-menu），非本次新引入命名 */
-import { computed } from 'vue';
-import type { MenuItem, MenuType } from '@/service/api/system/menu-admin';
-import { type DefaultMenuOption, useDefaultMenu } from '@/layouts/modules/global-menu/composables/use-default-menu';
+import { computed, effectScope, ref, watch } from 'vue';
+import type { Ref } from 'vue';
+import { type MenuItem, type MenuType, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
+import { convertMenuNodesToTree } from '@/views/_common/menu-admin/defaultMenu';
+import {
+  type DefaultMenuOption,
+  toGlobalMenus,
+  useDefaultMenu
+} from '@/layouts/modules/global-menu/composables/use-default-menu';
 
 /** 应用按钮运行时配置 */
 export interface AppLauncherConfig {
@@ -74,17 +80,73 @@ function buildNodeConfig(option: DefaultMenuOption, node: MenuItem): AppLauncher
   };
 }
 
+// ============================================================================
+// 20261122-chenweihua：类型级「所选菜单」的目标菜单树
+// 表单「更多设置=是 + 类型=菜单」时 pointUrl 存的是所选菜单的类型ID（addStair.vue 下拉 value），
+// 弹框网格内容应为该菜单的菜单树（与 div 菜单页一致），而不是恒用整套默认菜单树。
+// ============================================================================
+
+/** 目标菜单树；null=未配置所选菜单/尚未拉回/拉取失败（此时回落整套默认菜单树，保持旧行为） */
+const pushedMenus = ref<DefaultMenuOption[] | null>(null);
+/** 当前 pushedMenus 对应的推送目标ID，兼作请求竞态守卫（配置再次变更时丢弃过期响应） */
+let pushedId = '';
+/** 应用按钮左右各一个实例，watch 只注册一次；脱离组件生命周期（同 use-default-menu 的单例约定） */
+let pushWatchStarted = false;
+
+/** 监听类型级配置里的「所选菜单」，变化时拉取对应菜单类型的菜单树 */
+function ensurePushWatch(defaultMenuType: Ref<MenuType | null>) {
+  if (pushWatchStarted) return;
+  pushWatchStarted = true;
+  const scope = effectScope(true);
+  scope.run(() => {
+    watch(
+      () => {
+        const mt = defaultMenuType.value;
+        // 仅「更多设置=是 + 类型=菜单」需要目标菜单树，其余形态返回空串（回落默认菜单树）
+        if (!mt || String(mt.more ?? '') !== '1' || typeFromPush(mt.pushType) !== 'menu') return '';
+        const id = String(mt.pointUrl ?? '').trim();
+        // 所选菜单就是默认菜单自身：直接复用已拉好的菜单树，不发重复请求
+        return id === String(mt.idStr ?? mt.id ?? '') ? '' : id;
+      },
+      id => {
+        if (id === pushedId) return;
+        pushedId = id;
+        pushedMenus.value = null;
+        if (!id) return;
+        // 与默认菜单加载同一接口同一口径（见 fetchGetDefaultMenu）：
+        // menuList 为平铺节点，convertMenuNodesToTree 负责构树 + 隐藏节点级联过滤
+        fetchGetMenuByMenuType(id)
+          .then(res => {
+            // 请求期间配置又变了：丢弃过期结果，以最新一次为准
+            if (pushedId !== id) return;
+            // 业务失败保持 null：回落整套默认菜单树，按钮仍可用
+            if (res.error) return;
+            pushedMenus.value = toGlobalMenus(convertMenuNodesToTree(res.data?.menuList ?? []));
+          })
+          .catch(() => {
+            // 传输层失败同样保持 null 回落，不打断顶栏渲染
+          });
+      },
+      { immediate: true }
+    );
+  });
+}
+
 /** 类型级配置（sys_menu_type.more='1'）→ 运行时配置 */
 function buildTypeConfig(mt: MenuType, menuOptions: DefaultMenuOption[]): AppLauncherConfig {
   const type = typeFromPush(mt.pushType);
-  // 合成根菜单项：type=menu 时网格内容即整套默认菜单树（点击分发仍走各节点自身配置）
+  // 20261122-chenweihua：type=menu 且配置了「所选菜单」时网格内容=该菜单的菜单树；
+  // 未配置/尚未拉回/拉取失败回落整套默认菜单树。此前恒用默认菜单树、无视 pointUrl，
+  // 导致改绑「所选菜单」后 div 菜单页变了而按钮弹框不变。
+  const children = type === 'menu' && pushedMenus.value ? pushedMenus.value : menuOptions;
+  // 合成根菜单项（点击分发仍走各节点自身配置）
   const root: DefaultMenuOption = {
     key: 'app-launcher-type-root',
     label: String(mt.name ?? '应用'),
     i18nKey: null,
     routeKey: 'app-launcher-type-root' as DefaultMenuOption['routeKey'],
     routePath: '' as DefaultMenuOption['routePath'],
-    children: menuOptions
+    children
   };
   return {
     option: root,
@@ -100,6 +162,8 @@ function buildTypeConfig(mt: MenuType, menuOptions: DefaultMenuOption[]): AppLau
 
 export function useAppLauncher() {
   const { menuOptions, defaultMenuType, handleMenuSelect } = useDefaultMenu();
+  // 20261122-chenweihua：按类型级「所选菜单」加载目标菜单树（模块级单例，左右两实例共享一份）
+  ensurePushWatch(defaultMenuType);
 
   /** 未配置任何应用（节点级/类型级都没有）返回 null，顶栏保持原折叠按钮 */
   const appConfig = computed<AppLauncherConfig | null>(() => {
