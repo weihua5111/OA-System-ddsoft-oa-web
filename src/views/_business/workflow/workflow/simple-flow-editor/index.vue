@@ -142,18 +142,22 @@ async function initializeData() {
     if (isBpmnXmlString(xml)) {
       try {
         graph.value = parseBpmnXml(xml);
+        dirty.value = false;
       } catch (e) {
         loadError.value = e instanceof Error ? e.message : '现有流程图解析失败';
       }
     } else {
-      // 新模型 / 后端降级返回 JSON：给一条可直接保存的三节点流程
+      // 新模型 / 后端降级返回 JSON：给一条可直接保存的三节点流程。
+      // 这条默认图只存在于画布、尚未写库，必须标记为「未保存」：
+      // 否则用户直接点【部署】时 dirty=false 会跳过保存，后端报「流程图不存在，
+      // 请先在流程设计器中保存」，与页面上已经画好的图完全对不上。
       graph.value = createDefaultGraph(processName.value);
+      dirty.value = true;
     }
 
     hasLoaded.value = true;
     await nextTick();
     recalcValidation();
-    dirty.value = false;
   } catch (e) {
     loadError.value = e instanceof Error ? e.message : '加载流程数据失败';
     hasLoaded.value = true;
@@ -377,7 +381,13 @@ async function handleDeploy() {
       message.warning(result.message || '流程内容无变化，已跳过部署');
     } else {
       message.success(`部署成功（v${result?.newVersion ?? '?'}）`);
-      if (result?.newModelId) definitionId.value = String(result.newModelId);
+      if (result?.newModelId) {
+        // 部署会新建一条版本行，它的 rev 从 0 开始；旧实现只换 id 不换 rev，
+        // 之后在本页再点【保存】就会拿旧 rev 去匹配新行，被误判成 409「已被他人修改」，
+        // 用户以为保存没生效。这里同步把 rev 归零，保持乐观锁基线正确。
+        definitionId.value = String(result.newModelId);
+        currentRev.value = 0;
+      }
       latestProcVersion.value =
         Number(result?.newVersion ?? latestProcVersion.value + 1) || latestProcVersion.value + 1;
     }

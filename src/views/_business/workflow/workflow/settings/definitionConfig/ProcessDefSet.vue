@@ -45,7 +45,7 @@ import {
   fetchSaveStepSettingBatch,
   fetchStepSettingLastUpdated
 } from '@/service/api/workflow';
-import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
+import { fetchModelDetail, fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 import { fetchGetFormDesignPage, getFormDesignList } from '@/service/api/formDesign';
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 import { getAuthorization } from '@/service/request/shared';
@@ -284,8 +284,37 @@ async function loadVersionList() {
     selectedVersion.value = props.procVersion || latestVersion;
   } else {
     versionList.value = [];
-    selectedVersion.value = 0;
-    console.warn('[loadVersionList] 版本数据为空');
+    // 20261122-chenweihua：草稿（从未部署）在 Flowable 里没有任何版本记录，版本接口必然返回空。
+    // 旧实现在这里把 selectedVersion 置 0，导致「保存配置」带着 procVersion=0 提交，
+    // 后端直接报 "proc_version=0 不存在"，用户表现就是极简流程图建好的流程怎么配都不生效。
+    // fe_wf_model 行自身始终有 procVersion（新建即为 1），部署时
+    // copyStepSettingsToNewVersion 也是按「源行 + 源版本」把配置复制到新版本，
+    // 因此草稿阶段按模型自身版本号落库，部署后配置就能被正确带上。
+    selectedVersion.value = await resolveDraftVersion();
+    if (selectedVersion.value <= 0) {
+      console.warn('[loadVersionList] 版本数据为空且模型版本号无法解析，步骤配置将无法保存');
+    }
+  }
+}
+
+/**
+ * 解析「尚未部署」模型的可用版本号。
+ *
+ * <p>优先用路由带入的 procVersion（已发布行一定是真实版本）；草稿行的列表 DTO
+ * version 恒为 0，只能回查模型详情拿 fe_wf_model.procVersion。
+ *
+ * @returns 可保存配置的版本号；解析失败返回 0
+ */
+async function resolveDraftVersion(): Promise<number> {
+  const fromRoute = Number(props.procVersion) || 0;
+  if (fromRoute > 0) return fromRoute;
+  try {
+    const res: any = await fetchModelDetail(props.modelId);
+    // flat request 已解包时直接是对象，未解包时在 .data 里，两种形态都兼容
+    const detail = res?.data ?? res;
+    return Number(detail?.procVersion ?? detail?.version ?? 0) || 0;
+  } catch {
+    return 0;
   }
 }
 
@@ -6098,8 +6127,26 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
       };
     });
 
-    // 没有可提交的步骤（如 steps 尚未加载）时直接结束，避免后端因 savedStepIds 为空返回异常
-    if (saveSteps.length === 0) return;
+    // 没有可提交的步骤（如流程图的 BPMN 尚未保存，解析不出任何步骤）时必须明确告知用户，
+    // 旧实现直接 return，用户点了「保存配置」看起来什么都没发生（静默失效）。
+    if (saveSteps.length === 0) {
+      if (!silent) {
+        message.error('未解析到流程步骤，无法保存配置：请先在「流程图 / 极简流程图」中保存流程图，再回到本页配置');
+      } else {
+        console.warn('[handleSave] 步骤列表为空，跳过静默落库');
+      }
+      return;
+    }
+
+    // 目标版本必须 >= 1：草稿阶段的版本号由 loadVersionList 回填模型自身 procVersion，
+    // 这里仍兜底拦截一次，避免把 procVersion=0 发到后端换来一句看不懂的 500。
+    const targetProcVersion = selectedVersion.value || props.procVersion;
+    if (!targetProcVersion || Number(targetProcVersion) < 1) {
+      if (!silent) {
+        message.error('当前流程版本未就绪，无法保存配置：请先保存流程图并刷新本页');
+      }
+      return;
+    }
 
     // 【20260805-新增】版本确认弹窗（静默落库不打扰用户）
     const { $dialog } = window as any;
@@ -6141,8 +6188,8 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
       modelId: props.modelId,
       flowId: props.flowId,
       procId: props.procId,
-      // 20260805-fix：使用当前选择的版本号保存
-      procVersion: selectedVersion.value || props.procVersion,
+      // 20260805-fix：使用当前选择的版本号保存（草稿阶段已由 loadVersionList 回填为模型自身版本）
+      procVersion: Number(targetProcVersion),
       steps: saveSteps,
       // 2026-10-05-chenweihua：回传真实 etag（乐观锁）——上次保存成功后的写后值；
       // 首次保存 / 刚重载完为 '*'，表示无条件写，由后端在写入后回吐真实 etag 建立基线。
@@ -7244,8 +7291,8 @@ async function loadConfig() {
           allFlowNodeData.value[stepId] = {
             id: stepId,
             firstStep: 0,
-            // 【对齐 UserConfigPanel 等联动】把 form.formList 预填进缓存
-            form: stepSetJson.form || null,
+            // 20261120-重复键修复：本对象后面还有一个 form 键（stepSetJson.form || 默认对象），
+            // 对象字面量后者覆盖前者 ⇒ 这里写的 form 一直是死代码，删除。
             basic: {
               // 意见框相关
               isOpinionEfficiency: stepSetJson.isOpinionEfficiency || false,
