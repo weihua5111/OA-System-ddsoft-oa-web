@@ -1,5 +1,5 @@
 <script setup>
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useFullscreen } from '@vueuse/core';
 import { NEmpty, NPagination, NSpin } from 'naive-ui';
 import {
@@ -141,7 +141,16 @@ const appList = ref([]); // 原始 App 记录：点击走 openAppInNewWindow 统
 const appCats = ref([]); // { id, name, count }，只保留有应用的分类
 const activeCate = ref(''); // '' = 全部
 const appPage = ref(1);
-const APP_PAGE_SIZE = 12; // 每页 12 条，app-grid 列数随宽度自适应
+// 20261122-chenweihua：每页条数不再固定 12——按 main.content 剩余可视高度动态算「列数×行数」，
+// 宫格还能往下铺就不分页，只有真放不下的应用才进下一页（用户要求，见 measurePageSize）
+const appPageSize = ref(12); // 测量前的兜底值，应用 tab 首帧测量后即被真实容量覆盖
+const contentRef = ref(null); // main.content：可视高度基准
+const allGridRef = ref(null); // 全部应用宫格：量宽度算列数、量顶部位置算剩余高度
+// 宫格几何常量（与样式区 .app-grid 第二条规则一致）：固定列宽 300、间距 10；
+// 分页条占位 = .app-pager 上外边距 16 + NPagination 项高 28
+const GRID_GAP = 10;
+const GRID_COL = 300;
+const PAGER_H = 44;
 
 async function loadApps() {
   appsLoading.value = true;
@@ -209,10 +218,10 @@ const filteredApps = computed(() => {
 watch(appSearch, () => {
   appPage.value = 1;
 });
-// 当前页切片：数据一次拉全（精简接口无分页参数），前端切片分页
+// 当前页切片：数据一次拉全（精简接口无分页参数），前端按动态容量切片分页
 const pagedApps = computed(() => {
-  const start = (appPage.value - 1) * APP_PAGE_SIZE;
-  return filteredApps.value.slice(start, start + APP_PAGE_SIZE);
+  const start = (appPage.value - 1) * appPageSize.value;
+  return filteredApps.value.slice(start, start + appPageSize.value);
 });
 
 // 20261118-chenweihua：同 apps-standalone selectCategory——再点已选中分类取消筛选回「全部」
@@ -358,6 +367,50 @@ async function loadHotApps(silent = false) {
 function onWindowFocus() {
   if (tab.value === 'app') loadHotApps(true);
 }
+
+// ==================== 20261122-chenweihua：全部应用动态分页容量 ====================
+// 需求：宫格底部还没到 main.content 卡片底部时，剩余应用不进分页——每页容量 = 列数 × 剩余高度可容纳行数。
+// 全部用真实 DOM 测量（常用应用面板高度、顶栏高度、卡片内边距都随数据/宽度变化，不写死偏移）
+function measurePageSize() {
+  const content = contentRef.value;
+  const grid = allGridRef.value;
+  // 应用 tab 未渲染（v-if）时不测量，切回时由 watch 触发
+  if (tab.value !== 'app' || !content || !grid) return;
+  const cs = getComputedStyle(content);
+  // 宫格顶到 content 内容区底的可用高度：rect 差值补 scrollTop（content 可滚动，滚动量不影响容量），
+  // 扣底内边距；borderTop 修正「rect 含边框、clientHeight 不含」的差值
+  const gridTop =
+    grid.getBoundingClientRect().top -
+    content.getBoundingClientRect().top -
+    Number.parseFloat(cs.borderTopWidth) +
+    content.scrollTop;
+  const available = content.clientHeight - Number.parseFloat(cs.paddingBottom) - gridTop;
+  // 列数按固定列宽 300 + 间距 10 推算（auto-fill 同款公式），至少 1 列
+  const cols = Math.max(1, Math.floor((grid.clientWidth + GRID_GAP) / (GRID_COL + GRID_GAP)));
+  // 行高取 grid 实际行高（计算样式返回已用像素值，含同行最高卡片；常规 78 = 图标 44 + padding 32 + 边框 2），
+  // 空宫格返回 none 时兜底 78
+  const itemH = Number.parseFloat(getComputedStyle(grid).gridTemplateRows) || 78;
+  const fitRows = h => Math.max(1, Math.floor((h + GRID_GAP) / (itemH + GRID_GAP)));
+  let size = cols * fitRows(available);
+  // 全部应用放不下 → 预留分页条高度重算，保证分页条也落在卡片内、不产生滚动；
+  // size 只减不增，「是否显示分页条」的判断（length > size）不会来回振荡
+  if (filteredApps.value.length > size) size = cols * fitRows(available - PAGER_H);
+  appPageSize.value = size;
+  // 容量变化后夹紧当前页码，避免停在切片为空的页
+  const maxPage = Math.max(1, Math.ceil(filteredApps.value.length / size));
+  if (appPage.value > maxPage) appPage.value = maxPage;
+}
+// tab 切到应用、常用应用行数变化（上方占位变）、过滤结果数量变化（分页条显隐）后，等 DOM 更新再测量
+watch([tab, () => hotApps.value.length, () => filteredApps.value.length], () => nextTick(measurePageSize));
+// 窗口缩放 / 右侧栏显隐引起 content 尺寸变化时重算（ResizeObserver 覆盖所有来源，无需监听 window.resize）
+let gridRO = null;
+onMounted(() => {
+  gridRO = new ResizeObserver(measurePageSize);
+  if (contentRef.value) gridRO.observe(contentRef.value);
+});
+onBeforeUnmount(() => {
+  gridRO?.disconnect();
+});
 </script>
 
 <template>
@@ -597,7 +650,7 @@ function onWindowFocus() {
     </header>
     <div class="body" :style="bodyStyle">
       <!-- 20261118-chenweihua：容器样式按 tab 分流——应用/消息白卡片 cardStyle，首页/待办系统灰底（同 start 页），见 mainStyle -->
-      <main class="content" :style="mainStyle">
+      <main ref="contentRef" class="content" :style="mainStyle">
         <!--
           20261118-chenweihua：首页 = /wecom/workbench 工作台原页嵌入，
           统计卡片/常用应用/待办提醒等全部由工作台组件自带，不再维护一份 mock
@@ -699,7 +752,7 @@ function onWindowFocus() {
               图标规则同 /wecom/apps-standalone：图片地址铺满圆角块，本地图标名用主题色底衬白图标
             -->
             <NSpin :show="appsLoading">
-              <div class="app-grid">
+              <div ref="allGridRef" class="app-grid">
                 <div
                   v-for="item in pagedApps"
                   :key="item.id"
@@ -731,9 +784,9 @@ function onWindowFocus() {
                 </div>
               </div>
               <NEmpty v-if="!appsLoading && filteredApps.length === 0" description="暂无应用" style="padding: 40px 0" />
-              <!-- 精简接口一次拉全、前端切片分页，超过一页才显示分页条 -->
-              <div v-if="filteredApps.length > APP_PAGE_SIZE" class="app-pager">
-                <NPagination v-model:page="appPage" :page-size="APP_PAGE_SIZE" :item-count="filteredApps.length" />
+              <!-- 精简接口一次拉全、前端按动态容量切片分页，超过一页才显示分页条 -->
+              <div v-if="filteredApps.length > appPageSize" class="app-pager">
+                <NPagination v-model:page="appPage" :page-size="appPageSize" :item-count="filteredApps.length" />
               </div>
             </NSpin>
           </div>
@@ -1310,7 +1363,8 @@ function onWindowFocus() {
   margin-top: 2px;
 }
 /* 20261118-chenweihua：卡片宽度固定 300px（不随页面拉伸），列数由 auto-fill 按容器宽度自适应——
-   页面够宽一行就排多个，不固定 3 列；分页仍按 12 条/页切片（APP_PAGE_SIZE） */
+   页面够宽一行就排多个，不固定 3 列；
+   20261122-chenweihua：分页容量改为按剩余高度动态测量（measurePageSize），不再固定 12 条/页 */
 .app-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, 300px);
