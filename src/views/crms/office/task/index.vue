@@ -403,18 +403,24 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
+/* 20261123-chenweihua：--n-border-color 是 Naive 组件级内联变量，普通 div 上取不到，
+   原写法整条声明失效（分隔线根本没画出来）；改用全局描边令牌 --line-color。 */
 .crm-office-task__cards {
-  border-top: 1px solid rgb(var(--n-border-color));
+  border-top: 1px solid var(--line-color);
 }
 
-/* 20261123-chenweihua：斑马纹 —— 隔行加底色让行与行更易区分（卡片原本只有一条 bottom 分隔线）。
-   用半透明 hover 色，明暗主题自适应；偶数行 hover 时仍要盖过斑马底色，单独补一条更高优先级规则。 */
+/* 20261123-chenweihua：斑马纹 —— 隔行加底色让行与行更易区分。
+   此前用 var(--n-color-hover)：那是 Naive 组件级内联变量，只注入 n-组件根元素，
+   .crm-task-card 是普通 div 取不到 → 变量未定义使整条 background 失效，斑马纹不显示。
+   改用全局语义令牌 --fill-2（global.css 注明供斑马纹用，明暗主题自适应）；
+   偶数行 hover 用 --hover-strong（两主题下都比 --fill-2 深一档），
+   并以更高优先级盖过斑马底色与卡片自身的 :hover 规则。 */
 .crm-office-task__cards :deep(.crm-task-card:nth-child(even)) {
-  background: rgba(var(--n-color-hover), 0.5);
+  background: var(--fill-2);
 }
 
 .crm-office-task__cards :deep(.crm-task-card:nth-child(even):hover) {
-  background: rgb(var(--n-color-hover));
+  background: var(--hover-strong);
 }
 
 .crm-office-task__empty {

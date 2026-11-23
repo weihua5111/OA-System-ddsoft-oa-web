@@ -131,11 +131,15 @@ const progress = computed<number | null>(() => {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border-bottom: 1px solid rgb(var(--n-border-color));
+
+  /* 20261123-chenweihua：--n-border-color / --n-color-hover 是 Naive 组件级内联变量，
+     本卡片是普通 div 取不到，原分隔线与 hover 底整条失效；
+     改用全局令牌 --line-color / --hover-strong（明暗主题自适应）。 */
+  border-bottom: 1px solid var(--line-color);
 }
 
 .crm-task-card:hover {
-  background: rgb(var(--n-color-hover));
+  background: var(--hover-strong);
 }
 
 .crm-task-card__label {
