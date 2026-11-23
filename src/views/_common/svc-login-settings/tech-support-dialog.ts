@@ -118,13 +118,14 @@ export function openTechSupportDialog(): void {
     </div>
   `;
 
-  // 20261124-chenweihua：这两个许可文件单独处理——点击显式 window.open 在新浏览器窗口
-  // 打开 PDF（资产管线地址，MIME 为 application/pdf，浏览器原生阅读器渲染，无乱码无层级问题），
+  // 20261124-chenweihua：这两个许可文件单独处理——点击显式 window.open 打开独立前台新窗口
+  // （带 width/height 参数时浏览器按弹窗开新窗口而非后台标签），PDF 走资产管线地址，
+  // MIME 为 application/pdf，浏览器原生阅读器渲染，无乱码无层级问题；
   // 只绑定这两个链接，不影响弹框内仓库地址等其它链接
   card.querySelectorAll<HTMLAnchorElement>('a[data-legal-link]').forEach(anchor => {
     anchor.addEventListener('click', event => {
       event.preventDefault();
-      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+      window.open(anchor.href, '_blank', 'width=1200,height=900');
     });
   });
 
