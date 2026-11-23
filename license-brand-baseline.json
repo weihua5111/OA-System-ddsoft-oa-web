@@ -1,6 +1,7 @@
 {
   "required_files": [
     "LICENSE",
+    "LICENSE.en.md",
     "EULA.md",
     "COMMERCIAL.md",
     "TRADEMARK.md",
@@ -14,6 +15,25 @@
         "LICENSE",
         "EULA.md",
         "package.json",
+        "NOTICE",
+        "README.md"
+      ]
+    },
+    {
+      "pattern": "LicenseRef-DDSoft-2\\.2",
+      "paths": [
+        "LICENSE",
+        "LICENSE.txt",
+        "EULA.md",
+        "NOTICE",
+        "README.md"
+      ]
+    },
+    {
+      "pattern": "SPDX-License-Identifier:\\s*Elastic-2\\.0",
+      "paths": [
+        "LICENSE",
+        "LICENSE.en.md",
         "NOTICE",
         "README.md"
       ]
@@ -35,7 +55,15 @@
   "name": "oa-web",
   "patterns": [
     {
-      "pattern": "LicenseRef-DDSoft-2\\.2",
+      "pattern": "LicenseRef-DDSoft-3\\.0",
+      "min": 1,
+      "paths": [
+        "LICENSE",
+        "LICENSE.en.md"
+      ]
+    },
+    {
+      "pattern": "Elastic License 2\\.0",
       "min": 1,
       "paths": [
         "LICENSE"
@@ -47,6 +75,20 @@
       "paths": [
         "LICENSE",
         "EULA.md"
+      ]
+    },
+    {
+      "pattern": "18826425029@qq\\.com",
+      "min": 2,
+      "paths": [
+        "LICENSE"
+      ]
+    },
+    {
+      "pattern": "竞争性使用",
+      "min": 2,
+      "paths": [
+        "LICENSE"
       ]
     },
     {
@@ -73,6 +115,8 @@
     }
   ],
   "warnings": [
-    "登录模板允许将 techSupportText 置空（为空则不渲染），需结合许可第 9.9 条核查客户的配置。"
+    "登录模板允许将 techSupportText 置空（为空则不渲染），需结合许可第 9.9 条核查客户的配置。",
+    "public/legal/LICENSE.txt 为随应用分发的副本，必须与根目录 LICENSE 保持一致。",
+    "许可 3.0 以 ELv2 为基础条款并附加 DDSoft 条款，对外只能标注 LicenseRef-DDSoft-3.0，禁止标注 Elastic-2.0 / ELv2。"
   ]
 }
