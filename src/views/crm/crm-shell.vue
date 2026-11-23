@@ -195,5 +195,7 @@ ensureCrmData();
   overflow-y: auto;
   padding: 12px;
   padding-right: 0;
+  /* 20261123-chenweihua：底部内边距归零，去掉内容区底部多余的 12px 留白 */
+  padding-bottom: 0;
 }
 </style>
