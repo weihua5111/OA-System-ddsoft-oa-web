@@ -7,7 +7,7 @@
 // 约束：UI 与配色完全继承主项目主题（:root 主题令牌 → --pv-* 别名），明暗模式/主题色自动联动；
 // 演示数据与后台接口的切换只走 toggleCrmDemo 一个入口。
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { type GlobalThemeOverrides, NAlert, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
 import { backendReady, demoMode } from './demo/mode';
@@ -27,7 +27,6 @@ const crmThemeOverrides: GlobalThemeOverrides = {
 };
 
 const route = useRoute();
-const router = useRouter();
 const appStore = useAppStore();
 
 const pageTitle = computed(() => (route.meta.title as string) || '客户管理');
@@ -51,9 +50,7 @@ async function onToggleDemo(on: boolean): Promise<void> {
   await toggleCrmDemo(on);
 }
 
-function backToOa(): void {
-  router.push('/');
-}
+// 20261123-chenweihua：顶栏「返回 OA」已改为用户头像（UserAvatar 下拉回主系统），backToOa 随之移除
 
 // 演示态是同步播种，必须在 setup 里执行：外壳作为父路由时，子页 mounted 早于外壳 mounted
 ensureCrmData();
@@ -70,7 +67,6 @@ ensureCrmData();
         :backend-ready="backendReady"
         @toggle-demo="onToggleDemo"
         @open-theme="openTheme"
-        @back="backToOa"
       />
 
       <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">

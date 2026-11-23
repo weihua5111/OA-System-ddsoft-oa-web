@@ -1,9 +1,14 @@
 <script setup lang="ts">
-// 20261123-chenweihua：CRM 子系统顶栏（页面标题 + 数据源开关 + 主题 + 返回 OA）。
-// 依赖：naive-ui（NSwitch / NButton / NTag）、demo/catalog（接入进度口径）。
+// 20261123-chenweihua：CRM 子系统顶栏（页面标题 + 数据源开关 + 主题/明暗图标钮 + 用户头像）。
+// 依赖：naive-ui（NSwitch / NTag / NTooltip）、demo/catalog（接入进度口径）、
+//       主系统 UserAvatar（头像/昵称/下拉菜单）与 theme store（明暗切换）。
 // 被依赖：crm-shell.vue。只上抛事件，不在顶栏内直接改数据源，保证「一键切换」只走一个入口。
+// 20261123-chenweihua：右上角对齐 /crms 顶栏——「返回 OA」按钮改为用户头像（下拉可回主系统），
+// 带文字的「主题」按钮改为「主题设置 + 切换明暗」两个纯图标按钮。
 import { computed } from 'vue';
-import { NButton, NSwitch, NTag, NTooltip } from 'naive-ui';
+import { NSwitch, NTag, NTooltip } from 'naive-ui';
+import { useThemeStore } from '@/store/modules/theme';
+import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
 import { wiredSummary } from '../demo/catalog';
 
 const props = defineProps<{
@@ -15,8 +20,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'toggleDemo', on: boolean): void;
   (e: 'openTheme'): void;
-  (e: 'back'): void;
 }>();
+
+const themeStore = useThemeStore();
 
 const wired = computed(() => wiredSummary());
 
@@ -52,24 +58,56 @@ const sourceTag = computed(() => {
         页已接入）
       </NTooltip>
 
-      <NButton quaternary size="small" @click="emit('openTheme')">
-        <template #icon>
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 3a9 9 0 0 0 0 18 4.5 4.5 0 0 1 0-9 4.5 4.5 0 0 1 0-9z" />
-          </svg>
-        </template>
-        主题
-      </NButton>
+      <!--
+        20261123-chenweihua：主题/明暗纯图标按钮，样式与交互对齐 /crms 顶栏（CrmsTopbar 的 icon-btn）；
+        主题上抛 openTheme，明暗走 themeStore.toggleThemeScheme，与主系统共用同一主题状态
+      -->
+      <button class="icon-btn" title="主题设置（与主系统共用）" @click="emit('openTheme')">
+        <svg
+          viewBox="0 0 24 24"
+          width="17"
+          height="17"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M12 22a10 10 0 1 1 10-10c0 2-2 3-4 3h-2a2 2 0 0 0-2 2c0 1 1 1 1 2s-1 3-3 3M7.5 11a1 1 0 1 0 0-2 1 1 0 0 0 0 2M12 7.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2M16.5 11a1 1 0 1 0 0-2 1 1 0 0 0 0 2"
+          />
+        </svg>
+      </button>
+      <button
+        class="icon-btn"
+        :title="themeStore.darkMode ? '切换浅色' : '切换深色'"
+        @click="themeStore.toggleThemeScheme()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="17"
+          height="17"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            v-if="themeStore.darkMode"
+            d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"
+          />
+          <path v-else d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79" />
+        </svg>
+      </button>
 
-      <NButton quaternary size="small" @click="emit('back')">
-        <template #icon>
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-        </template>
-        返回 OA
-      </NButton>
+      <!--
+        20261123-chenweihua：「返回 OA」改为复用主系统 UserAvatar（头像 + 昵称 + 下拉菜单），
+        与 /crms 顶栏一致；回主系统走头像下拉，不再单独放返回按钮
+      -->
+      <div class="avatar">
+        <UserAvatar />
+      </div>
     </div>
   </header>
 </template>
@@ -133,5 +171,36 @@ const sourceTag = computed(() => {
   font-size: 12px;
   color: var(--pv-text-2);
   white-space: nowrap;
+}
+
+/* 20261123-chenweihua：图标按钮对齐 CrmsTopbar 的 icon-btn（32px 方钮 + hover 主色描边），
+   配色走本子系统 --pv-* 令牌，随主题色 / 明暗自动联动 */
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--pv-radius);
+  border: 1px solid var(--pv-border);
+  background: var(--pv-fill);
+  color: var(--pv-text-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.icon-btn:hover {
+  color: var(--pv-primary);
+  border-color: var(--pv-primary);
+  background: var(--pv-primary-soft);
+}
+
+.avatar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  margin-left: 2px;
 }
 </style>
