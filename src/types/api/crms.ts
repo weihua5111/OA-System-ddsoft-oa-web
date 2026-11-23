@@ -1503,6 +1503,44 @@ export interface CrmTaskCmd extends Partial<CrmTaskBase> {
   id?: string;
 }
 
+/**
+ * 任务评论（两级回复，免审核）。
+ * 20261123-chenweihua：与信息平台文章评论同一套交互，但任务评论不做审核 —— 发表即可见。
+ * 标志位 '0'|'1'、附件 JSON 数组文本均与文章评论同口径；likeNum/isZan/replyChildren
+ * 由服务端分页时批量装配，前端只读。
+ */
+export interface CrmTaskComment {
+  id: string;
+  taskId: string;
+  /** 父级（一级）评论 ID；一级评论为 null */
+  replyId?: string | null;
+  userId?: string | null;
+  userName?: string | null;
+  content: string;
+  /** 附件 JSON 数组文本 [{name,url}]，前端解析渲染 */
+  fileUrls?: string | null;
+  /** 置顶标志：0否 1是 */
+  topFlag?: string | null;
+  /** 加精标志：0否 1是 */
+  eliteFlag?: string | null;
+  /** 采纳标志：0否 1是 */
+  isAcception?: string | null;
+  /** 点赞数 */
+  likeNum?: number | null;
+  /** 当前登录人是否已点赞：0否 1是 */
+  isZan?: string | null;
+  /** 二级子回复（仅一级评论挂载） */
+  replyChildren?: CrmTaskComment[];
+  createTime?: string | null;
+}
+
+/** 发表任务评论入参：评论人/时间/标志位由服务端生成，前端只报内容与可选的父级、附件 */
+export interface CrmTaskCommentCmd {
+  replyId?: string;
+  content: string;
+  fileUrls?: string;
+}
+
 /** 日程 */
 export interface CrmScheduleBase {
   title: string;

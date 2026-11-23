@@ -11,8 +11,8 @@
  * <p>页面从上到下逐块对齐原型：
  * 标题 + 状态 + 动作区 → 基本信息 → 相关附件 → 评论记录 → 任务动态。
  *
- * <p>20261027-chenweihua：后端没有任务的评论接口，评论块渲染说明卡而不是画一张永远为空的表。
- * 20261123-chenweihua：附件已接真（统一附件上传 crm 目录 + fe_crm_task.attachments jsonb）。
+ * <p>20261123-chenweihua：附件已接真（统一附件上传 crm 目录 + fe_crm_task.attachments jsonb）；
+ * 评论已接真（两级回复、免审核，参照信息平台文章评论，见 TaskCommentPanel）。
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -41,6 +41,7 @@ import type { CrmApprovalFlow, CrmDocAction, CrmTask, CrmTaskAttachment, CrmTask
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import { TASK_PERMS } from '@/views/crms/office/perms';
+import TaskCommentPanel from '@/views/crms/office/components/TaskCommentPanel.vue';
 import TaskFinishModal from '@/views/crms/office/components/TaskFinishModal.vue';
 import TaskFormModal from '@/views/crms/office/components/TaskFormModal.vue';
 
@@ -533,16 +534,9 @@ onMounted(() => {
           />
         </section>
 
-        <!-- 评论记录 -->
+        <!-- 评论记录（20261123：两级回复、免审核，参照信息平台文章评论） -->
         <section class="crm-task-detail__section">
-          <h3 class="crm-task-detail__section-title">评论记录</h3>
-          <NAlert type="info" :bordered="false" title="评论暂未接入">
-            后端暂未提供任务评论接口，接入后这里展示评论列表与评论输入框。
-          </NAlert>
-          <NSpace :size="8" class="crm-task-detail__comment">
-            <NInput placeholder="请输入评论内容" disabled />
-            <NButton type="primary" disabled>评论</NButton>
-          </NSpace>
+          <TaskCommentPanel :task-id="id" :creator-id="task?.creatorId ?? ''" />
         </section>
 
         <!-- 任务动态 -->
@@ -615,10 +609,6 @@ onMounted(() => {
 
 .crm-task-detail__timeline-text {
   font-size: 13px;
-}
-
-.crm-task-detail__comment {
-  margin-top: 10px;
 }
 
 .crm-task-detail__attach-toolbar {

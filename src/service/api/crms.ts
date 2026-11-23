@@ -137,6 +137,8 @@ import type {
   CrmTask,
   CrmTaskAttachment,
   CrmTaskCmd,
+  CrmTaskComment,
+  CrmTaskCommentCmd,
   CrmTaskQuery,
   CrmTeamMember,
   CrmTemplateCategory,
@@ -447,6 +449,47 @@ export function startCrmTask(id: string) {
  */
 export function unfinishCrmTask(id: string, result?: string) {
   return request<undefined>({ url: `/crm/task/${id}/unfinish`, method: 'post', data: { result } });
+}
+
+/* ---------------- 任务评论（20261123，两级回复，免审核） ---------------- */
+
+/** 评论分页：一级评论 + 子回复 + 点赞数/已赞态（服务端批量装配） */
+export function fetchCrmTaskCommentPage(taskId: string, pageNum: number, pageSize: number) {
+  return request<CrmPageResult<CrmTaskComment>>({
+    url: `/crm/task/${taskId}/comment/page`,
+    method: 'get',
+    params: { pageNum, pageSize }
+  });
+}
+
+/** 发表评论/回复（免审核直接可见），返回评论 id（字符串） */
+export function addCrmTaskComment(taskId: string, body: CrmTaskCommentCmd) {
+  return request<string>({ url: `/crm/task/${taskId}/comment`, method: 'post', data: body });
+}
+
+/** 删除评论（本人或管理员，一级评论级联删子回复；越权拦截在后端） */
+export function removeCrmTaskComment(commentId: string) {
+  return request<undefined>({ url: `/crm/task/comment/${commentId}/remove`, method: 'post' });
+}
+
+/** 点赞/取消点赞（幂等切换），返回 1=已赞 0=已取消 */
+export function likeCrmTaskComment(commentId: string) {
+  return request<number>({ url: `/crm/task/comment/${commentId}/like`, method: 'post' });
+}
+
+/** 置顶/取消置顶（管理员）；flag 走 query 参数（后端 @RequestParam） */
+export function topCrmTaskComment(commentId: string, flag: '0' | '1') {
+  return request<undefined>({ url: `/crm/task/comment/${commentId}/top`, method: 'post', params: { flag } });
+}
+
+/** 加精/取消加精（管理员） */
+export function eliteCrmTaskComment(commentId: string, flag: '0' | '1') {
+  return request<undefined>({ url: `/crm/task/comment/${commentId}/elite`, method: 'post', params: { flag } });
+}
+
+/** 采纳/取消采纳（任务创建人或管理员） */
+export function acceptCrmTaskComment(commentId: string, flag: '0' | '1') {
+  return request<undefined>({ url: `/crm/task/comment/${commentId}/accept`, method: 'post', params: { flag } });
 }
 
 /* ============================ 客户域 ============================ */
