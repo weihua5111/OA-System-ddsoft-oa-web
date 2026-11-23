@@ -10,7 +10,6 @@ import {
   NIcon,
   NInput,
   NModal,
-  NPopconfirm,
   NPopover,
   NSelect,
   NSpace,
@@ -20,6 +19,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { EyeOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import { fetchMarketAppList } from '@/service/api/market';
 
 interface AppItem {
@@ -34,7 +34,6 @@ interface AppItem {
   rating?: number;
   status?: string;
   createTime?: string;
-  installTime?: string;
 }
 
 const message = useMessage();
@@ -50,7 +49,6 @@ const currentApp = ref<AppItem | null>(null);
 
 // 状态选项
 const statusOptions = [
-  { label: '已安装', value: 'installed' },
   { label: '试用中', value: 'trial' },
   { label: '待审核', value: 'pending' },
   { label: '已上架', value: 'published' },
@@ -113,12 +111,6 @@ const columns: DataTableColumns<AppItem> = [
     render: row => formatCount(row.downloadCount)
   },
   {
-    title: '安装时间',
-    key: 'installTime',
-    width: 160,
-    ellipsis: { tooltip: true }
-  },
-  {
     title: '状态',
     key: 'status',
     width: 100,
@@ -166,26 +158,7 @@ const columns: DataTableColumns<AppItem> = [
                 },
                 { default: () => '上架' }
               )
-            : null,
-        h(
-          NPopconfirm,
-          {
-            onPositiveClick: () => handleUninstall(row)
-          },
-          {
-            trigger: () =>
-              h(
-                NButton,
-                {
-                  size: 'tiny',
-                  quaternary: true,
-                  type: 'error'
-                },
-                { icon: () => h(NIcon, { component: TrashOutline }), default: () => '卸载' }
-              ),
-            default: () => '确定要卸载该应用吗？'
-          }
-        )
+            : null
       ]);
     }
   }
@@ -267,17 +240,8 @@ const handleUnpublish = (app: AppItem) => {
   });
 };
 
-const handleUninstall = (app: AppItem) => {
-  const index = appList.value.findIndex(item => item.id === app.id);
-  if (index !== -1) {
-    appList.value.splice(index, 1);
-  }
-  message.success(`「${app.appName}」已卸载`);
-};
-
 const getStatusType = (status?: string): 'success' | 'warning' | 'info' | 'error' | 'default' => {
   const map: Record<string, 'success' | 'warning' | 'info' | 'error' | 'default'> = {
-    installed: 'success',
     trial: 'warning',
     pending: 'info',
     published: 'success',
@@ -288,7 +252,6 @@ const getStatusType = (status?: string): 'success' | 'warning' | 'info' | 'error
 
 const getStatusText = (status?: string): string => {
   const map: Record<string, string> = {
-    installed: '已安装',
     trial: '试用',
     pending: '待审核',
     published: '已上架',
@@ -386,10 +349,6 @@ onMounted(() => {
             <span class="value">{{ formatCount(currentApp.downloadCount) }}</span>
           </div>
           <div class="detail-item">
-            <span class="label">安装时间</span>
-            <span class="value">{{ currentApp.installTime || currentApp.createTime || '-' }}</span>
-          </div>
-          <div class="detail-item">
             <span class="label">应用描述</span>
             <span class="value">{{ currentApp.appDesc || '暂无描述' }}</span>
           </div>
@@ -403,7 +362,6 @@ onMounted(() => {
             <NButton v-if="currentApp.status === 'offline'" type="primary" @click="handlePublish(currentApp)">
               上架
             </NButton>
-            <NButton type="error" @click="handleUninstall(currentApp)">卸载</NButton>
           </NSpace>
         </div>
       </div>

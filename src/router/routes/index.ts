@@ -3826,6 +3826,50 @@ const customRoutes: ManualRoute[] = [
         meta: { title: '表单设计', i18nKey: 'route.formdesign', hideInMenu: true, keepAlive: true }
       }
     ]
+  },
+  // 20261122-chenweihua：app-update / app-download 上移到 views/_business 顶层，
+  // 生成路由为 /app-update、/app-download（不再带任何 hhy 前缀；静态模式菜单按新路径展示）。
+  // 两代旧地址都保留为同视图别名：菜单管理里已落库的 '/hhy/app-*' 与 '/hhy/hhy/app-*' 不用改数据也能打开，
+  // hideInMenu 只是避免静态模式侧栏出现重复菜单项；dynamic 模式侧栏仍由接口菜单驱动。
+  {
+    name: 'hhy_app-update',
+    path: '/hhy/app-update',
+    component: 'layout.base$view.app-update',
+    meta: {
+      title: '应用更新',
+      i18nKey: 'route.hhy_app-update',
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'hhy_app-download',
+    path: '/hhy/app-download',
+    component: 'layout.base$view.app-download',
+    meta: {
+      title: '应用下载',
+      i18nKey: 'route.hhy_app-download',
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'hhy_hhy_app-update',
+    path: '/hhy/hhy/app-update',
+    component: 'layout.base$view.app-update',
+    meta: {
+      title: 'APP版本更新管理',
+      i18nKey: 'route.hhy_hhy_app-update',
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'hhy_hhy_app-download',
+    path: '/hhy/hhy/app-download',
+    component: 'layout.base$view.app-download',
+    meta: {
+      title: '应用下载',
+      i18nKey: 'route.hhy_hhy_app-download',
+      hideInMenu: true
+    }
   }
 ];
 

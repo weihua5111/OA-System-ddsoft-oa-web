@@ -15,7 +15,7 @@ import {
 import { publishedVersions } from '../app-update/store';
 import type { AppPlatform, AppVersionConfig } from '../app-update/data';
 
-defineOptions({ name: 'HhyAppDownload' });
+defineOptions({ name: 'AppDownload' });
 
 const platformInfo: Record<AppPlatform, { name: string; kind: string; ext: string; icon: Component }> = {
   windows: { name: 'Windows', kind: '桌面客户端', ext: '.exe', icon: LogoWindows },
@@ -45,6 +45,9 @@ const sections = computed(() =>
 
 const versionsVisible = ref(false);
 const activePlatform = ref<AppPlatform | null>(null);
+
+/** 弹框宽度跟着视口收缩，窄屏不横向溢出 */
+const modalStyle = { width: 'min(680px, calc(100vw - 32px))' };
 
 const activeSection = computed(() => {
   if (!activePlatform.value) return null;
@@ -132,12 +135,7 @@ const latestMeta = (version: AppVersionConfig) =>
       </div>
     </section>
 
-    <NModal
-      v-model:show="versionsVisible"
-      preset="card"
-      :title="modalTitle"
-      :style="{ width: 'min(680px, calc(100vw - 32px))' }"
-    >
+    <NModal v-model:show="versionsVisible" preset="card" :title="modalTitle" :style="modalStyle">
       <div v-if="activeSection" class="modal-body">
         <div v-for="(version, index) in activeSection.versions" :key="version.id" class="version-row">
           <div class="version-line">
@@ -161,9 +159,9 @@ const latestMeta = (version: AppVersionConfig) =>
 
 <style scoped>
 .app-download-page {
-  /* 固定内容宽度 960px，居中展示；窄屏时不超过容器宽度，避免横向溢出 */
-  width: 960px;
-  max-width: 100%;
+  /* 撑满内容区、最宽 1400px 居中；窄屏时随容器收缩，不横向溢出 */
+  width: 100%;
+  max-width: 1400px;
   min-height: calc(100vh - 120px);
   margin: 0 auto;
   padding: 16px;
@@ -232,7 +230,7 @@ const latestMeta = (version: AppVersionConfig) =>
   flex: none;
   align-items: center;
   gap: 12px;
-  width: 220px;
+  width: 260px;
   min-width: 0;
 }
 
@@ -268,8 +266,10 @@ const latestMeta = (version: AppVersionConfig) =>
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  align-items: flex-end;
   gap: 4px;
   min-width: 0;
+  text-align: right;
 }
 
 .latest-row {
@@ -379,6 +379,8 @@ const latestMeta = (version: AppVersionConfig) =>
 
   .latest {
     flex: 1 1 auto;
+    align-items: flex-start;
+    text-align: left;
   }
 
   .card-actions {

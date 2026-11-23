@@ -2,6 +2,7 @@
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import { NAvatar, NButton, NDataTable, NIcon, NImage, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { ConstructOutline, CopyOutline, CreateOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 

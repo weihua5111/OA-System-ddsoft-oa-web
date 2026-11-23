@@ -22,6 +22,9 @@ import {
 } from 'naive-ui';
 import {
   AppsOutline,
+  ArrowForward,
+  Build,
+  CheckmarkCircle,
   ColorPaletteOutline,
   DocumentsOutline,
   ExtensionPuzzleOutline,
@@ -172,8 +175,8 @@ const handleDelete = (item: any) => {
             role="button"
             tabindex="0"
             @click="selectedTmpl = tmpl"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="tmpl-icon">
               <NIcon :size="40" :component="tmpl.icon" :color="tmpl.color" aria-hidden="true" />

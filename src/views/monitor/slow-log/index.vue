@@ -33,7 +33,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import type { SlowLogQuery, SlowLogRecord, SlowLogSummary } from '@/service/api/monitor/slow';
+import type { SlowLogQuery, SlowLogRecord, SlowLogSummary, SlowLogType } from '@/service/api/monitor/slow';
 import { fetchSlowLogDetail, fetchSlowLogList, fetchSlowLogSummary } from '@/service/api/monitor/slow';
 import { useAppStore } from '@/store/modules/app';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
@@ -48,11 +48,12 @@ const { download } = useDownload();
 const LOG_TYPE_OPTIONS = [
   { label: '全部类型', value: 'ALL' },
   { label: '接口整体', value: 'REQUEST' },
-  { label: '单条SQL', value: 'SQL' }
+  { label: '单条SQL', value: 'SQL' },
+  { label: '客户端超时', value: 'CLIENT_TIMEOUT' }
 ];
 
 /** 类型筛选（用 ALL 占位，避免把 null 塞给 NSelect 的选项值） */
-const logType = ref<'ALL' | 'REQUEST' | 'SQL'>('ALL');
+const logType = ref<'ALL' | SlowLogType>('ALL');
 
 /** 日期范围（毫秒时间戳数组） */
 const dateRange = ref<[number, number] | null>(null);
@@ -94,6 +95,23 @@ function durationTagType(ms: number) {
   return 'info';
 }
 
+function logTypeLabel(type?: SlowLogType) {
+  if (type === 'CLIENT_TIMEOUT') return '客户端超时';
+  if (type === 'SQL') return '单条SQL';
+  return '接口';
+}
+
+function logTypeTagType(type?: SlowLogType) {
+  if (type === 'CLIENT_TIMEOUT') return 'error';
+  if (type === 'SQL') return 'warning';
+  return 'default';
+}
+
+function detailAlertType(row: SlowLogRecord) {
+  if (row.logType === 'CLIENT_TIMEOUT') return 'error';
+  return row.statusCode && row.statusCode >= 500 ? 'error' : 'warning';
+}
+
 // 用全局命名空间 NaiveUI.TableColumn（singular）：useNaivePaginatedTable 的列参数就是
 // TableColumn<ApiData>[]，写成 DataTableColumns（readonly）会报 TS2322；
 // naive-ui 顶层也不导出 TableColumn 类型，只能走 NaiveUI 命名空间。
@@ -111,9 +129,7 @@ const columns: NaiveUI.TableColumn<SlowLogRecord>[] = [
     width: 90,
     align: 'center',
     render: (row: SlowLogRecord) =>
-      h(NTag, { size: 'small', type: row.logType === 'SQL' ? 'warning' : 'default', bordered: false }, () =>
-        row.logType === 'SQL' ? '单条SQL' : '接口'
-      )
+      h(NTag, { size: 'small', type: logTypeTagType(row.logType), bordered: false }, () => logTypeLabel(row.logType))
   },
   {
     title: '接口 / 方法',
@@ -202,7 +218,14 @@ const { data, getData, getDataByPage, loading, mobilePagination, scrollX } = use
 });
 
 /** 汇总卡片 */
-const summary = ref<SlowLogSummary>({ total: 0, maxMs: 0, requestCount: 0, sqlCount: 0, noSqlRequestCount: 0 });
+const summary = ref<SlowLogSummary>({
+  total: 0,
+  maxMs: 0,
+  requestCount: 0,
+  sqlCount: 0,
+  noSqlRequestCount: 0,
+  clientTimeoutCount: 0
+});
 const summaryLoading = ref(false);
 
 async function loadSummary() {
@@ -222,12 +245,13 @@ async function loadSummary() {
     maxMs: toNumber(res.maxMs),
     requestCount: toNumber(res.requestCount),
     sqlCount: toNumber(res.sqlCount),
-    noSqlRequestCount: toNumber(res.noSqlRequestCount)
+    noSqlRequestCount: toNumber(res.noSqlRequestCount),
+    clientTimeoutCount: toNumber(res.clientTimeoutCount)
   };
 }
 
 /** 汇总卡片下钻：把卡片口径翻译成列表筛选条件，而不是另起一套弹窗数据 */
-type SummaryKey = 'total' | 'max' | 'request' | 'sql' | 'noSql';
+type SummaryKey = 'total' | 'max' | 'request' | 'sql' | 'noSql' | 'clientTimeout';
 const summaryActive = ref<SummaryKey | null>(null);
 
 function clearQueryFilters() {
@@ -259,6 +283,8 @@ function drillSummary(key: SummaryKey) {
   } else if (key === 'noSql') {
     logType.value = 'REQUEST';
     searchParams.value.sqlCount = 0;
+  } else if (key === 'clientTimeout') {
+    logType.value = 'CLIENT_TIMEOUT';
   }
 
   getDataByPage();
@@ -321,7 +347,7 @@ onMounted(() => {
     <!-- 汇总卡片：先给结论，再给明细 -->
     <NCard :bordered="false" size="small">
       <NSpin :show="summaryLoading">
-        <NGrid :cols="appStore.isMobile ? 2 : 5" :x-gap="12">
+        <NGrid :cols="appStore.isMobile ? 2 : 6" :x-gap="12">
           <NGridItem>
             <div
               class="summary-card"
@@ -370,6 +396,16 @@ onMounted(() => {
               @click="drillSummary('noSql')"
             >
               <NStatistic label="零SQL慢接口" :value="summary.noSqlRequestCount" />
+            </div>
+          </NGridItem>
+          <NGridItem>
+            <div
+              class="summary-card"
+              :class="{ 'is-active': summaryActive === 'clientTimeout' }"
+              title="点击只看浏览器超时上报"
+              @click="drillSummary('clientTimeout')"
+            >
+              <NStatistic label="客户端超时" :value="summary.clientTimeoutCount" />
             </div>
           </NGridItem>
         </NGrid>
@@ -466,7 +502,7 @@ onMounted(() => {
           <div v-if="detail" class="flex flex-col gap-16px">
             <NAlert
               v-if="detail.rootCause"
-              :type="detail.statusCode && detail.statusCode >= 500 ? 'error' : 'warning'"
+              :type="detailAlertType(detail)"
               :title="detail.rootCause"
               :bordered="false"
             />
@@ -475,11 +511,28 @@ onMounted(() => {
               <NDescriptionsItem label="接口">{{ detail.uri }}</NDescriptionsItem>
               <NDescriptionsItem label="命中方法">{{ detail.handler || '-' }}</NDescriptionsItem>
               <NDescriptionsItem label="耗时构成">
-                总 {{ detail.totalMs }} ms / SQL {{ detail.sqlMs }} ms / 其余 {{ detail.otherMs }} ms
+                <template v-if="detail.logType === 'CLIENT_TIMEOUT'">
+                  浏览器等待 {{ detail.totalMs }} ms（没有收到任何响应）
+                </template>
+                <template v-else>
+                  总 {{ detail.totalMs }} ms / SQL {{ detail.sqlMs }} ms / 其余 {{ detail.otherMs }} ms
+                </template>
               </NDescriptionsItem>
-              <NDescriptionsItem label="SQL 条数">{{ detail.sqlCount }}</NDescriptionsItem>
-              <NDescriptionsItem label="最慢语句耗时">{{ detail.slowestSqlMs }} ms</NDescriptionsItem>
-              <NDescriptionsItem label="最慢 Mapper">{{ detail.slowestMapper || '-' }}</NDescriptionsItem>
+              <NDescriptionsItem v-if="detail.logType !== 'CLIENT_TIMEOUT'" label="SQL 条数">
+                {{ detail.sqlCount }}
+              </NDescriptionsItem>
+              <NDescriptionsItem v-if="detail.logType === 'CLIENT_TIMEOUT'" label="页面路径">
+                {{ detail.slowestMapper || '-' }}
+              </NDescriptionsItem>
+              <NDescriptionsItem v-if="detail.logType === 'CLIENT_TIMEOUT'" label="浏览器分段">
+                {{ detail.slowestSql || '-' }}
+              </NDescriptionsItem>
+              <NDescriptionsItem v-if="detail.logType !== 'CLIENT_TIMEOUT'" label="最慢语句耗时">
+                {{ detail.slowestSqlMs }} ms
+              </NDescriptionsItem>
+              <NDescriptionsItem v-if="detail.logType !== 'CLIENT_TIMEOUT'" label="最慢 Mapper">
+                {{ detail.slowestMapper || '-' }}
+              </NDescriptionsItem>
               <NDescriptionsItem label="用户">{{ detail.username || '-' }}</NDescriptionsItem>
               <NDescriptionsItem label="IP / 状态码">
                 {{ detail.clientIp || '-' }} / {{ detail.statusCode || '-' }}
@@ -490,7 +543,14 @@ onMounted(() => {
               </NDescriptionsItem>
             </NDescriptions>
 
-            <div class="flex flex-col gap-8px">
+            <div v-if="detail.logType === 'CLIENT_TIMEOUT'" class="flex flex-col gap-8px">
+              <div class="font-medium">浏览器侧证据（发生时刻 / 页面 / 设备 / 分段）</div>
+              <pre class="whitespace-pre-wrap break-all rounded-6px bg-gray-50 p-8px text-12px opacity-80">{{
+                detail.sqlDetail || '-'
+              }}</pre>
+            </div>
+
+            <div v-else class="flex flex-col gap-8px">
               <div class="font-medium">SQL 明细（按耗时倒序）</div>
               <div v-if="!detail.details || detail.details.length === 0" class="text-13px opacity-60">
                 该请求没有超过阈值（默认 500ms）的 SQL；若总耗时仍然很高，说明慢在业务计算、远程调用、锁等待或序列化。

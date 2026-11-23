@@ -21,6 +21,14 @@ import {
   NTimelineItem,
   useMessage
 } from 'naive-ui';
+import {
+  ArrowBackOutline,
+  ChatbubblesOutline,
+  DownloadOutline,
+  StarOutline,
+  ThumbsUpOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { fetchMarketAppDetail } from '@/service/api/market/hhy';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
@@ -49,10 +57,6 @@ const loadDetail = async () => {
   } catch (e) {
     appDetail.value = {};
   }
-};
-
-const handleInstall = () => {
-  message.success('安装请求已提交，请在应用管理中查看进度');
 };
 
 const handleTrial = () => {
@@ -123,12 +127,6 @@ onMounted(() => {
             <div class="app-desc">{{ appDetail.appDesc || '暂无描述' }}</div>
           </div>
           <div class="app-actions">
-            <NButton type="primary" size="large" :disabled="appDetail.installed" @click="handleInstall">
-              <template #icon>
-                <NIcon :component="CloudDownloadOutline" aria-hidden="true" />
-              </template>
-              {{ appDetail.installed ? '已安装' : '立即安装' }}
-            </NButton>
             <NButton v-if="appDetail.trialDay" size="large" @click="handleTrial">
               试用 {{ appDetail.trialDay }} 天
             </NButton>
@@ -209,8 +207,8 @@ onMounted(() => {
                       role="button"
                       tabindex="0"
                       @click.stop="handleLikeComment(c)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       <NIcon :component="ThumbsUpOutline" aria-hidden="true" />
                       {{ c.likeCount || 0 }}

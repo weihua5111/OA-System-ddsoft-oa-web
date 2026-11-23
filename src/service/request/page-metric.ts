@@ -45,6 +45,8 @@ const MAX_WAIT_MS = 20000;
 const TICK_MS = 120;
 /** 上报接口自身的地址，绝不能把自己算进统计 */
 const REPORT_PATH = '/monitor/slow/page/report';
+/** 超时上报同样是旁路请求，不能把它算成页面慢请求 */
+const TIMEOUT_REPORT_PATH = '/monitor/slow/timeout/report';
 /** 资源条目池上限：只保留最近的条目，避免长期开着页面把内存吃掉 */
 const POOL_LIMIT = 1500;
 
@@ -88,7 +90,7 @@ function collectRequests(startAt: number, endAt: number): PerformanceResourceTim
 
   return source.filter(entry => {
     if (entry.startTime < startAt || entry.startTime > endAt) return false;
-    if (entry.name.includes(REPORT_PATH)) return false;
+    if (entry.name.includes(REPORT_PATH) || entry.name.includes(TIMEOUT_REPORT_PATH)) return false;
 
     const type = entry.initiatorType;
     if (type !== 'fetch' && type !== 'xmlhttprequest' && type !== 'beacon') return false;

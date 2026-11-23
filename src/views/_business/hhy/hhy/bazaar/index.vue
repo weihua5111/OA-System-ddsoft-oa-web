@@ -8,7 +8,6 @@ import {
   NCard,
   NCarousel,
   NCol,
-  NEmpty,
   NGi,
   NGrid,
   NIcon,
@@ -19,9 +18,7 @@ import {
   NSpin,
   NTab,
   NTabs,
-  NTag,
-  useDialog,
-  useMessage
+  NTag
 } from 'naive-ui';
 import {
   AddOutline,
@@ -38,8 +35,6 @@ import {
 import { fetchAppCategoryList, fetchAppDetail, fetchAppList, fetchAppRanking } from '@/service/api/market/hhy';
 
 const router = useRouter();
-const message = useMessage();
-const dialog = useDialog();
 
 // ==================== 状态 ====================
 const bannerList = ref<any[]>([]);
@@ -54,9 +49,7 @@ const quickEntries = ref([
 const activeTab = ref('all');
 const rankingType = ref('download');
 const rankingLoading = ref(false);
-const myAppsLoading = ref(false);
 const rankingList = ref<any[]>([]);
-const myApps = ref<any[]>([]);
 const categoryList = ref<any[]>([]);
 
 const appList = ref<any[]>([]);
@@ -106,18 +99,6 @@ const loadRanking = async () => {
   }
 };
 
-const loadMyApps = async () => {
-  myAppsLoading.value = true;
-  try {
-    const res = await fetchAppList({ pageSize: 5 });
-    myApps.value = res?.data?.records?.slice(0, 5) || [];
-  } catch (e) {
-    myApps.value = [];
-  } finally {
-    myAppsLoading.value = false;
-  }
-};
-
 const loadCategory = async () => {
   try {
     const res = await fetchAppCategoryList();
@@ -164,19 +145,6 @@ const goDetail = (id: string) => {
   router.push(`/hhy/app/detail/${id}`);
 };
 
-const handleInstall = (app: any) => {
-  if (app.installed) return;
-  dialog.info({
-    title: '安装应用',
-    content: `确定安装「${app.appName}」吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
-    onPositiveClick: async () => {
-      message.success('安装请求已提交，请到后台确认');
-    }
-  });
-};
-
 const formatCount = (count?: number) => {
   if (!count) return '0';
   if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
@@ -196,7 +164,6 @@ const handleImgError = (e: Event) => {
 onMounted(() => {
   loadBanner();
   loadRanking();
-  loadMyApps();
   loadCategory();
   loadAppList();
 });
@@ -228,8 +195,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleBannerClick(banner)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <img :src="banner.imageUrl" :alt="banner.title" class="carousel-image" />
               <div class="carousel-overlay">
@@ -248,8 +215,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleQuickEntry(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NBadge :value="item.badge" :max="99" :show="!!item.badge">
                 <NIcon size="32" :component="item.icon" :color="item.color" aria-hidden="true" />
@@ -281,8 +248,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="goDetail(app.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="ranking-badge">
                   <NTag v-if="index === 0" type="warning" size="small">🥇</NTag>
@@ -313,42 +280,13 @@ onMounted(() => {
           </NSpin>
         </NCard>
 
-        <!-- 我的应用 -->
-        <NCard :bordered="false" class="my-apps-card">
-          <template #header>
-            <span class="section-title">我的应用</span>
-            <NButton text type="primary" size="small" @click="$router.push('/hhy/app/management')">管理</NButton>
-          </template>
-          <NSpin :show="myAppsLoading">
-            <div v-if="myApps.length > 0" class="my-apps-list">
-              <div
-                v-for="app in myApps"
-                :key="app.id"
-                class="my-app-item"
-                role="button"
-                tabindex="0"
-                @click="goDetail(app.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-              >
-                <NAvatar :size="32" :src="app.appIcon" @error="handleImgError" />
-                <span class="my-app-name">{{ app.appName }}</span>
-                <NTag size="tiny" :type="app.status === 'installed' ? 'success' : 'default'">
-                  {{ app.status === 'installed' ? '已装' : '试用' }}
-                </NTag>
-              </div>
-            </div>
-            <NEmpty v-else description="暂无已安装应用" size="small" />
-          </NSpin>
-        </NCard>
-
         <!-- 应用分类 Tab -->
         <NCard :bordered="false" class="app-tabs-card">
           <template #header>
             <NTabs v-model:value="activeTab" @update:value="handleTabChange">
               <NTab name="all">全部应用</NTab>
               <NTab v-for="cat in categoryList" :key="cat.id" :name="cat.id">
-                {{ cat.categoryName }}
+                {{ cat.name }}
               </NTab>
             </NTabs>
           </template>
@@ -375,8 +313,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="goDetail(app.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="app-card-header">
                   <NAvatar :size="48" :src="app.appIcon" @error="handleImgError" />
@@ -401,9 +339,6 @@ onMounted(() => {
                     <NIcon :component="StarOutline" aria-hidden="true" />
                     {{ formatRating(app.rating) }}
                   </span>
-                  <NButton size="tiny" :type="app.installed ? 'default' : 'primary'" @click.stop="handleInstall(app)">
-                    {{ app.installed ? '已装' : '安装' }}
-                  </NButton>
                 </div>
               </div>
             </NGi>
@@ -502,8 +437,7 @@ onMounted(() => {
   color: var(--text-2);
 }
 
-.ranking-card,
-.my-apps-card {
+.ranking-card {
   border-radius: 12px;
   margin-bottom: 12px;
 }
@@ -563,33 +497,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.my-apps-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.my-app-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.my-app-item:hover {
-  background: var(--surface-bg-color);
-}
-
-.my-app-name {
-  flex: 1;
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .section-title {

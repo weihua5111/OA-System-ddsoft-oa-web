@@ -15,6 +15,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import { EyeOutline, GridOutline, HeartOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 interface ReportItem {

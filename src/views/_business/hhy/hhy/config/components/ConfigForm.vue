@@ -24,6 +24,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
+import { BusinessOutline, PersonOutline } from '@vicons/ionicons5';
 import { fetchGetBusinessTypeList } from '@/service/api/app-classify';
 import { getToken } from '@/store/modules/auth/shared';
 

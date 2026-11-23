@@ -15,6 +15,18 @@
  */
 
 import { getServiceBaseURL } from '@/utils/service';
+import {
+  type ClientTimeoutReport,
+  browserEvidenceBase,
+  newClientTraceId,
+  reportClientTimeout
+} from './client-timeout-report';
+
+/** 触发这次等待流程的那条失败请求；等待事件与它共用 traceId，才能把提示和请求对上 */
+type TriggerEvidence = Pick<
+  ClientTimeoutReport,
+  'traceId' | 'uri' | 'httpMethod' | 'timeoutMs' | 'elapsedMs' | 'errorCode' | 'message' | 'breakdown'
+>;
 
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
 
@@ -31,7 +43,36 @@ const MAX_WAIT_MS = 180000;
 
 let watching = false;
 let startedAt = 0;
+let watchStartedAt = 0;
 let timer: number | undefined;
+
+/**
+ * 把「等待中 / 已恢复 / 等待超时」也落到慢日志。
+ *
+ * 提示本身做了去重，一轮重启只弹一条；但排查需要知道这一轮是被哪条请求触发的、
+ * 等了多久、最后有没有恢复。事件与触发请求共用 traceId，管控台按 ID 一查就能串起来。
+ */
+function reportBackendEvent(
+  eventType: NonNullable<ClientTimeoutReport['eventType']>,
+  trigger: TriggerEvidence | undefined,
+  waitedMs: number,
+  detail: string
+) {
+  reportClientTimeout({
+    traceId: trigger?.traceId || newClientTraceId(),
+    uri: trigger?.uri || '/actuator/health',
+    httpMethod: trigger?.httpMethod || 'GET',
+    timeoutMs: trigger?.timeoutMs,
+    elapsedMs: waitedMs,
+    errorCode: trigger?.errorCode,
+    message: trigger?.message,
+    breakdown: trigger?.breakdown,
+    ...browserEvidenceBase(),
+    eventType,
+    waitedMs,
+    detail
+  });
+}
 
 /** 单次探活：任何「后端自己的」HTTP 响应都算活着 */
 async function probeAlive(): Promise<boolean> {
@@ -86,11 +127,12 @@ function wait(ms: number) {
  * 不进入「等待重启」流程，避免每次超时都弹一条「未响应」再补一条「已恢复」；
  * 返回 `down`：连续两次探活都没通，才判定后端确实不在，显示等待提示。
  */
-export async function watchBackendRecovery(): Promise<'alive' | 'down'> {
+export async function watchBackendRecovery(trigger?: TriggerEvidence): Promise<'alive' | 'down'> {
   // 已有等待流程在跑，说明此前已经判定为 down；直接复用，不重复提示
   if (watching) return 'down';
 
   watching = true;
+  watchStartedAt = Date.now();
 
   // 第一次探活：通 → 后端活着，本次只是超时，立即返回，不启动任何提示
   if (await probeAlive()) {
@@ -107,11 +149,21 @@ export async function watchBackendRecovery(): Promise<'alive' | 'down'> {
 
   startedAt = Date.now();
 
+  // 先落证据再弹提示：上报失败会暂存本地，后端恢复后由 backend:ready 补报。
+  reportBackendEvent(
+    'BACKEND_DOWN',
+    trigger,
+    Date.now() - watchStartedAt,
+    `连续 2 次 /actuator/health 探活失败（间隔 ${PROBE_INTERVAL_MS}ms），开始等待恢复`
+  );
+
   // duration: 0 = 不自动消失，等探活有结论再收起（避免一句「等待中」3 秒后自己消失）
   activeNotice = window.$message?.warning('后台服务未响应，正在等待其启动/重启完成…', { duration: 0 }) ?? null;
 
   timer = window.setInterval(async () => {
     if (await probeAlive()) {
+      const waitedMs = Date.now() - startedAt;
+      reportBackendEvent('BACKEND_RECOVERED', trigger, waitedMs, '探活成功，收起等待提示');
       stopWatching();
       closeActiveNotice();
       window.$message?.success('后台服务已恢复，请重试当前操作（必要时刷新页面）', { duration: 4000 });
@@ -120,6 +172,8 @@ export async function watchBackendRecovery(): Promise<'alive' | 'down'> {
     }
 
     if (Date.now() - startedAt > MAX_WAIT_MS) {
+      const waitedMs = Date.now() - startedAt;
+      reportBackendEvent('BACKEND_STILL_DOWN', trigger, waitedMs, '等待超过 3 分钟仍未就绪，提示人工排查');
       stopWatching();
       closeActiveNotice();
       window.$message?.error('后台仍未就绪（已等待 3 分钟），请确认后端进程与端口 8083 是否正常', { duration: 8000 });

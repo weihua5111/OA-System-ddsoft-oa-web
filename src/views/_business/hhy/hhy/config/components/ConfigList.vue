@@ -2,6 +2,7 @@
 import { h, onMounted, reactive, ref, watch } from 'vue';
 import { NAvatar, NButton, NDataTable, NIcon, NImage, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { CreateOutline, TrashOutline } from '@vicons/ionicons5';
 
 interface ConfigItem {
   id: string | number;

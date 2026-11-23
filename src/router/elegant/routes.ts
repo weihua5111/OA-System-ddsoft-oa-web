@@ -136,12 +136,30 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'app-download',
+    path: '/app-download',
+    component: 'layout.base$view.app-download',
+    meta: {
+      title: 'app-download',
+      i18nKey: 'route.app-download'
+    }
+  },
+  {
     name: 'app-special',
     path: '/app-special',
     component: 'layout.base$view.app-special',
     meta: {
       title: 'app-special',
       i18nKey: 'route.app-special'
+    }
+  },
+  {
+    name: 'app-update',
+    path: '/app-update',
+    component: 'layout.base$view.app-update',
+    meta: {
+      title: 'app-update',
+      i18nKey: 'route.app-update'
     }
   },
   {
@@ -694,26 +712,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'collab-task_workload',
           i18nKey: 'route.collab-task_workload'
-        }
-      }
-    ]
-  },
-  {
-    name: 'college',
-    path: '/college',
-    component: 'layout.base',
-    meta: {
-      title: 'college',
-      i18nKey: 'route.college'
-    },
-    children: [
-      {
-        name: 'college_college',
-        path: '/college/college',
-        component: 'view.college_college',
-        meta: {
-          title: 'college_college',
-          i18nKey: 'route.college_college'
         }
       }
     ]
@@ -2637,15 +2635,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         },
         children: [
           {
-            name: 'hhy_hhy_app-update',
-            path: '/hhy/hhy/app-update',
-            component: 'view.hhy_hhy_app-update',
-            meta: {
-              title: 'hhy_hhy_app-update',
-              i18nKey: 'route.hhy_hhy_app-update'
-            }
-          },
-          {
             name: 'hhy_hhy_backstage',
             path: '/hhy/hhy/backstage',
             component: 'view.hhy_hhy_backstage',
@@ -3002,15 +2991,6 @@ export const generatedRoutes: GeneratedRoute[] = [
                 }
               }
             ]
-          },
-          {
-            name: 'market_market_tender',
-            path: '/market/market/tender',
-            component: 'view.market_market_tender',
-            meta: {
-              title: 'market_market_tender',
-              i18nKey: 'route.market_market_tender'
-            }
           }
         ]
       }
@@ -3129,15 +3109,6 @@ export const generatedRoutes: GeneratedRoute[] = [
           i18nKey: 'route.module_module'
         },
         children: [
-          {
-            name: 'module_module_college',
-            path: '/module/module/college',
-            component: 'view.module_module_college',
-            meta: {
-              title: 'module_module_college',
-              i18nKey: 'route.module_module_college'
-            }
-          },
           {
             name: 'module_module_encyclopedia',
             path: '/module/module/encyclopedia',

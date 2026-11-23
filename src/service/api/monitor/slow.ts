@@ -6,8 +6,8 @@
  */
 import { request } from '@/service/request';
 
-/** 记录类型：REQUEST=接口整体，SQL=无HTTP上下文的慢SQL */
-export type SlowLogType = 'REQUEST' | 'SQL';
+/** 记录类型：REQUEST=接口整体，SQL=无HTTP上下文的慢SQL，CLIENT_TIMEOUT=浏览器超时上报 */
+export type SlowLogType = 'REQUEST' | 'SQL' | 'CLIENT_TIMEOUT';
 
 /** 单条慢SQL明细 */
 export interface SlowSqlDetail {
@@ -96,6 +96,7 @@ export interface SlowLogSummary {
   requestCount: number;
   sqlCount: number;
   noSqlRequestCount: number;
+  clientTimeoutCount: number;
 }
 
 /** 分页列表（服务端按耗时倒序） */

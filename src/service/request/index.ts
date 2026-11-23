@@ -23,6 +23,16 @@ import {
 // 20261117-chenweihua：撞上「连不上 / 超时」时顺手起一个探活等待，
 // 让「后端正在重启」这件事对用户可见，而不是只留一句「请求已超时」。
 import { watchBackendRecovery } from './backend-watch';
+// 超时提示只弹一条，但每条超时都要留痕：上报与提示节流在同一处判定，避免两边口径走偏。
+import {
+  type ClientTimeoutReport,
+  breakdownOf,
+  browserEvidenceBase,
+  flushPendingClientTimeouts,
+  newClientTraceId,
+  reportClientTimeout,
+  safeUri
+} from './client-timeout-report';
 import type { RequestInstanceState } from './type';
 
 // 20261113-chenweihua：接口加密链路已退役（审计 E4，后端 api-decrypt.enabled=false），
@@ -48,8 +58,19 @@ const HTTP_STATUS_HINT: Record<number, string> = {
 };
 
 /** HTTP 错误里只用得到这几个字段，单独声明避免依赖 axios 的具体类型 */
+interface TrackedRequestConfig {
+  method?: string;
+  url?: string;
+  timeout?: number;
+  headers?: Record<string, unknown>;
+  /** 与后端 MDC / 慢日志同源的链路 ID，整个重试链保持不变 */
+  clientTraceId?: string;
+  /** 首次进入请求链的时刻；重试不重置，才能量出用户实际等待时间 */
+  clientStartedAt?: number;
+}
+
 interface HttpErrorLike {
-  config?: { method?: string; url?: string; timeout?: number };
+  config?: TrackedRequestConfig;
   response?: { data?: unknown; status?: number; statusText?: string };
   /** axios 错误码：ECONNABORTED / ERR_CANCELED / ERR_NETWORK 等，无响应类失败靠它分类 */
   code?: string;
@@ -365,6 +386,8 @@ export const request = createFlatRequest(
       // 有一次请求成功，说明后台已恢复：复位「后台不可用」提示状态，
       // 下一次真正的失败才允许重新提示（避免持续超时每 30 秒刷一条）。
       resetBackendUnreachableNotice();
+      // 后端恢复后补报重启窗口内暂存超时的记录；模块内部有空队列短路，正常请求零成本。
+      flushPendingClientTimeouts().catch(() => {});
 
       // 二进制数据则直接返回
       if (response.request.responseType === 'blob' || response.request.responseType === 'arraybuffer') {
@@ -394,6 +417,15 @@ export const request = createFlatRequest(
       return response.data;
     },
     async onRequest(config) {
+      // 链路 ID 在等令牌之前生成：冷启动等待令牌的那段时间也算用户等待，
+      // 且超时上报与后端日志必须用同一个 ID 才能对上。
+      const tracked = config as InternalAxiosRequestConfig & TrackedRequestConfig;
+      if (!tracked.clientTraceId) {
+        tracked.clientTraceId = newClientTraceId();
+        tracked.clientStartedAt = Date.now();
+      }
+      config.headers['X-Trace-Id'] = tracked.clientTraceId;
+
       // 20261012-chenweihua：发出前先把令牌准备好（冷启动首波并发不再裸发 401）
       await ensureTokenBeforeSend(config as InternalAxiosRequestConfig);
 
@@ -578,6 +610,31 @@ export const request = createFlatRequest(
 );
 
 /**
+ * 构造一条失败请求的可溯源证据。
+ *
+ * 超时提示逐条上报；「后台未响应」等待事件也会复用这条证据里的 traceId 与页面位置，
+ * 于是同一次失败在管控台里能通过 ID 串成一条链。
+ */
+function timeoutEvidenceOf(error: HttpErrorLike): ClientTimeoutReport {
+  const config = error.config;
+  const headerTraceId = config?.headers?.['X-Trace-Id'];
+  const traceId = config?.clientTraceId || (typeof headerTraceId === 'string' ? headerTraceId : newClientTraceId());
+  const startedAt = config?.clientStartedAt || Date.now();
+
+  return {
+    traceId,
+    uri: safeUri(config?.url),
+    httpMethod: (config?.method || 'get').toUpperCase(),
+    timeoutMs: config?.timeout,
+    elapsedMs: Math.max(0, Date.now() - startedAt),
+    errorCode: error.code,
+    message: error.message,
+    breakdown: breakdownOf(config?.url),
+    ...browserEvidenceBase()
+  };
+}
+
+/**
  * 全局错误提示的分流。
  *
  * 20261029-chenweihua：「连不上后台」是一类失败，不是 N 条失败。
@@ -598,11 +655,53 @@ export const request = createFlatRequest(
  *
  * 抽成函数（而不是在 onError 里加 if/else）是因为 onError 的圈复杂度已顶到 ESLint 上限 20。
  */
+/**
+ * 20261121-chenweihua: 官方客户端准入拒绝的友好提示，只弹一次。
+ *
+ * 后端 enforce=true 时对没有 X-Device-* 签名头的请求返回 403 +
+ * `{code:4031, deviceAttest:true}`。浏览器打开前端后，页面会并发打出十几个 /fe/**
+ * 请求且全部被拒；若走通用错误链路，用户看到的是十几条「无权限访问（403）：
+ * GET /fe/xxx」——既刷屏又看不懂。这里收敛成一条 Dialog，明确告诉用户要用官方客户端。
+ *
+ * @returns 是否命中并处理了设备准入拒绝；命中后调用方停止后续错误提示
+ */
+let deviceAttestNoticeShown = false;
+function handleDeviceAttestDenied(error: HttpErrorLike): boolean {
+  if (error.response?.status !== 403) return false;
+  const data = error.response?.data;
+  if (!data || typeof data !== 'object') return false;
+  const body = data as { code?: unknown; deviceAttest?: unknown };
+  const code = String(body.code ?? '');
+  if (body.deviceAttest !== true && code !== '4031') return false;
+
+  if (!deviceAttestNoticeShown) {
+    deviceAttestNoticeShown = true;
+    window.$dialog?.warning({
+      title: '需要使用官方客户端',
+      content: '当前系统仅允许通过官方桌面客户端访问，浏览器访问已被限制。请打开官方 OA 客户端登录后使用。',
+      positiveText: '我知道了',
+      maskClosable: false,
+      closeOnEsc: false,
+      onClose() {
+        deviceAttestNoticeShown = false;
+      }
+    });
+    // 其余在途请求都会同样被拒，直接取消，避免刷屏；已取消的请求走 ERR_CANCELED 早退
+    request.cancelAllRequest();
+  }
+  return true;
+}
+
 async function notifyRequestFailure(error: HttpErrorLike, message: string) {
+  // 20261121-chenweihua: 设备准入拒绝走一次性友好弹窗，不进通用 toast 分流
+  if (handleDeviceAttestDenied(error)) return;
+
   const notice = unreachableNoticeOf(error);
   if (notice) {
+    const evidence = timeoutEvidenceOf(error);
+    if (notice === 'timeout') reportClientTimeout({ ...evidence, eventType: 'TIMEOUT' });
     // 先确认后端是否真的不可用：alive 只说明接口慢，不进入等待/恢复提示
-    const backendState = await watchBackendRecovery();
+    const backendState = await watchBackendRecovery(evidence);
     if (backendState === 'alive') {
       showBackendUnreachableOnce(notice, error.config?.timeout);
     }

@@ -278,8 +278,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="openLink(item.content, item.functionLink)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="app-card-left">
                   <div class="app-icon">

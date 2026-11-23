@@ -18,6 +18,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
+import { PersonAddOutline } from '@vicons/ionicons5';
 import { getToken } from '@/store/modules/auth/shared';
 
 const props = defineProps<{

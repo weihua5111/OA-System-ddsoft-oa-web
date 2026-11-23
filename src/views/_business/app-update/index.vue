@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { NButton, NCard, NIcon, NInput, NSpace, NTab, NTabs } from 'naive-ui';
-import { AddOutline, SearchOutline } from '@vicons/ionicons5';
+import { AddOutline, DownloadOutline, SearchOutline } from '@vicons/ionicons5';
 import VersionList from './components/VersionList.vue';
 import VersionForm from './components/VersionForm.vue';
 
+const router = useRouter();
 const mounted = ref(false);
 const versionListRef = ref<InstanceType<typeof VersionList> | null>(null);
 const searchKeyword = ref('');
@@ -30,7 +32,7 @@ const handleEdit = (record: any) => {
   formVisible.value = true;
 };
 
-const handleDelete = (record: any) => {
+const handleDelete = (_record: any) => {
   versionListRef.value?.reload();
 };
 
@@ -66,6 +68,10 @@ onMounted(() => {
                 <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
             </NInput>
+            <NButton @click="router.push('/app-download')">
+              <template #icon><NIcon :component="DownloadOutline" aria-hidden="true" /></template>
+              下载页
+            </NButton>
             <NButton type="primary" @click="handleAdd">
               <template #icon><NIcon :component="AddOutline" aria-hidden="true" /></template>
               新增版本
@@ -99,7 +105,8 @@ onMounted(() => {
 
 <style scoped>
 .app-update-container {
-  padding: 16px;
+  /* 按视觉要求去掉容器四周留白，仅作用于本组件（scoped），不影响全局 page-root */
+  padding: 0;
   max-width: 1400px;
   margin: 0 auto;
   min-height: calc(100vh - 120px);

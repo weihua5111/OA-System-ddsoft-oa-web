@@ -165,11 +165,22 @@ export function checkWithdraw(params: { msgId: string; userId?: number | string 
 /**
  * P0-2: 获取离线消息
  * GET /fe/im/message/offline
+ *
+ * 20261121-chenweihua：补 30s 超时 + 静默失败。
+ * 与同文件 getChatHistory / getMsgReadInfo 同理 —— 全局默认 10s 是硬编码
+ * （packages/axios/src/options.ts 的 TEN_SECONDS，无环境变量入口），而离线消息
+ * 走后端 drainQueue（扫队列 + 逐条出队），冷启动或后端抖动时 10s 内回不来就被
+ * axios abort，控制台刷「timeout of 10000ms exceeded」。这里只放宽这一个请求，
+ * 不动全局 timeout，其余接口的判定时长保持原样。
+ * skipGlobalError：这是连接建立后的后台补拉，失败由调用方 fetchOfflineMessages
+ * 记进 IM 日志即可，不该弹全局红 toast —— 尤其被限流(429)时弹窗会跟着重连风暴一起刷。
  */
 export function getOfflineMessages() {
   return request<Array<Record<string, string>>>({
     url: '/fe/im/message/offline',
-    method: 'get'
+    method: 'get',
+    timeout: 30000,
+    skipGlobalError: true
   });
 }
 

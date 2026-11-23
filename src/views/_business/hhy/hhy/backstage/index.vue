@@ -22,12 +22,14 @@ import type { DataTableColumns, FormInst } from 'naive-ui';
 import {
   AddOutline,
   AppsOutline,
+  ChatboxEllipsesOutline,
   DownloadOutline,
   HeadsetOutline,
   SearchOutline,
   SettingsOutline,
   StarOutline,
-  TimeOutline
+  TimeOutline,
+  TrendingUpOutline
 } from '@vicons/ionicons5';
 import { fetchMarketAppDetail, fetchMarketAppList } from '@/service/api/market';
 

@@ -17,6 +17,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import { DownloadOutline, SearchOutline, StarOutline } from '@vicons/ionicons5';
 import { fetchMarketAppList } from '@/service/api/market';
 
 interface AppItem {
@@ -186,10 +187,6 @@ const goDetail = (id: string | number) => {
   router.push(`/hhy/app/detail/${id}`);
 };
 
-const handleInstall = (app: AppItem) => {
-  message.success(`「${app.appName}」安装请求已提交`);
-};
-
 const formatCount = (count?: number): string => {
   if (!count) return '0';
   if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
@@ -297,8 +294,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="handleHotClick(word)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="hot-rank">{{ index + 1 }}</span>
               <span class="hot-text">{{ word }}</span>
@@ -321,8 +318,8 @@ onMounted(async () => {
                 role="button"
                 tabindex="0"
                 @click="goDetail(app.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="app-card-icon">
                   <NAvatar :size="48" :src="app.appIcon" @error="handleImgError" />
@@ -361,8 +358,8 @@ onMounted(async () => {
                 role="button"
                 tabindex="0"
                 @click="goDetail(app.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="app-card-header">
                   <NAvatar :size="56" :src="app.appIcon" @error="handleImgError" />
@@ -380,7 +377,6 @@ onMounted(async () => {
                     </span>
                     <NTag size="tiny" type="info">{{ app.categoryName || '未分类' }}</NTag>
                   </div>
-                  <NButton size="small" type="primary" @click.stop="handleInstall(app)">安装</NButton>
                 </div>
               </div>
             </NGi>

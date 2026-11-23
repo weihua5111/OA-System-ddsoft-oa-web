@@ -53,8 +53,8 @@ const handleNavChange = (key: string) => {
             role="button"
             tabindex="0"
             @click="handleNavChange(item.key)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon size="20" aria-hidden="true"><component :is="item.icon" /></NIcon>
             <span>{{ item.label }}</span>

@@ -1,24 +1,10 @@
 <script setup lang="ts">
-import { h, onMounted, reactive, ref, watch } from 'vue';
-import { NAvatar, NBadge, NButton, NDataTable, NIcon, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
+import { computed, h, reactive, watch } from 'vue';
+import { NButton, NDataTable, NIcon, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { getLocale } from '@/utils/format';
-
-interface VersionItem {
-  id: string | number;
-  versionCode: string;
-  versionName: string;
-  platform: string;
-  minVersion?: string;
-  downloadUrl?: string;
-  changelog?: string;
-  isForce: boolean;
-  isLatest: boolean;
-  status: string;
-  fileSize?: string;
-  createTime: string;
-  createBy?: string;
-}
+import { CreateOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
+import { db, removeVersion } from '../store';
+import type { AppVersionConfig } from '../data';
 
 const props = defineProps<{
   platform?: string;
@@ -26,14 +12,12 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: 'edit', record: VersionItem): void;
-  (e: 'delete', record: VersionItem): void;
+  (e: 'edit', record: AppVersionConfig): void;
+  (e: 'delete', record: AppVersionConfig): void;
   (e: 'refresh'): void;
 }>();
 
 const message = useMessage();
-const loading = ref(false);
-const dataList = ref<VersionItem[]>([]);
 
 const pagination = reactive({
   page: 1,
@@ -42,12 +26,10 @@ const pagination = reactive({
   pageSizes: [10, 20, 30, 50],
   onChange: (page: number) => {
     pagination.page = page;
-    loadData();
   },
   onUpdatePageSize: (pageSize: number) => {
     pagination.pageSize = pageSize;
     pagination.page = 1;
-    loadData();
   }
 });
 
@@ -58,7 +40,17 @@ const platformMap: Record<string, string> = {
   mac: 'macOS'
 };
 
-const columns: DataTableColumns<VersionItem> = [
+const handleView = (record: AppVersionConfig) => {
+  message.info(`查看版本 v${record.versionName} 详情`);
+};
+
+const handleDelete = (record: AppVersionConfig) => {
+  removeVersion(record.id);
+  message.success(`版本 v${record.versionName} 已删除`);
+  emit('delete', record);
+};
+
+const columns: DataTableColumns<AppVersionConfig> = [
   {
     title: '版本号',
     key: 'versionCode',
@@ -184,87 +176,27 @@ const columns: DataTableColumns<VersionItem> = [
   }
 ];
 
-const loadData = async () => {
-  loading.value = true;
-  try {
-    const params: any = {
-      pageNo: pagination.page,
-      pageSize: pagination.pageSize
-    };
-    if (props.platform && props.platform !== 'all') {
-      params.platform = props.platform;
-    }
-    if (props.keyword) {
-      params.keyword = props.keyword;
-    }
-
-    // Mock data
-    dataList.value = generateMockData();
-  } catch (e) {
-    message.error('加载版本列表失败');
-    dataList.value = [];
-  } finally {
-    loading.value = false;
-  }
-};
-
-const generateMockData = (): VersionItem[] => {
-  const platforms = ['android', 'ios', 'windows', 'mac'];
-  const statuses = ['published', 'draft', 'disabled'];
-  const versions = [
-    { name: '3.2.1', code: '321' },
-    { name: '3.2.0', code: '320' },
-    { name: '3.1.9', code: '319' },
-    { name: '3.1.8', code: '318' },
-    { name: '3.1.7', code: '317' }
-  ];
-
-  return Array.from({ length: 15 }, (_, i) => {
-    const version = versions[i % versions.length];
-    const platform = platforms[i % platforms.length];
-    const status = statuses[i % statuses.length];
-    return {
-      id: `version_${i + 1}`,
-      versionCode: version.code,
-      versionName: version.name,
-      platform,
-      minVersion: i === 0 ? '-' : versions[(i % versions.length) + 1]?.name || '3.1.0',
-      downloadUrl: '/download/app.apk',
-      changelog:
-        i === 0
-          ? '1. 优化性能，提升启动速度\n2. 修复已知问题\n3. 新增深色模式'
-          : i === 1
-            ? '1. 全新界面改版\n2. 支持多语言'
-            : '1. 修复Bug\n2. 体验优化',
-      isForce: i === 0,
-      isLatest: i === 0,
-      status,
-      fileSize: `${(Math.random() * 100 + 20).toFixed(1)} MB`,
-      createTime: new Date(Date.now() - i * 86400000 * 7).toLocaleString(getLocale()),
-      createBy: '管理员'
-    };
-  });
-};
-
-const handleView = (record: VersionItem) => {
-  message.info(`查看版本 v${record.versionName} 详情`);
-};
-
-const handleDelete = (record: VersionItem) => {
-  message.success(`版本 v${record.versionName} 已删除`);
-  emit('delete', record);
-};
+const filteredList = computed(() => {
+  const keyword = (props.keyword || '').trim().toLowerCase();
+  const platform = props.platform || 'all';
+  return db.versions
+    .filter(item => {
+      const platformMatch = platform === 'all' || item.platform === platform;
+      const keywordMatch =
+        !keyword ||
+        item.versionName.includes(keyword) ||
+        item.platform.includes(keyword) ||
+        (platformMap[item.platform] || '').toLowerCase().includes(keyword);
+      return platformMatch && keywordMatch;
+    })
+    .sort((a, b) => b.createTime.localeCompare(a.createTime) || b.versionCode - a.versionCode);
+});
 
 const reload = () => {
   pagination.page = 1;
-  loadData();
 };
 
 defineExpose({ reload });
-
-onMounted(() => {
-  loadData();
-});
 
 watch(
   () => [props.platform, props.keyword],
@@ -272,19 +204,25 @@ watch(
     reload();
   }
 );
+
+/** 删除记录后当前页可能已越界，回落到最后一页，避免表格显示空页 */
+watch(
+  () => filteredList.value.length,
+  total => {
+    const lastPage = Math.max(1, Math.ceil(total / pagination.pageSize));
+    if (pagination.page > lastPage) pagination.page = lastPage;
+  }
+);
 </script>
 
 <template>
   <div class="version-list">
-    <NSpin :show="loading">
-      <NDataTable
-        :columns="columns"
-        :data="dataList"
-        :pagination="pagination"
-        :row-key="(row: VersionItem) => row.id"
-        :loading="loading"
-      />
-    </NSpin>
+    <NDataTable
+      :columns="columns"
+      :data="filteredList"
+      :pagination="pagination"
+      :row-key="(row: AppVersionConfig) => row.id"
+    />
   </div>
 </template>
 
