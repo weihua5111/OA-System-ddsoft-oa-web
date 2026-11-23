@@ -278,7 +278,7 @@ function goNewsList() {
 .portal-skeleton {
   display: grid;
   /* 20261123-chenweihua：与 top-section 同口径，骨架切真实内容时不跳动 */
-  grid-template-columns: 1fr calc((100% - 16px) * 0.45);
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
   margin-bottom: 16px;
 }
@@ -291,10 +291,9 @@ function goNewsList() {
 
 .top-section {
   display: grid;
-  /* 20261123-chenweihua：右上「最新发布」卡片宽度改为比下方栏目卡（如内部新闻）小 10%。
-     下方 grid-section 为 1fr 1fr、gap 16px，单卡宽 = (100% - 16px) / 2；
-     取其 90% 即 (100% - 16px) * 0.45，随容器宽度自适应，不再固定 360px。 */
-  grid-template-columns: 1fr calc((100% - 16px) * 0.45);
+  /* 20261123-chenweihua：「最新发布」与下方栏目卡（如内部新闻）同宽：
+     与 grid-section 同口径 1fr 1fr、gap 16px，单卡宽 = (100% - 16px) / 2，随容器自适应。 */
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
   margin-bottom: 16px;
 }
