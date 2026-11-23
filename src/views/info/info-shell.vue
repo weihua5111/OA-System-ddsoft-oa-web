@@ -128,7 +128,7 @@ function openTheme(): void {
   width: 100%;
   overflow: hidden;
   /* 外壳升为顶层布局后不再经过 GlobalContent 的 page-host，四周 12px 外框留白由外壳自己承担；
-     .inf-content 的 padding-right:0 依赖这份右留白，两者配套。 */
+     .inf-content 的 padding:0 依赖这份四周留白，两者配套。 */
   box-sizing: border-box;
   padding: 12px;
   color: var(--inf-text);
@@ -144,8 +144,7 @@ function openTheme(): void {
 .inf-content {
   flex: 1;
   overflow-y: auto;
-  padding: 12px;
-  /* 右侧留白单独归零：外框 .inf-app 已带右间距，内容区再留会双重留白 */
-  padding-right: 0;
+  /* 20261123-chenweihua：按需求上/下/左留白归零（右原本就是 0），四周间距统一由外框 .inf-app 的 12px 承担，避免双重留白 */
+  padding: 0;
 }
 </style>
