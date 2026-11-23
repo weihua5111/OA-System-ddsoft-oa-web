@@ -530,7 +530,7 @@ function openMerge(payload: any) {
   </div>
   <div
     v-else-if="getContentType(msg) === 'FILE'"
-    class="file-content"
+    class="msg-file-content"
     role="button"
     tabindex="0"
     :data-file-href="getRawFileHref(msg)"

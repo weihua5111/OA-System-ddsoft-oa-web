@@ -456,7 +456,7 @@ defineExpose({
             </template>
             <template v-else-if="msg.contentType === 'FILE'">
               <div
-                class="file-content clickable"
+                class="msg-file-content clickable"
                 role="button"
                 tabindex="0"
                 @click="handleFileClick(msg)"
@@ -558,7 +558,7 @@ defineExpose({
   border-radius: 4px;
 }
 
-.file-content {
+.msg-file-content {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -574,7 +574,7 @@ defineExpose({
   opacity: 0.9;
 }
 
-.file-content .icon-carbon {
+.msg-file-content .icon-carbon {
   font-size: 20px;
   color: rgb(var(--primary-color));
 }

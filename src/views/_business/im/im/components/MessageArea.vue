@@ -1680,8 +1680,7 @@ onMounted(() => {
 }
 </style>
 
-<!-- 合并转发详情弹层等与气泡共用类名 -->
-<style lang="scss" src="./message-list-item.scss"></style>
-
-<!-- 合并转发详情弹层等与气泡共用类名 -->
+<!-- 合并转发详情弹层等与气泡共用类名。
+     20261124-chenweihua：去掉重复引入（同一样式块此前写了两次）；本文件无 scoped，
+     类名必须保持唯一（如 msg-file-content），避免污染其它页面同名类 -->
 <style lang="scss" src="./message-list-item.scss"></style>

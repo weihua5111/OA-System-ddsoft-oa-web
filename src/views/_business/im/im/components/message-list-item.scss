@@ -281,7 +281,10 @@
   font-size: 13px;
 }
 
-.file-content {
+/* 20261124-chenweihua：类名加 msg- 前缀。本文件经 MessageArea.vue 非 scoped 引入，
+   原 .file-content 与文件管理页右卡同名，flex 居中/内边距等规则全局泄漏，
+   把文件管理主内容压成内容高并垂直居中（顶部大片空白）。改名后 IM 各处同步更新 */
+.msg-file-content {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -299,11 +302,11 @@
     box-shadow 0.2s;
 }
 
-.file-content:hover {
+.msg-file-content:hover {
   background: rgb(var(--primary-color) / 0.06);
   border-color: #91caff;
 }
-.file-content:hover .file-name {
+.msg-file-content:hover .file-name {
   color: rgb(var(--primary-color));
 }
 

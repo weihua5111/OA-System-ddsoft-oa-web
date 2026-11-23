@@ -864,7 +864,7 @@ watch(activeTab, () => {
                     <!-- 文件消息 -->
                     <div
                       v-else-if="msg._parsed?.type === 'file'"
-                      class="file-content"
+                      class="msg-file-content"
                       role="button"
                       tabindex="0"
                       @click.stop="handleFilePreviewOpen(msg._parsed)"
@@ -1144,7 +1144,7 @@ watch(activeTab, () => {
 }
 
 /* 文件消息 - 与聊天页面一致 */
-.file-content {
+.msg-file-content {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1157,7 +1157,7 @@ watch(activeTab, () => {
   transition: background 0.2s;
 }
 
-.file-content:hover {
+.msg-file-content:hover {
   background: var(--fill-3);
 }
 
