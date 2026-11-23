@@ -2229,6 +2229,26 @@ const customRoutes: ManualRoute[] = [
       order: 59
     },
     children: [
+      // 20261116-chenweihua：ct 重构新 IA（T0-09）——手写 collab-task 父路由会覆盖 elegant
+      // 生成的同名路由树，新页面必须在此登记（与 extended-views.ts 视图注册配套）。
+      {
+        name: 'collab-task_my',
+        path: '/collab-task/my',
+        component: 'view.collab-task_my',
+        meta: { title: '我的任务', icon: 'mdi:account-check-outline' }
+      },
+      {
+        name: 'collab-task_space',
+        path: '/collab-task/space',
+        component: 'view.collab-task_space',
+        meta: { title: '项目空间', icon: 'mdi:folder-outline' }
+      },
+      {
+        name: 'collab-task_task_detail',
+        path: '/collab-task/task/detail/:id',
+        component: 'view.collab-task_task_detail',
+        meta: { title: '任务详情', hideInMenu: true }
+      },
       // 20261107-chenweihua：任务进度工作台（独立页面，复用 collab-task 的 API 与 store；
       // 删除时移除本条 + extended-views.ts 里的同名视图登记即可）
       {
@@ -3010,12 +3030,6 @@ const customRoutes: ManualRoute[] = [
           hideInMenu: true,
           keepAlive: true
         }
-      },
-      {
-        name: 'info_news_audit',
-        path: '/info/news/audit',
-        component: 'view.info_news_audit',
-        meta: { title: '信息审核', i18nKey: 'route.info_news_audit', constant: true, hideInMenu: true }
       },
       {
         name: 'info_news_stat',
@@ -4666,6 +4680,15 @@ export const crmRoutes: AnyElegantRoute[] = [
             path: '/crms/config/message',
             component: 'view.crms_config_message',
             meta: { title: '内部消息' }
+          },
+          {
+            // 20261123-chenweihua：产品主数据维护入口。
+            // 后端 /crm/product/** 六个端点早就齐了，前端 API 也写好了却全仓零引用，
+            // 导致「按分类汇总」报表只能围着种子数据算 —— 这一页把目录做成可维护的。
+            name: 'crms_config_product',
+            path: '/crms/config/product',
+            component: 'view.crms_config_product',
+            meta: { title: '产品主数据' }
           }
         ]
       },
@@ -5018,6 +5041,26 @@ export const crmRoutes: AnyElegantRoute[] = [
     ]
   }
 ];
+
+/**
+ * 20261123-chenweihua：/crms 里「本来就是深链、不该出现在导航」的页面路径。
+ *
+ * 必须在下面统一打 hideInMenu 之前采集：外壳侧栏（views/crms/shell/nav.ts）要用它区分
+ *   「详情页/报价页这类只在页面内跳转的深链」和「为了不在 OA 主菜单重复而统一隐藏的普通页」。
+ * 采集后再统一隐藏，两者就分不出来了（都变成 hideInMenu: true）。
+ */
+export const crmsDeepLinkPaths: string[] = [];
+
+function collectCrmsDeepLinkPaths(routes: AnyElegantRoute[]): void {
+  routes.forEach(route => {
+    if (route.meta?.hideInMenu && route.path) {
+      crmsDeepLinkPaths.push(route.path.toString().replace(/\/$/, ''));
+    }
+    if (route.children?.length) collectCrmsDeepLinkPaths(route.children);
+  });
+}
+
+collectCrmsDeepLinkPaths(crmRoutes[0].children ?? []);
 
 /**
  * 20261123-chenweihua：/crms 独立子系统——子页从 OA 主菜单里收掉。

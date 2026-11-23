@@ -35,6 +35,8 @@ import {
   fetchSaveMenuNode
 } from '@/service/api/system/menu-admin';
 import type { MenuNode, MenuType } from '@/service/api/system/menu-admin';
+// 20261123-chenweihua：链接类型「应用」的选择器改取应用管理真实应用列表（与 /app-admin 同源）
+import { fetchGetAppSimpleList } from '@/service/api/system/app-admin';
 // 20260816-陈伟华-统一附件上传：结构图片/选中图标改用统一附件上传向导上传（见 docs/20260812-统一附件上传使用指南.md）
 import { uploadFile } from '@/service/api/system/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -396,10 +398,29 @@ function normalizeListPayload(input: any): any[] {
   return [];
 }
 
+// 20261123-chenweihua：应用选项以应用管理列表为数据源（label=应用名、value=应用ID，
+// 与「链接栏存名称、*Corresponding 存对象ID」的存储口径一致）；接口失败返回空，不混入菜单
+function toAppOptions(res: unknown) {
+  if (!res) return [];
+  return normalizeListPayload(res)
+    .map((item: any) => {
+      const id = item.id;
+      const name = item.appName;
+      if (id == null || !name) return null;
+      return { label: String(name), value: String(id) };
+    })
+    .filter(Boolean) as Array<{ label: string; value: string }>;
+}
+
 async function loadRealSelectorOptions() {
   try {
     // 20260520-陈伟华-菜单管理100%对齐：仅请求当前后端已实现且稳定的流程接口；其余对象使用菜单类型映射兜底，避免 404 噪音
-    const flowRes = await fetchGetFlowDefinitionOptions({ pageNum: 1, pageSize: 200 });
+    // 20261123-chenweihua：应用并行请求应用管理真实列表，修复「应用」类型点出菜单列表的问题；
+    // 应用接口单独 catch：失败只置空应用选项，不回退菜单，也不牵连流程接口
+    const [flowRes, appRes] = await Promise.all([
+      fetchGetFlowDefinitionOptions({ pageNum: 1, pageSize: 200 }),
+      fetchGetAppSimpleList().catch(() => null)
+    ]);
 
     const flowList = normalizeListPayload(flowRes);
     flowModelOptions.value = flowList
@@ -413,8 +434,8 @@ async function loadRealSelectorOptions() {
 
     const fallbackOptions = toSelectorOptions(menuAllList.value);
     tableOptions.value = fallbackOptions;
-    appOptions.value = fallbackOptions;
     articleOptions.value = fallbackOptions;
+    appOptions.value = toAppOptions(appRes);
 
     newFlowModelOptions.value = [...flowModelOptions.value];
     newTableOptions.value = [...tableOptions.value];
@@ -430,12 +451,14 @@ function loadSelectorOptions() {
   const options = toSelectorOptions(menuAllList.value);
   flowModelOptions.value = options;
   tableOptions.value = options;
-  appOptions.value = options;
   articleOptions.value = options;
   newFlowModelOptions.value = options;
   newTableOptions.value = options;
-  newAppOptions.value = options;
   newArticleOptions.value = options;
+  // 20261123-chenweihua：应用选项只认应用管理列表（见 toAppOptions），兜底路径不回填菜单映射，
+  // 避免「应用」类型在降级时又弹出菜单列表
+  appOptions.value = [];
+  newAppOptions.value = [];
   hydrateObjectDisplayNames();
 }
 

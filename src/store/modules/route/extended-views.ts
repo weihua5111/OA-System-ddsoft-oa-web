@@ -598,6 +598,10 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'collab-task_report_detail': () => import('@/views/collab-task/report/detail/index.vue'),
   // 20261107-chenweihua：任务进度工作台（独立路由，数据只存浏览器本地，不依赖 collab-task 的接口与 mock）
   'collab-task_workbench': () => import('@/views/collab-task/workbench/index.vue'),
+  // 20261116-chenweihua：ct 重构新 IA（T0-09），对接 /oa/ct/* 新契约
+  'collab-task_my': () => import('@/views/collab-task/my/index.vue'),
+  'collab-task_space': () => import('@/views/collab-task/space/index.vue'),
+  'collab-task_task_detail': () => import('@/views/collab-task/task/detail/[id].vue'),
 
   // === 20260823-信息文章发布平台（/info/*，见 docs/信息文章发布平台-需求分析与实施计划.md §8） ===
   // routes/index.ts dynamicConstantRoutes 已注册 /info/system 等 constant 路由；
@@ -611,7 +615,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   info_portal_column: () => import('@/views/info/portal/column.vue'),
   info_news_list: () => import('@/views/info/news/list.vue'),
   info_news_detail: () => import('@/views/info/news/detail.vue'),
-  info_news_audit: () => import('@/views/info/news/audit.vue'),
   info_news_stat: () => import('@/views/info/news/stat.vue'),
   info_news_publish: () => import('@/views/info/news/publish.vue'),
   info_system_config: () => import('@/views/info/system/config.vue'),

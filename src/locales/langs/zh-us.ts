@@ -1059,7 +1059,6 @@ const local: App.I18n.Schema = {
     info_portal_column: '信息中心',
     info_news_list: '信息列表',
     info_news_detail: '信息详情',
-    info_news_audit: '信息审核',
     info_news_stat: '信息统计',
     info_news_publish: '新建信息',
     info_system_config: '信息配置',
