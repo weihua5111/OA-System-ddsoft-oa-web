@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- 20261124-chenweihua：许可文件 PDF 独立查看器（新窗口内 pdf.js 渲染 canvas，不走系统/浏览器原生阅读器）。
+     占位符 __PDFJS__/__WORKER__/__PDF__/__TITLE__ 由 tech-support-dialog.ts 注入 vite 资产地址 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  html,body{margin:0;height:100%;background:#525659;}
+  header{position:fixed;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#323639;color:#f1f5f9;font:13px/1 "PingFang SC","Microsoft YaHei",sans-serif;z-index:1;}
+  #pages{padding:56px 0 24px;display:flex;flex-direction:column;align-items:center;gap:12px;}
+  canvas{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4);}
+  #err{color:#fecaca;padding:16px;font:14px/1.7 "PingFang SC","Microsoft YaHei",sans-serif;}
+</style>
+</head>
+<body>
+<header><strong>__TITLE__</strong><span id="info"></span></header>
+<div id="pages"></div>
+<script type="module">
+import * as pdfjs from '__PDFJS__';
+pdfjs.GlobalWorkerOptions.workerSrc = '__WORKER__';
+const wrap = document.getElementById('pages');
+try {
+  const doc = await pdfjs.getDocument({ url: '__PDF__' }).promise;
+  document.getElementById('info').textContent = '共 ' + doc.numPages + ' 页';
+  // 按窗口宽度适配页宽，devicePixelRatio 提升清晰度
+  const width = Math.min(960, window.innerWidth - 48);
+  const ratio = window.devicePixelRatio || 1;
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: width / base.width });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(viewport.width * ratio);
+    canvas.height = Math.floor(viewport.height * ratio);
+    canvas.style.width = Math.floor(viewport.width) + 'px';
+    canvas.style.height = Math.floor(viewport.height) + 'px';
+    wrap.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(ratio, ratio);
+    await page.render({ canvasContext: ctx, canvas, viewport }).promise;
+  }
+} catch (e) {
+  wrap.innerHTML = '<div id="err">PDF 加载失败：' + (e && e.message ? e.message : e) + '</div>';
+}
+</script>
+</body>
+</html>
