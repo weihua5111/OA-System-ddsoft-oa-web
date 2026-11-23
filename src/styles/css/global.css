@@ -785,6 +785,17 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /*
+ * === 顶部菜单项水平间距收窄 ===
+ * 20261123-chenweihua：顶部菜单模式(horizontal)/顶部混合头部优先(top-hybrid-header-first)
+ * 顶栏菜单项左右间距 20px 收窄到 10px。Naive 水平菜单默认 padding: 0 20px 写死无变量，
+ * 用 ID+守卫类选择器提高特异性覆盖；守卫类仅这两种布局挂在顶栏菜单容器上
+ * （见 global-header/index.vue），其余布局与业务页面 NMenu 不受影响。
+ */
+#__GLOBAL_HEADER_MENU__.sys-top-menu-compact .n-menu--horizontal .n-menu-item-content {
+  padding: 0 10px;
+}
+
+/*
  * === 菜单图标大小 ===
  * 图标 svg 的 width/height 是 1em，实际尺寸取决于 svg 自身的 font-size；
  * 而该 font-size 由 SvgIconVNode 以内联 style 写死（静态路由菜单固定 20），

@@ -48,6 +48,10 @@ const tenantId = ref<CommonType.IdType>(authStore.userInfo?.user?.tenantId || '0
  * 合并成一个对象只是为了少一次 :style 绑定。
  */
 const menuStyle = computed(() => ({ ...themeStore.menuBackgroundStyle, ...themeStore.systemMenuVars }));
+
+// 20261123-chenweihua：顶部菜单模式/顶部混合头部优先的守卫类，
+// 顶栏菜单项水平间距收窄（规则见 global.css 的 sys-top-menu-compact），其余布局不挂类不受影响
+const isTopMenuCompact = computed(() => ['horizontal', 'top-hybrid-header-first'].includes(themeStore.layout.mode));
 </script>
 
 <template>
@@ -72,7 +76,7 @@ const menuStyle = computed(() => ({ ...themeStore.menuBackgroundStyle, ...themeS
       v-if="showMenu"
       :id="GLOBAL_HEADER_MENU_ID"
       class="h-full flex-y-center flex-1-hidden"
-      :class="themeStore.systemMenuClass"
+      :class="[themeStore.systemMenuClass, { 'sys-top-menu-compact': isTopMenuCompact }]"
       :style="menuStyle"
     ></div>
     <div v-else class="h-full flex-y-center flex-1-hidden">
