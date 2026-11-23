@@ -5,7 +5,7 @@
  * 原实现是点击直接跳外链；这里改为点击弹出本框，框内含：
  *   1) 源码仓库地址（GitCode / GitHub / Gitee）
  *   2) 著作权与许可权利说明
- *   3) 许可文件 PDF 预览（src/assets/legal 下由 LICENSE / EULA 原文排版生成）
+ *   3) 许可文件 PDF 链接（src/assets/legal 下由 LICENSE / EULA 原文排版生成，新标签原生打开）
  *
  * WHY 不用框架组件：7 个登录模板各有一套布局与样式，弹框做成模块级单例，
  * 任何模板只要调用 openTechSupportDialog() 即可，不必塞进各自的 <template>，
@@ -15,8 +15,8 @@
  * 留空则该项不渲染（不展示占位假链接）。
  */
 
-// 20261124-chenweihua：PDF 走 vite 资产管线（?url 导入）。public 目录在 dev server 有启动期缓存，
-// 新增文件会落 SPA 兜底返回 index.html 致 iframe ERR_ABORTED；资产导入 dev/build 都保证 application/pdf
+// 20261124-chenweihua：PDF 走 vite 资产管线（?url 导入），dev/build 都保证 application/pdf；
+// 链接不做任何 JS 拦截，target=_blank 原生新标签打开，浏览器内置阅读器渲染，无层级/弹窗干扰
 import eulaPdfUrl from '@/assets/legal/EULA.pdf?url';
 import licensePdfUrl from '@/assets/legal/LICENSE.pdf?url';
 
@@ -66,55 +66,6 @@ function channelRows(): string {
   return '<div style="color:#94a3b8;">仓库地址以备案系统公示为准。</div>';
 }
 
-// 20261124-chenweihua：许可文件 PDF 预览层，盖在技术支持弹框上方，
-// iframe 走浏览器内置 PDF 阅读器，中文与排版由 PDF 自身保证
-const PDF_OVERLAY_ID = 'ddsoft-legal-pdf-overlay';
-
-function openLegalPdf(url: string, title: string): void {
-  if (document.getElementById(PDF_OVERLAY_ID)) return;
-
-  const overlay = document.createElement('div');
-  overlay.id = PDF_OVERLAY_ID;
-  overlay.setAttribute(
-    'style',
-    // 20261124-chenweihua：z-index 取 int 上限，确保预览层在任何外部抬升（如浏览器扩展
-    // 选中元素置顶）下仍盖住技术支持弹框
-    'position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:24px;'
-  );
-
-  const card = document.createElement('div');
-  card.setAttribute(
-    'style',
-    'width:min(960px,100%);height:min(92vh,100%);background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.35);'
-  );
-  card.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-bottom:1px solid #e2e8f0;">
-      <div style="font-size:15px;font-weight:600;color:#0f172a;">${escapeHtml(title)}</div>
-      <button type="button" id="ddsoft-legal-pdf-close" aria-label="关闭"
-        style="border:0;background:transparent;font-size:22px;line-height:1;color:#94a3b8;cursor:pointer;padding:2px 6px;">×</button>
-    </div>
-    <iframe src="${escapeHtml(url)}" title="${escapeHtml(title)}" style="flex:1;border:0;width:100%;"></iframe>
-  `;
-
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') close();
-  };
-
-  function close(): void {
-    overlay.remove();
-    document.removeEventListener('keydown', onKey);
-  }
-
-  overlay.addEventListener('click', event => {
-    if (event.target === overlay) close();
-  });
-  card.querySelector('#ddsoft-legal-pdf-close')?.addEventListener('click', close);
-  document.addEventListener('keydown', onKey);
-
-  overlay.appendChild(card);
-  document.body.appendChild(overlay);
-}
-
 /**
  * 打开「技术支持」弹框。重复调用不会叠加（同一时刻只保留一个）。
  */
@@ -158,23 +109,14 @@ export function openTechSupportDialog(): void {
 
     <div style="margin-top:18px;font-size:13px;font-weight:600;color:#334155;">许可文件</div>
     <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:16px;">
-      <a href="${escapeHtml(licensePdfUrl)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《软件许可协议》LICENSE</a>
-      <a href="${escapeHtml(eulaPdfUrl)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《最终用户许可协议》EULA</a>
+      <a href="${escapeHtml(licensePdfUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《软件许可协议》LICENSE</a>
+      <a href="${escapeHtml(eulaPdfUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《最终用户许可协议》EULA</a>
     </div>
 
     <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
       技术支持邮箱 <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#2563eb;text-decoration:none;">${escapeHtml(SUPPORT_EMAIL)}</a>
     </div>
   `;
-
-  // 20261124-chenweihua：这两个许可文件单独处理——点击开 PDF 预览层（弹框上方），
-  // 只绑定这两个链接，不影响弹框内仓库地址等其它链接
-  card.querySelectorAll<HTMLAnchorElement>('a[data-legal-link]').forEach(anchor => {
-    anchor.addEventListener('click', event => {
-      event.preventDefault();
-      openLegalPdf(anchor.href, anchor.textContent || '');
-    });
-  });
 
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') close();
