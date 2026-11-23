@@ -16,7 +16,9 @@ import {
   NSpin,
   NSwitch
 } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
+import { getServiceBaseURL } from '@/utils/service';
 import { $t } from '@/locales';
 
 defineOptions({
@@ -102,25 +104,23 @@ async function handleSave() {
   }
 }
 
+// 20261123-chenweihua：图标上传统一走 /admin/file_upload/direct；
+// 旧实现 fetch('/api/file/upload') + 从 result.data.path 取值，该路径后端不存在。
 async function handleUploadIcon(file: File, index: number, field: 'icon' | 'selectIcon') {
-  const formData = new FormData();
-  formData.append('file', file);
   try {
-    const res = await fetch('/api/file/upload', {
-      method: 'POST',
-      body: formData
-    });
-    const result = await res.json();
-    if (result.code === 0 || result.code === 200) {
-      tabBarData.list[index][field] = result.data?.path || result.data?.url || result.data;
-      if (field === 'icon') {
-        tabBarData.list[index].iconPreview = `/api/file/download?filePath=${tabBarData.list[index].icon}`;
-      } else {
-        tabBarData.list[index].selectIconPreview = `/api/file/download?filePath=${tabBarData.list[index].selectIcon}`;
-      }
-      window.$message?.success($t('common.uploadSuccess'));
+    const uploaded = await uploadToHref(file, 'home');
+    const href = uploaded.fileHref;
+    tabBarData.list[index][field] = href;
+    // 预览直接用静态映射地址，不再拼 /api/file/download（该下载接口不接收 fileHref 口径）
+    const previewSrc = `${getServiceBaseURL(import.meta.env as unknown as Env.ImportMeta).baseURL}${href}`;
+    if (field === 'icon') {
+      tabBarData.list[index].iconPreview = previewSrc;
+    } else {
+      tabBarData.list[index].selectIconPreview = previewSrc;
     }
-  } catch {
+    window.$message?.success($t('common.uploadSuccess'));
+  } catch (e) {
+    console.error('[mobile-app-setting] 图标上传失败', e);
     window.$message?.error($t('common.uploadFailed'));
   }
 }

@@ -36,11 +36,11 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
+import type { UploadCustomRequestOptions } from 'naive-ui';
 import { AddCircleOutline, CloudUploadOutline, EyeOutline, RemoveCircleOutline, TrashOutline } from '@vicons/ionicons5';
 import setSystemApi from '@/service/api/system/setSystem';
 import { fetchDeleteFile } from '@/service/api/project';
-import { getAuthorization } from '@/service/request/shared';
+import { uploadToHref } from '@/service/api/unified-upload';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import { $t } from '@/locales';
@@ -54,11 +54,7 @@ const message = useMessage();
 const loading = ref(false);
 const saving = ref(false);
 
-// 文件上传配置
-const uploadHeaders = {
-  Authorization: getAuthorization() || ''
-};
-
+// 20261123-chenweihua：上传改 custom-request 后不再需要手工拼鉴权头，uploadHeaders 已移除
 // 用户统一皮肤列表
 interface SkinItem {
   id?: string | number;
@@ -192,17 +188,26 @@ function beforeUpload(file: File) {
 }
 
 // 上传折叠图标
-function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
+// 20261123-chenweihua：上传统一走 /admin/file_upload/direct，
+// 存 fileHref 原值（展示侧 getImageUrl 会补 /api 前缀），不再拼双前缀。
+async function handleIconUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
   iconLoading.value = true;
-  if (options.file.status === 'finished') {
-    const url = (options.file.response as any)?.data?.relativeUrl || (options.file.response as any)?.data?.url;
-    if (url) {
-      collapseIcon.value = `/api${url}`;
-      message.success($t('page.personalSetting.style.text3'));
-    }
+  if (!raw) {
+    options.onError();
     iconLoading.value = false;
-  } else if (options.file.status === 'error') {
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    collapseIcon.value = uploaded.fileHref;
+    message.success($t('page.personalSetting.style.text3'));
+    options.onFinish();
+  } catch (e) {
+    console.error('[style-setting] 折叠图标上传失败', e);
     message.error($t('page.personalSetting.style.text4'));
+    options.onError();
+  } finally {
     iconLoading.value = false;
   }
 }
@@ -623,13 +628,10 @@ onMounted(() => {
               <NGi>
                 <NFormItem label="折叠图标">
                   <NUpload
-                    action="/api/admin/common/upload"
-                    :headers="uploadHeaders"
-                    :data="{ direName: 'fly' }"
+                    :custom-request="handleIconUpload"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/jpeg,image/png"
-                    @change="handleIconUpload"
                   >
                     <NSpace v-if="collapseIcon">
                       <NImage :src="getImageUrl(collapseIcon)" width="60" height="60" object-fit="cover" />

@@ -584,16 +584,21 @@ export function fetchDeleteCarouselImage(id: string | number) {
   });
 }
 
-/** 上传轮播图片 */
-export function fetchUploadCarouselImage(carouselId: string | number, file: File) {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('carouselId', String(carouselId));
+/**
+ * 上传轮播图片
+ *
+ * 20261123-chenweihua：字节流统一走 /admin/file_upload/direct（模块 carousel），
+ * 本接口只做业务登记：后端校验 fileHref 落在 carousel 目录、后缀为图片后写 carousel 表。
+ */
+export async function fetchUploadCarouselImage(carouselId: string | number, file: File) {
+  const info: any = await uploadFile(file, 'carousel');
   return request<string>({
     url: '/system/carousel/image/upload',
     method: 'post',
-    data: formData,
-    headers: { 'Content-Type': 'multipart/form-data' }
+    params: {
+      carouselId,
+      fileHref: info?.fileHref
+    }
   });
 }
 

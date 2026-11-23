@@ -44,7 +44,9 @@ const form = reactive({
   invoiceType: 'electronic' as CrmInvoiceType,
   invoiceDate: null as string | null,
   ownerId: null as string | null,
-  remark: ''
+  remark: '',
+  /** 备注信息：列表里「备注信息」列的来源，与「票据内容」remark 分开两个字段（20261123） */
+  remarkInfo: ''
 });
 
 const isEdit = computed(() => props.invoice !== null);
@@ -62,6 +64,7 @@ function fillInvoiceBase(source: CrmInvoice | null): void {
   form.invoiceType = source?.invoiceType ?? 'electronic';
   form.invoiceDate = source?.invoiceDate ?? null;
   form.remark = source?.remark ?? '';
+  form.remarkInfo = source?.remarkInfo ?? '';
 }
 
 /** 关联与金额字段 */
@@ -117,7 +120,8 @@ function handleSubmit(): void {
     invoiceDate: form.invoiceDate ?? undefined,
     ownerId: form.ownerId ?? undefined,
     ownerName: ownerNameOf(form.ownerId),
-    remark: form.remark.trim() || undefined
+    remark: form.remark.trim() || undefined,
+    remarkInfo: form.remarkInfo.trim()
   };
   if (props.invoice) payload.id = props.invoice.id;
   emit('submit', payload);
@@ -201,6 +205,15 @@ function handleSubmit(): void {
           clearable
           placeholder="选择负责人"
           @update:value="v => (form.ownerId = v)"
+        />
+      </NFormItem>
+      <NFormItem label="备注信息">
+        <NInput
+          :value="form.remarkInfo"
+          type="textarea"
+          :rows="2"
+          placeholder="选填：开票备注、寄送说明等"
+          @update:value="v => (form.remarkInfo = v)"
         />
       </NFormItem>
       <NFormItem label="备注">

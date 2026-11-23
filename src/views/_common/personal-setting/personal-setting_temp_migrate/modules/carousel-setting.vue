@@ -34,7 +34,8 @@ import {
   fetchGetApplicationList,
   fetchGetCarouselDetail,
   fetchGetCarouselList,
-  fetchUpdateCarousel
+  fetchUpdateCarousel,
+  fetchUploadCarouselImage
 } from '@/service/api/system/personal-setting';
 import { $t } from '@/locales';
 
@@ -446,6 +447,31 @@ function handlePreviewImage(row: any) {
 const uploadRef = ref();
 const uploading = ref(false);
 
+/**
+ * 20261123-chenweihua：改为 custom-request。
+ * 原来用 action + FormData 直传，上传入口收敛到 /admin/file_upload/direct 后，
+ * 这里先上传拿到 fileHref，再调业务登记接口。
+ */
+async function customCarouselUpload({ file }: { file: { file?: File | null } }) {
+  uploading.value = true;
+  try {
+    const raw = file.file as File;
+    const data = await fetchUploadCarouselImage(editingCarousel.id || 0, raw);
+    if (data) {
+      if (imageModalVisible.value) {
+        editingImage.imgUrl = data;
+      }
+      message.success($t('common.uploadSuccess'));
+    } else {
+      message.error($t('common.uploadFail'));
+    }
+  } catch {
+    message.error($t('common.uploadFail'));
+  } finally {
+    uploading.value = false;
+  }
+}
+
 function handleUploadFinish(options: { file: UploadFileInfo; event?: Event }) {
   const response = (options.event as any)?.target?.response;
   if (response) {
@@ -705,12 +731,9 @@ onMounted(() => {
               <div class="mt-8px">
                 <NUpload
                   ref="uploadRef"
-                  action="/api/system/carousel/image/upload"
-                  :data="{ carouselId: editingCarousel.id || 0 }"
+                  :custom-request="customCarouselUpload"
                   :show-file-list="false"
                   accept="image/*"
-                  @finish="handleUploadFinish"
-                  @error="handleUploadError"
                 >
                   <NButton size="small" type="primary" :loading="uploading">
                     {{ $t('common.upload') }}

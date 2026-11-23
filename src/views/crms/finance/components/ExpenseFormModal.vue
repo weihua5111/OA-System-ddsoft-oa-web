@@ -42,6 +42,14 @@ const show = defineModel<boolean>('show', { required: true });
 
 const form = reactive({
   expenseNo: '',
+  /**
+   * 费用名称 / 费用描述。
+   *
+   * 20261123-chenweihua：这两列是列表默认列（`expenseName`）与明细列（`description`），
+   * 后端实体与表早就有，但表单里一直没有输入项、Cmd 也没接 —— 结果列永远显示「—」。
+   */
+  expenseName: '',
+  description: '',
   customerId: null as string | null,
   opportunityId: null as string | null,
   orderId: null as string | null,
@@ -69,6 +77,8 @@ const visibleOpportunityOptions = computed(() => {
 /** 费用自身字段 */
 function fillExpenseBase(source: CrmExpense | null): void {
   form.expenseNo = source?.expenseNo ?? '';
+  form.expenseName = source?.expenseName ?? '';
+  form.description = source?.description ?? '';
   form.expenseType = source?.expenseType ?? 'travel';
   form.amount = source?.amount ?? null;
   form.expenseDate = source?.expenseDate ?? null;
@@ -116,6 +126,8 @@ function handleSubmit(): void {
   const opportunity = props.opportunityOptions.find(item => item.value === form.opportunityId);
   const payload: CrmExpenseCmd = {
     expenseNo: form.expenseNo.trim(),
+    expenseName: form.expenseName.trim(),
+    description: form.description.trim(),
     customerId: form.customerId,
     customerName: customerNameOf(form.customerId),
     opportunityId: form.opportunityId,
@@ -147,6 +159,9 @@ function handleSubmit(): void {
     <NForm class="crm-form-grid" label-placement="left" label-width="96" size="small">
       <NFormItem label="费用单号" required>
         <NInput :value="form.expenseNo" placeholder="如 EXP-2026-001" @update:value="v => (form.expenseNo = v)" />
+      </NFormItem>
+      <NFormItem label="费用名称">
+        <NInput :value="form.expenseName" placeholder="如 客户拜访差旅费" @update:value="v => (form.expenseName = v)" />
       </NFormItem>
       <NFormItem label="所属客户">
         <NSelect
@@ -208,6 +223,15 @@ function handleSubmit(): void {
           clearable
           placeholder="选择负责人"
           @update:value="v => (form.ownerId = v)"
+        />
+      </NFormItem>
+      <NFormItem label="费用描述">
+        <NInput
+          :value="form.description"
+          type="textarea"
+          :rows="2"
+          placeholder="选填：这笔钱花在什么事上"
+          @update:value="v => (form.description = v)"
         />
       </NFormItem>
       <NFormItem label="备注">

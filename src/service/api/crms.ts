@@ -1268,6 +1268,8 @@ export function fetchCrmDealRate(params?: {
  * 20261031-chenweihua：指标 code 共九个 ——
  * followup / followupCustomer / dealOrder / dealAmount / dealProduct /
  * cost / profit / refund / received。
+ * 20261123-chenweihua：新增 newCustomer / newLead / newOpportunity / newOrder
+ * 四个月度原始值指标（工作台指标卡迷你趋势图用），原有九项不变。
  */
 export function fetchCrmBizComprehensive(params?: {
   metric?: string | null;
@@ -1333,6 +1335,8 @@ export function fetchCrmProductPage(params: {
   keyword?: string | null;
   /** 分类 id（后端会自动连同其下级分类一起展开） */
   categoryId?: string | null;
+  /** 状态：active 启用 / inactive 停用（留给维护页做状态筛选） */
+  status?: string | null;
 }) {
   return request<CrmPageResult<CrmProduct>>({
     url: '/crm/product/page',
@@ -1354,4 +1358,19 @@ export function fetchCrmProductCategoryTree() {
 /** 新建产品 */
 export function createCrmProduct(cmd: CrmProductCmd) {
   return request<string>({ url: '/crm/product', method: 'post', data: cmd });
+}
+
+/**
+ * 修改产品
+ *
+ * 20261123-chenweihua：主键走 `id` 字段（后端 `ProductCmd` 自带 id，
+ * `update` 端点靠它定位），不是放在 URL 上 —— 与后端 `@PostMapping("/update")` 对齐。
+ */
+export function updateCrmProduct(cmd: CrmProductCmd & { id: string }) {
+  return request<void>({ url: '/crm/product/update', method: 'post', data: cmd });
+}
+
+/** 删除产品（逻辑删除），id 在 URL 上 */
+export function removeCrmProduct(id: string) {
+  return request<void>({ url: `/crm/product/${id}/remove`, method: 'post' });
 }

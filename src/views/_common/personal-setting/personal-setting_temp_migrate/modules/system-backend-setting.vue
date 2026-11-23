@@ -38,7 +38,8 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { $t } from '@/locales';
 
 // 定义接口
@@ -324,18 +325,21 @@ async function handleSaveContact() {
 }
 
 // ========== Logo上传 ==========
-function handleLogoUploadFinish(options: { file: UploadFileInfo; event?: Event }) {
-  const response = (options.event as any)?.target?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.data) {
-        contactConfig.logoUrl = res.data;
-        message.success($t('common.uploadSuccess'));
-      }
-    } catch {
-      message.error($t('common.uploadFail'));
-    }
+async function handleLogoUploadFinish(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    contactConfig.logoUrl = uploaded.fileHref;
+    message.success($t('common.uploadSuccess'));
+    options.onFinish();
+  } catch (e) {
+    console.error('[system-backend-setting.vue] handleLogoUploadFinish 上传失败', e);
+    message.error($t('common.uploadFail'));
+    options.onError();
   }
 }
 
@@ -777,12 +781,7 @@ onMounted(() => {
                 <NFormItem :label="$t('page.personalSetting.systemBackend.logo')">
                   <NInput v-model:value="contactConfig.logoUrl" placeholder="Logo URL" readonly />
                   <div class="mt-8px">
-                    <NUpload
-                      action="/api/file/upload"
-                      :show-file-list="false"
-                      accept="image/*"
-                      @finish="handleLogoUploadFinish"
-                    >
+                    <NUpload :custom-request="handleLogoUploadFinish" :show-file-list="false" accept="image/*">
                       <NButton size="small" type="primary">{{ $t('common.upload') }}</NButton>
                     </NUpload>
                   </div>

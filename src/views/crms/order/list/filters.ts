@@ -129,12 +129,13 @@ export function buildOrderQuery(input: OrderQueryInput): OrderListQuery {
   if (filters.deptId) query.deptId = filters.deptId;
   if (filters.orderDateRange) {
     // 签单日期 = order_date（不是创建时间）
-    query.orderDateStart = filters.orderDateRange[0];
-    query.orderDateEnd = filters.orderDateRange[1];
+    query.dateStart = filters.orderDateRange[0];
+    query.dateEnd = filters.orderDateRange[1];
   }
   if (filters.createRange) {
-    query.dateStart = filters.createRange[0];
-    query.dateEnd = filters.createRange[1];
+    // 创建时间 = create_time；后端用独立字段承接，不能复用 dateStart（那是 order_date）
+    query.createTimeStart = filters.createRange[0];
+    query.createTimeEnd = filters.createRange[1];
   }
   const scope = scopeOf(category);
   if (scope) query.scope = scope;

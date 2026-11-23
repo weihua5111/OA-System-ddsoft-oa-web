@@ -29,7 +29,7 @@ import {
   NUploadDragger,
   useMessage
 } from 'naive-ui';
-import type { FormItemRule, FormRules, UploadFileInfo } from 'naive-ui';
+import type { FormItemRule, FormRules, UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
 import { AddOutline, ArrowBackOutline, CloudUploadOutline } from '@vicons/ionicons5';
 import {
   type CommunityContractCreateDTO,
@@ -37,7 +37,7 @@ import {
   fetchContractDetail,
   fetchContractUpdate
 } from '@/service/api/community';
-import { getAuthorization } from '@/service/request/shared';
+import { uploadToHref } from '@/service/api/unified-upload';
 
 defineOptions({ name: 'CommunityContractAdd' });
 
@@ -99,25 +99,25 @@ const rules: FormRules = {
   paymentType: [{ required: true, message: '请选择付款类型', trigger: 'change' }]
 };
 
-// 附件上传处理
-const uploadHeaders = {
-  Authorization: getAuthorization() || ''
-};
-
-function handleUploadFinish({ file, event }: { file: UploadFileInfo; event?: Event }) {
-  const response = (event as any)?.target?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.url) {
-        formData.attachmentUrls!.push(res.url);
-        message.success('上传成功');
-      }
-    } catch (e) {
-      message.error('上传失败');
-    }
+// 附件上传处理（20261123-chenweihua）
+// 原 action="/api/upload" 是前端臆造地址（后端无此路由，一直 404），改走统一上传入口。
+// file-list 由 formData.attachmentUrls 派生，成功时只往数组里塞 fileHref。
+async function handleUploadCustomRequest(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
   }
-  return false;
+  try {
+    const uploaded = await uploadToHref(raw, 'community');
+    formData.attachmentUrls!.push(uploaded.fileHref);
+    message.success('上传成功');
+    options.onFinish();
+  } catch (error) {
+    console.error('[community/contract/add] 附件上传失败:', error);
+    message.error((error as Error)?.message || '上传失败');
+    options.onError();
+  }
 }
 
 function handleUploadRemove({ file }: { file: UploadFileInfo }) {
@@ -413,8 +413,7 @@ onMounted(() => {
       </NFormItem>
       <NFormItem label="附件上传">
         <NUpload
-          :headers="uploadHeaders"
-          action="/api/upload"
+          :custom-request="handleUploadCustomRequest"
           :file-list="
             (formData.attachmentUrls || []).map((url, i) => ({
               id: String(i),
@@ -422,7 +421,6 @@ onMounted(() => {
               name: url.split('/').pop() || '附件'
             }))
           "
-          :on-finish="handleUploadFinish"
           :on-remove="handleUploadRemove"
           multiple
           drag-accept="*"

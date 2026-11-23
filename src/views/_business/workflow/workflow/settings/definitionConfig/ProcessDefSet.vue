@@ -48,7 +48,7 @@ import {
 import { fetchModelDetail, fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 import { fetchGetFormDesignPage, getFormDesignList } from '@/service/api/formDesign';
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
-import { getAuthorization } from '@/service/request/shared';
+import { UNIFIED_UPLOAD_PATH, uploadToHref } from '@/service/api/unified-upload';
 import { useAppStore } from '@/store/modules/app';
 import Icon from '@/components/common/Icon.vue';
 // 子面板组件 - 【对齐tr ProcessDefSet.vue: 各Tab对应的配置组件】
@@ -934,8 +934,8 @@ const timeOutNoticeExpression = ref({
 /** 图标类型 - 【对齐tr: iconType】 */
 const iconType = ref(1);
 
-/** 图标上传地址 - 【20260729-对齐 doc/FILE_UPLOAD_GUIDE.md 统一接口；页面无 NUpload 实际引用，保留供后续扩展使用】 */
-const fileAction = ref('/flowengine/file/upload?module=workflow');
+/** 图标上传入口（20261123-chenweihua：统一入口下不再需要页面级地址，保留字段兼容旧引用） */
+const fileAction = ref(UNIFIED_UPLOAD_PATH);
 
 /** 文档目录 - 【对齐tr: document，但页面内未实际使用】 */
 const document = ref({ direName: 'project' });
@@ -5013,67 +5013,27 @@ async function handleIconUpload(event: Event, field: 'imgurl' | 'imgurl2' | 'img
   }
 
   try {
-    // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一上传接口 /flowengine/file/upload?module=workflow
-    // 字段：file + module
-    // 响应：R.ok({data:{url, relativePath, filename, ...}})
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('module', 'workflow');
+    // 20261123-chenweihua：改走统一上传入口 /admin/file_upload/direct（module=workflow），只取 fileHref。
+    // 渲染侧是 formhost + imgurl（formhost 形如 /api），故保留带前导斜杠的 fileHref。
+    const uploaded = await uploadToHref(file, 'workflow');
+    const relativeUrl = uploaded.fileHref;
 
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/flowengine/file/upload?module=workflow');
-    const auth = getAuthorization();
-    if (auth) xhr.setRequestHeader('Authorization', auth);
-
-    await new Promise<void>((resolve, reject) => {
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            const resp = JSON.parse(xhr.responseText);
-            if (resp?.code !== 200 && resp?.code !== 0 && !resp?.success) {
-              reject(new Error(resp?.msg || '上传失败'));
-              return;
-            }
-            const data = resp?.data || resp;
-            const relativeUrl = data?.relativePath || data?.url || data?.relativeUrl || '';
-            if (!relativeUrl) {
-              reject(new Error(resp?.msg || '上传成功但响应缺 url'));
-              return;
-            }
-            // 更新到对应的图标字段
-            switch (field) {
-              case 'imgurl':
-                stepIconList.value.imgurl = relativeUrl;
-                break;
-              case 'imgurl2':
-                stepIconList.value.imgurl2 = relativeUrl;
-                break;
-              case 'imgurl3':
-                stepIconList.value.imgurl3 = relativeUrl;
-                break;
-            }
-            // 同步到 curFlowNodeData
-            if (curFlowNodeData.value?.basic?.stepIconList) {
-              safeCurFlowNodeData.value.basic.stepIconList[field] = relativeUrl;
-            }
-            resolve();
-          } catch (e: any) {
-            reject(new Error(`解析响应失败: ${e.message}`));
-          }
-        } else {
-          // 透传后端错误信息
-          let backendMsg = '';
-          try {
-            backendMsg = JSON.parse(xhr.responseText)?.msg || '';
-          } catch {
-            // ignore
-          }
-          reject(new Error(backendMsg || `HTTP ${xhr.status}: ${xhr.statusText}`));
-        }
-      };
-      xhr.onerror = () => reject(new Error('网络错误'));
-      xhr.send(formData);
-    });
+    // 更新到对应的图标字段
+    switch (field) {
+      case 'imgurl':
+        stepIconList.value.imgurl = relativeUrl;
+        break;
+      case 'imgurl2':
+        stepIconList.value.imgurl2 = relativeUrl;
+        break;
+      case 'imgurl3':
+        stepIconList.value.imgurl3 = relativeUrl;
+        break;
+    }
+    // 同步到 curFlowNodeData
+    if (curFlowNodeData.value?.basic?.stepIconList) {
+      safeCurFlowNodeData.value.basic.stepIconList[field] = relativeUrl;
+    }
 
     message.success('图标上传成功');
   } catch (error) {

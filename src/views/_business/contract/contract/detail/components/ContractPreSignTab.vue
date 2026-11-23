@@ -49,7 +49,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption, UploadCustomRequestOptions } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
 import {
@@ -61,7 +61,7 @@ import {
   EyeOutline,
   TimeOutline
 } from '@vicons/ionicons5';
-import { getAuthorization } from '@/service/request/shared';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { getLocale } from '@/utils/format';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -797,6 +797,29 @@ function handleIntentUploadChange(options: { fileList: unknown[] }) {
   intentFormData.attachmentIds = options.fileList.map((f: unknown) => (f as { id: string }).id);
 }
 
+/**
+ * 意向书附件上传（20261123-chenweihua）
+ * 原 action="/api/upload" 是前端臆造地址（后端无此路由，一直 404）。
+ * 改走统一入口后，把返回的文件主键写回文件对象，供 @change 收集 attachmentIds。
+ */
+async function handleIntentCustomRequest(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'contract');
+    (options.file as any).id = String(uploaded.id ?? uploaded.fileHref);
+    (options.file as any).url = uploaded.fileHref;
+    options.onFinish();
+  } catch (error) {
+    console.error('[ContractPreSignTab] 意向书附件上传失败:', error);
+    message.error((error as Error)?.message || '上传失败');
+    options.onError();
+  }
+}
+
 /** 关闭意向书抽屉 */
 function handleCloseIntentDrawer() {
   intentDrawerVisible.value = false;
@@ -1166,11 +1189,7 @@ function handleCloseNegotiationDrawer() {
           </NGrid>
 
           <NFormItem label="附件">
-            <NUpload
-              action="/api/upload"
-              :headers="{ Authorization: getAuthorization() || '' }"
-              @change="handleIntentUploadChange"
-            >
+            <NUpload :custom-request="handleIntentCustomRequest" @change="handleIntentUploadChange">
               <NButton>上传文件</NButton>
             </NUpload>
           </NFormItem>

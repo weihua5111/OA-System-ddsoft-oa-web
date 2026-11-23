@@ -3,6 +3,7 @@
  * 移植自 fieldsConfig.js (Vue 2)
  * 20260528-添加 TypeScript 类型声明
  */
+import { UNIFIED_UPLOAD_PATH } from '@/service/api/unified-upload';
 
 export interface FieldItem {
   type: string;
@@ -575,7 +576,8 @@ const fieldsConfig: FieldGroup[] = [
           'pageSize',
           'fullscreen'
         ],
-        uploadUrl: '/api/upload/image',
+        // 20261123-chenweihua：原 /api/upload/image 是前端臆造地址（后端无此路由），改为统一上传入口
+        uploadUrl: UNIFIED_UPLOAD_PATH,
         isShowCondition: false,
         condition: [{ conditionValue: '', controlFields: [] }]
       },

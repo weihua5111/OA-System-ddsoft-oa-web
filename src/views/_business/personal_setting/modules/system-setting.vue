@@ -47,11 +47,11 @@ import {
   NTooltip,
   NUpload
 } from 'naive-ui';
-import type { SelectOption, UploadFileInfo } from 'naive-ui';
+import type { SelectOption, UploadCustomRequestOptions } from 'naive-ui';
 import { AddOutline, CloudUploadOutline, EyeOutline, RemoveOutline, TrashOutline } from '@vicons/ionicons5';
 import setSystemApi from '@/service/api/system/setSystem';
 import { fetchGetAppLogo, fetchSaveAppLogo } from '@/service/api/system/personal-setting';
-import { getAuthorization } from '@/service/request/shared';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { useAuth } from '@/hooks/business/auth';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { $t } from '@/locales';
@@ -259,16 +259,23 @@ function beforeUpload(file: File) {
 }
 
 // 上传客服名片
-function handleCardUpload(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
-  if (options.file.status === 'finished') {
-    const response = options.file.response as any;
-    const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
-    if (url) {
-      otherConfig.cardImage = url.startsWith('/api') ? url : `/api${url}`;
-      window.$message?.success('上传成功');
-    }
-  } else if (options.file.status === 'error') {
+// 20261123-chenweihua：上传统一走 /admin/file_upload/direct（custom-request），
+// 这里只负责把 fileHref 写进表单字段；旧 action 路径 /api/admin/common/upload 后端并不存在。
+async function handleCardUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    otherConfig.cardImage = uploaded.fileHref;
+    window.$message?.success('上传成功');
+    options.onFinish();
+  } catch (e) {
+    console.error('[system-setting] 客服名片上传失败', e);
     window.$message?.error('上传失败');
+    options.onError();
   }
 }
 
@@ -279,16 +286,22 @@ function deleteCard() {
 }
 
 // 上传AppLogo
-function handleAppLogoUpload(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
-  if (options.file.status === 'finished') {
-    const response = options.file.response as any;
-    const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
-    if (url) {
-      otherConfig.appLogo = url.startsWith('/api') ? url : `/api${url}`;
-      window.$message?.success('上传成功');
-    }
-  } else if (options.file.status === 'error') {
+// 20261123-chenweihua：统一上传入口 + 回填 fileHref
+async function handleAppLogoUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    otherConfig.appLogo = uploaded.fileHref;
+    window.$message?.success('上传成功');
+    options.onFinish();
+  } catch (e) {
+    console.error('[system-setting] AppLogo 上传失败', e);
     window.$message?.error('上传失败');
+    options.onError();
   }
 }
 
@@ -299,16 +312,22 @@ function deleteAppLogo() {
 }
 
 // 上传浏览器Icon
-function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
-  if (options.file.status === 'finished') {
-    const response = options.file.response as any;
-    const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
-    if (url) {
-      otherConfig.browserIcon = url.startsWith('/api') ? url : `/api${url}`;
-      window.$message?.success('上传成功');
-    }
-  } else if (options.file.status === 'error') {
+// 20261123-chenweihua：统一上传入口 + 回填 fileHref
+async function handleIconUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    otherConfig.browserIcon = uploaded.fileHref;
+    window.$message?.success('上传成功');
+    options.onFinish();
+  } catch (e) {
+    console.error('[system-setting] 浏览器图标上传失败', e);
     window.$message?.error('上传失败');
+    options.onError();
   }
 }
 
@@ -319,16 +338,22 @@ function deleteIcon() {
 }
 
 // 上传内容区背景图
-function handleContentBgUpload(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
-  if (options.file.status === 'finished') {
-    const response = options.file.response as any;
-    const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
-    if (url) {
-      globalStyle.contentBgImage = url.startsWith('/api') ? url : `/api${url}`;
-      window.$message?.success('上传成功');
-    }
-  } else if (options.file.status === 'error') {
+// 20261123-chenweihua：统一上传入口 + 回填 fileHref
+async function handleContentBgUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    globalStyle.contentBgImage = uploaded.fileHref;
+    window.$message?.success('上传成功');
+    options.onFinish();
+  } catch (e) {
+    console.error('[system-setting] 内容区背景上传失败', e);
     window.$message?.error('上传失败');
+    options.onError();
   }
 }
 
@@ -339,16 +364,22 @@ function deleteContentBg() {
 }
 
 // 上传首页背景图
-function handleIndexBgUpload(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
-  if (options.file.status === 'finished') {
-    const response = options.file.response as any;
-    const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
-    if (url) {
-      globalStyle.indexBgImage = url.startsWith('/api') ? url : `/api${url}`;
-      window.$message?.success('上传成功');
-    }
-  } else if (options.file.status === 'error') {
+// 20261123-chenweihua：统一上传入口 + 回填 fileHref
+async function handleIndexBgUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    globalStyle.indexBgImage = uploaded.fileHref;
+    window.$message?.success('上传成功');
+    options.onFinish();
+  } catch (e) {
+    console.error('[system-setting] 登录页背景上传失败', e);
     window.$message?.error('上传失败');
+    options.onError();
   }
 }
 
@@ -907,13 +938,10 @@ onMounted(() => {
               <NGi v-if="globalStyle.indexBgType === '2'">
                 <NFormItem :label="$t('page.personalSetting.system.text4')">
                   <NUpload
-                    action="/api/admin/common/upload"
-                    :headers="{ Authorization: getAuthorization() || '' }"
-                    :data="{ direName: 'bg' }"
+                    :custom-request="handleIndexBgUpload"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/jpeg,image/png"
-                    @change="handleIndexBgUpload"
                   >
                     <NSpace v-if="globalStyle.indexBgImage">
                       <NImage :src="getImageUrl(globalStyle.indexBgImage)" width="60" height="30" object-fit="cover" />
@@ -972,13 +1000,10 @@ onMounted(() => {
               <NGi v-if="globalStyle.contentBgType === '1'">
                 <NFormItem label="上传背景图">
                   <NUpload
-                    action="/api/admin/common/upload"
-                    :headers="{ Authorization: getAuthorization() || '' }"
-                    :data="{ direName: 'bg' }"
+                    :custom-request="handleContentBgUpload"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/jpeg,image/png"
-                    @change="handleContentBgUpload"
                   >
                     <NSpace v-if="globalStyle.contentBgImage">
                       <NImage
@@ -1301,13 +1326,10 @@ onMounted(() => {
               <NGi>
                 <NFormItem label="客服经理名片">
                   <NUpload
-                    action="/api/admin/common/upload"
-                    :headers="{ Authorization: getAuthorization() || '' }"
-                    :data="{ direName: 'card' }"
+                    :custom-request="handleCardUpload"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/jpeg,image/png"
-                    @change="handleCardUpload"
                   >
                     <NSpace v-if="otherConfig.cardImage">
                       <NImage :src="getImageUrl(otherConfig.cardImage)" width="60" height="60" object-fit="cover" />
@@ -1335,13 +1357,10 @@ onMounted(() => {
               <NGi>
                 <NFormItem label="app/桌面Logo">
                   <NUpload
-                    action="/api/admin/common/upload"
-                    :headers="{ Authorization: getAuthorization() || '' }"
-                    :data="{ direName: 'logo' }"
+                    :custom-request="handleAppLogoUpload"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/jpeg,image/png"
-                    @change="handleAppLogoUpload"
                   >
                     <NSpace v-if="otherConfig.appLogo">
                       <NImage :src="getImageUrl(otherConfig.appLogo)" width="60" height="60" object-fit="cover" />
@@ -1395,13 +1414,10 @@ onMounted(() => {
               <NGi>
                 <NFormItem label="ICON">
                   <NUpload
-                    action="/api/admin/common/upload"
-                    :headers="{ Authorization: getAuthorization() || '' }"
-                    :data="{ direName: 'icon' }"
+                    :custom-request="handleIconUpload"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/jpeg,image/png,image/x-icon"
-                    @change="handleIconUpload"
                   >
                     <NSpace v-if="otherConfig.browserIcon">
                       <NImage :src="getImageUrl(otherConfig.browserIcon)" width="32" height="32" object-fit="cover" />

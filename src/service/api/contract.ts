@@ -4,6 +4,7 @@
  */
 
 import { request } from '@/service/request';
+import { uploadFile } from '@/service/api/system/personal-setting';
 
 /** 合同主体 */
 export interface Contract {
@@ -123,13 +124,22 @@ export function fetchContractStatistics() {
 
 // ==================== 合同附件 API ====================
 
-/** 上传合同附件 */
-export function uploadContractFile(contractId: number, formData: FormData) {
+/**
+ * 上传合同附件
+ *
+ * 20261123-chenweihua：文件本体统一走 /admin/file_upload/direct，这里只做业务登记。
+ */
+export async function uploadContractFile(contractId: number, formData: FormData) {
+  const file = formData.get('file') as File;
+  const info: any = await uploadFile(file, 'contract');
   return request<{ fileId: number; fileName: string; filePath: string }>({
-    url: `/system/contract/file/upload/${contractId}`,
+    url: `/system/contract/file/upload`,
     method: 'post',
-    data: formData,
-    headers: { 'Content-Type': 'multipart/form-data' }
+    params: {
+      fileName: info?.fileName || file?.name,
+      fileHref: info?.fileHref,
+      contractId: contractId || undefined
+    }
   });
 }
 

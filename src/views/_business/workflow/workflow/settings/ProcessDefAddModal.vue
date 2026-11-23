@@ -45,7 +45,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { SelectOption, TreeSelectOption, UploadFileInfo } from 'naive-ui';
+import type { SelectOption, TreeSelectOption, UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
 import type { CommonType } from 'untyping';
 import {
   type FlowProcate,
@@ -58,8 +58,8 @@ import {
   fetchRecordModelOpLog
 } from '@/service/api/workflow';
 import { fetchGetDeptTree } from '@/service/api/system';
-// 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权
-import { getAuthorization } from '@/service/request/shared';
+// 20261123-chenweihua：上传经 uploadToHref 走统一入口
+import { uploadToHref } from '@/service/api/unified-upload';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import Icon from '@/components/common/Icon.vue';
 
@@ -635,20 +635,14 @@ function handlePreviewUploadFinish() {
 }
 
 /**
- * 通用 NUpload customRequest：用项目 axios 实例上传，绕开 naive-ui 默认 XHR 实现。
- *
- * 为什么不用默认 action 模式：
- *   1. naive-ui 默认 XHR 上传完成后，on-finish 钩子里的 event.target 在某些构建下可能为 null；
- *   2. file.response 在某些版本中不会被自动填充。
- * 这里改用项目自带的 request（axios 实例），完整拿到响应，强制设置 file.url，
- * 让 NUpload 内部能渲染预览，同时调用业务回调处理封面/图标/预览。
+ * 通用 NUpload customRequest：所有上传都经 {@link uploadToHref} 走统一入口，
+ * 成功后设置 file.url 让 NUpload 内部能渲染预览，再把结果交给业务回调。
  */
 /**
- * 20260729-改造：流程配置图（封面/图标/预览图）改用 doc/FILE_UPLOAD_GUIDE.md 统一接口
- * - URL: POST /flowengine/file/upload?module=workflow
- * - 入参: file + module
- * - 响应: R.ok({data:{url, relativePath, ...}})
- * - 不再依赖 ossId（统一接口不带 ossId 入库，落库由流程定义业务表自行管理）
+ * 20261123-chenweihua：改走统一上传入口 /admin/file_upload/direct（module=workflow）。
+ * 原实现自拼 XHR 打 /flowengine/file/upload，后端已把落盘收口到统一入口，
+ * 这里只保留「拿到 fileHref → 通知业务回调」这一段。
+ * 回调参数保持原语义：url 带前导斜杠（预览用），relativePath 不带斜杠（入库用）。
  */
 interface CustomRequestContext {
   /** 成功回调：返回 url（用来立即预览）和 relativePath（用来落库） */
@@ -657,74 +651,27 @@ interface CustomRequestContext {
 }
 
 function buildCustomRequest(ctx: CustomRequestContext) {
-  return (options: {
-    file: { file?: File; name?: string };
-    onProgress: (e: { percent: number }) => void;
-    onFinish: () => void;
-    onError: () => void;
-  }) => {
+  return async (options: UploadCustomRequestOptions) => {
     const { file, onProgress, onFinish, onError } = options;
-    if (!file.file) {
+    const raw = (file as any)?.file as File | undefined;
+    if (!raw) {
       onError();
       return;
     }
-    const formData = new FormData();
-    formData.append('file', file.file);
-    formData.append('module', 'workflow');
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/flowengine/file/upload?module=workflow');
-    // 强制带 Sa-Token Bearer Authorization
-    const auth = getAuthorization();
-    if (auth) xhr.setRequestHeader('Authorization', auth);
-
-    xhr.upload.onprogress = e => {
-      if (e.lengthComputable) {
-        onProgress({ percent: Math.round((e.loaded / e.total) * 100) });
-      }
-    };
-
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try {
-          const data = JSON.parse(xhr.responseText);
-          if (data?.code === 200 || data?.code === 0 || data?.success) {
-            const payload = data?.data || data;
-            const url = payload?.url || payload?.relativePath || '';
-            const relativePath = payload?.relativePath || payload?.url || '';
-            const filename = payload?.filename || file.name;
-            if (url) {
-              (file as any).url = url;
-              ctx.onSuccess({ url, relativePath, filename });
-              onFinish();
-            } else {
-              ctx.onError();
-              onError();
-            }
-          } else {
-            console.error('[ProcessDefAddModal] 上传业务失败:', data);
-            ctx.onError();
-            onError();
-          }
-        } catch (e: any) {
-          console.error('[ProcessDefAddModal] 解析响应失败:', e);
-          ctx.onError();
-          onError();
-        }
-      } else {
-        console.error('[ProcessDefAddModal] HTTP', xhr.status, xhr.responseText);
-        ctx.onError();
-        onError();
-      }
-    };
-
-    xhr.onerror = () => {
-      console.error('[ProcessDefAddModal] 网络错误');
+    try {
+      onProgress({ percent: 30 });
+      const uploaded = await uploadToHref(raw, 'workflow');
+      onProgress({ percent: 100 });
+      const url = uploaded.fileHref;
+      const relativePath = url.replace(/^\//, '');
+      (file as any).url = url;
+      ctx.onSuccess({ url, relativePath, filename: uploaded.fileName });
+      onFinish();
+    } catch (e) {
+      console.error('[ProcessDefAddModal] 上传失败:', e);
       ctx.onError();
       onError();
-    };
-
-    xhr.send(formData);
+    }
   };
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
+import { UNIFIED_UPLOAD_PATH } from '@/service/api/unified-upload';
 import ElementTiptapWrapper from '@/components/tiptap/ElementTiptapWrapper.vue';
 
 const props = withDefaults(
@@ -71,7 +72,7 @@ const props = withDefaults(
       'pageSize',
       'fullscreen'
     ],
-    uploadUrl: '/api/upload/image',
+    uploadUrl: UNIFIED_UPLOAD_PATH,
     column: () => ({}),
     showPageBreaks: true,
     pageNumberFormat: '第 {current} 页 共 {total} 页'
@@ -106,7 +107,6 @@ const computedHeight = computed(() => {
 });
 
 const computedToolbar = computed(() => {
-
   if (props.column && props.column.toolbar && props.column.toolbar.length > 0) {
     return props.column.toolbar;
   }

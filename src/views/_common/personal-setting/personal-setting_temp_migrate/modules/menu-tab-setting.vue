@@ -35,7 +35,8 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, TreeSelectOption, UploadFileInfo } from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption, UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { $t } from '@/locales';
 
 // 定义选项接口
@@ -312,33 +313,39 @@ function handleCopyUrl(row: MenuTabItem) {
 }
 
 // ========== 图片上传 ==========
-function handleLogoUploadFinish(options: { file: UploadFileInfo; event?: Event }) {
-  const response = (options.event as any)?.target?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.data) {
-        editingItem.logoUrl = res.data;
-        message.success($t('common.uploadSuccess'));
-      }
-    } catch {
-      message.error($t('common.uploadFail'));
-    }
+async function handleLogoUploadFinish(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    editingItem.logoUrl = uploaded.fileHref;
+    message.success($t('common.uploadSuccess'));
+    options.onFinish();
+  } catch (e) {
+    console.error('[menu-tab-setting.vue] handleLogoUploadFinish 上传失败', e);
+    message.error($t('common.uploadFail'));
+    options.onError();
   }
 }
 
-function handleBackgroundUploadFinish(options: { file: UploadFileInfo; event?: Event }) {
-  const response = (options.event as any)?.target?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.data) {
-        editingItem.backgroundUrl = res.data;
-        message.success($t('common.uploadSuccess'));
-      }
-    } catch {
-      message.error($t('common.uploadFail'));
-    }
+async function handleBackgroundUploadFinish(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    editingItem.backgroundUrl = uploaded.fileHref;
+    message.success($t('common.uploadSuccess'));
+    options.onFinish();
+  } catch (e) {
+    console.error('[menu-tab-setting.vue] handleBackgroundUploadFinish 上传失败', e);
+    message.error($t('common.uploadFail'));
+    options.onError();
   }
 }
 
@@ -489,12 +496,7 @@ onMounted(() => {
               <NFormItem :label="$t('page.personalSetting.menuTab.logo')">
                 <NInput v-model:value="editingItem.logoUrl" placeholder="Logo URL" readonly />
                 <div class="mt-8px">
-                  <NUpload
-                    action="/api/file/upload"
-                    :show-file-list="false"
-                    accept="image/*"
-                    @finish="handleLogoUploadFinish"
-                  >
+                  <NUpload :custom-request="handleLogoUploadFinish" :show-file-list="false" accept="image/*">
                     <NButton size="small" type="primary">{{ $t('common.upload') }}</NButton>
                   </NUpload>
                   <NButton
@@ -516,12 +518,7 @@ onMounted(() => {
               <NFormItem :label="$t('page.personalSetting.menuTab.background')">
                 <NInput v-model:value="editingItem.backgroundUrl" placeholder="背景图片URL" readonly />
                 <div class="mt-8px">
-                  <NUpload
-                    action="/api/file/upload"
-                    :show-file-list="false"
-                    accept="image/*"
-                    @finish="handleBackgroundUploadFinish"
-                  >
+                  <NUpload :custom-request="handleBackgroundUploadFinish" :show-file-list="false" accept="image/*">
                     <NButton size="small" type="primary">{{ $t('common.upload') }}</NButton>
                   </NUpload>
                   <NButton

@@ -37,6 +37,7 @@ import {
 import type { UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：上传到 /flowengine/file/upload 后，再调 addattach 写流程实例附件表
 import { fetchDeleteAttachment, fetchUploadAttachment } from '@/service/api/workflow';
+import { uploadFile } from '@/service/api/system/personal-setting';
 import type { FlowAttachment } from '@/service/api/workflow/types';
 // 20260729-对齐：统一鉴权 + 统一上传
 import { getAuthorization } from '@/service/request/shared';
@@ -102,11 +103,10 @@ const uploadingFiles = ref<Map<string, { name: string; progress: number; status:
 const isDragging = ref(false);
 
 /**
- * 上传地址 —— 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：
- * 上传本身走统一接口 /flowengine/file/upload?module=workflow，
- * 然后再调用 /workflow/inststep/addattach 把元数据 + url 写入流程实例附件表。
+ * 上传地址（已废弃，保留说明）
+ * 20261123-chenweihua：上传入口收敛到 /admin/file_upload/direct，本组件改为调用
+ * service 层统一的 uploadFile(file, 'workflow')，不再持有硬编码 URL。
  */
-const uploadUrl = '/flowengine/file/upload?module=workflow';
 
 // ==================== 计算属性 ====================
 
@@ -197,60 +197,17 @@ async function handleUpload(options: UploadCustomRequestOptions) {
   });
 
   try {
-    // 步骤 1：统一接口上传物理文件
-    const formData = new FormData();
-    formData.append('file', fileInfo);
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', uploadUrl);
-
-    // Sa-Token Bearer Authorization
-    const auth = getAuthorization();
-    if (auth) xhr.setRequestHeader('Authorization', auth);
-
-    const fileUrl: string = await new Promise<string>((resolve, reject) => {
-      xhr.upload.onprogress = e => {
-        if (e.lengthComputable) {
-          const percent = Math.round((e.loaded / e.total) * 100);
-          uploadingFiles.value.set(fileId, {
-            name: fileInfo.name,
-            progress: percent,
-            status: 'uploading'
-          });
-          onProgress?.({ percent });
-        }
-      };
-      xhr.onload = () => {
-        if (xhr.status < 200 || xhr.status >= 300) {
-          // 透传后端错误信息
-          let backendMsg = '';
-          try {
-            backendMsg = JSON.parse(xhr.responseText)?.msg || '';
-          } catch {
-            // ignore
-          }
-          reject(new Error(backendMsg || `HTTP ${xhr.status}`));
-          return;
-        }
-        try {
-          const resp = JSON.parse(xhr.responseText);
-          if (resp?.code !== 200 && resp?.code !== 0 && !resp?.success) {
-            reject(new Error(resp?.msg || '上传失败'));
-            return;
-          }
-          const payload = resp?.data || resp;
-          const resolvedUrl = payload?.url || payload?.relativePath || '';
-          if (!resolvedUrl) {
-            reject(new Error(resp?.msg || '上传成功但响应缺 url'));
-            return;
-          }
-          resolve(resolvedUrl);
-        } catch (e: any) {
-          reject(new Error(`解析响应失败: ${e.message}`));
-        }
-      };
-      xhr.onerror = () => reject(new Error('网络错误'));
-      xhr.send(formData);
+    // 步骤 1：统一上传入口上传物理文件（20261123-chenweihua：不再自拼 XHR 直传）
+    const info: any = await uploadFile(fileInfo, 'workflow');
+    const fileUrl: string = info?.fileHref || '';
+    if (!fileUrl) {
+      throw new Error('上传成功但响应缺 fileHref');
+    }
+    onProgress?.({ percent: 100 });
+    uploadingFiles.value.set(fileId, {
+      name: fileInfo.name,
+      progress: 100,
+      status: 'uploading'
     });
 
     // 步骤 2：把元数据存到流程实例附件表

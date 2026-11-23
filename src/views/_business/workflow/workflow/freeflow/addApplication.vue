@@ -24,7 +24,8 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import {
   type AppGroup,
   type Application,
@@ -36,7 +37,6 @@ import {
   fetchTableDesignList
 } from '@/service/api/freeflow';
 import { $t } from '@/locales';
-import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -206,21 +206,43 @@ async function loadDataOptionList() {
 /**
  * 处理PC图标上传
  */
-function handleWebIconUpload({ file }: { file: UploadFileInfo }) {
-  if (file.status === 'finished') {
-    formData.webIcon = (file.response as any)?.data || '';
+// 20261123-chenweihua：上传统一走 /admin/file_upload/direct（module=workflow）
+async function handleWebIconUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
   }
-  return false;
+  try {
+    const uploaded = await uploadToHref(raw, 'workflow');
+    formData.webIcon = uploaded.fileHref;
+    options.onFinish();
+  } catch (e) {
+    console.error('[addApplication.vue] handleWebIconUpload 上传失败', e);
+    window.$message?.error('上传失败');
+    options.onError();
+  }
 }
 
 /**
  * 处理APP图标上传
  */
-function handleAppIconUpload({ file }: { file: UploadFileInfo }) {
-  if (file.status === 'finished') {
-    formData.appIcon = (file.response as any)?.data || '';
+// 20261123-chenweihua：上传统一走 /admin/file_upload/direct（module=workflow）
+async function handleAppIconUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
   }
-  return false;
+  try {
+    const uploaded = await uploadToHref(raw, 'workflow');
+    formData.appIcon = uploaded.fileHref;
+    options.onFinish();
+  } catch (e) {
+    console.error('[addApplication.vue] handleAppIconUpload 上传失败', e);
+    window.$message?.error('上传失败');
+    options.onError();
+  }
 }
 
 /**
@@ -452,12 +474,7 @@ watch(
         <NGrid :cols="2" :x-gap="16">
           <NGi>
             <NFormItem label="PC端图标">
-              <NUpload
-                action="/api/upload"
-                :headers="{ Authorization: getAuthorization() || '' }"
-                :show-file-list="false"
-                @finish="handleWebIconUpload"
-              >
+              <NUpload :custom-request="handleWebIconUpload" :show-file-list="false">
                 <NButton>上传图标</NButton>
               </NUpload>
               <div v-if="formData.webIcon" class="mt-2">
@@ -468,12 +485,7 @@ watch(
 
           <NGi>
             <NFormItem label="APP端图标">
-              <NUpload
-                action="/api/upload"
-                :headers="{ Authorization: getAuthorization() || '' }"
-                :show-file-list="false"
-                @finish="handleAppIconUpload"
-              >
+              <NUpload :custom-request="handleAppIconUpload" :show-file-list="false">
                 <NButton>上传图标</NButton>
               </NUpload>
               <div v-if="formData.appIcon" class="mt-2">

@@ -11,7 +11,7 @@
  *   ownerId→assigneeId、MyBatis-Plus 分页 records/total→ 前端 list/total、人名 ID→展示名等）。
  */
 import { request as flatRequest } from '@/service/request';
-import { getAuthorization } from '@/service/request/shared';
+import { uploadFile } from '@/service/api/system/personal-setting';
 import type {
   Acceptance,
   ApiResult,
@@ -979,36 +979,15 @@ export function addCheckRecord(input: CheckRecordInput): Promise<ApiResult<strin
  * 附件为独立表能力，无对应 Mock，失败时返回空/乐观结果，不阻断页面。
  */
 
-/** 物理文件上传：复用 AttachmentManager 同款 XHR 两步法之第一步，拿到可访问 url */
-function uploadPhysicalFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/flowengine/file/upload?module=workflow');
-    const auth = getAuthorization();
-    if (auth) xhr.setRequestHeader('Authorization', auth);
-    xhr.onload = () => {
-      if (xhr.status < 200 || xhr.status >= 300) {
-        reject(new Error(`HTTP ${xhr.status}`));
-        return;
-      }
-      try {
-        const resp = JSON.parse(xhr.responseText);
-        const payload = resp?.data || resp;
-        const url = payload?.url || payload?.relativePath || '';
-        if (!url) {
-          reject(new Error(resp?.msg || '上传成功但响应缺 url'));
-          return;
-        }
-        resolve(url);
-      } catch (e: any) {
-        reject(new Error(`解析响应失败: ${e.message}`));
-      }
-    };
-    xhr.onerror = () => reject(new Error('网络错误'));
-    xhr.send(formData);
-  });
+/** 物理文件上传：20261123-chenweihua 改走统一入口，返回可直接访问的 fileHref */
+async function uploadPhysicalFile(file: File): Promise<string> {
+  // 任务附件与流程附件共用 workflow 目录口径，避免同一业务两套目录
+  const info: any = await uploadFile(file, 'workflow');
+  const href = info?.fileHref || '';
+  if (!href) {
+    throw new Error('上传成功但响应缺 fileHref');
+  }
+  return href;
 }
 
 /** 获取任务附件列表 */
@@ -1048,7 +1027,7 @@ export async function deleteTaskAttachment(taskId: string, id: string): Promise<
 export function fetchDependencies(taskId?: string): Promise<ApiResult<Dependency[]>> {
   // 20261116-chenweihua：无 taskId 返回空列表（真实语义：未指定任务即无依赖）。
   // 旧演示兜底已随 T0-08 移除；甘特真实依赖由 /view/gantt 随节点下发。
-  if (!taskId) return ok([]);
+  if (!taskId) return Promise.resolve(ok<Dependency[]>([]));
   return realCall(
     request<any>({ url: `/oa/task/predecessor/list/${taskId}`, method: 'get' }).then(list =>
       (list || []).map((v: any) => ({

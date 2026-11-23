@@ -18,7 +18,9 @@ import {
   NTabPane,
   NTabs
 } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { fetchGetSystemConfig, fetchSaveAppLogo, fetchSaveBrowserTitle } from '@/service/api/system/personal-setting';
+import { getServiceBaseURL } from '@/utils/service';
 import { $t } from '@/locales';
 
 defineOptions({
@@ -126,25 +128,25 @@ async function handleSaveAppLogo() {
   }
 }
 
+// 20261123-chenweihua：Logo 上传统一走 /admin/file_upload/direct；
+// 旧实现 fetch('/api/file/upload') + result.data.path，该路径后端不存在。
 async function handleUploadLogo(file: File, target: 'loginLogo' | 'companyLogo') {
   logoUploading.value = true;
-  const formData = new FormData();
-  formData.append('file', file);
   try {
-    const res = await fetch('/api/file/upload', { method: 'POST', body: formData });
-    const result = await res.json();
-    if (result.code === 0 || result.code === 200) {
-      const path = result.data?.path || result.data?.url || result.data;
-      if (target === 'loginLogo') {
-        loginStyleData.loginLogo = path;
-        loginStyleData.loginLogoPreview = `/api/file/download?filePath=${path}`;
-      } else {
-        companyData.companyLogo = path;
-        companyData.companyLogoPreview = `/api/file/download?filePath=${path}`;
-      }
-      window.$message?.success($t('common.uploadSuccess'));
+    const uploaded = await uploadToHref(file, 'home');
+    const href = uploaded.fileHref;
+    // 预览直接用静态映射地址，不再拼 /api/file/download
+    const previewSrc = `${getServiceBaseURL(import.meta.env as unknown as Env.ImportMeta).baseURL}${href}`;
+    if (target === 'loginLogo') {
+      loginStyleData.loginLogo = href;
+      loginStyleData.loginLogoPreview = previewSrc;
+    } else {
+      companyData.companyLogo = href;
+      companyData.companyLogoPreview = previewSrc;
     }
-  } catch {
+    window.$message?.success($t('common.uploadSuccess'));
+  } catch (e) {
+    console.error('[login-page-setting] Logo 上传失败', e);
     window.$message?.error($t('common.uploadFailed'));
   } finally {
     logoUploading.value = false;

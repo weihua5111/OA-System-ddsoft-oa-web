@@ -17,7 +17,9 @@
  * 被依赖：CrmsSidebar.vue（导航渲染）、CrmsTopbar.vue / crms-shell.vue（面包屑）。
  */
 
-import { crmRoutes } from '@/router/routes';
+import { crmRoutes, crmsDeepLinkPaths } from '@/router/routes';
+
+const DEEP_LINK = new Set(crmsDeepLinkPaths);
 
 interface RawRoute {
   name?: string | symbol;
@@ -52,9 +54,8 @@ function toGroup(route: RawRoute): CrmsNavGroup | null {
   const groups: CrmsNavGroup[] = [];
 
   (route.children ?? []).forEach(child => {
-    if (child.meta?.hideInMenu) return;
     const path = normalize(child.path);
-    if (!path) return;
+    if (!path || DEEP_LINK.has(path)) return;
     if (child.children?.length) {
       const sub = toGroup(child);
       if (sub) groups.push(sub);
@@ -79,8 +80,8 @@ function buildNav(): CrmsNavGroup[] {
   const result: CrmsNavGroup[] = [];
 
   (root?.children ?? []).forEach(child => {
-    if (child.meta?.hideInMenu) return;
     const path = normalize(child.path);
+    if (!path || DEEP_LINK.has(path)) return;
 
     // 顶层的单页板块（工作台）：不出分组标题，直接一条导航项
     if (!child.children?.length && path) {

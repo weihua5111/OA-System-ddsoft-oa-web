@@ -6,6 +6,7 @@
  * @author chenweihua - 20260413 对接新后端
  */
 import { request as rawRequest } from '@/service/request';
+import { uploadFile } from '@/service/api/system/personal-setting';
 import type { ApiResult, PageResult } from '@/types/api/project';
 import type {
   CaseProgressItem,
@@ -434,7 +435,7 @@ export function deletePaymentRecord(id: string): Promise<ApiResult<void>> {
 /**
  * 上传合同附件
  */
-export function uploadContractFile(
+export async function uploadContractFile(
   file: File,
   contractId?: string
 ): Promise<
@@ -444,21 +445,19 @@ export function uploadContractFile(
     relativeUrl: string;
   }>
 > {
-  const formData = new FormData();
-  formData.append('file', file);
-  if (contractId) {
-    formData.append('contractId', contractId);
-  }
-  formData.append('direName', 'contract');
-
-  return request({
+  // 20261123-chenweihua：文件本体统一走 /admin/file_upload/direct（模块 contract），
+  // 这里只做业务登记——后端校验 fileHref 必须落在 contract 目录。
+  const info: any = await uploadFile(file, 'contract');
+  const res: any = await request({
     url: `${BASE_URL}/file/upload`,
     method: 'post',
-    data: formData,
-    headers: {
-      'Content-Type': 'multipart/form-data'
+    params: {
+      fileName: info?.fileName || file.name,
+      fileHref: info?.fileHref,
+      contractId: contractId || undefined
     }
   });
+  return res;
 }
 
 /**

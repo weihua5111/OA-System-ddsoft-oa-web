@@ -28,6 +28,9 @@
  *   再套一层外壳卡就又变回「整页一张大白卡」，所以 plain 模式下不出面板卡，
  *   内容直接铺在页面底色上，由页面自己组卡片。
  *
+ * 20261123-chenweihua：页头「标题 + 说明」改单行显示（原上下两行）——
+ *   标题不缩不截断，说明吃剩余宽度、超长省略号；全部 crms 页面统一生效。
+ *
  * 【内容面板为什么还用 NCard，而不是普通 div】
  *   20261103-chenweihua：改成普通 div 之后，CRM 里约 30 个用普通元素写的组件
  *   集体失灵 —— 它们靠 naive 的 CSS 变量取色（`var(--n-color)` / `rgb(var(--n-color-hover))` /
@@ -120,7 +123,8 @@ withDefaults(defineProps<Props>(), {
  */
 .crm-page-shell__header {
   display: flex;
-  align-items: flex-start;
+  /* 20261123-chenweihua：标题带改单行后，右侧操作与标题垂直居中（原 flex-start 配两行标题） */
+  align-items: center;
   justify-content: space-between;
   gap: var(--crm-space-section);
   padding: 0 2px;
@@ -160,8 +164,13 @@ withDefaults(defineProps<Props>(), {
   }
 }
 
+/* 20261123-chenweihua：标题与说明同一行（baseline 对齐不同字号）；
+   整组可缩（flex: 0 1 auto），说明超长时省略号截断，不会把右侧操作挤出页头 */
 .crm-page-shell__title-group {
-  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -181,6 +190,9 @@ withDefaults(defineProps<Props>(), {
 }
 
 .crm-page-shell__title {
+  /* 20261123-chenweihua：标题永不截断/换行，空间不够时由说明让位 */
+  flex-shrink: 0;
+  white-space: nowrap;
   margin: 0;
   color: var(--crm-text);
   font-size: var(--crm-font-title-size);
@@ -189,11 +201,16 @@ withDefaults(defineProps<Props>(), {
   letter-spacing: var(--crm-title-tracking);
 }
 
+/* 20261123-chenweihua：同行后去掉上边距；overflow:hidden 让 flex 子项可缩，
+   超长说明省略号截断而不是撑破页头 */
 .crm-page-shell__desc {
-  margin: 2px 0 0;
+  overflow: hidden;
+  margin: 0;
   color: var(--crm-text-secondary);
   font-size: var(--crm-font-body-size);
   line-height: var(--crm-font-body-line);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .crm-page-shell__extra {

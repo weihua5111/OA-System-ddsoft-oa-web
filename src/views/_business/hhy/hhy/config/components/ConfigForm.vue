@@ -26,7 +26,7 @@ import {
 import type { FormInst, FormRules } from 'naive-ui';
 import { BusinessOutline, PersonOutline } from '@vicons/ionicons5';
 import { fetchGetBusinessTypeList } from '@/service/api/app-classify';
-import { getToken } from '@/store/modules/auth/shared';
+import { createUploadRequest } from '@/service/api/unified-upload';
 
 const props = defineProps<{
   visible: boolean;
@@ -48,11 +48,6 @@ const formRef = ref<FormInst | null>(null);
 const submitting = ref(false);
 const showUserSelector = ref(false);
 const showDeptSelector = ref(false);
-
-const uploadAction = '/api/upload/image';
-const uploadHeaders = {
-  Authorization: `Bearer ${getToken()}`
-};
 
 const functionClassOptions = [
   { label: '办公应用', value: 'office' },
@@ -274,29 +269,20 @@ const resetForm = () => {
   formData.roleNames = '';
 };
 
-const handleIconUpload = ({ event }: any) => {
-  const response = JSON.parse((event.target as XMLHttpRequest).response);
-  if (response.code === 200) {
-    formData.icon = response.data.url;
-    message.success('图标上传成功');
-  } else {
-    message.error('图标上传失败');
-  }
-};
+// 20261123-chenweihua：原 /api/upload/image 后端无此路由（恒 404），改走统一上传入口
+const handleIconUpload = createUploadRequest('report', ({ fileHref }) => {
+  formData.icon = fileHref;
+  message.success('图标上传成功');
+});
 
 const handleIconRemove = () => {
   formData.icon = '';
 };
 
-const handleBgUpload = ({ event }: any) => {
-  const response = JSON.parse((event.target as XMLHttpRequest).response);
-  if (response.code === 200) {
-    formData.backgroundImage = response.data.url;
-    message.success('背景图上传成功');
-  } else {
-    message.error('背景图上传失败');
-  }
-};
+const handleBgUpload = createUploadRequest('report', ({ fileHref }) => {
+  formData.backgroundImage = fileHref;
+  message.success('背景图上传成功');
+});
 
 const handleBgRemove = () => {
   formData.backgroundImage = '';
@@ -420,12 +406,9 @@ const handleSubmit = async () => {
             <NSpace vertical>
               <NUpload
                 ref="iconUploadRef"
-                :action="uploadAction"
-                :headers="uploadHeaders"
-                :data="{ type: 'icon' }"
+                :custom-request="handleIconUpload"
                 accept="image/*"
                 :max="1"
-                @finish="handleIconUpload"
                 @remove="handleIconRemove"
               >
                 <NButton>上传图标</NButton>
@@ -439,12 +422,9 @@ const handleSubmit = async () => {
             <NSpace vertical>
               <NUpload
                 ref="bgUploadRef"
-                :action="uploadAction"
-                :headers="uploadHeaders"
-                :data="{ type: 'background' }"
+                :custom-request="handleBgUpload"
                 accept="image/*"
                 :max="1"
-                @finish="handleBgUpload"
                 @remove="handleBgRemove"
               >
                 <NButton>上传背景</NButton>

@@ -17,8 +17,8 @@ import {
   FileWordOutlined
 } from '@vicons/antd';
 import { fetchDeleteAttachment, fetchUploadAttachment } from '@/service/api/workflow';
-// 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权 + 统一上传
-import { getAuthorization } from '@/service/request/shared';
+// 20261123-chenweihua：上传经 uploadToHref 走统一入口 /admin/file_upload/direct
+import { uploadToHref } from '@/service/api/unified-upload';
 import { getLocale } from '@/utils/format';
 import { openFilePreview } from '@/components/file-viewer';
 
@@ -41,6 +41,7 @@ const props = withDefaults(
     uploadable?: boolean;
     deletable?: boolean;
     readonly?: boolean;
+    /** 保留兼容（20261123-chenweihua：上传已走统一入口，此地址不再使用） */
     uploadUrl?: string;
     instanceId?: string;
     stepId?: string;
@@ -50,8 +51,6 @@ const props = withDefaults(
     uploadable: true,
     deletable: true,
     readonly: false,
-    // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：默认走统一上传接口 + module=workflow
-    uploadUrl: '/flowengine/file/upload',
     instanceId: '',
     stepId: ''
   }
@@ -124,58 +123,16 @@ async function handleUpload(options: UploadCustomRequestOptions) {
   uploading.value = true;
   onProgress?.({ percent: 0 });
 
-  // 1) 走统一接口
+  // 1) 走统一上传入口（20261123-chenweihua：不再自拼 XHR）
   let fileUrl = '';
   try {
-    const formData = new FormData();
-    formData.append('file', file.file as Blob);
-
-    const xhr = new XMLHttpRequest();
-    // uploadUrl 已带 query 时不再追加，否则补 ?module=workflow
-    const targetUrl = props.uploadUrl.includes('?') ? props.uploadUrl : `${props.uploadUrl}?module=workflow`;
-    xhr.open('POST', targetUrl);
-
-    const auth = getAuthorization();
-    if (auth) xhr.setRequestHeader('Authorization', auth);
-
-    fileUrl = await new Promise<string>((resolve, reject) => {
-      xhr.upload.onprogress = e => {
-        if (e.lengthComputable) {
-          onProgress?.({ percent: Math.round((e.loaded / e.total) * 100) });
-        }
-      };
-      xhr.onload = () => {
-        if (xhr.status < 200 || xhr.status >= 300) {
-          // 透传后端错误信息，便于排查
-          let backendMsg = '';
-          try {
-            backendMsg = JSON.parse(xhr.responseText)?.msg || '';
-          } catch {
-            // ignore
-          }
-          reject(new Error(backendMsg || `HTTP ${xhr.status}`));
-          return;
-        }
-        try {
-          const resp = JSON.parse(xhr.responseText);
-          if (resp?.code !== 200 && resp?.code !== 0 && !resp?.success) {
-            reject(new Error(resp?.msg || '上传失败'));
-            return;
-          }
-          const payload = resp?.data || resp;
-          const resolvedUrl = payload?.url || payload?.relativePath || '';
-          if (!resolvedUrl) {
-            reject(new Error(resp?.msg || '上传成功但响应缺 url'));
-            return;
-          }
-          resolve(resolvedUrl);
-        } catch (e: any) {
-          reject(new Error(`解析响应失败: ${e.message}`));
-        }
-      };
-      xhr.onerror = () => reject(new Error('网络错误'));
-      xhr.send(formData);
-    });
+    const raw = (file as any)?.file as File | undefined;
+    if (!raw) {
+      throw new Error('未取到文件对象');
+    }
+    const uploaded = await uploadToHref(raw, 'workflow');
+    fileUrl = uploaded.fileHref;
+    onProgress?.({ percent: 100 });
   } catch (error: unknown) {
     const err = error as Error;
     message.error(err.message || '上传失败');
@@ -274,15 +231,7 @@ function canPreview(_attachment: AttachmentRecord): boolean {
   <div class="public-attachment">
     <!-- 上传按钮 -->
     <div v-if="!readonly && uploadable" class="upload-area">
-      <NUpload
-        multiple
-        directory-dnd
-        :action="uploadUrl"
-        :headers="{ Authorization: getAuthorization() || '' }"
-        :custom-request="handleUpload"
-        :show-upload-list="false"
-        accept="*"
-      >
+      <NUpload multiple directory-dnd :custom-request="handleUpload" :show-upload-list="false" accept="*">
         <NButton type="primary" :loading="uploading">
           <template #icon>
             <NIcon aria-hidden="true"><CloudUploadOutlined /></NIcon>

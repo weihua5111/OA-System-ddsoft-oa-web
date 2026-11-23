@@ -45,7 +45,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, FormItemRule, SelectOption } from 'naive-ui';
+import type { DataTableColumns, FormItemRule, SelectOption, UploadCustomRequestOptions } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
 import {
@@ -57,7 +57,7 @@ import {
   PlayOutline,
   TimeOutline
 } from '@vicons/ionicons5';
-import { getAuthorization } from '@/service/request/shared';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
@@ -717,9 +717,13 @@ const changeColumns: DataTableColumns<ExecutionChange> = [
     align: 'center',
     render(row) {
       const type = row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'error' : 'warning';
-      return h(NTag, { type, size: 'small', round: true }, {
-        default: () => (row.status === 'approved' ? '已通过' : row.status === 'rejected' ? '已驳回' : '待审批')
-      });
+      return h(
+        NTag,
+        { type, size: 'small', round: true },
+        {
+          default: () => (row.status === 'approved' ? '已通过' : row.status === 'rejected' ? '已驳回' : '待审批')
+        }
+      );
     }
   },
   {
@@ -996,6 +1000,28 @@ function handleRejectDeliverable(id: string) {
 /** 上传文件变化 */
 function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
   deliverableFormData.value.attachmentIds = options.fileList.map((f: unknown) => (f as { id: string }).id);
+}
+
+/**
+ * 交付物附件上传（20261123-chenweihua）
+ * 原 action="/api/upload" 后端无此路由，恒 404；改走统一入口，并把返回主键回写文件对象。
+ */
+async function handleDeliverableCustomRequest(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'contract');
+    (options.file as any).id = String(uploaded.id ?? uploaded.fileHref);
+    (options.file as any).url = uploaded.fileHref;
+    options.onFinish();
+  } catch (error) {
+    console.error('[ContractExecutingTab] 交付物附件上传失败:', error);
+    message.error((error as Error)?.message || '上传失败');
+    options.onError();
+  }
 }
 
 /** 格式化日期 */
@@ -1281,12 +1307,7 @@ function formatDate(dateStr: string | undefined): string {
           </NFormItem>
 
           <NFormItem label="描述">
-            <NInput
-              v-model:value="milestoneFormData.description"
-              type="textarea"
-              placeholder="请输入描述"
-              :rows="4"
-            />
+            <NInput v-model:value="milestoneFormData.description" type="textarea" placeholder="请输入描述" :rows="4" />
           </NFormItem>
         </NForm>
 
@@ -1323,12 +1344,7 @@ function formatDate(dateStr: string | undefined): string {
           </NFormItem>
 
           <NFormItem label="描述" path="description">
-            <NInput
-              v-model:value="issueFormData.description"
-              type="textarea"
-              placeholder="请详细描述问题"
-              :rows="5"
-            />
+            <NInput v-model:value="issueFormData.description" type="textarea" placeholder="请详细描述问题" :rows="5" />
           </NFormItem>
         </NForm>
 
@@ -1416,11 +1432,7 @@ function formatDate(dateStr: string | undefined): string {
           </NFormItem>
 
           <NFormItem label="附件">
-            <NUpload
-              action="/api/upload"
-              :headers="{ Authorization: getAuthorization() || '' }"
-              @change="handleUploadChange"
-            >
+            <NUpload :custom-request="handleDeliverableCustomRequest" @change="handleUploadChange">
               <NButton>
                 <template #icon>
                   <NIcon :component="CloudUploadOutline" aria-hidden="true" />
@@ -1441,12 +1453,7 @@ function formatDate(dateStr: string | undefined): string {
     </NDrawer>
 
     <!-- Deliverable Detail Modal -->
-    <NModal
-      v-model:show="deliverableDetailVisible"
-      preset="card"
-      title="交付物详情"
-      :style="{ width: '560px' }"
-    >
+    <NModal v-model:show="deliverableDetailVisible" preset="card" title="交付物详情" :style="{ width: '560px' }">
       <NDescriptions v-if="currentDeliverable" label-placement="left" bordered size="small">
         <NDescriptionsItem label="名称">{{ currentDeliverable.name }}</NDescriptionsItem>
         <NDescriptionsItem label="里程碑">{{ currentDeliverable.milestoneName || '-' }}</NDescriptionsItem>

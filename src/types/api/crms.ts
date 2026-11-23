@@ -900,10 +900,16 @@ export interface CrmOrderQuery extends CrmBaseQuery {
   opportunityId?: string | null;
   /** 执行状态（未发货 / 发货中 / 已发货） */
   deliveryStatus?: CrmDeliveryStatus | null;
-  /** 签单日期下界（含，yyyy-MM-dd） */
-  orderDateStart?: string | null;
-  /** 签单日期上界（含，yyyy-MM-dd） */
-  orderDateEnd?: string | null;
+  /**
+   * 创建时间区间（yyyy-MM-dd）。
+   *
+   * 20261123-chenweihua：与 dateStart/dateEnd（签单日期 → order_date）分开两对字段 ——
+   * 列表页同时有「签单日期」「创建时间」两个筛选位，共用一个字段时后端只能猜，
+   * 猜错的那一边就是「筛了没反应」。
+   */
+  createTimeStart?: string | null;
+  /** 创建时间上界（含，yyyy-MM-dd） */
+  createTimeEnd?: string | null;
 }
 
 export interface CrmOrderCmd extends Partial<CrmOrderBase> {

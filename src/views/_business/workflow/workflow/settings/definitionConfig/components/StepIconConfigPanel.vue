@@ -23,8 +23,8 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo, useUpload } from 'naive-ui';
-import { getAuthorization } from '@/service/request/shared';
+import type { UploadCustomRequestOptions, UploadFileInfo, useUpload } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import type { StepIconConfig } from '../types';
 
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一接口收口
@@ -36,8 +36,7 @@ const props = withDefaults(defineProps<Props>(), {
     imgurl2: '',
     imgurl3: ''
   }),
-  // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：默认走统一上传接口 + module=workflow
-  uploadUrl: '/flowengine/file/upload',
+  // 20261123-chenweihua：上传改走统一入口，uploadUrl 已无人传值，连同默认值一并移除
   headers: () => ({})
 });
 
@@ -50,9 +49,7 @@ defineOptions({ name: 'StepIconConfigPanel' });
 interface Props {
   /** 图标配置 */
   stepIconConfig: StepIconConfig;
-  /** 上传API地址 */
-  uploadUrl?: string;
-  /** 文件上传请求头 */
+  /** 文件上传请求头（保留兼容，统一入口不再需要） */
   headers?: Record<string, string>;
 }
 
@@ -79,75 +76,26 @@ function handleIconTypeChange(type: 1 | 2) {
 }
 
 /**
- * 处理图标上传 —— 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md
- * - 统一接口：POST /flowengine/file/upload?module=workflow
- * - 入参：multipart/form-data, file + module
- * - 响应：R.ok({data:{url, relativePath, ...}})
+ * 处理图标上传 —— 20261123-chenweihua：改走统一上传入口 /admin/file_upload/direct（module=workflow）
+ * 渲染侧是 `formhost + imgurl`（formhost 形如 /api、无尾斜杠），所以存带前导斜杠的 fileHref。
  */
-function handleUpload(index: number, options: { file: UploadFileInfo; event?: Event }) {
-  const file = options.file;
-  if (!file.file) {
-    options.onError?.();
-    return false;
+async function handleUpload(index: number, options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
   }
-
-  const formData = new FormData();
-  formData.append('file', file.file);
-  formData.append('module', 'workflow');
-
-  // uploadUrl 形如 /flowengine/file/upload，可能已经带了 query（如 ?module=workflow），不再追加
-  const uploadUrl = props.uploadUrl.includes('?') ? props.uploadUrl : `${props.uploadUrl}?module=workflow`;
-
-  const xhr = new XMLHttpRequest();
-  xhr.open('POST', uploadUrl);
-  const auth = getAuthorization();
-  if (auth) xhr.setRequestHeader('Authorization', auth);
-
-  xhr.onload = () => {
-    if (xhr.status >= 200 && xhr.status < 300) {
-      try {
-        const data = JSON.parse(xhr.responseText);
-        if (data?.code === 200 || data?.code === 0 || data?.success) {
-          const payload = data?.data || data;
-          const resolvedUrl = payload?.relativePath || payload?.url || '';
-          if (!resolvedUrl) {
-            message.error(data?.msg || '上传成功但响应缺 url');
-            options.onError?.();
-            return;
-          }
-          const key = ['imgurl', 'imgurl2', 'imgurl3'][index];
-          updateConfig(key as keyof StepIconConfig, resolvedUrl);
-          message.success('上传成功');
-          options.onFinish?.();
-        } else {
-          message.error(data?.msg || '上传失败');
-          options.onError?.();
-        }
-      } catch (e: any) {
-        message.error(`解析响应失败: ${e.message}`);
-        options.onError?.();
-      }
-    } else {
-      // 透传后端错误信息
-      let backendMsg = '';
-      try {
-        backendMsg = JSON.parse(xhr.responseText)?.msg || '';
-      } catch {
-        // ignore
-      }
-      message.error(backendMsg || `上传失败 (HTTP ${xhr.status})`);
-      options.onError?.();
-    }
-  };
-
-  xhr.onerror = () => {
-    message.error('网络错误');
-    options.onError?.();
-  };
-
-  xhr.send(formData);
-  // 阻止 NUpload 默认行为
-  return false;
+  try {
+    const uploaded = await uploadToHref(raw, 'workflow');
+    const key = ['imgurl', 'imgurl2', 'imgurl3'][index];
+    updateConfig(key as keyof StepIconConfig, uploaded.fileHref);
+    message.success('上传成功');
+    options.onFinish();
+  } catch (e) {
+    console.error('[StepIconConfigPanel] 图标上传失败', e);
+    message.error('上传失败');
+    options.onError();
+  }
 }
 
 /** 获取上传按钮文字 */

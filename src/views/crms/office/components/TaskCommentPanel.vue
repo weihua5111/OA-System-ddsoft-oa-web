@@ -24,9 +24,9 @@ import {
   topCrmTaskComment
 } from '@/service/api/crms';
 import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting';
-import type { CrmTaskComment } from '@/types/api/crms';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
+import type { CrmTaskComment } from '@/types/api/crms';
 import { formatCrmDateTime } from '@/views/crms/utils/format';
 
 /** 组件入参 */
@@ -485,15 +485,15 @@ async function handleAccept(item: CrmTaskComment) {
   max-width: 220px;
   padding: 2px 8px;
   border-radius: 10px;
-  background: #f5f6f8;
+  background: var(--fill-2);
   font-size: 12px;
   line-height: 20px;
-  color: #555;
+  color: var(--text-2);
   cursor: pointer;
 }
 
 .reply-attach-chip:hover {
-  background: #eef1f5;
+  background: var(--hover-strong);
   color: rgb(var(--primary-color));
 }
 
@@ -510,7 +510,7 @@ async function handleAccept(item: CrmTaskComment) {
 }
 
 .reply-attach-remove:hover {
-  color: #ff4d4f;
+  color: #d03050;
 }
 
 .reply-target {
@@ -533,7 +533,7 @@ async function handleAccept(item: CrmTaskComment) {
 
 .reply-avatar {
   flex-shrink: 0;
-  background: #007aff;
+  background: rgb(var(--primary-color));
 }
 
 .reply-main {
@@ -584,7 +584,7 @@ async function handleAccept(item: CrmTaskComment) {
 }
 
 .reply-action-danger:hover {
-  color: #ff4d4f;
+  color: #d03050;
 }
 
 .reply-content {

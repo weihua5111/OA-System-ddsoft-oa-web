@@ -19,7 +19,7 @@ import {
 } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { PersonAddOutline } from '@vicons/ionicons5';
-import { getToken } from '@/store/modules/auth/shared';
+import { createUploadRequest } from '@/service/api/unified-upload';
 
 const props = defineProps<{
   visible: boolean;
@@ -43,10 +43,11 @@ const submitting = ref(false);
 const showUserSelector = ref(false);
 const selectedUserIds = ref<string[]>([]);
 
-const uploadAction = '/api/upload/image';
-const uploadHeaders = {
-  Authorization: `Bearer ${getToken()}`
-};
+// 封面图片上传（20261123-chenweihua）：原 /api/upload/image 后端无此路由，改走统一入口
+const handleUploadCustomRequest = createUploadRequest('report', ({ fileHref }) => {
+  formData.imagesUrl = fileHref;
+  message.success('封面上传成功');
+});
 
 const reportTypeOptions = [
   { label: '销售报表', value: 'sales' },
@@ -127,16 +128,6 @@ const resetForm = () => {
   selectedUsers.value = [];
 };
 
-const handleUploadFinish = ({ event }: any) => {
-  const response = JSON.parse((event.target as XMLHttpRequest).response);
-  if (response.code === 200) {
-    formData.imagesUrl = response.data.url;
-    message.success('封面上传成功');
-  } else {
-    message.error('封面上传失败');
-  }
-};
-
 const confirmUserSelection = () => {
   showUserSelector.value = false;
 };
@@ -194,12 +185,10 @@ const handleSubmit = async () => {
             <NSpace vertical>
               <NUpload
                 ref="uploadRef"
-                :action="uploadAction"
-                :headers="uploadHeaders"
+                :custom-request="handleUploadCustomRequest"
                 accept="image/*"
                 :max="1"
                 :show-file-list="false"
-                @finish="handleUploadFinish"
               >
                 <NButton v-if="!formData.imagesUrl">上传封面</NButton>
               </NUpload>

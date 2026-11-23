@@ -404,6 +404,7 @@ declare module "@elegant-router/types" {
     "crms_config": "/crms/config";
     "crms_config_message": "/crms/config/message";
     "crms_config_notice": "/crms/config/notice";
+    "crms_config_product": "/crms/config/product";
     "crms_contact": "/crms/contact";
     "crms_contact_detail": "/crms/contact/detail";
     "crms_contact_list": "/crms/contact/list";
@@ -1655,6 +1656,7 @@ declare module "@elegant-router/types" {
     | "crms_approval_list"
     | "crms_config_message"
     | "crms_config_notice"
+    | "crms_config_product"
     | "crms_contact_detail"
     | "crms_contact_list"
     | "crms_customer_detail"

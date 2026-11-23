@@ -24,10 +24,10 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { type AppGroup, fetchAppGroupTree, fetchSaveAppGroup } from '@/service/api/freeflow';
 import { $t } from '@/locales';
-import { getAuthorization } from '@/service/request/shared';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -122,41 +122,85 @@ async function loadParentOptions() {
 /**
  * 处理图标上传
  */
-function handleIconUpload({ file }: { file: UploadFileInfo }) {
-  if (file.status === 'finished') {
-    formData.icon = (file.response as any)?.data || '';
+// 20261123-chenweihua：上传统一走 /admin/file_upload/direct（module=workflow）
+async function handleIconUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
   }
-  return false;
+  try {
+    const uploaded = await uploadToHref(raw, 'workflow');
+    formData.icon = uploaded.fileHref;
+    options.onFinish();
+  } catch (e) {
+    console.error('[addClassify.vue] handleIconUpload 上传失败', e);
+    window.$message?.error('上传失败');
+    options.onError();
+  }
 }
 
 /**
  * 处理APP图标上传
  */
-function handleAppIconUpload({ file }: { file: UploadFileInfo }) {
-  if (file.status === 'finished') {
-    formData.appIcon = (file.response as any)?.data || '';
+// 20261123-chenweihua：上传统一走 /admin/file_upload/direct（module=workflow）
+async function handleAppIconUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
   }
-  return false;
+  try {
+    const uploaded = await uploadToHref(raw, 'workflow');
+    formData.appIcon = uploaded.fileHref;
+    options.onFinish();
+  } catch (e) {
+    console.error('[addClassify.vue] handleAppIconUpload 上传失败', e);
+    window.$message?.error('上传失败');
+    options.onError();
+  }
 }
 
 /**
  * 处理展示图上传
  */
-function handleDisplayUpload({ file }: { file: UploadFileInfo }) {
-  if (file.status === 'finished') {
-    formData.displayDiagram = (file.response as any)?.data || '';
+// 20261123-chenweihua：上传统一走 /admin/file_upload/direct（module=workflow）
+async function handleDisplayUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
   }
-  return false;
+  try {
+    const uploaded = await uploadToHref(raw, 'workflow');
+    formData.displayDiagram = uploaded.fileHref;
+    options.onFinish();
+  } catch (e) {
+    console.error('[addClassify.vue] handleDisplayUpload 上传失败', e);
+    window.$message?.error('上传失败');
+    options.onError();
+  }
 }
 
 /**
  * 处理背景图上传
  */
-function handleBackgroundUpload({ file }: { file: UploadFileInfo }) {
-  if (file.status === 'finished') {
-    formData.backgroundImage = (file.response as any)?.data || '';
+// 20261123-chenweihua：上传统一走 /admin/file_upload/direct（module=workflow）
+async function handleBackgroundUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
   }
-  return false;
+  try {
+    const uploaded = await uploadToHref(raw, 'workflow');
+    formData.backgroundImage = uploaded.fileHref;
+    options.onFinish();
+  } catch (e) {
+    console.error('[addClassify.vue] handleBackgroundUpload 上传失败', e);
+    window.$message?.error('上传失败');
+    options.onError();
+  }
 }
 
 /**
@@ -361,12 +405,7 @@ watch(
         <NGrid :cols="3" :x-gap="16" class="mb-4">
           <NGi>
             <NFormItem label="PC端图标">
-              <NUpload
-                action="/api/upload"
-                :headers="{ Authorization: getAuthorization() || '' }"
-                :show-file-list="false"
-                @finish="handleIconUpload"
-              >
+              <NUpload :custom-request="handleIconUpload" :show-file-list="false">
                 <NButton size="small">上传图标</NButton>
               </NUpload>
               <div v-if="formData.icon" class="mt-2">
@@ -377,12 +416,7 @@ watch(
 
           <NGi>
             <NFormItem label="APP端图标">
-              <NUpload
-                action="/api/upload"
-                :headers="{ Authorization: getAuthorization() || '' }"
-                :show-file-list="false"
-                @finish="handleAppIconUpload"
-              >
+              <NUpload :custom-request="handleAppIconUpload" :show-file-list="false">
                 <NButton size="small">上传图标</NButton>
               </NUpload>
               <div v-if="formData.appIcon" class="mt-2">
@@ -393,12 +427,7 @@ watch(
 
           <NGi>
             <NFormItem label="展示图">
-              <NUpload
-                action="/api/upload"
-                :headers="{ Authorization: getAuthorization() || '' }"
-                :show-file-list="false"
-                @finish="handleDisplayUpload"
-              >
+              <NUpload :custom-request="handleDisplayUpload" :show-file-list="false">
                 <NButton size="small">上传图片</NButton>
               </NUpload>
               <div v-if="formData.displayDiagram" class="mt-2">
@@ -414,12 +443,7 @@ watch(
 
         <!-- 背景图 -->
         <NFormItem label="背景图片">
-          <NUpload
-            action="/api/upload"
-            :headers="{ Authorization: getAuthorization() || '' }"
-            :show-file-list="false"
-            @finish="handleBackgroundUpload"
-          >
+          <NUpload :custom-request="handleBackgroundUpload" :show-file-list="false">
             <NButton size="small">上传背景图</NButton>
           </NUpload>
           <div v-if="formData.backgroundImage" class="mt-2">

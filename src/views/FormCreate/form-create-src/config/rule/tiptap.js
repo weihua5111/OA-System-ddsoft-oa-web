@@ -4,6 +4,8 @@
 // 左侧显示位置："辅助组件" 分组
 // 画布渲染：FcTiptap.vue（在 component/index.ts 已注册，但实际引用了不存在的 ElementTiptapWrapper — 已知 BUG）
 import uniqueId from '@form-create/utils/lib/unique';
+// 20261123-chenweihua：上传地址取自统一入口常量，避免再写臆造的 /api/upload/image
+import { UNIFIED_UPLOAD_PATH } from '@/service/api/unified-upload';
 
 const label = 'Tiptap编辑器';
 const name = 'tiptap';
@@ -31,7 +33,7 @@ export default {
         disabled: false,
         maxLength: 0,
         toolbar: [],
-        uploadUrl: '/api/upload/image'
+        uploadUrl: UNIFIED_UPLOAD_PATH
       }
     };
   },

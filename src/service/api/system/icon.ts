@@ -7,6 +7,7 @@
  * 技术栈: Vue 3 Composition API + TypeScript
  */
 import { request } from '@/service/request';
+import { uploadFile } from '@/service/api/system/personal-setting';
 
 // ==================== 类型定义 ====================
 
@@ -167,14 +168,27 @@ export function removeIconCollection(iconId: number) {
 
 /**
  * 上传图标文件
+ *
+ * 20261123-chenweihua：字节流统一走 /admin/file_upload/direct（模块 avatar），
+ * 本接口只做业务登记：把统一入口返回的 fileHref 交给后端写 sys_icon，
+ * 后端会校验 fileHref 必须落在 avatar 目录且为图片后缀。
+ *
+ * @param file     图标图片
+ * @param category 图标分类
+ * @returns 后端返回的图标 ID
  */
-export function uploadIconFile(formData: FormData) {
-  return request<{ id: number }>({
+export async function uploadIconFile(file: File, category?: string) {
+  const info = await uploadFile(file, 'avatar');
+  const res = await request<{ id: number }>({
     url: '/fe/business/icon/upload',
     method: 'post',
-    data: formData,
-    headers: { 'Content-Type': 'multipart/form-data' }
+    params: {
+      fileName: (info as any)?.fileName || file.name,
+      fileHref: (info as any)?.fileHref,
+      category: category || undefined
+    }
   });
+  return res;
 }
 
 /**

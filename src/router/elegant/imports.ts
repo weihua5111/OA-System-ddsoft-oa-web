@@ -334,6 +334,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   crms_approval_list: () => import("@/views/crms/approval/list/index.vue"),
   crms_config_message: () => import("@/views/crms/config/message/index.vue"),
   crms_config_notice: () => import("@/views/crms/config/notice/index.vue"),
+  crms_config_product: () => import("@/views/crms/config/product/index.vue"),
   crms_contact_detail: () => import("@/views/crms/contact/detail/index.vue"),
   crms_contact_list: () => import("@/views/crms/contact/list/index.vue"),
   crms_customer_detail: () => import("@/views/crms/customer/detail/index.vue"),

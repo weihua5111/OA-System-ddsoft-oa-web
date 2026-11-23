@@ -33,7 +33,8 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, TreeSelectOption, UploadFileInfo } from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption, UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { $t } from '@/locales';
 
 // 定义选项接口
@@ -302,18 +303,21 @@ function handleCopyUrl(row: AddBusinessItem) {
 }
 
 // ========== 图片上传 ==========
-function handleImageUploadFinish(options: { file: UploadFileInfo; event?: Event }) {
-  const response = (options.event as any)?.target?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.data) {
-        editingItem.imageUrl = res.data;
-        message.success($t('common.uploadSuccess'));
-      }
-    } catch {
-      message.error($t('common.uploadFail'));
-    }
+async function handleImageUploadFinish(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    editingItem.imageUrl = uploaded.fileHref;
+    message.success($t('common.uploadSuccess'));
+    options.onFinish();
+  } catch (e) {
+    console.error('[add-business-setting.vue] handleImageUploadFinish 上传失败', e);
+    message.error($t('common.uploadFail'));
+    options.onError();
   }
 }
 
@@ -505,12 +509,7 @@ onMounted(() => {
               <NFormItem :label="$t('page.personalSetting.addBusiness.imageUrl')">
                 <NInput v-model:value="editingItem.imageUrl" placeholder="图片 URL" readonly />
                 <div class="mt-8px">
-                  <NUpload
-                    action="/api/file/upload"
-                    :show-file-list="false"
-                    accept="image/*"
-                    @finish="handleImageUploadFinish"
-                  >
+                  <NUpload :custom-request="handleImageUploadFinish" :show-file-list="false" accept="image/*">
                     <NButton size="small" type="primary">{{ $t('common.upload') }}</NButton>
                   </NUpload>
                   <NButton

@@ -7,8 +7,9 @@
  * 审批状态不在表单里改，由提交审批与审批动作推进。
  */
 import { computed, reactive, watch } from 'vue';
-import type { CrmRefund, CrmRefundCmd } from '@/types/api/crms';
+import type { CrmPaymentMethod, CrmRefund, CrmRefundCmd } from '@/types/api/crms';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
+import { FINANCE_PAYMENT_METHOD_OPTIONS } from './financeDict';
 import type { FinanceOrderOption } from './financeDict';
 
 interface Props {
@@ -41,6 +42,15 @@ const form = reactive({
   amount: null as number | null,
   refundDate: null as string | null,
   reason: '',
+  /**
+   * 退款方式 / 联系人 / 退款描述。
+   *
+   * 20261123-chenweihua：这三列列表里都有（`refundColumns.ts` 的「退款方式」「联系人」「退款描述」），
+   * 但表单没输入项、Cmd 也没字段 —— 列永远显示「—」。
+   */
+  method: 'transfer' as CrmPaymentMethod,
+  contactName: '',
+  description: '',
   ownerId: null as string | null,
   remark: ''
 });
@@ -64,6 +74,9 @@ watch(
     form.amount = source?.amount ?? null;
     form.refundDate = source?.refundDate ?? null;
     form.reason = source?.reason ?? '';
+    form.method = (source?.method ?? 'transfer') as CrmPaymentMethod;
+    form.contactName = source?.contactName ?? '';
+    form.description = source?.description ?? '';
     form.ownerId = source?.ownerId ?? null;
     form.remark = source?.remark ?? '';
   },
@@ -96,6 +109,9 @@ function handleSubmit(): void {
     amount: form.amount ?? 0,
     refundDate: form.refundDate ?? undefined,
     reason: form.reason.trim(),
+    method: form.method,
+    contactName: form.contactName.trim(),
+    description: form.description.trim(),
     ownerId: form.ownerId ?? undefined,
     ownerName: ownerNameOf(form.ownerId),
     remark: form.remark.trim() || undefined
@@ -166,6 +182,30 @@ function handleSubmit(): void {
           :rows="3"
           placeholder="如：客户取消订单 / 质量问题"
           @update:value="v => (form.reason = v)"
+        />
+      </NFormItem>
+      <NFormItem label="退款方式">
+        <NSelect
+          :value="form.method"
+          :options="FINANCE_PAYMENT_METHOD_OPTIONS"
+          placeholder="选择退款方式"
+          @update:value="v => (form.method = (v ?? 'transfer') as CrmPaymentMethod)"
+        />
+      </NFormItem>
+      <NFormItem label="联系人">
+        <NInput
+          :value="form.contactName"
+          placeholder="选填：对接退款的人"
+          @update:value="v => (form.contactName = v)"
+        />
+      </NFormItem>
+      <NFormItem label="退款描述">
+        <NInput
+          :value="form.description"
+          type="textarea"
+          :rows="2"
+          placeholder="选填：退款明细说明"
+          @update:value="v => (form.description = v)"
         />
       </NFormItem>
       <NFormItem label="负责人">

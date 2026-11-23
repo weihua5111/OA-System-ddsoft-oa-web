@@ -14,7 +14,7 @@
  * 被依赖：store/modules/route/extended-views.ts 的 crmsShell。
  */
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
 import { findCrmsTrail } from './nav';
@@ -32,7 +32,6 @@ const crmsThemeOverrides: GlobalThemeOverrides = {
 };
 
 const route = useRoute();
-const router = useRouter();
 const appStore = useAppStore();
 
 const pageTitle = computed(() => (route.meta.title as string) || 'CRM');
@@ -51,10 +50,6 @@ watch(
 function openTheme(): void {
   appStore.themeDrawerVisible = true;
 }
-
-function backToOa(): void {
-  router.push('/');
-}
 </script>
 
 <template>
@@ -62,7 +57,7 @@ function backToOa(): void {
     <CrmsSidebar />
 
     <div class="crms-main">
-      <CrmsTopbar :trail="trail" :page-title="pageTitle" @open-theme="openTheme" @back="backToOa" />
+      <CrmsTopbar :trail="trail" :page-title="pageTitle" @open-theme="openTheme" />
 
       <main ref="contentEl" class="crms-content">
         <NConfigProvider abstract :theme-overrides="crmsThemeOverrides">
@@ -152,18 +147,17 @@ function backToOa(): void {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-top-right-radius: var(--crm-radius-card);
-  border-bottom-right-radius: var(--crm-radius-card);
-  overflow: hidden;
-  border: 0.5px solid var(--crm-hairline);
-  border-left: 0;
 }
 
 .crms-content {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 18px 18px;
+  /* 与 /partner、/crm 外壳同口径：外框 12px 留白，内容区只补上/左，右/下留白由外框承担 */
+  padding: 12px;
+  padding-right: 0;
+  /* 20261123-chenweihua：按需求去掉内容区底部 12px 留白（仅本元素，不影响全局） */
+  padding-bottom: 0;
   background: rgb(var(--layout-bg-color));
 }
 </style>

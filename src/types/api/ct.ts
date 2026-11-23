@@ -7,7 +7,7 @@
  *   页面里禁止到处 Number(x) 打补丁。
  * - 状态为字符串码（DRAFT/TODO/DOING/SUBMITTED/AUDITING/DONE/PAUSED/CANCELLED/VOID），
  *   前后端同一套，无整数↔枚举换算。
- * - 日期 ISO 字符串（LocalDateTime 序列化），空为 null/undefined。
+ * - 日期为宿主 Jackson 口径 'yyyy-MM-dd HH:mm:ss'（双向，见 JacksonConfig.DATETIME_FORMAT），空为 null/undefined。
  */
 
 /** 任务状态码（与 ct_status 种子一致；显示名/颜色 M1 起由配置接口下发） */

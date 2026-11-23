@@ -32,7 +32,8 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, TreeSelectOption, UploadFileInfo } from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption, UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { request } from '@/service/request';
 import {
   fetchDeleteBusinessEntrance,
@@ -450,38 +451,33 @@ async function handleModalSave() {
   }
 }
 
-function handleImageUpload(options: { file: UploadFileInfo }) {
-  const file = options.file;
-  if (file.file) {
-    const formData = new FormData();
-    formData.append('file', file.file);
-    request({
-      url: '/api/file/upload',
-      method: 'post',
-      data: formData,
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
-      .then((res: any) => {
-        if (res.data) {
-          const url = res.data.url || res.data.filePath || res.data;
-          if (!editingItem.fileList) {
-            editingItem.fileList = [];
-          }
-          editingItem.fileList.push({
-            uid: Date.now(),
-            name: file.name,
-            url,
-            status: 'done'
-          });
-          editingItem.imgList = editingItem.fileList.map((f: any) => f.url).join(',');
-          message.success($t('page.personalSetting.addBusiness.text16'));
-        }
-      })
-      .catch(() => {
-        message.error($t('page.personalSetting.addBusiness.text17'));
-      });
+// 20261123-chenweihua：图片上传统一走 /admin/file_upload/direct，
+// 旧实现直接 request('/api/file/upload') 且从 data.url 取值，该路径后端不存在。
+async function handleImageUpload(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
   }
-  return false;
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    if (!editingItem.fileList) {
+      editingItem.fileList = [];
+    }
+    editingItem.fileList.push({
+      uid: Date.now(),
+      name: uploaded.fileName,
+      url: uploaded.fileHref,
+      status: 'done'
+    });
+    editingItem.imgList = editingItem.fileList.map((f: any) => f.url).join(',');
+    message.success($t('page.personalSetting.addBusiness.text16'));
+    options.onFinish();
+  } catch (e) {
+    console.error('[add-business-setting] 图片上传失败', e);
+    message.error($t('page.personalSetting.addBusiness.text17'));
+    options.onError();
+  }
 }
 
 function handleImageRemove(options: { file: UploadFileInfo }) {
@@ -694,13 +690,12 @@ onMounted(() => {
             <NGi :span="2">
               <NFormItem label="上传图片">
                 <NUpload
-                  action="/api/file/upload"
+                  :custom-request="handleImageUpload"
                   :file-list="editingItem.fileList || []"
                   :show-file-list="true"
                   accept="image/*"
                   name="file"
                   :max="3"
-                  @finish="handleImageUpload"
                   @remove="handleImageRemove"
                 >
                   <NButton size="small">

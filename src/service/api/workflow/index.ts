@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { uploadFile } from '@/service/api/system/personal-setting';
 import type {
   FlowDefinition,
   FlowDefinitionDetail,
@@ -2622,21 +2623,18 @@ export function fetchStampDetail(stampId: string) {
   });
 }
 
-/** 上传印章 */
-export function fetchUploadStamp(data: FlowStampUploadReq) {
-  const formData = new FormData();
-  formData.append('name', data.name);
-  formData.append('type', data.type);
-  formData.append('file', data.file);
-  if (data.validFrom) formData.append('validFrom', data.validFrom);
-  if (data.validTo) formData.append('validTo', data.validTo);
-  if (data.isDefault !== undefined) formData.append('isDefault', String(data.isDefault));
-
+/** 上传印章（20261123-chenweihua：文件本体走统一入口，这里只做业务登记） */
+export async function fetchUploadStamp(data: FlowStampUploadReq) {
+  const info: any = await uploadFile(data.file as File, 'workflow');
   return request<FlowStamp>({
     url: '/workflow/stamp/upload',
     method: 'post',
-    data: formData,
-    headers: { 'Content-Type': 'multipart/form-data' }
+    params: {
+      fileHref: info?.fileHref,
+      stampName: data.name,
+      stampType: data.type,
+      userId: undefined
+    }
   });
 }
 

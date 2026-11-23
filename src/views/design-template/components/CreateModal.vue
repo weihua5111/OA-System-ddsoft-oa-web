@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-import { getToken } from '@/store/modules/auth/shared';
+import type { UploadCustomRequestOptions } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { saveTemplate } from '../api/designTemplate';
 import type { DesignTemplate, DesignTemplateSaveRequest } from '../api/designTemplate';
 import CategorySelect from './CategorySelect.vue';
@@ -49,10 +50,33 @@ const handleClose = () => {
   showModal.value = false;
 };
 
-const handleUploadChange = (options: { file: { url?: string }[] }) => {
-  const urls = options.file.filter(f => f.url).map(f => f.url);
+// 20261123-chenweihua：原实现把 options.file 当数组 filter，实际拿到的是单个 UploadFileInfo；
+// 按 naive-ui 的 UploadOnChange 口径从 fileList 取地址。
+const handleUploadChange = (options: { fileList: { url?: string }[] }) => {
+  const urls = options.fileList.filter(f => f.url).map(f => f.url);
   formData.value.previewImages = JSON.stringify(urls);
 };
+
+/**
+ * 预览图上传（20261123-chenweihua）
+ * 原 action="/api/file/upload" 后端无此路由，恒 404；改走统一入口，把 fileHref 写回文件对象供 @change 收集。
+ */
+async function handlePreviewCustomRequest(options: UploadCustomRequestOptions) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'common');
+    (options.file as any).url = uploaded.fileHref;
+    options.onFinish();
+  } catch (error) {
+    console.error('[design-template/CreateModal] 预览图上传失败:', error);
+    window.$message?.error((error as Error)?.message || '上传失败');
+    options.onError();
+  }
+}
 
 const handleSave = async () => {
   try {
@@ -139,8 +163,7 @@ watch(
 
       <NFormItem label="预览图" path="previewImages">
         <NUpload
-          action="/api/file/upload"
-          :headers="{ Authorization: 'Bearer ' + getToken() }"
+          :custom-request="handlePreviewCustomRequest"
           list-type="image-card"
           :max="3"
           @change="handleUploadChange"

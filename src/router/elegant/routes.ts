@@ -1155,6 +1155,15 @@ export const generatedRoutes: GeneratedRoute[] = [
               title: 'crms_config_notice',
               i18nKey: 'route.crms_config_notice'
             }
+          },
+          {
+            name: 'crms_config_product',
+            path: '/crms/config/product',
+            component: 'view.crms_config_product',
+            meta: {
+              title: 'crms_config_product',
+              i18nKey: 'route.crms_config_product'
+            }
           }
         ]
       },

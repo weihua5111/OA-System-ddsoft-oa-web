@@ -83,8 +83,13 @@ const priorityOptions = [
   { label: '紧急', value: 4 }
 ];
 
+// 20261116-chenweihua：宿主 Jackson 双向 yyyy-MM-dd HH:mm:ss（JacksonConfig.DATETIME_FORMAT），
+// 发 ISO/T/Z 格式会 400；本地时间按该格式序列化。
 function toIso(ts: number | null | undefined): string | undefined {
-  return ts ? new Date(ts).toISOString() : undefined;
+  if (!ts) return undefined;
+  const d = new Date(ts);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 async function submit() {

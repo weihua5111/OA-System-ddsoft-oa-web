@@ -307,7 +307,7 @@ function handleCancel(): void {
 .crm-template-category__form {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #efeff5;
+  border-top: 1px solid var(--line-color);
 }
 
 .crm-template-category__remark {

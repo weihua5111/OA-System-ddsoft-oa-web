@@ -11,6 +11,9 @@
  * 20261123-chenweihua：前三块从「概况信息」页签挪到顶部客户卡片的操作按钮行下方
  * （由 index.vue 挂载），打开详情即可见；「客户动态」仍留在「概况信息」页签
  * （CustomerDetailTabs 直接挂 CustomerDynamicTimeline），本组件不再包含它。
+ *
+ * 20261123-chenweihua：「相关数据」14 个指标块改卡片样式（表面色 + 发丝描边 + 8px 圆角 + 轻阴影，
+ * 左对齐、数值加大加粗），与工作台指标卡视觉统一；列数随容器宽度自适应。
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
@@ -128,7 +131,7 @@ async function loadCounts(): Promise<void> {
   }
 }
 
-/** 指标块（原型：2 行 × 7 列，每块「名称 + N条」） */
+/** 指标块（卡片式「名称 + N条」，列数随容器宽度自适应） */
 const tiles = computed(() => [
   { key: 'contact', label: '联系人' },
   { key: 'followup', label: '跟进记录' },
@@ -254,24 +257,33 @@ onMounted(() => {
   font-size: 14px;
 }
 
+/* 20261123-chenweihua：列数随容器宽度自适应（原固定 7 列，窄屏会挤破） */
 .crm-customer-overview__stats {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
   gap: 12px;
 }
 
+/* 20261123-chenweihua：指标块改卡片，与工作台指标卡同口径（CRM 表面色 + 发丝描边 + 8px 圆角 + 轻阴影）。
+   原 rgb(var(--n-border-color)) 是 Naive 组件内部变量，普通 div 上取不到导致描边失效，
+   改用 crm-theme.css 的全局变量（暗色自动适配）；内容改左对齐 */
 .crm-customer-overview__tile {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
-  padding: 12px 8px;
-  border: 1px solid rgb(var(--n-border-color));
-  border-radius: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--crm-hairline);
+  border-radius: 8px;
+  background: var(--crm-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
 }
 
+/* 20261123-chenweihua：数值加大加粗（原 rgb(var(--n-info-color)) 同样取不到），等宽数字对齐 */
 .crm-customer-overview__count {
-  font-size: 14px;
-  color: rgb(var(--n-info-color));
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--crm-text);
+  font-variant-numeric: tabular-nums;
 }
 </style>

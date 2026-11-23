@@ -319,11 +319,8 @@ async function toggleFavorite() {
 async function handleUpload(options: { file: File }) {
   uploadLoading.value = true;
   try {
-    const formData = new FormData();
-    formData.append('file', options.file);
-    formData.append('type', iconForm.type);
-
-    const res = await uploadIconFile(formData);
+    // 20261123-chenweihua：上传统一走 file_upload/direct + 业务登记，不再走 multipart 直传
+    const res = await uploadIconFile(options.file, iconForm.type);
     // uploadIconFile 返回 { data, error, response }，data 即后端返回的图标ID
     const iconId = res?.data;
     if (iconId != null) {

@@ -36,7 +36,8 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, TreeSelectOption, UploadFileInfo } from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption, UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { $t } from '@/locales';
 
 // 定义选项接口
@@ -315,18 +316,21 @@ function handlePreviewImage(url: string) {
 }
 
 // ========== 图片上传 ==========
-function handleUploadFinish(options: { file: UploadFileInfo; event?: Event }, index: number) {
-  const response = (options.event as any)?.target?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.data) {
-        editingItem.images[index].url = res.data;
-        message.success($t('common.uploadSuccess'));
-      }
-    } catch {
-      message.error($t('common.uploadFail'));
-    }
+async function handleUploadFinish(options: UploadCustomRequestOptions, index: number) {
+  const raw = (options.file as any)?.file as File | undefined;
+  if (!raw) {
+    options.onError();
+    return;
+  }
+  try {
+    const uploaded = await uploadToHref(raw, 'home');
+    editingItem.images[index].url = uploaded.fileHref;
+    message.success($t('common.uploadSuccess'));
+    options.onFinish();
+  } catch (e) {
+    console.error('[major-app-setting.vue] handleUploadFinish 上传失败', e);
+    message.error($t('common.uploadFail'));
+    options.onError();
   }
 }
 
@@ -489,10 +493,9 @@ onMounted(() => {
                 <NInput v-model:value="img.name" placeholder="图片名称" style="width: 150px" />
                 <NInput v-model:value="img.url" placeholder="图片URL" style="flex: 1" readonly />
                 <NUpload
-                  action="/api/file/upload"
+                  :custom-request="options => handleUploadFinish(options, index)"
                   :show-file-list="false"
                   accept="image/*"
-                  @finish="options => handleUploadFinish(options, index)"
                 >
                   <NButton size="small">上传</NButton>
                 </NUpload>

@@ -3,6 +3,7 @@
  * @author chenweihua
  */
 import { request } from '@/service/request';
+import { uploadFile } from '@/service/api/system/personal-setting';
 
 /**
  * 发送消息请走 `@/service/api/im-api` 的 sendMsg；原样透传载荷用下面的 sendMessageBody。
@@ -375,28 +376,24 @@ export function queryTypingUsers(params: { sessionId: string; sessionType?: stri
   });
 }
 
-/** P1-2：上传语音文件 → {url,name,size} */
-export function uploadVoiceFile(file: File) {
-  const form = new FormData();
-  form.append('file', file);
-  return request<any>({
-    url: '/fe/im/voice/upload',
-    method: 'post',
-    data: form,
-    headers: { 'Content-Type': 'multipart/form-data' }
-  });
+/** P1-2：上传语音文件 → {url,name,size}（20261123-chenweihua：统一走 /admin/file_upload/direct，模块 im） */
+export async function uploadVoiceFile(file: File) {
+  const info: any = await uploadFile(file, 'im');
+  return {
+    url: info?.fileHref,
+    name: info?.fileName || file.name,
+    size: Number(info?.fileSize) || file.size
+  };
 }
 
-/** P1-3：上传视频文件 → {url,name,size} */
-export function uploadVideoFile(file: File) {
-  const form = new FormData();
-  form.append('file', file);
-  return request<any>({
-    url: '/fe/im/video/upload',
-    method: 'post',
-    data: form,
-    headers: { 'Content-Type': 'multipart/form-data' }
-  });
+/** P1-3：上传视频文件 → {url,name,size}（20261123-chenweihua：统一走 /admin/file_upload/direct，模块 im） */
+export async function uploadVideoFile(file: File) {
+  const info: any = await uploadFile(file, 'im');
+  return {
+    url: info?.fileHref,
+    name: info?.fileName || file.name,
+    size: Number(info?.fileSize) || file.size
+  };
 }
 
 /** P1-2：按消息 ID 取语音 URL */

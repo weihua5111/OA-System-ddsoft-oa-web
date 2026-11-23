@@ -671,8 +671,8 @@ const scrollToTop = () => {
           role="button"
           tabindex="0"
           @click="currentPage = 'home'"
-          @keydown.enter.prevent="($event.currentTarget).click()"
-          @keydown.space.prevent="($event.currentTarget).click()"
+          @keydown.enter.prevent="$event.currentTarget.click()"
+          @keydown.space.prevent="$event.currentTarget.click()"
         >
           <div class="logo-icon">
             <span :class="getIconClass('Building')" class="app-icon app-icon--xl"></span>
@@ -791,8 +791,8 @@ const scrollToTop = () => {
                 role="button"
                 tabindex="0"
                 @click="handleEntryClick(entry)"
-                @keydown.enter.prevent="($event.currentTarget).click()"
-                @keydown.space.prevent="($event.currentTarget).click()"
+                @keydown.enter.prevent="$event.currentTarget.click()"
+                @keydown.space.prevent="$event.currentTarget.click()"
               >
                 <div class="entry-icon" :style="{ background: entry.gradient }">
                   <span :class="getIconClass(entry.icon)" class="app-icon app-icon--entry"></span>
@@ -836,8 +836,8 @@ const scrollToTop = () => {
                       role="button"
                       tabindex="0"
                       @click="activeNoticeTab = tab.key"
-                      @keydown.enter.prevent="($event.currentTarget).click()"
-                      @keydown.space.prevent="($event.currentTarget).click()"
+                      @keydown.enter.prevent="$event.currentTarget.click()"
+                      @keydown.space.prevent="$event.currentTarget.click()"
                     >
                       {{ tab.name }}
                     </span>
@@ -888,8 +888,8 @@ const scrollToTop = () => {
                         role="button"
                         tabindex="0"
                         @click="goDetail(project.id)"
-                        @keydown.enter.prevent="($event.currentTarget).click()"
-                        @keydown.space.prevent="($event.currentTarget).click()"
+                        @keydown.enter.prevent="$event.currentTarget.click()"
+                        @keydown.space.prevent="$event.currentTarget.click()"
                       >
                         <div class="project-tag">{{ project.category }}</div>
                         <h4 class="project-name">{{ project.title }}</h4>
@@ -1064,8 +1064,8 @@ const scrollToTop = () => {
                       role="button"
                       tabindex="0"
                       @click="filters.type = item.value"
-                      @keydown.enter.prevent="($event.currentTarget).click()"
-                      @keydown.space.prevent="($event.currentTarget).click()"
+                      @keydown.enter.prevent="$event.currentTarget.click()"
+                      @keydown.space.prevent="$event.currentTarget.click()"
                     >
                       {{ item.label }}
                     </span>
@@ -1083,8 +1083,8 @@ const scrollToTop = () => {
                       role="button"
                       tabindex="0"
                       @click="filters.area = item.value"
-                      @keydown.enter.prevent="($event.currentTarget).click()"
-                      @keydown.space.prevent="($event.currentTarget).click()"
+                      @keydown.enter.prevent="$event.currentTarget.click()"
+                      @keydown.space.prevent="$event.currentTarget.click()"
                     >
                       {{ item.label }}
                     </span>
@@ -1102,8 +1102,8 @@ const scrollToTop = () => {
                       role="button"
                       tabindex="0"
                       @click="filters.time = item.value"
-                      @keydown.enter.prevent="($event.currentTarget).click()"
-                      @keydown.space.prevent="($event.currentTarget).click()"
+                      @keydown.enter.prevent="$event.currentTarget.click()"
+                      @keydown.space.prevent="$event.currentTarget.click()"
                     >
                       {{ item.label }}
                     </span>
@@ -1137,8 +1137,8 @@ const scrollToTop = () => {
                     role="button"
                     tabindex="0"
                     @click="goDetail(item.id)"
-                    @keydown.enter.prevent="($event.currentTarget).click()"
-                    @keydown.space.prevent="($event.currentTarget).click()"
+                    @keydown.enter.prevent="$event.currentTarget.click()"
+                    @keydown.space.prevent="$event.currentTarget.click()"
                   >
                     <div class="item-left">
                       <NTag
@@ -1280,23 +1280,31 @@ const scrollToTop = () => {
                   <p>5. 本项目不接受联合体投标。</p>
 
                   <h4>四、招标文件获取</h4>
+                  <!--
+ 20261123-chenweihua：<tr> 必须挂在 <tbody> 下。浏览器会隐式补 tbody，
+                       但 Vue 编译器按 HTML 规范校验，直接写 table > tr 会为每一行刷一条
+                       「<tr> cannot be child of <table>」warning，整页编译一次就是一片刷屏。
+                       .detail-table 的样式都是后代选择器（th/td），加 tbody 不影响外观。 
+-->
                   <table class="detail-table">
-                    <tr>
-                      <th style="width: 30%">事项</th>
-                      <th>说明</th>
-                    </tr>
-                    <tr>
-                      <td>获取时间</td>
-                      <td>2024年1月16日 09:00 至 2024年1月22日 17:00</td>
-                    </tr>
-                    <tr>
-                      <td>获取方式</td>
-                      <td>登录公共资源招标采购交易平台下载</td>
-                    </tr>
-                    <tr>
-                      <td>文件售价</td>
-                      <td>人民币 500 元/套，售后不退</td>
-                    </tr>
+                    <tbody>
+                      <tr>
+                        <th style="width: 30%">事项</th>
+                        <th>说明</th>
+                      </tr>
+                      <tr>
+                        <td>获取时间</td>
+                        <td>2024年1月16日 09:00 至 2024年1月22日 17:00</td>
+                      </tr>
+                      <tr>
+                        <td>获取方式</td>
+                        <td>登录公共资源招标采购交易平台下载</td>
+                      </tr>
+                      <tr>
+                        <td>文件售价</td>
+                        <td>人民币 500 元/套，售后不退</td>
+                      </tr>
+                    </tbody>
                   </table>
 
                   <h4>五、投标文件递交</h4>
@@ -1696,8 +1704,8 @@ const scrollToTop = () => {
                   role="button"
                   tabindex="0"
                   @click="policyTab = 'national'"
-                  @keydown.enter.prevent="($event.currentTarget).click()"
-                  @keydown.space.prevent="($event.currentTarget).click()"
+                  @keydown.enter.prevent="$event.currentTarget.click()"
+                  @keydown.space.prevent="$event.currentTarget.click()"
                 >
                   国家法律法规
                 </span>
@@ -1706,8 +1714,8 @@ const scrollToTop = () => {
                   role="button"
                   tabindex="0"
                   @click="policyTab = 'department'"
-                  @keydown.enter.prevent="($event.currentTarget).click()"
-                  @keydown.space.prevent="($event.currentTarget).click()"
+                  @keydown.enter.prevent="$event.currentTarget.click()"
+                  @keydown.space.prevent="$event.currentTarget.click()"
                 >
                   部门规章
                 </span>
@@ -1716,8 +1724,8 @@ const scrollToTop = () => {
                   role="button"
                   tabindex="0"
                   @click="policyTab = 'local'"
-                  @keydown.enter.prevent="($event.currentTarget).click()"
-                  @keydown.space.prevent="($event.currentTarget).click()"
+                  @keydown.enter.prevent="$event.currentTarget.click()"
+                  @keydown.space.prevent="$event.currentTarget.click()"
                 >
                   地方法规
                 </span>
@@ -1726,8 +1734,8 @@ const scrollToTop = () => {
                   role="button"
                   tabindex="0"
                   @click="policyTab = 'normative'"
-                  @keydown.enter.prevent="($event.currentTarget).click()"
-                  @keydown.space.prevent="($event.currentTarget).click()"
+                  @keydown.enter.prevent="$event.currentTarget.click()"
+                  @keydown.space.prevent="$event.currentTarget.click()"
                 >
                   规范性文件
                 </span>

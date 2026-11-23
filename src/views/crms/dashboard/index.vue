@@ -16,11 +16,14 @@
  *   ① 经营概览带：6 张指标卡（自适应网格）
  *   ② 销售漏斗（ECharts 漏斗）+ 销售排行 Top 8（周期口径）
  *   ③ 我的待办任务 / 逾期回款 / 最新跟进 —— 三列等高
- *   ④ 快捷入口（页头）
  *
  * 20261123-chenweihua：原「④ 运营汇总」区块已按需求移除（连同 summary 取数）。
  * 20261123-chenweihua：「待办任务 / 待审批」两张待办卡已按需求移除；指标卡改参考图样式（大数值 + 灰标签）。
  * 20261123-chenweihua：指标卡上方「经营概览」标题块与页头「刷新」按钮已按需求移除；快捷入口单行显示。
+ * 20261123-chenweihua：指标卡按参考图加迷你趋势图与副标题 ——
+ *   序列走 /crm/stat/biz-comprehensive 真实月度值（近 6 个月，缺月补 0），
+ *   数量卡副标题「+N 本月新增」、金额卡副标题「环比 ±x%」（由序列末两月算出，基数 0 显示「—」）。
+ * 20261123-chenweihua：页头「快捷入口」按钮行已按需求移除（连同 quickLinks / go / 样式）。
  *
  * 周期切换（本月 / 本季度 / 本年）只作用于**漏斗与排行**：
  *   overview 端点的契约里没有日期参数（返回累计量），
@@ -31,6 +34,7 @@ import { useRouter } from 'vue-router';
 import {
   crmFollowupApi,
   crmTaskApi,
+  fetchCrmBizComprehensive,
   fetchCrmDashboard,
   fetchCrmFunnel,
   fetchCrmRank,
@@ -105,6 +109,8 @@ const periodLabel = computed(() => PERIOD_OPTIONS.find(item => item.value === pe
 /* ---------------- 数据 ---------------- */
 
 const overview = ref<CrmDashboardVO | null>(null);
+/** 指标卡迷你趋势：key → 近 6 个月月度值序列（真实数据，缺月补 0） */
+const trendSeries = ref<Record<string, number[]>>({});
 const funnel = ref<CrmFunnelVO[]>([]);
 const rankRows = ref<CrmRankVO[]>([]);
 const pendingTasks = ref<CrmTask[]>([]);
@@ -135,14 +141,37 @@ function pickPendingTasks(rows: CrmTask[]): CrmTask[] {
     .slice(0, 5);
 }
 
+/** 指标卡 → 综合统计 metric 码（后端 20261123 补了前四个月度原始值指标） */
+const TREND_METRIC: Record<string, string> = {
+  customer: 'newCustomer',
+  lead: 'newLead',
+  opportunity: 'newOpportunity',
+  order: 'newOrder',
+  dealAmount: 'dealAmount',
+  received: 'received'
+};
+
+/** 近 6 个月（含当月）的 yyyy-MM 列表；趋势窗口固定，不随周期切换 */
+function recentMonths(): string[] {
+  const now = new Date();
+  const months: string[] = [];
+  for (let i = 5; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}`);
+  }
+  return months;
+}
+
 async function loadData(): Promise<void> {
   if (!canView.value) return;
 
   loading.value = true;
   const range = periodRange.value;
   const userId = currentUserId.value;
+  const months = recentMonths();
+  const trendKeys = Object.keys(TREND_METRIC);
 
-  const [overviewData, funnelData, rankData, taskPage, overdueData, followupPage] = await Promise.all([
+  const [overviewData, funnelData, rankData, taskPage, overdueData, followupPage, ...trendResults] = await Promise.all([
     settle(fetchCrmDashboard()),
     settle(fetchCrmFunnel(range)),
     // dimension 是指标口径（成交金额），groupBy 是分组维度（按人），两者不能混用
@@ -152,8 +181,24 @@ async function loadData(): Promise<void> {
     // 没有当前用户 id 时不发请求：不带 ownerId 会返回他人任务
     settle(userId ? crmTaskApi.page({ pageNum: 1, pageSize: 20, ownerId: userId }) : Promise.resolve(null)),
     settle(fetchOverdueCrmPaymentPlans()),
-    settle(crmFollowupApi.page({ pageNum: 1, pageSize: 6 }))
+    settle(crmFollowupApi.page({ pageNum: 1, pageSize: 6 })),
+    // 六条月度序列：后端按月 GROUP BY、窗口仅 6 个月，单条很轻；各自 settle 不连坐
+    ...trendKeys.map(key =>
+      settle(
+        fetchCrmBizComprehensive({ metric: TREND_METRIC[key], dateStart: `${months[0]}-01`, dateEnd: range.dateEnd })
+      )
+    )
   ]);
+
+  // 后端只返回有数据的月份，按窗口补 0（与增长统计「当月无数据按 0」同口径）；
+  // 单条失败保留旧序列，不连坐其它卡
+  const nextTrends = { ...trendSeries.value };
+  trendResults.forEach((rows, i) => {
+    if (!rows) return;
+    const byMonth = new Map(rows.map(row => [row.period, row.value]));
+    nextTrends[trendKeys[i]] = months.map(month => byMonth.get(month) ?? 0);
+  });
+  trendSeries.value = nextTrends;
 
   if (overviewData) overview.value = overviewData;
   if (funnelData) funnel.value = funnelData;
@@ -180,18 +225,47 @@ function compactAmount(value?: number | null): string {
   return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 }
 
-// 20261123-chenweihua：指标卡改参考图样式（大数值 + 灰标签、无图标），只传 label/value；
-// 区块描述已写明是累计口径，不再展示 hint 副说明
+/** 迷你趋势图配色：一卡一色，对齐参考图的多色曲线 */
+const TREND_COLORS: Record<string, string> = {
+  customer: '#f759ab',
+  lead: '#52c41a',
+  opportunity: '#f5222d',
+  order: '#fa8c16',
+  dealAmount: '#2080f0',
+  received: '#13c2c2'
+};
+
+/** 副标题：数量卡「+N 本月新增」、金额卡「环比 ±x%」；
+ *  环比由序列末两月算出，基数 0 显示「—」（与增长统计同口径，不造假） */
+function trendSub(key: string, series?: number[]): { sub: string; tone: 'up' | 'down' | 'flat' } {
+  if (!series || series.length < 2) return { sub: '', tone: 'flat' };
+  const last = series[series.length - 1];
+  const prev = series[series.length - 2];
+  if (key === 'dealAmount' || key === 'received') {
+    if (prev <= 0) return { sub: '环比 —', tone: 'flat' };
+    const rate = ((last - prev) / prev) * 100;
+    if (rate === 0) return { sub: '环比 0.0%', tone: 'flat' };
+    return { sub: `环比 ${rate > 0 ? '+' : ''}${rate.toFixed(1)}%`, tone: rate > 0 ? 'up' : 'down' };
+  }
+  return last > 0 ? { sub: `+${formatCrmNumber(last)} 本月新增`, tone: 'up' } : { sub: '0 本月新增', tone: 'flat' };
+}
+
+// 20261123-chenweihua：指标卡按参考图（大数值 + 灰标签 + 副标题 + 右下迷你趋势图）；
+// 序列与副标题全部来自真实月度数据，未取到时卡片只展示标签/数值
 const overviewCards = computed(() => {
   const value = overview.value;
-  return [
-    { label: '客户数', value: formatCrmNumber(value?.customerCount) },
-    { label: '线索数', value: formatCrmNumber(value?.leadCount) },
-    { label: '商机数', value: formatCrmNumber(value?.opportunityCount) },
-    { label: '订单数', value: formatCrmNumber(value?.orderCount) },
-    { label: '成交额', value: compactAmount(value?.dealAmount) },
-    { label: '回款额', value: compactAmount(value?.receivedAmount) }
+  const defs = [
+    { key: 'customer', label: '客户数', value: formatCrmNumber(value?.customerCount) },
+    { key: 'lead', label: '线索数', value: formatCrmNumber(value?.leadCount) },
+    { key: 'opportunity', label: '商机数', value: formatCrmNumber(value?.opportunityCount) },
+    { key: 'order', label: '订单数', value: formatCrmNumber(value?.orderCount) },
+    { key: 'dealAmount', label: '成交额', value: compactAmount(value?.dealAmount) },
+    { key: 'received', label: '回款额', value: compactAmount(value?.receivedAmount) }
   ];
+  return defs.map(def => {
+    const series = trendSeries.value[def.key];
+    return { ...def, color: TREND_COLORS[def.key], series, ...trendSub(def.key, series) };
+  });
 });
 
 /* ---------------- 销售漏斗 ---------------- */
@@ -338,23 +412,6 @@ function openFollowup(row: CrmFollowup): void {
   router.push({ path, query: { id: row.bizId } });
 }
 
-/* ---------------- 快捷入口 ---------------- */
-
-const quickLinks = [
-  { label: '客户列表', path: '/crms/customer/list' },
-  { label: '商机管理', path: '/crms/opportunity/list' },
-  { label: '订单管理', path: '/crms/order/list' },
-  { label: '审批管理', path: '/crms/approval/list' },
-  { label: '办工申请', path: '/crms/request/list' },
-  { label: '业绩目标', path: '/crms/marketing/target' },
-  { label: '营销活动', path: '/crms/marketing/campaign' },
-  { label: '综合统计', path: '/crms/stat/summary' }
-];
-
-function go(path: string): void {
-  router.push(path);
-}
-
 /* ---------------- 生命周期 ---------------- */
 
 watch(period, () => {
@@ -368,15 +425,6 @@ onMounted(() => {
 
 <template>
   <CrmPageShell variant="plain" title="工作台" description="客户、商机、订单与待办的经营概览">
-    <template #center>
-      <!-- 快捷入口放页头中间：工作台是「先看再点」，入口摆在第一屏正中最省一次滚动 -->
-      <div class="dash-quick">
-        <NButton v-for="link in quickLinks" :key="link.path" size="small" quaternary @click="go(link.path)">
-          {{ link.label }}
-        </NButton>
-      </div>
-    </template>
-
     <template #extra>
       <NRadioGroup v-model:value="period" size="small" name="crm-dashboard-period">
         <NRadioButton v-for="item in PERIOD_OPTIONS" :key="item.value" :value="item.value">
@@ -398,6 +446,10 @@ onMounted(() => {
             :key="card.label"
             :label="card.label"
             :value="card.value"
+            :sub="card.sub"
+            :tone="card.tone"
+            :series="card.series"
+            :color="card.color"
           />
         </div>
       </section>
@@ -545,10 +597,10 @@ onMounted(() => {
 }
 
 /* 20261123-chenweihua：经营概览带改参考图样式（无图标块），
-   12px 间距，最小列宽 200px，窄屏自动换行 */
+   12px 间距，最小列宽 220px（长金额与右下迷你图不重叠），窄屏自动换行 */
 .dash-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;
   margin-top: var(--crm-space-field);
 }
@@ -746,19 +798,6 @@ onMounted(() => {
 
 .dash-row--stack .dash-row__main {
   width: 100%;
-}
-
-/**
- * 页头快捷入口：不用实心按钮，quaternary 无描边、hover 才出底，
- * 八个入口挤在页头才不会把「工作台」标题压成配角。
- */
-.dash-quick {
-  display: flex;
-  /* 20261123-chenweihua：八个入口固定单行，与页头标题、周期切换同一行显示完，不换行 */
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: center;
-  gap: 2px 4px;
 }
 
 @media (max-width: 1280px) {

@@ -5,8 +5,8 @@
  */
 import { ref, watch } from 'vue';
 import { NButton, NIcon, NUpload, NUploadDragger, useMessage } from 'naive-ui';
-import type { UploadFile, UploadProps } from 'naive-ui';
-import { getAuthorization } from '@/service/request/shared';
+import type { UploadCustomRequestOptions, UploadFile, UploadProps } from 'naive-ui';
+import { uploadToHref } from '@/service/api/unified-upload';
 
 const props = defineProps<{
   modelValue?: string[];
@@ -44,29 +44,36 @@ watch(
 );
 
 // 上传配置
+// 20261123-chenweihua：上传统一走 /admin/file_upload/direct（customRequest），
+// 旧 action='/api/upload' 后端不存在，且 onFinish 只认 response.data.url，拿不到统一入口的数组结构。
 const uploadProps: UploadProps = {
-  action: '/api/upload',
-  headers: {
-    Authorization: getAuthorization() || ''
-  },
   multiple: false,
   showFileList: true,
   accept: props.accept,
-  onFinish: ({ file }: { file: UploadFile }) => {
-    const response = (file as any).response;
-    if (response && response.data) {
-      const url = response.data.url;
-      const newList = [...fileList.value, { ...file, url, id: Date.now() }];
+  customRequest: async ({ file, onFinish, onError }: UploadCustomRequestOptions) => {
+    const raw = (file as any)?.file as File | undefined;
+    if (!raw) {
+      onError();
+      return;
+    }
+    try {
+      const uploaded = await uploadToHref(raw, 'workflow');
+      const newList = [
+        ...fileList.value,
+        { id: Date.now(), name: uploaded.fileName, url: uploaded.fileHref, status: 'finished' as const }
+      ];
       fileList.value = newList;
       emit(
         'update:modelValue',
         newList.map(f => f.url)
       );
       props.handleChangeDone?.(newList);
-      return file;
+      onFinish();
+    } catch (e) {
+      console.error('[UploadControl] 上传失败', e);
+      message.error('上传失败');
+      onError();
     }
-    message.error('上传失败');
-    return null;
   },
   onRemove: ({ file }: { file: UploadFile }) => {
     const newList = fileList.value.filter(f => f.id !== file.id);
