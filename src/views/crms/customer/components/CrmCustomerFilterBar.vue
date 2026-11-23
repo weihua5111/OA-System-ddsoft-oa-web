@@ -165,7 +165,12 @@ onMounted(() => {
       placeholder="最后跟进"
       @update:value="onFollowupRangeChange"
     />
-    <NSpace :size="8" :wrap="false">
+    <!--
+ 20261123-chenweihua：NSpace 不传 align 时子项容器默认拉伸到行高，
+         「高级筛选」文字按钮比查询/重置矮一截、贴在容器顶部，文字看着偏上，
+         这里让三个按钮统一垂直居中 
+-->
+    <NSpace :size="8" :wrap="false" align="center">
       <NButton type="primary" :loading="loading" @click="emit('search')">查询</NButton>
       <NButton @click="emit('reset')">重置</NButton>
       <NButton text type="primary" @click="advancedShow = !advancedShow">高级筛选</NButton>
