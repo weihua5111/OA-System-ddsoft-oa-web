@@ -66,6 +66,53 @@ function channelRows(): string {
   return '<div style="color:#94a3b8;">仓库地址以备案系统公示为准。</div>';
 }
 
+// 20261124-chenweihua：许可文件 PDF 预览层，盖在技术支持弹框上方，
+// iframe 走浏览器内置 PDF 阅读器，中文与排版由 PDF 自身保证
+const PDF_OVERLAY_ID = 'ddsoft-legal-pdf-overlay';
+
+function openLegalPdf(url: string, title: string): void {
+  if (document.getElementById(PDF_OVERLAY_ID)) return;
+
+  const overlay = document.createElement('div');
+  overlay.id = PDF_OVERLAY_ID;
+  overlay.setAttribute(
+    'style',
+    'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:24px;'
+  );
+
+  const card = document.createElement('div');
+  card.setAttribute(
+    'style',
+    'width:min(960px,100%);height:min(92vh,100%);background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.35);'
+  );
+  card.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-bottom:1px solid #e2e8f0;">
+      <div style="font-size:15px;font-weight:600;color:#0f172a;">${escapeHtml(title)}</div>
+      <button type="button" id="ddsoft-legal-pdf-close" aria-label="关闭"
+        style="border:0;background:transparent;font-size:22px;line-height:1;color:#94a3b8;cursor:pointer;padding:2px 6px;">×</button>
+    </div>
+    <iframe src="${escapeHtml(url)}" title="${escapeHtml(title)}" style="flex:1;border:0;width:100%;"></iframe>
+  `;
+
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') close();
+  };
+
+  function close(): void {
+    overlay.remove();
+    document.removeEventListener('keydown', onKey);
+  }
+
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) close();
+  });
+  card.querySelector('#ddsoft-legal-pdf-close')?.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+}
+
 /**
  * 打开「技术支持」弹框。重复调用不会叠加（同一时刻只保留一个）。
  */
@@ -118,14 +165,12 @@ export function openTechSupportDialog(): void {
     </div>
   `;
 
-  // 20261124-chenweihua：这两个许可文件单独处理——点击显式 window.open 打开独立前台新窗口
-  // （带 width/height 参数时浏览器按弹窗开新窗口而非后台标签），PDF 走资产管线地址，
-  // MIME 为 application/pdf，浏览器原生阅读器渲染，无乱码无层级问题；
+  // 20261124-chenweihua：这两个许可文件单独处理——点击开 PDF 预览层（弹框上方），
   // 只绑定这两个链接，不影响弹框内仓库地址等其它链接
   card.querySelectorAll<HTMLAnchorElement>('a[data-legal-link]').forEach(anchor => {
     anchor.addEventListener('click', event => {
       event.preventDefault();
-      window.open(anchor.href, '_blank', 'width=1200,height=900');
+      openLegalPdf(anchor.href, anchor.textContent || '');
     });
   });
 
