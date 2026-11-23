@@ -267,7 +267,10 @@ loadHome();
 
 .main-layout {
   display: grid;
-  grid-template-columns: 220px 1fr 280px;
+  /* 20261123-chenweihua：中列用 minmax(0,1fr)。1fr 的 auto 最小值会被文章标题
+     （单行 nowrap）的 min-content 撑大，导致三栏总宽超出上方轮播；最小值设 0 后
+     三栏总宽恒等于容器宽，与轮播左右对齐。 */
+  grid-template-columns: 220px minmax(0, 1fr) 280px;
   gap: 16px;
   margin-top: 16px;
   align-items: start;
@@ -275,7 +278,8 @@ loadHome();
 
 @media (max-width: 1000px) {
   .main-layout {
-    grid-template-columns: 1fr;
+    /* 20261123-chenweihua：单列同理，防止窄屏下被 nowrap 标题撑出横向滚动 */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
