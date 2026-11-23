@@ -21,8 +21,8 @@
  *
  * <p><b>底栏</b>：只有分页器 —— 原型这一页没有「全选 / 反选 / 更多操作」。
  *
- * <p><b>已知差距（后端暂无字段 / 入参）</b>：卡片「紧要程度」显示「—」（fe_crm_task 无 priority）；
- * 「我参与的」页签没有参与人字段可筛（该页签取空态 + 说明，不拿别的数据凑）；
+ * <p><b>已知差距（后端暂无字段 / 入参）</b>：
+ * 「我参与的」页签后端暂不支持按参与人筛选（该页签取空态 + 说明，不拿别的数据凑）；
  * 「跟进人员」多选时后端 owner_id 只接受一个人，选多个降级为只过滤当前页；
  * 「开始时间」筛选落在 deadline 上；关键词只匹配标题与任务编号。
  */
@@ -103,9 +103,7 @@ const displayRows = computed(() =>
 );
 
 /** 后端能力缺口的说明（写给用户看，不埋在注释里） */
-const PRIORITY_NOTE =
-  '卡片上的「紧要程度」后端暂无对应列（fe_crm_task 无 priority），当前显示「—」（进度总表 BP-13）。';
-const JOINED_NOTE = '「我参与的」后端暂无任务参与人字段（进度总表 BP-13），这一页签暂时取不到数据。';
+const JOINED_NOTE = '「我参与的」后端暂不支持按参与人筛选任务（进度总表 BP-13），这一页签暂时取不到数据。';
 const DATE_NOTE = '「开始时间」的时间区间后端落在截止时间（deadline）上筛选，不是开始时间。';
 const KEYWORD_NOTE = '关键词后端只匹配任务标题与任务编号，不匹配任务描述。';
 const EXPORT_SELECTED_NOTE = '导出下拉里的「选中数据」在本页不可用 —— 卡片列表没有勾选行。';
@@ -403,7 +401,6 @@ onMounted(() => {
       {{ personPlan.note }}（进度总表 BP-13）
     </NAlert>
     <NAlert type="info" :bordered="false" size="small" class="crm-office-followup__tip">
-      {{ PRIORITY_NOTE }}
       {{ DATE_NOTE }}
       {{ KEYWORD_NOTE }}
       {{ EXPORT_SELECTED_NOTE }}

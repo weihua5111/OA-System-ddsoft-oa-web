@@ -38,3 +38,18 @@ export const OFFICE_WORK_REPORT_APPROVE_STATUS_OPTIONS = [
 
 /** 任务可关联的业务对象类型（线索 / 客户 / 商机 / 订单） */
 export const OFFICE_BIZ_TYPE_OPTIONS = buildCrmOptions(CRM_BIZ_TYPE_LABEL);
+
+/**
+ * 20261123-chenweihua：任务四字段下拉选项（原型《新建任务》《写跟进》原文，直接存中文文案）。
+ * 只存储与展示，不做定时推送；与订单域 detailModalSpecs 的任务弹窗选项同口径。
+ */
+export const OFFICE_TASK_PRIORITY_OPTIONS = ['重要', '普通', '重要且紧急'].map(item => ({ label: item, value: item }));
+
+/** 任务提醒时机（原型原文） */
+export const OFFICE_TASK_REMIND_TYPE_OPTIONS = ['准时', '提前', '延后'].map(item => ({ label: item, value: item }));
+
+/** 提醒方式（原型原文） */
+export const OFFICE_TASK_REMIND_WAY_OPTIONS = ['系统消息', '邮件通知', '短信通知'].map(item => ({
+  label: item,
+  value: item
+}));

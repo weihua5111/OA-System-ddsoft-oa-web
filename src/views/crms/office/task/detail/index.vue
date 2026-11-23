@@ -77,6 +77,9 @@ const flow = ref<CrmApprovalFlow[]>([]);
 const status = computed(() => task.value?.status ?? 'not_started');
 const isDoing = computed(() => status.value === 'doing');
 
+/** 20261123-chenweihua：参与人员姓名串（participants jsonb 已由请求层还原成数组） */
+const participantsText = computed(() => (task.value?.participants ?? []).map(item => item.name).join('、') || '—');
+
 /** 服务端是否放行这个动作 */
 function allowed(action: CrmDocAction): boolean {
   return actions.value.includes(action);
@@ -500,13 +503,14 @@ onMounted(() => {
             <NDescriptionsItem label="完成状态：">{{ crmLabel(CRM_TASK_STATUS_LABEL, status) }}</NDescriptionsItem>
             <NDescriptionsItem label="开始时间">{{ formatCrmDateTime(task?.startTime) }}</NDescriptionsItem>
             <NDescriptionsItem label="结束时间">{{ formatCrmDateTime(task?.deadline) }}</NDescriptionsItem>
-            <NDescriptionsItem label="紧要程度">—</NDescriptionsItem>
+            <!-- 20261123-chenweihua：四字段接真值（此前写死 — / — / 准时 / 系统消息） -->
+            <NDescriptionsItem label="紧要程度">{{ formatCrmText(task?.priority) }}</NDescriptionsItem>
             <NDescriptionsItem label="关联业务">{{ formatCrmText(task?.bizName) }}</NDescriptionsItem>
             <NDescriptionsItem label="任务描述" :span="2">{{ formatCrmText(task?.content) }}</NDescriptionsItem>
             <NDescriptionsItem label="负责人员">{{ formatCrmText(task?.ownerName) }}</NDescriptionsItem>
-            <NDescriptionsItem label="参与人员">—</NDescriptionsItem>
-            <NDescriptionsItem label="任务提醒">准时</NDescriptionsItem>
-            <NDescriptionsItem label="提醒方式">系统消息</NDescriptionsItem>
+            <NDescriptionsItem label="参与人员">{{ participantsText }}</NDescriptionsItem>
+            <NDescriptionsItem label="任务提醒">{{ formatCrmText(task?.remindType) }}</NDescriptionsItem>
+            <NDescriptionsItem label="提醒方式">{{ formatCrmText(task?.remindWay) }}</NDescriptionsItem>
             <NDescriptionsItem label="创建时间">{{ formatCrmDateTime(task?.createTime) }}</NDescriptionsItem>
           </NDescriptions>
         </section>

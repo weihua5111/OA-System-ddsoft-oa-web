@@ -8,7 +8,12 @@
  * - 任务状态不在表单里改，只能由「完成」「取消」两个动作推进（后端有状态流转判定）。
  */
 import { computed, reactive, watch } from 'vue';
-import { OFFICE_TASK_TYPE_OPTIONS } from '@/views/crms/office/components/officeDict';
+import {
+  OFFICE_TASK_PRIORITY_OPTIONS,
+  OFFICE_TASK_REMIND_TYPE_OPTIONS,
+  OFFICE_TASK_REMIND_WAY_OPTIONS,
+  OFFICE_TASK_TYPE_OPTIONS
+} from '@/views/crms/office/components/officeDict';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import type { CrmBizType, CrmTask, CrmTaskCmd, CrmTaskType } from '@/types/api/crms';
 
@@ -46,7 +51,14 @@ const form = reactive({
   deadline: null as string | null,
   content: '',
   ownerId: null as string | null,
-  remark: ''
+  remark: '',
+  // 20261123-chenweihua：四字段只存储展示；三个下拉给原型默认值且不可清空，
+  // 避免「清空后提交 null 被后端判空跳过、旧值清不掉」的歧义。
+  priority: '普通',
+  /** 参与人员 userId 列表（提交时映射成 [{userId,name}]） */
+  participants: [] as string[],
+  remindType: '准时',
+  remindWay: '系统消息'
 });
 
 const isEdit = computed(() => props.task !== null);
@@ -59,6 +71,11 @@ function fillTaskBase(source: CrmTask | null): void {
   form.deadline = source?.deadline ?? null;
   form.content = source?.content ?? '';
   form.remark = source?.remark ?? '';
+  // 20261123-chenweihua：四字段回填（老数据无值时给原型默认值）
+  form.priority = source?.priority || '普通';
+  form.participants = (source?.participants ?? []).map(item => item.userId);
+  form.remindType = source?.remindType || '准时';
+  form.remindWay = source?.remindWay || '系统消息';
 }
 
 /** 关联与归属字段：新建时用跳转方带来的业务上下文 */
@@ -90,6 +107,16 @@ function onTypeChange(value: string | null): void {
   form.taskType = (value ?? 'normal') as CrmTaskType;
 }
 
+/**
+ * 20261123-chenweihua：参与人员姓名回查。
+ * 优先取人员下拉；下拉未加载到时兜底取原任务里已存的姓名（同 ownerNameOf 口径）。
+ */
+function participantNameOf(userId: string): string {
+  const hit = props.userOptions.find(item => item.value === userId);
+  if (hit) return hit.name ?? hit.label;
+  return props.task?.participants?.find(item => item.userId === userId)?.name ?? userId;
+}
+
 function handleSubmit(): void {
   if (!form.title.trim()) return;
   const payload: CrmTaskCmd = {
@@ -103,7 +130,12 @@ function handleSubmit(): void {
     content: form.content.trim() || undefined,
     ownerId: form.ownerId ?? undefined,
     ownerName: ownerNameOf(form.ownerId),
-    remark: form.remark.trim() || undefined
+    remark: form.remark.trim() || undefined,
+    // 20261123-chenweihua：四字段随表单提交（participants 数组由请求层序列化成 jsonb 文本）
+    priority: form.priority,
+    participants: form.participants.map(userId => ({ userId, name: participantNameOf(userId) })),
+    remindType: form.remindType,
+    remindWay: form.remindWay
   };
   if (props.task) payload.id = props.task.id;
   emit('submit', payload);
@@ -159,6 +191,35 @@ function handleSubmit(): void {
           clearable
           placeholder="选择负责人"
           @update:value="v => (form.ownerId = v)"
+        />
+      </NFormItem>
+      <!-- 20261123-chenweihua：四字段只存储展示，不做定时推送 -->
+      <NFormItem label="紧要程度">
+        <NSelect :value="form.priority" :options="OFFICE_TASK_PRIORITY_OPTIONS" @update:value="v => (form.priority = v)" />
+      </NFormItem>
+      <NFormItem label="参与人员">
+        <NSelect
+          :value="form.participants"
+          :options="userOptions"
+          multiple
+          filterable
+          clearable
+          placeholder="选择参与人员（可多选）"
+          @update:value="v => (form.participants = v)"
+        />
+      </NFormItem>
+      <NFormItem label="任务提醒">
+        <NSelect
+          :value="form.remindType"
+          :options="OFFICE_TASK_REMIND_TYPE_OPTIONS"
+          @update:value="v => (form.remindType = v)"
+        />
+      </NFormItem>
+      <NFormItem label="提醒方式">
+        <NSelect
+          :value="form.remindWay"
+          :options="OFFICE_TASK_REMIND_WAY_OPTIONS"
+          @update:value="v => (form.remindWay = v)"
         />
       </NFormItem>
       <NFormItem label="任务内容">

@@ -7,8 +7,7 @@
  * 每张卡片内部是「标题行 + 取值行」两行六格：
  * 开始时间 / 任务标题 / 跟进人员 / 任务状态 / 紧要程度 / 最右一个「详情」按钮。
  *
- * <p>20261028-chenweihua：**紧要程度**后端没有对应列（fe_crm_task 无 priority），
- * 按约定保留列位并显示「—」，不拿别的值充数。
+ * <p>20261123-chenweihua：紧要程度已接真值（fe_crm_task.priority），无值时显示「—」。
  */
 import { computed } from 'vue';
 import { NButton } from 'naive-ui';
@@ -82,7 +81,7 @@ const statusText = computed(() => crmLabel(CRM_TASK_STATUS_LABEL, props.task.sta
 
     <div class="crm-followup-task-card__cell">
       <div class="crm-followup-task-card__label">紧要程度</div>
-      <div class="crm-followup-task-card__value">—</div>
+      <div class="crm-followup-task-card__value">{{ formatCrmText(props.task.priority) }}</div>
     </div>
 
     <div class="crm-followup-task-card__cell crm-followup-task-card__cell--action">

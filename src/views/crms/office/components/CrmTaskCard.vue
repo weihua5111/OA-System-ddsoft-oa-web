@@ -7,9 +7,8 @@
  * 紧要程度 / 完成进度（进度条 + 百分比），最右一个「详情」按钮。
  * 这一版按原型改成卡片形态（早先的版本是表格，结构对不上）。
  *
- * <p>20261027-chenweihua：**紧要程度**与**完成进度**后端没有对应字段
- * （fe_crm_task 里没有 progress / priority 列）——
- * 紧要程度显示「—」；完成进度只给能算出来的（已完成 100% / 未开始 0%），
+ * <p>20261123-chenweihua：紧要程度已接真值（fe_crm_task.priority）；
+ * 完成进度后端仍无 progress 列 —— 只给能算出来的（已完成 100% / 未开始 0%），
  * 其余状态显示「—」并把进度条画成未定态，不编一个 50% 出来。
  */
 import { computed } from 'vue';
@@ -102,7 +101,7 @@ const progress = computed<number | null>(() => {
 
     <div class="crm-task-card__cell crm-task-card__cell--priority">
       <div class="crm-task-card__label">紧要程度</div>
-      <div class="crm-task-card__value">—</div>
+      <div class="crm-task-card__value">{{ formatCrmText(props.task.priority) }}</div>
     </div>
 
     <div class="crm-task-card__cell crm-task-card__cell--progress">

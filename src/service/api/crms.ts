@@ -253,6 +253,10 @@ const BODY_NORMALIZERS: Record<string, (body: Record<string, unknown>) => void> 
   },
   followup: body => {
     if (Array.isArray(body.attachments)) body.attachments = JSON.stringify(body.attachments);
+  },
+  // 20261123-chenweihua：task.participants 后端是 String 列（jsonb 文本），同 customer.team 口径
+  task: body => {
+    if (Array.isArray(body.participants)) body.participants = JSON.stringify(body.participants);
   }
 };
 
@@ -394,12 +398,12 @@ export const getCrmWorkOrderDetail = createDocDetailApi<CrmWorkOrder>('work-orde
 
 /**
  * 任务详情。
- * 20261123-chenweihua：doc.attachments 做 jsonb 文本 → 数组的防御性还原
- * （与列表/详情同一套口径），详情页附件表格零解析直接渲染。
+ * 20261123-chenweihua：doc.attachments / doc.participants 做 jsonb 文本 → 数组的防御性还原
+ * （与列表/详情同一套口径），详情页附件表格与参与人员零解析直接渲染。
  */
 export async function getCrmTaskDetail(id: string): Promise<CrmDocDetail<CrmTask>> {
   const detail = await createDocDetailApi<CrmTask>('task')(id);
-  return detail?.doc ? { ...detail, doc: mapTaskAttachments(detail.doc) } : detail;
+  return detail?.doc ? { ...detail, doc: mapTaskJsonFields(detail.doc) } : detail;
 }
 
 /**
@@ -798,14 +802,18 @@ export function transferCrmWorkOrder(id: string, body: { handlerId: string; hand
 }
 
 /**
- * 任务相关附件 jsonb 文本 → 数组。
+ * 任务 jsonb 文本 → 数组（attachments / participants）。
  * 20261123-chenweihua：后端已挂 JsonbTextSerializer 输出真数组，这里再兜一层历史文本形态。
  */
-function mapTaskAttachments(task: CrmTask): CrmTask {
-  return { ...task, attachments: parseJsonTextArray<CrmTaskAttachment>(task.attachments) };
+function mapTaskJsonFields(task: CrmTask): CrmTask {
+  return {
+    ...task,
+    attachments: parseJsonTextArray<CrmTaskAttachment>(task.attachments),
+    participants: parseJsonTextArray<CrmTeamMember>(task.participants)
+  };
 }
 
-export const crmTaskApi = createCrudApi<CrmTask, CrmTaskQuery, CrmTaskCmd>('task', mapTaskAttachments);
+export const crmTaskApi = createCrudApi<CrmTask, CrmTaskQuery, CrmTaskCmd>('task', mapTaskJsonFields);
 
 /** 完成任务 */
 export function finishCrmTask(id: string, result?: string) {

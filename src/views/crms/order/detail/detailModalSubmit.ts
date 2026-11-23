@@ -185,7 +185,10 @@ const HANDLERS: Record<string, OrderModalHandler> = {
       deadline: textOf(values, 'endTime'),
       content: textOf(values, 'content'),
       ownerId,
-      ownerName: context.userName(ownerId)
+      ownerName: context.userName(ownerId),
+      // 20261123-chenweihua：弹窗本就有「紧要程度 / 任务提醒」两个控件，此前被静默丢弃，现在随任务落库
+      priority: textOf(values, 'priority') || undefined,
+      remindType: textOf(values, 'remindType') || undefined
     });
     context.success('任务已创建');
     return true;

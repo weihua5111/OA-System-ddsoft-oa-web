@@ -1482,6 +1482,17 @@ export interface CrmTaskBase {
   ownerName?: string | null;
   deptId?: string | null;
   remark?: string | null;
+  /**
+   * 20261123-chenweihua：紧要程度（原型文案：重要 / 普通 / 重要且紧急）。
+   * 四字段只存储与展示，不做定时推送。
+   */
+  priority?: string | null;
+  /** 20261123-chenweihua：参与人员（出参已还原成数组；提交时由 BODY_NORMALIZERS.task 序列化成 jsonb 文本） */
+  participants?: CrmTeamMember[];
+  /** 20261123-chenweihua：任务提醒时机（原型文案：准时 / 提前 / 延后） */
+  remindType?: string | null;
+  /** 20261123-chenweihua：提醒方式（原型文案：系统消息 / 邮件通知 / 短信通知） */
+  remindWay?: string | null;
   /** 20261123-chenweihua：相关附件（只读，随详情下发；登记/移除走独立端点，不随 TaskCmd 提交） */
   attachments?: CrmTaskAttachment[];
 }
