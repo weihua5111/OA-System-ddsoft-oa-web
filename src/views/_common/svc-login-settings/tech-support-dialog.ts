@@ -84,6 +84,10 @@ export function openTechSupportDialog(): void {
     'width:min(600px,100%);max-height:82vh;overflow:auto;background:#fff;color:#1f2937;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.28);font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:24px 26px;'
   );
 
+  // 20261123-chenweihua：许可文件 href 用 base 绝对路径。原先相对路径 legal/ 会在登录路由
+  // （/login/xxx）下解析成 /login/legal/...，命中 SPA 兜底返回应用 HTML，点开没有文件内容
+  const legalBase = import.meta.env.BASE_URL || '/';
+
   card.innerHTML = `
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
       <div>
@@ -104,14 +108,23 @@ export function openTechSupportDialog(): void {
 
     <div style="margin-top:18px;font-size:13px;font-weight:600;color:#334155;">许可文件</div>
     <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:16px;">
-      <a href="legal/LICENSE.txt" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《软件许可协议》LICENSE</a>
-      <a href="legal/EULA.md" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《最终用户许可协议》EULA</a>
+      <a href="${escapeHtml(`${legalBase}legal/LICENSE.txt`)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《软件许可协议》LICENSE</a>
+      <a href="${escapeHtml(`${legalBase}legal/EULA.md`)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《最终用户许可协议》EULA</a>
     </div>
 
     <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
       技术支持邮箱 <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#2563eb;text-decoration:none;">${escapeHtml(SUPPORT_EMAIL)}</a>
     </div>
   `;
+
+  // 20261123-chenweihua：许可文件点击显式 window.open 新标签（与 target=_blank 双保险），
+  // 只绑定这两个链接，不影响弹框内仓库地址等其它链接
+  card.querySelectorAll<HTMLAnchorElement>('a[data-legal-link]').forEach(anchor => {
+    anchor.addEventListener('click', event => {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    });
+  });
 
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') close();
