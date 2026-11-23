@@ -2,7 +2,8 @@
 /**
  * 客户新增 / 编辑弹窗（结构级 1:1 对齐 Axure 原型《创建客户》）
  *
- * 20261028-chenweihua：原型《创建客户》分两个页签 ——
+ * 20261028-chenweihua：原型《创建客户》分两段 ——
+ * 20261123-chenweihua：去掉页签，基础信息/附加信息同页上下排布，表单改一行三列。
  *
  * <p><b>基础信息</b>：客户名称 / 助记名称 / 客户类型 / 首要联系人 / 所属行业 / 所在地区 /
  * 客户状态 / 客户星级 / 企业规模 / 备注信息 / 详细地址 / 归属人员 / 跟进时间 /
@@ -46,12 +47,12 @@ import type {
   CrmCustomerType,
   CrmGender
 } from '@/types/api/crms';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import {
   CRM_CUSTOMER_LEVEL_OPTIONS,
   CRM_CUSTOMER_SOURCE_OPTIONS,
   CRM_CUSTOMER_STATUS_OPTIONS
 } from './customerFilters';
-import { useCrmUserOptions } from './useCrmUserOptions';
 
 interface Props {
   show: boolean;
@@ -67,7 +68,9 @@ const emit = defineEmits<{
 }>();
 
 const message = useMessage();
-const { options: userOptions, loading: userLoading, failed: userFailed, load: loadUsers } = useCrmUserOptions();
+// 20261123-chenweihua：归属/跟进人员改用统一用户选择器 UserSelector，两个单选实例
+const ownerSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+const followupSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
 const submitting = ref(false);
 
@@ -84,6 +87,22 @@ const SCALE_OPTIONS = [
   { label: '51人-200人', value: '51人-200人' },
   { label: '201人-500人', value: '201人-500人' },
   { label: '500人以上', value: '500人以上' }
+];
+
+/** 20261123-chenweihua：所属行业改下拉，常见行业分类（库里是 varchar，label=value 直接落库） */
+const INDUSTRY_OPTIONS = [
+  { label: 'IT/互联网', value: 'IT/互联网' },
+  { label: '制造业', value: '制造业' },
+  { label: '金融', value: '金融' },
+  { label: '教育培训', value: '教育培训' },
+  { label: '医疗健康', value: '医疗健康' },
+  { label: '房地产/建筑', value: '房地产/建筑' },
+  { label: '零售/批发', value: '零售/批发' },
+  { label: '物流运输', value: '物流运输' },
+  { label: '餐饮/酒店', value: '餐饮/酒店' },
+  { label: '能源/化工', value: '能源/化工' },
+  { label: '政府/事业单位', value: '政府/事业单位' },
+  { label: '其他', value: '其他' }
 ];
 
 /** 原型《创建客户》的尊称单选项（值落到联系人表的 gender 列） */
@@ -133,21 +152,20 @@ const form = reactive({
   wechat: '',
   qq: '',
   role: null as string | null,
-  followupOwnerId: null as string | null
+  followupOwnerId: null as string | null,
+  // 20261123-chenweihua：跟进人员姓名（UserSelector 回填，供只读输入回显与任务草稿）
+  followupOwnerName: ''
 });
 
 /** 任务提醒小节（与线索 / 联系人 / 商机 / 订单表单共用同一个组件） */
 const followupTask = ref<CrmFollowupTaskValue>(createCrmFollowupTaskValue());
 
-/** 当前页签：基础信息 / 附加信息 */
-const activeTab = ref('basic');
-
-/** 是否新增（新增才有「附加信息」这一页签） */
+/** 是否新增（新增才有「附加信息」这一段） */
 const isCreate = computed(() => !props.customer?.id);
 
-/** 首要联系人：附加信息里的那位（原型两页签是联动的） */
+/** 首要联系人：附加信息段里的那位（同页联动回显） */
 const firstContactText = computed(() => {
-  if (!form.contactName.trim()) return '在「附加信息」里填写联系人';
+  if (!form.contactName.trim()) return '在下方填写联系人';
   return form.phone.trim() ? `${form.contactName.trim()} / ${form.phone.trim()}` : form.contactName.trim();
 });
 
@@ -202,10 +220,11 @@ function resetForm(): void {
   form.qq = '';
   form.role = null;
   form.followupOwnerId = form.ownerId;
+  // 20261123-chenweihua：跟进人员默认跟随归属人，姓名同步回显
+  form.followupOwnerName = form.ownerName;
   followupTask.value = createCrmFollowupTaskValue();
   customerOptions.value = [];
   duplicatedCustomer.value = '';
-  activeTab.value = 'basic';
 }
 
 watch(
@@ -213,7 +232,6 @@ watch(
   show => {
     if (!show) return;
     resetForm();
-    loadUsers().catch(() => undefined);
   }
 );
 
@@ -248,10 +266,36 @@ async function checkDuplicated(): Promise<boolean> {
   return Boolean(hit);
 }
 
-function onOwnerChange(value: string | null): void {
-  form.ownerId = value;
-  const option = userOptions.value.find(item => item.value === value);
-  form.ownerName = option?.name ?? '';
+/**
+ * 20261123-chenweihua：归属/跟进人员改用统一用户选择器 UserSelector（单选），
+ * 点只读输入打开选择器，show() 带入当前已选人员回显。
+ */
+function openOwnerSelector(): void {
+  ownerSelectorRef.value?.show(form.ownerId ? [{ id: form.ownerId, name: form.ownerName }] : []);
+}
+
+/** 归属人员选择确认（limit=1 单选，取第一个） */
+function onOwnerConfirm(users: Array<{ id: string | number; name: string }>): void {
+  const user = users[0];
+  if (!user) return;
+  form.ownerId = String(user.id);
+  form.ownerName = user.name;
+}
+
+/** 打开跟进人员选择器（仅勾选「创建下次跟进任务」后可用） */
+function openFollowupSelector(): void {
+  if (!followupTask.value.createTask) return;
+  followupSelectorRef.value?.show(
+    form.followupOwnerId ? [{ id: form.followupOwnerId, name: form.followupOwnerName }] : []
+  );
+}
+
+/** 跟进人员选择确认 */
+function onFollowupConfirm(users: Array<{ id: string | number; name: string }>): void {
+  const user = users[0];
+  if (!user) return;
+  form.followupOwnerId = String(user.id);
+  form.followupOwnerName = user.name;
 }
 
 /** 必填校验：返回第一条错误文案，空串表示通过 */
@@ -314,7 +358,7 @@ function buildFollowupDraft(): CrmFollowupTaskDraft | null {
   if (!followupTask.value.createTask) return null;
   return {
     ownerId: form.followupOwnerId,
-    ownerName: userOptions.value.find(item => item.value === form.followupOwnerId)?.name ?? '',
+    ownerName: form.followupOwnerName,
     deadline: form.nextFollowupTime,
     content: followupTask.value.followupContent.trim(),
     remark: buildCrmRemindSummary(followupTask.value)
@@ -400,245 +444,242 @@ async function handleSubmit(keepCreating: boolean): Promise<void> {
     :title="props.customer?.id ? '编辑客户' : '创建客户'"
     @update:show="emit('update:show', $event)"
   >
-    <NForm class="crm-form-grid" label-placement="left" label-width="120" size="small" :show-feedback="false">
+    <template #header-extra>
       <p class="crm-customer-form__tip">* 为必填项</p>
+    </template>
+    <NForm class="crm-form-grid" label-placement="left" label-width="120" size="small" :show-feedback="false">
+      <h4 class="crm-section-title">基础信息</h4>
+      <NFormItem label="客户名称：" required>
+        <NAutoComplete
+          :value="form.customerName"
+          :options="customerOptions"
+          clearable
+          placeholder="输入客户名称，支持关键字检索"
+          @update:value="onCustomerNameChange"
+        />
+      </NFormItem>
+      <NFormItem v-if="duplicatedCustomer" :show-feedback="false" class="crm-form-item--full">
+        <NAlert type="warning" :bordered="false" size="small">
+          客户名称「{{ duplicatedCustomer }}」已存在，不能重复添加客户
+        </NAlert>
+      </NFormItem>
 
-      <NTabs :value="activeTab" type="line" class="crm-customer-form__tabs" @update:value="v => (activeTab = v)">
-        <NTabPane name="basic" tab="基础信息">
-          <NFormItem label="客户名称：" required>
-            <NAutoComplete
-              :value="form.customerName"
-              :options="customerOptions"
-              clearable
-              placeholder="输入客户名称，支持关键字检索"
-              @update:value="onCustomerNameChange"
-            />
-          </NFormItem>
-          <NFormItem v-if="duplicatedCustomer" :show-feedback="false">
-            <NAlert type="warning" :bordered="false" size="small">
-              客户名称「{{ duplicatedCustomer }}」已存在，不能重复添加客户
-            </NAlert>
-          </NFormItem>
+      <NFormItem label="助记名称：">
+        <NTooltip>
+          <template #trigger>
+            <NInput disabled placeholder="后端暂未支持" :value="form.memoName" />
+          </template>
+          {{ NO_COLUMN_TIP }}
+        </NTooltip>
+      </NFormItem>
 
-          <NFormItem label="助记名称：">
-            <NTooltip>
-              <template #trigger>
-                <NInput disabled placeholder="后端暂未支持" :value="form.memoName" />
-              </template>
-              {{ NO_COLUMN_TIP }}
-            </NTooltip>
-          </NFormItem>
+      <NFormItem label="客户类型：" required>
+        <NRadioGroup :value="form.customerType" @update:value="v => (form.customerType = v as CrmCustomerType)">
+          <NRadio value="enterprise">企业客户</NRadio>
+          <NRadio value="individual">个人客户</NRadio>
+        </NRadioGroup>
+      </NFormItem>
 
-          <NFormItem label="客户类型：" required>
-            <NRadioGroup :value="form.customerType" @update:value="v => (form.customerType = v as CrmCustomerType)">
-              <NRadio value="enterprise">企业客户</NRadio>
-              <NRadio value="individual">个人客户</NRadio>
-            </NRadioGroup>
-          </NFormItem>
+      <NFormItem label="首要联系人">
+        <NInput :value="firstContactText" readonly />
+      </NFormItem>
 
-          <NFormItem label="首要联系人">
-            <NInput :value="firstContactText" readonly />
-          </NFormItem>
+      <NFormItem label="所属行业：" required>
+        <NSelect
+          :value="form.industry || null"
+          :options="INDUSTRY_OPTIONS"
+          clearable
+          placeholder="选择行业"
+          @update:value="v => (form.industry = v ?? '')"
+        />
+      </NFormItem>
 
-          <NFormItem label="所属行业：" required>
-            <NInput :value="form.industry" placeholder="选择行业" @update:value="v => (form.industry = v)" />
-          </NFormItem>
+      <NFormItem label="所在地区：">
+        <NSpace :size="8" :wrap="false" class="crm-customer-form__field">
+          <NInput :value="form.province" placeholder="省份" @update:value="v => (form.province = v)" />
+          <NInput :value="form.city" placeholder="城市" @update:value="v => (form.city = v)" />
+          <NInput :value="form.district" placeholder="区县" @update:value="v => (form.district = v)" />
+        </NSpace>
+      </NFormItem>
 
-          <NFormItem label="所在地区：">
-            <NSpace :size="8" :wrap="false" class="crm-customer-form__field">
-              <NInput :value="form.province" placeholder="省份" @update:value="v => (form.province = v)" />
-              <NInput :value="form.city" placeholder="城市" @update:value="v => (form.city = v)" />
-              <NInput :value="form.district" placeholder="区县" @update:value="v => (form.district = v)" />
-            </NSpace>
-          </NFormItem>
+      <NFormItem label="客户状态：" required>
+        <NSelect
+          :value="form.status"
+          :options="CRM_CUSTOMER_STATUS_OPTIONS"
+          placeholder="选择状态"
+          @update:value="v => (form.status = v as CrmCustomerStatus)"
+        />
+      </NFormItem>
 
-          <NFormItem label="客户状态：" required>
-            <NSelect
-              :value="form.status"
-              :options="CRM_CUSTOMER_STATUS_OPTIONS"
-              placeholder="选择状态"
-              @update:value="v => (form.status = v as CrmCustomerStatus)"
-            />
-          </NFormItem>
+      <NFormItem label="客户星级：" required>
+        <NSelect
+          :value="form.level"
+          :options="CRM_CUSTOMER_LEVEL_OPTIONS"
+          placeholder="选择星级"
+          @update:value="v => (form.level = v ?? '3')"
+        />
+      </NFormItem>
 
-          <NFormItem label="客户星级：" required>
-            <NSelect
-              :value="form.level"
-              :options="CRM_CUSTOMER_LEVEL_OPTIONS"
-              placeholder="选择星级"
-              @update:value="v => (form.level = v ?? '3')"
-            />
-          </NFormItem>
+      <NFormItem label="企业规模：">
+        <NSelect
+          :value="form.scale"
+          :options="SCALE_OPTIONS"
+          clearable
+          placeholder="选择规模"
+          @update:value="v => (form.scale = v)"
+        />
+      </NFormItem>
 
-          <NFormItem label="企业规模：">
-            <NSelect
-              :value="form.scale"
-              :options="SCALE_OPTIONS"
-              clearable
-              placeholder="选择规模"
-              @update:value="v => (form.scale = v)"
-            />
-          </NFormItem>
+      <NFormItem label="备注信息：">
+        <NInput
+          :value="form.remark"
+          type="textarea"
+          :rows="3"
+          maxlength="300"
+          show-count
+          placeholder="请输入备注信息"
+          @update:value="v => (form.remark = v)"
+        />
+      </NFormItem>
 
-          <NFormItem label="备注信息：">
-            <NInput
-              :value="form.remark"
-              type="textarea"
-              :rows="3"
-              maxlength="300"
-              show-count
-              placeholder="请输入备注信息"
-              @update:value="v => (form.remark = v)"
-            />
-          </NFormItem>
+      <NFormItem label="详细地址：">
+        <NInput :value="form.address" placeholder="请输入详细地址" @update:value="v => (form.address = v)" />
+      </NFormItem>
 
-          <NFormItem label="详细地址：">
-            <NInput :value="form.address" placeholder="请输入详细地址" @update:value="v => (form.address = v)" />
-          </NFormItem>
+      <NFormItem label="归属人员：" required>
+        <NInput
+          :value="form.ownerName"
+          readonly
+          placeholder="默认是自己"
+          class="crm-customer-form__picker"
+          @click="openOwnerSelector"
+        />
+      </NFormItem>
 
-          <NFormItem label="归属人员：" required>
-            <NSelect
-              :value="form.ownerId"
-              :options="userOptions"
-              :loading="userLoading"
-              filterable
-              placeholder="默认是自己"
-              @update:value="onOwnerChange"
-            />
-          </NFormItem>
+      <NFormItem label="跟进时间：" required>
+        <NDatePicker
+          :formatted-value="form.nextFollowupTime"
+          type="datetime"
+          value-format="yyyy-MM-dd HH:mm:ss"
+          clearable
+          class="crm-customer-form__field"
+          placeholder="选择时间"
+          @update:formatted-value="v => (form.nextFollowupTime = v)"
+        />
+      </NFormItem>
 
-          <NFormItem label="跟进时间：" required>
-            <NDatePicker
-              :formatted-value="form.nextFollowupTime"
-              type="datetime"
-              value-format="yyyy-MM-dd HH:mm:ss"
-              clearable
-              class="crm-customer-form__field"
-              placeholder="选择时间"
-              @update:formatted-value="v => (form.nextFollowupTime = v)"
-            />
-          </NFormItem>
+      <NFormItem label="客户来源：">
+        <NSelect
+          :value="form.source"
+          :options="CRM_CUSTOMER_SOURCE_OPTIONS"
+          clearable
+          placeholder="选择来源"
+          @update:value="v => (form.source = v as CrmCustomerSource | null)"
+        />
+      </NFormItem>
 
-          <NFormItem label="客户来源：">
-            <NSelect
-              :value="form.source"
-              :options="CRM_CUSTOMER_SOURCE_OPTIONS"
-              clearable
-              placeholder="选择来源"
-              @update:value="v => (form.source = v as CrmCustomerSource | null)"
-            />
-          </NFormItem>
+      <NFormItem label="上级客户：">
+        <NTooltip>
+          <template #trigger>
+            <NInput disabled placeholder="后端暂未支持" :value="form.parentCustomerId ?? ''" />
+          </template>
+          {{ NO_COLUMN_TIP }}
+        </NTooltip>
+      </NFormItem>
+      <template v-if="isCreate">
+        <h4 class="crm-section-title">附加信息</h4>
+        <NFormItem label="联系人姓名：" required>
+          <NInput
+            :value="form.contactName"
+            placeholder="请输入联系人姓名"
+            @update:value="v => (form.contactName = v)"
+          />
+        </NFormItem>
 
-          <NFormItem label="上级客户：">
-            <NTooltip>
-              <template #trigger>
-                <NInput disabled placeholder="后端暂未支持" :value="form.parentCustomerId ?? ''" />
-              </template>
-              {{ NO_COLUMN_TIP }}
-            </NTooltip>
-          </NFormItem>
-        </NTabPane>
+        <NFormItem label="部门职务：">
+          <NInput :value="form.position" placeholder="如 采购总监" @update:value="v => (form.position = v)" />
+        </NFormItem>
 
-        <NTabPane v-if="isCreate" name="extra" tab="附加信息">
-          <NFormItem label="联系人姓名：" required>
-            <NInput
-              :value="form.contactName"
-              placeholder="请输入联系人姓名"
-              @update:value="v => (form.contactName = v)"
-            />
-          </NFormItem>
+        <NFormItem label="尊称：">
+          <NRadioGroup :value="form.honorific" @update:value="v => (form.honorific = v)">
+            <NRadio v-for="item in HONORIFIC_OPTIONS" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </NRadio>
+          </NRadioGroup>
+        </NFormItem>
 
-          <NFormItem label="部门职务：">
-            <NInput :value="form.position" placeholder="如 采购总监" @update:value="v => (form.position = v)" />
-          </NFormItem>
+        <NFormItem label="生日：">
+          <NDatePicker
+            :value="form.birthday"
+            type="date"
+            class="crm-customer-form__field"
+            placeholder="选择日期"
+            @update:value="v => (form.birthday = v)"
+          />
+        </NFormItem>
 
-          <NFormItem label="尊称：">
-            <NRadioGroup :value="form.honorific" @update:value="v => (form.honorific = v)">
-              <NRadio v-for="item in HONORIFIC_OPTIONS" :key="item.value" :value="item.value">
-                {{ item.label }}
-              </NRadio>
-            </NRadioGroup>
-          </NFormItem>
+        <NFormItem label="手机号码：" required>
+          <NInput :value="form.phone" placeholder="请输入手机号码" @update:value="v => (form.phone = v)" />
+        </NFormItem>
 
-          <NFormItem label="生日：">
-            <NDatePicker
-              :value="form.birthday"
-              type="date"
-              class="crm-customer-form__field"
-              placeholder="选择日期"
-              @update:value="v => (form.birthday = v)"
-            />
-          </NFormItem>
+        <NFormItem label="固定电话：">
+          <NTooltip>
+            <template #trigger>
+              <NInput disabled placeholder="后端暂未支持" :value="form.fixedPhone" />
+            </template>
+            {{ NO_COLUMN_TIP }}
+          </NTooltip>
+        </NFormItem>
 
-          <NFormItem label="手机号码：" required>
-            <NInput :value="form.phone" placeholder="请输入手机号码" @update:value="v => (form.phone = v)" />
-          </NFormItem>
+        <NFormItem label="传真号码：">
+          <NTooltip>
+            <template #trigger>
+              <NInput disabled placeholder="后端暂未支持" :value="form.fax" />
+            </template>
+            {{ NO_COLUMN_TIP }}
+          </NTooltip>
+        </NFormItem>
 
-          <NFormItem label="固定电话：">
-            <NTooltip>
-              <template #trigger>
-                <NInput disabled placeholder="后端暂未支持" :value="form.fixedPhone" />
-              </template>
-              {{ NO_COLUMN_TIP }}
-            </NTooltip>
-          </NFormItem>
+        <NFormItem label="电子邮箱：">
+          <NInput :value="form.email" placeholder="请输入电子邮箱" @update:value="v => (form.email = v)" />
+        </NFormItem>
 
-          <NFormItem label="传真号码：">
-            <NTooltip>
-              <template #trigger>
-                <NInput disabled placeholder="后端暂未支持" :value="form.fax" />
-              </template>
-              {{ NO_COLUMN_TIP }}
-            </NTooltip>
-          </NFormItem>
+        <NFormItem label="微信账号：">
+          <NInput :value="form.wechat" placeholder="请输入微信号" @update:value="v => (form.wechat = v)" />
+        </NFormItem>
 
-          <NFormItem label="电子邮箱：">
-            <NInput :value="form.email" placeholder="请输入电子邮箱" @update:value="v => (form.email = v)" />
-          </NFormItem>
+        <NFormItem label="QQ号码：">
+          <NTooltip>
+            <template #trigger>
+              <NInput disabled placeholder="后端暂未支持" :value="form.qq" />
+            </template>
+            {{ NO_COLUMN_TIP }}
+          </NTooltip>
+        </NFormItem>
 
-          <NFormItem label="微信账号：">
-            <NInput :value="form.wechat" placeholder="请输入微信号" @update:value="v => (form.wechat = v)" />
-          </NFormItem>
+        <NFormItem label="角色：">
+          <NSelect
+            :value="form.role"
+            :options="CRM_CONTACT_ROLE_OPTIONS"
+            clearable
+            placeholder="选择角色"
+            @update:value="v => (form.role = v)"
+          />
+        </NFormItem>
 
-          <NFormItem label="QQ号码：">
-            <NTooltip>
-              <template #trigger>
-                <NInput disabled placeholder="后端暂未支持" :value="form.qq" />
-              </template>
-              {{ NO_COLUMN_TIP }}
-            </NTooltip>
-          </NFormItem>
+        <NFormItem label="跟进人员：" :required="followupTask.createTask">
+          <NInput
+            :value="form.followupOwnerName"
+            readonly
+            :disabled="!followupTask.createTask"
+            placeholder="勾选「创建下次跟进任务」后可指定"
+            class="crm-customer-form__picker"
+            @click="openFollowupSelector"
+          />
+        </NFormItem>
 
-          <NFormItem label="角色：">
-            <NSelect
-              :value="form.role"
-              :options="CRM_CONTACT_ROLE_OPTIONS"
-              clearable
-              placeholder="选择角色"
-              @update:value="v => (form.role = v)"
-            />
-          </NFormItem>
-
-          <NFormItem label="跟进人员：" :required="followupTask.createTask">
-            <NSelect
-              :value="form.followupOwnerId"
-              :options="userOptions"
-              :loading="userLoading"
-              :disabled="!followupTask.createTask"
-              filterable
-              clearable
-              placeholder="勾选「创建下次跟进任务」后可指定"
-              @update:value="v => (form.followupOwnerId = v)"
-            />
-          </NFormItem>
-
-          <CrmFollowupTaskSection :value="followupTask" @update:value="v => (followupTask = v)" />
-        </NTabPane>
-      </NTabs>
-
-      <NAlert v-if="userFailed" type="warning" :bordered="false" size="small">
-        人员列表加载失败，归属人员暂时无法选择，请稍后重试。
-      </NAlert>
+        <CrmFollowupTaskSection :value="followupTask" @update:value="v => (followupTask = v)" />
+      </template>
     </NForm>
     <template #footer>
       <NSpace justify="end">
@@ -651,20 +692,38 @@ async function handleSubmit(keepCreating: boolean): Promise<void> {
       </NSpace>
     </template>
   </NModal>
+  <!-- 20261123-chenweihua：人员选择器放 NModal 外，避免 el-dialog 嵌套 naive 弹窗的层级问题 -->
+  <UserSelector ref="ownerSelectorRef" :limit="1" @confirm="onOwnerConfirm" />
+  <UserSelector v-if="isCreate" ref="followupSelectorRef" :limit="1" @confirm="onFollowupConfirm" />
 </template>
 
 <style scoped>
+/* 20261123-chenweihua：提示挪到卡片标题同行（#header-extra），不再占表单行 */
 .crm-customer-form__tip {
-  margin-bottom: 8px;
+  margin: 0;
   font-size: 12px;
   opacity: 0.65;
 }
 
-.crm-customer-form__tabs {
-  margin-bottom: 4px;
+/* 20261123-chenweihua：只覆盖本弹窗 —— 一行三列 + 行距加大，不动全局 crm-form-grid */
+.crm-form-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  --crm-form-row-gap: 18px;
+}
+
+/* 20261123-chenweihua：与全局窄屏断点一致，窄屏降单列（scoped 权重更高须同写） */
+@media (max-width: 780px) {
+  .crm-form-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .crm-customer-form__field {
   width: 100%;
+}
+
+/* 20261123-chenweihua：只读人员输入手型提示可点 */
+.crm-customer-form__picker :deep(.n-input__input-el) {
+  cursor: pointer;
 }
 </style>
