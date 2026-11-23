@@ -5,7 +5,7 @@
  * 原实现是点击直接跳外链；这里改为点击弹出本框，框内含：
  *   1) 源码仓库地址（GitCode / GitHub / Gitee）
  *   2) 著作权与许可权利说明
- *   3) 本地许可文件链接（public/legal 下的 LICENSE 与 EULA 副本）
+ *   3) 许可文件 PDF 预览（src/assets/legal 下由 LICENSE / EULA 原文排版生成）
  *
  * WHY 不用框架组件：7 个登录模板各有一套布局与样式，弹框做成模块级单例，
  * 任何模板只要调用 openTechSupportDialog() 即可，不必塞进各自的 <template>，
@@ -14,6 +14,11 @@
  * 仓库地址待补充：把 GitHub / Gitee 的 URL 填进 SUPPORT_CHANNELS 即可，
  * 留空则该项不渲染（不展示占位假链接）。
  */
+
+// 20261124-chenweihua：PDF 走 vite 资产管线（?url 导入）。public 目录在 dev server 有启动期缓存，
+// 新增文件会落 SPA 兜底返回 index.html 致 iframe ERR_ABORTED；资产导入 dev/build 都保证 application/pdf
+import eulaPdfUrl from '@/assets/legal/EULA.pdf?url';
+import licensePdfUrl from '@/assets/legal/LICENSE.pdf?url';
 
 export interface SupportChannel {
   name: string;
@@ -61,9 +66,9 @@ function channelRows(): string {
   return '<div style="color:#94a3b8;">仓库地址以备案系统公示为准。</div>';
 }
 
-// 20261123-chenweihua：许可文件改为 PDF（public/legal 下由原文排版生成），点击在
-// 技术支持弹框「上方」开 PDF 预览层：z-index 100000 高于弹框的 99999，iframe 走浏览器
-// 内置 PDF 阅读器，中文与排版由 PDF 自身保证，不再依赖服务器 charset 或新标签行为。
+// 20261123-chenweihua：许可文件改为 PDF（src/assets/legal 下由原文排版生成），点击在
+// 技术支持弹框「上方」开 PDF 预览层，iframe 走浏览器内置 PDF 阅读器，
+// 中文与排版由 PDF 自身保证，不再依赖服务器 charset 或新标签行为。
 const PDF_OVERLAY_ID = 'ddsoft-legal-pdf-overlay';
 
 function openLegalPdf(url: string, title: string): void {
@@ -106,7 +111,9 @@ function openLegalPdf(url: string, title: string): void {
   document.addEventListener('keydown', onKey);
 
   overlay.appendChild(card);
-  document.body.appendChild(overlay);
+  // 20261124-chenweihua：预览层挂到技术支持弹框 overlay 子级（父层 z-index 99999），
+  // 子层 100000 在父层堆叠上下文内稳定盖住弹框卡片，保证 PDF 在弹框上方；无弹框时兜底挂 body
+  (document.getElementById(OVERLAY_ID) || document.body).appendChild(overlay);
 }
 
 /**
@@ -132,10 +139,6 @@ export function openTechSupportDialog(): void {
     'width:min(600px,100%);max-height:82vh;overflow:auto;background:#fff;color:#1f2937;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.28);font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:24px 26px;'
   );
 
-  // 20261123-chenweihua：许可文件 href 用 base 绝对路径。原先相对路径 legal/ 会在登录路由
-  // （/login/xxx）下解析成 /login/legal/...，命中 SPA 兜底返回应用 HTML，点开没有文件内容
-  const legalBase = import.meta.env.BASE_URL || '/';
-
   card.innerHTML = `
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
       <div>
@@ -156,8 +159,8 @@ export function openTechSupportDialog(): void {
 
     <div style="margin-top:18px;font-size:13px;font-weight:600;color:#334155;">许可文件</div>
     <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:16px;">
-      <a href="${escapeHtml(`${legalBase}legal/LICENSE.pdf`)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《软件许可协议》LICENSE</a>
-      <a href="${escapeHtml(`${legalBase}legal/EULA.pdf`)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《最终用户许可协议》EULA</a>
+      <a href="${escapeHtml(licensePdfUrl)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《软件许可协议》LICENSE</a>
+      <a href="${escapeHtml(eulaPdfUrl)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《最终用户许可协议》EULA</a>
     </div>
 
     <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
