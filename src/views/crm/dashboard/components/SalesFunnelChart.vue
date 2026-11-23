@@ -144,7 +144,12 @@ watch(
 </script>
 
 <template>
-  <div class="h-[380px] overflow-hidden">
+  <!--
+    20261123-chenweihua：高度改为撑满父容器（漏斗卡片内容区）。
+    原固定 380px 超出卡片可用高度，canvas 溢出盖到下方卡片上；
+    改为 h-full 后随卡片尺寸自适应，配合 ResizeObserver 任意屏宽正常渲染
+  -->
+  <div class="h-full overflow-hidden">
     <div v-if="!data.length" class="h-full flex items-center justify-center">
       <NEmpty description="暂无数据" size="small" />
     </div>

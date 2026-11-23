@@ -431,7 +431,8 @@ onMounted(() => {
     <div class="!p-0">
       <!-- 页面标题 + 快捷按钮 -->
       <div class="mb-6 flex items-center justify-between">
-        <div>
+        <!-- 20261123-chenweihua：标题加 20px 左间距，与下方卡片内边距对齐 -->
+        <div class="pl-5">
           <h1 class="text-2xl text-gray-800 font-bold">CRM工作台</h1>
           <p class="mt-1 text-sm text-gray-500">欢迎回来，今天有 {{ todoList.length }} 项待办事项</p>
         </div>
@@ -639,7 +640,7 @@ onMounted(() => {
       <NGrid :cols="3" :x-gap="16" :y-gap="16" class="mb-4">
         <!-- 销售漏斗 - 占1格 -->
         <NGridItem>
-          <NCard title="销售漏斗" :bordered="false" class="h-[400px]">
+          <NCard title="销售漏斗" :bordered="false" class="funnel-card h-[400px]">
             <SalesFunnelChart :data="funnel" :loading="loading" />
           </NCard>
         </NGridItem>
@@ -820,6 +821,15 @@ onMounted(() => {
 }
 
 :deep(.grid.mb-4 .n-card .relative) {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ==================== 销售漏斗卡片 ==================== */
+/* 20261123-chenweihua：NCard 本身是 flex 纵向布局，这里让内容区吃掉
+   卡片剩余高度（flex:1 + min-height:0），图表组件 h-full 撑满内容区，
+   修复图表固定高度超出卡片导致 canvas 溢出、形似"多余卡片"的问题 */
+:deep(.funnel-card .n-card-content) {
   flex: 1;
   min-height: 0;
 }
