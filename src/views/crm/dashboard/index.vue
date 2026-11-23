@@ -433,8 +433,8 @@ onMounted(() => {
       <div class="mb-6 flex items-center justify-between">
         <!-- 20261123-chenweihua：标题加 20px 左间距，与下方卡片内边距对齐 -->
         <div class="pl-5">
-          <h1 class="text-2xl text-gray-800 font-bold">CRM工作台</h1>
-          <p class="mt-1 text-sm text-gray-500">欢迎回来，今天有 {{ todoList.length }} 项待办事项</p>
+          <h1 class="txt-1 text-2xl font-bold">CRM工作台</h1>
+          <p class="txt-2 mt-1 text-sm">欢迎回来，今天有 {{ todoList.length }} 项待办事项</p>
         </div>
         <div class="flex items-center gap-3">
           <NButton type="primary" size="small" round @click="handleAction('addCustomer')">
@@ -463,24 +463,24 @@ onMounted(() => {
       <!-- 核心指标 -->
       <div class="grid mb-4 w-full" style="grid-template-columns: repeat(6, 1fr); gap: 16px">
         <NCard :bordered="false" hoverable>
-          <div class="mb-1 text-xs text-gray-400">客户总数</div>
+          <div class="txt-3 mb-1 text-xs">客户总数</div>
           <div class="text-xl text-pink-500 font-bold">
             {{ stats?.totalCustomers || 0 }}
-            <span class="ml-1 text-xs text-gray-400">个</span>
+            <span class="txt-3 ml-1 text-xs">个</span>
           </div>
-          <div class="mt-1 text-xs text-gray-400">+{{ stats?.newCustomersThisMonth || 0 }} 本月新增</div>
+          <div class="txt-3 mt-1 text-xs">+{{ stats?.newCustomersThisMonth || 0 }} 本月新增</div>
           <MiniTrendChart :series="trendData.customers.series" :loading="loading" :height="60" />
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="mb-1 text-xs text-gray-400">本月收入</div>
+          <div class="txt-3 mb-1 text-xs">本月收入</div>
           <div class="text-xl text-green-600 font-bold">
             {{ formatCurrency(stats?.revenueThisMonth || 0) }}
-            <span class="ml-1 text-xs text-gray-400">元</span>
+            <span class="txt-3 ml-1 text-xs">元</span>
           </div>
           <div class="mt-1 text-xs">
             <span class="text-green-600">+12.5%</span>
-            <span class="ml-1 text-gray-400">环比增长</span>
+            <span class="txt-3 ml-1">环比增长</span>
           </div>
           <MiniTrendChart
             :series="[{ name: '收入', color: '#22c55e', data: incomeData }]"
@@ -490,14 +490,14 @@ onMounted(() => {
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="mb-1 text-xs text-gray-400">本月支出</div>
+          <div class="txt-3 mb-1 text-xs">本月支出</div>
           <div class="text-xl text-red-500 font-bold">
             {{ formatCurrency((stats?.revenueThisMonth || 0) * 0.6) }}
-            <span class="ml-1 text-xs text-gray-400">元</span>
+            <span class="txt-3 ml-1 text-xs">元</span>
           </div>
           <div class="mt-1 text-xs">
             <span class="text-red-500">-8.3%</span>
-            <span class="ml-1 text-gray-400">环比下降</span>
+            <span class="txt-3 ml-1">环比下降</span>
           </div>
           <MiniTrendChart
             :series="[{ name: '支出', color: '#f87171', data: expenseData }]"
@@ -507,14 +507,14 @@ onMounted(() => {
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="mb-1 text-xs text-gray-400">本月待回款</div>
+          <div class="txt-3 mb-1 text-xs">本月待回款</div>
           <div class="text-xl text-orange-500 font-bold">
             {{ formatCurrency(stats?.pendingAmount || 0) }}
-            <span class="ml-1 text-xs text-gray-400">元</span>
+            <span class="txt-3 ml-1 text-xs">元</span>
           </div>
           <div class="mt-1 text-xs">
             <span class="text-red-500">{{ formatCurrency(stats?.overdueAmount || 0) }}</span>
-            <span class="ml-1 text-gray-400">逾期金额</span>
+            <span class="txt-3 ml-1">逾期金额</span>
           </div>
           <MiniTrendChart
             :series="[{ name: '回款', color: '#f97316', data: pendingData }]"
@@ -524,14 +524,14 @@ onMounted(() => {
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="mb-1 text-xs text-gray-400">本月商机转化率</div>
+          <div class="txt-3 mb-1 text-xs">本月商机转化率</div>
           <div class="text-xl text-blue-500 font-bold">
             {{ stats?.conversionRate || 0 }}
-            <span class="ml-1 text-xs text-gray-400">%</span>
+            <span class="txt-3 ml-1 text-xs">%</span>
           </div>
           <div class="mt-1 text-xs">
             <span class="text-green-600">成交 {{ stats?.wonOpportunities || 0 }}</span>
-            <span class="ml-1 text-gray-400">/ 流失 {{ stats?.lostOpportunities || 0 }}</span>
+            <span class="txt-3 ml-1">/ 流失 {{ stats?.lostOpportunities || 0 }}</span>
           </div>
           <MiniTrendChart
             :series="[{ name: '转化', color: '#3b82f6', data: conversionData }]"
@@ -541,14 +541,14 @@ onMounted(() => {
         </NCard>
 
         <NCard :bordered="false" hoverable>
-          <div class="mb-1 text-xs text-gray-400">本月收支对比</div>
+          <div class="txt-3 mb-1 text-xs">本月收支对比</div>
           <div class="text-xl text-cyan-500 font-bold">
             {{ formatCurrency(stats?.revenueThisMonth || 0) }}
-            <span class="ml-1 text-xs text-gray-400">元</span>
+            <span class="txt-3 ml-1 text-xs">元</span>
           </div>
           <div class="mt-1 text-xs">
             <span class="text-green-600">收入</span>
-            <span class="ml-1 text-gray-400">vs</span>
+            <span class="txt-3 ml-1">vs</span>
             <span class="ml-1 text-red-500">支出</span>
           </div>
           <MiniTrendChart
@@ -585,37 +585,37 @@ onMounted(() => {
           style="grid-template-columns: repeat(5, 1fr); gap: 16px"
         >
           <NCard :bordered="false" hoverable>
-            <div class="mb-1 text-xs text-gray-400">{{ trendData.followups.label }}</div>
+            <div class="txt-3 mb-1 text-xs">{{ trendData.followups.label }}</div>
             <div class="text-xl text-green-600 font-bold">
               {{ stats?.followupsThisMonth || 0 }}
-              <span class="ml-1 text-xs text-gray-400">次</span>
+              <span class="txt-3 ml-1 text-xs">次</span>
             </div>
             <MiniTrendChart :series="trendData.followups.series" :loading="loading" :height="60" />
           </NCard>
 
           <NCard :bordered="false" hoverable>
-            <div class="mb-1 text-xs text-gray-400">{{ trendData.opportunities.label }}</div>
+            <div class="txt-3 mb-1 text-xs">{{ trendData.opportunities.label }}</div>
             <div class="text-xl text-orange-500 font-bold">
               {{ stats?.newOpportunities || 0 }}
-              <span class="ml-1 text-xs text-gray-400">个</span>
+              <span class="txt-3 ml-1 text-xs">个</span>
             </div>
             <MiniTrendChart :series="trendData.opportunities.series" :loading="loading" :height="60" />
           </NCard>
 
           <NCard :bordered="false" hoverable>
-            <div class="mb-1 text-xs text-gray-400">本月活跃客户</div>
+            <div class="txt-3 mb-1 text-xs">本月活跃客户</div>
             <div class="text-xl text-purple-500 font-bold">
               {{ stats?.activeCustomers || 0 }}
-              <span class="ml-1 text-xs text-gray-400">个</span>
+              <span class="txt-3 ml-1 text-xs">个</span>
             </div>
             <MiniTrendChart :series="trendData.activeCustomers.series" :loading="loading" :height="60" />
           </NCard>
 
           <NCard :bordered="false" hoverable>
-            <div class="mb-1 text-xs text-gray-400">本月新增合同</div>
+            <div class="txt-3 mb-1 text-xs">本月新增合同</div>
             <div class="text-xl text-blue-500 font-bold">
               {{ stats?.newContractsThisMonth || 0 }}
-              <span class="ml-1 text-xs text-gray-400">份</span>
+              <span class="txt-3 ml-1 text-xs">份</span>
             </div>
             <MiniTrendChart
               :series="[{ name: '新合同', color: '#3b82f6', data: incomeData }]"
@@ -625,12 +625,12 @@ onMounted(() => {
           </NCard>
 
           <NCard :bordered="false" hoverable>
-            <div class="mb-1 text-xs text-gray-400">本月线索数</div>
+            <div class="txt-3 mb-1 text-xs">本月线索数</div>
             <div class="text-xl text-pink-500 font-bold">
               {{ stats?.totalCustomers || 0 }}
-              <span class="ml-1 text-xs text-gray-400">个</span>
+              <span class="txt-3 ml-1 text-xs">个</span>
             </div>
-            <div class="mt-1 text-xs text-gray-400">待转化 {{ stats?.newCustomersThisMonth || 0 }} 个</div>
+            <div class="txt-3 mt-1 text-xs">待转化 {{ stats?.newCustomersThisMonth || 0 }} 个</div>
             <MiniTrendChart :series="trendData.customers.series" :loading="loading" :height="50" />
           </NCard>
         </div>
@@ -659,7 +659,7 @@ onMounted(() => {
             </template>
             <div class="h-full flex">
               <!-- 月历视图 - 左侧，日历宽度加倍 -->
-              <div class="mini-calendar w-[300px] shrink-0 border-r border-gray-100 pl-2 pr-3">
+              <div class="mini-calendar w-[300px] shrink-0 border-r pl-2 pr-3">
                 <div class="calendar-header">
                   <NButton text size="tiny" class="!px-1" @click="prevCalendarMonth">
                     <template #icon><NIcon :component="ChevronBackOutline" aria-hidden="true" /></template>
@@ -694,7 +694,7 @@ onMounted(() => {
                   <div
                     v-for="todo in todoList"
                     :key="todo.id"
-                    class="flex cursor-pointer items-center justify-between rounded-lg bg-gray-50 p-2 transition hover:bg-gray-100"
+                    class="todo-row flex cursor-pointer items-center justify-between rounded-lg p-2 transition"
                   >
                     <div class="min-w-0 flex items-center gap-2">
                       <div
@@ -702,8 +702,8 @@ onMounted(() => {
                         :style="{ backgroundColor: priorityColors[todo.priority] }"
                       ></div>
                       <div class="min-w-0">
-                        <div class="truncate text-sm text-gray-800 font-medium">{{ todo.title }}</div>
-                        <div class="text-xs text-gray-400">截止: {{ todo.deadline }}</div>
+                        <div class="txt-1 truncate text-sm font-medium">{{ todo.title }}</div>
+                        <div class="txt-3 text-xs">截止: {{ todo.deadline }}</div>
                       </div>
                     </div>
                     <NTag
@@ -750,21 +750,21 @@ onMounted(() => {
               <NButton text type="primary" size="small">查看全部</NButton>
             </template>
             <div class="space-y-3">
-              <div v-for="i in 5" :key="i" class="flex items-center gap-3 rounded-lg p-2 transition hover:bg-gray-50">
+              <div v-for="i in 5" :key="i" class="feed-row flex items-center gap-3 rounded-lg p-2 transition">
                 <NAvatar :size="36" round style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
                   {{ ['北', '上', '深', '广', '杭'][i - 1] }}
                 </NAvatar>
                 <div class="flex-1">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                      <span class="text-gray-800 font-medium">
+                      <span class="txt-1 font-medium">
                         {{ ['北京华盛科技', '上海鼎新信息', '深圳前海创新', '广州云智数据', '杭州数字未来'][i - 1] }}
                       </span>
-                      <span class="text-xs text-gray-400">
+                      <span class="txt-3 text-xs">
                         {{ ['刚刚完成合同签订', '提交了报价申请', '有新跟进记录', '项目已启动', '商务谈判中'][i - 1] }}
                       </span>
                     </div>
-                    <span class="shrink-0 text-xs text-gray-400">
+                    <span class="txt-3 shrink-0 text-xs">
                       {{ ['5分钟前', '10分钟前', '30分钟前', '1小时前', '2小时前'][i - 1] }}
                     </span>
                   </div>
@@ -783,6 +783,34 @@ onMounted(() => {
   height: 100%;
   overflow: auto;
   background: var(--fill-2, rgb(247, 248, 250));
+}
+
+/* 20261123-chenweihua：深色适配——暗色下 --fill-2（58,58,60）比卡片底色还亮，
+   会出现「背景亮、卡片暗」的倒挂；改为透明露出外壳的布局底（--pv-layout），随主题联动 */
+:global(html.dark) .dashboard-container {
+  background: transparent;
+}
+
+/* 20261123-chenweihua：深色适配——原模板里硬编码的浅灰原子类
+   （text-gray-800/500/400、bg-gray-50、hover:bg-gray-100/50）收敛到全局语义令牌，
+   html.dark 下由 global.css 自动切换暗色取值，亮色取值与原灰阶一致 */
+.txt-1 {
+  color: var(--text-1);
+}
+.txt-2 {
+  color: var(--text-2);
+}
+.txt-3 {
+  color: var(--text-3);
+}
+.todo-row {
+  background: var(--fill-2);
+}
+.todo-row:hover {
+  background: var(--fill-3);
+}
+.feed-row:hover {
+  background: var(--fill-2);
 }
 
 /* 展开收起动画 */
@@ -851,6 +879,8 @@ onMounted(() => {
 /* ==================== 迷你月历样式 ==================== */
 .mini-calendar {
   user-select: none;
+  /* 20261123-chenweihua：右侧分隔线原为 border-gray-100（浅灰专用），改走令牌随明暗切换 */
+  border-right-color: var(--divider-soft);
 }
 
 .mini-calendar .calendar-header {

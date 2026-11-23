@@ -10,6 +10,8 @@ import * as echarts from 'echarts/core';
 import { FunnelChart } from 'echarts/charts';
 import { TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+// 20261123-chenweihua：深色适配——tooltip 与漏斗分段描边跟随主系统明暗模式
+import { useThemeStore } from '@/store/modules/theme';
 import type { CrmSalesFunnel } from '../../types';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -24,6 +26,8 @@ interface Props {
 }
 
 defineOptions({ name: 'SalesFunnelChart' });
+
+const themeStore = useThemeStore();
 
 const chartRef = ref<HTMLDivElement | null>(null);
 let chartInstance: echarts.ECharts | null = null;
@@ -50,12 +54,15 @@ function initChart() {
 function updateChart() {
   if (!chartInstance) return;
 
+  // 20261123-chenweihua：深色下 tooltip 换深底浅字；分段描边用暗色卡片底（#18181c），
+  // 避免白色描边在暗色卡片上形成刺眼的亮缝
+  const dark = themeStore.darkMode;
   const option = {
     tooltip: {
       trigger: 'item',
-      backgroundColor: 'rgba(255, 255, 255, 0.95)',
-      borderColor: '#e2e8f0',
-      textStyle: { color: '#334155' },
+      backgroundColor: dark ? 'rgba(44, 44, 46, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+      borderColor: dark ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0',
+      textStyle: { color: dark ? '#e5e5ea' : '#334155' },
       formatter: (params: any) => {
         const item = props.data[params.dataIndex];
         return `${params.name}<br/>数量: ${item.count}个<br/>转化率: ${item.conversionRate}%`;
@@ -90,7 +97,7 @@ function updateChart() {
           show: false
         },
         itemStyle: {
-          borderColor: '#fff',
+          borderColor: dark ? '#18181c' : '#fff',
           borderWidth: 2
         },
         emphasis: {
@@ -126,6 +133,12 @@ onBeforeUnmount(() => {
   chartInstance = null;
   resizeObserver = null;
 });
+
+// 20261123-chenweihua：明暗切换时重绘 tooltip / 描边配色（无需重建实例）
+watch(
+  () => themeStore.darkMode,
+  () => updateChart()
+);
 
 watch(
   () => props.data,

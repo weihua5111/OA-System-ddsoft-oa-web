@@ -4,11 +4,13 @@
  * @author chenweihua
  * @date 2026-04-24
  */
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as echarts from 'echarts/core';
 import { LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+// 20261123-chenweihua：深色适配——tooltip 配色跟随主系统明暗模式
+import { useThemeStore } from '@/store/modules/theme';
 
 const props = withDefaults(defineProps<Props>(), {
   label: '',
@@ -32,6 +34,8 @@ interface Props {
 
 defineOptions({ name: 'MiniTrendChart' });
 
+const themeStore = useThemeStore();
+
 const chartRef = ref<HTMLDivElement | null>(null);
 let chartInstance: echarts.ECharts | null = null;
 let resizeObserver: ResizeObserver | null = null;
@@ -50,14 +54,16 @@ function initChart() {
 function updateChart() {
   if (!chartInstance) return;
 
+  // 20261123-chenweihua：深色下 tooltip 换深底浅字，避免白底刺眼、与暗色卡片割裂
+  const dark = themeStore.darkMode;
   const option = {
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(255, 255, 255, 0.95)',
-      borderColor: '#e2e8f0',
+      backgroundColor: dark ? 'rgba(44, 44, 46, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+      borderColor: dark ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0',
       borderWidth: 1,
-      textStyle: { color: '#334155', fontSize: 12 },
+      textStyle: { color: dark ? '#e5e5ea' : '#334155', fontSize: 12 },
       axisPointer: {
         type: 'line',
         lineStyle: { color: '#94a3b8', type: 'dashed' }
@@ -105,6 +111,12 @@ function updateChart() {
 onMounted(() => {
   initChart();
 });
+
+// 20261123-chenweihua：明暗切换时重绘 tooltip 配色（图表本体透明底，无需重建实例）
+watch(
+  () => themeStore.darkMode,
+  () => updateChart()
+);
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
