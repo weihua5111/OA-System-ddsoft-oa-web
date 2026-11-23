@@ -515,19 +515,27 @@ onMounted(() => {
           </NDescriptions>
         </section>
 
-        <!-- 相关附件（20261123：统一附件上传 + attachments jsonb，真实表格） -->
-        <section class="crm-task-detail__section">
+        <!--
+          相关附件（20261123：统一附件上传 + attachments jsonb，真实表格）。
+          20261123-chenweihua：有附件才渲染整个区块。NUpload 必须常驻区块之外（隐藏触发器）——
+          页头「上传附件」按钮经 uploadRef 打开文件选择框，若随区块一起卸载，
+          无附件时页头按钮就失效了；区块内的上传按钮同样走 uploadRef。
+        -->
+        <NUpload
+          v-if="canUploadAttachment"
+          ref="uploadRef"
+          abstract
+          :show-file-list="false"
+          :custom-request="handleAttachmentUpload"
+        >
+          <span class="crm-task-detail__upload-trigger" />
+        </NUpload>
+        <section v-if="task?.attachments?.length" class="crm-task-detail__section">
           <h3 class="crm-task-detail__section-title">相关附件</h3>
           <NSpace v-if="canUploadAttachment" :size="8" class="crm-task-detail__attach-toolbar">
-            <!-- abstract 上传：页头「上传附件」与这里共用同一个文件选择框 -->
-            <NUpload
-              ref="uploadRef"
-              abstract
-              :show-file-list="false"
-              :custom-request="handleAttachmentUpload"
-            >
-              <NButton size="small" type="primary" :loading="attachmentUploading">上传附件</NButton>
-            </NUpload>
+            <NButton size="small" type="primary" :loading="attachmentUploading" @click="uploadRef?.openOpenFileDialog()">
+              上传附件
+            </NButton>
           </NSpace>
           <NDataTable
             size="small"
@@ -617,6 +625,11 @@ onMounted(() => {
 
 .crm-task-detail__attach-toolbar {
   margin-bottom: 10px;
+}
+
+/* 20261123-chenweihua：常驻 NUpload 的隐藏触发器 —— 只借它的文件选择框，不显示任何 UI */
+.crm-task-detail__upload-trigger {
+  display: none;
 }
 
 .crm-task-detail__tip {
