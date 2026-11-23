@@ -16,21 +16,33 @@
  *   ① 经营概览带：6 张指标卡 + 2 张可点待办卡（共 8 格自适应）
  *   ② 销售漏斗（ECharts 漏斗）+ 销售排行 Top 8（周期口径）
  *   ③ 我的待办任务 / 逾期回款 / 最新跟进 —— 三列等高
- *   ④ 运营汇总（8 个读数）+ 快捷入口
+ *   ④ 快捷入口（页头）
+ *
+ * 20261123-chenweihua：原「④ 运营汇总」区块已按需求移除（连同 summary 取数）。
  *
  * 周期切换（本月 / 本季度 / 本年）只作用于**漏斗与排行**：
- *   overview 与 summary 两个端点的契约里没有日期参数（返回累计量），
- *   给它们套周期会变成「前端假装按周期取数」，不如在文案里写明是累计值。
+ *   overview 端点的契约里没有日期参数（返回累计量），
+ *   给它套周期会变成「前端假装按周期取数」，不如在文案里写明是累计值。
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+// 20261123-chenweihua：经营概览卡改成 /oa/contract/list 统计卡同款（图标块 + 彩色数值 + 标签）
+import {
+  BulbOutline,
+  CashOutline,
+  ClipboardOutline,
+  DocumentTextOutline,
+  PeopleOutline,
+  TimeOutline,
+  TrendingUpOutline,
+  WalletOutline
+} from '@vicons/ionicons5';
 import {
   crmFollowupApi,
   crmTaskApi,
   fetchCrmDashboard,
   fetchCrmFunnel,
   fetchCrmRank,
-  fetchCrmSummary,
   fetchOverdueCrmPaymentPlans
 } from '@/service/api/crms';
 import { useAuthStore } from '@/store/modules/auth';
@@ -42,7 +54,6 @@ import type {
   CrmFunnelVO,
   CrmPaymentPlan,
   CrmRankVO,
-  CrmSummaryVO,
   CrmTask,
   CrmTaskStatus
 } from '@/types/api/crms';
@@ -103,7 +114,6 @@ const periodLabel = computed(() => PERIOD_OPTIONS.find(item => item.value === pe
 /* ---------------- 数据 ---------------- */
 
 const overview = ref<CrmDashboardVO | null>(null);
-const summary = ref<CrmSummaryVO | null>(null);
 const funnel = ref<CrmFunnelVO[]>([]);
 const rankRows = ref<CrmRankVO[]>([]);
 const pendingTasks = ref<CrmTask[]>([]);
@@ -141,9 +151,8 @@ async function loadData(): Promise<void> {
   const range = periodRange.value;
   const userId = currentUserId.value;
 
-  const [overviewData, summaryData, funnelData, rankData, taskPage, overdueData, followupPage] = await Promise.all([
+  const [overviewData, funnelData, rankData, taskPage, overdueData, followupPage] = await Promise.all([
     settle(fetchCrmDashboard()),
-    settle(fetchCrmSummary()),
     settle(fetchCrmFunnel(range)),
     // dimension 是指标口径（成交金额），groupBy 是分组维度（按人），两者不能混用
     settle(
@@ -156,7 +165,6 @@ async function loadData(): Promise<void> {
   ]);
 
   if (overviewData) overview.value = overviewData;
-  if (summaryData) summary.value = summaryData;
   if (funnelData) funnel.value = funnelData;
   if (rankData) rankRows.value = rankData;
   if (taskPage) pendingTasks.value = pickPendingTasks(taskPage.rows);
@@ -181,23 +189,45 @@ function compactAmount(value?: number | null): string {
   return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 }
 
+// 20261123-chenweihua：卡片改成合同列表 stat-card 同款后不再展示 hint 副说明
+// （区块描述已写明是累计口径），每张卡按指标含义配一个 ionicons5 图标
 const overviewCards = computed(() => {
   const value = overview.value;
   return [
-    { label: '客户数', value: formatCrmNumber(value?.customerCount), hint: '客户库累计', tone: 'primary' as const },
-    { label: '线索数', value: formatCrmNumber(value?.leadCount), hint: '销售线索累计', tone: 'info' as const },
-    { label: '商机数', value: formatCrmNumber(value?.opportunityCount), hint: '商机累计', tone: 'primary' as const },
-    { label: '订单数', value: formatCrmNumber(value?.orderCount), hint: '订单累计', tone: 'info' as const },
-    { label: '成交额', value: compactAmount(value?.dealAmount), hint: '已成交金额（元）', tone: 'success' as const },
-    { label: '回款额', value: compactAmount(value?.receivedAmount), hint: '已回款金额（元）', tone: 'success' as const }
+    { label: '客户数', value: formatCrmNumber(value?.customerCount), icon: PeopleOutline, tone: 'primary' as const },
+    { label: '线索数', value: formatCrmNumber(value?.leadCount), icon: BulbOutline, tone: 'info' as const },
+    {
+      label: '商机数',
+      value: formatCrmNumber(value?.opportunityCount),
+      icon: TrendingUpOutline,
+      tone: 'primary' as const
+    },
+    { label: '订单数', value: formatCrmNumber(value?.orderCount), icon: DocumentTextOutline, tone: 'info' as const },
+    { label: '成交额', value: compactAmount(value?.dealAmount), icon: CashOutline, tone: 'success' as const },
+    { label: '回款额', value: compactAmount(value?.receivedAmount), icon: WalletOutline, tone: 'success' as const }
   ];
 });
 
+// 待办卡与指标卡同款外观，配色取自合同列表同一套色板（橙 = 待办、蓝 = 审批）
 const todoCards = computed(() => {
   const value = overview.value;
   return [
-    { label: '待办任务', count: value?.pendingTaskCount ?? 0, path: '/crms/office/task' },
-    { label: '待审批', count: value?.pendingApprovalCount ?? 0, path: '/crms/approval/list' }
+    {
+      label: '待办任务',
+      count: value?.pendingTaskCount ?? 0,
+      path: '/crms/office/task',
+      icon: TimeOutline,
+      color: '#fa8c16',
+      bgColor: '#fff7e6'
+    },
+    {
+      label: '待审批',
+      count: value?.pendingApprovalCount ?? 0,
+      path: '/crms/approval/list',
+      icon: ClipboardOutline,
+      color: '#0088fe',
+      bgColor: '#e6f7ff'
+    }
   ];
 });
 
@@ -345,22 +375,7 @@ function openFollowup(row: CrmFollowup): void {
   router.push({ path, query: { id: row.bizId } });
 }
 
-/* ---------------- 运营汇总 / 快捷入口 ---------------- */
-
-const summaryCards = computed(() => {
-  const value = summary.value;
-  return [
-    { label: '审批单', count: value?.approvalCount },
-    { label: '任务', count: value?.taskCount },
-    { label: '工作报告', count: value?.workReportCount },
-    { label: '工单', count: value?.workOrderCount },
-    { label: '短信发送', count: value?.smsSentCount },
-    { label: '邮件发送', count: value?.emailSentCount },
-    { label: '通话', count: value?.callCount },
-    // 考勤数后端在数据源不可用时返回 null，补 0 等于宣称「本期没人打卡」
-    { label: '考勤', count: value?.attendanceCount ?? undefined }
-  ];
-});
+/* ---------------- 快捷入口 ---------------- */
 
 const quickLinks = [
   { label: '客户列表', path: '/crms/customer/list' },
@@ -425,13 +440,20 @@ onMounted(() => {
             :key="card.label"
             :label="card.label"
             :value="card.value"
-            :hint="card.hint"
+            :icon="card.icon"
             :tone="card.tone"
           />
+          <!-- 20261123-chenweihua：待办卡与指标卡同为 stat-card 结构，整块可点跳转 -->
           <button v-for="card in todoCards" :key="card.label" type="button" class="dash-todo" @click="go(card.path)">
-            <span class="dash-todo__label">{{ card.label }}</span>
-            <span class="dash-todo__value">{{ formatCrmNumber(card.count) }}</span>
-            <span class="dash-todo__hint">点击进入处理 →</span>
+            <div class="stat-content">
+              <div class="stat-icon" :style="{ background: card.bgColor }">
+                <NIcon :component="card.icon" :size="24" :color="card.color" aria-hidden="true" />
+              </div>
+              <div class="stat-info">
+                <div class="stat-value" :style="{ color: card.color }">{{ formatCrmNumber(card.count) }}</div>
+                <div class="stat-label">{{ card.label }} · 点击进入处理 →</div>
+              </div>
+            </div>
           </button>
         </div>
       </section>
@@ -540,20 +562,6 @@ onMounted(() => {
           <NEmpty v-else-if="!loading" description="暂无跟进记录" size="small" />
         </section>
       </div>
-
-      <!-- ④ 运营汇总 -->
-      <section class="crm-panel dash-card">
-        <div class="dash-section__head">
-          <h3 class="crm-section-title">运营汇总</h3>
-          <p class="crm-section-desc">各类单据与触达动作的当期数量</p>
-        </div>
-        <div class="dash-summary">
-          <div v-for="item in summaryCards" :key="item.label" class="dash-summary__item">
-            <span class="dash-summary__label">{{ item.label }}</span>
-            <span class="dash-summary__count">{{ formatCrmNumber(item.count) }}</span>
-          </div>
-        </div>
-      </section>
     </template>
   </CrmPageShell>
 </template>
@@ -592,61 +600,72 @@ onMounted(() => {
   justify-content: center;
 }
 
-/* 经营概览带：8 格自适应，窄屏两列、宽屏一行排满 */
+/* 20261123-chenweihua：经营概览带对齐 /oa/contract/list 统计卡口径 ——
+   12px 间距，卡片含 48px 图标块，最小列宽放宽到 200px，窄屏自动换行 */
 .dash-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--crm-space-gap);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
   margin-top: var(--crm-space-field);
 }
 
-/**
- * 待办卡：与指标卡同一套底色 / 圆角 / 描边，左侧色带换成警示色，
- * 整块可点，hover 浮起 —— 让人一眼看出它和纯读数卡不是一类东西。
- */
+/* 待办卡：与 DashboardMetricCard（stat-card 同款）同一套外观，整块可点 */
 .dash-todo {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--crm-hairline);
-  border-left: 3px solid #d97706;
-  border-radius: var(--crm-radius-panel);
-  background: var(--crm-surface-muted);
+  padding: 16px;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.06);
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
+    transform 0.3s,
+    box-shadow 0.3s;
 }
 
 .dash-todo:hover {
-  border-color: var(--crm-hairline-strong);
-  box-shadow: var(--crm-shadow-pop);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.dash-todo__label {
-  color: var(--crm-text-secondary);
-  font-size: var(--crm-font-caption-size);
-  line-height: var(--crm-font-caption-line);
+/* 以下 stat-* 与 DashboardMetricCard / 合同列表统计卡同口径
+   （scoped 样式不跨组件，待办卡在本组件内需自带一份） */
+.dash-todo .stat-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-/* 行内留白与 DashboardMetricCard 对齐：两张卡换行后不在同一行时，
-   也要保持同一 intrinsic 高度（否则最后一行会矮 2px，看着像没对齐） */
-.dash-todo__value {
-  margin-top: 4px;
-  color: #d97706;
-  font-size: 22px;
+.dash-todo .stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dash-todo .stat-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dash-todo .stat-value {
+  font-size: 20px;
   font-weight: 600;
-  line-height: 28px;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.dash-todo__hint {
-  margin-top: 2px;
-  color: var(--crm-text-tertiary);
-  font-size: var(--crm-font-caption-size);
-  line-height: var(--crm-font-caption-line);
+.dash-todo .stat-label {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-top: 4px;
 }
 
 /* 同一行的卡片必须等高：grid 用默认 stretch，行高由最高的那张决定，
@@ -842,37 +861,6 @@ onMounted(() => {
 
 .dash-row--stack .dash-row__main {
   width: 100%;
-}
-
-/* 运营汇总：八个读数排一行，等宽数字保证上下对齐 */
-.dash-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: var(--crm-space-gap);
-  margin-top: var(--crm-space-field);
-}
-
-.dash-summary__item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: var(--crm-radius-panel);
-  background: var(--crm-surface-muted);
-}
-
-.dash-summary__label {
-  color: var(--crm-text-secondary);
-  font-size: var(--crm-font-caption-size);
-  line-height: var(--crm-font-caption-line);
-}
-
-.dash-summary__count {
-  color: var(--crm-text);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 24px;
-  font-variant-numeric: tabular-nums;
 }
 
 /**
