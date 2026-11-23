@@ -15,13 +15,8 @@
  * 留空则该项不渲染（不展示占位假链接）。
  */
 
-// 20261124-chenweihua：PDF 与 pdf.js 均走 vite 资产管线（?url/?raw 导入），dev/build 地址都有效；
-// 许可文件单独处理：点击开独立新窗口，窗口内 pdf.js 渲染 canvas，不使用系统/浏览器原生阅读器
-import eulaPdfUrl from '@/assets/legal/EULA.pdf?url';
-import licensePdfUrl from '@/assets/legal/LICENSE.pdf?url';
-import legalViewerHtml from '@/assets/legal/viewer.html?raw';
-import pdfjsUrl from 'pdfjs-dist/build/pdf.min.mjs?url';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+// 20261124-chenweihua：许可文件指向独立入口 legal.html（pdf.js canvas 渲染，不用系统/浏览器
+// 原生阅读器），target=_blank 普通新标签导航，不经过应用路由与登录守卫，无 JS 拦截
 
 export interface SupportChannel {
   name: string;
@@ -69,22 +64,6 @@ function channelRows(): string {
   return '<div style="color:#94a3b8;">仓库地址以备案系统公示为准。</div>';
 }
 
-// 20261124-chenweihua：独立新窗口打开许可文件，写入自包含查看器页（pdf.js canvas 渲染）。
-// 带 width/height 参数按弹窗开新窗口；窗口被拦截时返回 null，交还链接默认新标签行为兜底
-function openLegalWindow(url: string, title: string): Window | null {
-  const win = window.open('', '_blank', 'width=1200,height=900');
-  if (!win) return null;
-  const html = legalViewerHtml
-    .replaceAll('__PDFJS__', pdfjsUrl)
-    .replaceAll('__WORKER__', pdfWorkerUrl)
-    .replaceAll('__PDF__', url)
-    .replaceAll('__TITLE__', escapeHtml(title));
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  return win;
-}
-
 /**
  * 打开「技术支持」弹框。重复调用不会叠加（同一时刻只保留一个）。
  */
@@ -128,8 +107,8 @@ export function openTechSupportDialog(): void {
 
     <div style="margin-top:18px;font-size:13px;font-weight:600;color:#334155;">许可文件</div>
     <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:16px;">
-      <a href="${escapeHtml(licensePdfUrl)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《软件许可协议》LICENSE</a>
-      <a href="${escapeHtml(eulaPdfUrl)}" data-legal-link target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《最终用户许可协议》EULA</a>
+      <a href="${import.meta.env.BASE_URL}legal.html?file=license" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《软件许可协议》LICENSE</a>
+      <a href="${import.meta.env.BASE_URL}legal.html?file=eula" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《最终用户许可协议》EULA</a>
     </div>
 
     <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
@@ -153,12 +132,5 @@ export function openTechSupportDialog(): void {
   document.addEventListener('keydown', onKey);
 
   overlay.appendChild(card);
-  // 20261124-chenweihua：仅这两个许可文件链接拦截为新窗口 pdf.js 查看器，其它链接不受影响
-  card.querySelectorAll<HTMLAnchorElement>('a[data-legal-link]').forEach(anchor => {
-    anchor.addEventListener('click', event => {
-      if (openLegalWindow(anchor.href, anchor.textContent || '')) event.preventDefault();
-    });
-  });
-
   document.body.appendChild(overlay);
 }

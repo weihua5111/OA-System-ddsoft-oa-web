@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- 20261124-chenweihua：许可文件 PDF 独立查看器（新窗口内 pdf.js 渲染 canvas，不走系统/浏览器原生阅读器）。
-     占位符 __PDFJS__/__WORKER__/__PDF__/__TITLE__ 由 tech-support-dialog.ts 注入 vite 资产地址 -->
+<!-- 20261124-chenweihua：许可文件查看器独立入口。新标签普通导航打开（?file=license|eula），
+     pdf.js 渲染 canvas，不走系统/浏览器原生阅读器，也不经过应用路由与登录守卫 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>__TITLE__</title>
+<title>许可文件</title>
 <style>
   html,body{margin:0;height:100%;background:#525659;}
   header{position:fixed;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#323639;color:#f1f5f9;font:13px/1 "PingFang SC","Microsoft YaHei",sans-serif;z-index:1;}
@@ -15,14 +15,24 @@
 </style>
 </head>
 <body>
-<header><strong>__TITLE__</strong><span id="info"></span></header>
+<header><strong id="t">许可文件</strong><span id="info"></span></header>
 <div id="pages"></div>
 <script type="module">
-import * as pdfjs from '__PDFJS__';
-pdfjs.GlobalWorkerOptions.workerSrc = '__WORKER__';
+import * as pdfjs from 'pdfjs-dist/build/pdf.min.mjs';
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import licensePdfUrl from './src/assets/legal/LICENSE.pdf?url';
+import eulaPdfUrl from './src/assets/legal/EULA.pdf?url';
+
+pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+
+const isEula = new URLSearchParams(location.search).get('file') === 'eula';
+const title = isEula ? '《最终用户许可协议》EULA' : '《软件许可协议》LICENSE';
+document.title = title;
+document.getElementById('t').textContent = title;
+
 const wrap = document.getElementById('pages');
 try {
-  const doc = await pdfjs.getDocument({ url: '__PDF__' }).promise;
+  const doc = await pdfjs.getDocument({ url: isEula ? eulaPdfUrl : licensePdfUrl }).promise;
   document.getElementById('info').textContent = '共 ' + doc.numPages + ' 页';
   // 按窗口宽度适配页宽，devicePixelRatio 提升清晰度
   const width = Math.min(960, window.innerWidth - 48);

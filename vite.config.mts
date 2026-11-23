@@ -966,6 +966,14 @@ export default defineConfig(configEnv => {
       plugins: () => [dropDebugOutputPlugin()]
     },
     build: {
+      // 20261124-chenweihua：legal.html 为许可文件查看器独立入口（新标签 pdf.js 渲染，
+      // 不经过应用路由/登录守卫），须声明 rollup input，否则构建产物不输出该页
+      rollupOptions: {
+        input: {
+          main: fileURLToPath(new URL('./index.html', import.meta.url)),
+          legal: fileURLToPath(new URL('./legal.html', import.meta.url))
+        }
+      },
       reportCompressedSize: false,
       // 20240429-大组件优化：增加 chunk 大小警告阈值，支持大型组件
       // 20260822-性能优化：阈值从 2000 调回 1000。
