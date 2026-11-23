@@ -55,6 +55,8 @@ export interface ChatMessage {
   content: string;
   /** 发送/回复时间（HH:mm） */
   time: string;
+  /** 助理消息的用量文本（如「101 tokens」），仅在真实接口回传 usage 时出现 */
+  usage?: string;
 }
 
 /** 技能快捷标签 */

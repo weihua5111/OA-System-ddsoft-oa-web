@@ -7,8 +7,10 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 // NaiveUI 组件（项目 UI 框架）
 import { NDatePicker, NInput, NSelect, NTimePicker, useMessage } from 'naive-ui';
 import { Icon } from '@iconify/vue';
-import { DEFAULT_MODEL, MODEL_LIST, MODE_TABS, SKILL_TAGS, buildMockReply } from '../mock-data';
-import type { ModeTab, ModelItem, SkillTag, TaskConnector, TaskSkill } from '../types';
+import { WORKAI_ERROR_CODE, fetchWorkAiModels, streamWorkAiChat } from '@/service/api/workai';
+import type { WorkAiModel } from '@/service/api/workai';
+import { MODE_TABS, SKILL_TAGS } from '../mock-data';
+import type { ChatMessage, ModeTab, SkillTag, TaskConnector, TaskSkill } from '../types';
 import { makeSessionTitle, useSessionStore } from '../use-session-store';
 import AssistantPanel from './AssistantPanel.vue';
 import TemplatePanel from './TemplatePanel.vue';
@@ -54,12 +56,13 @@ function toggleSkillPopover() {
   skillPopoverVisible.value = !skillPopoverVisible.value;
 }
 
-/** 选择技能：仅本地选中，并轻提示需在后台配置 API Key（非阻塞提示，不用确认框） */
+/**
+ * 选择技能：本地选中即可生效。
+ * 技能名会随对话请求带给后端，由后端拼进系统提示词（不需要用户先配 API Key）。
+ */
 function selectSkill(skill: SkillTag) {
   activeSkillKey.value = skill.key;
   skillPopoverVisible.value = false;
-  // TODO: 接入真实技能调用前，先提示配置
-  message.warning('请在后台配置AI的API Key后方可使用，如有不明请联系工作人员。');
 }
 
 /** 聊天输入框引用 */
@@ -85,16 +88,59 @@ function autoResizeTextarea() {
 const plusMenuRef = ref<InstanceType<typeof PlusMenu> | null>(null);
 const plusMenuVisible = ref(false);
 
+// ========== 模型选择 ==========
+
+/** 模型选择弹窗显示状态 */
+const modelPopoverVisible = ref(false);
+/** 后端下发的可用模型（未配置时为空数组） */
+const modelList = ref<WorkAiModel[]>([]);
+/** 模型列表是否正在加载 */
+const modelLoading = ref(false);
+/** 当前选中的模型 key（形如「供应商键:模型名」） */
+const activeModelKey = ref<string>('');
+/** 当前选中模型（列表为空时为 null，模板据此显示「未配置」） */
+const activeModel = computed<WorkAiModel | null>(
+  () => modelList.value.find(m => m.key === activeModelKey.value) ?? modelList.value[0] ?? null
+);
+
+/**
+ * 拉取可用模型。
+ *
+ * 失败时不回落到前端假列表 —— 假列表会让用户选到一个根本调不通的模型，
+ * 比「加载失败」更难解释；这里保留空态并提示去后台配置。
+ */
+async function loadModels() {
+  modelLoading.value = true;
+  try {
+    const list = await fetchWorkAiModels();
+    modelList.value = list;
+    const stillValid = list.some(m => m.key === activeModelKey.value);
+    if (!stillValid) {
+      activeModelKey.value = list[0]?.key ?? '';
+    }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : '未知错误';
+    message.error(`模型列表加载失败：${reason}`);
+  } finally {
+    modelLoading.value = false;
+  }
+}
+
+// 组件挂载即拉一次：进入页面就要知道「有没有可用模型」，而不是等用户发第一句才发现
+loadModels();
+
 // ========== 智能体对话状态 ==========
 
 /** 对话消息列表（绑定当前激活会话，点击侧边栏会话可切换不同对话） */
 const messages = sessionStore.activeMessages;
-/** 智能体是否正在"思考/生成"（显示打字动画） */
-const isAgentThinking = ref(false);
+/** 是否正在生成：true 时发送按钮切换为「停止生成」，输入框暂时禁止重复提交 */
+const isStreaming = ref(false);
+/** 正在流式写入的助理消息在列表中的下标（-1 表示当前没有进行中的回复） */
+const streamingIndex = ref(-1);
+/** 中断控制器：点「停止生成」或离开页面时 abort，后端读到断开就停止上游推理 */
+let abortController: AbortController | null = null;
 /** 消息列表滚动容器引用 */
 const messageListRef = ref<HTMLDivElement | null>(null);
-/** 模拟回复定时器（组件卸载时清理，避免内存泄漏） */
-let replyTimer: number | undefined;
 
 /** 是否有历史消息（用于切换欢迎区/对话页） */
 const hasMessages = computed(() => messages.value.length > 0);
@@ -121,55 +167,175 @@ function scrollToBottom() {
   });
 }
 
-/** 模拟智能体回复（接入真实对话接口前的占位实现） */
-function simulateAgentReply(userText: string) {
-  isAgentThinking.value = true;
-  scrollToBottom();
-  // 延迟模拟"思考中" → "回复"的过程
-  replyTimer = window.setTimeout(() => {
-    isAgentThinking.value = false;
-    messages.value.push({
-      id: genMessageId(),
-      role: 'assistant',
-      content: buildMockReply(userText, activeSkill.value.label),
-      time: formatTime(new Date())
-    });
-    scrollToBottom();
-  }, 1200);
+/**
+ * 把本轮之前的历史正文整理成请求体（system 提示由后端拼，前端不重复传）。
+ *
+ * 这里也做一次裁剪：后端同样会裁，但前端不裁的话，一轮长会话每次追问都要把
+ * 几十条历史整段序列化上传（100 条 × 2KB ≈ 200KB/次），纯属白耗带宽与序列化时间。
+ * 口径与后端默认值对齐：最多 20 条、合计 12000 字符，从最近往前取。
+ */
+function buildHistory(): { role: 'user' | 'assistant'; content: string }[] {
+  const maxMessages = 20;
+  const maxChars = 12000;
+  const source = messages.value.filter(item => item.content.trim().length > 0);
+  const kept: { role: 'user' | 'assistant'; content: string }[] = [];
+  let chars = 0;
+  let cursor = source.length - 1;
+  while (cursor >= 0 && kept.length < maxMessages) {
+    const item = source[cursor];
+    const role: 'user' | 'assistant' = item.role === 'assistant' ? 'assistant' : 'user';
+    if (chars + item.content.length > maxChars) break;
+    chars += item.content.length;
+    kept.unshift({ role, content: item.content });
+    cursor -= 1;
+  }
+  return kept;
 }
 
-/** 发送消息：追加用户消息并模拟智能体回复 */
-function handleSend() {
+/** 向正在生成的助理消息追加文本（走数组下标，保证触发响应式更新） */
+function appendToStreaming(text: string) {
+  const index = streamingIndex.value;
+  if (index < 0) return;
+  messages.value[index].content += text;
+}
+
+/** 上报流式错误：未配置模型属于「配置问题」，用 warning 并给出明确指引，其余用 error */
+function handleStreamFailure(error: { code: string; message: string; retryable: boolean }) {
+  const hint =
+    error.code === WORKAI_ERROR_CODE.providerUnconfigured
+      ? '尚未配置可用模型，请联系管理员配置模型地址、密钥与模型名称'
+      : error.message;
+  message.warning(hint);
+  appendToStreaming(`⚠️ ${hint}`);
+}
+
+/**
+ * 发送消息：真实调用后端流式对话接口。
+ *
+ * 顺序：无会话则先建会话 → 追加用户消息 → 追加助理占位气泡 → 逐帧写入 delta。
+ * 失败时不清空气泡，而是把错误写进气泡，用户能看到「问过什么、为什么没答」。
+ */
+async function handleSend() {
   const text = inputValue.value.trim();
-  if (!text) return;
-  // 【临时占位提示】接入真实 AI API Key 后可移除本条 —— 与选择技能时的提示保持一致
-  message.warning('请在后台配置AI的API Key后方可使用，如有不明请联系工作人员。');
-  // 0. 若当前无激活会话（欢迎页首次发送），则自动在侧边栏会话列表新建一条会话（标题由首句总结生成）
-  const hasActive = Boolean(sessionStore.activeId.value);
-  if (activeMode.value === 'chat' && !hasActive) {
+  if (!text || isStreaming.value) return;
+
+  // 0. 欢迎页首次发送时自动新建会话（标题由首句总结生成，与侧边栏联动）
+  if (activeMode.value === 'chat' && !sessionStore.activeId.value) {
     sessionStore.addSession(makeSessionTitle(text));
   }
-  // 1. 追加用户消息，进入对话页
+  // 1. 历史快照必须在插入本轮消息之前取，否则当前输入会被重复送两遍
+  const history = buildHistory();
   messages.value.push({
     id: genMessageId(),
     role: 'user',
     content: text,
     time: formatTime(new Date())
   });
+  const assistantMessage: ChatMessage = {
+    id: genMessageId(),
+    role: 'assistant',
+    content: '',
+    time: formatTime(new Date())
+  };
+  messages.value.push(assistantMessage);
+  streamingIndex.value = messages.value.length - 1;
+  isStreaming.value = true;
+
   inputValue.value = '';
   autoResizeTextarea();
   scrollToBottom();
-  // 2. 模拟智能体回复（显示"思考中"动画）
-  simulateAgentReply(text);
+
+  const selectedModel = activeModel.value;
+  abortController = new AbortController();
+
+  /**
+   * delta 合并写入：模型一秒可能吐上百个 delta，逐帧写 messages 会触发同等次数的
+   * 响应式更新 + 滚动重排（长回答越滚越慢）。这里先攒进 pending，由 rAF 合并成
+   * 每帧最多一次渲染，肉眼仍是逐字效果，但渲染次数从「按 token」降到「按帧」。
+   */
+  let pending = '';
+  let pendingRaf = 0;
+  const flushPending = () => {
+    if (pendingRaf) {
+      cancelAnimationFrame(pendingRaf);
+      pendingRaf = 0;
+    }
+    if (!pending) return;
+    appendToStreaming(pending);
+    pending = '';
+    scrollToBottom();
+  };
+  const scheduleFlush = () => {
+    if (pendingRaf) return;
+    pendingRaf = requestAnimationFrame(() => {
+      pendingRaf = 0;
+      if (!pending) return;
+      appendToStreaming(pending);
+      pending = '';
+      scrollToBottom();
+    });
+  };
+
+  try {
+    await streamWorkAiChat(
+      {
+        conversationId: sessionStore.activeId.value ?? undefined,
+        providerKey: selectedModel?.providerKey,
+        // 后端模型目录的 key 形如「供应商键:模型名」，这里只取模型名部分
+        modelKey: selectedModel ? selectedModel.key.split(':').slice(1).join(':') : undefined,
+        content: text,
+        history,
+        skillLabel: activeSkill.value?.label
+      },
+      {
+        onDelta: chunk => {
+          pending += chunk;
+          scheduleFlush();
+        },
+        onUsage: usage => {
+          // usage 事件总在 delta 之后到达：先把残余文本落盘，再写用量，顺序不会错
+          flushPending();
+          const index = streamingIndex.value;
+          if (index < 0) return;
+          messages.value[index].usage = usage.known ? `${usage.totalTokens} tokens` : '用量未知';
+        },
+        onError: error => {
+          flushPending();
+          handleStreamFailure(error);
+        }
+      },
+      abortController.signal
+    );
+  } catch (error) {
+    flushPending();
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      appendToStreaming('（已停止生成）');
+    } else {
+      const reason = error instanceof Error ? error.message : '未知错误';
+      message.error(`对话失败：${reason}`);
+      appendToStreaming('（生成失败，请稍后重试）');
+    }
+  } finally {
+    flushPending();
+    // 上游一个字都没返回时移除空气泡，避免会话里留下一条空白消息
+    const index = streamingIndex.value;
+    if (index >= 0 && messages.value[index]?.content.trim() === '') {
+      messages.value.splice(index, 1);
+    }
+    streamingIndex.value = -1;
+    isStreaming.value = false;
+    abortController = null;
+  }
 }
 
-/** 新对话：取消未完成的模拟回复并回到欢迎页（历史会话消息保留在 store，不丢失） */
+/** 停止生成：abort 请求 → 后端在下一帧检测到断开即停止上游推理 */
+function handleStop() {
+  abortController?.abort();
+}
+
+/** 新对话：中断进行中的生成并回到欢迎页（历史会话消息保留在 store，不丢失） */
 function resetConversation() {
-  if (replyTimer) {
-    window.clearTimeout(replyTimer);
-    replyTimer = undefined;
-  }
-  isAgentThinking.value = false;
+  abortController?.abort();
   sessionStore.closeActive();
 }
 
@@ -302,58 +468,23 @@ const MONTH_DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
   value: i + 1
 }));
 
-// ========== 模型选择弹窗 ==========
+// ========== 模型选择弹窗交互 ==========
 
-/** 模型选择弹窗显示状态 */
-const modelPopoverVisible = ref(false);
-/** 当前选中的模型 */
-const activeModelKey = ref<string>(DEFAULT_MODEL.key);
-const activeModel = computed(() => MODEL_LIST.find(m => m.key === activeModelKey.value) || DEFAULT_MODEL);
-/** 自定义模型弹窗显示状态 */
-const customModelModalVisible = ref(false);
-/** 提供商 */
-const customProvider = ref('Kimi Coding Plan');
-/** 提供商选项（NaiveUI NSelect options） */
-const PROVIDER_OPTIONS = [
-  { label: 'Kimi Coding Plan', value: 'Kimi Coding Plan' },
-  { label: 'Moonshot AI', value: 'Moonshot AI' },
-  { label: 'Volcengine Ark', value: 'Volcengine Ark' },
-  { label: 'Azure OpenAI', value: 'Azure OpenAI' },
-  { label: '自建 OpenAI 兼容服务', value: '自建 OpenAI 兼容服务' }
-];
-/** API Key */
-const customApiKey = ref('');
-/** 模型名称 */
-const customModelName = ref('Kimi K2.6');
-
-/** 打开模型选择弹窗 */
+/** 打开/关闭模型选择弹窗 */
 function openModelPopover() {
   modelPopoverVisible.value = !modelPopoverVisible.value;
 }
 
-/** 选择一个模型：本地选中并轻提示配置 API Key（与技能选择提示一致，非阻塞） */
-function selectModel(model: ModelItem) {
+/** 选择一个模型：真实生效（后续对话请求带上它的 providerKey / modelKey） */
+function selectModel(model: WorkAiModel) {
   activeModelKey.value = model.key;
   modelPopoverVisible.value = false;
-  message.warning('请在后台配置AI的API Key后方可使用，如有不明请联系工作人员。');
 }
 
-/** 打开自定义模型弹窗 */
-function openCustomModelModal() {
+/** 模型与 API Key 只能在管理端由 admin 配置，页面内不再提供任何填 Key 入口 */
+function showModelConfigHint() {
   modelPopoverVisible.value = false;
-  customModelModalVisible.value = true;
-}
-
-/** 关闭自定义模型弹窗 */
-function closeCustomModelModal() {
-  customModelModalVisible.value = false;
-}
-
-/** 保存自定义模型：改为文字提示，不用弹对话框（非阻塞，不影响当前操作） */
-function saveCustomModel() {
-  // TODO: 调用后端添加自定义模型
-  customModelModalVisible.value = false;
-  message.success(`已保存自定义模型：${customModelName.value}`);
+  message.info('模型与 API Key 统一由管理员在后台配置，普通用户无需填写。');
 }
 
 /** 点击文档外部关闭 模型选择弹窗 */
@@ -371,11 +502,8 @@ if (typeof window !== 'undefined') {
 }
 
 onBeforeUnmount(() => {
-  // 清理模拟回复定时器，避免组件卸载后仍触发更新
-  if (replyTimer) {
-    window.clearTimeout(replyTimer);
-    replyTimer = undefined;
-  }
+  // 离开页面即中断进行中的生成：否则上游会继续推理并计费
+  abortController?.abort();
   if (typeof window !== 'undefined') {
     window.removeEventListener('click', handleClickOutside);
     window.removeEventListener('click', handleModelPopoverOutside);
@@ -624,30 +752,24 @@ onBeforeUnmount(() => {
 
           <!-- 消息列表 -->
           <div ref="messageListRef" class="conversation-list">
-            <!-- 历史消息 -->
-            <div v-for="msg in messages" :key="msg.id" class="message" :class="`message--${msg.role}`">
+            <!-- 历史消息（含正在流式输出的那条：内容为空时显示打字动画） -->
+            <div v-for="(msg, idx) in messages" :key="msg.id" class="message" :class="`message--${msg.role}`">
               <!-- 智能体头像（仅助理消息显示） -->
               <div v-if="msg.role === 'assistant'" class="message__avatar">
                 <Icon icon="ion:sparkles-outline" aria-hidden="true" />
               </div>
               <div class="message__content">
-                <div class="message__bubble">{{ msg.content }}</div>
-                <div class="message__meta">{{ msg.time }}</div>
-              </div>
-            </div>
-
-            <!-- 智能体"思考中"打字动画 -->
-            <div v-if="isAgentThinking" class="message message--assistant">
-              <div class="message__avatar">
-                <Icon icon="ion:sparkles-outline" aria-hidden="true" />
-              </div>
-              <div class="message__content">
                 <div class="message__bubble">
-                  <span class="thinking-dots">
+                  <template v-if="msg.content">{{ msg.content }}</template>
+                  <span v-else-if="isStreaming && idx === streamingIndex" class="thinking-dots">
                     <span class="dot" />
                     <span class="dot" />
                     <span class="dot" />
                   </span>
+                </div>
+                <div class="message__meta">
+                  {{ msg.time }}
+                  <template v-if="msg.usage">· {{ msg.usage }}</template>
                 </div>
               </div>
             </div>
@@ -729,13 +851,13 @@ onBeforeUnmount(() => {
                   </div>
                 </div>
 
-                <!-- 模型选择 -->
+                <!-- 模型选择（列表来自后端 /workai/models，未配置时明确提示） -->
                 <div style="position: relative; display: inline-block" data-model-btn>
                   <button class="select-btn" type="button" @click.stop="openModelPopover">
                     <span class="select-icon">
-                      <Icon :icon="activeModel.icon" aria-hidden="true" />
+                      <Icon icon="ion:sparkles-outline" aria-hidden="true" />
                     </span>
-                    <span>{{ activeModel.label }}</span>
+                    <span>{{ modelLoading ? '加载中…' : activeModel?.label || '未配置模型' }}</span>
                     <span class="select-caret">
                       <Icon icon="ion:chevron-down-outline" aria-hidden="true" />
                     </span>
@@ -743,8 +865,17 @@ onBeforeUnmount(() => {
 
                   <!-- 模型列表弹窗 -->
                   <div v-if="modelPopoverVisible" class="model-popover" @click.stop>
+                    <div v-if="!modelList.length" class="model-item">
+                      <div class="model-item__left">
+                        <span class="model-item__name">暂无可用模型</span>
+                      </div>
+                      <div class="model-item__right">
+                        <span class="model-item__desc">请联系管理员在后台配置</span>
+                      </div>
+                    </div>
+
                     <div
-                      v-for="model in MODEL_LIST"
+                      v-for="model in modelList"
                       :key="model.key"
                       class="model-item"
                       :class="{ 'is-active': activeModelKey === model.key }"
@@ -756,12 +887,9 @@ onBeforeUnmount(() => {
                     >
                       <div class="model-item__left">
                         <span class="model-item__name">{{ model.label }}</span>
-                        <span v-if="!model.isFree" class="model-item__price">
-                          {{ model.price }}
-                        </span>
                       </div>
                       <div class="model-item__right">
-                        <span v-if="model.desc" class="model-item__desc">{{ model.desc }}</span>
+                        <span v-if="model.description" class="model-item__desc">{{ model.description }}</span>
                         <span v-if="activeModelKey === model.key" class="model-item__check">
                           <Icon icon="ion:checkmark-circle" aria-hidden="true" />
                         </span>
@@ -770,16 +898,17 @@ onBeforeUnmount(() => {
 
                     <div class="model-popover__divider" />
 
+                    <!-- 普通用户不再有任何填 Key 入口：配置只在管理端由 admin 完成 -->
                     <div
                       class="model-popover__custom"
                       role="button"
                       tabindex="0"
-                      @click="openCustomModelModal"
+                      @click="showModelConfigHint"
                       @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
                       @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
                     >
-                      <Icon icon="ion:add-circle-outline" aria-hidden="true" />
-                      <span>配置自定义模型</span>
+                      <Icon icon="ion:information-circle-outline" aria-hidden="true" />
+                      <span>模型由管理员配置</span>
                     </div>
                   </div>
                 </div>
@@ -789,15 +918,15 @@ onBeforeUnmount(() => {
                   <Icon icon="ion:mic-outline" aria-hidden="true" />
                 </button>
 
-                <!-- 发送按钮（有内容时高亮可发送） -->
+                <!-- 发送 / 停止生成：生成中同一个按钮变成「停止」，点一下即 abort 后端上游 -->
                 <button
                   class="send-btn"
-                  :class="{ 'is-enabled': canSend }"
+                  :class="{ 'is-enabled': canSend || isStreaming }"
                   type="button"
-                  title="发送 (Enter)"
-                  @click="handleSend"
+                  :title="isStreaming ? '停止生成' : '发送 (Enter)'"
+                  @click="isStreaming ? handleStop() : handleSend()"
                 >
-                  <Icon icon="ion:send-outline" aria-hidden="true" />
+                  <Icon :icon="isStreaming ? 'ion:stop-circle-outline' : 'ion:send-outline'" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -805,64 +934,5 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </div>
-
-    <!-- ========== 自定义模型弹窗（Modal） ========== -->
-    <Teleport to="body">
-      <div
-        v-if="customModelModalVisible"
-        class="custom-model-modal__mask"
-        role="button"
-        tabindex="0"
-        @click.self="closeCustomModelModal"
-        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
-        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
-      >
-        <div class="custom-model-modal">
-          <div class="custom-model-modal__header">
-            添加模型
-            <span class="header-hint">(仅支持 OpenAI 兼容协议 API)</span>
-          </div>
-
-          <div class="custom-model-modal__body">
-            <div class="form-row">
-              <label class="form-label">
-                提供商
-                <span
-                  class="form-link"
-                  role="button"
-                  tabindex="0"
-                  @click="message.info('提供商文档即将上线')"
-                  @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
-                  @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
-                >
-                  查看文档
-                </span>
-              </label>
-              <NSelect v-model:value="customProvider" :options="PROVIDER_OPTIONS" placeholder="选择提供商" />
-            </div>
-
-            <div class="form-row">
-              <label class="form-label">API Key</label>
-              <NInput
-                v-model:value="customApiKey"
-                type="password"
-                show-password-on="click"
-                placeholder="输入你的 API Key"
-              />
-            </div>
-
-            <div class="form-row">
-              <label class="form-label">模型名称</label>
-              <NInput v-model:value="customModelName" placeholder="Kimi K2.6" />
-            </div>
-          </div>
-
-          <div class="custom-model-modal__footer">
-            <button class="btn-ghost" type="button" @click="closeCustomModelModal">取消</button>
-            <button class="btn-primary" type="button" @click="saveCustomModel">保存</button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
   </section>
 </template>

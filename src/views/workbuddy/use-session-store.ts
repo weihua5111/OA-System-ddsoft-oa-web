@@ -10,7 +10,6 @@ import { computed } from 'vue';
 import { inject, provide, ref } from 'vue';
 import type { ComputedRef, InjectionKey, Ref } from 'vue';
 import type { ChatMessage, SessionItem } from './types';
-import { DEMO_SESSION_MESSAGES, TASK_LIST } from './mock-data';
 
 /** 主区视图（对应侧边栏导航）：session=会话/automation=自动化走会话内容，assistant/template 为独立面板 */
 export type WorkbuddyView = 'session' | 'assistant' | 'automation' | 'template';
@@ -74,14 +73,11 @@ export function makeSessionTitle(text: string): string {
 
 /** 父组件（index.vue）提供会话 store */
 export function provideSessionStore(): SessionStore {
-  // 初始会话列表（源自 mock-data 的 TASK_LIST，其中 time 用作相对时间描述）
-  const sessions = ref<SessionItem[]>(TASK_LIST.map(t => ({ id: t.id, title: t.title, time: t.time, pinned: false })));
+  // 初始会话列表为空：接入真实对话后不再预置演示会话，第一条会话由用户发送首句时创建
+  const sessions = ref<SessionItem[]>([]);
   // 各会话的消息存储：key 为会话 id，value 为该会话的对话消息
   const sessionMessages = ref<Record<string, ChatMessage[]>>({});
   const activeId = ref<string | null>(null);
-
-  // 给默认会话"运维工具开发"预置演示对话
-  sessionMessages.value[TASK_LIST[0].id] = DEMO_SESSION_MESSAGES;
 
   /** 当前主区视图（默认会话页） */
   const activeView = ref<WorkbuddyView>('session');
