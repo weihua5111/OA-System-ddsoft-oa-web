@@ -264,6 +264,14 @@ export interface CrmCustomerQuery extends CrmBaseQuery {
   lastFollowupStart?: string | null;
   /** 最后跟进时间上界（含） */
   lastFollowupEnd?: string | null;
+  /**
+   * 客户名称模糊查询。
+   *
+   * 20261123-chenweihua：列表页筛选条最左侧「客户名称」搜索框专用 ——
+   * keyword 是「名称 OR 编号」的联合口径，只想按名称搜时命中编号会造成干扰，
+   * 后端单独落在 customer_name 上，与 keyword 可同时生效（AND）。
+   */
+  customerName?: string | null;
 }
 
 export interface CrmCustomerCmd extends Partial<CrmCustomerBase> {

@@ -25,6 +25,11 @@ import {
 /** 客户列表筛选视图模型（与后端 Query 一一对应，星级用字符串承载下拉值） */
 export interface CrmCustomerFilters {
   keyword: string;
+  /**
+   * 客户名称模糊搜索（20261123-chenweihua）。
+   * 列表页筛选条最左侧的常驻搜索框，只按名称匹配（keyword 是名称 OR 编号）。
+   */
+  customerName: string;
   status: CrmCustomerStatus | null;
   source: CrmCustomerSource | null;
   level: string | null;
@@ -51,6 +56,8 @@ export interface CrmCustomerFilters {
 export function createEmptyCustomerFilters(): CrmCustomerFilters {
   return {
     keyword: '',
+    // 20261123-chenweihua：客户名称搜索框的空值（所有构造点都走这里，加字段即全量生效）
+    customerName: '',
     status: null,
     source: null,
     level: null,
@@ -80,6 +87,8 @@ export const CRM_CUSTOMER_LEVEL_OPTIONS: CrmDictOption[] = CRM_LEVEL_OPTIONS.map
 /** 筛选 → 后端查询参数；空值不落到请求里，避免后端把 null 当成过滤条件 */
 export function toCustomerQuery(filters: CrmCustomerFilters): CrmCustomerQuery {
   const query: CrmCustomerQuery = { keyword: filters.keyword.trim() || null };
+  // 20261123-chenweihua：客户名称专用模糊条件，与 keyword 独立、同时传时后端按 AND 叠加
+  if (filters.customerName.trim()) query.customerName = filters.customerName.trim();
   if (filters.status) query.status = filters.status;
   if (filters.source) query.source = filters.source;
   if (filters.level) query.level = Number(filters.level);

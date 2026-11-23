@@ -526,7 +526,12 @@ onMounted(() => {
       </NTabPane>
     </NTabs>
 
+    <!--
+ 20261123-chenweihua：列表页启用可折叠筛选条 —— 默认只露「客户名称」搜索 + 展开按钮，
+         点展开才显示其余筛选条件；高级筛选面板行为不变 
+-->
     <CrmCustomerFilterBar
+      collapsible
       :filters="filters"
       :loading="loading"
       @update:filters="v => (filters = v)"
