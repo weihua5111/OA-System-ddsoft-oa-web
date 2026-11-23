@@ -66,56 +66,6 @@ function channelRows(): string {
   return '<div style="color:#94a3b8;">仓库地址以备案系统公示为准。</div>';
 }
 
-// 20261123-chenweihua：许可文件改为 PDF（src/assets/legal 下由原文排版生成），点击在
-// 技术支持弹框「上方」开 PDF 预览层，iframe 走浏览器内置 PDF 阅读器，
-// 中文与排版由 PDF 自身保证，不再依赖服务器 charset 或新标签行为。
-const PDF_OVERLAY_ID = 'ddsoft-legal-pdf-overlay';
-
-function openLegalPdf(url: string, title: string): void {
-  if (document.getElementById(PDF_OVERLAY_ID)) return;
-
-  const overlay = document.createElement('div');
-  overlay.id = PDF_OVERLAY_ID;
-  overlay.setAttribute(
-    'style',
-    'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:24px;'
-  );
-
-  const card = document.createElement('div');
-  card.setAttribute(
-    'style',
-    'width:min(960px,100%);height:min(92vh,100%);background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.35);'
-  );
-  card.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-bottom:1px solid #e2e8f0;">
-      <div style="font-size:15px;font-weight:600;color:#0f172a;">${escapeHtml(title)}</div>
-      <button type="button" id="ddsoft-legal-pdf-close" aria-label="关闭"
-        style="border:0;background:transparent;font-size:22px;line-height:1;color:#94a3b8;cursor:pointer;padding:2px 6px;">×</button>
-    </div>
-    <iframe src="${escapeHtml(url)}" title="${escapeHtml(title)}" style="flex:1;border:0;width:100%;"></iframe>
-  `;
-
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') close();
-  };
-
-  function close(): void {
-    overlay.remove();
-    document.removeEventListener('keydown', onKey);
-  }
-
-  overlay.addEventListener('click', event => {
-    if (event.target === overlay) close();
-  });
-  card.querySelector('#ddsoft-legal-pdf-close')?.addEventListener('click', close);
-  document.addEventListener('keydown', onKey);
-
-  overlay.appendChild(card);
-  // 20261124-chenweihua：预览层挂到技术支持弹框 overlay 子级（父层 z-index 99999），
-  // 子层 100000 在父层堆叠上下文内稳定盖住弹框卡片，保证 PDF 在弹框上方；无弹框时兜底挂 body
-  (document.getElementById(OVERLAY_ID) || document.body).appendChild(overlay);
-}
-
 /**
  * 打开「技术支持」弹框。重复调用不会叠加（同一时刻只保留一个）。
  */
@@ -168,12 +118,13 @@ export function openTechSupportDialog(): void {
     </div>
   `;
 
-  // 20261123-chenweihua：许可文件点击走 openLegalPdf（弹框上方 PDF 预览层），
+  // 20261124-chenweihua：这两个许可文件单独处理——点击显式 window.open 在新浏览器窗口
+  // 打开 PDF（资产管线地址，MIME 为 application/pdf，浏览器原生阅读器渲染，无乱码无层级问题），
   // 只绑定这两个链接，不影响弹框内仓库地址等其它链接
   card.querySelectorAll<HTMLAnchorElement>('a[data-legal-link]').forEach(anchor => {
     anchor.addEventListener('click', event => {
       event.preventDefault();
-      openLegalPdf(anchor.href, anchor.textContent || '');
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
     });
   });
 
