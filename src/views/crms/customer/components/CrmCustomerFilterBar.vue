@@ -173,6 +173,11 @@ onMounted(() => {
          高级面板放在行外作兄弟节点，展开时仍独占整行、不参与横向滚动。
 -->
     <div class="crm-filter-bar__line">
+      <!--
+        20261123-chenweihua：前置插槽 —— 客户列表页把「数据范围」下拉放进来，
+        与筛选条同处一行（位于搜索框左侧）。不传插槽的调用方（公海/垃圾/筛选）零影响。
+      -->
+      <slot name="prefix" />
       <!-- 折叠模式：客户名称搜索常驻最左 + 展开/收起按钮 -->
       <template v-if="collapsible">
         <NInput

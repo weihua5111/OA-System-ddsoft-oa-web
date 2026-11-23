@@ -4,10 +4,10 @@
  *
  * 20261026-chenweihua：这一页的结构逐项照原型抄，差异都写在这里：
  *
- * <p><b>页签（一层 6 个）</b>：全部客户 / 我的客户 / 下属客户 / 重点客户 / 我协作的 / 下属协作的。
- * 早先的版本把「全部 / 我的 / 下属 / 我协作的」放在页面右上角（extra 槽），
- * 「重点 / 保护」放在第二行 —— 与原型的页签位置和数量都对不上，
- * 这一版统一成原型的一层页签。
+ * <p><b>数据范围（6 档）</b>：全部客户 / 我的客户 / 下属客户 / 重点客户 / 我协作的 / 下属协作的。
+ * 20261123-chenweihua：原先是一层 NTabs 页签，现改为下拉选择（NSelect），
+ * 通过筛选条的 prefix 插槽与「搜索客户名称」同处一行（位于搜索框左侧）；
+ * 每档仍是「数据范围口径 + 客户分类」的组合，切换逻辑与页签时代完全一致。
  *
  * <p><b>筛选栏</b>：搜索关键词 / 客户状态 / 客户类型 / 客户星级 / 最后跟进(日期区间) / 查询 / 重置 / 高级筛选。
  * 原型把「客户来源 / 所属行业 / 所在城市」放进了高级筛选面板，
@@ -156,8 +156,14 @@ const CUSTOMER_TABS = computed(() => {
   return isSuper ? tabs : tabs.filter(tab => tab.key !== 'all');
 });
 
-/** 当前页签 */
+/** 当前选中的数据范围档位（原页签 key，语义不变） */
 const activeTab = ref('mine');
+
+/**
+ * 20261123-chenweihua：范围档位 → 下拉选项。
+ * 页签改下拉后直接复用 CUSTOMER_TABS（含超管过滤），不另维护一份文案。
+ */
+const scopeOptions = computed(() => CUSTOMER_TABS.value.map(tab => ({ label: tab.label, value: tab.key })));
 
 /**
  * 取数。
@@ -206,7 +212,7 @@ function handleReset(): void {
   loadData().catch(() => undefined);
 }
 
-/** 切页签：同时改数据范围与客户分类 */
+/** 切换范围档位（原切页签逻辑）：同时改数据范围与客户分类 */
 function handleTabChange(key: string): void {
   const tab = CUSTOMER_TABS.value.find(item => item.key === key);
   if (!tab) return;
@@ -519,17 +525,12 @@ onMounted(() => {
 
 <template>
   <CrmPageShell title="客户列表" description="线索转为客户后，跟进、商机、订单都挂在客户下面。">
-    <!-- 原型的一层页签 -->
-    <NTabs :value="activeTab" type="line" class="crm-customer-list__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in CUSTOMER_TABS" :key="tab.key" :name="tab.key">
-        <template #tab>{{ tab.label }}</template>
-      </NTabPane>
-    </NTabs>
-
     <!--
- 20261123-chenweihua：列表页启用可折叠筛选条 —— 默认只露「客户名称」搜索 + 展开按钮，
-         点展开才显示其余筛选条件；高级筛选面板行为不变 
--->
+      20261123-chenweihua：列表页启用可折叠筛选条 —— 默认只露「客户名称」搜索 + 展开按钮，
+      点展开才显示其余筛选条件；高级筛选面板行为不变。
+      原一层 NTabs 页签改为下拉，经 prefix 插槽与筛选条同处一行（搜索框左侧），
+      选项与切换逻辑复用原页签的 CUSTOMER_TABS / handleTabChange。
+    -->
     <CrmCustomerFilterBar
       collapsible
       :filters="filters"
@@ -537,7 +538,16 @@ onMounted(() => {
       @update:filters="v => (filters = v)"
       @search="handleSearch"
       @reset="handleReset"
-    />
+    >
+      <template #prefix>
+        <NSelect
+          :value="activeTab"
+          :options="scopeOptions"
+          class="crm-customer-list__scope"
+          @update:value="v => handleTabChange(String(v))"
+        />
+      </template>
+    </CrmCustomerFilterBar>
 
     <NAlert
       v-if="hasCurrentPageOnlyFilter(filters)"
@@ -679,8 +689,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.crm-customer-list__tabs {
-  margin-bottom: 12px;
+/*
+20261123-chenweihua：范围下拉。定宽保证最长文案「下属协作的」不截断。
+插槽内容只带父组件 scope 属性，筛选条子组件的 `__line > * { flex-shrink: 0 }`
+（编译后带子组件 data-v）命中不到它，所以不收缩要在这里自己声明。
+*/
+.crm-customer-list__scope {
+  flex-shrink: 0;
+  width: 132px;
 }
 
 .crm-customer-list__tip {
