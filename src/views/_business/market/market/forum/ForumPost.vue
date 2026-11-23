@@ -16,7 +16,6 @@ import {
   useMessage
 } from 'naive-ui';
 import { ArrowBackOutline, EyeOutline, HappyOutline, TrashOutline } from '@vicons/ionicons5';
-
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface ForumPost {
   id: string | number;
@@ -542,8 +541,8 @@ const searchTopic = (topic: string) => {
               role="button"
               tabindex="0"
               @click="goToPost(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NTag :type="getCategoryType(item.category)" size="small">
                 {{ item.categoryName }}
@@ -566,8 +565,8 @@ const searchTopic = (topic: string) => {
               role="button"
               tabindex="0"
               @click="searchTopic(topic)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="hot-rank" :class="{ top: index < 3 }">{{ index + 1 }}</span>
               <span class="hot-title">{{ topic }}</span>

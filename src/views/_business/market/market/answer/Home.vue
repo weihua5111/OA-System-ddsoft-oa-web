@@ -21,8 +21,13 @@ import {
 } from 'naive-ui';
 import {
   AddOutline,
+  AnalyticsOutline,
   BarChartOutline,
+  BulbOutline,
+  ColorPaletteOutline,
   DocumentTextOutline,
+  GitBranchOutline,
+  HelpCircleOutline,
   RocketOutline,
   SearchOutline,
   StarOutline
@@ -330,7 +335,9 @@ const handlePublishSuccess = () => {
           />
           <NButton type="primary" @click="handleSearch">
             <template #icon>
-              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
+              <NIcon aria-hidden="true">
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
+              </NIcon>
             </template>
             搜索
           </NButton>
@@ -348,7 +355,11 @@ const handlePublishSuccess = () => {
             class="category-tab"
             :class="[{ active: activeCategory === cat.value }]"
             role="button"
-           tabindex="0" @click="handleCategoryChange(cat.value)" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            tabindex="0"
+            @click="handleCategoryChange(cat.value)"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+          >
             <NIcon size="24" :color="activeCategory === cat.value ? '#667eea' : '#666'" aria-hidden="true">
               <component :is="cat.icon" />
             </NIcon>
@@ -367,18 +378,20 @@ const handlePublishSuccess = () => {
           <NCard class="ranking-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-trophy-outline" aria-hidden="true" /></n-icon>
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <Icon icon="ion:-trophy-outline" aria-hidden="true" />
+                </NIcon>
                 <span>问答排行榜</span>
-                <n-tabs
+                <NTabs
                   v-model:value="rankingType"
                   type="line"
                   size="small"
                   class="ranking-tabs"
                   @update:value="handleRankingChange"
                 >
-                  <n-tab name="question" tab="问题榜" />
-                  <n-tab name="user" tab="达人榜" />
-                </n-tabs>
+                  <NTab name="question" tab="问题榜" />
+                  <NTab name="user" tab="达人榜" />
+                </NTabs>
               </div>
             </template>
             <Ranking
@@ -404,24 +417,31 @@ const handlePublishSuccess = () => {
             <template #header>
               <div class="list-header">
                 <span class="list-title">
-                  <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
+                  <NIcon size="20" color="#667eea" aria-hidden="true">
+                    <Icon icon="ion:-help-circle-outline" aria-hidden="true" />
+                  </NIcon>
                   问题列表
                 </span>
                 <div class="sort-tabs">
                   <span
                     v-for="sort in sortOptions"
                     :key="sort.value"
-                    :class="['sort-tab', { active: sortBy === sort.value }]"
+                    class="sort-tab"
+                    :class="[{ active: sortBy === sort.value }]"
+                    role="button"
+                    tabindex="0"
                     @click="handleSortChange(sort.value)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+                  >
                     {{ sort.label }}
                   </span>
                 </div>
               </div>
             </template>
 
-            <div class="question-list" v-loading="loading">
-              <n-empty v-if="!loading && questionList.length === 0" description="暂无问题" />
+            <div v-loading="loading" class="question-list">
+              <NEmpty v-if="!loading && questionList.length === 0" description="暂无问题" />
 
               <div v-else class="question-grid">
                 <QuestionCard
@@ -434,8 +454,8 @@ const handlePublishSuccess = () => {
             </div>
 
             <!-- 分页 -->
-            <div class="pagination" v-if="totalCount > 0">
-              <n-pagination
+            <div v-if="totalCount > 0" class="pagination">
+              <NPagination
                 v-model:page="pageNo"
                 :page-count="totalPages"
                 :page-slot="7"
@@ -452,7 +472,9 @@ const handlePublishSuccess = () => {
           <NCard class="stat-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><BarChartOutline /></NIcon></n-icon>
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
+                </NIcon>
                 <span>问答统计</span>
               </div>
             </template>
@@ -480,7 +502,9 @@ const handlePublishSuccess = () => {
           <NCard class="tag-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-prism-outline" aria-hidden="true" /></n-icon>
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <Icon icon="ion:-prism-outline" aria-hidden="true" />
+                </NIcon>
                 <span>热门标签</span>
               </div>
             </template>
@@ -491,7 +515,9 @@ const handlePublishSuccess = () => {
           <NCard class="expert-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><StarOutline /></NIcon>
+                </NIcon>
                 <span>问答达人</span>
               </div>
             </template>
@@ -502,29 +528,35 @@ const handlePublishSuccess = () => {
           <NCard class="quick-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><RocketOutline /></NIcon>
+                </NIcon>
                 <span>快速入口</span>
               </div>
             </template>
             <div class="quick-actions">
-              <n-button type="primary" block @click="goToPublish">
+              <NButton type="primary" block @click="goToPublish">
                 <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </NIcon>
                 </template>
                 发布问题
-              </n-button>
-              <n-button block @click="goToMyQuestions">
+              </NButton>
+              <NButton block @click="goToMyQuestions">
                 <template #icon>
-                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
+                  <NIcon aria-hidden="true">
+                    <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+                  </NIcon>
                 </template>
                 我的提问
-              </n-button>
-              <n-button block @click="goToMyAnswers">
+              </NButton>
+              <NButton block @click="goToMyAnswers">
                 <template #icon>
-                  <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
+                  <NIcon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></NIcon>
                 </template>
                 我的回答
-              </n-button>
+              </NButton>
             </div>
           </NCard>
         </NGi>

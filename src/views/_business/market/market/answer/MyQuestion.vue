@@ -18,7 +18,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { AddOutline, SearchOutline } from '@vicons/ionicons5';
+import { AddOutline, CreateOutline, EyeOutline, SearchOutline, TrashOutline } from '@vicons/ionicons5';
 
 interface Question {
   id: string;

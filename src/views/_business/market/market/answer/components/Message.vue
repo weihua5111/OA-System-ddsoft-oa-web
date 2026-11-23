@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { NButton, NInput, useMessage } from 'naive-ui';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import Rankings from './Rankings.vue';
 import type { RankingItem } from './Ranking.vue';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 消息项接口
 interface MessageItem {
   id: string;
@@ -87,8 +87,8 @@ function handleComment() {
           role="button"
           tabindex="0"
           @click="clickActive(1)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           最新
         </span>
@@ -97,8 +97,8 @@ function handleComment() {
           role="button"
           tabindex="0"
           @click="clickActive(2)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           最热
         </span>
@@ -107,8 +107,8 @@ function handleComment() {
           role="button"
           tabindex="0"
           @click="clickActive(3)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           精彩问答
         </span>
@@ -125,8 +125,8 @@ function handleComment() {
             role="button"
             tabindex="0"
             @click="goDetail(item.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ item.articleTitle }}
           </div>
@@ -137,8 +137,8 @@ function handleComment() {
                 role="button"
                 tabindex="0"
                 @click="goDetail(item.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <img :src="'/api' + item.homePageImag" alt="" />
               </div>
@@ -149,14 +149,18 @@ function handleComment() {
                   role="button"
                   tabindex="0"
                   @click.stop="clickShowContent(item.contentId, item.showComments)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   阅读全文
                 </span>
               </div>
             </div>
-            <div v-show="item.showComments == 2" style="overflow: hidden" v-html="sanitizeRichTextHtml(item.articleContent)"></div>
+            <div
+              v-show="item.showComments == 2"
+              style="overflow: hidden"
+              v-html="sanitizeRichTextHtml(item.articleContent)"
+            ></div>
           </div>
         </div>
         <div class="order">
@@ -171,8 +175,8 @@ function handleComment() {
               role="button"
               tabindex="0"
               @click.stop="clickShow(item.contentId, item.show)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="pl-icon">💬</span>
               <span style="margin-left: 11px">{{ item.commentCount || 360 }}条评论</span>
@@ -186,8 +190,8 @@ function handleComment() {
               role="button"
               tabindex="0"
               @click.stop="clickAdopt(item.contentId)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="adopt-icon">✓</span>
               <span style="margin-left: 11px">是否采纳</span>
@@ -203,8 +207,8 @@ function handleComment() {
             role="button"
             tabindex="0"
             @click="clickShowContent(item.contentId, item.showComments)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             收起
           </div>
@@ -219,8 +223,8 @@ function handleComment() {
               role="button"
               tabindex="0"
               @click="clickTime"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               切换为时间排序
             </span>

@@ -56,8 +56,8 @@ function clickBanner(id: string) {
               role="button"
               tabindex="0"
               @click="clickBanner(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="msg-text">
                 <span>{{ item.articleTitle }}</span>
@@ -71,8 +71,8 @@ function clickBanner(id: string) {
               role="button"
               tabindex="0"
               @click="clickBanner(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="num">{{ is }}</span>
               <span class="num-text">{{ item.articleTitle }}</span>

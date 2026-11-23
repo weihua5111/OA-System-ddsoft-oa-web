@@ -21,7 +21,6 @@ import {
 } from 'naive-ui';
 import type { NTimelineItemProps } from 'naive-ui';
 import { fetchMarketAppDetail } from '@/service/api/market';
-
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const router = useRouter();
 const route = useRoute();
@@ -223,8 +222,8 @@ const goToAppDetail = (id: number) => {
           role="button"
           tabindex="0"
           @click="previewImage(index)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <img :src="screenshot" alt="截图" />
         </div>
@@ -359,8 +358,8 @@ const goToAppDetail = (id: number) => {
               role="button"
               tabindex="0"
               @click="goToAppDetail(app.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar :size="40" :src="app.icon" />
               <div class="similar-app-info">

@@ -279,8 +279,8 @@ const goToRelated = (id: string) => {
             role="button"
             tabindex="0"
             @click="goToRelated(item.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="related-title">{{ item.title }}</span>
             <span class="related-meta">{{ item.replyCount }} 回复</span>

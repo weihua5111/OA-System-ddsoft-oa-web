@@ -1,6 +1,6 @@
 /**
- * 招标公告 + 聚合云市场 + 训练学院 + 论坛 + 百科 + 模块管理 API
- * 对应后端 Market/College/Answer/Wiki/Module API 模块
+ * 集市应用 + 表单/流程/云市场 + 百科 + 问答 + 模块管理 API
+ * 对应后端 Market/Answer/Wiki/Module API 模块
  * @author chenweihua
  * @version 1.0.0
  */
@@ -11,165 +11,18 @@ import type {
   AnswerQuestionListResp,
   AnswerQuestionQuery,
   AnswerReply,
-  CollegeChapter,
-  CollegeCourse,
-  CollegeCourseListResp,
-  CollegeCourseQuery,
-  CollegeLearningRecord,
-  MarketApp,
-  MarketAppListResp,
-  MarketAppQuery,
   MarketFormTemplate,
   MarketFormTemplateListResp,
   MarketFormTemplateQuery,
   MarketProcessTemplate,
   MarketProcessTemplateListResp,
   MarketProcessTemplateQuery,
-  MarketTender,
-  MarketTenderAttachment,
-  MarketTenderCreateDTO,
-  MarketTenderDetail,
-  MarketTenderEnrollment,
-  MarketTenderEnrollmentDTO,
-  MarketTenderListResp,
-  MarketTenderNotice,
-  MarketTenderQuery,
   WikiCategory,
   WikiEntry,
   WikiEntryListResp,
   WikiEntryQuery,
   WikiVersion
 } from './types';
-
-// ============================================================
-// 招标公告应用增强 API
-// ============================================================
-
-// ============================================================
-// 招标公告系统 API
-// ============================================================
-
-/** 获取招标列表 */
-export function fetchTenderList(params?: MarketTenderQuery) {
-  return request<MarketTenderListResp>({
-    url: '/market/tender/list',
-    method: 'get',
-    params: {
-      pageNo: 1,
-      pageSize: 20,
-      ...params
-    }
-  });
-}
-
-/** 获取招标详情 */
-export function fetchTenderDetail(id: string | number) {
-  return request<MarketTender>({
-    url: `/market/tender/detail/${id}`,
-    method: 'get'
-  });
-}
-
-/** 发布招标 */
-export function fetchTenderPublish(data: MarketTenderCreateDTO) {
-  return request<string | number>({
-    url: '/market/tender/publish',
-    method: 'post',
-    data
-  });
-}
-
-/** 更新招标 */
-export function fetchTenderUpdate(id: string | number, data: MarketTenderCreateDTO) {
-  return request<void>({
-    url: `/market/tender/update/${id}`,
-    method: 'put',
-    data
-  });
-}
-
-/** 删除招标 */
-export function fetchTenderDelete(id: string | number) {
-  return request<void>({
-    url: `/market/tender/delete/${id}`,
-    method: 'delete'
-  });
-}
-
-/** 收藏招标 */
-export function fetchTenderFavorite(id: string | number) {
-  return request<void>({
-    url: `/market/tender/favorite/${id}`,
-    method: 'post'
-  });
-}
-
-/** 取消收藏招标 */
-export function fetchTenderUnfavorite(id: string | number) {
-  return request<void>({
-    url: `/market/tender/unfavorite/${id}`,
-    method: 'post'
-  });
-}
-
-/** 获取我的收藏列表 */
-export function fetchTenderMyFavorites(params?: { pageNo?: number; pageSize?: number }) {
-  return request<{ list: MarketTender[]; total: number; pageNo: number; pageSize: number }>({
-    url: '/market/tender/favorites/my',
-    method: 'get',
-    params
-  });
-}
-
-// ============================================================
-// 应用市场 API
-// ============================================================
-
-/** 获取应用列表 */
-export function fetchMarketAppList(params?: MarketAppQuery) {
-  return request<MarketAppListResp>({
-    url: '/market/app/list',
-    method: 'get',
-    params: {
-      pageNo: 1,
-      pageSize: 20,
-      ...params
-    }
-  });
-}
-
-/** 获取应用详情 */
-export function fetchMarketAppDetail(id: string | number) {
-  return request<MarketApp>({
-    url: `/market/app/detail/${id}`,
-    method: 'get'
-  });
-}
-
-/** 获取我的应用 */
-export function fetchMarketAppMy() {
-  return request<MarketApp[]>({
-    url: '/market/app/my',
-    method: 'get'
-  });
-}
-
-/** 下载应用 */
-export function fetchMarketAppDownload(id: string | number) {
-  return request<void>({
-    url: `/market/app/download/${id}`,
-    method: 'post'
-  });
-}
-
-/** 评分应用 */
-export function fetchMarketAppRate(id: string | number, rating: number) {
-  return request<void>({
-    url: `/market/app/rate/${id}`,
-    method: 'post',
-    params: { rating }
-  });
-}
 
 // ============================================================
 // 表单市场 API
@@ -250,81 +103,6 @@ export function fetchProcessTemplateFavorite(id: string | number) {
   return request<void>({
     url: `/market/process/template/favorite/${id}`,
     method: 'post'
-  });
-}
-
-// ============================================================
-// 训练学院 API
-// ============================================================
-
-/** 获取课程列表 */
-export function fetchCollegeCourseList(params?: CollegeCourseQuery) {
-  return request<CollegeCourseListResp>({
-    url: '/college/course/list',
-    method: 'get',
-    params: {
-      pageNo: 1,
-      pageSize: 20,
-      ...params
-    }
-  });
-}
-
-/** 获取课程详情 */
-export function fetchCollegeCourseDetail(id: string | number) {
-  return request<CollegeCourse & { chapters: CollegeChapter[] }>({
-    url: `/college/course/detail/${id}`,
-    method: 'get'
-  });
-}
-
-/** 获取课程章节列表 */
-export function fetchCollegeChapterList(courseId: string | number) {
-  return request<CollegeChapter[]>({
-    url: `/college/course/chapter/list/${courseId}`,
-    method: 'get'
-  });
-}
-
-/** 开始学习 */
-export function fetchCollegeStartLearn(courseId: string | number, chapterId: string | number) {
-  return request<void>({
-    url: '/college/course/learn/start',
-    method: 'post',
-    params: { courseId, chapterId }
-  });
-}
-
-/** 更新学习进度 */
-export function fetchCollegeUpdateProgress(chapterId: string | number, progress: number) {
-  return request<void>({
-    url: '/college/course/learn/progress',
-    method: 'post',
-    params: { chapterId, progress }
-  });
-}
-
-/** 获取我的学习记录 */
-export function fetchCollegeMyLearning() {
-  return request<CollegeLearningRecord[]>({
-    url: '/college/course/learn/my',
-    method: 'get'
-  });
-}
-
-/** 获取课程分类列表 */
-export function fetchCollegeCategoryList() {
-  return request<{ id: string; name: string; children?: { id: string; name: string }[] }[]>({
-    url: '/college/category/list',
-    method: 'get'
-  });
-}
-
-/** 获取栏目列表 */
-export function fetchCollegeColumnList() {
-  return request<{ id: string; name: string; children?: { id: string; name: string }[] }[]>({
-    url: '/college/column/list',
-    method: 'get'
   });
 }
 
@@ -601,14 +379,6 @@ export function fetchAppCategoryList() {
   });
 }
 
-/** 安装应用 */
-export function fetchInstallApp(id: string | number) {
-  return request<void>({
-    url: `/hhy/app/install/${id}`,
-    method: 'post'
-  });
-}
-
 /** 获取表单市场列表 */
 export function fetchFormMarketList(params?: {
   keyword?: string;
@@ -692,80 +462,5 @@ export function fetchReportingList(params?: { keyword?: string; pageNo?: number;
     url: '/hhy/reporting/list',
     method: 'get',
     params
-  });
-}
-
-/** 获取招标详情(扩展) */
-export function fetchTenderDetailExtended(id: string | number) {
-  return request<MarketTenderDetail>({
-    url: `/market/tender/detail/extended/${id}`,
-    method: 'get'
-  });
-}
-
-/** 获取招标附件列表 */
-export function fetchTenderAttachments(tenderId: string | number) {
-  return request<MarketTenderAttachment[]>({
-    url: `/market/tender/attachments/${tenderId}`,
-    method: 'get'
-  });
-}
-
-/** 下载招标附件 */
-export function fetchTenderAttachmentDownload(attachmentId: string | number) {
-  return request<string>({
-    url: `/market/tender/attachment/download/${attachmentId}`,
-    method: 'get'
-  });
-}
-
-/** 报名参与招标 */
-export function fetchTenderEnroll(data: MarketTenderEnrollmentDTO) {
-  return request<string | number>({
-    url: '/market/tender/enroll',
-    method: 'post',
-    data
-  });
-}
-
-/** 获取招标报名列表 */
-export function fetchTenderEnrollmentList(tenderId: string | number, params?: { pageNo?: number; pageSize?: number }) {
-  return request<{ list: MarketTenderEnrollment[]; total: number }>({
-    url: `/market/tender/enrollment/list/${tenderId}`,
-    method: 'get',
-    params
-  });
-}
-
-/** 获取我的报名列表 */
-export function fetchTenderMyEnrollments(params?: { pageNo?: number; pageSize?: number }) {
-  return request<{ list: MarketTenderEnrollment[]; total: number }>({
-    url: '/market/tender/enrollment/my',
-    method: 'get',
-    params
-  });
-}
-
-/** 取消报名 */
-export function fetchTenderCancelEnrollment(tenderId: string | number) {
-  return request<void>({
-    url: `/market/tender/enrollment/cancel/${tenderId}`,
-    method: 'post'
-  });
-}
-
-/** 获取招标公告列表 */
-export function fetchTenderNoticeList(tenderId: string | number) {
-  return request<MarketTenderNotice[]>({
-    url: `/market/tender/notice/list/${tenderId}`,
-    method: 'get'
-  });
-}
-
-/** 获取招标公告详情 */
-export function fetchTenderNoticeDetail(noticeId: string | number) {
-  return request<MarketTenderNotice>({
-    url: `/market/tender/notice/detail/${noticeId}`,
-    method: 'get'
   });
 }

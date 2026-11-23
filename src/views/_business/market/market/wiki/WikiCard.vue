@@ -98,8 +98,8 @@ const handleFavorite = () => {
     role="button"
     tabindex="0"
     @click="handleClick"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <!-- 卡片头部 -->
     <div class="card-header">

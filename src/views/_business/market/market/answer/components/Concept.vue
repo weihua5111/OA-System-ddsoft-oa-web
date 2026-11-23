@@ -23,8 +23,8 @@ function handleClick(item: Concept) {
         role="button"
         tabindex="0"
         @click="handleClick(item)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <span>{{ item.name }}</span>
         <span v-if="is === 0" class="text-solid"></span>

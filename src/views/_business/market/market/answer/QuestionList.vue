@@ -184,8 +184,8 @@ const goToDetail = (id: string | number) => {
             role="button"
             tabindex="0"
             @click="handleSortChange(sort.value)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon size="16" aria-hidden="true">
               <component :is="sort.icon" />

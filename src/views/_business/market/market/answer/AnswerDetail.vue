@@ -26,12 +26,12 @@ import {
 } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import { getLocale } from '@/utils/format';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import AnswerCard from './AnswerCard.vue';
 import AnswerForm from './components/AnswerForm.vue';
 import ExpertList from './ExpertList.vue';
 import PublishQuestion from './PublishQuestion.vue';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 问题详情接口
 interface QuestionDetail {
   id: string;
@@ -386,24 +386,31 @@ const handlePublishSuccess = () => {
             <div class="question-header">
               <NH1 class="question-title">{{ question.title }}</NH1>
               <div class="question-actions">
-                <NButton quaternary @click="handleFollow" :type="isFollowing ? 'primary' : 'default'" :aria-label="$t('common.ariaLabel.share')">
+                <NButton
+                  quaternary
+                  :type="isFollowing ? 'primary' : 'default'"
+                  :aria-label="$t('common.ariaLabel.share')"
+                  @click="handleFollow"
+                >
                   <template #icon>
-                    <n-icon aria-hidden="true">
+                    <NIcon aria-hidden="true">
                       <Star v-if="isFollowing" />
                       <StarOutline v-else />
-                    </n-icon>
+                    </NIcon>
                   </template>
                   {{ isFollowing ? '已关注' : '关注问题' }}
                 </NButton>
-                <NButton quaternary @click="handleShare" :aria-label="$t('common.ariaLabel.share')">
+                <NButton quaternary :aria-label="$t('common.ariaLabel.share')" @click="handleShare">
                   <template #icon>
-                    <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
+                    <NIcon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></NIcon>
                   </template>
                   分享
                 </NButton>
                 <NButton quaternary @click="handleReport">
                   <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><FlagOutline /></NIcon>
+                    </NIcon>
                   </template>
                   举报
                 </NButton>
@@ -420,7 +427,7 @@ const handlePublishSuccess = () => {
                   <span class="author-name">{{ question.userName }}</span>
                   <NTag v-if="question.isExpert" type="warning" size="small">
                     <template #icon>
-                      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-ribbon-outline" aria-hidden="true" /></n-icon>
+                      <NIcon size="12" aria-hidden="true"><Icon icon="ion:-ribbon-outline" aria-hidden="true" /></NIcon>
                     </template>
                     问答达人
                   </NTag>
@@ -434,16 +441,10 @@ const handlePublishSuccess = () => {
 
             <!-- 标签 -->
             <div v-if="question.tags && question.tags.length" class="tags">
-              <NTag type="info" size="small" v-if="question.categoryName">
+              <NTag v-if="question.categoryName" type="info" size="small">
                 {{ question.categoryName }}
               </NTag>
-              <NTag
-                v-for="tag in question.tags"
-                :key="tag"
-                size="small"
-                closable
-                @close="handleTagClose(tag)"
-              >
+              <NTag v-for="tag in question.tags" :key="tag" size="small" closable @close="handleTagClose(tag)">
                 {{ tag }}
               </NTag>
             </div>
@@ -454,26 +455,32 @@ const handlePublishSuccess = () => {
             <!-- 问题统计 -->
             <div class="question-stats">
               <div class="stats-item">
-                <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></NIcon>
+                <NIcon size="18" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                </NIcon>
                 <span>{{ question.readCount || 0 }} 次阅读</span>
               </div>
               <div class="stats-item">
-                <NIcon size="18" color="#667eea" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></NIcon>
+                <NIcon size="18" color="#667eea" aria-hidden="true">
+                  <Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" />
+                </NIcon>
                 <span>{{ question.answerCount || 0 }} 个回答</span>
               </div>
               <div class="stats-item">
-                <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></NIcon>
+                <NIcon size="18" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><PersonOutline /></NIcon>
+                </NIcon>
                 <span>{{ question.followCount || 0 }} 人关注</span>
               </div>
             </div>
 
             <!-- 悬赏信息 -->
             <div v-if="question.rewardPoints && question.rewardPoints > 0" class="reward-info">
-              <NIcon size="18" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></NIcon>
+              <NIcon size="18" color="#f0a020" aria-hidden="true">
+                <NIcon aria-hidden="true"><StarOutline /></NIcon>
+              </NIcon>
               <span>悬赏 {{ question.rewardPoints }} 积分</span>
-              <NTag type="warning" size="small" v-if="!question.rewardDistributed">
-                待采纳
-              </NTag>
+              <NTag v-if="!question.rewardDistributed" type="warning" size="small">待采纳</NTag>
             </div>
           </NCard>
         </div>
@@ -491,9 +498,9 @@ const handlePublishSuccess = () => {
               <div class="sort-options">
                 <span class="sort-label">排序：</span>
                 <NRadioGroup v-model:value="sortType" name="answerSort">
-                  <n-radio-button value="default">默认排序</n-radio-button>
-                  <n-radio-button value="likes">按点赞数</n-radio-button>
-                  <n-radio-button value="time">按时间</n-radio-button>
+                  <NRadioButton value="default">默认排序</NRadioButton>
+                  <NRadioButton value="likes">按点赞数</NRadioButton>
+                  <NRadioButton value="time">按时间</NRadioButton>
                 </NRadioGroup>
               </div>
             </NCard>
@@ -527,7 +534,9 @@ const handlePublishSuccess = () => {
         <NCard class="sidebar-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></NIcon>
+              <NIcon size="18" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+              </NIcon>
               <span>相关问题</span>
             </div>
           </template>
@@ -537,7 +546,11 @@ const handlePublishSuccess = () => {
               :key="item.id"
               class="related-item"
               role="button"
-             @click="goToQuestion(item.id)" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              tabindex="0"
+              @click="goToQuestion(item.id)"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+            >
               <span class="related-title">{{ item.title }}</span>
               <span class="related-meta">{{ item.answerCount }} 回答</span>
             </div>
@@ -548,7 +561,9 @@ const handlePublishSuccess = () => {
         <NCard class="sidebar-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></NIcon>
+              <NIcon size="18" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><StarOutline /></NIcon>
+              </NIcon>
               <span>回答达人</span>
             </div>
           </template>
@@ -559,26 +574,32 @@ const handlePublishSuccess = () => {
         <NCard class="sidebar-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <NIcon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></NIcon>
+              <NIcon size="18" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><RocketOutline /></NIcon>
+              </NIcon>
               <span>快捷入口</span>
             </div>
           </template>
           <div class="quick-actions">
             <NButton block @click="goToMyQuestions">
               <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+                </NIcon>
               </template>
               我的提问
             </NButton>
             <NButton block @click="goToMyAnswers">
               <template #icon>
-                <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-outline" aria-hidden="true" /></n-icon>
+                <NIcon aria-hidden="true"><Icon icon="ion:-chatbox-outline" aria-hidden="true" /></NIcon>
               </template>
               我的回答
             </NButton>
             <NButton type="primary" block @click="goToPublish">
               <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                </NIcon>
               </template>
               发布问题
             </NButton>

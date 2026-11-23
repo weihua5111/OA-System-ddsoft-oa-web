@@ -89,8 +89,8 @@ const getAvatarText = (name?: string) => {
     role="button"
     tabindex="0"
     @click="$emit('click')"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <!-- 卡片头部 -->
     <div class="card-header">

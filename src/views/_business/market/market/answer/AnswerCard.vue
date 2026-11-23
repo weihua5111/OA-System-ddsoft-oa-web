@@ -3,7 +3,6 @@ import { ref } from 'vue';
 import { NAvatar, NButton, NIcon, NTag, useMessage } from 'naive-ui';
 import { CheckmarkCircleOutline, FlagOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
-
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface Answer {
   id: string | number;
@@ -161,8 +160,8 @@ const handleAccept = () => {
           role="button"
           tabindex="0"
           @click="handleLike"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon size="18" aria-hidden="true">
             <ThumbsUpOutline v-if="!isLiked" />
@@ -176,8 +175,8 @@ const handleAccept = () => {
           role="button"
           tabindex="0"
           @click="handleDislike"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon size="18" aria-hidden="true">
             <ThumbsDownOutline v-if="!isDisliked" />
@@ -192,8 +191,8 @@ const handleAccept = () => {
           role="button"
           tabindex="0"
           @click="handleFavorite"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon size="18" :color="isFavorited ? '#667eea' : ''" aria-hidden="true">
             <Bookmark v-if="isFavorited" />
@@ -206,8 +205,8 @@ const handleAccept = () => {
           role="button"
           tabindex="0"
           @click="handleShare"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon size="18" aria-hidden="true"><Icon icon="ion:-share-outline" aria-hidden="true" /></NIcon>
           <span>分享</span>
@@ -217,8 +216,8 @@ const handleAccept = () => {
           role="button"
           tabindex="0"
           @click="handleReport"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon size="18" aria-hidden="true">
             <NIcon aria-hidden="true"><FlagOutline /></NIcon>

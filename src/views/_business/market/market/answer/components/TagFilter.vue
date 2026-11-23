@@ -182,8 +182,8 @@ defineExpose({
         role="button"
         tabindex="0"
         @click="handleTagClick(tag)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <span class="tag-name">{{ tag.name }}</span>
         <span v-if="showCount" class="tag-count">{{ formatCount(tag.count) }}</span>
@@ -200,8 +200,8 @@ defineExpose({
         role="button"
         tabindex="0"
         @click="handleTagClick(tag)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <span class="tag-name">{{ tag.name }}</span>
         <span v-if="showCount" class="tag-count">{{ formatCount(tag.count) }}</span>

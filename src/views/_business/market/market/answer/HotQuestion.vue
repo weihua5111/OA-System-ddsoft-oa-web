@@ -63,8 +63,8 @@ const handleItemClick = (item: Question) => {
         role="button"
         tabindex="0"
         @click="handleItemClick(item)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="rank-number" :class="[{ top: index < 3 }]">
           {{ index + 1 }}

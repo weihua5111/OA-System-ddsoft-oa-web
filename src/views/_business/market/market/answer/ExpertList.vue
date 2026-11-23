@@ -54,8 +54,8 @@ const handleExpertClick = (expert: Expert) => {
       role="button"
       tabindex="0"
       @click="handleExpertClick(expert)"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div class="expert-avatar">
         <NAvatar :size="compact ? 40 : 56" round :src="expert.userPhoto">

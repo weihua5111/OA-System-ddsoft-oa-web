@@ -24,8 +24,8 @@ function clickMenu(i: number, name: string) {
           role="button"
           tabindex="0"
           @click="clickMenu(is, item.name)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="menu-icon">📁</span>
           <span class="menu-text">{{ item.name }}</span>

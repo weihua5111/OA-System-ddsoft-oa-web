@@ -3,7 +3,16 @@ import { computed, ref, watch } from 'vue';
 import type { Component } from 'vue';
 import { useRouter } from 'vue-router';
 import { NAvatar, NButton, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
-import { ChevronForwardOutline, EyeOutline, FlameOutline, InformationCircleOutline } from '@vicons/ionicons5';
+import {
+  ChatboxEllipsesOutline,
+  ChevronForwardOutline,
+  EyeOutline,
+  FlameOutline,
+  InformationCircleOutline,
+  MedalOutline,
+  RibbonOutline,
+  TrophyOutline
+} from '@vicons/ionicons5';
 export interface RankingItem {
   id?: string | number;
   type?: 'user' | 'question';
@@ -176,8 +185,8 @@ defineExpose({
         role="button"
         tabindex="0"
         @click="handleTabChange(tab.value)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <NIcon v-if="tab.icon" size="16" aria-hidden="true">
           <component :is="tab.icon" />
@@ -197,8 +206,8 @@ defineExpose({
           role="button"
           tabindex="0"
           @click="handleMore"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           查看更多
           <NIcon size="14" aria-hidden="true">
@@ -219,8 +228,8 @@ defineExpose({
           @click="handleItemClick(item)"
           @mouseenter="handleMouseEnter(index)"
           @mouseleave="handleMouseLeave"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <!-- 鼠标悬停展开视图 -->
           <div v-if="hoveredIndex === index && showExpanded" class="item-expanded">

@@ -28,7 +28,6 @@ import {
   TimeOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
-
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 interface Answer {
   id: string;
@@ -390,8 +389,8 @@ const goToAnswerList = () => {
               role="button"
               tabindex="0"
               @click="goToQuestion(answer.questionId)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="question-info">
                 <NTag v-if="answer.accepted" type="success" size="small">

@@ -21,11 +21,15 @@ import {
 } from 'naive-ui';
 import {
   AddOutline,
+  BulbOutline,
   ChatbubblesOutline,
+  DownloadOutline,
   EyeOutline,
   GridOutline,
   HeartOutline,
+  HelpCircleOutline,
   SearchOutline,
+  ShareSocialOutline,
   StarOutline,
   TimeOutline
 } from '@vicons/ionicons5';
@@ -385,8 +389,8 @@ const showAnnouncementDetail = () => {
               role="button"
               tabindex="0"
               @click="handleCategorySelect(cat.value)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon size="18" :color="selectedCategory === cat.value ? '#667eea' : '#666'" aria-hidden="true">
                 <component :is="cat.icon" />
@@ -447,8 +451,8 @@ const showAnnouncementDetail = () => {
               role="button"
               tabindex="0"
               @click="goToDetail(post.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="featured-badge">
                 <NIcon color="#f0a020" aria-hidden="true"><Icon icon="ion:-star" aria-hidden="true" /></NIcon>
@@ -512,8 +516,8 @@ const showAnnouncementDetail = () => {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(post.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="post-header">
                   <NTag :type="getCategoryType(post.category)" size="small">
