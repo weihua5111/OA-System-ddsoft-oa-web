@@ -14,10 +14,10 @@ import type { CrmCustomer, CrmFollowup } from '@/types/api/crms';
 import CustomerAttachmentPanel from './CustomerAttachmentPanel.vue';
 import CustomerBizPanel from './CustomerBizPanel.vue';
 import CustomerContactPanel from './CustomerContactPanel.vue';
+import CustomerDynamicTimeline from './CustomerDynamicTimeline.vue';
 import CustomerFollowupPanel from './CustomerFollowupPanel.vue';
 import CustomerInfoPanel from './CustomerInfoPanel.vue';
 import CustomerOpLogPanel from './CustomerOpLogPanel.vue';
-import CustomerOverviewPanel from './CustomerOverviewPanel.vue';
 import CustomerOwnershipPanel from './CustomerOwnershipPanel.vue';
 import CustomerRecordPanel from './CustomerRecordPanel.vue';
 import CustomerSubordinatePanel from './CustomerSubordinatePanel.vue';
@@ -49,8 +49,10 @@ const emit = defineEmits<{
 <template>
   <NTabs :value="tab" type="line" @update:value="v => emit('update:tab', String(v))">
     <NTabPane name="overview" tab="概况信息">
-      <CustomerOverviewPanel
-        :customer="customer"
+      <!-- 20261123-chenweihua：基本信息/首联系人/相关数据已挪到顶部客户卡片按钮行下方（index.vue），本页签只留客户动态时间轴 -->
+      <CustomerDynamicTimeline
+        :customer-id="customerId"
+        :customer-name="customer?.customerName"
         @open-activity="emit('open-activity')"
         @write-followup="emit('write-followup')"
       />

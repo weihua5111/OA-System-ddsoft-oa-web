@@ -42,6 +42,7 @@ import CustomerDetailTabs from './CustomerDetailTabs.vue';
 import CustomerCardModals from './CustomerCardModals.vue';
 import CustomerCompetitorFormModal from './CustomerCompetitorFormModal.vue';
 import CustomerFollowupWriteModal from './CustomerFollowupWriteModal.vue';
+import CustomerOverviewPanel from './CustomerOverviewPanel.vue';
 import CustomerRecordFormModal from './CustomerRecordFormModal.vue';
 import CustomerTaskFormModal from './CustomerTaskFormModal.vue';
 import CustomerUploadModal from './CustomerUploadModal.vue';
@@ -357,6 +358,8 @@ onMounted(() => {
         <NButton v-if="hasAuth(CUSTOMER_PERMS.edit.code)" size="small" @click="handleEdit">编辑客户</NButton>
         <NButton v-if="hasAuth(CUSTOMER_PERMS.remove.code)" size="small" @click="handleRemove">删除客户</NButton>
       </NSpace>
+      <!-- 20261123-chenweihua：基本信息/首联系人/相关数据三块从「概况信息」页签挪到操作按钮行下方，打开详情即可见 -->
+      <CustomerOverviewPanel class="crm-customer-detail__overview" :customer="customer" />
     </NCard>
 
     <!-- 原型的 16 个页签（顺序按原型截图，不是 DOM 顺序） -->
@@ -461,6 +464,11 @@ onMounted(() => {
 }
 
 .crm-customer-detail__actions {
+  margin-top: 12px;
+}
+
+/* 20261123-chenweihua：三块概况信息与上方按钮行留出间距 */
+.crm-customer-detail__overview {
   margin-top: 12px;
 }
 

@@ -1,15 +1,16 @@
 <script setup lang="ts">
 /**
- * 客户详情 · 概况信息页签
+ * 客户详情 · 基本信息 / 首联系人 / 相关数据
  *
- * 20261029-chenweihua：原型的「概况信息」页签分四块：
+ * 20261029-chenweihua：原型的「概况信息」分四块：
  * ① 基本信息（客户名称 / 系统编号 / 客户类型 / 所属行业 / 客户星级 / 客户来源 / 客户状态 / 客户归属）
  * ② 首联系人（一张表 + 编辑 / 详情 / 拨打 / 短信 / 发送邮件）
  * ③ 相关数据（14 个「XX条」指标块）
  * ④ 客户动态（时间轴，写在 CustomerDynamicTimeline 里）
  *
- * <p>四块拆成四个小标题而不是一整屏表格 ——
- * 「他在哪、归谁」和「最近发生了什么」是两种阅读节奏，混在一起会互相干扰。
+ * 20261123-chenweihua：前三块从「概况信息」页签挪到顶部客户卡片的操作按钮行下方
+ * （由 index.vue 挂载），打开详情即可见；「客户动态」仍留在「概况信息」页签
+ * （CustomerDetailTabs 直接挂 CustomerDynamicTimeline），本组件不再包含它。
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
@@ -31,20 +32,12 @@ import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDate, formatCrmText } from '@/views/crms/utils/format';
 import type { CrmContact, CrmCustomer } from '@/types/api/crms';
 import { fetchCustomerContacts, fetchCustomerFollowups } from './useCrmCustomerRelated';
-import CustomerDynamicTimeline from './CustomerDynamicTimeline.vue';
 
 interface Props {
   customer: CrmCustomer | null;
 }
 
 const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  /** 点「活动详情」 */
-  openActivity: [];
-  /** 点「写跟进」 */
-  writeFollowup: [];
-}>();
 
 const message = useMessage();
 
@@ -250,16 +243,6 @@ onMounted(() => {
           <NText class="crm-customer-overview__count">{{ counts[tile.key] }}条</NText>
         </div>
       </div>
-    </section>
-
-    <section>
-      <h4 class="crm-customer-overview__title">客户动态</h4>
-      <CustomerDynamicTimeline
-        :customer-id="customer?.id ?? ''"
-        :customer-name="customer?.customerName"
-        @open-activity="emit('openActivity')"
-        @write-followup="emit('writeFollowup')"
-      />
     </section>
   </div>
 </template>
