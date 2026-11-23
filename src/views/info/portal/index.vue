@@ -135,6 +135,22 @@ function columnArticles(name: string): InfoArticle[] {
   return articlesByColumn.value[name] ?? [];
 }
 
+/** 20261123-chenweihua：文章标题颜色，与 InfoArticleCard 同口径：
+    预设颜色名映射成色值，其余原样当 CSS 颜色；未配色返回 undefined，
+    模板 :style 不覆盖默认标题色。 */
+function titleColor(item: InfoArticle): string | undefined {
+  const c = item.color;
+  if (!c) return undefined;
+  const colorMap: Record<string, string> = {
+    red: '#e64340',
+    green: '#52c41a',
+    blue: '#2b5de9',
+    yellow: '#faad14',
+    orange: '#fa8c16'
+  };
+  return colorMap[c] || c;
+}
+
 /** 轮播背景图：文章没配封面时用占位图 */
 function bannerBg(item: InfoArticle): string {
   return item.image ? `url(${item.image})` : `url(${bannerImg})`;
@@ -222,7 +238,7 @@ function goNewsList() {
             <div class="news-list">
               <div v-for="item in latestArticles" :key="item.id" class="news-item" @click="goDetail(item.id)">
                 <span v-if="!item.readFlag" class="unread-new-tag">new</span>
-                <div class="news-item-title">{{ item.articleTitle }}</div>
+                <div class="news-item-title" :style="{ color: titleColor(item) }">{{ item.articleTitle }}</div>
                 <div class="news-item-time">{{ item.createTime || '' }}</div>
               </div>
             </div>
@@ -247,7 +263,7 @@ function goNewsList() {
                 @click="goDetail(item.id)"
               >
                 <span v-if="!item.readFlag" class="unread-new-tag">new</span>
-                <div class="news-item-title">{{ item.articleTitle }}</div>
+                <div class="news-item-title" :style="{ color: titleColor(item) }">{{ item.articleTitle }}</div>
                 <div class="news-item-time">{{ item.createTime || '' }}</div>
               </div>
             </div>
