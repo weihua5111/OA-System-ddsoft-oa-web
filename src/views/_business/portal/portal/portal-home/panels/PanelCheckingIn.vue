@@ -19,7 +19,13 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { NButton, NEmpty, NIcon, NResult, NSpin, NTag } from 'naive-ui';
-import { CheckmarkCircleOutline, LocationOutline, TimeOutline } from '@vicons/ionicons5';
+import {
+  CheckmarkCircleOutline,
+  DesktopOutline,
+  LocationOutline,
+  PhonePortraitOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import type { CheckInLocation, CheckInRecord } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
 // ========== Props & Emits ==========

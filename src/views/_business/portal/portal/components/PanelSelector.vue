@@ -5,6 +5,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NModal, NTag, NTooltip } from 'naive-ui';
+import { CheckmarkOutline } from '@vicons/ionicons5';
 import type { PortalPanel } from '@/types/api/portal-panel';
 
 interface Props {

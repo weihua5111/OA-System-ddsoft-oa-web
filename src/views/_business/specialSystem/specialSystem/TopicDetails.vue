@@ -357,8 +357,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="openShareModal"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon size="24" aria-hidden="true">
                 <i class="i-ant-design-share-alt-outlined" />
@@ -474,8 +474,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="goToRelatedSpecial(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="related-cover">
                   <NImage v-if="item.cover" :src="item.cover" :alt="item.name" object-fit="cover" preview-disabled />

@@ -187,8 +187,8 @@ const handleClick = (msg: Message) => {
           role="button"
           tabindex="0"
           @click="handleClick(msg)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="message-icon" :style="{ background: msg.bgColor }">
             <ElIcon :size="20"><component :is="msg.icon" /></ElIcon>

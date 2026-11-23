@@ -455,8 +455,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="viewTaskDetail(task)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="row-cell task-name-col">
                   <span class="task-indent" :style="{ paddingLeft: task.parentId ? '24px' : '0' }"></span>

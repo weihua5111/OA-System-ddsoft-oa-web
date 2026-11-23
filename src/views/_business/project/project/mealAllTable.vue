@@ -10,6 +10,7 @@
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { RefreshOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 const loading = ref(false);

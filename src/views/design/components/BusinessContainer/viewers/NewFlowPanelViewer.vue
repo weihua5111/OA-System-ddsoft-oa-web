@@ -210,8 +210,8 @@ const showHistory = () => {
           role="button"
           tabindex="0"
           @click="handleFlowClick(flow)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="flow-icon" :style="{ backgroundColor: flow.color }">
             <svg
@@ -254,8 +254,8 @@ const showHistory = () => {
           role="button"
           tabindex="0"
           @click="activeCategory = cat.id"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           {{ cat.name }}
         </div>
@@ -268,8 +268,8 @@ const showHistory = () => {
           role="button"
           tabindex="0"
           @click="handleFlowClick(flow)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="flow-icon-small" :style="{ backgroundColor: flow.color }">
             <svg
@@ -308,8 +308,8 @@ const showHistory = () => {
         role="button"
         tabindex="0"
         @click="showUrgent"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10" />
@@ -322,8 +322,8 @@ const showHistory = () => {
         role="button"
         tabindex="0"
         @click="showDraft"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -336,8 +336,8 @@ const showHistory = () => {
         role="button"
         tabindex="0"
         @click="showHistory"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10" />

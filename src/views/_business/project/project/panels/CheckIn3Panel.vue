@@ -12,6 +12,7 @@ import { nextTick, onMounted, ref } from 'vue';
 import { NButton, NCalendar, NCard, NEmpty, NIcon, NModal, useMessage } from 'naive-ui';
 import moment from 'dayjs';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
+import { CalendarOutline } from '@vicons/ionicons5';
 import { fetchCheckInRecord, fetchClockInList } from '@/service/api/checkin';
 
 moment.extend(isSameOrBefore);

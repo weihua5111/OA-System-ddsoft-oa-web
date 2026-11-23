@@ -17,6 +17,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSelect, NStatistic, useLoadingBar, useMessage } from 'naive-ui';
+import { RefreshOutline } from '@vicons/ionicons5';
 
 // 引入API服务
 import { fetchProjectBiStatistics, fetchProjectManagementList, fetchProjectTrend } from '../projectManagement/api';

@@ -442,8 +442,8 @@ defineExpose({
                 role="button"
                 tabindex="0"
                 @click="openPreviewImage(msg)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NImage
                   :src="getPreviewImageUrl(msg)"
@@ -460,8 +460,8 @@ defineExpose({
                 role="button"
                 tabindex="0"
                 @click="handleFileClick(msg)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <i class="i-carbon-document" />
                 <span>{{ msg.fileName || '文件' }}</span>

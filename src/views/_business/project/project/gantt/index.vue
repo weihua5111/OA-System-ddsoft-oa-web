@@ -11,6 +11,7 @@
  */
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NProgress, NSpin, NTag, useMessage } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline } from '@vicons/ionicons5';
 import { fetchGanttData } from '@/service/api/project';
 import type { GanttConfig, GanttTask } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
@@ -249,8 +250,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="goToTaskDetail(task.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="task-info">
                   <span class="task-title">{{ task.title || task.name }}</span>
@@ -275,8 +276,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="goToTaskDetail(task.id)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="bar-title">{{ task.title || task.name }}</span>
                 </div>

@@ -170,8 +170,8 @@ watch(activeTemplate, async val => {
             role="button"
             tabindex="0"
             @click="handleUseUserTemplate(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="card-preview">
               <img v-if="item.preview" :src="item.preview" alt="" />
@@ -199,8 +199,8 @@ watch(activeTemplate, async val => {
             role="button"
             tabindex="0"
             @click="handleUseUserTemplate(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="card-preview">
               <img v-if="item.preview" :src="item.preview" alt="" />

@@ -386,8 +386,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="openAppDetail(app.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NBadge :value="app.num" :max="99">
                 <NAvatar :size="54" :src="app.webIcon" shape="square" fallback-src="https://placeholder.com/54" />

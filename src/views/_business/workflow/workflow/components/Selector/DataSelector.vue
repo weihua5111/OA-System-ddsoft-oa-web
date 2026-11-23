@@ -506,8 +506,8 @@ watch(
             role="button"
             tabindex="0"
             @click="selectedModule = mod.moduleCode"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <Icon
               :icon="MODULE_REGISTRY[mod.moduleCode]?.icon || 'mdi:database'"

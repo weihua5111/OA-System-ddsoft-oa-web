@@ -713,8 +713,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="handleTabChange(1)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   按热度
                 </div>
@@ -724,8 +724,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="handleTabChange(2)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   按主题
                 </div>
@@ -735,8 +735,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="handleTabChange(4)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   按部门
                 </div>
@@ -746,8 +746,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="handleTabChange(3)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   按收藏
                 </div>
@@ -775,8 +775,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="handleCategorySelect(0)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="classify-tag__name">全部</span>
               <NTag v-if="total > 0" type="warning" size="small" round>{{ total }}</NTag>
@@ -789,8 +789,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="handleCategorySelect(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="classify-tag__name">{{ item.name }}</span>
               <NTag v-if="hasInstNum(item)" type="warning" size="small" round>{{ getItemInstNum(item) }}</NTag>
@@ -807,8 +807,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="handleDeptChange(null)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="classify-tag__name">全部</span>
               <NTag v-if="total > 0" type="warning" size="small" round>{{ total }}</NTag>
@@ -821,8 +821,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="handleDeptChange(item.value)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="classify-tag__name">{{ item.label }}</span>
             </div>
@@ -938,8 +938,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="handleCategorySelect(0)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="circle-item__bg">
                 <span class="circle-item__char">全</span>
@@ -955,8 +955,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="handleCategorySelect(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="circle-item__bg">
                 <span class="circle-item__char">{{ circleChar(item.name) }}</span>

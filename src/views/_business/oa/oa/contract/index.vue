@@ -422,8 +422,8 @@ onMounted(async () => {
                 role="button"
                 tabindex="0"
                 @click="handleViewDetail(contract.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="recent-item-left">
                   <div class="recent-title">{{ contract.title || contract.name }}</div>

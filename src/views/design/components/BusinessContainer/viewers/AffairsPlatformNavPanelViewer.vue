@@ -197,8 +197,8 @@ const showAllServices = () => {
           role="button"
           tabindex="0"
           @click="activeEntry = tab.key"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <svg
             width="20"
@@ -223,8 +223,8 @@ const showAllServices = () => {
         role="button"
         tabindex="0"
         @click="handleCategoryClick(category)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="category-icon" :style="{ backgroundColor: category.color }">
           <svg
@@ -259,8 +259,8 @@ const showAllServices = () => {
           role="button"
           tabindex="0"
           @click="handleServiceClick(service)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="hot-icon" :style="{ backgroundColor: service.bgColor }">
             <svg
@@ -299,8 +299,8 @@ const showAllServices = () => {
           role="button"
           tabindex="0"
           @click="handleTopicClick(topic)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="topic-bg" :style="{ background: topic.gradient }"></div>
           <div class="topic-content">
@@ -332,8 +332,8 @@ const showAllServices = () => {
           role="button"
           tabindex="0"
           @click="handleAnnouncementClick(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="ann-badge" :class="item.type">{{ item.typeText }}</span>
           <span class="ann-title">{{ item.title }}</span>

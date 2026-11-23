@@ -25,6 +25,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import { LockClosedOutline, MailOutline, PersonOutline, PhoneLandscapeOutline, SaveOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 

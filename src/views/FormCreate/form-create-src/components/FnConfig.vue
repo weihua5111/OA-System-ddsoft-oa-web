@@ -150,8 +150,8 @@ export default defineComponent({
                       role="button"
                       @click.stop="edit(item)"
                       tabindex="0"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget).click()"
+                      @keydown.space.prevent="($event.currentTarget).click()"
                     >
                       <span>
                         function

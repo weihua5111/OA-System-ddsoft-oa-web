@@ -7,6 +7,14 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard, NGi, NGrid, NIcon, NSpace, NSpin, NTooltip } from 'naive-ui';
 import * as echarts from 'echarts';
+import {
+  AlertCircleOutline,
+  AnalyticsOutline,
+  CheckmarkCircleOutline,
+  ConstructOutline,
+  TimeOutline,
+  TrendingUpOutline
+} from '@vicons/ionicons5';
 import type { OverviewData } from '@/types/api/bi';
 
 interface Props {

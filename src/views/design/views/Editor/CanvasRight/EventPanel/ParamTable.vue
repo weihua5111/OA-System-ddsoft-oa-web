@@ -141,8 +141,8 @@ const handleDeleteById = (id: string) => {
       role="button"
       tabindex="0"
       @click="handleAdd"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <ElIcon><Plus /></ElIcon>
       <span>添加参数</span>

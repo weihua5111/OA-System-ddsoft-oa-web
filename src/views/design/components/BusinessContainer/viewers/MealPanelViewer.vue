@@ -146,8 +146,8 @@ const handleBuiltinMore = () => {
         role="button"
         tabindex="0"
         @click="selectDate(day.date)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <span class="weekday">{{ day.weekday }}</span>
         <span class="date-num">{{ day.dateNum }}</span>
@@ -198,8 +198,8 @@ const handleBuiltinMore = () => {
                 role="button"
                 tabindex="0"
                 @click="selectLunchPackage(pkg.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="package-header">
                   <span class="package-name">{{ pkg.name }}</span>
@@ -241,8 +241,8 @@ const handleBuiltinMore = () => {
                 role="button"
                 tabindex="0"
                 @click="selectDinnerPackage(pkg.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="package-header">
                   <span class="package-name">{{ pkg.name }}</span>

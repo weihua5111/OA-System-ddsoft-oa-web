@@ -75,8 +75,8 @@ function handleColorChange(value: string) {
               role="button"
               tabindex="0"
               @click="handleColorSelect(color)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             />
           </div>
           <NDivider style="margin: 8px 0" />

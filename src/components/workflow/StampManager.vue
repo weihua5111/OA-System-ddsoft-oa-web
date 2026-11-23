@@ -351,8 +351,8 @@ defineExpose({
               role="button"
               tabindex="0"
               @click="selectStamp(stamp)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="stamp-image-wrapper">
                 <NImage :src="stamp.url" :alt="stamp.name" object-fit="contain" class="stamp-image" />

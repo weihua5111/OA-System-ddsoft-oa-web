@@ -464,8 +464,8 @@ watch(
                 role="button"
                 tabindex="0"
                 @click="activeSubTable = sub.id"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NSwitch v-model:value="sub.enabled" size="small" @click.stop />
                 <NText class="sub-table-name">{{ sub.name }}</NText>

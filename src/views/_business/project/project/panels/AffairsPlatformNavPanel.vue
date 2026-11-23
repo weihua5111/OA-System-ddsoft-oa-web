@@ -29,6 +29,22 @@ import {
   useMessage
 } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
+import {
+  AddOutline,
+  BriefcaseOutline,
+  BusinessOutline,
+  CarOutline,
+  ConstructOutline,
+  DocumentTextOutline,
+  GlobeOutline,
+  HeartOutline,
+  LinkOutline,
+  PersonOutline,
+  SearchOutline,
+  SettingsOutline,
+  Star,
+  StarOutline
+} from '@vicons/ionicons5';
 
 const router = useRouter();
 const message = useMessage();
@@ -346,8 +362,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleCategoryChange(option.value as string | null)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ option.label }}
             </div>
@@ -362,8 +378,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="openPlatform(platform)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="platform-icon" :style="{ backgroundColor: platform.color + '15' }">
                 <NIcon

@@ -34,7 +34,15 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
-import { AnalyticsOutline, FlameOutline, RefreshOutline } from '@vicons/ionicons5';
+import {
+  AnalyticsOutline,
+  FlameOutline,
+  GitNetworkOutline,
+  HardwareChipOutline,
+  RefreshOutline,
+  ServerOutline,
+  TrendingUpOutline
+} from '@vicons/ionicons5';
 
 // 2026-06-08 从Mock迁移：引入真实资源监控API
 import {

@@ -862,8 +862,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="useHistorySql(history)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="history-sql">{{ history.sql }}</div>
               <div class="history-info">

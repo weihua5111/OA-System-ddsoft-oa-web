@@ -316,8 +316,8 @@ defineExpose({
                     role="button"
                     tabindex="0"
                     @click="showLinkExpression(index + '.executeOn', es.executeOn.value)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <ElInput v-model="es.executeOn.value" placeholder="输入表达式" class="large-box" :readonly="true" />
                   </span>
@@ -410,8 +410,8 @@ defineExpose({
                       role="button"
                       tabindex="0"
                       @click="showLinkExpression(index + '.keys.' + i, f.value)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       <ElInput v-model="f.value" placeholder="输入表达式" class="large-box" :readonly="true" />
                     </span>

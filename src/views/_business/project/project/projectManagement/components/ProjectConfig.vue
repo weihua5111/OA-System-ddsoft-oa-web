@@ -10,6 +10,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NForm, NFormItem, NIcon, NInput, NSelect, NSpace, NSwitch, NTag, useMessage } from 'naive-ui';
+import { SaveOutline, SettingsOutline } from '@vicons/ionicons5';
 import type { DictItem, ProjectDetail } from '../types';
 import { fetchDictData, saveProjectManagement } from '../api';
 

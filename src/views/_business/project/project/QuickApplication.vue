@@ -10,6 +10,18 @@
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NIcon, NPopover, useMessage } from 'naive-ui';
+// 20261120-Vue3 修正：AddOutline 仅在接口里以 typeof 形式作类型引用（icon: typeof AddOutline），
+// 按 @typescript-eslint/consistent-type-imports 拆成 type import；其余为值引用。
+import type { AddOutline } from '@vicons/ionicons5';
+import {
+  AnalyticsOutline,
+  CalendarOutline,
+  DocumentOutline,
+  EllipsisVerticalOutline,
+  FolderOutline,
+  PeopleOutline,
+  SettingsOutline
+} from '@vicons/ionicons5';
 
 const router = useRouter();
 const message = useMessage();
@@ -122,8 +134,8 @@ onMounted(() => {
         role="button"
         tabindex="0"
         @click="handleAppClick(app)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         >
         <div class="app-icon" :style="{ backgroundColor: app.color + '15', color: app.color }">
@@ -150,8 +162,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleAppClick(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             >
             <div class="more-icon-wrap" :style="{ backgroundColor: app.color + '15', color: app.color }">

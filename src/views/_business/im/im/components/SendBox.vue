@@ -1511,8 +1511,8 @@ watch(
               role="button"
               tabindex="0"
               @click="handleVoiceCall"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <CarbonIcon name="phone" :size="16" />
               <span>语音通话</span>
@@ -1522,8 +1522,8 @@ watch(
               role="button"
               tabindex="0"
               @click="handleVideoCall"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <CarbonIcon name="video" :size="16" />
               <span>视频通话</span>
@@ -1556,8 +1556,8 @@ watch(
               role="button"
               tabindex="0"
               @click="handleClearHistory"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <CarbonIcon name="trash-can" :size="16" />
               <span>清空聊天记录</span>
@@ -1567,8 +1567,8 @@ watch(
               role="button"
               tabindex="0"
               @click="handleToggleSessionTop"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <CarbonIcon name="pin" :size="16" />
               <span>置顶会话</span>
@@ -1584,8 +1584,8 @@ watch(
           role="button"
           tabindex="0"
           @click="showHistory"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <CarbonIcon name="time" :size="18" />
           <span style="line-height: 14px">聊天记录</span>
@@ -1648,8 +1648,8 @@ watch(
           role="button"
           tabindex="0"
           @click="selectTip(tip)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           v-html="sanitizeRichTextHtml(tip.msg)"
         />
       </div>

@@ -9,6 +9,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NButton, NCard, NIcon, NStep, NSteps, NTag, useMessage } from 'naive-ui';
+import { CheckmarkOutline } from '@vicons/ionicons5';
 import { addCheckIn, fetchCheckInList } from '@/service/api/project';
 import { getLocale } from '@/utils/format';
 import type { CheckInRecord } from '@/types/api/project';
@@ -114,8 +115,8 @@ onBeforeUnmount(() => {
               role="button"
               tabindex="0"
               @click="handleCheckIn"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="btn-icon">
                 <NIcon :component="CheckmarkOutline" :size="32" aria-hidden="true" />
@@ -130,8 +131,8 @@ onBeforeUnmount(() => {
               role="button"
               tabindex="0"
               @click="handleCheckOut"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="btn-icon">
                 <NIcon :component="CheckmarkOutline" :size="32" aria-hidden="true" />

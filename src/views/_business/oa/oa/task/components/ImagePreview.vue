@@ -129,8 +129,8 @@ function handleError() {
           role="button"
           tabindex="0"
           @click="currentIndex = idx"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <img :src="img" :alt="`图片 ${idx + 1}`" />
         </div>

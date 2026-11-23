@@ -18,6 +18,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import { CloseCircleOutline, DocumentTextOutline, SyncOutline, TimeOutline } from '@vicons/ionicons5';
 
 /** 审批状态枚举 */
 type ApprovalStatus = 'pending' | 'processing' | 'approved' | 'rejected';

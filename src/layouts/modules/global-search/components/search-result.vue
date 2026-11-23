@@ -43,8 +43,8 @@ function handleTo() {
           tabindex="0"
           @click="handleTo"
           @mouseenter="handleMouseEnter(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <component :is="item.icon" />
           <span class="ml-5px flex-1">

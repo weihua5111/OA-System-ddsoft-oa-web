@@ -134,8 +134,8 @@ async function handleDragEnd() {
             role="button"
             tabindex="0"
             @click="openApp(app.appId)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="app-icon">
               <NBadge :value="getBadgeCount(app.appId)" :show="getBadgeCount(app.appId) > 0">
@@ -168,8 +168,8 @@ async function handleDragEnd() {
             role="button"
             tabindex="0"
             @click="openApp(app.appId)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="app-icon-small">{{ app.appIcon || '📱' }}</div>
             <div class="app-info">
@@ -196,8 +196,8 @@ async function handleDragEnd() {
             role="button"
             tabindex="0"
             @click="openApp(app.appId)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="app-icon">
               <NBadge :value="getBadgeCount(app.appId)" :show="getBadgeCount(app.appId) > 0">

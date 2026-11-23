@@ -2,6 +2,7 @@
 // 20260117-陈伟华-流程台账配置组件
 import { computed, h, reactive, ref, watch } from 'vue';
 import { NIcon, useDialog, useMessage } from 'naive-ui';
+import { AddOutline, CloseCircle, LinkOutline, PersonOutline } from '@vicons/ionicons5';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getLedgerConfig, refreshLedgerUrl, saveLedgerConfig } from '@/api-legacy/flow';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';

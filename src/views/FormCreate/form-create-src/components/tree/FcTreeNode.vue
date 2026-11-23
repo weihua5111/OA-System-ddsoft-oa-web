@@ -89,8 +89,8 @@ export default {
       role="button"
       tabindex="0"
       @click="onSelect"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget).click()"
+      @keydown.space.prevent="($event.currentTarget).click()"
     >
       <span v-if="showBeforeLine" class="_fd-tree-node__drop-line is-before"></span>
       <span
@@ -99,8 +99,8 @@ export default {
         role="button"
         tabindex="0"
         @click="onToggle"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         <i v-if="hasChildren" class="fc-icon icon-caret-right" :class="{ down: expanded }"></i>
         <span v-else class="_fd-tree-node__expand-placeholder"></span>

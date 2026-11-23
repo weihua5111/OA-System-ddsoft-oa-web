@@ -444,8 +444,8 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
                   role="button"
                   tabindex="0"
                   @click="removePageMenuNode(m.id)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   >
                   {{ m.name }}
@@ -482,8 +482,8 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
                 role="button"
                 tabindex="0"
                 @click="removeContentMenuNode(m.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 >
                 {{ m.name }}
@@ -508,8 +508,8 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
                   role="button"
                   tabindex="0"
                   @click="removeIcon(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   ×
                 </span>

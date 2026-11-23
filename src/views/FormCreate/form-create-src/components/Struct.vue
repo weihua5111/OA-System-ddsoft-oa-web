@@ -122,8 +122,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click="visible = true"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         <slot>
           <ElButton class="_fd-plain-button" plain size="small">

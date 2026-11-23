@@ -11,6 +11,7 @@
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NAvatar, NButton, NCard, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
+import { PersonOutline, TimeOutline } from '@vicons/ionicons5';
 import type { Project } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
 

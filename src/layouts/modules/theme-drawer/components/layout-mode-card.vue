@@ -81,8 +81,8 @@ function handleChangeMode(mode: UnionKey.ThemeLayoutMode) {
       role="button"
       tabindex="0"
       @click="handleChangeMode(key)"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <NTooltip :placement="item.placement">
         <template #trigger>

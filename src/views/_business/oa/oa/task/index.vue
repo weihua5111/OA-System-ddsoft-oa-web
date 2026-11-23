@@ -38,7 +38,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import { AddOutline, GridOutline, ListOutline, PersonOutline } from '@vicons/ionicons5';
+import { AddOutline, CloseOutline, GridOutline, ListOutline, PersonOutline } from '@vicons/ionicons5';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import TaskList from './TaskList.vue';
 import TaskKanban from './TaskKanban.vue';

@@ -30,6 +30,16 @@ import {
   useMessage
 } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
+import {
+  CreateOutline,
+  DocumentTextOutline,
+  EllipsisHorizontalOutline,
+  HammerOutline,
+  RefreshOutline,
+  RocketOutline,
+  SearchOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 
 interface Props {
@@ -479,8 +489,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleAppClick(app)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <!-- 应用图标 -->
               <div class="app-icon" :style="{ background: getIconStyle(app).bg }">

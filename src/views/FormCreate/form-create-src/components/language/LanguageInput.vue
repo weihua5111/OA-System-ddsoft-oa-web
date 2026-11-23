@@ -114,8 +114,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="clickLang(lang.key)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               <template v-for="item in localeList" :key="item.value">
                 <div>{{ lang[item.value] || '-' }}</div>

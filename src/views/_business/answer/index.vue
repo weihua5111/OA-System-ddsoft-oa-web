@@ -221,8 +221,8 @@ const handlePublishSuccess = () => {
                 role="button"
                 tabindex="0"
                 @click="handleCategoryChange(item.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NIcon aria-hidden="true"><FolderIcon /></NIcon>
                 <span>{{ item.name }}</span>

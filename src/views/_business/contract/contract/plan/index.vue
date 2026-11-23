@@ -251,8 +251,8 @@ onMounted(async () => {
                 role="button"
                 tabindex="0"
                 @click="handleSelectContract(contract)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="contract-name">{{ contract.name || '未命名合同' }}</div>
                 <div class="contract-meta">

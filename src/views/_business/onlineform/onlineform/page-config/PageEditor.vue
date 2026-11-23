@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
+import { BarChart, Code, Image, List, Newspaper, Notifications, PieChart, Search, Videocam } from '@vicons/ionicons5';
 import { fetchComponentTree, fetchPageConfigByCode, savePageComponents } from '@/service/api/onlineform/page-config';
 import type { ComponentItem, PageComponentTemplate } from '@/service/api/onlineform/page-config-types';
 
@@ -436,8 +437,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="selectComponent(col)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <template v-if="col">
                 <div class="canvas-component">

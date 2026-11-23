@@ -151,8 +151,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="goToUser(work.userId)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NAvatar v-if="work.userPhoto" :src="work.userPhoto" :size="36" round />
                   <NAvatar v-else :size="36" round>

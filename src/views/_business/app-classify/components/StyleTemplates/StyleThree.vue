@@ -124,8 +124,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleTabClick(tab.key)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           {{ tab.title }}
         </div>
@@ -146,8 +146,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="openApp(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NCard hoverable class="inner-card">
               <div class="app-content">

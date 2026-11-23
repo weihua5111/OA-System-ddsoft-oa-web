@@ -9,6 +9,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NAvatar, NButton, NCarousel, NIcon, NScrollbar, NTag } from 'naive-ui';
+import { EllipsisVerticalOutline } from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 import { mockNewsList } from './mock-data';
 import type { NewsArticle } from './mock-data';
@@ -142,8 +143,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="featuredNews && goToDetail(featuredNews)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="news-inner">
             <!-- 标题 -->

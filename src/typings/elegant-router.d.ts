@@ -294,7 +294,9 @@ declare module "@elegant-router/types" {
     "answer": "/answer";
     "app-admin": "/app-admin";
     "app-classify": "/app-classify";
+    "app-download": "/app-download";
     "app-special": "/app-special";
+    "app-update": "/app-update";
     "avue-config": "/avue-config";
     "avue-config-list": "/avue-config-list";
     "avue-config-preview": "/avue-config-preview";
@@ -354,8 +356,6 @@ declare module "@elegant-router/types" {
     "collab-task_views_mindmap": "/collab-task/views/mindmap";
     "collab-task_workbench": "/collab-task/workbench";
     "collab-task_workload": "/collab-task/workload";
-    "college": "/college";
-    "college_college": "/college/college";
     "community": "/community";
     "community_community": "/community/community";
     "community_community_article": "/community/community/article";
@@ -561,7 +561,6 @@ declare module "@elegant-router/types" {
     "help-docs": "/help-docs";
     "hhy": "/hhy";
     "hhy_hhy": "/hhy/hhy";
-    "hhy_hhy_app-update": "/hhy/hhy/app-update";
     "hhy_hhy_backstage": "/hhy/hhy/backstage";
     "hhy_hhy_bazaar": "/hhy/hhy/bazaar";
     "hhy_hhy_centre": "/hhy/hhy/centre";
@@ -599,7 +598,6 @@ declare module "@elegant-router/types" {
     "market_market_hhy_processmarket": "/market/market/hhy/processmarket";
     "market_market_module": "/market/market/module";
     "market_market_module_forum": "/market/market/module/forum";
-    "market_market_tender": "/market/market/tender";
     "meeting": "/meeting";
     "meeting_meeting": "/meeting/meeting";
     "meeting_meeting_meeting-add": "/meeting/meeting/meeting-add";
@@ -612,7 +610,6 @@ declare module "@elegant-router/types" {
     "menu-admin_home": "/menu-admin/home";
     "module": "/module";
     "module_module": "/module/module";
-    "module_module_college": "/module/module/college";
     "module_module_encyclopedia": "/module/module/encyclopedia";
     "module_module_qa": "/module/module/qa";
     "monitor": "/monitor";
@@ -1182,7 +1179,9 @@ declare module "@elegant-router/types" {
     | "answer"
     | "app-admin"
     | "app-classify"
+    | "app-download"
     | "app-special"
+    | "app-update"
     | "avue-config"
     | "avue-config-list"
     | "avue-config-preview"
@@ -1197,7 +1196,6 @@ declare module "@elegant-router/types" {
     | "calendar"
     | "carousel"
     | "collab-task"
-    | "college"
     | "community"
     | "contract"
     | "crm"
@@ -1356,13 +1354,14 @@ declare module "@elegant-router/types" {
     | "answer"
     | "app-admin"
     | "app-classify"
+    | "app-download"
     | "app-special"
+    | "app-update"
     | "bi_bi"
     | "business_business_portfolio"
     | "business_business_special"
     | "calendar"
     | "carousel_carousel"
-    | "college_college"
     | "community_community_article"
     | "community_community_collectedworks"
     | "community_community_contract"
@@ -1388,7 +1387,6 @@ declare module "@elegant-router/types" {
     | "filemanager_filemanager"
     | "form-market_form-market"
     | "form-template_form-template"
-    | "hhy_hhy_app-update"
     | "hhy_hhy_backstage"
     | "hhy_hhy_bazaar"
     | "hhy_hhy_centre"
@@ -1413,14 +1411,12 @@ declare module "@elegant-router/types" {
     | "market_market_hhy_formmarket"
     | "market_market_hhy_processmarket"
     | "market_market_module_forum"
-    | "market_market_tender"
     | "meeting_meeting"
     | "meeting_meeting_meeting-add"
     | "meeting_meeting_meeting-detail"
     | "meeting_meeting_minutes"
     | "meeting_meeting_room"
     | "meeting_meeting_signup"
-    | "module_module_college"
     | "module_module_encyclopedia"
     | "module_module"
     | "module_module_qa"

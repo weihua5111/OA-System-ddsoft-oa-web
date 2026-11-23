@@ -6,6 +6,7 @@
  */
 import { computed, ref } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NSpin, NTooltip } from 'naive-ui';
+import { CloseOutline, ExpandOutline, RefreshOutline } from '@vicons/ionicons5';
 
 interface Props {
   title?: string;

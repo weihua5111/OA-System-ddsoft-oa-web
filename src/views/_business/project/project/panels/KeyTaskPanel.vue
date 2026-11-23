@@ -31,6 +31,7 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
+import { EllipsisHorizontalOutline, RefreshOutline, StarOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchTaskList } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
@@ -636,8 +637,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleStatusChange(opt.value)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="status-text">{{ opt.label }}</span>
           <NBadge
@@ -664,8 +665,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="goToTaskDetail(task)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <!-- 优先级左边框 -->
                 <div class="task-priority-bar" :style="{ background: getPriorityColor(task.priority) }" />

@@ -15,6 +15,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NButton, NCard, NIcon, NInput, NModal, NSpace, useMessage } from 'naive-ui';
 import axios from 'axios';
+import { RefreshOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 
@@ -277,8 +278,8 @@ onBeforeUnmount(() => {
               role="button"
               tabindex="0"
               @click="openCityModal"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ weatherData.city }}
             </span>
@@ -310,8 +311,8 @@ onBeforeUnmount(() => {
         role="button"
         tabindex="0"
         @click="refreshWeather"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <NIcon :component="RefreshOutline" :size="14" aria-hidden="true" />
       </div>

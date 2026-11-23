@@ -12,6 +12,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NBadge, NButton, NCard, NEmpty, NIcon, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
+import { EllipsisVerticalOutline, MailOutline } from '@vicons/ionicons5';
 
 // 消息类型
 interface MessageItem {
@@ -252,8 +253,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleViewDetails(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <!-- 头像 -->
               <div class="user-avatar">
@@ -298,8 +299,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="goToMessagePage"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           查看全部
         </div>

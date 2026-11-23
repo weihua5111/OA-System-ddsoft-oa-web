@@ -9,6 +9,7 @@
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { NButton, NCard, NIcon, useMessage } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 
@@ -112,8 +113,8 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             @click="goTo(index)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           ></span>
         </div>
       </div>

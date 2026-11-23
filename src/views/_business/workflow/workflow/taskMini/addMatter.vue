@@ -124,8 +124,8 @@ function handleCancel() {
             role="button"
             tabindex="0"
             @click="selectColor(color)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           />
           <NColorPicker v-model:pure-color="formData.color" :swatches="[]" :show-alpha="true" size="small" />
         </NSpace>

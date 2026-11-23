@@ -281,8 +281,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleTaskClick(task)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="task-info">
                   <!-- 里程碑标记 -->
@@ -370,8 +370,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="handleTaskClick(task)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <div class="task-bar-content">
                       <span class="task-bar-title">{{ task.title || task.name }}</span>

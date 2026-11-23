@@ -123,8 +123,8 @@ async function copyExpression() {
                     role="button"
                     tabindex="0"
                     @click="insertTemplate(template)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NTag size="small" type="info">{{ template.label }}</NTag>
                     <span class="template-value">{{ template.value }}</span>

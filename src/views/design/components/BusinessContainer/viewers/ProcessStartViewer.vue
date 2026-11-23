@@ -187,8 +187,8 @@ const handleFavorite = (process: ProcessItem) => {
           role="button"
           tabindex="0"
           @click="handleClick(process)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="process-icon" :style="{ background: process.bgColor }">
             <ElIcon :size="24"><component :is="process.icon" /></ElIcon>

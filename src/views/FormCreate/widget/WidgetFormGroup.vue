@@ -144,8 +144,8 @@ function deepClone(obj: any) {
         role="button"
         tabindex="0"
         @click.stop="handleSelectWidget(group)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <ElCard :shadow="data.card ? 'always' : 'never'">
           <h4
@@ -172,8 +172,8 @@ function deepClone(obj: any) {
                 role="button"
                 tabindex="0"
                 @click.stop="handleSelectWidget(column)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <WidgetFormTable
                   :data="group"
@@ -184,13 +184,14 @@ function deepClone(obj: any) {
                 ></WidgetFormTable>
               </div>
               <ElCol v-else :key="column.prop || index" :md="column.span || 12" :xs="24" :offset="column.offset || 0">
+                <!-- 20261120-Vue3 修正：.native 修饰符在 Vue3 已移除（编译器忽略它，与普通 @click 产物相同） -->
                 <ElFormItem
                   :prop="column.prop"
                   :label="getColumnLabel(column)"
                   :label-width="getColumnLabelWidth(column, data.labelWidth)"
                   class="widget-form-group__item"
                   :class="{ active: selectWidget.prop == column.prop, required: column.required }"
-                  @click.native.stop="handleSelectWidget(column)"
+                  @click.stop="handleSelectWidget(column)"
                 >
                   <WidgetFormItem :item="column" :form="form"></WidgetFormItem>
                   <ElButton

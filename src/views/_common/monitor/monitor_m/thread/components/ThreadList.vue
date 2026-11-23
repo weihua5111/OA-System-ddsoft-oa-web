@@ -27,7 +27,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
-import { RefreshOutline, SearchOutline } from '@vicons/ionicons5';
+import { EyeOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import {
   type ThreadInfo,

@@ -33,6 +33,14 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import {
+  CalendarOutline,
+  ChevronBackOutline,
+  ChevronForwardOutline,
+  PersonOutline,
+  RefreshOutline,
+  TodayOutline
+} from '@vicons/ionicons5';
 import { fetchDutyList, fetchOndutyList } from '@/service/api/project';
 import type { DutyRecord, DutyUser } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
@@ -251,8 +259,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleTabChange(tab.value)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           {{ tab.label }}
         </div>

@@ -85,8 +85,8 @@ const formatPrice = (price?: number) => {
         role="button"
         tabindex="0"
         @click.stop="handleFavorite"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <NIcon :size="20" :class="{ 'is-favorited': form.isFavorited }" aria-hidden="true">
           <Heart v-if="form.isFavorited" />

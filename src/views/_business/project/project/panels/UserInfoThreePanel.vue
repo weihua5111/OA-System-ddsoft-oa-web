@@ -11,6 +11,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NAvatar, NCard, NIcon, NTooltip, useMessage } from 'naive-ui';
+import { PersonOutline, QrCodeOutline, TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 
 const props = withDefaults(defineProps<Props>(), {

@@ -882,8 +882,8 @@ const handleRole = (e: any) => {
             role="button"
             tabindex="0"
             @click="changeStepModal(item.stepOneList, item.stepSet, index)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             配置列表
           </span>

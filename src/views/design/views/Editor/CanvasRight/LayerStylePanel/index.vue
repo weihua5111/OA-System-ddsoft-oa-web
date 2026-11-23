@@ -36,8 +36,8 @@ const layerObjects = computed(() => {
     role="button"
     tabindex="0"
     @click.stop="cancelElement"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <ElRow class="layout-search">
       <ElInput v-model="keywords" :prefix-icon="Search" :placeholder="$t('message.searchLayer')"></ElInput>

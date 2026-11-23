@@ -26,6 +26,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
 import dayjs from 'dayjs';
+import { RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import { fetchQuarterWorkRecordList } from '@/service/api/workRecord';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { QuarterRecordSearchParams, QuarterWorkRecord } from '@/types/api/workRecord';

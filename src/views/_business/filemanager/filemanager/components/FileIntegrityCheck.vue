@@ -24,6 +24,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
+import { CloseOutline, FileTrayOutline, FolderOpenOutline, SearchOutline, WarningOutline } from '@vicons/ionicons5';
 import {
   fetchCheckFileIntegrity,
   fetchBatchDeleteMissingFiles,

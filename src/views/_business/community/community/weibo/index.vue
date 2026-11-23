@@ -27,6 +27,7 @@ import {
 } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
 import { Icon } from '@iconify/vue';
+import { PaperPlaneOutline, TrashOutline } from '@vicons/ionicons5';
 import { type CommunityWeibo, type CommunityWeiboQuery } from '@/service/api/community';
 import { getLocale } from '@/utils/format';
 

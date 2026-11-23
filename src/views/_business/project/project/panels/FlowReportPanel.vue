@@ -31,6 +31,14 @@ import {
 import * as echarts from 'echarts';
 import type { ECharts } from 'echarts';
 import {
+  CheckmarkCircleOutline,
+  DocumentTextOutline,
+  PlayCircleOutline,
+  RefreshOutline,
+  TimeOutline,
+  TrendingUpOutline
+} from '@vicons/ionicons5';
+import {
   fetchFlowReportByCategory,
   fetchFlowReportByDept,
   fetchFlowReportStatistics,

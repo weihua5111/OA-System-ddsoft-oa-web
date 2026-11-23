@@ -461,8 +461,8 @@ onUnmounted(() => {
           role="button"
           tabindex="0"
           @click="scrollToSection('home')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="sc-logo-icon">
             <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
@@ -575,8 +575,8 @@ onUnmounted(() => {
                 role="button"
                 tabindex="0"
                 @click="scrollToSection('service')"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 更多
               </span>

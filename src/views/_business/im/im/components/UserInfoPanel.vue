@@ -214,8 +214,8 @@ watch(
           role="button"
           tabindex="0"
           @click="goToDetail(item.infoId)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           {{ item.articleTitle }}
         </div>
@@ -228,8 +228,8 @@ watch(
             role="button"
             tabindex="0"
             @click="handleClearHistory"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             清除
           </span>
@@ -241,8 +241,8 @@ watch(
           role="button"
           tabindex="0"
           @click="handleChangeHistory(item.content)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           v-html="sanitizeRichTextHtml(item.content)"
         ></div>
       </template>
@@ -255,8 +255,8 @@ watch(
         role="button"
         tabindex="0"
         @click="viewQrCode(userInfo?.id)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <i class="i-carbon-qr-code" />
       </div>

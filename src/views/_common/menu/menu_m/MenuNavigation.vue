@@ -116,8 +116,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleMenuLink"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <img src="/png/menu_icon_app.png" alt="应用" />
           </div>

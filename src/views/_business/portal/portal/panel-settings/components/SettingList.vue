@@ -4,6 +4,7 @@
  */
 import { computed, h, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NButton, NDataTable, NIcon, NInput, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
+import { CreateOutline, SearchOutline, TrashOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
 
 const emit = defineEmits<{

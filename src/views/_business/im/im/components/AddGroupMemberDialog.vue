@@ -234,8 +234,8 @@ watch(searchValue, val => {
             role="button"
             tabindex="0"
             @click="handleSelect(user)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NCheckbox
               :checked="selectedIds.has(user.id)"

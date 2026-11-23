@@ -35,7 +35,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-import { AddOutline, SearchOutline } from '@vicons/ionicons5';
+import { AddOutline, SearchOutline, TrashOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import FollowupRecordForm from '../components/FollowupRecordForm.vue';
 import FollowupDetailDrawer from '../components/FollowupDetailDrawer.vue';

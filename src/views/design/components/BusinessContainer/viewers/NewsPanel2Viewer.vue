@@ -112,8 +112,8 @@ const handleTagClick = (tag: HotTag) => {
           role="button"
           tabindex="0"
           @click="handleClick(news)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="rank" :class="getRankClass(index)">
             {{ index + 1 }}

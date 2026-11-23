@@ -156,8 +156,8 @@ const setBackgroundImage = () => {
                   role="button"
                   tabindex="0"
                   @click="presetImageClip(key)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <div class="shape" :style="{ clipPath: item.style }"></div>
                 </div>

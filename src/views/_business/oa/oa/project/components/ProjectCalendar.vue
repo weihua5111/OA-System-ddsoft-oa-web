@@ -370,8 +370,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="handleEventClick(event)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NPopover trigger="hover" placement="top">
                     <template #trigger>
@@ -422,8 +422,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="handleEventClick(event)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="event-time">{{ event.time || '' }}</span>
                   <span class="event-title">{{ event.title }}</span>
@@ -459,8 +459,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleEventClick(event)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="event-time">{{ event.time || '' }}</div>
                 <div class="event-title">{{ event.title }}</div>

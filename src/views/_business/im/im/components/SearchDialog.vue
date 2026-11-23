@@ -570,8 +570,8 @@ watch(searchType, () => {
                 role="button"
                 tabindex="0"
                 @click="jumpToMessage(result)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <!-- 头像 -->
                 <div class="result-avatar">

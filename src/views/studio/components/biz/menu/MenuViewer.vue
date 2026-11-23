@@ -505,8 +505,8 @@ onBeforeUnmount(() => guard.abort());
             role="button"
             tabindex="0"
             @click="handleMenuClick(menu, $event)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <template v-if="menu.icon && menu.icon.trim()">
               <img v-if="isUrlIcon(menu.icon)" :src="menu.icon" class="menu-icon-img" alt="" />
@@ -548,8 +548,8 @@ onBeforeUnmount(() => guard.abort());
               role="button"
               tabindex="0"
               @click="handleSubMenuClick(child)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="submenu-name">{{ child.name }}</span>
               <span v-if="activeSubMenuId === child.id && child.children?.length" class="submenu-arrow">
@@ -587,8 +587,8 @@ onBeforeUnmount(() => guard.abort());
           role="button"
           tabindex="0"
           @click="handleSubMenuClick(child)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           {{ child.name }}
         </div>
@@ -606,8 +606,8 @@ onBeforeUnmount(() => guard.abort());
         role="button"
         tabindex="0"
         @click="openAppModal"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
           <circle cx="4" cy="4" r="1.5" />
@@ -649,8 +649,8 @@ onBeforeUnmount(() => guard.abort());
           @click="handleTopMenuClick(menu)"
           @mouseenter="handleMenuEnter(menu)"
           @mouseleave="handleMenuLeave"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="menu-name" :style="getMenuItemStyle(menu)">{{ menu.name }}</span>
           <span v-if="menu.children?.length" class="menu-arrow">
@@ -687,8 +687,8 @@ onBeforeUnmount(() => guard.abort());
               role="button"
               tabindex="0"
               @click.stop="handleSubMenuClick(child)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ child.name }}
             </div>
@@ -718,8 +718,8 @@ onBeforeUnmount(() => guard.abort());
           role="button"
           tabindex="0"
           @click="closeAppModal"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="app-modal-content" :style="appModalStyle" @click.stop>
             <div class="app-modal-header">
@@ -729,8 +729,8 @@ onBeforeUnmount(() => guard.abort());
                 role="button"
                 tabindex="0"
                 @click="closeAppModal"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 ×
               </span>

@@ -14,6 +14,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NAvatar, NButton, NCard, NCarousel, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
+import { EllipsisVerticalOutline, FlameOutline } from '@vicons/ionicons5';
 import { fetchNewsCategoryList, fetchNewsList } from '@/service/api/project';
 import type { NewsArticle, NewsCategory } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
@@ -178,8 +179,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="goToDetail(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="rank-number" :style="getRankStyle(index + 1)">
                 {{ index + 1 }}
@@ -229,8 +230,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div v-if="item.coverImage" class="news-cover">
                   <img :src="getCoverUrl(item.coverImage)" alt="封面" />

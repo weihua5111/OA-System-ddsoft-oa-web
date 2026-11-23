@@ -26,6 +26,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import { ChevronForwardOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchTaskCount, fetchTaskList } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
@@ -303,8 +304,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleTabChange(tab.key)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span :style="{ color: getTabColor(tab.key) }">{{ tab.label }}</span>
           <NBadge v-if="getBadgeCount(tab) > 0" :value="getBadgeCount(tab)" :max="999" :color="getTabColor(tab.key)" />
@@ -323,8 +324,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="goToTaskDetail(task)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="card-header">
               <span class="card-title" :style="{ color: task.color || '#333' }">

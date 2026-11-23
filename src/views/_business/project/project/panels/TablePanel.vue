@@ -35,6 +35,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { AddOutline, EllipsisHorizontalOutline, RefreshOutline } from '@vicons/ionicons5';
 import { type TableRowData, mockTableCountData, mockTableRowData } from './mock-data';
 
 // ==================== 类型定义 ====================

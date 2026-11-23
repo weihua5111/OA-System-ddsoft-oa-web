@@ -21,6 +21,16 @@ import {
   NTag,
   NText
 } from 'naive-ui';
+import {
+  BarChartOutline,
+  CallOutline,
+  CaretDownOutline,
+  ChevronBackOutline,
+  ChevronForwardOutline,
+  DocumentTextOutline,
+  FileTrayOutline,
+  PersonAddOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import { fetchDashboardStats, fetchSalesFunnel, fetchSalesRanking } from '../api';
 import type { CrmDashboardStats, CrmSalesFunnel, CrmSalesRanking } from '../types';

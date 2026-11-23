@@ -71,8 +71,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="openApp(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NBadge :value="app.badge" :max="99" :show="app.badge > 0">
               <div class="app-icon">

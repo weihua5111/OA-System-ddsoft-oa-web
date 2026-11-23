@@ -811,8 +811,8 @@ onUnmounted(() => {
                 role="button"
                 tabindex="0"
                 @click.stop="handleMoreClick(node.overlay as any)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               ></div>
             </div>
           </template>
@@ -827,8 +827,8 @@ onUnmounted(() => {
       role="button"
       tabindex="0"
       @click="closeModal"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div class="modal-content" :style="modalStyle" @click.stop>
         <div class="modal-header">
@@ -837,8 +837,8 @@ onUnmounted(() => {
             role="button"
             tabindex="0"
             @click="closeModal"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             关
           </span>

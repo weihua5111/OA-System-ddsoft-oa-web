@@ -4,6 +4,7 @@
  */
 import { computed, ref } from 'vue';
 import { NButton, NCheckbox, NInput, NModal, NPagination, NSpace, NTable, NTag, useMessage } from 'naive-ui';
+import { CloseOutline, SearchOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
 
 interface FlowItem {
@@ -146,8 +147,8 @@ function handlePageChange(page: number) {
             role="button"
             tabindex="0"
             @click="handleFlowClick(flow)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="flow-name">{{ flow.flowName }}</span>
             <NIcon :component="CloseOutline" size="14" class="close-icon" aria-hidden="true" />

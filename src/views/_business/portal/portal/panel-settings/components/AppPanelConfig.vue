@@ -129,8 +129,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleRemoveApp(app)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NAvatar :size="24" :src="app.webIcon" @error="handleAppIconError" />
                 <span class="app-name">{{ app.appName }}</span>

@@ -259,8 +259,8 @@ const handlePreview = (e: Event) => {
       @dragover="handleDragOver"
       @dragleave="handleDragLeave"
       @drop="handleDrop"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <!-- 拖拽手柄 -->
       <div class="drag-handle">
@@ -281,8 +281,8 @@ const handlePreview = (e: Event) => {
         role="button"
         tabindex="0"
         @click.stop="$emit('toggleExpand', node.id)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <IconRight class="expand-icon" :class="{ expanded: node.expanded }" />
       </div>

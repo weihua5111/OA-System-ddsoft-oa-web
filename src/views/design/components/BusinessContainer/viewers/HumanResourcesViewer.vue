@@ -387,8 +387,8 @@ const getStatusTag = status => {
             role="button"
             tabindex="0"
             @click="selectedMenu = item.key"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="menu-icon" v-html="sanitizeRichTextHtml(item.icon)"></div>
             <span class="menu-text">{{ item.label }}</span>

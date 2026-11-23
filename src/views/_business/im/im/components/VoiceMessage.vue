@@ -176,8 +176,8 @@ watch(
     role="button"
     tabindex="0"
     @click="togglePlay"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <!-- 隐藏的音频元素 -->
     <audio ref="audioRef" :src="audioSrc" @ended="handleEnded" @error="handleError" />

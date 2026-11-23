@@ -164,8 +164,8 @@ function handlePublishSuccess() {
           role="button"
           tabindex="0"
           @click="handleCategoryChange(item.id)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span>{{ item.name }}</span>
         </div>
@@ -194,8 +194,8 @@ function handlePublishSuccess() {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(item.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="question-rank" :class="getRankClass(index)">
                   {{ index + 1 }}
@@ -290,8 +290,8 @@ function handlePublishSuccess() {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(item.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="rank" :class="getRankClass(index)">{{ index + 1 }}</div>
                 <div class="user-info">

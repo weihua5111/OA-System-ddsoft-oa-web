@@ -27,7 +27,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
-import { LinkOutline } from '@vicons/ionicons5';
+import { GlobeOutline, LinkOutline } from '@vicons/ionicons5';
 
 export interface MenuUrlConfig {
   linkType: 'internal' | 'external' | 'popup';

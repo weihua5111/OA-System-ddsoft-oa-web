@@ -75,8 +75,8 @@ function handleAppClick(item: AppListItem) {
       role="button"
       tabindex="0"
       @click="handlePrev"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <icon-material-symbols-chevron-left />
     </div>
@@ -92,8 +92,8 @@ function handleAppClick(item: AppListItem) {
           role="button"
           tabindex="0"
           @click="currentIndex = index"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         ></span>
       </div>
 
@@ -108,8 +108,8 @@ function handleAppClick(item: AppListItem) {
             role="button"
             tabindex="0"
             @click="handleAppClick(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <template v-if="item.type === '1'">
               <NBadge v-if="item.num" :value="item.num" :max="99">
@@ -152,8 +152,8 @@ function handleAppClick(item: AppListItem) {
       role="button"
       tabindex="0"
       @click="handleNext"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <icon-material-symbols-chevron-right />
     </div>

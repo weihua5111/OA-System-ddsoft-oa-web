@@ -40,6 +40,17 @@ import {
 import type { DataTableColumns, SelectOption } from 'naive-ui';
 // 说明：NTagType 并非 naive-ui 导出的类型，改用 NTag 的 type prop 合法联合类型做断言
 import dayjs from 'dayjs';
+import {
+  AlertCircleOutline,
+  CheckmarkCircleOutline,
+  ChevronForwardOutline,
+  CreateOutline,
+  DocumentTextOutline,
+  EllipsisHorizontalOutline,
+  PeopleOutline,
+  TimeOutline,
+  WarningOutline
+} from '@vicons/ionicons5';
 
 // 引入API和类型
 import {

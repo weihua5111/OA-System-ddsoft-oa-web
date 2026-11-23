@@ -1249,8 +1249,8 @@ defineExpose({ show });
               role="button"
               tabindex="0"
               @click="handleSideItemClick(index, 'recent')"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NCheckbox
                 class="select"
@@ -1330,8 +1330,8 @@ defineExpose({ show });
                 role="button"
                 tabindex="0"
                 @click="handleSideItemClick(index, 'favorite')"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NCheckbox
                   class="select"

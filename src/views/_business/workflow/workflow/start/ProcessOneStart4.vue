@@ -448,8 +448,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="selectCategory(cate)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div
                 class="step-number h-7 w-7 flex flex-shrink-0 items-center justify-center rounded-full text-sm font-bold"

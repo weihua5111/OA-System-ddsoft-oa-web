@@ -264,8 +264,8 @@ function getAttachmentIcon(item: AttachmentItem): string {
             role="button"
             tabindex="0"
             @click="previewAttachment(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="attachment-icon">
               <NIcon size="24" aria-hidden="true" />

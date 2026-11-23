@@ -122,8 +122,8 @@ const handleBuiltinMore = () => {
           role="button"
           tabindex="0"
           @click="handleClick(notice)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="notice-icon" :style="{ background: notice.bgColor }">
             <ElIcon :size="18"><component :is="notice.icon" /></ElIcon>

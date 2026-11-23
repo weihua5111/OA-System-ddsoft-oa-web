@@ -11,6 +11,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NAvatar, NButton, NCard, NDatePicker, NEmpty, NIcon, NSelect, NSpin, NTag, useMessage } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline, RefreshOutline, TodayOutline } from '@vicons/ionicons5';
 import { fetchGanttData } from '@/service/api/project';
 import { getLocale } from '@/utils/format';
 import type { GanttConfig, GanttTask } from '@/types/api/project';

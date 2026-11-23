@@ -91,8 +91,8 @@ const handleArticleClick = (article: any) => {
         role="button"
         tabindex="0"
         @click="handleArticleClick(article)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="article-title" :title="article.title">{{ article.title }}</div>
         <div class="article-date">{{ article.date }}</div>
@@ -107,8 +107,8 @@ const handleArticleClick = (article: any) => {
         role="button"
         tabindex="0"
         @click="changePage(currentPage - 1)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
           <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
@@ -121,8 +121,8 @@ const handleArticleClick = (article: any) => {
         role="button"
         tabindex="0"
         @click="changePage(currentPage + 1)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />

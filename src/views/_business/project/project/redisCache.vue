@@ -9,6 +9,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NGi, NGrid, NIcon, NProgress, NStatistic, NTag, useMessage } from 'naive-ui';
+import { RefreshOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {

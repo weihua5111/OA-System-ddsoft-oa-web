@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue';
 import { NAvatar, NButton, NIcon, NThing } from 'naive-ui';
+import { ThumbsUpOutline } from '@vicons/ionicons5';
 import type { ProjectComment } from './types';
 
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
@@ -51,8 +52,8 @@ function formatDate(dateStr?: string): string {
           role="button"
           tabindex="0"
           @click="handleLike"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon :component="ThumbsUpOutline" :style="{ color: data.like ? '#1890ff' : '#999' }" aria-hidden="true" />
           {{ data.likeCount || 0 }}
@@ -62,8 +63,8 @@ function formatDate(dateStr?: string): string {
           role="button"
           tabindex="0"
           @click="handleReply"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           回复
         </span>

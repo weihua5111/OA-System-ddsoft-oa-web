@@ -49,8 +49,8 @@ const handleUse = () => {
     role="button"
     tabindex="0"
     @click="handleClick"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <NCard hoverable class="card-inner">
       <!-- 封面图 -->

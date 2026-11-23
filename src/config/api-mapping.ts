@@ -390,24 +390,6 @@ export const PROJECT_API = {
   MILESTONE_DELETE: '/oa/milestone'
 };
 
-// ========== 应用市场 ==========
-export const MARKETPLACE_API = {
-  APP_LIST: '/market/app/list',
-  APP_DETAIL: '/market/app',
-  APP_SAVE: '/market/app',
-  APP_DELETE: '/market/app',
-  APP_INSTALL: '/market/app/install',
-  APP_UNINSTALL: '/market/app/uninstall',
-
-  CLASSIFY_LIST: '/market/classify/list',
-  CLASSIFY_TREE: '/market/classify/tree',
-  CLASSIFY_SAVE: '/market/classify',
-  CLASSIFY_DELETE: '/market/classify',
-
-  BOUTIQUE_LIST: '/market/boutique/list',
-  RECOMMEND_LIST: '/market/recommend/list'
-};
-
 // ========== 应用分类 ==========
 export const APP_API = {
   // 应用分类

@@ -574,8 +574,8 @@ function hideEdittable(index: number, label: string, type: string) {
               role="button"
               tabindex="0"
               @click="editButton(index, 'tab')"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ item.label }}
             </span>

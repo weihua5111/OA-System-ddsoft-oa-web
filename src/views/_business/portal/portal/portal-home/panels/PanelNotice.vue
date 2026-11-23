@@ -12,7 +12,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NBadge, NButton, NEmpty, NIcon, NScrollbar, NTag } from 'naive-ui';
-import { TimeOutline } from '@vicons/ionicons5';
+import { ArrowForwardOutline, EllipsisVerticalOutline, PinOutline, TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 import { mockNoticeList } from '../../../../project/project/panels/mock-data.ts';
 import type { NoticeItem } from '../../../../project/project/panels/mock-data.ts';
@@ -155,8 +155,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="viewNotice(notice)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <!-- 左侧图标区域 -->
             <div class="notice-icon">

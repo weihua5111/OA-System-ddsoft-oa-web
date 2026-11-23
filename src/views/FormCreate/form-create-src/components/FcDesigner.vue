@@ -2315,8 +2315,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="activeModule = 'base'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               <i class="fc-icon icon-menu"></i>
             </div>
@@ -2334,8 +2334,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="activeModule = 'language'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               <i class="fc-icon icon-language"></i>
             </div>
@@ -2353,8 +2353,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="activeModule = 'json'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               <i class="fc-icon icon-script"></i>
             </div>
@@ -2372,8 +2372,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="activeModule = 'ai'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               <i class="fc-icon icon-ai bright"></i>
             </div>
@@ -2389,8 +2389,8 @@ export default defineComponent({
             role="button"
             tabindex="0"
             @click="hiddenLeft = true"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget).click()"
+            @keydown.space.prevent="($event.currentTarget).click()"
           >
             <i class="fc-icon icon-arrow"></i>
           </div>
@@ -2405,8 +2405,8 @@ export default defineComponent({
                 role="button"
                 tabindex="0"
                 @click="activeMenuTab = 'menu'"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget).click()"
+                @keydown.space.prevent="($event.currentTarget).click()"
               >
                 {{ t('menu.component') }}
               </div>
@@ -2416,8 +2416,8 @@ export default defineComponent({
                 role="button"
                 tabindex="0"
                 @click="activeMenuTab = 'tree'"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget).click()"
+                @keydown.space.prevent="($event.currentTarget).click()"
               >
                 {{ t('menu.tree') }}
               </div>
@@ -2444,8 +2444,8 @@ export default defineComponent({
                         role="button"
                         tabindex="0"
                         @click="clickMenu(element)"
-                        @keydown.enter.prevent="$event.currentTarget?.click()"
-                        @keydown.space.prevent="$event.currentTarget?.click()"
+                        @keydown.enter.prevent="($event.currentTarget).click()"
+                        @keydown.space.prevent="($event.currentTarget).click()"
                       >
                         <div class="_fc-l-icon">
                           <i class="fc-icon" :class="element.icon || 'icon-input'"></i>
@@ -2666,8 +2666,8 @@ export default defineComponent({
             role="button"
             tabindex="0"
             @click="hiddenRight = true"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget).click()"
+            @keydown.space.prevent="($event.currentTarget).click()"
           >
             <i class="fc-icon icon-arrow"></i>
           </div>
@@ -2680,8 +2680,8 @@ export default defineComponent({
                 role="button"
                 tabindex="0"
                 @click="activeTab = 'props'"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget).click()"
+                @keydown.space.prevent="($event.currentTarget).click()"
               >
                 {{ t('designer.component') }}
               </div>
@@ -2692,8 +2692,8 @@ export default defineComponent({
                 role="button"
                 tabindex="0"
                 @click="activeTab = 'form'"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget).click()"
+                @keydown.space.prevent="($event.currentTarget).click()"
               >
                 {{ t('designer.form') }}
               </div>
@@ -2727,8 +2727,8 @@ export default defineComponent({
                 role="button"
                 tabindex="0"
                 @click="clearActiveRule"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget).click()"
+                @keydown.space.prevent="($event.currentTarget).click()"
               >
                 <i class="fc-icon icon-add2"></i>
               </div>
@@ -2871,8 +2871,8 @@ export default defineComponent({
           role="button"
           tabindex="0"
           @click="hiddenLeft = false"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           <i class="fc-icon icon-arrow"></i>
         </div>
@@ -2882,8 +2882,8 @@ export default defineComponent({
           role="button"
           tabindex="0"
           @click="hiddenRight = false"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           <i class="fc-icon icon-arrow"></i>
         </div>

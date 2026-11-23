@@ -530,8 +530,8 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             @click="activeSubTab = tab.key"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ tab.label }}
           </div>

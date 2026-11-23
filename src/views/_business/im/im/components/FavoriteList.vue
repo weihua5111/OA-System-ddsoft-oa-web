@@ -156,8 +156,8 @@ onMounted(async () => {
             role="button"
             tabindex="0"
             @click="handleJumpToChat(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <!-- 发送者信息 -->
             <div class="sender-info">

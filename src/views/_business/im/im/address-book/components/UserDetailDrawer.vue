@@ -91,8 +91,8 @@ function handleQrCode() {
             role="button"
             tabindex="0"
             @click="handleQrCode"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NImage src="/image/qr-icon.png" :width="20" :height="20" :preview-disabled="true" />
           </div>

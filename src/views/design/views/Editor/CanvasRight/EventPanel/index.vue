@@ -232,8 +232,8 @@ const getActionIcon = (actionType: ActionType) => {
           role="button"
           tabindex="0"
           @click="toggleEventExpand(event)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="event-header-left">
             <ElIcon class="expand-icon" :class="{ expanded: event.expanded }">
@@ -281,8 +281,8 @@ const getActionIcon = (actionType: ActionType) => {
                 role="button"
                 tabindex="0"
                 @click="handleEditAction(event, actionIndex)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <span class="action-type">{{ getActionTypeLabel(action.type) }}</span>
                 <span class="action-desc">{{ getActionDescription(action) }}</span>
@@ -299,8 +299,8 @@ const getActionIcon = (actionType: ActionType) => {
             role="button"
             tabindex="0"
             @click="handleAddAction(event)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <ElIcon><Plus /></ElIcon>
             <span>添加行为</span>

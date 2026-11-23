@@ -149,8 +149,8 @@ const submitComment = () => {
                 role="button"
                 tabindex="0"
                 @click="handleLike(comment)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <ElIcon :color="comment.isLiked ? '#f5222d' : '#999'"><Star /></ElIcon>
                 <span>{{ comment.likes }}</span>
@@ -160,8 +160,8 @@ const submitComment = () => {
                 role="button"
                 tabindex="0"
                 @click="handleReply(comment)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <ElIcon><ChatDotRound /></ElIcon>
                 <span>回复</span>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NGrid, NGridItem, NIcon, NSpace, NTag, NText } from 'naive-ui';
+import { AppsOutline, DocumentTextOutline, FolderOutline, ListOutline, VideocamOutline } from '@vicons/ionicons5';
 
 const router = useRouter();
 

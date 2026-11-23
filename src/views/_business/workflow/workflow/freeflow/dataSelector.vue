@@ -237,8 +237,8 @@ watch(
                 role="button"
                 tabindex="0"
                 @click="handleModuleSelect(module.module)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ module.module }}
               </div>

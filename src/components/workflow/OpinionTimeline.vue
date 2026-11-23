@@ -159,8 +159,8 @@ function formatTime(time?: string): string {
                 role="button"
                 tabindex="0"
                 @click="emit('click', opinion)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <!-- 时间线节点 -->
                 <div class="timeline-node">

@@ -332,8 +332,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="goToBusiness"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="i-ant-design-ellipsis-outlined text-20px text-[var(--n-text-color-3)]" />
         </div>

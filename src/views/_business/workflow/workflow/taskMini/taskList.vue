@@ -518,8 +518,8 @@ const detailsRef = ref();
         role="button"
         tabindex="0"
         @click="handleToggleDone"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <span v-if="!doneFlag">
           展开已完成

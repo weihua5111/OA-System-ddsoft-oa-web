@@ -60,8 +60,8 @@ function gotoAppLication() {
             role="button"
             tabindex="0"
             @click="openApp(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NBadge :value="item.num" :max="99" :show="!!item.num">
               <NAvatar :size="48" :src="item.webIcon ? `${imageUrl}${item.webIcon}` : undefined" round>

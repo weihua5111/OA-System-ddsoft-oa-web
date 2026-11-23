@@ -118,8 +118,8 @@ function copyToClipboard(text: string, label: string) {
           role="button"
           tabindex="0"
           @click="copyToClipboard(user.mobile || '', '手机号')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <i class="i-carbon-copy" />
         </div>
@@ -138,8 +138,8 @@ function copyToClipboard(text: string, label: string) {
           role="button"
           tabindex="0"
           @click="copyToClipboard(user.phone || '', '电话号码')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <i class="i-carbon-copy" />
         </div>
@@ -158,8 +158,8 @@ function copyToClipboard(text: string, label: string) {
           role="button"
           tabindex="0"
           @click="copyToClipboard(user.email || '', '邮箱')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <i class="i-carbon-copy" />
         </div>
@@ -178,8 +178,8 @@ function copyToClipboard(text: string, label: string) {
           role="button"
           tabindex="0"
           @click="copyToClipboard(user.wechatId || '', '微信号')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <i class="i-carbon-copy" />
         </div>

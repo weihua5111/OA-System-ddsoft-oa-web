@@ -63,8 +63,8 @@ const handleKeywordClick = (kw: string) => {
             role="button"
             tabindex="0"
             @click="handleSearch"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span>{{ config.buttonText }}</span>
             <ElIcon><Search /></ElIcon>
@@ -81,8 +81,8 @@ const handleKeywordClick = (kw: string) => {
               role="button"
               tabindex="0"
               @click="handleSearch"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <ElIcon><Search /></ElIcon>
             </div>
@@ -99,8 +99,8 @@ const handleKeywordClick = (kw: string) => {
               role="button"
               tabindex="0"
               @click="handleSearch"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <ElIcon><Search /></ElIcon>
             </div>
@@ -117,8 +117,8 @@ const handleKeywordClick = (kw: string) => {
               role="button"
               tabindex="0"
               @click="handleSearch"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <ElIcon><Search /></ElIcon>
             </div>
@@ -135,8 +135,8 @@ const handleKeywordClick = (kw: string) => {
               role="button"
               tabindex="0"
               @click="handleSearch"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <ElIcon><Search /></ElIcon>
             </div>
@@ -155,8 +155,8 @@ const handleKeywordClick = (kw: string) => {
             role="button"
             tabindex="0"
             @click="handleKeywordClick(kw)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ kw }}
           </span>

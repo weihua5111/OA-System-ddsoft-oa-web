@@ -16,6 +16,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NCol, NEmpty, NIcon, NRow, NSpin, NStatistic, NTooltip, useMessage } from 'naive-ui';
+import { ArrowForwardOutline, CheckmarkCircleOutline, ClipboardOutline, EyeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchTableCountMock } from './mock-data';
 
@@ -153,8 +154,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="goToBusiness(card)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="card-icon" :style="{ background: card.iconBg }">
               <span class="icon-text">{{ card.label.charAt(0) }}</span>

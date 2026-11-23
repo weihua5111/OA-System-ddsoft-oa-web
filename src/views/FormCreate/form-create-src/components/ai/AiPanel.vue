@@ -366,8 +366,8 @@ export default {
           role="button"
           tabindex="0"
           @click="clearChat"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           <i class="fc-icon icon-delete2"></i>
         </div>
@@ -391,8 +391,8 @@ export default {
               role="button"
               tabindex="0"
               @click="refreshSuggestions"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               <i class="fc-icon icon-refresh2"></i>
               {{ t('ai.change') }}
@@ -406,8 +406,8 @@ export default {
               role="button"
               tabindex="0"
               @click="selectSuggestion(suggestion)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               {{ suggestion }}
             </div>
@@ -438,8 +438,8 @@ export default {
                   role="button"
                   tabindex="0"
                   @click="rmMessage(index)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget).click()"
+                  @keydown.space.prevent="($event.currentTarget).click()"
                 >
                   <i class="fc-icon icon-delete2"></i>
                 </div>
@@ -448,8 +448,8 @@ export default {
                   role="button"
                   tabindex="0"
                   @click="copyMessage(message.content)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget).click()"
+                  @keydown.space.prevent="($event.currentTarget).click()"
                 >
                   <i class="fc-icon icon-group"></i>
                 </div>
@@ -532,8 +532,8 @@ export default {
                   role="button"
                   tabindex="0"
                   @click="rmMessage(index)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget).click()"
+                  @keydown.space.prevent="($event.currentTarget).click()"
                 >
                   <i class="fc-icon icon-delete2"></i>
                 </div>
@@ -542,8 +542,8 @@ export default {
                   role="button"
                   tabindex="0"
                   @click="copyMessage(message.content)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget).click()"
+                  @keydown.space.prevent="($event.currentTarget).click()"
                 >
                   <i class="fc-icon icon-group"></i>
                 </div>
@@ -572,8 +572,8 @@ export default {
           role="button"
           tabindex="0"
           @click="sendMessage"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           <div v-if="isThinking" class="fc-icon icon-suspend"></div>
           <div v-else class="fc-icon icon-send"></div>

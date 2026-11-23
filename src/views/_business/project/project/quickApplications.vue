@@ -9,6 +9,16 @@
  */
 import { ref } from 'vue';
 import { NButton, NCard, NGi, NGrid, NIcon, useMessage } from 'naive-ui';
+import {
+  CalendarOutline,
+  CameraOutline,
+  CloudUploadOutline,
+  ColorPaletteOutline,
+  ConstructOutline,
+  DocumentTextOutline,
+  PeopleOutline,
+  SettingsOutline
+} from '@vicons/ionicons5';
 
 const message = useMessage();
 
@@ -48,8 +58,8 @@ function handleClick(app: QuickApp) {
             role="button"
             tabindex="0"
             @click="handleClick(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="app-icon">
               <NIcon :component="app.icon" :size="28" aria-hidden="true" />

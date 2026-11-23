@@ -337,8 +337,8 @@ watch(
             role="button"
             tabindex="0"
             @click="handleUserClick(user.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon v-if="isUserSelected(user.id)" size="16" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-filled" />
@@ -371,8 +371,8 @@ watch(
             role="button"
             tabindex="0"
             @click="handleDeptClick(dept.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon v-if="isDeptSelected(dept.id)" size="16" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-filled" />
@@ -404,8 +404,8 @@ watch(
             role="button"
             tabindex="0"
             @click="handleRoleClick(role.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon v-if="isRoleSelected(role.id)" size="16" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-filled" />

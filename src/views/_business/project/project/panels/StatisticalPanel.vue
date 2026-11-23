@@ -19,6 +19,7 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { NButton, NCard, NGi, NGrid, NIcon, NSpin, useMessage } from 'naive-ui';
 import * as echarts from 'echarts';
+import { ChevronForwardOutline } from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 
 // Types

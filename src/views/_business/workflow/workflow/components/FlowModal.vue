@@ -23,6 +23,7 @@ import {
   NTree,
   useMessage
 } from 'naive-ui';
+import { SearchOutline } from '@vicons/ionicons5';
 
 const props = defineProps<{
   visible: boolean;

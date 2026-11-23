@@ -25,7 +25,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import { RefreshOutline } from '@vicons/ionicons5';
+import { AlertCircleOutline, CheckmarkCircleOutline, RefreshOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import type { AlertConfig } from '@/service/api/monitor/alert';
 import { fetchAlertConfig } from '@/service/api/monitor/alert';

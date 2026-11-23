@@ -236,8 +236,8 @@ watch(
           role="button"
           tabindex="0"
           @click="handleGoRoot"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           全部文件
         </span>
@@ -249,8 +249,8 @@ watch(
             role="button"
             tabindex="0"
             @click="index < parentFolders.length - 1 && loadFolderFiles(folder.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ folder.name }}
           </span>

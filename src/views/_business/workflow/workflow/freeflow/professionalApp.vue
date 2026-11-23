@@ -232,8 +232,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="openApp(app)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
                   <NAvatar :src="getAppIconUrl(app.webIcon)" :size="50" round fallback-src="/placeholder.png" />
@@ -257,8 +257,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="openApp(app)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <img v-if="app.webIcon" :src="getAppIconUrl(app.webIcon)" class="style2-icon" alt="" />
               <span class="style2-name">{{ app.appName }}</span>
@@ -276,8 +276,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="openApp(app)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
                   <NAvatar :src="getAppIconUrl(app.webIcon)" :size="50" round fallback-src="/placeholder.png" />
@@ -305,8 +305,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="openApp(app)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
                     <NAvatar :src="getAppIconUrl(app.webIcon)" :size="50" round fallback-src="/placeholder.png" />

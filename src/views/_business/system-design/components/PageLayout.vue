@@ -118,8 +118,8 @@ function clearSelection() {
           role="button"
           tabindex="0"
           @click="handleRegionClick(region)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="region-label">{{ region.label }}</span>
           <NButton

@@ -50,8 +50,8 @@ const handleElement = computed(() => canvasObject.value as FabricObject);
       @click.stop="selectElement(element.id)"
       @mousemove.stop="mouseoverElement(element.id)"
       @mouseleave.stop="mouseleaveElement(element.id)"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div class="element-info">
         <div v-if="element.type.toLowerCase() === ElementNames.GROUP">

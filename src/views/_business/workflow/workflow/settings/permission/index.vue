@@ -584,8 +584,8 @@ watch(activeKey, newKey => {
       role="button"
       tabindex="0"
       @click="emit('close')"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <Icon icon="material-symbols:close" aria-hidden="true" />
     </div>

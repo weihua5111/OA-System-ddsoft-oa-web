@@ -439,8 +439,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleAddColumn"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon size="24" color="#8c8c8c" aria-hidden="true" />
           <span>添加列</span>

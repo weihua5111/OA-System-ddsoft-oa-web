@@ -236,8 +236,8 @@ async function handleSave() {
         role="button"
         tabindex="0"
         @click="handleSelect(tpl.id)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <!-- 选中角标 -->
         <div v-if="selectedTemplate === tpl.id" class="selected-badge">

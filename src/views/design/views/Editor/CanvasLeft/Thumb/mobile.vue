@@ -110,8 +110,8 @@ const thumbToggle = () => {
         role="button"
         tabindex="0"
         @click="createTemplate()"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <IconPlus class="icon" />
       </div>
@@ -149,8 +149,8 @@ const thumbToggle = () => {
       role="button"
       tabindex="0"
       @click="thumbToggle"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <IconLeft v-if="thumbShow" />
       <IconRight v-else />

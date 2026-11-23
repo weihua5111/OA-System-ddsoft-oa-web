@@ -466,8 +466,8 @@ function openMerge(payload: any) {
                 getReplyFileNameByReply(reply)
               )
             "
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="file-icon">
               <img :src="getFileIcon(getReplyFileNameByReply(reply))" alt="file" />
@@ -491,8 +491,8 @@ function openMerge(payload: any) {
       role="button"
       tabindex="0"
       @click.stop="openMerge(getMergeForwardPayload(msg))"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div class="merge-forward-title">{{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}</div>
       <div class="merge-forward-list">
@@ -537,8 +537,8 @@ function openMerge(payload: any) {
     :data-file-name="msg.fileName || getFileNameFromPath(getRawFileHref(msg)) || '文件'"
     :data-file-size="getMessageFileSize(msg) || undefined"
     @click.stop="handleFilePreview(msg)"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
       <div class="file-icon">

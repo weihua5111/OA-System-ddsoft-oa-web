@@ -669,8 +669,8 @@ defineExpose({
               role="button"
               tabindex="0"
               @click="copyStepRouter(index)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               +
             </span>

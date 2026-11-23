@@ -29,7 +29,22 @@ import {
   NDrawerContent,
   useDialog
 } from 'naive-ui';
-import { AddOutline, SearchOutline } from '@vicons/ionicons5';
+import {
+  AddOutline,
+  BarChartOutline,
+  CalendarOutline,
+  CheckmarkCircleOutline,
+  CloudDownloadOutline,
+  CreateOutline,
+  EllipsisHorizontalOutline,
+  GridOutline,
+  ListOutline,
+  PauseOutline,
+  PersonOutline,
+  SearchOutline,
+  TimeOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 import { useI18n } from 'vue-i18n';
 import ProjectKanban from './components/ProjectKanban.vue';
 import ProjectGantt from './components/ProjectGantt.vue';

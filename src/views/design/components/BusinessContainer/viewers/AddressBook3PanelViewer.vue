@@ -102,8 +102,8 @@ const handleGroupClick = (group: any) => {
           role="button"
           tabindex="0"
           @click="activeTab = tab.key"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <svg
             class="tab-icon"
@@ -147,8 +147,8 @@ const handleGroupClick = (group: any) => {
             role="button"
             tabindex="0"
             @click="handleContactClick(contact)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <ElAvatar :size="44" :src="contact.avatar" />
             <span class="avatar-name">{{ contact.name }}</span>
@@ -175,8 +175,8 @@ const handleGroupClick = (group: any) => {
             role="button"
             tabindex="0"
             @click="toggleDept(dept.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="dept-left">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -195,8 +195,8 @@ const handleGroupClick = (group: any) => {
               role="button"
               tabindex="0"
               @click="handleContactClick(contact)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <ElAvatar :size="40" :style="{ backgroundColor: contact.color }">
                 {{ contact.name.charAt(0) }}
@@ -231,8 +231,8 @@ const handleGroupClick = (group: any) => {
           role="button"
           tabindex="0"
           @click="handleContactClick(contact)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <ElAvatar :size="40" :src="contact.avatar" />
           <div class="contact-info">
@@ -262,8 +262,8 @@ const handleGroupClick = (group: any) => {
           role="button"
           tabindex="0"
           @click="handleGroupClick(group)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="group-avatar">
             <img :src="group.avatar" :alt="group.name" />
@@ -291,8 +291,8 @@ const handleGroupClick = (group: any) => {
         role="button"
         tabindex="0"
         @click="handleContactClick(contact)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <ElAvatar :size="40" :style="{ backgroundColor: contact.color }">
           {{ contact.name.charAt(0) }}

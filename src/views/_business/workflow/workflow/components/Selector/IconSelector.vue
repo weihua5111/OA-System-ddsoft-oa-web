@@ -443,8 +443,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="selectIcon(icon)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NImage :src="icon.image" :width="50" :height="50" object-fit="contain" />
                     <NIcon v-if="icon.selected" class="check-icon" :component="CheckCircleFilled" aria-hidden="true" />

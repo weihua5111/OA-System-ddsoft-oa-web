@@ -12,6 +12,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NBadge, NCard, NEmpty, NGi, NGrid, NIcon, NSpace, NSpin, useMessage } from 'naive-ui';
+import { AppsOutline, EllipsisHorizontalOutline } from '@vicons/ionicons5';
 import { getUserApp } from '@/service/api/application';
 
 const router = useRouter();
@@ -130,8 +131,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="openApp(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NBadge :value="item.num" :max="99" :show="!!item.num && item.num > 0">
                 <div class="app-icon-wrapper">

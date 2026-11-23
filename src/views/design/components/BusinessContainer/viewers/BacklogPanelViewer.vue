@@ -225,8 +225,8 @@ const handleBuiltinMore = () => {
           role="button"
           tabindex="0"
           @click="navigateTo('/todo')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="entry-icon">
             <ElBadge :value="todoCount" type="warning" :hidden="todoCount === 0">
@@ -246,8 +246,8 @@ const handleBuiltinMore = () => {
           role="button"
           tabindex="0"
           @click="navigateTo('/processing')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="entry-icon">
             <ElBadge :value="processingCount" type="primary" :hidden="processingCount === 0">
@@ -267,8 +267,8 @@ const handleBuiltinMore = () => {
           role="button"
           tabindex="0"
           @click="navigateTo('/done')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="entry-icon">
             <ElBadge :value="doneCount" type="success" :hidden="doneCount === 0">
@@ -288,8 +288,8 @@ const handleBuiltinMore = () => {
           role="button"
           tabindex="0"
           @click="navigateTo('/pending')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="entry-icon">
             <ElBadge :value="pendingCount" type="info" :hidden="pendingCount === 0">
@@ -309,8 +309,8 @@ const handleBuiltinMore = () => {
           role="button"
           tabindex="0"
           @click="navigateTo('/approve')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="entry-icon">
             <ElBadge :value="approveCount" type="danger" :hidden="approveCount === 0">
@@ -330,8 +330,8 @@ const handleBuiltinMore = () => {
           role="button"
           tabindex="0"
           @click="navigateTo('/delegate')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="entry-icon">
             <ElIcon><Connection /></ElIcon>

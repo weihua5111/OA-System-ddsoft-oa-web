@@ -2154,8 +2154,8 @@ watch(
             role="button"
             tabindex="0"
             @click="pickObjectOption(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="object-picker-label">{{ item.label }}</div>
             <div class="object-picker-id">ID: {{ item.value }}</div>

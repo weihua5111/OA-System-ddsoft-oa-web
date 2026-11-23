@@ -138,13 +138,9 @@ vi.mock('naive-ui', () => ({
     props: ['value', 'options'],
     emits: ['update:value'],
     template: '<select class="n-select"></select>'
-  }),
-  NDatePicker: defineComponent({
-    name: 'NDatePicker',
-    props: ['value', 'type'],
-    emits: ['update:value'],
-    template: '<div class="n-date-picker"></div>'
   })
+  // 20261120-重复键修复：本对象前面已有一个 NDatePicker 键（props 含 clearable/placeholder），
+  // 对象字面量后者覆盖前者 ⇒ 这里这个弱版本一直是死代码，删除。
 }));
 
 // ==================== 类型定义 ====================

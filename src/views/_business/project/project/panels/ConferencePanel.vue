@@ -31,6 +31,13 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
+import {
+  AddOutline,
+  ChevronForwardOutline,
+  EllipsisHorizontalOutline,
+  LocationOutline,
+  RefreshOutline
+} from '@vicons/ionicons5';
 import type { Meeting } from '@/types/api/project';
 import { mockMeetingCount, mockMeetingList, mockMeetingTypeList } from './mock-data';
 
@@ -421,8 +428,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="goToDetail(meeting)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   {{ meeting.title }}
                 </div>

@@ -350,8 +350,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleViewDetails(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="message-avatar">
               <NAvatar v-if="getAvatarUrl(item)" :src="getAvatarUrl(item)" :size="40" round />
@@ -392,8 +392,8 @@ onMounted(() => {
         role="button"
         tabindex="0"
         @click="handleMaskClick"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="mask-content" @click.stop>
           <div class="mask-header">

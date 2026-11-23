@@ -24,6 +24,7 @@ import {
   useMessage
 } from 'naive-ui';
 import { Icon } from '@iconify/vue';
+import { CloudUploadOutline } from '@vicons/ionicons5';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
 import TaskComment from './components/TaskComment.vue';

@@ -29,7 +29,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { PlayCircleOutline, RefreshOutline, TrashOutline } from '@vicons/ionicons5';
+import { EyeOutline, PlayCircleOutline, RefreshOutline, TrashOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import type { LeakRecord } from '@/service/api/monitor/alert';
 import { clearLeakRecords, fetchLeakRecords, triggerLeakDetection } from '@/service/api/monitor/alert';

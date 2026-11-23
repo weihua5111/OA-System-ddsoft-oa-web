@@ -595,8 +595,8 @@ onUnmounted(() => {
           role="button"
           tabindex="0"
           @click="scrollToSection('home')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="sh-logo-icon">
             <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
@@ -724,8 +724,8 @@ onUnmounted(() => {
                     role="button"
                     tabindex="0"
                     @click="window.$message?.info?.(`演示环境：「${slide.title}」详情待接入`)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <div class="sh-carousel-slide-text">
                       <span class="sh-carousel-slide-tag">{{ slide.tag }}</span>
@@ -750,8 +750,8 @@ onUnmounted(() => {
                     role="button"
                     tabindex="0"
                     @click="carouselGo(i)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   ></span>
                 </div>
               </div>
@@ -788,8 +788,8 @@ onUnmounted(() => {
                 role="button"
                 tabindex="0"
                 @click="window.$message?.info?.('演示环境：消息详情待接入')"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <span class="sh-notice-type">{{ n.type }}</span>
                 <span class="sh-notice-title">{{ n.text }}</span>
@@ -931,8 +931,8 @@ onUnmounted(() => {
             role="button"
             tabindex="0"
             @click="handleLogin"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="sh-contact-icon" :style="{ color: ch.color, background: ch.bg }">
               <Icon :icon="ch.icon" :width="24" aria-hidden="true" />

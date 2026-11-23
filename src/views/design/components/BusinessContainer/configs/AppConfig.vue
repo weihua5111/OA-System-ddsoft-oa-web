@@ -107,8 +107,8 @@ watch(
           role="button"
           tabindex="0"
           @click="styleId = 'style1'"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="style-icon style1-icon">
             <div class="icon-grid">
@@ -122,8 +122,8 @@ watch(
           role="button"
           tabindex="0"
           @click="styleId = 'style2'"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="style-icon style2-icon">
             <div v-for="i in 3" :key="i" class="list-item">

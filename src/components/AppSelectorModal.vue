@@ -235,8 +235,8 @@ function handleCancel() {
             role="button"
             tabindex="0"
             @click="toggleApp(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             >
             <img v-if="app.webIcon" :src="resolveIcon(app.webIcon)" class="app-icon" alt="" />
@@ -258,8 +258,8 @@ function handleCancel() {
             role="button"
             tabindex="0"
             @click="toggleApp(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             >
             <img v-if="app.webIcon" :src="resolveIcon(app.webIcon)" class="app-list-icon" alt="" />
@@ -281,8 +281,8 @@ function handleCancel() {
             role="button"
             tabindex="0"
             @click="toggleApp(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ app.appName }}
           </div>

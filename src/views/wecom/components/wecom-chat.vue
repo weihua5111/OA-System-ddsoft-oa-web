@@ -558,8 +558,8 @@ const statusLabelMap: Record<string, string> = {
             tabindex="0"
             @click="selectChat(chat.id)"
             @contextmenu.prevent="showContextMenu(chat.id, $event)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <!-- 头像区域 -->
             <div class="avatar-wrap">
@@ -630,8 +630,8 @@ const statusLabelMap: Record<string, string> = {
             role="button"
             tabindex="0"
             @click="contextTogglePin"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <WecomIcon name="pin" :size="13" color="#666" />
             <span>
@@ -649,8 +649,8 @@ const statusLabelMap: Record<string, string> = {
             role="button"
             tabindex="0"
             @click="contextMarkUnread"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <WecomIcon name="bell" :size="13" color="#666" />
             <span>{{ $t('wecom.markUnread') }}</span>
@@ -660,8 +660,8 @@ const statusLabelMap: Record<string, string> = {
             role="button"
             tabindex="0"
             @click="contextToggleMute"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <WecomIcon name="mute" :size="13" color="#666" />
             <span>
@@ -680,8 +680,8 @@ const statusLabelMap: Record<string, string> = {
             role="button"
             tabindex="0"
             @click="contextDelete"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <WecomIcon name="trash-2" :size="13" color="#ff4d4f" />
             <span style="color: #ff4d4f">{{ $t('wecom.deleteChat') }}</span>

@@ -11,6 +11,7 @@
  */
 import { computed, ref } from 'vue';
 import { NAvatar, NButton, NEmpty, NIcon, NInput, NSpace, NSpin, useMessage } from 'naive-ui';
+import { ChatboxEllipsesOutline, Heart, HeartOutline, SendOutline } from '@vicons/ionicons5';
 import type { CommentItem } from '../types';
 import { addProjectComment, fetchProjectCommentList, likeProjectComment } from '../api';
 

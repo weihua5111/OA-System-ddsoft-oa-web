@@ -169,8 +169,8 @@ const highlightKeyword = (text: string) => {
           tabindex="0"
           @click="handleSelectSuggestion(item)"
           @mouseenter="selectedIndex = index"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <ElIcon><Search /></ElIcon>
           <span v-html="sanitizeRichTextHtml(highlightKeyword(item))"></span>

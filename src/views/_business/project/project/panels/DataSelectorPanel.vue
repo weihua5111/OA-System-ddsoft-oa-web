@@ -25,6 +25,15 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
+import {
+  ArrowDownOutline,
+  ArrowUpOutline,
+  CheckmarkOutline,
+  ChevronDownOutline,
+  ChevronForwardOutline,
+  SearchOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 
 interface Props {
   /** 面板标题 */
@@ -496,8 +505,8 @@ watch(
               role="button"
               tabindex="0"
               @click="!group.disabled && toggleExpand(group.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="group-info">
                 <NIcon
@@ -531,8 +540,8 @@ watch(
                 role="button"
                 tabindex="0"
                 @click="handleOptionClick(option)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <!-- 多选复选框 -->
                 <div v-if="mode === 'multiple'" class="option-checkbox">

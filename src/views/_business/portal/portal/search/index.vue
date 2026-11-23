@@ -437,8 +437,8 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
           role="button"
           tabindex="0"
           @click="showTypeDropdown = !showTypeDropdown"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="type-label">{{ typeOptions.find(t => t.value === searchType)?.label || '全部' }}</span>
           <svg
@@ -467,8 +467,8 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
             role="button"
             tabindex="0"
             @click.stop="selectType(option.value)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ option.label }}
           </div>

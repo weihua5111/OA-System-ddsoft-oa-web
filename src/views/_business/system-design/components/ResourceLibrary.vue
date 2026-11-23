@@ -186,8 +186,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleCategoryChange(category.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <icon-material-symbols:apps v-if="category.icon === 'material-symbols:apps'" class="category-icon" />
             <icon-material-symbols:business

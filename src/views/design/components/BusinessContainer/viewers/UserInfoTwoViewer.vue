@@ -118,8 +118,8 @@ const handleClick = (item: QuickItem) => {
           role="button"
           tabindex="0"
           @click="handleClick(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="quick-icon" :style="{ background: item.bgColor }">
             <ElIcon :size="24"><component :is="item.icon" /></ElIcon>

@@ -113,8 +113,8 @@ onMounted(() => {
       role="button"
       tabindex="0"
       @click="handleClick"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <NAvatar v-if="avatarSrc" :src="avatarSrc" :size="40" round class="user-avatar" @error="handleAvatarError" />
 

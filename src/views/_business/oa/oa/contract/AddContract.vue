@@ -53,6 +53,14 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, FormRules, SelectOption, UploadFileInfo } from 'naive-ui';
 import dayjs from 'dayjs';
+import {
+  CloseOutline,
+  CloudUploadOutline,
+  DocumentOutline,
+  RemoveCircleOutline,
+  SaveOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 
 // 引入API和类型
 import {
@@ -926,8 +934,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="openUserSelector('principal')"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NIcon :component="PlusOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
@@ -954,8 +962,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="openUserSelector('member')"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NIcon :component="PlusOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
@@ -982,8 +990,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="openUserSelector('cc')"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NIcon :component="PlusOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>

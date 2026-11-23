@@ -27,6 +27,14 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import {
+  AddOutline,
+  ChevronBackOutline,
+  ChevronForward,
+  ChevronForwardOutline,
+  RefreshOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { fetchScheduleList, fetchTaskListNum } from '@/service/api/project';
 import type { Schedule } from '@/types/api/project';
 import { mockScheduleList } from './mock-data';
@@ -461,8 +469,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="selectDate(day)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="day-text">{{ day.day }}</span>
               <!-- 日程红点标记 - 与j前端一致 -->
@@ -518,8 +526,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleScheduleClick(schedule)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="item-header">
                 <span class="item-title" :style="{ color: getScheduleTypeConfig(schedule.type).color }">

@@ -1253,8 +1253,8 @@ onMounted(() => {
     role="button"
     tabindex="0"
     @click="closeContextMenu"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <div v-if="isLoadingHistory" class="loading-history">
       <span>加载中...</span>
@@ -1364,8 +1364,8 @@ onMounted(() => {
       role="button"
       tabindex="0"
       @click="scrollToBottom()"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <i class="i-carbon-arrow-down" />
       {{ newMsgNum > 0 ? `${newMsgNum} 条新消息` : '回到底部' }}
@@ -1383,8 +1383,8 @@ onMounted(() => {
         role="button"
         tabindex="0"
         @click="handleCopy(contextMenuMessage!)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         复制
       </div>
@@ -1396,8 +1396,8 @@ onMounted(() => {
           handleForward(contextMenuMessage!);
           closeContextMenu();
         "
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         转发
       </div>
@@ -1409,8 +1409,8 @@ onMounted(() => {
           handleReply(contextMenuMessage!);
           closeContextMenu();
         "
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         回复
       </div>
@@ -1422,8 +1422,8 @@ onMounted(() => {
           toggleMultiSelect();
           closeContextMenu();
         "
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         多选
       </div>
@@ -1433,8 +1433,8 @@ onMounted(() => {
         role="button"
         tabindex="0"
         @click="handleFavorite(contextMenuMessage!)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         收藏
       </div>
@@ -1447,8 +1447,8 @@ onMounted(() => {
           handleUnfavorite(contextMenuMessage!);
           closeContextMenu();
         "
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         取消收藏
       </div>
@@ -1461,8 +1461,8 @@ onMounted(() => {
           handleRecall(contextMenuMessage!);
           closeContextMenu();
         "
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         撤回
       </div>
@@ -1474,8 +1474,8 @@ onMounted(() => {
           handleDelete(contextMenuMessage!);
           closeContextMenu();
         "
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         删除
       </div>
@@ -1522,8 +1522,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleFilePreviewFromParts(item.fileUrl || item.content || '', item.fileName || item.text)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="merge-forward-file-icon">
               <img :src="getFileIcon(item.fileName || item.text || '')" alt="file" />

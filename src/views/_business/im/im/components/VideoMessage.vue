@@ -220,8 +220,8 @@ function handlePlayClick() {
       role="button"
       tabindex="0"
       @click="handlePlayClick"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <!-- 缩略图或默认图标 -->
       <div v-if="getThumbnail()" class="thumbnail-image">
@@ -256,8 +256,8 @@ function handlePlayClick() {
         role="button"
         tabindex="0"
         @click.self="closePreview"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="video-preview-content">
           <!-- 关闭按钮 -->
@@ -266,8 +266,8 @@ function handlePlayClick() {
             role="button"
             tabindex="0"
             @click="closePreview"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <i class="i-carbon-close" />
           </div>
@@ -304,8 +304,8 @@ function handlePlayClick() {
             role="button"
             tabindex="0"
             @click="handleDownload"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <i class="i-carbon-download" />
             <span>下载视频</span>

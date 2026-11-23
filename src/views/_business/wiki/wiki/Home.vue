@@ -15,7 +15,19 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import { ChevronForwardOutline, CreateOutline, EyeOutline, SearchOutline } from '@vicons/ionicons5';
+import {
+  BusinessOutline,
+  ChevronForwardOutline,
+  ConstructOutline,
+  CreateOutline,
+  EyeOutline,
+  FastFoodOutline,
+  GlobeOutline,
+  HardwareChipOutline,
+  LeafOutline,
+  LibraryOutline,
+  SearchOutline
+} from '@vicons/ionicons5';
 import { fetchWikiCategoryList, fetchWikiEntryList } from '@/service/api/market';
 
 const router = useRouter();
@@ -265,8 +277,8 @@ const getAvatarText = (name: string) => {
               role="button"
               tabindex="0"
               @click="handleCategoryChange(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon size="18" :color="activeCategory === item.id ? '#667eea' : '#666'" aria-hidden="true">
                 <component :is="getCategoryIcon(item.icon)" />
@@ -318,8 +330,8 @@ const getAvatarText = (name: string) => {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(item.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="entry-header">
                   <NTag size="small" :bordered="false" type="info">{{ item.categoryName || '未分类' }}</NTag>
@@ -365,8 +377,8 @@ const getAvatarText = (name: string) => {
               role="button"
               tabindex="0"
               @click="goToDetail(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="rank-number" :class="[getRankClass(index)]">{{ index + 1 }}</span>
               <div class="rank-content">
@@ -392,8 +404,8 @@ const getAvatarText = (name: string) => {
               role="button"
               tabindex="0"
               @click="goToDetail(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="latest-title">{{ item.entryTitle }}</span>
               <span class="latest-time">{{ formatRelativeTime(item.updateTime) }}</span>

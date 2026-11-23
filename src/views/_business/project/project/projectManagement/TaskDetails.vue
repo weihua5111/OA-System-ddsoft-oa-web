@@ -23,6 +23,20 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
+import {
+  AddOutline,
+  CheckmarkCircleOutline,
+  CopyOutline,
+  CreateOutline,
+  DocumentTextOutline,
+  LinkOutline,
+  ListOutline,
+  NotificationsOutline,
+  PauseOutline,
+  PersonAddOutline,
+  PlayOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { CommentChildren } from './components';
 import type { TaskItem } from './types';
 
@@ -375,8 +389,8 @@ watch(
                 role="button"
                 tabindex="0"
                 @click="goToProject"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ taskDetail?.projectName || '-' }}
               </div>

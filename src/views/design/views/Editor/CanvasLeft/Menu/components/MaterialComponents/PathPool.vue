@@ -34,8 +34,8 @@ const handleDragStart = (e: DragEvent, shape: PathPoolItem) => {
             tabindex="0"
             draggable="true"
             @click="selectShape(shape)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             @dragstart="e => handleDragStart(e, shape)"
           >
             <svg overflow="visible" width="20" height="20">

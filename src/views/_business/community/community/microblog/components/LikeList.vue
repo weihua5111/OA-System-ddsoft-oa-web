@@ -81,8 +81,8 @@ defineExpose({ open, close });
               role="button"
               tabindex="0"
               @click="goToUserPage(item.userId)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar v-if="item.photo" :src="item.photo" :size="40" round />
               <NAvatar v-else :size="40" round>

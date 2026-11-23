@@ -323,7 +323,6 @@ function onSelectCell(key: string, row?: number, col?: number, rowspan?: number,
       col,
       rowspan,
       colspan,
-      colspan,
       oldRow: row,
       oldCol: col
     };
@@ -357,7 +356,7 @@ function onSelectCell(key: string, row?: number, col?: number, rowspan?: number,
 }
 
 function getEndRowCol(minRow: number, maxRow: number, minCol: number, maxCol: number, endRow: number, endCol: number) {
-  const endData = { endRow, endRow, endCol, endCol };
+  const endData = { endRow, endCol };
   let flag = true;
   for (let r = minRow; r <= maxRow; r++) {
     for (let c = minCol; c <= maxCol; c++) {

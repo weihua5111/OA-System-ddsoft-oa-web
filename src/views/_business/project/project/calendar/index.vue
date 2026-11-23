@@ -11,6 +11,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline, TodayOutline } from '@vicons/ionicons5';
 import { fetchScheduleList } from '@/service/api/project';
 import type { Schedule } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
@@ -265,8 +266,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="selectDay(dayInfo)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="day-number">{{ dayInfo.day }}</span>
           <div v-if="dayInfo.hasSchedule && dayInfo.isCurrentMonth" class="schedule-indicator"></div>
@@ -297,8 +298,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleScheduleClick(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="schedule-time">
               {{ item.startTime?.slice(11, 16) || '' }}

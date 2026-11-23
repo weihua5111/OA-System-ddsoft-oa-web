@@ -177,8 +177,8 @@ const members = [
           role="button"
           tabindex="0"
           @click="activeTab = t.id"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           {{ t.name }}
         </div>

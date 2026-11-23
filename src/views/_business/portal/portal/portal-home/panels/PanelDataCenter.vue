@@ -276,8 +276,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="goToDataCenter"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="stat-header">
             <Icon icon="ion:-task-outline" aria-hidden="true" />
@@ -311,8 +311,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="goToDataCenter"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="stat-header">
             <NIcon aria-hidden="true"><FolderOutline /></NIcon>
@@ -381,8 +381,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleItemClick(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="pending-info">
               <NTag

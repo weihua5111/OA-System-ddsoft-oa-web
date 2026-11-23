@@ -28,6 +28,17 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import {
+  AddOutline,
+  CheckmarkOutline,
+  ChevronBackOutline,
+  ChevronForward,
+  ChevronForwardOutline,
+  CreateOutline,
+  SearchOutline,
+  TimeOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 import { fetchCalendarEvents, fetchDictList, fetchScheduleList } from '@/service/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
 
@@ -419,8 +430,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="toggleTagCheck(tag)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <div class="category-check" :style="{ background: tag.check ? tag.color : '#d9d9d9' }">
                       <NIcon

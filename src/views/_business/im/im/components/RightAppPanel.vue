@@ -108,8 +108,8 @@ async function openApp(app: AppItem) {
           role="button"
           tabindex="0"
           @click="openApp(app)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NBadge :value="app.num" :max="99" :hidden="!app.num">
             <NImage
@@ -135,8 +135,8 @@ async function openApp(app: AppItem) {
           role="button"
           tabindex="0"
           @click="openApp(app)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NBadge :value="app.num" :max="99" :hidden="!app.num">
             <NImage
@@ -162,8 +162,8 @@ async function openApp(app: AppItem) {
           role="button"
           tabindex="0"
           @click="openApp(app)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NImage
             :src="getIconUrl(app.webIcon)"

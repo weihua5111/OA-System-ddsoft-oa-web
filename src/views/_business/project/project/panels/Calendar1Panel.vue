@@ -10,6 +10,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { NBadge, NButton, NCard, NEmpty, NIcon, NScrollbar, NSpin, NTag, useMessage } from 'naive-ui';
+import { AddOutline, ChevronBackOutline, ChevronForward, ChevronForwardOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchScheduleList, fetchTaskListNum } from '@/service/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
 
@@ -362,8 +363,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="selectDate(day)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="day-number">{{ day.day }}</span>
             <span v-if="day.hasSchedule" class="day-dot"></span>
@@ -396,8 +397,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleScheduleClick(schedule)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="schedule-content">
                   <NTag size="small" :color="getScheduleTypeTag(schedule.type).color">

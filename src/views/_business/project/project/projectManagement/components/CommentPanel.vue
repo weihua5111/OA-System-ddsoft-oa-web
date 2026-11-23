@@ -28,6 +28,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+import { ChatboxEllipsesOutline, Heart, HeartOutline } from '@vicons/ionicons5';
 import { addComment, addLike, delLike, getProjectDetails, isLike } from '../api';
 import type { ProjectComment } from '../types';
 

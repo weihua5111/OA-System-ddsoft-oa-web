@@ -142,8 +142,8 @@ const inProgressVideos = ref(15);
           role="button"
           tabindex="0"
           @click="activeTab = item.key"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           {{ item.label }}
         </div>

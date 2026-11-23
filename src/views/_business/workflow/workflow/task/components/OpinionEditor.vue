@@ -302,8 +302,8 @@ defineExpose({
           role="button"
           tabindex="0"
           @click="previewFile(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon size="20" class="attachment-icon" aria-hidden="true" />
           <div class="attachment-info">

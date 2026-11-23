@@ -24,6 +24,7 @@ import {
   useMessage
 } from 'naive-ui';
 import { saveAs } from 'file-saver';
+import { BarChartOutline, DocumentOutline, DownloadOutline, FileTrayOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import { rowsToCsvText, rowsToXlsxBlob } from '@/utils/excel';
 import type { ExportColumn, ExportDataType, ExportFormat, FilterOptions, StatisticsQuery } from '@/types/api/bi';

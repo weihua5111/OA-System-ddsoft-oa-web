@@ -1,6 +1,44 @@
 import { defineConfig } from '@soybeanjs/eslint-config';
+import pluginVue from 'eslint-plugin-vue';
 import pluginAuthPerms from './eslint/plugin-auth-perms.mjs';
 import pluginVHtmlSanitize from './eslint/plugin-v-html-sanitize.mjs';
+
+/**
+ * === Vue 3 预设修正（2026-11-16 / 2026-11-20 实测）===
+ *
+ * 根因：@soybeanjs/eslint-config@1.7.5 在 `version === 3` 时取 eslint-plugin-vue 的
+ * `['essential', 'strongly-recommended', 'recommended']`，但 eslint-plugin-vue 从 v9 起
+ * 把 Vue 3 预设改名为 `['vue3-essential', 'vue3-strongly-recommended', 'vue3-recommended']`——
+ * 旧名在 v9 里是**纯 Vue 2 预设**。结果 Vue 3 项目被套上 Vue 2 规则：
+ *
+ *   vue/no-v-model-argument        「v-model 不得带参数」——但 Vue 3 的 v-model:value 合法
+ *   vue/no-multiple-template-root   「模板只能单根」——但 Vue 3 支持多根片段
+ *   vue/no-v-for-template-key       key 不得放 template——但 Vue 3 正是要求放 template
+ *   vue/no-custom-modifiers-on-v-model / vue/valid-model-definition / vue/valid-v-bind-sync
+ *                                  均为 Vue 2 语义（.sync 等在 Vue 3 已废弃）
+ *
+ * 实测误报 7249+ 条（样本 src/components/AppSelectorModal.vue:198 `v-model:value`），
+ * 且 Vue 3 专属的 30 条规则（no-deprecated-* 系列、require-explicit-emits、valid-v-is 等）
+ * 完全没生效。soybean 上游最新版仍是 1.7.5（npm 无修复版），故本地按插件 v9 的实际命名做预设级修正。
+ *
+ * 顺序：本块必须排在 soybean 预设之后（覆盖 Vue 2 预设）、排在下方项目自有 rules 块之前
+ * （项目对 vue/max-len、multi-word-component-names 等的调优值仍以项目块为准）。
+ */
+const vue3PresetRules = {
+  ...pluginVue.configs['vue3-essential'].rules,
+  ...pluginVue.configs['vue3-strongly-recommended'].rules,
+  ...pluginVue.configs['vue3-recommended'].rules
+};
+
+/** 仅存在于 Vue 2 预设、在 Vue 3 下无有效语义（部分在 plugin-vue v9 已 deprecated） */
+const vue2OnlyRules = [
+  'vue/no-custom-modifiers-on-v-model',
+  'vue/no-multiple-template-root',
+  'vue/no-v-for-template-key',
+  'vue/no-v-model-argument',
+  'vue/valid-model-definition',
+  'vue/valid-v-bind-sync'
+];
 
 export default defineConfig(
   { vue: true, unocss: true },
@@ -19,6 +57,26 @@ export default defineConfig(
   //   TypeError: Cannot set properties of undefined (setting '_once')。
   // pre-commit 的 lint-staged 会对暂存文件跑 `eslint --fix`，故不排除就会在每次提交时复发。
   { ignores: ['**/public/**', 'src/views/FormCreate/form-create-src/**'] },
+  {
+    // Vue 3 预设修正块：覆盖 soybean 套上的 Vue 2 预设，并补上 Vue 3 专属规则。
+    files: ['**/*.vue'],
+    plugins: { vue: pluginVue },
+    rules: {
+      ...vue3PresetRules,
+      // vue3-essential 给的是 "error"（无选项），而该规则默认 vueVersion:2
+      // （RESERVED: v2 含 class/style/is/slot/slot-scope，v3 只有 key/ref），
+      // 故必须显式给 vueVersion:3，否则 Vue 3 项目仍按 Vue 2 保留名误报。
+      'vue/no-reserved-props': ['error', { vueVersion: 3 }],
+      // vue/no-deprecated-filter 在本项目 100% 误报：该规则只认模板里的 Vue2 过滤器管道
+      // （VFilterSequenceExpression），而 vue-eslint-parser 解析不了模板表达式里的 TypeScript
+      // 语法，`x as string | null` 这类联合类型断言会被误解析成过滤器管道 ⇒ 全仓 12 条告警
+      // （如 CrmReportFilter.vue:63、CascadeFilePreviewModal.vue:1033、ContractPerformanceTab.vue:863），
+      // 而仓库内并不存在任何真实的 Vue 2 filter 用法。
+      // 若日后确需引入 filters，先把模板里的 TS 联合类型断言移到 script，再把本规则放开。
+      'vue/no-deprecated-filter': 'off',
+      ...Object.fromEntries(vue2OnlyRules.map(rule => [rule, 'off']))
+    }
+  },
   {
     rules: {
       'vue/multi-word-component-names': [
@@ -50,13 +108,9 @@ export default defineConfig(
       // 注册，在此覆盖其规则会让 ESLint 启动即报「could not find plugin」。
       // soybean 内置规则已含等价配置（error + varsIgnorePattern/argsIgnorePattern '^_'），故不重复声明。
       'vue/define-macros-order': ['error', { order: ['defineProps', 'defineEmits'] }],
-      'vue/no-setup-props-reactivity-loss': 'warn',
-      // 本项目是 Vue 3（vue ^3.5.45）。`v-model:arg`（如 NInput 的 v-model:value）是 Vue 3 合法语法，
-      // 而 vue/no-v-model-argument 是 Vue 2 规则（「v-model 不得带参数」），由 soybean 预设误套到 Vue 3，
-      // 全仓产生 7249 条纯误报（20261116 实测，样本 src/components/AppSelectorModal.vue:198 v-model:value）。
-      // 关闭它不掩盖任何真实缺陷——该规则在 Vue 3 下无有效语义。其余 Vue 2 预设误报规则见
-      // docs/20261116-存量类型与Lint错误消减报告.md §五，需预设级修复。
-      'vue/no-v-model-argument': 'off'
+      'vue/no-setup-props-reactivity-loss': 'warn'
+      // Vue 2 预设误报（vue/no-v-model-argument 等 6 条）已在上方「Vue 3 预设修正块」统一处理，
+      // 详见该块注释与 docs/20261116-存量类型与Lint错误消减报告.md §五。
       // 曾一度关闭 '@typescript-eslint/consistent-type-imports'，属误诊。真因是项目遗留的
       // @typescript-eslint/* ^5.62.0 直接依赖与 soybean 自带的 8.x 形成「v8 插件 × v5 parser」
       // AST 错配（v5 对无 extends 的接口产出 extends: undefined）。

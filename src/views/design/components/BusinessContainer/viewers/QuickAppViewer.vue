@@ -85,8 +85,8 @@ const handleBuiltinMore = () => {
         role="button"
         tabindex="0"
         @click="handleBuiltinMore"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         {{ builtinMore?.text || '更多' }}
         <i class="el-icon-arrow-right"></i>
@@ -101,8 +101,8 @@ const handleBuiltinMore = () => {
           role="button"
           tabindex="0"
           @click="handleClick(app)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="app-icon" :style="{ background: app.bgColor }">
             <ElIcon :size="28"><component :is="app.icon" /></ElIcon>

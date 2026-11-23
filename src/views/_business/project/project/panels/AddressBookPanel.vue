@@ -31,6 +31,14 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
+import {
+  BusinessOutline,
+  CallOutline,
+  ChatbubbleOutline,
+  MailOutline,
+  RefreshOutline,
+  SearchOutline
+} from '@vicons/ionicons5';
 
 const router = useRouter();
 const message = useMessage();

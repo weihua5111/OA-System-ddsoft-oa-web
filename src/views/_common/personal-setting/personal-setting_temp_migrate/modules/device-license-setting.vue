@@ -201,8 +201,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="openUserSelector('pc')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
@@ -260,8 +260,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="openUserSelector('desktop')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
@@ -319,8 +319,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="openUserSelector('mobile')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>

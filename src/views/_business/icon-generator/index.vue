@@ -39,18 +39,7 @@ import {
 import type { SelectOption, UploadCustomRequestOptions } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { saveAs } from 'file-saver';
-import {
-  AddOutline,
-  AnalyticsOutline,
-  AppsOutline,
-  CheckmarkCircleOutline,
-  CloudDownloadOutline,
-  ColorPaletteOutline,
-  ImageOutline,
-  LayersOutline,
-  SearchOutline,
-  SparklesOutline
-} from '@vicons/ionicons5';
+import { AddOutline, AnalyticsOutline, AppsOutline, CheckmarkCircleOutline, CloudDownloadOutline, ColorPaletteOutline, ImageOutline, LayersOutline, SearchOutline, SparklesOutline } from '@vicons/ionicons5';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import { type SysIcon, fetchIconCategories, saveIcon } from '@/service/api/system/icon';
 import IconLibrarySelector, {
@@ -1330,8 +1319,8 @@ function handleLibraryCreate() {
             role="button"
             tabindex="0"
             @click="pickIconify(iconName)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <Icon :icon="iconName" width="28" height="28" aria-hidden="true" />
             <div class="icon-name">{{ iconName.split(':').pop() }}</div>

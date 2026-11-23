@@ -12,6 +12,7 @@
 import { h, onMounted, ref } from 'vue';
 import { NAvatar, NBadge, NButton, NCard, NDataTable, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { ChevronForwardOutline } from '@vicons/ionicons5';
 import { fetchTaskCount, fetchTaskList } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';

@@ -827,8 +827,8 @@ watch(activeTab, () => {
                         role="button"
                         tabindex="0"
                         @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))"
-                        @keydown.enter.prevent="$event.currentTarget?.click()"
-                        @keydown.space.prevent="$event.currentTarget?.click()"
+                        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                       >
                         <div class="merge-forward-title">
                           {{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}
@@ -868,8 +868,8 @@ watch(activeTab, () => {
                       role="button"
                       tabindex="0"
                       @click.stop="handleFilePreviewOpen(msg._parsed)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       <div class="file-icon">
                         <img :src="getFileIcon(msg._parsed.name || '')" alt="file" />
@@ -979,8 +979,8 @@ watch(activeTab, () => {
             role="button"
             tabindex="0"
             @click="handleFilePreviewOpen({ url: item.fileUrl, name: item.fileName || item.text })"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="merge-forward-file-icon">
               <img :src="getFileIcon(item.fileName || item.text || '')" alt="file" />

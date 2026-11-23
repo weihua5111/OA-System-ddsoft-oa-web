@@ -20,6 +20,7 @@ import {
   NSwitch,
   useMessage
 } from 'naive-ui';
+import { AddOutline, CloseOutline, MoveOutline, SettingsOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import PanelContainer from '../../components/PanelContainer.vue';
 

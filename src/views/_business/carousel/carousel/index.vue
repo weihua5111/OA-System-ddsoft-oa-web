@@ -198,8 +198,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="goToEdit(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="preview-image-wrapper">
                 <img
@@ -259,8 +259,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="goToCreate"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="action-icon bg-primary">
                 <NIcon size="28" color="#fff" aria-hidden="true">
@@ -276,8 +276,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="goToList"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="action-icon bg-success">
                 <NIcon size="28" color="#fff" aria-hidden="true">

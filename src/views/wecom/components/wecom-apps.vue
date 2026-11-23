@@ -363,8 +363,8 @@ function openApp(app: AppView) {
             role="button"
             tabindex="0"
             @click="openApp(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <!-- 20261109-chenweihua：图片图标铺满整个圆角块且不加底色；只有本地图标名才用品牌色底衬托白色图标 -->
             <div

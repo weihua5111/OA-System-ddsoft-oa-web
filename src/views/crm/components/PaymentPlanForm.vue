@@ -25,6 +25,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { AddOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 const props = defineProps<Props>();

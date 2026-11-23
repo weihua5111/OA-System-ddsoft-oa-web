@@ -109,8 +109,8 @@ function handleClose() {
     role="button"
     tabindex="0"
     @click="handleEdit"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <div class="relative h-120px w-120px overflow-hidden rounded-full">
       <img :src="imageUrl" alt="user-avatar" class="h-full w-full object-cover" />

@@ -19,7 +19,17 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { NButton, NEmpty, NIcon, NInput, NInputGroup, NModal, NSpin } from 'naive-ui';
-import { EyeOutline, RefreshOutline, SpeedometerOutline, WaterOutline } from '@vicons/ionicons5';
+import {
+  CloudOutline,
+  EyeOutline,
+  RainyOutline,
+  RefreshOutline,
+  SnowOutline,
+  SpeedometerOutline,
+  SunnyOutline,
+  ThunderstormOutline,
+  WaterOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import type { WeatherInfo } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';

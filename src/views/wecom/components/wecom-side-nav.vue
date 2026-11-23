@@ -199,8 +199,8 @@ function handleNavClick(key: string) {
         role="button"
         tabindex="0"
         @click="handleNavClick(item.key)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <!-- 图标 -->
         <WecomIcon
@@ -236,8 +236,8 @@ function handleNavClick(key: string) {
         role="button"
         tabindex="0"
         @click="emit('change', 'service-settings')"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <WecomIcon
           name="settings"

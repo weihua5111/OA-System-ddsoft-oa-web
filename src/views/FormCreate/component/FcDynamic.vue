@@ -532,14 +532,15 @@ onMounted(() => {
     </ElTable>
 
     <!-- 分页 -->
+    <!-- 20261120-Vue3 修正：Vue2 的 :xxx.sync 在 Vue3 已被移除（编译后不产生 onUpdate:xxx）， -->
     <ElPagination
       v-if="column.showPage"
+      v-model:page-size="page.pageSize"
+      v-model:current-page="page.currentPage"
       style="text-align: right; margin: 15px 0px 10px"
       :background="page.background"
       :layout="page.layout"
       :page-sizes="page.pageSizes"
-      :page-size.sync="page.pageSize"
-      :current-page.sync="page.currentPage"
       :pager-count="page.pagerCount"
       :total="page.total"
       @size-change="getTableData"

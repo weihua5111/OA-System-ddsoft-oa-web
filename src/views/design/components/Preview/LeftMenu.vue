@@ -588,8 +588,8 @@ const handleSubMenuClick = (menu: MenuItem) => {
           role="button"
           tabindex="0"
           @click="handleLogout"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
@@ -622,8 +622,8 @@ const handleSubMenuClick = (menu: MenuItem) => {
           @click="handleMenuClick(menu, $event)"
           @mouseenter="hoveredMenuId = menu.id"
           @mouseleave="hoveredMenuId = ''"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <!-- 20260109-陈伟华-支持图片URL和Font Awesome图标，传递时切换选中图标 -->
           <template v-if="menu.icon && menu.icon.trim()">
@@ -671,8 +671,8 @@ const handleSubMenuClick = (menu: MenuItem) => {
             role="button"
             tabindex="0"
             @click="handleSubMenuClick(child)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="submenu-name">{{ child.name }}</span>
             <span v-if="activeSubMenuId === child.id && child.children?.length" class="submenu-arrow">
@@ -710,8 +710,8 @@ const handleSubMenuClick = (menu: MenuItem) => {
         role="button"
         tabindex="0"
         @click="handleSubMenuClick(child)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         {{ child.name }}
       </div>

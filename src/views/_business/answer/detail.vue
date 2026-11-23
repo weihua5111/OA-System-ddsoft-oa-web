@@ -390,8 +390,8 @@ function formatDate(date?: string) {
               role="button"
               tabindex="0"
               @click="goToDetail(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="related-title">{{ item.title }}</div>
               <div class="related-meta">

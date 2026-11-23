@@ -1047,8 +1047,8 @@ function handleAvatarError(e: Event) {
               role="button"
               tabindex="0"
               @click="handleClickGroup(group)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="session-avatar">
                 <NBadge :value="0" :max="99" :show="false">
@@ -1102,8 +1102,8 @@ function handleAvatarError(e: Event) {
           role="button"
           tabindex="0"
           @click="toggleReadStatus"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <i class="i-carbon-checkmark mr-2" />
           {{ getReadStatusText() }}
@@ -1113,8 +1113,8 @@ function handleAvatarError(e: Event) {
           role="button"
           tabindex="0"
           @click="toggleNotDisturb"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <i class="i-carbon-misuse mr-2" />
           {{ getNotDisturbText() }}
@@ -1124,8 +1124,8 @@ function handleAvatarError(e: Event) {
           role="button"
           tabindex="0"
           @click="togglePinSession"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <i class="i-carbon-pin mr-2" />
           {{ getPinText() }}
@@ -1136,8 +1136,8 @@ function handleAvatarError(e: Event) {
           role="button"
           tabindex="0"
           @click="deleteSession"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <i class="i-carbon-trash-can mr-2" />
           移除聊天

@@ -344,8 +344,8 @@ function getDateCellRender(date: Date) {
                   role="button"
                   tabindex="0"
                   @click="handleToggleCheck(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <div class="check-box" :style="{ background: item.check ? item.color : '#d9d9d9' }" />
                   <span :style="{ color: item.check ? item.color : '#909399' }">

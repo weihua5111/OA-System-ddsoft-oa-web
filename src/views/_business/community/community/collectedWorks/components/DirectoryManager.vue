@@ -201,8 +201,8 @@ defineExpose({
           role="button"
           tabindex="0"
           @click="handleChapterClick(chapter)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="chapter-left">
             <span class="chapter-number">{{ index + 1 }}</span>
@@ -257,8 +257,8 @@ defineExpose({
           role="button"
           tabindex="0"
           @click="handleChapterClick(chapter)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="chapter-left">
             <span class="chapter-number">{{ chaptersGrouped.published.length + index + 1 }}</span>

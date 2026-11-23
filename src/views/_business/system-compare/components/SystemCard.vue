@@ -8,7 +8,14 @@
  */
 import { computed, defineOptions } from 'vue';
 import { NButton, NCard, NIcon, NProgress, NSpace, NTag, NTooltip } from 'naive-ui';
-import { RefreshOutline, ServerOutline, TrashOutline } from '@vicons/ionicons5';
+import {
+  AlertCircleOutline,
+  CheckmarkCircleOutline,
+  CloseCircleOutline,
+  RefreshOutline,
+  ServerOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 import type { AlertThreshold, SystemInfo, SystemMetrics } from '@/service/api/system-compare';
 import { getLocale } from '@/utils/format';
 

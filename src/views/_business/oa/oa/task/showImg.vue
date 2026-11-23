@@ -204,8 +204,8 @@ const formatPercent = (value: number) => {
         role="button"
         tabindex="0"
         @click.self="handleClose"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="preview-container">
           <!-- 工具栏 -->
@@ -307,8 +307,8 @@ const formatPercent = (value: number) => {
                 currentIndex = index;
                 resetTransform();
               "
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <img :src="file.filePath" :alt="file.fileName" />
             </div>

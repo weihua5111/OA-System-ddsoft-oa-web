@@ -103,8 +103,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleCategoryChange(category.key)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           {{ category.title }}
         </span>
@@ -125,8 +125,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="openApp(app)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NCard hoverable class="showcase-card">
                 <div class="card-inner">

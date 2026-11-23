@@ -146,8 +146,8 @@ const systemRequirements = {
         role="button"
         tabindex="0"
         @click="selectPlatform(p.key as any)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <span class="tab-label">{{ p.label }}</span>
         <span class="tab-arch">{{ p.arch }}</span>

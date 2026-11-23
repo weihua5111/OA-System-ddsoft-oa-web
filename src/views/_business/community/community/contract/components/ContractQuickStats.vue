@@ -42,8 +42,8 @@ const statItems = computed(() => [
       role="button"
       tabindex="0"
       @click="$emit('stat-click', item)"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div class="stat-content">
         <div class="stat-name" :style="{ color: item.color }">{{ item.name }}</div>

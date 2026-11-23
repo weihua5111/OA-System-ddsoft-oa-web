@@ -6,6 +6,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NPopconfirm, NProgress, NSelect, NSpin, NTag, useMessage } from 'naive-ui';
 import moment from 'dayjs';
+import { ChevronBackOutline, ChevronDownOutline, ChevronForwardOutline } from '@vicons/ionicons5';
 import { fetchGanttTaskTree } from './api';
 import type { GanttTaskNode } from './types';
 
@@ -337,8 +338,8 @@ onMounted(() => {
                           role="button"
                           tabindex="0"
                           @click="hasChildren(task) && toggleExpand(task.id)"
-                          @keydown.enter.prevent="$event.currentTarget?.click()"
-                          @keydown.space.prevent="$event.currentTarget?.click()"
+                          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                         >
                           <NIcon
                             v-if="hasChildren(task)"
@@ -430,8 +431,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="handleStartTask(task)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     >
                     <div class="task-progress" :style="{ width: getTaskProgress(task) + '%' }"></div>

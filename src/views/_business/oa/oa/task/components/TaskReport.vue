@@ -28,7 +28,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { AddOutline, CloudUploadOutline } from '@vicons/ionicons5';
+import { AddOutline, CloudUploadOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
 import { type TaskFile, type TaskReport, type TaskReportDTO, fetchTaskAddReport, fetchTaskReportList } from '../api';
 
 const props = defineProps<{

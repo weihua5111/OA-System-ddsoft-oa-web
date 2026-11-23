@@ -637,8 +637,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('sponsor', 'do', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>
@@ -688,8 +688,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('sponsor', 'done', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>
@@ -860,8 +860,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('signUser', 'do', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>
@@ -910,8 +910,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('signUser', 'done', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>
@@ -1071,8 +1071,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('tempSignUser', 'do', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>
@@ -1121,8 +1121,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('tempSignUser', 'done', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>
@@ -1282,8 +1282,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('ccSignUser', 'do', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>
@@ -1332,8 +1332,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('ccSignUser', 'done', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>
@@ -1493,8 +1493,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('assignUser', 'do', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>
@@ -1543,8 +1543,8 @@ watch(
                     role="button"
                     tabindex="0"
                     @click="editButton('assignUser', 'done', index)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.label }}
                   </span>

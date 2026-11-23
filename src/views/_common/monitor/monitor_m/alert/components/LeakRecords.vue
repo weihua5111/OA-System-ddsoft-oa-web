@@ -25,7 +25,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
-import { PlayCircleOutline, TrashOutline } from '@vicons/ionicons5';
+import { EyeOutline, PlayCircleOutline, TrashOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import type { LeakRecord } from '@/service/api/monitor/alert';
 import { clearAlerts } from '@/service/api/monitor/alert';

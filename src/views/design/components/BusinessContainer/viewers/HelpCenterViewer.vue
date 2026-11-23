@@ -160,8 +160,8 @@ const queryTicket = () => {
           role="button"
           tabindex="0"
           @click="activeSection = 'docs'"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           帮助文档
         </div>
@@ -171,8 +171,8 @@ const queryTicket = () => {
           role="button"
           tabindex="0"
           @click="activeSection = 'ticket'"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           工单服务
         </div>
@@ -182,8 +182,8 @@ const queryTicket = () => {
           role="button"
           tabindex="0"
           @click="activeSection = 'faq'"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           常见问题
         </div>
@@ -193,8 +193,8 @@ const queryTicket = () => {
           role="button"
           tabindex="0"
           @click="activeSection = 'contact'"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           联系我们
         </div>
@@ -203,8 +203,8 @@ const queryTicket = () => {
           role="button"
           tabindex="0"
           @click="isDark = !isDark"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           <svg
             v-if="!isDark"
@@ -310,8 +310,8 @@ const queryTicket = () => {
           role="button"
           tabindex="0"
           @click="activeFaq = activeFaq === item.id ? null : item.id"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           <div class="faq-question">
             <span>{{ item.question }}</span>
@@ -367,8 +367,8 @@ const queryTicket = () => {
       role="button"
       tabindex="0"
       @click="chatOpen = !chatOpen"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget).click()"
+      @keydown.space.prevent="($event.currentTarget).click()"
     >
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />

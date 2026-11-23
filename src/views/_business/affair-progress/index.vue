@@ -184,8 +184,8 @@ function handleViewAffair(a: AffairCard) {
             role="button"
             tabindex="0"
             @click="handleViewAffair(a)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="ap-affair-info">
               <div class="ap-affair-title-row">

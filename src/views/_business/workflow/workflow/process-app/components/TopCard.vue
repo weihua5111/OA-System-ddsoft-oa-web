@@ -114,8 +114,8 @@ function getCurrentMonthTimestamp(): number {
             role="button"
             tabindex="0"
             @click="handleButtonClick(btn.action || '')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <Icon :icon="btn.icon || 'material-symbols:circle'" class="btn-icon" aria-hidden="true" />
             <span>{{ btn.title }}</span>

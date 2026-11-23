@@ -165,8 +165,8 @@ const displayedTotal = computed(() => displayedList.value.length);
           current = 1;
           searchKw = '';
         "
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         {{ item.label }}
       </div>
@@ -235,8 +235,8 @@ const displayedTotal = computed(() => displayedList.value.length);
         role="button"
         tabindex="0"
         @click="changePage(p)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         {{ p }}
       </span>

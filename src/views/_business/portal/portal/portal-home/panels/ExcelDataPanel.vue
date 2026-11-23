@@ -20,6 +20,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
 import { Icon } from '@iconify/vue';
+import { CloudUploadOutline, ReloadOutline, SearchOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface ColumnCondition {
@@ -269,8 +270,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="menuSelect(menu)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ menu.selectorName || '选择器' }}
             </div>

@@ -33,8 +33,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click="visit = $slots.append && arrow !== false && !visit"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         <template v-if="warning">
           <Warning :tooltip="warning">

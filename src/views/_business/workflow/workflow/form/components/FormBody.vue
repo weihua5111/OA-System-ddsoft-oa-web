@@ -1584,8 +1584,8 @@ defineExpose({
           role="button"
           tabindex="0"
           @click="emit('toggle-public-att')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <Icon :icon="publicAttUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
@@ -1658,8 +1658,8 @@ defineExpose({
           role="button"
           tabindex="0"
           @click="emit('toggle-relevant-data')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <Icon :icon="relevantDataUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
@@ -1697,8 +1697,8 @@ defineExpose({
           role="button"
           tabindex="0"
           @click="emit('toggle-opinion-list')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <Icon :icon="opinionListUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
@@ -1793,8 +1793,8 @@ defineExpose({
           role="button"
           tabindex="0"
           @click="emit('toggle-opinion-edit')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <Icon :icon="opinionEditUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>

@@ -103,8 +103,8 @@ function handleCancel() {
             role="button"
             tabindex="0"
             @click="toggleCheck(index)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="checkbox-wrapper">
               <NCheckbox :checked="user.check" @click.stop="toggleCheck(index)" />

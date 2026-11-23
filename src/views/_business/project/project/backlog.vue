@@ -33,6 +33,14 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
+import {
+  AddOutline,
+  CreateOutline,
+  EllipsisVerticalOutline,
+  RefreshOutline,
+  TimeOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 import { deleteTask, fetchTaskList, finishTask, saveTask } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
 
@@ -316,8 +324,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="handleViewDetail(todo)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <div class="todo-title-row">
                       <span class="todo-title">{{ todo.title }}</span>

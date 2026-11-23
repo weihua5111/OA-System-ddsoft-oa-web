@@ -31,8 +31,8 @@ function handleClick() {
     role="button"
     tabindex="0"
     @click="handleClick"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <div class="share-icon" :style="{ backgroundColor: color }">
       <img v-if="icon.startsWith('/')" :src="icon" :alt="name" />

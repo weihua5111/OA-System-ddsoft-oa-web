@@ -160,8 +160,8 @@ const openModeOptions = [
           role="button"
           tabindex="0"
           @click="onStyle('style1')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="style-icon style1-icon">
             <div class="icon-grid">
@@ -175,8 +175,8 @@ const openModeOptions = [
           role="button"
           tabindex="0"
           @click="onStyle('style2')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="style-icon style2-icon">
             <div v-for="idx in 3" :key="idx" class="list-item">

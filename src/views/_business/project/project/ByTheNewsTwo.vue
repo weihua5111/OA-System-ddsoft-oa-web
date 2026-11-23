@@ -9,6 +9,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NBadge, NButton, NCard, NEmpty, NIcon, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
+import { MailOutline, NotificationsOutline, PersonOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 const loading = ref(false);

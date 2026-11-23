@@ -1051,8 +1051,8 @@ onMounted(() => {
             filterStatus = null;
             handleSearch();
           "
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <p class="text-xs text-gray-500 font-medium">服务总数</p>
           <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.total }}</p>
@@ -1066,8 +1066,8 @@ onMounted(() => {
             filterStatus = 'pending';
             handleSearch();
           "
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <p class="text-xs text-orange-500 font-medium">待处理</p>
           <p class="mt-1 text-2xl text-orange-600 font-bold">{{ stats.pending }}</p>
@@ -1081,8 +1081,8 @@ onMounted(() => {
             filterStatus = 'processing';
             handleSearch();
           "
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <p class="text-xs text-blue-500 font-medium">处理中</p>
           <p class="mt-1 text-2xl text-blue-600 font-bold">{{ stats.processing }}</p>
@@ -1096,8 +1096,8 @@ onMounted(() => {
             filterStatus = 'resolved';
             handleSearch();
           "
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <p class="text-xs text-green-500 font-medium">已解决</p>
           <p class="mt-1 text-2xl text-green-600 font-bold">{{ stats.resolved }}</p>

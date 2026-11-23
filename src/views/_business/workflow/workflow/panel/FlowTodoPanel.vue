@@ -259,8 +259,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click.stop="goToBusiness(1)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="card-title">待办工作</span>
               <NTooltip trigger="hover">
@@ -319,8 +319,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click.stop="goToBusiness(2)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="card-title">在办工作</span>
               <NTooltip trigger="hover">
@@ -386,8 +386,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click.stop="goToBusiness(4)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="card-title">待阅工作</span>
               <NTooltip trigger="hover">
@@ -442,8 +442,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click.stop="goToBusiness(3)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <span class="card-title">已办工作</span>
               <NTooltip trigger="hover">

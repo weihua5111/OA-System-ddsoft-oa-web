@@ -19,7 +19,7 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
-import { PlayOutline } from '@vicons/ionicons5';
+import { AddOutline, AlertCircleOutline, PersonOutline, PlayOutline, TimeOutline } from '@vicons/ionicons5';
 import {
   type KanbanColumn,
   TASK_PRIORITY_MAP,
@@ -208,8 +208,8 @@ function handleCreate() {
               @dragstart="handleDragStart(task)"
               @dragend="handleDragEnd"
               @click="handleTaskClick(task)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <!-- 任务标题 -->
               <div class="card-title" :style="{ color: task.color || undefined }">
@@ -295,8 +295,8 @@ function handleCreate() {
               role="button"
               tabindex="0"
               @click="handleCreate"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon :component="AddOutline" aria-hidden="true" />
               <span>{{ $t('oa.task.addTask') }}</span>

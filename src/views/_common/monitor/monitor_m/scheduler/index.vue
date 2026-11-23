@@ -101,8 +101,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleTabChange(tab.key as 'task' | 'log')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <Icon :icon="tab.icon" class="text-18px" />
             <span class="ml-8px">{{ tab.label }}</span>

@@ -664,8 +664,8 @@ const menuList = [
                       role="button"
                       tabindex="0"
                       @click="toggleAccountProtect('twoFactor')"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       <i></i>
                     </span>
@@ -678,8 +678,8 @@ const menuList = [
                       role="button"
                       tabindex="0"
                       @click="toggleAccountProtect('loginNotify')"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       <i></i>
                     </span>
@@ -692,8 +692,8 @@ const menuList = [
                       role="button"
                       tabindex="0"
                       @click="toggleAccountProtect('newDeviceGuard')"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       <i></i>
                     </span>
@@ -738,8 +738,8 @@ const menuList = [
                     role="button"
                     tabindex="0"
                     @click="toggleChannel('im')"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <i></i>
                   </span>
@@ -753,8 +753,8 @@ const menuList = [
                     role="button"
                     tabindex="0"
                     @click="toggleChannel('sms')"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <i></i>
                   </span>
@@ -768,8 +768,8 @@ const menuList = [
                     role="button"
                     tabindex="0"
                     @click="toggleChannel('msg')"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <i></i>
                   </span>
@@ -918,8 +918,8 @@ const menuList = [
         role="button"
         tabindex="0"
         @click.self="modifier.visible = false"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="acc-modal">
           <div class="acc-modal__head">

@@ -815,7 +815,7 @@ function showToast(text: string) {
                 tabindex="0"
                 @click="openDialog(s.dialog)"
                 @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <span class="setting-label">{{ s.label }}</span>
                 <span class="setting-value">{{ s.value }}</span>
@@ -871,7 +871,7 @@ function showToast(text: string) {
         tabindex="0"
         @click.self="closeDialog"
         @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="fe-dialog">
           <div class="fe-dialog__head">

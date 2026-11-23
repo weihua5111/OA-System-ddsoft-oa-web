@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import { CaretDownOutline, CaretUpOutline } from '@vicons/ionicons5';
 import { getFormDesignPage } from '@/service/api/formDesign/formDesign';
 
 defineOptions({
@@ -231,8 +232,8 @@ onMounted(() => {
         role="button"
         tabindex="0"
         @click="toggleExpand"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <span class="expand-text">
           {{ expanded ? '收起选项' : '展开选项' }}

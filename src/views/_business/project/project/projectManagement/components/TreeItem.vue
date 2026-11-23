@@ -10,6 +10,7 @@
  */
 import { computed } from 'vue';
 import { NIcon } from 'naive-ui';
+import { ChevronDownOutline, ChevronForwardOutline } from '@vicons/ionicons5';
 import type { ProjectTreeNode } from '../types';
 const props = withDefaults(defineProps<Props>(), {
   num: 0,
@@ -136,8 +137,8 @@ const leftOffset = computed(() => {
               role="button"
               tabindex="0"
               @click.stop="handlerExpand"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon :component="model.isExpand ? ChevronDownOutline : ChevronForwardOutline" aria-hidden="true" />
             </span>
@@ -193,8 +194,8 @@ const leftOffset = computed(() => {
               role="button"
               tabindex="0"
               @click.stop="handlerExpand"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon :component="model.isExpand ? ChevronDownOutline : ChevronForwardOutline" aria-hidden="true" />
             </span>

@@ -54,8 +54,8 @@ const leftToggle = () => {
       role="button"
       tabindex="0"
       @click="leftToggle"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <svg v-if="poolShow" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
         <path d="M10 3l-5 5 5 5V3z" />

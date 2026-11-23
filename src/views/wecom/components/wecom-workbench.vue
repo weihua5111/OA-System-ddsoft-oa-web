@@ -1402,8 +1402,8 @@ function materialNextPage() {
                 role="button"
                 tabindex="0"
                 @click="executeSearch(h)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ h }}
               </span>
@@ -1412,8 +1412,8 @@ function materialNextPage() {
                 role="button"
                 tabindex="0"
                 @click="clearSearchHistory"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ $t('common.clear') }}
               </span>
@@ -1449,8 +1449,8 @@ function materialNextPage() {
             role="button"
             tabindex="0"
             @click="switchCarousel(idx)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           ></span>
         </div>
       </div>
@@ -1611,8 +1611,8 @@ function materialNextPage() {
                         role="button"
                         tabindex="0"
                         @click="selectDay(cell.day)"
-                        @keydown.enter.prevent="$event.currentTarget?.click()"
-                        @keydown.space.prevent="$event.currentTarget?.click()"
+                        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                       >
                         <span v-if="cell.day" class="cal-day-num">{{ cell.day }}</span>
                         <span v-if="cell.hasEvent" class="cal-dot"></span>
@@ -1771,8 +1771,8 @@ function materialNextPage() {
                       :role="slide.link ? 'button' : undefined"
                       :tabindex="slide.link ? 0 : undefined"
                       @click="openNoticeSlide(slide)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       <div v-if="slide.text" class="sh-carousel-slide-text">
                         <p class="sh-carousel-slide-sub">{{ slide.text }}</p>
@@ -1805,8 +1805,8 @@ function materialNextPage() {
                       role="button"
                       tabindex="0"
                       @click="noticeCarouselGo(i)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     ></span>
                   </div>
                 </div>
@@ -1855,8 +1855,8 @@ function materialNextPage() {
                   role="button"
                   tabindex="0"
                   @click="openNoticeDetail(n.id)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <!-- 20261105-chenweihua：标题前的栏目分类标签去掉（同一个栏目已在 tab 上标出，重复占位） -->
                   <span v-if="n.unread" class="unread-new-tag">new</span>
@@ -1894,8 +1894,8 @@ function materialNextPage() {
                   role="button"
                   tabindex="0"
                   @click="openApp(q)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <!-- 20261118-chenweihua：图片图标铺满整个圆角块且不加底色；只有本地图标名才用品牌色底衬托白色图标（与 wecom-apps 同规则） -->
                   <div
@@ -1964,8 +1964,8 @@ function materialNextPage() {
               role="button"
               tabindex="0"
               @click="openApp(app)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <!-- 20261118-chenweihua：图片图标铺满整个圆角块且不加底色；只有本地图标名才用品牌色底衬托白色图标（与 wecom-apps 同规则） -->
               <div

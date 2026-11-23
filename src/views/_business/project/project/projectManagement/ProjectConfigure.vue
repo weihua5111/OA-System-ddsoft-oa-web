@@ -18,6 +18,7 @@ import {
   NSpace,
   useMessage
 } from 'naive-ui';
+import { AddOutline, CloseOutline } from '@vicons/ionicons5';
 import { fetchProjectConfig, saveProjectConfig } from './api';
 import type { ProjectConfig } from './types';
 

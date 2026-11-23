@@ -24,6 +24,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import { AddOutline, GridOutline, SearchOutline } from '@vicons/ionicons5';
 import type { GridComponentOption } from '../types';
 
 interface Props {
@@ -352,8 +353,8 @@ function getCategoryColor(category: string): string {
               tabindex="0"
               @dragstart="handleDragStart($event, comp)"
               @click="handleSelect(comp)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               >
               <div class="component-icon" :style="{ background: getCategoryColor(category) }">
@@ -370,8 +371,8 @@ function getCategoryColor(category: string): string {
                 role="button"
                 tabindex="0"
                 @click.stop="addComponent(comp)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NIcon :component="AddOutline" :size="14" aria-hidden="true" />
               </div>

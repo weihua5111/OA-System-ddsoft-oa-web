@@ -8,6 +8,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NEmpty, NIcon, NProgress, NTable, NTag, useLoadingBar } from 'naive-ui';
+import { PersonOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchProjectManagementList } from '@/views/_business/project/project/projectManagement/api';
 import PanelContainer from '../../components/PanelContainer.vue';
 // 引入API服务
@@ -119,8 +120,8 @@ onMounted(async () => {
           role="button"
           tabindex="0"
           @click="viewProject(project)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="project-info">
             <div class="project-title">{{ project.title }}</div>

@@ -15,7 +15,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NBadge, NButton, NCard, NCarousel, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
-import { EyeOutline, TimeOutline } from '@vicons/ionicons5';
+import { EllipsisVerticalOutline, EyeOutline, PinOutline, TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 
 interface NoticeItem {
@@ -279,8 +279,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="viewCarouselDetail(img)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <img :src="img.src" alt="轮播图" />
               </div>
@@ -298,8 +298,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleTabChange(tab.key)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ tab.title }}
               </div>
@@ -318,8 +318,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="viewNotice(notice)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="notice-icon">
                   <NBadge v-if="notice.readStatus === 0" dot color="#ff4d4f">

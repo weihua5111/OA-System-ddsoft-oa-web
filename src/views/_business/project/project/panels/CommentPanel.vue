@@ -29,6 +29,16 @@ import {
 } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
 import {
+  ChatbubbleOutline,
+  CreateOutline,
+  HeartOutline,
+  HeartSharp,
+  PersonOutline,
+  RefreshOutline,
+  ShareOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
+import {
   addComment as apiAddComment,
   likeComment as apiLikeComment,
   fetchCommentList,
@@ -615,8 +625,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="openArticle(article)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div v-if="article.coverImage" class="article-cover">
               <NImage

@@ -262,8 +262,8 @@ defineExpose({
           role="button"
           tabindex="0"
           @click="handleItemClick(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <!-- 时间线 -->
           <div v-if="index < mergedData.length - 1" class="timeline-line" />

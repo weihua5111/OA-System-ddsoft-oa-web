@@ -50,8 +50,8 @@ defineExpose({ show });
         role="button"
         tabindex="0"
         @click.self="handleCancel"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="design-confirm-box">
           <div class="design-confirm-header">
@@ -61,8 +61,8 @@ defineExpose({ show });
               role="button"
               tabindex="0"
               @click="handleCancel"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               &times;
             </span>

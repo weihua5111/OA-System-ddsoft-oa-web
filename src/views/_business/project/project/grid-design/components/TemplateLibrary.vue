@@ -6,6 +6,7 @@
  */
 import { computed, ref } from 'vue';
 import { NCollapse, NCollapseItem, NEmpty, NIcon, NInput, NScrollbar, NTag } from 'naive-ui';
+import { GridOutline } from '@vicons/ionicons5';
 import type { GridComponentOption } from '../types';
 
 interface Props {
@@ -135,8 +136,8 @@ function selectComponent(component: GridComponentOption) {
               tabindex="0"
               @dragstart="handleDragStart($event, comp)"
               @click="selectComponent(comp)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="component-icon">
                 <NTag size="small" :bordered="false" type="primary">

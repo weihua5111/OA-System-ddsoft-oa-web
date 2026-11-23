@@ -4,6 +4,7 @@
  */
 import { computed, ref } from 'vue';
 import { NAvatar, NButton, NIcon, NPopover, NSpace, NTag } from 'naive-ui';
+import { AddOutline, CloseOutline } from '@vicons/ionicons5';
 
 const props = defineProps<{
   modelValue: Array<{ id: number; name: string; photo?: string }>;

@@ -72,8 +72,8 @@ function handleAppClick(item: AppListItem) {
                     role="button"
                     tabindex="0"
                     @click="handleAppClick(app)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <template v-if="app.type === '1'">
                       <NAvatar v-if="app.icon" :size="42" :src="app.icon" :style="{ borderRadius: '8px' }" />

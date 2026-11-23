@@ -243,8 +243,8 @@ const handleBuiltinMore = () => {
             role="button"
             tabindex="0"
             @click="handleDayClick(day)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="day-number">{{ day.day }}</span>
             <div v-if="day.dutyType" class="duty-badge" :class="day.dutyType">

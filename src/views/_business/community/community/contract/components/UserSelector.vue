@@ -150,8 +150,8 @@ watch(
               role="button"
               tabindex="0"
               @click="toggleSelect(user)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               >
               <NAvatar :src="user.userImage || user.photo" :size="48" round />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NIcon, useMessage } from 'naive-ui';
+import { AddOutline, PlayCircleOutline, RemoveOutline } from '@vicons/ionicons5';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { operators, stepAppendEvents } from '../../definitionConfig/common/dict.js';
 import StartProcessSet from '../../definitionConfig/components/StartProcessSet.vue';

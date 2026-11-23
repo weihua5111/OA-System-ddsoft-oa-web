@@ -20,6 +20,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { AlertCircleOutline, CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
 import { type TaskFile, type TaskFinishRecord, fetchTaskFinishList } from './api';

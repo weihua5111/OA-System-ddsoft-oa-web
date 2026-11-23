@@ -85,8 +85,8 @@ const closeDetail = () => {
           role="button"
           tabindex="0"
           @click="openDetail(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           <div>{{ item.no }}</div>
           <div>{{ item.name }}</div>
@@ -99,8 +99,8 @@ const closeDetail = () => {
             role="button"
             tabindex="0"
             @click.stop="openDetail(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget).click()"
+            @keydown.space.prevent="($event.currentTarget).click()"
           >
             查看
           </div>
@@ -118,8 +118,8 @@ const closeDetail = () => {
             role="button"
             tabindex="0"
             @click="closeDetail"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget).click()"
+            @keydown.space.prevent="($event.currentTarget).click()"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="15 18 9 12 15 6" />
@@ -250,8 +250,8 @@ const closeDetail = () => {
           role="button"
           tabindex="0"
           @click="detailTab = t.id"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget).click()"
+          @keydown.space.prevent="($event.currentTarget).click()"
         >
           {{ t.name }}
         </div>

@@ -11,6 +11,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSelect, NTag, useMessage } from 'naive-ui';
+import { CheckmarkCircle } from '@vicons/ionicons5';
 import { clockIn, clockOut, fetchAddress, fetchCheckinType, fetchClockIn } from '@/service/api/checkin';
 
 const message = useMessage();
@@ -245,8 +246,8 @@ onBeforeUnmount(() => {
               role="button"
               tabindex="0"
               @click="handlePuncherIn"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="btn-status">{{ startTime ? '已打卡' : '未打卡' }}</div>
               <div class="btn-time">{{ currentTimeStr }}</div>
@@ -258,8 +259,8 @@ onBeforeUnmount(() => {
               role="button"
               tabindex="0"
               @click="handlePuncherOut"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="btn-status">{{ endTime ? '已打卡' : '未打卡' }}</div>
               <div class="btn-time">{{ currentTimeStr }}</div>

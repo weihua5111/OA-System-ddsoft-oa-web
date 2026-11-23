@@ -548,8 +548,8 @@ function onHelpSearchBlur() {
               role="button"
               tabindex="0"
               @click="openBasicSettings"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <WecomIcon name="settings" :size="18" color="rgb(var(--primary-color))" />
             </span>
@@ -598,8 +598,8 @@ function onHelpSearchBlur() {
           role="button"
           tabindex="0"
           @click="onNavClick(item.text)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="nav-icon">
             <WecomIcon :name="item.iconName" :size="26" :color="primaryHex" />
@@ -615,8 +615,8 @@ function onHelpSearchBlur() {
           role="button"
           tabindex="0"
           @click="onNavClick(item.text)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="nav-icon">
             <WecomIcon :name="item.iconName" :size="26" :color="primaryHex" />
@@ -636,8 +636,8 @@ function onHelpSearchBlur() {
             role="button"
             tabindex="0"
             @click="activeTab = tab.key"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ tab.label }}
           </span>
@@ -651,8 +651,8 @@ function onHelpSearchBlur() {
             role="button"
             tabindex="0"
             @click="onFeatureClick(f)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="feat-icon" :class="f.iconColor">
               <WecomIcon
@@ -710,8 +710,8 @@ function onHelpSearchBlur() {
                   role="button"
                   tabindex="0"
                   @click="aiSlideIdx = idx"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 />
               </div>
               <div class="ai-counter">
@@ -760,8 +760,8 @@ function onHelpSearchBlur() {
             role="button"
             tabindex="0"
             @click="openTrainingInNewWindow"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ $t('wecom.viewMore') }}
           </span>
@@ -772,8 +772,8 @@ function onHelpSearchBlur() {
             role="button"
             tabindex="0"
             @click="toggleHelpSearch"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <WecomIcon name="search" :size="14" color="#6b7280" />
           </span>

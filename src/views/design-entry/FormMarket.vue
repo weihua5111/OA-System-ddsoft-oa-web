@@ -238,8 +238,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleCarouselClick(img.imgUrl)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NImage :src="imgUrl + img.img" object-fit="cover" class="carousel-image" preview-disabled />
         </div>

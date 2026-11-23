@@ -714,8 +714,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="goToDetail(project)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="card-header" :style="{ background: project.color || '#0088fe' }">
                 <div class="card-title">{{ project.name || project.title }}</div>

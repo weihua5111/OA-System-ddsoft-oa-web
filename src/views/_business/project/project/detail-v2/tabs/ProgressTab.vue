@@ -354,8 +354,8 @@ function viewMilestoneDetail(name: string) {
               role="button"
               tabindex="0"
               @click="viewTaskDetail(task.name)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="task-status-indicator" :class="task.status.toLowerCase()"></div>
               <div class="task-info">
@@ -440,8 +440,8 @@ function viewMilestoneDetail(name: string) {
                     role="button"
                     tabindex="0"
                     @click="viewMilestoneDetail(milestone.name)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ milestone.name }}
                   </span>

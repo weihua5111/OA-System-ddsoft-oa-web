@@ -5,6 +5,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NGi, NGrid, NIcon, NStatistic } from 'naive-ui';
+import { EllipsisHorizontalOutline, TrendingDownOutline, TrendingUpOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {

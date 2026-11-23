@@ -121,8 +121,8 @@ function handleMineClick() {
               role="button"
               tabindex="0"
               @click="handleAppClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <NBadge v-if="item.num" :value="item.num" :max="99" />
@@ -140,8 +140,8 @@ function handleMineClick() {
               role="button"
               tabindex="0"
               @click="handleAppClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <NBadge v-if="item.num" :value="item.num" :max="99" />
@@ -159,8 +159,8 @@ function handleMineClick() {
               role="button"
               tabindex="0"
               @click="handleAppClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <NBadge v-if="item.num" :value="item.num" :max="99" />
@@ -193,8 +193,8 @@ function handleMineClick() {
               role="button"
               tabindex="0"
               @click="handleAppClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar v-if="item.icon" :size="42" :src="item.icon" :style="{ borderRadius: '8px' }" />
               <NBadge v-if="item.num" :value="item.num" :max="99">
@@ -242,8 +242,8 @@ function handleMineClick() {
                 role="button"
                 tabindex="0"
                 @click="handleTodoClick"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="stat-icon">
                   <NAvatar :size="32">
@@ -264,8 +264,8 @@ function handleMineClick() {
                 role="button"
                 tabindex="0"
                 @click="handleMessageClick"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="stat-icon">
                   <NBadge :value="messageCount" :max="99">
@@ -288,8 +288,8 @@ function handleMineClick() {
                 role="button"
                 tabindex="0"
                 @click="handleMineClick"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="stat-icon">
                   <NAvatar :size="32">
@@ -320,8 +320,8 @@ function handleMineClick() {
               role="button"
               tabindex="0"
               @click="handleAppClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <span :style="{ color: item.color }">{{ item.title || item.appName }}</span>
@@ -338,8 +338,8 @@ function handleMineClick() {
               role="button"
               tabindex="0"
               @click="handleAppClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <span :style="{ color: item.color }">{{ item.title || item.appName }}</span>
@@ -356,8 +356,8 @@ function handleMineClick() {
               role="button"
               tabindex="0"
               @click="handleAppClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar v-if="item.icon" :size="16" :src="item.icon" />
               <span :style="{ color: item.color }">{{ item.title || item.appName }}</span>

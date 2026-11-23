@@ -19,6 +19,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+import { AddOutline, ThumbsUpOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import { addComment, addLike, deleteLike, fetchCommentList } from './api';
 import type { ProjectComment } from './types';
@@ -232,8 +233,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleLike(comment)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NIcon
                   :component="ThumbsUpOutline"
@@ -247,8 +248,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="showReplyInput(comment)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 回复
               </span>

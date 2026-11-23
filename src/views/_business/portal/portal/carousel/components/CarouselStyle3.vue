@@ -63,8 +63,8 @@ function getImageUrl(url: string) {
           role="button"
           tabindex="0"
           @click="handleImageClick(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           >
           <NImage :src="getImageUrl(item.url)" object-fit="cover" class="carousel-image" preview-disabled />

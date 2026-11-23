@@ -25,6 +25,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { ArrowForwardOutline, EllipsisHorizontalOutline } from '@vicons/ionicons5';
 
 const router = useRouter();
 const message = useMessage();

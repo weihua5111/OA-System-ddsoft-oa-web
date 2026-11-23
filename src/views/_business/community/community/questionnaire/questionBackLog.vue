@@ -92,8 +92,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="goToParticipate"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="stat-icon pending">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -113,8 +113,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="goToParticipated"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="stat-icon completed">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -146,8 +146,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="goToManage"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="stat-icon manage">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">

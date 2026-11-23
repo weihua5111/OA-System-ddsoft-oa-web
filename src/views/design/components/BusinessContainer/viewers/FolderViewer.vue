@@ -272,8 +272,8 @@ watch(
           role="button"
           tabindex="0"
           @click="switchTab(index)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           {{ folder.name }}({{ getMergedFolderItemCount(folder) }})
         </div>
@@ -288,8 +288,8 @@ watch(
             role="button"
             tabindex="0"
             @click="goBack"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             返回上一级
           </span>
@@ -308,8 +308,8 @@ watch(
             role="button"
             tabindex="0"
             @click="changePage(currentPage - 1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
               <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
@@ -323,8 +323,8 @@ watch(
             role="button"
             tabindex="0"
             @click="changePage(currentPage + 1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
               <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
@@ -345,8 +345,8 @@ watch(
           role="button"
           tabindex="0"
           @click="handleItemClickInternal(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <!-- 图标 -->
           <div class="item-icon">

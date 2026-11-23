@@ -9,6 +9,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NForm, NFormItem, NIcon, NInput, NSwitch, useMessage } from 'naive-ui';
+import { SaveOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 

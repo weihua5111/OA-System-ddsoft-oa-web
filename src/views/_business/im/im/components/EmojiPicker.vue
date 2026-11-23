@@ -290,8 +290,8 @@ emojiLog(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
             role="button"
             tabindex="0"
             @click="selectEmoji({ emoji: e })"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ e }}
           </span>

@@ -1070,8 +1070,8 @@ loadData();
                   role="button"
                   tabindex="0"
                   @click="handleCategoryChange(item.value as TemplateCategory | 'all')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="category-name">{{ item.label }}</span>
                   <span class="category-count">{{ categoryStats[item.value] || 0 }}</span>
@@ -1087,8 +1087,8 @@ loadData();
               role="button"
               tabindex="0"
               @click="openClauseDrawer"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon :component="PricetagsOutline" :size="16" aria-hidden="true" />
               <span>条款库</span>

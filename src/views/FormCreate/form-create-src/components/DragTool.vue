@@ -82,8 +82,8 @@ export default defineComponent({
     role="button"
     tabindex="0"
     @click.stop="active"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget).click()"
+    @keydown.space.prevent="($event.currentTarget).click()"
   >
     <div v-if="mask" class="_fd-drag-mask"></div>
     <div v-if="hidden" class="_fd-drag-hidden">

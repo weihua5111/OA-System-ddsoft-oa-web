@@ -123,8 +123,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="goToDetail(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <img :src="item.url" :alt="item.title" @error="e => handleImageError(e, item)" />
           <div v-if="item.title" class="carousel-caption">

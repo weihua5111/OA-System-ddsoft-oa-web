@@ -171,8 +171,8 @@ const handleBuiltinMore = () => {
           role="button"
           tabindex="0"
           @click="handleTaskClick(task)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="task-left">
             <div class="task-title">{{ task.title }}</div>

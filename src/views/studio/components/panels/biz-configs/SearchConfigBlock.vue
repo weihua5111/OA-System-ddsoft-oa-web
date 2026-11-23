@@ -167,8 +167,8 @@ function onKeyword(i: number, val: string) {
             role="button"
             tabindex="0"
             @click="onStyle(s.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="style-preview" v-html="sanitizeRichTextHtml(styledSvgs[idx])"></div>
             <div v-if="styleId === s.id" class="selected-icon">✓</div>

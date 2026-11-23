@@ -18,6 +18,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { AddOutline } from '@vicons/ionicons5';
 import { fetchProjectPage, fetchProjectTypeDict } from './api';
 import type { Project } from './types';
 import { PROJECT_STATUS_MAP } from './types';

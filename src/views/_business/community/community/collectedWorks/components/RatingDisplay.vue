@@ -116,8 +116,8 @@ const formatScore = (score?: number) => {
         @mouseenter="handleMouseEnter(star.index)"
         @mouseleave="handleMouseLeave"
         @click="handleClick(star.index)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <!-- 满星 -->
         <icon-park-outline-star v-if="star.filled" theme="filled" />

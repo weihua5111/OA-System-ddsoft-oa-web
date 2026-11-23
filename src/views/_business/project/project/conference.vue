@@ -12,6 +12,7 @@ import { onMounted, ref } from 'vue';
 import { h } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCalendar, NCard, NEmpty, NGi, NGrid, NIcon, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline, TodayOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 const router = useRouter();
@@ -135,8 +136,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="onEventClick(event)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="event-time">{{ event.start }} - {{ event.end }}</div>
             <div class="event-title">{{ event.title }}</div>

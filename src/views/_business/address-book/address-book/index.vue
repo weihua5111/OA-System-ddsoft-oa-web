@@ -535,8 +535,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleViewUser(user)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="user-card-header">
                   <NAvatar :src="getAvatarSrc(user)" :size="60" round />
@@ -583,8 +583,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleViewUser(user)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 >
                 <NAvatar :src="getAvatarSrc(user)" :size="40" round />

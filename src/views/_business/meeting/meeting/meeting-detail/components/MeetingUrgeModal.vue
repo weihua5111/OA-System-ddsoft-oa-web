@@ -9,6 +9,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NModal, NSpace, NTag, useMessage } from 'naive-ui';
+import { NotificationsOutline } from '@vicons/ionicons5';
 import { callDept, callPerson, fetchMeetingDept, fetchMeetingPerson } from '../../api';
 import type { MeetingDept, MeetingPerson } from '../../types';
 

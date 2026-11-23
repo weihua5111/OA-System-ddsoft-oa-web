@@ -207,8 +207,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="openImgViewer(i)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <img :src="src" alt="" />
             </div>

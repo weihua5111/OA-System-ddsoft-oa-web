@@ -88,8 +88,8 @@ function getIconUrl(iconPath: string): string {
           role="button"
           tabindex="0"
           @click="handleClick(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="menu-img">
             <SmartIcon :icon="item.structureValue" :fallback="item.name?.charAt(0) || '?'" />
@@ -131,8 +131,8 @@ function getIconUrl(iconPath: string): string {
             role="button"
             tabindex="0"
             @click="handleClick(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="menu-img">
               <SmartIcon :icon="item.structureValue" :fallback="item.name?.charAt(0) || '?'" />
@@ -165,8 +165,8 @@ function getIconUrl(iconPath: string): string {
                 role="button"
                 tabindex="0"
                 @click="handleClick(child)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <SmartIcon
                   v-if="child.structureValue && child.structure != 0"
@@ -189,8 +189,8 @@ function getIconUrl(iconPath: string): string {
                 role="button"
                 tabindex="0"
                 @click="handleClick(child)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div style="width: 169px; overflow: hidden">{{ child.name }}</div>
               </div>
@@ -205,8 +205,8 @@ function getIconUrl(iconPath: string): string {
                 role="button"
                 tabindex="0"
                 @click="handleClick(child)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="menu-img">
                   <SmartIcon :icon="child.structureValue" :fallback="child.name?.charAt(0) || '?'" />
@@ -228,8 +228,8 @@ function getIconUrl(iconPath: string): string {
                 role="button"
                 tabindex="0"
                 @click="handleClick(child)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <SmartIcon
                   v-if="child.structureValue && child.structure != 0"
@@ -250,8 +250,8 @@ function getIconUrl(iconPath: string): string {
                 role="button"
                 tabindex="0"
                 @click="handleClick(child)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 >
                 <SmartIcon :icon="child.structureValue" :size="50" :fallback="child.name?.charAt(0) || '?'" />
@@ -270,8 +270,8 @@ function getIconUrl(iconPath: string): string {
                 role="button"
                 tabindex="0"
                 @click="handleClick(child)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <SmartIcon
                   :icon="child.structureValue"

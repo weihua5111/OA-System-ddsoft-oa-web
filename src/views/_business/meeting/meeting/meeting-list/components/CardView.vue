@@ -5,6 +5,7 @@
 import { computed } from 'vue';
 import { NAvatar, NButton, NCard, NDropdown, NGi, NGrid, NIcon, NSpace, NTag } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
+import { CalendarOutline, EllipsisVerticalOutline, PersonOutline, TimeOutline } from '@vicons/ionicons5';
 import type { MeetingDetail } from '../../types';
 
 const props = defineProps<{

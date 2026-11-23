@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue';
 import { NButton, NIcon, NSpin, NTag } from 'naive-ui';
+import { ChevronDownOutline, ChevronUpOutline, CloseOutline, RefreshOutline } from '@vicons/ionicons5';
 
 interface Props {
   title?: string;

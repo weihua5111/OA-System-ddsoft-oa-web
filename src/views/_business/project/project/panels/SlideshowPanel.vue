@@ -192,8 +192,8 @@ onUnmounted(() => {
             role="button"
             tabindex="0"
             @click="goToMoreGroups"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <svg
               t="1672214486204"
@@ -235,8 +235,8 @@ onUnmounted(() => {
                   role="button"
                   tabindex="0"
                   @click="goToGroupDetail(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <div class="card-image">
                     <img :src="item.imageUrl" :alt="item.title" @error="handleImageError" />

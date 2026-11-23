@@ -18,6 +18,7 @@
  */
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { NAvatar, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
+import { MedalOutline, TrendingDownOutline, TrendingUpOutline, TrophyOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import type { RankingItem, RankingResponse } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
@@ -207,8 +208,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="switchType(option.value)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="tab-icon" :class="option.icon"></span>
           <span class="tab-label">{{ option.label }}</span>
@@ -240,8 +241,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleUserClick(item.userId)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <!-- 排名 -->
           <div

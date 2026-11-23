@@ -910,8 +910,8 @@ onMounted(() => {
             filterStatus = null;
             handleSearch();
           "
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="flex items-center justify-between">
             <div>
@@ -931,8 +931,8 @@ onMounted(() => {
             filterStatus = 'todo';
             handleSearch();
           "
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="flex items-center justify-between">
             <div>
@@ -952,8 +952,8 @@ onMounted(() => {
             filterStatus = 'in_progress';
             handleSearch();
           "
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="flex items-center justify-between">
             <div>
@@ -973,8 +973,8 @@ onMounted(() => {
             filterStatus = 'completed';
             handleSearch();
           "
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="flex items-center justify-between">
             <div>

@@ -35,6 +35,7 @@ import {
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import moment from 'dayjs';
 import { Icon } from '@iconify/vue';
+import { Heart, HeartOutline } from '@vicons/ionicons5';
 import {
   addFromFollow,
   deleteByFollow,
@@ -425,8 +426,8 @@ function getCompanyList() {
                 role="button"
                 tabindex="0"
                 @click="getHistoryList"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 历史提示
               </span>

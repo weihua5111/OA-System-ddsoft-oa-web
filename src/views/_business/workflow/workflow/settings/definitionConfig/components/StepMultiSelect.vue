@@ -179,8 +179,8 @@ watch(showPopover, v => {
               role="button"
               tabindex="0"
               @click.stop="clearAll"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               ×
             </span>

@@ -18,7 +18,19 @@
  */
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { NButton, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
-import { StarOutline } from '@vicons/ionicons5';
+import {
+  AddOutline,
+  AnalyticsOutline,
+  BuildOutline,
+  ChatbubblesOutline,
+  DocumentTextOutline,
+  FolderOutline,
+  HelpCircleOutline,
+  HomeOutline,
+  PersonOutline,
+  SettingsOutline,
+  StarOutline
+} from '@vicons/ionicons5';
 import type { QuickEntry } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
 // ========== Props & Emits ==========
@@ -316,8 +328,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleCategoryFilter(null)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             全部
           </div>
@@ -329,8 +341,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleCategoryFilter(cat)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ cat }}
           </div>
@@ -346,8 +358,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="openShortcut(shortcut)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             >
             <div class="entry-icon" :style="{ background: shortcut.color + '18', color: shortcut.color }">

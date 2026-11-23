@@ -678,8 +678,8 @@ const generateShadingBackgroundRandom = () => {
           role="button"
           tabindex="0"
           @click.stop="changeGradientName(item.name)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <GradientFill :name="item.name" :type="background.gradientType" :colors="item.colors"></GradientFill>
         </div>
@@ -826,8 +826,8 @@ const generateShadingBackgroundRandom = () => {
             role="button"
             tabindex="0"
             @click="changeGridColor(item.color)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           ></div>
         </div>
       </div>
@@ -846,8 +846,8 @@ const generateShadingBackgroundRandom = () => {
             role="button"
             tabindex="0"
             @click="changeGridColor(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           ></div>
         </div>
       </div>
@@ -997,8 +997,8 @@ const generateShadingBackgroundRandom = () => {
           role="button"
           tabindex="0"
           @click="changeShadingElement(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         ></div>
       </div>
     </div>

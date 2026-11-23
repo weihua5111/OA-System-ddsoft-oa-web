@@ -484,25 +484,50 @@ async function registerCurrentDevice() {
 }
 
 /**
- * P0-2: 拉取离线消息
+ * 离线消息补拉：进行中去重 + 失败短冷却。
+ *
+ * handleConnectionOpen 在**每次**通道打开时都会调一次，而后端 /offline 是 drainQueue
+ * （破坏性排空：拉走后队列就空了）。通道抖动/重连风暴时，同一批消息会被反复拉，
+ * 既没有新消息可 ingest，又把 /fe/im/message/offline 打到限流(429)。
+ * 去重保证同一时刻最多一个在飞请求；冷却让刚成功/刚失败的一轮风暴里不再连发。
  */
+let offlineFetchPromise: Promise<void> | null = null;
+let offlineFetchBlockUntil = 0;
+const OFFLINE_FETCH_COOLDOWN_MS = 5000;
+
 async function fetchOfflineMessages() {
-  try {
-    const offlineMessages = await getOfflineMessages();
-    if (!offlineMessages?.length) {
-      imWsLog('[IM WS] 无离线消息');
-      return;
+  // 已有补拉在飞：直接复用，不另起一次 drainQueue
+  if (offlineFetchPromise) return offlineFetchPromise;
+  // 冷却期内（刚拉过或刚失败）跳过：drainQueue 幂等无意义，只制造限流
+  if (Date.now() < offlineFetchBlockUntil) return;
+
+  offlineFetchPromise = (async () => {
+    try {
+      const offlineMessages = await getOfflineMessages();
+      if (!offlineMessages?.length) {
+        imWsLog('[IM WS] 无离线消息');
+        return;
+      }
+      imWsLog('[IM WS] 拉取到离线消息:', offlineMessages.length, '条');
+      const { success, fail } = ingestOfflineEnvelopes({
+        envelopes: offlineMessages as Record<string, string>[],
+        currentUserId: getSessionId(),
+        onMessage: msg => handleMessage(msg),
+        warn: (...a) => imWsWarn(...a)
+      });
+      imWsLog('[IM WS] 离线消息处理完成: success=', success, 'fail=', fail);
+    } catch (e) {
+      // 429 / 超时已是预期内的后端噪音：只记一行 IM 日志，不再抛出放大成用户可见错误
+      imWsWarn('[IM WS] 拉取离线消息失败:', e);
+    } finally {
+      offlineFetchBlockUntil = Date.now() + OFFLINE_FETCH_COOLDOWN_MS;
     }
-    imWsLog('[IM WS] 拉取到离线消息:', offlineMessages.length, '条');
-    const { success, fail } = ingestOfflineEnvelopes({
-      envelopes: offlineMessages as Record<string, string>[],
-      currentUserId: getSessionId(),
-      onMessage: msg => handleMessage(msg),
-      warn: (...a) => imWsWarn(...a)
-    });
-    imWsLog('[IM WS] 离线消息处理完成: success=', success, 'fail=', fail);
-  } catch (e) {
-    imWsWarn('[IM WS] 拉取离线消息失败:', e);
+  })();
+
+  try {
+    await offlineFetchPromise;
+  } finally {
+    offlineFetchPromise = null;
   }
 }
 

@@ -104,8 +104,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleCategoryChange(category.key)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="tab-icon">
             <svg viewBox="0 0 24 24" width="20" height="20">
@@ -133,8 +133,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="openApp(app)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NCard hoverable class="app-card">
                 <div class="app-content">

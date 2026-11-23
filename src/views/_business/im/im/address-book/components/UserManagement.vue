@@ -777,8 +777,8 @@ const uploadData = { direName: 'userAvatar' };
                   role="button"
                   tabindex="0"
                   @click="handleDeptSelect([node.id])"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="dept-name">{{ node.name }}</span>
                   <span v-if="node.userCount" class="dept-count">({{ node.userCount }})</span>

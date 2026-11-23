@@ -144,8 +144,8 @@ onBeforeUnmount(stopAutoPlay);
           :role="slide.link ? 'button' : undefined"
           :tabindex="slide.link ? 0 : undefined"
           @click="openSlide(slide)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div v-if="slide.text" class="sh-carousel-slide-text">
             <p class="sh-carousel-slide-sub">{{ slide.text }}</p>
@@ -168,8 +168,8 @@ onBeforeUnmount(stopAutoPlay);
           role="button"
           tabindex="0"
           @click="go(i)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         ></span>
       </div>
     </div>

@@ -536,8 +536,8 @@ onUnmounted(() => {
           role="button"
           tabindex="0"
           @click="scrollToSection('home')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="cp-logo-icon">
             <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
@@ -660,8 +660,8 @@ onUnmounted(() => {
                 role="button"
                 tabindex="0"
                 @click="scrollToSection('home')"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <Icon icon="mdi:chevron-right" :width="14" aria-hidden="true" />
               </span>
@@ -674,8 +674,8 @@ onUnmounted(() => {
                   role="button"
                   tabindex="0"
                   @click="window.$message?.info?.('演示环境：公告详情待接入')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="cp-notice-type">{{ n.type }}</span>
                   <span class="cp-notice-title">{{ n.text }}</span>
@@ -817,8 +817,8 @@ onUnmounted(() => {
               role="button"
               tabindex="0"
               @click="handleViewAffair(a.title)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="cp-affair-info">
                 <div class="cp-affair-title-row">

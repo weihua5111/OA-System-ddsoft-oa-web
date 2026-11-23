@@ -31,7 +31,13 @@ import {
   NTimelineItem,
   useMessage
 } from 'naive-ui';
-import { RefreshOutline, SearchOutline } from '@vicons/ionicons5';
+import {
+  CheckmarkCircleOutline,
+  CloseCircleOutline,
+  RefreshOutline,
+  SearchOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { fetchExternalQuery } from '@/service/api/workflow';
 import type { ExternalQueryResp, ExternalStepInfo } from '@/service/api/workflow/types';
 import { $t } from '@/locales';

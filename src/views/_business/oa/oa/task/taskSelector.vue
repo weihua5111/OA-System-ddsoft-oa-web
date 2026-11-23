@@ -22,7 +22,7 @@ import {
   NTree,
   useMessage
 } from 'naive-ui';
-import { SearchOutline } from '@vicons/ionicons5';
+import { CheckmarkCircleOutline, SearchOutline } from '@vicons/ionicons5';
 import { type Task, type TaskStatus, type TaskTreeNode, fetchTaskList, fetchTaskTree } from '../api';
 
 const props = defineProps<{
@@ -220,8 +220,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleSelect(task)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="task-checkbox">
                 <NCheckbox :checked="isSelected(task)" />

@@ -30,6 +30,7 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
+import { DocumentOutline, FilmOutline, FolderOutline, ImageOutline } from '@vicons/ionicons5';
 import { openFilePreview } from '@/components/file-viewer';
 
 const message = useMessage();
@@ -403,8 +404,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleRouterToFileSystem"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             更多&gt;
           </span>

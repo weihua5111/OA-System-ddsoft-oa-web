@@ -395,8 +395,8 @@ async function handleExport() {
             role="button"
             tabindex="0"
             @click="handleDetail(row)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ row.title }}
           </div>

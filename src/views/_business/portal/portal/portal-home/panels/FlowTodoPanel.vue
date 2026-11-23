@@ -5,6 +5,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NCard, NGi, NGrid, NIcon, NProgress, NStatistic, NTooltip, useMessage } from 'naive-ui';
+import { CaretDownOutline, CaretUpOutline, InformationCircleOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 import MiniPie from './components/MiniPie.vue';
 
@@ -144,8 +145,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="goToBusiness(1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="flow-card-header">
               <span class="flow-card-title">待办工作</span>
@@ -184,8 +185,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="goToBusiness(2)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="flow-card-header">
               <span class="flow-card-title">在办工作</span>
@@ -232,8 +233,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="goToBusiness(4)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="flow-card-header">
               <span class="flow-card-title">待阅工作</span>
@@ -271,8 +272,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="goToBusiness(1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="flow-card-header">
               <span class="flow-card-title">工作数据</span>

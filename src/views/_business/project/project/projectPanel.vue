@@ -12,6 +12,7 @@ import { h } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NEmpty, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { ArrowForwardOutline, EllipsisHorizontalOutline } from '@vicons/ionicons5';
 
 const router = useRouter();
 const message = useMessage();

@@ -5,6 +5,7 @@
  */
 import { computed, ref } from 'vue';
 import { NIcon, NImage, useMessage } from 'naive-ui';
+import { ArchiveOutline, DocumentTextOutline, FilmOutline, FolderOutline, ImageOutline } from '@vicons/ionicons5';
 import { openFilePreview } from '@/components/file-viewer';
 
 interface FileItem {
@@ -218,8 +219,8 @@ function openFile() {
     tabindex="0"
     @click="handleClick"
     @dblclick="handleDoubleClick"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <!-- 文件图标/缩略图 -->
     <div class="file-icon">

@@ -1579,8 +1579,8 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
                 tabindex="0"
                 draggable="true"
                 @click="createBarElement"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 @dragstart="e => handleBarCodeDragStart(e)"
               >
                 <span class="item-icon tone-blue"><IconPayCodeTwo theme="outline" :size="22" :stroke-width="3" /></span>
@@ -1594,8 +1594,8 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
                 tabindex="0"
                 draggable="true"
                 @click="createQRElement('A1')"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 @dragstart="e => handleQRCodeDragStart(e, 'A1')"
               >
                 <span class="item-icon tone-blue">
@@ -1611,8 +1611,8 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
                 tabindex="0"
                 draggable="true"
                 @click="openUpload"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 @dragstart="e => handleAIImageDragStart(e)"
               >
                 <span class="item-icon tone-purple">

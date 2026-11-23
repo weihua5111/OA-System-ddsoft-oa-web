@@ -31,6 +31,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
+import { AddOutline, GridOutline, ListOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import {
   batchDeleteProject,

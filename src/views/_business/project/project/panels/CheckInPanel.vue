@@ -258,8 +258,8 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             @click="handleCheckIn"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="btn-content">
               <div class="btn-time">{{ attendanceTime }}</div>
@@ -275,8 +275,8 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             @click="handleCheckOut"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="btn-content">
               <div class="btn-time">{{ closingTime }}</div>

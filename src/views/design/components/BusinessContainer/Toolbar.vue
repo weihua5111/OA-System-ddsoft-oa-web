@@ -270,8 +270,8 @@ defineExpose({
       role="button"
       tabindex="0"
       @click="handleSettings"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       设置
     </div>
@@ -280,8 +280,8 @@ defineExpose({
       role="button"
       tabindex="0"
       @click="handleTitle"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       标题
     </div>
@@ -290,8 +290,8 @@ defineExpose({
       role="button"
       tabindex="0"
       @click="handleCopy"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       复制
     </div>
@@ -300,8 +300,8 @@ defineExpose({
       role="button"
       tabindex="0"
       @click="handleDelete"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       删除
     </div>

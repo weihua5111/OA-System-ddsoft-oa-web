@@ -382,8 +382,8 @@ onMounted(() => {
         role="button"
         tabindex="0"
         @click="handleClickUser(user)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <NCheckbox
           v-if="isSelect"
@@ -431,8 +431,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleClickUser(user)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NCheckbox
               v-if="isSelect"
@@ -471,8 +471,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleClickUser(user)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NCheckbox
               v-if="isSelect"
@@ -527,8 +527,8 @@ onMounted(() => {
                 tabindex="0"
                 :style="{ paddingLeft: `${12 + dept.level * 14}px` }"
                 @click="handleClickUser(user)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NCheckbox
                   v-if="isSelect"

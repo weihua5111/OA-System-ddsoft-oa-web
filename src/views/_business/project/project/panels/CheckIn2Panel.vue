@@ -13,6 +13,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NButton, NCard, NDatePicker, NEmpty, NIcon, NSelect, NSpin, NTag, useMessage } from 'naive-ui';
 import moment from 'dayjs';
+import { LaptopOutline } from '@vicons/ionicons5';
 import { clockIn, clockOut, fetchAddress, fetchCheckinType, fetchClockIn } from '@/service/api/checkin';
 
 const message = useMessage();
@@ -259,8 +260,8 @@ onBeforeUnmount(() => {
               role="button"
               tabindex="0"
               @click="handleClockIn"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="clock-time">{{ countDownTime }}</div>
               <div class="clock-label">{{ startTime ? '已打卡' : '上班打卡' }}</div>
@@ -272,8 +273,8 @@ onBeforeUnmount(() => {
               role="button"
               tabindex="0"
               @click="handleClockOut"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="clock-time">{{ countDownTime }}</div>
               <div class="clock-label">{{ endTime ? '已打卡' : '下班打卡' }}</div>

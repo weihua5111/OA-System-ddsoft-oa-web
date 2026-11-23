@@ -131,8 +131,8 @@ function handleMenuSelect(key: string) {
           role="button"
           tabindex="0"
           @click="emit('update:modelValue', tab.id)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           @dblclick="startEdit(tab)"
           @contextmenu="e => handleContextMenu(e, tab)"
         >

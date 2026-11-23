@@ -49,8 +49,8 @@ function goToTarget(data: AssociationItem) {
         role="button"
         tabindex="0"
         @click="goToTarget(item)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <span class="chart-indicator"></span>
         <NRow style="text-align: center">

@@ -26,7 +26,21 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { AddOutline, GridOutline, ListOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
+import {
+  AddOutline,
+  AlertCircleOutline,
+  CheckmarkDoneOutline,
+  CreateOutline,
+  EllipsisHorizontalOutline,
+  EyeOutline,
+  GridOutline,
+  ListOutline,
+  PauseOutline,
+  PlayOutline,
+  RefreshOutline,
+  SearchOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 import {
   TASK_PRIORITY_MAP,
   TASK_STATUS_MAP,

@@ -20,6 +20,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+import { QrCodeOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import PanelContainer from '../../components/PanelContainer.vue';
 
@@ -240,8 +241,8 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             @click="goToApp(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <img v-if="app.icon" :src="app.icon" :alt="app.name" />
             <span v-else class="app-placeholder">{{ app.name[0] }}</span>
@@ -300,8 +301,8 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             @click="goToApp(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <img v-if="app.icon" :src="app.icon" :alt="app.name" />
             <span v-else class="app-placeholder">{{ app.name[0] }}</span>
@@ -315,8 +316,8 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             @click="goToFlow(1)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="stat-value" style="color: #3aa0ff">{{ flowStats.daiBan }}</span>
             <span class="stat-label">待办工作</span>
@@ -326,8 +327,8 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             @click="goToFlow(4)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="stat-value" style="color: #36cbcb">{{ flowStats.daiYue }}</span>
             <span class="stat-label">待阅工作</span>
@@ -337,8 +338,8 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             @click="goToFlow(2)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="stat-value" style="color: #4ecb73">{{ flowStats.yiBan }}</span>
             <span class="stat-label">已办工作</span>

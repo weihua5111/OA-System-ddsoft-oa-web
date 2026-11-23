@@ -353,8 +353,8 @@ function handleClose() {
             role="button"
             tabindex="0"
             @click="handleSelect(icon)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <component :is="icon" class="icon-component" />
             <span class="icon-name">{{ icon.replace('Icon', '') }}</span>

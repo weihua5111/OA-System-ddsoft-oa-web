@@ -30,7 +30,7 @@ import type { DataTableColumns, PaginationProps } from 'naive-ui';
 
 // 20260825-修复：CrmContractStatusLabels/Colors 及相关类型实际定义在 crm/contract/types，
 // fetchContractStatistics 实际定义在 @/service/api/contract（与 fetchContractList 同为 /system/contract 前缀）
-import { CashOutline } from '@vicons/ionicons5';
+import { AddOutline, AlertCircleOutline, CashOutline, DocumentTextOutline, RefreshOutline } from '@vicons/ionicons5';
 import { fetchContractStatistics } from '@/service/api/contract';
 import { getLocale } from '@/utils/format';
 import type { CrmContract, CrmContractQuery, CrmContractStatistics, CrmContractStatus } from '../../contract/types';

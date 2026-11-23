@@ -9,6 +9,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NAvatar, NButton, NCard, NEmpty, NIcon, NInput, NSpin, useMessage } from 'naive-ui';
+import { ChatbubbleOutline, HeartOutline, SendOutline } from '@vicons/ionicons5';
 import { addComment, fetchCommentList, likeComment } from '@/service/api/project';
 
 const message = useMessage();

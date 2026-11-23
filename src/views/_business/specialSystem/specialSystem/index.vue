@@ -179,8 +179,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="goToDetail({ id: banner.specialId || banner.id, type: banner.specialType || 'service' } as Special)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NImage
               :src="banner.imageUrl || banner.coverImage"
@@ -222,8 +222,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="goToDetail(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <div class="cover-wrapper">
                     <NImage
@@ -281,8 +281,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="goToDetail(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <div class="cover-wrapper">
                     <NImage

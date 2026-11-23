@@ -20,6 +20,14 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, RowKey } from 'naive-ui';
+import {
+  AddOutline,
+  DocumentTextOutline,
+  RefreshOutline,
+  TimeOutline,
+  TrendingUpOutline,
+  WalletOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import { fetchContractListWithPage } from '@/views/_business/contract/contract/api';
 import { CONTRACT_STATUS_MAP, CONTRACT_TYPE_MAP, type ContractDetail } from '@/views/_business/contract/contract/types';

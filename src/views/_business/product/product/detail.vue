@@ -228,8 +228,8 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
                 role="button"
                 tabindex="0"
                 @click="prev"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NIcon aria-hidden="true"><ChevronBackIcon /></NIcon>
               </div>
@@ -238,8 +238,8 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
                 role="button"
                 tabindex="0"
                 @click="next"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NIcon aria-hidden="true"><ChevronForwardIcon /></NIcon>
               </div>

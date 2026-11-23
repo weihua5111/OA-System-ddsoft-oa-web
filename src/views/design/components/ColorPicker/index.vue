@@ -322,8 +322,8 @@ const customEyeDropper = () => {
         role="button"
         tabindex="0"
         @click="openEyeDropper()"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <IconNeedle />
       </div>
@@ -338,8 +338,8 @@ const customEyeDropper = () => {
         role="button"
         tabindex="0"
         @click="selectPresetColor(c)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       ></div>
     </div>
 
@@ -353,8 +353,8 @@ const customEyeDropper = () => {
           role="button"
           tabindex="0"
           @click="selectPresetColor(c)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         ></div>
       </div>
     </div>
@@ -368,8 +368,8 @@ const customEyeDropper = () => {
         role="button"
         tabindex="0"
         @click="selectPresetColor(c)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       ></div>
     </div>
 
@@ -382,8 +382,8 @@ const customEyeDropper = () => {
         role="button"
         tabindex="0"
         @click="selectPresetColor(c)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="picker-presets-color-content" :style="{ background: c }"></div>
       </div>

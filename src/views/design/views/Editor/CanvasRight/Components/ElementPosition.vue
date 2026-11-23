@@ -136,8 +136,8 @@ const changeFixedRatio = (status: boolean) => {
             role="button"
             tabindex="0"
             @click="changeRotate45('-')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <IconRotate />
             -45°
@@ -149,8 +149,8 @@ const changeFixedRatio = (status: boolean) => {
             role="button"
             tabindex="0"
             @click="changeRotate45('+')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <IconRotate :style="{ transform: 'rotateY(180deg)' }" />
             +45°

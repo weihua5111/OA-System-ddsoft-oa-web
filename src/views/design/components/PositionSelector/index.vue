@@ -148,8 +148,8 @@ defineExpose({ show });
             role="button"
             tabindex="0"
             @click="handleItemClick(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             >
             <ElRadio v-model="selectedValue" :value="item.value" @click.stop>

@@ -98,8 +98,8 @@ const createElement = (style: QRCodeType) => {
             role="button"
             tabindex="0"
             @click="createElement(item.name as QRCodeType)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <img
               v-if="item.name !== 'C2'"

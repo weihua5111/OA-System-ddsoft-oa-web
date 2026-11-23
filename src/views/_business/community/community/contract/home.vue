@@ -267,8 +267,8 @@ const formatAbs = (value: number) => {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(item.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="min-w-0 flex-1">
                   <div class="truncate text-14px">{{ item.name }}</div>
@@ -301,8 +301,8 @@ const formatAbs = (value: number) => {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(item.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="min-w-0 flex-1">
                   <div class="truncate text-14px">{{ item.name }}</div>

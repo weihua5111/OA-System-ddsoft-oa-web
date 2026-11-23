@@ -240,8 +240,8 @@ defineExpose({ loadTags, getSelectedTags: () => selectedTags.value });
           role="button"
           tabindex="0"
           @click="handleTagClick(tag)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="tag-color" :style="{ backgroundColor: tag.color }"></div>
           <div class="tag-content">
@@ -289,8 +289,8 @@ defineExpose({ loadTags, getSelectedTags: () => selectedTags.value });
               role="button"
               tabindex="0"
               @click="selectColor(color, 'add')"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             ></div>
           </NSpace>
         </NFormItem>
@@ -320,8 +320,8 @@ defineExpose({ loadTags, getSelectedTags: () => selectedTags.value });
               role="button"
               tabindex="0"
               @click="selectColor(color, 'edit')"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             ></div>
           </NSpace>
         </NFormItem>

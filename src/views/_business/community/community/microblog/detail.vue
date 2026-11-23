@@ -152,8 +152,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="goToUserPage(weibo.userId)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NAvatar v-if="weibo.userPhoto" :src="weibo.userPhoto" :size="52" round class="avatar" />
             <NAvatar v-else :size="52" round class="avatar">
@@ -210,8 +210,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="goToTopic(topic)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               #{{ topic }}#
             </span>
@@ -271,8 +271,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="goToUserPage(comment.userId)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   {{ comment.userName || '匿名用户' }}
                 </span>

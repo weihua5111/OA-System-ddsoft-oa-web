@@ -329,8 +329,8 @@ function formatTime(time?: string): string {
           role="button"
           tabindex="0"
           @click="changeVersion(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="version-title">第{{ item.version }}版</div>
           <div class="version-time">{{ formatTime(item.startTime) }}</div>

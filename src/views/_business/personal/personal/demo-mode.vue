@@ -416,8 +416,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleSceneChange(scene.value)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="scene-icon">
                 <NBadge v-if="selectedScene === scene.value" dot type="success" />

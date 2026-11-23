@@ -369,8 +369,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="changeUser(pcUserRole.userList, 'pc')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
@@ -392,8 +392,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="changeDept(pcUserRole.deptList, 'pc')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
@@ -446,8 +446,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="changeUser(zmUserRole.userList, 'zm')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
@@ -469,8 +469,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="changeDept(zmUserRole.deptList, 'zm')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
@@ -523,8 +523,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="changeUser(iphoneUserRole.userList, 'phone')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
@@ -546,8 +546,8 @@ onMounted(async () => {
                   role="button"
                   tabindex="0"
                   @click="changeDept(iphoneUserRole.deptList, 'phone')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>

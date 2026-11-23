@@ -41,6 +41,14 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
+import {
+  ArrowBackOutline,
+  AttachOutline,
+  CloudDownloadOutline,
+  CreateOutline,
+  PersonOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 
 // 引入API和类型
 import {

@@ -22,7 +22,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DropdownOption, TreeOption } from 'naive-ui';
-import { AddOutline, CreateOutline, EyeOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
+import { AddOutline, CreateOutline, EyeOutline, PlayOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import {
   TASK_PRIORITY_MAP,
   TASK_STATUS_MAP,

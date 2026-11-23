@@ -158,8 +158,8 @@ onMounted(async () => {
           role="button"
           tabindex="0"
           @click="handleSelectItem(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="option-selector">
             <NIcon v-if="isRadioType" :size="20" aria-hidden="true">

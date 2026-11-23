@@ -11,6 +11,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NPagination, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
+import { ChevronForwardOutline } from '@vicons/ionicons5';
 import { fetchGetMeShareFile, fetchGetToMeShare, fetchReadShareDir } from '@/service/api/file';
 import FileListRow from './FileListRow.vue';
 

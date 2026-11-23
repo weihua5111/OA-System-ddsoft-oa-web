@@ -18,6 +18,7 @@
  */
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { NButton, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline, TodayOutline } from '@vicons/ionicons5';
 import type { ScheduleEvent } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
 
@@ -339,8 +340,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="selectDay(dayInfo)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="day-number">{{ dayInfo.day }}</span>
           <!-- 有日程指示点 -->
@@ -374,8 +375,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleScheduleClick(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="schedule-time">
               {{ item.startTime?.slice(11, 16) || '' }}

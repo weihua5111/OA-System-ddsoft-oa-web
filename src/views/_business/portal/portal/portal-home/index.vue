@@ -6,6 +6,7 @@
 import { computed, onMounted, provide, ref, watch } from 'vue';
 // NMessage 不是 naive-ui 组件，消息提示改用 useMessage()（已导入）；删除该无效导入
 import { NButton, NGi, NGrid, NIcon, NModal, NSpace, useMessage } from 'naive-ui';
+import { AddOutline, SaveOutline, SettingsOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import type { PanelItem, PortalPanel } from '@/types/api/portal-panel';
 import PanelContainer from '../components/PanelContainer.vue';

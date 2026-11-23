@@ -375,8 +375,8 @@ function depPath(d: Dependency): string | null {
             role="button"
             tabindex="0"
             @click="onBarClick(r)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span style="font-size: 13px">{{ r.title }}</span>
             <span style="font-size: 11px; color: #999; margin-left: 6px">{{ r.progress }}%</span>
@@ -464,8 +464,8 @@ function depPath(d: Dependency): string | null {
               role="button"
               tabindex="0"
               @click="onBarClick(r)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               @pointerdown="onBarPointerDown($event, r)"
               @pointermove="onBarPointerMove"
               @pointerup="onBarPointerUp(r)"

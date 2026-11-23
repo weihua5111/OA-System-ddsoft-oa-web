@@ -442,8 +442,8 @@ function resetConfigDrag() {
               role="button"
               tabindex="0"
               @click="selectCarousel(carousel.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="item-info">
                 <div class="item-name">{{ carousel.title }}</div>
@@ -588,8 +588,8 @@ function resetConfigDrag() {
                     role="button"
                     tabindex="0"
                     @click="handlePreviewClick(item)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <img v-if="item.url" :src="getImageUrl(item.url)" :alt="item.description" />
                     <span v-else>{{ $t('portal.carousel.noImage') }}</span>

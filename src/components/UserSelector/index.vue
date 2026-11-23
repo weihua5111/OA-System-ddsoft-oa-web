@@ -286,8 +286,8 @@ defineExpose({
                 role="button"
                 tabindex="0"
                 @click="clickUser(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NCheckbox :checked="isSelected(item)" />
                 <NImage
@@ -313,8 +313,8 @@ defineExpose({
                 role="button"
                 tabindex="0"
                 @click="clickUser({ ...item, type: 'group' })"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NCheckbox :checked="isSelected(item)" />
                 <NImage
@@ -351,8 +351,8 @@ defineExpose({
                   role="button"
                   tabindex="0"
                   @click="clickUser(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NCheckbox :checked="isSelected(item)" />
                   <NImage
@@ -382,8 +382,8 @@ defineExpose({
                   role="button"
                   tabindex="0"
                   @click="clickUser(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NCheckbox :checked="isSelected(item)" />
                   <NImage
@@ -407,8 +407,8 @@ defineExpose({
                   role="button"
                   tabindex="0"
                   @click="clickUser(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NCheckbox :checked="isSelected(item)" />
                   <NImage
@@ -428,8 +428,8 @@ defineExpose({
                   role="button"
                   tabindex="0"
                   @click="loadDeptUsers(dept)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <i class="icon-carbon:folder" />
                   {{ dept.name }}
@@ -444,8 +444,8 @@ defineExpose({
                     role="button"
                     tabindex="0"
                     @click="clickUser(item)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NCheckbox :checked="isSelected(item)" />
                     <NImage

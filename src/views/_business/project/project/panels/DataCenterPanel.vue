@@ -28,6 +28,14 @@ import {
 } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
 import * as echarts from 'echarts';
+import {
+  CaretDownOutline,
+  CaretUpOutline,
+  EllipsisVerticalOutline,
+  InformationCircleOutline,
+  TrendingDownOutline,
+  TrendingUpOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
 interface Props {
@@ -397,8 +405,11 @@ function initLineChart() {
       type: 'line',
       data: s.data,
       smooth: true,
+      // 20261120-重复键修复：原对象里 itemStyle 出现两次，后者（只含 borderWidth）覆盖了前者
+      // （含 color），导致按序号的折线颜色失效。合并为一个 itemStyle，保留两种设置。
       itemStyle: {
-        color: ['#1890ff', '#52c41a', '#faad14', '#f5222d'][index]
+        color: ['#1890ff', '#52c41a', '#faad14', '#f5222d'][index],
+        borderWidth: 2
       },
       areaStyle:
         index < 2
@@ -411,9 +422,6 @@ function initLineChart() {
           : undefined,
       lineStyle: {
         width: 2
-      },
-      itemStyle: {
-        borderWidth: 2
       }
     }))
   };

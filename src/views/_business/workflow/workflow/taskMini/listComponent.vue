@@ -291,8 +291,8 @@ function getStatusText(status: string): string {
                 role="button"
                 tabindex="0"
                 @click="handleDetail(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <span v-html="sanitizeRichTextHtml(item.titleLable)" />
               </div>

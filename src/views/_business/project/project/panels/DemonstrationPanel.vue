@@ -9,6 +9,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NSpin, useMessage } from 'naive-ui';
+import { PlayOutline } from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();

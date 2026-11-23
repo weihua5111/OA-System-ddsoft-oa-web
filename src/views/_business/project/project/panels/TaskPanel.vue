@@ -35,6 +35,12 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import {
+  AlertCircleOutline,
+  CheckmarkCircleOutline,
+  EllipsisHorizontalOutline,
+  PauseCircleOutline
+} from '@vicons/ionicons5';
 import { fetchDictList, fetchTaskCount, fetchTaskList } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';

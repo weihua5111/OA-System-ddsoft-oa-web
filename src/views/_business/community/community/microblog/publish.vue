@@ -291,8 +291,8 @@ function handleCancel() {
                 role="button"
                 tabindex="0"
                 @click="$refs.imageInput?.click()"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <icon-park-outline-pic />
                 <span>图片</span>
@@ -317,8 +317,8 @@ function handleCancel() {
                 role="button"
                 tabindex="0"
                 @click="$refs.videoInput?.click()"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <icon-park-outline-video-two />
                 <span>视频</span>
@@ -342,8 +342,8 @@ function handleCancel() {
                 role="button"
                 tabindex="0"
                 @click="topicInputVisible = !topicInputVisible"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <icon-park-outline-hashtag />
                 <span>话题</span>
@@ -360,8 +360,8 @@ function handleCancel() {
                 role="button"
                 tabindex="0"
                 @click="atInputVisible = !atInputVisible"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <icon-park-outline-at-sign />
                 <span>@提及</span>
@@ -378,8 +378,8 @@ function handleCancel() {
                 role="button"
                 tabindex="0"
                 @click="handleLocation"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <icon-park-outline-location />
                 <span>位置</span>
@@ -438,8 +438,8 @@ function handleCancel() {
               role="button"
               tabindex="0"
               @click="removeImage(idx)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <icon-park-outline-close />
             </div>
@@ -457,8 +457,8 @@ function handleCancel() {
             role="button"
             tabindex="0"
             @click="removeVideo"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <icon-park-outline-close />
           </div>

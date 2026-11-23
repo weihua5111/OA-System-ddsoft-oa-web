@@ -256,134 +256,6 @@ export default {
       deep: false
     },
     widgetModels: {
-      handler(newName, oldName) {
-        // 20251212-陈伟华-添加try-catch防止错误导致表单状态异常
-        try {
-          // 20260114-陈伟华-性能优化：数据加载期间跳过复杂逻辑，避免频繁触发导致逐行渲染
-          if (this.loadingFlag || !this.dataLoadComplete) {
-            this.oldWidgetModels = JSON.parse(JSON.stringify(newName || {}));
-            return;
-          }
-          this.saveFlag = true;
-          const columnJson = formCommon.getFormColumnList(this.widgetForm);
-          for (const i in columnJson) {
-            const comType = columnJson[i].type;
-            const prop = columnJson[i].prop;
-            if (comType == 'dynamic' && newName != undefined && newName != null) {
-              const dynamicObjValArr = newName[prop];
-              const oldDynamicObjValArr = this.oldWidgetModels[prop];
-
-              if (Array.isArray(dynamicObjValArr) && dynamicObjValArr.length > 0) {
-                let flag = true;
-                if (oldDynamicObjValArr != undefined && oldDynamicObjValArr != null && oldDynamicObjValArr.length > 0) {
-                  if (dynamicObjValArr.length <= oldDynamicObjValArr.length) {
-                    flag = false;
-                  }
-                }
-                if (flag) {
-                  const dynamicObjValObj = dynamicObjValArr[dynamicObjValArr.length - 1];
-                  const childrens = columnJson[i].children;
-                  if (childrens != undefined) {
-                    const childrenColumnArr = childrens.column;
-                    for (const k in childrenColumnArr) {
-                      const childrenProp = childrenColumnArr[k].prop;
-                      const childrenObjVal = dynamicObjValObj[childrenProp];
-                      if (childrenObjVal == undefined) {
-                        if (childrenColumnArr[k].type == 'macroinput') {
-                          dynamicObjValObj[childrenProp] = childrenColumnArr[k].valueDefault;
-                        } else if (childrenColumnArr[k].type == 'calculate') {
-                          dynamicObjValObj[childrenProp] = childrenColumnArr[k].valueDefault;
-                        } else {
-                          // dynamicObjValObj[childrenProp] = childrenColumnArr[k].valueDefault
-                          const dataSource =
-                            this.curStepFormFields[childrenProp] == null
-                              ? undefined
-                              : this.curStepFormFields[childrenProp].dataSource;
-                          if (dataSource != undefined && dataSource.valType != 'not') {
-                            let cellVal = dataSource.cellVal;
-                            if (cellVal != undefined && cellVal != null && cellVal != '') {
-                              const cellValArr = cellVal.split('!');
-                              const zm = cellValArr[cellValArr.length - 1].match(/^[a-z|A-Z]+/gi);
-                              let sz = cellValArr[cellValArr.length - 1].match(/\d+$/gi);
-                              sz = Number.parseInt(sz) + Number.parseInt(dynamicObjValArr.length - 1);
-                              cellVal = '';
-                              for (let l = 0; l < cellValArr.length - 1; l++) {
-                                cellVal += `${cellValArr[l]}!`;
-                              }
-                              cellVal = cellVal + zm + sz;
-                              const jon = new Object();
-                              jon.findCriteria = cellVal;
-                              flowInstApi
-                                .getExcelOneCellVal(jon)
-                                .then(response => {
-                                  const resultCode = response.code;
-                                  if (resultCode == '0') {
-                                    dynamicObjValObj[childrenProp] = response.data;
-                                  }
-                                })
-                                .catch(error => {
-                                  this.$message.error('获取指定单元格数据失败');
-                                });
-                            } else {
-                              dynamicObjValObj[childrenProp] = childrenColumnArr[k].valueDefault;
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              } else if (Array.isArray(dynamicObjValArr) && dynamicObjValArr.length == 0 && !columnJson[i].loading) {
-                // 无数据时 导入Excel数据
-                this.importExcelData(columnJson[i]);
-              }
-            } else {
-              const newValue = newName[prop];
-              const oldValue = this.oldWidgetModels[prop];
-
-              // 意见框默认值不是数组类型时，重置为空数
-              if (comType == 'opinion' && !Array.isArray(newValue)) {
-                this.widgetModels[prop] = Array.isArray(oldValue) ? oldValue : [];
-              }
-
-              // 数据项绑定监
-              if (this.dicDataPropRelation[prop] != undefined && newValue != oldValue) {
-                this.monitorDicDataPropRelation(prop);
-              }
-              // 默认值指定列绑定监听
-              if (this.defaultValuePropRelation[prop] != undefined && newValue != oldValue) {
-                this.monitorDefaultValuePropRelation(prop);
-              }
-            }
-          }
-          this.oldWidgetModels = JSON.parse(JSON.stringify(newName));
-        } catch (e) {
-          // 20251212-陈伟华-捕获错误防止表单状态异常
-          console.error('[savePreview] widgetModels watch error:', e);
-        }
-      },
-      immediate: true,
-      deep: true
-    },
-    'widgetForm.column': {
-      async handler(val) {
-        // 20251212-陈伟华-添加try-catch防止错误导致表单状态异常
-        try {
-          if (val) {
-            await this.initAutoAssign(val);
-            // 20260205-应用字段样式
-            this.applyFieldStyles();
-          }
-          if (this.widgetModels) {
-            this.formDataCache = JSON.parse(JSON.stringify(this.widgetModels));
-          }
-        } catch (e) {
-          console.error('[savePreview] widgetForm.column watch error:', e);
-        }
-      },
-      immediate: true
-    },
-    widgetModels: {
       async handler(val, oldVal) {
         // 20251212-陈伟华-添加try-catch防止错误导致表单状态异常
         try {
@@ -544,7 +416,8 @@ export default {
     });
   },
   // 20260114-Kiro-内存泄漏修复：组件销毁时清理定时
-  beforeDestroy() {
+  // 20261120-Vue3 修正：beforeDestroy 在 Vue3 已移除，改用 beforeUnmount（同名钩子，行为一致）
+  beforeUnmount() {
     // 清理分组样式定时
     if (this.timerStyle) {
       clearInterval(this.timerStyle);
@@ -4199,13 +4072,13 @@ export default {
       </ElTabPane>
     </ElTabs>
 
+    <!-- 20261120-Vue3 修正：:form.sync 在 Vue3 已被移除；且 TableFormPreview 只声明了 option -->
     <TableFormPreview
       v-else-if="previewVisible && widgetForm.formType == 'table'"
       ref="form"
       :key="'tableForm' + formNum"
       class="preview-form"
       :option="widgetForm"
-      :form.sync="widgetModels"
       :style="formStyle"
       :read-only="readOnly"
     ></TableFormPreview>

@@ -8,7 +8,14 @@ import { defineOptions } from 'vue';
 import { ref, onMounted, computed, h } from 'vue';
 import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NSpin, NForm, NFormItem, NGrid, NGridItem, NModal, NSwitch, NPopover, NAvatar, NScrollbar, NProgress, NAlert, NDivider, NUpload, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
-import { AddOutline, CloseOutline, CreateOutline } from '@vicons/ionicons5';
+import {
+  AddOutline,
+  BusinessOutline,
+  CallOutline,
+  CloseOutline,
+  CreateOutline,
+  SearchOutline
+} from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import { getLocale } from '@/utils/format';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
@@ -2198,8 +2205,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="handleViewFollowupDetail(record)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <!-- 顶部：跟进方式图标 + 主题 + 操作 -->
                     <div class="mb-2 flex items-center gap-2">

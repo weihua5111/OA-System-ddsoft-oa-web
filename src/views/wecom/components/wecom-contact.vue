@@ -437,8 +437,8 @@ async function handleCreateGroupSuccess(group: any) {
                 role="button"
                 tabindex="0"
                 @click="selectContact(c)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="contact-avatar-wrap">
                   <div class="contact-avatar" :style="{ backgroundColor: c.avatarColor }">{{ c.avatar }}</div>
@@ -482,8 +482,8 @@ async function handleCreateGroupSuccess(group: any) {
               role="button"
               tabindex="0"
               @click="showDeptTree = !showDeptTree"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <WecomIcon name="grid" :size="14" color="var(--wc-icon-muted)" />
               <span class="dept-title">{{ $t('wecom.orgStructure') }}</span>
@@ -497,8 +497,8 @@ async function handleCreateGroupSuccess(group: any) {
                   role="button"
                   tabindex="0"
                   @click="selectDept('')"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <WecomIcon name="users" :size="14" color="var(--wc-icon-muted)" />
                   <span class="dept-name">{{ $t('wecom.allColleagues') }}</span>
@@ -512,8 +512,8 @@ async function handleCreateGroupSuccess(group: any) {
                     role="button"
                     tabindex="0"
                     @click="selectDept(dept)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <span
                       v-if="dept.children"
@@ -521,8 +521,8 @@ async function handleCreateGroupSuccess(group: any) {
                       role="button"
                       tabindex="0"
                       @click.stop="toggleDept(dept)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       {{ dept.expanded ? '\u25BC' : '\u25B6' }}
                     </span>
@@ -540,8 +540,8 @@ async function handleCreateGroupSuccess(group: any) {
                         role="button"
                         tabindex="0"
                         @click="selectDept(sub)"
-                        @keydown.enter.prevent="$event.currentTarget?.click()"
-                        @keydown.space.prevent="$event.currentTarget?.click()"
+                        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                       >
                         <span
                           v-if="sub.children"
@@ -549,8 +549,8 @@ async function handleCreateGroupSuccess(group: any) {
                           role="button"
                           tabindex="0"
                           @click.stop="toggleDept(sub)"
-                          @keydown.enter.prevent="$event.currentTarget?.click()"
-                          @keydown.space.prevent="$event.currentTarget?.click()"
+                          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                         >
                           {{ sub.expanded ? '\u25BC' : '\u25B6' }}
                         </span>
@@ -569,8 +569,8 @@ async function handleCreateGroupSuccess(group: any) {
                           role="button"
                           tabindex="0"
                           @click="selectDept(leaf)"
-                          @keydown.enter.prevent="$event.currentTarget?.click()"
-                          @keydown.space.prevent="$event.currentTarget?.click()"
+                          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                         >
                           <span class="expand-placeholder"></span>
                           <WecomIcon name="folder-open" :size="13" color="var(--wc-icon-soft)" />
@@ -706,8 +706,8 @@ async function handleCreateGroupSuccess(group: any) {
               role="button"
               tabindex="0"
               @click="selectContact(c)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="contact-avatar-wrap">
                 <div class="contact-avatar" :style="{ backgroundColor: c.avatarColor }">{{ c.avatar }}</div>

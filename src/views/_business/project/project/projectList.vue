@@ -37,6 +37,18 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
 import {
+  AddOutline,
+  CopyOutline,
+  CreateOutline,
+  EllipsisVerticalOutline,
+  EyeOutline,
+  GridOutline,
+  ListOutline,
+  RefreshOutline,
+  SearchOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
+import {
   deleteProject,
   fetchProjectDetail,
   fetchProjectList,
@@ -613,8 +625,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="goToDetail(project)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="card-header" :style="{ background: project.color || '#0088fe' }">
                 <div class="card-title">{{ project.title || project.name }}</div>

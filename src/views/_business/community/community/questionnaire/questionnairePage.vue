@@ -339,8 +339,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="setRadioAnswer(question.id, String(option.id))"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <span class="option-prefix radio">{{ getOptionPrefix('radio', oIndex) }}</span>
                     <span class="option-content" v-html="sanitizeRichTextHtml(option.optionContent)"></span>
@@ -369,8 +369,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="toggleCheckboxOption(question.id, option.id)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <span class="option-prefix checkbox">{{ getOptionPrefix('checkbox', oIndex) }}</span>
                     <span class="option-content" v-html="sanitizeRichTextHtml(option.optionContent)"></span>

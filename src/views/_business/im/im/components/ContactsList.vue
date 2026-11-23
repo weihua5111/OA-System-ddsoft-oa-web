@@ -209,8 +209,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleContactClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="contact-avatar-wrapper">
                 <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
@@ -241,8 +241,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleContactClick(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="contact-avatar-wrapper">
                   <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
@@ -267,8 +267,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleContactClick(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="contact-avatar-wrapper">
                   <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
@@ -300,8 +300,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="handleContactClick(user)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <div class="contact-avatar-wrapper contact-avatar-sm-wrapper">
                       <img :src="getAvatar(user)" class="contact-avatar-img" alt="" />

@@ -35,8 +35,8 @@ const handleDragStart = (e: DragEvent, line: LinePoolItem) => {
             tabindex="0"
             draggable="true"
             @click="selectLine(line)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             @dragstart="e => handleDragStart(e, line)"
           >
             <svg overflow="visible" width="20" height="20">

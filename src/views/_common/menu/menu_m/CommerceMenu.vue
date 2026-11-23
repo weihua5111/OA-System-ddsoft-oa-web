@@ -159,8 +159,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="handleMenuClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               >
               <img v-if="item.structureValue" :src="getIconUrl(item.structureValue)" alt="" class="menu-icon" />
@@ -182,8 +182,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleChildClick(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <img v-if="item.structureValue" :src="getIconUrl(item.structureValue)" alt="" class="card-icon" />
                 <span class="card-title">{{ item.title || item.name }}</span>
@@ -207,8 +207,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="handleThirdClick(child)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ child.title || child.name }}
                     <NDivider v-if="idx < item.children.length - 1" vertical />

@@ -21,6 +21,7 @@ import {
   NSwitch,
   useMessage
 } from 'naive-ui';
+import { AddOutline, CheckmarkOutline, RemoveOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
 import AppPanelConfig from './AppPanelConfig.vue';
 import AppTodoPanel from './AppTodoPanel.vue';

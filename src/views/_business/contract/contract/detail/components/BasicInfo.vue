@@ -567,8 +567,8 @@ const hasPartyBContact = computed(() => {
                       role="button"
                       tabindex="0"
                       @click="goToProject(data.belongProject || data.projectId)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       {{ data.projectName || '查看项目' }}
                       <NIcon :component="ArrowForwardOutline" aria-hidden="true" />
@@ -596,8 +596,8 @@ const hasPartyBContact = computed(() => {
                         role="button"
                         tabindex="0"
                         @click="goToSubContract(sub.contractId)"
-                        @keydown.enter.prevent="$event.currentTarget?.click()"
-                        @keydown.space.prevent="$event.currentTarget?.click()"
+                        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                       >
                         {{ sub.contractName || sub.contractId }}
                         <NIcon :component="ArrowForwardOutline" aria-hidden="true" />

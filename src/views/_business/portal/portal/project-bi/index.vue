@@ -5,6 +5,7 @@
  */
 import { onMounted, onUnmounted, ref } from 'vue';
 import { NButton, NCard, NEmpty, NGi, NGrid, NProgress, NSelect, NStatistic } from 'naive-ui';
+import { RefreshOutline } from '@vicons/ionicons5';
 
 // 项目选项
 const projectOptions = ref([

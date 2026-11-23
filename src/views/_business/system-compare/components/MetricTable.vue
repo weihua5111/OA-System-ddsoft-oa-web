@@ -9,7 +9,14 @@
 import { computed, defineOptions, h, ref } from 'vue';
 import { NCard, NDataTable, NIcon, NProgress, NSpace, NTag, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { AlertCircleOutline, CheckmarkCircleOutline, CloseCircleOutline } from '@vicons/ionicons5';
+import {
+  AlertCircleOutline,
+  CheckmarkCircleOutline,
+  CloseCircleOutline,
+  RemoveOutline,
+  TrendingDownOutline,
+  TrendingUpOutline
+} from '@vicons/ionicons5';
 import type { AlertThreshold, SystemMetrics } from '@/service/api/system-compare';
 import { getLocale } from '@/utils/format';
 

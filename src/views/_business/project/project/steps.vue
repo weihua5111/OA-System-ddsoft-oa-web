@@ -9,6 +9,7 @@
  */
 import { ref } from 'vue';
 import { NButton, NCard, NIcon, NStep, NSteps, useMessage } from 'naive-ui';
+import { CheckmarkOutline, ChevronBackOutline, ChevronForwardOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 

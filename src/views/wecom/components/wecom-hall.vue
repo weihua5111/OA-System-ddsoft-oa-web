@@ -969,8 +969,8 @@ function onPhone() {
                 role="button"
                 tabindex="0"
                 @click="openLink(link.url)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ link.name }}
               </span>
@@ -1021,8 +1021,8 @@ function onPhone() {
             role="button"
             tabindex="0"
             @click="goToCenter"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="user-avatar">👤</div>
             <div class="user-text">
@@ -1056,8 +1056,8 @@ function onPhone() {
               role="button"
               tabindex="0"
               @click="handleNav(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ item.name }}
             </div>
@@ -1096,8 +1096,8 @@ function onPhone() {
                 role="button"
                 tabindex="0"
                 @click="openBannerImage(currentBannerImage)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               ></div>
               <div v-if="!currentBannerImage" class="banner-content">
                 <h2>{{ $t('wecom.hallBannerTitle') }}</h2>
@@ -1112,8 +1112,8 @@ function onPhone() {
                   role="button"
                   tabindex="0"
                   @click.stop="selectBanner(index)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 ></span>
               </div>
               <!--
@@ -1162,8 +1162,8 @@ function onPhone() {
                 role="button"
                 tabindex="0"
                 @click="goToHall"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <WecomIcon name="appstore" :size="22" color="var(--hall-primary)" />
                 <div>
@@ -1241,8 +1241,8 @@ function onPhone() {
                 role="button"
                 tabindex="0"
                 @click="openLink(contentGroups[0].moreUrl)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ $t('wecom.allItems') }}
               </span>
@@ -1252,8 +1252,8 @@ function onPhone() {
                 role="button"
                 tabindex="0"
                 @click="goToHall"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ $t('wecom.allItems') }}
               </span>
@@ -1266,8 +1266,8 @@ function onPhone() {
                 role="button"
                 tabindex="0"
                 @click="goToHall"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="entry-icon" :style="{ background: item.bgColor, color: item.color }">
                   <WecomIcon :name="item.icon" :size="24" :color="item.color" />
@@ -1290,8 +1290,8 @@ function onPhone() {
                 role="button"
                 tabindex="0"
                 @click="openLink(contentGroups[1].moreUrl)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ $t('wecom.moreTopics') }}
               </span>
@@ -1332,8 +1332,8 @@ function onPhone() {
                   role="button"
                   tabindex="0"
                   @click="goToDetail(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="rank-num" :class="{ top: index < 3 }">{{ index + 1 }}</span>
                   <span class="rank-name">{{ item.name }}</span>
@@ -1354,8 +1354,8 @@ function onPhone() {
                     role="button"
                     tabindex="0"
                     @click="openLink(contentGroups[2].moreUrl)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ $t('wecom.more') }}
                   </span>
@@ -1395,8 +1395,8 @@ function onPhone() {
                     role="button"
                     tabindex="0"
                     @click="openLink(contentGroups[3].moreUrl)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ $t('wecom.more') }}
                   </span>
@@ -1432,8 +1432,8 @@ function onPhone() {
                 role="button"
                 tabindex="0"
                 @click="openLink(contentGroups[4].moreUrl)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 {{ $t('wecom.moreServices') }}
               </span>
@@ -1469,8 +1469,8 @@ function onPhone() {
                     role="button"
                     tabindex="0"
                     @click="activeCate = index"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <span class="cate-icon" :style="{ background: cate.bgColor, color: cate.color }">
                       <WecomIcon :name="cate.icon" :size="16" :color="cate.color" />
@@ -1491,8 +1491,8 @@ function onPhone() {
                     role="button"
                     tabindex="0"
                     @click="goToDetail(item)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <span class="hot-num" :class="{ top: i < 3 }">{{ i + 1 }}</span>
                     <span class="hot-name">{{ item.name }}</span>
@@ -1558,8 +1558,8 @@ function onPhone() {
                   role="button"
                   tabindex="0"
                   @click="goToDetail(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <!--
                     20261101-chenweihua-原卡片里有一个裸写的 > 文本，独占第一行（截图里框出的“箭头”）。
@@ -1849,8 +1849,8 @@ function onPhone() {
                     role="button"
                     tabindex="0"
                     @click="activeMenu = item.key"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <span class="menu-icon" :style="{ background: item.bgColor, color: item.color }">
                       <WecomIcon :name="item.icon" :size="16" :color="item.color" />
@@ -1870,8 +1870,8 @@ function onPhone() {
                     role="button"
                     tabindex="0"
                     @click="activeMenu = item.key"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <span class="menu-icon" :style="{ background: item.bgColor, color: item.color }">
                       <WecomIcon :name="item.icon" :size="16" :color="item.color" />
@@ -1890,8 +1890,8 @@ function onPhone() {
                     role="button"
                     tabindex="0"
                     @click="activeMenu = item.key"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     >
                     <span class="menu-icon" :style="{ background: item.bgColor, color: item.color }">
@@ -1984,8 +1984,8 @@ function onPhone() {
         role="button"
         tabindex="0"
         @click="onKefu"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <WecomIcon name="message" :size="20" color="rgb(var(--primary-color))" />
       </div>
@@ -1995,8 +1995,8 @@ function onPhone() {
         role="button"
         tabindex="0"
         @click="onPhone"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <WecomIcon name="phone" :size="20" color="rgb(var(--primary-color))" />
       </div>
@@ -2006,8 +2006,8 @@ function onPhone() {
         role="button"
         tabindex="0"
         @click="scrollToTop"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <WecomIcon name="chevron-up" :size="20" color="rgb(var(--primary-color))" />
       </div>

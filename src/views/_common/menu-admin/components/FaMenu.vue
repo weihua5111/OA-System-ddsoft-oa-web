@@ -54,8 +54,8 @@ function handleClick(item: any) {
         role="button"
         tabindex="0"
         @click="handleClick(item)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="fa-menu-icon">
           <SmartIcon :icon="item.icon || item.structureValue" :size="48" :fallback="item.name?.charAt(0) || '?'" />
@@ -72,8 +72,8 @@ function handleClick(item: any) {
         role="button"
         tabindex="0"
         @click="emit('add')"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="fa-menu-icon">
           <span class="i-ant-design-plus-outlined" />

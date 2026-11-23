@@ -854,8 +854,8 @@ export default defineComponent({
                     role="button"
                     tabindex="0"
                     @click.stop="addRow({ pid, idx, data: lattice[pid][idx] }, 0)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget).click()"
+                    @keydown.space.prevent="($event.currentTarget).click()"
                   >
                     <i class="fc-icon icon-add-col"></i>
                   </div>
@@ -864,8 +864,8 @@ export default defineComponent({
                     role="button"
                     tabindex="0"
                     @click.stop="addCol({ pid, idx, data: lattice[pid][idx] }, 0)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget).click()"
+                    @keydown.space.prevent="($event.currentTarget).click()"
                   >
                     >
                     <i class="fc-icon icon-add-col" style="transform: rotate(90deg)"></i>
@@ -883,8 +883,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="selectionStyle"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('props.style') }}
       </div>
@@ -893,8 +893,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="rmSelectionContent"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('props.clear') }}
       </div>
@@ -904,8 +904,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="mergeSelection(false)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('tableOptions.batchMerge') }}
       </div>
@@ -914,8 +914,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="mergeSelection(true)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('tableOptions.batchSplit') }}
       </div>
@@ -924,8 +924,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="addCol({ pid: selectionPos.startRow, idx: selectionPos.startCol }, 1)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('tableOptions.addLeft') }}
       </div>
@@ -934,8 +934,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="addCol({ pid: selectionPos.startRow, idx: selectionPos.endCol }, 0)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('tableOptions.addRight') }}
       </div>
@@ -944,8 +944,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="addRow({ pid: selectionPos.startRow, idx: selectionPos.startCol }, 1)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('tableOptions.addTop') }}
       </div>
@@ -954,8 +954,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="addRow({ pid: selectionPos.startRow, idx: selectionPos.endCol }, 0)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('tableOptions.addBottom') }}
       </div>
@@ -965,8 +965,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="rmSelectionRow"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('tableOptions.batchRmRow') }}
       </div>
@@ -975,8 +975,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click.stop="rmSelectionCol"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('tableOptions.batchRmCol') }}
       </div>

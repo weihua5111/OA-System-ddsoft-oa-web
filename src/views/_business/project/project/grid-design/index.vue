@@ -26,6 +26,16 @@ import {
   useLoadingBar,
   useMessage
 } from 'naive-ui';
+import {
+  AddOutline,
+  ChevronDownOutline,
+  CloseOutline,
+  CopyOutline,
+  EyeOutline,
+  GridOutline,
+  SaveOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
 import { AddGridModal, GridDesignBody } from './components';
 import {
   copyGridLayout,

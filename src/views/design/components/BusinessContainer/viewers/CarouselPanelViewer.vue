@@ -150,8 +150,8 @@ const handleClick = (item: CarouselImage) => {
             role="button"
             tabindex="0"
             @click="handleClick(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="slide-image">
               <img :src="item.image" :alt="item.title" />
@@ -185,8 +185,8 @@ const handleClick = (item: CarouselImage) => {
           role="button"
           tabindex="0"
           @click="goToSlide(index)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <img :src="item.thumbnail || item.image" :alt="item.title" />
           <div class="thumbnail-overlay"></div>
@@ -199,8 +199,8 @@ const handleClick = (item: CarouselImage) => {
           role="button"
           tabindex="0"
           @click="prevSlide"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="15 18 9 12 15 6" />
@@ -211,8 +211,8 @@ const handleClick = (item: CarouselImage) => {
           role="button"
           tabindex="0"
           @click="nextSlide"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="9 18 15 12 9 6" />

@@ -160,8 +160,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(item.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="vote-item-cover">
                   <NTag :type="getStatusTag(item.state).type as any" size="small">
@@ -195,8 +195,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(item.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="vote-item-cover">
                   <NTag :type="getStatusTag(item.state).type as any" size="small">

@@ -32,8 +32,8 @@ export default defineComponent({
     role="button"
     tabindex="0"
     @click.capture="handleClick"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget).click()"
+    @keydown.space.prevent="($event.currentTarget).click()"
   >
     <template v-if="showField">
       {{ rule.field }}

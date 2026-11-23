@@ -214,8 +214,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="formData.layout = opt.value"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="preview-icon">
             <template v-if="opt.value === '1'">

@@ -336,8 +336,8 @@ function applyFieldLabelPosition() {
                 role="button"
                 tabindex="0"
                 @click="handleSelectWidget(index, $event)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <WidgetFormTable
                   :data="data"
@@ -356,6 +356,7 @@ function applyFieldLabelPosition() {
                 :offset="element.offset || 0"
                 :style="getColStyle()"
               >
+                <!-- 20261120-Vue3 修正：.native 修饰符在 Vue3 已移除（编译器忽略它， -->
                 <ElFormItem
                   class="widget-form-item"
                   :prop="element.prop"
@@ -372,7 +373,7 @@ function applyFieldLabelPosition() {
                     'field-label-right': getFieldLabelPosition(element) === 'right',
                     'field-label-top': getFieldLabelPosition(element) === 'top'
                   }"
-                  @click.native="handleSelectWidget(index, $event)"
+                  @click="handleSelectWidget(index, $event)"
                 >
                   <WidgetFormItem
                     :item="element"

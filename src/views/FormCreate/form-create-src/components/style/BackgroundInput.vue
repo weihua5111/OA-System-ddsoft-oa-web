@@ -223,8 +223,8 @@ export default defineComponent({
                   role="button"
                   tabindex="0"
                   @click="handleImageInput"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget).click()"
+                  @keydown.space.prevent="($event.currentTarget).click()"
                 >
                   <i class="fc-icon icon-image"></i>
                 </div>

@@ -25,6 +25,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { FormRules, UploadFileInfo } from 'naive-ui';
+import { AddOutline, CloseOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import {
   fetchCustomerCategory,

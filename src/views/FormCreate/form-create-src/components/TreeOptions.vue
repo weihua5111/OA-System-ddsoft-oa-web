@@ -95,8 +95,8 @@ export default defineComponent({
                 role="button"
                 tabindex="0"
                 @click="add(node, data)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget).click()"
+                @keydown.space.prevent="($event.currentTarget).click()"
               >
                 <i class="fc-icon icon-add"></i>
               </div>
@@ -105,8 +105,8 @@ export default defineComponent({
                 role="button"
                 tabindex="0"
                 @click="append(data)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget).click()"
+                @keydown.space.prevent="($event.currentTarget).click()"
               >
                 <i class="fc-icon icon-add-child"></i>
               </div>
@@ -115,8 +115,8 @@ export default defineComponent({
                 role="button"
                 tabindex="0"
                 @click="remove(node, data)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget).click()"
+                @keydown.space.prevent="($event.currentTarget).click()"
               >
                 <i class="fc-icon icon-delete"></i>
               </div>

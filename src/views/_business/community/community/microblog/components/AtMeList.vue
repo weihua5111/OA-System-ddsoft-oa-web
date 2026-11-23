@@ -96,16 +96,16 @@ defineExpose({ open, close });
             role="button"
             tabindex="0"
             @click="goToDetail(item.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div
               class="user-info"
               role="button"
               tabindex="0"
               @click.stop="goToUserPage(item.userId)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar v-if="item.userPhoto" :src="item.userPhoto" :size="44" round />
               <NAvatar v-else :size="44" round>

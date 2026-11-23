@@ -11,6 +11,7 @@
 import { onMounted, ref } from 'vue';
 import { NBadge, NButton, NCard, NDataTable, NEmpty, NIcon, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { EllipsisVerticalOutline } from '@vicons/ionicons5';
 import { fetchFlowCount, fetchFlowList } from '@/service/api/project';
 import type { FlowCount, FlowInstance, FlowListType } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';

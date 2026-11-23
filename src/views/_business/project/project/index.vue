@@ -20,6 +20,18 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import {
+  AnalyticsOutline,
+  BarChartOutline,
+  CalendarOutline,
+  ConstructOutline,
+  CreateOutline,
+  DocumentTextOutline,
+  GridOutline,
+  PeopleOutline,
+  RefreshOutline,
+  RocketOutline
+} from '@vicons/ionicons5';
 import { fetchFlowStatistics, fetchMeetingCount, fetchProjectList, fetchTaskCount } from '@/service/api/project';
 import type { MeetingCount, Project, ProjectStatistics, TaskCount } from '@/types/api/project';
 
@@ -145,8 +157,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleQuickEntry(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="entry-icon">
               <NIcon :component="item.icon" :size="32" aria-hidden="true" />
@@ -199,8 +211,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="router.push(`/project/detail/${project.id}`)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="project-card-header" :style="{ background: project.color || '#0088fe' }">
                 <span class="project-name">{{ project.title || project.name }}</span>
@@ -249,8 +261,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="router.push('/project/backlog')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon :component="RocketOutline" :size="24" color="#0088fe" aria-hidden="true" />
             <span>待办事项</span>
@@ -262,8 +274,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="router.push('/project/calendar')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon :component="CalendarOutline" :size="24" color="#52c41a" aria-hidden="true" />
             <span>日程安排</span>
@@ -275,8 +287,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="router.push('/project/statistical')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon :component="AnalyticsOutline" :size="24" color="#fa8c16" aria-hidden="true" />
             <span>数据统计</span>
@@ -288,8 +300,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="router.push('/project/members')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon :component="PeopleOutline" :size="24" color="#722ed1" aria-hidden="true" />
             <span>团队成员</span>

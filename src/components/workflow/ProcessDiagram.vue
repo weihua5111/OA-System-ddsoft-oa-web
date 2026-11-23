@@ -313,8 +313,8 @@ defineExpose({
             role="button"
             tabindex="0"
             @click="handleNodeClick(node)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="detail-header">
               <span class="detail-index">{{ node.index + 1 }}</span>

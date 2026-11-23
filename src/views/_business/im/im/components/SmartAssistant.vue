@@ -728,8 +728,8 @@ watch(inputText, () => {
             role="button"
             tabindex="0"
             @click="handleSelectTip(tip)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <span class="tip-msg">{{ tip.msg }}</span>
           </div>

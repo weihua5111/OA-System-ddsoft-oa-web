@@ -848,8 +848,8 @@ defineExpose({
                 role="button"
                 tabindex="0"
                 @click="copyFilter(index)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 +
               </span>
@@ -963,8 +963,8 @@ defineExpose({
                 role="button"
                 tabindex="0"
                 @click="copyProcessValFilter"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 +
               </span>

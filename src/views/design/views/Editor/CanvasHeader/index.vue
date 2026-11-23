@@ -168,8 +168,8 @@ const applyCanvasPresetScale = (value: number) => {
             role="button"
             tabindex="0"
             @click="applyCanvasPresetScale(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ item }}%
           </div>
@@ -178,8 +178,8 @@ const applyCanvasPresetScale = (value: number) => {
             role="button"
             tabindex="0"
             @click="resetCanvas()"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <IconFullScreen class="handler-item" />
           </div>

@@ -78,7 +78,6 @@ export const componentNameMap: Record<string, string> = {
   title: 'Title',
   font: 'Font',
   userselector: 'userselector',
-  userselector: 'userselector',
   deptSelector: 'DeptSelector',
   opinion: 'Opinion',
   elDivider: 'ElDivider',

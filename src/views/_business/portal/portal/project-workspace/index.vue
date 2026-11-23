@@ -312,8 +312,8 @@ function getIcon(icon: string) {
               role="button"
               tabindex="0"
               @click="onQuick(q)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="quick-name">{{ q.name }}</div>
               <div class="quick-desc">{{ q.desc }}</div>

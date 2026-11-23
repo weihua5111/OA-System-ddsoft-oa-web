@@ -234,8 +234,8 @@ onMounted(async () => {
                 role="button"
                 tabindex="0"
                 @click="handleViewDetails(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="message-avatar">
                   <NAvatar v-if="item.userPhoto" :src="item.userPhoto" :size="32" round />
@@ -282,8 +282,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="handleViewAll"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ $t('page.notification.viewAll') }} →
             </span>

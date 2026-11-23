@@ -4,6 +4,7 @@
  */
 import { computed } from 'vue';
 import { NIcon, NTag } from 'naive-ui';
+import { DocumentOutline, FilmOutline, FolderOutline, ImageOutline, LogoWindows } from '@vicons/ionicons5';
 import type { FileItem } from '@/types/api/file';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -124,8 +125,8 @@ function handleCheckboxChange(e: Event) {
     tabindex="0"
     @click="handleClick"
     @dblclick="handleDblClick"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <div class="file-icon">
       <NIcon :size="24" :color="getFileIconColor()" aria-hidden="true">

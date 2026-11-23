@@ -336,8 +336,8 @@ function getAvatarColor(index: number): string {
                   role="button"
                   tabindex="0"
                   @click="viewAttachment(item.name)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   {{ item.name }}
                 </div>
@@ -372,8 +372,8 @@ function getAvatarColor(index: number): string {
                 role="button"
                 tabindex="0"
                 @click="handleQuickAction(action.key)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="action-icon">
                   <NIcon :size="22" :component="action.icon" aria-hidden="true" />

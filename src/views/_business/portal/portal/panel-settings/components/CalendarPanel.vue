@@ -150,8 +150,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="formData.style = '1'"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="preview-icon preview-horizontal">
             <div class="preview-calendar"></div>
@@ -165,8 +165,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="formData.style = '2'"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="preview-icon preview-vertical">
             <div class="preview-calendar"></div>

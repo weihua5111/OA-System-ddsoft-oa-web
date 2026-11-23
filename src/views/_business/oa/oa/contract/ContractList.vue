@@ -45,6 +45,15 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, FormRules, SelectOption } from 'naive-ui';
 import dayjs from 'dayjs';
+import {
+  AddOutline,
+  ArrowDownOutline,
+  ArrowUpOutline,
+  CloudDownloadOutline,
+  CloudUploadOutline,
+  RefreshOutline,
+  SearchOutline
+} from '@vicons/ionicons5';
 
 // 引入API和类型
 import {

@@ -117,8 +117,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="active = 'Top'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               ┳
             </div>
@@ -130,8 +130,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="active = 'Left'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               ┣
             </div>
@@ -141,8 +141,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="active = ''"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               ╋
             </div>
@@ -152,8 +152,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="active = 'Right'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               ┫
             </div>
@@ -165,8 +165,8 @@ export default defineComponent({
               role="button"
               tabindex="0"
               @click="active = 'Bottom'"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget).click()"
+              @keydown.space.prevent="($event.currentTarget).click()"
             >
               ┻
             </div>

@@ -245,8 +245,8 @@ watch(
               role="button"
               tabindex="0"
               @click="handlePreviewImage([file.filePath])"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NTag size="small">{{ file.fileName }}</NTag>
             </div>

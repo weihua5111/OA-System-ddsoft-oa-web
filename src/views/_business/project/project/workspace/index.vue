@@ -43,10 +43,15 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
+  BookOutline,
   CheckmarkCircleOutline,
+  ChevronForwardOutline,
+  ConstructOutline,
+  CreateOutline,
   DocumentTextOutline,
   EllipsisHorizontalOutline,
   FolderOutline,
+  ListOutline,
   TimeOutline
 } from '@vicons/ionicons5';
 
@@ -509,8 +514,8 @@ onMounted(async () => {
               role="button"
               tabindex="0"
               @click="handleQuickClick(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon :component="item.icon" :size="24" aria-hidden="true" />
               <span class="quick-name">{{ item.name }}</span>

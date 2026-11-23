@@ -35,6 +35,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
+import { AddOutline, PeopleOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import { fetchMemberWorkload, fetchProjectList } from '@/service/api/project';
 import type { Project, ProjectMember } from '@/types/api/project';
 

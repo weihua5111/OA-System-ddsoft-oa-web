@@ -5,6 +5,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NIcon, NImage, NTag } from 'naive-ui';
+import { ChatboxEllipsesOutline, Heart, HeartOutline, ShareOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface CardItem {
@@ -121,8 +122,8 @@ onMounted(() => {
         role="button"
         tabindex="0"
         @click="viewCard(card)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <!-- 图片区域 -->
         <div v-if="card.image" class="card-image">

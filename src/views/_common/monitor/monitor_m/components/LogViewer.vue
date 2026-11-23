@@ -12,7 +12,7 @@
 import { defineOptions, ref, watch } from 'vue';
 import { NAlert, NButton, NCard, NDataTable, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { HomeOutline, RefreshOutline } from '@vicons/ionicons5';
+import { CloudDownloadOutline, DocumentOutline, FolderOutline, HomeOutline, RefreshOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
 import type { LogFile } from '@/service/api/monitor/alert';
 import { downloadLogFile, fetchLogFiles } from '@/service/api/monitor/alert';

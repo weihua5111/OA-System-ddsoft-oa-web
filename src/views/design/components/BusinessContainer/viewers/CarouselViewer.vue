@@ -61,8 +61,8 @@ const handleItemClick = (item: CarouselImage) => {
           role="button"
           tabindex="0"
           @click="handleItemClick(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <img :src="item.url" :alt="item.description" />
           <div v-if="item.showDescription && item.description" class="carousel-desc">
@@ -85,8 +85,8 @@ const handleItemClick = (item: CarouselImage) => {
         role="button"
         tabindex="0"
         @click="handleItemClick(item)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <img :src="item.url" :alt="item.description" />
         <div v-if="item.showDescription && item.description" class="grid-item-mask">
@@ -108,8 +108,8 @@ const handleItemClick = (item: CarouselImage) => {
         role="button"
         tabindex="0"
         @click="handleItemClick(item)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="img-wrapper">
           <img :src="item.url" :alt="item.description" />
@@ -135,8 +135,8 @@ const handleItemClick = (item: CarouselImage) => {
           role="button"
           tabindex="0"
           @click="handleItemClick(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <img :src="item.url" :alt="item.description" />
           <div v-if="item.showDescription && item.description" class="card-overlay">

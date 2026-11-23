@@ -126,8 +126,8 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
           role="button"
           tabindex="0"
           @click="emit('viewDetails', message)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="message-checkbox" @click.stop>
             <NCheckbox :checked="isChecked(message)" @update:checked="emit('check', message)" />

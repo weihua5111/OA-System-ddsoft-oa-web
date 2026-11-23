@@ -598,8 +598,8 @@ onMounted(async () => {
                 role="button"
                 tabindex="0"
                 @click="openUserTemplateDetail(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="card-header">
                   <div class="card-thumb">
@@ -628,8 +628,8 @@ onMounted(async () => {
                         role="button"
                         tabindex="0"
                         @click.stop="toggleCollect(item)"
-                        @keydown.enter.prevent="$event.currentTarget?.click()"
-                        @keydown.space.prevent="$event.currentTarget?.click()"
+                        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                       >
                         >
                         <ElIcon :size="16">

@@ -31,30 +31,32 @@ export function startDeferredBootstrap(app: App): void {
   bootstrapApp = app;
   if (elementPlusCoreReady) return;
 
-  elementPlusCoreReady = Promise.all([
-    import('element-plus'),
+  // 样式是纯视觉增强，任一 CSS chunk 加载失败（网络抖动 / HMR 中间态）都只降级为警告，
+  // 绝不能阻断控件注册。此前三个 import 同处一个 Promise.all，暗色表或任一 CSS 失败会让
+  // 整个 all reject、被下方 catch 吞掉后 app.use 从未执行，但 promise 已 fulfilled ——
+  // 调用方以为就绪，form-create 运行时 resolveComponent('ElInput') 等却全部落空。
+  const styleReady = Promise.all([
     import('element-plus/dist/index.css'),
-    /*
-     * 20261112-chenweihua：补加载 Element Plus 官方「暗色变量表」。
-     * 流程详情/表单设计器里的业务表单是 form-create(@form-create/element-ui) 渲染的，
-     * 控件全是 el-input / el-select / el-checkbox / el-rate / el-date-picker / el-button，
-     * 它们的颜色一律取自 --el-* 变量；而这里原先只引了 dist/index.css（里面只有 :root 亮色表），
-     * 暗色表从未加载 → 整页切到深色后，naive-ui 的壳子是黑的，动态表单区仍是白底黑字。
-     * 官方暗色表的选择器就是 html.dark，与本仓主题 store 挂到 <html> 上的 dark 类完全一致
-     * （store/modules/theme/shared.ts 的 toggleHtmlClass(DARK_CLASS)），因此一行引入即整体生效，
-     * 连 teleport 到 body 的下拉面板、日期/时间面板也一起跟上；
-     * 亮色主题下这些规则不命中，对浅色零视觉回归。
-     */
     import('element-plus/theme-chalk/dark/css-vars.css')
-  ])
-    .then(async ([{ default: ElementPlus }]) => {
+  ]).catch(e => {
+    console.warn('[deferredBootstrap] Element Plus 样式加载失败（不影响控件注册）:', e);
+  });
+
+  // 控件注册只依赖 JS 本体（本地打包依赖）。app.use 成功后全局名即可被 form-create 解析。
+  elementPlusCoreReady = import('element-plus')
+    .then(async ({ default: ElementPlus }) => {
       app.use(ElementPlus);
-      // 2026-09-16 chenweihua：静默覆盖 EP 已注册的 ElColorPicker（app.component 会告警且设计器勿再注册一次）
-      const { default: LiveElColorPicker } = await import('@/views/design/components/LiveElColorPicker.vue');
-      app._context.components.ElColorPicker = LiveElColorPicker;
+      // 覆盖色拾取器属于可选增强，失败不应拖垮 EP 核心注册。
+      try {
+        const { default: LiveElColorPicker } = await import('@/views/design/components/LiveElColorPicker.vue');
+        app._context.components.ElColorPicker = LiveElColorPicker;
+      } catch (e) {
+        console.warn('[deferredBootstrap] LiveElColorPicker 覆盖失败:', e);
+      }
+      await styleReady;
     })
     .catch(e => {
-      console.warn('[deferredBootstrap] Element Plus 安装失败:', e);
+      console.error('[deferredBootstrap] Element Plus 安装失败，流程表单控件将无法渲染:', e);
     });
 
   elementPlusReady = elementPlusCoreReady
@@ -95,19 +97,37 @@ function ensureStarted(): void {
 }
 
 /**
+ * 校验 Element Plus 全局控件确实注册完成；若安装链失败被吞导致「假成功」，主动补装。
+ *
+ * form-create(@form-create/element-ui) 按全局名解析控件
+ * （resolveComponent('ElInput') / 'ElCheckboxGroup' / 'el-select' 等），
+ * 因此仅等 promise 兑现不够 —— 必须确认组件真的挂到了 app 上，否则表单页满屏
+ * Failed to resolve component。
+ */
+async function assertElementPlusInstalled(): Promise<void> {
+  const app = bootstrapApp as (App & { _context?: { components?: Record<string, unknown> } }) | null;
+  if (!app || app._context?.components?.ElInput) return;
+  console.warn('[deferredBootstrap] 检测到 EP 控件未注册，补装后重试');
+  const { default: ElementPlus } = await import('element-plus');
+  app.use(ElementPlus);
+}
+
+/**
  * 20260913-chenweihua-仅等 Element Plus 核心（设计器画布 / ElConfigProvider 够用）
  */
-export function ensureElementPlusCoreReady(): Promise<void> {
+export async function ensureElementPlusCoreReady(): Promise<void> {
   ensureStarted();
-  return elementPlusCoreReady ?? Promise.resolve();
+  await (elementPlusCoreReady ?? Promise.resolve());
+  await assertElementPlusInstalled();
 }
 
 /**
  * 等待 Element Plus + FormCreate + Avue（流程表单 / Avue 页）
  */
-export function ensureElementPlusReady(): Promise<void> {
+export async function ensureElementPlusReady(): Promise<void> {
   ensureStarted();
-  return elementPlusReady ?? Promise.resolve();
+  await (elementPlusReady ?? Promise.resolve());
+  await assertElementPlusInstalled();
 }
 
 export function ensureUmoEditorReady(): Promise<void> {

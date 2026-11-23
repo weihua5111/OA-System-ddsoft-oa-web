@@ -295,8 +295,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click.stop="addOption()"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               增加常用意见
             </span>
@@ -312,9 +312,10 @@ onMounted(() => {
         </ElSelect>
         <ElButton type="primary" size="small" @click="setOpinion">保存意见</ElButton>
       </div>
+      <!-- 20261120-Vue3 修正：Vue2 的 :visible.sync 在 Vue3 已被移除（编译后不产生 onUpdate:visible， -->
       <ElDialog
+        v-model="dialogVisible"
         title="新增意见"
-        :visible.sync="dialogVisible"
         width="300px"
         :modal-append-to-body="false"
         :append-to-body="false"

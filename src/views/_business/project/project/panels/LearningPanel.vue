@@ -9,6 +9,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
+import { BookOutline, PlayCircleOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 
@@ -78,8 +79,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="startLearning(course)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="course-cover">
             <div class="cover-placeholder">

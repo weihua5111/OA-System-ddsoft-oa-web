@@ -20,6 +20,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import { AddOutline, CloseOutline } from '@vicons/ionicons5';
 import type { UserInfo } from '@/types';
 import { shareMeeting } from '../api';
 

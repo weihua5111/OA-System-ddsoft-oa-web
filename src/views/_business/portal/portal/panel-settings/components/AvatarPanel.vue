@@ -5,6 +5,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NFormItem, NGi, NGrid, NIcon, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
+import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
 import AppSelector from './AppSelector.vue';
 

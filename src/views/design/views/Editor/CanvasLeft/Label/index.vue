@@ -64,8 +64,8 @@ const goHome = () => {
           role="button"
           tabindex="0"
           @click="setPoolType(tab.key)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div :id="`left-tabs-${tab.key}`" class="tab-item">
             <SvgIcon :icon-class="tab.iconClass" class="tab-icon" />
@@ -81,8 +81,8 @@ const goHome = () => {
           role="button"
           tabindex="0"
           @click="setPoolType('help')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div id="left-tabs-help" class="tab-item">
             <SvgIcon icon-class="icon-help" class="tab-icon" />

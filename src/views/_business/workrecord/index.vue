@@ -70,8 +70,8 @@ function handleTabChange(key: TabKey) {
                 role="button"
                 tabindex="0"
                 @click="handleTabChange(tab.key)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <span class="tab-label">{{ tab.label }}</span>
               </div>

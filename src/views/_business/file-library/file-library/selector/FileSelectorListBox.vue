@@ -67,8 +67,8 @@ function handleDblClick() {
     tabindex="0"
     @click.stop="handleChange"
     @dblclick.stop="handleDblClick"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <!-- 复选框（仅文件显示，多选模式下） -->
     <NCheckbox v-if="file.fileType !== 'dir' && multiple" :checked="checkStatus" @click.stop @change="handleChange" />

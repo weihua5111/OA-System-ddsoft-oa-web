@@ -5,6 +5,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NAvatar, NBadge, NButton, NEmpty, NIcon, NList, NTabPane, NTabs, NTooltip } from 'naive-ui';
+import { DocumentOutline, EllipsisHorizontalOutline, ImageOutline, VideocamOutline } from '@vicons/ionicons5';
 import { openFilePreview } from '@/components/file-viewer';
 import PanelContainer from '../../components/PanelContainer.vue';
 
@@ -256,8 +257,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="openFile(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NBadge :value="item.childTotal" :max="99" :offset="[10, -5]">
               <div class="file-thumbnail" :class="getFileType(item.fileShowName)">
@@ -286,8 +287,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="openFile(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NAvatar :size="24" :style="{ backgroundColor: getFileTypeColor(item.fileShowName) }">
               <NIcon :component="getFileIcon(item.fileShowName)" :size="14" aria-hidden="true" />

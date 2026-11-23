@@ -50,7 +50,8 @@ import {
   SchoolOutline,
   SettingsOutline,
   ShieldCheckmarkOutline,
-  TimeOutline
+  TimeOutline,
+  TrashOutline
 } from '@vicons/ionicons5';
 import {
   fetchUserArchive,
@@ -1259,8 +1260,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="showAvatarUpload = true"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NAvatar :size="100" :src="userInfo.avatar" round class="avatar">
                 {{ userInfo.name?.charAt(0) || '用' }}
@@ -1289,8 +1290,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleViewQrCode"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <Icon icon="ion:-qr-code-outline" aria-hidden="true" />
               </div>

@@ -128,8 +128,8 @@ function deepClone(obj: any) {
           role="button"
           tabindex="0"
           @click.stop="handleWidgetTableSelect(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <ElTable :data="[item]" border>
             <ElTableColumn

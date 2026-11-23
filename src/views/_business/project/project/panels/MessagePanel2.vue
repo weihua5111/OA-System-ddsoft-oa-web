@@ -27,6 +27,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
+import { CheckmarkDoneOutline, MailOpenOutline, MailOutline, RefreshOutline } from '@vicons/ionicons5';
 
 // 消息类型
 interface MessageItem {
@@ -404,8 +405,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click.stop="handleCheck(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NCheckbox :checked="isChecked(item)" />
               </div>
@@ -431,8 +432,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleViewDetails(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="message-top">
                   <div class="top-left">

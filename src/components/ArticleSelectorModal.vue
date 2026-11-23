@@ -241,8 +241,8 @@ function fmtTime(t?: string): string {
             role="button"
             tabindex="0"
             @click="toggle(article)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="row-main">
               <div class="title">{{ article.articleTitle }}</div>

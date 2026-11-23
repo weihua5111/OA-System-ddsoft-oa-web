@@ -19,6 +19,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { NButton, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
+import { RestaurantOutline, TimeOutline } from '@vicons/ionicons5';
 import {
   type MealConfig,
   type MealOrder,
@@ -414,8 +415,8 @@ onBeforeUnmount(() => {
                   role="button"
                   tabindex="0"
                   @click="handleCancelLunch"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   不用餐
                 </div>
@@ -429,8 +430,8 @@ onBeforeUnmount(() => {
                   role="button"
                   tabindex="0"
                   @click="!lunchDisabled && handleOrderLunch()"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   用餐
                 </div>
@@ -462,8 +463,8 @@ onBeforeUnmount(() => {
                   role="button"
                   tabindex="0"
                   @click="handleCancelDinner"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   不用餐
                 </div>
@@ -477,8 +478,8 @@ onBeforeUnmount(() => {
                   role="button"
                   tabindex="0"
                   @click="!dinnerDisabled && handleOrderDinner()"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   用餐
                 </div>

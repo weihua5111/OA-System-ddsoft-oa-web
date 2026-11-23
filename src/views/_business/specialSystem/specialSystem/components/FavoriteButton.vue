@@ -37,8 +37,8 @@ function handleClick() {
     role="button"
     tabindex="0"
     @click="handleClick"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <div class="favorite-icon">
       <img v-if="collected" src="/images/specialSystem/star.svg" alt="已收藏" class="star-icon filled" />

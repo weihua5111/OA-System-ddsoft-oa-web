@@ -11,6 +11,7 @@
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NAvatar, NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
+import { AddOutline, RefreshOutline, TimeOutline } from '@vicons/ionicons5';
 import { fetchKanbanBoard, moveTaskToColumn } from '@/service/api/project';
 import type { KanbanBoard, KanbanColumn, KanbanTask } from '@/types/api/project';
 import PanelContainer from './components/PanelContainer.vue';
@@ -225,8 +226,8 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
               role="button"
               tabindex="0"
               @click="handleAddTaskToColumn(column)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon :component="AddOutline" :size="16" aria-hidden="true" />
               <span>添加任务</span>

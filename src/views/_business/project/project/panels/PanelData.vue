@@ -9,6 +9,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NProgress, NTag, useMessage } from 'naive-ui';
+import { TrendingDownOutline, TrendingUpOutline } from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -95,8 +96,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleItemClick(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="data-title">{{ item.title }}</div>
           <div class="data-value">

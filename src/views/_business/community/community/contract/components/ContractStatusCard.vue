@@ -38,8 +38,8 @@ function getColor(index: number): string {
       role="button"
       tabindex="0"
       @click="$emit('card-click', item)"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div class="status-card-content">
         <div class="status-progress">

@@ -4,7 +4,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NEmpty, NIcon, NProgress, NTag } from 'naive-ui';
-import { TimeOutline } from '@vicons/ionicons5';
+import { ArrowForwardOutline, CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -117,8 +117,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="toggleTodo(todo.id)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="todo-checkbox">
               <NIcon :size="20" :depth="3" aria-hidden="true">
@@ -154,8 +154,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="toggleTodo(todo.id)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="todo-checkbox">
             <NIcon :size="20" color="#18a058" aria-hidden="true">

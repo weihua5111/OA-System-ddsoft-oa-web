@@ -236,8 +236,8 @@ function handleRemove(index: number) {
             role="button"
             tabindex="0"
             @click="handleUploadClick"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NIcon size="32" color="#999" aria-hidden="true"><AddIcon /></NIcon>
             <NText depth="3" style="margin-top: 8px">上传图片</NText>

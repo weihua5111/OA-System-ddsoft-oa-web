@@ -29,6 +29,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
+import { RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import {
   cancelFavoriteProcess,
   favoriteProcess,

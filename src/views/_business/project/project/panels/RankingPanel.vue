@@ -26,6 +26,7 @@ import {
   NSpin,
   NThing
 } from 'naive-ui';
+import { EllipsisHorizontalOutline, MedalOutline, TrophyOutline } from '@vicons/ionicons5';
 
 interface RankingItem {
   title: string; // 姓名(部门)格式
@@ -244,8 +245,8 @@ onMounted(() => {
         role="button"
         tabindex="0"
         @click="handleMore"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <NButton text>
           <NIcon :component="EllipsisHorizontalOutline" :size="26" aria-hidden="true" />

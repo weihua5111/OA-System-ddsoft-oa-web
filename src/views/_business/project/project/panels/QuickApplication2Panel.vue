@@ -27,6 +27,7 @@ import {
   NTabs,
   useMessage
 } from 'naive-ui';
+import { SearchOutline } from '@vicons/ionicons5';
 import { getQuicklyDetail } from '@/service/api/application';
 
 /** 外部传入的参数 */
@@ -279,8 +280,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click="openApp(item)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <div class="app-col">
                     <NBadge :value="item.num" :max="99" :show="!!item.num && item.num > 0">

@@ -34,6 +34,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
+import { AddOutline, CalendarOutline, GridOutline, ListOutline, RefreshOutline } from '@vicons/ionicons5';
 import ListView from './meeting-list/components/ListView.vue';
 import CardView from './meeting-list/components/CardView.vue';
 import CalendarView from './meeting-list/components/CalendarView.vue';

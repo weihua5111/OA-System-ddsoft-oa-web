@@ -16,6 +16,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
+import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
 import DatabaseConnectionConfig from '@/components/DataSelectorModal/components/DatabaseConfigItem/DatabaseConnectionConfig';
 import UploadControl from '@/components/tools/UploadControl';
 import AuthoritySet from '@/views/businessPortfolio/AuthoritySet';
@@ -695,8 +696,8 @@ function hideEdittable(index: number, label: string, type: string) {
               role="button"
               tabindex="0"
               @click="editButton(index, 'tab')"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ item.label }}
             </span>
@@ -743,8 +744,8 @@ function hideEdittable(index: number, label: string, type: string) {
               role="button"
               tabindex="0"
               @click="editButton(idx, 'list')"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ item.label }}
             </span>

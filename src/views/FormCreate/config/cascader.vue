@@ -255,10 +255,13 @@ watch(
         </ElFormItem>
         <ElFormItem label="value">
           <ElInput v-model="dialogForm.value" placeholder="value" :type="dialogInputType">
-            <ElSelect slot="append" v-model="dialogInputType" placeholder="数据类型" style="width: 100px">
-              <ElOption label="String" value="text"></ElOption>
-              <ElOption label="Number" value="number"></ElOption>
-            </ElSelect>
+            <!-- 20261120-Vue3 修正：Vue2 的 slot="append" 在 Vue3 已废弃，append 插槽不再生效 -->
+            <template #append>
+              <ElSelect v-model="dialogInputType" placeholder="数据类型" style="width: 100px">
+                <ElOption label="String" value="text"></ElOption>
+                <ElOption label="Number" value="number"></ElOption>
+              </ElSelect>
+            </template>
           </ElInput>
         </ElFormItem>
       </ElForm>

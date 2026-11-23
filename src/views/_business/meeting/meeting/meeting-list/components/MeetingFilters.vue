@@ -4,6 +4,7 @@
  */
 import { computed, ref } from 'vue';
 import { NButton, NDatePicker, NForm, NFormItem, NInput, NSelect, NSpace } from 'naive-ui';
+import { CloseOutline, SearchOutline } from '@vicons/ionicons5';
 import type { MeetingRoom } from '../../types';
 
 const props = defineProps<{

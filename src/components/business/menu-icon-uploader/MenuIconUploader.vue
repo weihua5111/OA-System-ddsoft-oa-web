@@ -340,8 +340,8 @@ watch(
         role="button"
         tabindex="0"
         @click="switchType('upload')"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <NIcon size="14" aria-hidden="true"><ImageOutline /></NIcon>
         <span>本地上传</span>
@@ -352,8 +352,8 @@ watch(
         role="button"
         tabindex="0"
         @click="switchType('library')"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <NIcon size="14" aria-hidden="true"><LibraryOutline /></NIcon>
         <span>图标库</span>
@@ -364,8 +364,8 @@ watch(
         role="button"
         tabindex="0"
         @click="switchType('iconify')"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <NIcon size="14" aria-hidden="true"><GlobeOutline /></NIcon>
         <span>在线图标</span>
@@ -405,8 +405,8 @@ watch(
           role="button"
           tabindex="0"
           @click="libraryVisible = true"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon size="32" :depth="3" aria-hidden="true"><LibraryOutline /></NIcon>
           <span class="empty-text">点击从图标库选择</span>
@@ -501,8 +501,8 @@ watch(
             role="button"
             tabindex="0"
             @click="selectIconifyIcon(name)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <Icon :icon="name" width="28" height="28" aria-hidden="true" />
             <span class="iconify-picker-label">{{ name.split(':')[1] || name }}</span>

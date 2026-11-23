@@ -31,6 +31,15 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import {
+  AddOutline,
+  CheckmarkCircleOutline,
+  PauseOutline,
+  PersonOutline,
+  PlayOutline,
+  RefreshOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { CommentChildren, GanttChart, ProjectContractTab, StageManager, TableGantt } from './components';
 import type { ProjectDetail, ProjectMember } from './types';
 import { fetchProjectManagementDetail, fetchProjectRelation, updateProjectStatus } from './api';
@@ -492,8 +501,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="goToProjectDetail(item.id)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.name }}
                   </span>
@@ -513,8 +522,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="goToProjectDetail(item.id)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     {{ item.name }}
                   </span>

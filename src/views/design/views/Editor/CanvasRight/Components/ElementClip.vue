@@ -49,8 +49,8 @@ const selectShape = (shape: PathPoolItem) => {
                 role="button"
                 tabindex="0"
                 @click="selectShape(shape)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <svg overflow="visible" width="20" height="20">
                   <g

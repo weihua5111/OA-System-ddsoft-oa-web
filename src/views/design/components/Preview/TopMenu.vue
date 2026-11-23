@@ -393,8 +393,8 @@ const handleSubMenuClick = (menu: MenuItem) => {
       role="button"
       tabindex="0"
       @click="openAppModal"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
         <circle cx="4" cy="4" r="1.5" />
@@ -435,8 +435,8 @@ const handleSubMenuClick = (menu: MenuItem) => {
         @click="handleMenuClick(menu)"
         @mouseenter="handleMenuEnter(menu, $event)"
         @mouseleave="handleMenuLeave"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <span class="menu-name" :style="getMenuItemStyle(menu.id)">{{ menu.name }}</span>
         <span v-if="menu.children?.length" class="menu-arrow" :style="getArrowStyle(menu.id)">
@@ -463,8 +463,8 @@ const handleSubMenuClick = (menu: MenuItem) => {
             role="button"
             tabindex="0"
             @click.stop="handleSubMenuClick(child)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             {{ child.name }}
           </div>
@@ -496,8 +496,8 @@ const handleSubMenuClick = (menu: MenuItem) => {
         role="button"
         tabindex="0"
         @click="closeAppModal"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="app-modal-content" :style="appModalStyle" @click.stop>
           <div class="app-modal-header">
@@ -507,8 +507,8 @@ const handleSubMenuClick = (menu: MenuItem) => {
               role="button"
               tabindex="0"
               @click="closeAppModal"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               ×
             </span>

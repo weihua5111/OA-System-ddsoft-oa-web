@@ -33,6 +33,16 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
+import {
+  AddOutline,
+  ChevronForwardOutline,
+  CreateOutline,
+  GridOutline,
+  ListOutline,
+  PersonAddOutline,
+  RefreshOutline,
+  SearchOutline
+} from '@vicons/ionicons5';
 import PanelContainer from '../components/PanelContainer.vue';
 import type { Project, ProjectMember } from './mock-data';
 import { mockProjectCount, mockProjectList } from './mock-data';
@@ -584,8 +594,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="goToDetail(project)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <!-- 项目封面 -->
                 <div class="card-cover">

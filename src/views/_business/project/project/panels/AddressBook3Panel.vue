@@ -26,6 +26,15 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
+import {
+  BusinessOutline,
+  CallOutline,
+  ChatbubbleOutline,
+  MailOutline,
+  PersonOutline,
+  RefreshOutline,
+  SearchOutline
+} from '@vicons/ionicons5';
 
 const message = useMessage();
 

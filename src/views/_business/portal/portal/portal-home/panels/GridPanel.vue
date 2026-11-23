@@ -88,8 +88,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleItemClick(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="grid-icon">
               <span :class="item.icon" :style="{ fontSize: '28px', color: item.color || '#0088fe' }" />

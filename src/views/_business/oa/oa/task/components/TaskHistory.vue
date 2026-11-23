@@ -6,6 +6,7 @@
  */
 import { computed, ref } from 'vue';
 import { NAvatar, NCard, NEmpty, NIcon, NSpin, NTag, NTimeline, NTimelineItem } from 'naive-ui';
+import { CheckmarkDoneOutline, PauseOutline, PersonOutline, PlayOutline, TimeOutline } from '@vicons/ionicons5';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
 import type { TaskFinishRecord, TaskLog } from '../api';

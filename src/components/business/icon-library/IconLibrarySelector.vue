@@ -370,8 +370,8 @@ watch(
                   role="button"
                   tabindex="0"
                   @click="handleSelect(icon)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <img
                     v-if="showImage(icon)"

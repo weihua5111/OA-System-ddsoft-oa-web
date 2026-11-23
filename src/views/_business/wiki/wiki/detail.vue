@@ -380,8 +380,8 @@ const formatDate = (date: string) => {
               role="button"
               tabindex="0"
               @click="goToDetail(item.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NTag size="small" :bordered="false" type="info">{{ item.categoryName || '未分类' }}</NTag>
               <span class="related-title">{{ item.entryTitle }}</span>

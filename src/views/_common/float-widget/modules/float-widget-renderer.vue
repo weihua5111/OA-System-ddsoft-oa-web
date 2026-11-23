@@ -313,8 +313,8 @@ function panelSide(state: RuntimeState): string {
           role="button"
           tabindex="0"
           @click="hideConfig(cfg)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           ×
         </div>
@@ -333,8 +333,8 @@ function panelSide(state: RuntimeState): string {
             role="button"
             tabindex="0"
             @click="clickItem(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <img v-if="item.icon" :src="item.icon" class="fw-menu-icon-img" alt="" />
             <span v-else class="fw-menu-icon-text">{{ item.text.charAt(0) }}</span>

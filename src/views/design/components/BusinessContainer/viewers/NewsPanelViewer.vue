@@ -121,8 +121,8 @@ const handleClick = (news: News) => {
           role="button"
           tabindex="0"
           @click="handleClick(news)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <ElAvatar v-if="news.cover" :size="48" shape="square" :src="news.cover" class="news-cover" />
           <div class="news-info">

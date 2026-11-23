@@ -4,6 +4,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NIcon, NSpace, useMessage } from 'naive-ui';
+import { AddOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
 import PanelContainer from '../components/PanelContainer.vue';
 import SettingList from './components/SettingList.vue';

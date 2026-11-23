@@ -26,6 +26,7 @@ import {
 } from 'naive-ui';
 import moment from 'dayjs';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
+import { CalendarOutline } from '@vicons/ionicons5';
 import { fetchCheckInRecord, fetchClockInList, fetchFindZhou, fetchUpdateZhou } from '@/service/api/checkin';
 
 moment.extend(isSameOrBefore);
@@ -197,8 +198,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="openWeekModal"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               周纪实
             </span>

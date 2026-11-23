@@ -97,8 +97,8 @@ defineExpose({ loadComments });
           role="button"
           tabindex="0"
           @click="$emit('go-user', comment.userId)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NAvatar v-if="comment.userPhoto" :src="comment.userPhoto" :size="36" round />
           <NAvatar v-else :size="36" round>
@@ -112,8 +112,8 @@ defineExpose({ loadComments });
               role="button"
               tabindex="0"
               @click="$emit('go-user', comment.userId)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               {{ comment.userName || '匿名用户' }}
             </span>
@@ -127,8 +127,8 @@ defineExpose({ loadComments });
               role="button"
               tabindex="0"
               @click="handleLikeComment(comment)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon :class="{ liked: comment.liked }" aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon>
               {{ comment.likeCount || 0 }}
@@ -138,8 +138,8 @@ defineExpose({ loadComments });
               role="button"
               tabindex="0"
               @click="handleReply(comment)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <NIcon aria-hidden="true"><i class="i-icon-park-outline-comment-one" /></NIcon>
               回复

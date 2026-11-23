@@ -334,8 +334,8 @@ defineExpose({
             role="button"
             tabindex="0"
             @click="handleSelect(opinion)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="opinion-content">
               <NRadio :checked="selectedOpinion === opinion.content" :disabled="readonly" class="opinion-radio" />

@@ -28,6 +28,19 @@ import {
   useMessage
 } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
+import {
+  BriefcaseOutline,
+  BusinessOutline,
+  CarOutline,
+  ChevronForwardOutline,
+  ConstructOutline,
+  DocumentTextOutline,
+  EllipsisHorizontalOutline,
+  HeartOutline,
+  PersonOutline,
+  SearchOutline,
+  SettingsOutline
+} from '@vicons/ionicons5';
 
 const router = useRouter();
 const message = useMessage();
@@ -281,8 +294,8 @@ onMounted(() => {
                 role="button"
                 tabindex="0"
                 @click="openTopicDetail(topic)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="topic-icon" :style="{ backgroundColor: topic.color + '15', color: topic.color }">
                   <NIcon :component="getIconComponent(topic.icon)" :size="28" aria-hidden="true" />
@@ -305,8 +318,8 @@ onMounted(() => {
                       role="button"
                       tabindex="0"
                       @click="openAffairItem(item, topic)"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       {{ item.name }}
                     </div>

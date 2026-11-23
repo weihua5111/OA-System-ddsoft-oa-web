@@ -4,6 +4,7 @@
  */
 import { computed, ref } from 'vue';
 import { NAvatar, NButton, NCheckbox, NGi, NGrid, NInput, NModal, NScrollbar, NSpace, useMessage } from 'naive-ui';
+import { CloseOutline, SearchOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
 
 interface AppItem {
@@ -173,8 +174,8 @@ function handleClose() {
             role="button"
             tabindex="0"
             @click="handleAppClick(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NAvatar :size="24" :src="app.webIcon" />
             <span class="app-name">{{ app.appName }}</span>
@@ -194,8 +195,8 @@ function handleClose() {
             role="button"
             tabindex="0"
             @click="handleAppClick(app)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NCheckbox :checked="isSelected(app)" />
             <NAvatar :size="40" :src="app.webIcon" />

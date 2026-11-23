@@ -89,8 +89,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click="active = 'rule'"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('designer.json') }}
       </div>
@@ -100,8 +100,8 @@ export default defineComponent({
         role="button"
         tabindex="0"
         @click="active = 'options'"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget).click()"
+        @keydown.space.prevent="($event.currentTarget).click()"
       >
         {{ t('designer.form') }}
       </div>

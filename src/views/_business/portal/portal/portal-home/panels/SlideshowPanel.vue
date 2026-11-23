@@ -5,6 +5,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NCarousel, NIcon, NImage } from 'naive-ui';
+import { ChevronBackOutline, ChevronForwardOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -125,8 +126,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="goToSlide(slide)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="slide-image">
               <NImage v-if="slide.image" :src="slide.image" :alt="slide.title" object-fit="cover" preview-disabled />

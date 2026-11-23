@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { NIcon, useMessage } from 'naive-ui';
 import { debounce } from 'lodash-es';
+import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
 import { getCloums, getTables } from '@/api-legacy/databaseApi';
 import { operators } from '../../definitionConfig/common/dict.js';
 import DatabaseConnectionConfig from '../../definitionConfig/components/DatabaseConnectionConfig.vue';
@@ -974,9 +975,10 @@ const deleteflowSet = (idx: number) => {
       <div style="margin-left: 20px; margin-top: 20px">
         <NDataTable bordered :columns="items.columns" :data="items.tableData" :pagination="false" />
       </div>
+      <!-- 20261120-Vue3 修正：Vue2 的 :visible.sync 在 Vue3 已被移除（编译后不产生 onUpdate:visible）， -->
       <DatabaseConnectionConfig
         ref="connectConfig"
-        :visible.sync="items.showConnectConfigModal"
+        v-model:visible="items.showConnectConfigModal"
         :data="items.databaseConnectionConfig"
         @confirm="confirm"
       />

@@ -824,8 +824,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="selectFunction(func.key)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="function-icon">
                 <NIcon :component="func.icon" :size="20" aria-hidden="true" />
@@ -976,8 +976,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click="handleSelectSimilar(contract)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <div class="similar-info">
                       <span class="similar-name">{{ contract.contractName }}</span>

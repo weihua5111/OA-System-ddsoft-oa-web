@@ -74,8 +74,8 @@ const keyPrefix = () => {
       role="button"
       tabindex="0"
       @click="emit('rowClick', msg)"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div
         v-if="showMultiSelect"
@@ -83,8 +83,8 @@ const keyPrefix = () => {
         role="button"
         tabindex="0"
         @click.stop="emit('toggleSelect', msg)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <input class="message-select-native" type="checkbox" :checked="isSelected" readonly />
       </div>
@@ -113,8 +113,8 @@ const keyPrefix = () => {
       role="button"
       tabindex="0"
       @click="emit('rowClick', msg)"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div
         v-if="showMultiSelect"
@@ -122,8 +122,8 @@ const keyPrefix = () => {
         role="button"
         tabindex="0"
         @click.stop="emit('toggleSelect', msg)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <input class="message-select-native" type="checkbox" :checked="isSelected" readonly />
       </div>

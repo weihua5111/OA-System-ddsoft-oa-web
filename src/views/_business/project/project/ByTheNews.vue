@@ -9,6 +9,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
+import { NotificationsOutline, TimeOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 const loading = ref(false);
@@ -94,8 +95,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="markAsRead(news)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="news-icon" :class="[{ unread: !news.isRead }]">
               <NIcon :component="NotificationsOutline" :size="20" aria-hidden="true" />

@@ -99,8 +99,8 @@ function getComponentName() {
                   role="button"
                   tabindex="0"
                   @click="handleSelectSider({ key: item.key, value: item.value, title: group.title })"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <span class="sider-item-text">
                     {{ item.value }}

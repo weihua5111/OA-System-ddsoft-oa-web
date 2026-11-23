@@ -207,8 +207,8 @@ watch(
       role="button"
       tabindex="0"
       @click="handleWrapperClick"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <NSpin :show="listLoadingFlag">
         <NEmpty v-if="!showList.length && !listLoadingFlag" description="暂无文件" />
@@ -222,8 +222,8 @@ watch(
             tabindex="0"
             @click.stop="handleFileBoxClick(item)"
             @dblclick.stop="getFolderFiles(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <!-- 文件夹图标 -->
             <icon-ant-design-folder-filled

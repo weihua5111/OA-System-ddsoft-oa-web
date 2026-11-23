@@ -242,8 +242,8 @@ const showUserMenu = ref(false);
           role="button"
           tabindex="0"
           @click="showThemePanel = !showThemePanel"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3" />
@@ -259,8 +259,8 @@ const showUserMenu = ref(false);
           role="button"
           tabindex="0"
           @click="showMsgModal = true"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -280,8 +280,8 @@ const showUserMenu = ref(false);
             role="button"
             tabindex="0"
             @click="showUserMenu = !showUserMenu"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="6 9 12 15 18 9" />
@@ -310,8 +310,8 @@ const showUserMenu = ref(false);
               role="button"
               tabindex="0"
               @click="setTheme(color.value)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             ></div>
           </div>
         </div>
@@ -325,8 +325,8 @@ const showUserMenu = ref(false);
               role="button"
               tabindex="0"
               @click="isDarkMode = !isDarkMode"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="switch-thumb"></div>
             </div>
@@ -387,8 +387,8 @@ const showUserMenu = ref(false);
               role="button"
               tabindex="0"
               @click="handleAccess(item)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="access-icon" :style="{ backgroundColor: item.bgColor }">
                 <span>{{ item.icon }}</span>
@@ -411,8 +411,8 @@ const showUserMenu = ref(false);
                 role="button"
                 tabindex="0"
                 @click="completeTodo(todo.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10" />
@@ -440,8 +440,8 @@ const showUserMenu = ref(false);
               role="button"
               tabindex="0"
               @click="openApp(app)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="app-icon-wrapper">
                 <img :src="app.icon" :alt="app.name" class="app-icon" />
@@ -471,8 +471,8 @@ const showUserMenu = ref(false);
                 role="button"
                 tabindex="0"
                 @click="openApp(app)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="app-icon-large" :style="{ backgroundColor: app.bgColor }">
                   <span>{{ app.icon }}</span>
@@ -553,8 +553,8 @@ const showUserMenu = ref(false);
               role="button"
               tabindex="0"
               @click="toggleTodoComplete(todo.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <svg
                 v-if="todo.completed"
@@ -593,8 +593,8 @@ const showUserMenu = ref(false);
       role="button"
       tabindex="0"
       @click.self="showMsgModal = false"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div class="msg-modal-content">
         <div class="msg-modal-header">

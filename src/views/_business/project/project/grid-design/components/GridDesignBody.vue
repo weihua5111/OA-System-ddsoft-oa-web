@@ -12,6 +12,7 @@
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NButton, NIcon, NSpin } from 'naive-ui';
+import { CloseOutline, LockClosedOutline } from '@vicons/ionicons5';
 import type { GridItemConfig } from '../types';
 
 interface Props {
@@ -328,8 +329,8 @@ defineExpose({
           tabindex="0"
           @mousedown="handleDragStart(index, $event)"
           @click="handleItemClick(item, index)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <!-- 删除按钮 -->
           <NButton

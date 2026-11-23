@@ -31,6 +31,14 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
+  AlertCircleOutline,
+  CheckmarkCircleOutline,
+  ChevronForwardOutline,
+  DocumentTextOutline,
+  RefreshOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
+import {
   fetchDoneTasks,
   fetchMyCC,
   fetchPanelData,
@@ -537,8 +545,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleStatusChange(status.value)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <NBadge
               :value="
@@ -566,8 +574,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="goToBusiness"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="stats-icon todo">
             <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
@@ -583,8 +591,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="handleTabChange('2')"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <div class="stats-icon done">
             <NIcon :component="CheckmarkCircleOutline" :size="20" aria-hidden="true" />

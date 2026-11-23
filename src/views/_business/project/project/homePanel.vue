@@ -11,6 +11,16 @@
 import { markRaw, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { NAlert, NButton, NEmpty, NGi, NGrid, NIcon, NSpin, useMessage } from 'naive-ui';
+import {
+  AddOutline,
+  CheckmarkCircleOutline,
+  ConstructOutline,
+  DocumentTextOutline,
+  FolderOutline,
+  GridOutline,
+  RefreshOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 
 const router = useRouter();
 const message = useMessage();
@@ -140,8 +150,8 @@ onMounted(() => {
           role="button"
           tabindex="0"
           @click="addPanel(panel)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon :component="panel.icon" :size="24" aria-hidden="true" />
           <span class="panel-type-name">{{ panel.label }}</span>

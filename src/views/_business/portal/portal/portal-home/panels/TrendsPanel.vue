@@ -5,6 +5,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NIcon, NImage, NPopover, NTooltip } from 'naive-ui';
+import { InformationCircleOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -137,8 +138,8 @@ onMounted(() => {
         role="button"
         tabindex="0"
         @click="goToApp(item)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <template v-if="item.icon">
           <div class="trends-icon">

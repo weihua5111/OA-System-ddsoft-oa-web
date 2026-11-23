@@ -458,8 +458,8 @@ onUnmounted(() => {
               role="button"
               tabindex="0"
               @click="handleServiceClick(service)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div class="service-icon" :style="{ backgroundColor: service.bgColor }">
                 <span>{{ service.icon }}</span>
@@ -507,16 +507,16 @@ onUnmounted(() => {
               role="button"
               tabindex="0"
               @click="handleTodoClick(todo)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <div
                 class="todo-check"
                 role="button"
                 tabindex="0"
                 @click.stop="completeTodo(todo.id)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10" />
@@ -817,8 +817,8 @@ onUnmounted(() => {
                 role="button"
                 tabindex="0"
                 @click="handleServiceItem(item)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <div class="item-icon" :style="{ backgroundColor: item.bgColor }">
                   <span>{{ item.icon }}</span>
@@ -843,8 +843,8 @@ onUnmounted(() => {
             role="button"
             tabindex="0"
             @click="handleHrItem(item)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="hr-icon">
               <span>{{ item.icon }}</span>
@@ -911,8 +911,8 @@ onUnmounted(() => {
             role="button"
             tabindex="0"
             @click="openDoc(doc)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="doc-icon">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

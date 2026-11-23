@@ -390,8 +390,8 @@ function getPriorityLabel(priority: string) {
             role="button"
             tabindex="0"
             @click="selectDate(cell)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <div class="cell-header">
               <span class="day-num" :class="{ 'today-num': cell.isToday }">{{ cell.day }}</span>

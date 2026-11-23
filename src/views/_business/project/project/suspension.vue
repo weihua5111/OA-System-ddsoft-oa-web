@@ -8,6 +8,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NGi, NGrid, NIcon, NPopover, useMessage } from 'naive-ui';
+import { AddOutline, ConstructOutline, HomeOutline, PersonOutline, SettingsOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 const showMenu = ref(false);
@@ -44,8 +45,8 @@ function handleMenuClick(item: (typeof menuItems)[0]) {
           role="button"
           tabindex="0"
           @click="handleMenuClick(item)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <NIcon :component="item.icon" :size="20" aria-hidden="true" />
           <span>{{ item.name }}</span>

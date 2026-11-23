@@ -73,8 +73,8 @@ function goToModule(path: string) {
         role="button"
         tabindex="0"
         @click="goToModule(module.path)"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
-        @keydown.space.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
       >
         <div class="module-icon">
           <Icon :icon="module.icon" aria-hidden="true" />

@@ -347,8 +347,8 @@ onMounted(() => {
               role="button"
               tabindex="0"
               @click="goToDetail(weibo.id)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
               <!-- 用户信息 -->
               <div class="weibo-header">
@@ -357,8 +357,8 @@ onMounted(() => {
                   role="button"
                   tabindex="0"
                   @click.stop="goToUserPage(weibo.userId)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NAvatar v-if="weibo.userPhoto" :src="weibo.userPhoto" :size="44" round class="avatar" />
                   <NAvatar v-else :size="44" round class="avatar">
@@ -419,8 +419,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click.stop="openImagePreview(weibo.imageUrls!, imgIdx)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NImage
                       :src="img"
@@ -441,8 +441,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click.stop="goToTopic(topic)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     #{{ topic }}#
                   </span>
@@ -464,8 +464,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click.stop="handleLike(weibo, $event)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NIcon :class="{ liked: weibo.liked }" aria-hidden="true">
                       <i class="i-icon-park-outline-like" />
@@ -477,8 +477,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click.stop="openComments(weibo, $event)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NIcon aria-hidden="true"><i class="i-icon-park-outline-comment" /></NIcon>
                     {{ weibo.commentCount || 0 }}
@@ -488,8 +488,8 @@ onMounted(() => {
                     role="button"
                     tabindex="0"
                     @click.stop="openForwardHistory(weibo, $event)"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
+                    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NIcon aria-hidden="true"><i class="i-icon-park-outline-share-one" /></NIcon>
                     {{ weibo.forwardCount || 0 }}

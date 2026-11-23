@@ -5,6 +5,7 @@
  */
 import { computed, ref } from 'vue';
 import { NIcon, NText, NTooltip, useMessage } from 'naive-ui';
+import { Archive, Document, FileTray, Film, Folder, Image, MusicalNote } from '@vicons/ionicons5';
 import type { FileItem } from '@/types/api/file';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -98,8 +99,8 @@ function handleEnter() {
     tabindex="0"
     @click="handleClick"
     @dblclick="handleDblClick"
-    @keydown.enter.prevent="$event.currentTarget?.click()"
-    @keydown.space.prevent="$event.currentTarget?.click()"
+    @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+    @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
     <!-- 文件图标 -->
     <div class="file-icon">

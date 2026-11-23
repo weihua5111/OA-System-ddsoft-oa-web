@@ -4,6 +4,14 @@
  */
 import { computed } from 'vue';
 import { NIcon } from 'naive-ui';
+import {
+  DocumentOutline,
+  FilmOutline,
+  FolderOutline,
+  ImageOutline,
+  LogoWindows,
+  MusicalNotesOutline
+} from '@vicons/ionicons5';
 import type { FileItem } from '@/types/api/file';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -139,8 +147,8 @@ function handleDblClick(file: FileItem) {
       tabindex="0"
       @click="handleClick(file)"
       @dblclick="handleDblClick(file)"
-      @keydown.enter.prevent="$event.currentTarget?.click()"
-      @keydown.space.prevent="$event.currentTarget?.click()"
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
     >
       <div class="file-icon-wrapper">
         <NIcon :size="32" :color="getFileIconColor(file)" aria-hidden="true">

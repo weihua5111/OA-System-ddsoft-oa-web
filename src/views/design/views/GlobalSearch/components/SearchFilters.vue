@@ -175,8 +175,8 @@ watch(
           role="button"
           tabindex="0"
           @click="handleTypeChange(type.value)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <span class="type-icon">{{ getTypeEmoji(type.value) }}</span>
           <span>{{ type.label }}</span>

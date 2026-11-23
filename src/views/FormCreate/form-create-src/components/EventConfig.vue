@@ -339,8 +339,8 @@ export default defineComponent({
                           role="button"
                           @click.stop="edit({ name, item, index })"
                           tabindex="0"
-                          @keydown.enter.prevent="$event.currentTarget?.click()"
-                          @keydown.space.prevent="$event.currentTarget?.click()"
+                          @keydown.enter.prevent="($event.currentTarget).click()"
+                          @keydown.space.prevent="($event.currentTarget).click()"
                         >
                           <div class="_fd-event-method">
                             <span>
@@ -360,8 +360,8 @@ export default defineComponent({
                       role="button"
                       @click.stop="edit({ name })"
                       tabindex="0"
-                      @keydown.enter.prevent="$event.currentTarget?.click()"
-                      @keydown.space.prevent="$event.currentTarget?.click()"
+                      @keydown.enter.prevent="($event.currentTarget).click()"
+                      @keydown.space.prevent="($event.currentTarget).click()"
                     >
                       <div class="_fd-event-method">
                         <span>

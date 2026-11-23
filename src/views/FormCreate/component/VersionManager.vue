@@ -171,8 +171,9 @@ defineExpose({
   <!-- 20260105-陈伟华-版本管理组件 -->
   <div class="version-manager">
     <!-- 20260105-陈伟华-版本历史抽屉 -->
+    <!-- 20261120-Vue3 修正：Vue2 的 :visible.sync 在 Vue3 已被移除（编译后不产生 onUpdate:visible）， -->
     <ElDrawer
-      :visible.sync="drawerVisible"
+      v-model="drawerVisible"
       :with-header="true"
       size="600"
       direction="rtl"
@@ -224,7 +225,7 @@ defineExpose({
     </ElDrawer>
 
     <!-- 20260105-陈伟华-保存版本对话框 -->
-    <ElDialog :visible.sync="saveDialogVisible" title="保存版本" width="500px" @close="handleSaveDialogClose">
+    <ElDialog v-model="saveDialogVisible" title="保存版本" width="500px" @close="handleSaveDialogClose">
       <ElForm ref="saveFormRef" :model="saveForm" :rules="saveRules" label-width="100px">
         <ElFormItem label="版本名称" prop="versionName">
           <ElInput
@@ -254,7 +255,7 @@ defineExpose({
     </ElDialog>
 
     <!-- 20260105-陈伟华-版本预览对话框 -->
-    <ElDialog :visible.sync="previewDialogVisible" title="版本预览" width="800px" top="5vh">
+    <ElDialog v-model="previewDialogVisible" title="版本预览" width="800px" top="5vh">
       <div class="version-preview">
         <div class="preview-header">
           <span class="preview-version">版本 {{ previewVersion.versionNo }}</span>

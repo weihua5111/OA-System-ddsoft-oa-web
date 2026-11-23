@@ -339,8 +339,8 @@ onMounted(() => {
             role="button"
             tabindex="0"
             @click="handleViewDetail(post)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
             <!-- 岗位名称 -->
             <div class="min-w-0 flex-1">

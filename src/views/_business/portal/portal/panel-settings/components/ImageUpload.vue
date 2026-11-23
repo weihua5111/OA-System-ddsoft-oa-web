@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue';
 import { NButton, NIcon, NImage, NImageGroup, NProgress, NSpace, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+import { AddOutline, CloseOutline, ImageOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
 
 interface Props {
@@ -136,8 +137,8 @@ defineExpose({ setUrls });
           role="button"
           tabindex="0"
           @click="handlePreview(file)"
-          @keydown.enter.prevent="$event.currentTarget?.click()"
-          @keydown.space.prevent="$event.currentTarget?.click()"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
           <img v-if="file.url" :src="file.url" :alt="file.name" />
           <div v-else class="upload-loading">

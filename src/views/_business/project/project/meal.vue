@@ -9,6 +9,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NCard, NGi, NGrid, NIcon, NTag, useMessage } from 'naive-ui';
+import { RestaurantOutline } from '@vicons/ionicons5';
 
 const message = useMessage();
 const loading = ref(false);
