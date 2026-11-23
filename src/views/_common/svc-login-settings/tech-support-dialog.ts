@@ -77,7 +77,9 @@ function openLegalPdf(url: string, title: string): void {
   overlay.id = PDF_OVERLAY_ID;
   overlay.setAttribute(
     'style',
-    'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:24px;'
+    // 20261124-chenweihua：z-index 取 int 上限，确保预览层在任何外部抬升（如浏览器扩展
+    // 选中元素置顶）下仍盖住技术支持弹框
+    'position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:24px;'
   );
 
   const card = document.createElement('div');
