@@ -805,7 +805,9 @@ export function fetchStatistics(_params: any) {
             contracts: Math.floor(Math.random() * 10 + 5)
           })),
           byIndustry: CrmIndustryOptions.slice(0, 8).map(ind => ({
-            industry: ind,
+            // 20261123-chenweihua：取字典 label（中文行业名）；原来把整个
+            // {label,value} 对象塞进 industry，统计页行业列渲染成 [object Object]
+            industry: ind.label,
             count: Math.floor(Math.random() * 30 + 5),
             amount: Math.floor(Math.random() * 500 + 100) * 10000
           })),
