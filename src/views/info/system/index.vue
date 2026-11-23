@@ -284,6 +284,17 @@ loadHome();
   border-radius: 8px;
 }
 
+/* 20261123-chenweihua：左栏栏目树卡片与中间文章列表同高。
+   grid 行高由最高列（文章列表）决定，左栏 align-self:stretch 撑满整行、
+   卡片 height:100% 填满左栏；右栏热门卡不受影响，仍按 align-items:start 取内容高。 */
+.left-panel {
+  align-self: stretch;
+}
+
+.left-panel .panel-card {
+  height: 100%;
+}
+
 .empty {
   display: flex;
   flex-direction: column;
