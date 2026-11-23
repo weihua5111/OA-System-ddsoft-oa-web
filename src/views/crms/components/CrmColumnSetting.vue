@@ -148,7 +148,15 @@ function setSort(key: string, order: 'asc' | 'desc'): void {
       </div>
       <div class="crm-column-setting__panel-title">{{ props.title }}</div>
       <NText v-if="props.note" depth="3" class="crm-column-setting__note">{{ props.note }}</NText>
-      <Draggable v-model="items" item-key="key" handle=".crm-column-setting__handle" animation="150" @end="commit">
+      <!-- 20261123-chenweihua：class 透传到 Draggable 根节点，让列表区在面板限高内内部滚动（见下方样式） -->
+      <Draggable
+        v-model="items"
+        class="crm-column-setting__list"
+        item-key="key"
+        handle=".crm-column-setting__handle"
+        animation="150"
+        @end="commit"
+      >
         <template #item="{ element }">
           <div class="crm-column-setting__row">
             <span class="crm-column-setting__cell crm-column-setting__cell--check">
@@ -206,6 +214,27 @@ function setSort(key: string, order: 'asc' | 'desc'): void {
   max-height: 380px;
   display: flex;
   flex-direction: column;
+}
+
+/**
+ * 20261123-chenweihua：列表区内部滚动。
+ * 之前面板只有 max-height:380px 但没有任何 overflow 处理，列一多行就直接溢出盒子、
+ * 伸出视口底部被截断；这里让 Draggable 根节点作为 flex 子项吃掉剩余高度并内部滚动。
+ * 注意 flex 子项默认 min-height:auto，不显式置 0 就压不到内容高度以下，
+ * overflow-y:auto 永远不会生效。
+ */
+.crm-column-setting__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 20261123-chenweihua：表头/标题/说明/底部固定不参与压缩，限高时只有列表区滚动 */
+.crm-column-setting__head,
+.crm-column-setting__panel-title,
+.crm-column-setting__note,
+.crm-column-setting__footer {
+  flex-shrink: 0;
 }
 
 .crm-column-setting__head,
