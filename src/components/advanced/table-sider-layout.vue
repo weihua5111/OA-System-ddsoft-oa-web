@@ -226,6 +226,18 @@ const isCollapse = breakpoints.smaller('lg');
   padding-left: 24px;
 }
 
+/* 20261124-chenweihua：收起态必须真正归零宽。naive-ui 收起只写内联 max-width:0，
+   而 global.css 为保证 trigger bar 不被裁给 .n-layout-sider 加了 overflow:visible!important，
+   使 flex 子项的自动最小尺寸（min-width:auto=内容 min-content）生效并顶掉 max-width:0，
+   侧栏收不到 0、白底露成一条全高空白列。这里在收起态显式清零 min/width/max 并裁切溢出；
+   展开态不命中本规则，trigger bar 突出显示等原有行为保持不变 */
+:deep(.n-layout-sider.n-layout-sider--collapsed) {
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  overflow: hidden !important;
+}
+
 :deep(.n-layout-sider) {
   /* 让 NCard 自身作为白底圆角容器；sider 透明避免被 html.has-custom-bg 的 !important 透明规则反向覆盖
      （实测：sider 背景会被 global.css 的 .has-custom-bg 强制 transparent，写这里没用） */
