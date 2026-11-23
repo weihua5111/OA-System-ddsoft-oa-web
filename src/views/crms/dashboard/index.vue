@@ -13,12 +13,14 @@
  *   所以：版式借它，数据全部走 /crm/** 真实接口。
  *
  * 页面结构（从上到下）：
- *   ① 经营概览带：6 张指标卡 + 2 张可点待办卡（共 8 格自适应）
+ *   ① 经营概览带：6 张指标卡（自适应网格）
  *   ② 销售漏斗（ECharts 漏斗）+ 销售排行 Top 8（周期口径）
  *   ③ 我的待办任务 / 逾期回款 / 最新跟进 —— 三列等高
  *   ④ 快捷入口（页头）
  *
  * 20261123-chenweihua：原「④ 运营汇总」区块已按需求移除（连同 summary 取数）。
+ * 20261123-chenweihua：「待办任务 / 待审批」两张待办卡已按需求移除；指标卡改参考图样式（大数值 + 灰标签）。
+ * 20261123-chenweihua：指标卡上方「经营概览」标题块与页头「刷新」按钮已按需求移除；快捷入口单行显示。
  *
  * 周期切换（本月 / 本季度 / 本年）只作用于**漏斗与排行**：
  *   overview 端点的契约里没有日期参数（返回累计量），
@@ -26,17 +28,6 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-// 20261123-chenweihua：经营概览卡改成 /oa/contract/list 统计卡同款（图标块 + 彩色数值 + 标签）
-import {
-  BulbOutline,
-  CashOutline,
-  ClipboardOutline,
-  DocumentTextOutline,
-  PeopleOutline,
-  TimeOutline,
-  TrendingUpOutline,
-  WalletOutline
-} from '@vicons/ionicons5';
 import {
   crmFollowupApi,
   crmTaskApi,
@@ -189,45 +180,17 @@ function compactAmount(value?: number | null): string {
   return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 }
 
-// 20261123-chenweihua：卡片改成合同列表 stat-card 同款后不再展示 hint 副说明
-// （区块描述已写明是累计口径），每张卡按指标含义配一个 ionicons5 图标
+// 20261123-chenweihua：指标卡改参考图样式（大数值 + 灰标签、无图标），只传 label/value；
+// 区块描述已写明是累计口径，不再展示 hint 副说明
 const overviewCards = computed(() => {
   const value = overview.value;
   return [
-    { label: '客户数', value: formatCrmNumber(value?.customerCount), icon: PeopleOutline, tone: 'primary' as const },
-    { label: '线索数', value: formatCrmNumber(value?.leadCount), icon: BulbOutline, tone: 'info' as const },
-    {
-      label: '商机数',
-      value: formatCrmNumber(value?.opportunityCount),
-      icon: TrendingUpOutline,
-      tone: 'primary' as const
-    },
-    { label: '订单数', value: formatCrmNumber(value?.orderCount), icon: DocumentTextOutline, tone: 'info' as const },
-    { label: '成交额', value: compactAmount(value?.dealAmount), icon: CashOutline, tone: 'success' as const },
-    { label: '回款额', value: compactAmount(value?.receivedAmount), icon: WalletOutline, tone: 'success' as const }
-  ];
-});
-
-// 待办卡与指标卡同款外观，配色取自合同列表同一套色板（橙 = 待办、蓝 = 审批）
-const todoCards = computed(() => {
-  const value = overview.value;
-  return [
-    {
-      label: '待办任务',
-      count: value?.pendingTaskCount ?? 0,
-      path: '/crms/office/task',
-      icon: TimeOutline,
-      color: '#fa8c16',
-      bgColor: '#fff7e6'
-    },
-    {
-      label: '待审批',
-      count: value?.pendingApprovalCount ?? 0,
-      path: '/crms/approval/list',
-      icon: ClipboardOutline,
-      color: '#0088fe',
-      bgColor: '#e6f7ff'
-    }
+    { label: '客户数', value: formatCrmNumber(value?.customerCount) },
+    { label: '线索数', value: formatCrmNumber(value?.leadCount) },
+    { label: '商机数', value: formatCrmNumber(value?.opportunityCount) },
+    { label: '订单数', value: formatCrmNumber(value?.orderCount) },
+    { label: '成交额', value: compactAmount(value?.dealAmount) },
+    { label: '回款额', value: compactAmount(value?.receivedAmount) }
   ];
 });
 
@@ -420,7 +383,6 @@ onMounted(() => {
           {{ item.label }}
         </NRadioButton>
       </NRadioGroup>
-      <NButton :loading="loading" @click="loadData">刷新</NButton>
     </template>
 
     <NAlert v-if="!canView" type="warning" :bordered="false">
@@ -428,33 +390,15 @@ onMounted(() => {
     </NAlert>
 
     <template v-else>
-      <!-- ① 经营概览：6 张指标卡 + 2 张待办卡 -->
+      <!-- ① 经营概览：6 张指标卡（20261123-chenweihua：按需求删掉标题块，页头描述已说明口径） -->
       <section class="dash-section">
-        <div class="dash-section__head">
-          <h3 class="crm-section-title">经营概览</h3>
-          <p class="crm-section-desc">客户、线索、商机、订单与成交回款的累计总量</p>
-        </div>
         <div class="dash-metrics">
           <DashboardMetricCard
             v-for="card in overviewCards"
             :key="card.label"
             :label="card.label"
             :value="card.value"
-            :icon="card.icon"
-            :tone="card.tone"
           />
-          <!-- 20261123-chenweihua：待办卡与指标卡同为 stat-card 结构，整块可点跳转 -->
-          <button v-for="card in todoCards" :key="card.label" type="button" class="dash-todo" @click="go(card.path)">
-            <div class="stat-content">
-              <div class="stat-icon" :style="{ background: card.bgColor }">
-                <NIcon :component="card.icon" :size="24" :color="card.color" aria-hidden="true" />
-              </div>
-              <div class="stat-info">
-                <div class="stat-value" :style="{ color: card.color }">{{ formatCrmNumber(card.count) }}</div>
-                <div class="stat-label">{{ card.label }} · 点击进入处理 →</div>
-              </div>
-            </div>
-          </button>
         </div>
       </section>
 
@@ -600,72 +544,13 @@ onMounted(() => {
   justify-content: center;
 }
 
-/* 20261123-chenweihua：经营概览带对齐 /oa/contract/list 统计卡口径 ——
-   12px 间距，卡片含 48px 图标块，最小列宽放宽到 200px，窄屏自动换行 */
+/* 20261123-chenweihua：经营概览带改参考图样式（无图标块），
+   12px 间距，最小列宽 200px，窄屏自动换行 */
 .dash-metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
   margin-top: var(--crm-space-field);
-}
-
-/* 待办卡：与 DashboardMetricCard（stat-card 同款）同一套外观，整块可点 */
-.dash-todo {
-  padding: 16px;
-  border: none;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.06);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    transform 0.3s,
-    box-shadow 0.3s;
-}
-
-.dash-todo:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-/* 以下 stat-* 与 DashboardMetricCard / 合同列表统计卡同口径
-   （scoped 样式不跨组件，待办卡在本组件内需自带一份） */
-.dash-todo .stat-content {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.dash-todo .stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.dash-todo .stat-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.dash-todo .stat-value {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dash-todo .stat-label {
-  font-size: 13px;
-  color: var(--text-2);
-  margin-top: 4px;
 }
 
 /* 同一行的卡片必须等高：grid 用默认 stretch，行高由最高的那张决定，
@@ -869,7 +754,8 @@ onMounted(() => {
  */
 .dash-quick {
   display: flex;
-  flex-wrap: wrap;
+  /* 20261123-chenweihua：八个入口固定单行，与页头标题、周期切换同一行显示完，不换行 */
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 2px 4px;
