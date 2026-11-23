@@ -161,9 +161,12 @@ function goList() {
   router.push('/info/portal/column');
 }
 
-/** 跳转详情（当前标签页内跳转，原因同上） */
+/** 20261123-跳转详情：改为新浏览器标签页打开，并带 _full=1 全屏标记——
+    base-layout 检测到该参数后隐藏系统导航（与菜单「新浏览器窗口」同一套机制），
+    新标签页里只显示文章内容。用 router.resolve 生成 href，兼容 history/hash 路由模式。 */
 function goDetail(id: string | number) {
-  router.push(`/info/news/detail/${id}`);
+  const { href } = router.resolve({ path: `/info/news/detail/${id}`, query: { _full: '1' } });
+  window.open(href, '_blank', 'noopener,noreferrer');
 }
 
 /** 去信息配置页（首页没配栏目时引导过去） */

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+// 20261123-页脚「技术支持」改为点击弹框：复用登录页同一个共用弹框模块，
+// 内容（源码仓库/著作权说明/许可文件/支持邮箱）与登录页完全一致
+import { openTechSupportDialog } from '@/views/_common/svc-login-settings/tech-support-dialog';
+
 defineOptions({
   name: 'GlobalFooter'
 });
@@ -6,7 +10,8 @@ defineOptions({
 
 <template>
   <DarkModeContainer class="h-full flex items-center justify-center">
-    <a href="https://www.baidu.com" target="_blank" rel="noopener noreferrer">技术支持：奇思妙想</a>
+    <!-- 20261123-原先是跳外链的 <a>，按需求改为点击弹出「技术支持」弹框（与登录页一致） -->
+    <span class="cursor-pointer" @click="openTechSupportDialog()">技术支持：奇思妙想</span>
   </DarkModeContainer>
 </template>
 
