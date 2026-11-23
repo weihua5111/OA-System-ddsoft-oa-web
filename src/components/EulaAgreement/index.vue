@@ -4,20 +4,21 @@
  * - 初始默认态可配置：`VITE_EULA_DEFAULT_AGREED=Y` 默认勾选（开发环境省事），
  *   不配置或 N 则默认不勾选（生产必须如此）。详见 useEulaAgreement 的三态判定。
  * - 勾选后持久化到 localStorage，下次访问自动勾选；用户取消过则以取消为准
- * - 协议文案可点击，在新窗口打开协议详情（默认为仓库 EULA.md）
+ * - 协议文案可点击，在新窗口打开协议详情（独立入口 legal.html，pdf.js 渲染 EULA PDF）
  */
 import { useEulaAgreement } from './useEulaAgreement';
 
 const { agreed, setAgreed } = useEulaAgreement();
 
-const EULA_URL = import.meta.env.VITE_EULA_URL || 'https://github.com/llm52283/oa-pc/blob/main/EULA.md';
-
 function handleChange(value: boolean) {
   setAgreed(value);
 }
 
+// 20261124-chenweihua：与技术支持弹层里的许可链接同一口径——新窗口打开独立入口
+// legal.html?file=eula（pdf.js canvas 渲染 PDF），不再跳 GitHub 外站 EULA.md；
+// BASE_URL 前缀保证带部署子路径时也能命中（与 tech-support-dialog.ts 写法一致）
 function openEula() {
-  window.open(EULA_URL, '_blank', 'noopener');
+  window.open(`${import.meta.env.BASE_URL}legal.html?file=eula`, '_blank', 'noopener');
 }
 </script>
 
