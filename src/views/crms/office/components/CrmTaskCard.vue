@@ -10,6 +10,9 @@
  * <p>20261123-chenweihua：紧要程度已接真值（fe_crm_task.priority）；
  * 完成进度后端仍无 progress 列 —— 只给能算出来的（已完成 100% / 未开始 0%），
  * 其余状态显示「—」并把进度条画成未定态，不编一个 50% 出来。
+ *
+ * <p>20261123-chenweihua：行内字段标签已移除，改由列表顶部的统一表头
+ * {@link CrmTaskCardHeader} 渲染一次；本卡片只留值，列模板与表头保持一致。
  */
 import { computed } from 'vue';
 import { NButton, NProgress } from 'naive-ui';
@@ -74,17 +77,14 @@ const progress = computed<number | null>(() => {
 <template>
   <div class="crm-task-card">
     <div class="crm-task-card__cell crm-task-card__cell--time">
-      <div class="crm-task-card__label">开始时间</div>
       <div class="crm-task-card__value">{{ formatCrmDateTime(props.task.startTime) }}</div>
     </div>
 
     <div class="crm-task-card__cell crm-task-card__cell--title">
-      <div class="crm-task-card__label">任务标题</div>
       <div class="crm-task-card__value">{{ formatCrmText(props.task.title) }}</div>
     </div>
 
     <div class="crm-task-card__cell crm-task-card__cell--owner">
-      <div class="crm-task-card__label">负责人员</div>
       <div class="crm-task-card__value">
         <span class="crm-task-card__avatar">👤</span>
         {{ formatCrmText(props.task.ownerName) }}
@@ -92,7 +92,6 @@ const progress = computed<number | null>(() => {
     </div>
 
     <div class="crm-task-card__cell crm-task-card__cell--status">
-      <div class="crm-task-card__label">任务状态</div>
       <div class="crm-task-card__value">
         <span class="crm-task-card__dot" :class="statusClass" />
         {{ statusText }}
@@ -100,12 +99,10 @@ const progress = computed<number | null>(() => {
     </div>
 
     <div class="crm-task-card__cell crm-task-card__cell--priority">
-      <div class="crm-task-card__label">紧要程度</div>
       <div class="crm-task-card__value">{{ formatCrmText(props.task.priority) }}</div>
     </div>
 
     <div class="crm-task-card__cell crm-task-card__cell--progress">
-      <div class="crm-task-card__label">完成进度</div>
       <div class="crm-task-card__value crm-task-card__progress">
         <NProgress
           type="line"
@@ -142,17 +139,12 @@ const progress = computed<number | null>(() => {
   background: var(--hover-strong);
 }
 
-.crm-task-card__label {
-  font-size: 12px;
-  opacity: 0.6;
-}
-
+/* 20261123-chenweihua：标签移交统一表头后，值不再需要给上方标签留 margin-top */
 .crm-task-card__value {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  margin-top: 4px;
 }
 
 .crm-task-card__avatar {

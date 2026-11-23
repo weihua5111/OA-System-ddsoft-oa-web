@@ -40,6 +40,7 @@ import type { CrmBizType, CrmTask, CrmTaskCmd, CrmTaskStatus, CrmTaskType } from
 import { TASK_PERMS } from '@/views/crms/office/perms';
 import { OFFICE_TASK_STATUS_OPTIONS, OFFICE_TASK_TYPE_OPTIONS } from '@/views/crms/office/components/officeDict';
 import CrmTaskCard from '@/views/crms/office/components/CrmTaskCard.vue';
+import CrmTaskCardHeader from '@/views/crms/office/components/CrmTaskCardHeader.vue';
 import TaskFormModal from '@/views/crms/office/components/TaskFormModal.vue';
 
 defineOptions({ name: 'CrmOfficeTask' });
@@ -336,6 +337,11 @@ onMounted(() => {
     </div>
 
     <NSpin :show="loading">
+      <!--
+        20261123-chenweihua：统一表头只渲染一次（原先每张卡片行内自带一组标签）。
+        放在 __cards 之外，避免占据 nth-child 序号打乱斑马纹的奇偶行。
+      -->
+      <CrmTaskCardHeader v-if="rows.length" />
       <div class="crm-office-task__cards">
         <CrmTaskCard v-for="task in rows" :key="task.id" :task="task" @detail="goDetail" />
         <NEmpty v-if="!rows.length && !loading" description="暂无任务" class="crm-office-task__empty" />
@@ -403,11 +409,8 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-/* 20261123-chenweihua：--n-border-color 是 Naive 组件级内联变量，普通 div 上取不到，
-   原写法整条声明失效（分隔线根本没画出来）；改用全局描边令牌 --line-color。 */
-.crm-office-task__cards {
-  border-top: 1px solid var(--line-color);
-}
+/* 20261123-chenweihua：顶部/表头分隔线由 CrmTaskCardHeader 自带（border-top/bottom），
+   这里不再画 border-top，避免与表头底边叠成双线。 */
 
 /* 20261123-chenweihua：斑马纹 —— 隔行加底色让行与行更易区分。
    此前用 var(--n-color-hover)：那是 Naive 组件级内联变量，只注入 n-组件根元素，

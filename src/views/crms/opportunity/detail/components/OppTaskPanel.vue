@@ -18,6 +18,7 @@ import { buildCrmOptions } from '@/views/crms/utils/dict';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
 import { buildCrmExportFileName, exportCrmCsv } from '@/views/crms/utils/export';
 import CrmTaskCard from '@/views/crms/office/components/CrmTaskCard.vue';
+import CrmTaskCardHeader from '@/views/crms/office/components/CrmTaskCardHeader.vue';
 import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
 
 interface Props {
@@ -133,6 +134,8 @@ function handleExport(): void {
       <NEmpty v-if="!pageRows.length" description="暂无任务记录" size="small" />
 
       <div v-else class="crm-opp-task-panel__cards">
+        <!-- 20261123-chenweihua：卡片行内标签已抽成统一表头，这里同步补上 -->
+        <CrmTaskCardHeader />
         <CrmTaskCard v-for="row in pageRows" :key="row.id" :task="row" @detail="props.onOpen" />
       </div>
     </NSpin>
