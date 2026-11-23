@@ -11,20 +11,33 @@
  * <p>页面从上到下逐块对齐原型：
  * 标题 + 状态 + 动作区 → 基本信息 → 相关附件 → 评论记录 → 任务动态。
  *
- * <p>20261027-chenweihua：**后端没有任务的附件 / 评论 / 流水接口**，
- * 这三块渲染说明卡而不是画一张永远为空的表。
+ * <p>20261027-chenweihua：后端没有任务的评论接口，评论块渲染说明卡而不是画一张永远为空的表。
+ * 20261123-chenweihua：附件已接真（统一附件上传 crm 目录 + fe_crm_task.attachments jsonb）。
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useDialog, useMessage } from 'naive-ui';
-import { cancelCrmTask, crmTaskApi, finishCrmTask, getCrmTaskDetail, startCrmTask, unfinishCrmTask } from '@/service/api/crms';
+import { NButton, useDialog, useMessage } from 'naive-ui';
+import type { DataTableColumns, UploadCustomRequestOptions, UploadInst } from 'naive-ui';
+import {
+  addCrmTaskAttachment,
+  cancelCrmTask,
+  crmTaskApi,
+  finishCrmTask,
+  getCrmTaskDetail,
+  removeCrmTaskAttachment,
+  startCrmTask,
+  unfinishCrmTask
+} from '@/service/api/crms';
+import { uploadFile } from '@/service/api/system/personal-setting';
+import type { FileInfo } from '@/service/api/system/personal-setting';
 import { useAuth } from '@/hooks/business/auth';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
 import { CRM_TASK_STATUS_LABEL, CRM_TASK_TYPE_LABEL } from '@/types/api/crms';
 import { crmLabel } from '@/views/crms/utils/dict';
 import { formatCrmDateTime, formatCrmText } from '@/views/crms/utils/format';
-import type { CrmApprovalFlow, CrmDocAction, CrmTask, CrmTaskCmd } from '@/types/api/crms';
+import { formatFileSize } from '@/views/crms/office/document/documentColumns';
+import type { CrmApprovalFlow, CrmDocAction, CrmTask, CrmTaskAttachment, CrmTaskCmd } from '@/types/api/crms';
 import { fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
 import { TASK_PERMS } from '@/views/crms/office/perms';
@@ -242,6 +255,117 @@ function flowText(row: CrmApprovalFlow): string {
 /** 页面标题（原型按状态给了六个页面名） */
 const detailTitle = computed(() => TASK_DETAIL_TITLES[status.value ?? ''] ?? '普通任务详情');
 
+/* ---------------- 相关附件（20261123） ---------------- */
+
+/**
+ * 20261123-chenweihua：附件已接真 —— 文件本体走统一附件上传（crm 目录），
+ * 元数据登记进任务的 attachments jsonb，随详情下发。
+ * 原型口径：「上传附件」只在进行中出现；删除按 edit 权限收口（后端同口径校验）。
+ */
+const uploadRef = ref<UploadInst | null>(null);
+const attachmentUploading = ref(false);
+const canUploadAttachment = computed(() => isDoing.value && hasAuth(TASK_PERMS.edit.code));
+const canRemoveAttachment = computed(() => hasAuth(TASK_PERMS.edit.code));
+
+/** 文件名后缀 → 附件格式（与客户详情附件页签同一套写法） */
+function attachmentFormat(name: string): string {
+  const index = name.lastIndexOf('.');
+  if (index < 0 || index === name.length - 1) return '—';
+  return name.slice(index + 1).toUpperCase();
+}
+
+/** 新窗口打开附件（统一上传返回的相对地址走静态映射，与文档管理同口径） */
+function openAttachment(row: CrmTaskAttachment): void {
+  if (!row.url) {
+    message.warning('该附件没有可访问的地址');
+    return;
+  }
+  window.open(row.url, '_blank');
+}
+
+const attachmentColumns = computed<DataTableColumns<CrmTaskAttachment>>(() => [
+  { title: '附件名称', key: 'name', minWidth: 200, ellipsis: { tooltip: true } },
+  { title: '附件格式', key: 'format', width: 90, render: row => attachmentFormat(row.name) },
+  { title: '文件大小', key: 'size', width: 100, render: row => formatFileSize(row.size) },
+  { title: '上传时间', key: 'uploadTime', width: 160, render: row => formatCrmDateTime(row.uploadTime) },
+  { title: '上传人员', key: 'uploaderName', width: 110, render: row => formatCrmText(row.uploaderName) },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 120,
+    render: row => {
+      const buttons = [
+        h(
+          NButton,
+          { size: 'tiny', text: true, type: 'primary', onClick: () => openAttachment(row) },
+          { default: () => '下载' }
+        )
+      ];
+      if (canRemoveAttachment.value) {
+        buttons.push(
+          h(
+            NButton,
+            { size: 'tiny', text: true, type: 'error', onClick: () => handleRemoveAttachment(row) },
+            { default: () => '删除' }
+          )
+        );
+      }
+      return buttons;
+    }
+  }
+]);
+
+/** 附件表格行主键 */
+function attachmentRowKey(row: CrmTaskAttachment): string {
+  return row.id;
+}
+
+/** 上传：统一附件接口 → 登记进任务 → 重拉详情（上传人/时间由后端生成，以后端为准） */
+async function handleAttachmentUpload({ file, onFinish, onError }: UploadCustomRequestOptions): Promise<void> {
+  if (!file.file || !id.value) {
+    onError();
+    return;
+  }
+  attachmentUploading.value = true;
+  try {
+    const uploaded = await uploadFile(file.file, 'crm');
+    const info = (Array.isArray(uploaded) ? uploaded[0] : uploaded) as Partial<FileInfo> | undefined;
+    if (!info?.fileHref) throw new Error('上传未返回文件地址');
+    await addCrmTaskAttachment(id.value, {
+      name: info.fileName || file.name || '附件',
+      url: info.fileHref,
+      size: info.fileSize ?? file.file.size
+    });
+    message.success('附件已上传');
+    onFinish();
+    await loadDetail();
+  } catch (error) {
+    onError();
+    message.error(error instanceof Error && error.message ? error.message : '附件上传失败');
+  } finally {
+    attachmentUploading.value = false;
+  }
+}
+
+/** 删除附件登记（不删磁盘文件，物理删除归文件管理模块） */
+function handleRemoveAttachment(row: CrmTaskAttachment): void {
+  dialog.warning({
+    title: '删除附件',
+    content: `确认删除附件「${row.name}」？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await removeCrmTaskAttachment(id.value, row.id);
+        message.success('附件已删除');
+        await loadDetail();
+      } catch {
+        // 20261123-chenweihua：请求层已冒泡。
+      }
+    }
+  });
+}
+
 /* ---------------- 任务动态 ---------------- */
 
 /**
@@ -342,9 +466,10 @@ onMounted(() => {
               处理任务
             </NButton>
             <NButton
-              v-if="isDoing"
+              v-if="canUploadAttachment"
               size="small"
-              @click="message.info('后端暂未提供「上传附件」接口，附件随新建任务时上传')"
+              :loading="attachmentUploading"
+              @click="uploadRef?.openOpenFileDialog()"
             >
               上传附件
             </NButton>
@@ -385,12 +510,27 @@ onMounted(() => {
           </NDescriptions>
         </section>
 
-        <!-- 相关附件 -->
+        <!-- 相关附件（20261123：统一附件上传 + attachments jsonb，真实表格） -->
         <section class="crm-task-detail__section">
           <h3 class="crm-task-detail__section-title">相关附件</h3>
-          <NAlert type="info" :bordered="false" title="附件暂未接入">
-            后端暂未提供「按任务查询附件」的接口，接入后在此展示附件表格。
-          </NAlert>
+          <NSpace v-if="canUploadAttachment" :size="8" class="crm-task-detail__attach-toolbar">
+            <!-- abstract 上传：页头「上传附件」与这里共用同一个文件选择框 -->
+            <NUpload
+              ref="uploadRef"
+              abstract
+              :show-file-list="false"
+              :custom-request="handleAttachmentUpload"
+            >
+              <NButton size="small" type="primary" :loading="attachmentUploading">上传附件</NButton>
+            </NUpload>
+          </NSpace>
+          <NDataTable
+            size="small"
+            :columns="attachmentColumns"
+            :data="task?.attachments ?? []"
+            :row-key="attachmentRowKey"
+            :bordered="false"
+          />
         </section>
 
         <!-- 评论记录 -->
@@ -479,6 +619,10 @@ onMounted(() => {
 
 .crm-task-detail__comment {
   margin-top: 10px;
+}
+
+.crm-task-detail__attach-toolbar {
+  margin-bottom: 10px;
 }
 
 .crm-task-detail__tip {

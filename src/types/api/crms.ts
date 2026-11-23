@@ -91,6 +91,21 @@ export interface CrmAttachment {
   url: string;
 }
 
+/**
+ * 任务相关附件（fe_crm_task.attachments jsonb 的元素）。
+ * 20261123-chenweihua：文件本体走统一附件上传（crm 目录），
+ * 这里只存元数据；id/上传人/上传时间由后端生成，前端只读。
+ */
+export interface CrmTaskAttachment {
+  id: string;
+  name: string;
+  url: string;
+  size?: number | null;
+  uploaderId?: string | null;
+  uploaderName?: string | null;
+  uploadTime?: string | null;
+}
+
 /** 所有实体共有的审计字段（前端只读，不提交） */
 export interface CrmAuditFields {
   createBy?: string | null;
@@ -1467,6 +1482,8 @@ export interface CrmTaskBase {
   ownerName?: string | null;
   deptId?: string | null;
   remark?: string | null;
+  /** 20261123-chenweihua：相关附件（只读，随详情下发；登记/移除走独立端点，不随 TaskCmd 提交） */
+  attachments?: CrmTaskAttachment[];
 }
 
 export interface CrmTask extends CrmTaskBase, CrmAuditFields {

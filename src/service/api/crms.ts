@@ -135,6 +135,7 @@ import type {
   CrmTargetCmd,
   CrmTargetQuery,
   CrmTask,
+  CrmTaskAttachment,
   CrmTaskCmd,
   CrmTaskQuery,
   CrmTeamMember,
@@ -389,8 +390,28 @@ export const getCrmReimbursementDetail = createDocDetailApi<CrmReimbursement>('r
 /** 工单详情 */
 export const getCrmWorkOrderDetail = createDocDetailApi<CrmWorkOrder>('work-order');
 
-/** 任务详情 */
-export const getCrmTaskDetail = createDocDetailApi<CrmTask>('task');
+/**
+ * 任务详情。
+ * 20261123-chenweihua：doc.attachments 做 jsonb 文本 → 数组的防御性还原
+ * （与列表/详情同一套口径），详情页附件表格零解析直接渲染。
+ */
+export async function getCrmTaskDetail(id: string): Promise<CrmDocDetail<CrmTask>> {
+  const detail = await createDocDetailApi<CrmTask>('task')(id);
+  return detail?.doc ? { ...detail, doc: mapTaskAttachments(detail.doc) } : detail;
+}
+
+/**
+ * 登记任务附件：文件本体先走统一上传（uploadFile(file, 'crm')），
+ * 成功后把元数据提交到这里；id/上传人/上传时间由后端生成。
+ */
+export function addCrmTaskAttachment(id: string, body: { name: string; url: string; size?: number | null }) {
+  return request<undefined>({ url: `/crm/task/${id}/attachment`, method: 'post', data: body });
+}
+
+/** 移除任务附件（按附件 id，只删登记不删磁盘文件） */
+export function removeCrmTaskAttachment(id: string, attachmentId: string) {
+  return request<undefined>({ url: `/crm/task/${id}/attachment/${attachmentId}/remove`, method: 'post' });
+}
 
 /**
  * 订单转他人审批（BP-04）。
@@ -733,7 +754,15 @@ export function transferCrmWorkOrder(id: string, body: { handlerId: string; hand
   return request<undefined>({ url: `/crm/work-order/${id}/transfer`, method: 'post', data: body });
 }
 
-export const crmTaskApi = createCrudApi<CrmTask, CrmTaskQuery, CrmTaskCmd>('task');
+/**
+ * 任务相关附件 jsonb 文本 → 数组。
+ * 20261123-chenweihua：后端已挂 JsonbTextSerializer 输出真数组，这里再兜一层历史文本形态。
+ */
+function mapTaskAttachments(task: CrmTask): CrmTask {
+  return { ...task, attachments: parseJsonTextArray<CrmTaskAttachment>(task.attachments) };
+}
+
+export const crmTaskApi = createCrudApi<CrmTask, CrmTaskQuery, CrmTaskCmd>('task', mapTaskAttachments);
 
 /** 完成任务 */
 export function finishCrmTask(id: string, result?: string) {
