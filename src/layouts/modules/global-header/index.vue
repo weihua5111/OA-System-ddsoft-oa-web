@@ -51,7 +51,8 @@ const menuStyle = computed(() => ({ ...themeStore.menuBackgroundStyle, ...themeS
 </script>
 
 <template>
-  <DarkModeContainer class="h-full flex-y-center px-16px shadow-header">
+  <!-- 20261123-左内边距归零（px-16px → pr-16px）：仅本顶栏实例生效，不影响 DarkModeContainer 其它使用处 -->
+  <DarkModeContainer class="h-full flex-y-center pr-16px shadow-header">
     <GlobalLogo v-if="showLogo" class="h-full" :style="{ width: themeStore.sider.width + 'px' }" />
     <!-- 20261117-chenweihua：配置了左侧应用按钮时接管折叠按钮位（折叠功能仍保留在侧栏把手） -->
     <AppLauncher v-if="showLeftApp" position="left" />

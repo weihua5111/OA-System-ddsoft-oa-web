@@ -11,6 +11,10 @@ import defaultMaleAvatar from '@/assets/imgs/im-avatar-male.svg';
 import defaultFemaleAvatar from '@/assets/imgs/im-avatar-female.svg';
 import soybeanAvatar from '@/assets/imgs/soybean.jpg';
 import { $t } from '@/locales';
+// 20261123-技术支持入口：与登录页页脚「技术支持」同源，读取登录页设置里的
+// techSupportText / techSupportLink，保证菜单文案与点击行为和登录页完全一致
+import { useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
+import { openTechSupportDialog } from '@/views/_common/svc-login-settings/tech-support-dialog';
 
 defineOptions({
   name: 'UserAvatar'
@@ -21,6 +25,13 @@ const appStore = useAppStore();
 const themeStore = useThemeStore();
 const { routerPushByKey, toLogin } = useRouterPush();
 const { SvgIconVNode } = useSvgIcon();
+
+// 20261123-登录页设置：settings 在创建时已从 localStorage 同步初始化（与登录页
+// 读取的是同一份缓存），无需再发请求，菜单打开即拿到最新已保存的配置
+const { settings: loginSettings } = useLoginSettings();
+
+/** 当前启用的登录模板配置：技术支持菜单项的文案与链接均取自这里 */
+const activeLoginConfig = computed(() => loginSettings.value.templates[loginSettings.value.activeTemplate]);
 
 const { bool: avatarError, setTrue: setError, setFalse: clearError } = useBoolean(false);
 
@@ -47,7 +58,7 @@ function handleAvatarError() {
   setError();
 }
 
-type DropdownKey = 'user-center' | 'switch-lang' | 'switch-theme' | 'theme-config' | 'logout';
+type DropdownKey = 'user-center' | 'switch-lang' | 'switch-theme' | 'theme-config' | 'tech-support' | 'logout';
 
 type DropdownOption =
   | {
@@ -105,6 +116,13 @@ const options = computed(() => {
       icon: SvgIconVNode({ icon: 'majesticons:color-swatch-line', fontSize: 18 })
     },
     {
+      // 20261123-技术支持：文案取登录页设置（与登录页页脚同源）；
+      // 配置文案为空时兜底显示「技术支持」（许可条款要求该入口不得移除）
+      label: activeLoginConfig.value?.techSupportText?.trim() || '技术支持',
+      key: 'tech-support',
+      icon: SvgIconVNode({ icon: 'ph:headset', fontSize: 18 })
+    },
+    {
       type: 'divider',
       key: 'd2'
     },
@@ -130,6 +148,18 @@ function logout() {
 }
 
 function handleDropdown(key: DropdownKey) {
+  if (key === 'tech-support') {
+    // 20261123-与登录页页脚行为完全一致（见 template-1-default.vue）：
+    // 配置了链接 → 新标签页打开（noopener/noreferrer 与登录页 <a> 属性一致）；
+    // 未配置链接 → 弹出共用的「技术支持」弹框
+    const link = activeLoginConfig.value?.techSupportLink?.trim();
+    if (link) {
+      window.open(link, '_blank', 'noopener,noreferrer');
+    } else {
+      openTechSupportDialog();
+    }
+    return;
+  }
   if (key === 'logout') {
     logout();
     return;
