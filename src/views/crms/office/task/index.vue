@@ -407,6 +407,16 @@ onMounted(() => {
   border-top: 1px solid rgb(var(--n-border-color));
 }
 
+/* 20261123-chenweihua：斑马纹 —— 隔行加底色让行与行更易区分（卡片原本只有一条 bottom 分隔线）。
+   用半透明 hover 色，明暗主题自适应；偶数行 hover 时仍要盖过斑马底色，单独补一条更高优先级规则。 */
+.crm-office-task__cards :deep(.crm-task-card:nth-child(even)) {
+  background: rgba(var(--n-color-hover), 0.5);
+}
+
+.crm-office-task__cards :deep(.crm-task-card:nth-child(even):hover) {
+  background: rgb(var(--n-color-hover));
+}
+
 .crm-office-task__empty {
   padding: 32px 0;
 }
