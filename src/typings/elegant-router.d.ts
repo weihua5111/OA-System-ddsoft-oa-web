@@ -584,8 +584,6 @@ declare module "@elegant-router/types" {
     "info": "/info";
     "info_my": "/info/my";
     "info_portal": "/info/portal";
-    "info_special": "/info/special";
-    "info_special_detail": "/info/special/detail";
     "info_system": "/info/system";
     "info_video": "/info/video";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
@@ -801,7 +799,6 @@ declare module "@elegant-router/types" {
     "system_system_temp_migrate_context-menu": "/system/system/temp/migrate/context-menu";
     "system_system_temp_migrate_dept": "/system/system/temp/migrate/dept";
     "system_system_temp_migrate_dict": "/system/system/temp/migrate/dict";
-    "system_system_temp_migrate_notice": "/system/system/temp/migrate/notice";
     "system_system_temp_migrate_oss": "/system/system/temp/migrate/oss";
     "system_system_temp_migrate_oss-config": "/system/system/temp/migrate/oss-config";
     "system_system_temp_migrate_performance": "/system/system/temp/migrate/performance";
@@ -1586,7 +1583,6 @@ declare module "@elegant-router/types" {
     | "system_system_temp_migrate_context-menu"
     | "system_system_temp_migrate_dept"
     | "system_system_temp_migrate_dict"
-    | "system_system_temp_migrate_notice"
     | "system_system_temp_migrate_oss-config"
     | "system_system_temp_migrate_oss"
     | "system_system_temp_migrate_performance"
@@ -1777,8 +1773,6 @@ declare module "@elegant-router/types" {
     | "help-docs"
     | "info_my"
     | "info_portal"
-    | "info_special_detail"
-    | "info_special"
     | "info_system"
     | "info_video"
     | "monitor_slow-log"

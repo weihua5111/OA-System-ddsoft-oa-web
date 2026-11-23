@@ -154,11 +154,6 @@ function goMy() {
   router.push('/info/my');
 }
 
-/** 跳转专题页 */
-function goSpecial() {
-  router.push('/info/special');
-}
-
 /** 跳转视频页 */
 function goVideo() {
   router.push('/info/video');
@@ -191,12 +186,6 @@ loadHome();
             <NIcon aria-hidden="true"><i class="i-ant-design-play-circle-outlined" /></NIcon>
           </template>
           视频
-        </NButton>
-        <NButton quaternary @click="goSpecial">
-          <template #icon>
-            <NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
-          </template>
-          专题
         </NButton>
         <InfoNoticeBar :unread="unreadNotice" @read="handleNoticeRead" />
         <NButton @click="goMy">我的</NButton>

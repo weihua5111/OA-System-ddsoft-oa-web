@@ -2934,9 +2934,9 @@ const customRoutes: ManualRoute[] = [
   // 原 10 条扁平路由（layout.base$view.info_*）收拢进父路由，name/path 不变，
   // 应用内 router.push 与后端菜单 routePath 均不受影响；activePath 随之移除
   // （子页不再渲染进 OA 框架，菜单高亮由外壳侧栏承担）。
-  // info_my / info_special / info_special_detail / info_system / info_video 五个目录型页
-  // 原由 elegant-router 生成，现一并收拢手写登记，生成版由 CUSTOM_ROUTE_OVERRIDE_PREFIXES
-  // 的 'info' 前缀整体排除（否则登录后同名覆盖，外壳被 layout.base 顶掉）。
+  // info_my / info_system / info_video 等目录型页原由 elegant-router 生成，现一并收拢手写登记，
+  // 生成版由 CUSTOM_ROUTE_OVERRIDE_PREFIXES 的 'info' 前缀整体排除（否则登录后同名覆盖，外壳被 layout.base 顶掉）。
+  // 20261123：info_special / info_special_detail 随专题功能下线，不再登记。
   // 子路由 name 必须含下划线（transform.ts 的 isFirstLevelRoute 判据），
   // 外壳视图已在 extended-views.ts 登记（缺登记整条被丢弃 → 404）。
   // ============================================================
@@ -3021,29 +3021,6 @@ const customRoutes: ManualRoute[] = [
         path: '/info/system/notice',
         component: 'view.info_system_notice',
         meta: { title: '公告管理', i18nKey: 'route.info_system_notice', constant: true, hideInMenu: true }
-      },
-      {
-        name: 'info_special',
-        path: '/info/special',
-        component: 'view.info_special',
-        meta: { title: '信息专题', i18nKey: 'route.info_special', hideInMenu: true }
-      },
-      {
-        name: 'info_special_detail',
-        // 20261119-chenweihua：带 :id 参数段——专题列表按 /info/special/detail/${id} 跳转、
-        // 详情页读 route.params.id；生成版路径漏了参数段，此处以手写版为准。
-        path: '/info/special/detail/:id',
-        component: 'view.info_special_detail',
-        props: true,
-        meta: { title: '专题详情', i18nKey: 'route.info_special_detail', hideInMenu: true }
-      },
-      // 专题管理：/info/special 只做浏览，专题的新建/编辑/启停/删除需要独立入口
-      // （special.ts 的 page/detail/save/delete/status 五个接口此前没有任何页面消费）。
-      {
-        name: 'info_special_manage',
-        path: '/info/special/manage',
-        component: 'view.info_special_manage',
-        meta: { title: '专题管理', i18nKey: 'route.info_special_manage', constant: true, hideInMenu: true }
       },
       {
         name: 'info_video',
@@ -3949,9 +3926,9 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 前缀整体排掉生成版，由 customRoutes 里手写的 'exam' 父路由 + 18 个子路由接管。
   'exam',
   // 20261119-chenweihua：/info 全家族收拢进手写 info 父路由（view.infoShell 常驻外壳）。
-  // 生成版 info 父级与 info_my / info_special / info_special_detail / info_system / info_video
-  // 五个目录型子页仍会被 elegant-router 扫出来，不排除的话 static 模式登录后同名覆盖，
-  // 外壳被 layout.base 顶掉；且生成版 info_special_detail 路径漏了 :id 参数段。
+  // 生成版 info 父级与 info_my / info_system / info_video 等目录型子页仍会被 elegant-router 扫出来，
+  // 不排除的话 static 模式登录后同名覆盖，外壳被 layout.base 顶掉。
+  // （20261123：info_special / info_special_detail 已随专题功能下线，不再出现在生成版里。）
   // 前缀按 name === 'info' 或 'info_' 开头匹配，恰好覆盖整族（含原 GENERATED_ROUTE_OVERRIDE_NAMES
   // 里的 info_portal，该项自此冗余但保留不动）。
   'info'

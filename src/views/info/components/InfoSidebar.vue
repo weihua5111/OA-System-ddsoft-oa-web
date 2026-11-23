@@ -38,10 +38,7 @@ const groups: NavGroup[] = [
   },
   {
     title: '内容浏览',
-    items: [
-      { path: '/info/special', label: '信息专题', icon: 'layers' },
-      { path: '/info/video', label: '信息视频', icon: 'video' }
-    ]
+    items: [{ path: '/info/video', label: '信息视频', icon: 'video' }]
   },
   {
     title: '个人中心',
@@ -51,8 +48,7 @@ const groups: NavGroup[] = [
     title: '系统管理',
     items: [
       { path: '/info/system/config', label: '信息配置', icon: 'settings' },
-      { path: '/info/system/notice', label: '公告管理', icon: 'bell' },
-      { path: '/info/special/manage', label: '专题管理', icon: 'clipboard' }
+      { path: '/info/system/notice', label: '公告管理', icon: 'bell' }
     ]
   }
 ];
@@ -76,12 +72,10 @@ const icons: Record<string, string> = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   audit: 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3',
   chart: 'M3 3v18h18M18 17V9M13 17V5M8 17v-3',
-  layers: 'M12 2 2 7l10 5 10-5-10-5M2 17l10 5 10-5M2 12l10 5 10-5',
   video: 'M23 7l-7 5 7 5V7zM14 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z',
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
   settings: 'M20 7h-9M14 17H5M17 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6M7 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
-  bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
-  clipboard: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6v4H9zM9 12h6M9 16h6'
+  bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0'
 };
 </script>
 

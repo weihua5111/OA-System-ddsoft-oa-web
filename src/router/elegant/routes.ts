@@ -2859,26 +2859,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
-        name: 'info_special',
-        path: '/info/special',
-        component: 'view.info_special',
-        meta: {
-          title: 'info_special',
-          i18nKey: 'route.info_special'
-        },
-        children: [
-          {
-            name: 'info_special_detail',
-            path: '/info/special/detail',
-            component: 'view.info_special_detail',
-            meta: {
-              title: 'info_special_detail',
-              i18nKey: 'route.info_special_detail'
-            }
-          }
-        ]
-      },
-      {
         name: 'info_system',
         path: '/info/system',
         component: 'view.info_system',
@@ -4900,15 +4880,6 @@ export const generatedRoutes: GeneratedRoute[] = [
                     meta: {
                       title: 'system_system_temp_migrate_dict',
                       i18nKey: 'route.system_system_temp_migrate_dict'
-                    }
-                  },
-                  {
-                    name: 'system_system_temp_migrate_notice',
-                    path: '/system/system/temp/migrate/notice',
-                    component: 'view.system_system_temp_migrate_notice',
-                    meta: {
-                      title: 'system_system_temp_migrate_notice',
-                      i18nKey: 'route.system_system_temp_migrate_notice'
                     }
                   },
                   {

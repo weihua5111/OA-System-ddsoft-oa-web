@@ -493,7 +493,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   system_post: () => import('@/views/_common/system/system_temp_migrate/post/index.vue'), // 104 岗位管理
   system_dict: () => import('@/views/_common/system/system_temp_migrate/dict/index.vue'), // 105 字典管理
   system_config: () => import('@/views/_common/system/system_temp_migrate/config/index.vue'), // 106 参数设置
-  system_notice: () => import('@/views/_common/system/system_temp_migrate/notice/index.vue'), // 107 通知公告
+  // system_notice: () => import('@/views/_common/system/system_temp_migrate/notice/index.vue'), // 107 通知公告
   system_oss: () => import('@/views/_common/system/system_temp_migrate/oss/index.vue'), // 118 文件管理
   system_client: () => import('@/views/_common/system/system_temp_migrate/client/index.vue'), // 123 客户端管理
   // 133 文件配置管理：component=system/oss/config → 规范化 system_oss_config
@@ -599,7 +599,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // routes/index.ts dynamicConstantRoutes 已注册 /info/system 等 constant 路由；
   // 20261106：详情/发布页收口到 views/info/news/**，旧 views/info/article/** 的三个 view key 已移除，
   // /info/article/** 保留为跳转别名（不再需要组件映射）。
-  info_special_detail: () => import('@/views/info/special/detail/index.vue'),
   // 20261104-信息平台新版页面（按设计稿实现，静态数据）
   // 20261119-chenweihua：/info 常驻外壳（左导航 + 通用顶栏 + 右侧内容区），
   // 由 routes/index.ts 的 info 父路由以 view.infoShell 引用（手法同 indicatorShell / partnerShell）。
@@ -614,8 +613,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   info_system_config: () => import('@/views/info/system/config.vue'),
   // 20261106：公告管理页（manage/notice/page 与 notice/delete 接口此前的唯一消费方缺失）
   info_system_notice: () => import('@/views/info/system/notice.vue'),
-  // 20261106：专题管理页（special.ts 的 page/detail/save/delete/status 接口此前的唯一消费方缺失）
-  info_special_manage: () => import('@/views/info/special/manage.vue'),
 
   // === 20260825-项目详情V2（全功能模块：26个标签页） ===
   project_detail_v2: () => import('@/views/_business/project/project/detail-v2/index.vue'),

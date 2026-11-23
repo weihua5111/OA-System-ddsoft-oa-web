@@ -1026,8 +1026,10 @@ const builtinRoutes: ManualRoute[] = [
   // ============================================================
   // 20260826-旧端入口兼容路由：避免历史菜单链接点击 404
   // - /dangzheng（旧版党员门户首页）→ /info/system
-  // - /infoSpecialDetail（旧版图文专题）→ /info/special
-  // - /twoinfoSpecialDetail（旧版列表型专题）→ /info/special
+  // - /infoSpecialDetail（旧版图文专题）→ /info/portal
+  // - /twoinfoSpecialDetail（旧版列表型专题）→ /info/portal
+  // 20261123：专题功能整条下线（/info/special 页面与后端 /fe/info-c/special 已删除），
+  // 两个旧专题深链改为落到信息首页，避免历史书签变成 404。
   // 旧版 /article/:infoId 由信息详情页 route.query.id 兼容，路由层不再维护
   // ============================================================
   {
@@ -1039,7 +1041,7 @@ const builtinRoutes: ManualRoute[] = [
   {
     name: 'legacy-info-special-detail',
     path: '/infoSpecialDetail',
-    redirect: '/info/special',
+    redirect: '/info/portal',
     meta: {
       title: 'legacy-info-special-detail',
       constant: true,
@@ -1049,7 +1051,7 @@ const builtinRoutes: ManualRoute[] = [
   {
     name: 'legacy-twoinfo-special-detail',
     path: '/twoinfoSpecialDetail',
-    redirect: '/info/special',
+    redirect: '/info/portal',
     meta: {
       title: 'legacy-twoinfo-special-detail',
       constant: true,

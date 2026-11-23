@@ -32,8 +32,7 @@ import {
 import type { UploadFileInfo } from 'naive-ui';
 import { fetchInfoArticleDetail, saveInfoArticlePublish, saveInfoArticleUpdate } from '@/service/api/info/article';
 import { flattenColumnClasses, loadPublishableColumns } from '@/service/api/info/publishColumns';
-import { fetchInfoSpecialList } from '@/service/api/info/special';
-import type { InfoArticleSave, InfoClass, InfoSpecial } from '@/service/api/info/types';
+import type { InfoArticleSave, InfoClass } from '@/service/api/info/types';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import { fetchGetUserListByIds } from '@/service/api/system/user';
 import { fetchGetDeptListAll } from '@/service/api/system/dept';
@@ -183,6 +182,8 @@ const FORM_DEFAULTS: InfoArticleSave = {
   uploadWorksFlag: '0',
   layoutStyle: '样式1',
   selectedMenu: '',
+  // 20261123：专题功能已整条下线（页面与 /fe/info-c/special 后端一并删除），此字段不再有录入入口，
+  // 仅原样回显并随提交带出，保证已归属历史专题的文章在再次编辑时不会被清空 special。
   special: '',
   catalogue: '',
   classIfCation: '',
@@ -221,21 +222,6 @@ function parseTagNames(raw?: string | null): string[] {
 function toTagsJson(names: string[]): string {
   if (!names.length) return '';
   return JSON.stringify(names.map((name, i) => ({ id: `tag-${i + 1}`, name })));
-}
-
-/** 所属专题下拉（专题管理里已建好的专题，文章归入后专题页才能聚合到它） */
-const specialOptions = ref<{ label: string; value: string }[]>([]);
-
-async function loadSpecials() {
-  try {
-    const { data } = await fetchInfoSpecialList();
-    specialOptions.value = (data || []).map((item: InfoSpecial) => ({
-      label: item.specialName || item.title || item.id,
-      value: item.id
-    }));
-  } catch {
-    specialOptions.value = [];
-  }
 }
 
 /** 富文本内容 */
@@ -566,7 +552,6 @@ onMounted(() => {
   loadColumns();
   loadPositions();
   loadCarousels();
-  loadSpecials();
 });
 
 /** 每次真正打开时回显：弹框模式由 visible 翻转触发，路由页模式首帧即打开，用 immediate 覆盖 */
@@ -1163,16 +1148,11 @@ async function loadArticleDetail(id: string | number) {
         </NCollapseItem>
       </NCollapse>
 
-      <!-- 扩展设置（默认折叠）：专题归属、关键词、标签、汇编标识 -->
+      <!-- 扩展设置（默认折叠）：关键词、标签、汇编标识 -->
       <NCollapse class="section-collapse">
         <NCollapseItem title="扩展设置" name="extra">
           <NForm label-placement="left" label-width="110" size="medium" :show-feedback="false">
             <NGrid :cols="24" :x-gap="20" :y-gap="16" responsive="screen">
-              <NGridItem :span="8">
-                <NFormItem label="所属专题">
-                  <NSelect v-model:value="form.special" :options="specialOptions" clearable placeholder="不归属专题" />
-                </NFormItem>
-              </NGridItem>
               <NGridItem :span="8">
                 <NFormItem label="关键词">
                   <NInput v-model:value="form.keywords" placeholder="多个关键词用空格分隔" clearable />

@@ -1706,17 +1706,6 @@ export const PAGE_PERMS: PagePermEntry[] = [
     ]
   },
   {
-    routeName: 'system_system_temp_migrate_notice',
-    path: '/system/system/temp/migrate/notice',
-    file: 'src/views/_common/system/system_temp_migrate/notice/index.vue',
-    perms: [
-      { code: 'system:notice:add', name: null },
-      { code: 'system:notice:edit', name: null },
-      { code: 'system:notice:query', name: null },
-      { code: 'system:notice:remove', name: null }
-    ]
-  },
-  {
     routeName: 'system_system_temp_migrate_oss',
     path: '/system/system/temp/migrate/oss',
     file: 'src/views/_common/system/system_temp_migrate/oss/index.vue',
