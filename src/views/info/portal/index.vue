@@ -277,7 +277,8 @@ function goNewsList() {
 /* 首屏骨架：占住顶部两栏的布局位置，避免数据回来时页面跳动 */
 .portal-skeleton {
   display: grid;
-  grid-template-columns: 1fr 360px;
+  /* 20261123-chenweihua：与 top-section 同口径，骨架切真实内容时不跳动 */
+  grid-template-columns: 1fr calc((100% - 16px) * 0.45);
   gap: 16px;
   margin-bottom: 16px;
 }
@@ -290,7 +291,10 @@ function goNewsList() {
 
 .top-section {
   display: grid;
-  grid-template-columns: 1fr 360px;
+  /* 20261123-chenweihua：右上「最新发布」卡片宽度改为比下方栏目卡（如内部新闻）小 10%。
+     下方 grid-section 为 1fr 1fr、gap 16px，单卡宽 = (100% - 16px) / 2；
+     取其 90% 即 (100% - 16px) * 0.45，随容器宽度自适应，不再固定 360px。 */
+  grid-template-columns: 1fr calc((100% - 16px) * 0.45);
   gap: 16px;
   margin-bottom: 16px;
 }
