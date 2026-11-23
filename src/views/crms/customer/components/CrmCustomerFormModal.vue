@@ -344,29 +344,40 @@ async function handleSubmit(keepCreating: boolean): Promise<void> {
       }
       customerId = await crmCustomerApi.create(buildCustomerPayload());
       message.success('客户已创建');
-      await crmContactApi.create(buildContactPayload(customerId));
-      message.success('首个联系人已创建');
+      // 20261123-chenweihua：客户已落库就必须通知列表刷新 —— 原先 saved 放在联系人/任务
+      // 全部成功之后，任一失败就走 catch，客户建出来了列表却不刷新。
+      emit('saved');
+      try {
+        await crmContactApi.create(buildContactPayload(customerId));
+        message.success('首个联系人已创建');
+      } catch {
+        // 20261123-chenweihua：联系人失败不回滚客户也不阻断关闭；请求层已把失败冒到全局提示。
+      }
     } else {
       await crmCustomerApi.update(buildCustomerPayload(customerId));
       message.success('客户已更新');
+      emit('saved');
     }
     const draft = buildFollowupDraft();
     if (draft && customerId) {
-      await crmTaskApi.create({
-        title: `跟进 ${form.customerName.trim()}`,
-        taskType: 'followup',
-        bizType: 'customer',
-        bizId: customerId,
-        bizName: form.customerName.trim(),
-        deadline: draft.deadline,
-        content: draft.content || undefined,
-        ownerId: draft.ownerId ?? undefined,
-        ownerName: draft.ownerName || undefined,
-        remark: draft.remark
-      });
-      message.success('跟进任务已创建');
+      try {
+        await crmTaskApi.create({
+          title: `跟进 ${form.customerName.trim()}`,
+          taskType: 'followup',
+          bizType: 'customer',
+          bizId: customerId,
+          bizName: form.customerName.trim(),
+          deadline: draft.deadline,
+          content: draft.content || undefined,
+          ownerId: draft.ownerId ?? undefined,
+          ownerName: draft.ownerName || undefined,
+          remark: draft.remark
+        });
+        message.success('跟进任务已创建');
+      } catch {
+        // 20261123-chenweihua：任务失败同样不阻断主流程；请求层已把失败冒到全局提示。
+      }
     }
-    emit('saved');
     if (keepCreating) {
       resetForm();
       return;

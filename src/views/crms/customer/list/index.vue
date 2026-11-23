@@ -170,7 +170,11 @@ async function loadData(): Promise<void> {
   try {
     const res = await crmCustomerApi.page({
       ...buildCustomerQuery(filters.value, store.scope, category.value),
-      ...crmSortQuery(sortState.value)
+      ...crmSortQuery(sortState.value),
+      // 20261123-chenweihua：分页参数必须随查询发出 —— 缺了它底栏翻页形同虚设，
+      // 后端永远只回默认第一页。
+      pageNum: page.value,
+      pageSize: pageSize.value
     });
     // 20261027-chenweihua：下次跟进时间 / 首字母 / 归属人员多选后端没有入参，只对当前页过滤
     rows.value = filterCustomerRowsOnCurrentPage(res.rows, filters.value);
