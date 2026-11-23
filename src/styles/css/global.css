@@ -668,7 +668,12 @@ html.has-custom-bg
   > .n-data-table-wrapper
   > .n-data-table-base-table
   > .n-data-table-base-table-body {
-  flex-basis: 0;
+  /* 20261124-chenweihua-修复表体被压成 0 高（数据在但整表看不见）：
+     basis:0 会让表格的「自然高度」只剩表头+分页，而表格根节点 flex-grow:0
+     不会主动撑满卡片剩余高度 ⇒ 定高卡片里表体恒为 0。
+     改 auto：空间富余时靠 flex-grow 撑满（原意图不变），行多时靠 shrink
+     收缩出表体内滚动（表头仍固定），卡片高度自适应的页面恢复自然高度。 */
+  flex-basis: auto;
   min-height: 0;
 }
 
