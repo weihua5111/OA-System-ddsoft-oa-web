@@ -18,6 +18,11 @@ const appStore = useAppStore();
 
 const pageTitle = computed(() => (route.meta.title as string) || '信息平台');
 
+// 20261123-_full=1 全屏标记（新浏览器标签页打开文章详情等场景）：
+// base-layout 只隐藏主系统框架，本外壳自己的侧栏/顶栏也要一并隐藏，
+// 新标签页里只保留业务内容区，与菜单「新浏览器窗口」的全屏口径一致
+const isFullscreen = computed(() => route.query._full === '1'); // eslint-disable-line no-underscore-dangle -- URL 查询参数名，与 base-layout 同口径，不可改名
+
 // 20261119-chenweihua：外壳常驻后内容滚动容器不随页面销毁重建，切页会沿用上一页滚动位置；
 // 路径变化后 nextTick 等新页 DOM 落地再滚回顶部，否则旧页撑出的 scrollHeight 会把 scrollTop 夹回非 0。
 const contentEl = ref<HTMLElement | null>(null);
@@ -41,10 +46,11 @@ function openTheme(): void {
       page-root：外壳自己当布局后不再经过 GlobalContent，用户设系统背景时由该标记透出背景（见 global.css）。
       注释写在根元素内部：App.vue 的 RouterView 会向本页透传 class，保持单根避免属性继承告警。
     -->
-    <InfoSidebar />
+    <!-- 20261123-全屏模式（_full=1）下隐藏外壳自身导航，只渲染内容区 -->
+    <InfoSidebar v-if="!isFullscreen" />
 
     <div class="inf-main">
-      <InfoTopbar :title="pageTitle" @open-theme="openTheme" />
+      <InfoTopbar v-if="!isFullscreen" :title="pageTitle" @open-theme="openTheme" />
 
       <main ref="contentEl" class="inf-content">
         <!-- key 只用 leafRoute.path：路径变了才重挂（detail/:id 换文章必须重载），仅 query 变化不重挂 -->
