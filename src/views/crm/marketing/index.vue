@@ -32,6 +32,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import { demoMode } from '../demo/mode';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -445,7 +446,8 @@ const stats = computed(() => ({
 }));
 
 const filteredData = computed(() => {
-  let data = [...mockCampaigns];
+  // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（营销活动接口尚未接入后台）
+  let data = demoMode.value ? [...mockCampaigns] : [];
 
   if (searchKeyword.value) {
     data = data.filter(c => c.campaignName.includes(searchKeyword.value));

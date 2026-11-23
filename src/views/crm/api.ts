@@ -2,8 +2,15 @@
  * CRM模块 - API服务层
  * @author chenweihua
  * @date 2026-04-22
+ *
+ * 20261123-chenweihua：改为「演示/后台」双源网关。
+ *   - demoMode = true ：返回 mockData / 内联静态演示数据（演示用，零后端依赖）
+ *   - demoMode = false：走 /crm/** 契约（demo/backend.ts 适配），未接入的域返回空数据并 console 提示一次
+ * 一键切换入口在 crm-shell 顶栏，状态持久化在 demo/mode.ts；关闭演示后不静默回退演示数据。
  */
 
+import { moveCrmCustomerToPublic } from '@/service/api/crms';
+import { CrmIndustryOptions } from './types';
 import type {
   CrmContact,
   CrmContactQuery,
@@ -37,13 +44,9 @@ import type {
   CrmWorkOrder,
   CrmWorkOrderQuery
 } from './types';
-import { CrmIndustryOptions } from './types';
 import {
   allContacts,
   allCustomers,
-  allFollowupRecords,
-  allLeads,
-  allOpportunities,
   getMockCustomerDetail,
   getMockCustomerList,
   getMockDashboardStats,
@@ -54,11 +57,15 @@ import {
   getMockSalesFunnel,
   getMockSalesRanking
 } from './mockData';
+import * as backend from './demo/backend';
+import { demoMode } from './demo/mode';
+import { crmPending } from './demo/source';
 
 // ==================== 客户管理 ====================
 
 /** 获取客户列表 */
 export function fetchCustomerList(params: CrmCustomerQuery) {
+  if (!demoMode.value) return backend.customerPage(params).then(data => ({ data }));
   return new Promise<{ data: { rows: CrmCustomer[]; total: number } }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockCustomerList(params) });
@@ -68,6 +75,7 @@ export function fetchCustomerList(params: CrmCustomerQuery) {
 
 /** 获取客户详情 */
 export function fetchCustomerDetail(id: string) {
+  if (!demoMode.value) return backend.customerDetail(id).then(data => ({ data }));
   return new Promise<{ data: CrmCustomerFull | null }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockCustomerDetail(id) });
@@ -77,6 +85,7 @@ export function fetchCustomerDetail(id: string) {
 
 /** 保存客户 */
 export function saveCustomer(data: Partial<CrmCustomer>) {
+  if (!demoMode.value) return backend.customerSave(data).then(res => ({ data: res }));
   return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { id: data.id || `cust_${Date.now()}`, success: true } });
@@ -86,6 +95,7 @@ export function saveCustomer(data: Partial<CrmCustomer>) {
 
 /** 删除客户 */
 export function deleteCustomer(id: string) {
+  if (!demoMode.value) return backend.customerRemove(id).then(res => ({ data: res }));
   return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
@@ -95,6 +105,7 @@ export function deleteCustomer(id: string) {
 
 /** 转移客户负责人 */
 export function transferCustomerOwner(id: string, newOwnerId: string) {
+  if (!demoMode.value) return crmPending({ success: false }, `转移客户负责人(${id} → ${newOwnerId})`);
   return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
@@ -104,6 +115,7 @@ export function transferCustomerOwner(id: string, newOwnerId: string) {
 
 /** 放入公海池 */
 export function moveToPublicPool(id: string) {
+  if (!demoMode.value) return moveCrmCustomerToPublic(id).then(() => ({ data: { success: true } }));
   return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
@@ -115,6 +127,7 @@ export function moveToPublicPool(id: string) {
 
 /** 获取公海池客户列表 */
 export function fetchPublicPoolCustomers(params: any) {
+  if (!demoMode.value) return backend.publicPoolPage(params).then(data => ({ data }));
   return new Promise<{ data: { rows: CrmPublicPoolCustomer[]; total: number } }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockPublicPoolCustomers(params) });
@@ -124,6 +137,7 @@ export function fetchPublicPoolCustomers(params: any) {
 
 /** 抢取公海客户 */
 export function grabCustomer(id: string) {
+  if (!demoMode.value) return backend.poolClaim(id).then(data => ({ data }));
   return new Promise<{ data: { success: boolean; customerId?: string } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true, customerId: id } });
@@ -135,6 +149,8 @@ export function grabCustomer(id: string) {
 
 /** 获取仪表盘统计数据 */
 export function fetchDashboardStats() {
+  // 工作台聚合口径（30+ 字段）尚未与 /crm/dashboard 的 VO 对齐，后台态先给空值，避免用错口径画错图
+  if (!demoMode.value) return crmPending(null as unknown as CrmDashboardStats, '工作台统计(fetchDashboardStats)');
   return new Promise<{ data: CrmDashboardStats }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockDashboardStats() });
@@ -144,6 +160,7 @@ export function fetchDashboardStats() {
 
 /** 获取销售漏斗 */
 export function fetchSalesFunnel() {
+  if (!demoMode.value) return crmPending<CrmSalesFunnel[]>([], '销售漏斗(fetchSalesFunnel)');
   return new Promise<{ data: CrmSalesFunnel[] }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockSalesFunnel() });
@@ -153,6 +170,7 @@ export function fetchSalesFunnel() {
 
 /** 获取销售排行 */
 export function fetchSalesRanking() {
+  if (!demoMode.value) return crmPending<CrmSalesRanking[]>([], '销售排行(fetchSalesRanking)');
   return new Promise<{ data: CrmSalesRanking[] }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockSalesRanking() });
@@ -199,7 +217,7 @@ export function saveContact(data: Partial<CrmContact>) {
 }
 
 /** 删除联系人 */
-export function deleteContact(id: string) {
+export function deleteContact(_id: string) {
   return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
@@ -231,6 +249,7 @@ export function saveFollowup(data: Partial<CrmFollowupRecord>) {
 
 /** 获取线索列表 */
 export function fetchLeadList(params: CrmLeadQuery) {
+  if (!demoMode.value) return backend.leadPage(params).then(data => ({ data }));
   return new Promise<{ data: { rows: CrmLead[]; total: number } }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockLeadList(params) });
@@ -240,6 +259,7 @@ export function fetchLeadList(params: CrmLeadQuery) {
 
 /** 保存线索 */
 export function saveLead(data: Partial<CrmLead>) {
+  if (!demoMode.value) return backend.leadSave(data).then(res => ({ data: res }));
   return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { id: data.id || `lead_${Date.now()}`, success: true } });
@@ -249,6 +269,7 @@ export function saveLead(data: Partial<CrmLead>) {
 
 /** 删除线索 */
 export function deleteLead(id: string) {
+  if (!demoMode.value) return backend.leadRemove(id).then(res => ({ data: res }));
   return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
@@ -258,6 +279,7 @@ export function deleteLead(id: string) {
 
 /** 转化线索为客户 */
 export function convertLead(id: string) {
+  if (!demoMode.value) return backend.leadConvert(id).then(res => ({ data: res }));
   return new Promise<{ data: { success: boolean; customerId?: string } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true, customerId: `cust_${Date.now()}` } });
@@ -269,6 +291,7 @@ export function convertLead(id: string) {
 
 /** 获取商机列表 */
 export function fetchOpportunityList(params: CrmOpportunityQuery) {
+  if (!demoMode.value) return backend.opportunityPage(params).then(data => ({ data }));
   return new Promise<{ data: { rows: CrmOpportunity[]; total: number } }>(resolve => {
     setTimeout(() => {
       resolve({ data: getMockOpportunityList(params) });
@@ -278,6 +301,7 @@ export function fetchOpportunityList(params: CrmOpportunityQuery) {
 
 /** 保存商机 */
 export function saveOpportunity(data: Partial<CrmOpportunity>) {
+  if (!demoMode.value) return backend.opportunitySave(data).then(res => ({ data: res }));
   return new Promise<{ data: { id: string; success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { id: data.id || `opp_${Date.now()}`, success: true } });
@@ -287,6 +311,7 @@ export function saveOpportunity(data: Partial<CrmOpportunity>) {
 
 /** 删除商机 */
 export function deleteOpportunity(id: string) {
+  if (!demoMode.value) return backend.opportunityRemove(id).then(res => ({ data: res }));
   return new Promise<{ data: { success: boolean } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true } });
@@ -381,7 +406,7 @@ export function fetchOrderList(params: CrmOrderQuery) {
 }
 
 /** 获取订单详情 */
-export function fetchOrderDetail(id: string) {
+export function fetchOrderDetail(_id: string) {
   return new Promise<{ data: CrmOrder | null }>(resolve => {
     setTimeout(() => {
       resolve({ data: null });
@@ -471,7 +496,7 @@ export function saveTask(data: Partial<CrmTask>) {
 // ==================== 产品管理 ====================
 
 /** 获取产品列表 */
-export function fetchProductList(params: any) {
+export function fetchProductList(_params: any) {
   return new Promise<{ data: { rows: any[]; total: number } }>(resolve => {
     setTimeout(() => {
       const rows = [
@@ -764,7 +789,11 @@ export function fetchAdvancedData() {
 // ==================== 统计分析 ====================
 
 /** 获取统计分析数据 */
-export function fetchStatistics(params: any) {
+export function fetchStatistics(_params: any) {
+  // 分析口径依赖后端 /crm/summary 与多个统计 VO，联调前先返回空结构，页面显示空图而不是假数据
+  if (!demoMode.value) {
+    return crmPending({ trend: [], byIndustry: [], bySource: [] }, '数据分析(fetchStatistics)');
+  }
   return new Promise<{ data: any }>(resolve => {
     setTimeout(() => {
       resolve({
@@ -797,7 +826,7 @@ export function fetchStatistics(params: any) {
 // ==================== 导出功能 ====================
 
 /** 导出客户数据 */
-export function exportCustomers(params?: CrmCustomerQuery) {
+export function exportCustomers(_params?: CrmCustomerQuery) {
   return new Promise<{ data: { success: boolean; url: string } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true, url: '/temp/customers_export.xlsx' } });
@@ -806,7 +835,7 @@ export function exportCustomers(params?: CrmCustomerQuery) {
 }
 
 /** 导出跟进记录 */
-export function exportFollowups(params?: CrmFollowupQuery) {
+export function exportFollowups(_params?: CrmFollowupQuery) {
   return new Promise<{ data: { success: boolean; url: string } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true, url: '/temp/followups_export.xlsx' } });
@@ -815,7 +844,7 @@ export function exportFollowups(params?: CrmFollowupQuery) {
 }
 
 /** 导出商机数据 */
-export function exportOpportunities(params?: CrmOpportunityQuery) {
+export function exportOpportunities(_params?: CrmOpportunityQuery) {
   return new Promise<{ data: { success: boolean; url: string } }>(resolve => {
     setTimeout(() => {
       resolve({ data: { success: true, url: '/temp/opportunities_export.xlsx' } });

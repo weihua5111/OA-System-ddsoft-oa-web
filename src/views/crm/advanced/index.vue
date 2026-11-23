@@ -27,6 +27,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmAdvanced' });
 
@@ -35,10 +36,11 @@ const message = useMessage();
 // ==================== 销售预测数据 ====================
 
 const salesForecast = ref({
-  thisMonth: 2580000,
-  thisQuarter: 8600000,
-  thisYear: 35800000,
-  confidenceLevel: 87,
+  // 20261123-chenweihua：关闭演示后清零，不展示捏造的预测数字（高级分析接口尚未接入后台）
+  thisMonth: demoMode.value ? 2580000 : 0,
+  thisQuarter: demoMode.value ? 8600000 : 0,
+  thisYear: demoMode.value ? 35800000 : 0,
+  confidenceLevel: demoMode.value ? 87 : 0,
   trend: [
     { month: '1月', value: 210 },
     { month: '2月', value: 245 },
@@ -52,21 +54,25 @@ const salesForecast = ref({
     { month: '10月', value: 340 },
     { month: '11月', value: 375 },
     { month: '12月', value: 358 }
-  ]
+  ].map(t => ({ ...t, value: demoMode.value ? t.value : 0 }))
 });
 
-const maxTrendValue = computed(() => Math.max(...salesForecast.value.trend.map(t => t.value)));
+const maxTrendValue = computed(() => Math.max(1, ...salesForecast.value.trend.map(t => t.value)));
 
 // ==================== 漏斗诊断数据 ====================
 
-const funnelDiagnosis = ref([
-  { stage: '线索', stageName: '线索获取', count: 500, conversionRate: 100, amount: 0 },
-  { stage: 'qualified', stageName: '商机确认', count: 320, conversionRate: 64, amount: 0 },
-  { stage: 'proposal', stageName: '方案报价', count: 200, conversionRate: 62.5, amount: 0 },
-  { stage: 'negotiation', stageName: '商务谈判', count: 120, conversionRate: 60, amount: 0 },
-  { stage: 'contract', stageName: '合同签订', count: 85, conversionRate: 70.8, amount: 0 },
-  { stage: 'paid', stageName: '回款完成', count: 72, conversionRate: 84.7, amount: 35800000 }
-]);
+const funnelDiagnosis = ref(
+  demoMode.value
+    ? [
+        { stage: '线索', stageName: '线索获取', count: 500, conversionRate: 100, amount: 0 },
+        { stage: 'qualified', stageName: '商机确认', count: 320, conversionRate: 64, amount: 0 },
+        { stage: 'proposal', stageName: '方案报价', count: 200, conversionRate: 62.5, amount: 0 },
+        { stage: 'negotiation', stageName: '商务谈判', count: 120, conversionRate: 60, amount: 0 },
+        { stage: 'contract', stageName: '合同签订', count: 85, conversionRate: 70.8, amount: 0 },
+        { stage: 'paid', stageName: '回款完成', count: 72, conversionRate: 84.7, amount: 35800000 }
+      ]
+    : []
+);
 
 // ==================== RFM分析数据 ====================
 
@@ -81,68 +87,72 @@ interface RfmSegment {
   description: string;
 }
 
-const rfmSegments = ref<RfmSegment[]>([
-  {
-    segment: '重要价值客户',
-    segmentName: '重要价值客户',
-    customerCount: 156,
-    percentage: 12.4,
-    avgR: 8.5,
-    avgF: 12.3,
-    avgM: 85600,
-    description: '最近购买、高频次、高消费'
-  },
-  {
-    segment: '重要保持客户',
-    segmentName: '重要保持客户',
-    customerCount: 89,
-    percentage: 7.1,
-    avgR: 2.1,
-    avgF: 11.8,
-    avgM: 72300,
-    description: '长期未购买、高频次、高消费'
-  },
-  {
-    segment: '重要发展客户',
-    segmentName: '重要发展客户',
-    customerCount: 234,
-    percentage: 18.6,
-    avgR: 8.2,
-    avgF: 3.5,
-    avgM: 68500,
-    description: '最近购买、低频次、高消费'
-  },
-  {
-    segment: '重要挽留客户',
-    segmentName: '重要挽留客户',
-    customerCount: 145,
-    percentage: 11.5,
-    avgR: 1.8,
-    avgF: 2.1,
-    avgM: 45200,
-    description: '长期未购买、低频次、中消费'
-  },
-  {
-    segment: '一般价值客户',
-    segmentName: '一般价值客户',
-    customerCount: 298,
-    percentage: 23.7,
-    avgR: 7.8,
-    avgF: 6.2,
-    avgM: 28500,
-    description: '最近购买、中频次、中消费'
-  },
-  {
-    segment: '一般客户',
-    segmentName: '一般客户',
-    customerCount: 334,
-    percentage: 26.6,
-    avgR: 4.5,
-    avgF: 1.8,
-    avgM: 15200,
-    description: '其他普通客户'
-  }
-]);
+const rfmSegments = ref<RfmSegment[]>(
+  demoMode.value
+    ? [
+        {
+          segment: '重要价值客户',
+          segmentName: '重要价值客户',
+          customerCount: 156,
+          percentage: 12.4,
+          avgR: 8.5,
+          avgF: 12.3,
+          avgM: 85600,
+          description: '最近购买、高频次、高消费'
+        },
+        {
+          segment: '重要保持客户',
+          segmentName: '重要保持客户',
+          customerCount: 89,
+          percentage: 7.1,
+          avgR: 2.1,
+          avgF: 11.8,
+          avgM: 72300,
+          description: '长期未购买、高频次、高消费'
+        },
+        {
+          segment: '重要发展客户',
+          segmentName: '重要发展客户',
+          customerCount: 234,
+          percentage: 18.6,
+          avgR: 8.2,
+          avgF: 3.5,
+          avgM: 68500,
+          description: '最近购买、低频次、高消费'
+        },
+        {
+          segment: '重要挽留客户',
+          segmentName: '重要挽留客户',
+          customerCount: 145,
+          percentage: 11.5,
+          avgR: 1.8,
+          avgF: 2.1,
+          avgM: 45200,
+          description: '长期未购买、低频次、中消费'
+        },
+        {
+          segment: '一般价值客户',
+          segmentName: '一般价值客户',
+          customerCount: 298,
+          percentage: 23.7,
+          avgR: 7.8,
+          avgF: 6.2,
+          avgM: 28500,
+          description: '最近购买、中频次、中消费'
+        },
+        {
+          segment: '一般客户',
+          segmentName: '一般客户',
+          customerCount: 334,
+          percentage: 26.6,
+          avgR: 4.5,
+          avgF: 1.8,
+          avgM: 15200,
+          description: '其他普通客户'
+        }
+      ]
+    : []
+);
 
 const rfmSegmentColors: Record<string, { bg: string; text: string; border: string }> = {
   重要价值客户: { bg: '#fef3c7', text: '#d97706', border: '#fbbf24' },

@@ -29,6 +29,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import { demoMode } from '../demo/mode';
 
 // ==================== 类型定义 ====================
 
@@ -709,7 +710,8 @@ function generateProductCode(): string {
 function loadData() {
   loading.value = true;
   try {
-    let filtered = [...mockProducts];
+    // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（产品接口尚未接入后台）
+    let filtered = demoMode.value ? [...mockProducts] : [];
 
     if (searchKeyword.value) {
       const keyword = searchKeyword.value.toLowerCase();

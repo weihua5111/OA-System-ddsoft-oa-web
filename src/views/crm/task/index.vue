@@ -30,6 +30,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmTask' });
 
@@ -708,7 +709,8 @@ const columns: DataTableColumns<Task> = [
 function loadData() {
   loading.value = true;
   try {
-    let filtered = [...mockTasks];
+    // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（任务接口尚未接入后台）
+    let filtered = demoMode.value ? [...mockTasks] : [];
 
     if (searchKeyword.value) {
       filtered = filtered.filter(

@@ -61,10 +61,18 @@ withDefaults(defineProps<Props>(), {
 
 <template>
   <div class="crm-page-shell" :class="`crm-page-shell--${variant}`">
-    <header class="crm-page-shell__header">
+    <!-- 有中间槽时切成三列等宽布局，中间内容才是「页面居中」而不是「剩余空间居中」 -->
+    <header class="crm-page-shell__header" :class="{ 'crm-page-shell__header--center': $slots.center }">
       <div class="crm-page-shell__title-group">
         <h2 class="crm-page-shell__title">{{ title }}</h2>
         <p v-if="description" class="crm-page-shell__desc">{{ description }}</p>
+      </div>
+      <!--
+        中间槽：页头里需要「与右侧操作同一行、又居中」的内容（如工作台快捷入口）。
+        没有插槽时不渲染节点，其余页面的 header 仍是「标题 + 右侧操作」两段，外观与布局零变化。
+      -->
+      <div v-if="$slots.center" class="crm-page-shell__center">
+        <slot name="center" />
       </div>
       <!-- 没有 extra 插槽时不要留空节点，否则右端会多出一段占位宽度 -->
       <div v-if="$slots.extra" class="crm-page-shell__extra">
@@ -118,7 +126,57 @@ withDefaults(defineProps<Props>(), {
   padding: 0 2px;
 }
 
+/**
+ * 带中间槽时的页头：三列 `1fr auto 1fr`。
+ * 两侧等宽 ⇒ 中间内容落在页面正中，不受「标题长、右侧按钮少」影响；
+ * 只有两个子项的老页面不带这个类，仍是原来的两端对齐 flex，布局零变化。
+ */
+.crm-page-shell__header--center {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--crm-space-section);
+}
+
+.crm-page-shell__header--center .crm-page-shell__title-group {
+  justify-self: start;
+}
+
+.crm-page-shell__header--center .crm-page-shell__extra {
+  justify-self: end;
+}
+
+/* 窄屏放不下「标题 + 八入口 + 周期」一行：中间区落到第二行，从左边排 */
+@media (max-width: 1100px) {
+  .crm-page-shell__header--center {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .crm-page-shell__header--center .crm-page-shell__center {
+    flex: 1 1 100%;
+    order: 3;
+    justify-content: flex-start;
+  }
+}
+
 .crm-page-shell__title-group {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+/**
+ * 页头中间区：吃掉剩余宽度，内容在其中居中。
+ * 用 flex: 1 而不是绝对定位 —— 左右两侧宽度变化（标题长短、右侧按钮多少）时，
+ * 中间内容自动跟着居中，不会和两侧重叠。
+ */
+.crm-page-shell__center {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crm-space-field);
   min-width: 0;
 }
 

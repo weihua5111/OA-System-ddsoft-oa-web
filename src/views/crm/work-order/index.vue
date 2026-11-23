@@ -40,6 +40,7 @@ import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui
 import { Icon } from '@iconify/vue';
 import { getLocale } from '@/utils/format';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import { demoMode } from '../demo/mode';
 defineOptions({ name: 'CrmWorkOrder' });
 
 const message = useMessage();
@@ -906,7 +907,7 @@ const statusColors: Record<WorkOrderStatus, { bg: string; text: string }> = {
 
 // 统计数据
 const stats = computed(() => {
-  const list = mockWorkOrders;
+  const list = demoMode.value ? mockWorkOrders : [];
   return {
     total: list.length,
     pendingAssign: list.filter(w => w.status === 'created').length,
@@ -1111,7 +1112,8 @@ const columns: DataTableColumns<WorkOrder> = [
 function loadData() {
   loading.value = true;
   try {
-    let filtered = [...mockWorkOrders];
+    // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（工单接口尚未接入后台）
+    let filtered = demoMode.value ? [...mockWorkOrders] : [];
 
     if (searchKeyword.value) {
       const keyword = searchKeyword.value.toLowerCase();

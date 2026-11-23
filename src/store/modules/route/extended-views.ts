@@ -6,6 +6,10 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   //       /crm/contact, /crm/followup, /crm/contract, /crm/order, /crm/project,
   //       /crm/task, /crm/product, /crm/service, /crm/work-order, /crm/marketing,
   //       /crm/purchase, /crm/advanced
+  crmShell: () => import('@/views/crm/crm-shell.vue'),
+  // 20261123-chenweihua：新版 CRM 中台（/crms）独立子系统外壳，手法与 crmShell / partnerShell 相同。
+  // 父路由以 view.crmsShell 引用（routes/index.ts 的 crmRoutes[0]），侧栏由 crmRoutes 派生，不另抄菜单。
+  crmsShell: () => import('@/views/crms/shell/crms-shell.vue'),
   crm_crm: () => import('@/views/crm/index.vue'),
   crm_dashboard: () => import('@/views/crm/dashboard/index.vue'),
   crm_list: () => import('@/views/crm/list/index.vue'),

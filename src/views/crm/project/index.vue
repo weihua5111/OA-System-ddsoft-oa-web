@@ -35,6 +35,7 @@ import {
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { DeleteOutlined, FlagOutlined, PlusOutlined, SearchOutlined, TeamOutlined } from '@vicons/antd';
 import { getLocale } from '@/utils/format';
+import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmProject' });
 
@@ -476,8 +477,10 @@ const mockDataList: Project[] = [
 // ==================== 响应式数据 ====================
 
 const loading = ref(false);
-const dataList = ref<Project[]>([...mockDataList]);
-const total = ref(mockDataList.length);
+// 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（项目接口尚未接入后台）
+const hasDemoProject = demoMode.value;
+const dataList = ref<Project[]>(hasDemoProject ? [...mockDataList] : []);
+const total = ref(hasDemoProject ? mockDataList.length : 0);
 
 const searchProjectName = ref('');
 const searchCustomerName = ref('');

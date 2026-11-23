@@ -36,6 +36,11 @@ import { getLocale } from '@/utils/format';
 import type { CrmContract, CrmContractQuery, CrmContractStatistics, CrmContractStatus } from '../../contract/types';
 import { CrmContractStatusColors, CrmContractStatusLabels } from '../../contract/types';
 import { fetchContractListWithPage } from '../../../_business/contract/contract/api';
+import {
+  fetchContractList as fetchCrmDemoContractList,
+  fetchContractStatistics as fetchCrmDemoContractStatistics
+} from '../../contract/api';
+import { demoMode } from '../../demo/mode';
 </script>
 
 <script lang="ts">
@@ -124,6 +129,17 @@ function getStatusColor(status: CrmContractStatus): string {
 async function loadContractList() {
   loading.value = true;
   try {
+    // 20261123-chenweihua：演示态读 CRM 合同演示数据，避免无后端时弹「加载合同列表失败」
+    if (demoMode.value) {
+      const demo = await fetchCrmDemoContractList({
+        pageNo: pagination.value.pageNo,
+        pageSize: pagination.value.pageSize,
+        customerId: props.customerId
+      } as never);
+      contractList.value = demo.data.rows as unknown as CrmContract[];
+      total.value = demo.data.total;
+      return;
+    }
     const queryParams: CrmContractQuery = {
       pageNo: pagination.value.pageNo,
       pageSize: pagination.value.pageSize,
@@ -149,6 +165,12 @@ async function loadContractList() {
 /** 加载合同统计 */
 async function loadStatistics() {
   try {
+    // 20261123-chenweihua：演示态读 CRM 合同演示统计，避免无后端时静默失败
+    if (demoMode.value) {
+      const demo = await fetchCrmDemoContractStatistics();
+      statistics.value = demo.data;
+      return;
+    }
     const res = await fetchContractStatistics();
     if (res?.data) {
       statistics.value = res.data;

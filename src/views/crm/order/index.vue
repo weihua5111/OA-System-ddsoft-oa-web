@@ -27,6 +27,7 @@ import {
 import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import OrderForm from '../components/OrderForm.vue';
+import { demoMode } from '../demo/mode';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -835,7 +836,8 @@ const columns: DataTableColumns<Order> = [
 
 /* ---- Computed stats ---- */
 const stats = computed(() => {
-  const list = mockOrders;
+  // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（订单接口尚未接入后台）
+  const list = demoMode.value ? mockOrders : [];
   return {
     total: list.length,
     pending: list.filter(o => o.paymentStatus === 'unpaid').length,
@@ -854,7 +856,7 @@ function formatMoney(amount: number): string {
 function loadData() {
   loading.value = true;
   setTimeout(() => {
-    let result = [...mockOrders];
+    let result = demoMode.value ? [...mockOrders] : [];
     if (searchKeyword.value) {
       const kw = searchKeyword.value.toLowerCase();
       result = result.filter(o => o.orderNo.toLowerCase().includes(kw) || o.customerName.toLowerCase().includes(kw));

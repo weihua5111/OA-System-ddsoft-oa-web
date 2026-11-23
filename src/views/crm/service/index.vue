@@ -43,6 +43,7 @@ import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui
 import { Icon } from '@iconify/vue';
 import { useAuthStore } from '@/store/modules/auth';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmService' });
 
@@ -597,7 +598,7 @@ const drawerWidth = computed(() => {
 
 // ========== 统计数据 ==========
 const stats = computed(() => {
-  const list = mockServices;
+  const list = demoMode.value ? mockServices : [];
   const resolved = list.filter(s => s.satisfaction > 0);
   const avgSatisfaction =
     resolved.length > 0 ? (resolved.reduce((sum, s) => sum + s.satisfaction, 0) / resolved.length).toFixed(1) : '0.0';
@@ -761,7 +762,8 @@ const columns: DataTableColumns<Service> = [
 function loadData() {
   loading.value = true;
   try {
-    let filtered = [...mockServices];
+    // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（服务接口尚未接入后台）
+    let filtered = demoMode.value ? [...mockServices] : [];
 
     if (searchKeyword.value) {
       const kw = searchKeyword.value.toLowerCase();

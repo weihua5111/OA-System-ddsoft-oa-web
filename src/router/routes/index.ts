@@ -895,17 +895,22 @@ const customRoutes: ManualRoute[] = [
   },
 
   // 20260422-Fix: CRM双层crm问题 - 扁平化路由（覆盖自动生成的 /crm/crm/... 路由）
+  // 20261123-chenweihua：CRM 独立子系统（与 /partner 同一手法）——
+  //   父路由组件改为 view.crmShell（外壳自带侧栏/顶栏），子页只在内容区切换，不重建整壳；
+  //   子页在主导航里隐藏，主菜单只留「CRM客户管理」一个入口，进去就是独立子系统。
+  //   演示数据/后台接口开关在外壳顶栏，见 src/views/crm/demo/mode.ts。
   {
     name: 'crm',
     path: '/crm',
-    component: 'layout.base',
+    component: 'view.crmShell',
     redirect: '/crm/dashboard',
     meta: {
       title: 'CRM客户管理',
       i18nKey: 'route.crm',
       icon: 'lucide:users',
       order: 3,
-      constant: true
+      constant: true,
+      keepAlive: false
     },
     children: [
       {
@@ -916,7 +921,8 @@ const customRoutes: ManualRoute[] = [
           title: 'CRM工作台',
           i18nKey: 'route.crm_dashboard',
           icon: 'lucide:layout-dashboard',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -927,7 +933,8 @@ const customRoutes: ManualRoute[] = [
           title: '客户管理',
           i18nKey: 'route.crm_list',
           icon: 'lucide:users',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -938,7 +945,8 @@ const customRoutes: ManualRoute[] = [
           title: '公海池',
           i18nKey: 'route.crm_public_pool',
           icon: 'lucide:database',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -949,7 +957,8 @@ const customRoutes: ManualRoute[] = [
           title: '线索管理',
           i18nKey: 'route.crm_lead',
           icon: 'lucide:user-plus',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -960,7 +969,8 @@ const customRoutes: ManualRoute[] = [
           title: '商机看板',
           i18nKey: 'route.crm_opportunity',
           icon: 'lucide:trending-up',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -971,7 +981,8 @@ const customRoutes: ManualRoute[] = [
           title: '数据分析',
           i18nKey: 'route.crm_statistics',
           icon: 'lucide:bar-chart-3',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -982,7 +993,8 @@ const customRoutes: ManualRoute[] = [
           title: '联系人管理',
           i18nKey: 'route.crm_contact',
           icon: 'lucide:address-book',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -993,7 +1005,8 @@ const customRoutes: ManualRoute[] = [
           title: '跟进记录',
           i18nKey: 'route.crm_followup',
           icon: 'lucide:message-square',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1004,7 +1017,8 @@ const customRoutes: ManualRoute[] = [
           title: '合同管理',
           i18nKey: 'route.crm_contract',
           icon: 'lucide:file-signature',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       // 20260423-财务管理及报价模块
@@ -1016,7 +1030,8 @@ const customRoutes: ManualRoute[] = [
           title: '收款管理',
           i18nKey: 'route.crm_receive',
           icon: 'lucide:banknote',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1027,7 +1042,8 @@ const customRoutes: ManualRoute[] = [
           title: '付款管理',
           i18nKey: 'route.crm_payment',
           icon: 'lucide:credit-card',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1038,7 +1054,8 @@ const customRoutes: ManualRoute[] = [
           title: '开票管理',
           i18nKey: 'route.crm_invoice',
           icon: 'lucide:file-text',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1049,7 +1066,8 @@ const customRoutes: ManualRoute[] = [
           title: '报价管理',
           i18nKey: 'route.crm_quote',
           icon: 'lucide:file-check',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1060,7 +1078,8 @@ const customRoutes: ManualRoute[] = [
           title: '客户订单',
           i18nKey: 'route.crm_order',
           icon: 'lucide:shopping-cart',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1071,7 +1090,8 @@ const customRoutes: ManualRoute[] = [
           title: '客户项目',
           i18nKey: 'route.crm_project',
           icon: 'lucide:folder-kanban',
-          constant: true
+          constant: true,
+          hideInMenu: true
         },
         hidden: true
       },
@@ -1083,7 +1103,8 @@ const customRoutes: ManualRoute[] = [
           title: '客户任务',
           i18nKey: 'route.crm_task',
           icon: 'lucide:check-square',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1094,7 +1115,8 @@ const customRoutes: ManualRoute[] = [
           title: '客户产品',
           i18nKey: 'route.crm_product',
           icon: 'lucide:package',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1105,7 +1127,8 @@ const customRoutes: ManualRoute[] = [
           title: '客户服务',
           i18nKey: 'route.crm_service',
           icon: 'lucide:headphones',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1116,7 +1139,8 @@ const customRoutes: ManualRoute[] = [
           title: '工单管理',
           i18nKey: 'route.crm_work_order',
           icon: 'lucide:clipboard-list',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       },
       {
@@ -1127,7 +1151,8 @@ const customRoutes: ManualRoute[] = [
           title: '客户营销',
           i18nKey: 'route.crm_marketing',
           icon: 'lucide:mail',
-          constant: true
+          constant: true,
+          hideInMenu: true
         },
         hidden: true
       },
@@ -1139,7 +1164,8 @@ const customRoutes: ManualRoute[] = [
           title: '客户采购',
           i18nKey: 'route.crm_purchase',
           icon: 'lucide:truck',
-          constant: true
+          constant: true,
+          hideInMenu: true
         },
         hidden: true
       },
@@ -1151,7 +1177,8 @@ const customRoutes: ManualRoute[] = [
           title: '高级能力',
           i18nKey: 'route.crm_advanced',
           icon: 'lucide:sparkles',
-          constant: true
+          constant: true,
+          hideInMenu: true
         }
       }
     ]
@@ -3979,7 +4006,8 @@ export const LOGIN_MODULE_PATTERN =
  *   20261102 的 /oa/task 家族、2026-11-03 的 workflow_hall_config 都是同一病因，
  *   处置办法同样是移到两种模式都取得到的地方。
  */
-const crmRoutes: AnyElegantRoute[] = [
+// 20261123-chenweihua：导出给 /crms 子系统外壳（shell/nav.ts）生成侧栏用，避免菜单再抄一份。
+export const crmRoutes: AnyElegantRoute[] = [
   // ============================================================
   // 20261026-chenweihua：CRM 客户关系管理中台（/crms 十一组 46 页）
   //
@@ -3997,13 +4025,17 @@ const crmRoutes: AnyElegantRoute[] = [
   {
     name: 'crms',
     path: '/crms',
-    component: 'layout.base',
+    // 20261123-chenweihua：与 /partner、/crm 同一手法——父路由直接挂常驻外壳，
+    // 子页只换内容区，跳页不重建整壳；外壳自带侧栏 + 顶栏，不再套 OA 主框架。
+    // 视图在 extended-views.ts 以 crmsShell 登记；子页在 OA 菜单里隐藏（见文件末尾 helper）。
+    component: 'view.crmsShell',
     redirect: '/crms/dashboard',
     meta: {
       title: 'CRM 客户关系管理',
       icon: 'lucide:users-round',
       order: 61,
-      constant: true
+      constant: true,
+      keepAlive: false
     },
     children: [
       {
@@ -4986,6 +5018,25 @@ const crmRoutes: AnyElegantRoute[] = [
     ]
   }
 ];
+
+/**
+ * 20261123-chenweihua：/crms 独立子系统——子页从 OA 主菜单里收掉。
+ *
+ * 为什么：父路由挂上 view.crmsShell 之后，导航已经在子系统自己的侧栏里（由 crmRoutes 派生，
+ * 与路由同一份定义），OA 主菜单若继续平铺这 140 个子页，同一个系统会出现两套菜单，
+ * 且点主菜单里的子页会绕过外壳直接落进 BaseLayout。
+ *
+ * 做法：只把子孙的 meta.hideInMenu 置真，父路由（CRM 客户关系管理）保留在菜单里当唯一入口；
+ * 不删路由、不改 path/component —— 老链接、板块内的深链（详情页等）照常可直达。
+ */
+function hideCrmsChildrenFromOaMenu(routes: AnyElegantRoute[]): void {
+  routes.forEach(route => {
+    route.meta = { ...route.meta, hideInMenu: true };
+    if (route.children?.length) hideCrmsChildrenFromOaMenu(route.children);
+  });
+}
+
+hideCrmsChildrenFromOaMenu(crmRoutes[0].children ?? []);
 
 /** create routes when the auth route mode is static */
 export function createStaticRoutes() {

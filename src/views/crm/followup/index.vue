@@ -39,6 +39,7 @@ import { AddOutline, SearchOutline, TrashOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import FollowupRecordForm from '../components/FollowupRecordForm.vue';
 import FollowupDetailDrawer from '../components/FollowupDetailDrawer.vue';
+import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmFollowup' });
 
@@ -422,8 +423,9 @@ function generateMockFollowupPlans(): FollowupPlan[] {
   return plans;
 }
 
-const allFollowupRecords = ref<FollowupRecord[]>(generateMockFollowupRecords());
-const allFollowupPlans = ref<FollowupPlan[]>(generateMockFollowupPlans());
+// 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（跟进接口尚未接入后台）
+const allFollowupRecords = ref<FollowupRecord[]>(demoMode.value ? generateMockFollowupRecords() : []);
+const allFollowupPlans = ref<FollowupPlan[]>(demoMode.value ? generateMockFollowupPlans() : []);
 
 // ==================== 状态 ====================
 
@@ -455,15 +457,19 @@ const filterPlanStatus = ref<string | null>(null);
 const filterPriority = ref<string | null>(null);
 
 // 客户选择列表
-const customerOptions = mockCustomers.map((name, idx) => ({
-  label: name,
-  value: `cust_${idx + 1}`
-}));
+const customerOptions = demoMode.value
+  ? mockCustomers.map((name, idx) => ({
+      label: name,
+      value: `cust_${idx + 1}`
+    }))
+  : [];
 
-const contactOptions = mockContacts.map((c, idx) => ({
-  label: `${c.name} (${c.phone})`,
-  value: `contact_${idx + 1}`
-}));
+const contactOptions = demoMode.value
+  ? mockContacts.map((c, idx) => ({
+      label: `${c.name} (${c.phone})`,
+      value: `contact_${idx + 1}`
+    }))
+  : [];
 
 // 抽屉状态
 const recordFormVisible = ref(false);

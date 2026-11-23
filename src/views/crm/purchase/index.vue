@@ -28,6 +28,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import { demoMode } from '../demo/mode';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -331,7 +332,8 @@ function generateMockData(): Purchase[] {
   return data;
 }
 
-const allPurchaseData = ref<Purchase[]>(generateMockData());
+// 20261123-chenweihua：关闭演示后本页不再展示生成式静态数据（采购接口尚未接入后台）
+const allPurchaseData = ref<Purchase[]>(demoMode.value ? generateMockData() : []);
 
 // ==================== 状态定义 ====================
 

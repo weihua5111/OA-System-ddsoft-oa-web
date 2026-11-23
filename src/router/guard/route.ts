@@ -231,6 +231,11 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   // 后端落地后随演示路由/视图一并移除本豁免，恢复白名单制。
   if (import.meta.env.DEV && to.path.startsWith('/partner')) return true;
 
+  // 20261123-chenweihua：CRM 客户管理为演示评审开通 dev 免登录（与 /partner 同一临时层）。
+  // 演示态只读本地静态数据；关闭演示改走后台时由 /crm/** 自行返回 401，不会绕过接口鉴权。
+  // 生产构建不放行；CRM 后台正式上线后删除本条，恢复菜单权限制。
+  if (import.meta.env.DEV && (to.path === '/crm' || to.path.startsWith('/crm/'))) return true;
+
   // 20261115-chenweihua：考试管理系统静态演示（决策 E1 临时演示层）仅 dev 免登录，便于评审界面。
   // 演示页全部使用虚构静态数据、不调用任何后端接口；生产构建不放行。后端落地后随演示路由/视图一并移除本豁免。
   if (import.meta.env.DEV && to.path.startsWith('/exam')) return true;

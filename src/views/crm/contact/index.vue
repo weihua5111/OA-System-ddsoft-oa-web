@@ -39,7 +39,8 @@ import {
   type CrmDecisionInfluence,
   CrmDecisionInfluenceOptions
 } from '../types';
-import { allCustomers } from '../mockData';
+import { allCustomers, allContacts as mockContacts } from '../mockData';
+import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmContact' });
 
@@ -86,6 +87,7 @@ const genderOptions = [
 
 // 客户列表选项
 const customerOptions = computed(() => {
+  if (!demoMode.value) return [];
   return allCustomers.map(c => ({
     label: c.customerName,
     value: c.id
@@ -234,21 +236,18 @@ const columns: DataTableColumns<CrmContact & { customerName?: string }> = [
 async function loadData() {
   loading.value = true;
   try {
-    // 模拟从所有客户的联系人中筛选
-    const allContacts: (CrmContact & { customerName?: string })[] = [];
-    allCustomers.forEach(customer => {
-      if (customer.contactList) {
-        customer.contactList.forEach(contact => {
-          allContacts.push({
-            ...contact,
-            customerName: customer.customerName
-          });
-        });
-      }
-    });
+    // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（联系人接口尚未接入后台）
+    // 演示态直接取 mockData 预生成的联系人（CrmCustomer 本身不带 contactList，需按 customerId 回填客户名）
+    const contactRows: (CrmContact & { customerName?: string })[] = [];
+    if (demoMode.value) {
+      const customerNameMap = new Map(allCustomers.map(customer => [customer.id, customer.customerName]));
+      mockContacts.forEach(contact => {
+        contactRows.push({ ...contact, customerName: customerNameMap.get(contact.customerId) });
+      });
+    }
 
     // 过滤
-    let filtered = [...allContacts];
+    let filtered = [...contactRows];
 
     if (searchKeyword.value) {
       const keyword = searchKeyword.value.toLowerCase();
