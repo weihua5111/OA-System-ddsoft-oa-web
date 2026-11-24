@@ -466,3 +466,23 @@ pnpm bench:studio         # Studio 性能预算
 - Docker 零基础部署：`docs/20261029-Docker部署-零基础手把手教程.md`
 - 文件预览组件：`src/components/file-viewer/README.md`
 - 许可与授权：`LICENSE`、`EULA.md`、`COMMERCIAL.md`、`NOTICE`
+---
+
+## 交流群
+
+QQ 群扫码加入。**每人最多加 2 个群，多加会被移出**，请按需选择；二维码如遇过期，在 Issue 里提醒一声即可更新。
+
+| 群 | 加入 | 群 | 加入 |
+| --- | --- | --- | --- |
+| **用户交流群**<br>使用答疑、需求建议、经验分享 | <img src="public/qr/group-user.jpg" width="200" alt="用户交流群"> | **产品功能发布群**<br>新版本与功能上线通知 | <img src="public/qr/group-release.jpg" width="200" alt="产品功能发布群"> |
+| **体验频道功能预览群**<br>抢先体验未发布功能 | <img src="public/qr/group-preview.jpg" width="200" alt="体验频道功能预览群"> | **前端开发群**<br>Vue / 前端实现交流 | <img src="public/qr/group-frontend.jpg" width="200" alt="前端开发群"> |
+| **后端开发群**<br>Spring Boot / Flowable / 部署交流 | <img src="public/qr/group-backend.jpg" width="200" alt="后端开发群"> | **桌面客户端开发群**<br>Tauri / Electron 客户端 | <img src="public/qr/group-desktop.jpg" width="200" alt="桌面客户端开发群"> |
+| **测试频道交流群**<br>缺陷反馈、测试版本 | <img src="public/qr/group-testing.jpg" width="200" alt="测试频道交流群"> | | |
+
+## 请作者喝茶
+
+如果这套系统帮你省了时间，可以扫码请作者喝杯茶，金额随意，纯属心意。赞助是鼓励不是购买：商业授权、定制开发与技术支持仍按 `LICENSE` / `COMMERCIAL.md` 执行，赞助不改变许可条款。
+
+| 微信支付 | 支付宝 |
+| --- | --- |
+| <img src="public/qr/tip-wechat.png" width="240" alt="微信支付赞赏码"> | <img src="public/qr/tip-alipay.png" width="240" alt="支付宝赞赏码"> |
