@@ -2229,3 +2229,13 @@ _pv_*.png
 # Python 工具缓存
 __pycache__/
 *.pyc
+
+# ===== 2026-11-24 仓库瘦身：以下内容不入库（本地文件保留） =====
+# .work/        本地工作区临时文件
+# .qoder-cn/    编辑器插件本地配置
+# public/umoteam-editor-external/  第三方编辑器资源（来自 umoteam-editor，约 115MB，
+#   含 imgly 背景移除模型），由发布包/内部制品库单独提供；clone 后缺此目录时，
+#   src/components/custom/umo-doc-editor.vue 与 FcUmoEditor.vue 内的编辑器资源会 404。
+.work/
+.qoder-cn/
+/public/umoteam-editor-external/

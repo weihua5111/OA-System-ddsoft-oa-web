@@ -1,5 +1,0 @@
-- [WorkBuddy 迁移记忆 · 助手身份](workbuddy-identity.md) — IDENTITY.md · Who Am I?
-- [WorkBuddy 迁移记忆](workbuddy-memory.md) — 长期记忆（跨项目通用规则），代码规范（用户明确要求，必须遵守），设计审美偏好（前端 / UI 任务），交互判据（破坏性操作，2026-10-02 用户明确提出），协作方式，环境与工具（跨项目稳定项）
-- [WorkBuddy 迁移记忆 · 助手设定](workbuddy-soul.md) — SOUL.md · Who You Are，Core Truths，Boundaries，Vibe，Continuity
-- [WorkBuddy 迁移记忆 · 用户资料](workbuddy-user.md) — WorkBuddy 用户资料
-- [界面数据必须等于配置口径](feedback-ui-data-must-follow-config.md) — 禁止静默兜底/占位词；页面不自设灰底、卡片用主题卡片色、空态高度固定不塌陷
