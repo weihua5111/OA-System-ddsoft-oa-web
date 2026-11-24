@@ -11,6 +11,34 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 
 ---
 
+## 项目导航
+
+DDSOFT 办公是一套企业级「OA + 工作流 + 业务中台」产品族，由下面五个仓库组成，代码在 GitCode、GitHub、Gitee 三处同步托管，本仓库是其中之一。
+
+| 仓库 | 定位 | 技术栈 | 代码托管 |
+| --- | --- | --- | --- |
+| **ddsoft-oa-web**（本仓库） | OA 前端管理后台：工作台、日程、即时通讯、流程审批、文件管理、文库、考试等 | Vue 3 + Vite + TypeScript + Naive UI | [GitHub](https://github.com/llm52283/ddsoft-oa-web) · [GitCode](https://gitcode.com/chen-weihua/oa-web) · [Gitee](https://gitee.com/6436456/ddsoft-oa-web) |
+| **ddsoft-oa-service** | OA 后端服务：综合 OA + 工作流 + 业务中台，DDD / Clean / Hexagonal 分层 | JDK 25 + Spring Boot 4.1 + Flowable 8 + MyBatis-Plus + Sa-Token | [GitHub](https://github.com/llm52283/ddsoft-oa-service) · [GitCode](https://gitcode.com/chen-weihua/oa-service) · [Gitee](https://gitee.com/6436456/ddsoft-oa-service) |
+| **ddsoft-oa-electron** | Electron 桌面客户端：多标签浏览器外壳、免登录内嵌后台、消息中心、系统设置 | Electron 45 + Vue 3 + TypeScript + Vite 8 | [GitHub](https://github.com/llm52283/ddsoft-oa-electron) · [GitCode](https://gitcode.com/chen-weihua/oa-electron) · [Gitee](https://gitee.com/6436456/ddsoft-oa-electron) |
+| **ddsoft-oa-office** | 同源内嵌 Office 编辑器静态站：Quire 文字 / Ledger 表格 / Lectern 演示，直接读写 `.docx / .xlsx / .pptx` | 纯静态站点 + iframe（源自 VibeOffice，Apache-2.0） | [GitHub](https://github.com/llm52283/oa-office) · [GitCode](https://gitcode.com/chen-weihua/oa-office) |
+| **ddsoft-oa-desktop** | Tauri 2 桌面客户端：浏览器式多标签、页签右键菜单、主页下拉、托盘常驻、开机自启 | Tauri 2 + Rust + WebView2 | [GitHub](https://github.com/llm52283/ddsoft-oa-desktop) · [GitCode](https://gitcode.com/chen-weihua/oa-desktop) · [Gitee](https://gitee.com/6436456/ddsoft-oa-desktop) |
+
+各仓库的调用关系：
+
+```text
+ddsoft-oa-web（前端后台）── iframe ──▶ ddsoft-oa-office / mini-office（文档预览与在线编辑）
+   │
+   └── REST + WebSocket ──▶ ddsoft-oa-service（Spring Boot + Flowable + PostgreSQL）
+
+ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ ddsoft-oa-web 页面
+```
+
+**在线试用**：<http://113.250.182.194:9527/> —— 浏览器直接打开即可体验完整 OA（工作台、日程、即时通讯、流程审批、文件管理、文库、考试等），无需安装。桌面端绿色版可直接下载：`ddsoft-oa-desktop` 仓库的 `dist/DDSOFT办公.exe`。
+
+> 以上仓库在 GitHub 上为私有库，GitCode / Gitee 上有对应镜像；没有权限时打开会提示 404，需要访问请联系维护者。
+
+---
+
 ## 目录
 
 - [项目定位](#项目定位)
@@ -326,7 +354,7 @@ pnpm bench:studio         # Studio 性能预算
 
 贡献流程与开发环境约定见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 
-问题与功能建议请通过 GitHub Issues 提交：<https://github.com/llm52283/oa-web/issues>
+问题与功能建议请通过 GitHub Issues 提交：<https://github.com/llm52283/ddsoft-oa-web/issues>
 
 ---
 
@@ -336,6 +364,98 @@ pnpm bench:studio         # Studio 性能预算
 
 > 纯前端产物的任何内容都可被访问者读取。前端校验只是交互约束，不是安全边界；  
 > 身份、租户、权限必须以服务端验签后的 token 为唯一依据，密钥一律不得进入 `VITE_*` 变量。
+
+---
+
+## 界面截图
+
+截图取自在线试用环境 <http://113.250.182.194:9527/>，按板块分组。
+
+### 工作台与入口
+
+**企业工作台**：待办 / 已办 / 抄送 / 消息四项统计，日程与待办列表、通知公告、系统应用、常用入口一屏排开。
+
+![企业工作台](public/demo/1.png)
+
+**应用市场**：全部应用按行政管理 / 业务管理 / 人事管理 / 财务管理等分组，共 24 个应用入口。
+
+![应用市场](public/demo/4.png)
+
+**WorkAi 智能体**：对话式智能办公入口，支持定时任务、智能审核、自动执行任务、总结与汇报、整理数据。
+
+![WorkAi 智能体](public/demo/3.png)
+
+**政务办事大厅模板**：一网通办门户样式，含办件统计与高频事项入口，可作对外服务门户模板。
+
+![政务办事大厅模板](public/demo/14.png)
+
+### 流程与审批
+
+**业务流程（在线办事）**：流程卡片列表，可查看流程图或直接在线办理。
+
+![业务流程](public/demo/2.png)
+
+**流程审批**：待我办理 / 我已办理 / 我的申请 / 抄送我的 / 全部，支持加签、委托、收回、催办。
+
+![流程审批](public/demo/9.png)
+
+**流程节点配置**：意见框、样式、可见性、限时与超时提醒逐项配置。
+
+![流程节点配置](public/demo/11.png)
+
+**流程图编辑器**：开始事件 → 申请 → 部门审核 → 分管领导 → 总经理 → 人事归档 → 结束，支持导入 / 导出 XML。
+
+![流程图编辑器](public/demo/12.png)
+
+**审批业务报表**：发起量、办结量、办结率、平均办结时长、超时率、当前积压，含流程 / 部门维度 Top10 与办结时长分布。
+
+![审批业务报表](public/demo/10.png)
+
+### 协同与文档
+
+**文件管理**：文件夹树、文件列表、下载 / 分享 / 回收站与完整性检查。
+
+![文件管理](public/demo/5.png)
+
+**文库系统**：业务资料、规章制度、行政办公、合同模板、职场办公分类，支持文档与思维导图在线预览。
+
+![文库系统](public/demo/7.png)
+
+**ERM 伙伴管理**：伙伴总数、待审核准入、资质临期预警、年度合作额、角色结构与分级分布。
+
+![ERM 伙伴管理](public/demo/6.png)
+
+### 专业应用
+
+**OKR 目标管理**：五维健康雷达（达成率 / 进度率 / 健康率 / 打卡率 / 无阻塞率）与跨周期趋势。
+
+![OKR 目标管理](public/demo/15.png)
+
+**指标监测**：平台指标总数、接入率、关键指标趋势、主题场景与运营监控。
+
+![指标监测](public/demo/16.png)
+
+**信息平台**：通知公告、内部新闻、公司新闻、人事信息与工单管理聚合首页。
+
+![信息平台](public/demo/17.png)
+
+**考试管理**：考试全生命周期（题库 → 组卷 → 考试 → 阅卷 → 成绩 → 证书）工作台。
+
+![考试管理](public/demo/18.png)
+
+### 桌面客户端内效果
+
+**企业工作台（客户端内）**：顶部为客户端自绘的工具栏与标签条，图中展开的是页签右键菜单。
+
+![企业工作台（客户端内）](public/demo/workbench.png)
+
+**日程管理（客户端内）**：月视图日历，个人日程 / 流程实例 / 节假日分别用绿 / 黄 / 红标出；图中展开的是主页 `⌂` 下拉的「后退 / 前进 / 刷新 / 清理全部缓存」。
+
+![日程管理（客户端内）](public/demo/calendar.png)
+
+**即时通讯（客户端内）**：消息 / 通讯录 / 待办 / 工作台四个分区，右侧为成员资料卡、工作动态与本月任务类别占比。
+
+![即时通讯（客户端内）](public/demo/im.png)
 
 ---
 
