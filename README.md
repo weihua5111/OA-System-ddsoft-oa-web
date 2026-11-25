@@ -1,13 +1,17 @@
 # DDSoft Web
 
-> DDSoft OA 办公系统 · 前端管理后台
+> DDSoft OA 办公系统 · 前端
 
-DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA（办公自动化）前端，配套后端服务 `oa-service`（Spring Boot 4.x + Flowable 流程引擎，独立仓库）。
+DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA办公自动化的前端项目，配套后端服务 `oa-service`（Spring Boot 4.x + Flowable 流程引擎，独立仓库）。
+
+功能结构：即时通讯、流程审批、0代码设计平台、通知公告、信息管理、文件管理、人事管理、文库管理、ERM伙伴关系管理、报表管理、项目管理、任务管理、OKR管理、考试系统、指标系统、CRM客户管理、CRM客户中台、智能办公workAI、办平服务平台、移动办公、桌面客户端等综合OA办公系统专业级功能
 
 本仓库仅包含前端部分。同级还有两个**内嵌编辑器**静态站，由本仓通过同源 iframe 挂载（见「Office 文档预览与在线编辑」）：
 
 - `oa-office` —— Quire / Ledger / Lectern 三应用，含表单填写
 - `mini-office` —— 轻量办公套件
+
+**在线试用**：[http://113.250.182.194:9527/](http://113.250.182.194:9527/) —— 浏览器直接打开即可体验完整 OA（工作台、日程、即时通讯、流程审批、文件管理、文库、考试等），无需安装。桌面端绿色版可直接下载：`ddsoft-oa-desktop` 仓库的 `dist/DDSOFT办公.exe`。
 
 ---
 
@@ -15,13 +19,13 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 
 DDSOFT 办公是一套企业级「OA + 工作流 + 业务中台」产品族，由下面五个仓库组成，代码在 GitCode、GitHub、Gitee 三处同步托管，本仓库是其中之一。
 
-| 仓库 | 定位 | 技术栈 | 代码托管 |
-| --- | --- | --- | --- |
-| **ddsoft-oa-web**（本仓库） | OA 前端管理后台：工作台、日程、即时通讯、流程审批、文件管理、文库、考试等 | Vue 3 + Vite + TypeScript + Naive UI | [GitHub](https://github.com/llm52283/ddsoft-oa-web) · [GitCode](https://gitcode.com/chen-weihua/oa-web) · [Gitee](https://gitee.com/6436456/ddsoft-oa-web) |
-| **ddsoft-oa-service** | OA 后端服务：综合 OA + 工作流 + 业务中台，DDD / Clean / Hexagonal 分层 | JDK 25 + Spring Boot 4.1 + Flowable 8 + MyBatis-Plus + Sa-Token | [GitHub](https://github.com/llm52283/ddsoft-oa-service) · [GitCode](https://gitcode.com/chen-weihua/oa-service) · [Gitee](https://gitee.com/6436456/ddsoft-oa-service) |
-| **ddsoft-oa-electron** | Electron 桌面客户端：多标签浏览器外壳、免登录内嵌后台、消息中心、系统设置 | Electron 45 + Vue 3 + TypeScript + Vite 8 | [GitHub](https://github.com/llm52283/ddsoft-oa-electron) · [GitCode](https://gitcode.com/chen-weihua/oa-electron) · [Gitee](https://gitee.com/6436456/ddsoft-oa-electron) |
-| **ddsoft-oa-office** | 同源内嵌 Office 编辑器静态站：Quire 文字 / Ledger 表格 / Lectern 演示，直接读写 `.docx / .xlsx / .pptx` | 纯静态站点 + iframe（源自 VibeOffice，Apache-2.0） | [GitHub](https://github.com/llm52283/ddsoft-oa-office) · [GitCode](https://gitcode.com/chen-weihua/oa-office) · [Gitee](https://gitee.com/6436456/ddsoft-oa-office) |
-| **ddsoft-oa-desktop** | Tauri 2 桌面客户端：浏览器式多标签、页签右键菜单、主页下拉、托盘常驻、开机自启 | Tauri 2 + Rust + WebView2 | [GitHub](https://github.com/llm52283/ddsoft-oa-desktop) · [GitCode](https://gitcode.com/chen-weihua/oa-desktop) · [Gitee](https://gitee.com/6436456/ddsoft-oa-desktop) |
+| 仓库                     | 定位                                                                                | 技术栈                                                             | 代码托管                                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ddsoft-oa-web**（本仓库） | OA 前端管理后台：工作台、日程、即时通讯、流程审批、文件管理、文库、考试等                                            | Vue 3 + Vite + TypeScript + Naive UI                            | [GitHub](https://github.com/llm52283/ddsoft-oa-web) · [GitCode](https://gitcode.com/chen-weihua/oa-web) · [Gitee](https://gitee.com/6436456/ddsoft-oa-web)                |
+| **ddsoft-oa-service**  | OA 后端服务：综合 OA + 工作流 + 业务中台，DDD / Clean / Hexagonal 分层                             | JDK 25 + Spring Boot 4.1 + Flowable 8 + MyBatis-Plus + Sa-Token | [GitHub](https://github.com/llm52283/ddsoft-oa-service) · [GitCode](https://gitcode.com/chen-weihua/oa-service) · [Gitee](https://gitee.com/6436456/ddsoft-oa-service)    |
+| **ddsoft-oa-electron** | Electron 桌面客户端：多标签浏览器外壳、免登录内嵌后台、消息中心、系统设置                                         | Electron 45 + Vue 3 + TypeScript + Vite 8                       | [GitHub](https://github.com/llm52283/ddsoft-oa-electron) · [GitCode](https://gitcode.com/chen-weihua/oa-electron) · [Gitee](https://gitee.com/6436456/ddsoft-oa-electron) |
+| **ddsoft-oa-office**   | 同源内嵌 Office 编辑器静态站：Quire 文字 / Ledger 表格 / Lectern 演示，直接读写 `.docx / .xlsx / .pptx` | 纯静态站点 + iframe（源自 VibeOffice，Apache-2.0）                        | [GitHub](https://github.com/llm52283/ddsoft-oa-office) · [GitCode](https://gitcode.com/chen-weihua/oa-office) · [Gitee](https://gitee.com/6436456/ddsoft-oa-office)       |
+| **ddsoft-oa-desktop**  | Tauri 2 桌面客户端：浏览器式多标签、页签右键菜单、主页下拉、托盘常驻、开机自启                                       | Tauri 2 + Rust + WebView2                                       | [GitHub](https://github.com/llm52283/ddsoft-oa-desktop) · [GitCode](https://gitcode.com/chen-weihua/oa-desktop) · [Gitee](https://gitee.com/6436456/ddsoft-oa-desktop)    |
 
 各仓库的调用关系：
 
@@ -33,13 +37,13 @@ ddsoft-oa-web（前端后台）── iframe ──▶ ddsoft-oa-office / mini-o
 ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ ddsoft-oa-web 页面
 ```
 
-> 以上仓库在 GitHub 上为私有库，GitCode / Gitee 上有对应镜像；没有权限时打开会提示 404，需要访问请联系维护者。
+> 以上仓库在 GitHub ，GitCode / Gitee 上有对应镜像；
 
-**在线试用**：<http://113.250.182.194:9527/> —— 浏览器直接打开即可体验完整 OA（工作台、日程、即时通讯、流程审批、文件管理、文库、考试等），无需安装。桌面端绿色版可直接下载：`ddsoft-oa-desktop` 仓库的 `dist/DDSOFT办公.exe`。
+
 
 ## 界面截图
 
-截图取自在线试用环境 <http://113.250.182.194:9527/>，按板块分组。
+截图取自在线试用环境 [http://113.250.182.194:9527/](http://113.250.182.194:9527/)，按板块分组。
 
 ### 工作台与入口
 
@@ -214,7 +218,7 @@ ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ 
 
 ### 二、商用只需自助登记
 
-上线前发送邮件至 **18826425029@qq.com**，写明**单位全称、联系人、联系电话**。登记为**自助完成**：**邮件发送成功即完成登记、即时生效**，无需等待或依赖任何回复；请自行留存发送记录作为登记凭证。
+上线前发送邮件至 [**18826425029@qq.com**](mailto:18826425029@qq.com)，写明**单位全称、联系人、联系电话**。登记为**自助完成**：**邮件发送成功即完成登记、即时生效**，无需等待或依赖任何回复；请自行留存发送记录作为登记凭证。
 
 ### 三、「技术支持」标识：必须保留，缺失须主动补齐
 
@@ -234,14 +238,14 @@ ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ 
 
 完整条款与授权流程见：
 
-| 文件                                 | 内容                               |
-| ---------------------------------- | -------------------------------- |
+| 文件                                 | 内容                                                        |
+| ---------------------------------- | --------------------------------------------------------- |
 | [`LICENSE`](./LICENSE)             | 源代码许可 3.0（ELv2 基础条款 + DDSoft 附加条款）：复制、修改、内部实施、衍生成果归属与授权分级 |
-| [`EULA.md`](./EULA.md)             | 软件许可及服务协议 3.0：最终用户安装、部署、使用即视为同意  |
-| [`COMMERCIAL.md`](./COMMERCIAL.md) | 商业授权：免费/付费界线、申请流程、授权边界与违约后果   |
-| [`TRADEMARK.md`](./TRADEMARK.md)   | 商标与品牌标识使用规则（含「技术支持」标识规范）    |
-| [`LICENSE.en.md`](./LICENSE.en.md) | 英文参考译本（Reference translation，歧义时以中文本为准） |
-| [`NOTICE`](./NOTICE)               | 第三方组件声明                          |
+| [`EULA.md`](./EULA.md)             | 软件许可及服务协议 3.0：最终用户安装、部署、使用即视为同意                           |
+| [`COMMERCIAL.md`](./COMMERCIAL.md) | 商业授权：免费/付费界线、申请流程、授权边界与违约后果                               |
+| [`TRADEMARK.md`](./TRADEMARK.md)   | 商标与品牌标识使用规则（含「技术支持」标识规范）                                  |
+| [`LICENSE.en.md`](./LICENSE.en.md) | 英文参考译本（Reference translation，歧义时以中文本为准）                   |
+| [`NOTICE`](./NOTICE)               | 第三方组件声明                                                   |
 
 > 本软件基于 RuoYi-Vue-Plus（MIT, © 2024 xlsea）与 Soybean Admin 构建，其上游部分仍遵循上游 MIT 许可证，详见 [`LICENSE`](./LICENSE) 附录 A；第三方组件按其各自原始许可处理，不受本协议限制（见 [`NOTICE`](./NOTICE)）。
 
@@ -251,8 +255,8 @@ ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ 
 
 ### 环境要求
 
-- Node.js **>= 20.19.0**
-- pnpm **>= 10.5.0**
+- Node.js **&gt;= 20.19.0**
+- pnpm **&gt;= 10.5.0**
 - 后端 `oa-service` 已启动（默认 `http://localhost:8083`）
 
 ### 安装与启动
@@ -409,7 +413,6 @@ pnpm check:docker-deploy  # 部署模板与 Docker 一致性
 pnpm bench:studio         # Studio 性能预算
 ```
 
-
 ## 连接后端
 
 前端通过 `VITE_SERVICE_BASE_URL` 访问后端 `oa-service`，开发环境下由 Vite 代理转发。  
@@ -427,25 +430,25 @@ pnpm bench:studio         # Studio 性能预算
 ## 常见问题
 
 1. **`pnpm dev` 启动白屏 / 接口 404**  
-   确认后端 `oa-service` 已启动且端口与 `VITE_SERVICE_BASE_URL` 一致；  
-   确认 `VITE_HTTP_PROXY=Y` 已开启。
+    确认后端 `oa-service` 已启动且端口与 `VITE_SERVICE_BASE_URL` 一致；  
+    确认 `VITE_HTTP_PROXY=Y` 已开启。
 2. **登录失败 / 重定向异常**  
-   检查 `VITE_APP_CLIENT_ID` 是否与后端 `sys_client.client_id` 匹配；  
-   若不想走 SSO，将 `VITE_SSO_AUTO_REDIRECT` 设为 `N` 使用本地登录。
+    检查 `VITE_APP_CLIENT_ID` 是否与后端 `sys_client.client_id` 匹配；  
+    若不想走 SSO，将 `VITE_SSO_AUTO_REDIRECT` 设为 `N` 使用本地登录。
 3. **`node_modules` 缺失或依赖异常**  
-   删除 `node_modules` 与 `pnpm-lock.yaml` 后重新 `pnpm install`。
+    删除 `node_modules` 与 `pnpm-lock.yaml` 后重新 `pnpm install`。
 4. **类型检查报 `createAxiosConfig` 未导出**  
-   确保依赖正常安装；该导出来自工作区子包 `@sa/axios`，依赖缺失时会报错。
+    确保依赖正常安装；该导出来自工作区子包 `@sa/axios`，依赖缺失时会报错。
 5. **生产环境菜单为空**  
-   生产环境默认使用动态路由，需后端正常返回菜单数据；  
-   本地调试可暂时将 `VITE_AUTH_ROUTE_MODE` 设为 `static`。
+    生产环境默认使用动态路由，需后端正常返回菜单数据；  
+    本地调试可暂时将 `VITE_AUTH_ROUTE_MODE` 设为 `static`。
 6. **打开文档白屏 / 保存后文件下载到本地**  
-   前者多是 oa-office 静态服务器没起（`start.cmd`，8760）或 Vite 代理目标不对；  
-   后者是**生产产物没同步**——`dist/oa-office/` 缺 `common/oa-bridge.js` 时编辑器会退化成纯本地文件模式，  
-   重跑 `pnpm sync:oa-office`（它会校验四个必需文件）。
+    前者多是 oa-office 静态服务器没起（`start.cmd`，8760）或 Vite 代理目标不对；  
+    后者是**生产产物没同步**——`dist/oa-office/` 缺 `common/oa-bridge.js` 时编辑器会退化成纯本地文件模式，  
+    重跑 `pnpm sync:oa-office`（它会校验四个必需文件）。
 7. **`vue-tsc` 内存不足 / 卡死**  
-   用 `pnpm typecheck`（脚本已带 `--max-old-space-size=24576`），别直接调 `vue-tsc`；  
-   存量类型错误用 `pnpm typecheck:full` 看基线增量，而不是要求一次性清零。
+    用 `pnpm typecheck`（脚本已带 `--max-old-space-size=24576`），别直接调 `vue-tsc`；  
+    存量类型错误用 `pnpm typecheck:full` 看基线增量，而不是要求一次性清零。
 
 ---
 
@@ -453,7 +456,7 @@ pnpm bench:studio         # Studio 性能预算
 
 贡献流程与开发环境约定见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 
-问题与功能建议请通过 GitHub Issues 提交：<https://github.com/llm52283/ddsoft-oa-web/issues>
+问题与功能建议请通过 GitHub Issues 提交：[https://github.com/llm52283/ddsoft-oa-web/issues](https://github.com/llm52283/ddsoft-oa-web/issues)
 
 ---
 
@@ -466,7 +469,6 @@ pnpm bench:studio         # Studio 性能预算
 
 ---
 
-
 ## 相关文档
 
 - 全项目路由总览：`docs/20261104-全项目路由总览.md`
@@ -475,27 +477,28 @@ pnpm bench:studio         # Studio 性能预算
 - Docker 零基础部署：`docs/20261029-Docker部署-零基础手把手教程.md`
 - 文件预览组件：`src/components/file-viewer/README.md`
 - 许可与授权：`LICENSE`、`EULA.md`、`COMMERCIAL.md`、`NOTICE`
+
 ---
 
 ## 交流群
 
 QQ 群扫码加入。**每人最多加 2 个群，多加会被移出**，请按需选择；二维码如遇过期，在 Issue 里提醒一声即可更新。
 
-| 群 | 加入 | 群 | 加入 |
-| --- | --- | --- | --- |
-| **用户交流群**<br>使用答疑、需求建议、经验分享 | <img src="public/qr/group-user.jpg" width="200" alt="用户交流群"> | **产品功能发布群**<br>新版本与功能上线通知 | <img src="public/qr/group-release.jpg" width="200" alt="产品功能发布群"> |
-| **体验频道功能预览群**<br>抢先体验未发布功能 | <img src="public/qr/group-preview.jpg" width="200" alt="体验频道功能预览群"> | **前端开发群**<br>Vue / 前端实现交流 | <img src="public/qr/group-frontend.jpg" width="200" alt="前端开发群"> |
-| **后端开发群**<br>Spring Boot / Flowable / 部署交流 | <img src="public/qr/group-backend.jpg" width="200" alt="后端开发群"> | **桌面客户端开发群**<br>Tauri / Electron 客户端 | <img src="public/qr/group-desktop.jpg" width="200" alt="桌面客户端开发群"> |
-| **测试频道交流群**<br>缺陷反馈、测试版本 | <img src="public/qr/group-testing.jpg" width="200" alt="测试频道交流群"> | | |
+| 群                                          | 加入                                                                    | 群                                    | 加入                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------- |
+| **用户交流群**<br>使用答疑、需求建议、经验分享                | <img src="public/qr/group-user.jpg" alt="用户交流群" width="200" />        | **产品功能发布群**<br>新版本与功能上线通知            | <img src="public/qr/group-release.jpg" alt="产品功能发布群" width="200" />  |
+| **体验频道功能预览群**<br>抢先体验未发布功能                 | <img src="public/qr/group-preview.jpg" alt="体验频道功能预览群" width="200" /> | **前端开发群**<br>Vue / 前端实现交流            | <img src="public/qr/group-frontend.jpg" alt="前端开发群" width="200" />   |
+| **后端开发群**<br>Spring Boot / Flowable / 部署交流 | <img src="public/qr/group-backend.jpg" alt="后端开发群" width="200" />     | **桌面客户端开发群**<br>Tauri / Electron 客户端 | <img src="public/qr/group-desktop.jpg" alt="桌面客户端开发群" width="200" /> |
+| **测试频道交流群**<br>缺陷反馈、测试版本                   | <img src="public/qr/group-testing.jpg" alt="测试频道交流群" width="200" />   |                                      |                                                                      |
 
 ## 请作者喝茶
 
 如果这套系统帮你省了时间，可以扫码请作者喝杯茶，金额随意，纯属心意。赞助是鼓励不是购买：商业授权、定制开发与技术支持仍按 `LICENSE` / `COMMERCIAL.md` 执行，赞助不改变许可条款。
 
-| 微信支付 | 支付宝 |
-| --- | --- |
-| <img src="public/qr/tip-wechat.png" width="240" alt="微信支付赞赏码"> | <img src="public/qr/tip-alipay.png" width="240" alt="支付宝赞赏码"> |
+| 微信支付                                                             | 支付宝                                                             |
+| ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| <img src="public/qr/tip-wechat.png" alt="微信支付赞赏码" width="240" /> | <img src="public/qr/tip-alipay.png" alt="支付宝赞赏码" width="240" /> |
 
 
 
-
+&nbsp;
