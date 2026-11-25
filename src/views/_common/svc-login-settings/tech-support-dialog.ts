@@ -3,7 +3,7 @@
  *
  * 20261116：许可条款要求「技术支持」字样及其弹框、链接不得移除（移除须书面授权）。
  * 原实现是点击直接跳外链；这里改为点击弹出本框，框内含：
- *   1) 源码仓库地址（GitCode / GitHub / Gitee）
+ *   1) 源码仓库地址（GitCode / GitHub）
  *   2) 著作权与许可权利说明
  *   3) 许可文件 PDF 链接（src/assets/legal 下由 LICENSE / EULA 原文排版生成，新窗口 pdf.js 查看器打开）
  *
@@ -11,7 +11,7 @@
  * 任何模板只要调用 openTechSupportDialog() 即可，不必塞进各自的 <template>，
  * 也不会因为模板改版被动丢失。样式全部内联，不依赖全局 CSS。
  *
- * 仓库地址待补充：把 GitHub / Gitee 的 URL 填进 SUPPORT_CHANNELS 即可，
+ * 仓库地址待补充：把 GitHub 的 URL 填进 SUPPORT_CHANNELS 即可，
  * 留空则该项不渲染（不展示占位假链接）。
  */
 
@@ -26,8 +26,7 @@ export interface SupportChannel {
 /** 源码仓库通道。留空 = 不展示该项。 */
 export const SUPPORT_CHANNELS: SupportChannel[] = [
   { name: 'GitCode', url: 'https://gitcode.com/chen-weihua/oa-web' },
-  { name: 'GitHub', url: 'https://github.com/llm52283/oa-web' },
-  { name: 'Gitee', url: '' }
+  { name: 'GitHub', url: 'https://github.com/llm52283/ddsoft-oa-web' },
 ];
 
 /** 权利说明：与 LICENSE / EULA 的对外口径保持一致，不新增承诺。 */
@@ -134,5 +133,7 @@ export function openTechSupportDialog(): void {
   overlay.appendChild(card);
   document.body.appendChild(overlay);
 }
+
+
 
 
