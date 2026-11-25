@@ -16,7 +16,7 @@ import { type Plugin, defineConfig, loadEnv } from 'vite';
 import viteCompression from 'vite-plugin-compression';
 import { transform } from 'esbuild';
 import { setupVitePlugins } from './build/plugins';
-import { createDesignProxy, createViteProxy, getBuildTime } from './build/config';
+import { createCompatProxy, createViteProxy, getBuildTime } from './build/config';
 
 // 20261102-枚举 element-plus 的全部「按需样式」子路径，供 optimizeDeps.include 使用。
 //
@@ -324,15 +324,16 @@ export default defineConfig(configEnv => {
 
   const enableProxy = configEnv.command === 'serve' && !configEnv.isPreview;
 
-  // 20260327-陈伟华-合并前端与 design 的 proxy 配置
+  // 20260327-陈伟华-合并主应用与兼容后端代理配置
   // 前端代理配置（从 VITE_SERVICE_BASE_URL 读取）
   const appProxy = createViteProxy(viteEnv, enableProxy) || {};
-  // design 设计器代理配置（从环境变量读取）
-  const designProxy = createDesignProxy(
+  // 兼容代理：/flowhost、/admin、/config、/oauth、/sso、/resource 等
+  // 20261125：来源是老设计器配置，路径本身仍被工作流等模块使用，故保留
+  const compatProxy = createCompatProxy(
     viteEnv.VITE_SERVICE_BASE_URL || 'http://localhost:8083',
     viteEnv.VITE_SSO_URL || ''
   );
-  const mergedProxy = { ...appProxy, ...designProxy };
+  const mergedProxy = { ...appProxy, ...compatProxy };
 
   // 20260816-陈伟华-统一附件上传：为静态资源路径添加代理
   // 后端 WebMvcConfig 已将这些路径映射到文件存储根目录，开发模式下需要代理转发
@@ -571,8 +572,6 @@ export default defineConfig(configEnv => {
         scss: {
           api: 'modern',
           additionalData: [
-            // 20260327-陈伟华-注入设计器 SCSS 变量（design 使用自己的设计系统）
-            `@use "@/assets/styles/design/_design-vars.scss" as *;`,
             // 全局样式
             `@use "@/styles/scss/global.scss" as *;`
           ].join('\n')
@@ -781,9 +780,6 @@ export default defineConfig(configEnv => {
           './src/locales/index.ts',
           './src/router/elegant/imports.ts',
           './src/router/guard/route.ts',
-          // 20260913-性能优化：预加载设计器相关模块
-          './src/views/design/store/modules/template.ts',
-          './src/views/design/utils/request.ts',
           // 预加载 Studio 编辑器入口。
           // Studio 的深链（/studio/editor/:projectId）经常是直接贴地址或刷新进来的，
           // dev 下每个源文件都要现转译，冷启动首访的耗时几乎全花在「逐个发现依赖」上；
@@ -966,15 +962,8 @@ export default defineConfig(configEnv => {
       plugins: () => [dropDebugOutputPlugin()]
     },
     build: {
-      // 20261124-chenweihua：legal.html 为许可文件查看器独立入口（新标签 pdf.js 渲染，
-      // 不经过应用路由/登录守卫），须声明 rollup input，否则构建产物不输出该页
-      rollupOptions: {
-        input: {
-          main: fileURLToPath(new URL('./index.html', import.meta.url)),
-          legal: fileURLToPath(new URL('./legal.html', import.meta.url))
-        }
-      },
       reportCompressedSize: false,
+
       // 20240429-大组件优化：增加 chunk 大小警告阈值，支持大型组件
       // 20260822-性能优化：阈值从 2000 调回 1000。
       // 2000KB 会掩盖真实的大 chunk 问题；1000KB 既能容纳合理的大型依赖，
@@ -999,6 +988,12 @@ export default defineConfig(configEnv => {
       // 多个页面可能重复加载；函数式按实际模块路径归组，一个库一个完整 chunk，
       // 且只有真正进入依赖图的库才会生成 chunk。
       rollupOptions: {
+        // 20261124-chenweihua：legal.html 为许可文件查看器独立入口（新标签 pdf.js 渲染，
+        // 不经过应用路由/登录守卫），须声明 rollup input，否则构建产物不输出该页
+        input: {
+          main: fileURLToPath(new URL('./index.html', import.meta.url)),
+          legal: fileURLToPath(new URL('./legal.html', import.meta.url))
+        },
         output: {
           manualChunks(id) {
             // 20261025-chenweihua-Docker 部署实测发现的生产级崩溃，先于 node_modules 判断：
@@ -1077,3 +1072,5 @@ export default defineConfig(configEnv => {
     }
   };
 });
+
+
