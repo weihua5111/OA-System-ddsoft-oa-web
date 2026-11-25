@@ -69,13 +69,13 @@ The Licensee's **parent, subsidiaries, sister companies, affiliated companies, o
 
 ## 5. Secondary Development and Derivative Works (license required)
 
-5.1 Secondary development, customization or creation of Derivative Works requires the Licensor's **prior written license**.
+5.1 **Internal modification requires no prior license; external delivery does.** The Licensee may modify, customize, adapt or further develop the Software for its own Internal Use without prior written authorization; however, the results remain "Derivative Works" under 1.4, their economic copyright vests in the Licensor under 5.2, and the Licensee holds only the internal implementation license under 5.3 and may not deliver, distribute or provide them to any third party (including affiliates under 1.2). External delivery, sale, inclusion in goods/services, or retaining the economic copyright requires a prior written license under 6.6.
 
 5.2 **Ownership**: economic copyright in licensed Derivative Works **vests in the Licensor** upon creation; the Licensee assigns the rights under Article 10(1)(5)–(17) of the PRC Copyright Law, with consideration included in the license. Moral rights (attribution) are retained. If such assignment is held ineffective, the Licensee irrevocably grants the Licensor a perpetual, worldwide, royalty-free, exclusive, sublicensable, transferable license equivalent to an assignment.
 
 5.3 **Internal implementation license**: the Licensee receives a perpetual, royalty-free, non-exclusive, non-transferable, non-sublicensable internal implementation license **limited to the Licensee itself**.
 
-5.4 **Delivery**: within **30 days** after the Derivative Work is put into use, the Licensee shall provide full source code, build and deployment instructions and a change list.
+5.4 **Delivery**: for Derivative Works delivered externally under a license, the Licensee shall provide full source code, build and deployment instructions and a change list within **30 days** after they are put into use; purely internal modifications do not trigger this obligation, though the Licensee shall cooperate truthfully in any verification under 9.6.
 
 5.5 The Licensee warrants it has secured all necessary rights from employees, contractors and partners.
 
@@ -252,4 +252,5 @@ This 3.0 license is drafted by the Licensor and **no longer uses Elastic License
 **Contact**: `18826425029@qq.com`
 **Companion files**: [`EULA.md`](./EULA.md), [`COMMERCIAL.md`](./COMMERCIAL.md), [`TRADEMARK.md`](./TRADEMARK.md), [`LICENSE`](./LICENSE) (Chinese, prevailing)
 **Source repositories**: GitCode https://gitcode.com/chen-weihua/oa-web · GitHub https://github.com/llm52283/ddsoft-oa-web
+
 
