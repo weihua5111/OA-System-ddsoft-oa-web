@@ -79,7 +79,7 @@ As far as the law allows, the software comes as is, without any warranty or cond
 1.1 **"Software"** means the DDSoft Web front end (oa-web), including its source code, object code, documentation, examples, accompanying files and subsequent updates.
 
 1.2 **"System users"** means the aggregate number of natural persons corresponding to the user accounts registered in the system by you and your affiliates, counted on a consolidated basis. A natural person holding multiple accounts counts as one person; shared accounts count by the actual number of users. **"Affiliates"** includes, without limitation, your parent company, subsidiaries, branches, representative offices, departments, and any other organization that you control, that controls you, or that belongs to the same corporate group. All account statuses are counted (active, disabled, unactivated, departed, deregistered, etc.), by natural person, regardless of whether the person logs in, is online, or actually uses the system.
-The free authorization for "internal use" covers **fewer than 1,000 merged system users (i.e., no more than 999)**; at or above 1,000 users, written authorization under Article 6.4 is required.
+The free authorization for "internal use" is **not subject to any cap on system users or seats**: internal use of any scale is free of charge and requires no volume-based authorization.
 You may not circumvent the quota by splitting entities, creating separate account systems, one person holding multiple accounts, split deployments, deploying multiple instances, or transferring users; doing so is treated as exceeding the free authorization.
 
 1.3 **"Internal use"** means use solely within your own and your affiliates' business operations, without providing access, accounts or services to any third party.
@@ -129,10 +129,10 @@ Subject to full compliance with this license and your acceptance under Article 2
 
 4.1 **Individual users**: personal study, research and non-commercial purposes.
 
-4.2 **Commercial users (internal use)**: where the **merged system users of you and your affiliates are fewer than 1,000 (i.e., no more than 999)**, you may use the Software free of charge for commercial purposes internally, provided that:
+4.2 **Commercial users (internal use)**: **with no limit on system users or seats**, any organization may use the Software free of charge for commercial purposes internally, provided that:
 (a) use is limited to you and your affiliates, without providing services to third parties;
-(b) **before first use**, you register by e-mail to `18826425029@qq.com`, stating the using organization, number of users, contact person and telephone number (registration is for record-keeping only and is not used for other purposes).
-Failure to register does not prevent the Software from running, but means compliant authorization has not yet been obtained; the Licensor may verify and pursue liability accordingly.
+(b) **before first use**, you complete self-registration by e-mail to `18826425029@qq.com`, stating the using organization, contact person and telephone number (user scale optional; registration is for record-keeping only). Sending the e-mail completes registration, which takes effect immediately; no confirmation reply is required.
+Registration does not equal compliance confirmation: you must still preserve or add the brand elements under Article 9.9 and verify them before use; where the brand elements are non-compliant, registration confers no authorization. Failure to register does not prevent the Software from running, but means compliant authorization has not yet been obtained; the Licensor may verify and pursue liability accordingly.
 
 ---
 
@@ -231,6 +231,10 @@ To apply for authorization, contact: **18826425029@qq.com**. Scope, term and fee
 (c) **Prohibited acts**: deleting, hiding, obscuring, moving outside the visible area, reducing to illegibility, making transparent or same-colored, replacing text or images, rewriting or redirecting links, stripping from build scripts or resource files, repackaging after decompilation, or achieving the same effect through front-end code, templates, i18n entries, CSS or deployment configuration. Setting the "Technical Support" text to empty, rewriting its link, or turning off its display via system settings or the backend login template has the same effect as direct deletion.
 (d) **Exception**: removal or modification requires the Licensor's written authorization (stating the authorized entity, software version, element scope, term and consideration); unauthorized removal, weakening or modification is a material breach.
 (e) This Article grants no trademark rights; "DDSoft" is the Licensor's trademark and you may not claim any rights in the brand elements on the basis of this Article.
+(f) **Missing marks must be added proactively**: if the version you use (including historic, customized, repackaged or trimmed versions) never displayed the brand elements, you must proactively add them in accordance with the Licensor's current specification unless you hold written authorization under (d); "it was never there" is not a ground for skipping them.
+(g) **Pre-use verification**: before first use and after each upgrade, you must check that the mark's text and links conform to the Licensor's current specification and that clicking it opens the dialog, with all text, images and links inside intact and usable.
+(h) **Duty to confirm when in doubt**: if you cannot determine compliance on your own, you must contact the Licensor and obtain written confirmation before use; using without such confirmation means you have accepted this Article.
+(i) **Consequences**: failure to add the marks, or where clicking the mark opens no dialog, a link is broken, the dialog is cropped or unusable, or the marks are removed, hidden or rewritten, the use is non-compliant and **no license is granted hereunder**, so you may not use the Software or any of its derivatives; claims such as "we did not know", "the original version had none" or "we assumed it could be omitted" are no defense.
 
 ---
 
