@@ -602,10 +602,12 @@ const handleTypeUser = ref<{ id: string; name: string; loginame?: string; photo?
 );
 
 /** 角色列表 */
-const roleList = ref<{ key: string; label: string; name: string }[]>(props.roleList ?? []);
+// 20261126-chenweihua：Props 从未声明 roleList/positionList，props.roleList 恒为 undefined 且是 TS 类型错误；
+// 列表由 fetchRoleList/fetchPositionList 在首次用到对应类型时拉取，这里直接初始化空数组即可
+const roleList = ref<{ key: string; label: string; name: string }[]>([]);
 
 /** 职位列表 */
-const positionList = ref<{ key: string; label: string; name: string }[]>(props.positionList ?? []);
+const positionList = ref<{ key: string; label: string; name: string }[]>([]);
 
 /** 获取角色列表 - 【对齐旧tr: getRoleList】 */
 async function fetchRoleList() {
@@ -673,7 +675,12 @@ function cloneUserItem(item: any): any {
   return item ? JSON.parse(JSON.stringify(item)) : item;
 }
 
-/** 更新配置并通知父组件 */
+/**
+ * 更新配置并通知父组件。
+ * 20261126-chenweihua：父组件 ProcessDefSet 保存时只读本 emit 写入的 stepUserConfigs 缓存，
+ * 不会回调面板取值 —— 因此模板里每个控件的改动都必须显式调用本函数
+ * （下拉挂 @update:value、文本输入挂 @blur），否则该改动保存即丢。
+ */
 function updateConfig() {
   // 人员字段与 user_config 一致（sponsorUserGroup+sponsor / partnerUserGroup+participants /
   // copyUserGroup+copy），直接深拷贝下发，不改名、不额外补字段
@@ -809,8 +816,15 @@ function setSponsor(index: number) {
     searchIndex.value = index;
     deptSelectorVisible.value = true;
   } else if (['stepSponsor', 'stepParticipant', 'role', 'position'].includes(userGroup)) {
-    item.sponsor = JSON.parse(JSON.stringify(item.sponsorUserName));
+    // 20261126-chenweihua：对齐旧tr setSponsor —— sponsor 恒为数组，单选值要包一层；
+    // 同时防 undefined：JSON.stringify(undefined) 返回 undefined，JSON.parse 会直接抛异常
+    item.sponsor =
+      item.sponsorUserName === undefined || item.sponsorUserName === null
+        ? []
+        : [JSON.parse(JSON.stringify(item.sponsorUserName))];
   }
+  // 20261126-chenweihua：父组件保存只取 emit 缓存，步骤/角色/职位分支原来漏调 updateConfig，改动保存即丢
+  updateConfig();
 }
 
 /** 主办人类型变更 - 【对齐旧tr: setSponsorUserGroup】 */
@@ -930,34 +944,6 @@ function setConditionUserType(listType: string, index: number) {
     }
   }
   updateConfig();
-}
-
-/** 选择条件用户 - 【对齐旧tr: setConditionUser】 */
-function setConditionUser(type: string, index: number, cIndex?: number) {
-  searchUserType.value = type;
-  searchIndex.value = index;
-  selectIndex.value = cIndex ?? 0;
-
-  // 根据类型获取当前预选用户
-  let currentUsers: { id: string | number; name: string }[] = [];
-  if (type === 'conditionSponsor') {
-    const sponsor = sponsorList.value[index];
-    if (sponsor?.conditionUserList?.[selectIndex.value]) {
-      currentUsers = sponsor.conditionUserList[selectIndex.value].valUserName || [];
-    }
-  } else if (type === 'conditionPartner') {
-    const partner = participantList.value[index];
-    if (partner?.conditionUserList?.[selectIndex.value]) {
-      currentUsers = partner.conditionUserList[selectIndex.value].valUserName || [];
-    }
-  } else if (type === 'conditionCopy') {
-    const copy = copyList.value[index];
-    if (copy?.conditionUserList?.[selectIndex.value]) {
-      currentUsers = copy.conditionUserList[selectIndex.value].valUserName || [];
-    }
-  }
-  preselectedUsers.value = currentUsers;
-  userSelectorRef.value?.show(preselectedUsers.value);
 }
 
 /** 清空经办人 - 【对齐旧tr: clearParticipants】 */
@@ -1082,9 +1068,11 @@ function setCopyUserGroup(index: number) {
   if (userGroup === undefined) {
     item.copyUserGroup = 'user';
   } else if (userGroup === 'role') {
-    emit('getRoleList');
+    // 20261126-chenweihua：emits 从未声明 getRoleList/getPositionList，父组件收不到，
+    // 抄送人的角色/职位下拉因此恒为空；改为与主办人/经办人一致，组件内直接拉取
+    fetchRoleList();
   } else if (userGroup === 'position') {
-    emit('getPositionList');
+    fetchPositionList();
   } else if (userGroup === 'conditionUser') {
     if (!item.conditionUserList) {
       item.conditionUserList = [{ type: 1 }];
@@ -1915,6 +1903,7 @@ defineExpose({
                     style="width: 150px; margin-left: 4px"
                     filterable
                     clearable
+                    @update:value="updateConfig"
                   />
                   <NSelect
                     v-model:value="cItem.approvalType"
@@ -1936,6 +1925,7 @@ defineExpose({
                   style="width: 100px; margin-left: 8px"
                   filterable
                   clearable
+                  @update:value="updateConfig"
                 />
 
                 <!-- 值类型 -->
@@ -2026,7 +2016,7 @@ defineExpose({
                   placeholder="请选择用户"
                   readonly
                   style="width: 130px; margin-left: 4px"
-                  @click="() => openConditionUserSelector('conditionSponsor', index, cIndex, cItem.valUserName || [])"
+                  @click="() => openConditionUserSelector('conditionSponsor', index, cIndex, cItem.user || [])"
                 />
 
                 <!-- 指定部门 -->
@@ -2055,6 +2045,7 @@ defineExpose({
                   style="width: 150px; margin-left: 4px"
                   filterable
                   clearable
+                  @update:value="updateConfig"
                 />
 
                 <!-- BETWEEN区间值2 -->
@@ -2199,6 +2190,7 @@ defineExpose({
                   style="width: 160px; margin-left: 8px"
                   filterable
                   clearable
+                  @update:value="updateConfig"
                 />
 
                 <!-- 角色 -->
@@ -2210,6 +2202,7 @@ defineExpose({
                   style="width: 160px; margin-left: 8px"
                   filterable
                   clearable
+                  @update:value="updateConfig"
                 />
 
                 <!-- 职位 -->
@@ -2221,6 +2214,7 @@ defineExpose({
                   style="width: 160px; margin-left: 8px"
                   filterable
                   clearable
+                  @update:value="updateConfig"
                 />
 
                 <!-- 表单字段 -->
@@ -2249,7 +2243,6 @@ defineExpose({
                     clearable
                     @update:value="val => changeFormField(item.userStepId, val, index, 'sponsorStep')"
                   />
-                  <span style="margin: 0 4px">的</span>
                   <span style="margin: 0 4px">的</span>
                   <NSelect
                     v-model:value="item.userFormFieldId"
@@ -2473,6 +2466,7 @@ defineExpose({
                   { label: '步骤审批人', value: 2 }
                 ]"
                 style="width: 120px; margin-left: 4px"
+                @update:value="updateConfig"
               />
 
               <template v-if="cItem.type === 1">
@@ -2515,6 +2509,7 @@ defineExpose({
                   style="width: 150px; margin-left: 4px"
                   filterable
                   clearable
+                  @update:value="updateConfig"
                 />
                 <NSelect
                   v-model:value="cItem.approvalType"
@@ -2524,6 +2519,7 @@ defineExpose({
                     { label: '抄送人', value: 3 }
                   ]"
                   style="width: 100px; margin-left: 4px"
+                  @update:value="updateConfig"
                 />
               </template>
 
@@ -2534,6 +2530,7 @@ defineExpose({
                 style="width: 100px; margin-left: 8px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <NSelect
@@ -2543,6 +2540,7 @@ defineExpose({
                 style="width: 130px; margin-left: 4px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <template v-if="cItem.operator === 'BETWEEN'">值1：</template>
@@ -2551,6 +2549,7 @@ defineExpose({
                 v-model:value="cItem.fixedVal"
                 placeholder="输入固定值"
                 style="width: 150px; margin-left: 4px"
+                @blur="() => updateConfig()"
               />
 
               <NSelect
@@ -2593,7 +2592,12 @@ defineExpose({
                   readonly
                   style="width: 150px; margin-left: 4px"
                 />
-                <NInput v-model:value="cItem.sql" placeholder="输入sql语句" style="width: 280px; margin-left: 4px" />
+                <NInput
+                  v-model:value="cItem.sql"
+                  placeholder="输入sql语句"
+                  style="width: 280px; margin-left: 4px"
+                  @blur="() => updateConfig()"
+                />
               </template>
 
               <NInput
@@ -2601,6 +2605,7 @@ defineExpose({
                 v-model:value="cItem.Interface"
                 placeholder="输入接口值"
                 style="width: 280px; margin-left: 4px"
+                @blur="() => updateConfig()"
               />
 
               <NInput
@@ -2609,7 +2614,7 @@ defineExpose({
                 placeholder="请选择用户"
                 readonly
                 style="width: 130px; margin-left: 4px"
-                @click="() => openConditionUserSelector('conditionPartner', index, cIndex, cItem.valUserName || [])"
+                @click="() => openConditionUserSelector('conditionPartner', index, cIndex, cItem.user || [])"
               />
 
               <NInput
@@ -2636,6 +2641,7 @@ defineExpose({
                 style="width: 150px; margin-left: 4px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <template v-if="cItem.operator === 'BETWEEN'">
@@ -2646,6 +2652,7 @@ defineExpose({
                   v-model:value="cItem.fixedValTwo"
                   placeholder="输入固定值"
                   style="width: 150px; margin-left: 4px"
+                  @blur="() => updateConfig()"
                 />
                 <NSelect
                   v-if="cItem.valType === 'formComponent'"
@@ -2684,6 +2691,7 @@ defineExpose({
                   v-model:value="cItem.InterfaceTwo"
                   placeholder="输入接口值"
                   style="width: 280px; margin-left: 4px"
+                  @blur="() => updateConfig()"
                 />
                 <span style="margin-left: 8px">之间</span>
               </template>
@@ -2695,6 +2703,7 @@ defineExpose({
                   { label: '为假时', value: 2 }
                 ]"
                 style="width: 100px; margin-left: 8px"
+                @update:value="updateConfig"
               />
 
               <Icon
@@ -2740,6 +2749,7 @@ defineExpose({
                 v-model:value="item.deptType"
                 :options="deptTypeOptions"
                 style="width: 100px; margin-left: 8px"
+                @update:value="updateConfig"
               />
               <NInput
                 v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType !== 2"
@@ -2766,6 +2776,7 @@ defineExpose({
                 style="width: 160px; margin-left: 8px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <NSelect
@@ -2776,6 +2787,7 @@ defineExpose({
                 style="width: 160px; margin-left: 8px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <NSelect
@@ -2786,6 +2798,7 @@ defineExpose({
                 style="width: 160px; margin-left: 8px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <template
@@ -2801,8 +2814,9 @@ defineExpose({
                   style="width: 140px; margin-left: 8px"
                   filterable
                   clearable
-                  @update:value="val => changeUserStep(val, index, 'copyStep')"
+                  @update:value="val => changeUserStep(val, index, 'partnerStep')"
                 />
+                <!-- 20261126-chenweihua：上面选步骤原误传 copyStep，把经办人的表单选项写进了抄送人列表，已改为 partnerStep -->
                 <span style="margin: 0 4px">的</span>
                 <NSelect
                   v-model:value="item.userFormId"
@@ -2913,6 +2927,7 @@ defineExpose({
             v-model:value="item.deptType"
             :options="deptTypeOptions"
             style="width: 120px; margin-left: 8px"
+            @update:value="updateConfig"
           />
 
           <NInput
@@ -3036,6 +3051,7 @@ defineExpose({
                   { label: '步骤审批人', value: 2 }
                 ]"
                 style="width: 120px; margin-left: 4px"
+                @update:value="updateConfig"
               />
 
               <template v-if="cItem.type === 1">
@@ -3078,6 +3094,7 @@ defineExpose({
                   style="width: 150px; margin-left: 4px"
                   filterable
                   clearable
+                  @update:value="updateConfig"
                 />
                 <NSelect
                   v-model:value="cItem.approvalType"
@@ -3087,6 +3104,7 @@ defineExpose({
                     { label: '抄送人', value: 3 }
                   ]"
                   style="width: 100px; margin-left: 4px"
+                  @update:value="updateConfig"
                 />
               </template>
 
@@ -3097,6 +3115,7 @@ defineExpose({
                 style="width: 100px; margin-left: 8px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <NSelect
@@ -3106,6 +3125,7 @@ defineExpose({
                 style="width: 130px; margin-left: 4px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <template v-if="cItem.operator === 'BETWEEN'">值1：</template>
@@ -3114,6 +3134,7 @@ defineExpose({
                 v-model:value="cItem.fixedVal"
                 placeholder="输入固定值"
                 style="width: 150px; margin-left: 4px"
+                @blur="() => updateConfig()"
               />
 
               <NSelect
@@ -3156,7 +3177,12 @@ defineExpose({
                   readonly
                   style="width: 150px; margin-left: 4px"
                 />
-                <NInput v-model:value="cItem.sql" placeholder="输入sql语句" style="width: 280px; margin-left: 4px" />
+                <NInput
+                  v-model:value="cItem.sql"
+                  placeholder="输入sql语句"
+                  style="width: 280px; margin-left: 4px"
+                  @blur="() => updateConfig()"
+                />
               </template>
 
               <NInput
@@ -3164,6 +3190,7 @@ defineExpose({
                 v-model:value="cItem.Interface"
                 placeholder="输入接口值"
                 style="width: 280px; margin-left: 4px"
+                @blur="() => updateConfig()"
               />
 
               <NInput
@@ -3172,7 +3199,7 @@ defineExpose({
                 placeholder="请选择用户"
                 readonly
                 style="width: 130px; margin-left: 4px"
-                @click="() => openConditionUserSelector('conditionCopy', index, cIndex, cItem.valUserName || [])"
+                @click="() => openConditionUserSelector('conditionCopy', index, cIndex, cItem.user || [])"
               />
 
               <NInput
@@ -3199,6 +3226,7 @@ defineExpose({
                 style="width: 150px; margin-left: 4px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <template v-if="cItem.operator === 'BETWEEN'">
@@ -3209,6 +3237,7 @@ defineExpose({
                   v-model:value="cItem.fixedValTwo"
                   placeholder="输入固定值"
                   style="width: 150px; margin-left: 4px"
+                  @blur="() => updateConfig()"
                 />
                 <NSelect
                   v-if="cItem.valType === 'formComponent'"
@@ -3245,6 +3274,7 @@ defineExpose({
                   v-model:value="cItem.InterfaceTwo"
                   placeholder="输入接口值"
                   style="width: 280px; margin-left: 4px"
+                  @blur="() => updateConfig()"
                 />
                 <span style="margin-left: 8px">之间</span>
               </template>
@@ -3256,6 +3286,7 @@ defineExpose({
                   { label: '为假时', value: 2 }
                 ]"
                 style="width: 100px; margin-left: 8px"
+                @update:value="updateConfig"
               />
 
               <Icon
@@ -3301,6 +3332,7 @@ defineExpose({
                 v-model:value="item.deptType"
                 :options="deptTypeOptions"
                 style="width: 100px; margin-left: 8px"
+                @update:value="updateConfig"
               />
               <NInput
                 v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType !== 2"
@@ -3327,6 +3359,7 @@ defineExpose({
                 style="width: 160px; margin-left: 8px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <NSelect
@@ -3337,6 +3370,7 @@ defineExpose({
                 style="width: 160px; margin-left: 8px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <NSelect
@@ -3347,6 +3381,7 @@ defineExpose({
                 style="width: 160px; margin-left: 8px"
                 filterable
                 clearable
+                @update:value="updateConfig"
               />
 
               <template
