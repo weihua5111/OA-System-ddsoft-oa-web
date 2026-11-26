@@ -5,6 +5,8 @@ import { useMessage } from 'naive-ui';
 import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
 import { fetchUpdateUserPassword, fetchUpdateUserProfile } from '@/service/api/system/user';
 import { fetchGetOnlineDeviceList, fetchKickOutCurrentDevice } from '@/service/api/monitor/online';
+// 20261127-chenweihua-账号与安全：登录与退出日志自助查询
+import { fetchGetSelfLoginInforList } from '@/service/api/monitor/login-infor';
 import { useUserStore } from '@/store';
 import { useSiteSettingsStore } from '@/store/modules/site-settings';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
@@ -239,6 +241,8 @@ async function logoutDevice(tokenId: string) {
     if (error) throw error;
     loginRecords.value = loginRecords.value.filter(r => r.tokenId !== tokenId);
     message.success('该设备已下线');
+    // 20261127-chenweihua-下线会写一条退出日志，刷新日志列表即时可见
+    loadLoginLogs(true);
   } catch (err: any) {
     message.error(err?.msg || '设备下线失败');
   }
@@ -257,6 +261,8 @@ async function logoutOthers() {
     }
     loginRecords.value = loginRecords.value.filter(r => r.current);
     message.success('已退出其他所有设备');
+    // 20261127-chenweihua-批量下线同样刷新退出日志
+    loadLoginLogs(true);
   } catch (err: any) {
     message.error(err?.msg || '退出设备失败');
   }
@@ -288,6 +294,55 @@ async function loadOnlineDevices() {
   } catch {
     // 加载失败，使用空列表
     loginRecords.value = [];
+  }
+}
+
+/* ================= 【账号与安全】登录与退出日志 ================= */
+
+/** 单条登录/退出日志（后端 sys_logininfor，按当前登录人过滤） */
+interface LoginLogItem {
+  infoId: string | number;
+  time: string;
+  env: string;
+  ip: string;
+  location: string;
+  msg: string;
+  ok: boolean;
+  logout: boolean;
+}
+const loginLogs = ref<LoginLogItem[]>([]);
+const loginLogTotal = ref(0);
+const loginLogLoading = ref(false);
+/** 已加载页码；每页 10 条，"加载更多"翻页追加 */
+let loginLogPage = 0;
+const LOGIN_LOG_PAGE_SIZE = 10;
+
+/** 加载当前账号的登录与退出日志；reset=true 从第一页重新拉取（设备下线后刷新用） */
+async function loadLoginLogs(reset = false) {
+  if (loginLogLoading.value) return;
+  loginLogLoading.value = true;
+  try {
+    const page = reset ? 1 : loginLogPage + 1;
+    const { data, error } = await fetchGetSelfLoginInforList({ pageNum: page, pageSize: LOGIN_LOG_PAGE_SIZE });
+    if (error) throw error;
+    const rows: LoginLogItem[] = (data?.rows || []).map(item => ({
+      infoId: item.infoId,
+      time: item.loginTime || '',
+      env: `${item.browser || ''} · ${item.os || ''}`,
+      ip: item.ipaddr || '',
+      location: item.loginLocation || '',
+      msg: item.msg || '',
+      ok: item.status === '0',
+      // 退出/被踢/被顶替的提示语均含"退出/下线"，其余为登录（含失败）
+      logout: /退出|下线/.test(item.msg || '')
+    }));
+    loginLogs.value = reset ? rows : [...loginLogs.value, ...rows];
+    loginLogTotal.value = data?.total || 0;
+    loginLogPage = page;
+  } catch {
+    // 加载失败保持现有列表
+  } finally {
+    loginLogLoading.value = false;
   }
 }
 
@@ -396,6 +451,8 @@ onMounted(() => {
   // 20260822-账号与安全：从后端加载在线设备列表和账号保护设置
   loadOnlineDevices();
   loadAccountProtectSettings();
+  // 20261127-chenweihua-账号与安全：加载当前账号的登录与退出日志
+  loadLoginLogs(true);
 });
 
 // ============================================================
@@ -715,6 +772,33 @@ const menuList = [
                   </li>
                 </ul>
                 <button type="button" class="acc-btn acc-btn--ghost" @click="logoutOthers">退出其他设备</button>
+              </div>
+
+              <!-- 20261127-chenweihua-登录与退出日志：每次登录/退出/设备下线均留痕（时间+IP+环境详情） -->
+              <div class="setting-group acc-group">
+                <h3 class="group-title">登录与退出日志</h3>
+                <ul class="dev-list log-list">
+                  <li v-for="item in loginLogs" :key="item.infoId" class="dev-item">
+                    <span class="dev-main">
+                      <b>{{ item.time }} · {{ item.env }}</b>
+                      <span class="dev-sub">{{ item.location }} · {{ item.ip }} · {{ item.msg }}</span>
+                    </span>
+                    <em class="dev-tag" :class="item.logout ? 'dev-tag--out' : 'dev-tag--cur'">
+                      {{ item.logout ? '退出' : '登录' }}
+                    </em>
+                    <em v-if="!item.ok" class="dev-tag dev-tag--fail">失败</em>
+                  </li>
+                </ul>
+                <p v-if="!loginLogs.length" class="desc-text">暂无登录与退出记录</p>
+                <button
+                  v-if="loginLogs.length < loginLogTotal"
+                  type="button"
+                  class="acc-btn acc-btn--ghost"
+                  :disabled="loginLogLoading"
+                  @click="loadLoginLogs()"
+                >
+                  {{ loginLogLoading ? '加载中…' : '加载更多' }}
+                </button>
               </div>
             </template>
 
@@ -1986,6 +2070,19 @@ html.dark .settings-app {
 }
 .dev-off:hover {
   background: var(--bs-danger-soft-strong);
+}
+
+/* 20261127-chenweihua-登录与退出日志：复用设备列表行样式，列表更宽以容纳时间+环境，补类型徽标配色 */
+.log-list {
+  max-width: 640px;
+}
+.dev-tag--out {
+  background: rgba(250, 157, 59, 0.12);
+  color: var(--bs-warning);
+}
+.dev-tag--fail {
+  background: var(--bs-danger-soft);
+  color: var(--bs-danger);
 }
 
 /* 修改弹窗 */

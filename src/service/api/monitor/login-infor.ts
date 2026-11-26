@@ -9,6 +9,15 @@ export function fetchGetLoginInforList(params?: Api.Monitor.LoginInforSearchPara
   });
 }
 
+/** 20261127-chenweihua-账号与安全：查询当前用户自己的登录与退出日志（仅需登录态，后端强制按当前账号过滤） */
+export function fetchGetSelfLoginInforList(params?: { pageNum?: number; pageSize?: number }) {
+  return request<Api.Monitor.LoginInforList>({
+    url: '/monitor/logininfor/self',
+    method: 'get',
+    params
+  });
+}
+
 /** 批量删除系统访问记录 */
 export function fetchBatchDeleteLoginInfor(infoIds: CommonType.IdType[]) {
   return request<boolean>({
