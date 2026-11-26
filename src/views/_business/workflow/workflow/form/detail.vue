@@ -63,7 +63,8 @@ import {
   NSteps,
   NTag,
   useDialog,
-  useMessage
+  useMessage,
+  useThemeVars
 } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import {
@@ -874,6 +875,20 @@ const urgencyBgClass = computed(() => {
   if (type === 'error') return 'is-very-urgent';
   if (type === 'warning') return 'is-urgent';
   return '';
+});
+
+/**
+ * 20261126-chenweihua：标题与展开箭头跟紧急程度标签文字同色。
+ * 从 useThemeVars 取当前主题色（error 红 / warning 橙 / default 文字色），与 NTag 三档
+ * 的文字色完全一致（含暗色主题自动跟随）；经 CSS 变量 --wf-urgency-color 注入标题行，
+ * 由 .wf-ptitle / .wf-info-toggle 消费，hover 变蓝的反馈不受影响。
+ */
+const themeVars = useThemeVars();
+const urgencyTextColor = computed(() => {
+  const { type } = urgencyTag.value;
+  if (type === 'error') return themeVars.value.errorColor;
+  if (type === 'warning') return themeVars.value.warningColor;
+  return themeVars.value.textColor2;
 });
 
 /** NDropdown 的选中值是 key，这里把 urgencyOptions 的 value 映射成 key */
@@ -3855,7 +3870,8 @@ function onFoldedButtonSelect(key: string) {
             }"
           >
             <!-- 业务标题 + 信息行展开按钮 -->
-            <span class="wf-ptitle-wrap">
+            <!-- 20261126-chenweihua：注入紧急程度同色变量，标题与展开箭头随档位变色 -->
+            <span class="wf-ptitle-wrap" :style="{ '--wf-urgency-color': urgencyTextColor }">
               <!--
                 20261111-chenweihua：紧急程度从信息行提到标题左侧，用标签样式展示，
                 颜色按程度区分（一般=灰 / 紧急=橙 / 非常紧急=红），点击标签仍可修改。
@@ -4994,7 +5010,8 @@ function onFoldedButtonSelect(key: string) {
 .wf-ptitle {
   font-size: 18px;
   font-weight: 600;
-  color: var(--text-1);
+  /* 20261126-chenweihua：与紧急程度标签文字同色（变量由标题行注入），缺省仍走原文字色 */
+  color: var(--wf-urgency-color, var(--text-1));
   white-space: nowrap;
   display: block;
 }
@@ -5029,7 +5046,8 @@ function onFoldedButtonSelect(key: string) {
   border-radius: 4px;
   /* 20261111-chenweihua：透明底 + 深色箭头，hover 时才显示浅蓝底 */
   background-color: transparent;
-  color: #050505;
+  /* 20261126-chenweihua：箭头与紧急程度标签文字同色（变量由标题行注入），hover 变蓝反馈保留 */
+  color: var(--wf-urgency-color, #050505);
   cursor: pointer;
   transition:
     transform 0.2s ease,
@@ -5101,11 +5119,12 @@ function onFoldedButtonSelect(key: string) {
   暗色下悬停变蓝的反馈就没了，hover 态沿用原来的 #0376f6。
 */
 html.dark .wf-ptitle {
-  color: var(--text-1);
+  /* 20261126-chenweihua：暗色同样优先紧急程度同色变量（useThemeVars 已随暗色主题取值） */
+  color: var(--wf-urgency-color, var(--text-1));
 }
 
 html.dark .wf-info-toggle:not(:hover) {
-  color: var(--text-2);
+  color: var(--wf-urgency-color, var(--text-2));
 }
 
 html.dark .wf-head-field-list {
