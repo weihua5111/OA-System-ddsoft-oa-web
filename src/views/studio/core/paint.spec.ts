@@ -313,7 +313,7 @@ describe('nodeVisualStyle', () => {
   it('fontFamily 输出含主字体与回退链', () => {
     const result = nodeVisualStyle({ ...base, style: { fontFamily: 'Source Han Sans SC' } });
     expect(result.fontFamily).toContain('Source Han Sans SC');
-    expect(result.fontFamily).toContain('PingFang SC');
+    expect(result.fontFamily).toContain('Noto Sans SC');
     expect(result.fontFamily).toContain('sans-serif');
   });
 });

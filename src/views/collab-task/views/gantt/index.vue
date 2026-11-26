@@ -212,7 +212,7 @@ function exportPng() {
   const height = rows.length * ROW + 40;
   const x = (d?: string) => LEFT + ((new Date(d || '').getTime() - min) / 86400000) * DAY;
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" font-family="sans-serif" font-size="11">`;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" font-family="var(--font-sans)" font-size="11">`;
   svg += `<rect width="${width}" height="${height}" fill="#ffffff"/>`;
   svg += `<text x="10" y="20" font-size="13" font-weight="bold">任务甘特图（${new Date().toLocaleDateString()}）</text>`;
   rows.forEach((n, i) => {

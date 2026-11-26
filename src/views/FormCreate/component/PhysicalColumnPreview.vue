@@ -84,7 +84,7 @@ const mapped = computed<AvueFieldVO | null>(() => {
   font-size: 12px;
 }
 .pc-map {
-  font-family: Consolas, Monaco, monospace;
+  font-family: var(--font-mono);
   color: #606266;
 }
 .pc-pending {

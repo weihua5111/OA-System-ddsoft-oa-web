@@ -32,7 +32,6 @@ import {
   PeopleOutline
 } from '@vicons/ionicons5';
 import { ACCESS_TOKEN } from '@/store/mutation-types';
-
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getSessionToken } from '@/utils/auth/tokenStore';
 // 20261126-chenweihua：拦截可执行文件
@@ -350,13 +349,17 @@ const simpleMarkdownToHtml = (content: string): string => {
                 </NRadio>
                 <NRadio value="followers">
                   <NSpace>
-                    <NIcon size="16" aria-hidden="true"><NIcon aria-hidden="true"><PeopleOutline /></NIcon></NIcon>
+                    <NIcon size="16" aria-hidden="true">
+                      <NIcon aria-hidden="true"><PeopleOutline /></NIcon>
+                    </NIcon>
                     仅粉丝
                   </NSpace>
                 </NRadio>
                 <NRadio value="private">
                   <NSpace>
-                    <NIcon size="16" aria-hidden="true"><NIcon aria-hidden="true"><LockClosedOutline /></NIcon></NIcon>
+                    <NIcon size="16" aria-hidden="true">
+                      <NIcon aria-hidden="true"><LockClosedOutline /></NIcon>
+                    </NIcon>
                     私密
                   </NSpace>
                 </NRadio>
@@ -532,7 +535,7 @@ const simpleMarkdownToHtml = (content: string): string => {
 }
 
 .preview-content :deep(code) {
-  font-family: 'Fira Code', Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
 }
 

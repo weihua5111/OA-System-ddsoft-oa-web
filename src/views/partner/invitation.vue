@@ -222,6 +222,6 @@ const columns: DataTableColumns<Invitation> = [
 :deep(.token) {
   font-size: 11px;
   color: var(--pv-faint);
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 </style>

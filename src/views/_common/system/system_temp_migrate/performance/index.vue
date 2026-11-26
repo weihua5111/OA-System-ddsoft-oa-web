@@ -396,7 +396,7 @@ onUnmounted(stopTimer);
 }
 
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
 }
 
 .usage-row {

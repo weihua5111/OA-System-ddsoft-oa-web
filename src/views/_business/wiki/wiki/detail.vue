@@ -678,7 +678,7 @@ const formatDate = (date: string) => {
   background: var(--hover-bg-color);
   padding: 2px 6px;
   border-radius: 4px;
-  font-family: 'Monaco', 'Menlo', monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
 }
 

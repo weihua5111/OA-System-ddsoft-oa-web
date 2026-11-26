@@ -98,7 +98,7 @@ const customPreviewHtml = computed(() => {
   // 管理员输入会被塞进 srcdoc 的 iframe，必须转义 < >，否则可注入标签
   const shown = (raw || '（空）').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-    *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans SC","Noto Sans",sans-serif,"Noto Color Emoji";
     background:linear-gradient(135deg,#eef2ff 0%,#f7f9fc 50%,#eef2ff 100%);height:100vh;display:flex;
     align-items:center;justify-content:center;padding:40px}
     .box{width:100%;max-width:760px;background:var(--surface-bg-color);border-radius:16px;padding:36px 40px;
@@ -109,7 +109,7 @@ const customPreviewHtml = computed(() => {
     p{margin:0;font-size:14px;line-height:1.7;color:var(--text-2)}
     code{display:block;margin-top:20px;font-size:20px;font-weight:600;color:var(--text-1);
     background:#f5f7fb;border:1px dashed #c9d4ea;border-radius:10px;padding:16px 18px;
-    word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+    word-break:break-all;font-family: var(--font-mono)}
     .status{margin-top:14px;font-size:13px;color:${status.color}}
     .escape{margin-top:26px;padding-top:22px;border-top:1px dashed #dbe2f0}
     .escape-t{font-size:13px;font-weight:600;color:#8a6d1f;background:#fff8e6;
@@ -603,7 +603,7 @@ html.dark .settings-shell {
   border-radius: 6px;
   padding: 7px 10px;
   font-size: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   color: var(--ls-text-1);
   background: var(--ls-surface);
   outline: none;

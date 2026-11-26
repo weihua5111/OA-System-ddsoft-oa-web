@@ -115,6 +115,5 @@ export const OKR_SPACE = {
   inline: '6px'
 } as const;
 
-/** 字体栈 */
-export const OKR_FONT_FAMILY =
-  "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+/** 字体栈（20261126：收敛为开源可商用族，不再点名商业系统字体） */
+export const OKR_FONT_FAMILY = "system-ui, -apple-system, 'Noto Sans SC', 'Noto Sans', sans-serif, 'Noto Color Emoji'";

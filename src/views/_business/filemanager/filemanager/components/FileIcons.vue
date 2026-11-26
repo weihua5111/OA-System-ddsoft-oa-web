@@ -128,7 +128,7 @@ const isOpenFolder = computed(() => props.type === 'folder-open');
         x="12"
         y="19.7"
         text-anchor="middle"
-        font-family="'Segoe UI', 'Microsoft YaHei', Arial, sans-serif"
+        font-family="var(--font-sans)"
         font-size="5"
         font-weight="700"
         fill="#FFFFFF"

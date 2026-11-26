@@ -230,7 +230,7 @@ async function copyExpression() {
 .template-value {
   font-size: 11px;
   color: var(--text-color-3);
-  font-family: monospace;
+  font-family: var(--font-mono);
   word-break: break-all;
 }
 
@@ -263,7 +263,7 @@ async function copyExpression() {
   background: var(--n-color);
   padding: 2px 6px;
   border-radius: 3px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
 }
 </style>

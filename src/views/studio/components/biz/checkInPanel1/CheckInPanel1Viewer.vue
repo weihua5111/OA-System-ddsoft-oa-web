@@ -133,7 +133,7 @@ onUnmounted(() => clearInterval(timer));
   margin-right: 16px;
   font-size: 13px;
   color: #6b7280;
-  font-family: monospace;
+  font-family: var(--font-mono);
   flex-shrink: 0;
 }
 .b {

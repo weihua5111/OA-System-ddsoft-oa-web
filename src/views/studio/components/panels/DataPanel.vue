@@ -390,7 +390,7 @@ const lowcodeOff = computed(() => !ui.lowcodeEnabled);
 .studio-data__json {
   width: 100%;
   min-height: 72px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   resize: vertical;
 }

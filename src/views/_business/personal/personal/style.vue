@@ -594,7 +594,7 @@ onMounted(() => {
 .color-label {
   font-size: 12px;
   color: var(--n-text-color-3);
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .mt-16px {

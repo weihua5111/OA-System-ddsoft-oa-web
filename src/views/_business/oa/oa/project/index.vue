@@ -6,28 +6,28 @@
  */
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
-  NSpace,
-  NSelect,
-  NInput,
-  NButton,
-  NIcon,
-  NCard,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NStatistic,
-  NSpin,
-  useMessage,
-  NEmpty,
-  NTag,
   NAvatar,
-  NProgress,
-  NPopconfirm,
-  NModal,
+  NButton,
+  NCard,
   NDrawer,
   NDrawerContent,
-  useDialog
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTabPane,
+  NTabs,
+  NTag,
+  useDialog,
+  useMessage
 } from 'naive-ui';
 import {
   AddOutline,
@@ -777,7 +777,7 @@ onMounted(() => {
 }
 
 .task-count {
-  font-family: 'Monaco', 'Menlo', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-3);
 }

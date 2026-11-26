@@ -820,13 +820,7 @@ onUnmounted(() => {
   height: 100%;
   overflow-y: auto;
   background: #f5f6fa;
-  font-family:
-    'PingFang SC',
-    'Microsoft YaHei',
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--font-sans);
   color: var(--text-1);
 }
 .service-center::-webkit-scrollbar {
@@ -1669,7 +1663,7 @@ onUnmounted(() => {
   color: var(--text-3);
 }
 .sc-row-no {
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 .sc-list-col-name {
   min-width: 0;

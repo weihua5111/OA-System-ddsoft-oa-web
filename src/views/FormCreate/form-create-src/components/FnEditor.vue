@@ -319,7 +319,7 @@ export default defineComponent({
 
 ._fd-fn-tip {
   color: #000;
-  font-family: monospace;
+  font-family: var(--font-mono);
   direction: ltr;
   background: #f5f5f5;
 }

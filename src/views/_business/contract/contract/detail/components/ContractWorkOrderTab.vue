@@ -1153,7 +1153,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
 }
 
 .work-order-id {
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: var(--text-2);
 }
 

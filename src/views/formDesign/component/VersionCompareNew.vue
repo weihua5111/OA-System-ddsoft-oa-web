@@ -406,6 +406,6 @@ code {
   background: #f0f0f0;
   padding: 2px 4px;
   border-radius: 2px;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 </style>

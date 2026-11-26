@@ -323,7 +323,7 @@ function getRankStyle(index: number): string {
 .stack-trace {
   margin: 0;
   font-size: 11px;
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
   white-space: pre-wrap;
   word-break: break-all;
   max-height: 200px;

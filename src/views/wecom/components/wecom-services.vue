@@ -881,7 +881,7 @@ function onHelpSearchBlur() {
   /* 20260813-最小宽度：避免窗口缩小后横幅网格/功能导航/功能卡片全部挤压在一起。
      视口窄于该值时改为容器内横向滚动，保持版式不变。 */
   min-width: 1280px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-sans);
   color: var(--text-1);
 }
 

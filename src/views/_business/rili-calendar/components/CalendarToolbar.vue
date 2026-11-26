@@ -309,10 +309,7 @@ onBeforeUnmount(() => {
   font-size: 18px;
   min-width: 122px;
   font-weight: 500;
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
   white-space: nowrap;
 }
 

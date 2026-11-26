@@ -275,7 +275,7 @@ const displayedTotal = computed(() => displayedList.value.length);
   width: 100%;
   padding: 24px 28px;
   background: rgb(var(--container-bg-color));
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* Tab */

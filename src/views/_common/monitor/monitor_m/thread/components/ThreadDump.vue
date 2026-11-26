@@ -644,7 +644,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 }
 
 .stack-frames {
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -689,7 +689,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 
 .dump-content pre {
   margin: 0;
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   white-space: pre-wrap;
   word-break: break-all;

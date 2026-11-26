@@ -26,7 +26,7 @@ export interface SupportChannel {
 /** 源码仓库通道。留空 = 不展示该项。 */
 export const SUPPORT_CHANNELS: SupportChannel[] = [
   { name: 'GitCode', url: 'https://gitcode.com/chen-weihua/oa-web' },
-  { name: 'GitHub', url: 'https://github.com/llm52283/ddsoft-oa-web' },
+  { name: 'GitHub', url: 'https://github.com/llm52283/ddsoft-oa-web' }
 ];
 
 /** 权利说明：与 LICENSE / EULA 的对外口径保持一致，不新增承诺。 */
@@ -83,7 +83,7 @@ export function openTechSupportDialog(): void {
   card.setAttribute('aria-label', '技术支持');
   card.setAttribute(
     'style',
-    'width:min(600px,100%);max-height:82vh;overflow:auto;background:#fff;color:#1f2937;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.28);font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:24px 26px;'
+    'width:min(600px,100%);max-height:82vh;overflow:auto;background:#fff;color:#1f2937;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.28);font:14px/1.7 system-ui,-apple-system,"Noto Sans SC","Noto Sans",sans-serif,"Noto Color Emoji";padding:24px 26px;'
   );
 
   card.innerHTML = `
@@ -133,7 +133,3 @@ export function openTechSupportDialog(): void {
   overlay.appendChild(card);
   document.body.appendChild(overlay);
 }
-
-
-
-

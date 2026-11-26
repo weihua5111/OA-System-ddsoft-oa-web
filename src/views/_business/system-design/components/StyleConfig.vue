@@ -53,11 +53,8 @@ const fontSizeOptions = [
 // 字体选项
 const fontFamilyOptions = [
   { label: '继承', value: 'inherit' },
-  { label: '微软雅黑', value: 'Microsoft YaHei' },
-  { label: '宋体', value: 'SimSun' },
-  { label: '黑体', value: 'SimHei' },
-  { label: 'Arial', value: 'Arial' },
-  { label: 'sans-serif', value: 'sans-serif' }
+  { label: '无衬线', value: 'sans-serif' },
+  { label: '等宽', value: 'monospace' }
 ];
 
 // 边框阴影选项

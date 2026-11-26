@@ -435,7 +435,7 @@ const columns: DataTableColumns<OffPortalDeal> = [
   color: var(--pv-error);
 }
 :deep(.token) {
-  font-family: Consolas, Monaco, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--pv-primary);
 }

@@ -118,10 +118,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
 .popup-manager-header {
   cursor: pointer;
   padding: 0 16px;
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -321,7 +321,7 @@ onMounted(loadPage);
   font-size: 13px;
 }
 .pc__key {
-  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-family: var(--font-mono);
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }

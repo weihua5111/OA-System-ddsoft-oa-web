@@ -59,12 +59,6 @@ export default defineComponent({
     },
     familyType() {
       const fontFamily = this.designer.setupState.getConfig('fontFamily') || [
-        'Microsoft YaHei',
-        'SimSun',
-        'SimHei',
-        'KaiTi',
-        'FangSong',
-        'Arial',
         'sans-serif',
         'monospace'
       ];

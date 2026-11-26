@@ -209,6 +209,6 @@ function handleConfirm() {
 .raw-content code {
   color: #d4d4d4;
   font-size: 13px;
-  font-family: 'Consolas', 'Monaco', monospace;
+  font-family: var(--font-mono);
 }
 </style>

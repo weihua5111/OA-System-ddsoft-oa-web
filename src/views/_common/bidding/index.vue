@@ -2024,7 +2024,7 @@ const scrollToTop = () => {
   background:
     radial-gradient(circle at top, rgba(37, 99, 235, 0.08), transparent 38%),
     linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   color: #334155;
 }
 

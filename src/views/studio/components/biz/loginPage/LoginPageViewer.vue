@@ -130,7 +130,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   min-height: 0;
   overflow: hidden;
   background: rgb(var(--container-bg-color, 255 255 255));
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
 }
 
 .lp-viewer .lp-card {

@@ -194,7 +194,7 @@ watch(
   background: var(--hover-bg-color);
   border: 1px solid var(--line-color);
   border-radius: 4px;
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.6;
   white-space: pre-wrap;

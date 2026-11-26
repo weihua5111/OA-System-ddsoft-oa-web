@@ -528,7 +528,7 @@ export default defineComponent({
   justify-content: center;
   width: 225px;
   font-size: 14px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: #9d238c;
   overflow: hidden;
   white-space: pre-wrap;

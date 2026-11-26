@@ -240,12 +240,7 @@ const handleCancel = () => {
             <NGrid :cols="2" :x-gap="24">
               <NGi>
                 <NFormItem label="词条标题" path="entryTitle">
-                  <NInput
-                    v-model:value="formData.entryTitle"
-                    placeholder="请输入词条标题"
-                    maxlength="100"
-                    show-count
-                  />
+                  <NInput v-model:value="formData.entryTitle" placeholder="请输入词条标题" maxlength="100" show-count />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -456,7 +451,7 @@ const handleCancel = () => {
 }
 
 .content-textarea {
-  font-family: 'Monaco', 'Menlo', monospace;
+  font-family: var(--font-mono);
   line-height: 1.8;
 }
 

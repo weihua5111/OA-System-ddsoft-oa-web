@@ -715,7 +715,7 @@ async function handleMenuSelect(key: string) {
 
 /* 列类型用等宽：varchar(64) 这类值在等宽下更易读 */
 .tree-body :deep(.db-node__type) {
-  font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+  font-family: var(--font-mono);
 }
 
 /* 「表」分组下的张数：小徽标而不是塞在标题里 */

@@ -28,8 +28,8 @@
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Icon } from '@iconify/vue';
 import { NTab, NTabs } from 'naive-ui';
+import { Icon } from '@iconify/vue';
 import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
 
 defineOptions({ name: 'ServiceHall' });
@@ -984,13 +984,7 @@ onUnmounted(() => {
 .service-hall {
   height: 100%;
   overflow-y: auto;
-  font-family:
-    'PingFang SC',
-    'Microsoft YaHei',
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--font-sans);
   color: var(--text-1);
 }
 .service-hall::-webkit-scrollbar {
@@ -1783,7 +1777,7 @@ onUnmounted(() => {
   color: var(--text-3);
 }
 .sh-row-no {
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 .sh-list-col-name {
   min-width: 0;

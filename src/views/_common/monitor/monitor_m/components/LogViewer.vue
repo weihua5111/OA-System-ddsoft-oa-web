@@ -318,7 +318,7 @@ watch(
 }
 
 .logs-path {
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
 }
 

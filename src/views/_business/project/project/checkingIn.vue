@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--text-1);
   margin-bottom: 32px;
-  font-family: 'Roboto Mono', monospace;
+  font-family: var(--font-mono);
 }
 
 .checkin-buttons {

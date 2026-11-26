@@ -3213,7 +3213,7 @@ const columnTab = ref('基础');
   width: 100%;
 }
 .cfg-row :deep(.el-textarea__inner) {
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
 }
 /* 20261104-chenweihua：字典项结构化编辑行，el-input 默认占满宽度，需显式横向排布，否则标签/值各占一整行 */
 .dic-row {
@@ -3356,7 +3356,7 @@ const columnTab = ref('基础');
   margin: 0;
   padding: 12px;
   font-size: 12px;
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
   background: #1e1e1e;
   color: #d4d4d4;
   line-height: 1.5;
@@ -3388,7 +3388,7 @@ const columnTab = ref('基础');
   width: 100%;
 }
 .import-dialog :deep(.el-textarea__inner) {
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
 }
 .import-actions {
   display: flex;

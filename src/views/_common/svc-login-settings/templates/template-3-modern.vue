@@ -123,7 +123,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
      引用它们的声明会整条失效（卡片底色变透明，深色标题文字直接压在背景图上看不见）。
      登录页在应用内恒为浅色（loginScene 强制），这里固定补浅色值，预览才与真实登录页一致。 */
   :root{--primary:${primary};--primary-light:${primaryLight};--container-bg-color:255 255 255;--hover-bg-color:rgba(0,0,0,0.04);}
-  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,-apple-system,"Noto Sans SC","Noto Sans",sans-serif,"Noto Color Emoji"; }
   body { min-height:100vh; display:flex; }
   /* 20261109-chenweihua：宽度对调——左侧品牌区 65%，右侧表单区 35% */
   .hero-side { flex:0 0 65%; ${heroBg} display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; color:#fff; }
@@ -319,7 +319,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   /* 矮窗口/窄屏（走文末 @media 变竖排）时表单会比视口高，根节点必须能滚，
      否则登录按钮被外层空白布局的 overflow:hidden 裁掉、无法点击。 */
   overflow-y: auto;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
 }
 /* 20261109-chenweihua：宽度对调——左侧品牌区 65% */
 .hero-side {

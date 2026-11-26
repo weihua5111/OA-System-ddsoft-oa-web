@@ -651,7 +651,7 @@ const hasPartyBContact = computed(() => {
 .contract-no-value {
   font-size: 13px;
   color: var(--text-1);
-  font-family: 'Monaco', 'Menlo', monospace;
+  font-family: var(--font-mono);
 }
 
 .copy-btn {
@@ -721,7 +721,7 @@ const hasPartyBContact = computed(() => {
 .amount-value .money {
   font-size: 28px;
   font-weight: 700;
-  font-family: 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* 需求13：原 .amount-stats 包裹层已删（两块不再竖排），三格直接同层并排，内边距与总金额卡对齐 */

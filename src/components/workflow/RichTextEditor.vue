@@ -1060,14 +1060,14 @@ defineExpose({
   padding: 1em;
   border-radius: 4px;
   overflow-x: auto;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .editor-content :deep(.tiptap code) {
   background: #f5f5f5;
   padding: 0.2em 0.4em;
   border-radius: 3px;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .editor-content :deep(.tiptap hr) {

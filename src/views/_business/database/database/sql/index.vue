@@ -1087,7 +1087,7 @@ onMounted(() => {
 }
 
 .history-sql {
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
@@ -1102,7 +1102,7 @@ onMounted(() => {
 }
 
 .font-mono {
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+  font-family: var(--font-mono);
 }
 
 .text-12px {

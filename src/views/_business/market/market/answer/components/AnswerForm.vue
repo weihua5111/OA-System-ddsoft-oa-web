@@ -457,7 +457,7 @@ defineExpose({
   background: var(--fill-3);
   padding: 2px 6px;
   border-radius: 4px;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .attachment-section {

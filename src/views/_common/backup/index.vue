@@ -588,7 +588,7 @@ html.dark .backup-app {
   height: 100vh;
   display: flex;
   background: var(--bk-canvas);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   overflow: hidden;
 }
 .backup-window {

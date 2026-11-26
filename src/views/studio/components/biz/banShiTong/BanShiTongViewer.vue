@@ -7,6 +7,7 @@
  * 相对拆分前 1308 行单文件，本组件 ≤400 行，各子文件职责单一、无冗余。
  */
 import { onMounted } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { type BanShiTongConfig, useBanShiTong } from './useBanShiTong';
 import BstNavBar from './BstNavBar.vue';
 import BstHero from './BstHero.vue';
@@ -14,7 +15,6 @@ import BstHotCards from './BstHotCards.vue';
 import BstTrackBar from './BstTrackBar.vue';
 import BstFooter from './BstFooter.vue';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 const props = withDefaults(
   defineProps<{
     config?: Partial<BanShiTongConfig>;
@@ -159,7 +159,7 @@ onMounted(() => {
 .bst-root {
   overflow: hidden;
   background: var(--bst-content-bg, #faf9f6);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   color: #1a1b23;
 }
 .bst-scroll {

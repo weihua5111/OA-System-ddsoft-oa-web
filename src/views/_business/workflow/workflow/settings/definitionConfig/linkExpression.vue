@@ -246,7 +246,7 @@ defineExpose({
         &.example {
           padding-left: 16px;
           color: #409eff;
-          font-family: monospace;
+          font-family: var(--font-mono);
         }
       }
     }

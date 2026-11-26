@@ -927,7 +927,7 @@ watch(
   color: #d4d4d4;
   padding: 16px;
   border-radius: 4px;
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   white-space: pre-wrap;
   max-height: 450px;

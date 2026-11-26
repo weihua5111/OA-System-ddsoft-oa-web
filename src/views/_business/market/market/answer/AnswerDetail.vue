@@ -718,7 +718,7 @@ const handlePublishSuccess = () => {
 }
 
 .question-content :deep(code) {
-  font-family: 'Monaco', 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
 }
 

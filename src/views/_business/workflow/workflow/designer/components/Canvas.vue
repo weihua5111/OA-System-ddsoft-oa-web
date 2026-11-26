@@ -109,7 +109,6 @@ async function initBpmn() {
   }
 
   try {
-
     // 20260822-性能优化：按需加载 bpmn-js 内核与小地图（模块系统自带缓存）
     const { BpmnModeler, minimapModule } = await loadBpmnModules();
 
@@ -143,7 +142,6 @@ async function initBpmn() {
       }
     });
 
-
     // 监听事件
     setupEventListeners();
 
@@ -152,7 +150,6 @@ async function initBpmn() {
 
     // 通知父组件
     emit('ready', bpmnModeler);
-
   } catch (error) {
     console.error('BPMN Modeler 初始化失败:', error);
     emit('error', error as Error);
@@ -780,7 +777,7 @@ svg defs marker path {
 
 /* 标签样式 */
 .djs-label {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+  font-family: var(--font-sans) !important;
   font-size: 13px !important;
   fill: #262626 !important;
 }

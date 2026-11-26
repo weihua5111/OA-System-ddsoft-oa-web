@@ -1020,7 +1020,7 @@ const menuList = [
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   overflow: hidden;
 
   /* 20260812-主题色联动：把根 --primary-color（空格分隔的 rgb 三元组，如 "22 93 255"）派发给整个设置页子树。

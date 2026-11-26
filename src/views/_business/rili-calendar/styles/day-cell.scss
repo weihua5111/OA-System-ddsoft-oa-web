@@ -34,7 +34,7 @@
 /*
  * 选中态：白字蓝底的正圆。
  *
- * 为什么放大到 28px：「今」是汉字，字面比 DIN 数字宽，26px 的圆会把它挤到边缘；
+ * 为什么放大到 28px：「今」是汉字，字面比数字宽，26px 的圆会把它挤到边缘；
  * 宽高同时设成 28px 才仍是正圆（只改宽会变成椭圆）。
  * 选择器写成 .normal.selected 是为了压过 .normal 的 width: 26px ——
  * 两者特异度相同，只看书写顺序，靠后写的会赢。
@@ -49,10 +49,7 @@
 }
 
 .big-calendar-day-num .duty {
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
   font-style: normal;
   font-weight: 500;
   font-size: 12px;
@@ -92,7 +89,7 @@
 }
 
 .big-calendar-day-num .normal {
-  font-family: DIN-Medium, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-sans);
   width: 26px;
   display: inline-block;
   text-align: center;

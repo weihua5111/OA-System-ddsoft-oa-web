@@ -690,7 +690,7 @@ const searchTopic = (topic: string) => {
 }
 
 .post-content :deep(code) {
-  font-family: 'Fira Code', Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
 }
 

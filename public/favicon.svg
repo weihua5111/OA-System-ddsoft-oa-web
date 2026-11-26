@@ -16,6 +16,6 @@
 
   <!-- 白色小写希腊字母 π（衬线斜体，标准手写弧度） -->
   <text x="256" y="256" text-anchor="middle" dominant-baseline="central"
-        font-family="Georgia, 'Times New Roman', 'STIX Two Math', serif"
+        font-family="serif"
         font-style="italic" font-weight="bold" font-size="260" fill="#FFFFFF">π</text>
 </svg>

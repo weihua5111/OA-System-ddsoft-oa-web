@@ -466,7 +466,7 @@ const systemRequirements = {
 }
 
 .md5-value {
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: var(--n-text-color-3);
   flex: 1;
   overflow: hidden;

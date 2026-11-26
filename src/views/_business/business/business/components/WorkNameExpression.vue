@@ -327,7 +327,7 @@ watch(
 
 .help-example {
   font-size: 12px;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .preview-result {

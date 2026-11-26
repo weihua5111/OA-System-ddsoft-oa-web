@@ -1519,13 +1519,13 @@ function exportAllRecords() {
 
 /* Apply No */
 :deep(.apply-no) {
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: rgb(var(--primary-color));
 }
 
 /* Record No */
 :deep(.record-no) {
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: #00c48c;
 }
 

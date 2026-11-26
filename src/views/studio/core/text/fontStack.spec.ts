@@ -14,15 +14,15 @@ import {
 describe('cssFontFamily', () => {
   it('缺省主字体接完整回退链', () => {
     const css = cssFontFamily(undefined);
-    expect(css.startsWith('"PingFang SC"') || css.startsWith('PingFang')).toBe(true);
+    expect(css.startsWith('system-ui')).toBe(true);
     for (const f of TEXT_FONT_FALLBACKS) {
-      expect(css).toContain(f === 'system-ui' || f === 'sans-serif' ? f : f);
+      expect(css).toContain(f);
     }
   });
 
   it('主字体去重，不重复出现在回退段', () => {
-    const css = cssFontFamily('PingFang SC');
-    const matches = css.match(/PingFang SC/g) ?? [];
+    const css = cssFontFamily('Noto Sans SC');
+    const matches = css.match(/Noto Sans SC/g) ?? [];
     expect(matches.length).toBe(1);
   });
 
@@ -31,7 +31,7 @@ describe('cssFontFamily', () => {
   });
 
   it('默认常量与面板缺省一致', () => {
-    expect(DEFAULT_TEXT_FONT).toBe('PingFang SC');
+    expect(DEFAULT_TEXT_FONT).toBe('system-ui');
   });
 });
 

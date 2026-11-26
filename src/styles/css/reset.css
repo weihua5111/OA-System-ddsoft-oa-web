@@ -14,6 +14,18 @@
 }
 
 /*
+ * 20261126-chenweihua：全局字体统一为开源可商用族，不打包字体文件。
+ * --font-sans 正文：system-ui/-apple-system 为平台通用 UI 族关键字（不指向具体商业字体产品），
+ *   首选开源 Noto Sans SC / Noto Sans，未安装时回退通用 sans-serif；不再点名雅黑、苹方、
+ *   Segoe UI、Helvetica Neue、Arial 等商业/受限字体。
+ * --font-mono 等宽：仅用通用等宽族关键字，不点名 Consolas/Menlo/Monaco/Courier New 等商业等宽。
+ */
+:root {
+  --font-sans: system-ui, -apple-system, 'Noto Sans SC', 'Noto Sans', sans-serif, 'Noto Color Emoji';
+  --font-mono: ui-monospace, monospace;
+}
+
+/*
 * [Naive UI] Fix the icon size in the image preview toolbar
 */
 .n-image-preview-toolbar .n-base-icon {
@@ -32,12 +44,8 @@ html {
   -webkit-text-size-adjust: 100%; /* 2 */
   -moz-tab-size: 4; /* 3 */
   tab-size: 4; /* 3 */
-  /* macOS design system: -apple-system first so macOS resolves to SF Pro,
-     with PingFang SC as the CJK fallback (was falling through to sans-serif). */
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue',
-    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji',
-    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'; /* 4 */
+  /* 20261126：统一走全局开源字体变量 --font-sans（见 :root 定义），不再点名商业系统字体。 */
+  font-family: var(--font-sans); /* 4 */
 }
 
 /*
@@ -49,8 +57,7 @@ body {
   margin: 0; /* 1 */
   line-height: inherit; /* 2 */
 
-  /* Review adjustment: keep 14px body for CJK legibility while still using
-     -apple-system/SF Pro for macOS feel. html font-size remains the 16px rem base. */
+  /* Review adjustment: keep 14px body for CJK legibility; html font-size remains the 16px rem base. */
   font-size: 14px;
 }
 
@@ -115,8 +122,7 @@ code,
 kbd,
 samp,
 pre {
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; /* 1 */
+  font-family: var(--font-mono); /* 1 */
   font-size: 1em; /* 2 */
 }
 

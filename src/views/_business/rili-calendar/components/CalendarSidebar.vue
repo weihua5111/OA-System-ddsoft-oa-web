@@ -286,10 +286,7 @@ function handleCreate(item: CreateMenuItem) {
 
 .sideBar_addSchedule-content-text {
   margin-left: 4px;
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
   font-style: normal;
   font-weight: 400;
   font-size: 14px;

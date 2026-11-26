@@ -126,12 +126,11 @@ const editorConfig = reactive({
   toolbar:
     'undo redo | cut copy paste | bold italic underline strikethrough | fontselect fontsizeselect formatselect | alignleft aligncenter alignright alignjustify | outdent indent | numlist bullist | forecolor backcolor removeformat | charmap | link image media table | code | preview fullscreen help',
   toolbar_mode: 'sliding',
-  font_formats:
-    '微软雅黑=Microsoft YaHei,Helvetica Neue,PingFang SC,sans-serif;苹果苹方=PingFang SC,Microsoft YaHei,sans-serif;宋体=simsun,serif;仿宋体=FangSong,serif;黑体=SimHei,sans-serif;Arial=arial,helvetica,sans-serif;Arial Black=arial black,avant garde;Book Antiqua=book antiqua,palatino;',
+  font_formats: '默认=system-ui, "Noto Sans SC", "Noto Sans", sans-serif;等宽=ui-monospace, monospace;',
   fontsize_formats: '12px 14px 16px 18px 20px 24px 28px 32px 36px 48px 56px 72px',
   content_style: `
     body {
-      font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      font-family: var(--font-sans);
       font-size: 16px;
       line-height: 1.8;
       padding: 40px 60px;
@@ -349,7 +348,7 @@ onBeforeUnmount(() => {
   <!-- 20260105-陈伟华-添加版本管理功能 -->
   <div class="fc-tyeditor" :style="{ height: editorHeight }">
     <!-- 20260104-陈伟华-TinyMCE编辑器 -->
-    <Editor v-model="text" :init="editorConfig" :disabled="disabled" api-key="no-api-key" @onInit="handleEditorInit" />
+    <Editor v-model="text" :init="editorConfig" :disabled="disabled" api-key="no-api-key" @on-init="handleEditorInit" />
 
     <!-- 20260105-陈伟华-版本管理组件 -->
     <VersionManager

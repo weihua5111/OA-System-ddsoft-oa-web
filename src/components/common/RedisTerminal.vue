@@ -68,7 +68,7 @@ function initTerminal() {
     cursorBlink: true,
     cursorStyle: 'bar',
     fontSize: 13,
-    fontFamily: '"Cascadia Code", "Fira Code", "Consolas", monospace',
+    fontFamily: 'ui-monospace, monospace',
     theme: {
       background: '#1e1e1e',
       foreground: '#d4d4d4',

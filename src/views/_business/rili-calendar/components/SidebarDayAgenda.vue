@@ -109,11 +109,7 @@ function metaLabel(item: CalendarItem): string {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family:
-    PingFangSC-Medium,
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
   color: var(--rili-text-1);
@@ -243,10 +239,7 @@ html.dark .empty .logo {
 }
 
 .empty .text-title {
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   color: var(--rili-text-3);
   text-align: center;

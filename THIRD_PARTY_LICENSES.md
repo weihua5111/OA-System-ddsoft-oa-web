@@ -69,7 +69,7 @@ git ls-files public/umoteam-editor-external | wc -l
 
 | 子目录 | 文件数 | 说明 |
 |---|---|---|
-| `libs/katex/` | 81 | 含 `fonts/`、`contrib/`，需补 KaTeX 许可文本与字体许可 |
+| `libs/katex/` | 81 | 含 `fonts/`、`contrib/`；20261126 已从上游 `katex` 包补入 `LICENSE`（MIT，Khan Academy 及贡献者），KaTeX 字体同属 MIT 覆盖 |
 | `libs/imgly/background-removal-data/` | 26 | 无扩展名的模型 / 权重分片，**来源与再分发授权完全不明，建议开源前移除**，改运行时按需加载 |
 | `libs/echarts/` | 15 | 含 `extension/`，需补 Apache-2.0 许可文本 |
 | `libs/flowchart/` | 2 | 来源未标注 |

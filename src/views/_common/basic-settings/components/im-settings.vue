@@ -366,7 +366,7 @@ onMounted(() => {
   background: var(--hover-bg-color);
   padding: 4px 12px;
   border-radius: 4px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   color: var(--bs-text-6);
   min-width: 120px;

@@ -69,7 +69,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
      引用它们的声明会整条失效（卡片底色变透明，深色标题文字直接压在背景图上看不见）。
      登录页在应用内恒为浅色（loginScene 强制），这里固定补浅色值，预览才与真实登录页一致。 */
   :root{--primary:${primary};--container-bg-color:255 255 255;--hover-bg-color:rgba(0,0,0,0.04);}
-  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif; -webkit-font-smoothing:antialiased; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,-apple-system,"Noto Sans SC","Noto Sans",sans-serif,"Noto Color Emoji"; -webkit-font-smoothing:antialiased; }
   body { min-height:100vh; display:flex; align-items:center; justify-content:center; ${bg} }
   .window { width:420px; background:rgb(var(--container-bg-color)); border-radius:14px; box-shadow:0 25px 70px rgba(0,0,0,0.25); overflow:hidden; }
   .window-header { height:52px; padding:0 20px; display:flex; align-items:center; justify-content:center; background:#f7f7fa; border-bottom:1px solid #e5e5ea; }
@@ -211,7 +211,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
   justify-content: safe center;
   overflow-y: auto;
   background: #e8e8ed;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 .window {

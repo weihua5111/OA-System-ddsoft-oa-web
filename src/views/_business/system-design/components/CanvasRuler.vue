@@ -67,7 +67,7 @@ function drawRuler() {
 
   // 设置文字样式
   ctx.fillStyle = props.textColor;
-  ctx.font = `${10 * dpr}px Arial`;
+  ctx.font = `${10 * dpr}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 

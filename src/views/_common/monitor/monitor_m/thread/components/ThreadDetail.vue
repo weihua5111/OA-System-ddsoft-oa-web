@@ -329,7 +329,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 }
 
 .stack-frames {
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.6;
 }

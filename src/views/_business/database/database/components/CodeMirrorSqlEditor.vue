@@ -193,7 +193,7 @@ function buildExtensions(): Extension[] {
         fontSize: '14px'
       },
       '.cm-content': {
-        fontFamily: "'Monaco', 'Menlo', 'Courier New', monospace",
+        fontFamily: 'ui-monospace, monospace',
         caretColor: 'var(--primary-color, #18a058)'
       },
       '.cm-gutters': {
@@ -333,7 +333,7 @@ defineExpose({
 
 /* 滚动条交给外层容器，避免两层嵌套滚动条 */
 .cm-mount :deep(.cm-scroller) {
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+  font-family: var(--font-mono);
   line-height: 1.6;
 }
 

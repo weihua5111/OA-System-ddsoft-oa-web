@@ -4,7 +4,7 @@
  */
 
 .iconfont {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-style: normal;
   font-weight: normal;

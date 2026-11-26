@@ -379,7 +379,7 @@ export default {
   background: #f5f5f5;
   padding: 2px 6px;
   border-radius: 4px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   color: #2e73ff;
 }
@@ -501,7 +501,7 @@ export default {
 
 /* 行级差异样式 */
 ._fd-markdown-renderer :deep(.diff-lines) {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.5;
 }

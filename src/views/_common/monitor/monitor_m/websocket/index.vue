@@ -1426,7 +1426,7 @@ onUnmounted(() => {
 }
 
 .config-code {
-  font-family: 'Monaco', 'Menlo', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-2);
   background: var(--hover-bg-color);

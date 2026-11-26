@@ -861,7 +861,7 @@ onBeforeUnmount(() => {
 }
 
 .money-value .amount {
-  font-family: 'DIN Alternate', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-sans);
 }
 
 .money-label {

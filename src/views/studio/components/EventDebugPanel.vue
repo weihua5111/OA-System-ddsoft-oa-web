@@ -293,7 +293,7 @@ function onStep() {
   min-width: 2.5em;
 }
 .studio-event-debug__nid {
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
 }
 .studio-event-debug__vars {

@@ -518,7 +518,7 @@ onMounted(() => {
 }
 
 .phone {
-  font-family: 'Monaco', 'Menlo', monospace;
+  font-family: var(--font-mono);
 }
 
 .item-actions {

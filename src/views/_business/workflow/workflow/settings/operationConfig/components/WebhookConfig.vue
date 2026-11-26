@@ -900,7 +900,7 @@ const formatPercent = (value?: number) => {
   background: var(--hover-bg-color);
   padding: 16px;
   border-radius: 8px;
-  font-family: 'Monaco', 'Menlo', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   white-space: pre-wrap;
   word-break: break-all;

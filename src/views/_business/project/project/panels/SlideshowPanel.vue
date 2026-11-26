@@ -340,10 +340,7 @@ onUnmounted(() => {
 
 .card-title {
   font-size: 14px;
-  font-family:
-    Microsoft YaHei,
-    PingFang SC,
-    sans-serif;
+  font-family: var(--font-sans);
   font-weight: bold;
   color: #878f9e;
   margin-top: 8px;

@@ -76,7 +76,7 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
      引用它们的声明会整条失效（卡片底色变透明，深色标题文字直接压在背景图上看不见）。
      登录页在应用内恒为浅色（loginScene 强制），这里固定补浅色值，预览才与真实登录页一致。 */
 :root{--primary:${primary};--container-bg-color:255 255 255;--hover-bg-color:rgba(0,0,0,0.04);}
-*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;}
+*{margin:0;padding:0;box-sizing:border-box;font-family: var(--font-sans);}
 body{min-height:100vh;background:var(--hover-bg-color);display:flex;flex-direction:column;}
 .jd-header{display:flex;justify-content:space-between;align-items:center;padding:20px 40px;background:rgb(var(--container-bg-color));border-bottom:1px solid var(--line-color);}
 .jd-logo{display:flex;align-items:center;gap:12px;}
@@ -246,7 +246,7 @@ body{min-height:100vh;background:var(--hover-bg-color);display:flex;flex-directi
   /* 矮窗口下顶栏 + 卡片 + 页脚会高于视口，根节点必须能滚，
      否则登录按钮被外层空白布局的 overflow:hidden 裁掉、无法点击。 */
   overflow-y: auto;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
 }
 .jd-header {
   display: flex;

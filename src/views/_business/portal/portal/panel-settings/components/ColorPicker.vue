@@ -207,6 +207,6 @@ function handleCancel() {
 .color-value {
   font-size: 13px;
   color: var(--text-1);
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 </style>

@@ -200,10 +200,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? $t('calendar.todaySh
 }
 
 .mini-calendar-month-header-txt {
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
   font-style: normal;
   font-weight: 500;
   font-size: 14px;
@@ -349,7 +346,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? $t('calendar.todaySh
 }
 
 .mini-calendar-day-text {
-  font-family: DIN-Medium, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   height: 20px;
   line-height: 20px;

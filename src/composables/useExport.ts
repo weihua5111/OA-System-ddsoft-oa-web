@@ -202,7 +202,7 @@ export function exportToHtml(options: ExportOptions): void {
   <meta charset="UTF-8">
   <title>${escapeHtml(sheetName)}</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
+    body { font-family: var(--font-sans); margin: 20px; }
     table { border-collapse: collapse; width: 100%; }
     th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
     th { background-color: #4285f4; color: white; }

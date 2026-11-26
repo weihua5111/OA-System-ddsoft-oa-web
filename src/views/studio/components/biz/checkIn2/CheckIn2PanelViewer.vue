@@ -141,7 +141,7 @@ function handleMore(action: MoreAction) {
 .tm {
   font-size: 13px;
   color: #6b7280;
-  font-family: monospace;
+  font-family: var(--font-mono);
   margin-right: 16px;
   flex-shrink: 0;
 }

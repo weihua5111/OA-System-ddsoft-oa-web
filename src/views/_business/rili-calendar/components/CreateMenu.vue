@@ -84,10 +84,7 @@ defineOptions({ name: 'RiliCalendarCreateMenu' });
 }
 
 .create-menu-item-label {
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 400;
   line-height: 22px;

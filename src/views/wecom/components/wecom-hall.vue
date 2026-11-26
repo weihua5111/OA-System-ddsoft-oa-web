@@ -2079,7 +2079,7 @@ function onPhone() {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-sans);
   color: var(--hall-text-1);
   line-height: 1.5;
   font-size: 14px;

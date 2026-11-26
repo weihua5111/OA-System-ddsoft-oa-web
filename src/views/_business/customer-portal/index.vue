@@ -948,13 +948,7 @@ onUnmounted(() => {
   --cp-content-width: 1240px;
   height: 100%;
   overflow-y: auto;
-  font-family:
-    'PingFang SC',
-    'Microsoft YaHei',
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--font-sans);
   color: var(--text-1);
 }
 .customer-portal::-webkit-scrollbar {

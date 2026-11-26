@@ -565,36 +565,15 @@ function toggleSidebar() {
 
 <style scoped lang="scss">
 /*
- 参考页的数字使用 DIN 字体（腾讯日历从 CDN 加载）。
- CDN 不可达时浏览器自动回退到后面的本地字体栈，不影响布局。
-
- font-display: swap —— 不加的话字体加载期间数字会「隐形等待」（FOIT），
- 在慢网下日历格子的日期会整片空白，等于首屏不可用；swap 则是先显示回退字体、到位再换。
+  20261126：原先从腾讯日历 CDN 外链的商业 DIN-Medium 字体已移除，
+  日期数字统一回退全局开源字体变量 --font-sans，不再依赖外部商业字体资源。
  */
-@font-face {
-  font-family: DIN-Medium;
-  font-display: swap;
-  src: url('https://cdn.calendar.tencent.com/webssr/_next/static/media/DIN-Medium.d29afc0d.eot');
-  src:
-    url('https://cdn.calendar.tencent.com/webssr/_next/static/media/DIN-Medium.4d4aeeed.woff') format('woff'),
-    url('https://cdn.calendar.tencent.com/webssr/_next/static/media/DIN-Medium.662d664c.ttf') format('truetype'),
-    url('https://cdn.calendar.tencent.com/webssr/_next/static/media/DIN-Medium.8f3fec2e.svg') format('svg');
-}
-
 .rili-calendar {
   width: 100%;
   height: 100%;
   overflow: hidden;
   background: var(--rili-bg-page);
-  font-family:
-    PingFangSC-Regular,
-    'PingFang SC',
-    system-ui,
-    -apple-system,
-    'Microsoft YaHei',
-    helvetica neue,
-    arial,
-    sans-serif;
+  font-family: var(--font-sans);
 }
 
 .month-zone {

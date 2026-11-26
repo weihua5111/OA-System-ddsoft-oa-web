@@ -5,5 +5,5 @@
   <rect x="22" y="18" width="4" height="3" fill="white"/>
   <rect x="22" y="23" width="4" height="3" fill="white"/>
   <path d="M20 28h8v4c0 2-2 3-4 3s-4-1-4-3v-4z" fill="white"/>
-  <text x="24" y="42" font-family="Arial" font-size="10" fill="white" text-anchor="middle" font-weight="bold">ZIP</text>
+  <text x="24" y="42" font-family="sans-serif" font-size="10" fill="white" text-anchor="middle" font-weight="bold">ZIP</text>
 </svg>

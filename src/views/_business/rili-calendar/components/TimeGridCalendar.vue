@@ -593,10 +593,7 @@ onUnmounted(() => {
   align-items: flex-end;
   justify-content: center;
   font-size: 12px;
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
 }
 
 .wecalendarview-week-header-left .more {
@@ -612,10 +609,7 @@ onUnmounted(() => {
   font-size: 12px;
   line-height: 1;
   padding: 4px;
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
 }
 
 .wecalendarview-week-header-right-top {
@@ -689,10 +683,7 @@ onUnmounted(() => {
   padding-right: 5px;
   text-align: right;
   color: var(--rili-text-2);
-  font-family:
-    PingFang SC,
-    'Microsoft YaHei',
-    sans-serif;
+  font-family: var(--font-sans);
   font-style: normal;
   font-weight: 400;
   font-size: 11px;

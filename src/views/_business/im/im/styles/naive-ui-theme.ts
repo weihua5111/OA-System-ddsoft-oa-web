@@ -118,7 +118,7 @@ export const commonThemeVars = {
   heightHuge: '48px',
 
   // ===== 字体 =====
-  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  fontFamily: 'system-ui, -apple-system, "Noto Sans SC", "Noto Sans", sans-serif, "Noto Color Emoji"',
   fontSizeMini: '12px',
   fontSizeTiny: '12px',
   fontSizeSmall: '12px',

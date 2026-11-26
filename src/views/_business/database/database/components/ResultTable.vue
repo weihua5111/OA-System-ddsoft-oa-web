@@ -336,7 +336,7 @@ const rowCountLabel = computed(() => {
 }
 
 .font-mono {
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+  font-family: var(--font-mono);
 }
 
 .flex-center {

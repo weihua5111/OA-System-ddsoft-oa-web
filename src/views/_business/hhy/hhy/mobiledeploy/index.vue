@@ -437,7 +437,7 @@ const handleDelete = (item: any) => {
 }
 
 .build-log {
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   color: var(--text-2);
   margin-top: 20px;

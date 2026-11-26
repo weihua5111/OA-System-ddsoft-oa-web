@@ -278,7 +278,7 @@ export default defineComponent({
   padding: 10px 20px 10px 0;
   font-size: 14px;
   line-height: 1em;
-  font-family: monospace;
+  font-family: var(--font-mono);
   width: 100%;
   overflow: hidden;
   white-space: pre-wrap;

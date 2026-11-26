@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
 .btn-time {
   font-size: 14px;
   font-weight: 600;
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
 }
 
 .btn-label {

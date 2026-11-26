@@ -34,10 +34,8 @@ const FONT_SIZES = [12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 36] 
 const fontSizeOptions = FONT_SIZES.map(s => ({ label: `${s}px`, value: s }));
 const FONT_FAMILIES = [
   { value: 'system', label: '系统默认' },
-  { value: '"Microsoft YaHei", sans-serif', label: '微软雅黑' },
-  { value: '"PingFang SC", sans-serif', label: '苹方' },
-  { value: '"Helvetica Neue", Arial, sans-serif', label: 'Helvetica' },
-  { value: 'Georgia, serif', label: 'Georgia' }
+  { value: '"Noto Sans SC", sans-serif', label: '无衬线' },
+  { value: 'ui-monospace, monospace', label: '等宽' }
 ];
 const ALIGN_OPTIONS = [
   { value: 'left', label: '左对齐' },

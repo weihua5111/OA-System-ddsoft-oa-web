@@ -902,7 +902,7 @@ watch(definitionId, () => {
 .page-sub {
   font-size: 12px;
   color: #86868b;
-  font-family: monospace;
+  font-family: var(--font-mono);
   white-space: nowrap;
 }
 

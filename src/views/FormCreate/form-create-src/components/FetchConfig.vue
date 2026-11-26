@@ -414,7 +414,7 @@ export default defineComponent({
 ._fd-fetch-preview-time {
   font-size: 12px;
   color: #aaaaaa;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 ._fd-fetch-preview-data {
@@ -431,7 +431,7 @@ export default defineComponent({
   font-size: 12px;
   line-height: 1.4;
   color: #666666;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--font-mono);
   white-space: pre-wrap;
   word-break: break-word;
 }

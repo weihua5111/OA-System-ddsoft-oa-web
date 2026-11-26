@@ -45,7 +45,7 @@
   /* ===== 字体（文档 06 §4.5）=====
      Figma 界面字号 11–13px，这是它「工具感」的来源；
      照搬 OA 后台的 14px 基准会让面板显得臃肿、单屏信息量骤减。 */
-  --st-font: Inter, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --st-font: var(--font-sans);
   --st-font-size-xs: 11px;
   --st-font-size-sm: 12px;
   --st-font-size-md: 13px;
@@ -3055,7 +3055,7 @@
 
 .studio-perf__row dd {
   margin: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
   color: var(--st-text);
 }
@@ -3123,7 +3123,7 @@
 
 .studio-debug-hud__row dd {
   margin: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
 }
 
@@ -3239,7 +3239,7 @@
 
 .studio-tip__kbd {
   padding: 1px 5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.5;
   color: #dbeafe;
@@ -3917,7 +3917,7 @@ textarea.studio-input,
 
 .studio-canvas__empty-card kbd {
   padding: 1px 5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--st-accent);
   background: var(--st-bg-hover);

@@ -367,7 +367,7 @@ async function handleSubmitPlan(cmd: OkrPlanCmd): Promise<void> {
 }
 
 .seq {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   color: var(--okr-text-secondary);
 }
 

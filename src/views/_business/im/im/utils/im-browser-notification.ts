@@ -238,7 +238,7 @@ async function drawBadgeIcon(count: number): Promise<string> {
   ctx.strokeStyle = '#ffffff';
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = `bold ${label.length > 1 ? 13 : 15}px Arial, sans-serif`;
+  ctx.font = `bold ${label.length > 1 ? 13 : 15}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, cx, cy + 1);

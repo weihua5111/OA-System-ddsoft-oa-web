@@ -482,11 +482,8 @@ onUnmounted(() => {
   display: flex;
   overflow: hidden;
   background: var(--wecom-canvas);
-  /*
-   * 20261022-字体栈：Windows 上 'Segoe UI' 会先于 system-ui 命中，拿到的是旧版静态字体；
-   * 把 system-ui 提到前面才能吃到 Win11 的 Segoe UI Variable（字重可变、中西文更协调）。
-   */
-  font-family: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* 20261126：字体走全局 --font-sans 变量（开源可商用族，见 reset.css :root）。 */
+  font-family: var(--font-sans);
   /* 20260903-隔离 global.css 的 .page-host > div 干预。
      9601c3c 给 page-host 直接子 div 加了 flex:1 + flex-direction:column，
      目的是让普通后台页面的卡片自适应剩余高度；但 wecom 是独立全屏应用布局

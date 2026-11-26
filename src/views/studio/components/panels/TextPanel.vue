@@ -49,10 +49,9 @@ const TEXTUAL = new Set(['text', 'textBoard', 'button', 'badge', 'tag', 'sticky'
 const BOARD_SIMPLE = new Set(['sticky', 'textBoard']);
 
 const FONT_GROUPS: { label: string; fonts: string[] }[] = [
-  { label: '系统', fonts: ['PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', 'system-ui'] },
-  { label: '中文', fonts: ['Source Han Sans SC', 'Source Han Serif SC', 'Alibaba PuHuiTi'] },
-  { label: '等宽', fonts: ['JetBrains Mono', 'SF Mono', 'Menlo', 'Consolas'] },
-  { label: '项目', fonts: ['Inter', 'Roboto'] }
+  { label: '系统', fonts: ['system-ui'] },
+  { label: '中文', fonts: ['Noto Sans SC', 'Noto Sans'] },
+  { label: '等宽', fonts: ['ui-monospace'] }
 ];
 
 const SIZE_PRESETS = [12, 14, 16, 18, 20, 24, 32, 40, 48];

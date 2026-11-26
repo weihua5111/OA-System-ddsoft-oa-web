@@ -5,20 +5,14 @@
  * 20260922-chenweihua
  */
 
-/** 画布文本默认主字体（与 TextPanel 缺省一致） */
-export const DEFAULT_TEXT_FONT = 'PingFang SC';
+/** 画布文本默认主字体（与 TextPanel 缺省一致）。20261126：改用通用 system-ui，不再点名商业字体。 */
+export const DEFAULT_TEXT_FONT = 'system-ui';
 
 /**
- * 主字体之后的回退序：先中文系统面，再通用族。
+ * 主字体之后的回退序：先开源中文字面，再通用族。
  * 不含 Inter——拉丁项目字体不应抢在中文面之前。
  */
-export const TEXT_FONT_FALLBACKS = [
-  'PingFang SC',
-  'Microsoft YaHei',
-  'Hiragino Sans GB',
-  'system-ui',
-  'sans-serif'
-] as const;
+export const TEXT_FONT_FALLBACKS = ['Noto Sans SC', 'Noto Sans', 'system-ui', 'sans-serif'] as const;
 
 const GENERIC_FAMILIES = new Set([
   'system-ui',
