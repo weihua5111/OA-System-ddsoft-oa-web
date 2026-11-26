@@ -9,6 +9,7 @@ import { fetchPublishAnswer } from '@/service/api/answer';
 import { createUploadRequest } from '@/service/api/unified-upload';
 import UmoDocEditor from '@/components/custom/umo-doc-editor.vue';
 import type { AttachmentVO } from '@/types/api/answer';
+import { safeHref } from './safe-href';
 
 const props = defineProps<{ questionId: string }>();
 
@@ -102,7 +103,17 @@ async function onSubmit() {
     <div v-if="attachments.length" class="att-list">
       <div v-for="att in attachments" :key="att.id || att.fileHref" class="att-row">
         <NIcon :component="AttachOutline" />
-        <a :href="att.fileHref" target="_blank" rel="noopener noreferrer" class="att-name">{{ att.fileName }}</a>
+        <!-- 协议白名单守卫（safeHref）：非法协议（javascript: 等）不渲染链接，降级纯文本文件名 -->
+        <a
+          v-if="safeHref(att.fileHref)"
+          :href="safeHref(att.fileHref)"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="att-name"
+        >
+          {{ att.fileName }}
+        </a>
+        <span v-else class="att-name">{{ att.fileName }}</span>
         <NButton text type="error" size="small" @click="removeAttachment(att)">删除</NButton>
       </div>
     </div>
@@ -145,7 +156,7 @@ async function onSubmit() {
   white-space: nowrap;
   color: inherit;
 }
-.att-name:hover {
+a.att-name:hover {
   text-decoration: underline;
 }
 </style>

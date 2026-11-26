@@ -24,6 +24,7 @@ import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { AnswerVO, QuestionDetailVO } from '@/types/api/answer';
 import AnswerItem from './components/AnswerItem.vue';
 import AnswerEditor from './components/AnswerEditor.vue';
+import { safeHref } from './components/safe-href';
 import CommentSection from './components/CommentSection.vue';
 import InviteModal from './components/InviteModal.vue';
 
@@ -293,7 +294,17 @@ async function onAnswerDelete(id: string) {
         <div v-if="question.attachments.length" class="att-list">
           <div v-for="att in question.attachments" :key="att.id || att.fileHref" class="att-row">
             <NIcon :component="AttachOutline" />
-            <a :href="att.fileHref" target="_blank" rel="noopener noreferrer" class="att-name">{{ att.fileName }}</a>
+            <!-- 协议白名单守卫（safeHref）：非法协议（javascript: 等）不渲染链接，降级纯文本文件名 -->
+            <a
+              v-if="safeHref(att.fileHref)"
+              :href="safeHref(att.fileHref)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="att-name"
+            >
+              {{ att.fileName }}
+            </a>
+            <span v-else class="att-name">{{ att.fileName }}</span>
           </div>
         </div>
 
@@ -452,7 +463,7 @@ async function onAnswerDelete(id: string) {
   white-space: nowrap;
   color: inherit;
 }
-.att-name:hover {
+a.att-name:hover {
   text-decoration: underline;
 }
 .q-actions {
