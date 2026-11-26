@@ -508,6 +508,10 @@ const ZhCn = {
     dateRange: {
       name: '日期区间'
     },
+    // 20261126-chenweihua：日期时间区间（开始+结束日期时间一起选）
+    dateTimeRange: {
+      name: '日期时间区间'
+    },
     timeRange: {
       name: '时间区间'
     },

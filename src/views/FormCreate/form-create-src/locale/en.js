@@ -509,6 +509,10 @@ const En = {
     dateRange: {
       name: 'DateRange'
     },
+    // 20261126-chenweihua: datetime range (start + end datetime together)
+    dateTimeRange: {
+      name: 'Datetime Range'
+    },
     timeRange: {
       name: 'TimeRange'
     },

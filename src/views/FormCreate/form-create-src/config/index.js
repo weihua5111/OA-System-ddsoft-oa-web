@@ -11,6 +11,8 @@ import time from './rule/time';
 import timeRange from './rule/timeRange';
 import date from './rule/date';
 import dateRange from './rule/dateRange';
+// 20261126-chenweihua：日期时间区间（开始+结束日期时间一起选，复用 datePicker datetimerange）
+import dateTimeRange from './rule/dateTimeRange';
 import rate from './rule/rate';
 import color from './rule/color';
 import row from './rule/row';
@@ -72,6 +74,8 @@ const ruleList = [
   slider,
   date,
   dateRange,
+  // 20261126-chenweihua：日期时间区间紧跟日期区间，同属基础组件组
+  dateTimeRange,
   color,
   cascader,
   upload,
