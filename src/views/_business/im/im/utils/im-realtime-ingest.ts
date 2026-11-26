@@ -29,11 +29,13 @@ function tryClaimPopup(key: string): boolean {
     const now = Date.now();
     const claims: Record<string, number> = JSON.parse(localStorage.getItem(POPUP_CLAIM_KEY) || '{}');
     if (claims[key]) return false;
+    // 重建而非 delete：顺带清过期键，规避 no-dynamic-delete
+    const fresh: Record<string, number> = {};
     for (const k of Object.keys(claims)) {
-      if (now - claims[k] > POPUP_CLAIM_TTL) delete claims[k];
+      if (now - claims[k] <= POPUP_CLAIM_TTL) fresh[k] = claims[k];
     }
-    claims[key] = now;
-    localStorage.setItem(POPUP_CLAIM_KEY, JSON.stringify(claims));
+    fresh[key] = now;
+    localStorage.setItem(POPUP_CLAIM_KEY, JSON.stringify(fresh));
     return true;
   } catch {
     return true;
