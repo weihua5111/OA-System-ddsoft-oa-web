@@ -264,30 +264,31 @@ export function useDefinitionActions(options: {
 
   async function handleStepSetting(row: FlowDefinition) {
     recordModelOpLog(row, 'steps');
-    // 先获取模型详情以获取 modelKey
+    // 20261126-chenweihua：步骤设置改为新浏览器窗口打开，保留列表页的筛选/分页状态。
+    // 窗口必须在点击手势内同步打开，await 取详情后再 window.open 会被浏览器弹窗拦截器拦掉，
+    // 所以先开空白窗口、拿到 modelKey 后再赋地址；被拦截时退回当前页跳转，保证入口不失效。
+    const win = window.open('', '_blank');
+    let modelKey = '';
     try {
       const res: any = await fetchModelDetail(row.id);
       const model = res?.data ?? res;
-      const modelKey = model?.key ?? model?.modelKey ?? '';
-
-      router.push({
-        path: '/workflow/workflow/step-settings',
-        query: {
-          definitionId: row.id,
-          procVersion: (row as DefinitionRow).procVersion ?? row.version ?? '',
-          modelKey
-        }
-      });
+      modelKey = model?.key ?? model?.modelKey ?? '';
     } catch (e) {
       console.error('[handleStepSetting] 获取模型详情失败', e);
-      // 即使失败也跳转，让步骤设置页面自己去获取
-      router.push({
-        path: '/workflow/workflow/step-settings',
-        query: {
-          definitionId: row.id,
-          procVersion: (row as DefinitionRow).procVersion ?? row.version ?? ''
-        }
-      });
+      // 即使失败也打开，让步骤设置页面自己去获取
+    }
+    const { href } = router.resolve({
+      path: '/workflow/workflow/step-settings',
+      query: {
+        definitionId: row.id,
+        procVersion: (row as DefinitionRow).procVersion ?? row.version ?? '',
+        ...(modelKey ? { modelKey } : {})
+      }
+    });
+    if (win) {
+      win.location.href = href;
+    } else {
+      window.location.href = href;
     }
   }
 
