@@ -122,6 +122,9 @@ html.dark {
      （在 --wb-surface #1c1c1c 上合成约 #37373a，与其它描边同档），暗色值与整站 --line-color 相同。
      宽度不受影响：全局 reset 已设 box-sizing: border-box，200px 含边框。 */
   border: 1px solid var(--wb-line);
+  /* 20261126-chenweihua-侧栏四角圆角：跟随系统主题圆角 --app-radius（:root 全局注入），
+     未注入时兜底 8px；内部子元素均无独立背景，圆角直接裁切自身背景与描边即可 */
+  border-radius: var(--app-radius, 8px);
   display: flex;
   flex-direction: column;
   height: 100%;
