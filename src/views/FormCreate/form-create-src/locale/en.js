@@ -692,6 +692,13 @@ const En = {
     fcTableGrid: {
       name: 'Grid'
     },
+    // 20261126-chenweihua: macro field (auto current datetime / user info)
+    macroField: {
+      name: 'Macro Field',
+      props: {
+        macroType: 'Macro type'
+      }
+    },
     signaturePad: {
       name: 'Signature',
       info: 'Callback function before removing signature, return false to prevent removal',

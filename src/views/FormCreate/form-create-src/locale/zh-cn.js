@@ -689,6 +689,13 @@ const ZhCn = {
     fcTableGrid: {
       name: '格子'
     },
+    // 20261126-chenweihua：宏控件（基础组件组，自动取当前时间/用户信息）
+    macroField: {
+      name: '宏控件',
+      props: {
+        macroType: '宏类型'
+      }
+    },
     signaturePad: {
       name: '手写签名',
       info: '删除签名前的回调函数，返回 false 可阻止删除操作',

@@ -27,6 +27,8 @@ import TreeOptions from './components/TreeOptions.vue';
 import TableFormView from './components/tableForm/TableFormView.vue';
 import TableForm from './components/tableForm/TableForm.vue';
 import SignaturePad from './components/SignaturePad.vue';
+// 20261126-chenweihua：宏控件运行时组件（自动取当前时间/用户信息并写回表单值）
+import MacroField from './components/MacroField.vue';
 import FcTitle from './components/FcTitle.vue';
 import TableFormColumnView from './components/tableForm/TableFormColumnView.vue';
 import SizeInput from './components/style/SizeInput.vue';
@@ -90,6 +92,9 @@ designerForm.component('ValueInput', ValueInput);
 addComponent('FcEditor', FcEditor);
 addComponent('FcTitle', FcTitle);
 addComponent('SignaturePad', SignaturePad);
+// 20261126-chenweihua：注册宏控件。addComponent 挂在共享 formCreate 实例上，
+// 设计器画布与流程表单 FormCreateRenderer（同一 @form-create/element-ui 实例）都能解析
+addComponent('MacroField', MacroField);
 addComponent('TableForm', TableForm, TableFormView);
 addComponent('FcTable', Table, TableView);
 // 20260629-陈伟华-注册 Umo Editor 运行时组件（与 rule/umoEditor.js 的 name 对应）。

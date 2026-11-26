@@ -53,6 +53,8 @@ import tableForm from './rule/tableForm';
 import tableFormColumn from './rule/tableFormColumn';
 import image from './rule/image';
 import signaturePad from './rule/signaturePad';
+// 20261126-chenweihua：宏控件（基础组件组，自动取当前时间/用户信息）
+import macroField from './rule/macroField';
 import title from './rule/title';
 
 const ruleList = [
@@ -78,6 +80,8 @@ const ruleList = [
   treeSelect,
   editor,
   signaturePad,
+  // 20261126-chenweihua：宏控件排在手写签名之后，同属基础组件（menu:'main'）组
+  macroField,
   group,
   subForm,
   tableForm,
