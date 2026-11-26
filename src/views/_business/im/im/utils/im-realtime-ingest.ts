@@ -14,6 +14,32 @@ import { canAcceptMessage, markMessageAccepted } from '@/views/_business/im/im/u
 import { notifyIncomingMessage } from '@/views/_business/im/im/utils/im-browser-notification';
 import { showImMessagePopup } from '@/views/_business/im/im/utils/im-notification-popup';
 
+// 20261126-chenweihua：跨窗口弹窗认领。同一条消息 Leader 直收、Follower 经 BroadcastChannel
+// 转发会各 ingest 一次，此前每个窗口都弹（主窗口+独立窗口各一份）。用同源共享的 localStorage
+// 记录已弹过的消息键，谁先认领谁弹，其余窗口只入库不弹。5 分钟过期清理防无限增长；
+// 读写失败（隐私模式等）降级为照弹，不影响收消息主链路。
+const POPUP_CLAIM_KEY = 'fe-im-popup-claim';
+const POPUP_CLAIM_TTL = 5 * 60 * 1000;
+// 隐藏窗口让位时长：可见窗口优先弹，隐藏窗口等一拍再认领，没人弹才轮到自己
+const HIDDEN_YIELD_MS = 300;
+
+function tryClaimPopup(key: string): boolean {
+  if (!key) return true;
+  try {
+    const now = Date.now();
+    const claims: Record<string, number> = JSON.parse(localStorage.getItem(POPUP_CLAIM_KEY) || '{}');
+    if (claims[key]) return false;
+    for (const k of Object.keys(claims)) {
+      if (now - claims[k] > POPUP_CLAIM_TTL) delete claims[k];
+    }
+    claims[key] = now;
+    localStorage.setItem(POPUP_CLAIM_KEY, JSON.stringify(claims));
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 const IM_INGEST_DEBUG = import.meta.env.DEV && localStorage.getItem('imWsDebug') === '1';
 
 function ingestLog(...args: any[]) {}
@@ -97,21 +123,41 @@ export function ingestRealtimeChatMessage(
   const fromName = chatType === 'group' ? sessionTitle : msgObj.fromName || sessionTitle;
 
   if (!muted) {
-    showImMessagePopup({
-      sessionId,
-      chatType,
-      fromName,
-      preview
-    });
-    // 页面不可见时应用内弹窗没人看见 —— 由系统通知 + 提示音接手（模块内部自己判可见性）
-    notifyIncomingMessage({
-      sessionId,
-      chatType,
-      fromName,
-      preview,
-      muted,
-      mention: msgObj.mentionMe === true
-    });
+    // 20261126-chenweihua：弹窗/系统通知/声音跨窗口只发一份，认领失败的本窗口只入库不提醒
+    const alertKey = String(msgObj.msgId || '') || `${sessionId}:${msgObj.timestamp || ''}`;
+    const fireAlert = () => {
+      const claimAndAlert = () => {
+        if (!tryClaimPopup(alertKey)) return;
+        showImMessagePopup({
+          sessionId,
+          chatType,
+          fromName,
+          preview
+        });
+        // 页面不可见时应用内弹窗没人看见 —— 由系统通知 + 提示音接手（模块内部自己判可见性）
+        notifyIncomingMessage({
+          sessionId,
+          chatType,
+          fromName,
+          preview,
+          muted,
+          mention: msgObj.mentionMe === true
+        });
+      };
+      // 20261126-chenweihua：跨窗口互斥认领。两窗口几乎同时 ingest 时（典型：都隐藏、
+      // 让位定时对齐到同一拍），localStorage 读-改-写会竞态——都读到旧表、都认领成功、各弹一份。
+      // Web Locks 把「认领+弹窗」串行化：后进者必能看到先进者的认领记录。API 不可用时降级直跑。
+      if (navigator.locks?.request) {
+        navigator.locks.request(POPUP_CLAIM_KEY, claimAndAlert).catch(() => claimAndAlert());
+      } else {
+        claimAndAlert();
+      }
+    };
+    if (pageHidden) {
+      setTimeout(fireAlert, HIDDEN_YIELD_MS);
+    } else {
+      fireAlert();
+    }
   }
 
   try {
