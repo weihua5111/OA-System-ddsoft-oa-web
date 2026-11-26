@@ -64,6 +64,15 @@ export interface OpenFilePreviewOptions {
    * 不传时工具栏的另存为按钮不做任何落盘（用户仍可用导出下载）。
    */
   onSaveMindMapAs?: (blob: Blob) => void | Promise<void>;
+  /**
+   * 20261126-chenweihua：新标签页里按 fileId 取真实字节（/fe/file-manager/download/byId）。
+   *
+   * <p>文件管理器的 fileHref 历史数据口径不一（切片上传写的下载地址后端没有路由、
+   * 拷贝/模板文件落在 /tmp），新标签页直拉 fileHref 必然 404。传 true 时独立预览页
+   * 会先按 ID 走带鉴权的下载接口取 Blob，再交给预览引擎；取不到再退回 fileHref。
+   * 只有 fileId 确实指向文件管理库表的业务才应传 true，其它业务的 ID 不是这张表的。</p>
+   */
+  contentById?: boolean;
 }
 
 interface FilePreviewState {
@@ -159,6 +168,57 @@ function buildPreviewPayload(opts: OpenFilePreviewOptions) {
 }
 
 /**
+ * 20261126-chenweihua：全站统一预览页路径（页面实现见 FilePreviewStandalonePage.vue）。
+ * 必须与 router/routes/builtin.ts 的 FILE_PREVIEW_ROUTE.path 一致，只此一份定义。
+ */
+export const FILE_PREVIEW_PAGE_PATH = '/file-preview';
+
+/**
+ * 20261126-chenweihua：把预览所需字段拼成新标签页的 query。
+ *
+ * <p>新标签页是独立页面，拿不到调用方的内存态，文件 ID / 名称 / 地址 / 大小 / 模式
+ * 只能通过 URL 带过去；用 URLSearchParams 保证中文名与 `&` 等字符正确转义。</p>
+ */
+function buildStandalonePreviewUrl(
+  opts: OpenFilePreviewOptions,
+  payload: ReturnType<typeof buildPreviewPayload>
+): string {
+  // 部署在子路径时 BASE_URL 不是 '/'，去掉尾部斜杠再拼，避免出现 //file-preview
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+  const query = new URLSearchParams();
+  query.set('mode', payload.mode);
+  if (payload.hasFileId) query.set('fileId', String(opts.fileId));
+  if (payload.name) query.set('fileName', payload.name);
+  if (payload.raw) query.set('fileHref', payload.raw);
+  if (payload.viewer) query.set('viewerUrl', payload.viewer);
+  if (payload.size !== null) query.set('fileSize', String(payload.size));
+  // 新建场景的引擎意图与「按 ID 取字节」标记一并带过去，独立页据此走与弹层相同的判定
+  if (opts.engineHint) query.set('engineHint', opts.engineHint);
+  if (opts.contentById) query.set('byId', '1');
+  return `${base}${FILE_PREVIEW_PAGE_PATH}?${query.toString()}`;
+}
+
+/** 20261126-chenweihua：blob:/data: 只在创建它的文档里有效，新标签页拿不到，只能留在站内弹层 */
+function isDocumentOnlyUrl(url: string): boolean {
+  return /^(blob|data):/i.test(url.trim());
+}
+
+/**
+ * 20261126-chenweihua：只尝试新标签页打开，不碰站内弹层状态；返回 false 表示本次开不出来。
+ *
+ * <p><b>为什么要单独暴露</b>：window.open 必须发生在用户手势的同步调用栈里，
+ * 任何 await 之后再开都会被 Chrome 判为弹窗拦截。文件管理器等调用方需要先同步走这里，
+ * 开不出来（地址是 blob:/data:、或弹窗被拦截）再走取字节 + 站内弹层的兜底。</p>
+ */
+export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean {
+  const payload = buildPreviewPayload(opts);
+  if (!payload.raw && !payload.viewer && !payload.hasFileId) return false;
+  if (isDocumentOnlyUrl(payload.raw) || isDocumentOnlyUrl(payload.viewer)) return false;
+  const win = window.open(buildStandalonePreviewUrl(opts, payload), '_blank');
+  return win !== null;
+}
+
+/**
  * 打开全站统一文件预览 —— 系统里唯一的一个预览阅读器，任何业务都只从这里进：
  * 图片直接显示 → PDF 走系统里的 pdf.js 插件（失败再落 kkFileView / 浏览器自带阅读器）
  * → open-file-viewer → Flyfish → kkFileView → 下载兜底。
@@ -168,12 +228,24 @@ function buildPreviewPayload(opts: OpenFilePreviewOptions) {
  * 不要自己拼 URL 去 window.open / iframe：后端响应带 X-Frame-Options: DENY，
  * 直接嵌地址必然白屏，降级顺序也在 CascadeFilePreviewModal 里统一管着。</p>
  *
- * <p>20261110-chenweihua：打开方式收敛为站内弹框一种。原本一律 window.open 到
- * /file-preview 新窗口，点一次文件就多一个标签页，且与弹层并存时同一个文件会开出两份；
- * 现在只在当前页弹预览层，宿主（FilePreviewHost）没挂载就顺手请求挂载 ——
- * 预览实现全系统共用一份，引擎仍按路由白名单 / 点击意图惰性加载，首屏不受影响。</p>
+ * <p>20261126-chenweihua：打开方式改回「新浏览器标签页优先」（用户要求：预览/编辑
+ * 不要盖住当前页面）。能拼出可跨窗口复用的地址就 window.open 到 /file-preview 独立页，
+ * 当前页完全不动；只有两种情况回退站内弹层：地址是 blob:/data:（跨标签页取不到），
+ * 或 window.open 被浏览器拦截（典型是 await 之后调用，已丢失用户手势）。
+ * 弹层兜底保证任何场景都「点了有反应」，不会静默失败。</p>
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
+  // 20261126-chenweihua：新标签页开成功就直接返回 —— 引擎预热/字节预拉都发生在
+  // 新标签页自己的窗口里，这里再预热纯属白占当前页带宽
+  if (tryOpenFilePreviewWindow(opts)) return;
+  openInPagePreview(opts);
+}
+
+/**
+ * 20261126-chenweihua：站内弹层兜底（原 20261110 起的唯一通道，逻辑原样保留）。
+ * 只在 blob:/data: 地址（跨标签页无效）或 window.open 被浏览器拦截时走到这里。
+ */
+function openInPagePreview(opts: OpenFilePreviewOptions): void {
   const { raw, viewer, name, hasFileId, size, mode } = buildPreviewPayload(opts);
 
   if (!raw && !viewer && !hasFileId) {

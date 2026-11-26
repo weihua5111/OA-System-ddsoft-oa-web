@@ -156,7 +156,8 @@ import {
   isFileTooLargeForOnlinePreview,
   isMindMapFile,
   openFilePreview,
-  openOfficeDocument
+  openOfficeDocument,
+  tryOpenFilePreviewWindow
 } from '@/components/file-viewer';
 // 20261110-chenweihua：分享给用户直接复用统一人员选择器（旧版 UserSelectorModal 已删除）
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -1964,17 +1965,34 @@ async function openPendingMindmap(name: string, tries: number) {
   }, 500);
 }
 
-// 20261110-chenweihua：打开前先按 ID 取到真实字节（blob:），修复“点文件查看不了”。
+// 20261126-chenweihua：预览/编辑一律新浏览器标签页打开（用户要求：不盖住当前页）；
+// 弹窗被拦截时才回退「按 ID 取字节 + 站内弹层」，保证任何情况点了都有反应。
 const handleFilePreview = async (file: any, mode: 'view' | 'edit' = 'view') => {
   if (!file) return;
   // 20261026-陈伟华：预览/编辑都计入本人操作次数（满 3 次进【最近使用】）
   reportFileAccess(file);
   const name = file.fileName || file.fileShowName || file.file_name || '';
   const size = file.fileSize ?? file.size ?? null;
-  // 20261113-chenweihua：Office 文档改在「编辑主区页」打开（占一个页签、走 vue-router），
-  // 不再盖一层全屏弹层。放在取字节之前：编辑页自己按 fileId 取文档，
-  // 这里再拉一份 blob 纯属白下载一次（大文档能到几十 MB）。非 docx/xlsx/pptx 原样往下走。
+  // 20261113-chenweihua：Office 文档进「编辑主区页」（openOfficeDocument 内部已改为新标签页打开）。
+  // 放在取字节之前：编辑页自己按 fileId 取文档，这里再拉一份 blob 纯属白下载一次（大文档能到几十 MB）。
   if (openOfficeDocument({ fileId: file.id, fileName: name, mode })) return;
+  const opts = {
+    fileId: file.id,
+    fileName: name || $t('filemanager.fileType.file'),
+    fileHref: file.fileHref || file.fileUrl || '',
+    fileSize: size,
+    mode,
+    // 20261126-chenweihua：历史 fileHref 口径不一（切片上传的下载地址 404、拷贝/模板在 /tmp），
+    // 让独立预览页自己按 fileId 走鉴权下载接口取真实字节，本页不再预拉 blob（blob: 跨标签页无效）
+    contentById: true,
+    // 20261114-chenweihua：脑图保存回调。函数跨标签页传不过去 —— 新标签页里由独立预览页
+    // 按 fileId 走同一条覆盖接口落盘；这两个回调只在弹窗被拦截、回退站内弹层时生效。
+    onSaveMindMap: isMindMapFile(name) ? (blob: Blob) => saveMindMapInPlace(file.id, blob) : undefined,
+    onSaveMindMapAs: isMindMapFile(name) ? (blob: Blob) => saveMindMapCopy(name, blob) : undefined
+  };
+  // 20261126-chenweihua：必须在点击手势的同步调用栈里开窗，任何 await 之后再开都会被浏览器拦截
+  if (tryOpenFilePreviewWindow(opts)) return;
+  // 弹窗被拦截的兜底：保留原「按 ID 取字节（blob:）+ 站内弹层」通道，脑图回调完整可用
   const seq = ++previewRequestSeq;
   // 超大文件在 openFilePreview 内部直接转下载提示，这里不再白拉整份字节
   const objectUrl = isFileTooLargeForOnlinePreview(size) ? '' : await fetchPreviewObjectUrl(file);
@@ -1985,19 +2003,8 @@ const handleFilePreview = async (file: any, mode: 'view' | 'edit' = 'view') => {
   }
   if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
   previewObjectUrl = objectUrl;
-  openFilePreview({
-    fileId: file.id,
-    fileName: name || $t('filemanager.fileType.file'),
-    // 取到字节就用 blob:，取不到再退回原地址（保留旧兜底）
-    fileHref: objectUrl || file.fileHref || file.fileUrl || '',
-    fileSize: size,
-    mode,
-    // 20261114-chenweihua：脑图编辑后的保存动作 —— 按 fileId 覆盖写回原文件。
-    // 编辑器交出的 blob 已按原文件格式序列化（.xmind 重新打包，其余写 JSON）。
-    onSaveMindMap: isMindMapFile(name) ? (blob: Blob) => saveMindMapInPlace(file.id, blob) : undefined,
-    // 另存为：新建一个带时间戳的文件副本，走既有上传通道
-    onSaveMindMapAs: isMindMapFile(name) ? (blob: Blob) => saveMindMapCopy(name, blob) : undefined
-  });
+  // 取到字节就用 blob:（弹层在本页内，地址有效），取不到再退回原地址（保留旧兜底）
+  openFilePreview({ ...opts, fileHref: objectUrl || opts.fileHref });
 };
 
 const handleBreadcrumbClick = (index: number) => {

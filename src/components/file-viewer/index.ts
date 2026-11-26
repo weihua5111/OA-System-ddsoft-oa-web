@@ -24,6 +24,8 @@ export {
 } from './kk-preview-api';
 export {
   openFilePreview,
+  /** 20261126-chenweihua：只尝试新标签页打开（同步、保住用户手势），开不出来返回 false 由调用方兜底 */
+  tryOpenFilePreviewWindow,
   closeFilePreview,
   downloadCurrentPreviewFile,
   useFilePreviewState,

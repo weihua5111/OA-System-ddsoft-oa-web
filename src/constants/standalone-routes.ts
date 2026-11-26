@@ -21,13 +21,13 @@ export interface StandaloneRoute {
 export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { name: 'affair-progress', path: '/affair-progress' },
   { name: 'customer-portal', path: '/customer-portal' },
+  { name: 'file-editor', path: '/file-editor/:fileId' },
   { name: 'file-preview', path: '/file-preview' },
   { name: 'form-market_form-market', path: '/form-market/form-market' },
   { name: 'help-docs', path: '/help-docs' },
   { name: 'help-docs_category', path: '/help-docs/category/:id' },
   { name: 'help-docs_doc', path: '/help-docs/doc/:id' },
   { name: 'help-docs_records', path: '/help-docs/records' },
-  { name: 'hr_workspace', path: 'workspace' },
   { name: 'icon-generator', path: '/icon-generator' },
   { name: 'portal_carousel_blank', path: '/portal/portal/carousel' },
   { name: 'rili-calendar', path: '/rili-calendar' },
@@ -71,7 +71,8 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { name: 'wecom-workbench', path: '/wecom/workbench' },
   { name: 'workai', path: '/workai' },
   { name: 'workflow-business-table', path: '/workflow/business-table/:modelId' },
-  { name: 'workflow_hall_config_preview', path: '/workflow/workflow/hall-config/preview' }
+  { name: 'workflow_hall_config_preview', path: '/workflow/workflow/hall-config/preview' },
+  { name: 'hr_workspace', path: 'workspace' }
 ];
 
 /** 按路径判断（自动去掉查询参数与末尾斜杠） */

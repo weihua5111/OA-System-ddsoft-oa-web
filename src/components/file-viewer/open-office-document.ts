@@ -5,7 +5,8 @@
  * （附件、聊天、合同、门户…）共用的「看一眼」通道，把整条通道都改成跳页，
  * 等于让所有地方的「点附件看一眼」都变成开一个页签，多数场景并不需要。
  * 所以这里单独给一个入口，只由「文件管理/文件库」这类真正在工作区里打开文档的地方调用：
- * 打开意图明确、文件有 ID、后续还要保存，才值得占一个页签。</p>
+ * 打开意图明确、文件有 ID、后续还要保存，才值得占一个浏览器标签页
+ * （20261126-chenweihua：用户要求编辑不盖住当前页，改为 window.open 新标签页）。</p>
  *
  * <p><b>为什么入口只按扩展名判、不在这里问后端</b>：一次点击里再插一个网络往返，
  * 点击会明显变慢；而引擎到底用哪个（oa-office / mini-office / OnlyOffice）是后端配置，
@@ -48,10 +49,19 @@ export function openOfficeDocument(opts: {
   if (opts.fileName) query.fileName = opts.fileName;
   if (opts.mode === 'edit') query.mode = 'edit';
 
-  router.push({
+  // 20261126-chenweihua：改为新浏览器标签页打开（用户要求：编辑不盖住当前页面）。
+  // 用 router.resolve 拿完整 href（含部署子路径），不手拼地址；路由 meta.standalone
+  // 让编辑页在新标签里整屏铺满。这里必须保持在点击手势的同步调用栈里调用，
+  // 调用方任何 await 之后再进来都会被浏览器弹窗拦截。
+  const { href } = router.resolve({
     name: 'file-editor',
     params: { fileId: String(opts.fileId) },
     query
   });
+  const win = window.open(href, '_blank');
+  if (!win) {
+    // 弹窗被拦截（调用方丢了用户手势）：退回站内跳转，保证文档仍能打开
+    router.push({ name: 'file-editor', params: { fileId: String(opts.fileId) }, query });
+  }
   return true;
 }

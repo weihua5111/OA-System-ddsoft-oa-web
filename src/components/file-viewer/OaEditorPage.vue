@@ -47,31 +47,6 @@ const route = useRoute();
 const router = useRouter();
 const tabStore = useTabStore();
 
-/**
- * 关闭编辑页（2026-11-26 chenweihua）
- *
- * 原实现直接调 removeActiveTab()，它依赖页签系统里「当前页已登记为激活页签」：
- * 页签未登记（如页签栏未初始化）或移除后无其它页签可切时，removeTab 静默返回、
- * 不发起任何导航 —— 用户点「关闭」毫无反应，页面关不掉。
- *
- * 这里改为：按本页路由显式移除自己的页签（有则移，移除成功会顺带切到相邻页签）；
- * 若走完仍停留在编辑页，自行导航离开 —— 有来路就回退（通常回文件管理器），
- * 直链进来没有来路则回首页。oa-office 的脏文档拦截在路由 leave 守卫里，不受影响。
- */
-async function closePage() {
-  const tabId = tabStore.getTabIdByRoute(route);
-  if (tabStore.tabs.some(tab => tab.id === tabId)) {
-    await tabStore.removeTab(tabId);
-  }
-  if (route.name === 'file-editor') {
-    if (window.history.state?.back) {
-      router.back();
-    } else {
-      router.push({ name: 'root' });
-    }
-  }
-}
-
 function queryText(key: string): string {
   const raw = route.query[key];
   const value = Array.isArray(raw) ? raw[0] : raw;
@@ -109,11 +84,75 @@ const onlyofficeTried = ref(false);
 const editorRef = ref<{ isDirty: () => boolean; saveDocument: () => Promise<void> } | null>(null);
 
 /**
+ * 20261126-chenweihua：用户已在「关闭」流程里明确选择不保存离开。
+ * window.close 被浏览器拒绝后退回站内导航会再触发 leave 守卫，
+ * 不该把同一个问题追问第二遍 —— 守卫见此标记直接放行。
+ */
+let leaveConfirmed = false;
+
+/**
+ * 关闭编辑页（2026-11-26 chenweihua）
+ *
+ * 20261126-chenweihua：本页现在由 openOfficeDocument 用 window.open 开在独立浏览器
+ * 标签页里（没有站内来路，history.state.back 为空），「关闭」= 关掉这个浏览器标签。
+ * window.close() 不经过 vue-router 的 leave 守卫，oa-office 的未保存确认必须在这里
+ * 显式先做（与守卫同一套 askLeave / saveDocument，语义一致）；浏览器只允许关闭
+ * 脚本开出的窗口，地址栏直链等场景 close 会被拒绝，稍后检测窗口仍在就退回站内导航。
+ *
+ * 站内导航兜底（原逻辑）：按本页路由显式移除自己的页签（有则移，移除成功会顺带切到
+ * 相邻页签）；若走完仍停留在编辑页，自行导航离开 —— 有来路就回退，没有则回首页。
+ */
+async function closePage() {
+  if (!window.history.state?.back) {
+    // 与 leave 守卫同口径：只兜 oa-office iframe 的未落库修改，OnlyOffice 自己负责保存
+    if (engine.value === 'oa-office' && editorRef.value?.isDirty()) {
+      const choice = await askLeave();
+      if (choice === 'cancel') return;
+      if (choice === 'save') {
+        try {
+          await editorRef.value.saveDocument();
+        } catch (err: any) {
+          window.$message?.error(err?.message || '文档保存失败，已停留在当前页面');
+          return;
+        }
+      } else {
+        // 用户已明确「不保存」：兜底导航若触发 leave 守卫，不再重复追问
+        leaveConfirmed = true;
+      }
+    }
+    window.close();
+    // close 被拒绝（非脚本开出的窗口）时页面仍在，退回站内导航，保证「关闭」永远有反应
+    window.setTimeout(() => {
+      if (!window.closed) removeTabAndLeave();
+    }, 120);
+    return;
+  }
+  await removeTabAndLeave();
+}
+
+/** 站内关闭兜底：移除本页页签，仍停留在编辑页则导航离开 */
+async function removeTabAndLeave() {
+  const tabId = tabStore.getTabIdByRoute(route);
+  if (tabStore.tabs.some(tab => tab.id === tabId)) {
+    await tabStore.removeTab(tabId);
+  }
+  if (route.name === 'file-editor') {
+    if (window.history.state?.back) {
+      router.back();
+    } else {
+      router.push({ name: 'root' });
+    }
+  }
+}
+
+/**
  * 唤起兼容预览（改造前那条级联链：oa-office 让位 → OnlyOffice → … → 下载）。
  *
  * <p>页面自己不重写一遍级联：引擎选择、失败回落、过大文件判定在
  * CascadeFilePreviewModal 里已有一份权威实现，重复实现必然漂移。
- * 入口仍是全站唯一的 {@link openFilePreview}，弹层由 FilePreviewHost 渲染，
+ * 入口仍是全站唯一的 {@link openFilePreview}（20261126 起优先开新浏览器标签页；
+ * 本函数在引擎判定的异步回调里调用、已丢失用户手势，弹窗多半被拦截，
+ * 实际会走站内弹层兜底，由 FilePreviewHost 渲染在本编辑标签页内），
  * 本页不额外挂一个同名弹层（那会同时出现两份）。</p>
  */
 function openCompatiblePreview() {
@@ -293,6 +332,8 @@ function ensureTabPresent() {
 onBeforeRouteLeave(async () => {
   // 不是当前页的守卫（被 KeepAlive 缓存着的旧文档），一律放行
   if (!isActive.value) return true;
+  // 关闭流程里用户已明确「不保存离开」，不再重复追问
+  if (leaveConfirmed) return true;
   // OnlyOffice 的保存由它自己的保存按钮 + 后端回调负责，这里只兜 oa-office iframe 的未落库修改
   if (engine.value !== 'oa-office') return true;
   const editor = editorRef.value;

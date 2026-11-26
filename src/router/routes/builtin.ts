@@ -893,9 +893,11 @@ const WORKFLOW_BUSINESS_TABLE_ROUTE: ManualRoute = {
 // name 用连字符无下划线 → transform 走 singleLevel 分支，才按 $ 切分 layout 与 view；
 //   view key `file_editor` 在文件底部 allViews 里手工登记（组件不在 views/ 下，
 //   elegant-router 扫不出来，漏登记就是 404）。
-// layout.base（不是 blank）：这一页要的就是「带系统外壳 + 参与多页签」，
-//   编辑器只占内容区，与预览页 /file-preview（standalone 全屏）是两种定位。
-// keepAlive: true：切页签不销毁 iframe。oa-office 内核没有本地草稿恢复
+// layout.base + standalone：20261126-chenweihua 起入口（openOfficeDocument）改为
+//   window.open 新浏览器标签页打开（用户要求：编辑不盖住当前页面），本页与
+//   /file-preview 一样整屏铺满，不再参与站内多页签；保留 base 是为了复用
+//   门户主题/鉴权外壳逻辑，standalone 让 BaseLayout 走全屏分支。
+// keepAlive: true：同页换文件/换模式不销毁 iframe。oa-office 内核没有本地草稿恢复
 //   （嵌入态数据真源在服务端），销毁等于把未保存的编辑直接丢掉；
 //   组件内另有 onBeforeRouteLeave 脏数据确认兜底，两道一起才安全。
 // noPadding：编辑区要贴边铺满，框架的 16px 内边距会把编辑器挤小一圈。
@@ -909,7 +911,8 @@ const FILE_EDITOR_ROUTE: ManualRoute = {
     constant: true,
     hideInMenu: true,
     keepAlive: true,
-    noPadding: true
+    noPadding: true,
+    standalone: true
   }
 };
 
