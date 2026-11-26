@@ -1725,25 +1725,26 @@ defineExpose({
               <span class="wf-fldlbl">提交时间: {{ formatDate(opi.postime) }}</span>
               <span class="wf-fldlbl">耗时: {{ opi.spendTime || '-' }}</span>
             </div>
+            <!-- 20261126-chenweihua：盖章/状态行并入头部行，靠右上角显示（样式见 .wf-opi-meta），
+                 不再单独占一行，节省纵向空间 -->
+            <div class="wf-opi-meta">
+              <!-- 20261110-chenweihua：提交时选择了同意/不同意，列表按「盖章」样式展示 -->
+              <span
+                v-if="getApprovalResultKind(opi.approvalResult)"
+                class="wf-opi-stamp"
+                :class="`wf-opi-stamp--${getApprovalResultKind(opi.approvalResult)}`"
+              >
+                {{ getApprovalResultText(opi.approvalResult) }}
+              </span>
+              <span class="wf-opi-force">{{ getForceStatusText(opi.forceStatus) }}</span>
+              <span class="wf-opi-type">{{ getOpinionTypeText(opi.opinionType) }}</span>
+            </div>
           </div>
 
           <div v-if="showEvaluate" class="wf-opi-rate">
             <span class="wf-fldlbl">效率值:</span>
             <NRate :value="opi.starNum || 0" :size="12" readonly />
             <span class="wf-fldlbl" :style="getStarAliasColorStyle(opi.starAliasColor)">{{ opi.starAlias }}</span>
-          </div>
-
-          <div class="wf-opi-meta">
-            <!-- 20261110-chenweihua：提交时选择了同意/不同意，列表按「盖章」样式展示 -->
-            <span
-              v-if="getApprovalResultKind(opi.approvalResult)"
-              class="wf-opi-stamp"
-              :class="`wf-opi-stamp--${getApprovalResultKind(opi.approvalResult)}`"
-            >
-              {{ getApprovalResultText(opi.approvalResult) }}
-            </span>
-            <span class="wf-opi-force">{{ getForceStatusText(opi.forceStatus) }}</span>
-            <span class="wf-opi-type">{{ getOpinionTypeText(opi.opinionType) }}</span>
           </div>
 
           <div class="wf-opi-content">
@@ -1949,8 +1950,8 @@ defineExpose({
 .wf-frmbody {
   background: rgb(var(--container-bg-color));
   border-radius: 6px;
-  /* 20261110-chenweihua：纵向留白归零，只保留左右 12px；上下留白由内部各区块自行控制 */
-  padding: 0 12px;
+  /* 20261126-chenweihua：表单区四周留白——上下 12px、左右 8px，避免内容贴边 */
+  padding: 12px 8px;
 }
 
 .wf-form-area {
@@ -2204,11 +2205,14 @@ defineExpose({
   flex-wrap: wrap;
 }
 
+/* 20261126-chenweihua：meta 已移入 .wf-opi-header 行内——margin-left:auto 推到行尾（右侧），
+   align-self:flex-start 贴头部行顶部，形成「右上角盖章」；去掉原独占一行的 margin-top */
 .wf-opi-meta {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-left: auto;
+  align-self: flex-start;
   flex-wrap: wrap;
 }
 
