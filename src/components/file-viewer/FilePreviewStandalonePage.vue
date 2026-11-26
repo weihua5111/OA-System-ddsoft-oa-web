@@ -9,21 +9,35 @@
  * <p><b>为什么单独做一页</b>：整页只有预览本身，
  * 没文件名/通道标签那条标题栏。这里复用 CascadeFilePreviewModal 的引擎级联
  * （图片 → 浏览器自带 PDF → open-file-viewer → Flyfish → OnlyOffice/mini-office →
- * kk → 下载），只是把外壳切成 standalone：没标题块、没关闭按钮，整屏就是预览本身，
- * 关窗口交给用户关浏览器标签页。</p>
+ * kk → 下载），只是把外壳切成 standalone：没标题块，整屏就是预览本身；
+ * 右上角悬浮一个「关闭」按钮，点了直接关掉本浏览器标签页（20261126-chenweihua）。</p>
  *
  * <p><b>为什么参数全走 query</b>：新窗口是独立页面，拿不到原页面的内存态，
  * 文件 ID / 文件名 / 地址 / 大小只能由打开方拼进 URL 带过来。</p>
  */
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
-import { NSpin } from 'naive-ui';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NSpin } from 'naive-ui';
 import { fileContentBlob } from '@/service/api/filemanager';
 import { fetchMiniSaveDocument } from '@/service/api/office/mini';
 import { CascadeFilePreviewModal, fileNameFromPath, resolvePreviewFileUrl } from '@/components/file-viewer';
 import { isFileTooLargeForOnlinePreview, tooLargePreviewMessage } from './preview-limits';
 
 const route = useRoute();
+const router = useRouter();
+
+/**
+ * 20261126-chenweihua：「关闭」= 关掉本浏览器标签页（用户要求：新窗口打开的，
+ * 关闭就是把标签页关了）。本页由 window.open 开出，脚本开出的窗口允许 close；
+ * 地址栏直链等场景 close 会被浏览器拒绝，稍后检测窗口仍在就退回系统首页，
+ * 保证「关闭」永远有反应，而不是点了没动静。
+ */
+function closeWindow() {
+  window.close();
+  window.setTimeout(() => {
+    if (!window.closed) router.push({ name: 'root' });
+  }, 120);
+}
 
 /** query 值可能是 string | string[]，统一取第一个非空字符串 */
 function queryText(key: string): string {
@@ -177,6 +191,11 @@ function handleDownload() {
   <div v-else class="bytes-loading">
     <NSpin size="large" />
   </div>
+  <!--
+ 20261126-chenweihua：悬浮「关闭」按钮。预览引擎铺满整屏，按钮固定在右上角、
+       层级压过 NModal（naive-ui 弹层 z-index 约 2000+），不占内容区布局 
+-->
+  <NButton class="standalone-close" size="small" data-no-file-preview @click="closeWindow">关闭</NButton>
 </template>
 
 <style scoped>
@@ -185,5 +204,13 @@ function handleDownload() {
   align-items: center;
   justify-content: center;
   height: 100vh;
+}
+
+.standalone-close {
+  position: fixed;
+  top: 8px;
+  right: 12px;
+  z-index: 10000;
+  opacity: 0.85;
 }
 </style>
