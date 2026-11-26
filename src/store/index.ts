@@ -38,30 +38,6 @@ export { useOkrStore } from './modules/okr';
 export { useCrmStore } from './modules/crms';
 
 /**
- * 20260421-性能优化：懒加载设计器 store 模块（仅在设计器路由首次访问时调用）
- * 内部动态导入避免入口文件同步依赖重磅 design store
- */
-export async function setupDesignStore() {
-  const {
-    useFabricStore,
-    useMainStore,
-    useTemplatesStore,
-    useSnapshotStore,
-    useKeyboardStore,
-    useUserStore,
-    usePageVersionStore
-  } = await import('@/views/design/store');
-
-  useFabricStore();
-  useMainStore();
-  useTemplatesStore();
-  useSnapshotStore();
-  useKeyboardStore();
-  useUserStore();
-  usePageVersionStore();
-}
-
-/**
  * 20260421-性能优化：懒加载 IM 运行时（会话列表 + 实时通道）
  * 统一引擎为 systemDesign，不再初始化废弃的 Pinia im store。
  */

@@ -1,3 +1,3 @@
 export * from './proxy';
-export * from './design-proxy';
+export * from './compat-proxy';
 export * from './time';

@@ -843,66 +843,7 @@ const AVUE_CONFIG_PREVIEW_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
-// 2026-09-14 chenweihua-【修复 /design/editor/:projectId 偶发 404】
-// 编辑器路由原先只在 constantRoutes，会随 initAuthRoute→resetVueRoutes 被整表拆掉再装回。
-// 拆装窗口内当前 URL 会匹配到 not-found；守卫旧逻辑还误放行 → 偶发 404，刷新才好。
-// 注册为 builtin：vue-router 启动即存在，不受 resetVueRoutes 影响（removeRouteFns 不含 builtin）。
-// name 用连字符无下划线 → singleLevel 正确解析 layout.blank$view.design-entry_Editor。
-// ============================================================
-const DESIGN_EDITOR_ROUTE: ManualRoute = {
-  name: 'design-editor',
-  path: '/design/editor',
-  component: 'layout.blank$view.design-entry_Editor',
-  meta: {
-    title: 'design_editor',
-    i18nKey: 'route.design_editor',
-    icon: 'lucide:pencil-ruler',
-    constant: true,
-    hideInMenu: true
-  }
-};
-const DESIGN_EDITOR_PROJECT_ROUTE: ManualRoute = {
-  name: 'design-editor-project',
-  path: '/design/editor/:projectId',
-  component: 'layout.blank$view.design-entry_Editor',
-  props: true,
-  meta: {
-    title: 'design_editor',
-    i18nKey: 'route.design_editor',
-    icon: 'lucide:pencil-ruler',
-    constant: true,
-    hideInMenu: true
-  }
-};
-
-// 2026-09-15 chenweihua：预览同编辑器——window.open 直达时若只在 constant，resetVueRoutes 窗口会 404
-const DESIGN_PREVIEW_ROUTE: ManualRoute = {
-  name: 'design-preview',
-  path: '/design/preview',
-  component: 'layout.blank$view.design-entry_Preview',
-  meta: {
-    title: 'design_preview',
-    i18nKey: 'route.design_preview',
-    icon: 'lucide:eye',
-    constant: true,
-    hideInMenu: true
-  }
-};
-
-/** 2026-09-15 chenweihua：菜单稳定链 /design/preview/{页面id} */
-const DESIGN_PREVIEW_ID_ROUTE: ManualRoute = {
-  name: 'design-preview-id',
-  path: '/design/preview/:id',
-  component: 'layout.blank$view.design-entry_Preview',
-  meta: {
-    title: 'design_preview',
-    i18nKey: 'route.design_preview',
-    icon: 'lucide:eye',
-    constant: true,
-    hideInMenu: true
-  }
-};
+// 20261125：老设计器（yft-design，/design/*）已整体下线，对应 builtin 路由已移除。
 
 // 20261106-chenweihua：全站统一「点文件预览」的独立窗口页。
 // 需求是预览不再用站内弹框，改为 window.open 新开浏览器窗口，且窗口内不要标题栏；
@@ -975,10 +916,6 @@ const FILE_EDITOR_ROUTE: ManualRoute = {
 /** builtin routes, it must be constant and setup in vue-router */
 const builtinRoutes: ManualRoute[] = [
   ROOT_ROUTE,
-  DESIGN_EDITOR_ROUTE,
-  DESIGN_EDITOR_PROJECT_ROUTE,
-  DESIGN_PREVIEW_ROUTE,
-  DESIGN_PREVIEW_ID_ROUTE,
   FILE_PREVIEW_ROUTE,
   FILE_EDITOR_ROUTE,
   WORKFLOW_FORM_DETAIL_ROUTE,

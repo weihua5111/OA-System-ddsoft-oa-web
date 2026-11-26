@@ -1,6 +1,7 @@
 /**
- * 设计器选择器组件统一导出
+ * 选择器组件统一导出
  * 20260528-陈伟华-新增 Element Plus 版本选择器组件
+ * 20261125-老设计器（yft-design）已下线，此处仅保留业务侧仍在使用的选择器
  */
 
 export { default as FormSelector } from '../FormSelector/index.vue';
@@ -8,7 +9,6 @@ export { default as RoleSelector } from '../RoleSelector/index.vue';
 export { default as DepartmentSelector } from '../DepartmentSelector/index.vue';
 export { default as PositionSelector } from '../PositionSelector/index.vue';
 export { default as UserSelector } from '../UserSelector/index.vue';
-export { default as SelectorDemo } from './SelectorDemo.vue';
 
 // 类型导出
 export interface FormItem {

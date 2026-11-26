@@ -100,15 +100,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
-    name: 'ai-project',
-    path: '/ai-project',
-    component: 'layout.base$view.ai-project',
-    meta: {
-      title: 'ai-project',
-      i18nKey: 'route.ai-project'
-    }
-  },
-  {
     name: 'answer',
     path: '/answer',
     component: 'layout.base$view.answer',

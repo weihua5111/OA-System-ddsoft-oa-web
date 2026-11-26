@@ -346,165 +346,6 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // Design module: blank layout + design-entry shells (isolated from main Naive UI app).
-  // 20260328-???-fix: parent 'design' route MUST have component: 'layout.blank'
-  // or elegant-router's customRoutes merge crashes with:
-  //   TypeError: Cannot read properties of undefined (reading 'replace')
-  // The parent route has children, so it acts as a layout wrapper.
-  // 子路由勿再用 layout.blank$view：父级已是 BlankLayout，重复嵌套会导致整页变高 + 浏览器滚动条与侧栏滚动条「双轨」一起滚。
-  {
-    name: 'design',
-    path: '/design',
-    component: 'layout.blank',
-    redirect: '/design/editor',
-    meta: {
-      title: 'design',
-      i18nKey: 'route.design',
-      icon: 'lucide:layout-template',
-      order: 1,
-      constant: true
-    },
-    children: [
-      {
-        name: 'design_editor',
-        path: 'editor',
-        component: 'view.design-entry_Editor',
-        meta: {
-          title: 'design_editor',
-          i18nKey: 'route.design_editor',
-          icon: 'lucide:pencil-ruler',
-          constant: true
-        }
-      },
-      // 20260821-陈伟华-项目维度设计编辑器：/design/editor/:projectId，数据按项目隔离
-      {
-        name: 'design_editor_project',
-        path: 'editor/:projectId',
-        component: 'view.design-entry_Editor',
-        meta: {
-          title: 'design_editor',
-          i18nKey: 'route.design_editor',
-          icon: 'lucide:pencil-ruler',
-          constant: true,
-          hideInMenu: true
-        }
-      },
-      {
-        name: 'design_preview',
-        path: 'preview',
-        component: 'view.design-entry_Preview',
-        meta: {
-          title: 'design_preview',
-          i18nKey: 'route.design_preview',
-          icon: 'lucide:eye',
-          constant: true
-        }
-      },
-      {
-        name: 'design_home',
-        path: 'home',
-        component: 'view.design-entry_Home',
-        meta: {
-          title: 'design_home',
-          i18nKey: 'route.design_home',
-          icon: 'lucide:layout-grid',
-          constant: true
-        }
-      },
-      {
-        name: 'design_template',
-        path: 'template',
-        component: 'view.design-entry_Home',
-        meta: {
-          title: 'design_template',
-          i18nKey: 'route.design_template',
-          icon: 'lucide:gallery-vertical-end',
-          constant: true
-        }
-      },
-      {
-        name: 'design_template_detail',
-        path: 'template/:id',
-        component: 'view.design-entry_TemplateDetail',
-        props: true,
-        meta: {
-          title: 'design_template_detail',
-          i18nKey: 'route.design_template_detail',
-          icon: 'lucide:file-text',
-          constant: true
-        }
-      },
-      {
-        name: 'design_user_template',
-        path: 'user-template/:id',
-        component: 'view.design-entry_UserTemplateDetail',
-        props: true,
-        meta: {
-          title: 'design_user_template',
-          i18nKey: 'route.design_user_template',
-          icon: 'lucide:user',
-          constant: true
-        }
-      },
-      {
-        name: 'design_search',
-        path: 'search',
-        component: 'view.design-entry_GlobalSearch',
-        meta: {
-          title: 'design_search',
-          i18nKey: 'route.design_search',
-          icon: 'lucide:search',
-          constant: true
-        }
-      },
-      {
-        name: 'design_favorites',
-        path: 'favorites',
-        component: 'view.design-entry_MyFavorites',
-        meta: {
-          title: 'design_favorites',
-          i18nKey: 'route.design_favorites',
-          icon: 'lucide:heart',
-          constant: true
-        }
-      },
-      {
-        name: 'design_github',
-        path: 'github',
-        component: 'view.design-entry_Github',
-        meta: {
-          title: 'design_github',
-          i18nKey: 'route.design_github',
-          icon: 'lucide:github',
-          constant: true
-        }
-      },
-      {
-        name: 'design_401',
-        path: '401',
-        component: 'view.design-entry_Error401',
-        meta: {
-          title: 'design_401',
-          i18nKey: 'route.design_401',
-          icon: 'lucide:shield-off',
-          constant: true,
-          hideInMenu: true
-        }
-      },
-      {
-        name: 'design_404',
-        path: '404',
-        component: 'view.design-entry_Error404',
-        meta: {
-          title: 'design_404',
-          i18nKey: 'route.design_404',
-          icon: 'lucide:file-x-2',
-          constant: true,
-          hideInMenu: true
-        }
-      }
-    ]
-  },
   // 企业微信风格单页面应用
   {
     name: 'wecom',
@@ -1490,23 +1331,6 @@ const customRoutes: ManualRoute[] = [
       i18nKey: 'route.workai',
       icon: 'i-ion:chatbubbles-outline',
       order: 57,
-      constant: true,
-      keepAlive: false
-    }
-  },
-  // ============================================================
-  // AI 项目中心（静态演示数据）
-  //   直接访问 /ai-project 进入完整框架页面，便于演示项目创建与模板选择。
-  // ============================================================
-  {
-    name: 'ai-project',
-    path: '/ai-project',
-    component: 'layout.base$view.ai-project',
-    meta: {
-      title: '项目',
-      i18nKey: 'route.ai-project',
-      icon: 'material-symbols:folder-open-outline',
-      order: 58,
       constant: true,
       keepAlive: false
     }
@@ -5152,10 +4976,8 @@ export function createStaticRoutes() {
     if (CUSTOM_ROUTE_OVERRIDE_PREFIXES.some(prefix => name === prefix || name.startsWith(`${prefix}_`))) {
       return false;
     }
-    // 排除 design 路由（由 customRoutes 中的 design-entry 替代）
-    if (!name.startsWith('design')) return true;
-    if (name.startsWith('design-entry')) return true;
-    return false;
+    // 排除 design 路由（老设计器 yft-design 已下线，src/views/design 仅保留选择器组件）
+    return !name.startsWith('design');
   });
 
   // 20260422-Fix: 排除自动生成的双层 crm 路由（来自 _business/crm/crm/ 目录）

@@ -290,7 +290,6 @@ declare module "@elegant-router/types" {
     "address-book": "/address-book";
     "address-book_address-book": "/address-book/address-book";
     "affair-progress": "/affair-progress";
-    "ai-project": "/ai-project";
     "answer": "/answer";
     "app-admin": "/app-admin";
     "app-classify": "/app-classify";
@@ -1173,7 +1172,6 @@ declare module "@elegant-router/types" {
     | "adanddocsum"
     | "address-book"
     | "affair-progress"
-    | "ai-project"
     | "answer"
     | "app-admin"
     | "app-classify"
@@ -1591,7 +1589,6 @@ declare module "@elegant-router/types" {
     | "system_system_temp_migrate_tenant-package"
     | "system_system_temp_migrate_tenant"
     | "system_system_temp_migrate_user"
-    | "ai-project"
     | "avue-config-list"
     | "avue-config-preview"
     | "avue-config"

@@ -7,7 +7,6 @@ import { appState } from '@/store/appState';
 import { resolveWsScheme } from '@/utils/wsScheme';
 import { lockDocumentTitle, readTitleFromUrl } from '@/utils/document-title';
 import { registerServiceWorker } from '@/utils/serviceWorker';
-import { setAppInstance } from '@/router/guard/design';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import {
   removeLoading,
@@ -83,10 +82,7 @@ async function setupApp() {
   //     而它们只有设计器、流程表单等低频页面才会用到。
   // 现在：登录页/首页完全不会下载这三者；依赖方通过 ensureElementPlusReady() 显式等待。
 
-  // 20260421-性能优化：预注册设计器注册器当前的 app 实例
-  // 设计器模块（指令/组件/图标/store）将在首次访问设计器路由时懒加载
-  setAppInstance(app);
-  // 20260913-chenweihua-先绑定 app，守卫/Editor 在 mount 前 ensureElementPlusReady 时可自动拉起装载
+  // 20260913-chenweihua-先绑定 app，流程表单在 mount 前 ensureElementPlusReady 时可自动拉起装载
   bindDeferredBootstrapApp(app);
 
   // 20261015-按钮权限：注册 v-auth 指令（见 docs/20261015-按钮权限开发规范.md）。

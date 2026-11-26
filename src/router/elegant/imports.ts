@@ -269,7 +269,6 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "system_system_temp_migrate_tenant-package": () => import("@/views/_common/system/system_temp_migrate/tenant-package/index.vue"),
   system_system_temp_migrate_tenant: () => import("@/views/_common/system/system_temp_migrate/tenant/index.vue"),
   system_system_temp_migrate_user: () => import("@/views/_common/system/system_temp_migrate/user/index.vue"),
-  "ai-project": () => import("@/views/ai-project/index.vue"),
   "avue-config-list": () => import("@/views/avue-config-list/index.vue"),
   "avue-config-preview": () => import("@/views/avue-config-preview/index.vue"),
   "avue-config": () => import("@/views/avue-config/index.vue"),

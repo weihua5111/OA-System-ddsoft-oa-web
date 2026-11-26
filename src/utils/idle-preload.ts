@@ -23,7 +23,6 @@
  * 限流：同时进行中的任务不超过 MAX_INFLIGHT，避免一次空闲把整批 chunk 全打出去。
  */
 import { getPendingRequestCount } from '@sa/axios';
-import { preloadDesignerModule } from '@/utils/preload';
 import { ensureRevoGrid } from '@/utils/revogrid';
 import { requestFilePreviewHost } from '@/components/file-viewer/host-bootstrap';
 
@@ -136,12 +135,6 @@ export function startIdleScheduler(): void {
   bindInteractionListeners();
 
   // ── 1. 重型暖机（排前，12s 后 ready 即优先执行，保持原「登录后延时暖」语义）──
-  // 设计器：先拉 vue chunk + 插件注册，再拉 fabric extension（与原 runIdleWarmBatches 顺序一致）
-  registerTask(async () => {
-    await preloadDesignerModule({ immediate: true });
-    const { preloadDesignModules } = await import('@/router/guard/design');
-    preloadDesignModules();
-  }, HEAVY_WARMUP_DELAY_MS);
   // RevoGrid 表格内核（部门管理等页面）
   registerTask(() => ensureRevoGrid().then(() => {}), HEAVY_WARMUP_DELAY_MS);
   // 文件预览宿主（打开附件/文件列表相关页面需要）

@@ -153,15 +153,14 @@ export default defineConfig(configEnv => {
   return {
     // 默认 '/'：预览页 URL 主应用与轻量入口共用同一形状（nginx 按路径分流，产物前缀无关）
     base: '/',
-    // 与主 vite.config.mts 同款 scss 变量注入：预览的动态 viewer 链（业务组件按需分包）
-    // 会触达 views/design 等模块的 <style lang="scss">，缺这两份 @use 会编译失败。
+    // 与主 vite.config.mts 同款 scss 注入：预览的动态 viewer 链（业务组件按需分包）
+    // 会触达组件的 <style lang="scss">，缺这份 @use 会编译失败。
     // 注入本身不增加首屏体积 —— scss 只被真正引到它的组件 chunk 消费。
     css: {
       preprocessorOptions: {
         scss: {
           api: 'modern',
           additionalData: [
-            `@use "@/assets/styles/design/_design-vars.scss" as *;`,
             `@use "@/styles/scss/global.scss" as *;`
           ].join('\n')
         }
