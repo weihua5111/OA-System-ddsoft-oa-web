@@ -44,6 +44,8 @@ import { getLocale } from '@/utils/format';
 import type { OrderItem } from '@/types/api/product';
 import PriceLogModal from './PriceLogModal.vue';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const router = useRouter();
 const message = useMessage();
@@ -693,6 +695,7 @@ const submitting = ref(false);
           <NUpload
             v-model:file-list="fileList"
             action="/api/fe/FileUploadServer/uploadFile"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             :headers="uploadHeaders"
             :data="{ direName: 'order' }"
             :max="5"
@@ -718,6 +721,7 @@ const submitting = ref(false);
           <NUpload
             v-model:file-list="fileList"
             action="/api/fe/FileUploadServer/uploadFile"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             :headers="uploadHeaders"
             :data="{ direName: 'order' }"
             :max="3"

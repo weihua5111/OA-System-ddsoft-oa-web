@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { assertUploadableFormData } from '@/utils/upload-guard';
 
 /** 获取用户信息列表 */
 export function fetchGetUserList(params?: Api.System.UserSearchParams) {
@@ -219,6 +220,8 @@ export function fetchUpdateUserPassword(data: UserPasswordPayload) {
 
 /** 修改用户头像 */
 export function fetchUpdateUserAvatar(formData: FormData) {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(formData);
   return request<boolean>({
     url: '/system/user/profile/avatar',
     method: 'post',

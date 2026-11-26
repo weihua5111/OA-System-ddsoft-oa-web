@@ -35,6 +35,8 @@ import { ACCESS_TOKEN } from '@/store/mutation-types';
 
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 const router = useRouter();
 const route = useRoute();
 const message = useMessage();
@@ -312,6 +314,7 @@ const simpleMarkdownToHtml = (content: string): string => {
         <NFormItem label="上传附件">
           <NUpload
             action="/api/admin/FileUploadServer/uploadFile"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             :headers="headers"
             :data="{ direName: 'forum' }"
             :max="5"

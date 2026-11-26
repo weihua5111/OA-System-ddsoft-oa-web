@@ -33,6 +33,8 @@ import {
 import { batchExportEmployees, batchImportEmployees, downloadEmployeeTemplate } from '@/service/api/modules/personnel';
 import type { EmployeeImportTemplate, ImportResult } from '@/types/api/personnel';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const props = defineProps<{
   visible: boolean;
@@ -139,6 +141,8 @@ async function handleDownloadTemplate() {
 function handleBeforeUpload(options: { file: UploadFileInfo }) {
   const file = options.file;
   if (!file) return false;
+  // 20261126-chenweihua：拦截可执行文件
+  if (!beforeUploadGuard(file)) return false;
 
   const ext = file.name.split('.').pop()?.toLowerCase();
   if (ext !== 'xlsx' && ext !== 'xls') {

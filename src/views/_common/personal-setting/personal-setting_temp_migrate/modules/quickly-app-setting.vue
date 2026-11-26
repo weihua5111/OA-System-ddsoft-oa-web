@@ -28,6 +28,8 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
 import { request } from '@/service/request';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
@@ -295,6 +297,8 @@ async function copyUrl(row: QuicklyApp) {
 // ========== 图片上传 ==========
 function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
   const { file } = options;
+  // 20261126-chenweihua：拦截可执行文件
+  if (!beforeUploadGuard(file)) return false;
   if (file.file) {
     const formData = new FormData();
     formData.append('file', file.file);

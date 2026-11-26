@@ -57,6 +57,8 @@ import {
   saveIndexSetting
 } from '@/service/api/system/personal-setting';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
@@ -326,6 +328,8 @@ function openImagePreview(src: string) {
 
 // 文件上传前置校验
 function beforeUpload(file: File) {
+  // 20261126-chenweihua：拦截可执行文件（NUpload 实参为 { file }，兼容取内层文件）
+  if (!beforeUploadGuard((file as any).file ?? file)) return false;
   const isImg = file.type === 'image/jpeg' || file.type === 'image/png';
   const isLt250k = file.size / 1024 < 250;
   if (!isImg) {

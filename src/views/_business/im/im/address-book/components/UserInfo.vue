@@ -5,6 +5,8 @@
  * 支持当前用户修改个人资料、头像、签名、身份证等
  */
 import { onMounted, reactive, ref } from 'vue';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import {
   NButton,
   NCard,
@@ -142,6 +144,8 @@ async function handleSubmit() {
 
 /** 上传前验证 */
 function beforeUpload(file: File) {
+  // 20261126-chenweihua：拦截可执行文件（NUpload 实参为 { file }，兼容取内层文件）
+  if (!beforeUploadGuard((file as any).file ?? file)) return false;
   const isPicture = file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/bmp';
   if (!isPicture) {
     message.error('只能上传图片文件');

@@ -6,6 +6,7 @@
  */
 
 import { request } from '@/service/request';
+import { assertUploadableFormData } from '@/utils/upload-guard';
 import { buildImUserQrContent } from '@/views/_business/im/im/utils/im-deeplink';
 import type {
   DeptTreeNode,
@@ -101,6 +102,8 @@ export function fetchRoleList() {
  *   不直接把后端原始结构抛给组件。
  */
 export function fetchUploadFile(formData: FormData) {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(formData);
   return request<{ relativeUrl: string; name: string; size: number }>({
     url: '/file/upload',
     method: 'post',
@@ -342,6 +345,8 @@ export function fetchImportUser(data: FormData) {
  * @description 批量导入用户
  */
 export function fetchImportUsers(data: FormData) {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(data);
   return request<{ successCount: number; failCount: number; errors?: string[]; message?: string }>({
     url: '/api/user/import',
     method: 'post',

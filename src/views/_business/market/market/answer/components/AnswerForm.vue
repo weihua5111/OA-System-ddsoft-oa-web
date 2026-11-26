@@ -27,6 +27,8 @@ import {
   TextOutline
 } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 interface Attachment {
   name: string;
   size: number;
@@ -344,6 +346,7 @@ defineExpose({
         </div>
         <NUpload
           :action="uploadUrl"
+          :before-upload="({ file }) => beforeUploadGuard(file)"
           :headers="uploadHeaders"
           :max="3"
           :max-size="10"

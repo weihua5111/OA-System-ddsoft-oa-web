@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { NBadge, NButton, NGi, NGrid, NIcon, NImage, NSpace, NText, NTooltip, useMessage } from 'naive-ui';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => [],
@@ -78,6 +80,8 @@ async function handleFileChange(event: Event) {
       message.warning(`${file.name} 文件大小超过 5MB`);
       continue;
     }
+    // 20261126-chenweihua：拦截可执行文件
+    if (!beforeUploadGuard(file)) continue;
 
     try {
       const url = await uploadImage(file);

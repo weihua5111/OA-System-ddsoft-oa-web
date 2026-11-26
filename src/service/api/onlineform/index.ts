@@ -3,6 +3,7 @@
  * @description 提供在线表单的 CRUD、版本管理、分享、评论等功能
  */
 import { request } from '@/service/request';
+import { assertUploadableFile } from '@/utils/upload-guard';
 import type {
   BatchExportParams,
   ExcelExportParams,
@@ -278,6 +279,8 @@ export function likeOnlineFormComment(id: string) {
 
 /** 上传并导入Excel */
 export function importOnlineFormExcel(file: File) {
+  // 20261126-chenweihua：上传前拦截可执行/脚本类文件
+  assertUploadableFile(file);
   const formData = new FormData();
   formData.append('file', file);
   return request<ExcelImportResult>({

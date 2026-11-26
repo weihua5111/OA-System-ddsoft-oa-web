@@ -29,6 +29,8 @@ import {
   useMessage
 } from 'naive-ui';
 import { fetchTaskMiniSave } from '@/service/api/oa';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 import { $t } from '@/locales';
 import UserSelector from '@/components/UserSelector.vue';
@@ -688,6 +690,7 @@ function handleRefresh() {
           <NUpload
             v-if="taskMiniStore.config?.newShowAttach === '1'"
             action="/api/flow/FileUploadServer/uploadFile"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             :data="{ direName: 'task' }"
             :show-upload-list="false"
             @change="handleUpload"

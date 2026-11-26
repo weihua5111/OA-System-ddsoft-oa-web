@@ -10,6 +10,7 @@
  */
 import dayjs from 'dayjs';
 import { request as flatRequest } from '@/service/request';
+import { assertUploadableFile } from '@/utils/upload-guard';
 import type {
   CrmApproval,
   CrmApprovalActionCmd,
@@ -1068,6 +1069,8 @@ export function fetchCrmImportModules() {
  * 解析放服务端才不会出现两边对不上。
  */
 export function previewCrmImport(module: string, file: File) {
+  // 20261126-chenweihua：上传前拦截可执行/脚本类文件
+  assertUploadableFile(file);
   const form = new FormData();
   form.append('file', file);
   return request<CrmImportPreview>({ url: `/crm/import/${module}/preview`, method: 'post', data: form });

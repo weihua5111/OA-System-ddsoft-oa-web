@@ -5,6 +5,8 @@ import { Document, Folder, Loading, MoreFilled, Plus, Search, UploadFilled } fro
 import * as libraryApi from '@/service/api/filemanager';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { formatSize } from '@/utils/format-size';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { openFilePreview, openOfficeDocument } from '@/components/file-viewer';
 import { $t } from '@/locales';
 
@@ -486,6 +488,8 @@ const handleCleanOrphaned = guardCleaningOrphaned(async () => {
 
 // 文库文件上传
 const handleBeforeUpload = (file: any) => {
+  // 20261126-chenweihua：拦截可执行文件（NUpload 实参为 { file }，兼容取内层文件）
+  if (!beforeUploadGuard(file?.file ?? file)) return false;
   uploading.value = true;
   uploadProgress.value = 0;
   return true;

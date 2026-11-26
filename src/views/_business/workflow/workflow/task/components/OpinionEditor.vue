@@ -5,6 +5,8 @@ import { NButton, NCard, NIcon, NInput, NModal, NPopover, NSpace, NUpload, useMe
 import type { UploadFileInfo } from 'naive-ui';
 import { ServerOutline } from '@vicons/ionicons5';
 import { deleteFile, uploadFile } from '@/service/api/file';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { getSessionToken } from '@/utils/auth/tokenStore';
 import { getToken as getAccessToken } from '@/store/modules/auth/shared';
 import { openFilePreview } from '@/components/file-viewer';
@@ -270,6 +272,7 @@ defineExpose({
         <NUpload
           v-model:file-list="fileList"
           :action="uploadAction"
+          :before-upload="({ file }) => beforeUploadGuard(file)"
           :headers="uploadHeaders"
           multiple
           :max="10"

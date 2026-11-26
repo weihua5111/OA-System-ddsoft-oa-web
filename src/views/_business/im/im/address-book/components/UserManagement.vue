@@ -5,6 +5,8 @@
  * 支持用户列表、分页、搜索、导入导出、新增编辑删除
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import {
   NAvatar,
   NButton,
@@ -825,6 +827,7 @@ const uploadData = { direName: 'userAvatar' };
               <NButton type="primary" @click="downloadTemplate">下载模板</NButton>
               <NUpload
                 :action="uploadAction"
+                :before-upload="({ file }) => beforeUploadGuard(file)"
                 :headers="uploadHeaders"
                 :data="uploadData"
                 :show-file-list="false"
@@ -1122,6 +1125,7 @@ const uploadData = { direName: 'userAvatar' };
               <div class="upload-box">
                 <NUpload
                   :action="uploadAction"
+                  :before-upload="({ file }) => beforeUploadGuard(file)"
                   :headers="uploadHeaders"
                   :data="uploadData"
                   :show-file-list="false"
@@ -1147,6 +1151,7 @@ const uploadData = { direName: 'userAvatar' };
               <div class="upload-box">
                 <NUpload
                   :action="uploadAction"
+                  :before-upload="({ file }) => beforeUploadGuard(file)"
                   :headers="uploadHeaders"
                   :data="uploadData"
                   :show-file-list="false"
@@ -1249,6 +1254,7 @@ const uploadData = { direName: 'userAvatar' };
               <NFormItem label="身份证正面">
                 <NUpload
                   :action="uploadAction"
+                  :before-upload="({ file }) => beforeUploadGuard(file)"
                   :headers="uploadHeaders"
                   :data="uploadData"
                   :show-file-list="false"
@@ -1263,6 +1269,7 @@ const uploadData = { direName: 'userAvatar' };
               <NFormItem label="身份证反面">
                 <NUpload
                   :action="uploadAction"
+                  :before-upload="({ file }) => beforeUploadGuard(file)"
                   :headers="uploadHeaders"
                   :data="uploadData"
                   :show-file-list="false"

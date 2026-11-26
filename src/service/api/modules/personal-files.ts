@@ -4,6 +4,7 @@
  */
 
 import { request } from '@/service/request';
+import { assertUploadableFormData } from '@/utils/upload-guard';
 import type {
   DictItem,
   UserArchiveVO,
@@ -49,6 +50,8 @@ export function saveUserInfo(data: Partial<UserInfoForm>) {
  * 前端后端 /system/user/avatar
  */
 export function uploadAvatar(userId: string | number, formData: FormData) {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(formData);
   return request<{ avatar: string }>({
     url: '/system/user/avatar',
     method: 'post',
@@ -61,6 +64,8 @@ export function uploadAvatar(userId: string | number, formData: FormData) {
  * 前端后端 /system/user/signature
  */
 export function uploadSignature(userId: string | number, formData: FormData) {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(formData);
   return request<{ signature: string }>({
     url: '/system/user/signature',
     method: 'post',
@@ -88,6 +93,8 @@ export function saveUserDegree(data: { userDegreeList: UserDegree[] }) {
  * 前端后端 /admin/file_upload
  */
 export function uploadDegreeCertificate(userId: string | number, formData: FormData) {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(formData);
   return request<FileInfo>({
     url: '/admin/file_upload',
     method: 'post',

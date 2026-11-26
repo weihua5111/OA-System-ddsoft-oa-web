@@ -4,6 +4,7 @@
  * 公开端 /data-query/open/** 是 @SaIgnore 匿名接口，由短码 + 启停 + 截止 + 次数 + 限流守卫。
  */
 import { request } from '@/service/request';
+import { assertUploadableFile } from '@/utils/upload-guard';
 import type {
   DataQueryDetail,
   DataQueryListItem,
@@ -35,6 +36,8 @@ export function fetchDataQueryDetail(id: string) {
 
 /** 表格预解析（不落库）：返回可选列 / 数据行数 / 前 3 行样例 */
 export function fetchDataQueryPreview(file: File, headerRow: number, startRow: number) {
+  // 20261126-chenweihua：上传前拦截可执行/脚本类文件
+  assertUploadableFile(file);
   const formData = new FormData();
   formData.append('file', file);
   return unwrap<DataQueryPreview>(
@@ -71,6 +74,8 @@ export async function downloadDataQuerySource(id: string): Promise<Blob> {
 }
 
 export function saveDataQuery(file: File, config: DataQuerySaveConfig) {
+  // 20261126-chenweihua：上传前拦截可执行/脚本类文件
+  assertUploadableFile(file);
   const formData = new FormData();
   formData.append('file', file);
   formData.append('config', new Blob([JSON.stringify(config)], { type: 'application/json' }));
@@ -88,6 +93,8 @@ export function saveDataQuery(file: File, config: DataQuerySaveConfig) {
 export function updateDataQuery(file: File | null, config: DataQuerySaveConfig) {
   const formData = new FormData();
   if (file) {
+    // 20261126-chenweihua：换表重传时同样拦截可执行文件（file 为空表示沿用原表，不检查）
+    assertUploadableFile(file);
     formData.append('file', file);
   }
   formData.append('config', new Blob([JSON.stringify(config)], { type: 'application/json' }));

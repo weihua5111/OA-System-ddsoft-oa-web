@@ -29,6 +29,8 @@ import { saveUserDegree } from '@/service/api/modules/personnel';
 import { openFilePreview } from '@/components/file-viewer';
 import type { FileInfo, UserDegree } from '@/types/api/personnel';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const props = defineProps<{
   userId: string;
@@ -279,6 +281,7 @@ function handleCancel() {
             <template v-if="editIndex === index">
               <NUpload
                 :action="uploadUrl"
+                :before-upload="({ file }) => beforeUploadGuard(file)"
                 :headers="uploadHeaders"
                 :data="{ direName: 'degree' }"
                 :show-file-list="false"

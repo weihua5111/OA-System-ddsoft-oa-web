@@ -27,6 +27,8 @@ import {
 import type { FormRules, UploadFileInfo } from 'naive-ui';
 import { AddOutline, CloseOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import {
   fetchCustomerCategory,
   fetchProjectLabelDict,
@@ -577,6 +579,7 @@ watch(
                 <NFormItem label="附件">
                   <NUpload
                     action="/api/admin/FileUploadServer/uploadFile"
+                    :before-upload="({ file }) => beforeUploadGuard(file)"
                     :data="{ direName: 'project' }"
                     :file-list="fileList"
                     @update:file-list="list => (fileList = list)"

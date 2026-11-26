@@ -87,6 +87,8 @@ import {
   fetchRejectableSteps
 } from '@/service/api/workflow';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import Icon from '@/components/common/Icon.vue';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -1610,6 +1612,8 @@ function handleUpload(options: {
 }) {
   const fileObj = options.file.file as File;
   if (!fileObj) return;
+  // 20261126-chenweihua：拦截可执行文件
+  if (!beforeUploadGuard(fileObj)) return;
 
   const formData = new FormData();
   formData.append('file', fileObj);

@@ -22,6 +22,8 @@ import {
 import type { SelectOption, UploadFileInfo } from 'naive-ui';
 import { type FlowProcate, fetchSaveProcate } from '@/service/api/workflow';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -188,6 +190,8 @@ function handleUploadChange(options: { file: UploadFileInfo; fileList: UploadFil
  */
 function handleBeforeUpload(options: { file: UploadFileInfo }) {
   const file = options.file;
+  // 20261126-chenweihua：拦截可执行文件
+  if (!beforeUploadGuard(file)) return false;
   const fileObj = file.file as File | undefined;
   const isImage = file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/gif';
 

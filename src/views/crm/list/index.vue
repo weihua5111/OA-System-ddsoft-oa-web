@@ -17,6 +17,8 @@ import {
   SearchOutline
 } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { getLocale } from '@/utils/format';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import {
@@ -3178,6 +3180,7 @@ onMounted(() => {
             :max="5"
             :headers="{ Authorization: 'Bearer ' + (useAuthStore().token || '') }"
             action="/api/crm/service/upload"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             accept="*"
             list-type="button"
           >

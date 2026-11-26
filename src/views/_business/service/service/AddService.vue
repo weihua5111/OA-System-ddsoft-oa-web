@@ -4,6 +4,8 @@
  * @author chenweihua
  */
 import { onMounted, ref, watch } from 'vue';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import {
   NButton,
   NCard,
@@ -341,6 +343,7 @@ onMounted(() => {
                     <template v-else>
                       <NUpload
                         action="/api/fe/FileUploadServer/uploadFile"
+                        :before-upload="({ file }) => beforeUploadGuard(file)"
                         :data="{ direName: 'service' }"
                         :max="1"
                         accept="image/*"
@@ -424,6 +427,7 @@ onMounted(() => {
                     <template v-else>
                       <NUpload
                         action="/api/fe/FileUploadServer/uploadFile"
+                        :before-upload="({ file }) => beforeUploadGuard(file)"
                         :data="{ direName: 'service' }"
                         :max="1"
                         accept="image/*"

@@ -21,6 +21,8 @@ import {
 import { fetchGetStepSetting as apiFetchGetStepSetting } from '@/service/api/workflow';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import StartProcessSet from './StartProcessSet.vue';
@@ -876,6 +878,8 @@ function changeUploadIcon(options: any) {
 
 /** 上传前校验 */
 function beforeUpload(options: any) {
+  // 20261126-chenweihua：拦截可执行文件
+  if (!beforeUploadGuard(options.file)) return false;
   const isImage = options.file.type === 'image/jpeg' || options.file.type === 'image/png';
   if (!isImage) {
     message.error('只能上传图片文件!');
@@ -1406,6 +1410,7 @@ watch(
                       :action="fileAction"
                       :headers="headers"
                       :data="document"
+                      :before-upload="({ file }) => beforeUploadGuard(file)"
                       :file-list="item.fileList"
                       @update:file-list="fileList => handleChangeFile({ fileList }, routerIndex, trueIndex)"
                     >
@@ -1450,6 +1455,7 @@ watch(
                       :action="fileAction"
                       :headers="headers"
                       :data="document"
+                      :before-upload="({ file }) => beforeUploadGuard(file)"
                       :file-list="routerItem.resultTrue.fileList"
                       @update:file-list="fileList => handleResultChangeFile({ fileList }, routerIndex)"
                     >

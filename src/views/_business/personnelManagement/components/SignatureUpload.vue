@@ -8,6 +8,8 @@ import { computed, ref } from 'vue';
 import { NButton, NCard, NIcon, NImage, NImageGroup, useMessage } from 'naive-ui';
 import { CloseOutline, CloudUploadOutline, EyeOutline } from '@vicons/ionicons5';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const props = defineProps<{
   userId: string;
@@ -46,6 +48,8 @@ const hasSignature = computed(() => Boolean(currentSignature.value));
 // 处理文件上传
 async function handleUpload(options: { file: File; event?: ProgressEvent }) {
   if (!options.file) return;
+  // 20261126-chenweihua：拦截可执行文件
+  if (!beforeUploadGuard(options.file)) return;
 
   // 验证文件类型
   const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];

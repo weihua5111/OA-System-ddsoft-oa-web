@@ -39,6 +39,8 @@ import {
   uploadFile
 } from '@/service/api/system/personal-setting';
 import { useAuthStore } from '@/store';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { $t } from '@/locales';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import AuthoritySet from '@/components/AuthoritySetModal.vue';
@@ -308,6 +310,8 @@ const platformOptions = [
 
 // 上传前校验
 function beforeUpload(file: File) {
+  // 20261126-chenweihua：拦截可执行文件（NUpload 实参为 { file }，兼容取内层文件）
+  if (!beforeUploadGuard((file as any).file ?? file)) return false;
   const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
   if (!isJpgOrPng) {
     message.error($t('page.personalSetting.appClassify.text1'));
@@ -1033,6 +1037,8 @@ function handleDesignerChange(data: any, cls: string) {
 
 // 上传图片
 async function handleImageUpload(file: File, type: string, index: number) {
+  // 20261126-chenweihua：拦截可执行文件
+  if (!beforeUploadGuard(file)) return;
   const formData = new FormData();
   formData.append('file', file);
 

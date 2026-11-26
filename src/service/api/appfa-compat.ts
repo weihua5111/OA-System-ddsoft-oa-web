@@ -10,6 +10,7 @@
  * prod：Nginx 把 /prod-api 反代到后端根 → /prod-api/fa/** 同源直达。
  */
 import { getAuthorization } from '@/service/request/shared';
+import { assertUploadableFile } from '@/utils/upload-guard';
 
 const API_BASE = import.meta.env.VITE_APP_BASE_API || '/dev-api';
 
@@ -85,6 +86,8 @@ export async function fetchDeleteAppIcon(id: string): Promise<void> {
  * 返回可直接回填 item.icon 的相对路径。
  */
 export async function uploadTabBarIcon(file: File): Promise<{ url: string; fileName: string; fileSize: number }> {
+  // 20261126-chenweihua：fetch 直传旧后台同样拦截可执行文件
+  assertUploadableFile(file);
   const fd = new FormData();
   fd.append('file', file);
   fd.append('direName', 'tabbar');

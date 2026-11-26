@@ -21,6 +21,8 @@ import {
 import type { UploadFileInfo } from 'naive-ui';
 import { AddOutline, ThumbsUpOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { addComment, addLike, deleteLike, fetchCommentList } from './api';
 import type { ProjectComment } from './types';
 import CommentChildren from './CommentChildren.vue';
@@ -199,6 +201,7 @@ onMounted(() => {
       <div class="comment-actions">
         <NUpload
           action="/api/admin/FileUploadServer/uploadFile"
+          :before-upload="({ file }) => beforeUploadGuard(file)"
           :data="{ direName: 'project' }"
           :file-list="fileList"
           multiple

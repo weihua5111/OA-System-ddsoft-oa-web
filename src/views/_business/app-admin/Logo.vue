@@ -17,6 +17,8 @@ import {
 import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
 import { fetchDeleteLogo, fetchGetLogoList, fetchSaveLogo } from '@/service/api/app-admin';
 import { getToken } from '@/store/modules/auth/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { getServiceBaseURL } from '@/utils/service';
 import { $t } from '@/locales';
 
@@ -259,6 +261,7 @@ fetchData();
       <NUpload
         v-model:file-list="fileList"
         :action="uploadAction"
+        :before-upload="({ file }) => beforeUploadGuard(file)"
         :headers="headers"
         :max="1"
         accept=".jpg,.png,.ico,.svg"

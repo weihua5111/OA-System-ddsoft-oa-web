@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { assertUploadableFormData } from '@/utils/upload-guard';
 import type {
   AnonShareFile,
   AnonShareInfo,
@@ -303,6 +304,8 @@ export const createFolder = (folderName: string, parentId?: number) => {
 
 // 上传文件
 export const fileUpload = (data: FormData) => {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(data);
   return request.post<any>('fe/file-manager/upload', data, {
     headers: { 'Content-Type': 'multipart/form-data' }
   });
@@ -1254,6 +1257,8 @@ export const deleteFileAuths = (params: { fileId: number }) => {
 
 // ✅ 20260604-已对齐：文库文件上传
 export const libraryFileUpload = (data: FormData) => {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(data);
   return request.post<any>('fe/file/library/upload', data, {
     headers: { 'Content-Type': 'multipart/form-data' }
   });

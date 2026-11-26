@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { assertUploadableFile } from '@/utils/upload-guard';
 
 /** 获取系统设置数据 */
 export function fetchGetSystemConfig() {
@@ -1919,6 +1920,8 @@ export function delAppUrlSettin(params: { id: string | number }) {
  * 2. 不手动设置 `Content-Type`，让浏览器自动补齐 `boundary`，兼容性更好。
  */
 export async function uploadFile(file: File, module: string = LOGIN_SETTINGS_UPLOAD_MODULE) {
+  // 20261126-chenweihua：统一入口前置拦截可执行/脚本类文件（全系统上传守卫）
+  assertUploadableFile(file);
   const formData = new FormData();
   formData.append('upfile', file);
   formData.append('file', file);

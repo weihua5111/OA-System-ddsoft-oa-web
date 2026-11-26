@@ -42,6 +42,8 @@ import {
 import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { useAuthStore } from '@/store/modules/auth';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import { demoMode } from '../demo/mode';
 
@@ -1485,6 +1487,7 @@ onMounted(() => {
             :max="5"
             :headers="{ Authorization: 'Bearer ' + (useAuthStore().token || '') }"
             action="/api/crm/service/upload"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             accept="*"
           >
             <NButton size="small">
@@ -1543,6 +1546,7 @@ onMounted(() => {
             :max="5"
             :headers="{ Authorization: 'Bearer ' + (useAuthStore().token || '') }"
             action="/api/crm/service/processing/upload"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             accept="*"
           >
             <NButton size="small">

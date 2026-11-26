@@ -4,6 +4,7 @@
  * 补充 document 模块需要的 API
  */
 import { request } from '@/service/request';
+import { assertUploadableFormData } from '@/utils/upload-guard';
 import type {
   FileAuthRel,
   FileItem,
@@ -16,6 +17,8 @@ import type {
 
 /** 文件上传（直接上传） */
 export function fetchFileUpload(formData: FormData) {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(formData);
   return request<FileItem[]>({
     url: '/admin/file_upload/direct',
     method: 'post',

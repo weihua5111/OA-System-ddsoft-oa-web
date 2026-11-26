@@ -8,6 +8,8 @@ import { NButton, NIcon, NImage, NImageGroup, NProgress, NSpace, NUpload, useMes
 import type { UploadFileInfo } from 'naive-ui';
 import { AddOutline, CloseOutline, ImageOutline } from '@vicons/ionicons5';
 import { $t } from '@/locales';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 interface Props {
   modelValue?: string[];
@@ -108,6 +110,7 @@ defineExpose({ setUrls });
     <NUpload
       v-model:file-list="fileList"
       :action="uploadRequest"
+      :before-upload="({ file }) => beforeUploadGuard(file)"
       :accept="accept"
       :max="limit"
       :multiple="limit > 1"

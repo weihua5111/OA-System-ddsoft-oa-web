@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { openFilePreview } from '@/components/file-viewer';
 const props = withDefaults(defineProps<Props>(), {
   detail: false,
@@ -185,6 +187,7 @@ function uploadPreview(file: Record<string, any>, column: Record<string, any>, d
   <component
     :is="getComponent(item.type, item.component)"
     :action="item.action"
+    :before-upload="item.type === 'upload' ? beforeUploadGuard : undefined"
     :append="item.append"
     :accordion="item.accordion"
     :typeslot="item.typeslot"

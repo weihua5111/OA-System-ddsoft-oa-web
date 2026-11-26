@@ -4,6 +4,8 @@ import type { UploadFileInfo, UploadProps } from 'naive-ui';
 import type { JSX } from 'vue/jsx-runtime';
 import { fetchBatchDeleteOss } from '@/service/api/system/oss';
 import { getToken } from '@/store/modules/auth/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { getServiceBaseURL } from '@/utils/service';
 import { AcceptType } from '@/enum/business';
 
@@ -102,6 +104,8 @@ const headers: Record<string, string> = {
 function beforeUpload(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
   fileNum += 1;
   const { file } = options;
+  // 20261126-chenweihua：拦截可执行文件
+  if (!beforeUploadGuard(file)) return false;
 
   // 检测文件类型
   if (accept.value) {

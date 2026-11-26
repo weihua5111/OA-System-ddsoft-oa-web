@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { assertUploadableFile } from '@/utils/upload-guard';
 
 /** 应用分类列表查询参数 */
 export interface AppClassifyListParams {
@@ -316,6 +317,8 @@ export function fetchExportClassifyConfig() {
 
 /** 导入分类配置 */
 export function fetchImportClassifyConfig(file: File) {
+  // 20261126-chenweihua：上传前拦截可执行/脚本类文件
+  assertUploadableFile(file);
   const formData = new FormData();
   formData.append('file', file);
   return request<boolean>({

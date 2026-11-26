@@ -21,6 +21,8 @@ import type { UploadFileInfo } from 'naive-ui';
 import { AddCircleOutline, RemoveCircleOutline } from '@vicons/ionicons5';
 import { type BootSettingsParams, fetchGuideConfigList, fetchSaveGuideConfig } from '@/service/api/workflow';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { decodeHtmlEntities } from '@/utils/htmlEntities';
 const props = defineProps<Props>();
 
@@ -684,6 +686,7 @@ watch(
                   <NUpload
                     v-model:file-list="item.fileList"
                     :action="fileAction"
+                    :before-upload="({ file }) => beforeUploadGuard(file)"
                     :headers="getUploadHeaders()"
                     :data="uploadData"
                     :max="1"
@@ -720,6 +723,7 @@ watch(
                 <NUpload
                   v-model:file-list="fileList"
                   :action="fileAction"
+                  :before-upload="({ file }) => beforeUploadGuard(file)"
                   :headers="getUploadHeaders()"
                   :data="uploadData"
                   :max="1"
@@ -815,6 +819,7 @@ watch(
                     <NUpload
                       v-model:file-list="stepItem.fileList"
                       :action="fileAction"
+                      :before-upload="({ file }) => beforeUploadGuard(file)"
                       :headers="getUploadHeaders()"
                       :data="uploadData"
                       name="upfile"

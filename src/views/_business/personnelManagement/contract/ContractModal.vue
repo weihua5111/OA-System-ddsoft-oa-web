@@ -45,6 +45,8 @@ import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { openFilePreview } from '@/components/file-viewer';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const props = defineProps<Props>();
 
@@ -640,6 +642,7 @@ watch(showModal, val => {
           <NUpload
             ref="uploadRef"
             action="/api/fe/FileUploadServer/uploadFile"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             :data="{ direName: 'contract' }"
             :headers="uploadHeaders"
             :show-file-list="false"

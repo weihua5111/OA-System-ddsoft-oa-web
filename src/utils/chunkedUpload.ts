@@ -10,6 +10,8 @@
 import { getAuthorization } from '@/service/request/shared';
 // 20261115-chenweihua：P0-04 全文流式 SHA-256 独立模块（便于标准向量单测）
 import { Sha256 } from './sha256';
+// 20261126-chenweihua：分片上传同样禁止可执行/脚本类文件（在切片前按原始文件名拦截）
+import { assertUploadableFile } from './upload-guard';
 
 // 20260909-陈伟华：定义错误类型枚举，用于区分不同的上传错误
 export enum UploadErrorType {
@@ -458,6 +460,9 @@ export class ChunkedUploader {
    * @param parentId - 本任务的目标目录；不传则沿用实例默认目录（兼容旧调用方）
    */
   async addTask(file: File, module: string = 'filemanager', parentId?: string | number | null): Promise<UploadTask> {
+    // 20261126-chenweihua：入队前先拦截可执行文件；throw 由调用方（useUpload 等）的 catch 提示。
+    // 必须在这里拦：分片后各片是无扩展名的 Blob，slice/upload 端点无法再按文件名识别。
+    assertUploadableFile(file);
     const taskId = `${file.name}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
     const task: UploadTask = {

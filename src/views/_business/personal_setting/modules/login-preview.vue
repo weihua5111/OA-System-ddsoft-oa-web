@@ -25,6 +25,8 @@ import {
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import { $t } from '@/locales';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 // 【对齐旧tr LoginPreview.vue: withDefaults】
 const props = withDefaults(defineProps<Props>(), {
@@ -279,6 +281,7 @@ function handlePreview() {
       <NSpace>
         <NUpload
           :action="fileAction"
+          :before-upload="({ file }) => beforeUploadGuard(file)"
           :data="{ direName: 'login' }"
           :file-list="fileList"
           :show-file-list="false"
@@ -404,6 +407,7 @@ function handlePreview() {
             <NUpload
               v-if="isEdit"
               :action="fileAction"
+              :before-upload="({ file }) => beforeUploadGuard(file)"
               :data="{ direName: 'login' }"
               :file-list="fileList"
               :show-file-list="false"
@@ -420,6 +424,7 @@ function handlePreview() {
             <NUpload
               v-if="isEdit"
               :action="fileAction"
+              :before-upload="({ file }) => beforeUploadGuard(file)"
               :data="{ direName: 'login' }"
               :file-list="fileList"
               :show-file-list="false"
@@ -456,6 +461,7 @@ function handlePreview() {
             <NUpload
               v-if="isEdit"
               :action="fileAction"
+              :before-upload="({ file }) => beforeUploadGuard(file)"
               :data="{ direName: 'login' }"
               :file-list="fileList"
               :show-file-list="false"
@@ -473,6 +479,7 @@ function handlePreview() {
             <NUpload
               v-if="isEdit"
               :action="fileAction"
+              :before-upload="({ file }) => beforeUploadGuard(file)"
               :data="{ direName: 'login' }"
               :file-list="fileList"
               :show-file-list="false"

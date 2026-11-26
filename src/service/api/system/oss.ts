@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { assertUploadableFile } from '@/utils/upload-guard';
 
 /** 获取文件管理列表 */
 export function fetchGetOssList(params?: Api.System.OssSearchParams) {
@@ -27,6 +28,8 @@ export function fetchGetOssListByIds(ossIds: CommonType.IdType[]) {
 
 /** 上传文件 */
 export function fetchUploadFile(file: File, timeout = 60 * 1000) {
+  // 20261126-chenweihua：上传前拦截可执行/脚本类文件
+  assertUploadableFile(file);
   const formData = new FormData();
   formData.append('file', file);
   return request<Api.System.Oss>({
@@ -46,6 +49,8 @@ export function fetchUploadFile(file: File, timeout = 60 * 1000) {
  * @param fieldName FormData 字段名，默认 'file'
  * @returns 返回与 fetchUploadFile 一致的 Oss 结构 */
 export function fetchUploadFileToUrl(file: File, uploadUrl: string, fieldName = 'file') {
+  // 20261126-chenweihua：自定义 URL 直传（Umo Editor 等）同样拦截可执行文件
+  assertUploadableFile(file);
   const formData = new FormData();
   formData.append(fieldName, file);
   return request<Api.System.Oss>({

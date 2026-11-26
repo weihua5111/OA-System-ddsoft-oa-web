@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import type { UploadFileInfo } from 'naive-ui';
 import { getToken } from '@/store/modules/auth/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { useDownload } from '@/hooks/business/download';
 import { getServiceBaseURL } from '@/utils/service';
 import type FileUpload from '@/components/custom/file-upload.vue';
@@ -124,6 +126,7 @@ watch(visible, () => {
       ref="uploadRef"
       v-model:file-list="fileList"
       :action="`${baseURL}/system/dept/importData`"
+      :before-upload="({ file }) => beforeUploadGuard(file)"
       :headers="headers"
       :data="data"
       :max="1"

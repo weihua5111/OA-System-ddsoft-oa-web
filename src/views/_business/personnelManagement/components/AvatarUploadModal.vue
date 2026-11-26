@@ -9,6 +9,8 @@ import { NButton, NIcon, NModal, NSpin, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import { CloudUploadOutline } from '@vicons/ionicons5';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const props = defineProps<{
   visible: boolean;
@@ -121,6 +123,7 @@ function handleConfirm() {
         <!-- 上传区域 -->
         <NUpload
           :action="uploadUrl"
+          :before-upload="({ file }) => beforeUploadGuard(file)"
           :headers="uploadHeaders"
           :data="{ direName: 'avatar' }"
           :show-file-list="false"

@@ -12,6 +12,8 @@ import { onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { checkin, fetchExecuteDetail, fetchServiceRuntimeConfig, submitExecute } from '@/service/api/reservation';
 import { request } from '@/service/request';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { usePortalText } from '@/hooks/reservation';
 import DynamicForm from '../components/DynamicForm.vue';
 import StatusTag from '../components/StatusTag.vue';
@@ -76,6 +78,8 @@ async function onUpload(e: Event) {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
+  // 20261126-chenweihua：拦截可执行文件
+  if (!beforeUploadGuard(file)) return;
   const fd = new FormData();
   fd.append('file', file);
   try {

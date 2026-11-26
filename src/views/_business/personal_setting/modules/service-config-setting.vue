@@ -49,6 +49,8 @@ import {
 import { fetchDeleteFile } from '@/service/api/project';
 import { request } from '@/service/request';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { $t } from '@/locales';
 
@@ -768,6 +770,8 @@ function delAppClassify(index: number, id: any, type: string) {
 // 【对齐旧tr第597-616行】changeUpload函数
 
 function beforeUpload(file: File) {
+  // 20261126-chenweihua：拦截可执行文件（NUpload 实参为 { file }，兼容取内层文件）
+  if (!beforeUploadGuard((file as any).file ?? file)) return false;
   // 【对齐旧tr第586-595行】beforeUpload函数
   const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
   if (!isJpgOrPng) {

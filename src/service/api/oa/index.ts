@@ -4,6 +4,7 @@
  * @version 1.0.0
  */
 import { request } from '@/service/request';
+import { assertUploadableFormData } from '@/utils/upload-guard';
 
 // ============================================================
 // 任务管理 API
@@ -953,6 +954,8 @@ export function fetchContractTypeDict() {
 
 /** 上传合同附件 */
 export function fetchContractUpload(data: FormData) {
+  // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
+  assertUploadableFormData(data);
   return request<{ fileName: string; filePath: string }>({
     url: '/oa/contract/upload',
     method: 'post',

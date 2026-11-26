@@ -12,6 +12,7 @@
  */
 import { request as flatRequest } from '@/service/request';
 import { uploadFile } from '@/service/api/system/personal-setting';
+import { assertUploadableFile } from '@/utils/upload-guard';
 import type {
   Acceptance,
   ApiResult,
@@ -2098,6 +2099,8 @@ export function saveBlob(blob: Blob, filename: string) {
 export function importTaskExcel(
   file: File
 ): Promise<ApiResult<{ total: number; success: number; failed: number; errors: { row: number; message: string }[] }>> {
+  // 20261126-chenweihua：上传前拦截可执行/脚本类文件
+  assertUploadableFile(file);
   const formData = new FormData();
   formData.append('file', file);
   return strictCall(

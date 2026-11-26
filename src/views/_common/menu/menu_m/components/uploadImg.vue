@@ -4,6 +4,8 @@ import { NButton, NIcon, NImage, NModal, NSpin, NUpload, useMessage } from 'naiv
 import type { UploadFileInfo } from 'naive-ui';
 import { AddOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const props = defineProps<{
   modelValue?: string;
@@ -95,6 +97,8 @@ function handleChange({ fileList: newFileList }: { fileList: UploadFileInfo[] })
 
 // 上传前校验
 const beforeUpload = (file: File) => {
+  // 20261126-chenweihua：拦截可执行文件（NUpload 实参为 { file }，兼容取内层文件）
+  if (!beforeUploadGuard((file as any).file ?? file)) return false;
   const isImage = file.type === 'image/jpeg' || file.type === 'image/png';
   if (!isImage) {
     message.error('只能上传 JPG/PNG 格式图片');

@@ -25,6 +25,8 @@ import {
 } from '@/service/api/modules/businessSpecial';
 import { fetchGetClassList, fetchGetColumnList } from '@/service/api/module';
 import { getToken } from '@/store/modules/auth/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 import { getServiceBaseURL } from '@/utils/service';
 
 defineOptions({
@@ -467,6 +469,7 @@ onMounted(async () => {
             :action="uploadAction"
             :headers="headers"
             :data="document"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             :file-list="imageFileList"
             :max="1"
             accept=".jpg,.png"
@@ -481,6 +484,7 @@ onMounted(async () => {
             :action="uploadAction"
             :headers="headers"
             :data="document"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             :file-list="coverFileList"
             :max="1"
             accept=".jpg,.png"

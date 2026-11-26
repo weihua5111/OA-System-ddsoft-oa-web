@@ -76,6 +76,8 @@ import type {
 } from '@/types/api/personnel';
 import UserQRCode from './components/UserQRCode.vue';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 defineOptions({ name: 'PersonalFiles' });
 
@@ -1621,6 +1623,7 @@ onMounted(() => {
                       <div v-if="!eduFlag" class="file-upload-cell">
                         <NUpload
                           :action="uploadUrl"
+                          :before-upload="({ file }) => beforeUploadGuard(file)"
                           :headers="uploadHeaders"
                           :data="{ direName: 'degree' }"
                           :show-file-list="false"
@@ -1929,6 +1932,7 @@ onMounted(() => {
       <div class="avatar-upload-container">
         <NUpload
           action="/api/fe/FileUploadServer/uploadFile"
+          :before-upload="({ file }) => beforeUploadGuard(file)"
           :headers="uploadHeaders"
           :data="{ direName: 'avatar' }"
           :show-file-list="false"

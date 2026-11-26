@@ -5,6 +5,8 @@ import { fetchProductDetail, saveProduct } from '@/service/api/modules/product';
 import { ACCESS_TOKEN } from '@/store/mutation-types';
 import type { ProductItem, ProductSaveParams } from '@/types/api/product';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 interface Props {
   visible: boolean;
@@ -207,6 +209,7 @@ const handlePreview = (file: any) => {
           <NUpload
             v-model:file-list="fileList"
             action="/api/fe/FileUploadServer/uploadFile"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             :headers="headers"
             :data="{ direName: 'product' }"
             list-type="image-card"

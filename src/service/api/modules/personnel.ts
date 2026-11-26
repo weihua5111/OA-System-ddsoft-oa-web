@@ -6,6 +6,7 @@
  */
 
 import { request } from '@/service/request';
+import { assertUploadableFormData } from '@/utils/upload-guard';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import type {
   ContractFilePO,
@@ -609,6 +610,10 @@ export function batchImportEmployees(data: {
   overwriteMode?: boolean;
   validateOnly?: boolean;
 }) {
+  // 20261126-chenweihua：视图层实际传 FormData（Excel 文件），上传前拦截可执行文件
+  if (data instanceof FormData) {
+    assertUploadableFormData(data);
+  }
   return request<ImportResult>({
     url: '/fe/personnel/employee/import',
     method: 'post',

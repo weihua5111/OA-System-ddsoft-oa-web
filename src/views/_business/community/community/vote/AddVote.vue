@@ -10,6 +10,8 @@ import { CloudUploadOutline } from '@vicons/ionicons5';
 import type { CommunityVote, CommunityVoteItem, CommunityVoteItemDTO } from '@/service/api/community/types';
 import { fetchVoteCreate, fetchVotePublish, fetchVoteUpdate } from '@/service/api/community';
 import { getAuthorization } from '@/service/request/shared';
+// 20261126-chenweihua：拦截可执行文件
+import { beforeUploadGuard } from '@/utils/upload-guard';
 
 const props = defineProps<{
   editData?: CommunityVote | null;
@@ -281,6 +283,7 @@ function handleCancel() {
         <NFormItem label="背景图片" path="backgroundPhoto">
           <NUpload
             :action="uploadUrl"
+            :before-upload="({ file }) => beforeUploadGuard(file)"
             :headers="uploadHeaders"
             :data="{ type: 'vote_bg' }"
             :on-success="handleUploadSuccess"
