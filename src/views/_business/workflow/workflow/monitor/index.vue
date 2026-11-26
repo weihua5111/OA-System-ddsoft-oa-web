@@ -59,7 +59,9 @@ import {
   fetchStopProcessInst,
   fetchDeleteProcessInst,
   fetchRestoreProcessInst,
-  fetchDeleteLogic,
+  // 20261126-chenweihua：彻底删除改接物理删除接口（fetchDeleteLogicV2 → thorough-delete），
+  // 原 fetchDeleteLogic（/logic）仅逻辑删除，监控列表仍返回该行，表现为"删了还有数据"
+  fetchDeleteLogicV2,
   fetchGetFlowLogList,
   fetchProcessInstHoldUp,
   fetchAddTempSignUser,
@@ -299,7 +301,9 @@ const handleRestore = guardRestore(async (row: FlowInstanceItem) => {
 /** 彻底删除：确认框确定按钮返回受保护的 Promise，naive-ui 自带 loading，在途重复点击由 guard 忽略 */
 const submitDeleteThorough = guardDeleteThorough(async (instId?: string) => {
   try {
-    await fetchDeleteLogic({ instId });
+    // 20261126-chenweihua：thorough-delete 为物理删除，删后 loadData 列表不再返回该实例；
+    // 普通"删除"（fetchDeleteProcessInst）与逻辑删除（/logic）都只标记 deleteStatus，行仍保留
+    await fetchDeleteLogicV2({ instId });
     message.success('删除成功');
     loadData();
   } catch {
