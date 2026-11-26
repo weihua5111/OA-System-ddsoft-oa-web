@@ -246,6 +246,31 @@
   grid-template-areas: 'base' 'props' 'style' 'event' 'validate';
 }
 
+/* 20261126-chenweihua：右侧属性面板短控件单行显示。
+   开关（是否禁用/是否只读/是否显示清除按钮等）与数字输入框（最大输入长度等）
+   本身只占几十到一百多像素，默认 label-top 让标题独占一行，面板被拉得很长。
+   用 :has() 识别「内容区直接子节点是短控件」的表单项，改为「左标题 + 右控件」
+   的单行布局；输入框/下拉框/表格等长控件保持原有两行布局不变。
+   仅作用于右侧面板 ._fc-r（含表单配置与组件配置两个 tab），不影响画布与预览。 */
+._fc-r .el-form-item--label-top:has(> .el-form-item__content > .el-switch),
+._fc-r .el-form-item--label-top:has(> .el-form-item__content > .el-input-number) {
+  display: flex;
+  align-items: center;
+}
+
+/* 标题取消 label-top 的下边距，与控件同行；超长标题允许自动换行兜底，不撑破面板 */
+._fc-r .el-form-item--label-top:has(> .el-form-item__content > .el-switch) > .el-form-item__label,
+._fc-r .el-form-item--label-top:has(> .el-form-item__content > .el-input-number) > .el-form-item__label {
+  margin-bottom: 0;
+  padding-right: 12px;
+}
+
+/* 控件靠右对齐，与面板内其他单行项视觉统一 */
+._fc-r .el-form-item--label-top:has(> .el-form-item__content > .el-switch) > .el-form-item__content,
+._fc-r .el-form-item--label-top:has(> .el-form-item__content > .el-input-number) > .el-form-item__content {
+  justify-content: flex-end;
+}
+
 ._fc-r-name-input .el-input-group__append {
   width: 25px;
   padding: 0;
