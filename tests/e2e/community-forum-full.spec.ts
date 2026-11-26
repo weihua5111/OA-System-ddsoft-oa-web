@@ -25,15 +25,6 @@ class CommunityCollectedworksPage {
   }
 }
 
-/** 页面对象：社区下载 */
-class CommunityDownloadPage {
-  constructor(private page: Page) {}
-  async goto() {
-    await this.page.goto('/community/download');
-    await waitForLoadingSpinner(this.page);
-  }
-}
-
 /** 页面对象：社区电子书 */
 class CommunityEbookPage {
   constructor(private page: Page) {}
@@ -190,39 +181,6 @@ test.describe('社区论坛测试', () => {
           await option.click();
           await page.waitForTimeout(500);
         }
-      }
-    });
-  });
-
-  // ===== /community/download =====
-  test.describe('/community/download 社区下载', () => {
-    test('页面加载测试 - 社区下载页面应该正常加载', async ({ page }) => {
-      const pg = new CommunityDownloadPage(page);
-      await pg.goto();
-      const container = page.locator('.n-layout, .n-card, [class*="download"]');
-      await expect(container.first()).toBeVisible({ timeout: 10000 });
-    });
-
-    test('核心交互测试 - 下载列表展示', async ({ page }) => {
-      await page.goto('/community/download');
-      await waitForLoadingSpinner(page);
-      const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page
-        .locator(tableSelector)
-        .first()
-        .isVisible({ timeout: 5000 })
-        .catch(() => false);
-      expect(isTableVisible).toBeTruthy();
-    });
-
-    test('边界条件测试 - 下载按钮功能', async ({ page }) => {
-      await page.goto('/community/download');
-      await waitForLoadingSpinner(page);
-      const downloadBtn = page.locator('button:has-text("下载"), a[href*="download"]').first();
-      const isBtnVisible = await downloadBtn.isVisible({ timeout: 3000 }).catch(() => false);
-      if (isBtnVisible) {
-        await downloadBtn.click();
-        await page.waitForTimeout(800);
       }
     });
   });

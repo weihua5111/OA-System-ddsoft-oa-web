@@ -60,11 +60,6 @@ describe('API 入口模块重导出验证', () => {
     expect(module).toBeDefined();
   });
 
-  it('应该能够导入 bazaar 模块', async () => {
-    const module = await import('@/service/api/bazaar');
-    expect(module).toBeDefined();
-  });
-
   it('应该能够导入 formDesign 模块', async () => {
     const module = await import('@/service/api/formDesign');
     expect(module).toBeDefined();

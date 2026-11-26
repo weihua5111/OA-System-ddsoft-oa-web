@@ -51,26 +51,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
-    name: 'adanddocsum',
-    path: '/adanddocsum',
-    component: 'layout.base',
-    meta: {
-      title: 'adanddocsum',
-      i18nKey: 'route.adanddocsum'
-    },
-    children: [
-      {
-        name: 'adanddocsum_adanddocsum',
-        path: '/adanddocsum/adanddocsum',
-        component: 'view.adanddocsum_adanddocsum',
-        meta: {
-          title: 'adanddocsum_adanddocsum',
-          i18nKey: 'route.adanddocsum_adanddocsum'
-        }
-      }
-    ]
-  },
-  {
     name: 'address-book',
     path: '/address-book',
     component: 'layout.base',
@@ -749,15 +729,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'community_community_contract',
               i18nKey: 'route.community_community_contract'
-            }
-          },
-          {
-            name: 'community_community_download',
-            path: '/community/community/download',
-            component: 'view.community_community_download',
-            meta: {
-              title: 'community_community_download',
-              i18nKey: 'route.community_community_download'
             }
           },
           {
@@ -2925,15 +2896,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             },
             children: [
               {
-                name: 'market_market_hhy_bazaar',
-                path: '/market/market/hhy/bazaar',
-                component: 'view.market_market_hhy_bazaar',
-                meta: {
-                  title: 'market_market_hhy_bazaar',
-                  i18nKey: 'route.market_market_hhy_bazaar'
-                }
-              },
-              {
                 name: 'market_market_hhy_formmarket',
                 path: '/market/market/hhy/formmarket',
                 component: 'view.market_market_hhy_formmarket',
@@ -2949,25 +2911,6 @@ export const generatedRoutes: GeneratedRoute[] = [
                 meta: {
                   title: 'market_market_hhy_processmarket',
                   i18nKey: 'route.market_market_hhy_processmarket'
-                }
-              }
-            ]
-          },
-          {
-            name: 'market_market_module',
-            path: '/market/market/module',
-            meta: {
-              title: 'market_market_module',
-              i18nKey: 'route.market_market_module'
-            },
-            children: [
-              {
-                name: 'market_market_module_forum',
-                path: '/market/market/module/forum',
-                component: 'view.market_market_module_forum',
-                meta: {
-                  title: 'market_market_module_forum',
-                  i18nKey: 'route.market_market_module_forum'
                 }
               }
             ]
@@ -3965,15 +3908,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'portal_portal_notes',
               i18nKey: 'route.portal_portal_notes'
-            }
-          },
-          {
-            name: 'portal_portal_panel-settings',
-            path: '/portal/portal/panel-settings',
-            component: 'view.portal_portal_panel-settings',
-            meta: {
-              title: 'portal_portal_panel-settings',
-              i18nKey: 'route.portal_portal_panel-settings'
             }
           },
           {

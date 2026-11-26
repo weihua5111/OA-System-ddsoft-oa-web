@@ -283,8 +283,6 @@ declare module "@elegant-router/types" {
     "404": "/404";
     "500": "/500";
     "about": "/about";
-    "adanddocsum": "/adanddocsum";
-    "adanddocsum_adanddocsum": "/adanddocsum/adanddocsum";
     "address-book": "/address-book";
     "address-book_address-book": "/address-book/address-book";
     "affair-progress": "/affair-progress";
@@ -358,7 +356,6 @@ declare module "@elegant-router/types" {
     "community_community_article": "/community/community/article";
     "community_community_collectedworks": "/community/community/collectedworks";
     "community_community_contract": "/community/community/contract";
-    "community_community_download": "/community/community/download";
     "community_community_microblog": "/community/community/microblog";
     "community_community_notes": "/community/community/notes";
     "community_community_question": "/community/community/question";
@@ -589,11 +586,8 @@ declare module "@elegant-router/types" {
     "market_market": "/market/market";
     "market_market_forum": "/market/market/forum";
     "market_market_hhy": "/market/market/hhy";
-    "market_market_hhy_bazaar": "/market/market/hhy/bazaar";
     "market_market_hhy_formmarket": "/market/market/hhy/formmarket";
     "market_market_hhy_processmarket": "/market/market/hhy/processmarket";
-    "market_market_module": "/market/market/module";
-    "market_market_module_forum": "/market/market/module/forum";
     "meeting": "/meeting";
     "meeting_meeting": "/meeting/meeting";
     "meeting_meeting_meeting-add": "/meeting/meeting/meeting-add";
@@ -699,7 +693,6 @@ declare module "@elegant-router/types" {
     "portal_portal_carousel": "/portal/portal/carousel";
     "portal_portal_desktop": "/portal/portal/desktop";
     "portal_portal_notes": "/portal/portal/notes";
-    "portal_portal_panel-settings": "/portal/portal/panel-settings";
     "portal_portal_portal-home": "/portal/portal/portal-home";
     "portal_portal_project-bi": "/portal/portal/project-bi";
     "portal_portal_project-list": "/portal/portal/project-list";
@@ -1165,7 +1158,6 @@ declare module "@elegant-router/types" {
     | "404"
     | "500"
     | "about"
-    | "adanddocsum"
     | "address-book"
     | "affair-progress"
     | "answer"
@@ -1340,7 +1332,6 @@ declare module "@elegant-router/types" {
     | "social-callback"
     | "user-center"
     | "about"
-    | "adanddocsum_adanddocsum"
     | "address-book_address-book"
     | "affair-progress"
     | "answer"
@@ -1357,7 +1348,6 @@ declare module "@elegant-router/types" {
     | "community_community_article"
     | "community_community_collectedworks"
     | "community_community_contract"
-    | "community_community_download"
     | "community_community"
     | "community_community_microblog"
     | "community_community_notes"
@@ -1399,10 +1389,8 @@ declare module "@elegant-router/types" {
     | "im_pcim"
     | "im_settings"
     | "market_market_forum"
-    | "market_market_hhy_bazaar"
     | "market_market_hhy_formmarket"
     | "market_market_hhy_processmarket"
-    | "market_market_module_forum"
     | "meeting_meeting"
     | "meeting_meeting_meeting-add"
     | "meeting_meeting_meeting-detail"
@@ -1434,7 +1422,6 @@ declare module "@elegant-router/types" {
     | "portal_portal_carousel"
     | "portal_portal_desktop"
     | "portal_portal_notes"
-    | "portal_portal_panel-settings"
     | "portal_portal_portal-home"
     | "portal_portal_project-bi"
     | "portal_portal_project-list"
