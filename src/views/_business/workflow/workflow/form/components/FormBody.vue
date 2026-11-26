@@ -1950,8 +1950,8 @@ defineExpose({
 .wf-frmbody {
   background: rgb(var(--container-bg-color));
   border-radius: 6px;
-  /* 20261126-chenweihua：表单区四周留白——上下 12px、左右 8px，避免内容贴边 */
-  padding: 12px 8px;
+  /* 20261126-chenweihua：表单区四周留白——上下 8px、左右 8px（原上下 12px 按需求收紧） */
+  padding: 8px;
 }
 
 .wf-form-area {
