@@ -1575,6 +1575,23 @@ export function fetchTransferInstUser(data: { instId: string; stepId?: string; t
   });
 }
 
+/**
+ * 20261126-chenweihua：监控转交——把实例当前步骤的全部待办办理人整体改派为「主办+经办」。
+ * 对应后端 ProcessMonitorController /workflow/monitor/transfer（管理员权限）。
+ */
+export function fetchMonitorTransfer(data: {
+  instId?: string;
+  stepId?: string;
+  hostUserId: string;
+  handlerUserIds: string[];
+}) {
+  return request<void>({
+    url: '/workflow/monitor/transfer',
+    method: 'post',
+    data
+  });
+}
+
 /** 委托实例用户（旧接口） */
 export function fetchEntrustInstUser(data: { instId: string; stepId?: string; targetUserId: string }) {
   return request<string | number>({

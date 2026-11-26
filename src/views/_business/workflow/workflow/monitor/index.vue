@@ -65,7 +65,9 @@ import {
   fetchGetFlowLogList,
   fetchProcessInstHoldUp,
   fetchAddTempSignUser,
-  fetchTransferInstUser,
+  // 20261126-chenweihua：转交改接监控转交接口（主办+经办整体改派），
+  // 原 fetchTransferInstUser 只改单人 assignee 且要求操作人是办理人，管理员监控场景不适用
+  fetchMonitorTransfer,
   // 20260718-新增：监控页恢复已终止流程
   fetchRestartProcessInst
 } from '@/service/api/workflow';
@@ -220,6 +222,13 @@ const tempRecObj = ref<FlowInstanceItem | null>(null);
 // 用户选择器引用
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
+// 20261126-chenweihua：转交弹窗状态——主办单选、经办多选，确定后整体改派
+const transferModalVisible = ref(false);
+const transferHost = ref<SelectUser | null>(null);
+const transferHandlers = ref<SelectUser[]>([]);
+const hostSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+const handlerSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
 /**
  * 20261104-chenweihua：写操作「按钮级」在途互斥。
  *
@@ -238,16 +247,30 @@ const { guard: guardDeleteThorough } = useSubmitGuard();
 const { guard: guardSuspend } = useSubmitGuard();
 const { guard: guardTempSign } = useSubmitGuard();
 
-/** 确认转交 */
-const confirmTransfer = guardTransfer(async (targetUserId: string) => {
+/**
+ * 确认转交
+ * 20261126-chenweihua：改调监控转交接口，把当前步骤待办整体改派为「主办+经办」。
+ * 主办必选；经办列表把主办放在首位并去重（后端也会按主办优先再去重一次）。
+ */
+const confirmTransfer = guardTransfer(async () => {
   if (!tempRecObj.value) return;
+  const hostId = transferHost.value?.userId || transferHost.value?.loginName || '';
+  if (!hostId) {
+    message.error('请选择主办人');
+    return;
+  }
+  const handlerIds = [
+    ...new Set([hostId, ...transferHandlers.value.map(u => u.userId || u.loginName || '').filter(Boolean)])
+  ];
   try {
-    await fetchTransferInstUser({
+    await fetchMonitorTransfer({
       instId: tempRecObj.value.instid,
       stepId: tempRecObj.value.stepid,
-      targetUserId
+      hostUserId: hostId,
+      handlerUserIds: handlerIds
     });
     message.success('转交成功');
+    transferModalVisible.value = false;
     loadData();
   } catch {
     message.error('转交失败');
@@ -483,7 +506,9 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
       );
 
       // 转交
-      if (row.status !== 3 && row.deleteStatus !== 1) {
+      // 20261126-chenweihua：仅「办理中」实例可转交。后端 fe_wf_inst_info status=2 即办理中
+      // （见监控 /restart 接口注释），原 status!==3 会把已终止(9)/已作废(99)也放进来
+      if (row.status === 2 && row.deleteStatus !== 1) {
         buttons.push(
           h(
             NButton,
@@ -704,14 +729,25 @@ function handleView(row: FlowInstanceItem) {
   window.open(url, '_blank');
 }
 
-/** 转交流程 */
+/** 转交流程：20261126-chenweihua 打开转交弹窗，选主办(单选)+经办(多选)后提交 */
 function handleTransfer(row: FlowInstanceItem) {
   tempRecObj.value = row;
-  userSelectorRef.value?.show((users: SelectUser[]) => {
-    if (users && users.length > 0) {
-      const userId = users[0].userId || users[0].loginName || '';
-      confirmTransfer(userId);
-    }
+  transferHost.value = null;
+  transferHandlers.value = [];
+  transferModalVisible.value = true;
+}
+
+/** 选择转交主办人（单选） */
+function pickTransferHost() {
+  hostSelectorRef.value?.show((users: SelectUser[]) => {
+    transferHost.value = users && users.length > 0 ? users[0] : null;
+  });
+}
+
+/** 选择转交经办人（多选） */
+function pickTransferHandlers() {
+  handlerSelectorRef.value?.show((users: SelectUser[]) => {
+    transferHandlers.value = users || [];
   });
 }
 
@@ -934,6 +970,32 @@ onMounted(() => {
 
     <!-- 用户选择器 -->
     <UserSelector ref="userSelectorRef" />
+
+    <!-- 20261126-chenweihua：转交弹窗——主办单选+经办多选，确定后调监控转交接口整体改派 -->
+    <NModal v-model:show="transferModalVisible" preset="card" title="转交" :style="{ width: '480px' }">
+      <NSpace vertical>
+        <NSpace align="center">
+          <span>主办人：</span>
+          <NTag v-if="transferHost" size="small">{{ transferHost.name }}</NTag>
+          <span v-else>未选择</span>
+          <NButton size="small" @click="pickTransferHost">选择</NButton>
+        </NSpace>
+        <NSpace align="center">
+          <span>经办人：</span>
+          <NTag v-for="u in transferHandlers" :key="u.userId || u.loginName || u.name" size="small">{{ u.name }}</NTag>
+          <NButton size="small" @click="pickTransferHandlers">选择</NButton>
+        </NSpace>
+      </NSpace>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="transferModalVisible = false">取消</NButton>
+          <NButton type="primary" :loading="transferSubmitting" @click="confirmTransfer">确定</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+    <!-- 转交专用选择器：主办单选(:limit=1)、经办多选(默认) -->
+    <UserSelector ref="hostSelectorRef" :limit="1" />
+    <UserSelector ref="handlerSelectorRef" />
 
     <!-- 操作日志弹窗 -->
     <NModal v-model:show="logModalVisible" preset="card" title="流程监控操作日志" :style="{ width: '1000px' }">
