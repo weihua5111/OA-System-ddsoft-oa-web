@@ -495,7 +495,7 @@ export function fetchAdminTagDelete(id: string): Promise<AnswerApiResult<null>> 
   return call({ url: `/answer/admin/tag/${id}`, method: 'delete' }, normalizeVoid);
 }
 
-/** `GET /answer/admin/question/page`（与广场同参，管理视角全量） */
+/** `GET /answer/admin/question/page`（与广场同参 + status 服务端真过滤，管理视角全量） */
 export function fetchAdminQuestionPage(params: QuestionListQuery): Promise<AnswerApiResult<PageResult<QuestionVO>>> {
   return call({ url: '/answer/admin/question/page', method: 'get', params: toParams(params) }, raw =>
     normalizePage(raw, normalizeQuestion)

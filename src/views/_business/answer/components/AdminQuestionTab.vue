@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// 20261126-chenweihua：问题管理页签——服务端分页（keyword）+ 置顶切换/关闭/删除（级联软删）。
-// 🔴 后端 /answer/admin/question/page 复用广场管线，无 status 入参（QuestionQuery 仅 tab/categoryId/tagId/keyword），
-// 状态筛选只能对当前页做本地过滤，筛选时在工具栏明示口径；全量状态过滤需后端补参（已列入任务报告疑虑）。
+// 20261126-chenweihua：问题管理页签——服务端分页（keyword/status 后端真过滤）+ 置顶切换/关闭/删除（级联软删）。
+// 20261127-裁决I：后端 /answer/admin/question/page 已补 status 入参（QuestionQuery→Mapper 全链透传），
+// 状态筛选改传后端真过滤，移除当前页本地过滤与口径提示。
 import { computed, h, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NPopconfirm, NTag } from 'naive-ui';
@@ -45,11 +45,6 @@ const pagination = reactive({
   pageSizes: [10, 20, 50]
 });
 
-/** 状态筛选为当前页本地过滤（后端无 status 参数），分页条数仍按服务端口径 */
-const displayRows = computed(() =>
-  statusFilter.value ? rows.value.filter(row => row.status === statusFilter.value) : rows.value
-);
-
 /** 竞态守卫：快速翻页/搜索时只认最后一次请求的结果 */
 let loadSeq = 0;
 
@@ -59,6 +54,7 @@ async function load() {
   loading.value = true;
   const { data, error } = await fetchAdminQuestionPage({
     keyword: keyword.value.trim(),
+    status: statusFilter.value,
     pageNum: pagination.page,
     pageSize: pagination.pageSize
   });
@@ -123,7 +119,7 @@ async function onDelete(id: string) {
   if (error) return;
   window.$message?.success('删除成功');
   // 末页删空时回退一页，避免停在空页上
-  if (displayRows.value.length === 1 && pagination.page > 1) pagination.page -= 1;
+  if (rows.value.length === 1 && pagination.page > 1) pagination.page -= 1;
   await load();
 }
 
@@ -250,7 +246,13 @@ const columns = computed<DataTableColumns<QuestionVO>>(() => [
 <template>
   <div class="question-tab">
     <div class="toolbar">
-      <NSelect v-model:value="statusFilter" size="small" :options="statusOptions" class="w-120px" />
+      <NSelect
+        v-model:value="statusFilter"
+        size="small"
+        :options="statusOptions"
+        class="w-120px"
+        @update:value="onSearch"
+      />
       <NInput
         v-model:value="keyword"
         size="small"
@@ -262,13 +264,12 @@ const columns = computed<DataTableColumns<QuestionVO>>(() => [
       />
       <NButton size="small" type="primary" @click="onSearch">搜索</NButton>
       <NButton size="small" @click="onReset">重置</NButton>
-      <span v-if="statusFilter" class="filter-hint">状态筛选仅作用于当前页数据</span>
     </div>
 
     <NDataTable
       remote
       :columns="columns"
-      :data="displayRows"
+      :data="rows"
       :loading="loading"
       :pagination="pagination"
       :row-key="(row: QuestionVO) => row.id"
@@ -287,10 +288,6 @@ const columns = computed<DataTableColumns<QuestionVO>>(() => [
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-}
-.filter-hint {
-  font-size: 12px;
-  opacity: 0.6;
 }
 .tab-table {
   min-height: 240px;

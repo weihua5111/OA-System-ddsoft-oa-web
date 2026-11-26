@@ -194,12 +194,13 @@ export interface PointsRecordPage {
 
 /* ==================== 入参（字段集 = 后端 Cmd / Query） ==================== */
 
-/** 广场列表查询（后端 `QuestionQuery`；tab: latest/hot/unanswered 等由后端解释） */
+/** 广场列表查询（后端 `QuestionQuery`；tab: latest/hot/unanswered 等由后端解释；status 管理端问题管理用） */
 export interface QuestionListQuery {
   tab?: string;
   categoryId?: string;
   tagId?: string;
   keyword?: string;
+  status?: string;
   pageNum: number;
   pageSize: number;
 }
