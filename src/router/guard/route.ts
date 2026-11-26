@@ -1051,6 +1051,14 @@ async function rematchNotFoundRoute(
   routeStore: ReturnType<typeof useRouteStore>
 ): Promise<RouteLocationRaw | null> {
   const notFoundRoute: RouteKey = 'not-found';
+  // 20261126-chenweihua：未登录时不进后台路由初始化。
+  // not-found 在未登录场景通常来自「根路由 redirect 指向的 auth 路由尚未注册」（登录页冷启动 /
+  // 访问 /）。此时 ensureAuthRouteInit 会因 sso_user 里残留的 userId 直接去拉用户菜单，
+  // 而内存没有 token ⇒ 必然 401（登录页控制台噪音）。未登录本就没有动态路由可重匹配，
+  // 交给未登录分支按白名单/登录入口处理即可；登录成功后 initAuthRoute 仍会正常执行菜单收敛。
+  if (!getToken()) {
+    return resolveUnauthedInitRouteLocation(router, to, routeStore);
+  }
   if (!routeStore.isInitAuthRoute) {
     try {
       await ensureAuthRouteInit(routeStore);

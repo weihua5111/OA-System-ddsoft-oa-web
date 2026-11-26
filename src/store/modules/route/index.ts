@@ -17,6 +17,7 @@ import { views as elegantViews, layouts } from '@/router/elegant/imports';
 import { ROOT_ROUTE, createRootRedirect } from '@/router/routes/builtin';
 import { getRouteName, getRoutePath } from '@/router/elegant/transform';
 import { isAuthFailure, useAuthStore } from '../auth';
+import { getToken } from '../auth/shared';
 import { useTabStore } from '../tab';
 import { extendedViews } from './extended-views';
 import {
@@ -638,6 +639,10 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
   async function filterAuthRoutesByUserMenus(routes: ElegantConstRoute[]): Promise<ElegantConstRoute[]> {
     const userId = authStore.userInfo.user?.userId;
     if (!userId) return routes;
+    // 20261126-chenweihua：userId 可能来自 localStorage 的 sso_user 缓存，而此时内存里并没有
+    // access token（登出 / 冷启动 / 会话过期）。无令牌拉用户菜单后端必然 401，登录页控制台
+    // 就会出现无意义的红字；菜单维度的权限收敛等登录成功、路由重新初始化后再执行。
+    if (!getToken()) return routes;
 
     try {
       const { data, error } = await fetchGetAdminUserMenus(userId);
