@@ -696,7 +696,8 @@ const En = {
     macroField: {
       name: 'Macro Field',
       props: {
-        macroType: 'Macro type'
+        macroType: 'Macro type',
+        readonly: 'Read only'
       }
     },
     signaturePad: {

@@ -3,7 +3,8 @@
  * 20261126-chenweihua：宏控件运行时组件（设计器画布预览与流程表单渲染共用）。
  * 按 props.macroType 自动取值：当前日期时间取挂载时刻，用户信息取登录态 authStore；
  * 值经 update:modelValue 写回 form-create 表单数据，提交时随表单一起保存。
- * 展示为只读输入框，用户不可手改（宏的语义就是系统自动填充）。
+ * 20261126-chenweihua：支持「是否只读」属性（默认只读）。只读=系统自动填充不可手改；
+ * 非只读=宏值仍作为默认值自动填入，但输入框放开，用户可以改写或清空后手写。
  */
 import { computed, watch } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
@@ -14,6 +15,8 @@ export default {
     modelValue: { default: '' },
     // 宏类型：datetime / userName / userRole / userDept / userPost / userAccount
     macroType: { type: String, default: 'datetime' },
+    // 是否只读：true=仅系统填值；false=宏值作默认值，用户可手改
+    readonly: { type: Boolean, default: true },
     formCreateInject: { type: Object, default: () => ({}) }
   },
   emits: ['update:modelValue'],
@@ -52,14 +55,33 @@ export default {
       }
     });
 
-    // 宏值写回表单数据：挂载即填一次；宏类型切换或登录态就绪（userInfo 异步到达）时重算回填
-    watch(displayValue, v => emit('update:modelValue', v), { immediate: true });
+    // 20261126-chenweihua：非只读模式下记录用户是否手动编辑过——编辑过就不再自动覆盖，
+    // 宏值只在「只读」或「用户尚未动过」时写回（挂载填默认值、切宏类型、登录态就绪均适用）
+    let userEdited = false;
+    const onInput = v => {
+      if (props.readonly) return;
+      userEdited = true;
+      emit('update:modelValue', v);
+    };
 
-    return { displayValue };
+    // 宏值写回表单数据：挂载即填一次；宏类型切换或登录态就绪（userInfo 异步到达）时重算回填。
+    // 只读开关切回 true 时强制恢复系统值；非只读且用户已手改则保留用户输入
+    watch(
+      [displayValue, () => props.readonly],
+      ([v, ro]) => {
+        if (ro || !userEdited) emit('update:modelValue', v);
+      },
+      { immediate: true }
+    );
+
+    // 展示值：只读看宏值；非只读看表单数据（已被宏值填过默认值，用户可继续改写）
+    const inputValue = computed(() => (props.readonly ? displayValue.value : props.modelValue));
+
+    return { inputValue, onInput };
   }
 };
 </script>
 
 <template>
-  <el-input :model-value="displayValue" disabled />
+  <el-input :model-value="inputValue" :disabled="readonly" @update:model-value="onInput" />
 </template>

@@ -693,7 +693,8 @@ const ZhCn = {
     macroField: {
       name: '宏控件',
       props: {
-        macroType: '宏类型'
+        macroType: '宏类型',
+        readonly: '是否只读'
       }
     },
     signaturePad: {

@@ -27,7 +27,9 @@ export default {
       $required: false,
       props: {
         // 默认宏类型：当前日期时间
-        macroType: 'datetime'
+        macroType: 'datetime',
+        // 20261126-chenweihua：默认只读（系统自动填充）；关掉后宏值作默认值，用户可手改
+        readonly: true
       }
     };
   },
@@ -45,6 +47,12 @@ export default {
           { label: '当前用户岗位', value: 'userPost' },
           { label: '当前用户账号', value: 'userAccount' }
         ]
+      },
+      // 20261126-chenweihua：是否只读。关闭后输入框放开，宏值仅作默认值，用户可改写/清空手写
+      {
+        type: 'switch',
+        field: 'readonly',
+        value: true
       }
     ]);
   }
