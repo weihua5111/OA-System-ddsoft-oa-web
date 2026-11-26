@@ -1,582 +1,254 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+// 20261126-chenweihua：问答广场——最新/热门/悬赏/未回答四页签 + 分类/标签/关键词筛选 + 卡片列表 + 积分侧栏
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { SearchOutline } from '@vicons/ionicons5';
 import {
-  NAvatar,
-  NButton,
-  NCard,
-  NEmpty,
-  NGi,
-  NGrid,
-  NIcon,
-  NInput,
-  NModal,
-  NPagination,
-  NTabPane,
-  NTabs,
-  NTag,
-  useMessage
-} from 'naive-ui';
-import {
-  AddOutline as AddIcon,
-  ChatboxOutline as ChatboxIcon,
-  EyeOutline as EyeIcon,
-  FolderOutline as FolderIcon,
-  HeartOutline as HeartIcon,
-  PersonOutline as PersonIcon,
-  SearchOutline as SearchIcon
-} from '@vicons/ionicons5';
-import {
-  type PointsAccountVO,
-  type QuestionVO,
-  fetchMyQuestions,
+  fetchCategoryList,
+  fetchHotTags,
+  fetchLikeQuestion,
   fetchPointsAccount,
-  fetchQuestionList
-} from '@/service/api/community/answer';
-import PublishQuestion from '../market/market/answer/PublishQuestion.vue';
+  fetchQuestionList,
+  fetchUnlikeQuestion
+} from '@/service/api/answer';
+import type { CategoryVO, PointsAccountVO, QuestionVO, TagVO } from '@/types/api/answer';
+import QuestionCard from './components/QuestionCard.vue';
+import PointsSidePanel from './components/PointsSidePanel.vue';
+
+defineOptions({ name: 'AnswerSquare' });
 
 const router = useRouter();
-const message = useMessage();
 
-// 发布问题弹窗
-const showPublishModal = ref(false);
+/* ==================== 列表状态 ==================== */
 
-const searchKeyword = ref('');
-const activeCategory = ref('all');
-const activeTab = ref('square');
-const pageNo = ref(1);
-const pageSize = ref(15);
-const totalCount = ref(0);
+const list = ref<QuestionVO[]>([]);
+const total = ref(0);
+const pageNum = ref(1);
+const pageSize = ref(20);
+const tab = ref('latest');
+const categoryId = ref<string | null>(null);
+const tagId = ref<string | null>(null);
+/** 已生效的搜索词（回车才生效）；searchInput 是输入框实时值 */
+const keyword = ref('');
+const searchInput = ref('');
 const loading = ref(false);
-const questionList = ref<QuestionVO[]>([]);
+
+/* ==================== 元数据与积分 ==================== */
+
+const categories = ref<CategoryVO[]>([]);
+const hotTags = ref<TagVO[]>([]);
 const pointsAccount = ref<PointsAccountVO | null>(null);
+const pointsLoading = ref(false);
 
-const hotTags = ref(['Java', 'Vue', 'Spring', 'MySQL', '分布式', '微服务', '前端', '后端']);
+const categoryOptions = computed(() => categories.value.map(c => ({ label: c.name, value: c.id })));
+const tagOptions = computed(() => hotTags.value.map(t => ({ label: t.name, value: t.id })));
 
-const categoryList = ref([
-  { id: 'all', name: '全部' },
-  { id: 'frontend', name: '前端开发' },
-  { id: 'backend', name: '后端开发' },
-  { id: 'database', name: '数据库' },
-  { id: 'devops', name: '运维部署' },
-  { id: 'architecture', name: '架构设计' }
-]);
+/** 竞态守卫：快速切换页签/筛选时，只认最后一次请求的结果 */
+let loadSeq = 0;
 
-const totalPages = computed(() => Math.ceil(totalCount.value / pageSize.value));
-
-function normalizeTags(tags: unknown): string[] {
-  if (Array.isArray(tags)) {
-    return tags.map(tag => String(tag).trim()).filter(Boolean);
+async function loadList() {
+  loadSeq += 1;
+  const seq = loadSeq;
+  loading.value = true;
+  const { data, error } = await fetchQuestionList({
+    tab: tab.value,
+    categoryId: categoryId.value ?? undefined,
+    tagId: tagId.value ?? undefined,
+    keyword: keyword.value || undefined,
+    pageNum: pageNum.value,
+    pageSize: pageSize.value
+  });
+  if (seq !== loadSeq) return;
+  loading.value = false;
+  if (error) {
+    // 错误提示由统一 request 全局弹出，这里只清空展示空态，不吞错也不造假数据
+    list.value = [];
+    total.value = 0;
+    return;
   }
-  if (typeof tags === 'string') {
-    return tags
-      .split(',')
-      .map(tag => tag.trim())
-      .filter(Boolean);
-  }
-  return [];
+  list.value = data.rows;
+  total.value = data.total;
 }
 
-onMounted(async () => {
-  await Promise.all([loadQuestionList(), loadPointsAccount()]);
+async function loadMeta() {
+  const [cats, tags] = await Promise.all([fetchCategoryList(), fetchHotTags()]);
+  if (!cats.error) categories.value = cats.data;
+  if (!tags.error) hotTags.value = tags.data;
+}
+
+async function loadPoints() {
+  pointsLoading.value = true;
+  const { data, error } = await fetchPointsAccount();
+  pointsLoading.value = false;
+  if (!error) pointsAccount.value = data;
+}
+
+onMounted(() => {
+  loadList();
+  loadMeta();
+  loadPoints();
 });
 
-async function loadQuestionList() {
-  loading.value = true;
-  try {
-    const params = {
-      keyword: searchKeyword.value || undefined,
-      category: activeCategory.value === 'all' ? undefined : activeCategory.value,
-      pageNo: pageNo.value,
-      pageSize: pageSize.value
-    };
+/** 页签/筛选变化 → 回到第一页重载 */
+watch([tab, categoryId, tagId, keyword], () => {
+  pageNum.value = 1;
+  loadList();
+});
 
-    const res = activeTab.value === 'my' ? await fetchMyQuestions(params) : await fetchQuestionList(params);
+function onSearch() {
+  keyword.value = searchInput.value.trim();
+}
 
-    let records = res?.records || [];
-    // 悬赏问答 tab 只显示有悬赏的问题
-    if (activeTab.value === 'reward') {
-      records = records.filter(item => (item.rewardPoints || 0) > 0);
-    }
+function onPageChange(page: number) {
+  pageNum.value = page;
+  loadList();
+}
 
-    questionList.value = records;
-    totalCount.value = res?.total || 0;
-  } catch (error) {
-    message.error('加载问题列表失败');
-    questionList.value = [];
-    totalCount.value = 0;
-  } finally {
-    loading.value = false;
+/* ==================== 点赞：乐观更新 + 失败回滚 ==================== */
+
+/** 在途点赞去重（同一问题连点只发一次请求） */
+const pendingLikes = new Set<string>();
+
+async function onLike(id: string) {
+  const question = list.value.find(item => item.id === id);
+  if (!question || pendingLikes.has(id)) return;
+  pendingLikes.add(id);
+
+  const prevLiked = question.isLiked;
+  const prevCount = question.likeCount;
+  question.isLiked = !prevLiked;
+  question.likeCount = prevLiked ? Math.max(0, prevCount - 1) : prevCount + 1;
+
+  const { error } = prevLiked ? await fetchUnlikeQuestion(id) : await fetchLikeQuestion(id);
+  if (error) {
+    question.isLiked = prevLiked;
+    question.likeCount = prevCount;
   }
+  pendingLikes.delete(id);
 }
 
-async function loadPointsAccount() {
-  try {
-    pointsAccount.value = await fetchPointsAccount();
-  } catch {
-    pointsAccount.value = null;
-  }
-}
+/* ==================== 跳转 ==================== */
 
-function handleSearch() {
-  pageNo.value = 1;
-  loadQuestionList();
+function onOpen(id: string) {
+  router.push({ name: 'answer_detail', params: { id } });
 }
-
-function handleTagSearch(tag: string) {
-  searchKeyword.value = tag;
-  handleSearch();
-}
-
-function handleCategoryChange(categoryId: string) {
-  activeCategory.value = categoryId;
-  pageNo.value = 1;
-  loadQuestionList();
-}
-
-function handleTabChange(tab: string) {
-  activeTab.value = tab;
-  pageNo.value = 1;
-  loadQuestionList();
-}
-
-function handlePageChange(page: number) {
-  pageNo.value = page;
-  loadQuestionList();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function goToDetail(id: number | string) {
-  router.push(`/answer/question/detail/${id}`);
-}
-
-function goToAuthor() {
-  router.push('/answer/question/author');
-}
-
-function goToPublish() {
-  showPublishModal.value = true;
-}
-
-function formatDate(date?: string) {
-  if (!date) return '';
-  return date.split(' ')[0];
-}
-
-const handlePublishSuccess = () => {
-  showPublishModal.value = false;
-  loadQuestionList();
-  loadPointsAccount();
-};
 </script>
 
 <template>
-  <div class="answer-container">
-    <div class="answer-main-layout">
-      <!-- 搜索区域 -->
-      <div class="answer-header">
-        <div class="search-bar">
-          <NInput
-            v-model:value="searchKeyword"
-            placeholder="搜索问题、标签..."
-            size="large"
-            clearable
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <NIcon aria-hidden="true"><SearchIcon /></NIcon>
-            </template>
-          </NInput>
-          <NButton type="primary" size="large" @click="handleSearch">搜索</NButton>
-        </div>
-        <div class="header-actions">
-          <NTag v-if="pointsAccount" :bordered="false" type="info" size="medium">
-            积分 {{ pointsAccount.availablePoints || 0 }}
-          </NTag>
-          <NButton secondary size="large" @click="goToAuthor">
-            <template #icon>
-              <NIcon aria-hidden="true"><PersonIcon /></NIcon>
-            </template>
-            我的积分
-          </NButton>
-          <NButton type="primary" size="large" @click="goToPublish">
-            <template #icon>
-              <NIcon aria-hidden="true"><AddIcon /></NIcon>
-            </template>
-            发布问题
-          </NButton>
-        </div>
+  <div class="answer-square">
+    <div class="square-main">
+      <NTabs v-model:value="tab" type="line" animated>
+        <NTabPane name="latest" tab="最新" />
+        <NTabPane name="hot" tab="热门" />
+        <NTabPane name="bounty" tab="悬赏" />
+        <NTabPane name="unanswered" tab="未回答" />
+      </NTabs>
+
+      <div class="filter-row">
+        <NSelect
+          v-model:value="categoryId"
+          :options="categoryOptions"
+          clearable
+          placeholder="全部分类"
+          class="filter-select"
+        />
+        <NSelect
+          v-model:value="tagId"
+          :options="tagOptions"
+          clearable
+          filterable
+          placeholder="全部标签"
+          class="filter-select"
+        />
+        <NInput
+          v-model:value="searchInput"
+          clearable
+          placeholder="搜索问题，回车确认"
+          class="filter-search"
+          @keyup.enter="onSearch"
+          @clear="onSearch"
+        >
+          <template #prefix>
+            <NIcon :component="SearchOutline" />
+          </template>
+        </NInput>
       </div>
 
-      <NGrid :cols="4" :x-gap="20" :y-gap="20" responsive="screen" item-responsive>
-        <!-- 左侧分类 -->
-        <NGi span="1 s:4 m:1 l:1">
-          <NCard class="sidebar-card" title="问题分类">
-            <div class="category-list">
-              <div
-                v-for="item in categoryList"
-                :key="item.id"
-                class="category-item"
-                :class="[{ active: activeCategory === item.id }]"
-                role="button"
-                tabindex="0"
-                @click="handleCategoryChange(item.id)"
-                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-              >
-                <NIcon aria-hidden="true"><FolderIcon /></NIcon>
-                <span>{{ item.name }}</span>
-              </div>
-            </div>
-          </NCard>
+      <NSpin :show="loading">
+        <div class="q-list">
+          <NEmpty v-if="!loading && !list.length" class="q-empty" description="暂无问题，来提第一个问" />
+          <QuestionCard
+            v-for="question in list"
+            :key="question.id"
+            :question="question"
+            @like="onLike"
+            @open="onOpen"
+          />
+        </div>
+      </NSpin>
 
-          <!-- 热门标签 -->
-          <NCard class="sidebar-card" title="热门标签" style="margin-top: 16px">
-            <div class="tag-list">
-              <NTag v-for="tag in hotTags" :key="tag" :bordered="false" class="hot-tag" @click="handleTagSearch(tag)">
-                {{ tag }}
-              </NTag>
-            </div>
-          </NCard>
-        </NGi>
-
-        <!-- 右侧内容 -->
-        <NGi span="3 s:4 m:3 l:3" class="answer-content-col">
-          <!-- 标签页 -->
-          <NTabs v-model:value="activeTab" type="line" class="content-tabs" @update:value="handleTabChange">
-            <NTabPane name="square" tab="问答广场" />
-            <NTabPane name="reward" tab="悬赏问答" />
-            <NTabPane name="my" tab="我的提问" />
-          </NTabs>
-
-          <!-- 问题列表 -->
-          <div v-loading="loading" class="question-list">
-            <NEmpty v-if="!loading && questionList.length === 0" description="暂无问题" />
-            <div v-else class="list-container">
-              <NCard
-                v-for="item in questionList"
-                :key="item.id"
-                class="question-card"
-                hoverable
-                @click="goToDetail(item.id)"
-              >
-                <div class="question-header">
-                  <NAvatar :src="item.userAvatar" size="medium" />
-                  <div class="question-user">
-                    <span class="username">{{ item.userName }}</span>
-                    <span class="time">{{ formatDate(item.createTime) }}</span>
-                  </div>
-                  <NTag v-if="item.rewardPoints > 0" type="warning" size="small">
-                    悬赏 {{ item.rewardPoints }} 积分
-                  </NTag>
-                </div>
-                <h3 class="question-title">{{ item.title }}</h3>
-                <div class="question-content">{{ item.content }}</div>
-                <div class="question-tags">
-                  <NTag v-if="item.category" size="small" type="info">{{ item.category }}</NTag>
-                  <NTag v-for="tag in normalizeTags(item.tagList)" :key="tag" size="small" :bordered="false">
-                    {{ tag }}
-                  </NTag>
-                </div>
-                <div class="question-stats">
-                  <span>
-                    <NIcon aria-hidden="true"><ChatboxIcon /></NIcon>
-                    {{ item.answerCount || 0 }} 回答
-                  </span>
-                  <span>
-                    <NIcon aria-hidden="true"><EyeIcon /></NIcon>
-                    {{ item.viewCount || 0 }} 浏览
-                  </span>
-                  <span>
-                    <NIcon aria-hidden="true"><HeartIcon /></NIcon>
-                    {{ item.likeCount || 0 }} 点赞
-                  </span>
-                  <NTag v-if="item.hasAccepted === '1'" type="success" size="small">已采纳</NTag>
-                </div>
-              </NCard>
-            </div>
-          </div>
-
-          <!-- 分页 -->
-          <div v-if="totalCount > 0" class="pagination">
-            <NPagination
-              v-model:page="pageNo"
-              :page-count="totalPages"
-              :page-slot="7"
-              show-quick-jumper
-              @update:page="handlePageChange"
-            />
-          </div>
-        </NGi>
-      </NGrid>
+      <div v-if="total > 0" class="pager">
+        <NPagination :page="pageNum" :page-size="pageSize" :item-count="total" @update:page="onPageChange" />
+      </div>
     </div>
 
-    <!-- 发布问题弹窗 -->
-    <NModal
-      v-model:show="showPublishModal"
-      preset="card"
-      title="发布问题"
-      style="width: 900px; max-width: 95vw"
-      :mask-closable="false"
-    >
-      <PublishQuestion @success="handlePublishSuccess" />
-    </NModal>
+    <aside class="square-side">
+      <PointsSidePanel :account="pointsAccount" :loading="pointsLoading" />
+    </aside>
   </div>
 </template>
 
 <style scoped>
-.answer-container {
-  padding: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
+.answer-square {
   display: flex;
-  flex-direction: column;
-  min-height: 0;
-  width: 100%;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
 }
-
-.answer-main-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-height: 0;
-}
-.answer-main-layout :deep(.n-grid) {
+.square-main {
   flex: 1 1 auto;
-  min-height: 0;
-}
-.answer-main-layout :deep(.n-grid > .n-grid-item) {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.answer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 0;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: rgb(var(--layout-bg-color));
-  padding: 8px 0;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.search-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
   min-width: 0;
 }
-
-.search-bar :deep(.n-input) {
-  flex: 1;
-}
-
-.sidebar-card {
-  border-radius: 8px;
+.square-side {
+  flex: 0 0 280px;
   position: sticky;
-  top: 20px;
+  top: 16px;
 }
-
-.answer-content-col {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.content-tabs {
-  margin-bottom: 16px;
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: rgb(var(--layout-bg-color));
-}
-
-.content-tabs :deep(.n-tabs-nav) {
-  margin-bottom: 0;
-}
-
-.content-tabs :deep(.n-tabs-nav-scroll-wrapper) {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.category-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.category-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition:
-    transform 0.3s,
-    opacity 0.3s,
-    background-color 0.3s,
-    border-color 0.3s,
-    color 0.3s,
-    box-shadow 0.3s;
-  color: var(--text-2);
-}
-
-.category-item:hover {
-  background: var(--hover-bg-color);
-}
-
-.category-item.active {
-  background: rgb(var(--primary-color) / 0.06);
-  color: rgb(var(--primary-color));
-}
-
-.category-item span:first-of-type {
-  flex: 1;
-}
-
-.tag-list {
+.filter-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
+  margin: 12px 0;
 }
-
-.hot-tag {
-  cursor: pointer;
+.filter-select {
+  width: 180px;
 }
-
-.question-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
+.filter-search {
+  flex: 1 1 220px;
+  min-width: 200px;
 }
-
-.list-container {
+.q-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
+  min-height: 240px;
 }
-
-.question-card {
-  cursor: pointer;
-  transition:
-    transform 0.3s,
-    opacity 0.3s,
-    background-color 0.3s,
-    border-color 0.3s,
-    color 0.3s,
-    box-shadow 0.3s;
-  border-radius: 8px;
+.q-empty {
+  margin: 60px 0;
 }
-
-.question-card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-}
-
-.question-header {
+.pager {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+  justify-content: flex-end;
+  margin-top: 16px;
 }
-
-.question-user {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.username {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-1);
-}
-
-.time {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-.question-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-1);
-  margin: 0 0 8px 0;
-  line-height: 1.4;
-}
-
-.question-content {
-  font-size: 14px;
-  color: var(--text-2);
-  line-height: 1.6;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  margin-bottom: 12px;
-}
-
-.question-tags {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-
-.question-stats {
-  display: flex;
-  gap: 16px;
-  font-size: 13px;
-  color: var(--text-3);
-  align-items: center;
-}
-
-.question-stats span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.pagination {
-  display: flex;
-  justify-content: center;
-  margin-top: 24px;
-  flex-shrink: 0;
-}
-
-@media (max-width: 1024px) {
-  .answer-header {
-    flex-wrap: wrap;
-  }
-  .search-bar {
-    width: 100%;
-  }
-}
-
-@media (max-width: 768px) {
-  .answer-container {
-    padding: 16px;
-  }
-  .answer-header {
-    align-items: stretch;
-  }
-  .search-bar {
+@media (max-width: 900px) {
+  .answer-square {
     flex-direction: column;
-    align-items: stretch;
+  }
+  .square-side {
+    position: static;
+    flex: none;
+    width: 100%;
   }
 }
 </style>
