@@ -182,11 +182,16 @@ export const initSSE = async (url: string) => {
     }
 
     // 纯文本消息（兼容旧格式）
-    useNoticeStore().addNotice({
-      message: data.value,
-      read: false,
-      time: new Date().toLocaleString(getLocale())
-    });
+    // 20261127-chenweihua：登录欢迎语（后端 AuthController 登录成功后推送，
+    // 固定后缀 "Hello, Welcome to FlowEngine"，前缀为时段问候如"凌晨好"）
+    // 只弹一次性问候，不写入消息列表 —— 它不是站内信，记进去每次登录都多一条。
+    if (!data.value.endsWith('Hello, Welcome to FlowEngine')) {
+      useNoticeStore().addNotice({
+        message: data.value,
+        read: false,
+        time: new Date().toLocaleString(getLocale())
+      });
+    }
     let content = data.value;
     const noticeType = content.match(/\[dict\.(.*?)\]/)?.[1];
     if (noticeType) {
