@@ -46,6 +46,10 @@ export function connectImSse(hooks: ImSseConnectHooks): Promise<boolean> {
 
     if (decision.action === 'reuse-existing') {
       hooks.log?.('[IM SSE] 复用已有 SSE 连接');
+      // 20261127-chenweihua：复用必须回写当前句柄。否则 eventSource 句柄与真正存活的
+      // 连接脱钩，之后切到 WS 时 cleanup 只关句柄、关不到这条复用连接，
+      // EventSource 原生自动重连会让它永久占着一条 HTTP 连接。
+      if (existing) hooks.setCurrentEventSource(existing);
       hooks.onReuse();
       resolve(true);
       return;
@@ -54,6 +58,8 @@ export function connectImSse(hooks: ImSseConnectHooks): Promise<boolean> {
     if (decision.action === 'reuse-any-open') {
       const open = findAnyOpenEventSource(hooks.connections);
       if (open) {
+        // 同上：复用的连接必须挂到句柄上，清理链路才找得到它
+        hooks.setCurrentEventSource(open);
         hooks.onReuse();
         resolve(true);
         return;
@@ -85,6 +91,10 @@ export function connectImSse(hooks: ImSseConnectHooks): Promise<boolean> {
         } catch {
           /* ignore */
         }
+        // 20261127-chenweihua：超时也要同步摘掉连接表条目与句柄，
+        // 不然表里留着已关闭的脏条目，句柄还指向死连接
+        hooks.connections.delete(globalKey);
+        hooks.setCurrentEventSource(null);
         hooks.onFailure('timeout');
         resolve(false);
       }, IM_SSE_CONNECT_TIMEOUT_MS);

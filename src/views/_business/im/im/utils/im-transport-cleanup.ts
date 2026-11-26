@@ -94,12 +94,11 @@ export function cleanupInactiveTransports(active: ImConnectionStrategy, h: ImTra
     clearInterval(next.pollingTimer);
     next.pollingTimer = null;
   }
-  if (active !== 'long-polling' && active !== 'polling') {
-    next.isPollingActive = false;
-  }
-  if (active === 'websocket' || active === 'webtransport') {
-    next.isPollingActive = false;
-  }
+  // 20261127-chenweihua：任何策略切换都先停轮询。旧实现切到 long-polling/polling 时
+  // 保留 isPollingActive=true，long-polling→polling 切换后旧循环的 shouldContinue
+  // 仍为真，新旧两个循环并发跑、各占一条 HTTP 连接。调用方（connectImLongPolling /
+  // connectImPolling）在 cleanup 之后会立刻 markPollingActive 重新置真，不受影响。
+  next.isPollingActive = false;
   return next;
 }
 

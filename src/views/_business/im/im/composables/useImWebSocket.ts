@@ -16,6 +16,7 @@
 import { ref } from 'vue';
 import { getOfflineMessages, sendMessageBody } from '@/service/api/im-message';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { pauseGlobalSse, resumeGlobalSse } from '@/utils/sse';
 import {
   IM_DEFAULT_STRATEGIES,
   type ImConnectionStrategy,
@@ -150,6 +151,21 @@ const strategyFailureCounts: Record<string, number> = {};
 
 /** SSE 全局连接表（同一标签页防止重复连接） */
 const globalSSEConnections = new Map<string, EventSource>();
+
+/** 当前轮询循环的中止器（切策略/断连时立刻释放在飞的长轮询 HTTP 连接） */
+let pollLoopAbort: (() => void) | null = null;
+
+/** 关闭并清空连接表里所有 IM SSE（含句柄失联的条目），保证切走后不残留 HTTP 长连接 */
+function closeAllSseConnections() {
+  for (const conn of globalSSEConnections.values()) {
+    try {
+      conn.close();
+    } catch {
+      /* ignore */
+    }
+  }
+  globalSSEConnections.clear();
+}
 
 /** 后端不可用标记 */
 let backendNotAvailable = false;
@@ -440,6 +456,15 @@ function applyTransports(next: ReturnType<typeof snapshotTransports>) {
 
 function cleanupInactiveConnections(activeStrategy: ConnectionStrategy) {
   applyTransports(cleanupInactiveTransports(activeStrategy, snapshotTransports()));
+  // 20261127-chenweihua：句柄之外，连接表里可能还挂着复用路径登记的 EventSource，
+  // 只清句柄会漏关它们（EventSource 原生自动重连，漏一条就常驻占一条 HTTP 连接）。
+  if (activeStrategy !== 'sse') {
+    closeAllSseConnections();
+  }
+  // 立刻中止在飞的轮询 fetch：长轮询一次挂 30 秒，不中止的话切到 WS 后
+  // 旧请求仍占着 HTTP 连接直到超时，重连风暴期间会叠加占满连接池。
+  pollLoopAbort?.();
+  pollLoopAbort = null;
 }
 
 function handleConnectionOpen() {
@@ -448,6 +473,14 @@ function handleConnectionOpen() {
   consecutiveFailures = 0;
   lastSuccessTime = Date.now();
   strategyRt.setStrategyErrorStatus(currentStrategy.value, null);
+
+  // 20261127-chenweihua：每标签页 ≤1 条 HTTP 长连接。IM 用 SSE/长轮询（常驻占 HTTP 连接）
+  // 期间暂停全局 /api/sse；WS/WT 不占 HTTP 连接池、普通轮询是短请求，全局 SSE 照常。
+  if (currentStrategy.value === 'sse' || currentStrategy.value === 'long-polling') {
+    pauseGlobalSse();
+  } else {
+    resumeGlobalSse();
+  }
 
   // 只有「首选通道」才给粘性。降级通道（long-polling / polling）一旦也给粘性，
   // 会形成永久锁定：orderStrategies 会把当前策略 unshift 到队首，每次成功又在这里
@@ -537,6 +570,9 @@ function handleConnectionClose() {
   isConnecting = false;
   notifyConnectionChange(false);
   stopHeartbeat();
+  // 20261127-chenweihua：IM 通道已断，若之前为它暂停了全局 SSE 必须恢复，
+  // 否则 IM 降级通道死掉后站内信推送也跟着永久停摆。
+  resumeGlobalSse();
 }
 
 function handleConnectionFailure() {
@@ -545,6 +581,8 @@ function handleConnectionFailure() {
   isPollingActive = false;
   notifyConnectionChange(false);
   stopHeartbeat();
+  // 20261127-chenweihua：所有策略都失败，IM 不再占任何通道，恢复全局 SSE
+  resumeGlobalSse();
 
   // 失败后进入短暂冷却，避免通道抖动切换。
   // 冷却时长刻意保持很短（5s）：WS 建连失败往往是一次性抖动，
@@ -574,6 +612,9 @@ const transportConnectors = createImTransportConnectors({
   setStrategyCooldown,
   checkSseFailureThreshold,
   cleanupInactive: cleanupInactiveConnections,
+  registerPollAbort: abort => {
+    pollLoopAbort = abort;
+  },
   onOpen: () => handleConnectionOpen(),
   onClose: () => handleConnectionClose(),
   onMessage: data => handleMessage(data),
@@ -655,6 +696,11 @@ function disableAllStrategies(reason: string) {
   imWsWarn(`[IM WS] ${reason}，已禁用所有实时通信`);
 
   applyTransports(closeAllTransports(snapshotTransports()));
+  // 20261127-chenweihua：禁用所有策略时同步清 SSE 连接表、掐断轮询、恢复全局 SSE
+  closeAllSseConnections();
+  pollLoopAbort?.();
+  pollLoopAbort = null;
+  resumeGlobalSse();
   isConnected = false;
   isConnecting = false;
   isPollingActive = false;
@@ -742,21 +788,20 @@ export function disconnect(silent = false) {
   stopHeartbeat();
   visibilityRecover.detach();
 
-  const prevEs = eventSource;
   applyTransports(closeAllTransports(snapshotTransports(), 'Manual disconnect'));
-  if (prevEs) {
-    for (const [key, conn] of [...globalSSEConnections.entries()]) {
-      if (conn === prevEs) {
-        globalSSEConnections.delete(key);
-      }
-    }
-  }
+  // 20261127-chenweihua：整表清空（不止当前句柄），复用路径登记的条目也一并关闭
+  closeAllSseConnections();
+  pollLoopAbort?.();
+  pollLoopAbort = null;
 
   isConnected = false;
   isConnecting = false;
   isPollingActive = false;
   if (!silent) {
     notifyConnectionChange(false);
+    // 手动/彻底断开才恢复全局 SSE；connect() 内部的静默清理不恢复，
+    // 避免重连周期里全局 SSE 跟着反复断建（换票重连是有成本的）。
+    resumeGlobalSse();
   }
 }
 

@@ -36,6 +36,8 @@ export type ImTransportConnectorsCtx = {
   setStrategyCooldown: (strategy: string, durationMs: number) => void;
   checkSseFailureThreshold: () => void;
   cleanupInactive: (active: ImConnectionStrategy) => void;
+  /** 20261127-chenweihua：登记轮询循环中止器，供连接层在切策略/断连时掐断在飞请求 */
+  registerPollAbort?: (abort: () => void) => void;
   onOpen: () => void;
   onClose: () => void;
   onMessage: (data: unknown) => void;
@@ -84,6 +86,7 @@ export function createImTransportConnectors(ctx: ImTransportConnectorsCtx) {
       h.strategyFailureCounts[strategy] = (h.strategyFailureCounts[strategy] || 0) + 1;
       ctx.setStrategyCooldown(strategy, 120000);
     },
+    registerAbort: ctx.registerPollAbort,
     log: ctx.log,
     warn: ctx.warn
   });

@@ -35,7 +35,32 @@ export type ImPollLoopHooks = {
   warn?: (msg: string) => void;
   sleepFn?: (ms: number) => Promise<void>;
   fetchFn?: typeof fetch;
+  /** 20261127-chenweihua：外部中止信号。切策略/断连时立刻掐断在飞的 fetch，
+   * 否则长轮询一次挂 30 秒，切到 WS 后旧请求仍占着 HTTP 连接直到超时。 */
+  abortSignal?: AbortSignal;
 };
+
+/** 带超时 + 外部中止的 fetch：两个信号任一触发都取消请求 */
+async function fetchWithAbort(
+  doFetch: typeof fetch,
+  url: string,
+  opts: { timeoutMs: number; external?: AbortSignal }
+): Promise<Response> {
+  const { timeoutMs, external } = opts;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const onAbort = () => ctrl.abort();
+  if (external) {
+    if (external.aborted) ctrl.abort();
+    else external.addEventListener('abort', onAbort, { once: true });
+  }
+  try {
+    return await doFetch(url, { signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+    external?.removeEventListener('abort', onAbort);
+  }
+}
 
 /** 长轮询循环：有消息即推送，失败最多重试 MAX_RETRIES */
 export async function runImLongPollLoop(hooks: ImPollLoopHooks): Promise<void> {
@@ -52,7 +77,10 @@ export async function runImLongPollLoop(hooks: ImPollLoopHooks): Promise<void> {
         lastLogTime = now;
       }
 
-      const res = await doFetch(hooks.getUrl(), { signal: AbortSignal.timeout(IM_LONG_POLL.timeoutMs) });
+      const res = await fetchWithAbort(doFetch, hooks.getUrl(), {
+        timeoutMs: IM_LONG_POLL.timeoutMs,
+        external: hooks.abortSignal
+      });
 
       if (!res.ok) {
         hooks.onHttpStatus?.(res.status);
@@ -93,7 +121,10 @@ export async function runImPollLoop(hooks: ImPollLoopHooks & { onPollOk?: () => 
 
   while (hooks.shouldContinue()) {
     try {
-      const res = await doFetch(hooks.getUrl(), { signal: AbortSignal.timeout(IM_POLL.timeoutMs) });
+      const res = await fetchWithAbort(doFetch, hooks.getUrl(), {
+        timeoutMs: IM_POLL.timeoutMs,
+        external: hooks.abortSignal
+      });
 
       if (!res.ok) {
         consecutiveFailures += 1;

@@ -46,6 +46,8 @@ export type ImPollConnectHooks = {
   getLongPollingUrl: () => string;
   getPollingUrl: () => string;
   onConnectFail: (strategy: 'long-polling' | 'polling') => void;
+  /** 20261127-chenweihua：把本次循环的中止器交给连接层，切策略/断连时调用 */
+  registerAbort?: (abort: () => void) => void;
   log?: (...args: unknown[]) => void;
   warn?: (...args: unknown[]) => void;
 };
@@ -58,8 +60,15 @@ export function connectImLongPolling(hooks: ImPollConnectHooks): boolean {
     hooks.cleanup('long-polling');
     hooks.onOpen();
     hooks.markPollingActive();
+    // 20261127-chenweihua：每个循环独占一个中止器。共享的 isPollingActive 标志
+    // 区分不了新旧循环：旧循环在 60s 重试睡眠里醒来时，新循环已把标志重新置真，
+    // 旧循环会误以为自己还该跑，两个循环并发各占一条 HTTP 连接。
+    // 中止器被 cleanup/disconnect 触发后，旧循环无论标志如何都必死。
+    const ctrl = new AbortController();
+    hooks.registerAbort?.(() => ctrl.abort());
     void runImLongPollLoop({
-      shouldContinue: hooks.shouldContinue,
+      shouldContinue: () => !ctrl.signal.aborted && hooks.shouldContinue(),
+      abortSignal: ctrl.signal,
       getUrl: hooks.getLongPollingUrl,
       onMessages: hooks.onMessages,
       onHttpStatus: hooks.setHttpStatus,
@@ -89,8 +98,12 @@ export function connectImPolling(hooks: ImPollConnectHooks): boolean {
     hooks.cleanup('polling');
     hooks.onOpen();
     hooks.markPollingActive();
+    // 同长轮询：独占中止器，防止睡眠中的旧循环被新循环的标志复活
+    const ctrl = new AbortController();
+    hooks.registerAbort?.(() => ctrl.abort());
     void runImPollLoop({
-      shouldContinue: hooks.shouldContinue,
+      shouldContinue: () => !ctrl.signal.aborted && hooks.shouldContinue(),
+      abortSignal: ctrl.signal,
       getUrl: hooks.getPollingUrl,
       onMessages: hooks.onMessages,
       onHttpStatus: hooks.setHttpStatus,

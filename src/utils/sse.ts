@@ -14,6 +14,30 @@ import { $t } from '@/locales';
 const SSE_MAX_RETRY = 5;
 const SSE_RETRY_DELAY = 5000;
 
+// 20261127-chenweihua：全局 SSE 暂停/恢复开关。
+// 【为什么】浏览器对同源 HTTP/1.1 有 6 条连接上限，全局 /api/sse 常驻占 1 条；
+// IM 降级到 SSE/长轮询时也要常驻占 1 条，两者叠加（再乘上多标签页）会把连接池占满，
+// 普通接口全部排队到超时。约定：IM 用 HTTP 型通道期间暂停全局 SSE，
+// IM 回到 WebSocket（不占 HTTP 连接池）或彻底断开后恢复，保证每标签页 ≤1 条 HTTP 长连接。
+let globalSsePaused = false;
+let closeActiveSse: (() => void) | null = null;
+let reopenActiveSse: (() => Promise<void>) | null = null;
+
+/** 暂停全局 SSE（IM 降级到 HTTP 型通道时调用，幂等） */
+export function pauseGlobalSse(): void {
+  if (globalSsePaused) return;
+  globalSsePaused = true;
+  closeActiveSse?.();
+}
+
+/** 恢复全局 SSE（IM 回到 WS/WT 或断开后调用，幂等） */
+export function resumeGlobalSse(): void {
+  if (!globalSsePaused) return;
+  globalSsePaused = false;
+  // 换票失败静默：下一次 IM 状态变化还会再触发恢复，不在此抛出
+  reopenActiveSse?.().catch(() => {});
+}
+
 /**
  * 20261025-chenweihua：SSE 业务事件出口。
  *
@@ -88,11 +112,22 @@ export const initSSE = async (url: string) => {
     return `${url}?ticket=${encodeURIComponent(ticket)}&clientid=${import.meta.env.VITE_APP_CLIENT_ID}`;
   };
 
+  // 20261127-chenweihua：登记关闭/重开句柄供 pauseGlobalSse/resumeGlobalSse 使用。
+  // 重开必须重新换票（票据短时效），所以复用 buildUrl 而不是重放旧地址。
+  closeActiveSse = close;
+  reopenActiveSse = async () => {
+    const nextUrl = await buildUrl();
+    if (nextUrl) sseUrl.value = nextUrl;
+  };
+
   const firstUrl = await buildUrl();
   if (!firstUrl) {
     return;
   }
-  sseUrl.value = firstUrl;
+  // 已处于暂停期（IM 正用 HTTP 型通道）则先不建连，等 resumeGlobalSse 再开
+  if (!globalSsePaused) {
+    sseUrl.value = firstUrl;
+  }
 
   watch(error, async () => {
     if (!error.value || error.value?.isTrusted) {
