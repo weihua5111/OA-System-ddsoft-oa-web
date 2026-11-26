@@ -842,29 +842,11 @@ onMounted(() => {
 
     <!-- 右侧主内容 -->
     <NCard :bordered="false" class="h-full">
+      <!-- 20261126-chenweihua：标题、筛选控件与操作按钮合并为同一行展示，flex-wrap 允许窄屏自动换行 -->
       <template #header>
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center gap-3">
           <span class="text-base font-medium">{{ $t('workflow.monitor') }}</span>
-          <NSpace>
-            <NButton @click="showOperateLog">
-              <template #icon>
-                <NIcon aria-hidden="true"><FileTextOutlined /></NIcon>
-              </template>
-              操作日志
-            </NButton>
-            <NButton @click="handleRefresh">
-              <template #icon>
-                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
-              </template>
-              {{ $t('common.refresh') }}
-            </NButton>
-          </NSpace>
-        </div>
-      </template>
-
-      <!-- 筛选表单 -->
-      <div class="mb-4 flex flex-wrap items-center gap-3">
-        <NInput
+          <NInput
           v-model:value="searchForm.name"
           placeholder="工作名称"
           clearable
@@ -903,7 +885,23 @@ onMounted(() => {
             {{ $t('common.reset') }}
           </NButton>
         </NSpace>
-      </div>
+        <!-- 20261126-chenweihua：操作日志/刷新按钮靠右，与标题、筛选同行 -->
+        <NSpace class="ml-auto">
+          <NButton @click="showOperateLog">
+            <template #icon>
+              <NIcon aria-hidden="true"><FileTextOutlined /></NIcon>
+            </template>
+            操作日志
+          </NButton>
+          <NButton @click="handleRefresh">
+            <template #icon>
+              <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
+            </template>
+            {{ $t('common.refresh') }}
+          </NButton>
+        </NSpace>
+        </div>
+      </template>
 
       <!-- 数据表格 -->
       <NDataTable
