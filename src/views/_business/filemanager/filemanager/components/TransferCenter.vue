@@ -9,7 +9,9 @@
 import { computed, ref } from 'vue';
 import { NBadge, NButton, NIcon, NProgress } from 'naive-ui';
 import { ChevronDownOutline, ChevronUpOutline, CloudUploadOutline, TrashOutline } from '@vicons/ionicons5';
-import type { UploadErrorType, UploadTask } from '@/utils/chunkedUpload';
+// 20261126-chenweihua：UploadErrorType 是枚举，statusText 里要用它的运行时值做错误文案映射，
+// 不能放进 import type（类型导入编译后被擦除，渲染时抛 ReferenceError: UploadErrorType is not defined）
+import { UploadErrorType, type UploadTask } from '@/utils/chunkedUpload';
 import { formatSize as formatBytes } from '@/utils/format-size';
 import { $t } from '@/locales';
 
