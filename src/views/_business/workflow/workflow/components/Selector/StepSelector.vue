@@ -2294,13 +2294,14 @@ defineExpose({ show, setAddedUsers });
           <NInput v-model:value="noticeMessage" type="textarea" :rows="2" placeholder="填写通知消息内容..." />
         </div>
 
-        <!-- 审批意见（可选） -->
+        <!-- 20261126-chenweihua：「审批意见（可选）」「附件（可选）」两个区块暂时停用，以后启用。
+             启用时去掉本外层注释即可（内部原有小注释已合并到本说明，避免注释嵌套）；
+             脚本中 opinionText / fileList / handleUpload 逻辑保留，隐藏期间提交传空意见、空附件，无副作用。
         <div class="section">
           <div class="section-title">审批意见（可选）</div>
           <NInput v-model:value="opinionText" type="textarea" :rows="2" placeholder="填写审批意见..." />
         </div>
 
-        <!-- 附件上传 -->
         <div class="section">
           <div class="section-title">附件（可选）</div>
           <NUpload
@@ -2319,6 +2320,7 @@ defineExpose({ show, setAddedUsers });
             </NButton>
           </NUpload>
         </div>
+        -->
       </div>
     </NSpin>
 
