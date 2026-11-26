@@ -700,6 +700,12 @@ export default defineConfig<Theme>({
   ],
   theme: {
     ...themeVars,
+    fontFamily: {
+      // 20261126-chenweihua：工具类 font-sans / font-mono 统一走全局 CSS 变量，
+      // 不再沿用 presetWind3 默认栈里点名的 Consolas/Menlo/Monaco/Courier New 等商业等宽。
+      sans: 'var(--font-sans)',
+      mono: 'var(--font-mono)'
+    },
     fontSize: {
       'icon-xs': '0.875rem',
       'icon-small': '1rem',
@@ -724,8 +730,7 @@ export default defineConfig<Theme>({
       /^w-(\d+)px$/,
       ([, d]) => ({
         width: `${d}px`,
-        [symbols.selector]: (selector: string) =>
-          `${selector},.n-input${selector}:not(.n-input--autosize)`
+        [symbols.selector]: (selector: string) => `${selector},.n-input${selector}:not(.n-input--autosize)`
       })
     ],
     ['mac-shadow-card', { 'box-shadow': '0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.06)' }],

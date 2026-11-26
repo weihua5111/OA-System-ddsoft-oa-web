@@ -126,7 +126,7 @@ async function buildDocument(): Promise<Document> {
           name: 'Normal',
           basedOn: 'Normal',
           run: {
-            font: '微软雅黑',
+            font: 'Noto Sans SC',
             size: 24 // 12pt = 24 half-points
           },
           paragraph: {
@@ -320,12 +320,12 @@ async function buildFieldCell(field: ExportField): Promise<TableCell> {
           new TextRun({
             text: `${field.label}：`,
             bold: true,
-            font: '微软雅黑',
+            font: 'Noto Sans SC',
             size: 24
           }),
           new TextRun({
             text: content,
-            font: '微软雅黑',
+            font: 'Noto Sans SC',
             size: 24,
             color: '333333'
           })
