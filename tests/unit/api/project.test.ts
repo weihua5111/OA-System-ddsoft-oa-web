@@ -10,7 +10,6 @@ import {
   addComment,
   deleteProject,
   deleteSchedule,
-  deleteTask,
   fetchCheckDataByUser,
   fetchCheckInList,
   fetchCheckInStatistics,
@@ -45,22 +44,16 @@ import {
   fetchRankingList,
   fetchScheduleList,
   fetchTaskCount,
-  fetchTaskDetail,
   fetchTaskList,
   fetchTaskListNum,
-  fetchTaskOfMonth,
-  fetchTaskStatistics,
   fetchUserHomePanel,
   fetchUserInfo,
-  finishTask,
   likeComment,
   moveTaskToColumn,
   publishNews,
   saveProject,
   saveSchedule,
-  saveTask,
-  updateOnduty,
-  updateTaskStatus
+  updateOnduty
 } from '@/service/api/project';
 
 const BASE_URL = '/api';
@@ -221,71 +214,6 @@ describe('fetchTaskCount - 获取任务统计', () => {
     mock.onGet(`${BASE_URL}/oa/task/count`).reply(200, {});
     await fetchTaskCount('my');
     expect(mock.history.get[0].params.searchType).toBe('my');
-  });
-});
-
-describe('fetchTaskDetail - 获取任务详情', () => {
-  it('应正确返回任务详情', async () => {
-    const mockData = { id: 't1', title: '任务详情' };
-    mock.onGet(`${BASE_URL}/oa/task/t1`).reply(200, mockData);
-    const result = await fetchTaskDetail('t1');
-    expect(result.data.title).toBe('任务详情');
-  });
-});
-
-describe('saveTask - 保存任务', () => {
-  it('应正确保存任务', async () => {
-    mock.onPost(`${BASE_URL}/oa/task`).reply(200, { code: 200 });
-    const result = await saveTask({ title: '新任务' });
-    expect(result).toBeDefined();
-  });
-
-  it('应处理保存失败', async () => {
-    mock.onPost(`${BASE_URL}/oa/task`).reply(500);
-    await expect(saveTask({ title: '失败' })).rejects.toThrow();
-  });
-});
-
-describe('updateTaskStatus - 更新任务状态', () => {
-  it('应正确更新任务状态', async () => {
-    mock.onPut(`${BASE_URL}/oa/task/status/t1`).reply(200, { code: 200 });
-    const result = await updateTaskStatus('t1', '2');
-    expect(result).toBeDefined();
-  });
-
-  it('应传递状态参数', async () => {
-    mock.onPut(`${BASE_URL}/oa/task/status/t1`).reply(200, {});
-    await updateTaskStatus('t1', 'completed');
-    expect(mock.history.put[0].params.status).toBe('completed');
-  });
-});
-
-describe('finishTask - 完成任务', () => {
-  it('应正确完成任务', async () => {
-    mock.onPost(`${BASE_URL}/oa/task/finish/t1`).reply(200, { code: 200 });
-    const result = await finishTask('t1');
-    expect(result).toBeDefined();
-  });
-
-  it('应传递任务ID', async () => {
-    mock.onPost(`${BASE_URL}/oa/task/finish/task-123`).reply(200, {});
-    await finishTask('task-123');
-    expect(mock.history.post[0].url).toContain('task-123');
-  });
-});
-
-describe('fetchTaskOfMonth - 获取任务月历数据', () => {
-  it('应正确返回月历数据', async () => {
-    const mockData = [{ date: '2026-04-01', count: 5 }];
-    mock.onGet(`${BASE_URL}/oa/task/month`).reply(200, mockData);
-    const result = await fetchTaskOfMonth('2026-04');
-    expect(result.data).toHaveLength(1);
-  });
-
-  it('应传递日期参数', async () => {
-    mock.onGet(`${BASE_URL}/oa/task/month`).reply(200, []);
-    await fetchTaskOfMonth('2026-05');
-    expect(mock.history.get[0].params.date).toBe('2026-05');
   });
 });
 
@@ -695,40 +623,12 @@ describe('fetchProjectHomeData - 获取首页综合数据', () => {
   });
 });
 
-describe('deleteTask - 删除任务', () => {
-  it('应正确删除任务', async () => {
-    mock.onDelete(`${BASE_URL}/oa/task/t1`).reply(200);
-    await expect(deleteTask('t1')).resolves.toBeDefined();
-  });
-
-  it('应传递任务ID', async () => {
-    mock.onDelete(`${BASE_URL}/oa/task/task-999`).reply(200);
-    await deleteTask('task-999');
-    expect(mock.history.delete[0].url).toContain('task-999');
-  });
-});
-
 describe('fetchMemberWorkload - 获取项目成员工作量统计', () => {
   it('应正确返回工作量统计', async () => {
     const mockData = [{ userId: 1, userName: '张三', taskCount: 10 }];
     mock.onGet(`${BASE_URL}/oa/project/member/workload/p1`).reply(200, mockData);
     const result = await fetchMemberWorkload('p1');
     expect(result.data).toHaveLength(1);
-  });
-});
-
-describe('fetchTaskStatistics - 获取任务统计数据', () => {
-  it('应正确返回任务统计', async () => {
-    const mockData = { total: 50, completed: 30, overdue: 5 };
-    mock.onGet(`${BASE_URL}/oa/task/statistics`).reply(200, mockData);
-    const result = await fetchTaskStatistics('p1');
-    expect(result.data.total).toBe(50);
-  });
-
-  it('应传递项目ID参数', async () => {
-    mock.onGet(`${BASE_URL}/oa/task/statistics`).reply(200, {});
-    await fetchTaskStatistics('proj-123');
-    expect(mock.history.get[0].params.projectId).toBe('proj-123');
   });
 });
 

@@ -46,7 +46,6 @@ import type {
   GanttConfig,
   // 统计数据
   ProjectStatistics,
-  TaskStatistics,
   ProjectAnalysisData,
   // 面板配置
   ProjectPanelItem,
@@ -174,59 +173,6 @@ export function fetchTaskCount(searchType?: string): Promise<ApiResult<TaskCount
     url: '/oa/task/count',
     method: 'get',
     params: { searchType }
-  });
-}
-
-/**
- * 获取任务详情
- */
-export function fetchTaskDetail(id: string): Promise<ApiResult<Task>> {
-  return request({
-    url: `/oa/task/${id}`,
-    method: 'get'
-  });
-}
-
-/**
- * 保存任务
- */
-export function saveTask(data: Partial<Task>): Promise<ApiResult<void>> {
-  return request({
-    url: '/oa/task',
-    method: 'post',
-    data
-  });
-}
-
-/**
- * 更新任务状态
- */
-export function updateTaskStatus(id: string, status: string): Promise<ApiResult<void>> {
-  return request({
-    url: `/oa/task/status/${id}`,
-    method: 'put',
-    params: { status }
-  });
-}
-
-/**
- * 完成任务
- */
-export function finishTask(id: string): Promise<ApiResult<void>> {
-  return request({
-    url: `/oa/task/finish/${id}`,
-    method: 'post'
-  });
-}
-
-/**
- * 获取任务月历数据
- */
-export function fetchTaskOfMonth(date: string): Promise<ApiResult<{ date: string; count: number }[]>> {
-  return request({
-    url: '/oa/task/month',
-    method: 'get',
-    params: { date }
   });
 }
 
@@ -746,16 +692,6 @@ export function fetchProjectHomeData(): Promise<
  */
 
 /**
- * 删除任务
- */
-export function deleteTask(id: string): Promise<ApiResult<void>> {
-  return request({
-    url: `/oa/task/${id}`,
-    method: 'delete'
-  });
-}
-
-/**
  * 获取项目成员工作量统计
  */
 export function fetchMemberWorkload(projectId: string): Promise<
@@ -772,17 +708,6 @@ export function fetchMemberWorkload(projectId: string): Promise<
   return request({
     url: `/oa/project/member/workload/${projectId}`,
     method: 'get'
-  });
-}
-
-/**
- * 获取任务统计数据
- */
-export function fetchTaskStatistics(projectId?: string): Promise<ApiResult<TaskStatistics>> {
-  return request({
-    url: '/oa/task/statistics',
-    method: 'get',
-    params: { projectId }
   });
 }
 

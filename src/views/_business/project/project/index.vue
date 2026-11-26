@@ -254,20 +254,7 @@ onMounted(() => {
 
     <!-- 快捷操作 -->
     <NCard title="快捷操作" :bordered="false" style="border-radius: 8px">
-      <NGrid :cols="4" :x-gap="12" :y-gap="12">
-        <NGi>
-          <div
-            class="action-item"
-            role="button"
-            tabindex="0"
-            @click="router.push('/project/backlog')"
-            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-          >
-            <NIcon :component="RocketOutline" :size="24" color="#0088fe" aria-hidden="true" />
-            <span>待办事项</span>
-          </div>
-        </NGi>
+      <NGrid :cols="3" :x-gap="12" :y-gap="12">
         <NGi>
           <div
             class="action-item"

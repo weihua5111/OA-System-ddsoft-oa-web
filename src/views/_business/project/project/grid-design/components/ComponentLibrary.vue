@@ -136,14 +136,6 @@ const componentCategories = ref<Record<string, { label: string; components: Grid
         defaultH: 2
       },
       {
-        label: '待办清单',
-        value: 'BacklogPanel',
-        group: 'original',
-        description: '待办事项列表',
-        defaultW: 4,
-        defaultH: 4
-      },
-      {
         label: '考勤打卡',
         value: 'CheckInPanel',
         group: 'original',
@@ -211,22 +203,6 @@ const componentCategories = ref<Record<string, { label: string; components: Grid
         description: '学习资源展示',
         defaultW: 4,
         defaultH: 3
-      },
-      {
-        label: '任务数据',
-        value: 'TaskDataPanel',
-        group: 'advanced',
-        description: '任务数据分析',
-        defaultW: 6,
-        defaultH: 4
-      },
-      {
-        label: '关键任务',
-        value: 'KeyTaskPanel',
-        group: 'advanced',
-        description: '关键任务展示',
-        defaultW: 4,
-        defaultH: 4
       }
     ]
   }

@@ -6268,17 +6268,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
         }
       },
       {
-        name: 'project_dataBacklog',
-        path: 'data-backlog',
-        component: 'view.project_dataBacklog',
-        meta: {
-          title: '待办事项',
-          i18nKey: 'route.project_dataBacklog',
-          icon: 'i-ant-design/check-circle-outlined',
-          keepAlive: true
-        }
-      },
-      {
         name: 'project_ByTheNews',
         path: 'by-the-news',
         component: 'view.project_ByTheNews',
@@ -6364,17 +6353,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
           title: '图片轮播',
           i18nKey: 'route.project_slideshow',
           icon: 'i-ant-design/picture-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'project_backlog',
-        path: 'backlog',
-        component: 'view.project_backlog',
-        meta: {
-          title: '待办事项',
-          i18nKey: 'route.project_backlog',
-          icon: 'i-ant-design/check-square-outlined',
           keepAlive: true
         }
       },

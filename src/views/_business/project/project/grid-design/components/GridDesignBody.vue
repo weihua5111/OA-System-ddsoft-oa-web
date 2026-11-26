@@ -71,7 +71,6 @@ const selectedIndex = ref<number | null>(null);
 const componentMap: Record<string, unknown> = {
   // 基础面板
   HomePanel: () => import('../../panels/HomePanel.vue').then(m => m.default),
-  TaskPanel: () => import('../../panels/TaskPanel.vue').then(m => m.default),
   ProjectPanel: () => import('../../panels/ProjectPanel.vue').then(m => m.default),
   CalendarPanel: () => import('../../panels/CalendarPanel.vue').then(m => m.default),
 
@@ -82,7 +81,6 @@ const componentMap: Record<string, unknown> = {
   ConferencePanel: () => import('../../panels/ConferencePanel.vue').then(m => m.default),
   RankingPanel: () => import('../../panels/RankingPanel.vue').then(m => m.default),
   QuickApplication: () => import('../../panels/QuickApplicationPanel.vue').then(m => m.default),
-  BacklogPanel: () => import('../../panels/BacklogPanel.vue').then(m => m.default),
   CheckInPanel: () => import('../../panels/CheckInPanel.vue').then(m => m.default),
   WeatherPanel: () => import('../../panels/WeatherPanel.vue').then(m => m.default),
   TablePanel: () => import('../../panels/TablePanel.vue').then(m => m.default),
@@ -92,9 +90,7 @@ const componentMap: Record<string, unknown> = {
   // 高级组件
   DataCenterPanel: () => import('../../panels/DataCenterPanel.vue').then(m => m.default),
   WorkGroupPanel: () => import('../../panels/WorkGroupPanel.vue').then(m => m.default),
-  LearningPanel: () => import('../../panels/LearningPanel.vue').then(m => m.default),
-  TaskDataPanel: () => import('../../panels/TaskDataPanel.vue').then(m => m.default),
-  KeyTaskPanel: () => import('../../panels/KeyTaskPanel.vue').then(m => m.default)
+  LearningPanel: () => import('../../panels/LearningPanel.vue').then(m => m.default)
 };
 
 /** 已加载的组件缓存 */

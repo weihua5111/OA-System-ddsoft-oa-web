@@ -131,7 +131,6 @@ declare module "@elegant-router/types" {
     "project_bythenewstwo": "/project/bythenewstwo";
     "project_missionprofile": "/project/missionprofile";
     "project_account": "/project/account";
-    "project_backlog": "/project/backlog";
     "project_bi": "/project/bi";
     "project_calendar": "/project/calendar";
     "project_carouse": "/project/carouse";
@@ -141,7 +140,6 @@ declare module "@elegant-router/types" {
     "project_comment": "/project/comment";
     "project_conference": "/project/conference";
     "project_config": "/project/config";
-    "project_databacklog": "/project/databacklog";
     "project_dchome": "/project/dchome";
     "project_detail": "/project/detail";
     "project_dutymanagement": "/project/dutymanagement";
@@ -1003,7 +1001,6 @@ declare module "@elegant-router/types" {
     | "project_bythenewstwo"
     | "project_missionprofile"
     | "project_account"
-    | "project_backlog"
     | "project_bi"
     | "project_calendar"
     | "project_carouse"
@@ -1013,7 +1010,6 @@ declare module "@elegant-router/types" {
     | "project_comment"
     | "project_conference"
     | "project_config"
-    | "project_databacklog"
     | "project_dchome"
     | "project_detail"
     | "project_dutymanagement"
@@ -1934,7 +1930,6 @@ declare module "@elegant-router/types" {
     | "project_bythenewstwo"
     | "project_missionprofile"
     | "project_account"
-    | "project_backlog"
     | "project_bi"
     | "project_calendar"
     | "project_carouse"
@@ -1944,7 +1939,6 @@ declare module "@elegant-router/types" {
     | "project_comment"
     | "project_conference"
     | "project_config"
-    | "project_databacklog"
     | "project_dchome"
     | "project_detail"
     | "project_dutymanagement"
