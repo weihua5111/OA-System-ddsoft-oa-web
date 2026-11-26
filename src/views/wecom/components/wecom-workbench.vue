@@ -1360,7 +1360,10 @@ function materialNextPage() {
               <span class="carousel-greet">{{ greetWord }}</span>
               <span class="carousel-user">{{ userName }}</span>
               <span class="carousel-welcome">{{ $t('wecom.welcomeBack') }}</span>
-              <span class="carousel-todo">{{ $t('wecom.todayTodos', { n: pendingCount }) }}</span>
+              <!-- 20261126-chenweihua：今日待办可点，新窗口打开审批中心待办 tab（与下方待办事项卡同一入口） -->
+              <span class="carousel-todo" @click="openStatCard('/workflow/workflow/approval?tab=todo')">
+                {{ $t('wecom.todayTodos', { n: pendingCount }) }}
+              </span>
             </h2>
             <div class="carousel-meta">
               <span class="carousel-badge">
@@ -1421,18 +1424,19 @@ function materialNextPage() {
           </div>
 
           <!-- 右侧：动态数据（与 banner-stats 一致） -->
+          <!-- 20261126-chenweihua：三个数据块可点，与下方统计卡同口径——待办→审批待办、待阅→抄送、通知→消息中心，均新窗口打开 -->
           <div class="carousel-stats">
-            <div class="carousel-stat-item">
+            <div class="carousel-stat-item" @click="openStatCard('/workflow/workflow/approval?tab=todo')">
               <span class="carousel-stat-num">{{ pendingCount }}</span>
               <span class="carousel-stat-label">{{ $t('wecom.statTodo') }}</span>
             </div>
             <div class="carousel-stat-divider"></div>
-            <div class="carousel-stat-item">
+            <div class="carousel-stat-item" @click="openStatCard('/workflow/workflow/approval?tab=cc')">
               <span class="carousel-stat-num">3</span>
               <span class="carousel-stat-label">{{ $t('wecom.statToRead') }}</span>
             </div>
             <div class="carousel-stat-divider"></div>
-            <div class="carousel-stat-item">
+            <div class="carousel-stat-item" @click="openStatCard('/notification/notification')">
               <span class="carousel-stat-num">5</span>
               <span class="carousel-stat-label">{{ $t('wecom.statNotice') }}</span>
             </div>
@@ -2387,6 +2391,8 @@ function materialNextPage() {
   font-size: 14px;
   color: #fff;
   margin-left: 8px;
+  /* 20261126-chenweihua：可点跳审批中心，给出手型光标 */
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -2538,6 +2544,8 @@ function materialNextPage() {
   gap: 4px;
   padding: 8px 18px;
   position: relative;
+  /* 20261126-chenweihua：可点跳对应统计卡同款页面，给出手型光标 */
+  cursor: pointer;
   /* 20260910-背景由半透明白改为半透明黑，亮色轮播图下数字更清晰；边框去除，纯黑底更干净 */
   background: rgb(0 0 0 / 44%);
   border-radius: 10px;
