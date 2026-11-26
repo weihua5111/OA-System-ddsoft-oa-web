@@ -25,7 +25,8 @@ const canEdit = computed(() => hasAuth(ANSWER_ADMIN_PERMS.edit.code));
 /* ==================== 筛选与分页 ==================== */
 
 const keyword = ref('');
-const statusFilter = ref<'' | QuestionStatus>('');
+// NSelect 回写是宽 string 口径，这里不窄化成联合类型（'' 表示不过滤）
+const statusFilter = ref('');
 const loading = ref(false);
 const rows = ref<QuestionVO[]>([]);
 
