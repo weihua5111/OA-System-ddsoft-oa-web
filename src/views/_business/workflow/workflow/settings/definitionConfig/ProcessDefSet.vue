@@ -3,7 +3,7 @@
 按钮配置（主办人、经办人、临时经办人、被抄送人、指定人员按钮） * 3. 用户设置（主办人设置、经办人设置、抄送人设置） * 4.
 表单设置 * 5. 自动化配置 * 6. 附加操作配置 * 7. 支持批量设置多步骤 */
 <script setup lang="ts">
-import { computed, defineOptions, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, defineOptions, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 // ============ 诊断日志结束 ============
 // Naive UI 组件
 import type { Ref } from 'vue';
@@ -381,7 +381,7 @@ function stopCrossTabSyncPoll() {
 /** 保存状态 */
 const saveLoading = ref(false);
 
-/** 批量设置模式（仅用于UI展示，配置始终同步） */
+/** 批量设置模式：勾选步骤后，保存时把当前面板步骤的配置应用到所有选中步骤（配置仍按步骤独立存储） */
 const showBatchSet = ref(false);
 
 /** 批量选择的步骤 */
@@ -389,34 +389,6 @@ const selectStep = ref<string[]>([]);
 
 /** 发布确认弹窗可见性 - 20260805新增 */
 const saveVisible = ref(false);
-
-/** 批量设置弹窗可见性 - 20260805新增 */
-const batchSetModalVisible = ref(false);
-
-/** 批量设置弹窗Tab - 20260805新增 */
-const batchSetTab = ref('opinion');
-
-/** 批量设置弹窗内的表单数据 - 20260805新增 */
-const batchSetFormData = reactive({
-  // 意见框配置
-  showQuick: true,
-  showAgree: true,
-  showEvaluate: false,
-  requiredOpinion: false,
-  agreeRequired: false,
-  // 样式配置
-  pcStepShowPosition: 'up',
-  opinionStyle: '1',
-  // 操作权限
-  allowBack: true,
-  allowReject: true,
-  allowWithdraw: true,
-  allowTransfer: true,
-  // 草稿设置
-  enableDraft: false,
-  autoSaveInterval: 30,
-  saveMode: 'local'
-});
 
 /** 当前选中的步骤key */
 const activeStepKey = ref('');
@@ -1422,13 +1394,15 @@ watch(
 // ==================== 方法 ====================
 
 /**
- * 获取当前应该写入配置的步骤列表
- * - 批量模式：写入所有选中步骤
+ * 获取当前应该写入基本属性配置的步骤列表
+ * - 批量模式：写入所有选中步骤 + 面板步骤自身（面板上编辑的基本属性也要落回面板步骤，即使未勾选）
  * - 普通模式：写入当前步骤
+ * 20261126-chenweihua：其余 Tab 的批量应用不在此处，见 handleSave 载荷组装的 cfgKey 重定向
  */
 function getTargetStepKeys(): string[] {
   if (showBatchSet.value && selectStep.value.length > 0) {
-    return selectStep.value;
+    const panelKey = activeStepKey.value;
+    return panelKey && !selectStep.value.includes(panelKey) ? [...selectStep.value, panelKey] : selectStep.value;
   }
   return prevStepKey.value ? [prevStepKey.value] : [];
 }
@@ -3038,11 +3012,6 @@ function loadBasicOptions(stepKey: string) {
     cachedForKey_exists: Boolean(basicOptionsMap.value[stepKey])
   });
 
-  // 批量模式：从第一个选中步骤加载（其余步骤不单独加载，save时会统一写入）
-  if (showBatchSet.value && selectStep.value.length > 1) {
-    // 批量模式下不输出日志
-  }
-
   if (
     !publicAtt.value ||
     !publicAtt.value.userCrossAuthority ||
@@ -4251,44 +4220,6 @@ function toggleBatchMode() {
   if (!showBatchSet.value) {
     selectStep.value = [];
   }
-}
-
-/** 打开批量设置弹窗 - 20260805新增 */
-function openBatchSetModal() {
-  if (selectStep.value.length < 2) {
-    message.warning('请至少选择2个步骤进行批量设置');
-    return;
-  }
-  // 重置表单数据
-  batchSetFormData.showQuick = true;
-  batchSetFormData.showAgree = true;
-  batchSetFormData.showEvaluate = false;
-  batchSetFormData.requiredOpinion = false;
-  batchSetFormData.agreeRequired = false;
-  batchSetFormData.pcStepShowPosition = 'up';
-  batchSetFormData.opinionStyle = '1';
-  batchSetFormData.allowBack = true;
-  batchSetFormData.allowReject = true;
-  batchSetFormData.allowWithdraw = true;
-  batchSetFormData.allowTransfer = true;
-  batchSetFormData.enableDraft = false;
-  batchSetFormData.autoSaveInterval = 30;
-  batchSetFormData.saveMode = 'local';
-  batchSetModalVisible.value = true;
-}
-
-/** 应用批量设置 - 20260805新增 */
-function applyBatchConfig() {
-  const count = selectStep.value.length;
-  message.success(`已成功将配置应用到 ${count} 个步骤`);
-  batchSetModalVisible.value = false;
-  showBatchSet.value = false;
-  selectStep.value = [];
-}
-
-/** 取消批量设置弹窗 - 20260805新增 */
-function cancelBatchConfig() {
-  batchSetModalVisible.value = false;
 }
 
 /** 提交保存（发布新版本选择） - 20260805新增 */
@@ -5758,8 +5689,13 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
     const targetSteps = onlyStepIds ? steps.value.filter(step => onlyStepIds.includes(step.key)) : steps.value;
     const saveSteps = targetSteps.map(step => {
       const stepKey = step.key;
-      const nodeData = allFlowNodeData.value[stepKey] || {};
       const isCurrentStep = stepKey === activeStepKey.value;
+      // 20261126-chenweihua：批量设置——勾选的步骤统一以当前面板步骤的配置为源组装载荷。
+      // 只重定向读取源、不预写其他步骤缓存：取消保存零副作用；保存成功后由既有回写逻辑
+      // 把发送值同步回各步骤缓存。配置仍按步骤独立存储，未勾选步骤不受影响。
+      const isBatchTarget = !silent && showBatchSet.value && !isCurrentStep && selectStep.value.includes(stepKey);
+      const cfgKey = isBatchTarget ? activeStepKey.value : stepKey;
+      const nodeData = allFlowNodeData.value[cfgKey] || {};
 
       // 【关键修复：禁止跨步骤共享】
       // 历史 bug：保存时回退 sb.options || basicOptions.value，会把"当前顶层 ref"的值
@@ -5807,8 +5743,8 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
       const val = (v: any): any => (v == null ? undefined : v);
 
       const basicOpts = sb.options || cachedBasicOpt;
-      const vis = visibilityConfigs.value[stepKey] || {};
-      const tl = timeLimitConfigs.value[stepKey] || {};
+      const vis = visibilityConfigs.value[cfgKey] || {};
+      const tl = timeLimitConfigs.value[cfgKey] || {};
       const limitVal = sb.limitTime || {};
       const reminderVal = sb.reminder || {};
       const reminderUserVal = sb.reminderUser || {};
@@ -5874,73 +5810,73 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
 
         // ====== Tab 1 - 可见性（JSON 字符串，必须发字符串或 undefined）======
         // 关键：只有 visibilityConfigs 有这个 stepKey 时才构造字符串，否则 undefined 让后端保留 DB
-        stepShow: hasKey(visibilityConfigs.value, stepKey)
+        stepShow: hasKey(visibilityConfigs.value, cfgKey)
           ? JSON.stringify(
               vis.stepShow
                 ? { display: vis.stepShow, stepList: vis.showStepList }
                 : { display: 'allStep', stepList: [] }
             )
           : undefined,
-        stepAttShow: hasKey(visibilityConfigs.value, stepKey)
+        stepAttShow: hasKey(visibilityConfigs.value, cfgKey)
           ? JSON.stringify(
               vis.stepAttShow
                 ? { display: vis.stepAttShow, stepList: vis.showAttStepList }
                 : { display: 'allStep', stepList: [] }
             )
           : undefined,
-        opinionShow: hasKey(visibilityConfigs.value, stepKey)
+        opinionShow: hasKey(visibilityConfigs.value, cfgKey)
           ? JSON.stringify(
               vis.opinionShow
                 ? { display: vis.opinionShow, stepList: vis.showOpinionStepList }
                 : { display: 'allStep', stepList: [] }
             )
           : undefined,
-        showStepList: hasKey(visibilityConfigs.value, stepKey) ? JSON.stringify(vis.showStepList || []) : undefined,
-        showAttStepList: hasKey(visibilityConfigs.value, stepKey)
+        showStepList: hasKey(visibilityConfigs.value, cfgKey) ? JSON.stringify(vis.showStepList || []) : undefined,
+        showAttStepList: hasKey(visibilityConfigs.value, cfgKey)
           ? JSON.stringify(vis.showAttStepList || [])
           : undefined,
-        showOpinionStepList: hasKey(visibilityConfigs.value, stepKey)
+        showOpinionStepList: hasKey(visibilityConfigs.value, cfgKey)
           ? JSON.stringify(vis.showOpinionStepList || [])
           : undefined,
 
         // ====== Tab 1 - 限时设置 ======
-        limitTime: hasKey(timeLimitConfigs.value, stepKey) ? num(limitVal.hour ?? tl.limitTime) : undefined,
-        limitTimeCalMode: hasKey(timeLimitConfigs.value, stepKey)
+        limitTime: hasKey(timeLimitConfigs.value, cfgKey) ? num(limitVal.hour ?? tl.limitTime) : undefined,
+        limitTimeCalMode: hasKey(timeLimitConfigs.value, cfgKey)
           ? val(limitVal.calMode ?? tl.limitTimeCalMode)
           : undefined,
-        reminderTime: hasKey(timeLimitConfigs.value, stepKey) ? num(reminderVal.min ?? tl.reminderTime) : undefined,
-        reminderNumber: hasKey(timeLimitConfigs.value, stepKey)
+        reminderTime: hasKey(timeLimitConfigs.value, cfgKey) ? num(reminderVal.min ?? tl.reminderTime) : undefined,
+        reminderNumber: hasKey(timeLimitConfigs.value, cfgKey)
           ? num(reminderVal.number ?? tl.reminderNumber)
           : undefined,
-        reminderInterval: hasKey(timeLimitConfigs.value, stepKey)
+        reminderInterval: hasKey(timeLimitConfigs.value, cfgKey)
           ? num(reminderVal.interval ?? tl.reminderInterval)
           : undefined,
-        nextStepUser: hasKey(timeLimitConfigs.value, stepKey)
+        nextStepUser: hasKey(timeLimitConfigs.value, cfgKey)
           ? num(reminderUserVal.nextStepUser ?? tl.nextStepUser)
           : undefined,
-        allStepUser: hasKey(timeLimitConfigs.value, stepKey)
+        allStepUser: hasKey(timeLimitConfigs.value, cfgKey)
           ? num(reminderUserVal.allStepUser ?? tl.allStepUser)
           : undefined,
-        flowSponsor: hasKey(timeLimitConfigs.value, stepKey)
+        flowSponsor: hasKey(timeLimitConfigs.value, cfgKey)
           ? num(reminderUserVal.flowSponsor ?? tl.flowSponsor)
           : undefined,
-        assignStepUser: hasKey(timeLimitConfigs.value, stepKey)
+        assignStepUser: hasKey(timeLimitConfigs.value, cfgKey)
           ? num(reminderUserVal.assignStepUser ?? tl.assignStepUser)
           : undefined,
-        assignUser: hasKey(timeLimitConfigs.value, stepKey)
+        assignUser: hasKey(timeLimitConfigs.value, cfgKey)
           ? num(reminderUserVal.assignUser ?? tl.assignUser)
           : undefined,
-        assignStepUserModel: hasKey(timeLimitConfigs.value, stepKey)
+        assignStepUserModel: hasKey(timeLimitConfigs.value, cfgKey)
           ? JSON.stringify(reminderUserVal.assignStepUserList ?? tl.assignStepUserModel ?? [])
           : undefined,
-        assignUserList: hasKey(timeLimitConfigs.value, stepKey)
+        assignUserList: hasKey(timeLimitConfigs.value, cfgKey)
           ? JSON.stringify(reminderUserVal.assignUserList ?? tl.assignUserList ?? [])
           : undefined,
-        weekDayExclude: hasKey(timeLimitConfigs.value, stepKey)
+        weekDayExclude: hasKey(timeLimitConfigs.value, cfgKey)
           ? JSON.stringify(sb.weekDayExclude ?? tl.weekDayExclude ?? [])
           : undefined,
-        autoUserList: hasKey(timeLimitConfigs.value, stepKey) ? JSON.stringify(tl.autoUserList ?? []) : undefined,
-        timeoutFeedbackUserList: hasKey(timeLimitConfigs.value, stepKey)
+        autoUserList: hasKey(timeLimitConfigs.value, cfgKey) ? JSON.stringify(tl.autoUserList ?? []) : undefined,
+        timeoutFeedbackUserList: hasKey(timeLimitConfigs.value, cfgKey)
           ? JSON.stringify(tl.timeOutFeedbackUserList ?? [])
           : undefined,
         noticeExpression: val(sb.noticeExpression) !== undefined ? JSON.stringify(sb.noticeExpression) : undefined,
@@ -5948,26 +5884,26 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
           val(sb.timeOutNoticeExpression) !== undefined ? JSON.stringify(sb.timeOutNoticeExpression) : undefined,
 
         // ====== Tab 1 - 效率评价（JSON）======
-        efficiencyConfig: hasKey(efficiencyConfigs.value, stepKey)
-          ? JSON.stringify(getOrUndefined(efficiencyConfigs.value, stepKey))
+        efficiencyConfig: hasKey(efficiencyConfigs.value, cfgKey)
+          ? JSON.stringify(getOrUndefined(efficiencyConfigs.value, cfgKey))
           : undefined,
 
         // ====== Tab 1 - 公共附件权限（JSON）======
-        publicAttAuthority: hasKey(publicAttAuthorities.value, stepKey)
-          ? JSON.stringify(getOrUndefined(publicAttAuthorities.value, stepKey))
+        publicAttAuthority: hasKey(publicAttAuthorities.value, cfgKey)
+          ? JSON.stringify(getOrUndefined(publicAttAuthorities.value, cfgKey))
           : undefined,
 
         // ====== Tab 1 - 图标 ======
-        iconType: hasKey(stepIconConfigs.value, stepKey) ? num(stepIconConfigs.value[stepKey]?.iconType) : undefined,
-        iconImgurl: hasKey(stepIconConfigs.value, stepKey) ? val(stepIconConfigs.value[stepKey]?.imgurl) : undefined,
-        iconImgurl2: hasKey(stepIconConfigs.value, stepKey) ? val(stepIconConfigs.value[stepKey]?.imgurl2) : undefined,
-        iconImgurl3: hasKey(stepIconConfigs.value, stepKey) ? val(stepIconConfigs.value[stepKey]?.imgurl3) : undefined,
+        iconType: hasKey(stepIconConfigs.value, cfgKey) ? num(stepIconConfigs.value[cfgKey]?.iconType) : undefined,
+        iconImgurl: hasKey(stepIconConfigs.value, cfgKey) ? val(stepIconConfigs.value[cfgKey]?.imgurl) : undefined,
+        iconImgurl2: hasKey(stepIconConfigs.value, cfgKey) ? val(stepIconConfigs.value[cfgKey]?.imgurl2) : undefined,
+        iconImgurl3: hasKey(stepIconConfigs.value, cfgKey) ? val(stepIconConfigs.value[cfgKey]?.imgurl3) : undefined,
 
         // ====== Tab 2 - 按钮配置（JSON）======
         buttonConfig: (() => {
           const buttonCfg = isCurrentStep
-            ? (curFlowNodeData.value?.buttonConfig ?? getOrUndefined(buttonConfigs.value, stepKey))
-            : getOrUndefined(buttonConfigs.value, stepKey);
+            ? (curFlowNodeData.value?.buttonConfig ?? getOrUndefined(buttonConfigs.value, cfgKey))
+            : getOrUndefined(buttonConfigs.value, cfgKey);
           if (!buttonCfg) return undefined;
           // 20261105-chenweihua：保存前按五角色结构重建 list。
           // updateButtonConfigs 只在用户动过按钮时才会重建 list；用户这次只改样式没碰按钮时，
@@ -5979,7 +5915,7 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
 
         // ====== Tab 3 - 用户设置（JSON）======
         userConfig: (() => {
-          const v = getOrUndefined(stepUserConfigs.value, stepKey);
+          const v = getOrUndefined(stepUserConfigs.value, cfgKey);
           if (v !== undefined) return JSON.stringify(v);
           // 当前步骤从 curFlowNodeData 取
           if (isCurrentStep && curFlowNodeData.value?.userConfig) {
@@ -5996,10 +5932,10 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
         // (FormManagementPanel.vue:95-97). The old read of formCode / version appeared
         // nowhere else in definitionConfig, so it was always undefined and the
         // default_form / default_version columns were never written.
-        defaultForm: formManagementConfigs.value[stepKey]?.formList?.[0]?.formId || undefined,
-        defaultVersion: formManagementConfigs.value[stepKey]?.formList?.[0]?.formVersion || undefined,
+        defaultForm: formManagementConfigs.value[cfgKey]?.formList?.[0]?.formId || undefined,
+        defaultVersion: formManagementConfigs.value[cfgKey]?.formList?.[0]?.formVersion || undefined,
         formConfig: (() => {
-          const fm = formManagementConfigs.value[stepKey];
+          const fm = formManagementConfigs.value[cfgKey];
           // 2026-10-16 审计 N7：原实现要求 formList.length > 0 才序列化，
           // 于是"只配了公共模式 / 表格列 / 拼接步骤、没绑表单"的步骤保存等于空操作。
           // 改为只要对象上有任意一个 FullFormConfig 根字段就整体序列化，
@@ -6012,14 +5948,14 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
 
         // ====== Tab 5 - 自动化（JSON）======
         automationConfig: (() => {
-          const v = getOrUndefined(routerConfigs.value, stepKey);
+          const v = getOrUndefined(routerConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
         // ====== Tab 6 - 附加操作（JSON）======
         attachConfig: (() => {
-          const a1 = getOrUndefined(appendFunConfigs.value, stepKey);
-          const a2 = getOrUndefined(attachStorageConfigs.value, stepKey);
+          const a1 = getOrUndefined(appendFunConfigs.value, cfgKey);
+          const a2 = getOrUndefined(attachStorageConfigs.value, cfgKey);
           if (a1 !== undefined || a2 !== undefined) {
             return JSON.stringify({
               appendFunList: a1 ?? [],
@@ -6036,37 +5972,37 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
               curFlowNodeData.value?.sign ||
               nodeData.collaboration ||
               nodeData.sign
-            : nodeData.collaboration || nodeData.sign || getOrUndefined(collaborationConfigs.value, stepKey);
+            : nodeData.collaboration || nodeData.sign || getOrUndefined(collaborationConfigs.value, cfgKey);
           return coll ? JSON.stringify(coll) : undefined;
         })(),
 
         // ====== Tab 8 - 存储配置（JSON）======
         storageConfig: (() => {
-          const v = getOrUndefined(storageConfigs.value, stepKey);
+          const v = getOrUndefined(storageConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
         // ====== Tab 9 - 数据操作（JSON）======
         dataOperationConfig: (() => {
-          const v = getOrUndefined(dataOperationConfigs.value, stepKey);
+          const v = getOrUndefined(dataOperationConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
         // ====== Tab 10 - 数据台账（JSON）======
         ledgerConfig: (() => {
-          const v = getOrUndefined(ledgerConfigs.value, stepKey);
+          const v = getOrUndefined(ledgerConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
         // ====== Tab 11 - 联动操作（JSON）======
         operationConfig: (() => {
-          const v = getOrUndefined(operationConfigs.value, stepKey);
+          const v = getOrUndefined(operationConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
         // ====== Tab 12 - 应用看板（JSON）======
         kanbanConfig: (() => {
-          const v = getOrUndefined(kanbanConfigs.value, stepKey);
+          const v = getOrUndefined(kanbanConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
@@ -6076,7 +6012,7 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
         // 结果是"items[] → splicingList[] → formList[]/formFieldList[]"四层配置每次保存全丢。
         // 这里只保留"未加载则 undefined"的安全语义（让后端 COALESCE 保留库中原值），不再做形状改写。
         splicingConfig: (() => {
-          const v = getOrUndefined(splicingConfigs.value, stepKey);
+          const v = getOrUndefined(splicingConfigs.value, cfgKey);
           return v === undefined ? undefined : JSON.stringify(v);
         })(),
 
@@ -6085,8 +6021,8 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
         // 点"保存配置"后必然丢失，重新打开回到默认值。timingSubmit 走独立的
         // /workflow/timing-submit-rule 接口（已改为按版本存取），不在此处下发。
         startEventConfig: (() => {
-          if (!hasKey(startEventConfigs.value, stepKey)) return undefined;
-          const v = getOrUndefined(startEventConfigs.value, stepKey);
+          if (!hasKey(startEventConfigs.value, cfgKey)) return undefined;
+          const v = getOrUndefined(startEventConfigs.value, cfgKey);
           if (!v) return undefined;
           // 只保留由本批量接口托管的三兄弟，timingSubmit 剔除以免与独立接口双写打架
           const { timingSubmit: _timingSubmit, ...rest } = v as any;
@@ -7995,7 +7931,7 @@ watch(
           {{ showBatchSet ? '退出批量选择' : '批量设置' }}
         </NButton>
         <span v-if="showBatchSet" class="batch-tip">
-          已选择 {{ selectStep.length }} 个步骤，配置将同步应用到所有选中步骤
+          已选择 {{ selectStep.length }} 个步骤，保存时当前面板配置将应用到所有选中步骤
         </span>
       </div>
     </div>
@@ -8404,134 +8340,6 @@ watch(
     </template>
   </NModal>
 
-  <!-- 批量设置弹窗 - 20260805新增 -->
-  <NModal
-    v-model:show="batchSetModalVisible"
-    preset="card"
-    title="批量设置"
-    :style="{ width: '800px' }"
-    :mask-closable="false"
-  >
-    <NTabs v-model:value="batchSetTab" type="card">
-      <NTabPane name="opinion">
-        <template #tab>意见框配置</template>
-        <NSpace vertical :size="12">
-          <NGrid :cols="3" :x-gap="16">
-            <NGi>
-              <NFormItem label="显示快捷意见">
-                <NSwitch v-model:value="batchSetFormData.showQuick" />
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="显示同意/不同意">
-                <NSwitch v-model:value="batchSetFormData.showAgree" />
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="显示评价器">
-                <NSwitch v-model:value="batchSetFormData.showEvaluate" />
-              </NFormItem>
-            </NGi>
-          </NGrid>
-          <NGrid :cols="2" :x-gap="16">
-            <NGi>
-              <NFormItem label="意见框必填">
-                <NSwitch v-model:value="batchSetFormData.requiredOpinion" />
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="同意必填">
-                <NSwitch v-model:value="batchSetFormData.agreeRequired" />
-              </NFormItem>
-            </NGi>
-          </NGrid>
-        </NSpace>
-      </NTabPane>
-
-      <NTabPane name="style">
-        <template #tab>样式配置</template>
-        <NSpace vertical :size="12">
-          <NFormItem label="PC步骤条位置">
-            <NRadioGroup v-model:value="batchSetFormData.pcStepShowPosition">
-              <NRadio value="up">顶部</NRadio>
-              <NRadio value="bottom">底部</NRadio>
-              <NRadio value="left">左侧</NRadio>
-              <NRadio value="right">右侧</NRadio>
-            </NRadioGroup>
-          </NFormItem>
-          <NFormItem label="审批意见样式">
-            <NRadioGroup v-model:value="batchSetFormData.opinionStyle">
-              <NRadio value="1">默认</NRadio>
-              <NRadio value="2">紧凑</NRadio>
-              <NRadio value="3">展开</NRadio>
-            </NRadioGroup>
-          </NFormItem>
-        </NSpace>
-      </NTabPane>
-
-      <NTabPane name="operation">
-        <template #tab>操作权限</template>
-        <NSpace vertical :size="12">
-          <NGrid :cols="2" :x-gap="16">
-            <NGi>
-              <NFormItem label="允许退回">
-                <NSwitch v-model:value="batchSetFormData.allowBack" />
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="允许驳回">
-                <NSwitch v-model:value="batchSetFormData.allowReject" />
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="允许撤回">
-                <NSwitch v-model:value="batchSetFormData.allowWithdraw" />
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="允许转交">
-                <NSwitch v-model:value="batchSetFormData.allowTransfer" />
-              </NFormItem>
-            </NGi>
-          </NGrid>
-        </NSpace>
-      </NTabPane>
-
-      <NTabPane name="draft">
-        <template #tab>草稿设置</template>
-        <NSpace vertical :size="12">
-          <NFormItem label="启用草稿">
-            <NSwitch v-model:value="batchSetFormData.enableDraft" />
-          </NFormItem>
-          <NGrid :cols="2" :x-gap="16">
-            <NGi>
-              <NFormItem label="自动保存间隔(秒)">
-                <NInputNumber v-model:value="batchSetFormData.autoSaveInterval" :min="10" :max="300" />
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="保存方式">
-                <NSelect
-                  v-model:value="batchSetFormData.saveMode"
-                  :options="[
-                    { label: '本地保存', value: 'local' },
-                    { label: '服务器保存', value: 'server' }
-                  ]"
-                />
-              </NFormItem>
-            </NGi>
-          </NGrid>
-        </NSpace>
-      </NTabPane>
-    </NTabs>
-
-    <template #footer>
-      <NSpace justify="end">
-        <NButton @click="cancelBatchConfig">取消</NButton>
-        <NButton type="primary" @click="applyBatchConfig">确认应用到 {{ selectStep.length }} 个步骤</NButton>
-      </NSpace>
-    </template>
-  </NModal>
 </template>
 
 <style scoped>
