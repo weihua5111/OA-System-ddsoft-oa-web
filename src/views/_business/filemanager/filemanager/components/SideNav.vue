@@ -266,8 +266,9 @@ interface FolderNavRow {
   file?: FolderTreeFile;
 }
 
-/** 展开的目录键；20261116-chenweihua：默认全部折叠（首屏不展开），点箭头/目录行按需展开 */
-const expandedKeys = ref<string[]>([]);
+/** 展开的目录键；20261126-chenweihua：默认展开「全部文件」根节点（首屏即见顶层目录），
+ *  其余层级仍默认折叠，点箭头/目录行按需展开 */
+const expandedKeys = ref<string[]>([ROOT_KEY]);
 const expandedSet = computed(() => new Set(expandedKeys.value));
 
 /** 一次遍历建两张索引：children（父→子，按名排序）与 parents（子→父，用于反向展开祖先） */
