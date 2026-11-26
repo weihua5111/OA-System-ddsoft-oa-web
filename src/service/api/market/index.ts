@@ -1,16 +1,12 @@
 /**
- * 集市应用 + 表单/流程/云市场 + 百科 + 问答 + 模块管理 API
- * 对应后端 Market/Answer/Wiki/Module API 模块
+ * 集市应用 + 表单/流程/云市场 + 百科 + 模块管理 API
+ * 对应后端 Market/Wiki/Module API 模块
  * @author chenweihua
  * @version 1.0.0
  */
 
 import { request } from '@/service/request';
 import type {
-  AnswerQuestion,
-  AnswerQuestionListResp,
-  AnswerQuestionQuery,
-  AnswerReply,
   MarketFormTemplate,
   MarketFormTemplateListResp,
   MarketFormTemplateQuery,
@@ -103,80 +99,6 @@ export function fetchProcessTemplateFavorite(id: string | number) {
   return request<void>({
     url: `/market/process/template/favorite/${id}`,
     method: 'post'
-  });
-}
-
-// ============================================================
-// 论坛系统 API
-// ============================================================
-
-/** 获取论坛列表 */
-export function fetchAnswerQuestionList(params?: AnswerQuestionQuery) {
-  return request<AnswerQuestionListResp>({
-    url: '/answer/question/list',
-    method: 'get',
-    params: {
-      pageNo: 1,
-      pageSize: 20,
-      ...params
-    }
-  });
-}
-
-/** 获取论坛详情 */
-export function fetchAnswerQuestionDetail(id: string | number) {
-  return request<AnswerQuestion & { answers: AnswerReply[] }>({
-    url: `/answer/question/detail/${id}`,
-    method: 'get'
-  });
-}
-
-/** 发布论坛 */
-export function fetchAnswerQuestionPublish(data: {
-  questionTitle: string;
-  questionContent: string;
-  categoryId?: string;
-  tags?: string[];
-  rewardPoints?: number;
-}) {
-  return request<string | number>({
-    url: '/answer/question/publish',
-    method: 'post',
-    data
-  });
-}
-
-/** 发布回复 */
-export function fetchAnswerReplyPublish(questionId: string | number, answerContent: string) {
-  return request<string | number>({
-    url: '/answer/question/reply',
-    method: 'post',
-    params: { questionId, answerContent }
-  });
-}
-
-/** 采纳回复 */
-export function fetchAnswerAcceptReply(questionId: string | number, answerId: string | number) {
-  return request<void>({
-    url: '/answer/question/accept',
-    method: 'post',
-    params: { questionId, answerId }
-  });
-}
-
-/** 点赞论坛 */
-export function fetchAnswerQuestionLike(id: string | number) {
-  return request<void>({
-    url: `/answer/question/like/${id}`,
-    method: 'post'
-  });
-}
-
-/** 获取论坛分类列表 */
-export function fetchAnswerCategoryList() {
-  return request<{ id: string; name: string; children?: { id: string; name: string }[] }[]>({
-    url: '/answer/category/list',
-    method: 'get'
   });
 }
 

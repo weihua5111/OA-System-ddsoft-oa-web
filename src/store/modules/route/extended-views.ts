@@ -649,6 +649,16 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 根因：组件文件写成了扁平 .vue（不在 index.vue 目录里），elegant-router 的
   // routeName 推导覆盖不到，必须手工登记。key 与 customRoutes 的引用严格一一对应。
   answer_detail: () => import('@/views/_business/answer/detail.vue'),
+  // 20261126-chenweihua：问答重构 T19。ask/my/admin 与 detail 同因（扁平 .vue 扫不出路由名），
+  // key 与 routes/index.ts 新增 constant 路由的 component: 'view.xxx' 严格一一对应。
+  answer_ask: () => import('@/views/_business/answer/ask.vue'),
+  answer_my: () => import('@/views/_business/answer/my.vue'),
+  answer_admin: () => import('@/views/_business/answer/admin.vue'),
+  // 20261126-chenweihua：后端菜单种子（V20261126_01）component 为 _business/answer/index|admin，
+  // parseRouter 规范化链（去 /index → _ 转 - → / 转 _）产出 -business_answer / -business_answer_admin，
+  // 与扫描器产出的 answer key 不同名；不登记这两条，菜单路由在 getViewName 处抛错被静默丢弃 → 404。
+  '-business_answer': () => import('@/views/_business/answer/index.vue'),
+  '-business_answer_admin': () => import('@/views/_business/answer/admin.vue'),
   'workflow_workflow_ledger_data-view': () => import('@/views/_business/workflow/workflow/ledger/data-view.vue'),
   // 20261026-陈伟华：workflow_freeflow_applicationAllList 本文件早段（freeflow 组）已登记，
   // 此批为补漏扫描产物、重复了同名键（esbuild 报 Duplicate key），删除本条。

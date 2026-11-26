@@ -750,15 +750,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
-            name: 'community_community_question',
-            path: '/community/community/question',
-            component: 'view.community_community_question',
-            meta: {
-              title: 'community_community_question',
-              i18nKey: 'route.community_community_question'
-            }
-          },
-          {
             name: 'community_community_questionnaire',
             path: '/community/community/questionnaire',
             component: 'view.community_community_questionnaire',
@@ -3039,15 +3030,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'module_module_encyclopedia',
               i18nKey: 'route.module_module_encyclopedia'
-            }
-          },
-          {
-            name: 'module_module_qa',
-            path: '/module/module/qa',
-            component: 'view.module_module_qa',
-            meta: {
-              title: 'module_module_qa',
-              i18nKey: 'route.module_module_qa'
             }
           }
         ]

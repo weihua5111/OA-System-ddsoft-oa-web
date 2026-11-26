@@ -23,7 +23,10 @@ declare module "@elegant-router/types" {
     "exception_500": "/exception/500";
     "address": "/address";
     "address_book": "/address/book";
+    "answer_admin": "/answer/admin";
+    "answer_ask": "/answer/ask";
     "answer_detail": "/answer/detail";
+    "answer_my": "/answer/my";
     "attendance": "/attendance";
     "attendance_checkin": "/attendance/checkin";
     "attendance_group": "/attendance/group";
@@ -358,7 +361,6 @@ declare module "@elegant-router/types" {
     "community_community_contract": "/community/community/contract";
     "community_community_microblog": "/community/community/microblog";
     "community_community_notes": "/community/community/notes";
-    "community_community_question": "/community/community/question";
     "community_community_questionnaire": "/community/community/questionnaire";
     "community_community_vote": "/community/community/vote";
     "community_community_weibo": "/community/community/weibo";
@@ -601,7 +603,6 @@ declare module "@elegant-router/types" {
     "module": "/module";
     "module_module": "/module/module";
     "module_module_encyclopedia": "/module/module/encyclopedia";
-    "module_module_qa": "/module/module/qa";
     "monitor": "/monitor";
     "monitor_flowengine-monitor": "/monitor/flowengine-monitor";
     "monitor_monitor": "/monitor/monitor";
@@ -897,7 +898,10 @@ declare module "@elegant-router/types" {
     | "exception_500"
     | "address"
     | "address_book"
+    | "answer_admin"
+    | "answer_ask"
     | "answer_detail"
+    | "answer_my"
     | "attendance"
     | "attendance_checkin"
     | "attendance_group"
@@ -1363,7 +1367,6 @@ declare module "@elegant-router/types" {
     | "community_community"
     | "community_community_microblog"
     | "community_community_notes"
-    | "community_community_question"
     | "community_community_questionnaire"
     | "community_community_vote"
     | "community_community_weibo"
@@ -1411,7 +1414,6 @@ declare module "@elegant-router/types" {
     | "meeting_meeting_signup"
     | "module_module_encyclopedia"
     | "module_module"
-    | "module_module_qa"
     | "monitor_flowengine-monitor"
     | "notice_options"
     | "notification_notification"
@@ -1841,7 +1843,10 @@ declare module "@elegant-router/types" {
     | "exception_404"
     | "exception_500"
     | "address_book"
+    | "answer_admin"
+    | "answer_ask"
     | "answer_detail"
+    | "answer_my"
     | "attendance"
     | "attendance_checkin"
     | "attendance_group"

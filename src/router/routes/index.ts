@@ -3790,6 +3790,72 @@ const customRoutes: ManualRoute[] = [
       i18nKey: 'route.hhy_hhy_app-download',
       hideInMenu: true
     }
+  },
+  // 20261126-chenweihua：问答重构 T19 接线。原 answer/answer_detail 登记在 dynamicConstantRoutes，
+  // 但那容器只被 createDynamicRoutes 消费（static 开发模式是死容器，detail 这类扁平页无生成版兜底
+  // ⇒ dev 下 404），故整段移入 customRoutes，与 workflow_hall_config 等处「必须放 customRoutes」同因。
+  // ask/my/detail 是非菜单页，照 detail 既有形态 hideInMenu 登记只为 router.push 可达；
+  // admin 的侧栏入口由后端菜单 answer_admin 驱动（getRouters 下发，路径 /answer_admin），
+  // 这里登记的 /answer/admin 是页面跳转用的深链，同样 hideInMenu，避免 static 开发模式侧栏
+  // 出现两条同 i18nKey「问答」的重复入口。视图 ask/my/admin 是扁平 .vue，扫描器推不出路由名，
+  // 映射在 extended-views.ts 手工登记；生成版 answer 由 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉。
+  {
+    name: 'answer',
+    path: '/answer',
+    component: 'layout.base$view.answer',
+    meta: {
+      title: 'answer',
+      i18nKey: 'route.answer',
+      constant: true
+    }
+  },
+  {
+    name: 'answer_ask',
+    path: '/answer/ask',
+    component: 'layout.base$view.answer_ask',
+    meta: {
+      title: 'answer_ask',
+      i18nKey: 'route.answer',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'answer_my',
+    path: '/answer/my',
+    component: 'layout.base$view.answer_my',
+    meta: {
+      title: 'answer_my',
+      i18nKey: 'route.answer',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'answer_admin',
+    path: '/answer/admin',
+    component: 'layout.base$view.answer_admin',
+    meta: {
+      title: 'answer_admin',
+      i18nKey: 'route.answer',
+      constant: true,
+      hideInMenu: true,
+      // 20261126-chenweihua：与后端菜单 answer_admin 的 perms 同码（T18 perms.ts 约定 list 由路由 meta 消费），
+      // 深链 /answer/admin 不经 getRouters，靠守卫 hasRoutePermission 按此拦截
+      perms: ['answer:admin:list']
+    }
+  },
+  {
+    name: 'answer_detail',
+    path: '/answer/question/detail/:id',
+    component: 'layout.base$view.answer_detail',
+    props: true,
+    meta: {
+      title: 'answer_detail',
+      i18nKey: 'route.answer',
+      constant: true,
+      hideInMenu: true
+    }
   }
 ];
 
@@ -3877,7 +3943,11 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   'info',
   // 20261127-chenweihua：通用项目管理 PM。views/pm 目录会被 elegant-router 扫出同名父路由 pm
   // （不带 constant），登录后同名覆盖手写版 ⇒ 整族失配 404（与 partner/exam 同因同解）。
-  'pm'
+  'pm',
+  // 20261126-chenweihua：问答重构 T19。views/_business/answer/index.vue 会被扫出同名 answer
+  // （不带 constant），static 模式登录后按同名覆盖手写版；手写版带 constant 且 ask/my/admin/detail
+  // 四个扁平页只有手写版，故前缀整体排掉生成版由 customRoutes 接管（与 help-docs/form-market 同法）。
+  'answer'
 ] as const;
 
 /**
@@ -6914,28 +6984,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       title: '水印提取',
       i18nKey: 'route.tools_watermark',
       icon: 'material-symbols:image-outline'
-    }
-  },
-  {
-    name: 'answer',
-    path: '/answer',
-    component: 'layout.base$view.answer',
-    meta: {
-      title: 'answer',
-      i18nKey: 'route.answer',
-      constant: true
-    }
-  },
-  {
-    name: 'answer_detail',
-    path: '/answer/question/detail/:id',
-    component: 'layout.base$view.answer_detail',
-    props: true,
-    meta: {
-      title: 'answer_detail',
-      i18nKey: 'route.answer',
-      constant: true,
-      hideInMenu: true
     }
   }
   // 20260812-服务设置页「应用」9 个图标（基础设置/用户/部门/角色/菜单/字典/岗位/参数/分类）

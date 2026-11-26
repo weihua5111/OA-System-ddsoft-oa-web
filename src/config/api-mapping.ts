@@ -460,17 +460,6 @@ export const NOTICE_API = {
 
 // ========== 社区 ==========
 export const COMMUNITY_API = {
-  // 问答
-  QUESTION_LIST: '/community/question/list',
-  QUESTION_DETAIL: '/community/question',
-  QUESTION_SAVE: '/community/question',
-  QUESTION_DELETE: '/community/question',
-
-  // 回复
-  ANSWER_LIST: '/community/answer/list',
-  ANSWER_SAVE: '/community/answer',
-  ANSWER_DELETE: '/community/answer',
-
   // 微博
   MICROBLOG_LIST: '/community/microblog/list',
   MICROBLOG_DETAIL: '/community/microblog',

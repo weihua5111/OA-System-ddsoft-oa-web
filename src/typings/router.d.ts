@@ -128,5 +128,13 @@ declare module 'vue-router' {
      * 就能重新编辑，等于没有只读。meta 来自前端路由表，URL 改不了，是页面级的硬约束。
      */
     readonly?: boolean | null;
+    /**
+     * 页面级权限点（守卫 hasRoutePermission 消费，任一命中即放行，*:*:* 超管放行）。
+     *
+     * 20261126-chenweihua：问答重构 T19。后端菜单的 perms 只约束 getRouters 下发（菜单可见性），
+     * 前端深链路由（如 /answer/admin）不经菜单，须在 meta 上声明同一权限点才能被守卫拦截；
+     * 与 meta.roles 的区别：roles 只在 static 模式生效，perms 两种模式都生效。
+     */
+    perms?: string[] | null;
   }
 }

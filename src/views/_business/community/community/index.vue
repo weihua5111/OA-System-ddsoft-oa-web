@@ -10,14 +10,7 @@ defineOptions({ name: 'CommunityIndex' });
 const router = useRouter();
 
 const modules = [
-  {
-    key: 'question',
-    title: '问答社区',
-    desc: '分享知识，解答疑惑',
-    icon: 'icon-park-outline:help',
-    color: '#1890ff',
-    path: '/community/question'
-  },
+  // 20261126-chenweihua：问答社区入口随旧问答前端下线移除，问答统一走 /answer（后端菜单驱动）
   {
     key: 'vote',
     title: '投票中心',
