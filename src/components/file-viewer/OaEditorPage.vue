@@ -30,7 +30,6 @@ import {
   isOnlyOfficePreviewable,
   syncOnlyOfficeStatusFromBackend
 } from './onlyoffice-availability';
-import { openFilePreview } from './open-file-preview';
 
 /**
  * 组件名必须与路由名一致：主布局的 KeepAlive 用 include=[路由名] 匹配组件 name。
@@ -75,7 +74,7 @@ const displayName = computed(() => fileName.value || `文档 ${fileId.value}`);
 const engine = ref<'loading' | 'oa-office' | 'onlyoffice' | 'fallback'>('loading');
 /** 降级原因：既写进页面提示，也留给排查时看 */
 const fallbackReason = ref('');
-/** 兼容预览只唤起一次：用户关掉弹层后不该被页面自动再弹一遍 */
+/** 兼容预览只唤起一次：多个失败回调并发时不重复跳转 */
 const compatOpened = ref(false);
 /** OnlyOffice 这一档只试一次，避免「起不来→再失败→再试」来回绕圈 */
 const onlyofficeTried = ref(false);
@@ -149,21 +148,33 @@ async function removeTabAndLeave() {
  * 唤起兼容预览（改造前那条级联链：oa-office 让位 → OnlyOffice → … → 下载）。
  *
  * <p>页面自己不重写一遍级联：引擎选择、失败回落、过大文件判定在
- * CascadeFilePreviewModal 里已有一份权威实现，重复实现必然漂移。
- * 入口仍是全站唯一的 {@link openFilePreview}（20261126 起优先开新浏览器标签页；
- * 本函数在引擎判定的异步回调里调用、已丢失用户手势，弹窗多半被拦截，
- * 实际会走站内弹层兜底，由 FilePreviewHost 渲染在本编辑标签页内），
- * 本页不额外挂一个同名弹层（那会同时出现两份）。</p>
+ * CascadeFilePreviewModal 里已有一份权威实现，重复实现必然漂移。</p>
+ *
+ * <p>20261126-chenweihua-修复同一份文件被打开两次：本页已经是点文件时新开的
+ * 独立浏览器标签页，原先这里调 openFilePreview —— 引擎判定是异步回调、已丢失
+ * 用户手势，window.open 被拦截后走站内弹层兜底，等于在本标签页里又弹一层预览
+ * 弹框（文件打开了二次）。改为直接在本标签页内 replace 到 /file-preview 独立
+ * 预览页（byId=1 由该页按 fileId 走鉴权接口取真实字节），不弹框、也不再开
+ * 第二个窗口；replace 而非 push，回退不会回到这页失败的编辑器外壳。</p>
  */
 function openCompatiblePreview() {
   if (compatOpened.value) return;
   compatOpened.value = true;
-  openFilePreview({
-    fileId: fileId.value,
-    fileName: displayName.value,
-    mode: mode.value,
-    title: mode.value === 'edit' ? '编辑文档' : '文档预览'
-  });
+  router
+    .replace({
+      name: 'file-preview',
+      query: {
+        mode: mode.value,
+        fileId: fileId.value,
+        byId: '1',
+        fileName: displayName.value
+      }
+    })
+    .then(failure => {
+      // 编辑态点「兼容预览」会先过未保存确认守卫，用户取消时导航被拦下：
+      // 复位标记，保证之后还能再点，而不是按钮永久失效
+      if (failure) compatOpened.value = false;
+    });
 }
 
 /**
