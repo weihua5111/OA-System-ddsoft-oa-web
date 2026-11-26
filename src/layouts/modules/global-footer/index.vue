@@ -11,7 +11,8 @@ defineOptions({
 <template>
   <DarkModeContainer class="h-full flex items-center justify-center">
     <!-- 20261123-原先是跳外链的 <a>，按需求改为点击弹出「技术支持」弹框（与登录页一致） -->
-    <span class="cursor-pointer" @click="openTechSupportDialog()">技术支持：奇思妙想</span>
+    <!-- 20261126-chenweihua：按需求只保留「技术支持」四个字（许可要求保留的正是该字样，弹框与链接不变） -->
+    <span class="cursor-pointer" @click="openTechSupportDialog()">技术支持</span>
   </DarkModeContainer>
 </template>
 
