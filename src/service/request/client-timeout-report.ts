@@ -149,11 +149,19 @@ function writePending(list: ClientTimeoutReport[]) {
   }
 }
 
-async function send(record: ClientTimeoutReport): Promise<boolean> {
+/**
+ * 发送结果（20261127-chenweihua）：
+ * - ok：落库成功，出队；
+ * - unauthorized：未登录或 token 已过期（401/403），整批必然同样失败，应停发回队；
+ * - failed：网络/服务端异常，单条回队等下次补报。
+ */
+type SendResult = 'ok' | 'unauthorized' | 'failed';
+
+async function send(record: ClientTimeoutReport): Promise<SendResult> {
   const authorization = getAuthorization();
   // 20261122-chenweihua：token 未就绪（自动登录完成前/未登录）时不发请求——
-  // 该接口需要鉴权，裸发必然 401 徒增控制台报错；返回 false 走暂存，登录后补报。
-  if (!authorization) return false;
+  // 该接口需要鉴权，裸发必然 401 徒增控制台报错；走暂存，登录后补报。
+  if (!authorization) return 'unauthorized';
   try {
     const response = await fetch(`${baseURL}${REPORT_PATH}`, {
       method: 'POST',
@@ -164,9 +172,10 @@ async function send(record: ClientTimeoutReport): Promise<boolean> {
       },
       body: JSON.stringify(record)
     });
-    return response.ok;
+    if (response.ok) return 'ok';
+    return response.status === 401 || response.status === 403 ? 'unauthorized' : 'failed';
   } catch {
-    return false;
+    return 'failed';
   }
 }
 
@@ -188,8 +197,8 @@ export function reportClientTimeout(record: ClientTimeoutReport) {
   const keepForRetry = () => writePending([...readPending(), payload]);
 
   send(payload)
-    .then(ok => {
-      if (!ok) keepForRetry();
+    .then(result => {
+      if (result !== 'ok') keepForRetry();
     })
     .catch(keepForRetry);
 }
@@ -203,12 +212,36 @@ export async function flushPendingClientTimeouts() {
   const pending = readPending();
   if (!pending.length) return;
 
+  // 20261127-chenweihua：先「认领」再发送——立即清空本地队列，本次补报独占这批记录。
+  // 修复多标签页竞态：各页签共用同一份 localStorage 队列，此前都是「读整批→串行发→
+  // 整批回写」，A 页签发送期间 B 页签读到同一批又发一遍，回写还会互相复活已成功的
+  // 记录，同一条超时被重复上报多次、队列永远清不空，形成补报风暴。
+  writePending([]);
+
+  // 历史竞态可能已在队列里塞了重复记录，按 traceId+发生时间+事件类型去重，只报一次
+  const seen = new Set<string>();
+  const batch = pending.filter(record => {
+    const key = `${record.traceId}|${record.reportedAt}|${record.eventType || ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
   const failed: ClientTimeoutReport[] = [];
-  for (const record of pending) {
+  let index = 0;
+  for (const record of batch) {
     // 补报刻意串行：后端刚恢复时不能一次性并发打满，否则又把恢复窗口冲垮
     // eslint-disable-next-line no-await-in-loop
-    const ok = await send(record);
-    if (!ok) failed.push(record);
+    const result = await send(record);
+    if (result === 'unauthorized') {
+      // 20261127-chenweihua：登录态失效，剩余记录必然同样 401，整批放回本地停发，
+      // 等登录恢复后再补；避免过期 token 下整批逐条打 401 刷控制台。
+      failed.push(...batch.slice(index));
+      break;
+    }
+    if (result !== 'ok') failed.push(record);
+    index += 1;
   }
-  writePending(failed);
+  // 合并回写而非覆盖：补报期间其它页签/新超时写入的记录不能被本次回写冲掉
+  if (failed.length) writePending([...readPending(), ...failed]);
 }
