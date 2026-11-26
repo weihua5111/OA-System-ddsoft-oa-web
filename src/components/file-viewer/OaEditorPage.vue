@@ -19,7 +19,7 @@
  * 其余情况直接交回兼容预览（即改造前那条级联链），行为不会比现在更差。</p>
  */
 import { computed, nextTick, onActivated, onDeactivated, onMounted, ref, watch } from 'vue';
-import { onBeforeRouteLeave, useRoute } from 'vue-router';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { NButton, NSpin, NTag } from 'naive-ui';
 import { fetchOfficeRoute } from '@/service/api/office/mini';
 import { useTabStore } from '@/store/modules/tab';
@@ -44,7 +44,33 @@ defineOptions({ name: 'file-editor' });
 const OA_ENGINE_EXTS = new Set(['docx', 'xlsx', 'pptx']);
 
 const route = useRoute();
+const router = useRouter();
 const tabStore = useTabStore();
+
+/**
+ * 关闭编辑页（2026-11-26 chenweihua）
+ *
+ * 原实现直接调 removeActiveTab()，它依赖页签系统里「当前页已登记为激活页签」：
+ * 页签未登记（如页签栏未初始化）或移除后无其它页签可切时，removeTab 静默返回、
+ * 不发起任何导航 —— 用户点「关闭」毫无反应，页面关不掉。
+ *
+ * 这里改为：按本页路由显式移除自己的页签（有则移，移除成功会顺带切到相邻页签）；
+ * 若走完仍停留在编辑页，自行导航离开 —— 有来路就回退（通常回文件管理器），
+ * 直链进来没有来路则回首页。oa-office 的脏文档拦截在路由 leave 守卫里，不受影响。
+ */
+async function closePage() {
+  const tabId = tabStore.getTabIdByRoute(route);
+  if (tabStore.tabs.some(tab => tab.id === tabId)) {
+    await tabStore.removeTab(tabId);
+  }
+  if (route.name === 'file-editor') {
+    if (window.history.state?.back) {
+      router.back();
+    } else {
+      router.push({ name: 'root' });
+    }
+  }
+}
 
 function queryText(key: string): string {
   const raw = route.query[key];
@@ -337,7 +363,7 @@ watch(
         >
           兼容预览
         </NButton>
-        <NButton size="small" data-no-file-preview @click="tabStore.removeActiveTab()">关闭</NButton>
+        <NButton size="small" data-no-file-preview @click="closePage">关闭</NButton>
       </div>
     </div>
 
