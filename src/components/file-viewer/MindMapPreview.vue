@@ -33,6 +33,8 @@ import MindMapContextMenu from './MindMapContextMenu.vue';
 import MindMapFooter from './MindMapFooter.vue';
 import MindMapSidebar from './MindMapSidebar.vue';
 import MindMapToolbar from './MindMapToolbar.vue';
+// 20261126-chenweihua：小地图 SVG 含用户节点文本，v-html 前统一 DOMPurify 消毒（CI 危险汇点门禁要求）
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const props = withDefaults(
   defineProps<{
@@ -335,7 +337,9 @@ function refreshMiniMap() {
     if (!m?.miniMap) return;
     try {
       const res = m.miniMap.calculationMiniMap(MINI_MAP_W, MINI_MAP_H);
-      miniMapHtml.value = res.svgHTML;
+      // 20261126-chenweihua：svgHTML 由用户脑图数据序列化而来，消毒后再交给 v-html；
+      // DOMPurify 默认放行 SVG 白名单标签/属性，小地图渲染不受影响
+      miniMapHtml.value = sanitizeRichTextHtml(res.svgHTML);
       miniMapViewBox.value = res.viewBoxStyle;
     } catch {
       /* 小地图只是视图辅助，算不出来不该影响主画布 */
