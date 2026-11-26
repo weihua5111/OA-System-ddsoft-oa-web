@@ -1,0 +1,510 @@
+<script setup lang="ts">
+// 20261127-chenweihua：任务列表 tab——树/列表双模式同源 pmTaskApi；
+// 树模式不分页（后端 tree 无分页契约），其余筛选前端裁剪；列表模式服务端分页。
+import { computed, onMounted, ref } from 'vue';
+import { useDialog, useMessage } from 'naive-ui';
+import { AddOutline, RefreshOutline, SaveOutline, SettingsOutline } from '@vicons/ionicons5';
+import { pmIterationApi, pmTaskApi } from '@/service/api/pm';
+import { usePmStore } from '@/store';
+import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
+import TaskDrawer from '@/views/pm/components/TaskDrawer.vue';
+import type { PmConfig, PmIteration, PmTask } from '@/types/api/pm';
+import TaskCreateModal from '../components/task/TaskCreateModal.vue';
+import { TASK_COLUMN_DEFS, TASK_DEFAULT_COLUMNS, buildTaskColumns } from '../components/task/taskColumns';
+import {
+  PRIORITY_OPTIONS,
+  STATUS_CATEGORY_OPTIONS,
+  batchOutcome,
+  emptyFilters,
+  errMsg,
+  filterTree,
+  flattenTasks,
+  isConflict,
+  itemTypeOptions,
+  loadMyRoles,
+  transitionOptions
+} from '../components/task/taskShared';
+import type { TaskFilters } from '../components/task/taskShared';
+
+const props = defineProps<{ projectId: string }>();
+
+const message = useMessage();
+const dialog = useDialog();
+const pmStore = usePmStore();
+
+/* ---------------- 状态 ---------------- */
+const mode = ref<'tree' | 'list'>('tree');
+const filters = ref<TaskFilters>(emptyFilters());
+const rows = ref<PmTask[]>([]);
+const total = ref(0);
+const page = ref(1);
+const pageSize = ref(20);
+const loading = ref(false);
+const loadError = ref('');
+const checkedRowKeys = ref<string[]>([]);
+const expandedKeys = ref<string[]>([]);
+const visibleCols = ref<string[]>([...TASK_DEFAULT_COLUMNS]);
+const config = ref<PmConfig | null>(null);
+const iterations = ref<PmIteration[]>([]);
+const roleCodes = ref<string[]>([]);
+const isSuper = ref(false);
+const createShow = ref(false);
+const drawerShow = ref(false);
+const drawerTaskId = ref<string | null>(null);
+const batchBusy = ref(false);
+
+const iterationOptions = computed(() => iterations.value.map(i => ({ label: i.name, value: i.id })));
+/** 批量改状态跨工作项类型：合并全部工作流状态去重，逐条合法性由后端校验 */
+const batchStatusOptions = computed(() => {
+  const seen = new Map<string, string>();
+  Object.values(config.value?.workflow || {}).forEach(w => w.statuses?.forEach(s => seen.set(s.key, s.name)));
+  return [...seen.entries()].map(([value, label]) => ({ label, value }));
+});
+const columns = computed(() =>
+  buildTaskColumns({
+    config: config.value,
+    visible: visibleCols.value,
+    statusOptions: row =>
+      transitionOptions({
+        config: config.value,
+        itemType: row.itemType,
+        from: row.status,
+        roleCodes: roleCodes.value,
+        isSuper: isSuper.value
+      }),
+    onSave: (row, patch) => saveField(row, patch),
+    onTransition: (row, status) => doTransition(row, status),
+    onOpen: row => openDrawer(row.id),
+    onRemove: row => removeOne(row)
+  })
+);
+const scrollX = computed(() =>
+  columns.value.reduce((sum, c) => sum + Number((c as { width?: number }).width ?? 160), 0)
+);
+
+/* ---------------- 视图持久化（个人 localStorage，契约缺 view-config 端点） ---------------- */
+interface ListViewConfig {
+  mode: 'tree' | 'list';
+  visible: string[];
+  filters: TaskFilters;
+}
+
+function persistView() {
+  pmStore.saveViewConfig(props.projectId, 'list', {
+    mode: mode.value,
+    visible: visibleCols.value,
+    filters: filters.value
+  } satisfies ListViewConfig);
+}
+
+function restoreView() {
+  const saved = pmStore.loadViewConfig<ListViewConfig>(props.projectId, 'list');
+  if (!saved) return;
+  if (saved.mode === 'tree' || saved.mode === 'list') mode.value = saved.mode;
+  if (Array.isArray(saved.visible) && saved.visible.length) visibleCols.value = saved.visible;
+  if (saved.filters) filters.value = { ...emptyFilters(), ...saved.filters };
+}
+
+function saveView() {
+  persistView();
+  message.success('视图已保存（个人）');
+}
+
+/* ---------------- 取数 ---------------- */
+async function loadData() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    if (mode.value === 'tree') {
+      const tree = (await pmTaskApi.tree(props.projectId, filters.value.iterationId || undefined)) || [];
+      rows.value = filterTree(tree, filters.value);
+      total.value = flattenTasks(rows.value).length;
+      if (!expandedKeys.value.length) expandedKeys.value = rows.value.map(t => t.id);
+    } else {
+      const f = filters.value;
+      const res = await pmTaskApi.page({
+        projectId: props.projectId,
+        pageNum: page.value,
+        pageSize: pageSize.value,
+        keyword: f.keyword || undefined,
+        statusCategory: f.statusCategory || undefined,
+        assigneeId: f.assigneeId || undefined,
+        priority: f.priority || undefined,
+        iterationId: f.iterationId || undefined,
+        itemType: f.itemType || undefined
+      });
+      rows.value = res?.rows || [];
+      total.value = Number(res?.total ?? 0);
+    }
+  } catch (e) {
+    // 保留原数据不清空：失败显示错误条 + 重试，不把「查询失败」伪装成「没有数据」
+    loadError.value = errMsg(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function search() {
+  page.value = 1;
+  loadData();
+}
+
+function resetFilters() {
+  filters.value = emptyFilters();
+  search();
+}
+
+function switchMode(m: 'tree' | 'list') {
+  mode.value = m;
+  checkedRowKeys.value = [];
+  page.value = 1;
+  persistView();
+  loadData();
+}
+
+/* ---------------- 行内编辑 / 跃迁 ---------------- */
+async function saveField(row: PmTask, patch: Record<string, unknown>) {
+  try {
+    await pmTaskApi.update({ id: row.id, version: row.version, ...patch });
+    message.success('已保存');
+    loadData();
+  } catch (e) {
+    if (isConflict(e)) {
+      message.warning('数据已被他人修改，已为你刷新');
+      loadData();
+    } else {
+      message.error(errMsg(e));
+    }
+  }
+}
+
+async function doTransition(row: PmTask, status: string) {
+  try {
+    await pmTaskApi.transition(row.id, status);
+    message.success('状态已流转');
+    loadData();
+  } catch (e) {
+    message.error(errMsg(e));
+    loadData();
+  }
+}
+
+function openDrawer(id: string) {
+  drawerTaskId.value = id;
+  drawerShow.value = true;
+}
+
+function removeOne(row: PmTask) {
+  dialog.warning({
+    title: '删除任务',
+    content: `确认删除「${row.title}」？子任务/依赖/工时草稿将一并进回收站。`,
+    positiveText: '确认删除',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await pmTaskApi.remove(row.id);
+        message.success('任务已删除');
+        loadData();
+      } catch (e) {
+        message.error(errMsg(e));
+      }
+    }
+  });
+}
+
+/* ---------------- 批量操作（逐条结果提示） ---------------- */
+async function runBatch(action: string, payload: Record<string, unknown>) {
+  if (!checkedRowKeys.value.length) return;
+  batchBusy.value = true;
+  try {
+    const results = (await pmTaskApi.batch(checkedRowKeys.value, action, payload)) || [];
+    let ok = 0;
+    results.forEach(item => {
+      const r = batchOutcome(item);
+      if (r.ok) ok += 1;
+      else message.error(`${r.label || '任务'}：${r.msg || '操作失败'}`);
+    });
+    if (ok) message.success(`批量操作成功 ${ok} 条${results.length - ok ? `，失败 ${results.length - ok} 条` : ''}`);
+    checkedRowKeys.value = [];
+    loadData();
+  } catch (e) {
+    message.error(errMsg(e));
+  } finally {
+    batchBusy.value = false;
+  }
+}
+
+function batchDelete() {
+  dialog.warning({
+    title: '批量删除',
+    content: `确认删除勾选的 ${checkedRowKeys.value.length} 个任务？子任务/依赖/工时草稿一并进回收站。`,
+    positiveText: '确认删除',
+    negativeText: '取消',
+    onPositiveClick: () => runBatch('delete', {})
+  });
+}
+
+/* ---------------- 初始化 ---------------- */
+onMounted(async () => {
+  restoreView();
+  loadData();
+  try {
+    config.value = await pmStore.loadConfig(props.projectId);
+  } catch {
+    config.value = null;
+  }
+  loadMyRoles(props.projectId).then(r => {
+    roleCodes.value = r.roleCodes;
+    isSuper.value = r.isSuper;
+  });
+  try {
+    iterations.value = (await pmIterationApi.list(props.projectId)) || [];
+  } catch {
+    iterations.value = [];
+  }
+});
+</script>
+
+<template>
+  <div class="pm-tasks">
+    <!-- 筛选栏 -->
+    <div class="pv-panel pm-tasks__filter">
+      <NInput
+        v-model:value="filters.keyword"
+        placeholder="搜索标题 / 编号"
+        clearable
+        class="pm-tasks__kw"
+        @keyup.enter="search"
+      />
+      <NSelect
+        v-model:value="filters.statusCategory"
+        :options="STATUS_CATEGORY_OPTIONS"
+        placeholder="状态类别"
+        clearable
+        class="pm-tasks__sel"
+      />
+      <div class="pm-tasks__sel"><PmUserPicker v-model:model-value="filters.assigneeId" /></div>
+      <NSelect
+        v-model:value="filters.priority"
+        :options="PRIORITY_OPTIONS"
+        placeholder="优先级"
+        clearable
+        class="pm-tasks__sel"
+      />
+      <NSelect
+        v-model:value="filters.iterationId"
+        :options="iterationOptions"
+        placeholder="迭代"
+        clearable
+        class="pm-tasks__sel"
+      />
+      <NSelect
+        v-model:value="filters.itemType"
+        :options="itemTypeOptions(config)"
+        placeholder="工作项类型"
+        clearable
+        class="pm-tasks__sel"
+      />
+      <NButton type="primary" @click="search">查询</NButton>
+      <NButton quaternary @click="resetFilters">重置</NButton>
+    </div>
+
+    <!-- 工具栏 -->
+    <div class="pm-tasks__toolbar">
+      <NSpace :size="8">
+        <NButton type="primary" @click="createShow = true">
+          <template #icon><NIcon :component="AddOutline" /></template>
+          新建任务
+        </NButton>
+        <NRadioGroup :value="mode" size="small" @update:value="v => switchMode(v as 'tree' | 'list')">
+          <NRadioButton value="tree">树形</NRadioButton>
+          <NRadioButton value="list">列表</NRadioButton>
+        </NRadioGroup>
+      </NSpace>
+      <NSpace :size="8">
+        <NPopover trigger="click" placement="bottom-end">
+          <template #trigger>
+            <NButton quaternary>
+              <template #icon><NIcon :component="SettingsOutline" /></template>
+              列配置
+            </NButton>
+          </template>
+          <div class="pm-tasks__cols">
+            <NCheckboxGroup
+              :value="visibleCols"
+              @update:value="
+                v => {
+                  visibleCols = v as string[];
+                  persistView();
+                }
+              "
+            >
+              <NCheckbox v-for="col in TASK_COLUMN_DEFS" :key="col.key" :value="col.key" :label="col.title" />
+            </NCheckboxGroup>
+          </div>
+        </NPopover>
+        <NButton quaternary @click="saveView">
+          <template #icon><NIcon :component="SaveOutline" /></template>
+          保存视图
+        </NButton>
+        <NButton quaternary :loading="loading" @click="loadData">
+          <template #icon><NIcon :component="RefreshOutline" /></template>
+          刷新
+        </NButton>
+      </NSpace>
+    </div>
+
+    <!-- 批量栏 -->
+    <div v-if="checkedRowKeys.length" class="pm-tasks__batch">
+      <span class="pm-tasks__batch-count">已选 {{ checkedRowKeys.length }} 条</span>
+      <NDropdown
+        trigger="click"
+        size="small"
+        :options="batchStatusOptions"
+        @select="k => runBatch('status', { status: k })"
+      >
+        <NButton size="small" :loading="batchBusy">改状态</NButton>
+      </NDropdown>
+      <div class="pm-tasks__batch-picker">
+        <PmUserPicker :model-value="null" @update:model-value="v => v && runBatch('assignee', { assigneeId: v })" />
+      </div>
+      <NSelect
+        :value="null"
+        :options="iterationOptions"
+        placeholder="改迭代"
+        size="small"
+        class="pm-tasks__sel"
+        @update:value="v => v && runBatch('iteration', { iterationId: v })"
+      />
+      <NButton size="small" type="error" :loading="batchBusy" @click="batchDelete">删除</NButton>
+      <NButton size="small" quaternary @click="checkedRowKeys = []">取消选择</NButton>
+    </div>
+
+    <NAlert v-if="loadError" type="error" :bordered="false" class="pm-tasks__error">
+      加载失败：{{ loadError }}
+      <NButton size="tiny" type="primary" ghost @click="loadData">重试</NButton>
+    </NAlert>
+
+    <!-- 表格 -->
+    <div class="pv-panel pm-tasks__table">
+      <NDataTable
+        :columns="columns"
+        :data="rows"
+        :loading="loading"
+        :row-key="(row: PmTask) => row.id"
+        :checked-row-keys="checkedRowKeys"
+        :expanded-row-keys="mode === 'tree' ? expandedKeys : undefined"
+        :scroll-x="scrollX"
+        :max-height="560"
+        :row-props="() => ({ style: 'height: 46px' })"
+        remote
+        :pagination="false"
+        @update:checked-row-keys="v => (checkedRowKeys = v as string[])"
+        @update:expanded-row-keys="v => (expandedKeys = v as string[])"
+      >
+        <template #empty>
+          <NEmpty description="暂无任务">
+            <template #extra>
+              <NButton size="small" type="primary" @click="createShow = true">新建第一个任务</NButton>
+            </template>
+          </NEmpty>
+        </template>
+      </NDataTable>
+      <div v-if="mode === 'list'" class="pm-tasks__pager">
+        <NPagination
+          :page="page"
+          :page-size="pageSize"
+          :item-count="total"
+          :page-sizes="[20, 50, 100]"
+          show-size-picker
+          @update:page="
+            p => {
+              page = p;
+              loadData();
+            }
+          "
+          @update:page-size="
+            s => {
+              pageSize = s;
+              page = 1;
+              loadData();
+            }
+          "
+        />
+      </div>
+      <div v-else class="pm-tasks__tree-count">共 {{ total }} 个任务（树形模式不分页）</div>
+    </div>
+
+    <TaskCreateModal v-model:show="createShow" :project-id="projectId" :config="config" @saved="loadData" />
+    <TaskDrawer v-model:show="drawerShow" :task-id="drawerTaskId" :project-id="projectId" @saved="loadData" />
+  </div>
+</template>
+
+<style scoped>
+.pm-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pm-tasks__filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+}
+.pm-tasks__kw {
+  width: 200px;
+}
+.pm-tasks__sel {
+  width: 150px;
+}
+.pm-tasks__toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pm-tasks__batch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--active-bg-color);
+  border-radius: var(--app-radius, 6px);
+}
+.pm-tasks__batch-count {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.pm-tasks__batch-picker {
+  width: 150px;
+}
+.pm-tasks__error {
+  display: flex;
+  align-items: center;
+}
+.pm-tasks__cols {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 4px;
+}
+.pm-tasks__table {
+  padding: 12px;
+}
+.pm-tasks__pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.pm-tasks__tree-count {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+</style>

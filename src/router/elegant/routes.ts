@@ -3867,6 +3867,108 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'pm',
+    path: '/pm',
+    component: 'layout.base',
+    meta: {
+      title: 'pm',
+      i18nKey: 'route.pm'
+    },
+    children: [
+      {
+        name: 'pm_index',
+        path: '/pm/index',
+        component: 'view.pm_index',
+        meta: {
+          title: 'pm_index',
+          i18nKey: 'route.pm_index'
+        }
+      },
+      {
+        name: 'pm_my',
+        path: '/pm/my',
+        component: 'view.pm_my',
+        meta: {
+          title: 'pm_my',
+          i18nKey: 'route.pm_my'
+        }
+      },
+      {
+        name: 'pm_notifications',
+        path: '/pm/notifications',
+        component: 'view.pm_notifications',
+        meta: {
+          title: 'pm_notifications',
+          i18nKey: 'route.pm_notifications'
+        }
+      },
+      {
+        name: 'pm_programs',
+        path: '/pm/programs',
+        component: 'view.pm_programs',
+        meta: {
+          title: 'pm_programs',
+          i18nKey: 'route.pm_programs'
+        }
+      },
+      {
+        name: 'pm_projects',
+        path: '/pm/projects',
+        meta: {
+          title: 'pm_projects',
+          i18nKey: 'route.pm_projects'
+        },
+        children: [
+          {
+            name: 'pm_projects_detail',
+            path: '/pm/projects/detail',
+            component: 'view.pm_projects_detail',
+            meta: {
+              title: 'pm_projects_detail',
+              i18nKey: 'route.pm_projects_detail'
+            }
+          }
+        ]
+      },
+      {
+        name: 'pm_recycle',
+        path: '/pm/recycle',
+        component: 'view.pm_recycle',
+        meta: {
+          title: 'pm_recycle',
+          i18nKey: 'route.pm_recycle'
+        }
+      },
+      {
+        name: 'pm_reports',
+        path: '/pm/reports',
+        component: 'view.pm_reports',
+        meta: {
+          title: 'pm_reports',
+          i18nKey: 'route.pm_reports'
+        }
+      },
+      {
+        name: 'pm_resources',
+        path: '/pm/resources',
+        component: 'view.pm_resources',
+        meta: {
+          title: 'pm_resources',
+          i18nKey: 'route.pm_resources'
+        }
+      },
+      {
+        name: 'pm_types',
+        path: '/pm/types',
+        component: 'view.pm_types',
+        meta: {
+          title: 'pm_types',
+          i18nKey: 'route.pm_types'
+        }
+      }
+    ]
+  },
+  {
     name: 'portal',
     path: '/portal',
     component: 'layout.base',

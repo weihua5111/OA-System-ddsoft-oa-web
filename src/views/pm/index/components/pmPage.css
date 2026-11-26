@@ -1,0 +1,132 @@
+/*
+  20261127-chenweihua：F1 三页（总览/我的工作/通知中心）共用页面壳样式。
+  为什么自建：指引说 .pv-panel 已全局定义，但实际定义在 partner-shell.vue 的
+  非 scoped 样式里且选择器带 .pv-app 前缀——PM 路由挂 layout.base，没有 .pv-app
+  祖先，也加载不到 partner 分包，直接套类名会拿到无样式面板。这里按同一份规范
+  （Arco 规范 §3.4/§4）在 .pm-page 作用域内复刻变量别名与面板类，不污染其他模块。
+  缺口已写进交付报告：若后续把 pv-panel 提升为真全局，本文件应删除。
+*/
+.pm-page {
+  --pv-primary: rgb(var(--primary-color));
+  --pv-primary-soft: rgb(var(--primary-color) / 0.12);
+  --pv-primary-softer: rgb(var(--primary-color) / 0.07);
+  --pv-surface: rgb(var(--container-bg-color));
+  --pv-layout: rgb(var(--layout-bg-color));
+  --pv-text: rgb(var(--base-text-color));
+  --pv-text-2: rgb(var(--base-text-color) / 0.72);
+  --pv-muted: rgb(var(--base-text-color) / 0.55);
+  --pv-faint: rgb(var(--base-text-color) / 0.38);
+  --pv-border: rgb(var(--base-text-color) / 0.12);
+  --pv-border-soft: rgb(var(--base-text-color) / 0.08);
+  --pv-fill: rgb(var(--base-text-color) / 0.045);
+  --pv-radius: 6px;
+  --pv-radius-sm: 4px;
+  --pv-success: rgb(var(--success-color));
+  --pv-warning: rgb(var(--warning-color));
+  --pv-error: rgb(var(--error-color));
+  --pv-info: rgb(var(--info-color));
+
+  color: var(--pv-text);
+}
+
+.pm-page .pv-panel {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 16px 20px;
+  min-width: 0;
+}
+.pm-page .pv-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pv-border-soft);
+}
+.pm-page .pv-panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pv-text);
+  white-space: nowrap;
+}
+.pm-page .pv-panel-extra {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pm-page .pv-link {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pv-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pm-page .pv-link:hover {
+  opacity: 0.8;
+}
+.pm-page .pv-link:disabled {
+  color: var(--pv-faint);
+  cursor: not-allowed;
+}
+.pm-page .pv-link-danger {
+  color: var(--pv-error);
+}
+
+/* 可点击列表行：button 承载（Arco 规范 §9.1），hover 只变背景 */
+.pm-page .pv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: var(--pv-radius);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.pm-page .pv-row:hover {
+  background: var(--pv-fill);
+}
+.pm-page .pv-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pm-page .pv-row-main strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pv-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pm-page .pv-row-main span {
+  font-size: 12px;
+  color: var(--pv-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 表格卡片化（Arco 规范 §9.3）：边框由外层提供，行高 44-48 */
+.pm-page .pv-table.n-data-table {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius);
+  overflow: hidden;
+}
+.pm-page .pv-table .n-data-table-td {
+  height: 46px;
+}

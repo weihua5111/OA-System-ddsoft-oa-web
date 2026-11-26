@@ -688,6 +688,17 @@ declare module "@elegant-router/types" {
     "personal-setting_personal-setting_temp_migrate": "/personal-setting/personal-setting/temp/migrate";
     "personnelmanagement": "/personnelmanagement";
     "personnelmanagement_contract": "/personnelmanagement/contract";
+    "pm": "/pm";
+    "pm_index": "/pm/index";
+    "pm_my": "/pm/my";
+    "pm_notifications": "/pm/notifications";
+    "pm_programs": "/pm/programs";
+    "pm_projects": "/pm/projects";
+    "pm_projects_detail": "/pm/projects/detail";
+    "pm_recycle": "/pm/recycle";
+    "pm_reports": "/pm/reports";
+    "pm_resources": "/pm/resources";
+    "pm_types": "/pm/types";
     "portal": "/portal";
     "portal_portal": "/portal/portal";
     "portal_portal_carousel": "/portal/portal/carousel";
@@ -1217,6 +1228,7 @@ declare module "@elegant-router/types" {
     | "personal"
     | "personal-setting"
     | "personnelmanagement"
+    | "pm"
     | "portal"
     | "price"
     | "product"
@@ -1795,6 +1807,16 @@ declare module "@elegant-router/types" {
     | "partner_procurement_suppliers"
     | "partner_supplier_admission"
     | "partner_supplier_list"
+    | "pm_index"
+    | "pm_my"
+    | "pm_notifications"
+    | "pm_programs"
+    | "pm_projects_detail"
+    | "pm_projects"
+    | "pm_recycle"
+    | "pm_reports"
+    | "pm_resources"
+    | "pm_types"
     | "studio_editor"
     | "studio"
     | "studio_preview"

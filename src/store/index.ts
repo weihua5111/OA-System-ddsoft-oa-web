@@ -37,6 +37,9 @@ export { useOkrStore } from './modules/okr';
 /** 20261026-chenweihua：CRM 客户关系管理 store（约 50 个页面共享的数据范围/关键词/当前客户筛选态） */
 export { useCrmStore } from './modules/crms';
 
+/** 20261127-chenweihua：通用项目管理 store（项目/配置缓存 + 个人视图配置本地持久化） */
+export { usePmStore } from './modules/pm';
+
 /**
  * 20260421-性能优化：懒加载 IM 运行时（会话列表 + 实时通道）
  * 统一引擎为 systemDesign，不再初始化废弃的 Pinia im store。

@@ -1336,6 +1336,84 @@ const customRoutes: ManualRoute[] = [
     }
   },
   // ============================================================
+  // 通用项目管理模块 PM（20261127-chenweihua）
+  //   全新独立模块（后端 flowengine-pm，表 pm_*），与旧 /project、oaproject 无关。
+  //   🔴 必须放 customRoutes（dynamicConstantRoutes 是死容器，project 模块 404 根因）；
+  //   父名 pm 无下划线、子名 pm_* 含下划线（transform 判据）；视图在 extended-views.ts 登记；
+  //   'pm' 已加入 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉生成版（views/pm 目录会被 elegant-router 扫出）。
+  //   详情页内部 tabs 用 query.tab 切换（不再拆 16 条子路由）。
+  // ============================================================
+  {
+    name: 'pm',
+    path: '/pm',
+    component: 'layout.base',
+    redirect: '/pm/index',
+    meta: { title: '项目管理', icon: 'mdi:briefcase-outline', order: 8, constant: true },
+    children: [
+      {
+        name: 'pm_index',
+        path: 'index',
+        component: 'view.pm_index',
+        meta: { title: '项目总览', icon: 'mdi:view-dashboard-outline', keepAlive: true }
+      },
+      {
+        name: 'pm_programs',
+        path: 'programs',
+        component: 'view.pm_programs',
+        meta: { title: '项目组合', icon: 'mdi:folder-multiple-outline', keepAlive: true }
+      },
+      {
+        name: 'pm_projects',
+        path: 'projects',
+        component: 'view.pm_projects',
+        meta: { title: '项目列表', icon: 'mdi:format-list-bulleted', keepAlive: true }
+      },
+      {
+        name: 'pm_project_detail',
+        path: 'projects/detail/:id',
+        component: 'view.pm_project_detail',
+        props: true,
+        meta: { title: '项目详情', hideInMenu: true, keepAlive: false }
+      },
+      {
+        name: 'pm_my',
+        path: 'my',
+        component: 'view.pm_my',
+        meta: { title: '我的工作', icon: 'mdi:account-check-outline', keepAlive: true }
+      },
+      {
+        name: 'pm_reports',
+        path: 'reports',
+        component: 'view.pm_reports',
+        meta: { title: '报表中心', icon: 'mdi:chart-box-outline', keepAlive: true }
+      },
+      {
+        name: 'pm_resources',
+        path: 'resources',
+        component: 'view.pm_resources',
+        meta: { title: '资源负载', icon: 'mdi:account-group-outline', keepAlive: true }
+      },
+      {
+        name: 'pm_types',
+        path: 'types',
+        component: 'view.pm_types',
+        meta: { title: '类型配置', icon: 'mdi:cog-outline', keepAlive: true }
+      },
+      {
+        name: 'pm_recycle',
+        path: 'recycle',
+        component: 'view.pm_recycle',
+        meta: { title: '回收站', icon: 'mdi:delete-outline', keepAlive: true }
+      },
+      {
+        name: 'pm_notifications',
+        path: 'notifications',
+        component: 'view.pm_notifications',
+        meta: { title: '通知中心', hideInMenu: true, keepAlive: true }
+      }
+    ]
+  },
+  // ============================================================
   // 伙伴管理静态演示（20261113-chenweihua，决策 D4 临时演示层）
   //   自包含外壳（partner-shell 自带侧边栏/顶栏），不依赖 OA 登录态与后端。
   //   免登录放行在 guard/route.ts 的 isPublicFreeAccessPath 按 /partner 前缀（仅 import.meta.env.DEV）。
@@ -3796,7 +3874,10 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // （20261123：info_special / info_special_detail 已随专题功能下线，不再出现在生成版里。）
   // 前缀按 name === 'info' 或 'info_' 开头匹配，恰好覆盖整族（含原 GENERATED_ROUTE_OVERRIDE_NAMES
   // 里的 info_portal，该项自此冗余但保留不动）。
-  'info'
+  'info',
+  // 20261127-chenweihua：通用项目管理 PM。views/pm 目录会被 elegant-router 扫出同名父路由 pm
+  // （不带 constant），登录后同名覆盖手写版 ⇒ 整族失配 404（与 partner/exam 同因同解）。
+  'pm'
 ] as const;
 
 /**

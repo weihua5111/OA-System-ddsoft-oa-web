@@ -865,5 +865,17 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
 
   // 20261117-chenweihua：人事 P4 分析域视图登记（Task 2，与 routes/index.ts 的 hr_analysis_* 对应）
   hr_analysis_dashboard: () => import('@/views/hr/analysis/dashboard.vue'),
-  hr_analysis_report: () => import('@/views/hr/analysis/report.vue')
+  hr_analysis_report: () => import('@/views/hr/analysis/report.vue'),
+
+  // 20261127-chenweihua：通用项目管理 PM（与 routes/index.ts 的 pm 家族对应）
+  pm_index: () => import('@/views/pm/index/index.vue'),
+  pm_programs: () => import('@/views/pm/programs/index.vue'),
+  pm_projects: () => import('@/views/pm/projects/index.vue'),
+  pm_project_detail: () => import('@/views/pm/projects/detail/index.vue'),
+  pm_my: () => import('@/views/pm/my/index.vue'),
+  pm_reports: () => import('@/views/pm/reports/index.vue'),
+  pm_resources: () => import('@/views/pm/resources/index.vue'),
+  pm_types: () => import('@/views/pm/types/index.vue'),
+  pm_recycle: () => import('@/views/pm/recycle/index.vue'),
+  pm_notifications: () => import('@/views/pm/notifications/index.vue')
 };

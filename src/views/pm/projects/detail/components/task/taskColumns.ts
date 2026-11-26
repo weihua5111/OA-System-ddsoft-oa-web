@@ -1,0 +1,167 @@
+/**
+ * 任务列表列定义（20261127-chenweihua）
+ * 渲染函数里 N 组件必须显式 import（unplugin 只解析模板），与 crms customerColumns 同口径。
+ */
+import { h } from 'vue';
+import { NButton, NProgress, NSpace } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import PmPriorityTag from '@/views/pm/components/PmPriorityTag.vue';
+import type { PmConfig, PmTask } from '@/types/api/pm';
+import TaskInlineCell from './TaskInlineCell.vue';
+import { itemTypeOptions } from './taskShared';
+
+export interface TaskColumnCtx {
+  config: PmConfig | null;
+  visible: string[];
+  statusOptions: (row: PmTask) => { label: string; value: string }[];
+  onSave: (row: PmTask, patch: Record<string, unknown>) => void;
+  onTransition: (row: PmTask, status: string) => void;
+  onOpen: (row: PmTask) => void;
+  onRemove: (row: PmTask) => void;
+}
+
+/** 可勾选显示列（selection/actions 固定，不进列配置） */
+export const TASK_COLUMN_DEFS = [
+  { key: 'taskCode', title: '编号' },
+  { key: 'title', title: '标题' },
+  { key: 'status', title: '状态' },
+  { key: 'assignee', title: '负责人' },
+  { key: 'priority', title: '优先级' },
+  { key: 'plannedStart', title: '计划开始' },
+  { key: 'plannedEnd', title: '计划结束' },
+  { key: 'progress', title: '进度' },
+  { key: 'estimatedHours', title: '估时(h)' },
+  { key: 'itemType', title: '类型' },
+  { key: 'storyPoints', title: '故事点' }
+];
+
+export const TASK_DEFAULT_COLUMNS = TASK_COLUMN_DEFS.map(c => c.key).filter(
+  k => k !== 'itemType' && k !== 'storyPoints'
+);
+
+export function buildTaskColumns(ctx: TaskColumnCtx): DataTableColumns<PmTask> {
+  const all: DataTableColumns<PmTask> = [
+    { type: 'selection' },
+    {
+      title: '编号',
+      key: 'taskCode',
+      width: 96,
+      render: row => h('span', { style: 'color: var(--text-3)' }, row.taskCode || `#${row.taskNo ?? row.id}`)
+    },
+    {
+      title: '标题',
+      key: 'title',
+      minWidth: 240,
+      render: row =>
+        h(TaskInlineCell, {
+          row,
+          field: 'title',
+          config: ctx.config,
+          onSave: v => ctx.onSave(row, { title: v })
+        })
+    },
+    {
+      title: '状态',
+      key: 'status',
+      width: 116,
+      render: row =>
+        h(TaskInlineCell, {
+          row,
+          field: 'status',
+          config: ctx.config,
+          statusOptions: ctx.statusOptions(row),
+          onTransition: s => ctx.onTransition(row, s)
+        })
+    },
+    {
+      title: '负责人',
+      key: 'assignee',
+      width: 130,
+      render: row =>
+        h(TaskInlineCell, {
+          row,
+          field: 'assignee',
+          onSave: v => ctx.onSave(row, { assigneeId: v })
+        })
+    },
+    {
+      title: '优先级',
+      key: 'priority',
+      width: 86,
+      render: row => h(PmPriorityTag, { priority: row.priority })
+    },
+    {
+      title: '计划开始',
+      key: 'plannedStart',
+      width: 142,
+      render: row =>
+        h(TaskInlineCell, {
+          row,
+          field: 'plannedStart',
+          onSave: v => ctx.onSave(row, { plannedStart: v })
+        })
+    },
+    {
+      title: '计划结束',
+      key: 'plannedEnd',
+      width: 142,
+      render: row =>
+        h(TaskInlineCell, {
+          row,
+          field: 'plannedEnd',
+          onSave: v => ctx.onSave(row, { plannedEnd: v })
+        })
+    },
+    {
+      title: '进度',
+      key: 'progress',
+      width: 130,
+      render: row =>
+        h(NProgress, {
+          type: 'line',
+          percentage: Number(row.progress ?? 0),
+          height: 6,
+          borderRadius: 3,
+          showIndicator: true
+        })
+    },
+    {
+      title: '估时(h)',
+      key: 'estimatedHours',
+      width: 88,
+      render: row => h('span', { style: 'color: var(--text-2)' }, row.estimatedHours ?? '—')
+    },
+    {
+      title: '类型',
+      key: 'itemType',
+      width: 96,
+      render: row => {
+        const opt = itemTypeOptions(ctx.config).find(o => o.value === row.itemType);
+        return h('span', { style: 'color: var(--text-2)' }, opt?.label || row.itemType || '任务');
+      }
+    },
+    {
+      title: '故事点',
+      key: 'storyPoints',
+      width: 84,
+      render: row => h('span', { style: 'color: var(--text-2)' }, row.storyPoints ?? '—')
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 118,
+      fixed: 'right',
+      render: row =>
+        h(NSpace, { size: 4 }, () => [
+          h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => ctx.onOpen(row) }, () => '详情'),
+          h(NButton, { size: 'tiny', quaternary: true, type: 'error', onClick: () => ctx.onRemove(row) }, () => '删除')
+        ])
+    }
+  ];
+  const visible = new Set(ctx.visible);
+  return all.filter(col => {
+    const key = String((col as { key?: string }).key ?? '');
+    if (!key || key === 'actions') return true;
+    return visible.has(key);
+  });
+}

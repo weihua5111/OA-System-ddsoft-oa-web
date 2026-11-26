@@ -1,0 +1,471 @@
+<script setup lang="ts">
+// 20261127-chenweihua：项目列表——筛选 + 表格/卡片双模式 + 立项向导 + 状态操作（按 status 条件显示）
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { useMessage } from 'naive-ui';
+import { AddOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
+import { pmProjectApi, pmTypeApi } from '@/service/api/pm';
+import type { PmPageResult, PmProject, PmProjectType } from '@/types/api/pm';
+import PvPage from '@/views/partner/components/PvPage.vue';
+import PmHealthBadge from '@/views/pm/components/PmHealthBadge.vue';
+import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
+import { pmData } from './components/pm-data';
+import { PROJECT_STATUS_OPTIONS, fmtRange, statusMeta } from './components/project-meta';
+import ProjectCardGrid from './components/ProjectCardGrid.vue';
+import ProjectHealthModal from './components/ProjectHealthModal.vue';
+import ProjectReviewModal from './components/ProjectReviewModal.vue';
+import ProjectWizard from './components/ProjectWizard.vue';
+
+defineOptions({ name: 'PmProjects' });
+
+const router = useRouter();
+const message = useMessage();
+
+const filters = reactive({
+  name: '',
+  status: null as string | null,
+  typeCode: null as string | null,
+  managerId: null as string | null
+});
+const mode = ref<string>('table');
+const page = ref(1);
+const pageSize = ref(10);
+const total = ref(0);
+const rows = ref<PmProject[]>([]);
+const loading = ref(false);
+const loadError = ref(false);
+
+const types = ref<PmProjectType[]>([]);
+const typeOptions = computed(() => types.value.map(t => ({ label: t.name, value: t.typeCode })));
+const typeNameMap = computed(() => {
+  const m: Record<string, string> = {};
+  for (const t of types.value) m[t.typeCode] = t.name;
+  return m;
+});
+
+async function loadTypes() {
+  types.value = (await pmData<PmProjectType[]>(pmTypeApi.list())) || [];
+}
+
+async function loadList() {
+  loading.value = true;
+  loadError.value = false;
+  try {
+    const data = await pmData<PmPageResult<PmProject>>(
+      pmProjectApi.page({
+        pageNum: page.value,
+        pageSize: pageSize.value,
+        name: filters.name.trim() || undefined,
+        status: filters.status || undefined,
+        typeCode: filters.typeCode || undefined,
+        managerId: filters.managerId || undefined
+      })
+    );
+    if (data) {
+      rows.value = data.rows || [];
+      total.value = Number(data.total ?? 0);
+    } else {
+      loadError.value = true;
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+
+watch([() => filters.status, () => filters.typeCode, () => filters.managerId], () => {
+  page.value = 1;
+  loadList();
+});
+
+function search() {
+  page.value = 1;
+  loadList();
+}
+
+function resetFilters() {
+  // 下拉项变化会触发 watch 重载；全为空时 watch 不动，需手动拉一次
+  const changed = filters.status !== null || filters.typeCode !== null || filters.managerId !== null;
+  filters.name = '';
+  filters.status = null;
+  filters.typeCode = null;
+  filters.managerId = null;
+  page.value = 1;
+  if (!changed) loadList();
+}
+
+function onPageChange(p: number) {
+  page.value = p;
+  loadList();
+}
+
+function onPageSizeChange(size: number) {
+  pageSize.value = size;
+  page.value = 1;
+  loadList();
+}
+
+onMounted(() => {
+  loadTypes();
+  loadList();
+});
+
+/* ---------- 状态操作 ---------- */
+
+const busy = ref('');
+const ACTION_DONE: Record<string, string> = {
+  submit: '已提交评审',
+  start: '项目已启动',
+  archive: '已归档',
+  unarchive: '已恢复',
+  delete: '已删除，可在回收站恢复'
+};
+
+function canSubmit(p: PmProject) {
+  return p.status === 'draft' || p.status === 'rejected';
+}
+function canReview(p: PmProject) {
+  return p.status === 'pending_review' || p.status === 'reviewing';
+}
+
+async function doAction(action: 'submit' | 'start' | 'archive' | 'unarchive' | 'delete', row: PmProject) {
+  busy.value = `${action}:${row.id}`;
+  try {
+    let ok: unknown = null;
+    if (action === 'submit') ok = await pmData(pmProjectApi.submitReview(row.id));
+    else if (action === 'start') ok = await pmData(pmProjectApi.start(row.id));
+    else if (action === 'archive') ok = await pmData(pmProjectApi.archive(row.id));
+    else if (action === 'unarchive') ok = await pmData(pmProjectApi.unarchive(row.id));
+    else ok = await pmData(pmProjectApi.remove(row.id));
+    if (ok !== null) {
+      message.success(ACTION_DONE[action]);
+      if (action === 'delete' && rows.value.length === 1 && page.value > 1) page.value -= 1;
+      await loadList();
+    }
+  } finally {
+    busy.value = '';
+  }
+}
+
+function openDetail(id: string) {
+  router.push(`/pm/projects/detail/${id}`);
+}
+
+/* ---------- 弹窗 ---------- */
+
+const wizardShow = ref(false);
+const reviewShow = ref(false);
+const reviewProject = ref<PmProject | null>(null);
+const healthShow = ref(false);
+const healthProject = ref<PmProject | null>(null);
+
+function openReview(row: PmProject) {
+  reviewProject.value = row;
+  reviewShow.value = true;
+}
+
+function openHealth(id: string) {
+  healthProject.value = rows.value.find(r => String(r.id) === String(id)) || null;
+  healthShow.value = true;
+}
+
+function onWizardCreated() {
+  loadList();
+}
+
+function onReviewed() {
+  loadList();
+}
+</script>
+
+<template>
+  <PvPage title="项目列表" desc="立项四态：草稿 → 待评审 → 评审中 → 已立项；编号规则 类型码-年份-流水">
+    <template #actions>
+      <NButton type="primary" @click="wizardShow = true">
+        <template #icon>
+          <NIcon><AddOutline /></NIcon>
+        </template>
+        立项
+      </NButton>
+    </template>
+
+    <div class="pv-panel filter-panel">
+      <NInput
+        v-model:value="filters.name"
+        placeholder="搜索项目名称"
+        clearable
+        class="filter-name"
+        @keyup.enter="search"
+        @clear="search"
+      >
+        <template #prefix>
+          <NIcon><SearchOutline /></NIcon>
+        </template>
+      </NInput>
+      <NSelect
+        v-model:value="filters.status"
+        :options="PROJECT_STATUS_OPTIONS"
+        clearable
+        placeholder="状态"
+        class="filter-item"
+      />
+      <NSelect
+        v-model:value="filters.typeCode"
+        :options="typeOptions"
+        clearable
+        placeholder="类型"
+        class="filter-item"
+      />
+      <PmUserPicker v-model="filters.managerId" class="filter-item" />
+      <NButton quaternary @click="resetFilters">
+        <template #icon>
+          <NIcon><RefreshOutline /></NIcon>
+        </template>
+        重置
+      </NButton>
+      <NRadioGroup v-model:value="mode" size="small" class="mode-switch">
+        <NRadioButton value="table">表格</NRadioButton>
+        <NRadioButton value="card">卡片</NRadioButton>
+      </NRadioGroup>
+    </div>
+
+    <div class="pv-panel list-panel">
+      <NSpin :show="loading">
+        <div class="list-body">
+          <NResult
+            v-if="loadError"
+            status="error"
+            title="项目列表加载失败"
+            description="请检查网络或稍后重试"
+            size="small"
+          >
+            <template #footer>
+              <NButton size="small" @click="loadList">重试</NButton>
+            </template>
+          </NResult>
+          <NEmpty v-else-if="!rows.length && !loading" description="暂无项目">
+            <template #extra>
+              <NButton size="small" type="primary" @click="wizardShow = true">发起立项</NButton>
+            </template>
+          </NEmpty>
+          <template v-else-if="mode === 'card'">
+            <ProjectCardGrid :projects="rows" @open="openDetail" @health="openHealth" />
+          </template>
+          <div v-else class="table-wrap">
+            <table class="proj-table">
+              <thead>
+                <tr>
+                  <th>编号</th>
+                  <th>名称</th>
+                  <th>类型</th>
+                  <th>状态</th>
+                  <th>健康度</th>
+                  <th>负责人</th>
+                  <th>计划起止</th>
+                  <th>进度</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in rows" :key="row.id">
+                  <td class="col-code">{{ row.projectCode || '—' }}</td>
+                  <td>
+                    <button type="button" class="name-link" :title="row.name" @click="openDetail(row.id)">
+                      {{ row.name }}
+                    </button>
+                  </td>
+                  <td>{{ (row.typeCode && typeNameMap[row.typeCode]) || row.typeCode || '—' }}</td>
+                  <td>
+                    <NTag size="small" :type="statusMeta(row.status).type" :bordered="false">
+                      {{ statusMeta(row.status).label }}
+                    </NTag>
+                  </td>
+                  <td>
+                    <PmHealthBadge :health="row.health" :manual="row.healthManual" @detail="openHealth(row.id)" />
+                  </td>
+                  <td>{{ row.managerName || '—' }}</td>
+                  <td class="col-range">{{ fmtRange(row.plannedStart, row.plannedEnd) }}</td>
+                  <td class="col-progress">
+                    <NProgress type="line" :percentage="Number(row.progress ?? 0)" :height="6" />
+                  </td>
+                  <td>
+                    <div class="ops">
+                      <NButton size="tiny" quaternary type="primary" @click="openDetail(row.id)">详情</NButton>
+                      <NButton
+                        v-if="canSubmit(row)"
+                        size="tiny"
+                        quaternary
+                        type="primary"
+                        :loading="busy === `submit:${row.id}`"
+                        @click="doAction('submit', row)"
+                      >
+                        提交评审
+                      </NButton>
+                      <NButton v-if="canReview(row)" size="tiny" quaternary type="primary" @click="openReview(row)">
+                        评审
+                      </NButton>
+                      <NButton
+                        v-if="row.status === 'approved'"
+                        size="tiny"
+                        quaternary
+                        type="primary"
+                        :loading="busy === `start:${row.id}`"
+                        @click="doAction('start', row)"
+                      >
+                        启动
+                      </NButton>
+                      <NButton
+                        v-if="row.status === 'active'"
+                        size="tiny"
+                        quaternary
+                        :loading="busy === `archive:${row.id}`"
+                        @click="doAction('archive', row)"
+                      >
+                        归档
+                      </NButton>
+                      <NButton
+                        v-if="row.status === 'archived'"
+                        size="tiny"
+                        quaternary
+                        :loading="busy === `unarchive:${row.id}`"
+                        @click="doAction('unarchive', row)"
+                      >
+                        恢复
+                      </NButton>
+                      <NPopconfirm @positive-click="doAction('delete', row)">
+                        <template #trigger>
+                          <NButton size="tiny" quaternary type="error" :loading="busy === `delete:${row.id}`">
+                            删除
+                          </NButton>
+                        </template>
+                        删除后项目及其任务、工时等关联数据将级联进入回收站，确认删除？
+                      </NPopconfirm>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </NSpin>
+      <div v-if="total > 0" class="pager">
+        <NPagination
+          :page="page"
+          :page-size="pageSize"
+          :item-count="total"
+          :page-sizes="[10, 20, 50]"
+          show-size-picker
+          @update:page="onPageChange"
+          @update:page-size="onPageSizeChange"
+        />
+      </div>
+    </div>
+
+    <ProjectWizard v-model:show="wizardShow" @created="onWizardCreated" />
+    <ProjectReviewModal
+      v-model:show="reviewShow"
+      :project-id="reviewProject?.id ?? null"
+      :project-name="reviewProject?.name"
+      @done="onReviewed"
+    />
+    <ProjectHealthModal
+      v-model:show="healthShow"
+      :project-id="healthProject?.id ?? null"
+      :project-name="healthProject?.name"
+    />
+  </PvPage>
+</template>
+
+<style scoped>
+.pv-panel {
+  background: var(--surface-bg-color);
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+  padding: 16px 20px;
+  min-width: 0;
+}
+.filter-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+}
+.filter-name {
+  width: 220px;
+}
+.filter-item {
+  width: 160px;
+}
+.mode-switch {
+  margin-left: auto;
+}
+.list-body {
+  min-height: 200px;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.proj-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.proj-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-color);
+  background: var(--fill-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.proj-table td {
+  height: 46px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line-color);
+  color: var(--text-1);
+  vertical-align: middle;
+}
+.proj-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.col-code {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.col-range {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.col-progress {
+  min-width: 120px;
+}
+.name-link {
+  max-width: 220px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--primary-color));
+  font-size: 13px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.name-link:hover {
+  text-decoration: underline;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+</style>
