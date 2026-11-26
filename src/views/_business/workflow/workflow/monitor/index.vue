@@ -322,19 +322,34 @@ const handleSuspend = guardSuspend(async (row: FlowInstanceItem) => {
   }
 });
 
-/** 确认增加临时经办人 */
-const confirmAddTempSignUser = guardTempSign(async (targetUserId: string) => {
-  if (!tempRecObj.value) return;
-  try {
-    await fetchAddTempSignUser({
-      instId: tempRecObj.value.instid || '',
-      stepId: tempRecObj.value.stepid || '',
-      userId: targetUserId
-    });
-    message.success('增加临时经办人成功');
+/**
+ * 确认增加临时经办人
+ * 20261126-chenweihua：支持多选批量添加——后端接口是单人添加，这里逐个串行调用，
+ * 汇总成功数与失败名单分别提示，避免多选时"一人失败整批看起来都失败"的歧义。
+ */
+const confirmAddTempSignUser = guardTempSign(async (users: SelectUser[]) => {
+  if (!tempRecObj.value || !users || users.length === 0) return;
+  const instId = tempRecObj.value.instid || '';
+  const stepId = tempRecObj.value.stepid || '';
+  let successCount = 0;
+  const failedNames: string[] = [];
+  for (const u of users) {
+    const userId = u.userId || u.loginName || '';
+    if (!userId) continue; // 无有效 ID 的条目直接跳过
+    try {
+      await fetchAddTempSignUser({ instId, stepId, userId });
+      successCount += 1;
+    } catch {
+      // 请求层已自动弹出后端错误信息，这里只汇总失败人员姓名
+      failedNames.push(u.name || userId);
+    }
+  }
+  if (successCount > 0) {
+    message.success(`成功增加${successCount}名临时经办人`);
     loadData();
-  } catch {
-    message.error('增加临时经办人失败');
+  }
+  if (failedNames.length > 0) {
+    message.error(`以下人员增加失败：${failedNames.join('、')}`);
   }
 });
 
@@ -714,10 +729,10 @@ function handleDeleteThorough(row: FlowInstanceItem) {
 /** 增加临时经办人 */
 function handleAddTempSignUser(row: FlowInstanceItem) {
   tempRecObj.value = row;
+  // 20261126-chenweihua：选择器默认多选，把整个用户数组交给批量添加逻辑
   userSelectorRef.value?.show((users: SelectUser[]) => {
     if (users && users.length > 0) {
-      const userId = users[0].userId || users[0].loginName;
-      confirmAddTempSignUser(userId);
+      confirmAddTempSignUser(users);
     }
   });
 }
