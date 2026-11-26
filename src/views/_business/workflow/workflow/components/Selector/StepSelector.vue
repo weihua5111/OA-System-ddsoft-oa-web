@@ -414,6 +414,7 @@ function applyStepData(stepData: Record<string, any> | undefined | null) {
     stepConfig.sponsorsOffice = [];
     stepConfig.participantsOffice = [];
     stepConfig.copyUserOffice = [];
+    applyDefaultSelection(null);
     return;
   }
   stepConfig.sponsorsOffice = stepData.sponsorsOffice || [];
@@ -431,6 +432,50 @@ function applyStepData(stepData: Record<string, any> | undefined | null) {
   stepConfig.autoNextStep = stepData.autoNextStep === true;
   // 20260731-新增：noParticipantStrategy 找不到经办人处理策略
   stepConfig.noParticipantStrategy = stepData.noParticipantStrategy || 'alert';
+  // 20261126-chenweihua：清空/默认选中统一收口到这里（checkXxx=true 按预设预选）
+  applyDefaultSelection(stepData);
+}
+
+/**
+ * 20261126-chenweihua：展平人员 id —— 优先后端返回的扁平列表，
+ * 缺失时从部门分组候选展平；统一 String 化 + 去重，防 number/string 比较错位。
+ */
+function flatStepUserIds(flat: any, officeList: any): string[] {
+  let src: any[] = Array.isArray(flat) && flat.length > 0 ? flat : [];
+  if (src.length === 0 && Array.isArray(officeList)) {
+    src = [];
+    for (const office of officeList) {
+      if (Array.isArray(office?.childUser)) {
+        for (const u of office.childUser) if (u?.id != null) src.push(u.id);
+      }
+    }
+  }
+  return Array.from(new Set(src.map(v => String(v)).filter(Boolean)));
+}
+
+/**
+ * 20261126-chenweihua：按步骤配置 checkXxx 应用"默认勾选" ——
+ * true（含缺省，保存量行为）按预设预选：主办取首个候选、经办/抄送全选；
+ * false 只列候选不选中，提交时由提交者手动选人。
+ * reject 模式保持原有"清空"行为（退回不显示人员区）。
+ * 主办预选复用 handleSponsorToggle，保证"主办必在经办人"不变量与候选同步。
+ */
+function applyDefaultSelection(stepData: Record<string, any> | undefined | null) {
+  selectedSponsor.value = '';
+  selectedParticipants.value = [];
+  selectedCopyUsers.value = [];
+  copyUserTouched.value = false;
+  if (!stepData || actionMode.value === 'reject') return;
+  if (stepData.checkParticipantUser !== false) {
+    selectedParticipants.value = flatStepUserIds(stepData.participantUserIds, stepData.participantsOffice);
+  }
+  if (stepData.checkCopyUser !== false) {
+    selectedCopyUsers.value = flatStepUserIds(stepData.copyUserIds, stepData.copyUserOffice);
+  }
+  if (stepData.checkSponsor !== false) {
+    const sponsorIds = flatStepUserIds(stepData.sponsorUserIds, stepData.sponsorsOffice);
+    if (sponsorIds.length > 0) handleSponsorToggle(sponsorIds[0], true);
+  }
 }
 
 /** 监听步骤变化，应用对应的人员配置（不再请求后端，从 cache 同步读） */
@@ -489,14 +534,8 @@ watch(selectedStepId, newStepId => {
     stepData = dataCache.value.nextSteps.find(item => item.stepId === newStepId);
   }
 
+  // 20261126-chenweihua：清空/默认选中统一在 applyStepData→applyDefaultSelection 处理
   applyStepData(stepData);
-
-  // 20260802-调整：主办人默认不选中，作为"候选"展示，最终只能用户手动点选 1 人。
-  // 切换步骤后清空已选经办人和抄送人
-  selectedSponsor.value = '';
-  selectedParticipants.value = [];
-  selectedCopyUsers.value = [];
-  copyUserTouched.value = false; // 20261121-chenweihua：换步骤后抄送恢复"未触碰=按预设"
 });
 
 /**
@@ -1167,7 +1206,8 @@ function applyNextStepsToUI() {
     stepConfig.autoNextStep = targetStep.autoNextStep === true;
     stepConfig.noParticipantStrategy = targetStep.noParticipantStrategy || 'alert';
     selectedStepId.value = targetStepId;
-    selectedSponsor.value = '';
+    // 20261126-chenweihua：首载时 watch 尚未 initialized，默认选中需在这里同样应用
+    applyDefaultSelection(targetStep);
   }
 }
 
