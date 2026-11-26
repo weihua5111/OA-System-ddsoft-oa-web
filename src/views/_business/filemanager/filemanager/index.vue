@@ -288,7 +288,9 @@ const activeMenu = ref('all');
 // 所以把状态提到页面这一层：TableSiderLayout 变更时同步进来，面包屑左侧的展开
 // 按钮直接改写它来反向展开（详见 components/advanced/table-sider-layout.vue 的 collapsed）。
 // 20261118-chenweihua：与其它业务页统一默认收起，需要时经面包屑左侧按钮或 trigger bar 展开
-const siderCollapsed = ref(true);
+// 20261126-chenweihua：按需求改为进入文件管理页默认展开左侧栏（等同点「展开侧栏」按钮），
+// 仍可随时经面包屑左侧按钮或 trigger bar 收起；其它业务页不受影响
+const siderCollapsed = ref(false);
 // 20261026-陈伟华：标签视图（对齐 mini-office 门户六入口）。
 // activeMenu 用 `tag:<标签名>` 形态承载当前选中标签；侧栏标签组数据来自后端聚合接口
 const tagCloud = ref<MiniTagItem[]>([]);
