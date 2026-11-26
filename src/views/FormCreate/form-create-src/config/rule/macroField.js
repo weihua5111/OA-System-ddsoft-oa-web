@@ -18,6 +18,8 @@ export default {
   name,
   input: true,
   mask: true,
+  // 20261126-chenweihua：「是否只读」放验证配置分区（FcDesigner 见此标志才显示该开关）
+  validateReadonly: true,
   rule() {
     return {
       type: name,
@@ -47,12 +49,6 @@ export default {
           { label: '当前用户岗位', value: 'userPost' },
           { label: '当前用户账号', value: 'userAccount' }
         ]
-      },
-      // 20261126-chenweihua：是否只读。关闭后输入框放开，宏值仅作默认值，用户可改写/清空手写
-      {
-        type: 'switch',
-        field: 'readonly',
-        value: true
       }
     ]);
   }

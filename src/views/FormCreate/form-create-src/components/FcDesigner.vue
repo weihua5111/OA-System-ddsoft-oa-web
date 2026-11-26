@@ -1345,6 +1345,8 @@ export default defineComponent({
               methods.getConfig('validateOnlyRequired') === true || rule._menu.validate === 'required',
               ['validate']
             );
+            // 20261126-chenweihua：「是否只读」仅对声明 validateReadonly 的组件（宏控件）显示，其余组件隐藏
+            data.validateForm.api.hidden(rule._menu.validateReadonly !== true, ['formCreateProps>readonly']);
           });
         }
         methods.updateRuleFormData();
@@ -1436,7 +1438,9 @@ export default defineComponent({
           };
           data.validateForm.value = {
             validate: rule.validate ? [...rule.validate] : [],
-            $required: formData.formCreate$required
+            $required: formData.formCreate$required,
+            // 20261126-chenweihua：验证配置「是否只读」开关值同步自 rule.props.readonly
+            'formCreateProps>readonly': formData['formCreateProps>readonly']
           };
           data.dragForm.api.refreshValidate();
           // 等拖拽区下一帧渲染完成后再清除校验态，避免选中组件时抛出校验红点

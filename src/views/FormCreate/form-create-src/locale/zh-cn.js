@@ -104,6 +104,8 @@ const ZhCn = {
     autoMode: '请输入正确的{title}',
     requiredPlaceholder: '请输入提示语',
     required: '是否必填',
+    // 20261126-chenweihua：验证配置「是否只读」开关文案（宏控件 opt-in 显示）
+    readonly: '是否只读',
     rule: '验证规则'
   },
   tableOptions: {
@@ -697,8 +699,7 @@ const ZhCn = {
     macroField: {
       name: '宏控件',
       props: {
-        macroType: '宏类型',
-        readonly: '是否只读'
+        macroType: '宏类型'
       }
     },
     signaturePad: {

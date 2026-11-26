@@ -103,6 +103,7 @@ const En = {
     autoMode: 'Please enter the correct {title}',
     requiredPlaceholder: 'Please enter',
     required: 'Is it required',
+    readonly: 'Read only',
     rule: 'Validation'
   },
   tableOptions: {
@@ -700,8 +701,7 @@ const En = {
     macroField: {
       name: 'Macro Field',
       props: {
-        macroType: 'Macro type',
-        readonly: 'Read only'
+        macroType: 'Macro type'
       }
     },
     signaturePad: {
