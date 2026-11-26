@@ -640,6 +640,51 @@ const headerStyle = {
   padding: '4px 16px'
 } as const;
 
+/**
+ * 20261126-chenweihua：外壳按 standalone 切换 —— 独立预览页（新标签页）用普通全屏 div，
+ * 站内弹层仍用 NModal。
+ *
+ * <p><b>为什么</b>：独立页原先也套 NModal（遮罩 + 卡片缩放入场），用户在新标签页里
+ * 看到的还是「弹了一个框」，与「文件已在浏览器标签页打开」叠在一起就是二次打开的观感。
+ * 换成普通 div 后预览就是页面本身：无遮罩、无弹框动画。两种外壳共用同一份内容模板
+ * （动态组件 :is），级联引擎逻辑不复制第二份。</p>
+ */
+const wrapperIs = computed(() => (props.standalone ? 'div' : NModal));
+const wrapperProps = computed(() =>
+  props.standalone
+    ? { class: 'cascade-preview-page' }
+    : {
+        show: props.show,
+        preset: 'card',
+        displayDirective: 'if',
+        style: {
+          width: '100vw',
+          height: '100vh',
+          top: '0',
+          left: '0',
+          margin: '0',
+          borderRadius: '0',
+          maxWidth: '100vw',
+          maxHeight: '100vh',
+          // 20261026-chenweihua：卡片改为纵向 flex —— 头部/内容两段各占所需，
+          // 内容区 flex:1 吃掉剩余空间，头部（含操作栏）永远固定在顶部可见
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden'
+        },
+        contentStyle,
+        headerStyle,
+        bordered: false,
+        segmented: { content: 'soft' },
+        closable: true,
+        maskClosable: true,
+        // 20261114-chenweihua：Esc 一律不关（脑图编辑里 Esc 是退出节点编辑，不能顺手关弹层）
+        closeOnEsc: false,
+        autoFocus: false,
+        transformOrigin: 'center'
+      }
+);
+
 const engineKey = computed(
   () => `${props.fileId ?? ''}::${props.fileHref || ''}::${props.viewerUrl || ''}::${displayName.value}`
 );
@@ -926,36 +971,11 @@ async function commitRename() {
     脑图编辑时按 Esc 本意是「退出节点文字编辑」，内核处理完 Esc 后事件继续上抛，
     弹层顺手把自己关掉，用户正在改的内容直接丢了；只保留右上角关闭按钮。
   -->
-  <NModal
-    :show="show"
-    preset="card"
-    display-directive="if"
-    :style="{
-      width: '100vw',
-      height: '100vh',
-      top: '0',
-      left: '0',
-      margin: '0',
-      borderRadius: '0',
-      maxWidth: '100vw',
-      maxHeight: '100vh',
-      // 20261026-chenweihua：卡片改为纵向 flex —— 头部/内容两段各占所需，
-      // 内容区 flex:1 吃掉剩余空间，头部（含操作栏）永远固定在顶部可见
-      display: 'flex',
-      flexDirection: 'column',
-      overflow: 'hidden'
-    }"
-    :content-style="contentStyle"
-    :header-style="headerStyle"
-    :bordered="false"
-    :segmented="{ content: 'soft' }"
-    :closable="!standalone"
-    :mask-closable="!standalone"
-    :close-on-esc="false"
-    :auto-focus="false"
-    transform-origin="center"
-    @update:show="emit('update:show', $event)"
-  >
+  <!--
+    20261126-chenweihua：外壳 = standalone ? 普通全屏 div : NModal（见 wrapperProps）。
+    原生元素只渲染默认插槽，#header 在独立页分支自动忽略，正好不需要标题栏。
+  -->
+  <component :is="wrapperIs" v-bind="wrapperProps" @update:show="emit('update:show', $event)">
     <!--
       20261026-陈伟华：操作栏并入头部标题右侧，底部整行去掉。
       【为什么】底部那行原本只有「文件名 + 操作按钮」，内容区下方白白占掉一整行；
@@ -1136,10 +1156,29 @@ async function commitRename() {
         <NSpin size="large" />
       </div>
     </div>
-  </NModal>
+  </component>
 </template>
 
 <style scoped>
+/*
+ * 20261126-chenweihua：独立预览页（standalone）外壳 —— 普通全屏容器，不是弹框：
+ * 无遮罩、无卡片动画，预览内容就是页面本身。100vh 不依赖父级高度链，
+ * 背景取全站布局底色变量（暗色模式自动跟随），未注入时兜底白底。
+ */
+.cascade-preview-page {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: rgb(var(--layout-bg-color, 255 255 255));
+}
+
+.cascade-preview-page > .cascade-preview {
+  flex: 1;
+  min-height: 0;
+}
+
 .cascade-preview {
   width: 100%;
   height: 100%;
