@@ -11,7 +11,7 @@ DDSoft Web 是一套基于 **Vue 3 + Vite + TypeScript** 构建的企业级 OA�
 - `oa-office` —— Quire / Ledger / Lectern 三应用，含表单填写
 - `mini-office` —— 轻量办公套件
 
-**在线试用**：[http://113.250.182.194:9527/](http://113.250.182.194:9527/) —— 浏览器直接打开即可体验完整 OA（工作台、日程、即时通讯、流程审批、文件管理、文库、考试等），无需安装。桌面端绿色版可直接下载：`ddsoft-oa-desktop` 仓库的 `dist/DDSOFT办公.exe`。
+**在线试用**：[http://oa.weiteam.cn:9527/](http://oa.weiteam.cn:9527/) —— 浏览器直接打开即可体验完整 OA（工作台、日程、即时通讯、流程审批、文件管理、文库、考试等），无需安装。桌面端绿色版可直接下载：`ddsoft-oa-desktop` 仓库的 `dist/DDSOFT办公.exe`。
 
 ---
 
@@ -43,7 +43,7 @@ ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ 
 
 ## 界面截图
 
-截图取自在线试用环境 [http://113.250.182.194:9527/](http://113.250.182.194:9527/)，按板块分组。
+截图取自在线试用环境 [http://oa.weiteam.cn:9527/](http://oa.weiteam.cn:9527/)，按板块分组。
 
 ### 工作台与入口
 
@@ -502,4 +502,5 @@ QQ 群扫码加入。**每人最多加 2 个群，多加会被移出**，请按�
 
 
 &nbsp;
+
 
