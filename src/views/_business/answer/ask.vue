@@ -138,7 +138,7 @@ function removeAttachment(att: AttachmentVO) {
 
 /* ==================== 校验 ==================== */
 
-/** 去标签后是否有文本（&nbsp; 折算空格；图片/空段落不算正文） */
+/** 去标签取纯文本（&nbsp; 折算空格），用于判空 */
 function htmlToText(html: string): string {
   return html
     .replace(/<[^>]*>/g, '')
@@ -146,11 +146,20 @@ function htmlToText(html: string): string {
     .trim();
 }
 
+/**
+ * 正文是否有效：去标签后有文本 或 HTML 含 <img。
+ * 企业问答里「贴报错截图/界面截图直接提问」是合法场景，纯图片正文不应被文本判空拦截；
+ * 发布与编辑共用 validate()，两条路径同口径。
+ */
+function isContentValid(html: string): boolean {
+  return Boolean(htmlToText(html)) || /<img\b/i.test(html);
+}
+
 function validate(): boolean {
   const errs: Record<string, string> = {};
   if (!title.value.trim()) errs.title = '请输入问题标题';
   if (!categoryId.value) errs.category = '请选择分类';
-  if (!htmlToText(content.value)) errs.content = '请填写问题正文（不能只有图片或空白）';
+  if (!isContentValid(content.value)) errs.content = '请填写问题正文（文字或图片均可）';
   if (bountyEnabled.value && !lockedBounty.value) {
     if (bountyPoints.value === null || bountyPoints.value < 1) errs.bounty = '悬赏分值至少 1 分';
     else if (bountyDeadline.value === null) errs.bounty = '请选择悬赏截止时间';
