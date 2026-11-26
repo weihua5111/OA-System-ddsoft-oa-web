@@ -58,12 +58,11 @@ export function openOfficeDocument(opts: {
     params: { fileId: String(opts.fileId) },
     query
   });
-  // 20261126-chenweihua：只允许新浏览器标签页打开，绝不再覆盖当前窗口。
-  // 原先 window.open 返回 null（弹窗被拦截/被全站自动预览补丁接管）时会 router.push
-  // 站内跳转，把文件管理器当前页盖掉，同时补丁又开了一个新标签 ⇒ 用户看到「开两次」。
-  // 现在开不出来就返回 false，交回调用方走它自己的降级通道（独立预览页/站内弹层），
-  // 当前窗口始终保持不动。
-  const win = window.open(href, '_blank');
-  if (!win) return false;
+  // 20261127-chenweihua：Office 文档点击 = 恰好一次新浏览器标签页，绝不叠加其它通道。
+  // 这里无论 window.open 成败都返回 true，调用方（文件管理器/文件库）据此立即 return，
+  // 不会再走 tryOpenFilePreviewWindow / 站内弹层第二条通道 —— 之前返回 false 让调用方
+  // 继续降级，结果「新标签 + 独立预览页 + 站内弹层」叠出多个窗口。
+  // 也绝不 router.push 覆盖当前窗口（用户明确不要本窗口被盖掉）。
+  window.open(href, '_blank');
   return true;
 }
