@@ -957,8 +957,14 @@ export default defineConfig(configEnv => {
     //   dropDebugOutputPlugin 不参与 worker 打包——pptx.worker / pdf /
     //   office 等 worker chunk 的 console.log 会原样进入产物。
     // 这里把同一插件显式注入 worker 管道；插件为幂等纯变换（无变化即返回
-    //   null），对 worker 的 iife 输出格式无影响。
+    //   null），对 worker 的输出格式无影响。
+    // 20261126-chenweihua：worker 输出格式显式置为 es。主构建开启 manualChunks
+    //   代码分包后，Rollup 不再支持 iife/umd 格式的 worker chunk（报
+    //   "Invalid value iife for option worker.format - UMD and IIFE output formats
+    //   are not supported for code-splitting builds"）；项目内 bool.worker.ts 本就
+    //   以 { type: 'module' } 加载，统一用 ESM worker。
     worker: {
+      format: 'es',
       plugins: () => [dropDebugOutputPlugin()]
     },
     build: {
