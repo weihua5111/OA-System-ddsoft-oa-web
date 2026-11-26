@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261126-chenweihua：分类管理页签——全量列表（含停用）+ 新增/编辑弹窗 + NSwitch 启用停用 + 删除保护。
 // 照 app-classify/index.vue 的表格/弹窗形态；数据出口一律走 @/service/api/answer（ID 恒 string）。
-import { computed, h, ref } from 'vue';
+import { computed, h, reactive, ref } from 'vue';
 import { NButton, NPopconfirm, NSwitch } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -34,6 +34,23 @@ async function load() {
 }
 
 load();
+
+/** 接口返回全量分类，分页由 NDataTable 本地完成；受控分页对象照 app-classify 形态 */
+const pagination = reactive({
+  page: 1,
+  pageSize: 10,
+  showSizePicker: true,
+  pageSizes: [10, 20, 50]
+});
+
+function onPageChange(page: number) {
+  pagination.page = page;
+}
+
+function onPageSizeChange(pageSize: number) {
+  pagination.pageSize = pageSize;
+  pagination.page = 1;
+}
 
 /* ==================== 启用/停用（status '0' 启用 '1' 停用） ==================== */
 
@@ -171,10 +188,12 @@ const columns = computed<DataTableColumns<CategoryVO>>(() => [
       :columns="columns"
       :data="rows"
       :loading="loading"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :row-key="(row: CategoryVO) => row.id"
       size="small"
       class="tab-table"
+      @update:page="onPageChange"
+      @update:page-size="onPageSizeChange"
     />
 
     <!-- 新增/编辑弹窗：name 必填 ≤50 + sort NInputNumber -->
@@ -188,7 +207,7 @@ const columns = computed<DataTableColumns<CategoryVO>>(() => [
     >
       <NForm ref="formRef" :model="model" :rules="rules" label-placement="left" label-width="80">
         <NFormItem label="分类名称" path="name">
-          <NInput v-model:value="model.name" placeholder="请输入分类名称" maxlength="50" show-count clearable />
+          <NInput v-model:value="model.name" placeholder="请输入分类名称" :maxlength="50" show-count clearable />
         </NFormItem>
         <NFormItem label="排序" path="sort">
           <NInputNumber v-model:value="model.sort" :min="0" :max="9999" :precision="0" class="w-full" />
