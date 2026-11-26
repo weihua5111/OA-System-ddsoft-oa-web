@@ -1493,6 +1493,20 @@ html.dark {
 }
 
 /* ========== +号 弹出菜单 ========== */
+/* 20261126-chenweihua-修复 +号弹出菜单背景透明：
+   弹层是输入区里直接渲染的普通 div，不在任何 naive-ui 组件内部，
+   而 naive 的 --n-* 变量只注入在组件自身根元素上，这里继承不到，
+   background: var(--n-card-color) 等声明整条失效 → 弹层透明看不清。
+   参照模型/技能弹窗的做法，把弹层内用到的 --n-* 变量就地映射为本模块
+   --wb-* 主题令牌（不透明、暗色模式自动适配），背景/边框/分割线/hover 一并恢复。 */
+.plus-menu-popover,
+.submenu-popover {
+  --n-card-color: var(--wb-surface-elevated);
+  --n-border-color: var(--wb-line);
+  --n-divider-color: var(--wb-line-2);
+  --n-primary-color-hover: var(--wb-fill);
+}
+
 .plus-menu-popover {
   min-width: 180px;
   padding: 6px;
