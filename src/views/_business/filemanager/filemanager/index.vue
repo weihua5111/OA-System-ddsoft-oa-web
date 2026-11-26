@@ -1990,9 +1990,10 @@ const handleFilePreview = async (file: any, mode: 'view' | 'edit' = 'view') => {
     onSaveMindMap: isMindMapFile(name) ? (blob: Blob) => saveMindMapInPlace(file.id, blob) : undefined,
     onSaveMindMapAs: isMindMapFile(name) ? (blob: Blob) => saveMindMapCopy(name, blob) : undefined
   };
-  // 20261126-chenweihua：必须在点击手势的同步调用栈里开窗，任何 await 之后再开都会被浏览器拦截
+  // 20261126-chenweihua：只有 Office 会在这里开新标签页（须在点击手势的同步调用栈里开窗）；
+  // 图片/PDF 等非 Office 类型恒返回 false，走下面的站内弹层，不另开标签页
   if (tryOpenFilePreviewWindow(opts)) return;
-  // 弹窗被拦截的兜底：保留原「按 ID 取字节（blob:）+ 站内弹层」通道，脑图回调完整可用
+  // 非 Office 类型与弹窗被拦截时走这里：原「按 ID 取字节（blob:）+ 站内弹层」通道，脑图回调完整可用
   const seq = ++previewRequestSeq;
   // 超大文件在 openFilePreview 内部直接转下载提示，这里不再白拉整份字节
   const objectUrl = isFileTooLargeForOnlinePreview(size) ? '' : await fetchPreviewObjectUrl(file);

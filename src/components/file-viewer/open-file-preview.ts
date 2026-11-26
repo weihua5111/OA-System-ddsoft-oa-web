@@ -204,15 +204,31 @@ function isDocumentOnlyUrl(url: string): boolean {
 }
 
 /**
- * 20261126-chenweihua：只尝试新标签页打开，不碰站内弹层状态；返回 false 表示本次开不出来。
+ * 20261126-chenweihua：只有 Office 文档才开新浏览器标签页（用户要求按类型区分）：
+ * 图片、PDF 等其它类型一律留在当前页的站内弹层里打开，不另开标签页。
+ * 与编辑页支持的格式口径一致（docx/xlsx/pptx），老 .doc/.xls/.ppt 也归 Office 家族。
+ */
+const OFFICE_WINDOW_EXTS = new Set(['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx']);
+
+/** 按展示名末尾扩展名判断是否 Office 文档（展示名已由 resolvePreviewName 归一） */
+function isOfficeFileName(name: string): boolean {
+  const m = /\.([a-z0-9]{1,8})$/i.exec(name.trim());
+  return m ? OFFICE_WINDOW_EXTS.has(m[1].toLowerCase()) : false;
+}
+
+/**
+ * 20261126-chenweihua：只尝试新标签页打开，不碰站内弹层状态；返回 false 表示本次不该/开不出来。
  *
  * <p><b>为什么要单独暴露</b>：window.open 必须发生在用户手势的同步调用栈里，
  * 任何 await 之后再开都会被 Chrome 判为弹窗拦截。文件管理器等调用方需要先同步走这里，
- * 开不出来（地址是 blob:/data:、或弹窗被拦截）再走取字节 + 站内弹层的兜底。</p>
+ * 返回 false（非 Office 类型、地址是 blob:/data:、或弹窗被拦截）再走站内弹层通道。</p>
  */
 export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean {
   const payload = buildPreviewPayload(opts);
   if (!payload.raw && !payload.viewer && !payload.hasFileId) return false;
+  // 20261126-chenweihua：非 Office（图片/PDF 等）直接返回 false，调用方回退站内弹层 ——
+  // 类型判定收口在这一个函数里，openFilePreview 与文件管理器两条入口共用，不会各判各的
+  if (!isOfficeFileName(payload.name)) return false;
   if (isDocumentOnlyUrl(payload.raw) || isDocumentOnlyUrl(payload.viewer)) return false;
   const win = window.open(buildStandalonePreviewUrl(opts, payload), '_blank');
   return win !== null;
@@ -228,22 +244,23 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
  * 不要自己拼 URL 去 window.open / iframe：后端响应带 X-Frame-Options: DENY，
  * 直接嵌地址必然白屏，降级顺序也在 CascadeFilePreviewModal 里统一管着。</p>
  *
- * <p>20261126-chenweihua：打开方式改回「新浏览器标签页优先」（用户要求：预览/编辑
- * 不要盖住当前页面）。能拼出可跨窗口复用的地址就 window.open 到 /file-preview 独立页，
- * 当前页完全不动；只有两种情况回退站内弹层：地址是 blob:/data:（跨标签页取不到），
- * 或 window.open 被浏览器拦截（典型是 await 之后调用，已丢失用户手势）。
- * 弹层兜底保证任何场景都「点了有反应」，不会静默失败。</p>
+ * <p>20261126-chenweihua：按文件类型区分打开方式（用户要求，且同一份文件只打开一次）：
+ * Office 文档（doc/docx/xls/xlsx/ppt/pptx）window.open 到 /file-preview 独立页，
+ * 当前页完全不动；图片、PDF 等其它类型一律走当前页的站内弹层，不另开标签页。
+ * Office 但地址是 blob:/data:（跨标签页取不到）或 window.open 被浏览器拦截
+ * （典型是 await 之后调用，已丢失用户手势）时，也回退站内弹层，保证「点了有反应」。</p>
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
-  // 20261126-chenweihua：新标签页开成功就直接返回 —— 引擎预热/字节预拉都发生在
-  // 新标签页自己的窗口里，这里再预热纯属白占当前页带宽
+  // 20261126-chenweihua：Office 新标签页开成功就直接返回 —— 引擎预热/字节预拉都发生在
+  // 新标签页自己的窗口里，这里再预热纯属白占当前页带宽；非 Office 恒走下面的站内弹层
   if (tryOpenFilePreviewWindow(opts)) return;
   openInPagePreview(opts);
 }
 
 /**
- * 20261126-chenweihua：站内弹层兜底（原 20261110 起的唯一通道，逻辑原样保留）。
- * 只在 blob:/data: 地址（跨标签页无效）或 window.open 被浏览器拦截时走到这里。
+ * 20261126-chenweihua：站内弹层（原 20261110 起的唯一通道，逻辑原样保留）。
+ * 图片/PDF 等非 Office 类型恒走这里；Office 仅在 blob:/data: 地址（跨标签页无效）
+ * 或 window.open 被浏览器拦截时回退到这里。
  */
 function openInPagePreview(opts: OpenFilePreviewOptions): void {
   const { raw, viewer, name, hasFileId, size, mode } = buildPreviewPayload(opts);
