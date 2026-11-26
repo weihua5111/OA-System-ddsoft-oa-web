@@ -58,10 +58,12 @@ export function openOfficeDocument(opts: {
     params: { fileId: String(opts.fileId) },
     query
   });
+  // 20261126-chenweihua：只允许新浏览器标签页打开，绝不再覆盖当前窗口。
+  // 原先 window.open 返回 null（弹窗被拦截/被全站自动预览补丁接管）时会 router.push
+  // 站内跳转，把文件管理器当前页盖掉，同时补丁又开了一个新标签 ⇒ 用户看到「开两次」。
+  // 现在开不出来就返回 false，交回调用方走它自己的降级通道（独立预览页/站内弹层），
+  // 当前窗口始终保持不动。
   const win = window.open(href, '_blank');
-  if (!win) {
-    // 弹窗被拦截（调用方丢了用户手势）：退回站内跳转，保证文档仍能打开
-    router.push({ name: 'file-editor', params: { fileId: String(opts.fileId) }, query });
-  }
+  if (!win) return false;
   return true;
 }
