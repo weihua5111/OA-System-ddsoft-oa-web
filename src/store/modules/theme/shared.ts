@@ -352,6 +352,14 @@ export function getNaiveTheme(
       fontSizeMedium: `${fs.base || 14}px`,
       fontSizeLarge: `${Math.min(18, (fs.base || 14) + 2)}px`,
       lineHeight: '1.6',
+      // 20261126-chenweihua：字体栈与 reset.css 的 --font-sans / --font-mono 保持同一字面值。
+      // 根因：naive-ui 内置默认栈点名 "Microsoft YaHei"（非 UI 版），而全局正文与 index.html
+      // 加载外壳走 system-ui —— Windows 上 system-ui 的中文回退是 "Microsoft YaHei UI"，
+      // 两者字形度量不同，刷新时外壳先渲染、组件树后挂载，字体就会跳一下。
+      // 统一后全站（外壳/正文/所有 naive 组件）只有一套字体栈，刷新不再闪变；
+      // 不引入任何 webfont 下载，全部为本机系统字体，符合字体合规口径。
+      fontFamily: "system-ui, -apple-system, 'Noto Sans SC', 'Noto Sans', sans-serif, 'Noto Color Emoji'",
+      fontFamilyMono: 'ui-monospace, monospace',
       // Refactoring UI 高度阶梯：28/32/38
       heightSmall: `${(fs.base || 14) + 14}px`,
       heightMedium: `${(fs.base || 14) + 18}px`,

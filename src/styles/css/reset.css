@@ -26,6 +26,24 @@
 }
 
 /*
+ * 20261126-chenweihua：钉死全局字体，消除「刷新后字体跳一下」。
+ * 根因：Element Plus / Avue 的全量 CSS 由 deferredBootstrap 在 app 挂载后后台懒载，
+ * Avue index.css 带 `body{font-family:Chinese Quote,…Microsoft YaHei,…}`，注入晚于本文件、
+ * 同特异性后者胜出，页面渲染完成后 body 字体被改写（Windows 上 system-ui 的中文回退是
+ * 雅黑 UI 版，与点名的雅黑非 UI 版度量不同，肉眼可见地跳变一次）。
+ * 对策：用更高特异性选择器钉死，与第三方 CSS 的注入顺序无关，不用 !important：
+ * - `html body`（0,0,2）恒胜 Avue 的 `body`（0,0,1）；
+ * - `html:root`（0,1,1）恒胜 EP 的 `:root`（0,1,0），把 --el-font-family 也统一到同一栈，
+ *   el-/avue- 组件与正文全站一套字体。全部本机系统字体，不引入任何 webfont 下载。
+ */
+html body {
+  font-family: var(--font-sans);
+}
+html:root {
+  --el-font-family: var(--font-sans);
+}
+
+/*
 * [Naive UI] Fix the icon size in the image preview toolbar
 */
 .n-image-preview-toolbar .n-base-icon {
