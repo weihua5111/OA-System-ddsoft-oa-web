@@ -109,16 +109,14 @@ const tenantEnabled = ref<boolean>(false);
 const tenantOption = ref<SelectOption[]>([]);
 
 /**
- * 20261115（开源前审计 B3）：不再预填任何账号口令。
- * 旧实现在 DEV 下把固定管理员账号/口令写进表单初始值：该值既是真实凭据，
- * 又会随源码与某些构建模式进入产物，给访客提供账号枚举线索。
- * 开发环境请手动输入；需要本地自动化时用不入库的 .env.local 自行配置，
- * 不要在源码里放任何固定凭据。
+ * 20261127-chenweihua：按演示站要求，默认预填管理员账号与口令，访客打开登录页即可直接登录。
+ * 固定凭据会随前端产物公开，仅适用于当前演示环境；正式生产部署前应清空这两个默认值，
+ * 或改由部署环境注入，避免把可登录口令随源码分发。
  */
 const model: Api.Auth.PwdLoginForm = reactive({
   tenantId: '000000',
-  username: '',
-  password: ''
+  username: 'admin',
+  password: 'admin123'
 });
 
 type RuleKey = Extract<keyof Api.Auth.PwdLoginForm, 'username' | 'password' | 'code' | 'tenantId'>;
