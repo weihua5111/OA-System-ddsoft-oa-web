@@ -160,10 +160,8 @@ onMounted(() => {
 
 <style scoped>
 .my-page {
-  max-width: 960px;
-  margin: 0 auto;
-  /* 20261119-chenweihua：外层容器已有内边距，这里再留 24px/16px 会双层留白，故去掉自身四周内边距 */
-  padding: 0;
+  /* 20261127-chenweihua：去掉 960px 定宽居中，列表铺满内容区宽度（左右留白只由外壳提供） */
+  width: 100%;
 }
 
 .article-list {
