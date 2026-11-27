@@ -13,7 +13,7 @@ import { onScopeDispose, ref, watch } from 'vue';
 import type { ComputedRef } from 'vue';
 import { fetchFlowCalendarInstances } from '@/service/api/workflow/flowCalendar';
 import type { FlowCalendarInstance } from '@/service/api/workflow/flowCalendar';
-import { parseLocalTime } from '../utils/flowEvents';
+import { parseLocalTime, toFlowUrgency } from '../utils/flowEvents';
 import type { FlowCalendarEvent, FlowEventState } from '../utils/flowEvents';
 
 /** 日历要展示的时间区间 */
@@ -74,6 +74,8 @@ function toCalendarEvent(item: FlowCalendarInstance, now: Date): FlowCalendarEve
     // 进行中的实例没有审核结束时间，色条延伸到当前时刻
     effectiveEnd: end && end.getTime() > start.getTime() ? end : now,
     state: resolveFlowState(status, timeOutStatus),
+    // 20261127-chenweihua：紧急程度随实例带进日历模型，供流程条按档位着色
+    urgency: toFlowUrgency(item.urgency),
     taskId: item.taskId || '',
     formId: item.formId || '',
     procKey: item.procKey || ''

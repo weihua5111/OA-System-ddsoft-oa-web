@@ -201,6 +201,16 @@ html.dark {
   --warn-soft-strong: rgb(255, 243, 205);
   --danger-soft: rgb(254, 242, 242);
 
+  /*
+    20261127-chenweihua：流程标题按紧急程度着色的文字色。
+    取值与 naive-ui 主题的 warningColor / errorColor 完全一致（流程详情页顶栏标题
+    就是取 useThemeVars 的这两个值），所以「同一条流程」在详情页、工作台待办、
+    审批中心、日程管理里看到的是同一个标题色；底色统一复用上面的
+    --warn-soft / --danger-soft。一般档位不参与着色，沿用各页面原有文字色。
+  */
+  --warn-text: #f0a020;
+  --danger-text: #d03050;
+
   /* 卡片阴影（暗色下纯黑阴影不可见，需加深） */
   --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.04);
   --shadow-2: 0 10px 24px -8px rgba(0, 0, 0, 0.12);
@@ -230,6 +240,11 @@ html.dark {
   --warn-soft: rgb(62, 51, 28);
   --warn-soft-strong: rgb(78, 63, 32);
   --danger-soft: rgb(70, 42, 42);
+
+  /* 20261127-chenweihua：暗色下同样对齐 naive 暗色主题的 warningColor / errorColor，
+     详情页标题在暗色下取的就是这两个值 */
+  --warn-text: #f2c97d;
+  --danger-text: #e88080;
 
   --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-2: 0 10px 24px -8px rgba(0, 0, 0, 0.55);

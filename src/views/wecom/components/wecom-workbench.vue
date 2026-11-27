@@ -3211,6 +3211,20 @@ function materialNextPage() {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/*
+ * 20261127-chenweihua：标题文字按紧急程度着色，与流程详情页顶栏标题同口径
+ * （紧急=--warn-text / 非常紧急=--danger-text），一般档位不加档位类、保持原文字色。
+ * 行底色 .todo-item.is-urgent / .is-very-urgent 用的也是详情页同一组
+ * --warn-soft / --danger-soft，所以「同一条流程」在两个入口的底色与标题色一致。
+ * 只改颜色不动布局：标题的 nowrap + 省略号在上面已定义，长标题只截断不换行。
+ * 必须写在本条之后的 .todo-title.is-link:hover 之前，让悬停变主色的点击反馈保留。
+ */
+.todo-item.is-urgent .todo-title {
+  color: var(--warn-text);
+}
+.todo-item.is-very-urgent .todo-title {
+  color: var(--danger-text);
+}
 /* 20261105-chenweihua：标题 = 审批页该 tab 的「办理 / 查看」入口。
  * 只有字段齐全（canOpen）才挂 is-link：手型 + 悬停主色 + 键盘可触发；
  * 脏数据渲染成纯文本，不会出现「看着能点、点了没反应」。

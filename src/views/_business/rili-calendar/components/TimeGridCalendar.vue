@@ -15,7 +15,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
-import { buildItemSegments, layoutSegments } from '../utils/calendarItems';
+import { buildItemSegments, itemUrgencyClass, layoutSegments } from '../utils/calendarItems';
 import type { CalendarItem, CalendarItemSegment, LaidOutSegment } from '../utils/calendarItems';
 import { formatMinute } from '../utils/flowEvents';
 
@@ -487,7 +487,7 @@ onUnmounted(() => {
               v-for="segment in layoutOf(head.iso).visible"
               :key="segment.item.key"
               class="flow-block"
-              :class="[segment.item.source, segment.item.state]"
+              :class="[segment.item.source, segment.item.state, itemUrgencyClass(segment.item)]"
               :style="segmentStyle(segment)"
               :title="`${segment.item.title} ${segmentTime(segment)}`"
               @click.stop="emit('selectItem', segment.item)"
@@ -550,7 +550,7 @@ onUnmounted(() => {
             :key="segment.item.key"
             type="button"
             class="rili-more-item"
-            :class="[segment.item.source, segment.item.state]"
+            :class="[segment.item.source, segment.item.state, itemUrgencyClass(segment.item)]"
             :style="{ '--item-color': segment.item.color }"
             @click.stop="
               emit('selectItem', segment.item);
@@ -848,6 +848,29 @@ onUnmounted(() => {
   border-left-color: var(--item-color);
   background-color: color-mix(in srgb, var(--item-color) 14%, transparent);
   color: var(--rili-text-1);
+}
+
+/*
+ * 20261127-chenweihua：流程块底色与标题色按紧急程度着色，与流程详情页顶栏同口径
+ * （紧急=--warn-soft/--warn-text，非常紧急=--danger-soft/--danger-text）。
+ * 状态（进行中 / 即将超时 / 已办结）只保留在左侧色条上，因此这三条必须写在
+ * .flow-block.warning/.done 之后，才能覆盖它们的状态底色与文字色。
+ * 一般档位用中性浅底 --rili-bg-fill，与详情页「一般档位不着色」一致，
+ * 同时保住时间轴上色块的形状（不铺底色会退化成一条细线）。
+ */
+.flow-block.flow {
+  background-color: var(--rili-bg-fill);
+  color: var(--rili-text-1);
+}
+
+.flow-block.flow.is-urgent {
+  background-color: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.flow-block.flow.is-very-urgent {
+  background-color: var(--danger-soft);
+  color: var(--danger-text);
 }
 
 /* 全天条目：表头全天区里的短条 */

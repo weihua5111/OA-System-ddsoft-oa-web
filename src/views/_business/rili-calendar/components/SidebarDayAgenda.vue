@@ -13,7 +13,7 @@
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
 import emptyLogoUrl from '../assets/web-empty.png';
-import { EVENT_TYPE_NAMES } from '../utils/calendarItems';
+import { EVENT_TYPE_NAMES, itemUrgencyClass } from '../utils/calendarItems';
 import type { CalendarItem } from '../utils/calendarItems';
 
 interface Props {
@@ -69,6 +69,7 @@ function metaLabel(item: CalendarItem): string {
         v-for="item in items"
         :key="item.key"
         class="day-item"
+        :class="itemUrgencyClass(item)"
         :style="{ '--item-color': item.color }"
         :title="item.title"
         @click="emit('selectItem', item)"
@@ -167,6 +168,29 @@ function metaLabel(item: CalendarItem): string {
 
 .day-item:hover {
   background: var(--rili-bg-subtle);
+}
+
+/*
+ * 20261127-chenweihua：流程条目按紧急程度着色，与流程详情页顶栏同口径
+ * （紧急=--warn-soft/--warn-text，非常紧急=--danger-soft/--danger-text）。
+ * 左侧色条继续表达条目的来源/状态，档位只体现在底色与标题文字色上；
+ * 写在 .day-item:hover 之后，紧急条目悬停时不会被灰色 hover 底冲淡档位色。
+ * 一般档位不加类，保持透明底与原文字色。
+ */
+.day-item.is-urgent {
+  background: var(--warn-soft);
+}
+
+.day-item.is-very-urgent {
+  background: var(--danger-soft);
+}
+
+.day-item.is-urgent .day-item-title {
+  color: var(--warn-text);
+}
+
+.day-item.is-very-urgent .day-item-title {
+  color: var(--danger-text);
 }
 
 .day-item-bar {

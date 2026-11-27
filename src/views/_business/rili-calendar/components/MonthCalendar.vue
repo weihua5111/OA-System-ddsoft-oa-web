@@ -14,7 +14,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { $t } from '@/locales';
 import type { CalendarCell } from '../types';
-import { buildItemSegments } from '../utils/calendarItems';
+import { buildItemSegments, itemUrgencyClass } from '../utils/calendarItems';
 import type { CalendarItem, CalendarItemSegment } from '../utils/calendarItems';
 import { formatMinute } from '../utils/flowEvents';
 
@@ -299,7 +299,12 @@ function dutyClass(cell: CalendarCell) {
               v-for="segment in viewOf(cell.iso).visible"
               :key="segment.item.key"
               class="flow-chip"
-              :class="[segment.item.source, segment.item.state, { 'is-continuation': !segment.isFirstDay }]"
+              :class="[
+                segment.item.source,
+                segment.item.state,
+                itemUrgencyClass(segment.item),
+                { 'is-continuation': !segment.isFirstDay }
+              ]"
               :style="segmentStyle(segment)"
               :title="`${segmentTime(segment)}${segmentTime(segment) ? ' ' : ''}${segment.item.title}`"
               @click.stop="emit('selectItem', segment.item)"
@@ -357,7 +362,7 @@ function dutyClass(cell: CalendarCell) {
             :key="segment.item.key"
             type="button"
             class="rili-more-item"
-            :class="[segment.item.source, segment.item.state]"
+            :class="[segment.item.source, segment.item.state, itemUrgencyClass(segment.item)]"
             :style="segmentStyle(segment)"
             @click.stop="
               emit('selectItem', segment.item);
@@ -568,6 +573,29 @@ function dutyClass(cell: CalendarCell) {
   border-left-color: var(--item-color);
   background-color: color-mix(in srgb, var(--item-color) 12%, transparent);
   color: var(--rili-text-1);
+}
+
+/*
+ * 20261127-chenweihua：流程条底色与标题色按紧急程度着色，与流程详情页顶栏同口径
+ * （紧急=--warn-soft/--warn-text，非常紧急=--danger-soft/--danger-text）。
+ * 状态（进行中 / 即将超时 / 已办结）只保留在左侧色条上，因此这三条必须写在
+ * .flow-chip.running/.warning/.done 之后，才能覆盖它们的状态底色与文字色。
+ * 一般档位用中性浅底 --rili-bg-fill：与详情页「一般档位不着色」的心智一致，
+ * 同时保住格子里的色块形状与点击热区（不铺底色会变成只剩一条竖线）。
+ */
+.flow-chip.flow {
+  background-color: var(--rili-bg-fill);
+  color: var(--rili-text-1);
+}
+
+.flow-chip.flow.is-urgent {
+  background-color: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.flow-chip.flow.is-very-urgent {
+  background-color: var(--danger-soft);
+  color: var(--danger-text);
 }
 
 /* 跨天实例的后续天：缩进一点表示延续，标题照常显示（不再留空） */

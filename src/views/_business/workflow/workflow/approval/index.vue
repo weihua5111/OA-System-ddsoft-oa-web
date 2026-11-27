@@ -179,9 +179,28 @@ async function locateFocusedRow() {
   document.querySelector('.approval-card .row-focus')?.scrollIntoView({ block: 'center' });
 }
 
-/** 目标行加 .row-focus 类名（naive 会把该返回值挂到对应 tr 上），样式见文末 */
+/**
+ * 20261127-chenweihua：紧急程度 → 着色类名（一般的档位不返回类名，保持默认配色）。
+ * 口径与流程详情页顶栏一致：紧急=warning 档、非常紧急=error 档；
+ * urgency 已由 tableFlowData.normalizeUrgency 归一化成英文枚举，这里只认两档非一般值。
+ */
+function urgencyClassOf(urgency?: string): string {
+  if (urgency === 'very_urgent') return 'is-very-urgent';
+  if (urgency === 'urgent') return 'is-urgent';
+  return '';
+}
+
+/**
+ * 目标行加 .row-focus 类名（naive 会把该返回值挂到对应 tr 上），样式见文末。
+ * 20261127-chenweihua：同时带上紧急程度类名 —— 整行底色与标题色按档位着色
+ * （规则同流程详情页顶栏：--warn-soft/--danger-soft + --warn-text/--danger-text）。
+ */
 function rowClassName(row: FlowApprovalData) {
-  return String(row.id) === highlightedRowId.value ? 'row-focus' : '';
+  const classes: string[] = [];
+  const urgencyClass = urgencyClassOf(row.urgency);
+  if (urgencyClass) classes.push(urgencyClass);
+  if (String(row.id) === highlightedRowId.value) classes.push('row-focus');
+  return classes.join(' ');
 }
 
 // 20261112-chenweihua：读 query 必须留在 setup 阶段、取数之前。
@@ -250,7 +269,15 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
     key: 'businessTitle',
     minWidth: 200,
     ellipsis: { tooltip: true },
-    render: row => row.businessTitle || row.title || row.instName || row.processName || row.name || '-'
+    /**
+     * 20261127-chenweihua：标题文字按紧急程度着色，与流程详情页顶栏标题同口径；
+     * 一般的档位不加类、保持表格默认文字色。单行由列的 ellipsis 保证（超长只截断）。
+     */
+    render: row => {
+      const title = row.businessTitle || row.title || row.instName || row.processName || row.name || '-';
+      const urgencyClass = urgencyClassOf(row.urgency);
+      return h('span', { class: urgencyClass ? `flow-title ${urgencyClass}` : 'flow-title' }, title);
+    }
   },
   {
     title: '流水号',
@@ -1093,6 +1120,49 @@ onBeforeRouteUpdate(to => {
  */
 .approval-tabs :deep(.n-tabs-tab-pad) {
   width: 16px;
+}
+
+/*
+ * 20261127-chenweihua：紧急程度着色（与流程详情页顶栏同口径）。
+ * 底色：紧急=--warn-soft、非常紧急=--danger-soft（详情页顶栏用的就是这两个令牌）。
+ * 为什么必须 !important：本页表格开了 striped，naive 的斑马线规则
+ * .n-data-table.n-data-table--striped .n-data-table-tr:nth-child(2n) > .n-data-table-td
+ * 与本选择器权重相当且注入时机更晚，普通声明会被偶数行的底色吃掉
+ * （与下方 row-focus 高亮同一处理方式）。
+ * 必须同时压 tr 与「> td」：naive 把底色写在 tr 和 td 两处，只压一处仍会透出另一处。
+ * 本块写在 .row-focus 之前：日历跳转定位行的蓝色高亮优先级不变。
+ */
+.approval-card :deep(.n-data-table-tr.is-urgent),
+.approval-card :deep(.n-data-table-tr.is-urgent > .n-data-table-td) {
+  background-color: var(--warn-soft) !important;
+}
+
+.approval-card :deep(.n-data-table-tr.is-very-urgent),
+.approval-card :deep(.n-data-table-tr.is-very-urgent > .n-data-table-td) {
+  background-color: var(--danger-soft) !important;
+}
+
+/*
+ * 20261127-chenweihua：业务标题文字色（流程详情页顶栏标题同色）。
+ * 单行由下面三条（nowrap + overflow + 省略号）保证：列上虽然开了 ellipsis，
+ * 但单元格内容换成了 span，省略号必须写在 span 自己身上才会出现「…」；
+ * max-width:100% 让它不撑出单元格，长标题只截断、不换行。
+ */
+.approval-card :deep(.flow-title) {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.approval-card :deep(.flow-title.is-urgent) {
+  color: var(--warn-text);
+}
+
+.approval-card :deep(.flow-title.is-very-urgent) {
+  color: var(--danger-text);
 }
 
 /*

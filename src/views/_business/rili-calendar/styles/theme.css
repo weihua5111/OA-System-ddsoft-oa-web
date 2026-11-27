@@ -308,6 +308,26 @@ html.dark {
   color: var(--rili-text-1);
 }
 
+/*
+ * 20261127-chenweihua：「更多」浮层里的流程条目与格子里的流程条同口径 ——
+ * 底色与标题色按紧急程度着色，状态只留在左侧色条上。写成 .flow 限定，
+ * 个人日程（.personal）不受影响；三条规则放在 .warning/.done 之后才能覆盖状态色。
+ */
+.rili-more-item.flow {
+  background-color: var(--rili-bg-fill);
+  color: var(--rili-text-1);
+}
+
+.rili-more-item.flow.is-urgent {
+  background-color: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.rili-more-item.flow.is-very-urgent {
+  background-color: var(--danger-soft);
+  color: var(--danger-text);
+}
+
 .rili-more-time {
   flex: 0 0 34px;
   font-variant-numeric: tabular-nums;

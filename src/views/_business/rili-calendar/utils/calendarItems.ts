@@ -152,6 +152,20 @@ export function toFlowItem(flow: FlowCalendarEvent): CalendarItem {
 }
 
 /**
+ * 流程条目 → 按紧急程度着色的类名
+ *
+ * 20261127-chenweihua：月/周视图色块、列表条目、侧栏日程、更多浮层共用这一份判定，
+ * 保证同一条流程在每个视图里都是同一个档位色（一般/非流程条目返回空串，保持原配色）。
+ * 档位取自 item.flow.urgency（由 useFlowEvents 从接口带进来）。
+ */
+export function itemUrgencyClass(item: CalendarItem): string {
+  const urgency = item.flow?.urgency;
+  if (urgency === 'very_urgent') return 'is-very-urgent';
+  if (urgency === 'urgent') return 'is-urgent';
+  return '';
+}
+
+/**
  * 合并流程实例与个人日程
  *
  * @param flows 流程实例

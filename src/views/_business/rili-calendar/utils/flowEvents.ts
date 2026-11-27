@@ -11,6 +11,28 @@
 /** 日历上流程实例的三种状态（决定色条配色） */
 export type FlowEventState = 'running' | 'warning' | 'done';
 
+/**
+ * 会对着色的紧急程度档位
+ *
+ * 20261127-chenweihua：日历流程条的底色与标题色改为按紧急程度着色（与流程详情页顶栏同口径），
+ * 「一般」不参与着色（与详情页一致：一般档位标题用普通文字色、底色不着色），
+ * 因此这里只保留两档，缺失值即「一般」。
+ */
+export type FlowUrgencyTag = 'urgent' | 'very_urgent';
+
+/**
+ * 后端 urgency → 会着色的档位
+ *
+ * @param raw 后端返回的紧急程度，可能是英文枚举（urgent / very_urgent）或旧系统中文值
+ * @returns 紧急 / 非常紧急；其余（general、普通、空、脏数据）返回 undefined
+ */
+export function toFlowUrgency(raw?: string | null): FlowUrgencyTag | undefined {
+  const value = String(raw ?? '').trim();
+  if (value === 'urgent' || value === '紧急') return 'urgent';
+  if (value === 'very_urgent' || value === '非常紧急' || value === '加急' || value === '特急') return 'very_urgent';
+  return undefined;
+}
+
 /** 日历上的一个流程实例 */
 export interface FlowCalendarEvent {
   /** 流程实例ID */
@@ -33,6 +55,12 @@ export interface FlowCalendarEvent {
   effectiveEnd: Date;
   /** 进行中 / 预警（超时）/ 已完成 */
   state: FlowEventState;
+  /**
+   * 紧急程度档位（只含会着色的两档；undefined = 一般，不参与着色）
+   *
+   * 20261127-chenweihua：流程条的底色与标题色按它着色，状态色只留在左侧色条上。
+   */
+  urgency?: FlowUrgencyTag;
   /** 当前任务ID（跳审批详情用） */
   taskId: string;
   /** 表单ID（跳审批详情用） */

@@ -13,7 +13,7 @@ import { computed } from 'vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
 import emptyLogoUrl from '../assets/web-empty.png';
-import { EVENT_TYPE_NAMES, groupItemsByDay } from '../utils/calendarItems';
+import { EVENT_TYPE_NAMES, groupItemsByDay, itemUrgencyClass } from '../utils/calendarItems';
 import type { CalendarItem } from '../utils/calendarItems';
 import type {
   AgendaCategoryItem,
@@ -96,6 +96,18 @@ const showCategoryLoading = computed(() => props.categoryLoading && visibleCateg
 /** 分类条目的左侧色条样式 */
 function categoryItemStyle(item: AgendaCategoryItem) {
   return { '--item-color': item.color || 'var(--rili-primary-solid)' };
+}
+
+/**
+ * 分类条目 → 按紧急程度着色的类名
+ *
+ * 20261127-chenweihua：分类列表（流程/任务/项目…）里只有流程条目带 urgency，
+ * 其余分类恒为 undefined，这里返回空串即保持原配色。
+ */
+function categoryUrgencyClass(item: AgendaCategoryItem): string {
+  if (item.urgency === 'very_urgent') return 'is-very-urgent';
+  if (item.urgency === 'urgent') return 'is-urgent';
+  return '';
 }
 
 /** 按天分组后的渲染数据 */
@@ -206,6 +218,7 @@ function itemStyle(item: CalendarItem) {
             v-for="item in visibleCategoryItems"
             :key="item.id"
             class="calendar-agenda-item"
+            :class="categoryUrgencyClass(item)"
             :style="categoryItemStyle(item)"
             @click="emit('selectCategoryItem', item)"
           >
@@ -268,7 +281,7 @@ function itemStyle(item: CalendarItem) {
                 v-for="item in group.items"
                 :key="item.key"
                 class="calendar-agenda-item"
-                :class="{ flow: item.source === 'flow' }"
+                :class="[{ flow: item.source === 'flow' }, itemUrgencyClass(item)]"
                 :style="itemStyle(item)"
                 @click="emit('selectItem', item)"
               >
@@ -546,6 +559,29 @@ function itemStyle(item: CalendarItem) {
 /* 每个列表的末行不画线：分类列表到此结束，日程分组则由下一个日期组头断句 */
 .calendar-agenda-item:last-child {
   border-bottom: none;
+}
+
+/*
+ * 20261127-chenweihua：流程条目按紧急程度着色，与流程详情页顶栏同口径
+ * （紧急=--warn-soft/--warn-text，非常紧急=--danger-soft/--danger-text）。
+ * 左侧色条仍表达来源（流程=蓝），档位只体现在底色与标题文字色上；
+ * 必须写在 .calendar-agenda-item:hover 之后：紧急条目悬停时不能被灰色 hover 底冲淡档位色。
+ * 一般档位不加类，保持透明行底与原文字色，与详情页「一般=不着色」一致。
+ */
+.calendar-agenda-item.is-urgent {
+  background: var(--warn-soft);
+}
+
+.calendar-agenda-item.is-very-urgent {
+  background: var(--danger-soft);
+}
+
+.calendar-agenda-item.is-urgent .calendar-agenda-title {
+  color: var(--warn-text);
+}
+
+.calendar-agenda-item.is-very-urgent .calendar-agenda-title {
+  color: var(--danger-text);
 }
 
 /*
