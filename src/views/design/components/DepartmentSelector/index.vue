@@ -18,7 +18,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'DepartmentSelector', inheritAttrs: false });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 interface DeptItem {
   id: string | number;
@@ -33,7 +33,7 @@ interface Props {
   multiple?: boolean;
 }
 
-// ==================== 状态 ====================
+// 状态
 
 const dialogVisible = ref(false);
 const treeData = ref<DeptItem[]>([]);
@@ -52,7 +52,7 @@ const treeProps = {
   children: 'children'
 };
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 const displayData = computed(() => {
   if (!searchKeyword.value.trim()) {
@@ -82,7 +82,7 @@ function filterTreeData(data: DeptItem[], keyword: string): DeptItem[] {
   return result;
 }
 
-// ==================== 方法 ====================
+// 方法
 
 async function loadTreeData() {
   try {
@@ -226,7 +226,7 @@ function handleClose() {
   dialogVisible.value = false;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 function show(initialSelected?: DeptItem[]) {
   dialogVisible.value = true;

@@ -46,7 +46,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 弹窗显示 */
 const modalVisible = ref(false);
@@ -102,7 +102,7 @@ const formList = ref<Array<{ key: string; label: string }>>([]);
 /** 表单字段列表 */
 const formFieldList = ref<Array<{ key: string; label: string }>>([]);
 
-// ==================== 选项 ====================
+// 选项
 
 /** 值类型选项 */
 const valTypeList = [
@@ -126,7 +126,7 @@ const filterOperatorList = [
   { value: 'nin', label: '不包含' }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载Excel文件信息 */
 async function loadExcelInfo(filePath: string) {

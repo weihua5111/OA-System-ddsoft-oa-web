@@ -109,7 +109,7 @@ const tenantEnabled = ref<boolean>(false);
 const tenantOption = ref<SelectOption[]>([]);
 
 /**
- * 20261115（开源前审计 B3）：**不再预填任何账号口令**。
+ * 20261115（开源前审计 B3）：不再预填任何账号口令。
  * 旧实现在 DEV 下把固定管理员账号/口令写进表单初始值：该值既是真实凭据，
  * 又会随源码与某些构建模式进入产物，给访客提供账号枚举线索。
  * 开发环境请手动输入；需要本地自动化时用不入库的 .env.local 自行配置，
@@ -237,7 +237,7 @@ async function handleFetchCaptchaCode() {
   startCodeLoading();
   const { data, error } = await fetchCaptchaCode();
   if (!error) {
-    // 20261012-chenweihua：改为**以后端返回的 captchaEnabled 为准**。
+    // 20261012-chenweihua：改为以后端返回的 captchaEnabled 为准。
     // 原写法是无条件 captchaEnabled.value = true，导致后端 captcha.enable=false
     // （/auth/code 返回 {captchaEnabled:false} 且不下发图片）时，前端仍显示验证码输入框，
     // 用户被要求输入一个永远不会校验的码 —— 配置开关形同虚设。

@@ -88,7 +88,7 @@ defineOptions({ name: 'MonitorDashboard' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const currentProject = ref<ProjectType>('srjeeping');
 const autoRefresh = ref(true);
@@ -155,7 +155,7 @@ const taskColumns: DataTableColumns<ScheduledTask> = [
   { title: '上次执行结果', key: 'lastResult', ellipsis: { tooltip: true } }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 const healthStatusColor = computed(() => {
   const status = healthStatus.value.status;
   if (status === 'UP') return '#52c41a';
@@ -223,7 +223,7 @@ function handleAlertMenuSelect(key: string) {
   }
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载监控仪表盘数据 */
 async function loadDashboardData() {
@@ -648,7 +648,7 @@ function handleViewAlertPanel() {
   alertPanelVisible.value = true;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadDashboardData();
   initCharts();

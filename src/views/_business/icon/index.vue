@@ -58,7 +58,7 @@ const message = useMessage();
 const dialog = useDialog();
 const authStore = useAuthStore();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const iconList = ref<SysIcon[]>([]);
 const systemIconList = ref<SysIcon[]>([]);
@@ -93,7 +93,7 @@ const previewIcon = ref<SysIcon | null>(null);
 const uploadVisible = ref(false);
 const uploadLoading = ref(false);
 
-// ==================== 计算属性 ====================
+// 计算属性
 const filteredSystemIcons = computed(() => {
   let list = systemIconList.value;
   if (searchKeyword.value) {
@@ -133,7 +133,7 @@ const filteredCollection = computed(() => {
   return list;
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载系统图标
@@ -297,7 +297,7 @@ function getIconRender(icon: SysIcon) {
   return h('span', {}, icon.code || icon.name || '?');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadSystemIcons();
   loadUserIcons();

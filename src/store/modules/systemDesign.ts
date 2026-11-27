@@ -1508,7 +1508,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       this.saveStateToStorage();
     },
 
-    // ========== Async Actions ==========
+    // Async Actions
 
     // 获取后端持久化配置
     async fetchPersistConfig() {
@@ -2296,7 +2296,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     /**
      * 清空指定会话聊天记录（POST /fe/im/message/clear?toUserId&type）。
      * 20261106-T5 语义核实：后端 softDeleteBySessionIdForUser 对该会话下「我参与」的每一行置 del_flag='2'，
-     * 而一条消息只有一行、收发双方共用 —— 所以清空后**对方也看不到**这些消息，且没有恢复入口。
+     * 而一条消息只有一行、收发双方共用 —— 所以清空后对方也看不到这些消息，且没有恢复入口。
      * 会话本身保留（区别于 /fe/im/session/delete 的删除会话）。
      */
     async clearSessionMessages(sessionId: string) {
@@ -2522,7 +2522,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
     },
 
-    // ========== 收藏相关 Actions（P1-6） ==========
+    // 收藏相关 Actions（P1-6）
 
     /** 添加收藏 */
     async addFavoriteAction(params: { msgId: string; sessionId?: string; content?: string; contentType?: string }) {
@@ -2601,7 +2601,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       return this.favoriteList.some(item => String(item.msgId) === String(msgId));
     },
 
-    // ========== 群管理相关 Actions ==========
+    // 群管理相关 Actions
 
     /** 创建群聊 */
     async createGroupAction(params: {

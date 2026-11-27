@@ -16,7 +16,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'UrgeHistoryModal' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** 是否显示 */
@@ -29,7 +29,7 @@ interface Emits {
   (e: 'update:show', value: boolean): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 
 /** 加载状态 */
 const loading = ref(false);
@@ -37,7 +37,7 @@ const loading = ref(false);
 /** 催办记录列表 */
 const recordList = ref<UrgeRecord[]>([]);
 
-// ==================== 表格列配置 ====================
+// 表格列配置
 
 const columns: DataTableColumns<UrgeRecord> = [
   {
@@ -108,7 +108,7 @@ const columns: DataTableColumns<UrgeRecord> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载催办记录 */
 async function loadRecords() {
@@ -131,7 +131,7 @@ function handleClose() {
   emit('update:show', false);
 }
 
-// ==================== 监听 ====================
+// 监听
 
 watch(
   () => props.show,

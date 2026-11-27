@@ -65,7 +65,7 @@ const dialog = useDialog();
 
 const drawerWidth = computed(() => Math.round(window.innerWidth * 0.85));
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const statsLoading = ref(false);
@@ -105,7 +105,7 @@ const isEdit = ref(false);
 const formLoading = ref(false);
 const formRef = ref<any>(null);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<CrmPayment> = [
   {
@@ -236,7 +236,7 @@ const columns: DataTableColumns<CrmPayment> = [
   }
 ];
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 async function loadStatistics() {
   statsLoading.value = true;

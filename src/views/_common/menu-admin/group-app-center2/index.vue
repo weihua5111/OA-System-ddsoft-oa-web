@@ -133,7 +133,7 @@ function setTheme(mode) {
 function handleColorChange() {
   localStorage.setItem('custom_color', customColor.value);
 }
-// ==================== 应用 tab：分类 + 全部应用（真实数据） ====================
+// 应用 tab：分类 + 全部应用（真实数据）
 // 20261118-chenweihua：数据源与 /wecom/apps-standalone 完全一致（分类树 + 启用应用精简列表），
 // 分类下应用数为 0 不显示，名称后带 "(n)"；右侧默认全部应用，点分类过滤，多时分页
 const appsLoading = ref(false);
@@ -250,7 +250,7 @@ function handleAppClick(app) {
   }
 }
 
-// ==================== 应用 tab 右侧：我收藏的流程 ====================
+// 应用 tab 右侧：我收藏的流程
 // 20261118-chenweihua：与 /workflow/workflow/start 收藏 tab 同源（kind=favorite），
 // 点行即发起流程，发起规则（事项指南/引导/直接发起）与 start 页 handleStartFlow 完全一致
 const favLoading = ref(false);
@@ -368,7 +368,7 @@ function onWindowFocus() {
   if (tab.value === 'app') loadHotApps(true);
 }
 
-// ==================== 20261122-chenweihua：全部应用动态分页容量 ====================
+// 20261122-chenweihua：全部应用动态分页容量
 // 需求：宫格底部还没到 main.content 卡片底部时，剩余应用不进分页——每页容量 = 列数 × 剩余高度可容纳行数。
 // 全部用真实 DOM 测量（常用应用面板高度、顶栏高度、卡片内边距都随数据/宽度变化，不写死偏移）
 function measurePageSize() {
@@ -417,7 +417,7 @@ onBeforeUnmount(() => {
   <!-- 20261120-chenweihua：home/im 两 tab 头部作独立圆角卡片（head-card，见样式区注释），其余 tab（含应用）原样 -->
   <!--
  20261120-chenweihua：本页 script 为纯 JS（无 lang="ts"），模板表达式不得出现 TS as 断言
-       （否则浏览器报 SyntaxError: Unexpected identifier 'as'）；键盘可达性统一 $event.currentTarget?.click()（可选链保护） 
+       （否则浏览器报 SyntaxError: Unexpected identifier 'as'）；键盘可达性统一 $event.currentTarget?.click()（可选链保护）
 -->
   <div class="app-center" :class="[themeMode, { 'head-card': tab === 'home' || tab === 'im' }]">
     <!-- 可拖动的主题设置悬浮按钮 -->
@@ -841,14 +841,14 @@ onBeforeUnmount(() => {
               </div>
               <!--
  20261119-chenweihua：消息搜索框，与分类 tab 同行靠右，
-                   输入即按标题/描述/来源实时过滤下方列表 
+                   输入即按标题/描述/来源实时过滤下方列表
 -->
               <input v-model="msgKeyword" class="msg-search" type="text" placeholder="搜索消息" />
             </div>
             <div class="msg-list">
               <!--
  20261119-chenweihua：msg-full-item 紧凑单行样式只作用于本消息列表，
-                   不波及消息弹窗里共用 .msg-item 的条目 
+                   不波及消息弹窗里共用 .msg-item 的条目
 -->
               <div v-for="item in filteredMsgList" :key="item.id" class="msg-item msg-full-item" :style="cardStyle">
                 <div class="msg-content">
@@ -1696,7 +1696,7 @@ onBeforeUnmount(() => {
   color: #fff;
   border-color: rgb(var(--primary-color));
 }
-/* ===== 20261120-chenweihua：暗色补齐 =====
+/* 20261120-chenweihua：暗色补齐
    本页配色统一由 themeMode（= themeStore.darkMode）驱动，以下几处此前只给了亮色值，
    暗色下要么是亮色描边、要么阴影完全看不见。一律用 html.dark 前缀（仓库既定写法：
    写 :global(html.dark) 会被 scoped 编译丢掉后半段，直接写 html.dark 才保住选择器） */

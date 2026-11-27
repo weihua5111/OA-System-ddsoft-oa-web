@@ -129,7 +129,7 @@ async function onContextSubmit(cfg: ContextMenuConfig) {
   message.success(contextIsCreating.value ? '已新建' : '已保存');
 }
 
-/* ================= 【基础】站点设置处理 ================= */
+/* 【基础】站点设置处理 */
 
 /** 系统标题失焦保存（空值回退默认）；仅影响侧栏/顶栏标题，不再改写浏览器标签标题 */
 function onBasicTitleBlur() {
@@ -153,7 +153,7 @@ function onBasicLogoChange(e: Event) {
   reader.readAsDataURL(file);
 }
 
-/* ================= 【账号与安全】处理 ================= */
+/* 【账号与安全】处理 */
 
 /** 修改密码表单（原密码 / 新密码 / 确认密码） */
 const account = reactive({ oldPwd: '', newPwd: '', confirmPwd: '' });
@@ -268,7 +268,7 @@ async function logoutOthers() {
   }
 }
 
-/* ================= 【账号与安全】加载设备列表 & 账号保护持久化 ================= */
+/* 【账号与安全】加载设备列表 & 账号保护持久化 */
 
 /** 从后端加载在线设备列表 */
 async function loadOnlineDevices() {
@@ -297,7 +297,7 @@ async function loadOnlineDevices() {
   }
 }
 
-/* ================= 【账号与安全】登录与退出日志 ================= */
+/* 【账号与安全】登录与退出日志 */
 
 /** 单条登录/退出日志（后端 sys_logininfor，按当前登录人过滤） */
 interface LoginLogItem {
@@ -386,7 +386,7 @@ function toggleAccountProtect(key: 'twoFactor' | 'loginNotify' | 'newDeviceGuard
   persistAccountProtectSettings();
 }
 
-/* ================= 【通知】渠道开关 ================= */
+/* 【通知】渠道开关 */
 
 /** 通知渠道（IM通知 / 短信通知 / 内部消息），默认全部开启 */
 const notifyChannels = reactive({ im: true, sms: true, msg: true });
@@ -455,10 +455,8 @@ onMounted(() => {
   loadLoginLogs(true);
 });
 
-// ============================================================
 // 20260820-迁移 /personal/setting 的配置到本页（保留原页不变，与其共用模块组件，单源维护）。
 // 为避免与 /svc/basic 已有菜单 key 冲突（如“通知”），统一给迁移菜单加 "ps:" 前缀。
-// ============================================================
 const PS_ICON =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>';
 
@@ -617,9 +615,7 @@ const menuList = [
         <main class="content-area">
           <div class="content-inner">
             <!--
- ============================================================
                  【账号与安全】菜单内容（当前账号、登录密码、安全手机/邮箱、账号保护、登录设备管理）
-                 ============================================================ 
 -->
             <template v-if="activeMenu === 'account'">
               <h2 class="section-title">账号与安全</h2>
@@ -803,10 +799,8 @@ const menuList = [
             </template>
 
             <!--
- ============================================================
                  【通知】菜单内容 - 通知渠道开关（IM通知 / 短信通知 / 内部消息）
                  所有渠道默认开启，即启动时就开启通知通道
-                 ============================================================ 
 -->
             <template v-if="activeMenu === 'notification'">
               <h2 class="section-title">通知</h2>
@@ -862,9 +856,7 @@ const menuList = [
             </template>
 
             <!--
- ============================================================
                  【IM设置】菜单内容 - 原 /im/settings 页面功能（迁移复用 im-settings.vue）
-                 ============================================================ 
 -->
             <template v-if="activeMenu === 'im'">
               <h2 class="section-title">IM 设置</h2>
@@ -872,9 +864,7 @@ const menuList = [
             </template>
 
             <!--
- ============================================================
                  【工作台设置】菜单内容 - 控制 /wecom/workbench 各卡片是否显示
-                 ============================================================ 
 -->
             <template v-if="activeMenu === 'workbench'">
               <h2 class="section-title">工作台设置</h2>
@@ -882,10 +872,8 @@ const menuList = [
             </template>
 
             <!--
- ============================================================
                  【基础】菜单内容 - 站点基础设置（系统Logo / 浏览器标题 / 加载中的文字）
                  数据与“综合服务-站点设置”共用同一 site-settings store，两处为同一设置的入口，实时同步
-                 ============================================================ 
 -->
             <template v-if="activeMenu === 'basic'">
               <h2 class="section-title">基础</h2>
@@ -941,9 +929,7 @@ const menuList = [
             </template>
 
             <!--
- ============================================================
                  【悬浮】菜单内容 - 增删改查表格 + 新建/编辑表单弹窗
-                 ============================================================ 
 -->
             <template v-if="activeMenu === 'float'">
               <h2 class="section-title">悬浮</h2>
@@ -962,9 +948,7 @@ const menuList = [
             </template>
 
             <!--
- ============================================================
                  【右键菜单】菜单内容 - 增删改查表格 + 新建/编辑表单弹窗
-                 ============================================================ 
 -->
             <template v-if="activeMenu === 'contextMenu'">
               <h2 class="section-title">右键菜单</h2>
@@ -983,9 +967,7 @@ const menuList = [
             </template>
 
             <!--
- ============================================================
                  /personal/setting 迁移菜单：复用 personal_setting/modules 现成组件（单源维护，原页保留）
-                 ============================================================ 
 -->
             <template v-if="isPsMenu">
               <h2 class="section-title">{{ psActiveTitle }}</h2>
@@ -1051,7 +1033,7 @@ const menuList = [
    * 令牌挂在根类 .settings-app 上：子组件（im-settings / workbench-settings）渲染的 DOM 在这棵子树里，
    * CSS 自定义属性会继承过去，直接 var(--bs-*) 就能拿到，不用每个组件各立一份。
    *
-   * 浅色取值与原字面量**逐字一致** ⇒ 浅色主题零回归；
+   * 浅色取值与原字面量逐字一致 ⇒ 浅色主题零回归；
    * 暗色取系统自己的黑（container 28,28,28 / layout 18,18,18），文字用系统 --text-1..4 的档位。
    */
   --bs-canvas: #f7f7fa; /* 顶栏 / 左侧栏底 */
@@ -1291,9 +1273,9 @@ html.dark .settings-app {
   letter-spacing: 0.2px;
 }
 
-/* =============================================================
+/*
  * 20260817-悬浮组件菜单页（增删改查表格容器）
- * ============================================================= */
+*/
 .float-page {
   display: flex;
   flex-direction: column;
@@ -1767,7 +1749,7 @@ html.dark .settings-app {
   visibility: visible;
 }
 
-/* ================= 【账号与安全】样式 ================= */
+/* 【账号与安全】样式 */
 
 /* 账户区整体压缩间距，尽量一屏展示、减少滚动 */
 .acc-group {

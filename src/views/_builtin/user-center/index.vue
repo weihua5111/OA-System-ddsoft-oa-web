@@ -55,7 +55,7 @@ defineOptions({ name: 'UserCenter' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const submitting = ref(false);
 const activeTab = ref('info');
@@ -89,7 +89,7 @@ const onlineDevices = ref<OnlineDevice[]>([]);
 // 用户信息
 const userInfo = ref<UserInfo | null>(null);
 
-// ==================== 校验规则 ====================
+// 校验规则
 const passwordRules = {
   oldPassword: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
   newPassword: [
@@ -108,10 +108,10 @@ const passwordRules = {
   ]
 };
 
-// ==================== 计算属性 ====================
+// 计算属性
 const isCurrentDevice = (device: OnlineDevice) => device.isCurrent;
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载用户信息 */
 async function loadUserInfo() {
@@ -333,7 +333,7 @@ function formatTime(time: string) {
   return new Date(time).toLocaleString(getLocale());
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadUserInfo();
 });

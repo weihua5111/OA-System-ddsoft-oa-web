@@ -5,9 +5,7 @@
  * @version 1.0.0
  */
 
-// ============================================================
 // 投票系统类型
-// ============================================================
 
 /** 投票状态：1未发布 2已发布 3已开始 4已结束 */
 export type VoteStatus = 1 | 2 | 3 | 4;
@@ -216,9 +214,7 @@ export interface CommunityVoteEditData {
   items: CommunityVoteItem[];
 }
 
-// ============================================================
 // 问卷调查类型
-// ============================================================
 
 /** 问卷状态 */
 export type QuestionnaireStatus = 'draft' | 'published' | 'closed';
@@ -350,9 +346,7 @@ export interface CommunityQuestionnaireAnswerDTO {
   answerContent: string;
 }
 
-// ============================================================
 // 社区文章类型
-// ============================================================
 
 /** 文章状态 */
 export type ArticleStatus = 'pending' | 'approved' | 'rejected';
@@ -485,9 +479,7 @@ export interface CommunityCommentCreateDTO {
   comment: string;
 }
 
-// ============================================================
 // 电子书类型
-// ============================================================
 
 /** 电子书详情 */
 export interface CommunityEbook {
@@ -569,9 +561,7 @@ export interface CommunityEbookListResp {
   pageSize: number;
 }
 
-// ============================================================
 // 用户信息类型
-// ============================================================
 
 /** 社区用户信息 */
 export interface CommunityUserInfo {
@@ -609,9 +599,7 @@ export interface CommunityFollow {
   createTime?: string;
 }
 
-// ============================================================
 // 微博/广播类型
-// ============================================================
 
 /** 微博状态 */
 export type WeiboStatus = 'draft' | 'published' | 'deleted';
@@ -718,9 +706,7 @@ export interface CommunityWeiboLikeResp {
   likeCount: number;
 }
 
-// ============================================================
 // 微博评论类型（复用CommunityWeibo 结构，forwardId 指向原微博）
-// ============================================================
 
 /** 微博评论 */
 export interface CommunityWeiboComment {
@@ -752,9 +738,7 @@ export interface CommunityWeiboCommentListResp {
   pageSize: number;
 }
 
-// ============================================================
 // 文集/作品集类型
-// ============================================================
 
 /** 作品状态 */
 export type WorkStatus = 'published' | 'draft' | 'deleted';
@@ -907,9 +891,7 @@ export interface CommunityCollectedWorkChapterCreateDTO {
   status?: string;
 }
 
-// ============================================================
 // 问卷模块扩展类型（新增）
-// ============================================================
 
 /** 问卷统计数据（首页待办统计） */
 export interface CommunityQuestionnaireHomeStats {

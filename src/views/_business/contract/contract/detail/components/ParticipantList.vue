@@ -61,7 +61,7 @@ function getAvatarUrl(image?: string): string {
  20261105-chenweihua 触发元素必须放进 #trigger：原先头像和浮层内容一起平铺在默认插槽，
                  NPopover 取不到 trigger，渲染即抛 [naive/getFirstSlotVNode]: slot[trigger] is empty，
                  并连带抛 [vueuc/follower]: slot[default] should have exactly one child，弹层也出不来。
-                 下面「参与人 / 抄送人」两组是同一段代码的复制，修法一致。 
+                 下面「参与人 / 抄送人」两组是同一段代码的复制，修法一致。
 -->
             <template #trigger>
               <NAvatar :size="40" round :src="getAvatarUrl(item.userImage)" />

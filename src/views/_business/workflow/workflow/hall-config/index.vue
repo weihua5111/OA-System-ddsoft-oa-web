@@ -48,7 +48,7 @@ import {
   saveConfig
 } from './config';
 
-// ==================== 路由与状态 ====================
+// 路由与状态
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
@@ -68,7 +68,7 @@ const saved = ref(false);
 const submitting = ref(false);
 const loadingBpmn = ref(false);
 
-// ==================== 保存 / 重置 / 预览 ====================
+// 保存 / 重置 / 预览
 async function handleSave(showTip = true): Promise<boolean> {
   if (submitting.value) return false;
   submitting.value = true;
@@ -136,7 +136,7 @@ async function handlePreview() {
   window.open(url.href, '_blank');
 }
 
-// ==================== BPMN 步骤解析 ====================
+// BPMN 步骤解析
 /** 从 BPMN XML 中提取 userTask 节点（文档顺序即流程顺序） */
 function parseUserTasksFromXml(xml: string): Array<{ id: string; name: string }> {
   try {
@@ -181,7 +181,7 @@ async function loadBpmnSteps() {
   }
 }
 
-// ==================== 流程步骤编辑 ====================
+// 流程步骤编辑
 /** 重排序号：按当前顺序重新编号 1..n */
 function reindexSteps() {
   config.value.processSteps.forEach((s, i) => {
@@ -216,7 +216,7 @@ function moveStep(id: string, dir: -1 | 1) {
   reindexSteps();
 }
 
-// ==================== 申请材料编辑 ====================
+// 申请材料编辑
 function addMaterial() {
   config.value.materials.push({
     id: `m-${Date.now()}`,
@@ -232,7 +232,7 @@ function removeMaterial(id: string) {
   if (i >= 0) config.value.materials.splice(i, 1);
 }
 
-// ==================== 附件上传（申请材料 / 设定依据共用） ====================
+// 附件上传（申请材料 / 设定依据共用）
 /** 模块标识：文件落在 {basePath}/workflow/yyyy-MM/ 下，与工作流其它附件同目录 */
 const ATTACHMENT_MODULE = 'workflow';
 
@@ -309,7 +309,7 @@ function attachmentLabel(row: AttachmentRow): string {
   return safeDecodeUrlQuery(href.split('/').pop() || href);
 }
 
-// ==================== 办理条件编辑 ====================
+// 办理条件编辑
 function addCondition() {
   config.value.conditions.push({ id: `c-${Date.now()}`, text: '' });
 }
@@ -319,7 +319,7 @@ function removeCondition(id: string) {
   if (i >= 0) config.value.conditions.splice(i, 1);
 }
 
-// ==================== 收费标准 / 办理地点编辑（与办理条件同构） ====================
+// 收费标准 / 办理地点编辑（与办理条件同构）
 function addFee() {
   config.value.fees.push({ id: `f-${Date.now()}`, text: '' });
 }
@@ -338,7 +338,7 @@ function removeLocation(id: string) {
   if (i >= 0) config.value.locations.splice(i, 1);
 }
 
-// ==================== 常见问题编辑 ====================
+// 常见问题编辑
 function addFaq() {
   config.value.faqs.push({ id: `q-${Date.now()}`, q: '', a: '' });
 }
@@ -348,7 +348,7 @@ function removeFaq(id: string) {
   if (i >= 0) config.value.faqs.splice(i, 1);
 }
 
-// ==================== 咨询绑定人员 ====================
+// 咨询绑定人员
 /** 咨询人选择器（单选）：选中结果写入 config.consultUser，随「保存配置」落盘 */
 const consultSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
@@ -368,7 +368,7 @@ function clearConsultUser() {
   config.value.consultUser = null;
 }
 
-// ==================== 设定依据编辑（名称 + 附件/URL 二选一） ====================
+// 设定依据编辑（名称 + 附件/URL 二选一）
 function addBasis() {
   config.value.basisRows.push({ id: `b-${Date.now()}`, name: '', linkType: 'url', url: '' });
 }
@@ -389,7 +389,7 @@ function changeBasisType(row: BasisRow, type: BasisLinkType) {
   else clearAttachment(row);
 }
 
-// ==================== Tab 开关辅助 ====================
+// Tab 开关辅助
 function isTabEnabled(key: TabKey) {
   return config.value.tabs.find(t => t.key === key)?.enabled ?? false;
 }
@@ -422,7 +422,7 @@ const basisTypeOptions: Array<{ label: string; value: BasisLinkType }> = [
   { label: '附件', value: 'attachment' }
 ];
 
-// ==================== 标签编辑（数组 ⇄ 多行文本） ====================
+// 标签编辑（数组 ⇄ 多行文本）
 /** 标签用多行文本编辑，这里转成 computed 双向绑定，避免在模板里反复 split/join */
 const tagsText = computed({
   get: () => config.value.tags.join('\n'),
@@ -434,7 +434,7 @@ const tagsText = computed({
   }
 });
 
-// ==================== 初始化 ====================
+// 初始化
 /**
  * 读后端配置 → 覆盖默认数据 → 未配置过时再补流程图步骤。
  *
@@ -459,7 +459,7 @@ watch(definitionId, () => {
 });
 </script>
 
-<!-- ============================ 模板 ============================ -->
+<!-- 模板 -->
 <template>
   <div class="hall-cfg-page">
     <!-- 顶部工具栏 -->
@@ -832,7 +832,7 @@ watch(definitionId, () => {
   </div>
 </template>
 
-<!-- ============================ 样式 ============================ -->
+<!-- 样式 -->
 <style scoped>
 .hall-cfg-page {
   /* 页面运行在框架布局内容区里，用 100% 而非 100vh，避免撑出多余滚动条 */
@@ -843,7 +843,7 @@ watch(definitionId, () => {
   background: #f2f2f7;
 }
 
-/* ========== 顶部工具栏 ========== */
+/* 顶部工具栏 */
 .page-toolbar {
   flex: 0 0 auto;
   height: 56px;
@@ -928,7 +928,7 @@ watch(definitionId, () => {
   background: #f2f2f7;
 }
 
-/* ========== 配置主体 ========== */
+/* 配置主体 */
 .page-body {
   flex: 1;
   min-height: 0;
@@ -1005,7 +1005,7 @@ watch(definitionId, () => {
   margin-top: 4px;
 }
 
-/* ========== ② Meta 字段 ========== */
+/* ② Meta 字段 */
 .meta-row {
   display: flex;
   align-items: center;
@@ -1043,7 +1043,7 @@ watch(definitionId, () => {
   color: #165dff;
 }
 
-/* ========== ③ Tab 开关 ========== */
+/* ③ Tab 开关 */
 .tab-switch-row {
   display: flex;
   align-items: center;
@@ -1059,7 +1059,7 @@ watch(definitionId, () => {
   flex: 1;
 }
 
-/* ========== ④ 步骤卡片 ========== */
+/* ④ 步骤卡片 */
 /* 一行三列：窄屏（<1100px）自动降为一行两列，卡片不出现横向溢出 */
 .steps-grid {
   display: grid;
@@ -1106,7 +1106,7 @@ watch(definitionId, () => {
   padding: 10px 12px;
 }
 
-/* ========== 通用小按钮 ========== */
+/* 通用小按钮 */
 .mini-btn {
   padding: 2px 8px;
   border: 1px solid #d1d1d6;
@@ -1145,7 +1145,7 @@ watch(definitionId, () => {
   background: #eef4ff;
 }
 
-/* ========== ⑤ 申请材料 ========== */
+/* ⑤ 申请材料 */
 .materials-editor {
   margin-top: 12px;
 }
@@ -1230,7 +1230,7 @@ watch(definitionId, () => {
   min-width: 0;
 }
 
-/* ========== ⑥ 办理条件 ========== */
+/* ⑥ 办理条件 */
 .condition-row {
   display: flex;
   gap: 8px;
@@ -1243,7 +1243,7 @@ watch(definitionId, () => {
   color: #86868b;
 }
 
-/* ========== ⑨ 设定依据 ========== */
+/* ⑨ 设定依据 */
 .basis-row {
   display: flex;
   align-items: center;
@@ -1269,7 +1269,7 @@ watch(definitionId, () => {
   flex: 1;
 }
 
-/* ========== ⑦ 底部按钮 ========== */
+/* ⑦ 底部按钮 */
 .footer-btn-row {
   display: flex;
   align-items: center;
@@ -1297,7 +1297,7 @@ watch(definitionId, () => {
   color: #86868b;
 }
 
-/* ========== ⑪ 常见问题 ========== */
+/* ⑪ 常见问题 */
 .faq-row {
   border: 1px solid #f2f2f7;
   border-radius: 8px;

@@ -96,10 +96,10 @@ const CREDENTIAL_URLS = ['/auth/refresh', '/auth/connection-ticket', '/auth/logi
  * 「换发接口」：自己就是那次「拿令牌」的请求（POST /auth/refresh）。
  *
  * 20261025-chenweihua：与 CREDENTIAL_URLS 分开，因为两边的语义不同：
- *   · CREDENTIAL_URLS（发出侧）：这类请求**不能等令牌**（否则等自己换出来的令牌）；
- *   · REDEEM_URLS（响应侧）：这类请求的 401 **不能再触发换发**（否则自等待死锁）。
+ *   · CREDENTIAL_URLS（发出侧）：这类请求不能等令牌（否则等自己换出来的令牌）；
+ *   · REDEEM_URLS（响应侧）：这类请求的 401 不能再触发换发（否则自等待死锁）。
  *
- * ⚠️ 不要把 /auth/connection-ticket 也算进来：它的 401 走「换发 → 重发」是**正确**的
+ *  不要把 /auth/connection-ticket 也算进来：它的 401 走「换发 → 重发」是正确的
  * —— 长连接票据失败时 access token 可能刚好过期，换一张新令牌再取票据完全合理，
  * 把它排除掉会让「令牌刚过期」变成「直接清登录态」。
  */
@@ -108,7 +108,7 @@ const REDEEM_URLS = ['/auth/refresh'];
 /**
  * 判断某个请求是不是「凭据接口」（自己就是在拿/换令牌的那一类）。
  *
- * 20261025-chenweihua：发出侧与响应侧**必须用同一套路径判据**。
+ * 20261025-chenweihua：发出侧与响应侧必须用同一套路径判据。
  *
  * 起因是两侧曾经不对称：发出侧（onRequest）早就知道凭据接口不能等自己，
  * 响应侧（401 → 换发 → 重试）却没管 —— 于是 /auth/refresh 自己被后端判为
@@ -116,7 +116,7 @@ const REDEEM_URLS = ['/auth/refresh'];
  * 自己」那个 Promise ⇒ 互等死锁（详见 handleUnauthorized 里的说明）。
  * 判据一旦分成两份写法，迟早再次走偏。
  *
- * 匹配方式刻意只认**路径**：
+ * 匹配方式刻意只认路径：
  *   · 完全相等（'/auth/refresh'）
  *   · 或路径以它结尾（'/dev-api/auth/refresh'、'http://host/auth/refresh'）
  * 查询串里恰好出现 '/auth/refresh' 的普通业务请求不会被误判
@@ -144,13 +144,13 @@ function isRedeemRequestUrl(url: string | undefined): boolean {
  *
  * 时序：硬刷新后access token 只存内存（刻意不落 localStorage 防 XSS），
  * 页面一打开业务组件就会并发打出十几个请求；而路由守卫里的
- * `await ensureSessionToken()` 只保证**守卫自己那条链**等到了令牌，
+ * `await ensureSessionToken()` 只保证守卫自己那条链等到了令牌，
  * 组件 onMounted 里的请求与它并行，发出时内存仍可能是空的
  * ⇒ 全部裸发 ⇒ 后端「未能读取到有效 token」401
  * ⇒ 靠响应拦截器 401 → 换发 → 重试才回来。
  *
  * 症状与危害：日志里每个接口都有一对「401 + 200」，看起来像鉴权坏了；
- * 而 refresh 换发是**一次性轮换**，并发多个 401 同时触发换发，
+ * 而 refresh 换发是一次性轮换，并发多个 401 同时触发换发，
  * 后到的请求会踩空（依赖后端 10s 别名兜底），一旦别名过期就真掉登录。
  *
  * 修法：把「等令牌」下沉到 onRequest —— 这是所有请求的唯一必经之路，
@@ -172,18 +172,18 @@ async function ensureTokenBeforeSend(config: InternalAxiosRequestConfig): Promis
   //   1) 白打一次 POST /auth/refresh；
   //   2) 打出 console.error「换发请求异常：凭据已失效（将清除登录态）」；
   //   3) 清登录态。
-  // 而被当作登录页的页面（Studio 只读预览）靠后端动态白名单放行，**裸发即可**，
+  // 而被当作登录页的页面（Studio 只读预览）靠后端动态白名单放行，裸发即可，
   // 不需要令牌 —— 续期这件事在这里既做不到也不需要做。
   //
   // 放在 getToken() 短路之后：正常业务请求不会多付这次判定的成本。
   // 放在这里而不是 tokenStore 里：ensureSessionToken 的其它调用方（守卫、定时续期）
   // 各有自己的场景判据，本函数是「所有请求的必经之路」，在此拦一次即可全局生效。
   //
-  // ⚠️ 前提（当前成立，改配置时需同步调整这里）：路由是 **history 模式 + 根 base** ——
+  // 前提（当前成立，改配置时需同步调整这里）：路由是 history 模式 + 根 base ——
   // `VITE_ROUTER_HISTORY_MODE` 未设 ⇒ 默认 history；`VITE_BASE_URL` 未设 ⇒
   // createWebHistory(undefined) = '/'。此时 window.location.pathname 与 vue-router 的
   // to.path 同形（见 src/router/index.ts:16-26）。若将来改成非根 base（如 /admin）或切到
-  // hash 模式，pathname 会带前缀 / 恒为 '/'，判据将**静默失配** —— 表现就是登录页又开始
+  // hash 模式，pathname 会带前缀 / 恒为 '/'，判据将静默失配 —— 表现就是登录页又开始
   // 刷「换发请求异常」，与本次修的问题一模一样。届时需改为读 `#` 之后或剥离 base 前缀。
   if (isLoginLandingPathname(window.location.pathname)) return;
   try {
@@ -301,7 +301,7 @@ function describeTransportFailure(error: HttpErrorLike): string {
 /**
  * 「上游不可达」的网关类状态码。
  *
- * 20261029-chenweihua：502/503/504 **不是后端应用回的**，而是容器里的 nginx（或任何反代）
+ * 20261029-chenweihua：502/503/504 不是后端应用回的，而是容器里的 nginx（或任何反代）
  * 发现上游连不上时自己生成的应答 —— 典型的「后端没启动 / 端口不对」。
  * 500 刻意不在此列：能回 500 说明后端活着，那是代码问题，提示成「连不上后台」会误导排查方向。
  */
@@ -444,7 +444,7 @@ export const request = createFlatRequest(
       // 对应国际化资源文件后缀
       config.headers['Content-Language'] = (localStg.get('lang') || 'zh-CN').replace('-', '_');
 
-      // 20261114（开源前独立安全审计 H3）：**停止发送 X-User-Id 请求头**。
+      // 20261114（开源前独立安全审计 H3）：停止发送 X-User-Id 请求头。
       // 该头取自 localStorage.sso_user，属于客户端完全可控输入，任何脚本或用户都能
       // 把它改成别人的 userId；后端一旦据此做身份识别/租户隔离就是水平越权。
       // 已核对 oa-service：流程、待办、IM 等控制器均已改为从认证上下文取身份
@@ -717,7 +717,7 @@ async function notifyRequestFailure(error: HttpErrorLike, message: string) {
  * 20261009-chenweihua：这里原来只有「清会话」，是预览页 401 风暴的直接成因。
  * 链路：access token 只存内存（tokenStore），页面刷新 / 新标签打开后靠 refresh cookie
  * 静默换发；而 onBackendFail 里那条「业务码过期 → 续期 → 重试」的路径只对
- * **HTTP 200 + 业务码** 生效，后端 sa-token 鉴权失败返回的是 **HTTP 401**，
+ * HTTP 200 + 业务码 生效，后端 sa-token 鉴权失败返回的是 HTTP 401，
  * 根本不经过 onBackendFail。于是任何一个 401 都直接把内存令牌清掉：
  *   · 清完就再也换不回来——App.vue 的续期定时器有 `if (authStore.isLogin)` 守卫，
  *     令牌一没它就永久停摆，只有整页刷新才能救；
@@ -749,7 +749,7 @@ async function handleUnauthorized(
   //   1) 冷启动探测 /auth/refresh（记作 R1）被后端判为凭据失效 → 401；
   //   2) R1 的 401 走 onError → handleUnauthorized → handleExpiredRequest
   //      → refreshSessionToken() → tokenStore.redeemOnce()；
-  //   3) redeemOnce 发现「已有换发在飞」，交回来的正是 **R1 自己** 那个 Promise（P1）；
+  // 3) redeemOnce 发现「已有换发在飞」，交回来的正是 R1 自己 那个 Promise（P1）；
   //   4) P1 在等 R1 的响应结束，而 R1 的响应拦截器又在等 P1 ⇒ 互等，永不解开。
   //
   // 【为什么会被放大成「整站卡死」】redeem() 永不返回 ⇒ ensureSessionToken() 永远 pending
@@ -763,7 +763,7 @@ async function handleUnauthorized(
   //   不需要（也不能）再换发一次 —— 直接落到下方「会话确实失效 → 清会话」，
   //   让 redeem() 正常返回 'unauthorized'、守卫正常把用户送到登录页。
   //
-  // ⚠️ 名单只含 /auth/refresh（见 REDEEM_URLS）：/auth/connection-ticket 的 401
+  // 名单只含 /auth/refresh（见 REDEEM_URLS）：/auth/connection-ticket 的 401
   //   仍要照常「换发 → 重发」（令牌刚过期时它本就该换一张新令牌再取票据）。
   const isRedeemRequest = isRedeemRequestUrl(config?.url);
   // 只重试一次：换发成功但请求依旧 401 时不再递归，否则会打成死循环
@@ -777,7 +777,7 @@ async function handleUnauthorized(
       return instance.request(config) as Promise<AxiosResponse>;
     }
     // 20261009-chenweihua：换发是「暂时拿不到」（网络/超时/后端重启/5xx）而不是
-    // 「会话已失效」时，**不清会话**。走到这里说明本次请求没能重发，但令牌可能
+    // 「会话已失效」时，不清会话。走到这里说明本次请求没能重发，但令牌可能
     // 仍然有效、只是后端这会儿不可达 —— 此时清登录态就是「后端一重启全员掉线」。
     // 保留登录态后，请求失败照常抛给调用方，登录态由下一次成功的换发自然恢复。
     if (isSessionUnconfirmed()) {

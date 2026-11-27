@@ -106,7 +106,7 @@ function goBack(): void {
   router.push({ path: '/crms/office/task' });
 }
 
-/* ---------------- 处理任务 / 未能完成 ---------------- */
+/* 处理任务 / 未能完成 */
 const finishShow = ref(false);
 const finishMode = ref<'finish' | 'unfinished'>('finish');
 
@@ -141,7 +141,7 @@ async function submitFinish(result: string): Promise<void> {
   try {
     // 20261104-chenweihua（BP-04）：「未能完成」此前调的是 finish 接口 ——
     // finish 只会把状态写成 finished，于是用户点「未能完成」、
-    // 页面提示「已标记为未完成」，库里记的却是**已完成**。
+    // 页面提示「已标记为未完成」，库里记的却是已完成。
     // 后端补了独立的 unfinish 端点，这里按模式分别调。
     if (finishMode.value === 'unfinished') {
       await unfinishCrmTask(id.value, result);
@@ -158,7 +158,7 @@ async function submitFinish(result: string): Promise<void> {
   }
 }
 
-/* ---------------- 取消任务 ---------------- */
+/* 取消任务 */
 
 function handleCancel(): void {
   const target = task.value;
@@ -180,7 +180,7 @@ function handleCancel(): void {
   });
 }
 
-/* ---------------- 编辑任务 ---------------- */
+/* 编辑任务 */
 
 const formShow = ref(false);
 const userOptions = ref<CrmPickerOption[]>([]);
@@ -199,7 +199,7 @@ async function submitForm(payload: CrmTaskCmd): Promise<void> {
   }
 }
 
-/* ---------------- 删除任务 ---------------- */
+/* 删除任务 */
 
 function handleRemove(): void {
   const target = task.value;
@@ -259,7 +259,7 @@ function flowText(row: CrmApprovalFlow): string {
 /** 页面标题（原型按状态给了六个页面名） */
 const detailTitle = computed(() => TASK_DETAIL_TITLES[status.value ?? ''] ?? '普通任务详情');
 
-/* ---------------- 相关附件（20261123） ---------------- */
+/* 相关附件（20261123） */
 
 /**
  * 20261123-chenweihua：附件已接真 —— 文件本体走统一附件上传（crm 目录），
@@ -370,7 +370,7 @@ function handleRemoveAttachment(row: CrmTaskAttachment): void {
   });
 }
 
-/* ---------------- 任务动态 ---------------- */
+/* 任务动态 */
 
 /**
  * 动态条目（BP-04：改由后端的任务操作流水驱动）。

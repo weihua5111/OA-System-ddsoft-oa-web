@@ -80,7 +80,7 @@ function formatNumber(value: number | undefined | null): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 供货状态 */
 type SupplyStatus = 'pending' | 'delivering' | 'delivered' | 'signed' | 'rejected';
@@ -177,7 +177,7 @@ interface SupplyStats {
   rejectedCount: number;
 }
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 供货状态映射 */
 const SUPPLY_STATUS_MAP: Record<
@@ -225,7 +225,7 @@ const ISSUE_STATUS_MAP: Record<string, { label: string; type: 'default' | 'info'
     rejected: { label: '已拒绝', type: 'error' }
   };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 // 20261105-chenweihua planList/recordList/issueList/stats 由「必填」改为「可选」，消除控制台
 // [Vue warn]: Missing required prop 存量告警（联调实测：合同详情 26 个 Tab 遍历共 28 条）。
@@ -251,7 +251,7 @@ interface Props {
   loading?: boolean;
 }
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const message = useMessage();
 
@@ -717,7 +717,7 @@ const issueColumns = computed<DataTableColumns<QualityIssue>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 打开新建计划抽屉 */
 function openPlanDrawer() {

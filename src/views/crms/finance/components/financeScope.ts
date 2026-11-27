@@ -6,11 +6,11 @@
  * 我的报销单 / 全部报销单 / 下属报销单）—— 结构一样，只是文案不同，
  * 所以页签定义与归属口径收在这里，三个页面各写一遍早晚会走样。
  *
- * 20261030-chenweihua（BP-11）：**「下属」这一档现在按部门收敛**。
+ * 20261030-chenweihua（BP-11）：「下属」这一档现在按部门收敛。
  * 财务六张表都补了 dept_id 列，后端 CrmDataScopeResolver 的 subordinate 档
  * 按 dept_id = 当前登录人部门过滤 —— 页签名与实际口径终于对上了。
  *
- * 20261030-chenweihua（BP-11）：**「全部」这一档只有超管能真的看到全量**。
+ * 20261030-chenweihua（BP-11）：「全部」这一档只有超管能真的看到全量。
  * 非超管请求该档时后端降级为「我的」，前端也不给非超管显示这个页签。
  */
 import type { CrmScope } from '@/store/modules/crms';
@@ -58,7 +58,7 @@ export function buildFinanceScopeTabs(labels: FinanceScopeTabLabels, isSuper: bo
  * @param currentUserId 当前登录人 id
  * @returns 传给后端的 ownerId / applicantId；undefined 表示不按归属过滤
  *
- * 20261030-chenweihua（BP-11）：「下属」这一档**不再按 owner_id 过滤** ——
+ * 20261030-chenweihua（BP-11）：「下属」这一档不再按 owner_id 过滤 ——
  * 财务六张表都补了 dept_id 列，后端按 dept_id 收敛才是「本部门的单据」；
  * 继续按 owner_id 过滤的话，「下属」页签查出来的还是「我自己名下的」，
  * 页签名与实际口径不符。改由 {@link financeScopeQuery} 传 scope=subordinate。

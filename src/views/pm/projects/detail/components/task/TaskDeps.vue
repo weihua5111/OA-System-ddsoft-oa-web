@@ -108,6 +108,7 @@ function direction(dep: PmTaskDep): string {
 function otherId(dep: PmTaskDep): string {
   return String(dep.succId) === currentId.value ? dep.predId : dep.succId;
 }
+const modalStyle = { width: '640px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
@@ -129,6 +130,7 @@ function otherId(dep: PmTaskDep): string {
     <NModal
       :show="addShow"
       preset="card"
+      :style="modalStyle"
       title="添加前置依赖"
       class="task-deps-modal"
       @update:show="v => (addShow = v)"

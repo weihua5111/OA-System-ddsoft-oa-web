@@ -2,7 +2,7 @@
  * 自定义登录入口 —— 零依赖核心（20261013-chenweihua）
  *
  * 【为什么单独拆一个文件】
- * 本模块**刻意不 import 任何东西**（只用 window.localStorage / JSON 等全局）。
+ * 本模块刻意不 import 任何东西（只用 window.localStorage / JSON 等全局）。
  * 原因：路由守卫 src/router/guard/route.ts 处在本仓已知的 ESM 环上
  * （见 router/routes/builtin.ts 顶部的说明：store → @/router → router/index.ts
  * → guard → …）。守卫一旦经由自定义入口连到 service/api → service/request → store，
@@ -11,7 +11,7 @@
  * 真实浏览器里也是一条货真价实的环。
  *
  * 所以拆成两层：
- *   - 本文件（core）：零依赖，守卫**静态引入**，只做「读 localStorage + 归一化 + 比对」
+ *   - 本文件（core）：零依赖，守卫静态引入，只做「读 localStorage + 归一化 + 比对」
  *   - customLoginEntry.ts：带后端回源能力，只被页面组件与 hooks 动态 import
  *
  * 【本模块的能力边界】
@@ -106,7 +106,7 @@ export function customLoginPathname(configured: string): string {
 /**
  * 归一化并校验管理员填写的自定义登录路由。
  *
- * 校验只针对 pathname 部分（`/x?a=1#b` 按 `/x` 判），但**返回值保留查询串与 hash** ——
+ * 校验只针对 pathname 部分（`/x?a=1#b` 按 `/x` 判），但返回值保留查询串与 hash ——
  * 登录页可能需要带参数（如 `/login-page?from=guard`），跳转时由调用方用
  * splitRedirectLocation 拆成 path/query/hash 三段传给 vue-router。
  *
@@ -229,7 +229,7 @@ export function isBuiltinLoginPagePath(pathname: unknown): boolean {
 }
 
 /**
- * 现读 localStorage 里的自定义登录路由（**刻意不走 peekCustomLoginRoute 的模块缓存**）。
+ * 现读 localStorage 里的自定义登录路由（刻意不走 peekCustomLoginRoute 的模块缓存）。
  *
  * 判据要求的是「此刻这一跳/这一发请求属于哪个页面」，必须用当前的配置；
  * 缓存版会一直返回上一次解析结果，管理员在另一个标签页改完配置后本标签页不感知。
@@ -261,7 +261,7 @@ function readCustomLoginRouteNow(): string {
  * 内置登录页族（`/login`、`/login/<module>`）或管理员配置的自定义登录入口。
  *
  * 【为什么必须收敛成一个函数】
- * 有两个调用方，处在依赖图的不同位置，但必须用**同一套**判据：
+ * 有两个调用方，处在依赖图的不同位置，但必须用同一套判据：
  *   · 路由守卫 src/router/guard/route.ts：决定要不要静默续期、要不要直达自定义入口；
  *   · 请求层 src/service/request/index.ts 的 ensureTokenBeforeSend：发出前决定要不要静默续期。
  * 20261014 的实际教训就是两边各写一份：守卫那侧已经修好了「登录落地页不续期」，
@@ -269,7 +269,7 @@ function readCustomLoginRouteNow(): string {
  * 报错栈里连 route.ts 都没有，却照样在每次拉 preview-bundle 时刷一次。
  *
  * 【为什么放在这个模块】
- * 本模块**零依赖**。请求层是全站所有请求的必经之路，不能静态依赖 store / 守卫
+ * 本模块零依赖。请求层是全站所有请求的必经之路，不能静态依赖 store / 守卫
  * （见 service/request/index.ts 文件头的依赖图说明）；守卫那侧则因为本仓已知的 ESM 环
  * 刻意内联了等价实现（见 route.ts 顶部注释），两者的一致性由
  * tests/unit/utils/auth/custom-login-entry.test.ts 的「对拍」用例锁定。

@@ -103,7 +103,7 @@ const rules: FormRules = {
   roleKey: { required: true, message: '请输入角色标识', trigger: 'blur' }
 };
 
-// ==================== 菜单授权（多套菜单 + 按钮） ====================
+// 菜单授权（多套菜单 + 按钮）
 //
 // 【20261015 数据源切换】菜单源改用「菜单管理(/menu-admin/home)」那套：
 //   - 菜单套：POST /fe/sys/menu/getMenuType（fetchGetMenuTypeList）
@@ -160,7 +160,7 @@ const filteredNodes = computed(() => {
   });
 });
 
-// ==================== 虚拟按钮节点（P2，见 docs/20261015-按钮权限开发规范.md §4） ====================
+// 虚拟按钮节点（P2，见 docs/20261015-按钮权限开发规范.md §4）
 // 问题：代码里用 hasAuth 校验的权限点，若 sys_menu 没有对应 F 节点，
 //   授权树上看不到 → 无法勾选 → 按钮永远不受控（任何人都能点）。
 // 方案：把「代码里有、菜单里没有」的权限点，挂到其所属页面菜单节点下，渲染成灰色虚拟子节点。
@@ -364,7 +364,7 @@ function clearCurrent() {
   checkedMenuIds.value = checkedMenuIds.value.filter(id => !cur.has(id));
 }
 
-// ==================== 批量授权（用户 / 部门 / 岗位） ====================
+// 批量授权（用户 / 部门 / 岗位）
 // 后端没有「角色↔岗位」关联表（无 sys_role_post），也没有按部门直接授予角色的接口，
 // 因此部门/岗位统一走「展开成该部门、该岗位下的用户 → 再批量授予角色」：
 //   - 部门：GET /system/user/list?deptId=X（后端会带上子部门）
@@ -458,7 +458,7 @@ async function collectUserIds(): Promise<CommonType.IdType[]> {
   return [...ids];
 }
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadMenuSets() {
   const { data, error } = await fetchGetMenuTypeList();
@@ -515,7 +515,7 @@ async function loadMenusBySets(setIds: string[]) {
  * 编辑时回填角色已授权的菜单，并自动选中其所属菜单套。
  *
  * 注意取数顺序：已授权菜单节点来自 /fe/admin/sys/role/{id}/menus（返回的是
- * 授权关系里的节点，本身带 typeId），必须**先拿到它们**才能知道该拉哪几套，
+ * 授权关系里的节点，本身带 typeId），必须先拿到它们才能知道该拉哪几套，
  * 所以这里先 loadRoleMenus 再按套补拉全量节点。
  */
 async function loadRoleMenus(roleId: CommonType.IdType) {
@@ -601,7 +601,7 @@ function initForm() {
   loadedSetIds.value = new Set();
 }
 
-// ==================== 保存 ====================
+// 保存
 
 /**
  * 把本次勾选的虚拟按钮节点落库成真实 F 节点，返回「虚拟 key -> 真实 menuId」的映射。

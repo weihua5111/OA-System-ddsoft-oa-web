@@ -131,7 +131,7 @@ function injectMetaFields(raw, componentEnd, keys) {
 
 const report = { migrated: [], kept: [], seeded: [], idempotent: [], failed: [] };
 
-// ==================== 汇总每条路由的改写动作 ====================
+// 汇总每条路由的改写动作
 /** targets: 一条路由 = 一个文件 + 一个 component 下标 + 要替换的 component 文本 + 要注入的 meta 键 */
 const targets = new Map();
 const { blankRoutes, standaloneRoutes } = scanRoutes();
@@ -190,7 +190,7 @@ for (const route of standaloneRoutes) {
   }
 }
 
-// ==================== 按文件写回（下标从大到小，避免前面的改写移动后面的下标） ====================
+// 按文件写回（下标从大到小，避免前面的改写移动后面的下标）
 const byFile = new Map();
 for (const target of targets.values()) {
   if (!byFile.has(target.file)) byFile.set(target.file, []);
@@ -243,7 +243,7 @@ byFile.forEach((list, rel) => {
   if (APPLY && code !== entry.raw) fs.writeFileSync(entry.abs, code, 'utf8');
 });
 
-// ==================== 重建派生名单 ====================
+// 重建派生名单
 // 最终 standalone 集合 = 本次动作 + 磁盘上已声明的（重跑时不能丢）
 const finalSet = new Map();
 for (const route of standaloneRoutes) if (route.name && route.path) finalSet.set(`${route.name}|${route.path}`, route);
@@ -292,7 +292,7 @@ export function isStandalonePath(itemPath: string): boolean {
   );
 }
 
-// ==================== 高度适配报告 ====================
+// 高度适配报告
 /** 视图注册表：把 $view.xxx 的 key 还原成 .vue 文件（elegant 用下划线键，路由里可能写成连字符） */
 function buildViewFileMap() {
   const map = new Map();
@@ -327,7 +327,7 @@ doneTargets.forEach(target => {
   if (fs.existsSync(abs) && /\b100vh\b/.test(fs.readFileSync(abs, 'utf8'))) tall.push(`${target.label}  →  ${file}`);
 });
 
-// ==================== 输出 ====================
+// 输出
 const lines = [];
 lines.push(`迁移 blank → base + standalone：${report.migrated.length} 条`);
 report.migrated.forEach(item => lines.push(`  + ${item}`));

@@ -29,7 +29,7 @@ const qrUrl = ref('');
  * 实际生效的刷新周期。
  * 20261007-chenweihua（P4 审计修复）：原代码在 refresh() 里用 `props.refreshSec` 重置倒计时，
  * 而 props.refreshSec 是调用方的兜底默认（60s）。首次挂载时后端下发的 dynamicRefreshSec
- * 确实被取了值，但**第一次换码后就被打回 60** —— 后端配 30s 只有第一轮按 30s 走，
+ * 确实被取了值，但第一次换码后就被打回 60 —— 后端配 30s 只有第一轮按 30s 走，
  * 配置改了也不生效。这里把解析出来的周期固化下来，之后每轮都用它重置。
  */
 const effectiveSec = ref(props.refreshSec);

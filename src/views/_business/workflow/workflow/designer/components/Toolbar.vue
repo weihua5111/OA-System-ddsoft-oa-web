@@ -117,7 +117,7 @@ interface Props {
   deploying?: boolean;
 }
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 版本列表项 */
 interface VersionItem {
@@ -127,7 +127,7 @@ interface VersionItem {
   isCurrent: boolean;
 }
 
-// ==================== 状态 ====================
+// 状态
 
 const message = useMessage();
 
@@ -182,7 +182,7 @@ const versionColumns = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 显示的模型名称 */
 const displayName = computed(() => props.modelName || '新业务图');
@@ -190,7 +190,7 @@ const displayName = computed(() => props.modelName || '新业务图');
 /** 格式化缩放级别 */
 const formattedZoomLevel = computed(() => Math.round(props.zoomLevel * 100));
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 返回列表
@@ -315,7 +315,7 @@ function handleRestoreVersion(row: VersionItem) {
   message.warning(`恢复版本: ${row.version} - 功能开发中`);
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 /**
  * 关闭版本管理弹窗

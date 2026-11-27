@@ -6,7 +6,7 @@
  *   （跨路由切换后 inject 会失效）；
  * - version 计数器实现「一写多刷」：任何页面改筛选后 bump()，其余页面 watch 后重取数，
  *   与 okr / collab-task 已验证的模式一致；
- * - 只存筛选态与视图偏好，**不缓存业务数据**，避免切范围时拿到脏数据。
+ * - 只存筛选态与视图偏好，不缓存业务数据，避免切范围时拿到脏数据。
  */
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';

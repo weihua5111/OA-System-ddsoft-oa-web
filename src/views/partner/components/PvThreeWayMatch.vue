@@ -20,9 +20,7 @@ import type { DiffAction, Invoice } from '../demo/settlement';
 
 const props = defineProps<{ invoices: Invoice[] }>();
 
-// ============================================================
 // 差异处理
-// ============================================================
 
 const diffShow = ref(false);
 const diffInvoice = ref<Invoice | null>(null);
@@ -51,9 +49,7 @@ async function submitDiff(): Promise<void> {
   if (ok) diffShow.value = false;
 }
 
-// ============================================================
 // 发票清单
-// ============================================================
 
 /** 逾期未处理：开票超过阈值仍未匹配，与「差异率」是两回事，必须单独盯 */
 const overdueIds = computed(() => new Set(props.invoices.filter(isOverdueInvoice).map(i => i.id)));
@@ -142,9 +138,7 @@ const listColumns: DataTableColumns<Invoice> = [
   { title: '操作', key: 'act', width: 150, fixed: 'right', render: i => actionCell(i) }
 ];
 
-// ============================================================
 // 三单匹配矩阵
-// ============================================================
 
 /** 差异单元格：数量/单价/税率任一不一致即红字，差额列同规则 */
 function diffCell(value: number, text: string): VNode {

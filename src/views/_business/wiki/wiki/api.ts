@@ -4,9 +4,7 @@
  */
 import { request } from '@/service/request';
 
-// ============================================================
 // 类型定义
-// ============================================================
 
 /** 词条列表参数 */
 export interface WikiListParams {
@@ -107,9 +105,7 @@ export interface WikiSuggestion {
   count?: number;
 }
 
-// ============================================================
 // Mock 数据生成
-// ============================================================
 
 const generateMockWikiList = (params: WikiListParams): { list: WikiItem[]; total: number } => {
   const list: WikiItem[] = [];
@@ -247,9 +243,7 @@ const generateMockContributors = (): WikiContributor[] => [
   { id: 'u5', name: '钱七', avatar: '', entryCount: 10, totalLikes: 220, rank: 5 }
 ];
 
-// ============================================================
 // API 函数
-// ============================================================
 
 /**
  * 获取词条列表
@@ -422,9 +416,7 @@ export const fetchRelatedWikis = (id: string | number, limit: number = 5) => {
   });
 };
 
-// ============================================================
 // 真实后端 API（对接后端时使用）
-// ============================================================
 
 /**
  * 获取词条列表 - 真实API

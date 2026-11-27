@@ -65,7 +65,7 @@ const props = withDefaults(defineProps<Props>(), {
   procVersion: 0
 });
 
-// ==================== Emits 定义 ====================
+// Emits 定义
 
 const emit = defineEmits<{
   (e: 'update:startEventConfig', val: StartEventConfig): void;
@@ -74,12 +74,12 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'StartEventBasicPanel' });
 
-// ==================== 全局状态 ====================
+// 全局状态
 const message = useMessage();
 const loading = ref(false);
 const saving = ref(false);
 
-// ==================== Props 定义 ====================
+// Props 定义
 
 export interface TimingRule {
   id: string;
@@ -142,7 +142,7 @@ interface Props {
   definitionId?: string;
 }
 
-// ==================== 辅助函数 ====================
+// 辅助函数
 
 function emitUpdate(config: Partial<StartEventConfig>) {
   emit('update:startEventConfig', {
@@ -166,7 +166,7 @@ function emitUpdate(config: Partial<StartEventConfig>) {
     }
   });
   // 通知父组件保存
-  // 【20261013-chenweihua】只在**定时提交配置真的变了**时才发保存请求。
+  // 【20261013-chenweihua】只在定时提交配置真的变了时才发保存请求。
   // 原来无论改的是 conditionSubmit / eventSubmit / apiSubmit 还是 timingSubmit，
   // 都无条件调 handleSaveTimingSubmit()，而它的 url+data 完全相同、间隔 <5s，
   // 必然撞上防重提交（后端 saveOrUpdate 是幂等 upsert，重复存没有意义，只是噪音）。
@@ -175,7 +175,7 @@ function emitUpdate(config: Partial<StartEventConfig>) {
   }
 }
 
-// ==================== 定时提交 ====================
+// 定时提交
 
 // 本地状态，用于开关控制
 const localTimingEnabled = ref(false);
@@ -317,7 +317,7 @@ function updateStepDefault(index: number, field: keyof StepDefault, value: any) 
   stepDefaults.value = list;
 }
 
-// ==================== 定时提交 API 调用 ====================
+// 定时提交 API 调用
 
 /**
  * 保存定时提交规则到后端
@@ -425,7 +425,7 @@ watch(
   }
 );
 
-// ==================== 条件提交 ====================
+// 条件提交
 
 const localConditionEnabled = ref(false);
 
@@ -497,7 +497,7 @@ const operatorOptions = [
   { label: '不为空', value: 'isNotNull' }
 ];
 
-// ==================== 事件提交 ====================
+// 事件提交
 
 const localEventEnabled = ref(false);
 
@@ -545,7 +545,7 @@ const eventTypeOptions = [
   { label: '并行事件', value: 'parallel' }
 ];
 
-// ==================== 接口提交 ====================
+// 接口提交
 
 const localApiEnabled = ref(false);
 

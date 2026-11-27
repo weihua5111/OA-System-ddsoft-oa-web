@@ -46,7 +46,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -76,7 +76,7 @@ const userInfo = ref<any>({
 /** 上传文件列表 */
 const fileList = ref<UploadFileInfo[]>([]);
 
-// ========== 函数定义 ==========
+// 函数定义
 
 /** 加载评论列表 */
 async function loadComments() {
@@ -191,7 +191,7 @@ function formatTime(dateStr?: string): string {
   return dateStr.substring(0, 19);
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(() => {
   loadComments();

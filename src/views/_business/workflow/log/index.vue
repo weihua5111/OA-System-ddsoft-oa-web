@@ -55,7 +55,7 @@ defineOptions({ name: 'WorkflowLog' });
 
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 interface LogEntry {
   id: string;
   time: string;
@@ -92,7 +92,7 @@ interface PerformanceLog {
   status: 'normal' | 'slow' | 'error';
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const activeTab = ref('control');
 const selectedLog = ref<LogEntry | null>(null);
@@ -115,7 +115,7 @@ const compressedLogs = ref<CompressedLog[]>([]);
 const businessLogs = ref<BusinessLog[]>([]);
 const performanceLogs = ref<PerformanceLog[]>([]);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const newLogColumns: DataTableColumns<LogEntry> = [
   { title: '时间', key: 'time', width: 180 },
   {
@@ -196,7 +196,7 @@ const performanceLogColumns: DataTableColumns<PerformanceLog> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 function normalizeTime(value?: string | number) {
   if (!value) return '';
@@ -346,7 +346,7 @@ function exportAllLogs() {
   message.info('正在导出所有日志...');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
 });

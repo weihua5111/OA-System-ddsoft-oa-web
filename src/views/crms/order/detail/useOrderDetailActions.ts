@@ -3,7 +3,7 @@
  *
  * 20261029-chenweihua：
  * - index.vue 原来把「数据装载 + 七个状态分支 + 十来个弹窗 + 增删改查」全塞在一起，
- *   撑到 1100 多行；这里把**动作与弹窗**这一坨搬走，
+ *   撑到 1100 多行；这里把动作与弹窗这一坨搬走，
  *   页面只留「取数 → 判状态 → 摆版式 → 派动作」；
  * - 「弹窗按什么字段提交」在 detailModalSubmit.ts，
  *   「记录怎么导出 / 删除」在 detailRecords.ts，这里只管弹窗状态与派发；
@@ -73,7 +73,7 @@ export function useOrderDetailActions(options: OrderActionOptions) {
   const message = useMessage();
   const dialog = useDialog();
 
-  /* ---------------- 弹窗状态 ---------------- */
+  /* 弹窗状态 */
 
   /** 当前打开的通用弹窗 */
   const modalKind = ref('');
@@ -103,7 +103,7 @@ export function useOrderDetailActions(options: OrderActionOptions) {
   /** 当前费用记录 */
   const expenseDetailTarget = ref<CrmExpense | null>(null);
 
-  /* ---------------- 下拉选项 ---------------- */
+  /* 下拉选项 */
 
   /** 人员下拉 */
   const userOptions = ref<CrmPickerOption[]>([]);
@@ -114,7 +114,7 @@ export function useOrderDetailActions(options: OrderActionOptions) {
   /** 选项加载中 */
   const optionsLoading = ref(false);
 
-  /* ---------------- 通用弹窗 ---------------- */
+  /* 通用弹窗 */
 
   /** 打开一个通用弹窗 */
   function openModal(kind: string): void {
@@ -157,7 +157,7 @@ export function useOrderDetailActions(options: OrderActionOptions) {
     }
   }
 
-  /* ---------------- 面板动作 ---------------- */
+  /* 面板动作 */
 
   /** 「添加」下拉 */
   function add(kind: string): void {

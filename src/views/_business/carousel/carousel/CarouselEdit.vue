@@ -42,7 +42,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const submitting = ref(false);
 const uploading = ref(false);
@@ -73,7 +73,7 @@ const formRules: Record<string, FormItemRule[]> = {
   imageUrl: [{ required: true, message: '请上传封面图片', trigger: 'blur' }]
 };
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载轮播图详情 */
 async function loadDetail() {

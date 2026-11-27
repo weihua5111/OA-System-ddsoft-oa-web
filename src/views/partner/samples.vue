@@ -30,7 +30,7 @@ defineOptions({ name: 'PvSamples' });
 
 const modals = ref<InstanceType<typeof PvSampleModals> | null>(null);
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
 const categoryFilter = ref<string | null>(null);
@@ -68,7 +68,7 @@ function onReset(): void {
   searchValues.value = { partner: null, category: null, status: null, special: null };
 }
 
-// ---------------------------------------------------------------- 指标卡
+// 指标卡
 const metrics = computed(() => sampleMetrics());
 const pct = (v: number | null): string => (v === null ? '—' : `${Math.round(v * 100)}%`);
 const tab = ref('records');
@@ -112,7 +112,7 @@ function pickCard(key?: string | null): void {
   else if (key === 'failed') setStatusFilter('failed');
 }
 
-// ---------------------------------------------------------------- 列表（待验收超期最前 → 状态序 → 送检日期降序）
+// 列表（待验收超期最前 → 状态序 → 送检日期降序）
 function matchDims(s: SampleCheck): boolean {
   if (partnerFilter.value && s.partnerId !== partnerFilter.value) return false;
   if (categoryFilter.value && s.category !== categoryFilter.value) return false;
@@ -140,7 +140,7 @@ const filtered = computed(() => {
     });
 });
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const detailTarget = ref<SampleCheck | null>(null);
 function renderActions(s: SampleCheck) {
   const btns = [];
@@ -236,7 +236,7 @@ const columns: DataTableColumns<SampleCheck> = [
   { title: '操作', key: 'actions', width: 170, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 详情（含轮次链）
+// 详情（含轮次链）
 const detailModalStyle = { width: '600px' };
 const detailChain = computed(() => {
   const t = detailTarget.value;

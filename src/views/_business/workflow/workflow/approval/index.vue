@@ -64,7 +64,7 @@ const message = useMessage();
 const dialog = useDialog();
 const authStore = useAuthStore();
 
-// ==================== 状态 ====================
+// 状态
 const isMounted = ref(false);
 const activeTab = ref<string>('todo');
 const loading = ref(false);
@@ -230,7 +230,7 @@ function isCurrentUserHandler(row: FlowApprovalData): boolean {
   return false;
 }
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
   {
     title: '序号',
@@ -265,7 +265,7 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
     width: 140,
     ellipsis: { tooltip: true },
     /**
-     * 20260801-修复：流程已结束（status=3/9/99 或 isEnd=1）时**没有"当前办理人"**，
+     * 20260801-修复：流程已结束（status=3/9/99 或 isEnd=1）时没有"当前办理人"，
      * 直接显示 "—"，不做任何兜底。
      *
      * 旧实现的 bug:
@@ -548,7 +548,7 @@ const treeDataWithCount = computed(() => {
 
 const hasCategoryTreeData = computed(() => treeDataWithCount.value.length > 0);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载分类树 */
 async function loadCategoryTree() {
@@ -813,7 +813,7 @@ function handleRefresh() {
   updateCounts();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   isMounted.value = true;
   loadCategoryTree();
@@ -873,7 +873,7 @@ onBeforeRouteUpdate(to => {
                 <!-- 20260804-角标字段：todoCount 直接 = 该 tab 列表里 status=1（进行中）的行数 -->
                 <!--
  20261022-角标样式：由 NTag 换成与 /wecom 子 Tab 同款的红底白字胶囊（样式见文末 .tab-badge），
-                     数量超过 99 收敛为 99+ 并加 .is-many 压小一档，规则同 badgeText() 
+                     数量超过 99 收敛为 99+ 并加 .is-many 压小一档，规则同 badgeText()
 -->
                 <span
                   v-if="taskCounts.todoCount > 0"
@@ -984,7 +984,7 @@ onBeforeRouteUpdate(to => {
       <!--
  20260804-说明：表格滚动条已统一在 styles/css/global.css 里全局处理，
            scroll-x 仍按列宽总和设置（>= 列宽总和 = 1460 + 留白 ≈ 1800）。
-           全局样式保证：外层 layout 不被表格撑大，滚动条只在表格内。 
+           全局样式保证：外层 layout 不被表格撑大，滚动条只在表格内。
 -->
       <!-- 数据表格：flex-height 让表体在卡片剩余高度内滚动，数据多时不再撑出页面 -->
       <div class="table-wrap mt-4">
@@ -1106,7 +1106,7 @@ onBeforeRouteUpdate(to => {
  * 20261112-chenweihua-固定列（操作列）在选中行上"透出后面文字"的修复：
  * 触发：--active-bg-color 是半透明蓝（rgba(0,122,255,.1)），直接铺在每个 td 上；
  *       普通 td 背后就是表格自身，透不透都看不出问题，但 fixed-left / fixed-right
- *       是 position:sticky 悬浮在横向滚动内容之上的，naive 靠 td 自身的**不透明**底色
+ *       是 position:sticky 悬浮在横向滚动内容之上的，naive 靠 td 自身的不透明底色
  *       盖住底下滚过来的列；这里用半透明色把它顶掉，于是"当前办理人/标题"等列
  *       从操作列底下透出来，和按钮叠成花字（本次反馈的问题）。
  * 修复：固定列恢复不透明底色 var(--n-merged-td-color)（naive 原值，亮/暗/弹层都自适应），

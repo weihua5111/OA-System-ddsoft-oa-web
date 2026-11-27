@@ -110,7 +110,7 @@ watch(
   { deep: true }
 );
 
-// ==================== 用户操作 ====================
+// 用户操作
 
 /** 打开用户选择器 */
 function handleUserAdd() {
@@ -135,7 +135,7 @@ function handleUserConfirm(users: Array<{ id: string | number; name: string; pho
   localUserList.value = [...users];
 }
 
-// ==================== 部门操作 ====================
+// 部门操作
 
 /** 打开部门选择器 */
 function handleDeptAdd() {
@@ -171,7 +171,7 @@ function handleDeptConfirm(depts: Array<{ id: string | number; name: string; dep
   deptSelectorVisible.value = false;
 }
 
-// ==================== 角色操作 ====================
+// 角色操作
 
 /** 打开角色选择器 */
 function handleRoleAdd() {
@@ -207,7 +207,7 @@ function handleRoleConfirm(roles: Array<{ id: string | number; name: string; rol
   roleSelectorVisible.value = false;
 }
 
-// ==================== 确认/取消 ====================
+// 确认/取消
 
 /** 确认 */
 function handleConfirm() {

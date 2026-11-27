@@ -6,7 +6,7 @@ import type { ApiResult } from '../types';
  * 对齐trunk /src/api/login.js
  */
 
-// ==================== 登录配置 API ====================
+// 登录配置 API
 
 /**
  * 新增/更新登录模式配置
@@ -81,7 +81,7 @@ export function getInWorkConfig(): Promise<ApiResult<any>> {
   });
 }
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /**
  * 登录样式

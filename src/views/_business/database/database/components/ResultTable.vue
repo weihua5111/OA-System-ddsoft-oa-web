@@ -93,7 +93,7 @@ const filteredRows = computed(() => {
 /**
  * 估算列宽
  *
- * <p>🔴 虚拟滚动对列宽敏感：naive-ui 只有在列宽稳定时才能正确复用行容器，
+ * <p> 虚拟滚动对列宽敏感：naive-ui 只有在列宽稳定时才能正确复用行容器，
  * 宽度随内容跳动会导致滚动抖动。固定宽度 + resizable 是这里的关键。</p>
  */
 function estimateWidth(col: { name?: string; comment?: string }): number {
@@ -125,7 +125,7 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
   return filteredColumns.value.map(col => ({
     key: col.name!,
     title: col.comment || col.name,
-    // 🔴 省略号 + tooltip：长字段（JSONB 等）不撑破表格，又能 hover 看全文
+    // 省略号 + tooltip：长字段（JSONB 等）不撑破表格，又能 hover 看全文
     ellipsis: { tooltip: true },
     minWidth: estimateWidth(col),
     width: estimateWidth(col),
@@ -154,7 +154,7 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
 /**
  * 分页器是否渲染
  *
- * <p>🔴 20261013-chenweihua（FE4.3 阻断缺陷修复）：
+ * <p> 20261013-chenweihua（FE4.3 阻断缺陷修复）：
  * 原条件是 {@code pageRows.length > pagination.pageSize}，而 {@code pageRows}
  * 在服务端分页下就是本页的 pageSize 行、在前端分页下是切片后的 &lt;= pageSize 行，
  * <b>该表达式恒为假</b> → 分页器永不渲染 → 万行查询只看得到第 1 页。
@@ -170,7 +170,7 @@ const pageAnalysis = computed(() =>
     // offset/pageSize 返回的这一页，不存在「前端已持有全部行」的形态。
     rowCount: shownCount.value,
     //
-    // 🔴 clientSide 恒为 false，不能写成 !totalKnown。
+    // clientSide 恒为 false，不能写成 !totalKnown。
     //    后端在「还有下一页」时会返回 truncated=true + total=-1
     //    （见 SqlEditorServiceImpl 的探测行逻辑），**truncated 表示「还有」，
     //    而不是「数据已被截断、只能前端切片」**。
@@ -184,10 +184,10 @@ const pageAnalysis = computed(() =>
 /**
  * 分页配置
  *
- * <p>🔴 截断时（{@code total} 为 -1）不能把 {@code total} 塞进 {@code itemCount}：
+ * <p> 截断时（{@code total} 为 -1）不能把 {@code total} 塞进 {@code itemCount}：
  * naive-ui 会拿它算总页数，{@code -1} 算出来是 0，页码输入框与「共 x 页」会全错。</p>
  *
- * <p>🔴 也不再为此切到「前端分页模式」。曾这么做过：截断时改用
+ * <p> 也不再为此切到「前端分页模式」。曾这么做过：截断时改用
  * {@code itemCount = 本页行数}，naive-ui 于是算出「总共只有 1 页」，
  * 翻页入口当场消失 —— 与本次要修的「分页器永不渲染」是同一个坑的另一种形态。</p>
  *
@@ -203,7 +203,7 @@ const pagination = computed(() => {
     pageSizes: [10, 20, 50, 100, 200],
     showSizePicker: true,
     showQuickJumper: true,
-    // 🔴 用 pageCount 而非 itemCount：后端 total 在两个方向都不可信，
+    // 用 pageCount 而非 itemCount：后端 total 在两个方向都不可信，
     //    详见 utils/resultPaging.ts 文件头注释。
     pageCount: resolvePageCount({
       page: props.page,
@@ -218,7 +218,7 @@ const pagination = computed(() => {
 /**
  * 当前页实际参与渲染的行
  *
- * <p>🔴 不再做前端切片：本组件恒为服务端分页，后端已经按 offset/pageSize
+ * <p> 不再做前端切片：本组件恒为服务端分页，后端已经按 offset/pageSize
  * 返回了本页内容，再切一次会切出空页（曾表现为翻到第 2 页一片空白）。</p>
  */
 const pageRows = computed(() => filteredRows.value);
@@ -239,7 +239,7 @@ const emptyDescription = computed(() => {
 /**
  * 表头行数标签
  *
- * <p>🔴 20261013-chenweihua（FE4.3）：原写法 {@code totalKnown ? (data.total ?? shownCount) : shownCount}
+ * <p> 20261013-chenweihua（FE4.3）：原写法 {@code totalKnown ? (data.total ?? shownCount) : shownCount}
  * 直接展示后端 {@code total}，而它是「读到本页为止的累计」——
  * 真实 10000 行的结果集翻到第 3 页会显示成「250 行」，翻页一路膨胀。</p>
  *
@@ -259,7 +259,7 @@ const rowCountLabel = computed(() => {
         <div class="flex items-center gap-12px">
           <span class="font-medium">查询结果</span>
           <!--
-            🔴 20261013-chenweihua（FE4.3）：这里原来用 data.total（后端「读到本页为止的累计」），
+             20261013-chenweihua（FE4.3）：这里原来用 data.total（后端「读到本页为止的累计」），
                翻页时会一路膨胀（1000 行变成 3000 行），比不显示更误导。
                改为优先用前端自证的精确总数 props.total，未确认时只说「本页 N 行」。
           -->
@@ -303,7 +303,7 @@ const rowCountLabel = computed(() => {
         />
 
         <!-- 分页器独立渲染：虚拟滚动表格内部放分页器会被吸顶样式盖住 -->
-        <!-- 🔴 20261013-chenweihua：条件由 pageRows.length > pageSize（恒假）改为 analyzePage 判定 -->
+        <!-- 20261013-chenweihua：条件由 pageRows.length > pageSize（恒假）改为 analyzePage 判定 -->
         <div v-if="pageAnalysis.showPagination" class="pagination-wrap">
           <NPagination v-bind="pagination" />
         </div>

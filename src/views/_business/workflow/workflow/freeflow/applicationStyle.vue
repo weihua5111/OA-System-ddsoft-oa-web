@@ -34,7 +34,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowApplicationStyle' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   userId?: string;
@@ -45,7 +45,7 @@ interface Emits {
   (e: 'success'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const loading = ref(false);
 const submitting = ref(false);
@@ -78,7 +78,7 @@ const btnConfigList = ref<{ label: string; value: string }[]>([
   { label: '导出', value: 'export' }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载用户按钮配置
@@ -165,7 +165,7 @@ function setCurrentUser(id: string, name: string) {
   loadUserBtnConfig();
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /** 监听弹窗打开 */
 watch(

@@ -107,7 +107,7 @@ vi.mock('@/store', () => ({
   })
 }));
 
-// ==================== 测试数据 ====================
+// 测试数据
 const mockContractList = {
   code: 200,
   data: {
@@ -154,7 +154,7 @@ const mockContractDetail = {
   }
 };
 
-// ==================== 路由配置 ====================
+// 路由配置
 const routes = [
   {
     path: '/',
@@ -193,7 +193,7 @@ const routes = [
   }
 ];
 
-// ==================== 测试用例 ====================
+// 测试用例
 describe('合同管理模块 - 页面加载测试', () => {
   let router: ReturnType<typeof createRouter>;
 

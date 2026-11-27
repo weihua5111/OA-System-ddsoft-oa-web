@@ -553,7 +553,7 @@ defineExpose({
                 <!--
  20260723-新增：变更详情（extraData 格式化显示）
                      20261111-chenweihua：改为使用加载时预渲染好的 extraHtml，
-                     没有可展示内容时不再渲染空容器 
+                     没有可展示内容时不再渲染空容器
 -->
                 <div v-if="item.extraHtml" class="log-extra-data" v-html="sanitizeRichTextHtml(item.extraHtml)"></div>
               </div>

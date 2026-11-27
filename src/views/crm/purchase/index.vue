@@ -39,7 +39,7 @@ function isPurchaseExecutionStatus(status: string): boolean {
   return ['approved', 'purchasing', 'received', 'completed'].includes(status);
 }
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 type PurchaseStatus = 'draft' | 'submitted' | 'approved' | 'purchasing' | 'received' | 'completed' | 'cancelled';
 type PurchasePaymentStatus = 'unpaid' | 'partial' | 'paid';
@@ -92,7 +92,7 @@ interface Purchase {
   approvalRecords: ApprovalRecord[];
 }
 
-// ==================== 常量映射 ====================
+// 常量映射
 
 const PurchaseStatusLabels: Record<PurchaseStatus, string> = {
   draft: '草稿',
@@ -156,7 +156,7 @@ const PurchaseStatusOptions: SelectOption[] = [
   { label: '已取消', value: 'cancelled' }
 ];
 
-// ==================== Mock数据 ====================
+// Mock数据
 
 function generateMockData(): Purchase[] {
   const statuses: PurchaseStatus[] = [
@@ -335,7 +335,7 @@ function generateMockData(): Purchase[] {
 // 20261123-chenweihua：关闭演示后本页不再展示生成式静态数据（采购接口尚未接入后台）
 const allPurchaseData = ref<Purchase[]>(demoMode.value ? generateMockData() : []);
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 defineOptions({ name: 'CrmPurchase' });
 
@@ -371,7 +371,7 @@ const formVisible = ref(false);
 const formData = ref<Partial<Purchase>>({});
 const isEdit = ref(false);
 
-// ==================== 统计数据 ====================
+// 统计数据
 
 const statistics = computed(() => {
   const data = allPurchaseData.value;
@@ -384,7 +384,7 @@ const statistics = computed(() => {
   };
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<Purchase> = [
   {
@@ -529,7 +529,7 @@ const columns: DataTableColumns<Purchase> = [
   }
 ];
 
-// ==================== 详情表格列 ====================
+// 详情表格列
 
 const detailItemColumns: DataTableColumns<PurchaseItem> = [
   { title: '产品名称', key: 'productName', width: 200, ellipsis: { tooltip: true } },
@@ -565,7 +565,7 @@ const paymentRecordColumns: DataTableColumns<PaymentRecord> = [
   { title: '备注', key: 'remark', width: 120, ellipsis: { tooltip: true } }
 ];
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadData() {
   loading.value = true;
@@ -606,7 +606,7 @@ async function loadData() {
   }
 }
 
-// ==================== 搜索和重置 ====================
+// 搜索和重置
 
 function handleSearch() {
   pagination.value.page = 1;
@@ -622,7 +622,7 @@ function handleReset() {
   loadData();
 }
 
-// ==================== 操作处理 ====================
+// 操作处理
 
 function handleViewDetail(row: Purchase) {
   currentPurchase.value = row;
@@ -696,7 +696,7 @@ function getApprovalStepIndex(status: PurchaseStatus): number {
   return idx === -1 ? 0 : idx;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();

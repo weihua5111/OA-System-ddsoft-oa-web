@@ -5,10 +5,10 @@
  * 依赖：stores/transient.ts、engine/dom/nodeRegistry.ts、types/schema.ts
  * 被依赖：engine/dom/CanvasDom.vue
  * 约束：
- *   1. 三段式（文档 04 §6.2）：`drag-start` 建批次 → `drag` **只改 DOM style** → `drag-end` 统一提交。
+ *   1. 三段式（文档 04 §6.2）：`drag-start` 建批次 → `drag` 只改 DOM style → `drag-end` 统一提交。
  *      拖拽过程中一次都不写 store —— 写 store 会让全部节点走一遍 patch，
  *      300 个组件的文档必然掉帧（文档 01 §5.2-①）。
- *   2. 主拖拽对象的位置由 es-drager 自己维护，本文件**不碰它**；只负责其余成员。
+ *   2. 主拖拽对象的位置由 es-drager 自己维护，本文件不碰它；只负责其余成员。
  *      一旦这里也去改主对象，两处写入会互相拉扯，表现为抖动。
  *   3. 成员起始坐标取自 store（权威数据），不取 DOM 的 computed style ——
  *      DOM 值是上一帧的结果，缩放态下换算回来还会有浮点误差。
@@ -59,9 +59,9 @@ export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
 
   /**
    * 本批次是否已置顶。
-   * 「选中即置顶」原本挂在 drag-start 上，但 es-drager 的 drag-start 在**按下左键**
+   * 「选中即置顶」原本挂在 drag-start 上，但 es-drager 的 drag-start 在按下左键
    * 时就触发（哪怕没拖动），于是单击任意节点都会把它抬到最上层——用户表现为
-   * 「右键→排列设好层级，点一下别处层级就被顶掉」。改为延迟到第一次**真实位移**
+   * 「右键→排列设好层级，点一下别处层级就被顶掉」。改为延迟到第一次真实位移
    * 才置顶：纯点击不再改写 zIndex，拖动时对象照样浮到最上层（文档 04 §6.4）。
    */
   let raisedThisBatch = false;

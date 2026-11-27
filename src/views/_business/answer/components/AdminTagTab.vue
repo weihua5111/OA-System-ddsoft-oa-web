@@ -14,7 +14,7 @@ defineOptions({ name: 'AdminTagTab' });
 const { hasAuth } = useAuth();
 const canEdit = computed(() => hasAuth(ANSWER_ADMIN_PERMS.edit.code));
 
-/* ==================== 搜索与分页 ==================== */
+/* 搜索与分页 */
 
 const keyword = ref('');
 const loading = ref(false);
@@ -52,14 +52,11 @@ load();
 /** 演示开关切换 → 立即按新数据源重载 */
 watch(demoMode, load);
 
-function onSearch() {
+/** 按生效关键词从第一页重查；关键词控件在页签导航行（admin.vue），由父级传入 */
+function search(kw: string) {
+  keyword.value = kw.trim();
   pagination.page = 1;
   load();
-}
-
-function onReset() {
-  keyword.value = '';
-  onSearch();
 }
 
 function onPageChange(page: number) {
@@ -73,7 +70,7 @@ function onPageSizeChange(pageSize: number) {
   load();
 }
 
-/* ==================== 删除 ==================== */
+/* 删除 */
 
 async function onDelete(id: string) {
   const { error } = await fetchAdminTagDelete(id);
@@ -84,7 +81,7 @@ async function onDelete(id: string) {
   await load();
 }
 
-/* ==================== 表格列 ==================== */
+/* 表格列 */
 
 const columns = computed<DataTableColumns<TagVO>>(() => [
   { title: '标签名称', key: 'name', minWidth: 200, ellipsis: { tooltip: true } },
@@ -107,24 +104,13 @@ const columns = computed<DataTableColumns<TagVO>>(() => [
     }
   }
 ]);
+
+/* 20261127-chenweihua：搜索条已上提到页签导航行，这里只暴露「按关键词重查」给父级 */
+defineExpose({ search });
 </script>
 
 <template>
   <div class="tag-tab">
-    <div class="toolbar">
-      <NInput
-        v-model:value="keyword"
-        size="small"
-        placeholder="搜索标签名称"
-        clearable
-        class="w-200px"
-        @keyup.enter="onSearch"
-        @clear="onSearch"
-      />
-      <NButton size="small" type="primary" @click="onSearch">搜索</NButton>
-      <NButton size="small" @click="onReset">重置</NButton>
-    </div>
-
     <NDataTable
       remote
       :columns="columns"
@@ -141,12 +127,6 @@ const columns = computed<DataTableColumns<TagVO>>(() => [
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
 .tab-table {
   min-height: 240px;
 }

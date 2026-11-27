@@ -62,7 +62,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'LedgerConfig' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** 弹窗可见性 */
@@ -79,7 +79,7 @@ interface Props {
   allFlowNodeData: Record<string, any>;
 }
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 流程属性 */
 interface FlowProperty {
@@ -121,7 +121,7 @@ interface LedgerConfigResponse {
   archiveConfig?: string | ArchiveConfig;
 }
 
-// ==================== 状态 ====================
+// 状态
 
 const message = useMessage();
 
@@ -217,7 +217,7 @@ const userSelectorVisible = ref(false);
 const userSelectorType = ref<'viewAll' | 'exportAll'>('viewAll');
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
-// ==================== 常量 ====================
+// 常量
 
 /** 流程属性列表 */
 const flowProperties: FlowProperty[] = [
@@ -234,7 +234,7 @@ const flowProperties: FlowProperty[] = [
   { key: 'urgency', name: '紧急程度' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 台账URL显示文本 */
 const ledgerUrlDisplay = computed(() => ledgerUrl.value || '');
@@ -259,7 +259,7 @@ const stepOptions = computed(() => {
   }));
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 创建空列配置 */
 function createEmptyColumn(): ColumnConfig {
@@ -635,7 +635,7 @@ function updateSortOrder() {
   });
 }
 
-// ==================== 存档字段管理 ====================
+// 存档字段管理
 
 /** 添加存档字段 */
 function addArchiveField() {
@@ -821,7 +821,7 @@ function handleClose() {
   emit('update:visible', false);
 }
 
-// ==================== 监听 ====================
+// 监听
 
 /** 监听可见性变化 */
 watch(

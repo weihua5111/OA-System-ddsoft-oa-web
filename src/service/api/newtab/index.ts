@@ -6,7 +6,7 @@
 import { request } from '@/service/request';
 import type { AppBadge, MyApp, PermissionConfig, PermissionSaveRequest, QuickApp, RecentApp } from './types';
 
-/** ==================== 快捷应用API ==================== */
+/** 快捷应用API */
 
 /**
  * 查询快捷应用列表
@@ -71,7 +71,7 @@ export function updateQuickAppSort(list: QuickApp[]) {
   });
 }
 
-/** ==================== 最近使用应用API ==================== */
+/** 最近使用应用API */
 
 /**
  * 查询最近使用应用列表
@@ -111,7 +111,7 @@ export function clearRecentApps(source: string = 'pc') {
   });
 }
 
-/** ==================== 应用角标API ==================== */
+/** 应用角标API */
 
 /**
  * 批量获取应用角标
@@ -137,7 +137,7 @@ export function getSingleAppBadge(appId: number) {
   });
 }
 
-/** ==================== 我的应用API ==================== */
+/** 我的应用API */
 
 /**
  * 查询我的应用列表
@@ -209,7 +209,7 @@ export function cancelAppTop(appId: number) {
   });
 }
 
-/** ==================== 应用权限API ==================== */
+/** 应用权限API */
 
 /**
  * 保存应用权限

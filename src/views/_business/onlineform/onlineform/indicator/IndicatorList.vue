@@ -41,7 +41,7 @@ defineOptions({
   name: 'IndicatorList'
 });
 
-// ============ 状态定义 ============
+// 状态定义
 const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
@@ -274,13 +274,13 @@ const columns: DataTableColumns<IndicatorItem> = [
   }
 ];
 
-// ============ 生命周期 ============
+// 生命周期
 onMounted(() => {
   fetchTreeData();
   fetchData();
 });
 
-// ============ 数据获取 ============
+// 数据获取
 async function fetchTreeData() {
   treeLoading.value = true;
   try {
@@ -339,7 +339,7 @@ function convertToTreeOptions(data: TreeNode[]): TreeOption[] {
   }));
 }
 
-// ============ 搜索与操作 ============
+// 搜索与操作
 function handleSearch() {
   pagination.page = 1;
   fetchData();
@@ -372,7 +372,7 @@ function handleTabChange(key: string) {
   fetchData();
 }
 
-// ============ 指标操作 ============
+// 指标操作
 function handleCreate() {
   router.push({ name: 'IndicatorCreate' });
 }

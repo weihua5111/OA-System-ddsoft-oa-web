@@ -33,7 +33,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'GuideConfig' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   definitionId: string;
@@ -47,7 +47,7 @@ const internalVisible = computed({
   set: val => emit('update:visible', val)
 });
 
-// ==================== 数据结构（与j前端完全一致） ====================
+// 数据结构（与j前端完全一致）
 
 /** 头部按钮数据结构 */
 interface HeadSettingItem {
@@ -102,7 +102,7 @@ interface FormData {
   backgroundPicture?: string;
 }
 
-// ==================== 状态（与j前端 data() 完全一致） ====================
+// 状态（与j前端 data() 完全一致）
 
 /** 当前激活的Tab */
 const tabKey = ref('1');
@@ -164,7 +164,7 @@ const uploadData = reactive({
   direName: 'flow'
 });
 
-// ==================== 初始化方法（与j前端完全一致） ====================
+// 初始化方法（与j前端完全一致）
 
 /** 初始化头部按钮数据 */
 function initListData(): HeadSettingItem {
@@ -203,7 +203,7 @@ function initRightData(): RightSettingItem {
   };
 }
 
-// ==================== 核心业务方法（与j前端完全一致） ====================
+// 核心业务方法（与j前端完全一致）
 
 /**
  * 加载数据 - 与j前端 initData() 100%对齐
@@ -376,7 +376,7 @@ async function handleSubmit() {
   }
 }
 
-// ==================== Tab切换回调（与j前端 callBack() 一致） ====================
+// Tab切换回调（与j前端 callBack() 一致）
 
 /**
  * Tab切换回调 - 与j前端 callBack() 100%对齐
@@ -386,7 +386,7 @@ function handleTabChange(key: string) {
   tabKey.value = key;
 }
 
-// ==================== 文件上传处理（与j前端完全一致） ====================
+// 文件上传处理（与j前端完全一致）
 
 /**
  * 图片增删回调 - 与j前端 handleChange() 100%对齐
@@ -479,7 +479,7 @@ function handleChangeFile(info: any, tabIndex: number, index: number) {
   formData.tabSetting[tabIndex].tabList[index].fileList = fileListLocal;
 }
 
-// ==================== 列表操作方法（与j前端完全一致） ====================
+// 列表操作方法（与j前端完全一致）
 
 /**
  * 添加列表项 - 与j前端 copyList() 100%对齐
@@ -543,7 +543,7 @@ function removeList(index: number, type: string) {
   }
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /** 监听 visible 变化，每次打开都强制重新加载数据 */
 watch(

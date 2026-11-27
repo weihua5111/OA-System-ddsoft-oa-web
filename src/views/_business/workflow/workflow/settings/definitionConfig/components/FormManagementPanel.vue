@@ -102,7 +102,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'FormManagementPanel' });
 
-// ==================== Props定义 ====================
+// Props定义
 
 interface FormListItem {
   formId: string;
@@ -140,7 +140,7 @@ interface FormListItem {
   documentType?: string;
   /**
    * 20261109-chenweihua：在线文档模板的原始文件 ID（用户选中的那个）。
-   * <p>fileId 存的是**副本**的 id（原文件被删除时模板仍在），
+   * <p>fileId 存的是副本的 id（原文件被删除时模板仍在），
    * originFileId 只作溯源用，不参与渲染。</p>
    */
   originFileId?: string;
@@ -272,7 +272,7 @@ interface Props {
   procVersion?: number;
 }
 
-// ==================== 预定义颜色 ====================
+// 预定义颜色
 
 const predefineColors = [
   '#ff4500',
@@ -290,10 +290,10 @@ const predefineColors = [
   'rgba(0, 180, 255, 0.41)'
 ];
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 /**
- * 20261109-chenweihua：表单类型 / 文档类型的**默认值**。
+ * 20261109-chenweihua：表单类型 / 文档类型的默认值。
  *
  * <p>这两个常量必须声明在下面的 ref 之前 —— eslint 的 no-use-before-define
  * 不允许在初始化表达式里引用后声明的常量。</p>
@@ -350,7 +350,7 @@ const FORM_TYPE_OA_OFFICE = '7';
  */
 const formListData = ref<FormListItem[]>([]);
 
-// ==================== 超级表单（20261109 新增） ====================
+// 超级表单（20261109 新增）
 
 /**
  * 超级表单实例下拉的数据源与当前绑定。
@@ -381,7 +381,7 @@ let superFormRequestSeq = 0;
 const superFormFieldsTried = new Set<string>();
 
 /**
- * 下拉真正使用的选项 = 已加载的实例 + **已绑定的实例**。
+ * 下拉真正使用的选项 = 已加载的实例 + 已绑定的实例。
  *
  * <p>为什么要合并：NSelect 是 remote 模式，选项来自服务端。
  * 若已绑定的那个实例不在当前 options 里（例如刚打开页面还没拉列表，
@@ -602,7 +602,7 @@ async function loadSuperFormFields(record: FormListItem): Promise<void> {
   }
 }
 
-// ==================== 在线文档模板（20261109 新增） ====================
+// 在线文档模板（20261109 新增）
 
 /** 在线文档模板选择弹窗的可见性与目标模式 */
 const templatePickerVisible = ref(false);
@@ -698,7 +698,7 @@ function bindOnlineDocTemplate(
  * 对方模式下只要还有绑定项，就不允许在当前模式下再绑一个。</p>
  *
  * <p>抽成公共函数是因为同一段规则要在三个地方用到：
- * 绑定超级表单、绑定在线文档模板、以及**复制模板文件之前**的预检 ——
+ * 绑定超级表单、绑定在线文档模板、以及复制模板文件之前的预检 ——
  * 少一处就少一个"某个入口忘了校验 ⇒ 绑出两个模式并存"的坑。</p>
  *
  * @returns true = 可以绑定；false = 已弹警告并中止
@@ -730,7 +730,7 @@ function canBindOnlineDocTemplate(source: 'custom' | 'one'): boolean {
 /**
  * 文件管理选择器确认回调。
  *
- * <p>模板文件必须**另存一份**：原文件以后在文件管理里被删除，模板仍然可用。
+ * <p>模板文件必须另存一份：原文件以后在文件管理里被删除，模板仍然可用。
  * 因此这里调后端复制接口拿副本的 fileId，流程侧只存副本 id。</p>
  */
 async function handleTemplatePicked(files: any[]) {
@@ -746,7 +746,7 @@ async function handleTemplatePicked(files: any[]) {
     return;
   }
 
-  // 20261109-chenweihua：复制**之前**先做互斥预检。
+  // 20261109-chenweihua：复制之前先做互斥预检。
   // 复制会真的在后端落一份文件（磁盘 + 数据库），如果复制完才发现绑定不了，
   // 副本就成了没人引用的孤儿文件 —— 用户在文件管理里看到一个多出来的文件，
   // 却不知道它是什么。所以先查再复制。
@@ -842,7 +842,7 @@ async function discardCopyTemplateFile(copyId: string) {
   }
 }
 
-// ==================== oa-office 表单（20261111 新增） ====================
+// oa-office 表单（20261111 新增）
 
 /**
  * 已尝试拉取过组件的 oa-office 表单项。
@@ -1048,7 +1048,7 @@ async function handleOaOfficePicked(picked: any, source: 'custom' | 'one'): Prom
   }
 }
 
-// ==================== 表单类型选项 ====================
+// 表单类型选项
 
 const customFormTypeOptions = [
   { label: '表单', value: FORM_TYPE_FORM },
@@ -1157,7 +1157,7 @@ function confirmOneModeClear(items: FormListItem[]): Promise<boolean> {
   });
 }
 
-// ==================== 数据源值类型 ====================
+// 数据源值类型
 
 const dataSourceValueTypes = ref<any[]>([
   { value: 'not', label: '无' },
@@ -1197,7 +1197,7 @@ const operators = ref<any[]>([
   { value: 'BETWEEN', label: '介于' }
 ]);
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const formColumnData = ref<FormFieldItem[]>([]);
 const formVersionList = reactive<Record<string, any>>({});
@@ -1487,7 +1487,7 @@ const currentEditingRecord = ref<FormFieldItem | null>(null);
 // 当前正在编辑数据库连接的字段索引（用于handleDatabaseConnectionConfirm回调）
 const formColumnIndex = ref<number>(-1);
 
-// ==================== 数据存储表格列定义 ====================
+// 数据存储表格列定义
 
 /**
  * 获取数据存储列定义
@@ -1556,7 +1556,7 @@ function getDataStorageColumns(parentRecord: FormFieldItem) {
   ];
 }
 
-// ==================== 展开行渲染 ====================
+// 展开行渲染
 
 /** 展开行渲染函数 */
 /**
@@ -1604,7 +1604,7 @@ function createEmptyDataStorage(): DataStorageItem {
   };
 }
 
-// ==================== 表单列表表格列定义 ====================
+// 表单列表表格列定义
 
 const formColumnList = [
   {
@@ -1813,7 +1813,7 @@ const formColumnList = [
   }
 ];
 
-// ==================== 表单字段列表表格列定义 ====================
+// 表单字段列表表格列定义
 
 /**
  * 20261111-chenweihua：当前字段表格是否展示 oa-office（type=7）的字段权限。
@@ -2012,7 +2012,7 @@ const normalFieldListColumns = [
   }
 ];
 
-// ==================== 渲染函数 ====================
+// 渲染函数
 
 /**
  * 字段表格列：oa-office 走三开关列，其余表单沿用存量属性列。
@@ -3092,7 +3092,7 @@ function renderStorageAddress(record: DataStorageItem, rowIndex: number, parentR
   return h('div', {}, elements);
 }
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 // 【修复】Vue 3 <script setup> 编译器会把模板里 setup 暴露的 ref 静态 unwrap，
 // 因此事件回调中写 `shareStepObj.value = val` 会被错误地编译为
@@ -3105,11 +3105,10 @@ function onShareStepUpdate(val: any) {
 }
 
 function selectShareFormStep() {
-  // ============================================================================
   // 【共享步骤下拉的处理函数】
   //
   // 产品语义（与 ProductOwner 2026-07-15 ）：
-  //   "共享其他步骤的表单"是把源步骤的每张表单**整张快照**成本步骤的新表单，
+  // "共享其他步骤的表单"是把源步骤的每张表单整张快照成本步骤的新表单，
   //   追加到本步骤现有的表单集合里；表单与表单之间是独立个体，不做字段去重 / 合并。
   //   共有四种情形：
   //     · N=0, M=0 ：本步骤和源步骤都没表单 → 共享前后都是 0 张，no-op；
@@ -3121,7 +3120,7 @@ function selectShareFormStep() {
   //   默认表单"只能有一个"规则 + 优先级（按用户描述重排）：
   //     ① 本步骤当前已经有 defaultForm=true 的表单 → 共享后的默认表单依然是它（源表单一律 false）；
   //     ② 本步骤当前没有默认，但源步骤有 defaultForm=true 的表单 → 沿用源那张的 defaultForm=true；
-  //     ③ 本步骤当前没有默认，源步骤也没有 defaultForm=true 的表单 → 把**第一张**源表单
+  // ③ 本步骤当前没有默认，源步骤也没有 defaultForm=true 的表单 → 把第一张源表单
   //        设为 defaultForm=true（约定俗成的兜底）。
   //   以上优先级链保证"默认表单只能有一个"严格成立 —— 不论走哪一档，结果里都恰好
   //   出现一张 defaultForm=true 的表单（或全 0 张即双方都没表单）。
@@ -3144,7 +3143,6 @@ function selectShareFormStep() {
   //
   // 【关于 __share_ref_*】selectShareFormStep 不再写入这种引用记录；但 syncFormListToParent
   //   里的【保存契约】注释明确：已持久化的历史 __share_ref_* 记录必须保留 / 不被剥离。
-  // ============================================================================
   if (!shareStepObj.value) return;
 
   // 由于 NSelect 上加了 labelInValue，update:value 收到的是 {value, label} 对象（或兜底字符串）。
@@ -3154,7 +3152,6 @@ function selectShareFormStep() {
   const shareStepName =
     obj?.label || (props.shareFormStepList || []).find((s: any) => (s.value || s.key) === shareStepId)?.label;
 
-  // ============================================================================
   // 【Bug A 修复 2026-07-15】拦截"自己共享给自己"。
   // 父组件 ProcessDefSet.setShareFormStepList 已经在当前步骤的 option 上加了
   // disabled=true（UI 拦截点击），但 Naive UI 的 disabled 仅渲染层拦截，
@@ -3168,7 +3165,6 @@ function selectShareFormStep() {
   //   2. 后续保存路径里 shareStepId 自引用导致 ProcessDefSet 序列化时
   //      形成 step → form → shareStepId → step 的环，潜在 NPE。
   // 这里加防御性早 return：shareStepId 与 curStepId 相等 → 直接拒绝。
-  // ============================================================================
   if (shareStepId && props.curStepId && shareStepId === props.curStepId) {
     console.warn(
       `[FormManagementPanel] 拒绝"自己共享给自己": shareStepId=${shareStepId} === curStepId=${props.curStepId}`
@@ -3198,7 +3194,7 @@ function selectShareFormStep() {
   //    也走 ① 档；即使 N>0 但本步骤都没设 defaultForm，也走 ②/③ 档。
   const localHasDefault = formListData.value.some(f => Boolean(f.defaultForm));
 
-  // 把源步骤的 defaultForm 标记捋一遍（可能多张 true，按产品要求取**第一张**当作本步骤默认）
+  // 把源步骤的 defaultForm 标记捋一遍（可能多张 true，按产品要求取第一张当作本步骤默认）
   const sourceDefaultFormId = shareFormList.find(f => Boolean(f.defaultForm))?.formId;
 
   // 算出来：本轮被 push 的表单里哪张应该 defaultForm=true
@@ -3211,7 +3207,7 @@ function selectShareFormStep() {
   }
 
   // ③/④/⑤ 把源步骤的每一张表单整张快照成本步骤的新表单，逐张 push 到 formListData。
-  //    幂等约束（2026-07-15 新增）：同一源步骤下同一张源表单，**不能**被重复共享。
+  // 幂等约束（2026-07-15 新增）：同一源步骤下同一张源表单，不能被重复共享。
   //    之前 sharedRef 已写入过同 (shareStepId, origFormId) 的话直接跳过本轮 push。
   //    - 历史快照 / 新快照都按 (shareStepId, origFormId) 唯一键识别；本步骤原表单
   //      不是从源 share 进来的（没有 shareStepId 标记），天然不会被命中。
@@ -3230,11 +3226,10 @@ function selectShareFormStep() {
 
   const addedForms: any[] = [];
   let newDefaultForm: any = null;
-  // ============================================================================
   // 【Bug E 修复 2026-07-15】本轮内部源 formList 重名防御。
   //
   // 背景：上面 existingShareKeys 只拦截"已经存在于 formListData 的同 (源步骤, 源 formId)"，
-  // 但**本轮源 shareFormList 内部**如果有两张以上表单的 formId 撞车（数据脏、源步骤
+  // 但本轮源 shareFormList 内部如果有两张以上表单的 formId 撞车（数据脏、源步骤
   // 历史遗留），下面这串赋值会出问题：
   //   1. cloned.formId 都被拼成同一个 `share_<stepId>_<origFormId>`，push 进 formListData
   //      后 formId 重复 → NTreeSelect / 表格用 formId 作 key 会渲染错位；
@@ -3245,7 +3240,6 @@ function selectShareFormStep() {
   // 这里在循环体顶部加一层"本轮已分配的 origFormId"集合，遇到重复直接跳过 + 警告，
   // 不让其污染 formListData。同时把 existingShareKeys 合并进来作为同一闸门：
   // 一旦本轮处理过，下一张即便源数据再 dirty 也不会重复入列。
-  // ============================================================================
   for (const shareForm of shareFormList) {
     if (!shareForm) continue;
     const origFormId = String(shareForm.formId ?? '');
@@ -3456,7 +3450,6 @@ async function addOneForm(values: any[]) {
  * 这样 ProcessDefSet.handleSave 在序列化 nodeData.form 时能拿到最新的表单列表，
  * 同时切换步骤时 setShareFormStepList 也能正确判断"该步骤是否有表单"。
  *
- * ============================================================================
  * 【Bug F 修复 2026-07-15】懒更新 + 引用短路。
  *
  * 修复前：
@@ -3468,7 +3461,7 @@ async function addOneForm(values: any[]) {
  *
  * 更糟的是：因为父组件 ProcessDefSet.updateFormManagementConfigs 在拿到子组件
  * emit 的 formConfig 后会 Object.assign 到 curFlowNodeData.form / nodeData.form，
- * 这本身又是一次深拷贝。也就是说子组件 → 父组件这一条路径上会跑**两次**深拷贝：
+ * 这本身又是一次深拷贝。也就是说子组件 → 父组件这一条路径上会跑两次深拷贝：
  *   ① syncFormListToAllFlowNodeData（子组件内）
  *   ② Object.assign(nodeData.form, JSON.parse(JSON.stringify(config)))（父组件）
  * 等于无谓的 2 倍成本。
@@ -3483,7 +3476,6 @@ async function addOneForm(values: any[]) {
  *
  * 失败兜底：指纹碰撞（极低概率）的代价是父组件少拿到一次新数据，watch 会发现
  * 引用变化做下一次的浅对比兜底 —— 不会破坏功能正确性，仅可能多一次深拷贝。
- * ============================================================================
  */
 let _lastSyncFingerprint: string | null = null;
 function syncFormListToAllFlowNodeData(list: FormListItem[]) {
@@ -4009,18 +4001,16 @@ function syncFormListToParent() {
   // 这里直接调 syncToParent() 让父组件 props.formConfig.formList 同步成最新的 formListData。
   syncToParent();
 
-  // ============================================================================
   // 【保存契约 / 不要剥离的前端标记】
   //
   // formListData 中允许出现 type=-1 / shareOnlyRef=true / formId 以 "__share_ref_"
   // 开头的引用记录，用于表达"本步骤共享自 XXX 步骤"这一前端语义：
-  //   - 这类条目**会被原样持久化到后端**，不要在保存/反序列化路径里把它们当成脏数据剔除；
+  // - 这类条目会被原样持久化到后端，不要在保存/反序列化路径里把它们当成脏数据剔除；
   //   - 渲染层（ProcessDefSet 表格 / form 表单选择器）按 type / shareOnlyRef 识别后，
   //     应只渲染为顶部"已共享自：xxx 步骤"提示，不可当成真正的可编辑业务表单处理；
   //   - 后端读取时把这条记录原样塞回 formListData，前端 selectShareFormStep 当前已经
-  //     不再生成这种记录（边界 no-op），但**已持久化的历史记录必须保留**——它们代表
+  // 不再生成这种记录（边界 no-op），但已持久化的历史记录必须保留——它们代表
   //     用户当初建立共享关系时留下的标记，删除就等于丢失"共享自 X"的溯源信息。
-  // ============================================================================
 }
 
 function setFormFieldAttri(fieldId: string, attriSet: string) {
@@ -4611,7 +4601,7 @@ function handleDatabaseConnectionConfirm(config: any) {
   }
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 // 记录上一次的 curStepId, 用于判断 props.formConfig 的变化是"切步骤"还是"同步骤重赋"
 let lastStepId: string | null = null;
@@ -4655,11 +4645,11 @@ watch(
       // 用户看不到自己刚才在配"超级表单"/"在线文档"，只能重新点一遍。
       //
       // 【20261109-chenweihua 修跨步骤泄漏】原来写成 `if (newVal.formType) ...`，
-      // 意思是"库里有这个键才回填，没有就保持本地值"。但本地值此时是**上一个步骤**的选择：
+      // 意思是"库里有这个键才回填，没有就保持本地值"。但本地值此时是上一个步骤的选择：
       //   步骤 A 配过 formType='6' → 切到步骤 B（B 是老数据，库里没有 formType 键）
       //   → B 的下拉仍显示【超级表单】→ B 的表单树选择器被隐藏（v-if="customFormType==='1'"），
       //     用户看不见 B 实际绑着的普通表单，还可能以为 B 没绑表单。
-      // 所以正确口径是：**有键回填、无键重置为默认值**。
+      // 所以正确口径是：有键回填、无键重置为默认值。
       // （有键时不会误重置：syncToParent 每次都会把这四个键写进 formConfig。）
       customFormType.value = newVal.formType ? String(newVal.formType) : DEFAULT_FORM_TYPE;
       customDocumentType.value = newVal.documentType ? String(newVal.documentType) : DEFAULT_DOCUMENT_TYPE;
@@ -4677,7 +4667,6 @@ watch(
         if (!f.formId) continue;
         // 自动回填编辑标志
         allFormEditFlag[`${f.formId}-${f.formVersion}`] = true;
-        // ============================================================================
         // 【Bug B 修复 2026-07-15】type 归一化的范围收窄。
         //
         // 修复前：
@@ -4686,14 +4675,13 @@ watch(
         // 混着存，但阈值定成"等于 1"过窄 —— 文档型表单（type=2）、移动端表单（type=3）
         // 等合法业务类型会被静默改成 PC 表单。
         //
-        // 共享快照路径里这条尤其致命：selectShareFormStep 会**保留源表单的 type 原值**
+        // 共享快照路径里这条尤其致命：selectShareFormStep 会保留源表单的 type 原值
         // 推入 formListData（包括 type=2 的文档型），下一次切换步骤回来时，本段逻辑会把
         // 文档型快照误改为 PC 表单，用户再打开时类型已丢失。
         //
-        // 修复策略：只把"空 / NaN / undefined"这种**真正的脏值**归一化为 1，
+        // 修复策略：只把"空 / NaN / undefined"这种真正的脏值归一化为 1，
         // 已有的合法非 1 值（2/3 等）保留不动。Number(undefined)=NaN，
         // Number(null)=0，Number('')=0 —— 这三类都会被判定为"空值"而改写。
-        // ============================================================================
         const typeNum = Number(f.type);
         const isTypeEmpty = !Number.isFinite(typeNum) || typeNum <= 0;
         if (isTypeEmpty) {
@@ -4719,13 +4707,13 @@ watch(
       // 把源表单（可能 type=2 文档型）克隆过来并标 defaultForm=true —— 这张 def 找不到，
       // 紧接着下面的兜底：
       //   if (!def) { fallbackTarget.defaultForm = true; }
-      // 会把"第一个 type=1 的本步骤原表单"再标成 defaultForm=true，**抢占共享默认**。
+      // 会把"第一个 type=1 的本步骤原表单"再标成 defaultForm=true，抢占共享默认。
       // 后果：用户从源步骤共享过来的默认表单被本步骤原表单顶替，共享的 ②/③ 档决策
       //       在持久化（保存→再编辑）场景下完全失效。
       //
       // 修复策略：
       //   1. def 改为"任意 type 的 defaultForm=true"，让共享的默认表单也被识别；
-      //   2. 兜底"没默认就标第一个 type=1"只在**真的没有任何 defaultForm=true**时触发，
+      // 2. 兜底"没默认就标第一个 type=1"只在真的没有任何 defaultForm=true时触发，
       //      且只对 type=1 的兜底目标生效（避免把 type=2 的文档型错误标默认）。
       //   3. 默认表单"只能有一个"由共享决策层保证，watch 这里只负责兜底补缺，不主动改写
       //      已有的默认归属（这是上次的根因）。
@@ -4777,7 +4765,6 @@ watch(
 watch(
   () => props.curStepId,
   (newStepId, oldStepId) => {
-    // ============================================================================
     // 【Bug D 修复 2026-07-15】切换步骤时清掉"共享步骤下拉"的选中值。
     //
     // 修复前：shareStepObj 仅在 onShareStepUpdate 里被赋值，没有任何 watch 重置它。
@@ -4790,7 +4777,6 @@ watch(
     //
     // 修复策略：watch curStepId 变化时把 shareStepObj 设为 null，模板上下拉回到 placeholder。
     // 这样切回旧步骤时也是干净状态，用户重新选源。
-    // ============================================================================
     if (newStepId !== oldStepId) {
       shareStepObj.value = null;
     }
@@ -4823,7 +4809,7 @@ onMounted(() => {
 // 是纯白开销）。表单树的消费方都直接读 props.formopts（模板 / initStepDefaultFormList），
 // 不依赖该 watch，故整体删除，行为零变化。
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 const showMoreFormSetting = computed(() => formListData.value.length > 1);
 
@@ -5186,7 +5172,7 @@ function setFormSource() {
 
             <!--
  公共模式：当前仅"拼接显示"一种模式，因此该区域默认始终展示。
-                 保留 NFormItem 作为视觉分组，避免破坏后续如果新增"合并/分页显示"模式的扩展能力。 
+                 保留 NFormItem 作为视觉分组，避免破坏后续如果新增"合并/分页显示"模式的扩展能力。
 -->
             <NFormItem v-if="effectiveFormDisplay === 'splice'" label="公共模式:" style="margin-bottom: 0">
               <NCheckboxGroup

@@ -40,7 +40,7 @@ const active = computed(() => appConfig.value !== null && appConfig.value.pos ==
 /** 弹框内统一用非空配置（active 已保证非空） */
 const cfg = computed(() => appConfig.value!);
 
-// ==================== 弹框状态与下钻 ====================
+// 弹框状态与下钻
 
 const show = ref(false);
 /**
@@ -104,7 +104,7 @@ function goBack() {
   drillStack.value.pop();
 }
 
-// ==================== 渲染数据（一次计算，模板不递归） ====================
+// 渲染数据（一次计算，模板不递归）
 
 /** 递归收集分组下的叶子应用（样式2/4/5 的卡片/行/ chips 数据） */
 function leavesOf(item: DefaultMenuOption): DefaultMenuOption[] {
@@ -143,7 +143,7 @@ function fallbackOf(item: DefaultMenuOption): string {
   return (item.label || '').charAt(0);
 }
 
-// ==================== type=url 的内容（站内组件 / 站外 iframe） ====================
+// type=url 的内容（站内组件 / 站外 iframe）
 
 /** iframe 地址白名单：仅 http(s) 绝对地址或单 / 开头同源相对路径，其余视为无效 */
 const iframeSrc = computed(() => {

@@ -19,7 +19,8 @@ export function formatTime(t?: string | null): string {
 
 export function downloadOss(ossId?: string | null) {
   if (!ossId) return;
-  window.open(`/dev-api/resource/oss/download/${ossId}`);
+  const base = import.meta.env.VITE_APP_BASE_API || '/dev-api';
+  window.open(`${base}/resource/oss/download/${ossId}`);
 }
 
 export const DOC_TYPE_LABELS: Record<string, string> = {

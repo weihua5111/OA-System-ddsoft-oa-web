@@ -60,7 +60,7 @@ import {
 import { uploadToHref } from '@/service/api/unified-upload';
 import { getLocale } from '@/utils/format';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 执行状态 */
 type ExecutionStatus = 'not_started' | 'executing' | 'paused' | 'completed';
@@ -217,7 +217,7 @@ const emit = defineEmits<{
   (e: 'viewDeliverable', item: Deliverable): void;
 }>();
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 执行状态映射 */
 const EXECUTION_STATUS_MAP: Record<
@@ -266,7 +266,7 @@ const DELIVERABLE_STATUS_MAP: Record<
   rejected: { label: '已驳回', type: 'error' }
 };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 // 20261105-chenweihua 以下六个 prop 由「必填」改为「可选」，消除控制台
 // [Vue warn]: Missing required prop 存量告警（联调实测：合同详情 26 个 Tab 遍历共 28 条）。
@@ -296,7 +296,7 @@ interface Props {
   loading?: boolean;
 }
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const message = useMessage();
 const dialog = useDialog();
@@ -369,7 +369,7 @@ const priorityOptions: SelectOption[] = [
   { label: '高', value: 'high' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 执行状态信息 */
 const statusInfo = computed(() => {
@@ -802,7 +802,7 @@ const acceptanceColumns: DataTableColumns<AcceptanceNode> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 暂停执行 */
 function handlePause() {

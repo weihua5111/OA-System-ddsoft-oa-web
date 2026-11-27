@@ -36,7 +36,7 @@ defineOptions({ name: 'SpecialSystemIndex' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const specialLoading = ref(false);
 const activeTab = ref('all');
@@ -53,7 +53,7 @@ const tabList = ref<{ label: string; value: string }[]>([
 // 轮播图列表
 const bannerList = ref<SpecialBanner[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 // 全部专题（权限过滤后）
 const allSpecials = computed(() => {
@@ -68,7 +68,7 @@ function filterByType(type: string) {
   return allSpecials.value.filter(item => item.classifyCode === type);
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载专题数据 */
 async function loadSpecialData() {

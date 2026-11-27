@@ -99,7 +99,7 @@ defineExpose({
   top: 0;
   z-index: 2;
   /*
-  背景不能写 var(--n-color)：在这个上下文里它是 naive 的**主色**（蓝色），
+  背景不能写 var(--n-color)：在这个上下文里它是 naive 的主色（蓝色），
   会把整条工具栏染成蓝底。继承父级（el-card__body）的背景最稳，
   深色主题也跟着对。
   */

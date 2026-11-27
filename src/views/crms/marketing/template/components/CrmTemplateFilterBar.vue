@@ -16,7 +16,7 @@ interface Props {
   /**
    * 模板分类选项。
    *
-   * 20261102-chenweihua：列的是**真实存在的分类**（从 /crm/template-category/list 取），
+   * 20261102-chenweihua：列的是真实存在的分类（从 /crm/template-category/list 取），
    * 不再是写死的「祝福短信 / 促销广告 / 日常短信 / 其它」——
    * 写死那套在下拉里点得到、库里却查不到，筛出来永远是 0 行。
    */

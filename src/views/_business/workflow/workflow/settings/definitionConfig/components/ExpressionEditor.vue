@@ -61,7 +61,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 表达式内容 */
 const expressionText = ref('');
@@ -72,7 +72,7 @@ const autoBeginNumber = ref(1);
 /** 编号显示长度 */
 const autoNumberLength = ref(0);
 
-// ==================== 表达式变量 ====================
+// 表达式变量
 
 /** 时间变量 */
 const timeVariables = [
@@ -111,7 +111,7 @@ const flowVariables = [
 /** 步骤变量 */
 const stepVariables = [{ label: '步骤名称', value: '{FTN}', example: '部门审批' }];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 插入表达式变量 */
 function insertVariable(value: string) {

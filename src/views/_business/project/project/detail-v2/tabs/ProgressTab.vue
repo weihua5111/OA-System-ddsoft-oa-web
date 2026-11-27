@@ -18,7 +18,7 @@ import {
 
 const message = useMessage();
 
-// ============== Mock 数据 ==============
+// Mock 数据
 
 /** 进度总览数据 */
 const progressOverview = ref({
@@ -77,7 +77,7 @@ const delayedTasks = ref([
   { id: 5, name: '测试用例编写', assignee: '卜祥辉', planDate: '2024-09-10', delayDays: 0, status: '正常' }
 ]);
 
-// ============== 计算属性 ==============
+// 计算属性
 
 /** 工期进度百分比 */
 const scheduleProgress = computed(() => {
@@ -133,7 +133,7 @@ function formatVariance(variance: number): string {
   return `${variance}%`;
 }
 
-// ============== 方法 ==============
+// 方法
 
 function viewTaskDetail(name: string) {
   message.info(`查看任务详情：${name}`);

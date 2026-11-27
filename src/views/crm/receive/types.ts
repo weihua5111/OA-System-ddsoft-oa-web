@@ -4,7 +4,7 @@
  * @date 2026-04-23
  */
 
-// ==================== 枚举类型 ====================
+// 枚举类型
 
 /** 收款状态 */
 export type CrmReceiveStatus = 'pending' | 'partial' | 'received' | 'confirmed';
@@ -15,7 +15,7 @@ export type CrmReceiveMethod = 'bank_transfer' | 'cash' | 'check' | 'commercial_
 /** 确认状态 */
 export type CrmConfirmStatus = 'unconfirmed' | 'confirmed' | 'rejected';
 
-// ==================== 接口类型 ====================
+// 接口类型
 
 /** 收款记录 */
 export interface CrmReceive {
@@ -90,7 +90,7 @@ export interface CrmReceiveConfirmParams {
   remark?: string;
 }
 
-// ==================== 常量映射 ====================
+// 常量映射
 
 /** 收款状态颜色 */
 export const CrmReceiveStatusColors: Record<CrmReceiveStatus, string> = {

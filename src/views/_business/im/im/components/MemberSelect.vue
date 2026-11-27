@@ -42,7 +42,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 搜索关键字 */
 const searchKeyword = ref('');
@@ -68,12 +68,12 @@ const loading = ref(false);
 /** 搜索防抖定时器 */
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 已选择的 ID 集合 */
 const selectedIds = computed(() => new Set(props.selectedMembers.map(m => m.id)));
 
-// ========== API 请求 ==========
+// API 请求
 
 /** 获取常用联系人 */
 async function fetchOftenUsers() {
@@ -179,7 +179,7 @@ async function searchUsers(keyword: string) {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 获取头像 URL */
 function getAvatarUrl(user: Member): string {
@@ -221,7 +221,7 @@ function isSelected(userId: string): boolean {
   return selectedIds.value.has(userId);
 }
 
-// ========== 过滤后的列表 ==========
+// 过滤后的列表
 
 /** 过滤后的收藏联系人 */
 const filteredFavUsers = computed(() => {
@@ -242,7 +242,7 @@ const filteredDeptUsers = computed(() => {
   return deptUsers.value.filter(u => u.name?.toLowerCase().includes(kw));
 });
 
-// ========== 监听器 ==========
+// 监听器
 
 /** 搜索防抖 */
 watch(searchKeyword, val => {

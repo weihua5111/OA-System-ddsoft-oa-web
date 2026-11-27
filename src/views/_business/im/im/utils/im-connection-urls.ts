@@ -117,7 +117,7 @@ export function getImAuthToken(): string {
  * 只认 SSO 统一存储写入的 `sso_user`（见 utils/sso.ts 的 SSO_KEYS.USER，
  * 写入点：store/modules/auth/index.ts 的 loginByTokenWithUserInfo / router/guard/route.ts）。
  *
- * 刻意不读 USER_ID / user_id / pro__USER_ID：全仓非 design 代码里**没有任何写入点**，
+ * 刻意不读 USER_ID / user_id / pro__USER_ID：全仓非 design 代码里没有任何写入点，
  * 它们只可能是旧系统的历史残留。一旦残留值 ≠ 当前登录用户，就会拼出错误的 userId，
  * 导致后端票据校验不通过、握手被拒 —— 而且是静默失败，非常难查。
  * （`pro__USER_ID` 属 design 子应用的命名空间，跨应用读取本身就不该发生。）
@@ -186,7 +186,7 @@ export function buildImLongPollingUrl(): string {
  * 凭据只能走 URL，所以用一次性短时效票据顶替长期令牌（令牌本身不出现在 URL 上）。
  *
  * 票据由调用方 connectSSE() 提前预热（ensureImConnectionTicket）后落到缓存，这里同步读取。
- * 拿不到票据时**仍返回地址**：让后端直接回 401，EventSource 触发 onerror 继续降级；
+ * 拿不到票据时仍返回地址：让后端直接回 401，EventSource 触发 onerror 继续降级；
  * 若返回空串，EventSource('') 会拿当前页面 HTML 当 200 并触发 onopen，前端会误判已连上。
  */
 export function buildImSseUrl(): string {

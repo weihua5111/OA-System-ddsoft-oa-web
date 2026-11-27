@@ -132,7 +132,7 @@ export function buildCustomerCareColumns(handlers: CrmCustomerCareActionHandlers
 /**
  * 按状态给出该行可用的动作。
  *
- * 20261028-chenweihua：原型《客户关怀》的行内动作是**跟着状态变**的 ——
+ * 20261028-chenweihua：原型《客户关怀》的行内动作是跟着状态变的 ——
  * 未处理给「处理 / 忽略」，已处理给「编辑 / 撤销」，已忽略与已过期只留前两个跳转。
  * 之前不分状态地把「处理 / 忽略」挂在每一行上，用户点已处理那一行会看到
  * 「忽略」这个在那个状态下没有意义的按钮。

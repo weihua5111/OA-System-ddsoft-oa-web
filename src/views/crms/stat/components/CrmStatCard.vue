@@ -8,8 +8,8 @@
  *
  * 20261103-chenweihua：改用 CRM 令牌，并和工作台的 DashboardMetricCard 统一外观。
  *
- * ① **不再用 `background: var(--n-color, transparent)`** ——
- *    `--n-color` 是 naive 的**内部变量**，它由祖先的 naive 组件（原先是壳里那张 NCard）提供；
+ * ① 不再用 `background: var(--n-color, transparent)` ——
+ *    `--n-color` 是 naive 的内部变量，它由祖先的 naive 组件（原先是壳里那张 NCard）提供；
  *    一旦祖先不是 naive 组件，CSS 变量会继续向上继承，
  *    于是这张卡会继承到外层某个蓝色 --n-color，整片变成蓝底蓝字（实测）。
  *    组件自己的颜色一律走 --crm-* 令牌，不依赖 naive 内部变量。

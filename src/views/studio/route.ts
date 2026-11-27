@@ -35,7 +35,7 @@ export const STUDIO_PREVIEW_PATH = '/studio/preview';
 export const STUDIO_PREVIEW_ROUTE_NAME = 'studio_preview';
 
 /**
- * 拼预览地址。带 pageId 时为**页面永久链**（可配菜单）；
+ * 拼预览地址。带 pageId 时为页面永久链（可配菜单）；
  * 仅 projectId 时预览文档默认页（分享链接兼容）。
  * 20260923-chenweihua
  */
@@ -84,7 +84,7 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
 /**
- * 设计 / 原型 / 白板**不再是可切换的模式**（2026-09-17 由用户更正）。
+ * 设计 / 原型 / 白板不再是可切换的模式（2026-09-17 由用户更正）。
  *
  * 三者融合为同一个统一工具：同一张画布、同一份节点数据，
  * 设计组件、原型交互、白板便签/形状可以随时混用，不存在「先切到白板才能画便签」的门禁。

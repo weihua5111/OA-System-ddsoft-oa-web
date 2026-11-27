@@ -42,7 +42,7 @@ const iconMap = {
 };
 const getIconClass = name => iconMap[name] || 'i-carbon-circle-dash';
 
-// ==================== 全局状态 ====================
+// 全局状态
 const currentPage = ref('home');
 const currentNoticeType = ref('tender');
 const currentDetailId = ref(1);
@@ -50,7 +50,7 @@ const searchType = ref('all');
 const searchKeyword = ref('');
 const hotWords = ['信息化建设', '医疗设备', '市政工程', '物业服务'];
 
-// ==================== 通用映射 ====================
+// 通用映射
 const typeMap = {
   tender: '招标公告',
   award: '中标公示',
@@ -64,7 +64,7 @@ const tagTypeMap = {
   cancellation: 'danger'
 };
 
-// ==================== 首页数据 ====================
+// 首页数据
 const banners = ref([
   {
     title: '阳光交易 智慧采购',
@@ -318,7 +318,7 @@ const hotRank = ref([
   { title: '政务服务中心信息化升级' }
 ]);
 
-// ==================== 列表页数据 ====================
+// 列表页数据
 const pageTitle = computed(() => typeMap[currentNoticeType.value] || '招标公告');
 const filters = ref({ type: 'all', area: 'all', time: 'all' });
 const sortBy = ref('date');
@@ -351,7 +351,7 @@ const timeOptions = [
 
 const noticeList = computed(() => noticeData.value);
 
-// ==================== 详情页数据 ====================
+// 详情页数据
 const currentDetail = computed(() => {
   return noticeData.value.find(n => n.id === currentDetailId.value) || noticeData.value[0];
 });
@@ -362,7 +362,7 @@ const relatedNotices = [
   '政府采购信用评价管理办法解读'
 ];
 
-// ==================== 供应商库数据 ====================
+// 供应商库数据
 const supplierTotal = ref(4528);
 const supplierSort = ref('rating');
 const supplierCategories = [
@@ -464,7 +464,7 @@ const supplierList = ref([
   }
 ]);
 
-// ==================== 办事指南数据 ====================
+// 办事指南数据
 const guideCategories = [
   {
     title: '供应商入库',
@@ -492,7 +492,7 @@ const guideCategories = [
   }
 ];
 
-// ==================== 开标日历数据 ====================
+// 开标日历数据
 const selectedDate = ref(new Date());
 const selectedDateStr = computed(() => {
   const d = selectedDate.value;
@@ -515,7 +515,7 @@ const dayBidList = ref([
   { time: '14:30', name: '污水处理厂设备更新项目', room: '第二开标室' }
 ]);
 
-// ==================== 政策法规数据 ====================
+// 政策法规数据
 const policyTab = ref('national');
 const policyKeyword = ref('');
 const policyList = ref([
@@ -563,7 +563,7 @@ const policyList = ref([
   }
 ]);
 
-// ==================== 异议投诉数据 ====================
+// 异议投诉数据
 const complaintForm = ref({
   type: 'objection',
   projectNo: '',
@@ -574,7 +574,7 @@ const complaintForm = ref({
 });
 const queryCode = ref('');
 
-// ==================== 方法函数 ====================
+// 方法函数
 const handleSearch = () => {
   if (!searchKeyword.value.trim()) return;
   currentPage.value = 'noticeList';
@@ -749,7 +749,7 @@ const scrollToTop = () => {
 
     <!-- 页面主体内容 -->
     <main class="page-content">
-      <!-- ===================== 首页 ===================== -->
+      <!-- 首页 -->
       <div v-if="currentPage === 'home'" class="home-page">
         <!-- Banner轮播 -->
         <NCarousel :show-dots="true" dot-type="line" arrow-hover="true" class="banner-carousel" style="height: 420px">
@@ -1038,7 +1038,7 @@ const scrollToTop = () => {
         </div>
       </div>
 
-      <!-- ===================== 公告列表页 ===================== -->
+      <!-- 公告列表页 -->
       <div v-else-if="currentPage === 'noticeList'" class="list-page">
         <div class="container">
           <NBreadcrumb separator="/">
@@ -1221,7 +1221,7 @@ const scrollToTop = () => {
         </div>
       </div>
 
-      <!-- ===================== 公告详情页 ===================== -->
+      <!-- 公告详情页 -->
       <div v-else-if="currentPage === 'noticeDetail'" class="detail-page">
         <div class="container">
           <NBreadcrumb separator="/">
@@ -1284,7 +1284,7 @@ const scrollToTop = () => {
  20261123-chenweihua：<tr> 必须挂在 <tbody> 下。浏览器会隐式补 tbody，
                        但 Vue 编译器按 HTML 规范校验，直接写 table > tr 会为每一行刷一条
                        「<tr> cannot be child of <table>」warning，整页编译一次就是一片刷屏。
-                       .detail-table 的样式都是后代选择器（th/td），加 tbody 不影响外观。 
+                       .detail-table 的样式都是后代选择器（th/td），加 tbody 不影响外观。
 -->
                   <table class="detail-table">
                     <tbody>
@@ -1386,7 +1386,7 @@ const scrollToTop = () => {
         </div>
       </div>
 
-      <!-- ===================== 供应商库 ===================== -->
+      <!-- 供应商库 -->
       <div v-else-if="currentPage === 'supplier'" class="supplier-page">
         <div class="container">
           <NBreadcrumb separator="/">
@@ -1513,7 +1513,7 @@ const scrollToTop = () => {
         </div>
       </div>
 
-      <!-- ===================== 办事指南 ===================== -->
+      <!-- 办事指南 -->
       <div v-else-if="currentPage === 'guide'" class="guide-page">
         <div class="container">
           <NBreadcrumb separator="/">
@@ -1623,7 +1623,7 @@ const scrollToTop = () => {
         </div>
       </div>
 
-      <!-- ===================== 开标日历 ===================== -->
+      <!-- 开标日历 -->
       <div v-else-if="currentPage === 'calendar'" class="calendar-page">
         <div class="container">
           <NBreadcrumb separator="/">
@@ -1686,7 +1686,7 @@ const scrollToTop = () => {
         </div>
       </div>
 
-      <!-- ===================== 政策法规 ===================== -->
+      <!-- 政策法规 -->
       <div v-else-if="currentPage === 'policy'" class="policy-page">
         <div class="container">
           <NBreadcrumb separator="/">
@@ -1779,7 +1779,7 @@ const scrollToTop = () => {
         </div>
       </div>
 
-      <!-- ===================== 异议投诉 ===================== -->
+      <!-- 异议投诉 -->
       <div v-else-if="currentPage === 'complaint'" class="complaint-page">
         <div class="container">
           <NBreadcrumb separator="/">
@@ -2011,7 +2011,7 @@ const scrollToTop = () => {
 </template>
 
 <style scoped>
-/* ========== 全局基础 ========== */
+/* 全局基础 */
 .bidding-platform {
   /* 20260813-修复 /svc/bidding 无法滚动：
      BlankLayout 外层为 overflow-hidden + h-full，子页面必须自建滚动容器；
@@ -2125,7 +2125,7 @@ const scrollToTop = () => {
   justify-content: center;
 }
 
-/* ========== 顶部工具条 ========== */
+/* 顶部工具条 */
 .top-bar {
   background: rgba(15, 23, 42, 0.88);
   backdrop-filter: blur(10px);
@@ -2181,7 +2181,7 @@ const scrollToTop = () => {
   margin-right: 4px;
 }
 
-/* ========== Logo+搜索区 ========== */
+/* Logo+搜索区 */
 .header-main {
   background:
     linear-gradient(135deg, rgba(15, 23, 42, 0.68), rgba(15, 23, 42, 0.28)),
@@ -2317,7 +2317,7 @@ const scrollToTop = () => {
   gap: 4px;
 }
 
-/* ========== 主导航 ========== */
+/* 主导航 */
 .main-nav {
   background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(10px);
@@ -2420,7 +2420,7 @@ const scrollToTop = () => {
   transform: translateY(0);
 }
 
-/* ========== 通用面板 ========== */
+/* 通用面板 */
 .panel {
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(148, 163, 184, 0.18);
@@ -2504,7 +2504,7 @@ const scrollToTop = () => {
   padding: 16px 24px;
 }
 
-/* ========== 首页 ========== */
+/* 首页 */
 .banner-carousel :deep(.el-carousel__item) {
   overflow: hidden;
 }
@@ -3179,7 +3179,7 @@ const scrollToTop = () => {
   color: var(--text-3);
 }
 
-/* ========== 侧边栏通用 ========== */
+/* 侧边栏通用 */
 .side-panel {
   background: rgb(var(--container-bg-color));
   border-radius: 18px;
@@ -3250,7 +3250,7 @@ const scrollToTop = () => {
   transition: color 0.2s;
 }
 
-/* ========== 列表页 ========== */
+/* 列表页 */
 .list-page {
   padding: 24px 0 40px;
 }
@@ -3447,7 +3447,7 @@ const scrollToTop = () => {
   border-top: 1px solid var(--line-color);
 }
 
-/* ========== 详情页 ========== */
+/* 详情页 */
 .detail-page {
   padding: 24px 0 40px;
 }
@@ -3556,7 +3556,7 @@ const scrollToTop = () => {
   gap: 10px;
 }
 
-/* ========== 供应商库 ========== */
+/* 供应商库 */
 .supplier-page {
   padding: 24px 0 40px;
 }
@@ -3766,7 +3766,7 @@ const scrollToTop = () => {
   color: var(--text-3);
 }
 
-/* ========== 办事指南 ========== */
+/* 办事指南 */
 .guide-page {
   padding: 24px 0 40px;
 }
@@ -3851,7 +3851,7 @@ const scrollToTop = () => {
   color: #475569;
 }
 
-/* ========== 开标日历 ========== */
+/* 开标日历 */
 .calendar-page {
   padding: 24px 0 40px;
 }
@@ -3931,7 +3931,7 @@ const scrollToTop = () => {
   color: var(--text-3);
 }
 
-/* ========== 政策法规 ========== */
+/* 政策法规 */
 .policy-page {
   padding: 24px 0 40px;
 }
@@ -4009,7 +4009,7 @@ const scrollToTop = () => {
   margin: 0;
 }
 
-/* ========== 异议投诉 ========== */
+/* 异议投诉 */
 .complaint-page {
   padding: 24px 0 40px;
 }
@@ -4042,7 +4042,7 @@ const scrollToTop = () => {
   padding-left: 4px;
 }
 
-/* ========== 底部 ========== */
+/* 底部 */
 .app-footer {
   background: #1e293b;
   color: var(--text-3);
@@ -4099,7 +4099,7 @@ const scrollToTop = () => {
   font-size: 12px;
 }
 
-/* ========== 悬浮工具 ========== */
+/* 悬浮工具 */
 .float-tools {
   position: fixed;
   right: 24px;

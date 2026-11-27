@@ -6,9 +6,7 @@ import { reactive } from 'vue';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型
-// ============================================================
 
 /** 发票状态：待匹配 → 已匹配 / 差异待处理 → 已挂账 → 已付款（异常出口：已退票） */
 export type InvoiceStatus = 'pending' | 'matched' | 'diff' | 'posted' | 'returned' | 'paid';
@@ -105,9 +103,7 @@ export interface PaymentRequest {
 /** 付款计划在页面上呈现的状态（发票侧视角，不等于付款申请状态） */
 export type PlanStatus = 'unpaid' | 'approving' | 'approved' | 'paid' | 'suspended' | 'none';
 
-// ============================================================
 // 字典
-// ============================================================
 
 export const invoiceStatusLabel: Record<InvoiceStatus, string> = {
   pending: '待匹配',
@@ -150,9 +146,7 @@ export const planStatusLabel: Record<PlanStatus, string> = {
   none: '无付款计划'
 };
 
-// ============================================================
 // 口径常量（阈值只允许出现在数据层）
-// ============================================================
 
 /** 法定税率档位，开票税率必须落在其中 */
 export const TAX_RATE_OPTIONS = [0.01, 0.03, 0.06, 0.09, 0.13];
@@ -167,9 +161,7 @@ export const DIFF_RATE_ALERT = 0.15;
 /** 对账及时率目标线：低于该值即视为对账时效不达标 */
 export const TIMELY_RATE_TARGET = 0.9;
 
-// ============================================================
 // 工具
-// ============================================================
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -213,9 +205,7 @@ function round4(v: number): number {
   return Number(v.toFixed(4));
 }
 
-// ============================================================
 // 种子数据
-// ============================================================
 
 export const poSeed: Po[] = [
   {
@@ -992,9 +982,7 @@ export const paymentSeed: PaymentRequest[] = [
   }
 ];
 
-// ============================================================
 // 状态
-// ============================================================
 
 export const sdb = reactive({
   pos: poSeed.map(p => ({ ...p })) as Po[],
@@ -1021,9 +1009,7 @@ export function partnerName(id: string): string {
   return db.partners.find(p => p.id === id)?.shortName ?? id;
 }
 
-// ============================================================
 // 派生口径（页面与子组件一律读这里的函数，不自行计算）
-// ============================================================
 
 /** 发票未税金额（万元） */
 export function invoiceAmountExTax(inv: Invoice): number {
@@ -1236,9 +1222,7 @@ export function settlementMetrics(): SettlementMetrics {
   };
 }
 
-// ============================================================
 // 动作
-// ============================================================
 
 /** 新建发票：入账前必须过重复号、税率区间与三单归属校验 */
 export async function createInvoice(input: {

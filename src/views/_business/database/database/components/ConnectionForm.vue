@@ -163,7 +163,7 @@ async function handleTestConnection() {
       connectTimeout: props.modelValue.connectTimeout
     });
 
-    // 🔴 request() 返回 flat 包装，TestConnectionResult 在 .data 里。
+    // request() 返回 flat 包装，TestConnectionResult 在 .data 里。
     //    不解构的话 result.success 恒为 undefined，测试连接永远显示「连接失败」。
     testResult.value = {
       success: result?.success === true,

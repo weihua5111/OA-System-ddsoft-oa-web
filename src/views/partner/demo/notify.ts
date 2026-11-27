@@ -9,9 +9,7 @@ import { reactive } from 'vue';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与字典
-// ============================================================
 
 /** 消息分类 */
 export type MessageCategory = 'system' | 'approval' | 'expiry' | 'risk' | 'performance' | 'biz';
@@ -103,9 +101,7 @@ export interface ExpiryItem {
 
 export type ExpiryScopeKind = 'certificate' | 'qualification' | 'contract' | 'review';
 
-// ============================================================
 // 阈值与种子
-// ============================================================
 
 /** 默认提醒提前天数（各类型）；订阅规则可覆盖 */
 export const DEFAULT_AHEAD_DAYS: Record<ExpiryScopeKind, number> = {
@@ -368,9 +364,7 @@ export function resetNotify(): void {
   ndb.subscriptions = subscriptionSeed.map(s => ({ ...s }));
 }
 
-// ============================================================
 // 派生
-// ============================================================
 
 /** 距今天数（正数＝还有 N 天到期，负数＝已过期 N 天） */
 export function daysLeftOf(date: string): number {
@@ -475,9 +469,7 @@ export function notifyMetrics(): NotifyMetrics {
   };
 }
 
-// ============================================================
 // 动作
-// ============================================================
 
 /** 标记已读 */
 export function markRead(id: string): void {

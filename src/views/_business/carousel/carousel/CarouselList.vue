@@ -43,7 +43,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const tableData = ref<HomeCarousel[]>([]);
 const selectedRowKeys = ref<(number | string)[]>([]);
@@ -72,7 +72,7 @@ const pagination = reactive<PaginationProps>({
 const dragging = ref(false);
 const dragIndex = ref(-1);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns: DataTableColumns<HomeCarousel> = [
   {
     type: 'selection',
@@ -233,7 +233,7 @@ const columns: DataTableColumns<HomeCarousel> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载数据 */
 async function loadData() {

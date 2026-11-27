@@ -8,9 +8,9 @@
  * 差别只在「基本信息」有哪些字段、动态区叫什么名字 ——
  * 所以做成一个组件 + 三个入口页，避免三页各写一遍再走样。
  *
- * 20261027-chenweihua：**多级审批流水的缺口**。
+ * 20261027-chenweihua：多级审批流水的缺口。
  * 原型的动态区能列出「提交 → 1 级审批 → 2 级审批 → 驳回 → 撤销」的全部节点，
- * 但库里只有一张 `fe_crm_approval`（一张单一条审批记录），**没有审批流水表** ——
+ * 但库里只有一张 `fe_crm_approval`（一张单一条审批记录），没有审批流水表 ——
  * 所以动态区当前只能渲染「已提交」与「审批结果」两条，
  * 页面下方写明多级流水待后端补表（BP 包）。
  */
@@ -302,7 +302,7 @@ async function loadExpenseOptions(): Promise<void> {
   }
 }
 
-/* ---------------- 基本信息 ---------------- */
+/* 基本信息 */
 
 interface DetailField {
   label: string;
@@ -372,10 +372,10 @@ const basicFields = computed<DetailField[]>(() => {
   return reimbursementBasicFields();
 });
 
-/* ---------------- 审批信息 / 系统信息 ---------------- */
+/* 审批信息 / 系统信息 */
 
 /**
- * 原型里「待审批」态这一节叫**系统信息**，「已出结果」态叫**审批信息** ——
+ * 原型里「待审批」态这一节叫系统信息，「已出结果」态叫审批信息 ——
  * 名字跟着状态走，这里按状态取。
  */
 const approvalSectionTitle = computed(() => (status.value === 'approving' ? '系统信息' : '审批信息'));
@@ -399,7 +399,7 @@ const approvalFields = computed<DetailField[]>(() => {
   return rows;
 });
 
-/* ---------------- 单据动态（时间轴） ---------------- */
+/* 单据动态（时间轴） */
 
 interface TimelineItem {
   title: string;
@@ -449,7 +449,7 @@ const ACTION_TITLE_DEFS: Record<string, Record<string, { text: string; withRemar
 /**
  * 动态区的一条文案。
  *
- * 20261104-chenweihua（BP-04）：改由**轨迹里的真实动作**驱动 ——
+ * 20261104-chenweihua（BP-04）：改由轨迹里的真实动作驱动 ——
  * 此前这一区是本页按「审批单当前状态」硬拼出来的两条（已提交 / 审批结果），
  * 中间发生了什么全靠猜。现在每条轨迹自带动作、意见、操作人、时间。
  */
@@ -493,7 +493,7 @@ const timeline = computed<TimelineItem[]>(() => {
   return items;
 });
 
-/* ---------------- 动作 ---------------- */
+/* 动作 */
 
 /** 审批权限点：三个单据的审批权限点各是一个，按单据类型取 */
 const approvePerms = computed(() => {
@@ -528,7 +528,7 @@ const canVeto = computed(() => actions.value.includes('veto'));
  * 驳回审批。
  *
  * 20261104-chenweihua（BP-04）：此前这个按钮调的是 openApprove('rejected') ——
- * 标签写着「驳回审批」，发出去的却是**否决**（result=rejected → 状态被否决），
+ * 标签写着「驳回审批」，发出去的却是否决（result=rejected → 状态被否决），
  * 两件事在审计时分不开。现在驳回发 returned、否决发 rejected。
  */
 const canReturn = computed(() => actions.value.includes('return'));

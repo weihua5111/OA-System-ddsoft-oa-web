@@ -4,7 +4,7 @@
  *
  * 20261029-chenweihua：
  * - 原型把同一张订单详情页导出了 7 个状态变体（未提交 / 待审批 / 审批中 / 已通过 /
- *   已撤销 / 被否决 / 被驳回），本页用**状态驱动的分支**渲染它们，
+ *   已撤销 / 被否决 / 被驳回），本页用状态驱动的分支渲染它们，
  *   版式配置集中在 detailVariants.ts，页面不写 7 套页面；
  * - 七个变体的差异只有三处：页头动作、阶段条、段落有无 ——
  *   基本信息 / 系统信息 / 订单动态 三段七张都有，审批信息只有待审批、审批中、被否决有，
@@ -56,7 +56,7 @@ const id = computed(() => {
   return typeof value === 'string' ? value : '';
 });
 
-/* ---------------- 数据 ---------------- */
+/* 数据 */
 
 const {
   order,
@@ -78,7 +78,7 @@ const {
   loadTab
 } = useOrderDetail(id);
 
-/* ---------------- 状态变体 ---------------- */
+/* 状态变体 */
 
 /**
  * 正在流转的审批单。
@@ -110,7 +110,7 @@ const meta = computed(() => ORDER_VARIANT_META[variant.value]);
 /** 已通过分支（原型是带 11 个页签的完整版式） */
 const isApproved = computed(() => variant.value === 'approved');
 
-/* ---------------- 动作 ---------------- */
+/* 动作 */
 
 const actionApi = useOrderDetailActions({
   id,
@@ -148,7 +148,7 @@ const {
  * 面板要用的动作集合。
  *
  * 20261029-chenweihua：actions 是 actionApi 里的 ComputedRef，
- * 模板只会解包**顶层** ref，嵌套在对象里的 ref 不会自动解包 ——
+ * 模板只会解包顶层 ref，嵌套在对象里的 ref 不会自动解包 ——
  * 所以这里提到顶层，模板里直接用 orderActions.xxx。
  */
 const orderActions = actionApi.actions;
@@ -274,7 +274,7 @@ function handleRemove(): void {
   });
 }
 
-/* ---------------- 编辑订单 ---------------- */
+/* 编辑订单 */
 
 const formShow = ref(false);
 const formSubmitting = ref(false);
@@ -321,7 +321,7 @@ async function submitForm(payload: OrderFormSubmit): Promise<void> {
   }
 }
 
-/* ---------------- 页签 ---------------- */
+/* 页签 */
 
 const activeTab = ref<OrderDetailTab>('overview');
 

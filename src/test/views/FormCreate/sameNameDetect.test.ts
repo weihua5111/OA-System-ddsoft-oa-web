@@ -1,13 +1,13 @@
 /**
  * 20261013-chenweihua: 设计器「同名字段」检测算法测试（FE5.6）
  *
- * 🔴 本文件测的是 dataForm.vue 里的检测算法，但**不复用组件内部实现** ——
+ *  本文件测的是 dataForm.vue 里的检测算法，但不复用组件内部实现 ——
  *   那是私有函数。这里把算法契约重新实现一遍并断言，
  *   目的是锁住「判定规则」而不是「函数实现」：
  *   将来重构 dataForm.vue 时，只要规则还对、测试还绿，就说明没改坏语义。
  *
  *   锁住的三条规则：
- *   ① 匹配依据是**标题**（用户看到的「备注」）而不是 field 名 ——
+ *   ① 匹配依据是标题（用户看到的「备注」）而不是 field 名 ——
  *      form-create 的 field 由 uniqueId() 随机生成，新拖进来的组件
  *      几乎不可能撞上历史 field 名；真正会「同名」的是用户给了同样的标题。
  *   ② 首帧只记基线，不弹窗（否则打开旧表单就莫名弹一次）。
@@ -85,7 +85,7 @@ function createDetector() {
         knownFieldNames = snapshot.names;
         return null;
       }
-      // 🔴 用 map/filter/find 而不是 for + continue：
+      // 用 map/filter/find 而不是 for + continue：
       //    项目 ESLint 禁 continue（no-continue，理由是它容易跳过清理逻辑），
       //    这里每个分支确实只是「不匹配、换下一个」，链式写法语义等价且更直白。
       const hit = addedFields
@@ -145,7 +145,7 @@ describe('同名字段检测 —— 基线（规则②）', () => {
   it('① 首帧只记基线，不弹窗', () => {
     const d = createDetector();
     d.setRetired(RETIRED);
-    // 🔴 打开一个已有退役字段的旧表单，画布里本来就有「备注」——
+    // 打开一个已有退役字段的旧表单，画布里本来就有「备注」——
     // 首帧必须安静，否则用户一进页面就被莫名弹一次关联框。
     const res = d.detect([{ field: 'Fabc', title: '备注' }]);
     expect(res).toBeNull();
@@ -182,7 +182,7 @@ describe('同名字段检测 —— 命中（规则①③）', () => {
   });
 
   it('④ 🔴 靠标题匹配，不靠 field 名 —— field 撞名但标题不同不弹', () => {
-    // 🔴 反过来也要成立：field 名恰好与历史字段相同，但用户给的是别的标题，
+    // 反过来也要成立：field 名恰好与历史字段相同，但用户给的是别的标题，
     //    语义上不是「同名」，弹窗会误导用户。
     const d = createDetector();
     d.setRetired(RETIRED);
@@ -222,7 +222,7 @@ describe('同名字段检测 —— 命中（规则①③）', () => {
 
 describe('同名字段检测 —— 嵌套字段', () => {
   it('⑦ 嵌在容器里的字段也能被检出', () => {
-    // 🔴 form-create 的 rule 是嵌套树（DragTool / 子表单 / 数组容器都带 children）。
+    // form-create 的 rule 是嵌套树（DragTool / 子表单 / 数组容器都带 children）。
     // 只遍历顶层会漏掉嵌套字段 ⇒「明明拖了同名组件却没弹窗」。
     const d = createDetector();
     d.setRetired(RETIRED);

@@ -401,7 +401,7 @@ onActivated(() => {
   font-size: 14px;
 }
 
-/* ---------------------------------------------------------------------------
+/*
  * 20261112-chenweihua：深色主题适配（/info/news/detail/:id）。
  * 本页所有卡片底、描边、文字都写死了亮色字面量（#fff / #e8e8e8 / #f0f0f0 / #333 …），
  * 在 <html class="dark"> 的深色外壳里会嵌出一整片浅色。
@@ -410,7 +410,7 @@ onActivated(() => {
  * 之所以写 `html.dark .xxx` 而不是 `:global(html.dark) .xxx`：scoped 编译只把 data-v-xxx
  * 附加到最后一段复合选择器，而 :global() 是「整条选择器替换」，会被编译成裸 html.dark，
  * 把样式挂到 <html> 上（参考 views/_common/backup/index.vue 同款写法）。
- * --------------------------------------------------------------------------- */
+*/
 
 /* 顶部标题卡 + 正文卡：白底卡片 → 主题卡面；标题卡浅灰描边 → 主题描边 */
 html.dark .detail-header {

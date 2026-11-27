@@ -78,7 +78,7 @@ export function useDefinitionActions(options: {
    * 于是把「5 秒内先恢复 A 再恢复 B」这种正常连续操作也拦成一条莫名其妙的报错，
    * 反过来又拦不住间隔超过 5 秒的真实双击），防重下沉到用户点击的这一层：
    * 同类写操作在途时第二次直接忽略，同时把 submitting 绑到对应确认按钮的 loading 上。
-   * 一个入口一份，并且必须**解构**出 ref 再绑定（模板/渲染函数只对 setup 顶层绑定自动解包，
+   * 一个入口一份，并且必须解构出 ref 再绑定（模板/渲染函数只对 setup 顶层绑定自动解包，
    * 写成 obj.submitting 会把 Ref 对象当布尔值，按钮会永久转圈）。
    */
   const { submitting: restoreSubmitting, guard: guardRestore } = useSubmitGuard();
@@ -91,22 +91,22 @@ export function useDefinitionActions(options: {
   /** 各 modelKey 最近一次「已部署」的 BPMN 内容哈希，用于判断「内容无变化，无需发布」 */
   const latestDeployedHash = ref<Record<string, string>>({});
 
-  // ==================== 新建/编辑流程弹窗状态 ====================
+  // 新建/编辑流程弹窗状态
   const defAddModalVisible = ref(false);
   const defAddModalMode = ref<'create' | 'edit'>('create');
   const defAddModalData = ref<any>(null);
 
-  // ==================== 编号设置弹窗状态 ====================
+  // 编号设置弹窗状态
   const setNumberModalVisible = ref(false);
   const setNumberDefinitionId = ref<string>('');
 
-  // ==================== 工作名称表达式弹窗状态 ====================
+  // 工作名称表达式弹窗状态
   const workNameExpressionModalVisible = ref(false);
   const workNameExpressionDefinitionId = ref<string>('');
   /**
    * 20261102-修复（审计项⑥）：步骤设置是 (procId, procVersion, stepId) 三元组隔离的，
    * WorkNameExpressionModal 内部用 `props.procVersion || 1` 取步骤设置，但本页原先
-   * **没有传 proc-version**，导致弹窗永远按版本 1 去查——非 1 版的流程会取不到表单字段。
+   * 没有传 proc-version，导致弹窗永远按版本 1 去查——非 1 版的流程会取不到表单字段。
    * 这里记录当前行的流程版本号，随弹窗一起下发。
    */
   const workNameExpressionProcVersion = ref<number>(1);
@@ -115,18 +115,18 @@ export function useDefinitionActions(options: {
   /** 20261121-chenweihua：当前行流程分类名，供预览渲染 {FS}分类名 占位符；无分类为空串（不显示） */
   const workNameExpressionDefinitionCategoryName = ref<string>('');
 
-  // ==================== 权限设置抽屉状态 ====================
+  // 权限设置抽屉状态
   const authorityDrawerVisible = ref(false);
   const authorityDefinitionId = ref<string>('');
 
-  // ==================== 应用配置弹窗状态 ====================
+  // 应用配置弹窗状态
   /** 2026-11-09 chenweihua：「应用看板」从步骤设置页移出，改为流程定义级配置 */
   const appConfigModalVisible = ref(false);
   const appConfigDefinitionId = ref<string>('');
   /** 步骤表单配置按版本隔离，统计字段选择时需要当前版本号 */
   const appConfigProcVersion = ref<number>(1);
 
-  // ==================== 外部使用地址弹窗状态 ====================
+  // 外部使用地址弹窗状态
   const externalUseModalVisible = ref(false);
   /** 完整的「外部申请地址」（origin + 后端 /workflow/external/link 返回的站内路径），可直接发给外部系统 */
   const externalUseAddress = ref('');
@@ -134,7 +134,7 @@ export function useDefinitionActions(options: {
   const externalUseQueryApi = ref('');
   const currentExternalUseRecord = ref<FlowDefinition | null>(null);
 
-  // ==================== 更多下拉菜单状态 ====================
+  // 更多下拉菜单状态
   const moreDropdownLoading = ref(false);
   const moreDropdownRecord = ref<FlowDefinition | null>(null);
 
@@ -163,7 +163,7 @@ export function useDefinitionActions(options: {
     return row.isDeleted ? deletedMenuOptions : normalMenuOptions;
   }
 
-  // ==================== 操作日志弹窗 ====================
+  // 操作日志弹窗
   const opLogModalVisible = ref(false);
 
   function openOpLogModal() {
@@ -510,7 +510,7 @@ export function useDefinitionActions(options: {
       await fetchUpdateModelStatus(row.id, 'draft');
       // 20261102-修复（审计项⑤）：必须清掉该模型的「最新已部署 hash」缓存。
       // handlePublish 用 `editHash === latestDeployedHash[row.id]` 判断「内容无变化，无需发布」，
-      // 而这个 hash 只在**部署成功**时写入。取消发布并不修改 BPMN 内容，hash 仍然相等，
+      // 而这个 hash 只在部署成功时写入。取消发布并不修改 BPMN 内容，hash 仍然相等，
       // 于是「取消发布 → 想原样再发布」会被误判成无变化而直接 return，用户只能改内容才能发布。
       // 取消发布后该版本已经不是「最新已部署版本」，缓存语义失效，必须重置。
       // 这里写空串而不是 delete 掉 key：读取处（handlePublish）已经有

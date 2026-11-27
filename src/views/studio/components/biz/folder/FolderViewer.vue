@@ -93,7 +93,7 @@ function formatSize(size: number | string): string {
   return typeof size === 'number' && size > 0 ? `${size}KB` : String(size);
 }
 
-/* ============ design 模式：Tab 合并 / 二级文件夹 / 分页 ============ */
+/* design 模式：Tab 合并 / 二级文件夹 / 分页 */
 
 const activeTabIndex = ref(0);
 const currentSecondaryFolder = ref('');
@@ -205,7 +205,7 @@ watch(
   { deep: true }
 );
 
-/* ============ 树形模式（studio 原有）：面包屑导航 ============ */
+/* 树形模式（studio 原有）：面包屑导航 */
 
 const currentFolder = ref<FolderItem | null>(null);
 const breadcrumbs = ref<FolderItem[]>([]);
@@ -356,7 +356,7 @@ if (rootFolder.value) {
 </template>
 
 <style scoped>
-/* ===== 容器（design 模式与树形模式共用） ===== */
+/* 容器（design 模式与树形模式共用） */
 .folder-viewer {
   display: flex;
   flex-direction: column;
@@ -364,7 +364,7 @@ if (rootFolder.value) {
   overflow: hidden;
 }
 
-/* ===== design 模式 ===== */
+/* design 模式 */
 .folder-header {
   display: flex;
   align-items: center;
@@ -545,7 +545,7 @@ if (rootFolder.value) {
   font-size: 14px;
 }
 
-/* ===== 树形模式（studio 原有） ===== */
+/* 树形模式（studio 原有） */
 .folder-viewer__breadcrumb {
   display: flex;
   align-items: center;

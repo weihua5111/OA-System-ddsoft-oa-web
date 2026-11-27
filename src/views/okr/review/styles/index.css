@@ -89,7 +89,7 @@
  * tabpane 内的 SectionCard 间距。
  * .okr-page 的 gap 只作用于「直接子元素」，而卡片都在 NTabs 的 NTabPane 里
  * （.n-tab-pane 是 naive-ui 的普通 div，不是 flex 容器）⇒ 卡片之间零间距、糊成一片。
- * 必须用 :deep()：scoped 只给选择器链的**最后一段**加 data-v 属性，
+ * 必须用 :deep()：scoped 只给选择器链的最后一段加 data-v 属性，
  * 而 .n-tab-pane 是子组件内部元素、拿不到本页的 scope id ——
  * 写成 `.okr-page .n-tab-pane` 会得到一条永不命中的死规则。
  */

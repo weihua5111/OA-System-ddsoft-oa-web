@@ -315,7 +315,7 @@ async function handleLike(e: Event) {
   border-color: #e0e0e0;
 }
 
-/* ===== 公共部分 ===== */
+/* 公共部分 */
 .card-header {
   display: flex;
   align-items: center;
@@ -395,7 +395,7 @@ async function handleLike(e: Event) {
   color: #e64340;
 }
 
-/* ===== 右图布局 ===== */
+/* 右图布局 */
 .layout-right {
   display: flex;
   gap: 16px;
@@ -420,7 +420,7 @@ async function handleLike(e: Event) {
   object-fit: cover;
 }
 
-/* ===== 三图布局 ===== */
+/* 三图布局 */
 .three-images {
   display: flex;
   gap: 8px;
@@ -440,7 +440,7 @@ async function handleLike(e: Event) {
   object-fit: cover;
 }
 
-/* ===== 大图布局 ===== */
+/* 大图布局 */
 .big-image {
   width: 100%;
   height: 200px;

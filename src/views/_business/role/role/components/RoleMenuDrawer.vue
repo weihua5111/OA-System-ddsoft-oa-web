@@ -21,7 +21,7 @@ import type { MenuType } from '@/service/api/system/menu-admin';
 import { fetchAuthorizeAdminRole, fetchCreateAdminMenu, fetchGetAdminRoleMenus, fetchGetMenusByType } from '../api';
 import type { AdminMenuCreatePayload, AdminMenuNode } from '../api';
 
-// ==================== 菜单权限抽屉（20261015 数据源切换为 menu-admin） ====================
+// 菜单权限抽屉（20261015 数据源切换为 menu-admin）
 //
 // 【为什么改造】本抽屉原先读 RuoYi 的 /system/menu/roleMenuTreeselect：
 //   1) 返回体不带 `typeId`（菜单套），无法按「菜单套」分组、也无法多套菜单多选；
@@ -105,7 +105,7 @@ const filteredNodes = computed(() => {
   });
 });
 
-// ==================== 虚拟按钮节点（P2，同 AddRoleModal） ====================
+// 虚拟按钮节点（P2，同 AddRoleModal）
 // 代码里用 hasAuth 校验、但 sys_menu 无对应 F 节点的权限点，挂到其页面菜单节点下
 // 渲染成「（按钮 · 待登记）」子节点；勾选保存时先落库成 F 节点再授权。
 // 匹配策略见 @/service/api/system/menu-page-match.ts（打分制，不依赖 route_name）。
@@ -257,7 +257,7 @@ function handleUpdateCheckedKeys(keys: Array<string | number>) {
   checkedMenuIds.value = [...new Set([...rest, ...keys.map(String)])];
 }
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadMenuSets() {
   const { data, error } = await fetchGetMenuTypeList();
@@ -359,7 +359,7 @@ watch(selectedSetIds, val => {
   loadMenusBySets(ids).catch(() => undefined);
 });
 
-// ==================== 保存 ====================
+// 保存
 
 /** 虚拟节点 → 建菜单请求体（parentId/type 保持字符串，避免 19 位雪花 ID 丢精度写脏 sys_menu） */
 function buildCreateMenuPayload(v: VirtualPermNode): AdminMenuCreatePayload {

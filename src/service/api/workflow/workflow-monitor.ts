@@ -8,7 +8,7 @@
  */
 import { request } from '@/service/request';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** CPU 监控状态 */
 export interface CpuStatus {
@@ -92,7 +92,7 @@ export interface CpuConfig {
   enabled?: boolean;
 }
 
-// ==================== 堆内存监控类型 ====================
+// 堆内存监控类型
 
 /** 堆内存状态 */
 export interface HeapStatus {
@@ -141,7 +141,7 @@ export interface HeapHistory {
   endTime?: string;
 }
 
-// ==================== 资源泄漏检测类型 ====================
+// 资源泄漏检测类型
 
 /** 资源泄漏状态 */
 export interface ResourceLeakStatus {
@@ -183,7 +183,7 @@ export interface ResourceLeakHistory {
   }>;
 }
 
-// ==================== 资源管理类型 ====================
+// 资源管理类型
 
 /** 资源状态 */
 export interface ResourceStatus {
@@ -240,9 +240,9 @@ export interface ResourceHot {
   }>;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
-// ==================== CPU监控 ====================
+// CPU监控
 
 /**
  * 获取 CPU 状态
@@ -310,7 +310,7 @@ export function fetchCpuConfig() {
   });
 }
 
-// ==================== 堆内存监控 ====================
+// 堆内存监控
 
 /**
  * 获取堆内存状态
@@ -345,7 +345,7 @@ export function fetchHeapHistory() {
   });
 }
 
-// ==================== 资源泄漏检测 ====================
+// 资源泄漏检测
 
 /**
  * 获取资源泄漏状态
@@ -380,7 +380,7 @@ export function fetchResourceLeakHistory() {
   });
 }
 
-// ==================== 资源管理 ====================
+// 资源管理
 
 /**
  * 获取资源状态

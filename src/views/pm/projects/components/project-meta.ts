@@ -15,6 +15,8 @@ export const PROJECT_STATUS_META: Record<string, { label: string; type: PmTagTyp
   approved: { label: '已立项', type: 'info' },
   rejected: { label: '已驳回', type: 'error' },
   active: { label: '进行中', type: 'success' },
+  paused: { label: '已暂停', type: 'warning' },
+  completed: { label: '已完成', type: 'success' },
   cancelled: { label: '已取消', type: 'default' },
   archived: { label: '已归档', type: 'default' }
 };
@@ -23,6 +25,13 @@ export const PROJECT_STATUS_OPTIONS = Object.entries(PROJECT_STATUS_META).map(([
   label: m.label,
   value
 }));
+
+/** 健康度只对已启动过的项目有意义；草稿/待评审/已驳回不展示 RAG */
+const HEALTH_VISIBLE_STATUS = new Set(['active', 'paused', 'completed', 'archived']);
+
+export function showsHealth(status?: string | null): boolean {
+  return Boolean(status) && HEALTH_VISIBLE_STATUS.has(status);
+}
 
 export const VISIBILITY_OPTIONS = [
   { label: '私有', value: 'private' },

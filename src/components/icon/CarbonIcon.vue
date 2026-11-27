@@ -1,11 +1,10 @@
 <!--
   CarbonIcon - 通用 Carbon 图标组件（方案 B）
-  ----------------------------------------------------------------------
   解决 UnoCSS preset-icons 在 dev 环境下偶发图标不显示的问题。
-  该组件**完全脱离 UnoCSS / iconify mask 机制**，直接使用 @vicons/carbon
+  该组件完全脱离 UnoCSS / iconify mask 机制，直接使用 @vicons/carbon
   包里的 Vue 组件渲染真正的 <svg>，稳定可靠，不依赖网络图标 API。
 
-  注意：本组件**不使用 NIcon 包装**，因为 naive-ui NButton 会自动将子元素包入 NIcon，
+  注意：本组件不使用 NIcon 包装，因为 naive-ui NButton 会自动将子元素包入 NIcon，
   若子元素本身已使用 NIcon 将导致 "don't wrap n-icon inside n-icon" 警告。
   因此这里直接渲染图标 Vue 组件，保持与 NButton 的兼容性。
 

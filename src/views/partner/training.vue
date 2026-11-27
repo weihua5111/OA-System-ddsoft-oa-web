@@ -38,7 +38,7 @@ import PvTrainingGate from './components/PvTrainingGate.vue';
 
 defineOptions({ name: 'PvTraining' });
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
 const courseFilter = ref<string | null>(null);
@@ -80,7 +80,7 @@ function onReset(): void {
   searchValues.value = { partner: null, course: null, status: null, special: null };
 }
 
-// ---------------------------------------------------------------- 指标卡
+// 指标卡
 const metrics = computed(() => trainingMetrics());
 const plannedCount = computed(() => trdb.plans.filter(p => p.status === 'planned').length);
 const processingCount = computed(() => trdb.plans.filter(p => p.status === 'in_progress').length);
@@ -121,7 +121,7 @@ function pickCard(key?: string | null): void {
   }
 }
 
-// ---------------------------------------------------------------- 列表（逾期在前 → 活跃在前 → 目标日期升序）
+// 列表（逾期在前 → 活跃在前 → 目标日期升序）
 const statusOrder: Record<TrainingPlanStatus, number> = { in_progress: 0, planned: 1, completed: 2, cancelled: 3 };
 function comparePlans(a: TrainingPlan, b: TrainingPlan): number {
   const ao = isPlanOverdue(a) ? 0 : 1;
@@ -158,7 +158,7 @@ const filteredPlans = computed(() => {
     .sort(comparePlans);
 });
 
-// ---------------------------------------------------------------- 表格
+// 表格
 function renderTarget(p: TrainingPlan) {
   const days = planOverdueDays(p);
   return h('div', [
@@ -228,7 +228,7 @@ const columns: DataTableColumns<TrainingPlan> = [
   { title: '操作', key: 'actions', width: 130, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 新建计划
+// 新建计划
 const showCreate = ref(false);
 const form = reactive({
   partnerId: null as string | null,
@@ -256,7 +256,7 @@ function submitCreate(): void {
   if (ok) showCreate.value = false;
 }
 
-// ---------------------------------------------------------------- 取消计划（原因必填）
+// 取消计划（原因必填）
 const cancelTarget = ref<TrainingPlan | null>(null);
 const cancelReason = ref('');
 function openCancel(p: TrainingPlan): void {
@@ -269,7 +269,7 @@ function submitCancel(): void {
   if (ok) cancelTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 口径说明
+// 口径说明
 const gateSummary = computed(() => {
   const m = metrics.value;
   return `当前金牌达标 ${m.goldEligible} 家 · 合规风险 ${m.complianceRisk} 家 · 证书临期 ${m.expiringCerts} 张 · 计划完成率 ${pct(m.planCompletionRate)} · 首考通过率 ${pct(m.firstAttemptPassRate)}`;

@@ -51,7 +51,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'ButtonConfigPanel' });
 
-// ==================== 接口定义 ====================
+// 接口定义
 
 interface Props {
   /** 按钮功能配置 - 对应旧tr funConfig */
@@ -62,7 +62,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 选择器相关 ====================
+// 选择器相关
 
 /** 应用选择器 ref */
 const appSelectorRef = ref<InstanceType<typeof AppSelector> | null>(null);
@@ -79,7 +79,7 @@ const selectType = ref('');
 /** 应用选择器是否显示 */
 const appSelectorVisible = ref(false);
 
-// ==================== 常量 ====================
+// 常量
 
 /** 场景选项 - 【对齐旧tr: 待办=0, 已办=1, 操作=2】 */
 const sceneOptions = [
@@ -95,7 +95,7 @@ const typeOptions = [
   { label: 'url类型', value: 1 }
 ];
 
-// ==================== 角色配置 ====================
+// 角色配置
 
 /**
  * 角色配置 - 【对齐旧tr funConfig结构】
@@ -146,7 +146,7 @@ const roleConfigs: RoleConfig[] = [
   }
 ];
 
-// ==================== 工具方法 ====================
+// 工具方法
 
 /** 获取角色 do 列表 */
 function getDoList(roleKey: string): ButtonConfigItem[] {
@@ -182,7 +182,7 @@ function emitChange() {
   emit('update:buttonFunctionConfig', cloned);
 }
 
-// ==================== 卡片标题勾选（20261115-chenweihua） ====================
+// 卡片标题勾选（20261115-chenweihua）
 
 /**
  * 读取某个角色「按钮配置」卡片的展开状态。
@@ -226,7 +226,7 @@ function setSignUserSameAsSponsor(value: boolean) {
   emitChange();
 }
 
-// ==================== 按钮配置方法 ====================
+// 按钮配置方法
 /**
  * 以下方法 100% 对齐 旧tr ProcessDefSet.vue 中按钮配置对应方法，
  * 业务逻辑、边界判断、联动逻辑与旧tr完全一致。
@@ -545,7 +545,7 @@ function handleActionLabelEdit(role: RoleConfig, index: number, value: string) {
   emitChange();
 }
 
-// ==================== 默认按钮初始化（对齐旧tr initStepFunConfig + setFunConfigDefaultValue） ====================
+// 默认按钮初始化（对齐旧tr initStepFunConfig + setFunConfigDefaultValue）
 
 /**
  * 【对齐旧tr ProcessDefSet.vue 10806-10864行: initStepFunConfig + 11043-11014行: setFunConfigDefaultValue】
@@ -598,9 +598,7 @@ watch(
 <template>
   <div class="button-config-panel">
     <NSpin :show="false">
-      <!-- ============================================================ -->
       <!-- 主办人按钮配置                                              -->
-      <!-- ============================================================ -->
       <NCard class="config-group-card">
         <!-- 20261115-chenweihua：标题后加勾选框，勾选后才显示下方设置区域 -->
         <template #header>
@@ -810,9 +808,7 @@ watch(
         </template>
       </NCard>
 
-      <!-- ============================================================ -->
       <!-- 经办人按钮配置                                              -->
-      <!-- ============================================================ -->
       <NCard class="config-group-card">
         <!-- 20261115-chenweihua：标题后加勾选框，勾选后才显示下方设置区域 -->
         <template #header>
@@ -1032,9 +1028,7 @@ watch(
         </template>
       </NCard>
 
-      <!-- ============================================================ -->
       <!-- 临时经办人按钮配置                                          -->
-      <!-- ============================================================ -->
       <NCard class="config-group-card">
         <!-- 20261115-chenweihua：标题后加勾选框，勾选后才显示下方设置区域 -->
         <template #header>
@@ -1243,9 +1237,7 @@ watch(
         </template>
       </NCard>
 
-      <!-- ============================================================ -->
       <!-- 被抄送人按钮配置                                            -->
-      <!-- ============================================================ -->
       <NCard class="config-group-card">
         <!-- 20261115-chenweihua：标题后加勾选框，勾选后才显示下方设置区域 -->
         <template #header>
@@ -1454,9 +1446,7 @@ watch(
         </template>
       </NCard>
 
-      <!-- ============================================================ -->
       <!-- 指定人员按钮配置                                            -->
-      <!-- ============================================================ -->
       <NCard class="config-group-card">
         <!-- 20261115-chenweihua：标题后加勾选框，勾选后才显示下方设置区域 -->
         <template #header>

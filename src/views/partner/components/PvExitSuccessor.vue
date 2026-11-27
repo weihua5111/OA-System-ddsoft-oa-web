@@ -27,7 +27,7 @@ import { db } from '../demo/store';
 
 defineOptions({ name: 'PvExitSuccessor' });
 
-// ---------------------------------------------------------------- 案件选择（默认首个执行中案件）
+// 案件选择（默认首个执行中案件）
 const caseOptions = computed(() =>
   xdb.cases.map(c => ({
     label: `${c.exitNo} · ${partnerName(c.partnerId)}（${exitStatusLabel[c.status]}）`,
@@ -46,7 +46,7 @@ const canEdit = computed(() =>
   Boolean(currentCase.value && ['approved', 'executing'].includes(currentCase.value.status))
 );
 
-// ---------------------------------------------------------------- 表格
+// 表格
 function renderActions(s: SuccessorPlan) {
   const btns = [];
   if (s.status === 'proposed') {
@@ -113,7 +113,7 @@ const columns: DataTableColumns<SuccessorPlan> = [
   { title: '操作', key: 'actions', width: 110, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 新增弹窗
+// 新增弹窗
 const addShow = ref(false);
 const addForm = ref({
   successorId: null as string | null,

@@ -173,7 +173,7 @@ function commit(patch: Partial<BusinessComponentConfig>) {
   });
 }
 
-// ========== 组件专属设置块分发（2026-10-06 chenweihua） ==========
+// 组件专属设置块分发（2026-10-06 chenweihua）
 
 const bizType = computed(() => firstConfig.value.type);
 
@@ -187,8 +187,8 @@ function patchConfig(patch: Record<string, unknown>) {
     <h3 class="studio-biz-panel__title">{{ typeLabel }}</h3>
 
     <!--
- ========== 组件专属设置块（2026-10-08 chenweihua：对齐旧版 design/editor SettingsContent.vue，
-         移除新版多余的"显示模式"和"数据源"通用块，旧版根本没有这两个配置项） ========== 
+ 组件专属设置块（2026-10-08 chenweihua：对齐旧版 design/editor SettingsContent.vue，
+         移除新版多余的"显示模式"和"数据源"通用块，旧版根本没有这两个配置项）
 -->
     <template v-if="bizType === 'page'">
       <PageConfigBlock :config="firstConfig" @commit="patchConfig" />
@@ -222,7 +222,7 @@ function patchConfig(patch: Record<string, unknown>) {
     <template v-else-if="bizType === 'businessContainer'">
       <BusinessContainerConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
-    <!-- ========== 批次1：workbench 卡片配置块（2026-10-06 chenweihua） ========== -->
+    <!-- 批次1：workbench 卡片配置块（2026-10-06 chenweihua） -->
     <template v-else-if="bizType === 'carouselBanner'">
       <CarouselBannerConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
@@ -247,11 +247,11 @@ function patchConfig(patch: Record<string, unknown>) {
     <template v-else-if="bizType === 'commonMaterials'">
       <CommonMaterialsConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
-    <!-- ========== 批次3：办事通配置块（2026-10-06 chenweihua） ========== -->
+    <!-- 批次3：办事通配置块（2026-10-06 chenweihua） -->
     <template v-else-if="bizType === 'banShiTong'">
       <BanShiTongConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
-    <!-- ========== B3P10：轮播面板 / 思维导图（2026-10-07 chenweihua） ========== -->
+    <!-- B3P10：轮播面板 / 思维导图（2026-10-07 chenweihua） -->
     <template v-else-if="bizType === 'carouselPanel'">
       <CarouselPanelConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>

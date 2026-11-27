@@ -130,7 +130,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const treeLoading = ref(false);
 
@@ -376,7 +376,7 @@ const confirmAddTempSignUser = guardTempSign(async (users: SelectUser[]) => {
   }
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
   {
     title: '序号',
@@ -632,7 +632,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载分类树 */
 async function loadCategoryTree() {
@@ -856,7 +856,7 @@ function handleRefresh() {
   loadData();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadCategoryTree();
   loadData();

@@ -57,7 +57,7 @@ const userLimitNum = ref(0);
 const searchUserType = ref('');
 const flowType = ref('');
 
-// ========== 流程偏好设置 ==========
+// 流程偏好设置
 interface FlowPreference {
   defaultStartFlow: string;
   defaultStartFlowName: string;
@@ -114,7 +114,7 @@ const sortOrderOptions = [
   { label: $t('page.personalSetting.flowSetting.text8'), value: 'asc' }
 ];
 
-// ========== 快捷意见管理 ==========
+// 快捷意见管理
 interface QuickComment {
   id: string | number | null;
   content: string;
@@ -248,7 +248,7 @@ function moveComment(index: number, direction: 'up' | 'down') {
   quickComments[targetIndex] = temp;
 }
 
-// ========== 流程通知设置 ==========
+// 流程通知设置
 interface FlowNotifyConfig {
   enable站内信: boolean;
   enable邮件: boolean;
@@ -291,7 +291,7 @@ const flowNotifyConfig = reactive<FlowNotifyConfig>({
   dndEndTime: '08:00'
 });
 
-// ========== 加签/减签偏好 ==========
+// 加签/减签偏好
 interface SignPreference {
   allowAddSign: boolean;
   allowRemoveSign: boolean;
@@ -319,7 +319,7 @@ const signNotifyTypeOptions = [
   { label: $t('page.personalSetting.flowSetting.text13'), value: 4 }
 ];
 
-// ========== 数据结构定义（对齐旧tr flowSetting.vue） ==========
+// 数据结构定义（对齐旧tr flowSetting.vue）
 interface PlanningValue {
   startFlowId?: string;
   processName?: string;
@@ -529,7 +529,7 @@ const userPlanningList = reactive<UserPlanningItem[]>([
   }
 ]);
 
-// ========== 数据加载与保存 ==========
+// 数据加载与保存
 async function loadData() {
   loading.value = true;
   try {
@@ -695,7 +695,7 @@ async function handleSaveSignPreference() {
   }
 }
 
-// ========== 时间计划/文件计划/用户存储计划 相关方法（对齐旧tr flowSetting.vue） ==========
+// 时间计划/文件计划/用户存储计划 相关方法（对齐旧tr flowSetting.vue）
 
 // 时间转换 - 【对齐旧tr flowSetting.vue setTime方法】
 function setTime(time: string | Date | null): string {

@@ -63,25 +63,25 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ==================== 意见弹窗 ====================
+// 意见弹窗
 const opinionModalVisible = ref(false);
 const opinionModalTitle = ref('审批意见');
 const opinionText = ref('');
 const opinionCallback = ref<(() => void) | null>(null);
 
-// ==================== 转交弹窗 ====================
+// 转交弹窗
 const transferModalVisible = ref(false);
 const transferUserId = ref<number | string>();
 const transferReason = ref('');
 
-// ==================== 退回弹窗 ====================
+// 退回弹窗
 const backModalVisible = ref(false);
 const backStepKey = ref('');
 const backReason = ref('');
 const backOptions = computed(() => props.backSteps || []);
 const backStepOptions = computed(() => props.backSteps || []);
 
-// ==================== 配置数据 ====================
+// 配置数据
 // 快捷意见
 const quickOpinions = ['同意', '不同意', '已阅', '请按流程办理', '拟同意'];
 
@@ -98,7 +98,7 @@ const backOptionsList: DropdownOption[] = [
   { label: '退回指定步骤', key: 'step' }
 ];
 
-// ==================== 事件处理 ====================
+// 事件处理
 function handleStart() {
   emit('click', 'start');
   emit('success');
@@ -209,7 +209,7 @@ async function handleBackToInitiator() {
   }
 }
 
-// ==================== 弹窗操作 ====================
+// 弹窗操作
 function appendOpinion(text: string) {
   opinionText.value = opinionText.value ? `${opinionText.value}\n${text}` : text;
 }

@@ -46,10 +46,10 @@ async function handleReconnect() {
   }
 }
 
-// ========== 直接使用 Pinia Store（响应式） ==========
+// 直接使用 Pinia Store（响应式）
 const systemDesignStore = useSystemDesignStore();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 当前Tab */
 const currentTab = ref('1');
@@ -93,7 +93,7 @@ const createGroupVisible = ref(false);
 /** 右键选中的会话 */
 const contextMenuSession = ref<any>(null);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 过滤后的消息会话列表 */
 const filteredMessageList = computed(() => {
@@ -164,7 +164,7 @@ const contactCount = computed(() => {
   return isNaN(total) ? 0 : total;
 });
 
-// ========== 格式化方法 ==========
+// 格式化方法
 
 /** 格式化时间 */
 function formatTime(timestamp: string | number | undefined): string {
@@ -517,7 +517,7 @@ function isHelperSession(session: any): boolean {
   );
 }
 
-// ========== Tab切换 ==========
+// Tab切换
 
 /** 切换Tab */
 function handleTabChange(tab: string) {
@@ -545,7 +545,7 @@ defineExpose({
   jumpToFavorite
 });
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 点击消息会话 */
 function handleClickMessage(session: any) {
@@ -729,7 +729,7 @@ function closeContextMenu() {
   contextMenuSession.value = null;
 }
 
-// ========== 右键菜单操作 ==========
+// 右键菜单操作
 
 /** 标记已读/未读 */
 function toggleReadStatus() {

@@ -23,6 +23,8 @@ export interface PmProgram {
   sortNo?: number;
   version?: number;
   createTime?: string;
+  /** 20261127-chenweihua：树接口返回的项目数（含子组合），用于树节点展示 */
+  projectCount?: number;
   children?: PmProgram[];
 }
 

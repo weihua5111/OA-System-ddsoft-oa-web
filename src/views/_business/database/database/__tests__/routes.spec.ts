@@ -3,7 +3,7 @@
  *
  * 背景（20261015-chenweihua）：
  *   /database/database（连接管理页）曾经是白页。根因不是样式、不是组件报错，而是
- *   elegant-router **结构性地生不成 component**：它推导 routeName 时会丢掉
+ *   elegant-router 结构性地生不成 component：它推导 routeName 时会丢掉
  *   下划线开头的目录段（_business），导致
  *     src/views/_business/database/database/index.vue → routeName 'database'
  *   与顶层容器 'database' 撞名，maps 里先到先得，database_database 这条记录
@@ -137,7 +137,7 @@ describe('database 路由注册', () => {
 
   it('反面对照：onlineform_onlineform 至今仍是无 component 的空壳（同一病根，留证）', () => {
     /**
-     * 这条断言是**故意记录现状**，不是要求修 onlineform。
+     * 这条断言是故意记录现状，不是要求修 onlineform。
      * 它在这里的价值：万一哪天 elegant-router 升级后自动补上了 component，
      * 这条会失败，提醒我们回头评估 database 是否还需要手工注册。
      *

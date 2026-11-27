@@ -9,7 +9,7 @@
  * 后端枚举是 待回款 / 部分回款 / 已回款 / 逾期 —— 语义对得上，
  * 但不是一一对应的同一组值，页面用后端真实枚举渲染并在口径卡里写明。
  *
- * 20261027-chenweihua：**列设置面板的可选列按 Axure 注释里的「自定义列项」给全**（14 项）：
+ * 20261027-chenweihua：列设置面板的可选列按 Axure 注释里的「自定义列项」给全（14 项）：
  * 订单标题 / 订单归属人 / 订单归属部门 / 关联客户 / 回款期次 / 计划回款金额 / 已回款金额 /
  * 未回款金额 / 计划回款日期 / 回款状态 / 逾期天数 / 订单总金额 / 创建时间 / 更新时间。
  */
@@ -87,7 +87,7 @@ export function buildPaymentPlanColumns(
       title: '订单归属人',
       key: 'ownerName',
       width: 110,
-      // 20261030-chenweihua（BP-11）：原型这一列说的是**订单**的负责人，
+      // 20261030-chenweihua（BP-11）：原型这一列说的是订单的负责人，
       // 后端按 order_id 一次查回；查不到订单时退回计划自己的负责人
       render: (row: CrmPaymentPlan) => formatCrmText(row.orderOwnerName ?? row.ownerName)
     },
@@ -127,7 +127,7 @@ export function buildPaymentPlanColumns(
       render: (row: CrmPaymentPlan) =>
         h(CrmStatusTag, { code: row.status, label: crmLabel(CRM_PAYMENT_PLAN_STATUS_LABEL, row.status) })
     },
-    // ---- 以下是「列表⌄」面板里的可选列，默认不展示 ----
+    // 以下是「列表⌄」面板里的可选列，默认不展示
     {
       title: '订单归属部门',
       key: 'deptName',

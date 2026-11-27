@@ -63,7 +63,7 @@ const linkedKb = computed(() =>
   })
 );
 
-// ---------------------------------------------------------------- SLA 时间线（截止与实际动作都留痕）
+// SLA 时间线（截止与实际动作都留痕）
 interface TimelineItem {
   time: string;
   title: string;
@@ -127,7 +127,7 @@ const timeline = computed<TimelineItem[]>(() => {
   return items.sort((a, b) => a.time.localeCompare(b.time));
 });
 
-// ---------------------------------------------------------------- 动作（校验在数据层，成功后就地刷新不关弹窗）
+// 动作（校验在数据层，成功后就地刷新不关弹窗）
 async function doRespond(): Promise<void> {
   if (ticket.value) await respondTicket(ticket.value.id, assignee.value);
 }

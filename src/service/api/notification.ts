@@ -10,7 +10,7 @@
  */
 import { request } from '@/service/request';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 通知公告实体（RuoYi 标准 sys_notice） */
 export interface SysNotice {
@@ -104,7 +104,7 @@ export interface UnReadTotalResponse {
   idList: number[];
 }
 
-// ==================== 字段映射工具 ====================
+// 字段映射工具
 
 /**
  * 20261121-chenweihua：历史消息跳转地址归一化。
@@ -160,7 +160,7 @@ function mapMessageListResponse(raw: any): MessageListResponse {
   };
 }
 
-// ==================== 系统公告 API（RuoYi 标准 CRUD） ====================
+// 系统公告 API（RuoYi 标准 CRUD）
 
 export function fetchNoticeList(params?: NoticeQuery) {
   return request<SysNotice[]>({
@@ -226,7 +226,7 @@ export function batchDeleteNotice(ids: number[]) {
   });
 }
 
-// ==================== 站内信/消息通知 API（/admin/oanotice/*） ====================
+// 站内信/消息通知 API（/admin/oanotice/*）
 
 /**
  * 查询 PC 首页消息列表（对齐后端 findPcTotalNoticeList）

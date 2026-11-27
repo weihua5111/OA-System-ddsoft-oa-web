@@ -42,7 +42,7 @@ interface Props {
   thresholds?: AlertThreshold[];
 }
 
-// ==================== 常量 ====================
+// 常量
 
 // 状态颜色映射
 const STATUS_COLORS: Record<string, string> = {
@@ -66,7 +66,7 @@ const CARD_COLORS = [
   { border: '#f5222d', header: '#fff1f0' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 系统状态颜色 */
 const statusColor = computed(() => STATUS_COLORS[props.system.status] || '#999');

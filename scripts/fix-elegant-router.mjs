@@ -6,9 +6,8 @@
  *   pnpm gen-route  →  sa gen-route && node scripts/fix-elegant-router.mjs
  *
  * 为什么需要它
- * ------------
  * `sa gen-route` 会用「扫 src/views 得到的结果」整份覆盖 src/router/elegant/ 下的
- * imports.ts / routes.ts / transform.ts。但本项目有大量**扫不出来**的视图登记：
+ * imports.ts / routes.ts / transform.ts。但本项目有大量扫不出来的视图登记：
  *   - design-entry_*          （src/views/design 被 pageExcludePatterns 排除）
  *   - system_role_auth-user   （后端返回连字符名，与 snake_case 双注册）
  *   - crm_crm_*               （customRoutes 手动定义的双层路径）
@@ -18,10 +17,10 @@
  * → 页面 404，且控制台只有一行不起眼的 "View component ... not found"。
  *
  * 旧版脚本的做法是把 imports.ts 整体写成一份 2026-08-26 的快照。那份快照早已过期：
- * 现在跑一次会把上面所有后续新增的条目**反向删掉**。故本版改为：
+ * 现在跑一次会把上面所有后续新增的条目反向删掉。故本版改为：
  *
  *   1) 取「基线」= git HEAD 的 imports.ts；git 不可用时退到本地台账
- *      （scripts/.imports-baseline.json）。台账**只记 imports.ts 自己的条目**，
+ *      （scripts/.imports-baseline.json）。台账只记 imports.ts 自己的条目，
  *      绝不能和 extended-views.ts 的 key 混在一起 —— 混过一次的后果是每次运行都把
  *      extended-views 的 196 个 key 当成「imports.ts 丢了」再回填一遍。
  *   2) 把基线里有、 regenerated 文件里没有的条目回填进去（保住手工登记）；
@@ -29,7 +28,7 @@
  *      必须都能解析，找不到就报错退出 —— 正是为了把「路由静默丢失」拦在生成阶段；
  *   4) 把合并后的完整登记写回台账，之后每次运行都以合并结果为基线，只增不减。
  *
- * 注意：transform.ts 被插件重写成原版这件事**不是问题**。当年的定制逻辑
+ * 注意：transform.ts 被插件重写成原版这件事不是问题。当年的定制逻辑
  * （isLayout 排除 '$'、normalizeViewName 双向查表）已经搬进
  * src/store/modules/route/index.ts 的 safeTransformRoute / safeGetViewName，
  * 运行时走的是 store 那一份；transform.ts 目前只有 builtin.ts 在用。
@@ -56,7 +55,7 @@ const BASELINE_FILE = resolve(__dirname, '.imports-baseline.json');
  * extended-views.ts 里 'design-entry_Editor' / 'okr-dashboard' 全是单引号，
  * 只认双引号会把一大批真实存在的登记误报成「解析不到」。
  *
- * ⚠️ 必须整段匹配、不能逐行（见 parseViewEntries）：
+ *  必须整段匹配、不能逐行（见 parseViewEntries）：
  * 本仓 prettier 会把长路径折行成 `key: () =>` ⏎ `import('...')`，
  * 逐行匹配会把这些真实存在的登记全部漏掉，进而误报「view 引用解析不到 → 路由被静默丢弃」。
  * 行首缩进用 [ \t]* 而非 \s*，避免匹配起点跨行。
@@ -133,7 +132,7 @@ function main() {
   const currentEntries = parseViewEntries(current);
   console.log(`[fix-elegant-router] ${IMPORTS_FILE} 现有 ${currentEntries.size} 个视图登记`);
 
-  // ---------- 1) 取基线 ----------
+  // 1) 取基线
   let baselineEntries = new Map();
   let baselineFrom = '';
 
@@ -175,8 +174,8 @@ function main() {
     );
   }
 
-  // ---------- 2) 回填缺失条目 ----------
-  // 20261029-chenweihua：目标文件已被删除的登记**不要**回填。
+  // 2) 回填缺失条目
+  // 20261029-chenweihua：目标文件已被删除的登记不要回填。
   // 原来这里只看「当前文件里有没有这个 key」，不看它指向的文件还在不在，
   // 于是删掉页面后每次 gen-route 都会把这行复活 —— 而 import 一个不存在的文件
   // 会让 vite build 直接失败（transform 阶段报 "Failed to resolve import"）。
@@ -217,7 +216,7 @@ function main() {
     console.log('[fix-elegant-router] 没有需要回填的条目');
   }
 
-  // ---------- 3) 交叉校验：view 引用必须都能解析 ----------
+  // 3) 交叉校验：view 引用必须都能解析
   const after = readIfExists(importsAbs) ?? current;
   const known = new Set([...parseViewEntries(after).keys()]);
 
@@ -244,7 +243,7 @@ function main() {
   }
   console.log(`[fix-elegant-router] view 引用交叉校验通过（${known.size} 个已登记视图）`);
 
-  // ---------- 4) 报一遍指向不存在文件的登记 ----------
+  // 4) 报一遍指向不存在文件的登记
   const finalEntries = parseViewEntries(after);
   const dead = [...finalEntries.entries()].filter(([, importPath]) => !existsSync(resolveAliasPath(importPath)));
   if (dead.length > 0) {
@@ -252,7 +251,7 @@ function main() {
     dead.forEach(([key, importPath]) => console.warn(`    ${key} → ${importPath}`));
   }
 
-  // ---------- 5) 更新台账 ----------
+  // 5) 更新台账
   // imports 与 extended 分开存：回填只以 imports 为基线，混在一起会互相污染（见上面注释）。
   const finalImports = {};
   finalEntries.forEach((importPath, key) => {

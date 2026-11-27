@@ -2,7 +2,7 @@
  * 流程定义设置 - 类型定义
  */
 
-// ==================== 基础类型 ====================
+// 基础类型
 
 /** 步骤信息 */
 export interface StepInfo {
@@ -34,7 +34,7 @@ export interface FormInfo {
   fields: FormField[];
 }
 
-// ==================== 基本属性配置 ====================
+// 基本属性配置
 
 /** 意见框配置 */
 export interface OpinionConfig {
@@ -169,7 +169,7 @@ export interface CustomLabelConfig {
   menuList: Array<{ id: string; name: string }>;
 }
 
-// ==================== 启动流程配置 ====================
+// 启动流程配置
 
 /** 启动流程参数 */
 export interface ProcessParam {
@@ -187,7 +187,7 @@ export interface StartProcessConfig {
   processParams: ProcessParam[];
 }
 
-// ==================== 编号配置 ====================
+// 编号配置
 
 /** 编号配置 */
 export interface NumberConfig {
@@ -216,7 +216,7 @@ export interface FormFieldSelectorConfig {
   formFieldList: FormField[];
 }
 
-// ==================== 附件存储名称配置 ====================
+// 附件存储名称配置
 
 /** 标签类型 */
 export type TagType = 'fixedVal' | 'formComponent';
@@ -254,7 +254,7 @@ export interface TagSelectorConfig {
   dataGroup: 'storageTag' | 'chooseTag';
 }
 
-// ==================== Excel配置 ====================
+// Excel配置
 
 /** Excel筛选条件 */
 export interface ExcelFilterParam {
@@ -325,7 +325,7 @@ export const FILTER_OPERATOR_LIST = [
   { value: 'nin', label: '不包含' }
 ] as const;
 
-// ==================== 效率评价配置 ====================
+// 效率评价配置
 
 /** 效率评价操作符 */
 export type EfficiencyOperator = 'GT' | 'GTE' | 'LT' | 'LTE' | 'BETWEEN';
@@ -363,7 +363,7 @@ export const EFFICIENCY_OPERATOR_LIST = [
   { value: 'BETWEEN', label: '介于' }
 ] as const;
 
-// ==================== 图标配置 ====================
+// 图标配置
 
 /** 步骤图标配置 */
 export interface StepIconConfig {
@@ -377,7 +377,7 @@ export interface StepIconConfig {
   imgurl3: string;
 }
 
-// ==================== 按钮配置 ====================
+// 按钮配置
 
 /** 按钮类型 */
 export type ButtonType = 'submit' | 'reject' | 'back' | 'delegate' | 'transfer' | 'custom';
@@ -446,7 +446,7 @@ export interface ButtonFunctionConfig {
   signUserBtnList: CustomButtonConfig[];
 }
 
-// ==================== 附件标签配置 ====================
+// 附件标签配置
 
 /** 附件标签类型 */
 export type AttTagType = 'fixedVal' | 'formComponent';
@@ -457,7 +457,7 @@ export interface AttTagItem {
   value: string;
 }
 
-// ==================== 主配置类型 ====================
+// 主配置类型
 
 /** 流程定义设置完整配置 */
 export interface ProcessDefConfig {
@@ -501,7 +501,7 @@ export interface ProcessDefSetEmits {
   (e: 'success'): void;
 }
 
-// ==================== 扩展按钮配置 - 【对齐trunk: funConfig完整结构】 ====================
+// 扩展按钮配置 - 【对齐trunk: funConfig完整结构】
 
 /** 临时经办人按钮配置 */
 export interface OperatorButtonConfig {
@@ -546,7 +546,7 @@ export interface FullButtonFunctionConfig {
   assignActionList: CustomButtonConfig[];
 }
 
-// ==================== 公共附件权限扩展 - 【对齐trunk: publicAtt完整结构】 ====================
+// 公共附件权限扩展 - 【对齐trunk: publicAtt完整结构】
 
 /** 附件功能权限 */
 export interface AttFunConfig {
@@ -577,7 +577,7 @@ export interface FullPublicAttAuthority {
   }>;
 }
 
-// ==================== 步骤用户配置 - 【对齐trunk: stepUser完整结构】 ====================
+// 步骤用户配置 - 【对齐trunk: stepUser完整结构】
 
 /** 主办人项 */
 export interface SponsorItem {
@@ -635,7 +635,7 @@ export interface FullStepUserConfig {
   handleTypeUser: string[];
 }
 
-// ==================== 表单配置 - 【对齐trunk: form完整结构】 ====================
+// 表单配置 - 【对齐trunk: form完整结构】
 
 /** 完整表单配置 */
 export interface FullFormConfig {
@@ -653,7 +653,7 @@ export interface FullFormConfig {
   documentMode: string[];
 }
 
-// ==================== 会签配置 - 【对齐trunk: sign完整结构】 ====================
+// 会签配置 - 【对齐trunk: sign完整结构】
 
 /** 会签配置 */
 export interface SignConfig {
@@ -671,7 +671,7 @@ export interface SignConfig {
   signOpinionOption: boolean;
 }
 
-// ==================== 路由配置 - 【对齐trunk: processRouterInitConfig完整结构】 ====================
+// 路由配置 - 【对齐trunk: processRouterInitConfig完整结构】
 
 /** 路由条件项 */
 export interface RouterConditionItem {
@@ -703,7 +703,7 @@ export interface FullRouterConfig {
   resultFalse: RouterResultItem;
 }
 
-// ==================== 附加操作配置 - 【对齐trunk: stepAppendFun完整结构】 ====================
+// 附加操作配置 - 【对齐trunk: stepAppendFun完整结构】
 
 /** 附加操作按钮 */
 export interface AppendButton {

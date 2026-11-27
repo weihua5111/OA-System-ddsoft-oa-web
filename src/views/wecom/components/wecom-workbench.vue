@@ -476,7 +476,7 @@ const todoOriginOrder: TodoOrigin[] = ['created', 'handle', 'cc'];
 
 /**
  * 饼图数据源（20261106-T6：改为 /workflow/task/counts 真实计数）：
- * **不跟随**「待办/已办/抄送」一级 tab —— 一级 tab 是列表维度的切换，
+ * 不跟随「待办/已办/抄送」一级 tab —— 一级 tab 是列表维度的切换，
  * 而三类归属要同时可见才有比例意义（否则默认停在「待办」时，抄送类恒为 0，橙色扇区永远不出现）。
  * 原「数据源」二级 tab（全部/人事系统/ERP/财务）为演示口径、后端无对应分类能力，已随本任务移除。
  */
@@ -1521,7 +1521,7 @@ function materialNextPage() {
  20261119-chenweihua：四个图标换成一眼能读出语义的形状（都取自现有 icons.ts，不新增 SVG）：
                    待办=空勾选框清单 list-todo（原 list-checks 只是三条横线，和消息列表分不清）、
                    已办=方框大勾 check-double（与待办的空框形成"未办/已办"对照）、
-                   抄送=信封 mail（抄送即 CC，纸飞机更像"发送"）、消息=喇叭 megaphone（通知广播）。 
+                   抄送=信封 mail（抄送即 CC，纸飞机更像"发送"）、消息=喇叭 megaphone（通知广播）。
 -->
               <div class="stat-card-item" @click="openStatCard('/workflow/workflow/approval?tab=todo')">
                 <div class="stat-card-icon" style="background: #e3f2fd">
@@ -2924,7 +2924,7 @@ function materialNextPage() {
  *      ② 「系统应用」从整宽下移上来，放到「常用入口」左边，与之等高。
  * 实现：.workbench-body 直接做 2 列网格；.workbench-cols / .wb-col 用 display:contents
  *       「透传」掉自身盒子，让六张卡片成为网格的直接子项；
- *       卡片位置用**显式 grid-area** 固定，而不是靠自动流 ——
+ *       卡片位置用显式 grid-area 固定，而不是靠自动流 ——
  *       否则某张卡被设置关掉（v-if）后，后面的卡会往上串行错位。
  * 网格地图：
  *   行1  [ 动态数据 ................ 整宽 ]

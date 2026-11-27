@@ -37,7 +37,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'ContentExpressionModal' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   /** 流程定义ID */
@@ -62,7 +62,7 @@ interface Emits {
   ): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const loading = ref(false);
 
@@ -95,7 +95,7 @@ const formFieldVal = ref('');
 // 所有步骤的表单字段 - 对应j前端 stepAllFormFieldList
 const stepAllFormFieldList: Record<string, any[]> = {};
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 // 步骤选项
 const stepOptions = computed(() => {
@@ -121,7 +121,7 @@ const formFieldOptions = computed(() => {
   }));
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 初始化数据
@@ -318,7 +318,7 @@ function onFieldChange() {
   // 占位：选字段本身不触发额外数据加载
 }
 
-// ==================== 表达式定义 ====================
+// 表达式定义
 const expressionButtons = [
   { key: '{Y}', label: '年', text: '插入年' },
   { key: '{M}', label: '月', text: '插入月' },

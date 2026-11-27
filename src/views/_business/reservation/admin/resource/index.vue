@@ -4,7 +4,7 @@
  * 资源管理配置页 /reservation/admin/resource。
  *
  * 20261007（P4 审计修复）：原文件头注释写「人/空间/物品/名额池四种 resourceType」是错的——
- * resourceType 是**库存语义**只有3 种（person/asset/virtual），resourceKind 才是**展示语义**6 种。
+ * resourceType 是库存语义只有3 种（person/asset/virtual），resourceKind 才是展示语义6 种。
  * 两字段正交（见 FeRsvResource 类注释与 fe_rsv_resource.resource_kind 列注释）。
  * 另：resourceKind 原先没给 type/options，AdminCrud 会落成裸 NInput 自由文本，
  * 等于任何拼写都能存进去；这里补成下拉，取值与 DDL 注释逐字一致。

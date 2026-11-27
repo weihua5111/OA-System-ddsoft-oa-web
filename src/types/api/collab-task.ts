@@ -24,7 +24,7 @@ export interface PageResult<T = unknown> {
   pageSize: number;
 }
 
-/* ================= 枚举与字典 ================= */
+/* 枚举与字典 */
 
 /** 任务状态（§5 状态机：草稿→待开始→进行中→待提交→待验收→已完成，旁路：暂停/取消/结束） */
 export type TaskStatus =
@@ -148,7 +148,7 @@ export const RELATION_LABEL: Record<RelationType, string> = {
   SAME: '同类关联'
 };
 
-/* ================= 基础实体 ================= */
+/* 基础实体 */
 
 /** 用户（Mock 环境内置，后续对接系统用户接口） */
 export interface UserInfo {
@@ -160,7 +160,7 @@ export interface UserInfo {
   role?: Role;
 }
 
-/* ================= 权限（§4 / F-P4-05） ================= */
+/* 权限（§4 / F-P4-05） */
 
 /** 用户角色 */
 export type Role = 'SYSTEM' | 'LEADER' | 'MEMBER';
@@ -380,7 +380,7 @@ export interface CheckItem {
   /** 需验收确认的事项 */
   needAccept?: boolean;
   accepted?: boolean;
-  /* ==== 20261023-chenweihua：检查事项与子任务强关联 + 周期化检查（后端新增列） ==== */
+  /* 20261023-chenweihua：检查事项与子任务强关联 + 周期化检查（后端新增列） */
   /** 关联的直接子任务 id（后端强制必填，无子任务不允许新建检查事项） */
   subTaskId?: string;
   /** 关联子任务标题（后端 selectBatchIds 批量回填，无联表） */
@@ -474,7 +474,7 @@ export interface TaskReport {
   reviewRemark?: string;
   reviewUserId?: string;
   likes: number;
-  /* ==== 20261023-chenweihua：参与人结构化完成情况汇报（后端 collab_task_report 新增列） ==== */
+  /* 20261023-chenweihua：参与人结构化完成情况汇报（后端 collab_task_report 新增列） */
   /** MEMBER=参与人汇报 OWNER=负责人（含结项）汇报 */
   reportCategory?: 'MEMBER' | 'OWNER';
   /** 本周/阶段完成的工作事项 */
@@ -707,7 +707,7 @@ export interface ProgressLog {
   createTime: string;
 }
 
-/* ================= M3 企业级深度（P2） ================= */
+/* M3 企业级深度（P2） */
 
 /** 自定义字段定义（P2-01） */
 export interface TaskFieldDef {

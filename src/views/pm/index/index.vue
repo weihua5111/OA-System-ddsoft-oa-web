@@ -12,7 +12,14 @@ import MyProjectCards from './components/MyProjectCards.vue';
 import StatusPie from './components/StatusPie.vue';
 import TodayFocus from './components/TodayFocus.vue';
 import RecentNotices from './components/RecentNotices.vue';
-import { dueTasksOf, isOpenTask, parseApprovals, parseDashboard, todayStr } from './components/pmData';
+import {
+  dueTasksOf,
+  isOpenTask,
+  parseApprovals,
+  parseDashboard,
+  sortProjectsForOverview,
+  todayStr
+} from './components/pmData';
 import type { PmApprovals, PmMyDashboard } from './components/pmData';
 import './components/pmPage.css';
 
@@ -53,6 +60,9 @@ const projectNames = computed(() => {
   });
   return map;
 });
+
+/** 进行中的项目排在前面，草稿/驳回不占工作台首屏 */
+const orderedProjects = computed(() => sortProjectsForOverview(projects.value));
 
 const dueTasks = computed(() => dueTasksOf(taskRows.value));
 const projectActive = computed(() => projects.value.filter(p => p.status === 'active').length);
@@ -111,7 +121,8 @@ async function load() {
   focusError.value = dash.value === null && tpage === null && ap === null;
 
   const u = unwrap(uRes);
-  unread.value = typeof u === 'number' ? u : null;
+  const un = Number(u);
+  unread.value = u === null || u === undefined || !Number.isFinite(un) ? null : un;
   const npage = unwrap(nRes);
   noticesError.value = npage === null;
   notices.value = npage?.rows || [];
@@ -167,7 +178,7 @@ onActivated(() => {
         <section class="dash-grid">
           <div class="dash-main">
             <MyProjectCards
-              :projects="projects"
+              :projects="orderedProjects"
               :loading="loading"
               :error="projectsError"
               @retry="load"

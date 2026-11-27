@@ -33,7 +33,7 @@ async function fetchFolderFiles(folderId: string): Promise<DocItem[]> {
   }
 }
 
-// ==================== 常用文档 ====================
+// 常用文档
 const commonFiles = ref<DocItem[]>([]);
 const commonLoading = ref(false);
 const commonBig = computed(() => commonFiles.value.slice(0, BIG_COUNT));
@@ -60,7 +60,7 @@ async function loadCommon(folderId?: string) {
   commonLoading.value = false;
 }
 
-// ==================== 热门文档（多文件夹 → tab + 分页） ====================
+// 热门文档（多文件夹 → tab + 分页）
 /**
  * tab 的 value 用文件夹ID、label 用名称。
  * 不能用名称做标识：重名文件夹（如两个「新建文件夹」）会串到同一个 tab 上。

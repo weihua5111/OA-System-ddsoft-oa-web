@@ -283,7 +283,7 @@ function openFollowup(row: CrmCustomer): void {
  * 工具栏「导入」：打开共享的批量导入向导。
  *
  * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域**支不支持**导入由后端声明（`GET /crm/import/modules`）——
+ * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
  * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
  */
 function handleImport(): void {

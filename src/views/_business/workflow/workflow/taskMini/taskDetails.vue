@@ -57,7 +57,7 @@ import UserSelector from '@/components/UserSelector.vue';
 import TaskMiniLog from './log.vue';
 import TaskMiniUrge from './urge.vue';
 
-// ==================== 事件 ====================
+// 事件
 
 const emit = defineEmits<{
   (e: 'refresh'): void;
@@ -69,7 +69,7 @@ const message = useMessage();
 const dialog = useDialog();
 const taskMiniStore = useTaskMiniStore();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 抽屉是否可见 */
 const drawerVisible = ref(false);
@@ -124,7 +124,7 @@ const assignLoading = ref(false);
 const userSelectorRef = ref();
 const userSelectorType = ref('');
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前用户ID */
 const currentUserId = computed(() => {
@@ -238,7 +238,7 @@ const canResume = computed(() => {
   return taskDetail.value.status === '9' && (isHandler.value || isExecutor.value);
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 格式化时长 */
 function formatDuration(msec: number): string {

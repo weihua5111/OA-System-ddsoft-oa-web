@@ -62,7 +62,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const submitting = ref(false);
 const submitSuccess = ref(false);
@@ -98,7 +98,7 @@ const submitResult = reactive({
   sn: ''
 });
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否是预览模式 */
 const isPreview = computed(() => {
@@ -134,7 +134,7 @@ const flowDescription = computed(() => {
   return applyInfo.value?.description || '请填写以下信息提交申请。';
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载申请信息
@@ -514,7 +514,7 @@ function handleApplyAgain() {
   handleReset();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadApplyInfo();
 });

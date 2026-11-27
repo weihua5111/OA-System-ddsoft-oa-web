@@ -6,7 +6,7 @@
  * @author chenweihua - 20260413 对接新后端
  */
 
-/** ========== 合同管理相关类型 ========== */
+/** 合同管理相关类型 */
 
 /**
  * 合同状态枚举
@@ -552,7 +552,7 @@ export interface ContractStatusItem {
   percent: number;
 }
 
-/** ========== 合同结算相关类型 ========== */
+/** 合同结算相关类型 */
 
 /**
  * 结算状态枚举
@@ -714,7 +714,7 @@ export interface SettlementFormData {
   remark?: string;
 }
 
-/** ========== 发票管理类型 ========== */
+/** 发票管理类型 */
 
 /**
  * 发票类型枚举
@@ -773,7 +773,7 @@ export interface InvoiceItem {
   createBy?: string;
 }
 
-/** ========== 合同任务类型 ========== */
+/** 合同任务类型 */
 
 /**
  * 任务状态枚举
@@ -1010,12 +1010,12 @@ export interface WorkOrderReplyItem {
   createTime: string;
 }
 
-/** ========== 工单常量导出 ========== */
+/** 工单常量导出 */
 // 注：WORK_ORDER_STATUS_MAP / WORK_ORDER_PRIORITY_MAP / WORK_ORDER_TYPE_OPTIONS
 //     已在文件上半部分（约 836-1000 行）定义一次，此处不再重复导出，避免编译错误。
 //     若需调整这些常量的内容，请修改原始定义处。
 
-/** ========== 合同变更类型 ========== */
+/** 合同变更类型 */
 
 /**
  * 变更类型枚举
@@ -1092,7 +1092,7 @@ export interface ChangeDiff {
   newValue: string;
 }
 
-/** ========== 合同结算类型（扩展）========== */
+/** 合同结算类型（扩展） */
 
 /**
  * 合同结算项目 - 独立接口使用
@@ -1142,7 +1142,7 @@ export interface ContractSettlementStats {
   unsettledAmount: number;
 }
 
-/** ========== 合同风险类型 ========== */
+/** 合同风险类型 */
 
 /**
  * 风险等级枚举
@@ -1329,7 +1329,7 @@ export interface RiskFormData {
   remark: string;
 }
 
-/** ========== 合同纠纷类型 ========== */
+/** 合同纠纷类型 */
 
 /**
  * 纠纷类型枚举
@@ -1611,7 +1611,7 @@ export interface ProgressFormData {
   remark: string;
 }
 
-/** ========== 字段映射工具 ========== */
+/** 字段映射工具 */
 
 /**
  * 将后端响应字段映射为前端类型
@@ -1701,7 +1701,7 @@ export function mapFormToBackend(data: Partial<ContractFormData>): Record<string
   };
 }
 
-/** ========== 合同范本库类型 ========== */
+/** 合同范本库类型 */
 
 /**
  * 范本分类枚举

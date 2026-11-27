@@ -100,7 +100,7 @@ watch(
 </template>
 
 <style>
-/* === 动态菜单加载 / 空状态样式 === */
+/* 动态菜单加载 / 空状态样式 */
 #__GLOBAL_SIDER_MENU__ .vertical-menu-loading,
 #__GLOBAL_SIDER_MENU__ .vertical-menu-empty {
   position: absolute;

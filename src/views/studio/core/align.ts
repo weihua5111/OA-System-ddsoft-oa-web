@@ -5,13 +5,13 @@
  * 依赖：types/geometry.ts、types/schema.ts（NodeBox）、core/spatial.ts、core/constants.ts
  * 被依赖：core/snap.ts、composables/useSnapEngine.ts
  * 约束：
- *   1. **候选集在拖拽开始时建一次，拖动过程中只读**。这是性能的关键：
+ *   1. 候选集在拖拽开始时建一次，拖动过程中只读。这是性能的关键：
  *      每帧重建候选集会吃掉单帧预算（文档 09 §2.3、§4-P3）。
- *   2. 双轴**分开求解、互不干扰**。轴内的分组键只在单轴内唯一，
+ *   2. 双轴分开求解、互不干扰。轴内的分组键只在单轴内唯一，
  *      混在一起会让「竖线」和「横线」被错误合并。
  *   3. 判断「距离相等」必须用容差（GUIDE_EPSILON），不用严格相等 ——
  *      否则同轴多线永远退化成一条，这正是 es-drager 内置参考线的毛病。
- *   4. 参考线不是「从被拖对象射向候选」，而是**贯穿所有参与者的并集范围**。
+ *   4. 参考线不是「从被拖对象射向候选」，而是贯穿所有参与者的并集范围。
  *      少算一个参与者，线就短一截，看起来像对齐到了别处。
  */
 
@@ -27,7 +27,7 @@ export interface AxisSnap {
 }
 
 export interface AlignIndexOptions {
-  /** 候选池。**必须已排除隐藏节点** —— 隐藏对象不参与对齐（需求第 9 条） */
+  /** 候选池。必须已排除隐藏节点 —— 隐藏对象不参与对齐（需求第 9 条） */
   nodes: NodeBox[];
   /** 正在拖动的对象 id，用来把它们自身排除出候选 */
   draggingIds: string[];
@@ -49,7 +49,7 @@ export interface AxisSolveOptions {
 }
 
 export interface EdgeSolveOptions {
-  /** 被拖动的**那一条边**在轴上的取值（世界坐标） */
+  /** 被拖动的那一条边在轴上的取值（世界坐标） */
   value: number;
   candidates: GuideCandidate[];
   axis: Axis;
@@ -60,7 +60,7 @@ export interface EdgeSolveOptions {
 }
 
 export interface AlignSolveOptions {
-  /** 活动对象**未经修正**的包围盒 */
+  /** 活动对象未经修正的包围盒 */
   box: Rect;
   /** buildAlignIndex 的结果 */
   index: GuideCandidate[];
@@ -100,7 +100,7 @@ interface TaggedLine {
 /**
  * 同轴同位置的一组线。
  *
- * 「一条线」是由**多个候选对象**共同贡献出来的（左中右三条线恰好重合才会成组），
+ * 「一条线」是由多个候选对象共同贡献出来的（左中右三条线恰好重合才会成组），
  * 所以这里记的是参与者名单而不是单个对象；offset 取组内绝对值最小者。
  */
 interface GuideGroup {
@@ -228,7 +228,7 @@ function trimByNeighborhood(pool: NodeBox[], dragBox: Rect, viewSize: Size): Nod
 }
 
 /**
- * 构建参考线候选集。**必须在拖拽起手时调用一次**，拖动过程中只读不再重建。
+ * 构建参考线候选集。必须在拖拽起手时调用一次，拖动过程中只读不再重建。
  *
  * 隐藏节点的过滤交给调用方做（画布渲染与否也是同一套规则，不想在两处各判一次）；
  * 被拖对象自身的排除放在这里 —— 对齐到自己身上没有意义。
@@ -245,7 +245,7 @@ export function buildAlignIndex(options: AlignIndexOptions): GuideCandidate[] {
 /**
  * 求某轴上「最小对齐距离」。
  *
- * @param centerOnly true 只统计**涉及中心线**的配对，false 只统计纯边缘配对。
+ * @param centerOnly true 只统计涉及中心线的配对，false 只统计纯边缘配对。
  *   两类分开算，才能实现「中心线对齐优先于边缘对齐」（文档 09 §2.5）。
  */
 function nearestDistance(options: AxisSolveOptions, centerOnly: boolean): number {
@@ -265,7 +265,7 @@ function nearestDistance(options: AxisSolveOptions, centerOnly: boolean): number
 /**
  * 收集同轴多线。
  *
- * 遍历**全部**候选后再分组 —— 命中一个就 break 是 es-drager 的做法，
+ * 遍历全部候选后再分组 —— 命中一个就 break 是 es-drager 的做法，
  * 那样同一轴上多个参照永远只剩一条线（文档 09 §2.4 易错点表首条）。
  */
 function collectGuides(options: AxisSolveOptions, best: number, centerOnly: boolean): TaggedLine[] {
@@ -303,7 +303,7 @@ function collectGuides(options: AxisSolveOptions, best: number, centerOnly: bool
 /**
  * 决定采用哪条线的偏移量。
  *
- * 同轴多线的偏移量在数值上几乎相等（都约等于 best），所以这里的规则只是**保证结果稳定可复现**：
+ * 同轴多线的偏移量在数值上几乎相等（都约等于 best），所以这里的规则只是保证结果稳定可复现：
  * 先比偏移绝对值，再偏好中心线，最后按位置升序。没有这个规则，Map 的插入顺序会让
  * 「先拖近谁」影响最终吸附结果，用户会觉得「同样的位置有时吸有时不吸」。
  */
@@ -325,7 +325,7 @@ function pickOffset(tagged: TaggedLine[]): number {
 }
 
 /**
- * 单边求解：活动对象**只有一条边在动**（resize 的被抓边）时，用这条边去比候选的三条线。
+ * 单边求解：活动对象只有一条边在动（resize 的被抓边）时，用这条边去比候选的三条线。
  *
  * 不能复用 solveAxis 的三值形式：resize 时锚定边是不动的，
  * 把「起边 / 中心 / 末边」一起送进去会让锚定的那条边也产生吸附偏移，

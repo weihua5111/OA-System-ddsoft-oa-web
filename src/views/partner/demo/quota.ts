@@ -10,9 +10,7 @@ import { db, pushToast } from './store';
 import { adb } from './authorization';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与状态字典
-// ============================================================
 
 export type QuotaStatus = 'active' | 'frozen' | 'expired' | 'closed';
 
@@ -74,9 +72,7 @@ export const QUOTA_WARN_RATIO = 0.8;
 /** 提货期间（YYYY-MM）：种子覆盖当期、上期与下期，便于验证「过期期间不可占用」 */
 export const QUOTA_PERIODS = ['2026-10', '2026-11', '2026-12'];
 
-// ============================================================
 // 种子（20 条配额：正常 / 接近上限 / 超额 / 零配额 / 冻结 / 过期 / 已结束；20 条占用释放流水）
-// ============================================================
 
 export const quotaSeed: Quota[] = [
   {
@@ -563,9 +559,7 @@ export function resetQuota(): void {
   qdb.usages = usageSeed.map(u => ({ ...u }));
 }
 
-// ============================================================
 // 取数与口径
-// ============================================================
 
 export function partnerName(id: string): string {
   return db.partners.find(p => p.id === id)?.shortName ?? '—';
@@ -618,9 +612,7 @@ export function quotaIssuesOf(q: Quota): string[] {
   return issues;
 }
 
-// ============================================================
 // 校验与写操作
-// ============================================================
 
 export interface OccupyInput {
   quotaId: string;

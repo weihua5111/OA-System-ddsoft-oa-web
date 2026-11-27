@@ -21,12 +21,12 @@
  * 4) label 左对齐、min-width 撑住短标签、nowrap 防换行；控件 flex:1 填满剩余宽度。
  * 5) naive-ui 的 NColorPicker 默认 width:100%，在网格里会拉成一整条 → 统一收窄为 32px 色块。
  *
- * ⚠️ 铁律：各组件 `<style scoped>` 里 **绝不可**再定义 `.config-panel` / `.title-config` /
+ *  铁律：各组件 `<style scoped>` 里 绝不可再定义 `.config-panel` / `.title-config` /
  * `.config-row` / `.config-label`。scoped 会生成 `[data-v-x]` 属性选择器，优先级天然高于本文件，
  * 会静默打散全局网格（表现为「改全局毫无反应」）。要局部覆盖请换独立前缀（如 `.bst-*`）。
  */
 
-/* ================= 根容器 A：.title-config ================= */
+/* 根容器 A：.title-config */
 
 .title-config {
   display: grid;
@@ -39,21 +39,21 @@
 /*
  * 单列模式：层级树型设置块（标题高级设置 / 思维导图各原因层级）保持单列行式。
  *
- * 2026-10-10 chenweihua：这里从「block + margin-bottom」改成**单列网格**。
+ * 2026-10-10 chenweihua：这里从「block + margin-bottom」改成单列网格。
  * 原因（用户截图反馈「布局太乱、不整齐」）：
  *   原实现每行 label 是 `min-width:64px` 的自然宽，同一层级里
  *   「标题文字：」(5 字) 与「高度：」「背景：」(3 字) 宽度不等 →
  *   控件起始位置参差不齐，整块看着没对齐。
  *
  * 实现要点（踩过的坑）：
- *   ⚠️ 单列网格的「两列」只服务**平铺的裸 label 行**（工具内部结构）。
+ *  单列网格的「两列」只服务平铺的裸 label 行（工具内部结构）。
  *      而 TitleConfigBlock 的每一行本身就是 `.config-row`（label + 控件都在这一个 div 里），
  *      若让它作为 grid item 只占第一列，label 和控件会被一起塞进 max-content 那一格 →
- *      比原来更挤。所以这里必须让 `.config-row` **整体横跨两列**，
+ *      比原来更挤。所以这里必须让 `.config-row` 整体横跨两列，
  *      再靠行内的 flex 排布 label/控件；「对齐」由固定 label 宽度保证（见下方 84px 规则）。
- *   ⚠️ 因此不要指望这一层网格自动对齐 label —— 那会破坏 .config-row 的行内结构。
- *   ⚠️ 缩进行是**嵌套**的（父行 div 内部再放 indent 行），所以下面所有
- *      `.config-label` / `.config-row.indent` 规则都用**后代**选择器，不能用 `>`。
+ *  因此不要指望这一层网格自动对齐 label —— 那会破坏 .config-row 的行内结构。
+ *  缩进行是嵌套的（父行 div 内部再放 indent 行），所以下面所有
+ *      `.config-label` / `.config-row.indent` 规则都用后代选择器，不能用 `>`。
  */
 .title-config--single {
   display: grid;
@@ -63,18 +63,18 @@
 }
 
 /*
- * 固定 label 宽度：让同一块内所有 label 的**右边缘对齐**，控件起始位置整齐。
+ * 固定 label 宽度：让同一块内所有 label 的右边缘对齐，控件起始位置整齐。
  *
  * 为什么是 84px：本块最长的标签是 5 字（「标题文字：」「起始颜色：」「打开方式：」
  * 「文字样式：」「设置方式：」——中文 13px 下 5 字 + 全角冒号 ≈ 78px）。
- * 84px 一次覆盖全部层级，于是**任意深度**的控件起始位置都落在同一条竖线上。
+ * 84px 一次覆盖全部层级，于是任意深度的控件起始位置都落在同一条竖线上。
  * 之所以不用 max-content 自适应：那会让每行的 label 宽度各自为政，反而更乱。
  *
- * ⚠️ 用**后代**选择器而不是 `>`：TitleConfigBlock / MindMapConfigBlock 的缩进行
- *    都是**嵌在父行内部**的（如「标题文字 > 自定义 > 字号」），不是根容器的直接子元素。
+ *  用后代选择器而不是 `>`：TitleConfigBlock / MindMapConfigBlock 的缩进行
+ *    都是嵌在父行内部的（如「标题文字 > 自定义 > 字号」），不是根容器的直接子元素。
  *    写成 `>` 会让缩进行的 label 落回全局 64px，与 84px 的父级错开 20px —— 正是「不整齐」的来源。
  *
- * ⚠️ 空 label（`<span class="config-label"></span>`）也要保留这 84px：
+ *  空 label（`<span class="config-label"></span>`）也要保留这 84px：
  *    它是「承接上一行 label 的续行」（如「颜色 > 自定义」后的色块行、MindMap 里
  *    原因/子原因的输入行），靠这块白位跟上一行的控件对齐 —— 归零会让控件顶到最左侧。
  */
@@ -82,19 +82,19 @@
   width: 84px;
   flex: 0 0 84px;
   min-width: 84px;
-  /* 2026-10-10 chenweihua：改为**右对齐**。
+  /* 2026-10-10 chenweihua：改为右对齐。
    * 用户要求「高度:/背景:/图标:/边框:/圆角:/阴影:/字体:/对齐:/类型:/背景颜色:/
    * 图片:/设置方式/样式:/颜色:/偏移:/模糊: 全居右、右边垂直对齐」。
    *
    * 为什么右对齐能达成「右边垂直对齐」：
-   *   label 列宽固定 84px，文字右对齐后**所有冒号都落在同一条 x=84px 的竖线上**，
+   *   label 列宽固定 84px，文字右对齐后所有冒号都落在同一条 x=84px 的竖线上，
    *   而左对齐时「高度：」(2字) 与「背景颜色：」(4字) 的右边缘相差约 26px，
    *   这正是截图里参差的来源。
    *
    * 附带好处：右对齐后视觉重心一致，中文标签列看起来更整齐，
    *   且缩进层级的左缩进（padding-left）不会让文字看起来"飘"。
    *
-   * ⚠️ min-width 必须同步为 84px（不能只写 width）：
+   *  min-width 必须同步为 84px（不能只写 width）：
    *    flex 容器里 `width` 可被内容撑开，只有 min-width 才是下限保证。
    */
   text-align: right;
@@ -107,36 +107,36 @@
 
 /*
  * 缩进行：靠 padding-left 表达层级。
- * ⚠️ 同样必须用后代选择器 —— 见上方 .config-label 的说明。
+ *  同样必须用后代选择器 —— 见上方 .config-label 的说明。
  * 层级步长 16px（与全局 .config-row.indent 一致），三层共 48px，
  * 保证最深层级的控件仍有足够宽度放 100px 输入框 + 单位选择。
  */
-/* 层级缩进：**只缩进 label 文字本身，控件起点保持不变**。
+/* 层级缩进：只缩进 label 文字本身，控件起点保持不变。
  * 2026-10-10 chenweihua：用户截图指出「左边的标题不能全都一条线上对齐」，
  * 红线标出「高度：/背景：/类型：/背景颜色：」比上方几行右移了。
  *
- * 根因：原实现是给**整行**加 `padding-left: 16px / 32px / 48px`，
+ * 根因：原实现是给整行加 `padding-left: 16px / 32px / 48px`，
  * 于是「标题文字：」(顶层) 与「类型：」(缩进 1 层)、
- * 「起始颜色：」(缩进 2 层) 三者的**控件起始 x 坐标各不相同**，
+ * 「起始颜色：」(缩进 2 层) 三者的控件起始 x 坐标各不相同，
  * 视觉上就是一条锯齿线 —— 这正是「不整齐」的直接来源。
  *
- * 修法：把缩进量加在 **label 自身的 padding-left** 上，
+ * 修法：把缩进量加在 label 自身的 padding-left 上，
  * 而 label 的总宽度（含 padding）仍锁定为 84px ⇒
- *   - label 文字比顶层的向右缩进（**层级感保留**）；
- *   - 但**控件的起始位置完全不变**（全部落在同一条竖线上）。
+ *   - label 文字比顶层的向右缩进（层级感保留）；
+ *   - 但控件的起始位置完全不变（全部落在同一条竖线上）。
  * 代价：缩进 2 层时 label 内可用文字宽 = 84 - 32 = 52px，
  *   够放 4 个汉字（13px 字体约 52px），刚好不折行；
  *   最深 3 层（48px）只剩 36px，故本块实际最深只到 indent-2。
  *
- * ⚠️ 必须用后代选择器（不是 `>`）：TitleConfigBlock / MindMapConfigBlock 的
- *    缩进行是**嵌套**在父行内部的（「标题文字 > 自定义 > 字号」），
+ *  必须用后代选择器（不是 `>`）：TitleConfigBlock / MindMapConfigBlock 的
+ *    缩进行是嵌套在父行内部的（「标题文字 > 自定义 > 字号」），
  *    不是根容器的直接子元素。
  */
-/* ⚠️ 这里必须用 text-indent 而不是 padding-left：
+/*  这里必须用 text-indent 而不是 padding-left：
  *   label 列已固定 84px 且改右对齐，若缩进层还用 padding-left:16px，
  *   缩进行的可用文字宽 = 84 − 16 = 68px，
  *   装不下 5 个汉字的「背景颜色：」（13px 字体约 78px）⇒ 溢出框外。
- *   text-indent 只偏移**首行文字**的视觉起点，盒子可用宽度不变，
+ *   text-indent 只偏移首行文字的视觉起点，盒子可用宽度不变，
  *   既保留层级感，又不挤压文字 —— 右对齐时它正好表现为"文字整体左移一点"。 */
 .title-config--single .config-row.indent .config-label {
   text-indent: 16px;
@@ -168,7 +168,7 @@
   grid-column: 1 / -1;
 }
 
-/* ================= 根容器 B：.config-panel ================= */
+/* 根容器 B：.config-panel */
 
 .config-panel {
   display: grid;
@@ -178,7 +178,7 @@
   align-items: start;
 }
 
-/* ================= 根容器 C：.config-stack =================
+/* 根容器 C：.config-stack
  * 自定义根类名的块（搜索 / 应用 / 文件 / 文章列表 / 菜单等）内容较长且带表格、
  * 列表编辑器，横向再分两列会挤 → 用单列纵向堆叠，只统一行间距。
  */
@@ -219,26 +219,26 @@
   line-height: 22px;
 }
 
-/* ---------- 铁律④：同一区块内 label 等宽，控件起始位置落在同一条竖线上 ----------
+/* 铁律④：同一区块内 label 等宽，控件起始位置落在同一条竖线上
  * 2026-10-10 chenweihua：用户截图反馈「一点不整齐」。
  *
- * 根因：`.config-label` 原本只有 `min-width: 64px`（**下限**），
+ * 根因：`.config-label` 原本只有 `min-width: 64px`（下限），
  * 于是「Logo：」(4字) 与「平台介绍：」(5字) 各自撑出不同宽度 ——
  * 同一个两列网格里，左列控件起点 x 坐标不一致，右列同理，整块呈锯齿状。
  * `min-width` 只能保证「不少于」，永远无法保证「恰好等于」。
  *
- * 修法：min-width 升级为 **width + flex-basis + max-width 三锁**（flex: 0 0 110px），
+ * 修法：min-width 升级为 width + flex-basis + max-width 三锁（flex: 0 0 110px），
  * 使 label 列等宽。110px 的依据：全局最长标签是 6~7 字
  * （「快捷入口标题：」「系统应用分类：」「内容展示容器：」），
  * 13px 字体下 7 汉字 + 全角冒号 ≈ 108px，取 110px 一次覆盖全部块。
  * 这个值沿用 MenuConfigBlock / MenuLevelStyleEditorBlock 原有的 110px 约定，不是新发明。
  *
- * ⚠️ 锚点是 `.config-row` 自身（`>` 直接子级），不绑任何根容器类 ——
+ *  锚点是 `.config-row` 自身（`>` 直接子级），不绑任何根容器类 ——
  *   本目录并存 6 种根容器（.title-config/.config-panel/.config-stack/
  *   .bst-config/.mls-block/.lrbg-block），绑根容器会让新增的第 7 种
  *   静默漏掉全部对齐规则（这正是本文件先前的老病根）。
  *
- * ⚠️ 刻意不加 !important：层级树型块需要保留各自的窄 label
+ *  刻意不加 !important：层级树型块需要保留各自的窄 label
  *   （.title-config--single 84px、.title-config--form 88px），
  *   加 !important 会把它们一起打平，反而破坏标题块的层级缩进排版。
  */
@@ -247,20 +247,20 @@
   flex: 0 0 110px;
   max-width: 110px;
   overflow: visible;
-  /* 2026-10-10 chenweihua：通用标签列一并改**右对齐**。
+  /* 2026-10-10 chenweihua：通用标签列一并改右对齐。
    * 用户先在标题设置里要求「全居右、右边垂直对齐」，随后确认要把这个风格
    * 推广到全部业务组件的设置表单（轮播/ 常用素材 / 动态数据 / 公告栏 /
    * 快捷入口 / 系统应用 / 待办 / 搜索 / 应用 / 文件夹 等 8+ 个块）。
    *
    * 为什么右对齐能达成「右边垂直对齐」：
-   *   列宽固定 110px，文字右对齐后**所有冒号都落在同一条 x=110px 的竖线上**。
+   *   列宽固定 110px，文字右对齐后所有冒号都落在同一条 x=110px 的竖线上。
    *   左对齐时「图标：」(2字约 39px) 与「系统应用分类：」(6字约 117px)
    *   的右边缘相差近 80px —— 正是「参差不齐」的来源。
    *
    * 110px 的依据：通用块最长标签是 6 字（如「系统应用分类：」「快捷入口标题：」）
    * 6 × 13 = 78px，加余量取 110px 一次覆盖。
    *
-   * ⚠️ 配套要求：缩进层级必须用 text-indent（见下方 indent 规则），
+   *  配套要求：缩进层级必须用 text-indent（见下方 indent 规则），
    *    不能用 padding-left —— 否则缩进层可用宽 = 110 − 16 = 94px，
    *    装不下 6 字标签（78px + 余量尚可，但 2 层缩进 110−32=78px 就会临界溢出）。
    */
@@ -291,12 +291,12 @@
 }
 
 /* 缩进：在网格容器中通过 padding-left 模拟（原 .indent/.indent-2/.indent-3） */
-/* 缩进：**只缩进 label 文字，控件起点不动** —— 理由同上文
+/* 缩进：只缩进 label 文字，控件起点不动 —— 理由同上文
  * 「title-config--single .config-row.indent」处的说明。
  * 原实现给整行加 padding-left，导致不同层级的控件起始 x 坐标参差成锯齿。
  * 现在层级感由 label 的 padding-left 表达，控件全部对齐到同一条竖线。
  *
- * ⚠️ 用后代选择器（缩进行可能嵌套在父行内部），不能用 `>`。
+ *  用后代选择器（缩进行可能嵌套在父行内部），不能用 `>`。
  */
 .config-row.indent {
   padding-left: 0;
@@ -329,23 +329,23 @@
   min-width: 0;
 }
 
-/* ---------- NSelect 在行内的尺寸与箭头收口 ----------
+/* NSelect 在行内的尺寸与箭头收口
  * 2026-10-10 chenweihua：用户截图反馈「下拉框的样式怎么那么难看，
  * UI 框架的下拉框不是这样的」，并指出「类型：」那行下拉框居右了。
  *
  * 根因（已核对 node_modules/naive-ui/es/_styles 与 select 的 cssr）：
  *   ① `.n-select` 自身是 `display: inline-flex; width: 100%`。
  *      它作为 `.config-row`（也是 flex）的子项时，
- *      **默认 width:100% 会把它拉满整行剩余宽度** —— 用户看到的「居右」就是这个：
+ *      默认 width:100% 会把它拉满整行剩余宽度 —— 用户看到的「居右」就是这个：
  *      框宽 140px，但 `justify-content` 默认 flex-start 之外，
  *      下拉内容（"颜色填充"）被 `.n-base-selection` 的
  *      `padding-right` 顶到右边，看起来像右对齐。
- *      实际上真正的问题是**框太宽 + 箭头浮在框线外**。
+ *      实际上真正的问题是框太宽 + 箭头浮在框线外。
  *   ② `.n-base-selection` 的边框走 `::before/::after` 的 absolute 铺满，
  *      而 suffix（∨ 箭头）是 `position:absolute; right:10px`。
  *      naive-ui 主题一旦给 `.n-select` 加 padding，
  *      外层的 `width` 与内层 absolute 定位的参照系不一致 ⇒
- *      **箭头飘到边框右侧 20px 处**，这是「难看」的主因。
+ *      箭头飘到边框右侧 20px 处，这是「难看」的主因。
  *
  * 修法（四条，缺一不可）：
  *   ① 外层 `.small-select` 放宽到 140px —— 140px 恰好放下
@@ -358,7 +358,7 @@
  *   ④ `.n-base-selection-input__content` 加 truncate，
  *      长选项省略号而不是撑爆外框。
  *
- * ⚠️ 必须带 !important：naive-ui 的 .n-select 某些主题会给
+ *  必须带 !important：naive-ui 的 .n-select 某些主题会给
  *   `min-width: max-content`，把这里设的 140px 反向撑大。
  */
 .small-select {
@@ -428,11 +428,11 @@
   margin-left: auto;
 }
 
-/* ================= naive-ui 控件在网格中的宽度收敛 =================
+/* naive-ui 控件在网格中的宽度收敛
  * NColorPicker 默认 width:100%（跟随容器），在两列网格里会拉成一条长色带。
- * 这里统一把**外层**收成 36px 色块；select/input 仍由 .flex-1 或内联 width 控制。
+ * 这里统一把外层收成 36px 色块；select/input 仍由 .flex-1 或内联 width 控制。
  *
- * ⚠️ 注意：色块本体 `.n-color-picker__fill` 是 position:absolute + left/right:4px 内缩，
+ *  注意：色块本体 `.n-color-picker__fill` 是 position:absolute + left/right:4px 内缩，
  * 千万不要给它写 width —— 写了会从 left:4px 起向右撑出去，色块右侧就溢出圆角框
  * （2026-10-10 用户截图反馈的正是这个）。只约束外层 .n-color-picker 的宽度即可。
  */
@@ -462,7 +462,7 @@
   z-index: 13000 !important;
 }
 
-/* ============= bcfg- 前缀：原生控件兼容样式（部分老组件仍使用） ============= */
+/* bcfg- 前缀：原生控件兼容样式（部分老组件仍使用） */
 
 .bcfg-field {
   margin-bottom: 16px;
@@ -541,7 +541,7 @@
   color: #9ca3af;
 }
 
-/* ========== 列表编辑器（图片/应用/关键词等可增删列表） ========== */
+/* 列表编辑器（图片/应用/关键词等可增删列表） */
 .bcfg-list {
   margin-top: 6px;
 }
@@ -584,7 +584,7 @@
   white-space: nowrap;
 }
 
-/* ========== 颜色控件 ========== */
+/* 颜色控件 */
 .bcfg-color {
   display: inline-flex;
   align-items: center;
@@ -604,7 +604,7 @@
   color: #6b7280;
 }
 
-/* ================= 业务容器「设置」两栏骨架（.bcfg-bc） =================
+/* 业务容器「设置」两栏骨架（.bcfg-bc）
  * 2026-10-10 chenweihua
  *
  * 业务容器设置 = 左「内容类型」列表（页面/菜单/轮播图/应用/文件夹/文章列表/搜索）
@@ -613,13 +613,13 @@
  * 与三个根容器（.title-config / .config-panel / .config-stack）的关系：
  *   .bcfg-bc__config 里挂的仍是各类型自己的 ConfigBlock —— 也就是说右侧
  *   可能是 A（PageConfigBlock 用 .config-row）、也可能是 C（ArticleList 用 .config-stack）。
- *   因此这里**只负责「分栏」本身**，右栏内部布局照旧交给那三个根容器，不重复定义。
+ *   因此这里只负责「分栏」本身，右栏内部布局照旧交给那三个根容器，不重复定义。
  *
  * 唯一需要本文件兜底的一处：B 型块（MenuConfigBlock）在容器里是**裸用 `config-stack`
  * 且位于 `.bcfg-bc__config` 之内**，它自己的 padding 叠加分栏 padding 会显胖，
  * 统一在下面 .bcfg-bc__config 里清零（只清零，不改布局）。
  *
- * ⚠️ 铁律同文首：本块样式只在**本文件**定义一份，
+ *  铁律同文首：本块样式只在本文件定义一份，
  *    组件 `<style scoped>` 里不得再出现 `.bcfg-bc*`（scoped 优先级更高，会静默打散分栏）。
  */
 .bcfg-bc {
@@ -692,45 +692,44 @@
 }
 
 
-/* ================================================================
- * ===== 铁律①②③ + 兜底：Naive UI 控件的宽度模型收口 ==============
- * ================================================================
+/*
+ * 铁律①②③ + 兜底：Naive UI 控件的宽度模型收口
  * 2026-10-10 chenweihua
  *
  * 【用户原话】「Naive UI 的组件不会有这样的问题啊，此页面没有使用 Naive UI 框架的组件么？」
- *   → 答：页面**确实 100% 使用 Naive UI**（NInput/NButton/NColorPicker/
+ *   → 答：页面确实 100% 使用 Naive UI（NInput/NButton/NColorPicker/
  *     NRadioGroup/NCheckbox/NSelect，naive-ui 2.45.3）。乱的原因不是框架缺失，
- *     而是下面这个**宽度模型冲突**。
+ *     而是下面这个宽度模型冲突。
  *
- * 🔴 根因（已核对 node_modules/naive-ui/es/*/src/styles/*.cssr.mjs 源码）：
+ *  根因（已核对 node_modules/naive-ui/es/*/src/styles/* .cssr.mjs 源码）：
  *   naive-ui 的 `NInput` / `NColorPicker` / `NSelect` / `NInputNumber`
- *   **根节点自带 `width: 100%`**。它们被放进 `display:flex` 的
+ *   根节点自带 `width: 100%`。它们被放进 `display:flex` 的
  *   `.config-row` 之后就成了 flex item，于是：
  *     - 模板里写 `class="flex-1"`（= `flex:1 1 0%`）之所以能压住 `width:100%`，
- *       靠的是 **flex-basis 抢在 width 之前生效**；
+ *       靠的是 flex-basis 抢在 width 之前生效；
  *     - 一旦 flex-basis 被别的规则覆盖（如同行 `.n-input-number` 的
  *       `flex:0 0 auto`，或主题给 `.flex-1` 加声明），
- *       **`width:100%` 立刻反扑** → 控件拉满整行，
- *         同行的 label / 输入框被压到只剩几十像素，**中文标签被挤成竖排单字**
+ *       `width:100%` 立刻反扑 → 控件拉满整行，
+ *         同行的 label / 输入框被压到只剩几十像素，中文标签被挤成竖排单字
  *         （用户截图里「平台介绍」那行显示为「按/事/项」竖排，就是这个）。
- *   ⇒ 只靠 flex-basis 兜底**不可靠**，必须显式
+ *   ⇒ 只靠 flex-basis 兜底不可靠，必须显式
  *     `width: auto !important` 把 naive-ui 的 `width:100%` 直接打死。
  *
- * 🔴 为什么必须写在**全局**本文件、而不是组件 `<style scoped>` + `:deep()`：
+ *  为什么必须写在全局本文件、而不是组件 `<style scoped>` + `:deep()`：
  *   实测 BanShiTongConfigBlock 早期把收窄规则写在 scoped 里，
  *   编译产物中确实存在（`.bst-fields[data-v-a428beae] .n-color-picker
  *   { width:36px !important }`，dev server 下发正常、curl 可验证），
- *   **但运行时仍被 naive-ui 的 cssr 样式压过** —— 用户截图里色块依旧
+ *   但运行时仍被 naive-ui 的 cssr 样式压过 —— 用户截图里色块依旧
  *   横贯整行（`rgba(255,255,255,0.72)` 拉成一条长带）。
  *   ⇒ scoped 的优先级打不过运行时注入样式；全局 + `!important` 是唯一稳定解。
- *   （注意：这**修正**了文首旧铁律的后半句 —— 「scoped 不得覆盖共享类」依然对，
- *     但**新增规则也必须写在全局**，不能指望组件 scoped 里的规则生效。）
+ *   （注意：这修正了文首旧铁律的后半句 —— 「scoped 不得覆盖共享类」依然对，
+ *     但新增规则也必须写在全局，不能指望组件 scoped 里的规则生效。）
  *
- * ⚠️ 为什么用 `>` 直接子级、而不是 `.xxx .n-input` 后代选择器：
- *   naive-ui **自身内部**大量依赖 `width:100%` 撑满外框
+ *  为什么用 `>` 直接子级、而不是 `.xxx .n-input` 后代选择器：
+ *   naive-ui 自身内部大量依赖 `width:100%` 撑满外框
  *   （`.n-input-wrapper` / `.n-base-selection` / `.n-input__input-el` …）。
  *   一旦用后代选择器把这些内部节点也 `width:auto !important`，输入框会塌成 0 宽。
- *   ⇒ **只约束「行的直接子级」，绝不碰后代**。
+ *   ⇒ 只约束「行的直接子级」，绝不碰后代。
  */
 
 /* 铁律①：行内输入类控件吃掉剩余宽度 */
@@ -757,15 +756,15 @@
 
 /* 铁律③：行内单选组 inline-flex，不摊满整行
  * （naive-ui 的 .n-radio-group 是 inline-block，进 flex 父容器后会被拉伸） */
-/* 🔴 2026-10-10 chenweihua 第二轮修正：单选组「左对齐 + 等距」
+/*  2026-10-10 chenweihua 第二轮修正：单选组「左对齐 + 等距」
  *
  * 用户参照【颜色】行（「默认  自定义」两个选项紧贴居左）反馈：
  * 「文字样式：」「图标：」「打开方式：」这几行仍不够左、且选项间距不一致。
  *
  * ── 已核对 naive-ui 2.45.3 源码（es/radio/src/styles/*.cssr.mjs）的事实：
- *   ① `.n-radio-group` 只有 `display: inline-block`，**没有 justify-content**；
+ *   ① `.n-radio-group` 只有 `display: inline-block`，没有 justify-content；
  *   ② `.n-radio` 是 `display: inline-flex; align-items: flex-start`，
- *      **既没有 gap、也没有 margin-right**
+ *      既没有 gap、也没有 margin-right
  *      —— 所以选项之间的间距完全由 n-radio 自身的外边距（=0）决定，
  *      即默认是「紧贴」，要出间距必须由我们显式给。
  *   ③ `.n-radio__label` 的 `word-break` 会让长文本（如「新浏览器窗口」）
@@ -777,7 +776,7 @@
  *   ② 组内每个 `.n-radio` 给 `margin-right: 18px`、最后一个清零，
  *      让「默认 / 隐藏 / 自定义」这种 3 选项的间距与【颜色】行的
  *      2 选项观感一致（等距，而不是全靠文字长度自然排列）。
- *   ⚠️ 均带 !important：naive-ui 主题以更高优先级注入，需兜底。
+ *  均带 !important：naive-ui 主题以更高优先级注入，需兜底。
  */
 .config-row > .n-radio-group {
   display: inline-flex !important;
@@ -801,12 +800,12 @@
   margin-right: 0 !important;
 }
 
-/* ---------- 兜底：非 .config-row 的自造行容器同样收口 ----------
+/* 兜底：非 .config-row 的自造行容器同样收口
  * 本目录除共享的 .config-row 外，还有各块自造的行容器：
  *   .bcfg-row     —— LoginPageConfigBlock 等原生控件块
  *   .field/.ctrl  —— LayoutRegionBgEditorBlock
  *   .bst-stat-row —— BanShiTong 的动态数据卡（label 必须窄至 56px）
- * 刻意**逐个显式登记**而不是用父级通配：宁可漏一个能一眼看出来，
+ * 刻意逐个显式登记而不是用父级通配：宁可漏一个能一眼看出来，
  * 也不要误伤到 naive-ui 内部结构。
  */
 .bcfg-row > .n-color-picker,
@@ -863,33 +862,32 @@
 }
 
 
-/* ================================================================
- * ===== 数字输入框（NInputNumber）宽度统一 ======================
- * ================================================================
+/*
+ * 数字输入框（NInputNumber）宽度统一
  * 2026-10-10 chenweihua
  *
  * 用户反馈：「所有设置数字的宽一点，全部和上面的高度一样的宽度」，
  * 截图中边框四行的数字框明显比其他窄、且圆角行的两个框挤在一起。
  *
- * 🔴 为什么必须先去掉内联 style：
+ *  为什么必须先去掉内联 style：
  *   原来的写法是 `<NInputNumber style="width: 60px">`，
- *   共有 60 / 70 / 80 / 100px **四种宽度**，全靠内联 style 逐个指定。
- *   内联 style 的优先级**高于任何 CSS 类**（除非类里写 !important，
+ *   共有 60 / 70 / 80 / 100px 四种宽度，全靠内联 style 逐个指定。
+ *   内联 style 的优先级高于任何 CSS 类（除非类里写 !important，
  *   但那样又会把不同语义场景一起打平），所以此前无法用样式统一收口。
  *   现已把内联style 换成语义化 class（num-input / --wide / --narrow），
  *   宽度规则集中到本文件，三档一次覆盖。
  *
  * 宽度取值依据：
- *   - 基准 num-input = **90px**：能容纳 3 位数 + 步进器（suffix 约 22px），
+ *   - 基准 num-input = 90px：能容纳 3 位数 + 步进器（suffix 约 22px），
  *     且与上方 NSelect（small-select 140px）、NColorPicker（36px）并列时不突兀。
  *     这是「和上面的高度一样的宽度」的落点 —— 同区块内所有数字框等宽。
  *   - num-input--narrow = 72px：边框四边的线宽（1~10px），数值短，但要能放下
  *     两位数 + 步进器，故不与基准同宽（否则四行会显得过于空旷）。
  *   - num-input--wide = 110px：圆角弹窗宽/高（可到四位数）+ 单位下拉。
  *
- * ⚠️ 必须同时收内层 `.n-input` 的 min-width —— 与圆角框同源问题：
+ *  必须同时收内层 `.n-input` 的 min-width —— 与圆角框同源问题：
  *   NInputNumber 内部包着 NInput，其自带 `width:100%` 会反向撑爆外框。
- *   这里**只写 min-width，不写 width**，保留「内层撑满外框」的正确机制。
+ *   这里只写 min-width，不写 width，保留「内层撑满外框」的正确机制。
  */
 .config-row > .num-input,
 .config-row > .num-input--wide,
@@ -922,13 +920,13 @@
   min-width: 0;
 }
 
-/* ⚠️ 原 `.title-radius-row` / `.corner-icon` / `.radius-input` 三组规则已删除。
+/*  原 `.title-radius-row` / `.corner-icon` / `.radius-input` 三组规则已删除。
  *
  * 2026-10-10 chenweihua：圆角改为「左上 / 右上 各占一行」的列表式，
  * 联动按钮移到「圆角：」那行的复选框右侧。做法参照新综合设计器右面板
  * （design/views/Editor/CanvasRight/ElementStylePanel/BusinessContainerStylePanel.vue:244-306）——
  * 它把圆角拆成独立块（矩阵网格 + 联动按钮竖条外挂），强调的是
- * **「一个控件组独占一块，不与其它控件挤在一行」**。
+ * 「一个控件组独占一块，不与其它控件挤在一行」。
  *
  * 为什么以前会挤：原来一行里放「空 label + 角标 + 输入 + 角标 + 输入 + 按钮」
  * 共 6 个元素、总宽约 336px，在两列网格里放不下，只能靠 flex-wrap 硬挤 ——

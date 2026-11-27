@@ -1,11 +1,13 @@
 <script setup lang="ts">
-// 20261126-chenweihua：评论区——targetType/targetId 通用（问题/回答共用）；
-// 纯文本输入 + 发送；平铺列表（replyToName 显示「回复 @xxx」）；删除仅作者/管理员。
+// 20261127-chenweihua：评论区——targetType/targetId 通用（问题/回答共用）。
+// 依赖：demo/source、auth store、utils/time。被依赖：detail 与 AnswerItem。
+// 约束：纯文本输入 + 1000 字上限；平铺列表显示「回复 @xxx」；删除仅作者/超管。
 import { computed, onMounted, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
 import type { CommentTargetType, CommentVO } from '@/types/api/answer';
 import { fetchCommentList, fetchDeleteComment, fetchPublishComment } from '../demo/source';
+import { relativeTime } from '../utils/time';
 
 const props = defineProps<{
   targetType: CommentTargetType;
@@ -18,15 +20,17 @@ defineOptions({ name: 'CommentSection' });
 const message = useMessage();
 const authStore = useAuthStore();
 
-/** ID 恒 string：userId 可能以 number 承载，统一 toString 后比对（与 community 详情同口径） */
 const currentUserId = computed(() => authStore.userInfo.user?.userId?.toString() ?? '');
-// 后端评论删除取 LoginHelper.isSuperAdmin()，前端仅认 superadmin 保持同口径
 const isAdmin = computed(() => {
   const roles = authStore.userInfo.roles ?? [];
   return roles.includes('superadmin');
 });
 
-/* ==================== 列表与分页 ==================== */
+function initial(name: string | null): string {
+  return Array.from((name || '').trim())[0] || '匿';
+}
+
+/* 列表与分页 */
 
 const PAGE_SIZE = 10;
 const comments = ref<CommentVO[]>([]);
@@ -73,7 +77,7 @@ async function loadMore() {
 
 onMounted(loadFirstPage);
 
-/* ==================== 发送（纯文本）与回复目标 ==================== */
+/* 发送（纯文本）与回复目标 */
 
 const content = ref('');
 const submitting = ref(false);
@@ -103,7 +107,7 @@ async function onSend() {
   }
 }
 
-/* ==================== 删除（仅作者/管理员） ==================== */
+/* 删除（仅作者/管理员） */
 
 function canDelete(comment: CommentVO): boolean {
   return (Boolean(currentUserId.value) && comment.authorId === currentUserId.value) || isAdmin.value;
@@ -119,107 +123,127 @@ async function onDelete(comment: CommentVO) {
 
 <template>
   <div class="comment-section">
-    <div v-if="replyTo" class="reply-chip">
-      回复 @{{ replyTo.authorName || '匿名用户' }}
-      <NButton text size="tiny" @click="replyTo = null">取消</NButton>
-    </div>
     <div v-if="!disabled" class="comment-input">
-      <NInput
-        v-model:value="content"
-        type="textarea"
-        :autosize="{ minRows: 2, maxRows: 4 }"
-        :maxlength="1000"
-        show-count
-        placeholder="写下你的评论（纯文本，1000 字以内）"
-      />
-      <NButton type="primary" size="small" :loading="submitting" :disabled="!content.trim()" @click="onSend">
-        发送
-      </NButton>
+      <div v-if="replyTo" class="reply-chip">
+        回复 @{{ replyTo.authorName || '匿名用户' }}
+        <NButton text size="tiny" @click="replyTo = null">取消</NButton>
+      </div>
+      <div class="comment-input-row">
+        <NInput
+          v-model:value="content"
+          type="textarea"
+          :autosize="{ minRows: 2, maxRows: 4 }"
+          :maxlength="1000"
+          show-count
+          placeholder="写下你的评论（纯文本，1000 字以内）"
+        />
+        <NButton type="primary" size="small" :loading="submitting" :disabled="!content.trim()" @click="onSend">
+          发送
+        </NButton>
+      </div>
     </div>
-    <NAlert v-else type="default" :bordered="false">问题已关闭，评论已锁定</NAlert>
+    <div v-else class="answer-banner answer-banner--muted">
+      <span>问题已关闭，评论已锁定。</span>
+    </div>
 
     <NSpin :show="loading">
       <div v-if="comments.length" class="comment-list">
         <div v-for="comment in comments" :key="comment.id" class="comment-row">
-          <div class="comment-head">
-            <span class="comment-author">{{ comment.authorName || '匿名用户' }}</span>
-            <span v-if="comment.replyToName" class="comment-reply-to">回复 @{{ comment.replyToName }}</span>
-            <span class="comment-time">{{ comment.createTime }}</span>
-          </div>
-          <div class="comment-content">{{ comment.content }}</div>
-          <div class="comment-actions">
-            <NButton text size="tiny" @click="setReply(comment)">回复</NButton>
-            <NPopconfirm v-if="canDelete(comment)" @positive-click="onDelete(comment)">
-              <template #trigger>
-                <NButton text size="tiny" type="error">删除</NButton>
-              </template>
-              确定删除这条评论？
-            </NPopconfirm>
+          <span class="answer-avatar comment-avatar">{{ initial(comment.authorName) }}</span>
+          <div class="comment-main">
+            <div class="comment-head">
+              <span class="comment-author">{{ comment.authorName || '匿名用户' }}</span>
+              <span v-if="comment.replyToName" class="comment-reply-to">回复 @{{ comment.replyToName }}</span>
+              <span class="answer-meta">· {{ relativeTime(comment.createTime) }}</span>
+            </div>
+            <div class="comment-content">{{ comment.content }}</div>
+            <div class="comment-actions">
+              <button type="button" class="comment-action" @click="setReply(comment)">回复</button>
+              <NPopconfirm v-if="canDelete(comment)" @positive-click="onDelete(comment)">
+                <template #trigger>
+                  <button type="button" class="comment-action comment-action--danger">删除</button>
+                </template>
+                确定删除这条评论？
+              </NPopconfirm>
+            </div>
           </div>
         </div>
         <div v-if="hasMore" class="comment-more">
-          <NButton size="tiny" :loading="loadingMore" @click="loadMore">加载更多评论</NButton>
+          <NButton size="tiny" quaternary :loading="loadingMore" @click="loadMore">
+            加载更多评论（{{ total - comments.length }}）
+          </NButton>
         </div>
       </div>
-      <div v-else-if="!loading" class="comment-empty">还没有评论</div>
+      <div v-else-if="!loading" class="comment-empty">还没有评论，来说两句。</div>
     </NSpin>
   </div>
 </template>
 
 <style scoped>
 .comment-section {
-  margin-top: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--divider-base);
 }
 .reply-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgba(128, 128, 128, 0.12);
+  margin-bottom: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(var(--primary-color) / 0.08);
   font-size: 12px;
+  color: rgb(var(--primary-color));
 }
-.comment-input {
+.comment-input-row {
   display: flex;
   align-items: flex-end;
   gap: 8px;
 }
-.comment-input :deep(.n-input) {
+.comment-input-row :deep(.n-input) {
   flex: 1 1 auto;
 }
 .comment-list {
   display: flex;
   flex-direction: column;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .comment-row {
-  padding: 8px 0;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--divider-soft);
 }
 .comment-row:last-of-type {
   border-bottom: 0;
+}
+.comment-avatar {
+  margin-top: 1px;
+}
+.comment-main {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .comment-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   font-size: 12px;
 }
 .comment-author {
   font-weight: 600;
+  color: var(--text-1);
 }
 .comment-reply-to {
-  color: var(--primary-color, #18a058);
-}
-.comment-time {
-  opacity: 0.55;
+  color: rgb(var(--primary-color));
 }
 .comment-content {
-  margin-top: 4px;
+  margin-top: 3px;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.65;
+  color: var(--text-1);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -228,14 +252,28 @@ async function onDelete(comment: CommentVO) {
   gap: 12px;
   margin-top: 4px;
 }
+.comment-action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.comment-action:hover {
+  color: rgb(var(--primary-color));
+}
+.comment-action--danger:hover {
+  color: var(--answer-danger);
+}
 .comment-more {
-  padding-top: 8px;
+  padding-top: 10px;
   text-align: center;
 }
 .comment-empty {
-  padding: 12px 0;
+  padding: 16px 0 6px;
   font-size: 12px;
-  opacity: 0.55;
+  color: var(--text-3);
   text-align: center;
 }
 </style>

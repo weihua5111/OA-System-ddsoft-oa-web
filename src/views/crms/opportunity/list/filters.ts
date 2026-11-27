@@ -73,7 +73,7 @@ export interface OpportunityFilterValue {
   probability: string | null;
   /** 预计签单日期区间（yyyy-MM-dd） */
   expectedCloseRange: [string, string] | null;
-  // ---- 高级搜索面板 ----
+  // 高级搜索面板
   /** 商机分类 */
   category: string | null;
   /** 商机类型 */

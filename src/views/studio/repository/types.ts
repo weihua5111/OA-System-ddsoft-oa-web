@@ -6,11 +6,11 @@
  * `spring.jackson.serialization.write-numbers-as-strings: true`，
  * 且 `JacksonConfig` 还额外注册了全局 Number→String 序列化器（双保险，覆盖不走该属性的中间件）。
  *
- * 结果是：**后端 JSON 里的数字全部是字符串**，包括雪花 ID、revision、总数、宽高、排序号。
+ * 结果是：后端 JSON 里的数字全部是字符串，包括雪花 ID、revision、总数、宽高、排序号。
  * 如果前端直接当 number 用，会出现「revision 12 + 1 = 121」这类静默错算 —— 类型检查也拦不住，
  * 因为它们在 TS 里都会被标成期望的类型。
  *
- * 因此本目录的约定是：**归一化只发生在 remote 层**（`remote/wireNormalize.ts` 的 `toNumber` /
+ * 因此本目录的约定是：归一化只发生在 remote 层（`remote/wireNormalize.ts` 的 `toNumber` /
  * `normalize*`；`httpStudioRepository` 调用并 re-export）。类型定义对外一律声明为 number /
  * string，业务代码拿到手就是干净的。契约单测见 `wireNormalize.spec.ts`（P2-T38-02 / D20.14）。
  * 20260923-chenweihua
@@ -277,7 +277,7 @@ export interface StudioPreviewFingerprint {
  * 当前覆盖项目 / 页面 / 画布 / 文件夹链路。
  */
 export interface StudioRepository {
-  // ---------- 项目 ----------
+  // 项目
   listProjects(query: StudioProjectQuery): Promise<StudioProjectPageResult>;
   getProject(id: string): Promise<StudioProjectRecord>;
   /** @returns 新项目 ID */
@@ -300,7 +300,7 @@ export interface StudioRepository {
    */
   getPreviewFingerprint(projectId: string): Promise<StudioPreviewFingerprint>;
 
-  // ---------- 页面 ----------
+  // 页面
   listPages(projectId: string): Promise<StudioPageRecord[]>;
   getPage(id: string): Promise<StudioPageRecord>;
   /** @returns 新页面 ID */
@@ -323,7 +323,7 @@ export interface StudioRepository {
   /** 回收站彻底删除页面 */
   purgePages(ids: string[]): Promise<void>;
 
-  // ---------- 画布（文档 17 N1 / N3）----------
+  // 画布（文档 17 N1 / N3）
   listCanvases(projectId: string): Promise<StudioCanvasRecord[]>;
   /** 回收站画布列表 */
   listTrashCanvases(projectId: string): Promise<StudioCanvasRecord[]>;
@@ -341,7 +341,7 @@ export interface StudioRepository {
   /** 画布移入/移出文件夹；folderId=null 回根 */
   assignCanvasFolder(canvasId: string, folderId: string | null): Promise<void>;
 
-  // ---------- 文件夹（文档 17 C9）----------
+  // 文件夹（文档 17 C9）
   listFolders(projectId: string): Promise<StudioFolderRecord[]>;
   getFolder(id: string): Promise<StudioFolderRecord>;
   createFolder(data: StudioFolderCreate): Promise<string>;

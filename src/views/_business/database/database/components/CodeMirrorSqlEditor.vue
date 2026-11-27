@@ -167,7 +167,7 @@ const host = ref<HTMLDivElement | null>(null);
 let view: EditorView | null = null;
 
 /**
- * 🔴 外部值 → 编辑器的同步闸门
+ *  外部值 → 编辑器的同步闸门
  *
  * <p>没有这道闸门会死循环：用户打字 → docChanged → emit update:modelValue →
  * 父组件 v-model 回写 → watch 触发 → setState 替换整个 doc → 又是一次 docChanged →
@@ -208,7 +208,7 @@ function buildExtensions(): Extension[] {
     keymap.of([
       {
         key: 'Mod-Enter',
-        // 🔴 高优先级（数组靠前）必须排在 defaultKeymap 之前，
+        // 高优先级（数组靠前）必须排在 defaultKeymap 之前，
         //    否则 Mod-Enter 会被 defaultKeymap 里的同名绑定先吃掉
         run: () => {
           emit('execute');
@@ -255,7 +255,7 @@ onMounted(() => {
   }
 });
 
-// 🔴 组件卸载必须销毁视图，否则 EditorView 实例泄漏。
+// 组件卸载必须销毁视图，否则 EditorView 实例泄漏。
 //    多开几个 SQL 标签页反复切换，泄漏的实例会持续持有 DOM 与事件监听，
 //    表现为内存单调上涨、标签页越开越卡。
 onBeforeUnmount(() => {

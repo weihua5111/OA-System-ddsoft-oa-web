@@ -117,9 +117,9 @@ watch(
   }
 );
 
-/* ========================================================================
+/*
  * 默认菜单项图标上传
- * ====================================================================== */
+*/
 /** 上传默认菜单项图标 */
 function handleDefaultIconUpload(item: DefaultMenuItem, options: UploadCustomRequestOptions) {
   const { file, onFinish, onError } = options;
@@ -152,9 +152,9 @@ function resetDefaultMenuItems() {
   message.success('已重置为默认值');
 }
 
-/* ========================================================================
+/*
  * 生效页面相关
- * ====================================================================== */
+*/
 const scopeModeOptions = SCOPE_MODE_OPTIONS;
 
 /** 添加一条 URL */
@@ -184,9 +184,9 @@ function removePageMenuNode(id: string | number) {
   formData.value.pageScope.menuNodeIds = formData.value.pageScope.menuNodeIds.filter((n: any) => n !== id);
 }
 
-/* ========================================================================
+/*
  * 右键内容来源相关
- * ====================================================================== */
+*/
 const dataSourceTypeOptions = DATA_SOURCE_TYPE_OPTIONS;
 
 /** 切换来源类型 */
@@ -283,9 +283,9 @@ function removeContentMenuNode(id: string | number) {
   }
 }
 
-/* ========================================================================
+/*
  * 校验与提交
- * ====================================================================== */
+*/
 /** 校验表单 */
 function validate(): string | null {
   if (!formData.value.name || formData.value.name.trim() === '') {

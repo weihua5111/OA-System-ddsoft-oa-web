@@ -20,7 +20,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'AutomationConfig' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface AutomationConfig {
   /** 自动化类型 */
@@ -98,7 +98,7 @@ interface ScriptConfig {
   timeout?: number;
 }
 
-// ==================== 状态 ====================
+// 状态
 
 /** 当前选中的自动化类型 */
 const automationType = ref<'autoTask' | 'webhook' | 'message' | 'script'>('autoTask');
@@ -140,7 +140,7 @@ const scriptConfig = ref<ScriptConfig>({
   outputs: []
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新配置并通知父组件 */
 function handleUpdate() {

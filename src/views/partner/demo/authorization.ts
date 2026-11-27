@@ -6,9 +6,7 @@ import { reactive } from 'vue';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与状态字典
-// ============================================================
 
 export type AuthGrade = 'exclusive' | 'regional' | 'dealer';
 export type AuthStatus = 'active' | 'expired' | 'suspended' | 'terminated';
@@ -101,9 +99,7 @@ export const AUTH_EXPIRING_DAYS = 60;
 /** 额度预警线：占用率达到该值即预警（含超额） */
 export const LIMIT_WARN_RATIO = 0.8;
 
-// ============================================================
 // 种子（20 条授权：正常 / 临期 / 过期 / 暂停 / 终止 / 过期仍生效 / 零额度 / 未生效）
-// ============================================================
 
 export const authSeed: Authorization[] = [
   {
@@ -414,9 +410,7 @@ export const authSeed: Authorization[] = [
   }
 ];
 
-// ============================================================
 // 种子（6 条续期：4 待审 / 1 通过 / 1 驳回；通过的已回写有效期）
-// ============================================================
 
 export const renewalSeed: AuthRenewal[] = [
   {
@@ -487,9 +481,7 @@ export const renewalSeed: AuthRenewal[] = [
   }
 ];
 
-// ============================================================
 // 种子（22 条渠道订单：正常 / 越区 / 越线 / 过期 / 暂停 / 终止 / 无授权 / 超额）
-// ============================================================
 
 export const orderSeed: ChannelOrder[] = [
   {
@@ -756,9 +748,7 @@ export function resetAuthorization(): void {
   adb.orders = orderSeed.map(o => ({ ...o }));
 }
 
-// ============================================================
 // 派生口径（阈值与判定只在这里）
-// ============================================================
 
 let seq = 7000;
 function nextId(prefix: string): string {
@@ -902,9 +892,7 @@ export function authorizationMetrics(): {
   };
 }
 
-// ============================================================
 // 动作（校验失败 pushToast 点名原因并返回 false，弹窗不关）
-// ============================================================
 
 export async function createAuthorization(input: {
   partnerId: string;

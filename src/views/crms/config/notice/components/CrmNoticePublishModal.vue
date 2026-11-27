@@ -8,7 +8,7 @@
  *
  * <p>20261030-chenweihua：平台的通知公告表只有 noticeTitle / noticeType / noticeContent / status，
  * 「接收人员 / 附件 / 允许评论 / 允许下载附件 / 提醒方式」五项后端都没有列也没有入参 ——
- * 所以这五项**保留控件 + 如实写明**，不假装提交后能生效；
+ * 所以这五项保留控件 + 如实写明，不假装提交后能生效；
  * 标题 / 栏目 / 正文三项是真落库的。
  */
 import { computed, reactive, watch } from 'vue';

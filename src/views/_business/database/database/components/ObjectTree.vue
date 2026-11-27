@@ -111,11 +111,11 @@ function renderPrefix(type: string) {
 }
 
 /**
- * 🔴 20261013-chenweihua：把「单连接 + 单 schema + 表列表」的加载拆成小函数
+ *  20261013-chenweihua：把「单连接 + 单 schema + 表列表」的加载拆成小函数
  *
  * <p>原实现在一个 {@code for (const schema of dbList)} 循环里串行 await 了 5 组接口
  * （表/视图/函数/存储过程/触发器），圈复杂度 22 直接顶破 eslint 上限，
- * 而且**其中 4 组后端根本没有**（{@code /database/object/*} 全是死链）。
+ * 而且其中 4 组后端根本没有（{@code /database/object/*} 全是死链）。
  * 现在只保留真实存在的两个端点：{@code /database/sql/schemas} 与
  * {@code /database/sql/tables}。</p>
  *
@@ -150,7 +150,7 @@ async function loadTableGroup(
             comment: t.comment || '',
             type: 'table' as const,
             schema: schema || undefined,
-            // 🔴 不再是叶子：字段作为子节点懒加载（见 ensureColumns）
+            // 不再是叶子：字段作为子节点懒加载（见 ensureColumns）
             isLeaf: false,
             children: [],
             prefix: renderPrefix('table')
@@ -186,7 +186,7 @@ function cacheKeyOf(node: ObjectNode): string {
 /** 加载某张表的字段，并就地回填为子节点 */
 async function ensureColumns(node: ObjectNode) {
   if (node.columnsLoaded || !node.tableName || !props.connectionId) return;
-  // 🔴 先置位再请求：展开态可能被快速切换，置位才能挡住并发重复请求
+  // 先置位再请求：展开态可能被快速切换，置位才能挡住并发重复请求
   node.columnsLoaded = true;
   node.children = [
     {
@@ -342,7 +342,7 @@ async function handleUpdateExpandedKeys(keys: Array<string | number>) {
 /**
  * 选中态变化 → 定位节点并向外派发「选了哪张表」
  *
- * <p>🔴 为什么不能挂 {@code @click}：{@code NTree} 的根节点是一个
+ * <p> 为什么不能挂 {@code @click}：{@code NTree} 的根节点是一个
  * {@code <div class="n-tree">}，写在组件上的 {@code @click} 会作为
  * fallthrough attr 落到这个 div 上，于是它是个<b>原生 DOM 监听</b>，
  * handler 收到的是 {@code MouseEvent} 而不是树节点。原实现写的是
@@ -367,7 +367,7 @@ function handleSelect(keys: Array<string | number>) {
   const key = keys[keys.length - 1];
   const node = key === undefined ? undefined : nodeIndex.get(String(key));
   if (!node || node.type !== 'table') return;
-  // 🔴 必须用 tableName 而不是 label：拼 SQL 只能用原始标识符
+  // 必须用 tableName 而不是 label：拼 SQL 只能用原始标识符
   emit('select', { type: 'table', name: node.tableName || node.label, schema: node.schema });
 }
 
@@ -436,7 +436,7 @@ function handleContextMenu(e: MouseEvent, node: ObjectNode) {
 const contextMenuOptions = computed(() => {
   if (!contextMenu.value) return [];
   const n = contextMenu.value.node;
-  // 🔴 FE4.6/FE5.5：右菜单里原来挂着「查看定义 / 转储 SQL / 删除表 / 清空表」等
+  // FE4.6/FE5.5：右菜单里原来挂着「查看定义 / 转储 SQL / 删除表 / 清空表」等
   // 9 个动作，它们对应的 /database/object/* 接口后端全部不存在。
   // 原实现里 handleMenuSelect 只弹一句 message.info 就当作「已处理」，
   // 那正是「假按钮」的典型形态。现在只保留真正能做的两件事。
@@ -482,7 +482,7 @@ async function handleMenuSelect(key: string) {
     return;
   }
   if (key === 'view-ddl') {
-    // 🔴 视图/物化视图同样能导出 DDL，但 contextMenuOptions 只对 table 挂了这个项，
+    // 视图/物化视图同样能导出 DDL，但 contextMenuOptions 只对 table 挂了这个项，
     //    这里再兜一次类型判断：万一以后菜单复用到 view 上，也不该把 undefined 传下去。
     const tableName = node.tableName || node.label;
     if (!tableName) return;
@@ -556,7 +556,7 @@ async function handleMenuSelect(key: string) {
     </div>
 
     <!--
-      🔴 v-if 而不是 v-show + :show：naive-ui 的 NDropdown 走 Popover，
+       v-if 而不是 v-show + :show：naive-ui 的 NDropdown 走 Popover，
       当 trigger="manual" 但 x/y 尚未赋值（右键菜单没打开、contextMenu 为 null）时，
       Popover 的 positionManually 为 false，于是它会去渲染 <VTarget>，
       而这里没有 trigger slot → VTarget 的 default slot 为空 → vueuc 抛
@@ -590,7 +590,7 @@ async function handleMenuSelect(key: string) {
   overflow: hidden;
 }
 
-/* ---------- 头部：标题 + 页面动作 + 搜索 ---------- */
+/* 头部：标题 + 页面动作 + 搜索 */
 .tree-header {
   display: flex;
   flex-direction: column;
@@ -641,7 +641,7 @@ async function handleMenuSelect(key: string) {
   color: var(--text-2);
 }
 
-/* ---------- 树体 ---------- */
+/* 树体 */
 .tree-body {
   flex: 1;
   min-height: 0;
@@ -684,7 +684,7 @@ async function handleMenuSelect(key: string) {
   color: var(--text-3);
 }
 
-/* ---------- 节点内部（render-label 渲染，需 :deep） ---------- */
+/* 节点内部（render-label 渲染，需 :deep） */
 .tree-body :deep(.db-node) {
   display: inline-flex;
   align-items: center;
@@ -757,7 +757,7 @@ async function handleMenuSelect(key: string) {
   font-weight: 600;
 }
 
-/* ---------- 图标 ---------- */
+/* 图标 */
 .tree-body :deep(.obj-icon) {
   display: inline-flex;
   align-items: center;
@@ -782,7 +782,7 @@ async function handleMenuSelect(key: string) {
   color: var(--text-3);
 }
 
-/* ---------- 空态与底部 ---------- */
+/* 空态与底部 */
 .tree-empty {
   display: flex;
   align-items: center;

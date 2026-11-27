@@ -43,14 +43,14 @@ defineOptions({ name: 'FormFieldAttriLink' });
 
 const message = useMessage();
 
-// ==================== Props定义 ====================
+// Props定义
 
 // Props定义（用于接收外部传入的visible状态）
 interface Props {
   visible?: boolean;
 }
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 // 本地visible状态，用于通过add方法控制弹窗显示
 const visible = ref(false);
@@ -133,7 +133,7 @@ const procVersionVal = ref<number>(1);
 const linkExpressionModalRef = ref<any>(null);
 const flowModalRef = ref<any>(null);
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 打开弹窗

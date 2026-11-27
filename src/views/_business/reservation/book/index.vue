@@ -143,7 +143,7 @@ async function applyWaiting(slot: Api.Reservation.Slot) {
     <NSteps :current="current + 1" size="small" class="rsv-book__steps">
       <!--
  20261007-chenweihua（P4 审计修复）：原 `:title="k"` 直接把内部步骤键
-           （resource/slot/form/confirm/pay）当步骤名渲染，改为经文案表取。 
+           （resource/slot/form/confirm/pay）当步骤名渲染，改为经文案表取。
 -->
       <NStep v-for="k in visibleSteps" :key="k" :title="t('nav', `step_${k}`)" status="process" />
     </NSteps>

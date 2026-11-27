@@ -35,7 +35,7 @@ import { openFilePreview } from '@/components/file-viewer';
 
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /**
  * 文件信息
@@ -54,7 +54,7 @@ export interface FileItem {
   updateTime?: string;
 }
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 // 当前Tab: 2-分享给我的 3-我分享的
 const activeTab = ref('2');
@@ -69,12 +69,12 @@ const loading = ref(false);
 const pageSize = ref(5);
 const currentPage = ref(1);
 
-// ==================== 图片/文档格式定义 ====================
+// 图片/文档格式定义
 
 const imgList = ['.jpg', '.png', '.jpeg', '.gif', '.bmp', '.webp'];
 const docList = ['.doc', '.docx', '.xls', '.xlsx', '.et', '.ppt', '.pptx'];
 
-// ==================== Mock数据 ====================
+// Mock数据
 
 const mockOtherSharedToMeList: FileItem[] = [
   {
@@ -197,7 +197,7 @@ const mockMySharedList: FileItem[] = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 // 当前列表数据
 const currentList = computed(() => {
@@ -216,7 +216,7 @@ const paginatedList = computed(() => {
   return currentList.value.slice(startIndex.value, endIndex.value);
 });
 
-// ==================== 工具方法 ====================
+// 工具方法
 
 /**
  * 获取文件图标
@@ -301,7 +301,7 @@ function getImageUrl(path?: string): string {
   return path.startsWith('http') ? path : `/api${path}`;
 }
 
-// ==================== 文件操作 ====================
+// 文件操作
 
 // 图片预览
 const previewVisible = ref(false);
@@ -353,7 +353,7 @@ function handleFolderClick(id: number | string) {
   // 实际项目中这里应该加载该文件夹的内容
 }
 
-// ==================== Tab切换 ====================
+// Tab切换
 
 /**
  * Tab切换
@@ -376,7 +376,7 @@ function loadData() {
   }, 300);
 }
 
-// ==================== 跳转更多 ====================
+// 跳转更多
 
 /**
  * 跳转到文件管理页面
@@ -385,7 +385,7 @@ function handleRouterToFileSystem() {
   window.open('/file', '_blank');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();

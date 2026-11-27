@@ -8,7 +8,7 @@ defineOptions({ name: 'AvueConfigList' });
 
 const message = useMessage();
 
-// ===================== 列表数据 =====================
+// 列表数据
 const loading = ref(false);
 const tableData = ref<AvueConfigRecord[]>([]);
 const total = ref(0);
@@ -128,7 +128,7 @@ function handlePageSizeChange(size: number) {
   loadData();
 }
 
-// ===================== 操作 =====================
+// 操作
 
 /** 新增配置 — 新标签页打开配置器 */
 function handleAdd() {
@@ -167,7 +167,7 @@ async function handleDelete(row: AvueConfigRecord) {
   }
 }
 
-// ===================== 表格列定义 =====================
+// 表格列定义
 const columns: DataTableColumns<AvueConfigRecord> = [
   { title: '配置名称', key: 'configName', width: 200, ellipsis: { tooltip: true } },
   { title: '描述', key: 'configDesc', width: 250, ellipsis: { tooltip: true } },
@@ -201,7 +201,7 @@ const columns: DataTableColumns<AvueConfigRecord> = [
   }
 ];
 
-// ===================== 生命周期 =====================
+// 生命周期
 // 首次挂载时加载数据
 onMounted(() => {
   loadData();

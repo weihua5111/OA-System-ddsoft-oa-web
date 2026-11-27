@@ -171,7 +171,7 @@ function assertNoMockId(config: Parameters<typeof flatRequest>[0]): void {
   }
 }
 
-/* ================= 适配层：后端 VO → 前端模型 ================= */
+/* 适配层：后端 VO → 前端模型 */
 
 /** 后端状态整数 → 前端状态枚举（与 OaTaskStatus 常量 1-9 对应） */
 const STATUS_INT: Record<number, TaskStatus> = {
@@ -392,7 +392,7 @@ function numericParam(v?: string | number | null): string | number | undefined {
   return /^\d+$/.test(String(v)) ? v : undefined;
 }
 
-/* ================= 用户 ================= */
+/* 用户 */
 
 /**
  * 用户列表（真实后端：/admin/userselector/list）
@@ -447,7 +447,7 @@ export async function fetchUsers(): Promise<ApiResult<UserInfo[]>> {
   return ok([]);
 }
 
-/* ================= 任务基础（真实后端：/oa/task/page、/oa/task/detail 等） ================= */
+/* 任务基础（真实后端：/oa/task/page、/oa/task/detail 等） */
 
 /** 任务分页查询 */
 export function fetchTaskPage(params: TaskQuery = {}): Promise<ApiResult<PageResult<Task>>> {
@@ -623,7 +623,7 @@ export function deleteTask(id: string): Promise<ApiResult<boolean>> {
   );
 }
 
-/* ================= 状态 / 进度 / 分配 ================= */
+/* 状态 / 进度 / 分配 */
 
 /** 状态流转 */
 export function updateTaskStatus(id: string, status: Task['status'], reason?: string): Promise<ApiResult<boolean>> {
@@ -681,7 +681,7 @@ export function copyTask(id: string, withChildren = true): Promise<ApiResult<Tas
   );
 }
 
-/* ================= 多视图（真实后端：/oa/task/view/list|kanban|gantt|tree） ================= */
+/* 多视图（真实后端：/oa/task/view/list|kanban|gantt|tree） */
 
 /** 列表视图数据 */
 export function fetchViewList(params: TaskQuery = {}): Promise<ApiResult<Task[]>> {
@@ -758,7 +758,7 @@ function buildGanttTree(list: any[]): GanttNode[] {
   return roots;
 }
 
-/* ================= 统计（真实后端：/oa/task/statistics） ================= */
+/* 统计（真实后端：/oa/task/statistics） */
 
 export function fetchStatistics(
   scope: 'global' | 'mine' | 'team' = 'global',
@@ -780,7 +780,7 @@ export function fetchTeamOverview(): Promise<
   );
 }
 
-/* ================= 子任务（任务分解，真实后端：/oa/task/children） ================= */
+/* 子任务（任务分解，真实后端：/oa/task/children） */
 
 /**
  * 任务分解：取某任务的直接子任务（collab_task.parent_id = taskId）。
@@ -797,7 +797,7 @@ export function fetchSubTasks(taskId: string): Promise<ApiResult<Task[]>> {
   );
 }
 
-/* ================= 事项（真实后端：/oa/task/checklist） ================= */
+/* 事项（真实后端：/oa/task/checklist） */
 
 /**
  * 后端 OaTaskCheckItemVO → 前端 CheckItem。
@@ -974,7 +974,7 @@ export function addCheckRecord(input: CheckRecordInput): Promise<ApiResult<strin
   );
 }
 
-/* ================= 附件（真实后端：/oa/task/attachment；20261022-chenweihua 新增） =================
+/* 附件（真实后端：/oa/task/attachment；20261022-chenweihua 新增）
  * 后端附件表存 fileName + fileUrl；fileUrl 由统一文件接口 /flowengine/file/upload 上传后返回，
  * 故上传走「两步法」：① XHR 上传物理文件拿 url；② POST 元数据落 collab_task_attachment。
  * 附件为独立表能力，无对应 Mock，失败时返回空/乐观结果，不阻断页面。
@@ -1023,7 +1023,7 @@ export async function deleteTaskAttachment(taskId: string, id: string): Promise<
   return ok(true);
 }
 
-/* ================= 依赖（真实后端：/oa/task/predecessor|successor） ================= */
+/* 依赖（真实后端：/oa/task/predecessor|successor） */
 
 export function fetchDependencies(taskId?: string): Promise<ApiResult<Dependency[]>> {
   // 20261116-chenweihua：无 taskId 返回空列表（真实语义：未指定任务即无依赖）。
@@ -1067,7 +1067,7 @@ export function removeDependency(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<void>({ url: `/oa/task/predecessor/${id}`, method: 'delete' }).then(() => true));
 }
 
-/* ================= 评论（真实后端：/oa/task/comment） ================= */
+/* 评论（真实后端：/oa/task/comment） */
 
 export function fetchComments(taskId: string): Promise<ApiResult<TaskComment[]>> {
   return realCall(
@@ -1118,7 +1118,7 @@ export function likeComment(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<void>({ url: `/oa/task/comment/like/${id}`, method: 'post' }).then(() => true));
 }
 
-/* ================= 汇报（真实后端：/oa/task/report） ================= */
+/* 汇报（真实后端：/oa/task/report） */
 
 /** 后端 reportType 兼容大小写（历史数据存 "daily"），未知值统一按自定义汇报展示 */
 function toReportType(v?: string): ReportType {
@@ -1313,7 +1313,7 @@ export function submitClosingReport(input: ClosingReportInput): Promise<ApiResul
   );
 }
 
-/* ================= 验收（真实后端：/oa/task/acceptance） ================= */
+/* 验收（真实后端：/oa/task/acceptance） */
 
 export function fetchAcceptances(taskId: string): Promise<ApiResult<Acceptance[]>> {
   return realCall(
@@ -1381,7 +1381,7 @@ function mapAcceptance(v: any, taskId: string): Acceptance {
   };
 }
 
-/* ================= 日志 / 风险 / 通知 ================= */
+/* 日志 / 风险 / 通知 */
 
 export function fetchTaskLogs(taskId?: string): Promise<ApiResult<TaskLog[]>> {
   const url = taskId ? `/oa/task/log/task/${taskId}` : '/oa/task/log/list';
@@ -1450,7 +1450,7 @@ export function markNotifyRead(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<void>({ url: `/oa/task/notify/read/${id}`, method: 'put' }).then(() => true));
 }
 
-/* ================= 分享（真实后端：/oa/task/share） ================= */
+/* 分享（真实后端：/oa/task/share） */
 
 export function fetchShares(taskId?: string): Promise<ApiResult<ShareLink[]>> {
   return realCall(
@@ -1505,7 +1505,7 @@ export function revokeShare(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<void>({ url: `/oa/task/share/revoke/${id}`, method: 'delete' }).then(() => true));
 }
 
-/* ================= 工时 / 成本 / 关联 ================= */
+/* 工时 / 成本 / 关联 */
 
 export function fetchWorklogs(taskId: string): Promise<ApiResult<Worklog[]>> {
   return realCall(
@@ -1651,7 +1651,7 @@ export function fetchProgressLogs(taskId: string): Promise<ApiResult<ProgressLog
   );
 }
 
-/* ================= 回收站（真实后端：/oa/task/recycle） ================= */
+/* 回收站（真实后端：/oa/task/recycle） */
 
 export function fetchRecycleList(): Promise<ApiResult<Task[]>> {
   return realCall(
@@ -1669,7 +1669,7 @@ export function purgeTask(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<void>({ url: `/oa/task/recycle/delete/${id}`, method: 'delete' }).then(() => true));
 }
 
-/* ================= 工时审批 / 阅读回执（P1-07 / P1-06） ================= */
+/* 工时审批 / 阅读回执（P1-07 / P1-06） */
 
 /** 工时审批通过 */
 export function approveWorklog(id: string, comment?: string): Promise<ApiResult<boolean>> {
@@ -1751,7 +1751,7 @@ export function saveNotifyRule(rule: NotifyRule): Promise<ApiResult<boolean>> {
   );
 }
 
-/* ================= 权限作用域（P0-03/04：服务端下发，替代前端本地角色矩阵） ================= */
+/* 权限作用域（P0-03/04：服务端下发，替代前端本地角色矩阵） */
 
 /** 当前用户的任务权限作用域（角色/数据范围/评论范围）；失败上抛，调用方按最低权限兜底 */
 export function fetchTaskPermScope(): Promise<ApiResult<TaskPermScope>> {
@@ -1768,7 +1768,7 @@ export function fetchTaskPermScope(): Promise<ApiResult<TaskPermScope>> {
   );
 }
 
-/* ================= 批量操作（P0-13：服务端单事务原子批量，替代前端逐条循环） ================= */
+/* 批量操作（P0-13：服务端单事务原子批量，替代前端逐条循环） */
 
 /** 批量改状态：后端 /status/batch 单事务，任一失败整体回滚 */
 export function batchUpdateTaskStatus(ids: string[], status: Task['status']): Promise<ApiResult<boolean>> {
@@ -1790,11 +1790,11 @@ export function batchDeleteTasks(ids: string[]): Promise<ApiResult<boolean>> {
     '批量删除成功'
   );
 }
-/* ================= M3 企业级深度 API（P2-01~P2-15 / P3-08） ================= */
+/* M3 企业级深度 API（P2-01~P2-15 / P3-08） */
 
 const mapId = (v: any) => ({ ...v, id: v.id !== null && v.id !== undefined ? String(v.id) : undefined });
 
-// ---- 自定义字段（P2-01） ----
+// 自定义字段（P2-01）
 export function fetchFieldDefs(projectId?: string): Promise<ApiResult<TaskFieldDef[]>> {
   return strictCall(
     request<any>({ url: '/oa/task/config/field/list', method: 'get', params: { projectId } }).then(list =>
@@ -1820,7 +1820,7 @@ export function deleteFieldDef(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<unknown>({ url: `/oa/task/config/field/${id}`, method: 'delete' }).then(() => true));
 }
 
-// ---- 状态工作流（P2-02） ----
+// 状态工作流（P2-02）
 export function fetchStatusConfig(projectId?: string): Promise<ApiResult<TaskStatusConfig[]>> {
   return strictCall(
     request<any>({ url: '/oa/task/config/status/list', method: 'get', params: { projectId } }).then(list =>
@@ -1843,7 +1843,7 @@ export function saveStatusConfig(configs: TaskStatusConfig[]): Promise<ApiResult
   );
 }
 
-// ---- 标签字典（P2-05） ----
+// 标签字典（P2-05）
 export function fetchTags(): Promise<ApiResult<TaskTag[]>> {
   return strictCall(
     request<any>({ url: '/oa/task/config/tag/list', method: 'get' }).then(list => (list || []).map(mapId))
@@ -1878,7 +1878,7 @@ export function fetchTaskTags(taskId: string): Promise<ApiResult<string[]>> {
   );
 }
 
-// ---- 任务集（P2-06） ----
+// 任务集（P2-06）
 export function fetchTaskSets(projectId?: string): Promise<ApiResult<TaskSet[]>> {
   return strictCall(
     request<any>({ url: '/oa/task/config/set/list', method: 'get', params: { projectId } }).then(list =>
@@ -1901,7 +1901,7 @@ export function deleteTaskSet(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<unknown>({ url: `/oa/task/config/set/${id}`, method: 'delete' }).then(() => true));
 }
 
-// ---- 保存视图（P3-08） ----
+// 保存视图（P3-08）
 export function fetchSavedViews(): Promise<ApiResult<TaskSavedView[]>> {
   return strictCall(
     request<any>({ url: '/oa/task/config/view/list', method: 'get' }).then(list => (list || []).map(mapId))
@@ -1922,7 +1922,7 @@ export function deleteSavedView(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<unknown>({ url: `/oa/task/config/view/${id}`, method: 'delete' }).then(() => true));
 }
 
-// ---- 模板（P2-03） ----
+// 模板（P2-03）
 export function fetchTemplates(projectId?: string): Promise<ApiResult<TaskTemplate[]>> {
   return strictCall(
     request<any>({ url: '/oa/task/template/list', method: 'get', params: { projectId } }).then(list =>
@@ -1955,7 +1955,7 @@ export function deleteTemplate(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<unknown>({ url: `/oa/task/template/${id}`, method: 'delete' }).then(() => true));
 }
 
-// ---- 度量（P2-10） ----
+// 度量（P2-10）
 export function fetchBurndown(
   projectId?: string,
   days = 30
@@ -1986,7 +1986,7 @@ export function fetchOverdueDistribution(
   );
 }
 
-// ---- 自动化（P2-12） ----
+// 自动化（P2-12）
 export function fetchAutomations(projectId?: string): Promise<ApiResult<TaskAutomation[]>> {
   return strictCall(
     request<any>({ url: '/oa/task/automation/list', method: 'get', params: { projectId } }).then(list =>
@@ -2030,7 +2030,7 @@ export function fetchAutomationLogs(
   );
 }
 
-// ---- 收集表单（P2-15） ----
+// 收集表单（P2-15）
 export function fetchForms(): Promise<ApiResult<TaskForm[]>> {
   return strictCall(
     request<any>({ url: '/oa/task/config/form/list', method: 'get' }).then(list =>
@@ -2056,7 +2056,7 @@ export function deleteForm(id: string): Promise<ApiResult<boolean>> {
   return strictCall(request<unknown>({ url: `/oa/task/config/form/${id}`, method: 'delete' }).then(() => true));
 }
 
-// ---- 全文检索（P2-13） ----
+// 全文检索（P2-13）
 export function searchTasks(keyword: string, limit = 30): Promise<ApiResult<Task[]>> {
   return strictCall(
     request<any>({ url: '/oa/task/search', method: 'get', params: { keyword, limit } }).then(list =>
@@ -2065,7 +2065,7 @@ export function searchTasks(keyword: string, limit = 30): Promise<ApiResult<Task
   );
 }
 
-// ---- Excel（P2-04）：导出/模板走浏览器下载，导入走 multipart ----
+// Excel（P2-04）：导出/模板走浏览器下载，导入走 multipart
 export function taskExcelExportUrl(query: TaskQuery = {}): string {
   const q = toQuery(query);
   const params = new URLSearchParams();
@@ -2112,7 +2112,7 @@ export function importTaskExcel(
     })
   );
 }
-// ---- 基线（P2-07） ----
+// 基线（P2-07）
 
 export function fetchBaselines(projectId?: string): Promise<ApiResult<TaskBaseline[]>> {
   return strictCall(

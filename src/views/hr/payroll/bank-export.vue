@@ -180,7 +180,7 @@ defineExpose({
   <HrPage title="银行代发">
     <!--
  不开 animated：动画模式会保留已卸 pane 的陈旧 DOM（授权收回后明文预览残留在文档里），
-         默认 if 指令随 v-if/切换真实卸载，R29 收权即清面。 
+         默认 if 指令随 v-if/切换真实卸载，R29 收权即清面。
 -->
     <NTabs
       v-if="canExport || canView"

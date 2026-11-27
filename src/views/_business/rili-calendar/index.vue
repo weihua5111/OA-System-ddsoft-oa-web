@@ -582,7 +582,7 @@ function toggleSidebar() {
   display: flex;
 }
 
-/* ---------- 右侧主视图外壳 ---------- */
+/* 右侧主视图外壳 */
 .simple-month-zone {
   flex: 1;
   height: 100%;

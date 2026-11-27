@@ -21,7 +21,7 @@ import { NAvatar, NButton, NEmpty, NIcon, NModal, NSelect, NSpin, NTag } from 'n
 import { CalendarOutline, PersonOutline } from '@vicons/ionicons5';
 import type { DutyRecord, DutyUser } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
-// ========== Props & Emits ==========
+// Props & Emits
 
 interface Props {
   config?: Record<string, any>;
@@ -37,7 +37,7 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -64,7 +64,7 @@ const ontudyList = shallowRef<DutyUser[]>([]);
 const selectedLeaderIds = ref<number[]>([]);
 const selectedOntudyIds = ref<number[]>([]);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /**
  * 筛选后的值班列表
@@ -81,7 +81,7 @@ const monthDisplay = computed(() => {
   return `${currentYear.value}年${currentMonth.value}月`;
 });
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 上一个月
@@ -235,7 +235,7 @@ function formatDate(dateStr: string): string {
   return dateStr;
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /**
  * 组件挂载时加载数据

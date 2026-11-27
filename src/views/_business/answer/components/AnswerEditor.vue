@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// 20261126-chenweihua：回答编辑器——UMO 富文本 + 附件上传，提交 fetchPublishAnswer
-// UMO 的 value 只在 save 时回写：提交前先 saveContent() 冲刷最新 HTML（与 ask.vue 同口径）。
+// 20261127-chenweihua：回答编辑器改用全站统一的 Tiptap 富文本（RichTextEditor），
+// 不再使用 UMODoc 文件编辑器（工具栏/页面视图/打印等对「写回答」过重）。v-model 实时回写 HTML。
 import { ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { UploadCustomRequestOptions } from 'naive-ui';
 import { AttachOutline } from '@vicons/ionicons5';
 import { createUploadRequest } from '@/service/api/unified-upload';
-import UmoDocEditor from '@/components/custom/umo-doc-editor.vue';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import type { AttachmentVO } from '@/types/api/answer';
 import { fetchPublishAnswer } from '../demo/source';
 import { safeHref } from './safe-href';
@@ -23,9 +23,8 @@ const content = ref('');
 const attachments = ref<AttachmentVO[]>([]);
 const submitting = ref(false);
 const pendingUploads = ref(0);
-const editorRef = ref<InstanceType<typeof UmoDocEditor>>();
 
-/* ==================== 附件（统一上传入口，模块标识 answer） ==================== */
+/* 附件（统一上传入口，模块标识 answer） */
 
 const uploadRequest = createUploadRequest('answer', result => {
   attachments.value.push({ id: String(result.id ?? ''), fileName: result.fileName, fileHref: result.fileHref });
@@ -44,9 +43,9 @@ function removeAttachment(att: AttachmentVO) {
   attachments.value = attachments.value.filter(a => a !== att);
 }
 
-/* ==================== 校验与提交 ==================== */
+/* 校验与提交 */
 
-/** 去标签取纯文本（&nbsp; 折算空格）；纯图片回答（贴截图）同样合法，与 ask.vue 同口径 */
+/** 去标签取纯文本（&nbsp; 折算空格）；纯图片回答同样合法 */
 function isContentValid(html: string): boolean {
   const text = html
     .replace(/<[^>]*>/g, '')
@@ -61,7 +60,6 @@ async function onSubmit() {
     message.warning('附件上传中，请稍候再提交');
     return;
   }
-  await editorRef.value?.saveContent();
   if (!isContentValid(content.value)) {
     message.warning('请填写回答内容（文字或图片均可）');
     return;
@@ -86,9 +84,12 @@ async function onSubmit() {
 
 <template>
   <NCard size="small" title="写回答" class="answer-editor">
-    <div class="editor-box">
-      <UmoDocEditor ref="editorRef" v-model:value="content" :toolbar="{ defaultMode: 'classic' }" />
-    </div>
+    <RichTextEditor
+      v-model="content"
+      :height="260"
+      :text-style-tools="false"
+      placeholder="写出你的解决方案：思路、步骤、注意事项"
+    />
     <div class="editor-foot">
       <NUpload :custom-request="handleUpload" :show-file-list="false" multiple>
         <NButton size="small" :loading="pendingUploads > 0">
@@ -123,12 +124,6 @@ async function onSubmit() {
 <style scoped>
 .answer-editor {
   margin-top: 12px;
-}
-.editor-box {
-  height: 320px;
-  border: 1px solid var(--n-border-color, #efeff5);
-  border-radius: 4px;
-  overflow: hidden;
 }
 .editor-foot {
   display: flex;

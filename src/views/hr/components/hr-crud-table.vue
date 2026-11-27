@@ -119,7 +119,7 @@ function onChecked(keys: DataTableRowKey[]) {
     <Teleport :to="headEl || 'body'" :disabled="!headEl">
       <!--
  20261119-chenweihua：插槽内容（页面筛选/按钮）在前、搜索框在后，保持「筛选→搜索」阅读序；
-           无插槽时不渲染空 NSpace，避免多余间隙 
+           无插槽时不渲染空 NSpace，避免多余间隙
 -->
       <NSpace class="hr-crud__toolbar" align="center" :size="8">
         <NSpace v-if="slots.toolbar" align="center" :size="8"><slot name="toolbar" /></NSpace>

@@ -60,7 +60,7 @@ function tinyBtn(label: string, onClick: () => void, primary = false) {
   );
 }
 
-// ---------------------------------------------------------------- 退货弹窗
+// 退货弹窗
 const modalStyle = { width: '480px' };
 const createStyle = { width: '560px' };
 const returnTarget = ref<SelloutOrder | null>(null);
@@ -76,7 +76,7 @@ async function submitReturn(): Promise<void> {
   if (ok) returnTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 新建订单（联动 + 实时预检）
+// 新建订单（联动 + 实时预检）
 const showCreate = ref(false);
 const form = reactive({
   partnerId: '',
@@ -154,7 +154,7 @@ async function submitCreate(): Promise<void> {
   if (ok) showCreate.value = false;
 }
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const columns: DataTableColumns<SelloutOrder> = [
   {
     title: '订单号 / 日期',

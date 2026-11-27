@@ -64,7 +64,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 弹窗显示 */
 const modalVisible = ref(false);
@@ -111,7 +111,7 @@ const tagTypeOptions = [
   { label: '组件标签', value: 'formComponent' }
 ];
 
-// ==================== 计算属性：用于 tag 显示的 label ====================
+// 计算属性：用于 tag 显示的 label
 
 /** 当前选中的步骤 label */
 const stepLabel = computed(() => {
@@ -131,14 +131,14 @@ const fieldLabel = computed(() => {
   return f?.label ?? '';
 });
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前显示的标签列表 */
 const currentTagList = computed(() => {
   return dataGroup.value === 'storageTag' ? storageTagList.value : chooseTagList.value;
 });
 
-// ==================== 监听：外部传入配置变化时同步本地 ====================
+// 监听：外部传入配置变化时同步本地
 
 watch(
   () => props.attachStorageConfig,
@@ -162,7 +162,7 @@ watch(
   { immediate: true }
 );
 
-// ==================== 方法 ====================
+// 方法
 
 /** 同步配置到父组件 */
 function syncToParent() {

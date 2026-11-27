@@ -14,9 +14,7 @@ import { sampleMetrics } from './sample';
 import { expiryItems } from './notify';
 import { SLA_RULES, approvalMetrics, approvalSourceLabel, slaStateOf, slaTextOf, wdb } from './workflow';
 
-// ============================================================
 // 阈值
-// ============================================================
 
 /** 环比下滑告警线（0–1）：下滑超过该幅度即进异常清单 */
 export const MOM_DROP_ALERT = 0.1;
@@ -46,9 +44,7 @@ export const alertLevelTagType: Record<AlertLevel, 'error' | 'warning' | 'info'>
   info: 'info'
 };
 
-// ============================================================
 // 类型
-// ============================================================
 
 /** 指标趋势序列（含同比/环比） */
 export interface TrendPoint {
@@ -115,9 +111,7 @@ export const drillDimensionLabel: Record<DrillDimension, string> = {
   strength: '按关系强度'
 };
 
-// ============================================================
 // 种子：月度经营趋势
-// ============================================================
 
 /**
  * 20261115-chenweihua：经营月度趋势种子（12 期，含去年同期基线）。
@@ -145,9 +139,7 @@ const TREND_ROWS: [string, number, number, number, number, number][] = [
  */
 const TREND_DATA = TREND_ROWS.slice(0, 11);
 
-// ============================================================
 // 派生
-// ============================================================
 
 /** 趋势变化率：基期为 0 或缺失时返回 null（不返回 Infinity） */
 function changeRate(current: number, base: number | null): number | null {

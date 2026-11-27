@@ -523,7 +523,7 @@ export function handleDeviceKick(data: any, currentUserId: string) {
   let localDeviceId = '';
   try {
     // 20261016-修复：原先这里读 localStorage，但写入方 utils/websocket.ts 的
-    // getOrCreateImTabInstanceId() 写的是 **sessionStorage**（每个标签页一个 id）。
+    // getOrCreateImTabInstanceId() 写的是 sessionStorage（每个标签页一个 id）。
     // 两边存储介质不一致 → localDeviceId 恒为 '' → 下面的匹配恒为假 →
     // device_kick（同账号互踢）这条逻辑从来没有真正生效过，且完全静默。
     // 统一按写入方的口径读 sessionStorage。

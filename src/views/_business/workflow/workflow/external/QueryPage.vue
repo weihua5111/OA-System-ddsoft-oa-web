@@ -46,7 +46,7 @@ defineOptions({ name: 'WorkflowExternalQuery' });
 const route = useRoute();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const hasSearched = ref(false);
 
@@ -62,7 +62,7 @@ const queryResult = ref<ExternalQueryResp | null>(null);
 const detailModalVisible = ref(false);
 const currentStepInfo = ref<ExternalStepInfo | null>(null);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示查询结果 */
 const showResult = computed(() => hasSearched.value && queryResult.value);
@@ -100,7 +100,7 @@ const progressPercent = computed(() => {
   return Math.round((completed / queryResult.value.totalSteps) * 100);
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 查询流程
@@ -233,7 +233,7 @@ function getApprovalResultLabel(result: string | undefined): string {
   return labelMap[result || ''] || result || '-';
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   // 从路由参数获取流水号
   const busNo = route.query.busNo as string;

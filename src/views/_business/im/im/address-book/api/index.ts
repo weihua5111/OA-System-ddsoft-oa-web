@@ -18,7 +18,7 @@ import type {
   UserQueryParams
 } from './types';
 
-/** ========== 通讯录相关 ========== */
+/** 通讯录相关 */
 
 /**
  * 分页查询用户列表（通讯录）
@@ -56,7 +56,7 @@ export function fetchSaveUser(data: UserEditForm) {
   });
 }
 
-/** ========== 组织架构相关 ========== */
+/** 组织架构相关 */
 
 /**
  * 获取部门选择树（按父部门懒加载）
@@ -142,7 +142,7 @@ export function fetchLazyDeptChildren(params: { parentId: string }) {
   });
 }
 
-/** ========== 用户选择器相关 ========== */
+/** 用户选择器相关 */
 
 /**
  * 获取用户选择器列表
@@ -216,7 +216,7 @@ export function fetchSetFavUser(data: { adduserids?: string; deluserids?: string
   });
 }
 
-/** ========== 分组管理相关 ========== */
+/** 分组管理相关 */
 
 /**
  * 添加用户分组
@@ -266,7 +266,7 @@ export function fetchSetGroupUser(data: { groupid: string; adduserids?: string; 
   });
 }
 
-/** ========== 用户管理相关 ========== */
+/** 用户管理相关 */
 
 /**
  * 新增用户（人员管理）
@@ -367,7 +367,7 @@ export function fetchExportUsers(params?: UserExportParams) {
   });
 }
 
-/** ========== 二维码相关 ========== */
+/** 二维码相关 */
 
 /**
  * 获取用户二维码
@@ -389,7 +389,7 @@ export function fetchUserQrCode(params: { userId: string }) {
   });
 }
 
-/** ========== 通讯录配置相关 ========== */
+/** 通讯录配置相关 */
 
 /**
  * 获取通讯录配置
@@ -429,7 +429,7 @@ export function fetchSetAddressPeople(data: { peopleIds: string }) {
   });
 }
 
-/** ========== 用户信息相关 ========== */
+/** 用户信息相关 */
 
 /**
  * 获取当前用户信息
@@ -469,7 +469,7 @@ export function fetchSaveUserLevel(data: { userId: string; leaderIds?: string; s
   });
 }
 
-/** ========== 字典相关 ========== */
+/** 字典相关 */
 
 /**
  * 获取岗位列表

@@ -6,12 +6,12 @@
  * <p>
  * 两个关键事实决定了实现方式：
  * <ol>
- *   <li>配置里的「折叠字段」存的是**控件标题**（如「多行输入框」），不是 form-create 的字段 ID，
+ *   <li>配置里的「折叠字段」存的是控件标题（如「多行输入框」），不是 form-create 的字段 ID，
  *       而且可能指向嵌套在 group 里的子字段；</li>
  *   <li>折叠不能把字段从规则树里摘掉——字段值要按原来的结构存进物理表
  *       （group 的子字段值存在 group 那一列里）。</li>
  * </ol>
- * 所以这里**不拆树**，而是用 form-create 原生的 `rule.hidden`：该字段不渲染，
+ * 所以这里不拆树，而是用 form-create 原生的 `rule.hidden`：该字段不渲染，
  * 但值仍留在表单数据里。展开时重挂载一次 form-create（带 key 变化），
  * 并把切换前的值作为初始值灌回去，用户已填的内容不会丢。
  * <p>
@@ -158,13 +158,13 @@ const allFieldsCollapsed = computed(() => {
  * 不能直接改原树：原始规则还要用来算「哪些字段被折叠」，
  * 而且展开时要在同一棵树上把 hidden 去掉。
  * <p>
- * 20261110-chenweihua：顺带**剔除密码类字段的默认值**。
+ * 20261110-chenweihua：顺带剔除密码类字段的默认值。
  * <p>
  * 实测（form_id=2 的主表表单）：设计器里给「密码输入框」配了一个与高权限账号
  * 口令相同的默认值（具体值不在源码中记录，20261115 审计 B3 已按已泄露处理），
  * form-create 会把 rule.value 当作字段初始值，于是
  * ① 新建实例时密码框被预填该默认值；
- * ② 提交时这个值被**明文写进业务主表**（实测已有若干行含该值，需 DBA 清理并轮换账号）。
+ * ② 提交时这个值被明文写进业务主表（实测已有若干行含该值，需 DBA 清理并轮换账号）。
  * 业务表单不是登录表单，默认值里带口令属于设计期事故，
  * 这里在渲染层兜底：密码类字段一律不取默认值（用户真要填，仍可自己输入）。
  */
@@ -220,7 +220,7 @@ function stripPasswordDefaults(items: RuleItem[]): void {
 /**
  * 传给渲染器的初始值：外部值 + 切换时带过来的值。
  * <p>
- * 20261108-chenweihua：group 型字段的值必须是**行数组**
+ * 20261108-chenweihua：group 型字段的值必须是行数组
  * （form-create 的 group 是「可重复行」组件，见 @form-create/component-elm-group：
  * modelValue 是 Array，每一项是一行的值）。
  * 库里可能出现标量（标题字段恰好配成 group 时，主表表单那一列存的是标题文本），
@@ -291,7 +291,7 @@ function toGroupRows(value: unknown): unknown[] {
  * <p>
  * 20261108-chenweihua：渲染器内部是 `{ submitBtn:false, resetBtn:false, ...用户options }`，
  * 展开顺序让用户 options 里的同名键把前两项覆盖掉，于是只读的详情页底部
- * 冒出一个「提交」按钮。这里在**实例侧**把这两个键从 options 里摘掉，
+ * 冒出一个「提交」按钮。这里在实例侧把这两个键从 options 里摘掉，
  * 不动 workflow 域的渲染器（那是流程详情页在用的）。
  */
 const renderOptions = computed<Record<string, any>>(() => {
@@ -370,7 +370,7 @@ watch(
 /**
  * 回填表单值。
  * <p>
- * 20261108-chenweihua：**规则树到达后也要回填一次**。
+ * 20261108-chenweihua：规则树到达后也要回填一次。
  * 之前只监听 modelValue，但 modelValue 与 formContent 是两次独立请求，
  * 谁先到是不确定的：modelValue 先到时规则树还是空的，
  * 无法识别哪些字段是 group，标量标题文本会被原样灌进 group 字段，
@@ -396,7 +396,7 @@ watch(
 <template>
   <!--
     20261109-chenweihua：autocomplete="off" —— 浏览器会把「记住密码」里的账号密码
-    自动填进表单的第一个文本框和密码框，新建实例时这些值会被**一起存进库**
+    自动填进表单的第一个文本框和密码框，新建实例时这些值会被一起存进库
     （实测：浏览器会把「记住密码」里的账号与口令一起写入业务表单）。
     业务表单不是登录表单，不该接受浏览器自动填充。
   -->

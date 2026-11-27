@@ -2,7 +2,7 @@
  * CRM 模块视觉基线：设计令牌 + 共享类
  *
  * 20261103-chenweihua：CRM 有 75 个页面用 CrmPageShell、30 个用 CrmListToolbar、
- * 52 个用 CrmListFooter，但**筛选条却有 33 个各自命名的 class**（order-filter /
+ * 52 个用 CrmListFooter，但筛选条却有 33 个各自命名的 class（order-filter /
  * crm-lead-list__filter / campaign-filter …）—— 同一个模块里翻两页像两个系统。
  * 这份文件把「表面 / 描边 / 文字 / 圆角 / 阴影 / 间距 / 字号」收敛成 --crm-* 令牌，
  * 再给出筛选行、工具栏、表格等共享类，让所有页面自动同源。
@@ -10,8 +10,8 @@
  * 【设计语言沿用仓库已有的方向】
  * doc/macOS风格UI改造方案.md 已定：靠背景分层不靠边框、0.5px 发丝描边、
  * 多层柔和投影、小字号、标题负字距。
- * 但那份方案是**全站 1772 个文件**的改造计划，且其 §7 的 5 项决策尚未拍板，
- * 所以本次**只在 CRM 模块内落地**，不动全局主题（--primary-color / --n-* 等一律不碰）。
+ * 但那份方案是全站 1772 个文件的改造计划，且其 §7 的 5 项决策尚未拍板，
+ * 所以本次只在 CRM 模块内落地，不动全局主题（--primary-color / --n-* 等一律不碰）。
  *
  * 【为什么走全局入口而不是页面 scoped】
  * 令牌里的暗色规则若留在页面 scoped 样式里，会被编译成 html.dark[data-v-xxx]
@@ -19,48 +19,48 @@
  * 入口与 okr-theme.css / rili-calendar/theme.css 同一套路（src/plugins/assets.ts）。
  */
 
-/* ============================================================
+/*
    一、设计令牌
-   ============================================================ */
+*/
 
 :root {
-  /* ---- 表面层级：靠背景差分层，不靠边框 ---- */
+  /* 表面层级：靠背景差分层，不靠边框 */
   --crm-surface: rgb(var(--container-bg-color, 255 255 255));
   --crm-surface-muted: #f5f6f8;
   --crm-surface-sunken: #eceef1;
   --crm-surface-hover: rgb(0 0 0 / 4%);
 
-  /* ---- 发丝描边：0.5px 低透明度，只在需要分隔时用 ---- */
+  /* 发丝描边：0.5px 低透明度，只在需要分隔时用 */
   --crm-hairline: rgb(0 0 0 / 8%);
   --crm-hairline-strong: rgb(0 0 0 / 14%);
 
-  /* ---- 文字三级 ---- */
+  /* 文字三级 */
   --crm-text: rgb(var(--base-text-color, 31 31 31));
   --crm-text-secondary: rgb(0 0 0 / 55%);
   --crm-text-tertiary: rgb(0 0 0 / 36%);
 
-  /* ---- 圆角 ---- */
+  /* 圆角 */
   --crm-radius-card: 12px;
   --crm-radius-panel: 10px;
   --crm-radius-control: 6px;
   --crm-radius-tag: 4px;
 
-  /* ---- 分层阴影 ---- */
+  /* 分层阴影 */
   --crm-shadow-card: 0 0 0 0.5px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 4%), 0 6px 16px rgb(0 0 0 / 4%);
   --crm-shadow-pop: 0 0 0 0.5px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 10%);
 
-  /* ---- 间距（4px 栅格）---- */
+  /* 间距（4px 栅格） */
   --crm-space-page: 20px;
   --crm-space-section: 16px;
   --crm-space-gap: 12px;
   --crm-space-field: 8px;
   --crm-space-inline: 6px;
 
-  /* ---- 表单栅格：列间距 / 行间距 ---- */
+  /* 表单栅格：列间距 / 行间距 */
   --crm-form-column-gap: 20px;
   --crm-form-row-gap: 14px;
 
-  /* ---- 字号：小字号 + 标题负字距 ---- */
+  /* 字号：小字号 + 标题负字距 */
   --crm-font-title-size: 17px;
   --crm-font-title-line: 24px;
   --crm-font-title-weight: 600;
@@ -73,7 +73,7 @@
   --crm-font-caption-line: 18px;
   --crm-title-tracking: -0.01em;
 
-  /* ---- 控件高度 ---- */
+  /* 控件高度 */
   --crm-control-height: 32px;
 }
 
@@ -90,9 +90,9 @@ html.dark {
   --crm-shadow-pop: 0 0 0 0.5px rgb(255 255 255 / 8%), 0 8px 24px rgb(0 0 0 / 42%);
 }
 
-/* ============================================================
+/*
    二、共享类
-   ============================================================ */
+*/
 
 /**
  * 筛选行：列表页上方那一排筛选条件。
@@ -100,7 +100,7 @@ html.dark {
  * 用「淡底圆角面板」把筛选区从页面里分出来 —— 原来筛选控件直接浮在页面背景上，
  * 与下面的工具栏、表格糊成一片，翻页看不出哪块是筛选。
  *
- * 只管**视觉**（底色/内边距/圆角），不管排布（flex / grid / wrap 由各页自己定），
+ * 只管视觉（底色/内边距/圆角），不管排布（flex / grid / wrap 由各页自己定），
  * 所以加这个类不会破坏任何页面原有的布局。
  */
 .crm-filter-row {
@@ -121,7 +121,7 @@ html.dark {
  *
  * 【刻意不写 min-height: 0】
  * 面板是页面里的 flex 子项，min-height:0 会让它被压缩到比内容还矮，
- * 内容随即溢出并**盖在下一张卡上**（实测：工作台的「运营汇总」压在「快捷入口」上）。
+ * 内容随即溢出并盖在下一张卡上（实测：工作台的「运营汇总」压在「快捷入口」上）。
  * 面板按内容高度走，多出来的页面高度交给布局的滚动容器。
  */
 .crm-panel {
@@ -153,7 +153,7 @@ html.dark {
  *    （见 Tabs.mjs 的 showPane && animated 三元），
  *    默认不套 ⇒ 选择器不能依赖 wrapper，否则一条都匹配不上；
  * ② 选择器要压过 naive 的 `.n-tabs--top .n-tab-pane`（权重 0,2,0）：
- *    naive 的样式是 css-render 运行时注入 <style>，比静态 CSS 包**晚**进 head，
+ *    naive 的样式是 css-render 运行时注入 <style>，比静态 CSS 包晚进 head，
  *    同权重时后到的 naive 会赢 ⇒ 这里必须给到 0,4,0 才稳。
  */
 .crm-page-shell .crm-page-shell__panel .n-tabs .n-tab-pane:not(:has(> *)) {
@@ -182,12 +182,12 @@ html.dark {
  *
  * 20261104-chenweihua：全局 global.css 里 20260902 加的
  *   `.page-host > div > div > div > .n-card { flex: 1 }`（页面级主卡片撑满剩余高度）
- * 会**顺带命中页面级面板卡里面的嵌套卡片** ——
+ * 会顺带命中页面级面板卡里面的嵌套卡片 ——
  * 层级正好是 `.page-host > .crm-page-shell > .n-card(面板卡) > .n-card-content > .n-card(概览卡)`，
  * 于是客户详情页顶部的概览卡被拉高到面板剩余高度，
  * 页签（下面的表格）被顶到卡片下面，卡片与页签之间凭空多出几百像素空白。
  *
- * 页面级主卡片该撑满（那是 global.css 的本意），**嵌套的概览卡该按内容收缩**：
+ * 页面级主卡片该撑满（那是 global.css 的本意），嵌套的概览卡该按内容收缩：
  * 空白应该留在页签表格的下方，而不是把上面的概览卡撑大。
  *
  * 权重 0,4,0 > global.css 那条的 0,2,3（class 4 个 > 2 个，压过它的 3 个 div 类型选择器）。
@@ -238,7 +238,7 @@ html.dark {
  * 改成「透明底 + 发丝描边」：还看得见有这个动作，但一眼就知道点不了。
  *
  * 放在全局而不是组件 scoped 里：这些按钮多半由页面通过 #actions 插槽传进来，
- * 插槽内容拿的是**父组件**的作用域 id，子组件的 scoped 样式选不中它们。
+ * 插槽内容拿的是父组件的作用域 id，子组件的 scoped 样式选不中它们。
  */
 .crm-toolbar-row .n-button.n-button--disabled {
   background-color: transparent;
@@ -274,7 +274,7 @@ html.dark {
  * 表头用淡底而不是加粗 —— 加粗在中文表头里容易糊成一片，淡底更接近桌面应用。
  *
  * 20261103-chenweihua：这里覆盖的是 naive-ui 的 `--n-th-color`，
- * 而那个变量是**写在表格元素的内联 style 上**的，普通选择器压不过内联；
+ * 而那个变量是写在表格元素的内联 style 上的，普通选择器压不过内联；
  * 所以只能直接给 .n-data-table-th 上色（选择器权重 0,3,0 > naive-ui 的 0,1,0）。
  */
 .crm-page-shell .n-data-table .n-data-table-th {
@@ -359,9 +359,9 @@ html.dark {
   min-height: 0;
 }
 
-/* ============================================================
+/*
    四、表单栅格
-   ============================================================ */
+*/
 
 /**
  * 表单至少两列 + 字段之间有行距。

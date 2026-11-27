@@ -44,7 +44,7 @@ export function useTableSyncStatus() {
 
   let timer: ReturnType<typeof setTimeout> | null = null;
   let pollCount = 0;
-  /** 🔴 轮询代次标记：防止旧一轮的 in-flight 请求回来后污染新一轮的状态 */
+  /** 轮询代次标记：防止旧一轮的 in-flight 请求回来后污染新一轮的状态 */
   let generation = 0;
 
   function stop() {
@@ -94,7 +94,7 @@ export function useTableSyncStatus() {
         // 请求期间可能已经开始了新一轮轮询
         if (myGen !== generation) return;
 
-        // 🔴 后端无记录时返回 null。这是正常状态（「尚未开始」），不是错误。
+        // 后端无记录时返回 null。这是正常状态（「尚未开始」），不是错误。
         //    不能抛错，否则会走进 catch 分支显示「查询失败」—— 那是误导。
         if (!res) {
           // 首次查询就无记录：可能状态还没落库（PENDING 写在提交异步任务之前，

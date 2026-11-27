@@ -49,7 +49,7 @@ function patch(partial: Partial<CalendarRecurrenceDetail>) {
   emit('update:modelValue', { ...props.modelValue, ...partial });
 }
 
-/** ---------- 每周：星期多选（勾选形态，与参考页一致） ---------- */
+/** 每周：星期多选（勾选形态，与参考页一致） */
 const weekdayPick = computed(() => WEEKDAY_PICK_VALUES.map(value => ({ value, label: weekdayLabel(value) })));
 
 function toggleWeekday(value: number) {
@@ -61,7 +61,7 @@ function toggleWeekday(value: number) {
   patch({ weekdays: sorted });
 }
 
-/** ---------- 每月 / 每年：定位方式 ---------- */
+/** 每月 / 每年：定位方式 */
 const monthlyBy = computed(() => monthlyByOptions());
 const yearlyBy = computed(() => yearlyByOptions());
 

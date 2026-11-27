@@ -23,7 +23,7 @@ import { deepCloneOr } from '../common/deepClone';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';
 import LinkExpression from '../components/LinkExpression.vue';
 
-// ==================== Props定义 ====================
+// Props定义
 /**
  * 【对齐旧tr Props定义】
  */
@@ -59,7 +59,7 @@ defineOptions({ name: 'DataOperation' });
 
 const message = useMessage();
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 // 【对齐旧tr: flowSet数据流】
 const flowSet = ref<any[]>([]);
 // 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion
@@ -146,7 +146,7 @@ const stepList = computed(() => {
 // 所有节点数据
 const allFlowNodeData = computed(() => props.allFlowNodeData || {});
 
-// ==================== 初始化检查 ====================
+// 初始化检查
 /**
  * 初始化检查 - 确保至少有一个数据操作卡片
  * 【对齐旧tr: 确保flowSet不为空】
@@ -175,7 +175,7 @@ const sheetIdx = ref(0);
 // LinkExpression弹窗引用
 const linkExpressionModal = ref<any>(null);
 
-// ==================== 选项列表定义 ====================
+// 选项列表定义
 // 【对齐旧tr: valueTypes - 条件配置中的值类型选项】
 const valueTypes = ref([
   { value: 'fixedVal', label: '固定值' },
@@ -250,7 +250,7 @@ const fieldTypeList = ref([
   { value: 'datetime', label: '日期类型' }
 ]);
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 【对齐旧tr: copyFlowSet - 添加数据操作卡片】
@@ -1020,7 +1020,7 @@ const filterOption = (input: string, option: any) => {
   return (option.label as string).toLowerCase().includes(input.toLowerCase());
 };
 
-// ==================== 表格列渲染函数 ====================
+// 表格列渲染函数
 // 【对齐旧tr: 使用render函数实现自定义列】
 
 /**
@@ -1611,7 +1611,7 @@ function getColumnsWithRender(items: any, idx: number) {
   <NForm label-placement="left" label-width="auto">
     <!-- 【对齐旧tr: 遍历flowSet数据操作卡片】 -->
     <NCard v-for="(items, idx) in flowSet" :key="idx" style="margin-top: 10px">
-      <!-- ========== 动作类型选择 ========== -->
+      <!-- 动作类型选择 -->
       <div
         style="margin-left: 20px; margin-bottom: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px"
       >
@@ -1638,7 +1638,7 @@ function getColumnsWithRender(items: any, idx: number) {
         />
       </div>
 
-      <!-- ========== 条件配置 ========== -->
+      <!-- 条件配置 -->
       <!-- 【对齐旧tr: 遍历conditionList条件列表】 -->
       <div
         v-for="(item, index) in items.conditionList"
@@ -1849,7 +1849,7 @@ function getColumnsWithRender(items: any, idx: number) {
         />
       </div>
 
-      <!-- ========== 选择动作 ========== -->
+      <!-- 选择动作 -->
       <div style="margin-left: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
         <span>选择动作：</span>
         <NSelect
@@ -1931,7 +1931,7 @@ function getColumnsWithRender(items: any, idx: number) {
         </template>
       </div>
 
-      <!-- ========== 表格 ========== -->
+      <!-- 表格 -->
       <div style="margin-left: 20px; margin-top: 20px; overflow-x: auto">
         <NDataTable
           bordered
@@ -1961,7 +1961,7 @@ function getColumnsWithRender(items: any, idx: number) {
         </NDataTable>
       </div>
 
-      <!-- ========== 数据库连接配置组件 ========== -->
+      <!-- 数据库连接配置组件 -->
       <DatabaseConnectionConfig
         :visible="items.showConnectConfigModal"
         :data="items.databaseConnectionConfig"
@@ -1969,7 +1969,7 @@ function getColumnsWithRender(items: any, idx: number) {
         @update:visible="(val: boolean) => (items.showConnectConfigModal = val)"
       />
 
-      <!-- ========== 添加/删除数据操作卡片 ========== -->
+      <!-- 添加/删除数据操作卡片 -->
       <div style="margin-top: 20px">
         <NIcon
           :component="AddOutline"
@@ -1987,7 +1987,7 @@ function getColumnsWithRender(items: any, idx: number) {
       </div>
     </NCard>
 
-    <!-- ========== 表达式弹窗 ========== -->
+    <!-- 表达式弹窗 -->
     <!-- 【对齐旧tr: linkExpression @ok事件】 -->
     <LinkExpression ref="linkExpressionModal" @ok="setLinkExp" />
   </NForm>

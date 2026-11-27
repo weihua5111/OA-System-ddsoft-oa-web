@@ -35,7 +35,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 弹窗显示状态 */
 const show = computed({
@@ -65,12 +65,12 @@ const currentUser = ref({
   photo: getCurrentUserPhoto()
 });
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 已选择的ID集合 */
 const selectedIds = computed(() => new Set(selectedMembers.value.map(m => m.id)));
 
-// ========== 格式化方法 ==========
+// 格式化方法
 
 /** 获取头像URL */
 function getAvatarUrl(user: any): string {
@@ -86,7 +86,7 @@ function isDisabled(userId: string): boolean {
   return false;
 }
 
-// ========== API 请求 ==========
+// API 请求
 
 /** 搜索用户 */
 async function searchUsers(keyword: string) {
@@ -153,7 +153,7 @@ async function handleSubmit() {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 选择/取消选择成员 */
 function handleSelect(user: any) {
@@ -180,7 +180,7 @@ function handleClose() {
   searchValue.value = '';
 }
 
-// ========== 监听器 ==========
+// 监听器
 
 /** 搜索防抖 */
 watch(searchValue, val => {
@@ -198,7 +198,7 @@ watch(searchValue, val => {
 <template>
   <!--
  20261109-chenweihua：card 预设不渲染 positive/negative 按钮（那是 dialog 预设的），
-       改为显式 footer 插槽，否则选完人员后没有「确定」无法提交。 
+       改为显式 footer 插槽，否则选完人员后没有「确定」无法提交。
 -->
   <NModal
     v-model:show="show"

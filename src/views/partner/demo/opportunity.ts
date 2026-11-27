@@ -8,9 +8,7 @@ import { PRODUCT_LINES, REGIONS, partnerName } from './authorization';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与状态字典
-// ============================================================
 
 export type OppStage = 'lead' | 'qualified' | 'proposal' | 'negotiation' | 'won' | 'lost';
 export type LeadStatus = 'new' | 'following' | 'converted' | 'invalid';
@@ -188,9 +186,7 @@ export const CERT_BENEFITS: Record<
   strategic: { rebateBonus: 0.03, mdf: 30, leadPriority: true, trainingSeats: 20 }
 };
 
-// ============================================================
 // 种子（12 商机覆盖全阶段 / 10 线索 / 8 方案 / 里程碑 / 复盘 / 8 认证）
-// ============================================================
 
 export const oppSeed: Opportunity[] = [
   {
@@ -836,9 +832,7 @@ export function resetOpportunity(): void {
   odb.certs = certSeed.map(c => ({ ...c }));
 }
 
-// ============================================================
 // 派生口径（阈值与判定只在这里）
-// ============================================================
 
 let seq = 9000;
 function nextId(prefix: string): string {
@@ -980,9 +974,7 @@ export function opportunityMetrics(): {
   };
 }
 
-// ============================================================
 // 动作（校验失败 pushToast 点名原因并返回 false，弹窗不关）
-// ============================================================
 
 export async function createOpportunity(input: {
   title: string;

@@ -17,7 +17,7 @@ defineOptions({ name: 'TaskMiniViewWeek' });
 const message = useMessage();
 const taskMiniStore = useTaskMiniStore();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 加载状态 */
 const loading = ref(false);
@@ -68,7 +68,7 @@ const searchCreateUser = ref('');
 const searchMember = ref('');
 const deptName = ref('');
 
-// ==================== 表格列 ====================
+// 表格列
 
 const columns = [
   {
@@ -128,14 +128,14 @@ const columns = [
   }
 ];
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   initWeek();
   loadData();
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 初始化周信息 */
 function initWeek() {

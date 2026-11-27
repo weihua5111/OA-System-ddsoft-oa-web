@@ -358,7 +358,7 @@ async function confirmRejectWorklog() {
     <!--
  flex:0 0 auto：全局 .page-host 规则(B)会把页级卡片 flex:1 撑满剩余高度，
          本卡后面紧跟的不是 .n-card，豁免规则(C)不命中，须显式按内容收缩，
-         否则操作行下方被撑出大片空白 
+         否则操作行下方被撑出大片空白
 -->
     <NCard size="small" style="flex: 0 0 auto" content-style="padding: 8px 12px">
       <!-- 20261120：标题信息居左、快捷操作居右，同一行展示（窄屏自动换行） -->
@@ -405,7 +405,7 @@ async function confirmRejectWorklog() {
     <!--
  20261120：标签页整体包进白底卡片，汇报/检查事项/子任务/工时成本/评论协作/操作日志/关联关系
          各 pane 不再落在灰色页面底上。flex:0 0 auto 豁免全局 .page-host 规则(B)：
-         否则本卡被 flex:1 撑满剩余高度，且 overflow:hidden!important 会裁切长内容 
+         否则本卡被 flex:1 撑满剩余高度，且 overflow:hidden!important 会裁切长内容
 -->
     <NCard size="small" style="flex: 0 0 auto" content-style="padding: 8px 12px">
       <NTabs v-model:value="activeTab" type="line" animated>

@@ -133,7 +133,7 @@ function addOuterFrame() {
 
     <!--
  显式写 :show / @update:show 而不用 v-model:show：本项目的 vue/no-v-model-argument
-         规则会拦下带参数的 v-model，新文件不该一出生就带 error 
+         规则会拦下带参数的 v-model，新文件不该一出生就带 error
 -->
     <NModal
       :show="formulaVisible"

@@ -34,7 +34,7 @@ import { getLocale } from '@/utils/format';
 import type { WeatherInfo } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
 
-// ========== Props & Emits ==========
+// Props & Emits
 
 interface Props {
   config?: Record<string, any>;
@@ -50,7 +50,7 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -64,7 +64,7 @@ const currentCity = ref<string>('深圳市');
 const cityModalVisible = ref(false);
 /** 城市输入值 */
 const cityInput = ref('');
-// ========== 计算属性 ==========
+// 计算属性
 
 /**
  * 获取天气图标组件
@@ -173,7 +173,7 @@ function getWeekText(): string {
   return weeks[new Date().getDay()];
 }
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 加载天气数据
@@ -248,7 +248,7 @@ async function handleRefresh() {
   emit('refresh');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /**
  * 组件挂载时

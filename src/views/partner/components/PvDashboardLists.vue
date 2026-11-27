@@ -162,7 +162,7 @@ function partnerName(id: string): string {
   min-width: 0;
 }
 
-/* ===== 行动分组 ===== */
+/* 行动分组 */
 .group + .group {
   margin-top: 16px;
   padding-top: 12px;
@@ -250,7 +250,7 @@ function partnerName(id: string): string {
   text-align: center;
 }
 
-/* ===== 风险条 ===== */
+/* 风险条 */
 .risk {
   display: flex;
   flex: 0 0 auto;
@@ -287,7 +287,7 @@ function partnerName(id: string): string {
   color: var(--pv-error);
 }
 
-/* ===== 快捷入口 ===== */
+/* 快捷入口 */
 .quick {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -316,7 +316,7 @@ function partnerName(id: string): string {
   color: var(--pv-primary);
 }
 
-/* ===== 时间线 ===== */
+/* 时间线 */
 .timeline {
   display: flex;
   flex-direction: column;

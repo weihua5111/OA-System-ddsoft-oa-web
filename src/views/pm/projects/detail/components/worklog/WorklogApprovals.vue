@@ -4,7 +4,6 @@
 import { h, reactive, ref } from 'vue';
 import { NButton, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { RefreshOutline } from '@vicons/ionicons5';
 import { pmWorklogApi } from '@/service/api/pm';
 import { requestErrorText } from '@/utils/info';
 import type { PmTask, PmWorklog } from '@/types/api/pm';
@@ -13,6 +12,7 @@ import { taskNameOf, workTypeName } from './worklogShared';
 
 const props = defineProps<{ projectId: string; tasks: PmTask[] }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
+const modalStyle = { width: '720px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 
 const message = useMessage();
 const loading = ref(false);
@@ -166,28 +166,22 @@ const columns: DataTableColumns<PmWorklog> = [
   }
 ];
 
-defineExpose({ load });
+// 20261127-chenweihua：批量通过/驳回按钮已提到页签行，这里按当前勾选执行并暴露所需状态
+/** 批量通过当前勾选（按钮在无勾选时是禁用态） */
+function approveSelected() {
+  return approve(checkedIds.value);
+}
+/** 批量驳回当前勾选：打开驳回弹窗填理由 */
+function rejectSelected() {
+  openReject(checkedIds.value);
+}
+
+defineExpose({ load, loading, busy, checkedIds, approveSelected, rejectSelected });
 load();
 </script>
 
 <template>
   <div class="wl-approvals">
-    <div class="toolbar">
-      <NButton size="small" type="primary" :disabled="!checkedIds.length" :loading="busy" @click="approve(checkedIds)">
-        批量通过{{ checkedIds.length ? `（${checkedIds.length}）` : '' }}
-      </NButton>
-      <NButton size="small" type="error" quaternary :disabled="!checkedIds.length" @click="openReject(checkedIds)">
-        批量驳回
-      </NButton>
-      <span class="toolbar-hint">审批人：项目负责人或管理员；通过后计入实际成本，驳回退回草稿</span>
-      <NButton size="small" quaternary :loading="loading" @click="load">
-        <template #icon>
-          <NIcon><RefreshOutline /></NIcon>
-        </template>
-        刷新
-      </NButton>
-    </div>
-
     <NSpin :show="loading">
       <div class="table-body">
         <NResult v-if="loadFailed" status="error" title="审批队列加载失败" description="网络或服务异常，请重试">
@@ -217,6 +211,7 @@ load();
     <NModal
       v-model:show="rejectShow"
       preset="card"
+      :style="modalStyle"
       title="驳回工时"
       class="worklog-approvals-modal"
       :mask-closable="false"
@@ -237,19 +232,6 @@ load();
 .worklog-approvals-modal {
   width: 480px;
   max-width: calc(100vw - 32px);
-}
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-.toolbar-hint {
-  flex: 1;
-  font-size: 12px;
-  color: var(--text-3);
-  text-align: right;
 }
 .table-body {
   min-height: 200px;

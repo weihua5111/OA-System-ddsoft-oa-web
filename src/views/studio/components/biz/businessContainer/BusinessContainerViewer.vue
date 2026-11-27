@@ -81,7 +81,7 @@ const innerViewer = computed(() => {
 });
 
 /**
- * 标题栏是否渲染：**必须与 PanelHeader 的 `headerVisible` 严格一致**。
+ * 标题栏是否渲染：必须与 PanelHeader 的 `headerVisible` 严格一致。
  *
  * 2026-10-10 chenweihua：用户反馈「开启标题」开关关掉后标题栏仍在显示。
  * 根因是这里与 PanelHeader 都用了 `A || B`（基础开关 或 更多按钮）——
@@ -90,7 +90,7 @@ const innerViewer = computed(() => {
  * 现在改为「总开关优先」：`showBuiltinTitle === false` 时整条横条不渲染，
  * 「更多」按钮也随之隐藏（设置面板里两者是独立开关，用户预期前者是总开关）。
  *
- * ⚠️ 两处判定必须同步改，否则横条消失后 body 仍会预留 46px 高度，
+ *  两处判定必须同步改，否则横条消失后 body 仍会预留 46px 高度，
  *    表现为内容区顶部凭空多一块空白（hasHeader 用于 bodyHeight 计算）。
  */
 const hasHeader = computed(() => {

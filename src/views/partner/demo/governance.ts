@@ -7,9 +7,7 @@ import { bdb } from './business';
 import { backendWrite } from './source';
 import { idb } from './incentive';
 
-// ============================================================
 // 全域共享口径常量（页面不得再各自硬编码，避免改一处漂一片）
-// ============================================================
 
 /** Kraljic 象限分界：采购额（万元） */
 export const SPEND_SPLIT = 800;
@@ -20,9 +18,7 @@ export const ACTIVE_SPLIT = 62;
 /** 治理健康分线：低于此值视为绩效 / 合规 / 风险存在缺口 */
 export const HEALTH_SPLIT = 70;
 
-// ============================================================
 // 类型
-// ============================================================
 
 /** Kraljic 象限：利润影响 × 供应风险 */
 export type Quadrant = 'strategic' | 'leverage' | 'bottleneck' | 'routine';
@@ -162,9 +158,7 @@ export interface QbrReview {
   items: QbrItem[];
 }
 
-// ============================================================
 // 字典与常量
-// ============================================================
 
 export const quadrantLabel: Record<Quadrant, string> = {
   strategic: '战略伙伴',
@@ -290,9 +284,7 @@ export const tierPolicySeed: TierPolicy[] = [
   }
 ];
 
-// ============================================================
 // 种子数据
-// ============================================================
 
 function pad(n: number, len = 3): string {
   return String(n).padStart(len, '0');
@@ -571,9 +563,7 @@ export const qbrSeed: QbrReview[] = tierSeed
     ]
   }));
 
-// ============================================================
 // 状态与动作
-// ============================================================
 
 export const gdb = reactive({
   tiers: tierSeed.map(t => ({ ...t })) as PartnerTier[],
@@ -732,9 +722,7 @@ export function unclosedQbrItems(partnerId?: string): QbrItem[] {
     .filter(i => i.status === 'open' || i.status === 'doing');
 }
 
-// ============================================================
 // 健康度口径（页面与侧边栏徽标共用，避免两处各算一套）
-// ============================================================
 
 /** 角色等级 → 绩效分（A 战略 95 … E 淘汰预警 35） */
 const GRADE_SCORE: Record<string, number> = { A: 95, B: 85, C: 70, D: 55, E: 35 };
@@ -873,9 +861,7 @@ export function healthCounts(): Record<EngagementMetric['level'], number> {
   };
 }
 
-// ============================================================
 // 敏感值脱敏（展示默认掩码，明文查看走权限位）
-// ============================================================
 
 /** 敏感值脱敏：保留首尾各 4 位，中间以 * 代替；过短值整体掩码 */
 export function maskSensitiveValue(value: string): string {

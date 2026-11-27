@@ -42,7 +42,7 @@ function trimNumber(value: number): string {
  * 指标值 + 单位。
  *
  * 单位来自后端 `fe_okr_key_result.unit`；没有配置单位就只显示数值，
- * 🔴 不自造默认单位 —— 界面写「¥120」而库里没配币种，等于替用户编数据。
+ *  不自造默认单位 —— 界面写「¥120」而库里没配币种，等于替用户编数据。
  */
 export function formatMetricValue(value: number, unit?: string | null): string {
   if (!Number.isFinite(value)) return PLACEHOLDER;
@@ -116,7 +116,7 @@ export function ellipsis(text: string, max = 40): string {
 /**
  * 可空枚举列 → 中文文案。
  *
- * 20261106-chenweihua：后端的 `metric_type` / `kr_type` / `objective_type` 三列**允许为 null**
+ * 20261106-chenweihua：后端的 `metric_type` / `kr_type` / `objective_type` 三列允许为 null
  * （新建草稿态的目标常常还没填类型）。直接 `LABEL[row.krType]` 会在页面上印出 `undefined`，
  * 而 `as KrType` 强转只是把错误压到运行时。统一走这里：缺失显示 `--`，未知码原样显示，
  * 便于发现「后端加了枚举但前端码表没跟上」。

@@ -85,16 +85,18 @@ const items = computed(() => [
 <style scoped>
 .kpi-grid-inner {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 .kpi {
   --sc: var(--pv-text);
 
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 20px;
+  padding: 18px;
+  overflow: hidden;
   text-align: left;
   cursor: pointer;
   background: var(--pv-surface);
@@ -102,7 +104,29 @@ const items = computed(() => [
   border-radius: 10px;
   transition:
     border-color 0.15s,
-    box-shadow 0.15s;
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.kpi::after {
+  position: absolute;
+  top: -34px;
+  right: -34px;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sc) 10%, transparent);
+  content: '';
+  pointer-events: none;
+}
+@media (max-width: 1180px) {
+  .kpi-grid-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .kpi-grid-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .tone-primary {
   --sc: var(--pv-primary);
@@ -118,7 +142,8 @@ const items = computed(() => [
 }
 .kpi:hover {
   border-color: var(--sc);
-  box-shadow: 0 2px 10px rgb(var(--base-text-color) / 0.08);
+  box-shadow: 0 6px 18px rgb(var(--base-text-color) / 0.1);
+  transform: translateY(-1px);
 }
 .kpi-icon {
   width: 44px;
@@ -139,7 +164,7 @@ const items = computed(() => [
   color: var(--pv-muted);
 }
 .kpi-value {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 600;
   line-height: 1.2;
   color: var(--pv-text);

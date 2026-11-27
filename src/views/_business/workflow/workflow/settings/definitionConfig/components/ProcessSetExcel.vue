@@ -24,7 +24,7 @@ defineOptions({ name: 'ProcessSetExcel' });
 
 const message = useMessage();
 
-// ==================== Props定义 ====================
+// Props定义
 
 interface Props {
   visible?: boolean;
@@ -65,7 +65,7 @@ interface ProcessDeSet {
   filterParam: FilterParam[];
 }
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const visible = ref(false);
 const confirmLoading = ref(false);
@@ -140,7 +140,7 @@ const resultValueTypeList = [
   { label: '最新值', value: 'newStr' }
 ];
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 打开弹窗

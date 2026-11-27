@@ -77,7 +77,7 @@ onMounted(async () => {
   }
 });
 
-// ===================== 共享状态（须先于下方引用它的逻辑声明） =====================
+// 共享状态（须先于下方引用它的逻辑声明）
 /**
  * 20261022-mavis：configId / columns 会被「数据绑定」区的 loadBinding、saveBinding、
  * 绑定同步逻辑直接引用。二者原先分别声明在后面的「后端保存/加载」与「列配置」分段，
@@ -120,7 +120,7 @@ const columns = ref<any[]>([
   }
 ]);
 
-// ===================== 数据绑定（A6：表格 ↔ 表单 / 流程步骤表单） =====================
+// 数据绑定（A6：表格 ↔ 表单 / 流程步骤表单）
 // 20261003-chenweihua：绑定决定"数据从哪来、新建走哪种行为"，来源字段可一键导入为列配置。
 // 绑定存 fe_avue_binding，列配置存 option，二者解耦、分别保存——不耦合、不自动触发对方落盘。
 
@@ -246,7 +246,7 @@ async function loadInstanceColumns() {
   if (data) instanceColumnOptions.value = data;
 }
 
-// ===================== 表单设计器字段 → 列属性映射 =====================
+// 表单设计器字段 → 列属性映射
 // 20261104-chenweihua：/avue/meta/fields 只给 prop / label / columnType / required，
 // 字典项、占位符、输入长度、提示等富属性只存在于设计器 JSON（form-create v4 的 rule[]）里，
 // 故前端再解析一次做富化；解析不出（未发布 / 结构异常）就静默降级，字段照常铺开。
@@ -614,7 +614,7 @@ async function saveBinding() {
   }
 }
 
-// ===================== 字段迁移（G1：改名/删字段/改类型的三步修复） =====================
+// 字段迁移（G1：改名/删字段/改类型的三步修复）
 // 20261004-chenweihua：已发布表单在设计器里改名/删字段/改类型后，发布链路只增量加列，
 // 物理表会留下结构漂移。这里提供"检测→确认→执行/回滚"的闭环入口，
 // 数据一律先落 fe_avue_field_migration 记录表再执行，前端只消费后端算好的计划。
@@ -740,7 +740,7 @@ watch(globalTab, tab => {
   }
 });
 
-// ===================== 全局配置 =====================
+// 全局配置
 const globalConfig = ref({
   // 基础
   size: 'default',
@@ -847,29 +847,29 @@ const globalConfig = ref({
   searchGutter: 20,
   searchIcon: false,
   searchLabelWidth: 80,
-  // ===== 全局对齐 =====
+  // 全局对齐
   // 全局列对齐方式
   align: '',
   // 全局表头对齐方式
   headerAlign: '',
-  // ===== 默认排序 =====
+  // 默认排序
   // 默认排序字段名
   defaultSortProp: '',
   // 默认排序方向
   defaultSortOrder: '',
-  // ===== 树形配置 =====
+  // 树形配置
   // 树形子节点字段名
   treePropsChildren: 'children',
   // 树形是否有子节点字段名
   treePropsHasChildren: 'hasChildren',
-  // ===== 样式类名 =====
+  // 样式类名
   // 行样式类名（函数体代码，如 "return row.id % 2 === 0 ? 'row-even' : 'row-odd'"）
   rowClassNameCode: '',
   // 单元格样式类名
   cellClassNameCode: '',
   // 表头行样式类名
   headerRowClassName: '',
-  // ===== 回调方法 =====
+  // 回调方法
   // 弹窗打开前回调（函数体代码）
   beforeOpenCode: '',
   // 弹窗关闭前回调（函数体代码）
@@ -878,7 +878,7 @@ const globalConfig = ref({
   spanMethodCode: '',
   // 合计行计算方法（函数体代码）
   summaryMethodCode: '',
-  // ===== 导出打印 =====
+  // 导出打印
   // 打印按钮
   printBtn: false,
   // 导出 Excel 按钮
@@ -887,19 +887,19 @@ const globalConfig = ref({
   canvasText: '',
   // 水印透明度
   canvasOpacity: 0.2,
-  // ===== 按钮文案（补充） =====
+  // 按钮文案（补充）
   // 保存按钮文案
   saveBtnText: '保存',
   // 修改按钮文案（弹窗内）
   updateBtnText: '修改',
   // 取消按钮文案（弹窗内）
   cancelBtnText: '取消',
-  // ===== 全局字典 =====
+  // 全局字典
   // 全局字典数据（JSON，如 {"role":[{"label":"管理员","value":"admin"}]}）
   globalDicData: ''
 });
 
-// ===================== 列配置 =====================
+// 列配置
 // 注：columns 已上提到「共享状态」区声明（须先于数据绑定区的字段同步逻辑引用）
 const selectedIndex = ref(0);
 
@@ -924,7 +924,7 @@ function moveColumn(idx: number, dir: -1 | 1) {
   selectedIndex.value = t;
 }
 
-// ===================== 列批量操作（A4：多选后批量删除/开搜索/设宽） =====================
+// 列批量操作（A4：多选后批量删除/开搜索/设宽）
 /**
  * 20261003-chenweihua：A4 列批量操作。多选不破坏现有单选取编辑（selectedIndex），
  * 勾选框只负责把列纳入批量集合；操作后清空集合，避免误操作。
@@ -969,7 +969,7 @@ function batchSetWidth(w: number) {
   });
 }
 
-// ===================== 生成 option =====================
+// 生成 option
 
 /**
  * 将代码字符串安全转为函数（统一封装，避免多处 eslint no-new-func 告警）
@@ -1012,7 +1012,7 @@ function parseDicData(raw: string) {
     });
 }
 
-// ===================== 静态字典结构化编辑 =====================
+// 静态字典结构化编辑
 /**
  * 20261003-chenweihua：字典文本与行编辑共用一份 dicData 字符串
  * 不额外引入字段，避免 option 里出现配置器私有属性、也省掉导入导出时的双向转换。
@@ -1144,22 +1144,22 @@ const generatedOption = computed(() => {
   if (g.searchIcon) opt.searchIcon = true;
   if (g.searchLabelWidth !== 80) opt.searchLabelWidth = g.searchLabelWidth;
 
-  // ===== 全局对齐 =====
+  // 全局对齐
   if (g.align) opt.align = g.align;
   if (g.headerAlign) opt.headerAlign = g.headerAlign;
-  // ===== 默认排序 =====
+  // 默认排序
   if (g.defaultSortProp) opt.defaultSort = { prop: g.defaultSortProp, order: g.defaultSortOrder || 'ascending' };
-  // ===== 树形配置 =====
+  // 树形配置
   if (g.treePropsChildren !== 'children' || g.treePropsHasChildren !== 'hasChildren') {
     opt.treeProps = { children: g.treePropsChildren, hasChildren: g.treePropsHasChildren };
   }
-  // ===== 样式类名（代码转函数） =====
+  // 样式类名（代码转函数）
   const rowClassName = makeFn('row,rowIndex', g.rowClassNameCode);
   if (rowClassName) opt.rowClassName = rowClassName;
   const cellClassName = makeFn('row,column,rowIndex,columnIndex', g.cellClassNameCode);
   if (cellClassName) opt.cellClassName = cellClassName;
   if (g.headerRowClassName) opt.headerRowClassName = g.headerRowClassName;
-  // ===== 回调方法（代码转函数） =====
+  // 回调方法（代码转函数）
   const beforeOpen = makeFn('done,type', g.beforeOpenCode);
   if (beforeOpen) opt.beforeOpen = beforeOpen;
   const beforeClose = makeFn('done,type', g.beforeCloseCode);
@@ -1168,15 +1168,15 @@ const generatedOption = computed(() => {
   if (spanMethod) opt.spanMethod = spanMethod;
   const summaryMethod = makeFn('param', g.summaryMethodCode);
   if (summaryMethod) opt.summaryMethod = summaryMethod;
-  // ===== 导出打印 =====
+  // 导出打印
   if (g.printBtn) opt.printBtn = true;
   if (g.excelBtn) opt.excelBtn = true;
   if (g.canvasText) opt.canvasOption = { text: g.canvasText, opacity: g.canvasOpacity };
-  // ===== 按钮文案（补充） =====
+  // 按钮文案（补充）
   if (g.saveBtnText !== '保存') opt.saveBtnText = g.saveBtnText;
   if (g.updateBtnText !== '修改') opt.updateBtnText = g.updateBtnText;
   if (g.cancelBtnText !== '取消') opt.cancelBtnText = g.cancelBtnText;
-  // ===== 全局字典 =====
+  // 全局字典
   const globalDic = parseJSON(g.globalDicData);
   if (globalDic) opt.dicData = globalDic;
 
@@ -1408,7 +1408,7 @@ onBeforeUnmount(() => {
   lastSyncedValues.clear();
 });
 
-// ===================== 预览 =====================
+// 预览
 const previewData = ref([
   { id: 1, name: '张三', account: 'zhangsan', role: 'admin', status: '0', createTime: '2026-01-01 10:00:00' },
   { id: 2, name: '李四', account: 'lisi', role: 'user', status: '1', createTime: '2026-02-15 14:30:00' },
@@ -1449,7 +1449,7 @@ function onPreviewSearch(form: any, done: () => void) {
   done();
 }
 
-// ===================== 导入/复制 =====================
+// 导入/复制
 const importText = ref('');
 const showImport = ref(false);
 
@@ -1500,7 +1500,7 @@ function copyCode() {
     });
 }
 
-// ===================== 后端保存/加载 =====================
+// 后端保存/加载
 
 // 注：configId 已上提到「共享状态」区声明（须先于数据绑定区的 loadBinding / saveBinding 引用）
 /** 配置名称 */
@@ -1654,7 +1654,7 @@ function applyOptionToConfig(opt: Record<string, any>) {
   }
 }
 
-// ===================== 标签页 =====================
+// 标签页
 // 20261104-chenweihua：页签条与内容块统一交给模板里的 ElTabs/ElTabPane 渲染，
 // 标签名即 pane 的 name，顺序以模板为准，故删除原先供 v-for 用的 GLOBAL_TABS / COLUMN_TABS 数组。
 // globalTab / columnTab 存的就是 pane 的 name（中文标签文本），取值不变、切换逻辑不变。
@@ -2062,7 +2062,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 全局对齐：统一设置列内容和表头对齐方式 ===== -->
+              <!-- 全局对齐：统一设置列内容和表头对齐方式 -->
               <ElTabPane label="全局对齐" name="全局对齐" lazy>
                 <div class="cfg-row">
                   <label>全局列对齐 (align)</label>
@@ -2080,7 +2080,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 默认排序：表格加载时的默认排序列与方向 ===== -->
+              <!-- 默认排序：表格加载时的默认排序列与方向 -->
               <ElTabPane label="默认排序" name="默认排序" lazy>
                 <div class="cfg-row">
                   <label>排序列名 (defaultSort.prop)</label>
@@ -2095,7 +2095,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 样式类名：通过代码自定义行/单元格样式 ===== -->
+              <!-- 样式类名：通过代码自定义行/单元格样式 -->
               <ElTabPane label="样式类名" name="样式类名" lazy>
                 <div class="cfg-row">
                   <label>行类名函数 (rowClassName)</label>
@@ -2121,7 +2121,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 回调方法：弹窗打开/关闭前、合并行/列、合计行计算 ===== -->
+              <!-- 回调方法：弹窗打开/关闭前、合并行/列、合计行计算 -->
               <ElTabPane label="回调方法" name="回调方法" lazy>
                 <div class="cfg-row">
                   <label>弹窗打开前 (beforeOpen)</label>
@@ -2161,7 +2161,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 导出打印：打印按钮、Excel 导出、水印配置 ===== -->
+              <!-- 导出打印：打印按钮、Excel 导出、水印配置 -->
               <ElTabPane label="导出打印" name="导出打印" lazy>
                 <div class="cfg-checks">
                   <ElCheckbox v-model="globalConfig.printBtn">打印按钮</ElCheckbox>
@@ -2184,7 +2184,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 按钮文案：弹窗保存/修改/取消按钮的自定义文字 ===== -->
+              <!-- 按钮文案：弹窗保存/修改/取消按钮的自定义文字 -->
               <ElTabPane label="按钮文案" name="按钮文案" lazy>
                 <div class="cfg-row">
                   <label>保存按钮文案 (saveBtnText)</label>
@@ -2200,7 +2200,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 全局字典：配置全局通用字典数据 ===== -->
+              <!-- 全局字典：配置全局通用字典数据 -->
               <ElTabPane label="全局字典" name="全局字典" lazy>
                 <div class="cfg-row">
                   <label>全局字典数据 (JSON 格式)</label>
@@ -2842,7 +2842,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 格式化：自定义单元格显示内容和条件显示 ===== -->
+              <!-- 格式化：自定义单元格显示内容和条件显示 -->
               <ElTabPane label="格式化" name="格式化" lazy>
                 <!-- formatter：格式化单元格值，参数为 row, column, cellValue, index -->
                 <div class="cfg-row">
@@ -2870,7 +2870,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 样式类名：列级别的行/单元格/标签样式 ===== -->
+              <!-- 样式类名：列级别的行/单元格/标签样式 -->
               <ElTabPane label="样式类名" name="样式类名" lazy>
                 <div class="cfg-row">
                   <label>列类名 (className)</label>
@@ -2886,7 +2886,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 插槽：自定义列的表格/表单/搜索区域渲染 ===== -->
+              <!-- 插槽：自定义列的表格/表单/搜索区域渲染 -->
               <ElTabPane label="插槽" name="插槽" lazy>
                 <div class="cfg-row">
                   <label>表格插槽名 (slot)</label>
@@ -2898,7 +2898,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 高级：原生属性绑定和校验规则代码 ===== -->
+              <!-- 高级：原生属性绑定和校验规则代码 -->
               <ElTabPane label="高级" name="高级" lazy>
                 <!-- bind：直接绑定到 Element Plus 组件的原生属性，JSON 格式 -->
                 <div class="cfg-row">
@@ -2922,7 +2922,7 @@ const columnTab = ref('基础');
                 </div>
               </ElTabPane>
 
-              <!-- ===== 字典高级：props 映射、请求参数、请求头、格式化 ===== -->
+              <!-- 字典高级：props 映射、请求参数、请求头、格式化 -->
               <ElTabPane label="字典高级" name="字典高级" lazy>
                 <!-- props：字典数据的 label/value 映射，JSON 格式 -->
                 <div class="cfg-row">

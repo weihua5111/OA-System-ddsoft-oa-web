@@ -25,7 +25,7 @@ import type {
  *   未标注的接口返回结构仍不明确，保留 any 并在下方注明原因，不强行猜测契约。
  */
 
-// ==================== 文件预览 ====================
+// 文件预览
 
 /**
  * 获取文件预览URL
@@ -90,8 +90,8 @@ export const fetchKkPreviewStatus = () => {
   }>('/file/preview/status/kk');
 };
 
-// ==================== 旧系统API兼容层 (/admin/file_record/*) ====================
-// ✅ 20260604-100%对齐：使用旧系统API路径，保持返回结构完全一致
+// 旧系统API兼容层 (/admin/file_record/*)
+// 20260604-100%对齐：使用旧系统API路径，保持返回结构完全一致
 
 // 获取根目录文件列表
 export const fileManagerRoot = () => {
@@ -138,22 +138,22 @@ export const fileManagerDeleteRecycle = (fileIds: number[]) => {
   return request.post<any>('admin/file_manager_del/deleteRecycle', { fileId: fileIds });
 };
 
-// ✅ 20260604-100%对齐：我分享的文件（修改路径避免冲突）
+// 20260604-100%对齐：我分享的文件（修改路径避免冲突）
 export const fileManagerGetMeShareFile = () => {
   return request.get<any>('admin/file_share/private/getMeShareFile');
 };
 
-// ✅ 20260604-100%对齐：分享给我的文件（修改路径避免冲突）
+// 20260604-100%对齐：分享给我的文件（修改路径避免冲突）
 export const fileManagerGetToMeShare = () => {
   return request.get<any>('admin/file_share/private/getToMeShare');
 };
 
-// ✅ 20260604-100%对齐：清除分享给我的文件未读标记（修改路径避免冲突）
+// 20260604-100%对齐：清除分享给我的文件未读标记（修改路径避免冲突）
 export const fileManagerReadShareDir = (shareId: number | string) => {
   return request.get<any>('admin/file_share/private/readShareDir', { params: { shareId } });
 };
 
-// ✅ 20260604-100%对齐：把文件分享给其他用户（修改路径避免冲突）
+// 20260604-100%对齐：把文件分享给其他用户（修改路径避免冲突）
 export const fileManagerShareToUser = (data: {
   fileId: number | string;
   // 20261110-chenweihua：用户 ID 可能是雪花字符串，统一原样提交（后端 List<Long> 由 Jackson 直接转换），
@@ -216,7 +216,7 @@ export const fileManagerSearch = (haoFileManagerId: number | string, fileName: s
   });
 };
 
-// ✅ 20261005-chenweihua：全局文件搜索（真实落地：后端 fe/file-manager/search 已含 userId 权限过滤）
+// 20261005-chenweihua：全局文件搜索（真实落地：后端 fe/file-manager/search 已含 userId 权限过滤）
 export const fileManagerSearchAll = (keyword: string, pageNo = 1, pageSize = 20) => {
   return request.get<PageResult<FileListItem>>('fe/file-manager/search', {
     params: { keyword, pageNo, pageSize }
@@ -311,24 +311,24 @@ export const fileUpload = (data: FormData) => {
   });
 };
 
-// ==================== 回收站功能 (20260604-100%对齐旧系统) ====================
+// 回收站功能 (20260604-100%对齐旧系统)
 
-// ✅ 20260604-100%对齐：移动到回收站（旧系统参数：{path: string[]}）
+// 20260604-100%对齐：移动到回收站（旧系统参数：{path: string[]}）
 export const delToRecycle = (data: { path: string[] }) => {
   return request.post<any>('admin/file_manager_del/delToRecycle', data);
 };
 
-// ✅ 20260604-100%对齐：获取回收站列表（旧系统：/admin/file_record_del/getRecycleList）
+// 20260604-100%对齐：获取回收站列表（旧系统：/admin/file_record_del/getRecycleList）
 export const getRecycleList = (params: { pageNo?: number; pageSize?: number }) => {
   return request.get<any>('admin/file_manager_del/getRecycleList', { params });
 };
 
-// ✅ 20260604-100%对齐：恢复文件（旧系统参数：{fileId: string[]}）
+// 20260604-100%对齐：恢复文件（旧系统参数：{fileId: string[]}）
 export const restoreRecycle = (data: { fileId: string[] }) => {
   return request.post<any>('admin/file_manager_del/restoreRecycle', data);
 };
 
-// ✅ 20260604-100%对齐：彻底删除（旧系统参数：{fileId: string[]}）
+// 20260604-100%对齐：彻底删除（旧系统参数：{fileId: string[]}）
 export const deleteRecycle = (data: { fileId: string[] }) => {
   return request.post<any>('admin/file_manager_del/deleteRecycle', data);
 };
@@ -344,7 +344,7 @@ export const moveToRecycle = (fileIds: number[]) => {
   return request.post<boolean>('fe/file-manager/recycle', fileIds);
 };
 
-// ✅ 20260604-100%对齐：还原文件（新版fileIds参数）
+// 20260604-100%对齐：还原文件（新版fileIds参数）
 export const restoreFromRecycle = (data: { fileId: string[] }) => {
   return request.post<any>('admin/file_manager_del/restoreRecycle', data);
 };
@@ -354,7 +354,7 @@ export const permanentDelete = (fileIds: number[]) => {
   return request.post<boolean>('fe/file-manager/delete', fileIds);
 };
 
-// ✅ 20260604-100%对齐：查询回收站列表（旧系统参数格式）
+// 20260604-100%对齐：查询回收站列表（旧系统参数格式）
 export const recycleList = (params: { pageNo?: number; pageSize?: number }) => {
   return request.get<any>('admin/file_manager_del/getRecycleList', { params });
 };
@@ -395,12 +395,12 @@ export const fileTreeFiles = () => {
   return request.get<FolderTreeFile[]>('fe/file-manager/tree-files');
 };
 
-// ==================== 文件复制 ====================
+// 文件复制
 
 /**
  * 20261109-chenweihua：复制文件为独立副本。
  *
- * 流程步骤配置里「在线文档→选择模板」需要把文件管理中的文件**另存一份**：
+ * 流程步骤配置里「在线文档→选择模板」需要把文件管理中的文件另存一份：
  * 原文件以后在文件管理里被删除，模板仍然可用。因此后端是真复制字节
  * （不是共享同一份物理文件），返回副本的新文件 ID。
  *
@@ -409,7 +409,7 @@ export const fileTreeFiles = () => {
  *
  * @returns 副本的新文件 ID。
  *
- * ⚠️ 返回类型是 **string** 而不是 number：后端全局配了 Number→String 序列化器
+ *  返回类型是 string 而不是 number：后端全局配了 Number→String 序列化器
  * （JacksonConfig 的 NumberAsStringSerializer），`R.ok(newFileId)` 下发的是字符串。
  * 声明成 number 会让调用方拿到"类型上像 number、运行时是 string"的东西。
  */
@@ -417,7 +417,7 @@ export const fileCopy = (fileId: number, parentId?: number) => {
   return request.post<string>('fe/file-manager/copy', null, { params: { fileId, parentId } });
 };
 
-// ==================== 文件权限 ====================
+// 文件权限
 
 // 查询文件权限
 export const fileAuth = (fileId: number) => {
@@ -439,7 +439,7 @@ export const fileAuthGrant = (fileId: number, grants: AuthGrant[]) => {
   return request.post<boolean>('fe/file-manager/auth/grant', grants, { params: { fileId } });
 };
 
-// ==================== 文件分享 ====================
+// 文件分享
 
 // 创建文件分享：后端返回分享码字符串
 export const fileShareCreate = (data: ShareCreateParams) => {
@@ -471,7 +471,7 @@ export const fileShareDelete = (shareCode: string) => {
   return request.post<boolean>('fe/file-manager/share/delete', null, { params: { shareCode } });
 };
 
-// ==================== 20261111-chenweihua：外部免登录分享访问 ====================
+// 20261111-chenweihua：外部免登录分享访问
 // 对应后端 FeFileManagerController 的三个 @SaIgnore 端点（/fe/file-manager/share/anon/*）。
 // 这三个是「外部分享」链接的落地页专用接口，未登录也能调；准入口径全在服务端
 // （分享码有效 + share_type='2' + 已过生效时间 + 提取密码），前端不做任何权限判断，
@@ -510,14 +510,14 @@ export const anonShareDownloadBlob = (shareCode: string, fileId: number | string
   });
 };
 
-// ==================== ✅ 20260604-100%对齐：用户文件记录（API路径与旧系统完全一致） ====================
+// 20260604-100%对齐：用户文件记录（API路径与旧系统完全一致）
 
-// ✅ 20260604-100%对齐：获取最近访问文件（修改路径避免冲突）
+// 20260604-100%对齐：获取最近访问文件（修改路径避免冲突）
 export const fileRecently = () => {
   return request.get<any>('/admin/file_record/getFileUserRecently');
 };
 
-// ✅ 20260604-100%对齐：添加最近访问记录（修改路径避免冲突）
+// 20260604-100%对齐：添加最近访问记录（修改路径避免冲突）
 // 20261115-chenweihua：fileId 放开 string —— 雪花 ID 超出 JS 安全整数，Number() 会丢精度，
 // 帮文库详情页全程按字符串传（与本文件其它接口的 number|string 口径一致）
 export const fileAccessRecord = (fileId: number | string) => {
@@ -558,50 +558,50 @@ export const fileManagerSidebarCounts = () => {
   return request.get<Record<string, number>>('fe/file/query/sidebar-counts');
 };
 
-// ✅ 20260604-100%对齐：获取收藏文件ID列表（用于前端判断是否已收藏）
+// 20260604-100%对齐：获取收藏文件ID列表（用于前端判断是否已收藏）
 export const fileFavoriteIds = () => {
   return request.get<Array<number | string>>('/fe/file-manager/favorite/ids');
 };
 
-// ✅ 20260604-100%对齐：获取常用文件（旧系统：/admin/file_record/getFileInCommonUse）
+// 20260604-100%对齐：获取常用文件（旧系统：/admin/file_record/getFileInCommonUse）
 export const fileCommonUse = () => {
   return request.get<any>('/admin/file_record/getFileInCommonUse');
 };
 
-// ✅ 20260604-100%对齐：添加常用文件（旧系统：/admin/file_record/addFileInCommonUse）
+// 20260604-100%对齐：添加常用文件（旧系统：/admin/file_record/addFileInCommonUse）
 // 参数：fileId, type (type=2 表示常用)
 export const fileCommonUseAdd = (fileId: number, type: number = 2) => {
   return request.get<any>('/admin/file_record/addFileInCommonUse', { params: { fileId, type } });
 };
 
-// ✅ 20260604-100%对齐：获取常用文件ID列表（用于前端判断是否已添加到常用）
+// 20260604-100%对齐：获取常用文件ID列表（用于前端判断是否已添加到常用）
 export const fileCommonUseIds = () => {
   return request.get<any>('/admin/file_record/common-use/ids');
 };
 
-// ✅ 20260604-100%对齐：获取收藏文件（旧系统：/admin/file_record/getFileInCollect）
+// 20260604-100%对齐：获取收藏文件（旧系统：/admin/file_record/getFileInCollect）
 export const fileFavorite = () => {
   return request.get<any>('/admin/file_record/getFileInCollect');
 };
 
-// ✅ 20260604-100%对齐：添加收藏文件（旧系统：/admin/file_record/addFileInCollect）
+// 20260604-100%对齐：添加收藏文件（旧系统：/admin/file_record/addFileInCollect）
 // 参数：fileId, type (type=1 表示收藏)
 // 20261115-chenweihua：fileId 放开 string（雪花 ID 防精度丢失，理由同 fileAccessRecord）
 export const fileFavoriteAdd = (fileId: number | string, type: number = 1) => {
   return request.get<any>('/admin/file_record/addFileInCollect', { params: { fileId, type } });
 };
 
-// ✅ 20260604-100%对齐：从收藏移除
+// 20260604-100%对齐：从收藏移除
 export const fileFavoriteRemove = (fileId: number | string) => {
   return request.post<any>('/admin/file_record/favorite/remove', null, { params: { fileId } });
 };
 
-// ✅ 20260604-100%对齐：从常用文件移除
+// 20260604-100%对齐：从常用文件移除
 export const fileCommonUseRemove = (fileId: number) => {
   return request.post<any>('/admin/file_record/common-use/remove', null, { params: { fileId } });
 };
 
-// ==================== 文件预览 ====================
+// 文件预览
 
 // 生成预览
 export const filePreviewGenerate = (filePath: string, fileType: string, fileSuffix: string) => {
@@ -615,7 +615,7 @@ export const fileMimeType = (fileSuffix: string) => {
   return request.get<string>('fe/file-manager/preview/mime-type', { params: { fileSuffix } });
 };
 
-// ==================== 数据类型定义 ====================
+// 数据类型定义
 
 export interface FileInfo {
   id: number;
@@ -669,8 +669,8 @@ export interface AsyncTask {
   estimatedTime?: number;
 }
 
-// ==================== Excel数据处理 ====================
-// ✅ 20261002-陈伟华：P1-3 修复——本节 8 处路径前缀 fe/file-manager/excel/*
+// Excel数据处理
+// 20261002-陈伟华：P1-3 修复——本节 8 处路径前缀 fe/file-manager/excel/*
 // 后端真实路由为 /fe/file/excel/*（FileExcelController），原前缀无对应映射全部 404；
 // 统一改为 fe/file/excel/*。
 
@@ -727,9 +727,9 @@ export const excelDownload = (fileName: string) => {
   });
 };
 
-// ==================== 文库管理 ====================
+// 文库管理
 
-// ✅ 20260604-100%对齐：创建/编辑文库设置（修改路径避免冲突）
+// 20260604-100%对齐：创建/编辑文库设置（修改路径避免冲突）
 export const librarySettingAdd = (data: {
   haoFileManagerId?: number | string; // 文库ID，编辑时传
   libraryName: string;
@@ -748,27 +748,27 @@ export const librarySettingAdd = (data: {
   return request.post<boolean>('admin/file_library/haoFileManagerSetting/add', data);
 };
 
-// ✅ 20260604-100%对齐：获取文库设置（修改路径避免冲突）
+// 20260604-100%对齐：获取文库设置（修改路径避免冲突）
 export const librarySettingGet = (params: { haoFileManagerId: number | string }) => {
   return request.get<any>('admin/file_library/haoFileManagerSetting/queryByhaoFileManagerId', { params });
 };
 
-// ✅ 20260604-100%对齐：删除文库设置（修改路径避免冲突）
+// 20260604-100%对齐：删除文库设置（修改路径避免冲突）
 export const librarySettingDelete = (params: { haoFileManagerId: number | string }) => {
   return request.delete<boolean>(`admin/file_library/haoFileManagerSetting/${params.haoFileManagerId}`);
 };
 
-// ✅ 20260604-100%对齐：获取子文件夹列表（修改路径避免冲突）
+// 20260604-100%对齐：获取子文件夹列表（修改路径避免冲突）
 export const libraryGetChildDirs = (params: { haoFileManagerId: number | string }) => {
   return request.get<{ rows: any[] }>('admin/file_library/getFileChildLevelInfoById', { params });
 };
 
-// ✅ 20260604-100%对齐：获取子文件列表（修改路径避免冲突）
+// 20260604-100%对齐：获取子文件列表（修改路径避免冲突）
 export const libraryGetChildFiles = (params: { haoFileManagerId: number | string; columnId?: number | string }) => {
   return request.get<{ rows: any[] }>('admin/file_library/getFileChildLevelFileInfoById', { params });
 };
 
-// ✅ 20260604-100%对齐：获取文库完整信息（修改路径避免冲突）
+// 20260604-100%对齐：获取文库完整信息（修改路径避免冲突）
 export const libraryGetFullInfo = (data: {
   haoFileManagerId: number | string;
   tabPageSize?: number;
@@ -777,7 +777,7 @@ export const libraryGetFullInfo = (data: {
   return request.post<any>('admin/file_library/getLibraryFullInfo', data);
 };
 
-// ✅ 20260604-100%对齐：文库内搜索文件（修改路径避免冲突）
+// 20260604-100%对齐：文库内搜索文件（修改路径避免冲突）
 export const librarySearchFiles = (params: { haoFileManagerId: number | string; fileName: string }) => {
   return request.get<any[]>('admin/file_library/seleteFileChildLevelFileInfoByIdAndName', { params });
 };
@@ -837,79 +837,79 @@ export const columnDelete = (params: { columnId: number }) => {
   return request.delete<boolean>('fe/file/library/column/delete', { params });
 };
 
-// ==================== 文件完整性检查 ====================
-// ✅ 20260604-100%对齐：修改路径为 /admin/file_integrity（避免与 AdminFileManagerController 冲突）
+// 文件完整性检查
+// 20260604-100%对齐：修改路径为 /admin/file_integrity（避免与 AdminFileManagerController 冲突）
 
-// ✅ 20260604-100%对齐：检查文件完整性
+// 20260604-100%对齐：检查文件完整性
 export const integrityCheck = (data: { parentPath?: string }) => {
   return request.post<any>('admin/file_integrity/check', data);
 };
 
-// ✅ 20261002-陈伟华：P2-8 修复——library.vue 完整性对话框调用 integrityCheckAll()，
+// 20261002-陈伟华：P2-8 修复——library.vue 完整性对话框调用 integrityCheckAll()，
 // 原 index.ts 无此导出（仅有 integrityCheck），补全覆盖导出，别名复用同一后端端点。
 export const integrityCheckAll = () => {
   return request.post<any>('admin/file_integrity/check', {});
 };
 
-// ✅ 20261002-陈伟华：P2-8 修复——library.vue 完整性对话框调用 integrityCleanOrphaned({ days })，
+// 20261002-陈伟华：P2-8 修复——library.vue 完整性对话框调用 integrityCleanOrphaned({ days })，
 // 补导出，对应后端新增 POST /admin/file_integrity/cleanOrphaned（复用既有 cleanOrphanedRecords 服务）。
 export const integrityCleanOrphaned = (data: { days: number }) => {
   return request.post<any>('admin/file_integrity/cleanOrphaned', data);
 };
 
-// ✅ 20260604-100%对齐：批量删除缺失文件记录
-// ✅ 20261002-陈伟华：P2-8 修复——签名保持 { fileIds } 与后端 /admin/file_integrity/batchDelete 一致；
+// 20260604-100%对齐：批量删除缺失文件记录
+// 20261002-陈伟华：P2-8 修复——签名保持 { fileIds } 与后端 /admin/file_integrity/batchDelete 一致；
 // library.vue 调用侧由 { missingFileIds } 改为 { fileIds }。
 export const integrityDeleteMissing = (data: { fileIds: number[] }) => {
   return request.post<any>('admin/file_integrity/batchDelete', data);
 };
 
-// ✅ 20260604-100%对齐：重新生成文件
+// 20260604-100%对齐：重新生成文件
 export const integrityRebuildExcel = (data: { fileId: number }) => {
   return request.post<boolean>('admin/file_integrity/regenerate', data);
 };
 
-// ✅ 20260604-100%对齐：重建历史数据
+// 20260604-100%对齐：重建历史数据
 export const integrityRebuildExcelBatch = (data: { fileId: number }) => {
   return request.post<any>('admin/file_integrity/rebuildHistorical', data);
 };
 
-// ==================== 物理文件扫描 ====================
-// ✅ 20260910-新增：扫描物理文件存在状态
+// 物理文件扫描
+// 20260910-新增：扫描物理文件存在状态
 
 // 扫描物理文件并更新数据库标记
 export const scanPhysicalFiles = () => {
   return request.post<FileScanResult>('fe/file-manager/scan-physical-files');
 };
 
-// ==================== 分片上传（切片、续点续传） ====================
-// ✅ 20260604-100%对齐：使用旧系统API路径 /fe/file/slice/*
+// 分片上传（切片、续点续传）
+// 20260604-100%对齐：使用旧系统API路径 /fe/file/slice/*
 
-// ✅ 20260604-已对齐：秒传验证接口 - 使用旧系统路径
+// 20260604-已对齐：秒传验证接口 - 使用旧系统路径
 export const sliceQuickUploadCheck = (params: {
   fileName: string;
   fileSize: number;
-  fileMd5: string; // ✅ 20260604-已对齐：保持原名
+  fileMd5: string; // 20260604-已对齐：保持原名
   parentId?: number;
 }) => {
   return request.get<any>('fe/file/slice/quick-upload/check', { params });
 };
 
-// ✅ 20260604-已对齐：初始化分片上传 - 使用旧系统路径 /fe/file/slice/init
+// 20260604-已对齐：初始化分片上传 - 使用旧系统路径 /fe/file/slice/init
 export const sliceInit = (data: {
   fileName: string;
   fileSize: number;
-  fileHash: string; // ✅ 20260604-已对齐：改名为 fileHash
+  fileHash: string; // 20260604-已对齐：改名为 fileHash
   fileSuffix?: string;
   fileType?: string;
-  sliceSize: number; // ✅ 20260604-已对齐：改为必填
-  chunkTotal: number; // ✅ 20260604-已对齐：添加 chunkTotal
+  sliceSize: number; // 20260604-已对齐：改为必填
+  chunkTotal: number; // 20260604-已对齐：添加 chunkTotal
   parentId?: number;
 }) => {
   return request.post<any>('fe/file/slice/init', data);
 };
 
-// ✅ 20260604-已对齐：上传分片 - 使用旧系统路径
+// 20260604-已对齐：上传分片 - 使用旧系统路径
 export const sliceUpload = (uploadId: string, sliceIndex: number, file: File) => {
   const formData = new FormData();
   formData.append('uploadId', uploadId);
@@ -920,24 +920,24 @@ export const sliceUpload = (uploadId: string, sliceIndex: number, file: File) =>
   });
 };
 
-// ✅ 20260604-已对齐：查询已上传分片 - 使用旧系统路径
+// 20260604-已对齐：查询已上传分片 - 使用旧系统路径
 export const sliceUploaded = (uploadId: string) => {
   return request.get<number[]>('fe/file/slice/uploaded', { params: { uploadId } });
 };
 
-// ✅ 20260604-已对齐：合并分片 - 使用旧系统路径
+// 20260604-已对齐：合并分片 - 使用旧系统路径
 // 20261115-chenweihua：P0-03 后端以 @RequestParam 接收 uploadId/parentId，改用 query 参数（原 JSON body 后端收不到）
 export const sliceMerge = (data: { uploadId: string; parentId?: number }) => {
   return request.post<any>('fe/file/slice/merge', null, { params: data });
 };
 
-// ✅ 20260604-已对齐：取消上传 - 使用旧系统路径
+// 20260604-已对齐：取消上传 - 使用旧系统路径
 // 20261115-chenweihua：P0-03 后端以 @RequestParam 接收 uploadId，改用 query 参数
 export const sliceCancel = (data: { uploadId: string }) => {
   return request.post<boolean>('fe/file/slice/cancel', null, { params: data });
 };
 
-// ==================== 文件历史版本（20261115-chenweihua：P1-01 接线既有版本服务） ====================
+// 文件历史版本（20261115-chenweihua：P1-01 接线既有版本服务）
 
 // 版本列表（含当前版本），分页带上限
 export const fileVersionList = (fileId: number | string, pageNo = 1, pageSize = 20) => {
@@ -966,7 +966,7 @@ export const fileVersionDownloadBlob = (versionId: number | string) => {
   });
 };
 
-// ==================== 打包下载（20261115-chenweihua：P1-04 流式 zip，替代逐个直链） ====================
+// 打包下载（20261115-chenweihua：P1-04 流式 zip，替代逐个直链）
 
 // 批量文件打包 zip（后端流式打包，逐文件鉴权）
 export const fileBatchDownloadZip = (fileIds: Array<number | string>) => {
@@ -987,14 +987,14 @@ export const fileFolderDownloadZip = (folderId: number | string) => {
   });
 };
 
-// ==================== 存储配额（20261115-chenweihua：P1-03） ====================
+// 存储配额（20261115-chenweihua：P1-03）
 
 // 当前用户配额概览：used/limit/unlimited/percent
 export const fileMyQuota = () => {
   return request.get<{ used: number; limit: number; unlimited: boolean; percent: number }>('fe/file-manager/quota');
 };
 
-// ==================== 文件评论（20261115-chenweihua：P2-07） ====================
+// 文件评论（20261115-chenweihua：P2-07）
 
 // 评论列表（含回复）
 export const fileCommentList = (fileId: number | string) => {
@@ -1016,7 +1016,7 @@ export const fileCommentDelete = (commentId: number | string) => {
   return request.post<boolean>('fe/file/comment/delete', null, { params: { commentId } });
 };
 
-// ==================== 文件标签字典（20261115-chenweihua：P2-08） ====================
+// 文件标签字典（20261115-chenweihua：P2-08）
 
 // 标签列表（含颜色）
 export const fileTagList = () => {
@@ -1033,7 +1033,7 @@ export const fileTagDelete = (id: number | string) => {
   return request.post<boolean>('fe/file/tag/delete', null, { params: { id } });
 };
 
-// ==================== 管理控制台（20261115-chenweihua：P2-12 / P2-10） ====================
+// 管理控制台（20261115-chenweihua：P2-12 / P2-10）
 
 // 存储总览（文件数/总大小/文件夹数/用户数 + 容量排行）
 export const fileAdminOverview = () => {
@@ -1050,7 +1050,7 @@ export const fileAdminAlerts = () => {
   return request.get<any[]>('fe/file/admin/alerts');
 };
 
-// ==================== 权限继承 ====================
+// 权限继承
 
 // 设置继承权限
 export const inheritApply = (data: { parentId: number }) => {
@@ -1087,14 +1087,14 @@ export const inheritClear = (params: { fileId: number }) => {
   return request.delete<number>('fe/file/inherit/clear', { params });
 };
 
-// ==================== 文件日志管理 (旧系统兼容API) ====================
-// ✅ 20260604-100%对齐：API路径与返回结构与旧系统完全一致
+// 文件日志管理 (旧系统兼容API)
+// 20260604-100%对齐：API路径与返回结构与旧系统完全一致
 // 旧系统路径：/admin/file_record_log/getFileLog, /admin/file_record_log/getFolderLog
 // 旧系统返回：直接返回数组 [{id, fileId, operationUser, operationType, operationDate, operationDetail}, ...]
 // 日志类型：1-读取/访问, 2-下载, 3-创建, 4-编辑, 5-更新/权限更新, 6-粘贴/移动, 7-删除
 // 默认pageSize: 100（与旧系统一致）
 
-// ✅ 20260604-100%对齐：获取文件夹及子文件日志（支持根目录）
+// 20260604-100%对齐：获取文件夹及子文件日志（支持根目录）
 // 旧系统API: GET /admin/file_record_log/getFolderLog
 // 旧系统参数: { fileId?: number, type?: number }
 // 旧系统返回: 直接返回数组（不分页）
@@ -1102,7 +1102,7 @@ export const getFolderLog = (params: { fileId?: number; type?: number }) => {
   return request.get<any[]>('admin/file_manager_log/getFolderLog', { params });
 };
 
-// ✅ 20260604-100%对齐：获取单个文件日志
+// 20260604-100%对齐：获取单个文件日志
 // 旧系统API: GET /admin/file_record_log/getFileLog
 // 旧系统参数: { fileId: number, type: number, pageSize?: number, pageNo?: number }
 // 旧系统返回: 直接返回数组（不分页结构）
@@ -1110,32 +1110,32 @@ export const getFileLog = (params: { fileId: number; type: number; pageSize?: nu
   return request.get<any[]>('admin/file_manager_log/getFileLog', { params });
 };
 
-// ✅ 20260604-已对齐：分页查询日志
+// 20260604-已对齐：分页查询日志
 export const getLogsPage = (params: { fileId?: number; logType?: number; pageNo?: number; pageSize?: number }) => {
   return request.get<{ rows: any[]; total: number }>('fe/file-manager/log/page', { params });
 };
 
-// ✅ 20260604-已对齐：获取日志统计
+// 20260604-已对齐：获取日志统计
 export const getLogStatistics = (params: { fileId?: number; startTime?: string; endTime?: string }) => {
   return request.get<any>('fe/file-manager/log/statistics', { params });
 };
 
-// ✅ 20260604-已对齐：获取热门文件
+// 20260604-已对齐：获取热门文件
 export const getHotFiles = (params: { limit?: number; startTime?: string; endTime?: string }) => {
   return request.get<any[]>('fe/file-manager/log/hot-files', { params });
 };
 
-// ✅ 20260604-已对齐：检查日志读取权限
+// 20260604-已对齐：检查日志读取权限
 export const checkLogPermission = (params: { fileId: number }) => {
   return request.get<boolean>('fe/file-manager/log/permission', { params });
 };
 
-// ✅ 20260604-已对齐：获取日志类型列表
+// 20260604-已对齐：获取日志类型列表
 export const getLogTypes = () => {
   return request.get<Record<number, string>>('fe/file-manager/log/types');
 };
 
-// ✅ 20260604-已对齐：添加文件操作日志
+// 20260604-已对齐：添加文件操作日志
 export const addFileLog = (data: {
   fileId: number;
   logType: number;
@@ -1146,19 +1146,19 @@ export const addFileLog = (data: {
   return request.post<number>('fe/file-manager/log/add', data);
 };
 
-// ✅ 20260604-已对齐：标记日志已读
+// 20260604-已对齐：标记日志已读
 export const markLogAsRead = (params: { logId: number }) => {
   return request.post<boolean>('fe/file-manager/log/mark-read', params);
 };
 
-// ✅ 20260604-已对齐：批量标记日志已读
+// 20260604-已对齐：批量标记日志已读
 export const batchMarkLogAsRead = (data: { logIds: number[] }) => {
   return request.post<boolean>('fe/file-manager/log/batch-mark-read', data);
 };
 
-// ==================== 权限管理 ====================
+// 权限管理
 
-// ✅ 20260604-100%对齐：获取文件权限信息（旧系统路径完全一致）
+// 20260604-100%对齐：获取文件权限信息（旧系统路径完全一致）
 // 旧系统路径：/admin/file_auth_manager/getFileInfo
 // 参数：fileName(文件路径), permission(权限类型1-7)
 // 返回结构：[{ type: 'user', data: [...] }, { type: 'role', data: [...] }, ...]
@@ -1169,7 +1169,7 @@ export const getFileInfo = (params: { fileName: string; permission: number }) =>
   );
 };
 
-// ✅ 20260604-100%对齐：设置用户文件权限（旧系统路径完全一致）
+// 20260604-100%对齐：设置用户文件权限（旧系统路径完全一致）
 // 旧系统路径：/admin/file_auth_manager/operation
 // 参数：fileName, method('add'|'del'), type(固定1), permission(1-7),
 //       managerOpers(idList), roleList, deptList, userGradeList, companyGradeList, deptGradeList
@@ -1188,7 +1188,7 @@ export const operation = (data: {
   return request.post<void>('admin/file_auth_manager/operation', data);
 };
 
-// ✅ 20260604-100%对齐：批量设置用户文件权限（旧系统路径完全一致）
+// 20260604-100%对齐：批量设置用户文件权限（旧系统路径完全一致）
 // 旧系统路径：/admin/file_auth_manager/batchOperation
 // 参数：fileUrl, userLists, roleLists, deptLists, permissions
 export const batchOperation = (data: {
@@ -1253,9 +1253,9 @@ export const deleteFileAuths = (params: { fileId: number }) => {
   return request.delete<number>('fe/file-manager/auth/delete', { params });
 };
 
-// ==================== 文库文件管理 (20260604-新增) ====================
+// 文库文件管理 (20260604-新增)
 
-// ✅ 20260604-已对齐：文库文件上传
+// 20260604-已对齐：文库文件上传
 export const libraryFileUpload = (data: FormData) => {
   // 20261126-chenweihua：上传前拦截表单内所有可执行/脚本类文件
   assertUploadableFormData(data);
@@ -1264,8 +1264,8 @@ export const libraryFileUpload = (data: FormData) => {
   });
 };
 
-// ✅ 20260604-已对齐：文库文件下载
-// ✅ 20261002-陈伟华：P1-7 修复——原 /fe/file-manager/download?fileId= 与后端
+// 20260604-已对齐：文库文件下载
+// 20261002-陈伟华：P1-7 修复——原 /fe/file-manager/download?fileId= 与后端
 // 路径参数端点不匹配（404）；统一改走真实下载端点 /fe/file-manager/download/byId/{fileId}。
 // window.location.href 为浏览器直连，不走 axios 拦截器，必须预拼 /dev-api 前缀
 // 经 vite proxy rewrite 去前缀转发到后端（与上传 action 同规则），否则 dev 下 404。
@@ -1273,7 +1273,7 @@ export const libraryFileDownload = (fileId: number) => {
   window.location.href = `/dev-api/fe/file-manager/download/byId/${fileId}`;
 };
 
-// ✅ 20260604-已对齐：文库内搜索文件
+// 20260604-已对齐：文库内搜索文件
 export const libraryFileSearch = (params: {
   libraryId: number;
   fileName: string;
@@ -1283,12 +1283,12 @@ export const libraryFileSearch = (params: {
   return request.get<any[]>('fe/file/library/search', { params });
 };
 
-// ✅ 20260604-已对齐：获取文库权限设置
+// 20260604-已对齐：获取文库权限设置
 export const libraryAuthList = (params: { libraryId: number }) => {
   return request.get<any[]>('fe/file/library/auth/list', { params });
 };
 
-// ✅ 20260604-已对齐：设置文库权限
+// 20260604-已对齐：设置文库权限
 export const libraryAuthGrant = (data: {
   libraryId: number;
   authType: string;
@@ -1299,7 +1299,7 @@ export const libraryAuthGrant = (data: {
   return request.post<boolean>('fe/file/library/auth/grant', data);
 };
 
-// ✅ 20260604-已对齐：批量设置文库权限
+// 20260604-已对齐：批量设置文库权限
 export const libraryAuthBatchGrant = (data: {
   libraryId: number;
   authTypes: string[];
@@ -1310,12 +1310,12 @@ export const libraryAuthBatchGrant = (data: {
   return request.post<boolean>('fe/file/library/auth/batch-grant', data);
 };
 
-// ✅ 20260604-已对齐：获取文件预览信息
+// 20260604-已对齐：获取文件预览信息
 export const libraryFilePreview = (params: { fileId: number }) => {
   return request.get<any>('fe/file/library/file/preview', { params });
 };
 
-// ✅ 20260604-已对齐：删除文库文件
+// 20260604-已对齐：删除文库文件
 export const libraryFileDelete = (data: { fileIds: number[] }) => {
   return request.delete<number>('fe/file/library/file/delete', { data });
 };

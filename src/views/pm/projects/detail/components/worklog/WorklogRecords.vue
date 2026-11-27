@@ -4,14 +4,12 @@
 import { h, reactive, ref } from 'vue';
 import { NButton, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { AddOutline, RefreshOutline } from '@vicons/ionicons5';
 import { pmWorklogApi } from '@/service/api/pm';
 import { requestErrorText } from '@/utils/info';
 import type { PmTask, PmWorklog } from '@/types/api/pm';
 import { pmSettle } from '../../../components/pm-data';
 import WorklogFormModal from './WorklogFormModal.vue';
 import {
-  WORKLOG_STATUS_OPTIONS,
   canRedFlush,
   taskNameOf,
   workTypeName,
@@ -66,6 +64,12 @@ async function load() {
 function onFilterChange() {
   pagination.page = 1;
   load();
+}
+
+/** 20261127-chenweihua：状态下拉已提到页签行（WorklogsTab 的 suffix），这里只接收值并重查 */
+function setStatus(v: string | number | null) {
+  statusFilter.value = v === null || v === undefined ? null : String(v);
+  onFilterChange();
 }
 
 function onPageChange(page: number) {
@@ -202,39 +206,13 @@ const columns: DataTableColumns<PmWorklog> = [
   }
 ];
 
-defineExpose({ load });
+// 20261127-chenweihua：操作条移到页签行后，父级通过暴露的这组状态/方法驱动（勾选数、提交中、刷新、记工时）
+defineExpose({ load, openCreate, batchSubmit, setStatus, statusFilter, checkedIds, submitting, loading });
 load();
 </script>
 
 <template>
   <div class="wl-records">
-    <div class="toolbar">
-      <NSelect
-        v-model:value="statusFilter"
-        :options="WORKLOG_STATUS_OPTIONS"
-        placeholder="全部状态"
-        clearable
-        class="status-select"
-        @update:value="onFilterChange"
-      />
-      <NButton size="small" :disabled="!checkedIds.length" :loading="submitting" @click="batchSubmit">
-        批量提交{{ checkedIds.length ? `（${checkedIds.length}）` : '' }}
-      </NButton>
-      <span class="toolbar-hint">草稿/已驳回可编辑删除；已通过仅可红冲</span>
-      <NButton size="small" quaternary :loading="loading" @click="load">
-        <template #icon>
-          <NIcon><RefreshOutline /></NIcon>
-        </template>
-        刷新
-      </NButton>
-      <NButton size="small" type="primary" @click="openCreate">
-        <template #icon>
-          <NIcon><AddOutline /></NIcon>
-        </template>
-        记工时
-      </NButton>
-    </div>
-
     <NSpin :show="loading">
       <div class="table-body">
         <NResult v-if="loadFailed" status="error" title="工时记录加载失败" description="网络或服务异常，请重试">
@@ -282,22 +260,6 @@ load();
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-.status-select {
-  width: 140px;
-}
-.toolbar-hint {
-  flex: 1;
-  font-size: 12px;
-  color: var(--text-3);
-  text-align: right;
-}
 .table-body {
   min-height: 200px;
 }

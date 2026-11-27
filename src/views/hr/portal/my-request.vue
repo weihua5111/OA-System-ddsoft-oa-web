@@ -342,7 +342,7 @@ async function onEffect() {
   }
 }
 
-// ===== 证明开具（FR-POR-02，逻辑拆至 cert-panel 子组件）=====
+// 证明开具（FR-POR-02，逻辑拆至 cert-panel 子组件）
 const certRef = ref<InstanceType<typeof CertPanel>>();
 function openCert() {
   certRef.value?.open();

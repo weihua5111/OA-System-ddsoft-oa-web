@@ -42,12 +42,12 @@ defineOptions({ name: 'MemoryDetailModal' });
 
 const message = useMessage();
 
-// ==================== 状态====================
+// 状态
 const detailLoading = ref(false);
 const chartRef = ref<HTMLDivElement | null>(null);
 let chartInstance: any = null;
 
-// ==================== 表格列定义====================
+// 表格列定义
 const columns: DataTableColumns<MemoryDetail> = [
   {
     title: '类型',
@@ -83,7 +83,7 @@ const columns: DataTableColumns<MemoryDetail> = [
   }
 ];
 
-// ==================== 计算属性====================
+// 计算属性
 const availableMemory = computed(() => {
   return props.data.memoryMax - props.data.memoryUsed;
 });
@@ -92,7 +92,7 @@ const memoryUsagePercent = computed(() => {
   return Number.parseFloat(props.data.memoryUsagePercent?.toFixed(2) || '0');
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 获取进度条状态 */
 function getProgressStatus(percent: number): 'success' | 'warning' | 'error' {
@@ -220,7 +220,7 @@ function destroyChart() {
   }
 }
 
-// ==================== 监听 ====================
+// 监听
 watch(
   () => props.show,
   newVal => {
@@ -235,7 +235,7 @@ watch(
   }
 );
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   if (props.show) {
     loadMemoryDetails();

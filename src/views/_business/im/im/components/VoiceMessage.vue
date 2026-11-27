@@ -33,7 +33,7 @@ const emit = defineEmits<{
   (e: 'ended'): void;
 }>();
 
-// ========== 播放状态 ==========
+// 播放状态
 
 /** 是否正在播放 */
 const isPlaying = ref(false);
@@ -63,7 +63,7 @@ const durationText = computed(() => {
   return `${secs}"`;
 });
 
-// ========== 播放控制 ==========
+// 播放控制
 
 /** 播放/暂停 */
 function togglePlay() {
@@ -93,7 +93,7 @@ function handleError() {
   console.error('音频播放失败');
 }
 
-// ========== 全局音频管理 ==========
+// 全局音频管理
 
 /** 暂停所有音频 */
 function pauseAllAudio() {
@@ -113,7 +113,7 @@ function handleGlobalAudioPlay(event: Event) {
   }
 }
 
-// ========== 波形绘制 ==========
+// 波形绘制
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 
@@ -149,7 +149,7 @@ function drawWaveform() {
   }
 }
 
-// ========== 清理 ==========
+// 清理
 
 onUnmounted(() => {
   if (audioRef.value) {

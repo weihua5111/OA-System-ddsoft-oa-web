@@ -151,22 +151,23 @@ function afterMutation(): void {
     </template>
 
     <div class="pv-panel">
+      <!-- 20261127-chenweihua：标题与筛选条同排，省掉正文最上面一行 -->
       <div class="panel-head">
         <h3 class="panel-title">已删除对象</h3>
         <span class="panel-extra">共 {{ total }} 条</span>
-      </div>
-      <div class="toolbar">
-        <span class="filter-label">项目</span>
-        <NSelect
-          v-model:value="projectFilter"
-          size="small"
-          clearable
-          filterable
-          placeholder="全部项目"
-          :options="projectOptions"
-          class="project-select"
-          @update:value="onFilterChange"
-        />
+        <div class="toolbar">
+          <span class="filter-label">项目</span>
+          <NSelect
+            v-model:value="projectFilter"
+            size="small"
+            clearable
+            filterable
+            placeholder="全部项目"
+            :options="projectOptions"
+            class="project-select"
+            @update:value="onFilterChange"
+          />
+        </div>
       </div>
 
       <NSpin :show="loading">
@@ -177,54 +178,56 @@ function afterMutation(): void {
         </NResult>
         <NEmpty v-else-if="!rows.length && !loading" description="回收站为空" />
         <template v-else>
-          <table class="pm-table">
-            <thead>
-              <tr>
-                <th class="c-type">对象类型</th>
-                <th>名称</th>
-                <th class="c-project">项目</th>
-                <th class="c-user">删除人</th>
-                <th class="c-time">删除时间</th>
-                <th class="c-remain">剩余天数</th>
-                <th class="c-ops">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in rows" :key="row.id">
-                <td class="c-type">
-                  <NTag size="small" :bordered="false">{{ TYPE_LABEL[row.targetType] || row.targetType }}</NTag>
-                </td>
-                <td>
-                  <span class="name-main">{{ row.targetName || '—' }}</span>
-                </td>
-                <td class="c-project">
-                  <span class="name-sub">{{ projectName(row.projectId) }}</span>
-                </td>
-                <td class="c-user">{{ row.deletedName || '—' }}</td>
-                <td class="c-time">{{ row.deletedAt ? dayjs(row.deletedAt).format('YYYY-MM-DD HH:mm') : '—' }}</td>
-                <td class="c-remain">
-                  <span v-if="remainDays(row) === null">—</span>
-                  <NTag v-else-if="(remainDays(row) ?? 0) <= 0" size="small" :bordered="false" type="error">
-                    已到期
-                  </NTag>
-                  <span v-else :class="remainClass(row)">{{ remainDays(row) }} 天</span>
-                </td>
-                <td class="c-ops">
-                  <NButton size="tiny" text type="primary" :loading="acting === row.id" @click="restore(row)">
-                    恢复
-                  </NButton>
-                  <NPopconfirm @positive-click="purge(row)">
-                    <template #trigger>
-                      <NButton size="tiny" text type="error">彻底删除</NButton>
-                    </template>
-                    <span class="purge-warn">
-                      彻底删除后不可恢复，关联对象一并物理清理。确认删除「{{ row.targetName || '该对象' }}」？
-                    </span>
-                  </NPopconfirm>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-wrap">
+            <table class="pm-table">
+              <thead>
+                <tr>
+                  <th class="c-type">对象类型</th>
+                  <th class="c-name">名称</th>
+                  <th class="c-project">项目</th>
+                  <th class="c-user">删除人</th>
+                  <th class="c-time">删除时间</th>
+                  <th class="c-remain">剩余天数</th>
+                  <th class="c-ops">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in rows" :key="row.id">
+                  <td class="c-type">
+                    <NTag size="small" :bordered="false">{{ TYPE_LABEL[row.targetType] || row.targetType }}</NTag>
+                  </td>
+                  <td class="c-name">
+                    <span class="name-main">{{ row.targetName || '—' }}</span>
+                  </td>
+                  <td class="c-project">
+                    <span class="name-sub">{{ projectName(row.projectId) }}</span>
+                  </td>
+                  <td class="c-user">{{ row.deletedName || '—' }}</td>
+                  <td class="c-time">{{ row.deletedAt ? dayjs(row.deletedAt).format('YYYY-MM-DD HH:mm') : '—' }}</td>
+                  <td class="c-remain">
+                    <span v-if="remainDays(row) === null">—</span>
+                    <NTag v-else-if="(remainDays(row) ?? 0) <= 0" size="small" :bordered="false" type="error">
+                      已到期
+                    </NTag>
+                    <span v-else :class="remainClass(row)">{{ remainDays(row) }} 天</span>
+                  </td>
+                  <td class="c-ops">
+                    <NButton size="tiny" text type="primary" :loading="acting === row.id" @click="restore(row)">
+                      恢复
+                    </NButton>
+                    <NPopconfirm @positive-click="purge(row)">
+                      <template #trigger>
+                        <NButton size="tiny" text type="error">彻底删除</NButton>
+                      </template>
+                      <span class="purge-warn">
+                        彻底删除后不可恢复，关联对象一并物理清理。确认删除「{{ row.targetName || '该对象' }}」？
+                      </span>
+                    </NPopconfirm>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <div class="pager">
             <NPagination
               :page="pageNum"
@@ -242,7 +245,7 @@ function afterMutation(): void {
 
 <style scoped>
 /* 20261127-chenweihua：.pv-panel 全局类仅在 partner-shell 的 .pv-app 下生效，
-   PM 走 layout.base，这里按同一口径就地兜底（与类型配置页一致） */
+   PM 外壳只提供 --pv-* 令牌、不提供该类样式，这里按同一口径就地兜底（与类型配置页一致） */
 .pv-panel {
   background: var(--surface-bg-color);
   border: 1px solid var(--line-color);
@@ -253,7 +256,7 @@ function afterMutation(): void {
 .panel-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
   padding-bottom: 12px;
@@ -275,7 +278,7 @@ function afterMutation(): void {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-left: auto;
 }
 .filter-label {
   font-size: 12px;
@@ -284,8 +287,14 @@ function afterMutation(): void {
 .project-select {
   width: 260px;
 }
+/* 20261127-chenweihua：固定列宽会吃满容器，名称列没有宽度会被压成一字一行；
+   给表格最小宽 + 横向滚动，窄屏下滚动而不是挤压 */
+.table-wrap {
+  overflow-x: auto;
+}
 .pm-table {
   width: 100%;
+  min-width: 900px;
   border-collapse: collapse;
 }
 .pm-table th {
@@ -304,12 +313,16 @@ function afterMutation(): void {
   font-size: 13px;
   color: var(--text-1);
   border-bottom: 1px solid var(--line-color);
+  white-space: nowrap;
 }
 .pm-table tbody tr:hover {
   background: var(--hover-bg-color);
 }
 .c-type {
   width: 90px;
+}
+.c-name {
+  min-width: 160px;
 }
 .c-project {
   width: 180px;

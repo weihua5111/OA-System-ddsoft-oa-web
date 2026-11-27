@@ -45,7 +45,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 流程定义ID（也作为模型ID使用） */
 const definitionId = ref((route.query.definitionId as string) || '');
@@ -80,7 +80,7 @@ const processDescription = ref('');
 /** 原始Flowable编辑器JSON数据（用于保存） */
 const originalFlowableJson = ref<FlowableEditorJson | null>(null);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载流程定义详情
@@ -361,7 +361,7 @@ function handleDownload() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   if (definitionId.value) {

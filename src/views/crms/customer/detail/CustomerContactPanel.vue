@@ -142,7 +142,7 @@ function handlePageSizeChange(next: number): void {
  * 新增联系人时的预置对象。
  *
  * 20261029-chenweihua：弹窗以 `contact.id` 判断新增 / 编辑，
- * 这里给一个**没有 id** 的对象就能走「新增」分支，同时把关联客户预置好 ——
+ * 这里给一个没有 id 的对象就能走「新增」分支，同时把关联客户预置好 ——
  * 用户不用在一大堆客户里再找一次当前客户。
  */
 const presetContact = computed(

@@ -49,9 +49,7 @@ import { $t } from '@/locales';
 import UserSelector from './UserSelector.vue';
 import EntrustSelector from './EntrustSelector.vue';
 
-// ============================================================
 // 类型定义
-// ============================================================
 
 /** 联动按钮 - 来自流程定义配置的特殊跳转按钮 */
 interface LinkageButton {
@@ -109,9 +107,7 @@ interface TaskRecord {
   appConfigurationButton?: AppConfigurationButton[];
 }
 
-// ============================================================
 // Props 定义
-// ============================================================
 
 const props = defineProps<{
   /** 任务类型: 1-待办, 2-已办 */
@@ -130,9 +126,7 @@ const props = defineProps<{
   cateId?: string | number;
 }>();
 
-// ============================================================
 // Emits 定义
-// ============================================================
 
 const emit = defineEmits<{
   dataLoaded: [];
@@ -140,18 +134,14 @@ const emit = defineEmits<{
   goDetail: [payload: { record: TaskRecord; readOnly: boolean }];
 }>();
 
-// ============================================================
 // 组件引用
-// ============================================================
 
 /** 人员选择器引用 */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 /** 委托选择器引用 */
 const entrustSelectorRef = ref<InstanceType<typeof EntrustSelector> | null>(null);
 
-// ============================================================
 // 状态
-// ============================================================
 
 const message = useMessage();
 const dialog = useDialog();
@@ -173,9 +163,7 @@ const dateRange = ref<[number, number] | null>(null);
 /** 防抖：记录上次加载时间 */
 let _lastLoadTime = 0;
 
-// ============================================================
 // 查询参数
-// ============================================================
 
 const qparams = reactive({
   type: props.taskType || 1,
@@ -192,9 +180,7 @@ const qparams = reactive({
   cateId: props.cateId || ''
 });
 
-// ============================================================
 // 分页配置
-// ============================================================
 
 const pagination = reactive({
   page: 1,
@@ -215,9 +201,7 @@ const pagination = reactive({
   }
 });
 
-// ============================================================
 // 状态选项
-// ============================================================
 
 const statusOptions = [
   { label: '申请', value: '1' },
@@ -225,9 +209,7 @@ const statusOptions = [
   { label: '已结束', value: '3' }
 ];
 
-// ============================================================
 // 表格列配置
-// ============================================================
 
 const columns = computed<DataTableColumns<TaskRecord>>(() => [
   {
@@ -328,9 +310,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
     width: 140,
     ellipsis: { tooltip: true }
   },
-  // ============================================================
   // 操作列 - 核心按钮渲染
-  // ============================================================
   {
     title: '操作',
     key: 'action',
@@ -340,9 +320,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
   }
 ]);
 
-// ============================================================
 // 按钮渲染 - 核心逻辑
-// ============================================================
 
 /**
  * 渲染操作按钮
@@ -352,9 +330,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
 function renderActionButtons(row: TaskRecord) {
   const buttons: ReturnType<typeof h>[] = [];
 
-  // ============================================================
   // 1. 联动按钮（来自流程定义配置）
-  // ============================================================
   if (row.linkageButton?.length) {
     row.linkageButton.forEach((item, index) => {
       buttons.push(
@@ -373,9 +349,7 @@ function renderActionButtons(row: TaskRecord) {
     });
   }
 
-  // ============================================================
   // 2. 常规按钮配置
-  // ============================================================
   if (row.appConventionButton?.length) {
     /**
      * appConventionButton 顺序固定：
@@ -526,9 +500,7 @@ function renderActionButtons(row: TaskRecord) {
       }
     }
   }
-  // ============================================================
   // 3. 无配置时使用默认按钮
-  // ============================================================
   else {
     if (row.isru) {
       // 办理
@@ -663,9 +635,7 @@ function renderActionButtons(row: TaskRecord) {
     }
   }
 
-  // ============================================================
   // 4. 自定义按钮
-  // ============================================================
   if (row.appConfigurationButton?.length) {
     row.appConfigurationButton.forEach((item, index) => {
       if (item.value) {
@@ -689,9 +659,7 @@ function renderActionButtons(row: TaskRecord) {
   return h('span', { class: 'action-buttons' }, buttons);
 }
 
-// ============================================================
 // 按钮点击处理函数
-// ============================================================
 
 /**
  * 办理任务 - 跳转到详情页（可编辑）
@@ -904,9 +872,7 @@ function openApp(appData: any, row: TaskRecord) {
   }
 }
 
-// ============================================================
 // 数据加载
-// ============================================================
 
 async function loadData() {
   // 防抖
@@ -969,9 +935,7 @@ async function loadData() {
   }
 }
 
-// ============================================================
 // 筛选操作
-// ============================================================
 
 function handleSearch() {
   qparams.pageNo = 1;
@@ -1001,17 +965,13 @@ function handleDateChange(value: [number, number] | null) {
   }
 }
 
-// ============================================================
 // 生命周期
-// ============================================================
 
 onMounted(() => {
   loadData();
 });
 
-// ============================================================
 // 暴露方法
-// ============================================================
 
 defineExpose({
   refresh: (params?: { cateId?: string | number; procId?: string; stepId?: string; type?: number }) => {
@@ -1081,9 +1041,7 @@ defineExpose({
     />
 
     <!--
- ============================================================
          人员选择器 - 用于加签操作
-         ============================================================ 
 -->
     <UserSelector
       ref="userSelectorRef"
@@ -1094,9 +1052,7 @@ defineExpose({
     />
 
     <!--
- ============================================================
          委托选择器 - 用于委托操作
-         ============================================================ 
 -->
     <EntrustSelector
       ref="entrustSelectorRef"

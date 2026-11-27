@@ -2,11 +2,11 @@
  * 吸附网格 / 吸附参考线默认值的语义锁定。
  *
  * 20261013 曾把「吸附网格」定为默认开；20261030 用户要求改回：
- * **默认生效的是「吸附参考线」，「吸附网格」默认不选中。**
+ * 默认生效的是「吸附参考线」，「吸附网格」默认不选中。
  *
  * 三条必须锁住的语义，否则会被后续改动悄悄改坏：
  *
- * ① 默认值是 false —— 但**只是初始值**，不是「强制关」：
+ * ① 默认值是 false —— 但只是初始值，不是「强制关」：
  *    用户手动打开网格吸附后写回后台用户级偏好，重新进入编辑器必须仍是开的。
  *    这条最容易被后来人误读成「这里就该始终为 false」，于是每次开编辑器
  *    都把用户的选择强按回去，比改之前更糟。
@@ -32,7 +32,7 @@ import { DEFAULT_PREFS, readPrefs, resetPreferenceSyncForTest, usePrefsStore } f
 
 /**
  * 后台偏好客户端。迁移发生在 syncPreferences 里，必须能编排后台返回值与断言回写载荷。
- * mockImplementation 由每条用例自己设（返回**新对象**，见下）。
+ * mockImplementation 由每条用例自己设（返回新对象，见下）。
  */
 const prefHttp = vi.hoisted(() => ({
   listUserPreferences: vi.fn(async () => ({}) as Record<string, unknown>),
@@ -94,7 +94,7 @@ describe('吸附网格默认关闭、吸附参考线默认开启', () => {
  * 一次性迁移（migrateSnapGridDefault）。
  *
  * 上面 6 条走 readPrefs，覆盖不到迁移：它发生在 syncPreferences 里，改写的是
- * **后台原样**，然后由普通采纳流程落进本机。只有 store + 后台 mock 才测得到，
+ * 后台原样，然后由普通采纳流程落进本机。只有 store + 后台 mock 才测得到，
  * 而这一层恰恰是「改了默认值却没生效」的真实成因 —— 老账号后台已整包存了
  * snapToGrid=true，后台字段在增量合并里覆盖本地，新默认值永远读不进来。
  *

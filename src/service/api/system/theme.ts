@@ -8,7 +8,7 @@
  */
 import { request } from '@/service/request';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 主题配置实体 */
 export interface SysThemeOption {
@@ -82,7 +82,7 @@ export interface ThemeQuery {
   userId?: number;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
 /**
  * 获取主题列表

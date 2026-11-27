@@ -386,7 +386,7 @@ declare namespace Api {
       pageSize: number;
     };
 
-    // ==================== 党员管理 ====================
+    // 党员管理
     /** 党员用户 */
     type PartyMember = {
       /** 用户ID */
@@ -444,7 +444,7 @@ declare namespace Api {
       children?: OfficeTreeNode[];
     };
 
-    // ==================== 人物档案 ====================
+    // 人物档案
     /** 人物档案 */
     type PersonArchive = {
       /** 档案ID */
@@ -515,7 +515,7 @@ declare namespace Api {
       resumeList: PersonResume[];
     };
 
-    // ==================== 轮播图管理 ====================
+    // 轮播图管理
     /** 轮播图 */
     type Carousel = {
       /** 轮播图ID */
@@ -584,7 +584,7 @@ declare namespace Api {
       pageSize: number;
     };
 
-    // ==================== 友链管理 ====================
+    // 友链管理
     /** 友链 */
     type FriendshipLink = {
       /** 友链ID */
@@ -653,7 +653,7 @@ declare namespace Api {
       pageSize: number;
     };
 
-    // ==================== 合作伙伴管理 ====================
+    // 合作伙伴管理
     /** 合作伙伴 */
     type Partner = {
       /** 合作伙伴ID */
@@ -727,7 +727,7 @@ declare namespace Api {
       pageSize: number;
     };
 
-    // ==================== 留言管理 ====================
+    // 留言管理
     /** 留言 */
     type Message = {
       /** 留言ID */
@@ -800,7 +800,7 @@ declare namespace Api {
       pageSize: number;
     };
 
-    // ==================== SEO配置 ====================
+    // SEO配置
     /** SEO配置 */
     type SeoConfig = {
       /** 配置ID */
@@ -853,7 +853,7 @@ declare namespace Api {
       id: CommonType.IdType;
     };
 
-    // ==================== 域名配置 ====================
+    // 域名配置
     /** 域名配置 */
     type DomainConfig = {
       /** 配置ID */
@@ -907,7 +907,7 @@ declare namespace Api {
       status?: string;
     };
 
-    // ==================== 备案号管理 ====================
+    // 备案号管理
     /** 备案号配置 */
     type BeianConfig = {
       /** 配置ID */

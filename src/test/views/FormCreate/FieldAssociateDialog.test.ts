@@ -1,12 +1,12 @@
 /**
  * 20261013-chenweihua: 同名字段关联对话框 —— RK5「默认不关联」测试
  *
- * 🔴🔴 本文件最核心的断言是 ①：
- *   **默认必须选中「新建独立字段」**，绝不能默认关联。
+ *  本文件最核心的断言是 ①：
+ *   默认必须选中「新建独立字段」，绝不能默认关联。
  *
  *   为什么这是硬性要求：用户删了「备注」(Fabc) 又新建「备注」(Fxyz)，
  *   两个字段的语义可能完全不同（旧的=客户意见，新的=内部处理意见）。
- *   自动关联会把两批语义不同的数据混进同一列，且**没有任何提示**，
+ *   自动关联会把两批语义不同的数据混进同一列，且没有任何提示，
  *   用户要到查数据时才发现串了，那时已无法区分哪些值来自哪一批。
  *
  *   所以「默认」这个状态本身就是产品决策，必须被测试钉死 ——
@@ -23,9 +23,9 @@ import FieldAssociateDialog from '@/views/FormCreate/component/FieldAssociateDia
 import type { RetiredField } from '@/types/api/formdata';
 
 /**
- * 🔴 必须 `vi.mock('naive-ui')` 而不是 `global.stubs`
+ *  必须 `vi.mock('naive-ui')` 而不是 `global.stubs`
  *
- *   原因：组件里是从 'naive-ui' **显式 import** 的（naive-ui 没有自动注册），
+ *   原因：组件里是从 'naive-ui' 显式 import 的（naive-ui 没有自动注册），
  *   组件引用已经绑定了真实构造器，`global.stubs` 按组件名匹配不到
  *   已被 import 绑定的引用 —— 表现是「不报错，但 stub 完全没生效」，
  *   真NModal 会把内容 teleport 到 body，w.text() 拿到空串。
@@ -69,7 +69,7 @@ vi.mock('naive-ui', () => ({
     name: 'NButton',
     props: ['type', 'size', 'disabled', 'loading'],
     emits: ['click'],
-    // 🔴 disabled 走 :disabled 而不是直接丢掉按钮：
+    // disabled 走 :disabled 而不是直接丢掉按钮：
     //    否则「提交中禁用」这类断言会永远通过（按钮压根不存在）
     template: '<button class="n-btn" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>'
   },
@@ -78,7 +78,7 @@ vi.mock('naive-ui', () => ({
     props: ['value', 'name'],
     emits: ['update:value'],
     setup(props: any, { slots, emit }: any) {
-      // 🔴 provide/inject 而不是纯模板：组件里用的是 v-model:value，
+      // provide/inject 而不是纯模板：组件里用的是 v-model:value，
       //   真实 NRadioGroup 靠它把选中值回传给 group。
       //   纯模板 stub 收不到 update 事件 ⇒ 「关联到历史字段」那一项点了没反应，
       //   而「未选候选时确定应禁用」这条恰恰要靠这条路径才走得到。
@@ -155,8 +155,8 @@ function cancelBtn(w: ReturnType<typeof render>) {
 /**
  * 找到弹窗里第一行候选的单选按钮
  *
- * ⚠️ 不能用 `.n-radio[data-value="associate"]` 来找：那个 data-value
- * 是**底部选项组**里「关联到历史字段」那一项，候选行的单选没有 value 属性。
+ *  不能用 `.n-radio[data-value="associate"]` 来找：那个 data-value
+ * 是底部选项组里「关联到历史字段」那一项，候选行的单选没有 value 属性。
  * 按候选行的样式类定位才不会搞混。
  */
 function firstCandidateRadio(w: ReturnType<typeof render>) {
@@ -171,7 +171,7 @@ function associateChoiceRadio(w: ReturnType<typeof render>) {
 describe('FieldAssociateDialog —— RK5 默认不关联', () => {
   it('① 🔴 默认选中「新建独立字段」，绝不默认关联', () => {
     const w = render([makeCandidate()]);
-    // 🔴 这是整个 FE5.5 最关键的一条断言
+    // 这是整个 FE5.5 最关键的一条断言
     expect(w.find('.n-radio-group').attributes('data-group-value')).toBe('standalone');
   });
 
@@ -187,7 +187,7 @@ describe('FieldAssociateDialog —— RK5 默认不关联', () => {
 
     const events = w.emitted('confirm');
     expect(events).toBeTruthy();
-    // 🔴 oldField 必须缺席而不是空串：调用方靠它判断「不要调关联接口」。
+    // oldField 必须缺席而不是空串：调用方靠它判断「不要调关联接口」。
     //    传空串的话后端会落一条指向空字段的脏映射。
     expect(events![0][0]).toEqual({ associate: false });
   });
@@ -215,7 +215,7 @@ describe('FieldAssociateDialog —— 候选信息展示（验收项②）', () 
   });
 
   it('②c recordCount 为 null 时显示「未统计」而不是「已有 0 条」', () => {
-    // 🔴 0 与 null 语义不同：0=确实没数据，null=没统计到。
+    // 0 与 null 语义不同：0=确实没数据，null=没统计到。
     // 显示「已有 0 条」会让用户以为关联毫无风险。
     const w = render([makeCandidate({ recordCount: null })]);
     const text = w.text();
@@ -252,7 +252,7 @@ describe('FieldAssociateDialog —— 关联路径', () => {
   });
 
   it('④b 切到「关联到历史字段」但未选具体字段时，「确定」必须禁用', async () => {
-    // 🔴 这条路是真实可达的：用户点底部选项组切到关联模式，
+    // 这条路是真实可达的：用户点底部选项组切到关联模式，
     //    但还没在候选列表里挑字段。此时若放行，handleConfirm 会拿到
     //    associate=true + oldField=undefined 的残缺载荷。
     const w = render([makeCandidate()]);

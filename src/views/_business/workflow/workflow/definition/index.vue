@@ -47,7 +47,7 @@ defineOptions({ name: 'WorkflowDefinitionIndex' });
  * 它们都是「组件自守卫」：根节点是 NModal + v-model:show/visible，Naive UI 的
  * display-directive 默认 if，关闭状态不输出任何 DOM，因此异步化不改变可见行为。
  *
- * 刻意**保持静态**的三类，都是「异步化会引入可见回归」：
+ * 刻意保持静态的三类，都是「异步化会引入可见回归」：
  *   1. 4 个选择器（UserSelector 等）对外只暴露命令式 show()，父级是 ref.value?.show()
  *      调用；chunk 未就绪时 ref 为 null，可选链会把调用静默吞掉 ——「点选择用户没反应」。
  *   2. AuthoritySettingsDrawer 被父级用 ref 调 handleUserSelectorResult/getPostList，
@@ -62,7 +62,7 @@ const ModelOpLogPanel = defineAsyncComponent(() => import('./components/ModelOpL
 
 const { hasRole } = useAuth();
 
-// ==================== 列表 / 分类树（取数与分页） ====================
+// 列表 / 分类树（取数与分页）
 const {
   loading,
   treeLoading,
@@ -80,7 +80,7 @@ const {
   handleReset
 } = useDefinitionList();
 
-// ==================== 按钮动作 / 弹窗状态 ====================
+// 按钮动作 / 弹窗状态
 const actions = useDefinitionActions({ loadData, loadCategoryTree });
 const {
   // 弹窗状态
@@ -112,7 +112,7 @@ const {
   copyToClipboard
 } = actions;
 
-// ==================== 权限抽屉 / 选择器（命令式 show，需本地 ref） ====================
+// 权限抽屉 / 选择器（命令式 show，需本地 ref）
 const authorityDrawerRef = ref<InstanceType<typeof AuthoritySettingsDrawer> | null>(null);
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const deptSelectorRef = ref<InstanceType<typeof DepartmentSelector> | null>(null);
@@ -151,7 +151,7 @@ function openRoleSelector() {
   roleSelectorRef.value?.show(null);
 }
 
-// ==================== 表格列 ====================
+// 表格列
 // 列定义是纯渲染逻辑（约 280 行 h() 调用），放 columns.ts 里；
 // 这里只负责把「状态 + 动作」按显式接口传进去，避免列定义反过来操作页面状态。
 const columns = createDefinitionColumns({
@@ -181,7 +181,7 @@ const columns = createDefinitionColumns({
   }
 });
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadCategoryTree();
   loadData();
@@ -191,7 +191,7 @@ onMounted(() => {
 <template>
   <!--
  2026-11-03-chenweihua：左侧分类树的分类名都是 4~5 字短词，组件默认的 260px 明显偏宽、
-       挤占了右侧流程表格的横向空间，这里收窄到 200px（仅影响本页，其它页面沿用默认值）。 
+       挤占了右侧流程表格的横向空间，这里收窄到 200px（仅影响本页，其它页面沿用默认值）。
 -->
   <TableSiderLayout :sider-title="$t('workflow.processCategory')" :sider-width="200">
     <!-- 左侧分类树 -->
@@ -242,7 +242,7 @@ onMounted(() => {
           <!--
  2026-11-03-chenweihua：「刷新」「日志」改为纯图标按钮。
                circle：Naive UI 会把按钮收成正方形（高度 32px），否则去掉文字后 0 14px 的内边距会留下两侧空白；
-               文字提示改由 title（鼠标悬停）+ aria-label（读屏/键盘）承担，功能与可达性与原来等价。 
+               文字提示改由 title（鼠标悬停）+ aria-label（读屏/键盘）承担，功能与可达性与原来等价。
 -->
           <NButton
             type="info"
@@ -379,7 +379,7 @@ onMounted(() => {
 
     <!--
  操作日志弹窗：display-directive="if" 保证每次打开都重新挂载，
-         从而触发面板 onMounted 里的 loadData()，不会残留上次打开时的空表 
+         从而触发面板 onMounted 里的 loadData()，不会残留上次打开时的空表
 -->
     <NModal
       v-model:show="opLogModalVisible"

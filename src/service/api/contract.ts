@@ -64,7 +64,7 @@ export interface ContractQuery {
   pageSize?: number;
 }
 
-// ==================== 合同 API ====================
+// 合同 API
 
 /** 获取合同列表 */
 export function fetchContractList(params?: ContractQuery) {
@@ -91,7 +91,7 @@ export function generateContractNo() {
   return request<string>({ url: '/system/contract/generateNo', method: 'get' });
 }
 
-// ==================== 合同成员 API ====================
+// 合同成员 API
 
 /** 获取合同成员列表 */
 export function fetchContractMembers(contractId: number) {
@@ -108,7 +108,7 @@ export function deleteContractMember(id: number) {
   return request<void>({ url: `/system/contract/member/${id}`, method: 'delete' });
 }
 
-// ==================== 合同统计 API ====================
+// 合同统计 API
 
 /** 获取合同统计 */
 export function fetchContractStatistics() {
@@ -122,7 +122,7 @@ export function fetchContractStatistics() {
   }>({ url: '/system/contract/statistics', method: 'get' });
 }
 
-// ==================== 合同附件 API ====================
+// 合同附件 API
 
 /**
  * 上传合同附件
@@ -156,7 +156,7 @@ export function fetchContractFiles(contractId: number) {
   });
 }
 
-// ==================== 合同提醒 API ====================
+// 合同提醒 API
 
 /** 合同提醒设置 */
 export function saveContractReminder(
@@ -170,7 +170,7 @@ export function saveContractReminder(
   return request<void>({ url: `/system/contract/reminder/${contractId}`, method: 'post', data });
 }
 
-// ==================== 合同日志 API ====================
+// 合同日志 API
 
 /** 获取合同日志 */
 export function fetchContractLogs(contractId: number) {

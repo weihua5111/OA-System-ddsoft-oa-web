@@ -6,7 +6,7 @@
  * 被依赖：components/PanelLeft.vue、composables/useDragFromPanel.ts
  * 约束：
  *   1. create() 必须返回字段齐全的合法节点 —— 拖入即渲染，不允许"半成品 + 后续补全"；
- *   2. 分类只用于面板分组，**不做任何可用性门禁**：设计 / 原型 / 白板是融合的，
+ *   2. 分类只用于面板分组，不做任何可用性门禁：设计 / 原型 / 白板是融合的，
  *      白板便签可以拖进设计稿，按钮也可以拖进白板，不需要先切"模式"；
  *   3. zIndex 一律填 0，由 stores/document.ts 的 addComponent 统一分配 ——
  *      素材工厂不该知道当前页已有多少层；
@@ -112,7 +112,7 @@ function item(
  * 拼出来的类名构建后会被摇掉，表现为一个空白方块。
  */
 export const MATERIALS: MaterialItem[] = [
-  // ——— 基础 ———
+  // 基础
   item(
     { category: 'basic', name: 'rect', label: '矩形', icon: 'i-lucide-square', type: 'rect' },
     { width: 160, height: 100 },
@@ -268,7 +268,7 @@ export const MATERIALS: MaterialItem[] = [
     }
   ),
 
-  // ——— 表单 ———
+  // 表单
   item(
     { category: 'form', name: 'input', label: '输入框', icon: 'i-lucide-text-cursor-input', type: 'input' },
     { width: 220, height: 38 },
@@ -492,7 +492,7 @@ export const MATERIALS: MaterialItem[] = [
     }
   ),
 
-  // ——— 布局 ———
+  // 布局
   item(
     { category: 'layout', name: 'frame', label: '画框', icon: 'i-lucide-frame', type: 'frame' },
     { width: 320, height: 240 },
@@ -714,7 +714,7 @@ export const MATERIALS: MaterialItem[] = [
     }
   ),
 
-  // ——— 白板 ———
+  // 白板
   item(
     { category: 'whiteboard', name: 'sticky', label: '便签', icon: 'i-lucide-sticky-note', type: 'sticky' },
     { width: 160, height: 160 },
@@ -895,7 +895,7 @@ export const MATERIALS: MaterialItem[] = [
     { width: 130, height: 120 },
     { style: { fill: { type: 'solid', color: '#ffe4e6', opacity: 1 }, stroke: { color: '#e11d48', width: 2 } } }
   ),
-  // ——— 形状（design/editor 迁移）———
+  // 形状（design/editor 迁移）
   ...BUSINESS_MATERIALS
 ];
 

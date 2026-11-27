@@ -3,10 +3,10 @@
  * OKR · 目标逐周进度曲线（9b 周期统计图 · 目标详情「周期」tab）
  *
  * 20261110-chenweihua：
- * - 数据源 `GET /okr/stat/objectiveTrend`：后端把本目标下每条 KR 的**周卡**按周次喂进
+ * - 数据源 `GET /okr/stat/objectiveTrend`：后端把本目标下每条 KR 的周卡按周次喂进
  *   与列表页同一个加权算法（`ObjectiveApplicationService.weightedProgress`），
  *   所以这条线的最后一个点与详情页顶部的「当前进度」必然对得上，不是另算一套；
- * - 🔴 只画后端返回的周次。后端对未来的周直接不返回（`weekStart.isAfter(today)` 就 break），
+ * - 只画后端返回的周次。后端对未来的周直接不返回（`weekStart.isAfter(today)` 就 break），
  *   前端若自己补齐到 `weekCount`，曲线尾部会凭空拖一段没有依据的水平线；
  * - `progress` 为 null 表示「该周之前一条周卡都没有」，用 `connectNulls: false` 断开，
  *   画成 0 就成了「进度倒退到零」，是完全相反的结论；

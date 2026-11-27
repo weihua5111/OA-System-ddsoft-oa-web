@@ -44,13 +44,13 @@ defineOptions({ name: 'LeakRecords' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const detailVisible = ref(false);
 const currentRecord = ref<LeakRecord | null>(null);
 const analysisLoading = ref(false);
 const clearConfirmVisible = ref(false);
 
-// ==================== 计算属性 ====================
+// 计算属性
 const severityOptions = [
   { label: '全部', value: null },
   { label: '低危', value: 'LOW' },
@@ -59,7 +59,7 @@ const severityOptions = [
   { label: '严重', value: 'CRITICAL' }
 ];
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns: DataTableColumns<LeakRecord> = [
   {
     title: '严重程度',
@@ -120,7 +120,7 @@ const columns: DataTableColumns<LeakRecord> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 获取严重程度标签类型 */
 function getSeverityTagType(severity: string): 'success' | 'warning' | 'error' | 'info' | 'default' {

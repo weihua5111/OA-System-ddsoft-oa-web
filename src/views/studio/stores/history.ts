@@ -5,7 +5,7 @@
  * 依赖：core/historySnapshot、core/constants
  * 被依赖：stores/document.ts（push）、composables/useHistoryActions.ts（弹栈应用）
  * 约束：
- *   1. 本 store **只管理 past/future**，不调用 document —— 避免与 document 循环依赖；
+ *   1. 本 store 只管理 past/future，不调用 document —— 避免与 document 循环依赖；
  *   2. past/future 用 shallowRef + markRaw：深 reactive 会把快照变成 Proxy，
  *      撤销时 structuredClone 直接 DataCloneError；
  *   3. 新用户操作入栈清空 future。

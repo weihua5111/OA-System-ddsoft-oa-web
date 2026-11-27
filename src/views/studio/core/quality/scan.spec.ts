@@ -172,7 +172,7 @@ describe('quality/scan', () => {
 /**
  * 以下补的是「规则启停」这条需求动线。
  *
- * 上面只覆盖了 naming 一条规则的启停，而结构类三条（触控 / 字号 / 零尺寸）是**逐条**
+ * 上面只覆盖了 naming 一条规则的启停，而结构类三条（触控 / 字号 / 零尺寸）是逐条
  * 过滤的（见 scanQuality 里 `scanStructure(...).filter(issue => enabled(issue.rule))`）——
  * 只关其中一条时，另外两条必须照常报出来。
  */

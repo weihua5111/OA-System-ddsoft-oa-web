@@ -77,7 +77,7 @@ import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { ContractDetail, TaskComment, TaskItem, TaskPriority, TaskStatus } from '../../types';
 import { addTaskComment, deleteTask, fetchTaskCommentList, fetchTaskList, saveTask, updateTaskStatus } from '../../api';
 
-/** ========== 类型定义 ========== */
+/** 类型定义 */
 
 /**
  * UserSelector confirm 回调项
@@ -94,7 +94,7 @@ interface SelectedUser {
   dept?: string;
 }
 
-/** ========== Props ========== */
+/** Props */
 
 interface Props {
   /** 合同ID：详情路由 query.id 传入，是列表的唯一查询条件 */
@@ -119,7 +119,7 @@ const props = withDefaults(defineProps<Props>(), {
   contractData: null
 });
 
-/** ========== 常量定义 ========== */
+/** 常量定义 */
 
 /** 无头像时的占位图，与合同成员、工单保持同一张 */
 const DEFAULT_AVATAR = '/image/touxiang.svg';
@@ -152,7 +152,7 @@ const STATUS_OPTIONS = (Object.keys(TASK_STATUS_MAP) as TaskStatus[]).map(status
   value: status
 }));
 
-/** ========== 表单模型 ========== */
+/** 表单模型 */
 
 /** 新建/编辑抽屉的表单：日期存 NDatePicker 的毫秒时间戳，提交前才转成后端要的 'yyyy-MM-dd' */
 interface TaskFormData {
@@ -203,7 +203,7 @@ interface TaskPayload {
   completedDate: string | null;
 }
 
-/** ========== 状态 ========== */
+/** 状态 */
 
 const message = useMessage();
 
@@ -257,7 +257,7 @@ const formData = ref<TaskFormData>(emptyForm());
 /** 人员选择器：limit=1，负责人只选一个 */
 const assigneeSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
-/** ========== 计算属性 ========== */
+/** 计算属性 */
 
 /** 过滤后的任务列表（甘特图和分页都以它为准） */
 const filteredTaskList = computed(() => {
@@ -321,7 +321,7 @@ const ganttDateRange = computed(() => {
   return { start: startOfMonth, end: endOfMonth };
 });
 
-/** ========== 日期工具 ========== */
+/** 日期工具 */
 
 /**
  * 毫秒时间戳 -> 后端要的 'yyyy-MM-dd'
@@ -347,7 +347,7 @@ function todayStr(): string {
   return toBackendDate(Date.now());
 }
 
-/** ========== 方法 ========== */
+/** 方法 */
 
 /** 获取状态配置 */
 function getStatusConfig(status: TaskStatus) {
@@ -721,7 +721,7 @@ function handleClearAssignee() {
   formData.value.assigneeAvatar = '';
 }
 
-/** ========== 表格列定义 ========== */
+/** 表格列定义 */
 
 const columns: DataTableColumns<TaskItem> = [
   {
@@ -914,7 +914,7 @@ const columns: DataTableColumns<TaskItem> = [
   }
 ];
 
-/** ========== 甘特图方法 ========== */
+/** 甘特图方法 */
 
 /** 计算任务在甘特图中的位置 */
 function getGanttBarStyle(task: TaskItem) {
@@ -1186,7 +1186,7 @@ function getGanttBarStyle(task: TaskItem) {
           <NFormItem label="负责人" path="assigneeId">
             <!--
  20261105-chenweihua 换成项目标准人员选择器（与合同表单 ParticipantForm 同一套）。
-                 原来的 NSelect 选项来自写死的 mock 用户，选出来的 id 对不上真实 sys_user，落库即脏数据。 
+                 原来的 NSelect 选项来自写死的 mock 用户，选出来的 id 对不上真实 sys_user，落库即脏数据。
 -->
             <NSpace align="center">
               <template v-if="formData.assigneeName">

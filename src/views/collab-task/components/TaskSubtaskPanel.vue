@@ -47,7 +47,7 @@ async function remove(t: Task) {
   emit('changed');
 }
 
-// ==================== 导图视图（20261120，复用 simple-mind-map 内核） ====================
+// 导图视图（20261120，复用 simple-mind-map 内核）
 
 /** 当前视图：list=原列表；map=思维导图 */
 const view = ref<'list' | 'map'>('list');
@@ -181,7 +181,7 @@ watch([view, () => props.task, () => props.subTasks, () => props.parentTask], ()
       </NSpace>
     </NSpace>
 
-    <!-- ==================== 列表视图（原有行列表，交互不变） ==================== -->
+    <!-- 列表视图（原有行列表，交互不变） -->
     <template v-if="view === 'list'">
       <!-- 20261120：父任务有才显示；行样式与子任务行一致，点标题新标签页打开 -->
       <div
@@ -231,7 +231,7 @@ watch([view, () => props.task, () => props.subTasks, () => props.parentTask], ()
       </div>
     </template>
 
-    <!-- ==================== 导图视图（simple-mind-map 只读渲染完整父子树） ==================== -->
+    <!-- 导图视图（simple-mind-map 只读渲染完整父子树） -->
     <template v-else>
       <NText depth="3" style="font-size: 12px; display: block; margin-bottom: 6px">
         蓝色为当前任务；向上为祖先任务、向下为全部子孙任务，点击节点在新标签页打开详情

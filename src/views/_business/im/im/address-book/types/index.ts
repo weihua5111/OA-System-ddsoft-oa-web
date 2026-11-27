@@ -5,7 +5,7 @@
  * @version 1.0.0
  */
 
-/** ========== 用户相关类型 ========== */
+/** 用户相关类型 */
 
 /** 用户基础信息 */
 export interface UserInfo {
@@ -259,7 +259,7 @@ export interface UserExportParams {
   onTheJob?: string;
 }
 
-/** ========== 部门相关类型 ========== */
+/** 部门相关类型 */
 
 /** 部门树节点 */
 export interface DeptTreeNode {
@@ -286,7 +286,7 @@ export interface DeptTreeNode {
   isLeaf?: boolean;
 }
 
-/** ========== 分组相关类型 ========== */
+/** 分组相关类型 */
 
 /** 用户分组 */
 export interface UserGroup {
@@ -302,7 +302,7 @@ export interface UserGroup {
   userList?: UserInfo[];
 }
 
-/** ========== 通讯录相关类型 ========== */
+/** 通讯录相关类型 */
 
 /** 通讯录配置 */
 export interface AddressBookSetting {
@@ -322,7 +322,7 @@ export enum AddressLevel {
   SPECIFIC = 3
 }
 
-/** ========== 组件 Props 类型 ========== */
+/** 组件 Props 类型 */
 
 /** 通讯录主组件 Props */
 export interface AddressBookProps {

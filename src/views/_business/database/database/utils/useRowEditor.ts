@@ -50,7 +50,7 @@ export function useRowEditor(ctx: RowEditorContext) {
   /**
    * 主键列
    *
-   * <p>🔴 兼容两种字段名：本地 {@link ../types} 用 {@code isPrimaryKey}，
+   * <p> 兼容两种字段名：本地 {@link ../types} 用 {@code isPrimaryKey}，
    * 而后端 {@code SqlResultVo.ColumnInfo} 用 {@code primaryKey}。
    * 只认一个的话，换个数据源就全表退化到「无主键」而页面毫无提示。</p>
    */

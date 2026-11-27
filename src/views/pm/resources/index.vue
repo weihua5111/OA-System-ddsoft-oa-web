@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { pmMetaApi, pmResourceApi } from '@/service/api/pm';
 import PvPage from '@/views/partner/components/PvPage.vue';
 import type { PmUserOption, PmWorkloadUser } from '@/types/api/pm';
+import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import WorkloadHeatmap from './components/WorkloadHeatmap.vue';
 import CapacityDrawer from './components/CapacityDrawer.vue';
 import LeaveDrawer from './components/LeaveDrawer.vue';
@@ -18,11 +19,6 @@ function mondayOf(d: dayjs.Dayjs): dayjs.Dayjs {
 const range = ref<[number, number] | null>([mondayOf(dayjs()).valueOf(), mondayOf(dayjs()).add(6, 'day').valueOf()]);
 const selectedUsers = ref<string[]>([]);
 const users = ref<PmUserOption[]>([]);
-const usersLoading = ref(false);
-
-const userOptions = computed(() =>
-  users.value.map(u => ({ label: u.deptName ? `${u.nickName}（${u.deptName}）` : u.nickName, value: String(u.userId) }))
-);
 
 const dateFrom = computed(() => (range.value ? dayjs(range.value[0]).format('YYYY-MM-DD') : ''));
 const dateTo = computed(() => (range.value ? dayjs(range.value[1]).format('YYYY-MM-DD') : ''));
@@ -33,14 +29,11 @@ const rows = ref<PmWorkloadUser[]>([]);
 const rangeInvalid = ref(false);
 
 async function loadUsers() {
-  usersLoading.value = true;
   try {
     const data = await pmMetaApi.users();
     users.value = data || [];
   } catch {
     // 人员选项加载失败不阻塞热力主数据（默认全员视角），全局提示已弹出
-  } finally {
-    usersLoading.value = false;
   }
 }
 
@@ -71,7 +64,7 @@ onMounted(() => {
   load();
 });
 
-/* ---------- 容量 / 请假 / 平衡 ---------- */
+/* 容量 / 请假 / 平衡 */
 const showCapacity = ref(false);
 const showLeave = ref(false);
 const showLevel = ref(false);
@@ -87,36 +80,34 @@ const redCount = computed(() => rows.value.filter(u => (u.days || []).some(d => 
 
 <template>
   <PvPage title="资源负载" desc="跨项目视角：负载=Σ任务剩余工时按计划区间日均摊布，利用率=期间已分配/容量">
+    <!-- 20261127-chenweihua：检索条与页头同排（nav 插槽），省掉正文最上面一行 -->
+    <template #nav>
+      <div class="toolbar">
+        <NDatePicker v-model:value="range" type="daterange" size="small" :clearable="false" class="range-picker" />
+        <!-- 20261127-chenweihua：成员筛选改用人员选择器（UserSelector 弹窗），不再用人员下拉 -->
+        <PmUserPicker
+          v-model:model-values="selectedUsers"
+          multiple
+          placeholder="全部成员"
+          size="small"
+          class="user-picker"
+        />
+        <NButton size="small" type="primary" :loading="loading" @click="load">查询</NButton>
+        <span v-if="rows.length" class="toolbar-sum">
+          {{ rows.length }} 人 · 过载
+          <b :class="{ 'has-red': redCount > 0 }">{{ redCount }}</b>
+          人
+        </span>
+      </div>
+    </template>
     <template #actions>
       <NButton size="small" @click="showCapacity = true">容量管理</NButton>
       <NButton size="small" @click="showLeave = true">请假管理</NButton>
     </template>
 
-    <div class="toolbar">
-      <NDatePicker v-model:value="range" type="daterange" size="small" :clearable="false" class="range-picker" />
-      <NSelect
-        v-model:value="selectedUsers"
-        :options="userOptions"
-        :loading="usersLoading"
-        placeholder="全部成员"
-        multiple
-        filterable
-        clearable
-        :max-tag-count="2"
-        size="small"
-        class="user-picker"
-      />
-      <NButton size="small" type="primary" :loading="loading" @click="load">查询</NButton>
-      <span v-if="rows.length" class="toolbar-sum">
-        {{ rows.length }} 人 · 过载
-        <b :class="{ 'has-red': redCount > 0 }">{{ redCount }}</b>
-        人
-      </span>
-    </div>
-
     <NAlert v-if="rangeInvalid" type="warning" title="请选择日期区间" closable @close="rangeInvalid = false" />
 
-    <NSpin :show="loading">
+    <NSpin :show="loading" class="heatmap-spin">
       <NResult v-if="loadError" status="error" title="负载数据加载失败" description="无权限或后端服务异常">
         <template #footer>
           <NButton size="small" @click="load">重试</NButton>
@@ -149,8 +140,29 @@ const redCount = computed(() => rows.value.filter(u => (u.days || []).some(d => 
 .toolbar {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
+}
+/*
+  20261127-chenweihua：热力面板高度铺到页底。
+  NSpin 是面板的包裹层，会把 .pv-body 直系面板规则挡住，这里把 spin 容器与内容层
+  一起变成可伸展的纵向 flex，面板才吃得到剩余高度。
+*/
+.heatmap-spin {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.heatmap-spin :deep(.n-spin-content) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.heatmap-spin :deep(.n-spin-content) > .pv-panel {
+  flex: 1 1 auto;
 }
 .range-picker {
   width: 260px;

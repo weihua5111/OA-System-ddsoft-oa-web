@@ -8,7 +8,7 @@
  * 高级搜索是 13 行面板，在 {@link LeadPublicAdvancedModal} 里。
  *
  * <p><b>工具栏</b>：添加 / 导入 / 导出⌄ / 转为客户 / 领取线索 / 转移线索 / 发送短信⌄ …… 排序 / 列表⌄。
- * 导出与发送短信都是**下拉菜单**（当前分类 / 选中数据、当前分类 / 选中记录），
+ * 导出与发送短信都是下拉菜单（当前分类 / 选中数据、当前分类 / 选中记录），
  * 原型对这两项都注明了「至少需选择1条数据」。
  *
  * <p><b>默认 8 列</b>：客户名称 / 联系人姓名 / 手机号码 / 前归属人 / 下次跟进 / 最后跟进 / 未跟进天数 / 操作。
@@ -132,7 +132,7 @@ async function loadData(): Promise<void> {
   }
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 /**
  * 置顶动作（BP-14）。
@@ -187,7 +187,7 @@ function handleAdvancedSearch(): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 行内动作 ---------------- */
+/* 行内动作 */
 
 function openCreate(): void {
   editingLead.value = null;
@@ -228,7 +228,7 @@ function handleRemove(row: CrmLead): void {
   });
 }
 
-/* ---------------- 工具栏动作（都要先勾选） ---------------- */
+/* 工具栏动作（都要先勾选） */
 
 /** 取第一条勾选行 */
 function firstChecked(): CrmLead | null {
@@ -291,14 +291,14 @@ function handleTransferSelected(): void {
  * 工具栏「导入」：打开共享的批量导入向导。
  *
  * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域**支不支持**导入由后端声明（`GET /crm/import/modules`）——
+ * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
  * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
  */
 function handleImport(): void {
   importShow.value = true;
 }
 
-/* ---------------- 导出⌄ / 发送短信⌄ ---------------- */
+/* 导出⌄ / 发送短信⌄ */
 
 const exportRef = ref<{ submit: () => Promise<void> } | null>(null);
 
@@ -351,7 +351,7 @@ function handleSmsSelect(key: string): void {
   });
 }
 
-/* ---------------- 底栏「更多操作⌄」 ---------------- */
+/* 底栏「更多操作⌄」 */
 
 /** 原型的更多操作项：置顶记录 / 删除记录 */
 const moreOptions = computed(() => {
@@ -397,7 +397,7 @@ function handleRemoveSelected(): void {
   });
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = rows.value.map(row => row.id);

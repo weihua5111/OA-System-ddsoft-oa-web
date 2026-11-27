@@ -816,7 +816,7 @@ watch(
 
     <!--
  人员选择器：负责人/监控人/抄送人/项目成员四类共用，靠 userSelectorTarget 区分。
-         20261015 迁移为 design 版：命令式 ref.show() 打开，@confirm 取结果，limit=100 放宽多选上限 
+         20261015 迁移为 design 版：命令式 ref.show() 打开，@confirm 取结果，limit=100 放宽多选上限
 -->
     <UserSelector ref="userSelectorRef" :limit="100" @confirm="handleUserConfirm" />
   </NModal>

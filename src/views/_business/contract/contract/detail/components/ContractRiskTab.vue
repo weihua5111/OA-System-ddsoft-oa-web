@@ -65,7 +65,7 @@ import type { RiskCategory, RiskDistributionItem, RiskFormData, RiskItem, RiskSt
 import { RISK_CATEGORY_MAP, RISK_LEVEL_COLORS, RISK_STATUS_MAP } from '../../types';
 import { fetchRiskDistribution, fetchRiskList, fetchRiskStats, fetchRiskTrend, resolveRisk, saveRisk } from '../../api';
 
-// ==================== Props ====================
+// Props
 
 // 20261106-chenweihua props 不再作为数据来源：删除 list/stats/distribution/trend/loading
 // 五个数据型 prop，父层只传 contractId。canAdd 是权限位，保持可选并默认 true，
@@ -83,7 +83,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const message = useMessage();
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 /** 风险列表 */
 const list = ref<RiskItem[]>([]);
@@ -104,7 +104,7 @@ const trend = ref<RiskTrendItem[]>([]);
 /** 加载状态 */
 const loading = ref(false);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 风险解决率 */
 const resolveRate = computed(() => {
@@ -127,7 +127,7 @@ const categoryOptions = computed<SelectOption[]>(() =>
   }))
 );
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<RiskItem> = [
   {
@@ -278,7 +278,7 @@ const columns: DataTableColumns<RiskItem> = [
   }
 ];
 
-// ==================== 抽屉状态 ====================
+// 抽屉状态
 
 /** 详情抽屉 */
 const detailDrawerVisible = ref(false);
@@ -330,14 +330,14 @@ const formRules = {
   }
 };
 
-// ==================== 计算表单风险值 ====================
+// 计算表单风险值
 
 /** 风险值实时预览（纯乘法；等级由服务端推导，不在此判定） */
 const computedRiskValue = computed(() => {
   return addFormData.value.probability * addFormData.value.impact;
 });
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 /**
  * 统一加载入口：并行拉取列表/统计/分布/趋势。
@@ -375,7 +375,7 @@ async function load() {
 
 watch(() => props.contractId, load, { immediate: true });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 打开详情抽屉 */
 function handleDetail(item: RiskItem) {
@@ -459,7 +459,7 @@ function handleRefresh() {
   load();
 }
 
-// ==================== 责任人选择（UserSelector） ====================
+// 责任人选择（UserSelector）
 
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
@@ -479,7 +479,7 @@ function handleUserConfirm(users: Array<{ id: number | string; name: string; pho
   addFormData.value.handlerName = user.name;
 }
 
-// ==================== 日期工具 ====================
+// 日期工具
 
 /**
  * 毫秒时间戳 -> 后端要的 'yyyy-MM-dd'

@@ -46,18 +46,18 @@ defineOptions({
 const message = useMessage();
 const dialog = useDialog();
 
-// ========== 状态 ==========
+// 状态
 const loading = ref(false);
 const saving = ref(false);
 const carouselList = shallowRef<defs.flowengine.Carousel[]>([]);
 const applicationList = shallowRef<defs.flowengine.Application[]>([]);
 
-// ========== 模板框状态 ==========
+// 模板框状态
 const modalVisible = ref(false);
 const modalTitle = computed(() => (editingCarousel.value.id ? $t('common.edit') : $t('common.add')));
 const isEdit = computed(() => Boolean(editingCarousel.value.id));
 
-// ========== 编辑中的轮播图数据 ==========
+// 编辑中的轮播图数据
 const editingCarousel = shallowReactive<defs.flowengine.Carousel>({
   id: undefined,
   name: '',
@@ -73,30 +73,30 @@ const editingCarousel = shallowReactive<defs.flowengine.Carousel>({
   imgList: []
 });
 
-// ========== 图片预览 ==========
+// 图片预览
 const previewVisible = ref(false);
 const previewUrl = ref('');
 
-// ========== 轮播图样式选项 ==========
+// 轮播图样式选项
 const carouselStyleOptions = [
   { label: '左右展开', value: 0 },
   { label: '合并轮播', value: 1 },
   { label: '宫格', value: 2 }
 ];
 
-// ========== 菜单布局选项 ==========
+// 菜单布局选项
 const menuLayoutOptions = [
   { label: '顶部', value: 'top' },
   { label: '左侧', value: 'left' }
 ];
 
-// ========== 应用样式选项 ==========
+// 应用样式选项
 const squareStyleOptions = [
   { label: '方形', value: 0 },
   { label: '正方形', value: 1 }
 ];
 
-// ========== 轮播图表格列 ==========
+// 轮播图表格列
 const columns: DataTableColumns<defs.flowengine.Carousel> = [
   { title: $t('page.personalSetting.carousel.carouselName'), key: 'name', width: 150 },
   {
@@ -161,7 +161,7 @@ const columns: DataTableColumns<defs.flowengine.Carousel> = [
   }
 ];
 
-// ========== 图片表格列定义 ==========
+// 图片表格列定义
 const imageColumns: DataTableColumns<any> = [
   { title: $t('page.personalSetting.carousel.imageName'), key: 'name', width: 120 },
   {
@@ -228,7 +228,7 @@ const imageColumns: DataTableColumns<any> = [
   }
 ];
 
-// ========== 图片编辑状态 ==========
+// 图片编辑状态
 const imageModalVisible = ref(false);
 const editingImage = shallowReactive<any>({
   name: '',
@@ -248,12 +248,12 @@ const titlePositionOptions = [
   { label: '右对齐', value: 'right' }
 ];
 
-// ========== 表单验证 ==========
+// 表单验证
 const rules: Record<string, FormItemRule[]> = {
   name: [{ required: true, message: '请输入轮播图名称', trigger: 'blur' }]
 };
 
-// ========== 数据加载 ==========
+// 数据加载
 async function loadData() {
   loading.value = true;
   try {
@@ -274,7 +274,7 @@ async function loadData() {
   }
 }
 
-// ========== 轮播图操作 ==========
+// 轮播图操作
 function handleAdd() {
   Object.assign(editingCarousel, {
     id: undefined,
@@ -369,7 +369,7 @@ function handleCopyUrl(row: defs.flowengine.Carousel) {
     });
 }
 
-// ========== 应用选择 ==========
+// 应用选择
 const selectedAppList = computed({
   get: () => {
     if (!editingCarousel.selectedApp) return [];
@@ -391,7 +391,7 @@ const appOptions = computed(() =>
   }))
 );
 
-// ========== 图片操作 ==========
+// 图片操作
 function handleAddImage() {
   editingImageIndex.value = -1;
   Object.assign(editingImage, {
@@ -443,7 +443,7 @@ function handlePreviewImage(row: any) {
   }
 }
 
-// ========== 图片上传 ==========
+// 图片上传
 const uploadRef = ref();
 const uploading = ref(false);
 

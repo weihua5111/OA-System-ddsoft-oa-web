@@ -41,7 +41,7 @@ const showDesignLoginBridge = computed(() => false); // 禁用设计器登录弹
     <GlobalContent :show-padding="showPadding" class="min-h-0 flex-1 overflow-hidden" />
     <!--
  20260816-主题配置抽屉：空白布局（/wecom 等新窗口独立页）也能打开主题配置，
-         与全局头部用户头像下拉菜单里的「主题配置」效果一致 
+         与全局头部用户头像下拉菜单里的「主题配置」效果一致
 -->
     <ThemeDrawer />
   </div>

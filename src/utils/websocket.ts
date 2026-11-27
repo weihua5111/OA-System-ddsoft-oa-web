@@ -329,7 +329,7 @@ export const initWebSocket = (url: string) => {
           return;
         }
 
-        // ===== 站内信通知（后端 FlowEngineNoticeUtils 推送，type="1"） =====
+        // 站内信通知（后端 FlowEngineNoticeUtils 推送，type="1"）
         // 消息格式: {type:"1", message:{id, content, moduleCode, functionName, contentUrl, userName, ...}}
         if (parsed && parsed.type === '1' && parsed.message) {
           const notice = parsed.message;

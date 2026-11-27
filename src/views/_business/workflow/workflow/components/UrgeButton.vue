@@ -18,7 +18,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'UrgeButton' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** 流程数据ID */
@@ -37,7 +37,7 @@ interface Emits {
   (e: 'error', message: string): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 
 const message = useMessage();
 
@@ -58,7 +58,7 @@ const urgeOptions = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载催办状态 */
 async function loadUrgeStatus() {
@@ -145,7 +145,7 @@ function formatRemainTime(seconds: number): string {
   return `${minutes}分钟后可再次催办`;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadUrgeStatus();

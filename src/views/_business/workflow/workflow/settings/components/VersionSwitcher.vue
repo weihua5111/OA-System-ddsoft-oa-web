@@ -53,7 +53,7 @@ const { status, isLatest, hasUnsaved, saving, dirtyStepIds } = storeToRefs(store
 const dialog = useDialog();
 const message = useMessage();
 
-// ============ 计算属性 ============
+// 计算属性
 
 const currentModelId = computed(() => props.modelId);
 
@@ -114,7 +114,7 @@ const versionOptions = computed(() =>
   }))
 );
 
-// ============ 事件处理 ============
+// 事件处理
 
 function onVersionChange(value: string) {
   const [mid, ver] = value.split(':');

@@ -56,7 +56,7 @@ async function request<T = unknown>(config: Parameters<typeof flatRequest>[0]): 
   return res.data as T;
 }
 
-/* ============================ 组合 ============================ */
+/* 组合 */
 
 export const pmProgramApi = {
   page: (params?: Q) => request<PmPageResult<PmProgram>>({ url: '/pm/program/page', method: 'get', params }),
@@ -68,7 +68,7 @@ export const pmProgramApi = {
   remove: (ids: string) => request<undefined>({ url: `/pm/program/${ids}`, method: 'delete' })
 };
 
-/* ============================ 类型模板 ============================ */
+/* 类型模板 */
 
 export const pmTypeApi = {
   list: (params?: Q) => request<PmProjectType[]>({ url: '/pm/type/list', method: 'get', params }),
@@ -79,7 +79,7 @@ export const pmTypeApi = {
   remove: (ids: string) => request<undefined>({ url: `/pm/type/${ids}`, method: 'delete' })
 };
 
-/* ============================ 项目 ============================ */
+/* 项目 */
 
 export const pmProjectApi = {
   page: (params?: Q) => request<PmPageResult<PmProject>>({ url: '/pm/project/page', method: 'get', params }),
@@ -101,7 +101,7 @@ export const pmProjectApi = {
   remove: (ids: string) => request<undefined>({ url: `/pm/project/${ids}`, method: 'delete' })
 };
 
-/* ============================ 成员 / 干系人 ============================ */
+/* 成员 / 干系人 */
 
 export const pmMemberApi = {
   list: (projectId: string) => request<PmMember[]>({ url: '/pm/member/list', method: 'get', params: { projectId } }),
@@ -119,7 +119,7 @@ export const pmStakeholderApi = {
   remove: (ids: string) => request<undefined>({ url: `/pm/stakeholder/${ids}`, method: 'delete' })
 };
 
-/* ============================ 阶段 / 里程碑 ============================ */
+/* 阶段 / 里程碑 */
 
 export const pmStageApi = {
   list: (projectId: string) => request<PmStage[]>({ url: '/pm/stage/list', method: 'get', params: { projectId } }),
@@ -138,7 +138,7 @@ export const pmMilestoneApi = {
     request<undefined>({ url: `/pm/milestone/${id}/accept`, method: 'post', data: { result, note } })
 };
 
-/* ============================ 任务 ============================ */
+/* 任务 */
 
 export const pmTaskApi = {
   page: (params?: Q) => request<PmPageResult<PmTask>>({ url: '/pm/task/page', method: 'get', params }),
@@ -169,7 +169,7 @@ export const pmTaskApi = {
     request<PmPageResult<PmActivity>>({ url: `/pm/task/${id}/activities`, method: 'get', params })
 };
 
-/* ============================ 迭代 / 基线 ============================ */
+/* 迭代 / 基线 */
 
 export const pmIterationApi = {
   list: (projectId: string) =>
@@ -198,7 +198,7 @@ export const pmBaselineApi = {
   remove: (ids: string) => request<undefined>({ url: `/pm/baseline/${ids}`, method: 'delete' })
 };
 
-/* ============================ 工时 / 费率 ============================ */
+/* 工时 / 费率 */
 
 export const pmWorklogApi = {
   page: (params?: Q) => request<PmPageResult<PmWorklog>>({ url: '/pm/worklog/page', method: 'get', params }),
@@ -223,7 +223,7 @@ export const pmRateApi = {
   remove: (ids: string) => request<undefined>({ url: `/pm/rate/${ids}`, method: 'delete' })
 };
 
-/* ============================ 风险 / 问题 / 变更 ============================ */
+/* 风险 / 问题 / 变更 */
 
 export const pmRiskApi = {
   page: (params?: Q) => request<PmPageResult<PmRisk>>({ url: '/pm/risk/page', method: 'get', params }),
@@ -253,7 +253,7 @@ export const pmChangeApi = {
   remove: (ids: string) => request<undefined>({ url: `/pm/change/${ids}`, method: 'delete' })
 };
 
-/* ============================ 预算 / 费用 ============================ */
+/* 预算 / 费用 */
 
 export const pmBudgetApi = {
   items: (projectId: string) =>
@@ -278,7 +278,7 @@ export const pmCostApi = {
   remove: (ids: string) => request<undefined>({ url: `/pm/cost/${ids}`, method: 'delete' })
 };
 
-/* ============================ 文档 / 评论 / 附件 / 活动 ============================ */
+/* 文档 / 评论 / 附件 / 活动 */
 
 export const pmDocApi = {
   dirTree: (projectId: string) =>
@@ -314,11 +314,11 @@ export const pmActivityApi = {
   page: (params?: Q) => request<PmPageResult<PmActivity>>({ url: '/pm/activity/page', method: 'get', params })
 };
 
-/* ============================ 通知 / 规则 ============================ */
+/* 通知 / 规则 */
 
 export const pmNotificationApi = {
   page: (params?: Q) => request<PmPageResult<PmNotification>>({ url: '/pm/notification/page', method: 'get', params }),
-  unreadCount: () => request<number>({ url: '/pm/notification/unread-count', method: 'get' }),
+  unreadCount: () => request<number | string>({ url: '/pm/notification/unread-count', method: 'get' }),
   read: (id: string) => request<undefined>({ url: `/pm/notification/${id}/read`, method: 'post' }),
   readAll: () => request<undefined>({ url: '/pm/notification/read-all', method: 'post' })
 };
@@ -331,7 +331,7 @@ export const pmRuleApi = {
   remove: (ids: string) => request<undefined>({ url: `/pm/rule/${ids}`, method: 'delete' })
 };
 
-/* ============================ 报表 / 资源 ============================ */
+/* 报表 / 资源 */
 
 export const pmReportApi = {
   projectDashboard: (projectId: string) =>
@@ -360,10 +360,10 @@ export const pmResourceApi = {
   levelApply: (shifts: Q[]) => request<Q>({ url: '/pm/resource/level/apply', method: 'post', data: { shifts } })
 };
 
-/* ============================ 导入导出 / 回收站 / 搜索 / 我的 / meta ============================ */
+/* 导入导出 / 回收站 / 搜索 / 我的 / meta */
 
 export const pmIoApi = {
-  templateUrl: (kind: string) => `/dev-api/pm/io/template?kind=${kind}`,
+  templateUrl: (kind: string) => `${import.meta.env.VITE_APP_BASE_API || '/dev-api'}/pm/io/template?kind=${kind}`,
   /** 20261127-chenweihua：模板带鉴权，a-href 不携带 Authorization，改 blob 下载 */
   downloadTemplate: (kind: string) =>
     request<Blob>({ url: '/pm/io/template', method: 'get', params: { kind }, responseType: 'blob' }),
@@ -381,7 +381,8 @@ export const pmIoApi = {
     form.append('projectId', projectId);
     return request<Q>({ url: '/pm/io/import', method: 'post', data: form });
   },
-  export: (body: Q) => request<Blob>({ url: '/pm/io/export', method: 'post', data: body, responseType: 'blob' })
+  /** 20261127-chenweihua：后端 @RequestParam 取值，参数必须走 query 而非 JSON body */
+  export: (body: Q) => request<Blob>({ url: '/pm/io/export', method: 'post', params: body, responseType: 'blob' })
 };
 
 export const pmRecycleApi = {

@@ -2,7 +2,7 @@
   20261101-chenweihua
   AffairsHallViewer — 办事平台（业务组件 biz-affairsHall）
 
-  意图：把 /wecom/hall/home 的政务办事大厅**整页**搬进画布，和「办事通」同组展示。
+  意图：把 /wecom/hall/home 的政务办事大厅整页搬进画布，和「办事通」同组展示。
   不做第二套静态还原——直接复用真实组件 `views/wecom/components/wecom-hall.vue`，
   这样大厅改版时设计器里的组件自动跟着变，不会出现「画布一套、真实页面另一套」。
 

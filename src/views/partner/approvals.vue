@@ -132,9 +132,7 @@ function clickStat(key: string | null): void {
   statusFilter.value = key as ApprovalStatus | null;
 }
 
-// ------------------------------------------------------------
 // 审批操作弹窗
-// ------------------------------------------------------------
 const target = ref<ApprovalTask | null>(null);
 
 function openTask(t: ApprovalTask): void {

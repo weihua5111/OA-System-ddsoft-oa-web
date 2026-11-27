@@ -23,7 +23,7 @@ async function get(url: string, params?: Record<string, any>): Promise<any> {
   return unwrap(resp);
 }
 
-// ===== 核心四单据（onboarding/regularization/transfer/offboarding）=====
+// 核心四单据（onboarding/regularization/transfer/offboarding）
 /** 生效（单事务联动：建档/转正/异动/离职+年假结算），POST /hr/{resource}/{id}/effect */
 export async function hrEffect(resource: string, id: string): Promise<void> {
   await post(`/hr/${resource}/${id}/effect`);
@@ -37,7 +37,7 @@ export async function hrDocAction(
   await post(`/hr/${resource}/${id}/action`, undefined, { action: opts.action, comment: opts.comment || undefined });
 }
 
-// ===== 假勤单据（attRequest 专用六端点，submit 含冻结、reject/cancel 含解冻、effect 五类联动）=====
+// 假勤单据（attRequest 专用六端点，submit 含冻结、reject/cancel 含解冻、effect 五类联动）
 export type HrAttAction = 'submit' | 'approve' | 'reject' | 'cancel' | 'effect' | 'resubmit';
 export async function hrAttAction(id: string, action: HrAttAction, comment?: string): Promise<void> {
   const params = action === 'approve' || action === 'reject' ? { comment: comment || undefined } : undefined;
@@ -56,7 +56,7 @@ export async function hrLockMonthly(id: string, lock: boolean): Promise<void> {
   await post(`/hr/attendanceMonthly/${id}/${lock ? 'lock' : 'unlock'}`);
 }
 
-// ===== 薪酬核算（payrollRun 流水线 + payrollDetail 签收/mine）=====
+// 薪酬核算（payrollRun 流水线 + payrollDetail 签收/mine）
 /** 新建核算单（draftId 幂等/同月同 scope 拒在服务层），返回 run id 字符串 */
 export async function hrCreateRun(cmd: { month: string; scopeDeptIds: string[]; draftId?: string }): Promise<string> {
   const data: any = { month: cmd.month, scopeDeptIds: cmd.scopeDeptIds };
@@ -88,7 +88,7 @@ export async function hrMyPayslips(month?: string): Promise<any[]> {
   return Array.isArray(rows) ? rows : [];
 }
 
-// ===== 招聘 Offer / 绩效 / 培训自助（talent 专用端点）=====
+// 招聘 Offer / 绩效 / 培训自助（talent 专用端点）
 /** 人才跟进追加（B4-T4 Important-1：通用 PUT 的 HrTalentCmd 无 follows 字段会静默丢跟进），
  * POST /hr/talent/{id}/follow——只提交 text，time/by 服务端赋值（审计防伪造），成功后调用方 reload talents 装配刷新 */
 export async function hrTalentFollow(id: string, text: string): Promise<void> {
@@ -123,7 +123,7 @@ export async function hrConfirmPerf(taskId: string): Promise<any> {
   return post(`/hr/perfTask/${taskId}/confirm`);
 }
 
-// ===== 分析聚合（B4-T1 服务端驾驶舱/六报表）=====
+// 分析聚合（B4-T1 服务端驾驶舱/六报表）
 /** 驾驶舱全量聚合（7 卡片+结构/趋势/漏斗/分布/成本），GET /hr/dashboard */
 export async function hrDashboard(): Promise<any> {
   return get('/hr/dashboard');

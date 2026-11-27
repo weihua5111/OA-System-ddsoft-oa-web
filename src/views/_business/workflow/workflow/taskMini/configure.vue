@@ -23,7 +23,7 @@ defineOptions({ name: 'TaskMiniConfigure' });
 const message = useMessage();
 const taskMiniStore = useTaskMiniStore();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 界面模式 */
 const uiType = ref('3');
@@ -109,13 +109,13 @@ const saveLoading = ref(false);
 const userSelectorRef = ref();
 const userSelectorLimit = ref(0);
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadConfig();
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载配置 */
 function loadConfig() {

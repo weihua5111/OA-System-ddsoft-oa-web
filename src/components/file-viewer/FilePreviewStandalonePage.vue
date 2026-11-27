@@ -193,7 +193,7 @@ function handleDownload() {
   </div>
   <!--
  20261126-chenweihua：悬浮「关闭」按钮。预览引擎铺满整屏，按钮固定在右上角、
-       层级压过 NModal（naive-ui 弹层 z-index 约 2000+），不占内容区布局 
+       层级压过 NModal（naive-ui 弹层 z-index 约 2000+），不占内容区布局
 -->
   <NButton class="standalone-close" size="small" data-no-file-preview @click="closeWindow">关闭</NButton>
 </template>

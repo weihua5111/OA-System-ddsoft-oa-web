@@ -7,7 +7,7 @@
  * 日卡是「今天的检查/记录」（一条记录只代表某一天，不参与周次统计）。
  *
  * 三条与后端契约对齐的硬约束，写错任何一条都会静默产生脏数据：
- * 1. 日卡的 `cycle_week` 由后端强制改写为 0 哨兵，**前端不传周次**；
+ * 1. 日卡的 `cycle_week` 由后端强制改写为 0 哨兵，前端不传周次；
  *    0 不是合法周次（合法周次恒 ≥1），日历铺格 / 漏填提醒 / 最近信心度三处都按周取数，
  *    日卡落 0 正好被这三处天然跳过。
  * 2. 后端按 (KR, 日期) 去重，同一天第二次提交直接报错。故这里把「今天已记录的 KR」
@@ -31,7 +31,7 @@ import type { Confidence, OkrCheckin, OkrCheckinPlanOption, OkrKeyResult } from 
 const props = defineProps<{
   /** 当前筛选范围内的全部 KR */
   krs: OkrKeyResult[];
-  /** 该范围内已落库的**日卡**（按日期倒序，由页面切好粒度再传入） */
+  /** 该范围内已落库的日卡（按日期倒序，由页面切好粒度再传入） */
   dayRecords: OkrCheckin[];
   /** 周期未归档且取到周期时才允许提交 */
   canCheckin: boolean;
@@ -49,7 +49,7 @@ const store = useOkrStore();
 
 /**
  * 本地日期的 YYYY-MM-DD。
- * 🔴 不能用 `new Date().toISOString().slice(0, 10)`：那按 UTC 切，
+ *  不能用 `new Date().toISOString().slice(0, 10)`：那按 UTC 切，
  * 东八区每天 0~8 点会算成「昨天」，默认日期一开就错一天。
  */
 function localToday(): string {
@@ -75,10 +75,10 @@ const planOptions = computed(() => props.planOptionsByKr.get(selectedId.value ??
 /** 任务候选跟随已选计划 */
 const taskOptions = computed(() => planOptions.value.find(item => item.value === formPlanId.value)?.tasks ?? []);
 
-/* ---------- 派生：某一天记了哪些 KR ---------- */
+/* 派生：某一天记了哪些 KR */
 
 /**
- * 日卡序列。🔴 不在这里再排一次序（20261110-chenweihua 审计 B11）：
+ * 日卡序列。 不在这里再排一次序（20261110-chenweihua 审计 B11）：
  * prop 契约已写明「按日期倒序，由页面切好粒度再传入」，页面那边也确实排过了
  * （`checkin/index.vue` 的 `dayRecords`）。组件内再 `slice().sort()` 一遍，
  * 结果完全相同却每次重算都多复制 + 排序一整轮，还会让读代码的人怀疑两处口径不一致。
@@ -115,7 +115,7 @@ const lastOfDay = computed<OkrCheckin | null>(
 
 const futureDate = computed(() => formDate.value > today);
 
-/* ---------- naive-ui 显式 setter（本仓 ESLint 禁 v-model:xxx） ---------- */
+/* naive-ui 显式 setter（本仓 ESLint 禁 v-model:xxx） */
 
 function setDate(value: string | null): void {
   formDate.value = value ?? today;
@@ -159,7 +159,7 @@ function backToToday(): void {
   formDate.value = today;
 }
 
-/* ---------- 提交 ---------- */
+/* 提交 */
 
 /** 可提交的四道门槛任一不满足即禁用，原因分别显示在各自控件旁边，不做静默禁用 */
 const canSubmit = computed(

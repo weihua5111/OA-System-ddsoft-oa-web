@@ -53,7 +53,7 @@ function getImageUrl(path?: string): string {
   return `/api${path}`;
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const groupLoading = ref(false);
 
@@ -96,7 +96,7 @@ const appColumns = computed(() => {
   return 5;
 });
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 可见的分类列表 */
 const visibleGroupList = computed(() => {
@@ -108,7 +108,7 @@ const hasMoreGroups = computed(() => {
   return visibleGroupCount.value < groupList.value.length;
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 解析 first 参数 */
 function parseFirstParam() {
@@ -291,7 +291,7 @@ function leaveApp() {
   hoveredAppId.value = null;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   parseFirstParam();
   refresh();

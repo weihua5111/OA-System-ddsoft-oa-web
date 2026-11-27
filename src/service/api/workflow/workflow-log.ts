@@ -8,7 +8,7 @@
  */
 import { request } from '@/service/request';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 日志状态 */
 export interface LogStatus {
@@ -188,9 +188,9 @@ export interface PerformanceLogEntry {
   clientIp?: string;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
-// ==================== 日志控制 ====================
+// 日志控制
 
 /**
  * 获取日志状态
@@ -283,7 +283,7 @@ export function fetchPerformanceLogStatus() {
   });
 }
 
-// ==================== 新日志监控 ====================
+// 新日志监控
 
 /**
  * 获取新日志列表
@@ -340,7 +340,7 @@ export function fetchLogTrend() {
   });
 }
 
-// ==================== 压缩日志 ====================
+// 压缩日志
 
 /**
  * 获取压缩日志列表
@@ -375,7 +375,7 @@ export function fetchCompressedLogList() {
   });
 }
 
-// ==================== 日志监控 ====================
+// 日志监控
 
 /**
  * 获取业务日志列表
@@ -401,7 +401,7 @@ export function fetchLogAnalysis(params?: { startTime?: string; endTime?: string
   });
 }
 
-// ==================== 性能日志 ====================
+// 性能日志
 
 /**
  * 获取性能日志列表
@@ -431,7 +431,7 @@ export function fetchPerformanceLogContent(fileName: string) {
   });
 }
 
-// ==================== 业务日志 ====================
+// 业务日志
 
 /**
  * 获取业务日志列表（备用）

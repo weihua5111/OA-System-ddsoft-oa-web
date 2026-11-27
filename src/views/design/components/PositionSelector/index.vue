@@ -15,14 +15,14 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'PositionSelector' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface PositionItem {
   label: string;
   value: string;
 }
 
-// ==================== 状态 ====================
+// 状态
 
 const dialogVisible = ref(false);
 const loading = ref(false);
@@ -31,14 +31,14 @@ const searchKeyword = ref('');
 const selectedValue = ref<string>('');
 const selectedPosition = ref<PositionItem | null>(null);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 const filteredList = computed(() => {
   if (!searchKeyword.value) return positionList.value;
   return positionList.value.filter(item => item.label.toLowerCase().includes(searchKeyword.value.toLowerCase()));
 });
 
-// ==================== 方法 ====================
+// 方法
 
 async function loadData() {
   loading.value = true;
@@ -92,7 +92,7 @@ function handleClose() {
   searchKeyword.value = '';
 }
 
-// ==================== 暴露方法 ====================
+// 暴露方法
 
 function show(preSelectedPosition?: PositionItem) {
   dialogVisible.value = true;

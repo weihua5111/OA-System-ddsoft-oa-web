@@ -413,7 +413,7 @@ export function getHotSearches(limit: number = 10) {
   });
 }
 
-// ========== 前端持久化配置 API ==========
+// 前端持久化配置 API
 
 /**
  * 获取IM前端持久化配置
@@ -431,7 +431,7 @@ export function getPersistDebugInfo() {
   return Promise.resolve({ data: null as unknown as any, error: null });
 }
 
-// ========== 消息收藏相关 API（P1-6：/fe/im/favorite） ==========
+// 消息收藏相关 API（P1-6：/fe/im/favorite）
 
 /** 添加消息收藏 */
 export function addFavorite(params: { msgId: string }) {

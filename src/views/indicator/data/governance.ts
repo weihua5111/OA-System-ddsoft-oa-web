@@ -23,7 +23,7 @@ import type {
 } from '@/types/api/indicator';
 import { INDICATORS, OPS_TRACE, round } from './demo';
 
-/* ==================== 语义层 ==================== */
+/* 语义层 */
 
 /** 语义维度池：按指标域给出可分组维度 */
 const DIMENSION_POOL: Record<string, { name: string; code: string; type: string }[]> = {
@@ -101,7 +101,7 @@ INDICATORS.forEach((ind, i) => {
   };
 });
 
-/* ==================== 口径版本 ==================== */
+/* 口径版本 */
 
 export const CALIBER_VERSIONS: Record<
   string,
@@ -136,7 +136,7 @@ INDICATORS.forEach(ind => {
   ];
 });
 
-/* ==================== 单位换算 ==================== */
+/* 单位换算 */
 
 export const UNIT_CONVERSIONS: UnitConversion[] = [
   { from: '亿元', to: '万元', factor: 10000, levels: '网/省/地市' },
@@ -146,7 +146,7 @@ export const UNIT_CONVERSIONS: UnitConversion[] = [
   { from: '亿千瓦时', to: '万千瓦时', factor: 10000, levels: '全层级' }
 ];
 
-/* ==================== 指标关系 ==================== */
+/* 指标关系 */
 
 export const RELATIONS: Record<string, IndicatorRelation[]> = {};
 
@@ -176,7 +176,7 @@ INDICATORS.forEach((ind, i) => {
   RELATIONS[ind.id] = rows;
 });
 
-/* ==================== 血缘 ==================== */
+/* 血缘 */
 
 const CONSUMER_KINDS = [
   { kind: '看板', name: '监测首页 · 关键指标区', owner: '运监中心' },
@@ -253,7 +253,7 @@ export function lineageImpactOf(indicatorId: string): LineageImpact {
   };
 }
 
-/* ==================== 订阅与通知渠道 ==================== */
+/* 订阅与通知渠道 */
 
 /** 受影响衍生指标越多，变更风险越高 */
 function riskOf(count: number): '高' | '中' | '低' {
@@ -300,7 +300,7 @@ export const SUBSCRIPTIONS: Subscription[] = INDICATORS.slice(0, 6).map((ind, i)
   nextAt: i === 5 ? '' : '2026-10-29 08:00'
 }));
 
-/* ==================== 告警治理 ==================== */
+/* 告警治理 */
 
 export const ALERT_SILENCES: AlertSilence[] = [
   {

@@ -31,7 +31,7 @@ import { fetchStatistics } from '../api';
 
 defineOptions({ name: 'CrmStatistics' });
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const activeTab = ref('overview');
@@ -44,7 +44,7 @@ const stats = ref<any>({
   bySource: []
 });
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 function formatCurrency(value: number): string {
   if (value >= 100000000) {
@@ -56,7 +56,7 @@ function formatCurrency(value: number): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadData() {
   loading.value = true;
@@ -68,7 +68,7 @@ async function loadData() {
   }
 }
 
-// ==================== 表格列 ====================
+// 表格列
 
 const sourceColumns: DataTableColumns<any> = [
   { title: '来源渠道', key: 'source', width: 150 },
@@ -128,7 +128,7 @@ const industryColumns: DataTableColumns<any> = [
   }
 ];
 
-// ==================== 图表数据 ====================
+// 图表数据
 
 const trendChartData = computed(() => {
   return (
@@ -151,7 +151,7 @@ const barChartData = computed(() => {
   }));
 });
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();

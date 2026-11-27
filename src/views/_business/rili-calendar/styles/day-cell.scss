@@ -2,7 +2,7 @@
  * 20261021-chenweihua-腾讯日历「日程管理」复刻页：日期数字单元格的共用样式
  *
  * 被依赖：components/MonthCalendar.vue、components/TimeGridCalendar.vue
- * 约束：月视图的 42 格与周/日视图的表头用的是**同一套**日期数字组件（参考页 module 7708），
+ * 约束：月视图的 42 格与周/日视图的表头用的是同一套日期数字组件（参考页 module 7708），
  *      所以「今 / 选中圆圈 / 休班角标 / 农历」这几条规则必须共用一份，
  *      复制两份改一处漏一处是这类样式最常见的 bug 来源。
  *      （本文件被 <style scoped> 里的 @use 引入，规则会随宿主组件一起被 scoped 化）

@@ -113,7 +113,7 @@ function formatDate(timestamp: number | null): string {
       :disabled="readonly"
       require-mark-placement="right-hang"
     >
-      <!-- ========== 一、核心基础字段 ========== -->
+      <!-- 一、核心基础字段 -->
       <div class="section-title">
         <NText strong>一、核心基础字段</NText>
         <NText depth="3" style="margin-left: 8px">（必填项）</NText>
@@ -187,7 +187,7 @@ function formatDate(timestamp: number | null): string {
 
       <NDivider />
 
-      <!-- ========== 二、详细信息字段 ========== -->
+      <!-- 二、详细信息字段 -->
       <div class="section-title">
         <NText strong>二、详细信息字段</NText>
         <NText depth="3" style="margin-left: 8px">（常用信息）</NText>
@@ -268,7 +268,7 @@ function formatDate(timestamp: number | null): string {
 
       <NDivider />
 
-      <!-- ========== 三、业务相关字段 ========== -->
+      <!-- 三、业务相关字段 -->
       <div class="section-title">
         <NText strong>三、业务相关字段</NText>
         <NText depth="3" style="margin-left: 8px">（CRM常用）</NText>
@@ -417,7 +417,7 @@ function formatDate(timestamp: number | null): string {
 
       <NDivider />
 
-      <!-- ========== 四、企业客户专用字段 ========== -->
+      <!-- 四、企业客户专用字段 -->
       <div class="section-title">
         <NText strong>四、企业客户专用字段</NText>
         <NText depth="3" style="margin-left: 8px">（企业客户填写）</NText>

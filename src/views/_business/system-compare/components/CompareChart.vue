@@ -36,7 +36,7 @@ interface Props {
   thresholds?: AlertThreshold[];
 }
 
-// ==================== 常量 ====================
+// 常量
 // 图表颜色
 const CHART_COLORS = [
   '#1890ff', // 蓝色
@@ -54,13 +54,13 @@ const RADAR_INDICATORS = [
   { name: '并发连接', max: 200 }
 ];
 
-// ==================== 状态 ====================
+// 状态
 const chartRef = ref<HTMLDivElement | null>(null);
 const loading = ref(false);
 
 let chartInstance: echarts.ECharts | null = null;
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 柱状图数据 */
 const barChartData = computed(() => {
@@ -111,7 +111,7 @@ const currentChartOption = computed<EChartsOption>(() => {
   return getBarOption();
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 获取柱状图配置 */
 function getBarOption(): EChartsOption {
@@ -289,7 +289,7 @@ async function exportChartImage(): Promise<string | null> {
   });
 }
 
-// ==================== 监听 ====================
+// 监听
 
 watch(
   () => props.systems,
@@ -306,7 +306,7 @@ watch(
   }
 );
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   initChart();
@@ -319,7 +319,7 @@ onUnmounted(() => {
   chartInstance?.dispose();
 });
 
-// ==================== 暴露 ====================
+// 暴露
 
 defineExpose({
   refreshChart,

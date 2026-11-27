@@ -29,7 +29,7 @@ defineOptions({ name: 'WorkflowFreeFlowApplication' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const submitting = ref(false);
 const definitionOptions = ref<{ label: string; value: string }[]>([]);
@@ -51,12 +51,12 @@ const urgencyOptions = [
   { label: '非常紧急', value: 'very_urgent' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 const isValid = computed(() => {
   return formData.definitionId && formData.title && formData.targetUserId;
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载流程列表 */
 async function loadDefinitions() {
@@ -118,7 +118,7 @@ function handleReset() {
   formData.targetUserName = '';
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadDefinitions();
 });

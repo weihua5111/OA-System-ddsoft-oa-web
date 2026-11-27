@@ -237,7 +237,7 @@ const customerOptions = [
   { label: '上海市小米科技有限公司', value: 'cust_5' }
 ];
 
-// ==================== 回款计划编辑器 ====================
+// 回款计划编辑器
 const paymentPlanEditorVisible = ref(false);
 const paymentPlanEditingIndex = ref<number | null>(null);
 const paymentPlanEditForm = ref<PaymentPlanItem>({

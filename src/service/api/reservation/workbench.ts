@@ -31,7 +31,7 @@ export function manualDispatch(data: { orderId: string; providerUserId: string }
 }
 
 /**
- * 自动派单（**会真实改单**：命中候选即建立派单记录并流转订单）。
+ * 自动派单（会真实改单：命中候选即建立派单记录并流转订单）。
  * 审计修复：原实现把本接口当作「拉候选」用——打开派单面板就会静默把单派出去，
  * 且返回类型写的是 DispatchCandidate[]，与后端的 DispatchResultVO 也不符。
  * 只读地看候选请用 {@link fetchDispatchCandidates}。
@@ -124,7 +124,7 @@ export function passQueue(data: { ticketNo: string; policy: string }) {
 
 /**
  * 催办待办。
- * 入参是**待办 id**（fe_rsv_order_task.id），不是订单 id；
+ * 入参是待办 id（fe_rsv_order_task.id），不是订单 id；
  * 20261009-audit：后端 workbenchPending 已对派单员三 Tab 行补 taskId，工作台页已接出按钮。
  */
 export function urgeWorkbenchTask(taskId: string, reason?: string) {
@@ -235,7 +235,7 @@ export function fetchDeptStat(params: { dateFrom: string; dateTo: string; bizFor
 /**
  * 部门统计导出（真 xlsx）。
  * 20261009-audit：导出走 useDownload 的 download(url, params, filename)，
- * 它需要的是**路径字符串**而不是 request config，因此这里只导出常量；
+ * 它需要的是路径字符串而不是 request config，因此这里只导出常量；
  * 但路径仍归属本出口，避免页面把接口字面量抄进 .vue（此前 stat 页就是直接写死的）。
  */
 export const STAT_EXPORT_URL = '/reservation/stat/export';

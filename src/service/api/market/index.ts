@@ -20,9 +20,7 @@ import type {
   WikiVersion
 } from './types';
 
-// ============================================================
 // 表单市场 API
-// ============================================================
 
 /** 获取表单模板列表 */
 export function fetchFormTemplateList(params?: MarketFormTemplateQuery) {
@@ -61,9 +59,7 @@ export function fetchFormTemplateFavorite(id: string | number) {
   });
 }
 
-// ============================================================
 // 流程市场 API
-// ============================================================
 
 /** 获取流程模板列表 */
 export function fetchProcessTemplateList(params?: MarketProcessTemplateQuery) {
@@ -102,9 +98,7 @@ export function fetchProcessTemplateFavorite(id: string | number) {
   });
 }
 
-// ============================================================
 // 百科 API
-// ============================================================
 
 /** 获取百科词条列表 */
 export function fetchWikiEntryList(params?: WikiEntryQuery) {
@@ -180,9 +174,7 @@ export function fetchWikiEntryFavorite(id: string | number) {
   });
 }
 
-// ============================================================
 // 模块管理 API
-// ============================================================
 
 /** 获取模块统计信息 */
 export function fetchModuleStatistics() {
@@ -256,9 +248,7 @@ export function fetchModuleForumDelete(id: string | number) {
   });
 }
 
-// ============================================================
 // 聚合云（HHY）市场 API
-// ============================================================
 
 /** 获取 HHY 应用市场列表 */
 export function fetchHhyMarketAppList(params?: {

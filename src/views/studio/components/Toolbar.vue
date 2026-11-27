@@ -7,7 +7,7 @@
  * 被依赖：index.vue
  * 约束：
  *   1. 缩放不经 props —— 与底栏共用 ZoomControl → viewport store，避免双真源；
- *   2. **工具是唯一例外**：当前工具是跨组件会话态，放进共享 store；
+ *   2. 工具是唯一例外：当前工具是跨组件会话态，放进共享 store；
  *   3. 这里没有形态切换（2026-09-17 移除）：设计 / 原型 / 白板是融合的同一个工具。
  */
 
@@ -95,9 +95,7 @@ const themeTitle = computed(() => {
   return map[props.theme];
 });
 
-// ============================================================
 // 工具条
-// ============================================================
 
 /** 工具按钮的 Tip = 工具名 + 快捷键。20260930-chenweihua（面板UI精致化 T9）：由 title 字符串升级为结构化 Tip */
 function toolTip(id: StudioToolId): StTipValue {
@@ -160,9 +158,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onWindowKeyDown);
 });
 
-// ============================================================
 // 面板显隐菜单
-// ============================================================
 
 const panelMenuOpen = ref(false);
 const panelMenuRef = ref<HTMLElement | null>(null);
@@ -196,10 +192,8 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onPanelMenuMouseDown);
 });
 
-// ============================================================
 // 项目名双击改名（与左栏画布/页面 rename 同交互）
 // 20260918-chenweihua
-// ============================================================
 
 const renaming = ref(false);
 const editName = ref('');

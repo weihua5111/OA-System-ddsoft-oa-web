@@ -44,7 +44,7 @@ describe('im-strategy-runtime', () => {
     expect(rt.stickiness).toBe(1);
   });
 
-  // --- 回归：lastErrorStatus 全局污染导致 WS 被无谓冷却（2026-10-05 修复） ---
+  // 回归：lastErrorStatus 全局污染导致 WS 被无谓冷却（2026-10-05 修复）
 
   it('轮询的 401 不冷却 websocket（错误码按策略隔离）', () => {
     const rt = new ImStrategyRuntime();

@@ -42,7 +42,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 弹窗显示 */
 const visible = ref(false);
@@ -77,7 +77,7 @@ const processValTypeList = [
   { label: '名称', value: 'name' }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 打开弹窗 */
 function open(_processId: string, _processName: string, _processParams: ProcessParam[], _fields: FormField[]) {

@@ -137,7 +137,7 @@ export {
 
 export { getDeptUserData, getUserSelectorList, setUserFavcate } from '@/service/api/im-contacts';
 
-/** ========== 敏感词配置 ========== */
+/** 敏感词配置 */
 
 export interface SensitiveWordConfig {
   enabled: boolean;
@@ -149,7 +149,7 @@ export function fetchSensitiveWordConfig() {
   return serviceGetSensitiveWordConfig() as ReturnType<typeof request<SensitiveWordConfig>>;
 }
 
-/** ========== 消息相关 ========== */
+/** 消息相关 */
 
 export function fetchSendMessage(data: SendMessageParams) {
   return serviceSendMessageBody(data as unknown as Record<string, unknown>) as ReturnType<typeof request<undefined>>;
@@ -199,7 +199,7 @@ export function fetchMsgReadInfo(params: { msgId: string }) {
   return serviceGetMsgReadInfo({ msgIds: [params.msgId] }) as ReturnType<typeof request<ReadRecord[]>>;
 }
 
-/** ========== 会话相关 ========== */
+/** 会话相关 */
 
 export function fetchSessionList(_params?: { userId?: string }) {
   return serviceGetSessionList();
@@ -246,7 +246,7 @@ export function fetchUnpinSession(params: { userId?: string; toUserId: string; t
   return serviceCancelMsgTop({ toUserId: params.toUserId, type: params.type || 'friend' });
 }
 
-/** ========== 关注/好友接口 ========== */
+/** 关注/好友接口 */
 
 export function fetchAddAttention(toUserId: string) {
   return serviceAddAttention(toUserId);
@@ -268,7 +268,7 @@ export function fetchAddGroupUserList(_params?: { userId?: string }) {
   return serviceGetGroupCreateCandidates() as ReturnType<typeof request<string[]>>;
 }
 
-/** ========== 群组接口 ========== */
+/** 群组接口 */
 
 export function fetchGroupInfo(params: { groupId: string }) {
   return serviceGetGroupInfo(params) as ReturnType<typeof request<Group>>;
@@ -328,7 +328,7 @@ export function fetchLeaveGroup(data: { groupId: string }) {
   return serviceLeaveGroup(data);
 }
 
-/** ========== 系统消息接口 ========== */
+/** 系统消息接口 */
 
 export function fetchSysMessages(_params?: { userId?: string }) {
   return serviceGetSysMessages() as ReturnType<typeof request<SysMessage[]>>;
@@ -346,7 +346,7 @@ export function fetchMarkAllSysMsgRead(_params?: { userId?: string }) {
   return serviceMarkAllSysMsgRead();
 }
 
-/** ========== 联系人接口 ========== */
+/** 联系人接口 */
 
 export function fetchDeptUserData(_params: { type: ContactCategory; name?: string; pageSize?: number }) {
   return serviceGetDeptUserData();
@@ -366,7 +366,7 @@ export function fetchSetUserFavcate(data: { adduserids?: string[]; deluserids?: 
   return serviceSetUserFavcate(data);
 }
 
-/** ========== 小助手相关 ========== */
+/** 小助手相关 */
 
 export function fetchAssistantSetting(params?: { userId?: string; assistantId?: string }) {
   return serviceGetAssistantSetting({ assistantId: params?.assistantId }) as ReturnType<

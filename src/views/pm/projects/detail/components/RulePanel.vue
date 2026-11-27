@@ -40,7 +40,7 @@ function triggerLabel(t?: string): string {
   return TRIGGERS.find(o => o.value === t)?.label || t || '—';
 }
 
-/* ---- 启停 ---- */
+/* 启停 */
 const toggling = ref('');
 
 async function toggle(row: PmRule) {
@@ -64,7 +64,7 @@ async function remove(row: PmRule) {
   }
 }
 
-/* ---- 新建/编辑 ---- */
+/* 新建/编辑 */
 interface RuleForm {
   name: string;
   triggerType: string | null;
@@ -150,6 +150,7 @@ async function save() {
     saving.value = false;
   }
 }
+const modalStyle = { width: '680px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
@@ -203,6 +204,7 @@ async function save() {
     <NModal
       v-model:show="modalShow"
       preset="card"
+      :style="modalStyle"
       :title="editing ? '编辑规则' : '新建规则'"
       class="rule-modal"
       :mask-closable="false"

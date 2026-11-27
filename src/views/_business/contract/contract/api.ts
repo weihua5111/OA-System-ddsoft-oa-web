@@ -43,7 +43,7 @@ import type {
   YearContractData
 } from './types';
 
-/* ======================================================================
+/*
  * 响应信封适配（本文件唯一适配点，合同各页面 51 处判定零改动）
  *
  * 20261104-chenweihua 为什么必须有这一层：
@@ -57,7 +57,7 @@ import type {
  * 在这一处补回 { code, message, data } 信封，比逐页改 51 处判定可靠得多：
  * 漏改任意一处就是一个静默的空列表；本文件后续新增接口也自动继承同一口径。
  * 刻意保持函数名仍叫 request，让下面所有既有调用点原样穿过这层，不做无谓的批量改名。
- * ==================================================================== */
+*/
 
 /** 与原生 request 完全一致的入参类型，不在本文件重复声明一遍 axios 配置 */
 type RequestConfig = Parameters<typeof rawRequest>[0];
@@ -120,7 +120,7 @@ function toPageResult(payload: unknown): PageResult<ContractDetail> {
   };
 }
 
-/* ======================================================================
+/*
  * 数值归一（六组子资源的每个读接口都要过一遍）
  *
  * 20261104-chenweihua 后端为防雪花ID丢精度，全局把 Number 序列化成字符串
@@ -133,7 +133,7 @@ function toPageResult(payload: unknown): PageResult<ContractDetail> {
  *   3) 与数字做大小比较时走隐式转换，遇到空串得 NaN，进度条与百分比直接空白。
  * 因此在这一层把「参与计算的量」还原成 number；ID 一律保持字符串（那正是防精度的部分），
  * 日期后端已按 yyyy-MM-dd[ HH:mm:ss] 出串，与类型声明一致，不动。
- * ==================================================================== */
+*/
 
 /** 没值时的兜底：空串、null、undefined、非数字都按 0，绝不让 NaN 顺着 reduce 污染整列合计 */
 function num(v: unknown): number {
@@ -223,7 +223,7 @@ async function getOne<T>(config: RequestConfig, normalize: (raw: unknown) => T):
 // API基础路径 - 对接新后端 /system/contract
 const BASE_URL = '/system/contract';
 
-/** ========== 合同管理接口 ========== */
+/** 合同管理接口 */
 
 /**
  * 获取合同列表（分页）
@@ -315,7 +315,7 @@ export function fetchContractNo(): Promise<ApiResult<string>> {
   });
 }
 
-/** ========== 合同首页接口 ========== */
+/** 合同首页接口 */
 
 /**
  * 获取合同首页统计数据
@@ -370,7 +370,7 @@ export function fetchContractStatusList(): Promise<ApiResult<ContractStatusItem[
   });
 }
 
-/** ========== 付款计划接口 ========== */
+/** 付款计划接口 */
 
 /**
  * 获取付款计划列表
@@ -400,7 +400,7 @@ export function deletePaymentPlan(id: string): Promise<ApiResult<void>> {
   });
 }
 
-/** ========== 付款记录接口 ========== */
+/** 付款记录接口 */
 
 /**
  * 获取付款记录列表
@@ -430,7 +430,7 @@ export function deletePaymentRecord(id: string): Promise<ApiResult<void>> {
   });
 }
 
-/** ========== 文件上传接口 ========== */
+/** 文件上传接口 */
 
 /**
  * 上传合同附件
@@ -470,7 +470,7 @@ export function deleteContractFile(fileId: string): Promise<ApiResult<void>> {
   });
 }
 
-/** ========== 项目相关接口 ========== */
+/** 项目相关接口 */
 
 /**
  * 获取项目列表（用于合同关联项目）
@@ -482,7 +482,7 @@ export function fetchProjectList(): Promise<ApiResult<Array<{ id: string; name: 
   });
 }
 
-/** ========== 合同列表接口 ========== */
+/** 合同列表接口 */
 
 /**
  * 获取合同列表（简单列表，用于下拉选择）
@@ -498,7 +498,7 @@ export async function fetchSimpleContractList(): Promise<ApiResult<ContractDetai
   return res.code === FAIL_CODE ? res : { ...res, data: toRows(res.data) };
 }
 
-/** ========== 合同导入导出接口 ========== */
+/** 合同导入导出接口 */
 
 /**
  * 导出与模板的地址以常量导出，而不是包一层函数：
@@ -529,7 +529,7 @@ export function importContractData(file: File, updateSupport = false): Promise<A
   });
 }
 
-/** ========== 发票管理接口 ========== */
+/** 发票管理接口 */
 
 /**
  * 获取发票列表
@@ -559,7 +559,7 @@ export function deleteInvoice(id: string): Promise<ApiResult<void>> {
   });
 }
 
-/** ========== 合同任务接口 ========== */
+/** 合同任务接口 */
 
 /**
  * 获取任务列表
@@ -625,7 +625,7 @@ export function addTaskComment(data: Pick<TaskComment, 'taskId' | 'content'>): P
   });
 }
 
-/** ========== 合同工单接口 ========== */
+/** 合同工单接口 */
 
 /**
  * 获取工单列表
@@ -666,7 +666,7 @@ export function evaluateWorkOrder(id: string, score: number, comment: string): P
   });
 }
 
-/** ========== 工单回复接口（处理进展时间轴） ========== */
+/** 工单回复接口（处理进展时间轴） */
 
 /**
  * 获取某工单的全部回复
@@ -701,7 +701,7 @@ export function addWorkOrderReply(data: Pick<WorkOrderReplyItem, 'workOrderId' |
   });
 }
 
-/** ========== 合同变更接口 ========== */
+/** 合同变更接口 */
 
 /**
  * 获取变更列表
@@ -777,7 +777,7 @@ export function approveChange(id: string, approved: boolean, comment: string): P
   });
 }
 
-/** ========== 合同结算接口（扩展）========== */
+/** 合同结算接口（扩展） */
 
 /**
  * 获取结算列表
@@ -827,7 +827,7 @@ export function submitSettlement(id: string): Promise<ApiResult<void>> {
   });
 }
 
-/** ========== 合同风险接口 ========== */
+/** 合同风险接口 */
 
 /**
  * 风险：数值归一。riskValue 驱动等级标签颜色、统计全来自 stats 接口。
@@ -968,7 +968,7 @@ export function scanRisks(contractId: string): Promise<ApiResult<{ candidates: R
   });
 }
 
-/** ========== 合同纠纷接口 ========== */
+/** 合同纠纷接口 */
 
 /**
  * 纠纷：数值归一。涉案金额/律师费驱动统计与展示。

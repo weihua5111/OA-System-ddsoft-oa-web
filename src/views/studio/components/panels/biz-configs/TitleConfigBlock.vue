@@ -23,7 +23,7 @@ const emit = defineEmits<{
   (e: 'commit', patch: Record<string, unknown>): void;
 }>();
 
-/* ---------- 常量 ---------- */
+/* 常量 */
 /** 三态模式选项：默认 / 隐藏 / 自定义（标题文字、背景、图标、更多文字/图标共用） */
 const MODE_OPTIONS = [
   { value: 'default', label: '默认' },
@@ -78,7 +78,7 @@ const SIDE_LABELS: Record<(typeof BORDER_SIDES)[number], string> = {
   left: '左边框'
 };
 
-/* ---------- 类型 ---------- */
+/* 类型 */
 type DisplayMode = 'default' | 'hidden' | 'custom';
 
 interface BorderSide {
@@ -138,14 +138,14 @@ interface TitleLike {
   builtinMore?: { enabled?: boolean };
 }
 
-/* ---------- 工具 ---------- */
+/* 工具 */
 const cfg = () => props.config as unknown as TitleLike;
 
 function commit(patch: Record<string, unknown>) {
   emit('commit', patch);
 }
 
-/* ---------- 基础标题配置（2026-10-07 chenweihua） ---------- */
+/* 基础标题配置（2026-10-07 chenweihua） */
 // 初始化快照，由 watch 接管同步
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss
 const showBuiltinTitle = ref(props.config.showBuiltinTitle ?? true);
@@ -177,7 +177,7 @@ onUnmounted(() => {
   }
 });
 
-/* ---------- 状态 ---------- */
+/* 状态 */
 
 // 标题文字
 type TextMode = DisplayMode;
@@ -252,7 +252,7 @@ const moreWidthUnit = ref(cfg().more?.modalSize?.widthUnit ?? 'px');
 const moreHeight = ref(cfg().more?.modalSize?.height ?? 600);
 const moreHeightUnit = ref(cfg().more?.modalSize?.heightUnit ?? 'px');
 
-/* ---------- 监听 props 变化回显 ---------- */
+/* 监听 props 变化回显 */
 function syncText(c: TitleLike) {
   textMode.value = c.titleText?.mode ?? 'default';
   textFontSize.value = c.titleText?.fontSize ?? 14;
@@ -350,14 +350,14 @@ function syncFromProps() {
 }
 /**
  * 2026-10-08 chenweihua
- * 刻意**不**用 watch 反向同步 props.config → 本地 ref。
+ * 刻意不用 watch 反向同步 props.config → 本地 ref。
  * 原因：弹窗内编辑走「本地 ref → debounce → setNodeProps」单向流；
  * 若 store 更新后反向 syncFromProps，会把用户正在输入但 debounce 未提交的字段覆盖为旧值，
  * 表现为「改了 A 配置后 B 配置回滚/消失」。
  * 初始化已由 setup 期的 ref(props.config.xxx) 完成，无需 watch 兜底。
  */
 
-/* ---------- 提交辅助 ---------- */
+/* 提交辅助 */
 function commitTitleText() {
   commit({
     titleText: {
@@ -427,7 +427,7 @@ function commitShadow() {
 /**
  * 2026-10-10 chenweihua：「更多」唯一数据源收敛
  *
- * 背景：审计发现「更多」按钮此前有 **三套互相独立的 enabled 判定**，
+ * 背景：审计发现「更多」按钮此前有 三套互相独立的 enabled 判定，
  * 导致「面板里没勾选、画布上却显示」：
  *   1. TitleConfigBlock 只写 `config.more.enabled`（面板唯一可编辑入口）
  *   2. 30+ Viewer 走 `<PanelHeader :more="config.builtinMore">`
@@ -435,12 +435,12 @@ function commitShadow() {
  * 面板取消勾选只改了 ①，②③ 仍是 true ⇒ 按钮赖在画布上（用户截图）。
  *
  * 修法（保持既有 builtinMore 契约不变，避免动30+ 调用方）：
- *   - 提交 `more` 时**同步镜像一份 builtinMore**（字段名对齐 MoreAction），
+ *   - 提交 `more` 时同步镜像一份 builtinMore（字段名对齐 MoreAction），
  *     于是无论 Viewer 读 ② 还是 ③，结果都与面板一致；
  *   - ③ 类 Viewer 改为读 builtinMore（本次一并改，见各 Viewer 注释），
  *     彻底消灭「默认 true」的第二数据源。
  *
- * ⚠️ 镜像而非删除 builtinMore：它是存量文档字段，且 design 侧
+ *  镜像而非删除 builtinMore：它是存量文档字段，且 design 侧
  *    BusinessOverlayBody.vue 也在读 `titleConfig.builtinMore`。
  */
 function commitMore() {
@@ -484,7 +484,7 @@ function commitMore() {
   });
 }
 
-/* ---------- 联动 ---------- */
+/* 联动 */
 function onRadiusTL(v: number) {
   radiusTL.value = v;
   if (radiusLinked.value) radiusTR.value = v;
@@ -505,7 +505,7 @@ function toggleRadiusLink() {
   commitRadius();
 }
 
-/* ---------- 打开链接（对齐旧设计器 openMoreUrl） ---------- */
+/* 打开链接（对齐旧设计器 openMoreUrl） */
 const openMoreUrl = () => {
   const url = moreUrl.value.trim();
   if (!url) return;
@@ -516,7 +516,7 @@ const openMoreUrl = () => {
   }
 };
 
-/* ---------- 上传 ---------- */
+/* 上传 */
 const bgInputRef = ref<HTMLInputElement | null>(null);
 const iconInputRef = ref<HTMLInputElement | null>(null);
 const moreIconInputRef = ref<HTMLInputElement | null>(null);
@@ -806,7 +806,7 @@ async function onMoreIconUpload(e: Event) {
       </div>
       <template v-if="radiusEnabled">
         <!--
-          2026-10-10 chenweihua：圆角改为**上下两行的列表式**，不再挤在一行。
+          2026-10-10 chenweihua：圆角改为上下两行的列表式，不再挤在一行。
 
           参照 design右面板（BusinessContainerStylePanel.vue:244-306）的做法：
           它把圆角拆成 .radius-section，内部是「矩阵网格 + 联动按钮竖条外挂」，
@@ -819,7 +819,7 @@ async function onMoreIconUpload(e: Event) {
           改造后：每个圆角值独占一行（与上方所有字段的行结构完全一致），
           联动按钮移到「圆角：」那一行的复选框右侧 —— 那里才是它的语义位置
           （控制的是下面两组值之间的联动），且该行只有2 个元素，宽度充裕。
-          角标 ⬤ 本就表意不清（四角都在同一张矩形上，无法区分左右），
+          角标 本就表意不清（四角都在同一张矩形上，无法区分左右），
           已用文字标签「左上 / 右上」替代，见下方 label。
         -->
         <div class="config-row indent">
@@ -860,7 +860,7 @@ async function onMoreIconUpload(e: Event) {
           <span class="config-label">偏移：</span>
           <!--
  X/Y 双值同行是设计器右面板的既有做法（ElementPosition.vue 的 X·Y），
-               保留这种结构，但让整行横跨全列，否则半列宽度放不下两个数字框。 
+               保留这种结构，但让整行横跨全列，否则半列宽度放不下两个数字框。
 -->
           <NInputNumber
             v-model:value="shadowX"
@@ -1004,14 +1004,14 @@ async function onMoreIconUpload(e: Event) {
 
       <!--
         2026-10-10 chenweihua：「更多按钮」(builtinMore) 配置块已删除。
-        理由：它与上面的「更多」(config.more) 在渲染侧是**同一个按钮** ——
+        理由：它与上面的「更多」(config.more) 在渲染侧是同一个按钮 ——
         PanelHeader 的 headerMore computed 把两者合并：
           if (!props.more?.enabled && !adv?.enabled) return null;   // 任一启用即显示
           text: adv?.text?.content ?? props.more?.text ?? '更多'     // 高级优先覆盖
         也就是说 config.more 一旦启用，builtinMore 的文字/链接/打开方式全部被覆盖，
         留着这组开关只会让用户困惑（改了没反应）。故 UI 收敛为一套「更多」。
 
-        ⚠️ 但 config.builtinMore **数据字段保留**：
+         但 config.builtinMore 数据字段保留：
         30+ 个 Viewer（App/ArticleList/Calendar/CheckIn/BacklogPanel…）仍把它作为
         `<PanelHeader :more="config.builtinMore">` 传入，是既有契约、存量文档里也有该字段。
         删除 UI 不影响它们的渲染，只是不再从标题 Tab 里单独编辑。

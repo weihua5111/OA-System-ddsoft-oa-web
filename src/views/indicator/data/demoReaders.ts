@@ -195,7 +195,7 @@ export const readers: Readers = {
   opsTrace: () => OPS_TRACE,
   users: () => META_USERS,
   logs: () => META_LOGS,
-  /* ---------- 专业能力读键（FE-P0-01~12） ---------- */
+  /* 专业能力读键（FE-P0-01~12） */
   indicatorSemantics: p => {
     const ind = mustIndicator(p.id);
     const sem = SEMANTICS[ind.id];

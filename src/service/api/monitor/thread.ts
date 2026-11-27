@@ -170,9 +170,7 @@ export interface ThreadOverview {
   currentTime: number;
 }
 
-// ============================================================
 // API 函数
-// ============================================================
 
 /** 获取线程分析概览 */
 export function fetchThreadOverview(project: ProjectType = 'srjeeping') {

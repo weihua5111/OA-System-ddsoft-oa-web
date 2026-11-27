@@ -537,7 +537,7 @@ function parseFormVersion(raw: any): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
-// ============== 表单多 tabs 渲染（20260720 新增，对齐旧前端 spliceStepFormList/moreForms）==============
+// 表单多 tabs 渲染（20260720 新增，对齐旧前端 spliceStepFormList/moreForms）
 // profile.formConfig.formList 存在时按 tabs 切换；否则降级为单表单渲染（兼容旧版）
 const formList = computed<any[]>(() => {
   // 20260721-修复：profile 可能为 null（首次加载时），formConfig 也可能 undefined；
@@ -1126,7 +1126,7 @@ watch(
  *   2. Flowable draft_ 变量
  *
  * 注：FormCreateRenderer 通过 :initial-values 接收"初始值"，组件内部 form-create 库维护后续编辑。
- * mergedFormData 只在首次加载 + bizFormData 真变时重算，**不会**因用户输入触发重算（用户输入在 FormCreateRenderer 内部）。
+ * mergedFormData 只在首次加载 + bizFormData 真变时重算，不会因用户输入触发重算（用户输入在 FormCreateRenderer 内部）。
  *
  * 20260723-性能修复：
  *   - 用 markRaw 标记：不让 Vue 把 modelValue 转成 reactive Proxy
@@ -1134,7 +1134,7 @@ watch(
 /**
  * 关键修复：稳定 modelValue 引用，避免 FormCreateRenderer.initial-values watch 反复触发
  *
- * 之前：computed 每次依赖变化都构造新对象 → markRaw 后返回**新引用**
+ * 之前：computed 每次依赖变化都构造新对象 → markRaw 后返回新引用
  *   → 组件 watch modelValue 即使 shallow watch 也认为变了 → 触发 update
  *   → 用户输入的值可能被覆盖
  *
@@ -1376,7 +1376,7 @@ defineExpose({
 
 <template>
   <div class="wf-body">
-    <!-- ============== 表单区 ============== -->
+    <!-- 表单区 -->
     <div
       v-if="!hideFormFlag"
       class="wf-blockss"
@@ -1538,7 +1538,7 @@ defineExpose({
       </div>
     </div>
 
-    <!-- ============== 公共附件区 ============== -->
+    <!-- 公共附件区 -->
     <!--
       20261112-chenweihua：严格按步骤设置里的「显示公共附件」开关控制。
       原条件是 (showPublicAttFlag || 附件数>0)，导致不勾选时只要已有附件仍然显示，开关形同虚设。
@@ -1555,7 +1555,7 @@ defineExpose({
       <div class="wf-capt">
         <!--
  20260803-美化 v4：标题"公共附件"加 white-space: nowrap 强制不换行；同时改为 inline-flex + line-height: 1
-             与 .wf-upload-link 保持一致的盒模型，确保 vertical-align 完全对齐（不再因 baseline 错位产生 4px top 偏差）。 
+             与 .wf-upload-link 保持一致的盒模型，确保 vertical-align 完全对齐（不再因 baseline 错位产生 4px top 偏差）。
 -->
         <span style="padding-left: 6px; white-space: nowrap; display: inline-flex; align-items: center; line-height: 1">
           公共附件
@@ -1626,7 +1626,7 @@ defineExpose({
       </div>
     </div>
 
-    <!-- ============== 相关数据区 ============== -->
+    <!-- 相关数据区 -->
     <!--
       20261112-chenweihua：严格按步骤设置里的「显示相关数据」开关控制。
       原条件是 (showRelatedDataFlag || 数据数>0)，不勾选时已有数据仍会显示，开关不生效。
@@ -1639,7 +1639,7 @@ defineExpose({
       <div class="wf-capt">
         <!--
  20260803-美化 v4：标题"相关数据"加 white-space: nowrap 强制不换行；同时改为 inline-flex + line-height: 1
-             与 .wf-upload-link 保持盒模型一致，确保完全水平对齐。 
+             与 .wf-upload-link 保持盒模型一致，确保完全水平对齐。
 -->
         <span style="padding-left: 6px; white-space: nowrap; display: inline-flex; align-items: center; line-height: 1">
           相关数据
@@ -1647,7 +1647,7 @@ defineExpose({
         <!--
  20260803-美化 v2：按用户要求，"添加相关数据"改为紧挨标题居左（不再靠右），按钮与标题同行。
              原位置在 wf-padten 内会占用正文落点（影响空格等视觉），升级到 header 行更平衡。
-             折叠按钮放在最右侧依然可点。 
+             折叠按钮放在最右侧依然可点。
 -->
         <a v-if="canEditStepData" class="wf-upload-link" @click="emit('add-relevant-data')">
           <Icon icon="material-symbols:add" aria-hidden="true" />
@@ -1683,7 +1683,7 @@ defineExpose({
       </div>
     </div>
 
-    <!-- ============== 意见反馈列表 ============== -->
+    <!-- 意见反馈列表 -->
     <div
       v-if="showOpinionListSection"
       class="wf-blockss"
@@ -1751,7 +1751,7 @@ defineExpose({
             <!--
  20260729-改造：意见内容可能是富文本 HTML（Tiptap 编辑的），也可能是旧数据纯文本。
                  - 含 HTML 标签（'<'）→ v-html 渲染富文本格式
-                 - 否则 → v-text 纯文本（防御 XSS） 
+                 - 否则 → v-text 纯文本（防御 XSS）
 -->
             <span v-if="opi.content && opi.content.includes('<')" v-html="sanitizeRichTextHtml(opi.content)" />
             <span v-else>{{ opi.content }}</span>
@@ -1777,7 +1777,7 @@ defineExpose({
       </div>
     </div>
 
-    <!-- ============== 意见编辑区 ============== -->
+    <!-- 意见编辑区 -->
     <!--
       20261111-chenweihua：意见编辑区整块不参与打印（wf-print-hide 只在 @media print 生效，
       屏幕上照常显示）。历史意见列表在下面独立的区块里，有数据才渲染，不需要额外判断。
@@ -1804,7 +1804,7 @@ defineExpose({
         <!--
  20260729-改造：意见输入框改用 RichTextEditor（基于 Tiptap 的富文本编辑器），
              支持粗体/斜体/标题/列表/链接/图片/表格/高亮/对齐等格式。
-             v-model 双向绑定 opinionTxt，emit 出去的是 HTML 字符串。 
+             v-model 双向绑定 opinionTxt，emit 出去的是 HTML 字符串。
 -->
         <RichTextEditor
           :model-value="opinionTxt"
@@ -1844,7 +1844,7 @@ defineExpose({
           <div class="wf-opi-edit-right">
             <!--
  20260721-修复：同意/不同意用 NRadioGroup 互斥，避免多选导致后端取首项错误。
-                showAgree=true 时单选，否则按字符串写入（1=同意 / 2=不同意）。 
+                showAgree=true 时单选，否则按字符串写入（1=同意 / 2=不同意）。
 -->
             <template v-if="showAgree">
               <NRadioGroup
@@ -1946,7 +1946,7 @@ defineExpose({
   padding: 12px 16px;
 }
 
-// ============== 表单区 ==============
+// 表单区
 .wf-frmbody {
   background: rgb(var(--container-bg-color));
   border-radius: 6px;
@@ -1999,7 +1999,7 @@ defineExpose({
   margin-bottom: 12px;
 }
 
-// ============== 附件区 ==============
+// 附件区
 .wf-upload-link {
   // 20260803-美化：标题行内的"添加附件/添加相关数据"按钮默认蓝色，与主按钮色调一致，
   // 同时和"操作按钮"等区分(那些是绿/橙等色)。鼠标悬停不变色让人明确知道是链接。
@@ -2089,7 +2089,7 @@ defineExpose({
   color: #dc2626;
 }
 
-// ============== 相关数据 ==============
+// 相关数据
 .wf-related-item {
   padding: 8px 4px;
   border-bottom: 1px solid #f3f4f6;
@@ -2113,7 +2113,7 @@ defineExpose({
   max-width: 100%;
 }
 
-// ============== 拼接表（20260720 新增，对齐旧前端 splicingData） ==============
+// 拼接表（20260720 新增，对齐旧前端 splicingData）
 .wf-splicing {
   margin-top: 12px;
 }
@@ -2138,7 +2138,7 @@ defineExpose({
   padding: 16px 0;
 }
 
-// ============== 意见列表 ==============
+// 意见列表
 .wf-opi-item {
   padding: 12px 4px;
   border-bottom: 1px solid #f3f4f6;
@@ -2313,7 +2313,7 @@ defineExpose({
   max-height: 60px;
 }
 
-// ============== 意见编辑 ==============
+// 意见编辑
 .wf-opi-edit-actions {
   display: flex;
   align-items: center;

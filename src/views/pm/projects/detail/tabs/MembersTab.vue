@@ -23,18 +23,22 @@ const roles = ref<RoleOption[]>([]);
 const addShow = ref(false);
 
 async function load() {
+  const pid = props.projectId;
   loading.value = true;
   loadError.value = false;
   try {
-    const [ms, rs] = await Promise.all([pmMemberApi.list(props.projectId), pmMemberApi.roles(props.projectId)]);
+    const [ms, rs] = await Promise.all([pmMemberApi.list(pid), pmMemberApi.roles(pid)]);
+    if (pid !== props.projectId) return;
     if (ms) {
       members.value = ms;
       roles.value = (rs || []).map(r => ({ code: String(r.code ?? ''), name: String(r.name ?? r.code ?? '') }));
     } else {
       loadError.value = true;
     }
+  } catch {
+    if (pid === props.projectId) loadError.value = true;
   } finally {
-    loading.value = false;
+    if (pid === props.projectId) loading.value = false;
   }
 }
 
@@ -48,7 +52,7 @@ const roleOptions = computed(() =>
   roles.value.filter(r => r.code !== 'owner').map(r => ({ label: r.name, value: r.code }))
 );
 
-/* ---- 换角色弹窗 ---- */
+/* 换角色弹窗 */
 const roleShow = ref(false);
 const roleSaving = ref(false);
 const editing = ref<PmMember | null>(null);
@@ -96,6 +100,7 @@ async function removeMember(m: PmMember) {
 function fmtJoined(m: PmMember): string {
   return m.joinedAt ? dayjs(m.joinedAt).format('YYYY-MM-DD HH:mm') : '—';
 }
+const modalStyle = { width: '720px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
@@ -160,7 +165,14 @@ function fmtJoined(m: PmMember): string {
 
     <MemberAddModal v-model:show="addShow" :project-id="projectId" :roles="roleOptions" @saved="load" />
 
-    <NModal v-model:show="roleShow" preset="card" title="变更成员角色" class="role-modal" :mask-closable="false">
+    <NModal
+      v-model:show="roleShow"
+      preset="card"
+      :style="modalStyle"
+      title="变更成员角色"
+      class="role-modal"
+      :mask-closable="false"
+    >
       <p class="role-target">成员：{{ editing?.userName || editing?.userId }}</p>
       <NForm label-placement="top">
         <NFormItem label="项目角色" required>

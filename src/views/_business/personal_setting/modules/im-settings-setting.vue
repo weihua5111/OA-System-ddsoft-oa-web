@@ -46,16 +46,16 @@ defineOptions({ name: 'ImSettingsSetting' });
 const loading = ref(false);
 const initLoading = ref(false);
 
-// ========== 选择器相关 ==========
+// 选择器相关
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const selectType = ref('');
 const selectIndex = ref(0);
 
-// ========== 部门/角色选择器相关 ==========
+// 部门/角色选择器相关
 const deptSelectorVisible = ref(false);
 const roleSelectorVisible = ref(false);
 
-// ========== IM消息设置 ==========
+// IM消息设置
 const imConfig = ref({
   id: undefined as string | number | undefined,
   imMsgSetting: [
@@ -75,7 +75,7 @@ const imConfig = ref({
   }
 });
 
-// ========== IM自定义列表 ==========
+// IM自定义列表
 interface ImCustomItem {
   customListId?: string | number;
   listName: string;
@@ -102,7 +102,7 @@ const imCustomList = ref<ImCustomItem[]>([
   }
 ]);
 
-// ========== IM左上角自定义 ==========
+// IM左上角自定义
 interface ImTopLeftItem {
   leftCornerId?: string | number;
   photo: string;
@@ -444,7 +444,7 @@ async function onSave(type: string, index: number) {
   }
 }
 
-// ======== 开场白 ========
+// 开场白
 interface PrologueItem {
   id?: string | number;
   judgeType: number;
@@ -502,7 +502,7 @@ const prologueColumns: DataTableColumns<PrologueItem> = [
   }
 ];
 
-// ======== 自动回复 ========
+// 自动回复
 interface ChatReplyItem {
   id?: string | number;
   helperNames?: string;
@@ -548,7 +548,7 @@ const chatReplyColumns: DataTableColumns<ChatReplyItem> = [
   }
 ];
 
-// ======== 输入提示 ========
+// 输入提示
 interface PromptItem {
   id?: string | number;
   pattern: number;
@@ -594,7 +594,7 @@ const promptColumns: DataTableColumns<PromptItem> = [
   }
 ];
 
-// ======== 开场白函数 ========
+// 开场白函数
 async function loadPrologueList() {
   try {
     const res = await fetchGetPrologueList();
@@ -646,7 +646,7 @@ async function deletePrologue(row: PrologueItem) {
   }
 }
 
-// ======== 自动回复函数 ========
+// 自动回复函数
 async function loadReplyList() {
   try {
     const res = await fetchGetReplyList();
@@ -689,7 +689,7 @@ async function deleteReply(row: ChatReplyItem) {
   }
 }
 
-// ======== 输入提示函数 ========
+// 输入提示函数
 async function loadPromptList() {
   try {
     const res = await fetchGetPromptList();

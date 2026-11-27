@@ -12,7 +12,7 @@ defineOptions({ name: 'FreeFlowIndex' });
 
 const router = useRouter();
 
-// ==================== 功能菜单定义 ====================
+// 功能菜单定义
 interface MenuItem {
   title: string;
   icon: string;
@@ -52,7 +52,7 @@ const menuItems: MenuItem[] = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 跳转到指定页面

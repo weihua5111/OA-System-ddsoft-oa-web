@@ -53,7 +53,7 @@ const message = useMessage();
 const systemLoadDisplay = computed(() => systemLoad.value.toFixed(2));
 const processLoadDisplay = computed(() => `${(cpuStatus.value.processLoad * 100).toFixed(1)}%`);
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const autoRefresh = ref(true);
 const refreshInterval = 30000;
@@ -107,7 +107,7 @@ const configInfo = ref({
 // 历史报表数据 - 2026-06-08 从API获取
 const cpuReportData = ref<{ time: string; value: number }[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 const healthStatusColor = computed(() => {
   return healthStatus.value.status === 'UP' ? '#52c41a' : '#f5222d';
 });
@@ -120,7 +120,7 @@ const cpuUsagePercent = computed(() => {
   return Math.round(cpuStatus.value.usage * 100);
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载CPU监控数据
@@ -314,7 +314,7 @@ function stopAutoRefresh() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadCpuData();
   startAutoRefresh();

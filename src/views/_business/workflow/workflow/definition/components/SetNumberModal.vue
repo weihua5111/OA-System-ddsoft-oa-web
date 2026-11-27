@@ -43,7 +43,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'SetNumberModal' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   definitionId?: string;
@@ -56,7 +56,7 @@ interface Emits {
   (e: 'success'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const loading = ref(false);
 const submitting = ref(false);
@@ -93,7 +93,7 @@ const formFieldVal = ref<string>('');
 // 所有步骤的表单字段 - 对应j前端 stepAllFormFieldList
 const stepAllFormFieldList: Record<string, SelectOption[]> = {};
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载编号配置
@@ -303,7 +303,7 @@ function setWorkNameExpressionFormFormField() {
   formData.workNameExpression += upperFieldExpression;
 }
 
-// ==================== 监听器 ====================
+// 监听器
 watch(
   () => props.visible,
   newVal => {

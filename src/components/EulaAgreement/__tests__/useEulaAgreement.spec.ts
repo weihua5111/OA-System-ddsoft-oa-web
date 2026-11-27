@@ -2,7 +2,7 @@
  * 20261013-chenweihua: EULA 同意状态单测。
  *
  * 覆盖 resolveInitialAgreed 的三态优先级（本文件的核心价值全在这里）：
- * 1. localStorage 有记录 → 以用户选择为准，**配置项不得覆盖**
+ * 1. localStorage 有记录 → 以用户选择为准，配置项不得覆盖
  * 2. 无记录 + 配置 Y → 默认勾选
  * 3. 无记录 + 配置 N/未配置 → 不勾选
  *

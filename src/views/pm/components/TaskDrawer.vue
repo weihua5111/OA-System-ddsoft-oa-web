@@ -60,18 +60,21 @@ const itemTypeLabel = computed(
 
 async function loadDetail() {
   if (!activeId.value) return;
+  const id = activeId.value;
   loading.value = true;
   loadError.value = '';
   try {
-    const raw = await pmTaskApi.detail(activeId.value);
+    const raw = await pmTaskApi.detail(id);
+    // 抽屉内快速切换 A→B 时丢弃 A 的迟到响应，避免内容串台
+    if (id !== activeId.value) return;
     // TaskDetailVO（任务+参与人+关注人+依赖+子任务摘要）字段未在前端类型定义，兼容平铺/嵌套两种形态
     const t = ((raw?.task as PmTask | undefined) ?? (raw as unknown as PmTask)) || null;
     task.value = t && t.id ? t : null;
     if (!task.value) loadError.value = '任务不存在或无权查看';
   } catch (e) {
-    loadError.value = errMsg(e);
+    if (id === activeId.value) loadError.value = errMsg(e);
   } finally {
-    loading.value = false;
+    if (id === activeId.value) loading.value = false;
   }
 }
 

@@ -36,7 +36,7 @@ export interface CarouselQuery {
   pageSize?: number;
 }
 
-// ==================== 轮播图 API ====================
+// 轮播图 API
 
 /** 获取轮播图列表 */
 export function fetchCarouselList(params?: CarouselQuery) {
@@ -72,7 +72,7 @@ export function changeCarouselStatus(id: number, isPublish: string) {
   return request<void>({ url: `/community/oa/carousel/${id}/status`, method: 'put', params: { isPublish } });
 }
 
-/** ========== 轮播图其他 API ========== */
+/** 轮播图其他 API */
 
 /** 获取已发布的轮播图列表（供前端使用） */
 export function fetchPublishedCarousels(location?: string) {

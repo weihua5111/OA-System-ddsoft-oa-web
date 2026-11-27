@@ -54,7 +54,7 @@ export const FINANCE_APPROVAL_STATUS_OPTIONS = buildCrmOptions(CRM_FINANCE_DOC_S
  * 逾期状态（原型《回款管理》的筛选位与列表列）。
  *
  * 20261027-chenweihua：取值来自原型示例数据（正常 / 逾期）。
- * 但 `fe_crm_payment` **没有逾期字段**，也没有「逾期天数」阈值配置 ——
+ * 但 `fe_crm_payment` 没有逾期字段，也没有「逾期天数」阈值配置 ——
  * 所以这两个值目前只能作为筛选词存在，页面上标了「后端暂未接入」，
  * 真的判逾期要按「该订单的回款计划里已过计划日且未收齐的期次」聚合，那是 BP 包的事。
  */
@@ -79,7 +79,7 @@ export const FINANCE_PAYMENT_TYPE_OPTIONS = [
 /**
  * 报销部门（原型《全部报销单》的筛选位）。
  *
- * 20261027-chenweihua：部门下拉**不写死选项** —— 部门来自人员目录里的 deptId/deptName，
+ * 20261027-chenweihua：部门下拉不写死选项 —— 部门来自人员目录里的 deptId/deptName，
  * 写死一份「销售一部/销售二部」就是编数据，用户一选就查不到东西。
  * 真正的选项由 {@link buildFinanceDeptOptions} 从人员选项里去重生成。
  */

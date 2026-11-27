@@ -74,7 +74,7 @@ const pageSize = ref(cfg()?.pageSize ?? 10);
 /**
  * 2026-10-10 chenweihua：写回 store 前的安全克隆。
  *
- * ⚠️ 绝不可直接 `structuredClone(filters.value)`：
+ *  绝不可直接 `structuredClone(filters.value)`：
  *   `ref([]).value` 是 reactive 代理（Proxy），而 structuredClone 只认
  *   「结构化克隆算法」支持的原生对象，遇到 Proxy 一律抛
  *   `DataCloneError: [object Object] could not be cloned`
@@ -92,7 +92,7 @@ function toRawRefs(): FilterRow[] {
 /**
  * 初始化无筛选时自动补一行（与 design 一致）。
  *
- * ⚠️ 必须在 onMounted 里做，不能在 setup 顶层 emit：
+ *  必须在 onMounted 里做，不能在 setup 顶层 emit：
  * 本块被「业务容器」复用时，setup 期间 emit('commit') 会同步写回 store
  * （BizSpecificPanel → setNodeProps）→ 触发父级重渲染 → 子块在自身渲染未完成时
  * 被再次渲染，读到尚未初始化的 filters，报

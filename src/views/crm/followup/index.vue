@@ -48,7 +48,7 @@ const dialog = useDialog();
 const route = useRoute();
 const router = useRouter();
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 跟进方式 */
 export type FollowupMethod = 'phone' | 'wechat' | 'qq' | 'visit' | 'meeting' | 'email' | 'sms' | 'other';
@@ -272,7 +272,7 @@ const planPurposeOptions = [
   { label: '其他', value: '其他' }
 ];
 
-// ==================== Mock 数据 ====================
+// Mock 数据
 
 const mockCustomers = [
   '北京华盛科技有限公司',
@@ -427,7 +427,7 @@ function generateMockFollowupPlans(): FollowupPlan[] {
 const allFollowupRecords = ref<FollowupRecord[]>(demoMode.value ? generateMockFollowupRecords() : []);
 const allFollowupPlans = ref<FollowupPlan[]>(demoMode.value ? generateMockFollowupPlans() : []);
 
-// ==================== 状态 ====================
+// 状态
 
 const activeTab = ref('record');
 const loading = ref(false);
@@ -539,7 +539,7 @@ const pendingPlanCount = computed(() => allFollowupPlans.value.filter(p => p.pla
 const overduePlanCount = computed(() => allFollowupPlans.value.filter(p => p.planStatus === 'overdue').length);
 const completedPlanCount = computed(() => allFollowupPlans.value.filter(p => p.planStatus === 'completed').length);
 
-// ==================== 方法映射 ====================
+// 方法映射
 
 const methodLabels: Record<FollowupMethod, string> = {
   phone: '电话',
@@ -621,7 +621,7 @@ const priorityColors: Record<PriorityLevel, string> = {
   urgent: '#ef4444'
 };
 
-// ==================== 详情页辅助函数 ====================
+// 详情页辅助函数
 
 function getImportanceTagType(importance: ImportanceLevel): 'default' | 'info' | 'warning' | 'error' {
   const types: Record<ImportanceLevel, 'default' | 'info' | 'warning' | 'error'> = {
@@ -654,7 +654,7 @@ function formatDateTime(timestamp: number | null | string): string {
   });
 }
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const recordColumns: DataTableColumns<FollowupRecord> = [
   {
@@ -945,7 +945,7 @@ const planColumns: DataTableColumns<FollowupPlan> = [
   }
 ];
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadRecordData() {
   loading.value = true;
@@ -1100,7 +1100,7 @@ function handleTabChange(tab: string) {
   handleReset();
 }
 
-// ==================== 记录表单操作 ====================
+// 记录表单操作
 
 function handleRecordDrawerClose() {
   recordFormVisible.value = false;
@@ -1341,7 +1341,7 @@ function handleDeleteRecord(row: FollowupRecord) {
   });
 }
 
-// ==================== 计划表单操作 ====================
+// 计划表单操作
 
 function handleAddPlan() {
   planFormData.value = {
@@ -1479,7 +1479,7 @@ function handleDeletePlan(row: FollowupPlan) {
   });
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadRecordData();

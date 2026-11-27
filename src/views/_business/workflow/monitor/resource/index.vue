@@ -56,7 +56,7 @@ defineOptions({ name: 'WorkflowResource' });
 
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 interface ResourceStat {
   label: string;
   value: number;
@@ -85,7 +85,7 @@ interface HotResource {
   status: 'normal' | 'warning' | 'critical';
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const autoRefresh = ref(true);
 const refreshInterval = 30000;
@@ -96,7 +96,7 @@ const resourceStats = ref<ResourceStat[]>([]);
 const resourceHistory = ref<ResourceHistory[]>([]);
 const hotResources = ref<HotResource[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 const overallHealth = computed(() => {
   const criticalCount = resourceStats.value.filter(s => s.usage > 90).length;
   if (criticalCount > 0) return 'critical';
@@ -115,7 +115,7 @@ const healthText = computed(() => {
   return texts[overallHealth.value];
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const historyColumns: DataTableColumns<ResourceHistory> = [
   { title: '记录时间', key: 'recordTime', width: 180 },
   { title: '线程数', key: 'threadCount', width: 100 },
@@ -152,7 +152,7 @@ const hotResourceColumns: DataTableColumns<HotResource> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载资源监控数据
@@ -437,7 +437,7 @@ function getTrendIcon(trend: 'up' | 'down' | 'stable') {
   return trend === 'stable' ? null : TrendingUpOutline;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
   startAutoRefresh();

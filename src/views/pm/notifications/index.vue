@@ -32,8 +32,9 @@ const emptyText = computed(() => (filter.value === 'unread' ? '没有未读通�
 
 async function loadUnread() {
   try {
-    const data = await pmNotificationApi.unreadCount();
-    if (typeof data === 'number') unread.value = data;
+    // 后端 R<Long> 会被序列化成字符串（防 JS 精度丢失），这里统一转数字
+    const n = Number(await pmNotificationApi.unreadCount());
+    if (Number.isFinite(n)) unread.value = n;
   } catch {
     // 角标失败不阻塞列表
   }

@@ -119,7 +119,7 @@ declare namespace Env {
     /**
      * 「记住我」场景下加密本地凭据的 AES 密钥
      *
-     * ⚠️ 生产部署前必读（详见 docs/安全部署指南.md 第 4 节）
+     *  生产部署前必读（详见 docs/安全部署指南.md 第 4 节）
      * 该值会被 Vite 内联进产物，公开的密钥加密本地保存的登录凭据只能防肉眼查看，
      * 防不了任何有产物访问权的人。生产请注入独立的强密钥并评估「记住我」是否必要
      * （长期凭据落盘本身就是风险，建议依赖 HttpOnly refresh cookie 的静默换发）。
@@ -185,9 +185,9 @@ declare namespace Env {
     /** EULA 协议详情地址（登录页勾选框的协议链接，默认指向仓库 EULA.md） */
     readonly VITE_EULA_URL?: string;
     /**
-     * 20261013-chenweihua：登录页《DDSoft 软件许可及服务协议》勾选框的**初始**默认态。
+     * 20261013-chenweihua：登录页《DDSoft 软件许可及服务协议》勾选框的初始默认态。
      * Y = 默认勾选（仅建议开发环境用，省去每次点一下）；
-     * N / false / 不配置 = 默认不勾选（**生产必须保持这个值**）。
+     * N / false / 不配置 = 默认不勾选（生产必须保持这个值）。
      *
      * 只作用于「首次访问、localStorage 里还没有记录过」的浏览器。
      * 用户手动勾过/取消过之后以localStorage 为准，改这个开关不会翻掉他的选择。
@@ -243,7 +243,7 @@ declare namespace Env {
     /** 在线预览大小上限（字节），优先于 MB */
     readonly VITE_FILE_PREVIEW_MAX_BYTES?: string;
     /**
-     * 天气服务的**同源后端代理路径**（如 /dev-api/portal/weather）。
+     * 天气服务的同源后端代理路径（如 /dev-api/portal/weather）。
      * 20261114（审计 H6）：VITE_WEATHER_APPID / VITE_WEATHER_APPSECRET 已移除——
      * VITE_ 值会内联进公开 JS，前端不得持有任何第三方密钥。留空则显示占位数据。
      */
@@ -251,7 +251,7 @@ declare namespace Env {
     /**
      * dev server 监听地址，默认 `127.0.0.1`（只有本机能访问）。
      *
-     * ⚠️ 设为 `0.0.0.0` 会让开发实例对整网段开放：它常持有真实登录态，
+     *  设为 `0.0.0.0` 会让开发实例对整网段开放：它常持有真实登录态，
      * 且代理（含 /ws-redis 的 Redis Web CLI）无鉴权，等同于把后端操作入口
      * 暴露给同网段的任何人。仅在真机/局域网联调时临时开启，用完恢复。
      * @see docs/安全部署指南.md 第 8.4 节
@@ -266,7 +266,7 @@ declare namespace Env {
      *
      * `.example.com` 形式按 Vite 语义表示「该域及其子域」；默认留空 = 行为不变。
      *
-     * ⚠️ 域名访问还需后端放行同一来源，否则登录/接口 403：
+     *  域名访问还需后端放行同一来源，否则登录/接口 403：
      * `CORS_ALLOWED_ORIGINS=http://dev.oa.local:9527`（见 application-dev.yml）。
      * 两者都齐了才会「页面能打开 + 接口不报跨域」。
      */
@@ -274,13 +274,13 @@ declare namespace Env {
     /**
      * 20261119-chenweihua：开发环境「自动以固定账号登录」总开关。
      *
-     * `Y` + 下面三个变量齐备时才生效；**生产构建里始终不生效**（判据是编译期常量
+     * `Y` + 下面三个变量齐备时才生效；生产构建里始终不生效（判据是编译期常量
      * {@link import.meta.env.DEV}，不是这个开关），所以生产配置里留空或写 N 即可。
      *
      * 它走的是真实 `/auth/login`，不做任何后端后门：令牌仍只存内存、仍靠 HttpOnly
      * refresh cookie 续期，与手动登录的链路完全相同。
      *
-     * ⚠️ 这三个变量会被内联进前端产物：只在本地 `.env`（已 gitignore）里配，
+     *  这三个变量会被内联进前端产物：只在本地 `.env`（已 gitignore）里配，
      * 不要写进 `.env.prod` / `*.example`，也不要用真实高权限账号。
      */
     readonly VITE_AUTO_LOGIN?: CommonType.YesOrNo | 'false';

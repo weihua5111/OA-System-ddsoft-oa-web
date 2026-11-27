@@ -74,7 +74,7 @@ export async function removeQuestions(ids: string[]): Promise<void> {
   });
 }
 
-/* ==================== 分类 ==================== */
+/* 分类 */
 
 export function categoryCount(id: string): number {
   const ids = categoryWithDescendants(db.categories, id);

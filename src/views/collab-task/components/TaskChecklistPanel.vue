@@ -79,7 +79,7 @@ const editForm = ref({
   dueDate: undefined as string | undefined
 });
 
-/* ===== 统一人员选择器：新建/编辑共用一个弹框实例（指南：ref + show() 打开，@confirm 回传） ===== */
+/* 统一人员选择器：新建/编辑共用一个弹框实例（指南：ref + show() 打开，@confirm 回传） */
 const selectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 /** 选择器当前正在为哪个表单选人 */
 const selectorTarget = ref<'create' | 'edit'>('create');
@@ -175,7 +175,7 @@ async function remove(c: CheckItem) {
   load();
 }
 
-/* ===== 检查结果（记录常驻展示在事项标题下方；录入面板仍由「检查结果」按钮行内展开） ===== */
+/* 检查结果（记录常驻展示在事项标题下方；录入面板仍由「检查结果」按钮行内展开） */
 // 当前展开录入面板的事项 id：同一时刻只展开一条，再点同一条的「检查结果」即收起
 const expandedId = ref<string | null>(null);
 const recordForm = ref({ checkDate: todayStr(), result: '', finished: true });
@@ -225,7 +225,7 @@ async function saveRecord() {
   recordForm.value.result = '';
 }
 
-/* ===== 编辑检查事项（20261120：仅新建人可编辑，与后端服务层校验同口径） ===== */
+/* 编辑检查事项（20261120：仅新建人可编辑，与后端服务层校验同口径） */
 /** 有更新权限 且（历史数据无新建人 或 当前用户就是新建人） */
 function canEdit(c: CheckItem) {
   return can('task:update') && (!c.createBy || c.createBy === getCurrentUserId());

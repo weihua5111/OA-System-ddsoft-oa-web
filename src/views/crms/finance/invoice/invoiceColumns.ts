@@ -7,8 +7,8 @@
  *
  * 20261027-chenweihua：
  * - 「票据内容」后端没有专门字段，用发票的 `remark`（票据内容/备注）承载；
- * - 「订单所属人员」取**订单**的负责人（`fe_crm_order.owner_name`），
- *   「发票经手人员」取**发票**自己的 `owner_name` —— 两个是不同的人，不能混用；
+ * - 「订单所属人员」取订单的负责人（`fe_crm_order.owner_name`），
+ *   「发票经手人员」取发票自己的 `owner_name` —— 两个是不同的人，不能混用；
  * - 「作废」是终态动作，不在原型行内，挪到工具栏「更多操作」。
  */
 import { h } from 'vue';
@@ -115,7 +115,7 @@ export function buildInvoiceColumns(
       width: 120,
       render: (row: CrmInvoice) => formatCrmText(row.ownerName)
     },
-    // ---- 以下是「列表⌄」面板里的可选列，默认不展示 ----
+    // 以下是「列表⌄」面板里的可选列，默认不展示
     {
       title: '关联客户',
       key: 'customerName',

@@ -22,7 +22,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowModal' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   /** 是否显示 */
   visible: boolean;
@@ -48,11 +48,11 @@ interface Emits {
   (e: 'fullscreen'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const isFullscreen = ref(false);
 const iframeLoading = ref(false);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 实际弹窗宽度 */
 const actualWidth = computed(() => {
@@ -66,7 +66,7 @@ const actualHeight = computed(() => {
   return typeof props.height === 'number' ? `${props.height}px` : props.height;
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * iframe加载开始
@@ -106,7 +106,7 @@ function handleClose() {
   emit('close');
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /** 监听显示状态变化，重置全屏状态 */
 watch(

@@ -4,8 +4,8 @@
  * 依赖：data/contract.ts（契约）、data/demoReaders.ts、data/demoWriters.ts、data/stream.ts
  * 被依赖：模块内全部视图，只经 DS.get(key, params) / DS.mutate(key, payload)
  * 约束：接口模式复用 OA 的 baseURL 与登录态，本层不自持 apiBase / token；
- *       **读**在接口失败时降级演示数据（后端未开工时模块仍可完整走通）；
- *       **写**不降级：服务端没写成功就不能回成功，界面必须显性报错；
+ *       读在接口失败时降级演示数据（后端未开工时模块仍可完整走通）；
+ *       写不降级：服务端没写成功就不能回成功，界面必须显性报错；
  *       接口落地后删除 demo* 三文件与本层的降级分支即可。
  */
 import { request } from '@/service/request';
@@ -35,7 +35,7 @@ import { REALTIME, round } from './demo';
 /** 契约类型统一从本模块转出，视图层只需 import from './data/service' */
 export * from './contract';
 
-/* ==================== 运行状态 ==================== */
+/* 运行状态 */
 
 const LS_MODE = 'indicator.ds.mode';
 const DEMO_LATENCY = 40;
@@ -107,7 +107,7 @@ function delay(ms: number) {
   });
 }
 
-/* ==================== 接口模式传输 ==================== */
+/* 接口模式传输 */
 
 async function apiRequest<T>(key: DsKey, params: object): Promise<T> {
   const def = PATHS[key];
@@ -153,7 +153,7 @@ function demoTick() {
   });
 }
 
-/* ==================== 对外 API ==================== */
+/* 对外 API */
 
 async function get<K extends ReadKey>(key: K, params: DsQuery = {}): Promise<ReadResult[K]> {
   const t0 = Date.now();
@@ -177,7 +177,7 @@ async function get<K extends ReadKey>(key: K, params: DsQuery = {}): Promise<Rea
  * 写操作。
  *
  * 读操作在接口模式下允许降级到演示数据（后端未开工时页面仍可走通）；
- * **写操作不允许降级**：服务端没写成功却回一个「成功」，用户会以为数据已入库，
+ * 写操作不允许降级：服务端没写成功却回一个「成功」，用户会以为数据已入库，
  * 刷新后才发现丢了 —— 这是最典型的企业级数据一致性事故。
  * 因此 api 模式写失败一律抛错，由界面显性提示；演示态写才落到本地覆盖层。
  */

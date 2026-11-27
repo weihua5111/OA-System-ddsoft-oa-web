@@ -39,7 +39,7 @@ interface Emits {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const tableData = ref<FlowDefinition[]>([]);
 const pagination = reactive({
@@ -65,7 +65,7 @@ const searchKeyword = ref('');
 // 已选择的行
 const selectedRowKeys = ref<string[]>([]);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns = computed<DataTableColumns<FlowDefinition>>(() => [
   {
     type: 'selection',
@@ -107,7 +107,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载数据 */
 async function loadData() {
@@ -177,7 +177,7 @@ function handleSelectionChange(keys: string[], rows: FlowDefinition[]) {
   selectedRowKeys.value = keys;
 }
 
-// ==================== 监听 ====================
+// 监听
 watch(
   () => props.visible,
   val => {
@@ -188,7 +188,7 @@ watch(
   }
 );
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   if (props.visible) {
     loadData();

@@ -4,14 +4,14 @@
  *
  * 20261110-chenweihua：
  * - 数据源是 `GET /okr/stat/trend`，后端逐周期复用 summary + radar，所以这里的每个点
- *   与该周期的单周期视角**必然是同一个数**，组件不再做任何二次推算；
+ *   与该周期的单周期视角必然是同一个数，组件不再做任何二次推算；
  * - 左轴放两个比率（达成率 / 打卡率，后端 0-1 → ×100 显示成百分比），
- *   右轴放两个计数（目标数 / KR 数）。🔴 计数与比率不同轴：把它们塞进 0-100 的百分比轴，
+ *  右轴放两个计数（目标数 / KR 数）。 计数与比率不同轴：把它们塞进 0-100 的百分比轴，
  *   「本季 60 条 KR」会被读成「达成率 60%」；
  * - `avgScore` 与 `openBlockerCount` 不进折线：前者是 0-1 引擎分、后者是无量纲计数，
  *   和百分比轴都不同单位，画在一起只是把轴解释清楚搞混。它们放在 tooltip 里，
  *   鼠标移上去照样能看到，且不占图例；
- * - 🔴 null 与 0 分开：后端对「这个周期没有 KR 样本」返回 null，这里用 `connectNulls: false`
+ * - null 与 0 分开：后端对「这个周期没有 KR 样本」返回 null，这里用 `connectNulls: false`
  *   让线在该点断开。若按 0 画，换季的空周期会在曲线上砸出一个「达成率归零」的假深谷，
  *   而真实含义是「无从计算」；
  * - 沿用仓内通用 ECharts 壳（`useEcharts` 已注册 Line/Bar + 主题切换 + resize），
@@ -41,7 +41,7 @@ const NAME_CHECKIN = '打卡率';
 const NAME_OBJECTIVES = '目标数';
 const NAME_KEY_RESULTS = 'KR 数';
 
-/** 0-1 比率 → 百分比轴的数值；🔴 null 原样传下去，交给 connectNulls 断线，不能 `?? 0` */
+/** 0-1 比率 → 百分比轴的数值； null 原样传下去，交给 connectNulls 断线，不能 `?? 0` */
 function toAxisPercent(ratio: number | null): number | null {
   return ratio === null ? null : ratio * 100;
 }

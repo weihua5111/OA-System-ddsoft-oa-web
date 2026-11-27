@@ -98,7 +98,7 @@ export interface Indicator {
   dataUpdatedAt?: string;
 }
 
-/* ==================== 语义层 ==================== */
+/* 语义层 */
 
 /** 语义层四层：实体 Entity → 维度 Dimension → 度量 Measure → 指标 Metric */
 export interface SemanticEntity {
@@ -157,7 +157,7 @@ export interface IndicatorRelation {
   note: string;
 }
 
-/* ==================== 血缘 ==================== */
+/* 血缘 */
 
 export type LineageRel = '来源' | '衍生' | '消费';
 
@@ -188,7 +188,7 @@ export interface LineageImpact {
   note: string;
 }
 
-/* ==================== 订阅与通知 ==================== */
+/* 订阅与通知 */
 
 export interface Subscription {
   id: string;
@@ -217,7 +217,7 @@ export interface NotifyChannel {
   desc: string;
 }
 
-/* ==================== 告警治理 ==================== */
+/* 告警治理 */
 
 export interface AlertSilence {
   id: string;
@@ -258,7 +258,7 @@ export interface AlertRoute {
   enabled: boolean;
 }
 
-/* ==================== 智能分析 ==================== */
+/* 智能分析 */
 
 export type AnomalyKind = '点异常' | '上下文异常' | '集体异常';
 

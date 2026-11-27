@@ -3,7 +3,7 @@
  * @description 系统性能监控相关类型定义
  */
 
-// ============= 连接池相关类型 ==============
+// 连接池相关类型
 
 /** Druid连接池数据 */
 export interface DruidPoolData {
@@ -67,7 +67,7 @@ export interface PoolConfig {
   poolType?: 'druid' | 'hikari';
 }
 
-// ============= 线程池相关类型 ==============
+// 线程池相关类型
 
 /** JVM线程数据 */
 export interface JvmThreadData {
@@ -91,7 +91,7 @@ export interface JvmThreadData {
   taskCount?: number;
 }
 
-// ============= 内存相关类型 =============
+// 内存相关类型
 
 /** JVM内存数据 */
 export interface JvmMemoryData {
@@ -117,7 +117,7 @@ export interface JvmMemoryData {
   lastGCTime?: string;
 }
 
-// ============= GC相关类型 =============
+// GC相关类型
 
 /** GC数据 */
 export interface GcData {
@@ -137,7 +137,7 @@ export interface GcData {
   lastGCType?: string;
 }
 
-// ============= 健康检查相关类型 =============
+// 健康检查相关类型
 
 /** 健康检查数据 */
 export interface HealthData {
@@ -163,7 +163,7 @@ export interface ComponentHealth {
   details?: Record<string, unknown>;
 }
 
-// ============= 慢查询相关类型 =============
+// 慢查询相关类型
 
 /** 慢SQL记录 */
 export interface SlowSqlRecord {
@@ -183,7 +183,7 @@ export interface SlowSqlRecord {
   dataSource?: string;
 }
 
-// ============= 系统性能数据 =============
+// 系统性能数据
 
 /** 系统性能数据（统一格式） */
 export interface SystemPerformanceData {
@@ -207,7 +207,7 @@ export interface SystemPerformanceData {
   slowSqlList?: SlowSqlRecord[];
 }
 
-// ============= 健康库评分 =============
+// 健康库评分
 
 /** 健康库评分结果 */
 export interface HealthScore {
@@ -237,7 +237,7 @@ export const HEALTH_LEVEL_MAP: Record<string, { label: string; color: string; ty
   danger: { label: '危险', color: '#ff4d4f', type: 'error' }
 };
 
-// ============= 操作日志 =============
+// 操作日志
 
 /** 操作日志记录 */
 export interface OperationLog {
@@ -255,7 +255,7 @@ export interface OperationLog {
   status: 'success' | 'warning' | 'error' | 'info';
 }
 
-// ============= 自动优化配置 =============
+// 自动优化配置
 
 /** 自动优化配置 */
 export interface AutoOptimizeConfig {
@@ -282,7 +282,7 @@ export const THRESHOLD_RANGE = {
   default: 80
 } as const;
 
-// ============= 图表数据 =============
+// 图表数据
 
 /** 历史数据点 */
 export interface HistoryDataPoint {
@@ -316,7 +316,7 @@ export interface ChartDataset {
   tension?: number;
 }
 
-// ============= API响应 =============
+// API响应
 
 /** Druid API响应 */
 export interface DruidApiResponse {

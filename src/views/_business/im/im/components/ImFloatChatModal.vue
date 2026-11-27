@@ -17,7 +17,7 @@
  *   WecomChat 不使用 props.chatList，全部读写共享 Pinia Store（useSystemDesignStore），
  *   与 /wecom 是同一份会话/消息数据，不存在「复制一个页面各维护一份」。
  *   布局挂载时已跑过 bootstrapImRuntime（会话列表 + 实时通道），这里只需在
- *   **首次打开**时补一次 useWecomIm().initialize()，拿到只有完整聊天才需要的
+ *   首次打开时补一次 useWecomIm().initialize()，拿到只有完整聊天才需要的
  *   全量数据（联系人、部门树、用户映射、最近会话历史预热、IM 应用列表）。
  *   之后每次打开直接复用内存数据，不重复发请求。
  *

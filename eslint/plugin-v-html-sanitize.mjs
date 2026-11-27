@@ -3,7 +3,7 @@
  *
  * 背景（见 docs/20261016-前端安全审计报告.md 问题 2 / 3）：
  *   v-html 是本项目最大的 XSS 汇点。2026-10-16 那一轮已把富文本输出统一收敛到
- *   sanitizeRichTextHtml（DOMPurify 白名单），但**收敛结果需要门禁来维持**——
+ *   sanitizeRichTextHtml（DOMPurify 白名单），但收敛结果需要门禁来维持——
  *   否则新增代码随时会把裸 v-html 写回去，审计报告当天即失效。
  *
  * 为什么不用内置的 `vue/no-v-html`：

@@ -24,7 +24,7 @@ interface EvalRow {
   status: string;
 }
 
-// ---------------------------------------------------------------- 列表
+// 列表
 const allRows = computed<EvalRow[]>(() =>
   pdb.evaluations.map(evaluation => {
     const lot = pdb.lots.find(l => l.id === evaluation.lotId);
@@ -42,7 +42,7 @@ const allRows = computed<EvalRow[]>(() =>
   })
 );
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const statusFilter = ref<string | null>(null);
 const methodFilter = ref<string | null>(null);
@@ -83,7 +83,7 @@ const filtered = computed<EvalRow[]>(() => {
   });
 });
 
-// ---------------------------------------------------------------- 详情
+// 详情
 const detailId = ref<string>('');
 const showDetail = ref(false);
 

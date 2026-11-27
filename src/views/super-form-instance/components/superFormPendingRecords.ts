@@ -8,7 +8,7 @@
  *
  * <p>
  * 与表格草稿（{@code superFormDraftTableDataSource.ts}）是同一套思路：
- * **先在前端缓存，父记录建好后再回写关联**。
+ * 先在前端缓存，父记录建好后再回写关联。
  */
 import { fetchLinkSuperFormRecord } from '@/service/api/superForm';
 

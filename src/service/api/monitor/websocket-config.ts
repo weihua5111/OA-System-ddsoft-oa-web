@@ -82,7 +82,7 @@ export function fetchRefreshWebsocketConfigCache() {
   });
 }
 
-// ==================== WebSocket 连接监控 API ====================
+// WebSocket 连接监控 API
 
 /** WebSocket 连接统计 */
 export interface WebsocketStats {

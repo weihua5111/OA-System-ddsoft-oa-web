@@ -20,7 +20,7 @@ const repeatCount = ref(4);
 const weekDays = ref<number[]>([1]);
 
 /**
- * 20261007-chenweihua（P4 审计修复）：`new Date('2026-10-07')` 按 **UTC** 解析，
+ * 20261007-chenweihua（P4 审计修复）：`new Date('2026-10-07')` 按 UTC 解析，
  * 在 UTC+8 下得到的是本地 08:00 那一刻，getDay()/setDate() 与比较混用 UTC/本地会错位；
  * 且默认值 `new Date().toISOString().slice(0,10)` 在早上 8 点前给出「昨天」。
  * 这里统一改为「按本地零点构造 + 本地格式化」，与后端展开结果保持一致。

@@ -6,13 +6,13 @@
  *
  * 三条硬约束（决定这份实现的形态）：
  *
- * 1. **只在 dev 生效**。判据是编译期常量 `import.meta.env.DEV`，
+ * 1. 只在 dev 生效。判据是编译期常量 `import.meta.env.DEV`，
  *    生产构建里它是 `false`，调用点整段被移除，这段代码不会被执行，
  *    管理账号也不会出现在产物里。绝不能只靠一个可被误配的开关。
- * 2. **走真实登录接口**，不做任何后端后门。令牌仍由 `/auth/login` 签发、
+ * 2. 走真实登录接口，不做任何后端后门。令牌仍由 `/auth/login` 签发、
  *    仍只存在内存里、仍靠 HttpOnly 的 refresh cookie 静默续期 ——
  *    开发环境和生产环境的鉴权链路完全一致，不存在「只在开发时绕开鉴权」的路径。
- * 3. **用户主动退出后立刻停手**。退出时写一个 sessionStorage 标记，
+ * 3. 用户主动退出后立刻停手。退出时写一个 sessionStorage 标记，
  *    下次导航不再自动登录，登录页可以正常切身份；手动登录成功后清除标记。
  *    用 sessionStorage 而不是 localStorage：关掉标签页/重开浏览器即恢复自动登录，
  *    白天切号调试、第二天继续免登录，两种需求都满足。
@@ -55,7 +55,7 @@ export function optOutDevAutoLogin() {
  *
  * 单独包一层的原因：store 里的 `login()` / `logout()` 圈复杂度早已顶到 ESLint 上限
  * （login 27、上限 20，是仓库既有基线），在那里再加一个 `if (import.meta.env.DEV)`
- * 会直接把存量错误顶多一条。这里把它做成**无分支的单语句调用**，
+ * 会直接把存量错误顶多一条。这里把它做成无分支的单语句调用，
  * dev 判断收进模块内部。
  */
 export function markDevAutoLoginOptOut() {

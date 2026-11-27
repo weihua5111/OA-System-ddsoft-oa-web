@@ -74,7 +74,7 @@ import { getLocale } from '@/utils/format';
 import type { ChangeDiff, ChangeItem, ChangeStatus, ChangeType } from '../../types';
 import { approveChange, deleteChange, fetchChangeDetail, fetchChangeList, saveChange, submitChange } from '../../api';
 
-/** ========== Props ========== */
+/** Props */
 
 interface Props {
   /** 合同ID：详情路由 query.id 传入，是本 Tab 唯一的查询条件 */
@@ -91,7 +91,7 @@ const props = withDefaults(defineProps<Props>(), {
   editable: true
 });
 
-/** ========== 常量定义 ========== */
+/** 常量定义 */
 
 /**
  * 变更类型字典（与后端 CHANGE_TYPE_NAMES 同文案）
@@ -122,7 +122,7 @@ const CHANGE_TYPE_OPTIONS = (Object.keys(CHANGE_TYPE_MAP) as ChangeType[]).map(v
   value
 }));
 
-/** ========== 本地类型 ========== */
+/** 本地类型 */
 
 /**
  * 表单模型：只放用户真能填的列。
@@ -158,7 +158,7 @@ function emptyForm(): ChangeFormData {
   };
 }
 
-/** ========== 小工具 ========== */
+/** 小工具 */
 
 /** 千分位；后端 BigDecimal 下发的是字符串，这里只接已转好的 number */
 function formatNumber(value: number | null | undefined): string {
@@ -181,7 +181,7 @@ function formatAmountChange(value?: number | null): string {
   return `${value >= 0 ? '+' : ''}¥${formatNumber(value)}`;
 }
 
-/** ========== 响应式数据 ========== */
+/** 响应式数据 */
 
 const message = useMessage();
 
@@ -221,7 +221,7 @@ const approving = ref(false);
  */
 const actionRowId = ref('');
 
-/** ========== 计算属性 ========== */
+/** 计算属性 */
 
 /**
  * 顶部统计：从当前列表实时算，不再让父层传 stats。
@@ -274,7 +274,7 @@ const compareAmountTone = computed<'success' | 'error'>(() =>
   (compareItem.value?.amountChange ?? 0) >= 0 ? 'success' : 'error'
 );
 
-/** ========== 数据加载 ========== */
+/** 数据加载 */
 
 /** 抽屉里挂的是行引用，重拉列表后必须换成新数组里的同一行，否则详情/编辑会拿到旧数据 */
 function rebind(row: ChangeItem | null): ChangeItem | null {
@@ -318,7 +318,7 @@ watch(
   { immediate: true }
 );
 
-/** ========== 新建 / 编辑 ========== */
+/** 新建 / 编辑 */
 
 /** 打开新建抽屉 */
 function openApplyDrawer() {
@@ -405,7 +405,7 @@ async function handleSaveChange(): Promise<void> {
   }
 }
 
-/** ========== 详情 / 对比 ========== */
+/** 详情 / 对比 */
 
 /** 查看详情：列表行已经包含审批四列，不用再打接口 */
 function openDetailDrawer(item: ChangeItem) {
@@ -436,7 +436,7 @@ async function openCompareDrawer(item: ChangeItem): Promise<void> {
   }
 }
 
-/** ========== 状态流转 ========== */
+/** 状态流转 */
 
 /**
  * 提交审批：POST /change/{id}/submit，只动状态与申请时间两列。
@@ -493,7 +493,7 @@ async function handleApprove(approved: boolean): Promise<void> {
   }
 }
 
-/** ========== 删除 ========== */
+/** 删除 */
 
 /** 删除变更：草稿/驳回态可删；成功后重拉列表，不做本地假删 */
 async function handleDeleteChange(item: ChangeItem): Promise<void> {
@@ -514,7 +514,7 @@ async function handleDeleteChange(item: ChangeItem): Promise<void> {
   }
 }
 
-/** ========== 表格列定义 ========== */
+/** 表格列定义 */
 
 const columns = computed<DataTableColumns<ChangeItem>>(() => [
   {
@@ -919,7 +919,7 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
             <!--
  20261105-chenweihua NAlert 只有 default / icon / header 三个插槽，没有 #alert：
                  原来写 <template #alert> 时这句标题连渲染都不渲染（vue-tsc 报 TS2339）。
-                 改用组件自带的 title 属性，标题走 naive-ui 的 n-alert 标题样式。 
+                 改用组件自带的 title 属性，标题走 naive-ui 的 n-alert 标题样式。
 -->
             <NAlert v-if="compareItem?.amountChange" :type="compareAmountTone" :bordered="false" title="变更金额汇总">
               <div class="summary-content">

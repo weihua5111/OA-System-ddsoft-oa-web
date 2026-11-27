@@ -6,18 +6,18 @@
  *
  * <p><b>页签</b>：提交给我的 / 我提交的 / 下属提交的 / 报告统计。
  * 原型的顺序就是这四个（截图第一行），不按「全部 / 我的 / 下属」那套通用页签改 ——
- * 工作报告的三个列表页签是三种**业务视角**（待我批阅 / 我写的 / 我下属写的），
+ * 工作报告的三个列表页签是三种业务视角（待我批阅 / 我写的 / 我下属写的），
  * 不是同一条数据的归属筛选。
  *
  * <p><b>各页签的取数口径</b>（后端 `WorkReportQuery.relation`，BP-13 起）：
- * - 提交给我的：relation=received，按报告的**接收人** = 当前登录人；
- * - 我提交的：relation=submitted，按**提交人** = 当前登录人；
+ * - 提交给我的：relation=received，按报告的接收人 = 当前登录人；
+ * - 我提交的：relation=submitted，按提交人 = 当前登录人；
  * - 下属提交的：relation=subordinate，按本部门且提交人 ≠ 当前登录人（自己不算自己的下属）。
  *
  * <p><b>筛选行</b>：搜索关键词 / 报告类型 / 批阅状态 / 提交部门 / 提交人员 / 查询 / 重置。
  *
  * <p><b>工具栏</b>：添加 / 导出 ……（原型没有「导入」「排序」「列表」）。
- * 「全选 / 反选 / 更多操作⌄」在**底栏**，不在工具栏。
+ * 「全选 / 反选 / 更多操作⌄」在底栏，不在工具栏。
  *
  * <p><b>列</b>：报告标题 / 提交人员 / 报告类型 / 批阅状态 / 提交时间 / 操作。
  *
@@ -138,7 +138,7 @@ const deptOptions = computed(() => {
  *
  * 20261031-chenweihua（BP-13）：三个页签改用后端的 `relation` 入参 ——
  * submitted 我提交的（按提交人）/ received 提交给我的（按接收人）/ subordinate 我下属的
- * （按本部门且排除自己）。这三个是**三种业务视角**，不是同一条数据的归属筛选；
+ * （按本部门且排除自己）。这三个是三种业务视角，不是同一条数据的归属筛选；
  * 此前这一页是靠 scope 硬凑的，三个页签筛出来的东西差别不大。
  * 后端认了 relation 之后就不再叠加通用收敛，所以这里不再下发 scope。
  */
@@ -177,7 +177,7 @@ function buildQuery(): CrmWorkReportQuery {
  * 导出用的查询条件。
  *
  * 20261027-chenweihua：导出取数范围必须与列表看到的一致，所以条件沿用同一份 buildQuery；
- * 但**不带分页参数** —— 导出的是整个筛选结果，不是当前这一页。
+ * 但不带分页参数 —— 导出的是整个筛选结果，不是当前这一页。
  */
 const exportQuery = computed<Record<string, unknown>>(() => {
   const query = buildQuery();
@@ -246,7 +246,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 表单弹窗 ---------------- */
+/* 表单弹窗 */
 
 const formShow = ref(false);
 const editingReport = ref<CrmWorkReport | null>(null);
@@ -311,7 +311,7 @@ async function handleRead(row: CrmWorkReport): Promise<void> {
   }
 }
 
-/* ---------------- 更多操作（勾选行生效） ---------------- */
+/* 更多操作（勾选行生效） */
 
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
@@ -380,7 +380,7 @@ function handleMoreSelect(key: string): void {
   }
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = rows.value.map(row => row.id);
@@ -391,7 +391,7 @@ function handleInvert(): void {
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() =>
   buildWorkReportColumns({

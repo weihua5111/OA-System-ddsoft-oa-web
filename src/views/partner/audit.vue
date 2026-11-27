@@ -30,7 +30,7 @@ import PvStatCard from './components/PvStatCard.vue';
 
 defineOptions({ name: 'PvAudit' });
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
 const typeFilter = ref<string | null>(null);
@@ -58,7 +58,7 @@ function onReset(): void {
   searchValues.value = { partner: null, type: null, status: null };
 }
 
-// ---------------------------------------------------------------- 指标卡
+// 指标卡
 const metrics = computed(() => auditMetrics());
 const pct = (v: number | null): string => (v === null ? '—' : `${(v * 100).toFixed(1)}%`);
 const tab = ref('plans');
@@ -94,7 +94,7 @@ function pickCard(key?: string | null): void {
   }
 }
 
-// ---------------------------------------------------------------- 列表（审核中在前 → 待审核 → 已完成 → 已取消，按计划日期升序）
+// 列表（审核中在前 → 待审核 → 已完成 → 已取消，按计划日期升序）
 const statusOrder: Record<AuditStatus, number> = { in_progress: 0, planned: 1, completed: 2, cancelled: 3 };
 function compareAudits(a: AuditPlan, b: AuditPlan): number {
   const so = statusOrder[a.status] - statusOrder[b.status];
@@ -119,7 +119,7 @@ const filtered = computed(() => {
     .sort(compareAudits);
 });
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const completeTarget = ref<AuditPlan | null>(null);
 const cancelTarget = ref<AuditPlan | null>(null);
 function renderActions(a: AuditPlan) {
@@ -178,7 +178,7 @@ const columns: DataTableColumns<AuditPlan> = [
   { title: '操作', key: 'actions', width: 130, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 新建审核
+// 新建审核
 const showCreate = ref(false);
 const form = reactive({
   partnerId: null as string | null,
@@ -206,7 +206,7 @@ function doCreate(): void {
   if (ok) showCreate.value = false;
 }
 
-// ---------------------------------------------------------------- 完成审核（得分 + 结论）
+// 完成审核（得分 + 结论）
 const completeForm = reactive({ score: null as number | null, conclusion: '' });
 function openComplete(a: AuditPlan): void {
   completeTarget.value = a;
@@ -223,7 +223,7 @@ function doComplete(): void {
   if (ok) completeTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 取消审核（原因必填）
+// 取消审核（原因必填）
 const cancelReason = ref('');
 function openCancel(a: AuditPlan): void {
   cancelTarget.value = a;

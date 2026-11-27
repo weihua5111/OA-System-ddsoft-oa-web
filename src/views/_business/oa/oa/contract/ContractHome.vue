@@ -88,7 +88,7 @@ const emit = defineEmits<{
 // 消息实例
 const message = useMessage();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -170,7 +170,7 @@ const tableLoading = ref(false);
 /** 图表Canvas引用 */
 let chartCanvas: HTMLCanvasElement | null = null;
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 /** 待办合同列表列 */
 const pendingColumns: DataTableColumns<Contract> = [
@@ -237,7 +237,7 @@ const pendingColumns: DataTableColumns<Contract> = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 健康度指标配置 */
 const healthConfig = computed(() => [
@@ -255,7 +255,7 @@ const quarterOptions = computed(() => quarterList.map(q => ({ label: q.name, val
 /** 年份选择选项 */
 const yearOptions = computed(() => yearList.value.map(y => ({ label: `${y}年`, value: y })));
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 加载合同首页统计数据
@@ -522,7 +522,7 @@ function handleViewMore() {
   // 导航到列表页面
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(async () => {
   loading.value = true;

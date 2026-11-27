@@ -13,9 +13,7 @@ import type { PriceItem } from './pricebook';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与状态字典
-// ============================================================
 
 export type InquiryStatus = 'submitted' | 'quoted' | 'closed' | 'expired';
 export type PortalOrderStatus = 'draft' | 'submitted' | 'confirmed' | 'shipped' | 'received' | 'cancelled';
@@ -178,9 +176,7 @@ export const COURSE_VALID_DAYS = 90;
 /** 培训证书有效期（天） */
 export const CERT_VALID_DAYS = 365;
 
-// ============================================================
 // 种子（询价 6 / 订单 9 / 资质 7 / 课程 6 / 学习 8 / 公告 5 / 消息 8）
-// ============================================================
 
 export const inquirySeed: PortalInquiry[] = [
   {
@@ -717,9 +713,7 @@ export function resetPortal(): void {
   ptdb.messages = messageSeed.map(x => ({ ...x }));
 }
 
-// ============================================================
 // 派生口径（阈值与判定只在这里）
-// ============================================================
 
 let seq = 9500;
 function nextId(prefix: string): string {
@@ -748,7 +742,7 @@ export function setPortalPartner(id: string): boolean {
   return true;
 }
 
-// ---------------------------------------------------------------- 目录与提货价（复用价盘，不另建价格口径）
+// 目录与提货价（复用价盘，不另建价格口径）
 export function catalogItems(): PriceItem[] {
   return pdb.prices.filter(p => p.status === 'active');
 }
@@ -769,7 +763,7 @@ export function isPromoActive(p: PriceItem): boolean {
   return promoStart <= today() && today() <= promoEnd;
 }
 
-// ---------------------------------------------------------------- 询价
+// 询价
 export function inquiriesOf(partnerId: string): PortalInquiry[] {
   return ptdb.inquiries.filter(x => x.partnerId === partnerId);
 }
@@ -846,7 +840,7 @@ export async function acceptQuote(id: string): Promise<boolean> {
   return true;
 }
 
-// ---------------------------------------------------------------- 伙伴订单与跟踪
+// 伙伴订单与跟踪
 export function ordersOf(partnerId: string): PortalOrder[] {
   return ptdb.orders.filter(x => x.partnerId === partnerId);
 }
@@ -967,7 +961,7 @@ export async function confirmReceive(id: string): Promise<boolean> {
   return true;
 }
 
-// ---------------------------------------------------------------- 对账单与返利（复用 POS 与激励台账）
+// 对账单与返利（复用 POS 与激励台账）
 export interface StatementMonth {
   month: string;
   sellIn: number;
@@ -1000,7 +994,7 @@ export function rebatePending(partnerId: string): number {
 }
 export { incentiveTypeLabel, payoutStatusLabel };
 
-// ---------------------------------------------------------------- 资质提交
+// 资质提交
 export function qualsOf(partnerId: string): PortalQual[] {
   return ptdb.quals.filter(x => x.partnerId === partnerId);
 }
@@ -1079,7 +1073,7 @@ export async function resubmitQual(
   return true;
 }
 
-// ---------------------------------------------------------------- 培训与证书
+// 培训与证书
 export function enrollmentsOf(partnerId: string): PortalEnrollment[] {
   return ptdb.enrollments.filter(x => x.partnerId === partnerId);
 }
@@ -1153,7 +1147,7 @@ export async function studyCourse(id: string): Promise<boolean> {
   return true;
 }
 
-// ---------------------------------------------------------------- 公告与消息
+// 公告与消息
 export function messagesOf(partnerId: string): PortalMessage[] {
   return ptdb.messages.filter(m => m.partnerId === partnerId);
 }
@@ -1175,7 +1169,7 @@ export function markAllRead(partnerId: string): void {
   pushToast('success', '全部消息已标记为已读');
 }
 
-// ---------------------------------------------------------------- 门户指标与巡检
+// 门户指标与巡检
 export function portalMetrics(partnerId: string): {
   openInquiries: number;
   expiredQuotes: number;

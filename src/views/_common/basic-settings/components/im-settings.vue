@@ -12,7 +12,7 @@ import { setImFloatEnabled } from '@/views/_business/im/im/composables/useImFloa
 
 const message = useMessage();
 
-// ========== 悬浮IM设置 ==========
+// 悬浮IM设置
 /**
  * 「启动悬浮IM」开关（20261112-chenweihua 新增）。
  * 落在 user-config 的 IM 配置里新增的 float 段，与其它设置共用底部「保存设置」按钮持久化；
@@ -22,7 +22,7 @@ const floatSettings = ref({
   enableFloatIm: true
 });
 
-// ========== 通知设置 ==========
+// 通知设置
 const notificationSettings = ref({
   enableNotification: true,
   enableSound: true,
@@ -33,7 +33,7 @@ const notificationSettings = ref({
   dndEndTime: '08:00'
 });
 
-// ========== 聊天设置 ==========
+// 聊天设置
 const chatSettings = ref({
   sendMessageKey: 'enter',
   enableEmoji: true,
@@ -43,7 +43,7 @@ const chatSettings = ref({
   groupMessageNotify: 'all'
 });
 
-// ========== 隐私设置 ==========
+// 隐私设置
 const privacySettings = ref({
   showOnlineStatus: true,
   showLastOnlineTime: false,
@@ -52,14 +52,14 @@ const privacySettings = ref({
   enableMessageRoaming: true
 });
 
-// ========== 同步设置 ==========
+// 同步设置
 const syncSettings = ref({
   syncChatHistory: true,
   syncFiles: true,
   keepDays: 30
 });
 
-// ========== 从后端加载 IM 设置 ==========
+// 从后端加载 IM 设置
 async function loadSettings() {
   try {
     const json = await fetchUserConfig(ConfigType.IM);
@@ -76,7 +76,7 @@ async function loadSettings() {
   }
 }
 
-// ========== 统一保存到后端 ==========
+// 统一保存到后端
 const saveAllSettings = async () => {
   try {
     const data = {
@@ -95,13 +95,13 @@ const saveAllSettings = async () => {
   }
 };
 
-// ========== 辅助：获取用户详情 ==========
+// 辅助：获取用户详情
 /**
  * 20261002-改造：移除 localStorage 读写（USER_ID/USER_NAME）。
  * 当前用户信息统一从登录态/后端获取；IM 模块用户缓存由用户信息接口维护。
  */
 
-// ========== 选项 ==========
+// 选项
 const sendKeyOptions = [
   { label: '按回车键(Enter)发送', value: 'enter' },
   { label: '按Ctrl键+回车键(Enter)发送', value: 'enterAndCtrl' }
@@ -118,7 +118,7 @@ const keepDaysOptions = [
   { label: '永久', value: 0 }
 ];
 
-// ========== 生命周期：加载已保存设置 ==========
+// 生命周期：加载已保存设置
 onMounted(() => {
   loadSettings();
 });

@@ -82,9 +82,7 @@ export interface PendingTodo {
   link: string;
 }
 
-// ============================================================
 // 字典与落点
-// ============================================================
 
 export const ROLE_LABEL: Record<PortalRole, string> = {
   guest: '访客',
@@ -170,9 +168,7 @@ export const rolePermissions: Record<PortalRole, { menus: string[]; fields: stri
   }
 };
 
-// ============================================================
 // 种子数据
-// ============================================================
 
 const PARTY_NAMES = [
   '恒信机电设备有限公司',
@@ -526,9 +522,7 @@ function buildTodos(parties: Party[]): PendingTodo[] {
   return todos;
 }
 
-// ============================================================
 // Store
-// ============================================================
 
 const parties = buildParties();
 const accounts = buildAccounts(parties);
@@ -553,9 +547,7 @@ export function resetIdentity(): void {
   Object.assign(idb.todos, buildTodos(freshParties));
 }
 
-// ============================================================
 // 当前身份（唯一状态源）
-// ============================================================
 
 const IDENTITY_KEY = 'pq-current-identity';
 
@@ -591,9 +583,7 @@ export function switchIdentity(role: PortalRole): void {
     });
 }
 
-// ============================================================
 // 权限判定（唯一来源）
-// ============================================================
 
 export function can(role: PortalRole, action: string): boolean {
   const perm = rolePermissions[role];
@@ -617,9 +607,7 @@ export function todosOfParty(role: PortalRole, partyId: string): PendingTodo[] {
   return idb.todos.filter(t => t.role === role && t.partyId === partyId);
 }
 
-// ============================================================
 // 注册流程
-// ============================================================
 
 export interface RegisterInput {
   role: PortalRole;

@@ -124,9 +124,7 @@ function handleMouseEnter(el: HTMLElement, binding: DirectiveBinding<string>): v
   }
 }
 
-// ============================================================
 // v-preload 指令 - 鼠标悬停时预加载资源
-// ============================================================
 export const vPreload: Directive<HTMLElement, string> = {
   /**
    * 元素挂载时绑定鼠标事件
@@ -160,9 +158,7 @@ export const vPreload: Directive<HTMLElement, string> = {
   }
 };
 
-// ============================================================
 // v-prefetch 指令 - 空闲时预获取下一个页面模块
-// ============================================================
 export const vPrefetch: Directive<HTMLElement, string> = {
   /**
    * 元素挂载时绑定鼠标事件
@@ -194,9 +190,7 @@ function handlePrefetch(event: MouseEvent): void {
   }
 }
 
-// ============================================================
 // 类型声明 - 扩展 HTMLElement
-// ============================================================
 declare module '@vue/runtime-core' {
   interface HTMLElement {
     _preloadState?: PreloadState;
@@ -204,9 +198,7 @@ declare module '@vue/runtime-core' {
   }
 }
 
-// ============================================================
 // 工具函数 - 批量预加载
-// ============================================================
 
 /**
  * 批量预加载资源
@@ -252,9 +244,7 @@ export function clearPreloadCache(): void {
   preloadedResources.clear();
 }
 
-// ============================================================
 // 默认导出
-// ============================================================
 export default {
   vPreload,
   vPrefetch

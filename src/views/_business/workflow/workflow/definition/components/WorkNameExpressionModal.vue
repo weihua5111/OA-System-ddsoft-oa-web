@@ -43,11 +43,11 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>();
 
-// ==================== 监听器 ====================
+// 监听器
 
 defineOptions({ name: 'WorkNameExpressionModal' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   definitionId?: string;
@@ -64,7 +64,7 @@ interface Emits {
   (e: 'success'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 // 20261121-chenweihua：预览 {U}/{R}/{SD}/{LD} 占位符时读取当前登录态
 const authStore = useAuthStore();
@@ -106,7 +106,7 @@ const formFieldVal = ref<string>('');
 // 20261102-修复（审计项⑥）：同上，用 `= {}` 清空而不是无效的 `.length = 0`
 let stepAllFormFieldList: Record<string, SelectOption[]> = {};
 
-// ==================== 逻辑名称预览 ====================
+// 逻辑名称预览
 /**
  * 20261121-chenweihua：反查表单字段占位符对应的字段名。
  * 占位符形如 {stepId#formId#formVersion#fieldId}（插入时整体被 toUpperCase），
@@ -174,7 +174,7 @@ const expressionPreview = computed(() => {
   });
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载数据
@@ -412,10 +412,10 @@ watch(
       stepVal.value = '';
       formList.value = [];
       formVal.value = '';
-      // 20261102-修复（审计项⑥）：原写法 `stepAllFormFieldList.length = 0` 是**无效代码**。
+      // 20261102-修复（审计项⑥）：原写法 `stepAllFormFieldList.length = 0` 是无效代码。
       // stepAllFormFieldList 是普通对象（Record<string, SelectOption[]>）不是数组，
       // 给它赋 `length` 只是新增了一个无关属性，既不清空已有 key 也不报错，
-      // 于是「步骤 → 表单 → 字段」的级联缓存会**跨流程残留**：
+      // 于是「步骤 → 表单 → 字段」的级联缓存会跨流程残留：
       // 先看 A 流程再开 B 流程时，选中步骤会命中 A 流程留下的字段列表（数据串台）。
       // allStepSeting 同样是缓存，且 loadData 里用 Object.assign 增量合并（只增不减），
       // 所以两个缓存都在这里整体换成空对象。

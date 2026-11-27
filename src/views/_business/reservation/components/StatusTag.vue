@@ -9,7 +9,7 @@
  *      6 个页面（订单详情 / 我的 / 电子票 / 免登页 / 执行页 / 受约人工作台）全部白屏；
  *   2. 调用 `portal.statusLabel()`，而 usePortalText 只暴露 t/tStatus/statusColor，
  *      该方法不存在 → 即使导入修好也会 TypeError；
- *   3. 把 `statusLabels[key].color` 的 **hex 色值**传给 NTag 的 `type`，
+ *   3. 把 `statusLabels[key].color` 的 hex 色值传给 NTag 的 `type`，
  *      而 type 只接受 6 个语义枚举 → 颜色被静默丢弃，18 个状态全渲染成默认灰。
  *      改用 NTag 的 `color` 属性承载 hex（浅色底 + 同色文字 + 同色描边）。
  */

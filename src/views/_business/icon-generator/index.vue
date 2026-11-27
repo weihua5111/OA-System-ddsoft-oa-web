@@ -53,7 +53,7 @@ defineOptions({ name: 'IconGenerator' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 预设选项 ====================
+// 预设选项
 
 const sizeOptions: SelectOption[] = [
   { label: '16 × 16 (小图标)', value: 16 },
@@ -254,7 +254,7 @@ const builtinIconCategories = [
   }
 ];
 
-// ==================== 状态 ====================
+// 状态
 
 const form = reactive({
   // 图标整体大小
@@ -289,7 +289,7 @@ const iconPickerVisible = ref(false);
 const iconPickerSearch = ref('');
 const iconPickerCategory = ref(builtinIconCategories[0].name);
 
-// ==================== 保存到图标库相关 ====================
+// 保存到图标库相关
 
 const DEFAULT_SAVE_CATEGORIES: SelectOption[] = [
   { label: '应用图标', value: 'app' },
@@ -314,7 +314,7 @@ const editingIconId = ref<number | null>(null);
 // 上次选择的图标信息（用于展示提示等）
 const lastSelectedIcon = ref<{ icon: SysIcon; url: string } | null>(null);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 const computedRadius = () => {
   if (form.radius === -1) {
@@ -342,7 +342,7 @@ const filteredCategoryIcons = () => {
   return category.icons.filter(i => i.toLowerCase().includes(keyword));
 };
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 把图标配置直接绘制到 Canvas，生成高清 PNG 的 DataURL。
@@ -367,7 +367,7 @@ async function renderIconToDataURL(cfg: typeof form, outSize: number = 0): Promi
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('不支持 Canvas 上下文');
 
-  // --- 1. 背景（纯色/渐变） ---
+  // 1. 背景（纯色/渐变）
   ctx.save();
   // 圆角裁剪
   const radiusPx = cfg.radius === -1 ? size / 2 : Math.max(0, Number(cfg.radius) || 0) * ratio;
@@ -386,7 +386,7 @@ async function renderIconToDataURL(cfg: typeof form, outSize: number = 0): Promi
   ctx.fillRect(0, 0, size, size);
   ctx.restore();
 
-  // --- 2. 中间图标 ---
+  // 2. 中间图标
   const centerPx = Math.max(
     1,
     Math.floor((Number(cfg.size) || 128) * ((cfg.centerIconSizePercent || 50) / 100) * ratio)
@@ -770,7 +770,7 @@ function handleReset() {
   });
 }
 
-// ==================== 保存到图标库 ====================
+// 保存到图标库
 
 async function loadSaveCategories() {
   try {
@@ -902,7 +902,7 @@ async function handleSaveConfirm() {
   }
 }
 
-// ==================== 图标库选择器事件处理 ====================
+// 图标库选择器事件处理
 
 /**
  * 把配置加载到表单
@@ -1601,7 +1601,7 @@ function handleLibraryCreate() {
   white-space: nowrap;
 }
 
-/* ========== 新增：顶部状态 & 保存弹窗 ========== */
+/* 新增：顶部状态 & 保存弹窗 */
 
 .last-selected-tip {
   display: flex;

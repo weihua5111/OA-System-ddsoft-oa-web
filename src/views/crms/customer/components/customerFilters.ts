@@ -134,11 +134,11 @@ export const CRM_CUSTOMER_CATEGORY_OPTIONS: { label: string; value: CrmCustomerC
  * 20261026-chenweihua：契约 §2.2 的客户分页入参里 scope 是可选字段，
  * 这里原样透传页面上的范围档位，由后端 `CrmDataScopeResolver` 统一解析。
  *
- * <p>前端**不再自己塞 ownerId** —— 后端已按当前登录人收敛，
+ * <p>前端不再自己塞 ownerId —— 后端已按当前登录人收敛，
  * 前端再塞一次会让超管在「我的」档也只看得到自己录入的那几条，
  * 而且两处各写一遍归属口径，迟早分叉。
  *
- * <p>分类只落**一个**标记：重点与保护同时为真会筛出「重点 ∩ 保护」的怪结果，
+ * <p>分类只落一个标记：重点与保护同时为真会筛出「重点 ∩ 保护」的怪结果，
  * 而原型里这两类客户并不是互斥的分类。
  *
  * <p>标记值按前端契约（CrmCustomerQuery）传 boolean。

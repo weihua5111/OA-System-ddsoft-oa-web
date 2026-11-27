@@ -348,14 +348,14 @@ defineExpose({
   <HrPage title="排班管理">
     <!--
  20261119-chenweihua：两组工具条汇入页框标题行（#toolbar 插槽），标题/考勤组/月份导航/
-         批量排班/复制上周同行显示，窄屏自动换行；批量组仍受 canEdit 门控。 
+         批量排班/复制上周同行显示，窄屏自动换行；批量组仍受 canEdit 门控。
 -->
     <template #toolbar>
       <NSpace align="center" :size="8" class="hr-schedule__bar">
         <!--
  20261119-chenweihua：下拉菜单宽度不跟随触发器（consistent-menu-width=false），按最长选项
              文字自适应展开，考勤组/班次全称可见；单元格改班触发器受列宽约束保持原宽，菜单同样自适应，
-             不撑破月视图网格。 
+             不撑破月视图网格。
 -->
         <NSelect
           :value="groupId"

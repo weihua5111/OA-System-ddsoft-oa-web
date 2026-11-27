@@ -5,10 +5,11 @@ import { ref, watch } from 'vue';
 import type { UploadCustomRequestOptions } from 'naive-ui';
 import { useMessage } from 'naive-ui';
 import { AttachOutline, DownloadOutline, RefreshOutline } from '@vicons/ionicons5';
-import { pmAttachmentApi, pmCommentApi, pmMetaApi } from '@/service/api/pm';
+import { pmAttachmentApi, pmCommentApi } from '@/service/api/pm';
 import { fetchUploadFile } from '@/service/api/system/oss';
 import { useAuthStore } from '@/store/modules/auth';
 import type { PmAttachment, PmComment } from '@/types/api/pm';
+import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import { MAX_ATTACHMENT_SIZE, downloadOss, formatSize, formatTime } from './doc-utils';
 
 const props = defineProps<{
@@ -28,8 +29,6 @@ const attachError = ref('');
 
 const content = ref('');
 const mentions = ref<string[]>([]);
-const userOptions = ref<{ label: string; value: string }[]>([]);
-const userLoading = ref(false);
 const posting = ref(false);
 const attachUploading = ref(false);
 
@@ -74,23 +73,6 @@ watch(
   },
   { immediate: true }
 );
-
-async function searchUsers(keyword: string) {
-  userLoading.value = true;
-  try {
-    const data = await pmMetaApi.users(keyword || undefined);
-    if (data) {
-      userOptions.value = data.map(u => ({
-        label: `${u.nickName}${u.deptName ? `（${u.deptName}）` : ''}`,
-        value: String(u.userId)
-      }));
-    }
-  } catch {
-    // 全局已提示
-  } finally {
-    userLoading.value = false;
-  }
-}
 
 async function postComment() {
   const text = content.value.trim();
@@ -192,19 +174,13 @@ async function removeAttachment(id: string) {
           placeholder="写评论，可通过下方选择 @提及成员"
         />
         <div class="editor-bar">
-          <NSelect
-            v-model:value="mentions"
+          <!-- 20261127-chenweihua：@提及改用人员选择器（UserSelector 弹窗），不再用人员下拉 -->
+          <PmUserPicker
+            v-model:model-values="mentions"
             multiple
-            filterable
-            remote
-            clearable
             size="small"
             class="mention-select"
-            :options="userOptions"
-            :loading="userLoading"
             placeholder="@提及成员"
-            @search="searchUsers"
-            @focus="searchUsers('')"
           />
           <NButton size="small" type="primary" :loading="posting" @click="postComment">发布</NButton>
         </div>

@@ -153,7 +153,7 @@ const deviationRules = computed<DeviationRule[]>(() => {
   return rules;
 });
 
-// ---------------------------------------------------------------- 动作
+// 动作
 const canDraw = computed(() => can(currentIdentity.value, 'drawExpert'));
 const canScore = computed(() => can(currentIdentity.value, 'score'));
 const canReport = computed(() => can(currentIdentity.value, 'signReport') || can(currentIdentity.value, 'score'));
@@ -247,7 +247,7 @@ function doReport(): void {
   }
 }
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const committeeColumns: DataTableColumns<(typeof committeeRows)['value'][number]> = [
   { title: '姓名', key: 'name', minWidth: 120, ellipsis: { tooltip: true } },
   { title: '单位', key: 'org', minWidth: 160, ellipsis: { tooltip: true } },

@@ -47,7 +47,7 @@ const drawerWidth = computed(() => {
   return Math.round(window.innerWidth * 0.85);
 });
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const opportunities = ref<CrmOpportunity[]>([]);
@@ -67,7 +67,7 @@ const formData = ref<Partial<CrmOpportunity>>({});
 const isEdit = ref(false);
 const formLoading = ref(false);
 
-// ==================== 看板阶段配置 ====================
+// 看板阶段配置
 
 interface StageConfig {
   key: CrmOpportunityStage;
@@ -106,7 +106,7 @@ const activeOpportunityCount = computed(
 const wonOpportunityCount = computed(() => opportunities.value.filter(o => o.stage === 'won').length);
 const lostOpportunityCount = computed(() => opportunities.value.filter(o => o.stage === 'lost').length);
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 function formatCurrency(value: number): string {
   if (value >= 100000000) {
@@ -118,7 +118,7 @@ function formatCurrency(value: number): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadData() {
   loading.value = true;
@@ -139,7 +139,7 @@ async function loadData() {
   }
 }
 
-// ==================== 操作 ====================
+// 操作
 
 function openDetail(opp: CrmOpportunity) {
   currentOpportunity.value = opp;
@@ -209,7 +209,7 @@ function handleReset() {
   loadData();
 }
 
-// ==================== 拖拽相关（简化版） ====================
+// 拖拽相关（简化版）
 
 function handleDragStart(e: DragEvent, opp: CrmOpportunity) {
   e.dataTransfer?.setData('opportunityId', opp.id);
@@ -231,7 +231,7 @@ function handleDragOver(e: DragEvent) {
   e.preventDefault();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();

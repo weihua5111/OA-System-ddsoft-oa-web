@@ -17,9 +17,7 @@ import {
 import type { ProjectCategory, ProjectStatus } from './procurement';
 import { idb } from './identity';
 
-// ============================================================
 // 指标字典
-// ============================================================
 
 export interface MetricDef {
   key: string;
@@ -335,9 +333,7 @@ export function metricOf(key: string): MetricDef | undefined {
   return metricDictionary.find(m => m.key === key);
 }
 
-// ============================================================
 // 看板聚合
-// ============================================================
 
 const ONLINE_STATUS: ProjectStatus[] = ['published', 'registering', 'bidding'];
 const DEAL_STATUS: ProjectStatus[] = ['publicity', 'awarded', 'closed'];

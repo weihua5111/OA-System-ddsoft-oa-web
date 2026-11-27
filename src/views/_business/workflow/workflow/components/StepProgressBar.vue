@@ -27,7 +27,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'StepProgressBar' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** 流程实例ID */
@@ -40,7 +40,7 @@ interface Emits {
   (e: 'close'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 
 const message = useMessage();
 
@@ -53,7 +53,7 @@ const stepList = ref<StepDealItem[]>([]);
 /** 当前步骤索引（1-based，用于 NSteps） */
 const currentStepIndex = ref(1);
 
-// ==================== 类型 ====================
+// 类型
 
 interface StepDealItem {
   /** 步骤ID */
@@ -94,7 +94,7 @@ interface RawStepItem {
   user_status_name?: string;
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载步骤处理进度 */
 async function loadStepProgress() {
@@ -167,7 +167,7 @@ function handleClose() {
   emit('close');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadStepProgress();

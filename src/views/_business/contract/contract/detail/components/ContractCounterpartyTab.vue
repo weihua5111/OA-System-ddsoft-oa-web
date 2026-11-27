@@ -55,7 +55,7 @@ import {
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 相对方类型 */
 type CounterpartyType = 'customer' | 'supplier' | 'partner';
@@ -194,7 +194,7 @@ const emit = defineEmits<{
   (e: 'evaluate', record: EvaluationRecord): void;
 }>();
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 相对方类型映射 */
 const COUNTERPARTY_TYPE_MAP: Record<CounterpartyType, { label: string; color: string }> = {
@@ -239,7 +239,7 @@ const QUALIFICATION_STATUS_MAP: Record<
   expired: { label: '已过期', type: 'error' }
 };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 // 20261105-chenweihua 以下六个 prop 由「必填」改为「可选」，消除控制台
 // [Vue warn]: Missing required prop 存量告警（联调实测：合同详情 26 个 Tab 遍历共 28 条）。
@@ -271,7 +271,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 信用评分颜色 */
 const creditScoreColor = computed(() => {
@@ -298,7 +298,7 @@ const satisfactionStars = computed(() => {
   return Math.round(props.counterparty.avgSatisfaction / 20);
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 /** 合作记录表格列 */
 const cooperationColumns: DataTableColumns<CooperationRecord> = [
@@ -600,7 +600,7 @@ const evaluationColumns: DataTableColumns<EvaluationRecord> = [
   }
 ];
 
-// ==================== 详情抽屉状态 ====================
+// 详情抽屉状态
 
 /** 合作记录详情抽屉 */
 const cooperationDrawerVisible = ref(false);
@@ -610,7 +610,7 @@ const currentCooperation = ref<CooperationRecord | null>(null);
 const riskDrawerVisible = ref(false);
 const currentRisk = ref<RiskEvent | null>(null);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 刷新数据 */
 function handleRefresh() {

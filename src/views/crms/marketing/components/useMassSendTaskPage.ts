@@ -377,7 +377,7 @@ export function useMassSendTaskPage(options: MassSendTaskPageOptions) {
    * 20261102-chenweihua：后端此前没有 /send 端点，审核通过后任务永远停在「待发送」，
    * 「到达条数」这一列也永远是 0。
    *
-   * <p>**落库模拟，未接真实通道**：宿主有 SMS4J / JakartaMail，但 CRM 模块没依赖它们、
+   * <p>落库模拟，未接真实通道：宿主有 SMS4J / JakartaMail，但 CRM 模块没依赖它们、
    * 也没有服务商配置 —— 真发是对外副作用，通道对接属 BP-06 范围。
    * 所以这里如实告诉用户「已记录发送结果」，不说「已发送」。
    *
@@ -557,7 +557,7 @@ export function useMassSendTaskPage(options: MassSendTaskPageOptions) {
   /**
    * 导出用的查询条件。
    *
-   * 20261106-chenweihua（审计 C-2）：这里送的是**后端 Query 的字段名**，不再是筛选态对象 ——
+   * 20261106-chenweihua（审计 C-2）：这里送的是后端 Query 的字段名，不再是筛选态对象 ——
    * 服务端 CrmExportQueryMapper 按「键名 = Query 属性名」反射映射，
    * 键名对不上的（submitDateRange / senderIds）会被静默忽略，
    * 于是「列表筛过了、导出的文件没筛」，与导出端口自己写的「导出范围必须与列表一致」相反。

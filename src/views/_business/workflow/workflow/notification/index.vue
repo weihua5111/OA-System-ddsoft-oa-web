@@ -23,7 +23,7 @@ defineOptions({ name: 'WorkflowNotificationIndex' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const activeTab = ref<string>('todo');
 const loading = ref(false);
 const tableData = ref<FlowTask[]>([]);
@@ -51,7 +51,7 @@ const notificationCounts = ref({
   ccCount: 0
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns = computed<DataTableColumns<FlowTask>>(() => [
   {
     title: '序号',
@@ -157,7 +157,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载统计数量 */
 async function loadCounts() {
@@ -278,7 +278,7 @@ function handleRefresh() {
   loadCounts();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadCounts();
   loadData();

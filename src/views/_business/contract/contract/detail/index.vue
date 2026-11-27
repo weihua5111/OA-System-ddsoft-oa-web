@@ -48,7 +48,7 @@ import type {
 import { fetchContractDetail } from '../api';
 import { mapBackendToContractDetail } from '../types';
 
-// ==================== 组件导入 ====================
+// 组件导入
 
 import { fetchPaymentPlanList, fetchPaymentRecordList } from '../api';
 import {
@@ -80,7 +80,7 @@ import {
   PaymentTab
 } from './components';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** Tab配置 */
 interface TabConfig {
@@ -100,7 +100,7 @@ interface RecentActivity {
   operator: string;
 }
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /**
  * 25个Tab配置
@@ -164,7 +164,7 @@ const PAYMENT_TYPE_MAP: Record<PaymentType, { label: string; color: string }> = 
   '2': { label: '付款', color: '#0088fe' }
 };
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const route = useRoute();
 const router = useRouter();
@@ -230,7 +230,7 @@ const recentActivities = ref<RecentActivity[]>([
   { id: '3', action: '上传了合同附件', time: '2026-04-22 09:15', operator: '王五' }
 ]);
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /** 获取状态标签类型 */
 function getStatusType(status?: ContractStatus): 'default' | 'info' | 'success' | 'warning' | 'error' {
@@ -410,7 +410,7 @@ watch(
  合同内容
            20261105-chenweihua 原来这里是 v-else，等于「合同详情还没数据、只是 loading=true」时也照样
            往下渲染，各 Tab 组件在数据为 null 的首帧集体抛 TypeError（基本信息/收付款等十余条）。
-           改成 v-else-if="contractDetail"：数据到达前只留 NSpin 的转圈，不再拿 null 去渲染子组件。 
+           改成 v-else-if="contractDetail"：数据到达前只留 NSpin 的转圈，不再拿 null 去渲染子组件。
 -->
       <div v-else-if="contractDetail" class="contract-content">
         <!-- 顶部操作栏 -->
@@ -548,7 +548,7 @@ watch(
  20261105-chenweihua 原来这里为「合同任务」单独写了一个显式分支，
                        把 taskList（父层内存副本）和 create/update/delete/addComment 四个事件传下去，
                        父层的处理函数只往数组里 push/splice，刷新即丢。现在任务 Tab 自己对接后端接口，
-                       只需要 contract-id / contract-data，落进下面通用分支即可，特例删掉。 
+                       只需要 contract-id / contract-data，落进下面通用分支即可，特例删掉。
 -->
                   <component
                     :is="tab.component"

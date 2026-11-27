@@ -96,7 +96,7 @@ defineOptions({ name: 'MenuStyleConfig' });
 
 const message = useMessage();
 
-// ==================== 默认配置 ====================
+// 默认配置
 const defaultConfig: MenuStyleConfig = {
   primaryColor: '#1890ff',
   backgroundColor: '#ffffff',
@@ -240,7 +240,7 @@ const hoverEffectOptions = [
   { label: '发光', value: 'glow' }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 初始化配置 */
 function initConfig() {
@@ -346,7 +346,7 @@ watch(
   { deep: true }
 );
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   initConfig();
 });

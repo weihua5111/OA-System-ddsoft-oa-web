@@ -8,9 +8,7 @@ import type { Quadrant } from './governance';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型
-// ============================================================
 
 /** 记分卡五个维度 */
 export const SCORECARD_DIMENSIONS = ['quality', 'delivery', 'cost', 'service', 'compliance'] as const;
@@ -89,9 +87,7 @@ export interface TierSuggestion {
   targetQuadrant: Quadrant | null;
 }
 
-// ============================================================
 // 字典与口径常量（页面不得硬编码阈值）
-// ============================================================
 
 export const dimensionLabel: Record<ScorecardDimension, string> = {
   quality: '质量',
@@ -162,9 +158,7 @@ export const TIER_SUGGEST_LOW_GRADES: PerformanceGrade[] = ['D', 'E'];
 /** 当前操作人（演示态） */
 export const CURRENT_OPERATOR = '当前用户·周敏';
 
-// ============================================================
 // 种子数据
-// ============================================================
 
 type ScoreTuple = [number, number, number, number, number];
 
@@ -576,9 +570,7 @@ export const scorecardSeed: Scorecard[] = rawCards.map((r, i) => ({
   logs: buildLogs(r)
 }));
 
-// ============================================================
 // 状态
-// ============================================================
 
 export const pdb = reactive({
   cards: scorecardSeed.map(c => ({ ...c, logs: c.logs.map(l => ({ ...l })) })) as Scorecard[]
@@ -590,9 +582,7 @@ export function resetPerformance(): void {
   pdb.cards = performanceSeedSnapshot.map(c => ({ ...c, logs: c.logs.map(l => ({ ...l })) }));
 }
 
-// ============================================================
 // 派生口径（页面与组件只调用这里的函数，不自行计算）
-// ============================================================
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -742,9 +732,7 @@ export function performanceMetrics(): {
   };
 }
 
-// ============================================================
 // 动作（写操作一律经这里，页面不得直接改数据层对象）
-// ============================================================
 
 let seq = 7000;
 function nextId(prefix: string): string {

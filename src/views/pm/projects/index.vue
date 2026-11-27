@@ -4,13 +4,13 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { AddOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
-import { pmProjectApi, pmTypeApi } from '@/service/api/pm';
-import type { PmPageResult, PmProject, PmProjectType } from '@/types/api/pm';
+import { pmIoApi, pmProgramApi, pmProjectApi, pmTypeApi } from '@/service/api/pm';
+import type { PmPageResult, PmProgram, PmProject, PmProjectType } from '@/types/api/pm';
 import PvPage from '@/views/partner/components/PvPage.vue';
 import PmHealthBadge from '@/views/pm/components/PmHealthBadge.vue';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import { pmData } from './components/pm-data';
-import { PROJECT_STATUS_OPTIONS, fmtRange, statusMeta } from './components/project-meta';
+import { PROJECT_STATUS_OPTIONS, fmtRange, showsHealth, statusMeta } from './components/project-meta';
 import ProjectCardGrid from './components/ProjectCardGrid.vue';
 import ProjectHealthModal from './components/ProjectHealthModal.vue';
 import ProjectReviewModal from './components/ProjectReviewModal.vue';
@@ -25,6 +25,7 @@ const filters = reactive({
   name: '',
   status: null as string | null,
   typeCode: null as string | null,
+  programId: null as string | null,
   managerId: null as string | null
 });
 const mode = ref<string>('table');
@@ -47,6 +48,23 @@ async function loadTypes() {
   types.value = (await pmData<PmProjectType[]>(pmTypeApi.list())) || [];
 }
 
+const programOptions = ref<{ label: string; value: string }[]>([]);
+const programNameMap = ref<Record<string, string>>({});
+
+function flattenPrograms(list: PmProgram[], depth = 0, out: { label: string; value: string }[] = []) {
+  for (const p of list) {
+    out.push({ label: `${'　'.repeat(depth)}${p.name}`, value: String(p.id) });
+    programNameMap.value[String(p.id)] = p.name;
+    if (p.children?.length) flattenPrograms(p.children, depth + 1, out);
+  }
+  return out;
+}
+
+async function loadPrograms() {
+  const tree = (await pmData<PmProgram[]>(pmProgramApi.tree())) || [];
+  programOptions.value = flattenPrograms(tree);
+}
+
 async function loadList() {
   loading.value = true;
   loadError.value = false;
@@ -58,6 +76,7 @@ async function loadList() {
         name: filters.name.trim() || undefined,
         status: filters.status || undefined,
         typeCode: filters.typeCode || undefined,
+        programId: filters.programId || undefined,
         managerId: filters.managerId || undefined
       })
     );
@@ -72,7 +91,7 @@ async function loadList() {
   }
 }
 
-watch([() => filters.status, () => filters.typeCode, () => filters.managerId], () => {
+watch([() => filters.status, () => filters.typeCode, () => filters.programId, () => filters.managerId], () => {
   page.value = 1;
   loadList();
 });
@@ -84,10 +103,12 @@ function search() {
 
 function resetFilters() {
   // 下拉项变化会触发 watch 重载；全为空时 watch 不动，需手动拉一次
-  const changed = filters.status !== null || filters.typeCode !== null || filters.managerId !== null;
+  const changed =
+    filters.status !== null || filters.typeCode !== null || filters.programId !== null || filters.managerId !== null;
   filters.name = '';
   filters.status = null;
   filters.typeCode = null;
+  filters.programId = null;
   filters.managerId = null;
   page.value = 1;
   if (!changed) loadList();
@@ -106,10 +127,11 @@ function onPageSizeChange(size: number) {
 
 onMounted(() => {
   loadTypes();
+  loadPrograms();
   loadList();
 });
 
-/* ---------- 状态操作 ---------- */
+/* 状态操作 */
 
 const busy = ref('');
 const ACTION_DONE: Record<string, string> = {
@@ -150,7 +172,68 @@ function openDetail(id: string) {
   router.push(`/pm/projects/detail/${id}`);
 }
 
-/* ---------- 弹窗 ---------- */
+/* 导出（任务/风险/工时） */
+
+const EXPORT_LABEL: Record<string, string> = { task: '任务清单', risk: '风险清单', worklog: '工时明细' };
+
+async function doExport(kind: 'task' | 'risk' | 'worklog', row: PmProject) {
+  busy.value = `export:${row.id}`;
+  try {
+    const blob = await pmIoApi.export({ kind, projectId: row.id });
+    if (!(blob instanceof Blob)) throw new Error('empty export');
+    // 后端业务异常仍以 200 返回 JSON，不能当文件下载
+    if (blob.type.includes('application/json')) {
+      const text = await blob.text();
+      let msg = '导出失败，请稍后重试';
+      try {
+        msg = JSON.parse(text)?.msg || msg;
+      } catch {
+        /* 非 JSON 时保留兜底文案 */
+      }
+      throw new Error(msg);
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${row.projectCode || row.name || 'project'}-${EXPORT_LABEL[kind]}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+    message.success('导出文件已开始下载');
+  } catch (e) {
+    message.error(e instanceof Error && e.message !== 'empty export' ? e.message : '导出失败，请稍后重试');
+  } finally {
+    busy.value = '';
+  }
+}
+
+/* 行内更多操作：归档/恢复/导出收进下拉，避免操作列过挤 */
+
+interface MoreOption {
+  label: string;
+  key: string;
+}
+
+function moreOptions(row: PmProject): MoreOption[] {
+  const opts: MoreOption[] = [];
+  if (row.status === 'active') opts.push({ label: '归档项目', key: 'archive' });
+  if (row.status === 'archived') opts.push({ label: '恢复项目', key: 'unarchive' });
+  opts.push(
+    { label: '导出任务清单', key: 'export:task' },
+    { label: '导出风险清单', key: 'export:risk' },
+    { label: '导出工时明细', key: 'export:worklog' }
+  );
+  return opts;
+}
+
+function onMoreSelect(key: string, row: PmProject) {
+  if (key.startsWith('export:')) {
+    doExport(key.slice(7) as 'task' | 'risk' | 'worklog', row);
+    return;
+  }
+  doAction(key as 'archive' | 'unarchive', row);
+}
+
+/* 弹窗 */
 
 const wizardShow = ref(false);
 const reviewShow = ref(false);
@@ -215,7 +298,14 @@ function onReviewed() {
         placeholder="类型"
         class="filter-item"
       />
-      <PmUserPicker v-model="filters.managerId" class="filter-item" />
+      <NSelect
+        v-model:value="filters.programId"
+        :options="programOptions"
+        clearable
+        placeholder="所属组合"
+        class="filter-item filter-program"
+      />
+      <PmUserPicker v-model="filters.managerId" placeholder="负责人" class="filter-item" />
       <NButton quaternary @click="resetFilters">
         <template #icon>
           <NIcon><RefreshOutline /></NIcon>
@@ -256,6 +346,7 @@ function onReviewed() {
                 <tr>
                   <th>编号</th>
                   <th>名称</th>
+                  <th>组合</th>
                   <th>类型</th>
                   <th>状态</th>
                   <th>健康度</th>
@@ -273,6 +364,9 @@ function onReviewed() {
                       {{ row.name }}
                     </button>
                   </td>
+                  <td class="col-program" :title="programNameMap[row.programId || ''] || ''">
+                    {{ programNameMap[row.programId || ''] || '—' }}
+                  </td>
                   <td>{{ (row.typeCode && typeNameMap[row.typeCode]) || row.typeCode || '—' }}</td>
                   <td>
                     <NTag size="small" :type="statusMeta(row.status).type" :bordered="false">
@@ -280,7 +374,13 @@ function onReviewed() {
                     </NTag>
                   </td>
                   <td>
-                    <PmHealthBadge :health="row.health" :manual="row.healthManual" @detail="openHealth(row.id)" />
+                    <PmHealthBadge
+                      v-if="showsHealth(row.status)"
+                      :health="row.health"
+                      :manual="row.healthManual"
+                      @detail="openHealth(row.id)"
+                    />
+                    <span v-else class="cell-muted">—</span>
                   </td>
                   <td>{{ row.managerName || '—' }}</td>
                   <td class="col-range">{{ fmtRange(row.plannedStart, row.plannedEnd) }}</td>
@@ -313,24 +413,23 @@ function onReviewed() {
                       >
                         启动
                       </NButton>
-                      <NButton
-                        v-if="row.status === 'active'"
-                        size="tiny"
-                        quaternary
-                        :loading="busy === `archive:${row.id}`"
-                        @click="doAction('archive', row)"
+                      <NDropdown
+                        trigger="click"
+                        :options="moreOptions(row)"
+                        @select="(k: string) => onMoreSelect(k, row)"
                       >
-                        归档
-                      </NButton>
-                      <NButton
-                        v-if="row.status === 'archived'"
-                        size="tiny"
-                        quaternary
-                        :loading="busy === `unarchive:${row.id}`"
-                        @click="doAction('unarchive', row)"
-                      >
-                        恢复
-                      </NButton>
+                        <NButton
+                          size="tiny"
+                          quaternary
+                          :loading="
+                            busy === `archive:${row.id}` ||
+                            busy === `unarchive:${row.id}` ||
+                            busy === `export:${row.id}`
+                          "
+                        >
+                          更多
+                        </NButton>
+                      </NDropdown>
                       <NPopconfirm @positive-click="doAction('delete', row)">
                         <template #trigger>
                           <NButton size="tiny" quaternary type="error" :loading="busy === `delete:${row.id}`">
@@ -379,9 +478,10 @@ function onReviewed() {
 .pv-panel {
   background: var(--surface-bg-color);
   border: 1px solid var(--line-color);
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 16px 20px;
   min-width: 0;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
 }
 .filter-panel {
   display: flex;
@@ -389,12 +489,22 @@ function onReviewed() {
   gap: 12px;
   flex-wrap: wrap;
   padding: 12px 16px;
+  /* 外壳给 .pv-body 的直系面板统一加了 flex:1，筛选条要按内容高，不参与伸展 */
+  flex: 0 0 auto;
+}
+/* 20261127-chenweihua：列表面板吃满剩余高度（少量数据也铺到底），分页钉在面板底部 */
+.list-panel {
+  display: flex;
+  flex-direction: column;
 }
 .filter-name {
   width: 220px;
 }
 .filter-item {
   width: 160px;
+}
+.filter-program {
+  width: 180px;
 }
 .mode-switch {
   margin-left: auto;
@@ -407,6 +517,8 @@ function onReviewed() {
 }
 .proj-table {
   width: 100%;
+  /* 20261127-chenweihua：10 列在窄屏会被压到一格一字，给最小宽走横向滚动 */
+  min-width: 1180px;
   border-collapse: collapse;
   font-size: 13px;
 }
@@ -426,6 +538,8 @@ function onReviewed() {
   border-bottom: 1px solid var(--line-color);
   color: var(--text-1);
   vertical-align: middle;
+  /* 20261127-chenweihua：单元格一律单行（类型/状态/负责人等短字段不折行），超宽由 .table-wrap 横向滚动 */
+  white-space: nowrap;
 }
 .proj-table tbody tr:last-child td {
   border-bottom: 0;
@@ -434,9 +548,20 @@ function onReviewed() {
   color: var(--text-2);
   white-space: nowrap;
 }
+.cell-muted {
+  color: var(--text-2);
+  opacity: 0.5;
+}
 .col-range {
   color: var(--text-2);
   white-space: nowrap;
+}
+.col-program {
+  max-width: 140px;
+  overflow: hidden;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .col-progress {
   min-width: 120px;
@@ -466,6 +591,7 @@ function onReviewed() {
 .pager {
   display: flex;
   justify-content: flex-end;
-  margin-top: 14px;
+  margin-top: auto;
+  padding-top: 14px;
 }
 </style>

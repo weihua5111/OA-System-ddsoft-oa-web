@@ -72,9 +72,7 @@ import type {
 // Re-export types for convenience
 export type { FlowDefinitionDetail, ModelBusinessFormPayload };
 
-// ============================================================
 // 流程分类 API
-// ============================================================
 
 /** 获取流程分类树 */
 export function fetchCategoryTree() {
@@ -154,9 +152,7 @@ export function fetchCategoryMonitorTree(params?: { me?: string }) {
   });
 }
 
-// ============================================================
 // 流程定义 API
-// ============================================================
 
 /** 流程定义查询参数（扩展） */
 export interface FlowDefinitionLoadQuery {
@@ -537,7 +533,7 @@ export function fetchPurgeModel(modelId: string | number) {
  * 设置模型是否允许外部系统调用
  *
  * 20261102-修复（审计项②）：原 url 写成 `/workflow/model/updateModelExternalUse`
- * 并以 `modelId` 传参，后端**不存在**该映射（ModelController 只有
+ * 并以 `modelId` 传参，后端不存在该映射（ModelController 只有
  * `@PostMapping("/{id}/external-use")` + `@RequestParam Integer externalUse`），
  * 所以这个开关点了必定 404。现在改成路径参数 + 与后端同名的 `externalUse` 查询参数。
  * 注意：id 走 PathVariable，必须 encodeURIComponent，避免含特殊字符时把路径切碎。
@@ -803,13 +799,9 @@ export function fetchSaveStepSettingBatch(data: {
   });
 }
 
-// ============================================================
 // 流程实例 API
-// ============================================================
 
-// ============================================================
 // 流程发起 API
-// ============================================================
 
 /** 启动流程请求参数 */
 export interface StartProcessParams {
@@ -1130,9 +1122,7 @@ export function fetchFlowableInfo(params: { modelId?: string; data?: string }) {
   });
 }
 
-// ============================================================
 // 流程任务 API
-// ============================================================
 
 /** 获取待办任务 */
 export function fetchTodoTasks(params?: {
@@ -1477,9 +1467,7 @@ export function fetchTasksByInstance(instId: string) {
   });
 }
 
-// ============================================================
 // 流程操作 API
-// ============================================================
 
 /** 退回流程 */
 export function fetchBackProcess(data: { instId: string; taskId?: string; opinion?: string }) {
@@ -1758,9 +1746,7 @@ export function fetchDelete(data: { instId?: string; procId?: string }) {
   });
 }
 
-// ============================================================
 // 流程意见 API
-// ============================================================
 
 /**
  * 获取意见列表。
@@ -1865,9 +1851,7 @@ export function fetchAddOpinionScore(data: { opinionId: string; score: number })
   });
 }
 
-// ============================================================
 // 流程附件 API
-// ============================================================
 
 /** 获取附件列表（与后端 InstStepFrontendController.getAttachments 对齐，路径为 /workflow/inststep/list） */
 export function fetchAttachmentList(params: { instanceId: string; stepId?: string }) {
@@ -1921,9 +1905,7 @@ export function fetchDeleteAttachmentByPath(data: { instId: string; filePath: st
   });
 }
 
-// ============================================================
 // 流程权限 API
-// ============================================================
 
 /** 获取流程权限列表 */
 export function fetchAuthorityList(params: { definitionId: string; authorityType?: string }) {
@@ -1978,9 +1960,7 @@ export function fetchCheckHandleAuthority(stepId: string) {
   });
 }
 
-// ============================================================
 // 流程台账 API
-// ============================================================
 
 /** 获取台账配置 */
 export function fetchLedgerConfig(flowId: string) {
@@ -2055,9 +2035,7 @@ export function fetchRefreshLedgerUrl(flowId: string) {
   });
 }
 
-// ============================================================
 // 流程统计 API
-// ============================================================
 
 /** 获取任务统计 */
 export function fetchTaskCounts(params?: { procId?: string }) {
@@ -2112,9 +2090,7 @@ export function fetchProcessTimeline(instId: string) {
   });
 }
 
-// ============================================================
 // 流程图 API
-// ============================================================
 
 /** 获取流程模型图 */
 export function fetchModelImage(id: string) {
@@ -2136,9 +2112,7 @@ export function fetchInstImage(params: { id: string; stepId?: string }) {
   });
 }
 
-// ============================================================
 // 外部使用 API
-// ============================================================
 
 /**
  * 获取外部申请信息（流程申请步骤 + 首步表单）
@@ -2164,17 +2138,17 @@ export function fetchExternalApply(procId: string) {
  * 20261102-新增（审计项③）：后端提供专门生成外部访问链接的接口
  *   GET /workflow/external/link?procId=xxx[&loginName=yyy]
  * 返回 `{ procId, url, linkUrl, openUrl, enabled, success }`，其中 url 是
- * **不含 origin 的站内路径**（`/workflow/workflow/external/start?procId=...`）。
+ * 不含 origin 的站内路径（`/workflow/workflow/external/start?procId=...`）。
  * 调用方需要自行用 `window.location.origin` 拼成可直接发送给外部系统的完整地址。
  *
  * 之前前端是把 `fetchExternalApply` 的返回值读 `applyUrl` 字段——后端
  * ExternalApplyDTO 里根本没有 applyUrl，所以拿到的一直是空串。
  *
- * ✅ 20261102-闭环（原「遗留缺口」）：该 url 现在真的能打开并能匿名发起。
+ *  20261102-闭环（原「遗留缺口」）：该 url 现在真的能打开并能匿名发起。
  * 前端已注册常量路由 `/workflow/workflow/external/start`
  * （router/routes/builtin.ts 的 WORKFLOW_EXTERNAL_ANON_START_ROUTE，
  * 视图 external/anon-start.vue，layout.blank 无系统框架），并在路由守卫
- * isPublicFreeAccessPath 里**按这一条精确 path**免登录放行（不放前缀，
+ * isPublicFreeAccessPath 里按这一条精确 path免登录放行（不放前缀，
  * 避免 /workflow/workflow/external 外部任务首页被顺带变成免登录）。
  * 后端侧对应 ExternalUseController 的两个 @SaIgnore 匿名端点（见下方
  * fetchAnonExternalApply / fetchAnonExternalStart），准入条件是该流程
@@ -2263,12 +2237,12 @@ export function fetchAnonExternalStart(data: AnonExternalStartReq) {
 /**
  * 外部业务查询（通过流水号查询）
  *
- * ⚠️ 20261102-遗留缺口（本批不修，与 fetchExternalStart 同一批处理）：
- * 这里的 url `/workflow/external/use/business/query` 后端**不存在**（会 404）。
+ *  20261102-遗留缺口（本批不修，与 fetchExternalStart 同一批处理）：
+ * 这里的 url `/workflow/external/use/business/query` 后端不存在（会 404）。
  * ExternalUseController 上的真实映射是 `GET /workflow/external/query`，
  * 且参数是 `apiKey` + `instId`，不是单个 `sn`。
  * 之所以本批没有直接改正：
- *   1. 唯一调用方是 `external/QueryPage.vue`，而该组件**没有任何路由注册**，
+ *   1. 唯一调用方是 `external/QueryPage.vue`，而该组件没有任何路由注册，
  *      属于进不去的死页面——改签名等于连带改动一份不可达代码，风险收益不划算；
  *   2. 另一套 legacy 控制器 `GET /flow/external/use/business/query` 路径能对上，
  *      但它返回 `code:"0"` 外壳，与本项目 `.env` 的
@@ -2287,15 +2261,15 @@ export function fetchExternalQuery(sn: string) {
 /**
  * 外部启动流程
  *
- * ⚠️ 20261102-遗留缺口（本批不修，与 fetchExternalQuery 同一批处理）：
- * 本函数与后端对不上的有**两处**，不只是 url：
+ *  20261102-遗留缺口（本批不修，与 fetchExternalQuery 同一批处理）：
+ * 本函数与后端对不上的有两处，不只是 url：
  *   1. url `/workflow/external/use/start` 不存在。后端是
  *      `POST /workflow/external/submit`（`@RequestBody ExternalStartDTO`）；
- *      另有 `POST /workflow/external/start`，但那个走的是**查询参数**
+ *      另有 `POST /workflow/external/start`，但那个走的是查询参数
  *      （procId/loginName/apiKey/timestamp/nonce/signature），不是 JSON 体。
  *   2. 载荷字段名与 ExternalStartDTO 不一致：`definitionId` 应为 `procId`，
  *      `starterId`/`starterName` 应为 `loginName`，`formData` 后端要的是
- *      **JSON 字符串**而不是对象；DTO 还另有 businessData / businessType /
+ *      JSON 字符串而不是对象；DTO 还另有 businessData / businessType /
  *      variables / apiKey 等字段没有传。
  * 不直接改的原因与 fetchExternalQuery 相同：唯一调用方 `external/ApplyForm.vue`
  * 没有路由注册（不可达死页面），改签名会连带改一份进不去的代码；
@@ -2317,9 +2291,7 @@ export function fetchExternalStart(data: {
   });
 }
 
-// ============================================================
 // 相关数据 API
-// ============================================================
 
 /**
  * 获取相关数据。
@@ -2367,9 +2339,7 @@ export function fetchDeleteRelatedData(id: string) {
   });
 }
 
-// ============================================================
 // 流程日志 API
-// ============================================================
 
 /** 获取流程日志列表
  * 20260722-修复：路径从 /process/getFlowLogList 改为 /workflow/process/getFlowLogList，
@@ -2429,9 +2399,7 @@ export function fetchLogButtonClick(data: {
   });
 }
 
-// ============================================================
 // 流程步骤信息 API
-// ============================================================
 
 /** 获取步骤处理信息
  * 20260722-修复：路径从 /process/getInstStepDealInfo 改为 /workflow/process/getInstStepDealInfo，
@@ -2515,9 +2483,7 @@ export function fetchOneselfInstPercentage() {
   });
 }
 
-// ============================================================
 // 启动设置 API
-// ============================================================
 
 /** 获取启动设置 */
 export function fetchBootSettings(flowId: string) {
@@ -2537,9 +2503,7 @@ export function fetchSaveBootSettings(data: BootSettingsDTO) {
   });
 }
 
-// ============================================================
 // 流程订阅 API
-// ============================================================
 
 /** 获取关联标题 */
 export function fetchTitle(params: { stepId?: string; procId?: string; instId?: string }) {
@@ -2566,9 +2530,7 @@ export function fetchAflowInfo(instId: string) {
   });
 }
 
-// ============================================================
 // 报表数据 API
-// ============================================================
 
 /** 获取报表值 */
 export function fetchReportValue(data: ReportValueReq) {
@@ -2589,9 +2551,7 @@ export function fetchExportFlowData(data: ExportFlowDataReq) {
   });
 }
 
-// ============================================================
 // 应用标记 API (工作流相关)
-// ============================================================
 
 /** 获取用户在指定流程的待办标记数量 */
 export function fetchWorkflowBadgeByProcId(procId: string) {
@@ -2619,9 +2579,7 @@ export function fetchWorkflowBadgeTotal() {
   });
 }
 
-// ============================================================
 // 印章 API
-// ============================================================
 
 /** 获取印章列表 */
 export function fetchStampList(params?: { userId?: string; deptId?: string; type?: StampType; status?: StampStatus }) {
@@ -2724,9 +2682,7 @@ export function fetchStepStampList(instId: string, stepId: string) {
   });
 }
 
-// ============================================================
 // 快捷意见 API
-// ============================================================
 
 /** 获取快捷意见列表 */
 export function fetchQuickOpinionList(params?: { instId?: string; stepId?: string }) {
@@ -2755,9 +2711,7 @@ export function fetchResetQuickOpinion(params?: { instId?: string; stepId?: stri
   });
 }
 
-// ============================================================
 // 相关数据 API
-// ============================================================
 
 /** 获取相关数据列表 */
 export function fetchRelatedDataList(params: { instanceId: string; stepId?: string }) {
@@ -2788,9 +2742,7 @@ export function fetchUpdateRelatedData(data: Partial<FlowRelatedData> & { id: st
 
 // 删除相关数据的 fetchDeleteRelatedData 已在文件靠前位置定义（与 InstStepFrontendController 对齐）。
 
-// ============================================================
 // 步骤定义 API
-// ============================================================
 
 /** 获取步骤定义列表 */
 export function fetchStepDefinitionList(params: StepDefinitionQuery) {
@@ -2844,9 +2796,7 @@ export function fetchUpdateStepSort(data: { definitionId: string; stepIds: strin
   });
 }
 
-// ============================================================
 // 工作名称表达式 API
-// ============================================================
 
 /** 获取工作名称表达式 */
 export function fetchWorkNameExpression(definitionId: string) {
@@ -2892,9 +2842,7 @@ export function fetchPreviewExpression(data: { expression: string; formData?: Re
   });
 }
 
-// ============================================================
 // 附件 API（扩展）
-// ============================================================
 
 /** 批量删除附件 */
 export function fetchBatchDeleteAttachment(ids: string[]) {
@@ -2921,9 +2869,7 @@ export function fetchCheckAttachmentPermission(fileId: string) {
   });
 }
 
-// ============================================================
 // 流程定义收藏 API
-// ============================================================
 
 /** 收藏流程定义 */
 export function fetchFavoriteProcessDefinition(procKey: string) {
@@ -2979,9 +2925,7 @@ export function fetchFavoriteProcessDefinitionList(params: { pageNum?: number; p
   });
 }
 
-// ============================================================
 // 流程监控 API
-// ============================================================
 
 /** 获取流程实例列表（监控用） */
 export function fetchMonitorInstListV2(params: {
@@ -3020,9 +2964,7 @@ export function fetchInstCounts(params?: { categoryId?: string; procId?: string 
   });
 }
 
-// ============================================================
 // 流程发起 API (旧接口兼容)
-// ============================================================
 
 /** 获取流程发起记录列表（旧接口） */
 export function fetchGetMyInstList(params?: {
@@ -3046,9 +2988,7 @@ export function fetchGetMyInstList(params?: {
   });
 }
 
-// ============================================================
 // 旧版 BPMN 模型 API（/workflow/bpmn/model/*）已删除
-// ============================================================
 // 历史上挂载在 /workflow/bpmn/model/* 路径下，但后端并无对应实现。
 // 真实接口已统一在 service/api/workflow/model.ts：
 //   - fetchModelXml           -> GET  /flow/model/{id}/xml
@@ -3059,9 +2999,7 @@ export function fetchGetMyInstList(params?: {
 //   - fetchModelSaveAs        -> POST /flow/model/{id}/save-as
 // 旧文件中的 fetchModelBpmnXml / fetchDeployProc 等已统一从 model.ts 引用。
 
-// ============================================================
 // 流程书签 API
-// ============================================================
 
 /** 书签记录 */
 export interface BookmarkRecord {
@@ -3151,9 +3089,7 @@ export function fetchDeleteBookmark(id: string) {
   });
 }
 
-// ============================================================
 // 流程引导配置 API
-// ============================================================
 
 /** 引导步骤配置项 */
 export interface GuideConfigStep {
@@ -3177,9 +3113,7 @@ export interface GuideConfigStep {
   updateTime?: string;
 }
 
-// ============================================================
 // 流程引导配置 API - 与j前端 trunk 100%对齐
-// ============================================================
 
 /**
  * 旧版引导配置数据结构 - 与 trunk/src/api/flow.js 中 saveBootSettings 参数一致
@@ -3297,9 +3231,7 @@ export function fetchGetListNum() {
   });
 }
 
-// ============================================================
 // 流程监控统计 API
-// ============================================================
 
 /** 饼图数据 */
 export interface MonitorPieData {
@@ -3391,9 +3323,7 @@ export function fetchMonitorCategoryBar(params?: { definitionId?: string; top?: 
   });
 }
 
-// ============================================================
 // 流程分类管理 API
-// ============================================================
 
 /** 获取流程分类列表（用于分组管理） */
 export function fetchProcateList(params?: { name?: string; parentId?: string; pageNum?: number; pageSize?: number }) {
@@ -3421,9 +3351,7 @@ export function fetchDeleteProcate(id: string) {
   });
 }
 
-// ============================================================
 // 流程步骤配置 API（operationConfig 相关）
-// ============================================================
 
 /** 步骤操作配置 */
 export interface StepOperationConfig {
@@ -3563,9 +3491,7 @@ export function fetchSaveStepOperationConfig(data: {
   });
 }
 
-// ============================================================
 // 流程按钮配置 API
-// ============================================================
 
 /** 流程按钮配置 */
 export interface FlowButtonConfig {
@@ -3634,9 +3560,7 @@ export function fetchSaveFlowButtonConfig(data: { definitionId: string; config: 
   });
 }
 
-// ============================================================
 // 流程条件表达式 API
-// ============================================================
 
 /** 条件表达式配置 */
 export interface ConditionExpression {
@@ -3663,9 +3587,7 @@ export function fetchSaveFlowConditionExpression(data: { definitionId: string; e
   });
 }
 
-// ============================================================
 // 流程应用主页 API
-// ============================================================
 
 /** 流程应用统计 */
 export interface ProcessAppStatistics {
@@ -3689,9 +3611,7 @@ export function fetchProcessAppStatistics() {
   });
 }
 
-// ============================================================
 // 流程数据操作 API
-// ============================================================
 
 /** 数据操作配置项 */
 export interface DataOperationItem {
@@ -3738,9 +3658,7 @@ export function fetchSaveDataOperationConfig(data: { definitionId: string; opera
   });
 }
 
-// ============================================================
 // 流程编号配置 API
-// ============================================================
 
 /** 编号配置 */
 export interface SerialNumberConfig {
@@ -3771,9 +3689,7 @@ export function fetchSaveSerialNumberConfig(data: { definitionId: string; config
   });
 }
 
-// ============================================================
 // 表单字段属性链接 API
-// ============================================================
 
 /** 表单字段属性链接 */
 export interface FormFieldAttriLink {
@@ -3802,9 +3718,7 @@ export function fetchSaveFormFieldAttriLink(data: { definitionId: string; links:
   });
 }
 
-// ============================================================
 // 脚本与消息测试 API
-// ============================================================
 
 /** 测试脚本执行 */
 export function fetchTestScript(data: { scriptType: string; scriptContent: string; inputs?: Record<string, any> }) {
@@ -3835,9 +3749,7 @@ export function fetchTestMessage(data: {
   });
 }
 
-// ============================================================
 // 流程面板 API
-// ============================================================
 
 // PanelStatistics 已从 types.ts 导入，此处使用导入的定义
 
@@ -3849,9 +3761,7 @@ export function fetchPanelStatistics() {
   });
 }
 
-// ============================================================
 // 流程分组管理 API (Procate)
-// ============================================================
 
 /** 流程分组 */
 export interface FlowProcate {
@@ -3936,9 +3846,7 @@ export function fetchDeleteProcateV2(id: string) {
   });
 }
 
-// ============================================================
 // 面板统计 API
-// ============================================================
 
 /**
  * 获取面板统计数据（待办 在办 待阅 已办） * @description 获取工作台面板的统计数据
@@ -4005,9 +3913,7 @@ export function fetchPieChartNum(params?: { me?: string }) {
   });
 }
 
-// ============================================================
 // 流程监控操作 API
-// ============================================================
 
 /** 操作日志项 */
 export interface OperateLogItem {
@@ -4111,9 +4017,7 @@ export function fetchDeleteLogicV2(data: { instId: string }) {
   });
 }
 
-// ============================================================
 // 通知中心 API（真实后端链路，禁止 mock/占位兜底）
-// ============================================================
 
 export interface NotificationListQuery {
   pageNum?: number;
@@ -4189,9 +4093,7 @@ export function fetchDeleteNotification(data: { notificationId: string }) {
   });
 }
 
-// ============================================================
 // 模块导出
-// ============================================================
 
 // 模型管理 API
 export * from './model';
@@ -4211,9 +4113,7 @@ export * from './print';
 // 流程审批数据 API
 export * from './tableFlowData';
 
-// ============================================================
 // 流程定义扩展 API（与j前端 100% 对齐）
-// ============================================================
 
 /**
  * 编号配置
@@ -4502,7 +4402,6 @@ export function fetchGetBusinessDiagramUrl(modelId: string) {
   });
 }
 
-// ============================================================
 // 20260716-formDetail.vue 真实实现所需 API（对齐 tr formDetail.vue）
 // trunk 调用了 saveMoreFormData / getNewInstinfoUeditor / saveInstinfoUeditor /
 // getInstinfoUeditorAll / getInstinfoUeditorLogByinstid / generatePdf /
@@ -4510,7 +4409,6 @@ export function fetchGetBusinessDiagramUrl(modelId: string) {
 // trunk 这部分 controller 路径（按 line 102-111 imports）：
 //   @/api-legacy/flow → controller 上大致是 /workflow/... 富文本表单分支
 // 下方先按 trunk 调用名以统一前缀实现。
-// ============================================================
 
 /** 保存更多表单数据（type=1 表格表单） */
 /**
@@ -4663,10 +4561,8 @@ export function fetchSaveDraftCallback(data: {
   });
 }
 
-// ============================================================
 // 20260723-表单物理业务表 API
 // @description 把表单数据从 Flowable 变量抽离到 fe_frm_<formKey>_<version> 物理业务表
-// ============================================================
 
 /** 保存表单数据（同时写物理业务表 + Flowable 变量 + 草稿）
  *  返回 inner data（已剥 R 包装）—— SaveFormDataResp */
@@ -4762,9 +4658,7 @@ export function fetchPhysicalTableOverview() {
   });
 }
 
-// ============================================================
 // 列表页按钮操作相关 API
-// ============================================================
 
 /**
  * 联动按钮跳转

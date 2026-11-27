@@ -3,8 +3,8 @@
  * 订单详情页「动作编排」composable：原因弹窗 / 改期 / 改人 / 线下收款四组状态与处理函数。
  *
  * 为什么抽出来：order-detail/index.vue 原本 581 行，超过《项目编码规范-定制版》§「新增文件
- * `.vue` 不超过 500 行」的限制。这里承载的是**编排逻辑**（哪个动作弹哪个层、提交后如何刷新），
- * 与视图的**呈现**（步骤条/时间轴/表单快照/凭证区）本就是两件事，拆开后两边都能独立测试。
+ * `.vue` 不超过 500 行」的限制。这里承载的是编排逻辑（哪个动作弹哪个层、提交后如何刷新），
+ * 与视图的呈现（步骤条/时间轴/表单快照/凭证区）本就是两件事，拆开后两边都能独立测试。
  *
  * 视图侧只保留：路由取参、detail 拉取、步骤条与凭证模式的派生计算。
  * 本模块通过参数接收 `detail`（由视图持有），动作成功后统一走 refreshAfterAction 回写它，
@@ -126,9 +126,9 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
   }
 
   /**
-   * 改期：选新时段后调 rescheduleOrder 改**这一张单**。
+   * 改期：选新时段后调 rescheduleOrder 改这一张单。
    * 20261007-chenweihua（P4 审计修复）：原实现把 reschedule 跳到 /reservation/book 新建向导，
-   * 用户在新向导提交会 submitOrder 生成**第二张单**，原单时间纹丝不动 —— 静默脏数据。
+   * 用户在新向导提交会 submitOrder 生成第二张单，原单时间纹丝不动 —— 静默脏数据。
    * 接口 rescheduleOrder 早已存在却零调用，说明是漏接不是未做。
    */
   async function openReschedule() {

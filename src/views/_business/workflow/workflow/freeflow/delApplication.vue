@@ -18,7 +18,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowDelApplication' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
 }
@@ -28,7 +28,7 @@ interface Emits {
   (e: 'success'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const loading = ref(false);
 const submitting = ref(false);
@@ -42,7 +42,7 @@ const selectedKey = ref<string | null>(null);
 /** 展开的节点 */
 const expandedKeys = ref<string[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前选中的节点信息 */
 const selectedNode = computed(() => {
@@ -68,7 +68,7 @@ const hasChildren = computed(() => {
   return Boolean((selectedNode.value as any).children?.length);
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载分类树
@@ -150,7 +150,7 @@ function handleClose() {
   emit('update:visible', false);
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /** 监听弹窗打开 */
 watch(

@@ -47,9 +47,7 @@ export interface FilteredImage {
   dataUrl: string;
 }
 
-// ============================================================
 // 参数读取与判定
-// ============================================================
 
 function readRange(value: unknown, min: number, max: number): number | undefined {
   if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
@@ -183,9 +181,7 @@ export function imageFilterFallbackCss(f: ImageFilters): string {
   return parts.join(' ');
 }
 
-// ============================================================
 // 位图构建与缓存
-// ============================================================
 
 const readyCache = new Map<string, FilteredImage>();
 const failedKeys = new Set<string>();

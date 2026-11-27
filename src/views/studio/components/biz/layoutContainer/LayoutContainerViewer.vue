@@ -107,7 +107,7 @@ const props = withDefaults(
   { width: 800, height: 600 }
 );
 
-/* ---------------- 配置合并（一次完成，嵌套逐层浅合并） ---------------- */
+/* 配置合并（一次完成，嵌套逐层浅合并） */
 const defaultNavMenu: NavMenuConfig = {
   showBrand: true,
   brandTitle: '统一门户',
@@ -175,7 +175,7 @@ const mainPadding = computed(() => cfg.value.mainPadding as PaddingConfig);
 const triggerMode = computed(() => (navMenuConfig.value.menuTrigger === 'click' ? 'click' : 'hover'));
 const indicatorStyle = computed(() => navMenuConfig.value.indicatorStyle || 'none');
 
-/* ---------------- 菜单数据 ---------------- */
+/* 菜单数据 */
 const menuTree = ref<StudioMenuNode[]>([]);
 const activeId = ref('');
 const mainUrl = ref('');
@@ -345,7 +345,7 @@ watch(() => cfg.value.menuId, loadMenu, { immediate: true });
 
 onBeforeUnmount(() => guard.abort());
 
-/* ---------------- 样式计算 ---------------- */
+/* 样式计算 */
 function px(v: unknown, fallback: number): string {
   const n = Number(v);
   return `${Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback}px`;

@@ -61,7 +61,7 @@ function tinyBtn(label: string, onClick: () => void, primary = false) {
   );
 }
 
-// ---------------------------------------------------------------- 扩铺 / 闭店弹窗
+// 扩铺 / 闭店弹窗
 const modalStyle = { width: '480px' };
 const expandTarget = ref<TerminalStore | null>(null);
 const expandLine = ref<string | null>(null);
@@ -91,7 +91,7 @@ async function submitClose(): Promise<void> {
   if (ok) closeTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const columns: DataTableColumns<TerminalStore> = [
   {
     title: '门店 / 城市',

@@ -62,7 +62,7 @@ const drawerWidth = computed(() => {
   return Math.round(window.innerWidth * 0.85);
 });
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const statsLoading = ref(false);
@@ -108,7 +108,7 @@ const isEdit = ref(false);
 const formLoading = ref(false);
 const formRef = ref<any>(null);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<CrmContract> = [
   {
@@ -265,7 +265,7 @@ const columns: DataTableColumns<CrmContract> = [
   }
 ];
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /** 加载统计数据 */
 async function loadStatistics() {
@@ -454,7 +454,7 @@ function handleBatchDelete() {
   });
 }
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 function formatCurrency(value: number): string {
   if (value >= 10000) {
@@ -467,7 +467,7 @@ function formatNumber(value: number): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadStatistics();

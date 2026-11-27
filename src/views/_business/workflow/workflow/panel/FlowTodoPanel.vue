@@ -26,7 +26,7 @@ defineOptions({ name: 'FlowTodoPanel' });
 
 const router = useRouter();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 加载状态 */
 const loading = ref(true);
@@ -67,7 +67,7 @@ const doneWorkData = reactive({
   monthDone: 0
 });
 
-// ==================== 迷你柱状图配置 ====================
+// 迷你柱状图配置
 
 /** 待办柱状图 DOM 引用 */
 const todoBarRef = ref<HTMLElement | null>(null);
@@ -143,7 +143,7 @@ const { domRef: readBarDomRef, updateOptions: updateReadBarOptions } = useEchart
   ]
 }));
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 卡片颜色映射 */
 const cardColors = {
@@ -153,7 +153,7 @@ const cardColors = {
   done: '#18af92'
 };
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载面板数据

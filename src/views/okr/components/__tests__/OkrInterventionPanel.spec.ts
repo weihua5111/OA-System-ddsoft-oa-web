@@ -4,16 +4,16 @@
  * 20261106-chenweihua：这个面板必须在组件级测，页面级测不到 ——
  * 风险看板把「强制干预」放在第二个 NTabs Tab 里，未激活的页签压根不进 DOM。
  *
- * 守的是四条**后端语义**，不是样式：
+ * 守的是四条后端语义，不是样式：
  * 1. 决策只有封闭三档，没有「维持现状」（后端 `InterventionTypeEnum` 就三个值）；
  * 2. 类型与说明都齐了才能提交，且说明会去掉首尾空格再 emit；
  * 3. 提交中（pendingId 命中本条）与「本条其实已决策」都必须挡住重复提交，
  *    因为后端对已决策的 KR 直接抛异常，重复点击只会变成一条错误提示；
- * 4. 落后原因与预期/实际进度**只用后端给的值**，面板自己不算 50% 规则。
+ * 4. 落后原因与预期/实际进度只用后端给的值，面板自己不算 50% 规则。
  *
  * 面板本身不发请求（模块约定 #4：写接口与成功后刷新由页面编排），所以这里只看 emit。
  *
- * 🔴 props 走 scanInterventions / fetchInterventionDecisions 取，不直接吃 INTERVENTION_ITEMS：
+ *  props 走 scanInterventions / fetchInterventionDecisions 取，不直接吃 INTERVENTION_ITEMS：
  * 后端把数字以字符串下发（`cycleWeek: "11"`），归一是数据层做的，夹具是线上原始形态；
  * 直接把原始夹具当 props 传，测的就不是运行时真正交给面板的那份数据。
  */

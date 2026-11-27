@@ -36,7 +36,7 @@ import { fetchAppCategoryList, fetchAppDetail, fetchAppList, fetchAppRanking } f
 
 const router = useRouter();
 
-// ==================== 状态 ====================
+// 状态
 const bannerList = ref<any[]>([]);
 const quickEntries = ref([
   { key: 'app', label: '应用市场', icon: AppsOutline, color: '#667eea' },
@@ -63,7 +63,7 @@ const sortOptions = [
   { label: '最新发布', value: 'new' }
 ];
 
-// ==================== 方法 ====================
+// 方法
 const loadBanner = async () => {
   bannerList.value = [
     {

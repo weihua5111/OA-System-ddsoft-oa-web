@@ -62,7 +62,7 @@ import {
   TimeOutline
 } from '@vicons/ionicons5';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 印章类型枚举 */
 type StampType = 'official' | 'financial' | 'contract' | 'legal' | 'other';
@@ -202,7 +202,7 @@ const emit = defineEmits<{
   (e: 'export-records', filters?: RecordExportFilters): void;
 }>();
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 印章类型映射 */
 const STAMP_TYPE_MAP: Record<StampType, { label: string; color: string }> = {
@@ -232,7 +232,7 @@ const APPLY_STATUS_MAP: Record<string, { label: string; type: 'default' | 'info'
     cancelled: { label: '已取消', type: 'default' }
   };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** 印章列表 */
@@ -261,7 +261,7 @@ interface RecordExportFilters {
   userId?: number;
 }
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const message = useMessage();
 
@@ -312,7 +312,7 @@ const applyFormRules: Record<string, FormItemRule[]> = {
   useDate: [{ required: true, message: '请选择用印日期', trigger: 'change' }]
 };
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 按类型分组的印章 */
 const stampsByType = computed(() => {
@@ -585,7 +585,7 @@ const stampSelectOptions = computed<SelectOption[]>(() => {
   }));
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 打开申请抽屉 */
 function openApplyDrawer() {

@@ -219,7 +219,7 @@ const columns: DataTableColumns<DatabaseConnection> = [
         )
       ];
 
-      // 🔴 F6.3：原为 hasAuth('system:database:edit')，
+      // F6.3：原为 hasAuth('system:database:edit')，
       //    而后端 DatabaseConnController 上写的是 database:conn:edit，两边对不上
       //    ⇒ 前端显示按钮、后端拒绝（或反之），按钮鉴权形同虚设。
       if (hasAuth(DB_PERM.CONN_EDIT)) {
@@ -237,7 +237,7 @@ const columns: DataTableColumns<DatabaseConnection> = [
         );
       }
 
-      // 🔴 F6.3：原为 hasAuth('system:database:remove')，对齐后端 database:conn:remove
+      // F6.3：原为 hasAuth('system:database:remove')，对齐后端 database:conn:remove
       if (hasAuth(DB_PERM.CONN_REMOVE)) {
         buttons.push(
           h(
@@ -278,7 +278,7 @@ async function loadData() {
       type: searchParams.type
     });
 
-    // 🔴 request() 的 transform 已经解包了一层 R.data，
+    // request() 的 transform 已经解包了一层 R.data，
     //    这里拿到的是 {list, total, pageNum, pageSize} —— 不要再写 result.data。
     //    而且后端全局 Jackson 把数字序列化成字符串，total 实际是 "10"，
     //    直接赋值会让分页器算总页数时拿到字符串 —— 这里在边界归一。
@@ -347,7 +347,7 @@ function openEditModal(row: DatabaseConnection) {
 /**
  * 打开SQL执行器
  *
- * 🔴 20261015-chenweihua：路径原来写的是 '/database/sql'，那条路由从来不存在
+ *  20261015-chenweihua：路径原来写的是 '/database/sql'，那条路由从来不存在
  * （真实路径是 /database/database/sql），点「SQL」按钮只会落进 not-found。
  * 既然路径写死，就引用 transform.ts 的 routeMap，别再手抄第二遍。
  */
@@ -368,7 +368,7 @@ async function handleSave() {
 
   saving.value = true;
   try {
-    // 🔴 FE5.4 修复：原来无论新增还是编辑都调 fetchSaveConnection（POST /database/conn），
+    // FE5.4 修复：原来无论新增还是编辑都调 fetchSaveConnection（POST /database/conn），
     //    而后端把「新增」与「更新」分成两个端点：
     //      新增 → POST  /database/conn         （@SaCheckPermission database:conn:add）
     //      更新 → PUT   /database/conn/{id}     （@SaCheckPermission database:conn:edit）
@@ -473,7 +473,7 @@ onMounted(() => {
               <span>确定删除选中的 {{ checkedRowKeys.length }} 个连接吗？</span>
             </NPopconfirm>
 
-            <!-- 🔴 F6.3：原为 hasAuth('system:database:add')，对齐后端 database:conn:add -->
+            <!-- F6.3：原为 hasAuth('system:database:add')，对齐后端 database:conn:add -->
             <NButton v-if="hasAuth(DB_PERM.CONN_ADD)" type="primary" size="small" @click="openAddModal">
               <template #icon>
                 <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>

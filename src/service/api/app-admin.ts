@@ -45,7 +45,7 @@ export interface AppQuery {
   pageSize?: number;
 }
 
-// ==================== 应用管理 API ====================
+// 应用管理 API
 
 /** 获取应用列表 */
 export function fetchAppList(params?: AppQuery) {
@@ -77,7 +77,7 @@ export function changeAppStatus(id: number, status: string) {
   return request<void>({ url: `/admin/app/${id}/status`, method: 'put', params: { status } });
 }
 
-/** ========== 应用分组 API ========== */
+/** 应用分组 API */
 
 /** 获取应用分组列表 */
 export function fetchAppGroupList(params?: { groupName?: string; status?: string }) {
@@ -109,7 +109,7 @@ export function deleteAppGroup(id: number) {
   return request<void>({ url: `/admin/app/group/${id}`, method: 'delete' });
 }
 
-/** ========== 应用其他 API ========== */
+/** 应用其他 API */
 
 /** 根据ID列表查询应用 */
 export function fetchAppsByIds(ids: string) {

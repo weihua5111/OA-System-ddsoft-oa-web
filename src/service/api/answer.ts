@@ -4,15 +4,15 @@
  * 20261126-chenweihua：对齐后端 `flowengine-answer-*` 真实契约（37 端点，私有 8085 验证通过）。
  * 三条不可违背的规则（依据见 `@/types/api/answer` 头部）：
  *
- * 1. **路径、方法、参数名逐条来自后端 Controller**，每个函数上方注释里写的就是那行端点；
+ * 1. 路径、方法、参数名逐条来自后端 Controller，每个函数上方注释里写的就是那行端点；
  *    积分两方法例外——保留旧 URL `/fe/community/points/*`（admin PointsController 真实后端）。
- * 2. **后端所有数字以字符串下发**（write-numbers-as-strings），由本层 normalize* 归一；
+ * 2. 后端所有数字以字符串下发（write-numbers-as-strings），由本层 normalize* 归一；
  *    ID 一律保持字符串 —— 19 位雪花 ID 过 `Number()` 会丢精度，那是数据错误，不是风格问题。
- * 3. **请求形态与 `service/api/community/answer.ts` 同形**：复用全站 `request`
+ * 3. 请求形态与 `service/api/community/answer.ts` 同形：复用全站 `request`
  *    （createFlatRequest），返回 `{data,error}` 扁平结果，失败不抛异常、不回退假数据；
  *    不新建 axios 实例。
  *
- * 🔴 `GET /answer/question/my?type=answer` 返回 AnswerVO 行（含 questionTitle），
+ *  `GET /answer/question/my?type=answer` 返回 AnswerVO 行（含 questionTitle），
  * 与 question/collect 的 QuestionVO 异构 —— 拆成 fetchMyQuestions / fetchMyAnswers 两个方法。
  */
 import { request } from '@/service/request';
@@ -42,7 +42,7 @@ import type {
   TagVO
 } from '@/types/api/answer';
 
-/* ==================== 请求底座 ==================== */
+/* 请求底座 */
 
 /** createFlatRequest 的扁平返回形状（error 为 AxiosError，结构上是 Error） */
 export type AnswerApiResult<T> = { data: T; error: null } | { data: null; error: Error };
@@ -79,7 +79,7 @@ function toParams(query?: object): Record<string, unknown> {
   return out;
 }
 
-/* ==================== 归一（字符串数字→number；ID 恒 string） ==================== */
+/* 归一（字符串数字→number；ID 恒 string） */
 
 /** 纯数字字面量（含负数）。后端 Integer/Long 下发的就是这种文本 */
 const NUMERIC_TEXT = /^-?\d+(\.\d+)?$/;
@@ -91,7 +91,7 @@ function num(value: unknown): number {
   return 0;
 }
 
-/** 文本归一：缺失落空串（🔴 不做 Number 化，ID/日期/枚举全靠它保持原样） */
+/** 文本归一：缺失落空串（ 不做 Number 化，ID/日期/枚举全靠它保持原样） */
 function str(value: unknown): string {
   return value === null || value === undefined ? '' : String(value);
 }
@@ -273,7 +273,7 @@ function normalizeId(raw: unknown): string {
   return str(raw);
 }
 
-/* ==================== 问题 QuestionController（/answer/question） ==================== */
+/* 问题 QuestionController（/answer/question） */
 
 /** `GET /answer/question/list`（pageNum, pageSize, tab, categoryId, tagId, keyword） */
 export function fetchQuestionList(params: QuestionListQuery): Promise<AnswerApiResult<PageResult<QuestionVO>>> {
@@ -346,7 +346,7 @@ export function fetchMyQuestions(
 }
 
 /**
- * `GET /answer/question/my?type=answer` → 🔴 AnswerVO 行（含 questionTitle），
+ * `GET /answer/question/my?type=answer` → AnswerVO 行（含 questionTitle），
  * 与 fetchMyQuestions 的 QuestionVO 异构，故意分成两个方法，T17 分别渲染。
  */
 export function fetchMyAnswers(pageNum = 1, pageSize = 10): Promise<AnswerApiResult<PageResult<AnswerVO>>> {
@@ -355,7 +355,7 @@ export function fetchMyAnswers(pageNum = 1, pageSize = 10): Promise<AnswerApiRes
   );
 }
 
-/* ==================== 回答 AnswerController（/answer/answer） ==================== */
+/* 回答 AnswerController（/answer/answer） */
 
 /** `GET /answer/answer/question/{qid}`（采纳置顶排序由后端保证） */
 export function fetchAnswerList(
@@ -398,7 +398,7 @@ export function fetchAcceptAnswer(qid: string, aid: string): Promise<AnswerApiRe
   return call({ url: `/answer/answer/question/${qid}/accept/${aid}`, method: 'post' }, normalizeVoid);
 }
 
-/* ==================== 评论 CommentController（/answer/comment） ==================== */
+/* 评论 CommentController（/answer/comment） */
 
 /** `GET /answer/comment/list?targetType=&targetId=`（targetType: question/answer） */
 // eslint-disable-next-line max-params -- 签名是 Task13 brief 的跨任务契约（T16 逐字调用），四参不可收拢
@@ -424,7 +424,7 @@ export function fetchDeleteComment(id: string): Promise<AnswerApiResult<null>> {
   return call({ url: `/answer/comment/${id}`, method: 'delete' }, normalizeVoid);
 }
 
-/* ==================== 邀请 InviteController（/answer/invite） ==================== */
+/* 邀请 InviteController（/answer/invite） */
 
 /** `POST /answer/invite/question/{qid}`（body={userIds}，≤20 去重、幂等） */
 export function fetchInvite(qid: string, userIds: string[]): Promise<AnswerApiResult<null>> {
@@ -438,14 +438,14 @@ export function fetchMyInvites(pageNum = 1, pageSize = 10): Promise<AnswerApiRes
   );
 }
 
-/* ==================== 悬赏 BountyController（/answer/bounty） ==================== */
+/* 悬赏 BountyController（/answer/bounty） */
 
 /** `POST /answer/bounty/question/{qid}?points=&deadline=`（deadline 格式 yyyy-MM-dd HH:mm:ss，仅作者） */
 export function fetchSetBounty(qid: string, points: number, deadline: string): Promise<AnswerApiResult<null>> {
   return call({ url: `/answer/bounty/question/${qid}`, method: 'post', params: { points, deadline } }, normalizeVoid);
 }
 
-/* ==================== 元数据 MetaController（/answer/meta） ==================== */
+/* 元数据 MetaController（/answer/meta） */
 
 /** `GET /answer/meta/category/list` → 启用分类（提问页下拉） */
 export function fetchCategoryList(): Promise<AnswerApiResult<CategoryVO[]>> {
@@ -457,7 +457,7 @@ export function fetchHotTags(): Promise<AnswerApiResult<TagVO[]>> {
   return call({ url: '/answer/meta/tag/hot', method: 'get' }, raw => asArray(raw).map(normalizeTag));
 }
 
-/* ==================== 管理端 AnswerAdminController（/answer/admin） ==================== */
+/* 管理端 AnswerAdminController（/answer/admin） */
 
 /** `GET /answer/admin/category/list` → 全量分类（含停用） */
 export function fetchAdminCategoryList(): Promise<AnswerApiResult<CategoryVO[]>> {
@@ -502,7 +502,7 @@ export function fetchAdminQuestionPage(params: QuestionListQuery): Promise<Answe
   );
 }
 
-/** `POST /answer/admin/question/{id}/top?isTop=`（🔴 入参是真 boolean，出参 isTop 才是 '0'|'1'） */
+/** `POST /answer/admin/question/{id}/top?isTop=`（ 入参是真 boolean，出参 isTop 才是 '0'|'1'） */
 export function fetchAdminQuestionTop(id: string, isTop: boolean): Promise<AnswerApiResult<null>> {
   return call({ url: `/answer/admin/question/${id}/top`, method: 'post', params: { isTop } }, normalizeVoid);
 }
@@ -517,15 +517,15 @@ export function fetchAdminQuestionDelete(id: string): Promise<AnswerApiResult<nu
   return call({ url: `/answer/admin/question/${id}`, method: 'delete' }, normalizeVoid);
 }
 
-/* ==================== 积分（保留旧 URL：admin PointsController） ==================== */
+/* 积分（保留旧 URL：admin PointsController） */
 
-/** `GET /fe/community/points/account`（🔴 URL 照抄旧 community/answer.ts，真实后端在 admin） */
+/** `GET /fe/community/points/account`（ URL 照抄旧 community/answer.ts，真实后端在 admin） */
 export function fetchPointsAccount(): Promise<AnswerApiResult<PointsAccountVO>> {
   return call({ url: '/fe/community/points/account', method: 'get' }, normalizePointsAccount);
 }
 
 /**
- * `GET /fe/community/points/records`（🔴 旧端点参数名是 pageNo 不是 pageNum；
+ * `GET /fe/community/points/records`（ 旧端点参数名是 pageNo 不是 pageNum；
  * 出参是 IPage 形状 records/total/size/current/pages，不是 answer 模块的 rows 口径）
  */
 export function fetchPointsRecords(pageNum = 1, pageSize = 20): Promise<AnswerApiResult<PointsRecordPage>> {

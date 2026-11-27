@@ -8,9 +8,7 @@
 import { reactive } from 'vue';
 import { pushToast } from './store';
 
-// ============================================================
 // 类型
-// ============================================================
 
 /** 项目类型五分类（沿用参考站口径） */
 export type ProjectCategory =
@@ -322,9 +320,7 @@ export interface AuditEntry {
   traceId: string;
 }
 
-// ============================================================
 // 字典
-// ============================================================
 
 export const projectCategoryLabel: Record<ProjectCategory, string> = {
   goods_operating: '经营货物',
@@ -431,9 +427,7 @@ export const auditResultLabel: Record<AuditEntry['result'], string> = {
   blocked: '已拦截'
 };
 
-// ============================================================
 // 阈值常量（唯一来源）
-// ============================================================
 
 /** 投标保证金不得超过招标项目估算价的 2% */
 export const DEPOSIT_CAP_RATIO = 0.02;
@@ -466,9 +460,7 @@ export const PROCURE_METHODS: ProcureMethod[] = [
 
 export const EVAL_METHODS: EvalMethod[] = ['evaluated_lowest', 'comprehensive', 'lowest_price'];
 
-// ============================================================
 // 伪随机（固定 seed → 数据稳定；乘法型 LCG，避免位运算）
-// ============================================================
 
 function createRng(seed: number): () => number {
   let s = seed % 2147483647;
@@ -501,9 +493,7 @@ function day(offset: number, hour = 9): string {
   return d.toISOString();
 }
 
-// ============================================================
 // 种子素材
-// ============================================================
 
 const ORGS = [
   { id: 'org01', name: '采购中心（一级）' },
@@ -626,9 +616,7 @@ function weightsOf(method: EvalMethod): TenderLot['weights'] {
   return { price: 1, tech: 0, commercial: 0, delivery: 0 };
 }
 
-// ============================================================
 // 种子构建（拆成小函数以控制圈复杂度与嵌套深度）
-// ============================================================
 
 interface SeedBundle {
   projects: TenderProject[];
@@ -655,11 +643,9 @@ interface SeedBundle {
   trainings: PartnerTraining[];
 }
 
-// ============================================================
 // 伙伴作业域（渠道商 / 生态伙伴工作台的只读投影来源）
 //   这些集合服务于对外工作台：授权、库存、POS、促销、返利、对账、报备、分润、工单、培训。
 //   只放工作台需要的字段，避免把伙伴主档整份复制过来（既有能力仍走既有页面）。
-// ============================================================
 
 export interface PartnerAuthorization {
   id: string;
@@ -1607,9 +1593,7 @@ export function resetProcurement(): void {
   Object.assign(pdb, fresh);
 }
 
-// ============================================================
 // 查询工具
-// ============================================================
 
 let auditSeq = 120;
 
@@ -1730,9 +1714,7 @@ export function pendingActionsOf(role: string): number {
   return 0;
 }
 
-// ============================================================
 // 动作（带前置校验；校验失败抛错并提示，不静默改状态）
-// ============================================================
 
 export interface ActorOption {
   actor?: string;

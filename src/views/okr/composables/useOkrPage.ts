@@ -26,7 +26,7 @@ export function useOkrPage<T>(fetcher: OkrFetcher<T>) {
     loading.value = true;
     error.value = '';
     try {
-      // 🔴 先等周期解析完再取数：cycleId 初值为空，直接发请求会打到「没有周期」的分支，
+      // 先等周期解析完再取数：cycleId 初值为空，直接发请求会打到「没有周期」的分支，
       // 页面显示空列表，看起来像「这个周期没数据」（实际是数据层没就绪）。
       // 并发去重在 store.ensureCycleLoaded 内部，多个页面同时挂载只发一次 /cycle/current。
       await store.ensureCycleLoaded();
@@ -44,7 +44,7 @@ export function useOkrPage<T>(fetcher: OkrFetcher<T>) {
   // 切周期/团队/关键词后所有区块同步刷新
   watch(() => store.version, load);
   /**
-   * 🔴 写操作成功文案的唯一出口。
+   *  写操作成功文案的唯一出口。
    *
    * 20261106-chenweihua：旧写法是每个写按钮自己 `notifySuccess(msg)` + `store.bump()`，
    * 漏掉 bump 的那一处就是「提交成功但列表没变」的假成功。现在页面只调

@@ -53,7 +53,7 @@ const showAvatar = computed(() => {
   return unreadCount.value > 0 && avatarUrl.value && !avatarError.value;
 });
 
-// ------------------------- 拖拽逻辑 -------------------------
+// 拖拽逻辑
 /** 悬浮球直径（与样式 .im-box width/height 保持一致） */
 const SIZE = 48;
 /** 距视口边缘最小间距 */

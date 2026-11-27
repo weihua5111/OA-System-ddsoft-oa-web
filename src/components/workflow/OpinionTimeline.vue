@@ -51,7 +51,7 @@ interface Props {
   height?: string;
 }
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 按步骤分组的意见列表 */
 const groupedOpinions = computed(() => {
@@ -78,7 +78,7 @@ const groupedOpinions = computed(() => {
 /** 总意见数 */
 const totalCount = computed(() => props.opinions.length);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 判断是否为图片文件 */
 function isImageFile(filename: string): boolean {

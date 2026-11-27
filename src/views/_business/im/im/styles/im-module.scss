@@ -5,7 +5,7 @@
  * @date 2026-04-26
  */
 
-/* ====== 基础变量 ====== */
+/* 基础变量 */
 :root {
   /* 会话列表容器 */
   --im-left-sider-width: 260px;
@@ -62,7 +62,7 @@
   --im-hover-bg: #f5f5f5;
 }
 
-/* ====== 暗色主题覆盖 ======
+/* 暗色主题覆盖
    IM 模块的 --im-* 令牌原先只有亮色取值，切到暗色后侧栏/发送框/会话项仍是白底。
    这里只重定义令牌，不改任何具体规则 —— 下面所有 var(--im-*) 引用自动跟随。
    注意：--im-avatar-border 原为 2px #fff（头像外圈），暗色下必须换成深色圈，
@@ -80,7 +80,7 @@ html.dark {
   --im-hover-bg: var(--fill-2);
 }
 
-/* ====== 小助理头像闪烁动画 ====== */
+/* 小助理头像闪烁动画 */
 @keyframes helper-twinkle {
   0%,
   100% {
@@ -93,7 +93,7 @@ html.dark {
   }
 }
 
-/* ====== 会话列表容器 ====== */
+/* 会话列表容器 */
 .im-left-sider {
   width: var(--im-left-sider-width);
   border-right: var(--im-left-sider-border-right);
@@ -152,7 +152,7 @@ html.dark {
   }
 }
 
-/* ====== 消息项样式 ====== */
+/* 消息项样式 */
 .msg-content {
   cursor: pointer;
   padding: var(--im-content-padding);
@@ -275,7 +275,7 @@ html.dark {
   }
 }
 
-/* ====== 悬浮效果 ====== */
+/* 悬浮效果 */
 .content-hover {
   cursor: pointer;
   transition: background-color 0.2s ease;
@@ -285,12 +285,12 @@ html.dark {
   }
 }
 
-/* ====== 选中效果 ====== */
+/* 选中效果 */
 .im-select-bg {
   background-color: var(--im-select-bg) !important;
 }
 
-/* ====== 搜索框样式 ====== */
+/* 搜索框样式 */
 .im-search-input {
   :deep(.n-input) {
     --n-height: var(--im-search-height);
@@ -317,7 +317,7 @@ html.dark {
   }
 }
 
-/* ====== 右键菜单样式 ====== */
+/* 右键菜单样式 */
 .im-context-menu {
   :deep(.n-dropdown-menu) {
     --n-border-radius: 4px;
@@ -343,7 +343,7 @@ html.dark {
   }
 }
 
-/* ====== Tab 栏样式 ====== */
+/* Tab 栏样式 */
 .im-tabs {
   :deep(.n-tabs-nav) {
     background: var(--surface-bg-color);
@@ -399,7 +399,7 @@ html.dark {
   }
 }
 
-/* ====== 联系人搜索结果 ====== */
+/* 联系人搜索结果 */
 .contact-search-item {
   display: flex;
   align-items: center;
@@ -431,7 +431,7 @@ html.dark {
   }
 }
 
-/* ====== 空状态样式 ====== */
+/* 空状态样式 */
 .im-empty {
   :deep(.n-empty) {
     --n-icon-size: 48px;
@@ -443,7 +443,7 @@ html.dark {
   }
 }
 
-/* ====== 组织架构折叠面板 ====== */
+/* 组织架构折叠面板 */
 .org-collapse {
   :deep(.n-collapse) {
     --n-title-font-size: 14px;
@@ -473,7 +473,7 @@ html.dark {
   }
 }
 
-/* ====== 联系人折叠面板样式 ====== */
+/* 联系人折叠面板样式 */
 .contacts-container {
   :deep(.n-collapse) {
     .n-collapse-item {
@@ -517,7 +517,7 @@ html.dark {
   }
 }
 
-/* ====== 消息气泡区域 ====== */
+/* 消息气泡区域 */
 .message-area {
   /* 消息气泡 */
   .message-bubble {
@@ -659,7 +659,7 @@ html.dark {
   }
 }
 
-/* ====== 发送框样式 ====== */
+/* 发送框样式 */
 .send-box {
   border-top: 1px solid var(--im-content-border-bottom);
   background: var(--surface-bg-color);
@@ -742,7 +742,7 @@ html.dark {
   }
 }
 
-/* ====== 表情选择器 ====== */
+/* 表情选择器 */
 .emoji-picker {
   :deep(.n-popover) {
     --n-padding: 8px;
@@ -771,7 +771,7 @@ html.dark {
   }
 }
 
-/* ====== 智能提示下拉 ====== */
+/* 智能提示下拉 */
 .smart-tip {
   :deep(.n-dropdown-menu) {
     --n-border-radius: 4px;
@@ -814,7 +814,7 @@ html.dark {
   }
 }
 
-/* ====== 弹窗样式 ====== */
+/* 弹窗样式 */
 .im-dialog {
   :deep(.n-modal) {
     --n-mask-color: rgba(0, 0, 0, 0.45);
@@ -867,7 +867,7 @@ html.dark {
   }
 }
 
-/* ====== 创建群聊弹窗 ====== */
+/* 创建群聊弹窗 */
 .create-group-dialog {
   /* 群名输入 */
   .group-name-input {
@@ -962,7 +962,7 @@ html.dark {
   }
 }
 
-/* ====== 用户卡片 ====== */
+/* 用户卡片 */
 .user-card {
   width: 240px;
   padding: 16px;
@@ -1021,7 +1021,7 @@ html.dark {
   }
 }
 
-/* ====== 右侧应用面板 ====== */
+/* 右侧应用面板 */
 .right-app-panel {
   width: 280px;
   border-left: var(--im-left-sider-border-right);
@@ -1045,7 +1045,7 @@ html.dark {
   }
 }
 
-/* ====== 响应式适配 ====== */
+/* 响应式适配 */
 @media screen and (max-width: 1200px) {
   .im-left-sider {
     width: 250px;
@@ -1066,7 +1066,7 @@ html.dark {
   }
 }
 
-/* ====== 正在输入提示 ====== */
+/* 正在输入提示 */
 .message-area {
   .typing-hint {
     position: absolute;

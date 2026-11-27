@@ -8,7 +8,7 @@ import type { ApiResult } from '@/types/api/project';
 import type { GridItemConfig, PanelDataResponse, PanelSaveRequest } from './types';
 
 /**
- * ========== 面板数据接口 ==========
+ * 面板数据接口
  */
 
 /**
@@ -105,7 +105,7 @@ export function renameGridPanel(panelId: string, panelName: string): Promise<Api
 }
 
 /**
- * ========== 预设模板接口 ==========
+ * 预设模板接口
  */
 
 /**
@@ -141,7 +141,7 @@ export function applyPanelTemplate(templateId: string): Promise<ApiResult<GridIt
 }
 
 /**
- * ========== 用户布局接口 ==========
+ * 用户布局接口
  */
 
 /**
@@ -184,7 +184,7 @@ export function saveUserLayout(userId: number, layoutType: string, layoutConfig:
 }
 
 /**
- * ========== 辅助函数 ==========
+ * 辅助函数
  */
 
 /**

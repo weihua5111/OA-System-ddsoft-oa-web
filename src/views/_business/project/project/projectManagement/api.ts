@@ -20,7 +20,7 @@ import type {
   UserSelectorResult
 } from './types';
 
-/** ========== 项目管理接口 ========== */
+/** 项目管理接口 */
 
 /**
  * 获取项目列表
@@ -167,7 +167,7 @@ export function fetchProjectLog(params: {
   });
 }
 
-/** ========== 甘特图接口 ========== */
+/** 甘特图接口 */
 
 /**
  * 获取甘特图树形数据
@@ -207,7 +207,7 @@ export function fetchMilestone(parentStageId: string): Promise<ApiResult<Project
   });
 }
 
-/** ========== 字典接口 ========== */
+/** 字典接口 */
 
 /**
  * 获取字典数据
@@ -231,7 +231,7 @@ export function fetchCustomerCategoryList(): Promise<ApiResult<Array<{ label: st
   });
 }
 
-/** ========== 阶段/目标接口 ========== */
+/** 阶段/目标接口 */
 
 /**
  * 获取阶段列表
@@ -301,7 +301,7 @@ export function saveProjectTarget(data: {
   });
 }
 
-/** ========== 评论接口 ========== */
+/** 评论接口 */
 
 /**
  * 获取评论列表
@@ -348,7 +348,7 @@ export function likeProjectComment(commentId: string): Promise<ApiResult<void>> 
   });
 }
 
-/** ========== 文件上传接口 ========== */
+/** 文件上传接口 */
 
 /**
  * 上传文件
@@ -387,7 +387,7 @@ export function deleteUploadedFile(delFileUrl: string): Promise<ApiResult<void>>
   });
 }
 
-/** ========== 流水号接口 ========== */
+/** 流水号接口 */
 
 /**
  * 获取任务流水号
@@ -400,7 +400,7 @@ export function fetchTaskSerial(): Promise<ApiResult<string>> {
   });
 }
 
-/** ========== 用户选择器接口 ========== */
+/** 用户选择器接口 */
 
 /**
  * 选择用户（弹窗选择）
@@ -417,7 +417,7 @@ export function selectUsers(params: {
   });
 }
 
-/** ========== 项目状态更新 ========== */
+/** 项目状态更新 */
 
 /**
  * 更新项目状态
@@ -455,7 +455,7 @@ export function unlockProject(id: string): Promise<ApiResult<void>> {
   });
 }
 
-/** ========== 树形表格接口 ========== */
+/** 树形表格接口 */
 
 /**
  * 获取树形表格数据
@@ -485,7 +485,7 @@ export function fetchTreeNodeChildren(modelId: string): Promise<ApiResult<GanttT
   });
 }
 
-/** ========== 看板视图接口 ========== */
+/** 看板视图接口 */
 
 /**
  * 获取看板视图数据
@@ -516,7 +516,7 @@ export function moveTaskToColumn(taskId: string, columnId: string, projectId?: s
   });
 }
 
-/** ========== 项目BI统计接口 ========== */
+/** 项目BI统计接口 */
 
 /**
  * 获取项目BI统计数据

@@ -163,18 +163,18 @@ html.dark {
   --disabled-bg-color: rgba(255, 255, 255, 0.04);
 }
 
-/* ---------------------------------------------------------------------------
+/*
    20260829-扩展：语义化"填充 / 描边 / 文字 / 混合底"令牌。
    用途：把 wecom、IM 等自带设计体系的模块里散落的亮色专用字面量
    （#f4f5f9 / #eeeef3 / #666 / color-mix(... white) 等）收敛到变量上。
 
    约束（重要）：
-   1) 亮色取值必须与各模块原先硬编码的字面量**完全一致**，
+   1) 亮色取值必须与各模块原先硬编码的字面量完全一致，
       否则亮色主题会出现视觉回归 —— 这是批量迁移能安全执行的前提。
    2) 只描述"层级与质感"，不描述品牌色；品牌色仍走 --primary-color。
    3) --mix-base 专供 color-mix() 使用：亮色下与 white 等价（结果不变），
       暗色下换成近黑，使 8%/10% 的主题色浅底在暗色里变成可辨识的深色微光。
---------------------------------------------------------------------------- */
+*/
 :root {
   /* 次级 / 三级填充块（输入框、分组头、斑马纹…） */
   --fill-2: rgb(247, 248, 250);
@@ -442,7 +442,7 @@ html.dark .file-page .file-grid-item.selected {
   display: none !important;
 }
 
-/* ---------------------------------------------------------------------------
+/*
    20260902-主题背景真正覆盖全系统
    背景：Naive UI 的 NLayout 系列自带一层不透明底色（亮色 #fff / 暗色近黑），
    以它作为页面根/骨架的页面（典型：/svc/user、/svc/dict 走 TableSiderLayout，
@@ -453,7 +453,7 @@ html.dark .file-page .file-grid-item.selected {
    此时把布局骨架统一改为透明，让系统背景从根容器一路透到页面内容；
    卡片（NCard / .sider-layout-card / .file-content 等）仍是白卡，保留层次感。
    未设置背景时不加类 → 本段规则全部不生效，维持原有观感，零回归。
---------------------------------------------------------------------------- */
+*/
 html.has-custom-bg :where(.n-layout):not(.standalone-visual *),
 html.has-custom-bg :where(.n-layout-sider):not(.standalone-visual *),
 html.has-custom-bg :where(.n-layout-content):not(.standalone-visual *),
@@ -513,7 +513,7 @@ html.has-custom-bg
   background-image: none !important;
 }
 
-/* ---------------------------------------------------------------------------
+/*
    20260902-卡片高度到底部：页面级主卡片自适应占满"可用剩余空间"（height:100% → flex:1）
    触发：/menu-admin/home（有顶部 top-bar + NCard 两个兄弟元素）原来
          .page-host > div > .n-card { height:100% } 会让 NCard 高度=父容器 100%，
@@ -532,7 +532,7 @@ html.has-custom-bg
            只有 NCard → 填充整个页面根高度（相当于原来的 h-100% 效果）；
            内容太多 → min-height:0 允许内部 NDataTable 产生滚动，不下溢出。
    注意：依旧只作用于 page-host 下直接 1~3 层，避免卡片嵌套卡片时层层撑满。
---------------------------------------------------------------------------- */
+*/
 /* A) 页面根（page-host 的直接 div/section 孩子）：flex 占剩余 + 传高给子 */
 .page-host > div,
 .page-host > section {
@@ -604,7 +604,7 @@ html.has-custom-bg
   min-height: 0;
 }
 
-/* ---------------------------------------------------------------------------
+/*
    20261112-chenweihua-E) 卡片内表格「行数超出卡片」的全局统一处理
    触发：全项目 500+ 个 .vue 直接用 NDataTable，绝大多数既不写 flex-height 也不写 max-height，
          表格按内容自然高度铺开。卡片本身高度是确定的（A)/B) 的 flex:1，或页面自带的 h-full），
@@ -628,7 +628,7 @@ html.has-custom-bg
          卡片高度由内容决定（整页滚动）的场景，各条都是惰性的，不会新增滚动条；
          表格被 NSpin 等再包一层（不是内容区直接子级）时本段不生效，
          那类页面仍需按 /system/role 的范例补 list-card + flex-height。
---------------------------------------------------------------------------- */
+*/
 /* E1) 卡片内容区：纵向 flex + min-height:0；非表格直接子项固定不伸缩 */
 .n-card-content:has(.n-data-table) {
   display: flex;
@@ -691,13 +691,13 @@ html.has-custom-bg
   flex: none;
 }
 
-/* ---------------------------------------------------------------------------
+/*
    20260902-Tab 背景固定使用主题容器色，避免在自定义背景页面上透明
    触发：页面级容器透明后，NTabs 默认继承透明背景，会透出系统渐变背景。
    策略：强制 NTabs 标签栏使用主题容器背景色（亮色白/暗色容器灰），
          独立视觉页（设计器/表单设计器）排除，保留其自身设计。
    20260902-追加：Tab 文字增加一点左内边距，避免直接贴左边缘（每页统一）
---------------------------------------------------------------------------- */
+*/
 html.has-custom-bg .n-tabs .n-tabs-nav:not(.standalone-visual *),
 html.has-custom-bg .n-tabs .n-tabs-tab-pad:not(.standalone-visual *),
 html.has-custom-bg .n-tabs .n-tabs-tab:not(.standalone-visual *) {
@@ -714,7 +714,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
   padding-left: 8px;
 }
 
-/* ---------------------------------------------------------------------------
+/*
    20260902-主题圆角全系统兜底
    触发：部分页面（如 /question/question、/portal/portal/search）的容器
          未使用 NCard，自定义 div 的 border-radius 写死 8px/12px/25px 等字面量，
@@ -722,7 +722,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
    策略：默认所有常见"内容型容器"（带边框 + 背景色的卡片层）走主题圆角，
          需要特殊形状（胶囊搜索框 / 圆形头像 / 标签）的元素用 :not() 排除。
    注意：用 :where() 降特异性为 0，业务页面需要时可覆盖。
---------------------------------------------------------------------------- */
+*/
 :where(
   .search-page .result-group,
   .search-page .empty-view,
@@ -753,7 +753,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
   border-radius: var(--app-radius);
 }
 
-/* ---------------------------------------------------------------------------
+/*
    20260903-系统菜单（侧栏 / 顶栏）的通用设置统一下发
 
   背景：通用设置（菜单文字色 / 选中色 / 高度 / 字号 / 图标大小 / 背景）此前通过
@@ -780,9 +780,9 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
         - .sys-menu-has-text         设置了菜单文字颜色
         - .sys-menu-has-active-text  设置了菜单选中文字颜色（或文字颜色兜底）
         - .sys-menu-has-active-bg    设置了菜单选中背景颜色
---------------------------------------------------------------------------- */
+*/
 
-/* === 菜单项高度 / 区域字号：始终下发，变量自带默认值 === */
+/* 菜单项高度 / 区域字号：始终下发，变量自带默认值 */
 #__GLOBAL_SIDER_MENU__ .n-menu,
 #__GLOBAL_HEADER_MENU__ .n-menu {
   --n-item-height: var(--sys-menu-item-height) !important;
@@ -790,7 +790,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /*
- * === 顶部菜单项水平间距收窄 ===
+ * 顶部菜单项水平间距收窄
  * 20261123-chenweihua：顶部菜单模式(horizontal)/顶部混合头部优先(top-hybrid-header-first)
  * 顶栏菜单项左右间距 20px 收窄到 10px。Naive 水平菜单默认 padding: 0 20px 写死无变量，
  * 用 ID+守卫类选择器提高特异性覆盖；守卫类仅这两种布局挂在顶栏菜单容器上
@@ -801,7 +801,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /*
- * === 菜单图标大小 ===
+ * 菜单图标大小
  * 图标 svg 的 width/height 是 1em，实际尺寸取决于 svg 自身的 font-size；
  * 而该 font-size 由 SvgIconVNode 以内联 style 写死（静态路由菜单固定 20），
  * 水平/混合布局用的正是静态菜单，因此这里统一强制跟随设置值。
@@ -822,7 +822,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
   color: inherit !important;
 }
 
-/* === 默认态文字 / 图标 / 箭头色（菜单文字颜色） === */
+/* 默认态文字 / 图标 / 箭头色（菜单文字颜色） */
 #__GLOBAL_SIDER_MENU__ .sys-menu-has-text .n-menu,
 #__GLOBAL_HEADER_MENU__ .sys-menu-has-text .n-menu {
   --n-item-text-color: var(--sys-menu-text-color) !important;
@@ -839,7 +839,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /*
- * === 选中态文字 / 图标 / 箭头色（菜单选中文字颜色，菜单文字颜色兜底） ===
+ * 选中态文字 / 图标 / 箭头色（菜单选中文字颜色，菜单文字颜色兜底）
  * 悬停态一并跟随选中色，鼠标划过即可预览选中效果（沿用侧栏既有表现）。
  * 本块位于 has-text 之后，同名变量以本块为准。
  */
@@ -886,7 +886,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
   --n-arrow-color-hover: var(--sys-menu-active-text) !important;
 }
 
-/* === 选中态背景色（悬停未选中态一并跟随，便于预览选中效果） === */
+/* 选中态背景色（悬停未选中态一并跟随，便于预览选中效果） */
 #__GLOBAL_SIDER_MENU__ .sys-menu-has-active-bg .n-menu,
 #__GLOBAL_HEADER_MENU__ .sys-menu-has-active-bg .n-menu {
   --n-item-color-active: var(--sys-menu-active-bg) !important;
@@ -896,7 +896,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /*
- * === 侧栏收起后的选中态 ===
+ * 侧栏收起后的选中态
  * 20261028-chenweihua：
  * Naive 在折叠态把菜单项图标统一刷成 --n-item-icon-color-collapsed（默认灰色），
  * 选中项只靠一层很浅的 ::before 背景区分，收起后几乎看不出当前停在哪个菜单。
@@ -918,7 +918,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /*
- * === 混合布局的一级菜单（.sys-mix-menu-item）===
+ * 混合布局的一级菜单（.sys-mix-menu-item）
  * 它是自定义节点而不是 NMenu，Naive 的 --n-* 变量管不到，这里单独按同一套
  * --sys-menu-* 变量着色，保证垂直混合 / 顶栏侧边优先 / 左侧混合顶部优先
  * 这几种布局下"菜单文字颜色 / 选中文字颜色 / 选中背景颜色"同样生效。
@@ -948,7 +948,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /*
- * === v-auth 指令的禁用态（v-auth.disable 修饰符）===
+ * v-auth 指令的禁用态（v-auth.disable 修饰符）
  * 见 src/directives/auth.ts 与 docs/20261015-按钮权限开发规范.md。
  * 无权限但需要保留元素占位时，指令会加 .v-auth-disabled：置灰 + 屏蔽指针事件。
  * 用 pointer-events:none 而不是 disabled 属性，是为了对 NButton / NButton 包层 / 原生 button
@@ -962,7 +962,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 }
 
 /*
- * === 独立访问页在「框架模式」下的高度归一（20261112-chenweihua）===
+ * 独立访问页在「框架模式」下的高度归一（20261112-chenweihua）
  *
  * 背景：meta.standalone 的页面本来是全屏设计的，根容器常写死 height:100vh。
  * 菜单用【tab标签页】/【当前窗口】打开时会自动补 _nav=1，页面被放进 BaseLayout 的内容区，

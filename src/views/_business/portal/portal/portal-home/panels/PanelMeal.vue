@@ -32,7 +32,7 @@ import {
 import PanelContainer from '../../components/PanelContainer.vue';
 import { mockMealConfig, mockMealOrder, mockMealStatistics } from '../../../../project/project/panels/mock-data.ts';
 
-// ========== Props & Emits ==========
+// Props & Emits
 
 interface Props {
   config?: Record<string, any>;
@@ -49,7 +49,7 @@ const emit = defineEmits<{
   (e: 'orderSuccess', type: 'lunch' | 'dinner'): void;
 }>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -70,7 +70,7 @@ const mealStats = shallowRef<MealStatistics | null>(null);
 // 使用Mock数据标志
 const useMockData = ref(true);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /**
  * 今日日期显示
@@ -176,7 +176,7 @@ const dinnerDisabled = computed(() => {
   return currentMinutes.value >= dinnerDeadlineMinutes.value;
 });
 
-// ========== 方法定义 ==========
+// 方法定义
 
 const message = useMessage();
 
@@ -338,7 +338,7 @@ async function handleRefresh() {
   message.success('刷新成功');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /**
  * 组件挂载

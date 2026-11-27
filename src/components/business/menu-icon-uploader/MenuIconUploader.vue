@@ -64,7 +64,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 const config = computed<MenuIconConfig>(() => {
   const v = props.modelValue;
@@ -103,7 +103,7 @@ const iconifyCategory = ref('all');
 /** 当前预览用的有效 iconify 名称 */
 const validIconifyName = ref(config.value.iconifyName || '');
 
-// ==================== 预置常用 iconify 图标（7769 个，从 iconify-icons-data.ts 导入） ====================
+// 预置常用 iconify 图标（7769 个，从 iconify-icons-data.ts 导入）
 // 图标名格式为 "set:name"，@iconify/vue 的 Icon 组件会自动从 Iconify API 按需加载。
 // 图标集分类也从该文件导入（ICON_SET_CATEGORIES）
 
@@ -145,7 +145,7 @@ const filteredIconifyIcons = computed(() => {
   return list;
 });
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前是否有有效图标可预览 */
 // 20261028-陈伟华-按「当前激活的来源 tab」判定，不再按 config.type（props 传入值）判定：
@@ -168,7 +168,7 @@ const previewUrl = computed(() => {
   return '';
 });
 
-// ==================== 方法 ====================
+// 方法
 
 function normalizeUrl(path?: string): string {
   if (!path) return '';
@@ -299,7 +299,7 @@ function handleClear() {
   emit('update:modelValue', { type: 'upload' });
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 watch(
   () => props.modelValue,

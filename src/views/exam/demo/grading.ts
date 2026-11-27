@@ -20,7 +20,7 @@ import { reloadExamData } from './source';
 import { finalizeSessionScore } from './sessions';
 import { audit, bw, db, nextId, pushToast } from './store';
 
-/* ==================== 阅卷 ==================== */
+/* 阅卷 */
 
 export interface GradeInput {
   score: number;
@@ -90,7 +90,7 @@ function maybeAutoPublish(examId: string): void {
   publishScores(examId);
 }
 
-/* ==================== 发布与排名 ==================== */
+/* 发布与排名 */
 
 function examCode(examId: string): string {
   const exam = getExam(examId);
@@ -164,7 +164,7 @@ export function rankExamScores(examId: string): void {
   });
 }
 
-/* ==================== 申诉 ==================== */
+/* 申诉 */
 
 export async function submitAppeal(scoreId: string, reason: string): Promise<void> {
   if (!demoMode.value) {
@@ -251,7 +251,7 @@ export async function decideAppeal(scoreId: string, decision: AppealDecision): P
   }
 }
 
-/* ==================== 证书 ==================== */
+/* 证书 */
 
 /** 颁发（幂等：同成绩已有有效证书则跳过）；返回是否新发 */
 export function issueCertForScore(record: ScoreRecord): boolean {

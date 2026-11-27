@@ -48,7 +48,7 @@ defineOptions({ name: 'MonitorThreadAnalysis' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const currentProject = ref<ProjectType>('srjeeping');
 const autoRefresh = ref(true);
@@ -74,7 +74,7 @@ const activeTab = ref('list');
 const threadDumpText = ref('');
 const showThreadDump = ref(false);
 
-// ==================== 计算属性 ====================
+// 计算属性
 const healthStatusColor = computed(() => {
   return deadLockResult.value.hasDeadLock ? '#f5222d' : '#52c41a';
 });
@@ -83,7 +83,7 @@ const healthStatusText = computed(() => {
   return deadLockResult.value.hasDeadLock ? '存在死锁' : '无死锁';
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载线程分析数据 */
 async function loadThreadData() {
@@ -209,7 +209,7 @@ function downloadDumpFile() {
   message.success('下载成功');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadThreadData();
   startAutoRefresh();

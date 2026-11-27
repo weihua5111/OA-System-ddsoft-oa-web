@@ -80,11 +80,9 @@ function buildNodeConfig(option: DefaultMenuOption, node: MenuItem): AppLauncher
   };
 }
 
-// ============================================================================
 // 20261122-chenweihua：类型级「所选菜单」的目标菜单树
 // 表单「更多设置=是 + 类型=菜单」时 pointUrl 存的是所选菜单的类型ID（addStair.vue 下拉 value），
 // 弹框网格内容应为该菜单的菜单树（与 div 菜单页一致），而不是恒用整套默认菜单树。
-// ============================================================================
 
 /** 目标菜单树；null=未配置所选菜单/尚未拉回/拉取失败（此时回落整套默认菜单树，保持旧行为） */
 const pushedMenus = ref<DefaultMenuOption[] | null>(null);

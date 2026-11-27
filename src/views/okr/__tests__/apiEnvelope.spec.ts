@@ -3,7 +3,7 @@
  *
  * 20261106-chenweihua：原用例直接 import 私有辅助 `fromReal`，数据层按后端契约重写后
  * 那个函数已不存在（换成 `call` + `toApiResult`，两者都不导出），9 条全红。
- * 这里改成**从页面真正调用的导出函数打进去**：守的仍是同一件事 ——
+ * 这里改成从页面真正调用的导出函数打进去：守的仍是同一件事 ——
  * `service/request` 的 transform 对后端 `R` 有四种走向（见 service/request/index.ts），
  * 页面统一按 `ApiResult` 取 `res.data`，一旦解包形态判错，切真实接口那天所有页面同时空白
  * 且不报任何错，是最难在联调现场定位的一类故障。
@@ -53,7 +53,7 @@ describe('外壳归一 · transform 四种返回形态', () => {
     const res = await fetchTeams();
 
     expect(res.code).toBe(200);
-    // 🔴 关键断言：页面取 res.data 必须拿到业务数据，而不是 undefined
+    // 关键断言：页面取 res.data 必须拿到业务数据，而不是 undefined
     expect(res.data).toEqual(rows);
     expect(res.data[0].name).toBe('产品团队');
   });
@@ -66,7 +66,7 @@ describe('外壳归一 · transform 四种返回形态', () => {
 
     expect(res.data.total).toBe(42);
     expect(res.data.rows).toHaveLength(1);
-    // 🔴 19 位雪花 ID 过 Number() 会丢精度，那是数据错误不是风格问题，所以 ID 不进归一名单
+    // 19 位雪花 ID 过 Number() 会丢精度，那是数据错误不是风格问题，所以 ID 不进归一名单
     expect(res.data.rows[0].id).toBe('kr1');
   });
 
@@ -100,7 +100,7 @@ describe('外壳归一 · transform 四种返回形态', () => {
     const res = await fetchKeyResults({ cycleId: 'c1' });
 
     // 若把整个外壳原样当 ApiResult，res.data 会是 undefined，页面直接空白
-    // 🔴 这里对的是**归一后**的载荷：`progress` 后端下发字符串 '35'，数据层按契约转成数字，
+    // 这里对的是归一后的载荷：`progress` 后端下发字符串 '35'，数据层按契约转成数字，
     //    而 `id` 不在归一名单里（19 位雪花 ID 过 Number() 会丢精度），必须保持字符串。
     expect(res.data).toEqual([{ id: 'kr1', progress: 35 }]);
     expect(res.data[0].progress).toBe(35);
@@ -151,9 +151,9 @@ describe('错误路径（v3.1 §5.4 不给假数据）', () => {
  * 跨周期趋势 / 目标逐周进度（9b 周期统计图）
  *
  * 20261110-chenweihua：这两个端点的输出全部直接喂进 ECharts 的 data 数组，
- * 归一名单漏一个字段，字符串 `'52'` 会被图表当成 0 或画不上点，而页面**不报任何错**——
+ * 归一名单漏一个字段，字符串 `'52'` 会被图表当成 0 或画不上点，而页面不报任何错——
  * 曲线悄悄变平是最难发现的一类故障，所以这里既钉 URL/参数透传，也钉 null 的去处。
- * 🔴 null 必须原样保留：它表示「该周期无 KR 样本」，落成 0 就成了「达成率为 0」。
+ *  null 必须原样保留：它表示「该周期无 KR 样本」，落成 0 就成了「达成率为 0」。
  */
 describe('趋势端点 · 参数透传与比率归一', () => {
   beforeEach(() => {

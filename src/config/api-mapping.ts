@@ -5,7 +5,7 @@
  * 使用方法：在各模块的api.ts中引用此文件的常量
  */
 
-// ========== BI统计 ==========
+// BI统计
 export const BI_API = {
   DASHBOARD: '/bi/dashboard',
   OVERVIEW: '/bi/overview',
@@ -20,7 +20,7 @@ export const BI_API = {
   TEAM_WORKLOAD: '/bi/team/workload'
 };
 
-// ========== 业务配置 ==========
+// 业务配置
 export const BUSINESS_API = {
   // 业务配置
   CONFIG_LIST: '/business/config/list',
@@ -38,7 +38,7 @@ export const BUSINESS_API = {
   SPECIAL_LOGIN_CONFIG: '/business/special/login-config'
 };
 
-// ========== 产品/价格/服务 ==========
+// 产品/价格/服务
 export const MARKET_API = {
   // 产品管理
   PRODUCT_LIST: '/market/product/list',
@@ -77,7 +77,7 @@ export const MARKET_API = {
   CLASS_LIST: '/market/class/list'
 };
 
-// ========== OA办公 ==========
+// OA办公
 export const OA_API = {
   // 任务管理
   TASK_LIST: '/oa/task/list',
@@ -123,7 +123,7 @@ export const OA_API = {
   RECRUIT_RESUME_AUDIT: '/recruit/resume/audit'
 };
 
-// ========== 人员管理 ==========
+// 人员管理
 export const PERSONNEL_API = {
   // 员工列表
   USER_LIST: '/system/user/list',
@@ -152,7 +152,7 @@ export const PERSONNEL_API = {
   CONTRACT_DELETE: '/personnel/contract'
 };
 
-// ========== 工作小结 ==========
+// 工作小结
 export const DOC_SUM_API = {
   DAY_LIST: '/oa/doc-sum/day/list',
   WEEK_LIST: '/oa/doc-sum/week/list',
@@ -162,7 +162,7 @@ export const DOC_SUM_API = {
   WEEK_UPDATE: '/oa/doc-sum/week'
 };
 
-// ========== 文件管理 ==========
+// 文件管理
 export const FILE_API = {
   // 文件管理器
   FILE_LIST: '/admin/file_manager/list',
@@ -208,7 +208,7 @@ export const FILE_API = {
   EXCEL_PREVIEW: '/fe/file/office/excel'
 };
 
-// ========== 监控 ==========
+// 监控
 export const MONITOR_API = {
   // 日志
   LOG_LIST: '/monitor/log/list',
@@ -240,7 +240,7 @@ export const MONITOR_API = {
   WEBSOCKET_CLEANUP: '/monitor/websocket/cleanup'
 };
 
-// ========== 系统管理 ==========
+// 系统管理
 export const SYSTEM_API = {
   // 角色
   ROLE_LIST: '/system/role/list',
@@ -299,7 +299,7 @@ export const SYSTEM_API = {
   POST_DELETE: '/system/post'
 };
 
-// ========== 工作流 ==========
+// 工作流
 export const WORKFLOW_API = {
   // 流程定义
   DEFINITION_LIST: '/workflow/definition/list',
@@ -371,7 +371,7 @@ export const WORKFLOW_API = {
   EXTERNAL_QUERY: '/flow/external/query'
 };
 
-// ========== 项目管理 ==========
+// 项目管理
 export const PROJECT_API = {
   PROJECT_LIST: '/oa/project/list',
   PROJECT_DETAIL: '/oa/project/detail',
@@ -390,7 +390,7 @@ export const PROJECT_API = {
   MILESTONE_DELETE: '/oa/milestone'
 };
 
-// ========== 应用分类 ==========
+// 应用分类
 export const APP_API = {
   // 应用分类
   CLASSIFY_LIST: '/sys/appClassify/list',
@@ -426,7 +426,7 @@ export const APP_API = {
   CLASS_SAVE: '/module/class'
 };
 
-// ========== 通讯录 ==========
+// 通讯录
 export const ADDRESS_BOOK_API = {
   USER_LIST: '/system/user/list',
   USER_DETAIL: '/system/user',
@@ -435,7 +435,7 @@ export const ADDRESS_BOOK_API = {
   DEPT_TREE: '/system/dept/treeselect'
 };
 
-// ========== 即时通讯 ==========
+// 即时通讯
 export const IM_API = {
   SESSION_LIST: '/im/session/list',
   SESSION_DETAIL: '/im/session/detail',
@@ -449,7 +449,7 @@ export const IM_API = {
   GROUP_DELETE: '/im/group'
 };
 
-// ========== 通知 ==========
+// 通知
 export const NOTICE_API = {
   NOTICE_LIST: '/system/notice/list',
   NOTICE_DETAIL: '/system/notice',
@@ -458,7 +458,7 @@ export const NOTICE_API = {
   NOTICE_DELETE: '/system/notice'
 };
 
-// ========== 社区 ==========
+// 社区
 export const COMMUNITY_API = {
   // 微博
   MICROBLOG_LIST: '/community/microblog/list',
@@ -473,7 +473,7 @@ export const COMMUNITY_API = {
   COLLECTED_WORKS_DELETE: '/community/collected-works'
 };
 
-// ========== 问卷 ==========
+// 问卷
 export const QUESTIONNAIRE_API = {
   QUESTIONNAIRE_LIST: '/community/questionnaire/list',
   QUESTIONNAIRE_DETAIL: '/community/questionnaire',
@@ -484,7 +484,7 @@ export const QUESTIONNAIRE_API = {
   QUESTIONNAIRE_STATISTICS: '/community/questionnaire'
 };
 
-// ========== 表单设计 ==========
+// 表单设计
 export const FORM_DESIGN_API = {
   FORM_LIST: '/formDesign/list',
   FORM_PAGE: '/formDesign/page',
@@ -499,7 +499,7 @@ export const FORM_DESIGN_API = {
   FORM_PREVIEW: '/formDesign/preview'
 };
 
-// ========== 在线表单 ==========
+// 在线表单
 export const ONLINE_FORM_API = {
   FORM_LIST: '/fe/onlineform/list',
   FORM_DETAIL: '/fe/onlineform',
@@ -513,7 +513,7 @@ export const ONLINE_FORM_API = {
   FORM_COMMENT_SAVE: '/fe/onlineform/comment'
 };
 
-// ========== 表单市场 ==========
+// 表单市场
 export const FORM_MARKET_API = {
   FORM_LIST: '/formMarket/list',
   FORM_DETAIL: '/formMarket',

@@ -1,7 +1,7 @@
 /**
  * 20261013-chenweihua: 行级编辑模型（FE5.2 数据浏览页）
  *
- * <p>🔴 抽成独立模块而不是塞在页面组件里，理由和 {@link sqlAnalyzer} 一样：
+ * <p> 抽成独立模块而不是塞在页面组件里，理由和 {@link sqlAnalyzer} 一样：
  * 「哪些格子被改了」「改动会生成什么 SQL」「能不能安全应用」是<b>数据正确性</b>的边界，
  * 必须能被单测钉死。放进 500 行的页面里，改一次模板就可能顺手改坏它，
  * 而这类回归<b>不产生任何报错</b>，只会安静地把用户的值写错进库。</p>
@@ -75,7 +75,7 @@ export interface StageUpdateInput {
 /**
  * 登记一处单元格修改
  *
- * <p>🔴 关键约束：<b>把值改回原样等于没改</b>，此时必须把该单元格从待改列表里移除。
+ * <p> 关键约束：<b>把值改回原样等于没改</b>，此时必须把该单元格从待改列表里移除。
  * 原因：用户改错了又改回来是很常见的操作，如果只追加不撤销，
  * 待应用列表会一直留着这条，用户点「应用」时就会生成一条没必要的 UPDATE，
  * 在有触发器/审计的表上那是一次真实的副作用。</p>
@@ -87,7 +87,7 @@ export interface StageUpdateInput {
 export function stageUpdate(input: StageUpdateInput): { ok: true } | { ok: false; reason: string } {
   const { batch, tableName, pk, rowIndex, column, newValue, originalValue } = input;
 
-  // 🔴 不允许改主键：改了主键意味着「换了一行」，语义上是删除+插入，
+  // 不允许改主键：改了主键意味着「换了一行」，语义上是删除+插入，
   //    而删除旧行的 WHERE 条件就依赖原主键值。这里直接拒绝，比默默改错强。
   if (Object.hasOwn(pk, column)) {
     return { ok: false, reason: '主键列不可修改' };
@@ -105,7 +105,7 @@ export function stageUpdate(input: StageUpdateInput): { ok: true } | { ok: false
   const id = `${rowIndex}::${column}`;
   const existing = batch.updates.findIndex(u => u.id === id);
 
-  // 🔴 改回原值 = 没改 ⇒ 整条撤销。
+  // 改回原值 = 没改 ⇒ 整条撤销。
   //    否则用户「改错又改回来」之后，点应用仍会生成一条 UPDATE，
   //    在有触发器/审计的表上那是一次真实的副作用。
   if (Object.is(originalValue, newValue)) {
@@ -190,7 +190,7 @@ export function clearBatch(): EditBatch {
 /**
  * 生成 UPDATE 语句
  *
- * <p>🔴 每处改动生成一条带完整 WHERE 的语句，而不是把同一行的多处改动合并成一条。
+ * <p> 每处改动生成一条带完整 WHERE 的语句，而不是把同一行的多处改动合并成一条。
  * 合并看起来更「省」，但要正确合并就得在一条语句里同时 SET 和 WHERE 引用同一列
  * （PG 会直接报 {@code column "x" specified more than once}），
  * 而且会让「这一行到底改了哪些列」的追踪变复杂 —— 对一个给人看预览的编辑界面来说，
@@ -256,7 +256,7 @@ export function buildBatchPreviewSqls(tableName: string, batch: EditBatch, pkCol
 /**
  * 从列信息里挑出主键列
  *
- * <p>🔴 必须挑出主键才能生成 WHERE。挑不出来就只能生成无 WHERE 的语句，
+ * <p> 必须挑出主键才能生成 WHERE。挑不出来就只能生成无 WHERE 的语句，
  * 而那等于「改全表」—— 所以这种情况必须让调用方拒绝编辑，而不是降级。</p>
  */
 export function pickPrimaryKeyColumns(

@@ -77,7 +77,7 @@ export function moduleNameOf(moduleId?: string | number | null): string {
   return MODULE_OPTIONS.find(item => item.value === String(moduleId ?? ''))?.label ?? '-';
 }
 
-// ==================== 栏目 ====================
+// 栏目
 
 /** 获取栏目列表（含授权人员） */
 export function getListColumn() {
@@ -105,7 +105,7 @@ export function delColumn(params: { id: number | string }) {
   });
 }
 
-// ==================== 分类 ====================
+// 分类
 
 /** 获取分类列表（含所属栏目名与授权人员） */
 export function getListClass() {
@@ -133,7 +133,7 @@ export function delClass(params: { id: number | string }) {
   });
 }
 
-// ==================== 问题 / 评论 ====================
+// 问题 / 评论
 
 /** 获取问题详情 */
 export function getQuestionDetail(params: { id: number | string }) {

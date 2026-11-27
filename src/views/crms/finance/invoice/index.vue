@@ -7,7 +7,7 @@
  * <p><b>筛选行</b>：搜索关键词 / 开票日期 / 票据类型 / 订单所属人员 / 发票经手人员 / 查询 / 重置。
  *
  * <p><b>工具栏</b>：添加 / 导入 / 导出 …… 排序 / 列表。
- * 「全选 / 反选 / 更多操作⌄」在**底栏**（{@link CrmListFooter}），不在工具栏。
+ * 「全选 / 反选 / 更多操作⌄」在底栏（{@link CrmListFooter}），不在工具栏。
  * 「作废」原来在行内，原型行内只有「详情 / 删除」，作废挪到「更多操作」下拉。
  *
  * <p><b>列</b>：关联订单 / 开票日期 / 票据类型 / 开票金额 / 发票号码 / 票据内容 /
@@ -16,7 +16,7 @@
  * <p><b>行内动作</b>：详情 / 删除。
  *
  * <p><b>已知差距（后端暂无字段/入参）</b>：
- * - 「订单所属人员」筛选控件保留但禁用（后端只能按**发票**的 owner_id 过滤，
+ * - 「订单所属人员」筛选控件保留但禁用（后端只能按发票的 owner_id 过滤，
  *   没有「按订单负责人过滤」的入参）；
  * - 「票据内容」列用发票的备注字段承载；
  * - 排序只能对当前页生效（后端列表接口没有排序入参）。
@@ -99,7 +99,7 @@ const orderNameById = computed(() => {
 /**
  * 订单 id → 订单负责人。
  *
- * 20261027-chenweihua：原型的「订单所属人员」指的是**订单**的负责人，
+ * 20261027-chenweihua：原型的「订单所属人员」指的是订单的负责人，
  * 与「发票经手人员」（发票自己的 owner_name）是两个人 —— 取错列就变成同一个人。
  */
 const orderOwnerById = computed(() => {
@@ -193,7 +193,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 表单弹窗 ---------------- */
+/* 表单弹窗 */
 
 const formShow = ref(false);
 const editingInvoice = ref<CrmInvoice | null>(null);
@@ -260,7 +260,7 @@ function handleRemove(row: CrmInvoice): void {
   });
 }
 
-/* ---------------- 更多操作（勾选行生效） ---------------- */
+/* 更多操作（勾选行生效） */
 
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
@@ -317,7 +317,7 @@ async function handleRemoveSelected(): Promise<void> {
   });
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = rows.value.map(row => row.id);
@@ -328,7 +328,7 @@ function handleInvert(): void {
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() =>
   buildInvoiceColumns(
@@ -390,7 +390,7 @@ onMounted(() => {
  * 工具栏「导入」：打开共享的批量导入向导。
  *
  * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域**支不支持**导入由后端声明（`GET /crm/import/modules`）——
+ * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
  * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
  */
 function handleImport(): void {

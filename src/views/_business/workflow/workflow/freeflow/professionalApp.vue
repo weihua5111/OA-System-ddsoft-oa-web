@@ -23,7 +23,7 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 /** 专业应用详情响应 */
 interface ProfessionalAppResponse {
   ProfessionalApplications: ProfessionalApp;
@@ -31,7 +31,7 @@ interface ProfessionalAppResponse {
   imgList: string;
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 
 /** 专业应用基本信息 */
@@ -46,7 +46,7 @@ const groupList = ref<ApplicationGroup[]>([]);
 /** 当前选中的分组 */
 const selectedGroup = ref<string>('');
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前选中的应用列表 */
 const currentAppList = computed(() => {
@@ -73,7 +73,7 @@ const style3Apps = computed(() => {
   return extractAppsFromGroupsAndChildren();
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 从分组中提取应用列表
@@ -189,7 +189,7 @@ function selectGroup(groupId: string) {
   selectedGroup.value = groupId;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
 });

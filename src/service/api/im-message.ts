@@ -84,7 +84,7 @@ export function readMention(params: { toUserId: string; type?: string }) {
  *
  * 语义（20261106 按后端实现核实，前端文案必须与此一致）：
  * im_message 是「一条消息一行」，后端 deleteById 走 MyBatis-Plus 的 del_flag 逻辑删除，
- * 因此删除对**收发双方同时生效**且没有恢复接口 —— 不是"只从我这边隐藏"。
+ * 因此删除对收发双方同时生效且没有恢复接口 —— 不是"只从我这边隐藏"。
  * 权限：发送者、接收者、群成员可删（Controller 注释写的"仅发送者"与实现不符）。
  */
 export function deleteImMessage(msgId: string) {

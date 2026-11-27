@@ -62,11 +62,11 @@ const message = useMessage();
  */
 const modalStyle = { width: '960px' };
 
-/* ===================== 主表表单 ===================== */
+/* 主表表单 */
 
 const mainFormRef = ref<InstanceType<typeof SuperFormMainForm> | null>(null);
 
-/* ===================== 负责人 / 协作人 ===================== */
+/* 负责人 / 协作人 */
 
 const owner = ref<PersonItem | null>(null);
 const collaborators = ref<PersonItem[]>([]);
@@ -114,7 +114,7 @@ function onCollaboratorConfirm(users: UserItem[]) {
   collaborators.value = (users ?? []).map(item => ({ id: String(item.id), name: item.name }));
 }
 
-/* ===================== 保存 ===================== */
+/* 保存 */
 
 const saving = ref(false);
 

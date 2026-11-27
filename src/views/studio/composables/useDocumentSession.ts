@@ -120,7 +120,7 @@ const SAVE_CONCURRENCY = 3;
  * 换到有效票号再提交一次，几乎必然落库。
  *
  * 为什么是 2 而不是更多：第 1 轮失败 → 对齐票号 → 第 2 轮用新票号提交。
- * 若第 2 轮还撞，说明**有第三方在这两轮之间持续改同一页**（真并发分歧），
+ * 若第 2 轮还撞，说明有第三方在这两轮之间持续改同一页（真并发分歧），
  * 那时继续转圈只会无限放大写入、把后端打成 spin，而且用户要的一直是"存进去"，
  * 而不是"一直转"。真分歧该由人裁决，这是乐观锁的设计意图。
  * 2 轮足够覆盖「票号过期」这一唯一可自愈的冲突形态。
@@ -199,13 +199,13 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   const peerSaveNotice = ref('');
   const saveErrorText = ref('');
   /**
-   * 最近一次落库失败的**原始错误对象**。
+   * 最近一次落库失败的原始错误对象。
    *
    * 20261013-chenweihua：为什么必须留它 ——
    * `autosave.flush()` 的契约是「永不抛出」（定时器调用点要求发起即忘），
    * 失败只写进 `saveErrorText` 字符串。于是 `saveNow` 判定失败时手里只有一个字符串，
    * 无法区分「登录态失效」「乐观锁冲突」「画布背景失败」——
-   * 而文案若只靠 `isSessionCredentialInvalid()` 猜，那个判据在保存失败时**必然为 false**
+   * 而文案若只靠 `isSessionCredentialInvalid()` 猜，那个判据在保存失败时必然为 false
    * （内存里还留着那张打出 401 的 access token），于是永远落到笼统兜底文案。
    *
    * 只在失败时写入，成功时清空；不参与渲染（用 shallowRef，避免多余的重排）。
@@ -218,13 +218,13 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 「本机内容比协作房间新」的页 id —— 房间还没见过这一页的本机内容。
    *
    * 20261029-chenweihua（用户报障：改动不报错也不提示，刷新就没了）：
-   * 这条账不能并入 dirtyPageIds，因为**落库成功会销 dirty 账，而房间并不会因此知道**：
+   * 这条账不能并入 dirtyPageIds，因为落库成功会销 dirty 账，而房间并不会因此知道：
    *   +0ms 协作还没 open（换票 + 握手比首屏水合慢），此时的编辑 → dirty；
    *   +480ms 防抖在协作连接前走非协作整页 PUT → 新值进 DB、dirty 销账；
    *   +2414ms 协作快照落地，带的是房间那份旧值（房间建好后不观测 HTTP PUT，已滞后于 DB）
    *          → 无条件覆盖内存，新值在内存里也没了；
    *   点保存 → 协作态只发 flush 要求服务端压实房间内存 → DB 被旧值写回，改动彻底丢失。
-   * 于是这份名单交给协作层当判据：快照命中就**保留本机内容**并立刻整页重放上行，把房间拉齐；
+   * 于是这份名单交给协作层当判据：快照命中就保留本机内容并立刻整页重放上行，把房间拉齐；
    * 只有重放真正发出去（见 useOnlineCollab 的 replayOnePage）才在这里销账。
    *
    * 不变式：`dirtyPageIds ⊆ roomUnsyncedPageIds`（标脏处一并标记未同步；协作态的正常编辑
@@ -298,7 +298,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    *
    * 起因：persistCanvasBackgrounds 用 allSettled 隔离失败（设计如此，见该方法注释），
    * 但隔离时既不抛错也不记日志。结果是「显式保存」必然因脏标记未清而判定失败，
-   * 界面只显示兜底文案「保存失败，改动仍保留在内存中」，控制台**零输出**。
+   * 界面只显示兜底文案「保存失败，改动仍保留在内存中」，控制台零输出。
    * 用户看到的是「接口明明通着，却说保存失败」，无从判断是哪里坏了。
    *
    * 这里保存最近一轮的失败明细，供 describeSaveFailure 拼出可执行提示；
@@ -331,7 +331,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 保存按钮却永远失败，而反复点重试永远不会成功（登录态没恢复，点多少次都没用）。
    * 实测：一次保存点不动的时间窗内 `/studio/page` 401 共 24 次、成功 0 次。
    *
-   * 关键区别：**必须说清下一步动作**。这不是「稍后重试」能解决的问题，
+   * 关键区别：必须说清下一步动作。这不是「稍后重试」能解决的问题，
    * 而是「重新登录」—— 文案不指路，用户就只能一直重试。
    *
    * 不在文案里断言「内容已丢失」：改动仍在内存，重新登录后再次保存即可落库。
@@ -388,7 +388,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   /**
    * 恢复上次打开的页/画布（项目偏好 lastLocation）。
    *
-   * 目标画布或页可能已被删除 / 移入回收站（多端并发），任一不存在就**维持默认位置** ——
+   * 目标画布或页可能已被删除 / 移入回收站（多端并发），任一不存在就维持默认位置 ——
    * 绝不能因为一条位置记录让编辑器落到空画布或打不开。
    * 期间抑制脏标记：位置恢复不是用户编辑，不该把刚载入的页标脏、触发一轮无谓保存。
    * 20261006-chenweihua
@@ -689,7 +689,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    *   ② 断线期间的编辑同理（send() 在 socket 未 OPEN 时直接丢帧，改动进不了房间）。
    * 而 open 之后一切都变了：saveDirtyPages 协作早退不碰页内容、watch(version) 协作分支只记
    * pendingSideFlush 不再记 dirtyPageIds、handlePageLeft 协作态直接 return。
-   * 于是这条账**再没有任何路径能销**：hasBlockingLocalDirty() 恒为真 → 显式保存恒判失败 →
+   * 于是这条账再没有任何路径能销：hasBlockingLocalDirty() 恒为真 → 显式保存恒判失败 →
    * 文案落到兜底句「当前页面未保存到服务器」；刷新只是把同一场竞态重演一遍。
    *
    * 处置方式是「交账给房间」而不是「补一次整页 PUT」：协作期间房间内存是权威，
@@ -798,7 +798,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     }
 
     const saved = await savePagesLimited(pending, page => saveSinglePage(page, revisions));
-    // 20261013-chenweihua：组件库失败**不得**否决页内容的成功。
+    // 20261013-chenweihua：组件库失败不得否决页内容的成功。
     //
     // 原来这里是无条件 `await persistLibrary()`，而 persistLibrary 在 catch 里
     // markLibraryDirty() 后重新抛出。于是：
@@ -806,7 +806,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     //   → autosave 重试一次仍失败 → saveErrorText → saveNow 判 hasBlockingLocalDirty() 为 true
     //   → return false，用户看到「组件库未保存到服务器，请重试」，
     //     而实际「当前页面未保存到服务器」是误报——页早存进去了。
-    // 更糟的是 markLibraryDirty 让它形成**永久死循环**：每次保存都重走同一条失败路径，
+    // 更糟的是 markLibraryDirty 让它形成永久死循环：每次保存都重走同一条失败路径，
     // 于是「保存」按钮永远失败，预览也永远被取消（openPreview 依赖 flushToServer 的返回值）。
     //
     // 库与页是两条独立的落库通道，失败必须彼此隔离（与 persistCanvasBackgrounds 同一原则）。
@@ -860,7 +860,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
           view: patch.patch.view
         });
       } catch (error) {
-        // 20261013-chenweihua：乐观锁冲突**不再**回退整页 PUT。
+        // 20261013-chenweihua：乐观锁冲突不再回退整页 PUT。
         //
         // 原来所有 patch 失败都回退整页 PUT，可整页 PUT 用的是同一个 `revision` ——
         // 而乐观锁冲突恰恰是「这个 revision 已经过期」。于是冲突被放大成两次必失败的请求：
@@ -899,15 +899,15 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 只能逐画布走 updateCanvas。取走脏集合后并发提交，失败的放回去等下一轮重试。
    * 用 allSettled 而非 for-await：项目 ESLint 禁 no-await-in-loop，且各画布互不依赖。
    *
-   * **不抛错**：脏集合本身就是「还没落库」的唯一真相，放回去就够了。
+   * 不抛错：脏集合本身就是「还没落库」的唯一真相，放回去就够了。
    * 之前这里抛 `画布背景保存失败`，而它在 persistLibrary() 的最前面 —— 于是某一画布
-   * 永久失败（如对端已删除该画布，updateCanvas 一直 404）会**连带阻断组件库的落库**，
+   * 永久失败（如对端已删除该画布，updateCanvas 一直 404）会连带阻断组件库的落库，
    * 整个会话里库再也存不上。两者互不相关，失败必须彼此隔离。
    * 20261006-chenweihua
    *
-   * 20261009-chenweihua：**隔离不等于丢弃**。原实现用 allSettled 兜住失败后只把脏标记放回，
+   * 20261009-chenweihua：隔离不等于丢弃。原实现用 allSettled 兜住失败后只把脏标记放回，
    * 既不抛错也不记日志 —— 于是显式保存时 hasLocalDirty() 恒为 true、界面报
-   * 「保存失败，改动仍保留在内存中」，而浏览器/IDE 控制台**没有任何输出**，
+   * 「保存失败，改动仍保留在内存中」，而浏览器/IDE 控制台没有任何输出，
    * 用户与排查者都无从下手。现补诊断输出：把每个失败画布的 id 与原因打进 console.error，
    * 并记入 lastSaveFailures 供界面读取（见 describeSaveFailure）。
    * 仍然不抛错（上面的隔离理由依然成立），但失败不再是哑的。
@@ -1018,14 +1018,14 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   }
 
   /**
-   * 「保存是否成功」的判定口径：**只看当前编辑页**。
+   * 「保存是否成功」的判定口径：只看当前编辑页。
    *
    * 20261009-chenweihua：保存语义收紧为「只落当前页」后，可能存在极少数更早遗留的
    * 非当前脏页（切页提示里的保存失败等）。它们不能把这一次针对当前页的成功保存
    * 拖成「保存失败」—— 那正是用户截图里「仍有 1 个页面未保存到服务器」的来历。
    * 遗留脏页的去留由切页提示负责，不在这里阻塞。
    *
-   * 20261013-chenweihua：组件库与画布背景**也不再阻断**。
+   * 20261013-chenweihua：组件库与画布背景也不再阻断。
    * 原口径把它们算作 blocking，于是「库 PUT 失败」会把「页已保存成功」判成整体失败：
    * 用户点保存永远得到红色报错，预览也永远被取消（openPreview 只看这个返回值），
    * 而页内容其实早已落库。库/背景是独立通道，失败只该在底栏单独说明，不该否决页保存。
@@ -1095,14 +1095,14 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 让「其实还能救」的保存真正落库，而不是直接变成一条红色报错。
    *
    * 为什么必须在这一层（而不是只靠 axios 响应拦截器）：
-   *   拦截器只在**换发成功**时才重发原请求。而后端重启后 refresh cookie 同样失效
+   *   拦截器只在换发成功时才重发原请求。而后端重启后 refresh cookie 同样失效
    *   ⇒ 换发失败 ⇒ 不重发、错误直接抛到这里。实测日志：08:26 一次保存点不动的时间窗内
    *   `/studio/page` 401 共 24 次、成功 0 次，同期 `/auth/refresh` 61 次全部失败。
    *   此刻若不做任何区分，用户只会看到「保存失败，请重试」而反复点重试。
    *
    * 为什么只重试一轮：换发成功与否是唯一变量，成功则这次保存本就能成功；
    * 再重试第二轮不会带来新信息，只会在令牌确实已死时放大请求量。
-   * 轮换保护：换发是**一次性消费**的 refresh token，多轮重试会互相踩空。
+   * 轮换保护：换发是一次性消费的 refresh token，多轮重试会互相踩空。
    *
    * 失败一律按原错误上抛，由 describeSaveFailure 决定文案（登录态问题会被单独识别）。
    */
@@ -1171,7 +1171,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   async function retrySave(): Promise<void> {
     saveErrorText.value = '';
-    // 20261013-chenweihua：重试是一轮**全新**保存，上一轮的失败原因不再成立。
+    // 20261013-chenweihua：重试是一轮全新保存，上一轮的失败原因不再成立。
     // 不清的话，这轮若失败在别的原因上，文案会拿上一轮的旧错误当病因（说反）。
     lastSaveError.value = null;
     // 走显式保存：协作中重试也必须真的要求服务端压实一次，普通 flush 在协作态是空操作
@@ -1233,7 +1233,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 全链路 best-effort，任何一步失败都静默返回 —— 封面是派生数据，
    * 不该让「截图失败」变成「保存失败」或任何用户可见的报错。
    *
-   * **只在项目还没有封面时生成**（doc.thumbnail 为空）：封面是「设一次」的语义，
+   * 只在项目还没有封面时生成（doc.thumbnail 为空）：封面是「设一次」的语义，
    * 每次保存都重传会在附件目录里堆一串再没人引用的孤儿图，而收益只是封面新一点。
    * 需要换封面时清掉 cover_url 再保存即可，无需专门的 UI。
    *
@@ -1286,7 +1286,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    *
    * 失败一律写 saveErrorText 交给底栏展示；返回 false。20260930-chenweihua
    *
-   * 20261013-chenweihua：显式保存改为**「落库即成功」的语义** —— 撞乐观锁时
+   * 20261013-chenweihua：显式保存改为「落库即成功」的语义 —— 撞乐观锁时
    * 自动对齐版本号并重来一轮，而不是把「请再点一次」甩给用户。
    * 用户的要求很直接：后台通，点保存就必须存进去。
    * 重试上限见 SAVE_MAX_ATTEMPTS：多轮无界重试会把真并发分歧变成后台spin，
@@ -1399,7 +1399,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         提示文案: saveErrorText.value
       });
     }
-    // 🔴 失败时必须把本轮真实错误带出去：冲突重试与文案都靠它判断，
+    // 失败时必须把本轮真实错误带出去：冲突重试与文案都靠它判断，
     // 只回一个 false 会让外层拿不到病因（flush 不抛错，病因只在 lastSaveError 里）。
     return { saved: ok, cause: ok ? null : lastSaveError.value };
   }
@@ -1408,9 +1408,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 乐观锁冲突后，把本机页版本号对齐到服务端权威值（只对齐版本号，绝不覆盖内容）。
    *
    * 20261013-chenweihua：用户要求「后台通，点保存就必须存进去」，
-   * 所以这里不是「提示用户去刷新」，而是**为紧接着的那一轮重试换一张有效票**。
+   * 所以这里不是「提示用户去刷新」，而是为紧接着的那一轮重试换一张有效票。
    *
-   * 为什么**只**对齐版本号、不回读覆盖内容：
+   * 为什么只对齐版本号、不回读覆盖内容：
    * 回读整页会把别人的改动直接盖掉用户本机的编辑（等于绕过乐观锁静默丢数据），
    * 而乐观锁存在的意义恰恰是「有冲突就让人看见、让人决定」。
    * 只换票号＝下一轮用本机内容 + 新版本号再提交一次；
@@ -1453,18 +1453,18 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 原实现不产出任何文案，界面只能显示兜底句，用户与排查者都无从下手。
    * 这里逐类说明：有记录的原因带上原因，没有的至少点名是哪一类没存进去。
    *
-   * 20261013-chenweihua（补漏）：**必须接收本轮真实错误**。
+   * 20261013-chenweihua（补漏）：必须接收本轮真实错误。
    *
    * 原先这个函数不接收任何参数，只能靠 `isSessionCredentialInvalid()` 猜病因，
-   * 而那个判据要求「内存无令牌 **且** 上次换发被明确拒绝」。保存失败的那一刻，
-   * 内存里其实**仍然有** access token（正是它打出了 401），于是判据恒为 false，
+   * 而那个判据要求「内存无令牌 且 上次换发被明确拒绝」。保存失败的那一刻，
+   * 内存里其实仍然有 access token（正是它打出了 401），于是判据恒为 false，
    * 每次都落到末尾的「当前页面未保存到服务器，请重试」。
    *
-   * 实测（08:46-08:47）：`PUT /studio/page` 连续三次 **200 成功**（132/19/17ms），
-   * 紧接着第四次 **401** —— 保存其实成了，是紧随其后的另一轮撞上过期令牌。
+   * 实测（08:46-08:47）：`PUT /studio/page` 连续三次 200 成功（132/19/17ms），
+   * 紧接着第四次 401 —— 保存其实成了，是紧随其后的另一轮撞上过期令牌。
    * 那种情况下用户看到的就是这句误导文案。
    *
-   * 病因只有一个来源：**本轮 save抛出来的那个错误**。拿得到它就别猜。
+   * 病因只有一个来源：本轮 save抛出来的那个错误。拿得到它就别猜。
    */
   function describeDirtyAfterSave(cause?: unknown): string {
     // ① 本轮真实错误优先：它能区分「登录态失效」与「乐观锁冲突」等一切病因。

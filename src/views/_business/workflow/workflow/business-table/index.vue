@@ -46,7 +46,7 @@ const message = useMessage();
 /** 流程定义 ID（fe_wf_model 主键），来自路由参数 */
 const modelId = computed(() => String(route.params.modelId || ''));
 
-// ==================== 应用配置 ====================
+// 应用配置
 
 /** 配置加载中 */
 const booting = ref(true);
@@ -78,7 +78,7 @@ const dynamicFields = computed<any[]>(() => fieldList.value.filter(field => fiel
 /** 配置是否已选定步骤/表单（没选就没有数据源） */
 const configured = computed(() => Boolean(columnConfig.value.stepId && columnConfig.value.formId));
 
-// ==================== 步骤条 ====================
+// 步骤条
 
 /** 勾选的步骤（tab 步骤条配置：全部/流程步骤/已完成） */
 const stepItems = computed<any[]>(() => {
@@ -117,7 +117,7 @@ function stepLabel(item: any) {
   return count > 0 ? `${item.label}(${count})` : String(item.label || '');
 }
 
-// ==================== 列定义 ====================
+// 列定义
 
 /** 操作列宽度（估算表格总宽用） */
 const ACTION_COLUMN_WIDTH = 110;
@@ -233,7 +233,7 @@ function rowKey(row: AppBusinessRow) {
   return row.instId;
 }
 
-// ==================== 查询状态 ====================
+// 查询状态
 
 const loading = ref(false);
 const rows = ref<AppBusinessRow[]>([]);
@@ -572,7 +572,7 @@ function summaryRow(): Record<string, any> {
   return row;
 }
 
-// ==================== 新建（复用流程原发起逻辑） ====================
+// 新建（复用流程原发起逻辑）
 
 const creating = ref(false);
 
@@ -637,7 +637,7 @@ async function handleCreate() {
   }
 }
 
-// ==================== 初始化 ====================
+// 初始化
 
 /**
  * 打开页面时读取「已保存」的应用配置：
@@ -1507,7 +1507,7 @@ onMounted(async () => {
   padding-top: 12px;
 }
 
-/* ==========================================================================
+/*
    20261112-chenweihua：深色主题（<html class="dark">）适配。
    白底根因：页面根 .bt-page 自设 background-color: #fff，与框架透传到同一元素上的
    bg-layout（src/theme/vars.ts 里 layout = rgb(var(--layout-bg-color))，暗色为 28 28 30）
@@ -1516,7 +1516,7 @@ onMounted(async () => {
    做法：亮色字面量一律不动，只追加 html.dark 覆盖（浅色主题零视觉回归）。
    注意：scoped 下不能写 :global(html.dark)（会被编译成裸 html.dark 把样式挂到 <html> 上），
    直接写 html.dark .xxx 时 Vue 只把 data-v-xxx 附加到最后一段复合选择器。
-   ========================================================================== */
+*/
 
 /* 20261112-chenweihua：页面底色交回系统布局色，消除表格下方整片纯白 */
 html.dark .bt-page {

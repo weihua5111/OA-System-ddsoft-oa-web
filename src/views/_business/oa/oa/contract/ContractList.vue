@@ -106,7 +106,7 @@ const message = useMessage();
 const dialog = useDialog();
 const loadingBar = useLoadingBar();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -208,7 +208,7 @@ const monthOptions: SelectOption[] = [
   { label: '12月', value: '12' }
 ];
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 /** 表格列 */
 const columns: DataTableColumns<Contract> = [
@@ -434,7 +434,7 @@ const columns: DataTableColumns<Contract> = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 状态选项 */
 const statusOptions = computed(() => [
@@ -465,7 +465,7 @@ const filteredContracts = computed(() => {
   return result;
 });
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 加载合同列表
@@ -682,7 +682,7 @@ function getStatusByName(name: string): ContractStatus {
   return statusMap[name] || '';
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /**
  * 监听路由变化
@@ -701,7 +701,7 @@ watch(
   { immediate: true }
 );
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(async () => {
   loading.value = true;

@@ -5,7 +5,7 @@ import { request } from '@/service/request';
  * <p>与后端 flowengine-avue 模块契约严格对齐。request 已解包 R.data，调用处按需解构 { data, error }。
  */
 
-// ===================== 字段来源解析（配置期，只读） =====================
+// 字段来源解析（配置期，只读）
 
 /** 表单 / 流程步骤表单 解析出的可用字段 */
 export interface AvueFieldVO {
@@ -64,7 +64,7 @@ export function fetchInstanceColumns() {
   });
 }
 
-// ===================== 绑定读写 =====================
+// 绑定读写
 
 /** 绑定配置视图（与后端 AvueBindingVO 对应） */
 export interface AvueBindingVO {
@@ -111,7 +111,7 @@ export function fetchBindingByForm(formId: string) {
   });
 }
 
-// ===================== 运行时数据 =====================
+// 运行时数据
 
 /** 分页查询表格数据，返回记录、总数、实例列映射；G4：配置了汇总列时附 summary（prop → 聚合值） */
 export function fetchDataPage(configId: string, params: Record<string, any>) {

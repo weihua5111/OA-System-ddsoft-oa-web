@@ -29,7 +29,7 @@ defineOptions({ name: 'ProcessStartNew' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const treeLoading = ref(false);
 
@@ -58,7 +58,7 @@ const urgencyOptions = [
   { label: '非常紧急', value: 'very_urgent' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 const filteredFlowList = computed(() => {
   if (!searchKeyword.value) return flowList.value;
   const keyword = searchKeyword.value.toLowerCase();
@@ -67,7 +67,7 @@ const filteredFlowList = computed(() => {
   );
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载分类树 */
 async function loadCategoryTree() {
@@ -188,7 +188,7 @@ function handleRefresh() {
   loadData();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadCategoryTree();
   loadData();

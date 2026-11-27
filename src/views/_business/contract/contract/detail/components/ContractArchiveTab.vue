@@ -62,7 +62,7 @@ import {
   TimeOutline
 } from '@vicons/ionicons5';
 
-// ==================== Type Definitions ====================
+// Type Definitions
 
 /** Archive status */
 type ArchiveStatus = 'not_archived' | 'pending' | 'archived';
@@ -154,7 +154,7 @@ const emit = defineEmits<{
   (e: 'searchContent', keyword: string): void;
 }>();
 
-// ==================== Constant Definitions ====================
+// Constant Definitions
 
 /** Archive status mapping */
 const ARCHIVE_STATUS_MAP: Record<
@@ -207,7 +207,7 @@ const TAG_COLORS: string[] = [
   '#ca8a04'
 ];
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** Archive information data */
@@ -222,7 +222,7 @@ interface Props {
   editable?: boolean;
 }
 
-// ==================== Reactive Data ====================
+// Reactive Data
 
 const message = useMessage();
 
@@ -279,7 +279,7 @@ const activeBorrows = computed(() =>
 
 const returnedBorrows = computed(() => props.borrowRecords.filter(r => r.status === 'returned'));
 
-// ==================== Table Column Definitions ====================
+// Table Column Definitions
 
 /** Borrow records columns */
 const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
@@ -390,7 +390,7 @@ const borrowColumns = computed<DataTableColumns<BorrowRecord>>(() => [
   }
 ]);
 
-// ==================== Methods ====================
+// Methods
 
 /** Handle apply archive */
 function handleApplyArchive() {
@@ -676,7 +676,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                          NTooltip 取不到 trigger，每渲染一个标签就抛一条
                          [naive/getFirstSlotVNode]: slot[trigger] is empty，并连带抛
                          [vueuc/follower]: slot[default] should have exactly one child，提示也弹不出来。
-                         本文件的借阅日期（L719）、当前标签（L973）是同一种写法，修法一致。 
+                         本文件的借阅日期（L719）、当前标签（L973）是同一种写法，修法一致。
 -->
                     <template #trigger>
                       <NTag type="info" size="small" closable @close="handleRemoveTag(tag)">

@@ -6,7 +6,7 @@
  *   原版只有「六张指标卡 + 漏斗 + 两个待办数字 + 运营汇总 + 快捷入口」，
  *   信息层级扁平、卡片小而散，看起来像统计页的缩水版。
  *
- *   这次按 /crm/dashboard 的版式重组，但**不复制它的数据** ——
+ *   这次按 /crm/dashboard 的版式重组，但不复制它的数据 ——
  *   /crm 那套 pages 的 api.ts 全部是 mockData + setTimeout 的假数据
  *   （收支对比、7 日渐变趋势、待办、活跃客户动态全是硬编码），
  *   工作台一旦接上它，运营看到的就是编出来的数字。
@@ -25,7 +25,7 @@
  *   数量卡副标题「+N 本月新增」、金额卡副标题「环比 ±x%」（由序列末两月算出，基数 0 显示「—」）。
  * 20261123-chenweihua：页头「快捷入口」按钮行已按需求移除（连同 quickLinks / go / 样式）。
  *
- * 周期切换（本月 / 本季度 / 本年）只作用于**漏斗与排行**：
+ * 周期切换（本月 / 本季度 / 本年）只作用于漏斗与排行：
  *   overview 端点的契约里没有日期参数（返回累计量），
  *   给它套周期会变成「前端假装按周期取数」，不如在文案里写明是累计值。
  */
@@ -73,7 +73,7 @@ const currentUserId = computed(() => {
   return userId === undefined || userId === null ? '' : String(userId);
 });
 
-/* ---------------- 周期 ---------------- */
+/* 周期 */
 
 type DashPeriod = 'month' | 'quarter' | 'year';
 
@@ -106,7 +106,7 @@ const periodRange = computed(() => {
 
 const periodLabel = computed(() => PERIOD_OPTIONS.find(item => item.value === period.value)?.label ?? '本月');
 
-/* ---------------- 数据 ---------------- */
+/* 数据 */
 
 const overview = ref<CrmDashboardVO | null>(null);
 /** 指标卡迷你趋势：key → 近 6 个月月度值序列（真实数据，缺月补 0） */
@@ -210,7 +210,7 @@ async function loadData(): Promise<void> {
   loading.value = false;
 }
 
-/* ---------------- 经营概览 ---------------- */
+/* 经营概览 */
 
 /**
  * 卡片里的金额用「万 / 亿」缩写：
@@ -268,7 +268,7 @@ const overviewCards = computed(() => {
   });
 });
 
-/* ---------------- 销售漏斗 ---------------- */
+/* 销售漏斗 */
 
 /** 漏斗阶段配色：蓝 → 紫，与统计域的图表口径一致 */
 const FUNNEL_COLORS = ['#2080f0', '#4b6ef5', '#6d5bf5', '#8b5cf6', '#a855f7', '#c084fc'];
@@ -318,7 +318,7 @@ const funnelDesc = computed(
 
 const funnelHasData = computed(() => funnel.value.length > 0 && funnelTotals.value.count > 0);
 
-/* ---------------- 销售排行 ---------------- */
+/* 销售排行 */
 
 const RANK_LIMIT = 8;
 
@@ -342,7 +342,7 @@ function rankSub(row: CrmRankVO): string {
     .join(' · ');
 }
 
-/* ---------------- 我的待办任务 ---------------- */
+/* 我的待办任务 */
 
 /** 状态配色：超时 / 未完成才是需要立刻处理的 */
 const TASK_STATUS_TONE: Partial<Record<CrmTaskStatus, 'error' | 'warning' | 'info' | 'default'>> = {
@@ -360,7 +360,7 @@ function openTask(task: CrmTask): void {
   router.push({ path: '/crms/office/task/detail', query: { id: task.id } });
 }
 
-/* ---------------- 逾期回款 ---------------- */
+/* 逾期回款 */
 
 function parseDay(value?: string | null): Date | null {
   if (!value) return null;
@@ -391,7 +391,7 @@ function openPlan(plan: CrmPaymentPlan): void {
   router.push({ path: '/crms/finance/payment-plan/detail', query: { id: plan.id } });
 }
 
-/* ---------------- 最新跟进 ---------------- */
+/* 最新跟进 */
 
 /** 跟进挂在哪个业务对象上，就跳哪个详情页 */
 const FOLLOWUP_DETAIL_PATH: Record<string, string> = {
@@ -412,7 +412,7 @@ function openFollowup(row: CrmFollowup): void {
   router.push({ path, query: { id: row.bizId } });
 }
 
-/* ---------------- 生命周期 ---------------- */
+/* 生命周期 */
 
 watch(period, () => {
   loadData().catch(() => undefined);

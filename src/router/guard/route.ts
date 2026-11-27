@@ -20,7 +20,7 @@ import { getRouteName } from '@/router/elegant/transform';
 import { views } from '@/router/elegant/imports';
 
 /**
- * 20261114（审计 B5）：`?token=` 直信交接默认**关闭**。
+ * 20261114（审计 B5）：`?token=` 直信交接默认关闭。
  * 该路径把 URL 上的令牌直接当会话使用，配合旧的 state 放行分支可造成会话固定。
  * 未完成 ticket 改造的历史 SSO center 可临时设 VITE_SSO_LEGACY_URL_TOKEN=Y，
  * 但此时仍强制校验 pending state（见 ssoState.ts）。改造完成后请删除整条分支。
@@ -67,15 +67,15 @@ function isDesignDeepLinkPath(path: string): boolean {
  * 20261013-chenweihua：「全自定义」登录入口本身也必须放行。
  * 否则守卫把未登录用户送到自定义路由后，下一轮导航会因「该页不在白名单」
  * 又把它踢回登录页 —— 表现为「刚跳过去又弹回来」的死循环。
- * 这里只认**精确 pathname 相等**，不放开前缀，避免管理员填 /studio 时
+ * 这里只认精确 pathname 相等，不放开前缀，避免管理员填 /studio 时
  * 顺带把整个 Studio 模块变成免登录可写。
  */
 /**
- * 20261013-chenweihua：自定义登录入口（templateId=custom）的读取 —— **刻意内联，不 import 任何模块**。
+ * 20261013-chenweihua：自定义登录入口（templateId=custom）的读取 —— 刻意内联，不 import 任何模块。
  *
  * 为什么不复用 utils/auth/customLoginEntryCore：
  *   1. 本仓 router 存在已记录的 ESM 环（store → @/router → router/index.ts → guard，
- *      见 router/routes/builtin.ts 顶部），守卫新增**任何**静态 import 都会在 vitest 的
+ *      见 router/routes/builtin.ts 顶部），守卫新增任何静态 import 都会在 vitest 的
  *      SSR 转换下炸 `Cannot access '__vite_ssr_import_N__' before initialization`
  *      —— 实测让 tests/unit/router/guard/route.test.ts 从 17 个失败增到 22 个。
  *   2. 这里只需要「读 localStorage + 比对 pathname」，约 20 行、零依赖，
@@ -127,7 +127,7 @@ function isLoginPagePath(path: unknown): boolean {
 const FORCED_LOGIN_STYLE_IDS = ['fallback', 'system', 'default', 'feishu', 'modern', 'darktech', 'minimal', 'gradient'];
 
 /**
- * 20261014-chenweihua：地址栏是否**显式**要求渲染某个内置登录样式。
+ * 20261014-chenweihua：地址栏是否显式要求渲染某个内置登录样式。
  *
  * 为什么用 path 而不是 to.name / to.params：冷启动首帧动态路由尚未注册，
  * to.name 会解析成 undefined、to.params 是空对象（登录页模块是 `:module(...)?` 可选段，
@@ -181,7 +181,7 @@ function pickCustomLoginEntryForRouter(router: Router): string {
 /**
  * 20261102-外部匿名发起页（流程定义勾选「外部使用」后对外发布的新建流程 URL）。
  *
- * 只认这一条**精确 path**，不放前缀：
+ * 只认这一条精确 path，不放前缀：
  *   `/workflow/workflow/external` 是外部任务首页（需要登录），
  *   放开前缀等于把它一起变成免登录，属于越权面扩大。
  * 首帧 to.name 可能还是 undefined（builtin 常量路由已注册，但守卫拿到的
@@ -210,7 +210,7 @@ const ANON_FILE_SHARE_PATH_PREFIX = '/filemanager/share/';
  * 准入全在后端（DataQueryOpenController 两个 @SaIgnore 端点：短码有效 +
  * 已启用 + 未过截止 + 次数未用完 + 匿名闸门 + Redis 限流），
  * 前端这一层只解决「不被守卫踢去登录页」。注意与 /partner、/indicator 不同，
- * 这条**不受 import.meta.env.DEV 限制** —— 它是真实对外的功能，不是演示层。
+ * 这条不受 import.meta.env.DEV 限制 —— 它是真实对外的功能，不是演示层。
  */
 const ANON_DATA_QUERY_PATH_PREFIX = '/dq/';
 
@@ -794,7 +794,7 @@ export function createRouteGuard(router: Router) {
  * 抽成独立函数的两个原因：
  *   1. 守卫主函数（`beforeEach` 的异步箭头）圈复杂度已到 50（上限 20，仓库既有基线），
  *      在那里再写两个 `if` 会把存量错误推到 52；这里让它只留一条 `await` 语句。
- *   2. 逻辑本身有明确顺序：**先真登录、再考虑换发**。没登录过的人没有 refresh cookie，
+ *   2. 逻辑本身有明确顺序：先真登录、再考虑换发。没登录过的人没有 refresh cookie，
  *      直接换发必然 401 并弹「登录状态已失效」，反而挡住自动登录。
  *
  * 免登录只在 dev 生效，且只调用真实 `/auth/login`，不做任何后端后门；
@@ -827,7 +827,7 @@ function isLoginLandingPage(to: RouteLocationNormalized): boolean {
 /**
  * 20261014-chenweihua：登录落地页放行 + 未登录直达自定义登录入口，统一收敛成一个 async 出口。
  *
- * 两类情形都在 **initRoute 之前**处理掉：
+ * 两类情形都在 initRoute 之前处理掉：
  *
  * 1) 登录落地页（显式样式登录页 / 自定义登录入口本身）→ 原地渲染，不进后台路由初始化。
  *    令牌陈旧（后端重启 / 换发失败后内存 token 仍非空）时若走 initRoute 的「已登录」分支，
@@ -836,7 +836,7 @@ function isLoginLandingPage(to: RouteLocationNormalized): boolean {
  *
  * 2) 未登录 + 配了「全自定义」+ 目标不是免登录页 → 直接去管理员配置的那个路由。
  *
- * 第 2 类**必须早于 initRoute**，这是「访问 / 时先闪一下默认登录页再跳走」的根因：
+ * 第 2 类必须早于 initRoute，这是「访问 / 时先闪一下默认登录页再跳走」的根因：
  *    访问 `/` 时 root redirect 指向的首页是 auth 路由，未登录状态下它没有注册 ⇒ 解析成
  *    not-found ⇒ initRoute 走 not-found 分支 ⇒ ensureAuthRouteInit → initAuthRoute 去拉
  *    菜单 / 路由（未登录必然 401）；而 initAuthRoute 内部是先 resetVueRoutes() 再把
@@ -986,7 +986,7 @@ function buildUnauthedRedirectLocation(
  * 每加一个 `if` 都会让存量 lint 错误进一步恶化（基线 23，本次必须保持不增）。
  *
  * 未登录时（getToken() 为空）走 buildUnauthedRedirectLocation，从而尊重「全自定义」
- * 登录入口。**这条分支是「第一次访问站点首页」的必经路径**：首页是 auth route，
+ * 登录入口。这条分支是「第一次访问站点首页」的必经路径：首页是 auth route，
  * 未登录时解析成 not-found，深链恢复必然失败。
  * 已登录时保持原行为（跳内置登录页、保留登录态）。
  */
@@ -1001,7 +1001,7 @@ function deepLinkRecoveryFailedLocation(router: Router, to: RouteLocationNormali
 }
 
 /**
- * 20261029-chenweihua：已登录但 initAuthRoute 抛错后的落地位置（**死循环的直接修复**）。
+ * 20261029-chenweihua：已登录但 initAuthRoute 抛错后的落地位置（死循环的直接修复）。
  *
  * 原逻辑无条件返回 {name:'login'}，而「重定向到当前正在导航的目标」并不会终止导航，
  * vue-router 会带着新 query 再走一遍守卫 —— 于是在 /login 上每轮导航都要重新 await 一次
@@ -1009,7 +1009,7 @@ function deepLinkRecoveryFailedLocation(router: Router, to: RouteLocationNormali
  * 再跳一次 /login，query 里的 redirect 逐轮叠加（实测地址栏长成
  * /login?pwd-login?redirect=/），登录页永远渲染不出来，控制台刷出上百条同样的红字。
  *
- * 修法就一句：目标本身就是登录落地页（内置 /login 族 或 自定义登录入口）时**放行**，
+ * 修法就一句：目标本身就是登录落地页（内置 /login 族 或 自定义登录入口）时放行，
  * 让用户至少能看见登录页、能重新登录；其余场景保持原行为（跳登录页并带上 redirect）。
  *
  * 与 deepLinkRecoveryFailedLocation 同样抽成独立函数：initRoute 的圈复杂度已顶到
@@ -1133,7 +1133,7 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
   // initAuthRoute→resetVueRoutes 会短暂拆掉 constant 里的设计路由，当前 URL 被打成 not-found；
   // 旧逻辑用「path 像设计页 + not-found.meta.constant」误判为可放行，于是停在 404；刷新后路由已装齐就正常。
   //
-  // 20261010-chenweihua：把该修复从「设计页专用」 generalize 到**所有**路径。
+  // 20261010-chenweihua：把该修复从「设计页专用」 generalize 到所有路径。
   // 症状：应用内点击任何 URL（如 /okr/checkin/calendar）偶发 404，
   // 而同一 URL 回车/刷新却正常 —— 因为刷新走的是上面 isInitConstantRoute 分支的
   // `return location` 重新解析，click 走的是本分支，没有重新解析的机会。

@@ -48,7 +48,7 @@ const text = (v: unknown): string => (v === null || v === undefined ? '' : Strin
 const numeric = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const list = <T>(v: T[] | null | undefined): T[] => v ?? [];
 
-/* ============================ 枚举收敛（契约 → 旧视图） ============================ */
+/* 枚举收敛（契约 → 旧视图） */
 
 function toLocalCustomerStatus(status?: string | null): CrmCustomerStatus {
   if (status === 'active') return 'active';
@@ -88,7 +88,7 @@ function toLocalOppStage(stage?: string | null): CrmOpportunityStage {
   return 'potential';
 }
 
-/* ============================ 客户 ============================ */
+/* 客户 */
 
 function mapCustomer(c: ApiCustomer): CrmCustomer {
   return {
@@ -234,7 +234,7 @@ export async function poolClaim(id: string): Promise<{ success: boolean; custome
   return { success: true, customerId: id };
 }
 
-/* ============================ 联系人 / 跟进 ============================ */
+/* 联系人 / 跟进 */
 
 function mapContact(c: ApiContact): CrmContact {
   return {
@@ -287,7 +287,7 @@ function mapFollowup(f: ApiFollowup): CrmFollowupRecord {
   };
 }
 
-/* ============================ 线索 ============================ */
+/* 线索 */
 
 function mapLead(l: Loose): CrmLead {
   const levelMap: Record<number, CrmLead['intentionLevel']> = { 1: 'A', 2: 'B', 3: 'C', 4: 'D' };
@@ -368,7 +368,7 @@ export async function leadConvert(id: string): Promise<{ success: boolean; custo
   return { success: true, customerId };
 }
 
-/* ============================ 商机 ============================ */
+/* 商机 */
 
 function mapOpportunity(o: Loose): CrmOpportunity {
   return {

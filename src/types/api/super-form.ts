@@ -82,7 +82,7 @@ export interface AvueConfigOption {
   configName?: string;
 }
 
-/* ===================== 超级表单实例 ===================== */
+/* 超级表单实例 */
 
 /**
  * 超级表单实例

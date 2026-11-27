@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // 20261127-chenweihua：组合仪表盘——RAG 分布 / 加权进度 / 预算执行率 / 未来 30 天里程碑 / 资源热力（FR-13.2）
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { EChartsOption } from 'echarts';
-import { pmProgramApi, pmReportApi } from '@/service/api/pm';
-import type { PmProgram } from '@/types/api/pm';
+import { pmReportApi } from '@/service/api/pm';
 import PmHealthBadge from '@/views/pm/components/PmHealthBadge.vue';
 import PmChart from './PmChart.vue';
 import HealthDetailModal from './HealthDetailModal.vue';
@@ -11,39 +10,22 @@ import { chartTooltip, useChartColors } from './chart-theme';
 import { ACCEPTANCE_LABEL } from './types';
 import type { PortfolioData } from './types';
 
+/** 20261127-chenweihua：项目组合筛选已上移到报表中心页头，这里只接收选中值 */
+const props = defineProps<{ programId?: string | null }>();
+
 const loading = ref(false);
 const loadError = ref(false);
 const data = ref<PortfolioData | null>(null);
 const colors = useChartColors();
 
-const programId = ref<string | null>(null);
-const programOptions = ref<{ label: string; value: string }[]>([]);
-
 const showHealth = ref(false);
 const healthProjectId = ref('');
-
-function flattenPrograms(nodes: PmProgram[], depth = 0, out: { label: string; value: string }[] = []) {
-  for (const n of nodes) {
-    out.push({ label: `${'　'.repeat(depth)}${n.name}`, value: String(n.id) });
-    if (n.children?.length) flattenPrograms(n.children, depth + 1, out);
-  }
-  return out;
-}
-
-onMounted(async () => {
-  try {
-    const tree = await pmProgramApi.tree();
-    programOptions.value = flattenPrograms(tree || []);
-  } catch {
-    // 组合树加载失败不阻塞仪表盘主数据，选择器留空即可
-  }
-});
 
 async function load() {
   loading.value = true;
   loadError.value = false;
   try {
-    const res = await pmReportApi.portfolioDashboard(programId.value || undefined);
+    const res = await pmReportApi.portfolioDashboard(props.programId || undefined);
     data.value = res as unknown as PortfolioData | null;
     if (!res) loadError.value = true;
   } catch {
@@ -53,7 +35,7 @@ async function load() {
   }
 }
 
-watch(programId, load, { immediate: true });
+watch(() => props.programId, load, { immediate: true });
 
 const rag = computed(() => data.value?.ragDistribution || {});
 
@@ -123,18 +105,6 @@ function fmtDate(v?: string | null): string {
 
 <template>
   <div class="portfolio">
-    <div class="toolbar">
-      <span class="toolbar-label">项目组合</span>
-      <NSelect
-        v-model:value="programId"
-        class="program-select"
-        :options="programOptions"
-        placeholder="全部可见项目"
-        clearable
-        filterable
-        size="small"
-      />
-    </div>
     <NSpin :show="loading">
       <NResult v-if="loadError" status="error" title="组合仪表盘加载失败" description="无权限或后端服务异常">
         <template #footer>
@@ -249,18 +219,6 @@ function fmtDate(v?: string | null): string {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.toolbar-label {
-  font-size: 12px;
-  color: var(--text-2);
-}
-.program-select {
-  width: 260px;
 }
 .dash {
   display: flex;

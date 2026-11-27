@@ -39,7 +39,7 @@ defineOptions({ name: 'SetDataSourceDataBase' });
 
 const message = useMessage();
 
-// ==================== Props定义 ====================
+// Props定义
 
 interface ProcessStep {
   stepId: string;
@@ -70,7 +70,7 @@ interface Props {
   visible?: boolean;
 }
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const visible = ref(false);
 const confirmLoading = ref(false);
@@ -132,7 +132,7 @@ const operators = ref([
   { label: '介于', value: 'BETWEEN' }
 ]);
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 打开弹窗

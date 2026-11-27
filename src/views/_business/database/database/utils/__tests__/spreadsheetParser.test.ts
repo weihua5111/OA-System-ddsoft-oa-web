@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSpreadsheetFile } from '../spreadsheetParser';
 
 /**
- * 🔴 造文件必须用 Node 原生 {@link NodeFile} 而不是全局 {@code File}
+ *  造文件必须用 Node 原生 {@link NodeFile} 而不是全局 {@code File}
  *
  * <p>vitest 跑在 jsdom 下，而 jsdom 的 {@code Blob}/{@code File} 至今
  * <b>没有实现 {@code arrayBuffer()}</b>（{@code .text()} 同样缺失）——
@@ -50,7 +50,7 @@ describe('parseSpreadsheetFile', () => {
     expect(r.sheetName).toBe('Sheet1');
     // 数字按单元格格式产出文本（cell.text 语义，对齐旧 xlsx 的 raw:false）；
     // 这里断言「内容对得上」而不是「类型是数字」
-    // 🔴 含表头：解析器不做「猜测式」剥表头，是否跳过由调用方的复选框决定，
+    // 含表头：解析器不做「猜测式」剥表头，是否跳过由调用方的复选框决定，
     //    理由见 normalizeRows 的注释
     expect(r.rows).toEqual([
       ['id', 'name'],
@@ -69,7 +69,7 @@ describe('parseSpreadsheetFile', () => {
 
     const r = await parseSpreadsheetFile(file);
 
-    // 🔴 这条是回归点：Excel 尾部空行极常见，若不剔除，
+    // 这条是回归点：Excel 尾部空行极常见，若不剔除，
     // 预览里会凭空多出两行「列数不一致/空行」失败项
     expect(r.rows).toEqual([
       ['a', 'b'],
@@ -102,7 +102,7 @@ describe('parseSpreadsheetFile', () => {
     const r = await parseSpreadsheetFile(file);
 
     expect(r.sheetName).toBeNull();
-    // 🔴 必须断言码点，不能只 toBe('id')：TextDecoder 默认「保留」BOM，
+    // 必须断言码点，不能只 toBe('id')：TextDecoder 默认「保留」BOM，
     //    剥掉与否得到的字符串在多数断言库里都判等，只有看码点才暴露差异
     expect(r.rows[0][0].codePointAt(0)).toBe('i'.codePointAt(0));
     expect(r.rows[0][0]).toBe('id');

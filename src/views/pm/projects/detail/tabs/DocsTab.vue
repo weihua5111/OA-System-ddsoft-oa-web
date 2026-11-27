@@ -18,7 +18,7 @@ const props = defineProps<{ projectId: string }>();
 const message = useMessage();
 const dialog = useDialog();
 
-/* ---------- 目录树 ---------- */
+/* 目录树 */
 const dirs = ref<PmDocDir[]>([]);
 const treeLoading = ref(false);
 const treeError = ref('');
@@ -65,7 +65,7 @@ function findDir(list: PmDocDir[], id: string): PmDocDir | null {
 
 const selectedDir = computed(() => (selectedDirId.value ? findDir(dirs.value, selectedDirId.value) : null));
 
-/* ---------- 文档表 ---------- */
+/* 文档表 */
 const rows = ref<PmDocument[]>([]);
 const total = ref(0);
 const pageNum = ref(1);
@@ -115,7 +115,7 @@ function onPageChange(p: number) {
   loadDocs();
 }
 
-/* ---------- 目录操作 ---------- */
+/* 目录操作 */
 const dirModal = reactive({
   show: false,
   mode: 'create' as 'create' | 'rename' | 'readonly',
@@ -167,7 +167,7 @@ function onDirRemove(dir: PmDocDir) {
   });
 }
 
-/* ---------- 上传登记 / 新版本 ---------- */
+/* 上传登记 / 新版本 */
 const uploadShow = ref(false);
 const versionShow = ref(false);
 const versionDoc = ref<PmDocument | null>(null);
@@ -181,7 +181,7 @@ function onDocSaved() {
   loadDocs();
 }
 
-/* ---------- 交付物验收 ---------- */
+/* 交付物验收 */
 const acceptShow = ref(false);
 const acceptDoc = ref<PmDocument | null>(null);
 
@@ -190,7 +190,7 @@ function openAccept(doc: PmDocument) {
   acceptShow.value = true;
 }
 
-/* ---------- 删除文档 / 详情抽屉 ---------- */
+/* 删除文档 / 详情抽屉 */
 async function removeDoc(doc: PmDocument) {
   try {
     await pmDocApi.remove(doc.id);

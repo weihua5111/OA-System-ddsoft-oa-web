@@ -188,7 +188,7 @@ function handleCreate(item: CreateMenuItem) {
   vertical-align: middle;
 }
 
-/* ---------- 侧栏容器 ---------- */
+/* 侧栏容器 */
 .sideBar_sideBarBox {
   display: flex;
   flex-shrink: 0;
@@ -223,7 +223,7 @@ function handleCreate(item: CreateMenuItem) {
     visibility 0s linear 0.2s;
 }
 
-/* ---------- 左上角「创建」 ---------- */
+/* 左上角「创建」 */
 /*
  * 上边距 16px 取代原先品牌区的占位空白（margin-top 24 + margin-bottom 24 = 48px），
  * 侧栏顶部留白因此压缩到原来的三分之一。
@@ -304,7 +304,7 @@ function handleCreate(item: CreateMenuItem) {
   color: var(--rili-primary-active);
 }
 
-/* ---------- 选中日日程列表 ---------- */
+/* 选中日日程列表 */
 /* 分隔线同时是「收起 / 展开迷你日历」按钮的定位基准 */
 .sideBar_borderBottom {
   position: relative;

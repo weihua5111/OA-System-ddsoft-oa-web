@@ -55,7 +55,7 @@ function fmtTime(t?: string): string {
   return t ? dayjs(t).format('YYYY-MM-DD HH:mm') : '';
 }
 
-/* ---- 关口评审弹窗 ---- */
+/* 关口评审弹窗 */
 interface ChecklistItem {
   item: string;
   done: boolean;
@@ -132,6 +132,7 @@ async function advance(s: PmStage) {
     advancing.value = '';
   }
 }
+const modalStyle = { width: '640px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
@@ -177,6 +178,7 @@ async function advance(s: PmStage) {
     <NModal
       v-model:show="gateShow"
       preset="card"
+      :style="modalStyle"
       :title="`关口评审 · ${gateStage?.name || ''}`"
       class="gate-modal"
       :mask-closable="false"

@@ -3,10 +3,10 @@
  * 20261013-chenweihua: 版本切换器（清单 B8 / FE8.3）
  *
  * 契约：查跨版本时默认只查当前版本；「全部版本」这一项会把所有版本号
- * 显式列进 `versions` 数组传给 F7.1 —— 后端**不会**因为不传就查全部
+ * 显式列进 `versions` 数组传给 F7.1 —— 后端不会因为不传就查全部
  * （方案 RK2：版本多时 UNION 性能劣化，且要占线程池）。
  *
- * ⚠️ 这里刻意不用 NTabs：本组件是页面内的一个下拉，不涉及 bar/card 型
+ *  这里刻意不用 NTabs：本组件是页面内的一个下拉，不涉及 bar/card 型
  *    NTabs 的字符串 :tab 渲染坑（见踩坑点 5）。
  */
 import { computed } from 'vue';
@@ -35,7 +35,7 @@ const ALL_VERSIONS = 0;
 /**
  * 可选项
  *
- * 🔴 只有一个版本时不显示「全部版本」：单版本下这个选项没有任何意义，
+ *  只有一个版本时不显示「全部版本」：单版本下这个选项没有任何意义，
  *    点了也只是让用户多点一次。
  */
 const options = computed(() => {
@@ -63,7 +63,7 @@ const selected = computed<number | null>({
 
 <template>
   <!--
-    ⚠️ 用 `:value` + `@update:value` 而不是 `v-model:value`：
+     用 `:value` + `@update:value` 而不是 `v-model:value`：
        语义等价，但 v-model 的参数形式在本项目是 error 级规则
        （vue/no-v-model-argument）。
   -->

@@ -62,7 +62,7 @@ const store = useCollabTaskStore();
 /** 按钮级权限（P0-03）：服务端权限集判定，无权限按钮隐藏、拖拽拦截 */
 const { can } = usePerms();
 
-/* ======================= 列定义（与后端状态一一映射） ======================= */
+/* 列定义（与后端状态一一映射） */
 
 type ColumnKey = 'backlog' | 'todo' | 'doing' | 'review' | 'done';
 
@@ -105,7 +105,7 @@ const STATUS_TO_COLUMN: Record<TaskStatus, ColumnKey | null> = {
 
 const COLUMN_OPTIONS = COLUMNS.map(col => ({ label: col.title, value: col.key }));
 
-/* ======================= 优先级徽章 ======================= */
+/* 优先级徽章 */
 
 /** 后端优先级 1低 2中 3高 4紧急 → 看板习惯的 P3/P2/P1/P0 */
 const PRIORITY_META: Record<Priority, { label: string; color: string; bg: string }> = {
@@ -129,7 +129,7 @@ function badgeStyle(meta: { color: string; bg: string }): Record<string, string>
   return { color: meta.color, background: meta.bg };
 }
 
-/* ======================= 数据加载 ======================= */
+/* 数据加载 */
 
 const tasks = ref<Task[]>([]);
 const loading = ref(false);
@@ -168,7 +168,7 @@ onMounted(load);
 // 20261115-chenweihua 其它页签改任务后 bump()，这里不 watch 就会一直展示旧数据（多视图同源口径）
 watch(() => store.version, load);
 
-/* ======================= 视图切换与筛选 ======================= */
+/* 视图切换与筛选 */
 
 const viewMode = ref<'list' | 'board'>('list');
 const keyword = ref('');
@@ -267,7 +267,7 @@ const visibleTasks = computed(() => {
   });
 });
 
-/* ======================= 列表树形层级（父子任务，参考部门管理树表的组树做法） ======================= */
+/* 列表树形层级（父子任务，参考部门管理树表的组树做法） */
 
 /** 树节点：任务本体 + 直接子节点（按 parentId 在「已筛选任务集」内组装） */
 interface TaskNode {
@@ -362,7 +362,7 @@ function resetFilters(): void {
   ownerFilter.value = null;
 }
 
-/* ======================= 统计与展示辅助 ======================= */
+/* 统计与展示辅助 */
 
 /** 今天的 yyyy-MM-dd，用于与 planEnd 的日期部分做字符串比较 */
 function todayText(): string {
@@ -423,7 +423,7 @@ const STATUS_META: Record<TaskStatus, { label: string; color: string; bg: string
   VOID: { label: TASK_STATUS_LABEL.VOID, color: '#666666', bg: 'rgba(102, 102, 102, 0.12)' }
 };
 
-/* ======================= 拖拽改状态（M4：统一 TaskBoard，pointer 拖拽兼容触屏） ======================= */
+/* 拖拽改状态（M4：统一 TaskBoard，pointer 拖拽兼容触屏） */
 
 const BOARD_COLUMNS = COLUMNS.map(col => ({
   key: col.key,
@@ -459,7 +459,7 @@ async function onBoardMove(taskId: string, target: TaskStatus): Promise<void> {
   }
 }
 
-/* ======================= 新建 / 编辑 / 删除 ======================= */
+/* 新建 / 编辑 / 删除 */
 
 const showForm = ref(false);
 const editingTask = ref<Task | null>(null);
@@ -862,7 +862,7 @@ async function saveTemplate() {
   border-radius: 12px;
 }
 
-/* ===== 顶栏 ===== */
+/* 顶栏 */
 .wb-head {
   display: flex;
   align-items: center;
@@ -899,7 +899,7 @@ async function saveTemplate() {
   gap: 10px;
 }
 
-/* ===== 统计卡片 ===== */
+/* 统计卡片 */
 .wb-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -950,7 +950,7 @@ async function saveTemplate() {
   color: var(--text-3, #9aa2ad);
 }
 
-/* ===== 筛选条（位于顶栏右侧按钮组左边，自动靠右对齐） ===== */
+/* 筛选条（位于顶栏右侧按钮组左边，自动靠右对齐） */
 .wb-filters {
   display: flex;
   align-items: center;
@@ -1048,7 +1048,7 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   color: var(--text-2);
 }
 
-/* ===== 列表视图 ===== */
+/* 列表视图 */
 .wb-card {
   flex: 1;
   background: rgb(var(--container-bg-color, 255 255 255) / 0.9);
@@ -1138,7 +1138,7 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   white-space: nowrap;
 }
 
-/* ===== 树形层级（父子任务） ===== */
+/* 树形层级（父子任务） */
 /* 标题行：展开箭头 + 标题 + 子任务数徽标 横向排布，标题拿剩余宽度并省略号截断 */
 .wb-item__head {
   display: flex;
@@ -1259,14 +1259,14 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   font-weight: 600;
 }
 
-/* ===== 列表分页 ===== */
+/* 列表分页 */
 .wb-pagination {
   display: flex;
   justify-content: flex-end;
   padding: 12px 4px 4px;
 }
 
-/* ===== 窄屏：统计卡两列、看板横向滚动，避免挤压内容 ===== */
+/* 窄屏：统计卡两列、看板横向滚动，避免挤压内容 */
 @media (max-width: 960px) {
   .wb-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));

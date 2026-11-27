@@ -15,21 +15,21 @@ function remove(url: string, id: string) {
   return request<null>({ url, method: 'post', data: { id } });
 }
 
-// ===== 门户品牌与文案 =====
+// 门户品牌与文案
 export const portalAdminApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.PortalAdmin>('/reservation/portal/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/portal/save', data),
   saveCopy: (data: Record<string, unknown>) => save('/reservation/portal/copy/save', data)
 };
 
-// ===== 场景/服务类型 =====
+// 场景/服务类型
 export const sceneApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/scene/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/scene/save', data),
   remove: (id: string) => remove('/reservation/scene/remove', id)
 };
 
-// ===== 服务管理 =====
+// 服务管理
 export const serviceApi = {
   page: (params: Record<string, unknown>) =>
     page<Api.Reservation.ServiceCatalogItem>('/reservation/service/page', params),
@@ -38,14 +38,14 @@ export const serviceApi = {
   remove: (id: string) => remove('/reservation/service/remove', id)
 };
 
-// ===== 资源管理 =====
+// 资源管理
 export const resourceApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.Resource>('/reservation/resource/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/resource/save', data),
   remove: (id: string) => remove('/reservation/resource/remove', id)
 };
 
-// ===== 时段规则与例外 =====
+// 时段规则与例外
 export const slotApi = {
   rulePage: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/slot-rule/page', params),
   exceptionPage: (params: Record<string, unknown>) =>
@@ -65,56 +65,56 @@ export const slotApi = {
     request<number>({ url: '/reservation/slot/generate', method: 'post', data })
 };
 
-// ===== SLA 策略 =====
+// SLA 策略
 export const slaApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.SlaPolicy>('/reservation/sla/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/sla/save', data),
   remove: (id: string) => remove('/reservation/sla/remove', id)
 };
 
-// ===== 巡检维保计划 =====
+// 巡检维保计划
 export const maintPlanApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/maint-plan/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/maint-plan/save', data),
   remove: (id: string) => remove('/reservation/maint-plan/remove', id)
 };
 
-// ===== 资产 =====
+// 资产
 export const assetApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.Asset>('/reservation/asset/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/asset/save', data),
   remove: (id: string) => remove('/reservation/asset/remove', id)
 };
 
-// ===== 故障分类 =====
+// 故障分类
 export const faultCodeApi = {
   tree: () => request<Api.Reservation.FaultCode[]>({ url: '/reservation/fault-code/tree', method: 'get' }),
   save: (data: Record<string, unknown>) => save('/reservation/fault-code/save', data),
   remove: (id: string) => remove('/reservation/fault-code/remove', id)
 };
 
-// ===== 知识库 =====
+// 知识库
 export const kbApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.Kb>('/reservation/kb/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/kb/save', data),
   remove: (id: string) => remove('/reservation/kb/remove', id)
 };
 
-// ===== 配件耗材 =====
+// 配件耗材
 export const partApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/part/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/part/save', data),
   remove: (id: string) => remove('/reservation/part/remove', id)
 };
 
-// ===== 服务范围（地理围栏） =====
+// 服务范围（地理围栏）
 export const serviceAreaApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/service-area/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/service-area/save', data),
   remove: (id: string) => remove('/reservation/service-area/remove', id)
 };
 
-// ===== 派单规则 =====
+// 派单规则
 export const dispatchRuleApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/dispatch-rule/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/dispatch-rule/save', data),
@@ -123,7 +123,7 @@ export const dispatchRuleApi = {
 
 /**
  * 优先级判定规则（VIP / SLA 风险 / 停机报修置顶），后端在派单与排序时消费。
- * 20261009-audit：本域此前是唯一一个**漏封装的同构 CRUD 家族**——
+ * 20261009-audit：本域此前是唯一一个漏封装的同构 CRUD 家族——
  * 页面 admin/prio-rule 自己 import request 直连，绕过了本出口
  * （违反 index.ts「外部只从本出口引入预约相关接口」的约定），此处补齐。
  */
@@ -133,7 +133,7 @@ export const prioRuleApi = {
   remove: (id: string) => remove('/reservation/prio-rule/remove', id)
 };
 
-// ===== 支付渠道（P2-26；Controller 为 POST 新建 / PUT 更新 / DELETE，与 save() 语义不同） =====
+// 支付渠道（P2-26；Controller 为 POST 新建 / PUT 更新 / DELETE，与 save() 语义不同）
 export const payChannelApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.PayChannel>('/reservation/pay-channel/page', params),
   get: (id: string | number) =>
@@ -152,7 +152,7 @@ export const payChannelApi = {
   remove: (id: string) => request<number>({ url: `/reservation/pay-channel/${id}`, method: 'delete' })
 };
 
-// ===== 表单定义 =====
+// 表单定义
 export const formDefApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.FormDef>('/reservation/form/page', params),
   /** 取某服务某类型的当前表单（三段表单按 serviceId+formType 各存一行） */
@@ -163,14 +163,14 @@ export const formDefApi = {
   remove: (id: string) => remove('/reservation/form/remove', id)
 };
 
-// ===== 场景配置包 =====
+// 场景配置包
 export const catalogApi = {
   page: (params: Record<string, unknown>) => page<Api.Reservation.ConfigRow>('/reservation/catalog/page', params),
   save: (data: Record<string, unknown>) => save('/reservation/catalog/save', data),
   remove: (id: string) => remove('/reservation/catalog/remove', id)
 };
 
-// ===== 流程模板（P2：步骤级超时/执行人配置；模板+步骤同体提交） =====
+// 流程模板（P2：步骤级超时/执行人配置；模板+步骤同体提交）
 export const flowTemplateApi = {
   page: (params: Record<string, unknown>) =>
     page<Api.Reservation.FlowTemplate>('/reservation/flow-template/page', params),
@@ -183,7 +183,7 @@ export const flowTemplateApi = {
   remove: (id: string) => remove('/reservation/flow-template/remove', id)
 };
 
-// ===== 资源标签（P2：技能/区域/等级，派单能力匹配主数据；保存为全量替换） =====
+// 资源标签（P2：技能/区域/等级，派单能力匹配主数据；保存为全量替换）
 export const resourceTagApi = {
   list: (resourceId: string | number) =>
     request<Api.Reservation.ResourceTag[]>({

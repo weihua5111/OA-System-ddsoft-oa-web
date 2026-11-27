@@ -321,7 +321,7 @@ function avatarColor(id: string): string {
     <!--
  20261117-mavis：移除 remote——:data 是客户端 filtered 全量数组，remote 会禁用表格内部分片，
          导致全部行一次性渲染而分页脚注 itemCount 失真（曾出现「共 10 家」却显示 25 行）。
-         客户端分页由 NDataTable 按 pageSize 自动切片并据 data.length 计算 itemCount。 
+         客户端分页由 NDataTable 按 pageSize 自动切片并据 data.length 计算 itemCount。
 -->
     <NDataTable
       :checked-row-keys="checked"

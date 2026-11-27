@@ -25,7 +25,7 @@ defineOptions({ name: 'MenuAdminHome' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const tableData = ref<MenuType[]>([]);
 const loading = ref(false);
 const keyword = ref('');
@@ -45,10 +45,10 @@ const filteredTableData = computed(() => {
 // 刷新标识
 const refreshKey = ref(false);
 
-// ==================== 菜单角标管理弹窗 ====================
+// 菜单角标管理弹窗
 const badgeVisible = ref(false);
 
-// ==================== 新增/编辑菜单类型弹窗 ====================
+// 新增/编辑菜单类型弹窗
 const stairVisible = ref(false);
 const stairTitle = ref('新增菜单');
 const editingStairId = ref<string | number>('');
@@ -83,7 +83,7 @@ function handleStairSuccess() {
   refreshKey.value = !refreshKey.value;
 }
 
-// ==================== 新增/编辑子菜单节点弹窗 ====================
+// 新增/编辑子菜单节点弹窗
 const childVisible = ref(false);
 const childTitle = ref('新增节点菜单');
 const currentMenuTypeId = ref<string | number | undefined>(undefined);
@@ -129,7 +129,7 @@ function handleChildSuccess() {
   refreshKey.value = !refreshKey.value;
 }
 
-// ==================== 节点菜单弹窗 ====================
+// 节点菜单弹窗
 const nodeVisible = ref(false);
 const nodeConfirmLoading = ref(false);
 const nodeMenuTypeId = ref<string | number>('');
@@ -173,7 +173,7 @@ function handleChildAdd(parentId: string | number) {
   openChildByParent(parentId);
 }
 
-// ==================== 删除菜单类型（密码验证） ====================
+// 删除菜单类型（密码验证）
 const psdVisible = ref(false);
 const psdValue = ref('');
 const psdMenuId = ref<string | number>('');
@@ -200,7 +200,7 @@ function confirmDelete() {
   });
 }
 
-// ==================== 复制菜单类型 ====================
+// 复制菜单类型
 const copyVisible = ref(false);
 const copyName = ref('');
 const copyMenuId = ref<string | number>('');
@@ -227,7 +227,7 @@ function confirmCopy() {
   });
 }
 
-// ==================== 设置默认菜单 ====================
+// 设置默认菜单
 function handleSetDefault(row: MenuType) {
   // 20260527-优先使用idStr（字符串形式）避免JS大数精度丢失
   const menuId = row.idStr || row.id || row.menuTypeId || '';
@@ -241,7 +241,7 @@ function handleSetDefault(row: MenuType) {
   });
 }
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns: DataTableColumns<MenuType> = [
   {
     title: '序号',
@@ -363,7 +363,7 @@ const columns: DataTableColumns<MenuType> = [
   }
 ];
 
-// ==================== 数据加载 ====================
+// 数据加载
 function normalizeDateText(value: any): string {
   if (value == null || value === '') return '';
   if (typeof value === 'string') return value;
@@ -421,7 +421,7 @@ function loadData() {
     });
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
   // 20260519-陈伟华-100%对齐旧版：窗口尺寸变化只影响布局，不应重复请求菜单类型列表

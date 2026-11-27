@@ -6,9 +6,7 @@ import { pushToast } from './store';
 import { backendWrite } from './source';
 import { gdb } from './governance';
 
-// ============================================================
 // 类型
-// ============================================================
 
 /** 激励项目类型：返利 / 营销基金 / 单笔激励 / 发货扣款 / 价格保护 */
 export type IncentiveType = 'rebate' | 'mdf' | 'spif' | 'ship_debit' | 'price_protection';
@@ -159,9 +157,7 @@ export interface OffPortalDeal {
 /** 当前演示周期（页面统计口径统一取此周期，避免跨周期混算） */
 export const CURRENT_PERIOD = '2026-Q3';
 
-// ============================================================
 // 字典
-// ============================================================
 
 export const incentiveTypeLabel: Record<IncentiveType, string> = {
   rebate: '阶梯返利',
@@ -203,9 +199,7 @@ export const attributionLabel: Record<OffPortalDeal['attributionType'], string> 
   influenced: '伙伴协助'
 };
 
-// ============================================================
 // 种子数据
-// ============================================================
 
 function pad(n: number, len = 3): string {
   return String(n).padStart(len, '0');
@@ -755,9 +749,7 @@ export const dealSeed: OffPortalDeal[] = [
   }
 ];
 
-// ============================================================
 // 状态与动作
-// ============================================================
 
 export const idb = reactive({
   policies: policySeed.map(p => ({ ...p })) as IncentivePolicy[],

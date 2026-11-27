@@ -181,7 +181,7 @@ watch(
       <ElSwitch v-model="data.required" />
     </ElFormItem>
 
-    <!-- ========== 扩展点一：禁止特定扩展 ========== -->
+    <!-- 扩展点一：禁止特定扩展 -->
     <ElDivider content-position="left">
       <span style="font-size: 13px; color: #606266">扩展管理</span>
     </ElDivider>
@@ -211,7 +211,7 @@ watch(
       <div style="color: #909399; font-size: 12px; margin-top: 4px">内网/离线部署时填写私有 CDN 基础 URL</div>
     </ElFormItem>
 
-    <!-- ========== 扩展点二：文件上传接入后端 OSS ========== -->
+    <!-- 扩展点二：文件上传接入后端 OSS -->
     <ElDivider content-position="left">
       <span style="font-size: 13px; color: #606266">文件上传</span>
     </ElDivider>
@@ -266,7 +266,7 @@ watch(
       </ElFormItem>
     </template>
 
-    <!-- ========== 扩展点三：导出进度条 ========== -->
+    <!-- 扩展点三：导出进度条 -->
     <ElDivider content-position="left">
       <span style="font-size: 13px; color: #606266">导出设置</span>
     </ElDivider>
@@ -279,7 +279,7 @@ watch(
       </div>
     </ElFormItem>
 
-    <!-- ========== 显隐联动（通用功能）========== -->
+    <!-- 显隐联动（通用功能） -->
     <ElDivider content-position="left">
       <span style="font-size: 13px; color: #606266">高级设置</span>
     </ElDivider>

@@ -212,7 +212,7 @@ const orgCount = computed(() => {
   return (orgTree.value || []).reduce((sum, node) => sum + Number(node.num || 0), 0);
 });
 
-/** ========== 表格列定义（Naive UI） ========== */
+/** 表格列定义（Naive UI） */
 const tableColumns = computed<DataTableColumns<UserItem>>(() => [
   {
     type: 'selection',
@@ -287,7 +287,7 @@ const tableColumns = computed<DataTableColumns<UserItem>>(() => [
   }
 ]);
 
-/** ========== Local storage helpers ========== */
+/** Local storage helpers */
 function getRecentUsageMap() {
   try {
     const raw = localStorage.getItem(RECENT_USAGE_KEY);
@@ -1282,7 +1282,7 @@ defineExpose({ show });
           <!--
  20261015 组织树：默认全展开 + 显示展开箭头。
                原先收起且 :render-switcher-icon 隐藏了箭头，用户只看到一行根节点、
-               无法展开子部门，造成“组织树没有显示出来”的观感 
+               无法展开子部门，造成“组织树没有显示出来”的观感
 -->
           <NTree
             v-else-if="activeTab === 'org'"

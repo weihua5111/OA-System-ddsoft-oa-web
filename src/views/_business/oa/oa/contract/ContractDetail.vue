@@ -89,7 +89,7 @@ const route = useRoute();
 // 消息实例
 const message = useMessage();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -103,7 +103,7 @@ const paymentPlanList = ref<PaymentPlanItem[]>([]);
 /** 当前Tab */
 const currentTab = ref('basic');
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 /** 付款计划列 */
 const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
@@ -174,7 +174,7 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 合同ID */
 const contractId = computed(() => {
@@ -223,7 +223,7 @@ const hasMoreParties = computed(() => {
   return Boolean(contractDetail.value?.partyC || contractDetail.value?.partyD);
 });
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 加载合同详情
@@ -310,7 +310,7 @@ function formatMoney(amount: number | undefined): string {
   return `¥${amount.toLocaleString(getLocale())}`;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadContractDetail();

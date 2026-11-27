@@ -86,7 +86,7 @@ const allRows = computed<OpeningRow[]>(() =>
     })
 );
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const stateFilter = ref<string | null>(null);
 const projectFilter = ref<string | null>(null);
@@ -134,7 +134,7 @@ const filtered = computed<OpeningRow[]>(() => {
   });
 });
 
-// ---------------------------------------------------------------- 指标卡
+// 指标卡
 const statCards = computed<PvStatItem[]>(() => {
   const rows = allRows.value;
   return [
@@ -169,7 +169,7 @@ const statCards = computed<PvStatItem[]>(() => {
   ];
 });
 
-// ---------------------------------------------------------------- 动作
+// 动作
 const canOpen = computed(() => can(currentIdentity.value, 'publish'));
 const recordTarget = ref<OpeningRow | null>(null);
 const showRecord = ref(false);
@@ -234,7 +234,7 @@ const columns: DataTableColumns<OpeningRow> = [
   { title: '操作', key: 'actions', width: 150, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 开标记录（唱标明细）
+// 开标记录（唱标明细）
 interface RecordRow {
   supplier: string;
   sealState: string;

@@ -98,9 +98,7 @@ export function fetchInfoClassCounts(classIds: string, videoFlag?: string) {
   });
 }
 
-// ============================================================
 // 公告管理（后端 InfoManageController /fe/info-c/manage/notice/*）
-// ============================================================
 
 /** 公告管理分页条件：scope=broadcast 仅全员公告，personal 仅个人消息，不传不限 */
 export interface InfoNoticePageQuery {

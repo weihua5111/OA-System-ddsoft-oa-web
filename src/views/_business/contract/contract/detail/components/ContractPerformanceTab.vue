@@ -51,7 +51,7 @@ import {
   TrendingUpOutline
 } from '@vicons/ionicons5';
 
-// ==================== Type Definitions ====================
+// Type Definitions
 
 /** Milestone Status */
 type MilestoneStatus = 'pending' | 'in_progress' | 'completed' | 'overdue';
@@ -162,7 +162,7 @@ const emit = defineEmits<{
   (e: 'extendWarranty'): void;
 }>();
 
-// ==================== Constants ====================
+// Constants
 
 /** Milestone Status Map */
 const MILESTONE_STATUS_MAP: Record<MilestoneStatus, { label: string; color: string; bgColor: string }> = {
@@ -191,7 +191,7 @@ const ACCEPTANCE_STATUS_MAP: Record<
   not_applicable: { label: '不适用', type: 'default' }
 };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** Contract ID */
@@ -214,14 +214,14 @@ interface Props {
   editable?: boolean;
 }
 
-// ==================== Reactive Data ====================
+// Reactive Data
 
 const message = useMessage();
 const activeTab = ref('gantt');
 const showEvaluationModal = ref(false);
 const showAcceptanceModal = ref(false);
 
-// ==================== Computed Properties ====================
+// Computed Properties
 
 /** Timeline range for Gantt chart */
 const timelineRange = computed(() => {
@@ -316,7 +316,7 @@ const radarData = computed(() => {
   }));
 });
 
-// ==================== Table Columns ====================
+// Table Columns
 
 const milestoneColumns = computed<DataTableColumns<Milestone>>(() => [
   {
@@ -453,7 +453,7 @@ const acceptanceColumns = computed<DataTableColumns<AcceptanceItem>>(() => [
   }
 ]);
 
-// ==================== Methods ====================
+// Methods
 
 /** View milestone detail */
 function handleViewMilestone(milestone: Milestone) {

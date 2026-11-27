@@ -133,9 +133,7 @@ function onReset(): void {
   partnerFilter.value = null;
 }
 
-// ============================================================
 // 登记发票（入账前的重复号 / 税率区间 / 三单归属校验都在数据层）
-// ============================================================
 
 const createShow = ref(false);
 const createForm = reactive({

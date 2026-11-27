@@ -1,7 +1,7 @@
 /**
  * 20261013-chenweihua: 物理表状态 API 的数字归一测试
  *
- * 🔴 本文件锁的是一个**真实联调发现的契约坑**，不是假想需求：
+ *  本文件锁的是一个真实联调发现的契约坑，不是假想需求：
  *   实测 `GET /formdata/table/status/fd_6/1` 返回
  *   `{"totalFields":"7","addedFields":"0","totalColumns":"18"}`
  *   —— 数字全部带引号（项目全局 Jackson 数字转字符串配置）。
@@ -29,14 +29,14 @@ const mockRequest = vi.fn();
 /**
  * 把「业务数据」包成 request 的真实返回外壳。
  *
- * 🔴 formdata.ts 用的 `request` 是 createFlatRequest，运行时返回 `{ data, error, response }`，
+ *  formdata.ts 用的 `request` 是 createFlatRequest，运行时返回 `{ data, error, response }`，
  *    源码 13 处调用点全部写成 `const { data: res } = await request<...>({...})`。
  *    测试若让 mock 直接 resolve 业务数据，解构出的 `res` 恒为 undefined ——
  *    断言全挂但源码其实是对的。在 mock 边界统一补壳，与生产语义一致。
  */
 const raw = (payload: unknown) => ({ data: payload });
 
-// 🔴 vi.mock 会被 vitest 自动提升到模块图顶部，无需（也不能）写在 import 之前，
+// vi.mock 会被 vitest 自动提升到模块图顶部，无需（也不能）写在 import 之前，
 //    否则触发 import/first 与 import/order 两组规则。
 vi.mock('@/service/request', () => ({
   request: (...args: unknown[]) => mockRequest(...args)
@@ -73,7 +73,7 @@ describe('物理表状态 API —— 数字归一', () => {
     const res = await fetchTableSyncStatus('fd_6', 1);
 
     expect(res).not.toBeNull();
-    // 🔴 逐字段断言类型，不靠整体 truthy 蒙混
+    // 逐字段断言类型，不靠整体 truthy 蒙混
     expect(typeof res!.totalFields).toBe('number');
     expect(res!.totalFields).toBe(7);
     expect(res!.addedFields).toBe(2);
@@ -104,7 +104,7 @@ describe('物理表状态 API —— 数字归一', () => {
   it('④ null 字段保持 null，不能变成 0', async () => {
     mockRequest.mockResolvedValue(raw({ ...RAW_STRING_NUMBERS, errorMessage: null, totalFields: null }));
     const res = await fetchTableSyncStatus('fd_6', 1);
-    // 🔴 null 与 0 语义不同：null=「没统计到」，0=「统计到是 0」
+    // null 与 0 语义不同：null=「没统计到」，0=「统计到是 0」
     //    混成 0 会让前端显示「新增 0 列」，误导用户
     expect(res!.totalFields).toBeNull();
     expect(res!.errorMessage).toBeNull();
@@ -144,7 +144,7 @@ describe('物理表状态 API —— 数字归一', () => {
   });
 
   it('⑨ formVersion 无法转数字时保留原值（不走 num 归零）', async () => {
-    // 🔴 formVersion 是唯一带 `??` 兜底的字段：它可能是 'v1' 这类非纯数字标识，
+    // formVersion 是唯一带 `??` 兜底的字段：它可能是 'v1' 这类非纯数字标识，
     //    Number('v1') = NaN ⇒ 归一成 null，此时必须回退原字符串，
     //    否则版本号会显示成 null，用户完全不知道自己在看哪个版本。
     mockRequest.mockResolvedValue(raw({ ...RAW_STRING_NUMBERS, formVersion: 'v1' }));
@@ -164,7 +164,7 @@ describe('物理表状态 API —— 数字归一', () => {
 /**
  * CSV 导出（F7.5 附带接口）
  *
- * 🔴 这里锁的是**请求参数形状**而不是返回值内容：
+ *  这里锁的是请求参数形状而不是返回值内容：
  *    该函数把 Blob 原样透出，返回值本身没有可归一/可裁剪的逻辑，
  *    但它必须带 `responseType: 'blob'` —— 漏了这个参数，axios 会把
  *    CSV 文本按 JSON 解析，拿到的是字符串而不是 Blob，

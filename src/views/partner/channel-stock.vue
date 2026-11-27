@@ -44,7 +44,7 @@ const filteredStocks = computed(() =>
   })
 );
 
-// ---------------------------------------------------------------- 指标口径
+// 指标口径
 const stockValue = computed(() => idb.stocks.reduce((s, x) => s + x.value, 0));
 const staleValue = computed(() => idb.stocks.filter(x => x.agedDays > AGED_STALE).reduce((s, x) => s + x.value, 0));
 /**
@@ -119,7 +119,7 @@ function onReset(): void {
   searchValues.level = null;
 }
 
-// ---------------------------------------------------------------- 库存快照表
+// 库存快照表
 /** 库龄分级：>90 天滞销（红）、60–90 天偏高（黄），两档必须一眼可分 */
 function agedClass(s: StockSnapshot): string {
   if (s.agedDays > AGED_STALE) return 'num aged-stale';

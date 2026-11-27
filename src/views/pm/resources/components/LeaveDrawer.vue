@@ -1,26 +1,23 @@
 <script setup lang="ts">
 // 20261127-chenweihua：请假管理抽屉——区间查询 + 登记（日历选日）+ 删除；请假日容量扣减由后端重算
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import dayjs from 'dayjs';
 import { AddOutline } from '@vicons/ionicons5';
 import { pmResourceApi } from '@/service/api/pm';
 import type { PmLeave, PmUserOption } from '@/types/api/pm';
+import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 
 const props = defineProps<{ show: boolean; users: PmUserOption[] }>();
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void; (e: 'changed'): void }>();
 const message = useMessage();
 
-const userOptions = computed(() =>
-  props.users.map(u => ({ label: u.deptName ? `${u.nickName}（${u.deptName}）` : u.nickName, value: String(u.userId) }))
-);
-
 function userNameOf(id: string): string {
   return props.users.find(u => String(u.userId) === String(id))?.nickName || id;
 }
 
-/* ---------- 查询 ---------- */
+/* 查询 */
 const filterUser = ref<string | null>(null);
 const filterRange = ref<[number, number] | null>([
   dayjs().startOf('month').valueOf(),
@@ -57,7 +54,7 @@ watch([filterUser, filterRange], () => {
   if (props.show) loadLeaves();
 });
 
-/* ---------- 登记 ---------- */
+/* 登记 */
 const formRef = ref<FormInst | null>(null);
 const form = ref<{ userId: string | null; dateTs: number | null; hours: number | null; reason: string }>({
   userId: null,
@@ -130,15 +127,8 @@ async function removeLeave(row: PmLeave) {
   <NDrawer :show="show" :width="520" @update:show="emit('update:show', $event)">
     <NDrawerContent title="请假管理" closable>
       <div class="filter-row">
-        <NSelect
-          v-model:value="filterUser"
-          :options="userOptions"
-          placeholder="全部成员"
-          filterable
-          clearable
-          size="small"
-          class="filter-user"
-        />
+        <!-- 20261127-chenweihua：成员筛选/登记统一走人员选择器（UserSelector 弹窗），不再用人员下拉 -->
+        <PmUserPicker v-model="filterUser" placeholder="全部成员" size="small" class="filter-user" />
         <NDatePicker v-model:value="filterRange" type="daterange" size="small" clearable />
       </div>
 
@@ -179,7 +169,7 @@ async function removeLeave(row: PmLeave) {
       <NDivider title-placement="left">登记请假</NDivider>
       <NForm ref="formRef" :model="form" :rules="rules" label-placement="top">
         <NFormItem label="成员" path="userId" required>
-          <NSelect v-model:value="form.userId" :options="userOptions" placeholder="选择成员" filterable />
+          <PmUserPicker v-model="form.userId" placeholder="选择成员" />
         </NFormItem>
         <div class="form-row">
           <NFormItem label="请假日期" path="dateTs" required class="form-date">

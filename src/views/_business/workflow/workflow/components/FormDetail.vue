@@ -133,9 +133,7 @@ const ueditorConfig = ref<{
 
 const previewRef = ref<any>(null);
 
-// ============================================================
 // 主入口：handleShow - 对齐 tr formDetail.vue line 162-196
-// ============================================================
 function handleShow(
   stepNameArg: string,
   item: FormItem,
@@ -184,9 +182,7 @@ function handleShow(
   }
 }
 
-// ============================================================
 // 表格表单 type=1 的保存处理（与 FormBody 的 @save 事件对接）
-// ============================================================
 function onSave(data: any, dataForm: any) {
   spinning.value = true;
   const jon: any = {
@@ -238,9 +234,7 @@ async function addInstOperateLog(changeInfo: string) {
   }
 }
 
-// ============================================================
 // 富文本编辑器相关
-// ============================================================
 async function getUeditorConfig() {
   const param = {
     procId: props.flowId,
@@ -434,9 +428,7 @@ async function saveInstinfoUeditor() {
   }
 }
 
-// ============================================================
 // 处理提交按钮（line 198-210 trunk）
-// ============================================================
 function handleSubmit() {
   if (edit.value) {
     if (params.value.type === 1) {
@@ -455,17 +447,13 @@ function handleCancel() {
   emit('update:visible', false);
 }
 
-// ============================================================
 // 富文本编辑器的 tag 容器（仅 type=3/4 时显示）
 // 替代 UEditor/TinyMCE：用 NInput type=textarea 显示已保存 JSON/HTML
-// ============================================================
 function onUeditorInput(v: string) {
   ueditorValue.value = v;
 }
 
-// ============================================================
 // 监听 visible:true 自动触发 handleShow
-// ============================================================
 watch(
   () => props.visible,
   v => {

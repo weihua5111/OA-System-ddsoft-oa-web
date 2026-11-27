@@ -455,7 +455,7 @@ onMounted(async () => {
         <!-- 分页 -->
         <!--
  20261105-chenweihua 修复：NPagination 没有 total 这个 prop（只有 itemCount / pageCount），
-             原来传 :total 是无效属性，分页只显示 1 页，第二页以后的合同翻不出来 
+             原来传 :total 是无效属性，分页只显示 1 页，第二页以后的合同翻不出来
 -->
         <div v-if="total > 0" class="pagination-wrapper">
           <NPagination

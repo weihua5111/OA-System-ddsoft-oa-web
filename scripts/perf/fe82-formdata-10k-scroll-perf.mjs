@@ -9,8 +9,8 @@
  *          各梯度所需行数一律由后端 /workflow/formdata/query/list 现取（pageSize=500 × n 页），
  *          不做任何伪造/填充。
  *
- * 🔴 踩坑记录（与 scripts/perf/fe43-sql-table-perf.mjs 同源）：
- *   1. 绝不用宽通配 page.route（如 '**\/studio/**'）整片拦 —— 会拦掉 SPA 导航 URL，
+ *  踩坑记录（与 scripts/perf/fe43-sql-table-perf.mjs 同源）：
+ *   1. 绝不用宽通配 page.route（如 '\/studio/'）整片拦 —— 会拦掉 SPA 导航 URL，
  *      页面根本起不来，所有测量都是 0（假通过）。本脚本只精确匹配后端端点
  *      /workflow/formdata/query/cross-version。
  *   2. 真正的滚动容器要先探测再滚：本脚本用 FIND_SCROLLER 报告候选容器，
@@ -18,12 +18,12 @@
  *   3. headless 默认被 vsync 锁 60fps ⇒ 空闲基线必须先测，否则 fps 数字不可读。
  *      本脚本同时记录 avgFrameMs / 超 32ms 帧数 / Long Task，这些不受限帧影响。
  *
- * 🔴 为什么需要 route 拦截（不说明则数字不可信）：
+ *  为什么需要 route 拦截（不说明则数字不可信）：
  *   (a) 页面默认 currentVersion=null ⇒ 走 /workflow/formdata/query/cross-version，
  *       而该接口对 fd_6 实测返回 rows=[]、total=0、partial=true（真实缺陷）。
  *       UI 上无法切到 v1：versionOptions 由「退役字段」反推，fd_6 退役字段为空
  *       ⇒ VersionSwitch 被 disabled。
- *   (b) 因此本脚本把该请求**真实转发**到后端 /workflow/formdata/query/list（versions=[1]）：
+ *   (b) 因此本脚本把该请求真实转发到后端 /workflow/formdata/query/list（versions=[1]）：
  *       route.fetch 真发请求、真后端返回，只是换了端点与补了 versions；
  *       数据 100% 来自真实库，没有一行是编的。
  *   (c) 梯度压测时再按需要把多个后端分页拼成 N 行返回（仍是真实行）。
@@ -56,9 +56,7 @@ const GRADIENT = [200, 1000, 2000, 10000];
 
 const log = (...a) => console.log('[fe8.2]', ...a);
 
-// ============================================================
 // 浏览器内测量函数
-// ============================================================
 
 const COUNT = () => {
   const grid = document.querySelector('.data-grid');
@@ -187,9 +185,7 @@ const UI_ERRORS = () => {
 
 const READ_TOP = () => Math.round(document.scrollingElement?.scrollTop ?? window.scrollY ?? 0);
 
-// ============================================================
 // 驱动
-// ============================================================
 
 async function login(page) {
   const res = await page.request.post(`${BACKEND}/auth/login`, {
@@ -278,7 +274,7 @@ async function clickSearchAndWait(page, budgetMs) {
   await page.evaluate(START_LONGTASK);
   const respPromise = page.waitForResponse(r => r.url().includes('formdata/query'), { timeout: budgetMs }).catch(() => null);
   const t0 = Date.now();
-  // 🔴 noWaitAfter：实测在 1000 行场景里，点击后 Playwright 卡在
+  // noWaitAfter：实测在 1000 行场景里，点击后 Playwright 卡在
   //    "waiting for scheduled navigations to finish" 直到超时，
   //    而页面其实已经处理了点击。这里只关心查询是否已发出，不等导航。
   await page.locator('.form-data-page button:has-text("查询")').first().click({ timeout: 30000, noWaitAfter: true });
@@ -336,9 +332,7 @@ async function wheelFps(page, innerSel, durationMs) {
   return { ...stats, wheelEvents: wheels, durationMs: Date.now() - t0, maxScrollTopSeenPx: Math.round(maxSeen), scrollablePx: sc?.max ?? null, finalScrollTopPx: sc?.top ?? null, scroller: innerSel ?? 'window' };
 }
 
-// ============================================================
 // 主流程
-// ============================================================
 
 async function main() {
   const out = { meta: {}, steps: {} };
@@ -355,7 +349,7 @@ async function main() {
   const token = await login(await ctx.newPage()).catch(async () => null);
   const tokenFinal = token ?? (await login(await ctx.newPage()));
 
-  // ---------- 步骤 0：后端直连健康度 ----------
+  // 步骤 0：后端直连健康度
   const probe = await ctx.newPage();
   out.steps.backendDirect = {};
   for (const ps of [20, 100, 200, 500]) {
@@ -369,7 +363,7 @@ async function main() {
   await probe.close();
   log('backendDirect', JSON.stringify(out.steps.backendDirect));
 
-  // ---------- 步骤 1：默认路径（无任何拦截）如实记录 ----------
+  // 步骤 1：默认路径（无任何拦截）如实记录
   {
     const page = await freshPage(ctx, tokenFinal);
     const errs = [];
@@ -381,7 +375,7 @@ async function main() {
     await page.close();
   }
 
-  // ---------- 步骤 2：单版本真实路径（pageSize=20 默认）----------
+  // 步骤 2：单版本真实路径（pageSize=20 默认）
   {
     const page = await freshPage(ctx, tokenFinal);
     const errs = [];
@@ -431,8 +425,8 @@ async function main() {
     await page.close();
   }
 
-  // ---------- 步骤 3：数据量梯度（200 → 10000），核心验收 ----------
-  // 🔴 每个梯度用独立 page + 独立预算，单档卡住不影响其它档（万行档可能长时间占满主线程）
+  // 步骤 3：数据量梯度（200 → 10000），核心验收
+  // 每个梯度用独立 page + 独立预算，单档卡住不影响其它档（万行档可能长时间占满主线程）
   out.steps.gradient = [];
   for (const n of GRADIENT) {
     const budget = n >= 10000 ? 300000 : 120000;

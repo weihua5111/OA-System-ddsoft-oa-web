@@ -62,7 +62,7 @@ defineOptions({ name: 'SuperFormGoalTab' });
 const router = useRouter();
 const message = useMessage();
 
-/* ===================== 数据 ===================== */
+/* 数据 */
 
 const rawRows = ref<Record<string, unknown>[]>([]);
 const total = ref(0);
@@ -83,7 +83,7 @@ const pendingRecords = ref<SuperFormPendingRecord[]>([]);
 const cycles = ref<OkrCycle[]>([]);
 const teams = ref<OkrTeam[]>([]);
 
-/* ===================== 搜索 ===================== */
+/* 搜索 */
 
 /**
  * 20261108-chenweihua：目标 tab 支持按标题与负责人搜索（浏览器批注 8）。
@@ -152,7 +152,7 @@ const objectives = computed<InstanceObjectiveRow[]>(() => {
     });
 });
 
-/* ===================== 新建 / 编辑 ===================== */
+/* 新建 / 编辑 */
 
 const writeVisible = ref(false);
 /** 正在编辑的目标（null 表示新建） */
@@ -208,7 +208,7 @@ async function onSaved(objectiveId: string) {
   await loadRows();
 }
 
-/* ===================== 列表 ===================== */
+/* 列表 */
 
 /**
  * 移出实例：只解除关联，目标本身保留。
@@ -367,8 +367,8 @@ defineExpose({ openCreate });
   flex-direction: column;
 }
 /*
-20261108-chenweihua：tab 头部行 —— 左边搜索条件，右边「新建目标」固定不缩（靠右）。
-   放在表格**上方**的独立 flex 行里，窄屏时按钮仍落在表格右侧可见区内。
+ 20261108-chenweihua：tab 头部行 —— 左边搜索条件，右边「新建目标」固定不缩（靠右）。
+   放在表格上方的独立 flex 行里，窄屏时按钮仍落在表格右侧可见区内。
 */
 .tab-header {
   display: flex;

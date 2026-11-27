@@ -55,7 +55,7 @@ defineOptions({ name: 'MenuUrlPanel' });
 
 const message = useMessage();
 
-// ==================== 默认配置 ====================
+// 默认配置
 const defaultConfig: MenuUrlConfig = {
   linkType: 'internal',
   urlType: 'page',
@@ -72,7 +72,7 @@ const defaultConfig: MenuUrlConfig = {
 // 本地配置
 const localConfig = ref<MenuUrlConfig>({ ...defaultConfig });
 
-// ==================== 选项 ====================
+// 选项
 const linkTypeOptions = [
   { label: '内部页面', value: 'internal', icon: AppstoreOutline },
   { label: '外部链接', value: 'external', icon: GlobeOutline },
@@ -99,7 +99,7 @@ const targetOptions = [
   { label: '顶级窗口', value: '_top' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 const showPopupConfig = computed(() => {
   return (
     localConfig.value.linkType === 'popup' ||
@@ -112,7 +112,7 @@ const showParameters = computed(() => {
   return localConfig.value.enableParameters;
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 初始化配置 */
 function initConfig() {
@@ -191,7 +191,7 @@ watch(
   { deep: true }
 );
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   initConfig();
 });

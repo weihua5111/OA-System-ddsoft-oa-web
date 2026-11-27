@@ -1,7 +1,7 @@
 /**
  * tokenStore 换发合并 + 失败冷却（C）+ 登录标记门控 单测
  *
- * 20261013-chenweihua：`redeemOnce()` 的并发合并只对**在飞**的请求有效。
+ * 20261013-chenweihua：`redeemOnce()` 的并发合并只对在飞的请求有效。
  * 后端判定 refresh 无效只要 0–1ms ⇒ 请求立刻返回、`bootstrapping` 马上被清空
  * ⇒ 自动保存每 1.5 秒排期一轮，每轮 401 都触发一次「全新」换发，合并层一次都没生效。
  *
@@ -11,7 +11,7 @@
  * 本组用例锁定「失败后冷却、串行重试不再打后端」这条语义。
  *
  * 20261018-chenweihua：新增「登录标记门控」—— 从未登录/已登出/凭据失效的浏览器
- * 冷启动**完全不打** POST /auth/refresh（根治登录页控制台仅剩的那条 401）。
+ * 冷启动完全不打 POST /auth/refresh（根治登录页控制台仅剩的那条 401）。
  * 冷却组用例因此在 beforeEach 预置标记，模拟「曾登录过的浏览器」，
  * 让换发请求能穿过门控真正打到后端。
  */
@@ -24,7 +24,7 @@ vi.mock('@/service/api/session', () => ({
   fetchRefreshToken: () => mockFetchRefreshToken()
 }));
 
-// ==================== 登录标记 cookie 测试辅助 ====================
+// 登录标记 cookie 测试辅助
 // key 与生产代码 tokenStore 的 SESSION_MARKER_KEY 一致，改动需两处同步。
 
 const MARKER_KEY = 'oa_session_marker';
@@ -108,7 +108,7 @@ describe('tokenStore 换发失败冷却', () => {
     // 20261018：改用「网络错误」而非「后端拒绝」来验证冷却释放 ——
     // 后端拒绝（unauthorized）会被门控逻辑顺手清除登录标记（自愈设计），
     // 第二次调用就不再打后端，测不到「冷却窗口打开后恢复探测」这条语义。
-    // 网络错误（unavailable）**不清**标记，探测资格保留，窗口过后自然重新发起。
+    // 网络错误（unavailable）不清标记，探测资格保留，窗口过后自然重新发起。
     mockFetchRefreshToken.mockImplementation(async () => {
       throw new Error('Network Error');
     });

@@ -89,7 +89,7 @@ export default defineComponent({
         val = str;
       } else {
         try {
-          // 20261114（开源前安全审计 H4）：此处求值的是**配置值字面量**（对象/数组/标量），
+          // 20261114（开源前安全审计 H4）：此处求值的是配置值字面量（对象/数组/标量），
           // 不是函数体，因此不必走 `new Function`——受限解释器足够，且越界写法会被拒绝，
           // 不会因为粘贴一段任意 JS 就在设计器里执行。
           const evaluate = compileSafeFunction(`return ${str}`, []);

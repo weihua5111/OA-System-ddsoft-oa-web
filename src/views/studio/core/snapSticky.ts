@@ -12,7 +12,7 @@
  * 于是「已吸附」的状态本身形成一条更宽的滞回带，只有明确拉开才松手。
  * 与音频推子（推上去容易、推下来略难才回到原位）是同一个道理。
  *
- * 为什么不改 core/snap.ts：它是**无状态纯决议层**（见其文件头约束 3），
+ * 为什么不改 core/snap.ts：它是无状态纯决议层（见其文件头约束 3），
  * 阈值是单值传入。滞回要跨帧记忆「上一帧吸上了没有」，塞进去会破坏它的纯度，
  * 也就没法单测。放独立模块，由调用方（useSnapEngine）持有状态。
  *
@@ -24,7 +24,7 @@
 import { SNAP_RELEASE_SCREEN, SNAP_THRESHOLD_SCREEN } from './constants';
 
 /**
- * 跨帧的吸附粘滞状态。调用方每帧读、每帧写，**不要每帧新建**。
+ * 跨帧的吸附粘滞状态。调用方每帧读、每帧写，不要每帧新建。
  *
  * x/y 分轴记录：两个轴可能一个吸住一个没吸住（Figma 的行为），
  * 用一个布尔会把「吸住了 X」误判成「两个都吸住了」。
@@ -55,17 +55,17 @@ export function axisThreshold(sticky: boolean, zoom: number): number {
  *   本帧吸上 → sticky = true
  *   本帧没吸上 → sticky = false
  *
- * 注意这里「没吸上就立刻清 false」是有意的：滞回带的作用体现在 **axisThreshold()**
+ * 注意这里「没吸上就立刻清 false」是有意的：滞回带的作用体现在 axisThreshold()
  * 取到更大的释放阈值上 —— 只要还在滞回带内，本次依然会吸上、sticky 保持 true；
  * 一旦滑出释放阈值才真的断开并清 false。两个函数配合才构成完整滞回，
  * 单独改 sticky 的更新时机是无效的。
  *
- * @param decision 本帧吸附决议。读它的 heldX/heldY 而**不是** dx/dy ——
+ * @param decision 本帧吸附决议。读它的 heldX/heldY 而不是 dx/dy ——
  *   dx 是 align.dx + spacing.dx 的和，混了等间距的修正量。拿 dx 是否非零来判断，
  *   「只发生了等间距吸附」的那一帧会被误判成参考线吸住，下一帧就把该轴的参考线
  *   阈值放宽了 —— 而用户根本没有对齐参考线的意图。
  *   heldX/heldY 缺失时才退回 dx/dy（兼容直接构造 decision 的测试）。20261006-chenweihua
- * @param sticky 粘滞状态，**原地更新**并返回同一引用，方便调用方直接存回
+ * @param sticky 粘滞状态，原地更新并返回同一引用，方便调用方直接存回
  */
 export function updateSticky(
   decision: { dx: number; dy: number; heldX?: boolean; heldY?: boolean },

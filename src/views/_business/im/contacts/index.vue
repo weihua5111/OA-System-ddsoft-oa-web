@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<Props>(), {
   fullscreen: false
 });
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 选中的用户 */
 const selectedUser = ref<any>(null);
@@ -26,7 +26,7 @@ const selectedUser = ref<any>(null);
 /** 是否全屏模式 */
 const isFullscreen = computed(() => props.fullscreen);
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 选择用户 */
 function handleSelectUser(user: any) {

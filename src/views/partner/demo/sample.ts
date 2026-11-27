@@ -7,9 +7,7 @@ import { reactive } from 'vue';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与字典
-// ============================================================
 
 export type SampleCategory = 'material' | 'component' | 'finished' | 'package';
 export type SampleStatus = 'submitted' | 'testing' | 'passed' | 'failed' | 'cancelled';
@@ -72,10 +70,8 @@ export interface SampleCheck {
   cancelReason?: string;
 }
 
-// ============================================================
 // 种子（18 条：合格 7 / 不合格 3 / 验证中 3 / 待验收 4 / 已取消 1；含 3 组重新送检轮次链）
 // 日期相对 2026-11-14：sp13/sp14 待验收超 5 天 → 超期 2 条；合格率 7/10=70%
-// ============================================================
 
 const sampleSeed: SampleCheck[] = [
   {
@@ -411,9 +407,7 @@ export const sdb = reactive({
   samples: sampleSeed.map(s => ({ ...s }))
 });
 
-// ============================================================
 // 工具
-// ============================================================
 
 let seq = 9950;
 function nextId(prefix: string): string {
@@ -446,9 +440,7 @@ export function isPendingOverdue(s: SampleCheck): boolean {
   return s.status === 'submitted' && daysBetween(s.submittedAt, today()) > SAMPLE_PENDING_DAYS;
 }
 
-// ============================================================
 // 动作：送检（含不合格重新送检 round+1）
-// ============================================================
 
 export interface SampleInput {
   partnerId: string;
@@ -509,9 +501,7 @@ export function submitSample(input: SampleInput): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：启动验收（验收人≠送检人）
-// ============================================================
 
 export function startTesting(input: { id: string; inspector: string }): boolean {
   // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
@@ -533,9 +523,7 @@ export function startTesting(input: { id: string; inspector: string }): boolean 
   return true;
 }
 
-// ============================================================
 // 动作：出具结论（报告附件必填；不合格原因必填）
-// ============================================================
 
 export interface ConcludeInput {
   id: string;
@@ -583,9 +571,7 @@ export function concludeSample(input: ConcludeInput): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：取消送检（仅待验收/验证中；操作人+原因必填）
-// ============================================================
 
 export function cancelSample(input: { id: string; operator: string; reason: string }): boolean {
   // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截
@@ -608,9 +594,7 @@ export function cancelSample(input: { id: string; operator: string; reason: stri
   return true;
 }
 
-// ============================================================
 // 派生：查询 / 排序 / 统计（合格率 0–1，页面 ×100）
-// ============================================================
 
 export function samplesOf(partnerId: string): SampleCheck[] {
   return sdb.samples

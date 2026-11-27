@@ -88,7 +88,7 @@ const message = useMessage();
 const dialog = useDialog();
 const router = useRouter();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 // 加载状态
 const loading = ref(false);
@@ -200,7 +200,7 @@ const contractDateRange = ref<[number, number] | null>(null);
 // 在职状态选项（带全部）
 const jobStatusWithAll = computed(() => [{ label: '全部', value: undefined }, ...JOB_STATUS_OPTIONS]);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<EmployeePO> = [
   { type: 'selection', width: 50 },
@@ -296,7 +296,7 @@ const columns: DataTableColumns<EmployeePO> = [
   }
 ];
 
-// ==================== 表格选择 ====================
+// 表格选择
 
 const selectedRowKeys = ref<(string | number)[]>([]);
 
@@ -304,7 +304,7 @@ function handleTableSelect(rowKeys: (string | number)[]) {
   selectedRowKeys.value = rowKeys;
 }
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 /** 加载表格数据 */
 async function loadData() {
@@ -375,7 +375,7 @@ async function loadPermission() {
   }
 }
 
-// ==================== 搜索操作 ====================
+// 搜索操作
 
 /** 搜索 */
 function handleSearch() {
@@ -414,7 +414,7 @@ function handleContractDateChange(value: [number, number] | null) {
   contractDateRange.value = value;
 }
 
-// ==================== 分页操作 ====================
+// 分页操作
 
 function handlePageChange(page: number) {
   pagination.value.page = page;
@@ -427,7 +427,7 @@ function handlePageSizeChange(pageSize: number) {
   loadData();
 }
 
-// ==================== CRUD 操作 ====================
+// CRUD 操作
 
 /** 新建 */
 async function handleAdd() {
@@ -514,7 +514,7 @@ function handleCancelSave() {
   currentEmployee.value = {};
 }
 
-// ==================== 开放编辑 ====================
+// 开放编辑
 
 /** 打开开放编辑弹窗 */
 async function handleOpenEdit(row: EmployeePO) {
@@ -582,7 +582,7 @@ async function handleCancelOpenEdit(row: EmployeePO) {
   }
 }
 
-// ==================== 批量导入导出 ====================
+// 批量导入导出
 
 /** 批量导出 */
 async function handleBatchExport() {
@@ -717,7 +717,7 @@ function handleCloseImport() {
   };
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();

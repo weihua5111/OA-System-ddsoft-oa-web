@@ -61,7 +61,7 @@ export interface PortalPanelConfig {
   padding?: string;
 }
 
-/** ========== 面板配置 API ========== */
+/** 面板配置 API */
 
 /**
  * 获取面板配置
@@ -94,7 +94,7 @@ export function fetchPortalPanels() {
   });
 }
 
-/** ========== 面板项 API ========== */
+/** 面板项 API */
 
 /**
  * 获取面板项列表
@@ -167,7 +167,7 @@ export function sortPortalPanelItems(panelKey: string, itemIds: string[]) {
   });
 }
 
-/** ========== 面板分类 API ========== */
+/** 面板分类 API */
 
 /**
  * 获取面板分类列表
@@ -211,7 +211,7 @@ export function deletePortalPanelCategory(id: string) {
   });
 }
 
-/** ========== 统计 API ========== */
+/** 统计 API */
 
 /**
  * 获取热门面板项
@@ -246,7 +246,7 @@ export function searchPortalItems(panelKey: string, keyword: string, categoryId?
   });
 }
 
-/** ========== 用户操作 API ========== */
+/** 用户操作 API */
 
 /**
  * 访问面板项

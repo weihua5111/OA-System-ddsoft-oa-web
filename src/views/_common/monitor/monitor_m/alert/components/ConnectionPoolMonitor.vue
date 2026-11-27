@@ -28,7 +28,7 @@ defineOptions({ name: 'ConnectionPoolMonitor' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const cleanupLoading = ref(false);
 const autoRefresh = ref(true);
@@ -61,7 +61,7 @@ const historyData = ref<
 const chartRef = ref<HTMLDivElement | null>(null);
 let chartInstance: any = null;
 
-// ==================== 计算属性 ====================
+// 计算属性
 const usageRate = computed(() => {
   if (poolStats.value.maxPoolSize === 0) return 0;
   return ((poolStats.value.activeCount / poolStats.value.maxPoolSize) * 100).toFixed(1);
@@ -92,7 +92,7 @@ const statusText = computed(() => {
   return textMap[usageStatus.value];
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载连接池数据 */
 async function loadPoolStats() {
@@ -288,7 +288,7 @@ function stopAutoRefresh() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadPoolStats();
   setTimeout(() => {

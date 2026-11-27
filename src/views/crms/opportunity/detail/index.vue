@@ -88,7 +88,7 @@ const {
 
 const activeTab = ref<OpportunityDetailTab>('overview');
 
-/* ---------------- 页头 ---------------- */
+/* 页头 */
 
 /** 页头副行（原型：关联客户 / 主要联系人 / 下次跟进） */
 const subtitle = computed(() => {
@@ -139,7 +139,7 @@ const quoteSummary = computed(() => {
   ];
 });
 
-/* ---------------- 编辑商机 ---------------- */
+/* 编辑商机 */
 
 /**
  * 20261026-chenweihua：详情页的编辑入口与列表页共用同一个弹窗 ——
@@ -199,7 +199,7 @@ async function submitForm(payload: OpportunityFormSubmit): Promise<void> {
   }
 }
 
-/* ---------------- 各页签的列与动作 ---------------- */
+/* 各页签的列与动作 */
 
 const contactColumns = buildContactColumns({
   onCall: row => handleCall(row),
@@ -263,7 +263,7 @@ function handleExportActionLog(): void {
 /** 批量删除的选中行 */
 const selectedContacts = ref<CrmContact[]>([]);
 
-/* ---------------- 动作 ---------------- */
+/* 动作 */
 
 function handleTabChange(value: string | number | boolean): void {
   const tab = String(value) as OpportunityDetailTab;
@@ -300,7 +300,7 @@ function handleCall(row?: CrmContact): void {
   window.location.href = `tel:${phone}`;
 }
 
-/* ---------------- 卡面动作（按原型《商机详情》补齐） ---------------- */
+/* 卡面动作（按原型《商机详情》补齐） */
 
 /** 转移商机弹窗 */
 const transferShow = ref(false);
@@ -683,7 +683,7 @@ onMounted(() => {
     </template>
 
     <!--
-      20261029-chenweihua：原型的动作按钮在副行**下面**独占一行、左对齐，
+      20261029-chenweihua：原型的动作按钮在副行下面独占一行、左对齐，
       不是挤在页头右侧 —— 十个按钮放右端会被挤成两行，顺序也和原型对不上。
       这里把动作行放到正文区首位，顺序照原型从左到右排。
     -->

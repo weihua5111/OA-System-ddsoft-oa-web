@@ -39,7 +39,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 弹窗显示状态 */
 const show = computed({
@@ -69,7 +69,7 @@ const currentUser = ref({
 /** 已选择的成员 ID 集合 */
 const selectedIds = computed(() => new Set(selectedMembers.value.map(m => m.id)));
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 群名占位符 */
 const namePlaceholder = computed(() => {
@@ -84,7 +84,7 @@ const modalTitle = computed(() => {
   return props.mode === 'create' ? '创建群聊' : '群设置';
 });
 
-// ========== API 请求 ==========
+// API 请求
 
 /** 获取群信息 */
 async function fetchGroupInfo() {
@@ -225,7 +225,7 @@ function resetForm() {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 获取头像 URL */
 function getAvatarUrl(user: any): string {
@@ -247,7 +247,7 @@ function handleMemberSelect(members: any[]) {
   selectedMembers.value = members;
 }
 
-// ========== 监听器 ==========
+// 监听器
 
 /** 监听弹窗打开 */
 watch(

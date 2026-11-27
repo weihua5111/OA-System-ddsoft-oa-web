@@ -126,14 +126,14 @@ export function saveFormDesignInfo(data: Partial<FormDesignVo>): Promise<ApiResu
 /**
  * 保存表单内容（设计器保存流专用）
  *
- * 🔴 20261013-chenweihua：本函数是 `dataForm.vue` 保存流**唯一**的数据通道，
+ *  20261013-chenweihua：本函数是 `dataForm.vue` 保存流唯一的数据通道，
  *    替换了原先的裸 axios + 硬编码 `/dev-api`（违反《规范》§4.4）。
  *
  * <p><b>为什么不用 `saveFormContentInfo`（上面那个）</b>：
  * 它靠 URL 参数 {@code __rawResponse=1} 让 transform 返回完整 R 对象，
- * 但 **transform 里根本没有读这个参数的实现**（`grep -rn rawResponse src/` 只命中它自己的注释与调用）。
+ * 但 transform 里根本没有读这个参数的实现（`grep -rn rawResponse src/` 只命中它自己的注释与调用）。
  * 实际返回的是 `transform` 的 inner data 分支结果，即 `{ version: "1" }` ——
- * **没有 `code` 字段**，其调用方 `contentRes.code === 200` 恒为 false。
+ * 没有 `code` 字段，其调用方 `contentRes.code === 200` 恒为 false。
  * 那是个潜在缺陷（当前调用方 `FormDesignerToolbar.vue` 未被任何页面挂载，属死代码）。
  * 既然要接，就不接一个契约不成立的东西。</p>
  *
@@ -142,7 +142,7 @@ export function saveFormDesignInfo(data: Partial<FormDesignVo>): Promise<ApiResu
  * 走 transform 的「否则返回 inner data」分支 ⇒ 返回值就是 {@code {version}}。
  * 用「取到了 version」判成功，失败会走 axios reject 抛异常 —— 无需再判 code。</p>
  *
- * <p><b>⚠️ repeatSubmit 必须显式关闭</b>：设计器有 900ms 防抖自动保存，
+ * <p><b> repeatSubmit 必须显式关闭</b>：设计器有 900ms 防抖自动保存，
  * 而 `handleRepeatSubmit` 的窗口是 <5s 且比对 url+data 完全相同。
  * 不关掉它，「反复微调表单 → 自动保存」会被自己的拦截器静默吞掉，
  * 表现为「界面显示已保存、后端内容却是旧的」。这类问题只在用户
@@ -163,7 +163,7 @@ export function saveFormContent(data: {
     .post(
       '/admin/formDesign/formContentSave',
       data,
-      // 🔴 必须走 headers：`handleRepeatSubmit` 读的是 `config.headers.repeatSubmit`，
+      // 必须走 headers：`handleRepeatSubmit` 读的是 `config.headers.repeatSubmit`，
       //    而 `CustomAxiosRequestConfig` 里根本没有 repeatSubmit 字段
       //    （只有 skipGlobalError / retriedAfterRefresh），写在外层 TS 会直接报错。
       { headers: { repeatSubmit: false } }

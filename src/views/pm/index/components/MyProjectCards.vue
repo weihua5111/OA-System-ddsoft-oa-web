@@ -3,6 +3,7 @@
 import { computed } from 'vue';
 import type { PmProject } from '@/types/api/pm';
 import PmHealthBadge from '@/views/pm/components/PmHealthBadge.vue';
+import { showsHealth } from '@/views/pm/projects/components/project-meta';
 import { PROJECT_STATUS_LABEL } from './pmData';
 
 const props = defineProps<{ projects: PmProject[]; loading: boolean; error: boolean }>();
@@ -59,6 +60,7 @@ function statusLabel(p: PmProject): string {
             <span class="proj-pct">{{ Number(p.progress ?? 0) }}%</span>
           </span>
           <PmHealthBadge
+            v-if="showsHealth(p.status)"
             :health="p.health"
             :manual="p.healthManual"
             @detail="emit('open', { id: p.id, tab: 'overview' })"

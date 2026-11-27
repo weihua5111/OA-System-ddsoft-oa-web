@@ -17,9 +17,7 @@ import type {
   WorkNameVariable
 } from '../api/workflow/types';
 
-// ============================================================
 // 步骤定义 API 适配
-// ============================================================
 
 /** 获取流程步骤（通过流程定义ID） */
 export function fetchModelSteps(definitionId: string) {
@@ -85,9 +83,7 @@ export function fetchUpdateStepSort(data: { definitionId: string; stepIds: strin
   });
 }
 
-// ============================================================
 // 引导配置 API 适配
-// ============================================================
 
 /** 获取流程引导配置列表 */
 export function fetchGuideConfigList(definitionId: string) {
@@ -124,9 +120,7 @@ export function fetchBatchSaveGuideSteps(data: { definitionId: string; steps: Gu
   });
 }
 
-// ============================================================
 // 流程按钮配置 API 适配
-// ============================================================
 
 /** 获取流程按钮配置 */
 export function fetchFlowButtonConfig(definitionId: string) {
@@ -145,9 +139,7 @@ export function fetchSaveFlowButtonConfig(data: { definitionId: string; config: 
   });
 }
 
-// ============================================================
 // 条件表达式 API 适配
-// ============================================================
 
 /** 获取流程条件表达式 */
 export function fetchFlowConditionExpression(definitionId: string) {
@@ -166,9 +158,7 @@ export function fetchSaveFlowConditionExpression(data: { definitionId: string; e
   });
 }
 
-// ============================================================
 // 数据操作配置 API 适配
-// ============================================================
 
 /** 获取流程数据操作配置 */
 export function fetchDataOperationConfig(definitionId: string) {
@@ -187,9 +177,7 @@ export function fetchSaveDataOperationConfig(data: { definitionId: string; opera
   });
 }
 
-// ============================================================
 // 编号配置 API 适配
-// ============================================================
 
 /** 获取流程编号配置 */
 export function fetchSerialNumberConfig(definitionId: string) {
@@ -208,9 +196,7 @@ export function fetchSaveSerialNumberConfig(data: { definitionId: string; config
   });
 }
 
-// ============================================================
 // 表单字段属性链接 API 适配
-// ============================================================
 
 /** 获取表单字段属性链接配置 */
 export function fetchFormFieldAttriLink(definitionId: string) {
@@ -229,9 +215,7 @@ export function fetchSaveFormFieldAttriLink(data: { definitionId: string; links:
   });
 }
 
-// ============================================================
 // 表达式 API 适配
-// ============================================================
 
 /** 获取表达式变量列表 */
 export function fetchExpressionVariables(params?: { definitionId?: string }) {
@@ -259,9 +243,7 @@ export function fetchPreviewExpression(data: { expression: string; formData?: Re
   });
 }
 
-// ============================================================
 // 模块导出
-// ============================================================
 
 export default {
   // 步骤定义

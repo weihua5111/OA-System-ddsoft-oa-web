@@ -5,12 +5,12 @@
  * 依赖：types/geometry.ts、types/schema.ts（ViewState）、core/align.ts、core/spacing.ts、core/constants.ts
  * 被依赖：composables/useSnapEngine.ts
  * 约束：
- *   1. **网格与智能参考线互斥**（文档 09 §2.6）：两者同时生效会出现
+ *   1. 网格与智能参考线互斥（文档 09 §2.6）：两者同时生效会出现
  *      「参考线说对齐了、网格说没对齐」的视觉矛盾。开网格时只做网格，不出参考线。
  *   2. 阈值一律按「屏幕像素 ÷ zoom」换算到世界坐标 ——
  *      缩放到 800% 时 6 世界像素只有 0.75 屏幕像素，根本吸不住；
  *      缩到 5% 时 6 世界像素等于 120 屏幕像素，会把远处对象也吸过来。
- *   3. 本文件只做**决议**，不做 IO、不碰 DOM、不读 store ——
+ *   3. 本文件只做决议，不做 IO、不碰 DOM、不读 store ——
  *      偏好开关由调用方以参数传入，保证这部分逻辑可单测。
  */
 
@@ -26,7 +26,7 @@ import type { SpacingIndex } from './spacing';
 export type AlignIndex = ReturnType<typeof buildAlignIndex>;
 
 export interface SnapOptions {
-  /** 活动对象**未经修正**的包围盒（多选时是外框） */
+  /** 活动对象未经修正的包围盒（多选时是外框） */
   box: Rect;
   /** 参考线候选集（buildAlignIndex 的结果） */
   alignIndex: AlignIndex;
@@ -63,7 +63,7 @@ export interface SnapDecision {
   /** 需要绘制的等间距标记 */
   gaps: GapMark[];
   /**
-   * 本帧 X / Y 轴是否**因参考线**而吸住。
+   * 本帧 X / Y 轴是否因参考线而吸住。
    *
    * 存在的理由：dx 是 align.dx + spacing.dx 的和，混了等间距的修正量。
    * 吸附滞回要判「这一轴是不是被参考线吸住的」才能决定要不要放宽下一帧阈值，
@@ -116,7 +116,7 @@ export interface ResizeDecision {
 /**
  * 单轴反推被抓的是起边还是末边。
  *
- * @param farFixed 末边是否被锚定。锚定即说明抓的是**起边**
+ * @param farFixed 末边是否被锚定。锚定即说明抓的是起边
  * @param names [起边名, 末边名]，如 ['left', 'right']
  */
 function inferAxisEdge(farFixed: boolean, names: [string, string]): string {
@@ -126,7 +126,7 @@ function inferAxisEdge(farFixed: boolean, names: [string, string]): string {
 /**
  * 由「resize 起始盒 → 当前提议盒」反推抓的是哪条边。
  *
- * es-drager 的 `resize` 事件只给新的 left/top/width/height，**不给手柄方位**，
+ * es-drager 的 `resize` 事件只给新的 left/top/width/height，不给手柄方位，
  * 而吸附必须知道「哪条边在动、哪条被锚定」。与其去 DOM 上读 `.es-drager-dot[data-side]`，
  * 不如用纯几何反推：被锚定的那条边坐标不变，动的那条会变。
  * 这样推导是纯函数、可单测，也不依赖库内部 DOM 结构。
@@ -184,7 +184,7 @@ interface ResizeAxisResult {
 /**
  * 求单轴上被抓边的吸附量。
  *
- * 尺寸保护收口在这里：**尺寸保护优先于吸附** —— 宁可不吸，也不能把节点压成负尺寸。
+ * 尺寸保护收口在这里：尺寸保护优先于吸附 —— 宁可不吸，也不能把节点压成负尺寸。
  * 触发保护时把该轴已收集的参考线一并丢掉，免得画面提示「对齐了」而实际没生效。
  */
 function resolveResizeAxis(axis: 'x' | 'y', ctx: ResizeAxisContext): ResizeAxisResult {
@@ -217,7 +217,7 @@ function resolveResizeAxis(axis: 'x' | 'y', ctx: ResizeAxisContext): ResizeAxisR
 /**
  * resize 吸附。
  *
- * 与移动吸附的关键差异：resize 时**只有被抓的那条边在动**，对边被锚定。
+ * 与移动吸附的关键差异：resize 时只有被抓的那条边在动，对边被锚定。
  * 把整个盒子的「起边 / 中心 / 末边」都送进求解器会让锚定边也产生偏移，
  * 表现为「拖右边手柄，左边跟着跳」。所以这里走 solveEdge 的单值形式。
  *

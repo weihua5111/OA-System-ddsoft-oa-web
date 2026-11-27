@@ -11,7 +11,7 @@
  * 那时后端只有排名口径，回款与提成都无处可取。现在后端给了专用的提成聚合端点
  * （`GET /crm/stat/commission`），本页改接它，8 列一次给全。
  *
- * <p>20261031-chenweihua（BP-05a-2）：**行粒度 = 人 × 月**，
+ * <p>20261031-chenweihua（BP-05a-2）：行粒度 = 人 × 月，
  * 所以「时间」列取的是每一行自己的统计月份，不是一个全局的筛选月份 ——
  * 跨月筛出来的行，每行的时间各不相同。
  */
@@ -72,7 +72,7 @@ const ruleShow = ref(false);
 /**
  * 提成规则行。
  *
- * 20261030-chenweihua：原型的「提成规则说明」面板是**两张规则表** ——
+ * 20261030-chenweihua：原型的「提成规则说明」面板是两张规则表 ——
  * 一张按时间（第1年内 / 第2年内 / 第3年内及以上），一张按金额（10万以下 / 10万-20万 / 30万及以上）。
  */
 interface CommissionRuleRow {
@@ -127,7 +127,7 @@ const RULE_NOTE = '当规则1和规则2同时满足时，以合计金额最高�
  * 金额档的修正说明。
  *
  * 20261031-chenweihua（BP-05a-2）：原型只写了三档，中间空着的 20万~30万
- * 在实现里按 1% → 2% → 3% 的线性中间值补成 2.5%。这一档**不是原型里本来就有的**，
+ * 在实现里按 1% → 2% → 3% 的线性中间值补成 2.5%。这一档不是原型里本来就有的，
  * 页面上必须写明是补的 —— 不写，用户会以为原型写过这一档。
  */
 const AMOUNT_RULE_FIX_NOTE =
@@ -239,7 +239,7 @@ function toRows(list: CrmCommissionVO[]): CommissionRow[] {
  * 按页签裁剪行。
  *
  * 20261031-chenweihua（BP-05a-2）：「下属提成」原先与「我的提成」同口径（都只筛自己），
- * 切过去等于没切。现在按**当前登录人所在部门**收敛 ——
+ * 切过去等于没切。现在按当前登录人所在部门收敛 ——
  * 后端没有部门树端口，下属集合无法枚举，只能取到「本部门内可见」这一档。
  */
 function filterByTab(list: CommissionRow[], tab: CommissionTab): CommissionRow[] {
@@ -295,7 +295,7 @@ const columns = computed<DataTableColumns<CommissionRow>>(() => [
 /**
  * 导出列（按原型表头文案）。
  *
- * 20261031-chenweihua（BP-05a-2 补导出）：key 必须是**后端 VO 的属性名** ——
+ * 20261031-chenweihua（BP-05a-2 补导出）：key 必须是后端 VO 的属性名 ——
  * 导出接口按 getter 反射从行对象取值，key 对不上那一列就是空的。
  * 页面行结构里叫 name / dealOrder，VO 里叫 ownerName / dealOrderCount。
  */

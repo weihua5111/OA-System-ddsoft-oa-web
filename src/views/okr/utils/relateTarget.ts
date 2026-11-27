@@ -2,17 +2,17 @@
  * OKR 通用关联 —— 业务对象类型的前后端词汇翻译 + 展示信息补全
  *
  * 20261110-chenweihua：为什么单独一个文件
- * 「关联业务对象」这条链路上有三件事在 KR 详情页和目标详情页**完全一样**，
+ * 「关联业务对象」这条链路上有三件事在 KR 详情页和目标详情页完全一样，
  * 但后端和前端各用一套词汇、且都只有一半信息：
  *
- * 1. **类型码两套写法**。落库的 `target_type` 是下划线口径（`key_result` / `flow_instance`），
+ * 1. 类型码两套写法。落库的 `target_type` 是下划线口径（`key_result` / `flow_instance`），
  *    选择器组件的 `RelateType` 是驼峰口径（`keyResult` / `flowInstance`）。
  *    映射表只在这里写一份：两边各抄一份的话，将来后端加一档，漏改的那半会静默把
  *    `keyResult` 存成 `undefined`，接口照样 200，只是那条关联永远查不出来。
- * 2. **关联表只存 id，不存标题**。后端 `fe_okr_relation` 是纯关系表，
+ * 2. 关联表只存 id，不存标题。后端 `fe_okr_relation` 是纯关系表，
  *    页面要显示「关联了什么」必须按 id 现取业务域详情 —— 取不到就退化成
  *    「类型 · #尾号」，绝不为标题去调列表接口做 N+1（详见 `loadRelateTitles`）。
- * 3. **哪些对象能跳回原详情页**。任务/项目/合同/客户/目标/KR 有按 id 的详情路由，
+ * 3. 哪些对象能跳回原详情页。任务/项目/合同/客户/目标/KR 有按 id 的详情路由，
  *    日程与流程实例没有，这里返回 null，页面据此不渲染链接。
  *
  * 中文标签直接读 `RELATE_MODULE_MAP[].label`，不再本地维护第二份字典：
@@ -87,7 +87,7 @@ export const OKR_RELATE_MODULES: RelateType[] = RELATE_ALL_TYPES.filter(type => 
  *
  * 20261110-chenweihua：地址逐条取自 `okr/graph` 已在用的那套映射（同一需求、同一口径，
  * 图谱能跳对的页面这里就能跳对）；客户详情走 query 而不是 path，与 CRM 现有实现一致。
- * 🔴 日程与流程实例**刻意返回 null**：
+ *  日程与流程实例刻意返回 null：
  * - 流程实例的详情页要 `dataId` + `formId` 两个参数，关联表里只有 instanceId，硬跳会白屏；
  * - 日程后端没有按 id 的查询端点，连标题都取不到，跳到列表页等于没跳。
  */
@@ -164,11 +164,11 @@ export interface RelateTitleRef {
  * 批量补标题，返回 `relateKey(类型, id) → 标题` 的映射（取不到的键不会出现在结果里）。
  *
  * 取舍（改动前请先读）：
- * - **按 distinct 键并发，不串行**。串行会让 N 条关联变成 N 个来回；这里用 map 内部自带
+ * - 按 distinct 键并发，不串行。串行会让 N 条关联变成 N 个来回；这里用 map 内部自带
  *   try/catch，`Promise.all` 不会因单个失败整体 reject，等价于 allSettled 但不依赖 ES2020 lib。
- * - **失败只吞不报**。被删除的对象、无权限的对象都会 404/403，弹一排错误提示是骚扰；
+ * - 失败只吞不报。被删除的对象、无权限的对象都会 404/403，弹一排错误提示是骚扰；
  *   页面显示兜底文案，用户要确认就去原模块看。
- * - **不为标题做任何列表接口兜底**。按列表翻页找一个 id 是 N+1 的另一种写法，
+ * - 不为标题做任何列表接口兜底。按列表翻页找一个 id 是 N+1 的另一种写法，
  *   数据量一大就把详情页拖死，收益只是把「#尾号」换成标题，不值。
  */
 export async function loadRelateTitles(refs: RelateTitleRef[]): Promise<Map<string, string>> {

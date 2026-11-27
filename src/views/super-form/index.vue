@@ -37,7 +37,7 @@ defineOptions({ name: 'SuperFormConfig' });
 const message = useMessage();
 const router = useRouter();
 
-// ===================== 列表数据 =====================
+// 列表数据
 const loading = ref(false);
 const tableData = ref<SuperFormConfig[]>([]);
 const total = ref(0);
@@ -120,7 +120,7 @@ function handlePageSizeChange(size: number) {
   loadData();
 }
 
-// ===================== 下拉数据源 =====================
+// 下拉数据源
 const formOptions = ref<{ label: string; value: number }[]>([]);
 const formMap = ref<Record<string, string>>({});
 const tableOptions = ref<{ label: string; value: string }[]>([]);
@@ -191,7 +191,7 @@ async function loadFields(formId: number | null) {
   }
 }
 
-// ===================== 抽屉：新增 / 编辑 =====================
+// 抽屉：新增 / 编辑
 const drawerVisible = ref(false);
 const drawerLoading = ref(false);
 const isEdit = ref(false);
@@ -435,7 +435,7 @@ async function handleSubmit() {
   }
 }
 
-// ===================== 删除 =====================
+// 删除
 const deletingIds = ref<Set<string>>(new Set());
 async function handleDelete(row: SuperFormConfig) {
   if (deletingIds.value.has(row.id as string)) return;
@@ -456,7 +456,7 @@ async function handleDelete(row: SuperFormConfig) {
   }
 }
 
-// ===================== 表格列 =====================
+// 表格列
 /** 跳到该配置下的实例列表（带 configId 过滤） */
 function handleInstances(row: SuperFormConfig) {
   router.push({ path: '/super-form-instance/list', query: { configId: String(row.id) } });
@@ -541,7 +541,7 @@ const columns: DataTableColumns<SuperFormConfig> = [
   }
 ];
 
-// ===================== 生命周期 =====================
+// 生命周期
 onMounted(() => {
   loadSelectSources();
   loadData();

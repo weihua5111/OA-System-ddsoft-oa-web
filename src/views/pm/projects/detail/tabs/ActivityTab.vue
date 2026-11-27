@@ -2,7 +2,15 @@
 // 20261127-chenweihua：活动流——字段级 diff 时间线（before→after NTag 对），按对象类型筛选
 import { computed, ref, watch } from 'vue';
 import dayjs from 'dayjs';
-import { pmActivityApi } from '@/service/api/pm';
+import {
+  pmActivityApi,
+  pmChangeApi,
+  pmDocApi,
+  pmIssueApi,
+  pmMilestoneApi,
+  pmRiskApi,
+  pmTaskApi
+} from '@/service/api/pm';
 import type { PmActivity } from '@/types/api/pm';
 
 const props = defineProps<{ projectId: string }>();
@@ -34,24 +42,72 @@ const TARGET_OPTIONS = [
 
 const TARGET_LABEL: Record<string, string> = Object.fromEntries(TARGET_OPTIONS.map(o => [o.value, o.label]));
 
+/** 活动只存 targetId，按类型批量补名称；已删除对象详情 404，降级显示 */
+const targetNames = ref<Record<string, string>>({});
+
+const RESOLVERS: Record<string, (id: string) => Promise<string>> = {
+  task: async id => {
+    const t = (await pmTaskApi.detail(id)) as { title?: string };
+    return t?.title || '';
+  },
+  milestone: async id => (await pmMilestoneApi.detail(id)).name || '',
+  risk: async id => (await pmRiskApi.detail(id)).riskCode || '',
+  issue: async id => (await pmIssueApi.detail(id)).issueCode || '',
+  change: async id => (await pmChangeApi.detail(id)).changeCode || '',
+  doc: async id => ((await pmDocApi.detail(id)) as unknown as { name?: string }).name || ''
+};
+
+async function resolveTargets(list: PmActivity[]) {
+  const pending = list.filter(a => RESOLVERS[a.targetType] && !targetNames.value[`${a.targetType}:${a.targetId}`]);
+  await Promise.all(
+    pending.map(async a => {
+      const key = `${a.targetType}:${a.targetId}`;
+      try {
+        const name = await RESOLVERS[a.targetType](String(a.targetId));
+        targetNames.value[key] = name || '（无标题）';
+      } catch {
+        targetNames.value[key] = '（已删除）';
+      }
+    })
+  );
+}
+
+function targetText(a: PmActivity): string {
+  const name = targetNames.value[`${a.targetType}:${a.targetId}`];
+  const type = TARGET_LABEL[a.targetType] || a.targetType;
+  if (name) return `${type}「${name}」`;
+  // 未支持解析的类型：截断 ID 避免整串雪花码撑破布局，完整值放 title
+  const id = String(a.targetId);
+  return `${type} #${id.length > 8 ? `…${id.slice(-6)}` : id}`;
+}
+
+function targetFull(a: PmActivity): string {
+  return `${TARGET_LABEL[a.targetType] || a.targetType} #${a.targetId}`;
+}
+
 async function load() {
+  const pid = props.projectId;
   loading.value = true;
   loadError.value = false;
   try {
     const res = await pmActivityApi.page({
-      projectId: props.projectId,
+      projectId: pid,
       targetType: targetType.value || undefined,
       pageNum: pageNum.value,
       pageSize
     });
+    if (pid !== props.projectId) return;
     if (res) {
       rows.value = res.rows || [];
       total.value = Number(res.total || 0);
+      resolveTargets(rows.value).catch(() => {});
     } else {
       loadError.value = true;
     }
+  } catch {
+    if (pid === props.projectId) loadError.value = true;
   } finally {
-    loading.value = false;
+    if (pid === props.projectId) loading.value = false;
   }
 }
 
@@ -136,10 +192,48 @@ function parseDiffs(a: PmActivity): FieldDiff[] {
   }
 }
 
-function diffText(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '空';
+/** 枚举码转中文；status 按对象类型优先，避免 risk.open 与 issue.open 语义不同 */
+const STATUS_BY_TYPE: Record<string, Record<string, string>> = {
+  risk: { open: '开放中', occurred: '已发生', closed: '已关闭' },
+  issue: { open: '待处理', doing: '处理中', resolved: '已解决', closed: '已关闭' },
+  change: { created: '已创建', pending: '待决议', approved: '已通过', rejected: '已驳回' }
+};
+const STATUS_LABEL: Record<string, string> = {
+  todo: '待处理',
+  doing: '进行中',
+  reviewing: '评审中',
+  testing: '测试中',
+  done: '已完成',
+  closed: '已关闭',
+  open: '待处理',
+  occurred: '已发生',
+  created: '已创建',
+  pending: '待决议',
+  approved: '已通过',
+  rejected: '已驳回',
+  planning: '规划中',
+  active: '进行中',
+  on_hold: '挂起',
+  completed: '已完成',
+  archived: '已归档',
+  draft: '草稿'
+};
+const VALUE_LABEL: Record<string, Record<string, string>> = {
+  level: { red: '红', yellow: '黄', green: '绿' },
+  health: { green: '正常', yellow: '预警', red: '风险' },
+  priority: { P0: 'P0 紧急', P1: 'P1 高', P2: 'P2 中', P3: 'P3 低' }
+};
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+function diffText(v: unknown, field = '', ttype = ''): string {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'boolean') return v ? '是' : '否';
   if (typeof v === 'object') return JSON.stringify(v);
-  return String(v);
+  const s = String(v);
+  if (ISO_DATE.test(s)) return s.slice(0, 10);
+  if (field === 'status') return STATUS_BY_TYPE[ttype]?.[s] || STATUS_LABEL[s] || s;
+  return VALUE_LABEL[field]?.[s] || s;
 }
 
 function fieldLabel(f: string): string {
@@ -188,7 +282,7 @@ const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
             <span class="act-head">
               <b class="act-user">{{ a.operatorName || '系统' }}</b>
               <NTag size="small" :bordered="false">{{ actionLabel(a.action) }}</NTag>
-              <span class="act-target">{{ TARGET_LABEL[a.targetType] || a.targetType }} #{{ a.targetId }}</span>
+              <span class="act-target" :title="targetFull(a)">{{ targetText(a) }}</span>
             </span>
           </template>
           <template #footer>
@@ -197,9 +291,13 @@ const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
           <div v-if="parseDiffs(a).length" class="diff-list">
             <div v-for="(d, i) in parseDiffs(a)" :key="i" class="diff-row">
               <span class="diff-field">{{ fieldLabel(d.field) }}</span>
-              <NTag size="small" :bordered="false" class="diff-before">{{ diffText(d.before) }}</NTag>
+              <NTag size="small" :bordered="false" class="diff-before">
+                {{ diffText(d.before, d.field, a.targetType) }}
+              </NTag>
               <span class="diff-arrow">→</span>
-              <NTag size="small" type="info" :bordered="false" class="diff-after">{{ diffText(d.after) }}</NTag>
+              <NTag size="small" type="info" :bordered="false" class="diff-after">
+                {{ diffText(d.after, d.field, a.targetType) }}
+              </NTag>
             </div>
           </div>
         </NTimelineItem>

@@ -54,7 +54,7 @@ interface Props {
   sessionType?: 'friend' | 'group';
 }
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 弹窗显示状态 */
 const show = computed({
@@ -88,7 +88,7 @@ const currentUserId = computed(() => getCurrentUserId());
 /** System Design Store - 用于获取用户头像和性别 */
 const systemDesignStore = useSystemDesignStore();
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 格式化后的消息列表（按日期分组） */
 const groupedMessages = computed(() => {
@@ -116,7 +116,7 @@ const currentSessionType = computed(() => {
   return props.sessionType;
 });
 
-// ========== 格式化方法 ==========
+// 格式化方法
 
 /** 格式化日期 */
 function formatDate(timestamp: string | number | undefined): string {
@@ -547,7 +547,7 @@ function getTextContent(msg: any): string {
   return content.replace(/<[^>]+>/g, '').substring(0, 100);
 }
 
-// ========== API 请求 ==========
+// API 请求
 
 /** 获取聊天记录：有关键字时走服务端搜索，否则用 store 本地过滤 */
 async function fetchHistory() {
@@ -628,7 +628,7 @@ async function fetchHistory() {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 切换 Tab */
 function handleTabChange(tab: string) {
@@ -709,7 +709,7 @@ function downloadFile(file: any) {
   a.click();
 }
 
-// ========== 监听器 ==========
+// 监听器
 
 /** 监听弹窗打开，加载数据 */
 watch(

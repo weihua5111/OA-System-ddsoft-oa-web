@@ -3,20 +3,20 @@
  *
  * 20261106-chenweihua：从页面里抽出来的原因有三个，每一个都会在页面上出错：
  *
- * 1. **前后值有两条完全不同的编码**。`OkrChangeRecorder.recordFieldChanges` 是
+ * 1. 前后值有两条完全不同的编码。`OkrChangeRecorder.recordFieldChanges` 是
  *    「改了几个字段就写几条」，每条只放那个字段的标量 JSON（`8500` / `"标题"`），
- *    `fieldName` 非空；而 `recordCreate` / `recordDelete` 放的是**整对象快照**
+ *    `fieldName` 非空；而 `recordCreate` / `recordDelete` 放的是整对象快照
  *    （`{"title":"…","weight":30,…}`），`fieldName` 为 null。
  *    旧页面对两者都用同一个正则去扫顶层键值，字段级的裸标量（`8500`）压根没有键，
  *    于是「改了目标值」这类最需要看的记录在界面上是空的。
- * 2. **jsonb 到前端是字符串**。Java 侧 `before_value` 声明成 `String` 且没挂 typeHandler，
+ * 2. jsonb 到前端是字符串。Java 侧 `before_value` 声明成 `String` 且没挂 typeHandler，
  *    收到的永远是 JSON 文本，解析统一走 `parseChangeValue()`（解不出就原样返回，不改写）。
- * 3. **判据要落在 code 上，不是中文文案上**。动作是封闭枚举 `ChangeActionEnum`，
+ * 3. 判据要落在 code 上，不是中文文案上。动作是封闭枚举 `ChangeActionEnum`，
  *    旧页面用 `action.includes('目标值')` 这种字符串匹配来计数与配色 ——
  *    `action` 里根本没有中文（中文在 `changeReason`），于是四个统计卡恒为 0。
  *
  * 「不做深解析」这条老约束在这里仍然成立，但含义要说清楚：不深解析指的是
- * **不把快照 parse 成对象再回写**（留痕是事实，事实不改），展示时该 parse 就得 parse，
+ * 不把快照 parse 成对象再回写（留痕是事实，事实不改），展示时该 parse 就得 parse，
  * 否则界面上只剩一坨转义文本。
  */
 import type { ChangeAction, OkrChangeLog } from '@/types/api/okr';
@@ -28,7 +28,7 @@ import { PLACEHOLDER } from './format';
  * 把留痕的 jsonb 文本还原成可展示的值。
  *
  * 后端 `before_value` 是 jsonb 列、Java 侧声明为 `String` 且没挂 typeHandler，
- * 因此收到的是 **JSON 原文字符串**（整对象变更为 `{"progress":30}`，字段级为 `30`）。
+ * 因此收到的是 JSON 原文字符串（整对象变更为 `{"progress":30}`，字段级为 `30`）。
  * 解得出对象就交给调用方渲染，解不出（本来就是个裸值）原样返回，不做改写。
  *
  * 20261106-chenweihua:实现放在纯函数层而不是 service/api ——
@@ -61,7 +61,7 @@ export interface ChangeDiff {
  *
  * 键取自 `OkrChangeRecorder.trace()` 实际会遍历到的实体属性（审计列与
  * `NOT_TRACED` 里的 progress / currentValue / score 不会出现）。
- * 🔴 没登记的字段返回原始字段名而不是空 —— 留痕页上「变更了什么」是检索入口，
+ *  没登记的字段返回原始字段名而不是空 —— 留痕页上「变更了什么」是检索入口，
  * 显示成空白等于把这条记录变成无法检索。
  */
 export const CHANGE_FIELD_LABEL: Record<string, string> = {
@@ -179,7 +179,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * 把一条留痕拆成「字段 / 变更前 / 变更后」若干行。
  *
  * - 字段级（`fieldName` 非空）：一行，两侧是标量 JSON；
- * - 整对象（新建 / 删除）：按快照的键展开，🔴 两侧都解析不出对象时退化为
+ * - 整对象（新建 / 删除）：按快照的键展开， 两侧都解析不出对象时退化为
  *   「整段原文各显示一行」，宁可把原始 JSON 摆出来，也不给一个空区块让人以为没改。
  */
 export function buildChangeDiff(log: OkrChangeLog): ChangeDiff[] {
@@ -229,7 +229,7 @@ function objectValue(value: unknown, key: string): unknown {
  * `nameById` 是一张跨类型的全局 ID 表（目标标题 / KR 标题 / 周期名放在一起即可）——
  * 这些 id 都是雪花 ID，天然不撞号，按类型分表只是把一次查表拆成三次分支。
  *
- * 🔴 查不到时显示 ID 而不是空串：「哪个对象被改了」是留痕页的主语。
+ *  查不到时显示 ID 而不是空串：「哪个对象被改了」是留痕页的主语。
  * 三级回落尤其为删除类留痕而设——被删的实体早已不在字典里，只有快照还留着名字，
  * 而「被删的是什么」正是那条记录唯一要看的东西。
  */

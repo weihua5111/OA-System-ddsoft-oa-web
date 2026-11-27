@@ -56,7 +56,7 @@ const currentThreadCpuTime = computed(() =>
   currentThread.value?.cpuTimeNanos ? `${(currentThread.value.cpuTimeNanos / 1000000).toFixed(2)} ms` : '-'
 );
 
-// ==================== 状态====================
+// 状态
 const tableLoading = ref(false);
 const threadList = ref<ThreadInfo[]>([]);
 const searchKeyword = ref('');
@@ -64,7 +64,7 @@ const selectedState = ref<ThreadState | null>(null);
 const showDetailModal = ref(false);
 const currentThread = ref<ThreadInfo | null>(null);
 
-// ==================== 计算属性====================
+// 计算属性
 const stateOptions: SelectOption[] = [{ label: '全部状态', value: null }, ...threadStateOptions];
 
 const filteredThreads = computed(() => {
@@ -89,7 +89,7 @@ const filteredThreads = computed(() => {
   return result;
 });
 
-// ==================== 表格列定义====================
+// 表格列定义
 const columns: DataTableColumns<ThreadInfo> = [
   {
     title: '线程ID',
@@ -184,7 +184,7 @@ const columns: DataTableColumns<ThreadInfo> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 获取线程列表 */
 async function loadThreadList() {
@@ -415,7 +415,7 @@ function handleReset() {
   selectedState.value = null;
 }
 
-// ==================== 监听 ====================
+// 监听
 watch(
   () => props.project,
   () => {

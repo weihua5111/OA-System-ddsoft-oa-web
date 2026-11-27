@@ -94,12 +94,14 @@ async function apply() {
     applying.value = false;
   }
 }
+const modalStyle = { width: '760px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
   <NModal
     :show="show"
     preset="card"
+    :style="modalStyle"
     :title="title"
     class="level-modal"
     :bordered="false"

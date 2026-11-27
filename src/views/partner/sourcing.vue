@@ -125,10 +125,10 @@ function resetSearch(): void {
   strategyFilter.value = null;
 }
 
-// ---------- 新建询价单 ----------
+// 新建询价单
 const createVisible = ref(false);
 
-// ---------- 行级操作弹窗（邀请 / 报价 / 取消）----------
+// 行级操作弹窗（邀请 / 报价 / 取消）
 const actionTarget = ref<Rfq | null>(null);
 const action = ref<'invite' | 'quote' | 'cancel' | null>(null);
 
@@ -137,7 +137,7 @@ function openAction(rfq: Rfq, kind: 'invite' | 'quote' | 'cancel'): void {
   action.value = kind;
 }
 
-// ---------- 比价矩阵 ----------
+// 比价矩阵
 const matrixVisible = ref(false);
 const matrixModalStyle = { width: '1080px' };
 const matrixTarget = ref<Rfq | null>(null);
@@ -155,7 +155,7 @@ async function onShortlist(payload: { quoteId: string; shortlisted: boolean }): 
   await setQuoteShortlist(payload.quoteId, payload.shortlisted);
 }
 
-// ---------- 定标 ----------
+// 定标
 const awardVisible = ref(false);
 const awardModalStyle = { width: '880px' };
 const awardTarget = ref<Rfq | null>(null);

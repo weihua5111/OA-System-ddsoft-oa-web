@@ -56,7 +56,7 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const submitting = ref(false);
 const approvalData = ref<FlowApprovalData | null>(null);
@@ -81,7 +81,7 @@ const showTransferModal = ref(false);
 // - delegate：调用 fetchDelegateTask（独立接口）
 // - transfer：调用 fetchTransferTask（独立接口）
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载数据 */
 async function loadData() {
@@ -259,7 +259,7 @@ function getResultText(result: string): string {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
 });

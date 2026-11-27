@@ -39,7 +39,7 @@ defineOptions({ name: 'FreeFlowAppAllocation' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const submitting = ref(false);
 const modalVisible = ref(false);
@@ -136,7 +136,7 @@ const allAppList = ref<Application[]>([]);
 /** 分类列表 */
 const groupList = ref<AppGroup[]>([]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载快捷应用列表
@@ -303,7 +303,7 @@ async function handleRefresh() {
   await loadData();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
   loadAllApps();

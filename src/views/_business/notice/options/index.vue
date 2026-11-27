@@ -67,7 +67,7 @@ const message = useMessage();
 const dialog = useDialog();
 const authStore = useAuthStore();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const noticeOptions = ref<SysNoticeOptions[]>([]);
 const currentTab = ref('list');
@@ -95,7 +95,7 @@ const editForm = ref<SysNoticeOptions>({});
 const userOptionsForm = reactive<Record<string, string | boolean>>({});
 const noticeOptionsApiAvailable = ref(true);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns: DataTableColumns<SysNoticeOptions> = [
   { title: '选项标签', key: 'optionLabel', width: 150 },
   { title: '选项键', key: 'optionKey', width: 150 },
@@ -164,7 +164,7 @@ const columns: DataTableColumns<SysNoticeOptions> = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 const filteredOptions = computed(() => {
   let list = noticeOptions.value;
   if (searchKeyword.value) {
@@ -192,7 +192,7 @@ const groupedOptions = computed(() => {
   return groups;
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载通知选项列表
@@ -413,7 +413,7 @@ function getOptionInputType(option: SysNoticeOptions): 'switch' | 'checkbox' | '
   return 'input';
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadNoticeOptions();
 });

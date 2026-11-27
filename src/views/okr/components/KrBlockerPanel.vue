@@ -7,7 +7,7 @@
  * 所以整块界面永远显示空白。本版按真实契约重写，并把后端已存在的 6 个写动作接上。
  *
  * 三条来自后端的约束（决定界面形态，不是随意选的）：
- * 1. 🔴 状态 4 档（open/resolving/resolved/closed）与「已升级」是两回事：
+ * 1. 状态 4 档（open/resolving/resolved/closed）与「已升级」是两回事：
  *    `escalated` 是独立标记列，升级后即使撤回也保持 '1'（「曾经升级过」是复盘要读的事实），
  *    所以界面用徽章表达升级痕迹，不把它做成第五个状态。
  * 2. 解决说明必填、关闭原因必填 —— 后端 `resolve`/`close` 直接校验字符串非空，
@@ -17,7 +17,7 @@
  * `blocker_type` 后端没有词表（只有 DDL 默认值 'other'，契约 Q14 未拍板），
  * 登记表单因此不提供分类下拉，避免前端造一套后端不认的取值。
  *
- * 🔴 组件只 emit，不发请求：写接口与成功后的刷新由页面编排（模块约定 #4）。
+ *  组件只 emit，不发请求：写接口与成功后的刷新由页面编排（模块约定 #4）。
  */
 import { computed, reactive, ref } from 'vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';
@@ -68,7 +68,7 @@ const escalateUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(nu
 /** 登记负责人姓名回显（不提交） */
 const createOwnerName = ref('');
 
-/* ---------- 未了结 / 已了结分组 ---------- */
+/* 未了结 / 已了结分组 */
 
 /** 未闭环的两态排前面：风险看板与本页共用同一判据（open + resolving） */
 const isOpen = (status: BlockerStatus) => status === 'open' || status === 'resolving';
@@ -76,7 +76,7 @@ const isOpen = (status: BlockerStatus) => status === 'open' || status === 'resol
 const openBlockers = computed(() => props.blockers.filter(b => isOpen(b.status)));
 const settledBlockers = computed(() => props.blockers.filter(b => !isOpen(b.status)));
 
-/* ---------- 登记 ---------- */
+/* 登记 */
 
 const showCreate = ref(false);
 const createForm = reactive({
@@ -150,7 +150,7 @@ function submitCreate(): void {
   showCreate.value = false;
 }
 
-/* ---------- 需要填写说明的动作 ---------- */
+/* 需要填写说明的动作 */
 
 type PendingKind = 'resolve' | 'close' | 'escalate';
 
@@ -223,7 +223,7 @@ function submitReason(): void {
 }
 
 function actionsOf(blocker: OkrBlocker): OkrBlockerAction[] {
-  // 🔴 顺序即展示顺序；后端会拒绝的组合（已解决/已关闭再升级、非 open 再标记处理中）不出现
+  // 顺序即展示顺序；后端会拒绝的组合（已解决/已关闭再升级、非 open 再标记处理中）不出现
   if (blocker.status === 'closed') return ['remove'];
   const list: OkrBlockerAction[] = [];
   if (blocker.status === 'open') list.push('resolving');

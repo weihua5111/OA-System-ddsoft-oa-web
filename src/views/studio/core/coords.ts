@@ -33,7 +33,7 @@ export interface ContainerSize {
 /**
  * 客户端坐标 → 世界坐标。
  *
- * 减去容器矩形是**必须的**：画布不贴着页面左上角（左边有素材面板、上面有顶栏），
+ * 减去容器矩形是必须的：画布不贴着页面左上角（左边有素材面板、上面有顶栏），
  * 漏掉 `- left` 会让投放点整体偏移一个面板宽度，且缩放后更容易被误判成「吸附不准」。
  */
 export function clientToWorld(client: Point, box: ContainerBox, view: ViewState): Point {

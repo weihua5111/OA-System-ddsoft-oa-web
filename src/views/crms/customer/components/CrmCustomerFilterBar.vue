@@ -90,7 +90,7 @@ const filtersActive = computed(() =>
 /**
  * 打开高级筛选面板。
  *
- * 20261027-chenweihua：公海 / 垃圾客户页的「高级筛选」按钮在**工具栏**上，
+ * 20261027-chenweihua：公海 / 垃圾客户页的「高级筛选」按钮在工具栏上，
  * 而高级面板长在筛选栏里 —— 这里把开关暴露出去，工具栏按钮才能打开它。
  */
 function openAdvanced(): void {
@@ -256,7 +256,7 @@ onMounted(() => {
         <!--
  20261123-chenweihua：NSpace 不传 align 时子项容器默认拉伸到行高，
          「高级筛选」文字按钮比查询/重置矮一截、贴在容器顶部，文字看着偏上，
-         这里让三个按钮统一垂直居中 
+         这里让三个按钮统一垂直居中
 -->
         <NSpace :size="8" :wrap="false" align="center">
           <NButton type="primary" :loading="loading" @click="emit('search')">查询</NButton>

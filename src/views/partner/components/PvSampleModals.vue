@@ -20,7 +20,7 @@ defineOptions({ name: 'PvSampleModals' });
 
 const modalStyle = { width: '560px' };
 
-// ---------------------------------------------------------------- 送检 / 重新送检
+// 送检 / 重新送检
 const submitShow = ref(false);
 const submitForm = ref({
   partnerId: null as string | null,
@@ -77,7 +77,7 @@ function doSubmit(): void {
   if (ok) submitShow.value = false;
 }
 
-// ---------------------------------------------------------------- 启动验收
+// 启动验收
 const startTarget = ref<SampleCheck | null>(null);
 const startForm = ref({ inspector: '' });
 function openStart(s: SampleCheck): void {
@@ -90,7 +90,7 @@ function doStart(): void {
   if (ok) startTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 出具结论
+// 出具结论
 const concludeTarget = ref<SampleCheck | null>(null);
 const concludeForm = ref({
   inspector: '',
@@ -126,7 +126,7 @@ function doConclude(): void {
   if (ok) concludeTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 取消
+// 取消
 const cancelTarget = ref<SampleCheck | null>(null);
 const cancelForm = ref({ operator: '', reason: '' });
 function openCancel(s: SampleCheck): void {

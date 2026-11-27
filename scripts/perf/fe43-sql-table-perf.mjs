@@ -4,7 +4,7 @@
  * 数据来源：真实 PostgreSQL，`SELECT generate_series(1,10000)`，
  * 经后端真实端点 /database/sql/query/paged 返回。无 mock、无造假数据。
  *
- * 🔴 踩坑记录：
+ *  踩坑记录：
  *   1. 绝不用「宽通配」page.route 过滤（如按 studio 前缀整片拦）—— 会拦掉 SPA 导航
  *      URL，页面根本起不来，所有测量都是 0（假通过）。本脚本只在压测场景精确拦截
  *      后端源 /dev-api/database/sql/query/paged。
@@ -12,7 +12,7 @@
  *      —— 选错元素会得到 scrolledPx=0 的「60fps」假数据。
  *   3. token 只存内存，必须先在浏览器上下文 POST /auth/login 拿 refresh cookie。
  *
- * 🔴 20261013 修复后复测（commit ac316e07）：
+ *  20261013 修复后复测（commit ac316e07）：
  *   ResultTable.vue 原用 `pageRows.length > pageSize` 判渲染 ⇒ 恒为假 ⇒ 分页器永不渲染。
  *   修复后改用 utils/resultPaging.ts 的 analyzePage（判据＝「本页是否读满」）。
  *   本轮 run() 的主流程已改为验证这次修复：
@@ -321,7 +321,7 @@ async function run() {
 
   await page.waitForTimeout(2000);
 
-  // ============ R1：万行结果集 —— 核心验收：分页器是否渲染 + 能否翻页 ============
+  // R1：万行结果集 —— 核心验收：分页器是否渲染 + 能否翻页
   // 全程无任何 page.route 拦截，后端返回什么就是什么。
   await typeSql(page, TEN_K_SQL);
 
@@ -373,7 +373,7 @@ async function run() {
   out.retest.domAfterPaging = await page.evaluate(COUNT);
   out.retest.uiErrorsAfterPaging = await page.evaluate(UI_ERRORS);
 
-  // ============ R2：10 行小结果集 —— 分页器必须「不」渲染（否则是死入口） ============
+  // R2：10 行小结果集 —— 分页器必须「不」渲染（否则是死入口）
   await typeSql(page, TEN_ROW_SQL);
   const smallRespPromise = page
     .waitForResponse(r => r.url().includes('/database/sql/query/paged'), { timeout: 60000 })
@@ -396,7 +396,7 @@ async function run() {
   Object.assign(out.smallSet, await paginationSnapshot(page));
   log('R2 paginationRendered =', out.smallSet.paginationRendered, '(期望 false)');
 
-  // ============ R3：恰好一页（truncated=false）—— 证明修复代码本身已生效 ============
+  // R3：恰好一页（truncated=false）—— 证明修复代码本身已生效
   // 后端能读完整个结果集 ⇒ truncated=false ⇒ 前端走「服务端分页」分支
   // ⇒ analyzePage 判据是「本页是否读满」（rowCount >= pageSize），此时为真。
   await typeSql(page, EXACT_PAGE_SQL);
@@ -430,7 +430,7 @@ async function run() {
   }
   out.exactPage.uiErrors = await page.evaluate(UI_ERRORS);
 
-  // ============ 场景 C：后端直连（真实服务端口径，确认后端仍健康） ============
+  // 场景 C：后端直连（真实服务端口径，确认后端仍健康）
   const tokenForApi = await page.evaluate(async () => (await import('/src/store/modules/auth/shared.ts')).getToken());
   for (const ps of [50, 200, 500, 1000]) {
     const r = await page.request.post(`${BACKEND}/database/sql/query/paged`, {

@@ -15,7 +15,7 @@
  *   我方签约人 / 付款方式 / 附件）保留控件但标灰，说明写在 tooltip 里；
  * - 「关联产品」落在 `products`（jsonb）上，「通知人员」落在 `team`（jsonb）上 ——
  *   这两列后端是有的，只是没有独立的主数据表；
- * - 「下次跟进 / 跟进人 / 提醒方式 / 准时提醒 / 跟进内容」是**跟进任务**的字段。
+ * - 「下次跟进 / 跟进人 / 提醒方式 / 准时提醒 / 跟进内容」是跟进任务的字段。
  */
 import { computed, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';

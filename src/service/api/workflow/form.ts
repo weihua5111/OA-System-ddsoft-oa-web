@@ -5,7 +5,7 @@
  */
 import { request } from '@/service/request';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 表单记录 */
 export interface FormRecord {
@@ -58,7 +58,7 @@ export interface ImportFormRequest {
   remark?: string;
 }
 
-// ==================== 表单管理 API ====================
+// 表单管理 API
 
 /**
  * 获取表单列表
@@ -231,7 +231,7 @@ export function previewForm(id: number, mode: 'add' | 'edit' | 'view' = 'edit') 
   });
 }
 
-// ==================== 流程定义 API ====================
+// 流程定义 API
 
 /**
  * 获取流程分类列表
@@ -309,7 +309,7 @@ export function activateProcess(id: string) {
   });
 }
 
-// ==================== 流程实例 API ====================
+// 流程实例 API
 
 /**
  * 获取我的流程列表
@@ -395,7 +395,7 @@ export function getStartForm(processKey: string) {
   });
 }
 
-// ==================== 导出 ====================
+// 导出
 
 export const formApi = {
   // 表单

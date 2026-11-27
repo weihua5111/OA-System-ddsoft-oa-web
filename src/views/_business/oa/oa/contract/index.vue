@@ -66,7 +66,7 @@ const route = useRoute();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 /** 当前活跃Tab */
 const activeTab = ref('home');
@@ -170,7 +170,7 @@ const statCardList = computed(() => [
   }
 ]);
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 加载首页统计数据
@@ -311,7 +311,7 @@ function handleStatCardClick(stat: (typeof statCardList.value)[0]) {
   });
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /**
  * 监听路由变化
@@ -336,7 +336,7 @@ watch(
   { immediate: true }
 );
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(async () => {
   // 加载首页数据

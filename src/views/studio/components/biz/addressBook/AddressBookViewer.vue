@@ -73,7 +73,7 @@ const defaultDepts: DeptNode[] = [
 const title = computed(() => resolveBizValue(props.config, 'title', { mock: '通讯录' }));
 const moreConfig = computed(() => ({ enabled: false }));
 const contacts = computed(() => resolveBizList<Contact>(props.config, 'contacts', { mock: defaultContacts }));
-// ⚠️ 这里原先读的是 config.depts，但类型里声明的字段名是 departments
+// 这里原先读的是 config.depts，但类型里声明的字段名是 departments
 // （types/business/index.ts:690），两边对不上 ⇒ 用户配的部门树永远不生效，
 // 页面一直显示下面这份写死的 6 个部门。|| 写法把这个问题藏得更深：取到
 // undefined 就悄悄回落，不报错、不打日志，配了跟没配一样。

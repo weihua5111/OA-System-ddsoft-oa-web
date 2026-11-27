@@ -38,7 +38,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowUserList' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   formId: string;
@@ -49,7 +49,7 @@ interface Emits {
   (e: 'success'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const loading = ref(false);
 const submitting = ref(false);
@@ -107,7 +107,7 @@ const columns: DataTableColumns<TableUser> = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 过滤后的用户列表 */
 const filteredData = computed(() => {
@@ -121,7 +121,7 @@ const filteredData = computed(() => {
   );
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载用户列表
@@ -182,7 +182,7 @@ async function handleRefresh() {
   await loadUserList();
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /** 监听弹窗打开 */
 watch(

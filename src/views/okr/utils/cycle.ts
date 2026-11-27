@@ -2,7 +2,7 @@
  * OKR · 周期周次与时间进度纯函数
  *
  * 20261106-chenweihua：后端 `fe_okr_cycle` 只有 `start_date / end_date / week_count`，
- * **没有 current_week 列**（旧前端把它当成实体的既有字段，是 mock 层的遗留）。
+ * 没有 current_week 列（旧前端把它当成实体的既有字段，是 mock 层的遗留）。
  * 周次一律由起始日现算，且必须与后端同一口径，否则界面显示「第 8 周」、
  * 后端按第 9 周算期望进度，中期干预页会出现两边对不上的落后值。
  *
@@ -29,7 +29,7 @@ export function calcCurrentWeek(startDate?: string | null, today: Date = new Dat
 /**
  * 时间进度（0-100 整数），镜像 `HealthChecker.expectedPercent`。
  *
- * 🔴 周次超出总周数时封顶到 100：逾期周次继续线性外推会算出 >100% 的期望值，
+ *  周次超出总周数时封顶到 100：逾期周次继续线性外推会算出 >100% 的期望值，
  * 把一个已经完成的 KR 判成危险。
  */
 export function calcTimeProgressPercent(cycleWeek: number, totalWeeks: number): number {
@@ -56,7 +56,7 @@ export function cycleTimeProgress(
 }
 
 /**
- * 打卡提交用的周次：🔴 与 `cycleTimeProgress` 的差别就在「封顶到总周数」这一步。
+ * 打卡提交用的周次： 与 `cycleTimeProgress` 的差别就在「封顶到总周数」这一步。
  *
  * 后端 `CheckinApplicationService` 校验 `1 <= cycleWeek <= weekCount`，超出直接抛
  * 「打卡周次超出周期范围」；而 `calcCurrentWeek` 算的是真实日历周，一个 13 周的季度

@@ -264,7 +264,7 @@ function autoSubmitExpired(): void {
 }
 setAutoSubmitHandler(autoSubmitExpired);
 
-/* ==================== 监考处置 ==================== */
+/* 监考处置 */
 
 export function proctorWarn(sessionId: string, message: string): void {
   const session = getSession(sessionId);

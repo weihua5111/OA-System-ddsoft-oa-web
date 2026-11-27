@@ -697,13 +697,13 @@ async function handleAccept(item: InfoReply) {
   text-align: center;
 }
 
-/* ---------------------------------------------------------------------------
+/*
  * 20261112-chenweihua：深色主题适配（评论区挂在信息详情页正文卡内）。
  * 本组件的标题/正文/时间/附件 chip 全是写死的亮色字面量，深色下正文卡一深底化就会露白。
  * 同详情页口径：亮色字面量不动，只在 html.dark 下用 global.css 令牌覆盖。
  * 写 `html.dark .xxx` 而非 `:global(html.dark)`：后者会被编译成裸 html.dark 把样式挂到 <html>。
  * NInput / NButton / NTag / NPopover 自身的深色由 naive-ui darkTheme 负责，此处不覆盖。
- * --------------------------------------------------------------------------- */
+*/
 
 /* 分区上沿分隔线 */
 html.dark .reply-section {

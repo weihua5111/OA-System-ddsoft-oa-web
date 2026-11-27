@@ -34,7 +34,7 @@ function formatNumber(value: number | undefined | null): string {
   return value.toLocaleString(getLocale());
 }
 
-/* ================ Types ================ */
+/* Types */
 type OrderStatus = 'pending' | 'paid' | 'shipped' | 'delivered' | 'completed' | 'cancelled' | 'refunded';
 type PaymentStatus = 'unpaid' | 'paid' | 'refunding' | 'refunded';
 
@@ -64,7 +64,7 @@ interface Order {
   timeline: Array<{ time: string; title: string; content: string; type: 'default' | 'success' | 'warning' | 'error' }>;
 }
 
-/* ================ Constants ================ */
+/* Constants */
 const OrderStatusMap: Record<
   OrderStatus,
   { label: string; color: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }
@@ -106,7 +106,7 @@ const customerOptions = [
   { label: '上海市小米科技有限公司', value: 'cust_5' }
 ];
 
-/* ================ Mock Data ================ */
+/* Mock Data */
 const mockOrders: Order[] = [
   {
     id: '1',
@@ -676,7 +676,7 @@ const mockOrders: Order[] = [
   }
 ];
 
-/* ================ Component ================ */
+/* Component */
 defineOptions({ name: 'CrmOrder' });
 
 const message = useMessage();
@@ -687,7 +687,7 @@ const drawerWidth = computed(() => {
   return Math.round(window.innerWidth * 0.85);
 });
 
-/* ---- State ---- */
+/* State */
 const searchKeyword = ref('');
 const filterStatus = ref<string | null>('');
 const filterPayment = ref<string | null>('');
@@ -725,7 +725,7 @@ const currentStep = computed(() => {
   return stepMap[status] ?? 0;
 });
 
-/* ---- Columns ---- */
+/* Columns */
 const columns: DataTableColumns<Order> = [
   {
     title: '订单编号',
@@ -834,7 +834,7 @@ const columns: DataTableColumns<Order> = [
   }
 ];
 
-/* ---- Computed stats ---- */
+/* Computed stats */
 const stats = computed(() => {
   // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（订单接口尚未接入后台）
   const list = demoMode.value ? mockOrders : [];
@@ -846,7 +846,7 @@ const stats = computed(() => {
   };
 });
 
-/* ---- Methods ---- */
+/* Methods */
 function formatMoney(amount: number): string {
   if (amount >= 100000000) return `${(amount / 100000000).toFixed(1)}亿`;
   if (amount >= 10000) return `${(amount / 10000).toFixed(1)}万`;

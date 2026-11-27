@@ -18,7 +18,7 @@ import { safeOpenUrl } from '@/utils/safeUrl';
 import { getLedgerConfig, refreshLedgerUrl, saveLedgerConfig } from '@/api-legacy/flow';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
-// ==================== Props定义 - 【对齐旧tr: 第236-261行】 ====================
+// Props定义 - 【对齐旧tr: 第236-261行】
 
 const props = defineProps({
   // 流程定义ID
@@ -61,7 +61,7 @@ defineOptions({
   name: 'LedgerConfig'
 });
 
-// ==================== 状态 - 【对齐旧tr: 第263-291行】 ====================
+// 状态 - 【对齐旧tr: 第263-291行】
 
 /** 配置ID */
 const configId = ref<any>(null);
@@ -100,7 +100,7 @@ const flowProperties = [
 const saving = ref(false);
 const userSelectType = ref('');
 
-// ==================== 计算属性 - 【对齐旧tr: 第293-311行】 ====================
+// 计算属性 - 【对齐旧tr: 第293-311行】
 
 /** 台账URL显示 - 【对齐旧tr: 第294-297行】 */
 const ledgerUrlDisplay = computed(() => {
@@ -123,12 +123,12 @@ const exportAllUsersText = computed(() => {
   return exportAllUsers.value.map(u => u.userName).join(', ');
 });
 
-// ==================== Ref ====================
+// Ref
 
 /** 用户选择器引用 */
 const userSelectorRef = ref();
 
-// ==================== 监听 - 【对齐旧tr: 第313-329行】 ====================
+// 监听 - 【对齐旧tr: 第313-329行】
 
 /** 监听procDefId变化 - 【对齐旧tr: 第314-321行】 */
 watch(
@@ -164,7 +164,7 @@ watch(
   }
 );
 
-// ==================== 方法 - 【对齐旧tr: 第330-842行】 ====================
+// 方法 - 【对齐旧tr: 第330-842行】
 
 /**
  * 下拉搜索过滤 - 【对齐旧tr: 第331-334行】

@@ -6,9 +6,7 @@ import { reactive } from 'vue';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型
-// ============================================================
 
 /** 采购订单状态：草稿 → 已确认 → 生产中 → 已发运 → 部分收货 → 已收货 → 已关闭（可取消） */
 export type OrderStatus =
@@ -158,9 +156,7 @@ export const ORDER_FORM_FIELDS: Record<'create' | 'receive' | 'change', OrderFor
 export const ORDER_FORM_KEYS =
   'partnerId rfqId product sku qty unitPrice promisedDate buyer remark asnId type before after reason poId'.split(' ');
 
-// ============================================================
 // 字典（页面文案一律从这里取，不在页面自造）
-// ============================================================
 
 export const orderStatusLabel: Record<OrderStatus, string> = {
   draft: '草稿',
@@ -237,9 +233,7 @@ export const SETTLED_ORDER_STATUS: OrderStatus[] = ['received', 'closed'];
 /** 订单金额低于该值（万元）视为极小额订单，不纳入金额类考核 */
 export const TINY_ORDER_AMOUNT = 0.05;
 
-// ============================================================
 // 种子数据
-// ============================================================
 
 function dateOffset(days: number): string {
   const d = new Date();
@@ -1298,9 +1292,7 @@ export const changeSeed: OrderChange[] = (
   ] as ChangeSeed[]
 ).map(c => ({ ...c, appliedAt: dateOffset(c.appliedAt) }));
 
-// ============================================================
 // 状态与动作
-// ============================================================
 
 export const fdb = reactive({
   orders: orderSeed.map(o => ({ ...o, items: o.items.map(i => ({ ...i })) })) as PurchaseOrder[],
@@ -1329,9 +1321,7 @@ export function partnerName(id: string): string {
   return db.partners.find(p => p.id === id)?.shortName ?? id;
 }
 
-// ============================================================
 // 派生口径（页面不得自算，一律调用这里的函数）
-// ============================================================
 
 /** 订单总数量 */
 export function orderTotalQty(po: PurchaseOrder): number {
@@ -1442,9 +1432,7 @@ export function changesOfOrder(poId: string): OrderChange[] {
   return fdb.changes.filter(c => c.poId === poId);
 }
 
-// ============================================================
 // 动作
-// ============================================================
 
 /** 新建采购订单（草稿态；行金额由数量与单价折算，页面不重复算） */
 export async function createOrder(input: {

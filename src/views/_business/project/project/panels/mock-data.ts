@@ -15,7 +15,7 @@
 // 从统一类型文件导入
 import type { Schedule } from '@/types/api/project';
 
-// ==================== 新闻公告相关类型 ====================
+// 新闻公告相关类型
 
 /**
  * 新闻分类
@@ -89,7 +89,7 @@ export interface NewsQuery {
   endDate?: string;
 }
 
-// ==================== 公告相关类型 ====================
+// 公告相关类型
 
 /**
  * 公告类型枚举
@@ -137,7 +137,7 @@ export interface CarouselImage {
   infoId: string;
 }
 
-// ==================== 日程相关类型（使用统一类型定义）===================
+// 日程相关类型（使用统一类型定义）
 
 /**
  * 日程类型枚举（与 @/types/api/project 保持一致）
@@ -164,7 +164,7 @@ export const scheduleTypeConfigMap: Record<ScheduleType, ScheduleTypeConfig> = {
   other: { text: '其他', color: '#909399', bgcolor: '#F5F5F5' }
 };
 
-// ==================== Mock 数据示例 ====================
+// Mock 数据示例
 
 /**
  * 日程列表 Mock 数据
@@ -227,7 +227,7 @@ export const mockScheduleList: Schedule[] = [
   }
 ];
 
-// ==================== API 接口定义 ====================
+// API 接口定义
 
 /**
  * 获取日程列表
@@ -274,7 +274,7 @@ export async function fetchCalendarEvents(params: { year: number; month: number 
   };
 }
 
-// ==================== 面板配置说明 ====================
+// 面板配置说明
 
 /**
  * 日程面板配置项
@@ -299,7 +299,7 @@ export function getScheduleTypeConfig(type: ScheduleType): ScheduleTypeConfig {
   return scheduleTypeConfigMap[type] || scheduleTypeConfigMap.other;
 }
 
-// ==================== 表格面板相关类型 ====================
+// 表格面板相关类型
 
 /**
  * 表格面板类型
@@ -447,7 +447,7 @@ export const mockTableCountData: TableCountData = {
   timedOutNum: 1
 };
 
-// ==================== 排行榜相关类型 ====================
+// 排行榜相关类型
 
 /**
  * 排行榜类型
@@ -588,7 +588,7 @@ export const mockRankingList: RankingItem[] = [
   }
 ];
 
-// ==================== API 接口定义 ====================
+// API 接口定义
 
 /**
  * 获取表格列表
@@ -639,7 +639,7 @@ export async function fetchRankingListMock(params: {
   };
 }
 
-// ==================== 面板配置说明 ====================
+// 面板配置说明
 
 /**
  * 表格面板配置项
@@ -677,7 +677,7 @@ export interface RankingPanelConfig {
   showRefreshButton?: boolean;
 }
 
-// ==================== 使用示例 ====================
+// 使用示例
 
 /**
  * 组件使用示例
@@ -718,7 +718,7 @@ export interface RankingPanelConfig {
  * ```
  */
 
-// ==================== 使用示例 ====================
+// 使用示例
 
 /**
  * 组件使用示例
@@ -915,7 +915,7 @@ export const mockCarouselImages: CarouselImage[] = [
   { src: '/image/banner-4.jpg', infoId: 'news_004' }
 ];
 
-// ==================== API 接口定义 ====================
+// API 接口定义
 
 /**
  * 获取新闻列表
@@ -981,7 +981,7 @@ export async function fetchCarouselImages(params: any): Promise<any> {
   };
 }
 
-// ==================== 面板配置说明 ====================
+// 面板配置说明
 
 /**
  * 新闻面板配置项
@@ -1015,7 +1015,7 @@ export interface NoticePanelConfig {
   showCarousel?: boolean;
 }
 
-// ==================== 最近应用相关类型 ====================
+// 最近应用相关类型
 
 /**
  * 最近应用项
@@ -1050,7 +1050,7 @@ export interface RecentAppQuery {
   sortBy?: 'time' | 'frequency';
 }
 
-// ==================== 数据选择器相关类型 ====================
+// 数据选择器相关类型
 
 /**
  * 数据选择器选项
@@ -1208,7 +1208,7 @@ export const mockDataOptions: DataOption[] = [
   { id: '6', label: '选项六', value: 'opt6' }
 ];
 
-// ==================== 会议相关类型 ====================
+// 会议相关类型
 
 /**
  * 会议类型
@@ -1502,7 +1502,7 @@ export const mockMeetingRoomList: MeetingRoom[] = [
   { id: 'room_007', name: '技术讨论室' }
 ];
 
-// ==================== 项目相关类型 ====================
+// 项目相关类型
 
 /**
  * 项目成员
@@ -1837,7 +1837,7 @@ export const mockProjectCount: ProjectCount = {
   completed: 1
 };
 
-// ==================== API 接口定义 ====================
+// API 接口定义
 
 /**
  * 获取会议列表
@@ -1921,7 +1921,7 @@ export async function fetchProjectCountMock(): Promise<any> {
   };
 }
 
-// ==================== 使用示例 ====================
+// 使用示例
 
 /**
  * 组件使用示例
@@ -1947,7 +1947,7 @@ export async function fetchProjectCountMock(): Promise<any> {
  * ```
  */
 
-// ==================== 任务相关类型 ====================
+// 任务相关类型
 
 /**
  * 任务项
@@ -2133,7 +2133,7 @@ export const mockTaskCount: TaskCount = {
   countPause: 0
 };
 
-// ==================== API 接口定义 ====================
+// API 接口定义
 
 /**
  * 获取任务列表 Mock
@@ -2187,7 +2187,7 @@ export async function fetchTaskCountMock(searchType?: string): Promise<any> {
   };
 }
 
-// ==================== 数据中心相关类型 ====================
+// 数据中心相关类型
 
 /**
  * 统计卡片数据
@@ -2272,7 +2272,7 @@ export interface WorkGroup {
   }>;
 }
 
-// ==================== 数据中心 Mock 数据 ====================
+// 数据中心 Mock 数据
 
 /**
  * 统计卡片 Mock 数据
@@ -2453,7 +2453,7 @@ export const mockWorkGroups: WorkGroup[] = [
   }
 ];
 
-// ==================== 数据中心 API 接口定义 ====================
+// 数据中心 API 接口定义
 
 /**
  * 获取统计卡片数据
@@ -2521,7 +2521,7 @@ export async function fetchWorkGroups(): Promise<any> {
   };
 }
 
-// ==================== 数据中心面板配置 ====================
+// 数据中心面板配置
 
 /**
  * 数据中心面板配置项
@@ -2553,7 +2553,7 @@ export interface SlideshowPanelConfig {
   columnTitle?: string;
 }
 
-// ==================== 业务流程相关类型 ====================
+// 业务流程相关类型
 
 /**
  * 流程任务状态
@@ -2888,7 +2888,7 @@ export async function fetchFlowStatisticsMock(): Promise<any> {
   };
 }
 
-// ==================== 评论相关类型 ====================
+// 评论相关类型
 
 /**
  * 评论回复
@@ -3105,7 +3105,7 @@ export async function likeCommentMock(commentId: string): Promise<any> {
   };
 }
 
-// ==================== 任务面板相关类型 ====================
+// 任务面板相关类型
 
 /**
  * 任务状态枚举
@@ -3209,7 +3209,7 @@ export const taskPriorityMap: Record<string, { text: string; color: string }> = 
   '5': { text: '最低', color: '#909399' }
 };
 
-// ==================== 文件相关类型 ====================
+// 文件相关类型
 
 /**
  * 文件类型
@@ -3405,7 +3405,7 @@ export const mockMySharedFiles: FileItem[] = [
   }
 ];
 
-// ==================== 文件API接口定义 ====================
+// 文件API接口定义
 
 /**
  * 获取分享给我的文件列表
@@ -3431,7 +3431,7 @@ export async function fetchMySharedFiles(): Promise<any> {
   };
 }
 
-// ==================== 面板配置说明 ====================
+// 面板配置说明
 
 /**
  * 任务面板配置项
@@ -3461,7 +3461,7 @@ export interface FilePanelConfig {
   showPagination?: boolean;
 }
 
-// ==================== 最近应用相关类型 ====================
+// 最近应用相关类型
 
 /**
  * 最近应用项
@@ -3502,7 +3502,7 @@ export interface RecentAppQuery {
   sortBy?: 'time' | 'frequency';
 }
 
-// ==================== API 接口定义 ====================
+// API 接口定义
 
 /**
  * 获取最近应用列表
@@ -3557,7 +3557,7 @@ export async function fetchDataOptions(): Promise<any> {
   };
 }
 
-// ==================== 面板配置说明 ====================
+// 面板配置说明
 
 /**
  * 最近应用面板配置项
@@ -3607,7 +3607,7 @@ export interface RecentAppPanelConfig {
  * ```
  */
 
-// ==================== 关键任务相关类型 ====================
+// 关键任务相关类型
 
 /**
  * 关键任务项
@@ -3807,7 +3807,7 @@ export async function fetchKeyTaskListMock(params: {
   };
 }
 
-// ==================== 统计面板相关类型 ====================
+// 统计面板相关类型
 
 /**
  * 雷达图数据项（API原始格式）
@@ -3878,7 +3878,7 @@ export interface StatisticalPanelConfig {
   moreLink?: string;
 }
 
-// ==================== 统计面板 Mock 数据 ====================
+// 统计面板 Mock 数据
 
 /**
  * 雷达图维度配置
@@ -3949,7 +3949,7 @@ export const mockStatisticalStatCards: StatCardConfig[] = [
   }
 ];
 
-// ==================== 统计面板 API 接口定义 ====================
+// 统计面板 API 接口定义
 
 /**
  * 获取雷达图统计数据
@@ -4003,7 +4003,7 @@ export async function fetchStatisticalStatCards(): Promise<any> {
   };
 }
 
-// ==================== 值班管理面板 Mock 数据 ====================
+// 值班管理面板 Mock 数据
 
 /**
  * 值班记录 Mock 数据生成函数

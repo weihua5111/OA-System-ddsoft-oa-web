@@ -107,7 +107,7 @@ watch(
   }
 );
 
-// ==================== 用户操作 ====================
+// 用户操作
 
 /** 添加用户 */
 function handleUserAddClick() {
@@ -132,7 +132,7 @@ function onUserConfirm(users: UserItem[]) {
   userList.value = [...users];
 }
 
-// ==================== 部门操作 ====================
+// 部门操作
 
 /** 添加部门 */
 function handleDeptAddClick() {
@@ -164,7 +164,7 @@ function onDeptConfirm(depts: DeptItem[]) {
   deptSelectorVisible.value = false;
 }
 
-// ==================== 角色操作 ====================
+// 角色操作
 
 /** 添加角色 */
 function handleRoleAddClick() {
@@ -196,7 +196,7 @@ function onRoleConfirm(roles: RoleItem[]) {
   roleSelectorVisible.value = false;
 }
 
-// ==================== 弹窗操作 ====================
+// 弹窗操作
 
 /** 关闭弹窗 */
 function handleHideAuthority() {

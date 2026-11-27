@@ -228,7 +228,7 @@ defineExpose({
  20261016：contenteditable 编辑界面，内容是用户正在编辑的自身输入；
          存储型 XSS 风险在输出侧（其他用户查看），输出侧已全量收敛到 sanitizeRichTextHtml，
          此处消毒会与编辑光标/输入行为冲突，故不过消毒器。
-         用块级 disable 是因为 v-html 在多行标签的中部，next-line 指令够不到那一行。 
+         用块级 disable 是因为 v-html 在多行标签的中部，next-line 指令够不到那一行。
 -->
     <!-- eslint-disable vue/no-v-html, v-html-sanitize/require-sanitized-v-html -->
     <div

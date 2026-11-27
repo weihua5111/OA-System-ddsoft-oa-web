@@ -42,7 +42,7 @@ const userInitial = computed(() => {
 });
 const avatarLoadError = ref(false);
 
-// ========== 顶部头像下拉菜单（与全局头部 user-avatar 下拉效果一致） ==========
+// 顶部头像下拉菜单（与全局头部 user-avatar 下拉效果一致）
 type DropdownKey = 'user-center' | 'switch-lang' | 'switch-theme' | 'theme-config' | 'logout';
 
 type DropdownOption =
@@ -226,7 +226,7 @@ function handleNavClick(key: string) {
 
     <!--
  底部设置入口：进入原服务设置页（wecom-services.vue 那页 9 个系统管理应用的列表）
-         之前误改成了跳 /svc/basic，已还原用户要求的原始行为。 
+         之前误改成了跳 /svc/basic，已还原用户要求的原始行为。
 -->
     <div class="nav-footer">
       <div

@@ -74,7 +74,7 @@ function formatNumber(value: number | undefined | null): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== Type Definitions ====================
+// Type Definitions
 
 /** Purchase status */
 type PurchaseStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'ordered' | 'delivered' | 'warehoused';
@@ -201,7 +201,7 @@ interface StorageFormData {
   remark: string;
 }
 
-// ==================== Constant Definitions ====================
+// Constant Definitions
 
 /** Purchase status mapping */
 const PURCHASE_STATUS_MAP: Record<
@@ -236,7 +236,7 @@ const UNIT_OPTIONS: SelectOption[] = [
   { label: '吨', value: 'ton' }
 ];
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** Contract ID */
@@ -247,7 +247,7 @@ interface Props {
   canInitiate?: boolean;
 }
 
-// ==================== Reactive Data ====================
+// Reactive Data
 
 const message = useMessage();
 
@@ -355,7 +355,7 @@ const supplierOptions = computed<SelectOption[]>(() => {
     }));
 });
 
-// ==================== Computed ====================
+// Computed
 
 /** Status filter options */
 const statusFilterOptions = computed<SelectOption[]>(() => {
@@ -365,7 +365,7 @@ const statusFilterOptions = computed<SelectOption[]>(() => {
   }));
 });
 
-// ==================== Table Column Definitions ====================
+// Table Column Definitions
 
 /** Application table columns */
 const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
@@ -907,7 +907,7 @@ const supplierColumns = computed<DataTableColumns<Supplier>>(() => [
   }
 ]);
 
-// ==================== Methods ====================
+// Methods
 
 /** Open new purchase application drawer */
 function openApplyDrawer() {

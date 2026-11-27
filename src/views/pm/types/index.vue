@@ -44,7 +44,7 @@ async function load(): Promise<void> {
 }
 load();
 
-/* ---------------- 配置编辑器 ---------------- */
+/* 配置编辑器 */
 
 const editorShow = ref(false);
 const editorId = ref<string | null>(null);
@@ -54,7 +54,7 @@ function openEditor(row: PmProjectType): void {
   editorShow.value = true;
 }
 
-/* ---------------- 新建 / 编辑基本信息 ---------------- */
+/* 新建 / 编辑基本信息 */
 
 const metaShow = ref(false);
 // 20261127-chenweihua：naive 弹框 teleport 到 body，scoped 类够不到，宽度走脚本常量绑定（同 admission.vue 口径）
@@ -135,7 +135,7 @@ async function submitMeta(): Promise<void> {
   }
 }
 
-/* ---------------- 发布 / 删除 ---------------- */
+/* 发布 / 删除 */
 
 function publish(row: PmProjectType): void {
   const version = row.version ?? 1;
@@ -328,7 +328,7 @@ async function doRemove(row: PmProjectType): Promise<void> {
 
 <style scoped>
 /* 20261127-chenweihua：.pv-panel 全局类仅定义在 partner-shell 的 .pv-app 作用域下，
-   PM 走 layout.base 取不到，这里按同一口径（表面色/细边/6px 圆角）就地兜底 */
+   PM 外壳只提供 --pv-* 令牌、不提供该类样式，这里按同一口径（表面色/细边/6px 圆角）就地兜底 */
 .pv-panel {
   background: var(--surface-bg-color);
   border: 1px solid var(--line-color);

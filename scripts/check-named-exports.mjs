@@ -11,7 +11,7 @@
  * 为什么需要它（2026-10-30 的真实事故）：
  *   SnailJobLog.vue 写了 `import { fetchBatchDeleteSnailJobLog } from '@/service/api/monitor/snailjob'`，
  *   而 snailjob.ts 里根本没有这个函数。这类错误的表现是：
- *     - pnpm dev 不报：Vite dev 用 esbuild **逐文件**转译，不做跨模块链接；而且该页面
+ *     - pnpm dev 不报：Vite dev 用 esbuild 逐文件转译，不做跨模块链接；而且该页面
  *       在路由别名注册前一直是 404，模块从未被加载，浏览器原生的
  *       "does not provide an export named ..." 也就永远不会触发。
  *     - 只有 pnpm build 走到 rollup 的静态链接阶段才报 `X is not exported by Y`，
@@ -23,14 +23,14 @@
  *   1. UNRESOLVED     —— 相对/别名路径指向的文件不存在（rollup: Could not resolve）
  *   2. MISSING_EXPORT —— 具名导入在目标模块的导出集里找不到（rollup: X is not exported by）
  *
- * 分级（决定要不要阻断）：扫描范围是**整个 src/**，比 rollup 的构建图大得多，
+ * 分级（决定要不要阻断）：扫描范围是整个 src/，比 rollup 的构建图大得多，
  * 因此结果分三档，只有第一档参与退出码：
  *   [XXX]            阻断 —— 文件在构建图内（从 index.html → src/main.ts 可达）且引用被用到
  *   [XXX(未使用)]    提示 —— esbuild 会擦除 TS 里没被用到的具名导入，rollup 根本看不到
  *   [XXX(死文件)]    提示 —— 文件没有任何入口能 import 到它，是地雷但不是当前的构建错误
  *   历史遗留的死代码有几百条，若不分级，门禁第一天就红成一片、直接作废。
  *
- * 为了不产生误报，以下情形**故意不检查**（与 rollup / esbuild 的实际行为一致）：
+ * 为了不产生误报，以下情形故意不检查（与 rollup / esbuild 的实际行为一致）：
  *   - `import type` 与行内 `type X`：编译期擦除，根本不进构建图，归 vue-tsc / IDE 管。
  *   - 裸包名（node_modules）：解析要看 package.json 的 exports/browser 字段，超出本脚本能力。
  *   - 只存在 `xxx.d.ts` 的目标：纯类型模块，值导入被 esbuild 擦除后不报错。
@@ -60,16 +60,14 @@ const SKIP_FILE_RE = /(\.spec\.|\.test\.|__tests__[\\/])/;
 
 const UNIT = '\u0001'; // 掩码占位符
 
-// ============================================================
 // 1. 源码掩码
 //    把注释、字符串内容、模板串内容、正则字面量内容替换成等长的
-//    UNIT / 空格，**保证偏移量与原文件逐字符对齐**（换行原样保留），
+// UNIT / 空格，保证偏移量与原文件逐字符对齐（换行原样保留），
 //    这样 match.index 可以直接算行号、也能回原文件按偏移切片取路径。
 //
 //    这一步是误报的关键防线：早期版本用简单正则剥注释，结果
 //    `import.meta.glob('/src/assets/svg-icon/*.svg')` 里的 `/*`
 //    被当成块注释起点，把它之后的整个文件都"注释掉"了。
-// ============================================================
 
 /** 判断 `/` 是正则字面量起点还是除号：看前一个有效字符 */
 const REGEX_OK_PREV = /[=(,:[!&|?{};+\-*~^%<>]$/;
@@ -202,9 +200,7 @@ function stripQuery(spec) {
   return i < 0 ? spec : spec.slice(0, i);
 }
 
-// ============================================================
 // 2. 路径解析：别名 @ → src、~ → 仓库根（与 vite.config.mts 的 resolve.alias 一致）
-// ============================================================
 
 const statCache = new Map(); // 路径 → 是否为文件
 
@@ -249,9 +245,7 @@ function isFile(p) {
   return v;
 }
 
-// ============================================================
 // 3. 解析模块：收集 import 子句、具名导出集、`export * from` 链
-// ============================================================
 
 const cache = new Map();
 
@@ -271,7 +265,7 @@ function parseModule(file) {
   // import / re-export 语句所占的字符区间，稍后从"使用集合"里挖掉（见 usedTokensOf）
   const blankRegions = [];
 
-  // ---- import / re-export：靠 `from <字面量>` 定位，再回溯到语句头的 import|export ----
+  // import / re-export：靠 `from <字面量>` 定位，再回溯到语句头的 import|export
   const fromRe = /\bfrom\s*(['"])\x01+\1/g;
   const kwRe = /\b(import|export)\b/g;
   let m;
@@ -312,9 +306,9 @@ function parseModule(file) {
       info.imports.push({ spec, pairs, at, typeOnly, sideEffect: false });
       continue;
     }
-    // ---- export 侧 ----
+    // export 侧
     if (typeOnly) {
-      // `export type { A, B as C } from './x'`：编译期擦除，它只证明"本模块提供**类型名** C"，
+      // `export type { A, B as C } from './x'`：编译期擦除，它只证明"本模块提供类型名 C"，
       // 不会进入 rollup 的链接。少了这一步，`import { MenuConfig } from '...'`（只在类型位置用）
       // 这类写法会被误报成构建错误 —— esbuild 转译时早就把这条导入删了。
       if (braces) {
@@ -351,7 +345,7 @@ function parseModule(file) {
     info.reexports.push({ spec, reNames, at: kwStart });
   }
 
-  // ---- 副作用导入 import 'x' / 动态导入 import('x')：只查解析，不查具名 ----
+  // 副作用导入 import 'x' / 动态导入 import('x')：只查解析，不查具名
   const sideRe = /\bimport\s*(['"])\x01+\1/g;
   while ((m = sideRe.exec(scriptCode))) {
     const spec = literalAt(scriptCode, src, m.index + m[0].indexOf(m[1]));
@@ -363,7 +357,7 @@ function parseModule(file) {
     if (spec) info.imports.push({ spec, pairs: [], at: m.index, typeOnly: false, sideEffect: true, dynamic: true });
   }
 
-  // ---- 声明式具名导出（含解构导出 `export const [a, b] = ...`）----
+  // 声明式具名导出（含解构导出 `export const [a, b] = ...`）
   const declRes = [
     /\bexport\s+(?:declare\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z0-9_$]+)/g,
     /\bexport\s+(?:abstract\s+)?class\s+([A-Za-z0-9_$]+)/g,
@@ -405,7 +399,7 @@ function parseModule(file) {
  * 本文件里"可能出现在值位置"的标识符集合。
  * 算法：整文件掩码（.vue 含 template，因为模板里的 `{{ foo }}` 是真使用）→
  * 挖掉所有 import / re-export 语句 → 剩下的标识符就是"被用到的名字"。
- * 为什么需要它：esbuild 对 TS 里**没被用到**的具名导入会整条擦除，
+ * 为什么需要它：esbuild 对 TS 里没被用到的具名导入会整条擦除，
  * rollup 根本看不到，因此这类死引用不会中断构建，只该作为提示输出。
  */
 function usedTokensOf(file, info) {
@@ -418,9 +412,7 @@ function usedTokensOf(file, info) {
   return info.usedTokens;
 }
 
-// ============================================================
 // 4. 具名存在性判定：ok / missing / unknown
-// ============================================================
 
 /**
  * @param target resolveSpec 的结果
@@ -431,7 +423,7 @@ function checkName(target, name, chain) {
   if (chain.has(target.file)) return 'unknown';
   chain.add(target.file);
   const info = parseModule(target.file);
-  // typeDeclared：只以**类型**形式提供的名字（`export type { X } from`、`export interface X`）。
+  // typeDeclared：只以类型形式提供的名字（`export type { X } from`、`export interface X`）。
   // 值导入若实际只在类型位置使用，esbuild 会连导入一起擦掉 → rollup 看不到 → 不是构建错误。
   if (info.declared.has(name) || info.typeDeclared.has(name)) return 'ok';
   let sawUnknown = false;
@@ -443,9 +435,7 @@ function checkName(target, name, chain) {
   return sawUnknown ? 'unknown' : 'missing';
 }
 
-// ============================================================
 // 5. 主流程：全量扫目录（是构建图的超集，注册进路由当天就能发现）
-// ============================================================
 
 function collectFiles(dir, out = []) {
   let entries;
@@ -525,13 +515,11 @@ for (const root of roots.length ? roots : ['src']) {
 const uniq = [...new Map(problems.map(p => [`${p.kind}|${p.rel}|${p.line}|${p.msg}`, p])).values()];
 uniq.sort((a, b) => a.rel.localeCompare(b.rel) || a.line - b.line);
 
-// ============================================================
 // 6. 可达性分级：只有 rollup 真会链接到的文件才值得阻断构建
 //    rollup 从 index.html → src/main.ts 出发沿 import 图走，图外的文件
-//    （写了但从没被引用过的"死文件"）里的错误**不会**让构建失败。
+// （写了但从没被引用过的"死文件"）里的错误不会让构建失败。
 //    但它们是地雷：一旦被 import/注册进路由，当天就会变成构建中断，
 //    所以仍然扫出来，只是降级为提示，避免门禁被历史死代码卡死。
-// ============================================================
 
 /** 从入口做 BFS，收集 rollup 实际会链接到的模块集合 */
 function reachable(fromEntries) {

@@ -124,7 +124,7 @@ export interface ShareItem {
   /**
    * 20261027-chenweihua：以下字段来自后端 SQL 的真实列名
    * （FeFileManagerShareMapper.xml 的 selectMyShareList / selectToMeShareList），
-   * 上面那几个驼峰字段在这两个 SQL 里**根本没查出来**（值恒为 undefined）。
+   * 上面那几个驼峰字段在这两个 SQL 里根本没查出来（值恒为 undefined）。
    * 业务侧要显示文件名 / 分享人 / 分享时间，用的是这一组。
    */
   /** 文件名（SQL 别名 share_name） */
@@ -147,7 +147,7 @@ export interface ShareItem {
  * 分享列表分页结果
  *
  * 注意：后端 findMyShareList / findToMeShareList 只返回 list / pageNo / pageSize，
- * **没有 total**（分享总量未做 count 查询）。因此这里不用 PageResult，
+ * 没有 total（分享总量未做 count 查询）。因此这里不用 PageResult，
  * 避免调用方误以为total 可用于分页控件而拿到 undefined。
  */
 export interface SharePage {
@@ -209,7 +209,7 @@ export interface ShareDetail {
 /**
  * 20261111-chenweihua：免登录分享（外部分享链接落地页）的返回项
  * 对应后端 /fe/file-manager/share/anon/{info,children} 的两段 SQL：
- * 只回展示与展开所需的列，**不含 fileHref / filePath**（访客不需要服务端物理路径），
+ * 只回展示与展开所需的列，不含 fileHref / filePath（访客不需要服务端物理路径），
  * 下载一律按 id 走 /share/anon/download，由服务端做分享范围校验。
  */
 export interface AnonShareFile {

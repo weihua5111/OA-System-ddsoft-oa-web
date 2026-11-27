@@ -40,7 +40,7 @@ const searchResult = ref<any[]>([]);
 // 上传相关状态
 const uploadRef = ref();
 const uploadColumnId = ref<number>();
-// ✅ 20261002-陈伟华：P2-9 修复——原 /fe/file-manager/library/upload 后端无此端点（404）；
+// 20261002-陈伟华：P2-9 修复——原 /fe/file-manager/library/upload 后端无此端点（404）；
 // 后端真实上传端点为 /fe/file-manager/upload（FeFileManagerController，支持 libraryId 参数）。
 // el-upload 的 action 直连浏览器不走 axios 封装，dev 环境需预拼接 /dev-api 前缀（经 proxy rewrite 转发），
 // 生产构建时 /dev-api 由网关/nginx 同规则处理，保持一致。
@@ -442,7 +442,7 @@ const handleCheckAll = async () => {
   }
 };
 
-// ✅ 20261002-陈伟华：P2-8 修复——后端 checkFileIntegrityFull 返回结构为
+// 20261002-陈伟华：P2-8 修复——后端 checkFileIntegrityFull 返回结构为
 // { totalCount, existingCount, missingCount, checkPath, existingFiles, missingFiles }，
 // 缺失文件从 missingFiles（每项含 id）派生；删除接口参数对齐后端 { fileIds: number[] }。
 const handleDeleteMissing = async () => {
@@ -885,9 +885,9 @@ onMounted(() => {
       </div>
 
       <!--
- ✅ 20261002-陈伟华：P2-8 修复——展示字段对齐后端返回结构
+  20261002-陈伟华：P2-8 修复——展示字段对齐后端返回结构
            { totalCount, existingCount, missingCount, checkPath, existingFiles, missingFiles }；
-           missingFiles 每项含 id/fileName/fileSize/createDate/lastModified，列表直接展示文件名。 
+           missingFiles 每项含 id/fileName/fileSize/createDate/lastModified，列表直接展示文件名。
 -->
       <div v-if="integrityResult" class="integrity-result">
         <NAlert

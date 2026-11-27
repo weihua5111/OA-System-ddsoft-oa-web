@@ -7,7 +7,7 @@
  * 约束：
  *   1. 纯函数、零 Vue 依赖 —— 契约要在 100% 覆盖率下可断言，且组件初始化中断风险为零。
  *   2. 运行时值只经 resolveRuntimeText 读、经 buildRuntimeTextPatch 写，
- *      两者都**不碰文档**，这是「预览绝不写文档」红线的唯一入口。
+ *      两者都不碰文档，这是「预览绝不写文档」红线的唯一入口。
  */
 
 import { describe, expect, it } from 'vitest';

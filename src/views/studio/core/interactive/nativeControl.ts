@@ -4,7 +4,7 @@
  * 20261013-chenweihua
  *
  * 背景（真实故障）：CanvasDom 在预览态的 pointerdown 上无条件 `preventDefault()`，
- * 而 DOM 规范规定 pointerdown 被 preventDefault 后浏览器**不会执行默认聚焦**，
+ * 而 DOM 规范规定 pointerdown 被 preventDefault 后浏览器不会执行默认聚焦，
  * 于是画布上任何 input / textarea / select 都点不出焦点 —— 表现为
  * 「点输入框没反应、打不进字」，且控制台无任何报错。
  *
@@ -21,7 +21,7 @@ const NATIVE_INTERACTIVE_TAGS = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'] as con
 /**
  * 事件目标自身或其祖先中是否存在「原生可交互控件」。
  *
- * 刻意**不含** a[href]：链接的预览态行为是「点击跳转」（走 resolveButtonLinkJump），
+ * 刻意不含 a[href]：链接的预览态行为是「点击跳转」（走 resolveButtonLinkJump），
  * 与聚焦无关，放进来会让链接点击被静默吞掉。
  */
 export function hasNativeFormControl(target: EventTarget | null): boolean {

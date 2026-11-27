@@ -25,7 +25,7 @@ defineOptions({ name: 'DatabaseConnectionConfig' });
 
 const message = useMessage();
 
-// ==================== Props定义 ====================
+// Props定义
 
 interface Props {
   visible?: boolean;
@@ -39,7 +39,7 @@ interface FormData {
   database: string;
 }
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const visible = ref(false);
 const confirmLoading = ref(false);
@@ -63,7 +63,7 @@ const dataSourceOptions = [
   { label: 'Oracle', value: 'oracle' }
 ];
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 // 当前编辑的字段索引
 const currentEditRecord: FormFieldItem | null = null;

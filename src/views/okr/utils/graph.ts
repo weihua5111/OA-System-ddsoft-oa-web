@@ -28,7 +28,7 @@ export type GraphEdgeKind = 'cycle' | 'align' | 'sub' | 'keyResult' | 'task' | '
 /** 语义色档，页面侧映射到 var(--okr-*) 变量，组件里禁止出现硬编码色值 */
 export type GraphTone = 'primary' | 'success' | 'warning' | 'danger' | 'info';
 
-/** 图谱节点：x/y 是卡片**中心点**（平移缩放时以中心定位比左上角直观） */
+/** 图谱节点：x/y 是卡片中心点（平移缩放时以中心定位比左上角直观） */
 export interface GraphNode {
   id: string;
   kind: GraphNodeKind;
@@ -88,7 +88,7 @@ export interface GraphSource {
   checkinsByKr: Record<string, KrCheckinSummary>;
 }
 
-/* ============================== 布局常量 ============================== */
+/* 布局常量 */
 
 /** 同列卡片间的横向净空 */
 const COL_GAP = 120;
@@ -106,7 +106,7 @@ const SIZE = {
   leaf: { w: 220, h: 58 }
 } as const;
 
-/* ============================== 纯工具 ============================== */
+/* 纯工具 */
 
 /**
  * 进度归一：后端 write-numbers-as-strings 已在前端服务层归一，
@@ -185,7 +185,7 @@ function krBadge(summary: KrCheckinSummary | undefined): string | null {
   return `${summary.count} 次打卡${confidenceText}`;
 }
 
-/* ============================== 主布局 ============================== */
+/* 主布局 */
 
 /**
  * 组装图谱模型：生成全部节点（含坐标）与连线。
@@ -206,7 +206,7 @@ export function buildObjectiveGraph(src: GraphSource): GraphModel {
   const leafX = krX + SIZE.keyResult.w / 2 + COL_GAP + SIZE.leaf.w / 2;
   const leftX = -(mainW / 2 + COL_GAP + SIZE.objective.w / 2);
 
-  // ---- 中央：当前目标 ----
+  // 中央：当前目标
   const mainId = `obj-${obj.id}`;
   const mainProgress = toProgress(obj.progress);
   nodes.push({
@@ -225,7 +225,7 @@ export function buildObjectiveGraph(src: GraphSource): GraphModel {
     refId: obj.id
   });
 
-  // ---- 右侧：KR 块（每条 KR 一块，块内纵向挂项目与任务） ----
+  // 右侧：KR 块（每条 KR 一块，块内纵向挂项目与任务）
   // 先算各块高度才能整体居中；块高 = KR 卡 + 子卡总高 + 块内净空
   const blocks = src.chains.map(chain => {
     const leaves = chain.project ? [chain.project, ...chain.tasks] : chain.tasks;
@@ -315,9 +315,9 @@ export function buildObjectiveGraph(src: GraphSource): GraphModel {
     cursorY += block.height + ROW_GAP;
   }
 
-  // ---- 左列：周期 / 父目标（上）、子目标（下），全部虚线连主目标 ----
+  // 左列：周期 / 父目标（上）、子目标（下），全部虚线连主目标
 
-  /** 向上堆的游标：记录下一张卡的**下沿**，先上移卡高再放卡 */
+  /** 向上堆的游标：记录下一张卡的下沿，先上移卡高再放卡 */
   let upY = -mainH / 2 - SIDE_GAP;
   const placeAbove = (node: Omit<GraphNode, 'x' | 'y'>) => {
     upY -= node.h;
@@ -363,7 +363,7 @@ export function buildObjectiveGraph(src: GraphSource): GraphModel {
     edges.push({ id: `${cycleId}->${mainId}`, from: cycleId, to: mainId, kind: 'cycle', label: '' });
   }
 
-  /** 向下堆的游标：记录下一张卡的**上沿** */
+  /** 向下堆的游标：记录下一张卡的上沿 */
   let downY = mainH / 2 + SIDE_GAP;
   for (const child of src.children) {
     const childProgress = toProgress(child.progress);

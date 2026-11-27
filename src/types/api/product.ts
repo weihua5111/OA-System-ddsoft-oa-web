@@ -312,7 +312,7 @@ export interface ProductCategorySaveParams {
 }
 
 /**
- * ========== 商品项（ProductItem）类型定义==========
+ * 商品项（ProductItem）类型定义
  */
 
 /** 商品项列表 */

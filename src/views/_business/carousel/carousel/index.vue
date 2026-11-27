@@ -17,7 +17,7 @@ defineOptions({ name: 'CarouselIndex' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const stats = ref({
   total: 0,
@@ -31,7 +31,7 @@ const previewList = ref<HomeCarousel[]>([]);
 // 计算属性
 const hasData = computed(() => stats.value.total > 0);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载统计数据 */
 async function loadStats() {

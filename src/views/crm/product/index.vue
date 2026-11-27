@@ -31,7 +31,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import { demoMode } from '../demo/mode';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 type ProductCategory = 'software' | 'hardware' | 'service' | 'solution' | 'other';
 type ProductUnit = '套' | '个' | '台' | '年' | '月';
@@ -61,7 +61,7 @@ defineOptions({ name: 'CrmProduct' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 const categoryOptions = [
   { label: '软件产品', value: 'software' },
@@ -116,7 +116,7 @@ const statusColors: Record<ProductStatus, { bg: string; text: string; label: str
   inactive: { bg: '#ef444420', text: '#ef4444', label: '禁用' }
 };
 
-// ==================== Mock 数据 ====================
+// Mock 数据
 
 const mockProducts: Product[] = [
   {
@@ -517,7 +517,7 @@ const mockProducts: Product[] = [
   }
 ];
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const searchKeyword = ref('');
 const filterCategory = ref<string | null>(null);
@@ -542,7 +542,7 @@ const formVisible = ref(false);
 const formData = ref<Partial<Product>>({});
 const isEdit = ref(false);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 // 抽屉宽度 - 页面宽度的75%
 const drawerWidth = computed(() => {
@@ -567,7 +567,7 @@ const featuresText = computed({
   }
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<Product> = [
   {
@@ -695,7 +695,7 @@ const columns: DataTableColumns<Product> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 function formatMoney(amount: number): string {
   return amount.toLocaleString(getLocale());

@@ -27,7 +27,7 @@ defineOptions({ name: 'FlowGroupList' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const treeLoading = ref(false);
 
@@ -85,7 +85,7 @@ const modalVisible = ref(false);
 const modalMode = ref<'create' | 'edit' | 'addChild'>('create');
 const modalData = ref<FlowProcate | null>(null);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 interface TableRow extends FlowProcate {
   index: number;
 }
@@ -156,7 +156,7 @@ const columns = computed<DataTableColumns<TableRow>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 获取父级分类名称
@@ -310,7 +310,7 @@ function handleModalSuccess() {
   loadData();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadCategoryTree();
   loadData();

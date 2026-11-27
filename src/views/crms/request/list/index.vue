@@ -3,7 +3,7 @@
  * 办工申请（请假 / 出差 / 借款 / 请示 / 拜访 五类申请单）
  *
  * 20261029-chenweihua：
- * 原型《请假申请》《出差申请》《借款申请》《工作请示》《客户拜访》是**同一个页面的五个页签** ——
+ * 原型《请假申请》《出差申请》《借款申请》《工作请示》《客户拜访》是同一个页面的五个页签 ——
  * 同一个 URL、同一套工具栏，只有列和筛选项随页签变。所以这里做成一个页面 + 五个页签，
  * 而不是五个路由页。
  *
@@ -18,11 +18,11 @@
  * 专有字段放在 form_data(jsonb) 里，键名由 approval-fields.ts 定死。
  *
  * 20261103-chenweihua（BP-03）：
- * ① 五张原型申请单页各自是一张**独立页面**（面包屑是「一级分类 › 请假申请」），
+ * ① 五张原型申请单页各自是一张独立页面（面包屑是「一级分类 › 请假申请」），
  *    所以这里按 `route.meta.applyKind` 定位类型：独立页进来就锁定一种类型、
  *    不显示页签；`/crms/request/list` 保留成「全部类型」的合并入口（老链接还能打开），
  *    菜单里放的是五张独立页。
- * ② 「详情」改成**跳申请单详情独立页** —— 原型的详情是整页，不是弹窗。
+ * ② 「详情」改成跳申请单详情独立页 —— 原型的详情是整页，不是弹窗。
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -201,7 +201,7 @@ function handleTabChange(key: string): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 弹窗 ---------------- */
+/* 弹窗 */
 
 const createShow = ref(false);
 const submitting = ref(false);
@@ -264,7 +264,7 @@ function handleRemove(row: CrmApproval): void {
  * 工具栏「导入」：打开共享的批量导入向导。
  *
  * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域**支不支持**导入由后端声明（`GET /crm/import/modules`）——
+ * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
  * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
  */
 function handleImport(): void {

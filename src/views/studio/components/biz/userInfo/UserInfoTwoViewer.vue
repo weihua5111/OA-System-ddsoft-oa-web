@@ -53,7 +53,7 @@ const showTitle = computed(() => props.config?.showBuiltinTitle !== false);
 const displayName = computed(() => resolveBizValue(props.config, 'name', { mock: '未登录' }) ?? '未登录');
 const avatarUrl = computed(() => props.config?.avatar || '');
 
-/* ---------- 时钟 ---------- */
+/* 时钟 */
 const currentTime = ref('');
 const currentDate = ref('');
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -77,7 +77,7 @@ onUnmounted(() => {
   if (timer) clearInterval(timer);
 });
 
-/* ---------- 问候语 ---------- */
+/* 问候语 */
 const greetingText = computed(() => {
   if (props.config?.greeting) return props.config.greeting;
   const h = new Date().getHours();
@@ -86,11 +86,11 @@ const greetingText = computed(() => {
   return '晚上好';
 });
 
-/* ---------- 天气 ---------- */
+/* 天气 */
 const weatherIcon = computed(() => props.config?.weather?.icon || '☀️');
 const weatherTemp = computed(() => props.config?.weather?.temperature || '26°C');
 
-/* ---------- 6 宫格 ---------- */
+/* 6 宫格 */
 const ICONS: Record<string, string> = {
   doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
   check:

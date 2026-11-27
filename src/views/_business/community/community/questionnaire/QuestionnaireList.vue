@@ -35,7 +35,7 @@ defineOptions({ name: 'CommunityQuestionnaireList' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const tableData = ref<CommunityQuestionnaire[]>([]);
 const pagination = reactive({
@@ -67,7 +67,7 @@ const stateOptions = [
   { label: '已结束', value: 2 }
 ];
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns: DataTableColumns<CommunityQuestionnaire> = [
   {
     title: '序号',
@@ -147,7 +147,7 @@ const columns: DataTableColumns<CommunityQuestionnaire> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载问卷列表 */
 async function loadData() {

@@ -145,7 +145,7 @@ export function buildOrderColumns(handlers: CrmOrderActionHandlers): DataTableCo
       align: 'right',
       render: (row: CrmOrder) => `¥ ${formatCrmAmount(row.invoicedAmount)}`
     },
-    // ---- 以下是可选列池 ----
+    // 以下是可选列池
     {
       title: '付款状态',
       key: 'payStatus',

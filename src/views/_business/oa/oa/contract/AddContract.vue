@@ -102,7 +102,7 @@ const message = useMessage();
 const dialog = useDialog();
 const loadingBar = useLoadingBar();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -259,7 +259,7 @@ const qualityUnitOptions: SelectOption[] = [
   { label: '月', value: '2' }
 ];
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 /** 付款计划列 */
 const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
@@ -297,7 +297,7 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
   }
 ];
 
-// ==================== 付款计划数据 ====================
+// 付款计划数据
 
 /** 付款计划数据 */
 const paymentPlanData = ref<PaymentPlanItem[]>([
@@ -318,7 +318,7 @@ const paymentPlanData = ref<PaymentPlanItem[]>([
   }
 ]);
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 加载合同编号
@@ -765,7 +765,7 @@ function removeRelated(index: number) {
   relatedList.value.splice(index, 1);
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(async () => {
   if (isEdit.value) {

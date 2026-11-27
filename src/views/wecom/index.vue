@@ -106,7 +106,7 @@ const authStore = useAuthStore();
 const currentUserId = computed(() => (authStore.userInfo.user as any)?.userId?.toString() || '');
 const isEditMode = computed(() => route.path === '/wecom/edit');
 
-// ========== IM 状态（统一使用 useWecomIm） ==========
+// IM 状态（统一使用 useWecomIm）
 const im = useWecomIm();
 
 // 全局未读数（来自共享 Store）
@@ -131,7 +131,7 @@ async function loadTodoCount() {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /**
  * NTabs 面板切换：框架的 value 类型是 string | number，
@@ -204,7 +204,7 @@ function openServiceEditor() {
   router.push('/wecom/edit');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /** 从路由 / 深链打开指定 IM 会话（通知 / 外链 / 二维码） */
 async function openSessionFromRoute() {

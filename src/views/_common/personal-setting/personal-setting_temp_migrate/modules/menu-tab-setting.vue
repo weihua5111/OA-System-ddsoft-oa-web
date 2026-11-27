@@ -68,24 +68,24 @@ defineOptions({
 
 const message = useMessage();
 
-// ========== 状态 ==========
+// 状态
 const loading = ref(false);
 const saving = ref(false);
 
-// ========== 数据 ==========
+// 数据
 const menuTabList = shallowRef<MenuTabItem[]>([]);
 const menuTree = shallowRef<TreeSelectOption[]>([]);
 
-// ========== 模态框状态 ==========
+// 模态框状态
 const modalVisible = ref(false);
 const editingItem = shallowReactive<MenuTabItem>(createEmptyItem());
 const isEdit = computed(() => Boolean(editingItem.id));
 
-// ========== 图片预览 ==========
+// 图片预览
 const previewVisible = ref(false);
 const previewUrl = ref('');
 
-// ========== 创建空对象 ==========
+// 创建空对象
 function createEmptyItem(): MenuTabItem {
   return {
     id: undefined,
@@ -109,7 +109,7 @@ function createEmptyItem(): MenuTabItem {
   };
 }
 
-// ========== 选项配置 ==========
+// 选项配置
 const layoutOptions = [
   { label: '上', value: 'top' },
   { label: '左', value: 'left' },
@@ -127,7 +127,7 @@ const menuTypeOptions = [
   { label: '自定义', value: 'custom' }
 ];
 
-// ========== 表格列定义 ==========
+// 表格列定义
 const columns: DataTableColumns<MenuTabItem> = [
   { title: '序号', key: 'index', width: 60, render: (_, index) => index + 1 },
   { title: '名称', key: 'name', width: 150, ellipsis: { tooltip: true } },
@@ -191,7 +191,7 @@ const columns: DataTableColumns<MenuTabItem> = [
   }
 ];
 
-// ========== 分页配置 ==========
+// 分页配置
 const pagination = reactive({
   page: 1,
   pageSize: 10,
@@ -201,7 +201,7 @@ const pagination = reactive({
   showQuickJumper: true
 });
 
-// ========== 加载数据 ==========
+// 加载数据
 async function loadData() {
   loading.value = true;
   try {
@@ -248,7 +248,7 @@ async function loadData() {
   }
 }
 
-// ========== 操作方法 ==========
+// 操作方法
 function handleAdd() {
   Object.assign(editingItem, createEmptyItem());
   modalVisible.value = true;
@@ -312,7 +312,7 @@ function handleCopyUrl(row: MenuTabItem) {
     });
 }
 
-// ========== 图片上传 ==========
+// 图片上传
 async function handleLogoUploadFinish(options: UploadCustomRequestOptions) {
   const raw = (options.file as any)?.file as File | undefined;
   if (!raw) {
@@ -354,13 +354,13 @@ function handlePreviewImage(url: string) {
   previewVisible.value = true;
 }
 
-// ========== 菜单类型选择 ==========
+// 菜单类型选择
 function handleMenuTypeChange(value: string | null, option: { label: string } | null) {
   editingItem.menuType = value ?? undefined;
   editingItem.menuTypeName = option?.label || '';
 }
 
-// ========== 组件挂载 ==========
+// 组件挂载
 onMounted(() => {
   loadData();
 });

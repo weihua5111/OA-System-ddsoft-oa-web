@@ -47,7 +47,7 @@ const STEP_SYNC_TAG = '%c[__stepSync]%c';
 const STEP_SYNC_STYLE_TAG = 'background:#722ed1;color:#fff;padding:2px 6px;border-radius:3px;font-weight:bold';
 const STEP_SYNC_STYLE_NORMAL = 'color:inherit';
 
-// ===== 调试开关 =====
+// 调试开关
 // 默认关闭。需要诊断时在控制台执行：
 //   window.__STEP_SYNC_DEBUG__ = true;  location.reload();
 // 然后再操作即可看到带 [__stepSync] 标签的 group 日志。

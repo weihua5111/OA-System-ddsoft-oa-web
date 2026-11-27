@@ -161,7 +161,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 自动祝福开关 ---------------- */
+/* 自动祝福开关 */
 
 function onBirthdayAutoChange(value: boolean): void {
   setEnabled('birthday', value).catch(() => undefined);
@@ -193,7 +193,7 @@ const displayRows = computed<CrmCustomerCare[]>(() => {
   });
 });
 
-/* ---------------- 处理弹窗 ---------------- */
+/* 处理弹窗 */
 
 const handleShow = ref(false);
 const handlingCare = ref<CrmCustomerCare | null>(null);
@@ -255,7 +255,7 @@ function handleRevoke(row: CrmCustomerCare): void {
     });
 }
 
-/* ---------------- 行内跳转 ---------------- */
+/* 行内跳转 */
 
 function goCustomerDetail(row: CrmCustomerCare, tab: string): void {
   if (!row.customerId) {
@@ -265,7 +265,7 @@ function goCustomerDetail(row: CrmCustomerCare, tab: string): void {
   router.push({ path: '/crms/customer/detail', query: { id: row.customerId, tab } });
 }
 
-/* ---------------- 更多操作⌄（勾选行生效） ---------------- */
+/* 更多操作⌄（勾选行生效） */
 
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
@@ -291,7 +291,7 @@ function handleMoreSelect(key: string): void {
   }
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = displayRows.value.map(row => row.id);
@@ -302,7 +302,7 @@ function handleInvert(): void {
   checkedRowKeys.value = displayRows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() =>
   buildCustomerCareColumns({

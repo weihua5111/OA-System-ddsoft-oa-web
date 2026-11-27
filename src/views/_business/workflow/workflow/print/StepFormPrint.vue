@@ -54,7 +54,7 @@ import {
 import type { FlowAttachment, FlowOpinion, FlowProfile, HeadField } from '@/service/api/workflow/types';
 import { getLocale } from '@/utils/format';
 
-// ==================== 状态 ====================
+// 状态
 
 /** 组件属性 */
 const props = withDefaults(defineProps<PrintProps>(), {
@@ -70,7 +70,7 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 打印组件Props */
 interface PrintProps {
@@ -160,7 +160,7 @@ const fontSizeOptions = computed(() =>
 /** 打印区域引用 */
 const printRef = ref<HTMLElement | null>(null);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 流程实例ID（优先使用props，其次使用路由参数） */
 const instanceId = computed(() => props.instanceId || (route.query.instanceId as string) || '');
@@ -198,7 +198,7 @@ const urgencyConfig = computed(() => {
   return config[profile.value?.urgency as string] || config.general;
 });
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(async () => {
   if (!instanceId.value) {
@@ -208,7 +208,7 @@ onMounted(async () => {
   await loadPrintData();
 });
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 /** 加载打印数据 */
 async function loadPrintData() {
@@ -250,7 +250,7 @@ async function handleRefresh() {
   message.success('刷新成功');
 }
 
-// ==================== 打印功能 ====================
+// 打印功能
 
 /** 执行打印 */
 function handlePrint() {
@@ -263,7 +263,7 @@ function handlePrintPreview() {
   message.info('请使用浏览器打印预览功能（Ctrl+P）查看效果');
 }
 
-// ==================== 工具方法 ====================
+// 工具方法
 
 /** 格式化时间 */
 function formatTime(time?: string): string {
@@ -325,7 +325,7 @@ function handleAvatarError(e: Event) {
   }
 }
 
-// ==================== 导出 ====================
+// 导出
 
 defineExpose({
   loadPrintData,
@@ -503,7 +503,7 @@ defineExpose({
 </template>
 
 <style scoped>
-/* ==================== 容器样式 ==================== */
+/* 容器样式 */
 .step-form-print-container {
   padding: 16px;
   max-width: 1200px;
@@ -511,13 +511,13 @@ defineExpose({
   min-height: 100vh;
 }
 
-/* ==================== 工具栏样式 ==================== */
+/* 工具栏样式 */
 .print-toolbar {
   margin-bottom: 16px;
   border-radius: 8px;
 }
 
-/* ==================== 打印内容区域 ==================== */
+/* 打印内容区域 */
 .print-content {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
@@ -525,7 +525,7 @@ defineExpose({
   min-height: 400px;
 }
 
-/* ==================== 打印区块样式 ==================== */
+/* 打印区块样式 */
 .print-section {
   margin-bottom: 24px;
   padding-bottom: 24px;
@@ -538,7 +538,7 @@ defineExpose({
   padding-bottom: 0;
 }
 
-/* ==================== 标题区域样式 ==================== */
+/* 标题区域样式 */
 .title-section .section-header {
   text-align: center;
 }
@@ -573,7 +573,7 @@ defineExpose({
   color: var(--text-1);
 }
 
-/* ==================== 区块标题样式 ==================== */
+/* 区块标题样式 */
 .section-header {
   margin-bottom: 16px;
 }
@@ -588,7 +588,7 @@ defineExpose({
   display: inline-block;
 }
 
-/* ==================== 附件样式 ==================== */
+/* 附件样式 */
 .attachment-list {
   padding: 8px 0;
 }
@@ -619,7 +619,7 @@ defineExpose({
   font-size: 12px;
 }
 
-/* ==================== 意见反馈样式 ==================== */
+/* 意见反馈样式 */
 .opinion-list {
   display: flex;
   flex-direction: column;
@@ -698,12 +698,12 @@ defineExpose({
   margin-right: 8px;
 }
 
-/* ==================== 空状态样式 ==================== */
+/* 空状态样式 */
 .empty-state {
   padding: 60px 0;
 }
 
-/* ==================== 响应式样式 ==================== */
+/* 响应式样式 */
 @media (max-width: 768px) {
   .step-form-print-container {
     padding: 8px;
@@ -724,7 +724,7 @@ defineExpose({
   }
 }
 
-/* ==================== 打印样式 (@media print) ==================== */
+/* 打印样式 (@media print) */
 @media print {
   /* 隐藏工具栏 */
   #no-print {

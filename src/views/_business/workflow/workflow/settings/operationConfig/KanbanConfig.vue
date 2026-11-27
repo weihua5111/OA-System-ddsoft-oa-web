@@ -45,7 +45,7 @@ const message = useMessage();
 // 查询条件切换
 const option = ref(true);
 
-// ==================== 状态 ====================
+// 状态
 
 // Tab步骤条
 const tabFlag = ref(false);
@@ -64,7 +64,7 @@ const listStepIdList = ref<Array<{ key: string; label: string; value: boolean }>
 // 统计字段
 const statisticsFlag = ref(false);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 初始化数据 */
 function initData() {

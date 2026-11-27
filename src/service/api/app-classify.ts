@@ -328,7 +328,7 @@ export function fetchImportClassifyConfig(file: File) {
   });
 }
 
-// ==================== 业务类型 API ====================
+// 业务类型 API
 
 /** 业务类型数据模型 */
 export interface BusinessType {

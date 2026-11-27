@@ -32,7 +32,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowDataSelector' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   multiple?: boolean;
@@ -43,7 +43,7 @@ interface Emits {
   (e: 'confirm', selectedRows: any[]): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const loading = ref(false);
 const searchLoading = ref(false);
@@ -63,7 +63,7 @@ const tableData = ref<any[]>([]);
 /** 已选择的行 */
 const selectedRowKeys = ref<string[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 表格列定义 */
 const columns = computed<DataTableColumns<any>>(() => [
@@ -110,7 +110,7 @@ const columns = computed<DataTableColumns<any>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载模块列表
@@ -200,7 +200,7 @@ function handleClose() {
   emit('update:visible', false);
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /** 监听弹窗打开 */
 watch(

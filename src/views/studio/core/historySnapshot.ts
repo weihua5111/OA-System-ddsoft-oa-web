@@ -65,8 +65,8 @@ export interface HistoryEntry extends HistoryEntryInput {
  * 2026-10-10 chenweihua：原先实现是
  * `try { structuredClone(value) } catch { JSON.parse(JSON.stringify(value)) }`。
  * 实测（见 utils/biz/safeClone.spec.ts 对照组）：
- *   store 里取出的 `state.componentDefs` 等**必然是 reactive 代理**，
- *   structuredClone 每次都会抛 DataCloneError → **每次都静默走 JSON 回落**。
+ *   store 里取出的 `state.componentDefs` 等必然是 reactive 代理，
+ *   structuredClone 每次都会抛 DataCloneError → 每次都静默走 JSON 回落。
  * 而 JSON 回落有两个真实隐患：
  *   ① `undefined` 字段被丢弃 —— 历史快照会与源数据不等，撤销后字段「凭空消失」；
  *   ② 循环引用仍会抛（JSON.stringify 直接 TypeError），且抛在 catch 之外。

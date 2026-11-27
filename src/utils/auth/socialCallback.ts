@@ -9,7 +9,7 @@
  *
  * 修复策略：
  * 1. state 解析全程 try-catch + 长度上限 + 类型校验，畸形输入返回 null（不再白屏）；
- * 2. `domain` 不再被直接信任——只有命中部署方**显式配置**的
+ * 2. `domain` 不再被直接信任——只有命中部署方显式配置的
  *    `VITE_SSO_ALLOWED_REDIRECT_ORIGINS` 白名单才允许跨 host 回跳；
  *    未配置白名单（默认）时一律不跨域；
  * 3. host 先过严格格式校验（拒绝 userinfo / 路径 / 协议 / 端口注入）；
@@ -68,7 +68,7 @@ export function parseSocialCallbackState(raw: unknown): SocialCallbackState | nu
 }
 
 /**
- * 判定跨域名回跳是否允许，并返回**来自白名单**的可信 host。
+ * 判定跨域名回跳是否允许，并返回来自白名单的可信 host。
  *
  * @param rawHost   state 中请求的 host（未经验证）
  * @param currentHost 当前页面 host

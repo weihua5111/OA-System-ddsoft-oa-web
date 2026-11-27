@@ -52,7 +52,7 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 流程定义ID */
 const definitionId = ref((route.query.definitionId as string) || '');
@@ -85,7 +85,7 @@ const formData = ref<Partial<FlowAuthority>>({
 /** 表单引用 */
 const formRef = ref<any>(null);
 
-// ==================== 树选择器数据（从API加载） ====================
+// 树选择器数据（从API加载）
 
 /** 用户列表 */
 const userTreeData = ref<TreeOption[]>([]);
@@ -96,7 +96,7 @@ const deptTreeData = ref<TreeOption[]>([]);
 /** 角色列表 */
 const roleTreeData = ref<TreeOption[]>([]);
 
-// ==================== 加载树数据 ====================
+// 加载树数据
 
 /** 加载用户树 */
 async function loadUserTree() {
@@ -180,7 +180,7 @@ async function loadAllTreeData() {
   }
 }
 
-// ==================== 权限类型选项 ====================
+// 权限类型选项
 
 const authorityTypeOptions = [
   { label: '发起权限', value: 'start' },
@@ -196,7 +196,7 @@ const authTypeOptions = [
   { label: '指定角色', value: 'role' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 根据Tab过滤的权限列表 */
 const filteredAuthorityList = computed(() => {
@@ -217,7 +217,7 @@ const currentTreeData = computed(() => {
   }
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns = computed<DataTableColumns<FlowAuthority>>(() => [
   {
@@ -286,7 +286,7 @@ const columns = computed<DataTableColumns<FlowAuthority>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载权限列表 */
 async function loadAuthorityList() {
@@ -433,7 +433,7 @@ function handleBack() {
   router.back();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   if (definitionId.value) {

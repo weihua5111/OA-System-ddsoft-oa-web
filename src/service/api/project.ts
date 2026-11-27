@@ -58,7 +58,7 @@ import type {
 } from '@/types/api/project';
 
 /**
- * ========== 字典接口 ==========
+ * 字典接口
  */
 
 /**
@@ -74,7 +74,7 @@ export function fetchDictList(type: string): Promise<ApiResult<DictItem[]>> {
 }
 
 /**
- * ========== 项目接口 ==========
+ * 项目接口
  */
 
 /**
@@ -141,7 +141,7 @@ export function fetchProjectStatistics(): Promise<ApiResult<ProjectStatistics>> 
 }
 
 /**
- * ========== 任务接口 ==========
+ * 任务接口
  */
 
 /**
@@ -188,7 +188,7 @@ export function fetchTaskListNum(data: { year: number; month: number }): Promise
 }
 
 /**
- * ========== 流程接口 ==========
+ * 流程接口
  */
 
 /**
@@ -242,7 +242,7 @@ export function fetchFlowStatistics(): Promise<
 }
 
 /**
- * ========== 会议接口 ==========
+ * 会议接口
  */
 
 /**
@@ -278,7 +278,7 @@ export function fetchMeetingDetail(id: string): Promise<ApiResult<Meeting>> {
 }
 
 /**
- * ========== 日程接口 ==========
+ * 日程接口
  */
 
 /**
@@ -325,7 +325,7 @@ export function deleteSchedule(id: string): Promise<ApiResult<void>> {
 }
 
 /**
- * ========== 打卡接口 ==========
+ * 打卡接口
  */
 
 /**
@@ -376,7 +376,7 @@ export function fetchCheckDataByUser(userId?: number): Promise<ApiResult<CheckIn
 }
 
 /**
- * ========== 值班接口 ==========
+ * 值班接口
  */
 
 /**
@@ -413,7 +413,7 @@ export function updateOnduty(id: string, data: Partial<DutyRecord>): Promise<Api
 }
 
 /**
- * ========== 排名接口 ==========
+ * 排名接口
  */
 
 /**
@@ -428,7 +428,7 @@ export function fetchRankingList(params: RankingQuery): Promise<ApiResult<Rankin
 }
 
 /**
- * ========== 新闻接口 ==========
+ * 新闻接口
  */
 
 /**
@@ -474,7 +474,7 @@ export function publishNews(data: Partial<NewsArticle>): Promise<ApiResult<void>
 }
 
 /**
- * ========== 看板接口 ==========
+ * 看板接口
  */
 
 /**
@@ -510,7 +510,7 @@ export function moveTaskToColumn(taskId: string, columnId: string): Promise<ApiR
 }
 
 /**
- * ========== 甘特图接口 ==========
+ * 甘特图接口
  */
 
 /**
@@ -525,7 +525,7 @@ export function fetchGanttData(projectId?: string): Promise<ApiResult<GanttTask[
 }
 
 /**
- * ========== 主页初始化接口 ==========
+ * 主页初始化接口
  */
 
 /**
@@ -579,7 +579,7 @@ export function fetchHomePanelById(panelId: string): Promise<
 }
 
 /**
- * ========== 用户信息接口 ==========
+ * 用户信息接口
  */
 
 /**
@@ -605,7 +605,7 @@ export function fetchUserInfo(userId: number): Promise<
 }
 
 /**
- * ========== 评论接口 ==========
+ * 评论接口
  */
 
 /**
@@ -657,7 +657,7 @@ export function likeComment(commentId: string): Promise<ApiResult<void>> {
 }
 
 /**
- * ========== 数据分析接口 ==========
+ * 数据分析接口
  */
 
 /**
@@ -688,7 +688,7 @@ export function fetchProjectHomeData(): Promise<
 }
 
 /**
- * ========== 扩展接口 ==========
+ * 扩展接口
  */
 
 /**
@@ -727,7 +727,7 @@ export function fetchMemberList(params?: {
 }
 
 /**
- * ========== 日历事件接口 ==========
+ * 日历事件接口
  */
 
 /**
@@ -755,7 +755,7 @@ export function fetchCalendarEvents(params: { year: number; month: number; proje
 }
 
 /**
- * ========== 甘特图树形数据接口 ==========
+ * 甘特图树形数据接口
  */
 
 /**
@@ -797,7 +797,7 @@ export function fetchGanttTreeData(projectId?: string): Promise<
 }
 
 /**
- * ========== 工作小组接口 ==========
+ * 工作小组接口
  */
 
 /**
@@ -829,7 +829,7 @@ export function fetchProjectMemberList(params?: {
 }
 
 /**
- * ========== 任务设置相关接口 ==========
+ * 任务设置相关接口
  */
 
 /**

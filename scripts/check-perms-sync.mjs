@@ -54,7 +54,7 @@ function rel(p) {
   return path.relative(ROOT, p).split(path.sep).join('/');
 }
 
-// ==================== 白名单 ====================
+// 白名单
 
 function loadWhitelist() {
   try {
@@ -70,7 +70,7 @@ function inWhitelist(fileRel, whitelist) {
   return whitelist.some(dir => fileRel === dir || fileRel.startsWith(`${dir}/`));
 }
 
-// ==================== 文件收集 ====================
+// 文件收集
 
 function walkFiles(dir, exts, acc = []) {
   let entries;
@@ -104,7 +104,7 @@ function stagedFiles() {
   }
 }
 
-// ==================== 校验 1/2：字面量 + 命名 ====================
+// 校验 1/2：字面量 + 命名
 
 const LITERAL_RES = [
   // hasAuth('a:b:c') / has("a:b:c")
@@ -161,7 +161,7 @@ function checkLiterals(files, whitelist) {
   return scanned;
 }
 
-// ==================== 校验 3：归属健全性 ====================
+// 校验 3：归属健全性
 
 function checkUnassigned() {
   const catalogPath = path.join(ROOT, 'docs/generated/perms-catalog.json');
@@ -199,7 +199,7 @@ function checkUnassigned() {
   }
 }
 
-// ==================== 校验 4：声明 ↔ sys_menu 一致性 ====================
+// 校验 4：声明 ↔ sys_menu 一致性
 
 function collectSqlPerms(sqlDir) {
   const set = new Set();
@@ -243,7 +243,7 @@ function checkDeclaredAgainstSql(sqlPerms) {
   return checked;
 }
 
-// ==================== 主流程 ====================
+// 主流程
 
 function main() {
   const whitelist = loadWhitelist();

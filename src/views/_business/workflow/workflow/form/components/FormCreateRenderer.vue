@@ -59,7 +59,7 @@ interface Props {
   readOnly?: boolean;
 }
 
-// ========== 状态 ==========
+// 状态
 const loadingFlag = ref(true);
 const loadError = ref('');
 const rule = ref<any[]>([]);
@@ -69,7 +69,7 @@ const apiRef = ref<any>(null);
 // 已应用初始值标记（避免 watch 循环）
 const initialApplied = ref(false);
 
-// ========== 加载 formContent（2 路来源：props → backend） ==========
+// 加载 formContent（2 路来源：props → backend）
 async function loadFormContent(): Promise<void> {
   loadingFlag.value = true;
   loadError.value = '';
@@ -84,7 +84,7 @@ async function loadFormContent(): Promise<void> {
       throw new Error('formId 为空');
     }
 
-    // ===== 路 1：props.rules + props.options 直接用（省后端调用） =====
+    // 路 1：props.rules + props.options 直接用（省后端调用）
     if (Array.isArray(props.rules) && props.rules.length > 0) {
       // 20261112-chenweihua：form-create 会把 $FN: 等函数字符串 new Function 复活执行，
       // 表单内容作者可对全部查看者投毒（审计 C1）——渲染前统一剥离
@@ -93,7 +93,7 @@ async function loadFormContent(): Promise<void> {
       return;
     }
 
-    // ===== 路 2：后端 formContentView =====
+    // 路 2：后端 formContentView
     // 20261110-chenweihua：本项目的 request 是 createFlatRequest，返回的是 { data, error }，
     // 不是直接的业务数据。此前把整个扁平对象当成 formContentJson 用，typeof 永远不是 string，
     // 于是后端明明返回了 2KB 的表单 JSON，页面却一直提示「表单加载失败：formContent 为空」。
@@ -133,7 +133,7 @@ async function loadFormContent(): Promise<void> {
  * form-create 把规则里的 `rule.value` 当字段初始值。表单设计里曾给密码框配过默认值
  * （实测 form_id=2 的默认值与某高权限账号口令相同；具体值不在源码中记录，
  * 20261115 审计 B3 已按「该凭据视为已泄露」处理），于是流程表单的密码框被预填，
- * 暂存/提交时**明文写进业务表**。
+ * 暂存/提交时明文写进业务表。
  * 残留的历史数据需由 DBA 清理，对应账号必须轮换，不能只靠渲染层兜底。
  * <p>
  * 业务表单不是登录表单，不该带口令默认值 —— 这里统一兜底剔除
@@ -182,7 +182,7 @@ function buildOption(parsedOptions: Record<string, any> | null | undefined): Rec
   };
 }
 
-// ========== 应用初始值（物理业务表加载的数据） ==========
+// 应用初始值（物理业务表加载的数据）
 async function applyInitialValues(values: Record<string, any>): Promise<void> {
   if (!values || Object.keys(values).length === 0) return;
   // 等 form-create 实例化完成 + 内部 formData 初始化
@@ -219,7 +219,7 @@ watch(
   { deep: true }
 );
 
-// ========== 暴露给父组件 ==========
+// 暴露给父组件
 defineExpose({
   /**
    * 获取当前表单数据。
@@ -298,7 +298,7 @@ onMounted(() => {
   padding: 12px;
 }
 
-/* ==========================================================================
+/*
  * 20261112-chenweihua：深色主题（<html class="dark">）下表单渲染区适配。
  *
  * 根因分两层，这里只补第二层：
@@ -310,13 +310,13 @@ onMounted(() => {
  *  2) @form-create/element-ui 运行时包里还内联了一小撮它自绘的类（分组卡片 _fc-group*、
  *     图片/文件选择框 _fc-frame / _fc-files），底色是写死的 #fff / #fafafa / #f0f0f0 / #eee，
  *     不吃 --el-* 变量，深色下仍然是白块，只能显式覆盖。
- *     ⚠️ 下面这些 ._fc-* / .el-* 全是第三方类名（不是本仓自定的，别按本仓命名习惯重命名或当死代码删）。
+ *  下面这些 ._fc-* / .el-* 全是第三方类名（不是本仓自定的，别按本仓命名习惯重命名或当死代码删）。
  *
  * scoped 里写 html.dark .xxx 是合法的：Vue 只把 data-v-* 附加到最后一段复合选择器，
  * 编译结果形如 html.dark .wf-formcreate-renderer[data-v-*] ._fc-group-container，
  * 既压过第三方原规则（权重更高），又被限定在本组件渲染区内，不波及其他页面。
  * 切勿写成 :global(html.dark) —— 会被编译成裸 html.dark，把样式挂到 <html> 上。
- * ========================================================================== */
+*/
 
 /* 分组/子表单（卡片态）：容器、标题栏、序号、标题文字、增删按钮、空态 */
 html.dark .wf-formcreate-renderer :deep(._fc-group._fc-group-card ._fc-group-container) {

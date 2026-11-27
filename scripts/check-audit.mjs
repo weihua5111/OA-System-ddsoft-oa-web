@@ -33,14 +33,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
-/* ------------------------------------------------------------------ *
+/* *
  * 登记表一：风险接受（确无修复版本，或触发条件经逐条核实不成立）
  * key 为 GitHub advisory ID（pnpm audit 输出里的数字 ID）
- * ------------------------------------------------------------------ */
+*/
 const EXCEPTIONS = new Map([
   // 20261114（开源前独立安全审计 H2）：fabric 6.x → 7.x 是跨 major 迁移，
   // 设计器有 30+ 个文件直接依赖 v6 的 Canvas / FabricObject / Point / controlsUtils API，
-  // 本轮安全加固不做破坏性升级。两条 SVG 序列化 XSS 的**唯一业务出口**已在
+  // 本轮安全加固不做破坏性升级。两条 SVG 序列化 XSS 的唯一业务出口已在
   // src/views/design/hooks/useCanvasExport.ts 的 getSVGData() 用 DOMPurify
   // （sanitizeRichTextHtml）消毒，ExportSVG.vue 的 v-html 同样消毒；导出文件与
   // 预览都不再带 script/on*/危险协议。登记为「有缓解的风险接受」，不是忽略。
@@ -91,9 +91,9 @@ const EXCEPTIONS = new Map([
   }],
 ]);
 
-/* ------------------------------------------------------------------ *
+/* *
  * 登记表二：浏览器产物不可达（依赖在 node_modules 里，但进不了产物）
- * ------------------------------------------------------------------ */
+*/
 const NO_RUNTIME_PATH = new Map([
   ['1119441', {
     module: 'uuid',
@@ -122,11 +122,11 @@ const NO_RUNTIME_PATH = new Map([
   }],
 ]);
 
-/* ------------------------------------------------------------------ *
+/* *
  * 构建期直接依赖：这些包的整条子树都只参与构建 / 检查 / 本地开发
  * 判定依据：package.json 的 devDependencies + 引入路径分析。
  * 注意：清单会随依赖变动过期，脚本末尾有 src import 自检兜底。
- * ------------------------------------------------------------------ */
+*/
 const BUILD_DIRECT_DEPS = new Set([
   // lint / 格式检查
   '@soybeanjs/eslint-config', 'eslint-plugin-vue', 'stylelint-webpack-plugin',
@@ -147,9 +147,9 @@ const BUILD_DIRECT_DEPS = new Set([
 /* 路径中任意一段命中以下包名 → node 专属，不进浏览器产物 */
 const NODE_ONLY_SEGMENTS = new Set(['jsdom', 'canvas', '@mapbox/node-pre-gyp']);
 
-/* ------------------------------------------------------------------ *
+/* *
  * 以下为实现
- * ------------------------------------------------------------------ */
+*/
 
 /** 跑 pnpm audit 并解析 JSON。注意 audit 发现漏洞时退出码为 1，属正常，不当失败处理 */
 function runAudit() {

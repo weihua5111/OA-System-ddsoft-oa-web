@@ -47,7 +47,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowAddApplication' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   editData?: Application | null;
@@ -58,7 +58,7 @@ interface Emits {
   (e: 'success'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const submitting = ref(false);
 const formRef = ref();
@@ -119,7 +119,7 @@ const rules = {
   linkType: { required: true, message: '请选择链接类型', trigger: ['blur', 'change'] }
 };
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示链接URL输入 */
 const showLinkUrl = computed(() => formData.linkType === 'url');
@@ -136,7 +136,7 @@ const showDataSelector = computed(() => formData.linkType === 'tableSelector');
 /** 是否为编辑模式 */
 const isEdit = computed(() => Boolean(props.editData?.id));
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载分类树
@@ -309,7 +309,7 @@ function initEditData() {
   }
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /** 监听编辑数据变化 */
 watch(

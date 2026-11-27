@@ -520,7 +520,7 @@ describe('serializePage', () => {
   });
 
   /**
-   * 锁住 20261007 的取舍：组件数超过 SERIALIZE_WORKER_THRESHOLD 也**不**走 Worker。
+   * 锁住 20261007 的取舍：组件数超过 SERIALIZE_WORKER_THRESHOLD 也不走 Worker。
    * 谁再把 off-thread stringify 加回来，这条会立刻红 —— 依据见方案文档 §7.8 三。
    */
   it('serializePageAsync 大页同样走主线程，与同步结果逐字一致', async () => {

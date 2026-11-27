@@ -8,9 +8,7 @@ import { computed } from 'vue';
 import type { EmergencyLevel, Priority, TaskStatus } from '@/service/api/oa';
 import { $t } from '@/locales';
 
-// ============================================================
 // 任务状态和常量
-// ============================================================
 
 /** 任务状态配置 */
 export type TaskStatusConfig = {
@@ -76,9 +74,7 @@ export type TaskViewMode = 'list' | 'kanban' | 'tree';
 /** 参与类型 */
 export type JoinType = '1' | '2' | '3' | '4';
 
-// ============================================================
 // 任务相关类型
-// ============================================================
 
 /** 任务成员 */
 export interface TaskMember {
@@ -284,9 +280,7 @@ export interface Task {
   childCount?: number;
 }
 
-// ============================================================
 // 查询和请求类型
-// ============================================================
 
 /** 任务查询参数 */
 export interface TaskQuery {
@@ -400,9 +394,7 @@ export interface TaskSelectorDTO {
   pageSize?: number;
 }
 
-// ============================================================
 // 响应类型
-// ============================================================
 
 /** 任务列表响应 */
 export interface TaskListResp {
@@ -488,9 +480,7 @@ export interface UserTaskStat {
   overdueCount: number;
 }
 
-// ============================================================
 // API 响应类型
-// ============================================================
 
 /** 通用 API 响应 */
 export interface ApiResult<T = unknown> {

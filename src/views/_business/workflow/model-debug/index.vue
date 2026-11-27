@@ -43,7 +43,7 @@ defineOptions({ name: 'WorkflowModelDebug' });
 
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 interface ModelVersion {
   id: string;
   version: string;
@@ -65,7 +65,7 @@ interface ModelInfo {
   deploymentId: string | null;
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const modelId = ref('WF_LEAVE_001');
 const modelInfo = ref<ModelInfo | null>(null);
@@ -75,7 +75,7 @@ const verifyLoading = ref(false);
 const versionHistory = ref<ModelVersion[]>([]);
 const selectedVersion = ref<ModelVersion | null>(null);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const versionColumns: DataTableColumns<ModelVersion> = [
   { title: '版本号', key: 'version', width: 100 },
   { title: '部署时间', key: 'deployTime', width: 180 },
@@ -102,7 +102,7 @@ const versionColumns: DataTableColumns<ModelVersion> = [
   { title: '描述', key: 'description', ellipsis: { tooltip: true } }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载模拟数据 */
 function useMockData() {
@@ -278,7 +278,7 @@ function handleActivateVersion(version: ModelVersion) {
   message.success('激活成功');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
 });

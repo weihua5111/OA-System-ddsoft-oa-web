@@ -21,7 +21,7 @@
  *
  * <p><b>已知差距</b>：
  * - 「预计收入」已在 V20261030_01 迁移补上 expected_income 列，列表与详情都接真实数据；
- * - 「发布时间」后端的日期区间落在**开始时间**上，与原型不是同一列，页面上写明；
+ * - 「发布时间」后端的日期区间落在开始时间上，与原型不是同一列，页面上写明；
  * - 原型高级搜索里的「发布人员 / 参与人员」后端查询对象没有对应入参，不给假筛选。
  */
 import { computed, onMounted, ref, watch } from 'vue';
@@ -130,7 +130,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 弹窗状态 ---------------- */
+/* 弹窗状态 */
 
 const formShow = ref(false);
 const editingCampaign = ref<CrmCampaign | null>(null);
@@ -213,7 +213,7 @@ function handleRemove(row: CrmCampaign): void {
   });
 }
 
-/* ---------------- 更多操作⌄（勾选行生效） ---------------- */
+/* 更多操作⌄（勾选行生效） */
 
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
@@ -272,7 +272,7 @@ async function handleRemoveSelected(targets: CrmCampaign[]): Promise<void> {
   });
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = rows.value.map(row => row.id);
@@ -283,7 +283,7 @@ function handleInvert(): void {
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() =>
   buildCampaignColumns({

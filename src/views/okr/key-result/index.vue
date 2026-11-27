@@ -3,7 +3,7 @@
  * OKR 关键结果管理（O5）
  *
  * 20261106-chenweihua：接线真实契约，四处纠正
- * 1. 🔴 枚举全部换成后端小写码：`metricType` 是 `numeric|percent|milestone|boolean`
+ * 1. 枚举全部换成后端小写码：`metricType` 是 `numeric|percent|milestone|boolean`
  *    （旧表单默认值 `'NUMBER'` 后端不认，保存后读回来是 null，界面就变成空白指标类型）；
  *    `krType` 是 `committed|aspirational`，`direction` 是 `increase|decrease|maintain`。
  * 2. 负责人改成 `/admin/userselector/list` 的真实 userId：`KeyResultCmd.ownerId` 是 Long，
@@ -48,7 +48,7 @@ const store = useOkrStore();
 const { data: krs, loading, error } = useOkrPage(fetchKeyResults);
 const { data: checkins } = useOkrPage(fetchCheckins);
 const { data: objectives } = useOkrPage(fetchObjectives);
-/* ---------- 新建 KR ---------- */
+/* 新建 KR */
 
 const showCreate = ref(false);
 const submitting = ref(false);
@@ -82,7 +82,7 @@ async function submitCreate(payload: OkrKeyResultCmd): Promise<void> {
   }
 }
 
-/* ---------- 展示派生 ---------- */
+/* 展示派生 */
 
 /** KR ID → 最近一次打卡（按 createTime 倒序取首条） */
 const latestCheckin = computed<Record<string, OkrCheckin>>(() => {

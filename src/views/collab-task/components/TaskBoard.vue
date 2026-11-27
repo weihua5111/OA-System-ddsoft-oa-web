@@ -27,7 +27,7 @@ const emit = defineEmits<{
   (e: 'open', task: Task): void;
 }>();
 
-/* ===== 泳道分组 ===== */
+/* 泳道分组 */
 interface Lane {
   key: string;
   label: string;
@@ -62,7 +62,7 @@ function columnTasks(lane: Lane, col: BoardColumn): Task[] {
   return lane.tasks.filter(t => col.statuses.includes(t.status));
 }
 
-/* ===== pointer 拖拽（鼠标/触屏通用） ===== */
+/* pointer 拖拽（鼠标/触屏通用） */
 const drag = ref<{ task: Task; x: number; y: number; active: boolean } | null>(null);
 let startX = 0;
 let startY = 0;

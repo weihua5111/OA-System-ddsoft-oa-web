@@ -284,7 +284,7 @@ watch(isFullscreenContent, fullscreen => {
   <NConfigProvider :theme-overrides="naiveThemeOverrides" abstract>
     <!--
  20261120-chenweihua：顶页整页浮空间隙外层——设置开启且工作台路由时按 homeFloatStyle 注入内边距；
-         AdminLayout 内部绝对定位均相对其自身根节点，外层内边距可整体内缩而不破坏吸顶/侧栏布局 
+         AdminLayout 内部绝对定位均相对其自身根节点，外层内边距可整体内缩而不破坏吸顶/侧栏布局
 -->
     <div v-bind="$attrs" :style="homeFloatStyle">
       <!-- 流程详情页（workflow-form-detail）：隐藏所有导航框架，仅渲染页面内容 -->

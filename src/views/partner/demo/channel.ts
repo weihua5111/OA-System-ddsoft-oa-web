@@ -9,9 +9,7 @@ import { pdb } from './pricebook';
 import { pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与状态字典
-// ============================================================
 
 export type StoreType = 'flagship' | 'specialty' | 'hardware' | 'convenience';
 export type StoreStatus = 'active' | 'closed' | 'renovating';
@@ -105,9 +103,7 @@ export const PENDING_SHIP_DAYS = 7;
 /** POS 趋势展示的月份窗口（近 6 个月） */
 export const TREND_MONTHS = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
 
-// ============================================================
 // 种子（20 家终端门店：正常 / 零铺货 / 静默 / 闭店 / 装修）
-// ============================================================
 
 export const storeSeed: TerminalStore[] = [
   {
@@ -415,9 +411,7 @@ export const storeSeed: TerminalStore[] = [
   }
 ];
 
-// ============================================================
 // 种子（22 条 sell-out 订单：正常 / 闭店下单 / 未铺货下单 / 待发货超时 / 退货）
-// ============================================================
 
 export const selloutSeed: SelloutOrder[] = [
   {
@@ -691,10 +685,8 @@ export const selloutSeed: SelloutOrder[] = [
   }
 ];
 
-// ============================================================
 // 种子（POS 月度序列：近 6 个月 + 去年同月；p003 缺去年同月、p009 七月零动销、
 //       p014 十一月动销>进货（消化库存）、p020 十月高退货）
-// ============================================================
 
 const posRaw: [string, string, number, number, number][] = [
   ['p007', '2025-11', 620, 560, 12],
@@ -768,9 +760,7 @@ export function resetChannel(): void {
   cdb.pos = posSeed.map(p => ({ ...p }));
 }
 
-// ============================================================
 // 派生口径（阈值与判定只在这里）
-// ============================================================
 
 let seq = 8000;
 function nextId(prefix: string): string {
@@ -999,9 +989,7 @@ export function channelMetrics(): {
   };
 }
 
-// ============================================================
 // 动作（校验失败 pushToast 点名原因并返回 false，弹窗不关）
-// ============================================================
 
 export async function createSelloutOrder(input: {
   partnerId: string;

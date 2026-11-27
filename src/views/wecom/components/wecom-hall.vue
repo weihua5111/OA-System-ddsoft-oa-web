@@ -125,7 +125,7 @@ const searchKeyword = ref('');
 const activeCate = ref(0);
 const activeMenu = ref('myApply');
 
-// ==================== 配置驱动的计算属性 ====================
+// 配置驱动的计算属性
 
 /**
  * 欢迎语：配置中设置了就用配置的，否则用默认值
@@ -144,7 +144,7 @@ const systemName = computed(() => props.config?.systemName || $t('wecom.hallSyst
 const systemSubtitle = computed(() => props.config?.systemSubtitle || $t('wecom.hallSubtitle'));
 
 /**
- * Logo URL：配置了 logo 就显示配置的图片，否则显示默认的 🏛️ emoji
+ * Logo URL：配置了 logo 就显示配置的图片，否则显示默认的 emoji
  */
 const logoSrc = computed(() => props.config?.logoUrl || '');
 
@@ -170,7 +170,7 @@ const topBarLinks = computed(() => {
  */
 const showStats = computed(() => props.config?.dynamicData ?? true);
 
-// ==================== 配置轮播图 ====================
+// 配置轮播图
 const bannerImages = ref<CarouselImage[]>([]);
 const bannerLoading = ref(Boolean(props.config?.bannerCarousel));
 const activeBannerIndex = ref(0);
@@ -605,7 +605,7 @@ const itemList = ref([
   }
 ]);
 
-// ==================== 大厅区域路由 ====================
+// 大厅区域路由
 
 /**
  * 将大厅区域状态同步到 URL。
@@ -843,7 +843,7 @@ function handleNav(item: HallNavItem) {
   item.action();
 }
 
-// ==================== 主导航单行横向翻页 ====================
+// 主导航单行横向翻页
 const navContentRef = ref<HTMLElement | null>(null);
 const navListRef = ref<HTMLElement | null>(null);
 const navHasOverflow = ref(false);
@@ -1079,7 +1079,7 @@ function onPhone() {
 
     <!-- 主内容区：可独立滚动；子页面只保留这里的对应页面内容 -->
     <div class="hall-content">
-      <!-- ===================== 首页 ===================== -->
+      <!-- 首页 -->
       <div v-if="currentPage === 'home'" class="page-home">
         <!-- 已绑定轮播时等待真实轮播加载完成再渲染，避免默认 Banner 短暂闪现。 -->
         <section v-if="isBannerReady" class="banner-section">
@@ -1452,7 +1452,7 @@ function onPhone() {
         </section>
       </div>
 
-      <!-- ===================== 办事大厅列表页 ===================== -->
+      <!-- 办事大厅列表页 -->
       <div v-else-if="currentPage === 'hall'" class="page-hall">
         <div class="container">
           <div class="hall-layout">
@@ -1607,7 +1607,7 @@ function onPhone() {
         </div>
       </div>
 
-      <!-- ===================== 事项详情页 ===================== -->
+      <!-- 事项详情页 -->
       <div v-else-if="currentPage === 'detail'" class="page-detail">
         <div class="container">
           <!-- 详情头部 -->
@@ -1814,7 +1814,7 @@ function onPhone() {
         </div>
       </div>
 
-      <!-- ===================== 个人中心页 ===================== -->
+      <!-- 个人中心页 -->
       <div v-else-if="currentPage === 'center'" class="page-center">
         <div class="container">
           <div class="center-layout">
@@ -2016,7 +2016,7 @@ function onPhone() {
 </template>
 
 <style scoped>
-/* ========== 全局变量与重置（作用域隔离，避免污染外层企业微信） ==========
+/* 全局变量与重置（作用域隔离，避免污染外层企业微信）
    20260812-主题色联动：--hall-primary* 不再写死 #165DFF，而是从根主题色 --primary-color（rgb 三元组，如 "22,93,255"）派生。
    全局主题切换时 theme store 会把用户选择的品牌色写入 :root 的 --primary-color，这里通过 color-mix + 同变量覆盖自动继承，
    用户选中的所有元素（搜索按钮、主导航、排行号、section-title 边框、在线办理、排序选中、热门数量、分页按钮等）都引用 var(--hall-primary*)，
@@ -2085,7 +2085,7 @@ function onPhone() {
   font-size: 14px;
 }
 
-/* ========== 暗色主题覆盖 ==========
+/* 暗色主题覆盖
    大厅自带一套 --hall-* 设计令牌，原先只有亮色取值，切到暗色后整页仍是白底白字。
    这里只重定义"令牌"，不改动任何具体规则 —— 上面 40+ 处 var(--hall-*) 自动跟随。
    实测：:global(html.dark) .hall-shell 会被编译器丢掉后半段（只剩 html.dark，变量泄漏到全局），
@@ -2106,7 +2106,7 @@ function onPhone() {
   --hall-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.56);
 }
 
-/* ========== 顶部简洁头部（项目风） ========== */
+/* 顶部简洁头部（项目风） */
 .hall-shell .hall-top {
   flex-shrink: 0;
   display: flex;
@@ -2180,7 +2180,7 @@ function onPhone() {
   }
 }
 
-/* ========== 主 Tab（项目卡片风格，替代政务红底 main-nav） ========== */
+/* 主 Tab（项目卡片风格，替代政务红底 main-nav） */
 .hall-shell .hall-tabs {
   flex-shrink: 0;
   display: flex;
@@ -2213,7 +2213,7 @@ function onPhone() {
   box-shadow: 0 4px 12px color-mix(in srgb, rgb(var(--primary-color)) 30%, transparent);
 }
 
-/* ========== 主内容区：唯一滚动容器 ========== */
+/* 主内容区：唯一滚动容器 */
 .hall-shell .hall-content {
   flex: 1;
   min-height: 0;
@@ -2258,7 +2258,7 @@ function onPhone() {
   color: inherit;
 }
 
-/* ========== 顶部通栏 ========== */
+/* 顶部通栏 */
 .hall-shell .top-bar {
   background: rgb(var(--container-bg-color));
   border-bottom: 1px solid var(--hall-border);
@@ -2291,7 +2291,7 @@ function onPhone() {
   cursor: default !important;
 }
 
-/* ========== 头部主体 ========== */
+/* 头部主体 */
 .hall-shell .gov-header {
   background: var(--hall-white);
   border-bottom: 1px solid var(--hall-border);
@@ -2465,7 +2465,7 @@ function onPhone() {
   color: var(--hall-text-3);
 }
 
-/* ========== 主导航 ========== */
+/* 主导航 */
 .hall-shell .main-nav {
   background: var(--hall-primary);
   box-shadow: 0 2px 8px rgba(22, 93, 255, 0.15);
@@ -2541,7 +2541,7 @@ function onPhone() {
   font-weight: 500;
 }
 
-/* ========== 通用区块 ========== */
+/* 通用区块 */
 .hall-shell .section {
   padding: 12px 0;
 }
@@ -2618,7 +2618,7 @@ function onPhone() {
   padding: 20px 0 40px;
 }
 
-/* ========== 首页 Banner ========== */
+/* 首页 Banner */
 .hall-shell .banner-section {
   padding: 0;
   /* 整行白底会让内容列两侧出现一条与页面背景不同的色带，改由页面根的系统背景承接 */
@@ -3214,7 +3214,7 @@ function onPhone() {
   line-height: 1.4;
 }
 
-/* ========== 办事大厅列表页 ========== */
+/* 办事大厅列表页 */
 .hall-shell .page-hall {
   /* 底色统一交给页面根的系统背景，避免自定义渐变/图片被这里的实色盖住 */
   background: transparent;
@@ -3470,7 +3470,7 @@ function onPhone() {
   gap: 12px;
 }
 
-/* 20260812-用户需求：事项列表行布局调整 —— 标题 + 两个 tag（全程网办/⭐评分）+ 按钮组（在线办理/办事指南）全部水平对齐在同一行 */
+/* 20260812-用户需求：事项列表行布局调整 —— 标题 + 两个 tag（全程网办/评分）+ 按钮组（在线办理/办事指南）全部水平对齐在同一行 */
 .hall-shell .list-item {
   background: var(--hall-white);
   border-radius: var(--hall-radius-lg);
@@ -3615,7 +3615,7 @@ function onPhone() {
   font-size: 13px;
 }
 
-/* ========== 事项详情页 ========== */
+/* 事项详情页 */
 .hall-shell .page-detail {
   padding: 20px 0 40px;
 }
@@ -3995,7 +3995,7 @@ function onPhone() {
   background: var(--hall-primary-dark);
 }
 
-/* ========== 个人中心页 ========== */
+/* 个人中心页 */
 .hall-shell .page-center {
   /* 同 page-hall：底色跟随系统背景，只保留卡片自身白底 */
   background: transparent;
@@ -4317,7 +4317,7 @@ function onPhone() {
   text-decoration: underline;
 }
 
-/* ========== 悬浮工具栏（项目风 SVG） ========== */
+/* 悬浮工具栏（项目风 SVG） */
 .hall-shell .hall-float {
   position: absolute;
   right: 16px;
@@ -4347,7 +4347,7 @@ function onPhone() {
   background: color-mix(in srgb, rgb(var(--primary-color)) 6%, var(--mix-base));
 }
 
-/* ========== 响应式（按大厅自身宽度，见 .hall-shell 的 container-type） ========== */
+/* 响应式（按大厅自身宽度，见 .hall-shell 的 container-type） */
 @container hall (max-width: 1200px) {
   .hall-shell .header-main {
     flex-wrap: wrap;

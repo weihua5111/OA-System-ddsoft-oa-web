@@ -1,5 +1,5 @@
 /**
- * avue 运行时表格的**数据源契约**
+ * avue 运行时表格的数据源契约
  *
  * 20261108-chenweihua：把 avue 组件里的「超级表单实例模式」收敛成通用的数据源适配器。
  *
@@ -34,7 +34,7 @@ export interface CrudPageParams {
   /**
    * 搜索条件。
    * <p>
-   * avue 的搜索栏是**按列生成**的（`option.column[].search`），不是关键字输入框，
+   * avue 的搜索栏是按列生成的（`option.column[].search`），不是关键字输入框，
    * 所以这里传的是「列名 → 值」的映射，由数据源侧决定怎么翻译成查询条件。
    */
   filters: Record<string, any>;
@@ -52,7 +52,7 @@ export interface CrudPageResult {
    * 取数失败信息。
    * <p>
    * 20261108-chenweihua：公共数据源在业务失败时返回 { error }（不抛异常），
-   * 组件按「有 error 就提示并中止」处理，且**保留原有表格数据**。
+   * 组件按「有 error 就提示并中止」处理，且保留原有表格数据。
    * 数据源不返回 error 时视为成功。
    */
   error?: { message?: string } | null;

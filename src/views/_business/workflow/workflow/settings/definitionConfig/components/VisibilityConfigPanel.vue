@@ -49,7 +49,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 可见性模式选项 */
 const visibilityModeOptions = [
@@ -59,7 +59,7 @@ const visibilityModeOptions = [
   { label: '除指定步骤外可见', value: 'noAssignStep' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示步骤选择器（本步骤可见性） */
 const showStepSelector = computed(() => {
@@ -89,7 +89,7 @@ const stepOptions = computed(() => {
   }));
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新步骤可见性 */
 function updateStepShow(mode: 'allStep' | 'curStep' | 'assignStep' | 'noAssignStep') {

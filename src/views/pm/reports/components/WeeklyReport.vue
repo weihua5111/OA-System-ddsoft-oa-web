@@ -236,13 +236,13 @@ function downloadMarkdown() {
   color: var(--text-1);
 }
 .md-h1 {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   font-size: 16px;
   font-weight: 600;
   color: var(--text-1);
 }
 .md-h2 {
-  margin: 16px 0 8px;
+  margin: 22px 0 10px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-1);
@@ -250,27 +250,27 @@ function downloadMarkdown() {
   border-left: 3px solid rgb(var(--primary-color));
 }
 .md-li {
-  margin: 4px 0;
+  margin: 6px 0;
   padding-left: 16px;
   position: relative;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.8;
   color: var(--text-2);
 }
 .md-li::before {
   content: '';
   position: absolute;
   left: 4px;
-  top: 9px;
+  top: 10px;
   width: 4px;
   height: 4px;
   border-radius: 50%;
   background: var(--text-3);
 }
 .md-p {
-  margin: 4px 0;
+  margin: 8px 0;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.8;
   color: var(--text-2);
 }
 .panel-empty {

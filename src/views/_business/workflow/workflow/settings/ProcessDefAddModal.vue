@@ -73,7 +73,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'ProcessDefAddModal' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   visible: boolean;
@@ -114,7 +114,7 @@ interface FlowDefinitionData {
   [key: string]: any;
 }
 
-// ==================== 常量 ====================
+// 常量
 
 /** 图片基础路径（与 axios baseURL 一致，从环境变量读取） */
 const imageBaseUrl = import.meta.env.VITE_APP_BASE_API || '/dev-api';
@@ -178,7 +178,7 @@ const DEFAULT_TAG_OPTIONS: SelectOption[] = [
   '跨部门流程'
 ].map(label => ({ label, value: label }));
 
-// ==================== 状态 ====================
+// 状态
 
 const message = useMessage();
 const submitting = ref(false);
@@ -275,7 +275,7 @@ const rules = {
   name: { required: true, message: '请输入业务名称', trigger: ['blur', 'input'] }
 };
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 弹窗标题 */
 const modalTitle = computed(() => {
@@ -285,7 +285,7 @@ const modalTitle = computed(() => {
 /** 是否为编辑模式 */
 const isEdit = computed(() => props.mode === 'edit');
 
-// ==================== Watch ====================
+// Watch
 
 /**
  * 递归查找分类
@@ -301,7 +301,7 @@ function findCategoryById(options: any[], id: number | string): any | null {
   return null;
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载分类树
@@ -1083,7 +1083,7 @@ function handleClose() {
   emit('update:visible', false);
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 watch(
   () => props.visible,
@@ -1103,7 +1103,7 @@ watch(
   }
 );
 
-// ==================== 暴露方法 ====================
+// 暴露方法
 
 defineExpose({
   // 暴露的方法
@@ -1523,7 +1523,7 @@ defineExpose({
   gap: 16px;
 }
 
-/* =============== 图片上传模块（上下布局） =============== */
+/* 图片上传模块（上下布局） */
 .image-upload-section {
   .section-subtitle {
     margin-left: 12px;

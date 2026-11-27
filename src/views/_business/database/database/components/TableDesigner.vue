@@ -70,7 +70,7 @@ const tableCharset = ref('utf8mb4');
 const tableEngine = ref('InnoDB');
 
 /**
- * 🔴 20261013-chenweihua（FE5.1 / F6.3）：权限串对齐
+ *  20261013-chenweihua（FE5.1 / F6.3）：权限串对齐
  *
  * <p>清单里写的是「只需把权限串对齐」，但查代码发现 <b>TableDesigner.vue 里本来就没有任何
  * {@code hasAuth} 调用</b> —— 只要弹框能打开，任何登录用户都能点保存。
@@ -720,7 +720,7 @@ const ddlPreview = computed(() => {
 
 /** 保存 */
 async function handleSave() {
-  // 🔴 权限校验放在最前面（而不是只禁用按钮）：
+  // 权限校验放在最前面（而不是只禁用按钮）：
   //    按钮禁用可以被绕过（devtools 里去掉 disabled 就完事），
   //    而真正的闸门必须在发请求之前。
   if (!canSave.value) {

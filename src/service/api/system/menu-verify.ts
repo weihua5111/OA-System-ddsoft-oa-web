@@ -142,7 +142,7 @@ export function fetchSaveMenuVerifyConfig(data: MenuVerifyConfig) {
   });
 }
 
-/* ==================== 菜单访问校验（/fe/sys/menu 兼容入口） ==================== */
+/* 菜单访问校验（/fe/sys/menu 兼容入口） */
 
 /**
  * 服务端判定的验证类型（数据源 sys_menu_extend.verify_type）。

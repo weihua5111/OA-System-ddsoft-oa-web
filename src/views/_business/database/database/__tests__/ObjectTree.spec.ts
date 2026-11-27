@@ -8,7 +8,7 @@
  *      handler 收到的是 MouseEvent，node.type 恒为 'click'，
  *      于是「点 schema」「点表分组」「点表」三个分支一个都进不去。
  *
- * 三类失效有一个共同点：**编译期一声不响、运行期点下去毫无反应**。
+ * 三类失效有一个共同点：编译期一声不响、运行期点下去毫无反应。
  * 所以只能靠「真挂载、真点、真派发」的行为测试来守，代码审查看不出来。
  *
  * 用文本查询而不是 class / id（规范 §1.7）—— 节点文字本身就是最稳的锚点，
@@ -53,7 +53,7 @@ const TreeHost = defineComponent({
  * 对 slot 子节点个数敏感（会抛 "slot should have exactly one child"）。本测试关心的
  * 是树的行为，把这两层外壳 stub 掉，既稳定也让断言只盯在树上。
  *
- * ⚠️ stub 的键要用 naive-ui 组件自身的 name（`Tooltip` / `Dropdown`），
+ *  stub 的键要用 naive-ui 组件自身的 name（`Tooltip` / `Dropdown`），
  * 不能用 `NTooltip` —— 那是本项目模板里的注册前缀，不是组件的 name，
  * 写错了 stub 静默不生效，看上去像「组件坏了」，实际是没替换上。
  */
@@ -98,7 +98,7 @@ async function clickNode(wrapper: Awaited<ReturnType<typeof mountTree>>, text: s
  * <p>NTree 每次真正切换展开，都会插入一个 MotionWrapper（FadeInExpandTransition）
  * 渲染动画，动画期间 Tree.mjs 里的 {@code aipRef} 为 true，而
  * {@code handleSwitcherClick} 开头就是 {@code if (props.disabled || aipRef.value) return}
- * —— **动画没走完，这一棵树上后续所有节点点击都会被静默吞掉**。
+ * —— 动画没走完，这一棵树上后续所有节点点击都会被静默吞掉。
  * 真实浏览器里 transitionend 一触发（约 200ms）{@code aipRef} 立即复位，
  * jsdom 不跑 CSS 过渡，动画永远不结束，于是「第二次点击没反应」
  * 纯粹是测试环境的假象。同一个机制还解释了为什么懒加载的字段

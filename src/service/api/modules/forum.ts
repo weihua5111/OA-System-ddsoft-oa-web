@@ -61,7 +61,7 @@ export interface ForumPostQuery {
   pageSize?: number;
 }
 
-/** ========== 论坛帖子 API ========== */
+/** 论坛帖子 API */
 
 /** 获取帖子列表 */
 export function fetchForumPostList(params?: ForumPostQuery) {
@@ -114,7 +114,7 @@ export function fetchForumPostLike(id: string) {
   });
 }
 
-/** ========== 论坛分类 API ========== */
+/** 论坛分类 API */
 
 /** 获取分类列表 */
 export function fetchForumCategoryList() {
@@ -124,7 +124,7 @@ export function fetchForumCategoryList() {
   });
 }
 
-/** ========== 论坛公告 API ========== */
+/** 论坛公告 API */
 
 /** 获取公告列表 */
 export function fetchForumAnnouncementList() {

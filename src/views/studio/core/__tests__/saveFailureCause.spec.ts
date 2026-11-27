@@ -5,16 +5,16 @@
  *
  * 缺陷：`describeDirtyAfterSave()` 原先不接收任何错误参数，只能靠
  * `isSessionCredentialInvalid()` 猜病因。而那个判据要求
- * 「内存无令牌 **且** 上次换发被明确拒绝」——
- * 但保存失败的那一刻，内存里恰恰**仍然有**那张打出 401 的 access token。
+ * 「内存无令牌 且 上次换发被明确拒绝」——
+ * 但保存失败的那一刻，内存里恰恰仍然有那张打出 401 的 access token。
  * 于是判据恒为 false，100% 落到末尾的「当前页面未保存到服务器，请重试」。
  *
  * 实测日志（2026-10-13 08:46-08:47）证明这不是理论问题：
- *   PUT /studio/page 200（132ms）→ 200（19ms）→ 200（17ms）→ **401**（6ms）
+ *   PUT /studio/page 200（132ms）→ 200（19ms）→ 200（17ms）→ 401（6ms）
  * 保存其实成功了，是紧随其后的另一轮撞上过期令牌，
  * 而用户看到的是「当前页面未保存到服务器，请重试」。
  *
- * 这些用例的作用：保证判据**只**依据真实错误，绝不退回「猜测」。
+ * 这些用例的作用：保证判据只依据真实错误，绝不退回「猜测」。
  * 一旦有人把 cause 参数删掉、或让它退回全局猜测，测试立刻变红。
  */
 
@@ -31,7 +31,7 @@ vi.mock('@/utils/auth/tokenStore', () => ({
 /**
  * 会话层内联的三段判定（与 useDocumentSession#describeDirtyAfterSave 前三段同构）。
  * 这里复制而非导入，是因为该函数是 composable 内部的闭包，无法单独引入；
- * 复制的是**判定顺序**，任何改动都必须同步两边 —— 双保险由下面的对照用例守住。
+ * 复制的是判定顺序，任何改动都必须同步两边 —— 双保险由下面的对照用例守住。
  */
 function pickCauseAwareText(cause: unknown, globalInvalid: boolean, backendMsg = ''): string {
   if (cause && isAuthExpiredError(cause)) return 'AUTH_EXPIRED';

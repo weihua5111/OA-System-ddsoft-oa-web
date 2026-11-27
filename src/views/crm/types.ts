@@ -4,7 +4,7 @@
  * @date 2026-04-22
  */
 
-// ==================== 客户相关类型 ====================
+// 客户相关类型
 
 /** 客户状态 */
 export type CrmCustomerStatus = 'potential' | 'developing' | 'active' | 'inactive' | 'churned';
@@ -42,7 +42,7 @@ export type CrmGender = 'male' | 'female' | 'unknown';
 
 /** 客户信息 */
 export interface CrmCustomer {
-  // ========== 一、核心基础字段（必填） ==========
+  // 一、核心基础字段（必填）
   id: string;
   customerNo?: string; // 客户编号
   customerName: string; // 客户名称
@@ -60,7 +60,7 @@ export interface CrmCustomer {
   teamId?: string; // 团队ID
   teamName?: string; // 所属团队
 
-  // ========== 二、详细信息字段（常用） ==========
+  // 二、详细信息字段（常用）
   gender?: CrmGender; // 性别
   birthday?: string; // 生日
   region?: string; // 地区（省）
@@ -74,7 +74,7 @@ export interface CrmCustomer {
   otherSocialAccount?: string; // 其他社交账号
   remark?: string; // 备注
 
-  // ========== 三、业务相关字段（CRM常用） ==========
+  // 三、业务相关字段（CRM常用）
   firstContactTime?: string; // 首次接触时间
   lastFollowTime?: string; // 最近跟进时间
   nextFollowTime?: string; // 下次跟进时间
@@ -97,7 +97,7 @@ export interface CrmCustomer {
   bankName?: string; // 开户行
   bankAccount?: string; // 银行账号
 
-  // ========== 四、企业客户专用字段 ==========
+  // 四、企业客户专用字段
   creditCode?: string; // 统一社会信用代码
   legalPerson?: string; // 法人
   registeredAddress?: string; // 注册地址
@@ -109,7 +109,7 @@ export interface CrmCustomer {
   businessScope?: string; // 经营范围
   products?: string[]; // 合作意向产品/服务
 
-  // ========== 系统字段 ==========
+  // 系统字段
   createTime: string;
   updateTime: string;
 }
@@ -163,7 +163,7 @@ export interface CrmPublicPoolCustomer {
   daysInPool: number;
 }
 
-// ==================== 联系人相关类型 ====================
+// 联系人相关类型
 
 /** 联系人状态 */
 export type CrmContactStatus = 'active' | 'resigned' | 'transferred';
@@ -207,7 +207,7 @@ export interface CrmContactQuery {
   contactStatus?: CrmContactStatus;
 }
 
-// ==================== 跟进记录相关类型 ====================
+// 跟进记录相关类型
 
 /** 跟进状态 */
 export type CrmFollowStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
@@ -241,7 +241,7 @@ export interface CrmFollowupQuery {
   endDate?: string;
 }
 
-// ==================== 线索相关类型 ====================
+// 线索相关类型
 
 /** 线索状态 */
 export type CrmLeadStatus = 'new' | 'contacted' | 'qualified' | 'converted' | 'lost';
@@ -282,7 +282,7 @@ export interface CrmLeadQuery {
   ownerId?: string;
 }
 
-// ==================== 商机相关类型 ====================
+// 商机相关类型
 
 /** 商机阶段 */
 export type CrmOpportunityStage =
@@ -322,7 +322,7 @@ export interface CrmOpportunityQuery {
   ownerId?: string;
 }
 
-// ==================== 订单相关类型 ====================
+// 订单相关类型
 
 /** 订单状态 */
 export type CrmOrderStatus =
@@ -371,7 +371,7 @@ export interface CrmOrderQuery {
   endDate?: string;
 }
 
-// ==================== 项目相关类型 ====================
+// 项目相关类型
 
 /** 项目状态 */
 export type CrmProjectStatus = 'planning' | 'in_progress' | 'testing' | 'completed' | 'suspended' | 'cancelled';
@@ -419,7 +419,7 @@ export interface CrmProjectQuery {
   ownerId?: string;
 }
 
-// ==================== 任务相关类型 ====================
+// 任务相关类型
 
 /** 任务状态 */
 export type CrmTaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'overdue';
@@ -468,7 +468,7 @@ export interface CrmTaskQuery {
   customerId?: string;
 }
 
-// ==================== 合同相关类型 ====================
+// 合同相关类型
 
 /** 合同状态 */
 export type CrmContractStatus = 'not_effective' | 'effective' | 'expired' | 'terminated' | 'dissolved';
@@ -526,7 +526,7 @@ export interface CrmContractQuery {
   signedDateEnd?: string;
 }
 
-// ==================== 工单相关类型 ====================
+// 工单相关类型
 
 /** 工单状态 */
 export type CrmWorkOrderStatus = 'pending' | 'assigned' | 'processing' | 'resolved' | 'closed' | 'rejected';
@@ -569,7 +569,7 @@ export interface CrmWorkOrderQuery {
   assigneeId?: string;
 }
 
-// ==================== 营销相关类型 ====================
+// 营销相关类型
 
 /** 营销活动状态 */
 export type CrmMarketingStatus = 'planning' | 'ongoing' | 'completed' | 'cancelled';
@@ -604,7 +604,7 @@ export interface CrmMarketingQuery {
   campaignType?: string;
 }
 
-// ==================== 采购相关类型 ====================
+// 采购相关类型
 
 /** 采购状态 */
 export type CrmPurchaseStatus =
@@ -653,7 +653,7 @@ export interface CrmPurchaseQuery {
   endDate?: string;
 }
 
-// ==================== 服务相关类型 ====================
+// 服务相关类型
 
 /** 客户服务状态 */
 export type CrmServiceStatus = 'pending' | 'processing' | 'completed' | 'evaluated';
@@ -687,7 +687,7 @@ export interface CrmServiceQuery {
   serviceType?: string;
 }
 
-// ==================== 高级分析相关类型 ====================
+// 高级分析相关类型
 
 /** 销售预测 */
 export interface CrmSalesForecast {
@@ -718,7 +718,7 @@ export interface CrmFunnelDiagnosis {
   lossRate: number;
 }
 
-// ==================== 仪表盘相关类型 ====================
+// 仪表盘相关类型
 
 /** 仪表盘统计 */
 export interface CrmDashboardStats {
@@ -793,7 +793,7 @@ export interface CrmSalesRanking {
   followupCount: number;
 }
 
-// ==================== 常量映射 ====================
+// 常量映射
 
 /** 客户状态颜色 */
 export const CrmCustomerStatusColors: Record<CrmCustomerStatus, string> = {

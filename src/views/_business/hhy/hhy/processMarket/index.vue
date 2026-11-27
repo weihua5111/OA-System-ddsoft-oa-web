@@ -506,7 +506,7 @@ onMounted(() => {
       />
     </div>
 
-    <!-- ============== 预览弹窗（与 appDetail 应用介绍页同款布局） ============== -->
+    <!-- 预览弹窗（与 appDetail 应用介绍页同款布局） -->
     <NModal
       v-model:show="previewVisible"
       preset="card"
@@ -913,7 +913,7 @@ onMounted(() => {
   margin-top: 24px;
 }
 
-/* ============== 预览弹窗内 app 介绍风格样式 ============== */
+/* 预览弹窗内 app 介绍风格样式 */
 .preview-as-app {
   max-width: 1400px;
   margin: 0 auto;

@@ -1,18 +1,18 @@
 /**
  * OKR 目标管理系统 —— 前端唯一数据出口（真实接口）
  *
- * 20261106-chenweihua：数据层整体重写，对齐**后端真实契约**。此前本文件挂在
+ * 20261106-chenweihua：数据层整体重写，对齐后端真实契约。此前本文件挂在
  * `@/views/okr/mock/service` 上，页面看到的形状由 mock 自造，与后端从未对过账；
  * mock 层已删除，本文件是唯一出口。
  *
  * 三条不可违背的规则（依据见 `@/types/api/okr` 头部）：
  *
- * 1. **路径、方法、参数名逐条来自后端 Controller**，每个函数上方注释里写的就是那行端点；
+ * 1. 路径、方法、参数名逐条来自后端 Controller，每个函数上方注释里写的就是那行端点；
  *    后端没有的端点不写，也不用「前端拼一个近似路径」来凑。
- * 2. **后端所有数字以字符串下发**（application.yml `write-numbers-as-strings: true`），
+ * 2. 后端所有数字以字符串下发（application.yml `write-numbers-as-strings: true`），
  *    由本层唯一的 `castNumeric` 归一；ID 一律保持字符串 ——
  *    19 位雪花 ID 过 `Number()` 会丢精度，那是数据错误，不是风格问题。
- * 3. **请求失败一律抛出**，不回退假数据。页面拿到异常就是异常。
+ * 3. 请求失败一律抛出，不回退假数据。页面拿到异常就是异常。
  *
  * 出参归一：后端 `R` 的外壳字段是 `msg`，前端的 `ApiResult` 用 `message`，
  * 转换只发生在本层（`toApiResult`）。
@@ -71,7 +71,7 @@ import type {
   PageResult
 } from '@/types/api/okr';
 
-/* ==================== 请求底座 ==================== */
+/* 请求底座 */
 
 type HttpMethod = 'GET' | 'POST';
 
@@ -85,10 +85,10 @@ interface OkrRequestConfig {
 }
 
 /**
- * 后端 `write-numbers-as-strings` 打开后**所有**数值都以字符串下发，
+ * 后端 `write-numbers-as-strings` 打开后所有数值都以字符串下发，
  * 这里声明本模块语义上确实是数字、需要归一的字段名。
  *
- * 🔴 刻意不含任何 `*Id` / `*No` / `*Flag` / 文本列：ID 转 `Number` 会丢精度，
+ *  刻意不含任何 `*Id` / `*No` / `*Flag` / 文本列：ID 转 `Number` 会丢精度，
  * `char(1)` 标记列必须保持 `'0' | '1'`。
  *
  * `status` 在名单里，但只有任务域的 status 真是整数码；目标 / KR / 周期 / 阻塞 /
@@ -146,7 +146,7 @@ const NUMERIC_TEXT = /^-?\d+(\.\d+)?$/;
 /**
  * 递归把 `NUMERIC_FIELDS` 命中的字符串值转成 number。
  *
- * 双重判据（字段在名单内 **且** 值本身是数字字面量）意味着：名单里多写一个名字
+ * 双重判据（字段在名单内 且 值本身是数字字面量）意味着：名单里多写一个名字
  * 不会把字符串字段改坏，少写一个只会让该字段停在字符串上、由类型检查与页面暴露。
  *
  * @param keep 本次调用要豁免的字段名（如项目简报的 `status` 是字符串编码）
@@ -202,10 +202,10 @@ function toParams(query?: object): Record<string, unknown> {
  * `service/request` 的 transform 对后端 `R` 有四种走向，本层只需区分两种：
  * - `R<PageResultVO>` → 已被剥成 `{total, rows, pageNum, pageSize}`；
  * - `R<List>` / `R<Long>` / `R<String>` / `R<Map>` → 已被剥成载荷本身；
- * - `R<Void>`（data 为 null，update / remove / decide 一类）→ transform **原样返回整个外壳**，
+ * - `R<Void>`（data 为 null，update / remove / decide 一类）→ transform 原样返回整个外壳，
  *   外壳字段是 `code` / `msg` / `data`，这里把 `msg` 归一为 `message`。
  *
- * 🔴 业务码非 0 的失败在 `createFlatRequest` 里已被抛出，走不到这里；
+ *  业务码非 0 的失败在 `createFlatRequest` 里已被抛出，走不到这里；
  * 这里不做兜底，也不返回假数据。
  */
 function toApiResult<T>(payload: unknown): ApiResult<T> {
@@ -237,10 +237,10 @@ function post<T>(url: string, options: { params?: Record<string, unknown>; data?
  * 后端对目标 / KR / 打卡 / 评分 / 留痕 / 复盘只给了分页端点，而页面的「列表」要一次拿全，
  * 故固定取一大页并把 `rows` 摊平，让页面按列表消费；真正的分页表格另有 `fetch*Page`。
  *
- * 🔴 20261106-chenweihua：`res.data` 有两种真实形态，只按其中一种取会静默返回空列表：
+ *  20261106-chenweihua：`res.data` 有两种真实形态，只按其中一种取会静默返回空列表：
  * - `R<PageResultVO>` 被 transform 剥成 `{total, rows}` —— 在这里再取 `.rows`；
  * - MyBatis-Plus `TableDataInfo`（`{code, msg, rows, total}`）没有 `data` 字段，
- *   `toApiResult` 已经把 `rows` 摊进 `data`，这里拿到的**就是数组本身**。
+ *   `toApiResult` 已经把 `rows` 摊进 `data`，这里拿到的就是数组本身。
  * 早期版本只写 `res.data.rows ?? []`，第二种形态下 `Array.rows === undefined`
  * ⇒ 页面永远显示「暂无数据」而接口 200，正是最难查的假成功，由
  * `apiEnvelope.spec.ts` 的 rows 摊平用例钉住。
@@ -258,14 +258,14 @@ async function listAll<T>(
 /** 项目网关：`status` / `statusLabel` 是项目域自定义的字符串编码，不做数值归一 */
 const KEEP_PROJECT_STRINGS: ReadonlySet<string> = new Set(['status']);
 
-/* ==================== 团队（sys_dept 真实部门名） ==================== */
+/* 团队（sys_dept 真实部门名） */
 
 /** `GET /okr/team/list` → `List<TeamOption>` */
 export function fetchTeams(): Promise<ApiResult<OkrTeam[]>> {
   return get<OkrTeam[]>('/okr/team/list');
 }
 
-/* ==================== 周期 CycleController ==================== */
+/* 周期 CycleController */
 
 /** `GET /okr/cycle/page`（pageNum, pageSize, status, keyword） */
 export function fetchCyclePage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrCycle>>> {
@@ -300,7 +300,7 @@ export function updateCycle(cmd: OkrCycleCmd): Promise<ApiResult<null>> {
 /**
  * `POST /okr/cycle/{id}/status?status=`
  *
- * 🔴 后端状态机**单向逐级**（draft→active→scoring→archived），跳步与回退直接报错；
+ *  后端状态机单向逐级（draft→active→scoring→archived），跳步与回退直接报错；
  * `archived` 后整条周期只读，其它写接口一律拒绝。
  */
 export function changeCycleStatus(id: string, status: string): Promise<ApiResult<null>> {
@@ -317,7 +317,7 @@ export function removeCycle(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/cycle/${id}/remove`);
 }
 
-/* ==================== 目标 ObjectiveController（/okr/goal） ==================== */
+/* 目标 ObjectiveController（/okr/goal） */
 
 /** `GET /okr/goal/page`（pageNum, pageSize, cycleId, ownerId, deptId, status, keyword） */
 export function fetchObjectivePage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrObjective>>> {
@@ -332,7 +332,7 @@ export function fetchObjectives(query?: OkrQuery): Promise<ApiResult<OkrObjectiv
 /**
  * `GET /okr/goal/tree?cycleId=` → `List<FeOkrObjective>`
  *
- * 🔴 后端返回的是**平铺数组**，父子关系在 `parentId` 上（顶层为 `'0'`），
+ *  后端返回的是平铺数组，父子关系在 `parentId` 上（顶层为 `'0'`），
  * 树要前端按 parentId 组装 —— 这个端点没有 `children` 字段，别指望它。
  * 需要后端装配好的树请用 `fetchAlignmentTree`。
  */
@@ -363,11 +363,11 @@ export function createObjective(cmd: OkrObjectiveCmd): Promise<ApiResult<string>
 /**
  * `POST /okr/goal/update`（body=`ObjectiveCmd`，`id` 必填）
  *
- * 🔴 **整行覆盖**，不是 PATCH：后端 `update()` 是「查出 exist → 逐字段 set → 落库」，
+ *  整行覆盖，不是 PATCH：后端 `update()` 是「查出 exist → 逐字段 set → 落库」，
  * cmd 里没带的字段会被 set 成 null。所以编辑表单必须回填全部可编辑字段再提交，
  * 只传改动过的字段等于把别的字段清空。
  *
- * 🔴 `parentId` / `cycleId` / `level` / `status` 不在 update 的覆盖范围内（改了也不生效）：
+ *  `parentId` / `cycleId` / `level` / `status` 不在 update 的覆盖范围内（改了也不生效）：
  * 换父走 `updateObjectiveParent`，状态走 `abandonObjective`，周期归属不允许变更。
  */
 export function updateObjective(cmd: OkrObjectiveCmd): Promise<ApiResult<null>> {
@@ -396,7 +396,7 @@ export function removeObjective(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/goal/${id}/remove`);
 }
 
-/* ==================== 关键结果 KeyResultController ==================== */
+/* 关键结果 KeyResultController */
 
 /** `GET /okr/keyResult/page`（pageNum, pageSize, cycleId, objectiveId, ownerId, status, keyword） */
 export function fetchKeyResultPage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrKeyResult>>> {
@@ -421,7 +421,7 @@ export function fetchKeyResultById(id: string): Promise<ApiResult<OkrKeyResult>>
 /**
  * `POST /okr/keyResult/createWithPlan`（body=KR + `plans[]`，每个计划带 `tasks[]`）→ KR 主键。
  *
- * 20261110-chenweihua（计划层）：后端在**同一事务**里建 KR → 计划 → 协同任务 → 回填关联，
+ * 20261110-chenweihua（计划层）：后端在同一事务里建 KR → 计划 → 协同任务 → 回填关联，
  * 并校验「至少一条计划、每条计划至少一个任务」，任一不满足整体回滚，
  * 因此前端不用自己串多个请求，也不会留下「KR 建了一半」的脏数据。
  * 老的 `createKeyResult` 不带计划，目标内联建 KR 等既有流程继续走它，行为不变。
@@ -438,7 +438,7 @@ export function createKeyResult(cmd: OkrKeyResultCmd): Promise<ApiResult<string>
 /**
  * `POST /okr/keyResult/update`（body=`KeyResultCmd`，`id` 必填）
  *
- * 🔴 `KeyResultCmd` 里没有 `currentValue` / `progress` / `score` —— 后端刻意不让
+ *  `KeyResultCmd` 里没有 `currentValue` / `progress` / `score` —— 后端刻意不让
  * 「改 KR」顺带改进度。推进度只有打卡一个入口（`createCheckin`）。
  */
 export function updateKeyResult(cmd: OkrKeyResultCmd): Promise<ApiResult<null>> {
@@ -450,7 +450,7 @@ export function removeKeyResult(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/keyResult/${id}/remove`);
 }
 
-/* ==================== 打卡 CheckinController ==================== */
+/* 打卡 CheckinController */
 
 /** `GET /okr/checkin/page`（pageNum, pageSize, cycleId, keyResultId, ownerId） */
 export function fetchCheckinPage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrCheckin>>> {
@@ -470,7 +470,7 @@ export function fetchCheckinHistory(keyResultId: string): Promise<ApiResult<OkrC
 /**
  * `GET /okr/checkin/calendar/{keyResultId}?weekFrom=&weekTo=`
  *
- * 后端按**周期周次**补齐空格（`checked=false` 的格子照样返回），
+ * 后端按周期周次补齐空格（`checked=false` 的格子照样返回），
  * 前端直接按格渲染，不需要自己算哪几周没打卡。
  */
 export function fetchCheckinCalendar(
@@ -487,9 +487,9 @@ export function fetchLatestConfidence(keyResultId: string): Promise<ApiResult<Co
 }
 
 /**
- * `POST /okr/checkin`（body=`FeOkrCheckin`）→ 打卡并**联动**重算 KR 进度。
+ * `POST /okr/checkin`（body=`FeOkrCheckin`）→ 打卡并联动重算 KR 进度。
  *
- * 🔴 这是唯一的进度写入口。objectiveId / cycleId / ownerId 由后端按 keyResultId
+ *  这是唯一的进度写入口。objectiveId / cycleId / ownerId 由后端按 keyResultId
  * 反查补全，前端只填 keyResultId / cycleWeek / currentValue / confidence / progressDesc / blockerFlag。
  */
 export function createCheckin(input: OkrCheckinInput): Promise<ApiResult<string>> {
@@ -515,7 +515,7 @@ export function removeCheckin(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/checkin/${id}/remove`);
 }
 
-/* ==================== 阻塞 BlockerController ==================== */
+/* 阻塞 BlockerController */
 
 /** `GET /okr/blocker/list/{keyResultId}` —— 含已解决 / 已关闭，KR 详情页用 */
 export function fetchBlockersByKr(keyResultId: string): Promise<ApiResult<OkrBlocker[]>> {
@@ -562,7 +562,7 @@ export function removeBlocker(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/blocker/${id}/remove`);
 }
 
-/* ==================== 评分 ScoreController ==================== */
+/* 评分 ScoreController */
 
 /** `GET /okr/score/page`（pageNum, pageSize, cycleId, targetType, deptId） */
 export function fetchScorePage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrScore>>> {
@@ -580,9 +580,9 @@ export function fetchScoresByCycle(cycleId: string): Promise<ApiResult<OkrScore[
 }
 
 /**
- * `GET /okr/score/sheet?cycleId=` → 后端 join 好的**扁平行**。
+ * `GET /okr/score/sheet?cycleId=` → 后端 join 好的扁平行。
  *
- * 🔴 行里没有 `weightedScore`（那是 Java 侧方法，不进 JSON），需要时按
+ *  行里没有 `weightedScore`（那是 Java 侧方法，不进 JSON），需要时按
  * `effectiveScore × weightShare` 现算；`title / ownerId / deptId` 已在行上，
  * 前端不要再为了拿标题去反查 KR 列表。
  */
@@ -601,7 +601,7 @@ export function fetchScoreByKr(keyResultId: string): Promise<ApiResult<OkrScore 
   return get<OkrScore | null>(`/okr/score/keyResult/${keyResultId}`);
 }
 
-/** `GET /okr/score/suggest/{keyResultId}` → 引擎**现算**的建议分（不落库） */
+/** `GET /okr/score/suggest/{keyResultId}` → 引擎现算的建议分（不落库） */
 export function suggestScore(keyResultId: string): Promise<ApiResult<OkrScore>> {
   return get<OkrScore>(`/okr/score/suggest/${keyResultId}`);
 }
@@ -626,7 +626,7 @@ export function lockScore(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/score/${id}/lock`);
 }
 
-/* ==================== 留痕 ChangeLogController ==================== */
+/* 留痕 ChangeLogController */
 
 /** `GET /okr/changelog/page`（pageNum, pageSize, cycleId, targetType, targetId, action） */
 export function fetchChangeLogPage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrChangeLog>>> {
@@ -656,7 +656,7 @@ export function createChangeLog(input: OkrChangeLogInput): Promise<ApiResult<Okr
   return post<OkrChangeLog>('/okr/changelog', { data: input });
 }
 
-/* ==================== 复盘 ReviewController ==================== */
+/* 复盘 ReviewController */
 
 /** `GET /okr/review/page`（pageNum, pageSize, cycleId, deptId, status） */
 export function fetchReviewPage(query?: OkrQuery): Promise<ApiResult<PageResult<OkrReview>>> {
@@ -713,7 +713,7 @@ export function removeReview(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/review/${id}/remove`);
 }
 
-/* ==================== 中期干预 InterventionController ==================== */
+/* 中期干预 InterventionController */
 
 /** `GET /okr/intervention/scan?cycleId=&cycleWeek=` —— 落后于预期进度的 KR 清单 */
 export function scanInterventions(cycleId: string, cycleWeek?: number): Promise<ApiResult<OkrInterventionItem[]>> {
@@ -739,9 +739,9 @@ export function decideIntervention(
   return post<null>(`/okr/intervention/decide/${keyResultId}`, { params: { type, reason } });
 }
 
-/* ==================== 任务关联 TaskLinkController（M11） ==================== */
+/* 任务关联 TaskLinkController（M11） */
 
-/** `GET /okr/link/tasks/{keyResultId}` → 任务域只读视图，🔴 OKR 永不回写任务 */
+/** `GET /okr/link/tasks/{keyResultId}` → 任务域只读视图， OKR 永不回写任务 */
 export function fetchLinkedTasks(keyResultId: string): Promise<ApiResult<OkrTaskBrief[]>> {
   return get<OkrTaskBrief[]>(`/okr/link/tasks/${keyResultId}`);
 }
@@ -749,7 +749,7 @@ export function fetchLinkedTasks(keyResultId: string): Promise<ApiResult<OkrTask
 /**
  * `GET /okr/link/signal/{keyResultId}` → `[关联任务总数, 已完成数]`
  *
- * 🔴 契约 §9.1 F15：后端 `countTaskSignal` 返回的是裸 `int[]`，**没有名字**且只有两项，
+ *  契约 §9.1 F15：后端 `countTaskSignal` 返回的是裸 `int[]`，没有名字且只有两项，
  * 第三个「逾期数」不在这个端点里（它在 `/link/suggestion` 与 `/link/profile` 的结构化出参里）。
  * 旧注释写成 `[关联数, 已完成数, 逾期数]`，按三位解构会把 `undefined` 当成逾期数。
  */
@@ -806,7 +806,7 @@ export function linkTaskChecked(keyResultId: string, taskId: string, taskCycleId
   return post<string>('/okr/link/linkChecked', { params: toParams({ keyResultId, taskId, taskCycleId }) });
 }
 
-/* ==================== 通用关联 RelationController ==================== */
+/* 通用关联 RelationController */
 
 /**
  * `GET /okr/relation/list/{sourceType}/{sourceId}` → `List<FeOkrRelation>`
@@ -825,7 +825,7 @@ export function fetchOkrRelations(
 /**
  * `POST /okr/relation`（body=`FeOkrRelation`）→ 关联行主键
  *
- * 🔴 后端逐条校验并可能抛 `ServiceException`：自关联、「该关联已存在，请勿重复添加」、
+ *  后端逐条校验并可能抛 `ServiceException`：自关联、「该关联已存在，请勿重复添加」、
  * 源对象不存在、okr 目标成环。这些中文 msg 由调用方原样透出，不在前端预校验重复，
  * 否则前端一份规则、后端一份规则，两边迟早对不上。
  */
@@ -848,7 +848,7 @@ export function removeOkrRelation(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/relation/${id}/remove`);
 }
 
-/* ==================== 汇报 ReportController ==================== */
+/* 汇报 ReportController */
 
 /**
  * `GET /okr/report/list/{sourceType}/{sourceId}` → 某目标 / KR 下的汇报，按周期倒序。
@@ -866,7 +866,7 @@ export function fetchReportsBySource(
 /**
  * `POST /okr/report`（body=`FeOkrReport`）→ 主键
  *
- * 🔴 同一对象同一周期只允许一份：后端预检 + 唯一索引双层拦，重复写返回
+ *  同一对象同一周期只允许一份：后端预检 + 唯一索引双层拦，重复写返回
  * 「该对象在 {日期} 这个周期已有{日报/周报/月报}，请直接编辑那一份」，中文 msg 原样透出。
  * 归属目标与周期由后端从源对象继承，本层不传也不该传。
  */
@@ -877,7 +877,7 @@ export function createReport(input: OkrReportInput): Promise<ApiResult<string>> 
 /**
  * `POST /okr/report/{id}/update` —— 改正文与周期锚点。
  *
- * 🔴 五段正文是**整体覆盖**：这一段不传就是把这一段清空，所以调用方必须把当前
+ *  五段正文是整体覆盖：这一段不传就是把这一段清空，所以调用方必须把当前
  * 表单的五段一起提交（编辑弹框初值来自列表行，天然齐全）。类型与归属对象不可改。
  */
 export function updateReport(id: string, input: OkrReportInput): Promise<ApiResult<null>> {
@@ -894,7 +894,7 @@ export function removeReport(id: string): Promise<ApiResult<null>> {
   return post<null>(`/okr/report/${id}/remove`);
 }
 
-/* ==================== 统计 StatController ==================== */
+/* 统计 StatController */
 
 /** `GET /okr/stat/radar?cycleId=&deptId=` → 5 维比率（0-1，无数据的维度为 null） */
 export async function fetchRadarData(cycleId: string, deptId?: string): Promise<ApiResult<OkrRadarData>> {
@@ -938,7 +938,7 @@ export function fetchCycleTrend(limit?: number, deptId?: string): Promise<ApiRes
 /**
  * `GET /okr/stat/objectiveTrend?objectiveId=` → 目标在其所属周期内的逐周进度曲线
  *
- * 🔴 未来周次后端直接不返回（不会给你一个 0），所以画出来就是「已经过去的每一周」，
+ *  未来周次后端直接不返回（不会给你一个 0），所以画出来就是「已经过去的每一周」，
  * 前端不要再自己补点到周期末尾，否则曲线尾部会凭空平一段。
  */
 export function fetchObjectiveTrend(objectiveId: string): Promise<ApiResult<OkrWeeklyProgressRow[]>> {
@@ -950,7 +950,7 @@ export function exportStat(cycleId: string, deptId?: string): Promise<ApiResult<
   return get<Record<string, unknown>[]>('/okr/stat/export', toParams({ cycleId, deptId }));
 }
 
-/* ==================== 链路视图 ChainController ==================== */
+/* 链路视图 ChainController */
 
 /** `GET /okr/chain/keyResult/{keyResultId}` → KR → 任务 → 项目 单链 */
 export function fetchChainByKr(keyResultId: string): Promise<ApiResult<OkrChainView>> {
@@ -962,7 +962,7 @@ export function fetchChainByObjective(objectiveId: string): Promise<ApiResult<Ok
   return get<OkrChainView[]>(`/okr/chain/objective/${objectiveId}`);
 }
 
-/* ==================== 项目网关 ProjectGatewayController ==================== */
+/* 项目网关 ProjectGatewayController */
 
 /** `GET /okr/project/selectable?keyword=&limit=` */
 export function fetchSelectableProjects(keyword?: string, limit?: number): Promise<ApiResult<OkrProjectBrief[]>> {
@@ -979,7 +979,7 @@ export async function fetchProjectBriefs(projectIds: string[]): Promise<ApiResul
   return { ...res, data: res.data ?? {} };
 }
 
-/* ==================== 计划 PlanController（20261110-chenweihua 新增） ==================== */
+/* 计划 PlanController（20261110-chenweihua 新增） */
 
 /**
  * `GET /okr/plan/tree?cycleId=&keyword=` → 周期 / 目标 / KR / 计划 / 任务 四级树。

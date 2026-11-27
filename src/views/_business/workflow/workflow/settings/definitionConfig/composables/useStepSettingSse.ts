@@ -14,15 +14,15 @@ import { getServiceBaseURL } from '@/utils/service';
  *   - [heartbeat] 每 25s 心跳，保持连接活跃
  * 断线后 5s 自动重连（EventSource 原生不支持自定义重连时间，用定时器手动调度）。
  *
- * ⚠️ 三条必须保留的实现约定（改动前请先读原注释）：
- *  1. **不能用裸路径 /workflow/...**：vite 静态资源代理规则对 /workflow 挂了
+ *  三条必须保留的实现约定（改动前请先读原注释）：
+ *  1. 不能用裸路径 /workflow/...：vite 静态资源代理规则对 /workflow 挂了
  *     staticFileBypass，末段无扩展名的请求会被判定为前端 SPA 路由直接放行，
  *     于是拿到的是 Vite 静态中间件的 404，请求根本到不了后端。
  *     必须走 getServiceBaseURL(...).baseURL 与 axios 同口径。
- *  2. **握手必须用连接票据**：sa-token 关闭了 cookie 读取（is-read-cookie: false，
+ *  2. 握手必须用连接票据：sa-token 关闭了 cookie 读取（is-read-cookie: false，
  *     从源头防 CSRF），而 EventSource 发不出 Authorization 头。
  *     票据由 POST /auth/connection-ticket 从已登录会话签发（60s 短时效）。
- *  3. **重连必须重新换票**：旧票据 60s 过期，拿旧 URL 直接重连必然 401。
+ *  3. 重连必须重新换票：旧票据 60s 过期，拿旧 URL 直接重连必然 401。
  *     故 scheduleReconnect 里回调的是 start()（内部换票），而非直接重开旧 URL。
  */
 export interface StepSettingSseContext {

@@ -43,7 +43,7 @@ import ChatLog from './chat-log.vue';
 
 defineOptions({ name: 'ChatReplySetting' });
 
-// ========== 图标组件 ==========
+// 图标组件
 
 /**
  * 关闭图标组件 - 对应j前端的 a-icon
@@ -64,7 +64,7 @@ const CloseIcon = () =>
     ]
   );
 
-// ========== 接口定义 ==========
+// 接口定义
 
 /**
  * 回复配置项接口 - 对应后端数据结构
@@ -172,7 +172,7 @@ interface FormDataType {
   selectedName: string;
 }
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const message = useMessage();
 const dialog = useDialog();
@@ -367,7 +367,7 @@ const columns: DataTableColumns<ReplyItem> = [
   }
 ];
 
-// ========== 核心方法 - 完全对齐j前端 ==========
+// 核心方法 - 完全对齐j前端
 
 /**
  * 加载表格数据
@@ -677,7 +677,7 @@ function del(id: number) {
   });
 }
 
-// ========== 选择器相关方法 - 完全对齐j前端 ==========
+// 选择器相关方法 - 完全对齐j前端
 
 /**
  * 打开文件选择器
@@ -958,7 +958,7 @@ function filterOption(input: string, option: any) {
   return option.componentOptions.children[0].text.toLowerCase().includes(input.toLowerCase());
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(() => {
   getTable();

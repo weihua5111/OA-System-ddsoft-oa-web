@@ -199,9 +199,7 @@ export interface ResumeDetailResponse {
   data?: Resume;
 }
 
-// ============================================================
 // 招聘信息 API
-// ============================================================
 
 /** 获取招聘信息列表 */
 export function fetchRecruitList(params?: RecruitQuery) {
@@ -281,9 +279,7 @@ export function fetchHotRecruitList(params?: { limit?: number }) {
   });
 }
 
-// ============================================================
 // 简历管理 API
-// ============================================================
 
 /** 获取简历列表 */
 export function fetchResumeList(params?: ResumeQuery) {
@@ -371,9 +367,7 @@ export function fetchResumeStatistics() {
   });
 }
 
-// ============================================================
 // 公共字典 API
-// ============================================================
 
 /** 获取岗位类型列表 */
 export function fetchPostTypeList() {

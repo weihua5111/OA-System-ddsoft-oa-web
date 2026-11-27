@@ -2,14 +2,14 @@
  * OKR 测试用「假后端」—— 只替换 `@/service/request` 这一层
  *
  * 20261106-chenweihua：mock 数据层删除后，页面测试不能再靠 `@/views/okr/mock/service`
- * 造数据。这里把替身下移到**请求底座**，理由有两条：
+ * 造数据。这里把替身下移到请求底座，理由有两条：
  *
- * 1. 数据层 `service/api/okr.ts` 的外壳归一、数字归一、空参剔除全部**留在被测范围里**。
+ * 1. 数据层 `service/api/okr.ts` 的外壳归一、数字归一、空参剔除全部留在被测范围里。
  *    若在上层 `fetchXxx` 打桩，页面测到的只是替身返回的形状，真实契约改动不会被发现。
  * 2. 后端返回形态本来就分四种（`R<List>` / `R<PageResultVO>` / `TableDataInfo` / `R<Void>`），
  *    替身按下发原样返回，页面拿到的一直是「归一后」的结果。
  *
- * 🔴 所有数字一律写成字符串（后端 `write-numbers-as-strings: true` 的真实形态），
+ *  所有数字一律写成字符串（后端 `write-numbers-as-strings: true` 的真实形态），
  * ID 保持字符串（19 位雪花 ID 过 Number 会丢精度）。
  * 这样假后端比真实后端"更难缠"，归一漏了哪个字段就会在断言里暴露。
  */
@@ -30,7 +30,7 @@ export interface FakeResponse {
 
 type Fixture = (ctx: { url: string; params?: Record<string, unknown> }) => unknown;
 
-/* ==================== 种子数据 ==================== */
+/* 种子数据 */
 
 const NOW = '2026-11-06 10:00:00';
 
@@ -382,7 +382,7 @@ export const SCORE_SHEET_ROWS = [
 
 /**
  * 留痕的两条真实编码（判据来自后端 `OkrChangeRecorder`）：
- * 字段级 = `fieldName` 非空 + 前后值是**裸标量 JSON**；新建/删除 = `fieldName` 为 null + 整对象快照。
+ * 字段级 = `fieldName` 非空 + 前后值是裸标量 JSON；新建/删除 = `fieldName` 为 null + 整对象快照。
  */
 export const CHANGE_LOGS = [
   {
@@ -503,7 +503,7 @@ export const LINK_SUGGESTION = {
 /**
  * 通用关联（`fe_okr_relation`）两条种子：一条项目、一条合同。
  *
- * 20261110-chenweihua：关系表本来就**只有 id、没有标题**，所以这里刻意不下发标题字段，
+ * 20261110-chenweihua：关系表本来就只有 id、没有标题，所以这里刻意不下发标题字段，
  * 而 `/oa/project/detail`、`/oa/contract/detail` 在本替身里没登记（GET 一律回落空数组），
  * 于是关联清单必然走「取不到标题 → 兜底文案」这条分支。
  * 这条分支恰恰是最该测的：真库里对象被删、无权限时就是这个形态，
@@ -596,7 +596,7 @@ function byId<T extends { id: string }>(rows: T[], id: string, fallback: T): T {
   return rows.find(row => row.id === id) ?? fallback;
 }
 
-/* ==================== 路由表 ==================== */
+/* 路由表 */
 
 /** 用户选择器返回行（姓名 + 部门，页面下拉取 userId 作为 ownerId） */
 const USERS_FIXTURE = [
@@ -606,7 +606,7 @@ const USERS_FIXTURE = [
 ];
 
 /**
- * 🔴 顺序敏感：`/okr/goal/page` 必须排在 `/okr/goal/{id}` 之前，
+ *  顺序敏感：`/okr/goal/page` 必须排在 `/okr/goal/{id}` 之前，
  * 否则 `{id}` 的通配会把分页端点吃掉。
  */
 const GET_ROUTES: Array<[RegExp, Fixture]> = [
@@ -651,7 +651,7 @@ const GET_ROUTES: Array<[RegExp, Fixture]> = [
   [/^\/okr\/intervention\/decisions$/, () => INTERVENTION_DECISIONS],
   [/^\/okr\/intervention\/decision\/([^/]+)$/, () => null],
   [/^\/okr\/link\/tasks\/([^/]+)$/, () => LINKED_TASKS],
-  // 🔴 契约 F15：后端 `int[]` 只有两项 [关联总数, 已完成数]，逾期数不在这个端点里
+  // 契约 F15：后端 `int[]` 只有两项 [关联总数, 已完成数]，逾期数不在这个端点里
   [/^\/okr\/link\/signal\/([^/]+)$/, () => ['2', '2']],
   [/^\/okr\/link\/suggestion\/([^/]+)$/, () => LINK_SUGGESTION],
   [/^\/okr\/link\/profile\/([^/]+)$/, () => LINK_PROFILE],
@@ -703,7 +703,7 @@ function tail(url: string): string {
   return parts[parts.length - 1];
 }
 
-/* ==================== 底座替身 ==================== */
+/* 底座替身 */
 
 /** 记录到的请求，`resetBackend()` 清空 */
 export const calls: FakeCall[] = [];

@@ -130,7 +130,7 @@ function confirmDelete(row: DataQueryListItem) {
   run();
 }
 
-// ---------------------------------------------------------------- 查询日志
+// 查询日志
 const logVisible = ref(false);
 const logLoading = ref(false);
 const logRows = ref<DataQueryLogItem[]>([]);

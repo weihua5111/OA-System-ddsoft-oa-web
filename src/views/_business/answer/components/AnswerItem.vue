@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// 20261126-chenweihua：单条回答——采纳绿标/作者/消毒正文/附件/点赞/评论展开/采纳与删除。
-// 采纳仅提问者可见（canAccept 由父级判定）；更换采纳二次确认文案明示积分转移。
+// 20261127-chenweihua：单条回答——采纳标记/相对时间/消毒正文/附件/点赞/评论/采纳与删除。
+// 依赖：sanitizeHtml、safeHref、CommentSection、utils/time。被依赖：detail 回答列表。
+// 约束：采纳仅提问者可见（canAccept 由父级判定）；更换采纳二次确认明示积分转移。
 import { computed, ref } from 'vue';
 import { AttachOutline, ChatboxOutline, CheckmarkCircle, Heart, HeartOutline } from '@vicons/ionicons5';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { AnswerVO } from '@/types/api/answer';
+import { formatCount, relativeTime } from '../utils/time';
 import CommentSection from './CommentSection.vue';
 import { safeHref } from './safe-href';
 
@@ -43,25 +45,27 @@ const acceptConfirmText = computed(() =>
 </script>
 
 <template>
-  <article class="answer-item" :class="{ 'is-accepted': answer.isAccepted }">
+  <article
+    :id="`answer-${answer.id}`"
+    class="answer-card answer-item"
+    :class="{ 'answer-item--accepted': answer.isAccepted }"
+  >
     <div class="answer-head">
-      <NAvatar :size="28" round>{{ avatarChar }}</NAvatar>
+      <span class="answer-avatar answer-avatar--lg">{{ avatarChar }}</span>
       <span class="answer-author">{{ answer.authorName || '匿名用户' }}</span>
-      <span class="answer-time">{{ answer.createTime }}</span>
-      <NTag v-if="answer.isAccepted" size="small" type="success" :bordered="false">
-        <template #icon>
-          <NIcon :component="CheckmarkCircle" />
-        </template>
+      <span class="answer-meta">· {{ relativeTime(answer.createTime) }}</span>
+      <span v-if="answer.isAccepted" class="answer-chip answer-chip--success answer-chip--accepted">
+        <NIcon :component="CheckmarkCircle" :size="13" />
         已采纳
-      </NTag>
+      </span>
     </div>
 
-    <!-- 🔴 XSS 红线：DOMPurify 白名单消毒后渲染（sanitizeRichTextHtml），禁止裸 v-html -->
-    <div class="answer-content" v-html="sanitizeRichTextHtml(answer.content)"></div>
+    <!-- XSS 红线：DOMPurify 白名单消毒后渲染（sanitizeRichTextHtml），禁止裸 v-html -->
+    <div class="answer-rich answer-content" v-html="sanitizeRichTextHtml(answer.content)"></div>
 
-    <div v-if="answer.attachments.length" class="att-list">
-      <div v-for="att in answer.attachments" :key="att.id || att.fileHref" class="att-row">
-        <NIcon :component="AttachOutline" />
+    <div v-if="answer.attachments.length" class="answer-attachment att-list">
+      <div v-for="att in answer.attachments" :key="att.id || att.fileHref" class="answer-attachment__item">
+        <NIcon :component="AttachOutline" :size="14" />
         <!-- 协议白名单守卫（safeHref）：非法协议（javascript: 等）不渲染链接，降级纯文本文件名 -->
         <a
           v-if="safeHref(att.fileHref)"
@@ -77,23 +81,19 @@ const acceptConfirmText = computed(() =>
     </div>
 
     <div class="answer-foot">
-      <NButton
-        size="small"
-        :type="answer.isLiked ? 'primary' : 'default'"
-        :secondary="answer.isLiked"
+      <button
+        type="button"
+        class="foot-action"
+        :class="{ 'foot-action--on': answer.isLiked }"
         @click="emit('like', answer.id)"
       >
-        <template #icon>
-          <NIcon :component="likeIcon" />
-        </template>
-        {{ answer.likeCount }}
-      </NButton>
-      <NButton size="small" quaternary @click="showComments = !showComments">
-        <template #icon>
-          <NIcon :component="ChatboxOutline" />
-        </template>
+        <NIcon :component="likeIcon" :size="15" />
+        {{ formatCount(answer.likeCount) }}
+      </button>
+      <button type="button" class="foot-action" @click="showComments = !showComments">
+        <NIcon :component="ChatboxOutline" :size="15" />
         {{ showComments ? '收起评论' : '评论' }}
-      </NButton>
+      </button>
       <div class="foot-right">
         <NPopconfirm v-if="canAccept && !answer.isAccepted" @positive-click="emit('accept', answer.id)">
           <template #trigger>
@@ -118,54 +118,39 @@ const acceptConfirmText = computed(() =>
 
 <style scoped>
 .answer-item {
-  padding: 14px 16px;
-  border: 1px solid rgba(128, 128, 128, 0.2);
-  border-radius: 8px;
+  scroll-margin-top: 16px;
 }
-.answer-item.is-accepted {
-  border-color: rgba(24, 160, 88, 0.5);
-  background: rgba(24, 160, 88, 0.04);
+.answer-item--accepted {
+  border-color: color-mix(in srgb, var(--answer-success) 45%, transparent);
+  box-shadow: inset 3px 0 0 var(--answer-success);
+}
+.answer-item--accepted:hover {
+  border-color: color-mix(in srgb, var(--answer-success) 60%, transparent);
 }
 .answer-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
+}
+.answer-avatar--lg {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
 }
 .answer-author {
   font-size: 13px;
   font-weight: 600;
+  color: var(--text-1);
 }
-.answer-time {
-  font-size: 12px;
-  opacity: 0.55;
+.answer-chip--accepted {
+  margin-left: auto;
 }
 .answer-content {
-  margin-top: 10px;
-  font-size: 14px;
-  line-height: 1.7;
-  word-break: break-word;
-}
-.answer-content :deep(img) {
-  max-width: 100%;
-}
-.answer-content :deep(pre) {
-  overflow-x: auto;
-  padding: 8px;
-  border-radius: 4px;
-  background: rgba(128, 128, 128, 0.12);
+  margin-top: 12px;
 }
 .att-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-}
-.att-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  margin-top: 12px;
 }
 .att-name {
   min-width: 0;
@@ -180,8 +165,32 @@ a.att-name:hover {
 .answer-foot {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 6px;
+  margin-top: 14px;
+}
+.foot-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 12px;
+  color: var(--text-3);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.foot-action:hover {
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.07);
+}
+.foot-action--on {
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.08);
 }
 .foot-right {
   display: flex;

@@ -6,15 +6,15 @@
  * 依赖：es-drager、types/schema.ts、types/paint.ts、core/constants.ts
  * 被依赖：engine/dom/CanvasDom.vue
  * 约束：
- *   1. **拖拽期一次都不写 store**：只在 `*-end` 时提交一次几何（document.commitGeometry）。
+ *   1. 拖拽期一次都不写 store：只在 `*-end` 时提交一次几何（document.commitGeometry）。
  *      在 `change` 里写会每帧触发全量重渲染，300 组件直接掉到 15fps（文档 01 §5.2-①）。
  *   2. `scaleRatio` 必须传当前 zoom：es-drager 内部按 `屏幕位移 / scaleRatio + 起始值` 算世界坐标，
  *      不传或传 1 会让缩放下拖拽速度与光标不一致（表现为"拖不动"/"拖飞"）。
- *   3. M4 阶段**不启用吸附与参考线**：那是 M5 的自研引擎职责，
+ *   3. M4 阶段不启用吸附与参考线：那是 M5 的自研引擎职责，
  *      内置 markline 只画一条线且 resize 完全不吸附，接进来只会得到一个残废的实现。
  *   4. 本组件是画布内唯一绑定 es-drager 的地方。左侧素材卡片绑的是 pragmatic D&D，
  *      两者不得出现在同一个 DOM 上。
- *   5. 根元素上的 `draggable="true"` + `@dragstart.prevent` 是一对，**两个都不能删**：
+ *   5. 根元素上的 `draggable="true"` + `@dragstart.prevent` 是一对，两个都不能删：
  *      仓里存在一条外部编辑器遗留的规则
  *      `.es-drager:not([draggable="true"]) { left: 0 !important; top: 0 !important }`，
  *      缺了属性，节点的 left/top 会被 !important 归零 —— 表现为「拖进去的组件全堆在画布左上角」，
@@ -26,7 +26,7 @@
  *   8. 根元素上的 `data-node-type` 是 20261013-chenweihua 加的，给自动化验证提供
  *      「这页声明了哪些节点类型」的判据来源：没有它就无法区分「该控件没渲染出来」（缺陷）
  *      与「这页压根没这种控件」（正常），后者会让验证脚本在普通页上大量误报。
- *      ⚠️ **模板属性附近不能写 HTML 注释**：注释里的「模板里只能写 HTML 注释」这类
+ *  模板属性附近不能写 HTML 注释：注释里的「模板里只能写 HTML 注释」这类
  *      说明文字会被 Vue 的属性解析器当成属性名的一部分（报 unexpected-character-in-attribute-name），
  *      更早一版还因为在注释里写了斜杠而报 Illegal slash in tags —— 两种都让整个模块返回 500、
  *      预览页整页白屏。所以这段说明放在这里（script 上方的文件头注释），不放模板里。
@@ -249,12 +249,12 @@ const props = defineProps<{
   /** 框选进行中、该节点已进入框选范围。用于实时反馈（尚未提交到选中集） */
   marqueeHit: boolean;
   /**
-   * 文档版本号，用作**重渲染锚点**。
+   * 文档版本号，用作重渲染锚点。
    *
    * 节点是普通对象（文档 01 §5.2-① 的性能前提），改它的字段（locked / style / radius …）
    * 不会触发任何响应式更新 —— 表现为「点了锁定，面板显示已锁定，但节点还能拖」。
    * 所以这里接收 store 的 version：结构性变更推进它 → props 变化 → 本组件重渲染。
-   * 配合下面把 visual / text 写成**普通函数**（computed 会因为依赖没变而返回缓存），
+   * 配合下面把 visual / text 写成普通函数（computed 会因为依赖没变而返回缓存），
    * 字段变更才能真正反映到界面。
    */
   revision: number;
@@ -282,7 +282,7 @@ const emit = defineEmits<{
   (e: 'drag', node: ComponentSchema, payload: DragPayload): void;
   (e: 'dragEnd', node: ComponentSchema, payload: DragPayload): void;
   /**
-   * 缩放两段。es-drager 在写完内部 dragData 之后才 emit，且传出的是**活引用**，
+   * 缩放两段。es-drager 在写完内部 dragData 之后才 emit，且传出的是活引用，
    * 所以父级在回调里改 payload 就能改变最终渲染结果 —— 这是自研 resize 吸附的落点
    * （库本身完全不做 resize 对齐，见文档 09 §1）。
    */
@@ -291,10 +291,10 @@ const emit = defineEmits<{
   /**
    * 缩放结束。
    *
-   * 20260917-chenweihua: **必须在这里显式声明**，不能省。
-   * 未声明的事件不会被 Vue 当作组件事件，而是作为 attrs **透传到根元素**（ESDrager），
+   * 20260917-chenweihua: 必须在这里显式声明，不能省。
+   * 未声明的事件不会被 Vue 当作组件事件，而是作为 attrs 透传到根元素（ESDrager），
    * 与根元素上原有的 `@resize-end` 监听合并 —— 结果父组件的处理函数被调用两次，
-   * 且其中一次只收到库传出的**裸 dragData**，拿不到本组件包装的 (node, payload)，
+   * 且其中一次只收到库传出的裸 dragData，拿不到本组件包装的 (node, payload)，
    * 表现为 `payload` 为 undefined、读 `.left` 直接抛异常（本轮 resize 实测踩到）。
    * 同类问题对 dragStart / drag / dragEnd / resizeStart / resize 都不存在 —— 它们都已声明。
    */
@@ -325,7 +325,7 @@ const rootRef = ref<ComponentPublicInstance | null>(null);
 /** 拖拽中：半透明 + 跟随阴影（Figma 式拖拽反馈）。20260930-chenweihua（面板UI精致化 T7） */
 const isDragging = ref(false);
 
-// ---------- 业务容器悬停工具条（20261006-chenweihua） ----------
+// 业务容器悬停工具条（20261006-chenweihua）
 const showBizToolbar = ref(false);
 const bizToolbarHover = ref(false);
 
@@ -418,7 +418,7 @@ function onResize(payload: DragPayload) {
 }
 
 /**
- * 缩放结束：只发 resizeEnd，**不再同时发 transformEnd**。
+ * 缩放结束：只发 resizeEnd，不再同时发 transformEnd。
  * 父组件在 resizeEnd 里做吸附收尾并提交几何，两条路都发会让同一次缩放提交两遍。
  */
 function onResizeEnd(payload: DragPayload) {
@@ -462,7 +462,7 @@ const BizConfigDialog = defineAsyncComponent(() => import('../../components/BizC
  * 映射本身在 `core/paint.ts`：画布背景层、缩略图、预览态都要用同一套规则，
  * 各写一份时「组件上的渐变与画布上的渐变颜色不同」这类问题会极难定位。
  *
- * 这里写成**普通函数**而不是 computed：节点是普通对象，computed 的依赖不会因字段变化而失效，
+ * 这里写成普通函数而不是 computed：节点是普通对象，computed 的依赖不会因字段变化而失效，
  * 会一直返回第一次算出的缓存。普通函数在每次重渲染时重新执行，
  * 配合 `revision` prop 才能让「改外观」立即生效。
  *
@@ -735,9 +735,7 @@ function badgeOffsetStyle(): Record<string, string> {
   return { transform: `translate(${x}px, ${y}px)` };
 }
 
-// ============================================================
 // 双击内联编辑文本
-// ============================================================
 
 /** 编辑中：显示居中 textarea 覆盖层，blur 提交、Esc 取消（blur 与 Esc 竞态见 cancelEditing） */
 const editingText = ref(false);
@@ -1782,7 +1780,7 @@ function checkOptions(): string[] {
   return readCheckOptions(props.node.props);
 }
 
-// ---------- 预览态真控件（20261013-chenweihua） ----------
+// 预览态真控件（20261013-chenweihua）
 // 此前 input/textarea/select/checkbox/switch/rate/slider 全是 div+span 画的假控件
 // （.studio-node__form-control），页面上根本没有真<input>，因此无论 readonly 与否都不可输入。
 // 预览态改渲染真HTML 控件：状态交给浏览器管，JS 侧响应式开销归零 —— 真控件反而更快。
@@ -1865,7 +1863,7 @@ function liveRange(): { min: number; max: number; step: number } {
 }
 
 /**
- * 写入运行时覆写，**绝不写文档**。
+ * 写入运行时覆写，绝不写文档。
  * 值未变化时 patch 为 null，跳过 bump tick —— 否则每次按键都会让整棵画布重渲染。
  */
 function writeRuntimeControl(value: string | boolean): void {
@@ -1876,8 +1874,8 @@ function writeRuntimeControl(value: string | boolean): void {
   bridge.set(props.node.id, patch);
 }
 
-// ---------- 真控件的事件与派生值 ----------
-// 表单事件**不在这里 emit**：CanvasDom 已在视口上用原生 focusin/input/change 委托
+// 真控件的事件与派生值
+// 表单事件不在这里 emit：CanvasDom 已在视口上用原生 focusin/input/change 委托
 // 统一转prototypeForm（CanvasDom.vue:2152-2155），冒泡阶段已覆盖真控件。
 // 再 emit 一次会让同一次按键派发两遍 change —— 动作跑两次，接口打两次。
 
@@ -1892,7 +1890,7 @@ function onLiveInput(event: Event) {
 /**
  * 勾选/单选的运行时选中态。
  *
- * radio **必须**读运行时索引，不能直接用 checkItemOn()：后者只读 props.index，
+ * radio 必须读运行时索引，不能直接用 checkItemOn()：后者只读 props.index，
  * 用户点选后 Vue 会按文档值把选中态复位回去，表现为「点一下弹回去，永远选不上」。
  * 索引存text（字符串），与 checkbox 的布尔 checked 分开，避免两种语义混在一个字段。
  *
@@ -1929,7 +1927,7 @@ function onLiveCheck(index: number) {
 }
 
 /**
- * 写入列表型运行时值（多选框组、穿梭框），同样**不写文档**、未变化不 bump tick。
+ * 写入列表型运行时值（多选框组、穿梭框），同样不写文档、未变化不 bump tick。
  * 与 writeRuntimeControl 分开是因为补丁构造器不同：列表要按 kind 校验 valueType。
  */
 function writeRuntimeList(selected: number[]): void {
@@ -1985,7 +1983,7 @@ function onLiveRate(index: number) {
   writeRuntimeControl(String(liveRate().value === index ? 0 : index));
 }
 
-// ---------- 预览态日期类型（20261028-chenweihua） ----------
+// 预览态日期类型（20261028-chenweihua）
 // 类型来自右栏【外观】tab 的 dateType。单值型的 id 刻意与原生 `<input type>` 同名
 // （date/time/week），少一层映射表；区间型再映射一次（datetimerange → datetime-local）。
 
@@ -2025,7 +2023,7 @@ function onLiveDateRange(side: 0 | 1, event: Event) {
   writeRuntimeControl(next.join(','));
 }
 
-// ---------- 预览态级联 / 树选择（20261028-chenweihua） ----------
+// 预览态级联 / 树选择（20261028-chenweihua）
 // 两者在预览态退化成原生 `<select>`：级联把层级摊成 `省 / 市` 全路径，树选用缩进前缀。
 // 自绘下拉面板要额外的浮层、点击外部关闭、键盘导航，在画布这种 transform 缩放容器里
 // 还要处理坐标换算 —— 收益不如直接用原生控件，后者天生可聚焦、可键盘选、由浏览器管浮层。
@@ -2078,7 +2076,7 @@ function pathSelectValue(): string {
   return readPathLabels(props.node.props?.value);
 }
 
-// ---------- 预览态穿梭框（20261028-chenweihua） ----------
+// 预览态穿梭框（20261028-chenweihua）
 /** 已搬到右栏的条目 = source 里下标在选中集合中的那些；集合为「下标列表」，见 formControl。 */
 function transferSelected(): number[] {
   const tv = transferView();
@@ -2109,11 +2107,11 @@ function onLiveTransfer(index: number) {
   writeRuntimeList(toggleRuntimeIndex(transferSelected(), index));
 }
 
-// ---------- 预览态上传（20261028-chenweihua） ----------
+// 预览态上传（20261028-chenweihua）
 // 落区上盖一个 opacity:0 的原生 `<input type=file>`：文件对话框交给操作系统，
 // JS 只做「校验 + 留名」。自己画按钮再调 showPicker() 在缩放画布里没有收益，还多一处兼容坑。
 
-/** 已接纳的文件名。存 override.text，**换行**分隔 —— 文件名可以含逗号，不能含换行。 */
+/** 已接纳的文件名。存 override.text，换行分隔 —— 文件名可以含逗号，不能含换行。 */
 function uploadPicked(): string[] {
   const ov = runtimeOverride()?.text;
   if (!ov) return [];
@@ -2197,7 +2195,7 @@ function onLiveUpload(event: Event) {
   if (!patch) return;
   bridge.set(props.node.id, patch);
   // blob 与名字同批入账，且只在名单真的写进去之后才加：
-  // 校验器回带的 indexes 是**入参 files** 的下标，与 names 一一对应，
+  // 校验器回带的 indexes 是入参 files 的下标，与 names 一一对应，
   // 所以这里按下标取到的 File 必然就是 names 里同位置那个，不必再按名字反查（同名会串行）。
   uploadFiles.push(...result.indexes.map(idx => ({ name: files[idx].name, file: files[idx] })));
 }
@@ -2220,7 +2218,7 @@ const UPLOAD_URL_REVOKE_MS = 1000;
  *
  * 20261029-chenweihua（用户要求：点了要能下到本地）：预览态不上传服务器，
  * 内容只在内存里，下载源只能是选文件时拿到的那个 File。
- * 每次点击**现造** objectURL、派发完立刻安排回收：单个附件上限 50MB，
+ * 每次点击现造 objectURL、派发完立刻安排回收：单个附件上限 50MB，
  * 提前造好或漏了 revoke，就是按点击次数累积的内存占用（浏览器要到页面卸载才自己放）。
  * a[download] 带建议文件名；锚点得先挂进文档，Firefox 才认这次程序化点击。
  */
@@ -3613,10 +3611,10 @@ function onListSubEnter(index: number) {
         事件一律 stop 冒泡，否则会被节点的 onPointerDown 当成「点空白画布」而清掉选中态。
 
         分支顺序即优先级：①勾选组 ②开关 ③其余取值类。
-        ⚠️ 模板里的注释必须用 HTML 注释语法，写成 CSS 注释会被 Vue 当文本节点，
-        **打断 v-if/v-else-if 链的相邻性**，编译报「no adjacent v-if」，
+         模板里的注释必须用 HTML 注释语法，写成 CSS 注释会被 Vue 当文本节点，
+        打断 v-if/v-else-if 链的相邻性，编译报「no adjacent v-if」，
         该模块返回 500、预览页整页白屏，且这个报错只在浏览器里出现、vitest 与 lint 都测不到。
-        ⚠️ 上游五处存量假控件分支（slider 2974 / rate 2981 / date 3029 / switch 3086 /
+         上游五处存量假控件分支（slider 2974 / rate 2981 / date 3029 / switch 3086 /
         isCheckControl 3186）必须各自带 `&& !readonly`：v-else-if 是短路的，
         谁在前谁先命中。真控件分支统一挂在下游，只靠「插在假控件之后」是脆弱的顺序假设，
         漏加守卫的表现是该类控件在预览态仍渲染成 div+span、点不动且没有任何报错。
@@ -3806,7 +3804,7 @@ function onListSubEnter(index: number) {
             <span class="studio-node__upload-tip">{{ uploadHint() }}</span>
             <!--
  落区上盖一层铺满的透明原生 file input：文件对话框交给操作系统，
-                 JS 只做校验与留名，不自己画按钮再调 showPicker()（缩放画布里多一处兼容坑）。 
+                 JS 只做校验与留名，不自己画按钮再调 showPicker()（缩放画布里多一处兼容坑）。
 -->
             <input
               class="studio-node__upload-input"
@@ -4377,7 +4375,7 @@ function onListSubEnter(index: number) {
  *   深色主题下会浮出一块白板，且与工具栏/状态栏的圆角、阴影、字号都对不上。
  *   现与 .studio-cheat-sheet__panel 同一套外观语言（底色 --st-bg + 强边框 + 弹层阴影）。
  *
- * 注意：此处**不是** naive-ui 浮层，不走 .v-binder-follower-* 那套，
+ * 注意：此处不是 naive-ui 浮层，不走 .v-binder-follower-* 那套，
  *   层级只需压过画布节点自身（节点 z-index 最高 ~1000+），9999 已足够，
  *   且必须低于 BizConfigDialog 所在的 .studio-cheat-sheet（12000）。
  */

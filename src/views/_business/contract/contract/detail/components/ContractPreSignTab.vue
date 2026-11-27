@@ -92,7 +92,7 @@ function formatNumber(value: number | undefined | null): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 意向书状态 */
 type IntentStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'signed';
@@ -217,7 +217,7 @@ interface CostFormData {
   remark: string;
 }
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 意向书状态映射 */
 const INTENT_STATUS_MAP: Record<
@@ -256,7 +256,7 @@ const STAGE_PROGRESS = [
   { key: 'sign', label: '合同签订' }
 ];
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** 合同ID */
@@ -281,7 +281,7 @@ interface Props {
   currentStage?: number;
 }
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const message = useMessage();
 
@@ -344,7 +344,7 @@ const detailDrawerTitle = ref('');
 const detailType = ref<'intent' | 'negotiation' | 'approval' | 'cost' | 'legal' | 'clause' | 'template'>('intent');
 const detailData = ref<Record<string, unknown>>({});
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 意向书列表表格列 */
 const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
@@ -649,7 +649,7 @@ const profitRateComputed = computed(() => {
   return ((props.costEstimation.expectedProfit / costTotal.value) * 100).toFixed(2);
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 打开新建意向书抽屉 */
 function openIntentDrawer() {

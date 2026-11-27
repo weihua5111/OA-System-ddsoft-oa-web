@@ -193,7 +193,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 删除 ---------------- */
+/* 删除 */
 
 /** 删除一行 */
 function handleRemove(row: CrmCallRecord): void {
@@ -257,7 +257,7 @@ function handleMoreSelect(key: string): void {
   }
 }
 
-/* ---------------- 下载⌄（下载全部 / 下载所选） ---------------- */
+/* 下载⌄（下载全部 / 下载所选） */
 
 const exportRef = ref<{ submit: () => Promise<void> } | null>(null);
 
@@ -279,7 +279,7 @@ async function handleDownloadSelect(key: string): Promise<void> {
   exportCrmCsv(targets, CALL_RECORD_CSV_COLUMNS, buildCrmExportFileName('通话记录'));
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = displayRows.value.map(row => row.id);
@@ -290,7 +290,7 @@ function handleInvert(): void {
   checkedRowKeys.value = displayRows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() => buildCallRecordColumns({ onRemove: handleRemove }));
 

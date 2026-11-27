@@ -71,7 +71,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /**
  * 自定义按钮项
@@ -109,7 +109,7 @@ interface FlowDefinitionExtra {
   customButton?: string | CustomButtonItem[];
 }
 
-// ==================== 状态 ====================
+// 状态
 const activeTab = ref<string>('recent');
 const loading = ref(false);
 const treeLoading = ref(false);
@@ -404,7 +404,7 @@ const paginationReactive = reactive({
   }
 });
 
-// ==================== 流程图查看 ====================
+// 流程图查看
 
 /**
  * 办事咨询弹窗状态
@@ -414,7 +414,7 @@ const consultModalVisible = ref(false);
 const consultUserId = ref('');
 const consultUserName = ref('');
 
-// ==================== 计算属性 ====================
+// 计算属性
 /**
  * 计算序号
  * @description 根据当前页码和索引计算流程在列表中的序号，对应j前端表格的序号列
@@ -449,7 +449,7 @@ const filteredFlowList = computed(() => {
   );
 });
 
-// ==================== 宫格卡片辅助 ====================
+// 宫格卡片辅助
 /** 流程未配置图标底色时的默认调色板，按序号取色避免整屏同色 */
 const ICON_PALETTE = ['#3b82f6', '#8b5cf6', '#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#14b8a6'];
 
@@ -493,7 +493,7 @@ function flowDeptName(flow: FlowDefinition): string {
   return flow.deptName || resolveDeptNames(flow.deptId, undefined) || '未分配';
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载分类树 */
 async function loadCategoryTree() {
@@ -852,7 +852,7 @@ function handleRefresh() {
   loadFlowList();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 // 20260728-发起页首屏加载优化：
 //   - 之前用 await 串行调 5 个接口（loadCategoryTree → loadDeptMap → loadFlowFallbackMap →
 //     loadCounts → loadFlowList），其中 loadFlowFallbackMap 还会拉 1000 条 model 全量数据，
@@ -1310,7 +1310,7 @@ function removeAriaHiddenFocusGuard() {
   padding: 8px 4px 4px;
 }
 
-/* ========== 顶部 Tab + 搜索操作栏：同一行、垂直居中 ========== */
+/* 顶部 Tab + 搜索操作栏：同一行、垂直居中 */
 .start-toolbar {
   display: flex;
   flex-flow: row nowrap;
@@ -1350,7 +1350,7 @@ function removeAriaHiddenFocusGuard() {
   padding-bottom: 0;
 }
 
-/* ========== 视图切换（与业务申办 external 页一致） ========== */
+/* 视图切换（与业务申办 external 页一致） */
 .view-switch {
   display: flex;
   align-items: center;
@@ -1390,7 +1390,7 @@ function removeAriaHiddenFocusGuard() {
   box-shadow: var(--shadow-1, 0 2px 8px rgba(0, 0, 0, 0.06));
 }
 
-/* ========== 宫格视图 ========== */
+/* 宫格视图 */
 .start-grid {
   display: grid;
   /* auto-fill 保证卡片等宽，不足一行时不会被拉成通栏 */

@@ -5,7 +5,7 @@
  * 依赖：core/specific/read.ts（取值口径与 DomNode 单一来源）、core/event/actions.ts（仅类型）
  * 被依赖：engine/dom/DomNode.vue（readonly 分支渲染真控件）、preview/index.vue（链接策略）
  * 约束：
- *   1. **预览绝不写文档**：本模块只产出 NodeRuntimeOverride 补丁，写入动作由调用方
+ *   1. 预览绝不写文档：本模块只产出 NodeRuntimeOverride 补丁，写入动作由调用方
  *      执行到 nodeOverrides；这里任何函数都不接触 documentStore。
  *   2. 纯函数是为了覆盖率与可断言性 —— 组件初始化期抛错会让整块 Tab 空白（历史踩坑），
  *      逻辑放在这里可在单测里穷举，组件侧只剩一次调用。
@@ -97,7 +97,7 @@ const KIND_BY_NODE_TYPE: Record<string, FormControlKind> = {
 
 /**
  * 节点类型 → 控件种类；非表单控件返回 null。
- * 未知类型**不猜**：猜成 input 会把任意节点变成可输入框，比不可编辑更糟。
+ * 未知类型不猜：猜成 input 会把任意节点变成可输入框，比不可编辑更糟。
  */
 export function formControlKind(nodeType: string | undefined): FormControlKind | null {
   if (!nodeType) return null;
@@ -117,7 +117,7 @@ export function controlSpec(kind: FormControlKind): FormControlSpec {
  *
  * - 用 `!== undefined` 而非真值判断 —— `text: ''` 是用户清空后的合法状态，
  *   用`||` 回落会让用户清空输入框后立刻又显示回旧值。
- * - **占位不进这里**：它必须走真 input 的 placeholder 属性。塞进 value 会让控件
+ * - 占位不进这里：它必须走真 input 的 placeholder 属性。塞进 value 会让控件
  *   一上来就非空，且 HTML 规范下placeholder 在有 value 时永不渲染。假控件时代
  *   是把占位当文本画的，接真控件后这个口径必须反过来。
  */
@@ -132,7 +132,7 @@ export function resolveRuntimeText(
 
 /**
  * 控件真实值（用于真input 的 :value 绑定）。
- * 密码型按**运行时明文长度**打点，且限6 位上限 —— 直接给 type=password 让浏览器处理，
+ * 密码型按运行时明文长度打点，且限6 位上限 —— 直接给 type=password 让浏览器处理，
  * 这里的掩码只用于不原生渲染的场合（如导出文本快照）。
  */
 export function resolveRuntimeValue(
@@ -151,7 +151,7 @@ export function resolveRuntimeChecked(documentChecked: boolean, override: NodeRu
 }
 
 /**
- * 构造写入 runtime override 的补丁；**不写文档**。
+ * 构造写入 runtime override 的补丁；不写文档。
  *
  * 返回 null 表示「无需写入」，调用方据此跳过 bump overrideTick —— 高频输入场景下
  * 这是性能关键：每次按键都触发整棵画布重渲染会让预览明显发涩。
@@ -182,8 +182,8 @@ export function buildRuntimeTextPatch(
   return { text: next };
 }
 
-// ---------- 列表型运行时值（多选框组 / 穿梭框） ----------
-// 编码口径：`override.text` = 选中项在**该控件自有选项数组**里的下标，升序、逗号分隔（`1,3,4`）。
+// 列表型运行时值（多选框组 / 穿梭框）
+// 编码口径：`override.text` = 选中项在该控件自有选项数组里的下标，升序、逗号分隔（`1,3,4`）。
 // 为什么存下标而不是存文本：
 //   1. 选项文本由设计器随时可改，存文本会在改名后丢选中态；下标跟着选项数组走。
 //   2. 表单提交只读 override.text（usePrototypeRuntime 的 validateFormTree），

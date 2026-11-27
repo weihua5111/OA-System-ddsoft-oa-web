@@ -1,7 +1,7 @@
 /**
  * 20261013-chenweihua: 保存表单内容封装 —— 两个静默陷阱的回归测试
  *
- * 🔴 本文件锁的是**改「裸 axios → 统一 request」时踩到的两个真实陷阱**，
+ *  本文件锁的是改「裸 axios → 统一 request」时踩到的两个真实陷阱，
  *    两者都不抛异常、只在特定操作序列下出问题：
  *
  *    陷阱① repeatSubmit：设计器有 900ms 防抖自动保存，而 `handleRepeatSubmit`
@@ -22,7 +22,7 @@ import { saveFormContent } from '@/service/api/formDesign';
 
 const mockPost = vi.fn();
 
-// 🔴 必须是具名导出 `{ request }`：`formDesign/index.ts` 用的是
+// 必须是具名导出 `{ request }`：`formDesign/index.ts` 用的是
 //    `import { request } from '@/service/request'`，不是默认导入。
 //    写成 `{ default: ... }` 会让 request 为 undefined，
 //    表现为「报 undefined is not a function」而不是清晰的 mock 失败。
@@ -43,7 +43,7 @@ describe('saveFormContent —— 静默陷阱回归', () => {
     const [url, data, config] = mockPost.mock.calls[0];
     expect(url).toBe('/admin/formDesign/formContentSave');
     expect(data.formId).toBe(6);
-    // 🔴 拦截器读的是 config.headers.repeatSubmit，不是 config.repeatSubmit
+    // 拦截器读的是 config.headers.repeatSubmit，不是 config.repeatSubmit
     expect(config.headers).toEqual({ repeatSubmit: false });
     // 外层重复写一遍会触发 TS 报错（CustomAxiosRequestConfig 无该字段），
     // 且容易让人误以为生效了 —— 明确断言没写

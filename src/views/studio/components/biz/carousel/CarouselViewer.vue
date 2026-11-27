@@ -161,7 +161,7 @@ function handleImgError(e: Event) {
   overflow: hidden;
 }
 
-/* === carousel === */
+/* carousel */
 .carousel-viewer__link {
   display: block;
   position: relative;
@@ -188,7 +188,7 @@ function handleImgError(e: Event) {
   color: #fff;
 }
 
-/* === grid === */
+/* grid */
 .carousel-viewer__grid {
   display: grid;
   gap: 8px;
@@ -214,7 +214,7 @@ function handleImgError(e: Event) {
   padding: 0 4px 4px;
 }
 
-/* === list === */
+/* list */
 .carousel-viewer__list {
   display: flex;
   flex-direction: column;
@@ -252,7 +252,7 @@ function handleImgError(e: Event) {
   color: #6b7280;
 }
 
-/* === cards (style4) === */
+/* cards (style4) */
 .carousel-viewer__cards {
   display: grid;
   gap: 12px;

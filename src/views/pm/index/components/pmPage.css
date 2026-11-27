@@ -1,10 +1,11 @@
 /*
   20261127-chenweihua：F1 三页（总览/我的工作/通知中心）共用页面壳样式。
-  为什么自建：指引说 .pv-panel 已全局定义，但实际定义在 partner-shell.vue 的
-  非 scoped 样式里且选择器带 .pv-app 前缀——PM 路由挂 layout.base，没有 .pv-app
-  祖先，也加载不到 partner 分包，直接套类名会拿到无样式面板。这里按同一份规范
-  （Arco 规范 §3.4/§4）在 .pm-page 作用域内复刻变量别名与面板类，不污染其他模块。
-  缺口已写进交付报告：若后续把 pv-panel 提升为真全局，本文件应删除。
+  为什么自建：指引里说 .pv-panel 已全局定义，但实际定义在 partner-shell.vue 的
+  非 scoped 样式里且选择器带 .pv-app 前缀——PM 不再经过 partner 分包，也拿不到那条全局选择器，
+  直接套类名会拿到无样式面板。这里按同一份规范（Arco 规范 §3.4/§4）在 .pm-page 作用域内
+  复刻面板类，不污染其他模块。
+  20261127-chenweihua：PM 已改为独立外壳（pm-shell 提供 --pv-* 令牌），面板类仍由本文件承担；
+  令牌在这里再定义一次为原地兜底（同值，无副作用）。
 */
 .pm-page {
   --pv-primary: rgb(var(--primary-color));
@@ -26,22 +27,32 @@
   --pv-error: rgb(var(--error-color));
   --pv-info: rgb(var(--info-color));
 
+  /*
+    20261127-chenweihua：撑满外层定高滚动区。
+    .pv-page 的 min-height:100% 需要有定高的祖先才生效，而本类正是那层包裹；
+    同时纵向 flex 让 PvPage 内的 .pv-body 能把剩余高度继续分给面板。
+  */
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+
   color: var(--pv-text);
 }
 
 .pm-page .pv-panel {
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius);
-  padding: 16px 20px;
+  border-radius: 10px;
+  padding: 18px 22px;
   min-width: 0;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
 }
 .pm-page .pv-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--pv-border-soft);
 }

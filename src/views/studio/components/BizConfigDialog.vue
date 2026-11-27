@@ -83,7 +83,7 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
-/* ---------- 拖拽移动（2026-10-07 chenweihua） ---------- */
+/* 拖拽移动（2026-10-07 chenweihua） */
 const isDragging = ref(false);
 const dragOffset = ref({ x: 0, y: 0 });
 const dialogPos = ref({ x: 0, y: 0 });
@@ -274,7 +274,7 @@ function onDragEnd() {
   padding: 12px 20px 24px;
 }
 
-/* ---------- 布局说明（2026-10-08 chenweihua） ----------
+/* 布局说明（2026-10-08 chenweihua）
  * BizConfigDialog 已与 design/editor 对齐为 config-row 单列行式布局：
  * 每个配置项一行（label 左 70px 右对齐 + 控件同行），不再使用三列网格。
  * 该处保留空规则以兼容 LoginPageConfigBlock 的 .bcfg-block 过渡类，

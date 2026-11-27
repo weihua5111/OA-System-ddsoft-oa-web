@@ -3,7 +3,7 @@
  */
 import { request } from '@/service/request';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 export interface ModelRecord {
   id: number;
@@ -37,7 +37,7 @@ export interface CategoryRecord {
   sort?: number;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
 /**
  * 获取模型列表

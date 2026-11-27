@@ -260,12 +260,12 @@ onMounted(load);
           <!--
  20261009-audit：每个字段按类型渲染 NFormItem 内的不同控件，是多根结构。
                Vue3 要求 key 落在 <template>，eslint 要求落在真实元素，二者不可兼得；
-               额外包一层元素会改变 NForm 的表单项间距，故就地抑制。 
+               额外包一层元素会改变 NForm 的表单项间距，故就地抑制。
 -->
           <!--
  20261009-audit：每个字段按类型渲染 NFormItem 内不同的控件，是多根结构。
                Vue3 要求 key 落在 <template>，eslint 要求落在真实元素，二者不可兼得；
-               额外包一层元素会改变 NForm 的表单项间距，故整块抑制。 
+               额外包一层元素会改变 NForm 的表单项间距，故整块抑制。
 -->
           <!-- eslint-disable vue/no-v-for-template-key -->
           <template v-for="f in fields" :key="f.key">

@@ -18,7 +18,7 @@ export interface AppItem {
   quicklyId?: string | number;
 }
 
-// ========== 采购平台配置 API ==========
+// 采购平台配置 API
 
 /** 采购平台列表项 */
 export interface ProcurementPlatformItem {
@@ -169,7 +169,7 @@ export function getSubclassListValue(params: {
   });
 }
 
-// ========== 系统后台设置 API (对齐trunk: application.js) ==========
+// 系统后台设置 API (对齐trunk: application.js)
 
 /** 系统后台配置项类型 */
 export interface SystemBackendItem {

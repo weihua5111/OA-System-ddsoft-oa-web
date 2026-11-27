@@ -65,12 +65,14 @@ async function submit() {
   emit('update:show', false);
   emit('decided', form.result);
 }
+const modalStyle = { width: '480px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
   <NModal
     :show="show"
     preset="card"
+    :style="modalStyle"
     :title="`决议变更 ${change?.changeCode ?? ''}`"
     class="change-decide-modal"
     :mask-closable="false"

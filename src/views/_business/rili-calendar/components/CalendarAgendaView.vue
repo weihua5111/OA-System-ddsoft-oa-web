@@ -310,7 +310,7 @@ function itemStyle(item: CalendarItem) {
   background: var(--rili-bg-page);
 }
 
-/* ---------- 顶部工具栏：流程页签靠左，分类分段器整体居中 ---------- */
+/* 顶部工具栏：流程页签靠左，分类分段器整体居中 */
 .calendar-agenda-toolbar {
   position: relative;
   display: flex;
@@ -319,7 +319,7 @@ function itemStyle(item: CalendarItem) {
   margin-bottom: 12px;
 }
 
-/* ---------- 顶部分类分段器（流程/任务/项目/合同/日程/目标/信息/消息） ---------- */
+/* 顶部分类分段器（流程/任务/项目/合同/日程/目标/信息/消息） */
 .calendar-agenda-categories {
   display: flex;
   align-items: center;
@@ -365,7 +365,7 @@ function itemStyle(item: CalendarItem) {
   box-shadow: var(--rili-shadow-xs);
 }
 
-/* ---------- 流程二级页签（待办/已办）：绝对定位在工具栏左侧 ---------- */
+/* 流程二级页签（待办/已办）：绝对定位在工具栏左侧 */
 .calendar-agenda-flowtabs {
   position: absolute;
   top: 50%;

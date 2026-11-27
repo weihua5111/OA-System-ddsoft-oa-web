@@ -36,7 +36,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 群成员列表 */
 const groupMembers = ref<any[]>([]);
@@ -88,7 +88,7 @@ const isAdmin = computed(() => {
 /** 是否是群主 */
 const isOwner = computed(() => myPosition.value === '1');
 
-// ========== 格式化方法 ==========
+// 格式化方法
 
 /** 获取头像URL */
 function getAvatarUrl(user: any): string {
@@ -110,7 +110,7 @@ function getUserStatus(user: any): boolean {
   return user.isEstoppel === '1' || user.isEstoppel === 1;
 }
 
-// ========== API 请求 ==========
+// API 请求
 
 /** 获取群成员列表 */
 async function fetchGroupMembers(groupId: string) {
@@ -337,7 +337,7 @@ async function handleDisbandGroup() {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 点击添加成员 */
 function openAddMember() {
@@ -450,7 +450,7 @@ function handleMemberAction(key: string, member: any) {
   }
 }
 
-// ========== 监听器 ==========
+// 监听器
 
 /** 监听会话ID变化 */
 watch(

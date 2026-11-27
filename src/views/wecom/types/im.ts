@@ -3,7 +3,7 @@
  * 对接 RuoYi-Vue-Plus-5.X flowengine-im 模块 DTO
  */
 
-// ========== 后端 DTO 原始类型 ==========
+// 后端 DTO 原始类型
 
 /** 会话（ChatSessionDTO） */
 export interface ImSession {
@@ -189,7 +189,7 @@ export interface ImUserInfo {
   sign: string;
 }
 
-// ========== WebSocket 消息类型 ==========
+// WebSocket 消息类型
 
 export interface WsMessage {
   type: 'friend' | 'group' | 'open' | 'user_login' | 'user_logout' | 'msg_state' | 'ack' | 'heartbeat' | 'error';
@@ -210,7 +210,7 @@ export interface WsMessage {
   groupId?: string;
 }
 
-// ========== 前端展示类型 ==========
+// 前端展示类型
 
 /** 聊天会话（前端展示格式） */
 export interface Conversation {
@@ -254,7 +254,7 @@ export interface ChatMessage {
   rawMessage?: ImMessage;
 }
 
-// ========== API 响应通用类型 ==========
+// API 响应通用类型
 
 export interface ImApiResponse<T> {
   code: number;

@@ -1,26 +1,26 @@
 /**
  * 问答系统（/answer）- 类型定义（前端唯一类型权威）
  *
- * 20261126-chenweihua：本文件与后端 `flowengine-answer-*` 的实际出参**逐字段对齐**，
+ * 20261126-chenweihua：本文件与后端 `flowengine-answer-*` 的实际出参逐字段对齐，
  * 对齐依据（全部来自代码，非文档转述）：
  * - VO：`flowengine-answer-application/.../dto/{QuestionVO,QuestionDetailVO,AnswerVO,CommentVO,InviteVO,AttachmentVO,QuestionBriefVO}.java`；
- * - 分类/标签：管理端与 meta 直接下发实体 `QaCategory`/`QaTag`（前端只声明消费列）；
+ * - 分类/标签：管理端与 meta 下发 `CategoryVO`/`TagVO`（20261127 起后端由实体改为 VO，前端只声明消费列）；
  * - 积分：admin `PointsController` 的 `PointsAccountVO`/`PointsRecordVO`（保留旧 URL）。
  *
- * 🔴 四条贯穿全文件的口径（与 `@/types/api/okr` 同源），改动前先读：
- * 1. **ID 恒为 `string`**。后端开着 `write-numbers-as-strings`，所有数字（含 19 位雪花 ID）
+ *  四条贯穿全文件的口径（与 `@/types/api/okr` 同源），改动前先读：
+ * 1. ID 恒为 `string`。后端开着 `write-numbers-as-strings`，所有数字（含 19 位雪花 ID）
  *    下发即为 JSON 字符串；ID 一旦 `Number()` 会静默改写末几位。
- * 2. **普通数值声明为 `number`，由 `service/api/answer.ts` 统一归一**。
+ * 2. 普通数值声明为 `number`，由 `service/api/answer.ts` 统一归一。
  *    不归一的话 `viewCount + 1` 会变成字符串拼接（`'3' + 1 === '31'`）。
- * 3. **`char(1)` 标记列保持 `'0' | '1'`，不映射成 boolean**（`isTop`）。
- *    后端 `@RequestParam boolean isTop` 那种**入参**才是真 boolean，别和出参混为一谈；
+ * 3. `char(1)` 标记列保持 `'0' | '1'`，不映射成 boolean（`isTop`）。
+ *    后端 `@RequestParam boolean isTop` 那种入参才是真 boolean，别和出参混为一谈；
  *    `isLiked`/`isCollected`/`isAccepted` 后端是 `Boolean` 承载，出参就是真 boolean。
- * 4. 外壳是 `R{code,msg,data}`（**msg 不是 message**）；分页是
- *    `PageResultVO{total,rows,pageNum,pageSize}`（**rows 不是 list**）；
+ * 4. 外壳是 `R{code,msg,data}`（msg 不是 message）；分页是
+ *    `PageResultVO{total,rows,pageNum,pageSize}`（rows 不是 list）；
  *    日期一律 `yyyy-MM-dd HH:mm:ss` 字符串。
  */
 
-/* ==================== 通用 ==================== */
+/* 通用 */
 
 /** `char(1)` 布尔标记列的取值（目前仅 isTop） */
 export type BoolFlag = '0' | '1';
@@ -45,7 +45,7 @@ export type BountyStatus = 'none' | 'active' | 'settled' | 'refunded';
 /** 评论目标类型：后端 `TargetType` 白名单 */
 export type CommentTargetType = 'question' | 'answer';
 
-/* ==================== 实体 VO ==================== */
+/* 实体 VO */
 
 /** 附件（后端 dto `AttachmentVO`，前后端契约，发布/详情双向同形） */
 export interface AttachmentVO {
@@ -73,7 +73,7 @@ export interface QuestionVO {
   /** yyyy-MM-dd HH:mm:ss */
   bountyDeadline: string | null;
   acceptedAnswerId: string | null;
-  /** 🔴 char(1) 出参保持 '0'|'1'；管理端 top 端点的入参才是 boolean */
+  /** char(1) 出参保持 '0'|'1'；管理端 top 端点的入参才是 boolean */
   isTop: BoolFlag;
   tags: string[];
   isLiked: boolean;
@@ -98,7 +98,7 @@ export interface QuestionBriefVO {
 
 /**
  * 回答（后端 `AnswerVO`）。
- * 🔴 `questionTitle` 仅 `GET /answer/question/my?type=answer` 的行回填，
+ *  `questionTitle` 仅 `GET /answer/question/my?type=answer` 的行回填，
  * 问题详情下的回答列表该字段为 null —— 与 question/collect 的 QuestionVO 异构，T17 分别渲染。
  */
 export interface AnswerVO {
@@ -141,7 +141,7 @@ export interface InviteVO {
   createTime: string;
 }
 
-/** 分类（管理端/meta 下发 `QaCategory` 实体，前端只声明消费列；status '0' 启用 '1' 停用） */
+/** 分类（管理端/meta 下发后端 `CategoryVO`；status '0' 启用 '1' 停用） */
 export interface CategoryVO {
   id: string;
   name: string;
@@ -149,14 +149,14 @@ export interface CategoryVO {
   status: string;
 }
 
-/** 标签（管理端/meta 下发 `QaTag` 实体，前端只声明消费列） */
+/** 标签（管理端/meta 下发后端 `TagVO`，前端只声明消费列） */
 export interface TagVO {
   id: string;
   name: string;
   useCount: number;
 }
 
-/* ==================== 积分（保留旧 community 端点） ==================== */
+/* 积分（保留旧 community 端点） */
 
 /** 积分账户（admin `PointsAccountVO`，GET /fe/community/points/account） */
 export interface PointsAccountVO {
@@ -181,8 +181,8 @@ export interface PointsRecordVO {
 }
 
 /**
- * 积分流水分页：🔴 旧端点返回 `R<IPage<PointsRecordVO>>`（MyBatis-Plus 形状
- * `records/total/size/current/pages`），**不是** answer 模块的 `rows` 口径，别混用。
+ * 积分流水分页： 旧端点返回 `R<IPage<PointsRecordVO>>`（MyBatis-Plus 形状
+ * `records/total/size/current/pages`），不是 answer 模块的 `rows` 口径，别混用。
  */
 export interface PointsRecordPage {
   records: PointsRecordVO[];
@@ -192,7 +192,7 @@ export interface PointsRecordPage {
   pages: number;
 }
 
-/* ==================== 入参（字段集 = 后端 Cmd / Query） ==================== */
+/* 入参（字段集 = 后端 Cmd / Query） */
 
 /** 广场列表查询（后端 `QuestionQuery`；tab: latest/hot/unanswered 等由后端解释；status 管理端问题管理用） */
 export interface QuestionListQuery {

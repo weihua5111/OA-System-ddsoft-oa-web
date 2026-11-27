@@ -4,14 +4,14 @@ import { request } from '@/service/request';
 export interface MenuExtendConfig {
   /** 菜单ID */
   menuId: number;
-  // ========== 样式配置 ==========
+  // 样式配置
   /** 选中颜色 */
   selectedColor?: string;
   /** 字体大小 */
   selectedFontSize?: number;
   /** 背景颜色 */
   backgroundColor?: string;
-  // ========== 验证配置 ==========
+  // 验证配置
   /** 验证类型: 0-不验证 1-密码验证 2-用户验证 3-部门验证 4-角色验证 */
   verifyType?: number;
   /** 验证密码 */
@@ -22,7 +22,7 @@ export interface MenuExtendConfig {
   verifyDepts?: number[];
   /** 验证角色ID列表 */
   verifyRoles?: number[];
-  // ========== 红标配置 ==========
+  // 红标配置
   /** 红标开启 */
   badgeEnabled?: boolean;
   /** 红标URL */
@@ -31,10 +31,10 @@ export interface MenuExtendConfig {
   badgeRefreshInterval?: number;
   /** 红标格式 */
   badgeFormat?: string;
-  // ========== 快捷菜单 ==========
+  // 快捷菜单
   /** 快捷菜单ID */
   contextMenuId?: number;
-  // ========== 更多菜单 ==========
+  // 更多菜单
   /** 更多菜单开启 */
   moreEnabled?: boolean;
   /** 更多样式: 0-默认 1-自定义 */

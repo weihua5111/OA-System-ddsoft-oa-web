@@ -2,7 +2,7 @@
   20261008-chenweihua
   LoginPageConfigBlock — 登录页面设置块（顶栏工具条「设置」弹窗内）。
 
-  意图：把「登录页面设置」（/svc/login-settings）里**登录框范围内**能改的东西搬过来，一屏改完。
+  意图：把「登录页面设置」（/svc/login-settings）里登录框范围内能改的东西搬过来，一屏改完。
   按 20261008 的需求收窄，刻意不做：
     整页背景图 / 装饰插画 —— 归画布背景层；
     主题色 —— 跟随画布与全局主题；
@@ -45,7 +45,7 @@ function cfg(): LoginPageConfig {
 /**
  * 登录框样式选项。
  * 与「登录页面设置」（/svc/login-settings）的 7 套模板同名同序，方便两边对照；
- * 描述写的是**登录框内**的差异（那边模板还含左侧品牌区与整页背景，本组件没有）。
+ * 描述写的是登录框内的差异（那边模板还含左侧品牌区与整页背景，本组件没有）。
  */
 const STYLE_OPTIONS: { value: LoginPageStyle; label: string; hint: string }[] = [
   { value: 'system', label: '系统当前版', hint: '方角输入框 + 实心主色按钮' },
@@ -57,7 +57,7 @@ const STYLE_OPTIONS: { value: LoginPageStyle; label: string; hint: string }[] = 
   { value: 'gradient', label: '渐变玻璃版', hint: '浅紫渐变底 + 大圆角 + 紫按钮' }
 ];
 
-// ---------- 样式选择 ----------
+// 样式选择
 const loginStyle = ref<LoginPageStyle>('system');
 
 function onStyleChange(value: LoginPageStyle) {
@@ -65,7 +65,7 @@ function onStyleChange(value: LoginPageStyle) {
   commit({ loginStyle: value });
 }
 
-// ---------- 输入框间距 ----------
+// 输入框间距
 const formGap = ref(LOGIN_PAGE_FORM_GAP_DEFAULT);
 
 /** 夹紧到合法区间：手填的数字框可能给负数或离谱值 */
@@ -93,7 +93,7 @@ function onFormGapNumberChange(event: Event) {
   onFormGapInput(Number((event.target as HTMLInputElement).value));
 }
 
-// ---------- 文本类字段：本地态 + 外部变化同步 ----------
+// 文本类字段：本地态 + 外部变化同步
 const loginTitle = ref('');
 const loginSubtitle = ref('');
 const loginButtonColor = ref('');
@@ -188,7 +188,7 @@ function onButtonColorToggle(enabled: boolean) {
   commit({ loginButtonColor: enabled ? loginButtonColor.value : '' });
 }
 
-// ---------- 开关 ----------
+// 开关
 /**
  * 开关的本地态挂在 key→ref 的映射上，不在模板里传 ref 本身：
  * `<script setup>` 的 ref 在模板里是自动解包的，传参时会得到布尔值而不是 Ref。

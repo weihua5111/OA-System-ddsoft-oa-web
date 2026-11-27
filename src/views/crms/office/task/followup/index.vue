@@ -13,10 +13,10 @@
  *
  * <p>20261028-chenweihua：原型的「添加⌄」下拉是「普通任务 / 跟进任务」两项，这里照做。
  * 共享弹窗 {@link TaskFormModal} 没有「预置任务类型」的入参，
- * 所以下拉选的类型在**保存时**落到 payload 上（弹窗里的「任务类型」仍是默认的普通任务），
+ * 所以下拉选的类型在保存时落到 payload 上（弹窗里的「任务类型」仍是默认的普通任务），
  * 这条口径在页面上写明 —— 不能出现「下拉选了跟进任务、存进去却是普通任务」。
  *
- * <p><b>列表形态</b>：原型不是表格，是**一张张独立的卡片**（见 {@link FollowupTaskCard}）——
+ * <p><b>列表形态</b>：原型不是表格，是一张张独立的卡片（见 {@link FollowupTaskCard}）——
  * 与《任务管理》那种「一条边框内连续分行」不同，这里卡片之间有留白。
  *
  * <p><b>底栏</b>：只有分页器 —— 原型这一页没有「全选 / 反选 / 更多操作」。
@@ -218,7 +218,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 导出⌄（当前分类 / 选中数据） ---------------- */
+/* 导出⌄（当前分类 / 选中数据） */
 
 const exportRef = ref<{ submit: () => Promise<void> } | null>(null);
 
@@ -252,7 +252,7 @@ async function handleExportSelect(key: string): Promise<void> {
   await exportRef.value?.submit();
 }
 
-/* ---------------- 新增任务 / 详情 ---------------- */
+/* 新增任务 / 详情 */
 
 const formShow = ref(false);
 const submitting = ref(false);

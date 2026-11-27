@@ -57,7 +57,7 @@ export interface LoginWayItem {
   enabled: boolean;
 }
 
-// ==================== 服务专题 API ====================
+// 服务专题 API
 
 export function fetchServiceSpecialList() {
   return request<SpecialDTO[]>({ url: '/market/special/service/list', method: 'get' });
@@ -75,7 +75,7 @@ export function deleteServiceSpecial(id: string) {
   return request<void>({ url: `/market/special/service/${id}`, method: 'delete' });
 }
 
-// ==================== 事项专题 API ====================
+// 事项专题 API
 
 export function fetchWorkSpecialList() {
   return request<SpecialDTO[]>({ url: '/market/special/work/list', method: 'get' });
@@ -93,7 +93,7 @@ export function deleteWorkSpecial(id: string) {
   return request<void>({ url: `/market/special/work/${id}`, method: 'delete' });
 }
 
-// ==================== 系统专题 API ====================
+// 系统专题 API
 
 export function fetchAppSpecialList() {
   return request<SpecialDTO[]>({ url: '/market/special/app/list', method: 'get' });
@@ -111,7 +111,7 @@ export function deleteAppSpecial(id: string) {
   return request<void>({ url: `/market/special/app/${id}`, method: 'delete' });
 }
 
-// ==================== 登录配置 API ====================
+// 登录配置 API
 
 export function fetchLoginConfigList(systemId: string, configType?: string) {
   return request<LoginConfigDTO[]>({

@@ -5,11 +5,11 @@
  * 依赖：@atlaskit/pragmatic-drag-and-drop（子路径导入，见约束 1）、core/coords.ts、materials/
  * 被依赖：components/PanelLeft.vue、panels/TemplatePanel.vue、engine/dom/CanvasDom.vue
  * 约束：
- *   1. **只能从子路径导入**：包的根入口不导出任何内容（源码注释原文
+ *   1. 只能从子路径导入：包的根入口不导出任何内容（源码注释原文
  *      "Not exporting anything from the root entry point"）。`element/adapter`、`/combine`
  *      这类别名虽仍可用，但官方已标 @deprecated，不要图省事。
  *   2. 本文件只管「面板 → 画布」这一种拖拽。画布内组件的移动/缩放/旋转归 es-drager，
- *      **两者绝不绑到同一个 DOM 上** —— DOM 隔离是本项目的硬性纪律。
+ *      两者绝不绑到同一个 DOM 上 —— DOM 隔离是本项目的硬性纪律。
  *   3. 所有绑定函数返回的 cleanup 必须被调用，否则监听器泄漏，
  *      反复进出编辑器会让内存与监听器数单调增长。
  *   20260923-chenweihua: 模板与素材共用一套拖源绑定。

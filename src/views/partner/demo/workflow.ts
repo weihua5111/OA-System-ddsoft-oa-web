@@ -9,9 +9,7 @@ import { reactive } from 'vue';
 import { db, pushToast } from './store';
 import { SPECIALIZED_BLOCK_MSG, specializedWriteBlocked } from './source';
 
-// ============================================================
 // 类型与字典
-// ============================================================
 
 /** 业务来源域：统一待办要覆盖的审批类型 */
 export type ApprovalSource =
@@ -119,9 +117,7 @@ export interface SlaState {
   text: string;
 }
 
-// ============================================================
 // 种子数据
-// ============================================================
 
 /**
  * 20261115-chenweihua：统一待办种子（20 条，覆盖 8 类业务来源）。
@@ -402,9 +398,7 @@ export function resetApproval(): void {
   wdb.tasks = approvalSeed.map(t => ({ ...t, trail: [...t.trail] }));
 }
 
-// ============================================================
 // 派生
-// ============================================================
 
 /** 相对天数差（今天 − 基准日），按自然日算 */
 function daysFromToday(base: string): number {
@@ -511,9 +505,7 @@ export function approvalTasks(options?: {
     });
 }
 
-// ============================================================
 // 动作
-// ============================================================
 
 /** 审批动作入参（对象参数，max-params ≤3） */
 export interface ApprovalActionInput {

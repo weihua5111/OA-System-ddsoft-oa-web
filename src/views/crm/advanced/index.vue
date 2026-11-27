@@ -33,7 +33,7 @@ defineOptions({ name: 'CrmAdvanced' });
 
 const message = useMessage();
 
-// ==================== 销售预测数据 ====================
+// 销售预测数据
 
 const salesForecast = ref({
   // 20261123-chenweihua：关闭演示后清零，不展示捏造的预测数字（高级分析接口尚未接入后台）
@@ -59,7 +59,7 @@ const salesForecast = ref({
 
 const maxTrendValue = computed(() => Math.max(1, ...salesForecast.value.trend.map(t => t.value)));
 
-// ==================== 漏斗诊断数据 ====================
+// 漏斗诊断数据
 
 const funnelDiagnosis = ref(
   demoMode.value
@@ -74,7 +74,7 @@ const funnelDiagnosis = ref(
     : []
 );
 
-// ==================== RFM分析数据 ====================
+// RFM分析数据
 
 interface RfmSegment {
   segment: string;
@@ -224,7 +224,7 @@ const rfmColumns: DataTableColumns<RfmSegment> = [
   }
 ];
 
-// ==================== 公海规则配置 ====================
+// 公海规则配置
 
 interface PublicPoolRules {
   autoRecycleDays: number;
@@ -262,7 +262,7 @@ const formatConversionRate = (count: number, total: number) => {
   return ((count / total) * 100).toFixed(1);
 };
 
-// ==================== 客户分群数据 ====================
+// 客户分群数据
 
 const customerSegments = ref([
   { name: '高价值客户', count: 245, percentage: 19.5, color: '#f59e0b', gradient: 'from-amber-400 to-orange-500' },
@@ -272,7 +272,7 @@ const customerSegments = ref([
   { name: '流失风险客户', count: 79, percentage: 6.3, color: '#ef4444', gradient: 'from-red-400 to-rose-500' }
 ]);
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 function formatMoney(amount: number): string {
   if (amount >= 100000000) return `${(amount / 100000000).toFixed(1)}亿`;

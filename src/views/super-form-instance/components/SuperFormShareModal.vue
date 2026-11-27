@@ -83,7 +83,7 @@ function handleUpdateShow(value: boolean) {
   emit('update:show', value);
 }
 
-/* ===================== 添加人员 ===================== */
+/* 添加人员 */
 
 const selectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
@@ -112,7 +112,7 @@ async function onUserConfirm(users: UserItem[]) {
   }
 }
 
-/* ===================== 取消分享 ===================== */
+/* 取消分享 */
 
 async function handleRemove(row: SuperFormShare) {
   saving.value = true;
@@ -168,7 +168,7 @@ async function handleRemove(row: SuperFormShare) {
     <!--
  20261109-chenweihua：选择器必须放在 NModal 外面。
          NModal 关闭时默认不渲染内容（display-directive='if'），
-         放在里面的话「没有分享记录 → 直接弹选择器」这条路根本拿不到 ref。 
+         放在里面的话「没有分享记录 → 直接弹选择器」这条路根本拿不到 ref。
 -->
     <!-- 20261108-chenweihua：选择器弹在弹框之上，需要更高的 z-index，否则会被本弹框盖住 -->
     <UserSelector ref="selectorRef" :limit="0" :z-index="3000" @confirm="onUserConfirm" />

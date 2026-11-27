@@ -4,7 +4,7 @@
  * @date 2026-04-23
  */
 
-// ==================== 枚举类型 ====================
+// 枚举类型
 
 /** 付款状态 */
 export type CrmPaymentStatus = 'pending_approval' | 'pending' | 'paid' | 'cancelled' | 'rejected';
@@ -15,7 +15,7 @@ export type CrmPaymentMethod = 'bank_transfer' | 'cash' | 'check' | 'commercial_
 /** 审批状态 */
 export type CrmApprovalStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'cancelled';
 
-// ==================== 接口类型 ====================
+// 接口类型
 
 /** 付款记录 */
 export interface CrmPayment {
@@ -87,7 +87,7 @@ export interface CrmPaymentApproveParams {
   remark?: string;
 }
 
-// ==================== 常量映射 ====================
+// 常量映射
 
 /** 付款状态颜色 */
 export const CrmPaymentStatusColors: Record<CrmPaymentStatus, string> = {

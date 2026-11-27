@@ -18,7 +18,7 @@ defineOptions({ name: 'WorkflowLedgerDataView' });
 const route = useRoute();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const ledgerUrl = computed(() => route.params.ledgerUrl as string);
 
@@ -40,7 +40,7 @@ const total = ref(0);
 // 搜索
 const searchKeyword = ref('');
 
-// ==================== 计算属性 ====================
+// 计算属性
 const columns = computed<DataTableColumns<any>>(() => {
   if (!config.value?.columns?.length) return [];
   return config.value.columns.map(col => ({
@@ -52,7 +52,7 @@ const columns = computed<DataTableColumns<any>>(() => {
   }));
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载配置 */
 async function loadConfig() {

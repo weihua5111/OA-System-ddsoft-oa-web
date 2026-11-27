@@ -1,9 +1,7 @@
 /**
  * 流程模型管理 API
  *
- * ============================================================
  * 重要说明：系统存在两套后端，前端需要区分调用
- * ============================================================
  *
  * 【flowsvc 后端】(旧流程引擎，端口 8083)
  * - 用于流程定义列表、发布/取消发布、删除/恢复等核心操作
@@ -20,9 +18,7 @@
 import { request } from '@/service/request';
 import type { PageResp } from './types';
 
-// ============================================================
 // 类型定义
-// ============================================================
 
 /** 模型查询参数 */
 export interface ModelPageQuery {
@@ -107,9 +103,7 @@ export interface FlowModel {
   deptName?: string;
 }
 
-// ============================================================
 // 模型管理 API（对齐后端 FlowModelController，路径前缀 /flow/model）
-// ============================================================
 
 /**
  * 获取模型列表
@@ -336,10 +330,8 @@ export function fetchModelSaveAs(modelId: string | number, xml: string, name?: s
   });
 }
 
-// ============================================================
 // flowsvc 旧后端 API（流程定义列表使用此接口，返回字段名与 j前端一致）
 // 注意：flowsvc 后端返回 catename, creatime, creatorName 等字段
-// ============================================================
 
 /**
  * 获取流程模型列表（flowsvc后端）
@@ -458,7 +450,7 @@ export function fetchSaveModelEditorJson(modelId: string | number, editorJson: F
  * 操作人、操作 IP、操作时间全部由服务端从登录态和请求上下文取值，前端传了也会被忽略，
  * 这样审计日志无法被冒名或篡改。
  * <p>
- * 使用方式：在业务操作**成功之后** fire-and-forget 调用，
+ * 使用方式：在业务操作成功之后 fire-and-forget 调用，
  * 并挂 {@code .catch(() => {})} 吞掉异常 —— 埋点失败绝不能打扰用户正常操作。
  *
  * @param data 日志载荷，operation 为必填操作码（create/update/view/deploy/steps…）
@@ -506,11 +498,9 @@ export function fetchSaveAppConfig(definitionId: string | number, data: Record<s
   });
 }
 
-// ============================================================
 // 应用配置「预览业务表格」
 // 2026-11-09 chenweihua：预览弹窗按应用配置动态渲染列/搜索/合计/动态数据，
 // 数据由后端按「流程实例 + 表单物理表」聚合返回。
-// ============================================================
 
 /** 业务表格字段列配置（与应用配置 fieldList 行结构一致） */
 export interface AppBusinessColumn {

@@ -52,7 +52,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const submitting = ref(false);
 
@@ -84,7 +84,7 @@ const consultModalVisible = ref(false);
 const consultUserId = ref('');
 const consultUserName = ref('');
 
-// ==================== 步骤人员配置 ====================
+// 步骤人员配置
 
 /**
  * 步骤人员配置
@@ -122,7 +122,7 @@ function handleAssigneeChange(stepKey: string, values: any) {
   stepAssigneeConfig.value[stepKey].assignees = values;
 }
 
-// ==================== 会签配置 ====================
+// 会签配置
 
 /**
  * 会签模式配置
@@ -203,7 +203,7 @@ const draftColumns: DataTableColumns<DraftItem> = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 const displayProcesses = computed(() => {
   if (!selectedCategoryId.value) {
     // 未选择分类时，显示所有流程
@@ -213,7 +213,7 @@ const displayProcesses = computed(() => {
   return selectedCate?.processes || [];
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载数据 */
 async function loadData() {
@@ -305,7 +305,7 @@ function handleChangeProcess() {
   counterSignConfig.value = {};
 }
 
-// ==================== 流程提交 ====================
+// 流程提交
 
 /**
  * 提交前的钩子

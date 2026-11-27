@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BenchmarkConfig, BenchmarkResult } from './types';
 
-// ============= 常量定义 =============
+// 常量定义
 
 /** 默认基准测试配置 */
 const DEFAULT_BENCHMARK_CONFIG: BenchmarkConfig = {
@@ -233,7 +233,7 @@ const DATA_PROCESSING_BENCHMARKS: BenchmarkConfig[] = [
   }
 ];
 
-// ============= 基准测试执行器 =============
+// 基准测试执行器
 
 /**
  * 执行基准测试
@@ -349,7 +349,7 @@ function formatBenchmarkResult(result: BenchmarkResult): string {
   return lines.join('\n');
 }
 
-// ============= 测试数据生成器 =============
+// 测试数据生成器
 
 /**
  * 生成测试数据
@@ -362,7 +362,7 @@ function generateTestData(size: number): { id: number; name: string; value: numb
   }));
 }
 
-// ============= 基准测试模块 =============
+// 基准测试模块
 
 describe('性能基准测试', () => {
   const allResults: BenchmarkResult[] = [];
@@ -508,7 +508,7 @@ describe('性能基准测试', () => {
   });
 });
 
-// ============= 自定义基准测试辅助函数 =============
+// 自定义基准测试辅助函数
 
 /**
  * 创建自定义基准测试
@@ -583,7 +583,7 @@ export function formatBenchmarkComparison(
   return lines.join('\n');
 }
 
-// ============= 导出配置和类型 =============
+// 导出配置和类型
 
 export {
   DEFAULT_BENCHMARK_CONFIG,

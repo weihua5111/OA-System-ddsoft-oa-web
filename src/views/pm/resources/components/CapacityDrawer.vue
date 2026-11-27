@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // 20261127-chenweihua：容量管理抽屉——成员周工时（默认 40h，后端限 1–80）
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmResourceApi } from '@/service/api/pm';
 import type { PmUserOption } from '@/types/api/pm';
+import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 
 const props = defineProps<{ show: boolean; users: PmUserOption[] }>();
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void; (e: 'saved'): void }>();
@@ -28,10 +29,6 @@ const rules: FormRules = {
     trigger: ['change', 'blur']
   }
 };
-
-const userOptions = computed(() =>
-  props.users.map(u => ({ label: u.deptName ? `${u.nickName}（${u.deptName}）` : u.nickName, value: String(u.userId) }))
-);
 
 async function loadCapacity() {
   if (!userId.value) return;
@@ -87,7 +84,8 @@ async function save() {
     <NDrawerContent title="容量管理" closable>
       <NForm ref="formRef" :model="{ userId, weeklyHours }" :rules="rules" label-placement="top">
         <NFormItem label="成员" path="userId" required>
-          <NSelect v-model:value="userId" :options="userOptions" placeholder="选择成员" filterable />
+          <!-- 20261127-chenweihua：成员改用人员选择器（UserSelector 弹窗），不再用人员下拉 -->
+          <PmUserPicker v-model="userId" placeholder="选择成员" />
         </NFormItem>
         <NSpin :show="loading">
           <NAlert v-if="loadError" type="error" title="容量加载失败" class="cap-alert">

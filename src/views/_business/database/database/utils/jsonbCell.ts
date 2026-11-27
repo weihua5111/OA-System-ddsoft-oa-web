@@ -1,7 +1,7 @@
 /**
  * 20261014-chenweihua: JSONB 单元格的读 / 显 / 校验（F3.4 前端侧）
  *
- * <p>🔴 抽成纯函数模块（不依赖 Vue）的理由同 {@link ./sqlAnalyzer}：
+ * <p> 抽成纯函数模块（不依赖 Vue）的理由同 {@link ./sqlAnalyzer}：
  * 「这一格是不是 JSON」「用户填的是不是合法 JSON」「展示时会不会被截断」
  * 是<b>数据正确性</b>的边界，必须能被单测钉死。</p>
  *
@@ -32,7 +32,7 @@ export function isJsonColumn(type?: string | null): boolean {
 /**
  * 把单元格原始值取成「JSON 文本」
  *
- * <p>🔴 后端读侧目前没有做 {@code PGobject} 归一化（清单第十四轮已记录、未改），
+ * <p> 后端读侧目前没有做 {@code PGobject} 归一化（清单第十四轮已记录、未改），
  * 驱动把 jsonb 读成 {@code PGobject}，Jackson 再按 bean 属性把它序列化成
  * {@code {null,type,value}} 这样的<b>包裹对象</b>。所以这里必须能同时吃下三种形态：</p>
  * <ul>
@@ -41,7 +41,7 @@ export function isJsonColumn(type?: string | null): boolean {
  *   <li>真对象 / 数组 —— 由别处解析过</li>
  * </ul>
  *
- * <p>🔴 解包<b>只在确认这一列是 JSON 类型时</b>才做。不加这个前提，
+ * <p> 解包<b>只在确认这一列是 JSON 类型时</b>才做。不加这个前提，
  * 业务数据里一个恰好含 {@code type} / {@code value} 字段的普通对象会被误拆成它的 value。</p>
  *
  * @param value 单元格原始值
@@ -64,7 +64,7 @@ export function jsonbToText(value: unknown, type?: string | null): string | null
 /**
  * 格式化（缩进 2 空格）便于阅读
  *
- * <p>🔴 解析失败时<b>原样返回、不抛异常也不静默改内容</b>：
+ * <p> 解析失败时<b>原样返回、不抛异常也不静默改内容</b>：
  * 「这格是不是合法 JSON」由 {@link validateJsonText} 单独判定并向用户报错，
  * 若在格式化这一步偷偷吞掉，用户会以为自己输入的内容被系统改过。</p>
  *
@@ -82,7 +82,7 @@ export function formatJsonText(text: string): string {
 /**
  * 校验 JSON 合法性
  *
- * <p>🔴 空串 / NULL 视为合法：清空一格是「置空」的正常意图，
+ * <p> 空串 / NULL 视为合法：清空一格是「置空」的正常意图，
  * 与「填了但填错」是两回事，不该用同一条错误提示拦下来。</p>
  *
  * @param text 待校验文本
@@ -101,7 +101,7 @@ export function validateJsonText(text: string | null): { ok: true } | { ok: fals
 /**
  * JSON 列输入框的字符串转回待写入的值
  *
- * <p>🔴 与 {@code fromInputValue} 对其它类型的处理不同：JSON 列清空一律写成 {@code null}，
+ * <p> 与 {@code fromInputValue} 对其它类型的处理不同：JSON 列清空一律写成 {@code null}，
  * 而不是空串 —— 空串不是合法 JSON，写进 jsonb 列只会在后端换来一句
  * 「invalid input syntax for type json」，而用户看到的是「我明明清空了却报错」。</p>
  *

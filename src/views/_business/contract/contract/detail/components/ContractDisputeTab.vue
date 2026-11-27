@@ -103,7 +103,7 @@ function formatNumber(value: number | undefined | null): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== Props ====================
+// Props
 
 // 20261106-chenweihua props 不再作为数据来源：删除 disputeList/userOptions/counterpartyOptions
 // 三个数据型 prop，父层只传 contractId。editable 是权限位，默认 true（与 TaskTab 一致）。
@@ -114,7 +114,7 @@ interface Props {
   editable?: boolean;
 }
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const message = useMessage();
 
@@ -216,7 +216,7 @@ const progressFormRules: Record<string, FormItemRule[]> = {
 /** 上传文件列表 */
 const uploadFileList = ref<UploadFileInfo[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 统计卡片数据（后端一次扫描六口径） */
 const stats = ref<DisputeStats>({
@@ -277,7 +277,7 @@ const caseStageOptions = computed<SelectOption[]>(() =>
   }))
 );
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 /** 纠纷记录表格列定义 */
 const disputeColumns = computed<DataTableColumns<DisputeItem>>(() => [
@@ -540,7 +540,7 @@ const evidenceColumns = computed<DataTableColumns<EvidenceItem>>(() => [
   }
 ]);
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 /**
  * 统一加载入口：并行拉取纠纷列表与统计。
@@ -594,7 +594,7 @@ function switchDispute(disputeId: string) {
   loadProgress(disputeId);
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /** 打开新建纠纷抽屉 */
 function openDisputeDrawer() {
@@ -820,7 +820,7 @@ function handleCloseDetail() {
   currentDisputeId.value = null;
 }
 
-// ==================== 日期工具 ====================
+// 日期工具
 
 /**
  * 毫秒时间戳 -> 后端要的 'yyyy-MM-dd'
@@ -833,7 +833,7 @@ function toBackendDate(ts: number): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-// ==================== 经办人选择（UserSelector） ====================
+// 经办人选择（UserSelector）
 
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 

@@ -3,11 +3,11 @@
  * OKR 打卡日历（O8）
  *
  * 20261106-chenweihua：接线真实契约，五处纠正
- * 1. 🔴 日历格按 `checkinDate` 归位，不再切 `createTime` 前 10 位 ——
+ * 1. 日历格按 `checkinDate` 归位，不再切 `createTime` 前 10 位 ——
  *    createTime 是「什么时候提交的」，checkinDate 才是「打的是哪一天」，跨天补卡两者不同日。
- * 2. 🔴 字段换成后端列名：`cycleWeek`（不是 week）、`progressDesc`（不是 progressNote）、
+ * 2. 字段换成后端列名：`cycleWeek`（不是 week）、`progressDesc`（不是 progressNote）、
  *    `ownerName`（不是 reporterName）；信心度是后端 3 档，旧界面那 4 档后端根本不认。
- * 3. 数据源用 `fetchCheckins` 而不是 `fetchCheckinCalendar`：后者按**单个 KR** 返回补齐的空格，
+ * 3. 数据源用 `fetchCheckins` 而不是 `fetchCheckinCalendar`：后者按单个 KR 返回补齐的空格，
  *    本页要跨 KR 汇总，用它就是 N 次请求；空格与缺卡周数改由本地按周次现算。
  * 4. 「漏打卡」只在周期日期区间内判：周期开始前的工作日和未来的日子都不算漏，
  *    否则日历刚打开就是一片灰点，把真正漏的那几周淹掉了。
@@ -39,7 +39,7 @@ const { data: cycles } = useOkrPage(fetchCycles);
 /**
  * 打卡数据的同步状态短语，显示在月历/周视图卡片右上角。
  *
- * 20261110-chenweihua：🔴 日历骨架不再等打卡接口。
+ * 20261110-chenweihua： 日历骨架不再等打卡接口。
  * 月历的格子是 `calendarCells` 按 `monthCursor` 纯本地算出来的，一个日期都不依赖后端；
  * 原先用 `:loading="loading"` 把整张月历压在骨架后面，接口一慢（本页拉的是整周期明细）
  * 用户面对的就是「一直加载中、什么都看不见」，只能靠切月/周让卡片重挂载才碰巧画出来。
@@ -51,7 +51,7 @@ const syncHint = computed(() => {
   return '';
 });
 
-/* ---------- 周期与周次 ---------- */
+/* 周期与周次 */
 
 /** 页面主周期：筛选栏选了哪个就是哪个；取不到就只显示占位，不挑「第一个周期」顶上 */
 const pageCycle = computed(() => (cycles.value ?? []).find(c => c.id === store.cycleId) ?? null);
@@ -73,10 +73,10 @@ const weekSummary = computed(() => {
   return formatWeek(cycle.cycleName, week);
 });
 
-/* ---------- 打卡记录派生 ---------- */
+/* 打卡记录派生 */
 
 /**
- * 🔴 只取本页周期的打卡：`fetchCheckins` 已按 store.query 过滤，但周次是「每个周期各自从第 1 周
+ *  只取本页周期的打卡：`fetchCheckins` 已按 store.query 过滤，但周次是「每个周期各自从第 1 周
  * 数起」的，混进别的周期的记录会让第 3 周和另一个周期的第 3 周落在同一格里。
  */
 const cycleCheckins = computed(() => {
@@ -127,7 +127,7 @@ function numberText(value: number | null): string {
   return value === null ? PLACEHOLDER : String(value);
 }
 
-/* ---------- 月历 ---------- */
+/* 月历 */
 
 /** 月份基准（该月 1 号），只算一次并随「‹ ›」切换 */
 const todayIso = toIsoDay(new Date());
@@ -179,7 +179,7 @@ function dayInCycle(day: string): boolean {
   return day >= range.from && day <= range.to;
 }
 
-/* ---------- KR 筛选 ---------- */
+/* KR 筛选 */
 
 /** 勾选要显示的 KR；空数组代表默认的全选态 */
 const visibleKrIds = ref<string[]>([]);
@@ -261,7 +261,7 @@ function selectCheckedKrs(): void {
   visibleKrIds.value = [...new Set(cycleCheckins.value.map(c => c.keyResultId))];
 }
 
-/* ---------- 周视图 ---------- */
+/* 周视图 */
 
 /** 周视图 7 天：取游标所在月 1 号那一周（周一为起点） */
 const weekDays = computed(() => {
@@ -277,7 +277,7 @@ const weekDays = computed(() => {
 
 const weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
 
-/* ---------- 交互 ---------- */
+/* 交互 */
 
 const view = ref<'month' | 'week'>('month');
 
@@ -294,7 +294,7 @@ function backToToday(): void {
   monthCursor.value = firstOfMonth(new Date());
 }
 
-/* ---------- 当日明细抽屉 ---------- */
+/* 当日明细抽屉 */
 
 const drawerDay = ref('');
 const drawerRecords = computed(() => (drawerDay.value ? recordsOf(drawerDay.value) : []));

@@ -4,7 +4,7 @@
  * 职责：
  *   1. 群成员名册缓存 —— SendBox 的 @ 面板与气泡高亮共用同一份，切群才重新拉，
  *      避免「发消息的人拉一次、收消息的人每人再拉一次」。
- *   2. 把消息正文里**确实属于本条提及名单**的 `@姓名` 片段包成 span ——
+ *   2. 把消息正文里确实属于本条提及名单的 `@姓名` 片段包成 span ——
  *      只按 atUserIds/atAll 反查姓名再匹配，绝不正则通配 `@\S+`，
  *      否则邮箱、@不存在的名字也会被画成提及，等于界面上出现库里没有的数据。
  *
@@ -118,7 +118,7 @@ function escapeRegExp(input: string): string {
 }
 
 /**
- * 在**已 HTML 转义**的文本上高亮提及片段，返回可交给 sanitize 的 HTML 片段。
+ * 在已 HTML 转义的文本上高亮提及片段，返回可交给 sanitize 的 HTML 片段。
  * 姓名同样按转义后的形态匹配，因此 `A&B`、`<b>` 这类名字也不会漏匹配或注入。
  */
 export function highlightMentions(escapedText: string, options: MentionHighlightOptions): string {

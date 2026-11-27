@@ -227,3 +227,42 @@ describe('元数据', () => {
     expect([...sorts].sort((a, b) => a - b)).toEqual(sorts);
   });
 });
+
+describe('统计口径与检索', () => {
+  it('广场统计与实时种子一致：总量/回答数/悬赏合计/贡献者', () => {
+    const stats = store.squareStats();
+    const all = store.listQuestions({ pageNum: 1, pageSize: 100 }).rows;
+    expect(stats.questionTotal).toBe(store.listQuestions({ pageNum: 1, pageSize: 1 }).total);
+    expect(stats.answerTotal).toBe(all.reduce((sum, q) => sum + q.answerCount, 0));
+    const active = all.filter(q => q.bountyStatus === 'active' && q.bountyPoints > 0);
+    expect(stats.bountyActive).toBe(active.length);
+    expect(stats.bountyPoints).toBe(active.reduce((sum, q) => sum + q.bountyPoints, 0));
+    expect(stats.contributors).toBe(new Set(all.map(q => q.authorId)).size);
+  });
+
+  it('我的统计与各页签总数一致', () => {
+    const stats = store.myStats();
+    expect(stats.question).toBe(store.myQuestions('question', 1, 1).total);
+    expect(stats.collect).toBe(store.myQuestions('collect', 1, 1).total);
+    expect(stats.answer).toBe(store.myAnswers(1, 1).total);
+    const pending = store.myInvites(1, 100).rows.filter(i => i.status === 'pending').length;
+    expect(stats.pendingInvite).toBe(pending);
+  });
+
+  it('关键词命中正文（标题均不含该词）', () => {
+    const { rows } = store.listQuestions({ pageNum: 1, pageSize: 100, keyword: '埋点' });
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every(q => !q.title.includes('埋点'))).toBe(true);
+  });
+
+  it('编辑移除标签、删除问题均释放标签使用计数', () => {
+    const pgBefore = store.hotTags().find(t => t.name === 'PostgreSQL')?.useCount ?? 0;
+    store.updateQuestion('10003', { title: '改标题', content: 'c', categoryId: '13', tags: [] });
+    expect(store.hotTags().find(t => t.name === 'PostgreSQL')?.useCount).toBe(pgBefore - 1);
+
+    const tenantBefore = store.hotTags().find(t => t.name === '多租户')?.useCount ?? 0;
+    store.deleteQuestion('10001');
+    // 10001 种子标签含多租户，删除后应释放一次使用计数
+    expect(store.hotTags().find(t => t.name === '多租户')?.useCount).toBe(tenantBefore - 1);
+  });
+});

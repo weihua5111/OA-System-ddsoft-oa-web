@@ -42,7 +42,7 @@ defineOptions({ name: 'WorkflowResourceLeak' });
 
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 interface LeakItem {
   id: string;
   resourceType: string;
@@ -62,7 +62,7 @@ interface LeakHistory {
   duration: string;
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const leakStatus = ref<'idle' | 'scanning' | 'completed'>('idle');
 const hasLeak = ref(false);
@@ -71,7 +71,7 @@ const lastScanTime = ref<string>('');
 const leakList = ref<LeakItem[]>([]);
 const historyList = ref<LeakHistory[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 const leakStats = computed(() => {
   const high = leakList.value.filter(l => l.severity === 'high').length;
   const medium = leakList.value.filter(l => l.severity === 'medium').length;
@@ -91,7 +91,7 @@ const statusText = computed(() => {
   return '无泄漏';
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const leakColumns: DataTableColumns<LeakItem> = [
   { title: '资源类型', key: 'resourceType', width: 120 },
   { title: '资源名称', key: 'resourceName', width: 180 },
@@ -118,7 +118,7 @@ const historyColumns: DataTableColumns<LeakHistory> = [
   { title: '扫描耗时', key: 'duration', width: 100 }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载模拟数据 */
 function useMockData() {
@@ -230,7 +230,7 @@ function handleResolve(leak: LeakItem) {
   }, 500);
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
 });

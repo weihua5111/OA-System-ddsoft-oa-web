@@ -83,6 +83,8 @@ const STATUS_META: Record<string, { label: string; type: 'default' | 'info' | 's
   approved: { label: '已通过', type: 'info' },
   rejected: { label: '已驳回', type: 'error' },
   active: { label: '进行中', type: 'success' },
+  paused: { label: '已暂停', type: 'warning' },
+  completed: { label: '已完成', type: 'success' },
   cancelled: { label: '已取消', type: 'default' },
   archived: { label: '已归档', type: 'default' }
 };

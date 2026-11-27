@@ -44,7 +44,7 @@ const message = useMessage();
 const dialog = useDialog();
 const authStore = useAuthStore();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 流程定义ID（也作为模型ID使用） */
 const definitionId = ref((route.query.definitionId as string) || '');
@@ -199,7 +199,7 @@ async function refreshCollabHint() {
   }
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载流程定义详情
@@ -880,7 +880,7 @@ function handleDownload() {
   editorRef.value?.downloadXml();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 /**
  * 20260730-best practice：监听 bpmnXml 变化，自动写 localStorage 草稿。
@@ -932,7 +932,7 @@ onBeforeUnmount(() => {
           <!--
  20260730-best practice：当前已部署版本号
                - 顶部常驻显示，让用户对"要部署的是哪个版本"有直观预期
-               - 部署后会自动 +1（refreshCollabHint 轮询时更新） 
+               - 部署后会自动 +1（refreshCollabHint 轮询时更新）
 -->
           <span class="version-tag" data-cursor-element-id="header-version-tag">
             <Icon icon="material-symbols:numbers" :size="14" aria-hidden="true" />
@@ -941,7 +941,7 @@ onBeforeUnmount(() => {
           <!--
  20260730-best practice：协作状态指示器
                - 显示"X 分钟前由 Y 修改过"，让用户对"可能有人正在编辑"有预期
-               - 检测到最近 N 分钟内有他人修改 → 红色文字提示"可能有人在并发编辑" 
+               - 检测到最近 N 分钟内有他人修改 → 红色文字提示"可能有人在并发编辑"
 -->
           <span v-if="collaborationHint" class="collab-hint" :class="{ 'collab-warning': isConcurrentEdit }">
             <Icon icon="material-symbols:group" :size="14" aria-hidden="true" />

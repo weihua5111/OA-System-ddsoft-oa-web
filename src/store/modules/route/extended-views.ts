@@ -187,7 +187,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // but the backend returns flattened names like "community_vote_create", "community_index", etc.
   // Adding aliases here so dynamic routes from backend can resolve to the correct view files.
 
-  // === Community module aliases ===
+  // Community module aliases
   // community_vote sub-pages
   community_vote_create: () => import('@/views/_business/community/community/vote/create.vue'),
   community_vote_edit: () => import('@/views/_business/community/community/vote/create.vue'),
@@ -198,31 +198,31 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   community_vote_index: () => import('@/views/_business/community/community/vote/index.vue'),
   community_index: () => import('@/views/_business/community/community/index.vue'),
 
-  // === Demo module aliases ===
+  // Demo module aliases
   // demo_demo maps to the demo_m/demo path
   demo_demo: () => import('@/views/_common/demo/demo_m/demo/index.vue'),
 
-  // === PersonnelManagement module aliases ===
+  // PersonnelManagement module aliases
   // Backend returns camelCase names, but imports.ts uses lowercase. Adding camelCase aliases.
   personnelManagement_index: () => import('@/views/_business/personnelManagement/index.vue'),
   personnelManagement_archives: () => import('@/views/_business/personnelManagement/archives.vue'),
   personnelManagement_wages: () => import('@/views/_business/personnelManagement/wages.vue'),
   personnelManagement_contract: () => import('@/views/_business/personnelManagement/contract/index.vue'),
 
-  // === Business module aliases ===
+  // Business module aliases
   business_special_index: () => import('@/views/_business/business/business/special/index.vue'),
   business_portfolio_index: () => import('@/views/_business/business/business/portfolio/index.vue'),
 
-  // === Attendance module ===
+  // Attendance module
 
-  // === OA Task module ===
+  // OA Task module
   oa_task_index: () => import('@/views/_business/oa/oa/task/index.vue'),
   oa_task_detail_index: () => import('@/views/_business/oa/oa/task/taskDetail/index.vue'),
   oa_task_report_index: () => import('@/views/_business/oa/oa/task/taskReport/index.vue'),
   oa_task_report_detail_index: () => import('@/views/_business/oa/oa/task/taskReportDetail/index.vue'),
   oa_task_history_index: () => import('@/views/_business/oa/oa/task/taskHistory/index.vue'),
 
-  // === Community module ===
+  // Community module
   community_community_contract_home: () => import('@/views/_business/community/community/contract/index.vue'),
   community_community_contract_index: () => import('@/views/_business/community/community/contract/index.vue'),
   community_community_contract_detail: () => import('@/views/_business/community/community/contract/index.vue'),
@@ -230,7 +230,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   community_community_weibo_index: () => import('@/views/_business/community/community/weibo/index.vue'),
   community_community_notes_index: () => import('@/views/_business/community/community/notes/index.vue'),
 
-  // === Service / Platform module ===
+  // Service / Platform module
   // 20260810-ChenWeihua-Fix: 路由表里硬编码了 'view.service_service'（无后缀），
   // 例如 /platform-management/platform-list、/service/list、/service/detail 等，
   // 必须把根 key 也注册进来，否则整条路由被 transform 丢弃 → 空白页。
@@ -242,7 +242,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   service_service_addPlatform: () => import('@/views/_business/service/service/index.vue'),
   service_service_platformDetail: () => import('@/views/_business/service/service/index.vue'),
 
-  // === Workflow module (wrong naming in dynamicConstantRoutes) ===
+  // Workflow module (wrong naming in dynamicConstantRoutes)
   workflow_task_index: () => import('@/views/_business/workflow/workflow/task/index.vue'),
   workflow_start_index: () => import('@/views/_business/workflow/workflow/start/index.vue'),
   workflow_definition_index: () => import('@/views/_business/workflow/workflow/definition/index.vue'),
@@ -284,15 +284,15 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   workflow_approval_detail: () => import('@/views/_business/workflow/workflow/approval/detail.vue'),
   workflow_approval_record: () => import('@/views/_business/workflow/workflow/approval/record.vue'),
 
-  // === 20260723-新增：表单物理业务表管理（管理员） ===
+  // 20260723-新增：表单物理业务表管理（管理员）
   'workflow_form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
   'workflow_admin_form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
 
-  // === Project module (wrong naming in dynamicConstantRoutes) ===
-  // 🔴 20261014-chenweihua：`project_index` 的 component 写的是 `view.project`，
-  //   而 views 映射里**没有 `project` 这个 key**（elegant-router 生成的是 `project_project`）。
+  // Project module (wrong naming in dynamicConstantRoutes)
+  // 20261014-chenweihua：`project_index` 的 component 写的是 `view.project`，
+  // 而 views 映射里没有 `project` 这个 key（elegant-router 生成的是 `project_project`）。
   //   transform.ts 的 getViewName() 找不到就 throw，safeTransformRoute 捕获后 `return []`
-  //   ⇒ **父路由 `/project` 整条被丢弃**，连带它 45 个子路由（/project/management、kanban、
+  // ⇒ 父路由 `/project` 整条被丢弃，连带它 45 个子路由（/project/management、kanban、
   //   workspace、index 全部）在路由表里消失 ⇒ 应用内点击与直接访问一律 404。
   //   这里补上 `project` 别名，指向同一份 index.vue；不改 routes/index.ts 的写法，
   //   避免动到 elegant 生成物的一致性。
@@ -340,7 +340,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   project_carouse: () => import('@/views/_business/project/project/workspace/index.vue'),
   project_carouseApp: () => import('@/views/_business/project/project/workspace/index.vue'),
 
-  // === Contract module (wrong naming in dynamicConstantRoutes) ===
+  // Contract module (wrong naming in dynamicConstantRoutes)
   contract_index: () => import('@/views/_business/contract/contract/dashboard/index.vue'),
   contract_list_index: () => import('@/views/_business/contract/contract/list/index.vue'),
   contract_detail_index: () => import('@/views/_business/contract/contract/detail/index.vue'),
@@ -350,7 +350,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 路由见 routes/index.ts 的 oa-contract-homes
   'oa-contract-homes': () => import('@/views/_business/contract/contract/homes-shell.vue'),
 
-  // === Other missing views ===
+  // Other missing views
   // 20261116-重复文库模块(_business/library)下线，文库统一走 /help-docs（filemanager 后端）
   wiki_index: () => import('@/views/_business/wiki/wiki/index.vue'),
   wiki_add: () => import('@/views/_business/wiki/wiki/index.vue'),
@@ -369,7 +369,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   recruit_index: () => import('@/views/_business/recruit/recruit/index.vue'),
   recruit_detail: () => import('@/views/_business/recruit/recruit/index.vue'),
   'address-book_index': () => import('@/views/_business/address-book/address-book/index.vue'),
-  // === Monitor module ===
+  // Monitor module
   monitor_dashboard_index: () => import('@/views/_common/monitor/monitor_m/dashboard/index.vue'),
   monitor_scheduler_index: () => import('@/views/_common/monitor/monitor_m/scheduler/index.vue'),
   // 20261117-chenweihua：慢接口/慢SQL监控（/monitor/slow-log），页面为手工新增，需在此登记
@@ -386,24 +386,24 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   monitor_monitor_m_redis: () => import('@/views/_common/monitor/monitor_m/redis/index.vue'),
   'system-compare_index': () => import('@/views/_business/system-compare/index.vue'),
 
-  // === OnlineForm module ===
+  // OnlineForm module
   // 20260629-陈伟华-移除 onlineform_onlineform_edit（LuckySheet 协作编辑已下线）
   // 20260703-移除 onlineform_onlineform_form-demo（表单示例已下线）
   'onlineform_onlineform_page-config': () => import('@/views/_business/onlineform/onlineform/page-config/index.vue'),
   'project_project_grid-design': () => import('@/views/_business/project/project/grid-design/index.vue'),
 
-  // === menu-admin ===
+  // menu-admin
   menu_admin: () => import('@/views/_common/menu-admin/index.vue'),
   'menu-admin_home': () => import('@/views/_common/menu-admin/Home/index.vue'),
 
-  // === Personal Setting ===
+  // Personal Setting
   // 覆盖 elegantViews 中的 personal_setting，使用 personal_setting/index.vue
   personal_setting: () => import('@/views/_business/personal_setting/index.vue'),
 
-  // === FormCreate 表单设计器 ===
+  // FormCreate 表单设计器
   'form-create-dataForm': () => import('@/views/FormCreate/dataForm.vue'),
 
-  // === 20260716-修复 404：流程详情页路由注册 ===
+  // 20260716-修复 404：流程详情页路由注册
   // 场景：approval/index.vue 第 412 行"查看"按钮 router.push 到
   //       /workflow/form/detail/:instanceId/:definitionId。
   //       但 extended-views 没有注册对应 view key，路由表也没注册对应 path。
@@ -413,14 +413,14 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   workflow_form_detail: () => import('@/views/_business/workflow/workflow/form/detail.vue'),
   workflow_workflow_form_detail: () => import('@/views/_business/workflow/workflow/form/detail.vue'),
 
-  // === 20260811-企业微信帮助中心「查看更多」 → 视频培训库（独立路由页） ===
+  // 20260811-企业微信帮助中心「查看更多」 → 视频培训库（独立路由页）
   // 触发位置：wecom-services.vue .side-more（帮助中心右上角）
   // 行为：SPA 跳转 /wecom/training，可被 router.push / window.open 使用；
   //   window.open 时 BaseLayout 检测 window.opener 自动隐藏导航框架，
   //   复用 builtin.ts 中 workflow-form-detail 的处理方式。
   wecom_training: () => import('@/views/wecom/wecom-training/index.vue'),
 
-  // === 20260812-服务设置页「应用」9 个子项视图（单级、无导航、纯内容） ===
+  // 20260812-服务设置页「应用」9 个子项视图（单级、无导航、纯内容）
   //   基础设置（原文章管理）：系统基础配置（主题、语言、缩放等）
   'basic-settings': () => import('@/views/_common/basic-settings/index.vue'),
   //   20260813-基础设置副本（/svc/basic-copy）：由「系统监控」卡片打开，
@@ -455,7 +455,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   system_tenant: () => import('@/views/_common/system/system_temp_migrate/tenant/index.vue'),
   'system_tenant-package': () => import('@/views/_common/system/system_temp_migrate/tenant-package/index.vue'),
 
-  // ==========================================================================
   // 20261030-chenweihua-生产 dynamic 模式「后端菜单存在但视图找不到」的 20 条别名
   //
   // 【为什么需要这一批】与上面 system_tenant 完全同一类问题，只是范围更大：
@@ -475,9 +474,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 【指向原则】优先指向真实对应页面；后端有专用页面但尚未实现（NEmpty 占位）的，
   //   就指向那个占位页，保持「菜单能进、提示建设中」，不硬塞无关页面。
   //   menu_id 一并写在每行后面，便于以后核对 sys_menu 数据变化。
-  // ==========================================================================
 
-  // --- system 模块（11 条） ---
+  // system 模块（11 条）
   // 20261116-重复菜单管理页(temp/migrate/menu)下线，统一指向在用的 /menu-admin/home
   system_menu: () => import('@/views/_common/menu-admin/Home/index.vue'), // 102 菜单管理
   system_dept: () => import('@/views/_common/system/system_temp_migrate/dept/index.vue'), // 103 部门管理
@@ -498,7 +496,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   //   与既有 system_role_auth_user → 角色页 的「授权子页指向模块页」做法同级。
   'system_user_auth-role': () => import('@/views/_common/system/system_temp_migrate/user/auth-role.vue'),
 
-  // --- monitor 模块：monitor_m 目录下已有同名页面（6 条） ---
+  // monitor 模块：monitor_m 目录下已有同名页面（6 条）
   monitor_online: () => import('@/views/_common/monitor/monitor_m/online/index.vue'), // 109 在线用户
   monitor_cache: () => import('@/views/_common/monitor/monitor_m/cache/index.vue'), // 113 缓存监控
   monitor_operlog: () => import('@/views/_common/monitor/monitor_m/operlog/index.vue'), // 500 操作日志
@@ -514,7 +512,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   //   同样是扁平文件、imports.ts 里没有，这里按后端规范化出的短键登记。
   monitor_snailjob: () => import('@/views/_common/monitor/monitor_m/snailjob.vue'),
 
-  // --- 其余 3 条：模块目录名与后端 component 层级不同 ---
+  // 其余 3 条：模块目录名与后端 component 层级不同
   demo_tree: () => import('@/views/_common/demo/demo_m/tree/index.vue'), // 1506 测试树表：demo/tree/index
   tool_gen: () => import('@/views/_business/tool/tool/gen/index.vue'), // 115 代码生成：tool/gen/index
   // 2073606573050147215 表单物理表管理：component=workflow_admin_form-table-manager，
@@ -533,10 +531,10 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   //   否则 safeGetViewName 抛 "View component not found" → 整条路由被 catch 丢弃 → 404。
   'app-classify-business-type': () => import('@/views/_business/app-classify/BusinessTypePage.vue'),
 
-  // === 20260813-招标采购交易平台（/svc/bidding） ===
+  // 20260813-招标采购交易平台（/svc/bidding）
   bidding: () => import('@/views/_common/bidding/index.vue'),
 
-  // === 20260816-客户门户 / 办事大厅 / 服务事项中心 / 服务事项 独立页（BlankLayout + constant 免登录） ===
+  // 20260816-客户门户 / 办事大厅 / 服务事项中心 / 服务事项 独立页（BlankLayout + constant 免登录）
   // elegant-router 自动扫描会重新生成 imports.ts，手工注册的 view key 会被覆盖；
   // 因此这些 customRoutes 引用的视图统一在此登记（kebab-case 与 snake_case 双份，供 store 路由解析）
   'customer-portal': () => import('@/views/_business/customer-portal/index.vue'),
@@ -552,7 +550,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'icon-generator': () => import('@/views/_business/icon-generator/index.vue'),
   icon_generator: () => import('@/views/_business/icon-generator/index.vue'),
 
-  // === 20260822-协同任务管理系统（/collab-task，规划见 docs/20260822-协同任务管理系统功能规划.md） ===
+  // 20260822-协同任务管理系统（/collab-task，规划见 docs/20260822-协同任务管理系统功能规划.md）
   // customRoutes 中注册了 /collab-task 六大模块，视图统一在此登记（与 customRoutes 的
   // component: 'view.collab-task_xxx' 一一对应），避免被 elegant-router 自动扫描覆盖。
   'collab-task_dashboard_global': () => import('@/views/collab-task/dashboard/global/index.vue'),
@@ -590,9 +588,9 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'collab-task_space': () => import('@/views/collab-task/space/index.vue'),
   'collab-task_task_detail': () => import('@/views/collab-task/task/detail/[id].vue'),
 
-  // === 20260823-信息文章发布平台（/info/*，见 docs/信息文章发布平台-需求分析与实施计划.md §8） ===
+  // 20260823-信息文章发布平台（/info/*，见 docs/信息文章发布平台-需求分析与实施计划.md §8）
   // routes/index.ts dynamicConstantRoutes 已注册 /info/system 等 constant 路由；
-  // 20261106：详情/发布页收口到 views/info/news/**，旧 views/info/article/** 的三个 view key 已移除，
+  // 20261106：详情/发布页收口到 views/info/news/，旧 views/info/article/ 的三个 view key 已移除，
   // /info/article/** 保留为跳转别名（不再需要组件映射）。
   // 20261104-信息平台新版页面（按设计稿实现，静态数据）
   // 20261119-chenweihua：/info 常驻外壳（左导航 + 通用顶栏 + 右侧内容区），
@@ -608,16 +606,16 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 20261106：公告管理页（manage/notice/page 与 notice/delete 接口此前的唯一消费方缺失）
   info_system_notice: () => import('@/views/info/system/notice.vue'),
 
-  // === 20260825-项目详情V2（全功能模块：26个标签页） ===
+  // 20260825-项目详情V2（全功能模块：26个标签页）
   project_detail_v2: () => import('@/views/_business/project/project/detail-v2/index.vue'),
 
-  // === 20260829-Avue CRUD 试点页面 ===
+  // 20260829-Avue CRUD 试点页面
   'avue-demo': () => import('@/views/avue-demo/index.vue'),
   'avue-config': () => import('@/views/avue-config/index.vue'),
   'avue-config-list': () => import('@/views/avue-config-list/index.vue'),
   'avue-config-preview': () => import('@/views/avue-config-preview/index.vue'),
 
-  // === 20261010-chenweihua：OKR 目标管理系统（/okr 十三模块） ===
+  // 20261010-chenweihua：OKR 目标管理系统（/okr 十三模块）
   // 必须在此登记：transform.ts 的 getViewName() 在views[view] 不存在时抛错，
   // 整条路由会被 catch 后丢弃，结果是路由表里没有该路径 → 404 且控制台无报错
   // （/system/role 与 /studio 都踩过）。key 与 customRoutes 的 component: 'view.xxx' 严格一一对应。
@@ -641,7 +639,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 路由见 routes/index.ts 的 okr-dashboards（layout.blank）
   'okr-dashboards': () => import('@/views/okr/okr-dashboards.vue'),
 
-  // === 20261015-chenweihua：customRoutes 引用了却从未登记的 6 个视图 ===
+  // 20261015-chenweihua：customRoutes 引用了却从未登记的 6 个视图
   // 由 scripts/fix-elegant-router.mjs 的「view 引用交叉校验」发现：这些 key 只出现在
   // router/routes/index.ts 的 component: 'view.xxx' 里，imports.ts 与本文件都没有。
   // transform 阶段 getViewName() 抛错 → 整条路由被 catch 后 return [] →
@@ -649,6 +647,9 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 根因：组件文件写成了扁平 .vue（不在 index.vue 目录里），elegant-router 的
   // routeName 推导覆盖不到，必须手工登记。key 与 customRoutes 的引用严格一一对应。
   answer_detail: () => import('@/views/_business/answer/detail.vue'),
+  // 20261127-chenweihua：/answer 独立子系统常驻外壳（侧栏 + 顶栏 + 内容区），手法同 partnerShell / pmShell；
+  // 父路由以 view.answerShell 引用，子页全部 hideInMenu（主菜单只留「问答」一个入口）。
+  answerShell: () => import('@/views/_business/answer/answer-shell.vue'),
   // 20261126-chenweihua：问答重构 T19。ask/my/admin 与 detail 同因（扁平 .vue 扫不出路由名），
   // key 与 routes/index.ts 新增 constant 路由的 component: 'view.xxx' 严格一一对应。
   answer_ask: () => import('@/views/_business/answer/ask.vue'),
@@ -671,13 +672,13 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 20261117-chenweihua：审批业务报表视图（全局菜单 /workflow/workflow/report 与外壳 /starts/report 共用）
   workflow_workflow_report: () => import('@/views/_business/workflow/workflow/report/index.vue'),
 
-  // === 20261021-chenweihua：腾讯日历「日程管理」复刻页（/rili-calendar） ===
+  // 20261021-chenweihua：腾讯日历「日程管理」复刻页（/rili-calendar）
   // 手工登记的原因与上面一致：transform.ts 的 getViewName() 找不到 view 时会抛错并
   // 丢弃整条路由（表现为 404 且控制台无明显报错）。key 与 customRoutes 的
   // component: 'layout.blank$view.rili-calendar' 严格一一对应。
   'rili-calendar': () => import('@/views/_business/rili-calendar/index.vue'),
 
-  // === 20261026-chenweihua：CRM 客户关系管理中台（/crms 46 个视图） ===
+  // 20261026-chenweihua：CRM 客户关系管理中台（/crms 46 个视图）
   // 必须在此登记：transform.ts 的 getViewName() 在 views[view] 不存在时抛错，
   // 整条路由会被 catch 后丢弃，结果是路由表里没有该路径 → 404（控制台无报错）。
   // key 与 customRoutes 的 component: 'view.xxx' 严格一一对应。
@@ -749,12 +750,12 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 20261029-chenweihua：原型《新增客户》《新增商机》两页其实是同一张「目标达成统计」页的两个页签
   'crms-stat-target-achievement': () => import('@/views/crms/stat/target-achievement/index.vue'),
 
-  // === 20261109-chenweihua：流程业务表格独立页（应用配置 → 预览业务表格，新窗口打开） ===
+  // 20261109-chenweihua：流程业务表格独立页（应用配置 → 预览业务表格，新窗口打开）
   // 路由见 router/routes/builtin.ts 的 workflow-business-table，layout.blank 无导航外壳。
   // 必须在此登记：transform.ts 的 getViewName() 找不到 view 会抛错 → 整条路由被丢弃 → 404。
   'workflow_business-table': () => import('@/views/_business/workflow/workflow/business-table/index.vue'),
 
-  // === 20261112-chenweihua：帮文库分类页 / 文档页 ===
+  // 20261112-chenweihua：帮文库分类页 / 文档页
   //   路由：/help-docs/category/:id、/help-docs/doc/:id，手写登记在 customRoutes
   //   （src/router/routes/index.ts 的 help-docs_category / help-docs_doc）。
   //   为什么要手工登记：这两个页面是 views/help-docs/ 目录下的扁平文件
@@ -776,7 +777,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   teable_table: () => import('@/views/_business/teable/teable/table.vue'),
   teable_share: () => import('@/views/_business/teable/teable/share.vue'),
 
-  // === 20261114：合作伙伴管理（/partner）静态数据版 ===
+  // 20261114：合作伙伴管理（/partner）静态数据版
   // 数据来自 src/views/partner/mock/，接后端时替换为 service/api。
   'partner-dashboard': () => import('@/views/partner/dashboard/index.vue'),
   'partner-mdm-list': () => import('@/views/partner/mdm/list/index.vue'),
@@ -787,7 +788,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'partner-dealer-authorization': () => import('@/views/partner/dealer/authorization/index.vue'),
   'partner-eco-list': () => import('@/views/partner/eco/list/index.vue'),
 
-  // === 20261115-chenweihua：指标在线动态监测（/indicator）===
+  // 20261115-chenweihua：指标在线动态监测（/indicator）
   // 视图为扁平文件，elegant-router 不产出同名生成版，故只在此登记。
   // 20261119-chenweihua：外壳 indicator-shell 挂 /indicator 父路由常驻（与 partnerShell 同一手法），
   // 左导航 + 通用顶栏 + 内容区 RouterView，子页只换内容区。
@@ -878,6 +879,9 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   hr_analysis_report: () => import('@/views/hr/analysis/report.vue'),
 
   // 20261127-chenweihua：通用项目管理 PM（与 routes/index.ts 的 pm 家族对应）
+  // 20261127-chenweihua：/pm 独立子系统常驻外壳（侧栏 + 顶栏 + 内容区），手法同 partnerShell / crmShell；
+  // 父路由以 view.pmShell 引用，子页全部 hideInMenu（主菜单只留一个入口）。
+  pmShell: () => import('@/views/pm/pm-shell.vue'),
   pm_index: () => import('@/views/pm/index/index.vue'),
   pm_programs: () => import('@/views/pm/programs/index.vue'),
   pm_projects: () => import('@/views/pm/projects/index.vue'),

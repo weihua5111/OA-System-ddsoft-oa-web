@@ -11,7 +11,7 @@
  *
  * 20261026-chenweihua：用 `type` 而不是 `interface` ——
  * Naive UI 的 `SelectBaseOption` 带 `[k: string]: unknown` 索引签名，
- * 而 TypeScript 只给**类型别名**隐式索引签名，interface 没有。
+ * 而 TypeScript 只给类型别名隐式索引签名，interface 没有。
  * 用 interface 时 `CrmDictOption[]` 赋给 `:options` 会报
  * 「not assignable to type 'SelectMixedOption[]'」，页面还编不过。
  */

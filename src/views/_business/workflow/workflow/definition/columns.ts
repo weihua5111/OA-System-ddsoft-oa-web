@@ -151,7 +151,7 @@ export function createDefinitionColumns(ctx: DefinitionColumnsContext): DataTabl
       render: row => {
         if (row.isDeleted) return h('span', { style: { color: 'red' } }, '-');
         // 与旧前端一致：使用 checkbox 形式，上下两行——第一行是开关 + 「获取地址」，
-        // 第二行在勾选后才出现，是外部用户**免登录**直接发起本流程的地址。
+        // 第二行在勾选后才出现，是外部用户免登录直接发起本流程的地址。
         const enabled = row.externalUse === 1;
         const url = enabled ? buildExternalStartUrl(row) : '';
         // 外层用内联样式（不用 scoped class）：表格列的 render 在 NDataTable 内部执行，

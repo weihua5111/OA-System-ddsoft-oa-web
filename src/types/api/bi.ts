@@ -22,7 +22,7 @@ export interface PageResult<T = unknown> {
   };
 }
 
-/** ========== 数据概览类型 ========== */
+/** 数据概览类型 */
 
 /** 数据概览卡片项 */
 export interface OverviewCard {
@@ -50,7 +50,7 @@ export interface OverviewData {
   onTimeRate: number;
 }
 
-/** ========== 项目统计类型 ========== */
+/** 项目统计类型 */
 
 /** 项目状态统计 */
 export interface ProjectStatusStats {
@@ -87,7 +87,7 @@ export interface ProjectProgressStats {
   percentage: number;
 }
 
-/** ========== 任务统计类型 ========== */
+/** 任务统计类型 */
 
 /** 任务状态统计 */
 export interface TaskStatusStats {
@@ -135,7 +135,7 @@ export interface TaskDistributionStats {
   overdueTasks: number;
 }
 
-/** ========== 团队分析类型 ========== */
+/** 团队分析类型 */
 
 /** 团队效率统计 */
 export interface TeamEfficiencyStats {
@@ -158,7 +158,7 @@ export interface TeamWorkloadStats {
   completedTasks: number;
 }
 
-/** ========== 导出类型 ========== */
+/** 导出类型 */
 
 /** 导出格式枚举 */
 export type ExportFormat = 'excel' | 'pdf' | 'csv';
@@ -194,7 +194,7 @@ export interface ExportConfig {
   }>;
 }
 
-/** ========== 筛选类型 ========== */
+/** 筛选类型 */
 
 /** 日期范围快捷选项 */
 export type DateRangePreset = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'custom';
@@ -210,7 +210,7 @@ export interface FilterOptions {
   taskPriority?: string[];
 }
 
-/** ========== BI页面完整数据 ========== */
+/** BI页面完整数据 */
 
 /** BI页面综合数据 */
 export interface BIDashboardData {
@@ -235,7 +235,7 @@ export interface BIDashboardData {
   lastUpdateTime: string;
 }
 
-/** ========== 请求参数类型 ========== */
+/** 请求参数类型 */
 
 /** 统计数据请求参数 */
 export interface StatisticsQuery {

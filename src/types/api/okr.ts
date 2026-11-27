@@ -1,26 +1,26 @@
 /**
  * OKR 目标管理系统 - 类型定义（前端唯一类型权威）
  *
- * 20261106-chenweihua：本文件与后端 `flowengine-okr-*` 的实际出参**逐字段对齐**，
+ * 20261106-chenweihua：本文件与后端 `flowengine-okr-*` 的实际出参逐字段对齐，
  * 不再是前端自造的一套词汇。对齐依据（全部来自代码，非文档转述）：
  * - 实体：`flowengine-okr-domain/.../entity/FeOkr*.java` 的字段名；
  * - 视图记录：`ScoreApplicationService.CycleScoreRow`、`CheckinApplicationService.CalendarCell`、
  *   `MidTermInterventionService.{InterventionItem,Decision}`、`StatApplicationService.{RadarData,…}`、
  *   `TaskLinkApplicationService.{LinkSuggestion,LinkProfile}`、`OkrChainApplicationService.OkrChainView`、
  *   `TeamApplicationService.TeamOption`；
- * - 枚举：`flowengine-okr-domain/.../enums/*Enum.java` 的 **code（全小写）**。
+ * - 枚举：`flowengine-okr-domain/.../enums/*Enum.java` 的 code（全小写）。
  *
- * 🔴 三条贯穿全文件的口径，改动前先读：
- * 1. **ID 恒为 `string`**。`flowengine-server` 开着 `write-numbers-as-strings`，所有数字
+ *  三条贯穿全文件的口径，改动前先读：
+ * 1. ID 恒为 `string`。`flowengine-server` 开着 `write-numbers-as-strings`，所有数字
  *    （含 19 位雪花 ID）下发即为 JSON 字符串；ID 一旦 `Number()` 会静默改写末几位。
- * 2. **普通数值声明为 `number`，由 `service/api/okr.ts` 统一归一**。
+ * 2. 普通数值声明为 `number`，由 `service/api/okr.ts` 统一归一。
  *    不归一的话 `weight` 参与运算会变成字符串拼接（`'40' + 1 === '401'`），是最难查的一类假数据。
- * 3. **`char(1)` 标记列保持 `'0' | '1'`，不映射成 boolean**（`isCurrent`/`escalated`/
+ * 3. `char(1)` 标记列保持 `'0' | '1'`，不映射成 boolean（`isCurrent`/`escalated`/
  *    `lockedFlag`/`isShared`/`blockerFlag`/`milestoneFlag`/`isPublic`）。
- *    后端 `@RequestParam boolean shared` 那种**入参**才是真 boolean，别和出参混为一谈。
+ *    后端 `@RequestParam boolean shared` 那种入参才是真 boolean，别和出参混为一谈。
  */
 
-/* ==================== 通用响应外壳 ==================== */
+/* 通用响应外壳 */
 
 /** 服务层统一返回形状（后端 `R` 的 `msg` 已在服务层归一为 `message`） */
 export interface ApiResult<T = unknown> {
@@ -40,9 +40,9 @@ export interface PageResult<T = unknown> {
 /** `char(1)` 布尔标记列的取值 */
 export type BoolFlag = '0' | '1';
 
-/* ==================== 枚举（取值 = 后端 enum.code，全小写） ==================== */
+/* 枚举（取值 = 后端 enum.code，全小写） */
 
-/** 周期状态：后端 `CycleStatusEnum`，状态机**单向逐级** draft→active→scoring→archived */
+/** 周期状态：后端 `CycleStatusEnum`，状态机单向逐级 draft→active→scoring→archived */
 export type CycleStatus = 'draft' | 'active' | 'scoring' | 'archived';
 
 export const CYCLE_STATUS_LABEL: Record<CycleStatus, string> = {
@@ -62,7 +62,7 @@ export const CYCLE_STATUS_COLOR: Record<CycleStatus, string> = {
 /** 状态流转顺序，与后端 `canTransition`（ordinal + 1）同一口径，只允许沿此序前进一步 */
 export const CYCLE_STATUS_FLOW: CycleStatus[] = ['draft', 'active', 'scoring', 'archived'];
 
-/** 目标 / KR 状态：后端 `ObjectiveStatusEnum`。🔴 无「暂停」态，KR 与目标共用同一取值域 */
+/** 目标 / KR 状态：后端 `ObjectiveStatusEnum`。 无「暂停」态，KR 与目标共用同一取值域 */
 export type ObjectiveStatus = 'draft' | 'active' | 'completed' | 'abandoned';
 
 export const OBJECTIVE_STATUS_LABEL: Record<ObjectiveStatus, string> = {
@@ -94,10 +94,10 @@ export const KR_TYPE_LABEL: Record<KrType, string> = {
  * 目标可见性档位：后端 `ObjectiveVisibilityEnum`（20261110，需求 8）。
  *
  * 中文与后端 enum 的 `label` 逐字一致。两点口径值得在前端也记住：
- * 1. `private` / `specified` 是**收窄档**（能盖掉部门与协作人的既有放行），
- *    其余四档是**叠加档**（只放大、不屏蔽上级经理的管辖）；
+ * 1. `private` / `specified` 是收窄档（能盖掉部门与协作人的既有放行），
+ *    其余四档是叠加档（只放大、不屏蔽上级经理的管辖）；
  * 2. `is_public` 不是独立开关，而是由档位反推的唯一例外 —— 只有 `public_wall` 上公开墙，
- *    所以表单里**不再单独提供「对外公开」开关**，否则同一件事在界面上有两个互相矛盾的真源。
+ *    所以表单里不再单独提供「对外公开」开关，否则同一件事在界面上有两个互相矛盾的真源。
  */
 export type ObjectiveVisibility = 'private' | 'specified' | 'dept' | 'dept_sub' | 'company' | 'public_wall';
 
@@ -128,7 +128,7 @@ export const OBJECTIVE_VISIBILITY_DEFAULT: ObjectiveVisibility = 'dept_sub';
 
 /**
  * 指标类型：后端 `KrMetricTypeEnum`。
- * 🔴 只有这 4 档 —— 前端曾经的「金额 / 时长」后端没有对应枚举，
+ *  只有这 4 档 —— 前端曾经的「金额 / 时长」后端没有对应枚举，
  * 单位（¥、天、小时）由 `unit varchar(32)` 承载，与指标类型是两个维度，不要靠类型枚举硬凑。
  */
 export type MetricType = 'numeric' | 'percent' | 'milestone' | 'boolean';
@@ -142,7 +142,7 @@ export const METRIC_TYPE_LABEL: Record<MetricType, string> = {
 
 /**
  * 指标方向：后端 `KrDirectionEnum`。
- * 🔴 increase/decrease 决定达成度分母的正负，标反会算出负进度；
+ *  increase/decrease 决定达成度分母的正负，标反会算出负进度；
  * maintain（保持区间）不参与进退计算。
  *
  * 中文与后端枚举 `label` 逐字一致（正向 / 逆向 / 保持）——同一个 code
@@ -157,7 +157,7 @@ export const KR_DIRECTION_LABEL: Record<KrDirection, string> = {
 };
 
 /**
- * 信心度：后端 `ConfidenceEnum`，**3 档**。
+ * 信心度：后端 `ConfidenceEnum`，3 档。
  *
  * 20261106-chenweihua：前端原先把「owner 自报信心（4 档）」与「系统风险信号（3 档）」建成两个枚举，
  * 后端只有一个 `confidence` 列（打卡写入、健康检查读取）。既然对齐真实契约就只保留这 3 档：
@@ -205,7 +205,7 @@ export const HEALTH_CHECK_COLOR: Record<HealthCheck, string> = {
 
 /**
  * 评分档位：后端 `ScoreLevelEnum`。
- * 🔴 后端没有「超越」档，达标即最高档（excellent）。
+ *  后端没有「超越」档，达标即最高档（excellent）。
  */
 export type ScoreLevel = 'excellent' | 'good' | 'poor';
 
@@ -241,7 +241,7 @@ export const BLOCKER_STATUS_COLOR: Record<BlockerStatus, string> = {
 /**
  * 阻塞严重程度：后端 `BlockerApplicationService.SEVERITIES` 的白名单，非枚举类。
  *
- * 🔴 只列后端认的四个值。`blocker_type` 没有对应白名单（DDL 仅 `DEFAULT 'other'`，
+ *  只列后端认的四个值。`blocker_type` 没有对应白名单（DDL 仅 `DEFAULT 'other'`，
  * 契约 Q14 也未拍板词表），故前端不造分类下拉，登记时不传该列由后端默认。
  */
 export type BlockerSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -306,7 +306,7 @@ export const TASK_LINK_TYPE_LABEL: Record<TaskLinkType, string> = {
  * 通用关联的目标类型：后端 `fe_okr_relation.target_type` 的取值域。
  *
  * 20261110-chenweihua：码值逐条抄自 `RelationApplicationService` 的类型白名单，
- * 是**下划线口径**（`key_result`、`flow_instance`），而前端选择器组件用的是驼峰口径
+ * 是下划线口径（`key_result`、`flow_instance`），而前端选择器组件用的是驼峰口径
  * （`keyResult`、`flowInstance`）。两套词汇的转换只允许发生在
  * `@/views/okr/utils/relateTarget` 那一对函数里，别处不许再各写一份映射 ——
  * 少一档或拼错一处在后端只是「该关联类型不支持」，页面不会报错，属于静默失败。
@@ -328,7 +328,7 @@ export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
 /**
  * 汇报类型：后端 `ReportTypeEnum`。
  *
- * 20261110-chenweihua：`review` 这一档是**报告表里的复盘长文**，与 `fe_okr_review`
+ * 20261110-chenweihua：`review` 这一档是报告表里的复盘长文，与 `fe_okr_review`
  * （四象限复盘、进学习库、参与评分）不是一回事。前端复盘一律走 `fe_okr_review`，
  * 本模块的汇报面板只做 day / week / month，避免同一目标下出现两个都能写「复盘」的入口。
  */
@@ -349,7 +349,7 @@ export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
   submitted: '已提交'
 };
 
-/* ==================== 实体（字段名 = 后端实体字段名） ==================== */
+/* 实体（字段名 = 后端实体字段名） */
 
 /** OKR 周期（`FeOkrCycle`） */
 export interface OkrCycle {
@@ -375,7 +375,7 @@ export interface OkrCycle {
 export interface OkrObjective {
   id: string;
   cycleId: string;
-  /** 对齐树父目标；🔴 顶层为 '0'（后端 parent_id=0），不是 null/undefined */
+  /** 对齐树父目标； 顶层为 '0'（后端 parent_id=0），不是 null/undefined */
   parentId: string;
   objectiveNo: string | null;
   title: string;
@@ -387,7 +387,7 @@ export interface OkrObjective {
   ownerName: string | null;
   deptId: string | null;
   weight: number;
-  /** 0-100，纯展示值，由 KR 加权算出，🔴 不接受前端写入 */
+  /** 0-100，纯展示值，由 KR 加权算出， 不接受前端写入 */
   progress: number;
   status: ObjectiveStatus;
   objectiveType: KrType | null;
@@ -399,13 +399,13 @@ export interface OkrObjective {
    * <p>
    * 数据库列 NOT NULL DEFAULT 'dept_sub'，正常行一定有值；声明为可选是因为
    * 超级表单实例的目标行来自另一条聚合接口，早期快照可能没带这一列。
-   * 🔴 缺失时按默认档（本部门及下级可见）显示，与后端的「未声明走既有数据权限口径」同形。
+   *  缺失时按默认档（本部门及下级可见）显示，与后端的「未声明走既有数据权限口径」同形。
    */
   visibility?: ObjectiveVisibility | null;
   /**
    * 协作人（= `specified` 档的指定成员）用户 id 列表，后端由 `fe_okr_objective_collaborator` 回填。
    * <p>
-   * 🔴 只有 id、没有姓名：协作人表只存 user_id，`@Translation` 不支持 List 字段。
+   *  只有 id、没有姓名：协作人表只存 user_id，`@Translation` 不支持 List 字段。
    * 因此重开编辑弹框时这一份名单只能显示人数，姓名在重新选择时由人员选择器带出。
    */
   collaboratorIds?: string[] | null;
@@ -454,7 +454,7 @@ export interface OkrKeyResult {
   unit: string | null;
   startValue: number;
   targetValue: number;
-  /** 🔴 只能由打卡写入（`KeyResultCmd` 刻意不含此字段），见 v3.1 §2 核心红线 */
+  /** 只能由打卡写入（`KeyResultCmd` 刻意不含此字段），见 v3.1 §2 核心红线 */
   currentValue: number;
   ownerId: string;
   ownerName: string | null;
@@ -488,7 +488,7 @@ export interface OkrCheckin {
   /**
    * 周期内第几周（1 起）。
    *
-   * 20261110-chenweihua（日打卡）：**日卡这里是 0 哨兵**，不是第 0 周。
+   * 20261110-chenweihua（日打卡）：日卡这里是 0 哨兵，不是第 0 周。
    * 后端 `fe_okr_checkin.cycle_week` 是 NOT NULL 且日历/漏填提醒/最近信心度三处都按周取数，
    * 日卡没有周语义，落 0（合法周次经 validateWeek 恒 ≥1）以免污染这三处存量逻辑。
    */
@@ -530,7 +530,7 @@ export interface OkrBlocker {
   /** 后端无枚举约束，默认 'medium' */
   severity: string | null;
   status: BlockerStatus;
-  /** 🔴 「已升级」是独立标记列，不与 status 混用 */
+  /** 「已升级」是独立标记列，不与 status 混用 */
   escalated: BoolFlag;
   escalateTo: string | null;
   escalateTime: string | null;
@@ -554,7 +554,7 @@ export interface OkrScore {
   ownerName: string | null;
   deptId: string | null;
   /**
-   * 🔴 引擎建议分 0-1；**可为 null**（`ScoringEngine.calcScore` 的 0 基线守卫：
+   *  引擎建议分 0-1；可为 null（`ScoringEngine.calcScore` 的 0 基线守卫：
    * 三值缺失或基线==目标时不出分，而不是给 0 分）。
    * 后端 `finalizeScore` 对无建议分的记录直接拒绝定稿，界面必须能表达「没分」，
    * 写成 `number` 就等于在 UI 上把「没做到」和「没填基线」压成同一个值。
@@ -565,7 +565,7 @@ export interface OkrScore {
   scoreLevel: ScoreLevel | null;
   /** 评分依据说明 */
   scoreBasis: string | null;
-  /** 定稿理由（后端列名 adjust_reason，🔴 不叫 finalReason） */
+  /** 定稿理由（后端列名 adjust_reason， 不叫 finalReason） */
   adjustReason: string | null;
   lockedFlag: BoolFlag;
   lockTime: string | null;
@@ -578,9 +578,9 @@ export interface OkrScore {
 /**
  * 周期评分表行（`ScoreApplicationService.CycleScoreRow`，`GET /okr/score/sheet` 出参）。
  *
- * 全部是后端 join 好的**扁平标量**，页面不再自己拼对象 ——
+ * 全部是后端 join 好的扁平标量，页面不再自己拼对象 ——
  * naive-ui 表格遇到无 render 的对象列会 `String()` 成 `[object Object]`。
- * 🔴 后端**不返回** `weightedScore`（那是 Java 侧方法，不进 JSON），需要时前端按
+ *  后端不返回 `weightedScore`（那是 Java 侧方法，不进 JSON），需要时前端按
  * `effectiveScore × weightShare` 现算。
  */
 export interface OkrScoreSheetRow {
@@ -614,9 +614,9 @@ export interface OkrChangeLog {
   /** 变更字段名；整对象变更时为 null */
   fieldName: string | null;
   /**
-   * 🔴 jsonb 列，但 Java 侧声明为 `String` 且未挂 typeHandler：
-   * MyBatis 走 `ResultSet.getString()` 拿到的是**jsonb 原文**，Jackson 再把它当普通字符串下发。
-   * 因此这里收到的是 `"{\"progress\":30}"` 这种**带引号转义的 JSON 文本**，不是对象。
+   *  jsonb 列，但 Java 侧声明为 `String` 且未挂 typeHandler：
+   * MyBatis 走 `ResultSet.getString()` 拿到的是jsonb 原文，Jackson 再把它当普通字符串下发。
+   * 因此这里收到的是 `"{\"progress\":30}"` 这种带引号转义的 JSON 文本，不是对象。
    * 展示时用 `views/okr/utils/changeLog` 的 `parseChangeValue()` 解析；解析失败就原样显示，不做兜底改写。
    */
   beforeValue: string | null;
@@ -656,7 +656,7 @@ export interface OkrReview {
 /**
  * 汇报（`FeOkrReport`）：目标 / KR 的日报、周报、月报正文，按 KPTP 五段存。
  *
- * 20261110-chenweihua：与 `OkrCheckin` 是**两条独立记录链**，不要合并 ——
+ * 20261110-chenweihua：与 `OkrCheckin` 是两条独立记录链，不要合并 ——
  * 打卡写指标数值并回写 KR 当前值、参与进度与风险计算；汇报只有叙述性正文，
  * 一个数都不写。所以同一周「打了卡」和「写了周报」可以同时存在，彼此不重复。
  *
@@ -674,7 +674,7 @@ export interface OkrReport {
   reportType: ReportType;
   /**
    * 周期锚点 YYYY-MM-DD，由后端归一化后回传：
-   * day 就是当天、week 是该周**周一**、month 是当月 1 号。
+   * day 就是当天、week 是该周周一、month 是当月 1 号。
    */
   periodStart: string;
   /** Keep：本期完成了哪些 */
@@ -723,7 +723,7 @@ export interface OkrTaskLink {
 /**
  * 通用关联行（`FeOkrRelation`）：目标 / KR 与八类业务对象之间的一条边。
  *
- * 20261110-chenweihua：与 `OkrTaskLink` 是**两张表、两种语义**，不要合并：
+ * 20261110-chenweihua：与 `OkrTaskLink` 是两张表、两种语义，不要合并：
  * 任务关联带着 `linkType`/`milestoneFlag`/`sortOrder` 等 KR 拆解口径的业务列，
  * 链路视图、里程碑达成率、`/link/profile` 的统计全部读它；通用关联只需要「谁指向谁」。
  * 审计列（`delFlag`/`tenantId`/`version`/`updateBy`/`updateTime`）后端按登录态自填、
@@ -739,7 +739,7 @@ export interface OkrRelation {
 }
 
 /**
- * 任务只读视图（`OkrTaskBriefDTO`，跨域网关，🔴 OKR 永不回写）。
+ * 任务只读视图（`OkrTaskBriefDTO`，跨域网关， OKR 永不回写）。
  * `status` 是任务域 9 态 int，`progress` 是只读快照。
  */
 export interface OkrTaskBrief {
@@ -765,7 +765,7 @@ export interface OkrLinkSuggestion {
   totalCount: number;
   finishedCount: number;
   overdueCount: number;
-  /** 出现「任务全完成/里程碑全达成」信号，提示人去打卡，🔴 不代表 KR 已更新 */
+  /** 出现「任务全完成/里程碑全达成」信号，提示人去打卡， 不代表 KR 已更新 */
   suggestUpdate: boolean;
   risk: boolean;
   message: string | null;
@@ -783,7 +783,7 @@ export interface OkrLinkProfile {
   risk: boolean;
 }
 
-/** 项目只读视图（`OkrProjectBriefDTO`，🔴 只读，P3 决策） */
+/** 项目只读视图（`OkrProjectBriefDTO`， 只读，P3 决策） */
 export interface OkrProjectBrief {
   projectId: string;
   projectNo: string | null;
@@ -803,7 +803,7 @@ export interface OkrTeam {
   name: string;
 }
 
-/* ==================== 中期干预 ==================== */
+/* 中期干预 */
 
 /** 强制干预清单项（`MidTermInterventionService.InterventionItem`） */
 export interface OkrInterventionItem {
@@ -829,7 +829,7 @@ export interface OkrInterventionDecision {
   decideTime: string;
 }
 
-/* ==================== 统计 ==================== */
+/* 统计 */
 
 /** 看板汇总（`StatApplicationService.SummaryData`） */
 export interface OkrSummary {
@@ -838,7 +838,7 @@ export interface OkrSummary {
   onTrackCount: number;
   atRiskCount: number;
   offTrackCount: number;
-  /** KR 平均得分 0-1；🔴 该范围内一条评分都没有时后端返回 null，界面要显示 `--` 而不是 0 */
+  /** KR 平均得分 0-1； 该范围内一条评分都没有时后端返回 null，界面要显示 `--` 而不是 0 */
   avgScore: number | null;
 }
 
@@ -847,7 +847,7 @@ export interface OkrSummary {
  *
  * 20261110-chenweihua：比率字段全部是 0-1 的 `number | null`，与 `OkrSummary` / `OkrRadarData`
  * 同一口径 —— 后端逐周期复用 summary 与 radar 取数，所以同一个周期在这里和在单周期视角
- * 必然是同一个数。🔴 无数据是 null 不是 0：画成 0 会凭空出现「这个周期达成率归零」的深谷。
+ * 必然是同一个数。 无数据是 null 不是 0：画成 0 会凭空出现「这个周期达成率归零」的深谷。
  * 周期状态也一并回传，让界面能把归档周期与进行中的周期在视觉上分开。
  */
 export interface OkrCycleTrendRow {
@@ -871,8 +871,8 @@ export interface OkrCycleTrendRow {
 /**
  * 目标逐周进度曲线的一个点（`GET /okr/stat/objectiveTrend`）。
  *
- * 只覆盖**已经过去的周次**：晚于今天的周后端直接不返回，界面也就不会画出一段
- * 「未来一定完成到某个数」的假上升。🔴 某周之前一条周卡都没有时 `progress` 是 null
+ * 只覆盖已经过去的周次：晚于今天的周后端直接不返回，界面也就不会画出一段
+ * 「未来一定完成到某个数」的假上升。 某周之前一条周卡都没有时 `progress` 是 null
  * （「没有事实」），不是 0（「做了但没进展」），连线要断开而不是贴地。
  */
 export interface OkrWeeklyProgressRow {
@@ -905,10 +905,10 @@ export const RADAR_DIMENSIONS: RadarDimension[] = [
   'blockerFreeRate'
 ];
 
-/** 雷达数据（`StatApplicationService.RadarData`）。🔴 单团队一组值，无 target/actual 双系列 */
+/** 雷达数据（`StatApplicationService.RadarData`）。 单团队一组值，无 target/actual 双系列 */
 export interface OkrRadarData {
   /**
-   * 5 维比率，取值 **0-1**（后端 `StatAggregator.ratio` / `weightedAverage` 都 clamp 到 0-1），
+   * 5 维比率，取值 0-1（后端 `StatAggregator.ratio` / `weightedAverage` 都 clamp 到 0-1），
    * 展示成百分数要 ×100。无数据的维度后端给 null（刻意不是 0），渲染时必须区分两者。
    */
   dimensions: Partial<Record<RadarDimension, number>>;
@@ -940,14 +940,14 @@ export interface OkrAlignmentNode {
   progress: number | null;
   /**
    * 子树 KR 加权平均进度，0-1（后端除以 100 后夹到 0-1）。
-   * 🔴 该目标下没有 KR、或 KR 的 progress 全空时为 null —— 不是 0，界面要显示 `--`。
+   *  该目标下没有 KR、或 KR 的 progress 全空时为 null —— 不是 0，界面要显示 `--`。
    */
   avgProgress: number | null;
   keyResultCount: number;
   children: OkrAlignmentNode[];
 }
 
-/* ==================== 链路视图（KR → 任务 → 项目） ==================== */
+/* 链路视图（KR → 任务 → 项目） */
 
 /** `OkrChainApplicationService.KeyResultNode` */
 export interface OkrChainKeyResult {
@@ -984,12 +984,12 @@ export interface OkrChainView {
   project: OkrProjectBrief | null;
 }
 
-/* ==================== 查询入参 ==================== */
+/* 查询入参 */
 
 /**
  * 列表查询条件。
  *
- * 🔴 分页用后端字段名 `pageNum`（不是 `page`）；各接口只消费自己有的过滤项，
+ *  分页用后端字段名 `pageNum`（不是 `page`）；各接口只消费自己有的过滤项，
  * 多余的键后端忽略（`@RequestParam(required=false)`），故此处按并集声明。
  */
 export interface OkrQuery {
@@ -1011,7 +1011,7 @@ export interface OkrQuery {
   limit?: number;
 }
 
-/* ==================== 写入入参（字段集 = 后端 Cmd / 实体可写列） ==================== */
+/* 写入入参（字段集 = 后端 Cmd / 实体可写列） */
 
 /** `CycleCmd` */
 export interface OkrCycleCmd {
@@ -1025,7 +1025,7 @@ export interface OkrCycleCmd {
   remark?: string;
 }
 
-/** `ObjectiveCmd`。🔴 无 status / level：状态由专用端点流转，层级由服务端按 parentId 推导 */
+/** `ObjectiveCmd`。 无 status / level：状态由专用端点流转，层级由服务端按 parentId 推导 */
 export interface OkrObjectiveCmd {
   id?: string;
   cycleId: string;
@@ -1044,8 +1044,8 @@ export interface OkrObjectiveCmd {
    * 可见性档位（20261110，需求 8）。
    * <p>
    * null/undefined = 不改档位（后端沿用既有值，也不重算 is_public）；带值时后端按档位反推
-   * `is_public`（只有 public_wall 是 '1'），所以**这一份 cmd 不需要再单独提交 isPublic**。
-   * 🔴 只有负责人 / 创建人（或超管）能改，否则后端直接报错。
+   * `is_public`（只有 public_wall 是 '1'），所以这一份 cmd 不需要再单独提交 isPublic。
+   *  只有负责人 / 创建人（或超管）能改，否则后端直接报错。
    */
   visibility?: ObjectiveVisibility;
   /**
@@ -1067,14 +1067,14 @@ export interface OkrObjectiveCmd {
   sortOrder?: number;
 }
 
-/** `KeyResultCmd`。🔴 无 currentValue/progress/score —— 打卡是唯一的进度写入口 */
+/** `KeyResultCmd`。 无 currentValue/progress/score —— 打卡是唯一的进度写入口 */
 export interface OkrKeyResultCmd {
   id?: string;
   objectiveId: string;
   title: string;
   description?: string;
   /**
-   * 附件 JSON 数组文本。后端口径：**不传（undefined）= 不改**，**`'[]'` = 清空**，
+   * 附件 JSON 数组文本。后端口径：不传（undefined）= 不改，`'[]'` = 清空，
    * 带值 = 整份覆盖。编辑弹框总是提交完整数组（附件区没动过就原样回传）。
    */
   attachJson?: string;
@@ -1091,7 +1091,7 @@ export interface OkrKeyResultCmd {
   /**
    * 计划与支撑任务；20261110-chenweihua（计划层）。
    *
-   * 🔴 只在 `POST /okr/keyResult/createWithPlan` 上有意义，且**至少一条计划、
+   *  只在 `POST /okr/keyResult/createWithPlan` 上有意义，且**至少一条计划、
    * 每条计划至少一个任务**（后端同一事务校验，任一不满足整体回滚）；
    * 老的 `/okr/keyResult` 不读这个字段，目标内联建 KR 等既有流程行为不变。
    */
@@ -1132,7 +1132,7 @@ export interface OkrBlockerInput {
 /**
  * 阻塞面板的动作类型，与 `BlockerController` 的写入口一一对应。
  *
- * 🔴 `resolve` / `close` / `escalate` 三个动作必须带正文（说明或升级对象），
+ *  `resolve` / `close` / `escalate` 三个动作必须带正文（说明或升级对象），
  * 其余三个只需 id —— 面板与页面之间用这一个联合类型对齐，不用字符串裸传。
  */
 export type OkrBlockerAction = 'resolving' | 'resolve' | 'escalate' | 'withdraw' | 'close' | 'remove';
@@ -1148,7 +1148,7 @@ export interface OkrBlockerActionPayload {
  * 复盘入参：后端 Body 直接收 `FeOkrReview`（对象整体透传，不是精简 Cmd）。
  *
  * 20261106-chenweihua 补齐 `ownerId` / `deptId`：`ReviewApplicationService.saveDraft`
- * 新建分支直接 insert 传进来的实体，**不会**自己填负责人；
+ * 新建分支直接 insert 传进来的实体，不会自己填负责人；
  * 少传这两个字段落库就是 null，而 `ownerName` 由 `@Translation(mapper="ownerId")` 现算 ——
  * 于是列表上既没有署名也没有归属部门，学习库里的复盘不知道是谁写的。
  */
@@ -1169,7 +1169,7 @@ export interface OkrReviewInput {
 }
 
 /**
- * 汇报写入参：后端 `POST /okr/report` 的 body **直接收 `FeOkrReport` 实体**。
+ * 汇报写入参：后端 `POST /okr/report` 的 body 直接收 `FeOkrReport` 实体。
  *
  * 20261110-chenweihua：只有下面这些列由调用方提供 ——
  * `objectiveId` / `cycleId` 由服务层从源对象继承（防止一份报告自称属于另一条目标），
@@ -1217,10 +1217,10 @@ export interface OkrTaskLinkInput {
 }
 
 /**
- * 通用关联写入参：后端 `POST /okr/relation` 的 body **直接收 `FeOkrRelation` 实体**，
+ * 通用关联写入参：后端 `POST /okr/relation` 的 body 直接收 `FeOkrRelation` 实体，
  * 但只有这四列由调用方提供（id 由后端生成，审计列由登录态填充）。
  *
- * 🔴 四个字段都是必填：`RelationApplicationService.add` 逐条校验「源/目标类型与 id
+ *  四个字段都是必填：`RelationApplicationService.add` 逐条校验「源/目标类型与 id
  * 不能为空」，少传一个直接抛 `ServiceException`，中文提示由页面原样透出。
  */
 export interface OkrRelationInput {
@@ -1246,13 +1246,11 @@ export interface OkrTaskCreateCmd {
   projectId?: string;
 }
 
-// ============================================================================
 // 计划层（OkrPlan）—— 2026-11-10 作者：chenweihua
-// ============================================================================
 //
 // 【为什么加这一层】原结构是 周期 → 目标 → KR → 任务，KR 下面直接挂任务，落地时缺
 // 一个「怎么干」的中间层。现在补齐为五级：周期 → 目标 → KR → 计划 → 任务，
-// 规则由后端在同一事务里校验：**新建 KR 至少 1 条计划、每条计划至少 1 个支撑任务**。
+// 规则由后端在同一事务里校验：新建 KR 至少 1 条计划、每条计划至少 1 个支撑任务。
 //
 // 【为什么没有 plan_no / status 列】
 // - 序号（`1.1.1.1`）是同级序号派生出来的展示值，落库就得在插入/删除/重排时维护，
@@ -1263,7 +1261,7 @@ export interface OkrTaskCreateCmd {
 // 【任务从哪来】任务本体仍是协同任务 `collab_task`，OKR 零写入；
 // `fe_okr_task_link` 新增可空列 `plan_id` 表示「这个任务支撑哪个计划」。
 // 历史关联 plan_id 为 null：这类任务只在 KR 详情的「关联任务」里看，
-// 🔴 不进 `/okr/plan/tree` —— 清单的「计划」列必须是真实计划，
+// 不进 `/okr/plan/tree` —— 清单的「计划」列必须是真实计划，
 // 造一个 planId=null 的伪计划会让编辑弹窗提交空主键、打卡校验也会误判。
 
 /** 计划状态（由该计划下任务派生，后端无独立列） */
@@ -1272,7 +1270,7 @@ export type OkrPlanStatus = 'not_started' | 'in_progress' | 'completed' | 'overd
 /**
  * 计划节点（后端 `PlanApplicationService.OkrPlanNode`，`GET /okr/plan/list/{krId}` 返回）。
  *
- * 🔴 主键字段名是 `planId` 而不是 `id`：后端的聚合视图统一按「层名 + Id」命名
+ *  主键字段名是 `planId` 而不是 `id`：后端的聚合视图统一按「层名 + Id」命名
  * （cycleId / objectiveId / krId / planId / taskId），整棵树一套口径；
  * 这里跟着它走，页面就不必再写一层字段改名。
  *

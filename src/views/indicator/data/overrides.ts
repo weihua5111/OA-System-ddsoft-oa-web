@@ -56,7 +56,7 @@ export interface Overrides {
   sceneFollows: Record<string, boolean>;
   favorites: string[];
   hints: Record<string, string>;
-  /* --- 专业能力（FE-P0-01~12） --- */
+  /* 专业能力（FE-P0-01~12） */
   caliberUpdates: Record<string, IndicatorCaliber[]>;
   relationUpdates: Record<string, IndicatorRelation[]>;
   silences: AlertSilence[];

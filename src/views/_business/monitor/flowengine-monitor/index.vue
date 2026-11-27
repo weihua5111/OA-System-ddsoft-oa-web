@@ -61,7 +61,7 @@ defineOptions({ name: 'FlowEngineMonitor' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const refreshing = ref(false);
 const currentTab = ref('overview');
@@ -78,7 +78,7 @@ const cleanupHistory = ref<SysMonitorCleanupHistory[]>([]);
 const autoRefresh = ref(true);
 let refreshTimer: number | null = null;
 
-// ==================== 告警表格列 ====================
+// 告警表格列
 const alertColumns: DataTableColumns<SysMonitorAlert> = [
   {
     title: '级别',
@@ -123,7 +123,7 @@ const alertColumns: DataTableColumns<SysMonitorAlert> = [
   }
 ];
 
-// ==================== 清理历史表格列 ====================
+// 清理历史表格列
 const cleanupColumns: DataTableColumns<SysMonitorCleanupHistory> = [
   { title: '类型', key: 'cleanupType', width: 120 },
   { title: '清理数量', key: 'cleanupCount', width: 100 },
@@ -148,7 +148,7 @@ const cleanupColumns: DataTableColumns<SysMonitorCleanupHistory> = [
   { title: '执行时间', key: 'executeTime', width: 180 }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 const memoryUsagePercent = computed(() => {
   if (!resourceStats.value) return 0;
   return Math.round(((resourceStats.value.memoryUsed || 0) / (resourceStats.value.memoryMax || 1)) * 100);
@@ -168,7 +168,7 @@ const threadUsagePercent = computed(() => {
 
 const hasUnresolvedAlerts = computed(() => unresolvedCount.value > 0);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载监控数据
@@ -369,7 +369,7 @@ function getSeverityColor(severity?: string): string {
   return colorMap[severity || 'LOW'] || '#2080f0';
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadMonitorData();
 

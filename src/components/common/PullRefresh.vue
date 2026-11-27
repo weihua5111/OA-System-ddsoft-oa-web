@@ -1,6 +1,5 @@
 <!--
   PullRefresh - 轻量下拉刷新组件
-  ===========================================================================
   背景:
     项目原使用 naive-ui 的 <n-pull-refresh> 组件实现社区模块列表的下拉刷新。
     naive-ui 2.43 已移除 NPullRefresh（不在 named exports 中），
@@ -102,7 +101,7 @@ const indicatorRotate = computed(() => {
   return `${ratio * 180}deg`;
 });
 
-// 内部状态 ---------------------------------------------------------------
+// 内部状态
 const wrapEl = ref<HTMLElement | null>(null); // 滚动外层（自身 overflow:hidden）
 const scrollEl = ref<HTMLElement | null>(null); // 内部真正滚动的内容容器
 const pullDistance = ref(0); // 当前下拉距离
@@ -114,7 +113,7 @@ let pulling = false; // 是否已经识别为"下拉手势"
 let activePointerId: number | null = null; // 当前生效的指针 id
 let usingTouch = false; // 当前是否处于 touch 序列
 
-// 触屏事件 ---------------------------------------------------------------
+// 触屏事件
 function onTouchStart(e: TouchEvent) {
   if (props.disabled || props.refreshing) return;
   if (e.touches.length !== 1) return;
@@ -182,7 +181,7 @@ function onMouseUp() {
   finishPull();
 }
 
-// 通用收尾：判定是否触发 refresh，否则回弹 -------------------------------
+// 通用收尾：判定是否触发 refresh，否则回弹
 function finishPull() {
   if (!pulling) {
     // 从未进入下拉态，重置保险

@@ -84,9 +84,7 @@ const ROW_HEIGHT = 36;
 const HEADER_HEIGHT = 40;
 const INDENT = 16;
 
-// ---------------------------------------------------------------------------
 // 1) 树 → 可见行摊平
-// ---------------------------------------------------------------------------
 
 /**
  * 数据版本号：RevoGrid 的单元格用 Stencil 虚拟 DOM 复用（按 key 判定）。
@@ -133,9 +131,7 @@ function toggleRow(deptId: string | number) {
   emit('update:expandedRowKeys', keys.includes(deptId) ? keys.filter(k => k !== deptId) : [...keys, deptId]);
 }
 
-// ---------------------------------------------------------------------------
 // 2) 容器测量：ResizeObserver + 竖向滚动条预留
-// ---------------------------------------------------------------------------
 
 const wrapEl = ref<HTMLElement | null>(null);
 /** 容器内容区尺寸（列宽分摊、竖向滚动条预判都靠它）。 */
@@ -242,9 +238,7 @@ async function exportCsv(filename: string) {
 
 defineExpose({ exportCsv });
 
-// ---------------------------------------------------------------------------
 // 3) naive 单元格 → RevoGrid 单元格桥接
-// ---------------------------------------------------------------------------
 
 /** VGridVueTemplateConstructor 的返回句柄（只需 destroy 与 el 两个成员即可自洽）。 */
 interface VueCellHandle {
@@ -357,9 +351,7 @@ const DeptNameCell = defineComponent({
   }
 });
 
-// ---------------------------------------------------------------------------
 // 4) 列定义（RevoGrid 格式）与主题
-// ---------------------------------------------------------------------------
 
 const srcColumns = computed(() => props.columns as unknown as SourceColumn[]);
 
@@ -499,7 +491,7 @@ const gridProps = computed(() => ({
 
     <!--
  空数据：与原 NDataTable 的 empty 表现一致（naive 表格空态内部也是 NEmpty size=small）；
-         从表头下方开始，不遮挡表头 
+         从表头下方开始，不遮挡表头
 -->
     <div v-if="!loading && !visibleRows.length" class="dept-revo-empty absolute inset-x-0 bottom-0 flex-center">
       <NEmpty size="small" />

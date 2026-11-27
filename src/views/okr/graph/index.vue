@@ -56,7 +56,7 @@ const userAdjusted = ref(false);
 /** id → 节点，连线端点查表用 */
 const nodeById = computed(() => new Map(model.value.nodes.map(n => [n.id, n])));
 
-/* ============================== 数据装载 ============================== */
+/* 数据装载 */
 
 /**
  * 附属数据软失败：周期 / 父目标 / 子目标 / 打卡历史任一查不到，只是图上少一块，
@@ -127,7 +127,7 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
-/* ============================== 视口：缩放 / 平移 / 适应 ============================== */
+/* 视口：缩放 / 平移 / 适应 */
 
 /** 把整张图缩放到恰好铺满画布（上限 1:1，小图不放大糊字） */
 function fitView(): void {
@@ -235,7 +235,7 @@ onBeforeUnmount(() => {
   resizeObserver = null;
 });
 
-/* ============================== 连线几何 ============================== */
+/* 连线几何 */
 
 interface EdgeEnds {
   x1: number;
@@ -274,7 +274,7 @@ function edgeLabelPos(edge: GraphEdge): { x: number; y: number } | null {
   return { x: (ends.x1 + ends.x2) / 2, y: (ends.y1 + ends.y2) / 2 - 6 };
 }
 
-/* ============================== 卡片内部排版 ============================== */
+/* 卡片内部排版 */
 
 /** 首行标题基线：带角标的 KR 卡下移 8px 给角标让位 */
 function titleStartY(node: GraphNode): number {
@@ -301,12 +301,12 @@ function badgeWidth(node: GraphNode): number {
   return Math.min(node.w - 20, text.length * 6.6 + 16);
 }
 
-/* ============================== 节点跳转 ============================== */
+/* 节点跳转 */
 
 /**
  * 解析站内路由 → 浏览器地址。
  *
- * 20261110-chenweihua：图谱点节点一律**新开窗口**，图谱本身留在原地 ——
+ * 20261110-chenweihua：图谱点节点一律新开窗口，图谱本身留在原地 ——
  * 这张图的价值是「一眼看清结构」，任何一次跳转都不该把它冲掉，
  * 看完详情回来还得重新选目标、重新缩放平移。
  * 用 router.resolve 而不是手拼 URL：项目 router 的 history/hash 模式由运行期选择，
@@ -599,7 +599,7 @@ function openNode(node: GraphNode): void {
   height: 100%;
 }
 
-/* ---------- 连线 ---------- */
+/* 连线 */
 
 .okr-graph__edge path {
   fill: none;
@@ -627,7 +627,7 @@ function openNode(node: GraphNode): void {
   text-anchor: middle;
 }
 
-/* ---------- 节点卡片 ---------- */
+/* 节点卡片 */
 
 .okr-graph__node {
   cursor: pointer;
@@ -713,7 +713,7 @@ function openNode(node: GraphNode): void {
   fill: var(--okr-primary-hover);
 }
 
-/* ---------- 非画布态 ---------- */
+/* 非画布态 */
 
 .okr-graph__empty,
 .okr-graph__loading {

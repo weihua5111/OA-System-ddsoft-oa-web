@@ -5,7 +5,7 @@
  * 待发队列、Studio 预览缓存、设计器快照都持久化在 IndexedDB。共享设备 / 公共电脑
  * 上切换账号后，下一个用户（或任意本机脚本）仍能读到上一位用户的消息与密钥材料。
  *
- * 清理范围刻意收敛到**本应用自有**的库，避免误删同源下第三方 SDK 的数据：
+ * 清理范围刻意收敛到本应用自有的库，避免误删同源下第三方 SDK 的数据：
  * - 精确名单：im-e2ee-keys / fe-im-outbox / fe-im-persist /
  *             flowengine_im_sync / studio-preview-cache / YFT_PV
  * - 前缀名单：YFT_（设计器每次刷新会创建 `YFT_<id>_<timestamp>` 会话库）

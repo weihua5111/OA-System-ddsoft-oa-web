@@ -700,14 +700,14 @@ const remindValue = computed(() => form.value.remindMinutes ?? REMIND_NONE);
   flex-shrink: 0;
 }
 
-/* ---------- 协同人 ---------- */
+/* 协同人 */
 .calendar-editor-collab {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-/* ---------- 附件 ---------- */
+/* 附件 */
 .calendar-editor-attach {
   display: flex;
   flex-wrap: wrap;

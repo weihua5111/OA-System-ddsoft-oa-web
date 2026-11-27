@@ -10,7 +10,7 @@
  * 「发送时间」后端没有对应入参（查询对象里只有一组日期区间，落在 create_time 上），
  * 页面上会写明它只对已加载的这一页生效。
  *
- * <p>20261027-chenweihua：这里用**显式 props + emits**而不是 defineModel ——
+ * <p>20261027-chenweihua：这里用显式 props + emits而不是 defineModel ——
  * 本仓 ESLint 禁止 `v-model:xxx`（vue/no-v-model-argument），
  * 而且 defineModel 在 required:false 时载荷是 `T | undefined`，页面侧直接赋值会类型报错。
  */

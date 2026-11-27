@@ -2,11 +2,11 @@
   20261008-chenweihua
   LoginPageViewer — 登录页面（业务组件 biz-loginPage）
 
-  意图：只做**登录框本身**（20261008 按需求收窄）。不含左侧品牌区
+  意图：只做登录框本身（20261008 按需求收窄）。不含左侧品牌区
   （logo / 系统名 / 插画 / 波浪 / 标语），也不含卡片下方的页脚（版权与页脚链接）。
   表单直接复用真实登录组件，预览态即可真的登录，不再维护第二套静态 HTML 预览。
 
-  7 种登录框样式与「登录页面设置」的 7 套模板一一对应，只取各自的**框内视觉**
+  7 种登录框样式与「登录页面设置」的 7 套模板一一对应，只取各自的框内视觉
   （卡片底色/圆角/阴影、输入框形态、按钮形态、第三方图标形态），
   左侧品牌区与整页背景不在本组件范围内。
 
@@ -15,12 +15,12 @@
 
   约束：
     1. 整页背景 / 背景图 / 装饰插画 / 主题色都不进本组件 —— 背景归画布背景层，主题色跟全局。
-       所以 7 种样式都用**各自的兜底主色**（与对应模板的默认主色同值），不读 primaryColor。
+       所以 7 种样式都用各自的兜底主色（与对应模板的默认主色同值），不读 primaryColor。
     2. interactive 由上层按「是否预览态」透传：编辑态 false（表单不抢指针、也不打验证码/租户接口），
        预览态 true（可输入、可提交）。默认 true 保持与真实登录页一致。
     3. 卡片铺满节点盒（width/height: 100%），尺寸完全由画布决定，不写死 px、不自己撑开。
        —— 原模板里卡片是定宽（400/420px）居中，放进画布会留一圈空白，这里改成撑满。
-    4. <style> 故意**不加 scoped**：真实登录表单在 PwdLogin 内部，要改输入框间距与按钮外观
+    4. <style> 故意不加 scoped：真实登录表单在 PwdLogin 内部，要改输入框间距与按钮外观
        必须穿透组件边界。所有选择器都以 `.lp-viewer` 打头限定，不会污染画布上的其他节点。
 -->
 <script setup lang="ts">
@@ -173,7 +173,7 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   （feedback 26+4），再加一层 margin 只会更大。整页模板里这个松紧合适，
   挪进登录框就显得空。
 
-  「间距」这个配置项管的是**视觉总距离**，它由两段构成：
+  「间距」这个配置项管的是视觉总距离，它由两段构成：
     margin-bottom(固定 8px) + feedback-wrapper 的 min-height
   所以 feedback 高度取 max(0, 间距 - 8)，两者相加正好等于用户设定的值。
 
@@ -208,10 +208,10 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   margin: 14px 0 12px;
 }
 
-/* ===================================================================
+/*
    样式 1 / 7：system —— 系统当前版（默认）
    方角输入框 + 实心主色按钮 + 灰底圆形第三方图标
-   =================================================================== */
+*/
 .lp-viewer.is-system {
   background: rgb(var(--container-bg-color, 255 255 255));
 }
@@ -240,10 +240,10 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   background-color: var(--lp-btn-bg, #0e42d2) !important;
 }
 
-/* ===================================================================
+/*
    样式 2 / 7：default —— 经典版
    顶部彩色强调条 + 下划线式输入框 + 渐变按钮
-   =================================================================== */
+*/
 .lp-viewer.is-default {
   position: relative;
   background: rgb(var(--container-bg-color, 255 255 255));
@@ -310,10 +310,10 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
 }
 
-/* ===================================================================
+/*
    样式 3 / 7：feishu —— 飞书风
    顶部灰色标题栏 + 圆角边框输入框 + 圆角渐变按钮
-   =================================================================== */
+*/
 .lp-viewer.is-feishu {
   background: rgb(var(--container-bg-color, 255 255 255));
 }
@@ -361,10 +361,10 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   box-shadow: 0 4px 14px rgba(0, 102, 255, 0.3);
 }
 
-/* ===================================================================
+/*
    样式 4 / 7：modern —— 现代版
    浅灰底卡片 + 白底圆角输入框 + 主色渐变按钮
-   =================================================================== */
+*/
 .lp-viewer.is-modern {
   background: #f5f7fb;
 }
@@ -404,10 +404,10 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   box-shadow: 0 4px 14px rgba(14, 66, 210, 0.3);
 }
 
-/* ===================================================================
+/*
    样式 5 / 7：darktech —— 京东风格版
    顶部红色页签条 + 2px 小圆角输入框 + 红色实心按钮
-   =================================================================== */
+*/
 .lp-viewer.is-darktech {
   position: relative;
   background: rgb(var(--container-bg-color, 255 255 255));
@@ -458,10 +458,10 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   background-color: var(--lp-btn-bg, #e1251b) !important;
 }
 
-/* ===================================================================
+/*
    样式 6 / 7：minimal —— 极简白色版
    纯白无阴影 + 只有下边线的输入框 + 近黑按钮
-   =================================================================== */
+*/
 .lp-viewer.is-minimal {
   background: rgb(var(--container-bg-color, 255 255 255));
 }
@@ -522,10 +522,10 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   background-color: var(--lp-btn-bg, #1a1a1a) !important;
 }
 
-/* ===================================================================
+/*
    样式 7 / 7：gradient —— 渐变玻璃版
    浅紫渐变底卡片 + 大圆角输入框 + 紫色按钮
-   =================================================================== */
+*/
 .lp-viewer.is-gradient {
   background: linear-gradient(160deg, #f4f2ff 0%, #eef3ff 50%, #f7f1ff 100%);
 }

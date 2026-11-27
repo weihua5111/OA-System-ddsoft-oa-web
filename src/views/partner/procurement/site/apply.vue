@@ -71,7 +71,7 @@ function bidTag(status: string): TagType {
   return 'info';
 }
 
-// ---------------------------------------------------------------- 报名
+// 报名
 function doApply(): void {
   try {
     applyForLot(lotId.value, partyId.value);
@@ -80,7 +80,7 @@ function doApply(): void {
   }
 }
 
-// ---------------------------------------------------------------- 保证金
+// 保证金
 const methodOptions = Object.entries(depositMethodLabel).map(([value, label]) => ({ label, value }));
 const depositForm = ref<{ method: DepositMethod; amount: number | null; paidAt: number | null }>({
   method: 'transfer',
@@ -109,7 +109,7 @@ function doPayDeposit(): void {
   }
 }
 
-// ---------------------------------------------------------------- 投标
+// 投标
 const bidForm = ref({ techFile: '', bizFile: '', quoteAmount: null as number | null });
 
 const canSubmitBid = computed(() => {

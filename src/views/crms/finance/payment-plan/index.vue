@@ -8,7 +8,7 @@
  * 原型没有「客户名称」筛选位（原来给的是那个），改成原型的「订单所属人员 / 订单所属部门」。
  *
  * <p><b>工具栏</b>：添加 / 导入 / 导出 …… 排序 / 列表。
- * 「全选 / 反选 / 更多操作⌄」在**底栏**（{@link CrmListFooter}），不在工具栏。
+ * 「全选 / 反选 / 更多操作⌄」在底栏（{@link CrmListFooter}），不在工具栏。
  * 「逾期计划」原来挂在页面右上角，不在原型工具栏里，挪到「更多操作」下拉。
  *
  * <p><b>列</b>：关联订单 / 订单归属人 / 回款期次 / 计划回款金额 / 已回款金额 /
@@ -174,7 +174,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 表单弹窗 ---------------- */
+/* 表单弹窗 */
 
 const formShow = ref(false);
 const editingPlan = ref<CrmPaymentPlan | null>(null);
@@ -222,7 +222,7 @@ function handleRemove(row: CrmPaymentPlan): void {
   });
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 /** 期次序号（按同订单内计划日期升序推导） */
 const periodIndexById = computed(() => resolvePaymentPlanPeriodIndexes(rows.value));
@@ -280,7 +280,7 @@ const exportQuery = computed<Record<string, unknown>>(() => ({
 
 const rowKey = (row: CrmPaymentPlan): string => row.id;
 
-/* ---------------- 逾期计划（更多操作里） ---------------- */
+/* 逾期计划（更多操作里） */
 
 const overdueShow = ref(false);
 const overdueRows = ref<CrmPaymentPlan[]>([]);
@@ -318,7 +318,7 @@ async function openOverdue(): Promise<void> {
   }
 }
 
-/* ---------------- 更多操作（勾选行生效） ---------------- */
+/* 更多操作（勾选行生效） */
 
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
@@ -371,7 +371,7 @@ function handleMoreSelect(key: string): void {
   }
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = rows.value.map(row => row.id);
@@ -402,7 +402,7 @@ onMounted(() => {
  * 工具栏「导入」：打开共享的批量导入向导。
  *
  * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域**支不支持**导入由后端声明（`GET /crm/import/modules`）——
+ * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
  * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
  */
 function handleImport(): void {

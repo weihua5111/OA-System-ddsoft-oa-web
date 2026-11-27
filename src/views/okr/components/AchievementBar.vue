@@ -5,7 +5,7 @@
  *
  * 20261106-chenweihua：数据源换成后端 `GET /okr/stat/distribution` 的 `Map<code, count>`。
  * 后端用 LinkedHashMap 固定返回 `excellent / good / poor / unscored` 四桶，
- * 🔴 `unscored`（score 为 null 的 KR）不是三档之一，必须单独配色，
+ *  `unscored`（score 为 null 的 KR）不是三档之一，必须单独配色，
  * 否则「还没评分」会被画进「未达标」里，读成「评了且很差」。
  * 条子只画 count>0 的桶（0 计数会留一根 3px 的无意义色块），图例仍列全四桶。
  */

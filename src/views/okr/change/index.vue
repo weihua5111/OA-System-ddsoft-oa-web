@@ -3,9 +3,9 @@
  * OKR 变更记录（O11）
  *
  * 20261106-chenweihua：本页改为对接真实留痕接口，六处纠错——
- * 1. 🔴 原因字段是 `changeReason`，不是 `reason`。旧模板读 `log.reason` 恒为 undefined，
+ * 1. 原因字段是 `changeReason`，不是 `reason`。旧模板读 `log.reason` 恒为 undefined，
  *    「变更原因」整列显示 `--`，而这恰好是 v3.1 要求「关键字段变更必填」的那一列。
- * 2. 🔴 动作与对象类型都是后端封闭枚举的 **code**（`update` / `key_result`…），
+ * 2. 动作与对象类型都是后端封闭枚举的 code（`update` / `key_result`…），
  *    旧页面按中文文案 `action.includes('目标值')` 计数与配色：中文在 `changeReason` 里，
  *    `action` 里根本没有，于是四个统计卡恒为 0、色点全是中性灰。
  * 3. 前后值按后端的两条编码分别解析（字段级=标量 JSON，新建/删除=整对象快照），
@@ -54,7 +54,7 @@ const action = ref<string>(ALL);
 const operator = ref<string>(ALL);
 const keyword = ref('');
 
-/* ---------- 实体字典：id → 业务名称 ---------- */
+/* 实体字典：id → 业务名称 */
 
 /**
  * 目标 / KR / 周期的 id 都是雪花 ID，跨类型不会撞号，因此合成一张表查。
@@ -68,7 +68,7 @@ const nameById = computed(() => {
   return map;
 });
 
-/* ---------- 筛选 ---------- */
+/* 筛选 */
 
 const targetOptions = [
   { label: '全部对象', value: ALL },
@@ -125,14 +125,14 @@ const filteredLogs = computed(() => {
   });
 });
 
-/* ---------- 统计 ---------- */
+/* 统计 */
 
 const totalCount = computed(() => filteredLogs.value.length);
 const targetAdjustCount = computed(() => countTargetValueChanges(filteredLogs.value));
 const statusChangeCount = computed(() => countStatusChanges(filteredLogs.value));
 const operatorCount = computed(() => uniqueOperators(filteredLogs.value).length);
 
-/* ---------- 时间线：整对象快照的展开/收起 ---------- */
+/* 时间线：整对象快照的展开/收起 */
 
 /** 一条新建快照有十几个字段，默认只显示前若干项，其余靠真实按钮展开（不是「查看更多」假链接） */
 const DIFF_LIMIT = 6;
@@ -158,7 +158,7 @@ function detailLinkType(log: OkrChangeLog): 'objective' | 'kr' | null {
   return null;
 }
 
-/* ---------- 表格视图 ---------- */
+/* 表格视图 */
 
 /** 变更内容在表格里合成一列：字段级一行，整对象快照最多三行 + tooltip 全文 */
 function diffLines(log: OkrChangeLog): string[] {

@@ -59,7 +59,7 @@ import { PERSONAL_SETTING_PERMS } from '../perms';
 
 defineOptions({ name: 'SystemSetting' });
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const loading = ref(false);
 const saving = ref(false);
@@ -227,7 +227,7 @@ const skipOptions = [
   { label: $t('page.personalSetting.system.text11'), value: '1' }
 ];
 
-// ========== 方法定义 ==========
+// 方法定义
 
 // 打开图片预览
 function openImagePreview(src: string) {

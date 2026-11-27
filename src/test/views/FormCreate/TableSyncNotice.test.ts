@@ -1,7 +1,7 @@
 /**
  * 20261013-chenweihua: 物理表同步状态提示组件 —— 四态渲染测试
  *
- * 🔴 本文件最重要的断言在「失败态」：
+ *  本文件最重要的断言在「失败态」：
  *   失败文案必须包含「表单内容已保存成功」与「不会丢失」。
  *   只显示「失败」二字会让用户以为表单没保存、去重新填一遍数据，
  *   这就是 E13 事故的真实代价 —— 所以把它固化成测试。
@@ -18,7 +18,7 @@ import type { TableSyncStatus, TableSyncStatusInfo } from '@/types/api/formdata'
 /**
  * element-plus 组件的最小 stub
  *
- *🔴 为什么必须 stub：本项目的 element-plus 通过 deferredBootstrap 懒加载全量包，
+ * 为什么必须 stub：本项目的 element-plus 通过 deferredBootstrap 懒加载全量包，
  *   测试环境里 ElAlert/ElButton/ElIcon 都没有注册，
  *   表现是「组件没报错，但 title/default 插槽内容全部丢失」
  *   —— w.text() 拿不到任何文案，测试会以难以理解的方式失败。
@@ -129,7 +129,7 @@ describe('TableSyncNotice —— 四态渲染', () => {
     const text = w.text();
 
     expect(text).toContain('物理表同步失败');
-    // 🔴 两条硬性要求，缺一即为不合格
+    // 两条硬性要求，缺一即为不合格
     expect(text).toContain('表单内容已保存成功');
     expect(text).toContain('不会丢失');
     // 原样展示根因，便于用户/管理员定位

@@ -190,7 +190,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 删除 ---------------- */
+/* 删除 */
 
 function handleRemove(row: CrmSmsRecord): void {
   dialog.warning({
@@ -251,7 +251,7 @@ function handleMoreSelect(key: string): void {
   }
 }
 
-/* ---------------- 导出⌄（当前分类 / 选中数据） ---------------- */
+/* 导出⌄（当前分类 / 选中数据） */
 
 const exportRef = ref<{ submit: () => Promise<void> } | null>(null);
 
@@ -273,7 +273,7 @@ async function handleExportSelect(key: string): Promise<void> {
   exportCrmCsv(targets, SMS_RECORD_CSV_COLUMNS, buildCrmExportFileName('短信记录'));
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = displayRows.value.map(row => row.id);
@@ -284,7 +284,7 @@ function handleInvert(): void {
   checkedRowKeys.value = displayRows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() => buildSmsRecordColumns({ onRemove: handleRemove }));
 

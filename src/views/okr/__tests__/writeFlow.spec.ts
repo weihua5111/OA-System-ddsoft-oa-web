@@ -4,12 +4,12 @@
  * 20261106-chenweihua：替身下移到 `@/service/request` 后重写。本轮交付的原始症状是
  * 「所有涉及新建的操作都点不了」，而真实接线之后症状会换成另外三种，都需要被钉住：
  *
- * 1. 🔴 **入口在，但提交发不出请求**：表单校验拦住了，或 handler 根本没绑上；
+ * 1. 入口在，但提交发不出请求：表单校验拦住了，或 handler 根本没绑上；
  *    页面级用例真的点按钮、真的填值，再检查 `calls` 里有没有那条 POST。
- * 2. 🔴 **请求发出，但参数放错位置**：后端 `@RequestParam` 与 `@RequestBody` 不通用，
+ * 2. 请求发出，但参数放错位置：后端 `@RequestParam` 与 `@RequestBody` 不通用，
  *    把 `type`/`reason` 塞进 body 就是「200 但什么都没改」。
  *    这一层按端点逐个钉住 method / params / data 的归属。
- * 3. 🔴 **提交成功但列表不变**：漏了 `store.notifyWritten()` → `bump()` → `useOkrPage` 重取，
+ * 3. 提交成功但列表不变：漏了 `store.notifyWritten()` → `bump()` → `useOkrPage` 重取，
  *    用户只会以为「功能没生效」而反复点击。Probe 用例专门锁 version → 重取数。
  */
 import { flushPromises, mount } from '@vue/test-utils';
@@ -194,7 +194,7 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
 
     const created = calls.find(call => call.url === '/okr/goal' && call.method === 'POST');
     expect(created).toBeTruthy();
-    // 🔴 cmd 必须是后端 ObjectiveCmd 的全量可写字段：漏列会被 update 写成 null，
+    // cmd 必须是后端 ObjectiveCmd 的全量可写字段：漏列会被 update 写成 null，
     //    create 少带字段则是「界面填了但库里没有」
     expect(created?.data).toMatchObject({
       cycleId: 'c1',
@@ -227,7 +227,7 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
 
     const created = calls.find(call => call.url === '/okr/goal' && call.method === 'POST');
     expect(created?.data).toMatchObject({ visibility: 'public_wall' });
-    // 🔴 两个真源留一个：表单再提交 isPublic，后端反推出来的值就被前端覆盖回去了
+    // 两个真源留一个：表单再提交 isPublic，后端反推出来的值就被前端覆盖回去了
     expect(created?.data).not.toHaveProperty('isPublic');
   });
 
@@ -282,7 +282,7 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
     const updated = calls.find(call => call.url === '/okr/goal/update' && call.method === 'POST');
     expect(updated).toBeTruthy();
     expect(updated?.data).toMatchObject({ id: 'o1', title: '把新用户首日激活率做成行业标杆', ownerId: 'u1' });
-    // 🔴 档位与指定成员名单回填后原样提交（后端是全量覆盖）：漏带名单等于把别人的指定成员清空
+    // 档位与指定成员名单回填后原样提交（后端是全量覆盖）：漏带名单等于把别人的指定成员清空
     expect(updated?.data).toMatchObject({ visibility: 'specified', collaboratorIds: ['u2', 'u3'] });
     // 编辑不该同时打创建端点
     expect(calls.some(call => call.url === '/okr/goal')).toBe(false);
@@ -290,7 +290,7 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
 });
 
 /**
- * 🔴 数据源没带回可见性两列时，编辑不许动后端已有的值。
+ *  数据源没带回可见性两列时，编辑不许动后端已有的值。
  *
  * 超级表单实例的「目标」tab 用的是记录投影，没有 `visibility` / `collaboratorIds` 两列，
  * 而这两列在 update cmd 里的语义都是「不带键 = 这一列不动」（名单还是全量覆盖）。
@@ -345,7 +345,7 @@ describe('🔴 档位/名单不可信时不带键，用户亲手选过才带', (
     await settle();
 
     const updated = calls.find(call => call.url === '/okr/goal/update' && call.method === 'POST');
-    // 🔴 用户的选择优先于「数据源不可信」：他亲手选过，这一列就有了新答案
+    // 用户的选择优先于「数据源不可信」：他亲手选过，这一列就有了新答案
     expect(updated?.data).toMatchObject({ visibility: 'private' });
     // 名单他一个字没碰，依旧不带键
     expect(updated?.data).not.toHaveProperty('collaboratorIds');
@@ -367,7 +367,7 @@ describe('🔴 写操作后必须 bump version（否则「提交成功但列表�
   });
 
   it('version 变化会触发 useOkrPage 重取数：写完之后列表才会拿到新数据', async () => {
-    // 关键：Probe 必须与 store 处于**同一个 pinia**（useOkrPage 内部用 useOkrStore() 取 store），
+    // 关键：Probe 必须与 store 处于同一个 pinia（useOkrPage 内部用 useOkrStore() 取 store），
     // 另起一个 pinia 会拿到另一份 store 实例，watch 不到 version 变化。
     const pinia = createPinia();
     setActivePinia(pinia);

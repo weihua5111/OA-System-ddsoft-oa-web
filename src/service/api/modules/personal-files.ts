@@ -22,7 +22,7 @@ interface FileInfo {
 }
 
 /**
- * ========== 员工档案综合 API ==========
+ * 员工档案综合 API
  */
 
 /** 获取用户档案详情（综合）
@@ -75,7 +75,7 @@ export function uploadSignature(userId: string | number, formData: FormData) {
 }
 
 /**
- * ========== 学历信息 API ==========
+ * 学历信息 API
  */
 
 /** 保存学历信息
@@ -104,7 +104,7 @@ export function uploadDegreeCertificate(userId: string | number, formData: FormD
 }
 
 /**
- * ========== 工作经历 API ==========
+ * 工作经历 API
  */
 
 /** 保存工作经历
@@ -119,7 +119,7 @@ export function saveUserWork(data: { userJobInfoList: UserJobInfo[] }) {
 }
 
 /**
- * ========== 家庭联系人API ==========
+ * 家庭联系人API
  */
 
 /** 保存家庭联系人 *
@@ -134,7 +134,7 @@ export function saveHomePerson(data: { userContactPersonList: UserContactPerson[
 }
 
 /**
- * ========== 其他信息 API ==========
+ * 其他信息 API
  */
 
 /** 保存其他信息
@@ -149,7 +149,7 @@ export function saveOrderMessage(data: { userOtherInfoList: UserOtherInfo[] }) {
 }
 
 /**
- * ========== 字典数据 API ==========
+ * 字典数据 API
  */
 
 /** 获取字典数据
@@ -183,7 +183,7 @@ export function fetchUserTypeOptions() {
 }
 
 /**
- * ========== 二维码API ==========
+ * 二维码API
  */
 
 /** 获取用户二维码 *

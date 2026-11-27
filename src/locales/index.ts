@@ -110,7 +110,7 @@ export async function setLocale(locale: App.I18n.LangType) {
   // 更新 i18n 的 locale
   i18n.global.locale.value = locale;
 
-  // 20260617-修复：标记用户**显式**切换过语言，setupI18n 据此决定启动语言
+  // 20260617-修复：标记用户显式切换过语言，setupI18n 据此决定启动语言
   // 避免 localStg 残留 en-US 导致 columns 等在 setup 阶段拿错语言
   localStg.set('lang', locale);
   localStg.set('lang_user_set', locale);

@@ -4,7 +4,7 @@
  * 覆盖点：
  * - 筛选态 setter 的「相同值不 bump」短路、notifyWritten、query 的空串转 undefined
  *   （后端把 '' 当成真实过滤条件会导致查不到数据）；
- * - 🔴 周期引导（ensureCycleLoaded）：初值必须为空而非写死的 'c1'，ID 只能来自接口，
+ * - 周期引导（ensureCycleLoaded）：初值必须为空而非写死的 'c1'，ID 只能来自接口，
  *   并发去重只发一次请求，失败时把原因交给 cycleError 而不是静默留在空周期上。
  *
  * 替身值用 `cy-real-01` 这类实现里绝不出现的标识，避免断言与兜底常量撞车（绿灯≠被保护）。
@@ -135,7 +135,7 @@ describe('okr store', () => {
   });
 
   it('consumeWriteMessage 取走即清空，重复取返回空串', () => {
-    // 🔴 这是「一次写入只弹一条提示」的底层依据：页面侧多个区块的 watch 靠这里的清空动作互相让位。
+    // 这是「一次写入只弹一条提示」的底层依据：页面侧多个区块的 watch 靠这里的清空动作互相让位。
     const store = useOkrStore();
     store.notifyWritten('已保存');
     expect(store.consumeWriteMessage()).toBe('已保存');

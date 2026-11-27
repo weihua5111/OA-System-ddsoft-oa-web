@@ -43,7 +43,7 @@ const message = useMessage();
 const dialog = useDialog();
 const authStore = useAuthStore();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const themeList = ref<SysThemeOption[]>([]);
 const currentTheme = ref<SysThemeOption | null>(null);
@@ -58,7 +58,7 @@ const editForm = ref<SysThemeOption>({});
 // 预设主题列表
 const presetThemes = ref<SysThemeOption[]>([]);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 // 列定义改为纯配置（slot 由模板 <template #columns-* /> 提供）。
 const columns: DataTableColumns<SysThemeOption> = [
   { title: '主题名称', key: 'name', width: 150 },
@@ -95,7 +95,7 @@ function getColorDotStyle(color?: string) {
   return color ? { background: color } : {};
 }
 
-// ==================== 颜色编辑状态 ====================
+// 颜色编辑状态
 const colorForm = reactive<ThemeColors>({
   primaryColor: '#18a058',
   successColor: '#18a058',
@@ -109,7 +109,7 @@ const colorForm = reactive<ThemeColors>({
   activeColor: '#e8f8f0'
 });
 
-// ==================== 计算属性 ====================
+// 计算属性
 const presetColorPresets = computed(() => [
   '#18a058',
   '#2080f0',
@@ -119,7 +119,7 @@ const presetColorPresets = computed(() => [
   '#eb2f96'
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载主题列表
@@ -345,7 +345,7 @@ function handleResetColors() {
   message.info('已重置颜色');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadThemeList();
   loadCurrentTheme();

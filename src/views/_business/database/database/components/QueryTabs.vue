@@ -178,7 +178,7 @@ function handleMenuSelect(key: string) {
     </div>
 
     <!--
-      🔴 v-if 而不是常驻 + :show：理由同 ObjectTree ——
+       v-if 而不是常驻 + :show：理由同 ObjectTree ——
       naive-ui 的 NDropdown(trigger="manual") 在 x/y 未赋值时会去渲染空的
       <VTarget> Slot，vueuc 抛「slot should have exactly one child」，
       整个标签栏的渲染被中断（表现就是「标签栏样式很怪/时有时无」）。
@@ -209,7 +209,7 @@ function handleMenuSelect(key: string) {
  * 现在改为：激活标签「抬起」成独立薄片（上圆角 + 两侧与顶部细描边），
  * 配色全部走真实设计令牌，亮/暗两套皮肤都成立。
  *
- * ⚠️ 令牌说明：这里原先用的是 --border-color / --hover-color / --text-color-2 /
+ *  令牌说明：这里原先用的是 --border-color / --hover-color / --text-color-2 /
  * --primary-color，这些变量在本项目里从未定义，取值解析失败后描边全透明、
  * hover 无反馈、文字回落到继承色。改用 global.css 里真实存在的
  * --line-color / --text-1..3 / --hover-bg-color / --surface-bg-color，

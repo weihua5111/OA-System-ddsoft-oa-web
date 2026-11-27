@@ -44,7 +44,7 @@ defineOptions({
   name: 'ReportDashboard'
 });
 
-// ============ 路由与状态 ============
+// 路由与状态
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
@@ -95,7 +95,7 @@ const warningPagination = reactive({
   pageSize: 20
 });
 
-// ============ 图表引用 ============
+// 图表引用
 const chart1Ref = ref<HTMLDivElement | null>(null);
 const chart2Ref = ref<HTMLDivElement | null>(null);
 const chart3Ref = ref<HTMLDivElement | null>(null);
@@ -110,7 +110,7 @@ let chart5Instance: echarts.ECharts | null = null;
 let chart6Instance: echarts.ECharts | null = null;
 let manyChartInstance: echarts.ECharts | null = null;
 
-// ============ 生命周期 ============
+// 生命周期
 onMounted(async () => {
   if (formId.value) {
     await fetchReportData();
@@ -133,7 +133,7 @@ function handleResize() {
   manyChartInstance?.resize();
 }
 
-// ============ 数据获取 ============
+// 数据获取
 async function fetchReportData() {
   loading.value = true;
   try {
@@ -166,7 +166,7 @@ function formatDate(timestamp: number): string {
   return date.toISOString().split('T')[0];
 }
 
-// ============ 图表更新 ============
+// 图表更新
 function nextTick(callback: () => void) {
   setTimeout(callback, 100);
 }
@@ -443,7 +443,7 @@ function updateManyChart() {
   manyChartInstance.setOption(option);
 }
 
-// ============ 操作方法 ============
+// 操作方法
 
 // 返回
 function handleBack() {

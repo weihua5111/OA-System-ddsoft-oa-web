@@ -379,7 +379,7 @@ function dutyClass(cell: CalendarCell) {
 /* 与周/日视图共用的「日期数字 + 农历」样式 */
 @use '../styles/day-cell.scss';
 
-/* ---------- 月视图网格 ---------- */
+/* 月视图网格 */
 .calendar-month {
   flex: 1;
   display: flex;

@@ -2,10 +2,10 @@
 // 功能：提供跨项目共享的登录数据存储，支持多后台切换
 import { getSessionToken } from '@/utils/auth/tokenStore';
 
-// ==================== 统一 Key 定义 ====================
+// 统一 Key 定义
 // 20260324-陈伟华-【关键】所有项目必须使用相同的 Key，确保跨项目登录数据共享
 //
-// ⚠️ TOKEN(sso_token) 已不再写入：本应用把 access token 收进内存单一真源
+// TOKEN(sso_token) 已不再写入：本应用把 access token 收进内存单一真源
 // （见 utils/auth/tokenStore.ts），localStorage 里再也读不到它。
 // 兄弟应用若仍 getItem('sso_token')，拿到的恒为 null。
 // 迁移方式（详见 tokenStore.ts 顶部注释）：
@@ -21,7 +21,7 @@ export const SSO_KEYS = {
   BACKEND: 'sso_backend' // 20260324-陈伟华-当前使用哪个后台: 'srjeeping' | 'ruoyi'
 } as const;
 
-// ==================== 类型定义 ====================
+// 类型定义
 export interface SSOUser {
   userId: string;
   username: string;
@@ -54,7 +54,7 @@ export const BACKEND_CONFIG: Record<BackendType, { name: string; apiBase: string
   }
 };
 
-// ==================== 存储操作 ====================
+// 存储操作
 
 /**
  * 20260324-陈伟华-保存登录数据到 localStorage

@@ -76,7 +76,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 用户选择器 ====================
+// 用户选择器
 /** 用户选择器ref */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
@@ -89,7 +89,7 @@ const autoUserList = ref<UserItem[]>([]);
 /** 超时反馈抄送人列表（多选用户ID列表） */
 const timeOutFeedbackUserList = ref<UserItem[]>([]);
 
-// ==================== 表达式编辑器 ====================
+// 表达式编辑器
 /** 表达式编辑器是否显示 */
 const expressionEditorVisible = ref(false);
 
@@ -99,7 +99,7 @@ const expressionEditorField = ref<string>('');
 /** 表达式编辑器当前值 */
 const currentExpression = ref('');
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示评价器名称输入 */
 const showEvaluateName = computed(() => props.basicOptions.showEvaluate);
@@ -122,7 +122,7 @@ const timeOutFeedbackUserText = computed(() => {
   return timeOutFeedbackUserList.value.map(u => u.name).join(',');
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新意见配置 */
 function updateOpinionConfig(key: keyof OpinionConfig, value: string) {

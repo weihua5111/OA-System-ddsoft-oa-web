@@ -100,7 +100,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
         // （'home' / 'list' / 'detail/:id'），直接提到顶层会抛
         // 「Route paths should start with a "/"」——
         // 而这个异常发生在 addRoutesToVueRouter 的 forEach 里，会把它之后的所有路由一并中断，
-        // 表现为**全新浏览器首屏整页空白**（老浏览器因为标签页没重载而完全看不出来）。
+        // 表现为全新浏览器首屏整页空白（老浏览器因为标签页没重载而完全看不出来）。
         // 这里把父路径补到相对子路径前面，语义与「本来就在父路径下」一致。
         vueRoutes.push(...childRoutes.map(child => withParentPath(child, route.path)));
       }
@@ -187,6 +187,18 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     return Boolean(route) && typeof route.path === 'string';
   }
 
+  /**
+   * 20261127-chenweihua：已收进独立外壳（answer-shell）的子页，不再单独占主菜单。
+   * /answer 改成壳组件后，管理端由壳内导航承接；但后端菜单种子里还留着一条顶级
+   * 「问答管理」（path=answer_admin），dynamic 模式下会多出一个跳出外壳的入口。
+   * 这里按 path 剔除，页面本身仍由常量路由 /answer/admin 直达。菜单种子清理后本名单可删。
+   */
+  const INTERNAL_SUBSYSTEM_MENU_PATHS = new Set(['answer_admin']);
+
+  function isInternalSubsystemMenu(route: ElegantConstRoute): boolean {
+    return INTERNAL_SUBSYSTEM_MENU_PATHS.has(route.path.replace(/^\//, ''));
+  }
+
   function addAuthRoutes(routes: ElegantConstRoute[]) {
     const authRoutesMap = new Map<string, ElegantConstRoute>([]);
 
@@ -197,6 +209,11 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       }
       if (authRouteMode.value === 'dynamic') {
         if (route.path === '/' && route.children?.length) {
+          // 20261127-chenweihua：剔除已收进独立外壳的子页（见 INTERNAL_SUBSYSTEM_MENU_PATHS）
+          route.children = route.children.filter(
+            child => !(isUsableMenuRoute(child) && isInternalSubsystemMenu(child))
+          );
+          if (!route.children.length) return;
           // 20261029-chenweihua：取第一个「可用」子项（原样取 children[0] 时，脏数据会让
           // 下面 parseRouter(child) 里的 path 拼接直接抛错，整棵菜单树随之崩掉）。
           const child = route.children.find(isUsableMenuRoute);
@@ -213,6 +230,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
           authRoutesMap.set(route.name, route);
           return;
         }
+        if (isInternalSubsystemMenu(route)) return;
         parseRouter(route);
       }
 
@@ -477,7 +495,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
     // 20261030-chenweihua-需求「所有菜单都从接口获取，不能写死，写死的就不用显示」：
     // 侧边栏唯一的显示判据是 shared.ts 里 getGlobalMenusByAuthRoutes 的 `!route.meta?.hideInMenu`，
-    // 而 handleConstantAndAuthRoutes 计算菜单时喂的是 constantRoutes + authRoutes 的**全量**合并，
+    // 而 handleConstantAndAuthRoutes 计算菜单时喂的是 constantRoutes + authRoutes 的全量合并，
     // 所以光把 createDynamicRoutes 那批前端页面隐掉还不够 —— 这里的 constantRoutes
     // 同样是硬编码菜单在生产侧边栏里的来源（customer-portal / app-admin / menu-admin / workai …）。
     //
@@ -522,7 +540,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
             .initUserInfo()
             // 20260808-防御：authStore.initUserInfo() 内部已经 try-catch，但若未来又被改回可能 throw 的实现，
             // 这里再兜一层，避免 fetchGetUserInfo 抛出的 BACKEND_ERROR 穿透到路由守卫造成首屏卡死。
-            // 20261009-chenweihua：**不再在这里 resetStore**。
+            // 20261009-chenweihua：不再在这里 resetStore。
             // initUserInfo 已自行区分「凭据失效」（会 resetStore）与「暂时拿不到」（保留登录态）；
             // 走到catch 说明是意外异常，而「意外异常 = 登录过期」这个推断并不成立——
             // 保留它会让后端一次抖动就把已登录用户踢去登录页（用户观感：已登录却先跳登录页、

@@ -1,5 +1,5 @@
 /**
- * 20261106-chenweihua：OKR 13 个页面的挂载冒烟 —— 替身下移到**请求底座**。
+ * 20261106-chenweihua：OKR 13 个页面的挂载冒烟 —— 替身下移到请求底座。
  *
  * 原用例依赖已删除的 `@/views/okr/mock/service`，切真实接口后整份失效。
  * 现在只桩掉 `@/service/request`（见 `./fakeBackend`），因此被测范围包含
@@ -8,8 +8,8 @@
  * 断言钉的是「后端种子里的真实值确实出现在 DOM」，不是 `text.length > 20` 那种空壳断言 ——
  * 后者对「接口 200 但列表静默为空」这一类最难查的故障完全不设防。
  *
- * 🔴 环境约束：`vitest.config.ts` 只挂了 `@vitejs/plugin-vue`，没有 unplugin-vue-components，
- * 模板里的 `NSelect` / `NDataTable` 解析不到。未解析标签的**默认插槽内容**照样渲染
+ *  环境约束：`vitest.config.ts` 只挂了 `@vitejs/plugin-vue`，没有 unplugin-vue-components，
+ * 模板里的 `NSelect` / `NDataTable` 解析不到。未解析标签的默认插槽内容照样渲染
  * （所以页面的提示文案、卡片都能被测到），但「数据走 props」的表格渲染不出行，
  * 故必须带 `./uiStubs` 的替身 —— 否则「后端数据到底进没进表格」这条链路等于没测。
  * 需要读 naive-ui 内部 DOM 的场景（未激活 Tab 里的中期干预）交给组件级用例。
@@ -237,7 +237,7 @@ describe('OKR 13 个页面挂载冒烟（桩在请求底座）', () => {
     expect(text).toContain('/okr/stat/summary');
     expect(text).toContain('KR 平均得分');
     expect(text).not.toContain('0.62');
-    // 🔴 六个统计卡一律退回 --：写 0 会被读成「这个范围内没有目标」，那是界面编出来的数据
+    // 六个统计卡一律退回 --：写 0 会被读成「这个范围内没有目标」，那是界面编出来的数据
     expect(wrapper.findAll('.okr-stat-card__value').map(node => node.text())).toEqual([
       '--',
       '--',

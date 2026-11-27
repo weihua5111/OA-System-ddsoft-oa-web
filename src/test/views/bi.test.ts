@@ -124,7 +124,7 @@ vi.mock('dayjs', () => ({
   })
 }));
 
-// ==================== 测试数据 ====================
+// 测试数据
 const mockOverviewData: OverviewData = {
   totalProjects: 128,
   activeProjects: 45,
@@ -220,7 +220,7 @@ const mockExportConfig = {
   ]
 };
 
-// ==================== 路由配置 ====================
+// 路由配置
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   {
@@ -240,7 +240,7 @@ const routes = [
   }
 ];
 
-// ==================== 测试用例 ====================
+// 测试用例
 describe('BI统计模块 - 页面加载测试', () => {
   beforeEach(() => {
     vi.clearAllMocks();

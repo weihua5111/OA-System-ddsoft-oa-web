@@ -43,7 +43,7 @@ import PvStatCard from './components/PvStatCard.vue';
 
 defineOptions({ name: 'PvPurchaseOrders' });
 
-// ---------------------------------------------------------------- 筛选状态
+// 筛选状态
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
 const statusFilter = ref<string | null>(null);
@@ -56,7 +56,7 @@ const partnerOptions = computed(() =>
 );
 const statusOptions = Object.entries(orderStatusLabel).map(([value, label]) => ({ label, value }));
 
-// ---------------------------------------------------------------- 指标卡（数值全部来自数据层派生函数）
+// 指标卡（数值全部来自数据层派生函数）
 const metrics = computed(() => fulfillmentMetrics());
 
 // 20261114-chenweihua：五张卡结构相同，用元组表 + map 收敛，逐张展开对象会把页面撑过 500 行上限
@@ -97,11 +97,11 @@ const filteredOrders = computed(() =>
   })
 );
 
-// ---------------------------------------------------------------- 详情抽屉
+// 详情抽屉
 const detailShow = ref(false);
 const detailId = ref('');
 
-// ---------------------------------------------------------------- 弹窗（字段驱动，一套渲染覆盖三类表单）
+// 弹窗（字段驱动，一套渲染覆盖三类表单）
 type ModalMode = 'create' | 'receive' | 'qc' | 'change';
 
 const modalMode = ref<ModalMode>('create');
@@ -176,7 +176,7 @@ function onFieldChange(key: string, value: string | number | null): void {
   }
 }
 
-// ---------------------------------------------------------------- 提交动作（数据层返回 false 表示校验未过，弹窗保持打开）
+// 提交动作（数据层返回 false 表示校验未过，弹窗保持打开）
 async function submit(): Promise<void> {
   let ok = false;
   if (modalMode.value === 'create') {
@@ -216,7 +216,7 @@ async function reviewChange(changeId: string, approved: boolean): Promise<void> 
   await approveOrderChange(changeId, approved, '采购总监·何静');
 }
 
-// ---------------------------------------------------------------- 表格
+// 表格
 /** 小号按钮渲染器：表格操作列按钮多，逐个展开会把列定义撑到几十行 */
 function tinyBtn(label: string, onClick: () => void, primary = false) {
   return h(

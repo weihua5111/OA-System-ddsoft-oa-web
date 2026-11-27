@@ -40,7 +40,7 @@ const loading = ref(false);
 const saving = ref(false);
 const activeTab = ref('preference');
 
-// ========== 流程偏好设置 ==========
+// 流程偏好设置
 interface FlowPreference {
   defaultStartFlow: string;
   defaultStartFlowName: string;
@@ -98,7 +98,7 @@ const sortOrderOptions = [
   { label: '升序', value: 'asc' }
 ];
 
-// ========== 快捷意见管理 ==========
+// 快捷意见管理
 interface QuickComment {
   id: string | number | null;
   content: string;
@@ -165,7 +165,7 @@ function moveComment(index: number, direction: 'up' | 'down') {
   quickComments[targetIndex] = temp;
 }
 
-// ========== 流程通知设置 ==========
+// 流程通知设置
 interface FlowNotifyConfig {
   enable站内信: boolean;
   enable邮件: boolean;
@@ -226,7 +226,7 @@ const notifyEventOptions = [
   { label: '抄送人', value: 'notifyOnCC' }
 ];
 
-// ========== 加签/减签偏好 ==========
+// 加签/减签偏好
 interface SignPreference {
   allowAddSign: boolean;
   allowRemoveSign: boolean;
@@ -254,7 +254,7 @@ const signNotifyTypeOptions = [
   { label: '不通知', value: 4 }
 ];
 
-// ========== 数据加载与保存 ==========
+// 数据加载与保存
 async function loadData() {
   loading.value = true;
   try {

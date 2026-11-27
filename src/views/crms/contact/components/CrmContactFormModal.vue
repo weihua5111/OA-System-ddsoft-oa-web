@@ -15,7 +15,7 @@
  * - 「角色」库里真有 `role` 列，直接用原型给的 7 个取值；
  * - 「下次跟进」既写联系人自己的 `next_followup_time`（联系人卡片上要显示），
  *   勾选「创建跟进任务」时再随任务一起存；「跟进人员 / 提醒方式 / 准时提醒 / 跟进内容」
- *   是**跟进任务**的字段，没勾选时这几项不写库，页面上已写明。
+ *   是跟进任务的字段，没勾选时这几项不写库，页面上已写明。
  */
 import { computed, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';

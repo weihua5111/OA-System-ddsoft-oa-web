@@ -22,7 +22,7 @@ const themeStore = useThemeStore();
 
   <!--
  20261120-chenweihua：顶页浮空间隙开关+间隙值——开启后工作台整页四周按值浮空，默认关闭；
-       间隙值仅在开启时显示，min/max 与 base-layout 夹取口径一致 
+       间隙值仅在开启时显示，min/max 与 base-layout 夹取口径一致
 -->
   <SettingItem :label="$t('theme.general.homeFloat.title')">
     <NSwitch v-model:value="themeStore.homeFloat.visible" />

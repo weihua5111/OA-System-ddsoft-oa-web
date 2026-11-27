@@ -38,7 +38,7 @@ const QUIET = args.includes('--quiet');
 const OUT_ARG = args.find(a => a.startsWith('--out='));
 const OUT_PATH = path.resolve(ROOT, OUT_ARG ? OUT_ARG.slice('--out='.length) : 'docs/generated/perms-catalog.json');
 
-// ==================== 工具 ====================
+// 工具
 
 /** 递归列出目录下所有指定后缀的文件 */
 function walk(dir, exts, acc = []) {
@@ -128,7 +128,7 @@ function matchBrace(text, startIdx) {
   return null;
 }
 
-// ==================== 1. 路由表解析 ====================
+// 1. 路由表解析
 
 /**
  * 解析 src/router/elegant/routes.ts
@@ -169,7 +169,7 @@ function parseViewMap() {
   return map;
 }
 
-// ==================== 2. 页面权限点扫描 ====================
+// 2. 页面权限点扫描
 
 /** 扫描结果缓存：file -> { declared, legacy, imports } */
 const fileCache = new Map();
@@ -266,7 +266,7 @@ function toRel(p) {
   return path.relative(ROOT, p).split(path.sep).join('/');
 }
 
-// ==================== 3. 主流程 ====================
+// 3. 主流程
 
 async function main() {
   const t0 = Date.now();

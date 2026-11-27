@@ -342,7 +342,7 @@ export async function batchExport(
   }
 }
 
-// ==================== 辅助函数 ====================
+// 辅助函数
 
 /**
  * 准备导出数据
@@ -411,7 +411,7 @@ function escapeHtml(str: string): string {
   return String(str).replace(/[&<>"']/g, char => escapeMap[char]);
 }
 
-// ==================== 导出 Hook ====================
+// 导出 Hook
 
 /**
  * 导出 Hook

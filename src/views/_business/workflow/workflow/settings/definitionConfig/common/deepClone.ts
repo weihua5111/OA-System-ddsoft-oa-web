@@ -2,10 +2,10 @@
  * 流程步骤配置 —— 配置数据深拷贝工具（20261013-chenweihua）
  *
  * 【为什么不能用 structuredClone】
- * `structuredClone` 遵循 HTML 结构化克隆算法，**拒绝克隆 Proxy 与含 Proxy 的对象**：
+ * `structuredClone` 遵循 HTML 结构化克隆算法，拒绝克隆 Proxy 与含 Proxy 的对象：
  *   DataCloneError: Failed to execute 'structuredClone' on 'Window': #<Object> could not be cloned.
  * 而本目录所有配置子组件的 props 传入的都是父组件 `ref` / `reactive` 里的响应式对象，
- * 在读取时已自动包成 Proxy —— 所以对 props 直接 structuredClone **必然抛错**。
+ * 在读取时已自动包成 Proxy —— 所以对 props 直接 structuredClone 必然抛错。
  *
  * 这个问题曾集中在 dataOperation 组件（watch immediate 时炸掉，整块 Tab 空白），
  * 但 operationConfig / splicing 等组件用的是同一写法，属于同类地雷。

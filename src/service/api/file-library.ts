@@ -5,9 +5,7 @@
  */
 import { request } from '@/service/request';
 
-// ============================================================================
 // 类型定义
-// ============================================================================
 
 /** 文件库列表项 */
 export interface FileLibraryItem {
@@ -68,11 +66,9 @@ export interface FileIntegrityFile {
   fileHref?: string;
 }
 
-// ============================================================================
 // Admin 路径 API (兼容旧版)
-// ============================================================================
 
-// ✅ 20261003-陈伟华：清理审计第 10 项确认的死函数（全仓库 0 调用方）：
+// 20261003-陈伟华：清理审计第 10 项确认的死函数（全仓库 0 调用方）：
 // 删除 fetchGetFileChildLevelInfo / fetchGetLibraryList / fetchGetAllLibraries /
 // fetchGetLibraryDetailById / fetchCreateLibrary / fetchUpdateLibrary / fetchDeleteLibrary /
 // fetchGenerateCover / fetchBatchGenerateCoversNew / fetchRecordDownload / fetchSearchInLibrary /
@@ -80,7 +76,7 @@ export interface FileIntegrityFile {
 // 在 file.ts 已有唯一实现，此处为历史重复定义；fetchBatchGenerateCovers 由 detail/index.vue
 // 从 file.ts 正确导入（file-library 从未导出该名称）。保留函数均有实际调用方，功能不受影响。
 
-// ✅ 20261002-陈伟华：P0-3/P1-5 修复——本节 Admin 路径前后缀全面对齐后端真实路由：
+// 20261002-陈伟华：P0-3/P1-5 修复——本节 Admin 路径前后缀全面对齐后端真实路由：
 // - 完整性检查相关（fetchCheckFileIntegrity / batchDeleteMissingFiles / regenerateSystemFile /
 //   rebuildHistoricalExcelFileById / forceRebuildHistoricalExcelFileById / rebuild-by-fileId /
 //   resetFlowRebuiltSet 等 7 处）：后端 FileIntegrityController 类级路由为 /admin/file_integrity_check，
@@ -158,7 +154,7 @@ export function fetchSearchFileLibrary(params: { haoFileManagerId: string | numb
   });
 }
 
-/** ✅ 20260604-100%对齐：检查文件完整性 (Admin路径) */
+/** 20260604-100%对齐：检查文件完整性 (Admin路径) */
 export function fetchCheckFileIntegrity(params: { parentPath?: string }) {
   return request<FileIntegrityResult>({
     url: '/admin/file_integrity_check/checkFileIntegrity',
@@ -167,7 +163,7 @@ export function fetchCheckFileIntegrity(params: { parentPath?: string }) {
   });
 }
 
-/** ✅ 20260604-100%对齐：批量删除缺失文件记录 (Admin路径)
+/**  20260604-100%对齐：批量删除缺失文件记录 (Admin路径)
  * 旧系统参数：data: [fileId1, fileId2, ...] - 直接传数组
  */
 export function fetchBatchDeleteMissingFiles(fileIds: (string | number)[]) {
@@ -178,7 +174,7 @@ export function fetchBatchDeleteMissingFiles(fileIds: (string | number)[]) {
   });
 }
 
-/** ✅ 20260604-100%对齐：重新生成系统文件 (Admin路径)
+/**  20260604-100%对齐：重新生成系统文件 (Admin路径)
  * 旧系统参数：POST /admin/file_integrity_check/regenerateSystemFile?fileId=xxx
  */
 export function fetchRegenerateFile(fileId: string | number) {
@@ -189,7 +185,7 @@ export function fetchRegenerateFile(fileId: string | number) {
   });
 }
 
-/** ✅ 20260604-100%对齐：重建历史Excel文件 (Admin路径)
+/**  20260604-100%对齐：重建历史Excel文件 (Admin路径)
  * 旧系统参数：POST /admin/file_integrity_check/rebuildHistoricalExcelFileById?fileId=xxx
  */
 export function fetchRebuildHistoricalData(fileId: string | number) {
@@ -200,7 +196,7 @@ export function fetchRebuildHistoricalData(fileId: string | number) {
   });
 }
 
-/** ✅ 20260604-100%对齐：强制重建历史Excel文件 (Admin路径)
+/**  20260604-100%对齐：强制重建历史Excel文件 (Admin路径)
  * 旧系统参数：POST /admin/file_integrity_check/forceRebuildHistoricalExcelFileById
  * 旧系统参数格式：data: { fileId: xxx }
  */
@@ -212,7 +208,7 @@ export function fetchForceRebuildHistoricalData(params: { fileId: string | numbe
   });
 }
 
-/** ✅ 20260604-100%对齐：通过origUrl调用flowsvc重建历史数据
+/**  20260604-100%对齐：通过origUrl调用flowsvc重建历史数据
  * 旧系统baseURL: '/flowhost', url: '/rebuild/historicalData/rebuildByOrigUrl'
  */
 export function fetchRebuildHistoricalDataByOrigUrl(params: { origUrl: string; fileName?: string }) {
@@ -224,7 +220,7 @@ export function fetchRebuildHistoricalDataByOrigUrl(params: { origUrl: string; f
   });
 }
 
-/** ✅ 20260604-100%对齐：通过文件ID重建历史数据
+/**  20260604-100%对齐：通过文件ID重建历史数据
  * 用于存在文件的批量操作
  */
 export function fetchRebuildHistoricalDataByFileId(fileId: string | number) {
@@ -235,7 +231,7 @@ export function fetchRebuildHistoricalDataByFileId(fileId: string | number) {
   });
 }
 
-/** ✅ 20260604-100%对齐：重置流程重建记录
+/**  20260604-100%对齐：重置流程重建记录
  * 用于新检查开始时重置，避免重复调用flowsvc
  */
 export function fetchResetFlowRebuiltSet() {
@@ -245,14 +241,12 @@ export function fetchResetFlowRebuiltSet() {
   });
 }
 
-// ============================================================================
 // Excel 筛选阅读 API
 // 20261110-chenweihua：随「统一预览」收敛，从 views/_business/file-library/file-library/preview/
 // file-preview-api.ts 迁入本文件——旧预览页（file-library_file-library_preview）已删除，
 // 但「Excel 筛选阅读」是文件库列表的在读功能（DocumentPage.handleOpenXls），接口与页面无关，故保留。
 // 注意：request 为 flat 模式，调用方拿到的是 { data, error, response }，
 // data 才是后端信封 { code, message/msg, data }，故此处统一用 ApiEnvelope 描述。
-// ============================================================================
 
 /** Excel 筛选阅读接口的后端信封 */
 type ApiEnvelope<T> = {

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-// 20261126-chenweihua：问答详情页——问题区（消毒正文/附件/操作行）+ 回答区（编辑器/采纳/点赞/删除）+ 问题评论 + 邀请弹窗。
-// onMounted 并行拉 detail + answers 第一页（评论区组件自挂载并行拉评论）。
+// 20261127-chenweihua：问答详情——问题区 + 采纳横幅 + 回答流 + 评论 + 邀请；右侧作者/相关问题。
+// 依赖：demo/source、AnswerItem/AnswerEditor/CommentSection/InviteModal、UserSelector、utils/time、styles/answer.css。
+// 约束：采纳仅提问者可见；closed 为终态；正文一律 DOMPurify 消毒后渲染。
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
-import { AttachOutline, Heart, HeartOutline, Star, StarOutline } from '@vicons/ionicons5';
+import { AttachOutline, CheckmarkCircle, CopyOutline, Heart, HeartOutline, Star, StarOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
-import type { AnswerVO, QuestionDetailVO } from '@/types/api/answer';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import type { AnswerVO, QuestionBriefVO, QuestionDetailVO } from '@/types/api/answer';
 import {
   fetchAcceptAnswer,
   fetchAnswerList,
@@ -15,9 +17,11 @@ import {
   fetchCollectQuestion,
   fetchDeleteAnswer,
   fetchDeleteQuestion,
+  fetchInvite,
   fetchLikeAnswer,
   fetchLikeQuestion,
   fetchQuestionDetail,
+  fetchSimilarQuestions,
   fetchUncollectQuestion,
   fetchUnlikeAnswer,
   fetchUnlikeQuestion
@@ -27,8 +31,9 @@ import AnswerEditor from './components/AnswerEditor.vue';
 import { safeHref } from './components/safe-href';
 import CommentSection from './components/CommentSection.vue';
 import InviteModal from './components/InviteModal.vue';
-import AnswerDemoBar from './demo/AnswerDemoBar.vue';
 import { demoMode } from './demo/mode';
+import { bountyCountdown, formatCount, relativeTime } from './utils/time';
+import './styles/answer.css';
 
 defineOptions({ name: 'AnswerDetail' });
 
@@ -40,13 +45,13 @@ const authStore = useAuthStore();
 /** ID 恒 string（19 位雪花过 Number 丢精度） */
 const questionId = computed(() => String(route.params.id || ''));
 
-/* ==================== 问题详情 ==================== */
+/* 问题详情 */
 
 const question = ref<QuestionDetailVO | null>(null);
 const questionLoading = ref(false);
 const loadFailed = ref(false);
 
-/* ==================== 权限口径 ==================== */
+/* 权限口径 */
 
 const currentUserId = computed(() => authStore.userInfo.user?.userId?.toString() ?? '');
 // 后端管理端点统一取 LoginHelper.isSuperAdmin()，前端仅认 superadmin，避免租户管理员看到入口却 403
@@ -58,33 +63,30 @@ const isAdmin = computed(() => {
 const isAsker = computed(() => Boolean(currentUserId.value) && question.value?.authorId === currentUserId.value);
 /** 编辑/关闭/删除：作者或管理员 */
 const canManage = computed(() => isAsker.value || isAdmin.value);
-/** closed 为终态：编辑/关闭入口隐藏（后端同拒绝） */
+/** closed 为终态：编辑/关闭/编辑入口隐藏（后端同拒绝） */
 const closed = computed(() => question.value?.status === 'closed');
 
-const statusTag = computed(() => {
+const statusMeta = computed(() => {
   switch (question.value?.status) {
     case 'resolved':
-      return { type: 'success' as const, label: '已解决' };
+      return { cls: 'answer-status--resolved', label: '已解决' };
     case 'closed':
-      return { type: 'default' as const, label: '已关闭' };
+      return { cls: 'answer-status--closed', label: '已关闭' };
     default:
-      return { type: 'info' as const, label: '待解决' };
+      return { cls: 'answer-status--open', label: '待解决' };
   }
 });
 
-const bountyTag = computed(() => {
+const bountyText = computed(() => {
   const q = question.value;
-  if (!q || q.bountyPoints <= 0) return null;
-  switch (q.bountyStatus) {
-    case 'active':
-      return { type: 'warning' as const, label: `悬赏 ${q.bountyPoints} 积分` };
-    case 'settled':
-      return { type: 'success' as const, label: `悬赏 ${q.bountyPoints} 已结算` };
-    case 'refunded':
-      return { type: 'default' as const, label: `悬赏 ${q.bountyPoints} 已退还` };
-    default:
-      return null;
+  if (!q || q.bountyPoints <= 0) return '';
+  if (q.bountyStatus === 'active') {
+    const left = bountyCountdown(q.bountyDeadline);
+    return `悬赏 ${q.bountyPoints} 积分${left ? ` · ${left}` : ''}`;
   }
+  if (q.bountyStatus === 'settled') return `悬赏 ${q.bountyPoints} 积分已结算`;
+  if (q.bountyStatus === 'refunded') return `悬赏 ${q.bountyPoints} 积分已退还`;
+  return '';
 });
 
 const avatarChar = computed(() => {
@@ -94,6 +96,32 @@ const avatarChar = computed(() => {
 
 const likeIcon = computed(() => (question.value?.isLiked ? Heart : HeartOutline));
 const collectIcon = computed(() => (question.value?.isCollected ? Star : StarOutline));
+
+const inviteShow = ref(false);
+
+/*
+  邀请回答（20261127-chenweihua）：真实态走系统统一用户选择器 UserSelector（ref.show() 打开、confirm 回传用户对象），
+  一次最多 20 人；演示态没有用户接口，仍用 InviteModal 里的固定候选人保证离线可操作。
+*/
+const MAX_INVITEES = 20;
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+function openInvite() {
+  if (demoMode.value) {
+    inviteShow.value = true;
+    return;
+  }
+  userSelectorRef.value?.show([]);
+}
+
+async function onInviteConfirm(users: Array<{ id: string | number }>) {
+  // ID 一律 String 化，19 位雪花 ID 过 Number 会丢精度
+  const ids = users.map(item => String(item.id)).filter(Boolean);
+  if (!ids.length) return;
+  const { error } = await fetchInvite(questionId.value, ids.slice(0, MAX_INVITEES));
+  if (error) return; // 错误提示由统一 request 全局弹出
+  message.success('已通知受邀人');
+}
 
 async function loadQuestion() {
   questionLoading.value = true;
@@ -105,9 +133,32 @@ async function loadQuestion() {
   }
   loadFailed.value = false;
   question.value = data;
+  loadRelated();
 }
 
-/* ==================== 回答列表（采纳置顶由后端保证，前端不重排） ==================== */
+/* 相关问题 */
+
+const related = ref<QuestionBriefVO[]>([]);
+let relatedSeq = 0;
+
+async function loadRelated() {
+  const title = question.value?.title;
+  if (!title) {
+    related.value = [];
+    return;
+  }
+  relatedSeq += 1;
+  const seq = relatedSeq;
+  const { data, error } = await fetchSimilarQuestions(title);
+  if (seq !== relatedSeq || error) return;
+  related.value = data.filter(item => item.id !== questionId.value).slice(0, 5);
+}
+
+function openRelated(id: string) {
+  router.push({ name: 'answer_detail', params: { id } });
+}
+
+/* 回答列表（采纳置顶由后端保证，前端不重排） */
 
 const ANSWER_PAGE_SIZE = 10;
 const answers = ref<AnswerVO[]>([]);
@@ -116,6 +167,7 @@ const answersLoading = ref(false);
 const loadingMore = ref(false);
 const hasMoreAnswers = computed(() => answers.value.length < answersTotal.value);
 const hasAccepted = computed(() => Boolean(question.value?.acceptedAnswerId));
+const acceptedAnswer = computed(() => answers.value.find(a => a.id === question.value?.acceptedAnswerId) ?? null);
 /** 采纳仅提问者可见；closed 终态不可再采纳 */
 const canAccept = computed(() => isAsker.value && question.value?.status !== 'closed');
 
@@ -159,8 +211,28 @@ async function refreshAll() {
   await Promise.all([loadQuestion(), reloadAnswers()]);
 }
 
+function scrollToAccepted() {
+  const id = question.value?.acceptedAnswerId;
+  if (!id) return;
+  document.getElementById(`answer-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const target = acceptedAnswer.value;
+  if (!target) message.info('采纳回答不在当前已加载列表内，请加载更多回答');
+}
+
 onMounted(() => {
   // 并行：详情 + 回答第一页；问题评论区组件挂载即自拉评论，三路并发
+  loadQuestion();
+  loadAnswersFirstPage();
+});
+
+/** 详情页内跳转到另一题（相关问题）时复用组件，必须按 id 重载 */
+watch(questionId, () => {
+  question.value = null;
+  loadFailed.value = false;
+  related.value = [];
+  answers.value = [];
+  answersTotal.value = 0;
+  inviteShow.value = false;
   loadQuestion();
   loadAnswersFirstPage();
 });
@@ -169,13 +241,14 @@ onMounted(() => {
 watch(demoMode, () => {
   question.value = null;
   loadFailed.value = false;
+  related.value = [];
   answers.value = [];
   answersTotal.value = 0;
   loadQuestion();
   loadAnswersFirstPage();
 });
 
-/* ==================== 问题操作：点赞/收藏（乐观更新，失败回滚） ==================== */
+/* 问题操作：点赞/收藏（乐观更新，失败回滚） */
 
 let likePending = false;
 let collectPending = false;
@@ -212,7 +285,7 @@ async function toggleCollect() {
   collectPending = false;
 }
 
-/* ==================== 问题操作：编辑/关闭/删除/邀请 ==================== */
+/* 问题操作：编辑/关闭/删除/邀请/分享 */
 
 function goEdit() {
   router.push({ name: 'answer_ask', query: { id: questionId.value } });
@@ -232,9 +305,16 @@ async function onDeleteQuestion() {
   router.replace({ name: 'answer' });
 }
 
-const inviteShow = ref(false);
+async function onShare() {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    message.success('链接已复制');
+  } catch {
+    message.warning('复制失败，请手动复制地址栏链接');
+  }
+}
 
-/* ==================== 回答操作：点赞/采纳/删除 ==================== */
+/* 回答操作：点赞/采纳/删除 */
 
 const pendingAnswerLikes = new Set<string>();
 
@@ -274,147 +354,233 @@ async function onAnswerDelete(id: string) {
 </script>
 
 <template>
-  <div class="detail-page">
-    <AnswerDemoBar title="问题详情" />
+  <div class="answer-module detail-page">
     <div class="detail-head">
-      <NButton quaternary size="small" @click="router.back()">返回</NButton>
+      <NButton quaternary size="small" @click="router.back()">← 返回</NButton>
+      <NButton v-if="question" quaternary size="small" @click="onShare">
+        <template #icon>
+          <NIcon :component="CopyOutline" />
+        </template>
+        复制链接
+      </NButton>
     </div>
 
-    <!-- ==================== 问题区 ==================== -->
-    <NSpin :show="questionLoading">
-      <NCard v-if="question" size="small" class="question-card">
-        <div class="q-title-row">
-          <NTag size="small" :type="statusTag.type" :bordered="false">{{ statusTag.label }}</NTag>
-          <NTag v-if="bountyTag" size="small" :type="bountyTag.type" :bordered="false">{{ bountyTag.label }}</NTag>
-          <NTag v-if="question.isTop === '1'" size="small" type="info" :bordered="false">置顶</NTag>
-          <h1 class="q-title">{{ question.title }}</h1>
-        </div>
-        <div class="q-meta">
-          <NAvatar :size="24" round>{{ avatarChar }}</NAvatar>
-          <span class="q-author">{{ question.authorName || '匿名用户' }}</span>
-          <span class="q-time">{{ question.createTime }}</span>
-          <NTag v-if="question.categoryName" size="small" type="primary" :bordered="false">
-            {{ question.categoryName }}
-          </NTag>
-          <NTag v-for="tag in question.tags" :key="tag" size="small" :bordered="false">{{ tag }}</NTag>
-          <span class="q-views">{{ question.viewCount }} 浏览</span>
-        </div>
-        <div v-if="question.bountyStatus === 'active' && question.bountyDeadline" class="q-deadline">
-          悬赏截止：{{ question.bountyDeadline }}
+    <div class="answer-layout detail-layout">
+      <main class="detail-main">
+        <!-- 问题区 -->
+        <NSpin :show="questionLoading">
+          <div v-if="question" class="answer-surface question-card">
+            <div class="q-title-row">
+              <span class="answer-status" :class="statusMeta.cls">
+                <span class="answer-dot" />
+                {{ statusMeta.label }}
+              </span>
+              <span v-if="question.isTop === '1'" class="answer-chip answer-chip--primary">置顶</span>
+              <span v-if="bountyText" class="answer-chip answer-chip--warning">{{ bountyText }}</span>
+              <h1 class="q-title">{{ question.title }}</h1>
+            </div>
+
+            <div class="q-meta">
+              <span class="answer-avatar">{{ avatarChar }}</span>
+              <span class="q-author">{{ question.authorName || '匿名用户' }}</span>
+              <span class="answer-meta">· 提问于 {{ relativeTime(question.createTime) }}</span>
+              <span v-if="question.categoryName" class="answer-chip answer-chip--primary q-category">
+                {{ question.categoryName }}
+              </span>
+              <span v-for="tag in question.tags" :key="tag" class="answer-chip">{{ tag }}</span>
+              <span class="answer-meta q-views">{{ formatCount(question.viewCount) }} 浏览</span>
+            </div>
+
+            <!-- XSS 红线：DOMPurify 白名单消毒后渲染（sanitizeRichTextHtml），禁止裸 v-html -->
+            <div class="answer-rich q-content" v-html="sanitizeRichTextHtml(question.content)"></div>
+
+            <div v-if="question.attachments.length" class="answer-attachment att-list">
+              <div v-for="att in question.attachments" :key="att.id || att.fileHref" class="answer-attachment__item">
+                <NIcon :component="AttachOutline" :size="14" />
+                <!-- 协议白名单守卫（safeHref）：非法协议（javascript: 等）不渲染链接，降级纯文本文件名 -->
+                <a
+                  v-if="safeHref(att.fileHref)"
+                  :href="safeHref(att.fileHref)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="att-name"
+                >
+                  {{ att.fileName }}
+                </a>
+                <span v-else class="att-name">{{ att.fileName }}</span>
+              </div>
+            </div>
+
+            <div class="q-actions">
+              <button type="button" class="q-action" :class="{ 'q-action--on': question.isLiked }" @click="toggleLike">
+                <NIcon :component="likeIcon" :size="15" />
+                {{ question.likeCount }}
+              </button>
+              <button
+                type="button"
+                class="q-action"
+                :class="{ 'q-action--star': question.isCollected }"
+                @click="toggleCollect"
+              >
+                <NIcon :component="collectIcon" :size="15" />
+                {{ question.collectCount }}
+              </button>
+              <NButton v-if="question.status === 'open'" size="small" @click="openInvite">邀请回答</NButton>
+              <div class="actions-right">
+                <NButton v-if="canManage && !closed" size="small" quaternary @click="goEdit">编辑</NButton>
+                <NPopconfirm v-if="canManage && !closed" @positive-click="onClose">
+                  <template #trigger>
+                    <NButton size="small" quaternary type="warning">关闭</NButton>
+                  </template>
+                  关闭后不可再回答；进行中的悬赏将自动退还。确定关闭？
+                </NPopconfirm>
+                <NPopconfirm v-if="canManage" @positive-click="onDeleteQuestion">
+                  <template #trigger>
+                    <NButton size="small" quaternary type="error">删除</NButton>
+                  </template>
+                  删除问题会连带删除全部回答与评论，不可恢复。确定删除？
+                </NPopconfirm>
+              </div>
+            </div>
+
+            <div class="q-divider"></div>
+            <div class="q-comment-title">问题评论</div>
+            <CommentSection
+              :key="demoMode ? 'demo' : 'real'"
+              target-type="question"
+              :target-id="questionId"
+              :disabled="closed"
+            />
+          </div>
+
+          <div v-else-if="questionLoading" class="answer-card q-skeleton">
+            <NSkeleton text class="skel-lg" />
+            <NSkeleton text :repeat="4" />
+            <NSkeleton text class="skel-sm" />
+          </div>
+
+          <div v-else-if="loadFailed" class="answer-empty">
+            <span>问题不存在或已被删除</span>
+            <NButton size="small" @click="router.replace({ name: 'answer' })">返回问答广场</NButton>
+          </div>
+        </NSpin>
+
+        <!-- 回答区 -->
+        <section v-if="question" class="answers-section">
+          <div class="answers-head">
+            <h2 class="answers-title">{{ answersTotal }} 个回答</h2>
+            <span v-if="acceptedAnswer" class="answer-meta">已解决 · 提问者已采纳</span>
+          </div>
+
+          <div v-if="acceptedAnswer" class="answer-banner answer-banner--accepted accepted-banner">
+            <NIcon :component="CheckmarkCircle" :size="18" />
+            <span class="accepted-text">
+              提问者已采纳
+              <b>{{ acceptedAnswer.authorName || '匿名用户' }}</b>
+              的回答
+            </span>
+            <NButton text size="tiny" @click="scrollToAccepted">查看采纳</NButton>
+          </div>
+
+          <NSpin :show="answersLoading">
+            <div v-if="answers.length" class="answers-list">
+              <AnswerItem
+                v-for="answer in answers"
+                :key="answer.id"
+                :answer="answer"
+                :can-accept="canAccept"
+                :has-accepted="hasAccepted"
+                :can-delete="canDeleteAnswer(answer)"
+                @like="onAnswerLike"
+                @accept="onAccept"
+                @delete="onAnswerDelete"
+              />
+            </div>
+            <div v-else-if="!answersLoading" class="answer-empty answers-empty">
+              <span>还没有回答，来写第一个回答吧</span>
+            </div>
+          </NSpin>
+
+          <div v-if="hasMoreAnswers" class="answers-more">
+            <NButton quaternary :loading="loadingMore" @click="loadMoreAnswers">加载更多回答</NButton>
+          </div>
+
+          <AnswerEditor v-if="question.status !== 'closed'" :question-id="questionId" @published="refreshAll" />
+          <div v-else class="answer-banner answer-banner--muted closed-alert">
+            <span>问题已关闭，不能再回答；历史回答与评论保持只读。</span>
+          </div>
+        </section>
+      </main>
+
+      <aside v-if="question" class="answer-aside detail-side">
+        <div class="answer-panel">
+          <div class="answer-panel__title">关于提问者</div>
+          <div class="author-box">
+            <span class="answer-avatar author-avatar">{{ avatarChar }}</span>
+            <div class="author-info">
+              <div class="author-name">{{ question.authorName || '匿名用户' }}</div>
+              <div class="answer-meta">{{ relativeTime(question.createTime) }} 提问</div>
+            </div>
+          </div>
+          <div class="author-stats">
+            <div class="author-stat">
+              <span class="author-stat-value">{{ formatCount(question.viewCount) }}</span>
+              <span class="author-stat-label">浏览</span>
+            </div>
+            <div class="author-stat">
+              <span class="author-stat-value">{{ formatCount(question.answerCount) }}</span>
+              <span class="author-stat-label">回答</span>
+            </div>
+            <div class="author-stat">
+              <span class="author-stat-value">{{ formatCount(question.collectCount) }}</span>
+              <span class="author-stat-label">收藏</span>
+            </div>
+          </div>
         </div>
 
-        <!-- 🔴 XSS 红线：DOMPurify 白名单消毒后渲染（sanitizeRichTextHtml），禁止裸 v-html -->
-        <div class="q-content" v-html="sanitizeRichTextHtml(question.content)"></div>
-
-        <div v-if="question.attachments.length" class="att-list">
-          <div v-for="att in question.attachments" :key="att.id || att.fileHref" class="att-row">
-            <NIcon :component="AttachOutline" />
-            <!-- 协议白名单守卫（safeHref）：非法协议（javascript: 等）不渲染链接，降级纯文本文件名 -->
-            <a
-              v-if="safeHref(att.fileHref)"
-              :href="safeHref(att.fileHref)"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="att-name"
+        <div v-if="related.length" class="answer-panel">
+          <div class="answer-panel__title">相关问题</div>
+          <div class="related-list">
+            <button
+              v-for="item in related"
+              :key="item.id"
+              type="button"
+              class="related-item"
+              @click="openRelated(item.id)"
             >
-              {{ att.fileName }}
-            </a>
-            <span v-else class="att-name">{{ att.fileName }}</span>
+              <span class="related-title">{{ item.title }}</span>
+              <span class="answer-meta">{{ item.answerCount }} 回答</span>
+            </button>
           </div>
         </div>
+      </aside>
+    </div>
 
-        <div class="q-actions">
-          <NButton
-            size="small"
-            :type="question.isLiked ? 'primary' : 'default'"
-            :secondary="question.isLiked"
-            @click="toggleLike"
-          >
-            <template #icon>
-              <NIcon :component="likeIcon" />
-            </template>
-            {{ question.likeCount }}
-          </NButton>
-          <NButton
-            size="small"
-            :type="question.isCollected ? 'warning' : 'default'"
-            :secondary="question.isCollected"
-            @click="toggleCollect"
-          >
-            <template #icon>
-              <NIcon :component="collectIcon" />
-            </template>
-            {{ question.collectCount }}
-          </NButton>
-          <NButton v-if="question.status === 'open'" size="small" @click="inviteShow = true">邀请回答</NButton>
-          <div class="actions-right">
-            <NButton v-if="canManage && !closed" size="small" quaternary @click="goEdit">编辑</NButton>
-            <NPopconfirm v-if="canManage && !closed" @positive-click="onClose">
-              <template #trigger>
-                <NButton size="small" quaternary type="warning">关闭</NButton>
-              </template>
-              关闭后不可再回答；进行中的悬赏将自动退还。确定关闭？
-            </NPopconfirm>
-            <NPopconfirm v-if="canManage" @positive-click="onDeleteQuestion">
-              <template #trigger>
-                <NButton size="small" quaternary type="error">删除</NButton>
-              </template>
-              删除问题会连带删除全部回答与评论，不可恢复。确定删除？
-            </NPopconfirm>
-          </div>
-        </div>
-
-        <NDivider class="q-divider" />
-        <div class="q-comment-title">问题评论</div>
-        <CommentSection
-          :key="demoMode ? 'demo' : 'real'"
-          target-type="question"
-          :target-id="questionId"
-          :disabled="closed"
-        />
-      </NCard>
-      <NEmpty v-else-if="loadFailed && !questionLoading" description="问题不存在或已被删除" class="q-empty" />
-    </NSpin>
-
-    <!-- ==================== 回答区 ==================== -->
-    <section v-if="question" class="answers-section">
-      <h2 class="answers-title">{{ answersTotal }} 个回答</h2>
-      <NSpin :show="answersLoading">
-        <div v-if="answers.length" class="answers-list">
-          <AnswerItem
-            v-for="answer in answers"
-            :key="answer.id"
-            :answer="answer"
-            :can-accept="canAccept"
-            :has-accepted="hasAccepted"
-            :can-delete="canDeleteAnswer(answer)"
-            @like="onAnswerLike"
-            @accept="onAccept"
-            @delete="onAnswerDelete"
-          />
-        </div>
-        <NEmpty v-else-if="!answersLoading" description="还没有回答，来写第一个回答吧" size="small" />
-      </NSpin>
-      <div v-if="hasMoreAnswers" class="answers-more">
-        <NButton :loading="loadingMore" @click="loadMoreAnswers">加载更多回答</NButton>
-      </div>
-
-      <AnswerEditor v-if="question.status !== 'closed'" :question-id="questionId" @published="refreshAll" />
-      <NAlert v-else type="warning" :bordered="false" class="closed-alert">问题已关闭，不能再回答</NAlert>
-    </section>
-
-    <InviteModal v-model:show="inviteShow" :question-id="questionId" />
+    <!-- 真实态用系统统一用户选择器；演示态才用 InviteModal 的本地候选人 -->
+    <UserSelector v-if="!demoMode" ref="userSelectorRef" :limit="MAX_INVITEES" @confirm="onInviteConfirm" />
+    <InviteModal v-if="demoMode" v-model:show="inviteShow" :question-id="questionId" />
   </div>
 </template>
 
 <style scoped>
+/* 20261127-chenweihua：不再限宽居中，铺满内容区（main）只留 16px 内边距，与提问页一致 */
 .detail-page {
-  max-width: 960px;
-  margin: 0 auto;
   padding: 16px;
 }
 .detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 8px;
+}
+.detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.question-card {
+  padding: 20px 22px;
 }
 .q-title-row {
   display: flex;
@@ -423,58 +589,38 @@ async function onAnswerDelete(id: string) {
   gap: 8px;
 }
 .q-title {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.4;
+  width: 100%;
+  margin: 4px 0 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--text-1);
   word-break: break-word;
 }
 .q-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: 13px;
+  gap: 7px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-2);
 }
 .q-author {
   font-weight: 600;
+  color: var(--text-1);
 }
-.q-time,
+.q-category {
+  margin-left: 4px;
+}
 .q-views {
-  font-size: 12px;
-  opacity: 0.55;
-}
-.q-deadline {
-  margin-top: 8px;
-  font-size: 12px;
-  color: #f0a020;
+  margin-left: auto;
 }
 .q-content {
-  margin-top: 12px;
-  font-size: 14px;
-  line-height: 1.7;
-  word-break: break-word;
-}
-.q-content :deep(img) {
-  max-width: 100%;
-}
-.q-content :deep(pre) {
-  overflow-x: auto;
-  padding: 8px;
-  border-radius: 4px;
-  background: rgba(128, 128, 128, 0.12);
+  margin-top: 16px;
 }
 .att-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 12px;
-}
-.att-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  margin-top: 14px;
 }
 .att-name {
   min-width: 0;
@@ -490,8 +636,36 @@ a.att-name:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 8px;
+  margin-top: 18px;
+}
+.q-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.q-action:hover {
+  color: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color) / 0.4);
+}
+.q-action--on {
+  color: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color) / 0.45);
+  background: rgb(var(--primary-color) / 0.08);
+}
+.q-action--star {
+  color: var(--answer-warning);
+  border-color: color-mix(in srgb, var(--answer-warning) 45%, transparent);
+  background: color-mix(in srgb, var(--answer-warning) 8%, transparent);
 }
 .actions-right {
   display: flex;
@@ -500,32 +674,149 @@ a.att-name:hover {
   margin-left: auto;
 }
 .q-divider {
-  margin: 14px 0 10px;
+  height: 1px;
+  margin: 18px 0 12px;
+  background: var(--divider-soft);
 }
 .q-comment-title {
   font-size: 13px;
   font-weight: 600;
+  color: var(--text-1);
 }
-.q-empty {
-  padding: 48px 0;
+.q-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.q-skeleton .skel-lg {
+  width: 55%;
+}
+.q-skeleton .skel-sm {
+  width: 30%;
+}
+.q-skeleton:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--line-color);
 }
 .answers-section {
-  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.answers-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 .answers-title {
-  margin: 0 0 10px;
-  font-size: 16px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+.accepted-banner {
+  align-items: center;
+}
+.accepted-text {
+  flex: 1 1 auto;
 }
 .answers-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
+.answers-empty {
+  min-height: 150px;
+}
 .answers-more {
-  margin-top: 12px;
   text-align: center;
 }
 .closed-alert {
-  margin-top: 12px;
+  margin-top: 4px;
+}
+.author-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.author-avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 15px;
+}
+.author-info {
+  min-width: 0;
+}
+.author-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.author-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.author-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  border-radius: calc(var(--app-radius) - 2px);
+  background: var(--fill-2);
+}
+.author-stat-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.author-stat-label {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.related-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+/* 20261127-chenweihua：右侧「N 回答」不参与收缩也不换行，标题过长只压缩左侧标题 */
+.related-item .answer-meta {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.related-item:hover {
+  background: var(--fill-2);
+}
+.related-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text-1);
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+@media (max-width: 1100px) {
+  .detail-side {
+    position: static;
+  }
 }
 </style>

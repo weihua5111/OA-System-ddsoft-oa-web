@@ -5,7 +5,7 @@
  * <p>交互链路：左侧选表 → 右侧分页看数据 → 改单元格 → <b>预览将要执行的 SQL</b>
  * → 在对话框里确认 → 应用 → 数据生效。</p>
  *
- * <p>🔴 页面本身<b>不发任何写请求</b>：所有改动先堆进批次，
+ * <p> 页面本身<b>不发任何写请求</b>：所有改动先堆进批次，
  * 用户点「应用」时把预览框里<b>展示过的那些 SQL 原样</b>发出去。
  * 这样「预览过什么」与「执行了什么」必然一致 ——
  * 不存在「预览的是 A、执行的是 B」这种最难查的 bug。</p>
@@ -63,14 +63,14 @@ const truncatedRowsCount = ref<number | null>(null);
 /** 分页 */
 const pagination = reactive({ page: 1, pageSize: 50 });
 
-/** 🔴 编辑批次 —— 所有改动先落这里，不直接发请求 */
+/** 编辑批次 —— 所有改动先落这里，不直接发请求 */
 const batch = ref<EditBatch>(emptyBatch());
 
 /** 预览对话框 */
 const previewVisible = ref(false);
 
 /**
- * 🔴 F6.3 权限：改数据需要 {@code database:data:edit}
+ *  F6.3 权限：改数据需要 {@code database:data:edit}
  *
  * <p>后端 B2 尚未上线，注解侧由 Agent C 负责；前端先按同一套串做按钮级鉴权，
  * 两边字符串必须一致（见报告里的权限串清单）。</p>
@@ -95,7 +95,7 @@ const currentSql = computed(() => {
 });
 
 /**
- * 🔴 从各种形状里把列表取出来
+ *  从各种形状里把列表取出来
  *
  * <p>{@code request()} 的 transform 已经解包了一层 {@code R.data}，
  * 但后端不同接口的 R 载荷形状不统一（有的是裸数组，有的是
@@ -156,7 +156,7 @@ function onObjectSelect(payload: { type: string; name: string; schema?: string }
   if (payload.type !== 'table') return;
   selectedTable.value = { name: payload.name, schema: payload.schema };
   pagination.page = 1;
-  // 🔴 换表必须清空批次：旧表的行下标与新表毫无关系，
+  // 换表必须清空批次：旧表的行下标与新表毫无关系，
   //    留着会在应用时把「旧表第 3 行的改动」打到新表第 3 行上。
   editor.reset();
   loadData();
@@ -179,7 +179,7 @@ function onCellChange(payload: { rowIndex: number; column: string; value: unknow
  * <p>这里只负责<b>明确报错</b>。真正的拦截在表格组件里已经做完：
  * 非法 JSON 根本没登记进批次，所以「应用」时不会生成这条 UPDATE。</p>
  *
- * <p>🔴 不在这里 {@code loadData()} 重查：重查会把用户刚敲进去的半个 JSON 冲掉，
+ * <p> 不在这里 {@code loadData()} 重查：重查会把用户刚敲进去的半个 JSON 冲掉，
  * 而非法输入正是「还没敲完」的高发状态 —— 输入 {@code {} 的右半边之前本来就非法。
  * 报错 + 标红足够，交还控制权给用户的键盘。</p>
  */
@@ -223,7 +223,7 @@ interface ApplyOutcome {
 }
 
 /**
- * 🔴 逐条执行，遇错即停
+ *  逐条执行，遇错即停
  *
  * <p>刻意<b>不并行</b>：这些语句是同一批次里的有序改动（INSERT → UPDATE → DELETE），
  * 并行会让「先插后改」的顺序失效，产生难以复现的数据错乱。</p>
@@ -255,7 +255,7 @@ async function runSequential(connectionId: string, sqls: string[]): Promise<Appl
 async function onApplyConfirm() {
   if (!selectedTable.value || !selectedConnectionId.value) return;
 
-  // 🔴 用与预览同一个来源拿语句，保证「所见即所执行」
+  // 用与预览同一个来源拿语句，保证「所见即所执行」
   const sqls = editor.pendingSqls();
   if (!sqls.length) {
     message.warning('没有可执行的语句');
@@ -349,7 +349,7 @@ onMounted(() => {
     <!-- 主体：左树 + 右表 -->
     <div class="main">
       <!--
-        🔴 走事件而不是 :on-select prop：ObjectTree 原来两套入口并存，
+         走事件而不是 :on-select prop：ObjectTree 原来两套入口并存，
         SQL 页面用 @select（组件根本没 emit，监听是死的）、数据页用 prop，
         结果 SQL 页点表毫无反应却没人发现。现在统一为 emit('select')。
         左侧栏也用与 SQL 页同一套卡片，两个页面并排看才不会一半有边框一半没有。
@@ -359,7 +359,7 @@ onMounted(() => {
       </div>
 
       <div class="right-panel card">
-        <!-- 🔴 未选表时给出明确引导：空白表格让人分不清是「没数据」还是「没选表」 -->
+        <!-- 未选表时给出明确引导：空白表格让人分不清是「没数据」还是「没选表」 -->
         <div v-if="!selectedTable" class="empty-state">
           <NEmpty description="请从左侧选择一张表" size="large">
             <template #extra>
@@ -413,7 +413,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- 🔴 先预览 SQL 再应用 -->
+    <!-- 先预览 SQL 再应用 -->
     <SqlPreviewDialog
       v-model:visible="previewVisible"
       :sql="previewSqls"

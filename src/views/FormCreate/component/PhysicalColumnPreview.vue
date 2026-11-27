@@ -50,7 +50,7 @@ const mapped = computed<AvueFieldVO | null>(() => {
  20261003-chenweihua：字段属性面板"物理列映射预览"挂件（计划 C1）
        展示当前选中字段发布后对应的物理列：fe_frm_xxx.f_yyy | VARCHAR(255) | 必填
        数据来源 B3 /avue/meta/fields（只读，懒加载并缓存，不写任何后端）；
-       未发布（父级未拿到物理表名）时提示"发布后生成"，不打断设计器。 
+       未发布（父级未拿到物理表名）时提示"发布后生成"，不打断设计器。
 -->
   <span v-if="tableName" class="physical-column-preview" title="字段物理列映射预览">
     <ElIcon><Coin /></ElIcon>

@@ -250,7 +250,7 @@ const transportHandles: ImTransportHandlesRef = {
   }
 };
 
-// ========== 网络质量 ==========
+// 网络质量
 
 /** 后端可用性快速检测（带 Authorization） */
 export async function checkBackendAvailable(): Promise<boolean> {
@@ -301,7 +301,7 @@ function notifyConnectionError(strategy: string, message: string) {
   });
 }
 
-// ========== 连接状态监听 ==========
+// 连接状态监听
 
 export function addConnectionListener(listener: Parameters<typeof connectionListeners.add>[0]) {
   connectionListeners.add(listener);
@@ -323,7 +323,7 @@ export function getNetworkQuality(): NetworkQuality {
   return strategyRt.quality;
 }
 
-// ========== URL 解析（im-connection-urls） ==========
+// URL 解析（im-connection-urls）
 
 function getAuthToken(): string {
   return getImAuthToken();
@@ -349,7 +349,7 @@ function getSseUrl(): string {
   return buildImSseUrl();
 }
 
-// ========== 消息处理 ==========
+// 消息处理
 
 function handleMessage(data: any) {
   if (isAppUnmounted()) return;
@@ -372,7 +372,7 @@ function handleMessage(data: any) {
   }
 }
 
-// ========== 智能心跳（页面可见性感知） ==========
+// 智能心跳（页面可见性感知）
 
 function startSmartHeartbeat() {
   imHeartbeat.start({
@@ -405,7 +405,7 @@ function stopHeartbeat() {
   imHeartbeat.stop();
 }
 
-// ========== 消息队列（内存 + IndexedDB outbox） ==========
+// 消息队列（内存 + IndexedDB outbox）
 
 function enqueuePending(msg: any) {
   enqueuePendingMessage(messageQueue, msg);
@@ -452,7 +452,7 @@ function applyTransports(next: ReturnType<typeof snapshotTransports>) {
   isPollingActive = next.isPollingActive;
 }
 
-// ========== 连接状态更新 ==========
+// 连接状态更新
 
 function cleanupInactiveConnections(activeStrategy: ConnectionStrategy) {
   applyTransports(cleanupInactiveTransports(activeStrategy, snapshotTransports()));
@@ -519,7 +519,7 @@ async function registerCurrentDevice() {
 /**
  * 离线消息补拉：进行中去重 + 失败短冷却。
  *
- * handleConnectionOpen 在**每次**通道打开时都会调一次，而后端 /offline 是 drainQueue
+ * handleConnectionOpen 在每次通道打开时都会调一次，而后端 /offline 是 drainQueue
  * （破坏性排空：拉走后队列就空了）。通道抖动/重连风暴时，同一批消息会被反复拉，
  * 既没有新消息可 ingest，又把 /fe/im/message/offline 打到限流(429)。
  * 去重保证同一时刻最多一个在飞请求；冷却让刚成功/刚失败的一轮风暴里不再连发。
@@ -591,7 +591,7 @@ function handleConnectionFailure() {
   setStrategyCooldown(currentStrategy.value, 5000);
 }
 
-// ========== 传输建连（WS / SSE / WT / Poll） ==========
+// 传输建连（WS / SSE / WT / Poll）
 
 const transportConnectors = createImTransportConnectors({
   handles: transportHandles,
@@ -653,7 +653,7 @@ async function connectSSE(): Promise<boolean> {
   return transportConnectors.connectSSE();
 }
 
-// ========== 策略尝试 ==========
+// 策略尝试
 
 async function tryStrategy(strategy: ConnectionStrategy): Promise<boolean> {
   currentStrategy.value = strategy;
@@ -688,7 +688,7 @@ async function tryStrategy(strategy: ConnectionStrategy): Promise<boolean> {
   });
 }
 
-// ========== 后端不可用检测 ==========
+// 后端不可用检测
 
 function disableAllStrategies(reason: string) {
   if (backendNotAvailable) return;
@@ -720,7 +720,7 @@ function recoverBackendConnection() {
   setTimeout(() => connect(), 1000);
 }
 
-// ========== 主连接入口 ==========
+// 主连接入口
 
 export async function connect() {
   // 多 Tab：仅 Leader 持有实时连接（imForceSelfConnect=1 时关键页可自连）
@@ -770,7 +770,7 @@ export async function connect() {
   }
 }
 
-// ========== 断开连接 ==========
+// 断开连接
 
 /**
  * @param silent 是否静默（不广播「已断开」）。
@@ -805,7 +805,7 @@ export function disconnect(silent = false) {
   }
 }
 
-// ========== 发送消息 ==========
+// 发送消息
 
 function sendRaw(data: string) {
   sendImRaw(data, {
@@ -864,7 +864,7 @@ export async function trySendTyping(payload: {
   return false;
 }
 
-// ========== 重连调度（快速退避 + 短窗熔断）==========
+// 重连调度（快速退避 + 短窗熔断）
 
 function scheduleReconnect() {
   const decision = decideReconnectSchedule({
@@ -912,7 +912,7 @@ function scheduleReconnect() {
   }, decision.delayMs);
 }
 
-// ========== 状态查询 ==========
+// 状态查询
 
 export async function isActive(): Promise<boolean> {
   if (currentStrategy.value === 'websocket') {
@@ -945,7 +945,7 @@ export function getConnectionStats() {
   });
 }
 
-// ========== 强制切换策略 ==========
+// 强制切换策略
 
 export function switchStrategy(strategy: ConnectionStrategy) {
   disconnect();
@@ -955,7 +955,7 @@ export function switchStrategy(strategy: ConnectionStrategy) {
   connect();
 }
 
-// ========== 多 Tab 领导权 ==========
+// 多 Tab 领导权
 
 let tabLeadershipWired = false;
 
@@ -1010,7 +1010,7 @@ export function applyRealtimeMessage(data: unknown) {
   handleMessage(data);
 }
 
-// ========== 导出 ==========
+// 导出
 // 系统通知权限不在这里申请：见 im-browser-notification.ts，只在「首次收到消息」时才弹横幅。
 
 export default {

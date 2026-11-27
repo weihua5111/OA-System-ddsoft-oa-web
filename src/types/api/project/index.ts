@@ -5,7 +5,7 @@
  */
 
 /**
- * ========== 通用类型 ==========
+ * 通用类型
  */
 
 /** 通用 API 响应结果 */
@@ -33,7 +33,7 @@ export interface DictItem {
 }
 
 /**
- * ========== 项目模块 ==========
+ * 项目模块
  */
 
 /** 项目信息 */
@@ -75,7 +75,7 @@ export interface ProjectQuery {
 }
 
 /**
- * ========== 任务模块 ==========
+ * 任务模块
  */
 
 /** 任务状态枚举 */
@@ -177,7 +177,7 @@ export interface TaskCount {
 }
 
 /**
- * ========== 业务流程模块 ==========
+ * 业务流程模块
  */
 
 /** 流程实例信息 */
@@ -242,7 +242,7 @@ export type FlowStatusType = 'all' | 'urgent' | 'commonly' | 'timeout';
 export type FlowListType = 'todo' | 'done' | 'cc' | 'start';
 
 /**
- * ========== 会议模块 ==========
+ * 会议模块
  */
 
 /** 会议状态 */
@@ -304,7 +304,7 @@ export interface MeetingCount {
 }
 
 /**
- * ========== 日程管理模块 ==========
+ * 日程管理模块
  */
 
 /** 日程类型 */
@@ -383,7 +383,7 @@ export interface ScheduleQuery {
 }
 
 /**
- * ========== 打卡考勤模块 ==========
+ * 打卡考勤模块
  */
 
 /** 打卡记录 */
@@ -428,7 +428,7 @@ export interface CheckInStatistics {
 }
 
 /**
- * ========== 值班管理模块 ==========
+ * 值班管理模块
  */
 
 /** 值班人员 */
@@ -466,7 +466,7 @@ export interface DutyQuery {
 }
 
 /**
- * ========== 排行榜管理模块 ==========
+ * 排行榜管理模块
  */
 
 /** 排行项 */
@@ -499,7 +499,7 @@ export interface RankingQuery {
 }
 
 /**
- * ========== 新闻公告模块 ==========
+ * 新闻公告模块
  */
 
 /** 新闻分类 */
@@ -545,7 +545,7 @@ export interface NewsQuery {
 }
 
 /**
- * ========== 看板模块 ==========
+ * 看板模块
  */
 
 /** 看板列 */
@@ -589,7 +589,7 @@ export interface KanbanBoard {
 }
 
 /**
- * ========== 甘特图类型 ==========
+ * 甘特图类型
  */
 
 /** 甘特图任务项 */
@@ -625,7 +625,7 @@ export interface GanttConfig {
 }
 
 /**
- * ========== 数据分析模块 ==========
+ * 数据分析模块
  */
 
 /** 项目统计数据 */
@@ -671,7 +671,7 @@ export interface ProjectAnalysisData {
 }
 
 /**
- * ========== 首页面板配置 ==========
+ * 首页面板配置
  */
 
 /** 首页面板布局项 */
@@ -700,7 +700,7 @@ export interface ProjectHomeConfig {
 }
 
 /**
- * ========== 工作小组模块 ==========
+ * 工作小组模块
  */
 
 /** 成员任务进度 */
@@ -739,7 +739,7 @@ export interface ProjectMember {
 }
 
 /**
- * ========== 通讯录模块 ==========
+ * 通讯录模块
  */
 
 /** 部门信息 */

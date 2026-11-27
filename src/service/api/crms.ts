@@ -2,8 +2,8 @@
  * CMR 客户关系管理中台 —— 前端唯一数据出口
  *
  * 20261026-chenweihua（与 docs/20261026-CMR模块-前后端对接契约.md 对齐）：
- * - 全部接口走 `src/service/request` 的 `request`，**不新建 axios 实例**（规范 §1.2）。
- * - **不挂 mock 开关**：静默回退假数据会掩盖真实鉴权/接口错误，联调时无法定位；
+ * - 全部接口走 `src/service/request` 的 `request`，不新建 axios 实例（规范 §1.2）。
+ * - 不挂 mock 开关：静默回退假数据会掩盖真实鉴权/接口错误，联调时无法定位；
  *   后端报错必须原样冒出来。
  * - 通用 CRUD 由 `createCrudApi` 工厂生成，保证 27 个资源的接口形状完全一致，
  *   也保证新增资源时不会出现「有的资源是 /page 有的不是」这种分叉。
@@ -167,7 +167,7 @@ async function request<T = unknown>(config: Parameters<typeof flatRequest>[0]): 
   return res.data as T;
 }
 
-/* ============================ 日期归一 ============================ */
+/* 日期归一 */
 
 /** 需要归一为 `yyyy-MM-dd HH:mm:ss` 的字段（后端 LocalDateTime 严格按此格式反序列化） */
 const DATETIME_FIELDS = new Set([
@@ -295,7 +295,7 @@ function parseJsonTextArray<T>(value: unknown): T[] {
   }
 }
 
-/* ============================ 通用 CRUD 工厂 ============================ */
+/* 通用 CRUD 工厂 */
 
 /**
  * 生成资源的标准 6 个接口。
@@ -348,19 +348,19 @@ function createCrudApi<T, Q extends object, C extends object>(res: string, mapIt
   };
 }
 
-/* ============================ 置顶 / 取消置顶（BP-14） ============================ */
+/* 置顶 / 取消置顶（BP-14） */
 
 /**
  * 置顶 / 取消置顶（BP-14）。
  *
  * 20261105-chenweihua：原型 9 个列表页的行内都有「置顶」按钮、底栏「更多操作⌄」里都有
- * 「置顶记录」，两处是**同一个动作**：改记录上的 is_top 标记，置顶的记录在列表里排最前。
+ * 「置顶记录」，两处是同一个动作：改记录上的 is_top 标记，置顶的记录在列表里排最前。
  *
  * <p>端点形状统一为 `POST /crm/{domain}/top`，body `{ ids: [], top: boolean }` ——
  * 行内动作传单元素集合即可，同一个端点覆盖行内与批量两种场景，
  * 权限复用各域的 edit 位（置顶只是列表位置的快捷标记，不是独立业务动作）。
  *
- * <p>口径说明：置顶是**全局标记**（与 is_key 重点客户同性质），不是「个人置顶」——
+ * <p>口径说明：置顶是全局标记（与 is_key 重点客户同性质），不是「个人置顶」——
  * 个人置顶需要「置顶记录表 + 列表排序用 EXISTS 子查询」，与 CRM 域「零裸 SQL / 零 XML」
  * 的硬约束冲突；标志位列可以直接用 LambdaQueryWrapper 排序。
  * 口径写在迁移 V20261105_01__crm_top_flag.sql 的注释里，将来可升级为个人置顶。
@@ -369,7 +369,7 @@ export function setCrmTop(domain: string, ids: string[], top: boolean) {
   return request<number>({ url: `/crm/${domain}/top`, method: 'post', data: { ids, top } });
 }
 
-/* ============================ 单据详情（BP-04） ============================ */
+/* 单据详情（BP-04） */
 
 /**
  * 单据详情请求工厂（BP-04）。
@@ -450,13 +450,13 @@ export function startCrmTask(id: string) {
  *
  * 20261104-chenweihua：此前页面上「未能完成」按钮调的是 finish 接口，
  * 而 finish 只会把状态写成 finished —— 用户点「未能完成」、
- * 页面提示「已标记为未完成」，库里记的却是**已完成**。
+ * 页面提示「已标记为未完成」，库里记的却是已完成。
  */
 export function unfinishCrmTask(id: string, result?: string) {
   return request<undefined>({ url: `/crm/task/${id}/unfinish`, method: 'post', data: { result } });
 }
 
-/* ---------------- 任务评论（20261123，两级回复，免审核） ---------------- */
+/* 任务评论（20261123，两级回复，免审核） */
 
 /** 评论分页：一级评论 + 子回复 + 点赞数/已赞态（服务端批量装配） */
 export function fetchCrmTaskCommentPage(taskId: string, pageNum: number, pageSize: number) {
@@ -497,7 +497,7 @@ export function acceptCrmTaskComment(commentId: string, flag: '0' | '1') {
   return request<undefined>({ url: `/crm/task/comment/${commentId}/accept`, method: 'post', params: { flag } });
 }
 
-/* ============================ 客户域 ============================ */
+/* 客户域 */
 
 /**
  * 客户的协作人还原成数组。
@@ -566,7 +566,7 @@ export const crmContactApi = createCrudApi<CrmContact, CrmContactQuery, CrmConta
  * 操作日志查询参数：去掉空值。
  *
  * 20261102-chenweihua：后端的时间参数是 `yyyy-MM-dd HH:mm:ss`，
- * 空值必须**整个键都不发** —— 发 `timeStart=`（空串）或 `timeStart=null`
+ * 空值必须整个键都不发 —— 发 `timeStart=`（空串）或 `timeStart=null`
  * 会被 Spring 当成非法日期解析，直接 500。
  */
 function opLogParams(params?: CrmOpLogQuery | CrmOwnershipQuery): Record<string, unknown> {
@@ -585,7 +585,7 @@ function opLogParams(params?: CrmOpLogQuery | CrmOwnershipQuery): Record<string,
  *
  * 20261102-chenweihua：原型《线索详情》的「操作日志」页签用这个接口。
  * 时间参数是 `yyyy-MM-dd HH:mm:ss`（后端 LocalDateTime 的接收格式），
- * **不是**时间戳 —— 这里不经过请求体的日期归一，必须自己格式化。
+ * 不是时间戳 —— 这里不经过请求体的日期归一，必须自己格式化。
  */
 export function getCrmLeadOpLog(id: string, params?: CrmOpLogQuery) {
   return request<CrmPageResult<CrmBizChangeLog>>({
@@ -663,7 +663,7 @@ export const crmFollowupApi = createCrudApi<CrmFollowup, CrmFollowupQuery, CrmFo
   mapFollowupAttachments
 );
 
-/* ============================ 商机 / 订单 / 审批 ============================ */
+/* 商机 / 订单 / 审批 */
 
 export const crmOpportunityApi = createCrudApi<CrmOpportunity, CrmOpportunityQuery, CrmOpportunityCmd>('opportunity');
 
@@ -712,7 +712,7 @@ export function revokeCrmApproval(id: string) {
   return request<undefined>({ url: `/crm/approval/${id}/revoke`, method: 'post' });
 }
 
-/* ============================ 财务域 ============================ */
+/* 财务域 */
 
 export const crmPaymentPlanApi = createCrudApi<CrmPaymentPlan, CrmPaymentPlanQuery, CrmPaymentPlanCmd>('payment-plan');
 
@@ -783,7 +783,7 @@ export function approveCrmReimbursement(id: string, body: CrmApprovalActionCmd) 
   return request<undefined>({ url: `/crm/reimbursement/${id}/approve`, method: 'post', data: body });
 }
 
-/* ============================ 工单 / 办公域 ============================ */
+/* 工单 / 办公域 */
 
 export const crmWorkOrderApi = createCrudApi<CrmWorkOrder, CrmWorkOrderQuery, CrmWorkOrderCmd>('work-order');
 
@@ -835,7 +835,7 @@ export function cancelCrmSchedule(id: string) {
 
 export const crmWorkReportApi = createCrudApi<CrmWorkReport, CrmWorkReportQuery, CrmWorkReportCmd>('work-report');
 
-/* ============================ 营销域 ============================ */
+/* 营销域 */
 
 export const crmTargetApi = createCrudApi<CrmTarget, CrmTargetQuery, CrmTargetCmd>('target');
 
@@ -844,7 +844,7 @@ export const crmCampaignApi = createCrudApi<CrmCampaign, CrmCampaignQuery, CrmCa
 /**
  * 营销活动状态流转。
  *
- * 20261026-chenweihua：状态必须放在 **body** 里 ——
+ * 20261026-chenweihua：状态必须放在 body 里 ——
  * 后端 `CampaignController.changeStatus` 是 `@RequestBody CampaignStatusCmd`，
  * 放 query string 会直接 400（Required request body is missing）。
  */
@@ -931,7 +931,7 @@ export function handleCrmCustomerCare(
   return request<undefined>({ url: `/crm/customer-care/${id}/handle`, method: 'post', data: body });
 }
 
-/* ============================ 群发 / 记录域 ============================ */
+/* 群发 / 记录域 */
 
 export const crmSmsTaskApi = createCrudApi<CrmSmsTask, CrmSmsTaskQuery, CrmSmsTaskCmd>('sms-task');
 
@@ -953,7 +953,7 @@ export function auditCrmEmailTask(id: string, body: CrmMassSendAuditCmd) {
  * 20261102-chenweihua：后端此前没有 /send 端点，`MassSendStatusEnum.SENT` 全工程无写入点，
  * 审核通过后任务永远停在「待发送」。
  *
- * <p>**落库模拟，未接真实通道**：宿主有 SMS4J 通道，但 CRM 模块没依赖它、也没服务商配置；
+ * <p>落库模拟，未接真实通道：宿主有 SMS4J 通道，但 CRM 模块没依赖它、也没服务商配置；
  * 通道对接属 BP-06 范围。前端在按钮上如实标注。
  */
 export function sendCrmSmsTask(id: string) {
@@ -965,7 +965,7 @@ export function sendCrmEmailTask(id: string) {
   return request<undefined>({ url: `/crm/email-task/${id}/send`, method: 'post' });
 }
 
-/* ============================ 模板库 / 自动祝福（BP-07） ============================ */
+/* 模板库 / 自动祝福（BP-07） */
 
 /**
  * 模板分类接口。
@@ -1028,7 +1028,7 @@ export const crmImportRecordApi = createCrudApi<CrmImportRecord, CrmImportRecord
   'import-record'
 );
 
-/* ============================ 批量导入流程（BP-06） ============================ */
+/* 批量导入流程（BP-06） */
 
 /**
  * 取导入模板描述（BP-06）。
@@ -1041,7 +1041,7 @@ export function fetchCrmImportTemplate(module: string) {
   return request<CrmImportTemplate>({
     url: `/crm/import/${module}/template`,
     method: 'get',
-    // 20261103-chenweihua：模块未接入是**预期内的业务分支**
+    // 20261103-chenweihua：模块未接入是预期内的业务分支
     // （后端回 code=400 + 「「商机」的批量导入尚未接入…」），
     // 由向导自己在弹窗里用一条常驻说明讲清楚。
     // 不加这一行，全局错误提示会先弹一句「请求失败：GET /crm/import/opportunity/template …」，
@@ -1053,7 +1053,7 @@ export function fetchCrmImportTemplate(module: string) {
 /**
  * 取批量导入模块清单（BP-06）。
  *
- * 20261102-chenweihua：清单由**后端声明**（枚举列域 + 注册表列已接入），
+ * 20261102-chenweihua：清单由后端声明（枚举列域 + 注册表列已接入），
  * 前端不再自己维护一份「哪些模块支持导入」的常量 ——
  * 两份清单迟早对不上，对不上时表现是「按钮能点，点了说没接入」。
  */
@@ -1064,7 +1064,7 @@ export function fetchCrmImportModules() {
 /**
  * 上传文件并预览（BP-06）。
  *
- * 20261102-chenweihua：**文件在服务端解析**，前端不引 xlsx 库 ——
+ * 20261102-chenweihua：文件在服务端解析，前端不引 xlsx 库 ——
  * 一是省几百 KB 的包体，二是「前端认识的表头」与「后端认识的表头」必须一致，
  * 解析放服务端才不会出现两边对不上。
  */
@@ -1109,7 +1109,7 @@ export const crmExportApi = {
   }
 };
 
-/* ============================ 统计 ============================ */
+/* 统计 */
 
 /** 工作台概览 */
 export function fetchCrmDashboard() {
@@ -1134,8 +1134,8 @@ export function fetchCrmPerformance(params?: { year?: number | null; quarter?: n
 /**
  * 销售排名。
  *
- * 20261031-chenweihua：dimension 是**指标口径**（8 个指标集的 key，或旧的 amount / count / customer），
- * groupBy 是**分组维度**（personal / dept）—— 两个是不同维度的东西，不能混用一个入参。
+ * 20261031-chenweihua：dimension 是指标口径（8 个指标集的 key，或旧的 amount / count / customer），
+ * groupBy 是分组维度（personal / dept）—— 两个是不同维度的东西，不能混用一个入参。
  */
 export function fetchCrmRank(params?: {
   /** 指标口径 */
@@ -1328,7 +1328,7 @@ export function fetchCrmBizGrowth(params?: {
   return request<CrmBizGrowthVO[]>({ url: '/crm/stat/biz-growth', method: 'get', params: query });
 }
 
-/* ============ 产品主数据（BP-13） ============ */
+/* 产品主数据（BP-13） */
 
 /** 产品分页列表 */
 export function fetchCrmProductPage(params: {

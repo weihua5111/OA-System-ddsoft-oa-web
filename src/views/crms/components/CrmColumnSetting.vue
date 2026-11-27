@@ -9,7 +9,7 @@
  * 与原型不一致，这里按原型改成一张表。
  *
  * 20261026-chenweihua：拖拽用 vuedraggable（项目已在依赖里），
- * 拖动的是**全部列的顺序**而不是「已显示的列」——
+ * 拖动的是全部列的顺序而不是「已显示的列」——
  * 用户取消勾选某列后再勾回来，位置还在原处。
  *
  * 20261026-chenweihua：v-model 同时接受两种形态 ——
@@ -174,7 +174,7 @@ function setSort(key: string, order: 'asc' | 'desc'): void {
             <span class="crm-column-setting__cell crm-column-setting__cell--handle">
               <!--
  20261103-chenweihua：⠿ 这个 Unicode 拖拽符与相邻文字不对齐，
-                   换成 lucide 的 grip-vertical（六个点的标准拖拽手柄）。 
+                   换成 lucide 的 grip-vertical（六个点的标准拖拽手柄）。
 -->
               <span class="crm-column-setting__handle" title="拖动调整顺序">
                 <i class="i-lucide-grip-vertical" />

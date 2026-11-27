@@ -16,7 +16,7 @@ import type {
   CrmPaymentPlanStatus
 } from './types';
 
-// ==================== 基础数据 ====================
+// 基础数据
 
 const ownerNames = ['张三', '李四', '王五', '赵六', '孙七', '周八'];
 const ownerIds = ['owner_001', 'owner_002', 'owner_003', 'owner_004', 'owner_005', 'owner_006'];
@@ -71,7 +71,7 @@ const contractNames = [
   '信息安全服务合同'
 ];
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -110,7 +110,7 @@ function generateInvoiceNo(): string {
   return `${prefix}${year}${seq}`;
 }
 
-// ==================== 数据生成器 ====================
+// 数据生成器
 
 function generatePaymentPlan(contractId: string, contractAmount: number, signedDate: string): CrmPaymentPlan[] {
   const plans: CrmPaymentPlan[] = [];
@@ -239,14 +239,14 @@ function generateContract(index: number): CrmContract {
   };
 }
 
-// ==================== 生成完整数据 ====================
+// 生成完整数据
 
 const allContracts: CrmContract[] = [];
 for (let i = 0; i < 80; i++) {
   allContracts.push(generateContract(i));
 }
 
-// ==================== 导出函数 ====================
+// 导出函数
 
 /** 获取合同列表 */
 export function getMockContractList(query: CrmContractQuery): { rows: CrmContract[]; total: number } {

@@ -66,10 +66,10 @@ interface Props {
   modeler: BpmnModelerType | null;
 }
 
-// ==================== 消息提示 ====================
+// 消息提示
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 当前选中的元素 */
 const selectedElement = ref<BpmnElement | null>(null);
@@ -89,7 +89,7 @@ const documentation = ref<string>('');
 /** 监听选择变化 */
 const isSelectionChanging = false;
 
-// ==================== 用户任务属性状态 ====================
+// 用户任务属性状态
 
 /** 分配类型 */
 const assignType = ref<'user' | 'candidateUsers' | 'candidateGroups' | 'expression' | 'initiator'>('user');
@@ -106,7 +106,7 @@ const candidateGroups = ref<string[]>([]);
 /** 表达式 */
 const expression = ref<string>('');
 
-// ==================== 表单配置状态 ====================
+// 表单配置状态
 
 /** 表单选项列表 */
 const formOptions = ref<{ label: string; value: string | number }[]>([]);
@@ -123,7 +123,7 @@ const fieldsWrite = ref<boolean>(true);
 /** 字段权限 - 必填 */
 const fieldsRequired = ref<boolean>(false);
 
-// ==================== 跳转规则状态 ====================
+// 跳转规则状态
 
 /** 允许回退 */
 const allowBack = ref<boolean>(true);
@@ -137,7 +137,7 @@ const allowWithdraw = ref<boolean>(true);
 /** 允许驳回 */
 const allowReject = ref<boolean>(true);
 
-// ==================== 多实例配置状态 ====================
+// 多实例配置状态
 
 /** 多实例类型 */
 const multiInstanceType = ref<'none' | 'parallel' | 'sequential'>('none');
@@ -151,7 +151,7 @@ const loopCharacteristicsValue = ref<number>(0);
 /** 完成条件表达式 */
 const completionCondition = ref<string>('');
 
-// ==================== 超时配置状态 ====================
+// 超时配置状态
 
 /** 是否启用时限 */
 const hasTimeLimit = ref<boolean>(false);
@@ -165,7 +165,7 @@ const timeLimitValue = ref<number>(24);
 /** 超时动作 */
 const timeLimitAction = ref<'autoPass' | 'autoReject' | 'notify' | 'transfer'>('notify');
 
-// ==================== 连线条件状态 ====================
+// 连线条件状态
 
 /** 条件类型 */
 const conditionType = ref<'none' | 'expression' | 'script'>('none');
@@ -176,7 +176,7 @@ const conditionExpression = ref<string>('');
 /** 条件脚本 */
 const conditionScript = ref<string>('');
 
-// ==================== 监听器配置状态 ====================
+// 监听器配置状态
 
 /** 监听器列表 */
 const listeners = ref<
@@ -244,7 +244,7 @@ const executionEventOptions = [
   { label: '采取', value: 'take' }
 ];
 
-// ==================== 服务任务配置状态 ====================
+// 服务任务配置状态
 
 /** 服务任务实现类型 */
 const implementationType = ref<'class' | 'expression' | 'delegateExpression' | 'callActivity' | 'script'>('class');
@@ -267,7 +267,7 @@ const async = ref<boolean>(false);
 /** 服务任务排除 */
 const exclusive = ref<boolean>(false);
 
-// ==================== 事件配置状态 ====================
+// 事件配置状态
 
 /** 开始事件类型 */
 const startEventType = ref<'none' | 'timer' | 'signal' | 'message' | 'error'>('none');
@@ -293,7 +293,7 @@ const endEventType = ref<'none' | 'error' | 'terminate' | 'cancel'>('none');
 /** 错误编码 */
 const errorRef = ref<string>('');
 
-// ==================== 网关配置状态 ====================
+// 网关配置状态
 
 /** 默认流出路径 */
 const defaultFlow = ref<string>('');
@@ -301,7 +301,7 @@ const defaultFlow = ref<string>('');
 /** 网关方向 */
 const gatewayDirection = ref<'mixed' | 'diverging' | 'converging' | 'Diverging' | 'Converging'>('mixed');
 
-// ==================== 连线条件扩展状态 ====================
+// 连线条件扩展状态
 
 /** 脚本类型 */
 const scriptType = ref<'javascript' | 'groovy'>('javascript');
@@ -309,7 +309,7 @@ const scriptType = ref<'javascript' | 'groovy'>('javascript');
 /** 脚本内容 */
 const scriptContent = ref<string>('');
 
-// ==================== 超时配置扩展状态 ====================
+// 超时配置扩展状态
 
 /** 时限单位 */
 const timeLimitUnit = ref<'hour' | 'day' | 'minute'>('hour');
@@ -323,17 +323,17 @@ const reminderInterval = ref<number>(1);
 /** 提醒单位 */
 const reminderUnit = ref<'hour' | 'day'>('hour');
 
-// ==================== 调用流程选项 ====================
+// 调用流程选项
 
 /** 调用流程选项列表 */
 const calledProcessOptions = ref<{ label: string; value: string }[]>([]);
 
-// ==================== 角色选项 ====================
+// 角色选项
 
 /** 角色选项列表 */
 const roleOptions = ref<{ label: string; value: string }[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否为用户任务 */
 const isUserTask = computed(() => elementType.value === 'bpmn:UserTask');
@@ -422,7 +422,7 @@ function getListenerEventOptions(elementType: string) {
   return listenerEventOptions;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   if (props.modeler) {
@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
   removeEventListeners();
 });
 
-// ==================== 监听 ====================
+// 监听
 
 watch(
   () => props.modeler,
@@ -449,7 +449,7 @@ watch(
   }
 );
 
-// ==================== 加载选项数据 ====================
+// 加载选项数据
 
 /**
  * 加载表单选项列表
@@ -498,7 +498,7 @@ async function loadCalledProcessOptions() {
   }
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 设置事件监听
@@ -914,7 +914,7 @@ function clearProperties() {
   gatewayDirection.value = 'mixed';
 }
 
-// ==================== 更新属性方法 ====================
+// 更新属性方法
 
 /**
  * 更新元素名称
@@ -1340,7 +1340,7 @@ function updateEndEventProperties() {
   }
 }
 
-// ==================== 监听器方法 ====================
+// 监听器方法
 
 /**
  * 添加监听器
@@ -1490,7 +1490,7 @@ function updateListenerProperties() {
   }
 }
 
-// ==================== 暴露 ====================
+// 暴露
 
 defineExpose({
   selectedElement,

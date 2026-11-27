@@ -43,7 +43,7 @@ defineOptions({ name: 'WorkflowHeapMonitor' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const autoRefresh = ref(true);
 const refreshInterval = 30000;
@@ -78,7 +78,7 @@ const gcHistory = ref<
 // 历史报表数据 - 2026-06-08 从API获取
 const heapReportData = ref<{ time: string; used: number; max: number }[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 const heapUsedGB = computed(() => {
   return (heapStatus.value.heapUsed / 1024 / 1024 / 1024).toFixed(2);
 });
@@ -150,7 +150,7 @@ const gcHistoryColumns: DataTableColumns = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载堆内存监控数据
@@ -347,7 +347,7 @@ function stopAutoRefresh() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadHeapData();
   startAutoRefresh();

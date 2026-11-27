@@ -55,9 +55,7 @@ const rows = computed(() =>
     .sort((a, b) => resultWeight(a) - resultWeight(b) || b.checkedAt.localeCompare(a.checkedAt))
 );
 
-// ============================================================
 // 闭环动作（重筛 / 人工闭环）：处理说明是闭环依据，必填
-// ============================================================
 
 /** 每条核验的处理说明草稿，键为核验 id；闭环成功后清空 */
 const drafts = reactive<Record<string, string>>({});

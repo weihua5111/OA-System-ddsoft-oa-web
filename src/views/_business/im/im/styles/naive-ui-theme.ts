@@ -7,7 +7,7 @@
  * @date 2026-04-26
  */
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** Naive UI 主题配置类型 */
 export interface ThemeConfig {
@@ -15,7 +15,7 @@ export interface ThemeConfig {
   components?: Record<string, Record<string, string>>;
 }
 
-// ==================== Ant Design Vue 颜色常量 ====================
+// Ant Design Vue 颜色常量
 
 /** 与j前端一致的字体颜色 */
 const FONT_COLORS = {
@@ -53,13 +53,13 @@ const BRAND_COLORS = {
   info: '#909399'
 };
 
-// ==================== Naive UI 主题变量配置 ====================
+// Naive UI 主题变量配置
 
 /**
  * Naive UI 公共主题变量 - 与 Ant Design Vue 样式对齐
  */
 export const commonThemeVars = {
-  // ===== 基础颜色 =====
+  // 基础颜色
   primaryColor: BRAND_COLORS.primary,
   primaryColorHover: BRAND_COLORS.primaryHover,
   primaryColorPressed: '#096dd9',
@@ -85,21 +85,21 @@ export const commonThemeVars = {
   infoColorPressed: '#82848a',
   infoColorSuppl: '#909399',
 
-  // ===== 文字颜色 =====
+  // 文字颜色
   textColorBase: FONT_COLORS.primaryText,
   textColor1: FONT_COLORS.primaryText,
   textColor2: FONT_COLORS.secondaryText,
   textColor3: FONT_COLORS.placeholderText,
   textColorDisabled: FONT_COLORS.disabledText,
 
-  // ===== 边框和阴影 =====
+  // 边框和阴影
   borderColor: BORDER_COLORS.border,
   borderColorBase: '#d9d9d9',
   dividerColor: BORDER_COLORS.divider,
   borderRadius: '4px',
   borderRadiusSmall: '2px',
 
-  // ===== 背景颜色 =====
+  // 背景颜色
   bodyColor: '#ffffff',
   cardColor: '#ffffff',
   modalColor: '#ffffff',
@@ -109,7 +109,7 @@ export const commonThemeVars = {
   tableColorHover: '#f5f5f5',
   tableColorStriped: '#fafafa',
 
-  // ===== 高度 =====
+  // 高度
   height: '32px',
   heightMini: '24px',
   heightSmall: '28px',
@@ -117,7 +117,7 @@ export const commonThemeVars = {
   heightLarge: '40px',
   heightHuge: '48px',
 
-  // ===== 字体 =====
+  // 字体
   fontFamily: 'system-ui, -apple-system, "Noto Sans SC", "Noto Sans", sans-serif, "Noto Color Emoji"',
   fontSizeMini: '12px',
   fontSizeTiny: '12px',
@@ -126,11 +126,11 @@ export const commonThemeVars = {
   fontSizeLarge: '14px',
   fontSizeHuge: '16px',
 
-  // ===== 图标 =====
+  // 图标
   iconColor: FONT_COLORS.secondaryText,
   iconColorHover: FONT_COLORS.primaryText,
 
-  // ===== 滚动条 =====
+  // 滚动条
   scrollbarColor: 'rgba(0, 0, 0, 0.25)',
   scrollbarColorHover: 'rgba(0, 0, 0, 0.4)',
   scrollbarWidth: '8px',
@@ -138,7 +138,7 @@ export const commonThemeVars = {
   scrollbarBorderRadius: '4px'
 };
 
-// ==================== Tab 组件样式配置 ====================
+// Tab 组件样式配置
 
 /**
  * Tab 组件样式 - 对齐 Ant Design Tabs
@@ -170,7 +170,7 @@ export const tabThemeOverrides = {
   barHeightHover: '2px'
 };
 
-// ==================== Badge 组件样式配置 ====================
+// Badge 组件样式配置
 
 /**
  * Badge 组件样式 - 对齐 Ant Design Badge
@@ -192,7 +192,7 @@ export const badgeThemeOverrides = {
   colorPopover: BRAND_COLORS.error
 };
 
-// ==================== Avatar 组件样式配置 ====================
+// Avatar 组件样式配置
 
 /**
  * Avatar 组件样式 - 对齐 Ant Design Avatar
@@ -214,7 +214,7 @@ export const avatarThemeOverrides = {
   borderRadius: '50%'
 };
 
-// ==================== Button 组件样式配置 ====================
+// Button 组件样式配置
 
 /**
  * Button 组件样式 - 对齐 Ant Design Button
@@ -255,7 +255,7 @@ export const buttonThemeOverrides = {
   borderDefaultPressed: '#096dd9'
 };
 
-// ==================== Popover 组件样式配置 ====================
+// Popover 组件样式配置
 
 /**
  * Popover 组件样式 - 对齐 Ant Design Popover
@@ -275,7 +275,7 @@ export const popoverThemeOverrides = {
   textColor: FONT_COLORS.secondaryText
 };
 
-// ==================== Dropdown 组件样式配置 ====================
+// Dropdown 组件样式配置
 
 /**
  * Dropdown 组件样式 - 对齐 Ant Design Dropdown
@@ -302,7 +302,7 @@ export const dropdownThemeOverrides = {
   optionTextColorActive: BRAND_COLORS.primary
 };
 
-// ==================== Input 组件样式配置 ====================
+// Input 组件样式配置
 
 /**
  * Input 组件样式 - 对齐 Ant Design Input
@@ -331,7 +331,7 @@ export const inputThemeOverrides = {
   fontSizeLarge: '14px'
 };
 
-// ==================== Message 组件样式配置 ====================
+// Message 组件样式配置
 
 /**
  * Message 组件样式 - 对齐 Ant Design Message
@@ -347,7 +347,7 @@ export const messageThemeOverrides = {
   fontSize: '14px'
 };
 
-// ==================== Dialog 组件样式配置 ====================
+// Dialog 组件样式配置
 
 /**
  * Dialog 组件样式 - 对齐 Ant Design Modal
@@ -369,7 +369,7 @@ export const dialogThemeOverrides = {
   footerPadding: '16px 24px'
 };
 
-// ==================== Card 组件样式配置 ====================
+// Card 组件样式配置
 
 /**
  * Card 组件样式 - 对齐 Ant Design Card
@@ -389,7 +389,7 @@ export const cardThemeOverrides = {
   titleTextColor: FONT_COLORS.primaryText
 };
 
-// ==================== Tag 组件样式配置 ====================
+// Tag 组件样式配置
 
 /**
  * Tag 组件样式 - 对齐 Ant Design Tag
@@ -409,7 +409,7 @@ export const tagThemeOverrides = {
   borderColorPrimary: '#91d5ff'
 };
 
-// ==================== 完整主题配置 ====================
+// 完整主题配置
 
 /**
  * Naive UI 完整主题配置 - 用于全局注入
@@ -569,7 +569,7 @@ export const naiveThemeOverrides = {
   }
 };
 
-// ==================== IM模块专用样式变量 ====================
+// IM模块专用样式变量
 
 /**
  * IM模块专用CSS变量 - 与j前端 leftSider.vue 样式一致
@@ -636,7 +636,7 @@ export const imStyleVars = {
   `
 };
 
-// ==================== 导出函数 ====================
+// 导出函数
 
 /**
  * 获取 Naive UI 主题配置

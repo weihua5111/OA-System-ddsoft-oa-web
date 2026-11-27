@@ -39,7 +39,7 @@ const tabTagMap: Record<string, string> = {
   prepare: $t('wecom.trainTagPrepare')
 };
 
-/* ========== 20260812-主题色联动：视频封面 color 与根主题色同步 ==========
+/* 20260812-主题色联动：视频封面 color 与根主题色同步
    原数据中 id 9/15/16 三卡写死 #3b82f6（品牌蓝），这三张属于"开店准备/经营工具"，
    语义上就是品牌色，所以把它们的 color 动态绑定到根 --primary-color。
    实现：读取 document.documentElement 上的 --primary-color（空格分隔 rgb 三元组），
@@ -254,7 +254,7 @@ const displayedTotal = computed(() => displayedList.value.length);
    为了保险（老浏览器不支持 level4 时浅底别"消失"），同时给 color-mix 的不透明浅色作"双写兜底声明"。
 */
 .video-library {
-  /* ========== 主题派生变量 ========== */
+  /* 主题派生变量 */
   --tr-primary: rgb(var(--primary-color, 22 93 255));
   --tr-primary-dark: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 75%, #000);
 

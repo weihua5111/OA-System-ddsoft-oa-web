@@ -79,7 +79,7 @@ interface Props {
 
 const systemDesignStore = useSystemDesignStore();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 弹窗显示状态 */
 const show = computed({
@@ -125,7 +125,7 @@ const searchHistory = ref<string[]>([]);
 /** 搜索输入框 ref */
 const searchInputRef = ref<HTMLInputElement | null>(null);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 当前会话ID（用于会话内搜索） */
 const currentSessionId = computed(() => systemDesignStore.selectMsgIndex || null);
@@ -139,7 +139,7 @@ const currentUserId = computed(() => getCurrentUserId());
 /** 是否显示分页 */
 const showPagination = computed(() => totalCount.value > pageSize.value);
 
-// ========== 格式化方法 ==========
+// 格式化方法
 
 /** 格式化时间戳 */
 function formatTime(timestamp: number | undefined): string {
@@ -314,7 +314,7 @@ function mapMessageToResult(msg: any): MessageSearchResult {
   };
 }
 
-// ========== API 请求 ==========
+// API 请求
 
 /** 执行搜索：走鉴权后的 GET /fe/im/message/search */
 async function performSearch() {
@@ -374,7 +374,7 @@ async function performSearch() {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 点击热门搜索 */
 function handleHotSearchClick(hotKeyword: string) {
@@ -443,7 +443,7 @@ function handleKeydown(e: KeyboardEvent) {
   }
 }
 
-// ========== 监听器 ==========
+// 监听器
 
 /** 监听弹窗打开 */
 watch(

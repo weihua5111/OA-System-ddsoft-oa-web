@@ -16,7 +16,7 @@ import { fetchGanttData } from '@/service/api/project';
 import type { GanttConfig, GanttTask } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
 
-// ========== Props ==========
+// Props
 
 interface Props {
   projectId?: string;
@@ -24,7 +24,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const message = useMessage();
 const loading = ref(false);
@@ -66,7 +66,7 @@ const timeRange = computed(() => {
   return dates;
 });
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 格式化日期
@@ -178,7 +178,7 @@ function goToTaskDetail(taskId: string) {
   window.open(`/task/taskDetails?taskId=${taskId}`, '_blank');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(() => {
   loadGanttData();

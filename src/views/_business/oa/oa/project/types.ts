@@ -33,7 +33,7 @@ export type Priority = 1 | 2 | 3 | 4 | 5;
 /** 视图类型 */
 export type ViewType = 'list' | 'kanban' | 'gantt' | 'calendar';
 
-/** ========== 项目相关类型 ========== */
+/** 项目相关类型 */
 
 /** 项目数据 */
 export interface Project {
@@ -145,7 +145,7 @@ export interface ProjectDTO {
   remark?: string;
 }
 
-/** ========== 看板相关类型 ========== */
+/** 看板相关类型 */
 
 /** 看板列 */
 export interface KanbanColumn {
@@ -196,7 +196,7 @@ export interface KanbanBoard {
   tasks: KanbanTask[];
 }
 
-/** ========== 甘特图相关类型 ========== */
+/** 甘特图相关类型 */
 
 /** 甘特图任务项 */
 export interface GanttTask {
@@ -231,7 +231,7 @@ export interface GanttConfig {
   endDate?: string;
 }
 
-/** ========== 日历相关类型 ========== */
+/** 日历相关类型 */
 
 /** 日历事件 */
 export interface CalendarEvent {
@@ -251,7 +251,7 @@ export interface CalendarEvent {
 /** 日历视图模式 */
 export type CalendarViewMode = 'day' | 'week' | 'month';
 
-/** ========== 任务相关类型 ========== */
+/** 任务相关类型 */
 
 /** 任务状态 */
 export type TaskStatus = 0 | 1 | 2 | 3 | 4 | 5 | 9;
@@ -343,7 +343,7 @@ export interface TaskDTO {
   tags?: string[];
 }
 
-/** ========== 统计相关类型 ========== */
+/** 统计相关类型 */
 
 /** 项目统计数据 */
 export interface ProjectStatistics {
@@ -386,7 +386,7 @@ export interface ProjectHealth {
   suggestions: string[];
 }
 
-/** ========== 文件相关类型 ========== */
+/** 文件相关类型 */
 
 /** 文件信息 */
 export interface FileInfo {
@@ -400,7 +400,7 @@ export interface FileInfo {
   createTime?: string;
 }
 
-/** ========== 讨论相关类型 ========== */
+/** 讨论相关类型 */
 
 /** 讨论消息 */
 export interface Discussion {
@@ -416,7 +416,7 @@ export interface Discussion {
   isLiked?: boolean;
 }
 
-/** ========== API 响应类型 ========== */
+/** API 响应类型 */
 
 /** 通用 API 响应 */
 export interface ApiResult<T = unknown> {
@@ -434,7 +434,7 @@ export interface PageResult<T = unknown> {
   pageSize: number;
 }
 
-/** ========== 面板相关类型 ========== */
+/** 面板相关类型 */
 
 /** 面板类型 */
 export type PanelType =

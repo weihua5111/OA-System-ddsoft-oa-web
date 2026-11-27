@@ -89,7 +89,7 @@ const filtered = computed(() => {
     .sort(compareFindings);
 });
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const rectifyTarget = ref<Finding | null>(null);
 const verifyTarget = ref<Finding | null>(null);
 function renderDue(f: Finding) {
@@ -168,7 +168,7 @@ const columns: DataTableColumns<Finding> = [
   { title: '操作', key: 'actions', width: 90, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 登记发现项
+// 登记发现项
 const showCreate = ref(false);
 const form = reactive({
   auditId: null as string | null,
@@ -200,7 +200,7 @@ function doCreate(): void {
   if (ok) showCreate.value = false;
 }
 
-// ---------------------------------------------------------------- 整改 / 验证
+// 整改 / 验证
 const rectifyNote = ref('');
 function openRectify(f: Finding): void {
   rectifyTarget.value = f;

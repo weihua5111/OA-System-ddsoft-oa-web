@@ -34,7 +34,7 @@ import { getLocale } from '@/utils/format';
 
 const message = useMessage();
 
-// ==================== Mock数据 ====================
+// Mock数据
 
 /** 成员工时数据 */
 const memberWorkhourData = [
@@ -337,7 +337,7 @@ const subTabOptions = [
   { key: 'cost', label: '成本分析' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 格式化金额 */
 function formatAmount(amount: number): string {
@@ -408,7 +408,7 @@ const statCards = computed(() => {
   ];
 });
 
-// ==================== 工时排行表格列定义 ====================
+// 工时排行表格列定义
 
 const rankingColumns = [
   {
@@ -525,7 +525,7 @@ const rankingColumns = [
   }
 ];
 
-// ==================== 图表计算 - 人力成本趋势折线图 ====================
+// 图表计算 - 人力成本趋势折线图
 
 const costTrendChart = computed(() => {
   const width = 560;
@@ -578,7 +578,7 @@ const costTrendChart = computed(() => {
   };
 });
 
-// ==================== 图表计算 - 角色分布环形图 ====================
+// 图表计算 - 角色分布环形图
 
 const roleDonutChart = computed(() => {
   const total = roleDistribution.reduce((sum, item) => sum + item.value, 0);
@@ -611,7 +611,7 @@ const roleDonutChart = computed(() => {
   };
 });
 
-// ==================== 子Tab表格列定义 ====================
+// 子Tab表格列定义
 
 /** 成员列表列 */
 const memberListColumns = [
@@ -740,7 +740,7 @@ const costAnalysisColumns = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 function handleRefresh() {
   message.info('刷新成功');

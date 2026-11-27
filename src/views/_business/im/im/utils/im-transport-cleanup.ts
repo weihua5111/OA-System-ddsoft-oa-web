@@ -16,11 +16,11 @@ export type ImTransportHandles = {
  * 主动关闭前解绑 socket 的事件回调。
  *
  * 20261016-修复「消息收取中…」常驻的根因：
- * 浏览器的 onclose 是**异步**触发的，而 connect() 的第一步就是 disconnect() → closeAllTransports()
+ * 浏览器的 onclose 是异步触发的，而 connect() 的第一步就是 disconnect() → closeAllTransports()
  * → 旧 socket.close()。旧 socket 的 onclose 回调里带着两处副作用：
  *   1. hooks.onClose(event)  → handleConnectionClose() → isConnected=false + notifyConnectionChange(false)
  *   2. hooks.onSocket(null)  → 把模块级 ws 句柄置空
- * 两者都会作用在**当前**的连接状态上：只要旧 socket 的 close 事件晚于新 socket 的 open 事件到达
+ * 两者都会作用在当前的连接状态上：只要旧 socket 的 close 事件晚于新 socket 的 open 事件到达
  * （不同 TCP 连接，到达顺序不保证），新建立的连接就会被误判为「已断开」并被清掉句柄。
  *
  * 表现就是：后端日志显示握手通过、连接在线，前端却一直「消息收取中…」，并且不停重连

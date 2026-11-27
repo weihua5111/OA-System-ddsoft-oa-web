@@ -14,9 +14,7 @@
  */
 import { request } from '@/service/request';
 
-// ============================================================
 // 类型定义
-// ============================================================
 
 /** 表单市场查询参数 */
 export interface FormMarketQuery {
@@ -156,9 +154,7 @@ export interface FormCategoryVo {
   formCount: number;
 }
 
-// ============================================================
 // 市场表单管理
-// ============================================================
 
 /** 获取市场表单列表（GET） */
 export function fetchFormMarketList(params: FormMarketQuery) {
@@ -213,9 +209,7 @@ export function unpublishFormFromMarket(id: string) {
   });
 }
 
-// ============================================================
 // 收藏管理
-// ============================================================
 
 /** 收藏表单 */
 export function favoriteFormMarket(marketId: string) {
@@ -252,9 +246,7 @@ export function checkFormMarketFavorite(marketId: string) {
   });
 }
 
-// ============================================================
 // 搜索
-// ============================================================
 
 /** 搜索表单 */
 export function searchFormMarket(params: FormMarketQuery) {
@@ -265,9 +257,7 @@ export function searchFormMarket(params: FormMarketQuery) {
   });
 }
 
-// ============================================================
 // 使用表单
-// ============================================================
 
 /** 使用表单（创建副本） */
 export function useFormFromMarket(marketId: string) {
@@ -278,9 +268,7 @@ export function useFormFromMarket(marketId: string) {
   });
 }
 
-// ============================================================
 // 分类
-// ============================================================
 
 /** 获取分类列表 */
 export function fetchFormMarketCategories() {
@@ -290,9 +278,7 @@ export function fetchFormMarketCategories() {
   });
 }
 
-// ============================================================
 // 分类数量统计
-// ============================================================
 
 /** 市场属性分类统计项 */
 export interface FormMarketCategoryCount {
@@ -312,9 +298,7 @@ export function fetchFormMarketCategoryCounts() {
   });
 }
 
-// ============================================================
 // 推荐 / 热门
-// ============================================================
 
 /** 推荐表单 */
 export function fetchFormMarketRecommend(limit: number = 10) {

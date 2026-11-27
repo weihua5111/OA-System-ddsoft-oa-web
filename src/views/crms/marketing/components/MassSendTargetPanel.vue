@@ -50,7 +50,7 @@ const countLabels = computed(() => MASS_SEND_COUNT_LABELS[props.kind]);
 
 const sourceOptions = computed(() => massSendSourceOptions(props.kind));
 
-/* ---------------- 各档的统计 ---------------- */
+/* 各档的统计 */
 
 /** 手工录入 / 文件导入两档的条数 */
 const inputCounts = ref({ total: 0, valid: 0, invalid: 0 });
@@ -61,7 +61,7 @@ const matchedCustomers = ref<CrmCustomer[]>([]);
 /** 团队成员数 */
 const teamCount = ref(0);
 
-/* ---------------- 选择器 ---------------- */
+/* 选择器 */
 
 const pickerShow = ref(false);
 const pickerSource = ref<MassSendPickerSource>('customer');
@@ -82,7 +82,7 @@ const ADD_BUTTONS: { source: MassSendPickerSource; label: string }[] = [
   { source: 'opportunity', label: '添加商机联系人' }
 ];
 
-/* ---------------- 统计 ---------------- */
+/* 统计 */
 
 /** 当前档位的接收条数 */
 const addressCount = computed(() => {
@@ -98,7 +98,7 @@ const addedCountLabel = computed(() => `${countLabels.value.added}${addressCount
 /** 「• 最多同时可发送 1000 个号码」 */
 const maxCountLabel = computed(() => `• 最多同时可发送${props.maxCount}${countLabels.value.maxUnit}`);
 
-/* ---------------- 交互 ---------------- */
+/* 交互 */
 
 function openPicker(source: MassSendPickerSource): void {
   pickerSource.value = source;

@@ -3,24 +3,24 @@
  * 20261013-chenweihua: 同名字段关联对话框（清单 B5 / FE5.5）
  *
  * 存在的理由：用户删了「备注」(Fabc) 又新建「备注」(Fxyz)，
- * 系统会**新增一列空值**，用户期望看到历史值却是空的。
+ * 系统会新增一列空值，用户期望看到历史值却是空的。
  * 本弹窗让用户在「关联历史退役字段」与「新建独立字段」之间显式选择。
  *
- * 🔴🔴 RK5（硬性要求，绝不能违反）：**默认选中「新建独立字段」**
+ *  RK5（硬性要求，绝不能违反）：默认选中「新建独立字段」
  *
  * 为什么不默认关联：两个都叫「备注」的字段语义可能完全不同
  * （比如旧的「备注」是客户意见、新的「备注」是内部处理意见）。
- * 自动关联 = 把两批语义不同的数据混进同一列，且**没有任何提示**，
+ * 自动关联 = 把两批语义不同的数据混进同一列，且没有任何提示，
  * 用户要到查数据时才发现串了，那时已经无法区分哪些值来自哪一批。
  * 所以这里必须让用户自己决定，而且默认给他「安全」的那一边。
  *
- * 🔴 数据量必须展示：关联选项旁给出 recordCount，
+ *  数据量必须展示：关联选项旁给出 recordCount，
  *    让用户判断「值不值得关联」。0 行 ⇒ 关联无风险；
  *    上万行 ⇒ 这些数据会突然出现在新表单里，需要先想清楚。
  *
  * 候选来源：GET /formdata/fields/retired/{formKey}（后端已按版本倒序排好）。
  *
- * ⚠️ UI 库：naive-ui。本项目**没有** naive-ui 组件自动注册
+ *  UI 库：naive-ui。本项目没有 naive-ui 组件自动注册
  *    （vite.config.mts 里没有 naive-ui 的 Components Resolver），
  *    所有组件必须从 'naive-ui' 显式 import，否则模板里是未知组件 → 空白且只在控制台 warn。
  */
@@ -46,8 +46,8 @@ const emit = defineEmits<{
   /**
    * 用户点了「确定」
    *
-   * 🔴 `associate: false` 时 `oldField` 一定为 undefined ——
-   *    调用方据此**不调**关联保存接口，而不是传空串。
+   *  `associate: false` 时 `oldField` 一定为 undefined ——
+   *    调用方据此不调关联保存接口，而不是传空串。
    */
   (e: 'confirm', payload: { associate: boolean; oldField?: string; oldVersion?: number }): void;
   (e: 'cancel'): void;
@@ -56,7 +56,7 @@ const emit = defineEmits<{
 /**
  * 选中项
  *
- * 🔴 初始值硬编码为 `'standalone'` 而不是跟着候选列表走 ——
+ *  初始值硬编码为 `'standalone'` 而不是跟着候选列表走 ——
  *    这就是 RK5 的落点。哪怕只有一个候选、哪怕用户是从「新建同名字段」
  *    的入口点进来的，默认也必须是独立字段。
  */
@@ -95,7 +95,7 @@ const selectedCandidate = computed(() => {
 /**
  * 每次打开弹窗都重置选择
  *
- * ⚠️ 不重置的后果很隐蔽：用户第一次选了「关联」，取消后再次新建字段时
+ *  不重置的后果很隐蔽：用户第一次选了「关联」，取消后再次新建字段时
  *    弹窗会带着上次的旧选择打开，可能直接命中上次那条历史字段 ——
  *    看着像用户的选择，实际是残留状态。
  */
@@ -111,7 +111,7 @@ watch(
 /**
  * 20261013-chenweihua: 格式化后端返回的 ISO 8601 时间
  *
- * 🔴 后端 `RetiredFieldVO.createTime` 是 `yyyy-MM-ddTHH:mm:ss`
+ *  后端 `RetiredFieldVO.createTime` 是 `yyyy-MM-ddTHH:mm:ss`
  *    （注意 T 分隔，不是空格）。直接 new Date() 在部分浏览器会得到
  *    Invalid Date，于是模板渲染出「退役于 Invalid Date」。
  *    这里显式把 T 换成空格再格式化。
@@ -128,7 +128,7 @@ function formatTime(iso?: string): string {
 /**
  * 数据量文案
  *
- * 🔴 recordCount 为 null 时**不能显示「0 条」** ——
+ *  recordCount 为 null 时不能显示「0 条」 ——
  *    null 的语义是「没统计到」，显示 0 会让用户以为关联没有风险。
  */
 function recordCountText(item: RetiredField): string {
@@ -146,11 +146,11 @@ function recordCountType(item: RetiredField): 'error' | 'success' | 'default' {
 /**
  * 切换「关联 / 独立」
  *
- * ⚠️ 显式写成函数而不是模板里的 v-model:value：
+ *  显式写成函数而不是模板里的 v-model:value：
  *   本项目 vue/no-v-model-argument 是 error 级，v-model:value 过不了门禁。
  *   语义与 v-model 完全一致。
  *
- * 🔴 切到「关联」时**不清空**已选的 selectedOldField：
+ *  切到「关联」时不清空已选的 selectedOldField：
  *   用户的操作顺序通常是「先选字段，再确认模式」或反过来，
  *   任一顺序都不该把对方的已选状态抹掉。
  */
@@ -161,7 +161,7 @@ function handleChoiceChange(value: AssociateChoice) {
 function handleConfirm() {
   if (!canConfirm.value) return;
   if (choice.value === 'standalone') {
-    // 🔴 独立字段：显式 associate=false + 不带 oldField，
+    // 独立字段：显式 associate=false + 不带 oldField，
     //    让调用方能靠 payload.associate 判定「不要调关联接口」
     emit('confirm', { associate: false });
     return;
@@ -242,11 +242,11 @@ function handleCancel() {
       </NSpin>
 
       <!--
-        🔴 候选多于 5 条时才显示搜索框：候选少时它是纯噪音，
+         候选多于 5 条时才显示搜索框：候选少时它是纯噪音，
             多到需要筛选时才有用。
       -->
       <!--
-        ⚠️ 用 `:value` + `@update:value` 而不是 `v-model:value`：
+         用 `:value` + `@update:value` 而不是 `v-model:value`：
            语义等价，但 v-model 的参数形式在本项目是 error 级规则。
       -->
       <NInput

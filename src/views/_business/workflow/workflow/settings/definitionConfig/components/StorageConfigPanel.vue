@@ -39,7 +39,7 @@ defineOptions({ name: 'StorageConfigPanel' });
 
 const message = useMessage();
 
-// ==================== 接口定义 ====================
+// 接口定义
 
 interface Props {
   /** 存储配置 - 对齐旧tr: fileSaveObj */
@@ -57,7 +57,7 @@ interface Props {
   };
 }
 
-// ==================== 状态 ====================
+// 状态
 
 /** 存储内容 - 对齐旧tr: fileSaveObj.storageContent */
 const storageContent = ref<string[]>([...(props.storageConfig.storageContent || [])]);
@@ -102,7 +102,7 @@ const folderFormatOptions = [
   { label: '业务类型>时间年月文件夹>业务名', value: '3' }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 同步数据到父组件 - 对齐旧tr: saveFile 方法
@@ -177,7 +177,7 @@ function filterOption(input: string, option: any) {
   return option.label.toLowerCase().includes(input.toLowerCase());
 }
 
-// ==================== 监听 ====================
+// 监听
 
 /**
  * 监听 props 变化 - 对齐旧tr: watch fileSaveObj 变化

@@ -204,7 +204,7 @@ watch(
 
         <!--
  display-directive=show:lazy：页签首次点开才挂载、后续切回不重建，
-             日志草稿与任务翻页位置不会因为切页签被丢掉 
+             日志草稿与任务翻页位置不会因为切页签被丢掉
 -->
         <NTabs
           :value="activeTab"

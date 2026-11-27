@@ -110,9 +110,9 @@ function handleCancel(): void {
  * 表单值 → 提交用的 form_data。
  *
  * 20261103-chenweihua（BP-03）：
- * ① 日期统一存成 **ISO 字符串** —— 原来存的是毫秒数，列的取值口径是 datetime，
+ * ① 日期统一存成 ISO 字符串 —— 原来存的是毫秒数，列的取值口径是 datetime，
  *    拿到数字却按字符串格式化，两处对不上，日期列全是「—」。
- * ② 日期区间额外补 **startTime / endTime** 两个键 ——
+ * ② 日期区间额外补 startTime / endTime 两个键 ——
  *    列表列（开始时间 / 结束时间）读的是这两个键，而表单控件存的是
  *    leaveTime / travelTime 这样一个键；键名对不上，两列就永远是「—」。
  */

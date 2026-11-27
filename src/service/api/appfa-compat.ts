@@ -6,7 +6,7 @@
  * 全局 transform/logoutCodes 拦截按 R 语义判，套在 FaResult 上会误判登出/吞错误。
  * 这里用 fetch 直连并自行判 code==='0'，与 trunk（Vue2 旧后台同名接口）的判断写法 1:1。
  *
- * dev：/dev-api/fa/** 经 vite 主代理 rewrite 掉 /dev-api → http://localhost:8083/fa/**
+ * dev：/dev-api/fa/ 经 vite 主代理 rewrite 掉 /dev-api → http://localhost:8083/fa/
  * prod：Nginx 把 /prod-api 反代到后端根 → /prod-api/fa/** 同源直达。
  */
 import { getAuthorization } from '@/service/request/shared';
@@ -40,7 +40,7 @@ async function faRequest<T>(path: string, init?: RequestInit): Promise<FaResult<
   return json;
 }
 
-// ========== TabBar 图标配置（configuration_info_appicon，appfa 底部导航） ==========
+// TabBar 图标配置（configuration_info_appicon，appfa 底部导航）
 
 export interface AppIconItem {
   id?: string;

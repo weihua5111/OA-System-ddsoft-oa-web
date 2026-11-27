@@ -112,7 +112,7 @@ export function fetchAvueConfigOptions(pageSize = 999) {
   });
 }
 
-/* ===================== 超级表单实例 ===================== */
+/* 超级表单实例 */
 
 /**
  * 20261108-chenweihua：超级表单实例 API —— 对应后端 /superform/instance/*
@@ -199,7 +199,7 @@ export function fetchDeleteSuperFormInstance(ids: (string | number)[]) {
   });
 }
 
-/* ===================== 超级表格 tab ===================== */
+/* 超级表格 tab */
 
 /** 超级表格的列定义 */
 export function fetchSuperFormTableColumns(instanceId: string, configId: string) {
@@ -282,7 +282,7 @@ export function fetchDeleteSuperFormTableRows(instanceId: string, configId: stri
   });
 }
 
-/* ===================== 业务 tab（任务/目标/日程/信息） ===================== */
+/* 业务 tab（任务/目标/日程/信息） */
 
 /**
  * 业务 tab 列表分页（bizType：task/schedule/goal/info）

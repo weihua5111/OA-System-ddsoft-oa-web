@@ -7,10 +7,10 @@
  * <p><b>页签</b>：我的费用 / 全部费用 / 下属费用。
  *
  * <p><b>筛选行</b>：搜索关键词 / 发生时间 / 费用类型 / 负责人员 / 报销状态 / 查询 / 重置。
- * 这五个筛选位后端**全部支持**，是财务域里后端最齐的一个页面。
+ * 这五个筛选位后端全部支持，是财务域里后端最齐的一个页面。
  *
  * <p><b>工具栏</b>：添加 / 导入 / 导出 …… 排序 / 列表。
- * 「全选 / 反选 / 更多操作⌄」在**底栏**（{@link CrmListFooter}），不在工具栏。
+ * 「全选 / 反选 / 更多操作⌄」在底栏（{@link CrmListFooter}），不在工具栏。
  * 「关联报销单」原来在行内，原型行内只有「详情 / 删除」，关联动作挪到「更多操作」下拉。
  *
  * <p><b>列</b>：费用编号 / 费用名称 / 关联客户 / 费用金额 / 费用类型 /
@@ -242,7 +242,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 表单弹窗 ---------------- */
+/* 表单弹窗 */
 
 const formShow = ref(false);
 const editingExpense = ref<CrmExpense | null>(null);
@@ -291,7 +291,7 @@ function handleRemove(row: CrmExpense): void {
   });
 }
 
-/* ---------------- 关联报销单 ---------------- */
+/* 关联报销单 */
 
 const reimburseShow = ref(false);
 const reimbursingExpense = ref<CrmExpense | null>(null);
@@ -317,7 +317,7 @@ async function submitReimburse(reimbursementId: string): Promise<void> {
   }
 }
 
-/* ---------------- 更多操作（勾选行生效） ---------------- */
+/* 更多操作（勾选行生效） */
 
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
@@ -374,7 +374,7 @@ async function handleRemoveSelected(): Promise<void> {
   });
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = rows.value.map(row => row.id);
@@ -385,7 +385,7 @@ function handleInvert(): void {
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() =>
   buildExpenseColumns({
@@ -458,7 +458,7 @@ onMounted(() => {
  * 工具栏「导入」：打开共享的批量导入向导。
  *
  * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域**支不支持**导入由后端声明（`GET /crm/import/modules`）——
+ * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
  * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
  */
 function handleImport(): void {

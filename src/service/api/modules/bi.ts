@@ -1,7 +1,7 @@
 /**
  * BI报表模块 - API 接口
  *
- * 🔴 20261014-chenweihua-Fix：本文件原来的 URL 是**凭设计稿臆造**的，
+ *  20261014-chenweihua-Fix：本文件原来的 URL 是凭设计稿臆造的，
  *   与后端 `flowengine-bi` 模块的真实映射完全对不上，页面一进来就整片 404：
  *     - 前端 `/bi/dashboard`   → 后端没有（真实是 `/bi/aggregation/dashboard`）
  *     - 前端 `/bi/project/trend` → 后端真实是 `/bi/project/stat/trend`
@@ -49,7 +49,7 @@ const BI_AGG_PREFIX = '/bi/aggregation';
 /** BI 导出前缀（对应 BiExportController） */
 const BI_EXPORT_PREFIX = '/bi/export';
 
-/** ========== 数据概览 API ========== */
+/** 数据概览 API */
 
 /**
  * 获取数据概览
@@ -68,7 +68,7 @@ export function fetchOverviewData(params?: StatisticsQuery) {
   });
 }
 
-/** ========== 项目统计 API ========== */
+/** 项目统计 API */
 
 /**
  * 获取项目状态分布
@@ -131,7 +131,7 @@ export function fetchProjectProgressStats(params?: StatisticsQuery) {
   });
 }
 
-/** ========== 任务统计 API ========== */
+/** 任务统计 API */
 
 /**
  * 获取任务状态分布
@@ -189,7 +189,7 @@ export function fetchTaskMemberStats(params?: StatisticsQuery) {
   });
 }
 
-/** ========== 团队分析 API ========== */
+/** 团队分析 API */
 
 /**
  * 获取团队效率统计
@@ -219,7 +219,7 @@ export function fetchTeamWorkloadStats(params?: StatisticsQuery) {
   });
 }
 
-/** ========== 综合数据 API ========== */
+/** 综合数据 API */
 
 /**
  * 获取BI报表综合数据
@@ -237,7 +237,7 @@ export function fetchBIDashboardData(params?: StatisticsQuery) {
   });
 }
 
-/** ========== 导出 API ========== */
+/** 导出 API */
 
 /**
  * 导出BI报表（Excel）

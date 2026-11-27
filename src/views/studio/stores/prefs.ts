@@ -51,14 +51,14 @@ export interface StudioPrefs {
   /** 网格间距（世界坐标 px） */
   gridSize: number;
   /**
-   * 辅助网格线自定义色。**空串表示未设置**，画布用主题令牌 --st-grid 的默认色；
+   * 辅助网格线自定义色。空串表示未设置，画布用主题令牌 --st-grid 的默认色；
    * 非空则原样作为网格线色（可带 alpha，如 #rrggbbaa）。
    * 刻意不写死一个默认色值：默认色随浅/深主题不同，落到这里就失去了跟随主题的能力。20261002-chenweihua
    */
   gridColor: string;
   /** 是否吸附参考线 */
   snapToGuide: boolean;
-  /** 是否吸附网格。与参考线互斥且**网格优先**（core/snap.ts 的 `if (gridEnabled) … else if (guideEnabled)`） */
+  /** 是否吸附网格。与参考线互斥且网格优先（core/snap.ts 的 `if (gridEnabled) … else if (guideEnabled)`） */
   snapToGrid: boolean;
   /**
    * 是否吸附容器布局/基线网格。独立于 snapToGuide；
@@ -130,7 +130,7 @@ const DEFAULT_LEFT_FLOAT = defaultLeftFloat();
  * 默认偏好：标尺开、参考线可见、吸附参考线开、吸附网格关（20261030 起）；面板贴边停靠。
  *
  * 20261030-chenweihua（用户要求）：把 20261013 的「吸附网格默认开」改回默认关，
- * 初次进入编辑器生效的是**参考线吸附**（对齐元素边缘/间距，比像素网格更贴合设计动作）。
+ * 初次进入编辑器生效的是参考线吸附（对齐元素边缘/间距，比像素网格更贴合设计动作）。
  *
  * 「吸附参考线」与「吸附网格」互斥且网格优先（core/snap.ts 是 `if (gridEnabled) … else if (guideEnabled)`），
  * 所以这里必须是 guide=true / grid=false 这一组：两者同真是「按钮显示与生效不一致」的旧形态，
@@ -653,13 +653,13 @@ function decodeRemotePrefs(remote: Record<string, unknown>, current: StudioPrefs
  * 一次性迁移：把后台已存的「吸附网格默认开」旧默认值回落成参考线吸附（20261030-chenweihua，用户要求）。
  *
  * 为什么只改 DEFAULT_PREFS 不够（这是本次最容易踩空的一处）：
- * prefs 的 watch 用 `scheduleBackendSave({ ...value })` **整包**上推（见 store 内 watch），
+ * prefs 的 watch 用 `scheduleBackendSave({ ...value })` 整包上推（见 store 内 watch），
  * 而后台按 StudioPrefs 字段逐键主存。20261013 起 snapToGrid 的默认值是 true，
  * 于是任何一次偏好改动都会把 snapToGrid=true 当作「用户显式选择」写进后台；
  * 此后 decodeRemotePrefs 的增量合并（后台字段覆盖本地）永远把它读回来，
  * 新默认值对这些账号完全不可见 —— 实测表现就是「改了没生效」。
  *
- * 做法：赶在 decodeRemotePrefs 之前**就地改写后台原样**，让正常的采纳流程把新默认落进本机
+ * 做法：赶在 decodeRemotePrefs 之前就地改写后台原样，让正常的采纳流程把新默认落进本机
  * （本机值恰好已是新默认时不产生任何变更，也不触发多余回写）；同时把纠正后的两个字段与台账键
  * 写回后台 —— 只写台账不写值的话，后台仍是 true，下次启动照原样读回，迁移等于没做。
  *

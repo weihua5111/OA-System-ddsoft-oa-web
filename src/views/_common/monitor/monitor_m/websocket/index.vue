@@ -62,7 +62,7 @@ const message = useMessage();
 const dialog = useDialog();
 const notification = useNotification();
 
-// ==================== 连接监控部分 ====================
+// 连接监控部分
 
 // 状态
 const loading = ref(false);
@@ -90,7 +90,7 @@ const currentUsage = ref({
 // 当前激活的Tab
 const activeTab = ref('connection');
 
-// ==================== 用户连接明细弹窗 ====================
+// 用户连接明细弹窗
 const userDetailModalVisible = ref(false);
 const userDetailLoading = ref(false);
 const userDetailSearch = ref('');
@@ -282,7 +282,7 @@ async function handleKickoutSession(tokenId: string) {
   }
 }
 
-// ==================== 在线用户部分 ====================
+// 在线用户部分
 const { hasAuth } = useAuth();
 const onlineLoading = ref(false);
 const onlineData = ref<any[]>([]);
@@ -617,7 +617,7 @@ function stopAutoRefresh() {
   }
 }
 
-// ==================== 限流配置部分 ====================
+// 限流配置部分
 
 // 限流配置状态
 const configLoading = ref(false);
@@ -766,7 +766,7 @@ function getEditValue(key: string): number {
   return editValues[key] ?? config?.configValue ?? 0;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadWebSocketStats();

@@ -52,7 +52,7 @@ interface Props {
   publicAttStepList?: Array<any>;
 }
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /**
  * 【关键修复】把 props.stepList（StepInfo[] 结构 {key, label}）转换为 NSelect 期望的 {label, value} 格式。
@@ -68,7 +68,7 @@ const stepOptions = computed(() => {
   });
 });
 
-// ==================== 本地响应式数据 ====================
+// 本地响应式数据
 
 /**
  * 本地拼接设置数据 - 【新增：对齐数据双向绑定】
@@ -144,7 +144,7 @@ watch(
   { immediate: true }
 );
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 运算符列表 - 【对齐旧tr: operators变量】 */
 const operatorsRef = computed(() => operators);
@@ -199,7 +199,7 @@ const selectIndex = ref(0);
 /** 当前选择类型（effective/scope） */
 const selectType = ref('');
 
-// ==================== 组件引用 ====================
+// 组件引用
 
 const flowModalRef = ref();
 const stepModalRef = ref();
@@ -207,7 +207,7 @@ const userSelectorRef = ref();
 const deptSelectorRef = ref();
 const roleSelectorRef = ref();
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   getPositionList();
@@ -218,7 +218,7 @@ onMounted(() => {
   }
 });
 
-// ==================== 数据同步 ====================
+// 数据同步
 
 /**
  * 监听 localSplicingSet 变化，同步到父组件 - 【新增：对齐数据联动】
@@ -237,7 +237,7 @@ watch(
   { deep: true }
 );
 
-// ==================== 工具方法 ====================
+// 工具方法
 
 /**
  * 过滤选项
@@ -246,7 +246,7 @@ const filterOption = (pattern: string, option: any) => {
   return option.label?.toLowerCase().includes(pattern.toLowerCase()) ?? false;
 };
 
-// ==================== 核心业务方法 ====================
+// 核心业务方法
 
 /**
  * 选择步骤 - 根据步骤加载表单和字段列表
@@ -656,7 +656,7 @@ const getPositionList = () => {
   }
 };
 
-// ==================== 选择器方法 ====================
+// 选择器方法
 
 /**
  * 打开用户选择器

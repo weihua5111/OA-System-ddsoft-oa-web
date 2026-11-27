@@ -39,7 +39,7 @@ import MiniTrendChart from './components/MiniTrendChart.vue';
 
 defineOptions({ name: 'CrmDashboard' });
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const stats = ref<CrmDashboardStats | null>(null);
@@ -231,7 +231,7 @@ const trendData = ref({
   }
 });
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 function formatCurrency(value: number): string {
   if (value >= 100000000) {
@@ -243,7 +243,7 @@ function formatCurrency(value: number): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== 销售排行表格列 ====================
+// 销售排行表格列
 
 const rankingColumns: DataTableColumns<CrmSalesRanking> = [
   {
@@ -308,7 +308,7 @@ const rankingColumns: DataTableColumns<CrmSalesRanking> = [
   }
 ];
 
-// ==================== 待办事项 ====================
+// 待办事项
 
 const todoList = ref([
   { id: 1, title: '跟进北京华盛科技合同签订', type: 'contract', priority: 'high', deadline: '2026-04-23' },
@@ -329,7 +329,7 @@ const priorityLabels: Record<string, string> = {
   low: '低'
 };
 
-// ==================== 月历视图 ====================
+// 月历视图
 
 const calendarCurrentDate = ref(new Date());
 
@@ -394,14 +394,14 @@ function nextCalendarMonth() {
   calendarCurrentDate.value = d;
 }
 
-// ==================== 快捷操作 ====================
+// 快捷操作
 
 function handleAction(action: string) {
   // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // 这里可以添加具体的操作逻辑
 }
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadData() {
   loading.value = true;
@@ -419,7 +419,7 @@ async function loadData() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();
@@ -842,7 +842,7 @@ onMounted(() => {
   flex-direction: column;
 }
 
-/* ==================== 核心指标 + 趋势统计卡片 ==================== */
+/* 核心指标 + 趋势统计卡片 */
 :deep(.grid.mb-4 .n-card) {
   height: 168px;
   overflow: hidden;
@@ -853,7 +853,7 @@ onMounted(() => {
   min-height: 0;
 }
 
-/* ==================== 销售漏斗卡片 ==================== */
+/* 销售漏斗卡片 */
 /* 20261123-chenweihua：NCard 本身是 flex 纵向布局，这里让内容区吃掉
    卡片剩余高度（flex:1 + min-height:0），图表组件 h-full 撑满内容区，
    修复图表固定高度超出卡片导致 canvas 溢出、形似"多余卡片"的问题 */
@@ -876,7 +876,7 @@ onMounted(() => {
   font-weight: 600;
 }
 
-/* ==================== 迷你月历样式 ==================== */
+/* 迷你月历样式 */
 .mini-calendar {
   user-select: none;
   /* 20261123-chenweihua：右侧分隔线原为 border-gray-100（浅灰专用），改走令牌随明暗切换 */

@@ -10,7 +10,7 @@ import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting
  * request 已解包 R.data，调用处按需解构 { data, error }。
  */
 
-/* ===================== 类型 ===================== */
+/* 类型 */
 
 /** 已分享人员 */
 export interface SuperFormShare {
@@ -101,7 +101,7 @@ export interface SuperFormCommentAttachmentPayload {
   size?: number;
 }
 
-/* ===================== 分享 ===================== */
+/* 分享 */
 
 /** 查询实例的已分享人员 */
 export function fetchSuperFormShares(instanceId: string) {
@@ -128,7 +128,7 @@ export function deleteSuperFormShare(instanceId: string, userId: string) {
   });
 }
 
-/* ===================== 成员（负责人 / 协作人） ===================== */
+/* 成员（负责人 / 协作人） */
 
 /**
  * 20261108-chenweihua：成员变更走全量覆盖。
@@ -150,7 +150,7 @@ export function updateSuperFormMembers(
   });
 }
 
-/* ===================== 操作日志 ===================== */
+/* 操作日志 */
 
 /** 查询实例的操作日志（分页） */
 export function fetchSuperFormLogs(instanceId: string, params: { pageNum: number; pageSize: number }) {
@@ -179,7 +179,7 @@ export function createSuperFormLog(
   });
 }
 
-/* ===================== 评论 ===================== */
+/* 评论 */
 
 /** 查询实例的评论列表 */
 export function fetchSuperFormComments(instanceId: string) {
@@ -214,7 +214,7 @@ export function deleteSuperFormComment(instanceId: string, commentId: string) {
   });
 }
 
-/* ===================== 主表表单保存 ===================== */
+/* 主表表单保存 */
 
 /**
  * 20261108-chenweihua：保存实例的主表表单数据。
@@ -230,10 +230,10 @@ export function saveSuperFormInstanceMainForm(instanceId: string, mainFormData: 
   });
 }
 
-/* ===================== 附件上传 ===================== */
+/* 附件上传 */
 
 /**
- * 20261109-chenweihua：评论附件上传 —— 改走**统一附件上传接口**。
+ * 20261109-chenweihua：评论附件上传 —— 改走统一附件上传接口。
  * <p>
  * 之前这里自己拼了一个 XHR 直传（`/flowengine/file/upload`，字段名 `file`，
  * 响应里找 `url` / `relativePath`），与系统统一接口对不上，表现为「附件上传失败」。

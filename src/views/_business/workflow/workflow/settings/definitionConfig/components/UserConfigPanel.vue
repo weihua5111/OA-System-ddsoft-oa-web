@@ -48,7 +48,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'UserConfigPanel' });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 interface StepInfo {
   key: string;
@@ -202,7 +202,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 内置兜底：直接拉步骤/表单/字段 ====================
+// 内置兜底：直接拉步骤/表单/字段
 // 说明：父组件 ProcessDefSet 没向本组件注入 getStepForms/getStepFormFields 回调，
 //       这两个回调默认返回 []，所以原本所有联动一直是空的。
 //       这里内置一个兜底实现：若父组件未提供回调，则直接通过 step_setting/get + formFields 接口拉数据。
@@ -474,7 +474,7 @@ async function _resolveStepFormFields(stepId: string, formKey: string) {
   return await props.getStepFormFields(stepId, formKey);
 }
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 用户组类型选项 - 【对齐旧tr: stepUserGroupDefine】 */
 const stepUserGroupDefine = [
@@ -564,7 +564,7 @@ const handleTypeOptions = [
   { label: '发给发起人', value: '5' }
 ];
 
-// ==================== 状态 ====================
+// 状态
 
 /** 主办人设置 */
 const showSponsor = ref(props.stepUserConfig?.showSponsor ?? false);
@@ -651,7 +651,7 @@ const selectIndex = ref(0);
 /** 当前预选用户列表（用于用户选择器回显） */
 const preselectedUsers = ref<{ id: string | number; name: string }[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 步骤选项（用于NSelect） */
 const stepOptions = computed(() => props.steps.map(s => ({ label: s.label, value: s.key })));
@@ -662,7 +662,7 @@ const roleOptions = computed(() => roleList.value.map(r => ({ label: r.label, va
 /** 职位选项（用于NSelect） */
 const positionOptions = computed(() => positionList.value.map(p => ({ label: p.label, value: p.key })));
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 步骤人员项在「前端内部 → user_config → 回显」全程使用同一套字段：
@@ -1633,7 +1633,7 @@ function getDeptSelectorLimit() {
   return 0;
 }
 
-// ==================== 暴露方法给父组件 ====================
+// 暴露方法给父组件
 
 defineExpose({
   sponsorList,

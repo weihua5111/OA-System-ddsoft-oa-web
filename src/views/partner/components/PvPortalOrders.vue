@@ -25,7 +25,7 @@ import {
 const modalStyle = { width: '520px' };
 const pid = computed(() => ptdb.partnerId);
 
-// ---------------------------------------------------------------- 订单列表
+// 订单列表
 const keyword = ref('');
 const statusFilter = ref<string | null>(null);
 const statusOptions = [
@@ -90,7 +90,7 @@ const columns: DataTableColumns<PortalOrder> = [
   { title: '操作', key: 'op', width: 150, render: o => orderActions(o) }
 ];
 
-// ---------------------------------------------------------------- 新建订单（保存为草稿）
+// 新建订单（保存为草稿）
 const createShow = ref(false);
 const createForm = reactive({ sku: '', qty: 10 as number | null, note: '' });
 const skuOptions = computed(() => catalogItems().map(p => ({ label: `${p.sku} · ${p.product}`, value: p.sku })));
@@ -103,7 +103,7 @@ async function submitCreate(): Promise<void> {
   if (ok) createShow.value = false;
 }
 
-// ---------------------------------------------------------------- 取消订单（原因必填）
+// 取消订单（原因必填）
 const cancelTarget = ref<PortalOrder | null>(null);
 const cancelReason = ref('');
 function openCancel(o: PortalOrder): void {
@@ -116,7 +116,7 @@ async function submitCancel(): Promise<void> {
   if (ok) cancelTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 跟踪时间线
+// 跟踪时间线
 const trackTarget = ref<PortalOrder | null>(null);
 const trackSteps = computed(() => (trackTarget.value ? orderTimeline(trackTarget.value) : []));
 function openTrack(o: PortalOrder): void {

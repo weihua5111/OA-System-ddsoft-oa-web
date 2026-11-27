@@ -8,7 +8,7 @@
  * 为什么不能只用 route_name：
  *   1) `sys_menu.route_name` 历史上从未被写入（导出的 311 行全为 NULL）；
  *   2) 菜单侧 URL 是若依形态（`/system/role`），前端 elegant-router 的真实路由是
- *      `/role/role`，**不是同一套命名**；component 同理（`system/role/index`
+ *      `/role/role`，不是同一套命名；component 同理（`system/role/index`
  *      vs 文件 `src/views/_business/role/role/index.vue`）。
  *   所以「route_name 精确对接」对存量菜单基本匹配不上。
  *
@@ -190,7 +190,7 @@ function scoreComponent(fileSegs: string[], compSegs: string[]): number {
  * 为整棵树预建匹配数据，返回查询函数：给菜单节点 → 命中的页面（或 null）。
  * allMenus 传入「当前菜单套」的节点即可（path 拼接只需要本套内的祖先）。
  *
- * 采用**打分**而非「首个命中」：同一个信号可能出现多个候选
+ * 采用打分而非「首个命中」：同一个信号可能出现多个候选
  * （例如 `system:role` 前缀同时命中 `role_role` 与 `system_system_temp_migrate_role`），
  * 需要综合多个信号取最优，否则会把按钮挂到错误的页面上。
  */

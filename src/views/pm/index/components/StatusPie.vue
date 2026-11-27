@@ -24,6 +24,8 @@ const STATUS_COLOR: Record<string, string> = {
   rejected: '#D64545'
 };
 
+const total = computed(() => props.projects.length);
+
 const dist = computed(() => {
   const count = new Map<string, number>();
   props.projects.forEach(p => {
@@ -50,12 +52,28 @@ function render() {
   const border = cssVar('--surface-bg-color', 'rgb(255,255,255)');
   chart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c} 个（{d}%）' },
-    legend: { bottom: 0, icon: 'circle', itemWidth: 8, itemHeight: 8, textStyle: { color: text, fontSize: 12 } },
+    title: {
+      text: String(total.value),
+      subtext: '项目总数',
+      left: '50%',
+      top: '32%',
+      textAlign: 'center',
+      textStyle: { color: cssVar('--text-1', 'rgb(17,17,17)'), fontSize: 26, fontWeight: 600 },
+      subtextStyle: { color: text, fontSize: 12 }
+    },
+    legend: {
+      bottom: 0,
+      type: 'scroll',
+      icon: 'circle',
+      itemWidth: 8,
+      itemHeight: 8,
+      textStyle: { color: text, fontSize: 12 }
+    },
     series: [
       {
         type: 'pie',
-        radius: ['48%', '70%'],
-        center: ['50%', '44%'],
+        radius: ['46%', '66%'],
+        center: ['50%', '42%'],
         avoidLabelOverlap: true,
         itemStyle: { borderColor: border, borderWidth: 2 },
         label: { show: false },
@@ -75,7 +93,7 @@ onMounted(() => {
   themeOb.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
 });
 
-watch(dist, () => render());
+watch([dist, total], () => render());
 
 onBeforeUnmount(() => {
   resizeOb?.disconnect();
@@ -101,6 +119,6 @@ onBeforeUnmount(() => {
 <style scoped>
 .pie-box {
   width: 100%;
-  height: 220px;
+  height: 208px;
 }
 </style>

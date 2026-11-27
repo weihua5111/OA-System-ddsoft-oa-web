@@ -5,7 +5,7 @@
  * 20261027-chenweihua：筛选位按原型《竞争对手》照抄 —— 搜索关键词 / 竞争能力 / 创建时间 /
  * 负责人员 / 发布人员 / 查询 / 重置，右端「高级搜索」放行业与城市（后端支持，原型主行放不下）。
  *
- * <p>20261027-chenweihua：这里用**显式 props + emits**而不是 defineModel ——
+ * <p>20261027-chenweihua：这里用显式 props + emits而不是 defineModel ——
  * 本仓 ESLint 禁止 `v-model:xxx`（vue/no-v-model-argument）。
  */
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';

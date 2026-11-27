@@ -4,14 +4,14 @@
  *
  * 20261010-chenweihua:
  * - 两阶段定稿（v3.1 §M6）：引擎给建议分，人工给最终分 + 理由；
- * - 🔴 调整分值必须填理由（不足 4 字即禁用提交），否则「扣分无依据」无从追溯。
+ * - 调整分值必须填理由（不足 4 字即禁用提交），否则「扣分无依据」无从追溯。
  * 20261104-chenweihua:定稿 emit 给父组件，由父组件调 finalizeScore 接口落库。
  *
  * 20261106-chenweihua：两处对齐后端 ——
  * 1. 理由字段是 `adjustReason`（后端列名 adjust_reason），不是 `finalReason`；
  *    旧 emit 的键名会让调用方以为传了理由，实际后端收到 undefined。
  * 2. 档位改用后端 `scoreLevel`（excellent ≥0.7 / good ≥0.4 / poor <0.4）。
- *    旧的「0.9~1.1 超额 / ≥1.1 复核」四段区间**在本仓不可能出现**：
+ *    旧的「0.9~1.1 超额 / ≥1.1 复核」四段区间在本仓不可能出现：
  *    `ScoringEngine.calcScore` 把分数夹在 0-1，1.1 那两档永远命中不到，
  *    留着等于在界面上承诺一套后端没有的规则。
  * 3. 已锁定（`lockedFlag='1'`）只读：后端 finalize 会拒，界面先把话说清楚。
@@ -47,7 +47,7 @@ watch(
   { immediate: true }
 );
 
-/** 🔴 no-eq-null：0 是合法分数，必须用 === null 判未定稿 */
+/** no-eq-null：0 是合法分数，必须用 === null 判未定稿 */
 const isFinalized = computed(() => props.score !== null && props.score?.finalScore !== null);
 
 const isLocked = computed(() => props.score?.lockedFlag === '1');

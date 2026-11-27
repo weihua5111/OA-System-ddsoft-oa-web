@@ -1,6 +1,6 @@
 import { getLocale } from '@/utils/format';
 
-// ==================== 考勤打卡相关类型 ====================
+// 考勤打卡相关类型
 
 /**
  * 打卡记录
@@ -82,7 +82,7 @@ export interface CheckInStatistics {
   earlyDays: number;
 }
 
-// ==================== 天气相关类型 ====================
+// 天气相关类型
 
 /**
  * 天气信息
@@ -132,7 +132,7 @@ export interface WeatherForecast {
   dayWinSpeed: string;
 }
 
-// ==================== 考勤Mock数据 ====================
+// 考勤Mock数据
 
 /**
  * 打卡地点Mock数据
@@ -268,7 +268,7 @@ export const mockCheckInStatistics: CheckInStatistics = {
   earlyDays: 1
 };
 
-// ==================== 天气Mock数据 ====================
+// 天气Mock数据
 
 /**
  * 当前天气Mock数据
@@ -335,7 +335,7 @@ export const mockWeatherForecasts: WeatherForecast[] = [
   }
 ];
 
-// ==================== 考勤API接口定义 ====================
+// 考勤API接口定义
 
 /**
  * 获取打卡记录列表
@@ -462,7 +462,7 @@ export async function fetchClockInDates(): Promise<any> {
   };
 }
 
-// ==================== 天气API接口定义 ====================
+// 天气API接口定义
 
 /**
  * 获取当前天气
@@ -503,7 +503,7 @@ export async function fetchWeatherForecast(city?: string, days: number = 5): Pro
   };
 }
 
-// ==================== 面板配置说明 ====================
+// 面板配置说明
 
 /**
  * 考勤打卡面板配置项

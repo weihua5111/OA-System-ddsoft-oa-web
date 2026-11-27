@@ -64,7 +64,7 @@ function removeRole(roleId: number) {
       这些组件功能完全对齐前端j前端，支持单选/多选模式，具有高性能优化
     </NAlert>
 
-    <!-- ==================== 弹窗选择器 ==================== -->
+    <!-- 弹窗选择器 -->
     <NCard title="弹窗选择器" size="small" style="margin-bottom: 16px">
       <NSpace vertical>
         <!-- 部门选择 -->
@@ -83,7 +83,7 @@ function removeRole(roleId: number) {
       </NSpace>
     </NCard>
 
-    <!-- ==================== 组件属性说明 ==================== -->
+    <!-- 组件属性说明 -->
     <NCard title="组件属性说明" size="small">
       <NDescriptions bordered column="1" label-placement="top">
         <NDescriptionsItem label="DeptSelectorModal">
@@ -110,7 +110,7 @@ function removeRole(roleId: number) {
       </NDescriptions>
     </NCard>
 
-    <!-- ==================== 弹窗组件 ==================== -->
+    <!-- 弹窗组件 -->
     <DeptSelectorModal v-model:visible="deptModalVisible" v-model="selectedDepts" @confirm="handleDeptConfirm" />
 
     <RoleSelectorModal v-model:visible="roleModalVisible" v-model="selectedRoles" @confirm="handleRoleConfirm" />

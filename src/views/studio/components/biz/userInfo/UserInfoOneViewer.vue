@@ -46,7 +46,7 @@ const unreadCount = computed(() => props.config?.unreadCount ?? 3);
 const isOnline = computed(() => props.config?.online !== false);
 
 // 20261013-chenweihua：`||` 把「用户清空昵称」当成未登录 ⇒ 清空后冒出「未登录」。
-// 但这里保留「未登录」作为**真正没配**时的兜底，所以 ?? 后面仍要给默认值。
+// 但这里保留「未登录」作为真正没配时的兜底，所以 ?? 后面仍要给默认值。
 const displayName = computed(() => resolveBizValue(props.config, 'name', { mock: '未登录' }) ?? '未登录');
 const avatarUrl = computed(() => props.config?.avatar || '');
 const department = computed(() => props.config?.dept || '');

@@ -51,7 +51,7 @@ const drawerWidth = computed(() => {
   return Math.round(window.innerWidth * 0.85);
 });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 type WorkOrderStatus = 'created' | 'assigned' | 'processing' | 'pending_confirm' | 'completed' | 'cancelled';
 type WorkOrderPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -79,7 +79,7 @@ interface WorkOrder {
   feedback: string;
 }
 
-// ==================== Mock数据 ====================
+// Mock数据
 
 const mockWorkOrders: WorkOrder[] = [
   {
@@ -767,7 +767,7 @@ const employeeOptions = [
   { label: '张伟', value: 'U011' }
 ];
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const dataList = ref<WorkOrder[]>([]);
@@ -837,7 +837,7 @@ const assignForm = ref({
   handlerId: ''
 });
 
-// ==================== 选项定义 ====================
+// 选项定义
 
 const categoryOptions = [
   { label: '安装服务', value: 'installation' },
@@ -863,7 +863,7 @@ const statusOptions = [
   { label: '已取消', value: 'cancelled' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 const statusLabels: Record<WorkOrderStatus, string> = {
   created: '已创建',
@@ -917,7 +917,7 @@ const stats = computed(() => {
   };
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<WorkOrder> = [
   {
@@ -1107,7 +1107,7 @@ const columns: DataTableColumns<WorkOrder> = [
   }
 ];
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 function loadData() {
   loading.value = true;
@@ -1146,7 +1146,7 @@ function loadData() {
   }
 }
 
-// ==================== 搜索和重置 ====================
+// 搜索和重置
 
 function handleSearch() {
   pagination.value.page = 1;
@@ -1163,7 +1163,7 @@ function handleReset() {
   loadData();
 }
 
-// ==================== 工单操作 ====================
+// 工单操作
 
 function openDetail(order: WorkOrder) {
   currentOrder.value = order;
@@ -1322,7 +1322,7 @@ function getStatusTimeline(order: WorkOrder) {
   return timeline;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();

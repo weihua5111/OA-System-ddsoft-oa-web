@@ -68,15 +68,11 @@ const rows = computed(() =>
     .sort((a, b) => statusWeight(a) - statusWeight(b) || b.submitTime.localeCompare(a.submitTime))
 );
 
-// ============================================================
 // 变更申请入口（规则的上游：没有申请单，审批与冷静期无从触发）
-// ============================================================
 
 const applyVisible = ref(false);
 
-// ============================================================
 // 明文查看（二次确认）
-// ============================================================
 
 function onPlaintextToggle(v: boolean): void {
   if (!v) {
@@ -92,9 +88,7 @@ function confirmPlaintext(): void {
   plaintextConfirm.value = false;
 }
 
-// ============================================================
 // 审批 / 驳回
-// ============================================================
 
 const target = ref<SensitiveChange | null>(null);
 const mode = ref<'approve' | 'reject'>('approve');

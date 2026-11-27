@@ -57,7 +57,7 @@ import {
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
-// ==================== Type Definitions ====================
+// Type Definitions
 
 /** Permission action types */
 type PermissionAction = 'view' | 'edit' | 'approve' | 'delete' | 'export' | 'share';
@@ -174,7 +174,7 @@ const emit = defineEmits<{
   (e: 'deptUpdate', data: DeptPermission): void;
 }>();
 
-// ==================== Constants ====================
+// Constants
 
 /** Role type configuration */
 const ROLE_TYPE_MAP: Record<RoleType, { label: string; color: string; description: string }> = {
@@ -211,7 +211,7 @@ const DEFAULT_ROLE_PERMISSIONS: Record<RoleType, PermissionAction[]> = {
   cc: ['view']
 };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** Contract ID */
@@ -230,7 +230,7 @@ interface Props {
   canManage?: boolean;
 }
 
-// ==================== Reactive Data ====================
+// Reactive Data
 
 const message = useMessage();
 const dialog = useDialog();
@@ -300,7 +300,7 @@ const permissionActionOptions = computed(() => {
   }));
 });
 
-// ==================== Computed ====================
+// Computed
 
 /** Filtered logs */
 const filteredLogs = computed(() => {
@@ -630,7 +630,7 @@ const logColumns = computed<DataTableColumns<PermissionLog>>(() => [
   }
 ]);
 
-// ==================== Methods ====================
+// Methods
 
 /** Open add user permission drawer */
 function openAddDrawer() {

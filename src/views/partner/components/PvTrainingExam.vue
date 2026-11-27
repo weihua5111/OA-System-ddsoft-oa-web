@@ -100,7 +100,7 @@ const columns: DataTableColumns<ExamRecord> = [
   { title: '考官', key: 'examiner', width: 120 }
 ];
 
-// ---------------------------------------------------------------- 登记考试
+// 登记考试
 const showRecord = ref(false);
 const form = reactive({ enrollmentId: null as string | null, score: null as number | null, examiner: '' });
 const completedOptions = computed(() =>

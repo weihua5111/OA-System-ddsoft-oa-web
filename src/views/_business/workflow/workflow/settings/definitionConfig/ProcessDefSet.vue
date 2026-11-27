@@ -4,7 +4,7 @@
 表单设置 * 5. 自动化配置 * 6. 附加操作配置 * 7. 支持批量设置多步骤 */
 <script setup lang="ts">
 import { computed, defineOptions, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-// ============ 诊断日志结束 ============
+// 诊断日志结束
 // Naive UI 组件
 import type { Ref } from 'vue';
 import {
@@ -119,14 +119,14 @@ const emit = defineEmits<{
 // ./composables/useStepSyncDebug.ts
 // 用户选择器组件 - 【接入选择器组件】
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 图片路径前缀 - 【对齐tr: formhost变量，用于图片显示路径拼接】 */
 const formhost = import.meta.env.VITE_APP_API_BASEPATH || '/api';
 
 defineOptions({ name: 'ProcessDefSet' });
 
-// ==================== 接口定义 ====================
+// 接口定义
 
 interface Props {
   visible: boolean;
@@ -140,7 +140,7 @@ interface Props {
 const message = useMessage();
 const appStore = useAppStore();
 
-// ==================== 版本选择器状态 ====================
+// 版本选择器状态
 
 /** 版本列表 */
 const versionList = ref<Array<{ version: number; procId: string; status: number; procName: string }>>([]);
@@ -188,7 +188,7 @@ function versionFallbackOption(value: number | string) {
 /** 提取 modelKey（从props获取，用于获取版本列表） */
 const modelKey = computed(() => props.modelKey || '');
 
-// ==================== 状态 ====================
+// 状态
 
 /** 加载状态 */
 const loading = ref(false);
@@ -205,7 +205,7 @@ const lastLoadedUpdateTime = ref(0);
 // 20261013-chenweihua：SSE 实时推送已抽为 composable（本组件 8849 行，需减重）。
 // 原实现内联在此，注释与三条实现约定（服务基址 / 连接票据 / 重连换票）一并迁入：
 // ./composables/useStepSettingSse.ts
-// ⚠️ 必须放在 watch(selectedVersion) 之前：composable 返回的是 const，
+// 必须放在 watch(selectedVersion) 之前：composable 返回的是 const，
 //    而版本切换的 watch 里会调用 isSseDesired/startSseSubscription。
 const stepSse = useStepSettingSse({
   modelId: () => props.modelId,
@@ -402,7 +402,7 @@ const currentTab = ref('basic');
 /** 数据加载完成标识 */
 const dataLoadComplete = ref(false);
 
-// ==================== 懒加载缓存（按 Tab 分列优化）====================
+// 懒加载缓存（按 Tab 分列优化）
 /**
  * 已加载的 Tab 缓存
  * key: `${stepId}:${tabName}` → value: true
@@ -470,7 +470,7 @@ const tabDataCache = ref<Record<string, any>>({});
  */
 const batchDataReady = ref(false);
 
-// ==================== 步骤数据（从BPMN XML动态加载） ====================
+// 步骤数据（从BPMN XML动态加载）
 
 /** 步骤列表（从新业务图BPMN XML解析） */
 const steps = ref<StepInfo[]>([]);
@@ -488,7 +488,7 @@ const menuList = ref<Array<{ id: string; name: string }>>([
   { id: '3', name: '普通' }
 ]);
 
-// ==================== 基本属性配置数据 ====================
+// 基本属性配置数据
 
 /** 基本选项 - 【对齐tr: curFlowNodeData.basic.options】 */
 const basicOptions = ref<BasicOptions>({
@@ -543,7 +543,7 @@ const safeBasicOptions = computed(
     }
 );
 
-// ==================== 开始事件配置数据 ====================
+// 开始事件配置数据
 
 /** 开始事件配置 - 【新增：用于开始事件的特殊Tab】 */
 interface TimingRule {
@@ -691,7 +691,7 @@ const opinionStyleList = [
   { label: '表格', value: '2' }
 ];
 
-// ==================== 可见性配置数据 ====================
+// 可见性配置数据
 
 /** 可见性配置 - 【对齐tr: stepShow/stepAttShow/opinionShow】 */
 const visibilityConfig = ref<VisibilityConfig>({
@@ -741,7 +741,7 @@ function toLabeledStepList(ids: any[]): any[] {
     });
 }
 
-// ==================== 表单管理数据 ====================
+// 表单管理数据
 
 /** 共享表单步骤列表 - 【对齐tr: shareFormStepList】 */
 const shareFormStepList = ref<any[]>([]);
@@ -749,7 +749,7 @@ const shareFormStepList = ref<any[]>([]);
 /** 表单选项树数据 - 【对齐tr: formopts】 */
 const formopts = ref<any[]>([]);
 
-// ==================== 限时配置数据 ====================
+// 限时配置数据
 
 /** 限办时间（小时）- 【对齐tr: limitTime】 */
 const limitTime = ref(0);
@@ -785,7 +785,7 @@ const weekDayExclude = ref<number[]>([]);
 /** 获取周排除日期 - 【对齐tr: getWeekDayExclude 方法】 */
 const getWeekDayExclude = computed(() => weekDayExclude.value);
 
-// ==================== 公共附件权限数据 ====================
+// 公共附件权限数据
 
 /** 公共附件权限 - 【对齐tr: publicAtt】 */
 const publicAtt = ref({
@@ -834,7 +834,7 @@ const stepPublicAttStatusList = [
   { label: '已办', value: 'done' }
 ];
 
-// ==================== 效率评价数据 ====================
+// 效率评价数据
 
 /** 效率评价配置 - 【对齐tr: stepOpinionEfficiency】 */
 const stepOpinionEfficiency = ref([
@@ -852,7 +852,7 @@ const stepOpinionEfficiencyOperators = [
   { label: '介于', value: 'BETWEEN' }
 ];
 
-// ==================== 通知相关数据 ====================
+// 通知相关数据
 
 /** 自动@人员 - 【对齐tr: autoUser】 */
 const autoUser = ref<any>(null);
@@ -860,7 +860,7 @@ const autoUser = ref<any>(null);
 /** 超时反馈抄送人 - 【对齐tr: timeOutFeedbackUser】 */
 const timeOutFeedbackUser = ref<any>(null);
 
-// ==================== 用户选择器状态 ====================
+// 用户选择器状态
 
 /** 用户选择器引用 - 【接入选择器组件】 */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
@@ -901,7 +901,7 @@ const timeOutNoticeExpression = ref({
   workNameExpression: ''
 });
 
-// ==================== 图标配置数据 ====================
+// 图标配置数据
 
 /** 图标类型 - 【对齐tr: iconType】 */
 const iconType = ref(1);
@@ -920,7 +920,7 @@ const stepIconList = ref({
   imgurl3: ''
 });
 
-// ==================== curFlowNodeData - 【对齐tr完整数据结构】 ====================
+// curFlowNodeData - 【对齐tr完整数据结构】
 
 /** curFlowNodeData.basic 的默认值常量（用于 fallback） */
 const DEFAULT_BASIC = {
@@ -1093,7 +1093,7 @@ const safeCurFlowNodeData = computed(
     }
 );
 
-// ==================== 步骤配置缓存 ====================
+// 步骤配置缓存
 
 /** 每步骤配置缓存（按旧stepSet结构读写） - 【对齐tr: opinionConfigs/basicOptionsMap/visibilityConfigs等】 */
 const opinionConfigs = ref<Record<string, OpinionConfig>>({});
@@ -1150,7 +1150,7 @@ const attachStorageConfigs = ref<Record<string, any>>({});
 /** 数据操作配置 - 【懒加载优化】 */
 const dataOperationConfigs = ref<Record<string, Record<string, any>>>({});
 
-// ==================== 协同工作（会签）扁平状态 - 【对齐tr: 与 old frontend 使用相同的扁平变量绑定，而非嵌套 sign 对象】 ====================
+// 协同工作（会签）扁平状态 - 【对齐tr: 与 old frontend 使用相同的扁平变量绑定，而非嵌套 sign 对象】
 
 /** 会签顺序 - 自由审批(free)/顺序审批(queue)/逆序审批(reverse) - 【对齐tr: signOrder】 */
 const signOrder = ref('free');
@@ -1200,10 +1200,10 @@ const prevStepKey = ref<string>('');
 // 20261013-chenweihua：步骤配置同步诊断日志已抽为 composable（本组件需减重）。
 // 原内联实现连同 __STEP_SYNC_DEBUG__ 开关与 stack trace 逻辑一并迁入：
 // ./composables/useStepSyncDebug.ts
-// ⚠️ 必须放在第一个 logSync() 调用点（本文件 saveBasicOptions）之前：
+// 必须放在第一个 logSync() 调用点（本文件 saveBasicOptions）之前：
 //    composable 返回的是 const，晚于调用点声明会构成 TDZ。
 //    它只依赖上面四个已声明的 ref，且全部惰性读取（.value），初始化本身无副作用。
-// ⚠️ dbgOn 也必须解构出来：loadConfig 的 stepSets 分支直接调用它，
+// dbgOn 也必须解构出来：loadConfig 的 stepSets 分支直接调用它，
 //    漏了解构就是运行期 ReferenceError（vue-tsc TS2304 抓到过这一处）。
 const { logSync, dumpCache, dbgOn } = useStepSyncDebug({
   activeStepKey,
@@ -1212,14 +1212,14 @@ const { logSync, dumpCache, dbgOn } = useStepSyncDebug({
   basicOptions
 });
 
-// ==================== DOM引用 ====================
+// DOM引用
 
 /** 图标上传input元素引用 - 【对齐tr a-upload组件】 */
 const iconUploadInput = ref<HTMLInputElement | null>(null);
 const iconUploadInput2 = ref<HTMLInputElement | null>(null);
 const iconUploadInput3 = ref<HTMLInputElement | null>(null);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前选中的步骤信息 */
 const currentStep = computed(() => {
@@ -1291,7 +1291,7 @@ const isSpecialStep = computed(() => {
  * 结束事件下真实渲染出来的 Tab（与模板里的 v-if 条件严格对应）。
  *
  * 【20261013-chenweihua】配合 NTabs 的 display-directive="show:lazy" 使用：
- * currentTab 指向一个**当前步骤下不存在的 tab** 时，naive-ui 不会激活任何 pane，
+ * currentTab 指向一个当前步骤下不存在的 tab 时，naive-ui 不会激活任何 pane，
  * 内容区整片空白，用户必须手动点一下才能展开 —— 这是"必须多点一次"的真正原因。
  * 因此切换步骤时必须校验 currentTab 是否落在可见集合内。
  */
@@ -1322,7 +1322,7 @@ const participantList = computed(() => {
   return options;
 });
 
-// ==================== 表单管理方法 ====================
+// 表单管理方法
 
 /**
  * 设置共享表单步骤列表
@@ -1337,7 +1337,6 @@ const participantList = computed(() => {
  * - 为了避免用户误把自己共享给自己，这里对当前步骤在选项上加上 disabled 标记
  */
 function setShareFormStepList() {
-  // ============================================================================
   // 【Bug G 修复 2026-07-15】下拉选项与画布步骤保持同步 + 自身幂等。
   //
   // 修复前：
@@ -1351,7 +1350,6 @@ function setShareFormStepList() {
   //   2. 加一个 watch 同时监听 steps 与 activeStepKey —— 两边任一变化都重算
   //      下拉。新增/删除步骤改 steps；切换当前步骤改 activeStepKey。
   //   3. disabled 标记依赖 currentKey，所以两次变化都要重算（切到 B 时 B 才被禁用）。
-  // ============================================================================
   const newList: any[] = [];
   const currentKey = activeStepKey.value;
   for (const stepItem of steps.value) {
@@ -1391,7 +1389,7 @@ watch(
   { deep: true }
 );
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 获取当前应该写入基本属性配置的步骤列表
@@ -1424,7 +1422,7 @@ function saveBasicOptions() {
   // visibilityConfigs 缓存中。原因：
   // - 用户在 BasicOptionsPanel 操作 → handleStepShowUpdate 等 handler 已经写了
   //   visibilityConfigs.value[activeStepKey].stepShow/showStepList/... 是对的
-  // - 但顶层 visibilityConfig.value（同步给顶层 stepSet.visibilityConfig 字段用）**没有 watcher 同步**，
+  // - 但顶层 visibilityConfig.value（同步给顶层 stepSet.visibilityConfig 字段用）没有 watcher 同步，
   //   它的 stepShow 永远是初始 'allStep'
   // - 如果这里用 visibilityConfig.value 反向覆盖 visibilityConfigs.value[stepKey]，
   //   就会把用户的修改清掉
@@ -3486,7 +3484,7 @@ async function onStepTabChange(key: string) {
   // 结束事件走 isSpecialStep，只渲染 4 个 Tab：
   //   stepAppendFun（附加操作）/ fileSave（存储配置）/ dataOperation（数据操作）/ ledgerConfig（数据台账）
   // 而 currentTab 保留的是上一个步骤的选中项 —— 多数情况是 'basic'，
-  // 但 basic 在结束事件下是 `v-if="!isSpecialStep && !isStartEvent"` **根本不渲染**。
+  // 但 basic 在结束事件下是 `v-if="!isSpecialStep && !isStartEvent"` 根本不渲染。
   // 配合 display-directive="show:lazy"：naive-ui 找不到匹配的 pane 就一个都不激活，
   // ⇒ 内容区整片空白，用户必须手动点一下第一个 tab（附加操作）才"展开"。
   //
@@ -3554,7 +3552,7 @@ function saveSubPanelConfigs(stepKey: string) {
   storageConfigs.value[stepKey] = storageConfigs.value[stepKey] || {};
   // 保存表单管理配置 - 【新增】
   // 【关键修复】绝对不能用 `|| {}` 兜底！如果 formManagementConfigs[stepKey] 当前是 undefined，
-  // 这种 `undefined || {}` 会写入空对象到缓存，**覆盖之前批量加载的 form 配置**。
+  // 这种 `undefined || {}` 会写入空对象到缓存，覆盖之前批量加载的 form 配置。
   // 这里只做"已存在则保留"，避免任何清空操作（如果缓存不存在，保持 undefined，让后续保存时跳过 form 字段）。
   if (formManagementConfigs.value[stepKey] === undefined) {
     // 保持 undefined，不做赋值
@@ -3619,7 +3617,7 @@ function loadSubPanelConfigs(stepKey: string) {
   // 【关键修复】绝对不能用 `if (!formManagementConfigs.value[stepKey]) { ... = {} }` 兜底！
   // 切换到新步骤时如果缓存里是 undefined，这里写入空对象 {}，
   // 会导致后续保存时 form 字段被发成 {}，覆盖数据库已有数据。
-  // 这里只对**真正没有缓存**的情况跳过：保持 undefined，让 handleSave 跳过 form 字段。
+  // 这里只对真正没有缓存的情况跳过：保持 undefined，让 handleSave 跳过 form 字段。
   // 批数据已经在页面加载时调用过 batchData 加载，已经覆盖了真实配置或保持 undefined。
   if (isReady && formManagementConfigs.value[stepKey] === undefined) {
     // 不写入 {} 占位，避免影响保存流程。子组件通过 props.formConfig || {} 拿到空对象，
@@ -4071,7 +4069,7 @@ function applyTabDataToConfig(stepKey: string, tab: string, rawData: any) {
     }
     case 'buttonConfiguration': {
       if (data.buttonConfig) {
-        // 【20261013-chenweihua】后端 batch-get 返回的 buttonConfig 是 **JSON 字符串**，
+        // 【20261013-chenweihua】后端 batch-get 返回的 buttonConfig 是 JSON 字符串，
         // 下游（loadSubPanelConfigs / ButtonConfigPanel）当对象 mutate 用。
         // 这里以前直接赋值 ⇒ buttonConfigs[stepKey] 变成 string ⇒
         // `bc.sponsor = ...` 抛 TypeError: Cannot create property on string，
@@ -5717,7 +5715,6 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
       // 旧的 basicOptsMap / visibilityMap / timeLimitMap / publicAttMap / efficiencyMap / iconMap
       // 变量已被新逻辑取代（直接用 hasKey + getOrUndefined），这里不再定义。
 
-      // ============================================================
       // 20260805-fix[致命 bug]: stepSet 是嵌套 JSON（opinion/basic/visibility 等），
       // 但后端 StepPayload 是扁平字段（opinionName/opinionTip/showQuick/buttonConfig 等）。
       //
@@ -5728,7 +5725,6 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
       // - 对必需字段（如 stepId）才发默认值兜底
       //
       // 检查 cache 是否包含某 stepKey（hasOwnProperty 是核心 — 判断"用户访问过 / 已加载"）
-      // ============================================================
       // 标量转换（true → 1, false → 0, undefined/null → undefined）
       // 关键：null/undefined 必须返回 undefined，让后端 COALESCE 保留 DB 原值
       const num = (v: any): number | undefined => {
@@ -5757,14 +5753,14 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
         stepName: val(step.label),
         // 【20261102-chenweihua】删除 stepSet 死键。
         // 原注释「保留旧字段名（防止前端其他可能依赖 stepSet 的子组件报错）」是误解：
-        // 本对象是 POST /workflow/step/setting/save 的**请求体**，只被后端
+        // 本对象是 POST /workflow/step/setting/save 的请求体，只被后端
         // StepSettingSaveRequest.StepPayload 反序列化消费（未声明的键被 Jackson 静默丢弃），
         // 前端组件从不回读它，因此没有任何「依赖 stepSet 的子组件」会被影响。
         // stepSet 的真正归属是「旧整块 JSON 单列」方案（fe_wf_step_config，已废弃），
         // legacy 表 fe_wf_step_setting_legacy 没有 step_set 列；
         // 需要 stepSet 的读取方（useStepFormFieldCascade）走的是 model-steps 接口，与本载荷无关。
 
-        // ====== Tab 1 - 意见框（String，未设置 → undefined）======
+        // Tab 1 - 意见框（String，未设置 → undefined）
         // seedDefaults 时 nodeData.basic 为空，退回按 stepKey 隔离的默认意见配置
         opinionName: val(sb.opinionName ?? sb.customOpinionName ?? cachedOpinion.customOpinionName),
         opinionTip: val(sb.opinionTip ?? cachedOpinion.opinionTip),
@@ -5779,7 +5775,7 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
           return raw === '' || raw == null ? undefined : num(raw);
         })(),
 
-        // ====== Tab 1 - 基本选项（Integer 0/1，未设置 → undefined）======
+        // Tab 1 - 基本选项（Integer 0/1，未设置 → undefined）
         firstStep: undefined, // 前端不感知此字段，统一由后端默认值兜底
         showQuick: num(basicOpts.showQuick),
         showAgree: num(basicOpts.showAgree),
@@ -5804,11 +5800,11 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
         disagreeRequired: num(basicOpts.disagreeRequired),
         menuTypeId: val(sb.menuTypeId ?? (cachedBasicOpt.menuTypeId || undefined)),
 
-        // ====== Tab 1 - PC 步骤条样式 ======
+        // Tab 1 - PC 步骤条样式
         pcStepPosition: val(sb.pcStepShowPosition ?? sb.pcStepPosition ?? cachedBasicOpt.pcStepShowPosition),
         pcStepStyle: val(sb.pcStepShowStyle ?? sb.pcStepStyle ?? cachedBasicOpt.pcStepShowStyle),
 
-        // ====== Tab 1 - 可见性（JSON 字符串，必须发字符串或 undefined）======
+        // Tab 1 - 可见性（JSON 字符串，必须发字符串或 undefined）
         // 关键：只有 visibilityConfigs 有这个 stepKey 时才构造字符串，否则 undefined 让后端保留 DB
         stepShow: hasKey(visibilityConfigs.value, cfgKey)
           ? JSON.stringify(
@@ -5839,7 +5835,7 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
           ? JSON.stringify(vis.showOpinionStepList || [])
           : undefined,
 
-        // ====== Tab 1 - 限时设置 ======
+        // Tab 1 - 限时设置
         limitTime: hasKey(timeLimitConfigs.value, cfgKey) ? num(limitVal.hour ?? tl.limitTime) : undefined,
         limitTimeCalMode: hasKey(timeLimitConfigs.value, cfgKey)
           ? val(limitVal.calMode ?? tl.limitTimeCalMode)
@@ -5883,23 +5879,23 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
         timeoutNoticeExpression:
           val(sb.timeOutNoticeExpression) !== undefined ? JSON.stringify(sb.timeOutNoticeExpression) : undefined,
 
-        // ====== Tab 1 - 效率评价（JSON）======
+        // Tab 1 - 效率评价（JSON）
         efficiencyConfig: hasKey(efficiencyConfigs.value, cfgKey)
           ? JSON.stringify(getOrUndefined(efficiencyConfigs.value, cfgKey))
           : undefined,
 
-        // ====== Tab 1 - 公共附件权限（JSON）======
+        // Tab 1 - 公共附件权限（JSON）
         publicAttAuthority: hasKey(publicAttAuthorities.value, cfgKey)
           ? JSON.stringify(getOrUndefined(publicAttAuthorities.value, cfgKey))
           : undefined,
 
-        // ====== Tab 1 - 图标 ======
+        // Tab 1 - 图标
         iconType: hasKey(stepIconConfigs.value, cfgKey) ? num(stepIconConfigs.value[cfgKey]?.iconType) : undefined,
         iconImgurl: hasKey(stepIconConfigs.value, cfgKey) ? val(stepIconConfigs.value[cfgKey]?.imgurl) : undefined,
         iconImgurl2: hasKey(stepIconConfigs.value, cfgKey) ? val(stepIconConfigs.value[cfgKey]?.imgurl2) : undefined,
         iconImgurl3: hasKey(stepIconConfigs.value, cfgKey) ? val(stepIconConfigs.value[cfgKey]?.imgurl3) : undefined,
 
-        // ====== Tab 2 - 按钮配置（JSON）======
+        // Tab 2 - 按钮配置（JSON）
         buttonConfig: (() => {
           const buttonCfg = isCurrentStep
             ? (curFlowNodeData.value?.buttonConfig ?? getOrUndefined(buttonConfigs.value, cfgKey))
@@ -5913,7 +5909,7 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
           return JSON.stringify(cfg);
         })(),
 
-        // ====== Tab 3 - 用户设置（JSON）======
+        // Tab 3 - 用户设置（JSON）
         userConfig: (() => {
           const v = getOrUndefined(stepUserConfigs.value, cfgKey);
           if (v !== undefined) return JSON.stringify(v);
@@ -5927,7 +5923,7 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
           return undefined;
         })(),
 
-        // ====== Tab 4 - 表单 ======
+        // Tab 4 - 表单
         // 2026-10-16 audit N6: FormListItem's real fields are formId / formVersion
         // (FormManagementPanel.vue:95-97). The old read of formCode / version appeared
         // nowhere else in definitionConfig, so it was always undefined and the
@@ -5946,13 +5942,13 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
           return undefined;
         })(),
 
-        // ====== Tab 5 - 自动化（JSON）======
+        // Tab 5 - 自动化（JSON）
         automationConfig: (() => {
           const v = getOrUndefined(routerConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
-        // ====== Tab 6 - 附加操作（JSON）======
+        // Tab 6 - 附加操作（JSON）
         attachConfig: (() => {
           const a1 = getOrUndefined(appendFunConfigs.value, cfgKey);
           const a2 = getOrUndefined(attachStorageConfigs.value, cfgKey);
@@ -5965,7 +5961,7 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
           return undefined;
         })(),
 
-        // ====== Tab 7 - 协同工作（JSON）======
+        // Tab 7 - 协同工作（JSON）
         collaborationConfig: (() => {
           const coll = isCurrentStep
             ? curFlowNodeData.value?.collaboration ||
@@ -5976,37 +5972,37 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
           return coll ? JSON.stringify(coll) : undefined;
         })(),
 
-        // ====== Tab 8 - 存储配置（JSON）======
+        // Tab 8 - 存储配置（JSON）
         storageConfig: (() => {
           const v = getOrUndefined(storageConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
-        // ====== Tab 9 - 数据操作（JSON）======
+        // Tab 9 - 数据操作（JSON）
         dataOperationConfig: (() => {
           const v = getOrUndefined(dataOperationConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
-        // ====== Tab 10 - 数据台账（JSON）======
+        // Tab 10 - 数据台账（JSON）
         ledgerConfig: (() => {
           const v = getOrUndefined(ledgerConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
-        // ====== Tab 11 - 联动操作（JSON）======
+        // Tab 11 - 联动操作（JSON）
         operationConfig: (() => {
           const v = getOrUndefined(operationConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
-        // ====== Tab 12 - 应用看板（JSON）======
+        // Tab 12 - 应用看板（JSON）
         kanbanConfig: (() => {
           const v = getOrUndefined(kanbanConfigs.value, cfgKey);
           return v ? JSON.stringify(v) : undefined;
         })(),
 
-        // ====== Tab 13 - 拼接设置（JSON）======
+        // Tab 13 - 拼接设置（JSON）
         // 2026-10-16 审计 N2：原实现 `if (Array.isArray(v)) return JSON.stringify({})`
         // 会把 splicingSet 的数组整条改写成 {}，而 splicing.vue 的契约本身就是数组，
         // 结果是"items[] → splicingList[] → formList[]/formFieldList[]"四层配置每次保存全丢。
@@ -6016,7 +6012,7 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
           return v === undefined ? undefined : JSON.stringify(v);
         })(),
 
-        // ====== 开始事件配置（JSON，conditionSubmit / eventSubmit / apiSubmit）======
+        // 开始事件配置（JSON，conditionSubmit / eventSubmit / apiSubmit）
         // 2026-10-16 审计 N9：这三项此前只存在内存里，saveSteps 没有任何对应 key，
         // 点"保存配置"后必然丢失，重新打开回到默认值。timingSubmit 走独立的
         // /workflow/timing-submit-rule 接口（已改为按版本存取），不在此处下发。
@@ -6173,7 +6169,7 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
         return Array.isArray(v) ? v : [];
       };
 
-      // ====== 回写各 cache 字典 ======
+      // 回写各 cache 字典
       // opinion
       opinionConfigs.value[stepId] = {
         customOpinionName: s.opinionName || '',
@@ -6410,13 +6406,13 @@ function normalizeStepLabel(s: any): string {
 }
 
 /**
- * 把按钮配置归一成**对象**。
+ * 把按钮配置归一成对象。
  *
  * 【20261013-chenweihua】起因：切换步骤 tab 时报
  *   TypeError: Cannot create property 'sponsor' on string '{...}'
  *   at loadSubPanelConfigs / onStepTabChange  → Uncaught (in promise)
  *
- * 根因：buttonConfig 在 DB（stepSet JSONB / batch-get 返回）里都是 **JSON 文本**，
+ * 根因：buttonConfig 在 DB（stepSet JSONB / batch-get 返回）里都是 JSON 文本，
  * 而 buttonConfigs[stepKey] 被下游当作可 mutate 的对象用（ButtonConfigPanel 直接改 props）。
  * 某条链路漏了 JSON.parse 就把字符串塞进去，后续 `bc.sponsor = ...` 对字符串赋值必崩，
  * 且异常从 await 链抛出变成 Uncaught (in promise)，会连带中断后面所有子面板的加载。
@@ -6491,12 +6487,10 @@ async function loadConfig() {
   // 旧 etag 一律失效（版本切换、远端变更静默刷新都会走到这里），重置为 '*' 让下次保存重新建立基线。
   currentEtag.value = '*';
 
-  // ============================================================
   // 【20260806-P1-fix #10】版本切换时清空所有缓存字典
   // <p>背景：v8 编辑 step A → 切 v1 → 切回 v8 时，basicOptionsMap / opinionConfigs 等
   // 多个 ref 没有清空，残留 v1 数据 → 显示错乱。
   // <p>实现：罗列所有"按 step 维度缓存"的 ref，一次性清空。Map.set('', {}) 比 delete + 重建省一次 GC。
-  // ============================================================
   try {
     const _cacheMaps: Array<{ name: string; ref: Ref<Record<string, any>> }> = [
       { name: 'opinionConfigs', ref: opinionConfigs },
@@ -6561,7 +6555,7 @@ async function loadConfig() {
     // 路径 A：从 BPMN 解析 —— 名字最完整，作为首选
     if (primarySettled.status === 'fulfilled') {
       const result: any = primarySettled.value;
-      // ⚠️ request() 的 transform 对「有 code 字段的 R 响应」已经解包过一层
+      // request() 的 transform 对「有 code 字段的 R 响应」已经解包过一层
       //    （return response.data.data），所以这里拿到的就是 {steps, stepSets} 本体。
       //    再取一次 .data 会拿到 undefined，导致本路径静默失效、退回下面名字是 ID 的兜底路径。
       //    两种形态都兼容，避免以后 transform 行为变化时再次踩坑。
@@ -6624,7 +6618,6 @@ async function loadConfig() {
       steps.value = mappedSteps;
       publicAttStepList.value = [...steps.value];
 
-      // ============================================================
       // 【性能优化】批量预加载所有步骤的 basic 配置
       //
       // 优化前：切换到第一个步骤时，onStepTabChange → handleTabChange('basic')
@@ -6638,7 +6631,6 @@ async function loadConfig() {
       // - 【修复后】批量加载填充所有 13 个 Tab 的配置，避免切换 Tab 时再发请求导致配置被空数据覆盖
       //
       // 【注意事项】直接写缓存，不调用 applyTabDataToConfig（会修改顶层 ref，影响当前编辑区显示）
-      // ============================================================
       const allStepIds = mappedSteps.map((s: any) => s.key);
       if (allStepIds.length > 0) {
         try {
@@ -6658,13 +6650,11 @@ async function loadConfig() {
                 allFlowNodeData.value[stepId] = { id: stepId };
               }
 
-              // =================================================================
               // 20260805-fix[致命 bug]: 后端 batch-get 返回的是 StepSettingVO 扁平结构
               // （opinionName / opinionTip / buttonConfig(JsonNode) / userConfig(JsonNode) 等），
               // 而不是嵌套的 item.opinion / item.basic / item.form。
               // 老代码读 item.opinion.opinionTip → 永远 undefined → 14 Tab 全空白。
               // 新代码直接从扁平字段读。
-              // =================================================================
 
               const asBool = (v: any): boolean => v === true || v === 1 || v === '1' || v === 'true';
               const asInt = (v: any, dflt = 0): number => {
@@ -6694,7 +6684,7 @@ async function loadConfig() {
                 return v;
               };
 
-              // ====== Tab 1 - 意见框 ======
+              // Tab 1 - 意见框
               const ocHasData =
                 item.opinionName != null ||
                 item.opinionTip != null ||
@@ -6730,7 +6720,7 @@ async function loadConfig() {
                 };
               }
 
-              // ====== Tab 1 - 基本选项 ======
+              // Tab 1 - 基本选项
               const boOpts = {
                 showQuick: asBool(item.showQuick),
                 showAgree: asBool(item.showAgree),
@@ -6766,7 +6756,7 @@ async function loadConfig() {
                 basicOptionsMap.value[stepId] = { ...boOpts, ...boStyle };
               }
 
-              // ====== Tab 1 - 可见性 ======
+              // Tab 1 - 可见性
               // 后端返回 stepShow / showStepList 是 JsonNode（序列化后是对象/字符串）
               const parseVisList = (raw: any): string[] => {
                 if (!raw) return [];
@@ -6792,7 +6782,7 @@ async function loadConfig() {
                 visibilityConfigs.value[stepId] = visData;
               }
 
-              // ====== Tab 1 - 限时设置 ======
+              // Tab 1 - 限时设置
               const tlHas = item.limitTime != null || item.reminderTime != null || item.weekDayExclude != null;
               if (tlHas) {
                 const weekDay = asJson(item.weekDayExclude);
@@ -6823,17 +6813,17 @@ async function loadConfig() {
                 };
               }
 
-              // ====== Tab 1 - 公共附件权限 ======
+              // Tab 1 - 公共附件权限
               if (item.publicAttAuthority) {
                 publicAttAuthorities.value[stepId] = asJson(item.publicAttAuthority) ?? item.publicAttAuthority;
               }
 
-              // ====== Tab 1 - 效率评价 ======
+              // Tab 1 - 效率评价
               if (item.efficiencyConfig) {
                 efficiencyConfigs.value[stepId] = asJson(item.efficiencyConfig) ?? item.efficiencyConfig;
               }
 
-              // ====== Tab 1 - 图标 ======
+              // Tab 1 - 图标
               if (item.iconType != null || item.iconImgurl) {
                 stepIconConfigs.value[stepId] = {
                   iconType: asInt(item.iconType, 1),
@@ -6843,7 +6833,7 @@ async function loadConfig() {
                 };
               }
 
-              // ====== Tab 2 - 按钮配置 ======
+              // Tab 2 - 按钮配置
               if (item.buttonConfig) {
                 const bc = asJson(item.buttonConfig);
                 if (bc && typeof bc === 'object' && Object.keys(bc).length > 0) {
@@ -6851,7 +6841,7 @@ async function loadConfig() {
                 }
               }
 
-              // ====== Tab 3 - 用户设置 ======
+              // Tab 3 - 用户设置
               if (item.userConfig) {
                 const uc = asJson(item.userConfig);
                 if (uc && typeof uc === 'object' && Object.keys(uc).length > 0) {
@@ -6859,7 +6849,7 @@ async function loadConfig() {
                 }
               }
 
-              // ====== Tab 4 - 表单管理 ======
+              // Tab 4 - 表单管理
               if (item.formConfig) {
                 const fc = asJson(item.formConfig);
                 // 2026-10-16 审计 N7：原实现要求 formList 是非空数组才接收整个对象，
@@ -6870,7 +6860,7 @@ async function loadConfig() {
                 }
               }
 
-              // ====== 开始事件配置（conditionSubmit / eventSubmit / apiSubmit）======
+              // 开始事件配置（conditionSubmit / eventSubmit / apiSubmit）
               // 2026-10-16 审计 N9：新增回读，合并进已有的 startEventConfigs 缓存；
               // timingSubmit 仍由独立的 timing-submit-rule 接口负责，此处不覆盖。
               if (item.startEventConfig) {
@@ -6889,13 +6879,13 @@ async function loadConfig() {
                 }
               }
 
-              // ====== Tab 5 - 自动化 ======
+              // Tab 5 - 自动化
               if (item.automationConfig) {
                 const ac = asJson(item.automationConfig);
                 if (ac) routerConfigs.value[stepId] = ac;
               }
 
-              // ====== Tab 6 - 附加操作 ======
+              // Tab 6 - 附加操作
               if (item.attachConfig) {
                 const atc = asJson(item.attachConfig);
                 if (atc) {
@@ -6909,31 +6899,31 @@ async function loadConfig() {
                 }
               }
 
-              // ====== Tab 7 - 协同工作 ======
+              // Tab 7 - 协同工作
               if (item.collaborationConfig) {
                 const cc = asJson(item.collaborationConfig);
                 if (cc) collaborationConfigs.value[stepId] = cc;
               }
 
-              // ====== Tab 8 - 存储配置 ======
+              // Tab 8 - 存储配置
               if (item.storageConfig) {
                 const sc = asJson(item.storageConfig);
                 if (sc) storageConfigs.value[stepId] = sc;
               }
 
-              // ====== Tab 9 - 数据操作 ======
+              // Tab 9 - 数据操作
               if (item.dataOperationConfig) {
                 const dc = asJson(item.dataOperationConfig);
                 if (dc) dataOperationConfigs.value[stepId] = dc;
               }
 
-              // ====== Tab 10 - 数据台账 ======
+              // Tab 10 - 数据台账
               if (item.ledgerConfig) {
                 const lc = asJson(item.ledgerConfig);
                 if (lc) ledgerConfigs.value[stepId] = lc;
               }
 
-              // ====== Tab 11 - 联动操作 ======
+              // Tab 11 - 联动操作
               if (item.operationConfig) {
                 const oc = asJson(item.operationConfig);
                 if (oc) {
@@ -6942,13 +6932,13 @@ async function loadConfig() {
                 }
               }
 
-              // ====== Tab 12 - 应用看板 ======
+              // Tab 12 - 应用看板
               if (item.kanbanConfig) {
                 const kc = asJson(item.kanbanConfig);
                 if (kc) kanbanConfigs.value[stepId] = kc;
               }
 
-              // ====== Tab 13 - 拼接设置 ======
+              // Tab 13 - 拼接设置
               if (item.splicingConfig) {
                 const sp = asJson(item.splicingConfig);
                 // 2026-10-16 审计 N2：拼接设置的真实结构就是数组（splicingSet），
@@ -6959,9 +6949,7 @@ async function loadConfig() {
                 }
               }
 
-              // =================================================================
               // 同步到 allFlowNodeData（handleSave 从这里读取 → 字段名用前端代码习惯的）
-              // =================================================================
               const node = allFlowNodeData.value[stepId];
               if (node) {
                 node.basic = {
@@ -7144,7 +7132,7 @@ async function loadConfig() {
           stepIconConfigs.value[stepId] = stepSetJson.stepIconConfig || {};
           efficiencyConfigs.value[stepId] = stepSetJson.efficiencyConfig || {};
           // 【20261013-chenweihua】stepSetJson 自身是对象，但 stepSetJson.buttonConfig 这个
-          // **内层字段** 同样是 DB 里的 JSON 文本，直接用仍会让 buttonConfigs[stepId] 变成字符串，
+          // 内层字段 同样是 DB 里的 JSON 文本，直接用仍会让 buttonConfigs[stepId] 变成字符串，
           // 在 loadSubPanelConfigs 里触发 Cannot create property on string。必须再解一层。
           buttonConfigs.value[stepId] =
             normalizeButtonConfig(stepSetJson.buttonConfig) ?? normalizeButtonConfig(flowSet.buttonConfig) ?? {};
@@ -7964,7 +7952,7 @@ watch(
                 已访问过的 Tab 用 v-show 控制可见性（保留 DOM 与组件实例，切换零开销）。
                 配合 handleTabChange 的 tabLoadedCache 不影响数据加载流程。
                 naive-ui 源码 Tabs.mjs#L823-842：show:lazy 时只在 renderedNames.has(name) 时 push vNode，
-                且 useVShow=true 用 v-show 控制显隐。 
+                且 useVShow=true 用 v-show 控制显隐。
 -->
             <NTabs v-model:value="currentTab" type="card" display-directive="show:lazy" @update:value="handleTabChange">
               <!-- 【开始事件特殊Tab】基本设置 - 仅在开始事件时显示 -->
@@ -8277,7 +8265,7 @@ watch(
 
               <!--
  2026-11-09 chenweihua：「应用看板」Tab 已移出步骤设置页，
-                   改为流程定义列表「操作 → 更多 → 应用配置」，配置存 fe_wf_model.kb_set 
+                   改为流程定义列表「操作 → 更多 → 应用配置」，配置存 fe_wf_model.kb_set
 -->
 
               <!-- 拼接设置 - 【新增对齐tr: splicingSet Tab】 -->
@@ -8343,9 +8331,9 @@ watch(
 </template>
 
 <style scoped>
-/* =============================================================
+/*
    根容器：flex column，占满父级高度，内部滚动
-   ============================================================= */
+*/
 .process-def-set {
   height: 100%;
 
@@ -8535,9 +8523,9 @@ watch(
   border-top: 1px solid var(--n-border-color);
 }
 
-/* =============================================================
+/*
    Tab 内容布局
-   ============================================================= */
+*/
 :deep(.n-tabs) {
   height: 100%;
   display: flex;

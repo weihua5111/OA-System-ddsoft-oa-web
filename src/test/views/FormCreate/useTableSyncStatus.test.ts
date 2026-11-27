@@ -16,7 +16,7 @@ import { defineComponent, h, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// 🔴 必须 mock 整个 api 模块：import 路径与 useTableSyncStatus 内部一致，
+// 必须 mock 整个 api 模块：import 路径与 useTableSyncStatus 内部一致，
 // 否则 vitest 解析不到 @ 别名。
 const fetchTableSyncStatusByFormId = vi.fn();
 // eslint-disable-next-line import/first -- vi.mock 是 vitest 的提升机制，必须在 import 之前
@@ -107,7 +107,7 @@ describe('useTableSyncStatus —— 建表状态轮询', () => {
 
     expect(result.status.value).toBe('FAILED');
     expect(result.finished.value).toBe(true);
-    // 🔴 错误文案必须原样带出，前端不做裁剪
+    // 错误文案必须原样带出，前端不做裁剪
     expect(result.detail.value?.errorMessage).toBe(msg);
     expect(result.detail.value?.errorMessage).toContain('表单内容已保存成功');
   });
@@ -172,7 +172,7 @@ describe('useTableSyncStatus —— 建表状态轮询', () => {
     const { result } = withComposable(ctx => ctx);
     await result.poll(6, 1);
 
-    // 🔴 核心断言：查询失败 ≠ 建表失败。
+    // 核心断言：查询失败 ≠ 建表失败。
     //    若实现里写成 status='FAILED'，前端会显示
     //    「物理表同步失败」而实际只是网络抖了一下。
     expect(result.status.value).not.toBe('FAILED');
@@ -232,7 +232,7 @@ describe('useTableSyncStatus —— 建表状态轮询', () => {
 
     expect(result.status.value).toBe('SUCCESS');
 
-    // 🔴 旧请求此刻才返回，必须被代次标记丢弃，不能覆盖新状态
+    // 旧请求此刻才返回，必须被代次标记丢弃，不能覆盖新状态
     resolveFirst(makeInfo('FAILED', { errorMessage: 'stale response' }));
     await firstPoll;
     await nextTick();

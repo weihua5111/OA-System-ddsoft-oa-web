@@ -6,7 +6,7 @@
 import type { AxiosRequestConfig } from 'axios';
 import { request } from '@/service/request';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 版本历史记录 */
 export interface VersionHistoryRecord {
@@ -133,7 +133,7 @@ export const TAG_COLORS = [
   { label: '灰色', value: '#8c8c8c' }
 ];
 
-// ==================== API 函数 ====================
+// API 函数
 
 /**
  * 获取版本历史列表
@@ -220,7 +220,7 @@ export async function batchDeleteVersions(formId: string, versionNos: number[]):
   });
 }
 
-// ==================== 锁定相关 API ====================
+// 锁定相关 API
 
 /**
  * 锁定版本
@@ -255,7 +255,7 @@ export async function getLockInfo(formId: string, versionNo: number): Promise<Ve
   });
 }
 
-// ==================== 标签相关 API ====================
+// 标签相关 API
 
 /**
  * 添加版本标签
@@ -310,7 +310,7 @@ export async function getAllVersionTags(formId: string): Promise<VersionTag[]> {
   });
 }
 
-// ==================== 导出 ====================
+// 导出
 
 export const formVersionApi = {
   // 版本历史

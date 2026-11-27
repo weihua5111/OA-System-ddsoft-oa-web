@@ -4,7 +4,7 @@
  * @date 2026-04-23
  */
 
-// ==================== 枚举类型 ====================
+// 枚举类型
 
 /** 报价状态 */
 export type CrmQuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'converted';
@@ -18,7 +18,7 @@ export type CrmQuoteType = 'product' | 'solution' | 'service' | 'project' | 'mix
 /** 有效期类型 */
 export type CrmQuoteValidPeriod = 'days_7' | 'days_15' | 'days_30' | 'days_60' | 'days_90' | 'custom';
 
-// ==================== 接口类型 ====================
+// 接口类型
 
 /** 报价记录 */
 export interface CrmQuote {
@@ -130,7 +130,7 @@ export interface CrmQuoteResponseParams {
   responseResult?: string;
 }
 
-// ==================== 常量映射 ====================
+// 常量映射
 
 /** 报价状态颜色 */
 export const CrmQuoteStatusColors: Record<CrmQuoteStatus, string> = {

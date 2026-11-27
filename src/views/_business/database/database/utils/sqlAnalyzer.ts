@@ -1,7 +1,7 @@
 /**
  * 20261013-chenweihua: SQL 语句分类与危险度判定（FE4.4 交互层的安全底座）
  *
- * <p>🔴 这不是「顺手加的校验」，而是「先预览 SQL 再执行」交互能成立的前提：
+ * <p> 这不是「顺手加的校验」，而是「先预览 SQL 再执行」交互能成立的前提：
  * 只有能可靠地说出「这条语句属于哪一类、会不会改数据、影响多少行」，
  * 前端才敢决定要不要弹二次确认。</p>
  *
@@ -66,7 +66,7 @@ const KIND_LABEL: Record<SqlKind, string> = {
 };
 
 /**
- * 🔴 剥掉注释与字符串字面量后再判类型
+ *  剥掉注释与字符串字面量后再判类型
  *
  * <p>为什么必须剥：判别用的首关键字一旦能出现在注释或字符串里就会被绕过 ——
  * 比如 `-- SELECT 1`（整行注释）和 `SELECT '-- DROP TABLE x'`。
@@ -272,7 +272,7 @@ function findUnboundedOps(stmt: string): string[] {
 /**
  * 分析一段 SQL，给出类别与危险等级
  *
- * <p>🔴 判定原则是<b>保守</b>：识别不出类型一律按 {@code 'other' + 'danger'} 处理并要求确认。
+ * <p> 判定原则是<b>保守</b>：识别不出类型一律按 {@code 'other' + 'danger'} 处理并要求确认。
  * 把未知语句误判成安全，代价是让用户在没意识到的情况下执行了 DDL。</p>
  *
  * @param sql 用户输入的原始 SQL（可多语句）
@@ -322,7 +322,7 @@ export function analyzeSql(sql: string): SqlAnalysis {
     dangerLevel = 'caution';
     reason = '会改变事务状态或会话变量';
   } else {
-    // 🔴 识别不出来 = 高风险，不是安全
+    // 识别不出来 = 高风险，不是安全
     dangerLevel = 'danger';
     reason = '无法识别语句类型，已按高风险处理';
   }
@@ -346,7 +346,7 @@ export function analyzeSql(sql: string): SqlAnalysis {
 }
 
 /**
- * 🔴 生成带参数占位符的 UPDATE 语句预览（FE4.4）
+ *  生成带参数占位符的 UPDATE 语句预览（FE4.4）
  *
  * <p>刻意用 {@code $1} 占位符而不是把值内联进 SQL：</p>
  * <ul>
@@ -364,7 +364,7 @@ export function buildUpdatePreview(tableName: string, setColumns: string[], wher
   }
   if (!setColumns.length) throw new Error('没有需要更新的列');
   if (!whereColumns.length) {
-    // 🔴 无 WHERE 的 UPDATE 等于全表改写，必须在 SQL 文本里就写出来，
+    // 无 WHERE 的 UPDATE 等于全表改写，必须在 SQL 文本里就写出来，
     //    而不是让调用方自己记得检查 —— 让危险语句自己长得危险。
     throw new Error('缺少 WHERE 条件，拒绝生成无约束的 UPDATE 语句');
   }
@@ -395,7 +395,7 @@ export function buildInsertPreview(tableName: string, columns: string[], values:
 
   const colPart = columns.map(c => `"${c}"`).join(', ');
 
-  // 🔴 占位符编号必须只对**真正要绑定的参数**递增。
+  // 占位符编号必须只对真正要绑定的参数递增。
   // 早先这里用 values 的下标 i 编号，于是 `[null, 2]` 会生成 `VALUES (NULL, $2)` ——
   // $1 永远绑不上任何参数，执行时必然报「bind message supplies 1 parameters,
   // but prepared statement requires 2」。这类错只有真跑一次 SQL 才暴露。

@@ -88,7 +88,7 @@ function autoResizeTextarea() {
 const plusMenuRef = ref<InstanceType<typeof PlusMenu> | null>(null);
 const plusMenuVisible = ref(false);
 
-// ========== 模型选择 ==========
+// 模型选择
 
 /** 模型选择弹窗显示状态 */
 const modelPopoverVisible = ref(false);
@@ -129,7 +129,7 @@ async function loadModels() {
 // 组件挂载即拉一次：进入页面就要知道「有没有可用模型」，而不是等用户发第一句才发现
 loadModels();
 
-// ========== 智能体对话状态 ==========
+// 智能体对话状态
 
 /** 对话消息列表（绑定当前激活会话，点击侧边栏会话可切换不同对话） */
 const messages = sessionStore.activeMessages;
@@ -375,7 +375,7 @@ function togglePlusMenu() {
   plusMenuVisible.value = !plusMenuVisible.value;
 }
 
-// ========== 智能任务表单状态 ==========
+// 智能任务表单状态
 
 /** 任务名称 */
 const taskName = ref('');
@@ -468,7 +468,7 @@ const MONTH_DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
   value: i + 1
 }));
 
-// ========== 模型选择弹窗交互 ==========
+// 模型选择弹窗交互
 
 /** 打开/关闭模型选择弹窗 */
 function openModelPopover() {
@@ -548,7 +548,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- ========== 智能任务 Tab 页：表单式 ========== -->
+      <!-- 智能任务 Tab 页：表单式 -->
       <div v-if="activeMode === 'smart-task'" class="workbuddy-main__smart-task">
         <!-- 名称 -->
         <div class="form-row">
@@ -720,9 +720,9 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- ========== 非智能任务 Tab：聊天视图 ========== -->
+      <!-- 非智能任务 Tab：聊天视图 -->
       <template v-else>
-        <!-- ========== 智能体对话页：消息列表 ========== -->
+        <!-- 智能体对话页：消息列表 -->
         <div v-if="hasMessages" class="workbuddy-main__conversation">
           <!-- 对话页头部：模式切换 + 新对话 -->
           <div class="conversation-header">

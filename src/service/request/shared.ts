@@ -53,7 +53,7 @@ async function handleRefreshToken() {
     return true;
   }
 
-  // 20261009-chenweihua：只有后端**明确**说这个 refresh 令牌失效了才清登录态。
+  // 20261009-chenweihua：只有后端明确说这个 refresh 令牌失效了才清登录态。
   // 'unavailable'（网络不可达/超时/后端重启/5xx）只说明「暂时问不到」，
   // 而「问不到」不等于「没登录」—— 早先一律 resetStore()，后端每次重启
   // 都会把所有人踢出登录，正是用户反馈的「已登录却掉登录」的另一条来源。

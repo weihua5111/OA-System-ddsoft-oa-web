@@ -50,7 +50,7 @@ function isOverdue(t: GanttNode): boolean {
   return Boolean(t.planEnd) && (t.planEnd as string) < today && t.progress < 100;
 }
 
-/* ===== P2-08 拖拽改期 / 拖拽建依赖 ===== */
+/* P2-08 拖拽改期 / 拖拽建依赖 */
 type Mode = 'day' | 'week' | 'month';
 const mode = ref<Mode>('week');
 /** 列宽（像素） */

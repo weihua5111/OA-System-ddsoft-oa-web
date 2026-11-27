@@ -22,7 +22,7 @@ import { ChevronBackOutline, ChevronForwardOutline, TodayOutline } from '@vicons
 import type { ScheduleEvent } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
 
-// ========== Props & Emits ==========
+// Props & Emits
 
 interface Props {
   config?: Record<string, any>;
@@ -39,7 +39,7 @@ const emit = defineEmits<{
   (e: 'scheduleClick', schedule: ScheduleEvent): void;
 }>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -50,7 +50,7 @@ const selectedDate = ref<string | null>(null);
 /** 日程数据列表（使用 shallowRef 优化大数据性能） */
 const schedules = shallowRef<ScheduleEvent[]>([]);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 当前年份 */
 const year = computed(() => currentDate.value.getFullYear());
@@ -165,7 +165,7 @@ const todaySchedules = computed(() => {
   return schedules.value.filter(s => s.date === todayDateStr.value);
 });
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 检查指定日期是否有日程
@@ -275,7 +275,7 @@ function handleRefresh() {
   emit('refresh');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /**
  * 组件挂载时加载数据

@@ -65,7 +65,7 @@ function handleNavClick(item: SidebarNavItem) {
   }
 }
 
-// ========== 会话右键菜单（置顶 / 删除 / 重命名） ==========
+// 会话右键菜单（置顶 / 删除 / 重命名）
 
 /** 右键菜单状态（显示位置与目标会话） */
 const contextMenu = ref<{ x: number; y: number; session: SessionItem } | null>(null);

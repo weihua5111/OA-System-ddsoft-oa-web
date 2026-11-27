@@ -33,7 +33,7 @@ defineOptions({ name: 'PvExit' });
 
 const modals = ref<InstanceType<typeof PvExitCaseModals> | null>(null);
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
 const typeFilter = ref<string | null>(null);
@@ -65,7 +65,7 @@ function onReset(): void {
   searchValues.value = { partner: null, type: null, status: null, special: null };
 }
 
-// ---------------------------------------------------------------- 指标卡
+// 指标卡
 const metrics = computed(() => exitMetrics());
 const tab = ref('cases');
 const statCards = computed<PvStatItem[]>(() => {
@@ -119,7 +119,7 @@ function pickCard(key?: string | null): void {
   searchValues.value.special = null;
 }
 
-// ---------------------------------------------------------------- 列表
+// 列表
 const filtered = computed(() => {
   const k = keyword.value.trim().toLowerCase();
   return xdb.cases
@@ -139,7 +139,7 @@ const filtered = computed(() => {
     .sort(compareExits);
 });
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const detailTarget = ref<ExitCase | null>(null);
 const detailChecklist = computed(() => (detailTarget.value ? exitChecklist(detailTarget.value.partnerId) : []));
 function renderChecklist(c: ExitCase) {
@@ -238,7 +238,7 @@ const columns: DataTableColumns<ExitCase> = [
   { title: '操作', key: 'actions', width: 180, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 汇总
+// 汇总
 const detailModalStyle = { width: '600px' };
 const summary = computed(() => {
   const m = metrics.value;

@@ -5,7 +5,7 @@
  * <p>复用后端 {@code ExportController}（{@code /database/export/excel}、
  * {@code /database/export/csv}），不新建接口。</p>
  *
- * <p>🔴 导出的限行是<b>硬需求</b>，不是优化：ExportController 里两个端点都写死了
+ * <p> 导出的限行是<b>硬需求</b>，不是优化：ExportController 里两个端点都写死了
  * {@code executeQuery(..., 10000, ...)}，也就是一次最多导 1 万行。
  * 前端如果把当前页的 50 行原样导出去，用户会以为这就是全量数据 ——
  * 所以 UI 必须<b>如实告知上限</b>，并允许用户自己确认导哪一段。</p>
@@ -34,7 +34,7 @@ const format = ref<'excel' | 'csv'>('excel');
 const maxRows = ref(10000);
 
 /**
- * 🔴 导出用的 SQL 一定由前端自己加 LIMIT，而不是把用户原文直接送后端
+ *  导出用的 SQL 一定由前端自己加 LIMIT，而不是把用户原文直接送后端
  *
  * <p>两个原因：</p>
  * <ol>
@@ -84,7 +84,7 @@ async function handleExport() {
       sql: exportSql.value,
       fileName
     };
-    // 🔴 request() 对 blob 也返回 flat 包装，Blob 在 .data 里。
+    // request() 对 blob 也返回 flat 包装，Blob 在 .data 里。
     //    直接把包装对象丢给 createObjectURL 会得到一个打不开的下载文件。
     const { data: blob } = format.value === 'excel' ? await fetchExportExcel(payload) : await fetchExportCsv(payload);
     if (!blob) {

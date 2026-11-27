@@ -112,7 +112,7 @@ export interface PreviewCanvasSize {
  * 20260923-chenweihua
  *
  * 20261008-chenweihua：预览按画布 100% 显示 —— 画框必须容得下画布。
- *   画布的 100% 尺寸由**画布属性**决定（可能是 1280×720、1440×900 或别的），
+ *   画布的 100% 尺寸由画布属性决定（可能是 1280×720、1440×900 或别的），
  *   预览不去猜、也不按窗口去 fit，只保证「画框 ≥ 画布」，缩放交给视口固定 zoom=1。
  *
  *   起因：面板提示曾写「预览固定按画布 100% 显示」，用户把「指定高宽」填成 100px，
@@ -120,7 +120,7 @@ export interface PreviewCanvasSize {
  *   现在：
  *     fullscreen —— 画框就是画布尺寸（100%），居中可能被窗口裁边，尺寸不失真；
  *     fixedSize  —— 填的 px 值只是下限，比画布小就按画布尺寸（同样得到 100%）；
- *     两者都**不再加 max-width/max-height:100%**，否则小窗口下画框被压缩、
+ *     两者都不再加 max-width/max-height:100%，否则小窗口下画框被压缩、
  *     画布又会被迫缩小，100% 就守不住了。
  */
 export function previewFrameStyle(

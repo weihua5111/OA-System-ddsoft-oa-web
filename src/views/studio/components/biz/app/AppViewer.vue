@@ -49,7 +49,7 @@ const active = ref(0);
 // （比如存成字符串）会把非数组丢给 v-for ⇒ 页面直接报错。resolveBizList 兼做类型守卫。
 const apps = computed(() => resolveBizList<AppItem>(props.config, 'apps'));
 
-/* ---------- 分类 ---------- */
+/* 分类 */
 const tabCount = computed(() => {
   const map: Record<string, number> = {};
   apps.value.forEach(a => {
@@ -68,7 +68,7 @@ const filtered = computed(() => {
   return apps.value.filter(a => (a.category || '未分类') === cat);
 });
 
-/* ---------- 样式 ---------- */
+/* 样式 */
 const effectiveStyle = computed(() => props.config.style || 'icon-top');
 const cols = computed(
   () => resolveBizValue(props.config, 'cols', { mock: resolveBizValue(props.config, 'itemsPerRow', { mock: 4 }) }) ?? 4
@@ -78,7 +78,7 @@ const gridTemplateStyle = computed(() => ({
   gridTemplateColumns: `repeat(${cols.value}, 1fr)`
 }));
 
-/* ---------- 辅助 ---------- */
+/* 辅助 */
 function iconBg(app: AppItem) {
   return { backgroundColor: app.color || '#3b82f6' };
 }

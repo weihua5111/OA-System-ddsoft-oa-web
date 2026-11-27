@@ -61,7 +61,7 @@ import * as backend from './demo/backend';
 import { demoMode } from './demo/mode';
 import { crmPending } from './demo/source';
 
-// ==================== 客户管理 ====================
+// 客户管理
 
 /** 获取客户列表 */
 export function fetchCustomerList(params: CrmCustomerQuery) {
@@ -123,7 +123,7 @@ export function moveToPublicPool(id: string) {
   });
 }
 
-// ==================== 公海池 ====================
+// 公海池
 
 /** 获取公海池客户列表 */
 export function fetchPublicPoolCustomers(params: any) {
@@ -145,7 +145,7 @@ export function grabCustomer(id: string) {
   });
 }
 
-// ==================== 仪表盘 ====================
+// 仪表盘
 
 /** 获取仪表盘统计数据 */
 export function fetchDashboardStats() {
@@ -178,7 +178,7 @@ export function fetchSalesRanking() {
   });
 }
 
-// ==================== 联系人 ====================
+// 联系人
 
 /** 获取联系人列表 */
 export function fetchContactList(params: CrmContactQuery) {
@@ -225,7 +225,7 @@ export function deleteContact(_id: string) {
   });
 }
 
-// ==================== 跟进记录 ====================
+// 跟进记录
 
 /** 获取跟进记录列表 */
 export function fetchFollowupList(params: CrmFollowupQuery) {
@@ -245,7 +245,7 @@ export function saveFollowup(data: Partial<CrmFollowupRecord>) {
   });
 }
 
-// ==================== 线索管理 ====================
+// 线索管理
 
 /** 获取线索列表 */
 export function fetchLeadList(params: CrmLeadQuery) {
@@ -287,7 +287,7 @@ export function convertLead(id: string) {
   });
 }
 
-// ==================== 商机管理 ====================
+// 商机管理
 
 /** 获取商机列表 */
 export function fetchOpportunityList(params: CrmOpportunityQuery) {
@@ -319,7 +319,7 @@ export function deleteOpportunity(id: string) {
   });
 }
 
-// ==================== 合同管理 ====================
+// 合同管理
 
 /** 获取合同列表 */
 export function fetchContractList(params: CrmContractQuery) {
@@ -375,7 +375,7 @@ export function saveContractApi(data: Partial<CrmContract>) {
   });
 }
 
-// ==================== 订单管理 ====================
+// 订单管理
 
 /** 获取订单列表 */
 export function fetchOrderList(params: CrmOrderQuery) {
@@ -414,7 +414,7 @@ export function fetchOrderDetail(_id: string) {
   });
 }
 
-// ==================== 项目管理 ====================
+// 项目管理
 
 /** 获取项目列表 */
 export function fetchProjectList(params: CrmProjectQuery) {
@@ -455,7 +455,7 @@ export function saveProject(data: Partial<CrmProject>) {
   });
 }
 
-// ==================== 任务管理 ====================
+// 任务管理
 
 /** 获取任务列表 */
 export function fetchTaskList(params: CrmTaskQuery) {
@@ -493,7 +493,7 @@ export function saveTask(data: Partial<CrmTask>) {
   });
 }
 
-// ==================== 产品管理 ====================
+// 产品管理
 
 /** 获取产品列表 */
 export function fetchProductList(_params: any) {
@@ -555,7 +555,7 @@ export function saveProduct(data: any) {
   });
 }
 
-// ==================== 服务管理 ====================
+// 服务管理
 
 /** 获取服务列表 */
 export function fetchServiceList(params: CrmServiceQuery) {
@@ -592,7 +592,7 @@ export function saveService(data: Partial<CrmService>) {
   });
 }
 
-// ==================== 工单管理 ====================
+// 工单管理
 
 /** 获取工单列表 */
 export function fetchWorkOrderList(params: CrmWorkOrderQuery) {
@@ -630,7 +630,7 @@ export function saveWorkOrder(data: Partial<CrmWorkOrder>) {
   });
 }
 
-// ==================== 营销管理 ====================
+// 营销管理
 
 /** 获取营销活动列表 */
 export function fetchMarketingList(params: CrmMarketingQuery) {
@@ -709,7 +709,7 @@ export function saveCampaign(data: Partial<CrmMarketing>) {
   });
 }
 
-// ==================== 采购管理 ====================
+// 采购管理
 
 /** 获取采购列表 */
 export function fetchPurchaseList(params: CrmPurchaseQuery) {
@@ -748,7 +748,7 @@ export function savePurchase(data: Partial<CrmPurchase>) {
   });
 }
 
-// ==================== 高级分析 ====================
+// 高级分析
 
 /** 获取高级分析数据 */
 export function fetchAdvancedData() {
@@ -786,7 +786,7 @@ export function fetchAdvancedData() {
   });
 }
 
-// ==================== 统计分析 ====================
+// 统计分析
 
 /** 获取统计分析数据 */
 export function fetchStatistics(_params: any) {
@@ -825,7 +825,7 @@ export function fetchStatistics(_params: any) {
   });
 }
 
-// ==================== 导出功能 ====================
+// 导出功能
 
 /** 导出客户数据 */
 export function exportCustomers(_params?: CrmCustomerQuery) {
@@ -854,7 +854,7 @@ export function exportOpportunities(_params?: CrmOpportunityQuery) {
   });
 }
 
-// ==================== 事件总线 ====================
+// 事件总线
 
 /** CRM模块事件总线 */
 export interface CrmEventBus {

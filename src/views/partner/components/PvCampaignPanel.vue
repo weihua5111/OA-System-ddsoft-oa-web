@@ -56,7 +56,7 @@ function usageText(c: MarketingCampaign): string {
   return `${((c.usedAmount / c.budget) * 100).toFixed(0)}%`;
 }
 
-// ---------------------------------------------------------------- 新建活动
+// 新建活动
 const modalShow = ref(false);
 const form = reactive({
   name: '',

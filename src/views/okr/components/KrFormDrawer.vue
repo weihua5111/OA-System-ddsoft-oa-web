@@ -7,15 +7,15 @@
  * 详情页若另写一份，同一个字段就会一边能存一边存不进去。
  *
  * 三条契约约束（都在此集中兜住，页面不必重复）：
- * 1. 🔴 出参只给 `OkrKeyResultCmd` 的字段。`currentValue / progress / score` 后端入参里
+ * 1. 出参只给 `OkrKeyResultCmd` 的字段。`currentValue / progress / score` 后端入参里
  *    根本不存在（进度只能由打卡写入，v3.1 §2 红线），表单也不提供这三项。
  * 2. 负责人取 `/admin/userselector/list` 的真实 userId，并把选中项携带的 `deptId` 一起回传；
  *    编辑时用户没换负责人，就沿用 KR 原部门（下拉里查不到该用户时不能把部门抹成空）。
  * 3. 枚举一律小写码，与后端 `MetricTypeEnum` / `KrTypeEnum` / `DirectionEnum` 的 code 对齐。
- * 4. 🔴 编辑态的「所属目标」是只读文本而不是下拉：后端 `update` 逐字段覆盖时没有 objectiveId，
+ * 4. 编辑态的「所属目标」是只读文本而不是下拉：后端 `update` 逐字段覆盖时没有 objectiveId，
  *    给了下拉就是「改了没生效」的假入口（与 deptId 同一处遗漏，已在页面注释里点名）。
  *
- * 🔴 本组件只 emit 事件、不自己发请求（模块约定 #4）：写接口由页面调用，
+ *  本组件只 emit 事件、不自己发请求（模块约定 #4）：写接口由页面调用，
  * 这样同一份表单既能挂在列表页也能挂在详情页，且提交的成功后动作（刷新、提示）由页面决定。
  */
 import { computed, reactive, ref, watch } from 'vue';
@@ -125,7 +125,7 @@ function numOrZero(value: number | null): number {
 }
 
 /**
- * 🔴 方向与目标值的组合校验放在前端做，而不是等接口报错：
+ *  方向与目标值的组合校验放在前端做，而不是等接口报错：
  * increase 配 target <= start 时达成度分母非正，后端算出来是 0，
  * 页面看起来仍像一个正常数值，不会立刻暴露，但这条 KR 的进度从此恒为 0。
  * maintain（越接近目标值越好之外的「保持不变」）不参与比较，任意值都合法。
@@ -137,7 +137,7 @@ const directionHint = computed(() => {
   return '';
 });
 
-/* ---------- 新建 KR 时内联的实施计划与支撑任务 ---------- */
+/* 新建 KR 时内联的实施计划与支撑任务 */
 
 /**
  * 一行计划：名称 + 时间窗口（可空）+ 支撑任务的标题数组。
@@ -330,7 +330,7 @@ function submit(): void {
     startValue: form.startValue,
     targetValue: form.targetValue,
     weight: form.weight,
-    // 🔴 新建必带计划：调用方据此分流到 createWithPlans（后端同事务建 KR + 计划 + 任务）。
+    // 新建必带计划：调用方据此分流到 createWithPlans（后端同事务建 KR + 计划 + 任务）。
     // 编辑态恒为 undefined —— 改计划是计划层自己的事，不该在改 KR 定义时顺带覆盖。
     plans: isEdit.value ? undefined : buildPlans()
   });
@@ -364,7 +364,7 @@ function submit(): void {
           </NFormItem>
         </NGridItem>
         <!--
-          🔴 编辑态不提供「改所属目标」：后端 `KeyResultApplicationService.update` 逐字段覆盖，
+           编辑态不提供「改所属目标」：后端 `KeyResultApplicationService.update` 逐字段覆盖，
           唯独没有 objectiveId（也没 deptId），把下拉做出来改了也不会生效。
           换归属目前只能删掉重建，因此这里只显示当前归属。
         -->
@@ -536,7 +536,7 @@ function submit(): void {
   width: 100%;
 }
 
-/* ---------- 新建态的实施计划区 ---------- */
+/* 新建态的实施计划区 */
 
 .okr-kr-form__plans {
   display: flex;

@@ -32,9 +32,9 @@ export interface TableSyncStatusInfo {
   /**
    * 失败原因；SUCCESS 时为 null
    *
-   * 🔴 后端保证此字段包含数据安全说明，形如：
+   *  后端保证此字段包含数据安全说明，形如：
    * 「物理表同步失败：{根因}。表单内容已保存成功，不受影响。已存数据会自动降级存入兜底列，不会丢失。」
-   * 前端**原样展示**，不要自行拼接或裁剪。
+   * 前端原样展示，不要自行拼接或裁剪。
    */
   errorMessage: string | null;
   /** schema 字段总数 */
@@ -64,7 +64,7 @@ export interface TableSyncStatusInfo {
  *   - GET /formdata/fields/{formKey}/{formVersion}  某版本全部字段元数据
  *   - GET /formdata/fields/retired/{formKey}        跨版本全部退役字段（B5 关联弹窗用）
  *
- * ⚠️ 后端 VO 是 `RetiredFieldVO`，两个接口都返回同一个 VO；
+ *  后端 VO 是 `RetiredFieldVO`，两个接口都返回同一个 VO；
  *    `lifecycle` 只有 listFields 才有实际区分度，listRetiredFields 恒为 RETIRED。
  */
 export type FieldLifecycle = 'ACTIVE' | 'RETIRED' | 'DISABLED';
@@ -72,15 +72,15 @@ export type FieldLifecycle = 'ACTIVE' | 'RETIRED' | 'DISABLED';
 /**
  * 退役/字段元数据
  *
- * 🔴 与后端 `RetiredFieldVO` 逐字段对应。`recordCount` 在 API 层已归一为
- *    `number | null`（null = 没统计到，**不是** 0）。
+ *  与后端 `RetiredFieldVO` 逐字段对应。`recordCount` 在 API 层已归一为
+ *    `number | null`（null = 没统计到，不是 0）。
  */
 export interface RetiredField {
   formKey: string;
   /**
    * 表单版本
    *
-   * 🔴 归一后类型是 `number | null`（后端全局 Jackson 把数字序列化成字符串，
+   *  归一后类型是 `number | null`（后端全局 Jackson 把数字序列化成字符串，
    *    实测 `formVersion:"1"`），由 `src/service/api/formdata.ts` 转换。
    */
   formVersion: number | null;
@@ -99,15 +99,13 @@ export interface RetiredField {
   createTime: string;
 }
 
-// =====================================================================
 // 批次 B5：字段关联映射（F5.4）
-// =====================================================================
 
 /**
  * 字段关联映射保存结果
  *
  * 对应 `POST /workflow/formdata/fields/rename` 的 `R.data`。
- * 🔴 `oldVersion` / `id` 后端是 Integer，经全局 Jackson 会变成字符串，
+ *  `oldVersion` / `id` 后端是 Integer，经全局 Jackson 会变成字符串，
  *    由 API 层归一。
  */
 export interface FieldRenameSaved {
@@ -125,9 +123,7 @@ export interface FieldRenameDeleted {
   removed: boolean;
 }
 
-// =====================================================================
 // 批次 B7：跨版本查询与字段血缘（F7.1 / F7.4）
-// =====================================================================
 
 /** 数据权限档位（F7.3）；不传走后端默认（本部门），未知值降级为 DEPT */
 export type FormDataScope = 'ALL' | 'DEPT' | 'DEPT_AND_CHILD' | 'SELF';
@@ -138,7 +134,7 @@ export interface FormDataQueryParams {
   /**
    * 要查的版本列表
    *
-   * 🔴 不传时后端只查当前激活版本（方案 RK2：版本多时 UNION 性能劣化）。
+   *  不传时后端只查当前激活版本（方案 RK2：版本多时 UNION 性能劣化）。
    * 「全部版本」需要前端显式列出所有版本号。
    */
   versions?: number[];
@@ -156,7 +152,7 @@ export interface FormDataQueryParams {
 /**
  * 物理表的一行数据
  *
- * 🔴 列随表单 schema 变化，前端**无法**静态描述一行有哪些列，
+ *  列随表单 schema 变化，前端无法静态描述一行有哪些列，
  *    所以这里只能是 `Record<string, unknown>`。
  *    列必须由调用方从返回行的 key 动态推导（见 DataGrid.vue）。
  */
@@ -165,7 +161,7 @@ export type FormDataRow = Record<string, unknown>;
 /**
  * 数据查询结果
  *
- * 🔴 `rows` 是 `Record<string, unknown>` 而不是 `any[]`：
+ *  `rows` 是 `Record<string, unknown>` 而不是 `any[]`：
  *    物理表一行有多少列取决于表单 schema，前端不可能静态知道，
  *    必须先取第一行的 key 才能建列（见 DataGrid.vue）。
  *    后端已按 lifecycle 裁掉 RETIRED 字段（F7.2）。
@@ -178,7 +174,7 @@ export interface FormDataQueryResult {
   /**
    * 是否为部分结果（某版本超时/失败被跳过）
    *
-   * 🔴 为 true 时 `total` 偏小、列可能缺失，UI 必须显式提示，
+   *  为 true 时 `total` 偏小、列可能缺失，UI 必须显式提示，
    *    否则用户会把「少查了」误当成「数据就这么少」。
    */
   partial: boolean;
@@ -210,7 +206,7 @@ export interface FormDataRealCount {
   /**
    * 实时 count(*) 结果
    *
-   * 🔴 这是行数的**唯一可信来源**：`fe_frm_physical_table.record_count`
+   *  这是行数的唯一可信来源：`fe_frm_physical_table.record_count`
    *    长期未被维护（实测元数据为 0、实际 31 行），不要拿它当判据。
    */
   realCount: number | null;

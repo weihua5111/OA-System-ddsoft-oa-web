@@ -121,9 +121,7 @@ import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url
 // 主体表单渲染：FormBody + FormCreateRenderer（form-create 全功能渲染，与设计器预览 100% 一致）
 import FormBody from './components/FormBody.vue';
 
-// ============================================================
 // 异步加载重型子组件 - 100% 对齐 tr 中 ref 引用的 8 个子组件
-// ============================================================
 const ProcessImage = defineAsyncComponent(() => import('../components/ProcessImage.vue'));
 const OpinionList = defineAsyncComponent(() => import('../components/OpinionList.vue'));
 const ProcessInstOperateLog = defineAsyncComponent(() => import('../components/ProcessInstOperateLog.vue'));
@@ -153,16 +151,14 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ============================================================
 // 路由参数（对齐 tr 中 this.flowId / stepId / formId / frmVer / instId / taskId / curstep / start）
 // tr 中通过 open(rec, readOnly, modalNum) 把这些值存入 this，
 // 新前端从 route.params/query 中直接读取。
 //
-// ★ 20260716-增强：
+// 20260716-增强：
 // taskId / stepId 优先读 query；若 query 没有（approval 列表页不携带这两个值），
 // 则在 loadProfile 之后从 profile.curTaskId / profile.curStepId 自动兜底。
 // 这样 detail.vue 可以独立从任意入口进入，不需要调用方提前准备 taskId/stepId。
-// ============================================================
 const instanceId = computed(() => (route.params.instanceId as string) || (route.query.instId as string) || '');
 const definitionId = computed(
   () => (route.params.definitionId as string) || (route.query.procId as string) || (route.query.flowId as string) || ''
@@ -183,10 +179,8 @@ const readOnly = computed(() => false);
 // 决定后端从 step_settings 取哪一条 step 的配置。
 const manualActiveStepId = ref<string>('');
 
-// ============================================================
 // 受控配置（与 tr 中 data() 完全对齐）
 // 字段名直接采用 tr 里的命名（profile.holdUpStatus、profile.showStepFlag、...）
-// ============================================================
 // 20260718-修复 Tab 刷新空白：初始值改为 true，
 // 当组件通过 reloadFlag 重新挂载时，loadProfile() 是异步执行的，
 // 在 loadProfile() 把 profileLoading 设为 true 之前（到第一个 await 之前），
@@ -209,7 +203,7 @@ function pickModelId(v?: string | null): string {
 }
 const chartDefinitionId = computed(() => pickModelId(profile.value?.modelId) || pickModelId(definitionId.value));
 
-// === 顶部展示字段（tr profile: name/sn/startime/userName/department/urgency/holdUpStatus） ===
+// 顶部展示字段（tr profile: name/sn/startime/userName/department/urgency/holdUpStatus）
 const pcStepShowPosition = computed(() => (profile.value?.pcStepShowPosition as any) || 'up');
 // 步骤条样式完全由后端 pcStepShowStyle 决定，前端不再提供调试覆盖
 const pcStepShowStyle = computed(() => {
@@ -335,10 +329,8 @@ const formBodyRef = ref<{
   flushOaOfficeForms?: () => Promise<void>;
 } | null>(null);
 
-// ============================================================
 // 20260723-新增：操作日志 diff 追踪
 // 记录"进入流程时"的初始状态，用于计算"从 A 到 B / 从有到无"的变化
-// ============================================================
 /** 初始表单数据（进入流程时保存，用于 diff） */
 const initFormData = ref<Record<string, any>>({});
 /** 初始附件列表（进入流程时保存，用于 diff） */
@@ -668,7 +660,7 @@ function buildChangeSummary(extraDataObj: Record<string, any>): string {
   return parts.join('；');
 }
 
-// === 当前激活步骤（对齐 tr 的 cstpidx + active） ===
+// 当前激活步骤（对齐 tr 的 cstpidx + active）
 const activeStepIdx = ref(0);
 const curClickStepId = ref('');
 const currentStep = computed<FlowStep | null>(() => {
@@ -705,17 +697,15 @@ const hasOaOfficeForm = computed(() => {
   return list.some((f: any) => Number(f?.type) === 7);
 });
 
-// === 业务标题展示 ===
+// 业务标题展示
 const displayTitle = computed(() => {
   const p = profile.value as any;
   if (!p) return '';
   return p.name || p.title || p.definitionName || '';
 });
 
-// ============================================================
 // 操作按钮（按 foldFlag 拆分主按钮区 + 更多下拉）
 // 对齐 tr：funList 中每项有 foldFlag 字段，btnObj 是 funList 的 {key:item} 映射
-// ============================================================
 const funList = computed<FunButton[]>(() => profile.value?.funList ?? []);
 const btnObj = computed<Record<string, FunButton>>(() => {
   const map: Record<string, FunButton> = {};
@@ -763,16 +753,14 @@ const cmpvisi = reactive({
   comment: false
 });
 
-// === 关联表单 ===
+// 关联表单
 const moreForms = computed<MoreForm[]>(() => profile.value?.moreForms ?? []);
 const moreFormOptions = computed(() => moreForms.value.map(f => ({ key: f.formId, label: f.formName })));
 
-// === 头部字段（headFieldList） ===
+// 头部字段（headFieldList）
 const headFieldList = computed<HeadField[]>(() => profile.value?.headFieldList ?? []);
 
-// ============================================================
 // 意见 / 附件 / 相关数据列表（对齐 tr opinionlist / pubattaches / relevantDataList）
-// ============================================================
 const opinionList = ref<FlowOpinionItem[]>([]);
 const attachmentList = ref<FlowAttachmentItem[]>([]);
 const relatedDataList = ref<FlowRelatedDataItem[]>([]);
@@ -796,9 +784,7 @@ const tabs = ref<{ formId: string; formName: string; num?: number }[]>([]);
 const moreData = ref<any[]>([]);
 const moreParam = ref<any>({});
 
-// ============================================================
 // 受控的折叠 / 展开状态（对齐 tr blktoggle = {pubattach, opinionlist, opinionedit, relevantData}）
-// ============================================================
 const blktoggle = reactive({
   pubattach: true,
   opinionlist: true,
@@ -806,9 +792,7 @@ const blktoggle = reactive({
   relevantData: true
 });
 
-// ============================================================
 // 意见编辑（对齐 tr opiniontxt / approvalResultVals / opiattaches）
-// ============================================================
 const opinionTxt = ref('');
 const approvalResultVals = ref<(string | number)[]>([]);
 /**
@@ -826,10 +810,8 @@ const quickOpinionOptions = [
   { value: '同意，请按流程办理', label: '同意，请按流程办理' }
 ];
 
-// ============================================================
 // 紧急程度（对齐 tr flowInstUrgency + changeUrgency）
 // 20260716-修复：后端存储 general/urgent/very_urgent，前端显示中文
-// ============================================================
 const EN_TO_CN: Record<string, string> = {
   general: '一般',
   urgent: '紧急',
@@ -905,22 +887,16 @@ function onUrgencySelect(key: string | number) {
   changeUrgency();
 }
 
-// ============================================================
 // 附件上传
 // 20261110-chenweihua：上传动作已统一收敛到 FormBody.vue 的 handleUpload
 // （uploadFile → /admin/file_upload/direct，见《20260812-统一附件上传使用指南》）；
 // 扩展名白名单校验也随之下沉到 handleUpload，这里的旧 uploadAction/uploadHeaders/beforeUpload 死代码已删除。
-// ============================================================
 
-// ============================================================
 // 最近保存时间显示（对齐 tr line 38-40 顶部 alert）
-// ============================================================
 const time = ref('');
 
-// ============================================================
 // 头像
 // 20261110-chenweihua：按用户要求去掉默认头像占位 —— 没有头像（或加载失败）就不显示。
-// ============================================================
 function onAvatarError(e: Event) {
   const t = e.target as HTMLImageElement | null;
   if (!t) return;
@@ -934,10 +910,8 @@ function avatarSrc(path?: string): string {
   return resolvePreviewFileUrl(path);
 }
 
-// ============================================================
 // 意见状态样式 / 颜色（对齐 tr getstatustyle / getOpinionColorClass）
 // tr line 3081-3092
-// ============================================================
 function getstatustyle(starAliasColor?: string | number): Record<string, string> {
   return { color: String(starAliasColor ?? '#0376f6') };
 }
@@ -948,10 +922,8 @@ function getOpinionColorClass(approvalResult?: number): string {
   return '';
 }
 
-// ============================================================
 // 紧急程度 / 状态 Tag 样式
 // 20260716-修复：支持后端返回的英文格式 general/urgent/very_urgent
-// ============================================================
 function getUrgencyTag(urgency: string | undefined | null) {
   const u = String(urgency || '');
   // 英文转中文
@@ -997,9 +969,7 @@ function statusIconName(status: 'process' | 'finish' | 'wait' | 'error'): string
   return map[status];
 }
 
-// ============================================================
 // Drawer / Modal 状态（对齐 tr 中 8 个 ref 子组件 + 手动控制）
-// ============================================================
 const showProcessImage = ref(false); // 对应 tr line 1702 procImage
 const showLogDrawer = ref(false); // 对应 tr line 1703 procInstOperateLog
 const showDisposeDetail = ref(false); // 对应 tr line 1704 disposeDetail
@@ -1038,24 +1008,21 @@ function onStepSelectorAddUser(kind: 'sponsor' | 'participant' | 'copy') {
   else openUserSelector('addCopy');
 }
 
-// ============================================================
-// ============================================================
 // 提交 / 自由调转 / 退回参数（对齐 tr submitstp 函数 line 2373-2453）
-// ============================================================
 const dataLoading = ref(false);
 const ruleJumpFlag = ref(true); // true=普通提交 / false=自由调转
 
 /**
- * 20261014-chenweihua：表单暂存/加载的诊断记录（**不再渲染到页面**）。
+ * 20261014-chenweihua：表单暂存/加载的诊断记录（不再渲染到页面）。
  *
  * 背景：原先右下角挂了一个浮层调试面板，把这几条记录直接铺在业务流程页上。
  * 业务页面不该出现调试 UI（会遮挡内容、也容易在演示/验收时被当成功能），
- * 因此本轮把面板整体摘除，改为**只落控制台**：
+ * 因此本轮把面板整体摘除，改为只落控制台：
  *   - `[wf-diag] 暂存请求 / 暂存响应`：由 savedraft 写入；
  *   - `[wf-diag] 加载请求 / 加载响应 / 加载过程`：由 FormBody 经 emit('diag-load') 上报。
  *
  * 其中「加载过程」（diagLoadTrace）是排查 load 401 的关键：401 时 req/res 只能说明
- * 「发了什么、回来了什么」，真正要回答的是「**发出去那一刻内存里有没有 access token**」——
+ * 「发了什么、回来了什么」，真正要回答的是「发出去那一刻内存里有没有 access token」——
  * 这决定了 401 是①冷启动裸发（前端时序）还是②令牌被拒（会话/后端）。
  * 前端拿不到最终请求头（Authorization 是拦截器在 onRequest 之后挂的），
  * 只能由 FormBody 在调用前后打点，把 tokenAtSend / instId / stepId / 各阶段耗时 / 失败归类报上来。
@@ -1067,10 +1034,8 @@ const diagLoadReq = ref<Record<string, any> | null>(null);
 const diagLoadRes = ref<Record<string, any> | null>(null);
 const diagLoadTrace = ref<Record<string, any> | null>(null);
 
-// ============================================================
 // imageChange：点击意见 v-html 中的图片放大（对齐 tr line 3719-3781）
 // 这里简化为 NModal + NImage 弹大图
-// ============================================================
 const imagePreview = ref<{ show: boolean; src: string }>({ show: false, src: '' });
 function imageChange(e: Event) {
   const target = e.target as HTMLElement;
@@ -1082,15 +1047,11 @@ function imageChange(e: Event) {
 // 20260722-新增：请求锁，防止重复并发调用 loadProfile
 let profileLoadingLock = false;
 
-// ============================================================
 // 加载 profile（对齐 tr begin() line 2035-2282）
 // 20260722-优化：添加请求锁，防止 watch 和 onMounted 同时触发导致重复请求
-// ============================================================
-// ============================================================
 // 20261111-chenweihua：首次打开详情即记录阅读时间（写入 fe_wf_step_sign_user.read_time）。
 // 每个步骤在本次页面生命周期内只调一次，避免切换步骤/重复加载时打多次接口；
 // 后端幂等（read_time 已有值或已办理不更新），因此失败后允许下次重试。
-// ============================================================
 const markedReadSteps = new Set<string>();
 
 function markCurrentStepRead(activeStepId?: string | null) {
@@ -1112,7 +1073,6 @@ async function loadProfile() {
   profileLoadingLock = true;
   profileLoading.value = true;
 
-  // ================================================================
   // 20260803-后端已升级：一次加载即可拿到当前步骤的配置。
   //
   // 后端行为（ProcessInstanceApplicationService.getProfileDetail）：
@@ -1127,7 +1087,6 @@ async function loadProfile() {
   //   - 首次加载：不传 activeStepId，让后端自动用 process 步骤的 defId 取精准配置
   //   - 用户切换步骤：传 activeStepId，让后端按用户点击的步骤取配置
   //   - 无需二次加载、也无需过渡
-  // ================================================================
   const isFirstLoad = !manualActiveStepId.value;
 
   try {
@@ -1157,7 +1116,6 @@ async function loadProfile() {
     // 20261111-chenweihua：拿到步骤后立即记一次"首次阅读"，让步骤处理表里的阅读时间有真实数据
     markCurrentStepRead((data as any).currentStepId);
 
-    // ================================================================
     // 20260803-核心：首次加载完成后，根据 steps 状态确定"应该选中的步骤"。
     //
     // 规则（按优先级）：
@@ -1167,7 +1125,6 @@ async function loadProfile() {
     //
     // 注意：这一步只发生在首次加载（isFirstLoad=true）时，
     //   后续用户手动切换步骤时，handleStepClick 会自己设置 activeStepIdx，这里不覆盖。
-    // ================================================================
     if (isFirstLoad && steps.value.length > 0) {
       const instStatus = Number((profile.value as any)?.status);
       const isEnded = isEndedStatus(instStatus);
@@ -1413,9 +1370,7 @@ async function loadRelatedData() {
   }
 }
 
-// ============================================================
 // 步骤切换（对齐 tr stepchg line 2668-2727）
-// ============================================================
 async function stepchg(idx: number, clickFlag?: boolean, _stepUserFlag?: boolean, step?: FlowStep) {
   if (clickFlag === false) return;
   const s = step || steps.value[idx];
@@ -1485,9 +1440,7 @@ async function loadSplicing() {
   }
 }
 
-// ============================================================
 // 折叠切换（对齐 tr toggleblock line 3619-3632）
-// ============================================================
 function toggleblock(key: 'pubattach' | 'opinionlist' | 'opinionedit' | 'relevantData', flag?: 0 | 1) {
   if (typeof flag === 'number') {
     blktoggle[key] = Boolean(flag);
@@ -1496,9 +1449,7 @@ function toggleblock(key: 'pubattach' | 'opinionlist' | 'opinionedit' | 'relevan
   }
 }
 
-// ============================================================
 // 同意/不同意设置（对齐 tr setApprovalResult line 3093-3101）
-// ============================================================
 function setApprovalResult(v: (string | number)[]) {
   approvalResultVals.value = v;
 }
@@ -1508,9 +1459,7 @@ function handleChange(v: string) {
   opinionTxt.value = v;
 }
 
-// ============================================================
 // 操作按钮（每个 = TR前端 setButton(key) && btnObj[key] && !foldFlag 三重判断）
-// ============================================================
 
 /**
  * 打印当前详情页。
@@ -1539,10 +1488,8 @@ function print() {
   nextTick(() => window.print());
 }
 
-// ============================================================
 // 辅助函数：深度净化对象，移除 Vue 响应式代理引用（Dep/ComputedRefImpl 等）
 // 用于 JSON.stringify 前确保数据安全。
-// ============================================================
 let _seen: WeakSet<object> = new WeakSet();
 function _resetSeen() {
   _seen = new WeakSet();
@@ -1774,9 +1721,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     }
     if (!opts.silent) message.info('正在保存草稿...');
 
-    // ================================================================
     // 1. 保存表单数据
-    // ================================================================
     // 设计：FormBody.getFormData() 返回 FormCreateRenderer.api.formData 的解包结果（form-create 内部状态），
     //      是干净的普通 JS 对象，可直接 JSON.stringify，零响应式污染风险。
     const latestFormData = formBodyRef.value?.getFormData?.() ?? {};
@@ -1786,12 +1731,12 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
 
     // 20260723-新增：解析 formKey + formVersion，调用 fetchSaveFormData 写物理业务表
     // 同时保留 fetchSaveDraftCallback（写 Flowable 变量 + 草稿表，兼容旧跳转条件）
-    // ⚠ 必须先声明 formKeyResolved 再用，否则 TDZ 报错
+    // 必须先声明 formKeyResolved 再用，否则 TDZ 报错
     const formKeyResolved = resolveFormKeyForBiz();
 
-    // ⚠ 暂存前打印诊断信息，便于排查"保存为空"问题
+    // 暂存前打印诊断信息，便于排查"保存为空"问题
 
-    // ⚠ 源处理：保存前对 latestFormData 做严格校验
+    // 源处理：保存前对 latestFormData 做严格校验
     //   - latestFormData 是 null/undefined → 拒签（form-create 未挂载，是前端 bug）
     //   - latestFormData 是空对象 {} → 允许暂存（用户主动暂存空白表单，business 想保留这行）
     //   - 之前以为 "空对象 = 后端会覆盖老数据"，但修正后端逻辑后不会发生
@@ -1928,7 +1873,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           isDraft: saveBizRes?.isDraft,
           responseKeys: saveBizRes ? Object.keys(saveBizRes).join(',') : 'null'
         };
-        // ⚠ 后端响应扁平化后 success 字段语义：
+        // 后端响应扁平化后 success 字段语义：
         //   - HTTP 200 + data.success = true  → 物理表写入成功
         //   - HTTP 200 + data.success = false → 业务失败（errMsg 在 data.error）
         // 20260729-修复：兜底——后端 R.ok 包装里 code 200 + success:true 也算成功，
@@ -2056,15 +2001,11 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
       console.warn('[savedraft] ⚠ 草稿表保存异常（表单/附件/意见已保存，可忽略）:', e);
     }
 
-    // ================================================================
     // 4. 记录操作日志（diff）
-    // ================================================================
     const user = getCurrentUser();
     const currentStepId = curClickStepId.value || stepId.value;
 
-    // ================================================================
     // 3. 记录操作日志（diff 方式：比较变化前后）
-    // ================================================================
     // 3a. 表单字段变化：复用保存时已拿到的 finalFormData，确保与上送后端的数据一致
     // 20261111-chenweihua：带上字段中文标题映射，日志里不再出现 Flllmsec27dzaec 这类编码
     const formFieldChanges = calcFormFieldChanges(initFormData.value, finalFormData, buildFormFieldLabels());
@@ -2876,9 +2817,7 @@ async function changeUrgency() {
   }
 }
 
-// ============================================================
 // 折叠菜单调度
-// ============================================================
 /**
  * 20261110-chenweihua：按钮中文名映射，用于点击审计日志。
  * 未列出的 key（procImage=流程图、instLog=操作日志）已经在各自函数里写过点击日志，
@@ -2949,7 +2888,6 @@ function dispatchButton(key: string) {
   }
 }
 
-// ============================================================
 // 选人回调（统一走文档版 UserSelector，对齐 docs/20260515-UserSelector 用户选择器使用指南.md）
 // userSelectorType 决定业务路由：
 //   'ccInstInfo'      → 抄送
@@ -2957,7 +2895,6 @@ function dispatchButton(key: string) {
 //   'addSponsor'      → StepSelector 添加主办人
 //   'addParticipant'  → StepSelector 添加经办人
 //   'addCopy'         → StepSelector 添加抄送人
-// ============================================================
 async function onUserSelectorConfirm(users: any[]) {
   if (!users || users.length === 0) return;
   const type = userSelectorType.value;
@@ -3031,9 +2968,7 @@ function onUserSelectorCancel() {
   userSelectorType.value = 'ccInstInfo';
 }
 
-// ============================================================
 // 委托选择器回调（对齐 tr entrustSelectorModel.ok 回调）
-// ============================================================
 async function onEntrustOk(data: { userId: string; userName: string; msg: string }) {
   try {
     await fetchEntrustInstUser({
@@ -3059,9 +2994,7 @@ async function onEntrustOk(data: { userId: string; userName: string; msg: string
   }
 }
 
-// ============================================================
 // StepSelector 回调（对齐 tr selstepok line 2454-2490）
-// ============================================================
 /**
  * 步骤选择器确认回调（对齐 tr stpselector.ok 回调）
  * @description 处理 StepSelector 组件确认提交后的逻辑
@@ -3187,9 +3120,7 @@ async function onStepSelectorOk(payload: {
   }
 }
 
-// ============================================================
 // 数据选择器回调（对齐 tr selectData line 3374-3498）
-// ============================================================
 async function onDataSelectorOk(payload: { module: string; id?: string; dataContent: string }) {
   if (!payload) return;
   // 20260801-防御：已办/已结束步骤即便 UI 漏了拦截，函数也直接拒绝。
@@ -3231,9 +3162,7 @@ async function onDataSelectorOk(payload: { module: string; id?: string; dataCont
   }
 }
 
-// ============================================================
 // FormDetail 关联表单展示回调（对齐 tr openForm / seemore / editmore line 3792-3812）
-// ============================================================
 const formDetailItem = ref<any>(null);
 function openForm(item: MoreForm) {
   formDetailItem.value = item;
@@ -3245,9 +3174,7 @@ function openForm(item: MoreForm) {
   }).catch(e => console.warn('[openForm] 记录关联表单日志失败:', e));
 }
 
-// ============================================================
 // 提交意见（对齐 tr submitopi line 2762-2792）
-// ============================================================
 async function submitopi() {
   if (submitOpinionLoading.value) return;
   // 20260801-防御：流程已结束时直接拒绝提交意见（与 _isEnded 判断一致）。
@@ -3354,9 +3281,7 @@ async function submitopi() {
   }
 }
 
-// ============================================================
 // 附件上传
-// ============================================================
 /**
  * 20261110-chenweihua：附件上传完成回调（FormBody 通过 upload-finished 抛出）。
  *
@@ -3522,10 +3447,8 @@ function editAtt(att: FlowAttachmentItem) {
   }).catch(e => console.warn('[editAtt] 记录编辑日志失败:', e));
 }
 
-// ============================================================
 // 删除相关数据（对齐 tr removeRelevant line 3685-3687）
 // 20260720-修复：删除后立即持久化，避免下次加载时数据"复活"。
-// ============================================================
 async function removeRelevant(index: number) {
   if (dealFlag.value) return;
   // 20260801-防御：已办/已结束步骤不允许删除相关数据。
@@ -3561,7 +3484,6 @@ async function removeRelevant(index: number) {
   }
 }
 
-// ============================================================
 // 20260801-新增：判断当前能否在【公共附件/相关数据/意见】等模块"新建/编辑"。
 // 规则与 FormBody.canEditStepData 一致（额外保留与后端/backUp 的差异）：
 //   - 流程已结束（status 3/9/99）→ 禁止
@@ -3570,7 +3492,6 @@ async function removeRelevant(index: number) {
 //   - 当前步骤非 current（不是待办）→ 禁止（公共附件/相关数据无后补概念）
 // 与"提交意见"不同：意见允许"已办 + allowBackupOpinion"时仍可编辑，所以单独判断。
 // 返回 true 表示可以编辑/新建；false 表示已锁定，调用方应直接 return。
-// ============================================================
 function canEditStepData(): boolean {
   const p: any = profile.value;
   const isEnded = p && (p.status === 3 || p.status === 9 || p.status === 99);
@@ -3583,10 +3504,8 @@ function canEditStepData(): boolean {
   return stepStatus === 'process';
 }
 
-// ============================================================
 // 打开数据选择器（对齐 tr getDataList(2) line 3365-3372）
 // 20260801-防御：已办/已结束步骤不能打开数据选择器添加相关数据。
-// ============================================================
 function getDataList(_type: number) {
   if (dealFlag.value || readOnly.value) return;
   if (!canEditStepData()) {
@@ -3596,26 +3515,20 @@ function getDataList(_type: number) {
   showDataSelector.value = true;
 }
 
-// ============================================================
 // 提交按钮（提交意见，调用 submitopi）
 // 20260721-健壮性：提交中再次点击直接 return，避免重复提交插入多条意见。
-// ============================================================
 const submitOpinionLoading = ref(false);
 async function submitOpinion() {
   if (submitOpinionLoading.value) return;
   await submitopi();
 }
 
-// ============================================================
 // 上传返回头
-// ============================================================
 function getApprovalResult(): (string | number)[] {
   return approvalResultVals.value;
 }
 
-// ============================================================
 // 初始化（对齐 tr mounted line 1949-2003 + created setTimer）
-// ============================================================
 onMounted(() => {
   // 20260728-修复：强制重置 manualActiveStepId 和 curClickStepId
   // 不论之前 KeepAlive 缓存了什么，每次 onMounted 都必须回到默认待办 curStepId。
@@ -3664,9 +3577,7 @@ watch(readOnly, v => {
   readOnlyFlag.value = v;
 });
 
-// ============================================================
 // 销毁清理（对齐 tr beforeDestroy line 2004-2006）
-// ============================================================
 onBeforeUnmount(() => {
   // 清理大数据结构
   steps.value = [];
@@ -3703,16 +3614,12 @@ onActivated(() => {
 // onDeactivated 暂时不做处理（保持当前会话内的手动选择状态），
 // 仅在组件重新激活时强制重置。
 
-// ============================================================
 // 返回 / 关闭
-// ============================================================
 function handleBack() {
   router.back();
 }
 
-// ============================================================
 // 受控配置：tr 中意见编辑受 getSet() 控制，新前端简化为 holdUpStatus===1 隐藏
-// ============================================================
 const opinionListUnfold = computed(() => blktoggle.opinionlist);
 const opinionEditUnfold = computed(() => blktoggle.opinionedit);
 const publicAttUnfold = computed(() => blktoggle.pubattach);
@@ -3726,9 +3633,7 @@ const flowWidthStyle = computed(() => (flowWith.value > 0 ? `${flowWith.value}px
 const publicAttWidthStyle = computed(() => (publicFileWith.value > 0 ? `${publicFileWith.value}px` : '100%'));
 const opinionWidthStyle = computed(() => (opinionWith.value > 0 ? `${opinionWith.value}px` : '100%'));
 
-// ============================================================
 // 步骤布局判断
-// ============================================================
 const isLeftOrRight = computed(() => {
   const p = pcStepShowPosition.value;
   return p === 'left' || p === 'right';
@@ -3824,7 +3729,7 @@ function onFoldedButtonSelect(key: string) {
     流程详情主模板 - 100% 对齐 tr StepFormDetails.vue 的外层结构
     外层 a-spin + width/indexWith 控制（line 2-3）
 
-    ★ 20260716-诊断：用 v-if="!instanceId" 兜底，
+     20260716-诊断：用 v-if="!instanceId" 兜底，
     当路由参数没传过来时直接给出错误提示，避免空白。
   -->
   <NSpin :show="profileLoading || dataLoading">
@@ -3843,13 +3748,13 @@ function onFoldedButtonSelect(key: string) {
     </NAlert>
 
     <div v-else class="wf-detail-wrap" :style="{ width: contentWidth, borderRadius: headRadius }">
-      <!-- ============== 顶部最近保存提示（对齐 tr line 38-40） ============== -->
+      <!-- 顶部最近保存提示（对齐 tr line 38-40） -->
       <div v-if="time" class="wf-recent-save">
         <NAlert type="success" :show-icon="true" :title="`最近保存：${time}`" />
       </div>
 
       <!--
-        ============== 顶部信息条 topbar ==============
+        顶部信息条 topbar
         对齐 tr line 41-232 的 topbar / btns 区
         含：标题、流水号、开始时间、发起人（hover 卡片）、部门、紧急程度、挂起图标、13 个按钮 + 折叠 dropdown + moreForms
       -->
@@ -4172,7 +4077,7 @@ function onFoldedButtonSelect(key: string) {
         <!-- 闭合 .wf-topbar-row -->
       </NCard>
 
-      <!-- ============== 步骤条 left/right 模式（对齐 tr line 4-36 / 761-792） ============== -->
+      <!-- 步骤条 left/right 模式（对齐 tr line 4-36 / 761-792） -->
       <div v-if="isLeftOrRight && showStepFlag" class="wf-steps-aside-layout">
         <div class="wf-steps-aside" :class="`wf-steps-aside-${pcStepShowPosition}`">
           <NCard
@@ -4415,9 +4320,9 @@ function onFoldedButtonSelect(key: string) {
         </div>
       </div>
 
-      <!-- ============== 步骤条 up/down 模式 ============== -->
+      <!-- 步骤条 up/down 模式 -->
       <div v-else-if="isTopOrBottom && showStepFlag" class="wf-steps-stack">
-        <!-- ============== 顶部步骤条 ============== -->
+        <!-- 顶部步骤条 -->
         <div v-if="pcStepShowPosition === 'up' || pcStepShowPosition === 'top'" class="wf-steps-bar">
           <NCard
             :bordered="false"
@@ -4429,7 +4334,7 @@ function onFoldedButtonSelect(key: string) {
             }"
             :content-style="{ padding: '6px 12px' }"
           >
-            <!-- ============== 样式一：NSteps 原生横向步骤条（圆形节点+连线+步骤名） ============== -->
+            <!-- 样式一：NSteps 原生横向步骤条（圆形节点+连线+步骤名） -->
             <div v-if="pcStepShowStyle === 1 && steps.length > 0" class="wf-steps-naive">
               <NSteps
                 :current="stepsCurrent"
@@ -4467,7 +4372,7 @@ function onFoldedButtonSelect(key: string) {
               暂无步骤数据
             </div>
 
-            <!-- ============== 样式二：NSteps progress-dot 横向时间轴（带节点指示器） ============== -->
+            <!-- 样式二：NSteps progress-dot 横向时间轴（带节点指示器） -->
             <div v-else-if="pcStepShowStyle === 2 && steps.length > 0" class="wf-steps-naive">
               <NSteps
                 :current="stepsCurrent"
@@ -4500,7 +4405,7 @@ function onFoldedButtonSelect(key: string) {
               </NSteps>
             </div>
 
-            <!-- ============== 样式三：NSteps default 横向标签列表 ============== -->
+            <!-- 样式三：NSteps default 横向标签列表 -->
             <div v-else-if="pcStepShowStyle === 3 && steps.length > 0" class="wf-steps-naive">
               <NSteps
                 :current="stepsCurrent"
@@ -4532,7 +4437,7 @@ function onFoldedButtonSelect(key: string) {
               </NSteps>
             </div>
 
-            <!-- ============== 样式四：NSteps 原生样式（Naive UI 默认样式） ============== -->
+            <!-- 样式四：NSteps 原生样式（Naive UI 默认样式） -->
             <div v-else-if="pcStepShowStyle === 4 && steps.length > 0" class="wf-steps-naive">
               <NSteps
                 :current="stepsCurrent"
@@ -4634,7 +4539,7 @@ function onFoldedButtonSelect(key: string) {
           </slot>
         </div>
 
-        <!-- ============== 底部步骤条 ============== -->
+        <!-- 底部步骤条 -->
         <div v-if="pcStepShowPosition === 'down' || pcStepShowPosition === 'bottom'" class="wf-steps-bar">
           <NCard
             :bordered="false"
@@ -4646,7 +4551,7 @@ function onFoldedButtonSelect(key: string) {
             }"
             :content-style="{ padding: '6px 12px' }"
           >
-            <!-- ============== 样式一：NSteps 原生横向步骤条（圆形节点+连线+步骤名） ============== -->
+            <!-- 样式一：NSteps 原生横向步骤条（圆形节点+连线+步骤名） -->
             <div v-if="pcStepShowStyle === 1 && steps.length > 0" class="wf-steps-naive">
               <NSteps
                 :current="stepsCurrent"
@@ -4784,7 +4689,7 @@ function onFoldedButtonSelect(key: string) {
         </div>
       </div>
 
-      <!-- ============== 无步骤条模式 ============== -->
+      <!-- 无步骤条模式 -->
       <div v-else class="wf-content-full">
         <slot name="content">
           <FormBody
@@ -4852,7 +4757,7 @@ function onFoldedButtonSelect(key: string) {
     </div>
 
     <!--
-      ============== 子组件 Modal / Drawer ==============
+      子组件 Modal / Drawer
       对齐 tr 中 8 个 ref + 子组件调用方式
     -->
     <!-- 流程图（对齐 tr line 1702 procImage.showImage('inst', instId, name, stepId)） -->
@@ -5174,7 +5079,7 @@ html.dark .wf-fldval {
   gap: 4px;
 }
 
-// ============== 操作按钮区（对齐 tr line 77 btns class） ==============
+// 操作按钮区（对齐 tr line 77 btns class）
 .wf-btns {
   display: flex;
   gap: 8px;
@@ -5184,7 +5089,7 @@ html.dark .wf-fldval {
   flex-basis: auto;
 }
 
-// ============== 步骤条 left/right 模式 ==============
+// 步骤条 left/right 模式
 .wf-steps-aside-layout {
   display: flex;
   gap: 16px;
@@ -5301,7 +5206,7 @@ html.dark .wf-fldval {
   border-right: 7px solid #3b82f6;
 }
 
-// ============== 步骤条 style=3 左侧 Tab ==============
+// 步骤条 style=3 左侧 Tab
 .wf-steps-tab-left {
   display: flex;
 }
@@ -5312,7 +5217,7 @@ html.dark .wf-fldval {
   padding: 6px 0;
 }
 
-// ============== 步骤条 up/down 模式 ==============
+// 步骤条 up/down 模式
 .wf-steps-stack {
   display: flex;
   flex-direction: column;
@@ -5401,7 +5306,7 @@ html.dark .wf-fldval {
   text-align: center;
 }
 
-// ============== 样式二/三/四：统一使用 NSteps 原生组件 ==============
+// 样式二/三/四：统一使用 NSteps 原生组件
 // 样式二：NSteps progress-dot（横向时间轴）
 // 样式三：NSteps default（横向标签列表）
 // 样式四：NSteps default（顶部 NSteps 原生样式）
@@ -5431,7 +5336,7 @@ html.dark .wf-fldval {
   color: inherit;
 }
 
-// ============== 内容区 ==============
+// 内容区
 .wf-content-main {
   flex: 1;
   min-width: 0;

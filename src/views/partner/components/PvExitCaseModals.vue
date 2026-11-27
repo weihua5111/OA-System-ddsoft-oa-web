@@ -28,7 +28,7 @@ defineOptions({ name: 'PvExitCaseModals' });
 const modalStyle = { width: '560px' };
 const wideStyle = { width: '640px' };
 
-// ---------------------------------------------------------------- 发起
+// 发起
 const createShow = ref(false);
 const createForm = ref({
   partnerId: null as string | null,
@@ -62,7 +62,7 @@ function submitCreate(): void {
   if (ok) createShow.value = false;
 }
 
-// ---------------------------------------------------------------- 审批（清单可视化 + 三重门禁在数据层）
+// 审批（清单可视化 + 三重门禁在数据层）
 const approveTarget = ref<ExitCase | null>(null);
 const approveForm = ref({ approver: '', opinion: '' });
 const approveChecklist = computed(() => (approveTarget.value ? exitChecklist(approveTarget.value.partnerId) : []));
@@ -81,7 +81,7 @@ function submitApprove(): void {
   if (ok) approveTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 取消
+// 取消
 const cancelTarget = ref<ExitCase | null>(null);
 const cancelForm = ref({ operator: '', reason: '' });
 function openCancel(c: ExitCase): void {
@@ -98,7 +98,7 @@ function submitCancel(): void {
   if (ok) cancelTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 完成（门禁摘要实时展示）
+// 完成（门禁摘要实时展示）
 const completeTarget = ref<ExitCase | null>(null);
 const completeForm = ref({ operator: '', note: '' });
 const completeGate = computed(() => {

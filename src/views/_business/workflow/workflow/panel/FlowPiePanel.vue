@@ -22,7 +22,7 @@ import Icon from '@/components/common/Icon.vue';
 
 defineOptions({ name: 'FlowPiePanel' });
 
-// ==================== 状态 ====================
+// 状态
 
 /** 加载状态 */
 const loading = ref(true);
@@ -45,7 +45,7 @@ const pieColors = ['#5da8ff', '#8e9dff', '#fedc69', '#26deca', '#ff9f7f', '#9d7a
 /** 柱状图颜色配置 */
 const barColors = ['#5da8ff', '#18af92'];
 
-// ==================== 饼图配置 ====================
+// 饼图配置
 
 const { domRef: pieDomRef, updateOptions: updatePieOptions } = useEcharts(() => ({
   tooltip: {
@@ -94,7 +94,7 @@ const { domRef: pieDomRef, updateOptions: updatePieOptions } = useEcharts(() => 
   ]
 }));
 
-// ==================== 柱状图配置 ====================
+// 柱状图配置
 
 const { domRef: barDomRef, updateOptions: updateBarOptions } = useEcharts(() => ({
   tooltip: {
@@ -174,7 +174,7 @@ const { domRef: barDomRef, updateOptions: updateBarOptions } = useEcharts(() => 
   ]
 }));
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载饼图数据
@@ -240,13 +240,13 @@ async function loadChartData() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadChartData();
 });
 
-// ==================== 导出 ====================
+// 导出
 
 defineExpose({
   loadChartData

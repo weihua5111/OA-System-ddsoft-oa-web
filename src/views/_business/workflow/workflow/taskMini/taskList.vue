@@ -32,7 +32,7 @@ import UserSelector from '@/components/UserSelector.vue';
 import TaskMiniListComponent from './listComponent.vue';
 import TaskMiniDetails from './taskDetails.vue';
 
-// ==================== 状态 ====================
+// 状态
 
 const props = defineProps<{
   refresh?: number;
@@ -116,7 +116,7 @@ const sortOptions = [
   { label: '超时时间倒序', value: 'timeOutInverted' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前类型 */
 const currentType = computed(() => {
@@ -170,7 +170,7 @@ const collapseFinished = computed(() => {
   return taskMiniStore.config?.funcCollFinish === '1';
 });
 
-// ==================== 监听 ====================
+// 监听
 
 // 监听刷新
 watch(
@@ -190,7 +190,7 @@ watch(
   { deep: true }
 );
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新搜索表单 */
 function updateSearchForm() {

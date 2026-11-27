@@ -3,13 +3,13 @@
  * 20261013-chenweihua: 表单数据表格（清单 B8 / FE8.2）
  *
  * 列来源：后端 F7.2 的裁剪结果（已剔除 RETIRED 字段）。
- * 🔴 列必须**从返回行的 key 动态推导**，不能由前端维护一份字段清单：
+ *  列必须从返回行的 key 动态推导，不能由前端维护一份字段清单：
  *   一份表的列随表单 schema 变，前端清单永远追不上；
  *   且 F7.2 明确「裁剪是服务端的数据契约，不是前端的责任」——
  *   前端自己再裁一遍就等于把契约责任接到自己身上。
  *
  * 排序：走服务端（`onUpdate:sorter` → 抛给父组件 → 父组件带 orderBy 重新查）。
- * 🔴 不做本地排序：当前页只有 pageSize 行，本地排序会让用户看到
+ *  不做本地排序：当前页只有 pageSize 行，本地排序会让用户看到
  *   「只有这 20 行排过序」的假象，比不排更误导。
  *
  * 虚拟滚动：NDataTable 默认开启虚拟滚动，后端分页做好后万行不卡。
@@ -17,7 +17,7 @@
 import { computed } from 'vue';
 import { NDataTable, NEmpty, NSpin } from 'naive-ui';
 import type { DataTableColumns, DataTableSortState } from 'naive-ui';
-// 🔴 行类型放在 @/types 里而不是本文件 export：
+// 行类型放在 @/types 里而不是本文件 export：
 //   <script setup> 里出现 ES 导出是编译期错误（"cannot contain ES module exports"）。
 import type { FormDataRow } from '@/types/api/formdata';
 
@@ -46,7 +46,7 @@ const emit = defineEmits<{
 }>();
 
 /**
- * 🔴 不展示的列
+ *  不展示的列
  *
  * - `id`：物理表主键，用户不关心，但混在列里会让人以为是业务数据
  * - 审计列（create_by / create_time / update_by / update_time / del_flag / tenant_id）：
@@ -60,7 +60,7 @@ const HIDDEN_COLUMNS = new Set(['id', 'create_by', 'create_time', 'update_by', '
 /**
  * 从行数据推导列
  *
- * 🔴 用所有行的 key 并集而不是只看第一行：后端按 lifecycle 裁剪后，
+ *  用所有行的 key 并集而不是只看第一行：后端按 lifecycle 裁剪后，
  *   不同版本/不同表单的列数可能不同，只看第一行会漏列。
  *   并集保证「只要有一行有这个字段就显示出来」。
  */
@@ -89,7 +89,7 @@ const columns = computed<DataTableColumns<DataRow>>(() =>
     title: key,
     key,
     width: columnWidth(key),
-    // 🔴 ellipsis 而不是默认的换行：换行会让行高随内容暴涨，
+    // ellipsis 而不是默认的换行：换行会让行高随内容暴涨，
     //   虚拟滚动的行高估算随之失准，滚动会跳。
     ellipsis: { tooltip: true },
     sorter: (a: DataRow, b: DataRow) => {
@@ -131,7 +131,7 @@ function handleSorterChange(value: DataTableSortState | null) {
 <template>
   <div class="data-grid">
     <!--
-      🔴 partial=true 必须显式提示：此时 total 偏小、部分列可能缺失。
+       partial=true 必须显式提示：此时 total 偏小、部分列可能缺失。
          不提示的话用户会把「少查了某个版本」误当成「数据就这么少」。
     -->
     <div v-if="partial" class="data-grid__partial" role="alert">

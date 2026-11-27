@@ -8,9 +8,7 @@ import { reactive } from 'vue';
 import { pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与字典
-// ============================================================
 
 /** 集成系统类型 */
 export type IntegrationKind = 'erp' | 'srm' | 'tax' | 'bank' | 'crm' | 'wms';
@@ -126,9 +124,7 @@ export interface SyncLog {
   retryCount: number;
 }
 
-// ============================================================
 // 阈值与种子
-// ============================================================
 
 /** 成功率告警线（0–1）：低于该值判定降级 */
 export const SYNC_SUCCESS_ALERT = 0.95;
@@ -552,9 +548,7 @@ export function resetIntegration(): void {
   ) as SyncLog[];
 }
 
-// ============================================================
 // 派生
-// ============================================================
 
 /** 接口成功率 0–1（按累计成功/失败次数） */
 export function successRateOf(it: Integration): number {
@@ -644,9 +638,7 @@ export function integrationMetrics(): IntegrationMetrics {
   };
 }
 
-// ============================================================
 // 动作
-// ============================================================
 
 /** 手动触发同步：写一条新日志（追加，不改历史） */
 export function triggerSync(integrationId: string): void {

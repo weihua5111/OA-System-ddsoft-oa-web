@@ -4,7 +4,7 @@
  * <p>
  * 上半部分评论列表，下半部分发表评论区。
  * <p>
- * 附件上传走系统的**统一附件上传接口**（{@code /admin/file_upload/direct}），
+ * 附件上传走系统的统一附件上传接口（{@code /admin/file_upload/direct}），
  * 拿到 fileHref（相对路径，如 /form/2026-11/xxx.png）与文件名一起存进评论体，
  * 由后端随评论一起落库——评论表没有独立的附件表。
  * <p>
@@ -48,7 +48,7 @@ interface UserItem {
 
 const message = useMessage();
 
-/* ===================== 列表 ===================== */
+/* 列表 */
 
 const loading = ref(false);
 const comments = ref<SuperFormComment[]>([]);
@@ -104,7 +104,7 @@ async function handleDelete(comment: SuperFormComment) {
   }
 }
 
-/* ===================== 发表区 ===================== */
+/* 发表区 */
 
 const content = ref('');
 const tag = ref<string | null>(null);

@@ -174,6 +174,7 @@ const changeColumns = computed<DataTableColumns<PmChange>>(() => [
 ]);
 
 onMounted(load);
+const modalStyle = { width: '760px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
@@ -224,6 +225,7 @@ onMounted(load);
     <NModal
       v-model:show="rejectShow"
       preset="card"
+      :style="modalStyle"
       title="驳回"
       class="my-approvals-tab-modal"
       :mask-closable="false"

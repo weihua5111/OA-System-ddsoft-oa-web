@@ -951,7 +951,7 @@ function handleRecall(msg: Message) {
 /**
  * 删除单条消息。
  * 后端 DELETE /fe/im/message/delete 走的是 im_message 单行 del_flag 逻辑删除（一条消息只有一行，收发双方共用），
- * 所以删除对**双方同时生效**且没有恢复入口 —— 文案必须说清这点，不能写成「仅对自己可见的隐藏」。
+ * 所以删除对双方同时生效且没有恢复入口 —— 文案必须说清这点，不能写成「仅对自己可见的隐藏」。
  */
 function handleDelete(msg: Message) {
   const msgId = messageKey(msg);

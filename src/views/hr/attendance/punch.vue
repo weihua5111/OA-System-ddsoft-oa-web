@@ -356,7 +356,7 @@ defineExpose({ punchRows, filteredRows, dateRange, editing, openCreate, savePunc
     <template #toolbar>
       <!--
  单一稳定子节点：NSpace 对每个子节点包同 key 容器，v-if 直挂会在注释占位↔元素切换时
-         触发 Duplicate keys 告警；按钮收进固定 div 内自排，外层子节点数恒定。 
+         触发 Duplicate keys 告警；按钮收进固定 div 内自排，外层子节点数恒定。
 -->
       <div key="tools" class="hr-punch__tools">
         <NButton v-if="canEdit" size="small" @click="fileInput?.click()">导入</NButton>

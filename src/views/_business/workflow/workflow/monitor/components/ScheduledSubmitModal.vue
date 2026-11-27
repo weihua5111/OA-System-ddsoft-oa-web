@@ -38,7 +38,7 @@ import {
 import type { DataTableColumns, FormItemRule } from 'naive-ui';
 import { AddOutline } from '@vicons/ionicons5';
 
-// ==================== 监听 ====================
+// 监听
 
 /** 监听显示状态变化 */
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
@@ -55,7 +55,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'ScheduledSubmitModal' });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 定时提交任务 */
 interface ScheduledTask {
@@ -85,7 +85,7 @@ interface TaskFormData {
   remark?: string;
 }
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   visible: boolean;
@@ -96,7 +96,7 @@ interface Props {
   targetSteps?: Array<{ label: string; value: string }>;
 }
 
-// ==================== 常量 ====================
+// 常量
 
 /** 状态映射 */
 const STATUS_MAP = {
@@ -107,7 +107,7 @@ const STATUS_MAP = {
   failed: { text: '执行失败', type: 'error' as const }
 };
 
-// ==================== 状态 ====================
+// 状态
 
 const message = useMessage();
 
@@ -266,7 +266,7 @@ const columns = computed<DataTableColumns<ScheduledTask>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载任务列表 */
 async function loadTaskList() {

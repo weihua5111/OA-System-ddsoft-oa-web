@@ -100,7 +100,7 @@ const title = computed(() => resolveBizValue(props.config, 'title', { mock: '系
 /**
  * 2026-10-10 chenweihua：「更多」按钮改为读标题 Tab 的唯一真源。
  *
- * 原来写的是 `showMore !== false`（**默认 true**），而设置面板里唯一的
+ * 原来写的是 `showMore !== false`（默认 true），而设置面板里唯一的
  * 「更多」开关写的是 `config.more` / 镜像字段 `config.builtinMore` ——
  * 两套开关互不相通，用户在面板取消勾选后画布按钮仍在（用户截图反馈）。
  * 现改为读 builtinMore（面板提交时同步镜像），showMore 仅作显式开启的兼容入口。

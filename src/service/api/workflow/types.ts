@@ -6,9 +6,7 @@
 // error type，等于白写。用户信息在本项目已有全局环境类型 Api.System.UserInfo
 // （typings/api/system.api.d.ts，declare namespace Api > namespace System），直接用它。
 
-// ============================================================
 // 流程定义
-// ============================================================
 
 /** 流程定义状态 */
 export type ProcessStatus = 'draft' | 'published' | 'suspended' | 'deleted' | 'deployed';
@@ -68,13 +66,10 @@ export interface FlowDefinition {
   /** 表单版本 */
   frmVer?: string;
 
-  // ============================================================
   // 新建/编辑业务弹窗的业务表单字段
-  // ------------------------------------------------------------
   // 与后端 org.flowengine.workflow.application.workflow.dto.ModelBusinessFields 一一对应。
   // 之前这些字段完全没声明，只靠 ProcessDefAddModal 里的 `submitData: any` 绕过类型检查，
   // 字段名写错或漏传都不会报错。补齐后，任何字段级改动都会被 vue-tsc 拦下。
-  // ============================================================
 
   /** 业务名称（提交时用 modelName，后端 ModelCreateDTO 兼容 name 别名） */
   modelName?: string;
@@ -122,7 +117,7 @@ export interface FlowDefinition {
  * 与后端 {@code ModelBusinessFields} 一一对应（后端是全量提交语义）。
  * 两个关键约束：
  * 1. 所有字段都必须出现在载荷里，不允许缺省；
- * 2. 可空字段必须显式传 {@code null}，**不能传 undefined** ——
+ * 2. 可空字段必须显式传 {@code null}，不能传 undefined ——
  *    undefined 会被 JSON.stringify 直接丢掉这个 key，后端收到 null 后
  *    按「不更新」处理，用户清空定价/试用天数/分类标签后保存会保留旧值。
  */
@@ -200,9 +195,7 @@ export interface FlowDefinitionListResp {
   pageSize: number;
 }
 
-// ============================================================
 // 流程分类
-// ============================================================
 
 /** 流程分类 */
 export interface FlowCategory {
@@ -244,9 +237,7 @@ export interface FlowCategoryQuery {
   parentId?: string;
 }
 
-// ============================================================
 // 流程实例
-// ============================================================
 
 /** 流程实例状态 */
 export type FlowInstanceStatus = 'draft' | 'pending' | 'running' | 'completed' | 'cancelled' | 'terminated';
@@ -330,9 +321,7 @@ export interface FlowInstanceQuery {
   pageSize?: number;
 }
 
-// ============================================================
 // 流程任务
-// ============================================================
 
 /** 任务状态 */
 export type TaskStatus = 'pending' | 'completed' | 'cancelled' | 'rejected' | 'withdrawn';
@@ -448,9 +437,7 @@ export interface FlowTaskCount {
   ccMeCount: number;
 }
 
-// ============================================================
 // 流程步骤
-// ============================================================
 
 /**
  * 步骤状态。
@@ -545,9 +532,7 @@ export interface StepSetting {
   signRuleValue?: number;
 }
 
-// ============================================================
 // 流程意见
-// ============================================================
 
 /** 意见类型 */
 export type OpinionType = 'normal' | 'agree' | 'disagree' | 'sign' | 'cc';
@@ -590,9 +575,7 @@ export interface FlowOpinionQuery {
   stepId?: string;
 }
 
-// ============================================================
 // 流程附件
-// ============================================================
 
 /** 流程附件 */
 export interface FlowAttachment {
@@ -618,9 +601,7 @@ export interface FlowAttachment {
   createTime?: string;
 }
 
-// ============================================================
 // 流程概况（StepForm顶部数据）
-// ============================================================
 
 /** 流程概况 */
 export interface FlowProfile {
@@ -712,7 +693,7 @@ export interface FlowProfile {
   curTaskId?: string;
   /** 是否只读（前端展示用，后端不强制） */
   readOnly?: boolean;
-  // ===== 20260711-新增：与旧前端 StepFormDetails 完全对齐的受配置控制字段 =====
+  // 20260711-新增：与旧前端 StepFormDetails 完全对齐的受配置控制字段
   /** 公共附件是否可见 */
   showPublicAttFlag?: boolean;
   /** 相关数据是否可见 */
@@ -942,9 +923,7 @@ export interface FormTab {
   fields: FormField[];
 }
 
-// ============================================================
 // 流程操作
-// ============================================================
 
 /** 任务操作DTO */
 export interface TaskActionDTO {
@@ -1066,9 +1045,7 @@ export interface SuspendDTO {
   reason?: string;
 }
 
-// ============================================================
 // 流程权限
-// ============================================================
 
 /** 权限类型 */
 export type AuthorityType = 'start' | 'view' | 'delete' | 'admin';
@@ -1103,9 +1080,7 @@ export interface FlowAuthorityQuery {
   type?: AuthorityType;
 }
 
-// ============================================================
 // 流程台账
-// ============================================================
 
 /** 台账列配置 */
 export interface LedgerColumn {
@@ -1170,9 +1145,7 @@ export interface LedgerDataResp {
   pageSize: number;
 }
 
-// ============================================================
 // 流程统计
-// ============================================================
 
 /** 流程统计 */
 export interface FlowStatistics {
@@ -1220,9 +1193,7 @@ export interface PieChartData {
   percent?: number;
 }
 
-// ============================================================
 // 流程图
-// ============================================================
 
 /** 流程图节点 */
 export interface FlowNode {
@@ -1244,9 +1215,7 @@ export interface FlowEdge {
   type?: 'normal' | 'conditional' | 'default';
 }
 
-// ============================================================
 // 流程时间线
-// ============================================================
 
 /** 时间线项类型 */
 export type TimelineItemType =
@@ -1324,9 +1293,7 @@ export interface TimelineData {
   items: TimelineItem[];
 }
 
-// ============================================================
 // 流程印章
-// ============================================================
 
 /** 印章类型 */
 export type StampType = 'official' | 'financial' | 'contract' | 'personal';
@@ -1420,9 +1387,7 @@ export interface FlowStampUploadReq {
   isDefault?: boolean;
 }
 
-// ============================================================
 // 外部使用
-// ============================================================
 
 /** 外部使用申请 */
 export interface ExternalApplyResp {
@@ -1558,9 +1523,7 @@ export interface ExternalSubmitResp {
   token?: string;
 }
 
-// ============================================================
 // 通用响应
-// ============================================================
 
 /** 通用分页响应 */
 export interface PageResp<T> {
@@ -1580,9 +1543,7 @@ export interface DeleteReq {
   ids: string[];
 }
 
-// ============================================================
 // 关联数据
-// ============================================================
 
 /** 关联数据类型 */
 export type FlowRelatedDataType = 'document' | 'image' | 'link' | 'other';
@@ -1609,9 +1570,7 @@ export interface FlowRelatedData {
   createTime?: string;
 }
 
-// ============================================================
 // 步骤定义
-// ============================================================
 
 /** 步骤定义类型 */
 export type StepDefinitionType = 'normal' | 'sign' | 'parallelSign';
@@ -1666,9 +1625,7 @@ export interface StepDefinitionQuery {
   name?: string;
 }
 
-// ============================================================
 // 快捷意见
-// ============================================================
 
 /** 快捷意见 */
 export interface QuickOpinion {
@@ -1688,9 +1645,7 @@ export interface QuickOpinion {
   createTime?: string;
 }
 
-// ============================================================
 // 工作名称表达式
-// ============================================================
 
 /** 工作名称表达式变量 */
 export interface WorkNameVariable {
@@ -1728,9 +1683,7 @@ export interface WorkNameExpressionConfig {
   createTime?: string;
 }
 
-// ============================================================
 // 流程监控相关类型
-// ============================================================
 
 /** 流程实例日志 */
 export interface FlowInstLog {
@@ -1811,9 +1764,7 @@ export interface DefinitionLaunchCount {
 export type OperateLogType =
   'create' | 'update' | 'delete' | 'deploy' | 'start' | 'approve' | 'reject' | 'withdraw' | 'transfer' | 'delegate';
 
-// ============================================================
 // 流程书签
-// ============================================================
 
 /** 书签记录 */
 export interface BookmarkRecord {
@@ -1863,9 +1814,7 @@ export interface AddBookmarkDTO {
   stepId?: string;
 }
 
-// ============================================================
 // 流程抄送
-// ============================================================
 
 /** 抄送任务查询参数 */
 export interface CcTaskQuery {
@@ -1933,9 +1882,7 @@ export interface CcTaskRecord {
   readTime?: string;
 }
 
-// ============================================================
 // 流程实例操作日志
-// ============================================================
 
 /** 流程实例操作日志项 */
 export interface OperateLogItem {
@@ -1955,9 +1902,7 @@ export interface OperateLogItem {
   logType?: string;
 }
 
-// ============================================================
 // 面板统计类型
-// ============================================================
 
 /** 待办工作卡片数据 */
 export interface TodoWorkCard {
@@ -2052,9 +1997,7 @@ export interface PanelStatistics {
   };
 }
 
-// ============================================================
 // 流程发起相关类型
-// ============================================================
 
 /** 启动流程响应 */
 export interface StartProcessResp {
@@ -2144,9 +2087,7 @@ export interface FlowDefinitionDetail {
   stepId?: string;
 }
 
-// ============================================================
 // 20260723-表单物理业务表（fe_frm_*）相关类型
-// ============================================================
 
 /** 保存表单数据请求 */
 export interface SaveFormDataReq {

@@ -7,7 +7,7 @@
  *   代价是换浏览器 / 换机器不跟随、清浏览器数据会丢，页面上不做「同步」承诺。
  * - 存的键必须与列定义对得上：后端加列 / 前端删列后，旧记录里的失效键要被丢掉，
  *   否则会出现「勾不上的幽灵列」或整张表空掉。
- * - 20261026-chenweihua：原型「设置列项」面板要能**拖动调整顺序**，
+ * - 20261026-chenweihua：原型「设置列项」面板要能拖动调整顺序，
  *   所以状态从「只有勾选集合」升级成「勾选集合 + 完整列顺序」两份：
  *   order 存全部列的先后（不管显示与否），visible 存哪些列在显示。
  *   表格最终列序 = order 过滤掉未显示的列 —— 这样「取消勾选再勾回来」不会把用户排好的位置冲掉。
@@ -62,17 +62,17 @@ function crmParseLength(value: number | string | undefined | null): number | nul
 /**
  * 按「当前实际显示的列」算表格的横向滚动宽度（scroll-x）。
  *
- * 20261103-chenweihua：之前每个列表页把 scroll-x 写死成一个**远大于实际列宽**的总数
+ * 20261103-chenweihua：之前每个列表页把 scroll-x 写死成一个远大于实际列宽的总数
  * （客户 2400、绩效 2600、商机 1800 …）。Naive UI 在 scroll-x 存在时给表格
  * `min-width: <scroll-x>px` + `table-layout: fixed`；而在固定布局下，
- * **没写 width 的那一列会被浏览器当成 auto 列，把所有剩余宽度独吞**。
+ * 没写 width 的那一列会被浏览器当成 auto 列，把所有剩余宽度独吞。
  *
  * 实际后果（商机列表实测）：列宽之和被凑成 1800，其中「关联客户」只写了 minWidth，
  * 于是它吃下 1800 − 1004 = 796px，表格右边真正的「商机阶段 / 报价记录 / 报价总金额 /
  * 最后跟进 / 未跟进天数」被挤出屏幕 —— 页面上看就是「表格中间一大片空白，
  * 只剩第一列和最右边的操作列」。
  *
- * 宽度必须跟着**实际显示的列**走：用户在「列设置」里勾了可选列，表格就变宽，
+ * 宽度必须跟着实际显示的列走：用户在「列设置」里勾了可选列，表格就变宽，
  * scroll-x 也要跟着变，否则多出来的列会被裁掉而且滚不到。
  *
  * @param columns 该表格最终生效的列（含勾选列与操作列）
@@ -123,7 +123,7 @@ export function crmColumnStorageKey(module: string, list: string): string {
  *
  * @param module 模块名
  * @param list 列表名
- * @param options.allKeys **全部可配置列**的 key（勾选框里能看到的那些）
+ * @param options.allKeys 全部可配置列的 key（勾选框里能看到的那些）
  * @param options.visibleDefaults 默认可见的列；不传 = 全部列都默认显示
  */
 export function loadCrmColumnState(
@@ -138,7 +138,7 @@ export function loadCrmColumnState(
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return { visible: [...visibleDefaults], order: [...allKeys] };
     const obj = parsed as Partial<CrmColumnState>;
-    // 20261027-chenweihua：校验集是**全部可配置列**，不是默认可见列。
+    // 20261027-chenweihua：校验集是全部可配置列，不是默认可见列。
     // 早先这里传的是默认可见列，于是用户在列设置里勾上的「可选列」（默认不显示的那些）
     // 下次进页面就被当失效键丢掉 —— 表现为「勾了不生效，刷新就没」。
     const validVisible = Array.isArray(obj.visible)
@@ -201,7 +201,7 @@ export function applyCrmColumnState<T>(
   state: CrmColumnState,
   fixedKeys: string[]
 ): DataTableColumns<T> {
-  // 20261027-chenweihua：**没有 key 的列（Naive UI 的行勾选列）必须原样保留在最前面**。
+  // 20261027-chenweihua：没有 key 的列（Naive UI 的行勾选列）必须原样保留在最前面。
   // 早先的写法按 key 建 Map，这些列取不到 key 就被丢掉了 ——
   // 表现是表格里没有勾选框，工具栏上的「全选 / 反选」和所有依赖勾选的动作
   // （转移客户 / 合并客户 / 批量提交审批）永远选不中行，等于做了个死按钮。

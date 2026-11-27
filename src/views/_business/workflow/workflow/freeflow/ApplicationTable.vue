@@ -17,7 +17,7 @@ defineOptions({ name: 'WorkflowFreeFlowApplicationTable' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const tableData = ref<FlowInstance[]>([]);
 const pagination = reactive({
@@ -40,7 +40,7 @@ const total = ref(0);
 // 搜索
 const searchKeyword = ref('');
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns = computed<DataTableColumns<FlowInstance>>(() => [
   {
     title: '序号',
@@ -114,7 +114,7 @@ const columns = computed<DataTableColumns<FlowInstance>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载申请列表 */
 async function loadData() {
@@ -170,7 +170,7 @@ function handleCreate() {
   router.push('/workflow/freeflow/apply');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
 });

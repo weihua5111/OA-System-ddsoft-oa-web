@@ -86,7 +86,7 @@ export interface EnhancedPanelStats {
   totalComments?: number;
 }
 
-/** ========== 面板配置 API ========== */
+/** 面板配置 API */
 
 /**
  * 获取面板配置
@@ -129,7 +129,7 @@ export function deleteEnhancedPanel(panelKey: string) {
   });
 }
 
-/** ========== 面板项 API ========== */
+/** 面板项 API */
 
 /**
  * 获取面板项列表
@@ -228,7 +228,7 @@ export function batchUpdateEnhancedPanelItemsStatus(ids: string[], status: strin
   });
 }
 
-/** ========== 面板分类 API ========== */
+/** 面板分类 API */
 
 /**
  * 获取面板分类列表
@@ -272,7 +272,7 @@ export function deleteEnhancedPanelCategory(id: string) {
   });
 }
 
-/** ========== 统计 API ========== */
+/** 统计 API */
 
 /**
  * 获取面板统计
@@ -335,7 +335,7 @@ export function searchEnhancedItems(
   });
 }
 
-/** ========== 用户操作 API ========== */
+/** 用户操作 API */
 
 /**
  * 访问面板项
@@ -420,7 +420,7 @@ export function fetchEnhancedItemComments(itemId: string, pageNum: number = 1, p
   });
 }
 
-// ==================== 用餐管理 API ====================
+// 用餐管理 API
 
 /** 用餐配置 */
 export interface MealConfig {
@@ -540,7 +540,7 @@ export function fetchMealRecordList(params: MealRecordQuery) {
   });
 }
 
-// ==================== 值班管理 API ====================
+// 值班管理 API
 
 /** 值班面板配置 */
 export interface DutyPanelConfig {

@@ -54,7 +54,7 @@ async function loadBpmnModules() {
   return { BpmnModeler, minimapModule };
 }
 
-// ==================== 状态 ====================
+// 状态
 
 /** 画布容器引用 */
 const containerRef = ref<HTMLDivElement>();
@@ -76,7 +76,7 @@ const viewportStyle = ref({
   height: '100%'
 });
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   nextTick(() => {
@@ -97,7 +97,7 @@ watch(
   }
 );
 
-// ==================== 核心方法 ====================
+// 核心方法
 
 /**
  * 初始化 BPMN Modeler
@@ -265,7 +265,7 @@ function destroyBpmn() {
   }
 }
 
-// ==================== 导入/导出方法 ====================
+// 导入/导出方法
 
 /**
  * 导入 XML
@@ -301,7 +301,7 @@ async function exportXml(): Promise<string> {
   }
 }
 
-// ==================== 缩放控制方法 ====================
+// 缩放控制方法
 
 /**
  * 放大
@@ -345,7 +345,7 @@ function handleZoomReset() {
   zoomLevel.value = 100;
 }
 
-// ==================== 公共方法 ====================
+// 公共方法
 
 /**
  * 获取 Modeler 实例
@@ -427,7 +427,7 @@ function clearSelection() {
   selection.deselectAll();
 }
 
-// ==================== 暴露方法 ====================
+// 暴露方法
 
 defineExpose({
   importXml,

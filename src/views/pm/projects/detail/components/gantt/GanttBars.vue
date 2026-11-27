@@ -163,7 +163,7 @@ function barTooltip(b: BarVm): string {
   return lines.join('\n');
 }
 
-/* ================= 拖拽改期 ================= */
+/* 拖拽改期 */
 const drag = ref<{ key: string; dx: number; delta: number } | null>(null);
 let suppressClick = false;
 let activeMove: ((e: MouseEvent) => void) | null = null;

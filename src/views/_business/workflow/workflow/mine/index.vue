@@ -57,7 +57,7 @@ defineOptions({ name: 'WorkflowMineIndex' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const treeLoading = ref(false);
 
@@ -115,7 +115,7 @@ const searchForm = reactive({
   startDateTo: null as number | null
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns = computed<DataTableColumns<any>>(() => [
   {
     title: '序号',
@@ -293,7 +293,7 @@ const columns = computed<DataTableColumns<any>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载分类树 */
 async function loadCategoryTree() {
@@ -418,7 +418,7 @@ function handleRefresh() {
   loadData();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadCategoryTree();
   loadData();

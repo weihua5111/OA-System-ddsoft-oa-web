@@ -58,7 +58,7 @@ defineOptions({ name: 'PrologueSetting' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ========== 类型定义 ==========
+// 类型定义
 
 /** 开场白/回复配置项 */
 interface PrologueItem {
@@ -92,7 +92,7 @@ interface AuthorityObj {
   roleList: Array<{ id: string | number; name: string }>;
 }
 
-// ========== 常量定义 ==========
+// 常量定义
 
 /** 判断类型选项 */
 const judgeTypeOptions = [
@@ -108,7 +108,7 @@ const conditionTypeOptions = [
   { label: $t('page.personalSetting.prologue.text11'), value: 2 }
 ];
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -160,7 +160,7 @@ const authorityObj = ref<AuthorityObj>({
 /** 响应内容弹窗显示状态 */
 const showResContentModal = ref(false);
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 创建空开场白配置项

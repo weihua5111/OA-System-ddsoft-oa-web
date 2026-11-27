@@ -10,7 +10,7 @@
  *
  * 守护的不变式：
  *   1. 打开即请求，且参数是 (connectionId, tableName)；
- *   2. 后端返回的建表语句**原文**摊给用户；
+ *   2. 后端返回的建表语句原文摊给用户；
  *   3. 空结果必须显式提示 —— 静默空白会被误读成「这张表没建表语句」；
  *   4. 失败必须摊出后端原文（原因都写在 msg 里，吞掉等于让用户猜）。
  *
@@ -29,7 +29,7 @@ vi.mock('@/service/api/database', () => ({
 const mockedFetch = vi.mocked(fetchTableDDL);
 
 /**
- * 🔴 契约：fetchTableDDL 走 {@code request()}，返回的是 flat 包装
+ *  契约：fetchTableDDL 走 {@code request()}，返回的是 flat 包装
  * {@code {data, error, response}}，DDL 文本在 .data 里。
  * 这里必须按flat 形状造 mock —— 若按裸字符串造，组件解构出的 data 是 undefined，
  * DDL 面板恒为空，测试反而「通过」，正好复现了本次修的那个 bug。
@@ -97,7 +97,7 @@ describe('DdlViewerDialog —— 请求时机与参数', () => {
   });
 
   /**
-   * 🔴 回归：修复前组件把 flat 包装整个当 DDL 文本，
+   *  回归：修复前组件把 flat 包装整个当 DDL 文本，
    * `typeof res === 'string'` 恒为 false ⇒ DDL 面板永远空白且不报错。
    */
   it('接口返回 flat 包装时，DDL 原文应被正确摊给内容体', async () => {

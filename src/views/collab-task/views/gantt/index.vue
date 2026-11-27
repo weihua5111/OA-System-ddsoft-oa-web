@@ -36,7 +36,7 @@ const projectId = ref<string>('');
 const onlyCritical = ref(false);
 const loading = ref(false);
 
-/* ===== P2-07 基线 ===== */
+/* P2-07 基线 */
 const baselines = ref<TaskBaseline[]>([]);
 const baselineId = ref<string>('');
 const baselineMap = ref<Record<string, { start?: string; end?: string }>>({});
@@ -86,7 +86,7 @@ const deviationCount = computed(() => {
   return count;
 });
 
-/* ===== 数据加载 ===== */
+/* 数据加载 */
 function collectDeps(tree: GanttNode[]): Dependency[] {
   const out: Dependency[] = [];
   const walk = (list: GanttNode[]) => {
@@ -153,7 +153,7 @@ function onSelect(id: string) {
   router.push({ name: 'collab-task_report_detail', params: { id } });
 }
 
-/* ===== P2-08 拖拽改期 / 建依赖 ===== */
+/* P2-08 拖拽改期 / 建依赖 */
 async function onReschedule(id: string, start: string | undefined, end: string | undefined) {
   if (!can('task:update')) {
     message.warning('无任务编辑权限，无法改期');
@@ -183,7 +183,7 @@ async function onCreateDep(toId: string, fromId: string) {
   }
 }
 
-/* ===== P2-08 PNG 导出：按数据绘制 SVG 快照 → canvas → PNG ===== */
+/* P2-08 PNG 导出：按数据绘制 SVG 快照 → canvas → PNG */
 function flatten(list: GanttNode[], out: GanttNode[] = []): GanttNode[] {
   list.forEach(n => {
     out.push(n);

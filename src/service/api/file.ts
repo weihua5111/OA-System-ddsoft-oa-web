@@ -13,9 +13,7 @@ import type {
   ShareResponseData
 } from '@/types/api/file';
 
-// ============================================================================
 // 基础文件管理 API (/admin/* 兼容路径)
-// ============================================================================
 
 /** 获取根目录文件信息 */
 export function fetchGetRoot() {
@@ -86,9 +84,7 @@ export function fetchDownload(params: { path: string }) {
   });
 }
 
-// ============================================================================
 // 回收站 API
-// ============================================================================
 
 /** 获取回收站文件列表 */
 export function fetchGetRecycleList() {
@@ -116,9 +112,7 @@ export function fetchDeleteRecycle(params: { fileId: (string | number)[] }) {
   });
 }
 
-// ============================================================================
 // 分享 API
-// ============================================================================
 
 /** 获取我分享的文件 */
 export function fetchGetMeShareFile() {
@@ -145,9 +139,7 @@ export function fetchReadShareDir(params: { shareId: string | number }) {
   });
 }
 
-// ============================================================================
 // 权限管理 API
-// ============================================================================
 
 /** 设置用户文件权限 */
 export function fetchOperation(params: Record<string, any>) {
@@ -176,9 +168,7 @@ export function fetchGetFileInfo(params: { fileId: string | number }) {
   });
 }
 
-// ============================================================================
 // 日志 API
-// ============================================================================
 
 /** 查看日志文件 */
 export function fetchFindLog(params: { fileId: string | number; pageSize?: number; pageNo?: number; type?: number }) {
@@ -216,9 +206,7 @@ export function fetchAddLogByFileId(params: { fileId: string | number }) {
   });
 }
 
-// ============================================================================
 // 最近访问、收藏、常用文件 API
-// ============================================================================
 
 /** 获取最近文件 */
 export function fetchGetFileUserRecently() {
@@ -271,9 +259,7 @@ export function fetchAddFileInCollect(params: { fileId: string | number; type: n
   });
 }
 
-// ============================================================================
 // 文档模板 API
-// ============================================================================
 
 /** 创建新文件文档类型文件 */
 export function fetchCreateFileDoc(params: {
@@ -303,9 +289,7 @@ export function fetchUpdateFileTemplate(params: {
   });
 }
 
-// ============================================================================
 // 文件库管理 API
-// ============================================================================
 
 /** 根据文件ID获取文件及属性 */
 export function fetchGetByhaoFileManagerId(params: { haoFileManagerId: string | number }) {
@@ -333,9 +317,7 @@ export function fetchGetSystemConfig() {
   });
 }
 
-// ============================================================================
 // 新版 /fe/* API (现代化路径)
-// ============================================================================
 
 /**
  * 文件操作 API (/fe/file/operation/*)
@@ -584,9 +566,7 @@ export function fetchGetFileTree(params?: { parentId?: string | number; recursiv
   });
 }
 
-// ============================================================================
 // 文件搜索 API
-// ============================================================================
 
 /**
  * 【对齐trunk trunk/src/views/file/FileSelectorList.vue:搜索功能】
@@ -602,9 +582,7 @@ export function fetchSearchFile(params: { keyWord: string }) {
   });
 }
 
-// ============================================================================
 // 其他功能 API
-// ============================================================================
 
 /**
  * 更新文件置顶状态

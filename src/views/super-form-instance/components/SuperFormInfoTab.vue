@@ -50,7 +50,7 @@ defineOptions({ name: 'SuperFormInfoTab' });
 const router = useRouter();
 const message = useMessage();
 
-/* ===================== 数据 ===================== */
+/* 数据 */
 
 const rawRows = ref<Record<string, unknown>[]>([]);
 const total = ref(0);
@@ -124,7 +124,7 @@ const articles = computed<InfoArticle[]>(() => {
   }));
 });
 
-/* ===================== 新建 / 编辑 ===================== */
+/* 新建 / 编辑 */
 
 /** 发布表单是否可见（受控：publish.vue 是全屏模态组件，由本组件持有显隐） */
 const publishVisible = ref(false);
@@ -190,7 +190,7 @@ async function onPublishSuccess(articleId: string) {
   await loadRows();
 }
 
-/* ===================== 列表 ===================== */
+/* 列表 */
 
 /**
  * 移出实例：只解除关联，文章本身保留。
@@ -328,8 +328,8 @@ defineExpose({ openCreate });
   flex-direction: column;
 }
 /*
-20261108-chenweihua：tab 头部行 —— 左边搜索条件，右边「新建信息」固定不缩（靠右）。
-   放在表格**上方**的独立 flex 行里，窄屏时按钮仍落在表格右侧可见区内。
+ 20261108-chenweihua：tab 头部行 —— 左边搜索条件，右边「新建信息」固定不缩（靠右）。
+   放在表格上方的独立 flex 行里，窄屏时按钮仍落在表格右侧可见区内。
 */
 .tab-header {
   display: flex;

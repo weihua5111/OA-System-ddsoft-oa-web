@@ -53,7 +53,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 常量 ====================
+// 常量
 
 /** 操作符选项 */
 const operatorOptions = EFFICIENCY_OPERATOR_LIST.map(item => ({
@@ -61,7 +61,7 @@ const operatorOptions = EFFICIENCY_OPERATOR_LIST.map(item => ({
   value: item.value
 }));
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新配置 */
 function updateConfig(key: keyof EfficiencyConfig, value: any) {

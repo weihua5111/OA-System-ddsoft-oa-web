@@ -7,13 +7,13 @@
  * 点开后是「某人某月考勤统计」面板（正常 / 请假 / 出差 / 缺卡 / 迟到 / 早退 / 工作时长 / 平均每天）
  * → 表格下方是色点图例（正常 / 请假 / 出差 / 异常）。
  *
- * <p>20261031-chenweihua：后端补齐了**管理端全员查询**端点
+ * <p>20261031-chenweihua：后端补齐了管理端全员查询端点
  * `GET /attendance/admin/userSummaries`（按部门 / 人员 + 日期区间取数），
  * 一次返回全员每天的状态与每个人的汇总，这一页改接这个新端点：
  * - 表格行 = 人员目录（CRM 人员目录）∪ 接口返回的人，按 userId 合并，
  *   接口返回的姓名 / 部门优先（目录只负责补足接口没返回的人）；
  * - 每天一列的色点取该人当天 `days[]` 里的状态；
- * - 「统计」面板改用**该行**的汇总数字，不再调「当前登录人」的统计接口。
+ * - 「统计」面板改用该行的汇总数字，不再调「当前登录人」的统计接口。
  */
 import { computed, h, onMounted, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
@@ -34,7 +34,7 @@ defineOptions({ name: 'CrmOfficeAttendanceStatistics' });
 /**
  * 一天的考勤状态。
  *
- * 20261031-chenweihua：原型图例里的「请假 / 出差」在宿主考勤里**没有数据源**
+ * 20261031-chenweihua：原型图例里的「请假 / 出差」在宿主考勤里没有数据源
  * （属请假 / 出差审批，不在考勤表里），接口给的状态只有 正常 / 迟到 / 早退 / 异常，
  * 所以色点状态只保留 normal / abnormal 两种，null = 当天没有记录。
  */
@@ -200,7 +200,7 @@ function buildRow(source: RowSource): StatsRow {
 /**
  * 表格行 = 人员目录 ∪ 接口返回的人。
  *
- * 20261031-chenweihua：接口只返回**有打卡 / 缺卡记录**的人，
+ * 20261031-chenweihua：接口只返回有打卡 / 缺卡记录的人，
  * 目录里的人若没被接口返回，说明这段时间没有考勤记录，格子留「—」。
  */
 const mergedRows = computed<StatsRow[]>(() => {
@@ -371,7 +371,7 @@ function punchDiffMinutes(start: string | null, end: string | null): number | nu
 /**
  * 打卡时长合计（分钟）。
  *
- * 20261031-chenweihua：宿主接口**没有**工作时长字段，只有每天的上下班打卡时间。
+ * 20261031-chenweihua：宿主接口没有工作时长字段，只有每天的上下班打卡时间。
  * 这里按接口真实给的 checkInTime / checkOutTime 逐天相减累加，
  * 只统计「上、下班都打卡」的日子；不扣休息时间（接口没给作息规则），
  * 所以面板上写明口径，不当成标准工时用。

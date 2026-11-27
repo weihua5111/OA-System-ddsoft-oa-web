@@ -20,7 +20,7 @@ async function request<T = unknown>(config: Parameters<typeof flatRequest>[0]): 
   return res.data as T;
 }
 
-// ==================== CRM 仍在使用考勤读接口 ====================
+// CRM 仍在使用考勤读接口
 
 /** 获取月度打卡记录（CRM 考勤日历 / 员工绩效用） */
 export function fetchMonthRecords(startDate: string, endDate: string) {
@@ -58,12 +58,12 @@ export function fetchAttendanceUserSummaries(params: AttendanceUserSummaryQuery)
   });
 }
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /**
  * 月度打卡记录
  *
- * 后端实际返回的是 `CheckInRecordResponseDTO`（**上班 / 下班各一条记录**，靠 checkInType 区分：
+ * 后端实际返回的是 `CheckInRecordResponseDTO`（上班 / 下班各一条记录，靠 checkInType 区分：
  * '1' = 签到，'2' = 签退），不是「一天一行、签到签退两个字段」的结构。
  */
 export interface AttendanceMonthRecord {

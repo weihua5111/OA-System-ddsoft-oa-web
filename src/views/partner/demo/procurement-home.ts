@@ -7,9 +7,7 @@ import { reactive } from 'vue';
 import { PROJECT_CATEGORIES, pdb, projectCategoryLabel } from './procurement';
 import { pushToast } from './store';
 
-// ============================================================
 // 行业动态（资讯动态）
-// ============================================================
 
 export type NewsTag = 'policy' | 'platform' | 'industry';
 
@@ -90,9 +88,7 @@ export const portalNews: PortalNewsItem[] = [
   }
 ];
 
-// ============================================================
 // 制度文件 / 帮助中心 / 联系方式
-// ============================================================
 
 export interface PortalDocument {
   no: string;
@@ -132,9 +128,7 @@ export const portalContact = {
   note: '以上为演示占位信息，不构成真实联系方式'
 };
 
-// ============================================================
 // 首页 Hero 轮播（「左轮播 + 右信息栏目」的演示内容）
-// ============================================================
 
 export interface PortalSlide {
   id: string;
@@ -173,9 +167,7 @@ export const portalSlides: PortalSlide[] = [
   }
 ];
 
-// ============================================================
 // 平台统计（只读计数，全部来自 pdb 实时数据）
-// ============================================================
 
 export interface PortalStats {
   projects: number;
@@ -205,9 +197,7 @@ export function categoryDistribution(): { label: string; value: number }[] {
   }));
 }
 
-// ============================================================
 // 投诉建议（状态推进只走 submitFeedback 动作函数）
-// ============================================================
 
 export type FeedbackKind = 'complaint' | 'suggestion' | 'report' | 'consult';
 

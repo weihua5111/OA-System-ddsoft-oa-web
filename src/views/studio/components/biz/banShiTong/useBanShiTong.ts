@@ -92,7 +92,7 @@ export interface BanShiTongConfig {
   dynamicStats: BanShiTongDynamicStat[];
 }
 
-/* ---------------- 静态模拟数据 ---------------- */
+/* 静态模拟数据 */
 const CARD_BGS = ['#E7F0FF', '#FDEBE7', '#EAF6F0', '#FDF1DC', '#F1EAFE', '#E7F5F7', '#FCEAF3', '#EAF6EA'];
 
 /**
@@ -231,7 +231,7 @@ const mockIntegrated = [
   { title: '惠企补贴一件事', desc: '稳岗返还、社保补贴、就业补贴统一申领口径。', foot: '办理时限 15 个工作日' }
 ];
 
-/* ---------------- 默认配置 ---------------- */
+/* 默认配置 */
 /** 20261006-chenweihua-首屏预设背景（label/swatch 供配置面板，css 供渲染，单一数据源） */
 export const BST_HERO_PRESETS: Array<{ id: string; label: string; swatch: string; css: string }> = [
   {
@@ -375,7 +375,7 @@ interface StatView {
  * 办事通核心逻辑入口。props 只取逻辑依赖字段（config / interactive）。
  */
 export function useBanShiTong(props: { config?: Partial<BanShiTongConfig>; interactive?: boolean }) {
-  /* ---------- 配置合并（一次完成，嵌套逐层合并） ---------- */
+  /* 配置合并（一次完成，嵌套逐层合并） */
   const cfg = computed<BanShiTongConfig>(() => {
     const src = props.config || {};
     const d = defaultConfig();
@@ -450,7 +450,7 @@ export function useBanShiTong(props: { config?: Partial<BanShiTongConfig>; inter
     return { background: preset.css };
   }
 
-  /* ---------- 展示数据 ---------- */
+  /* 展示数据 */
   /** 20261006-chenweihua-热门标签：指定应用时按应用库 id 解析，否则默认模拟标签（与 design 语义一致） */
   const displayHotTags = computed(() => {
     if (cfg.value.hotAppsMode === 'specified' && cfg.value.hotAppIds?.length) {
@@ -500,7 +500,7 @@ export function useBanShiTong(props: { config?: Partial<BanShiTongConfig>; inter
     }));
   });
 
-  /* ---------- 动态统计（AbortController 并发取消） ---------- */
+  /* 动态统计（AbortController 并发取消） */
   const displayStats = shallowRef<StatView[]>([]);
   const guard = useGuard();
 
@@ -556,7 +556,7 @@ export function useBanShiTong(props: { config?: Partial<BanShiTongConfig>; inter
     });
   }
 
-  /* ---------- 交互动作 ---------- */
+  /* 交互动作 */
   function scrollTo(id: string) {
     const root = document.getElementById(id);
     if (root) root.scrollIntoView({ behavior: 'smooth', block: 'start' });

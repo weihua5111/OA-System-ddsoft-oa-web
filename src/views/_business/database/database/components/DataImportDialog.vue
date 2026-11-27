@@ -2,7 +2,7 @@
 /**
  * 20261013-chenweihua: CSV / Excel 导入（FE5.3）
  *
- * <p>🔴 <b>清单此处有误，需要说明</b>：FE5.3 写的是「ImportExportDialog 已有 UI，
+ * <p> <b>清单此处有误，需要说明</b>：FE5.3 写的是「ImportExportDialog 已有 UI，
  * 对应 ExportController 已实现」，但实测后端<b>只有 {@code ExportController}，没有任何
  * 导入端点</b>（{@code /database/import/*} 全 404，没有 ImportController）。
  * 所以「补导入侧能力」无法通过接新接口实现。</p>
@@ -46,7 +46,7 @@ const previewSql = ref('');
 const running = ref(false);
 const step = ref<0 | 1 | 2>(1);
 /**
- * 🔴 用户是否已核对将要执行的语句
+ *  用户是否已核对将要执行的语句
  *
  * <p>导入是写操作，必须有一次显式确认。这里做成界面上的复选框而不是
  * {@code window.confirm}：后者是阻塞式的、在暗色主题下样式突兀，
@@ -66,7 +66,7 @@ interface ParsedRow {
 const parsedRows = ref<ParsedRow[]>([]);
 
 /**
- * 🔴 把值转成安全的 SQL 字面量
+ *  把值转成安全的 SQL 字面量
  *
  * <p>这是本组件唯一真正危险的地方：值来自用户上传的文件，
  * 而这些值会被内联进 SQL 交给后端执行。转义不彻底 = SQL 注入。</p>
@@ -82,7 +82,7 @@ function toSqlLiteral(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
 
   const s = String(value);
-  // 🔴 反斜杠在 MySQL 默认模式下是转义符，\' 会被当成引号结束 → 注入。
+  // 反斜杠在 MySQL 默认模式下是转义符，\' 会被当成引号结束 → 注入。
   //    这里先把反斜杠加倍，再处理单引号，顺序不能反。
   const escaped = s.replace(/\\/g, '\\\\').replace(/'/g, "''");
   return `'${escaped}'`;
@@ -148,7 +148,7 @@ function parseCsv(text: string): string[][] {
 /**
  * 由二维行数组生成待执行语句
  *
- * <p>🔴 粘贴 CSV 与选择文件两条入口都走这里：只有共用同一个函数，
+ * <p> 粘贴 CSV 与选择文件两条入口都走这里：只有共用同一个函数，
  * 才能保证「同一个文件，粘贴进来和上传进来得到的行数/语句完全一致」。
  * 曾经考虑过两条路径各自解析，实测那种写法会让带引号字段的 CSV
  * 在两条路径下解析结果不同，且极难复现。</p>
@@ -199,7 +199,7 @@ function previewFromRows(all: string[][]) {
     .join('\n');
 
   const bad = parsed.filter(r => r.error).length;
-  // 🔴 必须先落 previewSql 再进第 2 步 —— 模板里第 2 步才渲染这段，
+  // 必须先落 previewSql 再进第 2 步 —— 模板里第 2 步才渲染这段，
   //    顺序反了会渲染出空白的预览区
   step.value = 2;
   if (bad) {
@@ -322,11 +322,11 @@ function cellsPreview(values: unknown[]): string {
 }
 
 /**
- * 🔴 真正执行导入
+ *  真正执行导入
  *
  * <p>逐条执行、遇错即停，并把失败行号如实报出来。</p>
  *
- * <p>⚠️ 这里<b>没有事务</b>：{@code /sql/execute} 是单条语句端点，
+ * <p> 这里<b>没有事务</b>：{@code /sql/execute} 是单条语句端点，
  * 没有跨请求事务。所以「导到第 37 行失败」会留下前 36 行的数据。
  * UI 必须如实告知「已导入 N 行，第 M 行失败，已导入的不会自动回滚」，
  * 而不是弹一句「导入失败」让用户以为什么都没发生。</p>
@@ -342,7 +342,7 @@ async function runImport() {
     return;
   }
 
-  // 🔴 执行前再确认一次：INSERT 属于 DML，必须让用户核对行数与目标表。
+  // 执行前再确认一次：INSERT 属于 DML，必须让用户核对行数与目标表。
   //    这里不用 window.confirm（eslint no-alert，且阻塞式弹窗在暗色主题下很突兀），
   //    而是把「已确认」做成界面上的一个显式开关 —— 用户看得见它、也知道自己确认了什么。
   if (!importConfirmed.value) return;
@@ -530,7 +530,7 @@ watch(
   cursor: pointer;
 }
 
-/* 🔴 真实的 file input 必须存在才能用 .click() 触发，
+/*  真实的 file input 必须存在才能用 .click() 触发，
    靠 display:none 藏起来而不是 v-if=false —— 后者会让 ref 拿不到元素 */
 .file-input {
   display: none;

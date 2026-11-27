@@ -2,7 +2,7 @@
 /**
  * 20261109-chenweihua：文件管理模块的文件选择器。
  *
- * <p>本组件此前只被同目录的 FileSelectorDemo 引用，且**从未真正工作过**：
+ * <p>本组件此前只被同目录的 FileSelectorDemo 引用，且从未真正工作过：
  * ① loadFileList 判的是 `res.code === 200`，但 request 层 transform 已把 R 外壳剥掉，
  *    拿到的就是业务载荷本身，`res.code` 恒为 undefined ⇒ 列表永远为空；
  * ② 选中态靠 `row.selected`，而 NDataTable 的 selection 列由组件内部维护 checkedKeys，
@@ -117,7 +117,7 @@ const filterTypeOptions = computed(() => [
  * 文件图标类型 / 颜色的映射表。
  * 用查表代替长 switch —— switch 每个 case 都算一个分支，复杂度会随类型增长而爆掉。
  *
- * ⚠️ 图标 key 必须落在 FileIconType 字面量联合内（见 fileIconType.ts），
+ *  图标 key 必须落在 FileIconType 字面量联合内（见 fileIconType.ts），
  * 直接写 Record<string, string> 会让 vue-tsc 报「string 不能赋给字面量联合」。
  */
 const FILE_ICON_TYPE_MAP: Record<string, FileIconType> = {

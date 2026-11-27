@@ -19,7 +19,7 @@ interface ContextMenuClickStatus {
 
 /** 文件系统 Store */
 export const useFileStore = defineStore('file', () => {
-  // ==================== 状态定义 ====================
+  // 状态定义
 
   /** 页面刷新标识 */
   const needRequest = ref<boolean>(false);
@@ -79,14 +79,14 @@ export const useFileStore = defineStore('file', () => {
   /** 因左右键重命名触发的load标识 */
   const leftReloadFlag = ref<boolean>(false);
 
-  // ==================== Getters ====================
+  // Getters
 
   /** 是否全选 */
   const isAllChecked = computed(() => {
     return checkedList.value.length > 0;
   });
 
-  // ==================== Actions ====================
+  // Actions
 
   /** 调用页面刷新 */
   function needRequestFuc() {

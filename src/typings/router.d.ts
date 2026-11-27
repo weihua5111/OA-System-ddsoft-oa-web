@@ -72,11 +72,11 @@ declare module 'vue-router' {
      * 办公申请单类型（BP-03）。
      *
      * 20261103-chenweihua（BP-03）：原型里五类申请单（请假 / 出差 / 借款 / 请示 / 拜访）
-     * 各是一张**独立页面**，列与表单字段都不一样，但版式相同 ——
+     * 各是一张独立页面，列与表单字段都不一样，但版式相同 ——
      * 所以实现上是一个组件 + 路由上的类型标记，而不是复制五份组件。
      *
      * <p>与 `query.applyType` 的分工：
-     * ① `meta.applyKind` 是**路由自带**的类型（进这个 URL 就一定是这类申请单），
+     * ① `meta.applyKind` 是路由自带的类型（进这个 URL 就一定是这类申请单），
      *    直接输 URL 也能落到对的类型上；
      * ② `query.applyType` 是合并页（/crms/request/list）里切页签用的，
      *    页签切换时改 URL 用的就是它。
@@ -99,7 +99,7 @@ declare module 'vue-router' {
      * FULLSCREEN_NO_PADDING_PREFIXES 名单可以豁免，但框架（顶部 Tab 标签页）模式下
      * GlobalContent 用的是默认 show-padding=true，名单不参与判断，于是同一个页面
      * 在新窗口里贴边、在标签页里左右各空 16px，观感不一致。
-     * 该标记是对**所有布局模式**生效的页面级声明：为 true 时两种模式都贴边铺满。
+     * 该标记是对所有布局模式生效的页面级声明：为 true 时两种模式都贴边铺满。
      */
     noPadding?: boolean | null;
     /**

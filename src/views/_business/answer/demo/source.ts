@@ -25,6 +25,9 @@ import type {
 } from '@/types/api/answer';
 import { demoMode, setDemoMode } from './mode';
 import * as store from './store';
+import type { MyStats, SquareStats } from './store';
+
+export type { MyStats, SquareStats };
 
 /** 顶栏开关统一入口：切回演示时重置种子，避免上一轮演示改动延续 */
 export function setDemo(on: boolean): void {
@@ -40,10 +43,60 @@ async function exec<T>(fn: () => T): Promise<AnswerApiResult<T>> {
   }
 }
 
-/* ==================== 问题 ==================== */
+/* 问题 */
 
 export function fetchQuestionList(params: QuestionListQuery): Promise<AnswerApiResult<PageResult<QuestionVO>>> {
   return demoMode.value ? exec(() => store.listQuestions(params)) : real.fetchQuestionList(params);
+}
+
+/**
+ * 广场概览数字。真实态只用列表接口能给出的 total，拿不到的维度返回 null，
+ * 由页面跳过渲染——宁缺毋滥，不把 0 伪装成真实统计。
+ */
+export async function fetchSquareStats(): Promise<AnswerApiResult<SquareStats>> {
+  if (demoMode.value) return exec(() => store.squareStats());
+  const base = { pageNum: 1, pageSize: 1 };
+  const [all, resolved, unanswered, bounty] = await Promise.all([
+    real.fetchQuestionList({ ...base, tab: 'latest' }),
+    real.fetchQuestionList({ ...base, status: 'resolved' }),
+    real.fetchQuestionList({ ...base, tab: 'unanswered' }),
+    real.fetchQuestionList({ ...base, tab: 'bounty' })
+  ]);
+  if (all.error) return { data: null, error: all.error };
+  return {
+    data: {
+      questionTotal: all.data?.total ?? 0,
+      answerTotal: null,
+      resolvedTotal: resolved.error ? null : (resolved.data?.total ?? 0),
+      unansweredTotal: unanswered.error ? null : (unanswered.data?.total ?? 0),
+      bountyActive: bounty.error ? null : (bounty.data?.total ?? 0),
+      bountyPoints: null,
+      tagTotal: null,
+      contributors: null
+    },
+    error: null
+  };
+}
+
+/** 「我的」概览：真实态待处理邀请数不可得（接口只给全量），返回 null 由页面隐藏 */
+export async function fetchMyStats(): Promise<AnswerApiResult<MyStats>> {
+  if (demoMode.value) return exec(() => store.myStats());
+  const [q, a, c] = await Promise.all([
+    real.fetchMyQuestions('question', 1, 1),
+    real.fetchMyAnswers(1, 1),
+    real.fetchMyQuestions('collect', 1, 1)
+  ]);
+  if (q.error) return { data: null, error: q.error };
+  if (c.error) return { data: null, error: c.error };
+  return {
+    data: {
+      question: q.data?.total ?? 0,
+      answer: a.error ? null : (a.data?.total ?? 0),
+      collect: c.data?.total ?? 0,
+      pendingInvite: null
+    },
+    error: null
+  };
 }
 
 export function fetchQuestionDetail(id: string): Promise<AnswerApiResult<QuestionDetailVO>> {
@@ -100,7 +153,7 @@ export function fetchMyAnswers(pageNum = 1, pageSize = 10): Promise<AnswerApiRes
   return demoMode.value ? exec(() => store.myAnswers(pageNum, pageSize)) : real.fetchMyAnswers(pageNum, pageSize);
 }
 
-/* ==================== 回答 ==================== */
+/* 回答 */
 
 export function fetchAnswerList(
   qid: string,
@@ -136,7 +189,7 @@ export function fetchAcceptAnswer(qid: string, aid: string): Promise<AnswerApiRe
   return demoMode.value ? exec(() => store.acceptAnswer(qid, aid)) : real.fetchAcceptAnswer(qid, aid);
 }
 
-/* ==================== 评论 ==================== */
+/* 评论 */
 
 // eslint-disable-next-line max-params -- 与真实 request 层签名保持一致，四参不可收拢
 export function fetchCommentList(
@@ -158,7 +211,7 @@ export function fetchDeleteComment(id: string): Promise<AnswerApiResult<null>> {
   return demoMode.value ? exec(() => store.deleteComment(id)) : real.fetchDeleteComment(id);
 }
 
-/* ==================== 邀请 / 悬赏 ==================== */
+/* 邀请 / 悬赏 */
 
 export function fetchInvite(qid: string, userIds: string[]): Promise<AnswerApiResult<null>> {
   return demoMode.value ? exec(() => store.invite(qid, userIds)) : real.fetchInvite(qid, userIds);
@@ -174,7 +227,7 @@ export function fetchSetBounty(qid: string, points: number, deadline: string): P
     : real.fetchSetBounty(qid, points, deadline);
 }
 
-/* ==================== 元数据 ==================== */
+/* 元数据 */
 
 export function fetchCategoryList(): Promise<AnswerApiResult<CategoryVO[]>> {
   return demoMode.value ? exec(() => store.categoryList(true)) : real.fetchCategoryList();
@@ -184,7 +237,7 @@ export function fetchHotTags(): Promise<AnswerApiResult<TagVO[]>> {
   return demoMode.value ? exec(() => store.hotTags()) : real.fetchHotTags();
 }
 
-/* ==================== 管理端 ==================== */
+/* 管理端 */
 
 export function fetchAdminCategoryList(): Promise<AnswerApiResult<CategoryVO[]>> {
   return demoMode.value ? exec(() => store.categoryList(false)) : real.fetchAdminCategoryList();
@@ -232,7 +285,7 @@ export function fetchAdminQuestionDelete(id: string): Promise<AnswerApiResult<nu
   return demoMode.value ? exec(() => store.adminDelete(id)) : real.fetchAdminQuestionDelete(id);
 }
 
-/* ==================== 积分 ==================== */
+/* 积分 */
 
 export function fetchPointsAccount(): Promise<AnswerApiResult<PointsAccountVO>> {
   return demoMode.value ? exec(() => store.pointsAccount()) : real.fetchPointsAccount();

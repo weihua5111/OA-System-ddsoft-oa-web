@@ -30,7 +30,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'ScriptConfig' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface ScriptVariable {
   /** 变量名 */
@@ -66,7 +66,7 @@ interface ScriptConfig {
 
 const message = useMessage();
 
-// ==================== 常量 ====================
+// 常量
 
 /** 脚本类型选项 */
 const scriptTypeOptions = [
@@ -92,7 +92,7 @@ const variableTypeOptions = [
   { label: '数组', value: 'array' }
 ];
 
-// ==================== 状态 ====================
+// 状态
 
 /** 当前配置 */
 const config = ref<ScriptConfig>({
@@ -110,7 +110,7 @@ const config = ref<ScriptConfig>({
 const editingVariable = ref<'input' | 'output' | null>(null);
 const editingIndex = ref(-1);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 获取当前编辑的变量列表 */
 const currentVariableList = computed(() => {
@@ -122,7 +122,7 @@ const currentVariableList = computed(() => {
   return [];
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 添加输入变量 */
 function addInput() {
@@ -278,7 +278,7 @@ function updateConfig() {
   emit('update:modelValue', { ...config.value });
 }
 
-// ==================== 监听 ====================
+// 监听
 
 /** 监听props变化 */
 watch(

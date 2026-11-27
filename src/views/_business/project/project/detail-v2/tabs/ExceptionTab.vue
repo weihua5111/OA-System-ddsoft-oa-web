@@ -20,7 +20,7 @@ import {
 
 const message = useMessage();
 
-// ==================== Mock数据 ====================
+// Mock数据
 
 /** 异常列表数据 */
 const exceptionList = [
@@ -168,7 +168,7 @@ const trendData = [
   { date: '09-20', count: 3 }
 ];
 
-// ==================== 配置映射 ====================
+// 配置映射
 
 /**
  * 严重程度标签类型映射
@@ -190,7 +190,7 @@ const statusTagType: Record<string, 'success' | 'info' | 'warning' | 'default'> 
   已处理: 'success'
 };
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 统计卡片配置 */
 const statCards = computed(() => [
@@ -244,7 +244,7 @@ const statCards = computed(() => [
   }
 ]);
 
-// ==================== 图表计算 ====================
+// 图表计算
 
 /** 环形图计算 */
 const donutChart = computed(() => {
@@ -329,7 +329,7 @@ const lineChart = computed(() => {
   };
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const exceptionColumns = [
   {
@@ -391,7 +391,7 @@ const exceptionColumns = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 function handleRefresh() {
   message.info('刷新成功');

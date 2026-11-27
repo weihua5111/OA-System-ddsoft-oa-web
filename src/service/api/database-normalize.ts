@@ -1,7 +1,7 @@
 /**
  * 20261013-chenweihua: 数据库管理模块 —— 契约归一层
  *
- * <p>🔴 为什么必须有这一层：后端 `JacksonConfig` 全局注册了
+ * <p> 为什么必须有这一层：后端 `JacksonConfig` 全局注册了
  * `NumberAsStringSerializer`（见 `flowengine-common-json`），把
  * `Long`/`Integer`/`BigDecimal` 一律序列化成<b>带引号的字符串</b>。
  * 于是后端返回的 {@code total: 50000} 在前端实际是 {@code "50000"}。</p>
@@ -17,7 +17,7 @@
  * <p>归一必须且只能发生在 <b>API 边界</b>（{@code database.ts}），
  * 组件/composable 拿到的必须永远是 {@code number | null}。</p>
  *
- * <p>🔴 归一规则：<b>非数字一律返回 {@code null}</b>，不返回 {@code NaN} 也不返回 {@code 0}。
+ * <p> 归一规则：<b>非数字一律返回 {@code null}</b>，不返回 {@code NaN} 也不返回 {@code 0}。
  * 因为 {@code NaN} 参与运算会静默污染整个结果（{@code NaN + 1 === NaN}），
  * 而 {@code 0} 会把「后端没给这个字段」伪装成「总数是 0」——
  * 后者会让分页器显示「共 0 条」，比报错更难排查。</p>
@@ -73,7 +73,7 @@ export function toPositiveInt(raw: RawNumeric, fallback: number, min = 1): numbe
 /**
  * 归一布尔值
  *
- * <p>🔴 后端 Jackson 会把 {@code Boolean} 保持为真正的 {@code true/false}
+ * <p> 后端 Jackson 会把 {@code Boolean} 保持为真正的 {@code true/false}
  * （只有数字被转字符串），所以这里不能用 {@code !!raw}——
  * 那会让字符串 {@code "false"} 变成 {@code true}。</p>
  *
@@ -115,7 +115,7 @@ export function toArray<T>(raw: unknown): T[] {
 }
 
 /**
- * 🔴 从「形状不一」的载荷里取出列表
+ *  从「形状不一」的载荷里取出列表
  *
  * <p>{@link request} 的 transform 已剥掉一层 {@code R.data}，但后端各接口的
  * <b>载荷本身</b>仍不统一：有的直接是裸数组，有的裹成 {@code {rows}} /

@@ -109,7 +109,7 @@ function handleHideAuthority() {
   emit('close', [userList.value, deptList.value, roleList.value]);
 }
 
-// ========== 人员操作 ==========
+// 人员操作
 // 【对齐旧tr: handleUserCLearClick - 清空人员】
 function handleUserClearClick() {
   userList.value = [];
@@ -143,7 +143,7 @@ function handleAuthorityUsers(e: any[]) {
   }
 }
 
-// ========== 部门操作 ==========
+// 部门操作
 // 【对齐旧tr: handleDeptAddClick - 添加部门】
 function handleDeptAddClick() {
   deptSelectorRef.value?.show(deptList.value.map(d => ({ key: d.key || d.id, title: d.title || d.name })));
@@ -181,7 +181,7 @@ function setSelectDept(data: any[]) {
   });
 }
 
-// ========== 角色操作 ==========
+// 角色操作
 // 【对齐旧tr: handleRoleAddClick - 添加角色】
 function handleRoleAddClick() {
   roleSelectorRef.value?.showSelect(
@@ -221,7 +221,7 @@ function selectRole(data: any[]) {
   });
 }
 
-// ========== 布局相关 ==========
+// 布局相关
 // 【对齐旧tr: mainBoxWidth - 固定宽度235px】
 const mainBoxWidth = '235px';
 </script>

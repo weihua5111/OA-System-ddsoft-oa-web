@@ -90,7 +90,7 @@ const props = withDefaults(defineProps<Props>(), {
   canCreate: true
 });
 
-/** ========== 优先级选项 ========== */
+/** 优先级选项 */
 
 const PRIORITY_OPTIONS: Array<{
   label: string;
@@ -103,7 +103,7 @@ const PRIORITY_OPTIONS: Array<{
   { label: '紧急', value: 'urgent', type: 'error' }
 ];
 
-/** ========== Props ========== */
+/** Props */
 
 interface Props {
   /** 合同ID：列表的唯一查询条件，父组件由 route.query.id 传入 */
@@ -112,7 +112,7 @@ interface Props {
   canCreate?: boolean;
 }
 
-/** ========== 状态 ========== */
+/** 状态 */
 
 const message = useMessage();
 
@@ -138,7 +138,7 @@ const rateDrawerVisible = ref(false);
 const rateScore = ref(5);
 const rateComment = ref('');
 
-/** ========== 工单回复（处理进展时间轴） ========== */
+/** 工单回复（处理进展时间轴） */
 
 /**
  * 20261105-chenweihua 需求「合同工单任何人都可以一直回复工单」：
@@ -222,7 +222,7 @@ const statistics = computed(() => {
   return { total: count, processing, completed, closed };
 });
 
-/** ========== 表格列定义 ========== */
+/** 表格列定义 */
 
 const columns: DataTableColumns<WorkOrderItem> = [
   {
@@ -476,7 +476,7 @@ const columns: DataTableColumns<WorkOrderItem> = [
   }
 ];
 
-/** ========== 方法 ========== */
+/** 方法 */
 
 /**
  * 20261104-chenweihua 毫秒时间戳 -> 后端要求的 'yyyy-MM-dd HH:mm:ss'。
@@ -819,7 +819,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
       <!-- 分页 -->
       <!--
  20261105-chenweihua 修复：NPagination 没有 total 这个 prop（只有 itemCount / pageCount），
-           原来传 :total 是无效属性，分页永远只有 1 页，第 2 页之后的工单在界面上翻不出来 
+           原来传 :total 是无效属性，分页永远只有 1 页，第 2 页之后的工单在界面上翻不出来
 -->
       <div v-if="filteredList.length > 0" class="pagination-wrapper">
         <NPagination
@@ -898,7 +898,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
  20261105-chenweihua「工单要有状态是否完成」：抽屉头部一眼给出结论。
                左边是「已完成 / 未完成 / 已终止」三档判断，右边仍原样展示后端下发的
                statusName，配色也仍取 WORK_ORDER_STATUS_MAP——细粒度状态的唯一真相还是那一份，
-               这里只是替读者把「到底完没完成」算清楚，不新增状态码、不改枚举值。 
+               这里只是替读者把「到底完没完成」算清楚，不新增状态码、不改枚举值。
 -->
           <div class="detail-header">
             <NTag v-if="completionMark" :type="completionMark.type" size="large" round>
@@ -1013,7 +1013,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
 
           <!--
  满意度评价：后端没评价时 satisfactionScore 是 undefined，0 分是 0，
-               用 != null 判定，0 分的评价内容才不会整块消失 
+               用 != null 判定，0 分的评价内容才不会整块消失
 -->
           <template v-if="currentWorkOrder.satisfactionScore != null">
             <NDivider>满意度评价</NDivider>
@@ -1030,7 +1030,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
                故隐藏评论列表与新增评论入口，避免出现「写完刷新即丢失」的假象。
                原先这里渲染的是组件内写死的两条假评论（张三/李四），已连同 loadComments、
                handleSubmitComment 一起删除；不要改成借道任务评论接口（fetchTaskCommentList /
-               addTaskComment）凑数，那是 task 的资源，工单 id 传进去只会写出一批脏数据。 
+               addTaskComment）凑数，那是 task 的资源，工单 id 传进去只会写出一批脏数据。
 -->
         </template>
       </NDrawerContent>

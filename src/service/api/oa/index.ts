@@ -6,9 +6,7 @@
 import { request } from '@/service/request';
 import { assertUploadableFormData } from '@/utils/upload-guard';
 
-// ============================================================
 // 任务管理 API
-// ============================================================
 
 /** 任务状态枚举 */
 export type TaskStatus = 0 | 1 | 2 | 3 | 4 | 5 | 9;
@@ -195,9 +193,7 @@ export function fetchTaskCompleteSub(id: string, resultId: string) {
   return request<void>({ url: '/oa/task/complete/sub', method: 'post', params: { id, resultId } });
 }
 
-// ============================================================
 // 项目管理 API
-// ============================================================
 
 /** 项目状态 */
 export type ProjectStatus = 'planning' | 'inProgress' | 'completed' | 'suspended';
@@ -252,9 +248,7 @@ export function fetchProjectStageList(projectId: string) {
   return request<ProjectStage[]>({ url: `/oa/project/stage/list/${projectId}`, method: 'get' });
 }
 
-// ============================================================
 // 会议数据类型（接口实现已收敛到 views/_business/meeting；此处仅保留公共类型）
-// ============================================================
 
 /** 会议状态枚举 */
 export type MeetingStatus = 'scheduled' | 'inProgress' | 'completed' | 'cancelled';
@@ -591,9 +585,7 @@ export interface MeetingSingleSignupDTO {
   joinFlag?: string;
 }
 
-// ============================================================
 // 合同管理 API
-// ============================================================
 
 /** 合同状态枚举 */
 export type ContractStatus = 'draft' | 'pending' | 'approved' | 'signed' | 'expired' | 'terminated';
@@ -1004,9 +996,7 @@ export function fetchContractImport(data: FormData) {
   });
 }
 
-// ============================================================
 // 专题管理 API
-// ============================================================
 
 /** 专题类型 */
 export type TopicType = 'application' | 'work' | 'service';
@@ -1053,9 +1043,7 @@ export function fetchTopicDetail(id: string) {
   return request<Topic>({ url: `/oa/topic/detail/${id}`, method: 'get' });
 }
 
-// ============================================================
 // TaskMini 待办任务模块 API
-// ============================================================
 
 /** TaskMini任务状态 */
 export type TaskMiniStatus = '0' | '1' | '2' | '3' | '4' | '5' | '9';
@@ -1483,15 +1471,11 @@ export function fetchTaskMiniExport(params?: TaskMiniQuery) {
   return request<Blob>({ url: '/oa/task/mini/export', method: 'get', params, responseType: 'blob' });
 }
 
-// ============================================================
 // 项目管理 API (从 views/oa/project/api.ts 导出)
-// ============================================================
 
 export * from '@/views/_business/oa/oa/project/types';
 export * from '@/views/_business/oa/oa/project/api';
 
-// ============================================================
 // 任务管理 API (统一导出)
-// ============================================================
 
 export * from './task';

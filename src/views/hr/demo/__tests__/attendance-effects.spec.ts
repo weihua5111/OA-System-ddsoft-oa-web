@@ -447,7 +447,7 @@ describe('单据模型校验（datetime 格式/事由/证明材料）', () => {
     expect(requestModelError(mkDoc({ kind: 'outing', leaveTypeId: '', reason: '' }))).toContain('事由');
   });
 });
-// ===== P1 Task 10：月报聚合/锁定/离职结算联动（FR-ATT-08，TC-ATT-09/10/12）=====
+// P1 Task 10：月报聚合/锁定/离职结算联动（FR-ATT-08，TC-ATT-09/10/12）
 
 const JUNE = MON.slice(0, 7);
 const TUE = shiftFrom(MON, 1);

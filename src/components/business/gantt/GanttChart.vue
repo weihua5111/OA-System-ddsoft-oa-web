@@ -15,7 +15,7 @@ import { NSpin } from 'naive-ui';
 import '@svar-ui/vue-gantt/style.css';
 import type { GanttChartEmits, GanttChartProps, GanttColumn, GanttLink, GanttScale, GanttTask } from './types';
 
-// ========== Props ==========
+// Props
 const props = withDefaults(defineProps<GanttChartProps>(), {
   links: () => [],
   scales: undefined,
@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<GanttChartProps>(), {
   loading: false
 });
 
-// ========== Emits ==========
+// Emits
 const emit = defineEmits<GanttChartEmits>();
 
 /**
@@ -38,7 +38,7 @@ const emit = defineEmits<GanttChartEmits>();
 const SpinCenter = () =>
   h(NSpin, { size: 'large', style: 'height:100%;display:flex;align-items:center;justify-content:center' });
 
-// ========== 动态导入甘特图组件（懒加载核心） ==========
+// 动态导入甘特图组件（懒加载核心）
 // 这样写的好处：打包时会把 @svar-ui/vue-gantt 单独拆成一个 chunk，
 // 只有当 GanttChart 组件被实际渲染时才会下载这个 chunk
 const Gantt = defineAsyncComponent({
@@ -65,13 +65,13 @@ const WillowDark = defineAsyncComponent({
   }
 });
 
-// ========== 默认时间刻度 ==========
+// 默认时间刻度
 const defaultScales = computed<GanttScale[]>(() => [
   { unit: 'month', step: 1, format: '%Y年%m月' },
   { unit: 'day', step: 1, format: '%d' }
 ]);
 
-// ========== 默认表格列 ==========
+// 默认表格列
 const defaultColumns = computed<GanttColumn[]>(() => [
   { id: 'text', header: '任务名称', width: 200, editor: 'text' },
   { id: 'start', header: '开始日期', width: 120, editor: 'datepicker' },
@@ -79,7 +79,7 @@ const defaultColumns = computed<GanttColumn[]>(() => [
   { id: 'progress', header: '进度', width: 80, editor: 'none' }
 ]);
 
-// ========== 计算属性 ==========
+// 计算属性
 const scaleConfig = computed(() => props.scales || defaultScales.value);
 const columnConfig = computed(() => props.columns || defaultColumns.value);
 const containerStyle = computed(() => ({
@@ -87,7 +87,7 @@ const containerStyle = computed(() => ({
   width: '100%'
 }));
 
-// ========== 事件转发 ==========
+// 事件转发
 function handleTaskUpdate(task: GanttTask) {
   emit('task-update', task);
 }

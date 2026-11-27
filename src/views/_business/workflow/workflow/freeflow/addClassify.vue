@@ -39,7 +39,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowAddClassify' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   editData?: AppGroup | null;
@@ -51,7 +51,7 @@ interface Emits {
   (e: 'success'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const submitting = ref(false);
 const formRef = ref<any>();
@@ -93,12 +93,12 @@ const rules = {
   key: { required: true, message: '请输入分类标识', trigger: ['blur', 'input'] }
 };
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否为编辑模式 */
 const isEdit = computed(() => Boolean(props.editData?.id));
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载父分类列表
@@ -274,7 +274,7 @@ function initEditData() {
   }
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /** 监听编辑数据变化 */
 watch(

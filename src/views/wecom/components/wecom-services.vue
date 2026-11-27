@@ -675,7 +675,7 @@ function onHelpSearchBlur() {
       <!--
  20260812-合并卡片：把"AI批量写作轮播"与"即将上线功能"两张卡片用一个 combo-card 外层包起来，
            视觉上连成同一张（一个 shared box-shadow / border-radius / 白底 容器）；
-           内层仅保留必要分隔线，不再各自拥有 side-card 圆角+阴影，避免出现两张独立卡片的间距和视觉断裂。 
+           内层仅保留必要分隔线，不再各自拥有 side-card 圆角+阴影，避免出现两张独立卡片的间距和视觉断裂。
 -->
       <div class="side-card combo-card">
         <!-- 轮播图：图片来自后台绑定的轮播，未配置时显示空态 -->
@@ -885,7 +885,7 @@ function onHelpSearchBlur() {
   color: var(--text-1);
 }
 
-/* ========== 主内容区 ========== */
+/* 主内容区 */
 .main-content {
   flex: 1;
   display: flex;
@@ -1331,7 +1331,7 @@ function onHelpSearchBlur() {
   line-height: 1.5;
 }
 
-/* ========== 侧边栏 ========== */
+/* 侧边栏 */
 .sidebar {
   width: 320px;
   display: flex;
@@ -1798,7 +1798,7 @@ function onHelpSearchBlur() {
   object-fit: contain;
 }
 
-/* ========== 响应式适配 ========== */
+/* 响应式适配 */
 @media (max-width: 1200px) {
   .banner-group {
     grid-template-columns: 1fr 1fr;

@@ -336,13 +336,13 @@ export function fetchWorkChapterDelete(workId: string | number, chapterId: strin
   });
 }
 
-/** ============================================================
+/**
  * 投票系统 API
  *
  * 备注：当前阶段尚未与后端联调，因此这里的请求实际会返回空数据，
  * 仅保证视图层（vote/index.vue、VoteList.vue）能够正常挂载并显示空列表。
  * 后端就绪后只需把 mock 分支替换为真实 request 调用即可。
- * ============================================================ */
+*/
 
 const VOTE_BACKEND_READY = false;
 

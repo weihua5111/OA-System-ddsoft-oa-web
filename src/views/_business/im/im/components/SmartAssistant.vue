@@ -44,7 +44,7 @@ function openAssistantFile(file: any) {
   });
 }
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 消息列表 */
 const messageList = ref<any[]>([]);
@@ -98,7 +98,7 @@ const messageContainerRef = ref<HTMLElement | null>(null);
 /** 输入框引用 */
 const inputRef = ref<HTMLTextAreaElement | null>(null);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 当前会话ID */
 const currentSessionId = computed(() => {
@@ -187,7 +187,7 @@ const rightBubbleStyle = computed(() => {
   return style;
 });
 
-// ========== 格式化方法 ==========
+// 格式化方法
 
 /** 格式化时间 */
 function formatTime(timestamp: string | number | undefined): string {
@@ -210,7 +210,7 @@ function parseContent(content: any): any[] {
   return [];
 }
 
-// ========== API 请求 ==========
+// API 请求
 
 /** 获取小助手设置 */
 async function fetchAssistantSetting() {
@@ -434,7 +434,7 @@ function handleSelectTip(tip: SearchTip) {
   inputRef.value?.focus();
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 处理输入 */
 function handleInput() {
@@ -484,7 +484,7 @@ function scrollToBottom() {
   }
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(async () => {
   await fetchAssistantSetting();
@@ -494,7 +494,7 @@ onMounted(async () => {
   });
 });
 
-// ========== 监听器 ==========
+// 监听器
 
 /** 监听输入变化 */
 watch(inputText, () => {

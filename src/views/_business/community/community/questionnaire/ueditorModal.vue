@@ -299,7 +299,7 @@ function getPlainText(): string {
  20261112-chenweihua：初始内容来自 props.initialContent，是他人创建、后端原样返回的问卷 HTML，
            打开弹窗即渲染，裸 v-html 构成存储型 XSS，必须先过消毒器；
            此前「自身正在编辑的输入、不消毒」的结论对初始内容不成立。
-           用块级 disable 是因为 v-html 在多行标签的中部，next-line 指令够不到那一行。 
+           用块级 disable 是因为 v-html 在多行标签的中部，next-line 指令够不到那一行。
 -->
       <!-- eslint-disable vue/no-v-html, v-html-sanitize/require-sanitized-v-html -->
       <div

@@ -350,7 +350,7 @@ export interface Carousel {
   imgUrl?: string;
 }
 
-// ========== 个人设置模块 - 新增类型定义 ==========
+// 个人设置模块 - 新增类型定义
 
 /** 考勤配置 */
 export interface ClockConfig {

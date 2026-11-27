@@ -5,7 +5,7 @@
  * 依赖：core/align.ts、core/spacing.ts、core/snap.ts、core/geometry.ts、types/
  * 被依赖：engine/dom/CanvasDom.vue
  * 约束：
- *   1. **结果不进响应式**。参考线与间距标记存在普通对象里，覆盖层按需读取 ——
+ *   1. 结果不进响应式。参考线与间距标记存在普通对象里，覆盖层按需读取 ——
  *      每帧写 ref 会触发 Vue 全量 patch，300 组件直接掉到 15fps（文档 01 §5.2-①）。
  *      这是本文件最重要的一条，改这里之前先回去看文档 09 §4-P1。
  *   2. 索引在 `begin` 建一次，`end` 置空。拖拽期间对象集合不变，
@@ -39,7 +39,7 @@ export interface SnapPrefs {
 export interface SnapSession {
   /** 本次参与拖拽的对象 id */
   ids: string[];
-  /** 成员的**起始**包围盒，用于算多选外框 */
+  /** 成员的起始包围盒，用于算多选外框 */
   boxes: NodeBox[];
   /** 静态候选池。必须已排除被拖对象与隐藏节点 */
   pool: NodeBox[];
@@ -57,7 +57,7 @@ export interface SnapSession {
   layoutGridCandidates?: AlignIndex;
 }
 
-/** 一帧要绘制的内容。**刻意不是响应式对象** —— 见文件头约束 1 */
+/** 一帧要绘制的内容。刻意不是响应式对象 —— 见文件头约束 1 */
 export interface SnapFrame {
   lines: GuideLine[];
   gaps: GapMark[];
@@ -76,7 +76,7 @@ export interface UseSnapEngineReturn {
   frame: SnapFrame;
   /** 起手：建索引。多选时外框只算一次 */
   begin: (session: SnapSession) => void;
-  /** 移动：传入**原始**累计位移，返回需要叠加的修正量 */
+  /** 移动：传入原始累计位移，返回需要叠加的修正量 */
   move: (delta: { dx: number; dy: number }) => { dx: number; dy: number };
   /** 缩放：传入被抓方位与库提议的新盒子，返回四边修正量 */
   resize: (side: ResizeSide, box: Rect) => ResizeDecision;

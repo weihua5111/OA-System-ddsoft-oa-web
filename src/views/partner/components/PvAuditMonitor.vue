@@ -78,7 +78,7 @@ const filtered = computed(() => {
     .sort(compareAlerts);
 });
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const ackTarget = ref<MonitorAlert | null>(null);
 const resolveTarget = ref<MonitorAlert | null>(null);
 function renderActions(a: MonitorAlert) {
@@ -130,7 +130,7 @@ const columns: DataTableColumns<MonitorAlert> = [
   { title: '操作', key: 'actions', width: 110, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 认领 / 解除
+// 认领 / 解除
 const ackHandler = ref('');
 function openAck(a: MonitorAlert): void {
   ackTarget.value = a;
@@ -152,7 +152,7 @@ function doResolve(): void {
   if (ok) resolveTarget.value = null;
 }
 
-// ---------------------------------------------------------------- KYB 联动（只读）
+// KYB 联动（只读）
 const kybRows = computed(() => kybRiskRows());
 const kybColumns: DataTableColumns<{ partnerId: string; checkType: string; detail: string; checkedAt: string }> = [
   { title: '伙伴', key: 'partner', width: 130, render: r => partnerName(r.partnerId) },

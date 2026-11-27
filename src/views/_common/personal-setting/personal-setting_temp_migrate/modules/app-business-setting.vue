@@ -32,7 +32,7 @@ defineOptions({
 const loading = ref(false);
 const saving = ref(false);
 
-// ======== 应用分类 ========
+// 应用分类
 interface AppClassifyItem {
   id?: string | number;
   name: string;
@@ -67,7 +67,7 @@ const classifyColumns: DataTableColumns<AppClassifyItem> = [
   }
 ];
 
-// ======== 专业应用 ========
+// 专业应用
 interface MajorAppItem {
   id?: string | number;
   appName: string;
@@ -102,7 +102,7 @@ const majorAppColumns: DataTableColumns<MajorAppItem> = [
   }
 ];
 
-// ======== 快捷应用 ========
+// 快捷应用
 interface QuicklyAppItem {
   id?: string | number;
   appName: string;
@@ -137,7 +137,7 @@ const quicklyAppColumns: DataTableColumns<QuicklyAppItem> = [
   }
 ];
 
-// ======== 菜单选项卡 ========
+// 菜单选项卡
 interface MenuTabItem {
   id?: string | number;
   name: string;
@@ -173,7 +173,7 @@ const menuTabColumns: DataTableColumns<MenuTabItem> = [
   }
 ];
 
-// ======== 业务新建 ========
+// 业务新建
 interface AddBusinessItem {
   id?: string | number;
   name: string;
@@ -207,7 +207,7 @@ const addBusinessColumns: DataTableColumns<AddBusinessItem> = [
   }
 ];
 
-// ======== 综合信息 ========
+// 综合信息
 const carouselData = reactive({
   topCarousel: [] as any[],
   bottomCarousel: [] as any[],
@@ -238,7 +238,7 @@ const carouselColumns: DataTableColumns<any> = [
   }
 ];
 
-// ======== 业务配置 ========
+// 业务配置
 const serviceConfigData = reactive({
   enableService: true,
   servicePhone: '',
@@ -248,14 +248,14 @@ const serviceConfigData = reactive({
   serviceDesc: ''
 });
 
-// ======== 系统后台 ========
+// 系统后台
 const systemBackendData = reactive({
   backendUrl: '',
   backendName: '',
   enableBackend: true
 });
 
-// ======== 市场管理 ========
+// 市场管理
 const marketConfigData = reactive({
   marketUrl: '',
   marketName: '',

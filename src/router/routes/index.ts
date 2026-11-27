@@ -67,10 +67,8 @@ type ManualElegantRoute = ElegantRoute extends infer R
 type AnyElegantRoute = ElegantRoute | ManualElegantRoute;
 
 const customRoutes: ManualRoute[] = [
-  // ============================================================
   // 图标生成器模块（20260816-改为 BlankLayout：新窗口打开为独立无后台框架页面，
   //   遵循 docs/《20260816-前端页面无后台框架独立访问说明.md》）
-  // ============================================================
   {
     name: 'icon-generator',
     path: '/icon-generator',
@@ -84,10 +82,8 @@ const customRoutes: ManualRoute[] = [
       constant: true
     }
   },
-  // ============================================================
   // 帮文库（C 端文档分享平台）：20261112 起用 layout.base + meta.standalone ——
   // 默认全屏无 OA 框架（观感与原 blank 一致），但菜单里配【tab标签页】能直接进标签栏
-  // ============================================================
   {
     name: 'help-docs',
     path: '/help-docs',
@@ -139,11 +135,9 @@ const customRoutes: ManualRoute[] = [
       hideInMenu: true
     }
   },
-  // ============================================================
   // 客户服务与合作工作台（20260816-新窗口独立访问：
   //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
   //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏（tab 一定在标签栏中打开））
-  // ============================================================
   {
     name: 'customer-portal',
     path: '/customer-portal',
@@ -157,12 +151,10 @@ const customRoutes: ManualRoute[] = [
       constant: true
     }
   },
-  // ============================================================
   // 客户/合作伙伴网上办事大厅（政务一网通办风格，20260816-新窗口独立访问：
   //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
   //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏。
   //   与 customer-portal 并存，当前版本保留，本页为新版副本，以「在线服务、在线办事」为中心）
-  // ============================================================
   {
     name: 'service-hall',
     path: '/service-hall',
@@ -176,12 +168,10 @@ const customRoutes: ManualRoute[] = [
       constant: true
     }
   },
-  // ============================================================
   // 服务事项中心（20260816-合并 customer-portal「热门服务事项」与 service-hall「办事服务」：
   //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
   //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏；
   //   左侧业务分类 + 右侧热门服务卡片墙 + 全部事项清单表）
-  // ============================================================
   {
     name: 'service-center',
     path: '/service-center',
@@ -195,12 +185,10 @@ const customRoutes: ManualRoute[] = [
       constant: true
     }
   },
-  // ============================================================
   // 服务事项（20260816-将「服务事项」区块单独抽取为独立页：
   //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
   //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏；
   //   结构：热门服务单独占一整行 + 下方一行（左业务分类导航 / 右全部事项清单表））
-  // ============================================================
   {
     name: 'service-items',
     path: '/service-items',
@@ -214,12 +202,10 @@ const customRoutes: ManualRoute[] = [
       constant: true
     }
   },
-  // ============================================================
   // 办件进度（20260816-将 service-hall「办件进度」区块独立成页：
   //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
   //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏；
   //   结构：受理编号查询 + 办件状态统计 + 我的办件列表）
-  // ============================================================
   {
     name: 'affair-progress',
     path: '/affair-progress',
@@ -233,7 +219,6 @@ const customRoutes: ManualRoute[] = [
       constant: true
     }
   },
-  // ============================================================
   // 表单市场（20261112-chenweihua：从生成路由改为手写登记，只为多一个 meta.standalone）
   //
   // 背景：这条路由原先只存在于 elegant-router 生成的 `elegant/routes.ts` 里，
@@ -242,9 +227,8 @@ const customRoutes: ManualRoute[] = [
   // 「直读路由 meta」，所以必须把手写版本放进 customRoutes 并在
   // CUSTOM_ROUTE_OVERRIDE_PREFIXES 里排除生成版（同 /rili-calendar、/database 的做法）。
   //
-  // 名称与路径与生成版**完全一致**（父 form-market + 子 form-market_form-market），
+  // 名称与路径与生成版完全一致（父 form-market + 子 form-market_form-market），
   // 因此按 name 跳转、按 path 解析、后端菜单里的 routePath 都不受影响。
-  // ============================================================
   {
     name: 'form-market',
     path: '/form-market',
@@ -266,7 +250,6 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // Studio 综合设计工具（20260916-新增）
   //   BlankLayout 全屏承载：编辑器三栏铺满视口，后台框架会严重挤压画布。
   //   constant: true → 免登录直接访问，便于开发期与演示期使用。
@@ -281,7 +264,6 @@ const customRoutes: ManualRoute[] = [
   //   而 views/studio/index.vue 里并没有 <router-view>，子路由会渲染不出来。
   //   两个子路由的名字已同步加入 filteredGeneratedRoutes 的黑名单，
   //   否则 elegant-router 的自动扫描会按同名再注册一条，出现同一路径重复匹配。
-  // ============================================================
   {
     name: 'studio',
     path: '/studio',
@@ -372,14 +354,12 @@ const customRoutes: ManualRoute[] = [
       keepAlive: false
     }
   },
-  // ============================================================
   // 20261108-chenweihua：企业微信侧边导航「应用」的独立路由。
   // 原先「应用」只是 /wecom 页内的一个 Tab（切 activeTab 实现），没有可直达的 URL。
   // 这里复用 view.wecom（同一个 Wecom 外壳组件，左侧导航 + 内容区都在），
   // 由组件内部根据 path 判断初始选中 Tab，因此直接打开 /wecom/apps 也能独立渲染，
   // 且不依赖从其它入口点进来；layout.blank 与 /wecom 保持一致（全屏无系统框架）。
   // name 用连字符、无下划线 → transform 走 singleLevel 分支，能正确按 `$` 切分 layout / view。
-  // ============================================================
   {
     name: 'wecom-apps',
     path: '/wecom/apps',
@@ -395,7 +375,6 @@ const customRoutes: ManualRoute[] = [
       noPadding: true
     }
   },
-  // ============================================================
   // 20261112-chenweihua：企业微信侧边导航「消息」的独立路由（无左侧导航）。
   // 关键：与 /wecom 复用同一个 view.wecom —— 同一份组件、同一份 Pinia 数据、同一条 WebSocket，
   // 这里只是多给一个 URL 方便在菜单里配置入口，绝不再复制一份聊天页面。
@@ -413,7 +392,6 @@ const customRoutes: ManualRoute[] = [
   // 两条分支都是同一个 view.wecom，数据与初始化不会分家。
   // name 用连字符、无下划线 → transform 走 singleLevel 分支，能正确按 `$` 切分 layout / view。
   // noPadding：框架模式与 /wecom 全屏模式都要贴边。否则同一页面在新窗口贴边、在标签页里左右各空 16px。
-  // ============================================================
   {
     name: 'wecom-chat',
     path: '/wecom/chat',
@@ -427,7 +405,6 @@ const customRoutes: ManualRoute[] = [
       noPadding: true
     }
   },
-  // ============================================================
   // 20261109-chenweihua：应用页的无侧栏版本。
   // /wecom/apps 复用 view.wecom 外壳，必然渲染左侧 div.wecom-side-nav；
   // 本路由复用同一个应用内容组件（components/wecom-apps.vue），
@@ -437,7 +414,6 @@ const customRoutes: ManualRoute[] = [
   //   只有 base 布局才有顶部标签栏；blank 布局无论打开方式配什么都不可能出现标签栏。
   //   地址栏直接访问 / 页内跳转仍保持全屏（本页 meta.standalone = true）。
   // 同样豁免框架 16px 内边距，画布留白由页面自己给。
-  // ============================================================
   {
     name: 'wecom-apps-standalone',
     path: '/wecom/apps-standalone',
@@ -465,7 +441,6 @@ const customRoutes: ManualRoute[] = [
       keepAlive: false
     }
   },
-  // ============================================================
   // 使用帮助配置（政务大厅办件详情页的配置入口）
   //
   // 2026-11-03：这两页是独立页面，不再与 /wecom/hall/personal 耦合。
@@ -473,7 +448,6 @@ const customRoutes: ManualRoute[] = [
   // 手写登记在 customRoutes 而不是 dynamicConstantRoutes：后者只在 dynamic 模式生效，
   // 本地 dev（VITE_AUTH_ROUTE_MODE=static）会拿不到路由；生成器同名前缀版已在
   // CUSTOM_ROUTE_OVERRIDE_PREFIXES 中排除，避免同路径两条路由争抢。
-  // ============================================================
   {
     name: 'workflow_hall_config',
     path: '/workflow/workflow/hall-config',
@@ -545,14 +519,12 @@ const customRoutes: ManualRoute[] = [
       keepAlive: false
     }
   },
-  // ============================================================
   // 20261109-chenweihua：服务页后台配置独立路由。
   // 布局用 layout.base 而非 layout.blank：菜单里「后台服务配置」配的是 tab标签页，
   //   只有 base 布局才有顶部标签栏；blank 布局下打开方式怎么配都不会出现标签栏。
   //   地址栏直接访问 / 页内跳转仍保持全屏（本页 meta.standalone = true）。
   // view key 只在 extended-views.ts 登记，不写 i18nKey，
   // 避免生成器把这张后台配置页当成普通业务页塞进侧边栏。
-  // ============================================================
   {
     name: 'wecom-services-config',
     path: '/wecom/services-config',
@@ -629,10 +601,8 @@ const customRoutes: ManualRoute[] = [
       constant: true
     }
   },
-  // ============================================================
   // 系统设计器模块（DDD 架构）
   // 20260421-临时绕过登录验证（仅开发/演示环境使用，上线前必须删除 constant: true）
-  // ============================================================
   {
     name: 'system-design',
     path: '/system-design',
@@ -647,9 +617,7 @@ const customRoutes: ManualRoute[] = [
       constant: true
     }
   },
-  // ============================================================
   // FormCreate 表单设计器模块
-  // ============================================================
   {
     name: 'form-create',
     path: '/form-create',
@@ -676,9 +644,7 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 在线表格模块
-  // ============================================================
   {
     name: 'onlineform',
     path: '/onlineform',
@@ -1024,9 +990,7 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // Teable多维表格模块（20260913-新增）
-  // ============================================================
   {
     name: 'teable',
     path: '/teable',
@@ -1297,14 +1261,12 @@ const customRoutes: ManualRoute[] = [
       hideInMenu: true
     }
   },
-  // ============================================================
   // 20261021-chenweihua：腾讯日历「日程管理」复刻页
   //   BlankLayout 承载：页面自带 240px 左侧栏 + 右侧月视图外壳，
   //   再套后台框架（左侧菜单/顶栏/页签）会挤掉参考页的侧栏宽度，无法 1:1 对照。
   //   constant: true → 免登录直接访问，便于演示与对照参考页。
   //   访问地址：http://localhost:9527/rili-calendar
   //   view key 在 src/store/modules/route/extended-views.ts 登记（'rili-calendar'）。
-  // ============================================================
   {
     name: 'rili-calendar',
     path: '/rili-calendar',
@@ -1316,11 +1278,9 @@ const customRoutes: ManualRoute[] = [
       hideInMenu: true
     }
   },
-  // ============================================================
   // 20260817-WorkAi 企业级办公 Agent 平台
   //   独立访问页：layout.base + meta.standalone（判据在 base-layout，20261112 起不再查手工名单）。
   //   菜单带 _nav=1（当前窗口/tab标签页）→ 完整框架；直接 URL 访问 → 全屏独立页面。
-  // ============================================================
   {
     name: 'workai',
     path: '/workai',
@@ -1335,85 +1295,87 @@ const customRoutes: ManualRoute[] = [
       keepAlive: false
     }
   },
-  // ============================================================
   // 通用项目管理模块 PM（20261127-chenweihua）
   //   全新独立模块（后端 flowengine-pm，表 pm_*），与旧 /project、oaproject 无关。
-  //   🔴 必须放 customRoutes（dynamicConstantRoutes 是死容器，project 模块 404 根因）；
+  // 必须放 customRoutes（dynamicConstantRoutes 是死容器，project 模块 404 根因）；
   //   父名 pm 无下划线、子名 pm_* 含下划线（transform 判据）；视图在 extended-views.ts 登记；
   //   'pm' 已加入 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉生成版（views/pm 目录会被 elegant-router 扫出）。
   //   详情页内部 tabs 用 query.tab 切换（不再拆 16 条子路由）。
-  // ============================================================
+  //
+  // 20261127-chenweihua：改为独立子系统（与 /partner、/crm 同一手法）——
+  //   父路由组件由 layout.base 换成 view.pmShell（外壳自带侧栏 + 顶栏），子页只在内容区切换、
+  //   不重建整壳；子页全部 hideInMenu，主菜单只留「项目管理」一个入口，进去即独立小系统。
+  //   子页 keepAlive 在壳内不再生效（壳用的是普通 RouterView，无 KeepAlive 缓存），一并去掉避免误解。
   {
     name: 'pm',
     path: '/pm',
-    component: 'layout.base',
+    component: 'view.pmShell',
     redirect: '/pm/index',
-    meta: { title: '项目管理', icon: 'mdi:briefcase-outline', order: 8, constant: true },
+    meta: { title: '项目管理', icon: 'mdi:briefcase-outline', order: 8, constant: true, keepAlive: false },
     children: [
       {
         name: 'pm_index',
         path: 'index',
         component: 'view.pm_index',
-        meta: { title: '项目总览', icon: 'mdi:view-dashboard-outline', keepAlive: true }
+        meta: { title: '项目总览', icon: 'mdi:view-dashboard-outline', constant: true, hideInMenu: true }
       },
       {
         name: 'pm_programs',
         path: 'programs',
         component: 'view.pm_programs',
-        meta: { title: '项目组合', icon: 'mdi:folder-multiple-outline', keepAlive: true }
+        meta: { title: '项目组合', icon: 'mdi:folder-multiple-outline', constant: true, hideInMenu: true }
       },
       {
         name: 'pm_projects',
         path: 'projects',
         component: 'view.pm_projects',
-        meta: { title: '项目列表', icon: 'mdi:format-list-bulleted', keepAlive: true }
+        meta: { title: '项目列表', icon: 'mdi:format-list-bulleted', constant: true, hideInMenu: true }
       },
       {
         name: 'pm_project_detail',
         path: 'projects/detail/:id',
         component: 'view.pm_project_detail',
         props: true,
-        meta: { title: '项目详情', hideInMenu: true, keepAlive: false }
+        meta: { title: '项目详情', constant: true, hideInMenu: true }
       },
       {
         name: 'pm_my',
         path: 'my',
         component: 'view.pm_my',
-        meta: { title: '我的工作', icon: 'mdi:account-check-outline', keepAlive: true }
+        meta: { title: '我的工作', icon: 'mdi:account-check-outline', constant: true, hideInMenu: true }
       },
       {
         name: 'pm_reports',
         path: 'reports',
         component: 'view.pm_reports',
-        meta: { title: '报表中心', icon: 'mdi:chart-box-outline', keepAlive: true }
+        meta: { title: '报表中心', icon: 'mdi:chart-box-outline', constant: true, hideInMenu: true }
       },
       {
         name: 'pm_resources',
         path: 'resources',
         component: 'view.pm_resources',
-        meta: { title: '资源负载', icon: 'mdi:account-group-outline', keepAlive: true }
+        meta: { title: '资源负载', icon: 'mdi:account-group-outline', constant: true, hideInMenu: true }
       },
       {
         name: 'pm_types',
         path: 'types',
         component: 'view.pm_types',
-        meta: { title: '类型配置', icon: 'mdi:cog-outline', keepAlive: true }
+        meta: { title: '类型配置', icon: 'mdi:cog-outline', constant: true, hideInMenu: true }
       },
       {
         name: 'pm_recycle',
         path: 'recycle',
         component: 'view.pm_recycle',
-        meta: { title: '回收站', icon: 'mdi:delete-outline', keepAlive: true }
+        meta: { title: '回收站', icon: 'mdi:delete-outline', constant: true, hideInMenu: true }
       },
       {
         name: 'pm_notifications',
         path: 'notifications',
         component: 'view.pm_notifications',
-        meta: { title: '通知中心', hideInMenu: true, keepAlive: true }
+        meta: { title: '通知中心', constant: true, hideInMenu: true }
       }
     ]
   },
-  // ============================================================
   // 伙伴管理静态演示（20261113-chenweihua，决策 D4 临时演示层）
   //   自包含外壳（partner-shell 自带侧边栏/顶栏），不依赖 OA 登录态与后端。
   //   免登录放行在 guard/route.ts 的 isPublicFreeAccessPath 按 /partner 前缀（仅 import.meta.env.DEV）。
@@ -1423,7 +1385,6 @@ const customRoutes: ManualRoute[] = [
   //   原因：外壳挂在父路由这一层才会常驻——App.vue 根 RouterView 无 key，父组件跨子路由复用；
   //   若仍走 layout.blank，外壳落在 GlobalContent 的 <component :key="route.path"> 里，每跳一页整壳重挂。
   //   换组件后子路由不再经过 GlobalContent，外框 12px 留白改由 .pv-app 自己承担（见 partner-shell.vue）。
-  // ============================================================
   {
     name: 'partner',
     path: '/partner',
@@ -1861,13 +1822,11 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 考试管理系统静态演示（20261115-chenweihua，决策 E1 临时演示层）
   //   自包含外壳（exam-shell 自带侧边栏/顶栏），不依赖 OA 登录态与后端。
   //   免登录放行在 guard/route.ts 的 isPublicFreeAccessPath 按 /exam 前缀（仅 import.meta.env.DEV）。
   //   父名 exam 不含下划线，子名 exam_* 含下划线（transform 判据）；视图在 extended-views.ts 登记。
   //   后端落地后整段路由 + 视图 + 豁免一并移除，页面改挂 layout.base + 真实菜单。
-  // ============================================================
   {
     name: 'exam',
     path: '/exam',
@@ -1985,14 +1944,12 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 采购网站门户（20261115-mavis，对外顶级站点 /procurement）
   //   对外采购网站 + 伙伴统一注册登录门户；内部作业台另挂在 partner 父路由下（见上方 partner_procurement_*）。
   //   父名 procurement 不含下划线 → transform 判为一级路由；生成版同名父路由已在
   //   CUSTOM_ROUTE_OVERRIDE_PREFIXES 里按 'procurement' 前缀排掉（20261114 同名父路由覆盖 404 踩坑）。
   //   子路由 component 用 layout.blank + PqSiteShell 外壳（对外站不带 OA 侧栏）。
   //   dev 免登录放行见 src/router/guard/route.ts 的 isPublicFreeAccessPath。
-  // ============================================================
   {
     name: 'procurement',
     path: '/procurement',
@@ -2113,13 +2070,11 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 协同任务管理系统（20260822-新增：/collab-task 六大模块）
   // 20261115-chenweihua 生产化收口（优化清单 P0-01/04）：数据走真实后端 /oa/task/*，
   // 20261116-chenweihua 重构 T0-08：演示层已整体移除；去掉 constant 免登录，模块要求登录后访问，
   // 按钮级权限由 hasAuth + perms.ts 常量门控，数据范围由服务端 applyDataScope 强制。
   // 视图注册见 src/store/modules/route/extended-views.ts；规划见 docs/20260822-协同任务管理系统功能规划.md
-  // ============================================================
   {
     name: 'collab-task',
     path: '/collab-task',
@@ -2371,36 +2326,33 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 超级表单实例（20261108-新增：配置 → 实例）
   // 结构：/super-form-instance 列表页 + /super-form-instance/detail 详情页。
-  // 🔴 路由 name 必须含下划线（super-form-instance_detail 而非 super-form-instance-detail）：
+  // 路由 name 必须含下划线（super-form-instance_detail 而非 super-form-instance-detail）：
   //    transform.ts 的 isFirstLevelRoute 判据是 `!name.includes('_')`，
   //    name 不含下划线的子路由会被误判成顶层单级路由 → 当 layout 名去 layouts 里找 → 找不到 →
   //    throw → 整条路由被 catch 丢弃 → 静默 404（控制台只打一行 "Layout component not found"）。
-  // 🔴 视图必须在 src/router/elegant/imports.ts 与 extended-views.ts 登记，
+  // 视图必须在 src/router/elegant/imports.ts 与 extended-views.ts 登记，
   //    否则 getViewName() 抛错 → 整条路由被丢弃。
-  // ============================================================
-  // 🔴 20261108-chenweihua（修「实例列表页永远打不开」）：
-  //    原先这里写的是两条**并列的顶层**路由（列表一条、detail 一条），
+  // 20261108-chenweihua（修「实例列表页永远打不开」）：
+  // 原先这里写的是两条并列的顶层路由（列表一条、detail 一条），
   //    但自动生成版（elegant 按 views/super-form-instance 目录生成）同名：
   //    parent 'super-form-instance' + 唯一子路由 'super-form-instance_detail'。
   //    createStaticRoutes 里 customRoutes 与生成版同名者「后注册的覆盖先注册的」，
   //    生成版排在后面 ⇒ 路由表里只剩「父路由 + detail 子路由」，
   //    而 transform 会给有子路由的父路由自动加 redirect → 访问 /super-form-instance
-  //    被重定向到 /super-form-instance/detail ⇒ **实例列表页永远打不开**
+  // 被重定向到 /super-form-instance/detail ⇒ 实例列表页永远打不开
   //    （现象：实例详情页空态里的「去实例列表」一点又回到详情页）。
   //    修法：把 'super-form-instance' 整体加入 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉生成版，
   //    这里改成父路由 + 两个子路由（列表 index / 详情 detail），与 oa-task 同一套写法。
   //
-  // 🔴 父路由 name 必须**不含下划线**（super-form-instance）：
+  // 父路由 name 必须不含下划线（super-form-instance）：
   //    transform.ts 的 isFirstLevelRoute 判据是 `!name.includes('_')`，
   //    带下划线时子路由会被拆平到顶层，而子路由 path 是相对写法，
   //    顶层注册相对 path 会被 vue-router 直接抛 "Route paths should start with a /"。
-  //    子路由 name 反而**要含下划线**（super-form-instance_index / _detail），
+  // 子路由 name 反而要含下划线（super-form-instance_index / _detail），
   //    否则会被当成顶层单级路由 → 当 layout 名去 layouts 里找 → 找不到 → 整条被丢弃。
-  // 🔴 视图必须在 src/router/elegant/imports.ts 登记，否则 getViewName() 抛错 → 整条路由被丢弃。
-  // ============================================================
+  // 视图必须在 src/router/elegant/imports.ts 登记，否则 getViewName() 抛错 → 整条路由被丢弃。
   {
     name: 'super-form-instance',
     path: '/super-form-instance',
@@ -2438,19 +2390,18 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // OKR 目标管理系统（20261010-新增：/okr 十三模块）
   // 数据策略：真实接口（src/service/api/okr.ts），Mock 层已于 20261106 删除。
-  // 🔴 meta.constant: true 只决定「该路由是否出现在菜单里、是否跳过菜单权限校验」，
-  //    **不等于免登录**。src/router/guard/route.ts 自 2026-10-02 起登录判定改为
+  // meta.constant: true 只决定「该路由是否出现在菜单里、是否跳过菜单权限校验」，
+  // 不等于免登录。src/router/guard/route.ts 自 2026-10-02 起登录判定改为
   //    白名单制（needLogin = !isPublicFreeAccessPath(to)，白名单仅 login/403/404/500/
   //    social-callback），已不再读 meta.constant。因此未登录访问 /okr/** 会被守卫
-  //    重定向到登录页 —— 这是全站既有行为，OKR 不为例外，也**刻意不加白名单**
+  // 重定向到登录页 —— 这是全站既有行为，OKR 不为例外，也刻意不加白名单
   //    （加白名单等于在安全架构上为单个模块破例，代价大于「方便看效果」的需求）。
   //    演示时先正常登录即可看到全部 13 个页面。
-  // 🔴 视图必须在 src/store/modules/route/extended-views.ts 同步登记，
+  // 视图必须在 src/store/modules/route/extended-views.ts 同步登记，
   //    否则 transform.ts 的 getViewName() 抛错 → 整条路由被丢弃 → 静默 404（控制台无报错）。
-  // 🔴🔴 子路由 name 必须含下划线（okr_dashboard 而非 okr-dashboard）：
+  // 子路由 name 必须含下划线（okr_dashboard 而非 okr-dashboard）：
   //    transform.ts 的 isFirstLevelRoute 判据是 `!name.includes('_')`，
   //    name 不含下划线的子路由会被误判成顶层单级路由 → 把 'view.okr-dashboard'
   //    当 layout 名去 layouts 里找 → 找不到 → throw → 被 catch 丢弃 →
@@ -2459,7 +2410,6 @@ const customRoutes: ManualRoute[] = [
   //    本项目初版就是按架构设计文档写成连字符、13 个页面全 404，
   //    由 src/views/okr/__tests__/routes.spec.ts 的真实转换断言发现并锁死。
   //    注意区分：只有「路由 name」用下划线；component key 与 i18nKey 仍用连字符。
-  // ============================================================
   {
     name: 'okr',
     path: '/okr',
@@ -2628,7 +2578,6 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // OKR 总览看板独立访问路由（20261116-chenweihua）
   // 与 /okr/dashboard 渲染同一张看板，区别是自带左侧 OKR 模块菜单，且菜单切换的页面
   // 直接在右侧内容区渲染（不跳出到带系统框架的 /okr/*）。
@@ -2642,7 +2591,6 @@ const customRoutes: ManualRoute[] = [
   // 3) constant + hideInMenu：仅按地址直达，不进菜单、不参与菜单权限过滤，
   //    页面内接口仍按登录态与后端权限鉴权；
   // 4) 子路由视图 key 沿用 extended-views.ts 里已登记的 okr-*，无需新增登记。
-  // ============================================================
   {
     name: 'okr-dashboards',
     path: '/okr/dashboards',
@@ -2724,16 +2672,15 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 数据库管理工作台（20261015-chenweihua：由 elegant 自动生成改为 customRoutes 手工注册）
   //
-  // 🔴 为什么必须手工注册（生成器结构性地补不出这个 component）：
-  //   elegant-router 推导 routeName 时会**丢掉下划线开头的目录段**
+  // 为什么必须手工注册（生成器结构性地补不出这个 component）：
+  // elegant-router 推导 routeName 时会丢掉下划线开头的目录段
   //   （@elegant-router/core 的 N() 里 `c.filter(g => !g.startsWith('_'))`），于是
   //     src/views/_business/database/database/index.vue → routeName 'database'
   //   与顶层容器路由 'database' 撞名；core 的 O() 建 maps 时 `if (!e.has(a))`
   //   先到先得，maps['database'] 被 data/index.vue 先占掉 ⇒
-  //   生成出的 database_database 记录**永远拿不到 component**。
+  // 生成出的 database_database 记录永远拿不到 component。
   //   转成 vue 路由后它是个「无 component + redirect 到第一个子路由」的空壳，
   //   /database/database（连接管理页）因此根本渲染不出来。
   //   同形态的 onlineform_onlineform 至今同样不可达，日后再照本段收口。
@@ -2742,9 +2689,8 @@ const customRoutes: ManualRoute[] = [
   //   从菜单点「数据库管理」会直接落进一个没选连接的数据浏览页，只看到空状态引导。
   //   现在先回连接列表页，由用户显式选择连接后再进入 SQL / 数据浏览。
   //
-  // 注意：这三个路由**不带 constant**，仍走 authRoutes 保持登录鉴权；
+  // 注意：这三个路由不带 constant，仍走 authRoutes 保持登录鉴权；
   //   同名自动生成路由由 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排除。
-  // ============================================================
   {
     name: 'database',
     path: '/database',
@@ -2786,14 +2732,14 @@ const customRoutes: ManualRoute[] = [
     ]
   },
 
-  // ==================== OA 任务管理模块 ====================
+  // OA 任务管理模块
   // 20261102-chenweihua：本块原先放在 dynamicConstantRoutes 里，但那批里 meta.constant 的项
   // 只被 createDynamicRoutes() 归到它返回的 constantRoutes 上，而调用方（store/modules/route
   // /index.ts:209）只消费了 .authRoutes —— constantRoutes 被整份丢弃，于是 /oa/task 全家族
   // 在任何模式下都没有进过路由表，访问即 404。移到 customRoutes 后由 createStaticRoutes 的
   // constant 分支正常注册。
   //
-  // 🔴 父路由 name 必须是「连字符、无下划线」：transform 用 `!name.includes('_')` 判一级路由，
+  // 父路由 name 必须是「连字符、无下划线」：transform 用 `!name.includes('_')` 判一级路由，
   //    带下划线时子路由会被拆平到顶层，而这里的子路由 path 是相对写法（'index'/'report'…），
   //    顶层注册相对 path 会被 vue-router 直接抛 "Route paths should start with a /"。
   //    component key 与 i18nKey 仍保持原取值，无需跟着改。
@@ -2875,7 +2821,6 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 20261104-信息文章平台（/info 十五页）
   // 20261119-chenweihua：父路由组件由 layout.base 换成 view.infoShell（与 partnerShell / indicatorShell 同一手法）：
   // 外壳自带左导航/通用顶栏，挂父路由这一层才常驻，跳转只换内容区；
@@ -2888,7 +2833,6 @@ const customRoutes: ManualRoute[] = [
   // 20261123：info_special / info_special_detail 随专题功能下线，不再登记。
   // 子路由 name 必须含下划线（transform.ts 的 isFirstLevelRoute 判据），
   // 外壳视图已在 extended-views.ts 登记（缺登记整条被丢弃 → 404）。
-  // ============================================================
   {
     name: 'info',
     path: '/info',
@@ -2980,7 +2924,7 @@ const customRoutes: ManualRoute[] = [
     ]
   },
 
-  // 20261119-chenweihua：/info/article/** 三条历史跳转别名（旧 views/info/article/** 已删除，
+  // 20261119-chenweihua：/info/article/ 三条历史跳转别名（旧 views/info/article/ 已删除，
   // 详情页与发布页收口到 views/info/news/**）。原登记在 dynamicConstantRoutes 里——那是个死容器
   // （meta.constant 项被 createDynamicRoutes 归到 constantRoutes 后整份丢弃，static 模式又不读它），
   // 别名从未进过路由表；随 info 外壳改造一并移到 customRoutes，历史链接、收藏与外部入口真正可用。
@@ -3020,7 +2964,7 @@ const customRoutes: ManualRoute[] = [
     }
   },
 
-  // ==================== OA合同管理模块 ====================
+  // OA合同管理模块
   // 20261105-chenweihua：本块原先登记在 dynamicConstantRoutes 里，那是个死容器——
   // 全文件只有 createDynamicRoutes() 会读它，而 meta.constant 的项又被归到它返回的
   // constantRoutes 上，调用方（store/modules/route/index.ts）只消费 .authRoutes，
@@ -3030,7 +2974,7 @@ const customRoutes: ManualRoute[] = [
   // 与 /oa/task 同因同修（见上方 OA 任务管理模块的注释），移到 customRoutes 走
   // createStaticRoutes 的 constant 分支正常注册。
   //
-  // 🔴 父路由 name 由 'oa_contract' 改成了 'oa-contract'（连字符、无下划线）：
+  // 父路由 name 由 'oa_contract' 改成了 'oa-contract'（连字符、无下划线）：
   //    transform.ts 的 isFirstLevelRoute 用 `!name.includes('_')` 判一级路由，带下划线的
   //    父级会把子路由「拆平」到顶层注册，而这里的子路由 path 是相对写法（'home'/'list'/
   //    'detail/:id'），顶层注册相对 path 会让 vue-router 抛
@@ -3114,7 +3058,6 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 合同工作台独立访问路由（20261116-chenweihua）
   // 与 /oa/contract/home 渲染同一张工作台，区别是自带左侧合同菜单，且菜单切换的页面
   // 直接在右侧内容区渲染（不跳出到带系统框架的 /oa/contract/*）。
@@ -3128,7 +3071,6 @@ const customRoutes: ManualRoute[] = [
   // 3) constant + hideInMenu：仅按地址直达，不进菜单、不参与菜单权限过滤，
   //    页面内接口仍按登录态与后端权限鉴权；
   // 4) 详情（detail/:id）、合同计划（plan/:id）依赖必填参数，不放进外壳子路由。
-  // ============================================================
   {
     name: 'oa-contract-homes',
     path: '/oa/contract/homes',
@@ -3156,7 +3098,6 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 20261115-chenweihua：指标在线动态监测（/indicator 九页 + 指标详情）
   //
   // 视图全部是扁平文件（views/indicator/home.vue 等），elegant-router 只扫
@@ -3167,7 +3108,6 @@ const customRoutes: ManualRoute[] = [
   // 20261119-chenweihua：父路由组件由 layout.base 换成 view.indicatorShell（与 partnerShell 同一手法）：
   // 外壳自带左导航/通用顶栏，挂父路由这一层才常驻，跳转只换内容区；
   // 子页导航改由外壳侧栏承担，主菜单只保留父级入口，子路由全部 hideInMenu。
-  // ============================================================
   {
     name: 'indicator',
     path: '/indicator',
@@ -3254,7 +3194,6 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 20261116-chenweihua：数据查询系统（/data-query 列表 / 编辑 / 详情）
   //
   // 视图是扁平文件（views/dataquery/list.vue 等），elegant-router 只扫
@@ -3264,7 +3203,6 @@ const customRoutes: ManualRoute[] = [
   // component key 用连字符且已在 extended-views.ts 同步登记（缺登记整条被丢弃 → 404）。
   // 对外公开的查询页 /dq/{code} 不在本文件：未登录时动态路由尚未注册，
   // 只能走 builtin.ts 的常量路由（DATAQUERY_OPEN_ANON_ROUTE）。
-  // ============================================================
   {
     name: 'data-query',
     path: '/data-query',
@@ -3297,12 +3235,10 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 20261115-chenweihua：人事管理 P0 演示域。layout.base 保证菜单打开进标签栏（规范 §1.2）。
   // 演示期 constant 路由进静态菜单；后端落地后改挂真实菜单并移除演示层。
   // 视图全部是扁平文件（views/hr/core/org.vue 等），elegant-router 只扫
   // **/index.vue 与 **/[param].vue，不会产出同名生成版，无需进 CUSTOM_ROUTE_OVERRIDE_PREFIXES。
-  // ============================================================
   {
     name: 'hr',
     path: '/hr',
@@ -3655,14 +3591,13 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 流程管理独立访问路由（20261117-chenweihua）
   // 与 /workflow/workflow/start 渲染同一张发起业务页，区别是自带左侧流程菜单，且菜单
   // 切换的页面直接在右侧内容区渲染（不跳出到带系统框架的 /workflow/workflow/*）。
   // 做法与 /okr/dashboards、/oa/contract/homes、/exam 外壳同款：父路由 component 直接是
   // 自带侧栏的外壳（view.workflow-starts），子路由复用既有流程视图 key，
   // 由外壳内的 RouterView 承载。
-  // 🔴 必须放在 customRoutes 里（不能放进下面的 dynamicConstantRoutes）：后者只有
+  // 必须放在 customRoutes 里（不能放进下面的 dynamicConstantRoutes）：后者只有
   //    createDynamicRoutes() 会读，且 meta.constant 的项会被归到它返回的 constantRoutes
   //    上，而调用方只消费 .authRoutes ⇒ 整条被丢弃 → 地址直达 404（见本文件 2841 行注释）。
   // 约束：
@@ -3674,7 +3609,6 @@ const customRoutes: ManualRoute[] = [
   //    页面内接口仍按登录态与后端权限鉴权；
   // 4) 只收全局菜单里可见的 5 个流程页面；流程台账（ledger/:ledgerUrl）、编辑器、
   //    审批详情等带参数或隐藏页不放进外壳子路由。
-  // ============================================================
   {
     name: 'workflow-starts',
     path: '/workflow/workflow/starts',
@@ -3794,68 +3728,85 @@ const customRoutes: ManualRoute[] = [
   // 20261126-chenweihua：问答重构 T19 接线。原 answer/answer_detail 登记在 dynamicConstantRoutes，
   // 但那容器只被 createDynamicRoutes 消费（static 开发模式是死容器，detail 这类扁平页无生成版兜底
   // ⇒ dev 下 404），故整段移入 customRoutes，与 workflow_hall_config 等处「必须放 customRoutes」同因。
-  // ask/my/detail 是非菜单页，照 detail 既有形态 hideInMenu 登记只为 router.push 可达；
-  // admin 的侧栏入口由后端菜单 answer_admin 驱动（getRouters 下发，路径 /answer_admin），
-  // 这里登记的 /answer/admin 是页面跳转用的深链，同样 hideInMenu，避免 static 开发模式侧栏
-  // 出现两条同 i18nKey「问答」的重复入口。视图 ask/my/admin 是扁平 .vue，扫描器推不出路由名，
-  // 映射在 extended-views.ts 手工登记；生成版 answer 由 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉。
+  // 视图 ask/my/admin 是扁平 .vue，扫描器推不出路由名，映射在 extended-views.ts 手工登记；
+  // 生成版 answer 由 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉。
+  //
+  // 20261127-chenweihua：改为独立子系统（与 /partner、/pm 同一手法）——
+  //   父路由组件由 layout.base 换成 view.answerShell（外壳自带侧栏 + 顶栏 + 主题抽屉），
+  //   子页只在内容区切换、整壳不重建；子页全部 hideInMenu，主菜单只留「问答」一个入口。
+  //   广场沿用 /answer 作为默认子页（path 为空串），旧链接与 router.push('/answer') 全部有效；
+  //   详情仍为 /answer/question/detail/:id。admin 子页保留 meta.perms，深链由守卫拦截。
   {
     name: 'answer',
     path: '/answer',
-    component: 'layout.base$view.answer',
+    component: 'view.answerShell',
     meta: {
       title: 'answer',
       i18nKey: 'route.answer',
-      constant: true
-    }
-  },
-  {
-    name: 'answer_ask',
-    path: '/answer/ask',
-    component: 'layout.base$view.answer_ask',
-    meta: {
-      title: 'answer_ask',
-      i18nKey: 'route.answer',
       constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'answer_my',
-    path: '/answer/my',
-    component: 'layout.base$view.answer_my',
-    meta: {
-      title: 'answer_my',
-      i18nKey: 'route.answer',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'answer_admin',
-    path: '/answer/admin',
-    component: 'layout.base$view.answer_admin',
-    meta: {
-      title: 'answer_admin',
-      i18nKey: 'route.answer',
-      constant: true,
-      hideInMenu: true,
-      // 20261126-chenweihua：与后端菜单 answer_admin 的 perms 同码（T18 perms.ts 约定 list 由路由 meta 消费），
-      // 深链 /answer/admin 不经 getRouters，靠守卫 hasRoutePermission 按此拦截
-      perms: ['answer:admin:list']
-    }
-  },
-  {
-    name: 'answer_detail',
-    path: '/answer/question/detail/:id',
-    component: 'layout.base$view.answer_detail',
-    props: true,
-    meta: {
-      title: 'answer_detail',
-      i18nKey: 'route.answer',
-      constant: true,
-      hideInMenu: true
-    }
+      keepAlive: false
+    },
+    children: [
+      {
+        name: 'answer_square',
+        path: '',
+        component: 'view.answer',
+        meta: {
+          title: '问答广场',
+          i18nKey: 'route.answer',
+          constant: true,
+          hideInMenu: true
+        }
+      },
+      {
+        name: 'answer_ask',
+        path: 'ask',
+        component: 'view.answer_ask',
+        meta: {
+          title: '我要提问',
+          i18nKey: 'route.answer',
+          constant: true,
+          hideInMenu: true
+        }
+      },
+      {
+        name: 'answer_my',
+        path: 'my',
+        component: 'view.answer_my',
+        meta: {
+          title: '我的问答',
+          i18nKey: 'route.answer',
+          constant: true,
+          hideInMenu: true
+        }
+      },
+      {
+        name: 'answer_admin',
+        path: 'admin',
+        component: 'view.answer_admin',
+        meta: {
+          title: '问答管理',
+          i18nKey: 'route.answer',
+          constant: true,
+          hideInMenu: true,
+          // 20261126-chenweihua：与后端菜单 answer_admin 的 perms 同码（T18 perms.ts 约定 list 由路由 meta 消费），
+          // 深链 /answer/admin 不经 getRouters，靠守卫 hasRoutePermission 按此拦截
+          perms: ['answer:admin:list']
+        }
+      },
+      {
+        name: 'answer_detail',
+        path: 'question/detail/:id',
+        component: 'view.answer_detail',
+        props: true,
+        meta: {
+          title: '问题详情',
+          i18nKey: 'route.answer',
+          constant: true,
+          hideInMenu: true
+        }
+      }
+    ]
   }
 ];
 
@@ -3873,17 +3824,17 @@ let cachedStaticRoutes: {
 } | null = null;
 
 /**
- * 🔴 20261010-chenweihua：这些前缀的路由族已在 customRoutes 里**手工注册了带constant: true 的完整版**。
+ *  20261010-chenweihua：这些前缀的路由族已在 customRoutes 里手工注册了带constant: true 的完整版。
  *
  * elegant-router 依据 views/ 目录自动生成的同名版本不带 constant，会被分到 authRoutes；
  * 而 `handleConstantAndAuthRoutes` 的 routesMap是「先 constantRoutes、后 authRoutes，同名后者覆盖前者」
- * ⇒ 登录后路由表里留下的是**自动生成版**。若自动生成版比手写版少子路由（如 okr 少 4 条），
- * 那些路径就会失配落进 not-found，且只在**应用内点击**时暴露（刷新走 isInitConstantRoute
+ * ⇒ 登录后路由表里留下的是自动生成版。若自动生成版比手写版少子路由（如 okr 少 4 条），
+ * 那些路径就会失配落进 not-found，且只在应用内点击时暴露（刷新走 isInitConstantRoute
  * 分支提前 re-resolve，发生在覆盖之前）—— 症状极具迷惑性，务必在新增模块时核对本清单。
  *
  * 判据：views/ 下有目录 ⇒ 生成器就会产出同名路由。
  *
- * 20261015-chenweihua：追加 'database'。它与 studio/okr 的病因**不同**，另记一笔：
+ * 20261015-chenweihua：追加 'database'。它与 studio/okr 的病因不同，另记一笔：
  *   studio/okr 是「手写版带 constant 却被不带 constant 的自动版覆盖」；
  *   database 是「自动版压根没有 component，而 _business 双层同名目录让生成器
  *   结构性地补不出来」（详见 customRoutes 里 database 段的长注释）。
@@ -3918,7 +3869,7 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   'teable',
   // 20261114-chenweihua：伙伴管理（决策 D4 临时演示层）。
   // 生成器按 views/partner/ 目录扫描会产出一个同名父路由 'partner'（component: layout.base，
-  // 子路由只有目录型页面：dashboard/index、mdm/**、supplier/**、dealer/**、eco/**）。
+  // 子路由只有目录型页面：dashboard/index、mdm/、supplier/、dealer/、eco/）。
   // 它与 customRoutes 里手写的 'partner'（view.partnerShell 常驻外壳 + 扁平页 tier/compliance/health/qbr/
   // incentive/price-protection/channel-stock/marketing）同名 ⇒ 登录后按同名覆盖手写版，
   // 结果：8 个治理与激励页全部失配落进 404（/partner/tier 实测 not-found），而目录型页照常。
@@ -3970,7 +3921,7 @@ export const LOGIN_MODULE_PATTERN =
  * 20261103-chenweihua-CRM 路由（/crms/**）单独成块。
  *
  * 【为什么要单独拎出来】
- *   这批路由原先登记在 dynamicConstantRoutes 里，但 **pnpm dev 走的是 static 模式**
+ *   这批路由原先登记在 dynamicConstantRoutes 里，但 pnpm dev 走的是 static 模式
  *   （VITE_AUTH_ROUTE_MODE=static），static 模式的组装函数 createStaticRoutes()
  *   只拼 [...customRoutes, ...crmEnabledRoutes]：
  *     · customRoutes 里没有 CRM；
@@ -3997,20 +3948,18 @@ export const LOGIN_MODULE_PATTERN =
  */
 // 20261123-chenweihua：导出给 /crms 子系统外壳（shell/nav.ts）生成侧栏用，避免菜单再抄一份。
 export const crmRoutes: AnyElegantRoute[] = [
-  // ============================================================
   // 20261026-chenweihua：CRM 客户关系管理中台（/crms 十一组 46 页）
   //
   // 数据策略：全部对接真实后端 /crm/**，无 mock 兜底 ——
   //   静默回退假数据会掩盖真实鉴权/接口错误，联调时无法定位。
   //
-  // 🔴 视图必须在 src/store/modules/route/extended-views.ts 同步登记，
+  // 视图必须在 src/store/modules/route/extended-views.ts 同步登记，
   //    否则 transform.ts 的 getViewName() 抛错 → 整条路由被丢弃 → 静默 404（控制台无报错）。
-  // 🔴🔴 子路由 name 必须含下划线（crms_customer_list 而非 crms-customer-list）：
+  // 子路由 name 必须含下划线（crms_customer_list 而非 crms-customer-list）：
   //    transform.ts 的 isFirstLevelRoute 判据是 !name.includes('_')，
   //    name 不含下划线的子路由会被误判成顶层单级路由 → 把 'view.xxx'
   //    当 layout 名去 layouts 里找 → 找不到 → throw → 被 catch 丢弃 → 整组页面全 404。
   //    注意区分：只有「路由 name」用下划线；component key 用连字符。
-  // ============================================================
   {
     name: 'crms',
     path: '/crms',
@@ -5095,7 +5044,7 @@ export function createStaticRoutes() {
      * 20261008-chenweihua
      * 排除自动生成的登录页设置/编辑器路由。
      *
-     * 生成器把编辑器路径生成为 `/svc-login-editor`（**丢了 :templateId 参数段**），
+     * 生成器把编辑器路径生成为 `/svc-login-editor`（丢了 :templateId 参数段），
      * 且两条路由的 name 与自定义路由完全同名（都是 svc-login-editor / svc-login-settings）。
      * 同名路由按注册顺序覆盖，生成的那条在后 → 参数化路径根本没进路由表，
      * 于是 `/svc/login-editor/feishu` 匹配不到任何路由，编辑器里
@@ -5122,7 +5071,7 @@ export function createStaticRoutes() {
     //   表现为「应用内点击 OKR 标题进详情 404、刷新一下又正常」
     //   （刷新走 isInitConstantRoute 分支提前 re-resolve，发生在覆盖之前）。
     //
-    //   🔴 用 Set 收敛而非继续加 if：这个回调的圈复杂度已顶到 ESLint 上限 20，
+    // 用 Set 收敛而非继续加 if：这个回调的圈复杂度已顶到 ESLint 上限 20，
     //   后续每加一条排除规则都会撞线。新增排除项往 CUSTOM_ROUTE_OVERRIDE_PREFIXES 里加。
     if (CUSTOM_ROUTE_OVERRIDE_PREFIXES.some(prefix => name === prefix || name.startsWith(`${prefix}_`))) {
       return false;
@@ -5186,7 +5135,7 @@ export function createStaticRoutes() {
    *
    * 【为什么需要这一步】
    *   该页是手工新增（views/monitor/slow-log/index.vue），elegant-router 只按目录结构生成路由，
-   *   且 dynamicConstantRoutes 里那条完整的 /monitor 分组**只在 dynamic 模式被消费**
+   *   且 dynamicConstantRoutes 里那条完整的 /monitor 分组只在 dynamic 模式被消费
    *   （createDynamicRoutes 才读它）。本地 .env 是 VITE_AUTH_ROUTE_MODE=static，
    *   组装来源只有 customRoutes + crmRoutes + generatedRoutes ⇒ 不补挂就整条路由不存在，
    *   地址栏直接落进 not-found，表现为「/monitor/slow-log 404」。
@@ -5386,9 +5335,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       hideInMenu: true
     }
   },
-  // ============================================================
   // 服务专题模块
-  // ============================================================
   {
     name: 'service-management',
     path: '/service-management',
@@ -5451,9 +5398,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 办事专题模块
-  // ============================================================
   {
     name: 'platform-management',
     path: '/platform-management',
@@ -5515,9 +5460,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       }
     ]
   },
-  // ============================================================
   // 流程管理模块
-  // ============================================================
   {
     name: 'workflow',
     path: '/workflow',
@@ -5850,7 +5793,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
 
-  // ==================== Business 业务专题 ====================
+  // Business 业务专题
   {
     name: 'business_special',
     path: '/business/special',
@@ -5863,7 +5806,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ==================== Personnel Management（人事管理） ====================
+  // Personnel Management（人事管理）
   {
     name: 'personnel_index',
     path: '/personnel/index',
@@ -5909,7 +5852,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ==================== Business Portfolio 业务配置 ====================
+  // Business Portfolio 业务配置
   {
     name: 'business_portfolio',
     path: '/business/portfolio',
@@ -5922,7 +5865,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ==================== Community 社区模块 ====================
+  // Community 社区模块
   {
     name: 'community_index',
     path: '/community/index',
@@ -5935,7 +5878,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ==================== Community Vote 投票管理模块 ====================
+  // Community Vote 投票管理模块
   {
     name: 'community_vote',
     path: '/community/vote',
@@ -6019,7 +5962,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ==================== Community Contract 合同管理模块 ====================
+  // Community Contract 合同管理模块
   {
     name: 'community_contract',
     path: '/community/contract',
@@ -6033,7 +5976,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ==================== Community Weibo 微博模块 ====================
+  // Community Weibo 微博模块
   {
     name: 'community_weibo',
     path: '/community/weibo',
@@ -6061,7 +6004,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
 
-  // ==================== Community Notes 笔记模块 ====================
+  // Community Notes 笔记模块
   {
     name: 'community_notes',
     path: '/community/notes',
@@ -6089,7 +6032,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
 
-  // ==================== Project 项目管理模块 ====================
+  // Project 项目管理模块
   {
     name: 'project',
     path: '/project',
@@ -6576,7 +6519,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
 
-  // ==================== 网格设计器 ====================
+  // 网格设计器
   {
     name: 'grid_design',
     path: '/project/grid-design',
@@ -6591,14 +6534,10 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ============================================================
   // OA合同管理模块（20261105-chenweihua：本块已整体移到 customRoutes 末尾，
   //   原因见那里面的注释。放在 dynamicConstantRoutes 里等于没注册，访问 /oa/contract/* 直接 404。）
-  // ============================================================
 
-  // ============================================================
   // 商品管理模块
-  // ============================================================
   {
     name: 'product',
     path: '/product',
@@ -6626,9 +6565,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
 
-  // ============================================================
   // 价格管理模块
-  // ============================================================
   {
     name: 'price',
     path: '/price',
@@ -6691,9 +6628,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
 
-  // ============================================================
   // 招聘管理模块
-  // ============================================================
   {
     name: 'recruit',
     path: '/recruit',
@@ -6747,7 +6682,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
 
-  // ==================== AddressBook 通讯录模块 ====================
+  // AddressBook 通讯录模块
   {
     name: 'address_book',
     path: '/address-book',
@@ -6760,7 +6695,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ==================== Wiki 百科模块 ====================
+  // Wiki 百科模块
   {
     name: 'wiki',
     path: '/wiki',
@@ -6812,9 +6747,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
 
-  // ============================================================
   // 系统监控模块
-  // ============================================================
   {
     name: 'monitor',
     path: '/monitor',
@@ -6902,9 +6835,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     ]
   },
 
-  // ============================================================
   // 图标管理模块
-  // ============================================================
   {
     name: 'icon_management',
     path: '/icon',
@@ -6917,9 +6848,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ============================================================
   // 主题配置模块
-  // ============================================================
   {
     name: 'theme_configuration',
     path: '/theme',
@@ -6932,9 +6861,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ============================================================
   // 通知选项模块
-  // ============================================================
   {
     name: 'notice_options',
     path: '/notice/options',
@@ -6947,9 +6874,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // ============================================================
   // Tools 工具字典模块
-  // ============================================================
   {
     name: 'tools',
     path: '/tools',
@@ -7021,7 +6946,6 @@ export function createMenuHiddenRoutes<T extends { meta?: { hideInMenu?: boolean
   });
 }
 
-// ============================================================
 /** create routes when the auth route mode is dynamic */
 export function createDynamicRoutes() {
   const constantRoutes: ElegantConstRoute[] = [];
@@ -7039,7 +6963,7 @@ export function createDynamicRoutes() {
   // 20261030-chenweihua-修复「生产登录后 404」：这里原先有一行
   //   authRoutes.filter(route => !customRoutes.some(cr => cr.name === route.name))
   // 声称是为了「避免与已注册的 customRoutes 重名重复 addRoute」，但它把 authRoutes 整体清空了：
-  //   上面按 meta.constant 分组后，落进 authRoutes 的项**必然**全部来自 customRoutes
+  // 上面按 meta.constant 分组后，落进 authRoutes 的项必然全部来自 customRoutes
   //   （或 dynamicConstantRoutes）的非 constant 分支，用 customRoutes 的名字去反过滤
   //   等价于「删掉所有非 constant 的 customRoutes」——collab-task 全家族、database 全家族、
   //   onlineform、以及首页 /wecom/workbench 一条都不剩。
@@ -7072,7 +6996,7 @@ export function createDynamicRoutes() {
    *   侧边栏点击链路是认 href 的：defaultMenu.ts 的 getNodeRoutePath() 依次取
    *   urlCorresponding → path → href，拿到 `/workflow/workflow/definition` 后
    *   use-default-menu.ts 的 handleMenuSelect() 直接 `router.push(该路径)`。
-   *   但 dynamic 模式的**路由表**只来自 GET /system/menu/getRouters，而后端
+   *   但 dynamic 模式的路由表只来自 GET /system/menu/getRouters，而后端
    *   buildMenus() 全程不读 href（SysMenu 实体里压根没有 href 字段，RouterVo 也没有），
    *   path='' 的菜单只能生成一条空壳路由，真实路径从未进路由表
    *   → router.push 命中 `/:pathMatch(.*)*`（not-found）→ 404 页。

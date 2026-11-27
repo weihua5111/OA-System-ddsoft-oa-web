@@ -11,9 +11,7 @@ import type {
   PageConfigQuery
 } from './page-config-types';
 
-// ============================================================
 // 页面配置管理
-// ============================================================
 
 /** 查询页面配置列表 */
 export function fetchPageConfigList(params?: PageConfigQuery) {
@@ -102,9 +100,7 @@ export function copyPageConfig(id: string, newPageCode: string, newPageName: str
   });
 }
 
-// ============================================================
 // 组件模板管理
-// ============================================================
 
 /** 查询组件模板列表 */
 export function fetchComponentTemplateList(params?: Partial<PageComponentTemplate>) {

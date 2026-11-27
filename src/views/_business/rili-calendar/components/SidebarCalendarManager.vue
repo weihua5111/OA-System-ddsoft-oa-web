@@ -101,7 +101,7 @@ const checkboxStyle = (item: CalendarSubscription) => ({ '--checkbox-color': ite
   vertical-align: middle;
 }
 
-/* ---------- 日历管理 ---------- */
+/* 日历管理 */
 .popup-manager {
   box-sizing: border-box;
   background: var(--rili-bg-panel);

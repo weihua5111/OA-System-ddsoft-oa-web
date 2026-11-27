@@ -36,7 +36,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'CreateFlowGroupModal' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   mode: 'create' | 'edit' | 'addChild';
@@ -49,7 +49,7 @@ interface Emits {
   (e: 'success'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const submitting = ref(false);
 const formRef = ref<any>();
@@ -78,7 +78,7 @@ const rules = {
   sort: { required: true, message: '请输入排序号', type: 'number', trigger: ['blur', 'change'] }
 };
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 弹窗标题 */
 const modalTitle = computed(() => {
@@ -94,7 +94,7 @@ const modalTitle = computed(() => {
   }
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载上级分类选项
@@ -254,7 +254,7 @@ function clearIcon() {
   formData.icon = '';
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 watch(
   () => props.visible,

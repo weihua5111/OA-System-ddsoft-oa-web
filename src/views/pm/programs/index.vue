@@ -33,7 +33,9 @@ const overviewError = ref(false);
 function toTreeOptions(list: PmProgram[]): TreeOption[] {
   return list.map(p => ({
     key: String(p.id),
-    label: p.name,
+    // 20261127-chenweihua：节点名后带项目数（含子组合，后端树接口已算好），如「基础设施与安全项目集(3)」；
+    // 0 个项目的组合不加括号，避免满屏 (0) 噪声
+    label: p.projectCount ? `${p.name}(${p.projectCount})` : p.name,
     children: p.children?.length ? toTreeOptions(p.children) : undefined
   }));
 }
@@ -95,7 +97,7 @@ function onSelect(keys: Array<string | number>) {
 
 onMounted(() => loadTree(false));
 
-/* ---------- 组合 CRUD ---------- */
+/* 组合 CRUD */
 
 const formShow = ref(false);
 const formProgram = ref<PmProgram | null>(null);
@@ -139,7 +141,7 @@ async function removeProgram() {
   }
 }
 
-/* ---------- 健康度明细 ---------- */
+/* 健康度明细 */
 
 const healthShow = ref(false);
 const healthId = ref<string | null>(null);
@@ -242,13 +244,20 @@ function openHealth(id: string) {
   padding: 16px 20px;
   min-width: 0;
 }
+/*
+  20261127-chenweihua：左树右详情等高到底。
+  原来 grid + align-items:start，两列各按自身内容高，短的那列底部留空、卡片底部参差。
+  改成 flex 行：.programs-layout 吃满页面主体（flex:1），默认 stretch 让两列同高，
+  detail 一侧内容变长时整行一起变长，树面板跟着等高，不会出现半截卡片。
+*/
 .programs-layout {
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  display: flex;
   gap: 16px;
-  align-items: start;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .tree-panel {
+  flex: 0 0 280px;
   padding: 12px 12px 16px;
 }
 .tree-head {
@@ -268,7 +277,16 @@ function openHealth(id: string) {
   min-height: 160px;
 }
 .detail-area {
+  flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* 详情面板跟着列高走，与左侧树面板上下沿对齐 */
+.detail-area > .pv-panel {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .detail-empty {
   display: flex;
@@ -283,7 +301,10 @@ function openHealth(id: string) {
 }
 @media (max-width: 900px) {
   .programs-layout {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+  .tree-panel {
+    flex: 0 0 auto;
   }
 }
 </style>

@@ -21,7 +21,7 @@
  *   <NButton :loading="submitting" @click="confirmSave">确定</NButton>
  *
  * 一个页面里有多个互不相干的表单（新建弹窗 / 重命名弹窗 / 列表行删除）时，
- * 每个入口各取一份，并**解构**出 ref 再绑定 —— 模板只对 setup 顶层绑定做 ref 自动解包，
+ * 每个入口各取一份，并解构出 ref 再绑定 —— 模板只对 setup 顶层绑定做 ref 自动解包，
  * 写成 obj.submitting 会把 Ref 对象本身当布尔值用，按钮会永久转圈：
  *
  *   const { submitting: folderSubmitting, guard: guardFolder } = useSubmitGuard();

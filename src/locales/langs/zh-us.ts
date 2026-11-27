@@ -5539,7 +5539,7 @@ const local: App.I18n.Schema = {
     errLoadConfig: '加载配置失败，请稍后重试',
     loadingConfig: '正在加载配置...',
     backToConfigList: '返回配置列表',
-    // ===== wecom-hall: header & user =====
+    // wecom-hall: header & user
     hallUser: '用户',
     hallRegularUser: '普通用户',
     hallBannerTitle: '深化"放管服"改革 优化营商环境',
@@ -5552,13 +5552,13 @@ const local: App.I18n.Schema = {
     hallHostDept: '承办部门：{dept}',
     hallPromiseTime: '承诺时限：{time}',
     hallHandleVolume: '办理量：{n}次',
-    // ===== wecom-hall: stats =====
+    // wecom-hall: stats
     hallStatItemsTotal: '进驻事项总数',
     hallStatOnlineRate: '全程网办率',
     hallStatTotalHandled: '累计办件量',
     hallStatSatisfaction: '群众满意度',
     hallStatAvgTime: '平均办结时限',
-    // ===== wecom-hall: filters & sort tags =====
+    // wecom-hall: filters & sort tags
     hallFilterOnlineAll: '全程网办',
     hallFilterOnlinePre: '网上预审',
     hallFilterInstant: '即办件',
@@ -5570,7 +5570,7 @@ const local: App.I18n.Schema = {
     hallLevelCity: '市级',
     hallLevelDistrict: '区级',
     hallLevelStreet: '街道',
-    // ===== wecom-hall: detail meta / tags =====
+    // wecom-hall: detail meta / tags
     hallTagAdminLicense: '行政许可',
     hallTagOneTrip: '最多跑一次',
     hallTagInstantItem: '即办件',
@@ -5578,7 +5578,7 @@ const local: App.I18n.Schema = {
     hallMetaPromiseItem: '承诺件',
     hallMetaOnlineWindow: '网上办理 / 窗口办理',
     hallOnSiteCount: '{n} 次',
-    // ===== wecom-hall: process steps =====
+    // wecom-hall: process steps
     hallStepApply: '在线申请',
     hallStepApplyDesc: '用户登录平台，填写申请信息并上传电子材料',
     hallStepReview: '受理审核',
@@ -5587,7 +5587,7 @@ const local: App.I18n.Schema = {
     hallStepDecisionDesc: '业务部门根据相关法规进行实质审查并作出决定',
     hallStepIssuance: '制证送达',
     hallStepIssuanceDesc: '制作相关证照文书，支持邮寄送达或电子证照签发',
-    // ===== wecom-hall: materials =====
+    // wecom-hall: materials
     hallMatAppForm: '政务服务事项申请表',
     hallMatEForm: '电子表单',
     hallMatOneCopy: '1份',
@@ -5602,12 +5602,12 @@ const local: App.I18n.Schema = {
     hallMatTemplateDownload: '模板下载',
     hallMatAuthLetter: '授权委托书（委托办理需提供）',
     hallMatConditional: '条件性',
-    // ===== wecom-hall: conditions =====
+    // wecom-hall: conditions
     hallCond1: '申请人具有完全民事行为能力，或由法定代理人代为申请',
     hallCond2: '申请事项属于本行政机关职权管辖范围',
     hallCond3: '申请材料齐全、符合法定形式及相关规范要求',
     hallCond4: '符合相关法律、法规、规章规定的其他条件',
-    // ===== wecom-hall: footer & center =====
+    // wecom-hall: footer & center
     hallFav: '收藏',
     hallShare: '分享',
     hallConsult: '咨询',
@@ -5628,7 +5628,7 @@ const local: App.I18n.Schema = {
     hallApplyTime: '申请时间：{n}',
     hallHandleForm: '办理形式：{form}',
     hallTrackProgress: '进度跟踪',
-    // ===== wecom-hall: menu data =====
+    // wecom-hall: menu data
     hallMyApply: '我的办件',
     hallMyAppt: '我的预约',
     hallMyFav: '我的收藏',
@@ -5637,11 +5637,11 @@ const local: App.I18n.Schema = {
     hallMyCertMail: '证照邮寄',
     hallMyAddress: '地址管理',
     hallMyNotification: '消息通知',
-    // ===== wecom-hall: current item =====
+    // wecom-hall: current item
     hallCurItemName: '企业职工基本养老保险参保登记',
     hallCurItemDept: '市人力资源和社会保障局',
     hallCurItemTime: '1个工作日',
-    // ===== wecom-hall: high-freq entries =====
+    // wecom-hall: high-freq entries
     hallEntrySocSec: '社保医保',
     hallEntrySocSecDesc: '参保缴费、关系转移',
     hallEntryHousing: '住房公积金',
@@ -5658,14 +5658,14 @@ const local: App.I18n.Schema = {
     hallEntryTransportDesc: '车驾管、违法处理',
     hallEntryTax: '税务服务',
     hallEntryTaxDesc: '申报缴税、发票办理',
-    // ===== wecom-hall: quick entries =====
+    // wecom-hall: quick entries
     hallQuickPersonal: '个人办事',
     hallQuickLegal: '法人办事',
     hallQuickAdminLicense: '行政许可',
     hallQuickPublicService: '公共服务',
     hallQuickDeptService: '部门服务',
     hallQuickConveniencePay: '便民缴费',
-    // ===== wecom-hall: theme zones =====
+    // wecom-hall: theme zones
     hallThemeBirth: '出生一件事',
     hallThemeBirthDesc: '出生医学证明、户口登记、社保参保联办',
     hallThemeMarriage: '婚育一件事',
@@ -5678,7 +5678,7 @@ const local: App.I18n.Schema = {
     hallThemeRetireDesc: '待遇核算、资格认证、医保衔接',
     hallThemeAfterDeath: '身后一件事',
     hallThemeAfterDeathDesc: '死亡证明、户籍注销、待遇停发',
-    // ===== wecom-hall: service matrix =====
+    // wecom-hall: service matrix
     hallSvcAppt: '预约办事',
     hallSvcApptDesc: '线上预约取号，减少现场等待',
     hallSvcCertExpress: '证照速递',
@@ -5695,7 +5695,7 @@ const local: App.I18n.Schema = {
     hallSvcProgressDesc: '办件进度实时跟踪查询',
     hallSvcConsult: '智能咨询',
     hallSvcConsultDesc: '7×24小时在线答疑',
-    // ===== wecom-hall: hot ranking =====
+    // wecom-hall: hot ranking
     hallHot1: '社会保障卡申领',
     hallHotDept1: '市人社局',
     hallHot2: '住房公积金提取',
@@ -5712,7 +5712,7 @@ const local: App.I18n.Schema = {
     hallHotDept7: '市人社局',
     hallHot8: '居住证办理',
     hallHotDept8: '市公安局',
-    // ===== wecom-hall: categories =====
+    // wecom-hall: categories
     hallCatSocSec: '社会保障',
     hallCatHousing: '住房服务',
     hallCatMarket: '市场监管',
@@ -5722,7 +5722,7 @@ const local: App.I18n.Schema = {
     hallCatTransport: '交通出行',
     hallCatTax: '税务服务',
     hallCatCivil: '民政服务',
-    // ===== wecom-hall: item list =====
+    // wecom-hall: item list
     hallItem2: '失业保险金申领业务办理',
     hallItem3: '灵活就业人员社会保险缴费',
     hallItem4: '社会保障卡挂失与解挂',
@@ -5733,7 +5733,7 @@ const local: App.I18n.Schema = {
     hallItemTime4: '即时办理',
     hallItemTime5: '15个工作日',
     hallItemTime6: '60个工作日',
-    // ===== wecom-hall: notices & policies =====
+    // wecom-hall: notices & policies
     hallNotice1: '关于政务服务大厅2026年节假日办公安排的通知',
     hallNotice2: '关于政务服务平台系统升级维护的公告',
     hallNotice3: '2026年第二批行政许可事项办理结果公示',
@@ -5746,7 +5746,7 @@ const local: App.I18n.Schema = {
     hallPolicyTalent: '人才',
     hallPolicyTitle3: 'XX市引进高层次人才实施细则',
     hallItemCategories: '事项分类',
-    // ===== 20261022 i18n 补译：服务编辑器 / 个人中心 / 工作台 / 培训 / 通讯录 / 侧栏 / 大厅 =====
+    // 20261022 i18n 补译：服务编辑器 / 个人中心 / 工作台 / 培训 / 通讯录 / 侧栏 / 大厅
     optValGovHall: '政务办事大厅',
     optValHighFreqEntry: '高频办事入口',
     optValThemeService: '主题集成服务',

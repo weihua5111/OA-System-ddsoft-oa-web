@@ -24,12 +24,12 @@ type ManualRoute = CustomRoute extends infer R
 // 20260828-原来 VITE_ROUTE_HOME 未设置时默认 '/home'，但 /home 已被移除（与 /wecom/workbench 同组件的冗余路由）。
 // 现在统一默认到 /wecom/workbench，配合 createRootRedirect 自动附加 _nav=1，避免重复"工作台"标签页。
 //
-// 🔴 20261010-chenweihua-改为惰性求值（原为模块顶层 const 直接调 getRoutePath）：
+// 20261010-chenweihua-改为惰性求值（原为模块顶层 const 直接调 getRoutePath）：
 //   这里的顶层同步调用会参与构成全仓 router 的 ESM 循环依赖，环内transform.ts
 //   的绑定可能尚未初始化，冷启动首次跑时抛 `getRoutePath is not a function`
 //   （2026-10-10 QA 在 src/views/okr/__tests__/routes.spec.ts 上复现）。
 //
-//   ⚠️ 注意：这**不是**该报错的唯一成因，也不构成完整修复。真正的环是：
+// 注意：这不是该报错的唯一成因，也不构成完整修复。真正的环是：
 //     store/modules/app/index.ts:5 → @/router → router/index.ts:25
 //     （顶层 `routes: createBuiltinVueRoutes()`）→ builtin.ts → elegant/imports.ts
 //     → base-layout → store/app → 回到起点。
@@ -67,11 +67,11 @@ export function createRootRedirect(homePath: string) {
 /**
  * 根路由重定向函数。
  *
- * 🔴 20261010-chenweihua-homePath 改成**运行时**读取（闭包内调getRootRedirectHomePath()），
+ *  20261010-chenweihua-homePath 改成运行时读取（闭包内调getRootRedirectHomePath()），
  *   而不是模块顶层先求值再传进来。ROOT_ROUTE 是模块顶层 const，
  *   若写成 createRootRedirect(getRootRedirectHomePath())，getRoutePath() 仍在顶层被同步调用。
  *   放进闭包后求值推迟到 vue-router 首次执行重定向时，那一刻模块均已初始化完毕。
- *   **对外行为与改前完全一致**：createRootRedirect 本身只闭包捕获 homePath，
+ *   对外行为与改前完全一致：createRootRedirect 本身只闭包捕获 homePath，
  *   每次重定向都重新求值 vs 模块加载时求值一次，在 VITE_ROUTE_HOME 不变时结果相同。
  */
 function rootRedirect(to: RouteLocationNormalized) {
@@ -114,7 +114,6 @@ const NO_PERMISSION_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260716-【修复流程详情页 404】直接在 builtinRoutes 里注册 detail 路由。
 //
 // 为什么不能放在 routes/index.ts 的 constantRoutes 里？
@@ -129,7 +128,7 @@ const NO_PERMISSION_ROUTE: ManualRoute = {
 //    不依赖登录态和动态路由加载。
 //
 // 放在这里的好处：
-// - 与 403/not-found 同级，**vue-router 启动即生效**，
+// - 与 403/not-found 同级，vue-router 启动即生效，
 //   即使用户未登录直接访问 URL 也能命中
 // - 通过 views = elegantViews + extendedViews 合并 view key，
 //   让 'workflow_form_detail' 这个 view key 能解析到 detail.vue
@@ -142,7 +141,6 @@ const NO_PERMISSION_ROUTE: ManualRoute = {
 // 如果 name 含下划线（如 workflow_form_detail），singleLevel 分支不会进，
 // 反而走 isLayout(component) 分支，把 'layout.base$view.xxx' 整串当 layout 名，
 // 抛 "Layout component 'base$view.workflow_form_detail' not found" 错。
-// ============================================================
 const WORKFLOW_FORM_DETAIL_ROUTE: ManualRoute = {
   name: 'workflow-form-detail',
   path: '/workflow/form-detail/:instanceId/:definitionId(.*)',
@@ -166,7 +164,6 @@ const WORKFLOW_FORM_DETAIL_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20261109-chenweihua：流程发起页【流程图】→ 极简流程图「只读查看」页。
 //
 // 为什么必须放 builtin：
@@ -180,7 +177,6 @@ const WORKFLOW_FORM_DETAIL_ROUTE: ManualRoute = {
 // 只读语义：readonly 必须来自 meta（页面按 route.meta.readonly 判定），
 //   不能做成 query 参数，否则地址栏删掉参数就能编辑流程。
 // name 用连字符无下划线 → transform 走 singleLevel 分支，才按 `$` 切分 layout 与 view。
-// ============================================================
 const WORKFLOW_SIMPLE_FLOW_VIEWER_ROUTE: ManualRoute = {
   name: 'workflow-simple-flow-viewer',
   path: '/workflow/workflow/simple-flow-viewer',
@@ -196,7 +192,6 @@ const WORKFLOW_SIMPLE_FLOW_VIEWER_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20261102-外部匿名发起页（新建流程 URL 的落地页）
 //
 // 来源：流程定义列表 externalUse 列勾选「外部使用」后，开关下方展示
@@ -217,12 +212,11 @@ const WORKFLOW_SIMPLE_FLOW_VIEWER_ROUTE: ManualRoute = {
 // path 冲突说明：routes/index.ts 里另有一条 auth 子路由
 //   `/workflow/workflow/external/:procId?`（外部任务首页），它会以
 //   procId='start' 匹配同一段 URL。vue-router 的匹配按「静态段优先于动态段」
-//   打分排序，与本条的注册先后无关，因此本条**必定**胜出，无需改那条路由。
+// 打分排序，与本条的注册先后无关，因此本条必定胜出，无需改那条路由。
 //
 // layout.blank：外部页不带系统侧边栏/顶栏/页签，整页只有发起表单本身。
 // 免登录放行不靠 meta.constant（20261002 起守卫已不再认它），而是在
 // router/guard/route.ts 的 isPublicFreeAccessPath 里按这一条精确 path 放行。
-// ============================================================
 const WORKFLOW_EXTERNAL_ANON_START_ROUTE: ManualRoute = {
   name: 'workflow-external-anon-start',
   path: '/workflow/workflow/external/start',
@@ -235,7 +229,6 @@ const WORKFLOW_EXTERNAL_ANON_START_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20261111-chenweihua：文件「外部免登录分享」落地页
 //
 // 来源：文件管理分享弹窗选「外部用户」→ 确认分享后弹出的链接
@@ -253,7 +246,6 @@ const WORKFLOW_EXTERNAL_ANON_START_ROUTE: ManualRoute = {
 // —— 因为本条带路径参数，只能按前缀，前缀后面只可能是分享码。
 // 真正的准入在后端 FeFileManagerController 的三个 @SaIgnore 端点
 // + FeFileAuthShareService#checkAnonShare（分享码有效 + share_type='2' + 口令）。
-// ============================================================
 const FILEMANAGER_SHARE_ANON_ROUTE: ManualRoute = {
   name: 'filemanager-share-anon',
   path: '/filemanager/share/:shareCode',
@@ -266,7 +258,6 @@ const FILEMANAGER_SHARE_ANON_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20261116-chenweihua：数据查询系统「对外公开查询页」落地路由
 //
 // 来源：列表/详情页「查询页面」按钮 → window.open(`${origin}/dq/{accessCode}`)
@@ -280,7 +271,6 @@ const FILEMANAGER_SHARE_ANON_ROUTE: ManualRoute = {
 // isPublicFreeAccessPath 按 `/dq/` 前缀放行（本条带路径参数，只能按前缀）。
 // 真正的准入在后端 DataQueryOpenController 的两个 @SaIgnore 端点：
 // 短码有效 + 已启用 + 未过截止 + 次数未用完 + 匿名/登录要求 + Redis 限流。
-// ============================================================
 const DATAQUERY_OPEN_ANON_ROUTE: ManualRoute = {
   name: 'dataquery-open-anon',
   path: '/dq/:code',
@@ -293,7 +283,6 @@ const DATAQUERY_OPEN_ANON_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260811-企业微信帮助中心 → 视频培训库（独立路由页）
 // 点击 wecom-services.vue 右上角「查看更多」打开。
 //   router.push  → SPA 内部跳转（保留主框架）
@@ -302,7 +291,6 @@ const DATAQUERY_OPEN_ANON_ROUTE: ManualRoute = {
 // 注意：path 改用 /wecom/training 而不是嵌套在 /wecom 下，
 //   避免受 /wecom 父路由的 layout.base 继承影响。
 // name 用连字符无下划线 → 走 singleLevel 分支 → 正确解析 layout.blank$view.wecom_training
-// ============================================================
 const WECOM_TRAINING_ROUTE: ManualRoute = {
   name: 'wecom-training',
   path: '/wecom/training',
@@ -318,7 +306,6 @@ const WECOM_TRAINING_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260810-【修复 /system/role 空白页】直接把 system/role 注册为 builtin constant route。
 //
 // 为什么不能依赖后端菜单数据？
@@ -332,7 +319,6 @@ const WECOM_TRAINING_ROUTE: ManualRoute = {
 // 3. 把它注册为 builtin constant route 后，无论后端菜单数据格式如何，
 //    vue-router 启动时立即生效，名字固定为 'system-role'（连字符，无下划线），
 //    才能走 singleLevel 分支正确解析 layout.base$view.system_role。
-// ============================================================
 const SYSTEM_ROLE_ROUTE: ManualRoute = {
   name: 'system-role',
   path: '/system/role',
@@ -384,7 +370,6 @@ const SYSTEM_USER_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260812-企业微信服务页「应用」9 个图标 → 独立新窗口打开（无系统导航，纯内容）
 //
 // 技术要点：
@@ -399,7 +384,6 @@ const SYSTEM_USER_ROUTE: ManualRoute = {
 //    整页就是子组件内容，与用户对照的 /personnel/index 效果一致。
 // 4) path 前缀统一为 /svc/*：避免与 /system/role、/menu-admin/home、/app-classify、
 //    /system/system/temp/migrate/* 等已存在的 BaseLayout 版路由 path 冲突。
-// ============================================================
 const SVC_BASIC_ROUTE: ManualRoute = {
   name: 'svc-basic',
   path: '/svc/basic',
@@ -428,12 +412,10 @@ const SVC_BASIC_COPY_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260813-安全备份：/svc/backup
 // 由 wecom-services「安全备份」卡片 window.open 新窗口打开。
 // layout.blank + view.backup：纯内容页、无系统导航（与 /svc/basic 系列一致）。
 // view key `backup` 已在 extended-views 注册（@/views/_common/backup/index.vue）。
-// ============================================================
 const SVC_BACKUP_ROUTE: ManualRoute = {
   name: 'svc-backup',
   path: '/svc/backup',
@@ -447,12 +429,10 @@ const SVC_BACKUP_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260813-招标采购交易平台：/svc/bidding
 // 由服务页或其他入口 window.open 新窗口打开，展示招标采购平台演示页面。
 // layout.blank + view.bidding：纯内容页、无系统导航（与 /svc/basic 系列一致）。
 // view key `bidding` 已在 extended-views 注册（@/views/_common/bidding/index.vue）。
-// ============================================================
 const SVC_BIDDING_ROUTE: ManualRoute = {
   name: 'svc-bidding',
   path: '/svc/bidding',
@@ -466,7 +446,6 @@ const SVC_BIDDING_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260813-系统监控菜单 → 纯内容监控页面（无系统导航，效果同 /personnel/index）
 //
 // basic-settings-copy 左侧菜单点击后，router.push 到这些路由直接打开对应监控页面。
@@ -481,7 +460,6 @@ const SVC_BIDDING_ROUTE: ManualRoute = {
 // 4) 不用 iframe：SPA 原生路由跳转，无 iframe 开销，页面也不带系统导航框架。
 // 5) path 统一 /svc/monitor/*，避免与带系统导航的原路由（/monitor/monitor/m/*、
 //    /workflow/monitor/*、/system/system/temp/migrate/*）冲突。
-// ============================================================
 const SVC_MONITOR_PERFORMANCE_ROUTE: ManualRoute = {
   name: 'svc-monitor-performance',
   path: '/svc/monitor/performance',
@@ -675,14 +653,12 @@ const SVC_CLASSIFY_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260816-应用管理 / 业务管理 / 表单管理 空白布局直连
 // 由 wecom-services「应用管理/业务管理/表单管理」卡片新窗口打开。
 // 复用 elegant 自动生成的 view（app-admin / workflow_workflow_definition / formdesign），
 // layout.blank + /svc/* 前缀：纯内容页、无左侧菜单/顶栏/页签/面包屑，
 // 且不与原 BaseLayout 版菜单路由（/app-admin、/workflow/workflow/definition、
 // /formdesign）的 path 冲突。
-// ============================================================
 const SVC_APP_ADMIN_ROUTE: ManualRoute = {
   name: 'svc-app-admin',
   path: '/svc/app-admin',
@@ -720,12 +696,10 @@ const SVC_FORMDESIGN_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260812-登录页面设置功能
 // 点击 wecom-services.vue「登录页面设置」卡片 → 新窗口打开 /svc/login-settings
 // 点设置页的「编辑」按钮 → 新窗口打开 /svc/login-editor/:templateId
 // name 用连字符无下划线 → singleLevel 分支正确解析 layout.blank$view.xxx
-// ============================================================
 const SVC_LOGIN_SETTINGS_ROUTE: ManualRoute = {
   name: 'svc-login-settings',
   path: '/svc/login-settings',
@@ -751,12 +725,10 @@ const SVC_LOGIN_EDITOR_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20260825-项目详情V2（全功能模块：26个标签页静态页面）
 // 路由：/project/detail-v2
 // name 用连字符无下划线 → singleLevel 分支正确解析 layout.base$view.project_detail_v2
 // view key 在 extended-views.ts 中注册
-// ============================================================
 const PROJECT_DETAIL_V2_ROUTE: ManualRoute = {
   name: 'project-detail-v2',
   path: '/project/detail-v2',
@@ -884,7 +856,6 @@ const WORKFLOW_BUSINESS_TABLE_ROUTE: ManualRoute = {
   }
 };
 
-// ============================================================
 // 20261113-chenweihua：文档编辑主区页（/file-editor/:fileId）。
 //
 // 为什么放 builtin：入口是文件管理/文件库点开一份 Office 文档时 router.push 过来的，
@@ -901,7 +872,6 @@ const WORKFLOW_BUSINESS_TABLE_ROUTE: ManualRoute = {
 //   （嵌入态数据真源在服务端），销毁等于把未保存的编辑直接丢掉；
 //   组件内另有 onBeforeRouteLeave 脏数据确认兜底，两道一起才安全。
 // noPadding：编辑区要贴边铺满，框架的 16px 内边距会把编辑器挤小一圈。
-// ============================================================
 const FILE_EDITOR_ROUTE: ManualRoute = {
   name: 'file-editor',
   path: '/file-editor/:fileId',
@@ -963,7 +933,6 @@ const builtinRoutes: ManualRoute[] = [
   SVC_FORMDESIGN_ROUTE,
   SVC_LOGIN_SETTINGS_ROUTE,
   SVC_LOGIN_EDITOR_ROUTE,
-  // ============================================================
   // 20260826-旧端入口兼容路由：避免历史菜单链接点击 404
   // - /dangzheng（旧版党员门户首页）→ /info/system
   // - /infoSpecialDetail（旧版图文专题）→ /info/portal
@@ -971,7 +940,6 @@ const builtinRoutes: ManualRoute[] = [
   // 20261123：专题功能整条下线（/info/special 页面与后端 /fe/info-c/special 已删除），
   // 两个旧专题深链改为落到信息首页，避免历史书签变成 404。
   // 旧版 /article/:infoId 由信息详情页 route.query.id 兼容，路由层不再维护
-  // ============================================================
   {
     name: 'legacy-dangzheng',
     path: '/dangzheng',

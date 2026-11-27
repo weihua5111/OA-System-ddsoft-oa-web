@@ -65,7 +65,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const submitting = ref(false);
 
 // 表单数据 - 完全对应j前端字段
@@ -711,7 +711,7 @@ const structureSelectValue = computed(() => {
   return Number(v);
 });
 
-// ==================== 方法 ====================
+// 方法
 
 function unwrapPayload(res: any) {
   if (res == null) return null;
@@ -1234,7 +1234,7 @@ async function handleSubmit() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadMenuAllList();
   syncParentForCreate();

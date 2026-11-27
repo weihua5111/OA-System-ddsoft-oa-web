@@ -6,9 +6,7 @@ import { reactive } from 'vue';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与字典
-// ============================================================
 
 export type TicketCategory = 'quality' | 'delivery' | 'tech' | 'finance' | 'policy' | 'complaint';
 export type TicketPriority = 'urgent' | 'high' | 'medium' | 'low';
@@ -49,9 +47,7 @@ export const ticketPriorityTagType: Record<TicketPriority, 'default' | 'info' | 
   low: 'default'
 };
 
-// ============================================================
 // SLA 口径（唯一来源）：响应时限 = 受理动作，解决时限 = 给出解决方案
-// ============================================================
 
 export const SLA_RESPONSE_HOURS: Record<TicketPriority, number> = { urgent: 2, high: 8, medium: 24, low: 48 };
 export const SLA_RESOLVE_HOURS: Record<TicketPriority, number> = { urgent: 24, high: 72, medium: 168, low: 336 };
@@ -97,9 +93,7 @@ export interface KnowledgeArticle {
   updatedAt: string;
 }
 
-// ============================================================
 // 种子（20 工单 + 8 知识条目；活跃工单相对当前时刻播种，保证 SLA 状态可复现）
-// ============================================================
 
 function fmtTime(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -485,9 +479,7 @@ export const knowledgeSeed: KnowledgeArticle[] = [
   }
 ];
 
-// ============================================================
 // 状态
-// ============================================================
 
 export const svdb = reactive({
   // 20261115-chenweihua：显式标注 map<Ticket>，否则推导出的元素类型会把 satisfaction 定成必填字段，
@@ -509,9 +501,7 @@ export function resetService(): void {
   svdb.knowledge = knowledgeSeed.map(k => ({ ...k }));
 }
 
-// ============================================================
 // 派生口径（阈值与判定只在这里）
-// ============================================================
 
 let seq = 9600;
 function nextId(prefix: string): string {
@@ -605,9 +595,7 @@ export function serviceMetrics(): ServiceMetrics {
   };
 }
 
-// ============================================================
 // 动作（校验失败 pushToast 点名原因，不静默 return）
-// ============================================================
 
 export interface CreateTicketInput {
   partnerId: string;

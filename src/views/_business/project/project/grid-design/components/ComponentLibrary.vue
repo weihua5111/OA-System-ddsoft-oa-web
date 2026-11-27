@@ -43,7 +43,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 搜索关键词 */
 const searchKeyword = ref('');
@@ -247,7 +247,7 @@ const filteredCategories = computed(() => {
 /** 分类键列表 */
 const categoryKeys = computed(() => Object.keys(filteredCategories.value));
 
-// ========== 函数定义 ==========
+// 函数定义
 
 /** 拖拽开始 */
 function handleDragStart(event: DragEvent, component: GridComponentOption) {

@@ -28,7 +28,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ✅ 20260604-100%对齐：权限设置弹窗组件（8个Tab页）
+// 20260604-100%对齐：权限设置弹窗组件（8个Tab页）
 
 // Tab页定义
 const tabList = computed(() => [
@@ -78,7 +78,7 @@ interface Props {
   visible: boolean;
   fileId: number | null;
   fileName?: string;
-  fileHref?: string; // ✅ 20260604-100%对齐：添加fileHref用于API调用
+  fileHref?: string; // 20260604-100%对齐：添加fileHref用于API调用
 }
 
 // 对话框可见性
@@ -138,7 +138,7 @@ watch(
 async function loadAuthData() {
   loading.value = true;
   try {
-    // ✅ 20260604-100%对齐：使用旧系统API路径和参数结构
+    // 20260604-100%对齐：使用旧系统API路径和参数结构
     // 使用fileHref作为fileName参数
     const fileName = props.fileHref || props.fileName || '';
 
@@ -158,7 +158,7 @@ async function loadAuthData() {
     // 清空当前列表
     authList.splice(0, authList.length, [], [], [], [], [], []);
 
-    // ✅ 20260604-100%对齐：解析旧系统返回结构
+    // 20260604-100%对齐：解析旧系统返回结构
     // [{ type: 'user', data: [...] }, { type: 'role', data: [...] }, ...]
     const userData = data.find((item: any) => item.type === 'user');
     if (userData && userData.data) {
@@ -199,7 +199,7 @@ async function loadAuthData() {
 // Tab切换
 function handleTabChange(index: number) {
   activeTab.value = index;
-  // ✅ 20260604-100%对齐：切换Tab时重新加载对应权限数据
+  // 20260604-100%对齐：切换Tab时重新加载对应权限数据
   if (index < 6) {
     loadAuthData();
   }
@@ -293,7 +293,7 @@ function handleClearAuth(type: number) {
   authList[type] = [];
 }
 
-// ✅ 20260604-100%对齐：确认授权（使用旧系统API结构）
+// 20260604-100%对齐：确认授权（使用旧系统API结构）
 async function handleConfirm() {
   // 20261104-chenweihua：请求层的防重提交已整体删除（本模块写接口参数在 query 上、请求体恒为空，误伤严重），
   // 防重下沉到点击这一层：submitLoading 在途时忽略重复点击。Tab7 的批量授权提交只从本入口进来，一并覆盖；
@@ -392,7 +392,7 @@ async function handleConfirm() {
   }
 }
 
-// ✅ 20260604-100%对齐：构建旧系统API参数结构
+// 20260604-100%对齐：构建旧系统API参数结构
 function buildOperationData(
   fileName: string,
   method: 'add' | 'del',
@@ -433,7 +433,7 @@ function buildOperationData(
   return data;
 }
 
-// ✅ 20260604-100%对齐：批量设置权限
+// 20260604-100%对齐：批量设置权限
 async function handleBatchSetAuthority() {
   try {
     const fileName = props.fileHref || props.fileName || '';
@@ -500,7 +500,7 @@ function handleClose() {
     class="file-auth-dialog"
     @close="handleClose"
   >
-    <!-- ✅ 20260604-100%对齐：权限设置弹窗组件 -->
+    <!-- 20260604-100%对齐：权限设置弹窗组件 -->
     <!-- 8个Tab页：访问、下载、编辑、删除、新建、所有者、批量设置、筛选查看 -->
     <div class="auth-tabs">
       <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
@@ -754,7 +754,7 @@ function handleClose() {
     }
   }
 
-  // ✅ 20260604-100%对齐：批量设置样式
+  // 20260604-100%对齐：批量设置样式
   .batch-setting {
     padding: 16px;
     min-height: 350px;

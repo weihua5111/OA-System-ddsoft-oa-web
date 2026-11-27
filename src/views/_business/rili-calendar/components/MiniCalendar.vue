@@ -149,7 +149,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? $t('calendar.todaySh
   vertical-align: middle;
 }
 
-/* ---------- 迷你日历表头 ---------- */
+/* 迷你日历表头 */
 .calendar-date-header {
   display: flex;
   justify-content: space-between;
@@ -235,7 +235,7 @@ const miniDayText = (cell: CalendarCell) => (cell.isToday ? $t('calendar.todaySh
   left: -6px;
 }
 
-/* ---------- 迷你日历网格 ---------- */
+/* 迷你日历网格 */
 .calendar-month {
   flex: 1;
   display: flex;

@@ -5,9 +5,7 @@
  * @version 1.0.0
  */
 
-// ============================================================
 // 表单市场类型
-// ============================================================
 
 /** 表单模板 */
 export interface MarketFormTemplate {
@@ -53,9 +51,7 @@ export interface MarketFormTemplateListResp {
   pageSize: number;
 }
 
-// ============================================================
 // 流程市场类型
-// ============================================================
 
 /** 流程模板 */
 export interface MarketProcessTemplate {
@@ -103,9 +99,7 @@ export interface MarketProcessTemplateListResp {
   pageSize: number;
 }
 
-// ============================================================
 // 百科类型
-// ============================================================
 
 /** 百科词条 */
 export interface WikiEntry {

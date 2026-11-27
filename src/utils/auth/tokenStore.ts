@@ -5,7 +5,7 @@
  * XSS 因此无法像读 localStorage 那样一次性窃走长期凭据。代价是刷新页面即丢失，
  * 靠 HttpOnly 的 refresh cookie 静默换发（见 ensureSessionToken）。
  *
- * ===================== 兄弟应用 / 跨应用接入须知 =====================
+ * 兄弟应用 / 跨应用接入须知
  *
  * 本应用已停止向 localStorage 写入 sso_token（SSO_KEYS.TOKEN）。如果你在别的前端里
  * 用 localStorage.getItem('sso_token') 取令牌，现在拿到的一定是 null —— 不是 bug，
@@ -33,7 +33,7 @@
 let accessToken = '';
 
 /**
- * 登录标记 cookie（存在性位，**非凭据**）
+ * 登录标记 cookie（存在性位，非凭据）
  *
  * 20261018-chenweihua：修「登录页冷启动必打一次 POST /auth/refresh → 控制台 401」。
  * HttpOnly 的 refresh cookie 前端读不到，「这台浏览器有没有可能还在登录态」不发请求
@@ -74,7 +74,7 @@ function markerAttrs(): string {
 
 /**
  * 读取「这台浏览器是否登过录」的存在性位（jsdom 与真实浏览器的 cookie 串都以「; 」分隔）。
- * 精确匹配值 '1'（写入端恒定如此）：清标记在个别 cookie 罐实现里可能残留**空值**同名 cookie
+ * 精确匹配值 '1'（写入端恒定如此）：清标记在个别 cookie 罐实现里可能残留空值同名 cookie
  * （max-age=0 的过期判定在假时钟下不保证立刻生效），只认非空值可把这类残留一律视为「无标记」。
  */
 function hasSessionMarker(): boolean {
@@ -89,7 +89,7 @@ function writeSessionMarker(): void {
 /**
  * 清除标记（登出 / 后端确认凭据失效时调用）。
  * max-age=0 是浏览器标准写法；同时带 expires=epoch 是为了在单测的假时钟（fake timers
- * 冻结 Date.now）下也**必然**判定过期 —— jsdom 对「过期时刻恰好等于当前时刻」的
+ * 冻结 Date.now）下也必然判定过期 —— jsdom 对「过期时刻恰好等于当前时刻」的
  * max-age=0 处理不确定，双保险不影响真实浏览器（规范：两者同现时 max-age 优先）。
  */
 function removeSessionMarker(): void {
@@ -144,7 +144,7 @@ export type RedeemResult =
   | 'ok'
   /** 后端明确拒绝：这个 refresh 令牌已失效（过期/被吊销/已登出）—— 只有这里才该清登录态 */
   | 'unauthorized'
-  /** 暂时拿不到：网络不可达、超时、后端重启、5xx —— 会话可能仍然有效，**绝不能**据此清登录态 */
+  /** 暂时拿不到：网络不可达、超时、后端重启、5xx —— 会话可能仍然有效，绝不能据此清登录态 */
   | 'unavailable';
 let bootstrapping: Promise<RedeemResult> | null = null;
 
@@ -169,11 +169,11 @@ async function redeem(): Promise<RedeemResult> {
     }
     return isAuthFailureResponse(error) ? 'unauthorized' : 'unavailable';
   } catch (e) {
-    // 🔴 这里必须和上面走同一套分类，不能一律按 unavailable 处理。
+    // 这里必须和上面走同一套分类，不能一律按 unavailable 处理。
     // 业务码非 0/200 时后端返回的是标准 R 外壳（如 {"code":500,"msg":"登录状态已失效..."}），
     // 但请求层 isBackendSuccess 判失败 → 抛 AxiosError(BACKEND_ERROR_CODE) →
-    // `flatRequest` 对该 code **主动 re-throw**（packages/axios/src/index.ts 的 catch，
-    // 20260729 为让调用方 .catch 能捕获业务错误而改）⇒ 这里是**唯一**能拿到它的地方。
+    // `flatRequest` 对该 code 主动 re-throw（packages/axios/src/index.ts 的 catch，
+    // 20260729 为让调用方 .catch 能捕获业务错误而改）⇒ 这里是唯一能拿到它的地方。
     // 若在这里无差别 return 'unavailable'，「refresh cookie 真的没了」就会被当成网络抖动，
     // 留着一个已经死掉的登录态 —— 与后端语义相反，且永远不会自愈。
     return classifyRedeemFailure(e, '换发请求异常');
@@ -215,7 +215,7 @@ const CREDENTIAL_INVALID_MSG = /登录状态已失效|登录已过期|未登录|
  * 判定换发失败是否源于「凭据无效」。
  *
  * 后端 refresh 失效时走两条路（见 AuthController#refresh）：
- *   · HTTP 200 + `R.fail("登录状态已失效，请重新登录")` —— **业务码是 500，不是 401**
+ *   · HTTP 200 + `R.fail("登录状态已失效，请重新登录")` —— 业务码是 500，不是 401
  *   · HTTP 401/403 —— 鉴权层直接拒绝
  * 网络错误、5xx 状态码、超时都不算：那说明「不知道」，而不知道 ≠ 失效。
  *
@@ -267,15 +267,15 @@ let lastRedeemResult: RedeemResult | null = null;
  * 换发失败后的冷却窗口（毫秒）。
  *
  * 20261013-chenweihua：实测后端日志里一次「保存点不动」的时间窗内，
- * `/auth/refresh` 被调了 **61 次**（08:26:03–08:26:26，每次 0–1ms 业务失败），
+ * `/auth/refresh` 被调了 61 次（08:26:03–08:26:26，每次 0–1ms 业务失败），
  * 同期 `/studio/page` 401 共 24 次。
  *
- * 根因：`redeemOnce()` 的合并只对**并发在飞**的调用有效，而后端判定 refresh
+ * 根因：`redeemOnce()` 的合并只对并发在飞的调用有效，而后端判定 refresh
  * 无效只要 0–1ms —— 请求早返回、`bootstrapping` 立刻被 `.finally` 清空，
  * 于是自动保存每 1.5 秒排期一轮、每轮 401 都触发一次「全新」的换发：
  * 合并层一次都没生效，串行重试完全没被抑制。
  *
- * 冷却期内**不再打后端**，直接复用上一次结果。这既止住风暴，也避免
+ * 冷却期内不再打后端，直接复用上一次结果。这既止住风暴，也避免
  * 「一次性消费的 refresh token」被这些注定失败的请求继续消耗。
  *
  * 只在失败后冷却：成功换到令牌说明凭据健康，必须立刻允许再次换发（正常续期）。
@@ -302,7 +302,7 @@ function redeemOnce(): Promise<RedeemResult> {
     return Promise.resolve('unauthorized');
   }
   // 冷却期内直接复用上次结论：一个注定失败的请求不该再消耗一次轮换机会。
-  // 注意这里返回的是**已确定**的结果而非在飞 Promise，因此不会与 bootstrapping 竞争。
+  // 注意这里返回的是已确定的结果而非在飞 Promise，因此不会与 bootstrapping 竞争。
   if (inFailureCooldown() && lastRedeemResult !== 'ok') {
     return Promise.resolve(lastRedeemResult ?? 'unavailable');
   }
@@ -312,7 +312,7 @@ function redeemOnce(): Promise<RedeemResult> {
         lastRedeemResult = result;
         // 后端明确拒绝（unauthorized）⇒ 标记对应的 refresh cookie 确认已死，
         // 顺手清除：下次冷启动被上方的门控静默，不再重复白吃一个 401（自愈闭环）。
-        // 'unavailable' **绝不**清除 —— 网络抖动/后端重启时会话可能仍然有效，
+        // 'unavailable' 绝不清除 —— 网络抖动/后端重启时会话可能仍然有效，
         // 标记是「继续探测的资格」而不是结论，必须保留到下一次窗口重试。
         if (result === 'unauthorized') {
           removeSessionMarker();
@@ -335,14 +335,14 @@ export function wasLastRedeemUnavailable(): boolean {
 }
 
 /**
- * 当前是否**确定**处于「登录态已失效」状态。
+ * 当前是否确定处于「登录态已失效」状态。
  *
  * 20261013-chenweihua：给调用方一个明确的判据，用来把「登录态断了」与
  * 「内容没存上」区分开。典型场景是 Studio 保存失败 —— 真实原因是令牌失效，
  * 但提示只说「当前页面未保存到服务器，请重试」，用户会反复点重试，
  * 而只要登录态没恢复，点多少次都不会成功（实测：保存 401 共 24 次、0 次成功）。
  *
- * 判据：内存里没有令牌，且最近一次换发后端**明确**答复凭据无效。
+ * 判据：内存里没有令牌，且最近一次换发后端明确答复凭据无效。
  * 只有 'unauthorized' 算数 —— 'unavailable'（网络抖/后端重启）不代表会话没了。
  */
 export function isSessionCredentialInvalid(): boolean {

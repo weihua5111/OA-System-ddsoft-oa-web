@@ -123,9 +123,7 @@ function resolveRoute(router: Router, path: string): RouteLocationNormalized | n
 export function setupSmartPreload(router: Router, options: Partial<PreloadOptions> = {}): void {
   const opts: PreloadOptions = { ...DEFAULT_OPTIONS, ...options };
 
-  // ============================================================
   // 策略 1：鼠标 hover 菜单项触发预加载
-  // ============================================================
   if (opts.enableHover) {
     let hoverTimer: number | null = null;
     let hoveredPath: string | null = null;
@@ -178,9 +176,7 @@ export function setupSmartPreload(router: Router, options: Partial<PreloadOption
     );
   }
 
-  // ============================================================
   // 策略 2：链接进入视口触发预加载（适合卡片列表 / 推荐位）
-  // ============================================================
   if (opts.enableViewport && 'IntersectionObserver' in window) {
     const observedElements = new WeakMap<Element, string>();
 
@@ -257,9 +253,7 @@ export function setupSmartPreload(router: Router, options: Partial<PreloadOption
     domObserver.observe(document.body, { childList: true, subtree: true });
   }
 
-  // ============================================================
   // 策略 3：浏览器空闲期预加载（基于浏览历史预测）
-  // ============================================================
   if (opts.enableIdle && 'requestIdleCallback' in window) {
     const scheduleIdlePreload = () => {
       (window as any).requestIdleCallback(

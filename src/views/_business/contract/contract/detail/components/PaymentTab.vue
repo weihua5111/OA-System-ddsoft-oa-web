@@ -39,7 +39,7 @@ import { getLocale } from '@/utils/format';
 import type { ContractDetail, PaymentPlanItem, PaymentRecord } from '../../types';
 import { addPaymentRecord, deletePaymentPlan, deletePaymentRecord, savePaymentPlan } from '../../api';
 
-// ==================== Props 定义 ====================
+// Props 定义
 
 interface Props {
   /** 合同详情数据 */
@@ -59,7 +59,7 @@ const props = withDefaults(defineProps<Props>(), {
   editable: true
 });
 
-// ==================== Emits 定义 ====================
+// Emits 定义
 
 const emit = defineEmits<{
   (e: 'refresh'): void;
@@ -67,7 +67,7 @@ const emit = defineEmits<{
   (e: 'update:paymentRecordList', list: PaymentRecord[]): void;
 }>();
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 付款方式选项 */
 const PAYMENT_METHOD_OPTIONS: SelectOption[] = [
@@ -81,7 +81,7 @@ const PAYMENT_METHOD_OPTIONS: SelectOption[] = [
   { label: '其他', value: 'other' }
 ];
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const message = useMessage();
 
@@ -122,7 +122,7 @@ const editingId = ref<string | null>(null);
 /** 加载状态 */
 const loading = ref(false);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 合同总金额 */
 const totalAmount = computed(() => {
@@ -186,7 +186,7 @@ const planVsActualList = computed(() => {
   );
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 /** 付款计划表格列 */
 const planColumns: DataTableColumns<PaymentPlanItem> = [
@@ -324,7 +324,7 @@ const recordColumns: DataTableColumns<PaymentRecord> = [
   }
 ];
 
-// ==================== 可编辑表格列 ====================
+// 可编辑表格列
 
 /** 带操作列的付款计划表格列 */
 const planColumnsWithActions = computed(() => {
@@ -416,7 +416,7 @@ const recordColumnsWithActions = computed(() => {
   ];
 });
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /** 格式化金额 */
 function formatMoney(amount: number): string {

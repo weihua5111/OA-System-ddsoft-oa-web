@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import type { PmProject } from '@/types/api/pm';
 import PmHealthBadge from '@/views/pm/components/PmHealthBadge.vue';
 import PmPriorityTag from '@/views/pm/components/PmPriorityTag.vue';
-import { fmtRange, statusMeta } from './project-meta';
+import { fmtRange, showsHealth, statusMeta } from './project-meta';
 
 defineProps<{ projects: PmProject[] }>();
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'health', id: string): void }>();
@@ -25,7 +25,12 @@ function overdue(p: PmProject): boolean {
       </div>
       <div class="card-code">{{ p.projectCode || '—' }}</div>
       <div class="card-badges">
-        <PmHealthBadge :health="p.health" :manual="p.healthManual" @detail="emit('health', p.id)" />
+        <PmHealthBadge
+          v-if="showsHealth(p.status)"
+          :health="p.health"
+          :manual="p.healthManual"
+          @detail="emit('health', p.id)"
+        />
         <PmPriorityTag :priority="p.priority" />
       </div>
       <div class="card-progress">
@@ -52,15 +57,18 @@ function overdue(p: PmProject): boolean {
 .project-card {
   padding: 14px 16px;
   border: 1px solid var(--line-color);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--surface-bg-color);
   cursor: pointer;
   transition:
     border-color 0.15s,
-    background-color 0.15s;
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 .project-card:hover {
   border-color: rgb(var(--primary-color));
+  box-shadow: 0 6px 18px rgb(var(--base-text-color) / 0.08);
+  transform: translateY(-1px);
 }
 .card-head {
   display: flex;

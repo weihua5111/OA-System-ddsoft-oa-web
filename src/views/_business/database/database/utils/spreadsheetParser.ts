@@ -39,7 +39,7 @@ const MAX_CELL_LENGTH = 2000;
 /**
  * 规范化二维行数组：剔掉整行空白、统一单元格文本
  *
- * <p>⚠️ 这里<b>不剥表头</b>。{@code XLSX.utils.sheet_to_json} 用
+ * <p> 这里<b>不剥表头</b>。{@code XLSX.utils.sheet_to_json} 用
  * {@code header:1} 时，返回的第 0 行就是表头，但它和后面的数据行长得
  * 一模一样（都是字符串数组），代码无法可靠区分。</p>
  *
@@ -97,7 +97,7 @@ export async function parseSpreadsheetFile(file: File): Promise<SpreadsheetParse
   // CSV 走文本通道：Excel 存成 CSV 时常用 UTF-8 BOM，
   // 直接丢给 XLSX 的二进制解析路径会得到乱码或直接报错。
   //
-  // ⚠️ 这里<b>不需要</b>手动剥 BOM：TextDecoder 的 utf-8 解码器默认就会
+  // 这里<b>不需要</b>手动剥 BOM：TextDecoder 的 utf-8 解码器默认就会
   // 消费掉 BOM（实测首字符码点直接是 'i'，不是 U+FEFF）。
   // 之前额外写了一行 replace 剥 BOM，实测整行删掉后测试同样全绿 ——
   // 那是一行永不生效的死代码，留着只会让人误以为「BOM 是这里处理的」。

@@ -157,7 +157,7 @@
   font-size: 11px;
 } /* WangEditor */
 /* 20260629-陈伟华-新增：专业编辑器（Umo Editor）—— Word 风格文档编辑器；
-   用 🌟 区分于普通 emoji 📝，强调"更专业" */
+   用 区分于普通 emoji ，强调"更专业" */
 .icon-umo:before {
   content: '🌟';
   font-size: 11px;

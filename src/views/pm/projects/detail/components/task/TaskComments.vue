@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// 20261127-chenweihua：评论 tab——@提及多选走 /pm/meta/users 远程搜索。
-// 共享 PmUserPicker 只支持单选（multiple prop 未实现），多选这里直接用 NSelect，缺口已报告。
+// 20261127-chenweihua：评论 tab——@提及多选走人员选择器（PmUserPicker multiple → UserSelector 弹窗）。
 import { ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-import { pmCommentApi, pmMetaApi } from '@/service/api/pm';
+import { pmCommentApi } from '@/service/api/pm';
 import { useAuthStore } from '@/store/modules/auth';
 import type { PmComment, PmTask } from '@/types/api/pm';
+import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import { errMsg } from './taskShared';
 
 const props = defineProps<{ task: PmTask; projectId: string }>();
@@ -17,8 +17,6 @@ const loading = ref(false);
 const error = ref('');
 const content = ref('');
 const mentions = ref<string[]>([]);
-const userOptions = ref<{ label: string; value: string }[]>([]);
-const userLoading = ref(false);
 const submitting = ref(false);
 
 const myId = String(auth.userInfo.user?.userId ?? '');
@@ -36,16 +34,6 @@ async function load() {
 }
 
 watch(() => props.task.id, load, { immediate: true });
-
-async function searchUsers(keyword: string) {
-  userLoading.value = true;
-  try {
-    const users = (await pmMetaApi.users(keyword)) || [];
-    userOptions.value = users.map(u => ({ label: u.nickName, value: String(u.userId) }));
-  } finally {
-    userLoading.value = false;
-  }
-}
 
 async function submit() {
   const text = content.value.trim();
@@ -109,18 +97,12 @@ async function removeComment(c: PmComment) {
     <div class="pm-comments__editor">
       <NInput v-model:value="content" type="textarea" :rows="2" placeholder="写下评论…" maxlength="2000" />
       <div class="pm-comments__actions">
-        <NSelect
-          v-model:value="mentions"
+        <PmUserPicker
+          v-model:model-values="mentions"
           multiple
-          filterable
-          remote
-          clearable
-          :options="userOptions"
-          :loading="userLoading"
+          size="small"
           placeholder="@提及成员（可多选）"
           class="pm-comments__mention"
-          @search="searchUsers"
-          @focus="searchUsers('')"
         />
         <NButton type="primary" size="small" :loading="submitting" :disabled="!content.trim()" @click="submit">
           发布

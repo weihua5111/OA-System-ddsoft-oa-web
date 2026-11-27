@@ -26,7 +26,7 @@ const emit = defineEmits<{
   (e: 'chat', userInfo: any): void;
 }>();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 用户详情 */
 const userInfo = ref<any>(null);
@@ -34,7 +34,7 @@ const userInfo = ref<any>(null);
 /** 加载状态 */
 const loading = ref(false);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 头像URL */
 const avatarUrl = computed(() => {
@@ -56,7 +56,7 @@ const isOnline = computed(() => {
   return status === 'online' || status === '1';
 });
 
-// ========== API 请求 ==========
+// API 请求
 
 /** 获取用户详情 */
 async function fetchUserDetail() {
@@ -84,7 +84,7 @@ async function fetchUserDetail() {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 头像加载失败 */
 function handleAvatarError(e: Event) {
@@ -97,7 +97,7 @@ function handleChat() {
   emit('chat', userInfo.value);
 }
 
-// ========== 监听器 ==========
+// 监听器
 
 watch(
   () => props.userId,

@@ -77,7 +77,7 @@ defineExpose({
 </script>
 
 <template>
-  <!-- ========== 主菜单（+号点击后） ========== -->
+  <!-- 主菜单（+号点击后） -->
   <div v-if="!activeSubmenu" class="plus-menu-popover">
     <div
       v-for="item in PLUS_MENU_ITEMS"
@@ -109,7 +109,7 @@ defineExpose({
     </div>
   </div>
 
-  <!-- ========== 子菜单：专家 ========== -->
+  <!-- 子菜单：专家 -->
   <div v-else-if="activeSubmenu === 'expert'" class="submenu-popover">
     <div class="submenu-popover__search">
       <span class="search-icon">
@@ -156,7 +156,7 @@ defineExpose({
     </div>
   </div>
 
-  <!-- ========== 子菜单：技能 ========== -->
+  <!-- 子菜单：技能 -->
   <div v-else-if="activeSubmenu === 'skill'" class="submenu-popover">
     <div class="submenu-popover__search">
       <span class="search-icon">
@@ -200,7 +200,7 @@ defineExpose({
     </div>
   </div>
 
-  <!-- ========== 子菜单：连接器 ========== -->
+  <!-- 子菜单：连接器 -->
   <div v-else-if="activeSubmenu === 'connector'" class="submenu-popover">
     <div class="submenu-popover__search">
       <span class="search-icon">
@@ -238,7 +238,7 @@ defineExpose({
     </div>
   </div>
 
-  <!-- ========== 子菜单：模式（占位，与顶部 ModeTabs 对应） ========== -->
+  <!-- 子菜单：模式（占位，与顶部 ModeTabs 对应） -->
   <div v-else-if="activeSubmenu === 'mode'" class="submenu-popover">
     <div class="submenu-popover__list">
       <div
@@ -289,7 +289,7 @@ defineExpose({
     </div>
   </div>
 
-  <!-- ========== 子菜单：添加文件（占位） ========== -->
+  <!-- 子菜单：添加文件（占位） -->
   <div v-else-if="activeSubmenu === 'file'" class="submenu-popover">
     <div class="submenu-popover__list">
       <div class="submenu-popover__item">

@@ -279,7 +279,7 @@ function trimReplayIds() {
  *   → +2414ms 快照带着房间里的旧值覆盖内存 → 点保存 → flush 要求服务端压实房间内存
  *   → DB 被旧值写回，新值彻底丢失。
  * 也就是说「已落库」不等于「房间见过」：HTTP 整页 PUT 绕开房间，房间那份内容就此滞后于 DB。
- * 所以这份判据覆盖的是「本机内容房间还没见过」，落库成功**不**销账，只有整页重放真正发出去才销。
+ * 所以这份判据覆盖的是「本机内容房间还没见过」，落库成功不销账，只有整页重放真正发出去才销。
  */
 export interface LocalAheadHooks {
   /** 该页的本机内容是否还没被房间见过：true 时快照以本机为准，不让房间旧内容覆盖 */
@@ -607,7 +607,7 @@ export function useOnlineCollab(projectId: Ref<string>) {
       return;
     }
     if (message.t === 'readonly') {
-      // 本页有人占着，转只读。这里**不能走 handleReject 的整页重放**：只读用户的重放
+      // 本页有人占着，转只读。这里不能走 handleReject 的整页重放：只读用户的重放
       // 一样会被服务端拦下，那会变成无限拉锯。正确处理是丢弃在途 op 并提示用户刷新。
       const pageId = typeof message.pageId === 'string' ? message.pageId : '';
       const holder = typeof message.holder === 'string' ? message.holder : '';
@@ -742,7 +742,7 @@ export function useOnlineCollab(projectId: Ref<string>) {
     disconnect();
     collabShare.value = null;
     activePid = pid;
-    // 序号与占用标记都必须在**任何新连接建立之前**清干净，不能放到 await 之后：
+    // 序号与占用标记都必须在任何新连接建立之前清干净，不能放到 await 之后：
     // 旧项目的 readonly 标记属于别的项目，留着会让新项目打开同名页时误判成被占；
     // 序号同理。放在 await 后虽然当前也安全（await 期间没有 WS，不可能有帧到达），
     // 但离意图隔了一次网络往返，后人在此插入逻辑就会踩坑。20261006-chenweihua

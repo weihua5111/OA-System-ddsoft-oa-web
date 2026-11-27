@@ -402,7 +402,7 @@ const hasPartyBContact = computed(() => {
  20261105-chenweihua 触发元素必须放进 #trigger：原先头像和人员卡片一起平铺在默认插槽，
                            NPopover 取不到 trigger，渲染即抛 [naive/getFirstSlotVNode]: slot[trigger] is empty，
                            并连带抛 [vueuc/follower]: slot[default] should have exactly one child。
-                           本夹具合同参与人为空所以没暴露，一旦有参与人就会刷屏。抄送人处同理。 
+                           本夹具合同参与人为空所以没暴露，一旦有参与人就会刷屏。抄送人处同理。
 -->
                       <template #trigger>
                         <NAvatar :size="32" round :src="getAvatarUrl(member)" />

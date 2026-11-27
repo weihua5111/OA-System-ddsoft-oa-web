@@ -23,7 +23,7 @@ import { getLocale } from '@/utils/format';
 import type { RankingItem, RankingResponse } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
 
-// ========== Props & Emits ==========
+// Props & Emits
 
 interface Props {
   config?: Record<string, any>;
@@ -40,7 +40,7 @@ const emit = defineEmits<{
   (e: 'userClick', userId: number): void;
 }>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -51,7 +51,7 @@ const rankings = shallowRef<RankingItem[]>([]);
 /** 更新时间 */
 const updateTime = ref<string>('');
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 排行榜类型选项 */
 const typeOptions = [
@@ -75,7 +75,7 @@ const currentTypeLabel = computed(() => {
   return option?.label || '排行榜';
 });
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 获取排名图标和颜色
@@ -185,7 +185,7 @@ async function handleRefresh() {
   emit('refresh');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /**
  * 组件挂载时加载数据

@@ -48,7 +48,7 @@ const pool = computed(() => {
 const pageTitle = computed(() => id.value);
 const sortBy = ref<'new' | 'hot'>('new');
 
-// ==================== 顶栏搜索（真实接口） ====================
+// 顶栏搜索（真实接口）
 
 /**
  * 20261114-chenweihua：顶栏搜索落点 = /help-docs/category/all?q=关键词。

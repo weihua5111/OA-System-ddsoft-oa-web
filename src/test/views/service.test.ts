@@ -147,7 +147,7 @@ vi.mock('@/store', () => ({
   })
 }));
 
-// ==================== 类型定义 ====================
+// 类型定义
 interface ServiceItem {
   id: number;
   name: string;
@@ -193,7 +193,7 @@ interface BannerItem {
   sort: number;
 }
 
-// ==================== 测试数据 ====================
+// 测试数据
 const mockServiceList: ServiceItem[] = [
   {
     id: 1,
@@ -329,7 +329,7 @@ const mockWorkOrdersResponse = {
   }
 };
 
-// ==================== 路由配置 ====================
+// 路由配置
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   {
@@ -359,7 +359,7 @@ const routes = [
   }
 ];
 
-// ==================== 测试用例 ====================
+// 测试用例
 describe('服务管理模块 - 页面加载测试', () => {
   beforeEach(() => {
     vi.clearAllMocks();

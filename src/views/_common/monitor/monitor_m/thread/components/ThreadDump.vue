@@ -47,7 +47,7 @@ defineOptions({ name: 'ThreadDump' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const threadStacks = ref<ThreadStackInfo[]>([]);
 const hotThreads = ref<ThreadInfo[]>([]);
@@ -60,7 +60,7 @@ const dumpText = ref('');
 const stateChartRef = ref<HTMLDivElement | null>(null);
 let stateChartInstance: echarts.ECharts | null = null;
 
-// ==================== 计算属性 ====================
+// 计算属性
 const filteredStacks = computed(() => {
   let result = threadStacks.value;
 
@@ -99,7 +99,7 @@ const stateStats = computed(() => {
   }));
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载线程堆栈 */
 async function loadThreadStacks() {
@@ -381,7 +381,7 @@ function downloadDump() {
   message.success('下载成功');
 }
 
-// ==================== 监听 ====================
+// 监听
 watch(
   () => props.project,
   () => {
@@ -390,7 +390,7 @@ watch(
   }
 );
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadThreadStacks();
   loadHotThreads();

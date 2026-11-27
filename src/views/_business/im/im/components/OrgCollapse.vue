@@ -76,7 +76,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 搜索关键字 */
 const searchValue = ref('');
@@ -124,7 +124,7 @@ const disabledIdSet = computed(() => new Set(props.userIds.map(String)));
 /** 收藏ID集合：用于渲染星标状态 */
 const favIdSet = computed(() => new Set(favData.value.map(u => String(u.id))));
 
-// ========== 格式化方法 ==========
+// 格式化方法
 
 /** 获取头像URL（后端字段为 avatar，历史字段为 photo） */
 function getAvatarUrl(user: DeptUser): string {
@@ -171,7 +171,7 @@ function unwrapList(res: any): any[] {
   return [];
 }
 
-// ========== API 请求 ==========
+// API 请求
 
 /** 获取收藏联系人 */
 async function fetchFavUsers() {
@@ -297,7 +297,7 @@ async function toggleFav(user: DeptUser) {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 点击用户 */
 function handleClickUser(user: DeptUser) {
@@ -336,7 +336,7 @@ function handleAvatarError(e: Event) {
   target.src = '/image/touxiang.svg';
 }
 
-// ========== 监听器 ==========
+// 监听器
 
 /** 搜索防抖 */
 watch(searchValue, val => {
@@ -350,7 +350,7 @@ watch(searchValue, val => {
   }
 });
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(() => {
   fetchDeptTree();

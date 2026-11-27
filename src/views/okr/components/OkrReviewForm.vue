@@ -3,16 +3,16 @@
  * OKR · 复盘表单（新建草稿 / 编辑草稿 / 沿用上季要点共用）
  *
  * 20261106-chenweihua：字段逐列对齐 `fe_okr_review` 与 `FeOkrReview`，四处纠正——
- * 1. 🔴 四个维度列是 `good_points` / `bad_points` / `learnings` / `next_actions`。
+ * 1. 四个维度列是 `good_points` / `bad_points` / `learnings` / `next_actions`。
  *    旧组件只有三个，且属性名叫 keepContent/improveContent/learnContent —— 后端实体里没有
  *    这三个属性，Jackson 直接忽略，于是「下季怎么改」整列永远为空，
  *    而那一列是复盘里唯一面向下一周期的动作项。
- * 2. 🔴 关联目标改回可空：`objective_id` 没有 NOT NULL 约束。旧组件把它当必填并写下
+ * 2. 关联目标改回可空：`objective_id` 没有 NOT NULL 约束。旧组件把它当必填并写下
  *    「复盘须挂在目标上」，等于关掉了周期级复盘（整支队伍一季的复盘）的录入口。
  * 3. 补 title / summary / ownerId / deptId：`title` 是 NOT NULL，
  *    旧表单没有标题输入框，保存必然报「复盘标题不能为空」；
  *    `owner_id` 决定 `@Translation` 回填的 ownerName 与署名归属，
- *    后端 saveDraft 新建分支**不会**自己填负责人，不传就是 null。
+ *    后端 saveDraft 新建分支不会自己填负责人，不传就是 null。
  * 4. 「保存草稿」与「提交」分开：后端只在 `/review/submit` 校验四维齐全，
  *    前端提前拦一道并显示缺哪几维，省一次必然报错的往返。
  */

@@ -136,7 +136,7 @@ export async function examRemove(resource: ExamResource, ids: string[]): Promise
   if (resp.error) throw resp.error;
 }
 
-/* ==================== 动作端点（后台态调用，契约见后端契约文档-P0 §5） ==================== */
+/* 动作端点（后台态调用，契约见后端契约文档-P0 §5） */
 
 async function post<T>(url: string, data?: unknown): Promise<T> {
   const resp = await request({ url, method: 'post', data });

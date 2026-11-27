@@ -36,7 +36,7 @@ import {
   TimeOutline
 } from '@vicons/ionicons5';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 签署状态枚举 */
 type SignStatus = 'unsigned' | 'pending' | 'signed' | 'rejected' | 'expired';
@@ -101,7 +101,7 @@ interface SignProgressItem {
   note?: string;
 }
 
-// ==================== Props 定义 ====================
+// Props 定义
 
 interface Props {
   /** 合同ID */
@@ -110,14 +110,14 @@ interface Props {
   contractName?: string;
 }
 
-// ==================== 组件状态 ====================
+// 组件状态
 
 const loading = ref(false);
 const signStatus = ref<SignStatus>('unsigned');
 const signers = ref<SignerInfo[]>([]);
 const signProgress = ref<SignProgressItem[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 const statusConfig = computed(() => SIGN_STATUS_MAP[signStatus.value]);
 
@@ -138,7 +138,7 @@ const signProgressPercentage = computed(() => {
   return Math.round((signedCount.value / totalSigners.value) * 100);
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 发起签署 */
 async function handleInitiateSign() {

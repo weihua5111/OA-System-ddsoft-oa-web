@@ -5,7 +5,7 @@
  * 目标：用户能像查普通表一样查表单动态数据 —— 分页、排序、导出、
  * 以及查看「已退役但仍有历史数据」的字段。
  *
- * 🔴 本页依赖的后端接口（截至 2026-10-13 全部尚未上线，运行中的
+ *  本页依赖的后端接口（截至 2026-10-13 全部尚未上线，运行中的
  *    后端实例对这些路径返回 `{"code":404,"msg":"接口不存在"}`）：
  *    - POST /workflow/formdata/query/cross-version  （F7.1）
  *    - POST /workflow/formdata/query/list           （F7.2/F7.3）
@@ -17,7 +17,7 @@
  *    上线前页面表现为「查询失败」并提示，不会白屏也不会假数据。
  *
  * 路由：由 elegant-router 自动生成（`pnpm gen-route`）。
- * ⚠️ 本次**刻意不跑** gen-route —— 同批次的另一个代理也在新增页面，
+ *  本次刻意不跑 gen-route —— 同批次的另一个代理也在新增页面，
  *    两个代理会争抢 src/router/elegant/routes.ts 与 imports.ts。
  *    期望路由见文件末尾 `EXPECTED_ROUTE` 注释，由主协调者统一生成。
  */
@@ -52,7 +52,7 @@ defineOptions({ name: 'FormCreateData' });
 const route = useRoute();
 const message = useMessage();
 
-// ===================== 查询条件 =====================
+// 查询条件
 
 /** 表单 key；支持 URL 带 ?formKey=fd_6 直接进来 */
 const formKey = ref<string>((route.query.formKey as string) || '');
@@ -62,7 +62,7 @@ const formKeyInput = ref<string>(formKey.value);
  * 全部可用版本号
  *
  * 来源：退役字段的 formVersion ∪ 用户输入的当前版本。
- * ⚠️ 没有独立的「列版本列表」接口（F7.1 只接受具体版本号），
+ *  没有独立的「列版本列表」接口（F7.1 只接受具体版本号），
  *    所以这里只能由退役字段反推 —— 用户需要查一个从未有过退役字段的
  *    历史版本时，得手动在「版本」输入框里补。
  */
@@ -74,7 +74,7 @@ const currentVersion = ref<number | null>(null);
 /** 真实行数；null = 尚未统计到 */
 const realRowCount = ref<number | null>(null);
 
-// ===================== 列表数据 =====================
+// 列表数据
 
 const rows = ref<FormDataRow[]>([]);
 const total = ref<number | null>(null);
@@ -87,7 +87,7 @@ const pageNum = ref(1);
 const pageSize = ref(20);
 const sorter = ref<DataTableSortState | null>(null);
 
-// ===================== 退役字段（FE8.5） =====================
+// 退役字段（FE8.5）
 
 const retiredFields = ref<RetiredField[]>([]);
 /** 只展示有历史数据的退役字段（recordCount > 0），以及未统计到的 */
@@ -101,7 +101,7 @@ const lineageFieldName = ref('');
 /**
  * 数据量标签语义（FE8.5 的核心：null 与 0 不能混）
  *
- * 🔴 三态必须区分：
+ *  三态必须区分：
  *   null = 后端没统计到 → 中性色 +「未统计」
  *   0    = 统计到确实是 0 → 成功色（关联它没有任何数据风险）
  *   >0   = 有历史数据   → 警示色（关联后这些数据会突然出现在新表单里）
@@ -146,7 +146,7 @@ const retiredColumns = computed<DataTableColumns<RetiredField>>(() => [
   }
 ]);
 
-// ===================== 数据加载 =====================
+// 数据加载
 
 /** 防止并发：切版本/改筛选时上一次请求还没回来 */
 let loadLock = false;
@@ -169,7 +169,7 @@ async function loadData() {
       pageSize: pageSize.value,
       ...(sorter.value?.orderBy ? { orderBy: String(sorter.value.orderBy) } : {})
     };
-    // 🔴 两条路径按「是否限定单一版本」分流，而不是统一走 cross-version：
+    // 两条路径按「是否限定单一版本」分流，而不是统一走 cross-version：
     //    单版本用 /query/list 更省（后端不用起线程池做 UNION），
     //    且两个接口都会按 lifecycle 裁掉退役字段、注入数据权限。
     //    /query/list 的返回体不含 versionStats/partial，这里补默认值 ——
@@ -240,7 +240,7 @@ async function loadRealCount() {
   }
 }
 
-// ===================== 交互 =====================
+// 交互
 
 function handleSearch() {
   const key = formKeyInput.value.trim();
@@ -275,19 +275,19 @@ function handleSorterChange(value: DataTableSortState | null) {
   loadData().catch(() => undefined);
 }
 
-// ===================== FE8.4 数据导出 =====================
+// FE8.4 数据导出
 
 const exporting = ref(false);
 
 /**
  * 导出 CSV
  *
- * 🔴 用 `/workflow/formdata/report/export` 而不是清单里写的
+ *  用 `/workflow/formdata/report/export` 而不是清单里写的
  *    `/database/export/*`：后者是 SQL 编辑器接口，要传 connectionId +
  *    手写 SQL，面向的是「连了哪台数据库」，与「按 formKey 导表单数据」
  *    不是一回事（详见 service/api/formdata.ts 的说明）。
  *
- * ⚠️ 后端把整个 CSV 一次性塞进 ByteArrayOutputStream（>50MB 只打日志），
+ *  后端把整个 CSV 一次性塞进 ByteArrayOutputStream（>50MB 只打日志），
  *    所以导出前用 realCount 提示用户数据量是必要的。
  */
 async function handleExport() {
@@ -326,11 +326,11 @@ function downloadBlob(blob: Blob, fileName: string) {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  // 🔴 必须 revoke：不清会让 Blob 常驻内存，导几次大表就把标签页撑爆。
+  // 必须 revoke：不清会让 Blob 常驻内存，导几次大表就把标签页撑爆。
   URL.revokeObjectURL(url);
 }
 
-// ===================== FE8.5 退役字段历史值 =====================
+// FE8.5 退役字段历史值
 
 function openRetiredModal() {
   retiredModalVisible.value = true;
@@ -363,7 +363,7 @@ const lineageColumns: DataTableColumns<FormFieldLineage> = [
     title: '是否存在',
     key: 'exists',
     width: 90,
-    // 🔴 显式分三态：exists=true/false/null（后端未判定）
+    // 显式分三态：exists=true/false/null（后端未判定）
     //    混成两态会把「不确定」说成「存在」，用户白跑一趟。
     render: row => (row.exists ? '存在' : '不存在')
   },
@@ -375,7 +375,7 @@ const lineageColumns: DataTableColumns<FormFieldLineage> = [
   }
 ];
 
-// ===================== 生命周期 =====================
+// 生命周期
 
 watch(formKey, () => {
   pageNum.value = 1;
@@ -461,7 +461,7 @@ const versionSummary = computed(() => {
 
     <!-- FE8.5 退役字段：只展示有历史数据的那些-->
     <!--
-      ⚠️ 用 `:show` + `@update:show` 而不是 `v-model:show`：
+       用 `:show` + `@update:show` 而不是 `v-model:show`：
          两者语义完全等价，但 v-model 的参数形式会触发
          vue/no-v-model-argument（本项目该规则是 error 级）。
     -->

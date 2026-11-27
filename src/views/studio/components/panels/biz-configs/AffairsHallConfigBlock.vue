@@ -2,7 +2,7 @@
   20261101-chenweihua
   AffairsHallConfigBlock — 办事平台设置块（画布节点悬浮工具条「设置」弹窗内）。
 
-  意图：把 /wecom/edit 里**能直接改观感**的那几项搬进画布，拖进来即可调：
+  意图：把 /wecom/edit 里能直接改观感的那几项搬进画布，拖进来即可调：
     系统名称 / 副标题 / 欢迎语 / 主题色 / Logo / 数据统计看板 / 导航菜单绑定 /
     Banner 轮播、应用入口、公告栏目。
   顶部通栏链接（headerLinks）与内容区 5 个区块（contentRows）牵涉应用/栏目选择器，
@@ -40,7 +40,7 @@ function commit(patch: Record<string, unknown>) {
   emit('commit', patch);
 }
 
-// ---------- 文本类字段：本地态 + 外部变化整体同步 ----------
+// 文本类字段：本地态 + 外部变化整体同步
 const systemName = ref('');
 const systemSubtitle = ref('');
 const welcomeText = ref('');
@@ -86,7 +86,7 @@ watch(cfg, syncState);
 /** 主题色色块回显：空值（跟随全局主题）时给大厅默认主色占位 */
 const themeColorSwatch = computed(() => themeColor.value || '#165DFF');
 
-// ---------- Logo 上传（统一附件服务，落相对 fileHref） ----------
+// Logo 上传（统一附件服务，落相对 fileHref）
 const logoInputRef = ref<HTMLInputElement | null>(null);
 const uploading = ref(false);
 
@@ -110,7 +110,7 @@ async function onLogoChoose(event: Event) {
   }
 }
 
-/** 清除 Logo：大厅会回退到 🏛️ 兜底图标 */
+/** 清除 Logo：大厅会回退到 兜底图标 */
 function clearLogo() {
   logoUrl.value = '';
   commit({ logoUrl: '' });

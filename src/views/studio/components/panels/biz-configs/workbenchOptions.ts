@@ -105,7 +105,7 @@ export function useCarouselOptions() {
   return { options, loading, load };
 }
 
-/* ============ design 契约 id 列表 -> studio viewer 扁平数据映射 ============ */
+/* design 契约 id 列表 -> studio viewer 扁平数据映射 */
 
 /**
  * 常用应用 id 列表 -> studio QuickEntry viewer 的 appList。

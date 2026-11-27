@@ -76,7 +76,7 @@ const currentUsername = computed(() => userStore.userInfo.username || userStore.
 
 const message = useMessage();
 
-// ========== 状态 ==========
+// 状态
 const loading = ref(false);
 const saving = ref(false);
 const classifyModalLoading = ref(false);
@@ -85,7 +85,7 @@ const viewType = ref<'list' | 'card'>('list');
 const currentPage = ref(1);
 const pageSize = ref(15);
 
-// ========== 分类数据 ==========
+// 分类数据
 interface TreeNode {
   key: string;
   label: string;
@@ -114,7 +114,7 @@ const tabArr = computed(() => [
   { name: '我购买的', value: '3', tag: null }
 ]);
 
-// ========== Modal 状态 ==========
+// Modal 状态
 const classifyModalVisible = ref(false);
 const classifyModalTitle = ref('新建应用分类');
 const editingClassifyId = ref<string | number | null>(null);
@@ -126,7 +126,7 @@ const appModalTitle = ref('新建应用');
 const editingAppUuid = ref<string | null>(null);
 const appModalLoading = ref(false);
 
-// ========== 分类表单 ==========
+// 分类表单
 const classifyForm = reactive({
   id: undefined as string | number | undefined,
   // 20261109-chenweihua：「上级分类」改为树下拉选择，值取分类节点 id（字符串，避免雪花号丢精度），
@@ -163,7 +163,7 @@ const classifyForm = reactive({
   groupParameter: ''
 });
 
-// ========== 应用表单 ==========
+// 应用表单
 const appForm = reactive<App>({
   uuid: undefined,
   appCode: '',
@@ -271,7 +271,7 @@ const menuDisplayOptions = [
   { label: '显示搜索', value: 4 }
 ];
 
-// ========== 辅助 ==========
+// 辅助
 // 20260816-陈伟华-统一附件上传：图片URL直接使用相对路径，由 Vite 代理转发到后端静态资源映射
 function getImageUrl(path?: string) {
   if (!path) return '';
@@ -294,7 +294,7 @@ function normalizeInteger(value: unknown): number | undefined {
   return Math.trunc(parsed);
 }
 
-// ========== 加载分类树 ==========
+// 加载分类树
 async function loadGroupSelect() {
   try {
     const res = await fetchGetAppClassifyTree();
@@ -333,7 +333,7 @@ function filterParentOptions(nodes: TreeNode[], excludeKey: string | number | nu
 
 const parentClassifyOptions = computed(() => filterParentOptions(groupSelect.value, editingClassifyId.value));
 
-// ========== 加载应用列表 ==========
+// 加载应用列表
 async function loadAppList() {
   loading.value = true;
   try {
@@ -448,7 +448,7 @@ const legacyColumns = computed(() => [
   }
 ]);
 
-// ========== 获取分类下的应用 ==========
+// 获取分类下的应用
 function getAppsByGroup(groupId: string | number): App[] {
   return allAppList.value.filter(app => {
     const groups = String(app.appGroup || '').split(',');
@@ -478,7 +478,7 @@ function isPublishedApp(app: App) {
     .includes('0');
 }
 
-// ========== 按钮操作 ==========
+// 按钮操作
 function handleAddClassify() {
   classifyModalTitle.value = '新建应用分类';
   editingClassifyId.value = null;
@@ -593,7 +593,7 @@ async function handleDeleteApp(row: App) {
   }
 }
 
-// ========== 保存分类 ==========
+// 保存分类
 async function handleSaveClassify() {
   if (!classifyForm.groupName) {
     message.warning('请输入分类名称');
@@ -613,7 +613,7 @@ async function handleSaveClassify() {
   }
 }
 
-// ========== 保存应用 ==========
+// 保存应用
 async function handleSaveApp() {
   if (!appForm.appName) {
     message.warning('请输入应用名称');
@@ -662,7 +662,7 @@ async function handleSaveApp() {
   }
 }
 
-// ========== 重置表单 ==========
+// 重置表单
 function resetClassifyForm() {
   Object.assign(classifyForm, {
     id: undefined,
@@ -759,7 +759,7 @@ function resetAppForm() {
   defaultUserNameList.value = '';
 }
 
-// ========== 上传（统一附件上传 custom-request） ==========
+// 上传（统一附件上传 custom-request）
 // 20260816-陈伟华-统一附件上传：不再细粒度控制文件 input 的 DOM，而是通过 n-upload 的 custom-request
 // 回调调用统一 uploadFile(file, 'filemanager') 上传，自动携带 Authorization，规避旧 :action 时 401。
 /** 上传单个文件，返回统一上传返回的相对路径（fileHref），上传失败返回空串 */
@@ -992,7 +992,7 @@ function handleFileConfirm(file: any) {
   fileSelectorVisible.value = false;
 }
 
-// ========== 打开应用 ==========
+// 打开应用
 // 20260816-陈伟华-应用管理-查看按钮：按【设置链接】字段当前配置值拼接地址，以新浏览器窗口打开
 // 20261109-chenweihua：解析规则抽到 utils/app-link.ts，与 /wecom 应用宫格共用，两个入口点开结果一致
 function openApp(row: App) {
@@ -1011,7 +1011,7 @@ onMounted(() => {
 <template>
   <div class="app-admin-page">
     <NSpin :show="loading" size="large">
-      <!-- ====== 顶部工具栏 ====== -->
+      <!-- 顶部工具栏 -->
       <div class="toolbar-bar">
         <NTabs v-model:value="activeTab" type="line" class="legacy-tabs">
           <NTabPane v-for="item in tabArr" :key="item.value" :name="item.value">
@@ -1024,7 +1024,7 @@ onMounted(() => {
         <div class="toolbar-right">
           <!--
  20261109-chenweihua：「办公应用详情页面」「应用市场」两个入口无实际用途，已移除；
-               「新建应用」是唯一的新增入口（列表视图没有 + 卡片），保留在工具栏首位 
+               「新建应用」是唯一的新增入口（列表视图没有 + 卡片），保留在工具栏首位
 -->
           <NSpace align="center" :wrap="true">
             <NButton type="primary" size="small" @click="handleAddApp">新建应用</NButton>
@@ -1049,7 +1049,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- ====== j前端列表视图 ====== -->
+      <!-- j前端列表视图 -->
       <div v-if="viewType === 'list'" class="legacy-list-wrap">
         <NDataTable :columns="legacyColumns" :data="pagedAppList" :pagination="false" :row-key="(row: App) => row.id" />
         <div class="pageStyle">
@@ -1057,7 +1057,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- ====== j前端宫格视图 / 分类卡片列表 ====== -->
+      <!-- j前端宫格视图 / 分类卡片列表 -->
       <div v-else class="classify-content">
         <!--
           20261109-chenweihua：原先这里单独一行放「新建应用」大卡片，宽度和高度都与下方
@@ -1125,7 +1125,7 @@ onMounted(() => {
       </div>
     </NSpin>
 
-    <!-- ====== 新建/编辑分类弹框 ====== -->
+    <!-- 新建/编辑分类弹框 -->
     <NModal
       v-model:show="classifyModalVisible"
       preset="card"
@@ -1366,7 +1366,7 @@ onMounted(() => {
       </template>
     </NModal>
 
-    <!-- ====== 编辑分类弹框（树形列表） ====== -->
+    <!-- 编辑分类弹框（树形列表） -->
     <NModal
       v-model:show="classifyTreeModalVisible"
       preset="card"
@@ -1390,7 +1390,7 @@ onMounted(() => {
       />
     </NModal>
 
-    <!-- ====== 新建/编辑应用弹框 ====== -->
+    <!-- 新建/编辑应用弹框 -->
     <NModal
       v-model:show="appModalVisible"
       preset="card"
@@ -1900,7 +1900,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* ====== 整体布局 ====== */
+/* 整体布局 */
 /* 20260819-全局统一边距：直接访问（全屏模式）下布局已统一注入 16px 边距
    （见 base-layout 的 fullscreenShowPadding），页面自身无需再补 padding */
 .app-admin-page {
@@ -1911,7 +1911,7 @@ onMounted(() => {
   min-height: 0;
 }
 
-/* ====== 顶部工具栏 ====== */
+/* 顶部工具栏 */
 .toolbar-bar {
   display: flex;
   justify-content: space-between;
@@ -1929,7 +1929,7 @@ onMounted(() => {
   box-shadow: var(--shadow-1);
 }
 
-/* ====== 分类卡片列表 ====== */
+/* 分类卡片列表 */
 .classify-content {
   /* 20261109-chenweihua：撑满工具栏以下剩余高度；卡片多了自身滚，不把页面顶出去 */
   flex: 1 1 auto;
@@ -1944,7 +1944,7 @@ onMounted(() => {
   box-shadow: var(--shadow-1);
 }
 
-/* ====== 应用图标网格 ====== */
+/* 应用图标网格 */
 .app-grid {
   display: flex;
   flex-wrap: wrap;
@@ -1995,7 +1995,7 @@ onMounted(() => {
   color: var(--text-2);
 }
 
-/* ====== Modal表单 ====== */
+/* Modal表单 */
 .modal-form {
   padding: 8px 16px 0;
 }
@@ -2057,7 +2057,7 @@ onMounted(() => {
   padding: 16px 0 0;
 }
 
-/* ====== 应用卡片（宫格视图） ====== */
+/* 应用卡片（宫格视图） */
 .legacy-app-card {
   position: relative;
   border-radius: 8px;
@@ -2133,7 +2133,7 @@ onMounted(() => {
   padding: 8px 16px;
 }
 
-/* ====== 截图区域 ====== */
+/* 截图区域 */
 .screenshot-section {
   display: flex;
   flex-direction: column;
@@ -2163,7 +2163,7 @@ onMounted(() => {
   flex: 1;
 }
 
-/* ====== 树形列表操作 ====== */
+/* 树形列表操作 */
 :deep(.tree-actions) {
   position: absolute;
   /* 20261109-chenweihua：原来只给 right 不设垂直位置，绝对定位会沿用行内流的基线位置，
@@ -2190,7 +2190,7 @@ onMounted(() => {
   padding: 2px 0;
 }
 
-/* ====== 空状态 ====== */
+/* 空状态 */
 .empty-wrap {
   padding: 80px 0;
   display: flex;

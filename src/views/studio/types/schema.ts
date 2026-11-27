@@ -543,7 +543,7 @@ export interface StudioPage {
 }
 
 /**
- * 编辑器内存模型 = **一个项目**（路由 `/studio/editor/:projectId` 的整棵树）。
+ * 编辑器内存模型 = 一个项目（路由 `/studio/editor/:projectId` 的整棵树）。
  * 类型名历史叫 Document，产品/UI 一律称「项目」；勿与「页面」混淆。
  * 从属：项目 → 画布（projectId）→ 页面（canvasId）；见 docs/Studio 从属关系说明。
  * 20260918-chenweihua
@@ -595,7 +595,7 @@ export interface StudioDocument {
   textStyles?: TextStyleDef[];
   currentCanvasId: string;
   /**
-   * 扁平页列表：与活跃画布内 pages **同一对象引用**，供旧调用方遍历。
+   * 扁平页列表：与活跃画布内 pages 同一对象引用，供旧调用方遍历。
    * 变更画布树后须 syncFlatPages / ensureDocumentCanvasTree。
    */
   pages: StudioPage[];

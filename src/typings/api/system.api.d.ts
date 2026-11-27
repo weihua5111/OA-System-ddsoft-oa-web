@@ -61,7 +61,7 @@ declare namespace Api {
       locale?: string;
       /** 用户主题设置JSON */
       themeSettings?: string;
-      // ========== 新增扩展字段 ==========
+      // 新增扩展字段
       /** 工号 */
       employeeNo?: string;
       /** 用户级别（1-10级） */
@@ -131,7 +131,7 @@ declare namespace Api {
       rolePermission?: string[];
       createBy?: string;
       createTime?: string;
-      // ========== 新增扩展字段 ==========
+      // 新增扩展字段
       /** 工号 */
       employeeNo?: string;
       /** 用户级别（1-10级） */

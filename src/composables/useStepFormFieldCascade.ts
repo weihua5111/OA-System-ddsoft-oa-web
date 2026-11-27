@@ -1,6 +1,5 @@
 /**
  * useStepFormFieldCascade
- * ------------------------------------------------------------
  * 通用"步骤 → 表单 → 字段"三级级联选择 hook。
  *
  * 解决的问题（多个组件复用的同一类 bug）：
@@ -110,7 +109,7 @@ export interface UseStepFormFieldCascadeReturn {
   reset: () => void;
 }
 
-// ============== 内部状态：跨实例共享 ==============
+// 内部状态：跨实例共享
 //
 // 多个弹窗同时打开时，复用同一份 stepSet 缓存以减少接口。
 // key 用 definitionId + stepId 区分，避免跨流程污染。
@@ -122,7 +121,7 @@ function cacheKey(definitionId: string, stepId: string) {
   return `${definitionId}::${stepId}`;
 }
 
-// ============== 工具函数 ==============
+// 工具函数
 
 /**
  * 解析 stepSet 文本（兼容 &quot; / 双层 JSON）
@@ -242,10 +241,10 @@ export function extractFormListFromStepSet(stepSetText: string | undefined): any
   return formObj.formList || formObj.form_list || formObj.formlist || [];
 }
 
-// ============== Hook 主函数 ==============
+// Hook 主函数
 
 export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {}): UseStepFormFieldCascadeReturn {
-  // ----- 内部 ref -----
+  // 内部 ref
   const stepVal = ref<string>(opts.controlledStep?.() ?? '');
   const formVal = ref<string>(opts.controlledForm?.() ?? '');
   const formFieldVal = ref<string>(opts.controlledField?.() ?? '');
@@ -254,12 +253,12 @@ export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {
   const fields = ref<FieldOption[]>([]);
   const loading = ref(false);
 
-  // ----- computed 选项 -----
+  // computed 选项
   const stepOptions = computed(() => steps.value);
   const formOptions = computed(() => forms.value.map(f => ({ label: f.label, value: f.value })));
   const fieldOptions = computed(() => fields.value);
 
-  // ----- 受控值同步 -----
+  // 受控值同步
   if (opts.controlledStep) {
     watch(
       () => opts.controlledStep?.(),
@@ -285,7 +284,7 @@ export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {
     );
   }
 
-  // ----- 步骤选项初始化 -----
+  // 步骤选项初始化
   async function ensureStepOptions() {
     const stepSets = opts.stepSets?.();
     const stepList = opts.steps?.();
@@ -329,7 +328,7 @@ export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {
     }
   }
 
-  // ----- 拉取某步骤下的表单列表 -----
+  // 拉取某步骤下的表单列表
   async function loadFormsForStep(stepId: string): Promise<FormOption[]> {
     if (!stepId) return [];
     const defId = opts.definitionId?.() || '';
@@ -402,7 +401,7 @@ export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {
     return normalized;
   }
 
-  // ----- 选步骤事件 -----
+  // 选步骤事件
   async function onStepChange(val: string) {
     stepVal.value = val;
     formVal.value = '';
@@ -419,7 +418,7 @@ export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {
     }
   }
 
-  // ----- 选表单事件 -----
+  // 选表单事件
   async function onFormChange(val: string) {
     formVal.value = val;
     formFieldVal.value = '';

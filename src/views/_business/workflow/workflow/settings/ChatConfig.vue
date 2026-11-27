@@ -21,7 +21,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'ChatConfig' });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 interface FlowReceiver {
   /** 记录ID */
@@ -43,7 +43,7 @@ interface UserItem {
   label?: string;
 }
 
-// ==================== Props ====================
+// Props
 
 interface Props {
   flowId: string;
@@ -51,7 +51,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 接待人名称 - 对应j前端 receptionName */
 const receptionName = ref('');
@@ -71,7 +71,7 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 /** 预选用户列表 */
 const preselectedUsers = ref<{ id: string | number; name: string }[]>([]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 获取业务接待人
@@ -161,7 +161,7 @@ async function onSaveFlowReceiver() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   getFlowReceiver();

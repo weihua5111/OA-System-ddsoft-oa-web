@@ -46,7 +46,7 @@ export function toMessage(error: unknown, fallback: string): string {
  *
  * 20261013-chenweihua：补`response.data.msg` 这一层。
  * 原实现读的是 `rec.message` / `rec.msg`，而保存失败时 `flatRequest` 会把业务错误
- * **re-throw 成裸错误**（刻意设计，见 request/index.ts），此时 msg 落在
+ * re-throw 成裸错误（刻意设计，见 request/index.ts），此时 msg 落在
  * `error.response.data.msg` 里 —— 顶层 msg 是空的。
  * 后果实测：判据对后端真实返回 `{code:500,msg:"该页面已被其他会话修改…"}`
  * 返回 false ⇒ 走不进冲突分支，文案退回笼统兜底，冲突自愈也永远不触发。

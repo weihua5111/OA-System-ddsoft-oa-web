@@ -37,7 +37,7 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 是否为抽屉模式（通过 props 传入 definitionId） */
 const isDrawerMode = computed(() => Boolean(props.definitionId));
@@ -56,19 +56,19 @@ const currentIndex = ref(0);
 const tabList = ['发起权限', '查看权限(实例)', '删除权限(实例)', '超级管理员权限'];
 const authTypes = ['start', 'view', 'delete', 'super'];
 
-// ==================== 人员权限状态 ====================
+// 人员权限状态
 const userList = ref<Array<{ id: string | number; name: string; loginName?: string }>>([]);
 
-// ==================== 部门权限状态 ====================
+// 部门权限状态
 const deptList = ref<Array<{ id: string | number; name: string }>>([]);
 
-// ==================== 岗位权限状态 ====================
+// 岗位权限状态
 const postList = ref<Array<{ id: string | number; name: string }>>([]);
 
-// ==================== 角色权限状态 ====================
+// 角色权限状态
 const roleList = ref<Array<{ id: string | number; name: string }>>([]);
 
-// ==================== 暴露给父组件 ====================
+// 暴露给父组件
 defineExpose({
   handleUserSelectorResult,
   handleDeptSelectorResult,
@@ -76,7 +76,7 @@ defineExpose({
   handleRoleSelectorResult
 });
 
-// ==================== 加载数据 ====================
+// 加载数据
 async function loadData() {
   if (!flowId.value) return;
   loading.value = true;
@@ -123,14 +123,14 @@ async function loadData() {
   }
 }
 
-// ==================== Tab切换 ====================
+// Tab切换
 function handleTabChange(key: string) {
   activeKey.value = key;
   currentIndex.value = Number.parseInt(key) - 1;
   loadData();
 }
 
-// ==================== 人员权限操作 ====================
+// 人员权限操作
 function handleUserAddClick() {
   const selectedUsers: UserItem[] = userList.value.map(u => ({
     id: u.id,
@@ -221,7 +221,7 @@ async function closeUserTag(item: { id: string | number; name: string }) {
   }
 }
 
-// ==================== 部门权限操作 ====================
+// 部门权限操作
 function handleDeptAddClick() {
   // 传递已选部门用于回显
   emit('open-dept-selector', [...deptList.value]);
@@ -325,7 +325,7 @@ async function closeDeptTag(item: { id: string | number; name: string }) {
   }
 }
 
-// ==================== 岗位权限操作 ====================
+// 岗位权限操作
 function handlePostAddClick() {
   emit('open-post-selector');
 }
@@ -441,7 +441,7 @@ async function closePostTag(item: { id: string | number; name: string }) {
   }
 }
 
-// ==================== 角色权限操作 ====================
+// 角色权限操作
 function handleRoleAddClick() {
   emit('open-role-selector');
 }
@@ -539,7 +539,7 @@ async function closeRoleTag(item: { id: string | number; name: string }) {
   }
 }
 
-// ==================== 返回/关闭 ====================
+// 返回/关闭
 function handleBack() {
   if (isDrawerMode.value) {
     emit('close');
@@ -548,7 +548,7 @@ function handleBack() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   if (flowId.value) {
     // 重置到第一个 Tab，避免 currentIndex 残留上次打开的值

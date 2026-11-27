@@ -38,7 +38,7 @@ import PvTicketKb from './components/PvTicketKb.vue';
 
 defineOptions({ name: 'PvTickets' });
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
 const categoryFilter = ref<string | null>(null);
@@ -89,7 +89,7 @@ function onReset(): void {
   searchValues.value = { partner: null, category: null, priority: null, status: null, special: null };
 }
 
-// ---------------------------------------------------------------- 指标卡
+// 指标卡
 const metrics = computed(() => serviceMetrics());
 const statCards = computed<PvStatItem[]>(() => {
   const m = metrics.value;
@@ -119,7 +119,7 @@ function pickCard(key?: string | null): void {
   }
 }
 
-// ---------------------------------------------------------------- 列表（排序 = 最需要被看见的在前）
+// 列表（排序 = 最需要被看见的在前）
 const statusOrder: Record<Ticket['status'], number> = { open: 0, processing: 1, pending: 2, resolved: 3, closed: 4 };
 const priorityOrder: Record<TicketPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 function compareAttention(a: Ticket, b: Ticket): number {
@@ -167,7 +167,7 @@ const filteredTickets = computed(() => {
     .sort(compareAttention);
 });
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const detailRef = ref<InstanceType<typeof PvTicketDetail> | null>(null);
 
 function renderResponseSla(t: Ticket) {
@@ -261,7 +261,7 @@ const columns: DataTableColumns<Ticket> = [
   }
 ];
 
-// ---------------------------------------------------------------- 新建工单
+// 新建工单
 const showCreate = ref(false);
 const form = reactive({
   partnerId: null as string | null,
@@ -289,7 +289,7 @@ async function submitCreate(): Promise<void> {
   if (ok) showCreate.value = false;
 }
 
-// ---------------------------------------------------------------- 口径说明
+// 口径说明
 const slaSummary = computed(() => {
   const r = SLA_RESPONSE_HOURS;
   const s = SLA_RESOLVE_HOURS;

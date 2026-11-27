@@ -4,7 +4,7 @@
  * 意图：权威台账「落点」写了文件就必须真实存在，防止清单与实现脱钩。
  * 约束：
  *   1. 只扫权威白名单（文档 12 + PROGRESS；00/06/08 含过期路径，暂不进门禁）；
- *   2. 文档 12：只取 ✅/🔶 行的落点列；
+ *  2. 文档 12：只取 / 行的落点列；
  *   3. PROGRESS：全文反引号路径；
  *   4. 相对路径支持唯一后缀命中（如 panels/X.vue → components/panels/X.vue）；
  *   5. 裸文件名必须唯一，否则报歧义；
@@ -79,8 +79,8 @@ export function extractCodePaths(markdown: string): string[] {
 }
 
 /**
- * 只从「状态为 ✅/🔶」的表格行里取落点列。
- * 约定：单元格恰好为 ✅ 或 🔶 → 下一格为落点。
+ * 只从「状态为 /」的表格行里取落点列。
+ * 约定：单元格恰好为 或 → 下一格为落点。
  */
 export function extractLedgerDropPaths(markdown: string): string[] {
   const out: string[] = [];

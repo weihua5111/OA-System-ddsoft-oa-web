@@ -6,7 +6,7 @@
  * @date 2026-04-26
  */
 
-/* ====== 流程模块通用变量 ====== */
+/* 流程模块通用变量 */
 :root {
   /* 左侧分类面板 */
   --flow-pcate-width: 200px;
@@ -65,14 +65,14 @@
   --flow-divider-color: #f0f0f0;
 }
 
-/* ====== 流程模块容器 ====== */
+/* 流程模块容器 */
 .flow-container {
   display: flex;
   height: 100%;
   background: var(--flow-plist-bg);
 }
 
-/* ====== 左侧分类面板 (.pcate) ====== */
+/* 左侧分类面板 (.pcate) */
 .flow-pcate {
   width: var(--flow-pcate-width);
   background: var(--flow-pcate-bg);
@@ -144,7 +144,7 @@
   }
 }
 
-/* ====== 右侧流程列表区 (.plist) ====== */
+/* 右侧流程列表区 (.plist) */
 .flow-plist {
   flex: 1;
   padding: var(--flow-plist-padding);
@@ -165,7 +165,7 @@
   }
 }
 
-/* ====== 工具栏 (.toolbar) ====== */
+/* 工具栏 (.toolbar) */
 .flow-toolbar {
   display: flex;
   align-items: center;
@@ -249,7 +249,7 @@
   }
 }
 
-/* ====== 流程卡片列表 ====== */
+/* 流程卡片列表 */
 .flow-card-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -303,7 +303,7 @@
   }
 }
 
-/* ====== 流程表格 ====== */
+/* 流程表格 */
 .flow-table {
   background: var(--flow-toolbar-bg);
   border-radius: var(--flow-toolbar-border-radius);
@@ -423,7 +423,7 @@
   }
 }
 
-/* ====== 流程详情 ====== */
+/* 流程详情 */
 .flow-detail {
   background: var(--flow-toolbar-bg);
   border-radius: var(--flow-toolbar-border-radius);
@@ -478,7 +478,7 @@
   }
 }
 
-/* ====== 审批意见编辑器 ====== */
+/* 审批意见编辑器 */
 .opinion-editor {
   background: var(--flow-toolbar-bg);
   border-radius: var(--flow-toolbar-border-radius);
@@ -490,7 +490,7 @@
   }
 }
 
-/* ====== 流程发起弹窗 ====== */
+/* 流程发起弹窗 */
 .flow-start-modal {
   :deep(.n-modal) {
     --n-mask-color: rgba(0, 0, 0, 0.45);
@@ -502,7 +502,7 @@
   }
 }
 
-/* ====== 流程设置面板 ====== */
+/* 流程设置面板 */
 .flow-settings {
   .settings-section {
     background: var(--flow-toolbar-bg);
@@ -525,7 +525,7 @@
   }
 }
 
-/* ====== 流程设计器 ====== */
+/* 流程设计器 */
 .flow-designer {
   width: 100%;
   height: 100vh;
@@ -582,7 +582,7 @@
   }
 }
 
-/* ====== 流程监控 ====== */
+/* 流程监控 */
 .flow-monitor {
   .monitor-card {
     background: var(--flow-toolbar-bg);
@@ -619,7 +619,7 @@
   }
 }
 
-/* ====== 标签页样式对齐 ====== */
+/* 标签页样式对齐 */
 .flow-tabs {
   :deep(.n-tabs) {
     --n-tab-text-color: var(--flow-text-secondary);
@@ -631,7 +631,7 @@
   }
 }
 
-/* ====== 按钮组样式 ====== */
+/* 按钮组样式 */
 .flow-button-group {
   display: inline-flex;
   gap: 8px;
@@ -644,7 +644,7 @@
   }
 }
 
-/* ====== 分页器样式 ====== */
+/* 分页器样式 */
 .flow-pagination {
   margin-top: 16px;
   display: flex;
@@ -663,7 +663,7 @@
   }
 }
 
-/* ====== 下拉菜单样式 ====== */
+/* 下拉菜单样式 */
 .flow-dropdown {
   :deep(.n-dropdown-menu) {
     --n-border-radius: var(--flow-toolbar-border-radius);
@@ -682,7 +682,7 @@
   }
 }
 
-/* ====== 分割线样式 ====== */
+/* 分割线样式 */
 .flow-divider {
   :deep(.n-divider) {
     --n-color: var(--flow-table-border);
@@ -691,7 +691,7 @@
   }
 }
 
-/* ====== 空状态样式 ====== */
+/* 空状态样式 */
 .flow-empty {
   :deep(.n-empty) {
     --n-icon-size: 48px;
@@ -701,21 +701,21 @@
   }
 }
 
-/* ====== 加载状态 ====== */
+/* 加载状态 */
 .flow-spin {
   :deep(.n-spin) {
     --n-color: var(--flow-primary-color);
   }
 }
 
-/* ====== 弹出确认框 ====== */
+/* 弹出确认框 */
 .flow-popconfirm {
   :deep(.n-popconfirm) {
     --n-border-radius: var(--flow-toolbar-border-radius);
   }
 }
 
-/* ====== 抽屉样式 ====== */
+/* 抽屉样式 */
 .flow-drawer {
   :deep(.n-drawer) {
     --n-body-padding: 16px;
@@ -732,7 +732,7 @@
   }
 }
 
-/* ====== 响应式适配 ====== */
+/* 响应式适配 */
 @media screen and (max-width: 1200px) {
   .flow-pcate {
     width: 180px;

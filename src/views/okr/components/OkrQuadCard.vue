@@ -3,10 +3,10 @@
  * OKR · 复盘四象限（只读展示）
  *
  * 20261106-chenweihua：三处对齐后端 ——
- * 1. 🔴 四个维度的字段名是 `goodPoints / badPoints / learnings / nextActions`
+ * 1. 四个维度的字段名是 `goodPoints / badPoints / learnings / nextActions`
  *    （契约 §4.8 的 F17：`keepContent→goodPoints`、`improveContent→badPoints`、
  *    `learnContent→learnings`，并补上前端缺失的 `nextActions`）。
- *    旧组件读的三个字段在 `OkrReview` 上根本不存在，所以四块卡**全部显示「（空）」**，
+ *    旧组件读的三个字段在 `OkrReview` 上根本不存在，所以四块卡全部显示「（空）」，
  *    而数据其实就在另外四个键里。
  * 2. 删掉 `editable` 分支里那个 textarea：它既没绑值也没 emit，
  *    用户在草稿卡里敲的字提交时不会带上 —— 那是个看起来能填、实际丢弃输入的假控件。
@@ -30,7 +30,7 @@ const QUADRANTS: { key: keyof OkrReview; title: string; tone: string }[] = [
 
 function textOf(review: OkrReview, key: keyof OkrReview): string {
   const value = review[key];
-  // 🔴 空的维度显示统一空值记号：界面不编「（未填写）」这种自造说法
+  // 空的维度显示统一空值记号：界面不编「（未填写）」这种自造说法
   return typeof value === 'string' && value.trim() ? value : PLACEHOLDER;
 }
 </script>

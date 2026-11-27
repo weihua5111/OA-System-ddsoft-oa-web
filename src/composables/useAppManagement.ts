@@ -48,7 +48,7 @@ export function useAppManagement() {
   const appBadges = ref<AppBadge>({});
   const badgesLoading = ref(false);
 
-  /** ==================== 快捷应用操作 ==================== */
+  /** 快捷应用操作 */
 
   /**
    * 加载快捷应用列表
@@ -144,7 +144,7 @@ export function useAppManagement() {
     }
   }
 
-  /** ==================== 最近使用应用操作 ==================== */
+  /** 最近使用应用操作 */
 
   /**
    * 加载最近使用应用列表
@@ -194,7 +194,7 @@ export function useAppManagement() {
     }
   }
 
-  /** ==================== 我的应用操作 ==================== */
+  /** 我的应用操作 */
 
   /**
    * 加载我的应用列表
@@ -309,7 +309,7 @@ export function useAppManagement() {
     }
   }
 
-  /** ==================== 应用角标操作 ==================== */
+  /** 应用角标操作 */
 
   /**
    * 批量加载应用角标
@@ -351,7 +351,7 @@ export function useAppManagement() {
     return appBadges.value[appId] || 0;
   }
 
-  /** ==================== 计算属性 ==================== */
+  /** 计算属性 */
 
   // 是否有快捷应用
   const hasQuickApps = computed(() => quickApps.value.length > 0);

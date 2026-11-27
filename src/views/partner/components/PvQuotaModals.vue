@@ -18,7 +18,7 @@ import { db } from '../demo/store';
 
 defineOptions({ name: 'PvQuotaModals' });
 
-// ---------------------------------------------------------------- 占用
+// 占用
 const occupyShow = ref(false);
 const occupyForm = reactive({ quotaId: '', amount: 0, orderNo: '' });
 function openOccupy(q: Quota): void {
@@ -31,7 +31,7 @@ function submitOccupy(): void {
   occupyShow.value = false;
 }
 
-// ---------------------------------------------------------------- 释放
+// 释放
 const releaseShow = ref(false);
 const releaseForm = reactive({ quotaId: '', amount: 0, orderNo: '', reason: '' });
 function openRelease(q: Quota): void {
@@ -49,7 +49,7 @@ function submitRelease(): void {
   releaseShow.value = false;
 }
 
-// ---------------------------------------------------------------- 调整上限
+// 调整上限
 const adjustShow = ref(false);
 const adjustForm = reactive({ quotaId: '', limitAmount: 0 });
 function openAdjust(q: Quota): void {
@@ -61,7 +61,7 @@ function submitAdjust(): void {
   adjustShow.value = false;
 }
 
-// ---------------------------------------------------------------- 新建配额
+// 新建配额
 const createShow = ref(false);
 const createForm = reactive({
   partnerId: '',

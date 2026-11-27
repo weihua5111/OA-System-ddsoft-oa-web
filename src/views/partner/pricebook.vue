@@ -33,7 +33,7 @@ import PvStatCard from './components/PvStatCard.vue';
 
 defineOptions({ name: 'PvPricebook' });
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const categoryFilter = ref<string | null>(null);
 const statusFilter = ref<string | null>(null);
@@ -101,7 +101,7 @@ function locate(priceId: string): void {
   searchValues.value = { category: null, status: null, special: null };
 }
 
-// ---------------------------------------------------------------- 表格
+// 表格
 function tinyBtn(label: string, onClick: () => void, primary = false) {
   return h(
     NButton,

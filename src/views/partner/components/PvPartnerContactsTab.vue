@@ -36,7 +36,7 @@ function submitContact(): void {
   }
   const { id: cid, ...rest } = contactForm;
   // 「默认联系人」全伙伴只应有一个：勾了就顺手把同伙伴其它联系人的标记清掉，
-  // 否则表格里会出现两颗★，看不出谁是默认对接人。
+  // 否则表格里会出现两颗，看不出谁是默认对接人。
   if (rest.isPrimary) {
     contacts.value.forEach(c => {
       c.isPrimary = false;

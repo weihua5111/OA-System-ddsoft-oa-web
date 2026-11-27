@@ -4,9 +4,7 @@
 import { request } from '@/service/request';
 import type { FlowInstance, FlowInstanceQuery, PageResp, TimelineData } from './types';
 
-// ============================================================
 // 类型定义
-// ============================================================
 
 /** 流程实例查询参数 */
 export interface InstancePageQuery {
@@ -65,9 +63,7 @@ export interface StartInstanceParams {
   firstAssigneeId?: string;
 }
 
-// ============================================================
 // 流程实例 API
-// ============================================================
 
 /**
  * 获取流程实例列表

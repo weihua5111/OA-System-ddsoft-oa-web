@@ -240,10 +240,10 @@ const titleStyle = computed(() => {
  * 用户反馈：「开启标题」开关关掉后，画布上的标题栏仍然显示（截图里只剩
  * 「更多 >」按钮 + 一条灰色横条），开关形同虚设。
  *
- * 根因：原先的渲染条件是 `isTitleShown || headerMore` —— 这是**或**关系，
+ * 根因：原先的渲染条件是 `isTitleShown || headerMore` —— 这是或关系，
  * 于是只要「更多」按钮启用（builtinMore.enabled 或 more.enabled），
  * 哪怕 showTitle=false，横条依然渲染、只是少了标题文字。
- * 设置面板里「开启标题」与「更多」是两个独立开关，用户预期前者是**总开关**：
+ * 设置面板里「开启标题」与「更多」是两个独立开关，用户预期前者是总开关：
  * 关掉它，整条横条（含更多按钮）都不该出现。
  *
  * 修法：显式引入 `headerVisible` —— showTitle 显式为 false 时整条不渲染；
@@ -265,11 +265,11 @@ const titleIcon = computed(() => {
 });
 
 /**
- * 「更多」按钮判定 —— **config.more 存在时独占决定权**。
+ * 「更多」按钮判定 —— config.more 存在时独占决定权。
  *
  * 2026-10-10 chenweihua（用户截图反馈的根因）：
  * 原逻辑是 `if (!props.more?.enabled && !adv?.enabled) return null`，
- * 即「内置 more prop（builtinMore）」与「高级 more」**任一启用即显示**。
+ * 即「内置 more prop（builtinMore）」与「高级 more」任一启用即显示。
  * 而面板只有一个「更多」开关，它只写 config.more；
  * 于是只要 builtinMore（或各 Viewer 的 showMore 默认 true）为真，
  * 面板取消勾选后按钮依然显示 —— 开关与画面脱钩。

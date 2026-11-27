@@ -53,7 +53,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const procates = ref<(FlowCategory & { processes?: FlowDefinition[] })[]>([]);
 const selectedCate = ref<string | null>(null);
@@ -91,7 +91,7 @@ const consultModalVisible = ref(false);
 const consultUserId = ref('');
 const consultUserName = ref('');
 
-// ==================== 计算属性 ====================
+// 计算属性
 const displayCategories = computed(() => {
   return procates.value
     .map(cate => ({
@@ -121,7 +121,7 @@ const currentProcesses = computed(() => {
   return processes;
 });
 
-// ==================== 方法 ====================
+// 方法
 async function loadData() {
   loading.value = true;
   try {

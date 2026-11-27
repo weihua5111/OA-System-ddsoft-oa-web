@@ -3,16 +3,16 @@
  * OKR 中期干预面板（风险看板第二个 Tab）
  *
  * 20261106-chenweihua：干预决策从「本地 state」换成真实接口，性质随之变了三条：
- * 1. 🔴 旧版把决策写在前端 `decisions` ref 里，刷新即丢，且让「已决策」判定形同虚设。
+ * 1. 旧版把决策写在前端 `decisions` ref 里，刷新即丢，且让「已决策」判定形同虚设。
  *    真实判据是后端 `change_log`（`field_name='intervention'`），清单由
- *    `GET /okr/intervention/scan` 给出：**只含健康检查判为 CRITICAL 且尚未决策的 KR**，
+ *    `GET /okr/intervention/scan` 给出：只含健康检查判为 CRITICAL 且尚未决策的 KR，
  *    所以「维持现状」在前端连承载字段都没有，旧版那条禁用选项的说辞保留（它解释的是「为什么只有三项」）。
- * 2. 🔴 决策不可覆盖：后端对已决策的 KR 直接抛「已完成干预决策，如需变更请走目标调整流程」。
+ * 2. 决策不可覆盖：后端对已决策的 KR 直接抛「已完成干预决策，如需变更请走目标调整流程」。
  *    因此提交前必须显式二次确认，且界面上不提供「修改决策」。
  * 3. 阈值不在前端算：入列判定（预期进度 vs 实际进度、信心度、周次）全在后端
  *    `HealthChecker`，前端只展示它给的 `reasons`，不再自己抄一套 50% 规则。
  *
- * 🔴 组件只 emit，不发请求：写接口与成功后的刷新由页面编排（模块约定 #4）。
+ *  组件只 emit，不发请求：写接口与成功后的刷新由页面编排（模块约定 #4）。
  */
 import { computed, ref } from 'vue';
 import EmptyState from '@/views/okr/components/EmptyState.vue';

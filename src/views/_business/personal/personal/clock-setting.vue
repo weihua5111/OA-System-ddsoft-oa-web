@@ -43,7 +43,7 @@ import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({ name: 'ClockSetting' });
 
-// ========== 常量定义 ==========
+// 常量定义
 
 /** 月份列表（1-12月）- 对齐j前端 dateList */
 const dateList: SelectOption[] = Array.from({ length: 12 }, (_, i) => ({
@@ -71,7 +71,7 @@ const textArr = [
   { name: '9', value: '九' }
 ];
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const loading = ref(false);
 const saving = ref(false);
@@ -138,7 +138,7 @@ const addrList = ref<CheckInAddrItem[]>([
 const sheetList = ref<SelectOption[]>([]);
 const sheetLists = ref<SelectOption[]>([]);
 
-// ========== 用户选择器相关 ==========
+// 用户选择器相关
 
 /** 用户选择器弹窗是否可见 */
 const userSelectorVisible = ref(false);
@@ -147,7 +147,7 @@ const userSelectorType = ref('');
 /** 当前用户选择索引 */
 const userSelectorIndex = ref(0);
 
-// ========== 方法 ==========
+// 方法
 
 /**
  * 数字转中文 - 对齐j前端 numText 方法
@@ -317,7 +317,7 @@ async function loadData() {
     if (res.data) {
       const d = res.data;
 
-      // ========== 对齐j前端：位置考勤人列表 ==========
+      // 对齐j前端：位置考勤人列表
       if (d.locList && d.locList.length > 0) {
         locList.value = d.locList.map((item: any) => ({
           ...item,
@@ -345,24 +345,24 @@ async function loadData() {
         ];
       }
 
-      // ========== 对齐j前端：PC考勤人员 ==========
+      // 对齐j前端：PC考勤人员
       if (d.pcUserList) {
         pcUserList.value = d.pcUserList;
         pcUserName.value = circulation(d.pcUserList);
       }
 
-      // ========== 对齐j前端：自由打卡人员 ==========
+      // 对齐j前端：自由打卡人员
       if (d.freeUserList) {
         freeUserList.value = d.freeUserList;
         freeUserName.value = circulation(d.freeUserList);
       }
 
-      // ========== 对齐j前端：考勤按钮开关 ==========
+      // 对齐j前端：考勤按钮开关
       if (d.checkInGroupOption) {
         checkInGroupOption.flag = d.checkInGroupOption.flag == 1;
       }
 
-      // ========== 对齐j前端：打卡按钮设置列表 ==========
+      // 对齐j前端：打卡按钮设置列表
       if (d.setList && d.setList.length > 0) {
         setList.value = d.setList.map((item: any) => ({
           ...item,
@@ -376,12 +376,12 @@ async function loadData() {
         setList.value = [{ timeList: [{ startDate: null, endDate: null }], userList: [], userName: '' }];
       }
 
-      // ========== 对齐j前端：打卡提醒 ==========
+      // 对齐j前端：打卡提醒
       if (d.checkInRemind) {
         Object.assign(checkInRemind, d.checkInRemind);
       }
 
-      // ========== 对齐j前端：考勤状态数据获取配置 ==========
+      // 对齐j前端：考勤状态数据获取配置
       if (d.checkInMatch) {
         Object.assign(checkInMatch, {
           ...d.checkInMatch,
@@ -389,7 +389,7 @@ async function loadData() {
         });
       }
 
-      // ========== 对齐j前端：考勤数据存储列表 ==========
+      // 对齐j前端：考勤数据存储列表
       if (d.addrList && d.addrList.length > 0) {
         addrList.value = d.addrList.map((item: any) => ({
           ...item,
@@ -427,7 +427,7 @@ async function loadData() {
 async function onSave() {
   saving.value = true;
   try {
-    // ========== 对齐j前端：处理 locList ==========
+    // 对齐j前端：处理 locList
     const processedLocList = locList.value.map(item => ({
       ...item,
       locAddress: item.position?.formattedAddress || '',
@@ -437,12 +437,12 @@ async function onSave() {
       outsideFlag: item.outsideFlag === true ? 1 : 0
     }));
 
-    // ========== 对齐j前端：处理 checkInGroupOption ==========
+    // 对齐j前端：处理 checkInGroupOption
     const processedCheckInGroupOption = {
       flag: checkInGroupOption.flag === true ? 1 : 0
     };
 
-    // ========== 对齐j前端：处理 setList ==========
+    // 对齐j前端：处理 setList
     const processedSetList = setList.value.map(item => ({
       ...item,
       timeList: (item.timeList || []).map((t: any) => ({

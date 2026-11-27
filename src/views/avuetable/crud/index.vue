@@ -54,7 +54,7 @@ const props = withDefaults(
     /**
      * 显式指定 avue 配置 ID。
      * 20261108-chenweihua：注入数据源时仍要用它取列定义（optionJson），
-     * 所以这个 prop 与数据源是**两件事**：配置给列，数据源给数据。
+     * 所以这个 prop 与数据源是两件事：配置给列，数据源给数据。
      */
     avueConfigId?: string;
     /** 嵌入模式：不套 NCard 外壳，供 tab 内嵌 */
@@ -163,7 +163,7 @@ const addBtnText = computed(() => {
   return '新增';
 });
 
-// ===================== 数据加载 =====================
+// 数据加载
 
 // P1-7：请求序号——快速翻页/连续搜索时，后发的请求先返回会覆盖新状态；
 // 每次请求抢占序号，回包只认最新序号，过期响应直接丢弃（防止旧数据盖新数据）
@@ -172,7 +172,7 @@ let dataSeq = 0;
 /**
  * 公共数据源：走 avue 的绑定表（/avue/data/*）。
  * <p>
- * 20261108-chenweihua：这是组件的**默认**数据源，行为与改造前完全一致；
+ * 20261108-chenweihua：这是组件的默认数据源，行为与改造前完全一致；
  * 注入方传 props.dataSource 时整个组件改走注入方，这里就完全不参与。
  */
 const publicDataSource: CrudDataSource = {
@@ -185,7 +185,7 @@ const publicDataSource: CrudDataSource = {
       ...params.filters
     });
     // 20261108-chenweihua：公共数据源保持改造前的错误语义 ——
-    // 业务失败时把 error 交回组件，由组件弹提示并**保留原有表格数据**（不清空）。
+    // 业务失败时把 error 交回组件，由组件弹提示并保留原有表格数据（不清空）。
     return {
       records: data?.records || [],
       total: data?.total || 0,
@@ -227,7 +227,7 @@ async function loadData() {
       filters: searchParams.value
     });
     if (seq !== dataSeq) return; // 已被更新的请求取代，丢弃过期响应
-    // 20261108-chenweihua：与改造前一致 —— 取数失败时弹提示并**保留原有表格数据**（不清空）
+    // 20261108-chenweihua：与改造前一致 —— 取数失败时弹提示并保留原有表格数据（不清空）
     if (payload.error) {
       message.error(payload.error.message || '数据加载失败');
       return;
@@ -239,9 +239,9 @@ async function loadData() {
     // 20261108-chenweihua：后端返回业务失败（HTTP 200 + code≠成功）时，flatRequest 会直接 reject
     // （AxiosError: the backend request error），不会走上面的 { error } 分支。
     // 全局 onError 已弹过一次具体提示。
-    // ⚠️ 公共数据源（avue 独立预览页）保持改造前的行为 —— 异常继续往上抛，
+    // 公共数据源（avue 独立预览页）保持改造前的行为 —— 异常继续往上抛，
     //    不在这里吞掉（改造前 loadData 没有 catch，错误会以未捕获 rejection 暴露）。
-    //    只有**注入数据源**（超级表单实例表格）才在这里兜住并留排查日志。
+    // 只有注入数据源（超级表单实例表格）才在这里兜住并留排查日志。
     if (!props.dataSource) throw e;
     // eslint-disable-next-line no-console
     console.error('[avuetable] 数据加载失败：', e);
@@ -279,7 +279,7 @@ function onSearch(params: any, done?: any) {
   done?.();
 }
 
-// ===================== G3 级联引用（子列选项随父字段选中值动态过滤） =====================
+// G3 级联引用（子列选项随父字段选中值动态过滤）
 const crudRef = ref<any>(null);
 
 /**
@@ -352,7 +352,7 @@ async function onFieldChange(form: Record<string, any>) {
   }
 }
 
-// ===================== G3 Excel 导出 / 导入 =====================
+// G3 Excel 导出 / 导入
 function exportName() {
   return config.value?.configName || '表格数据';
 }
@@ -413,7 +413,7 @@ async function onImportFile(e: Event) {
   loadData();
 }
 
-// ===================== 自由流选人（收件人必填、抄送人可选） =====================
+// 自由流选人（收件人必填、抄送人可选）
 // 20261015：design 版为命令式选择器，两个弹窗各用一个组件 ref（收件人 / 抄送人）。
 const targetUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const ccUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
@@ -421,7 +421,7 @@ const targetUsers = ref<any[]>([]);
 const ccUsers = ref<any[]>([]);
 const pendingRow = ref<any>(null);
 
-// ===================== 增删改 =====================
+// 增删改
 async function onRowSave(row: any, done: any, loadingFn: any) {
   try {
     if (addBehavior.value === 'freeflow') {
@@ -480,7 +480,7 @@ async function onRowDel(row: any, done: any) {
   }
 }
 
-// ===================== 自由流提交 =====================
+// 自由流提交
 /**
  * 收件人选择结束（confirm 与 cancel 都进入这里，等价于旧版「弹窗关闭即校验」语义）：
  * 未选人 → 警告并重新打开收件人选择（自由流必须有收件人，不允许跳过）；
@@ -537,7 +537,7 @@ async function submitFreeflow() {
   loadData();
 }
 
-// ===================== 初始化 =====================
+// 初始化
 async function loadConfig() {
   const { data, error } = await fetchAvueConfigDetail(configId.value);
   if (error || !data) {
@@ -554,10 +554,10 @@ async function loadBinding() {
   const { data } = await fetchGetBinding(configId.value);
   // 20261108-chenweihua：不能直接用 `if (data)` 判断有没有绑定。
   // 原因：后端「未绑定」时返回的是 R{data:null}，而 request 的 transform 在 data 为 null 时
-  // 会把**整个 R 对象**（{code,msg,data:null}）当成 data 返回——它是真值，
+  // 会把整个 R 对象（{code,msg,data:null}）当成 data 返回——它是真值，
   // 直接判真值会把「未绑定」误判成「已绑定」，绑定行为（自由流选人 / 发起流程）就会按错的分支走。
   // 这里按「拿到的东西是不是一个真正的绑定对象」来判断：带 code/msg 的才是 R 包装，取它的 data。
-  // ⚠️ 这里**不**改「未绑定时不渲染表格」——那是 avue 独立预览页原有的行为，不要动。
+  // 这里不改「未绑定时不渲染表格」——那是 avue 独立预览页原有的行为，不要动。
   const raw = data as unknown;
   const payload =
     raw && typeof raw === 'object' && 'code' in raw && 'msg' in raw ? (raw as { data?: unknown }).data : raw;
@@ -666,7 +666,7 @@ defineExpose({
 }
 /* 20261108-chenweihua：嵌入模式（超级表单实例详情页的表格 tab）去掉卡片内边距，
    让 avue 表格与 tab 内容区对齐。
-   ⚠️ Naive UI 2.41+ 把 BEM 类名改成了连字符风格，实际 DOM 是 .n-card-content，
+    Naive UI 2.41+ 把 BEM 类名改成了连字符风格，实际 DOM 是 .n-card-content，
    旧的 .n-card__content 选择器匹配不到，导致内边距一直没生效 */
 .avue-card--embedded :deep(.n-card-content) {
   padding: 0;

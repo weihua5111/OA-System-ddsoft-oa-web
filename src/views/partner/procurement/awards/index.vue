@@ -90,7 +90,7 @@ const allRows = computed<AwardRow[]>(() => {
   return rows;
 });
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const statusFilter = ref<string | null>(null);
 const searchValues = ref<Record<string, string | null>>({ status: null });
@@ -132,7 +132,7 @@ const filtered = computed<AwardRow[]>(() => {
   });
 });
 
-// ---------------------------------------------------------------- 指标卡
+// 指标卡
 const statCards = computed<PvStatItem[]>(() => {
   const rows = allRows.value;
   const awards = pdb.awards;
@@ -162,13 +162,13 @@ const statCards = computed<PvStatItem[]>(() => {
   ];
 });
 
-// ---------------------------------------------------------------- 权限
+// 权限
 const canAward = computed(() => can(currentIdentity.value, 'award'));
 const canObject = computed(() => can(currentIdentity.value, 'object'));
 const canArchive = computed(() => can(currentIdentity.value, 'award'));
 const canHandover = computed(() => can(currentIdentity.value, 'handover'));
 
-// ---------------------------------------------------------------- 定标
+// 定标
 const awardTarget = ref<AwardRow | null>(null);
 const showAward = ref(false);
 const awardForm = ref({ winnerId: '', amount: 0, publicityDays: PUBLICITY_MIN_DAYS });
@@ -219,7 +219,7 @@ function doAward(): void {
   }
 }
 
-// ---------------------------------------------------------------- 异议
+// 异议
 const objectTarget = ref<AwardRow | null>(null);
 const showObject = ref(false);
 const objectReason = ref('');
@@ -245,7 +245,7 @@ function doObject(): void {
   }
 }
 
-// ---------------------------------------------------------------- 归档与移交
+// 归档与移交
 function doArchive(row: AwardRow): void {
   if (!row.award) return;
   try {
@@ -275,7 +275,7 @@ function doHandoverOrder(row: AwardRow): void {
   }
 }
 
-// ---------------------------------------------------------------- 表格
+// 表格
 function statusTagType(row: AwardRow): 'default' | 'warning' | 'primary' | 'danger' | 'success' {
   if (!row.award) return 'warning';
   if (row.award.status === 'objected') return 'danger';

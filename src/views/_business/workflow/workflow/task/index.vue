@@ -93,7 +93,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 const activeTab = ref<string>('todo');
 const loading = ref(false);
 const treeLoading = ref(false);
@@ -180,7 +180,7 @@ const backForm = reactive({
 });
 const backLoading = ref(false);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns = computed<DataTableColumns<FlowTask>>(() => [
   {
     title: '序号',
@@ -392,7 +392,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
   }
 ]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 const treeDataWithCount = computed(() => {
   const addCount = (nodes: FlowCategory[]): TreeOption[] => {
     return nodes
@@ -409,7 +409,7 @@ const treeDataWithCount = computed(() => {
 
 const hasCategoryTreeData = computed(() => treeDataWithCount.value.length > 0);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载分类树 */
 async function loadCategoryTree() {
@@ -857,7 +857,7 @@ function handleCreate() {
   router.push('/workflow/start');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadCategoryTree();
   loadTaskCounts();

@@ -22,7 +22,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowANewFast' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   /** 背景颜色 */
   backgroundColor?: string;
@@ -40,20 +40,20 @@ interface Emits {
   (e: 'item-click', app: Application): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 
 /** 最近使用应用列表 */
 const recentAppList = ref<Application[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 显示的应用列表（限制数量） */
 const displayAppList = computed(() => {
   return recentAppList.value.slice(0, props.showCount);
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载最近使用的应用
@@ -93,7 +93,7 @@ async function refresh() {
   await loadRecentApps();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   if (props.visible) {
     loadRecentApps();

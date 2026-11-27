@@ -25,7 +25,7 @@ import {
 
 defineOptions({ name: 'PvExitRecovery' });
 
-// ---------------------------------------------------------------- 案件选择（默认首个执行中案件）
+// 案件选择（默认首个执行中案件）
 const caseOptions = computed(() =>
   xdb.cases.map(c => ({
     label: `${c.exitNo} · ${partnerName(c.partnerId)}（${exitStatusLabel[c.status]}）`,
@@ -46,7 +46,7 @@ const canEdit = computed(() =>
   Boolean(currentCase.value && ['approved', 'executing'].includes(currentCase.value.status))
 );
 
-// ---------------------------------------------------------------- 表格
+// 表格
 type HandleMode = 'start' | 'recover' | 'writeoff';
 function renderActions(r: RecoveryItem) {
   const btns = [];
@@ -106,7 +106,7 @@ const columns: DataTableColumns<RecoveryItem> = [
   { title: '操作', key: 'actions', width: 150, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 新增登记弹窗
+// 新增登记弹窗
 const addShow = ref(false);
 const addForm = ref({
   type: 'inventory' as RecoveryType,
@@ -134,7 +134,7 @@ function submitAdd(): void {
   if (ok) addShow.value = false;
 }
 
-// ---------------------------------------------------------------- 处理弹窗（启动 / 确认回收 / 核销共用）
+// 处理弹窗（启动 / 确认回收 / 核销共用）
 const handleMode = ref<HandleMode>('start');
 const handleTarget = ref<RecoveryItem | null>(null);
 const handleForm = ref({ handler: '', note: '' });

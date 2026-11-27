@@ -4,14 +4,14 @@
  * 20261027-chenweihua：原型表头逐列照抄，顺序不动：
  * 系统编号 / 关联订单 / 回款日期 / 回款期次 / 付款方式 / 审批状态 / 回款金额 / 逾期状态 / 操作。
  *
- * 20261027-chenweihua：**列 key 用 DTO 字段名**（导出时后端按 key 反射取列），
+ * 20261027-chenweihua：列 key 用 DTO 字段名（导出时后端按 key 反射取列），
  * 表头文案用原型文案（两者不同时以原型为准）。
  *
  * 20261027-chenweihua：「回款期次」「逾期状态」两列 `fe_crm_payment` 没有对应字段，
  * 固定显示「—」；这两列被列设置排除在可配置列之外，
  * 同时也从导出列里剔掉 —— 导出两列空白比不导出更像出了错。
  *
- * 20261027-chenweihua：**列设置面板的可选列按 Axure 注释里的「自定义列项」给全**（12 项）：
+ * 20261027-chenweihua：列设置面板的可选列按 Axure 注释里的「自定义列项」给全（12 项）：
  * 系统编号 / 订单标题 / 关联客户 / 回款日期 / 付款方式 / 审批状态 / 回款金额 /
  * 逾期状态 / 订单总金额 / 提交时间 / 审批时间 / 备注信息。
  * 面板清单比表格默认可见的 9 列长 —— 原型就是这样，两份清单都给全。
@@ -43,7 +43,7 @@ export interface PaymentColumnContext {
  *
  * 20261027-chenweihua：「订单标题」与表格的「关联订单」是同一份数据的两种叫法 ——
  * 表格里显示订单标题，面板里 Axure 写的是「订单标题」，这里保留原型两处原文，
- * 但**共用一个 key**，免得面板里出现两列一模一样的数据。
+ * 但共用一个 key，免得面板里出现两列一模一样的数据。
  */
 export const PAYMENT_COLUMN_DEFS = [
   { key: 'paymentNo', title: '系统编号' },
@@ -121,7 +121,7 @@ export function buildPaymentColumns(
       render: (row: CrmPayment) =>
         h(CrmStatusTag, { code: row.overdue, label: crmLabel(CRM_OVERDUE_STATUS_LABEL, row.overdue) })
     },
-    // ---- 以下是「列表⌄」面板里的可选列，默认不展示 ----
+    // 以下是「列表⌄」面板里的可选列，默认不展示
     {
       title: '关联客户',
       key: 'customerName',
@@ -202,7 +202,7 @@ export function buildPaymentColumns(
  * 固定列（不参与列设置勾选）。
  *
  * 20261027-chenweihua：操作列固定显示，且排在最后 —— 与原型一致。
- * 「回款期次」「逾期状态」**不进固定列**：固定列会被 applyCrmColumnState 挪到末尾，
+ * 「回款期次」「逾期状态」不进固定列：固定列会被 applyCrmColumnState 挪到末尾，
  * 那就破坏了原型的列顺序（这两列在原型里夹在中间），所以它们留在可配置列里。
  */
 export const PAYMENT_FIXED_COLUMN_KEYS = ['actions'];

@@ -3,9 +3,9 @@
  *
  * 20261106-chenweihua：三个数据源在页面上对账，是评分页最容易出错的一段算术，
  * 所以从页面里抽出来单测。三份数据各有盲区，任何一份单独都不够：
- * - `fetchKeyResults`：周期内的 KR 全集（含**从未落库评分**的那些）；
+ * - `fetchKeyResults`：周期内的 KR 全集（含从未落库评分的那些）；
  * - `fetchScoresByCycle`：`fe_okr_score` 记录，定稿/锁定/理由只在这里；
- * - `fetchScoreSheet`：后端 join 好的生效分与权重占比，🔴 **它会剔除**没有评分记录
+ * - `fetchScoreSheet`：后端 join 好的生效分与权重占比， 它会剔除没有评分记录
  *   以及「建议分与定稿分都为空」的 KR（`ScoreApplicationService.scoreSheet` 里两处 `continue`），
  *   所以旧页面拿它当全集，才导致「待评分的 KR 一个都看不到」。
  *
@@ -30,7 +30,7 @@ export interface ScoreRowView {
   achievement: number;
   /**
    * 引擎建议分 0-1。
-   * 🔴 优先取评分记录的 `suggestScore`（落库快照），没有记录才取 KR 行的 `score` 列 ——
+   *  优先取评分记录的 `suggestScore`（落库快照），没有记录才取 KR 行的 `score` 列 ——
    * 两者由同一个 `ScoringEngine.calcScore` 写入，KR 列是「此刻重算值」，记录列是「上次落库值」。
    */
   suggest: number | null;
@@ -106,7 +106,7 @@ export function buildScoreRows(krs: OkrKeyResult[], scores: OkrScore[], sheet: O
 /**
  * 单行合成。
  *
- * 🔴 建议分的取值优先级：**有评分记录就只认记录里的 `suggestScore`**，没记录才用 KR 行的
+ *  建议分的取值优先级：有评分记录就只认记录里的 `suggestScore`，没记录才用 KR 行的
  * `score` 列。反过来（记录里为空就回落到 KR 列）会让界面判定「可以定稿」，
  * 而后端 `finalizeScore` 查的是记录里那个 null，直接报「该关键结果无建议分」——
  * 界面放行、后端拒绝是最难排查的一种不一致。
@@ -201,7 +201,7 @@ export function groupByObjective(rows: ScoreRowView[], objectives: OkrObjective[
 /**
  * 周期加权总分（0-1）= Σ(生效分 × 权重占比)。
  *
- * 🔴 只累加后端 sheet 的行：`weightShare` 是后端在「已出分的 KR」里归一化的占比，
+ *  只累加后端 sheet 的行：`weightShare` 是后端在「已出分的 KR」里归一化的占比，
  * 自己按绝对权重算会得到另一套总分。sheet 为空返回 null（没数据≠0 分）。
  */
 export function cycleWeightedTotal(sheet: OkrScoreSheetRow[]): number | null {
@@ -211,7 +211,7 @@ export function cycleWeightedTotal(sheet: OkrScoreSheetRow[]): number | null {
 }
 
 /**
- * 部门汇总：均分只统计**已生效**的行（生效分非空），未评分的 KR 不参与 ——
+ * 部门汇总：均分只统计已生效的行（生效分非空），未评分的 KR 不参与 ——
  * 把没分的 KR 当 0 分平均，会把整个部门的分数拉低，那是最容易被误读的算法。
  */
 export function buildDeptSummary(rows: ScoreRowView[], teamNames: Map<string, string>): DeptScoreView[] {

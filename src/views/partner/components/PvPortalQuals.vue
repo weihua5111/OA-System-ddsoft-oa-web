@@ -20,7 +20,7 @@ import {
 const modalStyle = { width: '520px' };
 const pid = computed(() => ptdb.partnerId);
 
-// ---------------------------------------------------------------- 资质列表
+// 资质列表
 const statusFilter = ref<string | null>(null);
 const statusOptions = [
   ...Object.entries(qualStatusLabel).map(([value, label]) => ({ label, value })),
@@ -95,7 +95,7 @@ const columns: DataTableColumns<PortalQual> = [
   { title: '操作', key: 'op', width: 90, render: q => qualActions(q) }
 ];
 
-// ---------------------------------------------------------------- 提交资质（实时预检）
+// 提交资质（实时预检）
 const submitShow = ref(false);
 const form = reactive({ name: '', qualNo: '', validTo: '', fileName: '' });
 const submitIssues = computed(() => checkQual(form));
@@ -108,7 +108,7 @@ async function doSubmit(): Promise<void> {
   if (ok) submitShow.value = false;
 }
 
-// ---------------------------------------------------------------- 驳回重提
+// 驳回重提
 const resubTarget = ref<PortalQual | null>(null);
 const resubForm = reactive({ qualNo: '', validTo: '', fileName: '' });
 const resubIssues = computed(() =>

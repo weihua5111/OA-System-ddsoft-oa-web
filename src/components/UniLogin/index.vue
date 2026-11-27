@@ -11,7 +11,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const ssoLoading = ref(false);
 const localLoading = ref(false);
 const errorMsg = ref('');
@@ -26,7 +26,7 @@ const rules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 };
 
-// ==================== 图标组件 ====================
+// 图标组件
 const User = () =>
   h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', fill: 'currentColor' }, [
     h('path', {
@@ -50,7 +50,7 @@ const Info = () =>
     h('path', { d: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z' })
   ]);
 
-// ==================== SSO 登录 (优先) ====================
+// SSO 登录 (优先)
 function handleSSOLogin() {
   ssoLoading.value = true;
   errorMsg.value = '';
@@ -77,7 +77,7 @@ function handleSSOLogin() {
   }
 }
 
-// ==================== 本地登录 (兜底) ====================
+// 本地登录 (兜底)
 async function handleLocalLogin() {
   if (!formRef.value) return;
 
@@ -106,7 +106,7 @@ async function handleLocalLogin() {
   });
 }
 
-// ==================== SSO 回调处理 ====================
+// SSO 回调处理
 function handleSSOCallback(): boolean {
   const params = new URLSearchParams(window.location.search);
   const token = params.get('token');

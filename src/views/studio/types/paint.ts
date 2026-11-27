@@ -51,7 +51,7 @@ export interface ShadowLayer {
  * 描边。align 决定描边压在多边形内、外还是居中，直接影响视觉尺寸。
  *
  * 渐变描边（方案 B，20261004-chenweihua）：`paint` 承载 linear/radial；
- * `color` 是**降级底色**，渐变时写入首个色标的颜色，双写策略：
+ * `color` 是降级底色，渐变时写入首个色标的颜色，双写策略：
  * 旧渲染路径（canvas2d、SVG stroke、缩略图、Minimap）继续读 color 不改变行为，
  * DOM 渲染层在支持的场景（直角实线）用 paint 输出 border-image 渐变。
  */

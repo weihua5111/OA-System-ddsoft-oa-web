@@ -402,9 +402,7 @@ describe('imageFitStyle', () => {
   });
 });
 
-// ============================================================
 // 方案 B：渐变描边 / 渐变文字 / canvas 渐变（20261004-chenweihua）
-// ============================================================
 
 describe('strokeGradientDrawable / gradientStrokeStyle', () => {
   const grad = {

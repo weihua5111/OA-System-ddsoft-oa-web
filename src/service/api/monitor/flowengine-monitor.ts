@@ -8,7 +8,7 @@
  */
 import { request } from '@/service/request';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 监控配置实体 */
 export interface SysMonitorConfig {
@@ -150,7 +150,7 @@ export interface MonitorQuery {
   severity?: string;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
 /**
  * 获取监控配置

@@ -603,7 +603,7 @@ export async function fetchUploadCarouselImage(carouselId: string | number, file
   });
 }
 
-// ========== 市场管理配置 API ==========
+// 市场管理配置 API
 
 /** 获取市场配置列表 */
 export function fetchGetMarketConfigList(params: { pageNo: number; pageSize: number }) {
@@ -677,7 +677,7 @@ export interface RightCustomItem {
   url?: string;
 }
 
-// ========== 应用分类设置 API ==========
+// 应用分类设置 API
 
 /** 获取应用分类列表 */
 export function fetchGetAppClassifyList(params?: { pageNo?: number; pageSize?: number }) {
@@ -749,7 +749,7 @@ export function fetchGetCategoryTree() {
   });
 }
 
-// ========== 专业应用设置 API ==========
+// 专业应用设置 API
 
 /** 获取专业应用列表 */
 export function fetchGetMajorAppList() {
@@ -800,7 +800,7 @@ export interface MajorApp {
   imgList?: string;
 }
 
-// ========== 快捷应用设置 API ==========
+// 快捷应用设置 API
 
 /** 获取快捷应用列表 */
 export function fetchGetQuicklyAppList() {
@@ -847,7 +847,7 @@ export interface QuicklyApp {
   img?: string;
 }
 
-// ========== 菜单选项卡设置 API ==========
+// 菜单选项卡设置 API
 
 /** 获取菜单选项卡列表 */
 export function fetchGetMenuTabList() {
@@ -900,7 +900,7 @@ export interface MenuTab {
   imgList?: string;
 }
 
-// ========== 业务新建入口设置 API ==========
+// 业务新建入口设置 API
 
 /** 业务入口类型 */
 export interface BusinessEntrance {
@@ -1001,7 +1001,7 @@ export interface BusinessEntry {
   applicationClassification?: string;
 }
 
-// ========== 系统后台设置 API ==========
+// 系统后台设置 API
 
 /** 获取系统后台配置 */
 export function fetchGetSystemBackendConfig() {
@@ -1030,7 +1030,7 @@ export interface SystemBackendConfig {
   select?: string;
 }
 
-// ========== 项目任务设置 API ==========
+// 项目任务设置 API
 
 /** 获取项目任务设置 */
 export function fetchGetProjectTaskConfig() {
@@ -1107,7 +1107,7 @@ export interface ProjectFormConfig {
   orktarget?: string;
 }
 
-// ========== 目录 API ==========
+// 目录 API
 
 /** 获取目录列表 */
 export function fetchGetColumnList(params?: { pageNo?: number; pageSize?: number }) {
@@ -1143,7 +1143,7 @@ export function fetchGetMenuTreeByType(type: string) {
   });
 }
 
-// ========== 个人流程设置 API ==========
+// 个人流程设置 API
 
 /** 获取个人流程设置 */
 export function fetchGetPersonalFlowConfig() {
@@ -1293,7 +1293,7 @@ export interface SignPreference {
   keepOriginalApprovers?: boolean;
 }
 
-// ========== IM设置 API（对齐j前端trunk路径）==========
+// IM设置 API（对齐j前端trunk路径）
 
 /** 获取全部IM配置 - 对齐j前端 /admin/imMsgSaveSetting/getImMsgSettingAll */
 export function fetchGetImMsgSettingAll() {
@@ -1568,7 +1568,7 @@ export function fetchDeletePrompt(id: string | number) {
   });
 }
 
-// ========== FaApp设置 API ==========
+// FaApp设置 API
 
 /** 获取FaApp配置 */
 export function getFaAppSetting() {
@@ -1654,7 +1654,7 @@ export function fetchGetFaAppMenuTypeList() {
   });
 }
 
-// ========== 考勤月报设置 API ==========
+// 考勤月报设置 API
 
 /** 获取考勤月报配置 */
 export function fetchGetMonthCheckInOption() {
@@ -1673,7 +1673,7 @@ export function fetchSaveMonthCheckInOption(data: any) {
   });
 }
 
-// ========== 个人设置 API (system-setting.vue) ==========
+// 个人设置 API (system-setting.vue)
 
 /** 获取系统设置数据 */
 export function fetchGetSystemSetting() {
@@ -1793,7 +1793,7 @@ export function fetchSaveContentBackground(data: {
   });
 }
 
-// ========== 移动端配置 API (mobile-app-setting.vue) ==========
+// 移动端配置 API (mobile-app-setting.vue)
 // 注：fetchGetMobileAppConfig / fetchSaveMobileAppConfig 已在文件下方
 //     "移动端整体配置（单例）" 段落（约 2630 行）重新定义。
 //     旧的 boolean 类型版本已废弃，与 mobile-app-setting.vue 的
@@ -1825,7 +1825,7 @@ export function fetchDelUniappTabBar(params: { id: string | number }) {
   });
 }
 
-// ========== 应用分类设置 API (app-classify-setting.vue) ==========
+// 应用分类设置 API (app-classify-setting.vue)
 
 /** 获取应用列表 */
 export function getAppList() {
@@ -2154,7 +2154,7 @@ export function fetchGetDynamicDataList() {
   });
 }
 
-// ========== 开场白设置 API（对齐j前端 setting.js）==========
+// 开场白设置 API（对齐j前端 setting.js）
 // 以下API完全对齐j前端 /admin/im/helper/v2/welcome/* 接口
 
 /**
@@ -2250,7 +2250,7 @@ export function delWelcome(params: string | number) {
   });
 }
 
-// ========== 聊天回复设置 API (chat-reply-setting.vue) ==========
+// 聊天回复设置 API (chat-reply-setting.vue)
 // 以下API完全对齐j前端 /admin/im/helper/v2/reply/* 接口
 
 /**
@@ -2405,9 +2405,7 @@ export function fetchDeleteReply(id: string | number) {
   });
 }
 
-// ============================================================
 // 补齐：通讯录 / 部门/角色/用户/菜单 范围 / 移动端 / IM 助手 / IM helper / 文章 / 文件 URL
-// ============================================================
 
 /** 通讯录整体配置项 */
 export interface AddressSettingItem {
@@ -2435,7 +2433,7 @@ export function fetchSaveAddressSetting(data: AddressSettingItem[]) {
   });
 }
 
-// ---------- 部门 / 角色 / 用户 / 菜单 范围配置 ----------
+// 部门 / 角色 / 用户 / 菜单 范围配置
 export interface DeptScopeSettingItem {
   id?: string | number;
   scopeType?: 'default' | 'permission';
@@ -2492,7 +2490,7 @@ export const roleScopeSettingApi = buildScopeApi<RoleScopeSettingItem>('/system/
 export const userScopeSettingApi = buildScopeApi<UserScopeSettingItem>('/system/userScopeSetting');
 export const menuScopeSettingApi = buildScopeApi<MenuScopeSettingItem>('/system/menuScopeSetting');
 
-// ---------- 移动端整体配置 ----------
+// 移动端整体配置
 export interface MobileAppConfig {
   id?: string | number;
   enablePush?: string;
@@ -2521,7 +2519,7 @@ export function fetchSaveMobileAppConfig(data: MobileAppConfig) {
   });
 }
 
-// ---------- IM 小助手 ----------
+// IM 小助手
 export interface ImAssistantItem {
   id?: string | number;
   name?: string;
@@ -2561,7 +2559,7 @@ export function fetchDeleteImAssistant(id: string | number) {
   });
 }
 
-// ---------- CMS 文章 ----------
+// CMS 文章
 export interface CmsArticleItem {
   id?: number;
   columnId?: number;
@@ -2594,7 +2592,7 @@ export function fetchGetCmsArticle(id: number) {
   });
 }
 
-// ---------- 文件访问 URL ----------
+// 文件访问 URL
 export interface OssAccessUrlVO {
   url: string;
   expiredTime?: string;
@@ -2617,7 +2615,7 @@ export function fetchGetOssAccessUrl(params: {
   });
 }
 
-// ---------- 统一附件上传 ----------
+// 统一附件上传
 export const LOGIN_SETTINGS_UPLOAD_MODULE = 'login-settings';
 
 export interface FileInfo {

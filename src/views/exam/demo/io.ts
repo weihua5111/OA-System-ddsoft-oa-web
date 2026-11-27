@@ -52,7 +52,7 @@ function download(wb: ExcelJS.Workbook, filename: string): Promise<void> {
   });
 }
 
-/* ==================== 题目导入导出 ==================== */
+/* 题目导入导出 */
 
 const TYPE_BY_LABEL: Record<string, QuestionType> = {
   单选: 'single',
@@ -193,7 +193,7 @@ export async function exportQuestions(list: Question[]): Promise<void> {
   pushToast('success', `已导出 ${list.length} 题`);
 }
 
-/* ==================== 考生导入导出 ==================== */
+/* 考生导入导出 */
 
 export async function importCandidates(file: File): Promise<ImportResult | null> {
   const grid = await readGrid(file);
@@ -283,7 +283,7 @@ export async function exportCandidates(list: Candidate[]): Promise<void> {
   pushToast('success', `已导出 ${list.length} 名考生`);
 }
 
-/* ==================== 成绩导出 ==================== */
+/* 成绩导出 */
 
 export async function exportScores(list: ScoreRecord[], examName: string): Promise<void> {
   const wb = new ExcelJS.Workbook();

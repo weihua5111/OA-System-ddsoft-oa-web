@@ -15,7 +15,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 连接状态 */
 const connectionState = ref({
@@ -42,7 +42,7 @@ const messageLogs = ref<any[]>([]);
 /** 统计定时器 */
 let statsTimer: ReturnType<typeof setInterval> | null = null;
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(() => {
   // 启动统计定时器
@@ -57,7 +57,7 @@ onUnmounted(() => {
   }
 });
 
-// ========== 方法 ==========
+// 方法
 
 /** 更新连接状态 */
 function updateConnectionState() {

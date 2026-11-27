@@ -49,7 +49,7 @@ defineOptions({ name: 'StyleSetting' });
 
 const message = useMessage();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const loading = ref(false);
 const saving = ref(false);
@@ -157,7 +157,7 @@ const menuAddressSuffixOptions = [
   { label: 'vw', value: '3' }
 ];
 
-// ========== 方法定义 ==========
+// 方法定义
 
 // 获取完整图片URL
 function getImageUrl(path: string) {

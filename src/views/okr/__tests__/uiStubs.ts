@@ -3,7 +3,7 @@
  *
  * 20261106-chenweihua：`vitest.config.ts` 只挂了 `@vitejs/plugin-vue`，没有
  * unplugin-vue-components，所以模板里自动按需导入的 `N*` 组件在单测中解析不到。
- * 未解析标签会把**默认插槽的内容**照原样渲染出来（页面里的 `NAlert` / `NTabPane`
+ * 未解析标签会把默认插槽的内容照原样渲染出来（页面里的 `NAlert` / `NTabPane`
  * 文案就是这么被测到的），但两类组件靠替身才能被测：
  *
  * 1. 「数据走 props、内容靠 render 函数」的组件（`NDataTable` / `NSelect`）——
@@ -12,7 +12,7 @@
  *    写链路必须能真的点、真的填、真的提交，所以替身要把 naive-ui 的事件契约
  *    （`click` / `update:value` / `positive-click` / `show`）映射成原生 DOM 事件。
  *
- * 🔴 替身刻意只实现「被测行为」，不做视觉还原：`NModal` / `NDrawer` 只认 `show`
+ *  替身刻意只实现「被测行为」，不做视觉还原：`NModal` / `NDrawer` 只认 `show`
  * （false 时不挂载，和 naive-ui 的懒挂载一致），`NButton` 的 `disabled` / `loading`
  * 一律映射成原生 `disabled`，这样「提交中不能重复点」这类断言才有意义。
  */
@@ -235,7 +235,7 @@ export const SelectorStub = {
 
 /** 页面级用例统一传入的替身表（冒烟与写链路共用同一套，避免两种环境结论不一致）。
  *
- * 🔴 结尾转换的原因：VTU 的 `Stub = boolean | Component | Directive`，而 `Component` 要求
+ *  结尾转换的原因：VTU 的 `Stub = boolean | Component | Directive`，而 `Component` 要求
  * setup 形参能接住任意 props 对象；函数形参在 strictFunctionTypes 下逆变，
  * 这些「窄形参 setup」的替身会逐个顶回 TS2322。替身的 props 契约由测试自己定义，
  * 所以只在唯一的使用边界转一次，而不是把每个 setup 形参改宽丢掉替身内部的类型。

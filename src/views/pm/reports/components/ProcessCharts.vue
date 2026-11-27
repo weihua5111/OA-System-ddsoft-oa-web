@@ -12,7 +12,7 @@ import type { CfdRow, CycleRow, VelocityData } from './types';
 const props = defineProps<{ projectId: string }>();
 const colors = useChartColors();
 
-/* ---------- CFD ---------- */
+/* CFD */
 const cfdRange = ref<[number, number] | null>([
   dayjs().subtract(29, 'day').startOf('day').valueOf(),
   dayjs().startOf('day').valueOf()
@@ -71,7 +71,7 @@ const cfdOption = computed<EChartsOption>(() => {
   };
 });
 
-/* ---------- 周期时间 ---------- */
+/* 周期时间 */
 const cycleLoading = ref(false);
 const cycleError = ref(false);
 const cycleRows = ref<CycleRow[]>([]);
@@ -114,7 +114,7 @@ const cycleOption = computed<EChartsOption>(() => {
   };
 });
 
-/* ---------- 速度 ---------- */
+/* 速度 */
 const velocityLoading = ref(false);
 const velocityError = ref(false);
 const velocity = ref<VelocityData | null>(null);

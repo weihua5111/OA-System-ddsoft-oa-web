@@ -182,7 +182,7 @@ const queryMessage = ref('');
 const executionTime = ref<number | null>(null);
 const affectedRows = ref<number | null>(null);
 
-/** 🔴 FE4.2：结果是否被后端 50000 行硬上限截断 */
+/** FE4.2：结果是否被后端 50000 行硬上限截断 */
 const resultTruncated = ref(false);
 /** 被截断的行数；-1 表示未知 */
 const truncatedRows = ref<number | null>(null);
@@ -205,12 +205,12 @@ const tableDesignerMode = ref<'create' | 'edit'>('create');
 
 const importExportVisible = ref(false);
 
-/** 🔴 FE4.4：SQL 预览对话框 */
+/** FE4.4：SQL 预览对话框 */
 const previewVisible = ref(false);
 /** 通过预览确认后要执行的 SQL */
 const pendingSql = ref('');
 
-/** 🔴 FE5.1/F6.3：表设计器需要 database:object:add / edit 权限 */
+/** FE5.1/F6.3：表设计器需要 database:object:add / edit 权限 */
 const canDesignTable = computed(() => hasAuth([DB_PERM.OBJECT_ADD, DB_PERM.OBJECT_EDIT]));
 
 const objectTreeRef = ref();
@@ -219,7 +219,7 @@ const objectTreeRef = ref();
 const resultPagination = reactive({ page: 1, pageSize: 50 });
 
 /**
- * 🔴 FE4.3：已确认的精确总行数；null = 尚未确认
+ *  FE4.3：已确认的精确总行数；null = 尚未确认
  *
  * <p>后端 {@code total} 的语义是「读到本页为止的累计行数」而非真实总数，
  * 两个方向都不可信（实测见 docs/20261013-FE4.3-万行性能实测报告.md §5.4.2），
@@ -250,7 +250,7 @@ const connectionOptions = computed(() =>
 );
 
 /**
- * 🔴 从各种形状里把列表取出来
+ *  从各种形状里把列表取出来
  *
  * <p>实现见 {@link pickList}（{@code @/service/api/database-normalize}）——
  * 与 ObjectTree / 数据浏览页共用同一份，避免三处各抄一遍、各错一遍。</p>
@@ -309,7 +309,7 @@ function onViewDdl(payload: { tableName: string; schema?: string }) {
 /**
  * 把归一后的分页结果灌进结果区
  *
- * <p>🔴 20261013-chenweihua（FE4.3 阻断缺陷修复）：这里<b>不</b>再把后端的 {@code total}
+ * <p> 20261013-chenweihua（FE4.3 阻断缺陷修复）：这里<b>不</b>再把后端的 {@code total}
  * 写进分页状态 —— 它是「读到本页为止的累计」而非真实总数。
  * 改为只在前端能自证结果集已结束时，才写入 {@link confirmedTotal}：</p>
  *
@@ -340,7 +340,7 @@ function applyPagedResult(r: PagedQueryResult): boolean {
     // 截断：后端根本没读完，total 为 -1（未知）。前端分页模式下用已加载行数。
     confirmedTotal.value = rowCount;
   } else if (rowCount < pageSize) {
-    // 🔴 可证：后端已读完 → 精确总数 = 已翻过的完整页 + 本页实际行数
+    // 可证：后端已读完 → 精确总数 = 已翻过的完整页 + 本页实际行数
     confirmedTotal.value = (resultPagination.page - 1) * pageSize + rowCount;
   } else {
     // 本页读满：后面可能还有，保持「未知」
@@ -360,7 +360,7 @@ function applyPagedResult(r: PagedQueryResult): boolean {
 }
 
 /**
- * 🔴 FE4.2：查表数据也走分页端点
+ *  FE4.2：查表数据也走分页端点
  *
  * <p>原来这里走的是 {@code /database/sql/execute} + 手写 LIMIT，
  * 那条路径绕开了 B0 的硬上限保护，且拿不到 {@code truncated} 标志。</p>
@@ -395,7 +395,7 @@ function insertTemplate(sql: string) {
 }
 
 /**
- * 🔴 FE4.4：执行入口 —— 先预览再执行
+ *  FE4.4：执行入口 —— 先预览再执行
  *
  * <p>只读语句（SELECT）直接执行，不必打断；任何会改数据/改结构的语句
  * 先弹 {@link SqlPreviewDialog}，让用户看清语句原文再确认。</p>
@@ -435,7 +435,7 @@ function onPreviewConfirm() {
 }
 
 /**
- * 🔴 只读语句走分页端点执行
+ *  只读语句走分页端点执行
  *
  * <p>单独抽出来是为了让 {@link doExecute} 的圈复杂度回到门禁阈值内 ——
  * 里面既要处理分页收敛重取、又要处理 DML/DDL 的 execute 分支，揉在一起会超限。</p>
@@ -451,7 +451,7 @@ async function executeSelectPaged(sql: string) {
     queryMessage.value = r.message || r.errorMessage || '执行失败';
     return;
   }
-  // 🔴 越界页被收敛成真实末页 → 按新页码再取一次，否则表格停留在越界页的空行上。
+  // 越界页被收敛成真实末页 → 按新页码再取一次，否则表格停留在越界页的空行上。
   //    不会无限递归：收敛后 lastPage 的请求要么读满（不收敛）要么就是末页（不收敛）。
   if (applyPagedResult(r)) {
     await executeSelectPaged(sql);
@@ -482,14 +482,14 @@ async function doExecute(sql: string, isPaging = false) {
   const startTime = Date.now();
 
   try {
-    // 🔴 只读语句走分页端点（能被硬上限保护）；
+    // 只读语句走分页端点（能被硬上限保护）；
     //    DML/DDL 必须走 execute，否则分页端点的 SqlValidator 会直接拒掉。
     const analysis = analyzeSql(sql);
     if (analysis.kind === 'select') {
       await executeSelectPaged(sql);
       executionTime.value = Date.now() - startTime;
     } else {
-      // 🔴 fetchExecuteSql 走 request()，返回的是 flat 包装 {data, error, response}，
+      // fetchExecuteSql 走 request()，返回的是 flat 包装 {data, error, response}，
       //    真正的 SqlExecuteResult 在 .data 里。不解构的话 result.success 恒为 undefined，
       //    表现为「DML/DDL 一执行就报失败」。
       const { data: result } = await fetchExecuteSqlRaw(sql);
@@ -536,13 +536,13 @@ async function handlePageChange(page: number) {
   resultPagination.page = page;
   const sql = activeSql.value;
   if (sql.trim() && analyzeSql(sql).kind === 'select' && selectedConnectionId.value) {
-    // 🔴 isPaging=true：翻页不能把页码重置回第 1 页
+    // isPaging=true：翻页不能把页码重置回第 1 页
     await doExecute(sql, true);
   }
 }
 
 /**
- * 🔴 FE4.3：改每页行数 —— 必须回到第 1 页并重查
+ *  FE4.3：改每页行数 —— 必须回到第 1 页并重查
  *
  * <p>原先只写了 {@code resultPagination.pageSize = size}，既不回第 1 页也不重新请求，
  * 结果页码与实际每页行数对不上（改成 10 行/页却仍停在「第 30 页」）。</p>
@@ -574,7 +574,7 @@ async function explainSql() {
       sql: sql.trim().startsWith('EXPLAIN') ? sql : `EXPLAIN ${sql}`,
       format: 'TRADITIONAL'
     });
-    // 🔴 两层壳：外层是 flat 包装（.data），内层是 fetchExplainSql 自己声明的
+    // 两层壳：外层是 flat 包装（.data），内层是 fetchExplainSql 自己声明的
     //    `{ data: SqlResultData, raw }`。只取一层的话 explainResult 拿到的是
     //    {data, raw} 而不是结果集，EXPLAIN 面板永远空白。
     explainResult.value = data?.data ?? null;
@@ -711,7 +711,7 @@ onMounted(() => {
             导入/导出
           </NButton>
           <!--
-            🔴 FE4.6 已移除：备份/转存、定时任务、数据报表、收藏的查询、服务器监控、用户管理
+             FE4.6 已移除：备份/转存、定时任务、数据报表、收藏的查询、服务器监控、用户管理
             这 6 个入口对应的弹框与后端接口全部不存在（后端只有 conn/export/log/sql 四个 Controller）。
             备份能力改由 flowengine-admin 的 SysDatabaseBackupScheduler 承担，走系统菜单进入。
             原则：宁可没有，不要有假按钮。
@@ -753,7 +753,7 @@ onMounted(() => {
         <!-- SQL 编辑器（带多标签） -->
         <div class="editor-section card">
           <!--
-            🔴 20261014：原本这里塞了**两个** SqlEditor —— 第一个只为借用它的工具栏，
+             20261014：原本这里塞了两个 SqlEditor —— 第一个只为借用它的工具栏，
             再用 display: none !important 把 .editor-content / .editor-status 抹掉、
             强行把高度压到 36px，跟标签栏拼在一行。代价是同一个 activeSql 上挂了两个
             CodeMirror 实例，靠 v-model 互相回写，且工具栏与编辑器分属两个组件，
@@ -807,7 +807,7 @@ onMounted(() => {
           </NAlert>
 
           <div v-if="!showExplain">
-            <!-- 🔴 FE4.2：截断提示必须置于表格之上，用户先看到警告再看数据 -->
+            <!-- FE4.2：截断提示必须置于表格之上，用户先看到警告再看数据 -->
             <ResultTruncatedAlert
               :truncated="resultTruncated"
               :shown-rows="queryResult?.rows?.length || 0"
@@ -816,7 +816,7 @@ onMounted(() => {
               @refine="doExecute(activeSql)"
             />
 
-            <!-- 🔴 FE4.5：限行导出 -->
+            <!-- FE4.5：限行导出 -->
             <ResultExportBar :connection-id="selectedConnectionId" :sql="activeSql" class="mb-12px" />
 
             <ResultTable
@@ -895,7 +895,7 @@ onMounted(() => {
             预览数据
           </NButton>
           <!--
-            🔴 FE4.6 已移除：清空表、删除表、新建表
+             FE4.6 已移除：清空表、删除表、新建表
             三者都调 /database/object/table/{truncate,drop,create}，后端无该 Controller（属 B1 待上线）。
             表设计器入口已按 database:object:* 权限串加了 v-if，无权限时整体隐藏。
             另：数据浏览页（FE5.2）提供了行级删除/新增入口，等 B2 上线后从那边走。
@@ -946,7 +946,7 @@ onMounted(() => {
       :tables="tableList.map(t => t.name || '').filter(Boolean)"
     />
 
-    <!-- 🔴 FE4.4：先预览 SQL 再执行 -->
+    <!-- FE4.4：先预览 SQL 再执行 -->
     <SqlPreviewDialog
       v-model:visible="previewVisible"
       :sql="pendingSql"

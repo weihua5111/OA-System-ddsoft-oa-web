@@ -3,7 +3,7 @@
 //   考试起止时间用 ISO 字符串（与表单 datetime 控件一致）。枚举取值全小写。
 // 被依赖：service/api/exam、views/exam/demo 与各页面。
 
-/* ==================== 题库 ==================== */
+/* 题库 */
 
 export type QuestionType = 'single' | 'multiple' | 'judge' | 'blank' | 'essay' | 'material';
 
@@ -66,7 +66,7 @@ export interface QuestionCategory {
   parentId: string;
 }
 
-/* ==================== 试卷 ==================== */
+/* 试卷 */
 
 export type PaperMode = 'fixed' | 'random' | 'mixed';
 
@@ -110,7 +110,7 @@ export interface Paper {
   createdAt: string;
 }
 
-/* ==================== 考试 ==================== */
+/* 考试 */
 
 export type ExamStatus = 'draft' | 'published' | 'ongoing' | 'ended' | 'archived' | 'cancelled';
 
@@ -174,7 +174,7 @@ export interface Exam {
   createdAt: string;
 }
 
-/* ==================== 考生与参考 ==================== */
+/* 考生与参考 */
 
 export interface Candidate {
   id: string;
@@ -206,7 +206,7 @@ export interface ExamCandidate {
   status: ExamCandidateStatus;
 }
 
-/* ==================== 作答会话 ==================== */
+/* 作答会话 */
 
 export type ViolationType = 'switch_screen' | 'copy' | 'paste' | 'fullscreen_exit';
 
@@ -249,7 +249,7 @@ export interface ExamSession {
   status: SessionStatus;
 }
 
-/* ==================== 阅卷 ==================== */
+/* 阅卷 */
 
 export type GradingStatus = 'pending' | 'graded' | 'reviewed';
 
@@ -268,7 +268,7 @@ export interface GradingTask {
   gradedAt?: number;
 }
 
-/* ==================== 成绩 ==================== */
+/* 成绩 */
 
 export type ScoreStatus = 'unpublished' | 'published' | 'appealing' | 'adjusted';
 
@@ -322,7 +322,7 @@ export interface ScoreRecord {
   disqualified: boolean;
 }
 
-/* ==================== 证书 ==================== */
+/* 证书 */
 
 export interface CertTemplate {
   id: string;
@@ -344,7 +344,7 @@ export interface Certificate {
   status: 'valid' | 'revoked';
 }
 
-/* ==================== 设置与审计 ==================== */
+/* 设置与审计 */
 
 export type ExamRole = 'admin' | 'author' | 'proctor' | 'grader' | 'candidate';
 
@@ -377,7 +377,7 @@ export interface AuditLog {
   time: number;
 }
 
-/* ==================== 通用分页 ==================== */
+/* 通用分页 */
 
 export interface ExamPageResult<T> {
   total: number;

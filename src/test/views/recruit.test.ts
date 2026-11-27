@@ -147,7 +147,7 @@ vi.mock('@/store', () => ({
   })
 }));
 
-// ==================== 测试数据 ====================
+// 测试数据
 const mockRecruitList: RecruitPost[] = [
   {
     id: 1,
@@ -249,7 +249,7 @@ const mockStatisticsResponse = {
   }
 };
 
-// ==================== 路由配置 ====================
+// 路由配置
 const routes = [
   {
     path: '/',
@@ -278,7 +278,7 @@ const routes = [
   }
 ];
 
-// ==================== 测试用例 ====================
+// 测试用例
 describe('招聘管理模块 - 页面加载测试', () => {
   beforeEach(() => {
     vi.clearAllMocks();

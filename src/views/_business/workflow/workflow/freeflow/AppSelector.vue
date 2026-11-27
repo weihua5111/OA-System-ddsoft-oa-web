@@ -33,13 +33,13 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const tableData = ref<FlowDefinition[]>([]);
 const selectedId = ref<string | null>(props.selectedIds[0] || null);
 const searchKeyword = ref('');
 
-// ==================== 计算属性 ====================
+// 计算属性
 const isSingleMode = computed(() => !props.multiple);
 
 const filteredData = computed(() => {
@@ -50,7 +50,7 @@ const filteredData = computed(() => {
   );
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载流程列表 */
 async function loadData() {
@@ -100,7 +100,7 @@ function handleRefresh() {
   loadData();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 watch(
   () => props.visible,
   val => {

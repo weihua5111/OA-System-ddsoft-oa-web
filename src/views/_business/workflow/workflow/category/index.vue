@@ -35,7 +35,7 @@ defineOptions({ name: 'WorkflowCategoryIndex' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const treeLoading = ref(false);
 
@@ -93,7 +93,7 @@ const categoryForm = reactive({
   remark: ''
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns: DataTableColumns<FlowCategory> = [
   {
     title: $t('common.index'),
@@ -158,7 +158,7 @@ const columns: DataTableColumns<FlowCategory> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载分类树 */
 async function loadCategoryTree() {

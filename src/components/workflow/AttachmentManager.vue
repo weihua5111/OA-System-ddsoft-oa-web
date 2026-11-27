@@ -87,7 +87,7 @@ interface Props {
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 附件列表 */
 const attachmentList = ref<FlowAttachment[]>([...props.attachments]);
@@ -108,7 +108,7 @@ const isDragging = ref(false);
  * service 层统一的 uploadFile(file, 'workflow')，不再持有硬编码 URL。
  */
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否可以上传 */
 const canUpload = computed(() => {
@@ -129,7 +129,7 @@ const uploadingList = computed(() => {
   }));
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 是否为图片文件 */
 function isImageFile(fileName: string): boolean {
@@ -385,7 +385,7 @@ function getFileType(fileName: string): string {
   return 'other';
 }
 
-// ==================== 监听 ====================
+// 监听
 
 watch(
   () => props.attachments,
@@ -395,7 +395,7 @@ watch(
   { immediate: true, deep: true }
 );
 
-// ==================== 暴露 ====================
+// 暴露
 
 defineExpose({
   getAttachments: () => attachmentList.value,

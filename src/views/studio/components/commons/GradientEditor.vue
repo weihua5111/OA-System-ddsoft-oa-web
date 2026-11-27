@@ -6,14 +6,14 @@
  * 依赖：core/paint.ts、components/commons/ColorPicker.vue
  * 被依赖：components/panels/{BackgroundPanel,StylePanel}.vue
  * 约束：
- *   1. 色标**统一按 pos 升序**保存与提交。CSS 要求停靠点非递减，
+ *   1. 色标统一按 pos 升序保存与提交。CSS 要求停靠点非递减，
  *      乱序数组会被浏览器自行修正，表现为「改了色标但渐变不跟着变」，
  *      而数据看着又是对的 —— 这类问题极难查。
  *   2. 至少保留两个色标：只剩一个时渐变退化成纯色，用户会认为渐变坏了。
  *   3. 方向角直接就是 CSS `linear-gradient` 的角度（0=向上，90=向右），
  *      不做 Figma 式换算。换算是长期的出错点：只要有一处忘了换算，
  *      设计态与预览态的方向就会不一致（文档 02 §2.2 的原注释把它写反了，此处更正）。
- *   4. 预览条上点击新增色标时，新色标取**插值色**而不是随手给一个红：
+ *   4. 预览条上点击新增色标时，新色标取插值色而不是随手给一个红：
  *      插值色让渐变在加入色标前后视觉连续，用户才敢随手加。
  */
 
@@ -38,7 +38,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'StudioGradientEditor' });
 
-/** 当前正在编辑的色标下标。始终指向**排序后**的数组 */
+/** 当前正在编辑的色标下标。始终指向排序后的数组 */
 const activeIndex = ref(0);
 
 const sortedStops = computed(() => [...props.modelValue].sort((a, b) => a.pos - b.pos));

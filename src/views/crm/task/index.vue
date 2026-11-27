@@ -42,7 +42,7 @@ const drawerWidth = computed(() => {
   return Math.round(window.innerWidth * 0.85);
 });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 type TaskStatus = 'todo' | 'in_progress' | 'completed' | 'cancelled';
 type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -77,7 +77,7 @@ interface TaskFormData {
   description: string;
 }
 
-// ==================== 常量映射 ====================
+// 常量映射
 
 const priorityColors: Record<TaskPriority, string> = {
   urgent: '#ef4444',
@@ -114,7 +114,7 @@ const relatedTypeLabels: Record<RelatedType, string> = {
   contract: '合同'
 };
 
-// ==================== 选项数据 ====================
+// 选项数据
 
 const priorityOptions = [
   { label: '紧急', value: 'urgent' },
@@ -156,7 +156,7 @@ const customerOptions = [
   { label: '南京工业自动化公司', value: 'cust_008', key: 'cust_008' }
 ];
 
-// ==================== 模拟数据 ====================
+// 模拟数据
 
 const mockTasks: Task[] = [
   {
@@ -491,7 +491,7 @@ const mockTasks: Task[] = [
   }
 ];
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const loading = ref(false);
 const taskList = ref<Task[]>([]);
@@ -525,7 +525,7 @@ const formData = ref<TaskFormData>({
   description: ''
 });
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 const stats = computed(() => {
   const all = taskList.value;
@@ -550,7 +550,7 @@ function getRelatedCustomerName(task: Task): string {
   return customer?.label || task.customerName;
 }
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<Task> = [
   {
@@ -704,7 +704,7 @@ const columns: DataTableColumns<Task> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 function loadData() {
   loading.value = true;

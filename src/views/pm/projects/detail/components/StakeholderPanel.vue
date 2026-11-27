@@ -30,7 +30,7 @@ async function load() {
 
 watch(() => props.projectId, load, { immediate: true });
 
-/* ---- 新建/编辑弹窗 ---- */
+/* 新建/编辑弹窗 */
 interface StakeholderForm {
   name: string;
   dept: string;
@@ -117,6 +117,7 @@ async function remove(row: PmStakeholder) {
     load();
   }
 }
+const modalStyle = { width: '720px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
@@ -177,6 +178,7 @@ async function remove(row: PmStakeholder) {
     <NModal
       v-model:show="modalShow"
       preset="card"
+      :style="modalStyle"
       :title="editingId ? '编辑干系人' : '登记干系人'"
       class="stk-modal"
       :mask-closable="false"

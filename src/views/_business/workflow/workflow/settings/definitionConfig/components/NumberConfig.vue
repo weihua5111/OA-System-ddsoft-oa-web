@@ -48,7 +48,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 加载状态 */
 const loading = ref(false);
@@ -74,7 +74,7 @@ const formVal = ref('');
 /** 选择的表单字段 */
 const formFieldVal = ref('');
 
-// ==================== 选项数据 ====================
+// 选项数据
 
 /** 步骤列表 */
 const allSteps = ref<StepInfo[]>([
@@ -107,12 +107,12 @@ const expressionVariables = [
   { key: 'N', label: '{N}表示编号', insertValue: '{N}', example: '如：0001' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 过滤后的表达式变量 */
 const filteredVariables = computed(() => expressionVariables);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载配置 */
 async function loadConfig() {

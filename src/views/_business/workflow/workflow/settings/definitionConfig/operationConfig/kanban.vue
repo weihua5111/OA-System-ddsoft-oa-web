@@ -174,7 +174,7 @@ const positionOptions = [
   { label: '左', value: 'left' }
 ];
 
-// ==================== 字段清单配置（2026-11-09） ====================
+// 字段清单配置（2026-11-09）
 
 /** 当前选中的步骤 */
 const columnStepId = computed(() => flowkbSet.value.columnConfig?.stepId ?? null);
@@ -610,7 +610,7 @@ function hideEdittable(index: number, label: string, type: string) {
 
       <!--
  字段清单配置 - 2026-11-09 chenweihua：替换原「统计字段」整块。
-           先选步骤、再选该步骤绑定的表单，然后按「固定流程属性（红）+ 表单字段（蓝）」列出字段清单 
+           先选步骤、再选该步骤绑定的表单，然后按「固定流程属性（红）+ 表单字段（蓝）」列出字段清单
 -->
       <NFormItem>
         <div class="column-config">

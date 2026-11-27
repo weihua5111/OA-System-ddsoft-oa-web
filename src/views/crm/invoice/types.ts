@@ -4,7 +4,7 @@
  * @date 2026-04-23
  */
 
-// ==================== 枚举类型 ====================
+// 枚举类型
 
 /** 发票类型 */
 export type CrmInvoiceType = 'special' | 'normal' | 'electronic';
@@ -18,7 +18,7 @@ export type CrmTaxRate = '0' | '3' | '6' | '9' | '13';
 /** 发票来源 */
 export type CrmInvoiceSource = 'receive' | 'payment' | 'manual';
 
-// ==================== 接口类型 ====================
+// 接口类型
 
 /** 发票记录 */
 export interface CrmInvoice {
@@ -132,7 +132,7 @@ export interface CrmInvoiceVoidParams {
   reason: string;
 }
 
-// ==================== 常量映射 ====================
+// 常量映射
 
 /** 发票状态颜色 */
 export const CrmInvoiceStatusColors: Record<CrmInvoiceStatus, string> = {

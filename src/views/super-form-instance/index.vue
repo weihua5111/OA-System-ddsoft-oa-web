@@ -70,7 +70,7 @@ const router = useRouter();
 /** 从配置页跳转过来时带的 configId */
 const routeConfigId = computed(() => (route.query.configId ? String(route.query.configId) : ''));
 
-// ===================== 列表数据 =====================
+// 列表数据
 const loading = ref(false);
 const tableData = ref<SuperFormInstanceRow[]>([]);
 const total = ref(0);
@@ -233,7 +233,7 @@ function handlePageSizeChange(size: number) {
   loadData();
 }
 
-// ===================== 配置下拉 =====================
+// 配置下拉
 /**
  * 20261109-chenweihua：删掉了 configOptions —— 配置选择器早就从弹框里去掉了，
  * 这份下拉数据留着没人用（死代码）。
@@ -259,7 +259,7 @@ async function loadSelectSources() {
       configRowMap.value[String(item.id)] = item;
     });
     /**
-     * 20261109-chenweihua：列表行**不能**写进 configDetailMap。
+     * 20261109-chenweihua：列表行不能写进 configDetailMap。
      * <p>
      * 列表接口的 VO 是「展示用」的：bindBusiness / showTitle / commentEnabled /
      * defaultOwner / defaultCollaborator / commentTags 这些字段都是 null，
@@ -275,7 +275,7 @@ async function loadSelectSources() {
 /** 页面标题：用配置名称；没有配置（跨配置浏览）时回落通用名 */
 const pageTitle = computed(() => listMeta.value.configName || configMap.value[routeConfigId.value] || '超级表单实例');
 
-// ===================== 多选值的中文标签 =====================
+// 多选值的中文标签
 /**
  * 20261108-chenweihua：多选类字段（多选框等）在库里存的是选项 key 的数组文本，
  * 列表里直接显示就成了 ["1","2"]。这里按配置主表表单的规则建一张
@@ -383,7 +383,7 @@ function toOptionKeys(value: unknown): string[] {
   return [];
 }
 
-// ===================== 新建 / 编辑弹框 =====================
+// 新建 / 编辑弹框
 const modalVisible = ref(false);
 const modalLoading = ref(false);
 const isEdit = ref(false);
@@ -421,7 +421,7 @@ const collapseFields = computed(() => {
     .filter(Boolean);
 });
 
-/* ===================== 新建弹框里的表格与业务页签 ===================== */
+/* 新建弹框里的表格与业务页签 */
 
 /**
  * 20261109-chenweihua：配置里绑定的超级表格（avue 配置 ID 列表）。
@@ -594,7 +594,7 @@ async function handleSubmit() {
   }
 }
 
-// ===================== 删除 =====================
+// 删除
 const deletingIds = ref<Set<string>>(new Set());
 
 async function handleDelete(row: SuperFormInstanceRow) {
@@ -620,7 +620,7 @@ function handleView(row: SuperFormInstanceRow) {
   router.push({ path: '/super-form-instance/detail', query: { id: row.id as string } });
 }
 
-// ===================== 表格列 =====================
+// 表格列
 /**
  * 20261108-chenweihua：列不再是写死的一套。
  * <p>
@@ -699,7 +699,7 @@ const columns = computed<DataTableColumns<SuperFormInstanceRow>>(() => {
   ];
 });
 
-// ===================== 生命周期 =====================
+// 生命周期
 
 /**
  * 从实例详情页「新建实例」跳过来时，直接打开新建抽屉。
@@ -707,7 +707,7 @@ const columns = computed<DataTableColumns<SuperFormInstanceRow>>(() => {
  * 20261108-chenweihua：详情页空态里给的是「新建实例」按钮，
  * 如果只是跳回列表还要用户再点一次「新建实例」，等于把一步活推回给用户。
  * <p>
- * ⚠️ 这里**不能**用 URL 参数（?action=create）传递意图：
+ *  这里不能用 URL 参数（?action=create）传递意图：
  * 打开抽屉后再把该参数从地址栏去掉（router.replace）会让路由重新解析、
  * 页面组件被重建，弹框的 modalVisible 随之归零 —— 刚打开的弹框被立刻关掉
  * （实测：地址栏参数没了，弹框也没出现）。
@@ -973,7 +973,7 @@ onActivated(() => {
   flex: 0 0 auto;
 }
 
-/* ===== 搜索条（卡片头部内单行，展开只在本行内横向滚动） ===== */
+/* 搜索条（卡片头部内单行，展开只在本行内横向滚动） */
 .inst-bar {
   display: flex;
   flex: 1 1 auto;
@@ -1076,14 +1076,14 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧字段整体
 </style>
 
 <!--
-  20261108-chenweihua：新建/编辑弹框的尺寸与滚动样式**不能**写进上面的 scoped 块：
+  20261108-chenweihua：新建/编辑弹框的尺寸与滚动样式不能写进上面的 scoped 块：
   naive-ui 的 NModal 会把卡片 teleport 到 body，scoped 属性不落在被 teleport 的节点上
   ⇒ scoped 选择器（如 .instance-modal .n-card-content）压根匹配不到。
   同理 naive 的内容区类名是 .n-card-content（单下划线），不是 .n-card__content。
 -->
 <style>
 /*
-  20261108-chenweihua：新建/编辑实例弹框改为**全屏**（用户要求：全屏弹框，不要抽屉）。
+  20261108-chenweihua：新建/编辑实例弹框改为全屏（用户要求：全屏弹框，不要抽屉）。
   为什么这么写：
   · NModal preset="card" 的卡片被 teleport 到 body，卡片外面还包着
     .n-modal-container > .n-modal-body-wrapper > .n-scrollbar > .n-scrollbar-content，

@@ -32,7 +32,7 @@ export function resolveSafeUrl(raw?: string | null): string {
  * `javascript:` / `data:` / `vbscript:`，就会在 OA 源上执行脚本或钓鱼。
  * 这里只允许 http(s) 绝对地址与站内相对路径；blob: 对 iframe 预览无意义，一并拒绝。
  *
- * 注意：预览服务（kkFileView）常部署在独立 https 域名，因此**不**做 origin 白名单，
+ * 注意：预览服务（kkFileView）常部署在独立 https 域名，因此不做 origin 白名单，
  * 域的合法性由后端预览配置鉴权 + CSP frame-src 共同约束。
  */
 export function resolveSafeIframeUrl(raw?: string | null): string {

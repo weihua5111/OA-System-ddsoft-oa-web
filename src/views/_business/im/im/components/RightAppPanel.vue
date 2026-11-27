@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<Props>(), {
   height: '100%'
 });
 
-// ========== 计算属性：按区域过滤应用 ==========
+// 计算属性：按区域过滤应用
 
 /** 顶部应用区 */
 const topApps = computed(() => {
@@ -53,7 +53,7 @@ const bottomApps = computed(() => {
   return item?.appList || [];
 });
 
-// ========== 方法 ==========
+// 方法
 
 /** 获取图标URL */
 function getIconUrl(icon: string): string {

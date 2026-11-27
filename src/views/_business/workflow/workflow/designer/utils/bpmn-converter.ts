@@ -600,7 +600,7 @@ function convertBpmnElements(processElement: Element, xmlDoc: Document): Flowabl
   return childShapes;
 }
 
-// ==================== 辅助函数 ====================
+// 辅助函数
 
 function createStartEventShape(id: string, name: string, bounds: ShapeBounds) {
   return {
@@ -912,7 +912,7 @@ function getDefaultFlowableJson(): string {
   });
 }
 
-// ==================== BPMN 元素属性转换 ====================
+// BPMN 元素属性转换
 
 /**
  * 将 BPMN 元素转换为 JSON

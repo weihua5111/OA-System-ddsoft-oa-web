@@ -60,7 +60,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 内置兜底：拉步骤/表单/字段 ====================
+// 内置兜底：拉步骤/表单/字段
 function _parseStepSetForms(stepSetRaw: string) {
   const text = (stepSetRaw || '{}')
     .replace(/&quot;/g, '"')
@@ -193,7 +193,7 @@ async function _fetchStepFormsAndFields(
   return out;
 }
 
-// ==================== Refs ====================
+// Refs
 /** 下一步骤选项列表 - 确保响应式更新 */
 const nextStepOptions = ref<any[]>([]);
 const startProcessSetRef = ref();
@@ -211,7 +211,7 @@ const contentExpressionIndex = ref(0);
 /** 内容表达式当前数据 */
 const contentExpressionData = ref<any>(null);
 
-// ==================== 状态 ====================
+// 状态
 /** 自动审批配置 */
 const autoApproval = ref({
   isAuto: false,
@@ -341,7 +341,7 @@ normalizeResultFieldList();
 // 当前编辑的路由索引
 const currentRouterIndex = ref(0);
 
-// ==================== 常量 ====================
+// 常量
 
 /** 操作符选项 */
 const operators = [
@@ -369,7 +369,7 @@ const submitResults = [
   { label: '启动业务', value: 'startPro' }
 ];
 
-// ==================== 上传相关 ====================
+// 上传相关
 
 const fileAction = '/api/flow/definition/upload';
 const headers = {
@@ -377,7 +377,7 @@ const headers = {
 };
 const document = {}; // 【对齐旧tr: 上传附加参数】
 
-// ==================== 方法 ====================
+// 方法
 
 /** 重置路由配置 - 【对齐旧tr: reLoadSetRouter】 */
 function reLoadSetRouter(routerIndex: number) {
@@ -903,7 +903,7 @@ function updateConfig() {
   emit('change', config);
 }
 
-// ==================== 监听器 ====================
+// 监听器
 /** 监听 routerConfig prop 变化（切换步骤时重新加载） */
 watch(
   () => props.routerConfig,

@@ -7,9 +7,7 @@ import { reactive } from 'vue';
 import { pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与状态字典
-// ============================================================
 
 export type PriceStatus = 'active' | 'draft' | 'expired';
 export type PriceChangeField = 'channelPrice' | 'authPrice' | 'promoPrice';
@@ -118,9 +116,7 @@ export const policyStatusTagType: Record<RebatePolicy['status'], 'success' | 'de
 /** 到期预警窗口：距失效日 ≤ 该天数视为「即将到期」 */
 export const PRICE_EXPIRING_DAYS = 30;
 
-// ============================================================
 // 种子（20 条价盘：正常 / 层级倒挂 / 促销越界 / 过期 / 零值 / 缺期 / 未绑政策 / 临界）
-// ============================================================
 
 export const priceSeed: PriceItem[] = [
   {
@@ -687,9 +683,7 @@ export const policySeed: RebatePolicy[] = [
   }
 ];
 
-// ============================================================
 // 响应式库与重置
-// ============================================================
 
 export const pdb = reactive({
   prices: priceSeed.map(p => ({ ...p })),
@@ -715,9 +709,7 @@ function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-// ============================================================
 // 派生口径（页面与组件只调用这里的函数，不得自算）
-// ============================================================
 
 /** 距失效日天数（负数＝已过期） */
 export function daysToExpiry(p: PriceItem): number {
@@ -784,9 +776,7 @@ export function pricebookMetrics(): {
   };
 }
 
-// ============================================================
 // 动作（校验失败 pushToast 点名原因并返回 false，弹窗不关）
-// ============================================================
 
 /** 层级校验：给定三个价格判断是否满足 标准 ≥ 渠道 ≥ 授权；促销价另校验 */
 function hierarchyError(standard: number, channel: number, auth: number): string {

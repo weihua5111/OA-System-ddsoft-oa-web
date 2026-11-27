@@ -36,7 +36,7 @@ import type {
 } from '@/types/api/indicator';
 import { DOMAINS, QUALITY_NATURES, SUP_STATUS } from '../constants';
 
-/* ==================== 确定性伪随机 ==================== */
+/* 确定性伪随机 */
 
 /**
  * Park–Miller 最小标准随机数发生器。
@@ -78,7 +78,7 @@ export function yoyOf(cum: number, cumLast: number, kind: IndicatorKind) {
   return round(((cum - cumLast) / cumLast) * 100, 2);
 }
 
-/* ==================== 组织树 ==================== */
+/* 组织树 */
 
 export const ORGS: Org[] = [
   {
@@ -153,7 +153,7 @@ export function orgById(id: string) {
   return ORG_FLAT.find(o => o.id === id) ?? null;
 }
 
-/* ==================== 指标字典 ==================== */
+/* 指标字典 */
 
 type IndicatorSeed = Pick<
   Indicator,
@@ -595,7 +595,7 @@ export function indById(id: string) {
   return INDICATORS.find(i => i.id === id) ?? null;
 }
 
-/* ==================== 月度序列与派生值 ==================== */
+/* 月度序列与派生值 */
 
 export const MONTHS: string[] = [
   ...Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`),
@@ -684,7 +684,7 @@ export function registerIndicator(ind: Indicator) {
   DERIVE[ind.id] = derive(ind);
 }
 
-/* ==================== 预警规则与结果 ==================== */
+/* 预警规则与结果 */
 
 export const RULE_TEMPLATES: RuleTemplate[] = [
   { id: 1, type: '阈值型', name: '完成率阈值（正向量指标默认）' },
@@ -783,7 +783,7 @@ export const ALERT_RESULTS: AlertResult[] = INDICATORS.flatMap(ind => {
   });
 });
 
-/* ==================== 数据质量 ==================== */
+/* 数据质量 */
 
 function qualityLamp(r: number): QualityLamp {
   if (r < 0.72) return 'green';
@@ -842,7 +842,7 @@ export const QUALITY_RULES: QualityRule[] = [
   { nature: '一致性', rule: '源系统—数据中心—运管平台三端一致；本级不一致=红，下级=黄', item: '三端数值比对' }
 ];
 
-/* ==================== 工单与督办 ==================== */
+/* 工单与督办 */
 
 function ticketFlow(status: string, at: string): Ticket['flow'] {
   return [
@@ -924,7 +924,7 @@ export const SUPERVISION: Supervision[] = Array.from({ length: 12 }, (_, i) => {
   };
 });
 
-/* ==================== 场景 / 实时 / 待办 / 资讯 ==================== */
+/* 场景 / 实时 / 待办 / 资讯 */
 
 export const SCENES: Scene[] = [
   {
@@ -1081,7 +1081,7 @@ export const NOTICES: NoticeItem[] = [
   { type: '版本更新', text: '预警规则模板库新增关联型/组合型两类模板', date: '2026-11-10' }
 ];
 
-/* ==================== 首页统计 / 考核 / 运营 ==================== */
+/* 首页统计 / 考核 / 运营 */
 
 export const HOME_SUMMARY: HomeSummary = {
   total: 1872,

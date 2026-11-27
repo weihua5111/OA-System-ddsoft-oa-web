@@ -47,14 +47,14 @@ defineOptions({ name: 'ProjectKanban' });
 const message = useMessage();
 const route = useRoute();
 
-// ============ 列定义（固定三列） ============
+// 列定义（固定三列）
 const COLUMN_DEFS: ColumnDef[] = [
   { id: 'todo', title: '待办' },
   { id: 'in-progress', title: '进行中' },
   { id: 'done', title: '已完成' }
 ];
 
-// ============ 优先级元数据 ============
+// 优先级元数据
 const PRIORITY_META: Record<Priority, { label: string; type: 'error' | 'warning' | 'success' }> = {
   high: { label: '高', type: 'error' },
   medium: { label: '中', type: 'warning' },
@@ -64,7 +64,7 @@ const PRIORITY_META: Record<Priority, { label: string; type: 'error' | 'warning'
 // 负责人头像配色（新建时可选）
 const AVATAR_COLORS = ['#0088fe', '#18a058', '#f0a020', '#e5484d', '#7c5cff', '#13c2c2'];
 
-// ============ 项目选择器（复用项目管理列表，实现「与项目管理结合」） ============
+// 项目选择器（复用项目管理列表，实现「与项目管理结合」）
 const projectOptions = ref<Array<{ label: string; value: string }>>([]);
 const currentProjectId = ref<string>('demo');
 
@@ -102,7 +102,7 @@ async function loadProjects() {
   }
 }
 
-// ============ 看板数据 ============
+// 看板数据
 const board = ref<KanbanBoard>(loadBoard(currentProjectId.value));
 
 function persist() {
@@ -114,7 +114,7 @@ watch(currentProjectId, id => {
   board.value = loadBoard(id);
 });
 
-// ============ 拖拽状态 ============
+// 拖拽状态
 const dragCardId = ref<string | null>(null);
 const dragFrom = ref<ColumnId | null>(null);
 const dropTarget = reactive<{ column: ColumnId | null; index: number }>({ column: null, index: -1 });
@@ -169,7 +169,7 @@ function showIndicator(columnId: ColumnId, index: number): boolean {
   return dropTarget.column === columnId && dropTarget.index === index;
 }
 
-// ============ 卡片新增 / 编辑 / 删除 ============
+// 卡片新增 / 编辑 / 删除
 const modalVisible = ref(false);
 const editingCardId = ref<string | null>(null);
 const addTargetColumn = ref<ColumnId>('todo');
@@ -455,7 +455,7 @@ onMounted(async () => {
   box-sizing: border-box;
 }
 
-/* ===== 工具栏 ===== */
+/* 工具栏 */
 .kanban-toolbar {
   display: flex;
   align-items: center;
@@ -482,7 +482,7 @@ onMounted(async () => {
   color: #8a9099;
 }
 
-/* ===== 看板区 ===== */
+/* 看板区 */
 .kanban-board {
   display: flex;
   gap: 16px;
@@ -551,7 +551,7 @@ onMounted(async () => {
   margin: auto;
 }
 
-/* ===== 卡片 ===== */
+/* 卡片 */
 .task-card {
   background: var(--surface-bg-color);
   border: 1px solid #eef0f3;
@@ -631,7 +631,7 @@ onMounted(async () => {
   opacity: 1;
 }
 
-/* ===== 落点指示线 ===== */
+/* 落点指示线 */
 .drop-indicator {
   height: 3px;
   border-radius: 2px;
@@ -639,7 +639,7 @@ onMounted(async () => {
   box-shadow: 0 0 0 2px rgba(0, 136, 254, 0.18);
 }
 
-/* ===== 弹窗内负责人编辑 ===== */
+/* 弹窗内负责人编辑 */
 .assignee-editor {
   display: flex;
   align-items: center;
@@ -666,7 +666,7 @@ onMounted(async () => {
   border-color: #1f2329;
 }
 
-/* ===== 响应式 ===== */
+/* 响应式 */
 @media (max-width: 768px) {
   .kanban-board {
     flex-direction: column;

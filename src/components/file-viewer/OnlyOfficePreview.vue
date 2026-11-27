@@ -209,7 +209,7 @@ async function initEditor() {
     await loadOnlyOfficeSdk();
     await nextTick();
 
-    // 20261026-chenweihua：DocEditor 要的是**占位元素的 id**，不是元素本身。
+    // 20261026-chenweihua：DocEditor 要的是占位元素的 id，不是元素本身。
     // 传错的话 api.js 会静默跳过（不报错、不插 iframe），界面就一直转圈。
     const placeholder = document.getElementById(placeholderId);
     if (!placeholder) {
@@ -267,7 +267,7 @@ async function initEditor() {
     });
     editorInstance.value = instance;
 
-    // 20261026-chenweihua：DS 是**替换**占位元素来插入 iframe 的。
+    // 20261026-chenweihua：DS 是替换占位元素来插入 iframe 的。
     // 这里确认一下 iframe 真的进去了 —— 没进去就说明 api.js 静默跳过了整段逻辑，
     // 与其让用户对着转圈发愣，不如立刻把原因摆出来。
     await nextTick();
@@ -333,7 +333,7 @@ watch(
     <!--
       20261026-chenweihua：占位元素必须带 id，且必须由 Vue 渲染出来。
       DS 的 api.js 会用 document.getElementById(id) 找到它，
-      然后**把它替换成**编辑器 iframe —— 所以这里只管给个带 id 的空 div。
+      然后把它替换成编辑器 iframe —— 所以这里只管给个带 id 的空 div。
     -->
     <div ref="editorContainerRef" class="onlyoffice-preview__container">
       <div :id="placeholderId" class="onlyoffice-preview__placeholder" />

@@ -2,7 +2,6 @@
 // 20261127-chenweihua：工时统计——/pm/worklog/stats 按人/按类型汇总（仅 approved，含红冲负数），
 // 日期区间可选；两张柱状图并排，数据同源不造假。
 import { computed, ref } from 'vue';
-import { RefreshOutline } from '@vicons/ionicons5';
 import { pmWorklogApi } from '@/service/api/pm';
 import { pmSettle } from '../../../components/pm-data';
 import WorklogBarChart from './WorklogBarChart.vue';
@@ -36,30 +35,19 @@ async function load() {
   stats.value = parseWorklogStats(res.data);
 }
 
-defineExpose({ load });
+/** 20261127-chenweihua：日期区间选择器已提到页签行（WorklogsTab 的 suffix），选完即重查 */
+function setRange(v: string[] | null) {
+  range.value = v && v.length === 2 ? [v[0], v[1]] : null;
+  load();
+}
+
+// 20261127-chenweihua：页签行需要读取选中的区间、刷新与 loading 态
+defineExpose({ load, range, setRange, loading });
 load();
 </script>
 
 <template>
   <div class="wl-stats">
-    <div class="toolbar">
-      <NDatePicker
-        v-model:formatted-value="range"
-        type="daterange"
-        value-format="yyyy-MM-dd"
-        clearable
-        class="range-picker"
-        @update:formatted-value="load"
-      />
-      <span class="toolbar-hint">口径：已通过工时（含红冲负数冲销）</span>
-      <NButton size="small" quaternary :loading="loading" @click="load">
-        <template #icon>
-          <NIcon><RefreshOutline /></NIcon>
-        </template>
-        刷新
-      </NButton>
-    </div>
-
     <NSpin :show="loading">
       <div class="stats-body">
         <NResult v-if="loadFailed" status="error" title="统计加载失败" description="网络或服务异常，请重试">
@@ -95,22 +83,6 @@ load();
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-.range-picker {
-  width: 280px;
-}
-.toolbar-hint {
-  flex: 1;
-  font-size: 12px;
-  color: var(--text-3);
-  text-align: right;
-}
 .stats-body {
   min-height: 200px;
 }

@@ -15,7 +15,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'RoleSelector', inheritAttrs: false });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface RoleItem {
   id: string | number;
@@ -24,7 +24,7 @@ interface RoleItem {
   status?: number;
 }
 
-// ==================== 状态 ====================
+// 状态
 
 const dialogVisible = ref(false);
 const loading = ref(false);
@@ -40,7 +40,7 @@ const pagination = reactive({
   total: 0
 });
 
-// ==================== 方法 ====================
+// 方法
 
 async function loadData() {
   loading.value = true;
@@ -115,7 +115,7 @@ function handleClose() {
   pagination.current = 1;
 }
 
-// ==================== 暴露方法 ====================
+// 暴露方法
 
 function show(preSelectedRole?: RoleItem) {
   dialogVisible.value = true;

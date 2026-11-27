@@ -48,7 +48,7 @@ async function load() {
   copied.value = false;
   try {
     const { data: res } = await fetchTableDDL(props.connectionId, props.tableName, props.schema);
-    // 🔴 fetchTableDDL 走 request()，外层是 flat 包装 {data, error, response}。
+    // fetchTableDDL 走 request()，外层是 flat 包装 {data, error, response}。
     //    不解构的话 res 永远是对象，`typeof res === 'string'` 恒为 false，
     //    DDL 面板永远空白且不报错。
     ddl.value = typeof res === 'string' ? res : '';
@@ -75,7 +75,7 @@ async function copyDdl() {
 watch(
   () => props.show,
   v => {
-    // 🔴 不写 `void load()`：本仓 eslint 禁 no-void，且这里本来就在 watch 里，
+    // 不写 `void load()`：本仓 eslint 禁 no-void，且这里本来就在 watch 里，
     // 误触发的 load() 内部已自行 catch，不会产生未处理拒绝。
     if (v) load();
   }

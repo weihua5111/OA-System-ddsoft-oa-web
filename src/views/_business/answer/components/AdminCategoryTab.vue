@@ -21,7 +21,7 @@ defineOptions({ name: 'AdminCategoryTab' });
 const { hasAuth } = useAuth();
 const canEdit = computed(() => hasAuth(ANSWER_ADMIN_PERMS.edit.code));
 
-/* ==================== 列表 ==================== */
+/* 列表 */
 
 const loading = ref(false);
 const rows = ref<CategoryVO[]>([]);
@@ -56,7 +56,7 @@ function onPageSizeChange(pageSize: number) {
   pagination.page = 1;
 }
 
-/* ==================== 启用/停用（status '0' 启用 '1' 停用） ==================== */
+/* 启用/停用（status '0' 启用 '1' 停用） */
 
 const statusUpdatingId = ref('');
 
@@ -75,7 +75,7 @@ async function onToggleStatus(row: CategoryVO, enabled: boolean) {
   window.$message?.success(enabled ? '分类已启用' : '分类已停用');
 }
 
-/* ==================== 删除（后端保护：分类下存在问题时拒删） ==================== */
+/* 删除（后端保护：分类下存在问题时拒删） */
 
 async function onDelete(id: string) {
   const { error } = await fetchAdminCategoryDelete(id);
@@ -85,7 +85,7 @@ async function onDelete(id: string) {
   await load();
 }
 
-/* ==================== 新增/编辑弹窗 ==================== */
+/* 新增/编辑弹窗 */
 
 const { formRef, validate, restoreValidation } = useNaiveForm();
 const { createRequiredRule } = useFormRules();
@@ -138,7 +138,7 @@ async function onSubmit() {
   await load();
 }
 
-/* ==================== 表格列 ==================== */
+/* 表格列 */
 
 const columns = computed<DataTableColumns<CategoryVO>>(() => [
   { title: '分类名称', key: 'name', minWidth: 200, ellipsis: { tooltip: true } },
@@ -178,15 +178,13 @@ const columns = computed<DataTableColumns<CategoryVO>>(() => [
     }
   }
 ]);
+
+/* 20261127-chenweihua：工具条（新增/刷新）已上提到页签导航行，这里只对父级暴露入口 */
+defineExpose({ openAdd, reload: load, loading });
 </script>
 
 <template>
   <div class="category-tab">
-    <div class="toolbar">
-      <NButton v-auth="ANSWER_ADMIN_PERMS.edit.code" size="small" type="primary" @click="openAdd">新增分类</NButton>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </div>
-
     <!-- 全量列表（接口不分页），分页由 NDataTable 本地完成，不加 remote -->
     <NDataTable
       :columns="columns"
@@ -228,12 +226,6 @@ const columns = computed<DataTableColumns<CategoryVO>>(() => [
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
 .tab-table {
   min-height: 240px;
 }

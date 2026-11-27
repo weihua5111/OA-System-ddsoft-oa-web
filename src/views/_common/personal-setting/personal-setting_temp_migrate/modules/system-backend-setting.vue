@@ -69,11 +69,11 @@ defineOptions({
 
 const message = useMessage();
 
-// ========== 状态 ==========
+// 状态
 const loading = ref(false);
 const saving = ref(false);
 
-// ========== PC版本设置 ==========
+// PC版本设置
 const pcVersionConfig = shallowReactive({
   versionName: '',
   versionCode: '',
@@ -82,7 +82,7 @@ const pcVersionConfig = shallowReactive({
   forceUpdate: false
 });
 
-// ========== APP版本设置 ==========
+// APP版本设置
 const appVersionConfig = shallowReactive({
   iosVersion: '',
   iosDownloadUrl: '',
@@ -92,13 +92,13 @@ const appVersionConfig = shallowReactive({
   forceUpdate: false
 });
 
-// ========== 聚合应用设置 ==========
+// 聚合应用设置
 const integratedAppConfig = shallowReactive({
   headApp: null as AppItem | null,
   apps: [] as AppItem[]
 });
 
-// ========== 新功能上线 ==========
+// 新功能上线
 const newFeatureConfig = shallowReactive({
   enabled: false,
   sort: 0,
@@ -106,13 +106,13 @@ const newFeatureConfig = shallowReactive({
   apps: [] as AppItem[]
 });
 
-// ========== 限免应用 ==========
+// 限免应用
 const limitedFreeConfig = shallowReactive({
   name: '',
   apps: [] as AppItem[]
 });
 
-// ========== 帮助中心 ==========
+// 帮助中心
 const helpCenterConfig = shallowReactive({
   enabled: true,
   sort: 1,
@@ -120,7 +120,7 @@ const helpCenterConfig = shallowReactive({
   apps: [] as AppItem[]
 });
 
-// ========== 系统容量 ==========
+// 系统容量
 const systemCapacityConfig = shallowReactive({
   enabled: true,
   sort: 2,
@@ -128,7 +128,7 @@ const systemCapacityConfig = shallowReactive({
   capacities: [] as Array<{ id?: string | number; name?: string; size?: string }>
 });
 
-// ========== 信息栏配置 ==========
+// 信息栏配置
 const infoBar1Config = shallowReactive<InfoBarConfig>({
   enabled: true,
   sort: 1,
@@ -137,7 +137,7 @@ const infoBar1Config = shallowReactive<InfoBarConfig>({
   categoryName: ''
 });
 
-// ========== 信息栏配置 ==========
+// 信息栏配置
 const infoBar2Config = shallowReactive<InfoBarConfig>({
   enabled: false,
   sort: 2,
@@ -146,7 +146,7 @@ const infoBar2Config = shallowReactive<InfoBarConfig>({
   categoryName: ''
 });
 
-// ========== 联系我们 ==========
+// 联系我们
 const contactConfig = shallowReactive<ContactConfig>({
   enabled: true,
   sort: 3,
@@ -154,21 +154,21 @@ const contactConfig = shallowReactive<ContactConfig>({
   logoUrl: ''
 });
 
-// ========== 应用程序列表（模板）==========
+// 应用程序列表（模板）
 const applicationList = shallowRef<AppItem[]>([
   { id: 1, name: '应用1' },
   { id: 2, name: '应用2' },
   { id: 3, name: '应用3' }
 ]);
 
-// ========== 容量选项 ==========
+// 容量选项
 const capacityOptions = [
   { label: '文件存储容量', value: 'storage' },
   { label: '用户数量', value: 'users' },
   { label: '流程数量', value: 'processes' }
 ];
 
-// ========== 加载数据 ==========
+// 加载数据
 async function loadData() {
   loading.value = true;
   try {
@@ -203,7 +203,7 @@ async function loadData() {
   }
 }
 
-// ========== 保存方法 ==========
+// 保存方法
 async function handleSavePcVersion() {
   if (saving.value) return;
   saving.value = true;
@@ -324,7 +324,7 @@ async function handleSaveContact() {
   }
 }
 
-// ========== Logo上传 ==========
+// Logo上传
 async function handleLogoUploadFinish(options: UploadCustomRequestOptions) {
   const raw = (options.file as any)?.file as File | undefined;
   if (!raw) {
@@ -343,7 +343,7 @@ async function handleLogoUploadFinish(options: UploadCustomRequestOptions) {
   }
 }
 
-// ========== 应用选择相关 ==========
+// 应用选择相关
 const selectedHeadAppValue = computed({
   get: () => integratedAppConfig.headApp?.id,
   set: val => {
@@ -391,7 +391,7 @@ const selectedHelpCenterAppsValue = computed({
   }
 });
 
-// ========== 组件挂载 ==========
+// 组件挂载
 onMounted(() => {
   loadData();
 });

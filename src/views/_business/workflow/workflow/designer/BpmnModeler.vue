@@ -72,7 +72,7 @@ export default defineComponent({
     const message = useMessage();
     const dialog = useDialog();
 
-    // ==================== 状态 ====================
+    // 状态
 
     /** 模型ID */
     const modelId = ref<string>((route.params.modelId as string) || '');
@@ -134,12 +134,12 @@ export default defineComponent({
     /** 选中的元素 */
     const selectedElement = ref<BpmnElement | null>(null);
 
-    // ==================== 复制粘贴功能 ====================
+    // 复制粘贴功能
 
     /** 复制的元素缓存 */
     const copiedElement = ref<BpmnElement | null>(null);
 
-    // ==================== 元素模板功能 ====================
+    // 元素模板功能
 
     /** 元素模板列表 */
     const elementTemplates = ref<ElementTemplate[]>([]);
@@ -158,7 +158,7 @@ export default defineComponent({
       createTime: Date;
     }
 
-    // ==================== 历史记录功能 ====================
+    // 历史记录功能
 
     /** 历史记录面板 */
     const historyPanelVisible = ref(false);
@@ -239,12 +239,12 @@ export default defineComponent({
       }
     ];
 
-    // ==================== 计算属性 ====================
+    // 计算属性
 
     /** 格式化缩放级别百分比 */
     const formattedZoomLevel = computed(() => Math.round(zoomLevel.value * 100));
 
-    // ==================== 生命周期 ====================
+    // 生命周期
 
     onMounted(async () => {
       // 从路由参数获取模型ID
@@ -280,7 +280,7 @@ export default defineComponent({
       }
     });
 
-    // ==================== 自动保存 ====================
+    // 自动保存
 
     /**
      * 启动自动保存
@@ -306,7 +306,7 @@ export default defineComponent({
       }
     }
 
-    // ==================== 快捷键支持 ====================
+    // 快捷键支持
 
     /** 快捷键映射表 */
     const keyboardShortcuts: Record<string, { action: string; description: string }> = {
@@ -527,7 +527,7 @@ export default defineComponent({
       }
     }
 
-    // ==================== 元素模板功能 ====================
+    // 元素模板功能
 
     /**
      * 保存为模板
@@ -633,7 +633,7 @@ export default defineComponent({
       }
     }
 
-    // ==================== 历史记录功能 ====================
+    // 历史记录功能
 
     /**
      * 监听命令栈变化
@@ -711,7 +711,7 @@ export default defineComponent({
       }
     }
 
-    // ==================== 方法 ====================
+    // 方法
 
     /**
      * 加载模型数据
@@ -1410,7 +1410,7 @@ export default defineComponent({
       message.error(`操作失败: ${error.message}`);
     }
 
-    // ==================== BPMN 属性读写 ====================
+    // BPMN 属性读写
 
     /**
      * BPMN 元素属性接口
@@ -1457,7 +1457,7 @@ export default defineComponent({
     }
 
     /**
-     * BPMN 属性读写 ====================
+     * BPMN 属性读写
      */
 
     /**
@@ -1804,7 +1804,7 @@ export default defineComponent({
       return allElements.filter(el => el.type === type);
     }
 
-    // ==================== 节点操作方法 ====================
+    // 节点操作方法
 
     /**
      * 添加新的用户任务

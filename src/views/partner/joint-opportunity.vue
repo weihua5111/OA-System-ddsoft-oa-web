@@ -81,7 +81,7 @@ function pickCard(key?: string | null): void {
   }
 }
 
-// ---------------------------------------------------------------- 商机主表
+// 商机主表
 const keyword = ref('');
 const stageFilter = ref<string | null>(null);
 const partnerFilter = ref<string | null>(null);
@@ -173,7 +173,7 @@ const columns: DataTableColumns<Opportunity> = [
   { title: '操作', key: 'op', width: 130, render: o => oppActions(o) }
 ];
 
-// ---------------------------------------------------------------- 健康巡检（阈值全部来自数据层）
+// 健康巡检（阈值全部来自数据层）
 interface HealthIssue {
   key: string;
   text: string;

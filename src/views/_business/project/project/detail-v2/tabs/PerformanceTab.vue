@@ -23,7 +23,7 @@ import { getLocale } from '@/utils/format';
 
 const message = useMessage();
 
-// ==================== Mock数据 ====================
+// Mock数据
 
 /** 成员绩效数据 */
 const performanceData = [
@@ -245,7 +245,7 @@ const subTabOptions = [
   { key: 'reward', label: '奖惩记录' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 绩效等级类型映射 */
 const gradeTypeMap: Record<string, 'success' | 'info' | 'default' | 'error'> = {
@@ -320,7 +320,7 @@ const statCards = computed(() => {
   ];
 });
 
-// ==================== 绩效排行表格列定义 ====================
+// 绩效排行表格列定义
 
 const rankingColumns = [
   {
@@ -463,7 +463,7 @@ function renderProgressBar(value: number) {
   ]);
 }
 
-// ==================== 图表计算 - 绩效分布饼图 ====================
+// 图表计算 - 绩效分布饼图
 
 const performancePieChart = computed(() => {
   const total = performanceDistribution.reduce((sum, item) => sum + item.value, 0);
@@ -506,7 +506,7 @@ const performancePieChart = computed(() => {
   };
 });
 
-// ==================== 图表计算 - 绩效趋势折线图 ====================
+// 图表计算 - 绩效趋势折线图
 
 const performanceTrendChart = computed(() => {
   const width = 560;
@@ -566,7 +566,7 @@ const performanceTrendChart = computed(() => {
   };
 });
 
-// ==================== 子Tab表格列定义 ====================
+// 子Tab表格列定义
 
 /** 绩效考核列（同排名列，增加操作列） */
 const assessmentColumns = [
@@ -671,7 +671,7 @@ const rewardPunishColumns = [
   { title: '操作人', key: 'operator', width: 100 }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 function handleRefresh() {
   message.info('刷新成功');

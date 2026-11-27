@@ -69,7 +69,7 @@ defineOptions({ name: 'ImConfig' });
 
 const message = useMessage();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const loading = ref(false);
 const saving = ref(false);
@@ -275,7 +275,7 @@ const currentSelectField = ref('');
 // 首页设置ID（用于IM尺寸保存，与旧版对齐）
 const indexSettingId = ref<string | number>('');
 
-// ========== 选项定义 ==========
+// 选项定义
 
 // 人员类型选项
 const personTypeOptions = [
@@ -311,7 +311,7 @@ const layoutOptions = [
   { label: $t('page.personalSetting.im.text37'), value: '3' }
 ];
 
-// ========== 方法定义 ==========
+// 方法定义
 
 // 获取完整图片URL
 function getImageUrl(path: string) {

@@ -54,7 +54,7 @@ defineOptions({ name: 'SuperFormTaskTab' });
 const message = useMessage();
 const router = useRouter();
 
-/* ===================== 数据 ===================== */
+/* 数据 */
 
 const rawRows = ref<Record<string, unknown>[]>([]);
 const total = ref(0);
@@ -143,7 +143,7 @@ const tasks = computed<Task[]>(() => {
   return rawRows.value.map(row => mapTask(row, id => names.get(id ?? '') || ''));
 });
 
-/* ===================== 动作 ===================== */
+/* 动作 */
 
 const formVisible = ref(false);
 const finishVisible = ref(false);
@@ -191,7 +191,7 @@ const columns = computed<DataTableColumns<Task>>(() =>
   })
 );
 
-/* ===================== 新建 / 编辑 ===================== */
+/* 新建 / 编辑 */
 
 /**
  * 原表单保存成功后补挂关联。
@@ -235,7 +235,7 @@ async function onFinishSaved() {
   await loadRows();
 }
 
-/* ===================== 查询与分页 ===================== */
+/* 查询与分页 */
 
 function onSearch(next: TaskQuery) {
   query.value = { ...query.value, ...next };
@@ -272,7 +272,7 @@ defineExpose({ openCreate });
   <div class="super-form-task-tab">
     <!--
  查询条 + 新建按钮：同一行、左右分栏
-         20261108-chenweihua：浏览器批注 3 ——「新建任务」要落在**表格右侧可见区域**里，
+         20261108-chenweihua：浏览器批注 3 ——「新建任务」要落在表格右侧可见区域里，
          不能溢出到表格右边界之外。做法是把这一行做成独立的 flex 行（宽度 100%）：
          左边查询条件可横向滚动，右边按钮固定不缩，窄屏时按钮也始终可见。
 -->
@@ -336,8 +336,8 @@ defineExpose({ openCreate });
   flex-direction: column;
 }
 /*
-20261108-chenweihua：tab 头部行 —— 左边查询条件（可横向滚动），右边「新建」按钮固定。
-   按钮放在表格**上方**的独立 flex 行里（而不是表格内部），
+ 20261108-chenweihua：tab 头部行 —— 左边查询条件（可横向滚动），右边「新建」按钮固定。
+   按钮放在表格上方的独立 flex 行里（而不是表格内部），
    这样表格横向滚动（scroll-x 1400）时按钮不会被推出可视区。
 */
 .tab-header {

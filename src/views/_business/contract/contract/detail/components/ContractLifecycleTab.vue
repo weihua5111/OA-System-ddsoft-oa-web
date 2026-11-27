@@ -56,7 +56,7 @@ import {
   WarningOutline
 } from '@vicons/ionicons5';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 生命周期阶段枚举 */
 type LifecycleStage =
@@ -188,7 +188,7 @@ const emit = defineEmits<{
   refresh: [];
 }>();
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 阶段配置列表 */
 const STAGE_CONFIGS: StageConfig[] = [
@@ -253,7 +253,7 @@ const EVENT_TYPE_MAP: Record<LifecycleEvent['type'], { label: string; color: str
   anomaly: { label: '异常', color: '#f56c6c' }
 };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** 合同ID */
@@ -268,7 +268,7 @@ interface Props {
   loading?: boolean;
 }
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const message = useMessage();
 const activeStage = ref<LifecycleStage | null>(null);
@@ -322,7 +322,7 @@ function isStageActive(code: LifecycleStage): boolean {
   return code === props.currentStage;
 }
 
-// ==================== 事件处理 ====================
+// 事件处理
 
 /** 查看阶段详情 */
 function handleViewStageDetail(stage: StageData) {
@@ -359,7 +359,7 @@ function handleRefresh() {
   emit('refresh');
 }
 
-// ==================== 渲染函数 ====================
+// 渲染函数
 
 /** 渲染阶段进度点 */
 function renderStageProgressItem(config: StageConfig, index: number) {
@@ -564,7 +564,7 @@ function renderDocumentCard(doc: DocumentInfo) {
   );
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 // 初始化
 function init() {
@@ -620,7 +620,7 @@ const formatPercent = (value: number) => {
               <!--
  20261105-chenweihua 触发元素必须放进 #trigger：原先图标和浮层内容平铺在默认插槽里，
                    NTooltip 取不到 trigger，每渲染一个阶段节点就抛一条 slot[trigger] is empty
-                   （联调实测「全生命周期」Tab 共 5 条），且 tooltip 完全弹不出来。 
+                   （联调实测「全生命周期」Tab 共 5 条），且 tooltip 完全弹不出来。
 -->
               <template #trigger>
                 <NIcon :component="stage.icon" aria-hidden="true" />

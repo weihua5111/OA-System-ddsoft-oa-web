@@ -100,7 +100,7 @@ const durationText = computed(() => {
 /** 富文本描述含 HTML 标签，纯文本插值会把标签当正文显示 */
 const hasDescription = computed(() => Boolean(props.task?.description && props.task.description.trim()));
 
-// ==================== 进度（20261120 从页头快捷栏移入「负责人」单元格悬停弹层） ====================
+// 进度（20261120 从页头快捷栏移入「负责人」单元格悬停弹层）
 
 /** 弹层内滑条草稿值：打开弹层时才同步任务现值，拖动未保存不影响 task.progress */
 const progressDraft = ref(0);
@@ -124,7 +124,7 @@ async function saveProgress() {
   emit('progressSaved');
 }
 
-// ==================== 实际投入（20261120 从详情页底部卡片移入表格，仅负责人可编辑，自动保存） ====================
+// 实际投入（20261120 从详情页底部卡片移入表格，仅负责人可编辑，自动保存）
 
 const actualForm = ref<{ actualStart: string | null; actualEnd: string | null; actualHours?: number }>({
   actualStart: null,

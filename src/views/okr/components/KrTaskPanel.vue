@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * OKR · KR↔ 任务关联面板（M11，🔴 只读）
+ * OKR · KR↔ 任务关联面板（M11， 只读）
  *
  * 20261010-chenweihua（核心红线 v3.1 §2）：
- * 任务进度是来自任务域的**只读快照**，OKR 永不回写 KR.currentValue 或评分。
+ * 任务进度是来自任务域的只读快照，OKR 永不回写 KR.currentValue 或评分。
  * 因此当「任务全部完成但 KR 未达标」时，本组件只出警示 + 「去更新指标值」按钮，
  * 由人确认后再走打卡流程，绝不在此处自动改分。
  *
@@ -41,7 +41,7 @@ const props = withDefaults(
 /** KR 达成进度 0-100：后端已算好，前端不再由 start/target/current 反推 */
 const krProgress = computed(() => krProgressPercent(props.kr));
 
-/** 🔴 红线判定：任务全完成但 KR 未达标 */
+/** 红线判定：任务全完成但 KR 未达标 */
 const needMetricUpdate = computed(() => {
   if (props.suggestion) return props.suggestion.suggestUpdate;
   return isTaskDoneButKrUnmet({

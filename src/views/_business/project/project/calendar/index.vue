@@ -16,7 +16,7 @@ import { fetchScheduleList } from '@/service/api/project';
 import type { Schedule } from '@/types/api/project';
 import PanelContainer from '../components/PanelContainer.vue';
 
-// ========== Props ==========
+// Props
 
 interface Props {
   config?: Record<string, unknown>;
@@ -33,7 +33,7 @@ const emit = defineEmits<{
   (e: 'scheduleClick', schedule: Schedule): void;
 }>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const message = useMessage();
 const loading = ref(false);
@@ -41,7 +41,7 @@ const currentDate = ref(new Date());
 const selectedDate = ref<string | null>(null);
 const schedules = ref<Schedule[]>([]);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 const year = computed(() => currentDate.value.getFullYear());
 const month = computed(() => currentDate.value.getMonth() + 1);
@@ -128,7 +128,7 @@ const todayDateStr = computed(() => {
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 });
 
-// ========== 方法定义 ==========
+// 方法定义
 
 function checkHasSchedule(dateStr: string): boolean {
   return schedules.value.some(s => s.date === dateStr);
@@ -204,7 +204,7 @@ function handleRefresh() {
   emit('refresh');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(() => {
   loadSchedules();

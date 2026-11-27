@@ -29,7 +29,7 @@ defineOptions({ name: 'CrmPublicPool' });
 
 const message = useMessage();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const grabbing = ref(false);
@@ -53,7 +53,7 @@ const filterIndustry = ref<string | null>(null);
 const longTimeNoFollowCount = computed(() => dataList.value.filter(c => c.daysInPool > 30).length);
 const filterCity = ref<string | null>(null);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<CrmPublicPoolCustomer> = [
   {
@@ -185,7 +185,7 @@ const columns: DataTableColumns<CrmPublicPoolCustomer> = [
   }
 ];
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadData() {
   loading.value = true;
@@ -207,7 +207,7 @@ async function loadData() {
   }
 }
 
-// ==================== 操作 ====================
+// 操作
 
 async function handleGrab(row: CrmPublicPoolCustomer) {
   grabbing.value = true;
@@ -258,7 +258,7 @@ function handleReset() {
   loadData();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();

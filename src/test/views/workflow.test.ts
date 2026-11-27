@@ -143,7 +143,7 @@ vi.mock('naive-ui', () => ({
   // 对象字面量后者覆盖前者 ⇒ 这里这个弱版本一直是死代码，删除。
 }));
 
-// ==================== 类型定义 ====================
+// 类型定义
 interface FlowApprovalData {
   id: string | number;
   dataId: string | number;
@@ -174,7 +174,7 @@ interface FlowCategory {
   children?: FlowCategory[];
 }
 
-// ==================== 测试数据 ====================
+// 测试数据
 const mockTodoList: FlowApprovalData[] = [
   {
     id: 1,
@@ -253,7 +253,7 @@ const mockCategories: FlowCategory[] = [
   }
 ];
 
-// ==================== 路由配置 ====================
+// 路由配置
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
   {
@@ -288,7 +288,7 @@ const routes = [
   }
 ];
 
-// ==================== 测试用例 ====================
+// 测试用例
 describe('工作流管理模块- 页面加载测试', () => {
   beforeEach(() => {
     vi.clearAllMocks();

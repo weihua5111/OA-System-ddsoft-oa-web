@@ -10,7 +10,7 @@
  * - 气泡样式配置（颜色设置）
  * - 图标设置（Logo、机器人图标）
  *
- * ⚠️ 硬上限：1200行，功能高度内聚（表单编辑+列表管理+多选择器集成），
+ *  硬上限：1200行，功能高度内聚（表单编辑+列表管理+多选择器集成），
  * 无法按功能域合理拆分为独立子组件，因业务逻辑强耦合于单一编辑弹窗。
  */
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -60,7 +60,7 @@ defineOptions({ name: 'HelperConfigSetting' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ========== 常量定义 ==========
+// 常量定义
 
 // 预设颜色列表 【对齐来源: 旧tr/src/views/personal/generalSettingComponent/helperConfig.vue predefineColorsclone】
 // 注意：hsva 和 hsla 中的空格与旧tr保持一致
@@ -93,7 +93,7 @@ const receptionTypeOptions = [
   { label: $t('page.personalSetting.menu.business'), value: 2 }
 ];
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const loading = ref(false);
 const submitLoading = ref(false);
@@ -198,7 +198,7 @@ const columns: DataTableColumns<any> = [
   }
 ];
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 统一取出后端响应体。
@@ -616,7 +616,7 @@ function filterColumnOption(input: string, option: any) {
   return option.label?.toLowerCase().includes(input.toLowerCase());
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(() => {
   loadColumnList();

@@ -207,7 +207,7 @@ const indicatorClass = () =>
   transform: rotate(90deg);
 }
 
-/* ---------- vertical 内联 ---------- */
+/* vertical 内联 */
 .lmt--vertical {
   position: relative;
   box-sizing: border-box;
@@ -275,7 +275,7 @@ const indicatorClass = () =>
   padding-left: calc(24px + var(--lmt-pad, 0px));
 }
 
-/* ---------- horizontal 浮层 ---------- */
+/* horizontal 浮层 */
 .lmt--horizontal {
   position: relative;
   box-sizing: border-box;

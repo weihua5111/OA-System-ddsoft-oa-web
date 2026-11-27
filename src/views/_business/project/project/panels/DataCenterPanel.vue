@@ -52,7 +52,7 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
 
-// ==================== 状态 ====================
+// 状态
 
 // 内部加载状态
 const innerLoading = ref(true);
@@ -76,7 +76,7 @@ let barChart: echarts.ECharts | null = null;
 let pieChart: echarts.ECharts | null = null;
 let lineChart: echarts.ECharts | null = null;
 
-// ==================== 统计卡片数据 ====================
+// 统计卡片数据
 // 与j前端 RO1st ~ RO6th 完全一致
 
 interface TrendItem {
@@ -175,7 +175,7 @@ const statCards = ref<StatCard[]>([
   }
 ]);
 
-// ==================== 柱状图数据 ====================
+// 柱状图数据
 // 与j前端 RT1st.vue 完全一致
 
 const barChartData = ref({
@@ -200,7 +200,7 @@ const rankList = ref([
   { name: '离职流程', total: 220 }
 ]);
 
-// ==================== 饼图数据 ====================
+// 饼图数据
 // 与j前端 RT2nd.vue 完全一致
 
 const pieChartData = ref([
@@ -226,7 +226,7 @@ const pieColors = [
   'rgba(2, 116, 245, 1)'
 ];
 
-// ==================== 折线图数据 ====================
+// 折线图数据
 // 与j前端 R3.vue 完全一致
 
 const lineChartData = ref({
@@ -241,7 +241,7 @@ const lineChartData = ref({
 
 const lineChartRef = ref<HTMLDivElement | null>(null);
 
-// ==================== 饼图下拉菜单 ====================
+// 饼图下拉菜单
 
 const dropdownOptions = ref<NDropdownOption[]>([
   { label: '操作一', key: 'op1' },
@@ -252,7 +252,7 @@ function handleDropdownSelect(key: string) {
   // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
 }
 
-// ==================== 图表初始化 ====================
+// 图表初始化
 
 /**
  * 初始化柱状图
@@ -472,7 +472,7 @@ function reloadData() {
   }, 500);
 }
 
-// ==================== 辅助函数 ====================
+// 辅助函数
 
 /**
  * 获取趋势图标
@@ -512,7 +512,7 @@ function getRankIndexClass(index: number): string {
   return index < 3 ? 'rank-index top' : 'rank-index';
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   // 模拟加载延迟，与j前端一致
@@ -534,7 +534,7 @@ onUnmounted(() => {
 <template>
   <div class="data-center-panel">
     <NSpin :show="innerLoading">
-      <!-- ==================== 第一行：6个统计卡片 ==================== -->
+      <!-- 第一行：6个统计卡片 -->
       <!-- 与j前端 RO1st ~ RO6th 完全一致 -->
       <NGrid :cols="6" :x-gap="16" :y-gap="16" class="stat-row">
         <NGi v-for="(card, index) in statCards" :key="index">
@@ -603,7 +603,7 @@ onUnmounted(() => {
         </NGi>
       </NGrid>
 
-      <!-- ==================== 第二行：柱状图 + 排名列表 ==================== -->
+      <!-- 第二行：柱状图 + 排名列表 -->
       <!-- 与j前端 RT1st.vue 完全一致 -->
       <NGrid :cols="3" :x-gap="16" :y-gap="16" class="chart-row">
         <NGi :span="2">
@@ -659,7 +659,7 @@ onUnmounted(() => {
           </NCard>
         </NGi>
 
-        <!-- ==================== 饼图 ==================== -->
+        <!-- 饼图 -->
         <!-- 与j前端 RT2nd.vue 完全一致 -->
         <NGi>
           <NCard
@@ -684,7 +684,7 @@ onUnmounted(() => {
         </NGi>
       </NGrid>
 
-      <!-- ==================== 第三行：折线图 ==================== -->
+      <!-- 第三行：折线图 -->
       <!-- 与j前端 R3.vue 完全一致 -->
       <NGrid :cols="1" :y-gap="16" class="chart-row">
         <NGi>
@@ -714,7 +714,7 @@ onUnmounted(() => {
   width: 100%;
 }
 
-/* ==================== 统计卡片样式 ==================== */
+/* 统计卡片样式 */
 
 .stat-row {
   margin-bottom: 16px;
@@ -797,7 +797,7 @@ onUnmounted(() => {
   font-size: 12px;
 }
 
-/* ==================== 图表区域样式 ==================== */
+/* 图表区域样式 */
 
 .chart-row {
   margin-bottom: 16px;
@@ -830,7 +830,7 @@ onUnmounted(() => {
   height: 328px;
 }
 
-/* ==================== 排名列表样式 ==================== */
+/* 排名列表样式 */
 
 .rank-list-wrapper {
   width: 200px;
@@ -888,14 +888,14 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-/* ==================== 饼图样式 ==================== */
+/* 饼图样式 */
 
 .pie-chart {
   width: 100%;
   height: 300px;
 }
 
-/* ==================== 折线图样式 ==================== */
+/* 折线图样式 */
 
 .line-chart {
   width: 100%;
@@ -908,7 +908,7 @@ onUnmounted(() => {
   color: var(--text-1);
 }
 
-/* ==================== 深色样式覆盖 ==================== */
+/* 深色样式覆盖 */
 
 :deep(.n-card-header) {
   padding: 12px 16px;

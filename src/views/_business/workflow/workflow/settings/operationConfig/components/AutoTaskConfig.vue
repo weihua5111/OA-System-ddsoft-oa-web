@@ -28,7 +28,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'AutoTaskConfig' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface AutoTaskConfig {
   /** 执行时机 */
@@ -53,7 +53,7 @@ interface AutoTaskConfig {
   retryInterval?: number;
 }
 
-// ==================== 常量 ====================
+// 常量
 
 /** 执行时机选项 */
 const triggerOptions = [
@@ -85,7 +85,7 @@ const methodOptions = [
   { label: 'DELETE', value: 'DELETE' }
 ];
 
-// ==================== 状态 ====================
+// 状态
 
 /** 当前配置 */
 const config = ref<AutoTaskConfig>({
@@ -98,12 +98,12 @@ const config = ref<AutoTaskConfig>({
   retryInterval: 60
 });
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示HTTP配置 */
 const showHttpConfig = computed(() => config.value.taskType === 'http');
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新配置 */
 function updateConfig() {
@@ -126,7 +126,7 @@ function addHeader() {
   updateConfig();
 }
 
-// ==================== 监听 ====================
+// 监听
 
 /** 监听props变化 */
 watch(

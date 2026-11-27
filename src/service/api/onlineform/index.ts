@@ -21,9 +21,7 @@ import type {
   OnlineFormVersion
 } from './types';
 
-// ============================================================
 // 表单 CRUD
-// ============================================================
 
 /** 查询表单列表 */
 export function fetchOnlineFormList(params?: OnlineFormQuery) {
@@ -85,9 +83,7 @@ export function addOnlineFormViewCount(id: string) {
   });
 }
 
-// ============================================================
 // 收藏与订阅
-// ============================================================
 
 /** 收藏表单 */
 export function collectOnlineForm(id: string) {
@@ -137,9 +133,7 @@ export function fetchOnlineFormPermission(id: string) {
   });
 }
 
-// ============================================================
 // 表单内容
-// ============================================================
 
 /** 获取表单内容 */
 export function fetchOnlineFormContent(id: string) {
@@ -176,9 +170,7 @@ export function saveOnlineFormContentButton(data: { formId: string; content: str
   });
 }
 
-// ============================================================
 // 版本管理
-// ============================================================
 
 /** 获取版本列表 */
 export function fetchOnlineFormVersionList(formId: string) {
@@ -197,9 +189,7 @@ export function saveOnlineFormVersion(data: { formId: string; versionName?: stri
   });
 }
 
-// ============================================================
 // 分享管理
-// ============================================================
 
 /** 获取分享链接 */
 export function fetchOnlineFormShareUrls(formId: string) {
@@ -235,9 +225,7 @@ export function deleteOnlineFormShare(shareId: string) {
   });
 }
 
-// ============================================================
 // 评论管理
-// ============================================================
 
 /** 获取评论列表 */
 export function fetchOnlineFormCommentList(formId: string) {
@@ -273,9 +261,7 @@ export function likeOnlineFormComment(id: string) {
   });
 }
 
-// ============================================================
 // Excel 导入导出
-// ============================================================
 
 /** 上传并导入Excel */
 export function importOnlineFormExcel(file: File) {
@@ -327,9 +313,7 @@ export function batchImportOnlineFormExcel(filePath: string, startSheet: number 
   });
 }
 
-// ============================================================
 // 导出管理
-// ============================================================
 
 /** 查询导出历史记录 */
 export function fetchExportHistory(params?: ExportHistoryQuery) {

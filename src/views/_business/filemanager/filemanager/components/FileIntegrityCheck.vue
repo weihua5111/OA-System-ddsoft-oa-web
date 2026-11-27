@@ -31,7 +31,7 @@ import {
   fetchRegenerateFile,
   fetchRebuildHistoricalData,
   fetchForceRebuildHistoricalData,
-  // ✅ 20261003-陈伟华：补全缺失导入——第 371/624 行已调用 fetchRebuildHistoricalDataByOrigUrl，
+  // 20261003-陈伟华：补全缺失导入——第 371/624 行已调用 fetchRebuildHistoricalDataByOrigUrl，
   // 原 import 遗漏导致运行时 ReferenceError，属既有断链 bug。
   fetchRebuildHistoricalDataByOrigUrl,
   fetchRebuildHistoricalDataByFileId,
@@ -85,7 +85,7 @@ const selectedMissingKeys = ref<(string | number)[]>([]);
 const selectedExistingKeys = ref<(string | number)[]>([]);
 
 // 表格列定义
-// ✅ 20260604-100%对齐：缺失文件表格列（与旧系统一致）
+// 20260604-100%对齐：缺失文件表格列（与旧系统一致）
 const missingColumns = computed(() => [
   { title: $t('filemanager.column.fileName'), key: 'fileName', ellipsis: true, width: 350 },
   { title: $t('filemanager.integrity.parentPath'), key: 'parentPath', ellipsis: true },
@@ -94,7 +94,7 @@ const missingColumns = computed(() => [
   { title: $t('common.operate'), key: 'action', width: 150 }
 ]);
 
-// ✅ 20260604-100%对齐：存在文件表格列
+// 20260604-100%对齐：存在文件表格列
 const existingColumns = computed(() => [
   { title: $t('filemanager.column.fileName'), key: 'fileName', ellipsis: true, width: 300 },
   { title: $t('filemanager.integrity.parentPath'), key: 'parentPath', ellipsis: true },
@@ -324,7 +324,7 @@ async function batchRebuildHistoricalSelected() {
   });
 }
 
-// ✅ 20260604-100%对齐：强制批量重建历史数据
+// 20260604-100%对齐：强制批量重建历史数据
 // 旧系统流程：先调用jeespring创建空白文件，再调用flowsvc重建历史数据
 async function batchForceRebuildHistoricalSelected() {
   if (selectedMissingKeys.value.length === 0) {
@@ -346,7 +346,7 @@ async function batchForceRebuildHistoricalSelected() {
   });
 }
 
-// ✅ 20260604-100%对齐：执行强制批量重建历史数据
+// 20260604-100%对齐：执行强制批量重建历史数据
 // 旧系统流程：先调用jeespring创建空白文件，再调用flowsvc重建历史数据
 async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[]) {
   progressVisible.value = true;
@@ -412,10 +412,10 @@ async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[])
         continue;
       }
 
-      // ✅ 20260604-100%对齐：第一步，调用jeespring创建空白文件
+      // 20260604-100%对齐：第一步，调用jeespring创建空白文件
       await fetchForceRebuildHistoricalData({ fileId: file.id });
 
-      // ✅ 20260604-100%对齐：第二步，调用flowsvc重建历史数据（传递文件名）
+      // 20260604-100%对齐：第二步，调用flowsvc重建历史数据（传递文件名）
       const res = await fetchRebuildHistoricalDataByOrigUrl({ origUrl: fileName });
 
       if (res?.data?.success !== false) {
@@ -527,7 +527,7 @@ const progressStatus = computed(() => {
   return 'active';
 });
 
-// ✅ 20260604-100%对齐：存在文件相关计算属性
+// 20260604-100%对齐：存在文件相关计算属性
 const hasSelectedExisting = computed(() => selectedExistingKeys.value.length > 0);
 
 const selectedFile = computed(() => {
@@ -538,7 +538,7 @@ const selectedFile = computed(() => {
   return null;
 });
 
-// ✅ 20260604-100%对齐：存在文件全选/取消全选
+// 20260604-100%对齐：存在文件全选/取消全选
 function selectAllExisting() {
   if (checkResults.value?.existingFiles) {
     selectedExistingKeys.value = checkResults.value.existingFiles.map(f => f.id);
@@ -549,14 +549,14 @@ function unselectAllExisting() {
   selectedExistingKeys.value = [];
 }
 
-// ✅ 20260604-100%对齐：判断是否是Excel文件
+// 20260604-100%对齐：判断是否是Excel文件
 function isExcelFile(fileName?: string): boolean {
   if (!fileName) return false;
   const ext = fileName.toLowerCase();
   return ext.endsWith('.xls') || ext.endsWith('.xlsx') || ext.endsWith('.et');
 }
 
-// ✅ 20260604-100%对齐：从文件名提取流程名称
+// 20260604-100%对齐：从文件名提取流程名称
 // 格式: 第X版{流程名}总表.xlsx 或 第X版{流程名}YYYY年MM月.xlsx
 function extractProcessNameFromFileName(fileName: string): string | null {
   if (!fileName) return null;
@@ -594,7 +594,7 @@ function extractProcessNameFromFileName(fileName: string): string | null {
   return null;
 }
 
-// ✅ 20260604-100%对齐：批量强制重建存在文件的历史数据
+// 20260604-100%对齐：批量强制重建存在文件的历史数据
 async function batchForceRebuildExistingSelected() {
   if (selectedExistingKeys.value.length === 0) {
     message.warning($t('filemanager.integrity.selectFilesToForceRebuild'));
@@ -615,7 +615,7 @@ async function batchForceRebuildExistingSelected() {
   });
 }
 
-// ✅ 20260604-100%对齐：执行存在文件的强制批量重建
+// 20260604-100%对齐：执行存在文件的强制批量重建
 // 旧系统流程：直接调用flowsvc重建历史数据
 async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
   progressVisible.value = true;
@@ -632,7 +632,7 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
     status: 'pending' as const
   }));
 
-  // ✅ 20260604-100%对齐：重置流程重建记录（避免重复调用flowsvc）
+  // 20260604-100%对齐：重置流程重建记录（避免重复调用flowsvc）
   try {
     await fetchResetFlowRebuiltSet();
   } catch (e) {
@@ -681,7 +681,7 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
         continue;
       }
 
-      // ✅ 20260604-100%对齐：调用flowsvc API重建该流程的所有历史数据（传递文件名）
+      // 20260604-100%对齐：调用flowsvc API重建该流程的所有历史数据（传递文件名）
       const res = await fetchRebuildHistoricalDataByOrigUrl({ origUrl: fileName });
 
       if (res?.data?.success !== false) {
@@ -725,10 +725,10 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
   }
 }
 
-// ✅ 20260604-已对齐：查看Excel文件
+// 20260604-已对齐：查看Excel文件
 // 20261025-chenweihua：改走全站统一预览入口。
 // 【为什么】原实现 window.open('/file/pdfDetail?fileId=..&type=excel') 指向一个
-//   **并不存在的路由与组件**（路由表里只有 /file/file/preview，pdfDetail.vue 没有这个文件），
+// 并不存在的路由与组件（路由表里只有 /file/file/preview，pdfDetail.vue 没有这个文件），
 //   点下去只会得到一个 404 页面 —— 是个既有死链。
 //   改走统一入口后：OnlyOffice 可用就由 DS 打开（能协同、能编辑），
 //   不可用则自动回落到 open-file-viewer / Flyfish / kk 那一串原有通道。
@@ -746,8 +746,8 @@ function viewExcelFile() {
   });
 }
 
-// ✅ 20260604-已对齐：下载文件
-// ✅ 20261002-陈伟华：P2-10/P1-7 修复——
+// 20260604-已对齐：下载文件
+// 20261002-陈伟华：P2-10/P1-7 修复——
 // 1) 原 /admin/file_manager/addLogByFileId 前缀错误（后端为 /admin/file_manager_log），
 //    且该端点只记日志不返回文件流，抽离为独立日志记录调用（fetchAddLogByFileId）；
 // 2) 真实下载统一走 /fe/file-manager/download/byId/{id}（FeFileManagerController 真实端点），
@@ -961,7 +961,7 @@ async function downloadFile() {
           <NSpace>
             <NButton size="small" @click="selectAllExisting">{{ $t('common.selectAll') }}</NButton>
             <NButton size="small" @click="unselectAllExisting">{{ $t('filemanager.integrity.unselectAll') }}</NButton>
-            <!-- ✅ 20260604-100%对齐：存在文件批量操作 -->
+            <!-- 20260604-100%对齐：存在文件批量操作 -->
             <NButton
               size="small"
               type="error"
@@ -997,7 +997,7 @@ async function downloadFile() {
         >
           <template #fileSize="{ row }">{{ formatFileSize(row.fileSize) }}</template>
           <template #lastModified="{ row }">{{ formatDateTime(row.lastModified) }}</template>
-          <!-- ✅ 20260604-100%对齐：操作列 -->
+          <!-- 20260604-100%对齐：操作列 -->
           <template #existingAction="{ row }">
             <NSpace>
               <NButton

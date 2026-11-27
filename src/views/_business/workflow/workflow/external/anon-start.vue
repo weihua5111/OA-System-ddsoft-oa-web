@@ -4,7 +4,7 @@
  *
  * 20261102-新增，闭环这条链路：
  *   流程定义列表 externalUse 列勾选「外部使用」→ 开关下方显示新建流程 URL
- *   → 外部用户在新标签**未登录**打开 → 填标题/姓名/电话 → 提交 → 后台以 guest
+ *   → 外部用户在新标签未登录打开 → 填标题/姓名/电话 → 提交 → 后台以 guest
  *   发起人创建流程实例 → 页面回显受理号。
  *
  * 访问口径（为什么这个页面能被匿名打开，改任何一条都会让它重新变成 404/踢登录）：
@@ -12,7 +12,7 @@
  *      path `/workflow/workflow/external/start`，component `layout.blank$view.…`
  *      —— 必须是 builtin 常量路由，否则未登录时动态路由还没注册就命中 not-found；
  *      必须 layout.blank，外部页不该带系统侧边栏/顶栏/页签。
- *   2) 守卫：router/guard/route.ts 的 isPublicFreeAccessPath 按这一条**精确 path**
+ *   2) 守卫：router/guard/route.ts 的 isPublicFreeAccessPath 按这一条精确 path
  *      免登录放行（只放这一条，不放前缀，避免外部任务首页被顺带放开）。
  *   3) 后端：ExternalUseController 的 GET /anon/apply、POST /anon/start 逐方法
  *      `@SaIgnore`（不加 security.excludes 前缀），准入条件由服务层兜：

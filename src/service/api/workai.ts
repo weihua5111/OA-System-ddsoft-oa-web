@@ -3,7 +3,7 @@
  *
  * 设计要点：
  * - 普通接口（模型目录）走统一 request 层，沿用鉴权与错误归一化；
- * - 流式对话走 POST + fetch 读流。**不能用 EventSource**：EventSource 只支持 GET
+ * - 流式对话走 POST + fetch 读流。不能用 EventSource：EventSource 只支持 GET
  *   且不能自定义 Header，无法带 Authorization，也传不了历史消息这样的长请求体。
  * - 密钥永远不进前端：这里只传 providerKey / modelKey，凭证在后端环境变量里。
  */

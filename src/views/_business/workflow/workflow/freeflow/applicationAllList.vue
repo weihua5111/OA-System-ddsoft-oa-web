@@ -30,7 +30,7 @@ defineOptions({ name: 'FreeFlowApplicationAllList' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 /** 列表类型 */
 type ListType = '3' | '2' | '4' | '5' | '1';
 
@@ -40,7 +40,7 @@ const STATUS_MAP: Record<string, { type: 'success' | 'warning' | 'info' | 'defau
   '1': { type: 'info', label: '已完成' }
 };
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const currentTab = ref<ListType>('3');
 
@@ -76,7 +76,7 @@ const stats = reactive({
 /** 搜索关键词 */
 const searchKeyword = ref('');
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns = computed<DataTableColumns<Application>>(() => [
   {
     title: '序号',
@@ -137,7 +137,7 @@ const columns = computed<DataTableColumns<Application>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载统计数据
@@ -236,7 +236,7 @@ async function handleRefresh() {
   await Promise.all([loadStats(), loadData()]);
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   handleRefresh();
 });

@@ -49,7 +49,7 @@ const STATUS_COLOR: Record<string, string> = {
 
 /**
  * 20261009-audit：用类型谓词收窄，而不是在 map 里写 `o.slotTime?.slice()` / `?? ''`。
- * 前者 filter 已经保证 slotTime 有值，可选链与空值合并在语义上是**不可达分支**——
+ * 前者 filter 已经保证 slotTime 有值，可选链与空值合并在语义上是不可达分支——
  * 留着只会让分支覆盖率永远到不了 100%（规范 §4.7），也掩盖「这里确实不会为空」的事实。
  */
 type DatedOrder = Api.Reservation.Order & { slotTime: string };

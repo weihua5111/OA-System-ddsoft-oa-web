@@ -79,12 +79,12 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
    * 20261109-chenweihua：被合并丢弃的 IM 系统消息（与站内信同一条）：去重键 → IM 消息 ID。
    * <p>
    * 同一条消息在站内信和 IM 各存一份，展示时只留一条（站内信优先）。
-   * 但标已读时必须**两个通道都标**：只标站内信的话，IM 那份仍是未读，
+   * 但标已读时必须两个通道都标：只标站内信的话，IM 那份仍是未读，
    * 下次拉列表时未读数又把它算回来 —— 用户点完消息，角标纹丝不动。
    */
   const mirroredSysMsgId = new Map<string, string>();
 
-  // ==================== 消息列表操作 ====================
+  // 消息列表操作
 
   /** 添加一条实时推送消息（不参与未读计数） */
   const addNotice = (notice: NoticeItem) => {
@@ -266,7 +266,7 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     state.notices = [];
   };
 
-  // ==================== 未读计数操作 ====================
+  // 未读计数操作
 
   /** 从后端同步未读总数 */
   const syncUnreadCount = async () => {
@@ -296,7 +296,7 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
     unreadCount.value = Math.max(0, count);
   };
 
-  // ==================== 拉取历史消息 ====================
+  // 拉取历史消息
 
   /**
    * 20261109-chenweihua：拉取站内信 + IM 系统消息，合并成一份列表并算好未读角标。
@@ -305,7 +305,7 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
    * 刷新页面就没了（弹层显示「无数据」），但角标上的未读数还在 ——
    * 用户看到「有 3 条未读，点开却是空的」。
    * <p>
-   * 角标口径：站内信未读总数 + IM 系统消息里**没有**同时存在站内信的未读数
+   * 角标口径：站内信未读总数 + IM 系统消息里没有同时存在站内信的未读数
    * （同一条消息两个通道各存一份，只算一次）。
    */
   const loadNotices = async () => {

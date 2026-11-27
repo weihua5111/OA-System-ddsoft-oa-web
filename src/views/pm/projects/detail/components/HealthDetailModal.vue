@@ -49,10 +49,18 @@ watch(
     if (v) load();
   }
 );
+const modalStyle = { width: '720px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
-  <NModal :show="show" preset="card" title="健康度明细" class="health-modal" @update:show="emit('update:show', $event)">
+  <NModal
+    :show="show"
+    preset="card"
+    :style="modalStyle"
+    title="健康度明细"
+    class="health-modal"
+    @update:show="emit('update:show', $event)"
+  >
     <NSpin v-if="loading" class="center-spin" />
     <NAlert v-else-if="loadError" type="error" title="健康明细加载失败">
       <NButton size="small" @click="load">重试</NButton>

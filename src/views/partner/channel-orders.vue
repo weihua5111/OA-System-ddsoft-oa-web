@@ -75,7 +75,7 @@ function pickCard(key?: string | null): void {
   }
 }
 
-// ---------------------------------------------------------------- 健康巡检（阈值全部来自数据层）
+// 健康巡检（阈值全部来自数据层）
 interface HealthIssue {
   key: string;
   text: string;

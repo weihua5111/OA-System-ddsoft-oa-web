@@ -12,7 +12,7 @@
  * 进度条 → 标题 + 状态 + 动作区 → 基本信息 → 工单详情 → 相关附件 →
  * 查看记录 → 评论记录 → 工单动态。
  *
- * <p>20261027-chenweihua：**后端没有工单的附件 / 查看记录 / 评论 / 流水接口**，
+ * <p>20261027-chenweihua：后端没有工单的附件 / 查看记录 / 评论 / 流水接口，
  * 这四块渲染说明卡而不是画一张永远为空的表 ——
  * 画一张空表，联调时会被当成「接口通了但没数据」。
  *
@@ -167,7 +167,7 @@ function openInNewWindow(): void {
   window.open(target.href, '_blank', 'noopener,noreferrer');
 }
 
-/* ---------------- 完结 / 退回 ---------------- */
+/* 完结 / 退回 */
 
 const actionShow = ref(false);
 const actionMode = ref<'finish' | 'return'>('finish');
@@ -222,7 +222,7 @@ function handlePrint(): void {
   window.print();
 }
 
-/* ---------------- 转他人处理 ---------------- */
+/* 转他人处理 */
 
 const transferShow = ref(false);
 
@@ -246,7 +246,7 @@ async function submitTransfer(payload: { handlerId: string; remark: string }): P
   }
 }
 
-/* ---------------- 删除 / 撤销 ---------------- */
+/* 删除 / 撤销 */
 
 function handleRemove(): void {
   const order = workOrder.value;

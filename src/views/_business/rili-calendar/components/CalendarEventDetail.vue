@@ -92,7 +92,7 @@ watch(
   }
 );
 
-/** ---------- 回复草稿 ---------- */
+/** 回复草稿 */
 const draft = reactive({
   content: '',
   status: 'ongoing' as CalendarWorkStatus,
@@ -109,7 +109,7 @@ function resetDraft() {
   draftError.value = '';
 }
 
-/** ---------- @ 人员 ---------- */
+/** @ 人员 */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
 function openMentionSelector() {
@@ -124,7 +124,7 @@ function handleMentionConfirm(users: { id: string | number; name: string }[]) {
   draft.content = draft.content ? `${draft.content.replace(/\s*$/, '')} ${text} ` : `${text} `;
 }
 
-/** ---------- 附件 ---------- */
+/** 附件 */
 const fileInputRef = ref<HTMLInputElement | null>(null);
 
 function pickAttachment() {
@@ -167,7 +167,7 @@ function openAttachment(url: string) {
   if (url) window.open(url, '_blank');
 }
 
-/** ---------- 提交回复 ---------- */
+/** 提交回复 */
 function submitComment() {
   const content = draft.content.trim();
   if (!content) {
@@ -206,7 +206,7 @@ function submitComment() {
   }
 }
 
-/** ---------- 展示辅助 ---------- */
+/** 展示辅助 */
 /** 状态值 → i18n key（新增状态只需在此登记，选项与时间轴标签共用同一映射） */
 const WORK_STATUS_I18N = {
   notStarted: 'calendar.statusNotStarted',
@@ -515,7 +515,7 @@ const MODAL_STYLE = { width: '960px', maxWidth: '94vw' };
   color: var(--rili-text-1, #1f2937);
 }
 
-/* ---------- 时间轴 ---------- */
+/* 时间轴 */
 .calendar-worklog-timeline {
   position: relative;
   display: flex;
@@ -641,7 +641,7 @@ const MODAL_STYLE = { width: '960px', maxWidth: '94vw' };
   }
 }
 
-/* ---------- 回复编辑区 ---------- */
+/* 回复编辑区 */
 .calendar-worklog-editor {
   display: flex;
   flex-direction: column;

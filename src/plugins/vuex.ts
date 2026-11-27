@@ -61,7 +61,7 @@ export async function getMsgStore() {
   return msgStore;
 }
 
-// ========== Lazy Proxy Store（兼容 Vuex 接口）==========
+// Lazy Proxy Store（兼容 Vuex 接口）
 
 /**
  * 懒加载代理 store — 默认导出

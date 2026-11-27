@@ -44,7 +44,7 @@ defineOptions({ name: 'TaskMiniMain' });
 const message = useMessage();
 const taskMiniStore = useTaskMiniStore();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 是否快速新建模式 */
 const rapidFlag = ref(true);
@@ -115,7 +115,7 @@ const taskTypeOptions = [
 // 用户选择器引用
 const userSelectorRef = ref();
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   // 初始化
@@ -132,7 +132,7 @@ watch(
   { deep: true }
 );
 
-// ==================== 方法 ====================
+// 方法
 
 /** 重置表单 */
 function resetForm() {

@@ -55,7 +55,7 @@ export function toCategoryRow(dto: CrmTemplateCategory): TemplateCategoryRow {
 /**
  * 分类下拉选项。
  *
- * <p>20261102-chenweihua：分类下拉列的是**真实存在的分类**，
+ * <p>20261102-chenweihua：分类下拉列的是真实存在的分类，
  * 不再是写死的「祝福短信 / 促销广告 / 日常短信 / 其它」——
  * 写死那套在下拉里点得到、库里却查不到，筛出来永远是 0 行。
  *

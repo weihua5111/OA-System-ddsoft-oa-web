@@ -114,7 +114,7 @@ const props = withDefaults(defineProps<Props>(), {
   formhost: ''
 });
 
-// ==================== Emits 定义 ====================
+// Emits 定义
 
 const emit = defineEmits<{
   (e: 'update:basicOptions', val: BasicOptions): void;
@@ -159,7 +159,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'BasicOptionsPanel' });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 interface UserItem {
   id: string | number;
@@ -172,7 +172,7 @@ interface UserItem {
   enabledMark?: number;
 }
 
-// ==================== 选择器相关状态 ====================
+// 选择器相关状态
 
 /** 用户选择器 ref */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
@@ -266,7 +266,7 @@ interface StepIconConfig {
   imgurl3: string;
 }
 
-// ==================== Props 定义 ====================
+// Props 定义
 
 interface Props {
   /** 基本选项配置 */
@@ -339,7 +339,7 @@ interface Props {
   formhost: string;
 }
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** PC步骤条位置选项 */
 const pcStepShowPositionList = [
@@ -378,7 +378,7 @@ const stepPublicAttStatusList = [
   { label: '已办', value: 'done' }
 ];
 
-// ==================== publicAtt 双绑 computed ====================
+// publicAtt 双绑 computed
 // 用 computed setter 让 v-model:checked 直接双向绑定到 props.publicAtt 的深路径
 function makePaField(getter: () => any, setter: (val: any) => void) {
   return computed({
@@ -697,13 +697,13 @@ onMounted(() => {
   }
 });
 
-// ==================== 图标上传 Refs ====================
+// 图标上传 Refs
 
 const iconUploadInput = ref<HTMLInputElement | null>(null);
 const iconUploadInput2 = ref<HTMLInputElement | null>(null);
 const iconUploadInput3 = ref<HTMLInputElement | null>(null);
 
-// ==================== 方法 ====================
+// 方法
 
 const filterOption = (input: string, option: { label: string; value: string }) => {
   return option.label.toLowerCase().includes(input.toLowerCase());
@@ -1384,7 +1384,7 @@ function clearIcon(field: string) {
     <NCard title="限时设置" class="config-group-card">
       <!--
  限时设置整卡也改为单列：原来 12/24 的半列只有约 330px 内容区，
-           「超时提醒」这一行有 3 个数字框 + 3 段说明文字，必然折成两行 
+           「超时提醒」这一行有 3 个数字框 + 3 段说明文字，必然折成两行
 -->
       <div class="config-item">
         <div class="config-item-label">本步骤限办时间:</div>
@@ -1511,7 +1511,7 @@ function clearIcon(field: string) {
       <!--
  公共附件权限整卡改为单列：原来 8/24 的三分之一列只有约 300px 内容区，
            「临时经办人」一行 4 个复选框放不下，会被 overflow:hidden 裁掉，
-           看起来就像"没有选项"。单列后每行都在一条水平线上。 
+           看起来就像"没有选项"。单列后每行都在一条水平线上。
 -->
       <div class="config-item">
         <div class="config-item-label">本步骤成员交叉权限:</div>
@@ -1686,7 +1686,7 @@ function clearIcon(field: string) {
         <div class="config-item-content">
           <!--
  bo-radios：naive 的 NRadioGroup 默认不是 flex，两个选项间距不固定、
-               基线也不稳，这里强制 flex + 16px 间距，和左侧标签同一水平中线 
+               基线也不稳，这里强制 flex + 16px 间距，和左侧标签同一水平中线
 -->
           <NRadioGroup
             class="bo-radios"
@@ -1798,7 +1798,7 @@ function clearIcon(field: string) {
 </template>
 
 <style scoped>
-/* ==================== 行布局统一（本面板专用） ==================== */
+/* 行布局统一（本面板专用） */
 /*
  * 1) 行距统一：父级 ProcessDefSet 给 .config-item 是 margin-bottom:16px，
  *    而本模板里还散落着 inline 的 margin-top:10px/20px，

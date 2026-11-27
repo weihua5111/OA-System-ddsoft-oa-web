@@ -6,7 +6,7 @@
  * 筛选行（选择部门 / 选择人员 / 选择日期 / 时间范围 / 查询 / 重置）→
  * 工具栏（导出 …，右侧「排序 / 列表⌄」）→ 宽表（人 × 20 项指标）。
  *
- * <p>20261027-chenweihua：**后端没有「员工绩效」这个聚合端点**，
+ * <p>20261027-chenweihua：后端没有「员工绩效」这个聚合端点，
  * 但 `/crm/stat/rank` 的三个维度刚好覆盖其中 6 项：
  * - dimension=amount → 成交金额（已通过审批的订单金额）+ 部门名；
  * - dimension=count  → 成交订单数 + 销量排名；
@@ -25,7 +25,7 @@
  * 提成金额取提成端点按人×月给出的行并按人求和。
  * 20 列至此全部有真实数据，没有一列是拿估算值或 0 充数的。
  *
- * <p>20261031-chenweihua：排序**只对当前页生效** —— 统计接口不接受排序参数，
+ * <p>20261031-chenweihua：排序只对当前页生效 —— 统计接口不接受排序参数，
  * 也不分页（一次返回全部人），页面上的分页是前端切片。
  */
 import { computed, onMounted, ref, watch } from 'vue';
@@ -105,7 +105,7 @@ const rows = ref<PerformanceRow[]>([]);
  * 取不到的补充列（考勤 / 提成）。
  *
  * 20261104-chenweihua：这两列来自另外两个端点，取不到时它们显示「—」，
- * 其余 18 列照常显示 —— 页面要**说清楚哪两列缺了**，否则用户会以为那就是 0。
+ * 其余 18 列照常显示 —— 页面要说清楚哪两列缺了，否则用户会以为那就是 0。
  */
 const missingColumns = ref<string[]>([]);
 const userOptions = ref<CrmPickerOption[]>([]);
@@ -176,7 +176,7 @@ function deptNameOf(item: CrmEmployeePerformanceVO): string {
  * 20261031-chenweihua（BP-05 收尾）：提成端点的行粒度是「人 × 月」，
  * 这一页要的是「这个人这段时间一共提了多少」⇒ 按 ownerId 求和。
  *
- * 20261104-chenweihua：入参 null 表示**这个端点没取到**（不是「查过但没有」），
+ * 20261104-chenweihua：入参 null 表示这个端点没取到（不是「查过但没有」），
  * 此时返回 null，页面按「缺数」显示「—」。
  * 不能返回空 Map —— 空 Map 会让「查过但该人没有提成」也变成 null，两种口径混成一个。
  */
@@ -244,7 +244,7 @@ function toRows(
  * 按页签裁剪行。
  *
  * 20261031-chenweihua（BP-05）：「下属绩效」这一档原先与「我的」同口径（都只筛自己），
- * 切过去等于没切。现在按**当前登录人所在部门**收敛 ——
+ * 切过去等于没切。现在按当前登录人所在部门收敛 ——
  * 后端没有部门树端口，下属集合无法枚举，只能取到「本部门内可见」这一档。
  */
 function filterByTab(list: PerformanceRow[], tab: PerformanceTab): PerformanceRow[] {
@@ -459,7 +459,7 @@ async function loadData(): Promise<void> {
     //
     // 20261104-chenweihua：改用 allSettled —— 三个端点是「主数据 + 两列补充」的关系，
     // 原来用 Promise.all，只要考勤或提成任意一个失败，三个一起 reject，
-    // 于是 **18 列真实数据被两列补充数据一起带走**，页面整张表空掉；
+    // 于是 18 列真实数据被两列补充数据一起带走，页面整张表空掉；
     // 而这里的 catch 是静默的（保留原数据），控制台与接口日志都看不出发生了什么。
     // 现在：主端点失败才算整页失败；补充端点失败只让对应两列显示「—」。
     const [perfResult, commissionResult, attendanceResult] = await Promise.allSettled([

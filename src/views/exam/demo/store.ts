@@ -52,7 +52,7 @@ export const db = reactive({
   auditLogs: clone(seed.auditLogs) as AuditLog[]
 });
 
-/* ==================== 提示 ==================== */
+/* 提示 */
 
 export interface Toast {
   id: string;
@@ -72,7 +72,7 @@ export function dismissToast(id: string): void {
   toasts.value = toasts.value.filter(t => t.id !== id);
 }
 
-/* ==================== 角色（演示层视角切换） ==================== */
+/* 角色（演示层视角切换） */
 
 const ROLE_KEY = 'exam-demo-role';
 export const currentRole = ref<ExamRole>((localStorage.getItem(ROLE_KEY) as ExamRole) || 'admin');
@@ -88,7 +88,7 @@ export function canAccess(menuKey: string): boolean {
   return db.settings.roleMatrix[currentRole.value].includes(menuKey);
 }
 
-/* ==================== 审计 ==================== */
+/* 审计 */
 
 export function audit(action: string, target: string, detail: string): void {
   db.auditLogs.unshift({
@@ -102,7 +102,7 @@ export function audit(action: string, target: string, detail: string): void {
   });
 }
 
-/* ==================== 后台写路由 ==================== */
+/* 后台写路由 */
 
 interface BwArgs {
   payload?: unknown;
@@ -133,7 +133,7 @@ export async function bw(rows: unknown[], op: 'create' | 'update' | 'remove', ar
   return true;
 }
 
-/* ==================== 断点续考快照 ==================== */
+/* 断点续考快照 */
 
 const SNAPSHOT_KEY = 'exam-session-snapshot';
 
@@ -160,7 +160,7 @@ export function restoreSessions(): void {
   }
 }
 
-/* ==================== 时钟驱动 ==================== */
+/* 时钟驱动 */
 
 /** 外壳每 30s 调一次：推导考试状态 + 到时自动交卷（由 sessions 域注入实现，避免循环依赖） */
 let autoSubmitHandler: (() => void) | null = null;
@@ -176,7 +176,7 @@ export function tick(): void {
   autoSubmitHandler?.();
 }
 
-/* ==================== 重置 ==================== */
+/* 重置 */
 
 export function resetDemo(): void {
   db.questions = clone(seed.questions);

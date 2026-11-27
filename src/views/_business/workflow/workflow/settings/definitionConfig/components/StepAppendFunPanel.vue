@@ -167,7 +167,7 @@ const stepOptions = computed(() =>
 
 const message = useMessage();
 
-// ==================== 内置兜底：拉步骤/表单/字段 ====================
+// 内置兜底：拉步骤/表单/字段
 function _parseStepSetForms(stepSetRaw: string) {
   const text = (stepSetRaw || '{}')
     .replace(/&quot;/g, '"')
@@ -237,11 +237,11 @@ async function _builtinGetFields(stepId: string, formKey: string) {
   }
 }
 
-// ==================== Refs ====================
+// Refs
 const userSelectorRef = ref();
 const startProcessSetRef = ref();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 指定按钮列表 - 【对齐旧tr: stepAppendFun.assignButton】 */
 /** 初始状态：event为undefined，不显示任何子选项，用户选择后才显示 */
@@ -311,7 +311,7 @@ const stepFirstSubmitOpinionList = ref<AppendButton[]>(
 const currentUserType = ref('');
 const currentUserIndex = ref(0);
 
-// ==================== 常量 - 【对齐旧tr common/dict.js】 ====================
+// 常量 - 【对齐旧tr common/dict.js】
 
 /** 事件选项（扁平结构）- 【对齐旧tr: stepAppendEvents，新增执行SQL和执行接口】 */
 /** 注意：Naive UI的NSelect不支持children级联，改为扁平结构+独立目标选择 */
@@ -390,7 +390,7 @@ const positionOptions = [
   { value: '2', label: ' 右' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 按钮选项 */
 const buttonOptions = computed(() => {
@@ -425,7 +425,7 @@ const publicAttStepList = computed(() => {
   return raw.map((it: any) => ({ ...it, value: it.value ?? it.key }));
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 过滤选项 */
 function filterOption(input: string, option: any) {

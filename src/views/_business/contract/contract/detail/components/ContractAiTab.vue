@@ -57,7 +57,7 @@ import {
   WarningOutline
 } from '@vicons/ionicons5';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 聊天消息 */
 interface ChatMessage {
@@ -124,7 +124,7 @@ const emit = defineEmits<{
   (e: 'select-similar', contract: SimilarContract): void;
 }>();
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** AI功能列表 */
 const AI_FUNCTIONS: AiFunctionItem[] = [
@@ -190,7 +190,7 @@ const QUICK_QUESTIONS: Record<AiFunctionType, string[]> = {
   history: []
 };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** 当前合同ID */
@@ -203,7 +203,7 @@ interface Props {
   contractContent?: string;
 }
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const message = useMessage();
 
@@ -243,7 +243,7 @@ const similarContracts = ref<SimilarContract[]>([]);
 /** AI建议列表 */
 const aiSuggestions = ref<AiSuggestion[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前快捷问题列表 */
 const currentQuickQuestions = computed(() => {
@@ -280,7 +280,7 @@ function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /** 选择AI功能 */
 function selectFunction(func: AiFunctionType) {

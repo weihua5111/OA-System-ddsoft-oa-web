@@ -38,7 +38,7 @@ defineOptions({ name: 'FlowModal' });
 
 const message = useMessage();
 
-// ==================== Props定义 ====================
+// Props定义
 
 interface FlowItem {
   id: string;
@@ -56,7 +56,7 @@ interface TreeNode {
   instNum?: number;
 }
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const modalVisible = ref(false);
 const dataLoading = ref(false);
@@ -90,7 +90,7 @@ const pagination = reactive({
   }
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns = [
   {
@@ -113,7 +113,7 @@ const columns = [
   }
 ];
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 打开弹窗

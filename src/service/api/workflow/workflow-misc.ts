@@ -8,7 +8,7 @@
  */
 import { request } from '@/service/request';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 健康检查结果 */
 export interface HealthStatus {
@@ -162,9 +162,9 @@ export interface ModelHistoryEntry {
   changeDescription?: string;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
-// ==================== 杂项功能 ====================
+// 杂项功能
 
 /**
  * 健康检查
@@ -210,7 +210,7 @@ export function fetchEnvironment() {
   });
 }
 
-// ==================== 模型调试 ====================
+// 模型调试
 
 /**
  * 部署模型

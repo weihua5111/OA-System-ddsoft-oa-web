@@ -43,7 +43,7 @@ defineOptions({
   name: 'TargetConfig'
 });
 
-// ============ 路由与状态 ============
+// 路由与状态
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
@@ -70,7 +70,7 @@ const startSwitch = ref(false);
 // Tab激活项
 const activeTab = ref('basic');
 
-// ============ 表单数据 ============
+// 表单数据
 
 // 基础信息
 const basicForm = reactive({
@@ -112,14 +112,14 @@ const ruleOptions = [
 const showDeptSelector = ref(false);
 const showUserSelector = ref(false);
 
-// ============ 生命周期 ============
+// 生命周期
 onMounted(async () => {
   if (indicatorId.value) {
     await fetchDetail();
   }
 });
 
-// ============ 数据获取 ============
+// 数据获取
 async function fetchDetail() {
   loading.value = true;
   try {
@@ -140,7 +140,7 @@ async function fetchDetail() {
   }
 }
 
-// ============ 操作方法 ============
+// 操作方法
 
 // 保存配置
 async function handleSave() {

@@ -42,7 +42,7 @@ interface Props {
   thresholds?: AlertThreshold[];
 }
 
-// ==================== 常量 ====================
+// 常量
 
 // 指标配置
 const METRIC_CONFIGS = [
@@ -136,7 +136,7 @@ const METRIC_CONFIGS = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 表格列定义 */
 const columns = computed<DataTableColumns<any>>(() => {
@@ -260,7 +260,7 @@ const tableData = computed(() => {
 /** 总行数 */
 const totalRows = computed(() => tableData.value.length);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 获取单元格状态 */
 function getCellStatus(key: string, value: number): 'normal' | 'warning' | 'danger' {

@@ -33,13 +33,13 @@ const icon = computed(() => iconMap[props.type]);
 /**
  * 20261030-chenweihua-修复「点『访问系统』只回到光秃秃的 9527 端口，进不到 /wecom/workbench」。
  *
- * 原写法 `window.location.href = origin + pathname` 的问题：pathname 正是**当前这个坏掉的地址**
+ * 原写法 `window.location.href = origin + pathname` 的问题：pathname 正是当前这个坏掉的地址
  * （异常页就是因为这个地址匹配不到路由才显示出来的），等于原地刷新 —— 刷完还是异常页，
  * 表现出来就是用户说的「只到了端口/9527，什么也没进去」。
  *
  * 「必须整页重载」这个前提是 20260830 的正确结论，本次保留：SPA 内部跳转不会重新初始化
  * token / 权限 / 路由表，冷启动路由未就绪时（20261009 的补充）即使 URL 变了组件也不渲染。
- * 要改的只是重载的**目标**。
+ * 要改的只是重载的目标。
  *
  * 目标取 router.resolve('/')：
  *   - 它是「应用根」而非某个页面路径，history / hash 模式和任意 VITE_BASE_URL 下都能算出正确 href，

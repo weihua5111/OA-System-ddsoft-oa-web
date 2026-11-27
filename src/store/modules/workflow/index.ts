@@ -39,14 +39,14 @@ import type {
 } from './types';
 
 export const useWorkflowStore = defineStore('workflow', () => {
-  // ==================== 工作流状态 ====================
+  // 工作流状态
 
   const definitions = ref<FlowDefinition[]>([]);
   const currentDefinition = ref<FlowDefinition | null>(null);
   const currentInstance = ref<FlowInstance | null>(null);
   const categories = ref<FlowCategory[]>([]);
 
-  // ==================== 任务状态 ====================
+  // 任务状态
 
   const todoTasks = ref<FlowTask[]>([]);
   const doneTasks = ref<FlowTask[]>([]);
@@ -60,12 +60,12 @@ export const useWorkflowStore = defineStore('workflow', () => {
     ccMeCount: 0
   });
 
-  // ==================== 共享状态 ====================
+  // 共享状态
 
   const loading = ref(false);
   const error = ref<string | null>(null);
 
-  // ==================== 计算属性 ====================
+  // 计算属性
 
   const isLoading = computed(() => loading.value);
   const hasError = computed(() => error.value !== null);
@@ -73,7 +73,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
   const doneCount = computed(() => taskCounts.value.doneCount);
   const ccCount = computed(() => taskCounts.value.ccCount);
 
-  // ==================== 工作流方法 ====================
+  // 工作流方法
 
   async function loadDefinitions(params?: { categoryId?: string; keyword?: string }) {
     loading.value = true;
@@ -174,7 +174,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
     categories.value = cats;
   }
 
-  // ==================== 任务方法 ====================
+  // 任务方法
 
   async function loadTodoTasks(params?: { page?: number; size?: number }) {
     loading.value = true;
@@ -290,7 +290,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
     }
   }
 
-  // ==================== 共享方法 ====================
+  // 共享方法
 
   function clearError() {
     error.value = null;

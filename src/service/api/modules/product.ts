@@ -30,7 +30,7 @@ import type {
 } from '@/types/api/product';
 
 /**
- * ========== 商品（Product）API ==========
+ * 商品（Product）API
  */
 
 /**
@@ -98,7 +98,7 @@ export function fetchProductStatistics() {
 }
 
 /**
- * ========== 商品价格（Price）API ==========
+ * 商品价格（Price）API
  */
 
 /**
@@ -165,7 +165,7 @@ export function updatePriceState(priceId: string, state: number) {
 }
 
 /**
- * ========== 商品项（ProductItem）API ==========
+ * 商品项（ProductItem）API
  * 对应后端: /market/product/item
  */
 
@@ -234,7 +234,7 @@ export function fetchUpdateProductItemStatus(data: { id: string; status: number 
 }
 
 /**
- * ========== 订单（Order）API ==========
+ * 订单（Order）API
  */
 
 /**
@@ -270,7 +270,7 @@ export function deleteOrder(orderId: string) {
 }
 
 /**
- * ========== 购物车 & 支付 API ==========
+ * 购物车 & 支付 API
  */
 
 /**
@@ -362,7 +362,7 @@ export function updateOrderPrice(data: {
 }
 
 /**
- * ========== 交易流水 & 价格日志 API ==========
+ * 交易流水 & 价格日志 API
  */
 
 /**
@@ -410,7 +410,7 @@ export function fetchPurchaseRecords(params?: {
 }
 
 /**
- * ========== 商品分类（Product Category）API ==========
+ * 商品分类（Product Category）API
  */
 
 /**

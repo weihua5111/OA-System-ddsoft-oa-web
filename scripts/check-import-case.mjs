@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 相对 import 的**文件名大小写**自检（跨平台构建必备）
+ * 相对 import 的文件名大小写自检（跨平台构建必备）
  *
  * 用法：
  *   node scripts/check-import-case.mjs            # 扫 src/ 与 packages/
  *   node scripts/check-import-case.mjs src        # 只扫某个目录
  *
  * 为什么需要它：
- *   Windows / macOS 的文件系统默认**不区分大小写**，Linux 区分。
+ *   Windows / macOS 的文件系统默认不区分大小写，Linux 区分。
  *   于是「import './EBookBody.vue'」在 Windows 上能编译，在 Linux 上报：
  *       Could not resolve "./EBookBody.vue" from "..."
  *   本机 pnpm build 一切正常，但 Docker 多阶段构建 / CI（Linux）直接中断 ——
@@ -100,7 +100,7 @@ for (const root of roots) {
       const spec = m[1];
       const candidates = resolveImport(file, spec);
 
-      // ⚠️ 不能用 fs.existsSync 判存在：Windows 上它**不区分大小写**，
+      // 不能用 fs.existsSync 判存在：Windows 上它不区分大小写，
       //    会把「大小写不一致」误判成「存在且正确」——本脚本就踩过这个坑。
       //    正确做法：拿「小写路径 → 真实路径」映射反查，再逐字符比较大小写。
       let mismatch = null;

@@ -17,7 +17,7 @@ import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 
 defineOptions({ name: 'DeviceLicenseSetting' });
 
-// ========== 类型定义 ==========
+// 类型定义
 
 interface UserItem {
   id: string | number;
@@ -37,7 +37,7 @@ interface DeviceUserRole {
   roleList: (string | number)[];
 }
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const loading = ref(false);
 
@@ -79,7 +79,7 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const deptSelectorVisible = ref(false);
 const deptSelectorRef = ref<InstanceType<typeof DeptSelectorModal> | null>(null);
 
-// ========== 数据加载 ==========
+// 数据加载
 
 /**
  * 获取角色列表
@@ -143,7 +143,7 @@ async function loadConfig() {
   }
 }
 
-// ========== 用户选择器 ==========
+// 用户选择器
 
 /**
  * 打开用户选择器
@@ -203,7 +203,7 @@ function removeUser(type: 'pc' | 'zm' | 'phone', index: number) {
   }
 }
 
-// ========== 部门选择器 ==========
+// 部门选择器
 
 /**
  * 打开部门选择器
@@ -263,7 +263,7 @@ function removeDept(type: 'pc' | 'zm' | 'phone', index: number) {
   }
 }
 
-// ========== 提交保存 ==========
+// 提交保存
 
 /**
  * 保存配置
@@ -309,7 +309,7 @@ async function onSubmit(type: 'pc' | 'zm' | 'phone') {
   }
 }
 
-// ========== 头像加载失败 ==========
+// 头像加载失败
 
 function onAvatarError(e: Event) {
   const img = e.target as HTMLImageElement;
@@ -318,7 +318,7 @@ function onAvatarError(e: Event) {
   }
 }
 
-// ========== 初始化 ==========
+// 初始化
 
 onMounted(async () => {
   await Promise.all([loadRoleOptions(), loadConfig()]);

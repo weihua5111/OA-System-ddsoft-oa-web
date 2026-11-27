@@ -118,7 +118,7 @@ watch(
 );
 
 const title = computed(() => props.config?.title || '工作小组');
-// 2026-10-10 chenweihua：默认改为**不显示**。
+// 2026-10-10 chenweihua：默认改为不显示。
 // 原来 `builtinMore || { enabled: true }` 在 builtinMore 缺失时默认亮出「更多」，
 // 而面板的「更多」开关初始就是未勾选 => 开关形同虚设（用户截图反馈）。
 const more = computed<MoreAction>(() => props.config?.builtinMore || { enabled: false, text: '更多' });

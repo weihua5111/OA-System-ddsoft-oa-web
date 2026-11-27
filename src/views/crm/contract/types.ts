@@ -4,7 +4,7 @@
  * @date 2026-04-22
  */
 
-// ==================== 枚举类型 ====================
+// 枚举类型
 
 /** 合同状态 */
 export type CrmContractStatus = 'not_effective' | 'effective' | 'expired' | 'terminated' | 'dissolved';
@@ -21,7 +21,7 @@ export type CrmInvoiceStatus = 'pending' | 'issued' | 'void';
 /** 回款计划状态 */
 export type CrmPaymentPlanStatus = 'pending' | 'partial' | 'completed' | 'overdue';
 
-// ==================== 接口类型 ====================
+// 接口类型
 
 /** 合同信息 */
 export interface CrmContract {
@@ -131,7 +131,7 @@ export interface CrmContractSaveParams {
   remark?: string;
 }
 
-// ==================== 常量映射 ====================
+// 常量映射
 
 /** 合同状态颜色 */
 export const CrmContractStatusColors: Record<CrmContractStatus, string> = {

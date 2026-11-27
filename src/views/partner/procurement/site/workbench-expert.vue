@@ -44,7 +44,7 @@ function go(link: string): void {
   router.push(link);
 }
 
-// ---------------------------------------------------------------- 打分弹窗
+// 打分弹窗
 const showScore = ref(false);
 const scoreTarget = ref<ExpertAssignment | null>(null);
 const scoreForm = ref({ bidId: '', price: 80, tech: 80, commercial: 80, delivery: 80 });
@@ -90,7 +90,7 @@ function doScore(): void {
   }
 }
 
-// ---------------------------------------------------------------- 概览抽屉
+// 概览抽屉
 const showOverview = ref(false);
 const overviewId = ref('');
 const overview = computed(() => evaluationOverview(overviewId.value, partyId.value));
@@ -109,7 +109,7 @@ function doSign(): void {
   }
 }
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const columns = computed<DataTableColumns<ExpertAssignment>>(() => [
   { title: '项目', key: 'projectName', minWidth: 160, ellipsis: { tooltip: true } },
   { title: '标段', key: 'lotTitle', minWidth: 132, ellipsis: { tooltip: true } },

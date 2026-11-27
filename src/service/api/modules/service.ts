@@ -33,7 +33,7 @@ const SERVICE_API_PREFIX = '/business/special/service';
 /** 事项专题API前缀 */
 const WORK_API_PREFIX = '/business/special/work';
 
-// ==================== 栏目 API ====================
+// 栏目 API
 
 /**
  * 获取栏目列表
@@ -59,7 +59,7 @@ export function fetchClassifyList(columnId: string | number) {
   });
 }
 
-// ==================== 服务专题 API ====================
+// 服务专题 API
 
 /**
  * 获取服务专题列表
@@ -156,7 +156,7 @@ export function fetchServiceSpecialDetail(id: string | number) {
   });
 }
 
-// ==================== 事项专题 API ====================
+// 事项专题 API
 
 /**
  * 获取事项专题列表
@@ -241,7 +241,7 @@ export function fetchWorkSpecialStat() {
   });
 }
 
-// ==================== 应用相关 API ====================
+// 应用相关 API
 
 /**
  * 获取应用详情（通过应用ID）
@@ -299,7 +299,7 @@ export function fetchAppsByGroup(appGroup: string | number) {
   });
 }
 
-// ==================== 菜单 API ====================
+// 菜单 API
 
 /**
  * 获取菜单类型列表
@@ -323,7 +323,7 @@ export function fetchMenuByType(type: string | number, parentId: number = 0) {
   });
 }
 
-// ==================== 服务详情相关 API ====================
+// 服务详情相关 API
 
 /** 服务详情API前缀 */
 const SERVICE_DETAIL_API_PREFIX = '/oa/service';

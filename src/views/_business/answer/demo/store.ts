@@ -1,5 +1,5 @@
 // 20261127-chenweihua：问答演示状态层（仿 partner demo/store）。
-// 依赖：vue、store/modules/auth、demo/data。被依赖：demo/source、AnswerDemoBar。
+// 依赖：vue、store/modules/auth、demo/data。被依赖：demo/source。
 // 约束：单一 reactive 数据源；只服务演示分支，关闭演示后由 source 直连后台，不静默回退。
 import { reactive } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
@@ -67,7 +67,7 @@ function pageOf<T>(rows: T[], pageNum = 1, pageSize = 10): PageResult<T> {
   return { total: rows.length, rows: rows.slice(start, start + size), pageNum, pageSize: size };
 }
 
-/* ==================== 问题 ==================== */
+/* 问题 */
 
 function liveQuestions(): DemoQuestion[] {
   return db().questions.filter(q => !q.deleted);
@@ -89,11 +89,16 @@ function toDetailVO(q: DemoQuestion): QuestionDetailVO {
   return clone(vo);
 }
 
+/** 热度权重与后端 QaQuestionMapper 保持一致：赞×3 + 回答×5 + 浏览 */
+function hotScore(q: DemoQuestion): number {
+  return q.likeCount * 3 + q.answerCount * 5 + q.viewCount;
+}
+
 function sortForTab(rows: DemoQuestion[], tab?: string): DemoQuestion[] {
   const list = [...rows];
   switch (tab) {
     case 'hot':
-      return list.sort((a, b) => b.likeCount + b.viewCount - (a.likeCount + a.viewCount));
+      return list.sort((a, b) => hotScore(b) - hotScore(a));
     case 'bounty':
       return list.filter(q => q.bountyStatus === 'active' && q.bountyPoints > 0);
     case 'unanswered':
@@ -106,18 +111,77 @@ function sortForTab(rows: DemoQuestion[], tab?: string): DemoQuestion[] {
   }
 }
 
+/** 正文检索与后端 LIKE 口径对齐：去标签后匹配关键词，而不是只看标题 */
+function plainText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .toLowerCase();
+}
+
 function filterQuestions(query: QuestionListQuery): DemoQuestion[] {
   let rows = liveQuestions();
   if (query.categoryId) rows = rows.filter(q => q.categoryId === query.categoryId);
   if (query.tagId) rows = rows.filter(q => q.tagIds.includes(query.tagId as string));
   if (query.status) rows = rows.filter(q => q.status === query.status);
   const keyword = query.keyword?.trim().toLowerCase();
-  if (keyword) rows = rows.filter(q => q.title.toLowerCase().includes(keyword));
+  if (keyword) {
+    rows = rows.filter(q => q.title.toLowerCase().includes(keyword) || plainText(q.content).includes(keyword));
+  }
   return sortForTab(rows, query.tab);
 }
 
 export function listQuestions(query: QuestionListQuery): PageResult<QuestionVO> {
   return pageOf(filterQuestions(query).map(toQuestionVO), query.pageNum, query.pageSize);
+}
+
+/** 广场概览：演示态全部由种子实时聚合；真实态仅 total 类指标可算，其余为 null 不虚构 */
+export interface SquareStats {
+  questionTotal: number;
+  answerTotal: number | null;
+  resolvedTotal: number | null;
+  unansweredTotal: number | null;
+  bountyActive: number | null;
+  bountyPoints: number | null;
+  tagTotal: number | null;
+  contributors: number | null;
+}
+
+export function squareStats(): SquareStats {
+  const rows = liveQuestions();
+  const active = rows.filter(q => q.bountyStatus === 'active' && q.bountyPoints > 0);
+  const people = new Set<string>();
+  rows.forEach(q => people.add(q.authorId));
+  db().answers.forEach(a => people.add(a.authorId));
+  return {
+    questionTotal: rows.length,
+    answerTotal: db().answers.length,
+    resolvedTotal: rows.filter(q => q.status === 'resolved').length,
+    unansweredTotal: rows.filter(q => q.answerCount === 0).length,
+    bountyActive: active.length,
+    bountyPoints: active.reduce((sum, q) => sum + q.bountyPoints, 0),
+    tagTotal: db().tags.length,
+    contributors: people.size
+  };
+}
+
+/** 「我的」页概览：真实态拿不到「仅待处理」邀请数，pendingInvite 为 null 时不展示 */
+export interface MyStats {
+  question: number;
+  answer: number | null;
+  collect: number;
+  pendingInvite: number | null;
+}
+
+export function myStats(): MyStats {
+  const user = me();
+  const rows = liveQuestions();
+  return {
+    question: rows.filter(q => q.authorId === user.id).length,
+    answer: db().answers.filter(a => a.authorId === user.id).length,
+    collect: rows.filter(q => q.isCollected).length,
+    pendingInvite: db().invites.filter(i => i.status === 'pending').length
+  };
 }
 
 export function getQuestionDetail(id: string): QuestionDetailVO {
@@ -133,6 +197,14 @@ export function similarQuestions(title: string): QuestionBriefVO[] {
     .filter(q => q.title.includes(key.slice(0, 2)) || (q.categoryName && key.includes(q.categoryName)))
     .slice(0, 5)
     .map(q => ({ id: q.id, title: q.title, status: q.status, answerCount: q.answerCount }));
+}
+
+/** 问题删除/改标签时回收标签使用数，避免热标签榜单只增不减 */
+function releaseTags(tagIds: string[]): void {
+  for (const id of tagIds) {
+    const tag = db().tags.find(t => t.id === id);
+    if (tag) tag.useCount = Math.max(0, tag.useCount - 1);
+  }
 }
 
 function resolveTags(names?: string[]): { tags: string[]; tagIds: string[] } {
@@ -200,6 +272,7 @@ export function updateQuestion(id: string, cmd: QuestionUpdateCmd): null {
   q.content = cmd.content;
   q.categoryId = category.id;
   q.categoryName = category.name;
+  releaseTags(q.tagIds);
   const { tags, tagIds } = resolveTags(cmd.tags);
   q.tags = tags;
   q.tagIds = tagIds;
@@ -209,6 +282,7 @@ export function updateQuestion(id: string, cmd: QuestionUpdateCmd): null {
 export function deleteQuestion(id: string): null {
   const q = requireQuestion(id);
   if (q.authorId !== me().id) throw new Error('只有提问者可以删除');
+  releaseTags(q.tagIds);
   const answerIds = db()
     .answers.filter(a => a.questionId === id)
     .map(a => a.id);
@@ -284,7 +358,7 @@ export function setBounty(id: string, points: number, deadline: string): null {
   return null;
 }
 
-/* ==================== 回答 ==================== */
+/* 回答 */
 
 export function answerList(qid: string, pageNum: number, pageSize: number): PageResult<AnswerVO> {
   requireQuestion(qid);
@@ -315,7 +389,9 @@ export function publishAnswer(cmd: AnswerPublishCmd): string {
   });
   db().answers.unshift(answer);
   q.answerCount += 1;
-  const pendingInvite = db().invites.find(i => i.questionId === q.id && i.status === 'pending');
+  const pendingInvite = db().invites.find(
+    i => i.questionId === q.id && i.id === `u${user.id}` && i.status === 'pending'
+  );
   if (pendingInvite) pendingInvite.status = 'answered';
   return id;
 }
@@ -391,7 +467,7 @@ export function myAnswers(pageNum: number, pageSize: number): PageResult<AnswerV
   return pageOf(rows, pageNum, pageSize);
 }
 
-/* ==================== 评论 ==================== */
+/* 评论 */
 
 // eslint-disable-next-line max-params -- 与真实接口 fetchCommentList 同签名，四参不可收拢
 export function commentList(targetType: CommentVO['targetType'], targetId: string, pageNum: number, pageSize: number) {
@@ -432,7 +508,7 @@ export function deleteComment(id: string): null {
   return null;
 }
 
-/* ==================== 邀请 ==================== */
+/* 邀请 */
 
 export function invite(qid: string, userIds: string[]): null {
   const q = requireQuestion(qid);
@@ -458,7 +534,7 @@ export function myInvites(pageNum: number, pageSize: number): PageResult<InviteV
   return pageOf(db().invites.map(clone), pageNum, pageSize);
 }
 
-/* ==================== 元数据 / 管理端 ==================== */
+/* 元数据 / 管理端 */
 
 export function categoryList(enabledOnly: boolean): CategoryVO[] {
   const rows = enabledOnly ? db().categories.filter(c => c.status === '0') : db().categories;
@@ -529,7 +605,8 @@ export function adminClose(id: string): null {
 }
 
 export function adminDelete(id: string): null {
-  requireQuestion(id);
+  const q = requireQuestion(id);
+  releaseTags(q.tagIds);
   const answerIds = db()
     .answers.filter(a => a.questionId === id)
     .map(a => a.id);
@@ -542,7 +619,7 @@ export function adminDelete(id: string): null {
   return null;
 }
 
-/* ==================== 积分 ==================== */
+/* 积分 */
 
 export function pointsAccount(): PointsAccountVO {
   return clone(db().pointsAccount);

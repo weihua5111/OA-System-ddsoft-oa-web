@@ -5,7 +5,7 @@
  * 只钉面板接线这条链路：辅助网格关着不该出现取色项、开着必须出现、未设置时展示主题令牌默认色、
  * 已设置时给自定义值、「恢复默认」按钮把自定义色清回空串（空串 = 未设置 = 跟随主题默认色）。
  *
- * 断言统一走 ColorPicker 的 **props 接口**（label / modelValue），不查它内部的 DOM ——
+ * 断言统一走 ColorPicker 的 props 接口（label / modelValue），不查它内部的 DOM ——
  * 取色器本身在持续改造，绑死内部结构会让面板用例跟着无辜变红。
  */
 
@@ -43,7 +43,7 @@ function gridPicker(wrapper: VueWrapper) {
 /**
  * 「恢复默认」按钮。
  *
- * 面板里有**两个**同名按钮（「非画布区域」底色那处也有一个），所以不能按文本找 ——
+ * 面板里有两个同名按钮（「非画布区域」底色那处也有一个），所以不能按文本找 ——
  * 那会命中 DOM 里更靠前的那个。按 title 里的「网格线」区分。
  */
 function resetButton(wrapper: VueWrapper) {

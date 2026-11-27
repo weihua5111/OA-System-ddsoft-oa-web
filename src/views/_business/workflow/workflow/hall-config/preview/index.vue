@@ -31,7 +31,7 @@ import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
 import { type ConfigState, loadConfig, safeDecodeUrlQuery } from '../config';
 
-// ==================== 路由与状态 ====================
+// 路由与状态
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
@@ -67,7 +67,7 @@ function scrollToBlock(key: string) {
   el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-// ==================== 底部 5 按钮 ====================
+// 底部 5 按钮
 /** 收藏：本地缓存切换（后端收藏表就绪后替换为 API） */
 function toggleFav() {
   const key = `workflow.hall-config.fav.${definitionId.value}`;
@@ -201,7 +201,7 @@ function openAttachment(url?: string, fileName?: string) {
   openFilePreview({ fileHref: url, fileName });
 }
 
-// ==================== 初始化 ====================
+// 初始化
 /** 从 BPMN XML 中提取 userTask 节点（文档顺序即流程顺序） */
 function parseUserTasksFromXml(xml: string): Array<{ id: string; name: string }> {
   try {
@@ -255,7 +255,7 @@ onMounted(async () => {
 });
 </script>
 
-<!-- ============================ 模板 ============================ -->
+<!-- 模板 -->
 <template>
   <!-- .hall-shell：沿用大厅详情页的类名与设计令牌，保证样式 1:1 -->
   <div class="hall-shell">
@@ -497,10 +497,10 @@ onMounted(async () => {
   </div>
 </template>
 
-<!-- ============================ 样式 ============================ -->
+<!-- 样式 -->
 <!-- 全部取自 wecom-hall.vue 的 .page-detail 段（含设计令牌），不做任何自定义改色 -->
 <style scoped>
-/* ========== 设计令牌（与 wecom-hall.vue 完全一致） ========== */
+/* 设计令牌（与 wecom-hall.vue 完全一致） */
 .hall-shell {
   --hall-primary: rgb(var(--primary-color, 22 93 255));
   --hall-primary-dark: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 80%, #000000);
@@ -601,7 +601,7 @@ onMounted(async () => {
   padding: 80px 0;
 }
 
-/* ========== 事项详情页（与 wecom-hall.vue 的 .page-detail 段 1:1） ========== */
+/* 事项详情页（与 wecom-hall.vue 的 .page-detail 段 1:1） */
 .hall-shell .page-detail {
   padding: 20px 0 40px;
 }

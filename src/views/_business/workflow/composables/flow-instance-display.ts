@@ -19,7 +19,7 @@
  */
 import { request } from '@/service/request';
 
-/* ==================== 紧急程度 ==================== */
+/* 紧急程度 */
 
 export interface UrgencyDisplay {
   label: string;
@@ -49,7 +49,7 @@ export function urgencyDisplay(raw?: string | null): UrgencyDisplay {
   return URGENCY_DISPLAY[key] || { label: key, type: 'default' };
 }
 
-/* ==================== 行字段兜底 ==================== */
+/* 行字段兜底 */
 
 /** 已完成 / 已终止 / 已作废：与 approval/index.vue 的 isEnded 口径一致 */
 export function isEndedFlow(row: any): boolean {
@@ -91,7 +91,7 @@ export function flowTitleOf(row: any): string {
   return String(value ?? '').trim() || '-';
 }
 
-/* ==================== userId / 登录名 -> 姓名 ==================== */
+/* userId / 登录名 -> 姓名 */
 
 interface UserSelectorRow {
   id?: string | number;

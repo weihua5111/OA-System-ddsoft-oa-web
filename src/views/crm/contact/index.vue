@@ -47,7 +47,7 @@ defineOptions({ name: 'CrmContact' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const searchKeyword = ref('');
 const filterGender = ref<string | null>(null);
@@ -77,7 +77,7 @@ const drawerWidth = computed(() => {
   return Math.round(window.innerWidth * 0.85);
 });
 
-// ==================== 静态选项 ====================
+// 静态选项
 
 const genderOptions = [
   { label: '男', value: 'male' },
@@ -94,7 +94,7 @@ const customerOptions = computed(() => {
   }));
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<CrmContact & { customerName?: string }> = [
   { type: 'selection', width: 50 },
@@ -231,7 +231,7 @@ const columns: DataTableColumns<CrmContact & { customerName?: string }> = [
   }
 ];
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadData() {
   loading.value = true;
@@ -285,7 +285,7 @@ async function loadData() {
   }
 }
 
-// ==================== 搜索和重置 ====================
+// 搜索和重置
 
 function handleSearch() {
   pagination.value.page = 1;
@@ -302,7 +302,7 @@ function handleReset() {
   loadData();
 }
 
-// ==================== CRUD操作 ====================
+// CRUD操作
 
 function handleAdd() {
   formData.value = {
@@ -370,7 +370,7 @@ function handleBatchDelete() {
   message.warning('请先选择要删除的联系人');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();

@@ -23,20 +23,13 @@ const router = useRouter();
 const { hasAuth } = useAuth();
 const canEdit = computed(() => hasAuth(ANSWER_ADMIN_PERMS.edit.code));
 
-/* ==================== 筛选与分页 ==================== */
+/* 筛选与分页 */
 
 const keyword = ref('');
 // NSelect 回写是宽 string 口径，这里不窄化成联合类型（'' 表示不过滤）
 const statusFilter = ref('');
 const loading = ref(false);
 const rows = ref<QuestionVO[]>([]);
-
-const statusOptions = [
-  { label: '全部状态', value: '' },
-  { label: '待解决', value: 'open' },
-  { label: '已解决', value: 'resolved' },
-  { label: '已关闭', value: 'closed' }
-];
 
 const pagination = reactive({
   page: 1,
@@ -71,15 +64,12 @@ load();
 /** 演示开关切换 → 立即按新数据源重载 */
 watch(demoMode, load);
 
-function onSearch() {
+/** 按生效条件从第一页重查；筛选控件在页签导航行（admin.vue），由父级传入 */
+function search(filter: { status: string; keyword: string }) {
+  keyword.value = filter.keyword.trim();
+  statusFilter.value = filter.status;
   pagination.page = 1;
   load();
-}
-
-function onReset() {
-  keyword.value = '';
-  statusFilter.value = '';
-  onSearch();
 }
 
 function onPageChange(page: number) {
@@ -93,11 +83,11 @@ function onPageSizeChange(pageSize: number) {
   load();
 }
 
-/* ==================== 治理操作 ==================== */
+/* 治理操作 */
 
 const topUpdatingId = ref('');
 
-/** 置顶切换：🔴 端点入参是真 boolean（出参 isTop 才是 '0'|'1'），成功后本地改行保持页码 */
+/** 置顶切换： 端点入参是真 boolean（出参 isTop 才是 '0'|'1'），成功后本地改行保持页码 */
 async function onToggleTop(row: QuestionVO) {
   if (topUpdatingId.value) return;
   topUpdatingId.value = row.id;
@@ -131,7 +121,7 @@ function goDetail(id: string) {
   router.push({ name: 'answer_detail', params: { id } });
 }
 
-/* ==================== 表格列 ==================== */
+/* 表格列 */
 
 function statusTag(status: QuestionStatus) {
   switch (status) {
@@ -245,31 +235,13 @@ const columns = computed<DataTableColumns<QuestionVO>>(() => [
     }
   }
 ]);
+
+/* 20261127-chenweihua：筛选条已上提到页签导航行，这里只暴露「按状态+关键词重查」给父级 */
+defineExpose({ search });
 </script>
 
 <template>
   <div class="question-tab">
-    <div class="toolbar">
-      <NSelect
-        v-model:value="statusFilter"
-        size="small"
-        :options="statusOptions"
-        class="w-120px"
-        @update:value="onSearch"
-      />
-      <NInput
-        v-model:value="keyword"
-        size="small"
-        placeholder="搜索标题/正文关键词"
-        clearable
-        class="w-220px"
-        @keyup.enter="onSearch"
-        @clear="onSearch"
-      />
-      <NButton size="small" type="primary" @click="onSearch">搜索</NButton>
-      <NButton size="small" @click="onReset">重置</NButton>
-    </div>
-
     <NDataTable
       remote
       :columns="columns"
@@ -287,12 +259,6 @@ const columns = computed<DataTableColumns<QuestionVO>>(() => [
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
 .tab-table {
   min-height: 240px;
 }

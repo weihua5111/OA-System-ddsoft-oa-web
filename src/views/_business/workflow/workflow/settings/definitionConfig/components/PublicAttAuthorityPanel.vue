@@ -49,7 +49,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 常量 ====================
+// 常量
 
 /** 权限人员选项 */
 const authorityOptions = [
@@ -67,12 +67,12 @@ const operationOptions = [
   { label: '预览', value: 'preview' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示指定步骤选择器 */
 const showAssignStepSelector = computed(() => props.publicAttAuthority.assignStepAuthority);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新配置 */
 function updateConfig(key: keyof PublicAttAuthority, value: any) {

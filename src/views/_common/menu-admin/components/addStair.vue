@@ -42,7 +42,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const submitting = ref(false);
 
 // 表单数据 - 完全对应j前端字段
@@ -123,7 +123,7 @@ const pushTypeList = [
 // 数据源与菜单管理主页(/menu-admin/home)的菜单列表完全一致（同一个 getMenuType 接口）。
 const menuTypeOptions = ref<Array<{ label: string; value: string }>>([]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 20261118-chenweihua：加载「选择菜单」下拉选项。
@@ -401,7 +401,7 @@ async function handleSubmit() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 // 20261118-chenweihua：菜单下拉选项只需取一次（弹框复用期间菜单列表不会变），避免每次切换编辑都重复请求
 onMounted(loadMenuTypeOptions);
 
@@ -730,7 +730,7 @@ watch(
             <NSpace vertical align="center" style="margin-top: 4px">
               <!--
  20260822-修复：不能绑定 :file-list（受控列表会让 Naive UI 的 mergedFileList 恒为空，导致 custom-request 不触发）。
-                   预览由上方 NImageGroup 基于 fileList 独立渲染，上传组件本身 show-file-list=false，无需受控列表。 
+                   预览由上方 NImageGroup 基于 fileList 独立渲染，上传组件本身 show-file-list=false，无需受控列表。
 -->
               <NUpload :custom-request="(o: any) => handleIconChange(o)" :show-file-list="false" accept="image/*">
                 <NButton size="small">

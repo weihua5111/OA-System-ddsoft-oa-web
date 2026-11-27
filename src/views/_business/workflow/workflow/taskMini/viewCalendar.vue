@@ -35,7 +35,7 @@ defineOptions({ name: 'TaskMiniViewCalendar' });
 const message = useMessage();
 const taskMiniStore = useTaskMiniStore();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 搜索标题 */
 const searchTitle = ref('');
@@ -68,7 +68,7 @@ const calendarRef = ref();
 const addMatterRef = ref();
 const userSelectorRef = ref();
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(async () => {
   activeDate.value = formatDate(new Date());
@@ -76,7 +76,7 @@ onMounted(async () => {
   initDotList();
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 格式化日期 */
 function formatDate(date: Date): string {

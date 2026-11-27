@@ -3,7 +3,7 @@
  *
  * 依赖：@/types/api/indicator（纯类型）、data/analytics.ts（基线与异常检测）
  * 被依赖：data/demoReaders.ts、data/analytics.spec.ts
- * 约束：① 纯函数；② **累计序列只能取期末值**，当期值序列才求和/取平均；
+ * 约束：① 纯函数；② 累计序列只能取期末值，当期值序列才求和/取平均；
  *       ③ 折叠后季节基线用去年同期同粒度累计；④ 预测只在月粒度外推。
  */
 import type { AnomalyPoint, ForecastBand } from '@/types/api/indicator';
@@ -15,7 +15,7 @@ export interface FoldOptions {
   /**
    * 折叠口径：
    * - period（默认）：序列是「当期值」→ 量指标求和、率指标取平均；
-   * - cumulative：序列是「累计值」→ 只能取**期末值**（季末累计 / 年末累计），
+   * - cumulative：序列是「累计值」→ 只能取期末值（季末累计 / 年末累计），
    *   绝不能求和，否则 10+20+30 会被当成 Q1 累计（真实值是 30）。
    */
   mode?: 'period' | 'cumulative';
@@ -165,7 +165,7 @@ function trailingCount(values: (number | null)[]) {
  * 关键点：
  * 1) 「去年同期柱」用去年当期值（period 口径：量求和 / 率取平均），
  *    同比与季节基线用去年同期累计（cumulative 口径：取期末值）；
- * 2) 本年累计、计划、去年同期累计都是**累计序列**，折叠只能取期末值，
+ * 2) 本年累计、计划、去年同期累计都是累计序列，折叠只能取期末值，
  *    求和会重复计数（10+20+30≠Q1 累计，Q1 累计就是 30）；
  * 3) 折叠后季节基线用去年同期同粒度累计（growth 取 1），
  *    否则拿去年同期月值当基线会把季度点判成异常；

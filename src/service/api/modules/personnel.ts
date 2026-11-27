@@ -30,7 +30,7 @@ import type {
 } from '@/types/api/personnel';
 
 /**
- * ========== 员工档案 API ==========
+ * 员工档案 API
  * 后端: /fe/personnel/employee/*
  */
 
@@ -125,7 +125,7 @@ export function deleteEmployees(ids: string[]) {
 }
 
 /**
- * ========== 员工统计 API ==========
+ * 员工统计 API
  */
 
 /** 员工统计 */
@@ -145,7 +145,7 @@ export function fetchPersonnelStats() {
 }
 
 /**
- * ========== 工作经历 API ==========
+ * 工作经历 API
  */
 
 /** 员工工作经历列表 */
@@ -174,7 +174,7 @@ export function deleteEmployeeWork(id: string) {
 }
 
 /**
- * ========== 家庭成员 API ==========
+ * 家庭成员 API
  */
 
 /** 员工家庭成员列表 */
@@ -203,7 +203,7 @@ export function deleteEmployeeFamily(id: string) {
 }
 
 /**
- * ========== 学历信息 API ==========
+ * 学历信息 API
  */
 
 /** 员工学历列表 */
@@ -240,7 +240,7 @@ export function deleteEducation(id: string) {
 }
 
 /**
- * ========== 合同 API ==========
+ * 合同 API
  * 后端: /fe/personnel/emp-contract/*
  */
 
@@ -372,7 +372,7 @@ export function fetchEmployeeContracts(employeeId: string) {
 }
 
 /**
- * ========== 合同管理 (RESTful) ==========
+ * 合同管理 (RESTful)
  * 后端: /system/contract/*
  */
 
@@ -471,7 +471,7 @@ export function exportContractExcel(params?: ContractQuery) {
 }
 
 /**
- * ========== 工资单 API ==========
+ * 工资单 API
  * 后端: /fe/personnel/wage/*
  */
 
@@ -532,7 +532,7 @@ export function fetchWageStats() {
 }
 
 /**
- * ========== 工资明细 API ==========
+ * 工资明细 API
  */
 
 /** 工资明细列表（按工资单） */
@@ -578,7 +578,7 @@ export function deleteWageItem(id: string) {
 }
 
 /**
- * ========== 批量导入导出 API ==========
+ * 批量导入导出 API
  */
 
 /** 批量导入员工 */
@@ -659,7 +659,7 @@ export function getWageImportTemplate() {
 }
 
 /**
- * ========== 部门树 API ==========
+ * 部门树 API
  */
 
 /** 获取部门树（联动选择器用） */

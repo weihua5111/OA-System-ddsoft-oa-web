@@ -100,7 +100,7 @@ function warmStaticCacheAfterIdle(registration: ServiceWorkerRegistration): void
  * 清空全部 Service Worker 缓存（运维/排障用的逃生舱）。
  *
  * <p>20261019-审计复核：此函数此前被记为「说过修了实际没修」，本次回源码确认
- * **它不该被接线**，理由如下——</p>
+ * 它不该被接线，理由如下——</p>
  * <ul>
  *   <li>{@code public/sw.js} 的缓存名带版本号（{@code precache-/static-/page-studio-pwa-vN}），
  *       且 {@code activate} 事件会删除所有不在 keep 名单内的缓存。

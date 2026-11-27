@@ -14,7 +14,7 @@ import type {
   SendMessageCommand
 } from '../types/im';
 
-// ==================== 会话 ====================
+// 会话
 
 /** 获取会话列表 */
 export function fetchSessionList() {
@@ -56,7 +56,7 @@ export function fetchIMUserInfo(userId?: string) {
   return request.get<ImUserInfo>('/fe/im/session/userInfo', { params: userId ? { userId } : {} });
 }
 
-// ==================== 消息 ====================
+// 消息
 
 /** 发送消息 */
 export function fetchSendMessage(data: SendMessageCommand) {
@@ -93,7 +93,7 @@ export function fetchMsgReadInfo(msgIds: string) {
   return request.get('/fe/im/message/readInfo', { params: { ids: msgIds } });
 }
 
-// ==================== 群组 ====================
+// 群组
 
 /** 获取我的群列表 */
 export function fetchMyGroups() {
@@ -191,7 +191,7 @@ export function fetchBackfillGroupFiles(groupId: string) {
   return request.post('/fe/im/group/files/backfill', null, { params: { groupId } });
 }
 
-// ==================== 群公告 ====================
+// 群公告
 
 /** 群公告列表（后端按发布时间倒序，第一条即最新） */
 export function fetchAnnouncementList(groupId: string) {
@@ -208,7 +208,7 @@ export function fetchMarkAnnouncementRead(groupId: string, announcementId: strin
   return request.post('/fe/im/announcement/read', null, { params: { groupId, announcementId } });
 }
 
-// ==================== 通讯录 ====================
+// 通讯录
 
 /** 获取通讯录数据 */
 // 20260807-修正错位 URL：旧 /admin/mmLayIMData/getDeptUserData 已下线，迁移到 V2：GET /admin/userselector/tree

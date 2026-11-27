@@ -9,7 +9,7 @@
  * <p><b>筛选行</b>：时间范围 / 操作人员 / 查询 / 重置（顺序按截图：时间范围在左）。
  * 后端另外支持「导出模块 / 处理状态」，收进右端的「高级搜索」浮层。
  *
- * <p><b>工具栏</b>：原型这一页**没有工具栏行**，所以不渲染。
+ * <p><b>工具栏</b>：原型这一页没有工具栏行，所以不渲染。
  *
  * <p><b>列</b>：操作人员 / 导出类型 / 数据条数 / 导出时间 / 操作（下载 · 删除）。
  *
@@ -157,7 +157,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 删除 ---------------- */
+/* 删除 */
 
 function handleRemove(row: CrmExportRecord): void {
   dialog.warning({
@@ -218,7 +218,7 @@ function handleMoreSelect(key: string): void {
   }
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = displayRows.value.map(row => row.id);
@@ -229,7 +229,7 @@ function handleInvert(): void {
   checkedRowKeys.value = displayRows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() => buildExportRecordColumns({ onRemove: handleRemove }));
 

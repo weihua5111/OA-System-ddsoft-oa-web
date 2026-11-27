@@ -42,17 +42,17 @@ const deadLockResult = ref<DeadLockResult>({
 const chartRef = ref<HTMLDivElement | null>(null);
 let chartInstance: echarts.ECharts | null = null;
 
-// ==================== 计算属性 ====================
+// 计算属性
 const hasDeadLock = computed(() => deadLockResult.value.hasDeadLock);
 
-// ==================== 辅助函数 ====================
+// 辅助函数
 function getClassShortName(className: string | undefined | null): string {
   if (!className) return '';
   const parts = className.split('.');
   return parts.pop() || className;
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /** 检测死锁 */
 async function detectDeadLock() {

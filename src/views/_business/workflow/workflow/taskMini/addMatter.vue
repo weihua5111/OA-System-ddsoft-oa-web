@@ -8,7 +8,7 @@ import { ref } from 'vue';
 import { NButton, NColorPicker, NForm, NFormItem, NInput, NModal, NSpace, useMessage } from 'naive-ui';
 import { fetchTaskMiniCategorySave } from '@/service/api/oa';
 
-// ==================== 事件 ====================
+// 事件
 
 const emit = defineEmits<{
   (e: 'saved'): void;
@@ -18,7 +18,7 @@ defineOptions({ name: 'TaskMiniAddMatter' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 弹窗可见性 */
 const visible = ref(false);
@@ -38,7 +38,7 @@ const formData = ref({
 /** 预设颜色列表 */
 const colorList = ['#3186FB', '#3BCFAD', '#FF782B', '#777AFC', '#FCB91A', '#009EB9', '#F7618E', '#00A8E2', '#2A53A7'];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 显示弹窗 */
 function show(data?: any) {

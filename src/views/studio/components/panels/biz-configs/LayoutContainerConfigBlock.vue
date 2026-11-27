@@ -94,7 +94,7 @@ const DEFAULT_NAV: Record<NavKeys, string | number | boolean> = {
   topMenuAlign: 'left'
 };
 
-/* ---------------- 取数与默认值 ---------------- */
+/* 取数与默认值 */
 const cfg = () => props.config as Record<string, any>;
 const nav = () => (cfg().navMenu ?? {}) as Record<string, any>;
 
@@ -123,7 +123,7 @@ function resolveIndicator(layout: 'left' | 'top', cur?: string | null): string {
   return allowed.includes(c) ? c : fallback;
 }
 
-/* ---------------- 顶层字段 ---------------- */
+/* 顶层字段 */
 const menuLayout = ref<'left' | 'top'>(cfg().menuLayout === 'left' ? 'left' : 'top');
 const menuId = ref(String(cfg().menuId ?? ''));
 const menuName = ref(String(cfg().menuName ?? ''));
@@ -174,7 +174,7 @@ function pxH(n: number, fallback: number): string {
 const menuTypeList = ref<{ id: string; name: string }[]>([]);
 const navDialogVisible = ref(false);
 
-/* ---------------- 提交 ---------------- */
+/* 提交 */
 function commitNav(patch: Record<string, unknown>) {
   const base = cfg().navMenu ?? {};
   emit('commit', { navMenu: { ...base, ...patch } } as Partial<BusinessComponentConfig>);
@@ -198,7 +198,7 @@ function setMainPad(side: 'top' | 'right' | 'bottom' | 'left' | 'all', value: nu
   emit('commit', { mainPadding: { ...p } } as Partial<BusinessComponentConfig>);
 }
 
-/* ---------------- 联动逻辑（对齐 design onMenuLayoutChange / onShowIndicatorChange） ---------------- */
+/* 联动逻辑（对齐 design onMenuLayoutChange / onShowIndicatorChange） */
 function onMenuLayoutChange(layout: 'left' | 'top') {
   menuLayout.value = layout;
   const patch: Record<string, unknown> = { menuLayout: layout };
@@ -330,7 +330,7 @@ function syncAll() {
 
 <template>
   <div class="title-config layout-container-config">
-    <!-- ============ 菜单与主区 ============ -->
+    <!-- 菜单与主区 -->
     <div class="section-title">菜单与主区</div>
     <div class="form-grid">
       <div class="field">
@@ -380,7 +380,7 @@ function syncAll() {
       </div>
     </div>
 
-    <!-- ============ 区域背景 ============ -->
+    <!-- 区域背景 -->
     <div class="section-title">区域背景</div>
     <div class="bg-pair">
       <div v-if="menuLayout === 'top'" class="bg-block">
@@ -413,7 +413,7 @@ function syncAll() {
       </div>
     </div>
 
-    <!-- ============ 主区边距 ============ -->
+    <!-- 主区边距 -->
     <div class="section-title">主区边距</div>
     <div class="form-grid">
       <div class="field">
@@ -513,7 +513,7 @@ function syncAll() {
       </div>
     </div>
 
-    <!-- ============ 区域高度 ============ -->
+    <!-- 区域高度 -->
     <div class="section-title">区域高度</div>
     <div class="form-grid">
       <template v-if="menuLayout === 'top'">
@@ -636,7 +636,7 @@ function syncAll() {
       <p v-else class="help-tip span-2">侧栏模式下外层固定为水平排列，保证侧栏在左侧。</p>
     </div>
 
-    <!-- ============ 底栏内容 ============ -->
+    <!-- 底栏内容 -->
     <div class="section-title">底栏内容</div>
     <div class="form-grid">
       <template v-if="showFooter">
@@ -674,7 +674,7 @@ function syncAll() {
       <p v-else class="help-tip span-2">开启「显示底栏」后可配置版本文字与链接。</p>
     </div>
 
-    <!-- ============ 菜单设置弹窗（NModal） ============ -->
+    <!-- 菜单设置弹窗（NModal） -->
     <NModal v-model:show="navDialogVisible" preset="card" title="菜单设置" style="width: 760px; max-width: 92vw">
       <div class="lc-dialog__bd">
         <p class="dialog-tip">
@@ -1357,7 +1357,7 @@ function syncAll() {
 </template>
 
 <style scoped>
-/* ---------- 对齐 design LayoutContainerConfig.vue 的两列网格 ---------- */
+/* 对齐 design LayoutContainerConfig.vue 的两列网格 */
 .layout-container-config {
   padding: 2px 0 8px;
   /* 根容器覆盖全局 .title-config 的两列网格：本组件是「区块标题 + 子网格(form-grid)」结构，

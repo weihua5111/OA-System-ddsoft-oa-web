@@ -12,9 +12,7 @@ import { financeHealthOf } from './finance';
 import { gdb, healthCounts } from './governance';
 import { pdb, scorecardTotal } from './performance';
 
-// ============================================================
 // 阈值（口径单一来源）
-// ============================================================
 
 /** RFM 分层阈值：R/F/M 三轴各自的「高」界 */
 export const RFM_HIGH_THRESHOLD = 0.7;
@@ -31,9 +29,7 @@ export const STRENGTH_HIGH = 80;
 /** 关系强度分档：中 */
 export const STRENGTH_MEDIUM = 60;
 
-// ============================================================
 // 类型
-// ============================================================
 
 /** RFM 分层 */
 export type RfmSegment = 'champion' | 'loyal' | 'potential' | 'at_risk' | 'dormant';
@@ -145,9 +141,7 @@ export interface RelationshipEvent {
   detail: string;
 }
 
-// ============================================================
 // 种子与派生
-// ============================================================
 
 /**
  * 20261115-chenweihua：采购贡献种子（累计口径，万元）。

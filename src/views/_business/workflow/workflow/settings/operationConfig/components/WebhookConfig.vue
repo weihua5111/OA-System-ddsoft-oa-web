@@ -34,7 +34,7 @@ import { AlertCircleOutline, CheckmarkCircleOutline, DocumentTextOutline, TimeOu
 import Icon from '@/components/Icon';
 
 // 导入 h 函数用于渲染
-// ==================== Props & Emits ====================
+// Props & Emits
 
 const props = defineProps<{
   modelValue?: WebhookConfig;
@@ -50,7 +50,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'WebhookConfig' });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 interface WebhookConfig {
   /** Webhook URL */
@@ -109,7 +109,7 @@ interface WebhookStats {
   avgResponseTime: number;
 }
 
-// ==================== 常量 ====================
+// 常量
 
 /** HTTP方法选项 */
 const methodOptions = [
@@ -159,7 +159,7 @@ const expressionVariables = [
   { variable: '${startUserName}', description: '发起人名称' }
 ];
 
-// ==================== 状态 ====================
+// 状态
 
 const message = useMessage();
 
@@ -201,7 +201,7 @@ const testing = ref(false);
 const previewModalVisible = ref(false);
 const previewResult = ref('');
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示Bearer Token配置 */
 const showBearerConfig = computed(() => config.value.authType === 'bearer');
@@ -294,7 +294,7 @@ const logColumns = computed<DataTableColumns<WebhookLog>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 测试Webhook连接 */
 async function testWebhook() {
@@ -461,7 +461,7 @@ function insertVariable(variable: string) {
   }
 }
 
-// ==================== 监听 ====================
+// 监听
 
 /** 监听props变化 */
 watch(
@@ -492,7 +492,7 @@ watch(currentTab, newTab => {
   }
 });
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   if (props.webhookId) {

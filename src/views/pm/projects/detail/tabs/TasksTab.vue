@@ -3,7 +3,14 @@
 // 树模式不分页（后端 tree 无分页契约），其余筛选前端裁剪；列表模式服务端分页。
 import { computed, onMounted, ref } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
-import { AddOutline, RefreshOutline, SaveOutline, SettingsOutline } from '@vicons/ionicons5';
+import {
+  AddOutline,
+  ChevronDownOutline,
+  FunnelOutline,
+  RefreshOutline,
+  SaveOutline,
+  SettingsOutline
+} from '@vicons/ionicons5';
 import { pmIterationApi, pmTaskApi } from '@/service/api/pm';
 import { usePmStore } from '@/store';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
@@ -32,9 +39,17 @@ const message = useMessage();
 const dialog = useDialog();
 const pmStore = usePmStore();
 
-/* ---------------- 状态 ---------------- */
+/* 状态 */
 const mode = ref<'tree' | 'list'>('tree');
 const filters = ref<TaskFilters>(emptyFilters());
+// 20261127-chenweihua：筛选条按《20261108-可折叠搜索筛选条实现指南》收成单行——
+// 常驻只有关键词 + 展开按钮，其余条件点开才渲染（收起只是移出渲染树，已选值保留）
+const filtersOpen = ref(false);
+/** 收起态下是否仍有条件在生效：给展开按钮打主色圆点，避免「条件在跑、界面看不见」 */
+const filtersActive = computed(() => {
+  const f = filters.value;
+  return Boolean(f.keyword || f.statusCategory || f.assigneeId || f.priority || f.iterationId || f.itemType);
+});
 const rows = ref<PmTask[]>([]);
 const total = ref(0);
 const page = ref(1);
@@ -82,7 +97,7 @@ const scrollX = computed(() =>
   columns.value.reduce((sum, c) => sum + Number((c as { width?: number }).width ?? 160), 0)
 );
 
-/* ---------------- 视图持久化（个人 localStorage，契约缺 view-config 端点） ---------------- */
+/* 视图持久化（个人 localStorage，契约缺 view-config 端点） */
 interface ListViewConfig {
   mode: 'tree' | 'list';
   visible: string[];
@@ -110,13 +125,17 @@ function saveView() {
   message.success('视图已保存（个人）');
 }
 
-/* ---------------- 取数 ---------------- */
+/* 取数 */
+let loadSeq = 0;
 async function loadData() {
+  loadSeq += 1;
+  const seq = loadSeq;
   loading.value = true;
   loadError.value = '';
   try {
     if (mode.value === 'tree') {
       const tree = (await pmTaskApi.tree(props.projectId, filters.value.iterationId || undefined)) || [];
+      if (seq !== loadSeq) return;
       rows.value = filterTree(tree, filters.value);
       total.value = flattenTasks(rows.value).length;
       if (!expandedKeys.value.length) expandedKeys.value = rows.value.map(t => t.id);
@@ -133,14 +152,15 @@ async function loadData() {
         iterationId: f.iterationId || undefined,
         itemType: f.itemType || undefined
       });
+      if (seq !== loadSeq) return;
       rows.value = res?.rows || [];
       total.value = Number(res?.total ?? 0);
     }
   } catch (e) {
     // 保留原数据不清空：失败显示错误条 + 重试，不把「查询失败」伪装成「没有数据」
-    loadError.value = errMsg(e);
+    if (seq === loadSeq) loadError.value = errMsg(e);
   } finally {
-    loading.value = false;
+    if (seq === loadSeq) loading.value = false;
   }
 }
 
@@ -162,7 +182,7 @@ function switchMode(m: 'tree' | 'list') {
   loadData();
 }
 
-/* ---------------- 行内编辑 / 跃迁 ---------------- */
+/* 行内编辑 / 跃迁 */
 async function saveField(row: PmTask, patch: Record<string, unknown>) {
   try {
     await pmTaskApi.update({ id: row.id, version: row.version, ...patch });
@@ -212,7 +232,7 @@ function removeOne(row: PmTask) {
   });
 }
 
-/* ---------------- 批量操作（逐条结果提示） ---------------- */
+/* 批量操作（逐条结果提示） */
 async function runBatch(action: string, payload: Record<string, unknown>) {
   if (!checkedRowKeys.value.length) return;
   batchBusy.value = true;
@@ -244,7 +264,7 @@ function batchDelete() {
   });
 }
 
-/* ---------------- 初始化 ---------------- */
+/* 初始化 */
 onMounted(async () => {
   restoreView();
   loadData();
@@ -267,91 +287,113 @@ onMounted(async () => {
 
 <template>
   <div class="pm-tasks">
-    <!-- 筛选栏 -->
-    <div class="pv-panel pm-tasks__filter">
-      <NInput
-        v-model:value="filters.keyword"
-        placeholder="搜索标题 / 编号"
-        clearable
-        class="pm-tasks__kw"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="filters.statusCategory"
-        :options="STATUS_CATEGORY_OPTIONS"
-        placeholder="状态类别"
-        clearable
-        class="pm-tasks__sel"
-      />
-      <div class="pm-tasks__sel"><PmUserPicker v-model:model-value="filters.assigneeId" /></div>
-      <NSelect
-        v-model:value="filters.priority"
-        :options="PRIORITY_OPTIONS"
-        placeholder="优先级"
-        clearable
-        class="pm-tasks__sel"
-      />
-      <NSelect
-        v-model:value="filters.iterationId"
-        :options="iterationOptions"
-        placeholder="迭代"
-        clearable
-        class="pm-tasks__sel"
-      />
-      <NSelect
-        v-model:value="filters.itemType"
-        :options="itemTypeOptions(config)"
-        placeholder="工作项类型"
-        clearable
-        class="pm-tasks__sel"
-      />
-      <NButton type="primary" @click="search">查询</NButton>
-      <NButton quaternary @click="resetFilters">重置</NButton>
-    </div>
-
-    <!-- 工具栏 -->
-    <div class="pm-tasks__toolbar">
-      <NSpace :size="8">
-        <NButton type="primary" @click="createShow = true">
-          <template #icon><NIcon :component="AddOutline" /></template>
-          新建任务
-        </NButton>
-        <NRadioGroup :value="mode" size="small" @update:value="v => switchMode(v as 'tree' | 'list')">
-          <NRadioButton value="tree">树形</NRadioButton>
-          <NRadioButton value="list">列表</NRadioButton>
-        </NRadioGroup>
-      </NSpace>
-      <NSpace :size="8">
-        <NPopover trigger="click" placement="bottom-end">
-          <template #trigger>
-            <NButton quaternary>
-              <template #icon><NIcon :component="SettingsOutline" /></template>
-              列配置
-            </NButton>
+    <!-- 顶部单行：左为可折叠筛选条，右为操作工具栏（两者恒在同一行，不换行） -->
+    <div class="pm-tasks__top">
+      <div class="pv-panel pm-tasks__filter">
+        <NInput
+          v-model:value="filters.keyword"
+          placeholder="搜索标题 / 编号"
+          clearable
+          class="pm-tasks__kw"
+          @keyup.enter="search"
+        />
+        <!-- 展开/收起：纯展示状态，不触发查询；收起但条件生效时按钮右上打主色圆点 -->
+        <NButton
+          quaternary
+          class="pm-tasks__toggle"
+          :class="{ 'is-open': filtersOpen, 'is-active': !filtersOpen && filtersActive }"
+          :title="filtersOpen ? '收起筛选' : '展开筛选'"
+          @click="filtersOpen = !filtersOpen"
+        >
+          <template #icon>
+            <NIcon :component="FunnelOutline" />
+            <NIcon :component="ChevronDownOutline" class="pm-tasks__toggle-arrow" />
           </template>
-          <div class="pm-tasks__cols">
-            <NCheckboxGroup
-              :value="visibleCols"
-              @update:value="
-                v => {
-                  visibleCols = v as string[];
-                  persistView();
-                }
-              "
-            >
-              <NCheckbox v-for="col in TASK_COLUMN_DEFS" :key="col.key" :value="col.key" :label="col.title" />
-            </NCheckboxGroup>
+          <span v-if="!filtersOpen && filtersActive" class="pm-tasks__toggle-dot" aria-hidden="true"></span>
+        </NButton>
+
+        <!-- 折叠区：默认不渲染，展开后接着用之前选的值 -->
+        <div v-if="filtersOpen" class="pm-tasks__more">
+          <NSelect
+            v-model:value="filters.statusCategory"
+            :options="STATUS_CATEGORY_OPTIONS"
+            placeholder="状态类别"
+            clearable
+            class="pm-tasks__sel"
+          />
+          <div class="pm-tasks__sel">
+            <PmUserPicker v-model:model-value="filters.assigneeId" placeholder="负责人" />
           </div>
-        </NPopover>
-        <NButton quaternary @click="saveView">
-          <template #icon><NIcon :component="SaveOutline" /></template>
-          保存视图
-        </NButton>
-        <NButton quaternary :loading="loading" @click="loadData">
-          <template #icon><NIcon :component="RefreshOutline" /></template>
-          刷新
-        </NButton>
-      </NSpace>
+          <NSelect
+            v-model:value="filters.priority"
+            :options="PRIORITY_OPTIONS"
+            placeholder="优先级"
+            clearable
+            class="pm-tasks__sel"
+          />
+          <NSelect
+            v-model:value="filters.iterationId"
+            :options="iterationOptions"
+            placeholder="迭代"
+            clearable
+            class="pm-tasks__sel"
+          />
+          <NSelect
+            v-model:value="filters.itemType"
+            :options="itemTypeOptions(config)"
+            placeholder="工作项类型"
+            clearable
+            class="pm-tasks__sel"
+          />
+          <NButton type="primary" @click="search">查询</NButton>
+          <NButton quaternary @click="resetFilters">重置</NButton>
+        </div>
+      </div>
+
+      <!-- 工具栏 -->
+      <div class="pm-tasks__toolbar">
+        <NSpace :size="8">
+          <NButton type="primary" @click="createShow = true">
+            <template #icon><NIcon :component="AddOutline" /></template>
+            新建任务
+          </NButton>
+          <NRadioGroup :value="mode" size="small" @update:value="v => switchMode(v as 'tree' | 'list')">
+            <NRadioButton value="tree">树形</NRadioButton>
+            <NRadioButton value="list">列表</NRadioButton>
+          </NRadioGroup>
+        </NSpace>
+        <NSpace :size="8">
+          <NPopover trigger="click" placement="bottom-end">
+            <template #trigger>
+              <NButton quaternary>
+                <template #icon><NIcon :component="SettingsOutline" /></template>
+                列配置
+              </NButton>
+            </template>
+            <div class="pm-tasks__cols">
+              <NCheckboxGroup
+                :value="visibleCols"
+                @update:value="
+                  v => {
+                    visibleCols = v as string[];
+                    persistView();
+                  }
+                "
+              >
+                <NCheckbox v-for="col in TASK_COLUMN_DEFS" :key="col.key" :value="col.key" :label="col.title" />
+              </NCheckboxGroup>
+            </div>
+          </NPopover>
+          <NButton quaternary @click="saveView">
+            <template #icon><NIcon :component="SaveOutline" /></template>
+            保存视图
+          </NButton>
+          <NButton quaternary :loading="loading" @click="loadData">
+            <template #icon><NIcon :component="RefreshOutline" /></template>
+            刷新
+          </NButton>
+        </NSpace>
+      </div>
     </div>
 
     <!-- 批量栏 -->
@@ -366,7 +408,11 @@ onMounted(async () => {
         <NButton size="small" :loading="batchBusy">改状态</NButton>
       </NDropdown>
       <div class="pm-tasks__batch-picker">
-        <PmUserPicker :model-value="null" @update:model-value="v => v && runBatch('assignee', { assigneeId: v })" />
+        <PmUserPicker
+          :model-value="null"
+          placeholder="批量指派"
+          @update:model-value="v => v && runBatch('assignee', { assigneeId: v })"
+        />
       </div>
       <NSelect
         :value="null"
@@ -446,25 +492,70 @@ onMounted(async () => {
   flex-direction: column;
   gap: 12px;
 }
+/* 20261127-chenweihua：筛选条与工具栏同一行；筛选条可压缩、工具栏不缩。
+   整行不换行，展开后条件放不下时由筛选条自身横向滚动（见可折叠筛选条指南）。 */
+.pm-tasks__top {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
 .pm-tasks__filter {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
-  padding: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 12px;
+  overflow-x: auto;
 }
 .pm-tasks__kw {
-  width: 200px;
+  flex: 0 1 200px;
+  min-width: 140px;
+}
+/* 展开后的条件区：单行排布，跟随筛选条横向滚动 */
+.pm-tasks__more {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 .pm-tasks__sel {
   width: 150px;
 }
+/* 展开/收起按钮：与输入框同高，箭头随状态翻转，收起态有条件时右上角打主色点 */
+.pm-tasks__toggle {
+  flex-shrink: 0;
+}
+.pm-tasks__toggle:hover,
+.pm-tasks__toggle.is-open {
+  color: rgb(var(--primary-color));
+}
+.pm-tasks__toggle-arrow {
+  transition: transform 0.15s ease;
+}
+.pm-tasks__toggle.is-open .pm-tasks__toggle-arrow {
+  transform: rotate(180deg);
+}
+.pm-tasks__toggle-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  background: rgb(var(--primary-color));
+  border-radius: 50%;
+}
 .pm-tasks__toolbar {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  flex: 0 0 auto;
 }
 .pm-tasks__batch {
   display: flex;
@@ -496,6 +587,12 @@ onMounted(async () => {
 }
 .pm-tasks__table {
   padding: 12px;
+}
+/* 20261127-chenweihua：naive 线形进度的文字盒内容宽只有 36px，"100%" 会被折成「100 / %」两行，
+   这里放宽文字盒并禁止换行（只影响本表进度列） */
+.pm-tasks__table :deep(.n-progress-icon--as-text) {
+  width: 48px;
+  white-space: nowrap;
 }
 .pm-tasks__pager {
   display: flex;

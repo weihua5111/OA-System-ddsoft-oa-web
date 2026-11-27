@@ -3,20 +3,20 @@
  * OKR 复盘沉淀（O9）
  *
  * 20261106-chenweihua：接线真实复盘接口，六处口径纠正——
- * 1. 🔴 字段改名：`keepContent/improveContent/learnContent` 在后端实体里不存在，
+ * 1. 字段改名：`keepContent/improveContent/learnContent` 在后端实体里不存在，
  *    真实列是 `good_points / bad_points / learnings / next_actions`（契约 §4.8 F17）。
  *    旧页面读的三个键全是 undefined，四象限因此永远显示「（空）」，
  *    而「下季怎么改」那一维在旧表单里根本没有输入框。
- * 2. 🔴 写接口换真实端点：旧页面调的 `createReview` 不存在（整页编译不过）。
+ * 2. 写接口换真实端点：旧页面调的 `createReview` 不存在（整页编译不过）。
  *    现在是 draft / submit / share / remove 四个，草稿与提交分开，
  *    后端只在 submit 校验四维齐全。
- * 3. 🔴 删掉假数据源：`teamNameMap`（写死 3 个团队名）、周期名映射 `{c1:'2026 Q3'…}`、
+ * 3. 删掉假数据源：`teamNameMap`（写死 3 个团队名）、周期名映射 `{c1:'2026 Q3'…}`、
  *    以及关键词→标签的 `LIBRARY_TAGS`/`TAG_RULES` 自制分类器。
  *    经验库改用后端真实能力：`GET /okr/review/library/search`，按维度检索、跨周期召回。
  * 4. 状态码改后端小写值（`draft|submitted`、`completed|abandoned`）。旧代码比对
  *    `'DONE'`/`'ABANDONED'` 恒为 false ⇒ 「关闭目标」永远 0，已放弃的目标也排除不掉；
  *    卡头还硬写 `StatusBadge status="DONE"`，把每篇复盘都标成「已完成」。
- * 5. 🔴 删「超额目标」统计卡：`ProgressCalculator.calcPercent` 把进度夹在 0-100，
+ * 5. 删「超额目标」统计卡：`ProgressCalculator.calcPercent` 把进度夹在 0-100，
  *    后端不存在「超额」这个可观测状态，留着就是界面承诺了数据里没有的东西。
  *    达成度也不再前端现算，直接读 `kr.progress`。
  * 6. 关联目标改回可空（`objective_id` 无 NOT NULL 约束），周期级复盘由此有了入口。
@@ -59,7 +59,7 @@ import type { OkrCycle, OkrKeyResult, OkrReview, OkrReviewInput } from '@/types/
 const router = useRouter();
 const store = useOkrStore();
 
-// 🔴 复盘/目标/KR 都按 store.query 过滤（当前周期 + 部门 + 关键词），页面不再自己筛 cycleId：
+// 复盘/目标/KR 都按 store.query 过滤（当前周期 + 部门 + 关键词），页面不再自己筛 cycleId：
 // 服务端过滤与其余 12 个页面同一口径，本地再 filter 一次只会造成「筛选条变了但列表没变」
 const { data: reviews, loading, error } = useOkrPage(fetchReviews);
 const { data: objectives } = useOkrPage(fetchObjectives);
@@ -80,7 +80,7 @@ function setTab(value: string | number): void {
   tab.value = value === 'library' ? 'library' : 'current';
 }
 
-/* ---------- 字典 ---------- */
+/* 字典 */
 
 const currentCycle = computed<OkrCycle | null>(() => (cycles.value ?? []).find(c => c.id === store.cycleId) ?? null);
 
@@ -115,7 +115,7 @@ function objectiveLabel(review: OkrReview): string {
   return objectiveTitleById.value.get(review.objectiveId) ?? `目标 ${review.objectiveId}`;
 }
 
-/* ---------- 本季复盘 ---------- */
+/* 本季复盘 */
 
 const currentReviews = computed(() => reviews.value ?? []);
 const submittedCount = computed(() => currentReviews.value.filter(r => r.status === 'submitted').length);
@@ -139,7 +139,7 @@ const regret = computed<OkrKeyResult | null>(() => {
   return open.length ? open.slice().sort((a, b) => progressOf(a) - progressOf(b))[0] : null;
 });
 
-/* ---------- 新建 / 编辑 ---------- */
+/* 新建 / 编辑 */
 
 const showWrite = ref(false);
 const submitting = ref(false);
@@ -207,7 +207,7 @@ async function onSubmitReview(payload: OkrReviewInput): Promise<void> {
   }
 }
 
-/* ---------- 单条操作 ---------- */
+/* 单条操作 */
 
 const acting = ref('');
 
@@ -237,7 +237,7 @@ async function dropReview(review: OkrReview): Promise<void> {
   await runAction(review.id, () => removeReview(review.id), `复盘「${review.title}」已删除`);
 }
 
-/* ---------- 上一周期（沿用上季） ---------- */
+/* 上一周期（沿用上季） */
 
 /** 上一周期 = 结束日期早于当前周期开始日期的那些里最晚的一个 */
 const prevCycle = computed<OkrCycle | null>(() => {
@@ -292,7 +292,7 @@ function carryIntoDraft(review: OkrReview): void {
   notifySuccess(`已带入「${cycleNameOf(review.cycleId)}」的四维内容，标题与负责人需重新确认`);
 }
 
-/* ---------- 展示辅助 ---------- */
+/* 展示辅助 */
 
 /** 上一周期列表只预览「不足 / 改进」两维，其余维度在卡片与学习库里看全文 */
 type ReviewDimensionKey = 'goodPoints' | 'badPoints' | 'learnings' | 'nextActions';

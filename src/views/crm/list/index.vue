@@ -63,7 +63,7 @@ defineOptions({ name: 'CrmCustomerList' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const dataList = ref<CrmCustomer[]>([]);
@@ -111,7 +111,7 @@ const drawerWidth = computed(() => {
 // 计算属性 - 替换模板中的toFixed方法调用
 const formatAmountWan = (amount: number) => `${(amount / 10000).toFixed(1)}万`;
 
-// ==================== 详情抽屉各Tab状态 ====================
+// 详情抽屉各Tab状态
 
 // 联系人Tab
 const contactList = ref<any[]>([]);
@@ -198,7 +198,7 @@ const marketingLoading = ref(false);
 const purchaseList = ref<any[]>([]);
 const purchaseLoading = ref(false);
 
-// ==================== 各Tab新建表单状态 ====================
+// 各Tab新建表单状态
 
 // 联系人表单
 const contactFormVisible = ref(false);
@@ -420,7 +420,7 @@ const purchaseFormData = ref({
   expectedDate: ''
 });
 
-// ==================== 各Tab新建表单提交 ====================
+// 各Tab新建表单提交
 
 function handleAddContact() {
   contactFormData.value = {
@@ -914,7 +914,7 @@ function handleSavePurchase() {
   purchaseFormVisible.value = false;
 }
 
-// ==================== 详情抽屉各Tab数据加载 ====================
+// 详情抽屉各Tab数据加载
 
 async function loadContactList() {
   if (!currentCustomer.value) return;
@@ -1364,7 +1364,7 @@ function handleTabChange(tab: string) {
   }
 }
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<CrmCustomer> = [
   {
@@ -1599,7 +1599,7 @@ const columns: DataTableColumns<CrmCustomer> = [
   }
 ];
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 function formatCurrency(value: number): string {
   if (value >= 10000) {
@@ -1608,7 +1608,7 @@ function formatCurrency(value: number): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadData() {
   loading.value = true;
@@ -1634,7 +1634,7 @@ async function loadData() {
   }
 }
 
-// ==================== 搜索和重置 ====================
+// 搜索和重置
 
 function handleSearch() {
   pagination.value.page = 1;
@@ -1653,7 +1653,7 @@ function handleReset() {
   loadData();
 }
 
-// ==================== CRUD操作 ====================
+// CRUD操作
 
 async function openDetail(id: string) {
   detailVisible.value = true;
@@ -1774,7 +1774,7 @@ function handleToPublicPool(row: CrmCustomer) {
   });
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();

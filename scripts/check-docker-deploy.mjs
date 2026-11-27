@@ -135,7 +135,7 @@ try {
 //    【为什么要单独查】nginx 的 add_header 有个反直觉的继承规则：
 //    当前层级只要自己定义了任意一条 add_header，就完全不继承上层的 add_header。
 //    本项目里 index.html 和静态资源两个 location 都自己定义了 Cache-Control，
-//    所以安全头必须在**两个地方**都重新 include 一次（deploy/nginx/security-headers.conf）。
+// 所以安全头必须在两个地方都重新 include 一次（deploy/nginx/security-headers.conf）。
 //    少一处 → 那类响应就悄悄少了安全头，而页面照样正常显示，肉眼根本发现不了。
 try {
   const { res, body } = await fetchText('/');

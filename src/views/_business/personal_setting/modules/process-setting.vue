@@ -29,7 +29,7 @@ import { $t } from '@/locales';
 
 defineOptions({ name: 'ProcessSetting' });
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const loading = ref(false);
 const saving = ref(false);
@@ -88,7 +88,7 @@ const plugInOptions = [
   { label: $t('page.personalSetting.process.text3'), value: 4 }
 ];
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 加载所有数据
@@ -322,7 +322,7 @@ async function onSaveFileServer() {
   }
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(() => {
   loadAllData();

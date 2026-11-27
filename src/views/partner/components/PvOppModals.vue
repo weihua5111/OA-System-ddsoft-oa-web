@@ -32,7 +32,7 @@ const oppOptions = computed(() =>
   odb.opps.filter(isActiveOpp).map(o => ({ label: `${o.title}（${o.oppNo}）`, value: o.id }))
 );
 
-// ---------------------------------------------------------------- 新建商机
+// 新建商机
 const createShow = ref(false);
 const createForm = reactive({
   title: '',
@@ -74,7 +74,7 @@ async function submitCreate(): Promise<void> {
   if (ok) createShow.value = false;
 }
 
-// ---------------------------------------------------------------- 关闭商机（赢单/丢单）
+// 关闭商机（赢单/丢单）
 const closeTarget = ref<Opportunity | null>(null);
 const closeForm = reactive({ result: 'won' as 'won' | 'lost', reason: '', lessons: '', reviewer: '' });
 function openClose(o: Opportunity): void {
@@ -93,7 +93,7 @@ async function submitClose(): Promise<void> {
   if (ok) closeTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 复盘补录
+// 复盘补录
 const reviewTarget = ref<Opportunity | null>(null);
 const reviewForm = reactive({ reason: '', lessons: '', reviewer: '' });
 function openReview(o: Opportunity): void {
@@ -111,7 +111,7 @@ async function submitReview(): Promise<void> {
   if (ok) reviewTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 新建联合方案
+// 新建联合方案
 const solShow = ref(false);
 const solForm = reactive({
   oppId: '',

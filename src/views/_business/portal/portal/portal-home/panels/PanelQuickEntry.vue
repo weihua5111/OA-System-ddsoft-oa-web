@@ -33,7 +33,7 @@ import {
 } from '@vicons/ionicons5';
 import type { QuickEntry } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
-// ========== Props & Emits ==========
+// Props & Emits
 
 interface Props {
   config?: Record<string, any>;
@@ -50,7 +50,7 @@ const emit = defineEmits<{
   (e: 'entryClick', entry: QuickEntry): void;
 }>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -61,7 +61,7 @@ const quickEntries = shallowRef<QuickEntry[]>([]);
 /** 分类筛选 */
 const selectedCategory = ref<string | null>(null);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /**
  * 是否显示标签文字（可从配置中获取）
@@ -108,7 +108,7 @@ const groupedEntries = computed(() => {
   return groups;
 });
 
-// ========== 图标映射 ==========
+// 图标映射
 
 /** 图标映射表（支持图标名称或组件） */
 const iconMap: Record<string, any> = {
@@ -149,7 +149,7 @@ function getIconComponent(iconName: string) {
   return iconMap[iconName] || iconMap.DEFAULT;
 }
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 打开快捷入口
@@ -299,7 +299,7 @@ async function handleRefresh() {
   emit('refresh');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /**
  * 组件挂载时加载数据

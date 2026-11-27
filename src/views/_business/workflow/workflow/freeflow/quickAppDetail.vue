@@ -18,7 +18,7 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 /** 快捷应用详情响应 */
 interface QuickAppDetailResponse {
   id?: string;
@@ -28,7 +28,7 @@ interface QuickAppDetailResponse {
   [key: string]: any;
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 
 /** 快捷应用基本信息 */
@@ -40,7 +40,7 @@ const appList = ref<Application[]>([]);
 /** 轮播图片列表 */
 const imageList = ref<string[]>([]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载快捷应用详情
@@ -115,7 +115,7 @@ function getAppIconUrl(iconPath?: string): string {
   return `/api${iconPath}`;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
 });

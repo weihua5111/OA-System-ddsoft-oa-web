@@ -2,7 +2,7 @@
  * 事件类型定义（元事件 + 页面事件）
  */
 
-// ==================== 元素事件类型 ====================
+// 元素事件类型
 
 /** 元素事件类型枚举 */
 export type ElementEventType =
@@ -31,7 +31,7 @@ export const ELEMENT_EVENT_TYPE_OPTIONS: Array<{ value: ElementEventType; label:
   { value: 'unmounted', label: '卸载时', icon: 'CircleClose' }
 ];
 
-// ==================== 页面事件类型 ====================
+// 页面事件类型
 
 /** 页面事件类型枚举 */
 export type PageEventType =
@@ -52,7 +52,7 @@ export type EventType = ElementEventType | PageEventType;
 /** 通用事件类型选项（兼容旧代码） */
 export const EVENT_TYPE_OPTIONS = ELEMENT_EVENT_TYPE_OPTIONS;
 
-// ==================== 行为类型 ====================
+// 行为类型
 
 /** 行为类型枚举 */
 export type ActionType =
@@ -77,7 +77,7 @@ export const ACTION_TYPE_OPTIONS: Array<{ value: ActionType; label: string; icon
   { value: 'changeColor', label: '改变颜色', icon: 'Brush' }
 ];
 
-// ==================== 打开URL选项 ====================
+// 打开URL选项
 
 /** 打开方式 */
 export type OpenMode = 'modal' | 'newWindow' | 'currentWindow';
@@ -121,7 +121,7 @@ export interface OpenUrlAction {
   };
 }
 
-// ==================== 执行接口选项 ====================
+// 执行接口选项
 
 /** HTTP 请求方法 */
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
@@ -196,7 +196,7 @@ export interface ExecuteApiAction {
   responseHandler?: ResponseHandler;
 }
 
-// ==================== 其他行为选项 ====================
+// 其他行为选项
 
 /** 返回来源页行为为配置 */
 export interface GoBackAction {
@@ -239,7 +239,7 @@ export interface ChangeColorAction {
   color: string; // 目标颜色
 }
 
-// ==================== 组合类型 ====================
+// 组合类型
 
 /** 行为选项组合类型 */
 export type ActionConfig =
@@ -280,7 +280,7 @@ export interface PageEvents {
   events: PageEventConfig[];
 }
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 /** 生成唯一ID */
 export const generateId = (): string => {

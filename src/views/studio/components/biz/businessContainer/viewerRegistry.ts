@@ -16,7 +16,7 @@ export type ViewerLoader = () => Promise<{ default: Component }>;
 
 /** 统一注册表 */
 export const viewerRegistry: Record<string, ViewerLoader> = {
-  /* ---------- 形状 ---------- */
+  /* 形状 */
   layoutContainer: () => import('../layoutContainer/LayoutContainerViewer.vue'),
   page: () => import('../page/PageViewer.vue'),
   menu: () => import('../menu/MenuViewer.vue'),
@@ -26,7 +26,7 @@ export const viewerRegistry: Record<string, ViewerLoader> = {
   articleList: () => import('../articleList/ArticleListViewer.vue'),
   search: () => import('../search/SearchViewer.vue'),
 
-  /* ---------- 业务组件 ---------- */
+  /* 业务组件 */
   banShiTong: () => import('../banShiTong/BanShiTongViewer.vue'),
   userInfoOne: () => import('../userInfo/UserInfoOneViewer.vue'),
   userInfoTwo: () => import('../userInfo/UserInfoTwoViewer.vue'),
@@ -92,7 +92,7 @@ export const viewerRegistry: Record<string, ViewerLoader> = {
   commonMaterials: () => import('../commonMaterials/CommonMaterialsViewer.vue'),
   comment: () => import('../comment/CommentViewer.vue'),
 
-  /* ---------- 整页 ---------- */
+  /* 整页 */
   loginPage: () => import('../loginPage/LoginPageViewer.vue'),
   // 20261101-chenweihua：办事平台（/wecom/hall/home 政务办事大厅整页）
   affairsHall: () => import('../affairsHall/AffairsHallViewer.vue'),

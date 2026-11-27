@@ -40,7 +40,7 @@ const message = useMessage();
 const loading = ref(false);
 const saving = ref(false);
 
-// ========== 接口定义 ==========
+// 接口定义
 interface QuicklyApp {
   id?: string | number;
   name?: string;
@@ -94,7 +94,7 @@ interface PermissionRole {
   roleName?: string;
 }
 
-// ========== 数据 ==========
+// 数据
 const quicklyAppList = shallowRef<QuicklyApp[]>([]);
 const editModalVisible = ref(false);
 const currentEditItem = shallowReactive<QuicklyApp>({});
@@ -103,7 +103,7 @@ const isEditing = ref(false);
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const userSelectorType = ref<'user' | 'dept' | 'role'>('user');
 
-// ========== 表格列定义 ==========
+// 表格列定义
 const columns: DataTableColumns<QuicklyApp> = [
   { title: 'ID', key: 'id', align: 'center', width: 80 },
   {
@@ -178,19 +178,19 @@ const columns: DataTableColumns<QuicklyApp> = [
   }
 ];
 
-// ========== 类型选项 ==========
+// 类型选项
 const typeOptions = [
   { label: '左右布局', value: 'left_right' },
   { label: '轮播布局', value: 'carousel' }
 ];
 
-// ========== 权限类型选项 ==========
+// 权限类型选项
 const permissionTypeOptions = [
   { label: '全部用户', value: 'all' },
   { label: '自定义权限', value: 'custom' }
 ];
 
-// ========== 数据加载 ==========
+// 数据加载
 async function loadData() {
   loading.value = true;
   try {
@@ -216,7 +216,7 @@ async function loadData() {
   }
 }
 
-// ========== CRUD 操作 ==========
+// CRUD 操作
 function openAddModal() {
   isEditing.value = false;
   Object.assign(currentEditItem, {
@@ -318,7 +318,7 @@ async function copyUrl(row: QuicklyApp) {
   }
 }
 
-// ========== 图片上传 ==========
+// 图片上传
 // 统一使用项目标准 uploadFile（POST /admin/file_upload/direct，返回 fileHref 相对路径）
 function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
   const { file } = options;
@@ -343,7 +343,7 @@ function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileI
   return false;
 }
 
-// ========== 权限选择 ==========
+// 权限选择
 function openUserSelector(type: 'user' | 'dept' | 'role') {
   if (type === 'user') {
     userSelectorType.value = type;

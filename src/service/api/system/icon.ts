@@ -9,7 +9,7 @@
 import { request } from '@/service/request';
 import { uploadFile } from '@/service/api/system/personal-setting';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 图标实体 */
 export interface SysIcon {
@@ -73,7 +73,7 @@ export interface IconQuery {
   keyword?: string;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
 /**
  * 获取图标列表

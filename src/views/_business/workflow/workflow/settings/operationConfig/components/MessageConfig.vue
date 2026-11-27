@@ -32,7 +32,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'MessageConfig' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface MessageConfig {
   /** 是否启用消息通知 */
@@ -71,7 +71,7 @@ interface MessageConfig {
 
 const message = useMessage();
 
-// ==================== 常量 ====================
+// 常量
 
 /** 通知方式选项 */
 const notificationTypeOptions = [
@@ -102,7 +102,7 @@ const receiverTypeOptions = [
   { label: '自定义表达式', value: 'custom' }
 ];
 
-// ==================== 状态 ====================
+// 状态
 
 /** 当前配置 */
 const config = ref<MessageConfig>({
@@ -114,7 +114,7 @@ const config = ref<MessageConfig>({
   retryCount: 3
 });
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示指定人员选择 */
 const showSpecificReceivers = computed(() => config.value.receiverType === 'specific');
@@ -137,7 +137,7 @@ const showDingtalkTemplate = computed(() => config.value.types?.includes('dingta
 /** 是否显示站内消息模板 */
 const showInternalTemplate = computed(() => config.value.types?.includes('internal'));
 
-// ==================== 方法 ====================
+// 方法
 
 /** 测试消息发送 */
 async function testMessage() {
@@ -210,7 +210,7 @@ function updateConfig() {
   emit('update:modelValue', { ...config.value });
 }
 
-// ==================== 监听 ====================
+// 监听
 
 /** 监听props变化 */
 watch(

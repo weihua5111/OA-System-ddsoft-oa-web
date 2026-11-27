@@ -2951,7 +2951,7 @@ function onCardActionText(index: number, event: Event) {
     <!--
  上传限制：单文件大小 / 附件总数 / 格式预设。20261028-chenweihua
          三项都只存文档 props，判定与钳界全在 core/specific/{read,uploadRules}.ts，
-         面板不复制任何规则，预览态与导出走同一份口径。 
+         面板不复制任何规则，预览态与导出走同一份口径。
 -->
     <template v-if="first.type === 'upload'">
       <div class="studio-prop">

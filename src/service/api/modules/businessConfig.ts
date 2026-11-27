@@ -7,7 +7,7 @@
 
 import { request } from '@/service/request';
 
-// ==================== 业务接口配置 API (Interface.vue 使用) ====================
+// 业务接口配置 API (Interface.vue 使用)
 
 /** 接口&SQL配置项 */
 export interface InterFaceDTO {
@@ -118,7 +118,7 @@ export interface BusinessInterfaceDTO {
   tenantCode?: string;
 }
 
-// ==================== 业务配置 API ====================
+// 业务配置 API
 
 export function fetchBusinessConfigList(params?: { pageNum?: number; pageSize?: number }) {
   return request<{ data: BusinessConfigDTO[]; totalCount: number }>({
@@ -150,7 +150,7 @@ export function deleteBusinessConfig(id: string) {
   });
 }
 
-// ==================== 业务接口配置 API ====================
+// 业务接口配置 API
 
 export function fetchBusinessInterfaceList(businessId: string) {
   return request<BusinessInterfaceDTO[]>({
@@ -181,7 +181,7 @@ export function testBusinessInterface(id: string) {
   });
 }
 
-// ==================== 业务配置扩展 API ====================
+// 业务配置扩展 API
 
 /** 业务配置详情（含扩展配置） */
 export interface BusinessConfigDetailDTO extends BusinessConfigDTO {

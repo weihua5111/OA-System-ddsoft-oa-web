@@ -46,7 +46,7 @@ export interface PanelCategory {
   itemCount?: number;
 }
 
-/** ========== 面板配置 API ========== */
+/** 面板配置 API */
 
 /**
  * 获取面板配置
@@ -79,7 +79,7 @@ export function fetchPanelList() {
   });
 }
 
-/** ========== 面板项 API ========== */
+/** 面板项 API */
 
 /**
  * 获取面板项列表
@@ -145,7 +145,7 @@ export function sortPanelItems(panelKey: string, itemIds: string[]) {
   });
 }
 
-/** ========== 面板分类 API ========== */
+/** 面板分类 API */
 
 /**
  * 获取面板分类列表
@@ -189,7 +189,7 @@ export function deletePanelCategory(id: string) {
   });
 }
 
-/** ========== 统计 API ========== */
+/** 统计 API */
 
 /**
  * 获取访问统计
@@ -230,7 +230,7 @@ export function fetchRecommendedItems(panelKey: string, limit: number = 10) {
   });
 }
 
-/** ========== 用户操作 API ========== */
+/** 用户操作 API */
 
 /**
  * 访问资源

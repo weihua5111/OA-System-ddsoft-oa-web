@@ -128,7 +128,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 弹窗状态 ---------------- */
+/* 弹窗状态 */
 
 const formShow = ref(false);
 const editingCompetitor = ref<CrmCompetitor | null>(null);
@@ -209,7 +209,7 @@ const detailFields = computed<CrmDetailField[]>(() => {
   ];
 });
 
-/* ---------------- 更多操作⌄（勾选行生效） ---------------- */
+/* 更多操作⌄（勾选行生效） */
 
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
@@ -261,7 +261,7 @@ async function handleRemoveSelected(targets: CrmCompetitor[]): Promise<void> {
   });
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = displayRows.value.map(row => row.id);
@@ -272,7 +272,7 @@ function handleInvert(): void {
   checkedRowKeys.value = displayRows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() =>
   buildCompetitorColumns(

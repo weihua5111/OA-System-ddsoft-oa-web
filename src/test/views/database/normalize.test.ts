@@ -1,7 +1,7 @@
 /**
  * 20261013-chenweihua: 契约数字归一 单测
  *
- * <p>🔴 本文件锁的是**实测契约**，不是假想需求：后端
+ * <p> 本文件锁的是实测契约，不是假想需求：后端
  * {@code JacksonConfig} 全局注册 {@code NumberAsStringSerializer}，
  * curl 实测 {@code POST /database/sql/query/paged} 返回的
  * {@code total} / {@code elapsedMs} / {@code truncatedRows} 全是带引号的字符串。</p>
@@ -25,7 +25,7 @@ describe('database-normalize / toNumberOrNull', () => {
   });
 
   it('保留后端约定的 -1（未知总数）', () => {
-    // 🔴 -1 是 SqlResultVo 明确约定的「总数未知」，
+    // -1 是 SqlResultVo 明确约定的「总数未知」，
     //    归一时把它当 0 或 null 会让「结果已截断」提示失效。
     expect(toNumberOrNull('-1')).toBe(-1);
   });
@@ -156,9 +156,7 @@ describe('database-normalize / toArray', () => {
   });
 });
 
-// ============================================================
 // 边界：API 层数字归一（FE4.2 的核心契约）
-// ============================================================
 const mockRequest = vi.fn();
 
 vi.mock('@/service/request', () => ({
@@ -166,14 +164,14 @@ vi.mock('@/service/request', () => ({
 }));
 
 /**
- * 20261014-chenweihua: 分页接口的 mock 必须**自带 flat 包装**。
+ * 20261014-chenweihua: 分页接口的 mock 必须自带 flat 包装。
  *
  * <p>{@code request} 的返回是 {@code { data, error, response }} 结构，业务代码一律写成
  * {@code const { data: raw } = await request(...)}。此前本文件直接
  * {@code mockRequest.mockResolvedValueOnce(裸载荷)}，解构出来的 {@code raw} 恒为
  * {@code undefined} ⇒ 所有归一函数拿到 null ⇒ 断言 137 / -1 全部拿到 null。</p>
  *
- * <p>🔴 更值得警惕的是它的失败形态：多数用例（rows/columns 为 null → []）**照样是绿的**，
+ * <p> 更值得警惕的是它的失败形态：多数用例（rows/columns 为 null → []）照样是绿的，
  * 因为 {@code toArray(undefined)} 恰好也返回 []。也就是说这两条红灯之外，
  * 整组用例长期处于「看起来在测、其实什么也没测到」的状态。</p>
  *

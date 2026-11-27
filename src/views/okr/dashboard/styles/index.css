@@ -3,7 +3,7 @@
  *
  * 20261106-chenweihua：随页面重建外置到 styles/（编码规范：页面样式不写在 SFC 里，
  * 单文件 ≤500 行）。
- * 底色规矩与统计页同：这里**不给 .okr-page 设 background**。旧版写死 `var(--okr-bg)`
+ * 底色规矩与统计页同：这里不给 .okr-page 设 background。旧版写死 `var(--okr-bg)`
  * 会盖住框架给页面根的 bg-layout——浅色下只是极小色差，暗色主题下整页仍是亮灰，属实色底漏色。
  * 页面底色由系统统一提供，卡片层次靠 --okr-surface 白底维持。
  */

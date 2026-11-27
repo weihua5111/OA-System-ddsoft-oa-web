@@ -71,7 +71,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 搜索关键字 */
 const searchKeyword = ref('');
@@ -88,7 +88,7 @@ const loading = ref(false);
 /** 搜索定时器 */
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否全选 */
 const isAllSelected = computed(() => {
@@ -105,7 +105,7 @@ const showSelectAll = computed(() => {
   return props.multiple && dataList.value.length > 0;
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 搜索数据 */
 function handleSearch() {
@@ -201,7 +201,7 @@ function handleRefresh() {
   loadData();
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 watch(
   () => props.modelValue,
@@ -214,11 +214,11 @@ watch(searchKeyword, () => {
   handleSearch();
 });
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 loadData();
 
-// ==================== 暴露方法 ====================
+// 暴露方法
 
 defineExpose({
   getSelectedIds: () => selectedIds.value,

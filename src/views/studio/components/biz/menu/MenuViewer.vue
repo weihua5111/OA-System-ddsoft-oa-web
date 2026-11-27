@@ -46,7 +46,7 @@ const props = withDefaults(defineProps<Props>(), {
   height: 400
 });
 
-/* ---------------- 布局与开关 ---------------- */
+/* 布局与开关 */
 /** 兼容旧数据 layout 字段与新版 mode 字段 */
 const mode = computed<'left' | 'top'>(() =>
   props.config.mode === 'top' || props.config.layout === 'top' ? 'top' : 'left'
@@ -56,13 +56,13 @@ const showSearch = computed(() => props.config.showSearch === true);
 const showLogo = computed(() => props.config.showLogo === true);
 const isCollapsed = computed(() => props.config.leftMenuConfig?.defaultState === 'collapsed');
 
-/* ---------------- 菜单数据 ---------------- */
+/* 菜单数据 */
 const menuTree = ref<StudioMenuNode[]>([]);
 const keyword = ref('');
 const loading = ref(false);
 const guard = useGuard();
 
-/* ---------------- 选中/展开状态 ---------------- */
+/* 选中/展开状态 */
 const activeMenuId = ref('');
 const activeSubMenuId = ref('');
 const expandedMenus = ref<string[]>([]);
@@ -123,7 +123,7 @@ async function loadMenu() {
   initSelection(tree);
 }
 
-/* ---------------- 折叠态悬浮面板 ---------------- */
+/* 折叠态悬浮面板 */
 const showPanel = ref(false);
 const hoveredMenu = ref<StudioMenuNode | null>(null);
 const hoveredMenuTop = ref(0);
@@ -133,7 +133,7 @@ const hoverPanelStyle = computed(() => {
   return `top: ${hoveredMenuTop.value}px; ${bgStyle}`;
 });
 
-/* ---------------- 样式计算（对齐旧版 LeftMenu/TopMenu） ---------------- */
+/* 样式计算（对齐旧版 LeftMenu/TopMenu） */
 /**
  * 构建背景样式字符串（公共纯函数，消除多处重复）。
  * 支持 hidden / solid / gradient 三种模式，空配置时返回空字符串（继承父级）。
@@ -315,7 +315,7 @@ const getHoverSubItemStyle = (child: StudioMenuNode): string => {
   return style;
 };
 
-/* ---------------- 应用宫格（顶部） ---------------- */
+/* 应用宫格（顶部） */
 const appModalVisible = ref(false);
 
 const appIconStyle = computed(() => {
@@ -344,7 +344,7 @@ const closeAppModal = () => {
   appModalVisible.value = false;
 };
 
-/* ---------------- 交互 ---------------- */
+/* 交互 */
 /** 左侧：点击一级菜单（折叠态打开悬浮面板；展开态切换展开/收起） */
 function handleMenuClick(menu: StudioMenuNode, event?: MouseEvent) {
   if (isCollapsed.value) {
@@ -413,7 +413,7 @@ function handleMenuLeave() {
   hoveredMenuId.value = null;
 }
 
-/* ---------------- 本地搜索：按名称匹配并保留祖先链（引用复用优化） ---------------- */
+/* 本地搜索：按名称匹配并保留祖先链（引用复用优化） */
 const filteredTree = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
   if (!kw) return menuTree.value;
@@ -432,7 +432,7 @@ const filteredTree = computed(() => {
   return match(menuTree.value);
 });
 
-/* ---------------- 图标 ---------------- */
+/* 图标 */
 function isUrlIcon(icon?: string): boolean {
   return iconTypeOf(icon) === 'img';
 }
@@ -460,7 +460,7 @@ onBeforeUnmount(() => guard.abort());
 
 <template>
   <div class="menu-viewer" :class="`menu-viewer--${mode}`" :style="{ width: width + 'px', height: height + 'px' }">
-    <!-- ========== 左侧布局（对齐 design LeftMenu.vue） ========== -->
+    <!-- 左侧布局（对齐 design LeftMenu.vue） -->
     <div v-if="mode === 'left'" class="left-menu" :class="{ collapsed: isCollapsed }" :style="menuContainerStyle">
       <!-- Logo 区域 -->
       <div v-if="showLogo" class="menu-header">
@@ -595,7 +595,7 @@ onBeforeUnmount(() => guard.abort());
       </div>
     </div>
 
-    <!-- ========== 顶部布局（对齐 design TopMenu.vue） ========== -->
+    <!-- 顶部布局（对齐 design TopMenu.vue） -->
     <div v-else class="top-menu" :style="menuContainerStyle">
       <!-- 应用图标（九宫格） -->
       <div
@@ -759,7 +759,7 @@ onBeforeUnmount(() => guard.abort());
   flex-direction: column;
 }
 
-/* ---------- 用户区（复用 LayoutNavUser，侧边模式） ---------- */
+/* 用户区（复用 LayoutNavUser，侧边模式） */
 .menu-viewer__user {
   flex-shrink: 0;
   border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
@@ -769,7 +769,7 @@ onBeforeUnmount(() => guard.abort());
   flex-shrink: 0;
 }
 
-/* ---------- 空态 ---------- */
+/* 空态 */
 .mv-empty {
   padding: 24px 8px;
   font-size: 13px;
@@ -780,7 +780,7 @@ onBeforeUnmount(() => guard.abort());
   padding: 0 12px;
 }
 
-/* ================= 左侧布局 ================= */
+/* 左侧布局 */
 .left-menu {
   width: 100%;
   height: 100%;
@@ -1033,7 +1033,7 @@ onBeforeUnmount(() => guard.abort());
   margin-right: 0;
 }
 
-/* ================= 顶部布局 ================= */
+/* 顶部布局 */
 .top-menu {
   display: flex;
   align-items: center;

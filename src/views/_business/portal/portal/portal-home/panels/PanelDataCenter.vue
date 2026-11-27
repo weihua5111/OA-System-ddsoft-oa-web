@@ -22,7 +22,7 @@ import { NButton, NEmpty, NIcon, NProgress, NSpin, NTag } from 'naive-ui';
 import { ArrowForwardOutline, CalendarOutline, FolderOutline, TimeOutline } from '@vicons/ionicons5';
 import type { DataCenterStatistics, PendingItem } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
-// ========== Props & Emits ==========
+// Props & Emits
 
 interface Props {
   config?: Record<string, any>;
@@ -39,7 +39,7 @@ const emit = defineEmits<{
   (e: 'itemClick', item: PendingItem): void;
 }>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -48,7 +48,7 @@ const statistics = shallowRef<DataCenterStatistics | null>(null);
 /** 待办事项列表 */
 const pendingItems = shallowRef<PendingItem[]>([]);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 任务完成率 */
 const taskCompletionRate = computed(() => {
@@ -71,7 +71,7 @@ const workflowCompletionRate = computed(() => {
   return total > 0 ? Math.round((completed / total) * 100) : 0;
 });
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 获取优先级颜色
@@ -247,7 +247,7 @@ async function handleRefresh() {
   emit('refresh');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /**
  * 组件挂载时加载数据

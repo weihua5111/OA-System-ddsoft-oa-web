@@ -16,7 +16,7 @@ import { NButton, NCard, NIcon, NModal, NStep, NSteps, NTag, useMessage } from '
 
 const message = useMessage();
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 打卡状态类型 */
 type CheckStatus = '正常' | '迟到' | '早退' | '缺卡' | '';
@@ -24,7 +24,7 @@ type CheckStatus = '正常' | '迟到' | '早退' | '缺卡' | '';
 /** 打卡设备类型 */
 type DeviceType = 'PC' | '手机' | '';
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -66,7 +66,7 @@ const recordList = ref([
   { date: '2026-04-22', startTime: '08:52:18', endTime: '18:15:40', startStatus: '正常', endStatus: '正常' }
 ]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前时间字符串 */
 const attendanceTime = computed(() => {
@@ -95,7 +95,7 @@ const hasCheckedIn = computed(() => checkInFlag.value === 1);
 /** 是否已下班打卡 */
 const hasCheckedOut = computed(() => checkOutFlag.value === 1);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载打卡数据（模拟API调用）
@@ -211,7 +211,7 @@ function goToCheckInPage() {
   window.open('/project/checkin', '_blank');
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   // 启动时钟

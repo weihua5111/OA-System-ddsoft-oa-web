@@ -15,7 +15,7 @@ import type {
   SlowSqlRecord
 } from './performance-types';
 
-// ============= Druid监控API =============
+// Druid监控API
 
 /**
  * 获取Druid连接池数据
@@ -90,7 +90,7 @@ export function fetchDruidPoolingData() {
   });
 }
 
-// ============= Actuator监控API =============
+// Actuator监控API
 
 /**
  * 获取HikariCP连接池指标
@@ -149,7 +149,7 @@ export function fetchSystemInfo() {
   });
 }
 
-// ============= 操作API =============
+// 操作API
 
 /**
  * 清理Druid连接池
@@ -194,7 +194,7 @@ export function fetchLeakCheck() {
   });
 }
 
-// ============= 辅助函数 =============
+// 辅助函数
 
 /**
  * 汇总所有连接池的measurements
@@ -302,6 +302,6 @@ export function calculateHealthScore(
   return { score: finalScore, level };
 }
 
-// ============= 类型导出 =============
+// 类型导出
 
 export type { DruidPoolData, HikariPoolData, JvmMemoryData, JvmThreadData, GcData, HealthData, SlowSqlRecord };

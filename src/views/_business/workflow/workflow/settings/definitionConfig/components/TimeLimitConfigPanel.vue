@@ -50,7 +50,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 常量 ====================
+// 常量
 
 /** 限时起算方式选项 */
 const timeCalModeOptions = [
@@ -69,12 +69,12 @@ const weekDayOptions = [
   { label: '周日', value: 7 }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示指定步骤选择器 */
 const showAssignStepSelector = computed(() => props.timeLimitConfig.assignStepUser);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新配置 */
 function updateConfig(key: keyof TimeLimitConfig, value: any) {

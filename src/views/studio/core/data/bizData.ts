@@ -28,7 +28,7 @@ function isAbsent(v: unknown): boolean {
  * config 的入参类型。
  *
  * 20261013-chenweihua：原先写的是 `Record<string, unknown>`，但 74 个组件的
- * props.config 都是**具体的 interface**（如 QuickEntryConfig），
+ * props.config 都是具体的 interface（如 QuickEntryConfig），
  * 而 interface 没有隐式索引签名 ⇒ 传进来直接 TS2345：
  *   "Index signature for type 'string' is missing in type 'QuickEntryConfig'."
  * type 而非 interface 可以隐式满足 Record，但 config 字段全是 interface，

@@ -6,12 +6,12 @@
  * 依赖：core/coords.ts（ContainerSize）、../styles/studio.css（.studio-overlay 与颜色令牌）
  * 被依赖：engine/dom/CanvasDom.vue
  * 约束：
- *   1. **必须挂在 .world 之外**。放进去会跟着 transform 缩放，线宽在 400% 下变粗 4 倍。
+ *   1. 必须挂在 .world 之外。放进去会跟着 transform 缩放，线宽在 400% 下变粗 4 倍。
  *   2. 每帧最多重绘一次：用 rAF 合并，多次 requestDraw 只画一遍 ——
  *      拖拽里每帧会同时改参考线与间距标记，不合并就是画两遍。
  *   3. 尺寸只在真的变化时改：给 canvas.width/height 赋值会清空画布并重置上下文状态，
  *      每帧赋值会直接把上一帧擦掉。
- *   4. 颜色令牌从 CSS 变量读，且**只在主题或自定义色变化时读一次**。
+ *   4. 颜色令牌从 CSS 变量读，且只在主题或自定义色变化时读一次。
  *      每帧 getComputedStyle 会强制样式重算，拖拽中正是最不能这么做的时候。
  */
 

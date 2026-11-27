@@ -19,7 +19,7 @@ const props = withDefaults(
   defineProps<{
     /** KR 权重 0-100 */
     weight?: number;
-    /** 当前达成度 0-100；🔴 null = 算不出（无可评分 KR 或未传），显示 -- 而不是伪造成 0% */
+    /** 当前达成度 0-100； null = 算不出（无可评分 KR 或未传），显示 -- 而不是伪造成 0% */
     achievement?: number | null;
     /** 期初基线值，用于在条上标 start 起点 */
     startValue?: number;
@@ -29,7 +29,7 @@ const props = withDefaults(
     currentValue?: number;
     /**
      * 指标方向：decrease 型基线在右、目标在左，标记需反向摆放。
-     * 🔴 允许 null —— `OkrKeyResult.direction` 是可空列（历史数据未填），
+     *  允许 null —— `OkrKeyResult.direction` 是可空列（历史数据未填），
      * 表格直接透传现值，不能强迫每个调用点都先兜成 increase。
      */
     direction?: KrDirection | null;

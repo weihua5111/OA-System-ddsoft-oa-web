@@ -86,7 +86,7 @@ export function buildExpenseColumns(handlers: ExpenseActionHandlers): DataTableC
         h(CrmStatusTag, { code: row.status, label: crmLabel(CRM_EXPENSE_STATUS_LABEL, row.status) })
     },
     { title: '负责人员', key: 'ownerName', width: 110, render: (row: CrmExpense) => formatCrmText(row.ownerName) },
-    // ---- 以下是「列表⌄」面板里的可选列，默认不展示 ----
+    // 以下是「列表⌄」面板里的可选列，默认不展示
     {
       title: '关联订单',
       key: 'orderId',

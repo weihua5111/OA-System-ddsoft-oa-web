@@ -14,7 +14,7 @@
  * 20261106-chenweihua：入参类型从 mock 时代的 `OkrDimension / RadarSeries / RadarSeriesPoint`
  * 换成组件自己的视图模型，理由有三：
  * 1. 那三个类型在后端契约里不存在（数据层重写后已从 `@/types/api/okr` 删除，本组件因此编译不过）；
- * 2. 后端 `GET /okr/stat/radar` 只给**一组** 0-1 的比率，没有「目标值 vs 实际值」双系列，
+ * 2. 后端 `GET /okr/stat/radar` 只给一组 0-1 的比率，没有「目标值 vs 实际值」双系列，
  *    旧的 `point.target` 是 mock 编出来的，界面上那条「外圈为目标值参考位」是句假话；
  * 3. 无数据的维度后端返回 null（`StatAggregator.ratio/weightedAverage` 刻意不返回 0）。
  *    旧实现 `?? 0` 把它画成 0 分，等于把「还不知道」渲染成「一分都没拿到」——

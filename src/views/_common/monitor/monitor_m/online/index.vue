@@ -80,7 +80,7 @@ const message = useMessage();
 useDict('sys_common_status');
 useDict('sys_device_type');
 
-// ==================== Tab 切换 ====================
+// Tab 切换
 // 20261030-chenweihua-支持「登录日志」菜单直达本项目的第二个页签。
 // 菜单管理里「登录日志」「在线用户」是两个独立菜单项，前端把它们做成了同一页面的两个页签，
 // 因此用 query 区分落地页签：菜单「链接地址」填 /monitor/monitor/m/online?tab=login 即直达登录日志。
@@ -102,7 +102,7 @@ const handleTabChange = (value: string) => {
   }
 };
 
-// ==================== 在线用户部分 ====================
+// 在线用户部分
 const onlineSearchParams = ref<Api.Monitor.OnlineUserSearchParams>({
   userName: null,
   ipaddr: null,
@@ -220,7 +220,7 @@ async function handleForceLogout(tokenId: string | undefined) {
   onlineGetData();
 }
 
-// ==================== 登录日志部分 ====================
+// 登录日志部分
 const loginSearchParams = ref<Api.Monitor.LoginInforSearchParams>({
   pageNum: 1,
   pageSize: 10,
@@ -416,7 +416,7 @@ async function handleUnlockLoginInfor(username: string) {
 const onlineCount = computed(() => onlineData.value?.length || 0);
 const loginCount = computed(() => loginData.value?.total || 0);
 
-// ==================== WebSocket 监控部分 ====================
+// WebSocket 监控部分
 const wsLoading = ref(false);
 const wsCleanupLoading = ref(false);
 const wsAutoRefresh = ref(true);

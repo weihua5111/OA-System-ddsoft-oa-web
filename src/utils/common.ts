@@ -209,7 +209,7 @@ export function arraysEqualSet(arr1: Array<any>, arr2: Array<any>) {
 }
 
 /**
- * ✅ 20260604-统一成功判断：兼容新旧系统API响应格式
+ *  20260604-统一成功判断：兼容新旧系统API响应格式
  * 新系统返回: { code: 200, msg: "success" }
  * 旧系统返回: { code: '0' 或 0, msg: "操作成功" }
  * @param res API响应对象
@@ -223,7 +223,7 @@ export function isResponseSuccess(res: any): boolean {
 }
 
 /**
- * ✅ 20260604-统一成功判断：获取响应消息
+ *  20260604-统一成功判断：获取响应消息
  * @param res API响应对象
  * @returns 响应消息
  */

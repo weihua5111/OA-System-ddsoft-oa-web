@@ -24,7 +24,7 @@ import {
 
 const message = useMessage();
 
-// ==================== Mock数据 ====================
+// Mock数据
 
 /** 项目筛选选项 */
 const projectOptions = [
@@ -181,7 +181,7 @@ const costComposition = [
   { name: '其他费用', value: 4, color: '#8c8c8c' }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 核心指标卡片配置 */
 const metricCards = computed(() => [
@@ -219,7 +219,7 @@ const metricCards = computed(() => [
   }
 ]);
 
-// ==================== 图表计算 - 项目状态分布饼图 ====================
+// 图表计算 - 项目状态分布饼图
 
 const pieChart = computed(() => {
   const total = statusDistribution.reduce((sum, item) => sum + item.value, 0);
@@ -262,7 +262,7 @@ const pieChart = computed(() => {
   };
 });
 
-// ==================== 图表计算 - 月度趋势柱状图 ====================
+// 图表计算 - 月度趋势柱状图
 
 const barChart = computed(() => {
   const width = 680;
@@ -327,7 +327,7 @@ const barChart = computed(() => {
   };
 });
 
-// ==================== 图表计算 - 利润分析折线图 ====================
+// 图表计算 - 利润分析折线图
 
 const profitLineChart = computed(() => {
   const width = 680;
@@ -391,7 +391,7 @@ const profitLineChart = computed(() => {
   };
 });
 
-// ==================== 图表计算 - 成本构成环形图 ====================
+// 图表计算 - 成本构成环形图
 
 const costDonutChart = computed(() => {
   const total = costComposition.reduce((sum, item) => sum + item.value, 0);
@@ -424,7 +424,7 @@ const costDonutChart = computed(() => {
   };
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const rankingColumns = [
   {
@@ -526,7 +526,7 @@ const rankingColumns = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 function handleRefresh() {
   message.info('刷新成功');

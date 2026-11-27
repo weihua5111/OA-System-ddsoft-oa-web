@@ -8,7 +8,7 @@ import { ref } from 'vue';
 import { NAvatar, NButton, NCheckbox, NForm, NFormItem, NIcon, NInput, NModal, NSpace, useMessage } from 'naive-ui';
 import { fetchTaskMiniUrge } from '@/service/api/oa';
 
-// ==================== 属性 ====================
+// 属性
 
 const props = defineProps<{
   users: any[];
@@ -23,7 +23,7 @@ defineOptions({ name: 'TaskMiniUrge' });
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 弹窗可见性 */
 const visible = ref(false);
@@ -37,7 +37,7 @@ const content = ref('请尽快按时按量完成工作任务。');
 /** 选中的用户列表 */
 const selectedUsers = ref<any[]>([]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 打开弹窗 */
 function show() {

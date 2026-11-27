@@ -92,7 +92,7 @@ const customerListCache = createCache<CrmPickerOption[]>(CUSTOMER_OPTIONS_TTL);
  * 20261026-chenweihua：一次取全量（pageSize 1000），页面内多处复用同一份选项，
  * 每次展开下拉都重新拉一遍会把接口打满。
  *
- * 20261106-chenweihua（审计 F1）：这份「全量名单」在**一个会话里本来就是同一份数据**，
+ * 20261106-chenweihua（审计 F1）：这份「全量名单」在一个会话里本来就是同一份数据，
  * 但第一版只在单个组件内缓存 ⇒ 同一页面两个筛选条各拉一次、列表页跳详情页再拉一次。
  * 140 页重复接口普查实测：`/admin/userselector/list?pageNum=1&pageSize=1000`
  * 在客户列表、客户筛选等页面一次导航内出现 2 次（单次 1000 行的查询）。

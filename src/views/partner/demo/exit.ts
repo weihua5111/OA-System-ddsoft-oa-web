@@ -8,9 +8,7 @@ import { type ExitCheckItem, exitChecklist } from './governance';
 import { db, pushToast, setPartnerStatus } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与字典
-// ============================================================
 
 export type ExitType = 'voluntary' | 'involuntary';
 export type ExitStatus = 'draft' | 'checklist' | 'approved' | 'executing' | 'completed' | 'cancelled';
@@ -135,11 +133,9 @@ export interface RecoveryItem {
   settledAt?: string;
 }
 
-// ============================================================
 // 种子：案件 18（草稿 2 / 清单核查 4 / 已批准 2 / 执行中 3 / 已完成 3 / 已取消 4）
 // 清单核查含 2 个受阻样本（p001 多项阻塞 / p013 KYB+QBR）；已完成样本与主档状态自洽
 // （p023 已 exited、p010 frozen=保留可再激活、p021 blacklisted 的强制退出案件进行中）
-// ============================================================
 
 export const exitSeed: ExitCase[] = [
   {
@@ -686,9 +682,7 @@ export const xdb = reactive({
   recoveries: recoverySeed.map(r => ({ ...r }))
 });
 
-// ============================================================
 // 工具
-// ============================================================
 
 let seq = 9950;
 function nextId(prefix: string): string {
@@ -705,9 +699,7 @@ function daysBetween(from: string, to: string): number {
   return Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86400000);
 }
 
-// ============================================================
 // 派生（口径单一来源：页面 / 侧边栏徽标共用）
-// ============================================================
 
 export function exitOf(id: string): ExitCase | undefined {
   return xdb.cases.find(c => c.id === id);
@@ -817,9 +809,7 @@ export function exitMetrics(): ExitMetrics {
 export { exitChecklist };
 export type { ExitCheckItem };
 
-// ============================================================
 // 动作：发起退出（查重门禁：同一伙伴不可重复发起）
-// ============================================================
 
 export interface ExitInput {
   partnerId: string;
@@ -879,9 +869,7 @@ export function submitExit(id: string): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：审批（清单阻塞门禁 + 不相容职务分离 + 意见必填）
-// ============================================================
 
 export interface ExitApproveInput {
   id: string;
@@ -958,9 +946,7 @@ export function startExecution(id: string): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：完成退出（回收全结清 + 承接全覆盖门禁 + 关系保留策略落地）
-// ============================================================
 
 export interface ExitCompleteInput {
   id: string;
@@ -1019,9 +1005,7 @@ export async function completeExit(input: ExitCompleteInput): Promise<boolean> {
   return true;
 }
 
-// ============================================================
 // 动作：承接方案（承接方 qualified 且≠退出方 + 比例合计≤1）
-// ============================================================
 
 export interface SuccessorInput {
   exitId: string;
@@ -1113,9 +1097,7 @@ export function removeSuccessor(id: string): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：资产回收（登记 → 回收中 → 已回收 / 已核销）
-// ============================================================
 
 export interface RecoveryInput {
   exitId: string;

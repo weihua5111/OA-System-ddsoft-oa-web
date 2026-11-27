@@ -1,6 +1,5 @@
 /**
  * 用户中心 API（user-center 页面专用兼容层）
- * ------------------------------------------------------------------
  * 背景：原 src/service/api/user.ts 在历史清理中丢失，导致
  *   src/views/_builtin/user-center/index.vue 的导入无法解析。
  * 本文件按原调用方契约重建：

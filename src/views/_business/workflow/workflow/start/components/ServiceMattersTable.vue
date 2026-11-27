@@ -68,7 +68,7 @@ const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 interface FlowDefinitionExtra {
   traditionCreateStatus?: number;
@@ -97,7 +97,7 @@ interface DeptOption {
   value: number | string;
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const treeLoading = ref(false);
 
@@ -129,7 +129,7 @@ const pagination = reactive({
   }
 });
 
-// ==================== 分类 tag 辅助 ====================
+// 分类 tag 辅助
 function getItemInstNum(item: FlowCategory) {
   return (item as FlowCategory & { instNum?: number }).instNum;
 }
@@ -138,7 +138,7 @@ function hasInstNum(item: FlowCategory) {
   return Boolean(num) && Number(num) > 0;
 }
 
-// ==================== 与 workflow/start/index.vue 一致的渲染依赖 ====================
+// 与 workflow/start/index.vue 一致的渲染依赖
 const favoritingIds = ref<Set<string>>(new Set());
 const directStartLoading = ref(false);
 const directStartId = ref<string | undefined>(undefined);
@@ -262,12 +262,12 @@ async function loadFlowFallbackMap() {
   }
 }
 
-// ==================== 序号 ====================
+// 序号
 function getSerialNumber(index: number): number {
   return (pagination.page - 1) * pagination.pageSize + index + 1;
 }
 
-// ==================== 流程图 ====================
+// 流程图
 const {
   visible: processImageVisible,
   loading: processImageLoading,
@@ -283,7 +283,7 @@ function handleViewImage(flow: FlowDefinition, event: Event) {
   });
 }
 
-// ==================== 收藏切换 ====================
+// 收藏切换
 async function handleToggleFavorite(flow: FlowDefinition, event: Event) {
   event.stopPropagation();
   const flowId = flow.id;
@@ -306,7 +306,7 @@ async function handleToggleFavorite(flow: FlowDefinition, event: Event) {
   }
 }
 
-// ==================== 在线办理 ====================
+// 在线办理
 function handleStartFlow(flow: FlowDefinition) {
   const bootCreateStatus = (flow as any).bootCreateStatus;
   if (Number(bootCreateStatus) === 1) {
@@ -352,7 +352,7 @@ function handleStartProcess(flow: FlowDefinition) {
   handleStartFlow(flow);
 }
 
-// ==================== 办事咨询 ====================
+// 办事咨询
 function handleConsult(flow: FlowDefinition) {
   const extra = flow as FlowDefinition & FlowDefinitionExtra;
   if (!extra.receiverUserId) return;
@@ -368,7 +368,7 @@ function handleConsult(flow: FlowDefinition) {
   });
 }
 
-// ==================== 自定义按钮 ====================
+// 自定义按钮
 function handleCustomButtonClick(button: CustomButtonItem, _flow: FlowDefinition) {
   if (button.type === 0) {
     message.info(`打开应用: ${button.label}`);
@@ -382,7 +382,7 @@ function handleCustomButtonClick(button: CustomButtonItem, _flow: FlowDefinition
   }
 }
 
-// ==================== 表格列定义（与 workflow/start/index.vue 完全一致） ====================
+// 表格列定义（与 workflow/start/index.vue 完全一致）
 const columns = computed<DataTableColumns<FlowDefinition>>(() => [
   {
     title: '序号',
@@ -524,7 +524,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
   }
 ]);
 
-// ==================== 顶部 tab / 搜索 ====================
+// 顶部 tab / 搜索
 function handleTabChange(key: number) {
   selectKey.value = key;
   pagination.page = 1;
@@ -554,7 +554,7 @@ function handleSearch() {
   loadData();
 }
 
-// ==================== 加载分类树 ====================
+// 加载分类树
 async function loadCategoryTree() {
   treeLoading.value = true;
   try {
@@ -634,7 +634,7 @@ async function loadDeptOptions() {
   }
 }
 
-// ==================== 加载流程列表 ====================
+// 加载流程列表
 async function loadData() {
   loading.value = true;
   try {
@@ -695,7 +695,7 @@ onMounted(async () => {
 
 <template>
   <div class="service-matters-table" :class="`is-mode-${props.mode}`">
-    <!-- ===================== table 模式 ===================== -->
+    <!-- table 模式 -->
     <template v-if="props.mode === 'table'">
       <!-- 顶部整块：图片 + 筛选 + 分类 + 表格 -->
       <div class="service-card">
@@ -848,7 +848,7 @@ onMounted(async () => {
       </div>
     </template>
 
-    <!-- ===================== timeline 模式 ===================== -->
+    <!-- timeline 模式 -->
     <template v-else-if="props.mode === 'timeline'">
       <div class="timeline-card">
         <!-- 顶部条：标题 + 搜索 -->
@@ -911,7 +911,7 @@ onMounted(async () => {
       </div>
     </template>
 
-    <!-- ===================== circle 模式 ===================== -->
+    <!-- circle 模式 -->
     <template v-else>
       <div class="circle-card">
         <!-- 顶部条：标题 + 搜索 -->
@@ -1200,9 +1200,9 @@ onMounted(async () => {
   margin-top: 32px;
 }
 
-/* ==================================================
+/*
  * Timeline 模式
- * ================================================== */
+*/
 .timeline-card,
 .circle-card {
   background: rgb(var(--container-bg-color));
@@ -1379,9 +1379,9 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-/* ==================================================
+/*
  * Circle 模式
- * ================================================== */
+*/
 .circle-grid {
   display: flex;
   flex-wrap: wrap;

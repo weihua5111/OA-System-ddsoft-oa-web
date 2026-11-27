@@ -9,10 +9,10 @@
  *   - global-menu/context：混合布局按一/二/三级切分菜单
  *   - global-menu/modules/*.vue：六种布局的菜单渲染
  * 约束：
- *   - 状态是**模块级单例**：一次拉取服务所有布局，切换主题布局既不重新请求、也不换数据源。
+ *   - 状态是模块级单例：一次拉取服务所有布局，切换主题布局既不重新请求、也不换数据源。
  *     改造前只有 vertical 布局消费默认菜单，其余五种渲染 routeStore.menus（权限路由派生），
  *     于是「换个布局就换套菜单」。
- *   - 拉取失败**绝不**回退权限路由菜单：用另一套看起来同样合法的菜单掩盖故障，正是
+ *   - 拉取失败绝不回退权限路由菜单：用另一套看起来同样合法的菜单掩盖故障，正是
  *     「左侧菜单偶尔是错的」的直接成因。失败时返回空树，由空状态 + 退避重试兜住。
  *   - 对外统一输出 App.Global.Menu 形状（补齐 routeKey/routePath），使 FirstLevelMenu、
  *     useMixMenu 的层级切分与静态菜单共用同一套消费代码。
@@ -40,9 +40,7 @@ export type DefaultMenuOption = App.Global.Menu & {
   routeName?: string;
 };
 
-// ============================================================================
 // 形状适配：AppMenuOption（菜单管理数据）→ App.Global.Menu（布局可直接消费）
-// ============================================================================
 
 /**
  * routeKey 用菜单 key 填充：动态菜单的 key 优先取 routeName（见 convertMenuNodesToTree），
@@ -66,9 +64,7 @@ export function toGlobalMenus(options: AppMenuOption[]): DefaultMenuOption[] {
   }));
 }
 
-// ============================================================================
 // 模块级单例状态：所有布局共享同一份默认菜单
-// ============================================================================
 
 const dynamicMenus = ref<AppMenuOption[]>([]);
 /**
@@ -86,7 +82,7 @@ const loadError = ref(false);
 /**
  * 拉取失败后的自动退避重试间隔（毫秒）。
  *
- * 20261015-chenweihua：默认菜单拉取失败绝大多数是**瞬时**故障 —— 冷启动令牌换发「暂时不可用」
+ * 20261015-chenweihua：默认菜单拉取失败绝大多数是瞬时故障 —— 冷启动令牌换发「暂时不可用」
  * 导致的 401、后端正在重启、网络抖动、请求超时。旧实现失败后一次都不再尝试，侧栏就此在整个页面
  * 会话里停在错误菜单上，只有整页刷新才恢复（即用户反馈的「概率不高但偶尔会有」）。加了退避重试后，
  * 后端一恢复侧栏就自动回到默认菜单；重试用尽仍失败才落到「加载失败 + 手动重试」的空状态。
@@ -147,7 +143,7 @@ async function loadDefaultMenuFromAdmin(isRetry = false) {
     }
   } catch (error) {
     console.error('[useDefaultMenu] load default menu failed', error);
-    // 失败时**不清空**已有菜单：后台重拉失败继续展示上一份正确的默认菜单，
+    // 失败时不清空已有菜单：后台重拉失败继续展示上一份正确的默认菜单，
     // 只有本来就没有数据时才走空状态（见 isShowEmptyState 的 dynamicMenus 判据）
     // 会话被 401 确认失效时不报「加载失败」—— isLogin 翻转会被 ensureStarted 里的 watch 捕获，
     // 重新登录后自动再拉
@@ -179,9 +175,7 @@ function resetMenuState() {
   loaded.value = false;
 }
 
-// ============================================================================
 // 站内直达的访问弹框判定
-// ============================================================================
 
 /** 待判定的导航路径：首屏（刷新/直接输地址）会在菜单拉回之前就完成导航，先记下、菜单到位再判 */
 let pendingRoutePopupPath: string | null = null;
@@ -279,9 +273,7 @@ function ensureStarted() {
   loadDefaultMenuFromAdmin();
 }
 
-// ============================================================================
 // 打开方式解析（后台菜单节点 → 新窗口 / 弹框 / 面板 / 通知 / 当前窗口）
-// ============================================================================
 
 /**
  * 根据 openWay（新版）/ urlOpen + openMode（兼容旧版）决定打开方式。
@@ -451,9 +443,7 @@ function buildNewWindowUrl(url: string): string {
   return `${window.location.origin}${path}${search ? `?${search}` : ''}${hash ?? ''}`;
 }
 
-// ============================================================================
 // 对外：菜单数据 + 统一点击分发 + 展开路径
-// ============================================================================
 
 export function useDefaultMenu() {
   ensureStarted();
@@ -522,7 +512,7 @@ export function useDefaultMenu() {
    * 按路由名做 SPA 导航（合并路由 meta.query），并对双模式路由补 `_nav=1`。
    *
    * 20261101-这就是「同一个【tab标签页】选项，有些菜单生效、有些不生效」的根因修复：
-   * 旧实现按路由名导航时只调 routerPushByKeyWithMetaQuery，**不带 _nav=1**。
+   * 旧实现按路由名导航时只调 routerPushByKeyWithMetaQuery，不带 _nav=1。
    * 菜单若只配置了"页面"（无 href/路径），且目标是双模式路由（工作台/门户/服务大厅等），
    * BaseLayout 会把它判成"独立访问页"→ 整页全屏，顶部多页签标签栏整块不渲染；
    * 同一份配置里配了 href 的菜单走 withMenuNavFlag（补 _nav=1）→ 正常出现在标签栏。

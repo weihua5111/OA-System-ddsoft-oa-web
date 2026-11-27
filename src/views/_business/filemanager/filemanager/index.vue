@@ -112,20 +112,20 @@ import {
   fileShareRead,
   // 20261115-chenweihua：P1-09 批量权限（替代逐文件 fileAuth，消除 N+1）
   fileAuthCheckBatch,
-  // ✅ 20260604-新增：日志相关API
+  // 20260604-新增：日志相关API
   getLogsPage,
   getLogTypes,
-  // ✅ 20260604-100%对齐：旧系统API路径（P2待迁移）
+  // 20260604-100%对齐：旧系统API路径（P2待迁移）
   fileManagerShareToUser,
-  // ✅ 20261005-陈伟华：修复"分享给我的"页签未读数加载（此前未 import 导致运行时 ReferenceError）
+  // 20261005-陈伟华：修复"分享给我的"页签未读数加载（此前未 import 导致运行时 ReferenceError）
   fileShareToMe,
-  // ✅ 20260910-陈伟华：P1回退：旧版分享API（新版API只返回分享记录，不包含文件详情）
+  // 20260910-陈伟华：P1回退：旧版分享API（新版API只返回分享记录，不包含文件详情）
   fileManagerGetMeShareFile,
   fileManagerGetToMeShare,
   updateSortOrder,
-  // ✅ 20260910-新增：物理文件扫描API
+  // 20260910-新增：物理文件扫描API
   scanPhysicalFiles,
-  // ✅ 20261005-陈伟华：全局文件搜索API（服务端搜索，含 userId 权限过滤）
+  // 20261005-陈伟华：全局文件搜索API（服务端搜索，含 userId 权限过滤）
   // 20261115-chenweihua：P1-10 高级筛选搜索（类型/时间/大小/排序），替代 fileManagerSearchAll
   fileManagerSearchAdvanced,
   // 20261110-chenweihua：预览前按 ID 取原始字节（绕开历史 fileHref 口径问题，见 API 注释）
@@ -172,9 +172,9 @@ import StatusBar from './components/StatusBar.vue';
 import GalleryView from './components/GalleryView.vue';
 // 20261115-chenweihua：P1-06 属性面板激活——以抽屉承载 Inspector（不改主区三栏布局，低风险）
 import Inspector from './components/Inspector.vue';
-// ✅ 20260909-P2：引导式空状态
+// 20260909-P2：引导式空状态
 import EmptyState from './components/EmptyState.vue';
-// ✅ 20260604-100%对齐：8 Tab权限设置对话框
+// 20260604-100%对齐：8 Tab权限设置对话框
 import FileAuthDialog from './components/FileAuthDialog.vue';
 // 20261115-chenweihua：P1-01 历史版本对话框
 import VersionHistoryDialog from './components/VersionHistoryDialog.vue';
@@ -186,7 +186,7 @@ import FileAdminConsole from './components/FileAdminConsole.vue';
 import FileFilterPanel from './components/FileFilterPanel.vue';
 // 20261115-chenweihua：P1-12 权限继承对话框
 import FileInheritDialog from './components/FileInheritDialog.vue';
-// ✅ 20260909-P2：视图/密度/排序偏好本地记忆
+// 20260909-P2：视图/密度/排序偏好本地记忆
 import {
   type FileDensity,
   type FileSortField,
@@ -194,27 +194,27 @@ import {
   type FileViewMode,
   useViewPrefs
 } from './components/composables/useViewPrefs';
-// ✅ 20260909-P2：快捷键系统
+// 20260909-P2：快捷键系统
 import { useShortcuts } from './components/composables/useShortcuts';
-// ✅ 20260909-P3：统一权限检查 Hook（消除 currentPageAuth 魔法下标）
+// 20260909-P3：统一权限检查 Hook（消除 currentPageAuth 魔法下标）
 import { usePermission } from './components/composables/usePermission';
-// ✅ 20260909-陈伟华：上传相关逻辑抽取到 useUpload composable
+// 20260909-陈伟华：上传相关逻辑抽取到 useUpload composable
 import { useUpload } from './components/composables/useUpload';
-// ✅ 20261005-陈伟华：框选逻辑抽取到 useBoxSelect composable
+// 20261005-陈伟华：框选逻辑抽取到 useBoxSelect composable
 import { useBoxSelect } from './components/composables/useBoxSelect';
-// ✅ 20261110-陈伟华：缩略图统一取图（带鉴权拿 Blob + 模块级缓存），网格视图与画廊视图共用
+// 20261110-陈伟华：缩略图统一取图（带鉴权拿 Blob + 模块级缓存），网格视图与画廊视图共用
 import { useFileThumb } from './components/composables/useFileThumb';
-// ✅ 20261005-陈伟华：分享操作开关的取值类型（后端以 '0' / '1' 字符串存储）
-// ✅ 20260604-新增：复制文件和Office文档创建API
-// ✅ 20260604-新增：用户、角色列表API
+// 20261005-陈伟华：分享操作开关的取值类型（后端以 '0' / '1' 字符串存储）
+// 20260604-新增：复制文件和Office文档创建API
+// 20260604-新增：用户、角色列表API
 // 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
-// ✅ 20260909-新增：分片上传工具
+// 20260909-新增：分片上传工具
 
 // 页面底色：用户设置了系统背景时让位给系统背景，否则统一走 --fm-bg-page 令牌
 // （亮色 #f0f2f5 与 global.css 同源，暗色取系统 layout 色，见 styles/theme.css）。
 // 左右两张白卡（.sider-layout-card / .file-content）不受影响，始终是卡片色。
 
-// ✅ 20261025-chenweihua：文件夹类型判定统一入口。
+// 20261025-chenweihua：文件夹类型判定统一入口。
 // 库里目录实际存的是 'folder'，而旧代码各处只认 'dir'（旧系统遗留值），
 // 导致「文件夹置顶」不生效、目录树图标显示成文件图标、右键菜单里没有「粘贴到文件夹」。
 // 这里集中兼容两种取值，页面内不再散落 fileType === 'dir' 的硬判断。
@@ -279,7 +279,7 @@ const pageBgStyle = computed(() => {
   return { backgroundColor: 'var(--fm-bg-page)' };
 });
 
-// ✅ 20260604-替换为Naive UI：Message, Dialog, Notification
+// 20260604-替换为Naive UI：Message, Dialog, Notification
 const message = useMessage();
 const dialog = useDialog();
 const notification = useNotification();
@@ -324,7 +324,7 @@ const itemIconSize = computed(() => ICON_SIZE_BY_MODE[viewMode.value] ?? 48);
 // 类型来自 useViewPrefs（FileDensity），保证偏好记忆与状态声明共用同一份合法取值
 const density = ref<FileDensity>('standard');
 
-// ⚠️ 20260909-陈伟华：Inspector 右侧检查器面板已停用，折叠态变量一并注释避免未使用
+// 20260909-陈伟华：Inspector 右侧检查器面板已停用，折叠态变量一并注释避免未使用
 // const inspectorCollapsed = ref(false);
 const searchKeyword = ref('');
 const currentPage = ref(1);
@@ -335,21 +335,21 @@ const fileListContainerRef = ref<HTMLElement | null>(null);
 const manualPageSize = ref(false);
 const total = ref(0);
 const loading = ref(false);
-// ✅ 20260604-100%对齐：加载状态标志（与旧系统一致）
+// 20260604-100%对齐：加载状态标志（与旧系统一致）
 const listLoadingFlag = ref(false);
 
-// ✅ 20261005-陈伟华：框选功能状态已抽出到 useBoxSelect composable，
+// 20261005-陈伟华：框选功能状态已抽出到 useBoxSelect composable，
 // 这里是组合式函数的解包结果，供模板直接绑定矩形样式
 
-// ✅ 20260909-P2：拖拽移动功能状态
+// 20260909-P2：拖拽移动功能状态
 const draggedFiles = ref<any[]>([]);
 const isDragging = ref(false);
 
-// ✅ 20260909-P2：拖拽排序功能状态
+// 20260909-P2：拖拽排序功能状态
 const isSorting = ref(false);
 const originalPositions = ref<Map<number, number>>(new Map());
 
-// ✅ 20260909-P2：列自定义与列宽记忆
+// 20260909-P2：列自定义与列宽记忆
 // 20261111-chenweihua：显式声明为 Record<string, ...>。
 // 列宽拖拽与「列显示」开关都按字符串 key 动态索引（columnConfig.value[columnKey]），
 // 原先由字面量推断出的类型只有 5 个固定 key，动态索引会被判成隐式 any（TS7053）。
@@ -404,8 +404,8 @@ function handleColumnResize(resizedWidth: number, _limitedWidth: number, column:
   }
 }
 
-// ✅ 20260604-100%对齐：选中文件列表（用于批量操作）
-// ✅ 20260909-P2：selectedIds 是唯一选中真相，checkedList 由它从当前列表派生，
+// 20260604-100%对齐：选中文件列表（用于批量操作）
+// 20260909-P2：selectedIds 是唯一选中真相，checkedList 由它从当前列表派生，
 // 消除「表格勾选 / 右键 / 快捷键 / 批量条」四处状态各自维护导致的漂移 bug。
 // computed 惰性求值，声明可先于 fileList/selectedIds，首次访问时它们已初始化。
 const checkedList = computed<any[]>(() => {
@@ -413,15 +413,15 @@ const checkedList = computed<any[]>(() => {
   return sortedFileList.value.filter(f => ids.has(f.id));
 });
 
-// ✅ 20260604-已对齐：分享相关状态
+// 20260604-已对齐：分享相关状态
 const unReadCount = ref(0); // 分享给我的未读数量
 const unReadDirList = ref<any[]>([]); // 分享给我的未读文件夹列表
 
-// ✅ 20260604-新增：排序相关状态（updateDate 修改时间 / createDate 创建时间 / fileShowName 名称）
+// 20260604-新增：排序相关状态（updateDate 修改时间 / createDate 创建时间 / fileShowName 名称）
 const sortField = ref<FileSortField>('updateDate');
 const sortOrder = ref<FileSortOrder>('desc'); // asc 升序, desc 降序
 
-// ✅ 20260604-新增：排序标签计算
+// 20260604-新增：排序标签计算
 const currentSortLabel = computed(() => {
   const labels: Record<string, string> = {
     updateDate: $t('filemanager.sort.byUpdateTime'),
@@ -431,7 +431,7 @@ const currentSortLabel = computed(() => {
   return labels[sortField.value] || $t('filemanager.sort.byUpdateTime');
 });
 
-// ✅ 20260604-新增：权限状态
+// 20260604-新增：权限状态
 // currentPageAuth: [read, down, edit, del, create, owner, log]
 const currentPageAuth = ref<number[]>([1, 1, 1, 1, 1, 1, 1]);
 const fileAuths = ref<Record<number, any>>({}); // 文件ID -> 权限信息
@@ -480,11 +480,11 @@ const breadcrumbItems = computed(() =>
 );
 const folderTree = ref<any[]>([]);
 
-// ✅ 20260604-新增：剪贴板状态（复制/剪切）
+// 20260604-新增：剪贴板状态（复制/剪切）
 const clipboardFiles = ref<any[]>([]);
 const clipboardType = ref<'copy' | 'cut'>('copy');
 
-// ✅ 20260604-新增：日志相关状态
+// 20260604-新增：日志相关状态
 const logDrawerVisible = ref(false);
 const logLoading = ref(false);
 const logList = ref<any[]>([]);
@@ -495,7 +495,7 @@ const logPageNo = ref(1);
 const LOG_PAGE_SIZE = 20;
 const logTypes = ref<Record<number, string>>({});
 
-// ✅ 20260604-100%对齐：权限设置相关状态（8个Tab对话框）
+// 20260604-100%对齐：权限设置相关状态（8个Tab对话框）
 const fileAuthDialogVisible = ref(false);
 // 完整性检查是独立面板而非文件视图，选中侧栏入口时以弹窗承载
 const integrityDialogVisible = ref(false);
@@ -546,7 +546,7 @@ const handleShowInherit = (file: any) => {
   inheritDialogVisible.value = true;
 };
 
-// ✅ 20260604-新增：新建Office文档状态
+// 20260604-新增：新建Office文档状态
 const createOfficeDialogVisible = ref(false);
 const officeForm = reactive({
   fileName: '',
@@ -650,7 +650,7 @@ const moveDialogVisible = ref(false);
 const copyDialogVisible = ref(false);
 const targetFolderId = ref<number | null>(null);
 const shareDialogVisible = ref(false);
-// ✅ 20261005-陈伟华：btnDown / btnEdit 显式标注为 AuthFlag。
+// 20261005-陈伟华：btnDown / btnEdit 显式标注为 AuthFlag。
 // reactive 对字面量属性会推断成 string，赋给后端 DTO 的 '0' | '1' 联合类型会报 TS2322。
 const shareForm = reactive<{
   shareType: string;
@@ -674,7 +674,7 @@ const shareForm = reactive<{
 
 // 文件预览：全站统一 openFilePreview
 
-// ✅ 20260604-100%对齐：分享给用户相关状态
+// 20260604-100%对齐：分享给用户相关状态
 // 20261110-chenweihua：不再自建「下拉多选 + 确认」弹框，直接弹统一人员选择器（命令式）。
 // 选择器 ref 由模板持有，handleShowShareToUser / handleBatchShare 调 show() 打开。
 const shareUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
@@ -704,7 +704,7 @@ const currentTotalSize = computed(() =>
   sortedFileList.value.reduce((sum, file) => sum + (Number(file.fileSize) || 0), 0)
 );
 
-// ✅ 20260604-替换为Naive UI：排序选项
+// 20260604-替换为Naive UI：排序选项
 const sortOptions = computed(() => [
   {
     label: () =>
@@ -799,8 +799,8 @@ function handleCreateCommand(key: string) {
   }
 }
 
-// ✅ 20260604-替换为Naive UI：表格列定义
-// ✅ 20260909-P2：列自定义与列宽记忆
+// 20260604-替换为Naive UI：表格列定义
+// 20260909-P2：列自定义与列宽记忆
 const tableColumns = computed(() => {
   const columns: any[] = [
     {
@@ -1060,7 +1060,7 @@ const tableColumns = computed(() => {
   return columns;
 });
 
-// ✅ 20260604-替换为Naive UI：日志表格列
+// 20260604-替换为Naive UI：日志表格列
 const logTableColumns = computed(() => [
   {
     title: $t('filemanager.log.operationType'),
@@ -1076,7 +1076,7 @@ const logTableColumns = computed(() => [
   { title: $t('filemanager.log.ipAddress'), key: 'ip', width: 130 }
 ]);
 
-// ✅ 20260604-替换为Naive UI：树形控件渲染
+// 20260604-替换为Naive UI：树形控件渲染
 const renderTreeLabel = (option: any) => {
   return h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
     h(FileIcons, { type: isFolderItem(option) ? 'folder' : 'file', size: 16 }),
@@ -1084,26 +1084,26 @@ const renderTreeLabel = (option: any) => {
   ]);
 };
 
-// ✅ 20260604-替换为Naive UI：日期禁用
+// 20260604-替换为Naive UI：日期禁用
 const disabledDate = (timestamp: number) => {
   return timestamp < Date.now();
 };
 
-// ✅ 20260604-100%对齐：排序后的文件列表
+// 20260604-100%对齐：排序后的文件列表
 const sortedFileList = computed(() => {
   const list = [...fileList.value];
 
-  // ✅ 20260604-100%对齐：最近使用时跳过排序
+  // 20260604-100%对齐：最近使用时跳过排序
   if (activeMenu.value === 'recent') {
     return list;
   }
 
-  // ✅ 20260604-100%对齐：分离文件夹和文件
+  // 20260604-100%对齐：分离文件夹和文件
   const folders = list.filter(isFolderItem);
   const files = list.filter(item => !isFolderItem(item));
 
   // 排序函数
-  // ✅ 20261025-chenweihua：排序键改用列表接口真实返回的字段。
+  // 20261025-chenweihua：排序键改用列表接口真实返回的字段。
   // 原用 updateDate/createDate/fileShowName，接口一个都不返回（列表只给 createTime），
   // 比较结果恒为 0，「按修改时间/按创建时间/按名称」三个排序选项等于没生效。
   // fileShowName 在表里无对应列，按文件名排。
@@ -1140,7 +1140,7 @@ const handleShowInspector = (file: any) => {
   inspectorDrawerVisible.value = true;
 };
 
-// ✅ 20260909-P2：视图偏好记忆。setup 顶层即注册 watch——任一偏好 ref 变更自动落盘；
+// 20260909-P2：视图偏好记忆。setup 顶层即注册 watch——任一偏好 ref 变更自动落盘；
 // load() 延迟到 onMounted 执行，保证在首个列表请求前用本地记忆覆盖默认值。
 const { load: loadViewPrefs } = useViewPrefs({
   viewMode,
@@ -1150,7 +1150,7 @@ const { load: loadViewPrefs } = useViewPrefs({
   pageSize
 });
 
-// ✅ 20260909-P2：快捷键。action 闭包只在按键时执行，故即便引用了其后声明的函数也安全。
+// 20260909-P2：快捷键。action 闭包只在按键时执行，故即便引用了其后声明的函数也安全。
 // 破坏性键（Delete）在内部按 activeMenu/选中数再判，避免误删。
 useShortcuts([
   { combo: 'f5', action: () => loadFileList() },
@@ -1264,7 +1264,7 @@ onUnmounted(() => {
   }
 });
 
-// ✅ 20260604-新增：全局右键菜单处理
+// 20260604-新增：全局右键菜单处理
 const handleGlobalContextMenu = (e: MouseEvent) => {
   const target = e.target as HTMLElement | null;
   // 20261026-陈伟华：列表容器内的右键由容器/文件自身的处理器负责（文件项已 stopPropagation）。
@@ -1273,7 +1273,7 @@ const handleGlobalContextMenu = (e: MouseEvent) => {
   hideContextMenu();
 };
 
-// ✅ 20260604-新增：加载日志类型
+// 20260604-新增：加载日志类型
 const loadLogTypes = async () => {
   try {
     const res = await getLogTypes();
@@ -1283,7 +1283,7 @@ const loadLogTypes = async () => {
   }
 };
 
-// ✅ 20260604-新增：获取日志类型名称
+// 20260604-新增：获取日志类型名称
 const getLogTypeName = (type: number) => {
   const typeNames: Record<number, string> = {
     1: $t('filemanager.logType.read'),
@@ -1303,7 +1303,7 @@ const getLogTypeName = (type: number) => {
   return typeNames[type] || logTypes.value[type] || $t('common.unknown');
 };
 
-// ✅ 20260604-新增：排序切换
+// 20260604-新增：排序切换
 // 下拉项的 key 是 JSON 字符串（历史遗留写法）。旧实现直接把字符串当对象取 .field，
 // 取到 undefined 后排序始终不生效，这里改为解析后再赋值。
 const handleSortChange = (key: string) => {
@@ -1421,13 +1421,13 @@ const reportFileAccess = (file: any) => {
 };
 
 const loadFileList = async () => {
-  // ✅ 20260604-100%对齐：设置加载状态
+  // 20260604-100%对齐：设置加载状态
   listLoadingFlag.value = true;
   loading.value = true;
   try {
     let res: any;
-    // ✅ 20260604-100%对齐：使用旧系统API路径
-    // ✅ 20260902-修复：request 拦截器 transform 会把 R 响应的外层 code/msg 剥掉，
+    // 20260604-100%对齐：使用旧系统API路径
+    // 20260902-修复：request 拦截器 transform 会把 R 响应的外层 code/msg 剥掉，
     // 所以这里拿到的 res 可能是「剥层后的 data」或「完整 R 对象」两种形态，
     // 统一用 unify 兜底：优先取 res.data（完整 R），否则取 res 本身（已剥层）。
     if (activeMenu.value.startsWith('tag:')) {
@@ -1440,7 +1440,7 @@ const loadFileList = async () => {
       total.value = fileList.value.length; // 后端该接口未提供总数，按当页封顶显示
       await loadFileAuths(fileList.value);
     } else if (activeMenu.value === 'all') {
-      // ✅ 20261005-陈伟华：搜索落地——keyword 非空时优先走服务端全局搜索（已按 userId 过滤权限）
+      // 20261005-陈伟华：搜索落地——keyword 非空时优先走服务端全局搜索（已按 userId 过滤权限）
       // 20261115-chenweihua：P1-10 关键词或高级筛选激活时走 advanced 搜索（类型/时间/大小/排序）
       const keyword = searchKeyword.value.trim();
       if (keyword || isFilterActive.value) {
@@ -1456,30 +1456,30 @@ const loadFileList = async () => {
           await loadFileAuths(data.list);
         }
       } else if (currentParentId.value === null) {
-        // ✅ 20260910-陈伟华：P1迁移：使用新版API fileRoot获取根目录
-        // ✅ 20261005-陈伟华：P1 分页——后端已改为 {list,total,pageNo,pageSize} 结构
+        // 20260910-陈伟华：P1迁移：使用新版API fileRoot获取根目录
+        // 20261005-陈伟华：P1 分页——后端已改为 {list,total,pageNo,pageSize} 结构
         res = await fileRoot('0', currentPage.value, pageSize.value);
         const data: any = res && res.data ? res.data : res;
         if (data && Array.isArray(data.list)) {
           fileList.value = data.list;
           total.value = Number(data.total) || 0;
-          // ✅ 20260910-陈伟华：新版API暂不返回权限信息，需从其他接口获取
+          // 20260910-陈伟华：新版API暂不返回权限信息，需从其他接口获取
           // 页面权限将在后续通过 fileAuth 接口查询
         }
       } else {
-        // ✅ 20260910-陈伟华：P1迁移：使用新版API fileChildren获取文件夹内容
-        // ✅ 20261005-陈伟华：P1 分页——后端已改为 {list,total,pageNo,pageSize} 结构
+        // 20260910-陈伟华：P1迁移：使用新版API fileChildren获取文件夹内容
+        // 20261005-陈伟华：P1 分页——后端已改为 {list,total,pageNo,pageSize} 结构
         res = await fileChildren(currentParentId.value, '0', currentPage.value, pageSize.value);
         const data: any = res && res.data ? res.data : res;
         if (data && Array.isArray(data.list)) {
           fileList.value = data.list;
           total.value = Number(data.total) || 0;
-          // ✅ 20260910-陈伟华：加载文件权限
+          // 20260910-陈伟华：加载文件权限
           await loadFileAuths(data.list);
         }
       }
     } else if (activeMenu.value === 'recent') {
-      // ✅ 20260604-100%对齐：最近使用（使用rows结构）
+      // 20260604-100%对齐：最近使用（使用rows结构）
       res = await fileRecently();
       const data: any = res && res.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
       if (data && (data.rows || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
@@ -1487,7 +1487,7 @@ const loadFileList = async () => {
         fileList.value = normalizeRecordRows(data.rows);
       }
     } else if (activeMenu.value === 'common') {
-      // ✅ 20260604-100%对齐：常用文件（使用rows结构）
+      // 20260604-100%对齐：常用文件（使用rows结构）
       res = await fileCommonUse();
       const data: any = res && res.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
       if (data && (data.rows || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
@@ -1495,7 +1495,7 @@ const loadFileList = async () => {
         fileList.value = normalizeRecordRows(data.rows);
       }
     } else if (activeMenu.value === 'favorite') {
-      // ✅ 20260604-100%对齐：我的收藏（使用rows结构）
+      // 20260604-100%对齐：我的收藏（使用rows结构）
       res = await fileFavorite();
       const data: any = res && res.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
       if (data && (data.rows || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
@@ -1503,7 +1503,7 @@ const loadFileList = async () => {
         fileList.value = normalizeRecordRows(data.rows);
       }
     } else if (activeMenu.value === 'recycle') {
-      // ✅ 20260910-陈伟华：P0迁移：使用新版API recycleList
+      // 20260910-陈伟华：P0迁移：使用新版API recycleList
       res = await recycleList({ pageNo: currentPage.value, pageSize: pageSize.value });
       /*
        * 20261114-chenweihua：后端已改为分页结构 {list,total,pageNo,pageSize}，
@@ -1519,7 +1519,7 @@ const loadFileList = async () => {
         ? fileList.value.length
         : Number(recycleData?.total) || fileList.value.length;
     } else if (activeMenu.value === 'share-my') {
-      // ✅ 20260910-陈伟华：P1回退：使用旧版API fileManagerGetMeShareFile
+      // 20260910-陈伟华：P1回退：使用旧版API fileManagerGetMeShareFile
       // 新版API只返回分享记录（shareCode, fileId等），不包含文件详情
       // 旧版API返回完整文件详情，更符合前端需求
       res = await fileManagerGetMeShareFile();
@@ -1530,7 +1530,7 @@ const loadFileList = async () => {
         });
       }
     } else if (activeMenu.value === 'share-to-me') {
-      // ✅ 20260910-陈伟华：P1回退：使用旧版API fileManagerGetToMeShare
+      // 20260910-陈伟华：P1回退：使用旧版API fileManagerGetToMeShare
       // 新版API只返回分享记录，不包含文件详情
       // 旧版API返回完整文件详情和未读状态
       res = await fileManagerGetToMeShare();
@@ -1558,7 +1558,7 @@ const loadFileList = async () => {
   } catch (error: any) {
     message.error(error.message || $t('filemanager.list.loadFailed'));
   } finally {
-    // ✅ 20260604-100%对齐：清除加载状态
+    // 20260604-100%对齐：清除加载状态
     listLoadingFlag.value = false;
     loading.value = false;
     // 20261114-chenweihua：等列表渲染完，按真实可视区补足每页条数
@@ -1576,7 +1576,7 @@ const loadFileList = async () => {
   }
 };
 
-// ✅ 20260604-新增：加载文件权限
+// 20260604-新增：加载文件权限
 // 20261115-chenweihua：P1-09 改走批量端点，一次取回整页文件的当前用户权限位，
 // 消除原逐文件 fileAuth 的 N+1 请求（200 条/页=200 请求 → 1 请求，规范 §3.1）。
 const loadFileAuths = async (files: any[]) => {
@@ -1635,23 +1635,23 @@ const handleMenuSelect = (index: string) => {
   currentParentId.value = null;
   breadcrumbList.value = [{ id: null, name: getMenuName(index) }];
   currentPage.value = 1;
-  // ✅ 20261005-陈伟华：切换菜单时清空搜索词，避免搜索态残留
+  // 20261005-陈伟华：切换菜单时清空搜索词，避免搜索态残留
   searchKeyword.value = '';
   fileList.value = [];
-  // ✅ 20260604-100%对齐：清空选中列表（checkedList 由 selectedIds 派生，无需单独清）
+  // 20260604-100%对齐：清空选中列表（checkedList 由 selectedIds 派生，无需单独清）
   selectedIds.value = [];
   // 20261026-陈伟华：进入标签视图时刷新标签云，保证侧栏计数与刚发生的标签编辑一致
   if (index.startsWith('tag:')) {
     loadTagCloud();
   }
-  // ✅ 20260604-已对齐：切换到分享给我的菜单时加载未读数量
+  // 20260604-已对齐：切换到分享给我的菜单时加载未读数量
   if (index === 'share-to-me') {
     loadShareToMeUnreadCount();
   }
   loadFileList();
 };
 
-// ✅ 20260604-新增：获取菜单名称
+// 20260604-新增：获取菜单名称
 // 20261025-chenweihua：用函数声明而非 const 箭头函数 —— 面包屑 computed 位于本函数之前，
 // const 箭头函数会被 no-use-before-define 判定为「变量先用后定义」
 function getMenuName(index: string) {
@@ -1671,7 +1671,7 @@ function getMenuName(index: string) {
   return names[index] || $t('filemanager.sideNav.allFiles');
 }
 
-// ✅ 20261005-陈伟华：搜索防抖 300ms，避免每次击键触发服务端查询
+// 20261005-陈伟华：搜索防抖 300ms，避免每次击键触发服务端查询
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 const handleSearch = () => {
   if (searchTimer) {
@@ -1802,12 +1802,12 @@ const handlePageSizeResize = () => {
 };
 
 const handleFolderClick = (row: any) => {
-  // ✅ 20260604-100%对齐：使用 isFolderItem 判断文件夹
+  // 20260604-100%对齐：使用 isFolderItem 判断文件夹
   if (isFolderItem(row)) {
     clearSelection(); // 进入前清空上层选中，见 openGridEntry 注释
     currentParentId.value = row.id;
     breadcrumbList.value.push({ id: row.id, name: row.fileName || row.fileShowName });
-    // ✅ 20260604-100%对齐：分享给我的页面进入文件夹时自动标记已读
+    // 20260604-100%对齐：分享给我的页面进入文件夹时自动标记已读
     if (activeMenu.value === 'share-to-me' && row.shareId) {
       handleMarkShareRead(row);
     }
@@ -1824,7 +1824,7 @@ const handleRowClick = (row: any) => {
 };
 
 const handleGridClick = (file: any, event?: MouseEvent) => {
-  // ✅ 20260909-P2：Ctrl/Shift 修饰单击 = 多选操作，不触发进入/预览
+  // 20260909-P2：Ctrl/Shift 修饰单击 = 多选操作，不触发进入/预览
   if (event && (event.ctrlKey || event.metaKey)) {
     toggleSelect(file);
     lastSelectAnchorId.value = file.id;
@@ -2018,7 +2018,7 @@ const handleBreadcrumbClick = (index: number) => {
 };
 
 const handleCheckedKeysChange = (keys: Array<string | number>) => {
-  // ✅ 20260909-P2：列表行首 checkbox / 表头全选触发，回写 selectedIds 唯一真相
+  // 20260909-P2：列表行首 checkbox / 表头全选触发，回写 selectedIds 唯一真相
   // 20261111-chenweihua：原样回写，不再 Number()。NDataTable 回传的 key 就是 row-key 本身
   // （即后端下发的 row.id 原值），与 checked-row-keys 必须同型才能比对上；
   // 之前的 keys.map(Number) 把字符串 ID 转成数字，勾上即被表格判定为未选中而弹回。
@@ -2034,7 +2034,7 @@ const handleContextMenu = (event: MouseEvent, row?: any) => {
   contextMenuVisible.value = true;
 };
 
-// ✅ 20260909-新增：容器空白区域右键菜单
+// 20260909-新增：容器空白区域右键菜单
 const handleContainerContextMenu = (event: MouseEvent) => {
   // 20261026-陈伟华：空白区不再复用文件菜单。菜单内容完全不同（没有打开/复制/删除），
   // 这里直接按鼠标坐标打开 Windows 风格的空白菜单。
@@ -2045,7 +2045,7 @@ const handleContainerContextMenu = (event: MouseEvent) => {
   blankMenuVisible.value = true;
 };
 
-// ✅ 20260909-新增：智能计算菜单位置
+// 20260909-新增：智能计算菜单位置
 const calculateMenuPosition = (x: number, y: number) => {
   const padding = 10; // 边距
   const estimatedMenuHeight = 500; // 预估菜单高度（包含所有菜单项）
@@ -2189,7 +2189,7 @@ const handleCreateFolder = () => {
   createFolderDialogVisible.value = true;
 };
 
-// ✅ 20260604-新增：创建Office文档
+// 20260604-新增：创建Office文档
 const handleCreateOffice = (type: string) => {
   officeForm.fileName = '';
   officeForm.fileType = type as 'docx' | 'xlsx' | 'pptx';
@@ -2241,9 +2241,9 @@ async function confirmCreateMindmap() {
   message.success($t('filemanager.mindmap.created'));
 }
 
-// ✅ 20260604-新增：确认创建Office文档
+// 20260604-新增：确认创建Office文档
 // 20261026-陈伟华：改走双引擎新建接口 /fe/file/office/mini/create（旧 create-doc 的模板资源
-// 在本仓并不存在，落库的空白文件不可信）。创建成功后**自动打开**：打开仍统一走
+// 在本仓并不存在，落库的空白文件不可信）。创建成功后自动打开：打开仍统一走
 // openFilePreview → 级联弹窗按后端 /office/route 决定 OnlyOffice / mini-office ——
 // 新建即编辑（对齐 WPS/腾讯文档行为），且引擎选择不在此处写死。
 const confirmCreateOffice = guard(async () => {
@@ -2283,7 +2283,7 @@ const confirmCreateOffice = guard(async () => {
 
 const confirmCreateFolder = guard(async () => {
   try {
-    // ✅ 20260910-陈伟华：P0迁移：使用新版API createFolder
+    // 20260910-陈伟华：P0迁移：使用新版API createFolder
     await createFolder(newFolderName.value, currentParentId.value || undefined);
     message.success($t('filemanager.folder.createSuccess'));
     createFolderDialogVisible.value = false;
@@ -2318,7 +2318,7 @@ const { isBoxSelecting, boxSelectionRect, handleMouseDown, handleMouseMove, hand
   selectedIds
 });
 
-// —— ✅ 20260909-P2：拖拽移动功能 ——
+// —— 20260909-P2：拖拽移动功能 ——
 const dropTargetId = ref<number | null>(null);
 
 function handleDragStart(event: DragEvent, file: any): void {
@@ -2592,8 +2592,8 @@ function isDropTarget(fileId: number): boolean {
 const handleDownload = (file: any) => {
   if (!file) return;
 
-  // ✅ 20260910-陈伟华：改进下载体验，添加确认提示
-  // ✅ 20261002-陈伟华：P1-7 修复——原 /fe/file/download/${file.filePath} 拼的是数据库
+  // 20260910-陈伟华：改进下载体验，添加确认提示
+  // 20261002-陈伟华：P1-7 修复——原 /fe/file/download/${file.filePath} 拼的是数据库
   // 绝对物理路径（含盘符反斜杠），后端无对应路由必然 404；统一改走真实下载端点
   // /fe/file-manager/download/byId/{id}（FeFileManagerController 提供，安全校验后输出文件流）。
   // a[href] 为浏览器直连不走 axios，须预拼 /dev-api 前缀经 vite proxy 去前缀转发，
@@ -2619,7 +2619,7 @@ const handleDownload = (file: any) => {
   }
 };
 
-// ✅ 20260909-新增：打开文件/文件夹
+// 20260909-新增：打开文件/文件夹
 const handleOpen = (file: any) => {
   if (!file) return;
 
@@ -2631,7 +2631,7 @@ const handleOpen = (file: any) => {
     currentPage.value = 1;
     loadFileList();
   } else {
-    // ✅ 20260910-陈伟华：文件改为预览，不再直接下载
+    // 20260910-陈伟华：文件改为预览，不再直接下载
     handleFilePreview(file);
   }
   hideContextMenu();
@@ -2684,7 +2684,7 @@ const removeShareFormUser = (userId: string | number) => {
   shareFormUsers.value = shareFormUsers.value.filter(u => String(u.userId) !== String(userId));
 };
 
-// ✅ 20260604-新增：分享给用户（共享功能）
+// 20260604-新增：分享给用户（共享功能）
 // 20261110-chenweihua：右键「分享给用户」直接弹人员选择器，选中后确认即完成分享，不再多一层弹框
 const handleShowShareToUser = (file: any) => {
   shareToUserFile.value = file;
@@ -2693,7 +2693,7 @@ const handleShowShareToUser = (file: any) => {
   shareUserSelectorRef.value?.show();
 };
 
-// ✅ 20260604-新增：确认分享给用户（共享功能）
+// 20260604-新增：确认分享给用户（共享功能）
 // 被共享人有和新建人一样的功能，只有新建人才能共享
 // 20261110-chenweihua：入参来自统一人员选择器的 confirm 事件；ID 保持后端返回的原始类型
 // （可能是雪花字符串），不做 Number 转换，避免丢精度分享到错误的人
@@ -2795,7 +2795,7 @@ const copyShareLink = async () => {
   }
 };
 
-// ✅ 20260604-新增：复制文件
+// 20260604-新增：复制文件
 // 20261115-chenweihua：P3-05 剪贴板目标取「多选集合」或「单个右键目标」
 const selectionOrTarget = (file: any): any[] => {
   if (selectedIds.value.length > 1) {
@@ -2812,7 +2812,7 @@ const handleCopy = (file: any) => {
   hideContextMenu();
 };
 
-// ✅ 20260604-新增：剪切文件
+// 20260604-新增：剪切文件
 const handleCut = (file: any) => {
   clipboardFiles.value = selectionOrTarget(file);
   clipboardType.value = 'cut';
@@ -2820,7 +2820,7 @@ const handleCut = (file: any) => {
   hideContextMenu();
 };
 
-// ✅ 20260604-新增：粘贴文件
+// 20260604-新增：粘贴文件
 const handlePaste = async () => {
   if (clipboardFiles.value.length === 0) return;
 
@@ -2845,7 +2845,7 @@ const handlePaste = async () => {
   hideContextMenu();
 };
 
-// ✅ 20260909-新增：粘贴到当前目录（空白区域右键）
+// 20260909-新增：粘贴到当前目录（空白区域右键）
 const handlePasteToCurrent = async () => {
   if (clipboardFiles.value.length === 0) return;
 
@@ -2914,11 +2914,11 @@ const handleMoreCommand = async (command: string, file: any) => {
     case 'permanentDelete':
       await handlePermanentDelete(file);
       break;
-    // ✅ 20260604-已对齐：更多操作-取消分享
+    // 20260604-已对齐：更多操作-取消分享
     case 'cancelShare':
       await handleCancelShare(file);
       break;
-    // ✅ 20260604-已对齐：更多操作-标记已读
+    // 20260604-已对齐：更多操作-标记已读
     case 'markRead':
       await handleMarkShareRead(file);
       break;
@@ -2934,7 +2934,7 @@ const handleRename = (file: any) => {
 
 const confirmRename = guard(async () => {
   try {
-    // ✅ 20260910-陈伟华：P0迁移：使用新版API renameFile
+    // 20260910-陈伟华：P0迁移：使用新版API renameFile
     await renameFile(contextMenuFile.value.id, newFileName.value);
     message.success($t('filemanager.rename.success'));
     renameDialogVisible.value = false;
@@ -2994,7 +2994,7 @@ const confirmMove = guard(async () => {
   }
 });
 
-// ✅ 20260604-新增：复制确认
+// 20260604-新增：复制确认
 const confirmCopy = guard(async () => {
   const ids = resolveTargetIds();
   if (ids.length === 0) return;
@@ -3021,7 +3021,7 @@ const clearSelection = () => {
   selectedIds.value = [];
 };
 
-// —— ✅ 20260909-P2：选中模型统一辅助，供列表 checkbox / 网格卡片 / 快捷键共用 ——
+// —— 20260909-P2：选中模型统一辅助，供列表 checkbox / 网格卡片 / 快捷键共用 ——
 
 /** 只保留当前文件为选中（单选，普通单击进入前用于锚点记录，避免 Shift 区间丢失起点） */
 function selectOnly(file: any): void {
@@ -3151,7 +3151,7 @@ const handleBatchDelete = guard(async () => {
   const ids = checkedList.value.map(file => file.id);
   if (ids.length === 0) return;
   try {
-    // ✅ 20260910-陈伟华：P0迁移：使用新版API moveToRecycle
+    // 20260910-陈伟华：P0迁移：使用新版API moveToRecycle
     await moveToRecycle(ids);
     message.success($t('filemanager.recycle.movedToBin', { n: ids.length }));
     clearSelection();
@@ -3197,7 +3197,7 @@ const handleCommonUse = async (file: any) => {
   }
 };
 
-// ===== 20261026-陈伟华：标签编辑（对齐 mini-office 门户的标签入口，方案 A 零建表） =====
+// 20261026-陈伟华：标签编辑（对齐 mini-office 门户的标签入口，方案 A 零建表）
 const tagEditorVisible = ref(false);
 const tagEditorFile = ref<any>(null);
 const tagEditorValue = ref('');
@@ -3234,7 +3234,7 @@ const confirmTagEditor = async () => {
 
 const handleDelete = async (file: any) => {
   try {
-    // ✅ 20260910-陈伟华：P0迁移：使用新版API moveToRecycle
+    // 20260910-陈伟华：P0迁移：使用新版API moveToRecycle
     await moveToRecycle([file.id]);
     message.success($t('filemanager.recycle.movedToBinSingle'));
     loadFileList();
@@ -3246,7 +3246,7 @@ const handleDelete = async (file: any) => {
 
 const handleRestore = guardRestore(async (file: any) => {
   try {
-    // ✅ 20260910-陈伟华：P0迁移：使用新版API restoreFromRecycle
+    // 20260910-陈伟华：P0迁移：使用新版API restoreFromRecycle
     let ids: number[] = [];
     if (checkedList.value.length > 0) {
       // 批量还原
@@ -3266,7 +3266,7 @@ const handleRestore = guardRestore(async (file: any) => {
 });
 
 const handlePermanentDelete = async (file: any) => {
-  // ✅ 20260604-100%对齐：批量删除支持
+  // 20260604-100%对齐：批量删除支持
   let ids: number[] = [];
   if (checkedList.value.length > 0) {
     // 批量删除
@@ -3275,7 +3275,7 @@ const handlePermanentDelete = async (file: any) => {
     // 单个删除
     ids = [file.id];
   }
-  // ✅ 20260604-100%对齐：旧系统确认弹窗文案
+  // 20260604-100%对齐：旧系统确认弹窗文案
   dialog.warning({
     title: $t('filemanager.dialog.deleteFileTitle'),
     content: $t('filemanager.dialog.permanentDeleteContent', { n: ids.length }),
@@ -3284,7 +3284,7 @@ const handlePermanentDelete = async (file: any) => {
     // 20261104-chenweihua：互斥只包住确认后真正发出的彻底删除请求（打开确认框不是写操作）
     onPositiveClick: guardPermanentDelete(async () => {
       try {
-        // ✅ 20260910-陈伟华：P0迁移：使用新版API permanentDelete
+        // 20260910-陈伟华：P0迁移：使用新版API permanentDelete
         await permanentDelete(ids);
         message.success($t('filemanager.recycle.permanentlyDeleted'));
         loadFileList();
@@ -3296,7 +3296,7 @@ const handlePermanentDelete = async (file: any) => {
   hideContextMenu();
 };
 
-// ✅ 20260604-100%对齐：清空回收站
+// 20260604-100%对齐：清空回收站
 const handleClearRecycle = () => {
   // 20261115-chenweihua：P0-09 原实现只提交当前页 fileList 的 ID，回收站分页时多页清不干净。
   // 改走后端全量清空端点（按用户/管理员全量，后端分批删物理文件），前端不再枚举 ID。
@@ -3318,7 +3318,7 @@ const handleClearRecycle = () => {
   });
 };
 
-// ✅ 20260910-扫描物理文件
+// 20260910-扫描物理文件
 const handleScanFiles = async () => {
   dialog.info({
     title: $t('filemanager.dialog.scanFilesTitle'),
@@ -3340,7 +3340,7 @@ const handleScanFiles = async () => {
   });
 };
 
-// ✅ 20260604-新增：查看日志
+// 20260604-新增：查看日志
 const handleShowLog = async (file: any) => {
   contextMenuFile.value = file;
   logDrawerVisible.value = true;
@@ -3382,10 +3382,10 @@ const handleLogPageChange = (page: number) => {
   }
 };
 
-// ✅ 20260604-100%对齐：设置权限（打开8个Tab对话框）
+// 20260604-100%对齐：设置权限（打开8个Tab对话框）
 const handleShowAuthority = async (file: any) => {
   contextMenuFile.value = file;
-  // ✅ 20260604-100%对齐：传递fileId, fileName, fileHref给FileAuthDialog
+  // 20260604-100%对齐：传递fileId, fileName, fileHref给FileAuthDialog
   fileAuthFileId.value = file.id;
   fileAuthFileName.value = file.fileName || file.fileShowName;
   fileAuthFileHref.value = file.fileHref || '';
@@ -3393,7 +3393,7 @@ const handleShowAuthority = async (file: any) => {
   hideContextMenu();
 };
 
-// ✅ 20260604-100%对齐：权限设置成功回调
+// 20260604-100%对齐：权限设置成功回调
 const handleFileAuthSuccess = () => {
   loadFileList();
 };
@@ -3401,7 +3401,7 @@ const handleFileAuthSuccess = () => {
 const isFavorite = (fileId: string | number) => favoriteIds.value.includes(String(fileId));
 const isCommonUse = (fileId: string | number) => commonUseIds.value.includes(String(fileId));
 
-// ✅ 20260604-已对齐：取消分享功能
+// 20260604-已对齐：取消分享功能
 const handleCancelShare = async (file: any) => {
   dialog.warning({
     title: $t('common.tip'),
@@ -3420,7 +3420,7 @@ const handleCancelShare = async (file: any) => {
   });
 };
 
-// ✅ 20260604-已对齐：标记分享文件夹已读
+// 20260604-已对齐：标记分享文件夹已读
 const handleMarkShareRead = async (file: any) => {
   try {
     if (file.shareId) {
@@ -3435,7 +3435,7 @@ const handleMarkShareRead = async (file: any) => {
   }
 };
 
-// ✅ 20260604-已对齐：加载分享给我的未读数量
+// 20260604-已对齐：加载分享给我的未读数量
 const loadShareToMeUnreadCount = async () => {
   try {
     // 未读数由后端 countUnReadToMeShare 统计（read_flag='0'），全量而非当前页。
@@ -3450,7 +3450,7 @@ const loadShareToMeUnreadCount = async () => {
 };
 
 const getFileIcon = (file: any) => {
-  // ✅ 20260604-100%对齐：处理旧系统的 'dir' 文件类型
+  // 20260604-100%对齐：处理旧系统的 'dir' 文件类型
   const fileType = file.fileType || 'folder';
   // 旧系统使用 'dir' 表示文件夹
   if (fileType === 'dir') return 'folder';
@@ -3535,7 +3535,7 @@ const getFileTypeName = (type: string) => {
         <div class="file-main">
           <!--
  命令栏：面包屑、搜索与操作合并为一行。
-           原实现工具栏、面包屑、上传面板各占一行，列表可视区被压到 6~8 行 
+           原实现工具栏、面包屑、上传面板各占一行，列表可视区被压到 6~8 行
 -->
           <CommandBar
             :breadcrumbs="breadcrumbItems"
@@ -3574,7 +3574,7 @@ const getFileTypeName = (type: string) => {
           </CommandBar>
           <!--
  隐藏的 file input：按钮回调里主动 .click() 调起系统选择器。
-           绕开 n-upload 在 :custom-request + slot 组合下偶发点不开 input 的问题。 
+           绕开 n-upload 在 :custom-request + slot 组合下偶发点不开 input 的问题。
 -->
           <input ref="filePickerInput" type="file" multiple class="file-picker-input" @change="onFilePickerChange" />
           <!-- 文件夹上传需要 webkitdirectory，无法与多选文件共用同一个 input -->
@@ -3587,7 +3587,7 @@ const getFileTypeName = (type: string) => {
           />
 
           <!-- 加载状态：骨架屏（P2），取代整行 spinner，避免加载时的空白跳变 -->
-          <!-- ✅ 20260604-100%对齐：使用listLoadingFlag加载状态 -->
+          <!-- 20260604-100%对齐：使用listLoadingFlag加载状态 -->
           <div
             v-if="listLoadingFlag"
             class="file-skeleton"
@@ -3788,7 +3788,7 @@ const getFileTypeName = (type: string) => {
             @update:density="density = $event"
           />
 
-          <!-- ✅ 20260604-已对齐：右键菜单（完整功能） -->
+          <!-- 20260604-已对齐：右键菜单（完整功能） -->
           <div
             v-if="contextMenuVisible"
             ref="contextMenuRef"
@@ -3843,7 +3843,7 @@ const getFileTypeName = (type: string) => {
                 {{ $t('filemanager.contextMenu.cut') }}
               </div>
               <!-- 粘贴（有复制/剪切内容时显示） -->
-              <!-- ✅ 20260604-100%对齐：使用 isFolderItem 判断文件夹 -->
+              <!-- 20260604-100%对齐：使用 isFolderItem 判断文件夹 -->
               <div
                 v-if="clipboardFiles.length > 0 && contextMenuFile && isFolderItem(contextMenuFile)"
                 class="context-menu-item"
@@ -3862,7 +3862,7 @@ const getFileTypeName = (type: string) => {
                 <NIcon aria-hidden="true"><CreateOutline /></NIcon>
                 {{ $t('filemanager.contextMenu.rename') }}
               </div>
-              <!-- ✅ 20260604-已对齐：日志（文件 / 文件夹的完整操作记录） -->
+              <!-- 20260604-已对齐：日志（文件 / 文件夹的完整操作记录） -->
               <div
                 v-if="hasLogPermission(contextMenuFile)"
                 class="context-menu-item"
@@ -3871,7 +3871,7 @@ const getFileTypeName = (type: string) => {
                 <NIcon aria-hidden="true"><DocumentsOutline /></NIcon>
                 {{ $t('filemanager.contextMenu.log') }}
               </div>
-              <!-- ✅ 20260604-已对齐：设置权限 -->
+              <!-- 20260604-已对齐：设置权限 -->
               <div
                 v-if="hasOwnerPermission(contextMenuFile)"
                 class="context-menu-item"
@@ -3889,7 +3889,7 @@ const getFileTypeName = (type: string) => {
                 <NIcon aria-hidden="true"><ShareSocialOutline /></NIcon>
                 {{ $t('filemanager.contextMenu.share') }}
               </div>
-              <!-- ✅ 20260909-共享（只有所有者才能共享） -->
+              <!-- 20260909-共享（只有所有者才能共享） -->
               <div
                 v-if="hasSharePermission(contextMenuFile)"
                 class="context-menu-item"
@@ -3945,7 +3945,7 @@ const getFileTypeName = (type: string) => {
                 <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                 {{ $t('filemanager.contextMenu.restorePosition') }}
               </div>
-              <!-- ✅ 20260604-已对齐：右键菜单-我分享的-取消分享 -->
+              <!-- 20260604-已对齐：右键菜单-我分享的-取消分享 -->
               <div
                 v-if="activeMenu === 'share-my'"
                 class="context-menu-item"
@@ -3954,7 +3954,7 @@ const getFileTypeName = (type: string) => {
                 <NIcon aria-hidden="true"><ShareSocialOutline /></NIcon>
                 {{ $t('filemanager.table.cancelShare') }}
               </div>
-              <!-- ✅ 20260604-已对齐：右键菜单-分享给我的-标记已读 -->
+              <!-- 20260604-已对齐：右键菜单-分享给我的-标记已读 -->
               <div
                 v-if="activeMenu === 'share-to-me' && contextMenuFile && contextMenuFile.shareFileType === 'dir'"
                 class="context-menu-item"
@@ -3978,7 +3978,7 @@ const getFileTypeName = (type: string) => {
               <NIcon aria-hidden="true"><TrashOutline /></NIcon>
               {{ $t('common.delete') }}
             </div>
-            <!-- ✅ 20260604-已对齐：还原（回收站视图） -->
+            <!-- 20260604-已对齐：还原（回收站视图） -->
             <div
               v-if="contextMenuFile && contextMenuFile.recycleFlag === '1'"
               class="context-menu-item"
@@ -3991,7 +3991,7 @@ const getFileTypeName = (type: string) => {
               <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               {{ $t('filemanager.table.restore') }}
             </div>
-            <!-- ✅ 20260604-已对齐：彻底删除（回收站视图） -->
+            <!-- 20260604-已对齐：彻底删除（回收站视图） -->
             <div
               v-if="contextMenuFile && contextMenuFile.recycleFlag === '1' && hasDeletePermission(contextMenuFile)"
               class="context-menu-item danger"
@@ -4024,7 +4024,7 @@ const getFileTypeName = (type: string) => {
         </div>
 
         <!--
-    ⚠️ 20260909-陈伟华：右侧检查器面板（Inspector / “当前目录” aside）暂时停用。
+     20260909-陈伟华：右侧检查器面板（Inspector / “当前目录” aside）暂时停用。
     当前文件管理器主区已满足浏览需求，此面板不再展示。
     如需恢复：取消本注释，并同步放开下方三处注释
     （import Inspector、inspectorCollapsed、inspectorFile）。
@@ -4041,7 +4041,7 @@ const getFileTypeName = (type: string) => {
     @share="inspectorFile && handleShare(inspectorFile)"
     @authority="inspectorFile && handleShowAuthority(inspectorFile)"
     @log="inspectorFile && handleShowLog(inspectorFile)"
-  /> 
+  />
 -->
 
         <!-- 新建文件夹对话框 -->
@@ -4063,7 +4063,7 @@ const getFileTypeName = (type: string) => {
           </template>
         </NModal>
 
-        <!-- ✅ 20260604-已对齐：新建Office文档对话框 -->
+        <!-- 20260604-已对齐：新建Office文档对话框 -->
         <NModal v-model:show="createOfficeDialogVisible" preset="dialog" :title="officeDialogTitle">
           <NForm :model="officeForm" label-placement="left" label-width="80px">
             <NFormItem :label="$t('filemanager.office.fileName')">
@@ -4263,7 +4263,7 @@ const getFileTypeName = (type: string) => {
         <!-- 20261110-chenweihua：分享给用户改为统一人员选择器，选完点确定即分享 -->
         <UserSelector ref="shareUserSelectorRef" @confirm="confirmShareToUser" />
 
-        <!-- ✅ 20260604-已对齐：日志查看抽屉 -->
+        <!-- 20260604-已对齐：日志查看抽屉 -->
         <NDrawer v-model:show="logDrawerVisible" :width="600" placement="right">
           <NDrawerContent :title="$t('filemanager.log.title')">
             <template #header>
@@ -4293,7 +4293,7 @@ const getFileTypeName = (type: string) => {
           </NDrawerContent>
         </NDrawer>
 
-        <!-- ✅ 20260604-100%对齐：权限设置对话框（8个Tab页） -->
+        <!-- 20260604-100%对齐：权限设置对话框（8个Tab页） -->
         <FileAuthDialog
           v-model:visible="fileAuthDialogVisible"
           :file-id="fileAuthFileId"
@@ -4947,7 +4947,7 @@ const getFileTypeName = (type: string) => {
   color: var(--text-2);
 }
 
-// ✅ 20260910-陈伟华：文件预览对话框样式
+// 20260910-陈伟华：文件预览对话框样式
 .preview-container {
   min-height: 400px;
   display: flex;

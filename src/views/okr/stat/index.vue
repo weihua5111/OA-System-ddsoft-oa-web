@@ -3,16 +3,16 @@
  * OKR 统计分析（O13）
  *
  * 20261106-chenweihua：整页重建，只消费后端真实存在的 5 个统计端点，逐条删掉旧版的虚构：
- * 1. 🔴 `fetchAchievementDistribution`、`fetchOrgDrill`、`OkrOrgDrillNode` 在后端都不存在。
+ * 1. `fetchAchievementDistribution`、`fetchOrgDrill`、`OkrOrgDrillNode` 在后端都不存在。
  *    旧「组织下钻」是前端按 `kr.teamId` 分组现算的，而 KR 上根本没有 `teamId` 这一列
  *    （真实列名 `deptId`），分组结果恒为空 ⇒ 下钻百分比全是 NaN。改成 `GET /okr/stat/alignmentTree`。
- * 2. 🔴 删「维度差距」卡：`dimensionGaps` 是前端用 `目标值 - 实际值` 造出来的，
+ * 2. 删「维度差距」卡：`dimensionGaps` 是前端用 `目标值 - 实际值` 造出来的，
  *    后端雷达只有 5 个比率、没有 target 序列，这个差值没有任何字段能对应。
- * 3. 🔴 删雷达的「外圈为目标值参考位」开关（`showTarget`）：界面上承诺了一个数据层不存在的概念。
+ * 3. 删雷达的「外圈为目标值参考位」开关（`showTarget`）：界面上承诺了一个数据层不存在的概念。
  * 4. null 与 0 分开：雷达维度、`summary.avgScore`、对齐树的 `progress/avgProgress`
  *    在后端都是包装类型，无数据返回 null。旧代码一律当 0 画，读起来就是「达成率 0%」。
  * 5. 团队下拉写 `store.setDeptId`——这是全模块唯一的部门维度开关。
- *    🔴 `/stat/alignmentTree` 只收 cycleId，所以对齐树卡明确标注「不随团队切换」。
+ *  `/stat/alignmentTree` 只收 cycleId，所以对齐树卡明确标注「不随团队切换」。
  * 6. `/okr/stat/export` 后端返回明细行、不生成文件，前端没有对应入口，本次不做假导出按钮。
  *
  * 20261110-chenweihua：加「跨周期趋势」卡（`GET /okr/stat/trend`）。它刻意<b>不吃 cycleId</b>——
@@ -71,7 +71,7 @@ const {
 const { data: alignment, loading: treeLoading, error: treeError } = useOkrPage(() => fetchAlignmentTree(store.cycleId));
 const { data: teams } = useOkrPage(() => fetchTeams());
 /**
- * 跨周期趋势：入参只有 deptId，🔴 不吃 cycleId——它是「把每个周期各看一遍再连线」，
+ * 跨周期趋势：入参只有 deptId， 不吃 cycleId——它是「把每个周期各看一遍再连线」，
  * 受右上角周期切换影响就没有意义了。limit 不传，取后端默认的最近 8 个周期。
  */
 const {
@@ -86,12 +86,12 @@ const errorTexts = computed(() =>
   )
 );
 
-/* ---------- 跨周期趋势 ---------- */
+/* 跨周期趋势 */
 
 /** 后端无数据 / 无权限时返回空数组；这里统一成 `[]` 交给图表，父级只按长度决定画不画 */
 const trendRows = computed(() => trend.value ?? []);
 
-/* ---------- 团队（部门）维度开关 ---------- */
+/* 团队（部门）维度开关 */
 
 /** 部门名只用于系列图例；取不到名称时原样显示 id，不编一个「部门 N」出来 */
 const scopeLabel = computed(() => {
@@ -102,7 +102,7 @@ const scopeLabel = computed(() => {
 
 const scopeHint = computed(() => `${scopeLabel.value} · 当前周期`);
 
-/* ---------- 雷达 ---------- */
+/* 雷达 */
 
 /** 样本量为 0 时后端五维全 null，画出来只是一个中心点——不如直接说明「无从计算」 */
 const radarEmpty = computed(() => (radar.value?.keyResultCount ?? 0) === 0);
@@ -128,7 +128,7 @@ const radarRows = computed(() =>
   }))
 );
 
-/* ---------- 达成分布 / 信心度 ---------- */
+/* 达成分布 / 信心度 */
 
 const distributionTotal = computed(() =>
   Object.values(distribution.value ?? {}).reduce((sum, count) => sum + count, 0)
@@ -153,7 +153,7 @@ const qualityRows = computed(() => {
   }));
 });
 
-/* ---------- 对齐树 ---------- */
+/* 对齐树 */
 
 interface TreeRow {
   node: OkrAlignmentNode;

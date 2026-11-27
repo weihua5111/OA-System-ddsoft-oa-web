@@ -17,9 +17,7 @@ import {
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与字典
-// ============================================================
 
 export type TrainingPlanStatus = 'planned' | 'in_progress' | 'completed' | 'cancelled';
 
@@ -63,9 +61,7 @@ export interface ExamRecord {
   examiner: string;
 }
 
-// ============================================================
 // 口径（唯一来源）
-// ============================================================
 
 /** 考试通过线：≥ 该分视为通过 */
 export const EXAM_PASS_SCORE = 80;
@@ -78,9 +74,7 @@ export const COMPLIANCE_COURSE_ID = 'cs05';
 /** 合规门禁适用的认证等级：registered 仅备案不强制，certified 及以上必须合规结业 */
 export const COMPLIANCE_CERT_LEVELS: CertLevel[] = ['certified', 'gold', 'strategic'];
 
-// ============================================================
 // 种子：计划 20 条（覆盖逾期/完成/进行/待启动/取消），考试 5 条（含首考失败补考通过）
-// ============================================================
 
 export const planSeed: TrainingPlan[] = [
   {
@@ -360,9 +354,7 @@ export const trdb = reactive({
   exams: examSeed.map(e => ({ ...e }))
 });
 
-// ============================================================
 // 工具
-// ============================================================
 
 let seq = 9700;
 function nextId(prefix: string): string {
@@ -382,9 +374,7 @@ export function courseTitle(id: string): string {
   return courseOf(id)?.title ?? id;
 }
 
-// ============================================================
 // 派生：计划
-// ============================================================
 
 export function planOf(id: string): TrainingPlan | undefined {
   return trdb.plans.find(p => p.id === id);
@@ -408,9 +398,7 @@ export function planStudyState(p: TrainingPlan): string {
   return `学习 ${e.progress}%`;
 }
 
-// ============================================================
 // 派生：考试
-// ============================================================
 
 export function examRecordsOf(partnerId: string, courseId?: string): ExamRecord[] {
   return trdb.exams.filter(e => e.partnerId === partnerId && (!courseId || e.courseId === courseId));
@@ -423,9 +411,7 @@ export function latestExam(partnerId: string, courseId: string): ExamRecord | un
   return list.length ? list.reduce((a, b) => (a.attempt >= b.attempt ? a : b)) : undefined;
 }
 
-// ============================================================
 // 派生：认证门禁（复用门户结业 + 生态认证，阈值只在这里）
-// ============================================================
 
 export interface GateResult {
   passed: boolean;
@@ -501,9 +487,7 @@ export function gateRows(): GateRow[] {
   }));
 }
 
-// ============================================================
 // 指标
-// ============================================================
 
 export function trainingMetrics(): {
   totalPlans: number;
@@ -541,9 +525,7 @@ export function trainingMetrics(): {
   };
 }
 
-// ============================================================
 // 动作：计划（校验失败 pushToast 点名原因，弹窗不关）
-// ============================================================
 
 export interface PlanInput {
   partnerId: string;
@@ -645,9 +627,7 @@ export function cancelPlan(id: string, reason: string): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：考试（结业才可考；通过线 80；最多 3 次；通过后不可重考）
-// ============================================================
 
 export interface ExamInput {
   enrollmentId: string;

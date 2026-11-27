@@ -104,7 +104,7 @@ const icons: Record<string, string> = {
 </template>
 
 <style scoped>
-/* ===== KPI 卡片 ===== */
+/* KPI 卡片 */
 .kpi-grid {
   display: grid;
   /* auto-fit：卡片宽度不足 220px 时自动换行，不再靠 1280 一条硬断点从 4 列掉到 2 列 */

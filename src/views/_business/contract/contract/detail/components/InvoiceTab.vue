@@ -50,7 +50,7 @@ import { getLocale } from '@/utils/format';
 import { deleteInvoice, fetchInvoiceList, saveInvoice } from '../../api';
 import type { InvoiceCertifyStatus, InvoiceItem, InvoiceType } from '../../types';
 
-// ============ 类型定义 ============
+// 类型定义
 
 /** 发票方向：与后端 sys_contract_invoice.type 的取值一致（issue-开票 receive-收票） */
 type InvoiceCategory = 'issue' | 'receive';
@@ -99,7 +99,7 @@ interface InvoiceStats {
   redFlushCount: number;
 }
 
-// ============ Props & Emits ============
+// Props & Emits
 
 interface Props {
   /** 合同ID */
@@ -112,7 +112,7 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
 
-// ============ 状态 ============
+// 状态
 
 const message = useMessage();
 
@@ -180,7 +180,7 @@ const formRules = {
   invoiceNo: { required: true, message: '请输入发票号码', trigger: 'blur' }
 };
 
-// ============ 选项配置 ============
+// 选项配置
 
 /**
  * 发票种类选项
@@ -203,7 +203,7 @@ const taxRateOptions = [
   { label: '13%', value: 13 }
 ];
 
-// ============ 计算属性 ============
+// 计算属性
 
 /**
  * 统计卡片数据
@@ -249,7 +249,7 @@ const invoiceFilterLabel = computed(() => {
 /** 空态文案：列表本来就没数据 vs 有数据但被筛没了，是两件不同的事，提示必须区分 */
 const emptyDescription = computed(() => (invoiceList.value.length === 0 ? '暂无发票' : '没有符合筛选条件的发票'));
 
-// ============ 日期格式转换 ============
+// 日期格式转换
 
 /**
  * NDatePicker 的毫秒时间戳 -> 后端 LocalDate 要求的 'yyyy-MM-dd'
@@ -278,7 +278,7 @@ function dateStrToTs(s: string | null | undefined): number | null {
   return Number.isNaN(ts) ? null : ts;
 }
 
-// ============ 表格列定义 ============
+// 表格列定义
 
 /**
  * 20261105-chenweihua 需求6：列头与单元格枚举全部中文化。
@@ -469,7 +469,7 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
   }
 ]);
 
-// ============ 方法 ============
+// 方法
 
 /**
  * 加载发票列表（真实接口 GET /system/contract/invoice/{contractId}）
@@ -645,7 +645,7 @@ const calculatedTaxAmount = computed(() => {
   return Math.round(((formData.value.amount * formData.value.taxRate) / (100 + formData.value.taxRate)) * 100) / 100;
 });
 
-// ============ 初始化 ============
+// 初始化
 
 // 20261104-chenweihua immediate 覆盖「组件挂载即按 contractId 拉一次」，
 // 同时合同详情路由参数变化（在同一组件里切合同）会自动重新拉取；
@@ -710,7 +710,7 @@ watch(() => props.contractId, loadInvoiceList, { immediate: true });
           <!--
  20261105-chenweihua 触发元素必须放进 #trigger 具名插槽：原先和浮层内容一起平铺在默认插槽里，
                NPopover 取不到 trigger，每次渲染抛 [naive/getFirstSlotVNode]: slot[trigger] is empty，
-               并连带抛 [vueuc/follower]: slot[default] should have exactly one child（联调实测各 12 条）。 
+               并连带抛 [vueuc/follower]: slot[default] should have exactly one child（联调实测各 12 条）。
 -->
           <template #trigger>
             <NButton size="small">筛选：{{ invoiceFilterLabel }}</NButton>

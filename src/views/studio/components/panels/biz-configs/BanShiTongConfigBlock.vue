@@ -135,7 +135,7 @@ function patchStat(idx: number, field: 'name' | 'apiUrl' | 'fallbackValue', valu
   emit('commit', { dynamicStats: list.map((s, i) => (i === idx ? { ...s, [field]: value } : s)) });
 }
 
-/* ---------- 页脚 ---------- */
+/* 页脚 */
 const FOOTER = banShiTongDefaults.footer;
 const footer = computed(() => ({ ...FOOTER, ...(cfg.value.footer || {}) }));
 
@@ -180,7 +180,7 @@ function removeFooterLink(kind: 'quick' | 'support', idx: number) {
   });
 }
 
-/* ---------- 上传（Logo / 背景图，走公共附件服务，与 design 同后端） ---------- */
+/* 上传（Logo / 背景图，走公共附件服务，与 design 同后端） */
 const logoInputRef = ref<HTMLInputElement | null>(null);
 const bgInputRef = ref<HTMLInputElement | null>(null);
 const busy = ref(false);
@@ -230,7 +230,7 @@ async function onBgFile(ev: Event) {
 
 <template>
   <div class="bst-config">
-    <!-- ============ 品牌 / 首屏 ============ -->
+    <!-- 品牌 / 首屏 -->
     <div class="bst-section">品牌 / 首屏</div>
     <div class="bst-fields">
       <div class="config-row">
@@ -418,7 +418,7 @@ async function onBgFile(ev: Event) {
       </div>
     </div>
 
-    <!-- ============ 热门应用 ============ -->
+    <!-- 热门应用 -->
     <div class="bst-section">热门应用</div>
     <div class="bst-fields">
       <div class="config-row">
@@ -453,7 +453,7 @@ async function onBgFile(ev: Event) {
       </div>
     </div>
 
-    <!-- ============ 内容区背景 ============ -->
+    <!-- 内容区背景 -->
     <div class="bst-section">内容区背景</div>
     <div class="bst-fields">
       <div class="config-row">
@@ -477,7 +477,7 @@ async function onBgFile(ev: Event) {
       </div>
     </div>
 
-    <!-- ============ 三大区块（主题分类 / 高频事项 / 集成办，同构渲染） ============ -->
+    <!-- 三大区块（主题分类 / 高频事项 / 集成办，同构渲染） -->
     <template v-for="sec in SECTIONS" :key="sec.key">
       <div class="bst-section">
         <span class="bst-section-text">{{ sec.label }}</span>
@@ -580,7 +580,7 @@ async function onBgFile(ev: Event) {
       </div>
     </template>
 
-    <!-- ============ 办件进度查询 ============ -->
+    <!-- 办件进度查询 -->
     <div class="bst-section">办件进度查询</div>
     <div class="bst-fields">
       <div class="config-row">
@@ -627,7 +627,7 @@ async function onBgFile(ev: Event) {
       </div>
     </div>
 
-    <!-- ============ 动态数据 ============ -->
+    <!-- 动态数据 -->
     <div class="bst-section">
       <span class="bst-section-text">动态数据</span>
       <NButton size="small" class="bst-section-action" @click="addStat">增加</NButton>
@@ -677,7 +677,7 @@ async function onBgFile(ev: Event) {
       </div>
     </div>
 
-    <!-- ============ 页脚 / 热线 ============ -->
+    <!-- 页脚 / 热线 -->
     <div class="bst-section">页脚 / 热线</div>
     <div class="bst-fields">
       <div class="config-row">
@@ -885,7 +885,7 @@ async function onBgFile(ev: Event) {
 </template>
 
 <style scoped>
-/* ============================================================
+/*
  * 2026-10-10 chenweihua：办事通设置块布局
  *
  * 结构：bst-section（区块标题） + bst-fields（区块独立两列网格）
@@ -897,7 +897,7 @@ async function onBgFile(ev: Event) {
  *   - 避免「scoped .title-config 与全局 .title-config 同名」的优先级歧义。
  *   - 全局 .config-row 仍可被本组件复用（display:flex + gap:8px 与本组件需求一致），
  *     但本组件的 label 宽度/字号/换行等由 .bst-config 内部 .config-label 重新定义。
- * ============================================================ */
+*/
 
 /* 根容器：竖排，所有区块依次向下排 */
 .bst-config {
@@ -961,13 +961,13 @@ async function onBgFile(ev: Event) {
   min-width: 0;
 }
 /* 区块内的宽行（宽控件 / 提示 / 多控件组合等）跨两列 */
-/* 颜色选择器统一窄宽度：只约束**外层** .n-color-picker。
- * ⚠️ 色块本体 .n-color-picker__fill 是 absolute + left/right:4px 内缩，
+/* 颜色选择器统一窄宽度：只约束外层 .n-color-picker。
+ *  色块本体 .n-color-picker__fill 是 absolute + left/right:4px 内缩，
  * 给它写 width 会向右溢出圆角框（2026-10-10 用户截图反馈的就是这个）。 */
-/* ⚠️ 2026-10-10：控件宽度收敛（input 吃满剩余宽度 / 色块恒 36px /
+/*  2026-10-10：控件宽度收敛（input 吃满剩余宽度 / 色块恒 36px /
  *    色值文字隐藏 / 单选组不摊满）已全部上移到全局 config-block.css 的
  *    「铁律①②③」。原因见该文件详述：naive-ui 控件根节点自带 width:100%，
- *    而 **scoped + :deep() 的优先级打不过 naive-ui 运行时注入的 cssr 样式** ——
+ *    而 scoped + :deep() 的优先级打不过 naive-ui 运行时注入的 cssr 样式 ——
  *    实测这些规则在编译产物与 dev server 下发内容里都存在，运行时仍被压过
  *    （用户截图里色块依旧横贯整行、中文标签被挤成竖排单字）。
  *    ⇒ 全局 + !important 是唯一稳定解，本文件不再重复定义。 */
@@ -1066,7 +1066,7 @@ async function onBgFile(ev: Event) {
   flex-shrink: 0;
 }
 
-/* ============= 动态数据卡：区块内 3 列网格 ============= */
+/* 动态数据卡：区块内 3 列网格 */
 .bst-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1101,7 +1101,7 @@ async function onBgFile(ev: Event) {
   margin-top: 4px;
   min-width: 0;
 }
-/* 动态数据卡是**三列网格**，每列仅约 180px 宽，所以 label 锁 56px
+/* 动态数据卡是三列网格，每列仅约 180px 宽，所以 label 锁 56px
  * （不是主表单的 110px），否则输入框被挤到只剩几十像素。
  * 用 width + flex + max-width 三锁，保证「名称/数据接口/备用值」三行起点对齐。 */
 .bst-stat-row .config-label {

@@ -99,7 +99,7 @@ export const CONNECTOR_LIST: ConnectorItem[] = [
   { key: 'tencent-stock', name: '腾讯自选股', icon: '💹', connected: false }
 ];
 
-// ========== 常用模板（"常用模板"导航页，点击一键带入输入框） ==========
+// 常用模板（"常用模板"导航页，点击一键带入输入框）
 
 /** 常用模板列表：name 展示名、prompt 为点击后预填到聊天输入框的提示词 */
 export const TEMPLATE_LIST: TemplateItem[] = [

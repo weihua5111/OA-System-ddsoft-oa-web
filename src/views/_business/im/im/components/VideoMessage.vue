@@ -24,7 +24,7 @@ const emit = defineEmits<{
   (e: 'download', message: Message): void;
 }>();
 
-// ========== 视频预览状态 ==========
+// 视频预览状态
 
 /** 视频预览弹窗显示状态 */
 const previewVisible = ref(false);
@@ -82,7 +82,7 @@ const fileSizeFormatted = computed(() => {
   return `${fileSize.toFixed(1)} ${units[unitIndex]}`;
 });
 
-// ========== 视频缩略图生成 ==========
+// 视频缩略图生成
 
 /** 生成视频缩略图 */
 async function generateThumbnail(): Promise<string> {
@@ -131,7 +131,7 @@ onMounted(async () => {
   }
 });
 
-// ========== 视频播放控制 ==========
+// 视频播放控制
 
 /** 打开视频预览 */
 function openPreview() {
@@ -188,7 +188,7 @@ function handleDownload() {
   link.click();
 }
 
-// ========== 获取动态缩略图 ==========
+// 获取动态缩略图
 
 /** 获取缩略图（优先使用预生成的） */
 function getThumbnail(): string {
@@ -438,7 +438,7 @@ function handlePlayClick() {
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* ========== 视频预览弹窗 ========== */
+/* 视频预览弹窗 */
 
 .video-preview-modal {
   position: fixed;

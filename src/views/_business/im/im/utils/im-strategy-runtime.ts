@@ -22,11 +22,11 @@ export class ImStrategyRuntime {
   readonly cooldowns: Record<string, number> = {};
 
   /**
-   * 各策略**自身**最近一次 HTTP 错误码
+   * 各策略自身最近一次 HTTP 错误码
    *
    * 为什么必须按策略分开存：轮询通道拿到 401/403，与 WebSocket 能不能连上
    * 没有任何因果关系。早期实现用一个全局 lastErrorStatus，导致任意一次
-   * 业务接口 401/403 会让**全部**策略（含从未尝试过的 WS）一起进 60s 冷却，
+   * 业务接口 401/403 会让全部策略（含从未尝试过的 WS）一起进 60s 冷却，
    * 实时通道因此长期得不到调度机会。
    */
   private readonly strategyErrorStatus: Record<string, number | null> = {};

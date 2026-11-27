@@ -59,7 +59,7 @@ import {
   StatsChartOutline
 } from '@vicons/ionicons5';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
-/** ========== 类型定义 ========== */
+/** 类型定义 */
 
 /**
  * 范本分类枚举
@@ -181,7 +181,7 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
 
-/** ========== 常量定义 ========== */
+/** 常量定义 */
 
 /**
  * 分类映射
@@ -230,7 +230,7 @@ const STATUS_OPTIONS: SelectOption[] = [
   { label: '已归档', value: 'archived' }
 ];
 
-/** ========== Props & Emits ========== */
+/** Props & Emits */
 
 interface Props {
   /** 合同ID */
@@ -241,7 +241,7 @@ interface Props {
 
 const message = useMessage();
 
-/** ========== 响应式数据 ========== */
+/** 响应式数据 */
 
 /** 范本列表 */
 const templateList = ref<ContractTemplate[]>([]);
@@ -293,7 +293,7 @@ const createFormData = ref({
   tags: [] as string[]
 });
 
-/** ========== 计算属性 ========== */
+/** 计算属性 */
 
 /** 过滤后的范本列表 */
 const filteredTemplateList = computed(() => {
@@ -341,7 +341,7 @@ const renderedContent = computed(() => {
   return content;
 });
 
-/** ========== 表格列定义 ========== */
+/** 表格列定义 */
 
 const columns: DataTableColumns<ContractTemplate> = [
   {
@@ -528,7 +528,7 @@ const columns: DataTableColumns<ContractTemplate> = [
   }
 ];
 
-/** ========== 方法 ========== */
+/** 方法 */
 
 /** 加载数据 */
 async function loadData() {

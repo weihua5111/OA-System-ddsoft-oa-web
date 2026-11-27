@@ -12,7 +12,7 @@ interface NoticeOptionsListQuery extends NoticeOptionsQuery {
   noPermissionTip?: boolean;
 }
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 通知选项实体 */
 export interface SysNoticeOptions {
@@ -58,7 +58,7 @@ export interface NoticeOptionsQuery {
   keyword?: string;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
 /**
  * 获取通知选项列表

@@ -6,14 +6,14 @@
  * 依赖：stores/document.ts、stores/prefs.ts、core/paint.ts、components/commons/*
  * 被依赖：components/PanelRight.vue
  * 约束：
- *   1. **面板直接读 store**，不再由外壳逐项透传 props。
+ *   1. 面板直接读 store，不再由外壳逐项透传 props。
  *      背景面板要读写十几项数据（类型、颜色、渐变、网格、吸附开关…），
  *      全部经 PanelRight 中转会让它长成一个几十项 props 的纯管道；
  *      PanelRight 仍然不碰 store，只负责「选中与否决定显示哪个面板」。
  *   2. 作用域是本面板最容易理解错的一处：
  *      「全部页」写文档背景（所有未覆盖页面的兜底），「本页」写页面覆盖。
  *      页面覆盖为 null 才叫「继承」，与「设成 none」是两件事。
- *   3. 切换背景类型时**保留能保留的参数**（纯色→网格沿用颜色、线性↔径向沿用色标），
+ *   3. 切换背景类型时保留能保留的参数（纯色→网格沿用颜色、线性↔径向沿用色标），
  *      每次切换都重置成默认值会让用户反复重配。
  */
 
@@ -28,7 +28,7 @@ defineOptions({ name: 'StudioBackgroundPanel' });
 
 /**
  * 20261030-性能优化：渐变编辑器改按需加载。
- * 它只服务「线性 / 径向」两个分支，而本面板正是右栏**未选中对象时的默认面板**，
+ * 它只服务「线性 / 径向」两个分支，而本面板正是右栏未选中对象时的默认面板，
  * 打开编辑器第一眼就是它 —— 默认背景类型是纯色，渐变编辑器一行都不会渲染。
  * 原先静态 import 会把它连同 core/gradientPresets.ts 一起拖进首屏关键路径。
  * 改成异步后与 commons/ColorPicker.vue 里对同一组件的处理保持一致（那里也因循环依赖异步）。
@@ -73,9 +73,9 @@ const FIT_OPTIONS: { value: ImageBackground['fit']; label: string }[] = [
 /**
  * 当前页 / 当前画布是否设了覆盖。用于分段选中态、「恢复继承」按钮与写入范围判定。
  *
- * 这里必须**直接读 doc** 建立依赖：doc 是 shallowRef，markStruct 只把文档对象
+ * 这里必须直接读 doc 建立依赖：doc 是 shallowRef，markStruct 只把文档对象
  * 浅拷贝换新；而 currentPage / currentCanvas 是 computed，重算后取出的仍是
- * **同一个页面/画布对象**，Vue 按 Object.is 判定「值没变」，就不会通知下游 ——
+ * 同一个页面/画布对象，Vue 按 Object.is 判定「值没变」，就不会通知下游 ——
  * 于是写完 background 本计算值不刷新，分段一直停在原层、「恢复继承」也永远不出现，
  * 看着就是点不动。读 doc（markStruct 会换新对象）即可稳定收到每次结构性变更。
  * 20260930-chenweihua / 20261006-chenweihua
@@ -319,7 +319,7 @@ function toggleSnapToLayoutGrid() {
 /**
  * 辅助网格线颜色。
  *
- * 取色器展示的是**当前实际生效的颜色**：未设置自定义值时读主题令牌 --st-grid 的真实取值，
+ * 取色器展示的是当前实际生效的颜色：未设置自定义值时读主题令牌 --st-grid 的真实取值，
  * 用户看到什么色、画布上就是什么色；一旦动过取色器才写入自定义值。
  * 不在这里抄一份默认色常量：默认色随浅/深主题不同，抄一份就会与画布上的实际颜色漂移。
  * 令牌要在主题类名落到 DOM 之后才读得到，故与 OverlayCanvas 同款用 nextTick 补一次。20261002-chenweihua
@@ -629,7 +629,7 @@ watch(
       （网格优先），两个按钮各绑各的字段就会出现「两个都亮但只有网格在生效」的显示与行为不符。
       谁在生效谁亮。
       20261013 曾因「网格默认开 + 参考线默认开」而需要这条；20261030 默认值改成
-      guide=true / grid=false（用户要求默认走参考线吸附）后，本条**仍然必要**：
+      guide=true / grid=false（用户要求默认走参考线吸附）后，本条仍然必要：
       面板上的 toggle 与 stores/guides.ts 都做了互斥回写，但 editor/index.vue 的
       快捷键是 `updatePrefs({ snapToX: !snapToX })` 的单字段翻转，绕过了互斥，
       运行时仍可能落到「两者皆 true」的状态，此时生效的是网格。

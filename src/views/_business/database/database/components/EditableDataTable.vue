@@ -76,7 +76,7 @@ function toInputValue(v: unknown, type?: string): string | null {
 
 /** 输入框字符串转回值 */
 function fromInputValue(s: string | null, original: unknown): unknown {
-  // 🔴 空字符串与 NULL 必须区分：用户清空一格，意图是「置空」还是「改成空串」？
+  // 空字符串与 NULL 必须区分：用户清空一格，意图是「置空」还是「改成空串」？
   //    这里按「与原值同类型」处理 —— 原值是 null 就写 null，否则写 ''。
   //    这与 Navicat 的行为一致，避免用户不小心把整列写成空串。
   if (s === null || s === '') return original === null ? null : '';
@@ -101,7 +101,7 @@ function isEdited(rowIndex: number, column: string): boolean {
 /**
  * 单元格行内样式
  *
- * <p>🔴 已标记删除的行：整行置灰 + 删除线。
+ * <p> 已标记删除的行：整行置灰 + 删除线。
  * <b>不把行隐藏掉</b>，因为「我删了什么」必须一直可见 ——
  * 隐藏会让用户以为删除没生效，然后反复点删除。</p>
  */
@@ -135,7 +135,7 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
       render: (row: Record<string, any>, rowIndex: number) => {
         const original = row[colName];
 
-        // 🔴 已标记删除的行：整行置灰并给出撤销入口。
+        // 已标记删除的行：整行置灰并给出撤销入口。
         //    不直接隐藏是因为「我删了什么」必须一直可见，否则用户会误以为删除没生效。
         const baseStyle = cellStyle(rowIndex, colName);
 
@@ -146,7 +146,7 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
           ]);
         }
 
-        // 🔴 JSON 列单独走一套：多行 textarea + 保存前校验。
+        // JSON 列单独走一套：多行 textarea + 保存前校验。
         //    用单行 input 装不下格式化后的多行 JSON，而不格式化又等于「让用户读压缩串」。
         if (isJsonColumn(col.type)) {
           const key = cellKey(rowIndex, colName);
@@ -163,7 +163,7 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
             onUpdateValue: (v: string) => {
               const parsed = parseJsonCell(v);
               if (!parsed.ok) {
-                // 🔴 非法 JSON：标红 + 上报，且**不登记这次修改** ——
+                // 非法 JSON：标红 + 上报，且不登记这次修改 ——
                 //    既不静默截断，也不兜底成字符串写进库（F3.4）
                 invalidCells.value = { ...invalidCells.value, [key]: parsed.reason };
                 emit('cell-invalid', { rowIndex, column: colName, reason: parsed.reason });
@@ -203,7 +203,7 @@ const columns = computed<DataTableColumns<Record<string, any>>>(() => {
 function formatStatic(v: unknown, type?: string) {
   if (v === null || v === undefined) return h('span', { class: 'null-text' }, 'NULL');
 
-  // 🔴 JSON 列禁止字符串截断（F3.4）：截断了就看不出数据已经坏了 ——
+  // JSON 列禁止字符串截断（F3.4）：截断了就看不出数据已经坏了 ——
   //    用户会以为「这格就这么点内容」，而实际后面还有一大截被切掉了。
   //    超长由列上的 ellipsis + tooltip 兜住，不靠切内容。
   if (isJsonColumn(type)) {

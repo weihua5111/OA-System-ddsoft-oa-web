@@ -11,7 +11,7 @@
  * （搜索关键词 / 时间范围 / 通话人员）不同，这里按截图摆。
  * 后端另外支持「导入模块 / 处理状态」，收进右端的「高级搜索」浮层。
  *
- * <p><b>工具栏</b>：原型这一页**没有工具栏行**，所以不渲染。
+ * <p><b>工具栏</b>：原型这一页没有工具栏行，所以不渲染。
  *
  * <p><b>列</b>：操作人员 / 导入类型 / 数据条数 / 导入时间。
  *
@@ -156,7 +156,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() => buildImportRecordColumns());
 

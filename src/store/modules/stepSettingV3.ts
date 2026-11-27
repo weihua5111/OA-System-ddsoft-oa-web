@@ -41,7 +41,7 @@ export interface StepState {
 }
 
 export const useStepSettingV3Store = defineStore('step-setting-v3', () => {
-  // ============ 状态 ============
+  // 状态
 
   /** 当前编辑版本（强必填，不再让后端重定向） */
   const modelId = ref<number>(0);
@@ -71,7 +71,7 @@ export const useStepSettingV3Store = defineStore('step-setting-v3', () => {
   /** 保存中状态 */
   const saving = ref<boolean>(false);
 
-  // ============ 计算属性 ============
+  // 计算属性
 
   /** 是否有未保存修改 */
   const hasUnsaved = computed(() => Object.values(perStep.value).some(s => s.dirtyPatch.length > 0));
@@ -86,7 +86,7 @@ export const useStepSettingV3Store = defineStore('step-setting-v3', () => {
       .map(([id, _]) => id)
   );
 
-  // ============ Action ============
+  // Action
 
   /**
    * 加载版本列表。
@@ -289,7 +289,7 @@ export const useStepSettingV3Store = defineStore('step-setting-v3', () => {
     isLatest.value = false;
   }
 
-  // ============ 内部工具 ============
+  // 内部工具
 
   /**
    * 把 JSON Patch ops 应用到 doc（纯前端实现，与 PG 函数语义一致）。

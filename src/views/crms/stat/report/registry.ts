@@ -3,7 +3,7 @@
  *
  * 20261027-chenweihua：原型里报表域有 60 多张页面，逐张写一个 .vue 会把同一套
  * 「筛选行 + 统计条 + 表格 + 分页」抄 60 遍，改一处口径要改 60 处。
- * 这里把每张报表的**结构**声明成数据，页面只有一个（`CrmReportPage.vue`），
+ * 这里把每张报表的结构声明成数据，页面只有一个（`CrmReportPage.vue`），
  * 结构完全由这份定义表决定 —— 页面数量由报表种类决定，不由接口数量决定。
  *
  * 20261027-chenweihua：每一项都带 `proto`（原型页名），
@@ -129,9 +129,7 @@ export interface CrmReportDef {
   note?: string;
 }
 
-/* -------------------------------------------------------------------------- */
 /* 常用筛选件                                                                 */
-/* -------------------------------------------------------------------------- */
 
 const USER: CrmReportFilterDef = { type: 'user', label: '选择人员' };
 const DEPT: CrmReportFilterDef = { type: 'dept', label: '选择部门' };
@@ -151,7 +149,7 @@ const MONTH_RANGE: CrmReportFilterDef = { type: 'monthRange', label: '时间范�
 /**
  * 统计期间（原型《销售漏斗报表》《销售预测报表》左上角那个「2019-01」）。
  *
- * 20261028-chenweihua：它选的是**单个月份**，不是区间 ——
+ * 20261028-chenweihua：它选的是单个月份，不是区间 ——
  * 选项由页面按当前时间算（近 12 个月），定义表里只声明控件类型。
  */
 const PERIOD: CrmReportFilterDef = { type: 'period', label: '统计期间' };
@@ -176,12 +174,11 @@ const MONTH_3: CrmReportFilterDef = {
 /** 带下拉项的筛选项 */
 function select(label: string, options: string[]): CrmReportFilterDef {
   return { type: 'select', label, options: options.map(item => ({ label: item, value: item })) };
-} /* -------------------------------------------------------------------------- */
+}
 /* 定义表                                                                     */
-/* -------------------------------------------------------------------------- */
 
 const DEFS: CrmReportDef[] = [
-  /* ---------- 业务线记录报表（原型 10 张）---------- */
+  /* 业务线记录报表（原型 10 张） */
   {
     key: 'lead-record',
     title: '线索记录报表',
@@ -403,7 +400,7 @@ const DEFS: CrmReportDef[] = [
     statLayout: 'bar'
   },
 
-  /* ---------- 汇总 / 分布（原型 10 张，三个页签组）---------- */
+  /* 汇总 / 分布（原型 10 张，三个页签组） */
   {
     key: 'group-product',
     title: '按产品汇总',
@@ -646,7 +643,7 @@ const DEFS: CrmReportDef[] = [
     summarySeparator: '， '
   },
 
-  /* ---------- 维度分布（原型 8 张，三个页签组）---------- */
+  /* 维度分布（原型 8 张，三个页签组） */
   {
     key: 'dim-city',
     title: '所在城市',
@@ -861,7 +858,7 @@ const DEFS: CrmReportDef[] = [
     statLayout: 'bar'
   },
 
-  /* ---------- 金额类（原型 4 张中的 3 张是报表）---------- */
+  /* 金额类（原型 4 张中的 3 张是报表） */
   {
     key: 'money-deal',
     title: '成交金额',
@@ -934,7 +931,7 @@ const DEFS: CrmReportDef[] = [
       ]
     }
   },
-  /* ---------- 群发分析（原型 2 张）---------- */
+  /* 群发分析（原型 2 张） */
   {
     key: 'mass-sms',
     title: '短信群发分析',
@@ -991,7 +988,7 @@ const DEFS: CrmReportDef[] = [
     }
   },
 
-  /* ---------- 业务域统计（原型 4 张中的 3 张是表）---------- */
+  /* 业务域统计（原型 4 张中的 3 张是表） */
   {
     key: 'domain-office',
     title: '办公数据统计',
@@ -1077,7 +1074,7 @@ const DEFS: CrmReportDef[] = [
     sortOptions: ['请假', '出差', '请示', '拜访', '报销', '借款']
   },
 
-  /* ---------- 客户分析（原型 4 张中的 2 张是表）---------- */
+  /* 客户分析（原型 4 张中的 2 张是表） */
   {
     key: 'customer-top10',
     title: '客户成交top10',
@@ -1134,7 +1131,7 @@ const DEFS: CrmReportDef[] = [
     }
   },
 
-  /* ---------- 销售过程（原型 4 张中的 2 张是表）---------- */
+  /* 销售过程（原型 4 张中的 2 张是表） */
   {
     key: 'sales-funnel',
     title: '销售漏斗报表',

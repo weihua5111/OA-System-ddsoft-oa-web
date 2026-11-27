@@ -38,7 +38,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowApplicationSelector' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   visible: boolean;
   /** 是否多选模式 */
@@ -52,7 +52,7 @@ interface Emits {
   (e: 'confirm', selectedApps: Application[]): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const message = useMessage();
 const loading = ref(false);
 
@@ -74,7 +74,7 @@ const selectedAppIds = ref<string[]>([]);
 /** 已选中的应用（用于单选模式） */
 const selectedApp = ref<Application | null>(null);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns = computed<DataTableColumns<Application>>(() => [
   ...(props.multiple
     ? [
@@ -135,7 +135,7 @@ const columns = computed<DataTableColumns<Application>>(() => [
   }
 ]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 过滤后的应用列表 */
 const filteredAppList = computed(() => {
@@ -166,7 +166,7 @@ const groupOptions = computed(() => [
   }))
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载应用列表
@@ -249,7 +249,7 @@ function clearSelection() {
   selectedApp.value = null;
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 /** 监听弹窗打开 */
 watch(

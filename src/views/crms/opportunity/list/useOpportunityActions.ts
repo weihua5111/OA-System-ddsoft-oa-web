@@ -192,7 +192,7 @@ export function useOpportunityActions(options: Options): OpportunityActions {
    * 提交商机表单。
    *
    * 20261028-chenweihua：原型《添加商机》表单里勾了「创建跟进任务」会带出跟进人 /
-   * 下次跟进 / 提醒方式 / 跟进内容 —— 商机表没有「下次跟进」列，这几项落的是**任务**表。
+   * 下次跟进 / 提醒方式 / 跟进内容 —— 商机表没有「下次跟进」列，这几项落的是任务表。
    * 任务要挂到商机上就得先有商机 id，所以这里先建商机再建任务。
    */
   async function submitForm(payload: OpportunityFormSubmit): Promise<void> {

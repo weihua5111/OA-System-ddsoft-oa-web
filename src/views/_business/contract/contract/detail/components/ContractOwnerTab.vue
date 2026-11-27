@@ -57,7 +57,7 @@ import {
   TimeOutline
 } from '@vicons/ionicons5';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 负责人信息 */
 interface OwnerInfo {
@@ -174,7 +174,7 @@ const emit = defineEmits<{
   (e: 'select-user'): void;
 }>();
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 /** 变更类型映射 */
 const CHANGE_TYPE_MAP: Record<string, { label: string; color: string }> = {
@@ -197,7 +197,7 @@ const HANDOVER_STATUS_MAP: Record<string, { label: string; type: 'warning' | 'su
   confirmed: { label: '已确认', type: 'success' }
 };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** 当前负责人信息 */
@@ -216,7 +216,7 @@ interface Props {
   userOptions?: Array<{ label: string; value: number; avatar?: string; department?: string }>;
 }
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const message = useMessage();
 
@@ -273,7 +273,7 @@ const selectedUserIds = ref<number[]>([]);
 /** 通知配置本地状态 */
 const localNotificationConfig = ref<NotificationConfig>({ ...props.notificationConfig });
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 历史记录时间线数据 */
 const timelineData = computed(() => {
@@ -471,7 +471,7 @@ const changeTypeOptions = computed<SelectOption[]>(() => [
   { label: '移交', value: 'transfer' }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 打开变更抽屉 */
 function openChangeDrawer() {

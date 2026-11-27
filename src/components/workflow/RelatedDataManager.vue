@@ -69,7 +69,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 关联数据列表 */
 const relatedDataList = ref<FlowRelatedData[]>([...props.dataList]);
@@ -91,7 +91,7 @@ const formData = ref<Partial<FlowRelatedData>>({
 /** 表单引用 */
 const formRef = ref<any>(null);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 数据类型选项 */
 const dataTypeOptions = [
@@ -101,7 +101,7 @@ const dataTypeOptions = [
   { label: '其他', value: 'other' }
 ];
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns = computed<DataTableColumns<FlowRelatedData>>(() => [
   {
@@ -171,7 +171,7 @@ const columns = computed<DataTableColumns<FlowRelatedData>>(() => [
   }
 ]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 打开新增弹窗 */
 function handleAdd() {
@@ -262,7 +262,7 @@ function handleRefresh() {
   relatedDataList.value = [...props.dataList];
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 watch(
   () => props.dataList,
@@ -272,7 +272,7 @@ watch(
   { immediate: true, deep: true }
 );
 
-// ==================== 暴露方法 ====================
+// 暴露方法
 
 defineExpose({
   getList: () => relatedDataList.value,

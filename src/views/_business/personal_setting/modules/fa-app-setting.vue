@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue';
 import { NButton, NIcon, NInputNumber, NSelect, NSpin, NTreeSelect } from 'naive-ui';
 import type { SelectOption, TreeSelectOption } from 'naive-ui';
-// 【20261027-修复-增删圆形图标此前未导入：:component="undefined" 导致整排按钮与空态➕全部不渲染
+// 【20261027-修复-增删圆形图标此前未导入：:component="undefined" 导致整排按钮与空态全部不渲染
 //  （项目组件自动导入解析器 strict:true 只认 Icon* 前缀，兜不住这两个裸名）。
 //  用 @vicons/antd 的 plus/minus-circle 保持与 trunk a-icon 同形】
 import { MinusCircleFilled, PlusCircleFilled } from '@vicons/antd';
@@ -22,7 +22,7 @@ defineOptions({
   name: 'FaAppSetting'
 });
 
-// ============ 类型定义 ============
+// 类型定义
 
 // 【对齐旧tr FaAppSetting.vue: SettingItem类型】
 interface SettingItem {
@@ -79,7 +79,7 @@ interface DisplayStyleOption {
   value: string;
 }
 
-// ============ 状态定义 ============
+// 状态定义
 
 // 【对齐旧tr FaAppSetting.vue: 加载状态】
 const loading = ref(false);
@@ -127,7 +127,7 @@ const formData = reactive<FormData>({
   contextMenuList: []
 });
 
-// ============ 方法定义 ============
+// 方法定义
 
 // 【对齐旧tr FaAppSetting.vue: getPopupContainer - 获取下拉框挂载容器】
 function getPopupContainer() {
@@ -365,7 +365,7 @@ async function handleSave() {
   }
 }
 
-// ============ 生命周期 ============
+// 生命周期
 
 // 【对齐旧tr FaAppSetting.vue: mounted - 挂载时加载所有数据】
 onMounted(() => {

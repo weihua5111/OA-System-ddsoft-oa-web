@@ -8,9 +8,7 @@
  * - 所有 0/1 开关字段使用字符串（与旧系统语义一致）
  */
 
-// ============================================================
 // 栏目 / 分类
-// ============================================================
 
 /** 栏目（对应后端 InfoColumnVO，含分类列表） */
 export interface InfoColumn {
@@ -68,9 +66,7 @@ export interface InfoClass {
   userList?: string;
 }
 
-// ============================================================
 // 文章
-// ============================================================
 
 /** 文章（对应后端 InfoArticleVO） */
 export interface InfoArticle {
@@ -164,7 +160,7 @@ export interface InfoArticle {
   readFlag?: boolean;
   /** 当前用户是否已收藏（详情接口返回） */
   collectionFlag?: string;
-  // ========== 20260826-对齐旧 cms_article 字段（前端透传后端 VO 即可） ==========
+  // 20260826-对齐旧 cms_article 字段（前端透传后端 VO 即可）
   /** 外部链接（外链文章，填了则直接跳转而非展示正文） */
   link?: string;
   /** 标题颜色（red/green/blue/yellow/orange 或 hex） */
@@ -191,7 +187,7 @@ export interface InfoArticle {
   beginDate?: string;
   /** 生效结束时间（NULL 长期有效） */
   endDate?: string;
-  // ========== 20260826-对齐旧 article_info 字段（按发布文章图 1:1 还原） ==========
+  // 20260826-对齐旧 article_info 字段（按发布文章图 1:1 还原）
   /** 封面类型（none/attach/big/three/cover_big/title_h/comment_open/comment_close） */
   coverType?: string;
   /** 标签（JSON 数组：[{id,name}]） */
@@ -216,7 +212,7 @@ export interface InfoArticle {
   selectArticle?: string;
   /** 附件列表（JSON 数组：[{name,url,size,type}]） */
   files?: string;
-  // ========== 活动/视频详情字段 ==========
+  // 活动/视频详情字段
   activityName?: string;
   activityLocation?: string;
   activityStart?: string;
@@ -227,7 +223,7 @@ export interface InfoArticle {
   videoCover?: string;
   videoDuration?: number;
   videoIntro?: string;
-  // ========== 20260827-二次对齐旧 article_info 字段（评论/活动作品/视频级联）==========
+  // 20260827-二次对齐旧 article_info 字段（评论/活动作品/视频级联）
   /** 评论开关（0开 1关，独立于 needAudit） */
   commentSwitch?: string;
   /** 活动允许上传作品（0否 1是） */
@@ -318,7 +314,7 @@ export interface InfoArticleSave {
   showCompanyDept?: string;
   /** 可见角色白名单 */
   showCompanyRole?: string;
-  // ========== 20260826-对齐旧 cms_article 字段（发布表单提交） ==========
+  // 20260826-对齐旧 cms_article 字段（发布表单提交）
   /** 外部链接 */
   link?: string;
   /** 标题颜色 */
@@ -345,7 +341,7 @@ export interface InfoArticleSave {
   beginDate?: string;
   /** 生效结束时间 */
   endDate?: string;
-  // ========== 20260826-对齐旧 article_info 字段（发布表单提交） ==========
+  // 20260826-对齐旧 article_info 字段（发布表单提交）
   /** 封面类型 */
   coverType?: string;
   /** 标签（JSON） */
@@ -370,7 +366,7 @@ export interface InfoArticleSave {
   selectArticle?: string;
   /** 附件列表（JSON） */
   files?: string;
-  // ========== 20260826-活动/视频联动字段 ==========
+  // 20260826-活动/视频联动字段
   /** 活动名称（启用活动时必填） */
   activityName?: string;
   /** 活动地点 */
@@ -391,7 +387,7 @@ export interface InfoArticleSave {
   videoDuration?: number;
   /** 视频简介 */
   videoIntro?: string;
-  // ========== 20260827-二次对齐旧 article_info 字段（评论/活动作品/视频级联）==========
+  // 20260827-二次对齐旧 article_info 字段（评论/活动作品/视频级联）
   /** 评论开关（0开 1关，独立于 needAudit） */
   commentSwitch?: string;
   /** 活动允许上传作品（0否 1是） */
@@ -406,9 +402,7 @@ export interface InfoArticleSave {
   newVideoTypeContent?: string;
 }
 
-// ============================================================
 // 回复
-// ============================================================
 
 /** 回复（对应后端 InfoReplyVO，两级结构） */
 export interface InfoReply {
@@ -505,9 +499,7 @@ export interface InfoBatchResult {
   failed: Array<{ id: string; reason: string }>;
 }
 
-// ============================================================
 // 公告 / 消息
-// ============================================================
 
 /** 公告/消息（对应后端 InfoNoticePO） */
 export interface InfoNotice {
@@ -567,9 +559,7 @@ export interface InfoNoticeSave {
   url?: string;
 }
 
-// ============================================================
 // 聚合 / 通用
-// ============================================================
 
 /** 分页响应统一结构（后端 Map 组装） */
 export interface InfoPageResult<T> {
@@ -601,9 +591,7 @@ export interface InfoPendingCount {
   pendingArticle: number;
 }
 
-// ============================================================
 // 栏目 / 分类角标
-// ============================================================
 
 /** 栏目角标（对齐旧系统 getInfoColumnNum 返回） */
 export interface InfoColumnCount {
@@ -625,9 +613,7 @@ export interface InfoClassCount {
   unRead: number;
 }
 
-// ============================================================
 // 文章操作日志 / 阅读明细
-// ============================================================
 
 /** 文章操作日志（后端 info_article_log，一次操作一行） */
 export interface InfoArticleLog {

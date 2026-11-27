@@ -129,7 +129,7 @@ const progressText = computed(() =>
 /**
  * 「特别提示」段的正文。
  *
- * 20261102-chenweihua：规则提示**由后端模板给**（`template.tips`）——
+ * 20261102-chenweihua：规则提示由后端模板给（`template.tips`）——
  * 判重口径每个模块不一样（客户按名称、联系人按手机号），
  * 前端按模块硬编码一份文案的话，加一个模块就要改前端一处（迟早漏）。
  */
@@ -145,7 +145,7 @@ async function loadTemplate(): Promise<void> {
     // 20261103-chenweihua：取不到模板 = 该模块未接入批量导入。
     // 如实说明，不给一份空表头。
     //
-    // 这里**不再弹 message.warning** —— 弹窗顶部已经有一条常驻的 NAlert 说明（同一句文案），
+    // 这里不再弹 message.warning —— 弹窗顶部已经有一条常驻的 NAlert 说明（同一句文案），
     // 再弹一次 toast 就是两条重复提示；后端那边也已把它从 ERROR 降成 WARN。
     templateMissing.value = true;
   }
@@ -160,7 +160,7 @@ function handleFileChange(payload: { file?: { file?: File | null } }): void {
 /**
  * 下载模板。
  *
- * 20261102-chenweihua：按**后端返回的表头**生成 CSV ——
+ * 20261102-chenweihua：按后端返回的表头生成 CSV ——
  * 不再写死一份前端常量，那份常量一旦与后端解析用的表头分叉，
  * 用户下载的模板就是废的。
  */
@@ -187,7 +187,7 @@ function goPrev(): void {
 /**
  * 第 1 步 → 第 2 步：上传并预览。
  *
- * 20261102-chenweihua：文件在**服务端解析**，前端只负责把文件传上去 ——
+ * 20261102-chenweihua：文件在服务端解析，前端只负责把文件传上去 ——
  * 前端解析要引 xlsx 库，而且前端认识的表头与后端认识的表头必须一致，
  * 解析放服务端才不会出现两边对不上。
  */

@@ -60,7 +60,7 @@ const isOwner = computed(() => String(props.task.assigneeId || '') === me.value)
 /** 催办权限：负责人或持有任务编辑权限者 */
 const canUrge = computed(() => isOwner.value || can('task:update'));
 
-/* ==== 加载：成员统计 + 汇报明细并行取，避免串行等待 ==== */
+/* 加载：成员统计 + 汇报明细并行取，避免串行等待 */
 const loading = ref(false);
 const stats = ref<MemberReportStat[]>([]);
 const reports = ref<TaskReport[]>([]);
@@ -79,7 +79,7 @@ async function load() {
 
 watch(() => props.task.id, load, { immediate: true });
 
-/* ==== 概览指标：口径与后端 report/stats 一致，前端只做展示聚合 ==== */
+/* 概览指标：口径与后端 report/stats 一致，前端只做展示聚合 */
 const participants = computed(() => stats.value.filter(s => s.role === 'PARTICIPANT'));
 const totalMembers = computed(() => participants.value.length || (props.task.participantIds || []).length);
 const submittedCount = computed(() => participants.value.filter(s => s.reportCount > 0).length);
@@ -89,7 +89,7 @@ const progressPct = computed(() =>
   totalMembers.value ? Math.round((submittedCount.value / totalMembers.value) * 100) : 0
 );
 
-/* ==== 任务信息 / 模板与要求：兼容 customFields 多种键名与附件两种模板来源 ==== */
+/* 任务信息 / 模板与要求：兼容 customFields 多种键名与附件两种模板来源 */
 const cf = computed(() => (props.task.customFields || {}) as Record<string, unknown>);
 /** 报告归属期间：优先自定义字段，否则取计划开始时间的年月 */
 const period = computed(
@@ -107,7 +107,7 @@ const requirement = computed(() =>
   String(cf.value.requirement || cf.value.fillRequirement || props.task.description || '')
 );
 
-/* ==== 页头动作 ==== */
+/* 页头动作 */
 function goBack() {
   router.push('/collab-task/views/list');
 }
@@ -143,7 +143,7 @@ function refresh() {
   emit('changed');
 }
 
-/* ==== 提交与审批 ==== */
+/* 提交与审批 */
 /** 某成员的汇报明细（弹窗展示用），按时间倒序 */
 const viewingMember = ref<MemberReportStat | null>(null);
 const memberReports = computed(() =>
@@ -493,7 +493,7 @@ function structText(r: TaskReport): string {
 </template>
 
 <style scoped>
-/* ==== 整页骨架：纵向分区，间距统一 16px ==== */
+/* 整页骨架：纵向分区，间距统一 16px */
 .rtd {
   display: flex;
   flex-direction: column;
@@ -539,7 +539,7 @@ function structText(r: TaskReport): string {
   flex-shrink: 0;
 }
 
-/* ==== 概览指标条：自适应四列，窄屏折行 ==== */
+/* 概览指标条：自适应四列，窄屏折行 */
 .rtd-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -583,7 +583,7 @@ function structText(r: TaskReport): string {
   color: #2080f0;
 }
 
-/* ==== 信息区：单列堆叠，任务信息卡全宽承载三列字段 ==== */
+/* 信息区：单列堆叠，任务信息卡全宽承载三列字段 */
 .rtd-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -694,7 +694,7 @@ function structText(r: TaskReport): string {
   line-height: 1.7;
 }
 
-/* ==== 提交与审批区 ==== */
+/* 提交与审批区 */
 .rtd-table {
   margin-bottom: 4px;
 }

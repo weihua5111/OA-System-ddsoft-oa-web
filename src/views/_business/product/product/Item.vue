@@ -33,7 +33,7 @@ defineOptions({
   name: 'ProductItem'
 });
 
-// ============ 状态定义 ============
+// 状态定义
 const message = useMessage();
 
 // 加载状态
@@ -187,13 +187,13 @@ const columns: DataTableColumns<ProductItem> = [
   }
 ];
 
-// ============ 生命周期 ============
+// 生命周期
 onMounted(() => {
   fetchData();
   fetchCategoryTree();
 });
 
-// ============ 数据获取 ============
+// 数据获取
 async function fetchData() {
   loading.value = true;
   try {
@@ -244,7 +244,7 @@ function flattenCategoryTree(tree: ProductCategory[], level = 0): SelectOption[]
   return options;
 }
 
-// ============ 搜索与筛选 ============
+// 搜索与筛选
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
 function handleSearch() {
@@ -269,7 +269,7 @@ function handleRefresh() {
   fetchCategoryTree();
 }
 
-// ============ 产品操作 ============
+// 产品操作
 function handleAdd() {
   modalOperateType.value = 'add';
   editingData.value = null;
@@ -308,7 +308,7 @@ function handleModalSubmitted() {
   fetchData();
 }
 
-// ============ 工具函数 ============
+// 工具函数
 function formatDate(date: string | undefined): string {
   if (!date) return '-';
   return date.replace('T', ' ').substring(0, 19);

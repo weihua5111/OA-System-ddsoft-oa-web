@@ -29,7 +29,7 @@ export const OFFICE_WORK_REPORT_STATUS_OPTIONS = buildCrmOptions(CRM_WORK_REPORT
  *
  * 20261027-chenweihua：原型《工作报告》的下拉写的是「已批阅 / 未批阅」，
  * 后端枚举是 submitted（已提交）/ read（已阅）—— 语义一致，只是文案不同。
- * 这里只换显示文案，**底层值仍是 submitted / read**，筛选时按底层值下发。
+ * 这里只换显示文案，底层值仍是 submitted / read，筛选时按底层值下发。
  */
 export const OFFICE_WORK_REPORT_APPROVE_STATUS_OPTIONS = [
   { label: '未批阅', value: 'submitted' },

@@ -14,7 +14,7 @@ import type { OkrChainTask, OkrChainView, OkrCycle, OkrObjective } from '@/types
 import type { GraphNode, GraphSource } from '../graph';
 import { buildObjectiveGraph, graphBounds, progressTone, wrapGraphText } from '../graph';
 
-/* ============================== fixture ============================== */
+/* fixture */
 
 /** 布局读取的目标字段：id / title / objectiveNo / ownerName / progress */
 function obj(id: string, over: Partial<OkrObjective> = {}): OkrObjective {
@@ -73,7 +73,7 @@ function byKind(nodes: GraphNode[], kind: GraphNode['kind']): GraphNode[] {
   return nodes.filter(n => n.kind === kind);
 }
 
-/* ============================== wrapGraphText ============================== */
+/* wrapGraphText */
 
 describe('wrapGraphText', () => {
   it('空文本返回一个空行（SVG tspan 永远有一行可画）', () => {
@@ -104,7 +104,7 @@ describe('wrapGraphText', () => {
   });
 });
 
-/* ============================== progressTone ============================== */
+/* progressTone */
 
 describe('progressTone', () => {
   it('档位阈值对齐后端 ScoringEngine：100/70/40，边界归高档', () => {
@@ -123,7 +123,7 @@ describe('progressTone', () => {
   });
 });
 
-/* ============================== buildObjectiveGraph ============================== */
+/* buildObjectiveGraph */
 
 describe('buildObjectiveGraph', () => {
   it('主目标固定在原点且只有一张 main 卡', () => {
@@ -257,7 +257,7 @@ describe('buildObjectiveGraph', () => {
   });
 });
 
-/* ============================== graphBounds ============================== */
+/* graphBounds */
 
 describe('graphBounds', () => {
   it('空模型返回 null', () => {

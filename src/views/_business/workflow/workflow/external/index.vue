@@ -70,7 +70,7 @@ const URGENCY_TAG: Record<string, TagInfo> = {
   very_urgent: { type: 'error', label: '非常紧急' }
 };
 
-// ==================== 状态 ====================
+// 状态
 const viewMode = ref<ViewMode>('grid');
 const loading = ref(false);
 const treeLoading = ref(false);
@@ -91,7 +91,7 @@ const searchKeyword = ref('');
  */
 const expandedCategoryIds = ref<string[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 /** 按树层级收集导航项；传入 null 表示不过滤（全量），传入展开集合表示只保留可见节点 */
 function collectCategories(tree: FlowCategory[], expanded: Set<string> | null): CategoryItem[] {
   const items: CategoryItem[] = [{ id: null, name: '全部流程', depth: 0, hasChildren: false, parentId: null }];
@@ -156,7 +156,7 @@ function iconStyle(flow: FlowDefinition, index: number) {
   };
 }
 
-// ==================== 列表列 ====================
+// 列表列
 const tableColumns: DataTableColumns<FlowDefinition> = [
   {
     title: '流程名称',
@@ -242,7 +242,7 @@ const tableColumns: DataTableColumns<FlowDefinition> = [
   }
 ];
 
-// ==================== 数据加载 ====================
+// 数据加载
 async function loadCategoryTree() {
   treeLoading.value = true;
   try {
@@ -281,7 +281,7 @@ async function loadFlowList() {
   }
 }
 
-// ==================== 交互 ====================
+// 交互
 function handleKeywordUpdate(value: string) {
   searchKeyword.value = value;
   // 清空输入框即恢复全量，避免必须再点一次搜索
@@ -609,7 +609,7 @@ onMounted(() => {
   flex-direction: column;
 }
 
-/* ========== 页头 ========== */
+/* 页头 */
 .page-hero {
   display: flex;
   align-items: center;
@@ -692,7 +692,7 @@ onMounted(() => {
   background: var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
-/* ========== 主体两栏 ========== */
+/* 主体两栏 */
 .page-body {
   flex: 1;
   display: grid;
@@ -831,7 +831,7 @@ onMounted(() => {
   white-space: nowrap;
 }
 
-/* ========== 工具条 ========== */
+/* 工具条 */
 .content-panel {
   overflow: hidden;
 }
@@ -914,7 +914,7 @@ onMounted(() => {
   box-shadow: var(--shadow-1, 0 2px 8px rgba(0, 0, 0, 0.06));
 }
 
-/* ========== 内容区 ========== */
+/* 内容区 */
 .content-body {
   min-height: 320px;
   padding: 20px;
@@ -1048,7 +1048,7 @@ onMounted(() => {
   border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
-/* ========== 空状态 / 分页 ========== */
+/* 空状态 / 分页 */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -1103,7 +1103,7 @@ onMounted(() => {
   font-weight: 600;
 }
 
-/* ========== 响应式 ========== */
+/* 响应式 */
 @media (max-width: 1080px) {
   .page-body {
     grid-template-columns: minmax(0, 1fr);

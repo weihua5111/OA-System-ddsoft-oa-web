@@ -94,7 +94,7 @@ const defaultLevelStyle = (): MenuLevelStyle => ({
   indicatorColor: ''
 });
 
-/* ---------- 本地状态（design 默认值对齐） ---------- */
+/* 本地状态（design 默认值对齐） */
 const menuId = ref(cfg().menuId ?? '');
 const menuName = ref(cfg().menuName ?? '');
 const showSearch = ref(cfg().showSearch ?? false);

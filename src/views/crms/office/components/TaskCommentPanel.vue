@@ -3,7 +3,7 @@
  * 任务详情 - 评论记录（两级回复，免审核）
  *
  * 20261123-chenweihua：参照信息平台文章评论区（InfoArticleReplies.vue）做同一套交互，
- * 但任务评论**不做审核** —— 发表即可见，没有 auditStatus / 审核按钮。
+ * 但任务评论不做审核 —— 发表即可见，没有 auditStatus / 审核按钮。
  * 权限口径（前端只收口入口，真正的越权拦截在后端 Service）：
  * - 置顶 / 加精：管理员；
  * - 采纳：任务创建人或管理员；
@@ -651,11 +651,11 @@ async function handleAccept(item: CrmTaskComment) {
   text-align: center;
 }
 
-/* ---------------------------------------------------------------------------
+/*
  * 深色主题适配（与 InfoArticleReplies 同口径）：
  * 亮色字面量不动，只在 html.dark 下用 global.css 令牌覆盖。
  * NInput / NButton / NTag / NPopover 自身的深色由 naive-ui darkTheme 负责。
- * --------------------------------------------------------------------------- */
+*/
 
 /* 主文字：标题、昵称、正文（一级/二级） */
 html.dark .reply-title,

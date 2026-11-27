@@ -5,7 +5,7 @@
  * 依赖：../types、../core/constants
  * 被依赖：composables/useDocumentSession.ts、useDocumentSession.spec.ts
  * 约束：
- *   1. 这里不允许引入 repository / store / vue 的**运行时**代码 —— 必须保持纯函数，
+ *   1. 这里不允许引入 repository / store / vue 的运行时代码 —— 必须保持纯函数，
  *      否则单测就得把请求层一起拖进来。`../repository/types` 只是类型声明，
  *      `import type` 在编译后被完全擦除（前后端记录形状的单一出处，不值得复制一份）。
  *   2. 后端没有的字段（docNo、项目级背景、统计数）只在这里兜底，
@@ -155,7 +155,7 @@ function toDeletedAt(raw: string | null | undefined): number | null {
 /**
  * 有画布记录时：按 page.canvasId 挂页。
  * 仅「无 canvasId」的页挂到首个活跃画布（迁移兜底）。
- * canvasId 有值但不在本批画布里（常见：画布在回收站，listCanvases 未带回）→ **跳过，勿偷挂**，否则刷新后回收站页会并进活跃画布。
+ * canvasId 有值但不在本批画布里（常见：画布在回收站，listCanvases 未带回）→ 跳过，勿偷挂，否则刷新后回收站页会并进活跃画布。
  * 无画布记录时：canvases 置空，交给 ensureDocumentCanvasTree 用 pages 包一层。
  * 20260918-chenweihua
  */
@@ -457,7 +457,7 @@ export function serializePage(page: StudioPage, options?: { omitRuntimeEvents?: 
  * 页面 → 落库 JSON（异步签名，内部同步执行）。
  *
  * 20261007-chenweihua：原实现在组件数 ≥ SERIALIZE_WORKER_THRESHOLD 时把 stringify 交给
- * 常驻 Worker，**已由量尺实测证伪并停用**（`20261006-Studio性能与架构优化方案.md` §7.8 三）：
+ * 常驻 Worker，已由量尺实测证伪并停用（`20261006-Studio性能与架构优化方案.md` §7.8 三）：
  * postMessage 要在主线程先付一次整页对象图的深拷贝，按真实桶载荷（2 519 806 字符）实测
  * `structuredClone` 6.7 ms + Worker 往返 64.5 ms，而主线程直接 stringify 只有 9.3 ms ——
  * 主线程阻塞没变小（约 10 ms vs 9.3 ms），墙上反而多 55 ms。故一律走主线程。

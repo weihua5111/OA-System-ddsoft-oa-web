@@ -2,7 +2,7 @@
  * 数据操作相关字典/常量定义
  * 从 legacyConfig/common/dict.js 迁移
  *
- * ⚠️ 同目录存在 dict.js，而 Vite 默认扩展名解析顺序中 .js 先于 .ts，
+ *  同目录存在 dict.js，而 Vite 默认扩展名解析顺序中 .js 先于 .ts，
  * 因此 `import '../common/dict'` 实际命中的是 dict.js（本文件当前未被打包引用）。
  * 运行时生效的字典请以 dict.js 为准。
  */

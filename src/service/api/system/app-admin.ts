@@ -8,12 +8,12 @@
  */
 import { request } from '@/service/request';
 
-// ========== 应用分类相关类型 ==========
+// 应用分类相关类型
 // /app-admin 的应用分类已独立成表，类型与 CRUD 统一由 app-admin-classify 提供；
 // 这里保留原有导出名，避免改动页面里的 import 路径。
 export type { AppClassify, AppClassifySearchParams, AppClassifySaveParams } from './app-admin-classify';
 
-// ========== 应用相关类型 ==========
+// 应用相关类型
 
 /** 应用 */
 export interface App {
@@ -88,7 +88,7 @@ export interface AppSearchParams {
   order?: string;
 }
 
-// ========== 应用分类 API ==========
+// 应用分类 API
 // /app-admin 分类独立成表后，CRUD 全部走 /sys/appAdminClassify/*（sys_app_admin_classify）。
 // 保留原有函数名导出，使 /app-admin 页面与 /wecom/apps-standalone 的 import 无需改动，
 // 两者自动改用新表数据；/app-classify 仍走 /sys/appClassify/*（sys_app_classify）。
@@ -102,7 +102,7 @@ export {
   fetchGetAppClassifyByIds
 } from './app-admin-classify';
 
-// ========== 应用 API ==========
+// 应用 API
 
 /** 获取应用列表（带角标） */
 export function fetchGetAppList(params?: AppSearchParams) {
@@ -186,7 +186,7 @@ export function fetchGetRecentlyUsedApp(source?: string) {
   });
 }
 
-// ========== 快速应用 API ==========
+// 快速应用 API
 
 /** 获取快速应用列表 */
 export function fetchGetAppQuicklyList() {
@@ -214,7 +214,7 @@ export function fetchDeleteAppQuickly(appId: string) {
   });
 }
 
-// ========== 角标 API ==========
+// 角标 API
 
 /** 批量获取应用角标数量 */
 export function fetchGetAppBadgeCount(appIds: (string | number)[]) {
@@ -225,7 +225,7 @@ export function fetchGetAppBadgeCount(appIds: (string | number)[]) {
   });
 }
 
-// ========== 字典 API ==========
+// 字典 API
 
 /** 获取字典子选项 */
 export function fetchGetDictOptions(value: string) {
@@ -249,10 +249,10 @@ export function fetchGetLegacyDictOptions(value: string) {
   });
 }
 
-// ========== 流程 API ==========
+// 流程 API
 
 /**
- * 20261109-chenweihua：应用「关联流程」下拉要的是**流程定义**，不是个人任务实例。
+ * 20261109-chenweihua：应用「关联流程」下拉要的是流程定义，不是个人任务实例。
  *
  * 原实现打 GET /workflow/task/all：那是「待办∪已办∪我的申请∪我抄送的∪抄送我的」五路并集，
  * 每路 cap 500 后内存去重、排序、分页，返回体字段是 taskId / instId / procKey / procId，
@@ -297,7 +297,7 @@ export function fetchGetFlowStepList(procId: string | number) {
   }));
 }
 
-// ========== 表格 API ==========
+// 表格 API
 
 /** 获取可用表格列表 */
 export function fetchGetTableDesignList() {
@@ -315,7 +315,7 @@ export function fetchGetDataSelectorList() {
   });
 }
 
-// ========== 菜单 API ==========
+// 菜单 API
 
 /** 获取菜单类型列表 */
 export function fetchGetMenuTypeList() {

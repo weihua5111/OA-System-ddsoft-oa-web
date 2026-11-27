@@ -1,12 +1,12 @@
 /**
  * 20261013-chenweihua: SQL 结果表格的分页可见性策略（FE4.3 阻断缺陷修复）
  *
- * <p>🔴 背景：{@code ResultTable.vue} 曾用 {@code pageRows.length > pageSize} 决定是否渲染分页器。
+ * <p> 背景：{@code ResultTable.vue} 曾用 {@code pageRows.length > pageSize} 决定是否渲染分页器。
  * 这在服务端分页下<b>恒为假</b> —— {@code pageRows} 要么就是本页的 pageSize 行，
  * 要么是前端切片后的 &lt;= pageSize 行，永远超不过 {@code pageSize}。
  * 于是万行查询执行后用户只看得到第 1 页，且没有任何翻页入口。</p>
  *
- * <p>🔴 但也不能直接改成「{@code total > pageSize} 就渲染」：实测后端的 {@code total}
+ * <p> 但也不能直接改成「{@code total > pageSize} 就渲染」：实测后端的 {@code total}
  * 语义是「读到本页为止的累计行数」（{@code = (2 * pageNum - 1) * pageSize}），
  * 而不是结果集的真实总数。它<b>偏小</b>（真实 10000 行、第 1 页只报 50），
  * 直接用它算总页数会得到「第 1 页就是最后一页」这种同样致命的结论；
@@ -40,7 +40,7 @@ export interface ResultPageSnapshot {
   /**
    * 参与判定的行数。
    *
-   * <p>⚠️ 两种模式下含义不同，调用方必须自己选对：
+   * <p> 两种模式下含义不同，调用方必须自己选对：
    * 服务端分页传「本页返回的行数」，前端分页传「已加载到前端的总行数」。</p>
    */
   rowCount: number;
@@ -79,14 +79,14 @@ export function analyzePage(page: ResultPageSnapshot): ResultPageAnalysis {
   }
 
   // 服务端分页：只有「读满」才说明后端可能还有下一页。
-  // 🔴 不能用后端 total 判断，见文件头注释。
+  // 不能用后端 total 判断，见文件头注释。
   return { showPagination: rowCount >= pageSize };
 }
 
 /**
  * 推导喂给 naive-ui 分页器的总页数。
  *
- * <p>🔴 不使用后端 {@code total}（语义不可信，见文件头注释）。总数未确认时
+ * <p> 不使用后端 {@code total}（语义不可信，见文件头注释）。总数未确认时
  * 返回 {@code page + 1}：先给一个「下一页」入口，让用户能一直往前翻；
  * 翻到不满页时父组件会锁定真实总数，本函数随即收敛为精确页数。</p>
  *

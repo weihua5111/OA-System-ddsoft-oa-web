@@ -100,7 +100,7 @@ export const PATHS = {
   users: { m: 'GET', p: '/api/meta/users' },
   logs: { m: 'GET', p: '/api/meta/logs' },
   health: { m: 'GET', p: '/api/health' },
-  /* --- 专业能力：语义层 / 口径 / 关系 / 血缘（规划文档 FE-P0-01~05） --- */
+  /* 专业能力：语义层 / 口径 / 关系 / 血缘（规划文档 FE-P0-01~05） */
   indicatorSemantics: { m: 'GET', p: '/api/indicators/{id}/semantics' },
   caliberList: { m: 'GET', p: '/api/indicators/{id}/calibers' },
   caliberSave: { m: 'POST', p: '/api/indicators/{id}/calibers' },
@@ -110,12 +110,12 @@ export const PATHS = {
   relationSave: { m: 'POST', p: '/api/indicators/{id}/relations' },
   indicatorLineage: { m: 'GET', p: '/api/lineage/{id}' },
   lineageImpact: { m: 'GET', p: '/api/lineage/{id}/impact' },
-  /* --- 专业能力：粒度 / 因子 / 根因 / 异常检测（FE-P0-08~10） --- */
+  /* 专业能力：粒度 / 因子 / 根因 / 异常检测（FE-P0-08~10） */
   indicatorGrain: { m: 'GET', p: '/api/indicators/{id}/grain' },
   indicatorFactors: { m: 'GET', p: '/api/indicators/{id}/factors' },
   rootCause: { m: 'GET', p: '/api/indicators/{id}/root-cause' },
   anomalyDetect: { m: 'POST', p: '/api/analysis/anomaly' },
-  /* --- 专业能力：告警治理 / 订阅（FE-P0-11~12） --- */
+  /* 专业能力：告警治理 / 订阅（FE-P0-11~12） */
   alertSilences: { m: 'GET', p: '/api/alert/silences' },
   silenceSave: { m: 'POST', p: '/api/alert/silences' },
   alertInhibitions: { m: 'GET', p: '/api/alert/inhibitions' },

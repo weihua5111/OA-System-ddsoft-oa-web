@@ -38,7 +38,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'ButtonConfig' });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 常规按钮配置 - 对应j前端 actionList */
 interface ActionButton {
@@ -96,7 +96,7 @@ interface AppItem {
   appCode?: string;
 }
 
-// ==================== Props ====================
+// Props
 
 interface Props {
   /** 流程定义ID */
@@ -109,7 +109,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 加载状态 */
 const loading = ref(false);
@@ -151,7 +151,7 @@ const appSelectorVisible = ref(false);
 /** 当前选择应用的按钮索引 - 对应j前端 selectIndex */
 const appSelectorIndex = ref(0);
 
-// ==================== 选项 ====================
+// 选项
 
 /** 场景选项 - 对应j前端 */
 const sceneOptions = [
@@ -172,7 +172,7 @@ const headPositionOptions = [
   { label: '居左', value: 'left' }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载配置
@@ -346,7 +346,7 @@ async function onSave() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   getConfig();

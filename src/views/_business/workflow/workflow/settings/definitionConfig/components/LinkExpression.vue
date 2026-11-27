@@ -31,13 +31,13 @@ defineOptions({ name: 'LinkExpression' });
 
 const message = useMessage();
 
-// ==================== Props定义 ====================
+// Props定义
 
 interface Props {
   visible?: boolean;
 }
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const visible = ref(false);
 const confirmLoading = ref(false);
@@ -59,7 +59,7 @@ const allStepSeting = ref<Record<string, any>>({});
 // 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion
 const procVersionVal = ref<number>(1);
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 初始化数据

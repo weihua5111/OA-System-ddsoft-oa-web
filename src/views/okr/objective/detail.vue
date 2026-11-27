@@ -3,18 +3,18 @@
  * OKR 目标详情（O4）
  *
  * 20261106-chenweihua：接线真实接口，四处纠正：
- * 1. 🔴 取数改按 id 单查（`fetchObjectiveById` + `fetchKeyResultsByObjective`）。
- *    旧写法先把**全部周期**的目标与 KR 拉回前端再 find，
+ * 1. 取数改按 id 单查（`fetchObjectiveById` + `fetchKeyResultsByObjective`）。
+ *    旧写法先把全部周期的目标与 KR 拉回前端再 find，
  *    数据量涨上去之后详情页就是全仓最慢的一页，而且筛选口径与列表页不一致。
- * 2. 🔴 无 id / id 查不到 → 提示后回列表，不再「兜底到第一个有 KR 的目标」并改写 URL。
- *    那是 mock 时代为了首屏不空的取巧：接了真接口，兜底出来的详情**是另一条目标的数据**，
+ * 2. 无 id / id 查不到 → 提示后回列表，不再「兜底到第一个有 KR 的目标」并改写 URL。
+ *    那是 mock 时代为了首屏不空的取巧：接了真接口，兜底出来的详情是另一条目标的数据，
  *    用户分享的链接会看到与作者不同的内容，比空白页更糟。
  * 3. 目标实体没有 objectiveLevel：层级是服务端按 parentId 算出的数字 `level`，
  *    类型列是 `objectiveType`（与 KR 同一套 committed/aspirational 码）。
  * 4. 状态兜底码统一小写（后端枚举是小写，旧代码写 'DRAFT' 会命中不到色表）。
  *
  * 20261110-chenweihua：内容改成 tab 分组（概览 / 关键结果 / 打卡记录 / 阻塞 / 关联 / 复盘），
- * 一个目标的相关东西在一页内看完，且每个 tab 的取数**只在切过去时发一次**；
+ * 一个目标的相关东西在一页内看完，且每个 tab 的取数只在切过去时发一次；
  * 同时把「新建 KR / 登记阻塞 / 写复盘 / 去打卡」的入口下沉到各 tab 卡片右上角，
  * 不用再为了建一条阻塞跳回 KR 详情页。
  */
@@ -123,10 +123,10 @@ function isTop(parentId: string | null | undefined): boolean {
 /**
  * 20261110-chenweihua：详情页 tab 化 —— 把与「这一个目标」相关的所有东西收在同一页。
  *
- * 🔴 取数一律**按 tab 懒加载**：打开详情页只发目标 + KR + 周期三个请求，
+ *  取数一律按 tab 懒加载：打开详情页只发目标 + KR + 周期三个请求，
  * 打卡/阻塞/复盘各自切过去才取。旧写法把这些卡片全平铺在同一屏，
  * 首屏要并发七八个请求，其中打卡日历和复盘列表平时根本不看的，纯浪费。
- * 写操作后（`store.version` bump 触发 `load()`）只重取**当前可见**的那个 tab。
+ * 写操作后（`store.version` bump 触发 `load()`）只重取当前可见的那个 tab。
  */
 type DetailTab = 'overview' | 'cycle' | 'kr' | 'checkin' | 'report' | 'blocker' | 'relate' | 'review';
 
@@ -141,7 +141,7 @@ const cycle = ref<OkrCycle | null>(null);
 
 /**
  * 打卡记录（本目标全部 KR 的卡合并）。
- * 🔴 后端 `/okr/checkin/page` 不支持按 objectiveId 过滤（条件只有 cycleId/keyResultId/ownerId），
+ *  后端 `/okr/checkin/page` 不支持按 objectiveId 过滤（条件只有 cycleId/keyResultId/ownerId），
  * 但 `/checkin/history/{keyResultId}` 支持 —— 按 KR 并发取再合并，比按周期取回全周期再筛更省：
  * 一个周期全部门的打卡量是本页相关量的数十倍。
  */
@@ -184,7 +184,7 @@ const cycleTrendSubtitle = computed(() =>
 );
 
 /**
- * 🔴 画不出线的两种情况合成一个判断：后端在「目标不可见 / 该目标下一条 KR 都没有」时返回空数组；
+ *  画不出线的两种情况合成一个判断：后端在「目标不可见 / 该目标下一条 KR 都没有」时返回空数组；
  * KR 有、但一条周卡都没打过时返回的全是 null 点。后者画出来是一张只有零柱子的空网格，
  * 不如直接说「还没打卡」。`[].every()` 恒为 true，正好把空数组也一起覆盖。
  */
@@ -244,7 +244,7 @@ async function loadReviews(): Promise<void> {
 /**
  * 目标在其所属周期内的逐周进度（`GET /okr/stat/objectiveTrend`）。
  * 后端按周重放的就是本页顶部「当前进度」那套加权算法，所以这里不换算、不补点，
- * 🔴 也不按 `weekCount` 把未来周补成空点——补出来那段平线是没有依据的假数据。
+ *  也不按 `weekCount` 把未来周补成空点——补出来那段平线是没有依据的假数据。
  */
 async function loadTrend(): Promise<void> {
   const obj = objective.value;
@@ -441,7 +441,7 @@ const ccNames = computed(() => peopleNames(ccList.value));
 /**
  * 谁能新建本目标的 KR：负责人或参与人。
  *
- * 🔴 前端隐藏入口只是体验层，真正的闸门在 `KeyResultApplicationService.create`：
+ *  前端隐藏入口只是体验层，真正的闸门在 `KeyResultApplicationService.create`：
  * 直接调接口同样会被拒。两边共用「负责人 ∪ 参与人」这一口径。
  */
 const canCreateKr = computed(() => {
@@ -498,7 +498,7 @@ const visibilityLabel = computed(
 
 /**
  * 指定成员的人数。
- * 🔴 只能给人数：协作人表只存 user_id，详情页拿不到姓名，
+ *  只能给人数：协作人表只存 user_id，详情页拿不到姓名，
  * 把 19 位雪花 id 铺在页面上既读不出信息也容易被当成工号。
  */
 const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?? 0);
@@ -713,7 +713,7 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
 
       <NTabPane name="report" tab="汇报">
         <!--
-          20261110-chenweihua：日报/周报/月报挂在**目标本身**上（sourceType=objective），
+          20261110-chenweihua：日报/周报/月报挂在目标本身上（sourceType=objective），
           与打卡互不覆盖：打卡写指标数值，这里只有 KPTP 叙述正文。
           面板自己按 objective.id 取数，切到本 tab 才挂载，所以不需要父页参与请求编排。
         -->
@@ -973,7 +973,7 @@ const specifiedCount = computed(() => objective.value?.collaboratorIds?.length ?
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== 20261110-chenweihua：tab 内容区 ===== */
+/* 20261110-chenweihua：tab 内容区 */
 
 /* tab 里同一屏叠两张卡片，间距与页外卡片一致 */
 .okr-detail__tab {

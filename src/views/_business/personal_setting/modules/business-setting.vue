@@ -46,7 +46,7 @@ import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({ name: 'BusinessSetting' });
 
-// ========== 状态定义 ==========
+// 状态定义
 
 const loading = ref(false);
 const saving = ref(false);
@@ -153,7 +153,7 @@ const userSelectorData = ref<Array<{ userId: string | number; name: string; phot
 const currentSelectType = ref('');
 const currentSelectIndex = ref(0);
 
-// ========== 选项加载 ==========
+// 选项加载
 
 async function loadOptions() {
   try {
@@ -233,7 +233,7 @@ async function loadOptions() {
   }
 }
 
-// ========== 用户选择器方法 ==========
+// 用户选择器方法
 
 function openUserSelector(type: string, index: number = 0) {
   currentSelectType.value = type;
@@ -356,7 +356,7 @@ function removeUser(type: string, index: number, userIndex: number) {
   }
 }
 
-// ========== 公司权限用户相关 ==========
+// 公司权限用户相关
 
 function addCompanyUserRow() {
   assignCompanyUserList.value.push({
@@ -369,7 +369,7 @@ function deleteCompanyUserRow(index: number) {
   assignCompanyUserList.value.splice(index, 1);
 }
 
-// ========== 公司权限角色相关 ==========
+// 公司权限角色相关
 
 function addCompanyRoleRow() {
   assignCompanyRoleList.value.push({
@@ -382,7 +382,7 @@ function deleteCompanyRoleRow(index: number) {
   assignCompanyRoleList.value.splice(index, 1);
 }
 
-// ========== 通讯录权限相关 ==========
+// 通讯录权限相关
 
 function addAddressBookRow(type: 'look' | 'edit') {
   if (type === 'look') {
@@ -408,7 +408,7 @@ function deleteAddressBookRow(type: 'look' | 'edit', index: number) {
   }
 }
 
-// ========== 保存方法 ==========
+// 保存方法
 
 async function onSaveWage() {
   saving.value = true;
@@ -682,7 +682,7 @@ async function onSaveConfigure(type: string) {
   }
 }
 
-// ========== 数据加载 ==========
+// 数据加载
 
 async function loadAllData() {
   loading.value = true;
@@ -834,7 +834,7 @@ async function loadAllData() {
   }
 }
 
-// ========== 初始化 ==========
+// 初始化
 
 onMounted(async () => {
   await loadOptions();

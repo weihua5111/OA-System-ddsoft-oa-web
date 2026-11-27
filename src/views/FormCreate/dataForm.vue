@@ -110,7 +110,7 @@ function clearDraft(formIdVal: string, versionVal: number) {
 
 /**
  * 节流写入本地草稿。用户编辑时调用，800ms 内只写一次。
- * 从 designer 内部取最新 rule/options，**仅写本地**，不触发任何后端请求。
+ * 从 designer 内部取最新 rule/options，仅写本地，不触发任何后端请求。
  */
 let draftTimer: number | null = null;
 function scheduleDraftSave() {
@@ -231,7 +231,7 @@ onMounted(async () => {
     await loadInitialContent(hasSpecifiedVersion ? versionFromQuery : undefined);
     // 20261013-chenweihua: 预热退役字段候选 + 建立字段基线快照
     //
-    // 🔴 基线必须在内容灌进设计器**之后**建立：先建立的话，
+    // 基线必须在内容灌进设计器之后建立：先建立的话，
     //    loadInitialContent 触发的 designer's change 事件会被算成
     //    「用户新增了字段」，打开一个旧表单就弹一次关联框。
     await loadRetiredFields();
@@ -303,9 +303,9 @@ async function applyContentToDesigner(content: any) {
     return;
   }
 
-  // 20260629-陈伟华-关键修复：fc-designer 的菜单/拖拽规则是**异步**注册到 data.dragRuleList 的。
+  // 20260629-陈伟华-关键修复：fc-designer 的菜单/拖拽规则是异步注册到 data.dragRuleList 的。
   // 如果在 dragRuleList 还没就绪时调用 setRule(rules)，loadRule 里查不到对应 type 的 config，
-  // 所有 rule 都会走 defaultDrag 兜底，生成空配置 → 画布上**什么都显示不出来**（但 setRule 成功，
+  // 所有 rule 都会走 defaultDrag 兜底，生成空配置 → 画布上什么都显示不出来（但 setRule 成功，
   // designer.getJson() 也能读出 rule 数组，看起来一切正常）。
   // 因此必须在 dragRuleList 已经有内容之后才灌入，否则继续等待。
   const tryApply = (retries: number) => {
@@ -560,19 +560,19 @@ async function handleSaveCommand(command: 'current' | 'newVersion') {
     await loadFormDetail();
     // 20261013-chenweihua: 启动建表状态轮询
     //
-    // 为什么必须轮询而不是只看 tableName：建表是**异步**的（后端
+    // 为什么必须轮询而不是只看 tableName：建表是异步的（后端
     // ensurePhysicalTableAsync 走线程池），此刻 tableName 要么是空的
-    // （首次建表）要么是**上一版本的旧值**（新增版本）。
+    // （首次建表）要么是上一版本的旧值（新增版本）。
     // 直接 toast 旧表名会让用户以为新表已建好 —— 这正是原来
     // 「保存成功但表没建起来，用户毫无感知」的根源。
-    // ⚠️ 这里刻意不 await：轮询本身要跑最多 60s，await 会把保存按钮
+    // 这里刻意不 await：轮询本身要跑最多 60s，await 会把保存按钮
     //   卡在 saving 状态 60s。poll 内部已自带异常吞掉（catch 不抛），
     //   且 composable 内部用代次标记防止竞态，无需调用方 await。
     if (currentFormIdNum) {
       pollTableSyncStatus(String(currentFormIdNum), savedVersion).catch(() => undefined);
     }
     // 20261003-chenweihua-计划 C2：toast 追加物理表名（loadFormDetail 刚刷新 tableName）
-    // 🔴 措辞调整：这里不宣称「物理表已建好」，只说「内容已保存」。
+    // 措辞调整：这里不宣称「物理表已建好」，只说「内容已保存」。
     //    建表进度由 TableSyncNotice 组件负责，两者语义不重叠。
     ElMessage.success(
       `${saveAsNewVersion ? `已保存为新版本 V${savedVersion}` : '表单内容保存成功'}${tableName.value ? `（当前物理表：${tableName.value}）` : ''}`
@@ -671,16 +671,14 @@ function onDesignerChanged() {
   scheduleAssociateCheck();
 }
 
-// =====================================================================
 // 20261013-chenweihua: 同名字段关联检测（批次 B5 / FE5.6）
-// =====================================================================
 
 /**
- * 🔴 为什么不复用 fc-designer 的 @create/@drag 载荷
+ *  为什么不复用 fc-designer 的 @create/@drag 载荷
  *
- * create 事件传的是**被参照的那个兄弟节点**（`vm.emit('create', top.parent)`，
+ * create 事件传的是被参照的那个兄弟节点（`vm.emit('create', top.parent)`，
  * 见 FcDesigner.vue:1847/1912），不是新插入的那个节点 —— 载荷里的
- * `field` 是**旧字段**的。拖拽新增走 drag 事件，载荷是
+ * `field` 是旧字段的。拖拽新增走 drag 事件，载荷是
  * `{ item, dragRule }`，同样没有新节点的 field。
  * 所以两条路都拿不到「新字段是谁」，只能自己 diff。
  */
@@ -715,7 +713,7 @@ function readDesignerFields(): { names: Set<string>; titleToField: Map<string, s
   }
   const names = new Set<string>();
   const titleToField = new Map<string, string>();
-  // 🔴 手写递归而不是只遍历顶层：form-create 的 rule 是嵌套树
+  // 手写递归而不是只遍历顶层：form-create 的 rule 是嵌套树
   //    （DragTool / 子表单 / 数组容器都会带 children），
   //    只看顶层会漏掉嵌在容器里的字段，导致「检测不到同名」。
   const walk = (list: any[]) => {
@@ -744,7 +742,7 @@ function currentFormKey(): string {
 /**
  * 找出本次新增的、且与历史退役字段同名的字段
  *
- * ⚠️ 匹配依据是**标题**（用户看到的「备注」）而不是 field 名：
+ *  匹配依据是标题（用户看到的「备注」）而不是 field 名：
  *   form-create 的 field 由 uniqueId() 随机生成，新拖进来的组件
  *   几乎不可能撞上历史 field 名；真正会「同名」的是用户给了同样的标题。
  *
@@ -757,7 +755,7 @@ function detectNewSameNameField(): { field: string; title: string; candidates: R
   if (!snapshot) return null;
 
   if (!associateBaselineReady) {
-    // 🔴 首次进入 / 加载历史内容后只记基线，不弹窗 ——
+    // 首次进入 / 加载历史内容后只记基线，不弹窗 ——
     //    否则打开一个已有退役字段的旧表单就会莫名其妙弹一次。
     knownFieldNames = snapshot.names;
     associateBaselineReady = true;
@@ -780,7 +778,7 @@ function detectNewSameNameField(): { field: string; title: string; candidates: R
     return null;
   }
 
-  // 🔴 用 find 而不是 for + continue：项目 ESLint 禁 continue
+  // 用 find 而不是 for + continue：项目 ESLint 禁 continue
   //    （no-continue，理由是 continue 会跳过清理逻辑，容易漏副作用）。
   //    这里每个候选分支确实只是「不匹配，换下一个」，find 的语义完全等价。
   const hit = addedFields
@@ -809,7 +807,7 @@ function findTitleOfField(snapshot: { titleToField: Map<string, string> }, field
 /**
  * 拉取当前表单的退役字段并缓存
  *
- * ⚠️ 不抛异常：查不到退役字段只是「本次没有关联候选」，
+ *  不抛异常：查不到退役字段只是「本次没有关联候选」，
  *   属于正常情况（比如表单从没删过字段），不该打断用户编辑。
  */
 async function loadRetiredFields(): Promise<void> {
@@ -826,9 +824,9 @@ async function loadRetiredFields(): Promise<void> {
 /**
  * 排一次关联检测（防抖）
  *
- * 🔴 必须防抖 + nextTick：设计器一次拖拽会连续触发
+ *  必须防抖 + nextTick：设计器一次拖拽会连续触发
  *    `drag` → `create`/DOM 更新 → `change-field`，
- *    直接同步读 getJson() 会读到**还没插入新节点**的快照，
+ *    直接同步读 getJson() 会读到还没插入新节点的快照，
  *    于是 addedFields 恒为空，弹窗永远不出现。
  */
 function scheduleAssociateCheck() {
@@ -859,14 +857,14 @@ async function runAssociateCheck() {
 /** 用户在弹窗里点了确定 */
 async function handleAssociateConfirm(payload: { associate: boolean; oldField?: string; oldVersion?: number }) {
   const formKey = currentFormKey();
-  // 🔴 无论选了什么都要关弹窗；独立字段也是一个明确决定，不关会让用户
+  // 无论选了什么都要关弹窗；独立字段也是一个明确决定，不关会让用户
   //    以为「取消」才是唯一的出路。
   associateDialogVisible.value = false;
   associateCandidates.value = [];
 
   if (!payload.associate || !payload.oldField) {
     // 独立字段：什么都不用做，也不调接口。
-    // ⚠️ 这里绝不能顺手调 saveFieldRename 传空 oldField ——
+    // 这里绝不能顺手调 saveFieldRename 传空 oldField ——
     //    那会在 fe_frm_field_rename 落一条指向空字段的脏映射。
     return;
   }
@@ -884,7 +882,7 @@ async function handleAssociateConfirm(payload: { associate: boolean; oldField?: 
     });
     ElMessage.success('已关联到历史字段，历史数据将立即可见');
   } catch (e: any) {
-    // 🔴 关联失败必须明确告知且**给出下一步**：用户已经点了确定，
+    // 关联失败必须明确告知且给出下一步：用户已经点了确定，
     //    静默失败会让他以为关联成功，查数据时才发现历史值还是空的。
     ElMessage.error(e?.message || '建立字段关联失败，表单内容不受影响，可保存后重新关联');
   } finally {
@@ -921,14 +919,14 @@ function formatDate(dateStr?: string): string {
          存储策略：
          - 后端是唯一权威。刷新页面 / 首次进入 → 从后端 GET formContent。
          - localStorage 只缓存「编辑草稿」（防误关浏览器），保存成功后清空。
-         - config.exitConfirm=false：关闭 fc-designer 自带的 onbeforeunload 弹窗。 
+         - config.exitConfirm=false：关闭 fc-designer 自带的 onbeforeunload 弹窗。
 -->
     <!--
  20260629-陈伟华-注释：
          - exitConfirm=false 关闭 fc-designer 自带的关闭确认弹窗
          - showSaveBtn=false 隐藏内置"保存"按钮（我们有自己的"保存"按钮）
          - showPreviewBtn=true 保留内置"预览"按钮（已通过全局 CSS 全屏化）
-         - showInputData=false 隐藏内置"输入数据"开关（跟我们的"预览"功能重叠） 
+         - showInputData=false 隐藏内置"输入数据"开关（跟我们的"预览"功能重叠）
 -->
     <FcDesigner
       ref="designerRef"
@@ -969,7 +967,7 @@ function formatDate(dateStr?: string): string {
           <!-- 版本选择器（保存按钮左边） -->
           <!--
  20260629-陈伟华-改：选择哪个版本 → 加载哪个版本的数据。
-               只有 1 个版本时也显示，这样用户能直观看到当前版本号。 
+               只有 1 个版本时也显示，这样用户能直观看到当前版本号。
 -->
           <ElSelect
             v-if="versions.length > 0"
@@ -1009,7 +1007,7 @@ function formatDate(dateStr?: string): string {
           <!--
  状态标签 - 20260629-陈伟华-移除：isSaved 状态不够准确
                （进入页面即 true，拖入新组件未重置），留着容易误导用户，
-               且与内置保存按钮无绑定关系，独立逻辑意义不大。 
+               且与内置保存按钮无绑定关系，独立逻辑意义不大。
 -->
         </div>
       </template>
@@ -1018,9 +1016,9 @@ function formatDate(dateStr?: string): string {
     <!--
  20261013-chenweihua-同名字段关联弹窗（批次 B5 / FE5.5 + FE5.6）
 
-  🔴 挂在外层而不是 FcDesigner 的插槽里：它是 modal，
+   挂在外层而不是 FcDesigner 的插槽里：它是 modal，
      放插槽内会被设计器的 overflow 裁掉、层级也会被工具栏压住。
-     🔴 组件内部默认选中「新建独立字段」（RK5 硬性要求），
+      组件内部默认选中「新建独立字段」（RK5 硬性要求），
         绝不能改成默认关联 —— 详见 FieldAssociateDialog.vue 文件头。
 -->
     <FieldAssociateDialog
@@ -1078,7 +1076,7 @@ function formatDate(dateStr?: string): string {
 <!--
  20260629-陈伟华-全屏预览覆盖样式：fc-designer 自带的预览弹窗宽度写死 80%，
      这里通过非 scoped 的全局样式强制拉满到 100vw × 100vh。
-     不影响组件内其他样式。 
+     不影响组件内其他样式。
 -->
 <style lang="scss">
 .el-dialog._fd-preview-dialog {

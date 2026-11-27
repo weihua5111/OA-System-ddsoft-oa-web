@@ -121,7 +121,7 @@ export interface FlowApprovalData {
   approvalResultText?: string;
   formDataJson?: string;
 
-  // ===== lowercase 兼容旧端页面（通过 adaptTaskToApproval 从 camelCase 复制） =====
+  // lowercase 兼容旧端页面（通过 adaptTaskToApproval 从 camelCase 复制）
   taskid?: string;
   instid?: string;
   procid?: string;

@@ -7,7 +7,7 @@
  * 素材工厂（拖入画布的初值）与 Viewer / 设置面板共用本文件，
  * 避免「渲染用一套默认值、设置面板回显另一套」的漂移。
  *
- * ⚠️ 默认值只写 `type`：大厅未配置的字段由 wecom-hall 自己回退到文案/多语言默认值
+ *  默认值只写 `type`：大厅未配置的字段由 wecom-hall 自己回退到文案/多语言默认值
  * （如 `$t('wecom.hallWelcome')`）。若在这里写死中文默认，会把多语言与默认样式覆盖掉。
  */
 import type { BusinessComponentConfig } from './index';
@@ -48,7 +48,7 @@ export interface AffairsHallConfig extends BusinessComponentConfig {
   systemSubtitle?: string;
   /** 主题色（写入 --hall-primary） */
   themeColor?: string;
-  /** Logo 图片地址（为空时用 🏛️ 兜底） */
+  /** Logo 图片地址（为空时用 兜底） */
   logoUrl?: string;
   /** 顶部导航绑定的菜单管理 ID */
   menuBinding?: string;

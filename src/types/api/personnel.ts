@@ -118,7 +118,7 @@ export interface WageItemPO {
   month?: number;
   /** 出勤天数 */
   attendanceDays?: number;
-  // ===== 收入项 =====
+  // 收入项
   /** 基本薪资 */
   basePay?: number;
   /** 绩效薪资 */
@@ -141,7 +141,7 @@ export interface WageItemPO {
   otherAllowance?: number;
   /** 应发工资（自动计算） */
   netPay?: number;
-  // ===== 扣除项 =====
+  // 扣除项
   /** 社保扣款 */
   socialSecurity?: number;
   /** 公积金 */
@@ -639,7 +639,7 @@ export interface FieldMappingConfig {
   options?: Array<{ label: string; value: any }>;
 }
 
-// ==================== 个人档案相关类型 ====================
+// 个人档案相关类型
 
 /** 用户档案 VO */
 export interface UserArchiveVO {

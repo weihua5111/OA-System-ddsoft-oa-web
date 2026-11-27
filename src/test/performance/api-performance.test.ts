@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiPerformanceResult, ApiRequestMetric } from './types';
 
-// ============= 测试配置 =============
+// 测试配置
 
 /** API 性能阈值 */
 interface ApiThreshold {
@@ -91,7 +91,7 @@ const TEST_APIS: ApiTestConfig[] = [
   { name: '获取健康状态', url: '/monitor/health', method: 'GET', expectedResponseTime: 300, critical: false }
 ];
 
-// ============= 模拟 API 响应时间 =============
+// 模拟 API 响应时间
 
 /**
  * 模拟 API 响应时间
@@ -154,7 +154,7 @@ function simulateApiPerformance(config: ApiTestConfig): ApiPerformanceResult {
   return result;
 }
 
-// ============= 测试模块 =============
+// 测试模块
 
 describe('API 性能测试', () => {
   const allResults: ApiPerformanceResult[] = [];
@@ -393,7 +393,7 @@ describe('API 性能测试', () => {
   });
 });
 
-// ============= API 响应时间统计测试 =============
+// API 响应时间统计测试
 
 describe('API 响应时间统计', () => {
   it('API 平均响应时间应在可接受范围内', () => {
@@ -435,7 +435,7 @@ describe('API 响应时间统计', () => {
   });
 });
 
-// ============= 批量操作性能测试 =============
+// 批量操作性能测试
 
 describe('批量操作性能测试', () => {
   it('批量查询性能应在可接受范围内', () => {
@@ -487,7 +487,7 @@ describe('批量操作性能测试', () => {
   });
 });
 
-// ============= 并发性能测试 =============
+// 并发性能测试
 
 describe('并发性能测试', () => {
   it('并发请求不应导致性能显著下降', () => {
@@ -528,6 +528,6 @@ describe('并发性能测试', () => {
   });
 });
 
-// ============= 导出测试结果类型 =============
+// 导出测试结果类型
 
 export type { ApiTestConfig, ApiThreshold, ApiPerformanceResult };

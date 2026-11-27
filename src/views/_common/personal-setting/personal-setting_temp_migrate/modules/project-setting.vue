@@ -11,7 +11,7 @@ const message = useMessage();
 const loading = ref(false);
 const saving = shallowRef(false);
 
-// ========== 接口定义 ==========
+// 接口定义
 interface TaskFormField {
   /** 优先级 */
   priority: boolean;
@@ -97,7 +97,7 @@ interface ProjectTaskConfig {
   projectFormFields: ProjectFormField;
 }
 
-// ========== 任务新建表单字段开启设置 ==========
+// 任务新建表单字段开启设置
 const taskFormFields = reactive<TaskFormField>({
   priority: true,
   relatedProject: true,
@@ -121,7 +121,7 @@ const taskFormFields = reactive<TaskFormField>({
   ccPerson: true
 });
 
-// ========== 项目新建表单字段开启设置 ==========
+// 项目新建表单字段开启设置
 const projectFormFields = reactive<ProjectFormField>({
   priority: true,
   relatedProject: true,
@@ -142,7 +142,7 @@ const projectFormFields = reactive<ProjectFormField>({
   okrTarget: true
 });
 
-// ========== 数据加载 ==========
+// 数据加载
 async function loadData() {
   loading.value = true;
   try {
@@ -156,7 +156,7 @@ async function loadData() {
   }
 }
 
-// ========== 保存任务表单配置 ==========
+// 保存任务表单配置
 async function handleSaveTaskForm() {
   if (saving.value) return;
   saving.value = true;
@@ -171,7 +171,7 @@ async function handleSaveTaskForm() {
   }
 }
 
-// ========== 保存项目表单配置 ==========
+// 保存项目表单配置
 async function handleSaveProjectForm() {
   if (saving.value) return;
   saving.value = true;
@@ -186,7 +186,7 @@ async function handleSaveProjectForm() {
   }
 }
 
-// ========== 保存全部配置 ==========
+// 保存全部配置
 async function handleSaveAll() {
   if (saving.value) return;
   saving.value = true;
@@ -205,7 +205,7 @@ async function handleSaveAll() {
   }
 }
 
-// ========== 重置任务表单配置 ==========
+// 重置任务表单配置
 function handleResetTaskForm() {
   taskFormFields.priority = true;
   taskFormFields.relatedProject = true;
@@ -230,7 +230,7 @@ function handleResetTaskForm() {
   message.success($t('common.resetSuccess'));
 }
 
-// ========== 重置项目表单配置 ==========
+// 重置项目表单配置
 function handleResetProjectForm() {
   projectFormFields.priority = true;
   projectFormFields.relatedProject = true;

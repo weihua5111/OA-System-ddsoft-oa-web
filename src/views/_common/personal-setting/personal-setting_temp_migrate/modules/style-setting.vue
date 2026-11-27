@@ -49,11 +49,11 @@ defineOptions({
 
 const message = useMessage();
 
-// ========== 加载状态 ==========
+// 加载状态
 const loading = ref(false);
 const saving = ref(false);
 
-// ========== 样式配置数据 ==========
+// 样式配置数据
 interface StyleConfig {
   id?: string | number;
   flowCss?: string;
@@ -150,7 +150,7 @@ const menuAddressSuffixOptions = [
   { label: 'vw', value: '3' }
 ];
 
-// ========== 用户/部门选择器 ==========
+// 用户/部门选择器
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const deptSelectorVisible = ref(false);
 const currentSkinIndex = ref(0);
@@ -194,7 +194,7 @@ function handleDeptConfirm(depts: DeptItem[]) {
   }
 }
 
-// ========== 肤色列表操作 ==========
+// 肤色列表操作
 function addSkinItem() {
   skinList.value.push({
     name: '',
@@ -216,7 +216,7 @@ function removeSkinItem(index: number, id?: string | number) {
   }
 }
 
-// ========== 加载数据 ==========
+// 加载数据
 async function loadData() {
   loading.value = true;
   try {
@@ -270,7 +270,7 @@ async function loadData() {
   }
 }
 
-// ========== 保存方法 ==========
+// 保存方法
 async function handleSaveSkin(item: SkinItem, index: number) {
   if (!item.name) {
     message.warning($t('page.personalSetting.style.skinNameRequired'));
@@ -339,7 +339,7 @@ async function handleSaveMenu() {
   }
 }
 
-// ========== 折叠图标上传 ==========
+// 折叠图标上传
 function handleIconUpload({ file }: { file: any }) {
   if (file.status === 'uploading') return;
 
@@ -364,7 +364,7 @@ function handleDeleteIcon() {
   styleConfig.collapseIcon = '';
 }
 
-// ========== 移除用户/部门 ==========
+// 移除用户/部门
 function removeUser(index: number, userIndex: number) {
   skinList.value[index].useMemberList.splice(userIndex, 1);
 }
@@ -373,7 +373,7 @@ function removeDept(index: number, deptIndex: number) {
   skinList.value[index].departmentList.splice(deptIndex, 1);
 }
 
-// ========== 生命同期 ==========
+// 生命同期
 onMounted(() => {
   loadData();
 });

@@ -3,19 +3,19 @@
  * OKR KR 详情（O6）
  *
  * 20261106-chenweihua：接线真实契约，七处纠正
- * 1. 🔴 取数按 id 单查（`fetchKeyResultById` / `fetchCheckinHistory` / `fetchChainByKr` /
+ * 1. 取数按 id 单查（`fetchKeyResultById` / `fetchCheckinHistory` / `fetchChainByKr` /
  *    `fetchBlockersByKr` / `fetchScoreByKr`）。旧写法把全部 KR、全部打卡、全部阻塞、全部评分
  *    拉回前端再 filter —— 数据量一涨，详情页就是全仓最慢的一页，且口径与列表页不一致。
- * 2. 🔴 无 id 提示后回列表，不再兜底到「列表第一条」。接了真接口，兜底展示的是**另一条 KR** 的数据。
- * 3. 🔴 只读判据换成后端真实的那一条：`assertCycleWritable` 只拦 `cycle.status === 'archived'`。
+ * 2. 无 id 提示后回列表，不再兜底到「列表第一条」。接了真接口，兜底展示的是另一条 KR 的数据。
+ * 3. 只读判据换成后端真实的那一条：`assertCycleWritable` 只拦 `cycle.status === 'archived'`。
  *    旧的 `kr.status === 'DONE' && kr.cycleId === 'c2'` 是 mock 时代写死的常量，
  *    真环境里既锁不住已归档周期，又会把没归档的 KR 误锁。
  * 4. 字段名与入参对齐后端：`cycleWeek`（不是 week）、`progressDesc`（不是 progressNote）、
  *    `adjustReason`（不是 finalReason）；`finalizeScore` 是 (id, finalScore, adjustReason) 三参。
  *    旧代码传的 `finalAchievement` 后端没有这一列。
- * 5. 阻塞从只读列表换成 `KrBlockerPanel`：后端 6 个阻塞写接口此前在前端**零调用方**，整个能力不可达。
+ * 5. 阻塞从只读列表换成 `KrBlockerPanel`：后端 6 个阻塞写接口此前在前端零调用方，整个能力不可达。
  * 6. 表单下沉 `KrFormDrawer`、头部下沉 `KrDetailHeader`，与列表页共用同一套校验与展示口径。
- * 7. 🔴 打卡周次走 `clampedCycleWeek`：后端对超出 `[1, weekCount]` 的周次直接报「打卡周次超出周期范围」。
+ * 7. 打卡周次走 `clampedCycleWeek`：后端对超出 `[1, weekCount]` 的周次直接报「打卡周次超出周期范围」。
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -136,7 +136,7 @@ const sectionErrors = ref<string[]>([]);
 /**
  * 上下文接口（所属目标、所属周期）取不到只降级显示，不该让整页报错：
  * KR 本身已经拿到，目标只用于面包屑，周期只用于周次文案与只读判据。
- * 这两条**不进** sectionErrors —— 它们本来就是设计好的降级，报出来只是噪音。
+ * 这两条不进 sectionErrors —— 它们本来就是设计好的降级，报出来只是噪音。
  */
 async function quiet<T>(task: Promise<ApiResult<T>>): Promise<T | null> {
   try {
@@ -150,7 +150,7 @@ async function quiet<T>(task: Promise<ApiResult<T>>): Promise<T | null> {
  * 单个区块的取数：失败只影响自己那一块。
  *
  * 20261110-chenweihua（审计 B10）：旧写法八条并发里只有目标/周期包了 `quiet()`，
- * 其余六条直接抛进 `load()` 的 catch，于是「阻塞项接口 403」会把**已经取到的 KR 详情**
+ * 其余六条直接抛进 `load()` 的 catch，于是「阻塞项接口 403」会把已经取到的 KR 详情
  * 一起变成整页错误态 —— 一个区块的权限/故障注销了整页，用户既看不到 KR，
  * 也看不到其余七个正常区块。现在每条独立捕获：拿不到就留各自的空态，
  * 同时把原因如实记进 {@link sectionErrors}，不做静默兜底（v3.1 §5.4 要求显式抛错）。
@@ -181,7 +181,7 @@ async function loadRelations(target: OkrKeyResult): Promise<void> {
   objective.value = objectiveRes;
   cycle.value = cycleRes;
   /**
-   * 时间线倒序：主序是**打卡日期**，同一天再按落库时间倒序
+   * 时间线倒序：主序是打卡日期，同一天再按落库时间倒序
    * （20261110-chenweihua 审计 B5）。
    * 旧主序用 cycleWeek，但日卡的 cycleWeek 恒为占位 0（后端 DAY_CYCLE_WEEK），
    * 结果所有日卡被整体压到周卡之后：既不是时间倒序，每行还都写着「第 0 周」。
@@ -227,7 +227,7 @@ onMounted(load);
 // 本页与列表页的任一写操作后重取（store.notifyWritten 里已 bump）
 watch(() => store.version, load);
 
-/* ---------- 展示派生 ---------- */
+/* 展示派生 */
 
 /** 提交打卡用的周次，与头部展示同源 */
 const weekInfo = computed(() => (cycle.value === null ? null : clampedCycleWeek(cycle.value)));
@@ -242,7 +242,7 @@ const latestCheckin = computed(() => checkins.value[0] ?? null);
 /** 编辑抽屉里的「所属目标」只读展示用；后端 update 不覆盖 objectiveId，故不给下拉 */
 const editObjectiveOptions = computed(() => (objective.value === null ? [] : [objective.value]));
 
-/* ---------- 写操作 ---------- */
+/* 写操作 */
 
 /** 写操作的唯一出口：串行化提交，成功走 notifyWritten（弹提示 + bump 版本触发重取） */
 async function runWrite(task: () => Promise<unknown>, message: string): Promise<boolean> {
@@ -333,20 +333,20 @@ function goCheckinForm(): void {
   checkinAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-/* ---------- 关联任务 / 新建任务 ---------- */
+/* 关联任务 / 新建任务 */
 
 /**
  * 「关联业务对象」面板里勾中的任务，仍然写老的 `fe_okr_task_link`。
  *
  * 20261110-chenweihua：为什么任务不进通用关联表 —— `linkType` / `milestoneFlag` / `sortOrder`
  * 是 KR 拆解口径的业务列，链路视图、里程碑达成率、`/okr/link/profile` 的统计全部读这张表；
- * 并进 `fe_okr_relation` 会让上面这些统计静默失去数据。所以八类入口只是**界面合并**，
+ * 并进 `fe_okr_relation` 会让上面这些统计静默失去数据。所以八类入口只是界面合并，
  * 存储仍按语义分流，用户不需要知道背后是两张表。
  *
  * 不给 linkType，走后端默认的 support：milestone 的语义是「这条任务就是这个 KR 的里程碑」，
  * 那该由 KR 分解任务去写，手工关联顺手写成里程碑会让分解率统计虚高。
  *
- * 🔴 逐条并发提交并各自吞错：选择器是多选，一次勾 5 条里有 1 条重复关联时，
+ *  逐条并发提交并各自吞错：选择器是多选，一次勾 5 条里有 1 条重复关联时，
  * 若整批 reject，剩下的 4 条其实已经落库、页面却不刷新，用户看到「失败」会再点一次
  * 造成更多重复。这里成功几条就刷几条，并把第一条真实错误原样提示。
  */
@@ -385,7 +385,7 @@ function openBlockerCreate(): void {
   blockerPanelRef.value?.openCreate();
 }
 
-/* ---------- 支撑计划（五级结构第四层） ---------- */
+/* 支撑计划（五级结构第四层） */
 
 /** 计划弹框的显隐；本页只能建本 KR 的计划，所以弹框里的「所属 KR」是单选不可换 */
 const showPlanForm = ref(false);

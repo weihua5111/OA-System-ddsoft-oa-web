@@ -15,7 +15,7 @@
 import type { AxiosRequestConfig } from 'axios';
 import { getLocale } from '@/utils/format';
 
-// ============= 类型定义 =============
+// 类型定义
 
 /** 性能指标基类 */
 export interface PerformanceMetric {
@@ -121,7 +121,7 @@ export interface MonitorConfig {
   sampleRate: number;
 }
 
-// ============= 常量定义 =============
+// 常量定义
 
 /** 默认性能阈值 */
 export const DEFAULT_THRESHOLDS: PerformanceThreshold = {
@@ -143,7 +143,7 @@ export const DEFAULT_CONFIG: MonitorConfig = {
   sampleRate: 1.0
 };
 
-// ============= 性能监控器类 =============
+// 性能监控器类
 
 /**
  * 性能监控器
@@ -478,7 +478,7 @@ export class PerformanceMonitor {
   }
 }
 
-// ============= FPS 观察器 =============
+// FPS 观察器
 
 /**
  * FPS 观察器
@@ -570,7 +570,7 @@ class FPSObserver {
   };
 }
 
-// ============= 辅助函数 =============
+// 辅助函数
 
 /**
  * 创建性能监控器实例
@@ -717,7 +717,7 @@ export function formatPerformanceReport(report: PerformanceReport): string {
   return lines.join('\n');
 }
 
-// ============= Vue 组合式函数 =============
+// Vue 组合式函数
 
 /**
  * Vue 组合式函数：组件渲染性能监控

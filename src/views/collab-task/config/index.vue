@@ -53,7 +53,7 @@ const message = useMessage();
 const { hasAuth } = useAuth();
 const canEdit = hasAuth(TASK_PERMS.update.code);
 
-/* ---- 自定义字段 ---- */
+/* 自定义字段 */
 const fields = ref<TaskFieldDef[]>([]);
 const showField = ref(false);
 const fieldForm = ref<TaskFieldDef>({ fieldKey: '', fieldName: '', fieldType: 'text', required: 0, options: '[]' });
@@ -71,7 +71,7 @@ async function saveField() {
   loadFields();
 }
 
-/* ---- 状态工作流 ---- */
+/* 状态工作流 */
 const statusConfigs = ref<TaskStatusConfig[]>([]);
 const showStatus = ref(false);
 const statusJson = ref('');
@@ -110,7 +110,7 @@ async function saveStatus() {
   }
 }
 
-/* ---- 标签 ---- */
+/* 标签 */
 const tags = ref<TaskTag[]>([]);
 const showTag = ref(false);
 const tagForm = ref<TaskTag>({ name: '', color: '#2080f0' });
@@ -124,7 +124,7 @@ async function saveTagItem() {
   loadTags();
 }
 
-/* ---- 任务集 ---- */
+/* 任务集 */
 const sets = ref<{ id?: string; projectId: string; name: string }[]>([]);
 const showSet = ref(false);
 const setForm = ref({ projectId: '', name: '' });
@@ -138,7 +138,7 @@ async function saveSetItem() {
   loadSets();
 }
 
-/* ---- 自动化 ---- */
+/* 自动化 */
 const automations = ref<TaskAutomation[]>([]);
 const showAuto = ref(false);
 const autoForm = ref<TaskAutomation>({
@@ -158,7 +158,7 @@ async function saveAuto() {
   loadAutomations();
 }
 
-/* ---- 模板 ---- */
+/* 模板 */
 const templates = ref<{ id?: string; name: string; description?: string; createTime?: string }[]>([]);
 async function loadTemplates() {
   templates.value = (await fetchTemplates()).data;
@@ -167,7 +167,7 @@ async function useTemplate(id: string) {
   await instantiateTemplate(id);
 }
 
-/* ---- 收集表单 ---- */
+/* 收集表单 */
 const forms = ref<TaskForm[]>([]);
 const showForm = ref(false);
 const formForm = ref<TaskForm>({ name: '', projectId: '' });

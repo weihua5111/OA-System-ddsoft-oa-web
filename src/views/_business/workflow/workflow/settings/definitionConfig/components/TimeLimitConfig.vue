@@ -59,19 +59,19 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 用户选择器 ====================
+// 用户选择器
 /** 用户选择器ref */
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
 /** 指定人列表（多选用户） */
 const assignUserList = ref<UserItem[]>([]);
 
-// ==================== 状态 ====================
+// 状态
 
 /** 指定步骤列表 */
 const assignStepUserModel = ref<Array<{ label: string; value: string }>>([]);
 
-// ==================== 星期选项 ====================
+// 星期选项
 
 const weekDayOptions = [
   { label: '周一', value: 1 },
@@ -83,14 +83,14 @@ const weekDayOptions = [
   { label: '周日', value: 7 }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 排除的周日期值 */
 const weekDayExcludeValue = computed(() => {
   return props.timeLimitConfig.weekDayExclude || [];
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新限时配置 */
 function updateConfig(key: keyof TimeLimitConfig, value: unknown) {

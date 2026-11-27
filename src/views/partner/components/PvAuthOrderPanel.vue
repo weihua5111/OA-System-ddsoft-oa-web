@@ -84,7 +84,7 @@ const columns: DataTableColumns<ChannelOrder> = [
   }
 ];
 
-// ---------------------------------------------------------------- 新建订单（入口预检）
+// 新建订单（入口预检）
 const show = ref(false);
 const form = ref({
   partnerId: null as string | null,

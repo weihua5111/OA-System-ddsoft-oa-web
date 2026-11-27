@@ -1,13 +1,17 @@
 <script setup lang="ts">
 // 20261127-chenweihua：我的工时 —— pmWorklogApi.my 服务端分页 + 状态/日期筛选 + 记工时弹窗。
 // 草稿/已驳回可提交（submit）与删除（remove）；已提交/已通过只读（后端同口径）。
-import { computed, h, onMounted, ref } from 'vue';
+import { computed, h, onMounted, ref, watch } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { useMessage } from 'naive-ui';
 import { pmProjectApi, pmWorklogApi } from '@/service/api/pm';
 import type { PmWorklog } from '@/types/api/pm';
 import { WORKLOG_STATUS_LABEL, WORK_TYPE_LABEL } from '@/views/pm/index/components/pmData';
 import WorklogModal from './WorklogModal.vue';
+
+// 20261127-chenweihua：状态/日期筛选控件移到页级页签栏同排（NTabs suffix 槽），
+// 这里只接收筛选值，并对外暴露「记工时」入口——弹窗与保存后刷新仍归本组件管。
+const props = defineProps<{ status: string | null; dateRange: [string, string] | null }>();
 
 defineOptions({ name: 'PmMyWorklogsTab' });
 
@@ -19,22 +23,18 @@ const rows = ref<PmWorklog[]>([]);
 const total = ref(0);
 const page = ref(1);
 const pageSize = 20;
-const statusFilter = ref<string | null>(null);
-const dateRange = ref<[string, string] | null>(null);
 const projectNames = ref<Record<string, string>>({});
 const busyId = ref('');
 const modalShow = ref(false);
-
-const statusOptions = Object.entries(WORKLOG_STATUS_LABEL).map(([value, label]) => ({ label, value }));
 
 async function load() {
   loading.value = true;
   failed.value = false;
   try {
     const data = await pmWorklogApi.my({
-      status: statusFilter.value || undefined,
-      dateFrom: dateRange.value?.[0] || undefined,
-      dateTo: dateRange.value?.[1] || undefined,
+      status: props.status || undefined,
+      dateFrom: props.dateRange?.[0] || undefined,
+      dateTo: props.dateRange?.[1] || undefined,
       pageNum: page.value,
       pageSize
     });
@@ -66,10 +66,19 @@ async function loadProjectNames() {
   }
 }
 
-function onFilterChange() {
-  page.value = 1;
-  load();
+// 筛选值变化：回到第一页重拉，避免停在超出范围的老页码
+watch(
+  () => [props.status, props.dateRange],
+  () => {
+    page.value = 1;
+    load();
+  }
+);
+
+function openCreate() {
+  modalShow.value = true;
 }
+defineExpose({ openCreate });
 
 function onPageChange(p: number) {
   page.value = p;
@@ -176,28 +185,6 @@ onMounted(() => {
 
 <template>
   <div class="worklogs-tab">
-    <div class="filter-bar">
-      <NSelect
-        v-model:value="statusFilter"
-        :options="statusOptions"
-        placeholder="全部状态"
-        clearable
-        size="small"
-        class="status-select"
-        @update:value="onFilterChange"
-      />
-      <NDatePicker
-        v-model:formatted-value="dateRange"
-        type="daterange"
-        value-format="yyyy-MM-dd"
-        size="small"
-        clearable
-        class="date-range"
-        @update:formatted-value="onFilterChange"
-      />
-      <NButton size="small" type="primary" class="add-btn" @click="modalShow = true">记工时</NButton>
-    </div>
-
     <NAlert v-if="failed" type="error" title="工时记录加载失败">
       <button type="button" class="pv-link" @click="load">重试</button>
     </NAlert>
@@ -231,20 +218,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.status-select {
-  width: 140px;
-}
-.date-range {
-  width: 260px;
-}
-.add-btn {
-  margin-left: auto;
 }
 .worklogs-tab :deep(.cell-actions) {
   display: flex;

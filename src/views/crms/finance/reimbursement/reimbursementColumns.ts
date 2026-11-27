@@ -97,7 +97,7 @@ export function buildReimbursementColumns(
       ellipsis: { tooltip: true },
       render: (row: CrmReimbursement) => formatCrmText(row.remark)
     },
-    // ---- 以下是「列表⌄」面板里的可选列，默认不展示 ----
+    // 以下是「列表⌄」面板里的可选列，默认不展示
     {
       title: '审批时间',
       key: 'approveTime',

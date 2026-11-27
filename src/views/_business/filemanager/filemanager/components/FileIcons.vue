@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const fillColor = computed(() => props.color || 'currentColor');
 
-/* -------------------------------- 公共造型 -------------------------------- */
+/* 公共造型 */
 
 /** 纸张主体：右上角让位给折角 */
 const SHEET = 'M12 2v6a2 2 0 0 0 2 2h6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z';
@@ -48,7 +48,7 @@ const FOLD_GRAY = '#DDE1E7';
 /** 把 24 网格的 Fluent 图形等比缩小放进纸面下半部（居中于 12,16.3，约占纸面 55%） */
 const GLYPH_AT = 'translate(12 16.3) scale(0.55) translate(-12 -12)';
 
-/* ---------------------------- 文件夹（Windows 11 黄） ---------------------------- */
+/* 文件夹（Windows 11 黄） */
 
 /**
  * 背板：简洁的文件夹形状
@@ -65,7 +65,7 @@ const FOLDER_DARK = '#F0A62A';
 /** 前袋：Windows 11 浅琥珀黄 */
 const FOLDER_LIGHT = '#FFC93C';
 
-/* -------------------------------- 类型配置 -------------------------------- */
+/* 类型配置 */
 
 /** 办公文档：底条/字样用品牌色，折角用同色系浅色 */
 const DOCS: Partial<Record<FileIconType, { label: string; ink: string; fold: string }>> = {

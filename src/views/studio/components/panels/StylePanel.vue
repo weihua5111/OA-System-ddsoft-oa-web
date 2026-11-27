@@ -19,7 +19,7 @@
  *   2. 几何 X/Y/W/H/旋转：多选不一致显示「混合」；写入仍整批。填充等其它字段仍回显首项。
  *   3. 写入一律走 `setNodeStyle` / `setNodeField` 的合并语义：
  *      覆盖式写入会在只改填充色时把描边、阴影一起清空。
- *   4. 填充为「无」时不写 `type:'none'` 而是**不设 fill**：
+ *   4. 填充为「无」时不写 `type:'none'` 而是不设 fill：
  *      两种写法渲染结果相同，但后者让数据结构更干净（缺省即无）。
  *   5. 填充/描边/文本色可绑变量。绑上后色值由变量决定，取色器收起，先解绑再改字面量。
  *   6. 几何：键入 commit 绝对值；scrub/↑↓ 走 adjustNodeField 相对量。
@@ -131,16 +131,16 @@ function copyStyle(style: ComponentStyle | undefined): ComponentStyle {
 }
 
 /**
- * 选中对象的外观快照，**面板所有回显都从它派生**。
+ * 选中对象的外观快照，面板所有回显都从它派生。
  *
- * 为什么不写成 `nodes -> base -> fill` 那样一层层往下取：节点是**就地改写**的
+ * 为什么不写成 `nodes -> base -> fill` 那样一层层往下取：节点是就地改写的
  * （见 stores/document.ts：为了 DOM 模式的性能，节点保持普通对象，写入时改字段
  * 再 `markStruct()` 换掉 doc 的浅拷贝）。中间层一旦把节点对象原样透出去，
  * Vue 的 `hasChanged` 会判定「值没变」而不把变更往下传 —— 表现是
- * **画布改了、面板不动**：点「无描边」画布立刻出现边框，面板却仍写着「无描边」、
+ * 画布改了、面板不动：点「无描边」画布立刻出现边框，面板却仍写着「无描边」、
  * 「虚线」按钮一直禁用（M6 浏览器实测抓到的就是这个）。
  *
- * 解法是让这条链上**每一层都产出新对象**：`orderedComponents` 在 `markStruct()`
+ * 解法是让这条链上每一层都产出新对象：`orderedComponents` 在 `markStruct()`
  * 之后本来就是新数组，这里再把 `style` 及其复合字段浅拷一层即可。
  * 面板一次最多读十几个节点的几个字段，这点拷贝成本可以忽略。
  */
@@ -198,7 +198,7 @@ const ids = computed(() => view.value.ids);
  *     用户要的是稳定、可预期的纵向顺序，不是每次选中重排一次。
  *  2. 顺带修掉「点标题没反应」的故障。原实现末尾挂着
  *     `watch(ids, () => (userCollapsed = {}))`，而 `ids` 取的是
- *     `view.value.ids` —— **每次 `view` 重算都产出一个新数组**，`Object.is`
+ *     `view.value.ids` —— 每次 `view` 重算都产出一个新数组，`Object.is`
  *     必然判定「变了」。文档 version 一升（协作心跳、画布写入都会 `markStruct()`
  *     → `displayById` 重建 → `view` 重算）这个回调就触发，把手动态整体清空，
  *     表现为刚点开的分组立刻被抹回默认。
@@ -301,9 +301,7 @@ function boundToken(field: keyof TokenBinding): string {
   return node?.tokenBindings?.[field] ?? '';
 }
 
-// ============================================================
 // 圆角：统一 / 独立四向模式
-// ============================================================
 
 const radiusLinked = ref(true);
 
@@ -334,9 +332,7 @@ function onRadiusCorner(index: number, event: Event) {
   document.setNodeField(ids.value, { radius: arr as [number, number, number, number] });
 }
 
-// ============================================================
 // 填充
-// ============================================================
 
 const fill = computed<Paint | undefined>(() => view.value.fill);
 const fillType = computed<FillType>(() => fill.value?.type ?? 'none');
@@ -435,9 +431,7 @@ function onFillOpacity(event: Event) {
   patchStyle({ fill: { ...current, opacity: Math.min(1, Math.max(0, value)) } });
 }
 
-// ============================================================
 // 描边
-// ============================================================
 
 const stroke = computed<StrokeStyle | undefined>(() => view.value.stroke);
 const strokeOn = computed(() => (stroke.value?.width ?? 0) > 0);
@@ -505,9 +499,7 @@ function onLineJoin(event: Event) {
   patchStroke({ lineJoin: value });
 }
 
-// ============================================================
 // 圆角 / 透明度 / 阴影 / 混合模式
-// ============================================================
 
 // 圆角的回显与写入见上方「统一 / 独立四向」那一组（radiusAll / onRadiusAll / onRadiusCorner）。
 // 20261030 删掉这里遗留的 radiusValue / onRadius 单值版：20261012 分组改成值驱动时
@@ -559,9 +551,7 @@ function onBlendMode(event: Event) {
   patchStyle({ blendMode: value === 'normal' ? '' : value });
 }
 
-// ============================================================
 // 位置与尺寸（Figma 风格 Position / Layout）
-// ============================================================
 
 function onPositionCommit(field: 'left' | 'top', value: number) {
   if (ids.value.length === 0) return;
@@ -613,7 +603,7 @@ function toggleAspectLock() {
   <div class="studio-style-panel">
     <p v-if="view.count > 1" class="studio-panel__hint">已选中 {{ view.count }} 个对象，修改将同时应用。</p>
 
-    <!-- ===== 填充 ===== -->
+    <!-- 填充 -->
     <template v-if="showFill">
       <button type="button" class="studio-attr-section__head" @click="toggleSection('fill')">
         <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.fill }">
@@ -727,7 +717,7 @@ function toggleAspectLock() {
       </template>
     </template>
 
-    <!-- ===== 外观 ===== -->
+    <!-- 外观 -->
     <button type="button" class="studio-attr-section__head" @click="toggleSection('appearance')">
       <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.appearance }">
         <span class="i-lucide-chevron-down" />
@@ -822,7 +812,7 @@ function toggleAspectLock() {
       </div>
     </template>
 
-    <!-- ===== 描边 ===== -->
+    <!-- 描边 -->
     <button type="button" class="studio-attr-section__head" @click="toggleSection('stroke')">
       <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.stroke }">
         <span class="i-lucide-chevron-down" />
@@ -903,7 +893,7 @@ function toggleAspectLock() {
       </template>
     </template>
 
-    <!-- ===== 尺寸 ===== -->
+    <!-- 尺寸 -->
     <button type="button" class="studio-attr-section__head" @click="toggleSection('dimension')">
       <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.dimension }">
         <span class="i-lucide-chevron-down" />
@@ -943,7 +933,7 @@ function toggleAspectLock() {
       <FramePresetPicker />
     </template>
 
-    <!-- ===== 位置 ===== -->
+    <!-- 位置 -->
     <button type="button" class="studio-attr-section__head" @click="toggleSection('position')">
       <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.position }">
         <span class="i-lucide-chevron-down" />
@@ -995,10 +985,10 @@ function toggleAspectLock() {
       </div>
     </template>
 
-    <!-- ===== 超链接：由 PanelRight 经 link 插槽注入（位置之后、效果之前）。20261030 ===== -->
+    <!-- 超链接：由 PanelRight 经 link 插槽注入（位置之后、效果之前）。20261030 -->
     <slot name="link" />
 
-    <!-- ===== 效果（阴影）；便签走 StickySection 三档，此处隐藏细调。20260923-chenweihua ===== -->
+    <!-- 效果（阴影）；便签走 StickySection 三档，此处隐藏细调。20260923-chenweihua -->
     <template v-if="!hideDetailShadow">
       <button type="button" class="studio-attr-section__head" @click="toggleSection('effect')">
         <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.effect }">
@@ -1067,7 +1057,7 @@ function toggleAspectLock() {
       </template>
     </template>
 
-    <!-- ===== 混合模式 ===== -->
+    <!-- 混合模式 -->
     <button type="button" class="studio-attr-section__head" @click="toggleSection('blendMode')">
       <span class="studio-attr-section__chevron" :class="{ 'is-collapsed': collapsed.blendMode }">
         <span class="i-lucide-chevron-down" />

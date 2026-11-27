@@ -36,7 +36,7 @@ import { useTaskMiniStore } from '@/store/modules/taskMini';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
 
-// ==================== 属性 ====================
+// 属性
 
 const props = defineProps<{
   searchForm: Record<string, any>;
@@ -53,7 +53,7 @@ defineOptions({ name: 'TaskMiniListComponent' });
 const message = useMessage();
 const taskMiniStore = useTaskMiniStore();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 加载状态 */
 const dataLoading = ref(false);
@@ -72,7 +72,7 @@ const pageSize = computed(() => {
   return taskMiniStore.config?.funcShowWpage === '1' ? 10 : -1;
 });
 
-// ==================== 监听 ====================
+// 监听
 
 // 监听搜索表单变化
 watch(
@@ -84,7 +84,7 @@ watch(
   { deep: true, immediate: true }
 );
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载数据 */
 async function loadData() {

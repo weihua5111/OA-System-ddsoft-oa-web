@@ -449,7 +449,7 @@ onBeforeUnmount(() => {
     <!--
  20260802-修复：原来 :options="editorOptions" 会被 Vue 当作非 prop 属性落到 UmoEditor 根节点 <TConfigProvider>(fragment) 上，触发
          "Extraneous non-props attributes (options) were passed to component" 警告。
-         现在改用 v-bind="editorOptions"，把内部配置的每个键平铺成 UmoEditor 的真实 props（cdnUrl/locale/theme/toolbar/document 等都是 Qa 注册过的顶层 prop）。 
+         现在改用 v-bind="editorOptions"，把内部配置的每个键平铺成 UmoEditor 的真实 props（cdnUrl/locale/theme/toolbar/document 等都是 Qa 注册过的顶层 prop）。
 -->
     <UmoEditor v-if="ready" ref="editorRef" v-bind="editorOptions" @changed="handleChanged" />
     <!-- 占位：Umo 没 ready 之前显示一个 loader，给用户"加载中"反馈 -->

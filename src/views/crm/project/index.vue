@@ -47,7 +47,7 @@ const drawerWidth = computed(() => {
   return Math.round(window.innerWidth * 0.85);
 });
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 type ProjectStatus = 'planning' | 'in_progress' | 'paused' | 'completed' | 'cancelled';
 
@@ -84,7 +84,7 @@ interface Project {
   milestones: Milestone[];
 }
 
-// ==================== 常量定义 ====================
+// 常量定义
 
 const statusOptions = [
   { label: '全部', value: null },
@@ -103,7 +103,7 @@ const statusConfig: Record<ProjectStatus, { label: string; color: string }> = {
   cancelled: { label: '已取消', color: '#94a3b8' }
 };
 
-// ==================== 模拟数据 ====================
+// 模拟数据
 
 const mockMembers: ProjectMember[] = [
   { id: 'm1', name: '张明', role: '项目经理' },
@@ -474,7 +474,7 @@ const mockDataList: Project[] = [
   }
 ];
 
-// ==================== 响应式数据 ====================
+// 响应式数据
 
 const loading = ref(false);
 // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（项目接口尚未接入后台）
@@ -501,7 +501,7 @@ const formVisible = ref(false);
 const formData = ref<Partial<Project>>({});
 const isEdit = ref(false);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 const stats = computed(() => {
   const list = dataList.value;
@@ -536,7 +536,7 @@ const filteredData = computed(() => {
   return result;
 });
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 function formatMoney(amount: number): string {
   if (amount >= 100000000) return `${(amount / 100000000).toFixed(1)}亿`;
@@ -661,7 +661,7 @@ const columns: DataTableColumns<Project> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 function openDetail(project: Project) {
   currentProject.value = project;

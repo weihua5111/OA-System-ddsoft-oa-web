@@ -229,7 +229,7 @@ export function fetchUpdateUserAvatar(formData: FormData) {
   });
 }
 
-// ========== 小助手设置 API（对齐j前端）==========
+// 小助手设置 API（对齐j前端）
 
 /**
  * 获取全部小助手设置
@@ -252,7 +252,7 @@ export function getImSettingAll(params?: Record<string, unknown>) {
   });
 }
 
-// ========== 用户常用语 API ==========
+// 用户常用语 API
 
 /**
  * 保存用户常用语
@@ -265,7 +265,7 @@ export function saveUserCommonWords(data: { userId?: string | number; str: strin
   });
 }
 
-// ========== 用户语言和主题设置 API ==========
+// 用户语言和主题设置 API
 
 /**
  * 更新用户语言和主题设置

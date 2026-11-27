@@ -745,7 +745,7 @@ const statusLabelMap: Record<string, string> = {
                 <!-- 右上角按钮：搜索 / 聊天记录 / 语音 / 视频 -->
                 <!--
  20260809-方案 B：改用 CarbonIcon 组件（@vicons/carbon），脱离 UnoCSS preset-icons 依赖，
-                 避免 iconify mask 不显示问题。 
+                 避免 iconify mask 不显示问题。
 -->
                 <NButton
                   quaternary
@@ -804,7 +804,7 @@ const statusLabelMap: Record<string, string> = {
 
           <!--
  20260809-新增：右侧常驻的聊天对象信息卡片（仿医联体医生主页样式）。
-             作为 chat-main 的 flex-sibling 占真实空间，消息区和输入框自动挤窄，不会被遮挡。 
+             作为 chat-main 的 flex-sibling 占真实空间，消息区和输入框自动挤窄，不会被遮挡。
 -->
           <SessionInfoPanel v-model:visible="sessionInfoVisible" :session="activeSessionData" />
         </template>

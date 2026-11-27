@@ -29,7 +29,7 @@ function latestEnrollment(courseId: string): PortalEnrollment | undefined {
     .sort((a, b) => b.enrolledAt.localeCompare(a.enrolledAt))[0];
 }
 
-// ---------------------------------------------------------------- 课程目录
+// 课程目录
 function learningCell(c: PortalCourse) {
   const e = latestEnrollment(c.id);
   if (!e) return h('span', { class: 'muted' }, '未报名');
@@ -104,7 +104,7 @@ const courseColumns: DataTableColumns<PortalCourse> = [
   { title: '操作', key: 'op', width: 100, render: c => courseAction(c) }
 ];
 
-// ---------------------------------------------------------------- 我的证书
+// 我的证书
 const certFilter = ref<string | null>(null);
 const certOptions = [
   { label: '全部证书', value: 'all' },

@@ -137,7 +137,7 @@ export const DATE_TYPES = ['date', 'datetime', 'daterange', 'datetimerange', 'ti
 // 列默认值 — 覆盖 Avue CRUD Column 全部官方可表单化配置项
 export function createDefaultColumn(idx: number) {
   return {
-    // ===== 基础属性 =====
+    // 基础属性
     label: `列${idx}`,
     prop: `field${idx}`,
     type: 'input',
@@ -160,7 +160,7 @@ export function createDefaultColumn(idx: number) {
     className: '',
     labelClassName: '',
     cellClassName: '',
-    // ===== 搜索配置 =====
+    // 搜索配置
     search: false,
     searchValue: '',
     searchPlaceholder: '',
@@ -177,7 +177,7 @@ export function createDefaultColumn(idx: number) {
     searchOrder: 0,
     // 搜索类型（可独立于 type）
     searchType: '',
-    // ===== 表单显隐 =====
+    // 表单显隐
     display: true,
     addDisplay: true,
     editDisplay: true,
@@ -187,7 +187,7 @@ export function createDefaultColumn(idx: number) {
     editDisabled: false,
     viewDisabled: false,
     hide: false,
-    // ===== 表单属性 =====
+    // 表单属性
     value: '',
     required: false,
     // 自定义校验规则代码（JS 函数体，如 "return [{ required: true, message: '必填' }]"）
@@ -200,14 +200,14 @@ export function createDefaultColumn(idx: number) {
     pattern: '',
     // 20261003-chenweihua：列分组名，同名的列在表单内归为一组展示
     group: '',
-    // ===== 格式化 =====
+    // 格式化
     // formatter 函数体代码（如 "return row.name + '-' + row.id"）
     formatterCode: '',
     // 是否以 HTML 渲染单元格内容
     html: false,
     // 显示值格式化（函数体代码，返回显示文本）
     displayAsCode: '',
-    // ===== 字典基础 =====
+    // 字典基础
     dicData: '',
     dicMethod: '',
     dicUrl: '',
@@ -230,7 +230,7 @@ export function createDefaultColumn(idx: number) {
     collapseTags: false,
     // 是否返回完整路径值
     emitPath: true,
-    // ===== 字典高级 =====
+    // 字典高级
     // 字典属性映射（JSON，如 {"label":"name","value":"id"}）
     dicProps: '',
     // 字典请求参数（JSON，如 {"key":"value"}）
@@ -239,14 +239,14 @@ export function createDefaultColumn(idx: number) {
     dicHeaders: '',
     // 字典响应格式化函数体代码
     dicFormatterCode: '',
-    // ===== 插槽 =====
+    // 插槽
     // 自定义列插槽名
     slot: '',
     // 表单插槽
     formslot: false,
     // 搜索插槽
     searchSlot: false,
-    // ===== 数字 =====
+    // 数字
     min: 0,
     max: 999,
     step: 1,
@@ -255,15 +255,15 @@ export function createDefaultColumn(idx: number) {
     controls: true,
     // 数字控件按钮位置
     controlsPosition: '',
-    // ===== 日期 =====
+    // 日期
     format: '',
     valueFormat: '',
-    // ===== 开关 =====
+    // 开关
     activeText: '',
     inactiveText: '',
     activeValue: 1,
     inactiveValue: 0,
-    // ===== 上传 =====
+    // 上传
     accept: '',
     fileSize: 10,
     limit: 3,
@@ -281,10 +281,10 @@ export function createDefaultColumn(idx: number) {
     qiniu: '',
     // 云存储阿里配置（JSON）
     ali: '',
-    // ===== 文本域 =====
+    // 文本域
     minRows: 2,
     maxRows: 4,
-    // ===== 提示 =====
+    // 提示
     tip: '',
     tipPlacement: 'top'
   };

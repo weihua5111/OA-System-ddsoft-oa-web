@@ -47,7 +47,7 @@ import ExportPanel from './components/ExportPanel.vue';
 
 const message = useMessage();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const exporting = ref(false);
@@ -59,7 +59,7 @@ const dateRange = ref<[number, number] | null>(null);
 const projectFilter = ref<string[]>([]);
 const userFilter = ref<number[]>([]);
 
-// ==================== 数据定义 ====================
+// 数据定义
 
 // 数据概览
 const overviewData = ref<OverviewData>({
@@ -90,7 +90,7 @@ const taskTrendData = ref<TaskTrendData[]>([]);
 const taskMemberData = ref<TaskMemberStats[]>([]);
 const taskDistributionData = ref<TaskDistributionStats[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 // 当前时间范围
 const currentDateRange = computed<[number, number] | null>(() => {
@@ -125,7 +125,7 @@ const filterOptions = computed<FilterOptions>(() => ({
   userIds: userFilter.value.length ? userFilter.value : undefined
 }));
 
-// ==================== API 调用 ====================
+// API 调用
 
 // 加载全部数据
 async function loadAllData() {
@@ -305,7 +305,7 @@ function buildTaskDistributionData(): TaskDistributionStats[] {
   ];
 }
 
-// ==================== 事件处理 ====================
+// 事件处理
 
 // 刷新数据
 function handleRefresh() {
@@ -333,7 +333,7 @@ const exportOptions = computed(() => ({
   fileName: `BI报表_${dayjs().format('YYYYMMDD')}`
 }));
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadAllData();

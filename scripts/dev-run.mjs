@@ -27,7 +27,7 @@
  *      必然出现 `EEXIST: mkdir public\vendor\pdf\cmaps` 和
  *      `ENOENT: copyfile ...78-RKSJ-H.bcmap`，两个 vite 都直接被打死；
  *   ② 包在 pnpm script 里的 ensure-port-free 跑在守护之前，它见到 9527 被占
- *      就会 taskkill 那个 node —— 而那正是另一个实例**健康运行中的** vite。
+ *      就会 taskkill 那个 node —— 而那正是另一个实例健康运行中的 vite。
  *      于是「谁先绑到端口谁活、另一个被杀后重启再来一轮」形成互杀循环，
  *      直到某个守护撞上 5 次/60 秒的保护才停。
  *   现在：先把单实例锁（logs/dev-run.pid）抢下来，抢不到就以普通退出码退出；

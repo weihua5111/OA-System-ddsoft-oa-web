@@ -45,9 +45,7 @@ import type {
   UserTaskStat
 } from '@/views/_business/oa/oa/task/types';
 
-// ============================================================
 // 任务基础 API
-// ============================================================
 
 /** 获取任务列表 */
 export function fetchTaskList(params?: TaskQuery) {
@@ -104,9 +102,7 @@ export function fetchTaskSerial() {
   return request<string>({ url: '/oa/task/serial', method: 'get' });
 }
 
-// ============================================================
 // 任务操作 API
-// ============================================================
 
 /** 完成任务 */
 export function fetchTaskFinish(id: string) {
@@ -158,9 +154,7 @@ export function fetchTaskCancelFav(id: string) {
   return request<void>({ url: '/oa/task/cancel/fav', method: 'post', params: { id } });
 }
 
-// ============================================================
 // 任务检查项 API
-// ============================================================
 
 /** 获取任务目标列表 */
 export function fetchTaskTargetList(taskId: string) {
@@ -187,9 +181,7 @@ export function fetchTaskCompleteSub(id: string, resultId: string) {
   return request<void>({ url: '/oa/task/complete/sub', method: 'post', params: { id, resultId } });
 }
 
-// ============================================================
 // 任务评论 API
-// ============================================================
 
 /** 获取评论列表 */
 export function fetchTaskCommentList(params: { orderId: string; pageNo?: number; pageSize?: number }) {
@@ -211,9 +203,7 @@ export function fetchTaskCommentDelete(commentId: string) {
   return request<void>({ url: `/oa/task/comment/delete/${commentId}`, method: 'delete' });
 }
 
-// ============================================================
 // 任务汇报 API
-// ============================================================
 
 /** 获取汇报列表 */
 export function fetchTaskReportList(params: { orderId: string; pageNo?: number; pageSize?: number }) {
@@ -235,9 +225,7 @@ export function fetchTaskHistory(taskId: string) {
   return request<CompletionHistory[]>({ url: `/oa/task/history/${taskId}`, method: 'get' });
 }
 
-// ============================================================
 // 任务选择器 API
-// ============================================================
 
 /** 任务选择器 */
 export function fetchTaskSelector(data: TaskSelectorDTO) {
@@ -254,9 +242,7 @@ export function fetchTaskSelectableList(params?: { projectId?: string; keyword?:
   return request<Task[]>({ url: '/oa/task/selectable/list', method: 'get', params });
 }
 
-// ============================================================
 // 字典 API
-// ============================================================
 
 /** 获取任务状态字典 */
 export function fetchTaskStatusDict() {
@@ -273,9 +259,7 @@ export function fetchTaskEmergencyDict() {
   return request<{ label: string; value: string }[]>({ url: '/oa/task/emergency/dict', method: 'get' });
 }
 
-// ============================================================
 // 导出类型和常量
-// ============================================================
 
 export type {
   Task,

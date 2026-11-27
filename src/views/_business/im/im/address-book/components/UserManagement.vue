@@ -47,7 +47,7 @@ import * as addressBookApi from '../api';
 const message = useMessage();
 const dialog = useDialog();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 左侧面板加载状态 */
 const leftPanelLoading = ref(false);
@@ -104,7 +104,7 @@ const positionMap = computed(() => {
   return map;
 });
 
-// ========== 用户编辑弹窗 ==========
+// 用户编辑弹窗
 
 /** 编辑弹窗显示状态 */
 const editModalVisible = ref(false);
@@ -181,7 +181,7 @@ const frontcardImageUrl = ref('');
 /** 身份证反面预览 */
 const backcardImageUrl = ref('');
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(async () => {
   await Promise.all([loadDeptTree(), loadOptions()]);
@@ -203,7 +203,7 @@ onMounted(() => {
   window.addEventListener('resize', resizeHandler.value);
 });
 
-// ========== 数据加载 ==========
+// 数据加载
 
 /** 扁平化部门树为select选项 */
 function flattenDeptTree(nodes: DeptTreeNode[], level = 0): { label: string; value: string; level: number }[] {
@@ -306,7 +306,7 @@ async function loadUserList() {
   }
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /** 部门树选择事件 */
 async function handleDeptSelect(keys: string[]) {
@@ -624,7 +624,7 @@ async function handleExport() {
   }
 }
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 默认头像 */
 const defaultAvatar = '/image/touxiang.svg';

@@ -120,7 +120,7 @@ export function createMassSendFilters(): MassSendFilterValue {
  * 由筛选态拼出后端查询对象。
  *
  * 20261027-chenweihua：后端 `SmsTaskQuery` / `EmailTaskQuery` 支持
- * keyword / status / creatorId / deptId 与一组日期区间，日期区间落在 **create_time** 上，
+ * keyword / status / creatorId / deptId 与一组日期区间，日期区间落在 create_time 上，
  * 所以它就是原型的「提交时间」；「发送时间」后端没有入参，只能落在前端（页面上写明）。
  */
 export function buildMassSendQuery(filters: MassSendFilterValue, pageNum: number, pageSize: number): CrmSmsTaskQuery {

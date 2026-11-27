@@ -29,7 +29,7 @@ export function fetchLoadProcates() {
   return request.get<ApiResult<any[]>>('/flow/category/tree');
 }
 
-// ========== 信号事件 ==========
+// 信号事件
 
 /** 发送信号事件（指定执行实例） */
 export function fetchSendSignal(params: { signalName: string; executionId?: string; variables?: Record<string, any> }) {
@@ -41,7 +41,7 @@ export function fetchBroadcastSignal(params: { signalName: string; variables?: R
   return request.post<ApiResult<any>>('/workflow/signal/broadcast', params);
 }
 
-// ========== 定时器 ==========
+// 定时器
 
 /** 查询流程实例的定时器任务 */
 export function fetchGetTimerJobsByProcessInstance(params: { procInstId: string }) {
@@ -73,7 +73,7 @@ export function fetchDeleteTimerJob(params: { jobId: string }) {
   return request.delete<ApiResult<void>>('/workflow/timer/delete', params);
 }
 
-// ========== 多实例 ==========
+// 多实例
 
 /** 查询多实例状态 */
 export function fetchGetMultiInstanceStatus(params: { procInstId: string; activityId: string }) {
@@ -85,7 +85,7 @@ export function fetchAddMultiInstanceUsers(params: { procInstId: string; activit
   return request.post<ApiResult<void>>('/workflow/multi-instance/add-users', params);
 }
 
-// ========== DMN ==========
+// DMN
 
 /** 获取 DMN 引擎信息 */
 export function fetchGetDmnEngineInfo() {

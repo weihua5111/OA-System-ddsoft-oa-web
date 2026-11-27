@@ -7,10 +7,10 @@
  * <p><b>页签</b>：我的报销单 / 全部报销单 / 下属报销单。
  *
  * <p><b>筛选行</b>：搜索关键词 / 提交时间 / 审批状态 / 报销人员 / 报销部门 / 查询 / 重置。
- * 这五个筛选位后端**全部支持**（报销单有 applicant_id 与 dept_id 两列）。
+ * 这五个筛选位后端全部支持（报销单有 applicant_id 与 dept_id 两列）。
  *
  * <p><b>工具栏</b>：添加 / 导入 / 导出 …… 排序 / 列表。
- * 「全选 / 反选 / 更多操作⌄」在**底栏**（{@link CrmListFooter}），不在工具栏。
+ * 「全选 / 反选 / 更多操作⌄」在底栏（{@link CrmListFooter}），不在工具栏。
  * 「提交审批 / 审批通过 / 审批否决」原来在行内，原型行内只有「详情 / 删除」，挪到「更多操作」。
  *
  * <p><b>列</b>：报销单号 / 报销金额 / 报销人员 / 报销部门 / 提交时间 / 审批状态 / 备注信息 / 操作。
@@ -177,7 +177,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 表单弹窗 ---------------- */
+/* 表单弹窗 */
 
 const formShow = ref(false);
 const editingReimbursement = ref<CrmReimbursement | null>(null);
@@ -225,7 +225,7 @@ function handleRemove(row: CrmReimbursement): void {
   });
 }
 
-/* ---------------- 更多操作（勾选行生效） ---------------- */
+/* 更多操作（勾选行生效） */
 
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
@@ -334,7 +334,7 @@ async function handleRemoveSelected(): Promise<void> {
   });
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = rows.value.map(row => row.id);
@@ -345,7 +345,7 @@ function handleInvert(): void {
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() =>
   buildReimbursementColumns(
@@ -435,7 +435,7 @@ onMounted(() => {
  * 工具栏「导入」：打开共享的批量导入向导。
  *
  * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域**支不支持**导入由后端声明（`GET /crm/import/modules`）——
+ * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
  * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
  */
 function handleImport(): void {

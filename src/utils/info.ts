@@ -79,7 +79,7 @@ export function activateByKeyboard(e: Event) {
  * 把平铺请求的两条失败通道归一成一条。
  *
  * 本仓改造过的 createFlatRequest（packages/axios/src/index.ts:201-209）：
- * - 业务失败（HTTP 200 但 code 非成功）会被 **re-throw**；
+ * - 业务失败（HTTP 200 但 code 非成功）会被 re-throw；
  * - 传输失败（断网 / 超时 / 取消）才返回 `{ data: null, error }`。
  *
  * 只判 `if (error)` 的写法对业务失败是死分支：异常直接穿到调用方，界面既没提示、状态也停在

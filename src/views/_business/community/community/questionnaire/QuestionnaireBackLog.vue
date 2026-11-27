@@ -29,7 +29,7 @@ defineOptions({ name: 'CommunityQuestionnaireBackLog' });
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const tableData = ref<QuestionnaireBackLogItem[]>([]);
 const pagination = reactive({
@@ -42,7 +42,7 @@ const pagination = reactive({
 });
 const total = ref(0);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns: DataTableColumns<QuestionnaireBackLogItem> = [
   {
     title: '序号',
@@ -128,7 +128,7 @@ const columns: DataTableColumns<QuestionnaireBackLogItem> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载待填提醒列表 */
 async function loadData() {

@@ -84,7 +84,7 @@ const route = useRoute();
 // 消息实例
 const message = useMessage();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -115,7 +115,7 @@ const editingPaymentPlan = ref<Partial<PaymentPlanItem>>({});
 /** 当前编辑的合同计划 */
 const editingContractPlan = ref<Partial<ContractPlan>>({});
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 /** 付款计划列 */
 const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
@@ -242,7 +242,7 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 付款计划统计 */
 const paymentPlanStats = computed(() => {
@@ -267,7 +267,7 @@ const paymentPlanStats = computed(() => {
   };
 });
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 获取状态配置
@@ -447,7 +447,7 @@ function handleCancel() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(async () => {
   if (contractId.value) {

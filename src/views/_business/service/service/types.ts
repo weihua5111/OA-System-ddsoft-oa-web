@@ -293,7 +293,7 @@ export interface WorkSpecialSaveParams {
   roleList?: string;
 }
 
-// ==================== 服务详情相关类型 ====================
+// 服务详情相关类型
 
 /** 服务详情页Tab类型 */
 export type ServiceDetailTabType = 'intro' | 'reviews' | 'workorders' | 'consult';

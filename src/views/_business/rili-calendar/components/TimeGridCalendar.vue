@@ -6,7 +6,7 @@
  *
  * 依赖：@/components/custom/svg-icon.vue、../constants、../styles/day-cell.scss、../types、../utils/flowEvents
  * 被依赖：index.vue
- * 约束：DOM 层级与 class 命名**严格对齐参考页源码**（React 组件 module 3016 的周视图 X）：
+ * 约束：DOM 层级与 class 命名严格对齐参考页源码（React 组件 module 3016 的周视图 X）：
  *  1. 日视图 = 1 列、周视图 = 7 列，同一套网格组件按「传入几天」复用；
  *  2. 表头结构：左「全天」+ 右「每列 = 星期名 + 日期数字 + 农历」+ 下方全天事件区；
  *  3. 时间刻度共 25 格（0:00 ~ 24:00），文案是「上午0:00 / 下午12:00」这种中文 12 小时制；
@@ -570,7 +570,7 @@ onUnmounted(() => {
 /* 与月视图共用的「日期数字 + 农历」样式 */
 @use '../styles/day-cell.scss';
 
-/* ---------- 表头 ---------- */
+/* 表头 */
 .wecalendarview-week {
   flex: 1;
   display: flex;
@@ -666,7 +666,7 @@ onUnmounted(() => {
   background-color: var(--rili-today-tint);
 }
 
-/* ---------- 时间轴 ---------- */
+/* 时间轴 */
 .wecalendarview-week-container {
   flex: 1;
   overflow-y: auto;

@@ -19,7 +19,7 @@ import type {
 } from '@/types/api/formTemplate';
 
 /**
- * ========== 表单模板（Form Template）API ==========
+ * 表单模板（Form Template）API
  */
 
 /**
@@ -96,7 +96,7 @@ export function fetchFormFields(formId: string) {
 }
 
 /**
- * ========== 表单分类（Form Category）API ==========
+ * 表单分类（Form Category）API
  */
 
 /**
@@ -147,7 +147,7 @@ export function deleteFormCategory(id: string) {
 }
 
 /**
- * ========== 表单版本历史 API ==========
+ * 表单版本历史 API
  */
 
 /**
@@ -161,7 +161,7 @@ export function fetchFormVersionHistory(formId: string) {
 }
 
 /**
- * ========== 表单数据 API ==========
+ * 表单数据 API
  */
 
 /**

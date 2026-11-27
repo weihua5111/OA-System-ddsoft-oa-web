@@ -4,7 +4,7 @@
 
   意图：把 /wecom 的【应用】模块（`views/wecom/components/wecom-apps.vue`）
   整块搬进画布，和「办事通」「办事平台」同组展示。
-  同样**不做第二套静态还原**：直接复用真实组件，真实页面改版时画布自动跟着变。
+  同样不做第二套静态还原：直接复用真实组件，真实页面改版时画布自动跟着变。
 
   依赖：@/views/wecom/components/wecom-apps.vue（真实应用模块）
          types/business/appsHub.ts（配置契约）

@@ -52,7 +52,7 @@ defineOptions({ name: 'CrmService' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ========== 类型定义 ==========
+// 类型定义
 type ServiceType = 'consultation' | 'technical' | 'complaint' | 'return' | 'renewal' | 'other';
 type ServiceStatus = 'pending' | 'processing' | 'resolved' | 'closed';
 type ServiceLevel = 'diamond' | 'gold' | 'silver' | 'normal';
@@ -87,7 +87,7 @@ interface ProcessingRecord {
   createTime: string;
 }
 
-// ========== 常量定义 ==========
+// 常量定义
 const ServiceTypeLabels: Record<ServiceType, string> = {
   consultation: '咨询',
   technical: '技术支持',
@@ -145,7 +145,7 @@ const ServiceTypeOptions = Object.entries(ServiceTypeLabels).map(([value, label]
 const ServiceStatusOptions = Object.entries(ServiceStatusLabels).map(([value, label]) => ({ value, label }));
 const ServiceLevelOptions = Object.entries(ServiceLevelLabels).map(([value, label]) => ({ value, label }));
 
-// ========== 模拟数据 ==========
+// 模拟数据
 const mockAssignees = [
   { label: '张三', value: 'user_1' },
   { label: '李四', value: 'user_2' },
@@ -544,7 +544,7 @@ const mockServices: Service[] = [
   }
 ];
 
-// ========== 响应式状态 ==========
+// 响应式状态
 const searchKeyword = ref('');
 const filterServiceType = ref<string | null>(null);
 const filterStatus = ref<string | null>(null);
@@ -598,7 +598,7 @@ const drawerWidth = computed(() => {
   return Math.round(window.innerWidth * 0.85);
 });
 
-// ========== 统计数据 ==========
+// 统计数据
 const stats = computed(() => {
   const list = demoMode.value ? mockServices : [];
   const resolved = list.filter(s => s.satisfaction > 0);
@@ -613,7 +613,7 @@ const stats = computed(() => {
   };
 });
 
-// ========== 表格列定义 ==========
+// 表格列定义
 const columns: DataTableColumns<Service> = [
   {
     title: '服务编号',
@@ -760,7 +760,7 @@ const columns: DataTableColumns<Service> = [
   }
 ];
 
-// ========== 方法 ==========
+// 方法
 function loadData() {
   loading.value = true;
   try {

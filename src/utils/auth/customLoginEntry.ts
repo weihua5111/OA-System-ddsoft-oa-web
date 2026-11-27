@@ -4,16 +4,16 @@
  * 【需求】
  * 管理员在 /svc/login-settings 选中「全自定义」并填一个站内路由
  * （例如 /studio/preview/2100402580249108482/2100402580249108483），
- * 之后系统未登录 / 登录失效时一律直达该路由，**不经过内置 /login**。
+ * 之后系统未登录 / 登录失效时一律直达该路由，不经过内置 /login。
  *
  * 【分层】
  * - customLoginEntryCore.ts：零依赖，读 localStorage + 归一化 + 路由名解析校验。
- *   **页面组件与 hooks 走这一层**，它们在 async 上下文里，不受模块求值顺序影响。
+ *   页面组件与 hooks 走这一层，它们在 async 上下文里，不受模块求值顺序影响。
  * - 本文件：额外提供「本地无记录时回源一次未鉴权接口」的能力。
  *   它会动态 import service/api，因此只被 async 上下文（页面组件 / hooks / 守卫的
  *   try-catch 分支）使用。
  *
- * ⚠️ 路由守卫 src/router/guard/route.ts **刻意不复用本模块**，而是在自己文件里内联了
+ *  路由守卫 src/router/guard/route.ts 刻意不复用本模块，而是在自己文件里内联了
  *    「读 localStorage + pathname 比对」。原因见该文件 readCustomLoginEntryFromStorage
  *    的注释：本仓 router 存在 ESM 环，守卫新增任何静态 import 都会让
  *    tests/unit/router/guard/route.test.ts 多出 5 个失败。两边行为的一致性由
@@ -21,7 +21,7 @@
  *
  * 【取值策略：同步优先，回源兜底】
  * - localStorage 里有管理员保存过的设置 → core 同步判定，零延迟、零请求（同一浏览器的常态）
- * - localStorage 里没有（换浏览器 / 新设备 / 清过缓存）→ 回源一次**未鉴权**的
+ * - localStorage 里没有（换浏览器 / 新设备 / 清过缓存）→ 回源一次未鉴权的
  *   GET /system/loginSettings（该接口本就是给未登录的登录页用的），结果写回 localStorage
  * - 同一页面生命周期内只回源一次（inflight 合并）
  */

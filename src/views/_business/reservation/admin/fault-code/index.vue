@@ -79,12 +79,12 @@ onMounted(load);
       <!-- eslint-disable-next-line vue/no-v-for-template-key -->
       <!--
  20261009-audit：key 只能放<template>（本块含 root 行与 children 两层，是多根），
-           eslint 要求放真实元素。移到子元素会改变 DOM 层级并影响 .fc__tree 的排版，故就地抑制。 
+           eslint 要求放真实元素。移到子元素会改变 DOM 层级并影响 .fc__tree 的排版，故就地抑制。
 -->
       <!--
  20261009-audit：本块含root 行与其 children 两层，是多根结构。
            Vue3 要求 key 落在 <template>，eslint 要求落在真实元素，二者不可兼得；
-           把 key 下移到子元素会改变 DOM 层级并影响 .fc__tree 的 flex 排版，故整块抑制。 
+           把 key 下移到子元素会改变 DOM 层级并影响 .fc__tree 的 flex 排版，故整块抑制。
 -->
       <!-- eslint-disable vue/no-v-for-template-key -->
       <template v-for="root in tree" :key="root.id">

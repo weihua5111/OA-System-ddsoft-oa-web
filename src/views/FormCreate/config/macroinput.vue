@@ -113,7 +113,7 @@ export default {
         <el-option label="人员列表" value="macro_selectData_userList"></el-option>
         <el-option label="角色列表" value="macro_selectData_roleList"></el-option>
         <el-option label="业务设置所有经办人列表" value="macro_selectData_flowAllNodeUserList"></el-option>
-        <el-option label="本步骤设置经办人列表" value="macro_selectData_flowCurNodeUserList"></el-option> 
+        <el-option label="本步骤设置经办人列表" value="macro_selectData_flowCurNodeUserList"></el-option>
 -->
       </ElSelect>
     </ElFormItem>

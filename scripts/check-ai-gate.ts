@@ -128,7 +128,7 @@ export function checkDiff(diff: string): string[] {
   return problems;
 }
 
-/** 只对**新增**的 .vue 限行数；改动存量文件不追溯（§3.3） */
+/** 只对新增的 .vue 限行数；改动存量文件不追溯（§3.3） */
 export function checkNewVueFiles(files: VueFileInfo[], max = MAX_NEW_VUE_LINES): string[] {
   return files
     .filter(f => f.path.endsWith('.vue') && f.lines > max)
@@ -150,7 +150,7 @@ function main(): void {
   try {
     diff = readDiff(process.argv.includes('--cached'));
   } catch {
-    // 门禁自身取不到 diff 时**不阻断提交**：pre-commit 阶段的硬失败会逼出
+    // 门禁自身取不到 diff 时不阻断提交：pre-commit 阶段的硬失败会逼出
     // `--no-verify` 绕过，那比漏检一次更糟。改为大声告警，走人工兜底。
     console.warn('[AI-GATE] 警告：无法获取 diff，本次未校验（请人工核对 §6.1 门禁矩阵）');
     return;

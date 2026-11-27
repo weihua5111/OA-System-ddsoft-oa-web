@@ -28,7 +28,7 @@ import {
 } from '@vicons/ionicons5';
 import type { CheckInLocation, CheckInRecord } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
-// ========== Props & Emits ==========
+// Props & Emits
 
 interface Props {
   config?: Record<string, any>;
@@ -45,7 +45,7 @@ const emit = defineEmits<{
   (e: 'checkInSuccess', record: CheckInRecord): void;
 }>();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -62,7 +62,7 @@ const locationInfo = shallowRef<CheckInLocation | null>(null);
 /** 今日打卡记录 */
 const checkInRecord = shallowRef<CheckInRecord | null>(null);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /**
  * 格式化当前时间显示
@@ -127,7 +127,7 @@ const checkOutTimeDisplay = computed(() => {
   return checkInRecord.value?.checkOutTime || formattedTime.value;
 });
 
-// ========== 方法定义 ==========
+// 方法定义
 
 /**
  * 获取打卡状态显示文本
@@ -275,7 +275,7 @@ async function handleRefresh() {
   emit('refresh');
 }
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /**
  * 组件挂载

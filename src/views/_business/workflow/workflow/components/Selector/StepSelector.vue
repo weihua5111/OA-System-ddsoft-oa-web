@@ -4,14 +4,14 @@
  *
  * 100% 对齐旧前端（trunk）stpselector 组件，与 detail.vue submitstp 流程联动。
  *
- * === 业务流程（与 trunk 一致）===
+ * 业务流程（与 trunk 一致）
  * 1. 用户点击"提交"按钮 → detail.vue submitstp()
  * 2. submitstp 调用 fetchNextSteps(taskId) 获取下一步骤列表
  * 3. 如果需要用户选择步骤 → 调用 stepSelectorRef.value.show() 打开本组件
  * 4. 用户选择步骤+人员，点击"确认提交" → 触发 @ok 事件
  * 5. detail.vue onStepSelectorOk() 收到回调，完成最终提交
  *
- * === 本组件职责（6 步引导）===
+ * 本组件职责（6 步引导）
  * 第一步：选择下一步骤（Radio，单选；从 fetchNextSteps 返回的 nextStepList 中选）
  * 第二步：选择主办人（单选 checkbox，可选可不选，默认不选中，用户手动点选 1 人）
  * 第三步：选择经办人（多选 checkbox；当前主办人自动勾选且不可取消/移除）
@@ -19,7 +19,7 @@
  * 第五步：填写通知消息（自动生成模板，用户可编辑）
  * 第六步：填写审批意见 + 上传附件（可选）
  *
- * === 主办人自动经办机制（20261121-chenweihua：注释对齐现行实现）===
+ * 主办人自动经办机制（20261121-chenweihua：注释对齐现行实现）
  * - 主办人选中时，自动把此人加入经办人列表第一位（handleSponsorToggle → syncSponsorToParticipants，
  *   watch(selectedSponsor) 兜底所有赋值路径）
  * - 当前主办人对应的经办人 checkbox 置 disabled、× 移除按钮隐藏，
@@ -28,17 +28,17 @@
  * - 抄送人与主办人/经办人允许重叠（业务上允许知会同一人）
  * - 最终提交时经办人列表去重（Set），主办人必然包含在 participants 中
  *
- * === 步骤切换逻辑（stepChg 对齐）===
+ * 步骤切换逻辑（stepChg 对齐）
  * watch(selectedStepId) 监听步骤切换：
  * - 从 fullStepData 中找到选中步骤的配置（sponsorsOffice/participantsOffice/copyUserOffice）
  * - 更新 stepConfig 对应的人员数据，实现动态切换
  * - 清空已选的主办人/经办人/抄送人（主办人默认不选中，由用户手动点选）
  *
- * === 后端 API ===
+ * 后端 API
  * - GET /workflow/task/{taskId}/next-steps → 获取下一步骤列表（含人员配置）
  * - POST /workflow/task/complete → 完成任务（由 detail.vue 调用）
  *
- * === 使用方式（20260722 更新）===
+ * 使用方式（20260722 更新）
  * ```vue
  * <StepSelector ref="stepSelectorRef" @ok="onStepSelectorOk" @cancel="showStepSelector = false" />
  *
@@ -49,7 +49,7 @@
  * async function onStepSelectorOk(payload: StepConfirmData) { ... }
  * ```
  *
- * === 事件说明 ===
+ * 事件说明
  * - @ok: 用户点击"确认提交"后触发，回调参数 StepConfirmData
  * - @cancel: 用户点击"取消"后触发
  * - @update:visible: 双向绑定弹窗显隐
@@ -99,7 +99,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'StepSelector' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   visible?: boolean;
@@ -167,11 +167,11 @@ interface StepConfirmData {
   noParticipantStrategy?: string;
 }
 
-// ==================== 常量 ====================
+// 常量
 
 const UPLOAD_URL = '/api/flow/sys/file/webupload/upload';
 
-// ==================== 状态 ====================
+// 状态
 
 const message = useMessage();
 
@@ -366,7 +366,7 @@ const loadingAll = ref(false);
 const fullStepData = ref<Record<string, any>[]>([]);
 
 /**
- * ★★★ 20260803-架构重构：统一缓存所有模式的数据。
+ *  20260803-架构重构：统一缓存所有模式的数据。
  * 设计目标：
  *   1. show() 时一次性并发加载所有 4 类数据（nextSteps / previousSourceStep / rejectableSteps / allSubmitSteps），
  *      缓存到这里，不依赖异步赋值时序。
@@ -404,7 +404,7 @@ const cacheLoaded = ref<{
 });
 
 /**
- * ★★★ 20260803-新增：统一应用步骤数据的 helper。
+ *  20260803-新增：统一应用步骤数据的 helper。
  * 把"找到 stepData 后更新 stepConfig.*"的逻辑封装到这里，
  * 让 watch(selectedStepId)、watch(actionMode)、show() 都可以调用，避免代码重复。
  */
@@ -487,7 +487,7 @@ watch(selectedStepId, newStepId => {
   if (!initialized.value) return;
   if (!newStepId || isFlowEnd.value) return;
 
-  // ★ 20260803-重构：从 dataCache 同步查找（与当前模式无关）
+  // 20260803-重构：从 dataCache 同步查找（与当前模式无关）
   // 优先级：nextSteps > allSubmitSteps > previousSourceStep > rejectableSteps
   let stepData: Record<string, any> | undefined;
   if (actionMode.value === 'free') {
@@ -569,7 +569,7 @@ function hasAnyUser(officeList: OfficeGroup[] | undefined): boolean {
  *
  * 【产品规则 / +/- 按钮显示条件】
  *   主办人、经办人、抄送人 各自独立判断：
- *     ① 该类默认人员为空 → +/- 按钮**强制显示**（让用户能补人，避免流程卡死）；
+ *     ① 该类默认人员为空 → +/- 按钮强制显示（让用户能补人，避免流程卡死）；
  *     ② 该类默认人员非空 → +/- 按钮按 `stepConfig.allowSelectUser` 决定。
  *
  * 即：
@@ -633,7 +633,7 @@ async function reloadStepData() {
 }
 
 /**
- * ★★★ 20260803-新增：自由提交模式的"重新加载"按钮回调。
+ *  20260803-新增：自由提交模式的"重新加载"按钮回调。
  * 只重新拉 all-submit-steps（避免不必要地重新拉其他数据）。
  */
 async function reloadFreeSteps() {
@@ -792,7 +792,7 @@ function setAddedUsers(kind: 'sponsor' | 'participant' | 'copy', users: Array<Re
   }
 }
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 interface StepItem {
   label: string;
@@ -816,7 +816,7 @@ interface OfficeGroup {
   childUser: UserItem[];
 }
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 显示选择器弹窗
@@ -964,7 +964,7 @@ async function show(instId: string, taskId: string, stepId: string, workName: st
 }
 
 /**
- * ★★★ 20260803-架构重构：show() 时一次性并发预加载所有 4 类数据到 dataCache。
+ *  20260803-架构重构：show() 时一次性并发预加载所有 4 类数据到 dataCache。
  * 不依赖异步赋值时序（4 类数据互相独立）。
  *
  * 20260803-增强：每个子任务独立"自动重试"——
@@ -1155,7 +1155,7 @@ async function preloadAllData() {
 }
 
 /**
- * ★★★ 20260803-重构：把 dataCache.nextSteps 同步到 UI（nextStepList / fullStepData）。
+ *  20260803-重构：把 dataCache.nextSteps 同步到 UI（nextStepList / fullStepData）。
  */
 function applyNextStepsToUI() {
   const safeData = dataCache.value.nextSteps;
@@ -1212,7 +1212,7 @@ function applyNextStepsToUI() {
 }
 
 /**
- * ★★★ 20260803-重构：把 dataCache.previousSourceStep 同步到 UI。
+ *  20260803-重构：把 dataCache.previousSourceStep 同步到 UI。
  */
 function applyRejectSourceToUI() {
   const prev = dataCache.value.previousSourceStep;
@@ -1221,7 +1221,7 @@ function applyRejectSourceToUI() {
 }
 
 /**
- * ★★★ 20260803-重构：把 dataCache.rejectableSteps 同步到 UI。
+ *  20260803-重构：把 dataCache.rejectableSteps 同步到 UI。
  */
 function applyRejectTargetToUI() {
   rejectSteps.value = dataCache.value.rejectableSteps;
@@ -1229,7 +1229,7 @@ function applyRejectTargetToUI() {
 }
 
 /**
- * ★★★ 20260803-重构：把 dataCache.allSubmitSteps 同步到 UI。
+ *  20260803-重构：把 dataCache.allSubmitSteps 同步到 UI。
  */
 function applyAllSubmitToUI() {
   const data = dataCache.value.allSubmitSteps;
@@ -1248,7 +1248,7 @@ function applyAllSubmitToUI() {
 }
 
 /**
- * ★★★ 20260803-架构重构：删除所有 loadXxx() 函数。
+ *  20260803-架构重构：删除所有 loadXxx() 函数。
  * 数据加载已统一在 preloadAllData() 中并发预加载到 dataCache，
  * 模式切换由 watch(actionMode) 同步从 dataCache 读取 → applyXxxToUI()。
  * 旧函数保留会有 race condition：reject 切换 free 同步清空 fullStepData.value=[]，
@@ -1263,7 +1263,7 @@ watch(actionMode, async newMode => {
   // 20260731-新增：initialized 为 false 时跳过，防止 modal 已显示但 show() 尚未初始化 taskId
   if (!initialized.value || !flowInfo.taskId) return;
 
-  // ★★★ 20260803-架构重构：不再调后端！只从 dataCache 同步读，赋值给响应式数据。
+  // 20260803-架构重构：不再调后端！只从 dataCache 同步读，赋值给响应式数据。
   // 清空已选步骤
   selectedStepId.value = '';
   // 清空已选人员
@@ -1327,7 +1327,7 @@ watch(rejectMode, async mode => {
   selectedCopyUsers.value = [];
   copyUserTouched.value = false; // 20261121-chenweihua：切换退回模式重置抄送触碰标记
 
-  // ★★★ 20260803-架构重构：从 dataCache 同步读，不再调后端
+  // 20260803-架构重构：从 dataCache 同步读，不再调后端
   if (mode === 'source') {
     applyRejectSourceToUI();
   } else if (mode === 'target') {
@@ -1340,25 +1340,25 @@ watch(rejectMode, async mode => {
  * @description 20260802-调整：
  *              1. 主办人 UI 改为 NCheckbox 列表（与经办人/抄送人统一），单选语义。
  *              2. 选中主办人 → 自动加入经办人（已存在则跳过）。
- *              3. 取消主办人 → 经办人中的他 **保留**（可以人为取消），
+ *              3. 取消主办人 → 经办人中的他 保留（可以人为取消），
  *                 区别于"主办人变更前后"的强制 disabled —— 主办人变非主办人瞬间自动解除 disabled。
- *              注："主办人必是经办人之一"是对**当前主办人**的运行时约束，
+ *              注："主办人必是经办人之一"是对当前主办人的运行时约束，
  *                  不是要把历史经办人强制保留。本函数只负责自动加入，不强制移除。
  */
 function handleSponsorToggle(userId: string, checked: boolean) {
   if (!userId) return;
   const uid = String(userId);
   if (checked) {
-    // ★★★ 关键修复 1：把 sponsor 的 user 同步到 participantsOffice 候选列表
+    // 关键修复 1：把 sponsor 的 user 同步到 participantsOffice 候选列表
     // （如果 A 只在 sponsorsOffice 但不在 participantsOffice，A 不会在经办人 UI 显示）
     const sponsorUser = findUserInOfficeList(uid, stepConfig.sponsorsOffice);
     if (sponsorUser) {
       ensureUserInOfficeList('participantsOffice', sponsorUser);
     }
-    // ★★★ 关键修复 2：先改经办人，再改 sponsor —— 避免响应式触发顺序问题
+    // 关键修复 2：先改经办人，再改 sponsor —— 避免响应式触发顺序问题
     syncSponsorToParticipants(uid);
     selectedSponsor.value = uid;
-    // ★★★ 关键修复 3：nextTick 后再次强制同步（应对 NCheckboxGroup 渲染竞争）
+    // 关键修复 3：nextTick 后再次强制同步（应对 NCheckboxGroup 渲染竞争）
     //   - 上面设置后，NCheckboxGroup 收到新 value，会重新计算 valueSetRef
     //   - 但 NCheckbox 是 reactive computed + watch，可能有微小延迟
     //   - 下一帧再确认一次，确保 UI 最终状态正确
@@ -1438,7 +1438,7 @@ watch(selectedSponsor, (newSponsor, oldSponsor) => {
  *              1. 当前主办人对应的 checkbox 已设 disabled（模板 line 251），
  *                 NCheckbox 的 handleClick 检查 mergedDisabled=true → 不触发 toggle → 不会发出 update:value。
  *                 所以正常 UI 路径下，selectedSponsor 永远在 values 里。
- *              2. 但仍要做**双保险兜底**：如果 values 中缺少当前主办人（程序异常路径），
+ *              2. 但仍要做双保险兜底：如果 values 中缺少当前主办人（程序异常路径），
  *                 强制把 sponsor 注入回 selectedParticipants（保证"主办人必在经办人"不变量）。
  *              3. 主办人变非主办人后（sponsor 清空），对应 checkbox 的 disabled 自动解除，
  *                 用户可以人为取消他的经办人位置 —— 这种情况 uniqueValues 不会包含原 sponsor，正常接受。
@@ -1465,15 +1465,15 @@ function handleParticipantChange(values: string[]) {
 }
 
 /**
- * 20260802-重做：主办人 × 移除按钮——**真删除**候选人员。
+ * 20260802-重做：主办人 × 移除按钮——真删除候选人员。
  *
  * 行为：
  *  1. 清空 selectedSponsor（如果该 userId 正是当前主办人）；
- *  2. 从 `stepConfig.sponsorsOffice` 候选列表中**永久删除**该 userId；
- *  3. 兜底体验：sponsorsOffice 还有其他候选时，自动选**第一个**为新主办人，
+ *  2. 从 `stepConfig.sponsorsOffice` 候选列表中永久删除该 userId；
+ *  3. 兜底体验：sponsorsOffice 还有其他候选时，自动选第一个为新主办人，
  *     并同步把他加入经办人（复用 handleSponsorToggle 走"主办人→自动加入经办人"逻辑）。
  *
- * 注意：经办人列表中"被移除的主办人"会自动随 disabled 解除，**保留**在经办人里，
+ * 注意：经办人列表中"被移除的主办人"会自动随 disabled 解除，保留在经办人里，
  *       用户后续可手动取消他的经办人位置。
  */
 function removeSponsor(userId: string) {
@@ -1499,11 +1499,11 @@ function removeSponsor(userId: string) {
 }
 
 /**
- * 20260802-重做：经办人 × 移除按钮——**真删除**候选人员。
+ * 20260802-重做：经办人 × 移除按钮——真删除候选人员。
  *
  * 行为：
  *  1. 从 `selectedParticipants` 选中数组中移除该 userId（取消勾选）；
- *  2. 从 `stepConfig.participantsOffice` 候选列表（每组的 childUser）中**永久删除**该 userId，
+ *  2. 从 `stepConfig.participantsOffice` 候选列表（每组的 childUser）中永久删除该 userId，
  *     用户无法再次通过 checkbox 选中（除非再点"添加"按钮从选人弹窗拉回）。
  *
  * 兜底：
@@ -1527,12 +1527,12 @@ function removeParticipant(userId: string) {
   }
   selectedParticipants.value = next;
 
-  // 2. 从候选列表 participantsOffice 中**真删除**该人员
+  // 2. 从候选列表 participantsOffice 中真删除该人员
   removeUserFromOfficeList('participantsOffice', uid);
 }
 
 /**
- * 20260802-重做：抄送人 × 移除按钮——**真删除**候选人员。
+ * 20260802-重做：抄送人 × 移除按钮——真删除候选人员。
  * 与 removeParticipant 行为一致：从选中数组 + 候选列表两步同步移除。
  */
 function removeCopyUser(userId: string) {
@@ -1549,7 +1549,7 @@ function removeCopyUser(userId: string) {
 
 /**
  * 20260802-新增：从 stepConfig 的某个 office 列表（sponsorsOffice / participantsOffice / copyUserOffice）中
- * 移除指定 userId，**真删除**——该用户会从候选列表里消失，UI 也不再渲染。
+ * 移除指定 userId，真删除——该用户会从候选列表里消失，UI 也不再渲染。
  *
  * 实现：
  *  - 深拷贝 officeList 避免直接改 reactive 源；
@@ -1775,7 +1775,7 @@ function handleConfirm() {
     }
   }
 
-  // ============ 目标步骤必须有办理人（强制兜底校验）============
+  // 目标步骤必须有办理人（强制兜底校验）
   // 【产品规则 20261121-chenweihua】经办人必须有，主办人可有可无：
   // 主办人、经办人两者只要有一个有实际选择值就算通过（OR 逻辑），
   // 只选主办人时后端自动把主办人计入经办人之一；两者都空则拦截提交。
@@ -1847,7 +1847,7 @@ function handleCancel() {
   emit('update:visible', false);
 }
 
-// ==================== 暴露方法 ====================
+// 暴露方法
 
 defineExpose({ show, setAddedUsers });
 </script>
@@ -1877,7 +1877,7 @@ defineExpose({ show, setAddedUsers });
         <!--
  选择动作类型（20260731-调整：去掉"第一步："序号；20260803-调整：说明文字改为悬浮 tooltip）
              20260803-布局调整：把"下一步/退回/自由提交"三个 radio 放到"选择动作类型"标题同一行右侧，
-               节省纵向空间，避免用户在首次进入时把"选择动作类型"误认为一段说明文字。 
+               节省纵向空间，避免用户在首次进入时把"选择动作类型"误认为一段说明文字。
 -->
         <!-- 20261111-chenweihua：自由调转入口不显示动作类型选择，动作固定为「自由提交」 -->
         <div v-if="!freeMode" class="section">
@@ -1908,7 +1908,7 @@ defineExpose({ show, setAddedUsers });
           <!--
  20260803-布局调整：把"选择下一步骤"标题 + 后续步骤 radio 合并到同一行，
                放不下时自动换行（flex-wrap: wrap）。
-               错误/空状态 NAlert 用 section-full-row 强制独占整行，不破坏布局。 
+               错误/空状态 NAlert 用 section-full-row 强制独占整行，不破坏布局。
 -->
           <div class="section-title-row">
             <div class="section-title">选择下一步骤</div>
@@ -1922,7 +1922,7 @@ defineExpose({ show, setAddedUsers });
             </NTooltip>
             <!--
  20260803-布局细化：用一层 wrapper 接住 flex，让 NRadioGroup 自身保持 Naive UI 默认行为，
-                 避免它内部的 splitor / display 规则与父级 flex 布局打架。 
+                 避免它内部的 splitor / display 规则与父级 flex 布局打架。
 -->
             <div v-if="!loadError && stepConfig.nextStepList.length > 0" class="step-radio-group--inline-title">
               <NRadioGroup v-model:value="selectedStepId" class="step-radio-group step-radio-group--flush">
@@ -1959,7 +1959,7 @@ defineExpose({ show, setAddedUsers });
         <div v-else-if="actionMode === 'reject'" class="section">
           <!--
  20260803-布局调整：把"退回方式"标题 + 两个退回方式 radio 放到同一行，节省纵向空间。
-               走和其他同模式一样的 section-title-row 样式。 
+               走和其他同模式一样的 section-title-row 样式。
 -->
           <div class="section-title-row">
             <div class="section-title">选择退回方式</div>
@@ -2020,7 +2020,7 @@ defineExpose({ show, setAddedUsers });
         <div v-else-if="actionMode === 'free'" class="section">
           <!--
  20260803-布局对齐：把"自由选择步骤"标题 + Radio 组合并到同一行，
-               放不下时自动换行（与 next/reject 区域一致）。 
+               放不下时自动换行（与 next/reject 区域一致）。
 -->
           <div class="section-title-row">
             <div class="section-title">自由选择步骤</div>
@@ -2041,7 +2041,7 @@ defineExpose({ show, setAddedUsers });
               <!--
  20260803-布局对齐：套一层 wrapper(step-radio-group--inline-title) 占剩余空间，
                    与 next/reject 区域结构保持完全一致，确保父级 .section-title-row 的
-                   flex-wrap: wrap 能正确生效（步骤过多时自动换行）。 
+                   flex-wrap: wrap 能正确生效（步骤过多时自动换行）。
 -->
               <div class="step-radio-group--inline-title">
                 <NRadioGroup v-model:value="selectedStepId" class="step-radio-group step-radio-group--flush">
@@ -2053,7 +2053,7 @@ defineExpose({ show, setAddedUsers });
           <template v-if="freeStepsLoaded && !loadingAll && allSteps.length === 0">
             <!--
  20260731-调整：精确提示可能原因，并提供重试按钮
-                 20260803-调整：freeLoadError 非空时显示具体错误信息，帮助定位"用着用着挂掉"问题 
+                 20260803-调整：freeLoadError 非空时显示具体错误信息，帮助定位"用着用着挂掉"问题
 -->
             <NAlert type="warning" title="没有可选的步骤">
               <div style="font-size: 12px; line-height: 1.6">
@@ -2106,7 +2106,7 @@ defineExpose({ show, setAddedUsers });
  20260802-调整：主办人样式与经办人/抄送人保持一致（统一为 NCheckbox 列表）。
                    强约束"最终只能选 1 人"：使用单选交互（选中 A 后再点 B 会自动取消 A），
                    由 handleSponsorToggle 实现，selectedSponsor 始终只持有一个 userId。
-                   注意：不能用 NCheckboxGroup（其 value 是数组，无法在多选场景下做"再次点击取消选中"的精确单选语义）。 
+                   注意：不能用 NCheckboxGroup（其 value 是数组，无法在多选场景下做"再次点击取消选中"的精确单选语义）。
 -->
               <div v-for="office in stepConfig.sponsorsOffice" :key="office.id" class="user-office">
                 <div class="office-name">{{ office.name || '未命名部门' }}</div>
@@ -2129,12 +2129,12 @@ defineExpose({ show, setAddedUsers });
                        1. 清空 selectedSponsor
                        2. 从 sponsorsOffice 候选列表移除该 user
                        3. 如果 sponsorsOffice 还有其他人，自动选第一个为新主办人（兜底体验）
-                       4. 经办人中的他保留（disabled 自动解除） 
+                       4. 经办人中的他保留（disabled 自动解除）
 -->
                     <!--
  20261121-chenweihua：D5 不允许自选（allowSelectUser=false）时
                          隐藏 × 移除按钮——预设人员禁止增删改，与"添加"按钮同口径。
-                         勾选/取消勾选仍保留（预设默认不勾选，需用户手动点选，见 D4 设计）。 
+                         勾选/取消勾选仍保留（预设默认不勾选，需用户手动点选，见 D4 设计）。
 -->
                     <NButton
                       v-if="stepConfig.allowSelectUser && selectedSponsor !== String(user.id)"
@@ -2191,12 +2191,12 @@ defineExpose({ show, setAddedUsers });
  20260802-修复：经办人 UI 候选列表 = participantsOffice + sponsorsOffice 合并
                  原因：当主办人 A 在 sponsorsOffice 但不在 participantsOffice 时（后端数据划分），
                  A 选中为主办人后，必须能在经办人 UI 显示（带 disabled 锁）。
-                 把 sponsorsOffice 也合并进来，确保所有候选人可见。 
+                 把 sponsorsOffice 也合并进来，确保所有候选人可见。
 -->
             <div v-if="hasAnyUser(mergedParticipantCandidates)" class="user-office-list">
               <!--
  20260802-调整：经办人 checkbox 中"当前主办人"对应的项 disabled（不可人为取消）。
-                   注意：变非主办人瞬间（selectedSponsor 改变）自动解除 disabled，可人为取消他的经办人位置。 
+                   注意：变非主办人瞬间（selectedSponsor 改变）自动解除 disabled，可人为取消他的经办人位置。
 -->
               <NCheckboxGroup :value="selectedParticipants" @update:value="handleParticipantChange">
                 <div v-for="office in mergedParticipantCandidates" :key="office.id" class="user-office">
@@ -2218,14 +2218,14 @@ defineExpose({ show, setAddedUsers });
  20260802-新增：明显的 × 移除按钮（替代"再次点击取消"语义）。
                            已选中且不是当前主办人时显示，点击直接从 selectedParticipants 移除。
                            注：合并后这里的 × 会真删经办人候选 + 选中态（participantsOffice 来源的）。
-                           sponsorsOffice 来源的人 × 不删 sponsorsOffice（那是主办人候选）。 
+                           sponsorsOffice 来源的人 × 不删 sponsorsOffice（那是主办人候选）。
 -->
                       <!--
  20260803-重构：X 按钮改为"始终显示"（只要不是当前主办人）。
                            语义：移除该候选（无论是否已选）。
                            - 已选时：X 等价"取消选中 + 从候选列表删除"
                            - 未选时：X 等价"清除该候选（不选中）"
-                           这样候选列表里所有非主办人都有"一键移除"按钮。 
+                           这样候选列表里所有非主办人都有"一键移除"按钮。
 -->
                       <!-- 20261121-chenweihua：D5 不允许自选时隐藏 × 移除按钮（预设人员禁止增删改） -->
                       <NButton
@@ -2299,7 +2299,7 @@ defineExpose({ show, setAddedUsers });
  20260803-重构：X 按钮始终显示（与主办人/经办人 X 同步）。
                            语义：移除该候选（无论是否已选）。
                            - 已选时：X 等价"取消选中 + 从候选列表删除"
-                           - 未选时：X 等价"清除该候选（不选中）" 
+                           - 未选时：X 等价"清除该候选（不选中）"
 -->
                       <!-- 20261121-chenweihua：D5 不允许自选时隐藏 × 移除按钮（预设人员禁止增删改） -->
                       <NButton
@@ -2404,7 +2404,7 @@ defineExpose({ show, setAddedUsers });
 }
 
 /* 20260731-调整：去掉所有 NDivider 的上下 margin，让分割线更紧凑
-   ⚠️ NModal preset=card 会 Teleport 到 body，scoped data-attribute 不会过去。
+    NModal preset=card 会 Teleport 到 body，scoped data-attribute 不会过去。
    真正的覆盖规则在下方 <style>（非 scoped）块里。 */
 .step-selector-modal :deep(.n-divider),
 .step-selector-modal :deep(.n-divider--no-title) {
@@ -2512,7 +2512,7 @@ defineExpose({ show, setAddedUsers });
 <!--
  20260731-新增：NModal preset=card 渲染到 body 时会跨 Teleport，
      scoped data-attribute 不会带过去，所以必须用 <style>（非 scoped）做覆盖。
-     限制：只针对 .step-selector-modal 内的 .n-divider，避免污染全局。 
+     限制：只针对 .step-selector-modal 内的 .n-divider，避免污染全局。
 -->
 <style>
 .step-selector-modal .n-divider,

@@ -5,7 +5,7 @@
  * 页面组件不需要改。类型定义与规划文档中的字段一一对应。
  */
 
-// ==================== MDM 伙伴主数据 ====================
+// MDM 伙伴主数据
 
 export type PartnerRole = 'supplier' | 'dealer' | 'agent' | 'isv' | 'service_provider' | 'outsourcer';
 export type PartnerLevel = 'strategic' | 'preferred' | 'qualified' | 'observe' | 'eliminated';
@@ -485,7 +485,7 @@ export const partners: Partner[] = [
   }
 ];
 
-// ==================== 供应商准入申请 ====================
+// 供应商准入申请
 
 export type AdmissionStatus = 'pending' | 'reviewing' | 'approved' | 'rejected';
 
@@ -568,7 +568,7 @@ export const admissions: SupplierAdmission[] = [
   }
 ];
 
-// ==================== 经销商授权 ====================
+// 经销商授权
 
 export type DealerLevel = 'general' | 'first' | 'second' | 'retail';
 
@@ -653,7 +653,7 @@ export const dealerAuthorizations: DealerAuthorization[] = [
   }
 ];
 
-// ==================== 工作台统计 ====================
+// 工作台统计
 
 export interface DashboardStat {
   partnerTotal: number;

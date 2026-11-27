@@ -4,7 +4,7 @@
  *
  * 20261026-chenweihua：原型点「导出」不是立刻下载文件，而是弹一个「导出处理中」面板：
  * 「批量导出 N 条数据，共在生成导出文件 X%」+ 进度条 + 「下载导出文件」+「导出文件管理」。
- * 这是**全量导出**（不受当前页 10 条限制），后端异步生成，前端轮询进度。
+ * 这是全量导出（不受当前页 10 条限制），后端异步生成，前端轮询进度。
  * 早先的版本只有「导出本页 CSV」，导出全量时要先手工翻页把数据凑齐 —— 不成立。
  *
  * 20261026-chenweihua：列设置/排序等面板都是「点开即用」，导出多一步：
@@ -41,7 +41,7 @@ interface Props {
    * 触发方式。
    *
    * 20261027-chenweihua：'hidden' 时只留弹窗、不画按钮 ——
-   * 原型这两个按钮是**下拉菜单**（下载全部 / 下载所选、当前分类 / 选中数据），
+   * 原型这两个按钮是下拉菜单（下载全部 / 下载所选、当前分类 / 选中数据），
    * 触发器由页面自己画（NDropdown），本组件只负责提交任务与展示进度。
    */
   trigger?: 'button' | 'hidden';
@@ -145,7 +145,7 @@ defineExpose({ open: () => (show.value = true), submit });
 <template>
   <!--
  20261027-chenweihua：按钮与弹窗是两个根节点，用一层 span 收口 —— 本仓的模板解析器不接受片段根节点（vue/no-parsing-error），
-       NModal 会 teleport 到 body，span 只包住按钮，不影响弹窗位置。 
+       NModal 会 teleport 到 body，span 只包住按钮，不影响弹窗位置。
 -->
   <span class="crm-export-dropdown">
     <NButton v-if="props.trigger === 'button'" :loading="submitting" @click="submit">

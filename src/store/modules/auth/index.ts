@@ -371,7 +371,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     const tenantId = loginForm.tenantId?.trim() || '000000';
     const clientId = VITE_APP_CLIENT_ID?.trim();
 
-    // 20261013-chenweihua：clientId 缺失时**在本地拦下**。
+    // 20261013-chenweihua：clientId 缺失时在本地拦下。
     // 它来自构建期 env（VITE_APP_CLIENT_ID），为空说明 .env 没配或没注入，
     // 发出去必然被后端 @NotBlank 拦下并返回「认证客户端id不能为空」。
     // 那属于部署配置错误，不是用户的输入错误 —— 早失败并说人话，

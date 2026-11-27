@@ -54,7 +54,7 @@ interface ActionSpec {
 /**
  * 行内动作顺序 = 原型的「跟进 / 编辑 / 置顶 / 删除」。
  *
- * 20261027-chenweihua：转移商机 / 添加协作 / 转为订单等动作在原型的**工具栏**上，
+ * 20261027-chenweihua：转移商机 / 添加协作 / 转为订单等动作在原型的工具栏上，
  * 不在行内；行内只留原型明确列出的三个。
  *
  * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
@@ -132,7 +132,7 @@ export function buildOpportunityColumns(handlers: CrmOpportunityActionHandlers):
       render: (row: CrmOpportunity) =>
         row.noFollowupDays === null || row.noFollowupDays === undefined ? '—' : row.noFollowupDays
     },
-    // ---- 以下是可选列池（原型的列设置面板里能勾出来的技术字段）----
+    // 以下是可选列池（原型的列设置面板里能勾出来的技术字段）
     { title: '商机编号', key: 'oppNo', width: 170, render: (row: CrmOpportunity) => formatCrmText(row.oppNo) },
     {
       title: '赢率',

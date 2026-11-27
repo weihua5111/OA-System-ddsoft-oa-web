@@ -1,18 +1,21 @@
 <script setup lang="ts">
 // 20261127-chenweihua：我的任务表 —— pmMyApi.tasks 服务端分页；status 参数兼容四类别（后端口径）。
-// 共享 TaskDrawer 组件尚不存在（缺口已报告），行点击跳项目详情 tasks tab。
-import { computed, h, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+// 行点击打开共享 TaskDrawer，就地改字段/流转，保存后刷新列表，不跳出「我的工作」。
+import { computed, h, onMounted, ref, watch } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { pmMyApi, pmProjectApi } from '@/service/api/pm';
 import type { PmTask } from '@/types/api/pm';
 import PmStatusTag from '@/views/pm/components/PmStatusTag.vue';
 import PmPriorityTag from '@/views/pm/components/PmPriorityTag.vue';
+import TaskDrawer from '@/views/pm/components/TaskDrawer.vue';
 import { TASK_CATEGORY_LABEL, todayStr } from '@/views/pm/index/components/pmData';
+
+// 20261127-chenweihua：状态筛选控件移到页级 tab 栏同排（NTabs suffix 槽），
+// 这里只接收筛选值；组件不再自持筛选状态。
+const props = defineProps<{ status: string | null }>();
 
 defineOptions({ name: 'PmMyTasksTab' });
 
-const router = useRouter();
 const today = todayStr();
 
 const loading = ref(false);
@@ -21,22 +24,14 @@ const rows = ref<PmTask[]>([]);
 const total = ref(0);
 const page = ref(1);
 const pageSize = 20;
-const statusFilter = ref<string | null>(null);
 const projectNames = ref<Record<string, string>>({});
-
-const statusOptions = [
-  { label: '待处理', value: 'todo' },
-  { label: '进行中', value: 'doing' },
-  { label: '已完成', value: 'done' },
-  { label: '已关闭', value: 'closed' }
-];
 
 async function load() {
   loading.value = true;
   failed.value = false;
   try {
     const data = await pmMyApi.tasks({
-      status: statusFilter.value || undefined,
+      status: props.status || undefined,
       pageNum: page.value,
       pageSize
     });
@@ -68,13 +63,21 @@ async function loadProjectNames() {
   }
 }
 
-function onFilterChange() {
-  page.value = 1;
-  load();
-}
+// 筛选值变化：回到第一页重拉，避免停在超出范围的老页码
+watch(
+  () => props.status,
+  () => {
+    page.value = 1;
+    load();
+  }
+);
+
+const drawerShow = ref(false);
+const activeTask = ref<PmTask | null>(null);
 
 function openTask(row: PmTask) {
-  router.push(`/pm/projects/detail/${row.projectId}?tab=tasks`);
+  activeTask.value = row;
+  drawerShow.value = true;
 }
 
 const columns = computed<DataTableColumns<PmTask>>(() => [
@@ -151,19 +154,6 @@ onMounted(() => {
 
 <template>
   <div class="tasks-tab">
-    <div class="filter-bar">
-      <NSelect
-        v-model:value="statusFilter"
-        :options="statusOptions"
-        placeholder="全部状态"
-        clearable
-        size="small"
-        class="status-select"
-        @update:value="onFilterChange"
-      />
-      <span class="filter-tip">点击行进入项目任务列表处理</span>
-    </div>
-
     <NAlert v-if="failed" type="error" title="任务加载失败">
       <button type="button" class="pv-link" @click="load">重试</button>
     </NAlert>
@@ -184,6 +174,14 @@ onMounted(() => {
         <NEmpty description="暂无我的任务，去项目里认领任务吧" />
       </template>
     </NDataTable>
+
+    <TaskDrawer
+      v-if="activeTask"
+      v-model:show="drawerShow"
+      :task-id="activeTask.id"
+      :project-id="activeTask.projectId"
+      @saved="load"
+    />
   </div>
 </template>
 
@@ -192,18 +190,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.status-select {
-  width: 160px;
-}
-.filter-tip {
-  font-size: 12px;
-  color: var(--pv-muted);
 }
 .tasks-tab :deep(.cell-main) {
   display: flex;

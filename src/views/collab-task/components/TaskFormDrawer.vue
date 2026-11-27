@@ -136,7 +136,7 @@ const statusOptions = (Object.entries(TASK_STATUS_LABEL) as [string, string][]).
   value: v as TaskStatus
 }));
 
-/* ===== M3：自定义字段 / 标签字典 / 任务集 / 可配置状态（P2-01/02/05/06） ===== */
+/* M3：自定义字段 / 标签字典 / 任务集 / 可配置状态（P2-01/02/05/06） */
 const fieldDefs = ref<TaskFieldDef[]>([]);
 const tagDict = ref<{ id: string; name: string; color?: string }[]>([]);
 const taskSetOptions = ref<{ label: string; value: string }[]>([]);
@@ -246,7 +246,7 @@ function openCcSelector() {
   ccSelectorRef.value?.show(toPicked(form.value.ccIds));
 }
 
-/* ================= 附件 ================= */
+/* 附件 */
 
 function pickFiles() {
   fileInputRef.value?.click();
@@ -275,7 +275,7 @@ function previewAttachment(att: TaskAttachment) {
   openFilePreview({ fileName: att.fileName, fileHref: att.fileUrl, fileSize: att.fileSize ?? null });
 }
 
-/* ================= 选项加载 ================= */
+/* 选项加载 */
 
 /** 灌入姓名映射（编辑态回填参与人/抄送人展示名用） */
 async function loadNameMap() {
@@ -537,7 +537,7 @@ async function save() {
           <NFormItem label="计划开始">
             <!--
  20261023-chenweihua：必须绑 formatted-value，`value` 只回传毫秒时间戳，
-                 value-format 仅作用于 formatted-value；时间戳会被后端 Jackson3 拒绝（raw timestamp not allowed） 
+                 value-format 仅作用于 formatted-value；时间戳会被后端 Jackson3 拒绝（raw timestamp not allowed）
 -->
             <NDatePicker
               v-model:formatted-value="form.planStart"

@@ -16,7 +16,7 @@ addTranslation({
   'Append task': 'Append user task'
 });
 
-// ============ Monkey-patch contextPad ============
+// Monkey-patch contextPad
 
 /**
  * 劫持 contextPad.getEntries，替换 append.append-task

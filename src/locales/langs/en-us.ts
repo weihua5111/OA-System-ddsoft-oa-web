@@ -5239,7 +5239,7 @@ const local: App.I18n.Schema = {
     errLoadConfig: 'Failed to load config',
     loadingConfig: 'Loading config…',
     backToConfigList: 'Back to Config List',
-    // ===== wecom-hall: header & user =====
+    // wecom-hall: header & user
     hallUser: 'User',
     hallRegularUser: 'Regular User',
     hallBannerTitle: 'Deepen "Streamline, Delegate, Govern" Reform, Optimize Business Environment',
@@ -5253,13 +5253,13 @@ const local: App.I18n.Schema = {
     hallHostDept: 'Host Dept: {dept}',
     hallPromiseTime: 'Promise Time: {time}',
     hallHandleVolume: 'Handled: {n}',
-    // ===== wecom-hall: stats =====
+    // wecom-hall: stats
     hallStatItemsTotal: 'Total Services',
     hallStatOnlineRate: 'Online Handle Rate',
     hallStatTotalHandled: 'Total Handled',
     hallStatSatisfaction: 'Satisfaction',
     hallStatAvgTime: 'Avg. Processing Time',
-    // ===== wecom-hall: filters & sort tags =====
+    // wecom-hall: filters & sort tags
     hallFilterOnlineAll: 'Online Only',
     hallFilterOnlinePre: 'Online Pre-review',
     hallFilterInstant: 'Instant',
@@ -5271,7 +5271,7 @@ const local: App.I18n.Schema = {
     hallLevelCity: 'City',
     hallLevelDistrict: 'District',
     hallLevelStreet: 'Street',
-    // ===== wecom-hall: detail meta / tags =====
+    // wecom-hall: detail meta / tags
     hallTagAdminLicense: 'Administrative License',
     hallTagOneTrip: 'One Visit Max',
     hallTagInstantItem: 'Instant Item',
@@ -5279,7 +5279,7 @@ const local: App.I18n.Schema = {
     hallMetaPromiseItem: 'Promise Item',
     hallMetaOnlineWindow: 'Online / Window',
     hallOnSiteCount: '{n} times',
-    // ===== wecom-hall: process steps =====
+    // wecom-hall: process steps
     hallStepApply: 'Online Application',
     hallStepApplyDesc: 'Log in to the platform, fill in the application and upload electronic materials',
     hallStepReview: 'Acceptance & Review',
@@ -5288,7 +5288,7 @@ const local: App.I18n.Schema = {
     hallStepDecisionDesc: 'The responsible department conducts substantive review and makes a decision',
     hallStepIssuance: 'Issuance & Delivery',
     hallStepIssuanceDesc: 'Produce certificates/documents, with mail delivery or e-certificate issuance',
-    // ===== wecom-hall: materials =====
+    // wecom-hall: materials
     hallMatAppForm: 'Government Service Application Form',
     hallMatEForm: 'Electronic Form',
     hallMatOneCopy: '1 copy',
@@ -5303,12 +5303,12 @@ const local: App.I18n.Schema = {
     hallMatTemplateDownload: 'Download Template',
     hallMatAuthLetter: 'Power of Attorney (required if entrusted)',
     hallMatConditional: 'Conditional',
-    // ===== wecom-hall: conditions =====
+    // wecom-hall: conditions
     hallCond1: 'The applicant has full civil capacity, or is represented by a legal guardian',
     hallCond2: 'The matter falls within the jurisdiction of this administrative authority',
     hallCond3: 'Application materials are complete and meet the legal form and relevant specifications',
     hallCond4: 'Meets other conditions stipulated by relevant laws, regulations and rules',
-    // ===== wecom-hall: footer & center =====
+    // wecom-hall: footer & center
     hallFav: 'Favorite',
     hallShare: 'Share',
     hallConsult: 'Consult',
@@ -5329,7 +5329,7 @@ const local: App.I18n.Schema = {
     hallApplyTime: 'Apply Time: {n}',
     hallHandleForm: 'Handle Form: {form}',
     hallTrackProgress: 'Track Progress',
-    // ===== wecom-hall: menu data =====
+    // wecom-hall: menu data
     hallMyApply: 'My Applications',
     hallMyAppt: 'My Appointments',
     hallMyFav: 'My Favorites',
@@ -5338,11 +5338,11 @@ const local: App.I18n.Schema = {
     hallMyCertMail: 'Certificate Mail',
     hallMyAddress: 'Address Management',
     hallMyNotification: 'Notifications',
-    // ===== wecom-hall: current item =====
+    // wecom-hall: current item
     hallCurItemName: 'Basic Pension Insurance Participation Registration for Enterprise Employees',
     hallCurItemDept: 'Municipal Human Resources and Social Security Bureau',
     hallCurItemTime: '1 working day',
-    // ===== wecom-hall: high-freq entries =====
+    // wecom-hall: high-freq entries
     hallEntrySocSec: 'Social Security & Medical Insurance',
     hallEntrySocSecDesc: 'Contribution & transfer',
     hallEntryHousing: 'Housing Fund',
@@ -5359,14 +5359,14 @@ const local: App.I18n.Schema = {
     hallEntryTransportDesc: 'Vehicle management, violation',
     hallEntryTax: 'Tax Service',
     hallEntryTaxDesc: 'Declaration, invoice',
-    // ===== wecom-hall: quick entries =====
+    // wecom-hall: quick entries
     hallQuickPersonal: 'Personal Services',
     hallQuickLegal: 'Legal Entity Services',
     hallQuickAdminLicense: 'Administrative License',
     hallQuickPublicService: 'Public Service',
     hallQuickDeptService: 'Department Service',
     hallQuickConveniencePay: 'Convenience Payment',
-    // ===== wecom-hall: theme zones =====
+    // wecom-hall: theme zones
     hallThemeBirth: 'Birth Matters',
     hallThemeBirthDesc: 'Birth cert, household, social security',
     hallThemeMarriage: 'Marriage & Childbirth',
@@ -5379,7 +5379,7 @@ const local: App.I18n.Schema = {
     hallThemeRetireDesc: 'Benefit calc, certification, medical',
     hallThemeAfterDeath: 'Post-death Matters',
     hallThemeAfterDeathDesc: 'Death cert, household cancel, benefit stop',
-    // ===== wecom-hall: service matrix =====
+    // wecom-hall: service matrix
     hallSvcAppt: 'Appointment',
     hallSvcApptDesc: 'Online booking, less waiting',
     hallSvcCertExpress: 'Certificate Express',
@@ -5396,7 +5396,7 @@ const local: App.I18n.Schema = {
     hallSvcProgressDesc: 'Real-time tracking',
     hallSvcConsult: 'Smart Consultation',
     hallSvcConsultDesc: '24/7 online Q&A',
-    // ===== wecom-hall: hot ranking =====
+    // wecom-hall: hot ranking
     hallHot1: 'Social Security Card Application',
     hallHotDept1: 'Municipal HR & Social Security Bureau',
     hallHot2: 'Housing Fund Withdrawal',
@@ -5413,7 +5413,7 @@ const local: App.I18n.Schema = {
     hallHotDept7: 'Municipal HR & Social Security Bureau',
     hallHot8: 'Residence Permit Application',
     hallHotDept8: 'Municipal Public Security Bureau',
-    // ===== wecom-hall: categories =====
+    // wecom-hall: categories
     hallCatSocSec: 'Social Security',
     hallCatHousing: 'Housing Service',
     hallCatMarket: 'Market Regulation',
@@ -5423,7 +5423,7 @@ const local: App.I18n.Schema = {
     hallCatTransport: 'Transport',
     hallCatTax: 'Tax',
     hallCatCivil: 'Civil Affairs',
-    // ===== wecom-hall: item list =====
+    // wecom-hall: item list
     hallItem2: 'Unemployment Insurance Claim',
     hallItem3: 'Flexible Employment Social Insurance Payment',
     hallItem4: 'Social Security Card Loss & Reinstatement',
@@ -5434,7 +5434,7 @@ const local: App.I18n.Schema = {
     hallItemTime4: 'Instant',
     hallItemTime5: '15 working days',
     hallItemTime6: '60 working days',
-    // ===== wecom-hall: notices & policies =====
+    // wecom-hall: notices & policies
     hallNotice1: 'Notice on the 2026 Holiday Office Arrangement of the Service Hall',
     hallNotice2: 'Announcement on Government Service Platform System Upgrade & Maintenance',
     hallNotice3: 'Public Notice on the 2026 2nd Batch Administrative License Results',
@@ -5447,7 +5447,7 @@ const local: App.I18n.Schema = {
     hallPolicyTalent: 'Talent',
     hallPolicyTitle3: 'Rules for Introducing High-level Talents in XX City',
     hallItemCategories: 'Item Categories',
-    // ===== 20261022 i18n 补译：服务编辑器 / 个人中心 / 工作台 / 培训 / 通讯录 / 侧栏 / 大厅 =====
+    // 20261022 i18n 补译：服务编辑器 / 个人中心 / 工作台 / 培训 / 通讯录 / 侧栏 / 大厅
     optValGovHall: 'Government Service Hall',
     optValHighFreqEntry: 'High-frequency Service Entry',
     optValThemeService: 'Themed Services',

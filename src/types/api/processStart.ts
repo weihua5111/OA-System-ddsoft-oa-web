@@ -12,7 +12,7 @@ export interface ApiResult<T = unknown> {
 }
 
 /**
- * ========== 流程分类 ==========
+ * 流程分类
  */
 
 /** 流程分类树节点 */
@@ -28,7 +28,7 @@ export interface ProcessCategory {
 }
 
 /**
- * ========== 流程定义 ==========
+ * 流程定义
  */
 
 /** 流程定义信息 */
@@ -91,7 +91,7 @@ export interface ProcessListNum {
 }
 
 /**
- * ========== 流程统计 ==========
+ * 流程统计
  */
 
 /** 流程统计数据 */
@@ -140,7 +140,7 @@ export interface FlowReportQuery {
 }
 
 /**
- * ========== 流程实例 ==========
+ * 流程实例
  */
 
 /** 流程实例信息 */
@@ -174,7 +174,7 @@ export interface ProcessInstanceQuery {
 }
 
 /**
- * ========== 流程操作 ==========
+ * 流程操作
  */
 
 /** 发起流程参数 */
@@ -190,7 +190,7 @@ export interface StartProcessResponse {
 }
 
 /**
- * ========== 收藏 ==========
+ * 收藏
  */
 
 /** 收藏状态 */

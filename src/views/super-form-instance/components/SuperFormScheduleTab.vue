@@ -64,7 +64,7 @@ defineOptions({ name: 'SuperFormScheduleTab' });
 
 const message = useMessage();
 
-/* ===================== 数据 ===================== */
+/* 数据 */
 
 /** 实例内日程一次性取回（日程列表按天分组，本身没有分页控件） */
 const MAX_ROWS = 200;
@@ -105,7 +105,7 @@ async function loadRows() {
   }
 }
 
-/* ===================== 检索（复用日历域的搜索条） ===================== */
+/* 检索（复用日历域的搜索条） */
 
 const keyword = ref('');
 const persons = ref<CalendarPersonFilter[]>([]);
@@ -129,18 +129,18 @@ const visibleItems = computed<CalendarItem[]>(() =>
   items.value.filter(item => itemMatchesKeyword(item, keyword.value) && itemMatchesCategory(item, categories.value))
 );
 
-/* ===================== 列表 ===================== */
+/* 列表 */
 
 const editorVisible = ref(false);
 const editingEvent = ref<PersonalCalendarEvent | null>(null);
 const saving = ref(false);
 
-/* ===================== 条目高亮（修 hover 底色残留） ===================== */
+/* 条目高亮（修 hover 底色残留） */
 
 /**
  * 20261108-chenweihua：条目高亮改由 JS 维护，不再直接用 CSS 的 :hover。
  * <p>
- * 现象：鼠标经过条目留下的底色，在鼠标移开、甚至条目被滚到指针下方之后**仍然显示**。
+ * 现象：鼠标经过条目留下的底色，在鼠标移开、甚至条目被滚到指针下方之后仍然显示。
  * 根因：条目在滚动容器里，列表滚动时条目从指针下方移走，
  * 浏览器不会为已经移开的元素重算 :hover，底色就「粘」在那里（Chromium 的已知行为）。
  * <p>
@@ -199,7 +199,7 @@ function openEdit(item: CalendarItem) {
   editorVisible.value = true;
 }
 
-/* ===================== 新建 / 编辑 ===================== */
+/* 新建 / 编辑 */
 
 /**
  * 编辑器提交。
@@ -367,8 +367,8 @@ defineExpose({ openCreate });
   flex-direction: column;
 }
 /*
-20261108-chenweihua：tab 头部行 —— 左边检索条件，右边「新建日程」固定不缩（靠右）。
-   放在表格**上方**的独立 flex 行里，窄屏时按钮仍落在表格右侧可见区内。
+ 20261108-chenweihua：tab 头部行 —— 左边检索条件，右边「新建日程」固定不缩（靠右）。
+   放在表格上方的独立 flex 行里，窄屏时按钮仍落在表格右侧可见区内。
 */
 .tab-header {
   display: flex;

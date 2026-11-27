@@ -56,7 +56,7 @@ const message = useMessage();
 const loading = ref(false);
 const saving = ref(false);
 
-// ========== 基础设置数据 ==========
+// 基础设置数据
 interface HomeLogo {
   filePath?: string;
   mobileFilepath?: string;
@@ -108,7 +108,7 @@ const layoutOptions = [
   { label: '自定义首页布局', value: '/layoutHome' }
 ];
 
-// ========== 注册设置数据 ==========
+// 注册设置数据
 const registerData = reactive<any>({
   registrationAndMobileLogin: false,
   isLoginPageShowRegister: false,
@@ -123,7 +123,7 @@ const registerData = reactive<any>({
   wxCallBack: ''
 });
 
-// ========== APP版本数据 ==========
+// APP版本数据
 const appVersion = reactive<any>({
   appVersion: 1,
   appUpdateContent: '',
@@ -133,7 +133,7 @@ const appVersion = reactive<any>({
   pcFileAddress: ''
 });
 
-// ========== 支付配置数据 ==========
+// 支付配置数据
 const paymentData = reactive<any>({
   zfbPayType: 0,
   zfbAppId: '',
@@ -158,7 +158,7 @@ const zfbPayTypeOptions = [
   { label: '网站扫码付', value: 1 }
 ];
 
-// ========== 公司配置数据 ==========
+// 公司配置数据
 const companyConfigList = ref<any[]>([]);
 
 const companyColumns: DataTableColumns<any> = [
@@ -206,7 +206,7 @@ function addCompanyConfig() {
   });
 }
 
-// ========== 订单广告数据 ==========
+// 订单广告数据
 const carouseData = reactive<any>({
   carouselUpper: '',
   carouselBelow: 'top',
@@ -223,7 +223,7 @@ const carouselPositionOptions = [
   { label: '轮播图下', value: 'bottom' }
 ];
 
-// ========== 微博默认关注数据 ==========
+// 微博默认关注数据
 const weiboList = ref<any[]>([
   {
     userList: [],
@@ -235,7 +235,7 @@ const weiboList = ref<any[]>([
   }
 ]);
 
-// ========== 数据加载 ==========
+// 数据加载
 async function loadData() {
   loading.value = true;
   try {
@@ -328,7 +328,7 @@ async function loadData() {
   }
 }
 
-// ========== 保存方法 ==========
+// 保存方法
 async function handleSaveBasics() {
   saving.value = true;
   try {
@@ -456,7 +456,7 @@ async function handleSaveWeibo(row: any) {
   }
 }
 
-// ========== 导航配置 ==========
+// 导航配置
 function addNavigationItem() {
   configData.navigationItemList?.push({
     itemName: '',
@@ -470,7 +470,7 @@ function removeNavigationItem(index: number) {
   configData.navigationItemList?.splice(index, 1);
 }
 
-// ========== Logo配置 ==========
+// Logo配置
 function addHomeLogoList() {
   configData.homeLogoList?.push({ filePath: '', mobileFilepath: '' });
 }
@@ -479,7 +479,7 @@ function removeHomeLogoList(index: number) {
   configData.homeLogoList?.splice(index, 1);
 }
 
-// ========== 微博配置 ==========
+// 微博配置
 function addWeiboList() {
   weiboList.value.push({
     userList: [],

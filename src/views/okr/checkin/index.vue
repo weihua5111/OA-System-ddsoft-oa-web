@@ -3,12 +3,12 @@
  * OKR 进度跟踪 · 每周打卡（O7）
  *
  * 20261106-chenweihua：接线真实契约，六处纠正
- * 1. 🔴 周次一律按 **KR 自己的周期** 现算（`clampedCycleWeek`）。后端 `fe_okr_cycle` 没有
+ * 1. 周次一律按 KR 自己的周期 现算（`clampedCycleWeek`）。后端 `fe_okr_cycle` 没有
  *    current_week 列，而 `CheckinApplicationService.submit` 是用 `kr.cycleId` 反查周期后
  *    按它的 weekCount 封顶校验的 —— 按页面筛选的周期算周次，跨周期打卡必报「打卡周次超出周期范围」。
- * 2. 🔴 入参对齐后端：`cycleWeek`（不是 week）、`progressDesc`（不是 progressNote）；
+ * 2. 入参对齐后端：`cycleWeek`（不是 week）、`progressDesc`（不是 progressNote）；
  *    objectiveId/cycleId 由后端从 KR 继承，前端不传。
- * 3. 🔴 信心度换成后端 `ConfidenceEnum` 的 3 档（on_track/at_risk/off_track）。
+ * 3. 信心度换成后端 `ConfidenceEnum` 的 3 档（on_track/at_risk/off_track）。
  *    旧界面的 HIGH/MEDIUM/LOW/AT_RISK 四档后端不认，提交必报「非法信心度」。
  * 4. 达成度口径统一：KR 行读后端 `progress` 列，历史上报值按后端同一公式现算
  *    （`calcProgressPercent`），不再有第三条算法。
@@ -45,10 +45,10 @@ const { data: history } = useOkrPage(fetchCheckins);
 const { data: cycles } = useOkrPage(fetchCycles);
 /**
  * 计划树（打卡要选「支撑计划 / 支撑任务」）。
- * 🔴 一次取整棵，不给每条 KR 单独拉一次计划：本页要在待打卡的 KR 之间来回切，
+ *  一次取整棵，不给每条 KR 单独拉一次计划：本页要在待打卡的 KR 之间来回切，
  * 逐条拉就是 N+1；`/okr/plan/tree` 服务端按层批量取数，一次请求覆盖全部可见 KR。
  *
- * 🔴 刻意**不传 keyword**（20261110-chenweihua 审计 B6）。这棵树有两个消费者，
+ *  刻意不传 keyword（20261110-chenweihua 审计 B6）。这棵树有两个消费者，
  * 它们要的都是「某个 KR 名下的全部计划」，与列表搜索词无关：
  * 1. 支撑计划下拉 —— 用户已经选中了 KR，再按计划标题过滤一遍，筛掉的正是他要选的那条；
  * 2. 批量补卡的「该 KR 未拆计划」资格判定 —— 关键词命中 KR 却没命中它的计划时，
@@ -58,13 +58,13 @@ const { data: cycles } = useOkrPage(fetchCycles);
  */
 const { data: planTree } = useOkrPage<OkrPlanTreeView>(query => fetchPlanTree(query.cycleId));
 
-/* ---------- 周期与周次 ---------- */
+/* 周期与周次 */
 
 /** 页面主周期：筛选栏选了哪个就是哪个，取不到则禁用打卡（不兜到「第一个周期」） */
 const pageCycle = computed(() => (cycles.value ?? []).find(c => c.id === store.cycleId) ?? null);
 
 /**
- * 🔴 周次按记录/KR 自己的周期算：打卡的 cycleWeek 是「该 KR 所属周期的第几周」，
+ *  周次按记录/KR 自己的周期算：打卡的 cycleWeek 是「该 KR 所属周期的第几周」，
  * 不是页面筛选周期的第几周。周期取不到返回 null —— 宁可不让提交，也不猜一个周次。
  */
 function weekOfCycle(cycleId?: string | null): number | null {
@@ -92,7 +92,7 @@ const checkinBlock = computed(() => {
 
 const canCheckin = computed(() => checkinBlock.value === '');
 
-/* ---------- 周 / 日 两个 tab ---------- */
+/* 周 / 日 两个 tab */
 
 /**
  * 打卡粒度 tab。两个 tab 共用同一份 `history`（`/okr/checkin/page` 一次把两种粒度都带回来），
@@ -104,7 +104,7 @@ function setTab(value: 'week' | 'day' | string): void {
   activeTab.value = value as 'week' | 'day';
 }
 
-/* ---------- 打卡记录派生 ---------- */
+/* 打卡记录派生 */
 
 /**
  * 周卡序列（周次倒序），供本周记录、环比、迷你走势、距上次打卡、连续周数复用（一次排序，多处派生）。
@@ -237,7 +237,7 @@ function krUnit(krId: string): string | null {
   return krById(krId)?.unit ?? null;
 }
 
-/* ---------- 打卡表单 ---------- */
+/* 打卡表单 */
 
 const selectedId = ref<string>('');
 const selectedKr = computed<OkrKeyResult | null>(

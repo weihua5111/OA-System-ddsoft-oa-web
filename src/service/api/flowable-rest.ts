@@ -11,7 +11,7 @@ import type { ApiResult } from '#/global';
  *   const defs = await fetchProcessDefinitions();
  */
 
-// ========== Repository API ==========
+// Repository API
 
 /** 查询流程定义列表 */
 export function fetchProcessDefinitions(params?: {
@@ -44,7 +44,7 @@ export function fetchUpdateProcessDefinitionState(id: string, action: 'activate'
   return request.put<ApiResult<any>>(`/process-api/repository/process-definitions/${id}`, { action });
 }
 
-// ========== Runtime API ==========
+// Runtime API
 
 /** 查询运行中的流程实例 */
 export function fetchRuntimeProcessInstances(params?: {
@@ -76,7 +76,7 @@ export function fetchDeleteProcessInstance(id: string) {
   return request.delete<ApiResult<void>>(`/process-api/runtime/process-instances/${id}`);
 }
 
-// ========== Tasks API ==========
+// Tasks API
 
 /** 查询任务列表 */
 export function fetchTasks(params?: {
@@ -114,7 +114,7 @@ export function fetchUnclaimTask(id: string) {
   return request.post<ApiResult<any>>(`/process-api/runtime/tasks/${id}`, { action: 'unclaim' });
 }
 
-// ========== History API ==========
+// History API
 
 /** 查询历史流程实例 */
 export function fetchHistoricProcessInstances(params?: {
@@ -136,7 +136,7 @@ export function fetchHistoricTaskInstances(params?: {
   return request.get<ApiResult<any>>('/process-api/history/historic/task-instances', { params });
 }
 
-// ========== DMN API ==========
+// DMN API
 
 /** 查询决策表列表 */
 export function fetchDecisionTables(params?: { key?: string; name?: string; page?: number; size?: number }) {

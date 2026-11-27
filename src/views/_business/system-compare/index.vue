@@ -71,7 +71,7 @@ defineOptions({ name: 'SystemCompare' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 常量 ====================
+// 常量
 const MAX_COMPARE_SYSTEMS = 4;
 const TIME_RANGE_OPTIONS: SelectOption[] = [
   { label: '最近1小时', value: '1h' },
@@ -81,7 +81,7 @@ const TIME_RANGE_OPTIONS: SelectOption[] = [
   { label: '最近30天', value: '30d' }
 ];
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const exporting = ref(false);
 
@@ -123,7 +123,7 @@ const autoRefresh = ref(true);
 const autoRefreshInterval = 30000;
 let refreshTimer: number | null = null;
 
-// ==================== 计算属性 ====================
+// 计算属性
 /** 可选系统的下拉选项 */
 const systemOptions = computed<SelectOption[]>(() => {
   const selectedIds = selectedSystems.value.map(s => s.id);
@@ -177,7 +177,7 @@ const timeRangeParams = computed(() => {
   return { timeRange: timeRange.value };
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载可选系统列表 */
 async function loadAvailableSystems() {
@@ -399,7 +399,7 @@ function handleRefreshCharts() {
   compareChartRef.value?.refreshChart();
 }
 
-// ==================== 模拟数据 ====================
+// 模拟数据
 
 function getMockSystemList(): SystemInfo[] {
   return [
@@ -455,7 +455,7 @@ function generateMockMetrics(system: SystemInfo): SystemMetrics {
   };
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(async () => {
   await Promise.all([loadAvailableSystems(), loadSelectedSystems(), loadConfig(), loadAlertThresholds()]);
 
@@ -488,7 +488,7 @@ watch(
   { deep: true }
 );
 
-// ==================== 自动刷新 ====================
+// 自动刷新
 
 function startAutoRefresh() {
   if (!refreshTimer) {

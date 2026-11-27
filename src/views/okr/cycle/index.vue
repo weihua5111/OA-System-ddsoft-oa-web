@@ -3,11 +3,11 @@
  * OKR 周期管理（O2）
  *
  * 20261106-chenweihua：接线真实接口，三处口径随契约纠正：
- * 1. 周期实体**没有** name/description/currentWeek 字段 —— 分别是 cycleName / remark，
+ * 1. 周期实体没有 name/description/currentWeek 字段 —— 分别是 cycleName / remark，
  *    而「第几周」后端不落库（只有 week_count），由起始日现算，算法对齐后端
  *    `CheckinReminderJob.currentWeek`（见 utils/cycle.ts）。
  * 2. 状态不再由表单指定：`CycleCmd` 无 status，新建恒为 draft；
- *    推进走 `POST /okr/cycle/{id}/status`，后端状态机**单向逐级**
+ *    推进走 `POST /okr/cycle/{id}/status`，后端状态机单向逐级
  *    （draft→active→scoring→archived），所以界面只给「下一级」这一个按钮，
  *    不提供跳步或回退入口 —— 那是必然 500 的死按钮。
  * 3. 日期用 `formatted-value + value-format` 直取 `YYYY-MM-DD`。旧代码用
@@ -42,7 +42,7 @@ import { CYCLE_STATUS_FLOW, CYCLE_STATUS_LABEL } from '@/types/api/okr';
 import type { CycleStatus, OkrCycle, OkrCycleCmd, OkrDistribution, OkrKeyResult } from '@/types/api/okr';
 
 const store = useOkrStore();
-// 🔴 三个全量取数都不带 cycleId：本页要按 cycleId 自己分组统计，
+// 三个全量取数都不带 cycleId：本页要按 cycleId 自己分组统计，
 // 一旦带上当前周期过滤，列表里其他周期就永远显示 0 个目标 / 0 个 KR
 const { data: cycles, loading } = useOkrPage(() => fetchCycles());
 const { data: objectives } = useOkrPage(() => fetchObjectives());
@@ -64,7 +64,7 @@ function nextStatus(status: CycleStatus): CycleStatus | null {
   return CYCLE_STATUS_FLOW[index + 1];
 }
 
-/* ---------- 新建 / 编辑 ---------- */
+/* 新建 / 编辑 */
 
 const showWrite = ref(false);
 const submitting = ref(false);
@@ -142,7 +142,7 @@ async function submitWrite(): Promise<void> {
       store.notifyWritten('周期已更新');
     } else {
       await createCycle(cmd);
-      // 🔴 文案说明「为什么不是进行中」：新建恒为 draft，需再点一次「启动周期」
+      // 文案说明「为什么不是进行中」：新建恒为 draft，需再点一次「启动周期」
       store.notifyWritten('周期已创建（草稿），点「启动周期」后方可打卡');
     }
     showWrite.value = false;
@@ -153,7 +153,7 @@ async function submitWrite(): Promise<void> {
   }
 }
 
-/* ---------- 状态流转 / 设为当前 / 删除 ---------- */
+/* 状态流转 / 设为当前 / 删除 */
 
 const acting = ref('');
 
@@ -184,7 +184,7 @@ async function dropCycle(cycle: OkrCycle): Promise<void> {
   await runAction(cycle.id, () => removeCycle(cycle.id), `周期「${cycle.cycleName}」已删除`);
 }
 
-/* ---------- 列表统计 ---------- */
+/* 列表统计 */
 
 /**
  * 该周期 KR 的达成分布（本地算，不逐周期打 `/okr/stat/distribution`）。
@@ -192,7 +192,7 @@ async function dropCycle(cycle: OkrCycle): Promise<void> {
  * 20261110-chenweihua：口径逐条镜像后端 `StatAggregator.distribution` + `ScoringEngine.levelOf`：
  * 优先用已经落库的建议分 `score`，没有才用 start/target/current 现算（与 `calcObjectiveScore`
  * 取分数的第一行完全一致，同一批 KR 在两处不会算出两个档位）。
- * 🔴 分数为 null（没打卡、target==start 导致分母为 0）必须落 `unscored` 而不是 `poor`：
+ *  分数为 null（没打卡、target==start 导致分母为 0）必须落 `unscored` 而不是 `poor`：
  * 把「还没评分」画进「未达标」，读图的人会得到「评过且很差」这个完全相反的结论。
  * 桶的顺序照后端 LinkedHashMap 固定 excellent / good / poor / unscored，颜色与图例才不会漂。
  *
@@ -529,7 +529,7 @@ const currentName = computed(() => cycleRows.value.find(i => i.isCurrent)?.cycle
   width: 100%;
 }
 
-/* 🔴 校验提示与说明文字：颜色走语义 token，不硬编码 hex */
+/* 校验提示与说明文字：颜色走语义 token，不硬编码 hex */
 .okr-page__warn {
   font-size: 12px;
   color: var(--okr-warning);

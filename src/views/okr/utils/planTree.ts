@@ -11,7 +11,7 @@
  * 而 HTML 表格要的是行 + rowspan。一次遍历把树压成行，渲染侧没有任何递归组件，
  * 也不会因为层级嵌套产生几十个子组件实例（时间 O(总任务数)，一次分配）。
  *
- * 🔴 【关键约定：每行都带上所有祖先字段】
+ *  【关键约定：每行都带上所有祖先字段】
  * 合并单元格只渲染「组内第一行」那一格，所以首行必须有值。
  * 若只在首见时写名称、任务行留空，多任务组的第一个任务行会把上层列渲染成空白。
  * 因此 flatten 自顶向下把周期/目标/KR/计划名与计划窗口一路复制进每一行，
@@ -238,7 +238,7 @@ export function flattenPlanTree(tree: OkrPlanTreeView | null | undefined): PlanR
         const krNo = ki + 1;
         const krKey = `${objectiveKey}-k${krNo}`;
         const krBase = { ...objBase, krKey, krName: kr.title };
-        // 🔴 `plan_id` 为空的历史关联**不进这棵树**（后端只按 fe_okr_plan 出计划行），
+        // `plan_id` 为空的历史关联不进这棵树（后端只按 fe_okr_plan 出计划行），
         // 那些任务在 KR 详情的「关联任务」里看；KR 完全没有计划时出 KR 级占位行。
         if (!kr.plans.length) {
           rows.push(
@@ -302,13 +302,13 @@ export function buildSpans(rows: PlanRow[]) {
   };
 }
 
-/* ==================== 时间线视图（同一棵树换一种画法） ==================== */
+/* 时间线视图（同一棵树换一种画法） */
 
 /**
  * 把树映射成 `@svar-ui/vue-gantt` 的扁平任务数组。
  *
  * 【层级怎么定】目标/KR/计划 = `summary`（时间条由子节点自动包络），任务 = `task`，
- * 里程碑任务 = `milestone`（画成菱形）。id 加层级前缀：雪花 id 只在**同域内**唯一，
+ * 里程碑任务 = `milestone`（画成菱形）。id 加层级前缀：雪花 id 只在同域内唯一，
  * 计划与任务分属两张表，前缀一挂就不可能撞号。
  *
  * 【为什么起止要做包络】`fe_okr_plan` 与任务的计划日期都是选填，
@@ -326,7 +326,7 @@ export function buildGanttTasks(tree: OkrPlanTreeView | null | undefined): Gantt
       /**
        * 目标条窗口（20261110-chenweihua 纠正）：
        * 旧写法是 `toDate(startDate) / toDate(endDate)`，而 toDate 对空值取「今天」，
-       * 于是没填起止日期的目标会画出一条**贴在今天**的零宽条 —— 用户看到的是
+       * 于是没填起止日期的目标会画出一条贴在今天的零宽条 —— 用户看到的是
        * 「这条目标今天才开始」，而真实语义是「日期待定」。
        * 现改为逐级包络：目标自身日期 → 其下所有计划/任务日期的 min/max → 今天（最后的防崩兜底）。
        * 与 KR 条、计划条同源的 `bounds()` 口径，三级的缺日期行为终于一致。

@@ -68,7 +68,7 @@ export interface TaskMiniStats {
 }
 
 export const useTaskMiniStore = defineStore('taskMini', () => {
-  // ==================== 状态 =====================
+  // 状态
 
   /** 任务列表 */
   const taskList = ref<TaskMini[]>([]);
@@ -118,7 +118,7 @@ export const useTaskMiniStore = defineStore('taskMini', () => {
     pageSize: 10
   });
 
-  // ==================== 计算属性 =====================
+  // 计算属性
 
   /** 待办总数 */
   const todoCount = computed(() => stats.value.countAll);
@@ -132,7 +132,7 @@ export const useTaskMiniStore = defineStore('taskMini', () => {
   /** 是否正在加载 */
   const isLoading = computed(() => loading.value);
 
-  // ==================== 侧边栏数据 =====================
+  // 侧边栏数据
 
   /** 侧边栏数据 */
   const siderList = ref<TaskMiniSiderGroup[]>([
@@ -175,7 +175,7 @@ export const useTaskMiniStore = defineStore('taskMini', () => {
     }
   ]);
 
-  // ==================== 方法 ====================
+  // 方法
 
   /** 加载任务列表 */
   async function loadTaskList(params?: TaskMiniQuery) {

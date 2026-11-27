@@ -65,7 +65,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 意见列表 */
 const opinionList = ref<QuickOpinion[]>([...props.opinions]);
@@ -103,7 +103,7 @@ const defaultOpinions: QuickOpinion[] = [
   { id: '5', content: '请按规定办理', type: 'custom', score: 3, isDefault: true }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 合并后的意见列表 */
 const mergedOpinionList = computed(() => {
@@ -116,7 +116,7 @@ const mergedOpinionList = computed(() => {
 /** 是否显示添加按钮 */
 const showAddButton = computed(() => !props.readonly);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 选中意见 */
 function handleSelect(opinion: QuickOpinion) {
@@ -228,7 +228,7 @@ function handleCancelAdd() {
   showAddInput.value = false;
 }
 
-// ==================== 监听器 ====================
+// 监听器
 
 watch(
   () => props.modelValue,
@@ -245,7 +245,7 @@ watch(
   { immediate: true, deep: true }
 );
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 快捷意见 */
 interface QuickOpinion {

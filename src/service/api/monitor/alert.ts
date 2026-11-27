@@ -19,7 +19,7 @@ const projectConfig: Record<ProjectType, { baseUrl: string; apiPrefix: string }>
   }
 };
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 告警记录 */
 export interface AlertRecord {
@@ -132,7 +132,7 @@ export interface LogFile {
   exists: boolean;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
 /**
  * 获取告警配置
@@ -324,7 +324,7 @@ export function fetchThreadAnalysis(project: ProjectType = 'srjeeping') {
   return request.get(`${config.baseUrl}${config.apiPrefix}/thread/analysis`);
 }
 
-// ==================== 泄漏相关 API ====================
+// 泄漏相关 API
 
 /**
  * 获取泄漏记录

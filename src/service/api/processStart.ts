@@ -21,7 +21,7 @@ import type {
 } from '@/types/api/processStart';
 
 /**
- * ========== 流程分类接口 ==========
+ * 流程分类接口
  */
 
 /**
@@ -46,7 +46,7 @@ export function fetchProcessCategoryAllTree(params?: { isDeleted?: number }): Pr
 }
 
 /**
- * ========== 流程定义接口 ==========
+ * 流程定义接口
  */
 
 /**
@@ -113,7 +113,7 @@ export function updateProcessExternalUse(params: { id: string; externalUse: numb
 }
 
 /**
- * ========== 收藏接口 ==========
+ * 收藏接口
  */
 
 /**
@@ -139,7 +139,7 @@ export function cancelFavoriteProcess(id: string): Promise<ApiResult<void>> {
 }
 
 /**
- * ========== 流程启动接口 ==========
+ * 流程启动接口
  */
 
 /**
@@ -154,7 +154,7 @@ export function startProcess(params: StartProcessParams): Promise<ApiResult<Star
 }
 
 /**
- * ========== 流程实例接口 ==========
+ * 流程实例接口
  */
 
 /**
@@ -273,7 +273,7 @@ export function getInstProfile(procId: string, instId: string, stepId: string): 
 }
 
 /**
- * ========== 流程报表接口 ==========
+ * 流程报表接口
  */
 
 /**
@@ -321,7 +321,7 @@ export function fetchFlowReportByDept(params?: FlowReportQuery): Promise<ApiResu
 }
 
 /**
- * ========== 流程操作日志接口 ==========
+ * 流程操作日志接口
  */
 
 /**

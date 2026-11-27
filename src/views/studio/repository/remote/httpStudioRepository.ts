@@ -5,14 +5,14 @@
  *
  * 20260916-chenweihua: 本文件承担三件容易出错的事，集中在这里做，业务代码就不必重复处理：
  *
- * 1. **数字还原**：后端打开了 `write-numbers-as-strings`，所有数字字段回来都是字符串。
+ * 1. 数字还原：后端打开了 `write-numbers-as-strings`，所有数字字段回来都是字符串。
  *    见 `../types.ts` 头部说明。
- * 2. **关闭请求层防重提交**：项目的请求拦截器对 POST/PUT 会缓存上一次的 url + 序列化后的 body，
+ * 2. 关闭请求层防重提交：项目的请求拦截器对 POST/PUT 会缓存上一次的 url + 序列化后的 body，
  *    5 秒内重复即抛「数据正在处理，请勿重复提交」。而自动保存恰恰会连续发出多个 PUT，
- *    且拦截器为了做这个判重，需要对每次请求体做一次 **JSON.stringify** ——
+ *    且拦截器为了做这个判重，需要对每次请求体做一次 JSON.stringify ——
  *    页面快照是 MB 级，白白序列化一遍没有意义。两个理由指向同一个做法：写请求显式带
  *    `repeatSubmit: false`。
- * 3. **revision 回传**：保存接口返回新版本号，需要用它覆盖本地值（否则第二次保存必报冲突）。
+ * 3. revision 回传：保存接口返回新版本号，需要用它覆盖本地值（否则第二次保存必报冲突）。
  *    这里直接把它还原成 number 返回，调用方不必再解析一次字符串。
  *
  * 导出的是一个普通对象而不是 class 实例：这些方法本身没有状态，
@@ -66,7 +66,7 @@ export {
 /** 扁平请求结果：拦截器已把 R<T> 解包，`error` 非空即失败 */
 type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;
 
-/** 接口前缀，与后端 `@RequestMapping("/studio/...")` 一致，**不带** Api 前缀 */
+/** 接口前缀，与后端 `@RequestMapping("/studio/...")` 一致，不带 Api 前缀 */
 const BASE = '/studio';
 
 /**
@@ -111,7 +111,7 @@ function requireRecord<T>(raw: unknown, label: string): T {
   return raw as T;
 }
 
-// ===================== 项目 =====================
+// 项目
 
 async function listProjects(query: StudioProjectQuery): Promise<StudioProjectPageResult> {
   const raw = await unwrap<Record<string, unknown>>(
@@ -188,7 +188,7 @@ async function deleteProjects(ids: string[]): Promise<void> {
  *
  * 后端单独开了 `/star/{id}` 而不是复用主更新接口：收藏是列表页的高频轻操作，
  * 走主更新接口要先取到 revision，既多一次请求，也容易和编辑器的保存互相打断。
- * 因此这里**不需要**传 revision —— 冲突提示不会出现在「点个收藏」上。
+ * 因此这里不需要传 revision —— 冲突提示不会出现在「点个收藏」上。
  */
 async function toggleProjectStar(id: string, starred: Flag): Promise<void> {
   await invoke(
@@ -248,7 +248,7 @@ async function getPreviewFingerprint(projectId: string): Promise<StudioPreviewFi
   };
 }
 
-// ===================== 页面 =====================
+// 页面
 
 async function listPages(projectId: string): Promise<StudioPageRecord[]> {
   const raw = await unwrap<unknown>(
@@ -383,7 +383,7 @@ async function purgePages(ids: string[]): Promise<void> {
   );
 }
 
-// ===================== 画布 =====================
+// 画布
 
 async function listCanvases(projectId: string): Promise<StudioCanvasRecord[]> {
   const raw = await unwrap<unknown>(
@@ -500,7 +500,7 @@ async function assignCanvasFolder(canvasId: string, folderId: string | null): Pr
   );
 }
 
-// ===================== 文件夹（文档 17 C9）=====================
+// 文件夹（文档 17 C9）
 
 async function listFolders(projectId: string): Promise<StudioFolderRecord[]> {
   const raw = await unwrap<unknown>(

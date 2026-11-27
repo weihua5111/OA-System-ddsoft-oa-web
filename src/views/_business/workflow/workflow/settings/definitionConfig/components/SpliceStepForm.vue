@@ -33,7 +33,7 @@ defineOptions({ name: 'SpliceStepForm' });
 
 const message = useMessage();
 
-// ==================== Props定义 ====================
+// Props定义
 
 interface SpliceStepItem {
   stepId: string;
@@ -64,7 +64,7 @@ interface FormItem {
   label: string;
 }
 
-// ==================== 状态定义（100%对齐旧tr字段名） ====================
+// 状态定义（100%对齐旧tr字段名）
 
 const visible = ref(false);
 const confirmLoading = ref(false);
@@ -109,7 +109,7 @@ const pagination = false;
 // 是否全部隐藏（旧tr字段名：allHide）
 const allHide = ref(false);
 
-// ==================== 表格列定义（旧tr columns 100%对齐） ====================
+// 表格列定义（旧tr columns 100%对齐）
 
 const columns: DataTableColumns<SpliceStepItem> = [
   {
@@ -138,7 +138,7 @@ const columns: DataTableColumns<SpliceStepItem> = [
   }
 ];
 
-// ==================== 表单字段列定义（旧tr formFieldcolumns 100%对齐） ====================
+// 表单字段列定义（旧tr formFieldcolumns 100%对齐）
 
 const formFieldColumns: any[] = [
   { title: '#', dataIndex: 'idx', key: 'idx', width: 50 },
@@ -160,7 +160,7 @@ const formFieldColumns: any[] = [
   }
 ];
 
-// ==================== 展开行渲染（旧tr expandedRowRender slot 100%对齐） ====================
+// 展开行渲染（旧tr expandedRowRender slot 100%对齐）
 
 function expandedRowRender({ record, index }: { record: SpliceStepItem; index: number }) {
   const elements: any[] = [];
@@ -213,7 +213,7 @@ function expandedRowRender({ record, index }: { record: SpliceStepItem; index: n
   return h('div', { style: { margin: '0', padding: '8px 0' } }, elements);
 }
 
-// ==================== 方法定义 ====================
+// 方法定义
 
 /**
  * 打开弹窗

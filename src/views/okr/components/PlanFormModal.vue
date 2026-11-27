@@ -125,7 +125,7 @@ function submit(): void {
     return;
   }
   const tasks = taskRows.value.map(item => item.title.trim()).filter(Boolean);
-  // 🔴 新建计划必须至少一个支撑任务（与后端 `PlanApplicationService.create` 同口径）
+  // 新建计划必须至少一个支撑任务（与后端 `PlanApplicationService.create` 同口径）
   if (!isEdit.value && !tasks.length) {
     notifyWarn('每条计划至少需要一个支撑任务');
     return;

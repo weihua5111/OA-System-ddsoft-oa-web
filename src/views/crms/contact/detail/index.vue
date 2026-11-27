@@ -12,13 +12,13 @@
  * <p><b>已知差距</b>：
  * - 「尊称 / 固定电话 / 传真号码 / QQ 号码 / 所在地区 / 详细地址」六个字段此前联系人表上没有，
  *   概况信息里保留字段位显示「—」；
- * - 联系人动态此前取的是该联系人**所属客户**的跟进记录（后端跟进表挂客户 / 线索 / 商机 / 订单，
+ * - 联系人动态此前取的是该联系人所属客户的跟进记录（后端跟进表挂客户 / 线索 / 商机 / 订单，
  *   联系人名下没有单独的跟进流水），同一个客户下三个联系人会看到一模一样的动态。
  *
  * <p>20261102-chenweihua（BP-12）：
  * - 那六个字段已由迁移 V20261102_01 补上，概况信息接真实值；
  * - 跟进可以直接挂在联系人名下（bizType='contact'），
- *   联系人动态只显示与**这个联系人**相关的跟进；
+ *   联系人动态只显示与这个联系人相关的跟进；
  * - 联系人动态额外合并「资料变更」条目（后端 `GET /crm/contact/{id}/op-log`），
  *   原型上的「只看跟进」复选框就是用来在这两类条目之间切换的。
  */
@@ -138,7 +138,7 @@ async function loadFollowups(): Promise<void> {
   if (!id) return;
   followupLoading.value = true;
   try {
-    // 20261102-chenweihua（BP-12）：跟进挂在**联系人**名下（bizType='contact'），
+    // 20261102-chenweihua（BP-12）：跟进挂在联系人名下（bizType='contact'），
     // 不再取所属客户的全部跟进 —— 同一客户下三个联系人会看到一模一样的动态。
     const res = await crmFollowupApi.page({
       bizType: 'contact',
@@ -176,7 +176,7 @@ function handleTabChange(value: string): void {
   if (value === 'related') loadRelatedContacts().catch(() => undefined);
 }
 
-/* ---------------- 动作 ---------------- */
+/* 动作 */
 
 function openEdit(): void {
   formShow.value = true;
@@ -269,7 +269,7 @@ function handleOpportunityRemove(row: CrmOpportunity): void {
   });
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const opportunityColumns = computed(() =>
   buildContactOpportunityColumns({
@@ -303,7 +303,7 @@ const opportunityRowKey = (row: CrmOpportunity): string => row.id;
 /** 相关联系人行 key */
 const relatedRowKey = (row: CrmContact): string => row.id;
 
-/* ---------------- 任务记录 ---------------- */
+/* 任务记录 */
 
 /** 该联系人所属客户名下的任务（后端没有「联系人—任务」关系） */
 const tasks = ref<CrmTask[]>([]);

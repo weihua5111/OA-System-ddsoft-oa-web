@@ -40,7 +40,7 @@ import {
 const message = useMessage();
 const dialog = useDialog();
 
-// ============== Mock 数据 ==============
+// Mock 数据
 
 /** 任务列表数据 (18条) */
 const taskList = ref([
@@ -298,7 +298,7 @@ const taskList = ref([
   }
 ]);
 
-// ============== 状态 ==============
+// 状态
 
 /** 当前子Tab */
 const activeTab = ref('all');
@@ -323,7 +323,7 @@ const stageOptions = [
 /** 选中的任务ID */
 const checkedRowKeys = ref<string[]>([]);
 
-// ============== 计算属性 ==============
+// 计算属性
 
 /** 任务统计数据 */
 const taskStats = computed(() => {
@@ -560,7 +560,7 @@ const taskColumns = [
   }
 ];
 
-// ============== 方法 ==============
+// 方法
 
 function handleRefresh() {
   message.info('刷新成功');

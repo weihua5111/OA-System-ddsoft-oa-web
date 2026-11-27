@@ -2,7 +2,7 @@
 /**
  * 20261013-chenweihua: 备份入口改指真实实现（FE4.6）
  *
- * <p>🔴 这个文件原本是一个 362 行的「备份/转存/恢复」弹框，但它调的
+ * <p> 这个文件原本是一个 362 行的「备份/转存/恢复」弹框，但它调的
  * {@code /database/backup/*} 与 {@code /database/dump} <b>后端完全不存在</b>
  * （`flowengine-database` 只有 conn / export / log / sql 四个 Controller）。
  * 也就是说它是一个纯死链：界面能打开、能点，确认之后一律 404。</p>
@@ -36,7 +36,7 @@ const router = useRouter();
 /**
  * 系统备份页路径
  *
- * <p>🔴 `/backup` 这条路由在 {@code routes.ts} 里已注册，但
+ * <p> `/backup` 这条路由在 {@code routes.ts} 里已注册，但
  * {@code src/views/backup/} 目录并不存在（我无权创建它 —— 属主是路由协调者）。
  * 在那个视图补齐之前，这里只提示去向，不做自动跳转：
  * 自动跳过去会得到一个白屏，比不跳更让人困惑。</p>

@@ -78,7 +78,7 @@ function attributionTag(type: OffPortalDeal['attributionType']) {
   );
 }
 
-// ---------------------------------------------------------------- 归因调整
+// 归因调整
 const modalShow = ref(false);
 const targetId = ref('');
 const form = reactive({
@@ -142,7 +142,7 @@ async function saveAttribution(): Promise<void> {
   modalShow.value = false;
 }
 
-// ---------------------------------------------------------------- 免登录入口链接（token 不明文展示）
+// 免登录入口链接（token 不明文展示）
 const copyShow = ref(false);
 const copyTarget = ref<OffPortalDeal | null>(null);
 const copyMaskedUrl = computed(() => (copyTarget.value ? entryUrl(maskToken(copyTarget.value.token)) : ''));

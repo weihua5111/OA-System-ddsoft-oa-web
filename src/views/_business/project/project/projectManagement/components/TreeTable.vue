@@ -29,7 +29,7 @@ const props = withDefaults(defineProps<Props>(), {
 const router = useRouter();
 const message = useMessage();
 
-// ========== 状态定义 ==========
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -40,7 +40,7 @@ const tableData = ref<TableGanttRow[]>([]);
 /** 展开的key */
 const expandedKeys = ref<string[]>([]);
 
-// ========== 表格列定义 ==========
+// 表格列定义
 
 const columns: DataTableColumns<TableGanttRow> = [
   {
@@ -132,7 +132,7 @@ const columns: DataTableColumns<TableGanttRow> = [
   }
 ];
 
-// ========== 函数定义 ==========
+// 函数定义
 
 /** 获取状态类型 */
 function getStatusType(status?: ProjectStatus): 'info' | 'primary' | 'success' | 'warning' | 'error' {
@@ -198,7 +198,7 @@ function handleExpand(expanded: boolean, row: TableGanttRow) {
   }
 }
 
-// ========== 监听 ==========
+// 监听
 
 watch(
   () => props.id,
@@ -210,7 +210,7 @@ watch(
   { immediate: true }
 );
 
-// ========== 生命周期 ==========
+// 生命周期
 
 onMounted(() => {
   if (props.id) {

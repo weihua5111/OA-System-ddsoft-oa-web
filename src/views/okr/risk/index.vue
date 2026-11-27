@@ -3,15 +3,15 @@
  * OKR 风险看板 + 中期干预（O12）
  *
  * 20261106-chenweihua：整页重写，旧版有四类问题（每一条都对着后端源码核过）：
- * 1. 🔴 「风险等级」是前端发明的第四套状态：`calcRiskLevel(...)` 把达成率/信心度/停滞天数
+ * 1. 「风险等级」是前端发明的第四套状态：`calcRiskLevel(...)` 把达成率/信心度/停滞天数
  *    聚合成 `ON_TRACK|AT_RISK|OFF_TRACK` 并画成卡片左边框色。后端既没有这一列也没有这个接口；
  *    真实可依赖的只有两套档位：KR 上的 `confidence`（负责人自报，打卡写入）
  *    与干预扫描里的 `health`（系统算，`HealthChecker`）。聚合推导一并删掉——
  *    界面不能承诺数据层没有的东西。
- * 2. 🔴 干预决策写在组件 `ref` 里，刷新即丢，还能「修改决策」。真实接口是
- *    `POST /okr/intervention/decide/{krId}?type=&reason=`，且后端**拒绝覆盖**已决策的 KR。
+ * 2. 干预决策写在组件 `ref` 里，刷新即丢，还能「修改决策」。真实接口是
+ *    `POST /okr/intervention/decide/{krId}?type=&reason=`，且后端拒绝覆盖已决策的 KR。
  *    现在决策交给 `OkrInterventionPanel`，提交前二次确认，界面上不再有「修改决策」入口。
- * 3. 🔴 三个死按钮（「+ 登记风险」「升级阻塞」「调整目标」）没有任何 handler；
+ * 3. 三个死按钮（「+ 登记风险」「升级阻塞」「调整目标」）没有任何 handler；
  *    「关闭 KR」调的 `createChangeLog` 后端没有 POST 端点，`status:'DONE'` 也不是后端取值
  *    （真实是 `abandoned`）。登记阻塞的真实入口在 KR 详情页的阻塞面板，
  *    本页改为指向它，不再做第二个录入表单。
@@ -85,7 +85,7 @@ function setTab(value: string | number): void {
   tab.value = value === 'intervention' || value === 'blocker' ? value : 'risk';
 }
 
-/* ---------- 字典与范围 ---------- */
+/* 字典与范围 */
 
 const objectiveById = computed(() => {
   const map = new Map<string, string>();
@@ -102,7 +102,7 @@ const deptByObjective = computed(() => {
 });
 
 /**
- * 🔴 后端 `/okr/keyResult/page` 不收 deptId（只有 /goal/page、/blocker/open、/stat/* 收），
+ *  后端 `/okr/keyResult/page` 不收 deptId（只有 /goal/page、/blocker/open、/stat/* 收），
  * 而风险清单要跟着范围切换走。这里复刻后端同一条口径而不是另发明一套分组：
  * KR 自身部门为空时回退所属目标部门（见 `MidTermInterventionService.isKeyResultVisible`）。
  */
@@ -119,7 +119,7 @@ function krTitle(keyResultId: string): string {
   return (krs.value ?? []).find(kr => kr.id === keyResultId)?.title ?? `KR ${keyResultId}`;
 }
 
-/* ---------- 风险清单（KR × 自报信心度 × 未闭环阻塞） ---------- */
+/* 风险清单（KR × 自报信心度 × 未闭环阻塞） */
 
 /** 已放弃的 KR 不进风险清单：与统计口径一致，否则本页的「风险数」和统计页对不上 */
 const scopedKrs = computed(() =>
@@ -158,7 +158,7 @@ const atRiskCount = computed(() => scopedKrs.value.filter(kr => kr.confidence ==
 const offTrackCount = computed(() => scopedKrs.value.filter(kr => kr.confidence === 'off_track').length);
 const uncheckedCount = computed(() => scopedKrs.value.filter(kr => !kr.confidence).length);
 
-/* ---------- 阻塞看板 ---------- */
+/* 阻塞看板 */
 
 /** 后端 `BlockerApplicationService.SEVERITIES` 白名单的展示顺序（不是枚举类，没有天然序） */
 const SEVERITY_WEIGHT: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -192,7 +192,7 @@ function goKr(keyResultId: string): void {
   router.push({ path: '/okr/key-result/detail', query: { id: keyResultId } });
 }
 
-/* ---------- 干预决策（本页唯一的写操作） ---------- */
+/* 干预决策（本页唯一的写操作） */
 
 const pendingId = ref('');
 

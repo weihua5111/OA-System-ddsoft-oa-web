@@ -20,11 +20,11 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const tableData = ref<OpinionRecord[]>([]);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 const columns: DataTableColumns<OpinionRecord> = [
   {
     title: '序号',
@@ -64,7 +64,7 @@ const columns: DataTableColumns<OpinionRecord> = [
   }
 ];
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载数据 */
 async function loadData() {
@@ -91,7 +91,7 @@ function handleBack() {
   router.back();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadData();
 });

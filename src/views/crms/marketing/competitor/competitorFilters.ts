@@ -3,7 +3,7 @@
  *
  * 20261027-chenweihua：原型的筛选行是 搜索关键词 / 竞争能力 / 创建时间 / 负责人员 / 发布人员，
  * 后端 `CompetitorQuery` 支持 keyword / ownerId / deptId / industry / scale / province / city
- * 与一组日期区间（落在 **create_time** 上，即原型的「创建时间」）。
+ * 与一组日期区间（落在 create_time 上，即原型的「创建时间」）。
  *
  * <p>「竞争能力」后端没有字段也没有入参 ⇒ 筛选位保留但禁用；
  * 「发布人员」后端没有 creatorId 入参 ⇒ 只在前端对已加载的这一页过滤，页面上写明。

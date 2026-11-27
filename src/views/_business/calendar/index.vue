@@ -422,13 +422,13 @@ function onJump() {
 </template>
 
 <style scoped>
-/** ============================================================
+/**
  * 布局说明：
  * - 主容器 grid 两列：固定宽侧栏 (280px) + 自适应主区 (minmax(0, 1fr))
  * - 用 grid 而非 flex 是为了避免父容器宽度不足时左栏被收缩成窄条
  * - 主区域再分：工具栏 + 日历网格
  * - 自定义农历/事件 chip 直接覆盖 FullCalendar 默认 UI
- * ============================================================ */
+*/
 .wps-calendar {
   /* Grid 两列布局：左栏固定 280px，右栏自动占满剩余空间。
      用 grid 而非 flex 是为了避免父容器宽度不足时左栏被 flex 收缩成窄条、
@@ -443,7 +443,7 @@ function onJump() {
   overflow: hidden;
 }
 
-/* ---------- 左侧栏 ---------- */
+/* 左侧栏 */
 .wps-sidebar {
   width: 280px;
   border-right: 1px solid #ececec;
@@ -617,7 +617,7 @@ function onJump() {
   color: var(--text-1);
 }
 
-/* ---------- 主区域 ---------- */
+/* 主区域 */
 .wps-main {
   /* grid-template-columns: 280px minmax(0, 1fr) 已经分配了列宽，这里不再用 flex: 1 */
   min-width: 0;

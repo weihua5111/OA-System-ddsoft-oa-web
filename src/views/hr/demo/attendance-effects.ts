@@ -370,7 +370,7 @@ export function effectAttRequest(doc: HrAttRequest, holidays: string[] = []): { 
   return { ok: true, msg };
 }
 
-// ===== P1 Task 9：日汇总重算引擎 recalcDaily（FR-ATT-04/09，签名冻结 recalcDaily(userId,date)）=====
+// P1 Task 9：日汇总重算引擎 recalcDaily（FR-ATT-04/09，签名冻结 recalcDaily(userId,date)）
 
 // B4-T2：假勤单据生效后台态统一入口——POST /hr/attRequest/{id}/effect（五类原子联动后端单事务：
 // 请假扣减/调休入账/补卡写 manual/日汇总重算），成功后回填从属集合；前端不双写派生数据。
@@ -556,7 +556,7 @@ export async function recalcDaily(userId: string, date: string): Promise<HrAtten
   return row;
 }
 
-// ===== P1 Task 10：月报聚合/锁定 + 离职结算联动（FR-ATT-08，TC-ATT-09/10/12）=====
+// P1 Task 10：月报聚合/锁定 + 离职结算联动（FR-ATT-08，TC-ATT-09/10/12）
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 // 加班计薪回填（T2 交接）：aggregateDaily.overtimeHours 恒 0（日汇总 DTO 无加班字段，规则层签名冻结），

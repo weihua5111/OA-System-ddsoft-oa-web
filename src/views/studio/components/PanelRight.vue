@@ -8,7 +8,7 @@
  * 约束：
  *   1. 本组件不直接访问 store —— 选中数与开关状态由外壳以 props 传入，操作以 emit 上抛。
  *      与 PanelLeft 保持同一风格，也让本组件可以在没有 pinia 的环境下渲染。
- *      **例外**：`panels/` 下的属性面板自己读 store。它们要读写十几项数据，
+ *      例外：`panels/` 下的属性面板自己读 store。它们要读写十几项数据，
  *      全部经本组件中转会让这里退化成一个几十项 props 的纯管道；
  *      本组件仍然只负责「选中与否决定显示哪个面板」，职责没有被破坏。
  *   2. 未选中时给的是「画布背景面板」而不是空白：Figma 也是这个行为 ——
@@ -17,8 +17,8 @@
  *      自动布局自 M8 起由 AutoLayoutPanel 承载；约束自 M8 二期由 ConstraintPanel 承载；
  *      组件/变体自 M10 起由 ComponentInspector 承载；
  *      本文件只保留需求明确要求的锁定 / 隐藏（第 9 条）与层级、排列（第 7 条）。
- *   4. **不设「设计 / 原型」形态页签**（2026-09-17 用户裁定）：三种形态共用同一份外观属性。
- *      20260923-chenweihua：**外观 | 事件** 为内容分区 Tab（对齐参考图）；事件区内按选中
+ *   4. 不设「设计 / 原型」形态页签（2026-09-17 用户裁定）：三种形态共用同一份外观属性。
+ *      20260923-chenweihua：外观 | 事件 为内容分区 Tab（对齐参考图）；事件区内按选中
  *      自动切换组件事件 / 页面事件，不再拆两个事件 Tab。
  *   5. 20260922-chenweihua: 拖宽分隔条 + 浮动/停靠（P1-T26-16）。
  *   6. 20260922-chenweihua: 折叠后只留右 rail，展开钮沉底（与左栏对称，避免顶栏挤没）。
@@ -387,7 +387,7 @@ const visibleSections = computed(() =>
       >
         <!--
  外观 | 事件 进标题栏。勿对整块 nav/actions 做 pointerdown.stop，
-             否则浮动时标题栏拖位会被吃掉（startFloatDrag 已自行跳过 button）。20260923-chenweihua 
+             否则浮动时标题栏拖位会被吃掉（startFloatDrag 已自行跳过 button）。20260923-chenweihua
 -->
         <nav class="studio-right-tabs" aria-label="右栏分区">
           <button

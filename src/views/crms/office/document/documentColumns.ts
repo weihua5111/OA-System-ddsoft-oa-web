@@ -96,7 +96,7 @@ export function fullNameOf(row: CrmDocumentRow): string {
 /**
  * 我的文档 / 公共文档的列。
  *
- * @param sharedNames 已共享的**文件名**集合（后端分享列表不返回 file_id，只能按文件名比对）
+ * @param sharedNames 已共享的文件名集合（后端分享列表不返回 file_id，只能按文件名比对）
  * @param handlers 行内动作
  */
 export function buildDocumentColumns(

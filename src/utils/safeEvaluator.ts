@@ -29,7 +29,7 @@
 
 /* eslint-disable no-continue, max-depth -- 词法扫描/递归下降解析天然需要分支跳过与深嵌套，改写只会降低可读性 */
 
-/* ============================ 词法 ============================ */
+/* 词法 */
 
 type Token =
   | { kind: 'num'; value: number }
@@ -190,7 +190,7 @@ function tokenize(src: string): Token[] {
   return tokens;
 }
 
-/* ============================ 语法 ============================ */
+/* 语法 */
 
 /** 编译失败信号（语法错误 / 子集外构造），compile* 入口统一转 null */
 class CompileAbort extends Error {}
@@ -622,7 +622,7 @@ class Parser {
   }
 }
 
-/* ============================ 求值 ============================ */
+/* 求值 */
 
 /**
  * 与原全局 isNaN/isFinite 语义一致（先 ToNumber 再判定）的包装：
@@ -853,7 +853,7 @@ function makeClosure(
   };
 }
 
-/* ============================ 公共 API ============================ */
+/* 公共 API */
 
 export type SafeFunction = (...args: unknown[]) => unknown;
 

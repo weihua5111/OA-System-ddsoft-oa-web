@@ -90,7 +90,7 @@ export interface ComponentLibrary {
    */
   canvasWorkspaceBackground?: Record<string, string>;
   /**
-   * 项目/文档级**画板背景**（画板内部底色，非「非画布区域」）。
+   * 项目/文档级画板背景（画板内部底色，非「非画布区域」）。
    * 对应 StudioDocument.background —— 「全部页」作用域写入的那一层。
    * studio_project 表没有独立列，随 libraryJson 落库。有才写。20261006-chenweihua
    */

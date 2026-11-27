@@ -22,9 +22,7 @@ import type {
   TaskUrgeDTO
 } from './types';
 
-// ============================================================
 // 任务管理 API
-// ============================================================
 
 /**
  * 获取任务列表
@@ -114,9 +112,7 @@ export function fetchTaskCompleteSub(id: string, resultId: string) {
   return request<void>({ url: '/oa/task/complete/sub', method: 'post', params: { id, resultId } });
 }
 
-// ============================================================
 // 任务操作 API
-// ============================================================
 
 /**
  * 完成任务
@@ -202,9 +198,7 @@ export function fetchTaskCancelSubscribe(orderId: string) {
   return request<void>({ url: '/oa/task/cancel/subscribe', method: 'post', params: { orderId } });
 }
 
-// ============================================================
 // 完工管理 API
-// ============================================================
 
 /**
  * 完工申请
@@ -227,9 +221,7 @@ export function fetchTaskFinishList(orderId: string) {
   return request<TaskFinishRecord[]>({ url: '/oa/task/finish/list', method: 'get', params: { orderId } });
 }
 
-// ============================================================
 // 评论管理 API
-// ============================================================
 
 /**
  * 获取评论列表
@@ -259,9 +251,7 @@ export function fetchTaskCommentDelete(id: string) {
   return request<void>({ url: '/oa/task/comment/delete', method: 'delete', params: { id } });
 }
 
-// ============================================================
 // 汇报管理 API
-// ============================================================
 
 /**
  * 获取汇报列表
@@ -310,9 +300,7 @@ export function fetchTaskAddReportComment(data: TaskCommentDTO & { reportId: str
   return request<void>({ url: '/oa/task/report/comment/add', method: 'post', data });
 }
 
-// ============================================================
 // 项目关联 API
-// ============================================================
 
 /**
  * 获取项目列表
@@ -328,9 +316,7 @@ export function fetchProjectStageList(projectId: string) {
   return request<{ id: string; stageName: string }[]>({ url: `/oa/project/stage/list/${projectId}`, method: 'get' });
 }
 
-// ============================================================
 // 任务树 API
-// ============================================================
 
 /**
  * 获取任务树
@@ -339,9 +325,7 @@ export function fetchTaskTree(params?: { relatedType?: string }) {
   return request<TaskTreeNode[]>({ url: '/oa/task/tree', method: 'get', params });
 }
 
-// ============================================================
 // 文件管理 API
-// ============================================================
 
 /**
  * 删除文件
@@ -364,9 +348,7 @@ export function fetchTaskUploadFile(file: File) {
   });
 }
 
-// ============================================================
 // 导出函数和常量
-// ============================================================
 export * from './types';
 
 // 导出紧急程度映射（别名）

@@ -1,5 +1,5 @@
 /**
- * 编辑器会话位置：记住每个项目**上次打开的画布 + 页面**，下次进入直接恢复。
+ * 编辑器会话位置：记住每个项目上次打开的画布 + 页面，下次进入直接恢复。
  *
  * 存储拓扑：项目偏好键 `lastLocation`
  * （/studio/preference/project/{projectId}，值 JSON 文本 `{ canvasId, pageId }`），
@@ -45,7 +45,7 @@ function parseLastLocation(value: unknown): LastLocation | null {
  * 最近一次「已知与后台一致」的位置指纹。
  *
  * 作用是把 saveLastLocation 做成幂等的：编辑器 load 完会把恢复出来的位置写进
- * documentStore，这会触发一次 currentPageId 变更 → 监听回写 → 一次**纯冗余的 POST**
+ * documentStore，这会触发一次 currentPageId 变更 → 监听回写 → 一次纯冗余的 POST
  * （写回去的就是刚从后台读到的值）。载入时在这里播种「已知值」，监听那次回写就会被拦下。
  * 顺带也让「切走又切回原位置」不再产生无意义的请求。
  */

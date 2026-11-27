@@ -15,10 +15,10 @@
  *   3b. 祖先锁定 → 子树 pointer-events 穿透、不可画布选中但仍可见（P1-T26-04）。
  *   4. 画布本身是 pragmatic D&D 的投放目标；画布内的节点各自绑 es-drager，
  *      两者不共存于同一元素（DOM 隔离）。
- *   5. 框选矩形画在 `.studio-overlay` 上，**该 canvas 不能放进 `.world`** ——
+ *   5. 框选矩形画在 `.studio-overlay` 上，该 canvas 不能放进 `.world` ——
  *      放进去会跟着缩放，线宽在 400% 下变粗到 4px，视觉上完全不对。
  *      覆盖层用屏幕像素绘制，线宽恒定。
- *   6. **吸附修正只能写在 es-drager 传出的 payload 上**（它是库内部 dragData 的活引用）。
+ *   6. 吸附修正只能写在 es-drager 传出的 payload 上（它是库内部 dragData 的活引用）。
  *      去改节点的 el.style 会被库随后那次渲染覆盖回来 —— 表现为「吸住了又弹开」。
  *   7. 20260924-chenweihua：Shift 移动轴向约束（D2.23）——先钉轴再吸附，松开 Shift 恢复自由。
  *   8. 20260924-chenweihua：旋转/缩放松手记 lastTransform（D2.30；纯缩放不记）。
@@ -279,9 +279,7 @@ const canvasDisplayComponents = computed(() => {
   return filterContainerQueryNodes(responsive);
 });
 
-// ============================================================
 // 投放
-// ============================================================
 
 useCanvasDropTarget({
   canvas: viewportEl,
@@ -307,9 +305,7 @@ useCanvasDropTarget({
   }
 });
 
-// ============================================================
 // 选中与变换
-// ============================================================
 
 /** 提交几何。三个变换事件共用，见 DomNode.vue 的说明 */
 function onTransformEnd(
@@ -350,7 +346,7 @@ function onSelect(id: string, additive: boolean, ctrlDeepReverse = false) {
   // 20260923-chenweihua
   const ids = document.expandToGroups([targetId]);
 
-  // 按下**已在选中集内**的对象（未按 Shift）时，保持多选不变 ——
+  // 按下已在选中集内的对象（未按 Shift）时，保持多选不变 ——
   // 这是批量拖动的关键：框选了好几个对象后，按下其中任意一个拖动，
   // 其余对象必须跟着动。若这里每次都 selection.set 重置成单个，
   // 多选会在 mousedown 的瞬间被打散，批量移动永远只能移动一个。
@@ -376,9 +372,7 @@ function onEnterCropEdit(id: string, sourceIndex: number) {
   cropsEdit.enter(id, sourceIndex);
 }
 
-// ============================================================
 // 批量移动（多选后拖动任一成员，其余跟随）
-// ============================================================
 
 const batchDrag = useBatchDrag({
   getSelectedIds: () => [...selection.selectedIds],
@@ -709,9 +703,7 @@ function tryCommitLayoutGesture(node: ComponentSchema, members: DragMember[], pa
   return true;
 }
 
-// ============================================================
 // 吸附（参考线 / 等间距 / 网格，见文档 09）
-// ============================================================
 
 /** Alt 临时关闭吸附；拖/缩过程中可强制移出 */
 let snapSuppress = false;
@@ -937,7 +929,7 @@ function staticPool(own: Set<string>): NodeBox[] {
 
 /**
  * 间距候选：去掉 effectiveHidden 与笔画外框。
- * 选中/被拖的**留在池里**——索引因此与选区无关，改选区不必重建；查询时按 id 排除。
+ * 选中/被拖的留在池里——索引因此与选区无关，改选区不必重建；查询时按 id 排除。
  * 20260922-chenweihua
  */
 function spacingPool(): NodeBox[] {
@@ -1300,9 +1292,7 @@ function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
   overlayRef.value?.requestDraw();
 }
 
-// ============================================================
 // 缩放吸附（es-drager 完全不做 resize 对齐，必须自研）
-// ============================================================
 
 /** resize 起手时的盒子，用来反推抓的是哪条边 */
 let resizeStart: Rect | null = null;
@@ -1385,9 +1375,7 @@ function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
   onTransformEnd(node, payload);
 }
 
-// ============================================================
 // 框选
-// ============================================================
 
 function rebuildHitSpatial() {
   // orderedComponents 已按 z 排好且 computed 有缓存；跳过 effectiveHidden / selectBlocked
@@ -1511,9 +1499,7 @@ const marquee = useMarquee({
 /** 框选命中集合。用 Set 做 O(1) 查询，节点数多时逐节点 includes 会退化成 O(n²) */
 const marqueeHits = computed(() => new Set(marquee.hits.value));
 
-// ============================================================
 // L4 视口裁剪 + 分批装载（文档 11 §7.17 D19.2/19.3/19.4/19.14）
-// ============================================================
 
 /**
  * 视口世界矩形：由屏幕 view（偏移+缩放）与视口 size 反推，含缓冲带。
@@ -1591,12 +1577,10 @@ const renderNodes = computed(() => {
   return nodes.filter((node, index) => keep.has(node.id) || index < renderBatchCount.value);
 });
 
-// ============================================================
 // 覆盖层绘制（框选 + 参考线 + 等间距）
-// ============================================================
 
 /**
- * 覆盖层绘制回调。**必须是稳定引用**（在 setup 里只定义一次），
+ * 覆盖层绘制回调。必须是稳定引用（在 setup 里只定义一次），
  * 否则每次渲染都会让 OverlayCanvas 重新挂 watch。
  *
  * 顺序：网格 → 持久参考线 → 框选 → 对齐辅助线 → 间距 → 工具预览
@@ -1725,9 +1709,7 @@ watch(
   () => overlayRef.value?.requestDraw()
 );
 
-// ============================================================
 // 他人光标插值
-// ============================================================
 
 /**
  * 网络上的光标约 30Hz，直接按收到的坐标画会一跳一跳。
@@ -1919,9 +1901,7 @@ watch(
   }
 );
 
-// ============================================================
 // 指针与滚轮
-// ============================================================
 
 /**
  * 20261101-chenweihua
@@ -2375,9 +2355,7 @@ function onContextMenu(event: MouseEvent) {
   });
 }
 
-// ============================================================
 // 工具行为（从 miro-whiteboard 迁移的 13 工具，2026-09-17）
-// ============================================================
 
 /**
  * 点击空白处放置一个素材节点（默认尺寸、以落点为中心）。
@@ -2603,7 +2581,7 @@ function onViewportPointerLeave() {
 function onPointerDown(event: PointerEvent) {
   // 预览只读：仅短按触发原型点击，禁止拖平移/中键平移。20260923-chenweihua
   if (props.readonly) {
-    // 🔴 这里**不能** preventDefault。20261013-chenweihua
+    // 这里不能 preventDefault。20261013-chenweihua
     // DOM 规范：pointerdown 的默认行为包含「启动文本划选」与「聚焦可聚焦元素」，
     // 一旦被 preventDefault，两者都不会发生。此前只对真表单控件让路
     // （hasNativeFormControl），普通文字仍走 preventDefault ⇒
@@ -2860,9 +2838,7 @@ function onPanEnd() {
   window.removeEventListener('pointerup', onPanEnd);
 }
 
-// ============================================================
 // 生命周期
-// ============================================================
 
 let resizeObserver: ResizeObserver | null = null;
 

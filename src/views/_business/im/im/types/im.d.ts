@@ -66,7 +66,7 @@ export type SessionAction = 'pin' | 'unpin' | 'delete' | 'notDisturb';
 /** 搜索类型 */
 export type SearchType = 1 | 2 | 3; // 1-消息 2-群聊 3-联系人
 
-/** ========== 消息相关类型 ========== */
+/** 消息相关类型 */
 
 /** 消息基础信息 */
 export interface MessageBase {
@@ -261,7 +261,7 @@ export interface FileInfo {
   fileType: string;
 }
 
-/** ========== 会话相关类型 ========== */
+/** 会话相关类型 */
 
 /** 会话信息 */
 export interface Session {
@@ -330,7 +330,7 @@ export interface SessionQueryParams {
   pageNum?: number;
 }
 
-/** ========== 群组相关类型 ========== */
+/** 群组相关类型 */
 
 /** 群信息 */
 export interface Group {
@@ -396,7 +396,7 @@ export interface CreateGroupParams {
   userAvatar?: string;
 }
 
-/** ========== 联系人相关类型 ========== */
+/** 联系人相关类型 */
 
 /** 联系人信息 */
 export interface Contact {
@@ -426,7 +426,7 @@ export interface ContactCategoryData {
   list: Contact[];
 }
 
-/** ========== 小助手相关类型 ========== */
+/** 小助手相关类型 */
 
 /** 小助手设置 */
 export interface AssistantSetting {
@@ -472,7 +472,7 @@ export interface AssistantSetting {
   isNoLogin?: boolean;
 }
 
-/** ========== 系统消息相关类型 ========== */
+/** 系统消息相关类型 */
 
 /** 系统消息 */
 export interface SysMessage {
@@ -500,7 +500,7 @@ export interface SysMessage {
   logId?: string;
 }
 
-/** ========== API 相关类型 ========== */
+/** API 相关类型 */
 
 /** IM 初始化数据（LayIM 聚合结构遗留；V2 无对应接口，勿再依赖） */
 export interface IMInitData {
@@ -570,7 +570,7 @@ export interface SystemMsgItem {
   content: string;
 }
 
-/** ========== 发送消息参数 ========== */
+/** 发送消息参数 */
 
 /** 发送消息参数 */
 export interface SendMessageParams {
@@ -594,7 +594,7 @@ export interface SendMessageParams {
   replyInfo?: ReplyInfo;
 }
 
-/** ========== 搜索相关类型 ========== */
+/** 搜索相关类型 */
 
 /** 搜索提示项 */
 export interface SearchTip {
@@ -608,7 +608,7 @@ export interface SearchTip {
   userId?: string;
 }
 
-/** ========== 评价相关类型 ========== */
+/** 评价相关类型 */
 
 /** 评价参数 */
 export interface RatingParams {
@@ -622,7 +622,7 @@ export interface RatingParams {
   ratingContent?: string;
 }
 
-/** ========== 已读记录 ========== */
+/** 已读记录 */
 
 /** 已读记录 */
 export interface ReadRecord {
@@ -640,7 +640,7 @@ export interface ReadRecord {
   readTime: string;
 }
 
-/** ========== WebSocket 相关类型 ========== */
+/** WebSocket 相关类型 */
 
 /** WebSocket 消息 */
 export interface WSMessage {
@@ -652,7 +652,7 @@ export interface WSMessage {
   timestamp?: number;
 }
 
-/** ========== 组件 Props 类型 ========== */
+/** 组件 Props 类型 */
 
 /** IM 主组件 Props */
 export interface IMProps {

@@ -41,7 +41,7 @@ defineOptions({
   name: 'IndicatorOverview'
 });
 
-// ============ 路由与状态 ============
+// 路由与状态
 const router = useRouter();
 const message = useMessage();
 
@@ -76,7 +76,7 @@ const selectedCategoryId = ref<string | null>(null);
 // 分类统计
 const categoryStats = ref<Map<string, { normal: number; warning: number; exceed: number }>>(new Map());
 
-// ============ 计算属性 ============
+// 计算属性
 
 // 过滤后的卡片
 const filteredCards = computed(() => {
@@ -84,12 +84,12 @@ const filteredCards = computed(() => {
   return indicatorCards.value.filter(card => card.formName?.toLowerCase().includes(searchKeyword.value.toLowerCase()));
 });
 
-// ============ 生命周期 ============
+// 生命周期
 onMounted(() => {
   fetchData();
 });
 
-// ============ 数据获取 ============
+// 数据获取
 async function fetchData() {
   loading.value = true;
   try {
@@ -140,7 +140,7 @@ function convertToTreeOptions(data: TreeNode[]): TreeOption[] {
   }));
 }
 
-// ============ 操作方法 ============
+// 操作方法
 
 // Tab切换
 function handleTabChange(key: string) {

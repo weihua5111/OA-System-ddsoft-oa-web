@@ -136,7 +136,7 @@ const deptNameById = computed(() => {
   return map;
 });
 
-/* ---------------- 取数 ---------------- */
+/* 取数 */
 
 async function loadData(): Promise<void> {
   loading.value = true;
@@ -181,7 +181,7 @@ async function loadOptions(): Promise<void> {
   }
 }
 
-/* ---------------- 筛选与页签 ---------------- */
+/* 筛选与页签 */
 
 function handleSearch(): void {
   page.value = 1;
@@ -226,7 +226,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 表单弹窗 ---------------- */
+/* 表单弹窗 */
 
 const formShow = ref(false);
 const editingWorkOrder = ref<CrmWorkOrder | null>(null);
@@ -282,7 +282,7 @@ function handleRemove(row: CrmWorkOrder): void {
   });
 }
 
-/* ---------------- 分配工单 ---------------- */
+/* 分配工单 */
 
 const assignShow = ref(false);
 
@@ -332,7 +332,7 @@ async function submitAssign(payload: { handlerId: string; remark: string }): Pro
   }
 }
 
-/* ---------------- 更多操作（勾选行生效） ---------------- */
+/* 更多操作（勾选行生效） */
 
 const moreOptions = computed(() => {
   const options: { label: string; key: string }[] = [];
@@ -375,7 +375,7 @@ function handleMoreSelect(key: string): void {
   });
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = rows.value.map(row => row.id);
@@ -386,7 +386,7 @@ function handleInvert(): void {
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 function goDetail(id: string): void {
   router.push({ path: '/crms/work-order/detail', query: { id } });

@@ -26,7 +26,7 @@ export interface ConvertParams {
   pageRange?: string;
 }
 
-/* ========== OnlyOffice 编辑器（接后端真实接口） ========== */
+/* OnlyOffice 编辑器（接后端真实接口） */
 
 /**
  * 20261025-chenweihua-新增：OnlyOffice 编辑器配置，对应后端 OfficeEditorConfigDTO。
@@ -276,7 +276,7 @@ export async function closeOfficeEditor(fileId: string | number): Promise<void> 
   });
 }
 
-/** ========== Office 预览 API ========== */
+/** Office 预览 API */
 
 /**
  * 获取文件预览信息
@@ -340,7 +340,7 @@ export function cancelConvertTask(taskId: string) {
   });
 }
 
-/** ========== Office 编辑 API ========== */
+/** Office 编辑 API */
 
 /**
  * 获取编辑URL
@@ -383,7 +383,7 @@ export function saveAsOfficeFile(
   });
 }
 
-/** ========== Office 协作 API ========== */
+/** Office 协作 API */
 
 /**
  * 创建协作会话
@@ -460,7 +460,7 @@ export function closeCollabSession(sessionId: string) {
   });
 }
 
-/** ========== Office 签名 API ========== */
+/** Office 签名 API */
 
 /**
  * 发起签名流程
@@ -521,7 +521,7 @@ export function cancelSignature(signatureId: string) {
   });
 }
 
-/** ========== Office 工具 API ========== */
+/** Office 工具 API */
 
 /**
  * 合并文件

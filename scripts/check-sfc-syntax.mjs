@@ -99,7 +99,7 @@ function checkFile(file) {
 
   // 20261013-chenweihua：专查「v-if 链被模板里的 CSS 风格注释打断」。
   //
-  // 为什么单独加：@vue/compiler-sfc 的 parse() **不报**这个问题（parse 通过、
+  // 为什么单独加：@vue/compiler-sfc 的 parse() 不报这个问题（parse 通过、
   // compileTemplate 才报），而 vitest 与 ESLint 主门禁都不跑模板编译，
   // 所以它在本地全绿、只在 dev server 上炸成「模块 500 + 预览页整块白屏」。
   // 实测：模板里把 <!-- --> 写成 /* */ 放在 v-if 链中间，
@@ -127,7 +127,7 @@ function checkFile(file) {
     // 也就是说这处报错只存在于 Vite 的陈旧 transform 缓存里。
     // 门禁补上 compileScript 是为了以后区分「源码真错」与「缓存假错」，
     // 否则每次都得手工写探针才能判断。
-    // ⚠️ 必须传 fs 选项：script 里有 `import type` 时编译器要读文件解析类型，
+    // 必须传 fs 选项：script 里有 `import type` 时编译器要读文件解析类型，
     // 不传会报 "No fs option provided ... in non-Node environment"（工具噪音，非源码问题）。
     if (d.script || d.scriptSetup) {
       try {

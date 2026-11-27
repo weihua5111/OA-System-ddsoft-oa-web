@@ -1,9 +1,9 @@
 /**
- * OKR 路由装配冒烟测试（🔴 防「静默 404」）
+ * OKR 路由装配冒烟测试（ 防「静默 404」）
  *
  * 20261010-chenweihua:架构设计指出的第 2 号坑 —— customRoutes 里每个 component key
  * 必须在 extended-views.ts 登记同名项，漏一个则 transform.ts 的 getViewName() throw，
- * 该路由被 catch 丢弃、返回空数组，路由表里没这个路径且**控制台只打一行 error**。
+ * 该路由被 catch 丢弃、返回空数组，路由表里没这个路径且控制台只打一行 error。
  *
  * 为什么不能只 grep 数量：两边都「有 13 个」仍可能名字对不上；
  * 而 customRoutes 是模块私有的，公开入口是 getAuthVueRoutes() ——

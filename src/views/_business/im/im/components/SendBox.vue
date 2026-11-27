@@ -81,10 +81,10 @@ interface Props {
   sending?: boolean;
 }
 
-// ========== 直接使用 Pinia Store（响应式） ==========
+// 直接使用 Pinia Store（响应式）
 const systemDesignStore = useSystemDesignStore();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 文本输入 */
 const inputText = ref('');
@@ -115,7 +115,7 @@ const currentUser = ref<{ id: string; name: string; avatar: string }>({
   avatar: getCurrentUserPhoto()
 });
 
-// ========== 语音录制状态 ==========
+// 语音录制状态
 
 /** 录音弹窗显示 */
 const voiceRecordVisible = ref(false);
@@ -139,7 +139,7 @@ const isRecording = computed(() => recorder.value?.isRecording ?? false);
 const recordingDuration = computed(() => recorder.value?.duration ?? 0);
 const recordingWaveform = computed(() => recorder.value?.waveformData ?? []);
 
-// ========== 计算属性 ==========
+// 计算属性
 
 /** 是否可以发送 */
 const canSend = computed(() => {
@@ -154,7 +154,7 @@ const sendTipText = computed(() => {
   return sendType.value[0] === 'enter' ? 'Enter 发送，Shift+Enter 换行' : 'Ctrl+Enter 发送，Enter 换行';
 });
 
-// ========== 引用回复 ==========
+// 引用回复
 
 /** 设置引用回复 */
 function setReplyMessage(message: Message) {
@@ -171,7 +171,7 @@ function cancelReply() {
   emit('cancel-reply');
 }
 
-// ========== 发送消息 ==========
+// 发送消息
 
 /** 发送文本消息 */
 async function sendText() {
@@ -278,7 +278,7 @@ function showSendTip(message: string) {
   }, 2000);
 }
 
-// ========== 表情选择 ==========
+// 表情选择
 
 /** 表情选择器模式 */
 const emojiMode = ref<'emoji' | 'gif'>('gif');
@@ -419,7 +419,7 @@ function toggleEmojiMode() {
   emojiMode.value = emojiMode.value === 'gif' ? 'emoji' : 'gif';
 }
 
-// ========== 键盘事件 ==========
+// 键盘事件
 
 /** 处理键盘事件 */
 function handleKeydown(e: KeyboardEvent) {
@@ -454,7 +454,7 @@ function handleSendTypeChange(key: string) {
   localStorage.setItem('IM_SEND_TYPE', key);
 }
 
-// ========== 文件上传 ==========
+// 文件上传
 
 /** 处理图片上传 */
 function handleImageUploadChange(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }) {
@@ -535,7 +535,7 @@ async function uploadVideo(file: File | UploadFileInfo) {
   emit('send', { content: '', contentType: 'VIDEO', file: actualFile });
 }
 
-// ========== 粘贴处理 ==========
+// 粘贴处理
 
 /** 处理粘贴事件 */
 function handlePaste(e: ClipboardEvent) {
@@ -554,7 +554,7 @@ function handlePaste(e: ClipboardEvent) {
   }
 }
 
-// ========== 拖拽上传 ==========
+// 拖拽上传
 
 /** 处理拖拽进入 */
 function handleDragOver(e: DragEvent) {
@@ -577,7 +577,7 @@ function handleDrop(e: DragEvent) {
   }
 }
 
-// ========== 工具方法 ==========
+// 工具方法
 
 /** 清除输入 */
 function clearInput() {
@@ -594,7 +594,7 @@ function clearInput() {
   textareaRef.value?.focus();
 }
 
-// ========== 暴露方法 ==========
+// 暴露方法
 
 /** 暴露给父组件调用的方法 */
 defineExpose({
@@ -603,7 +603,7 @@ defineExpose({
   clearInput
 });
 
-// ========== 生命周期 ==========
+// 生命周期
 
 /** 组件挂载时初始化 */
 onMounted(() => {
@@ -649,7 +649,7 @@ watch(sendTipVisible, val => {
   }
 });
 
-// ========== 下拉菜单选项 ==========
+// 下拉菜单选项
 
 /** 发送模式下拉选项 */
 const sendTypeOptions = [
@@ -657,7 +657,7 @@ const sendTypeOptions = [
   { label: '按Ctrl键+回车键(Enter)发送', key: 'enterAndCtrl' }
 ];
 
-// ========== 智能提示相关 ==========
+// 智能提示相关
 
 /** 智能提示列表 */
 const tipList = ref<any[]>([]);
@@ -783,7 +783,7 @@ async function handleVoiceRecord() {
   }
 }
 
-// ========== 截图功能 ==========
+// 截图功能
 const { captureWithSelection, captureFullScreen } = useScreenCapture();
 
 /** 截图预览 */
@@ -956,7 +956,7 @@ function handleRelatedData() {
 /**
  * 清空聊天记录。
  * 后端 POST /fe/im/message/clear 20261106 起改为「按查看者盖时间水印」：
- * 只让水印之前的消息对**自己**不再可见，消息行保留，同会话其他人（含对端）视图不受影响。
+ * 只让水印之前的消息对自己不再可见，消息行保留，同会话其他人（含对端）视图不受影响。
  * 文案必须与这个口径一致，不能写成「对收发双方都不再可见」。
  */
 function handleClearHistory() {
@@ -1006,7 +1006,7 @@ async function handleToggleSessionTop() {
   }
 }
 
-// ========== @成员功能 - 20250515-陈伟华-新增；20261106-chenweihua 补全为真实提及（T3） ==========
+// @成员功能 - 20250515-陈伟华-新增；20261106-chenweihua 补全为真实提及（T3）
 
 /** 提及候选人（来自 GET /fe/im/group/members，名册与气泡高亮共用 utils/im-mention） */
 type MentionCandidate = ImMentionMember;
@@ -1263,7 +1263,7 @@ function collectMentions(): { atUserIds: string[]; atAll: boolean } {
   return { atUserIds, atAll };
 }
 
-// ========== 会话草稿（T4 / D8、D9） ==========
+// 会话草稿（T4 / D8、D9）
 
 /** 草稿写入防抖句柄 */
 let draftTimer: number | null = null;

@@ -88,7 +88,7 @@ const LIST_SCOPE_OPTIONS = [
 /** 原型《列表模式》的「紧要程度」下拉选项（后端暂无该列，BP 包） */
 const PRIORITY_OPTIONS = ['全部', '高', '普通', '低'].map(item => ({ label: item, value: item }));
 
-/* ---------------- 取数 ---------------- */
+/* 取数 */
 
 function formatDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -171,7 +171,7 @@ function loadData(): Promise<void> {
   return viewMode.value === 'calendar' ? loadCalendar() : loadList();
 }
 
-/* ---------------- 交互 ---------------- */
+/* 交互 */
 
 function handleViewModeChange(mode: 'calendar' | 'list'): void {
   viewMode.value = mode;
@@ -264,7 +264,7 @@ function handleReset(): void {
   loadList().catch(() => undefined);
 }
 
-/* ---------------- 表单弹窗 ---------------- */
+/* 表单弹窗 */
 
 const formShow = ref(false);
 const editingSchedule = ref<CrmSchedule | null>(null);

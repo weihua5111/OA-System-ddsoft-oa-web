@@ -32,14 +32,14 @@ defineOptions({
 const loading = ref(false);
 const saving = ref(false);
 
-// ======== 基础配置 ========
+// 基础配置
 const basicConfigData = reactive({
   imMsgSetting: [] as any[],
   msgSaveTime: [] as any[],
   recallSet: [] as any[]
 });
 
-// ======== 小智助手配置 ========
+// 小智助手配置
 interface HelperItem {
   id?: string | number;
   imAssistantSettingId?: string | number;
@@ -101,7 +101,7 @@ const helperColumns: DataTableColumns<HelperItem> = [
   }
 ];
 
-// ======== 开场白 ========
+// 开场白
 interface PrologueItem {
   id?: string | number;
   judgeType: number;
@@ -140,7 +140,7 @@ const prologueColumns: DataTableColumns<PrologueItem> = [
   }
 ];
 
-// ======== 聊天回复 ========
+// 聊天回复
 interface ChatReplyItem {
   id?: string | number;
   helperNames?: string;
@@ -181,7 +181,7 @@ const chatReplyColumns: DataTableColumns<ChatReplyItem> = [
   }
 ];
 
-// ======== 输入提示 ========
+// 输入提示
 interface PromptItem {
   id?: string | number;
   pattern: number;

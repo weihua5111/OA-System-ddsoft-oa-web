@@ -17,7 +17,7 @@ import {
 } from '../demo/change';
 import { db } from '../demo/store';
 
-// ---------------------------------------------------------------- 提交变更
+// 提交变更
 const showSubmit = ref(false);
 const form = reactive({
   partnerId: null as string | null,
@@ -68,7 +68,7 @@ function doSubmit(): void {
   if (ok) showSubmit.value = false;
 }
 
-// ---------------------------------------------------------------- 审批变更
+// 审批变更
 const reviewTarget = ref<ChangeRequest | null>(null);
 const review = reactive({ decision: 'approved' as 'approved' | 'rejected', approver: '', opinion: '' });
 const decisionOptions = [
@@ -92,7 +92,7 @@ function doReview(): void {
   if (ok) reviewTarget.value = null;
 }
 
-// ---------------------------------------------------------------- 实施变更
+// 实施变更
 const implTarget = ref<ChangeRequest | null>(null);
 const impl = reactive({ effectiveDate: '', implementNote: '', operator: '' });
 function openImplement(c: ChangeRequest): void {

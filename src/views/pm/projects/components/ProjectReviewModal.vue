@@ -51,12 +51,14 @@ async function submit() {
     submitting.value = false;
   }
 }
+const modalStyle = { width: '720px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
   <NModal
     :show="show"
     preset="card"
+    :style="modalStyle"
     :title="`立项评审${projectName ? ` · ${projectName}` : ''}`"
     class="review-modal"
     :mask-closable="false"

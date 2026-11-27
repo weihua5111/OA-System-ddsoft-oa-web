@@ -39,7 +39,7 @@ import type {
 } from './types';
 
 /**
- * ========== 项目管理 API ==========
+ * 项目管理 API
  */
 
 /**
@@ -171,7 +171,7 @@ export function fetchProjectRestore(id: string): Promise<ApiResult<void>> {
 }
 
 /**
- * ========== 项目成员 API ==========
+ * 项目成员 API
  */
 
 /**
@@ -238,7 +238,7 @@ export function fetchProjectMemberRemove(projectId: string, memberId: string): P
 }
 
 /**
- * ========== 项目阶段 API ==========
+ * 项目阶段 API
  */
 
 /**
@@ -301,7 +301,7 @@ export function fetchProjectStageSort(projectId: string, stageIds: string[]): Pr
 }
 
 /**
- * ========== 看板 API ==========
+ * 看板 API
  */
 
 /**
@@ -375,7 +375,7 @@ export function fetchKanbanMoveTask(taskId: string, columnId: string, sort?: num
 }
 
 /**
- * ========== 甘特图 API ==========
+ * 甘特图 API
  */
 
 /**
@@ -430,7 +430,7 @@ export function fetchGanttTaskSetDependency(taskId: string, predecessorIds: stri
 }
 
 /**
- * ========== 日历 API ==========
+ * 日历 API
  */
 
 /**
@@ -497,7 +497,7 @@ export function fetchMilestoneDelete(milestoneId: string): Promise<ApiResult<voi
 }
 
 /**
- * ========== 任务 API ==========
+ * 任务 API
  */
 
 /**
@@ -597,7 +597,7 @@ export function fetchTaskAssign(taskId: string, executorId: number): Promise<Api
 }
 
 /**
- * ========== 统计 API ==========
+ * 统计 API
  */
 
 /**
@@ -653,7 +653,7 @@ export function fetchMemberWorkload(
 }
 
 /**
- * ========== 文件管理 API ==========
+ * 文件管理 API
  */
 
 /**
@@ -704,7 +704,7 @@ export function fetchProjectFileBatchDelete(fileIds: string[]): Promise<ApiResul
 }
 
 /**
- * ========== 讨论区 API ==========
+ * 讨论区 API
  */
 
 /**
@@ -766,7 +766,7 @@ export function fetchProjectDiscussionCancelLike(discussionId: string): Promise<
 }
 
 /**
- * ========== 导入导出 API ==========
+ * 导入导出 API
  */
 
 /**
@@ -808,7 +808,7 @@ export function fetchProjectTaskImport(
 }
 
 /**
- * ========== 标签 API ==========
+ * 标签 API
  */
 
 /**

@@ -3,12 +3,12 @@
  * OKR 目标管理（O3，列表 / 对齐树 / 卡片三视图）
  *
  * 20261106-chenweihua：接线真实契约，四处口径纠正，每一处原本都是「点了没反应」或「假成功」：
- * 1. 🔴 对齐树改由前端装配。后端 `/okr/goal/list` 下发平铺数组，顶层标记是字符串 '0'，
+ * 1. 对齐树改由前端装配。后端 `/okr/goal/list` 下发平铺数组，顶层标记是字符串 '0'，
  *    `children` 字段根本不存在；旧代码按 mock 时代的 `OkrObjectiveNode.children` 渲染，
  *    接真接口后树永远只剩第一层。装配走 utils/tree.ts，其中「悬空节点提升为根」是必须的：
  *    后端按数据权限在内存里过滤，「父不可见但子可见」是合法结果，
  *    丢弃等于让那条目标在树上凭空消失，而用户只会以为「没建好」。
- * 2. 🔴 改对齐（换父 / 解除）不能用 `updateObjective`：后端 update 是整行覆盖且明确不碰 parentId，
+ * 2. 改对齐（换父 / 解除）不能用 `updateObjective`：后端 update 是整行覆盖且明确不碰 parentId，
  *    旧代码 `updateObjective(id, { parentId: null })` 是必然的空写。专用入口是
  *    `POST /okr/goal/{id}/parent`，它还会同步重算整棵子树的 level。
  * 3. 负责人提交真实 userId（`ObjectiveCmd.ownerId` 是 Long），姓名由后端 @Translation 回填，
@@ -50,14 +50,14 @@ import type { OkrObjectiveTreeNode } from '@/views/okr/utils/tree';
 const router = useRouter();
 const store = useOkrStore();
 
-// 🔴 目标与 KR 都按 store.query 过滤（当前周期 + 当前部门 + 关键词）：
+// 目标与 KR 都按 store.query 过滤（当前周期 + 当前部门 + 关键词）：
 // 汇总分、权重、对齐树都是「这个周期这支队伍」的口径，跨周期混算会得出没人认的分
 const { data: objectives, loading } = useOkrPage(fetchObjectives);
 const { data: krs } = useOkrPage(fetchKeyResults);
 const { data: cycles } = useOkrPage(() => fetchCycles());
 const { data: teams } = useOkrPage(() => fetchTeams());
 
-/* ---------- 选项 ---------- */
+/* 选项 */
 
 /** 对齐树由本地装配，不再打第二个取数接口：与列表视图共用同一份过滤结果，两个视图才对得上 */
 const tree = computed(() => buildObjectiveTree(objectives.value ?? []));
@@ -95,7 +95,7 @@ function parentOptionsFor(excludeId = '') {
     }));
 }
 
-/* ---------- 新建 / 编辑 ---------- */
+/* 新建 / 编辑 */
 
 const showWrite = ref(false);
 /**
@@ -134,7 +134,7 @@ function handleWriteSaved(_objectiveId: string): void {
   store.notifyWritten(editingObjective.value ? '目标已更新' : '目标已创建');
 }
 
-/* ---------- 对齐关系：专用端点，updateObjective 改不了 parentId ---------- */
+/* 对齐关系：专用端点，updateObjective 改不了 parentId */
 
 const acting = ref('');
 
@@ -189,7 +189,7 @@ async function submitReparent(): Promise<void> {
   }
 }
 
-/* ---------- 放弃 / 删除 ---------- */
+/* 放弃 / 删除 */
 
 const showAbandon = ref(false);
 const abandonId = ref('');
@@ -228,7 +228,7 @@ function handleRemove(objective: OkrObjective): void {
   runAction(objective.id, () => removeObjective(objective.id), `目标「${objective.title}」已删除`);
 }
 
-/* ---------- 派生统计 ---------- */
+/* 派生统计 */
 
 const krsByObjective = computed<Record<string, OkrKeyResult[]>>(() => {
   const map: Record<string, OkrKeyResult[]> = {};

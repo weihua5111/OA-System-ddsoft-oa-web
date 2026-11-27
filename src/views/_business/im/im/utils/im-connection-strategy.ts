@@ -56,7 +56,7 @@ export function shouldSkipStrategy(input: {
   cooldowns: Record<string, number>;
   now?: number;
   /**
-   * 该**策略自身**的最近 HTTP 错误码（已由 ImStrategyRuntime 按策略隔离）
+   * 该策略自身的最近 HTTP 错误码（已由 ImStrategyRuntime 按策略隔离）
    *
    * 注意：不要绕过 ImStrategyRuntime 直接把全局/其它通道的错误码传进来。
    * 轮询拿到 401/403 并不代表 WebSocket 连不上，跨通道污染会让实时通道

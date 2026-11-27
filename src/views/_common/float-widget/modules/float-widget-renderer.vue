@@ -148,9 +148,9 @@ const activeConfigs = computed(() =>
   })
 );
 
-/* ============================================================
+/*
  * 拖动逻辑
- * ============================================================ */
+*/
 interface DragInfo {
   cfgId: string;
   startX: number;
@@ -234,18 +234,18 @@ function onDragEnd(e: PointerEvent) {
   draggingInfo.value = null;
 }
 
-/* ============================================================
+/*
  * 隐藏逻辑
- * ============================================================ */
+*/
 function hideConfig(cfg: FloatWidgetConfig) {
   // 20261002-改造：隐藏状态仅本会话生效（刷新即恢复显示），不再写入 sessionStorage
   const state = runtimeStateMap[cfg.id];
   if (state) state.hidden = true;
 }
 
-/* ============================================================
+/*
  * 展开/收起 + 跳转
- * ============================================================ */
+*/
 const showMenuMap = reactive<Record<string, boolean>>({});
 
 /** 点击主按钮切换展开；拖动过则吞掉误触发的一次 click */

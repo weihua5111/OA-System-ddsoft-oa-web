@@ -22,7 +22,7 @@ const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowRecentlyPanel' });
 
-// ==================== Props & Emits ====================
+// Props & Emits
 interface Props {
   /** 每行显示数量 */
   cols?: number;
@@ -41,7 +41,7 @@ interface Emits {
   (e: 'more-click'): void;
 }
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 
 /** 最近使用应用列表 */
@@ -50,7 +50,7 @@ const recentAppList = ref<Application[]>([]);
 /** 屏幕宽度 */
 const screenWidth = ref(window.innerWidth);
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 根据屏幕宽度动态计算列数 */
 const dynamicCols = computed(() => {
@@ -64,7 +64,7 @@ const displayAppList = computed(() => {
   return recentAppList.value.slice(0, dynamicCols.value * 2);
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /**
  * 加载最近使用的应用
@@ -111,7 +111,7 @@ function handleResize() {
   screenWidth.value = window.innerWidth;
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadRecentApps();
   window.addEventListener('resize', handleResize);

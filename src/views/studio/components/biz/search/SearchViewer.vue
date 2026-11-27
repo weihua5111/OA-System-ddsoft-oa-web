@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<Props>(), {
 const keyword = ref('');
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-// 20261013-chenweihua：原 `a || b || []` 的链式兜底里，推荐词配了**空数组**
+// 20261013-chenweihua：原 `a || b || []` 的链式兜底里，推荐词配了空数组
 // 会被当成「没配」而回落到旧键 hotKeywords ⇒ 用户清空推荐词却还显示旧数据。
 const hotKeywords = computed(() => {
   const byNewKey = resolveBizList<string>(props.config, 'recommendKeywords');
@@ -191,7 +191,7 @@ function handleSearch() {
 .search-viewer__icon-btn:hover {
   background: #1d4ed8;
 }
-/* ===== 六款样式变体（对齐 design SearchConfig SVG 语义） ===== */
+/* 六款样式变体（对齐 design SearchConfig SVG 语义） */
 /* 1 直角经典：白底直角框 + 文字按钮 */
 .search-viewer__box--1 {
   background: rgb(var(--container-bg-color, 255 255 255));

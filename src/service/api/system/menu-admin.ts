@@ -179,7 +179,7 @@ export function fetchGetMenuTypeList(params?: { id?: string | number }) {
   });
 }
 
-// ==================== 按菜单套取节点（角色授权用，20261015 新增） ====================
+// 按菜单套取节点（角色授权用，20261015 新增）
 //
 // 背景：角色授权（新建/编辑角色、菜单权限抽屉）需要「按菜单套多选 + 展示按钮权限点」，
 //   原先只有 /fe/admin/sys/menu/all（全表平铺，不按套取数，与菜单管理/侧栏不同源）。
@@ -264,7 +264,7 @@ export function normalizeMenuRow(raw: RawMenuRow): AdminMenuNode {
  * 按菜单套 ID 拉取该套下的全部菜单节点（含 F 按钮节点），已规整为 AdminMenuNode。
  *
  * 后端：GET /fe/sys/menu/getMenuByMenuType?type=<菜单套ID>
- * 注意 type 传**字符串**（后端把大数 ID 当字符串比较）。
+ * 注意 type 传字符串（后端把大数 ID 当字符串比较）。
  */
 export function fetchGetMenusByType(type: string | number) {
   return request<MenuByTypeResponse>({
@@ -394,7 +394,7 @@ export interface MenuTreeResponse {
  * - 请求失败时不缓存（defaultMenuCachePromise 置空），下次调用自动重试
  *
  * 【20261015 修正“请求失败不缓存”这条承诺其实没兑现】旧实现只有 `catch` 分支清了缓存，
- * 而 createFlatRequest 对 HTTP 层失败（401 换发未成功 / 5xx / 超时 / 断网）**不抛异常**，
+ * 而 createFlatRequest 对 HTTP 层失败（401 换发未成功 / 5xx / 超时 / 断网）不抛异常，
  * 只返回 { data: null, error }（见 @sa/axios 的 catch），于是：
  *   1. 类型接口失败 → defaultType 为空 → 走 `return null` 但没清缓存 → null 被永久缓存；
  *   2. 节点接口失败 → menuNodes 兜底成 [] 后正常 return → 空结果被永久缓存。
@@ -447,12 +447,12 @@ function isBackendBizError(error: unknown): boolean {
  * 获取默认菜单（带 Promise 单例缓存）
  *
  * 【结果三态 —— 调用方据此决定表现，不要再把它们合并成一个「空」】
- * - resolve { menuType, menuNodes }：两个接口都成功，**唯一会被缓存的状态**
+ * - resolve { menuType, menuNodes }：两个接口都成功，唯一会被缓存的状态
  *   （menuNodes 为空数组是合法数据：该默认类型下确实没配节点）
  * - resolve null：后端明确答复「没有配置默认菜单类型」，或返回体缺 idStr。
- *   属于配置态而非故障，但**不缓存** —— 管理员配好默认菜单后无需刷新页面即可生效
+ *   属于配置态而非故障，但不缓存 —— 管理员配好默认菜单后无需刷新页面即可生效
  * - reject：传输层失败（冷启动令牌换发没成功导致的 401 / 5xx / 超时 / 断网）或节点接口失败。
- *   **不缓存**，调用方按失败处理（提示 + 重试）；后端恢复后即可自愈，不再锁定整个页面会话
+ *   不缓存，调用方按失败处理（提示 + 重试）；后端恢复后即可自愈，不再锁定整个页面会话
  */
 export function fetchGetDefaultMenu(): Promise<DefaultMenuResult | null> {
   // 已有进行中/已完成的结果，直接复用，避免重复请求
@@ -467,7 +467,7 @@ export function fetchGetDefaultMenu(): Promise<DefaultMenuResult | null> {
     // 换发完成前就发起请求，于是请求不带 token → 后端 StpUtil.checkLogin() 抛 401。
     // 这里主动等一次换发（内部有单例合并，且有token 时立即返回不打后端），
     // 保证请求发出时内存里一定有 token。
-    // ⚠️ ensureSessionToken 不抛异常，换发「暂时不可用」（网络抖/后端重启）时只返回 false，
+    // ensureSessionToken 不抛异常，换发「暂时不可用」（网络抖/后端重启）时只返回 false，
     // 请求仍会裸发 → 401 → 由下面的 error 判定为拉取失败并抛出（且绝不落缓存）。
     // 20261018-chenweihua：但「凭据已确认失效」时不能再裸发——未登录访问 / 会话过期后，
     // 路由守卫与 initAuthRoute 仍会调到这里，此时内存无令牌且后端已明确拒绝过换发
@@ -717,7 +717,7 @@ export function fetchGetArticleOptions(params?: {
   });
 }
 
-// ==================== 兼容再导出 ====================
+// 兼容再导出
 // 20260825-修复：菜单管理页(jurisdiction.vue / index.vue)从本模块导入下列接口，
 // 实际定义在 menu-verify / menu-extend 兄弟模块，统一在此再导出，避免坏导入。
 export { VerifyType } from './menu-verify';

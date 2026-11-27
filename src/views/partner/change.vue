@@ -32,7 +32,7 @@ defineOptions({ name: 'PvChange' });
 
 const modals = ref<InstanceType<typeof PvChangeModals> | null>(null);
 
-// ---------------------------------------------------------------- 筛选
+// 筛选
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
 const typeFilter = ref<string | null>(null);
@@ -76,7 +76,7 @@ function onReset(): void {
   searchValues.value = { partner: null, type: null, status: null, impact: null, special: null };
 }
 
-// ---------------------------------------------------------------- 指标卡
+// 指标卡
 const metrics = computed(() => changeMetrics());
 const pct = (v: number | null): string => (v === null ? '—' : `${(v * 100).toFixed(1)}%`);
 const tab = ref('requests');
@@ -120,7 +120,7 @@ function pickCard(key?: string | null): void {
   else if (key === 'implemented') setStatusFilter('implemented');
 }
 
-// ---------------------------------------------------------------- 列表（高影响待审在前 → 待审批 → 待实施 → 其余按提交日期降序）
+// 列表（高影响待审在前 → 待审批 → 待实施 → 其余按提交日期降序）
 const statusOrder: Record<ChangeStatus, number> = { pending: 0, approved: 1, implemented: 2, rejected: 3 };
 function compareChanges(a: ChangeRequest, b: ChangeRequest): number {
   const ao = isHighPending(a) ? 0 : 1;
@@ -158,7 +158,7 @@ const filtered = computed(() => {
     .sort(compareChanges);
 });
 
-// ---------------------------------------------------------------- 表格
+// 表格
 const detailTarget = ref<ChangeRequest | null>(null);
 function renderContent(c: ChangeRequest) {
   if (!c.oldValue && !c.newValue) return h('span', { class: 'muted' }, '—');
@@ -243,7 +243,7 @@ const columns: DataTableColumns<ChangeRequest> = [
   { title: '操作', key: 'actions', width: 130, fixed: 'right', render: renderActions }
 ];
 
-// ---------------------------------------------------------------- 详情（只读）
+// 详情（只读）
 const detailModalStyle = { width: '560px' };
 const summary = computed(() => {
   const m = metrics.value;

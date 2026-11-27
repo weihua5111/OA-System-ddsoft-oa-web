@@ -1,11 +1,11 @@
-<!-- ✅ 20260604-100%对齐：文件日志查看弹窗组件 -->
+<!-- 20260604-100%对齐：文件日志查看弹窗组件 -->
 <script setup lang="ts">
 import { computed, h, ref, watch } from 'vue';
 import { NDataTable, NGi, NGrid, NModal, NPagination, NRadioButton, NRadioGroup, NSpin, NTag, useMessage } from 'naive-ui';
 import {
-  // ✅ 20260604-100%对齐：使用旧系统API
+  // 20260604-100%对齐：使用旧系统API
   getFileLog,
-  getFolderLog,  // ✅ 20260604-100%对齐：目录日志API
+  getFolderLog,  // 20260604-100%对齐：目录日志API
   getLogStatistics,
   checkLogPermission
 } from '@/service/api/filemanager';
@@ -14,7 +14,7 @@ import { $t } from '@/locales';
 const props = defineProps<{
   modelValue: boolean;
   fileId?: number | null;
-  isFolder?: boolean;  // ✅ 20260604-100%对齐：区分文件日志和目录日志
+  isFolder?: boolean;  // 20260604-100%对齐：区分文件日志和目录日志
   title?: string;
 }>();
 
@@ -25,7 +25,7 @@ const emit = defineEmits<{
 const message = useMessage();
 
 /**
- * ✅ 20260604-100%对齐：文件日志查看弹窗组件
+ *  20260604-100%对齐：文件日志查看弹窗组件
  * 支持：
  * - 文件日志查看（使用旧系统API: /admin/file_manager_log/getFileLog）
  * - 目录日志查看（使用旧系统API: /admin/file_manager_log/getFolderLog）
@@ -33,7 +33,7 @@ const message = useMessage();
  * - 日志类型筛选
  * - 日志统计
  *
- * ✅ 20260604-100%对齐：旧系统标签对照表
+ *  20260604-100%对齐：旧系统标签对照表
  * | type | 旧标签 | 新标签 |
  * | 1 | 访问 | view |
  * | 2 | 下载 | download |
@@ -44,7 +44,7 @@ const message = useMessage();
  * | 7 | 删除 | delete |
  */
 
-// ✅ 20260604-100%对齐：日志类型映射（与旧系统完全一致）
+// 20260604-100%对齐：日志类型映射（与旧系统完全一致）
 // 用函数而非常量表：$t 在调用时求值，语言切换后标签同步更新
 const getLogTypeName = (type: string | number): string => {
   const typeNames: Record<string, string> = {
@@ -60,7 +60,7 @@ const getLogTypeName = (type: string | number): string => {
 };
 
 // 日志类型对应的Tag颜色
-// ✅ 20260604-100%对齐：与旧系统标签一致
+// 20260604-100%对齐：与旧系统标签一致
 const LOG_TYPE_TAG_MAP: Record<string, string> = {
   '1': 'info',      // 访问 - 蓝色
   '2': 'success',   // 下载 - 绿色
@@ -77,10 +77,10 @@ const visible = computed({
   set: (val) => emit('update:modelValue', val)
 });
 
-// ✅ 20260604-100%对齐：判断是否为目录日志
+// 20260604-100%对齐：判断是否为目录日志
 const isFolderLog = computed(() => props.isFolder === true);
 
-// ✅ 20260604-替换为Naive UI：表格列定义
+// 20260604-替换为Naive UI：表格列定义
 const tableColumns = computed(() => [
   { title: $t('filemanager.log.operator'), key: 'operationUserName', width: 120 },
   {
@@ -101,7 +101,7 @@ const tableColumns = computed(() => [
     }
   },
   { title: $t('filemanager.log.fileName'), key: 'fileName', minWidth: 150, ellipsis: { tooltip: true } },
-  // ✅ 20260604-100%对齐：目标文件列（用于目录日志显示 #目标文件名称#）
+  // 20260604-100%对齐：目标文件列（用于目录日志显示 #目标文件名称#）
   {
     title: $t('filemanager.log.targetFile'),
     key: 'fileShowName',
@@ -140,13 +140,13 @@ const statistics = ref<{
 } | null>(null);
 
 /**
- * ✅ 20260604-100%对齐：加载日志列表
+ *  20260604-100%对齐：加载日志列表
  * 使用旧系统API:
  * - 文件日志: /admin/file_manager_log/getFileLog
  * - 目录日志: /admin/file_manager_log/getFolderLog
  */
 const loadLogs = async () => {
-  // ✅ 20260604-100%对齐：目录日志可以没有fileId（查询根目录）
+  // 20260604-100%对齐：目录日志可以没有fileId（查询根目录）
   if (props.isFolder !== true && (props.fileId === undefined || props.fileId === null)) {
     // 文件日志必须有fileId
     return;
@@ -154,33 +154,33 @@ const loadLogs = async () => {
 
   loading.value = true;
   try {
-    // ✅ 20260604-100%对齐：根据isFolder选择不同的API
+    // 20260604-100%对齐：根据isFolder选择不同的API
     if (props.isFolder) {
-      // ✅ 20260604-100%对齐：目录日志使用getFolderLog（支持根目录查询）
+      // 20260604-100%对齐：目录日志使用getFolderLog（支持根目录查询）
       const res = await getFolderLog({
         fileId: props.fileId || undefined,
         type: currentLogType.value || undefined
       });
 
       if (res.code === 200 || res.code === 0) {
-        // ✅ 20260604-100%对齐：直接使用数组（与旧系统返回结构一致）
+        // 20260604-100%对齐：直接使用数组（与旧系统返回结构一致）
         logs.value = res.data || [];
       } else {
         message.error(res.msg || $t('filemanager.log.loadFailed'));
       }
     } else {
-      // ✅ 20260604-100%对齐：文件日志使用getFileLog
+      // 20260604-100%对齐：文件日志使用getFileLog
       // 旧系统参数: { fileId, type, pageSize: 100, pageNo: 1 }
       // 注意：旧系统getFileLog需要有type参数
       const res = await getFileLog({
         fileId: props.fileId!,
         type: currentLogType.value || undefined,
-        pageSize: 100,  // ✅ 20260604-100%对齐：默认pageSize为100
+        pageSize: 100,  // 20260604-100%对齐：默认pageSize为100
         pageNo: pageNo.value
       });
 
       if (res.code === 200 || res.code === 0) {
-        // ✅ 20260604-100%对齐：直接使用数组（与旧系统返回结构一致）
+        // 20260604-100%对齐：直接使用数组（与旧系统返回结构一致）
         logs.value = res.data || [];
       } else {
         message.error(res.msg || $t('filemanager.log.loadFailed'));
@@ -194,10 +194,10 @@ const loadLogs = async () => {
 };
 
 /**
- * ✅ 20260604-100%对齐：加载日志统计信息
+ *  20260604-100%对齐：加载日志统计信息
  */
 const loadStatistics = async () => {
-  // ✅ 20260604-100%对齐：目录日志可以没有fileId（查询根目录统计）
+  // 20260604-100%对齐：目录日志可以没有fileId（查询根目录统计）
   if (props.isFolder !== true && (props.fileId === undefined || props.fileId === null)) {
     return;
   }
@@ -216,14 +216,14 @@ const loadStatistics = async () => {
 };
 
 /**
- * ✅ 20260604-已对齐：获取日志类型Tag颜色
+ *  20260604-已对齐：获取日志类型Tag颜色
  */
 const getLogTypeTagType = (type: string | number): string => {
   return LOG_TYPE_TAG_MAP[String(type)] || 'info';
 };
 
 /**
- * ✅ 20260604-已对齐：处理类型切换
+ *  20260604-已对齐：处理类型切换
  */
 const handleTypeChange = () => {
   pageNo.value = 1;
@@ -231,7 +231,7 @@ const handleTypeChange = () => {
 };
 
 /**
- * ✅ 20260604-已对齐：处理分页大小变化
+ *  20260604-已对齐：处理分页大小变化
  */
 const handleSizeChange = () => {
   pageNo.value = 1;
@@ -239,7 +239,7 @@ const handleSizeChange = () => {
 };
 
 /**
- * ✅ 20260604-已对齐：处理页码变化
+ *  20260604-已对齐：处理页码变化
  */
 const handlePageChange = () => {
   loadLogs();
@@ -250,7 +250,7 @@ const handlePageChange = () => {
   <NModal
     v-model:show="visible"
     preset="card"
-    <!-- ✅ 20260604-100%对齐：根据类型显示不同标题 -->
+    <!-- 20260604-100%对齐：根据类型显示不同标题 -->
     :title="isFolderLog ? $t('filemanager.log.folderLogTitle') : $t('filemanager.log.fileLogTitle')"
     style="width: 950px"
     :mask-closable="false"
@@ -264,7 +264,7 @@ const handlePageChange = () => {
         <NRadioButton :value="3">{{ $t('filemanager.logType.create') }}</NRadioButton>
         <NRadioButton :value="4">{{ $t('filemanager.logType.edit') }}</NRadioButton>
         <NRadioButton :value="5">{{ $t('filemanager.logType.permissionUpdate') }}</NRadioButton>
-        <!-- ✅ 20260604-100%对齐：改为"粘贴"（旧系统标签） -->
+        <!-- 20260604-100%对齐：改为"粘贴"（旧系统标签） -->
         <NRadioButton :value="6">{{ $t('filemanager.logType.paste') }}</NRadioButton>
         <NRadioButton :value="7">{{ $t('filemanager.logType.delete') }}</NRadioButton>
       </NRadioGroup>
@@ -299,7 +299,7 @@ const handlePageChange = () => {
     </NGrid>
 
     <!-- 日志列表 -->
-    <!-- ✅ 20260604-100%对齐：添加目标文件列（#目标文件名称#） -->
+    <!-- 20260604-100%对齐：添加目标文件列（#目标文件名称#） -->
     <NSpin :show="loading">
       <NDataTable
         :columns="tableColumns"

@@ -80,18 +80,22 @@ function fillForm(p: PmProject) {
 }
 
 async function load(force = false) {
+  const pid = props.projectId;
   loading.value = true;
   loadError.value = false;
   try {
-    const p = await pmStore.loadProject(props.projectId, force);
+    const p = await pmStore.loadProject(pid, force);
+    if (pid !== props.projectId) return;
     if (p) {
       project.value = p;
       fillForm(p);
     } else {
       loadError.value = true;
     }
+  } catch {
+    if (pid === props.projectId) loadError.value = true;
   } finally {
-    loading.value = false;
+    if (pid === props.projectId) loading.value = false;
   }
 }
 
@@ -145,7 +149,7 @@ async function refreshAll() {
   if (injectedReload) await injectedReload();
 }
 
-/* ---- 危险区 ---- */
+/* 危险区 */
 const busy = ref('');
 
 async function dangerAction(action: 'archive' | 'unarchive' | 'delete') {

@@ -28,7 +28,7 @@ import {
 // 属于 20261003 提交引入的语法错误；改为 inline type 语法，类型与运行时值各归其位，语义不变。
 import { type SysIcon, deleteIcon, fetchIconCategories, fetchIconList } from '@/service/api/system/icon';
 
-// ==================== 对外导出的类型和工具函数 ====================
+// 对外导出的类型和工具函数
 
 export interface IconGeneratorFormConfig {
   size: number;
@@ -125,7 +125,7 @@ const emit = defineEmits<{
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 默认分类兜底 ====================
+// 默认分类兜底
 
 const DEFAULT_CATEGORIES: SelectOption[] = [
   { label: '应用图标', value: 'app' },
@@ -136,7 +136,7 @@ const DEFAULT_CATEGORIES: SelectOption[] = [
   { label: '其他', value: 'other' }
 ];
 
-// ==================== 状态 ====================
+// 状态
 
 const loading = ref(false);
 const categories = ref<SelectOption[]>([]);
@@ -166,7 +166,7 @@ function isSystemIcon(icon: SysIcon): boolean {
   return icon.operation === 'system';
 }
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 const allTabs = computed<SelectOption[]>(() => {
   const tabs: SelectOption[] = [{ label: '全部', value: '__all__' }];
@@ -190,7 +190,7 @@ const filteredIcons = computed<SysIcon[]>(() => {
   return list;
 });
 
-// ==================== 方法 ====================
+// 方法
 
 async function loadCategories() {
   try {
@@ -301,7 +301,7 @@ function handleClose() {
   emit('update:show', false);
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 watch(
   () => props.show,

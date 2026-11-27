@@ -39,7 +39,7 @@ defineOptions({ name: 'AlertIndex' });
 const message = useMessage();
 const notification = useNotification();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const currentProject = ref<ProjectType>('srjeeping');
 const autoRefresh = ref(true);
@@ -57,7 +57,7 @@ const statistics = ref<AlertStatistics>({
 
 const alertConfigs = ref<AlertConfig[]>([]);
 
-// ==================== 计算属性 ====================
+// 计算属性
 const healthStatus = computed(() => {
   if (statistics.value.criticalCount > 0) return 'critical';
   if (statistics.value.warningCount > 0) return 'warning';
@@ -91,7 +91,7 @@ const healthStatusType = computed(() => {
   return typeMap[healthStatus.value];
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载告警配置列表 */
 async function loadAlertConfigs() {
@@ -219,7 +219,7 @@ function stopAutoRefresh() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 onMounted(() => {
   loadAlertConfigs();
   loadAlertStatistics();

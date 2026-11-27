@@ -1,8 +1,8 @@
 /**
  * 20261013-chenweihua: 字段生命周期 / 关联 / 查询 API 的数字归一测试
  *
- * 🔴 测试数据全部按后端 Java 源码的返回结构构造，
- *    并且**数字一律写成字符串** —— 后端全局 Jackson 配了数字转字符串，
+ *  测试数据全部按后端 Java 源码的返回结构构造，
+ *    并且数字一律写成字符串 —— 后端全局 Jackson 配了数字转字符串，
  *    运行时实例上实测 `GET /workflow/formdata/table/list` 返回
  *    `{"formVersion":"1","recordCount":"0"}`，B1/B5/B7 新接口同属一个
  *    进程、共享同一份配置。
@@ -31,7 +31,7 @@ const mockRequest = vi.fn();
 /**
  * 把「业务数据」包成 request 的真实返回外壳。
  *
- * 🔴 为什么必须有这一层：formdata.ts 用的 `request` 是 createFlatRequest，
+ *  为什么必须有这一层：formdata.ts 用的 `request` 是 createFlatRequest，
  *    运行时返回 `{ data, error, response }`（见 f823e8c4 提交的说明），
  *    源码里 13 处调用点全部写成 `const { data: res } = await request<...>({...})`。
  *    因此测试若让 mock 直接 resolve 业务数据，解构出来的 `res` 恒为 undefined ——
@@ -75,7 +75,7 @@ const RAW_RETIRED_FIELDS = [
     createTime: '2026-10-01T08:00:00'
   },
   {
-    // 🔴 recordCount 为 null：后端统计失败时的真实形态
+    // recordCount 为 null：后端统计失败时的真实形态
     formKey: 'fd_6',
     formVersion: '1',
     fieldName: 'Fxyz',
@@ -101,7 +101,7 @@ describe('退役/字段元数据 API —— 数字归一', () => {
     expect(typeof res[0].formVersion).toBe('number');
     expect(res[0].formVersion).toBe(1);
     expect(res[0].recordCount).toBe(128);
-    // 🔴 真正的算术必须成立（字符串 '1' + 1 会得到 '11'）
+    // 真正的算术必须成立（字符串 '1' + 1 会得到 '11'）
     expect(res[0].formVersion + 1).toBe(2);
     expect(res[1].recordCount).toBe(0);
   });
@@ -110,7 +110,7 @@ describe('退役/字段元数据 API —— 数字归一', () => {
     mockRequest.mockResolvedValue(raw(RAW_RETIRED_FIELDS));
     const res = await fetchRetiredFields('fd_6');
     const unknown = res.find(f => f.fieldName === 'Fxyz');
-    // 🔴 null=「没统计到」，0=「统计到是 0」。混成 0 会让关联弹窗
+    // null=「没统计到」，0=「统计到是 0」。混成 0 会让关联弹窗
     //    显示「已有 0 条数据」，用户会以为关联毫无风险
     expect(unknown!.recordCount).toBeNull();
   });
@@ -176,7 +176,7 @@ describe('字段关联映射 API（F5.4）', () => {
   });
 
   it('② 保存映射必须关掉 repeatSubmit（只读语义 + 高频可重复）', async () => {
-    // 🔴 不关的话，用户 5s 内换了个 oldField 再点确定会被静默吞掉，
+    // 不关的话，用户 5s 内换了个 oldField 再点确定会被静默吞掉，
     //    表现是「点了没反应，也没报错」
     mockRequest.mockResolvedValue(raw({}));
     await saveFieldRename({ formKey: 'fd_6', newField: 'Fnew', oldField: 'Fabc', oldVersion: 1 });
@@ -193,7 +193,7 @@ describe('字段关联映射 API（F5.4）', () => {
   });
 
   it('②-2 归一：传入 Infinity / NaN 这类「是 number 但不可用」的值一律归 null', async () => {
-    // 🔴 typeof NaN === 'number' 且 typeof Infinity === 'number'，
+    // typeof NaN === 'number' 且 typeof Infinity === 'number'，
     //    直接原样透出会让表格显示 "Infinity"、让分页算成 NaN。
     //    归一必须用 isFinite 再兜一道，不能只看 typeof。
     mockRequest.mockResolvedValue(raw([{ ...RAW_RETIRED_FIELDS[0], recordCount: Infinity }]));
@@ -259,7 +259,7 @@ describe('数据查询 API（F7.1 / F7.2）', () => {
   });
 
   it('② partial 必须显式转 boolean（后端缺失时是 undefined）', async () => {
-    // 🔴 partial=undefined 时 `!partial` 为 true，
+    // partial=undefined 时 `!partial` 为 true，
     //    但 `partial ? ... : ...` 走 falsy 分支 —— 语义对不上，
     //    必须归一成显式的 false，否则模板里的 v-if="partial" 判断不可靠
     mockRequest.mockResolvedValue(raw({ rows: [], total: '0', versionStats: [] }));
@@ -268,7 +268,7 @@ describe('数据查询 API（F7.1 / F7.2）', () => {
 
     mockRequest.mockResolvedValue(raw({ ...RAW_CROSS_VERSION, partial: true }));
     const res2 = await fetchCrossVersionData({ formKey: 'fd_6' });
-    // 🔴 partial=true 时 total 偏小，UI 必须提示，否则用户会误判「数据就这么少」
+    // partial=true 时 total 偏小，UI 必须提示，否则用户会误判「数据就这么少」
     expect(res2.partial).toBe(true);
   });
 
@@ -298,7 +298,7 @@ describe('数据查询 API（F7.1 / F7.2）', () => {
   });
 
   it('⑥ 单版本查询：res 为 null 或 rows 非数组时退化为空结构，不抛异常', async () => {
-    // 🔴 后端无数据/接口异常时可能返回 null。此时必须给出 {rows:[], total:null} 而不是崩掉：
+    // 后端无数据/接口异常时可能返回 null。此时必须给出 {rows:[], total:null} 而不是崩掉：
     //    表格组件拿到 undefined 会在渲染期对 undefined.length 报错，整页白屏。
     mockRequest.mockResolvedValue(raw(null));
     const empty = await fetchFormDataList({ formKey: 'fd_6', versions: [1] });
@@ -338,7 +338,7 @@ describe('字段血缘 / 真实行数（F7.4 / F7.5）', () => {
           rowCount: '128'
         },
         { version: '3', tableName: null, lifecycle: null, exists: false, dbColumn: null, rowCount: '0' },
-        // 🔴 exists 缺失：必须按 false 处理，把「不确定」当成「存在」
+        // exists 缺失：必须按 false 处理，把「不确定」当成「存在」
         //    会让用户去查一条根本查不到的字段
         { version: '4', tableName: null, lifecycle: null, dbColumn: null, rowCount: '0' }
       ])

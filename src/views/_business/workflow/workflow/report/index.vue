@@ -56,7 +56,7 @@ defineOptions({ name: 'WorkflowReportIndex' });
 
 const message = useMessage();
 
-// ==================== 筛选 ====================
+// 筛选
 
 /** 默认近 30 天（含今天） */
 function defaultRange(): [number, number] {
@@ -110,7 +110,7 @@ const filter = computed(() => ({
   scope: 'all' as const
 }));
 
-// ==================== 数据 ====================
+// 数据
 
 const loading = ref(false);
 const tableLoading = ref(false);
@@ -150,7 +150,7 @@ const tablePagination = computed(() => ({
   }
 }));
 
-// ==================== 图表 ====================
+// 图表
 
 const trendRef = ref<HTMLDivElement | null>(null);
 let trendChart: ECharts | null = null;
@@ -214,7 +214,7 @@ function handleResize() {
   trendChart?.resize();
 }
 
-// ==================== 加载 ====================
+// 加载
 
 /** 加载左侧分类树 */
 async function loadCategoryTree() {
@@ -327,7 +327,7 @@ async function handleExport() {
   }
 }
 
-// ==================== 明细列 ====================
+// 明细列
 
 /** 后端返回的 ISO / 空格时间统一成 yyyy-MM-dd HH:mm */
 function formatTime(value: string | null): string {
@@ -386,7 +386,7 @@ const tableColumns = computed<DataTableColumns<WorkflowReportInstanceRow>>(() =>
   }
 ]);
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(async () => {
   window.addEventListener('resize', handleResize);

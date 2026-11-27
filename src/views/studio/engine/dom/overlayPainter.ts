@@ -5,10 +5,10 @@
  * 依赖：types/geometry.ts、types/schema.ts（ViewState）、core/coords.ts
  * 被依赖：engine/dom/CanvasDom.vue
  * 约束：
- *   1. 全部按**屏幕像素**绘制：世界坐标要先经 worldToLocal 换算。
+ *   1. 全部按屏幕像素绘制：世界坐标要先经 worldToLocal 换算。
  *      覆盖层 canvas 放在 .world 之外，不受 transform 影响，
  *      因此线宽恒为 1px —— 放进 .world 会随缩放到 400% 变粗 4 倍（文档 09 §2.8）。
- *   2. **不往文档里插节点、不读 getComputedStyle**：拖动帧不触发样式重算。
+ *   2. 不往文档里插节点、不读 getComputedStyle：拖动帧不触发样式重算。
  *      静态同距画进一张离屏 canvas，几何没变时整张贴上，不逐条重建路径。
  *   3. 颜色由调用方从 CSS 变量取好后传进来：拖拽中读 getComputedStyle 会强制样式重算。
  */
@@ -631,9 +631,7 @@ function drawMeasureGap(target: PaintTarget, mark: GapMark, stroke: string): voi
   ctx.fillText(text, centerX, centerY);
 }
 
-// ============================================================
 // 工具预览与激光笔轨迹（都在覆盖层画，保证线宽恒定 1 屏幕像素）
-// ============================================================
 
 /**
  * 画一条多段折线（世界坐标入参）。
@@ -697,7 +695,7 @@ export function drawLayoutDropTarget(target: PaintTarget, box: Rect): void {
 /**
  * 激光笔轨迹：红色光晕 + 亮芯两层描边。
  *
- * 输入已是**屏幕局部坐标**（激光笔的轨迹是「光标在视口里划过」，不随画布平移缩放重放），
+ * 输入已是屏幕局部坐标（激光笔的轨迹是「光标在视口里划过」，不随画布平移缩放重放），
  * 与 marquee 的 rect 同一坐标系 —— 因此这里不再做 worldToLocal。
  * 轨迹的生命周期（850ms 后淡出）由 CanvasDom 的定时器维护，本函数只负责画当前快照。
  */

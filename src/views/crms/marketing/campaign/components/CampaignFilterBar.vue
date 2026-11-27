@@ -5,7 +5,7 @@
  * 20261027-chenweihua：筛选位按原型《营销活动》照抄 —— 搜索关键词 / 活动类型 / 活动状态 /
  * 发布时间 / 负责人员 / 查询 / 重置，右端是「高级搜索」。
  *
- * <p>20261027-chenweihua：这里用**显式 props + emits**而不是 defineModel ——
+ * <p>20261027-chenweihua：这里用显式 props + emits而不是 defineModel ——
  * 本仓 ESLint 禁止 `v-model:xxx`（vue/no-v-model-argument）。
  */
 import { CRM_CAMPAIGN_STATUS_LABEL } from '@/types/api/crms';

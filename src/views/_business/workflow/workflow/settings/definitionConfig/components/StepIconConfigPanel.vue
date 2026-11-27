@@ -55,12 +55,12 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 是否显示自定义图标上传 */
 const showCustomUpload = computed(() => props.stepIconConfig.iconType === 2);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 更新配置 */
 function updateConfig(key: keyof StepIconConfig, value: any) {

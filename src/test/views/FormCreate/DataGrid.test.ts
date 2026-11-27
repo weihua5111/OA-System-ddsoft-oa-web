@@ -1,8 +1,8 @@
 /**
  * 20261013-chenweihua: DataGrid / VersionSwitch 组件测试
  *
- * 🔴 锁的是三个真实契约：
- *   ① 列必须**从返回行的 key 推导**，不能由前端维护字段清单
+ *  锁的是三个真实契约：
+ *   ① 列必须从返回行的 key 推导，不能由前端维护字段清单
  *      （F7.2 明确「裁剪是服务端的数据契约，不是前端的责任」）；
  *   ② 审计列/id 默认隐藏，但列并集不能只看第一行
  *      （后端按 lifecycle 裁剪后不同版本的列数不同）；
@@ -18,7 +18,7 @@ import DataGrid from '@/views/FormCreate/data/components/DataGrid.vue';
 import VersionSwitch from '@/views/FormCreate/data/components/VersionSwitch.vue';
 
 /**
- * 🔴 必须 vi.mock('naive-ui')：组件里显式 import 了真实构造器，
+ *  必须 vi.mock('naive-ui')：组件里显式 import 了真实构造器，
  *   global.stubs 匹配不到（见 FieldAssociateDialog.test.ts 的说明）。
  */
 vi.mock('naive-ui', () => {
@@ -63,7 +63,7 @@ vi.mock('naive-ui', () => {
     props: ['value', 'options', 'loading', 'disabled', 'size'],
     emits: ['update:value'],
     setup(props: any, { emit }: any) {
-      // 🔴 渲染成真<select> 而不是只渲染 options：
+      // 渲染成真<select> 而不是只渲染 options：
       //   「选全部版本后 modelValue 变 null」这条只能靠真实交互触发，
       //   只渲染 options 的话点击路径根本不存在，测试就成了摆设。
       return () =>
@@ -109,13 +109,13 @@ describe('DataGrid —— 列从返回行的 key 推导（FE8.2 / F7.2）', () =
     expect(cols).toContain('f_Fabc');
     expect(cols).toContain('biz_key');
     expect(cols).toContain('form_key');
-    // 🔴 审计列与 id 默认隐藏：它们会把业务列挤出视野
+    // 审计列与 id 默认隐藏：它们会把业务列挤出视野
     expect(cols).not.toContain('id');
     expect(cols).not.toContain('create_time');
   });
 
   it('①b 列取所有行的并集，不只看第一行', () => {
-    // 🔴 后端按 lifecycle 裁剪字段后，不同版本/不同表单的列数可能不同。
+    // 后端按 lifecycle 裁剪字段后，不同版本/不同表单的列数可能不同。
     //    只看第一行会漏列，用户以为某个字段没数据。
     const w = renderGrid({
       rows: [
@@ -141,7 +141,7 @@ describe('DataGrid —— 列从返回行的 key 推导（FE8.2 / F7.2）', () =
 
 describe('DataGrid —— partial 必须显式提示', () => {
   it('③ partial=true 时页面出现「结果不完整」提示', () => {
-    // 🔴 partial 时 total 偏小、部分列可能缺失。
+    // partial 时 total 偏小、部分列可能缺失。
     // 不提示的话用户会把「少查了某个版本」误当成「数据就这么少」。
     const w = renderGrid({ partial: true, total: 50, rows: [{ id: '1', f_A: 'x' }] });
     expect(w.text()).toContain('结果不完整');
@@ -161,7 +161,7 @@ describe('VersionSwitch —— 版本切换（FE8.3）', () => {
     expect(labels).toContain('V1');
     expect(labels).toContain('V2');
     expect(labels).toContain('全部版本');
-    // 🔴 哨兵值必须是 0：真实版本号从 1 起，0 不可能与真实版本冲突
+    // 哨兵值必须是 0：真实版本号从 1 起，0 不可能与真实版本冲突
     expect(options[0].attributes('value')).toBe('0');
   });
 
@@ -175,7 +175,7 @@ describe('VersionSwitch —— 版本切换（FE8.3）', () => {
 
     await w.find('.n-select__inner').setValue('0');
 
-    // 🔴 必须是 null 而不是 0/999：父组件用「null = 不限定版本」
+    // 必须是 null 而不是 0/999：父组件用「null = 不限定版本」
     //    来决定走 /query/list 还是 /query/cross-version。
     //    若回传 0，后端会拿版本 0 去查表，得到空结果且无任何提示。
     const emitted = w.emitted('update:modelValue');

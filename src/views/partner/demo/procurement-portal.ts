@@ -19,9 +19,7 @@ import type { NoticeType, ProjectCategory, TenderNotice, TenderProject } from '.
 import { idb } from './identity';
 import type { PendingTodo, PortalRole } from './identity';
 
-// ============================================================
 // 对外：公告与公示
-// ============================================================
 
 /** 评标办法中文名 */
 export function evaluationMethodLabel(method: string): string {
@@ -160,9 +158,7 @@ export function publicResults(): PublicResult[] {
   });
 }
 
-// ============================================================
 // 供应商视角
-// ============================================================
 
 export interface SupplierRegistrationView {
   registrationId: string;
@@ -342,9 +338,7 @@ function budgetHintOf(budget: number): string {
   return '100 万元以下';
 }
 
-// ============================================================
 // 专家 / 评委视角
-// ============================================================
 
 export interface ExpertAssignment {
   evaluationId: string;
@@ -391,9 +385,7 @@ export function expertTodos(expertId: string): PendingTodo[] {
   return idb.todos.filter(t => (t.role === 'expert' || t.role === 'judge') && t.partyId === expertId);
 }
 
-// ============================================================
 // 渠道商 / 生态伙伴视角（做全：授权、库存、POS、报备、联合、分润）
-// ============================================================
 
 export interface DealerWorkspaceView {
   partnerId: string;
@@ -482,9 +474,7 @@ export function partnerWorkspace(partnerId: string): PartnerWorkspaceView | unde
   };
 }
 
-// ============================================================
 // 角色可见性工具（页面用它决定显示哪些面板）
-// ============================================================
 
 /** 角色对应的工作台分区 */
 export function workspaceMenus(role: PortalRole): { key: string; label: string; link: string }[] {

@@ -100,7 +100,7 @@ function dimensionText(review: OkrReview, key: ReviewDimensionKey): string {
 function sourceOf(review: OkrReview): string {
   const objective = review.objectiveId ? (objectiveById.value.get(review.objectiveId) ?? '') : '';
   const cycle = cycleNameById.value.get(review.cycleId) ?? review.cycleId;
-  // 🔴 负责人缺失就显示统一的空值记号，不编「未填负责人」这种界面自造的说法
+  // 负责人缺失就显示统一的空值记号，不编「未填负责人」这种界面自造的说法
   return [cycle, objective, review.ownerName || PLACEHOLDER].filter(Boolean).join(' · ');
 }
 

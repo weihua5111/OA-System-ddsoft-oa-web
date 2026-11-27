@@ -53,9 +53,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 /** 骨架屏张数。铺满常见桌面首屏即可 —— 铺满整页反而让等待显得更长 */
 const SKELETON_COUNT = 8;
 
-// ============================================================
 // 列表状态
-// ============================================================
 
 const records = ref<StudioProjectRecord[]>([]);
 const total = ref(0);
@@ -94,9 +92,7 @@ const statusText = computed(() => {
   return `已加载 ${total.value} 个项目`;
 });
 
-// ============================================================
 // 数据
-// ============================================================
 
 async function load() {
   loading.value = true;
@@ -160,9 +156,7 @@ function openProject(record: StudioProjectRecord) {
   router.push(studioEditorPath(record.id));
 }
 
-// ============================================================
 // 新建
-// ============================================================
 
 function openCreateForm() {
   creating.value = true;
@@ -197,9 +191,7 @@ async function submitCreate() {
   }
 }
 
-// ============================================================
 // 收藏 / 删除
-// ============================================================
 
 async function toggleStar(record: StudioProjectRecord) {
   const next = record.starred === '1' ? '0' : '1';
@@ -266,9 +258,7 @@ function goNextPage() {
   load();
 }
 
-// ============================================================
 // 生命周期
-// ============================================================
 
 onMounted(() => {
   load();

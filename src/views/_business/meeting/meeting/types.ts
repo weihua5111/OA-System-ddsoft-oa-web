@@ -6,7 +6,7 @@
  */
 import type { UserInfo } from '@/types';
 
-/** ========== 会议状态枚举 ========== */
+/** 会议状态枚举 */
 export type MeetingStatus = '未开始' | '即将开始' | '进行中' | '已完成' | '已取消';
 
 /** 会议状态映射 */
@@ -18,7 +18,7 @@ export const MEETING_STATUS_MAP: Record<MeetingStatus, { label: string; color: s
   已取消: { label: '已取消', color: '#8c8c8c', bgColor: '#f5f5f5' }
 };
 
-/** ========== 会议基本类型 ========== */
+/** 会议基本类型 */
 
 /**
  * 会议基本信息
@@ -189,7 +189,7 @@ export interface MeetingDeptPerson {
   signDate?: string;
 }
 
-/** ========== 会议议程 ========== */
+/** 会议议程 */
 
 /**
  * 会议议程
@@ -243,7 +243,7 @@ export interface AgendaMatter {
   sysDataList?: SysData[];
 }
 
-/** ========== 会议纪要 ========== */
+/** 会议纪要 */
 
 /**
  * 会议纪要
@@ -307,7 +307,7 @@ export interface AgendaDetails {
   matterList?: AgendaMatter[];
 }
 
-/** ========== 会议室 ========== */
+/** 会议室 */
 
 /**
  * 会议室
@@ -363,7 +363,7 @@ export interface MeetingRoomQuery {
   capacity?: number;
 }
 
-/** ========== 附件相关 ========== */
+/** 附件相关 */
 
 /**
  * 会议附件
@@ -399,7 +399,7 @@ export interface SysData {
   dataSources?: string;
 }
 
-/** ========== 查询参数 ========== */
+/** 查询参数 */
 
 /**
  * 会议列表查询参数
@@ -439,7 +439,7 @@ export interface MeetingStatistics {
   completed?: number;
 }
 
-/** ========== 表单类型 ========== */
+/** 表单类型 */
 
 /**
  * 会议保存请求
@@ -576,7 +576,7 @@ export interface MeetingLog {
   memo?: string;
 }
 
-/** ========== 导出类型 ========== */
+/** 导出类型 */
 export type {
   MeetingBase,
   MeetingDetail,

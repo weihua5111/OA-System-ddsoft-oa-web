@@ -1,7 +1,7 @@
 /**
  * OKR · 进度 / 评分纯函数
  *
- * 20261106-chenweihua：这里只保留**后端算法的镜像**，用途是「打卡表单里输入当前值 →
+ * 20261106-chenweihua：这里只保留后端算法的镜像，用途是「打卡表单里输入当前值 →
  * 立刻预览进度与档位」。落库值一律以后端返回为准，界面不拿这里的结果去覆盖后端字段。
  *
  * 三个判据逐条对齐后端，改动必须同步改，否则「预览」与「保存后」会出现两个数：
@@ -14,7 +14,7 @@
  */
 import type { Confidence, KrDirection, OkrKeyResult, ScoreLevel } from '@/types/api/okr';
 
-/** 后端 `ProgressCalculator` 的上下界：0 与 100，**上界也夹** */
+/** 后端 `ProgressCalculator` 的上下界：0 与 100，上界也夹 */
 const MAX_PERCENT = 100;
 
 /** 后端 `ScoringEngine` 的档位阈值 */
@@ -34,7 +34,7 @@ export interface ProgressInput {
   current: number;
   /**
    * 指标方向，缺省 increase。
-   * 🔴 允许 null：`fe_okr_key_result.direction` 是可空列（历史数据未填），
+   *  允许 null：`fe_okr_key_result.direction` 是可空列（历史数据未填），
    * 表格与详情页直接把实体的 null 透传进来，强迫每个调用点自己兜值必然出现两种口径。
    */
   direction?: KrDirection | null;
@@ -59,9 +59,9 @@ function toRatioParts(input: ProgressInput): { numerator: number; denominator: n
  * 达成进度（0-100 整数），镜像 `ProgressCalculator.calcPercent`。
  *
  * 三条与前端旧实现不同、但必须跟随后端的口径：
- * 1. 结果**上下都夹**到 0-100（旧实现刻意不夹上界以显示「超额 120%」，后端不这么算）；
+ * 1. 结果上下都夹到 0-100（旧实现刻意不夹上界以显示「超额 120%」，后端不这么算）；
  * 2. 任一值缺失或分母为 0 → 0（不是 NaN，也不臆造「已完成」）；
- * 3. 🔴 `decrease` 是分子分母同时取反（后端就这么写），与「只翻分子」不同：
+ * 3. `decrease` 是分子分母同时取反（后端就这么写），与「只翻分子」不同：
  *    只翻分子会让 100→30、当前 60 这种正常推进的逆向 KR 算出 −57%，夹下界后显示 0%，
  *    即「明明在推进的 KR 永远显示没开始」。逆向指标的分子分母本来就同为负，商天然为正，
  *    所以后端的取反在数学上是恒等操作 —— 这里保持逐行同构，
@@ -150,8 +150,8 @@ export function calcObjectiveScore(krs: ScorableKr[]): number | null {
 }
 
 /**
- * 🔴 v3.1 §2 红线判定：关联任务全部完成，但 KR 尚未达标。
- * 只用于 UI 出提示，调用方**禁止**据此回写 currentValue 或评分。
+ *  v3.1 §2 红线判定：关联任务全部完成，但 KR 尚未达标。
+ * 只用于 UI 出提示，调用方禁止据此回写 currentValue 或评分。
  *
  * 后端 `TaskLinkApplicationService` 已经把同样的信号算好（`LinkSuggestion.suggestUpdate`），
  * 能拿到后端信号的地方一律用它，这个函数只服务「本地已有任务进度数组」的场景。
@@ -194,7 +194,7 @@ const STALLED_DAYS_THRESHOLD = 10;
  * 判定顺序固定「先判硬信号」：一个「已偏航」就足以触发干预三选一，
  * 加权平均会被一堆正常信号稀释掉红线。
  *
- * 🔴 中期干预页不要用它：那一页的数据来自 `GET /okr/intervention/scan`，
+ *  中期干预页不要用它：那一页的数据来自 `GET /okr/intervention/scan`，
  * 后端已经算好 `health` 与 `reasons`，前端重复算只会和后端对不上。
  */
 export function calcRiskConfidence(input: RiskSignalInput): Confidence {

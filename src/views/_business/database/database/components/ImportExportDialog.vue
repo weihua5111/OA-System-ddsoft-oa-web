@@ -3,10 +3,10 @@
  * 导入/导出弹框
  *
  * 20261013-chenweihua（FE4.5 / FE5.3）：
- * - **导出**：只保留 Excel 与 CSV 两种格式，因为后端 ExportController 只实现了这两个端点。
+ * - 导出：只保留 Excel 与 CSV 两种格式，因为后端 ExportController 只实现了这两个端点。
  *   原实现里的 SQL / JSON 格式调的是 `/database/export/sql`、`/database/export/json`，
- *   后端**从未实现**，点下去必然 404。
- * - **导入**：后端同样没有导入端点，改由 {@link DataImportDialog} 复用
+ *   后端从未实现，点下去必然 404。
+ * - 导入：后端同样没有导入端点，改由 {@link DataImportDialog} 复用
  *   `POST /database/sql/execute` 逐行执行 INSERT 实现。
  */
 import { computed, h, ref, watch } from 'vue';
@@ -54,7 +54,7 @@ const importTable = ref('');
 const tableOptions = computed(() => (props.tables || []).map(t => ({ label: t, value: t })));
 
 /**
- * 🔴 导出 SQL
+ *  导出 SQL
  *
  * <p>表名会拼进 SQL，所以先过标识符白名单；再自己加 LIMIT，
  * 因为后端 {@code ExportController} 的行数上限是硬编码的 10000
@@ -98,7 +98,7 @@ async function handleExport() {
       sql: buildExportSql(),
       fileName: `${fileName}.${ext}`
     };
-    // 🔴 同ResultExportBar：blob 也走 flat 包装，真实 Blob 在 .data 里
+    // 同ResultExportBar：blob 也走 flat 包装，真实 Blob 在 .data 里
     const { data: blob } =
       exportForm.value.format === 'excel' ? await fetchExportExcel(payload) : await fetchExportCsv(payload);
     if (!blob) {

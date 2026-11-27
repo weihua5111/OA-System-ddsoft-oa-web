@@ -5,7 +5,7 @@
  * 依赖：types/、core/id.ts
  * 被依赖：index.vue、engine/、composables/
  * 约束：
- *   1. 文档整体放在 `shallowRef` 里，**深层不转响应式** —— pages 与其中的 components
+ *   1. 文档整体放在 `shallowRef` 里，深层不转响应式 —— pages 与其中的 components
  *      必须是普通数组与普通对象。拖拽期直接 `Object.assign` 改几何不会触发任何响应，
  *      这是 DOM 模式 300 组件仍能跑满 55fps 的前提（文档 01 §5.2-①）。
  *   2. 由约束 1 推出：改数据不会自动刷新界面。结构性变更（增删组件、换页、改层级）
@@ -314,8 +314,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 单独抽一个 computed 而不是在渲染处排序：zIndex 只在结构性变更时改动，
    * 渲染期的排序应当只发生一次；同时返回新数组，避免调用方 sort 掉原数组顺序。
    *
-   * 20260917-chenweihua: 这里刻意**不通过 currentPage 取组件**，而是直接查 doc。
-   * 原因：currentPage 是 computed，markStruct 之后它重算出来仍是**同一个页面对象**，
+   * 20260917-chenweihua: 这里刻意不通过 currentPage 取组件，而是直接查 doc。
+   * 原因：currentPage 是 computed，markStruct 之后它重算出来仍是同一个页面对象，
    * Vue 用 Object.is 判定「值没变」，就不会通知下游 —— 于是新拖进来的组件
    * 数据已经进了数组，画布却一个都不渲染，而且全程不报错（本轮实测踩到）。
    * 直接依赖 doc（markStruct 会浅拷贝出新的文档对象）才能保证每次结构性变更都重算。
@@ -429,7 +429,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 对外也导出：缩放与平移由 stores/viewport.ts 改写页面的 view 字段，
    * 同样需要触发一次重渲染并让自动保存把新视口落库。
    *
-   * 20260917-chenweihua: 除了 version 自增，这里还把 doc **浅拷贝后重新赋值**。
+   * 20260917-chenweihua: 除了 version 自增，这里还把 doc 浅拷贝后重新赋值。
    * 原因是 doc 是 shallowRef —— 只改它内部字段（push 组件、切 currentPageId、
    * 平移缩放改 view）不会触发响应，所有由 doc 派生的 computed
    * （currentPage / orderedComponents / 底栏页码）都不会重算，
@@ -744,7 +744,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    *   2. 页面占用 —— 本页正被他人编辑时不写。见 core/collab/bus 的 isCollabPageReadonly
    *
    * @param kind 写的是内容还是评论。评论不参与页占用判定。
-   * @param pageId 目标页id；**必须由调用方显式传入它真正要写的那一页**。
+   * @param pageId 目标页id；必须由调用方显式传入它真正要写的那一页。
    *   缺省才回退到 currentPage —— 而 currentPage 是「用户当前看的页」，
    *   两者在撤销、跨页批改等场景下并不相同（applyPageEdit 会把 currentPageId
    *   改成目标页，正说明它设计上就该处理两者不一致）。用 currentPage 判守卫
@@ -759,10 +759,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * applyPageEdit 最近一次失败的**原因**，供调用方区分处置。
+   * applyPageEdit 最近一次失败的原因，供调用方区分处置。
    *
    * 为什么需要它：applyPageEdit 只有 boolean 返回，而两类失败必须区别对待 ——
-   *「页不存在」应当跳过该条目继续弹栈，「被只读守卫拒绝」必须**中止并把条目放回**，
+   *「页不存在」应当跳过该条目继续弹栈，「被只读守卫拒绝」必须中止并把条目放回，
    * 否则用户的整条撤销栈会被静默丢弃（条目既没进 future 也没回 past）。
    * 用一个字符串标志表达，而不改成返回联合类型，是为了不改动既有 boolean 契约。
    *
@@ -1145,7 +1145,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
   /**
    * 写入项目封面 URL（studio_project.cover_url 的本地镜像）。
    *
-   * **不进撤销栈、不 markStruct**：封面是派生展示数据，由 updateProject 单独落库
+   * 不进撤销栈、不 markStruct：封面是派生展示数据，由 updateProject 单独落库
    * （见 composables/useDocumentSession.ts 的 persistProjectCover），
    * 若在这里标脏会触发一轮与封面无关的内容保存。20261006-chenweihua
    */
@@ -1901,7 +1901,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * `front` / `back` 用「当前极值 ±1」而不是重排整页 zIndex ——
    * 重排会改写全部节点，等于一次全量重渲染，2000 节点下代价不可接受。
    *
-   * `up` / `down` 按**连续段整体移位**（段内相对顺序不变），而不是逐项与邻居交换。
+   * `up` / `down` 按连续段整体移位（段内相对顺序不变），而不是逐项与邻居交换。
    * 逐项交换在「连续选中多个」时会部分失效：段内两项互为邻居，交换时被跳过，
    * 表现为「选中两个连着的组件按 Ctrl+] 一点反应都没有」。
    * 实现上把 zIndex 序列的一段整体旋转一格，只写回值真正变了的节点。
@@ -1972,7 +1972,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
   /**
    * 批量提交几何（一次拖拽移动多个成员时用）。
    *
-   * 与逐个调 `commitGeometry` 的区别在**末尾只推进一次版本** ——
+   * 与逐个调 `commitGeometry` 的区别在末尾只推进一次版本 ——
    * 等价于「整组移动只压一条历史」，也避免 N 次重渲染。
    * M8：批量写入后统一约束 + 回流一次。
    */
@@ -2320,7 +2320,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
   /**
    * 设置画布背景（用户需求第 3 条）。
    *
-   * `scope='page'` 且 `background` 传 null 表示**恢复继承文档背景** ——
+   * `scope='page'` 且 `background` 传 null 表示恢复继承文档背景 ——
    * 这与「设成 none」是两件事：none 是「本页刻意不要背景」，
    * null 是「本页没有自己的背景，跟着文档走」，后者在改文档背景时会一起变。
    */
@@ -3397,7 +3397,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 加入房间时用服务器快照对齐。空快照不覆盖本地。
    *
    * 20260920-chenweihua
-   * @param keepLocal 「本机还没交账给房间的页」名单：这些页**保留本机内容**，不被快照洗掉。
+   * @param keepLocal 「本机还没交账给房间的页」名单：这些页保留本机内容，不被快照洗掉。
    *   为什么需要它 —— 断线期间（socket 未 OPEN，op 帧直接丢弃）的编辑只活在内存里，
    *   重连时服务端第一件事就是推一份快照下来。若无条件覆盖，那次编辑就被房间里的旧内容抹掉，
    *   而会话层的脏账仍挂着：用户点保存 → 整页重放发上去的是「已被抹掉的旧内容」→
@@ -3562,7 +3562,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
 
   /**
    * 解组。
-   * 作用于「这些对象所属的**整个**组」，而不是仅传入的 id ——
+   * 作用于「这些对象所属的整个组」，而不是仅传入的 id ——
    * 只解开一半会留下不完整的组，之后点组内成员仍会被扩展成整组，行为无从解释。
    */
   function ungroupSelected(ids: string[]): void {

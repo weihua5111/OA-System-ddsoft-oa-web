@@ -89,7 +89,7 @@ function normalizeIconName(raw: string): string {
  * 20261030-chenweihua：裸图标名 → 本地雪碧图。
  *
  * 现象：pnpm dev 下菜单图标都正常，部署到生产（dynamic 路由模式）后整片空白。
- * 根因：生产菜单/路由的图标名来自后端 sys_menu.icon，存的是 RuoYi 时代的**裸名**
+ * 根因：生产菜单/路由的图标名来自后端 sys_menu.icon，存的是 RuoYi 时代的裸名
  * （chart、tree-table、logininfor 这类不含集合前缀的名字）。Iconify 只认「集合:图标」，
  * 裸名解析不出集合，@iconify/vue 发一次无效请求后什么都不渲染；dev 走的是 static 模式，
  * 图标取自前端 elegant 路由自己的 meta（都带前缀），所以本地看不出问题。
@@ -100,7 +100,7 @@ function normalizeIconName(raw: string): string {
  * 好处是不改数据库、不依赖 Iconify 网络（内网/离线也能显示）、不增加包体，
  * 以后菜单里配任何已在 svg-icon 目录存在的名字都自动生效。
  *
- * ⚠️ 写注释时不要留下「只由字母数字冒号连字符组成」的完整图标名整词：UnoCSS 会把注释
+ *  写注释时不要留下「只由字母数字冒号连字符组成」的完整图标名整词：UnoCSS 会把注释
  * 当源码扫描，这种整词会被 preset-icons 认领，结果要么多一段无用 CSS，要么刷
  * failed to load icon 告警（svg-icon 顶部的归一化注释有同样的告诫）。
  */

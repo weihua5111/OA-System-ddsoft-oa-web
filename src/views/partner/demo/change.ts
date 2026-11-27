@@ -7,9 +7,7 @@ import { type PriceChange, changeFieldLabel, pdb, changeStatusLabel as priceChan
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与字典
-// ============================================================
 
 export type ChangeType = 'info' | 'ecn';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'implemented';
@@ -79,9 +77,7 @@ export interface ChangeRequest {
   implementNote?: string;
 }
 
-// ============================================================
 // 种子：18 条（info 9 + ecn 9；待审批 5 含高影响 2 / 待实施 3 / 已实施 6 / 已驳回 4）
-// ============================================================
 
 export const changeSeed: ChangeRequest[] = [
   {
@@ -436,9 +432,7 @@ export const cdb = reactive({
   changes: changeSeed.map(c => ({ ...c }))
 });
 
-// ============================================================
 // 工具
-// ============================================================
 
 let seq = 9800;
 function nextId(prefix: string): string {
@@ -452,9 +446,7 @@ export function partnerName(id: string): string {
   return db.partners.find(p => p.id === id)?.shortName ?? id;
 }
 
-// ============================================================
 // 派生
-// ============================================================
 
 export function changeOf(id: string): ChangeRequest | undefined {
   return cdb.changes.find(c => c.id === id);
@@ -506,9 +498,7 @@ export function changeMetrics(): {
   };
 }
 
-// ============================================================
 // 动作：提交（校验失败点名提示，弹窗不关）
-// ============================================================
 
 export interface ChangeInput {
   partnerId: string;
@@ -560,9 +550,7 @@ export function submitChange(input: ChangeInput): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：审批（不相容职务分离 + 意见必填）
-// ============================================================
 
 export interface ReviewInput {
   id: string;
@@ -597,9 +585,7 @@ export function reviewChange(input: ReviewInput): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：实施（批准后才可实施 + 生效日期与实施说明必填）
-// ============================================================
 
 export interface ImplementInput {
   id: string;

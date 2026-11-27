@@ -219,7 +219,7 @@ function handleTabChange(value: string): void {
   if (value === 'oplog') loadOpLogs().catch(() => undefined);
 }
 
-/* ---------------- 动作 ---------------- */
+/* 动作 */
 
 function handleRemove(): void {
   const target = lead.value;
@@ -293,7 +293,7 @@ async function handleLevelChange(level: number): Promise<void> {
   }
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const followupColumns = computed(() => buildLeadFollowupColumns());
 const taskColumns = computed(() => buildLeadTaskColumns());

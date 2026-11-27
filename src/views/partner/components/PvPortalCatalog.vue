@@ -23,7 +23,7 @@ import {
 const modalStyle = { width: '520px' };
 const pid = computed(() => ptdb.partnerId);
 
-// ---------------------------------------------------------------- 产品目录
+// 产品目录
 const keyword = ref('');
 const categoryFilter = ref<string | null>(null);
 const categoryOptions = computed(() => catalogCategories().map(c => ({ label: c, value: c })));
@@ -78,7 +78,7 @@ const catalogColumns: DataTableColumns<PriceItem> = [
   }
 ];
 
-// ---------------------------------------------------------------- 我的询价
+// 我的询价
 const inqFilter = ref<string | null>(null);
 const inqOptions = [
   ...Object.entries(inquiryStatusLabel).map(([value, label]) => ({ label, value })),
@@ -149,7 +149,7 @@ const inquiryColumns: DataTableColumns<PortalInquiry> = [
   { title: '操作', key: 'op', width: 95, render: x => inqActions(x) }
 ];
 
-// ---------------------------------------------------------------- 询价弹窗（实时预检）
+// 询价弹窗（实时预检）
 const inquiryShow = ref(false);
 const form = reactive({ sku: '', qty: 100 as number | null, targetPrice: null as number | null, note: '' });
 const skuOptions = computed(() => catalogItems().map(p => ({ label: `${p.sku} · ${p.product}`, value: p.sku })));

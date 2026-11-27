@@ -75,12 +75,14 @@ async function submit() {
   emit('update:show', false);
   emit('saved', props.item ? String(props.item.id) : String(res.data ?? ''));
 }
+const modalStyle = { width: '640px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
   <NModal
     :show="show"
     preset="card"
+    :style="modalStyle"
     :title="item ? '编辑预算行' : '新建预算行'"
     class="budget-item-modal"
     :mask-closable="false"

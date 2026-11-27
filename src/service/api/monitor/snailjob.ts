@@ -3,7 +3,7 @@
  */
 import { request } from '@/service/request';
 
-// ============= 类型定义 =============
+// 类型定义
 
 /** 任务状态（0-停止 1-启动 2-暂停） */
 export type SnailJobStatus = '0' | '1' | '2';
@@ -159,7 +159,7 @@ export interface SnailJobLogPageResp {
   rows: SnailJobLog[];
 }
 
-// ============= API 接口 =============
+// API 接口
 
 /**
  * 获取任务列表
@@ -320,7 +320,7 @@ export function fetchExportSnailJobLog(params: SnailJobLogQuery) {
   });
 }
 
-// ============= 常量定义 =============
+// 常量定义
 
 /** 任务状态选项 */
 export const SNAIL_JOB_STATUS_OPTIONS: Record<string, { label: string; type: string }> = {

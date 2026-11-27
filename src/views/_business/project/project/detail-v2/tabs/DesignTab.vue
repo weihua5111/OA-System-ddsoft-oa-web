@@ -35,7 +35,7 @@ import {
 
 const message = useMessage();
 
-// ============== Mock 数据 ==============
+// Mock 数据
 
 /** 设计阶段数据 */
 const designStages = ref([
@@ -330,7 +330,7 @@ const designChangeList = ref([
   }
 ]);
 
-// ============== 计算属性 ==============
+// 计算属性
 
 /** 当前子Tab */
 const activeTab = ref('task');
@@ -714,7 +714,7 @@ const changeColumns = [
   }
 ];
 
-// ============== 方法 ==============
+// 方法
 
 function handleRefresh() {
   message.info('刷新成功');

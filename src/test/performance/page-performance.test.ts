@@ -16,7 +16,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PagePerformanceResult, PerformanceMonitor, PerformanceThreshold } from './types';
 
-// ============= 测试配置 =============
+// 测试配置
 
 /** 页面性能阈值配置 */
 const PAGE_THRESHOLDS: PerformanceThreshold = {
@@ -87,7 +87,7 @@ const TEST_PAGES: PageTestConfig[] = [
   }
 ];
 
-// ============= 模拟性能数据收集 =============
+// 模拟性能数据收集
 
 /**
  * 模拟页面加载性能测试
@@ -173,7 +173,7 @@ function simulateComponentRenderPerformance(
   };
 }
 
-// ============= 测试模块 =============
+// 测试模块
 
 describe('页面性能测试', () => {
   // 存储所有测试结果
@@ -317,7 +317,7 @@ describe('页面性能测试', () => {
   });
 });
 
-// ============= 性能回归测试 =============
+// 性能回归测试
 
 describe('性能回归测试', () => {
   const baselineResults: Record<string, number> = {
@@ -352,6 +352,6 @@ describe('性能回归测试', () => {
   });
 });
 
-// ============= 导出测试结果类型 =============
+// 导出测试结果类型
 
 export type { PageTestConfig, PagePerformanceResult };

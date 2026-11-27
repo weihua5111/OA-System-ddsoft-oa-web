@@ -30,7 +30,7 @@ const HOUR = 3_600_000;
 const DAY = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString();
 
-/* ==================== 分类 ==================== */
+/* 分类 */
 
 export const categories: QuestionCategory[] = [
   { id: 'c1', name: '安全生产', parentId: '' },
@@ -43,7 +43,7 @@ export const categories: QuestionCategory[] = [
   { id: 'c5a', name: '数据安全', parentId: 'c5' }
 ];
 
-/* ==================== 题库 ==================== */
+/* 题库 */
 
 let qSeq = 0;
 function defaultAnswer(type: QuestionType): string[] {
@@ -502,7 +502,7 @@ questions.forEach(question => {
   question.usageCount = 0;
 });
 
-/* ==================== 试卷 ==================== */
+/* 试卷 */
 
 export const papers: Paper[] = [
   {
@@ -637,7 +637,7 @@ papers.forEach(paper => {
   });
 });
 
-/* ==================== 考生 ==================== */
+/* 考生 */
 
 export const candidates: Candidate[] = [
   {
@@ -734,7 +734,7 @@ export const candidates: Candidate[] = [
   }
 ];
 
-/* ==================== 考试 ==================== */
+/* 考试 */
 
 const defaultAntiCheat = {
   switchLimit: 3,
@@ -848,7 +848,7 @@ export const exams: Exam[] = [
   }
 ];
 
-/* ==================== 参考名单 ==================== */
+/* 参考名单 */
 
 function ticket(examCode: string, i: number): string {
   return `${examCode}${String(i + 1).padStart(4, '0')}`;
@@ -893,7 +893,7 @@ export const examCandidates: ExamCandidate[] = [
   }))
 ];
 
-/* ==================== 会话 / 阅卷 / 成绩 / 证书（e3 由判分逻辑真实生成） ==================== */
+/* 会话 / 阅卷 / 成绩 / 证书（e3 由判分逻辑真实生成） */
 
 const POLICY = { multipleStrategy: 'partial', blankMatch: 'ignoreCase' } as const;
 
@@ -1194,7 +1194,7 @@ scores.push({
   disqualified: true
 });
 
-/* ==================== 证书模板 / 设置 / 日志 ==================== */
+/* 证书模板 / 设置 / 日志 */
 
 export const certTemplates: CertTemplate[] = [
   {

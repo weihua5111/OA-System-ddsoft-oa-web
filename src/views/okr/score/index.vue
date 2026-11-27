@@ -3,13 +3,13 @@
  * OKR 评分结算（O10）
  *
  * 20261106-chenweihua：接线真实契约，六处纠正
- * 1. 🔴 分值一律 0-1 且只用后端档位（≥0.7 达标 / ≥0.4 基本达标 / <0.4 未达标）。
+ * 1. 分值一律 0-1 且只用后端档位（≥0.7 达标 / ≥0.4 基本达标 / <0.4 未达标）。
  *    旧界面按 0-100 输入再除 100，还画了「0.9~1.1 超额加权 / >1.1 需复核」两张规则卡 ——
- *    `ScoringEngine` 把分数夹在 [0,1]，那两档**永远不会命中**，等于在界面上承诺一套后端没有的规则。
- * 2. 🔴 定稿 / 锁定走真实接口，主键是**评分记录 id**：`GET /okr/score/sheet` 的行里没有 id
+ *    `ScoringEngine` 把分数夹在 [0,1]，那两档永远不会命中，等于在界面上承诺一套后端没有的规则。
+ * 2. 定稿 / 锁定走真实接口，主键是评分记录 id：`GET /okr/score/sheet` 的行里没有 id
  *    （后端 record 只有 keyResultId），故与 `fetchScoresByCycle` 按 KR 对账；
  *    旧「本地 state 定稿」（团队决策 #4）作废 —— 后端都改成留痕了，本地定稿就是假成功。
- * 3. 🔴 以周期 KR 为基准建行：后端 `scoreSheet` 会剔除「没有评分记录」和「建议分与定稿分都为空」
+ * 3. 以周期 KR 为基准建行：后端 `scoreSheet` 会剔除「没有评分记录」和「建议分与定稿分都为空」
  *    的 KR，旧页面直接遍历它，导致「待评分 N 个 KR」永远数不出来。
  * 4. O 得分取后端 `objectiveSummary`（Σ(生效分×权重)/Σ权重），前端不再自算第二套口径；
  *    周期加权总分取后端 sheet 的 Σ(生效分×权重占比)。
@@ -55,7 +55,7 @@ const { data: objectives } = useOkrPage(fetchObjectives);
 const { data: teams } = useOkrPage(() => fetchTeams());
 const { data: cycles } = useOkrPage(fetchCycles);
 
-/* ---------- 视图合成 ---------- */
+/* 视图合成 */
 
 /** 周期名以筛选态对应的真实周期为准；取不到就写占位，不拿「当前周期」四个字糊过去 */
 const cycleName = computed(() => {
@@ -84,7 +84,7 @@ const deptSummary = computed(() =>
   buildDeptSummary(rows.value, new Map((teams.value ?? []).map(team => [team.id, team.name])))
 );
 
-/* ---------- 写操作 ---------- */
+/* 写操作 */
 
 const submitting = ref(false);
 

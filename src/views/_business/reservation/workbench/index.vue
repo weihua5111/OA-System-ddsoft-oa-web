@@ -92,7 +92,7 @@ function switchTab(tab: string) {
 /**
  * 打开派单面板：候选走只读的 /dispatch/candidates（与 auto 同一套规则链，但不改单）。
  * 20261007-chenweihua（P4 审计修复）：原实现调的是 POST /dispatch/auto——
- * 那会**真实执行自动派单**，即「打开面板」这个动作本身就把单派了出去，
+ * 那会真实执行自动派单，即「打开面板」这个动作本身就把单派了出去，
  * 派单员只是想看看候选，订单却已被改；且返回类型（DispatchResultVO）与前端声明的
  * DispatchCandidate[] 不符，候选列表必然渲染为空。
  */

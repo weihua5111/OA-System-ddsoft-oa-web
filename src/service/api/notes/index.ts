@@ -14,7 +14,7 @@ import type {
   NoteTagItem
 } from '@/types/api/notes';
 
-/** ========== 笔记（Note）API ========== */
+/** 笔记（Note）API */
 
 /**
  * 获取笔记列表
@@ -150,7 +150,7 @@ export function fetchFavoriteNotes() {
   });
 }
 
-/** ========== 笔记标签（NoteTag）API ========== */
+/** 笔记标签（NoteTag）API */
 
 /**
  * 获取标签列表
@@ -213,7 +213,7 @@ export function removeTagFromNote(noteId: string, tagId: string) {
   });
 }
 
-/** ========== 笔记分类（NoteCategory）API ========== */
+/** 笔记分类（NoteCategory）API */
 
 /**
  * 获取分类列表
@@ -267,7 +267,7 @@ export function moveCategory(id: string, parentId: string) {
   });
 }
 
-/** ========== 笔记评论（NoteComment）API ========== */
+/** 笔记评论（NoteComment）API */
 
 /**
  * 获取评论列表

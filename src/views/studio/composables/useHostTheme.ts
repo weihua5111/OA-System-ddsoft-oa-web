@@ -4,7 +4,7 @@
  * 背景（改造前的两个真问题）：
  *   1. Studio 自带 data-theme 体系（prefs store 的 resolvedTheme：light / dark / auto），
  *      其中 auto 只听 `window.matchMedia('(prefers-color-scheme: dark)')` —— 即只认操作系统偏好，
- *      **不认 OA 应用内的主题设置**。于是用户把 OA 主题设成暗色，Studio 仍然是白底。
+ *      不认 OA 应用内的主题设置。于是用户把 OA 主题设成暗色，Studio 仍然是白底。
  *   2. 更严重的是列表页（views/studio/index.vue）根本没订阅 matchMedia，
  *      systemDark 永远是初始值 false ⇒ 列表页连 auto 都恒为亮色。
  *

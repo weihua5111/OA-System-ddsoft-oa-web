@@ -5,11 +5,11 @@
  * 20261108-chenweihua：从目标管理页（原 `okr/objective/index.vue` 内联）抽成共享件。
  * <p>
  * 抽它的原因与 {@code info/news/articleColumns.ts} 同源：
- * 超级表单实例的「目标」tab 必须和目标管理页用**同一份**目标表单，
+ * 超级表单实例的「目标」tab 必须和目标管理页用同一份目标表单，
  * 两边各写一套必然漂移（字段集、校验口径、提交参数都会慢慢不一致），
  * 而实例 tab 的数据源是实例过滤接口，表单本身不该重写。
  *
- * 与原页面实现的差异只有一处：**提交成功后向外抛业务 ID**。
+ * 与原页面实现的差异只有一处：提交成功后向外抛业务 ID。
  * 实例 tab 需要拿到新目标的 ID 去补挂实例关联（`/superform/instance/{id}/record/link`），
  * 而原页面自己刷新列表即可，不需要这个 ID。
  */
@@ -80,7 +80,7 @@ const emit = defineEmits<{
 const submitting = ref(false);
 
 /**
- * 🔴 表单类型按 `OkrObjectiveCmd` 的字段收窄来写，不靠字符串字面量推断：
+ *  表单类型按 `OkrObjectiveCmd` 的字段收窄来写，不靠字符串字面量推断：
  * 后端 `objectiveType` 是 `KrType`、`visibility` 是六档码值，
  * 而 reactive 会把它们推断成 `string`，提交时 TS2322「string 不能赋给 KrType/ObjectiveVisibility」。
  */
@@ -132,14 +132,14 @@ const participants = ref<OkrPerson[]>([]);
 const ccPeople = ref<OkrPerson[]>([]);
 const specifiedMembers = ref<OkrPerson[]>([]);
 /**
- * 🔴 名单是否「可信」：只有从后端带回了 collaboratorIds，或用户在本弹框里选过人，
+ *  名单是否「可信」：只有从后端带回了 collaboratorIds，或用户在本弹框里选过人，
  * 才提交 collaboratorIds 覆盖后端名单。
  * 实例 tab 之类的数据源不带协作人名单，若一律提交就会把别人已有的指定成员清空——
  * 这类「改标题顺手清空名单」的丢数据，界面上完全看不出来。
  */
 const specifiedRosterKnown = ref(false);
 /**
- * 🔴 档位是否可信（与 specifiedRosterKnown 同一类问题，同一类防误写）。
+ *  档位是否可信（与 specifiedRosterKnown 同一类问题，同一类防误写）。
  * 新建时当然可信；编辑时只有数据源真的带回 `visibility` 才算可信 ——
  * 实例 tab 的目标行来自超级表单的记录投影，没带这一列，照样提交 `dept_sub`
  * 就等于「打开改个标题，把别人的『仅自己可见』变成全部门可见」。
@@ -274,7 +274,7 @@ const ccNames = computed(() => peopleNames(ccPeople.value));
 
 /**
  * 指定成员输入框的回显文本。
- * 🔴 后端协作人表只存 user_id（`@Translation` 不支持 List 字段），重开编辑时拿不到姓名，
+ *  后端协作人表只存 user_id（`@Translation` 不支持 List 字段），重开编辑时拿不到姓名，
  * 这时只显示人数：把 19 位雪花 id 铺在界面上既读不出信息，也容易被误认成工号。
  * 姓名在用户重新选择时由人员选择器带出。
  */
@@ -355,11 +355,11 @@ function inferDirection(start: number, target: number): KrDirection {
  * 随目标一起把快速录入的 KR 建出来（只在新建目标时走这里）。
  *
  * 三条刻意的取舍：
- * 1. **逐条串行，不并发**。后端校验「同一目标下权重之和 ≤ 100」，并发写入时各请求读到的
+ * 1. 逐条串行，不并发。后端校验「同一目标下权重之和 ≤ 100」，并发写入时各请求读到的
  *    已有权重互相看不见，四条 KR 一起提交会集体通过或集体撞墙，结果不可预期；串行才有确定顺序。
- * 2. **任一条失败就停下来**，并把后端的原话抛给用户。继续往下建只会让「第几条失败」越来越难说清，
+ * 2. 任一条失败就停下来，并把后端的原话抛给用户。继续往下建只会让「第几条失败」越来越难说清，
  *    而失败的行几乎必然连带后面所有行（同一条校验）。
- * 3. 失败**不阻断** `emit('saved')`：目标此时已经落库，列表必须刷新，
+ * 3. 失败不阻断 `emit('saved')`：目标此时已经落库，列表必须刷新，
  *    否则用户看不到刚建出来的目标，会以为整次提交没发生而再点一次。
  */
 async function createQuickKeyResults(objectiveId: string): Promise<void> {
@@ -397,7 +397,7 @@ async function createQuickKeyResults(objectiveId: string): Promise<void> {
 }
 
 /**
- * 🔴 权重合计不在这里阻断：同一父节点下权重之和为 100 是「最终态」要求，
+ *  权重合计不在这里阻断：同一父节点下权重之和为 100 是「最终态」要求，
  * 分批录入时暂时不满 100 是合法的。后端会拒「同一父下超 100」，由 notifyError 如实呈现。
  */
 async function submitWrite(): Promise<void> {
@@ -430,7 +430,7 @@ async function submitWrite(): Promise<void> {
     objectiveType: form.objectiveType,
     /**
      * 可见性两列一律「不可信就不带键」，而不是带一个 undefined：
-     * 🔴 档位由后端按 `visibility` 反推 `is_public`（只有 public_wall 会进公开墙），
+     *  档位由后端按 `visibility` 反推 `is_public`（只有 public_wall 会进公开墙），
      * 名单是全量覆盖，两者都是「null = 这一列不动」。带键的 undefined 在 JSON 序列化后才等价，
      * 但源码里省掉键才能让上面的判定在读代码时就和线上载荷一致，也不用依赖序列化行为。
      */
@@ -447,7 +447,7 @@ async function submitWrite(): Promise<void> {
   try {
     const editingId = props.objective?.id;
     if (editingId) {
-      // 🔴 后端 update 是整行覆盖：可写列必须全量提交，漏带的列会被写成 null
+      // 后端 update 是整行覆盖：可写列必须全量提交，漏带的列会被写成 null
       await updateObjective({ ...cmd, id: editingId });
       emit('saved', editingId);
     } else {

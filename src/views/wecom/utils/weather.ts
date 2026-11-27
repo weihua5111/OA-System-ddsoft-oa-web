@@ -5,7 +5,7 @@
  *   1. 定位  https://ipwho.is/?lang=zh-CN     → 中文省市 + 经纬度
  *   2. 天气  https://api.open-meteo.com/v1/… → 实时温度 + WMO 天气码
  *
- * 原则：拿不到就返回 null，由调用方隐藏对应 UI，**绝不显示假数据**。
+ * 原则：拿不到就返回 null，由调用方隐藏对应 UI，绝不显示假数据。
  */
 
 export interface WeatherMeta {

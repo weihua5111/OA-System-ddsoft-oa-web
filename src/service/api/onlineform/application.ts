@@ -10,9 +10,7 @@ import type {
   FormApplicationQuery
 } from './application-types';
 
-// ============================================================
 // 应用管理
-// ============================================================
 
 /** 查询应用列表 */
 export function fetchApplicationList(params?: FormApplicationQuery) {
@@ -84,9 +82,7 @@ export function updateApplicationSortNo(params: { ids: string[]; sortNos: number
   });
 }
 
-// ============================================================
 // 最近使用应用
-// ============================================================
 
 /** 查询最近使用应用 */
 export function fetchUsedApplication(source?: string) {
@@ -106,9 +102,7 @@ export function insertUsedApplication(appId: string) {
   });
 }
 
-// ============================================================
 // 我的应用
-// ============================================================
 
 /** 获取我的应用列表 */
 export function fetchMyAppList() {
@@ -135,9 +129,7 @@ export function deleteMyApp(appId: string) {
   });
 }
 
-// ============================================================
 // 徽标管理
-// ============================================================
 
 /** 批量获取应用徽标 */
 export function fetchApplicationBadgeCount(appIds: string[]) {
@@ -156,9 +148,7 @@ export function fetchApplicationBadge(id: string) {
   });
 }
 
-// ============================================================
 // 应用分组管理
-// ============================================================
 
 /** 获取分组树形结构 */
 export function fetchApplicationGroupTree(params?: { groupName?: string; source?: string; typeStatus?: string }) {

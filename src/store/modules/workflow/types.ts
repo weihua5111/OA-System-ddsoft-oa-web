@@ -4,7 +4,7 @@
  * @date 2026-04-09
  */
 
-/** ==================== 工作流相关类型 ==================== */
+/** 工作流相关类型 */
 
 /** 流程定义 */
 export interface FlowDefinition {
@@ -51,7 +51,7 @@ export interface FlowCategory {
   [key: string]: unknown;
 }
 
-/** ==================== 任务相关类型 ==================== */
+/** 任务相关类型 */
 
 /** 流程任务 */
 export interface FlowTask {
@@ -106,7 +106,7 @@ export interface FlowTaskCount {
   ccMeCount: number;
 }
 
-/** ==================== TaskMini 相关类型 ==================== */
+/** TaskMini 相关类型 */
 
 /** TaskMini 任务 */
 export interface TaskMini {

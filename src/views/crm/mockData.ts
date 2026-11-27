@@ -29,7 +29,7 @@ import type {
   CrmTask
 } from './types';
 
-// ==================== 基础数据 ====================
+// 基础数据
 
 export const ownerNames = ['张三', '李四', '王五', '赵六', '孙七', '周八', '吴九', '郑十'];
 export const ownerIds = [
@@ -138,7 +138,7 @@ export const companyNames = [
   '上海红星美凯龙家居'
 ];
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 export function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -162,7 +162,7 @@ export function generateId(prefix: string): string {
   return `${prefix}_${Date.now()}_${randomInt(1000, 9999)}`;
 }
 
-// ==================== 联系人生成 ====================
+// 联系人生成
 
 export function generateContact(customerId: string, customerName: string): CrmContact {
   const genders: ('male' | 'female' | 'unknown')[] = ['male', 'female', 'unknown'];
@@ -196,7 +196,7 @@ export function generateContact(customerId: string, customerName: string): CrmCo
   };
 }
 
-// ==================== 跟进记录生成 ====================
+// 跟进记录生成
 
 export function generateFollowupRecord(customerId: string, customerName: string): CrmFollowupRecord {
   const ownerIdx = randomInt(0, ownerIds.length - 1);
@@ -227,7 +227,7 @@ export function generateFollowupRecord(customerId: string, customerName: string)
   };
 }
 
-// ==================== 合同生成 ====================
+// 合同生成
 
 function generateContractNo(): string {
   const year = new Date().getFullYear();
@@ -275,7 +275,7 @@ export function generateContract(customerId: string, customerName: string): CrmC
   };
 }
 
-// ==================== 客户生成 ====================
+// 客户生成
 
 /** 客户来源值 */
 const sourceValues = ['online_ad', 'website', 'referral', 'exhibition', 'field_marketing', 'partner', 'other'] as const;
@@ -302,7 +302,7 @@ export function generateCustomer(index: number): CrmCustomer {
   const address = `${randomElement(cities)}${district}${location}${randomInt(1, 999)}号`;
 
   return {
-    // ========== 一、核心基础字段 ==========
+    // 一、核心基础字段
     id: generateId('cust'),
     customerNo: `KH${String(index + 1).padStart(6, '0')}`,
     customerName,
@@ -328,7 +328,7 @@ export function generateCustomer(index: number): CrmCustomer {
     teamId: teamIds[teamIdx],
     teamName: teamNames[teamIdx],
 
-    // ========== 二、详细信息字段 ==========
+    // 二、详细信息字段
     gender: randomElement(genderValues),
     birthday: randomDate(new Date('1970-01-01'), new Date('2000-01-01')),
     region,
@@ -342,7 +342,7 @@ export function generateCustomer(index: number): CrmCustomer {
     otherSocialAccount: '',
     remark: randomElement(['', '', '', '重点跟进客户', '有明确采购需求', '需定期回访']),
 
-    // ========== 三、业务相关字段 ==========
+    // 三、业务相关字段
     firstContactTime: randomDate(new Date('2024-01-01'), new Date()),
     lastFollowTime: randomDate(new Date('2024-01-01'), new Date()),
     nextFollowTime: randomDate(new Date(), new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)),
@@ -365,7 +365,7 @@ export function generateCustomer(index: number): CrmCustomer {
     bankName: randomElement(['中国工商银行', '中国建设银行', '中国农业银行', '招商银行', '交通银行'] as const),
     bankAccount: `${randomInt(100000, 999999)}${randomInt(1000000000, 9999999999)}${randomInt(1000, 9999)}`,
 
-    // ========== 四、企业客户专用字段 ==========
+    // 四、企业客户专用字段
     creditCode: `${randomInt(9, 9)}${randomInt(100000000, 999999999)}${randomInt(1000, 9999)}`,
     legalPerson: `法人${randomInt(1, 100)}`,
     registeredAddress: address,
@@ -377,13 +377,13 @@ export function generateCustomer(index: number): CrmCustomer {
     businessScope: randomElement(['软件开发', '技术服务', '产品销售', '咨询顾问', '系统集成'] as const),
     products: randomElement([['CRM系统', 'ERP系统'], ['OA系统'], ['数据分析平台', 'BI系统'], ['人力资源系统']]),
 
-    // ========== 系统字段 ==========
+    // 系统字段
     createTime: randomDate(new Date('2023-01-01'), new Date()),
     updateTime: randomDateTime()
   };
 }
 
-// ==================== 线索生成 ====================
+// 线索生成
 
 export function generateLead(): CrmLead {
   const ownerIdx = randomInt(0, ownerIds.length - 1);
@@ -416,7 +416,7 @@ export function generateLead(): CrmLead {
   };
 }
 
-// ==================== 商机生成 ====================
+// 商机生成
 
 export function generateOpportunity(): CrmOpportunity {
   const ownerIdx = randomInt(0, ownerIds.length - 1);
@@ -455,7 +455,7 @@ export function generateOpportunity(): CrmOpportunity {
   };
 }
 
-// ==================== 预生成数据 ====================
+// 预生成数据
 
 /** 预生成的客户列表 */
 export const allCustomers: CrmCustomer[] = [];
@@ -503,7 +503,7 @@ for (let i = 0; i < 50; i++) {
   allOpportunities.push(generateOpportunity());
 }
 
-// ==================== 导出函数 ====================
+// 导出函数
 
 /** 获取客户列表 */
 export function getMockCustomerList(query: CrmCustomerQuery): { rows: CrmCustomer[]; total: number } {

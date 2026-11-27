@@ -28,7 +28,7 @@ const visible = defineModel<boolean>('visible');
 
 const tabStore = useTabStore();
 // 20261120-chenweihua：只解构方法，不解构 tabs。
-// store 暴露的 tabs 是 computed(allTabs)，每次重算都返回**新数组**，
+// store 暴露的 tabs 是 computed(allTabs)，每次重算都返回新数组，
 // 解构等于把组件初始化那一刻的数组拍成快照：之后新开的标签不在快照里，
 // 「新窗口打开」就会因为找不到 tab 而静默失败（表现为老标签能开、新标签点了没反应）。
 const { removeTab, clearTabs, clearLeftTabs, clearRightTabs, fixTab, unfixTab, isTabRetain, homeTab } = tabStore;

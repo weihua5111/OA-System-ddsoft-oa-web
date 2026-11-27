@@ -24,15 +24,14 @@ import type {
 } from '@/views/_business/database/database/types';
 import { toArray, toBooleanOr, toNumberOrNull, toPositiveInt } from './database-normalize';
 
-// ============================================================
-// 🔴 权限串统一清单（F6.3，后端为准）
+// 权限串统一清单（F6.3，后端为准）
 //
 // 20261013-chenweihua: 存量前端用的是 `system:database:{add,edit,remove}`，
 // 而后端 DatabaseConnController / SqlEditorController / ExportController 上写的是
 // `database:conn:*` / `database:sql:*` / `database:export:*` —— 两边对不上，
 // 导致「前端显示按钮、后端 403」或反之的按钮鉴权失效。
 //
-// 下面是**与后端注解逐条比对后的权威清单**，组件里请一律从此处引用常量，
+// 下面是与后端注解逐条比对后的权威清单，组件里请一律从此处引用常量，
 // 不要在模板里裸写字符串（裸写就等于放弃了这次统一）。
 //
 //   | 功能                | 权限串                        | 后端位置 |
@@ -44,7 +43,6 @@ import { toArray, toBooleanOr, toNumberOrNull, toPositiveInt } from './database-
 //   | 对象结构操作        | database:object:add/edit/remove/truncate | B1 待上线 |
 //   | 数据行操作          | database:data:add/edit/remove | B2 待上线 |
 //   | 导出                | database:export:excel / :csv  | ExportController |
-// ============================================================
 
 export const DB_PERM = {
   /** 连接列表 / 查询 */
@@ -71,10 +69,8 @@ export const DB_PERM = {
   EXPORT_CSV: 'database:export:csv'
 } as const;
 
-// ============================================================
 // 数据库连接管理 API
 // 后端: DatabaseConnController.java -> /database/conn
-// ============================================================
 
 /**
  * 获取数据库连接列表
@@ -238,10 +234,8 @@ export function fetchUpdateConnectionStatus(id: string | number, status: number)
   });
 }
 
-// ============================================================
 // SQL执行 API
 // 后端: SqlEditorController.java -> /database/sql
-// ============================================================
 
 /**
  * 执行SQL语句
@@ -271,14 +265,12 @@ export function fetchExecuteQuery(connectionId: string | number, sql: string, ma
   });
 }
 
-// ============================================================
 // 20261013-chenweihua: 分页查询（B0 后端能力，前端分页表格专用）
-// ============================================================
 
 /**
  * 后端 {@code SqlResultVo} 的<b>原始</b>形状。
  *
- * 🔴 所有数字字段声明为 `string | number` 是刻意的：后端全局 Jackson
+ *  所有数字字段声明为 `string | number` 是刻意的：后端全局 Jackson
  * 把数字序列化成字符串（见 {@link ./database-normalize.ts} 顶部说明），
  * 这里如实描述运行时真实形态，再由归一层转成前端友好的类型。
  */
@@ -315,7 +307,7 @@ export interface PagedQueryResult {
   rows: Record<string, any>[];
   /** 总行数；`-1` 表示未知（触及硬上限）；`null` 表示后端没给 */
   total: number | null;
-  /** 🔴 结果是否被 50000 行硬上限截断 —— UI 必须据此提示用户 */
+  /** 结果是否被 50000 行硬上限截断 —— UI 必须据此提示用户 */
   truncated: boolean;
   /** 被截断行数；`-1` 表示未知 */
   truncatedRows: number | null;
@@ -330,11 +322,11 @@ export interface PagedQueryResult {
 /**
  * 分页执行只读查询【FE4.2 专用】
  *
- * <p>🔴 与 {@link fetchExecuteQuery}（{@code /database/sql/query}）的区别：
+ * <p> 与 {@link fetchExecuteQuery}（{@code /database/sql/query}）的区别：
  * 后者会被兼容层夹成单页、拿不到真实的 {@code total}，
  * 而本端点让前端能真正翻页 —— 大结果集不会一次性返回。</p>
  *
- * <p>🔴 {@code total} 的语义（后端 SqlResultVo 注释已冻结）：</p>
+ * <p> {@code total} 的语义（后端 SqlResultVo 注释已冻结）：</p>
  * <ul>
  *   <li>{@code truncated=false} → {@code total} 是<b>精确总数</b>，可用于算总页数</li>
  *   <li>{@code truncated=true} → {@code total} 为 {@code -1}（未知），
@@ -355,7 +347,7 @@ export async function fetchExecuteQueryPaged(params: {
   pageSize?: number;
   timeoutSeconds?: number;
 }): Promise<PagedQueryResult> {
-  // 🔴 本地也要夹一遍 pageSize：后端夹在 [1,1000] 是「保护自己」，
+  // 本地也要夹一遍 pageSize：后端夹在 [1,1000] 是「保护自己」，
   // 前端若传 0 / NaN / 负数，用户会看到空白表格且没有任何报错。
   const pageNum = toPositiveInt(params.pageNum, 1);
   const pageSize = toPositiveInt(params.pageSize, 50);
@@ -382,7 +374,7 @@ export async function fetchExecuteQueryPaged(params: {
     errorMessage: raw?.errorMessage,
     columns: toArray<Record<string, any>>(raw?.columns),
     rows: toArray<Record<string, any>>(raw?.rows),
-    // 🔴 truncated 时后端给 -1，这里必须原样保留 -1 而不是「修正」成 0，
+    // truncated 时后端给 -1，这里必须原样保留 -1 而不是「修正」成 0，
     //    否则分页器会算出「共 0 页」—— 比显示「未知」更误导。
     total: toNumberOrNull(raw?.total),
     truncated,
@@ -406,10 +398,8 @@ export function fetchSchemaList(connectionId: string | number) {
   });
 }
 
-// ============================================================
 // 表结构 API
 // 后端: SqlEditorController.java -> /database/sql/tables
-// ============================================================
 
 /**
  * 获取表列表
@@ -469,7 +459,7 @@ export function fetchTableDDL(connectionId: string | number, tableName: string, 
  * @description 获取指定表的完整结构信息（字段+索引）
  * @see Backend: 组合调用 columns 和 indexes
  *
- * 🔴 这里必须在 API 边界把 flat 包装剥掉再往下传：
+ *  这里必须在 API 边界把 flat 包装剥掉再往下传：
  * fetchTableColumns / fetchTableIndexes 返回的都是 {data, error, response}，
  * 直接透传会让调用方拿到 `columns.map is not a function` 的TypeError。
  *
@@ -540,10 +530,8 @@ export async function fetchTablePreview(params: {
   };
 }
 
-// ============================================================
 // SQL执行历史 API
 // 后端: SqlEditorController.java + SqlLogController.java
-// ============================================================
 
 /**
  * 获取SQL执行历史
@@ -622,9 +610,7 @@ export function fetchDeleteSqlHistory(id: string) {
   });
 }
 
-// ============================================================
 // 数据导出 API
-// ============================================================
 
 /**
  * 导出查询结果为Excel
@@ -654,9 +640,7 @@ export function fetchExportCsv(data: { connectionId: string | number; sql: strin
   });
 }
 
-// ============================================================
 // 兼容旧版API（从旧版API路径适配到新版API）
-// ============================================================
 
 /**
  * @deprecated 使用 fetchConnectionList 替代
@@ -690,20 +674,16 @@ export const fetchTableListOld = (params: { connectionId: string | number; keywo
  */
 export const fetchSqlHistoryOld = fetchSqlLogHistory;
 
-// ============================================================
-// 🔴 FE5.5：本节全部为死链 —— 本节调 /database/object/*（表/视图/函数/存储过程/触发器/建表改表），后端只有 conn/export/log/sql 四个 Controller
+// FE5.5：本节全部为死链 —— 本节调 /database/object/*（表/视图/函数/存储过程/触发器/建表改表），后端只有 conn/export/log/sql 四个 Controller
 //     后端不存在对应的 Controller，调用即 404。请勿在新代码中调用。
 //     保留函数是为了不打断存量页面的编译；后端补齐端点后去掉本注释即可。
-// ============================================================
-// ============================================================
 // 表对象管理 API（Navicat 风格）
 // 后端: TableObjectController.java
-// ============================================================
 
 /**
  * 获取所有 Schema / 库
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/schemas` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/schemas` 后端不存在，调用即 404。
  */
 export function fetchSchemaListWithConn(params: { connectionId: string | number; database?: string }) {
   return request<string[]>({
@@ -716,7 +696,7 @@ export function fetchSchemaListWithConn(params: { connectionId: string | number;
 /**
  * 获取表列表（支持类型筛选）
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/tables` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/tables` 后端不存在，调用即 404。
  */
 export function fetchTableListWithType(params: {
   connectionId: string | number;
@@ -734,7 +714,7 @@ export function fetchTableListWithType(params: {
 /**
  * 获取视图列表
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/views` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/views` 后端不存在，调用即 404。
  */
 export function fetchViewList(params: { connectionId: string | number; database?: string; schema?: string }) {
   return request<TableInfo[]>({
@@ -747,7 +727,7 @@ export function fetchViewList(params: { connectionId: string | number; database?
 /**
  * 获取函数/存储过程列表
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/routines` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/routines` 后端不存在，调用即 404。
  */
 export function fetchRoutineList(params: {
   connectionId: string | number;
@@ -765,7 +745,7 @@ export function fetchRoutineList(params: {
 /**
  * 获取触发器列表
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/triggers` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/triggers` 后端不存在，调用即 404。
  */
 export function fetchTriggerList(params: { connectionId: string | number; database?: string; schema?: string }) {
   return request<TableInfo[]>({
@@ -778,7 +758,7 @@ export function fetchTriggerList(params: { connectionId: string | number; databa
 /**
  * 创建表
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/table/create` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/table/create` 后端不存在，调用即 404。
  */
 export function fetchCreateTable(data: { connectionId: string | number; database?: string; ddl: string }) {
   return request<void>({
@@ -792,7 +772,7 @@ export function fetchCreateTable(data: { connectionId: string | number; database
 /**
  * 修改表结构（ALTER）
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/table/alter` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/table/alter` 后端不存在，调用即 404。
  */
 export function fetchAlterTable(data: {
   connectionId: string | number;
@@ -811,7 +791,7 @@ export function fetchAlterTable(data: {
 /**
  * 删除表
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/table/drop` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/table/drop` 后端不存在，调用即 404。
  */
 export function fetchDropTable(data: { connectionId: string | number; database?: string; tableName: string }) {
   return request<void>({
@@ -824,7 +804,7 @@ export function fetchDropTable(data: { connectionId: string | number; database?:
 /**
  * 清空表数据
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/table/truncate` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/table/truncate` 后端不存在，调用即 404。
  */
 export function fetchTruncateTable(data: { connectionId: string | number; database?: string; tableName: string }) {
   return request<void>({
@@ -837,7 +817,7 @@ export function fetchTruncateTable(data: { connectionId: string | number; databa
 /**
  * 重命名表
  
- * @deprecated 🔴 FE5.5 死链：`/database/object/table/rename` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/object/table/rename` 后端不存在，调用即 404。
  */
 export function fetchRenameTable(data: {
   connectionId: string | number;
@@ -852,10 +832,7 @@ export function fetchRenameTable(data: {
   });
 }
 
-// ============================================================
-// ============================================================
-// 🔴 FE5.5 死链标注：以下 6 个函数全部调不通，调用即 404
-// ============================================================
+// FE5.5 死链标注：以下 6 个函数全部调不通，调用即 404
 /*
  * 20261013-chenweihua（FE5.5 全量对照结论）
  *
@@ -866,30 +843,28 @@ export function fetchRenameTable(data: {
  * 后端实际只有 4 个 Controller、4 个前缀：
  *   /database/conn/*   /database/export/*   /database/log/*   /database/sql/*
  *
- * 因此下列前缀**后端一个端点都没有**（不是路径写错，是 Controller 根本不存在）：
+ * 因此下列前缀后端一个端点都没有（不是路径写错，是 Controller 根本不存在）：
  *   /database/analyze/*  /database/backup/*  /database/dump
  *   /database/import/*   /database/monitor/*  /database/object/*
  *   /database/report*    /database/saved-query/*  /database/schedule*
  *   /database/user/*
  *
- * 处置原则：**不删函数、只标 @deprecated**。
+ * 处置原则：不删函数、只标 @deprecated。
  * 理由：删除会让所有调用点变成编译错误，而调用点分布在多个页面里，
  * 一次改完风险大于收益；标 deprecated 后 IDE 会把调用点标黄，
  * 后端补齐端点后直接去掉标注即可，不需要重新接线。
  *
- * ⚠️ 调用方的义务：带 deprecated 标注的函数**不要在新代码里调用**。
+ *  调用方的义务：带 deprecated 标注的函数不要在新代码里调用。
  *    页面上的按钮应当直接隐藏，而不是点了才 404 ——
  *    这正是 FE4.6「宁可没有，不要有假按钮」的意思。
  */
 
-// ============================================================
 // 导入导出 API
-// ⚠️ 只有 fetchExportExcel / fetchExportCsv 是活的（对应 ExportController 的
+// 只有 fetchExportExcel / fetchExportCsv 是活的（对应 ExportController 的
 //    POST /excel 与 POST /csv）。本节其余函数全部为死链，见上方对照结论。
-// ============================================================
 
 /**
- * @deprecated 🔴 死链：`/database/export/query/excel` 后端不存在。
+ * @deprecated 死链：`/database/export/query/excel` 后端不存在。
  * 请改用 {@link fetchExportExcel}（`POST /database/export/excel`）。
  */
 export function fetchExportQueryExcel(data: {
@@ -908,7 +883,7 @@ export function fetchExportQueryExcel(data: {
 }
 
 /**
- * @deprecated 🔴 死链：`/database/export/table/excel` 后端不存在。
+ * @deprecated 死链：`/database/export/table/excel` 后端不存在。
  * 请改用 {@link fetchExportExcel}（`POST /database/export/excel`，传 `SELECT * FROM 表名`）。
  */
 export function fetchExportTableExcel(data: {
@@ -926,7 +901,7 @@ export function fetchExportTableExcel(data: {
 }
 
 /**
- * @deprecated 🔴 死链：`/database/export/sql` 后端不存在。
+ * @deprecated 死链：`/database/export/sql` 后端不存在。
  * 后端 ExportController 只实现了 excel 与 csv 两种格式。
  */
 export function fetchExportSqlFile(data: {
@@ -944,7 +919,7 @@ export function fetchExportSqlFile(data: {
 }
 
 /**
- * @deprecated 🔴 死链：`/database/export/json` 后端不存在。
+ * @deprecated 死链：`/database/export/json` 后端不存在。
  */
 export function fetchExportJson(data: {
   connectionId: string | number;
@@ -961,7 +936,7 @@ export function fetchExportJson(data: {
 }
 
 /**
- * @deprecated 🔴 死链：`/database/import/excel` 后端不存在（无 ImportController）。
+ * @deprecated 死链：`/database/import/excel` 后端不存在（无 ImportController）。
  * 导入能力请走 {@link ../views/_business/database/database/components/ImportPreviewDialog}
  * —— 它复用现成的 `POST /database/sql/execute` 逐条执行 INSERT。
  */
@@ -975,7 +950,7 @@ export function fetchImportExcel(data: FormData) {
 }
 
 /**
- * @deprecated 🔴 死链：`/database/import/sql` 后端不存在（无 ImportController）。
+ * @deprecated 死链：`/database/import/sql` 后端不存在（无 ImportController）。
  */
 export function fetchImportSqlFile(data: FormData) {
   return request<{ success: number; failed: number; message: string }>({
@@ -986,15 +961,11 @@ export function fetchImportSqlFile(data: FormData) {
   });
 }
 
-// ============================================================
-// 🔴 FE5.5：本节全部为死链 —— 本节调 /database/backup/* 与 /database/dump，后端无此 Controller。真实备份能力在 flowengine-admin 的 SysDatabaseBackupController（/fe/business/database-backup，权限串 system:backup:*）
+// FE5.5：本节全部为死链 —— 本节调 /database/backup/* 与 /database/dump，后端无此 Controller。真实备份能力在 flowengine-admin 的 SysDatabaseBackupController（/fe/business/database-backup，权限串 system:backup:*）
 //     后端不存在对应的 Controller，调用即 404。请勿在新代码中调用。
 //     保留函数是为了不打断存量页面的编译；后端补齐端点后去掉本注释即可。
-// ============================================================
-// ============================================================
 // 备份/转存 API
 // 后端: BackupController.java
-// ============================================================
 
 export interface BackupTask {
   id?: string;
@@ -1013,7 +984,7 @@ export interface BackupTask {
 /**
  * 创建备份（在线备份）
  
- * @deprecated 🔴 FE5.5 死链：`/database/backup/create` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/backup/create` 后端不存在，调用即 404。
  */
 export function fetchCreateBackup(data: {
   connectionId: string | number;
@@ -1033,7 +1004,7 @@ export function fetchCreateBackup(data: {
 /**
  * 获取备份列表
  
- * @deprecated 🔴 FE5.5 死链：`/database/backup/list` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/backup/list` 后端不存在，调用即 404。
  */
 export function fetchBackupList(params: { connectionId?: string | number; databaseName?: string }) {
   return request<BackupTask[]>({
@@ -1046,7 +1017,7 @@ export function fetchBackupList(params: { connectionId?: string | number; databa
 /**
  * 下载备份文件
  
- * @deprecated 🔴 FE5.5 死链：`/database/backup/{id}/download` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/backup/{id}/download` 后端不存在，调用即 404。
  */
 export function fetchDownloadBackup(backupId: string) {
   return request<Blob>({
@@ -1059,7 +1030,7 @@ export function fetchDownloadBackup(backupId: string) {
 /**
  * 删除备份
  
- * @deprecated 🔴 FE5.5 死链：`/database/backup/{id}` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/backup/{id}` 后端不存在，调用即 404。
  */
 export function fetchDeleteBackup(backupId: string) {
   return request<void>({
@@ -1071,7 +1042,7 @@ export function fetchDeleteBackup(backupId: string) {
 /**
  * 恢复备份
  
- * @deprecated 🔴 FE5.5 死链：`/database/backup/restore` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/backup/restore` 后端不存在，调用即 404。
  */
 export function fetchRestoreBackup(data: { backupId: string; targetDatabase?: string }) {
   return request<void>({
@@ -1085,7 +1056,7 @@ export function fetchRestoreBackup(data: { backupId: string; targetDatabase?: st
 /**
  * 数据库转存（导出所有对象和数据）
  
- * @deprecated 🔴 FE5.5 死链：`/database/dump` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/dump` 后端不存在，调用即 404。
  */
 export function fetchDumpDatabase(data: {
   connectionId: string | number;
@@ -1104,15 +1075,11 @@ export function fetchDumpDatabase(data: {
   });
 }
 
-// ============================================================
-// 🔴 FE5.5：本节全部为死链 —— 本节调 /database/schedule/*，后端无此 Controller
+// FE5.5：本节全部为死链 —— 本节调 /database/schedule/*，后端无此 Controller
 //     后端不存在对应的 Controller，调用即 404。请勿在新代码中调用。
 //     保留函数是为了不打断存量页面的编译；后端补齐端点后去掉本注释即可。
-// ============================================================
-// ============================================================
 // 定时任务 API
 // 后端: ScheduledTaskController.java
-// ============================================================
 
 export interface ScheduledTask {
   id?: string;
@@ -1132,7 +1099,7 @@ export interface ScheduledTask {
 /**
  * 获取定时任务列表
  
- * @deprecated 🔴 FE5.5 死链：`/database/schedule/list` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/schedule/list` 后端不存在，调用即 404。
  */
 export function fetchScheduledTaskList(params?: { taskType?: string; enabled?: boolean }) {
   return request<ScheduledTask[]>({
@@ -1145,7 +1112,7 @@ export function fetchScheduledTaskList(params?: { taskType?: string; enabled?: b
 /**
  * 创建定时任务
  
- * @deprecated 🔴 FE5.5 死链：`/database/schedule` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/schedule` 后端不存在，调用即 404。
  */
 export function fetchCreateScheduledTask(data: ScheduledTask) {
   return request<{ id: string }>({
@@ -1158,7 +1125,7 @@ export function fetchCreateScheduledTask(data: ScheduledTask) {
 /**
  * 更新定时任务
  
- * @deprecated 🔴 FE5.5 死链：`/database/schedule/{id}` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/schedule/{id}` 后端不存在，调用即 404。
  */
 export function fetchUpdateScheduledTask(id: string, data: Partial<ScheduledTask>) {
   return request<void>({
@@ -1171,7 +1138,7 @@ export function fetchUpdateScheduledTask(id: string, data: Partial<ScheduledTask
 /**
  * 删除定时任务
  
- * @deprecated 🔴 FE5.5 死链：`/database/schedule/{id}` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/schedule/{id}` 后端不存在，调用即 404。
  */
 export function fetchDeleteScheduledTask(id: string) {
   return request<void>({
@@ -1183,7 +1150,7 @@ export function fetchDeleteScheduledTask(id: string) {
 /**
  * 启停定时任务
  
- * @deprecated 🔴 FE5.5 死链：`/database/schedule/{id}/toggle` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/schedule/{id}/toggle` 后端不存在，调用即 404。
  */
 export function fetchToggleScheduledTask(id: string, enabled: boolean) {
   return request<void>({
@@ -1196,7 +1163,7 @@ export function fetchToggleScheduledTask(id: string, enabled: boolean) {
 /**
  * 立即执行一次
  
- * @deprecated 🔴 FE5.5 死链：`/database/schedule/{id}/run` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/schedule/{id}/run` 后端不存在，调用即 404。
  */
 export function fetchRunScheduledTask(id: string) {
   return request<void>({
@@ -1209,7 +1176,7 @@ export function fetchRunScheduledTask(id: string) {
 /**
  * 获取任务执行历史
  
- * @deprecated 🔴 FE5.5 死链：`/database/schedule/{taskId}/log` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/schedule/{taskId}/log` 后端不存在，调用即 404。
  */
 export function fetchScheduledTaskLog(taskId: string, limit = 50) {
   return request<BackupTask[]>({
@@ -1219,15 +1186,11 @@ export function fetchScheduledTaskLog(taskId: string, limit = 50) {
   });
 }
 
-// ============================================================
-// 🔴 FE5.5：本节全部为死链 —— 本节调 /database/report*，后端无此 Controller
+// FE5.5：本节全部为死链 —— 本节调 /database/report*，后端无此 Controller
 //     后端不存在对应的 Controller，调用即 404。请勿在新代码中调用。
 //     保留函数是为了不打断存量页面的编译；后端补齐端点后去掉本注释即可。
-// ============================================================
-// ============================================================
 // 数据报表 API
 // 后端: ReportController.java
-// ============================================================
 
 export interface Report {
   id?: string;
@@ -1245,7 +1208,7 @@ export interface Report {
 /**
  * 获取报表列表
  
- * @deprecated 🔴 FE5.5 死链：`/database/report/list` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/report/list` 后端不存在，调用即 404。
  */
 export function fetchReportList(params?: { category?: string; keyword?: string }) {
   return request<Report[]>({
@@ -1258,7 +1221,7 @@ export function fetchReportList(params?: { category?: string; keyword?: string }
 /**
  * 保存报表
  
- * @deprecated 🔴 FE5.5 死链：`/database/report` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/report` 后端不存在，调用即 404。
  */
 export function fetchSaveReport(data: Report) {
   return request<{ id: string }>({
@@ -1271,7 +1234,7 @@ export function fetchSaveReport(data: Report) {
 /**
  * 更新报表
  
- * @deprecated 🔴 FE5.5 死链：`/database/report/{id}` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/report/{id}` 后端不存在，调用即 404。
  */
 export function fetchUpdateReport(id: string, data: Partial<Report>) {
   return request<void>({
@@ -1284,7 +1247,7 @@ export function fetchUpdateReport(id: string, data: Partial<Report>) {
 /**
  * 删除报表
  
- * @deprecated 🔴 FE5.5 死链：`/database/report/{id}` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/report/{id}` 后端不存在，调用即 404。
  */
 export function fetchDeleteReport(id: string) {
   return request<void>({
@@ -1294,7 +1257,7 @@ export function fetchDeleteReport(id: string) {
 }
 
 /** 预览报表（执行 SQL）
- * @deprecated 🔴 FE5.5 死链：`/database/report/preview` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/report/preview` 后端不存在，调用即 404。
  */
 export function fetchPreviewReport(data: { connectionId: string | number; sql: string; maxRows?: number }) {
   return request<SqlResultData>({
@@ -1305,15 +1268,11 @@ export function fetchPreviewReport(data: { connectionId: string | number; sql: s
   });
 }
 
-// ============================================================
-// 🔴 FE5.5：本节全部为死链 —— 本节调 /database/saved-query/*，后端无此 Controller
+// FE5.5：本节全部为死链 —— 本节调 /database/saved-query/*，后端无此 Controller
 //     后端不存在对应的 Controller，调用即 404。请勿在新代码中调用。
 //     保留函数是为了不打断存量页面的编译；后端补齐端点后去掉本注释即可。
-// ============================================================
-// ============================================================
 // 已保存的查询（Navicat 风格）
 // 后端: SavedQueryController.java
-// ============================================================
 
 export interface SavedQuery {
   id?: string;
@@ -1327,7 +1286,7 @@ export interface SavedQuery {
 }
 
 /** 获取已保存查询列表
- * @deprecated 🔴 FE5.5 死链：`/database/saved-query/list` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/saved-query/list` 后端不存在，调用即 404。
  */
 export function fetchSavedQueryList(params?: { folder?: string; keyword?: string }) {
   return request<SavedQuery[]>({
@@ -1338,7 +1297,7 @@ export function fetchSavedQueryList(params?: { folder?: string; keyword?: string
 }
 
 /** 保存查询
- * @deprecated 🔴 FE5.5 死链：`/database/saved-query` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/saved-query` 后端不存在，调用即 404。
  */
 export function fetchSaveSavedQuery(data: SavedQuery) {
   return request<{ id: string }>({
@@ -1349,7 +1308,7 @@ export function fetchSaveSavedQuery(data: SavedQuery) {
 }
 
 /** 更新查询
- * @deprecated 🔴 FE5.5 死链：`/database/saved-query/{id}` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/saved-query/{id}` 后端不存在，调用即 404。
  */
 export function fetchUpdateSavedQuery(id: string, data: Partial<SavedQuery>) {
   return request<void>({
@@ -1360,7 +1319,7 @@ export function fetchUpdateSavedQuery(id: string, data: Partial<SavedQuery>) {
 }
 
 /** 删除查询
- * @deprecated 🔴 FE5.5 死链：`/database/saved-query/{id}` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/saved-query/{id}` 后端不存在，调用即 404。
  */
 export function fetchDeleteSavedQuery(id: string) {
   return request<void>({
@@ -1369,15 +1328,11 @@ export function fetchDeleteSavedQuery(id: string) {
   });
 }
 
-// ============================================================
-// 🔴 FE5.5：本节全部为死链 —— 本节调 /database/monitor/*，后端无此 Controller
+// FE5.5：本节全部为死链 —— 本节调 /database/monitor/*，后端无此 Controller
 //     后端不存在对应的 Controller，调用即 404。请勿在新代码中调用。
 //     保留函数是为了不打断存量页面的编译；后端补齐端点后去掉本注释即可。
-// ============================================================
-// ============================================================
 // 性能监控/状态/变量（Navicat 风格"服务器监控"）
 // 后端: ServerMonitorController.java
-// ============================================================
 
 export interface ServerStatus {
   version?: string;
@@ -1409,7 +1364,7 @@ export interface ServerProcess {
 }
 
 /** 获取服务器状态
- * @deprecated 🔴 FE5.5 死链：`/database/monitor/status` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/monitor/status` 后端不存在，调用即 404。
  */
 export function fetchServerStatus(params: { connectionId: string | number }) {
   return request<ServerStatus>({
@@ -1420,7 +1375,7 @@ export function fetchServerStatus(params: { connectionId: string | number }) {
 }
 
 /** 获取服务器变量
- * @deprecated 🔴 FE5.5 死链：`/database/monitor/variables` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/monitor/variables` 后端不存在，调用即 404。
  */
 export function fetchServerVariables(params: { connectionId: string | number }) {
   return request<ServerVariable[]>({
@@ -1431,7 +1386,7 @@ export function fetchServerVariables(params: { connectionId: string | number }) 
 }
 
 /** 获取进程列表
- * @deprecated 🔴 FE5.5 死链：`/database/monitor/processes` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/monitor/processes` 后端不存在，调用即 404。
  */
 export function fetchServerProcesses(params: { connectionId: string | number }) {
   return request<ServerProcess[]>({
@@ -1442,7 +1397,7 @@ export function fetchServerProcesses(params: { connectionId: string | number }) 
 }
 
 /** 终止进程
- * @deprecated 🔴 FE5.5 死链：`/database/monitor/process/kill` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/monitor/process/kill` 后端不存在，调用即 404。
  */
 export function fetchKillProcess(data: { connectionId: string | number; processId: string | number }) {
   return request<void>({
@@ -1453,7 +1408,7 @@ export function fetchKillProcess(data: { connectionId: string | number; processI
 }
 
 /** 获取数据库列表（所有 schema）
- * @deprecated 🔴 FE5.5 死链：`/database/monitor/databases` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/monitor/databases` 后端不存在，调用即 404。
  */
 export function fetchDatabaseList(params: { connectionId: string | number }) {
   return request<string[]>({
@@ -1464,7 +1419,7 @@ export function fetchDatabaseList(params: { connectionId: string | number }) {
 }
 
 /** 创建数据库
- * @deprecated 🔴 FE5.5 死链：`/database/monitor/database/create` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/monitor/database/create` 后端不存在，调用即 404。
  */
 export function fetchCreateDatabase(data: {
   connectionId: string | number;
@@ -1480,7 +1435,7 @@ export function fetchCreateDatabase(data: {
 }
 
 /** 删除数据库
- * @deprecated 🔴 FE5.5 死链：`/database/monitor/database/drop` 后端不存在，调用即 404。
+ * @deprecated FE5.5 死链：`/database/monitor/database/drop` 后端不存在，调用即 404。
  */
 export function fetchDropDatabase(data: { connectionId: string | number; databaseName: string }) {
   return request<void>({
@@ -1490,10 +1445,8 @@ export function fetchDropDatabase(data: { connectionId: string | number; databas
   });
 }
 
-// ============================================================
 // SQL 分析与 EXPLAIN
 // 后端: SqlAnalyzeController.java
-// ============================================================
 
 /** EXPLAIN 分析 */
 export function fetchExplainSql(data: {
@@ -1526,10 +1479,8 @@ export function fetchValidateSql(data: { connectionId: string | number; sql: str
   });
 }
 
-// ============================================================
 // 用户管理
 // 后端: DatabaseUserController.java
-// ============================================================
 
 export interface DatabaseUser {
   username?: string;
@@ -1600,10 +1551,8 @@ export function fetchGrantPrivileges(data: {
   });
 }
 
-// ============================================================
 // 字段/索引/外键管理（Navicat 风格表设计）
 // 后端: TableObjectController.java (扩展)
-// ============================================================
 
 export interface IndexDefinition {
   key: string;

@@ -7,9 +7,7 @@ import { gdb } from './governance';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型与字典
-// ============================================================
 
 export type AuditType = 'onsite' | 'document' | 'special';
 export type AuditStatus = 'planned' | 'in_progress' | 'completed' | 'cancelled';
@@ -134,9 +132,7 @@ export interface MonitorAlert {
   resolvedAt?: string;
 }
 
-// ============================================================
 // 种子：审核计划 18 + 发现项 20 + 监控告警 18（覆盖正常 / 异常 / 边界）
-// ============================================================
 
 export const auditSeed: AuditPlan[] = [
   {
@@ -860,9 +856,7 @@ export const adb = reactive({
   alerts: alertSeed.map(a => ({ ...a }))
 });
 
-// ============================================================
 // 工具
-// ============================================================
 
 let seq = 9900;
 function nextId(prefix: string): string {
@@ -882,9 +876,7 @@ export function auditNoOf(id: string): string {
   return auditOf(id)?.auditNo ?? id;
 }
 
-// ============================================================
 // 派生
-// ============================================================
 
 /** 发现项逾期：未闭环（待整改 / 整改中）且整改期限已过 */
 export function isFindingOverdue(f: Finding): boolean {
@@ -943,9 +935,7 @@ export function auditMetrics(): {
   };
 }
 
-// ============================================================
 // 动作：审核计划
-// ============================================================
 
 export interface AuditInput {
   partnerId: string;
@@ -1041,9 +1031,7 @@ export function cancelAudit(id: string, reason: string): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：发现项整改闭环（open→rectifying→verified→closed，验证人≠责任人）
-// ============================================================
 
 export interface FindingInput {
   auditId: string;
@@ -1151,9 +1139,7 @@ export function closeFinding(id: string): boolean {
   return true;
 }
 
-// ============================================================
 // 动作：监控告警（open→acknowledged→resolved）
-// ============================================================
 
 export function acknowledgeAlert(id: string, handler: string): boolean {
   // 20261115-mavis：后台态写守卫（审计 F2）——专项接口未接后台前一律拦截

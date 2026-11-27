@@ -49,7 +49,7 @@ interface Props {
 
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 
 /** 内部显示状态 */
 const showFlag = ref(false);
@@ -74,14 +74,14 @@ const menuOptions = [
   }
 ];
 
-// ==================== 计算属性 ====================
+// 计算属性
 
 /** 当前显示的组件 */
 const currentComponent = computed(() => {
   return activeKey.value === 'chat' ? ChatConfig : ButtonConfig;
 });
 
-// ==================== 方法 ====================
+// 方法
 
 /** 切换菜单 */
 function handleMenuUpdate(key: string) {
@@ -99,7 +99,7 @@ function handleSaveSuccess() {
   message.success('保存成功');
 }
 
-// ==================== 监听 ====================
+// 监听
 
 /** 监听 visible 变化 */
 watch(
@@ -119,7 +119,7 @@ watch(showFlag, val => {
   emit('update:visible', val);
 });
 
-// ==================== 渲染 ====================
+// 渲染
 </script>
 
 <template>

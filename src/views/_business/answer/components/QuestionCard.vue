@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// 20261126-chenweihua：问答广场问题卡片——标题/分类标签/作者/计数/点赞/悬赏/已解决/置顶
+// 20261127-chenweihua：问答广场卡片——状态/悬赏/标签/作者/计数，主题化表面 + 悬停反馈。
+// 依赖：types/api/answer、utils/time、styles/answer.css（由页面引入）。被依赖：index/my/admin 列表。
 import { computed } from 'vue';
 import { ChatboxOutline, EyeOutline, Heart, HeartOutline } from '@vicons/ionicons5';
 import type { QuestionVO } from '@/types/api/answer';
+import { bountyCountdown, formatCount, relativeTime } from '../utils/time';
 
 const props = defineProps<{ question: QuestionVO }>();
 
@@ -13,59 +15,75 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'QuestionCard' });
 
-/** 无头像 URL：NAvatar 展示姓名首字（Array.from 防代理对截断） */
 const avatarChar = computed(() => {
   const name = (props.question.authorName || '').trim();
   return Array.from(name)[0] || '问';
 });
 
 const likeIcon = computed(() => (props.question.isLiked ? Heart : HeartOutline));
+
+const bountyHint = computed(() =>
+  props.question.bountyStatus === 'active' ? bountyCountdown(props.question.bountyDeadline) : ''
+);
+
+const unanswered = computed(() => props.question.answerCount === 0 && props.question.status === 'open');
 </script>
 
 <template>
-  <article class="q-card">
+  <article class="answer-card q-card" :class="{ 'answer-card--top': question.isTop === '1' }">
+    <!-- 20261127-chenweihua：标题独占一行放在状态/悬赏条之前，长标题不再被前面的状态标签挤成半行 -->
+    <button type="button" class="q-title" @click="emit('open', question.id)">{{ question.title }}</button>
+
     <div class="q-head">
-      <NTag v-if="question.isTop === '1'" size="small" type="info" :bordered="false">置顶</NTag>
-      <NTag v-if="question.bountyStatus === 'active'" size="small" type="warning" :bordered="false">
-        悬赏 {{ question.bountyPoints }}
-      </NTag>
-      <NTag v-if="question.status === 'resolved'" size="small" type="success" :bordered="false">已解决</NTag>
-      <button type="button" class="q-title" @click="emit('open', question.id)">{{ question.title }}</button>
+      <span v-if="question.status === 'resolved'" class="answer-status answer-status--resolved">
+        <span class="answer-dot" />
+        已解决
+      </span>
+      <span v-else-if="question.status === 'closed'" class="answer-status answer-status--closed">
+        <span class="answer-dot" />
+        已关闭
+      </span>
+      <span v-else class="answer-status answer-status--open">
+        <span class="answer-dot" />
+        待解决
+      </span>
+
+      <span v-if="question.isTop === '1'" class="answer-chip answer-chip--primary">置顶</span>
+      <span v-if="question.bountyStatus === 'active'" class="answer-chip answer-chip--warning">
+        悬赏 {{ question.bountyPoints }} 积分{{ bountyHint ? ` · ${bountyHint}` : '' }}
+      </span>
     </div>
 
     <div v-if="question.categoryName || question.tags.length" class="q-tags">
-      <NTag v-if="question.categoryName" size="small" type="primary" :bordered="false">
-        {{ question.categoryName }}
-      </NTag>
-      <NTag v-for="tag in question.tags" :key="tag" size="small" :bordered="false">{{ tag }}</NTag>
+      <span v-if="question.categoryName" class="answer-chip answer-chip--primary">{{ question.categoryName }}</span>
+      <span v-for="tag in question.tags" :key="tag" class="answer-chip">{{ tag }}</span>
     </div>
 
     <div class="q-foot">
       <div class="q-author">
-        <NAvatar :size="24" round>{{ avatarChar }}</NAvatar>
+        <span class="answer-avatar">{{ avatarChar }}</span>
         <span class="q-author-name">{{ question.authorName || '匿名用户' }}</span>
-        <span class="q-time">{{ question.createTime }}</span>
+        <span class="answer-meta">· {{ relativeTime(question.createTime) }}</span>
       </div>
       <div class="q-stats">
-        <span class="q-stat">
+        <span class="answer-count" :class="{ 'answer-count--hot': unanswered }">
           <NIcon :component="ChatboxOutline" :size="15" />
-          {{ question.answerCount }} 回答
+          {{ unanswered ? '待首答' : `${formatCount(question.answerCount)} 回答` }}
         </span>
-        <span class="q-stat">
+        <span class="answer-count">
           <NIcon :component="EyeOutline" :size="15" />
-          {{ question.viewCount }} 浏览
+          {{ formatCount(question.viewCount) }}
         </span>
-        <NButton
-          size="small"
-          :type="question.isLiked ? 'primary' : 'default'"
-          :secondary="question.isLiked"
+        <button
+          type="button"
+          class="q-like"
+          :class="{ 'q-like--on': question.isLiked }"
+          :aria-pressed="question.isLiked"
           @click="emit('like', question.id)"
         >
-          <template #icon>
-            <NIcon :component="likeIcon" />
-          </template>
-          {{ question.likeCount }}
-        </NButton>
+          <NIcon :component="likeIcon" :size="15" />
+          {{ formatCount(question.likeCount) }}
+        </button>
       </div>
     </div>
   </article>
@@ -73,16 +91,7 @@ const likeIcon = computed(() => (props.question.isLiked ? Heart : HeartOutline))
 
 <style scoped>
 .q-card {
-  padding: 14px 16px;
-  border: 1px solid rgba(128, 128, 128, 0.2);
-  border-radius: 8px;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.q-card:hover {
-  border-color: rgba(128, 128, 128, 0.4);
-  background: rgba(128, 128, 128, 0.04);
+  cursor: default;
 }
 .q-head {
   display: flex;
@@ -90,8 +99,12 @@ const likeIcon = computed(() => (props.question.isLiked ? Heart : HeartOutline))
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
+  margin-top: 8px;
 }
 .q-title {
+  /* 独占一行：块级盒 + 双行截断，不再是 flex 子项 */
+  display: -webkit-box;
+  width: 100%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -99,16 +112,14 @@ const likeIcon = computed(() => (props.question.isLiked ? Heart : HeartOutline))
   font-weight: 600;
   line-height: 1.5;
   text-align: left;
-  color: inherit;
+  color: var(--text-1);
   cursor: pointer;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1 1 auto;
-  min-width: 0;
 }
 .q-title:hover {
-  color: var(--primary-color, #18a058);
+  color: rgb(var(--primary-color));
 }
 .q-tags {
   display: flex;
@@ -122,36 +133,53 @@ const likeIcon = computed(() => (props.question.isLiked ? Heart : HeartOutline))
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .q-author {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 12px;
+  color: var(--text-2);
 }
 .q-author-name {
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 140px;
-}
-.q-time {
-  font-size: 12px;
-  opacity: 0.55;
 }
 .q-stats {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 13px;
+  font-size: 12px;
+  color: var(--text-3);
 }
-.q-stat {
+.q-like {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  opacity: 0.7;
+  padding: 3px 8px;
+  border: 1px solid var(--line-color);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 12px;
+  color: var(--text-3);
+  cursor: pointer;
   font-variant-numeric: tabular-nums;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+.q-like:hover {
+  color: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color) / 0.4);
+}
+.q-like--on {
+  color: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color) / 0.45);
+  background: rgb(var(--primary-color) / 0.08);
 }
 </style>

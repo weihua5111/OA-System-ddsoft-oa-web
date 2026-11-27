@@ -9,7 +9,7 @@
 import { request } from '@/service/request';
 import { uploadFile } from '@/service/api/system/personal-setting';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 合同主实体 */
 export interface SysContractInfo {
@@ -115,7 +115,7 @@ export interface ContractQuery {
   pageSize?: number;
 }
 
-// ==================== API 函数 ====================
+// API 函数
 
 /**
  * 获取合同列表

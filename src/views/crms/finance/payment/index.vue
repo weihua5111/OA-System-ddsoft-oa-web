@@ -11,7 +11,7 @@
  *
  * <p><b>工具栏</b>：添加 / 导入 / 导出 …… 排序 / 列表。
  * 原型没有「批量编辑」，也没有卡片视图，所以关掉这两个入口；
- * 「全选 / 反选 / 更多操作⌄」都在**底栏**（{@link CrmListFooter}），不在工具栏。
+ * 「全选 / 反选 / 更多操作⌄」都在底栏（{@link CrmListFooter}），不在工具栏。
  *
  * <p><b>列</b>：系统编号 / 关联订单 / 回款日期 / 回款期次 / 付款方式 / 审批状态 /
  * 回款金额 / 逾期状态 / 操作。
@@ -189,7 +189,7 @@ function handlePageSizeChange(next: number): void {
   loadData().catch(() => undefined);
 }
 
-/* ---------------- 表单弹窗 ---------------- */
+/* 表单弹窗 */
 
 const formShow = ref(false);
 const editingPayment = ref<CrmPayment | null>(null);
@@ -237,7 +237,7 @@ function handleRemove(row: CrmPayment): void {
   });
 }
 
-/* ---------------- 更多操作（勾选行生效） ---------------- */
+/* 更多操作（勾选行生效） */
 
 /**
  * 置顶动作（BP-14）。
@@ -367,7 +367,7 @@ function handleMoreSelect(key: string): void {
   }
 }
 
-/* ---------------- 全选 / 反选 ---------------- */
+/* 全选 / 反选 */
 
 function handleSelectAll(): void {
   checkedRowKeys.value = rows.value.map(row => row.id);
@@ -378,7 +378,7 @@ function handleInvert(): void {
   checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
 }
 
-/* ---------------- 列 ---------------- */
+/* 列 */
 
 const baseColumns = computed(() =>
   buildPaymentColumns(
@@ -444,7 +444,7 @@ onMounted(() => {
  * 工具栏「导入」：打开共享的批量导入向导。
  *
  * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域**支不支持**导入由后端声明（`GET /crm/import/modules`）——
+ * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
  * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
  */
 function handleImport(): void {

@@ -48,7 +48,7 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-// ==================== 状态 ====================
+// 状态
 const loading = ref(false);
 const detail = ref<Special | null>(null);
 const activeTab = ref('intro');
@@ -94,7 +94,7 @@ const fileList = computed<DataFile[]>(() => {
 // 相关专题列表
 const relatedSpecials = ref<Special[]>([]);
 
-// ==================== 方法 ====================
+// 方法
 
 /** 加载专题详情 */
 async function loadDetail() {
@@ -167,7 +167,7 @@ function goBack() {
   router.push('/specialSystem');
 }
 
-// ==================== 分享功能 ====================
+// 分享功能
 
 /** 打开分享弹窗 */
 function openShareModal() {
@@ -186,7 +186,7 @@ async function handleShare(type: string) {
   }
 }
 
-// ==================== 收藏功能 ====================
+// 收藏功能
 
 /** 收藏/取消收藏 */
 async function toggleCollect() {
@@ -211,7 +211,7 @@ async function toggleCollect() {
   }
 }
 
-// ==================== 附件下载功能 ====================
+// 附件下载功能
 
 /** 下载单个附件 */
 async function handleDownloadFile(file: DataFile) {
@@ -263,7 +263,7 @@ function goToRelatedSpecial(item: Special) {
   });
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadDetail();

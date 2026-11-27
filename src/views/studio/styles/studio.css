@@ -21,7 +21,7 @@
 .studio-help-menu__panel,
 .studio-context-menu,
 .studio-status-pop {
-  /* ===== 尺寸令牌（文档 06 §4.2）===== */
+  /* 尺寸令牌（文档 06 §4.2） */
   --studio-topbar-h: 48px;
   /* 面板内容区默认宽度：对齐旧版 design 素材面板 300px（Label 50px + Menu 300px）。20261008-chenweihua */
   --studio-panel-w: 300px;
@@ -42,7 +42,7 @@
   --studio-radius-md: 6px;
   --studio-radius-lg: 13px;
 
-  /* ===== 字体（文档 06 §4.5）=====
+  /* 字体（文档 06 §4.5）
      Figma 界面字号 11–13px，这是它「工具感」的来源；
      照搬 OA 后台的 14px 基准会让面板显得臃肿、单屏信息量骤减。 */
   --st-font: var(--font-sans);
@@ -55,7 +55,7 @@
   --st-motion-fast: 0.12s;
   --st-line-height: 1.5;
 
-  /* ===== 颜色令牌 — 浅色（默认，文档 06 §4.3）===== */
+  /* 颜色令牌 — 浅色（默认，文档 06 §4.3） */
   --st-bg: #ffffff;
   --st-bg-canvas: #e0e0e0;
   --st-bg-hover: #f0f0f0;
@@ -145,7 +145,7 @@
 }
 
 /*
- * 20261101-chenweihua：预览舞台的溢出策略 —— 画框放不下时**滚动**，而不是把画框压小。
+ * 20261101-chenweihua：预览舞台的溢出策略 —— 画框放不下时滚动，而不是把画框压小。
  * 之前是 overflow:hidden + 画框可收缩，小屏上画框被压到窗口大小、画布被裁掉一圈，
  * 用户看到的只有画布的一部分。
  * 滚动条挂在舞台上：整张画布都能滚到，尺寸仍是 100%（不缩放，观感不失真）。
@@ -157,7 +157,7 @@
   min-height: 0;
   display: flex;
   /*
-   * 20261101-chenweihua：这里刻意**不写** align-items/justify-content 居中。
+   * 20261101-chenweihua：这里刻意不写 align-items/justify-content 居中。
    * 溢出时 flex 的 center 对齐会把画框左上角推到滚动原点之外（滚不到，等于裁掉一块），
    * 居中改由画框自己的 `margin: auto` 完成：有富余空间才均分，没有空间时自动归零。
    */
@@ -218,9 +218,8 @@
   box-shadow: none;
 }
 
-/* ============================================================
+/*
    键盘焦点可见性（WCAG 2.4.7）
-   ============================================================
    背景：本模块有多处输入框为了「无原生描边」写了 outline:none，而 :focus-visible
    原先只有 2 处且仅覆盖右键菜单项。结果是 Tab 走一遍看不出焦点停在哪
    （首页搜索框、新建项目输入框、图层树单元格内编辑、命令面板搜索都没有反馈）。
@@ -247,7 +246,7 @@
   outline-offset: 1px;
 }
 
-/* ===== 颜色令牌 — 深色（文档 06 §4.3）===== */
+/* 颜色令牌 — 深色（文档 06 §4.3） */
 .studio-app[data-theme='dark'],
 .studio-home[data-theme='dark'],
 .studio-cheat-sheet[data-theme='dark'],
@@ -298,9 +297,9 @@
   --st-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
-/* ============================================================
+/*
    顶栏
-   ============================================================ */
+*/
 
 .studio-topbar {
   display: flex;
@@ -434,10 +433,10 @@
   background: var(--st-bg-hover);
 }
 
-/* ============================================================
+/*
    中部工具条（自 miro-whiteboard 迁移：34px 按钮 → 28px 适配顶栏 40px，
    pill 分组 + active 高亮 + has-menu 三角，快捷键见 TOOL_SHORTCUTS）
-   ============================================================ */
+*/
 .studio-toolbar {
   display: flex;
   flex: none;
@@ -2345,9 +2344,9 @@
   word-break: break-word;
 }
 
-/* ============================================================
+/*
    主体三栏
-   ============================================================ */
+*/
 
 .studio-body {
   display: flex;
@@ -3649,9 +3648,9 @@ textarea.studio-input,
   color: var(--st-text-3);
 }
 
-/* ============================================================
+/*
    画布
-   ============================================================ */
+*/
 
 .studio-canvas {
   position: relative;
@@ -4023,9 +4022,9 @@ textarea.studio-input,
   color: var(--st-text-2);
 }
 
-/* ============================================================
+/*
    底栏
-   ============================================================ */
+*/
 
 .studio-statusbar {
   display: flex;
@@ -4769,9 +4768,9 @@ textarea.studio-input,
   font-size: 14px;
 }
 
-/* ============================================================
+/*
    项目列表（首页）
-   ============================================================ */
+*/
 
 .studio-home {
   display: flex;
@@ -5123,9 +5122,9 @@ textarea.studio-input,
   border-color: var(--st-danger);
 }
 
-/* ============================================================
+/*
    M4：素材面板与 DOM 画布
-   ============================================================ */
+*/
 
 /* 搜索框：图标 + 输入框一体，focus 时描边高亮（Figma 式输入） */
 .studio-search {
@@ -5341,17 +5340,17 @@ textarea.studio-input,
 }
 
 .studio-viewport.is-readonly .studio-node {
-  /* 🔴 20261013-chenweihua：这一条是「预览页文字选不了」的真正修复点。
+  /*  20261013-chenweihua：这一条是「预览页文字选不了」的真正修复点。
    *
    * 前两轮只改了上面的 `.is-readonly { user-select: text }` 和 pointerdown 的
    * preventDefault，两处都对，但都不够——原因有两条，都实测过：
    *
    * 1) 根元素上带着 `draggable="true"`（es-drager 定位依赖它，见 DomNode.vue 注释）。
-   *    HTML5 原生拖拽一旦被浏览器激活，它会**接管整个 mousedown→mousemove 序列**，
+   *    HTML5 原生拖拽一旦被浏览器激活，它会接管整个 mousedown→mousemove 序列，
    *    实测 `selectstart` 事件根本不触发，`window.getSelection()` 恒为空。
    *    而 `@dragstart.prevent` 拦不住这个：preventDefault 发生在 dragstart，
    *    此时浏览器已经进入拖拽模式、划选早已被抑制。
-   *    ⚠️ 不能靠去掉 draggable 来解决：实测去掉后所有节点 left/top 归零、
+   *  不能靠去掉 draggable 来解决：实测去掉后所有节点 left/top 归零、
    *    全部堆到画布左上角（注释里那条 `!important` 规则是真实存在的）。
    *    `-webkit-user-drag: none` 能保留定位，但仍划不动（实测 len=0）——
    *    说明抑制划选的不止 draggable 一条。
@@ -5362,7 +5361,7 @@ textarea.studio-input,
    * 实测对照（真鼠标拖选，判据=window.getSelection().length）：
    *   基线                          → 0
    *   draggable=false + CSS 兜坐标  → 7（要动用坐标兜底，风险高）
-   *   本规则（保留 draggable）       → 66 ✅
+   *  本规则（保留 draggable） → 66
    *
    * 用后代通配 `*` 而非只写 `.studio-node`：业务组件内部的文字元素
    * （h2/span/div…）各自可能被第三方库声明过 user-select，
@@ -5372,12 +5371,12 @@ textarea.studio-input,
   -webkit-user-select: text;
 }
 
-/* 后代通配放行 user-select —— 上一轮实测的关键一条，**只管 user-select，不碰 cursor**。
+/* 后代通配放行 user-select —— 上一轮实测的关键一条，只管 user-select，不碰 cursor。
  *
- * ⚠️ 20261014-chenweihua 踩坑记录：这条规则原先还带 `cursor: auto`，
+ *  20261014-chenweihua 踩坑记录：这条规则原先还带 `cursor: auto`，
  * 它把页面上所有元素（含 <button>/<a>）的光标按 auto 重算，
  * 按钮自己的 pointer 被盖掉 → 显示默认箭头。而它当初存在的意义只是 user-select。
- * ⇒ 修按钮光标时**只删 cursor 那一行，别连 user-select 一起删**，
+ * ⇒ 修按钮光标时只删 cursor 那一行，别连 user-select 一起删，
  * 否则深层文字（业务组件内 h2/span/div）会退回不可选，把上一轮的成果回退掉。 */
 .studio-viewport.is-readonly .studio-world,
 .studio-viewport.is-readonly .studio-world * {
@@ -5387,7 +5386,7 @@ textarea.studio-input,
 
 /* 20261014-chenweihua 修：原先这里有两条通配
  * `.is-readonly .studio-world, .is-readonly .studio-world * { cursor: auto }`，
- * 把页面上**所有**元素的光标统一按 auto 重算了一遍 —— 于是 <button>/<a> 自己的
+ * 把页面上所有元素的光标统一按 auto 重算了一遍 —— 于是 <button>/<a> 自己的
  * `cursor: pointer` 被盖掉，按钮显示成默认箭头，与普通网页不符
  * （上一轮修「禁止符」时引入的回归）。
  *
@@ -5397,7 +5396,7 @@ textarea.studio-input,
  * 及其后代通配承担，此处不再重复。
  */
 
-/* 🔴 20261014-chenweihua：交互元素在预览态必须仍是手型。
+/*  20261014-chenweihua：交互元素在预览态必须仍是手型。
  *
  * 为什么需要显式写：① 第三方业务 Viewer 里的按钮未必声明了 cursor；
  * ② 节点根若被外部规则声明了 cursor（如锁定态 not-allowed），会继承到整棵子树。
@@ -5905,10 +5904,10 @@ textarea.studio-input,
   opacity: 0.7;
 }
 
-/* ============================================================
+/*
    图片裁剪框（D3-3.18，非破坏式）。20260929-chenweihua
    挂在 .world 之外：层随节点旋转，手柄是屏幕像素，不随缩放变粗。
-   ============================================================ */
+*/
 .studio-crop {
   position: absolute;
   pointer-events: none;
@@ -5952,9 +5951,9 @@ textarea.studio-input,
   cursor: nesw-resize;
 }
 
-/* ============================================================
+/*
    标尺区（文档 11 §4 / 15）
-   ============================================================ */
+*/
 
 .studio-ruler-area {
   position: relative;
@@ -6047,9 +6046,9 @@ textarea.studio-input,
   outline: 1px dashed var(--st-accent);
 }
 
-/* ============================================================
+/*
    右面板属性面板 —— Figma UI3 风格重构
-   ============================================================ */
+*/
 
 /* 面板内容区：更贴 Figma 的紧凑内边距。20260923-chenweihua */
 .studio-panel__content {
@@ -6059,7 +6058,7 @@ textarea.studio-input,
   padding: 8px 10px 16px;
 }
 
-/* ============================================================
+/*
    属性分组折叠：Figma 风格可折叠属性区（与左面板分类折叠统一口径）。
    20261012-chenweihua（UI 精致化）：标题不再是一行裸文字 ——
      1. 负外边距 + 圆角，hover 时高亮铺满整行（原先只有文字变色，
@@ -6067,7 +6066,7 @@ textarea.studio-input,
      2. 上边距 + 顶部分隔线，把「位置/尺寸/外观/填充…」在视觉上切成块，
         折叠后也不会和上一组的残留内容粘在一起；
      3. padding 6px→7px，点击热区从 24px 抬到 28px。
-   ============================================================ */
+*/
 .studio-attr-section__head {
   display: flex;
   align-items: center;
@@ -6102,7 +6101,7 @@ textarea.studio-input,
 
 /* 面板内第一个分组不画分隔线，也不留上间距（否则顶部凭空多一道横线）。
  * 20261030-chenweihua 说明：新增的三组折叠头 —— 超链接（.studio-group 内）、
- * 自动布局与尺寸模式（.studio-auto-layout-panel 内）—— **故意不并入**本例外。
+ * 自动布局与尺寸模式（.studio-auto-layout-panel 内）—— 故意不并入本例外。
  * 它们都不是外观面板的第一组，上方总有内容，保留分隔线才与同级的
  * 填充/外观/描边… 各组的观感一致；把它们泛化成 `:first-child` 反而会让
  * 「位置 → 超链接」之间凭空少一道线。 */
@@ -6337,9 +6336,9 @@ textarea.studio-input,
   overflow-wrap: anywhere;
 }
 
-/* ============================================================
+/*
    画布背景层（M6）
-   ============================================================ */
+*/
 
 /* 背景层是「画布内容」，挂在 .world 内，必须与画布逻辑尺寸等大。
    不能用 inset:0 —— 左右同时给 0 会与显式 width 冲突，部分浏览器下宽度会被拉伸。 */
@@ -6360,13 +6359,13 @@ textarea.studio-input,
   height: 100%;
 }
 
-/* ============================================================
+/*
    属性面板控件（M6）
-   ============================================================ */
+*/
 
-/* ============================================================
+/*
    属性行：Figma 风格标签 + 控件组
-   ============================================================ */
+*/
 
 .studio-prop {
   display: flex;
@@ -6675,7 +6674,7 @@ textarea.studio-input,
   justify-content: flex-end;
 }
 
-/* ============================================================
+/*
    输入控件：更大的圆角、更柔和的边框、focus 高亮
    20261012-chenweihua（UI 精致化）：
      1. 高度 24→26px。24px 低于 WCAG 2.5.8 建议的 24px 最小目标边长
@@ -6684,7 +6683,7 @@ textarea.studio-input,
         深色主题下会和 --st-control-bg 混成一片看不出边界；
      3. focus 环从 1px 抬到 2px + 微弱外扩，和顶部 :focus-visible 兜底一致；
      4. 数字框用等宽数字（tabular-nums），避免 scrub 时字宽跳动导致左右抖。
-   ============================================================ */
+*/
 
 .studio-input,
 .studio-select {
@@ -6938,9 +6937,9 @@ textarea.studio-input,
   padding: 0 2px;
 }
 
-/* ============================================================
+/*
    色板与取色器
-   ============================================================ */
+*/
 
 .studio-color {
   width: 100%;
@@ -7043,9 +7042,9 @@ textarea.studio-input,
   pointer-events: none;
 }
 
-/* ============================================================
+/*
    自研取色面板（SV 方块 + 色相条 + 透明条）。20261002-chenweihua
-   ============================================================ */
+*/
 
 .studio-picker {
   display: flex;
@@ -7214,9 +7213,9 @@ textarea.studio-input,
   width: auto;
 }
 
-/* ============================================================
+/*
    渐变编辑器
-   ============================================================ */
+*/
 
 .studio-gradient__presets {
   display: flex;
@@ -7277,9 +7276,9 @@ textarea.studio-input,
   box-shadow: 0 0 0 2px var(--st-accent-weak);
 }
 
-/* ============================================================
+/*
    背景类型与作用域
-   ============================================================ */
+*/
 
 .studio-bg-types {
   display: grid;
@@ -7337,9 +7336,9 @@ textarea.studio-input,
   border-top: 1px solid var(--st-border);
 }
 
-/* ============================================================
+/*
    下拉菜单（面板显隐菜单）
-   ============================================================ */
+*/
 
 .studio-dropdown {
   position: relative;
@@ -7405,9 +7404,9 @@ button.studio-dropdown__item {
   font-variant-numeric: tabular-nums;
 }
 
-/* ============================================================
+/*
    页面切换（顶栏 U2）
-   ============================================================ */
+*/
 
 .studio-page-switcher {
   position: relative;
@@ -7594,7 +7593,7 @@ button.studio-dropdown__item {
   white-space: nowrap;
 }
 
-/* ===== 结构导航器（文档 17 N1）===== */
+/* 结构导航器（文档 17 N1） */
 .studio-panel__content.is-nav {
   padding: 0;
   display: flex;
@@ -8122,9 +8121,8 @@ button.studio-dropdown__item {
   box-shadow: inset 0 0 0 1px var(--st-accent);
 }
 
-/* ============================================================
+/*
    动效降级（prefers-reduced-motion）
-   ============================================================
    放在文件末尾：要压过全表所有 animation / transition，靠的是「同特异性下后出现」。
    插在中间会被后面任意一条同选择器规则盖回去，那样等于没写。
 
@@ -8141,13 +8139,13 @@ button.studio-dropdown__item {
   }
 }
 
-/* ============================================================
+/*
  * 2026-10-10 chenweihua：naive-ui 浮层 z-index 修正
  *
  * 根因（关键）：
  *   - .studio-cheat-sheet（含 BizConfigDialog）z-index=12000；
  *   - naive-ui 的浮层（Popover / ColorPicker 面板 / Select 菜单）由 vueuc 的
- *     <VBinder> 渲染，真正承载 z-index 的元素是 **`.v-binder-follower-container`**：
+ *     <VBinder> 渲染，真正承载 z-index 的元素是 `.v-binder-follower-container`：
  *       .v-binder-follower-container   ← zindexable 指令在此写 inline style.zIndex（从 2000 起）
  *         └ .v-binder-follower-content ← 用 transform: translateX/Y 定位（自身形成层叠上下文）
  *             └ .n-popover            ← 之前只改了这里，改不动外层，故无效
@@ -8161,7 +8159,7 @@ button.studio-dropdown__item {
  *
  * 影响面：v-binder-follower-container 是所有 naive-ui 浮层的统一外壳，
  * 提升到 13000 只会让它们「更靠上」——这本来就是浮层应有的表现，无副作用。
- * ============================================================ */
+*/
 .v-binder-follower-container,
 .v-binder-follower-content,
 .n-color-picker-panel,
@@ -8171,11 +8169,11 @@ button.studio-dropdown__item {
   z-index: 13000 !important;
 }
 
-/* ============================================================
+/*
    预览态真 HTML 控件（20261013-chenweihua）
    与 .studio-node__form-control（div+span 假控件）并存，互斥条件是 readonly。
    视觉口径对齐假控件：同样的 border/radius/padding，字号由 formControlStyle() 内联给。
-   ============================================================ */
+*/
 
 .studio-node__form--live {
   /* 必须覆盖 .studio-node__form 的 pointer-events:none —— 那条是假控件时代
@@ -8490,7 +8488,7 @@ button.studio-dropdown__item {
   opacity: 0.45;
 }
 
-/* ============================================================
+/*
  * 预览态：抹掉 es-drager 的 disabled 副作用
  * 20261013-chenweihua
  *
@@ -8508,7 +8506,7 @@ button.studio-dropdown__item {
  * disabled 的代价是 `.es-drager.disabled{opacity:.4;cursor:not-allowed!important}`
  * 会把整个节点洗白 —— 所以下面必须把它改回来，否则修好装饰反而把页面弄花。
  *
- * ⚠️ cursor 必须带 !important：库里那条 not-allowed 自己就写了 !important，
+ *  cursor 必须带 !important：库里那条 not-allowed 自己就写了 !important，
  * 而 CSS 里「作者的 !important」>「普通声明」，同权重下不带 !important 的
  * 覆盖会输给它。上一版这里漏了 !important，结果是 opacity 被改回来了、
  * 光标仍是禁止形状 —— 表现为「预览页鼠标一放上去就变禁止符」，
@@ -8516,15 +8514,15 @@ button.studio-dropdown__item {
  *
  * 光标值的取舍：预览页要表现得像网页，因此给 auto（由元素自身与后代决定，
  * 链接/按钮自己会变成 pointer，文字变成 text），而不是一律 default。
- * ============================================================ */
+*/
 .studio-node.disabled,
 .studio-node.es-drager.disabled {
   opacity: 1;
   /* 20261014-chenweihua：这里必须保留 auto（原先就是 auto，保持不变），但要理解它为什么
-     不影响按钮 —— cursor 是**继承**属性：auto 在节点根上只是给「没有自己声明 cursor 的
+     不影响按钮 —— cursor 是继承属性：auto 在节点根上只是给「没有自己声明 cursor 的
      后代」兜底（如纯文字节点 → I 型光标）；button/a 一旦由下方规则显式声明 pointer，
      就赢过继承值，与这里的 auto 无关。
-     ⚠️ 反过来把这里写成 pointer 是错的：那会让整棵子树的文字也变手型，满屏手形光标。 */
+      反过来把这里写成 pointer 是错的：那会让整棵子树的文字也变手型，满屏手形光标。 */
   cursor: auto !important;
 }
 

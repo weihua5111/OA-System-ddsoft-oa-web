@@ -51,7 +51,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ========== 响应式数据 ==========
+// 响应式数据
 
 /** 弹窗显示状态 */
 const show = computed({
@@ -147,7 +147,7 @@ const filteredAppList = computed(() => {
   return appList.value.filter(a => a.name?.toLowerCase().includes(kw));
 });
 
-// ========== API 请求 ==========
+// API 请求
 
 /**
  * 获取应用列表
@@ -186,7 +186,7 @@ function normalizeAppList(res: any): any[] {
     }));
 }
 
-// ========== 事件处理 ==========
+// 事件处理
 
 /**
  * 切换成员选择（OrgCollapse @select 事件）
@@ -301,7 +301,7 @@ function resetForm() {
   folderSelectedKeys.value = [];
 }
 
-// ========== 应用选择相关 ==========
+// 应用选择相关
 
 /** 打开应用选择弹窗 */
 function openAppSelect(type: number) {
@@ -366,7 +366,7 @@ function hasAvatar(user: any): boolean {
   return Boolean(user.avatar || user.photo);
 }
 
-// ========== 群文件夹选择 ==========
+// 群文件夹选择
 
 /** 打开群文件夹选择器（每次打开重新拉取目录，保证目录是最新的） */
 async function openFolderPicker() {
@@ -452,7 +452,7 @@ function getAppIcon(app: any): string {
   return `/${icon.replace(/^\//, '')}`;
 }
 
-// ========== 监听器 ==========
+// 监听器
 
 /** 监听弹窗打开 */
 watch(

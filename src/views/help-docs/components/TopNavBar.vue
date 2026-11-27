@@ -40,7 +40,7 @@ function search() {
   router.push(`/help-docs/category/all?q=${encodeURIComponent(keyword.value.trim())}`);
 }
 
-// ==================== 顶栏展示 ====================
+// 顶栏展示
 
 /** 文库名称：配置为空时回退到默认文案 */
 const displayName = computed(() => config.value.name?.trim() || '帮文库');
@@ -186,7 +186,7 @@ function subsHeightStyle(count: number) {
   };
 }
 
-// ==================== 文库配置弹框 ====================
+// 文库配置弹框
 
 const showConfig = ref(false);
 const saving = ref(false);
@@ -221,7 +221,7 @@ async function openConfig() {
   showConfig.value = true;
 }
 
-// ---- 文件夹选择（复用文件管理器的 FileSelector，只选文件夹） ----
+// 文件夹选择（复用文件管理器的 FileSelector，只选文件夹）
 const pickerVisible = ref(false);
 const pickerMode = ref<'common' | 'hot'>('common');
 
@@ -261,7 +261,7 @@ function clearCommonFolder() {
   draft.value.commonFolder = null;
 }
 
-// ---- logo 上传（走统一附件上传，存相对路径） ----
+// logo 上传（走统一附件上传，存相对路径）
 const logoUploading = ref(false);
 
 async function handleLogoPick(event: Event) {

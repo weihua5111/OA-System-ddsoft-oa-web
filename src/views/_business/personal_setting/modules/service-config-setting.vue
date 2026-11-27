@@ -78,7 +78,7 @@ const pagination = reactive({
   total: 0
 });
 
-// ========== 数据结构定义 ==========
+// 数据结构定义
 // 【对齐旧tr第351-378行】purchaseObj初始值结构
 
 /** 采购平台列表项 */
@@ -164,7 +164,7 @@ interface AuthorityData {
   roleList: any[];
 }
 
-// ========== 表格数据 ==========
+// 表格数据
 
 const tableList = ref<ProcurementPlatform[]>([]);
 
@@ -186,7 +186,7 @@ const columns = [
   }
 ];
 
-// ========== 表单数据 ==========
+// 表单数据
 // 【对齐旧tr第395行】purchaseData数据结构
 
 // 主表单数据
@@ -255,7 +255,7 @@ const purchaseList = ref<PurchaseListItem[]>([
   }
 ]);
 
-// ========== 选择器数据 ==========
+// 选择器数据
 
 // 栏目列表
 const columnList = ref<any[]>([]);
@@ -272,7 +272,7 @@ const InterfaceList = ref<any[]>([]);
 // 应用列表
 const appList = ref<any[]>([]);
 
-// ========== 选择器状态 ==========
+// 选择器状态
 
 // 应用选择器状态
 const selectType = ref('');
@@ -288,7 +288,7 @@ const formData = ref<AuthorityData>({
   roleList: []
 });
 
-// ========== 文件上传 ==========
+// 文件上传
 // 【对齐旧tr第332行】fileAction地址，对齐旧tr的'/api/admin/FileUploadServer/uploadFile'
 const loadingUpload = ref(false);
 // 【对齐旧tr第332行】fileAction带/api前缀
@@ -301,7 +301,7 @@ const headers = { userAccessToken: getSessionToken() };
 const previewVisible = ref(false);
 const previewImage = ref('');
 
-// ========== 初始化加载 ==========
+// 初始化加载
 
 onMounted(() => {
   loadData();
@@ -311,7 +311,7 @@ onMounted(() => {
   loadAppList();
 });
 
-// ========== 数据加载 ==========
+// 数据加载
 
 async function loadData() {
   tableLoading.value = true;
@@ -390,7 +390,7 @@ async function loadAppList() {
   }
 }
 
-// ========== 表格操作 ==========
+// 表格操作
 
 function handlePageChange(page: number) {
   pagination.page = page;
@@ -511,7 +511,7 @@ async function handleDelete(id: number | string | undefined) {
   }
 }
 
-// ========== 表单重置 ==========
+// 表单重置
 
 function resetPurchaseObj() {
   // 【对齐旧tr第437-465行】resetPurchaseObj函数，无twoCarouseId字段
@@ -576,7 +576,7 @@ function resetCensusList() {
   purcloumCensusList.value = [createEmptyCensusItem()];
 }
 
-// ========== 保存 ==========
+// 保存
 // 【对齐旧tr第511-527行】onSaveData函数逻辑
 
 async function handleSave() {
@@ -614,7 +614,7 @@ async function handleSave() {
   }
 }
 
-// ========== 应用选择器 ==========
+// 应用选择器
 // 【对齐旧tr第541-583行】getUserApp和apptusr函数
 
 // 【对齐旧tr第564-576行】用于动态访问数据的映射
@@ -677,7 +677,7 @@ function handleAppSelected(users: any[]) {
   }
 }
 
-// ========== 权限设置 ==========
+// 权限设置
 // 【对齐旧tr第678-698行】权限设置函数
 
 function showPermissions(item: PurchaseListItem, type: string, index: number | string) {
@@ -716,7 +716,7 @@ function handleAuthorityClose(userList: any[], deptList: any[], roleList: any[])
   authorityVisible.value = false;
 }
 
-// ========== 应用分类增删 ==========
+// 应用分类增删
 // 【对齐旧tr第725-752行】addAppClassify和delAppClassify函数
 
 function addAppClassify(index: number, type: string) {
@@ -766,7 +766,7 @@ function delAppClassify(index: number, id: any, type: string) {
   }
 }
 
-// ========== 图片上传 ==========
+// 图片上传
 // 【对齐旧tr第597-616行】changeUpload函数
 
 function beforeUpload(file: File) {
@@ -861,7 +861,7 @@ function deleteUpload(type: string, index?: number | string) {
   }
 }
 
-// ========== 图片预览 ==========
+// 图片预览
 // 【对齐旧tr第653-656行】openImage函数
 
 function openImagePreview(url: string) {
@@ -877,7 +877,7 @@ function openImage(url: string) {
   openImagePreview(url);
 }
 
-// ========== 统计项方法 ==========
+// 统计项方法
 
 function addCensusItem() {
   purcloumCensusList.value.push(createEmptyCensusItem());
@@ -889,7 +889,7 @@ function removeCensusItem(index: number) {
   }
 }
 
-// ========== 选择器过滤 ==========
+// 选择器过滤
 
 function filterOption(input: string, option: any) {
   return (option.label?.toLowerCase() || '').includes(input.toLowerCase());

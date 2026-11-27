@@ -9,7 +9,7 @@
  * 负责人员 / 参与人员 / 开始时间 / 结束时间。
  *
  * <p>后端 `CampaignQuery` 支持 keyword / campaignType / status / ownerId / deptId
- * 与一组日期区间（落在 **start_time** 上），没有 creatorId、也没有独立的参与人员入参，
+ * 与一组日期区间（落在 start_time 上），没有 creatorId、也没有独立的参与人员入参，
  * 所以「发布人员 / 参与人员」这两个条件后端表达不了 —— 页面上如实写明，不给假筛选。
  */
 import type { CrmCampaignQuery, CrmCampaignStatus } from '@/types/api/crms';

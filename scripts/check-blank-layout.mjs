@@ -9,7 +9,7 @@
  *   「消息 /wecom/chat」「基础设置 /svc/basic」全是同一个坑，每出现一次就要改一次路由）。
  *
  *   本仓原本有 56 条 layout.blank 路由，等于 56 个「菜单里配了也不生效」的暗坑。
- *   现在把语义收敛成一条：**默认全屏用 meta.standalone 表达，布局一律用 layout.base**，
+ *   现在把语义收敛成一条：默认全屏用 meta.standalone 表达，布局一律用 layout.base，
  *   blank 只保留给「永远不会出现在菜单里」的匿名页与整块全屏设计器。
  *   独立访问页名单（src/constants/standalone-routes.ts）不再是手工维护，
  *   而是由 migrate 工具从路由表派生 —— 路由声明就是唯一事实来源。
@@ -43,7 +43,7 @@ const STANDALONE_LIST_FILE = path.join(ROOT, 'src/constants/standalone-routes.ts
 /**
  * 允许继续使用 layout.blank$view.X 的路径（静态前缀精确匹配）。
  *
- * 判据只有一条：**这个页面永远不可能被菜单/标签栏打开**。
+ * 判据只有一条：这个页面永远不可能被菜单/标签栏打开。
  * 一旦它出现在菜单里，就必须是 layout.base + meta.standalone —— 全屏观感与 blank 完全一致
  * （BaseLayout 的全屏分支对 standalone 页面复刻的就是 BlankLayout 的容器），但多了菜单 tab 能力。
  * 反过来说，登记在这里的页面如果被配进菜单，就是"打开方式不生效"的隐患，所以宁缺毋滥。

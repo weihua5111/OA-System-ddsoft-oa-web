@@ -82,7 +82,7 @@ function formatNumber(value: number | undefined | null): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== Type Definitions ====================
+// Type Definitions
 
 /** Acceptance Result Type */
 type AcceptanceResult = 'qualified' | 'unqualified' | 'pending';
@@ -170,7 +170,7 @@ interface RenewalReminder {
   isEnabled: boolean;
 }
 
-// ==================== Constants ====================
+// Constants
 
 /** Acceptance Result Map */
 const ACCEPTANCE_RESULT_MAP: Record<
@@ -205,7 +205,7 @@ const RENEWAL_STATUS_MAP: Record<
   expired: { label: '已到期', type: 'error' }
 };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** Contract ID */
@@ -226,7 +226,7 @@ interface Props {
   editable?: boolean;
 }
 
-// ==================== Reactive Data ====================
+// Reactive Data
 
 const message = useMessage();
 
@@ -263,7 +263,7 @@ const evaluationRules = {
   overallScore: [{ required: true, type: 'number', min: 1, message: '请为整体满意度评分', trigger: 'blur' }]
 };
 
-// ==================== Computed Properties ====================
+// Computed Properties
 
 /** Summary Statistics */
 const summaryStats = computed(() => {
@@ -346,7 +346,7 @@ const daysUntilExpiry = computed(() => {
   return Math.ceil(diff / (1000 * 60 * 60 * 24));
 });
 
-// ==================== Table Columns ====================
+// Table Columns
 
 /** Evaluation Table Columns */
 const evaluationColumns = computed<DataTableColumns<SatisfactionEvaluation>>(() => [
@@ -524,7 +524,7 @@ const experienceColumns = computed<DataTableColumns<ExperienceRecord>>(() => [
   }
 ]);
 
-// ==================== Methods ====================
+// Methods
 
 /** Generate Acceptance Report */
 function handleGenerateReport() {

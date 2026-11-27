@@ -60,7 +60,7 @@ import {
   TimeOutline
 } from '@vicons/ionicons5';
 
-// ==================== Types ====================
+// Types
 
 /** Signatory Info */
 interface Signatory {
@@ -163,7 +163,7 @@ const emit = defineEmits<{
   (e: 'select-user'): void;
 }>();
 
-// ==================== Constants ====================
+// Constants
 
 /** Signatory Status Map */
 const STATUS_MAP: Record<
@@ -205,7 +205,7 @@ const ACTION_MAP: Record<
   cancel: { label: '已取消', type: 'error', color: '#d03050' }
 };
 
-// ==================== Props & Emits ====================
+// Props & Emits
 
 interface Props {
   /** Contract ID */
@@ -230,7 +230,7 @@ interface Props {
   loading?: boolean;
 }
 
-// ==================== Reactive Data ====================
+// Reactive Data
 
 const message = useMessage();
 
@@ -299,7 +299,7 @@ const signingSteps = computed(() => {
   return { steps, currentStep };
 });
 
-// ==================== Computed ====================
+// Computed
 
 /** Signatory Progress */
 const signingProgress = computed(() => {
@@ -520,7 +520,7 @@ const recordColumns = computed<DataTableColumns<SigningRecord>>(() => [
   }
 ]);
 
-// ==================== Methods ====================
+// Methods
 
 /** Open Add Signatory Drawer */
 function openAddSignatoryDrawer() {

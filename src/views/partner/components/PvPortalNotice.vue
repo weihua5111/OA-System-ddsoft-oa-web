@@ -7,7 +7,7 @@ import { type PortalMessage, markAllRead, markRead, messagesOf, ptdb, unreadCoun
 
 const pid = computed(() => ptdb.partnerId);
 
-// ---------------------------------------------------------------- 公告
+// 公告
 const noticeTagType: Record<string, 'default' | 'info' | 'success' | 'warning'> = {
   政策: 'warning',
   产品: 'info',
@@ -21,7 +21,7 @@ const noticesSorted = computed(() =>
   })
 );
 
-// ---------------------------------------------------------------- 消息中心
+// 消息中心
 const onlyUnread = ref(false);
 const filteredMessages = computed(() => {
   const list = messagesOf(pid.value);

@@ -6,9 +6,7 @@ import { reactive } from 'vue';
 import { db, pushToast } from './store';
 import { blockSpecializedWrite } from './source';
 
-// ============================================================
 // 类型
-// ============================================================
 
 /** 询价单状态：草稿 → 报价中 → 定标中 → 已定标（可取消 / 过期） */
 export type RfqStatus = 'draft' | 'quoting' | 'evaluating' | 'awarded' | 'cancelled' | 'expired';
@@ -89,9 +87,7 @@ export interface Award {
   awardedAt: string;
 }
 
-// ============================================================
 // 字典
-// ============================================================
 
 export const rfqStatusLabel: Record<RfqStatus, string> = {
   draft: '草稿',
@@ -131,9 +127,7 @@ export const SCORE_WEIGHT = { price: 0.6, lead: 0.25, term: 0.15 };
 /** 报价有效期短于该天数即视为过期 */
 export const QUOTE_VALID_DAYS = 30;
 
-// ============================================================
 // 种子数据
-// ============================================================
 
 function pad(n: number, len = 3): string {
   return String(n).padStart(len, '0');
@@ -736,9 +730,7 @@ export const awardSeed: Award[] = [
   }
 ];
 
-// ============================================================
 // 状态与动作
-// ============================================================
 
 export const sdb = reactive({
   rfqs: rfqSeed.map(r => ({ ...r, items: r.items.map(i => ({ ...i })) })) as Rfq[],
@@ -768,9 +760,7 @@ function partnerName(id: string): string {
   return db.partners.find(p => p.id === id)?.shortName ?? id;
 }
 
-// ============================================================
 // 派生口径（比价矩阵与指标卡统一用这里的函数，页面不得自算）
-// ============================================================
 
 /** 某条报价的总价（万元，未税） */
 export function quoteTotalAmount(quote: RfqQuote): number {
@@ -879,9 +869,7 @@ export function sourcingMetrics(): {
   };
 }
 
-// ============================================================
 // 动作
-// ============================================================
 
 /** 新建询价单：草稿态，金额按目标价估算 */
 export async function createRfq(input: {

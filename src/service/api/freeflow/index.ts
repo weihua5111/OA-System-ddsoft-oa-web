@@ -8,7 +8,7 @@
  */
 import { request } from '@/service/request';
 
-/** ==================== 类型定义 ==================== */
+/** 类型定义 */
 
 /** 应用分类 */
 export interface AppGroup {
@@ -181,7 +181,7 @@ export interface BtnConfig {
   [key: string]: any;
 }
 
-/** ==================== 应用分类 API (AppClassifyController) ==================== */
+/** 应用分类 API (AppClassifyController) */
 
 /**
  * 查询分类列表（树形）
@@ -243,7 +243,7 @@ export function fetchListByIds(groupIds: string) {
   });
 }
 
-// ==================== 应用 API (AppController + FormApplicationController) ====================
+// 应用 API (AppController + FormApplicationController)
 
 /**
  * 查询应用列表
@@ -385,7 +385,7 @@ export function fetchInitApp(appId: string, source?: string) {
   });
 }
 
-// ==================== 业务应用 API (FormApplicationController) ====================
+// 业务应用 API (FormApplicationController)
 
 /**
  * 获取全部流程统计（角标统计）
@@ -456,7 +456,7 @@ export function fetchQuickAppDetail(id: string) {
   });
 }
 
-// ==================== 快速应用 API ====================
+// 快速应用 API
 
 /**
  * 获取我的快速应用列表
@@ -492,7 +492,7 @@ export function fetchDeleteQuickApp(data: { appId: string }) {
   });
 }
 
-// ==================== 字典和数据源 API ====================
+// 字典和数据源 API
 
 /**
  * 获取字典值列表
@@ -536,7 +536,7 @@ export function fetchDataOptionList() {
   });
 }
 
-// ==================== 应用用户和按钮配置 API ====================
+// 应用用户和按钮配置 API
 
 /**
  * 获取应用用户列表

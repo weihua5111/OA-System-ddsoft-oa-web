@@ -38,7 +38,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { AddOutline, EllipsisHorizontalOutline, RefreshOutline } from '@vicons/ionicons5';
 import { type TableRowData, mockTableCountData, mockTableRowData } from './mock-data';
 
-// ==================== 类型定义 ====================
+// 类型定义
 
 /** 面板类型 */
 type TableType = 'flowForm' | 'normal';
@@ -54,7 +54,7 @@ interface TabOption {
   badgeColor?: string;
 }
 
-// ==================== Props定义 ====================
+// Props定义
 
 interface Props {
   /** 面板类型: flowForm-流程表单类型, normal-普通类型 */
@@ -83,7 +83,7 @@ const props = withDefaults(defineProps<Props>(), {
   fixedTab: undefined
 });
 
-// ==================== Emits定义 ====================
+// Emits定义
 
 const emit = defineEmits<{
   (e: 'refresh'): void;
@@ -95,7 +95,7 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 /** 加载状态 */
 const loading = ref(false);
@@ -127,7 +127,7 @@ const countList = ref({
   timedOutNum: 0 // 已超时
 });
 
-// ==================== Tab配置 - 对齐j前端 ====================
+// Tab配置 - 对齐j前端
 
 /** 普通类型 Tab配置 - 对应 tablePlanel.vue 的非flowForm模式 */
 const normalTabOptions: TabOption[] = [
@@ -155,7 +155,7 @@ const tabOptions = computed(() => {
   return props.tableType === 'flowForm' ? flowFormTabOptions : normalTabOptions;
 });
 
-// ==================== 角标颜色获取 - 对齐j前端样式 ====================
+// 角标颜色获取 - 对齐j前端样式
 
 /**
  * 获取Tab角标数量
@@ -183,7 +183,7 @@ function getBadgeType(tab: TabOption): 'error' | 'warning' | 'success' | 'info' 
   }
 }
 
-// ==================== 表格列定义 - 对齐j前端 ====================
+// 表格列定义 - 对齐j前端
 
 /**
  * 表格列定义
@@ -282,7 +282,7 @@ const columns = computed<DataTableColumns<TableRowData>>(() => [
   }
 ]);
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 /**
  * 加载角标数量 - 使用Mock数据
@@ -434,7 +434,7 @@ function handleMore() {
   }
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   // 如果指定了固定tab，使用固定tab
@@ -445,7 +445,7 @@ onMounted(() => {
   loadTableData();
 });
 
-// ==================== 暴露方法 ====================
+// 暴露方法
 
 defineExpose({
   loadTableData,
@@ -525,12 +525,12 @@ defineExpose({
 </template>
 
 <style scoped>
-/* ==================== 布局样式 ==================== */
+/* 布局样式 */
 .table-panel {
   width: 100%;
 }
 
-/* ==================== Tab区域样式 - 对齐j前端 ==================== */
+/* Tab区域样式 - 对齐j前端 */
 .panel-tabs-wrapper {
   display: flex;
   align-items: center;
@@ -567,7 +567,7 @@ defineExpose({
   margin-right: 4px;
 }
 
-/* ==================== 角标样式 - 对齐j前端 ==================== */
+/* 角标样式 - 对齐j前端 */
 :deep(.tab-badge) {
   font-size: 10px;
   line-height: 1;
@@ -579,7 +579,7 @@ defineExpose({
  * 被退回/被催办/即将超时/已超时: color: #FFD754 - 黄色
  */
 
-/* ==================== 右上角操作按钮 ==================== */
+/* 右上角操作按钮 */
 .header-actions {
   display: flex;
   align-items: center;
@@ -591,7 +591,7 @@ defineExpose({
   padding: 4px 8px;
 }
 
-/* ==================== 表格容器样式 ==================== */
+/* 表格容器样式 */
 .table-container {
   min-height: 200px;
   background: rgb(var(--container-bg-color));
@@ -637,17 +637,17 @@ defineExpose({
   justify-content: center;
 }
 
-/* ==================== 空状态样式 ==================== */
+/* 空状态样式 */
 .empty-state {
   padding: 60px 0;
 }
 
-/* ==================== 卡片样式覆盖 ==================== */
+/* 卡片样式覆盖 */
 :deep(.n-card) {
   border-radius: 8px;
 }
 
-/* ==================== j前端样式参考 (tablePlanel.vue) ==================== */
+/* j前端样式参考 (tablePlanel.vue) */
 /*
 .card-container {
   overflow: hidden;

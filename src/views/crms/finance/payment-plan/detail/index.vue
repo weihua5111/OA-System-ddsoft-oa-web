@@ -9,7 +9,7 @@
  * 20261027-chenweihua：「回款记录」= 该订单下的回款单列表 ——
  * 后端回款单列表接口有 orderId 筛选位，直接按订单取，不在前端做全量过滤。
  *
- * 20261027-chenweihua：**期次后端没有字段**，标题与「回款期次」都显示「—」
+ * 20261027-chenweihua：期次后端没有字段，标题与「回款期次」都显示「—」
  * （BP 包给 fe_crm_payment_plan 补 period 列后自动生效）。
  */
 import { computed, h, onMounted, ref, watch } from 'vue';

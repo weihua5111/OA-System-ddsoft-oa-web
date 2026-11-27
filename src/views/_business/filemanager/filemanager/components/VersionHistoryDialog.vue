@@ -1,6 +1,6 @@
 <!--
  20261115-chenweihua：P1-01 文件历史版本对话框（列表/回滚/下载）。
-     接线既有版本服务 fe/file/version/*，覆盖保存产生的历史可在此回滚。 
+     接线既有版本服务 fe/file/version/*，覆盖保存产生的历史可在此回滚。
 -->
 <script setup lang="ts">
 import { h, ref, watch } from 'vue';

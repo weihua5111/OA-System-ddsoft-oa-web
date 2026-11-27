@@ -4,7 +4,7 @@
  */
 import { request } from '@/service/request';
 
-/** ========== 关注 ========== */
+/** 关注 */
 
 export function addAttention(toUserId: string) {
   return request({
@@ -37,7 +37,7 @@ export function getAttentionList() {
   });
 }
 
-/** ========== 群组 ========== */
+/** 群组 */
 
 export function getGroupCreateCandidates() {
   return request({
@@ -130,7 +130,7 @@ export function leaveGroup(params: { groupId: string }) {
   });
 }
 
-/** ========== 系统消息 ========== */
+/** 系统消息 */
 
 export function getSysMessages() {
   return request({
@@ -161,7 +161,7 @@ export function markAllSysMsgRead() {
   });
 }
 
-/** ========== 小助手 ========== */
+/** 小助手 */
 
 export function getAssistantSetting(params?: { assistantId?: string }) {
   return request({
@@ -192,7 +192,7 @@ export function submitAssistantFeedback(params: {
   });
 }
 
-/** ========== 敏感词 ========== */
+/** 敏感词 */
 
 export function getSensitiveWordConfig() {
   return request({

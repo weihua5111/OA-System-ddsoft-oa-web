@@ -50,7 +50,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'CollaborationPanel' });
 
-// ==================== 接口定义 ====================
+// 接口定义
 
 interface Props {
   signOrder?: string;
@@ -67,7 +67,7 @@ interface Props {
   participantList?: Array<{ label: string; value: string }>;
 }
 
-// ==================== 本地状态（与父组件扁平变量一一对应） ====================
+// 本地状态（与父组件扁平变量一一对应）
 
 const signOrder = ref(props.signOrder);
 const signNoticeRule = ref(props.signNoticeRule);
@@ -81,7 +81,7 @@ const assignApprovalUser = ref(props.assignApprovalUser);
 const signOpinionOption = ref(props.signOpinionOption);
 const signOpinionMaskFlag = ref(props.signOpinionMaskFlag);
 
-// ==================== 方法 ====================
+// 方法
 
 function setSignOrder(value: string) {
   // 2026-10-16 审计 N18：原先这里会顺带 emit('update:signNoticeRule', 'all')，
@@ -138,7 +138,7 @@ function filterOption(input: string, option: { label: string }) {
   return option.label.toLowerCase().includes(input.toLowerCase());
 }
 
-// ==================== 监听props变化（切换步骤时从父组件同步新值） ====================
+// 监听props变化（切换步骤时从父组件同步新值）
 
 watch(
   () => props.signOrder,

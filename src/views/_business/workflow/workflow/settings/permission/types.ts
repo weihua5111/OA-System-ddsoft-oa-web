@@ -2,7 +2,7 @@
  * 流程权限配置 - 类型定义
  */
 
-// ==================== 权限类型 ====================
+// 权限类型
 
 /** 权限类型枚举 */
 export type PermissionType = 'user' | 'role' | 'dept' | 'expression' | 'initiator' | 'prevStep';
@@ -10,7 +10,7 @@ export type PermissionType = 'user' | 'role' | 'dept' | 'expression' | 'initiato
 /** 会签模式 */
 export type CounterSignMode = 'normal' | 'or' | 'and';
 
-// ==================== 权限配置 ====================
+// 权限配置
 
 /** 权限配置 */
 export interface PermissionConfig {
@@ -44,7 +44,7 @@ export interface PermissionConfig {
   counterSign?: CounterSignMode;
 }
 
-// ==================== 权限选项 ====================
+// 权限选项
 
 /** 权限类型选项 */
 export const PERMISSION_TYPE_OPTIONS: Array<{
@@ -71,7 +71,7 @@ export const COUNTER_SIGN_OPTIONS: Array<{
   { label: '与签', value: 'and', description: '所有人必须办理' }
 ];
 
-// ==================== 用户/角色/部门选项 ====================
+// 用户/角色/部门选项
 
 /** 用户选项 */
 export interface UserOption {
@@ -97,7 +97,7 @@ export interface DeptOption {
   children?: DeptOption[];
 }
 
-// ==================== 用户选择器 ====================
+// 用户选择器
 
 /** 用户选择器配置 */
 export interface UserSelectConfig {
@@ -109,7 +109,7 @@ export interface UserSelectConfig {
   filterCondition?: Record<string, unknown>;
 }
 
-// ==================== 表达式配置 ====================
+// 表达式配置
 
 /** 表达式变量 */
 export interface ExpressionVariable {
@@ -136,7 +136,7 @@ export const EXPRESSION_TEMPLATES: ExpressionTemplate[] = [
   { label: '上一步办理人', value: '${prev.assignee}' }
 ];
 
-// ==================== 默认配置 ====================
+// 默认配置
 
 /** 获取默认权限配置 */
 export function getDefaultPermissionConfig(): PermissionConfig {

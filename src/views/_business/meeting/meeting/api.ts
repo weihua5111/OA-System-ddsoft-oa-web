@@ -43,7 +43,7 @@ export interface PageResult<T> {
   size?: number;
 }
 
-/** ========== 会议管理接口 ========== */
+/** 会议管理接口 */
 
 /**
  * 获取会议列表（分页）
@@ -111,7 +111,7 @@ export function fetchMeetingCount(params?: object): Flat<Array<{ status: string;
   });
 }
 
-/** ========== 会议参与人接口 ========== */
+/** 会议参与人接口 */
 
 /**
  * 获取会议参与人列表
@@ -146,7 +146,7 @@ export function meetingSignup(params: { meetingId: string; memo?: string }): Fla
   });
 }
 
-/** ========== 会议部门接口 ========== */
+/** 会议部门接口 */
 
 /**
  * 获取会议参与部门列表
@@ -170,7 +170,7 @@ export function fetchMeetingDeptPerson(meetingId: string): Flat<MeetingDeptPerso
   });
 }
 
-/** ========== 会议议程接口 ========== */
+/** 会议议程接口 */
 
 /**
  * 获取会议议程列表
@@ -194,7 +194,7 @@ export function deleteMeetingAgenda(id: string): Flat<unknown> {
   });
 }
 
-/** ========== 催办接口 ========== */
+/** 催办接口 */
 
 /**
  * 催办部门
@@ -228,7 +228,7 @@ export function callPerson(params: {
   });
 }
 
-/** ========== 会议纪要接口 ========== */
+/** 会议纪要接口 */
 
 /**
  * 获取会议纪要列表
@@ -256,7 +256,7 @@ export function saveMeetingMinutes(params: {
   });
 }
 
-/** ========== 会议室接口 ========== */
+/** 会议室接口 */
 
 /**
  * 获取会议室列表（分页）
@@ -332,7 +332,7 @@ export function fetchMeetingRoomUsageList(params: { roomId: string }): Flat<
   });
 }
 
-/** ========== 会议日志接口 ========== */
+/** 会议日志接口 */
 
 /**
  * 获取会议操作日志（分页）
@@ -349,7 +349,7 @@ export function fetchMeetingLog(params: {
   });
 }
 
-/** ========== 文件上传接口 ========== */
+/** 文件上传接口 */
 
 /**
  * 上传会议文件
@@ -379,7 +379,7 @@ export async function uploadMeetingFile(file: File): Flat<{
   };
 }
 
-/** ========== 字典接口 ========== */
+/** 字典接口 */
 
 /** 字典项统一形态 */
 export interface DictOption {
@@ -423,7 +423,7 @@ export function fetchDictData(type: string): Flat<DictOption[]> {
   return fetchDictByType(type);
 }
 
-/** ========== 公司/部门接口 ========== */
+/** 公司/部门接口 */
 
 /** 部门树选项节点（同时带 title/value 与 label/key，兼容 NSelect 与 NTreeSelect） */
 export interface DeptTreeNode {
@@ -470,7 +470,7 @@ async function fetchCompanyTree(): Flat<DeptTreeNode[]> {
 
 export { fetchCompanyTree };
 
-/** ========== 会议分享接口 ========== */
+/** 会议分享接口 */
 
 /**
  * 分享会议
@@ -489,7 +489,7 @@ export function shareMeeting(params: {
   });
 }
 
-/** ========== 单位报名接口 ========== */
+/** 单位报名接口 */
 
 /**
  * 单位报名

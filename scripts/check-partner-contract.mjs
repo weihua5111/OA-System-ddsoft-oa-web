@@ -3,7 +3,7 @@
  *
  * 为什么要有这个脚本：这套文档是「给后端照着做」的真源，手写的资源名 / 路径 / 附录编号
  * 一定会随前端演进悄悄过期。校验器把文档与前端真源（demo 模块、source.ts datasets）
- * 逐条比对，**不一致就报错**，而不是等到联调才发现。
+ * 逐条比对，不一致就报错，而不是等到联调才发现。
  *
  * 用法：node scripts/check-partner-contract.mjs
  * 退出码：0 = 全通过；1 = 有不一致
@@ -32,7 +32,7 @@ function read(p) {
   return fs.readFileSync(p, 'utf8');
 }
 
-/* ---------- 读前端真源 ---------- */
+/* 读前端真源 */
 const sourceSrc = read(path.join(ROOT, 'src/views/partner/demo/source.ts'));
 const datasets = [...sourceSrc.matchAll(/\[\s*(\w+)\s*,\s*'([^']+)'\s*,\s*'([^']+)'\s*\]/g)].map(m => ({
   container: m[1],
@@ -44,7 +44,7 @@ const datasetResources = new Set(datasets.map(d => d.resource));
 const partnerApi = read(path.join(ROOT, 'src/service/api/partner.ts'));
 const bridgePaths = [...partnerApi.matchAll(/url:\s*`([^`]+)`/g)].map(m => m[1]);
 
-/* ---------- 读附录 ---------- */
+/* 读附录 */
 const appendixA = read(path.join(APP_DIR, 'A-资源字段字典.md'));
 const appendixB = read(path.join(APP_DIR, 'B-数据域到接口族对照表.md'));
 
@@ -65,7 +65,7 @@ const familyIds = new Set(families.map(f => f.id));
 const entryResources = new Set(entries.map(e => e.resource));
 const familyNames = new Set(families.map(f => f.family));
 
-/* ---------- 读正文 ---------- */
+/* 读正文 */
 const docs = new Map();
 for (const v of VOLUMES) {
   const p = path.join(DOC_DIR, v);
@@ -77,7 +77,7 @@ for (const v of VOLUMES) {
 }
 const readme = read(path.join(DOC_DIR, 'README.md'));
 
-/* ========== 校验 1：各卷资源表里的资源名必须在附录 A，且「通用」行必须在 datasets 里 ========== */
+/* 校验 1：各卷资源表里的资源名必须在附录 A，且「通用」行必须在 datasets 里 */
 for (const [name, text] of docs) {
   const lines = text.split(/\r?\n/);
   for (const line of lines) {
@@ -117,7 +117,7 @@ for (const [name, text] of docs) {
   }
 }
 
-/* ========== 校验 2：附录 B 的 56 行资源必须都在附录 A 里有字段 ========== */
+/* 校验 2：附录 B 的 56 行资源必须都在附录 A 里有字段 */
 const bRows = appendixB
   .split(/\r?\n/)
   .filter(l => /^\|\s*`\w+\.\w+`\s*\|/.test(l));
@@ -134,10 +134,10 @@ if (bRows.length !== datasetResources.size) {
   errors.push(`附录 B 行数 ${bRows.length} ≠ 前端 datasets 资源数 ${datasetResources.size}`);
 }
 
-/* ========== 校验 3：文档里 `/partner/{x}` 的第一段必须是已知资源名或专项族 ========== */
+/* 校验 3：文档里 `/partner/{x}` 的第一段必须是已知资源名或专项族 */
 /**
- * 只校验 **第一段**：`/partner/{resource}/list` 的第一段是资源名；
- * `/partner/{family}/{子资源}/{动作}` 的第一段是专项族，**其余段是子路径，不再校验**。
+ * 只校验 第一段：`/partner/{resource}/list` 的第一段是资源名；
+ * `/partner/{family}/{子资源}/{动作}` 的第一段是专项族，其余段是子路径，不再校验。
  * 这一条专治「把 camelCase 资源名写成 kebab-case」这类会 404 的错
  * （例：前端资源名是 priceAgreement，文档写成 /partner/price-agreement ⇒ 404）。
  */
@@ -158,7 +158,7 @@ for (const [name, text] of docs) {
   for (const m of text.matchAll(pathRe)) checkPath(name, m[1]);
 }
 
-/* ========== 校验 4：文档引用的附录编号必须真实存在 ========== */
+/* 校验 4：文档引用的附录编号必须真实存在 */
 for (const [name, text] of docs) {
   for (const m of text.matchAll(/附录\s*(A\.\d+(?:\.\d+)?)/g)) {
     const id = m[1];
@@ -170,10 +170,10 @@ for (const [name, text] of docs) {
   }
 }
 
-/* ========== 校验 5：README 的接口索引里出现的路径同样要合法 ========== */
+/* 校验 5：README 的接口索引里出现的路径同样要合法 */
 for (const m of readme.matchAll(pathRe)) checkPath('README', m[1]);
 
-/* ========== 校验 6：前端桥接层的 4 个接口路径必须被文档覆盖 ========== */
+/* 校验 6：前端桥接层的 4 个接口路径必须被文档覆盖 */
 for (const p of bridgePaths) {
   const norm = p.replace(/\{resource\}/g, '{resource}');
   const covered = [...docs.values()].some(t => t.includes(norm) || t.includes('/partner/{resource}'));
@@ -181,7 +181,7 @@ for (const p of bridgePaths) {
 }
 notes.push(`前端桥接接口：${bridgePaths.length} 个（${bridgePaths.join('、')}）`);
 
-/* ========== 校验 7：附录 A 每个资源都要有期次与表名 ========== */
+/* 校验 7：附录 A 每个资源都要有期次与表名 */
 let noPhase = 0;
 let noTable = 0;
 const aLines = appendixA.split(/\r?\n/);
@@ -201,7 +201,7 @@ for (const e of entries) {
 notes.push(`附录 A 通用资源条目：${entries.length} 个；专项族：${families.length} 个`);
 notes.push(`附录 A 缺期次 ${noPhase} 个；缺建议表 ${noTable} 个`);
 
-/* ========== 校验 8：专项族必须都有路径前缀 ========== */
+/* 校验 8：专项族必须都有路径前缀 */
 let noPrefix = 0;
 for (const f of families) {
   const i = aLines.findIndex(l => l.startsWith(`## ${f.id} `));
@@ -214,10 +214,10 @@ for (const f of families) {
 }
 notes.push(`专项族缺路径前缀：${noPrefix} 个`);
 
-/* ========== 校验 9：字段级三方比对（附录 md ↔ 前端 interface ↔ contract.json） ========== */
+/* 校验 9：字段级三方比对（附录 md ↔ 前端 interface ↔ contract.json） */
 /**
  * 为什么独立再解析一遍前端：生成器可能有抽取 bug（漏字段、类型截断、必填判反）。
- * 这里用**另一套实现**直接读前端 interface，与附录 md 的表逐字段比对，
+ * 这里用另一套实现直接读前端 interface，与附录 md 的表逐字段比对，
  * 任何一处不一致都报错 —— 这是「任何 AI 照着做都能做对」的最后一道闸。
  */
 const DEMO_DIR = path.join(ROOT, 'src/views/partner/demo');
@@ -407,7 +407,7 @@ if (!fs.existsSync(contractPath)) {
 }
 notes.push(`字段级比对：${fieldChecks} 个字段逐条核过（名/类型/必填）`);
 
-/* ---------- 输出 ---------- */
+/* 输出 */
 console.log('=== 伙伴契约文档 · 交叉校验 ===');
 for (const n of notes) console.log(`  · ${n}`);
 if (warns.length) {

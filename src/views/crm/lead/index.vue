@@ -46,7 +46,7 @@ defineOptions({ name: 'CrmLead' });
 const message = useMessage();
 const dialog = useDialog();
 
-// ==================== 状态定义 ====================
+// 状态定义
 
 const loading = ref(false);
 const dataList = ref<CrmLead[]>([]);
@@ -83,7 +83,7 @@ const formLoading = ref(false);
 const detailVisible = ref(false);
 const currentLead = ref<CrmLead | null>(null);
 
-// ==================== 表格列定义 ====================
+// 表格列定义
 
 const columns: DataTableColumns<CrmLead> = [
   {
@@ -242,7 +242,7 @@ const columns: DataTableColumns<CrmLead> = [
   }
 ];
 
-// ==================== 工具函数 ====================
+// 工具函数
 
 function formatCurrency(value: number): string {
   if (value >= 10000) {
@@ -251,7 +251,7 @@ function formatCurrency(value: number): string {
   return value.toLocaleString(getLocale());
 }
 
-// ==================== 数据加载 ====================
+// 数据加载
 
 async function loadData() {
   loading.value = true;
@@ -273,7 +273,7 @@ async function loadData() {
   }
 }
 
-// ==================== 操作 ====================
+// 操作
 
 function handleAdd() {
   formData.value = {
@@ -363,7 +363,7 @@ function handleReset() {
   loadData();
 }
 
-// ==================== 生命周期 ====================
+// 生命周期
 
 onMounted(() => {
   loadData();
