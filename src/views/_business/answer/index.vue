@@ -5,7 +5,7 @@
 // 20261127-chenweihua：演示开关已上提到 answer-shell 顶栏；本页支持 ?keyword=（顶栏搜索跳转）。
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { AddOutline, SearchOutline } from '@vicons/ionicons5';
+import { SearchOutline } from '@vicons/ionicons5';
 import type { CategoryVO, PointsAccountVO, QuestionVO, TagVO } from '@/types/api/answer';
 import {
   fetchCategoryList,
@@ -250,12 +250,6 @@ function goAsk() {
               <h1 class="answer-hero__title">有问题，就有答案</h1>
               <p class="answer-hero__desc">向同事提问、分享经验、用悬赏加速解决；被采纳的回答会获得积分。</p>
             </div>
-            <NButton type="primary" class="hero-ask" @click="goAsk">
-              <template #icon>
-                <NIcon :component="AddOutline" />
-              </template>
-              我要提问
-            </NButton>
           </div>
           <div v-if="statItems.length" class="answer-stats hero-stats">
             <div v-for="item in statItems" :key="item.label" class="answer-stat">
@@ -420,8 +414,10 @@ function goAsk() {
 .hero-copy .answer-hero__title {
   margin: 0;
 }
-.hero-ask {
-  flex: 0 0 auto;
+/* 2026-11-27 chenweihua：首页说明区收紧内边距（原 22px/24px 来自 answer.css 的通用 .answer-hero）。
+   只在本页覆盖，不动样式表默认值，避免影响"我的空间"等同样使用 .answer-hero 的页面 */
+.answer-hero {
+  padding: 12px;
 }
 .hero-stats {
   margin-top: 18px;
