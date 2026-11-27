@@ -71,6 +71,14 @@ const activeTab = ref<string>('todo');
 const loading = ref(false);
 const treeLoading = ref(false);
 const tableData = ref<FlowApprovalData[]>([]);
+/**
+ * 20261127-chenweihua：操作列的实测宽度（px）。
+ * 表格渲染完成后测量本页所有操作单元格一行按钮的真实宽度，取最大值回填，
+ * 这样列宽刚好容纳所有按钮且不换行，也不会留下大片空白。
+ */
+const actionColWidth = ref(400);
+/** 表格容器 ref：测量只在审批页自己的表格里做，避免误测到页面上其他表格 */
+const tableWrapRef = ref<HTMLElement | null>(null);
 const pagination = reactive({
   page: 1,
   pageSize: 20,
@@ -457,7 +465,14 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
   {
     title: '操作',
     key: 'actions',
-    width: 400,
+    /**
+     * 20261127-chenweihua：操作列宽不再写死 400。
+     * 各 Tab / 各行的按钮个数不同（办理+加签+委托+催办+收回+查看，最多 6 个），
+     * 写死 400 会出现「按钮被挤到第二行」或「右边一大片空白」两种极端。
+     * 现在由 measureActionColumn() 测量本页最宽一行的实际内容宽度后回填，
+     * 初始值仅作为首帧未测量前的占位。
+     */
+    width: actionColWidth.value,
     fixed: 'right',
     render: row => {
       const buttons = [];
@@ -582,7 +597,8 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
           break;
       }
 
-      return h(NSpace, { size: 'small' }, () => buttons);
+      // 20261127-chenweihua：wrap=false 保证一行显示完，配合 measureActionColumn 量出所需宽度
+      return h(NSpace, { size: 'small', wrap: false }, () => buttons);
     }
   }
 ]);
@@ -669,6 +685,48 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => {
   });
   return [...ordered, ...fixed];
 });
+
+/**
+ * 20261127-chenweihua：测量并自适应「操作」列宽度。
+ *
+ * <p>做法：表格渲染完成后（nextTick + rAF，等 Naive UI 把固定列也渲染完），
+ * 对每个操作单元格里的按钮逐个累加 offsetWidth + 间距（NSpace size=small 横向 8px），
+ * 取本页最大值 + 单元格左右 padding 24px + 2px 边框，即「刚好一行放下所有按钮」的列宽。
+ *
+ * <p>为什么不直接取单元格 / 容器的 scrollWidth：列被撑宽之后内容不再溢出，
+ * scrollWidth 会等于当前列宽，每测量一次就再涨一点，宽度会无限变大。
+ * 累加按钮自身宽度与列宽无关，测多少遍结果都稳定。
+ *
+ * <p>为什么不按按钮个数估算：文案宽度不同（办理 / 加签 / 委托 / 催办 / 收回 / 查看），
+ * 还有字号与间距差异，估出来不是偏小换行就是偏大留白。
+ */
+function measureActionColumn() {
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      const root = tableWrapRef.value;
+      if (!root) return;
+      const cells = root.querySelectorAll<HTMLElement>('td[data-col-key="actions"]');
+      const ACTION_GAP = 8; // NSpace size=small 的横向间距
+      const CELL_PADDING = 24; // 单元格左右 padding 各 12px
+      let maxContent = 0;
+      cells.forEach(cell => {
+        const buttons = cell.querySelectorAll<HTMLElement>('button');
+        if (buttons.length === 0) return;
+        let content = 0;
+        buttons.forEach(btn => {
+          content += btn.offsetWidth;
+        });
+        content += (buttons.length - 1) * ACTION_GAP;
+        if (content > maxContent) maxContent = content;
+      });
+      if (maxContent <= 0) return;
+      const next = Math.min(Math.max(Math.ceil(maxContent) + CELL_PADDING + 2, 180), 820);
+      if (next !== actionColWidth.value) {
+        actionColWidth.value = next;
+      }
+    });
+  });
+}
 
 /**
  * 表格横向滚动宽度 = 当前显示列的宽度之和。
@@ -785,6 +843,8 @@ async function loadData() {
     // 放 finally 而不是各分支末尾：我抄送的（myCc）走的是接口分页的提前 return，
     // 一处收口就同时覆盖两条取数路径，也不会漏掉。
     await locateFocusedRow();
+    // 20261127-chenweihua：数据/按钮变化后重新测量操作列宽（列宽需能容下最宽那一行）
+    measureActionColumn();
   }
 }
 
@@ -1169,7 +1229,7 @@ onBeforeRouteUpdate(to => {
            并把固定在最右的「操作」列顶到很远的位置。
 -->
       <!-- 数据表格：flex-height 让表体在卡片剩余高度内滚动，数据多时不再撑出页面 -->
-      <div class="table-wrap mt-4">
+      <div ref="tableWrapRef" class="table-wrap mt-4">
         <NDataTable
           v-model:loading="loading"
           flex-height
