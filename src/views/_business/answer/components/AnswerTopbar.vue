@@ -90,7 +90,7 @@ function onSearch(): void {
         <span class="ds-label">演示数据</span>
         <NSwitch :value="demoMode" size="small" @update:value="emit('toggleDemo', $event)" />
       </div>
-      <div v-if="demoSupported" class="env-tag">{{ demoMode ? 'DEV 演示' : '后台模式' }}</div>
+      <div v-if="demoSupported" class="env-tag">{{ demoMode ? '演示' : '后台模式' }}</div>
       <UserAvatar />
     </div>
   </header>

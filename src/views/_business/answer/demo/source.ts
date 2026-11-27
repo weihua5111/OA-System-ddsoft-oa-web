@@ -56,8 +56,8 @@ export function setDemo(on: boolean): Promise<void> {
 
 /**
  * 演示分支统一入口：store 走动态 import，种子数据（data.ts，约 60KB）
- * 单独成 chunk。生产环境 demoMode 恒为 false，该 chunk 永不会被请求，
- * 首屏包不背静态演示数据。
+ * 单独成 chunk。演示关闭时 demoMode 恒为 false，该 chunk 不会被请求，
+ * 首屏包不背静态演示数据；仅 demoSupported 开启（DEV 或 VITE_ANSWER_DEMO=Y）时按需加载。
  */
 async function execDemo<T>(fn: (store: DemoStore) => T): Promise<AnswerApiResult<T>> {
   try {

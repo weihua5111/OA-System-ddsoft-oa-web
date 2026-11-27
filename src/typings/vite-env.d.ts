@@ -290,6 +290,11 @@ declare namespace Env {
     readonly VITE_AUTO_LOGIN_PASSWORD?: string;
     /** 自动登录使用的租户 ID，缺省 `000000`（仅 dev） */
     readonly VITE_AUTO_LOGIN_TENANT_ID?: string;
+    /**
+     * 问答模块生产演示开关：Y=生产构建也加载内置静态演示种子（演示站专用），缺省/N=生产强制走后台真实接口。
+     * 仅内联一个开关位，不含密钥；演示写操作不落库，刷新即复位。
+     */
+    readonly VITE_ANSWER_DEMO?: CommonType.YesOrNo;
   }
 }
 
