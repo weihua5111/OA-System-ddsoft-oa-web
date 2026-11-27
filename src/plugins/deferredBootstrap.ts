@@ -5,12 +5,20 @@ import type { App } from 'vue';
  * 20260913-chenweihua-
  * - 深链可提前 start；ensure* 在未启动时自动拉起
  * - 拆出 EP 核心就绪：设计器首屏只等 Element Plus，FC/Avue 继续后台装，不挡画布
+ * 20261127-chenweihua-
+ * - 再拆出"运行时"段（EP → form-create）：流程表单只等这一段，不再等设计器与 Avue
  */
 
 /** 仅 Element Plus（含全量 CSS）已 app.use */
 let elementPlusCoreReady: Promise<void> | null = null;
 
-/** Element Plus + FormCreate + Avue 全部安装完成 */
+/**
+ * 20261127-chenweihua：Element Plus + form-create 运行时已安装。
+ * 流程表单（FormCreateRenderer）只依赖这一段，不等设计器与 Avue —— 见 startDeferredBootstrap 注释。
+ */
+let formRuntimeReady: Promise<void> | null = null;
+
+/** Element Plus + FormCreate 运行时 + 设计器 + Avue 全部安装完成 */
 let elementPlusReady: Promise<void> | null = null;
 
 /** Umo Editor 插件安装完成 */
@@ -59,26 +67,7 @@ export function startDeferredBootstrap(app: App): void {
       console.error('[deferredBootstrap] Element Plus 安装失败，流程表单控件将无法渲染:', e);
     });
 
-  elementPlusReady = elementPlusCoreReady
-    .then(() => import('@/views/FormCreate/form-create-src/index.js'))
-    .then(({ default: FcDesigner }) => {
-      app.use(FcDesigner as never);
-      return import('@form-create/element-ui');
-    })
-    // 20261108-chenweihua-补装 form-create 运行时库：
-    // 此前只装了设计器（FcDesigner），运行时内置控件（FcInput / FcSelect / FcUpload …）
-    // 没有注册到 app，流程详情页渲染业务表单时会缺控件。
-    // 与生成页模板（form-create-src/utils/template.js 的 `app.use(ElementPlus).use(formCreate)`）同口径。
-    .then(({ default: formCreate }) => {
-      app.use(formCreate as never);
-      return Promise.all([import('@smallwei/avue'), import('@smallwei/avue/lib/index.css')]);
-    })
-    .then(([{ default: Avue }]) => {
-      app.use(Avue, { size: 'default', menuType: 'text' });
-    })
-    .catch(e => {
-      console.warn('[deferredBootstrap] FormCreate / Avue 后台安装失败:', e);
-    });
+  elementPlusReady = awaitChainRuntimeThenDesigner(elementPlusCoreReady, app);
 
   umoReady = import('@/views/FormCreate/component/umoEditorBootstrap')
     .then(mod => mod.installUmoPlugin(app))
@@ -88,6 +77,45 @@ export function startDeferredBootstrap(app: App): void {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (window as any).__umoBootstrapPromise = umoReady;
+}
+
+/**
+ * 把「运行时」与「设计器」拆成前后两段链，返回整条链的完成 Promise。
+ *
+ * 20261127-chenweihua-性能优化：原实现是一条链 EP → 设计器 → form-create 运行时 → Avue，
+ * 而流程详情页为了让表单渲染出来必须 await 到链尾 —— 于是一个普通表单要等上百个
+ * 设计器模块（含 codemirror / js-beautify / marked / 拖拽规则表）装完，实测详情页
+ * 3s+ 里大部分耗在这里。
+ * 现在：
+ *   1) 运行时段（EP → form-create 运行时）先完成，流程表单只等这一段；
+ *   2) 设计器 + Avue 挂在运行时之后继续装，只在设计器/Avue 页面被 await，
+ *      后台自动装的行为与原先一致，不改变任何依赖方的可用时机。
+ *
+ * @param coreReady Element Plus 核心安装 Promise（已包含样式加载）
+ * @param app       应用实例
+ */
+function awaitChainRuntimeThenDesigner(coreReady: Promise<void>, app: App): Promise<void> {
+  formRuntimeReady = coreReady
+    .then(() => import('@form-create/element-ui'))
+    .then(({ default: formCreate }) => {
+      app.use(formCreate as never);
+    })
+    .catch(e => {
+      console.error('[deferredBootstrap] form-create 运行时安装失败，流程表单控件将无法渲染:', e);
+    });
+
+  return formRuntimeReady
+    .then(() => import('@/views/FormCreate/form-create-src/index.js'))
+    .then(({ default: FcDesigner }) => {
+      app.use(FcDesigner as never);
+      return Promise.all([import('@smallwei/avue'), import('@smallwei/avue/lib/index.css')]);
+    })
+    .then(([{ default: Avue }]) => {
+      app.use(Avue, { size: 'default', menuType: 'text' });
+    })
+    .catch(e => {
+      console.warn('[deferredBootstrap] FormCreate / Avue 后台安装失败:', e);
+    });
 }
 
 function ensureStarted(): void {
@@ -122,11 +150,25 @@ export async function ensureElementPlusCoreReady(): Promise<void> {
 }
 
 /**
- * 等待 Element Plus + FormCreate + Avue（流程表单 / Avue 页）
+ * 等待 Element Plus + FormCreate + Avue（设计器 / Avue 页）
  */
 export async function ensureElementPlusReady(): Promise<void> {
   ensureStarted();
   await (elementPlusReady ?? Promise.resolve());
+  await assertElementPlusInstalled();
+}
+
+/**
+ * 等待 Element Plus + form-create 运行时（流程表单渲染用）。
+ *
+ * 20261127-chenweihua：流程表单只需要 EP 全局控件与 form-create 运行时，
+ * 不需要等设计器与 Avue。控件（MacroField / 签名 / 子表 / 富文本…）由
+ * FormCreateRenderer 按 rule 里实际出现的 type 另行按需注册，见 runtime-widgets.js。
+ */
+export async function ensureFormRuntimeReady(): Promise<void> {
+  ensureStarted();
+  await (elementPlusCoreReady ?? Promise.resolve());
+  await (formRuntimeReady ?? Promise.resolve());
   await assertElementPlusInstalled();
 }
 

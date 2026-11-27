@@ -3547,18 +3547,19 @@ onMounted(() => {
     return;
   }
 
-  // 20260731-新增：记录页面访问日志
-  recordOperationLog('VIEW_PAGE', '访问流程详情页').catch(e => {
-    console.warn('[Detail] 记录页面访问日志失败:', e);
-  });
-
-  // 20260803-核心修改：只需一次 loadProfile 调用。
-  // 后端在 activeStepId 为空时会自动用 po.getCurrentStepId() 取配置，
-  // 同时返回完整 steps 列表；前端根据 steps 中 status='process' 的步骤
-  // 一次性设置 activeStepIdx / manualActiveStepId / curClickStepId。
-  loadProfile().catch(e => {
-    console.error('[Detail] onMounted loadProfile 异常:', e);
-  });
+  // 20261127-chenweihua-性能优化：页面访问日志改为 profile 回来之后再发。
+  // 原先在 loadProfile 之前就发包，浏览器同域连接数有限（还要被 IM 长连接占着），
+  // 这条写日志的 POST 会和关键请求 profile 抢连接：实测页面数据里它的排队时间
+  // 与 profile 的排队时间此消彼长。日志本身不参与渲染，晚一个 RTT 发不影响任何功能。
+  loadProfile()
+    .catch(e => {
+      console.error('[Detail] onMounted loadProfile 异常:', e);
+    })
+    .finally(() => {
+      recordOperationLog('VIEW_PAGE', '访问流程详情页').catch(e => {
+        console.warn('[Detail] 记录页面访问日志失败:', e);
+      });
+    });
 });
 
 watch(instanceId, v => {
@@ -4917,8 +4918,16 @@ function onFoldedButtonSelect(key: string) {
   font-weight: 600;
   /* 20261126-chenweihua：与紧急程度标签文字同色（变量由标题行注入），缺省仍走原文字色 */
   color: var(--wf-urgency-color, var(--text-1));
+  /*
+   * 20261127-chenweihua：标题强制单行。
+   * nowrap 保证不换行；min-width:0 + overflow:hidden + 省略号让超长标题在标题列内截断，
+   * 不再把右侧按钮区顶开或溢出到卡片外（标题列的父级已给 min-width:0）。
+   */
   white-space: nowrap;
   display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 20261111-chenweihua：标题 + 展开按钮同一行，inline-flex 以便跟随父级 text-align */

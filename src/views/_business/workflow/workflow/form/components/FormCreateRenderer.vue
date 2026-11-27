@@ -17,9 +17,13 @@ import formCreate from '@form-create/element-ui';
 // 20260822-性能优化：Element Plus / FormCreate 设计器改为 mount 后后台安装（不再阻塞首屏），
 // 本组件的 <form-create> 全局组件与 el-* 运行时渲染都依赖它们，
 // 因此渲染前需显式等待安装完成（见 loadFormContent 开头的 await）。
-import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
+// 20261127-chenweihua-性能优化：只等「EP + form-create 运行时」，不再等设计器与 Avue
+// （原 ensureElementPlusReady 会连设计器一起等，详情页白等上百个设计器模块）。
+import { ensureFormRuntimeReady } from '@/plugins/deferredBootstrap';
+// 20261127-chenweihua：按 rule 里实际出现的 type 注册运行时控件（MacroField / 子表 / 富文本…）
 import { formContentView } from '@/service/api/formDesign/formDesign';
 import { stripFormCreateFunctions } from '@/utils/formCreateRuleSecurity';
+import { ensureRuntimeWidgets } from '@/views/FormCreate/form-create-src/runtime-widgets';
 const props = withDefaults(defineProps<Props>(), {
   formVersion: undefined,
   rules: null,
@@ -74,51 +78,59 @@ async function loadFormContent(): Promise<void> {
   loadingFlag.value = true;
   loadError.value = '';
   try {
-    // 20260822-性能优化：等待 Element Plus + FormCreate 后台安装完成后再渲染 <form-create>。
+    // 20260822-性能优化：等待 Element Plus + form-create 运行时安装完成后再渲染 <form-create>。
     // 背景：为优化首屏，main.ts 不再阻塞等待这两个库（改为 mount 后后台安装）；
     // 本组件是运行时渲染（form-create 内部 h('el-input') 等），必须保证全局组件已注册，
     // 否则表单字段无法渲染。此处处于"正在加载表单..."的 loading 态，等待对用户基本无感知。
-    await ensureElementPlusReady();
+    await ensureFormRuntimeReady();
 
     if (!props.formId) {
       throw new Error('formId 为空');
     }
 
+    let nextRule: any[];
+    let nextOption: Record<string, any>;
+
     // 路 1：props.rules + props.options 直接用（省后端调用）
     if (Array.isArray(props.rules) && props.rules.length > 0) {
       // 20261112-chenweihua：form-create 会把 $FN: 等函数字符串 new Function 复活执行，
       // 表单内容作者可对全部查看者投毒（审计 C1）——渲染前统一剥离
-      rule.value = stripFormCreateFunctions(stripPasswordDefaults(props.rules));
-      option.value = stripFormCreateFunctions(buildOption(props.options));
-      return;
+      nextRule = stripFormCreateFunctions(stripPasswordDefaults(props.rules));
+      nextOption = stripFormCreateFunctions(buildOption(props.options));
+    } else {
+      // 路 2：后端 formContentView
+      // 20261110-chenweihua：本项目的 request 是 createFlatRequest，返回的是 { data, error }，
+      // 不是直接的业务数据。此前把整个扁平对象当成 formContentJson 用，typeof 永远不是 string，
+      // 于是后端明明返回了 2KB 的表单 JSON，页面却一直提示「表单加载失败：formContent 为空」。
+      //
+      // 20261110-chenweihua：同时去掉原来的 sessionStorage 缓存（key=formId+version，TTL 5 分钟）。
+      // 设计器保存是「同版本原地覆盖」，缓存命中时详情页 5 分钟内始终显示改之前的旧表单，
+      // 用户会以为「设计器改了流程详情不跟着变」，只能等缓存过期或手动重新绑定表单。
+      // 该接口实测 10~20ms，直接请求比维护一份过期缓存更可靠。
+      const { data: formContentJson, error } = await formContentView({
+        formId: props.formId,
+        version: props.formVersion || -1
+      });
+      if (error) {
+        throw new Error(error.message || '加载表单内容失败');
+      }
+      if (!formContentJson || typeof formContentJson !== 'string') {
+        throw new Error('formContent 为空');
+      }
+      const parsed = JSON.parse(formContentJson);
+      // formContent 顶层结构：{ rule: [...], options: {...} }
+      const parsedRule = Array.isArray(parsed.rule) ? parsed.rule : [];
+      const parsedOptions = parsed.options && typeof parsed.options === 'object' ? parsed.options : {};
+
+      nextRule = stripFormCreateFunctions(stripPasswordDefaults(parsedRule));
+      nextOption = stripFormCreateFunctions(buildOption(parsedOptions));
     }
 
-    // 路 2：后端 formContentView
-    // 20261110-chenweihua：本项目的 request 是 createFlatRequest，返回的是 { data, error }，
-    // 不是直接的业务数据。此前把整个扁平对象当成 formContentJson 用，typeof 永远不是 string，
-    // 于是后端明明返回了 2KB 的表单 JSON，页面却一直提示「表单加载失败：formContent 为空」。
-    //
-    // 20261110-chenweihua：同时去掉原来的 sessionStorage 缓存（key=formId+version，TTL 5 分钟）。
-    // 设计器保存是「同版本原地覆盖」，缓存命中时详情页 5 分钟内始终显示改之前的旧表单，
-    // 用户会以为「设计器改了流程详情不跟着变」，只能等缓存过期或手动重新绑定表单。
-    // 该接口实测 10~20ms，直接请求比维护一份过期缓存更可靠。
-    const { data: formContentJson, error } = await formContentView({
-      formId: props.formId,
-      version: props.formVersion || -1
-    });
-    if (error) {
-      throw new Error(error.message || '加载表单内容失败');
-    }
-    if (!formContentJson || typeof formContentJson !== 'string') {
-      throw new Error('formContent 为空');
-    }
-    const parsed = JSON.parse(formContentJson);
-    // formContent 顶层结构：{ rule: [...], options: {...} }
-    const parsedRule = Array.isArray(parsed.rule) ? parsed.rule : [];
-    const parsedOptions = parsed.options && typeof parsed.options === 'object' ? parsed.options : {};
-
-    rule.value = stripFormCreateFunctions(stripPasswordDefaults(parsedRule));
-    option.value = stripFormCreateFunctions(buildOption(parsedOptions));
+    // 20261127-chenweihua：控件按需注册必须在赋值 rule 之前完成 —— form-create 是在
+    // 渲染那一刻按 type 查组件，先渲染后注册不会补渲，字段会静默消失。
+    await ensureRuntimeWidgets(nextRule);
+    rule.value = nextRule;
+    option.value = nextOption;
   } catch (e: any) {
     console.error('[FormCreateRenderer] 加载 formContent 失败', e);
     loadError.value = e?.message || String(e);

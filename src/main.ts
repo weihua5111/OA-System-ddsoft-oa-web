@@ -152,8 +152,8 @@ async function setupApp() {
 
   // 【2026-08-22 性能优化】mount 完成后才开始后台下载并安装
   // Element Plus + FormCreate 设计器 + Umo Editor（详见 src/plugins/deferredBootstrap.ts）。
-  // - 依赖它们的场景（流程表单渲染 / 设计器路由守卫）会在渲染前
-  //   await ensureElementPlusReady()，保证全局组件已注册，无竞态。
+  // - 依赖它们的场景会在渲染前 await：流程表单用 ensureFormRuntimeReady()（只等 EP + form-create 运行时），
+  //   设计器 / Avue 页用 ensureElementPlusReady()（连设计器一起等），均保证全局组件已注册，无竞态。
   // 20261112-chenweihua：dev 下「全程零开销」并不成立 —— FormCreate 链有 150+ 个源文件
   // 需逐个现转译，实测 mount 后立即启动会在首屏窗口内追加 355 个请求 / 数十 MB，
   // 与关键资源抢带宽和主线程。仅 dev 推迟到空闲窗口；深链设计器在上方已提前启动，

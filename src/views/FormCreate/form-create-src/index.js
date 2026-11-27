@@ -37,6 +37,8 @@ import StyleConfig from './components/style/StyleConfig.vue';
 import LanguageInput from './components/language/LanguageInput.vue';
 import ValueInput from './components/ValueInput.vue';
 import formCreate, { designerForm } from './utils/form';
+// 20261127-chenweihua：流程详情页按这份清单按需注册运行时控件，见 runtime-widgets.js 文件头
+import { RUNTIME_WIDGET_LOADERS } from './runtime-widgets';
 // 20260629-陈伟华-注册"运行时壳子"组件到 form-create 和 designerForm。
 // UmoEditor 已完整集成（@umoteam/editor 包已装、FcUmoEditor.vue 接好）。
 // 20261019-安全整改：FcRichTextEditor（富文本编辑器）替代原 FcCkeditor（CKEditor 5）。
@@ -61,6 +63,11 @@ import menus from './config/menu';
 import dragRuleList from './config/index';
 
 const addComponent = (id, component, previewComponent) => {
+  // 20261127-chenweihua：注册到运行时实例的控件必须同时登记在 runtime-widgets.js 里，
+  // 否则流程详情页按 type 按需注册时会漏掉它，该字段静默不渲染（开发期直接报错，别等上线踩）
+  if (import.meta.env.DEV && !(id in RUNTIME_WIDGET_LOADERS)) {
+    console.error(`[FormCreate] 控件 ${id} 未登记到 runtime-widgets.js，流程详情页将无法渲染该控件`);
+  }
   designerForm.component(id, previewComponent || component);
   formCreate.component(id, component);
 };
