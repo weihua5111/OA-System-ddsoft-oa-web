@@ -433,8 +433,7 @@ onBeforeUnmount(() => {
   <div class="answer-module ask-page">
     <NSpin :show="pageLoading">
       <header class="ask-head">
-        <div>
-          <div class="answer-hero__eyebrow">{{ isEdit ? 'Edit Question' : 'Ask a Question' }}</div>
+        <div class="ask-head__copy">
           <h1 class="ask-title">{{ isEdit ? '编辑问题' : '我要提问' }}</h1>
           <p class="answer-hero__desc">
             {{
@@ -617,13 +616,23 @@ onBeforeUnmount(() => {
 }
 .ask-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 4px 2px 14px;
 }
+/* 2026-11-27 chenweihua：标题与说明横向排在一行；宽度不够时按项换行，避免把右侧按钮挤出可视区 */
+.ask-head__copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+}
 .ask-title {
-  margin: 2px 0 4px;
+  /* 行内排版下标题自带的上下外边距会撑开行高，清零后由 .ask-head__copy 的 gap 统一控制间距 */
+  margin: 0;
   font-size: 22px;
   font-weight: 700;
   color: var(--text-1);

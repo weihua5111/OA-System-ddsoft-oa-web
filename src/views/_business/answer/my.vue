@@ -415,8 +415,9 @@ const pointsColumns: DataTableColumns<PointsRecordVO> = [
   gap: 14px;
   min-width: 0;
 }
+/* 2026-11-27 chenweihua：说明区收紧内边距（与 /answer 首页一致） */
 .my-hero {
-  padding: 22px 24px;
+  padding: 12px;
 }
 .my-profile {
   display: flex;
