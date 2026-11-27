@@ -13,7 +13,7 @@
  * 7. 异常处理对齐 FormDesignResponseInfoUtils 错误码体系
  */
 import { defineOptions } from 'vue';
-import { computed, h, nextTick, onMounted, reactive, ref } from 'vue';
+import { computed, h, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import {
   NButton,
@@ -50,6 +50,7 @@ import type { FlowCategory } from '@/service/api/workflow/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+import TableColumnSetting from '@/components/advanced/table-column-setting.vue';
 
 defineOptions({ name: 'WorkflowApprovalIndex' });
 
@@ -249,8 +250,8 @@ function isCurrentUserHandler(row: FlowApprovalData): boolean {
   return false;
 }
 
-// 表格列定义
-const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
+// 表格列定义（全量）：列设置只在这份全量列上做「显示/隐藏 + 排序」，操作列固定显示
+const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
   {
     title: '序号',
     key: 'index',
@@ -564,6 +565,107 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
     }
   }
 ]);
+
+/**
+ * 20261127-chenweihua：列设置（可显示/隐藏列，可拖动排序）
+ *
+ * 用的是系统统一组件 TableColumnSetting（右上角齿轮 → 列设置面板），
+ * 状态形态沿用 NaiveUI.TableColumnCheck：checked = 表格里是否显示，visible = 面板里是否置灰。
+ *
+ * 持久化只放 localStorage：列显隐是「这台电脑这个浏览器」的显示偏好，不是业务数据，
+ * 放后端要多一套用户偏好表与接口，收益不抵成本。
+ * 存档里的失效 key（列被删、旧版本残留）在读取时直接丢掉，否则会出现勾了却不出列的幽灵项。
+ */
+const FIXED_COLUMN_KEYS = ['actions'];
+const COLUMN_SETTING_KEY = 'workflow:approval:column-setting';
+
+/** 默认列设置：除固定列外全部显示，顺序即列定义顺序 */
+function defaultColumnChecks(): NaiveUI.TableColumnCheck[] {
+  const checks: NaiveUI.TableColumnCheck[] = [];
+  allColumns.value.forEach(column => {
+    if (!('key' in column)) return;
+    const key = String(column.key);
+    if (FIXED_COLUMN_KEYS.includes(key)) return;
+    // 面板文案：本页所有列都是字符串标题；万一将来改成渲染函数，用列 key 兜底而不是空行
+    const title = 'title' in column && typeof column.title === 'string' ? column.title : key;
+    checks.push({ key, title, checked: true, visible: true });
+  });
+  return checks;
+}
+
+/** 读取列设置：以当前列定义为准，套用存档里的勾选与顺序 */
+function loadColumnChecks(): NaiveUI.TableColumnCheck[] {
+  const defaults = defaultColumnChecks();
+  try {
+    const raw = localStorage.getItem(COLUMN_SETTING_KEY);
+    if (!raw) return defaults;
+    const saved = JSON.parse(raw) as { checks?: NaiveUI.TableColumnCheck[] } | null;
+    const stored = Array.isArray(saved?.checks) ? saved.checks : [];
+    if (!stored.length) return defaults;
+    const byKey = new Map(defaults.map(item => [item.key, item]));
+    const restored: NaiveUI.TableColumnCheck[] = [];
+    stored.forEach(item => {
+      const def = item?.key ? byKey.get(String(item.key)) : undefined;
+      if (!def) return;
+      def.checked = item.checked !== false;
+      restored.push(def);
+      byKey.delete(def.key);
+    });
+    // 后来新增的列在存档里不存在，补到末尾并默认显示
+    byKey.forEach(def => restored.push(def));
+    return restored;
+  } catch {
+    return defaults;
+  }
+}
+
+/** 保存列设置（隐私模式/配额满时写不进去，退化成「本次会话有效」即可） */
+function saveColumnChecks(checks: NaiveUI.TableColumnCheck[]) {
+  try {
+    localStorage.setItem(COLUMN_SETTING_KEY, JSON.stringify({ checks }));
+  } catch {
+    /* ignore */
+  }
+}
+
+const columnChecks = ref<NaiveUI.TableColumnCheck[]>(loadColumnChecks());
+watch(columnChecks, saveColumnChecks, { deep: true });
+
+/** 表格实际列：按列设置过滤 + 排序，固定列（操作）始终排在最后 */
+const columns = computed<DataTableColumns<FlowApprovalData>>(() => {
+  const all = allColumns.value;
+  const fixed = all.filter(column => 'key' in column && FIXED_COLUMN_KEYS.includes(String(column.key)));
+  const byKey = new Map<string, DataTableColumns<FlowApprovalData>[number]>();
+  all.forEach(column => {
+    if ('key' in column && !FIXED_COLUMN_KEYS.includes(String(column.key))) {
+      byKey.set(String(column.key), column);
+    }
+  });
+  const ordered: DataTableColumns<FlowApprovalData> = [];
+  columnChecks.value.forEach(check => {
+    const column = byKey.get(check.key);
+    if (column && check.checked) ordered.push(column);
+  });
+  return [...ordered, ...fixed];
+});
+
+/**
+ * 表格横向滚动宽度 = 当前显示列的宽度之和。
+ *
+ * 20261127-chenweihua：原来写死 1800（全量列宽之和 + 留白）。接上列设置后，
+ * 用户隐藏几列时写死的 1800 会让表格右边留一大片空白、固定在最右的「操作」列被顶到很远，
+ * 所以改成跟着实际显示的列走（与 CRM 各列表页同一个口径）。
+ * 列宽优先 width，没有则用 minWidth；两者都没写的列按 0 计，由浏览器自适应。
+ */
+const scrollX = computed(() => columns.value.reduce((sum, column) => sum + columnWidth(column), 0));
+
+/** 取一列的宽度（px）：优先 width，其次 minWidth，都没有按 0 交回浏览器自适应 */
+function columnWidth(column: DataTableColumns<FlowApprovalData>[number]): number {
+  const width = 'width' in column ? Number.parseFloat(String(column.width ?? '')) : Number.NaN;
+  if (Number.isFinite(width)) return width;
+  const minWidth = 'minWidth' in column ? Number.parseFloat(String(column.minWidth ?? '')) : Number.NaN;
+  return Number.isFinite(minWidth) ? minWidth : 0;
+}
 
 // 20260625-添加：分类树计算属性
 const treeDataWithCount = computed(() => {
@@ -1023,14 +1125,18 @@ onBeforeRouteUpdate(to => {
           />
           <NButton type="primary" size="small" @click="handleSearch">搜索</NButton>
           <NButton size="small" @click="handleReset">重置</NButton>
+          <!-- 列设置：显示/隐藏列、拖动调整列序（操作列固定显示，不参与配置） -->
+          <TableColumnSetting v-model:columns="columnChecks" />
         </div>
       </div>
 
       <!-- 数据表格 -->
       <!--
  20260804-说明：表格滚动条已统一在 styles/css/global.css 里全局处理，
-           scroll-x 仍按列宽总和设置（>= 列宽总和 = 1460 + 留白 ≈ 1800）。
            全局样式保证：外层 layout 不被表格撑大，滚动条只在表格内。
+ 20261127-说明：scroll-x 由 scrollX 计算属性给出（当前显示列的宽度之和），
+           不再写死 1800 —— 列设置里隐藏列后，写死值会在表格右侧留下空白，
+           并把固定在最右的「操作」列顶到很远的位置。
 -->
       <!-- 数据表格：flex-height 让表体在卡片剩余高度内滚动，数据多时不再撑出页面 -->
       <div class="table-wrap mt-4">
@@ -1042,7 +1148,7 @@ onBeforeRouteUpdate(to => {
           :pagination="pagination"
           :row-key="(row: FlowApprovalData) => row.id"
           :row-class-name="rowClassName"
-          :scroll-x="1800"
+          :scroll-x="scrollX"
           striped
         />
 
