@@ -572,10 +572,14 @@ function classifyLoadFailure(rawMessage: unknown, status: number | undefined): s
 
 /**
  * 解析「本次该读哪个步骤的数据」：共享模式（shareStepId 有值）优先读源步骤，否则读当前步骤；
- * 都空返回 undefined，由后端 fallback 到 'legacy'（老物理表唯一约束用的就是 'legacy'）。
+ * 都空返回 undefined，由后端拒绝读取（loadFormData 不再 fallback 到 'legacy'）。
+ *
+ * <p>20261127-chenweihua：第三个兜底取 props.stepId（详情页传的「当前点击的步骤」）。
+ * 物理业务表的数据行按 (inst_id, step_id) 唯一，写入时 detail.vue 用的就是当前点击步骤，
+ * 读取必须同源；后端 formConfig.currentStepId 回填之前，这里是唯一能拿到相同 step_id 的入口。</p>
  */
 function resolveEffectiveStepId(cfg: any): string | undefined {
-  const candidates = [cfg?.shareStepId, cfg?.currentStepId];
+  const candidates = [cfg?.shareStepId, cfg?.currentStepId, props.stepId];
   for (const candidate of candidates) {
     // 不用 continue（本仓 no-continue 规则拦它）：显式判空后直接取值，语义更直白
     if (candidate !== undefined && candidate !== null) {
@@ -798,9 +802,26 @@ function initialValuesFor(form: any): Record<string, any> {
   return bizFormDataMap.value[String(form?.tabKey)] || EMPTY_FORM_DATA;
 }
 
+/**
+ * 20261127-chenweihua：物理业务表读写所使用的实例 ID。
+ *
+ * <p>详情页通过 instanceId prop 传入路由上的实例 ID，这是权威来源；
+ * 后端 profile VO 里的字段名是 instId，不是 instanceId。原实现只读
+ * profile.instanceId，永远拿到 undefined，loadBizFormData 第一步就 return——
+ * 物理业务表的读请求从头到尾没有发出过（后端访问日志里只有 save、没有 load），
+ * 于是「暂存成功 + 刷新后表单空白」：数据其实已经在 fe_frm_* 表里，只是没读回来。</p>
+ */
+const tableInstId = computed(() => {
+  const fromProp = props.instanceId ? String(props.instanceId).trim() : '';
+  if (fromProp) return fromProp;
+  const p: any = props.profile;
+  // instId 是后端 VO 的字段名，instanceId 兼容历史/其它调用方
+  return String(p?.instanceId || p?.instId || '').trim();
+});
+
 async function loadBizFormData(): Promise<void> {
   const cfg: any = (props.profile as any)?.formConfig;
-  const instId: string | undefined = (props.profile as any)?.instanceId;
+  const instId: string | undefined = tableInstId.value || undefined;
   if (!instId) return;
 
   // 20261110-chenweihua：多表单要逐张取数（每张表单的 formId/formVersion/步骤都可能不同），
@@ -952,9 +973,9 @@ async function loadOneFormData(form: any, cfg: any, instId: string): Promise<voi
   }
 }
 
-// 监听 profile.instanceId 变化时重新加载（同一个 instId 只加载一次）
+// 监听实例 ID 变化时重新加载（同一个 instId 只加载一次）。实例 ID 口径见 tableInstId
 watch(
-  () => (props.profile as any)?.instanceId,
+  () => tableInstId.value,
   newInstId => {
     if (newInstId && !loadedInstIds.has(newInstId)) {
       loadBizFormData();
@@ -975,12 +996,13 @@ watch(
 watch(
   () => {
     const cfg: any = (props.profile as any)?.formConfig;
-    const stepKey = cfg?.currentStepId ? String(cfg.currentStepId) : '';
+    // stepKey 优先用后端回填的 currentStepId，缺失时退回 props.stepId（同一份「当前点击步骤」）
+    const stepKey = String(cfg?.currentStepId || props.stepId || '');
     const formKey = formList.value.map((f: any) => `${f.tabKey}:${f.formVersion ?? ''}`).join(',');
     return `${stepKey}|${formKey}`;
   },
   async () => {
-    if (!(props.profile as any)?.instanceId) return;
+    if (!tableInstId.value) return;
     // 上一次请求还在飞行中：先等它结束，否则它会把「上一步的数据」写进刚清空的缓存，
     // 而本步骤的重新加载又被 loadingPromise 挡掉，最终停在上一步的内容
     if (loadingPromise) {
