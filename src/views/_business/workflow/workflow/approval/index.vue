@@ -486,12 +486,27 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
        *   4. 不影响——收回 / 催办 / 查看 与"是否本人待办"无关，原样保留。
        */
 
+      /**
+       * 20261127-chenweihua：流程已结束（已完成 status=3 / 已退回 9 / 已作废 99 / isEnd=1）
+       * 时，操作列不再出现【办理】。
+       *
+       * 原因：办理是「打开当前待办任务」的入口，已结束流程没有任何待办任务，
+       * 点进去只会落到一个已办完的步骤，后端也没有可提交的任务；而 isHandler 只看
+       * sign_user 里是否还留着自己（历史办理记录不会因流程结束而清空），
+       * 所以 admin 自己发起/办理过的已完成流程会继续显示【办理】——用户反馈的就是这个。
+       * 收回 / 催办 原本已按 isEnded 收敛，这里把【办理】并入同一口径。
+       */
+
       // 根据不同 Tab 显示不同按钮
       switch (activeTab.value) {
         case 'todo':
           // 待办：本人待办→办理/加签/委托/收回/催办/查看；非本人待办→只显示收回/催办/查看
           if (isHandler) {
-            buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理'));
+            if (!isEnded) {
+              buttons.push(
+                h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理')
+              );
+            }
             buttons.push(h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签'));
             buttons.push(h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托'));
           }
@@ -506,8 +521,8 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
 
         case 'done':
           // 已办：已处理过的任务，不再显示加签/委托（只有待办人才有权操作）
-          // 只显示收回/催办/查看；本人再次待办时才显示办理按钮
-          if (isHandler) {
+          // 只显示收回/催办/查看；本人再次待办时才显示办理按钮（流程已结束则不再显示）
+          if (isHandler && !isEnded) {
             buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理'));
           }
           if (!isEnded) {
@@ -527,7 +542,11 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
           // 我的申请 / 我抄送的 / 抄送我的 / 全部：
           // 本人待办→办理/加签/委托/收回/催办/查看；非本人待办→只显示收回/催办/查看
           if (isHandler) {
-            buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理'));
+            if (!isEnded) {
+              buttons.push(
+                h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理')
+              );
+            }
             buttons.push(h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签'));
             buttons.push(h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托'));
           }
