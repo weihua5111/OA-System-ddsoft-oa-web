@@ -12,12 +12,7 @@ import type {
   MarketFormTemplateQuery,
   MarketProcessTemplate,
   MarketProcessTemplateListResp,
-  MarketProcessTemplateQuery,
-  WikiCategory,
-  WikiEntry,
-  WikiEntryListResp,
-  WikiEntryQuery,
-  WikiVersion
+  MarketProcessTemplateQuery
 } from './types';
 
 // 表单市场 API
@@ -94,82 +89,6 @@ export function fetchProcessTemplateUse(id: string | number) {
 export function fetchProcessTemplateFavorite(id: string | number) {
   return request<void>({
     url: `/market/process/template/favorite/${id}`,
-    method: 'post'
-  });
-}
-
-// 百科 API
-
-/** 获取百科词条列表 */
-export function fetchWikiEntryList(params?: WikiEntryQuery) {
-  return request<WikiEntryListResp>({
-    url: '/wiki/entry/list',
-    method: 'get',
-    params: {
-      pageNo: 1,
-      pageSize: 20,
-      ...params
-    }
-  });
-}
-
-/** 获取百科词条详情 */
-export function fetchWikiEntryDetail(id: string | number) {
-  return request<WikiEntry>({
-    url: `/wiki/entry/detail/${id}`,
-    method: 'get'
-  });
-}
-
-/** 创建百科词条 */
-export function fetchWikiEntryCreate(data: { entryTitle: string; entryContent: string; categoryId?: string }) {
-  return request<string | number>({
-    url: '/wiki/entry/create',
-    method: 'post',
-    data
-  });
-}
-
-/** 更新百科词条 */
-export function fetchWikiEntryUpdate(
-  id: string | number,
-  data: { entryTitle: string; entryContent: string; categoryId?: string; changeContent?: string }
-) {
-  return request<void>({
-    url: `/wiki/entry/update/${id}`,
-    method: 'put',
-    data
-  });
-}
-
-/** 获取词条版本历史 */
-export function fetchWikiVersionList(entryId: string | number) {
-  return request<WikiVersion[]>({
-    url: `/wiki/entry/version/list/${entryId}`,
-    method: 'get'
-  });
-}
-
-/** 获取百科分类列表 */
-export function fetchWikiCategoryList() {
-  return request<WikiCategory[]>({
-    url: '/wiki/category/list',
-    method: 'get'
-  });
-}
-
-/** 点赞百科词条 */
-export function fetchWikiEntryLike(id: string | number) {
-  return request<void>({
-    url: `/wiki/entry/like/${id}`,
-    method: 'post'
-  });
-}
-
-/** 收藏百科词条 */
-export function fetchWikiEntryFavorite(id: string | number) {
-  return request<void>({
-    url: `/wiki/entry/favorite/${id}`,
     method: 'post'
   });
 }

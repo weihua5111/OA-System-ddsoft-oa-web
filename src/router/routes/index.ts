@@ -5806,17 +5806,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
 
   // Personnel Management（人事管理）
   {
-    name: 'personnel_index',
-    path: '/personnel/index',
-    component: 'view.personnelmanagement',
-    meta: {
-      title: '人事概览',
-      icon: 'i-ant-design-dashboard-outlined',
-      order: 5,
-      keepAlive: true
-    }
-  },
-  {
     name: 'personnel_archives',
     path: '/personnel/archives',
     component: 'view.personnelmanagement',
@@ -6698,7 +6687,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     name: 'wiki',
     path: '/wiki',
     component: 'layout.base',
-    redirect: '/wiki/index',
     meta: {
       title: '百科',
       i18nKey: 'route.wiki',
@@ -6706,40 +6694,79 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       order: 3,
       constant: true
     },
+    // 20261127-chenweihua：企业百科重建为「空间 → 目录树 → 文档」三层。
+    // 布局：/wiki 首页（空间卡片+最新文档）、/wiki/space/:spaceId（左树+列表）、
+    // /wiki/article/:id（详情）、/wiki/edit（新建/编辑）、/wiki/mine、/wiki/admin。
+    // 页面内按钮权限由 useAuth().hasAuth 控制；路由不做权限门控（后端逐接口校验）。
     children: [
       {
-        name: 'wiki_index',
-        path: 'index',
-        component: 'view.wiki_index',
+        name: 'wiki_home',
+        path: '',
+        component: 'view.wiki_home',
         meta: {
           title: '百科首页',
-          i18nKey: 'route.wiki_index',
+          i18nKey: 'route.wiki_home',
           icon: 'i-ant-design-home-outlined',
           keepAlive: true
         }
       },
       {
-        name: 'wiki_add',
-        path: 'add',
-        component: 'view.wiki_add',
+        name: 'wiki_space',
+        path: 'space/:spaceId',
+        component: 'view.wiki_space',
+        props: true,
         meta: {
-          title: '创建词条',
-          i18nKey: 'route.wiki_add',
-          icon: 'i-ant-design-plus-outlined',
+          title: '知识空间',
+          i18nKey: 'route.wiki_space',
+          icon: 'i-ant-design-folder-open-outlined',
+          hideInMenu: true,
           keepAlive: true
         }
       },
       {
-        name: 'wiki_detail',
-        path: 'detail/:id',
-        component: 'view.wiki_detail',
+        name: 'wiki_article',
+        path: 'article/:id',
+        component: 'view.wiki_article',
         props: true,
         meta: {
-          title: '词条详情',
-          i18nKey: 'route.wiki_detail',
-          icon: 'i-ant-design-info-circle-outlined',
+          title: '文档详情',
+          i18nKey: 'route.wiki_article',
+          icon: 'i-ant-design-file-text-outlined',
           hideInMenu: true,
           keepAlive: true
+        }
+      },
+      {
+        name: 'wiki_edit',
+        path: 'edit',
+        component: 'view.wiki_edit',
+        meta: {
+          title: '编辑文档',
+          i18nKey: 'route.wiki_edit',
+          icon: 'i-ant-design-edit-outlined',
+          hideInMenu: true
+        }
+      },
+      {
+        name: 'wiki_mine',
+        path: 'mine',
+        component: 'view.wiki_mine',
+        meta: {
+          title: '我的百科',
+          i18nKey: 'route.wiki_mine',
+          icon: 'i-ant-design-user-outlined',
+          hideInMenu: true
+        }
+      },
+      {
+        name: 'wiki_admin',
+        path: 'admin',
+        component: 'view.wiki_admin',
+        meta: {
+          title: '百科管理',
+          i18nKey: 'route.wiki_admin',
+          icon: 'i-ant-design-setting-outlined',
+          hideInMenu: true
         }
       }
     ]

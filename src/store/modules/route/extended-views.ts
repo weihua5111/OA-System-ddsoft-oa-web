@@ -351,10 +351,14 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'oa-contract-homes': () => import('@/views/_business/contract/contract/homes-shell.vue'),
 
   // Other missing views
-  // 20261116-重复文库模块(_business/library)下线，文库统一走 /help-docs（filemanager 后端）
-  wiki_index: () => import('@/views/_business/wiki/wiki/index.vue'),
-  wiki_add: () => import('@/views/_business/wiki/wiki/index.vue'),
-  wiki_detail: () => import('@/views/_business/wiki/wiki/index.vue'),
+  // 20261127-chenweihua：企业百科重建（空间→目录树→文档），视图扁平注册，
+  // 由 src/router/routes/index.ts 的 customRoutes（wiki）统一指向，勿手改 elegant 生成物。
+  wiki_home: () => import('@/views/_business/wiki/home.vue'),
+  wiki_space: () => import('@/views/_business/wiki/space.vue'),
+  wiki_article: () => import('@/views/_business/wiki/article.vue'),
+  wiki_edit: () => import('@/views/_business/wiki/edit.vue'),
+  wiki_mine: () => import('@/views/_business/wiki/mine.vue'),
+  wiki_admin: () => import('@/views/_business/wiki/admin.vue'),
   monitor_flowengine_monitor: () => import('@/views/_business/monitor/flowengine-monitor/index.vue'),
   icon_index: () => import('@/views/_business/icon/index.vue'),
   theme_index: () => import('@/views/_business/theme/index.vue'),

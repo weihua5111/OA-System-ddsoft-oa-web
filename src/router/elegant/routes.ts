@@ -750,15 +750,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
-            name: 'community_community_questionnaire',
-            path: '/community/community/questionnaire',
-            component: 'view.community_community_questionnaire',
-            meta: {
-              title: 'community_community_questionnaire',
-              i18nKey: 'route.community_community_questionnaire'
-            }
-          },
-          {
             name: 'community_community_vote',
             path: '/community/community/vote',
             component: 'view.community_community_vote',
@@ -2597,48 +2588,12 @@ export const generatedRoutes: GeneratedRoute[] = [
         },
         children: [
           {
-            name: 'hhy_hhy_backstage',
-            path: '/hhy/hhy/backstage',
-            component: 'view.hhy_hhy_backstage',
-            meta: {
-              title: 'hhy_hhy_backstage',
-              i18nKey: 'route.hhy_hhy_backstage'
-            }
-          },
-          {
-            name: 'hhy_hhy_bazaar',
-            path: '/hhy/hhy/bazaar',
-            component: 'view.hhy_hhy_bazaar',
-            meta: {
-              title: 'hhy_hhy_bazaar',
-              i18nKey: 'route.hhy_hhy_bazaar'
-            }
-          },
-          {
             name: 'hhy_hhy_centre',
             path: '/hhy/hhy/centre',
             component: 'view.hhy_hhy_centre',
             meta: {
               title: 'hhy_hhy_centre',
               i18nKey: 'route.hhy_hhy_centre'
-            }
-          },
-          {
-            name: 'hhy_hhy_config',
-            path: '/hhy/hhy/config',
-            component: 'view.hhy_hhy_config',
-            meta: {
-              title: 'hhy_hhy_config',
-              i18nKey: 'route.hhy_hhy_config'
-            }
-          },
-          {
-            name: 'hhy_hhy_formmarket',
-            path: '/hhy/hhy/formmarket',
-            component: 'view.hhy_hhy_formmarket',
-            meta: {
-              title: 'hhy_hhy_formmarket',
-              i18nKey: 'route.hhy_hhy_formmarket'
             }
           },
           {
@@ -2861,15 +2816,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         },
         children: [
           {
-            name: 'market_market_forum',
-            path: '/market/market/forum',
-            component: 'view.market_market_forum',
-            meta: {
-              title: 'market_market_forum',
-              i18nKey: 'route.market_market_forum'
-            }
-          },
-          {
             name: 'market_market_hhy',
             path: '/market/market/hhy',
             meta: {
@@ -2884,15 +2830,6 @@ export const generatedRoutes: GeneratedRoute[] = [
                 meta: {
                   title: 'market_market_hhy_formmarket',
                   i18nKey: 'route.market_market_hhy_formmarket'
-                }
-              },
-              {
-                name: 'market_market_hhy_processmarket',
-                path: '/market/market/hhy/processmarket',
-                component: 'view.market_market_hhy_processmarket',
-                meta: {
-                  title: 'market_market_hhy_processmarket',
-                  i18nKey: 'route.market_market_hhy_processmarket'
                 }
               }
             ]
@@ -2994,36 +2931,6 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'menu-admin_home',
           i18nKey: 'route.menu-admin_home'
         }
-      }
-    ]
-  },
-  {
-    name: 'module',
-    path: '/module',
-    component: 'layout.base',
-    meta: {
-      title: 'module',
-      i18nKey: 'route.module'
-    },
-    children: [
-      {
-        name: 'module_module',
-        path: '/module/module',
-        meta: {
-          title: 'module_module',
-          i18nKey: 'route.module_module'
-        },
-        children: [
-          {
-            name: 'module_module_encyclopedia',
-            path: '/module/module/encyclopedia',
-            component: 'view.module_module_encyclopedia',
-            meta: {
-              title: 'module_module_encyclopedia',
-              i18nKey: 'route.module_module_encyclopedia'
-            }
-          }
-        ]
       }
     ]
   },
@@ -3286,15 +3193,6 @@ export const generatedRoutes: GeneratedRoute[] = [
                 }
               }
             ]
-          },
-          {
-            name: 'oa_oa_topic',
-            path: '/oa/oa/topic',
-            component: 'view.oa_oa_topic',
-            meta: {
-              title: 'oa_oa_topic',
-              i18nKey: 'route.oa_oa_topic'
-            }
           }
         ]
       }
@@ -3446,26 +3344,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           }
         ]
-      }
-    ]
-  },
-  {
-    name: 'panelsettings',
-    path: '/panelsettings',
-    component: 'layout.base',
-    meta: {
-      title: 'panelsettings',
-      i18nKey: 'route.panelsettings'
-    },
-    children: [
-      {
-        name: 'panelsettings_panelsettings',
-        path: '/panelsettings/panelsettings',
-        component: 'view.panelsettings_panelsettings',
-        meta: {
-          title: 'panelsettings_panelsettings',
-          i18nKey: 'route.panelsettings_panelsettings'
-        }
       }
     ]
   },
@@ -4707,26 +4585,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
-    name: 'specialsystem',
-    path: '/specialsystem',
-    component: 'layout.base',
-    meta: {
-      title: 'specialsystem',
-      i18nKey: 'route.specialsystem'
-    },
-    children: [
-      {
-        name: 'specialsystem_specialsystem',
-        path: '/specialsystem/specialsystem',
-        component: 'view.specialsystem_specialsystem',
-        meta: {
-          title: 'specialsystem_specialsystem',
-          i18nKey: 'route.specialsystem_specialsystem'
-        }
-      }
-    ]
-  },
-  {
     name: 'studio',
     path: '/studio',
     component: 'layout.base',
@@ -5120,26 +4978,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'wecom_workbench',
           i18nKey: 'route.wecom_workbench'
-        }
-      }
-    ]
-  },
-  {
-    name: 'wiki',
-    path: '/wiki',
-    component: 'layout.base',
-    meta: {
-      title: 'wiki',
-      i18nKey: 'route.wiki'
-    },
-    children: [
-      {
-        name: 'wiki_wiki',
-        path: '/wiki/wiki',
-        component: 'view.wiki_wiki',
-        meta: {
-          title: 'wiki_wiki',
-          i18nKey: 'route.wiki_wiki'
         }
       }
     ]

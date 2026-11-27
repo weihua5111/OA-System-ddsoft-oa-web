@@ -514,13 +514,19 @@ const local: App.I18n.Schema = {
     session: 'Session Management',
     session_session: 'Session Management',
     specialsystem: 'Special System',
-    specialsystem_specialsystem: 'Special System',
     'system-compare': 'System Compare',
     tools: 'System Tools',
     tools_tools: 'System Tools',
     tools_tools_dictionary: 'Dictionary Management',
     wiki: 'Knowledge Base',
     wiki_wiki: 'Knowledge Base',
+    // 20261127-chenweihua wiki rebuild: space / category tree / document
+    wiki_home: 'Wiki Home',
+    wiki_space: 'Knowledge Space',
+    wiki_article: 'Document',
+    wiki_edit: 'Edit Document',
+    wiki_mine: 'My Wiki',
+    wiki_admin: 'Wiki Admin',
     // 20260425-Added CRM route translations
     crm: 'CRM Management',
     crm_advanced: 'Advanced',
@@ -713,10 +719,8 @@ const local: App.I18n.Schema = {
     // Market
     market: 'Market',
     market_market: 'Market',
-    market_market_forum: 'Forum',
     market_market_hhy: 'Hua Hua Yu',
     market_market_hhy_formmarket: 'Form Market',
-    market_market_hhy_processmarket: 'Process Market',
     market_market_tender: 'Tender',
     // Teable multidimensional tables
     teable: 'Teable',
