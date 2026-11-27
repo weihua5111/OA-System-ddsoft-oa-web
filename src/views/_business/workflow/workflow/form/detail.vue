@@ -90,7 +90,6 @@ import {
   fetchProcessInstHoldUp,
   fetchAddTempSignUser,
   fetchAddSign,
-  fetchEntrustInstUser,
   fetchCCProcess,
   fetchUpdateWorkName,
   fetchAddInstOperateLog,
@@ -2998,15 +2997,14 @@ function onUserSelectorCancel() {
 }
 
 // 委托选择器回调（对齐 tr entrustSelectorModel.ok 回调）
+/**
+ * 20261127-chenweihua：委托接口由 EntrustSelector 内部调用（后端 delegateTask 已做
+ * 「必须有待办 + 换成本步骤受托人」的强校验），这里**不能再调一次**委托接口，
+ * 否则会重复委托、并把「委托成功」变成二次请求失败后的错误提示。
+ * 只补操作日志并关闭弹窗。
+ */
 async function onEntrustOk(data: { userId: string; userName: string; msg: string }) {
   try {
-    await fetchEntrustInstUser({
-      taskId: taskId.value,
-      targetUserIds: data.userId,
-      reason: data.msg || '委托'
-    });
-    message.success('委托成功');
-    // 20260731-追加：记录委托日志
     await recordOperationLog(
       'ENTRUST',
       `委托给 ${data.userName}`,
@@ -3017,9 +3015,8 @@ async function onEntrustOk(data: { userId: string; userName: string; msg: string
       },
       data.msg
     );
+  } finally {
     showEntrustSelector.value = false;
-  } catch (e: any) {
-    message.error(e?.message || '委托失败');
   }
 }
 
@@ -5003,8 +5000,9 @@ function onFoldedButtonSelect(key: string) {
   padding: 0;
   border: none;
   border-radius: 4px;
-  /* 20261111-chenweihua：透明底 + 深色箭头，hover 时才显示浅蓝底 */
-  background-color: transparent;
+  /* 20261127-chenweihua：改为浅灰底 + 深色箭头，让折叠/展开入口更易被看见；
+     取 --fill-3（亮色 rgb(240,241,245) / 暗色 rgb(72,72,74)），两种主题都自带合适底色 */
+  background-color: var(--fill-3);
   /* 20261126-chenweihua：箭头与紧急程度标签文字同色（变量由标题行注入），hover 变蓝反馈保留 */
   color: var(--wf-urgency-color, #050505);
   cursor: pointer;
@@ -5016,7 +5014,8 @@ function onFoldedButtonSelect(key: string) {
 
 .wf-info-toggle:hover {
   color: #0376f6;
-  background: rgba(3, 118, 246, 0.08);
+  /* 20261127-chenweihua：hover 底色比默认灰底略深一档的浅蓝，保证悬停反馈可辨识 */
+  background: rgba(3, 118, 246, 0.12);
 }
 
 .wf-info-toggle.is-open {

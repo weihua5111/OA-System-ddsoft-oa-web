@@ -18,7 +18,7 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NForm, NFormItem, NInput, NModal, NSpace, NText, useMessage } from 'naive-ui';
 import { fetchDelegateTask } from '@/service/api/workflow';
-import { $t } from '@/locales';
+import { useAuthStore } from '@/store/modules/auth';
 import UserSelector from './UserSelector.vue';
 
 const props = withDefaults(
@@ -47,8 +47,8 @@ const emit = defineEmits<{
   'update:visible': [val: boolean];
   /** 确认回调 */
   confirm: [data: { targetUserId: string; message: string }];
-  /** 委托成功回调 */
-  ok: [];
+  /** 委托成功回调：带上受托人信息，供父组件记录操作日志（父组件不要再调一次接口） */
+  ok: [data: { userId: string; userName: string; msg: string }];
   /** 取消回调 */
   cancel: [];
   /** 选择用户事件 */
@@ -58,6 +58,13 @@ const emit = defineEmits<{
 defineOptions({ name: 'EntrustSelector' });
 
 const message = useMessage();
+const authStore = useAuthStore();
+
+/** 20261127-chenweihua：当前登录人姓名，用于默认委托消息「张三把【流程】委托给你，请及时办理。」 */
+const currentUserName = computed(() => {
+  const user: any = (authStore.userInfo as any)?.user || {};
+  return user.userName || user.nickName || user.loginName || '';
+});
 
 /** visible 双向代理（v-model 不能直接绑 prop） */
 const visibleModel = computed({
@@ -78,13 +85,14 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
 /**
  * 生成默认委托消息
+ *
+ * 20261127-chenweihua：按用户要求的模板生成，用户可自行修改：
+ *   张三把【流程名称】委托给你，请及时办理。
  */
 function generateDefaultMessage() {
-  if (props.busName) {
-    messageContent.value = `您有一条待办业务："关于${props.busName}"的，请及时办理！`;
-  } else {
-    messageContent.value = '您有一条待办业务，请及时办理！';
-  }
+  const who = currentUserName.value || '同事';
+  const name = props.busName || '流程';
+  messageContent.value = `${who}把【${name}】委托给你，请及时办理。`;
 }
 
 /**
@@ -131,15 +139,20 @@ async function handleSubmit() {
   try {
     await fetchDelegateTask({
       taskId: props.taskId,
-      targetUserId: sponsorUserId.value,
-      message: messageContent.value
+      targetUserId: sponsorUserId.value
     });
     message.success('委托成功');
-    emit('ok');
+    // 20261127-chenweihua：把受托人信息回传父组件，父组件只记录操作日志，不再重复调委托接口
+    emit('ok', {
+      userId: sponsorUserId.value,
+      userName: sponsorUserName.value,
+      msg: messageContent.value
+    });
     emit('update:visible', false);
-  } catch (error) {
-    console.error('委托失败:', error);
-    message.error('委托失败');
+  } catch (error: any) {
+    // 20261127-chenweihua：优先展示后端业务提示（如「你不是本步骤的主办人或经办人，无权限委托。」）
+    const msg = error?.message || error?.msg || '';
+    message.error(msg && msg !== '委托失败' ? msg : '委托失败');
   } finally {
     submitting.value = false;
   }
@@ -230,18 +243,14 @@ defineExpose({
     @update:show="handleClose"
   >
     <div class="entrust-content">
-      <!-- 委托人选择 -->
+      <!-- 委托人选择：20261127-chenweihua 按用户要求改为一行显示（标签 + 姓名 + 两个按钮同一行） -->
       <NCard size="small" class="entrust-card">
-        <NText :depth="3" style="margin-bottom: 10px; display: block">委托人：</NText>
-        <NText strong style="margin-right: 16px">
-          {{ sponsorUserName || '未选择' }}
-        </NText>
-        <NSpace vertical size="small" style="margin-top: 10px">
-          <!-- 选择委托人按钮 -->
+        <div class="entrust-line">
+          <NText :depth="3">委托人：</NText>
+          <NText strong class="entrust-name">{{ sponsorUserName || '未选择' }}</NText>
           <NButton type="primary" size="small" @click="handleSelectUser">选择委托人</NButton>
-          <!-- 清空委托人按钮 -->
           <NButton size="small" @click="clearStepUser">清空委托人</NButton>
-        </NSpace>
+        </div>
       </NCard>
 
       <!-- 消息通知 -->
@@ -267,11 +276,12 @@ defineExpose({
       1. 添加 :visible="visible" 确保 UserSelector 能响应弹窗显隐状态
       2. 添加 :auto-load="true" 确保 UserSelector 自动加载用户树数据
       3. @confirm → @ok：与 detail.vue 侧统一（UserSelector 统一改为 emit @ok）
+      20261127-chenweihua：只能选择唯一受托人——limit=1 即单选（设计器版 UserSelector
+      用 limit 表达单选/多选，旧的多选 prop 已无意义，去掉避免误读）
     -->
     <UserSelector
       ref="userSelectorRef"
       v-model:visible="visibleModel"
-      multiple
       :limit="1"
       :auto-load="true"
       @ok="handleUserSelectorConfirm"
@@ -286,6 +296,22 @@ defineExpose({
 
 .entrust-card {
   background-color: ghostwhite;
+}
+
+/* 20261127-chenweihua：委托人行内布局，不换行 */
+.entrust-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.entrust-line .entrust-name {
+  margin-right: 8px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .message-card {
