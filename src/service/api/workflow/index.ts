@@ -2227,7 +2227,13 @@ export function fetchFlowLogList(params: { instId?: string; stepId?: string }) {
 }
 
 /** 获取实例操作日志列表 - 路径 /workflow/process/getInstOperateLogList（ProcessInstanceController 实际端点） */
-export function fetchInstOperateLogList(params: { instId: string; stepId?: string }) {
+export function fetchInstOperateLogList(params: {
+  instId: string;
+  stepId?: string;
+  /** 20261127-chenweihua：日志分页参数（后端默认 pageSize=20，不传只能拿到第一页） */
+  pageNum?: number;
+  pageSize?: number;
+}) {
   return request<OperateLogItem[]>({
     url: '/workflow/process/getInstOperateLogList',
     method: 'get',

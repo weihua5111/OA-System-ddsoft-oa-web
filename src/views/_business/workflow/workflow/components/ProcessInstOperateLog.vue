@@ -7,6 +7,7 @@ import {
   NDrawerContent,
   NEmpty,
   NIcon,
+  NPagination,
   NSpin,
   NTag,
   NTimeline,
@@ -57,6 +58,16 @@ const drawerVisible = computed(() => props.visible);
 const drawerLoading = ref(false);
 const drawerLogList = ref<OperateLogItem[]>([]);
 
+/**
+ * 20261127-chenweihua：日志分页。
+ * 后端 /process/getInstOperateLogList 本身就是分页接口（默认 pageSize=20），
+ * 前端此前不传分页参数，只能看到第一页，日志一多就「看不全」。
+ * 这里改为按页拉取，抽屉底部给 NPagination。
+ */
+const pageNum = ref(1);
+const pageSize = ref(10);
+const total = ref(0);
+
 // 供 template 使用（Vue3 script setup 中 ref 在 template 直接用名字，不需 .value）
 const loading = drawerLoading;
 const logList = drawerLogList;
@@ -99,6 +110,8 @@ watch(
   () => props.visible,
   async newVal => {
     if (newVal && props.instId) {
+      // 20261127-chenweihua：每次打开回到第一页，避免停在上次的页码上
+      pageNum.value = 1;
       try {
         await loadLogList();
       } catch (e) {
@@ -138,7 +151,12 @@ async function loadLogList() {
     // 故恢复 axios 为主通道；15s 兜底超时保留，fetch 逃生通道作为双保险。
     try {
       const flat: any = await Promise.race([
-        fetchInstOperateLogList({ instId: props.instId, stepId: props.stepId }),
+        fetchInstOperateLogList({
+          instId: props.instId,
+          stepId: props.stepId,
+          pageNum: pageNum.value,
+          pageSize: pageSize.value
+        }),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error('axios 15s 超时')), 15000))
       ]);
       // 平铺请求（createFlatRequest）失败不抛异常：失败信息在 error 字段；
@@ -156,7 +174,7 @@ async function loadLogList() {
       const baseURL = (import.meta.env.VITE_APP_BASE_API as string) || '/dev-api';
       const url = `${baseURL}/workflow/process/getInstOperateLogList?instId=${encodeURIComponent(props.instId || '')}${
         props.stepId ? `&stepId=${encodeURIComponent(props.stepId)}` : ''
-      }&pageNum=1&pageSize=50`;
+      }&pageNum=${pageNum.value}&pageSize=${pageSize.value}`;
 
       const r = await fetch(url, {
         headers: {
@@ -179,6 +197,8 @@ async function loadLogList() {
 
     // 处理响应：兼容 R<T> 包装格式和直接数组格式
     let records: OperateLogItem[] = [];
+    // 20261127-chenweihua：总条数用于分页；没拿到（纯数组响应）时回退为当前页条数
+    let resolvedTotal = 0;
 
     if (res) {
       // 20260731-修复：request transform 后返回 {list: [...], total: 10}，优先检查 list
@@ -187,22 +207,27 @@ async function loadLogList() {
       //   这是 transform 后的实际格式，必须优先判断！
       if (Array.isArray((res as any).list)) {
         records = (res as any).list as OperateLogItem[];
+        resolvedTotal = Number((res as any).total ?? records.length) || records.length;
       }
       // 情况2: { code: 200, data: { list: [...] } } ← 未走 transform（如 mock）
       else if ((res as any).code === 200 && (res as any).data?.list) {
         records = (res as any).data.list as OperateLogItem[];
+        resolvedTotal = Number((res as any).data.total ?? records.length) || records.length;
       }
       // 情况3: R<T> 包装格式 { code: 0, data: [...] }
       else if ((res as any).code === 0 && (res as any).data) {
         records = (res as any).data as OperateLogItem[];
+        resolvedTotal = records.length;
       }
       // 情况4: 直接返回数组 []
       else if (Array.isArray(res)) {
         records = res as OperateLogItem[];
+        resolvedTotal = records.length;
       }
       // 情况5: { data: [...] }
       else if ((res as any).data && Array.isArray((res as any).data)) {
         records = (res as any).data;
+        resolvedTotal = records.length;
       } else {
         console.error('[ProcessInstOperateLog] 未命中任何分支！响应 keys=', Object.keys(res));
       }
@@ -244,6 +269,9 @@ async function loadLogList() {
       };
     });
 
+    // 20261127-chenweihua：记录总条数（分页器靠它算页数）
+    total.value = resolvedTotal;
+
     // 20261111-chenweihua：后端日志表的 operator 字段存的是用户ID，正常应由接口带 operatorName；
     // 若旧版服务未返回姓名（页面上会显示成 "1" 这样的数字），这里按 ID 批量补一次姓名。
     await fillNumericUserNames(logList.value);
@@ -251,9 +279,18 @@ async function loadLogList() {
     console.error('[ProcessInstOperateLog] loadLogList 抛异常:', error);
     message.error('加载操作日志失败');
     logList.value = [];
+    total.value = 0;
   } finally {
     loading.value = false;
   }
+}
+
+/**
+ * 20261127-chenweihua：翻页 —— 直接按页重新拉取，避免一次把所有日志都塞进 DOM。
+ */
+async function handlePageChange(page: number) {
+  pageNum.value = page;
+  await loadLogList();
 }
 
 /**
@@ -591,7 +628,17 @@ defineExpose({
 
       <template #footer>
         <div class="drawer-footer">
-          <span class="log-count">共 {{ logList.length }} 条记录</span>
+          <span class="log-count">共 {{ total || logList.length }} 条记录</span>
+          <!-- 20261127-chenweihua：日志较多时按页展示（后端分页，每页 10 条） -->
+          <NPagination
+            v-if="total > pageSize"
+            v-model:page="pageNum"
+            :page-size="pageSize"
+            :item-count="total"
+            size="small"
+            :page-slot="5"
+            @update:page="handlePageChange"
+          />
         </div>
       </template>
     </NDrawerContent>
@@ -618,6 +665,21 @@ defineExpose({
 
 /* 时间线样式 */
 .custom-timeline {
+  padding-left: 0;
+}
+
+/*
+ * 20261127-chenweihua：按用户要求「日志内容从最左侧开始」。
+ * Naive UI 的时间线默认给内容留出图标轨道的缩进（图标宽度 + 间距，约 30~40px），
+ * 这里把图标轨道收起、内容左边距归零，卡片直接贴住容器左边缘。
+ * 卡片自身的边框/背景仍保留，条目之间的分隔不受影响。
+ */
+:deep(.n-timeline-item-timeline) {
+  display: none;
+}
+
+:deep(.n-timeline-item-content) {
+  margin-left: 0 !important;
   padding-left: 0;
 }
 
@@ -767,8 +829,9 @@ defineExpose({
 /* 抽屉底部 */
 .drawer-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 
 .log-count {
