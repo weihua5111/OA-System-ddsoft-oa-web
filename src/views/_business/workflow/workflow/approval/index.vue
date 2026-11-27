@@ -468,6 +468,9 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
        * 催办 / 收回都是"对未完成任务"的操作；流程已结束这些操作没业务意义，
        * 点了后端也会报"流程已结束"或操作无效。
        * 剩下的"查看"按钮对已结束流程仍要保留（要能查看详情）。
+       *
+       * 20261127-chenweihua：收回按钮改由后端 canWithdraw 单独判定（见下方 push 处的注释），
+       * isEnded 现在只用于办理 / 催办；收回口径包含"流程未结束"，无需再叠 isEnded。
        */
       const isEnded =
         row.isEnd === 1 ||
@@ -484,7 +487,7 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
        *   2. 一致性——所有 Tab 共用同一套规则，"是否本人待办"由 isCurrentUserHandler() 单一函数判定，
        *      避免每个 case 重复判断逻辑（之前 todo / done case 完全不判断，是 bug）。
        *   3. Tab 差异——todo Tab 本身就是当前用户待办，但保留 isHandler 判定作为兜底（数据越界时）。
-       *   4. 不影响——收回 / 催办 / 查看 与"是否本人待办"无关，原样保留。
+       *   4. 不影响——收回（由 canWithdraw 判定） / 催办 / 查看 与"是否本人待办"无关，原样保留。
        */
 
       /**
@@ -511,7 +514,13 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
             buttons.push(h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签'));
             buttons.push(h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托'));
           }
-          if (!isEnded) {
+          /**
+           * 20261127-chenweihua（收回规则变更）：收回按钮不再看 isEnded 单独判断，
+           * 改由后端的 canWithdraw（实例级）决定：只有「实际把流程下推到当前步骤的人」
+           * 在「下一步骤主办人/经办人还没阅读」且「流程未结束」时才是 true。
+           * 不能收回的一律不渲染按钮（不是置灰）。
+           */
+          if (row.canWithdraw === true) {
             buttons.push(h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回'));
           }
           if (!isEnded) {
@@ -526,7 +535,13 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
           if (isHandler && !isEnded) {
             buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理'));
           }
-          if (!isEnded) {
+          /**
+           * 20261127-chenweihua（收回规则变更）：收回按钮不再看 isEnded 单独判断，
+           * 改由后端的 canWithdraw（实例级）决定：只有「实际把流程下推到当前步骤的人」
+           * 在「下一步骤主办人/经办人还没阅读」且「流程未结束」时才是 true。
+           * 不能收回的一律不渲染按钮（不是置灰）。
+           */
+          if (row.canWithdraw === true) {
             buttons.push(h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回'));
           }
           if (!isEnded) {
@@ -551,7 +566,13 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
             buttons.push(h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签'));
             buttons.push(h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托'));
           }
-          if (!isEnded) {
+          /**
+           * 20261127-chenweihua（收回规则变更）：收回按钮不再看 isEnded 单独判断，
+           * 改由后端的 canWithdraw（实例级）决定：只有「实际把流程下推到当前步骤的人」
+           * 在「下一步骤主办人/经办人还没阅读」且「流程未结束」时才是 true。
+           * 不能收回的一律不渲染按钮（不是置灰）。
+           */
+          if (row.canWithdraw === true) {
             buttons.push(h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回'));
           }
           if (!isEnded) {
@@ -940,7 +961,16 @@ async function handleWithdraw(row: FlowApprovalData) {
       negativeText: '取消',
       onPositiveClick: async () => {
         try {
-          const instanceId = row.instanceId || row.dataId;
+          /**
+           * 20261127-chenweihua：兼容「我抄送的」Tab —— 那一列数据来自 /workflow/task/copy，
+           * 是后端 TaskVO 原样返回（字段名叫 instId），没有 instanceId / dataId 别名，
+           * 只取前两个会拿到 undefined 导致收回接口空参报错，这里补上 instId 兜底。
+           */
+          const instanceId = row.instanceId || row.instId || row.dataId;
+          if (!instanceId) {
+            message.error('缺少流程实例ID，无法收回');
+            return;
+          }
           await fetchWithdrawProcess({ instanceId });
           message.success('收回成功');
           loadData();

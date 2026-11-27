@@ -37,6 +37,8 @@ export interface FlowApprovalData {
   dataId: string;
   taskId?: string;
   instanceId?: string;
+  /** 20261127-chenweihua：后端 TaskVO 原始字段名（「我抄送的」Tab 直接用原始行，没有 dataId/instanceId 别名） */
+  instId?: string;
   procId?: string;
   stepId?: string;
 
@@ -107,6 +109,12 @@ export interface FlowApprovalData {
   isEnd?: number;
   takeBack?: number;
   timingSubmitValue?: string | null;
+  /**
+   * 20261127-chenweihua（收回规则变更）：本行所属实例当前登录用户能否收回。
+   * 后端 enrichTaskDisplay 按「实际下推人 + 下一步骤未读 + 流程未结束」批量计算，
+   * 按实例判断、与 Tab 无关；只有 true 才渲染【收回】按钮，不能收回的一律不显示。
+   */
+  canWithdraw?: boolean;
 
   // 按钮权限
   withdrawable?: boolean;
@@ -294,6 +302,8 @@ function adaptTaskToApproval(t: any): FlowApprovalData {
     isru,
     takeBack,
     timingSubmitValue: t.timingSubmitValue ?? null,
+    // 20261127-chenweihua：收回资格原样取后端口径（true 才显示【收回】按钮）
+    canWithdraw: t.canWithdraw === true,
     withdrawable: isru === true && (takeBack === 0 || takeBack === undefined),
     canUrge: String(t.userId) !== String(t.starter),
     // 按钮
