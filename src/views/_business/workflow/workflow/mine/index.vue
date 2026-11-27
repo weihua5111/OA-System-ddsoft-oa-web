@@ -455,22 +455,12 @@ onMounted(() => {
 
     <!-- 右侧主内容 -->
     <NCard :bordered="false" class="mine-card h-full" content-class="mine-card-content">
-      <template #header>
-        <div class="flex items-center justify-between">
-          <span class="text-base font-medium">{{ $t('workflow.myProcesses') || '我的流程' }}</span>
-          <NSpace>
-            <NButton @click="handleRefresh">
-              <template #icon>
-                <Icon icon="material-symbols:refresh" aria-hidden="true" />
-              </template>
-              {{ $t('common.refresh') }}
-            </NButton>
-          </NSpace>
-        </div>
-      </template>
-
-      <!-- 筛选表单 -->
+      <!--
+        20261127-chenweihua：标题「我的业务」与筛选表单合并到同一行，省掉一整行纵向空间；
+        窄屏放不下时用 flex-wrap 自动折行，刷新按钮靠右（ml-auto）。
+      -->
       <div class="mb-4 flex flex-wrap items-center gap-3">
+        <span class="whitespace-nowrap text-base font-medium">{{ $t('workflow.myProcesses') || '我的流程' }}</span>
         <NInput
           v-model:value="searchForm.name"
           placeholder="标题"
@@ -501,6 +491,14 @@ onMounted(() => {
           </NButton>
           <NButton @click="handleReset">
             {{ $t('common.reset') }}
+          </NButton>
+        </NSpace>
+        <NSpace class="ml-auto">
+          <NButton @click="handleRefresh">
+            <template #icon>
+              <Icon icon="material-symbols:refresh" aria-hidden="true" />
+            </template>
+            {{ $t('common.refresh') }}
           </NButton>
         </NSpace>
       </div>
