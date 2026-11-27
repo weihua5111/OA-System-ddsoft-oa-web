@@ -16,7 +16,7 @@
  * - 缓存分类树
  */
 import { defineOptions } from 'vue';
-import { computed, h, onMounted, reactive, ref } from 'vue';
+import { computed, h, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NButton,
@@ -136,6 +136,13 @@ const treeLoading = ref(false);
 
 // 流程实例列表
 const tableData = ref<FlowInstanceItem[]>([]);
+/**
+ * 20261127-chenweihua：操作列实测宽度（与审批/我的流程/流程定义同一套做法）。
+ * 表格渲染完成后测量本页操作单元格一行按钮的真实宽度并回填，不写死列宽。
+ */
+const actionColWidth = ref(320);
+/** 表格容器 ref：测量只在本页表格内做，避免误测页面上其他表格 */
+const tableWrapRef = ref<HTMLElement | null>(null);
 const pagination = reactive({
   page: 1,
   pageSize: 20,
@@ -377,6 +384,41 @@ const confirmAddTempSignUser = guardTempSign(async (users: SelectUser[]) => {
 });
 
 // 表格列定义
+/**
+ * 20261127-chenweihua：测量并自适应「操作」列宽度。
+ *
+ * <p>取本页所有操作单元格里按钮 offsetWidth 之和 + NSpace 间距(8px) 的最大值，
+ * 加单元格左右 padding(24px) 与 2px 边框，即「刚好一行放下所有按钮」的列宽；夹在 180~820。
+ * 不用单元格 scrollWidth：列撑宽后内容不再溢出，scrollWidth 会跟着列宽涨，测一次宽一点。
+ */
+function measureActionColumn() {
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      const root = tableWrapRef.value;
+      if (!root) return;
+      const cells = root.querySelectorAll<HTMLElement>('td[data-col-key="actions"]');
+      const ACTION_GAP = 8;
+      const CELL_PADDING = 24;
+      let maxContent = 0;
+      cells.forEach(cell => {
+        const buttons = cell.querySelectorAll<HTMLElement>('button');
+        if (buttons.length === 0) return;
+        let content = 0;
+        buttons.forEach(btn => {
+          content += btn.offsetWidth;
+        });
+        content += (buttons.length - 1) * ACTION_GAP;
+        if (content > maxContent) maxContent = content;
+      });
+      if (maxContent <= 0) return;
+      const next = Math.min(Math.max(Math.ceil(maxContent) + CELL_PADDING + 2, 180), 820);
+      if (next !== actionColWidth.value) {
+        actionColWidth.value = next;
+      }
+    });
+  });
+}
+
 const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
   {
     title: '序号',
@@ -486,7 +528,12 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
   {
     title: '操作',
     key: 'actions',
-    width: 320,
+    /**
+     * 20261127-chenweihua：操作列宽改为按本页按钮实际宽度自适应（不再写死 320）。
+     * 行内按钮随状态变化（查看 / 终止 / 更多 等），固定宽度要么把按钮挤换行、
+     * 要么右侧留一大片空白。宽度由 measureActionColumn() 实测回填。
+     */
+    width: actionColWidth.value,
     fixed: 'right',
     render: row => {
       const buttons = [];
@@ -627,7 +674,8 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
         )
       );
 
-      return h(NSpace, { size: 'small' }, () => buttons);
+      // 20261127-chenweihua：wrap=false 保证按钮一行显示，配合实测列宽刚好容纳
+      return h(NSpace, { size: 'small', wrap: false }, () => buttons);
     }
   }
 ]);
@@ -694,6 +742,8 @@ async function loadData() {
     message.error($t('workflow.fail'));
   } finally {
     loading.value = false;
+    // 20261127-chenweihua：数据/按钮变化后重新测量操作列宽
+    measureActionColumn();
   }
 }
 
@@ -898,72 +948,75 @@ onMounted(() => {
         <div class="flex flex-wrap items-center gap-3">
           <span class="text-base font-medium">{{ $t('workflow.monitor') }}</span>
           <NInput
-          v-model:value="searchForm.name"
-          placeholder="工作名称"
-          clearable
-          style="width: 150px"
-          @keyup.enter="handleSearch"
-        />
-        <NInput
-          v-model:value="searchForm.sn"
-          placeholder="流水号"
-          clearable
-          style="width: 180px"
-          @keyup.enter="handleSearch"
-        />
-        <NSelect
-          v-model:value="searchForm.status"
-          :options="statusOptions"
-          placeholder="业务状态"
-          clearable
-          style="width: 120px"
-        />
-        <NDatePicker
-          v-model:value="searchForm.dateRange"
-          type="daterange"
-          clearable
-          style="width: 240px"
-          placeholder="开始日期 ~ 结束日期"
-        />
-        <NSpace>
-          <NButton type="primary" @click="handleSearch">
-            <template #icon>
-              <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
-            </template>
-            {{ $t('common.search') }}
-          </NButton>
-          <NButton @click="handleReset">
-            {{ $t('common.reset') }}
-          </NButton>
-        </NSpace>
-        <!-- 20261126-chenweihua：操作日志/刷新按钮靠右，与标题、筛选同行 -->
-        <NSpace class="ml-auto">
-          <NButton @click="showOperateLog">
-            <template #icon>
-              <NIcon aria-hidden="true"><FileTextOutlined /></NIcon>
-            </template>
-            操作日志
-          </NButton>
-          <NButton @click="handleRefresh">
-            <template #icon>
-              <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
-            </template>
-            {{ $t('common.refresh') }}
-          </NButton>
-        </NSpace>
+            v-model:value="searchForm.name"
+            placeholder="工作名称"
+            clearable
+            style="width: 150px"
+            @keyup.enter="handleSearch"
+          />
+          <NInput
+            v-model:value="searchForm.sn"
+            placeholder="流水号"
+            clearable
+            style="width: 180px"
+            @keyup.enter="handleSearch"
+          />
+          <NSelect
+            v-model:value="searchForm.status"
+            :options="statusOptions"
+            placeholder="业务状态"
+            clearable
+            style="width: 120px"
+          />
+          <NDatePicker
+            v-model:value="searchForm.dateRange"
+            type="daterange"
+            clearable
+            style="width: 240px"
+            placeholder="开始日期 ~ 结束日期"
+          />
+          <NSpace>
+            <NButton type="primary" @click="handleSearch">
+              <template #icon>
+                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
+              </template>
+              {{ $t('common.search') }}
+            </NButton>
+            <NButton @click="handleReset">
+              {{ $t('common.reset') }}
+            </NButton>
+          </NSpace>
+          <!-- 20261126-chenweihua：操作日志/刷新按钮靠右，与标题、筛选同行 -->
+          <NSpace class="ml-auto">
+            <NButton @click="showOperateLog">
+              <template #icon>
+                <NIcon aria-hidden="true"><FileTextOutlined /></NIcon>
+              </template>
+              操作日志
+            </NButton>
+            <NButton @click="handleRefresh">
+              <template #icon>
+                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
+              </template>
+              {{ $t('common.refresh') }}
+            </NButton>
+          </NSpace>
         </div>
       </template>
 
       <!-- 数据表格 -->
-      <NDataTable
-        v-model:loading="loading"
-        :columns="columns"
-        :data="tableData"
-        :pagination="pagination"
-        :row-key="(row: FlowInstanceItem) => row.instid"
-        :scroll-x="1400"
-        striped
-      />
+      <!-- 20261127-chenweihua：外层 div 只用于给操作列宽测量限定作用域 -->
+      <div ref="tableWrapRef">
+        <NDataTable
+          v-model:loading="loading"
+          :columns="columns"
+          :data="tableData"
+          :pagination="pagination"
+          :row-key="(row: FlowInstanceItem) => row.instid"
+          :scroll-x="1400"
+          striped
+        />
+      </div>
 
       <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" class="mt-8" />
     </NCard>
