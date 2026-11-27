@@ -48,9 +48,11 @@ import { fetchMySentCcList, fetchWithdrawProcess } from '@/service/api/workflow/
 import { fetchApprovalCounts, fetchCategoryInstTree } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
 import { useAuthStore } from '@/store/modules/auth';
+import { measureActionColumn as measureActionColumnWidth } from '@/utils/workflow/actionColumnWidth';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import TableColumnSetting from '@/components/advanced/table-column-setting.vue';
+// 20261127-chenweihua：操作列宽自适应（与我的流程/流程定义/业务监控共用同一套算法）
 
 defineOptions({ name: 'WorkflowApprovalIndex' });
 
@@ -688,44 +690,10 @@ const columns = computed<DataTableColumns<FlowApprovalData>>(() => {
 
 /**
  * 20261127-chenweihua：测量并自适应「操作」列宽度。
- *
- * <p>做法：表格渲染完成后（nextTick + rAF，等 Naive UI 把固定列也渲染完），
- * 对每个操作单元格里的按钮逐个累加 offsetWidth + 间距（NSpace size=small 横向 8px），
- * 取本页最大值 + 单元格左右 padding 24px + 2px 边框，即「刚好一行放下所有按钮」的列宽。
- *
- * <p>为什么不直接取单元格 / 容器的 scrollWidth：列被撑宽之后内容不再溢出，
- * scrollWidth 会等于当前列宽，每测量一次就再涨一点，宽度会无限变大。
- * 累加按钮自身宽度与列宽无关，测多少遍结果都稳定。
- *
- * <p>为什么不按按钮个数估算：文案宽度不同（办理 / 加签 / 委托 / 催办 / 收回 / 查看），
- * 还有字号与间距差异，估出来不是偏小换行就是偏大留白。
+ * 具体算法见 @/utils/workflow/actionColumnWidth（四个列表页共用，含残余空白纠正）。
  */
 function measureActionColumn() {
-  nextTick(() => {
-    requestAnimationFrame(() => {
-      const root = tableWrapRef.value;
-      if (!root) return;
-      const cells = root.querySelectorAll<HTMLElement>('td[data-col-key="actions"]');
-      const ACTION_GAP = 8; // NSpace size=small 的横向间距
-      const CELL_PADDING = 24; // 单元格左右 padding 各 12px
-      let maxContent = 0;
-      cells.forEach(cell => {
-        const buttons = cell.querySelectorAll<HTMLElement>('button');
-        if (buttons.length === 0) return;
-        let content = 0;
-        buttons.forEach(btn => {
-          content += btn.offsetWidth;
-        });
-        content += (buttons.length - 1) * ACTION_GAP;
-        if (content > maxContent) maxContent = content;
-      });
-      if (maxContent <= 0) return;
-      const next = Math.min(Math.max(Math.ceil(maxContent) + CELL_PADDING + 2, 180), 820);
-      if (next !== actionColWidth.value) {
-        actionColWidth.value = next;
-      }
-    });
-  });
+  measureActionColumnWidth(tableWrapRef, actionColWidth);
 }
 
 /**

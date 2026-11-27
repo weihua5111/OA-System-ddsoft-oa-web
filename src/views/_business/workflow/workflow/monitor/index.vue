@@ -16,7 +16,7 @@
  * - 缓存分类树
  */
 import { defineOptions } from 'vue';
-import { computed, h, nextTick, onMounted, reactive, ref } from 'vue';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NButton,
@@ -73,6 +73,7 @@ import {
 } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
+import { measureActionColumn as measureActionColumnWidth } from '@/utils/workflow/actionColumnWidth';
 import {
   ensureFlowUserDisplayNames,
   flowCurrentHandlerOf,
@@ -87,6 +88,7 @@ import {
 } from '@/views/_business/workflow/composables/flow-instance-display';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+// 20261127-chenweihua：操作列宽自适应（与审批/我的流程/流程定义共用同一套算法）
 import UserSelector from '../components/UserSelector.vue';
 
 /** 流程实例项 */
@@ -386,37 +388,10 @@ const confirmAddTempSignUser = guardTempSign(async (users: SelectUser[]) => {
 // 表格列定义
 /**
  * 20261127-chenweihua：测量并自适应「操作」列宽度。
- *
- * <p>取本页所有操作单元格里按钮 offsetWidth 之和 + NSpace 间距(8px) 的最大值，
- * 加单元格左右 padding(24px) 与 2px 边框，即「刚好一行放下所有按钮」的列宽；夹在 180~820。
- * 不用单元格 scrollWidth：列撑宽后内容不再溢出，scrollWidth 会跟着列宽涨，测一次宽一点。
+ * 具体算法见 @/utils/workflow/actionColumnWidth（四个列表页共用，含残余空白纠正）。
  */
 function measureActionColumn() {
-  nextTick(() => {
-    requestAnimationFrame(() => {
-      const root = tableWrapRef.value;
-      if (!root) return;
-      const cells = root.querySelectorAll<HTMLElement>('td[data-col-key="actions"]');
-      const ACTION_GAP = 8;
-      const CELL_PADDING = 24;
-      let maxContent = 0;
-      cells.forEach(cell => {
-        const buttons = cell.querySelectorAll<HTMLElement>('button');
-        if (buttons.length === 0) return;
-        let content = 0;
-        buttons.forEach(btn => {
-          content += btn.offsetWidth;
-        });
-        content += (buttons.length - 1) * ACTION_GAP;
-        if (content > maxContent) maxContent = content;
-      });
-      if (maxContent <= 0) return;
-      const next = Math.min(Math.max(Math.ceil(maxContent) + CELL_PADDING + 2, 180), 820);
-      if (next !== actionColWidth.value) {
-        actionColWidth.value = next;
-      }
-    });
-  });
+  measureActionColumnWidth(tableWrapRef, actionColWidth);
 }
 
 const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
