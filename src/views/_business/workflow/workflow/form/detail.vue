@@ -663,6 +663,11 @@ function buildChangeSummary(extraDataObj: Record<string, any>): string {
 // 当前激活步骤（对齐 tr 的 cstpidx + active）
 const activeStepIdx = ref(0);
 const curClickStepId = ref('');
+/**
+ * 20261127-chenweihua-性能优化：mount 时按 URL 的 stepId 预取步骤级数据（意见/附件/关联/拼接）的标记。
+ * 与 loadProfile 拿到的生效步骤一致就不再重复请求，见 onMounted 与 loadProfile 末尾。
+ */
+let prefetchedStepId = '';
 const currentStep = computed<FlowStep | null>(() => {
   const list = steps.value;
   if (!list || list.length === 0) return null;
@@ -1194,11 +1199,18 @@ async function loadProfile() {
 
     // 加载关联数据
     // 20260803-优化：始终调用关联数据加载函数。curClickStepId.value 已设置为当前步骤 defId。
-    loadAttachments();
-    loadOpinions();
-    loadRelatedData();
-    // 20260720-新增：加载当前步骤的表单拼接表
-    loadSplicing();
+    //
+    // 20261127-chenweihua-性能优化：这 4 个步骤级接口不依赖 profile 的返回。
+    // 从待办/已办打开时 URL 已带 stepId，onMounted 里已按该 stepId 预取过，
+    // 生效步骤与预取一致就不重复请求；不一致才按真实步骤重拉（token 机制保证以新请求为准）。
+    const profileStepId = curClickStepId.value || stepId.value || '';
+    if (!prefetchedStepId || prefetchedStepId !== profileStepId) {
+      loadAttachments();
+      loadOpinions();
+      loadRelatedData();
+      // 20260720-新增：加载当前步骤的表单拼接表
+      loadSplicing();
+    }
   } catch (e: any) {
     // 20261016-chenweihua：后端已改为「配置取不到就报错」，这些错误码是有业务含义的
     // （版本配置缺失 / 步骤没配按钮 / 实例不存在），不能再统一显示「加载失败」，
@@ -1211,6 +1223,9 @@ async function loadProfile() {
     profileLoading.value = false;
     // 20260722-新增：请求结束后释放锁，允许后续调用
     profileLoadingLock = false;
+    // 20261127-chenweihua：预取标记只对紧随其后的首次 loadProfile 有效，成功失败都清掉，
+    // 避免 profile 失败后旧标记残留，让下次加载误判成「已预取」而不拉数据。
+    prefetchedStepId = '';
   }
 }
 
@@ -3545,6 +3560,21 @@ onMounted(() => {
       routeQuery: route.query
     });
     return;
+  }
+
+  // 20261127-chenweihua-性能优化：URL 自带 stepId + taskId 时（从自己的待办/已办点进来），
+  // 意见 / 附件 / 关联数据 / 拼接表这 4 个步骤级接口与 profile 没有依赖关系，
+  // 直接与 profile 并发先发出去，省掉 profile 这整个串行 RTT
+  // （实测这 4 个请求本身各还有 60~120ms 的同域排队）。
+  // 只带 stepId 时仍按老顺序：那说明调用方没带任务，实例读权限还没被 profile 校验过，
+  // 先发会穿透到请求层弹错误提示（请求层失败即提示，业务 catch 拦不住）。
+  // loadProfile 拿到生效步骤后会比对：一致就不再重复请求，不一致按真实步骤重拉。
+  if (stepId.value && taskId.value) {
+    prefetchedStepId = stepId.value;
+    loadAttachments();
+    loadOpinions();
+    loadRelatedData();
+    loadSplicing();
   }
 
   // 20261127-chenweihua-性能优化：页面访问日志改为 profile 回来之后再发。

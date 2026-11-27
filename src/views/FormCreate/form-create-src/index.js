@@ -104,12 +104,17 @@ addComponent('SignaturePad', SignaturePad);
 addComponent('MacroField', MacroField);
 addComponent('TableForm', TableForm, TableFormView);
 addComponent('FcTable', Table, TableView);
-// 20260629-陈伟华-注册 Umo Editor 运行时组件（与 rule/umoEditor.js 的 name 对应）。
-// 20261019-安全整改：注册富文本编辑器运行时组件（与 rule/richTextEditor.js 的 name 对应），
+// 20260629-陈伟华-注册 Umo Editor 运行时组件。
+// 20261019-安全整改：注册富文本编辑器运行时组件，
 // 同时覆盖 designerForm（设计器画布预览）与 formCreate（运行时渲染，FormCreateRenderer 同实例）。
 // tyeditor/tiptap 对应依赖未装，暂不注册。
+// 20261127-chenweihua-修复：这两类控件的 rule.type 与组件 id 不同名
+// （rule/umoEditor.js -> umoEditor，rule/richTextEditor.js -> richTextEditor），
+// 原先只注册 Fc* 造成「拖进设计器后画布空白、详情页也不渲染」。两个 id 都注册。
 addComponent('FcUmoEditor', FcUmoEditor);
+addComponent('umoEditor', FcUmoEditor);
 addComponent('FcRichTextEditor', FcRichTextEditor);
+addComponent('richTextEditor', FcRichTextEditor);
 
 const install = function (Vue) {
   Vue.component('FcDesigner', FcDesigner);

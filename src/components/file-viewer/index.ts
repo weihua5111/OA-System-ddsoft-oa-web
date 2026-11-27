@@ -2,9 +2,16 @@
  * 轻量入口：业务只应从此文件拿 openFilePreview / FilePreviewHost。
  * kk / Flyfish 引擎勿从本 barrel 同步导出，避免拖进业务 chunk；
  * Cascade 内用 defineAsyncComponent 按需加载。
+ *
+ * 20261127-chenweihua-性能优化：桶里的两个组件改为 defineAsyncComponent 导出。
+ * 原先静态 re-export 会让每个只用 openFilePreview 一个函数的业务 chunk
+ * 都静态依赖整条预览链（Cascade -> PreviewWatermark -> auth store -> route store，
+ * 实测多 190+ 个模块），流程详情页就在其中。组件用法（模板里直接写标签）不变。
  */
-export { default as CascadeFilePreviewModal } from './CascadeFilePreviewModal.vue';
-export { default as FilePreviewHost } from './FilePreviewHost.vue';
+import { defineAsyncComponent } from 'vue';
+
+export const CascadeFilePreviewModal = defineAsyncComponent(() => import('./CascadeFilePreviewModal.vue'));
+export const FilePreviewHost = defineAsyncComponent(() => import('./FilePreviewHost.vue'));
 export {
   resolvePreviewFileUrl,
   resolveViewerFetchUrl,

@@ -16,9 +16,14 @@ import formCreate from './utils/form';
 
 /** type → 组件加载器 */
 export const RUNTIME_WIDGET_LOADERS = {
+  // 20261127-chenweihua：富文本/Umo 的注册 id 与 rule 里保存的 type 不一致
+  // （rule/umoEditor.js 存的是 umoEditor，rule/richTextEditor.js 存的是 richTextEditor），
+  // 只按 Fc* 注册的话这两种字段在运行时与设计器画布都解析不到组件。两种 id 都注册。
   FcEditor: () => import('../component/FcUmoEditor.vue'),
   FcUmoEditor: () => import('../component/FcUmoEditor.vue'),
+  umoEditor: () => import('../component/FcUmoEditor.vue'),
   FcRichTextEditor: () => import('../component/FcRichTextEditor.vue'),
+  richTextEditor: () => import('../component/FcRichTextEditor.vue'),
   FcTitle: () => import('./components/FcTitle.vue'),
   SignaturePad: () => import('./components/SignaturePad.vue'),
   MacroField: () => import('./components/MacroField.vue'),
