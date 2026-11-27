@@ -14,7 +14,7 @@
  *   - 高亮：父组件传入的步骤列表，status 口径 process=当前 / finish=已办 / wait=未到
  */
 import { computed, ref, watch } from 'vue';
-import { NButton, NCard, NEmpty, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
+import { NButton, NEmpty, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
 import { fetchModelXml } from '@/service/api/workflow/model';
 import type { FlowStep } from '@/service/api/workflow/types';
 import { $t } from '@/locales';
@@ -165,15 +165,7 @@ watch(
     @update:show="val => emit('update:visible', val)"
   >
     <div class="process-image-container">
-      <!-- 图例严格对应画布上的真实视觉：绿勾=已审批，红框=当前步骤 -->
-      <NCard v-if="props.type === 'inst'" size="small" class="image-legend">
-        <NSpace vertical size="small">
-          <div class="legend-title">补充说明：</div>
-          <div class="legend-item">1、绿色对勾表示该步骤已审批过；</div>
-          <div class="legend-item">2、红色框表示当前所在步骤；</div>
-          <div class="legend-item">3、拖动画布空白处可平移，滚轮可缩放。</div>
-        </NSpace>
-      </NCard>
+      <!-- 20261127-chenweihua：按用户要求去掉「补充说明」图例卡片，弹框只保留画布 -->
 
       <NSpin :show="loading">
         <div class="flow-chart-box">
@@ -207,9 +199,5 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.image-legend {
-  margin-bottom: 10px;
 }
 </style>

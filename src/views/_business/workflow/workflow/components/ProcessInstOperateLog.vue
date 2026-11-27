@@ -44,6 +44,12 @@ interface Props {
   name?: string;
   /** 步骤ID（可选） */
   stepId?: string;
+  /**
+   * 20261127-chenweihua：字段名 → 中文字段名。
+   * 历史日志里 extraData.formFields 只存了裸字段名（label === field），
+   * 由详情页用当前表单渲染规则解析后传进来，打开旧日志也能显示中文名。
+   */
+  fieldLabels?: Record<string, string>;
 }
 
 // 20260723-修复：template 里用 :show="drawerVisible"（computed）替代不存在的局部变量 visible
@@ -377,6 +383,21 @@ function truncateForLog(v: string): string {
 }
 
 /**
+ * 20261127-chenweihua：表单字段标签的展示文案。
+ * 用户要求同时看到「字段 key」和「中文字段名」，形如：
+ *   Fa0qmsec28hrakc（客户名称）: "3455555" (新增)
+ * 只有 key、或中文名与 key 相同时不重复括号。
+ */
+function fieldLabelHtml(f: { field?: string; label?: string }): string {
+  const field = (f.field || '').trim();
+  // 日志里 label 常等于 field（保存时没拿到中文名）→ 用详情页传入的映射兜底解析
+  const rawLabel = (f.label || '').trim();
+  const label = rawLabel && rawLabel !== field ? rawLabel : (props.fieldLabels?.[field] || '').trim();
+  if (field && label && label !== field) return `${escapeHtml(field)}（${escapeHtml(label)}）`;
+  return escapeHtml(label || field);
+}
+
+/**
  * 渲染 extraData 为 HTML 片段。
  * 20261004-chenweihua：这些字段全部来自用户输入（表单值/附件名/审批意见），
  * 这里拼的是 HTML 字符串且结果走 v-html，逐个转义后再插值，防存储型 XSS。
@@ -389,7 +410,13 @@ function renderExtraDataHtml(extraDataStr?: string): string {
   const parts: string[] = [];
 
   if (data.formFields?.length) {
-    const fields = data.formFields as { label: string; before: string; after: string; large?: boolean }[];
+    const fields = data.formFields as {
+      field?: string;
+      label: string;
+      before: string;
+      after: string;
+      large?: boolean;
+    }[];
     parts.push('<div class="log-detail-section"><div class="log-detail-title">表单字段变更</div>');
     for (const f of fields) {
       if (!f.before && !f.after) continue;
@@ -405,7 +432,7 @@ function renderExtraDataHtml(extraDataStr?: string): string {
               ? `<span class="log-large-val">${beforeSummary}</span> <span class="log-del-tag">(已清空)</span>`
               : `<span class="log-large-val">${afterSummary}</span> <span class="log-add-tag">(新增)</span>`;
         parts.push(
-          `<div class="log-detail-row"><span class="log-field-label">${escapeHtml(f.label || f.field)}:</span> ${change}</div>`
+          `<div class="log-detail-row"><span class="log-field-label">${fieldLabelHtml(f)}:</span> ${change}</div>`
         );
         continue;
       }
@@ -417,7 +444,7 @@ function renderExtraDataHtml(extraDataStr?: string): string {
           : `<span class="log-del-val">${safeBefore}</span> <span class="log-del-tag">(已清空)</span>`
         : `<span class="log-add-val">${safeAfter}</span> <span class="log-add-tag">(新增)</span>`;
       parts.push(
-        `<div class="log-detail-row"><span class="log-field-label">${escapeHtml(f.label || f.field)}:</span> ${change}</div>`
+        `<div class="log-detail-row"><span class="log-field-label">${fieldLabelHtml(f)}:</span> ${change}</div>`
       );
     }
     parts.push('</div>');
@@ -599,8 +626,11 @@ defineExpose({
    * 20261111-chenweihua：日志条目之间只留 6px，之前 16px + 50px 最小高度
    * 让相邻两张卡片间隔过大，看起来像两块不相关内容。
    * 不再设 min-height：条目高度交给内容自身决定，多行的意见/变更详情不会被挤压。
+   *
+   * 20261127-chenweihua：用户反馈间距仍然偏大，卡片自身 padding 也一并收紧
+   * （见下方 .log-card），这里再压到 2px，相邻日志靠边框区分即可。
    */
-  padding-bottom: 6px;
+  padding-bottom: 2px;
 }
 
 :deep(.n-timeline-item-content) {
@@ -625,8 +655,9 @@ defineExpose({
   background: var(--hover-bg-color);
   border: 1px solid var(--line-color);
   border-radius: 6px;
-  padding: 12px 16px;
-  margin-top: 4px;
+  /* 20261127-chenweihua：上下内边距 12px → 8px，条目间距收紧后不再显得空旷 */
+  padding: 8px 12px;
+  margin-top: 2px;
   transition: box-shadow 0.2s ease;
 }
 
@@ -746,29 +777,31 @@ defineExpose({
 }
 
 /* 20260723-新增：变更详情 extraData 样式 */
+/* 20261127-chenweihua：外边距/内边距收紧（8→6 / 8+12→6+10），与卡片间距保持一致 */
 .log-extra-data {
-  margin-top: 8px;
-  padding: 8px 12px;
+  margin-top: 6px;
+  padding: 6px 10px;
   background: #f8f9fa;
   border-radius: 4px;
   border-left: 3px solid rgb(var(--primary-color));
 }
 
 :deep(.log-detail-section) {
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 :deep(.log-detail-title) {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-1);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 :deep(.log-detail-row) {
   font-size: 13px;
   color: #555;
-  padding: 2px 0;
+  /* 20261127-chenweihua：行间不再额外留白，靠行高区分 */
+  padding: 0;
 }
 
 :deep(.log-field-label) {

@@ -1256,6 +1256,30 @@ function readFormDataList(): FormDataEntry[] {
   );
 }
 
+/**
+ * 20261127-chenweihua：汇总所有已渲染表单的「字段名 → 中文标题」。
+ *
+ * <p>为什么必须从渲染器取而不是读 profile.formConfig：字段规则在多数实例里是
+ * FormCreateRenderer 运行时从后端拉取的，formConfig 上没有 rules；
+ * 只有渲染器手里的 rule 才是"页面上真正显示的那个中文标题"。</p>
+ *
+ * <p>多表单时逐个 tab 的渲染器合并（字段名不重复，重复时后写覆盖前写，值相同无影响）。</p>
+ */
+function readFieldLabels(): Record<string, string> {
+  const out: Record<string, string> = {};
+  const renderers: any[] =
+    formList.value.length > 1 ? Array.from(formRenderers.values()) : [formCreateRendererRef.value];
+  for (const renderer of renderers) {
+    if (!renderer || typeof renderer.getFieldLabels !== 'function') continue;
+    try {
+      Object.assign(out, renderer.getFieldLabels() || {});
+    } catch (e) {
+      console.warn('[FormBody] getFieldLabels 失败:', e);
+    }
+  }
+  return out;
+}
+
 /** 暴露给父组件的方法（供 detail.vue 的 savedraft 调用） */
 defineExpose({
   /**
@@ -1269,6 +1293,10 @@ defineExpose({
    * 每项自带 formId/formVersion/currentStepId/shareStepId，父组件据此逐张落库。
    */
   getFormDataList: () => readFormDataList(),
+  /**
+   * 20261127-chenweihua：字段名 → 中文标题（操作日志「表单字段变更」用）。
+   */
+  getFieldLabels: () => readFieldLabels(),
   /** 20261112-chenweihua：暂存/提交前刷盘 oa-office 文档（见函数注释） */
   flushOaOfficeForms: () => flushOaOfficeForms()
 });

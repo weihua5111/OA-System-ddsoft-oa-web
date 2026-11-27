@@ -231,6 +231,31 @@ watch(
   { deep: true }
 );
 
+/**
+ * 20261127-chenweihua：递归收集 form-create 规则里的「字段名 → 中文标题」。
+ *
+ * <p>用途：流程操作日志里「表单字段变更」需要中文名。此前的标签只在
+ * profile.formConfig.rules 里找，而多数实例的规则是运行时从后端
+ * /admin/formDesign/formContentView 拉回来的（formConfig 里没有 rules），
+ * 于是日志只能退化成裸字段名（如 Fa0qmsec28hrakc）。这里以**真正渲染用的 rule**为准，
+ * 保证有中文标题就一定拿得到。</p>
+ */
+function collectRuleLabels(list: any[] | undefined, out: Record<string, string>): void {
+  if (!Array.isArray(list)) return;
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const field = typeof item.field === 'string' ? item.field.trim() : '';
+    const title = item.title || item.label;
+    if (field && typeof title === 'string' && title.trim()) {
+      out[field] = title.trim();
+    }
+    // 分组 / 子表单的字段挂在 props.rule、rule 或 children 下
+    collectRuleLabels(item.props?.rule, out);
+    collectRuleLabels(item.rule, out);
+    collectRuleLabels(item.children, out);
+  }
+}
+
 // 暴露给父组件
 defineExpose({
   /**
@@ -242,6 +267,15 @@ defineExpose({
       return { ...apiRef.value.formData };
     }
     return { ...formDataRef.value };
+  },
+  /**
+   * 20261127-chenweihua：取「字段名 → 中文标题」映射，供父组件写操作日志时把
+   * 表单字段显示成中文名（FormBody.getFieldLabels 汇总后交给 detail.vue）。
+   */
+  getFieldLabels(): Record<string, string> {
+    const out: Record<string, string> = {};
+    collectRuleLabels(rule.value, out);
+    return out;
   },
   /**
    * 强制重新应用初始值（用于详情页加载物理表后调用）

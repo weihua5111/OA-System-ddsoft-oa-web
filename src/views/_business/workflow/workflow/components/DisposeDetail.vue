@@ -539,7 +539,16 @@ watch(
       // 关闭弹窗：清理定时器
       stopAutoRefresh();
     }
-  }
+  },
+  /**
+   * 20261127-chenweihua 修复「业务处理详情」表格永远为空：
+   * 父组件（detail.vue）用 v-if 挂载本组件，挂载瞬间 visible 就已经是 true，
+   * 之后再也不会有 false→true 的变化，普通 watch 一次都不会触发 →
+   * 三个取数接口（getInstType / getCount / getInstStep）从未被调用，
+   * 表格恒为「无数据」、tab 角标恒为 0。
+   * 用 immediate 让挂载时立即执行一次初始化（visible=false 时只会走 else 分支，无副作用）。
+   */
+  { immediate: true }
 );
 </script>
 

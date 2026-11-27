@@ -327,6 +327,8 @@ const formBodyRef = ref<{
   getFormDataList?: () => FormDataEntry[];
   /** 20261112-chenweihua：手动暂存/提交前把 oa-office 文档刷盘（docx + 结构化值） */
   flushOaOfficeForms?: () => Promise<void>;
+  /** 20261127-chenweihua：字段名 → 中文标题（操作日志显示中文字段名用） */
+  getFieldLabels?: () => Record<string, string>;
 } | null>(null);
 
 // 20260723-新增：操作日志 diff 追踪
@@ -339,6 +341,11 @@ const initAttachmentList = ref<string[]>([]);
 const initOpinionTxt = ref<string>('');
 /** 快照是否已初始化（避免每次 loadProfile 都重置） */
 const snapshotInitialized = ref(false);
+/**
+ * 20261127-chenweihua：操作日志面板用的「字段名 → 中文名」映射。
+ * 打开日志抽屉时计算一次（见 seeProcInstLog），历史日志里的裸字段名靠它翻译。
+ */
+const logFieldLabels = ref<Record<string, string>>({});
 
 /**
  * 深拷贝对象（用于保存快照）
@@ -422,6 +429,11 @@ function collectRuleLabels(rules: any[] | undefined, out: Record<string, string>
 /**
  * 20261111-chenweihua：汇总当前流程所有表单（单表单 + 多表单 tab）的字段标题，
  * 供表单字段变更日志使用；拿不到标题时回退为字段名本身。
+ *
+ * 20261127-chenweihua：标题来源改为「渲染器优先」。
+ * profile.formConfig.rules 常常是空的（字段规则由 FormCreateRenderer 运行时从后端拉取），
+ * 于是日志里只能显示 Fa0qmsec28hrakc 这种裸字段名。这里先取 formConfig 的，再用
+ * FormBody 汇总的真实渲染规则覆盖，保证日志能显示中文字段名。
  */
 function buildFormFieldLabels(): Record<string, string> {
   const cfg: any = (profile.value as any)?.formConfig || {};
@@ -433,6 +445,9 @@ function buildFormFieldLabels(): Record<string, string> {
       collectRuleLabels(f?.formConfig?.rules, out);
     }
   }
+  // 渲染器里的 rule 是页面真正显示的那一份，优先级最高
+  const rendered = formBodyRef.value?.getFieldLabels?.() || {};
+  Object.assign(out, rendered);
   return out;
 }
 
@@ -1909,13 +1924,9 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           throw new Error(errMsg);
         }
         formSaved = true;
-        if (!opts.silent) {
-          const mode = saveBizRes.sharedMode ? '共享' : '独立';
-          const effId = saveBizRes.effectiveStepId;
-          message.success(
-            `表单已保存到物理业务表 (${mode} → ${effId === '' || effId == null ? `(空=${JSON.stringify(effId)})` : effId}, 共 ${Object.keys(target.formData || {}).length} 个字段)`
-          );
-        }
+        // 20261127-chenweihua：子步骤不再单独弹成功提示。
+        // 之前「表单已保存到物理业务表」「公共附件已保存」「意见已保存」+ 末尾总提示
+        // 一次暂存最多弹 4 个成功框，用户反馈干扰；现在统一只在 savedraft 末尾弹一个。
       } catch (e: any) {
         // 表单保存失败 → 直接报错，不继续（表单是主数据）
         console.error('[savedraft] ❌ 表单保存异常:', e);
@@ -1948,7 +1959,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           throw new Error(`公共附件保存失败: ${attRes.message}`);
         }
         attSaved = true;
-        if (!opts.silent) message.success('公共附件已保存');
+        // 20261127-chenweihua：不再单独弹「公共附件已保存」，统一由末尾一次成功提示汇总
       } catch (e: any) {
         console.error('[savedraft] ❌ 公共附件保存异常:', e);
         // 附件失败不阻断，但报错
@@ -1978,7 +1989,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           throw new Error(`意见保存失败: ${opinionRes.message}`);
         }
         opinionSaved = true;
-        if (!opts.silent) message.success('意见已保存');
+        // 20261127-chenweihua：不再单独弹「意见已保存」，统一由末尾一次成功提示汇总
       } catch (e: any) {
         console.error('[savedraft] ❌ 意见保存异常:', e);
         throw new Error(`意见暂存失败: ${e?.message || '未知错误'}`);
@@ -2111,13 +2122,13 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     }
 
     time.value = new Date().toTimeString().slice(0, 8);
-    // 所有操作完成，无异常则执行到这里
     // 20260728-修复：手动暂存必须每个分支都成功才弹"暂存成功"总提示（避免子分支成功就误报整体成功）。
     // silent=true 时不弹（自动保存）。
+    // 20261127-chenweihua：这是本次暂存唯一的一条成功提示（子步骤提示已删除）。
     if (!opts.silent) {
       const tag = saveSource === 'auto' ? '自动保存' : '暂存';
       const summary: string[] = [];
-      if (formKeyResolved.formKey) summary.push('表单已落库');
+      if (formSaved) summary.push('表单已落库');
       if (attSaved) summary.push('附件已落库');
       if (opinionSaved) summary.push('意见已落库');
       summary.push('操作日志已记录');
@@ -2624,6 +2635,9 @@ async function seeprocess() {
 
 // 日志（对齐 tr seeProcInstLog line 3248-3250）
 async function seeProcInstLog() {
+  // 20261127-chenweihua：打开日志前先取一次「字段名 → 中文名」映射，传给日志面板。
+  // 历史日志的 extraData 里只存了裸字段名，靠这份映射才能显示成「Fxxx（中文字段名）」。
+  logFieldLabels.value = buildFormFieldLabels();
   showLogDrawer.value = true;
   // 20260729-新增：记录日志按钮点击日志
   try {
@@ -4811,6 +4825,7 @@ function onFoldedButtonSelect(key: string) {
       :inst-id="instanceId"
       :step-id="stepId"
       :name="displayTitle"
+      :field-labels="logFieldLabels"
     />
 
     <!-- 处理详情（对齐 tr line 1704 disposeDetail.showModal(instId, stepId)） -->
