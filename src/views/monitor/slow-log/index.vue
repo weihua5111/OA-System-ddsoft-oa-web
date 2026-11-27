@@ -52,8 +52,16 @@ const LOG_TYPE_OPTIONS = [
   { label: '客户端超时', value: 'CLIENT_TIMEOUT' }
 ];
 
+/**
+ * 20261128-chenweihua：默认只看「接口整体」。
+ * 实测库里 8817 条记录有 8516 条是浏览器超时上报（后端重启期间同一接口 30s 超时会刷几百条），
+ * 默认展示全部时第一页几乎全是超时噪声，真正的慢接口被挤到后面，看不到。
+ * 客户端超时仍然保留在「客户端超时」筛选项与汇总卡片里，随时可以切过去看。
+ */
+const DEFAULT_LOG_TYPE: 'REQUEST' = 'REQUEST';
+
 /** 类型筛选（用 ALL 占位，避免把 null 塞给 NSelect 的选项值） */
-const logType = ref<'ALL' | SlowLogType>('ALL');
+const logType = ref<'ALL' | SlowLogType>(DEFAULT_LOG_TYPE);
 
 /** 日期范围（毫秒时间戳数组） */
 const dateRange = ref<[number, number] | null>(null);
@@ -257,7 +265,7 @@ const summaryActive = ref<SummaryKey | null>(null);
 function clearQueryFilters() {
   const pageSize = searchParams.value.pageSize || 10;
   dateRange.value = null;
-  logType.value = 'ALL';
+  logType.value = DEFAULT_LOG_TYPE;
   searchParams.value = {
     pageNum: 1,
     pageSize,
@@ -273,7 +281,10 @@ function drillSummary(key: SummaryKey) {
   clearQueryFilters();
   summaryActive.value = key;
 
-  if (key === 'max') {
+  if (key === 'total') {
+    // 「慢记录总数」是全部类型（含客户端超时），显式覆盖默认的「接口整体」
+    logType.value = 'ALL';
+  } else if (key === 'max') {
     // 列表固定按总耗时倒序，取 maxMs 作为下限即可让最慢记录排在最上面
     searchParams.value.minMs = summary.value.maxMs;
   } else if (key === 'request') {
