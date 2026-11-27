@@ -200,7 +200,13 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     title: $t('workflow.form.title'),
     key: 'title',
     minWidth: 200,
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    /**
+     * 20261127-chenweihua：列名叫「表单标题」，显示的必须是实例标题（与流程详情页同名）。
+     * /workflow/task/* 返回 TaskVO：实例标题在 instName（后端取 fe_wf_inst_info.name），
+     * TaskVO 没有 title 字段 —— 直接绑 title 会让整列空白。
+     */
+    render: row => row.instName || row.title || row.definitionName || '-'
   },
   {
     title: '流水号',

@@ -341,6 +341,15 @@ export interface FlowTask {
   definitionKey?: string;
   /** 流程名称 */
   definitionName?: string;
+  /**
+   * 实例标题（fe_wf_inst_info.name，与流程详情页 profile.name 同源）
+   *
+   * 20261127-chenweihua：/workflow/task/* 返回的是 TaskVO，实例标题在 instName 里，
+   * 没有 title 字段；列表要显示实例标题时优先取它，再退 processName / title。
+   */
+  instName?: string;
+  /** 流程定义名（TaskVO.processName，只在实例标题缺失时兜底） */
+  processName?: string;
   /** 业务标题 */
   title: string;
   /** 业务编码/流水号 */
@@ -618,6 +627,13 @@ export interface FlowProfile {
   definitionName?: string;
   /** 分类名称 */
   categoryName?: string;
+  /**
+   * 实例标题（fe_wf_inst_info.name，与流程详情页 profile.name 同源）
+   *
+   * 20261127-chenweihua：/workflow/instance/{id}/profile 返回的是 ProcessInstanceProfileVO，
+   * 标题只在 name 字段里，没有 title / definitionName —— 打印页原先取这两个字段，标题一直空白。
+   */
+  name?: string;
   /** 业务标题 */
   title: string;
   /** 业务编码/流水号 */

@@ -15,7 +15,7 @@ import { request } from '@/service/request';
 export interface FlowCalendarInstance {
   /** 流程实例ID */
   instId: string;
-  /** 业务标题（流程名称） */
+  /** 实例标题（fe_wf_inst_info.name，与流程详情页 profile.name 同源；未配置标题时退回流程定义名） */
   title?: string;
   /** 流水号 */
   sn?: string;

@@ -85,9 +85,17 @@ export function flowStartDateOf(row: any): string {
   return text ? text.slice(0, 19) : '-';
 }
 
-/** 标题：兼容 name / processName / instName */
+/**
+ * 标题：兼容 name / instName / processName
+ *
+ * 20261127-chenweihua：顺序按「实例标题优先」排 ——
+ * name（InstInfoVO，来自 fe_wf_inst_info.name）→ instName（TaskVO，后端同样取 name）
+ * → processName（流程定义名，仅两者都缺失时兜底）。
+ * 原实现把 processName 排在 instName 前面：行里只有 TaskVO 字段时会显示流程定义名，
+ * 与流程详情页的实例标题不一致。
+ */
 export function flowTitleOf(row: any): string {
-  const value = row?.name || row?.processName || row?.instName || '';
+  const value = row?.name || row?.instName || row?.processName || '';
   return String(value ?? '').trim() || '-';
 }
 

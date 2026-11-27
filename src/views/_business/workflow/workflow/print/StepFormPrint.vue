@@ -371,7 +371,11 @@ defineExpose({
         <!-- 标题区域 -->
         <div v-if="showTitle && profile" class="print-section title-section">
           <div class="section-header">
-            <h1 class="flow-title">{{ profile.title || profile.definitionName }}</h1>
+            <!--
+ 20261127-chenweihua：实例标题优先取 profile.name（与流程详情页标题同源），
+                 后端 profile 只有 name，没有 title/definitionName，原先这里取不到会打印空白 
+-->
+            <h1 class="flow-title">{{ profile.name || profile.title || profile.definitionName }}</h1>
             <div class="flow-meta">
               <NTag :type="urgencyConfig.type" size="small">{{ urgencyConfig.label }}</NTag>
               <span class="meta-item">
