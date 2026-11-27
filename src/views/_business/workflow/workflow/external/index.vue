@@ -842,7 +842,8 @@ onMounted(() => {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 14px 20px;
+  /* 20261127-chenweihua：上下留白去掉，工具条高度与内部按钮（32px）齐平，不再显得又高又空 */
+  padding: 0 20px;
   border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
@@ -1136,7 +1137,11 @@ onMounted(() => {
     gap: 12px;
   }
 
-  .toolbar,
+  /* 20261127-chenweihua：窄屏下工具条同样去掉上下留白，与桌面端保持一致；页脚保留原内边距 */
+  .toolbar {
+    padding: 0 14px;
+  }
+
   .content-footer {
     padding: 12px 14px;
   }
