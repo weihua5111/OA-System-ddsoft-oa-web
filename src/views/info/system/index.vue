@@ -154,11 +154,6 @@ function goMy() {
   router.push('/info/my');
 }
 
-/** 跳转视频页 */
-function goVideo() {
-  router.push('/info/video');
-}
-
 loadHome();
 </script>
 
@@ -181,12 +176,6 @@ loadHome();
         <NButton type="primary" @click="handleSearch">搜索</NButton>
       </div>
       <div class="top-right">
-        <NButton quaternary @click="goVideo">
-          <template #icon>
-            <NIcon aria-hidden="true"><i class="i-ant-design-play-circle-outlined" /></NIcon>
-          </template>
-          视频
-        </NButton>
         <InfoNoticeBar :unread="unreadNotice" @read="handleNoticeRead" />
         <NButton @click="goMy">我的</NButton>
         <NButton type="primary" @click="goPublish">

@@ -74,13 +74,12 @@ export function saveInfoNoticePublish(data: InfoNoticeSave) {
  * 栏目角标数（各栏目文章总数 + 当前用户未读数）
  * 对齐旧系统 getInfoColumnNum
  * @param columnIds 栏目ID列表（逗号分隔）
- * @param videoFlag 视频标志（1仅视频 0仅图文，不传则不限）
  */
-export function fetchInfoColumnCounts(columnIds: string, videoFlag?: string) {
+export function fetchInfoColumnCounts(columnIds: string) {
   return request<InfoColumnCount[]>({
     url: '/fe/info-c/interact/column-counts',
     method: 'get',
-    params: { columnIds, videoFlag }
+    params: { columnIds }
   });
 }
 
@@ -88,13 +87,12 @@ export function fetchInfoColumnCounts(columnIds: string, videoFlag?: string) {
  * 分类角标数（各分类文章总数 + 当前用户未读数）
  * 对齐旧系统 getInfoClassNum
  * @param classIds 分类ID列表（逗号分隔）
- * @param videoFlag 视频标志（1仅视频 0仅图文，不传则不限）
  */
-export function fetchInfoClassCounts(classIds: string, videoFlag?: string) {
+export function fetchInfoClassCounts(classIds: string) {
   return request<InfoClassCount[]>({
     url: '/fe/info-c/interact/class-counts',
     method: 'get',
-    params: { classIds, videoFlag }
+    params: { classIds }
   });
 }
 

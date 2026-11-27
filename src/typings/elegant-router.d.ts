@@ -582,7 +582,6 @@ declare module "@elegant-router/types" {
     "info_my": "/info/my";
     "info_portal": "/info/portal";
     "info_system": "/info/system";
-    "info_video": "/info/video";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
     "market": "/market";
     "market_market": "/market/market";
@@ -1770,7 +1769,6 @@ declare module "@elegant-router/types" {
     | "info_my"
     | "info_portal"
     | "info_system"
-    | "info_video"
     | "monitor_slow-log"
     | "monitor_slow-page"
     | "okr_change"

@@ -5,7 +5,7 @@
  * 选中后向上 emit，父页面根据 columnId/classId 过滤文章列表
  * 对齐旧系统 DiszLeftMenu.vue：每个栏目/分类带未读/总数角标
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { InfoClassCount, InfoColumn, InfoColumnCount } from '@/service/api/info/types';
 import { fetchInfoClassCounts, fetchInfoColumnCounts } from '@/service/api/info/interaction';
 import { activateByKeyboard, settleRequest } from '@/utils/info';
@@ -28,8 +28,6 @@ interface Props {
   columnId?: string;
   /** 当前选中分类ID（受控） */
   classId?: string;
-  /** 是否视频模式（视频 tab 下角标按视频文章过滤） */
-  videoFlag?: boolean;
 }
 
 /** 栏目角标数据 Map<columnId, {counts, unRead}> */
@@ -44,14 +42,11 @@ function toCount(value: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** 角标口径由布尔 prop 换成后端要的 '1'（只此一个取值；不限时不发参数） */
-const videoFlagParam = computed(() => (props.videoFlag ? '1' : undefined));
-
 /** 拉取栏目角标（延迟加载，对齐旧系统 500ms 延迟避免阻塞首屏） */
 async function loadColumnCounts() {
   if (!props.columns.length) return;
   const ids = props.columns.map(c => String(c.id));
-  const result = await settleRequest(() => fetchInfoColumnCounts(ids.join(','), videoFlagParam.value));
+  const result = await settleRequest(() => fetchInfoColumnCounts(ids.join(',')));
   // 失败保留上一次角标：角标是辅助信息，宁可停在旧值也不能画成「这个栏目下没文章了」
   if (!result.ok) return;
   columnCountsMap.value = new Map((result.data || []).map((item: InfoColumnCount) => [String(item.columnId), item]));
@@ -64,7 +59,7 @@ async function loadClassCounts() {
     (col.classList || []).forEach(cls => classIds.push(String(cls.id)));
   });
   if (!classIds.length) return;
-  const result = await settleRequest(() => fetchInfoClassCounts(classIds.join(','), videoFlagParam.value));
+  const result = await settleRequest(() => fetchInfoClassCounts(classIds.join(',')));
   if (!result.ok) return;
   classCountsMap.value = new Map((result.data || []).map((item: InfoClassCount) => [String(item.classId), item]));
 }

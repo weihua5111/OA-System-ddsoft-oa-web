@@ -2828,15 +2828,6 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'info_system',
           i18nKey: 'route.info_system'
         }
-      },
-      {
-        name: 'info_video',
-        path: '/info/video',
-        component: 'view.info_video',
-        meta: {
-          title: 'info_video',
-          i18nKey: 'route.info_video'
-        }
       }
     ]
   },

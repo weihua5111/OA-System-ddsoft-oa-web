@@ -258,8 +258,6 @@ export interface InfoArticleQuery {
   eliteFlag?: string;
   /** 轮播标志 */
   bannerFlag?: string;
-  /** 视频标志：1只出视频文章 */
-  videoFlag?: string;
   /** 专题ID */
   special?: string;
   /** 阅读状态：1只看已读 0只看未读（相对当前登录用户，未登录时后端不过滤） */

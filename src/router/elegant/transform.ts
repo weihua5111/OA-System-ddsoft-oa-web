@@ -728,7 +728,6 @@ const routeMap: RouteMap = {
   "info_my": "/info/my",
   "info_portal": "/info/portal",
   "info_system": "/info/system",
-  "info_video": "/info/video",
   "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?",
   "market": "/market",
   "market_market": "/market/market",

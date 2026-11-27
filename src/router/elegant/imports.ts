@@ -446,7 +446,6 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   info_my: () => import("@/views/info/my/index.vue"),
   info_portal: () => import("@/views/info/portal/index.vue"),
   info_system: () => import("@/views/info/system/index.vue"),
-  info_video: () => import("@/views/info/video/index.vue"),
   "monitor_slow-log": () => import("@/views/monitor/slow-log/index.vue"),
   "monitor_slow-page": () => import("@/views/monitor/slow-page/index.vue"),
   okr_change: () => import("@/views/okr/change/index.vue"),

@@ -1054,7 +1054,6 @@ const local: App.I18n.Schema = {
     info_news_publish: '新建信息',
     info_system_config: '信息配置',
     info_system_notice: '公告管理',
-    info_video: '视频',
     'project_project_detail-v2': '项目详情V2',
     // 20260916-chenweihua：Studio 综合设计工具（全屏独立页，仅用于浏览器标题栏与页签）
     // 列表页 studio_home 复用 studio 的文案（它的 path 是空串，不在生成器产出的 RouteMap 中，
