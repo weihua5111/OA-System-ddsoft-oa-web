@@ -594,6 +594,25 @@ onMounted(async () => {
   width: 48px;
   white-space: nowrap;
 }
+/* 20261127-chenweihua：任务表所有单元格单行显示（编号/状态/负责人/日期等短字段不折行），
+   标题列自带省略号截断，超宽时按列宽截断而不是换行 */
+.pm-tasks__table :deep(.n-data-table-td) {
+  white-space: nowrap;
+}
+/* 20261127-chenweihua：树形行加层级引导线——naive 每个缩进块是 16px 宽、1px 高的占位，
+   这里把它撑到行内文字高度并在块中间画一道 1px 竖线，父级没有缩进块所以不会出现线条，
+   子级每层多一道，结构一眼可辨 */
+.pm-tasks__table :deep(.n-data-table-indent) {
+  height: 20px;
+  vertical-align: middle;
+  background-image: linear-gradient(
+    to right,
+    transparent 7px,
+    var(--line-color) 7px,
+    var(--line-color) 8px,
+    transparent 8px
+  );
+}
 .pm-tasks__pager {
   display: flex;
   justify-content: flex-end;
