@@ -35,6 +35,7 @@ import {
   fetchDeleteWikiCategory,
   fetchDeleteWikiSpace,
   fetchEssenceWikiArticle,
+  fetchPublishWikiArticle,
   fetchTopWikiArticle,
   fetchUpdateWikiCategory,
   fetchUpdateWikiSpace,
@@ -275,6 +276,8 @@ const governTotal = ref(0);
 const governKeyword = ref('');
 const governActiveKeyword = ref('');
 const governActing = ref(false);
+/** 治理视图：默认看已发布；切到已归档用于「恢复发布」 */
+const governStatus = ref<'published' | 'archived'>('published');
 
 async function loadGovernArticles() {
   if (!canGovern.value) return;
@@ -283,7 +286,8 @@ async function loadGovernArticles() {
     pageNum: governPageNum.value,
     pageSize: governPageSize,
     keyword: governActiveKeyword.value || undefined,
-    order: 'latest'
+    order: 'latest',
+    status: governStatus.value
   });
   governLoading.value = false;
   if (error) {
@@ -294,6 +298,18 @@ async function loadGovernArticles() {
   }
   governRows.value = data.rows;
   governTotal.value = data.total;
+}
+
+function switchGovernStatus(next: 'published' | 'archived') {
+  if (governStatus.value === next) return;
+  governStatus.value = next;
+  governPageNum.value = 1;
+  loadGovernArticles();
+}
+
+/** 归档文档恢复为已发布（后端 publish 支持 archived → published） */
+function restore(item: WikiArticleVO) {
+  governAction(() => fetchPublishWikiArticle(item.id), '已恢复发布');
 }
 
 function governSearch() {
@@ -438,8 +454,24 @@ onMounted(() => {
       <NTabPane v-if="canGovern" name="govern" tab="内容治理">
         <div class="wiki-panel">
           <div class="wiki-panel-head">
-            <span class="wiki-panel-title">已发布文档</span>
+            <span class="wiki-panel-title">{{ governStatus === 'archived' ? '已归档文档' : '已发布文档' }}</span>
             <div class="wiki-panel-tools">
+              <div class="wiki-tabs">
+                <span
+                  class="wiki-tab"
+                  :class="{ active: governStatus === 'published' }"
+                  @click="switchGovernStatus('published')"
+                >
+                  已发布
+                </span>
+                <span
+                  class="wiki-tab"
+                  :class="{ active: governStatus === 'archived' }"
+                  @click="switchGovernStatus('archived')"
+                >
+                  已归档
+                </span>
+              </div>
               <NInput
                 v-model:value="governKeyword"
                 placeholder="搜索标题或正文"
@@ -454,7 +486,7 @@ onMounted(() => {
           <NSpin :show="governLoading">
             <NEmpty
               v-if="!governLoading && !governRows.length"
-              description="没有可治理的文档"
+              :description="governStatus === 'archived' ? '没有已归档的文档' : '没有可治理的文档'"
               style="padding: 30px 0"
             />
             <div v-else class="wiki-list">
@@ -466,15 +498,22 @@ onMounted(() => {
                 @open="router.push(`/wiki/article/${item.id}`)"
               >
                 <template #actions>
-                  <NButton size="tiny" secondary :disabled="governActing" @click="toggleTop(item)">
-                    {{ item.topFlag === '1' ? '取消置顶' : '置顶' }}
-                  </NButton>
-                  <NButton size="tiny" secondary :disabled="governActing" @click="toggleEssence(item)">
-                    {{ item.essenceFlag === '1' ? '取消精华' : '精华' }}
-                  </NButton>
-                  <NButton size="tiny" quaternary type="error" :disabled="governActing" @click="archive(item)">
-                    归档
-                  </NButton>
+                  <template v-if="item.status === 'archived'">
+                    <NButton size="tiny" secondary type="primary" :disabled="governActing" @click="restore(item)">
+                      恢复发布
+                    </NButton>
+                  </template>
+                  <template v-else>
+                    <NButton size="tiny" secondary :disabled="governActing" @click="toggleTop(item)">
+                      {{ item.topFlag === '1' ? '取消置顶' : '置顶' }}
+                    </NButton>
+                    <NButton size="tiny" secondary :disabled="governActing" @click="toggleEssence(item)">
+                      {{ item.essenceFlag === '1' ? '取消精华' : '精华' }}
+                    </NButton>
+                    <NButton size="tiny" quaternary type="error" :disabled="governActing" @click="archive(item)">
+                      归档
+                    </NButton>
+                  </template>
                 </template>
               </WikiArticleItem>
             </div>
@@ -591,6 +630,30 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.wiki-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.wiki-tab {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.wiki-tab:hover {
+  color: rgb(var(--primary-color));
+}
+
+.wiki-tab.active {
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 0.09);
+  font-weight: 600;
 }
 
 .wiki-full-list {

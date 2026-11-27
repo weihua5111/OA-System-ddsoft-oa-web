@@ -101,6 +101,8 @@ export interface WikiArticleQuery {
   categoryId?: string;
   keyword?: string;
   order?: 'latest' | 'hot';
+  /** 状态过滤：留空=已发布；查 draft/archived 需治理权限（后端校验） */
+  status?: WikiArticleStatus;
   mine?: boolean;
 }
 

@@ -231,13 +231,13 @@ function toggleEssence() {
               编辑
             </NButton>
             <NButton
-              v-if="article.canEdit && article.status === 'draft'"
+              v-if="article.canEdit && article.status !== 'published'"
               size="small"
               type="success"
               :disabled="acting"
               @click="publish"
             >
-              发布
+              {{ article.status === 'archived' ? '恢复发布' : '发布' }}
             </NButton>
             <NButton v-if="canGovern" size="small" quaternary @click="toggleTop">
               {{ article.topFlag === '1' ? '取消置顶' : '置顶' }}
