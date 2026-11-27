@@ -186,6 +186,12 @@ const manualActiveStepId = ref<string>('');
 // 如果 profileLoading=false 则 NSpin 不显示，导致页面短暂空白。
 // 初始 true 确保 reload 后立即显示加载态，直到数据返回。
 const profileLoading = ref(true);
+/**
+ * 20261127-chenweihua：流程实例是否已被彻底删除（或根本不存在）。
+ * 监控页「彻底删除」现在是物理删除，从消息通知等外部链接再进来时后端会返回
+ * 「流程实例不存在」，这时不能用一句「加载失败」糊过去，要明确告诉用户流程已删除。
+ */
+const instanceDeleted = ref(false);
 const profile = shallowRef<FlowProfile | null>(null);
 const steps = ref<FlowStep[]>([]);
 
@@ -1231,7 +1237,16 @@ async function loadProfile() {
     // 否则用户只看到一句无信息量的话，还以为网络问题。
     // 优先展示后端 msg——它已经带上了 instId / modelId / procVersion / stepId。
     const backendMsg = e?.response?.data?.msg || e?.data?.msg || '';
-    message.error(backendMsg || '加载流程概况失败');
+    /**
+     * 20261127-chenweihua：实例不存在（含被监控页彻底删除）时给出明确提示 + 页面级错误态，
+     * 不能只说「加载失败」——用户从消息通知点进来会以为系统坏了。
+     */
+    if (e?.response?.status === 404 || /不存在|NOT_EXIST|已删除|已移除/i.test(backendMsg)) {
+      instanceDeleted.value = true;
+      message.error('该流程已删除');
+    } else {
+      message.error(backendMsg || '加载流程概况失败');
+    }
     console.error('[Detail] loadProfile err:', e);
   } finally {
     profileLoading.value = false;
@@ -2967,17 +2982,26 @@ async function onUserSelectorConfirm(users: any[]) {
     });
   } else if (type === 'tempSignUser') {
     try {
-      await fetchAddTempSignUser({
-        taskId: taskId.value,
-        targetUserIds: userIds,
-        reason: '临时加签'
-      });
+      /**
+       * 20261127-chenweihua：加签/临时经办人接口只收单个 targetUserId，
+       * 之前把多选结果用逗号拼成一个字符串传过去（"1,2"），后端按单个ID解析会失败。
+       * 改为逐个调用，多选也能正常加签。
+       */
+      for (const u of normalized) {
+        await fetchAddTempSignUser({
+          taskId: taskId.value,
+          targetUserIds: u.id,
+          reason: '临时加签'
+        });
+      }
       message.success('加签成功');
       // 20260731-追加：记录加签日志
       await recordOperationLog('ADD_SIGN_USER', `临时加签给 ${userNames}`, {
         targetUserIds: userIds,
         targetUserNames: userNames
       });
+      // 20261127-chenweihua：加签后刷新概况，让「当前办理人」与操作按钮立刻反映新经办人
+      await loadProfile();
     } catch (e: any) {
       message.error(e?.message || '加签失败');
     }
@@ -3600,7 +3624,23 @@ onMounted(() => {
       recordOperationLog('VIEW_PAGE', '访问流程详情页').catch(e => {
         console.warn('[Detail] 记录页面访问日志失败:', e);
       });
+      /**
+       * 20261127-chenweihua：审批列表的【加签】是带 action=addSign 打开本页的。
+       * 之前本页完全不认这个参数，点了加签跳到详情后什么也不发生。
+       * 现在 profile 加载完（拿到 taskId）后自动弹出加签选人框，与页面上的【加签】按钮同一套逻辑。
+       */
+      if (route.query.action === 'addSign' && !instanceDeleted.value) {
+        addNewTempSignUser();
+      }
     });
+
+  // 20261127-chenweihua：action=addSign 只生效一次，弹出后从 URL 上抹掉，
+  // 避免用户刷新页面又弹一次选人框。
+  if (route.query.action === 'addSign') {
+    const query = { ...route.query };
+    delete query.action;
+    router.replace({ path: route.path, query });
+  }
 });
 
 watch(instanceId, v => {
@@ -3775,8 +3815,17 @@ function onFoldedButtonSelect(key: string) {
     当路由参数没传过来时直接给出错误提示，避免空白。
   -->
   <NSpin :show="profileLoading || dataLoading">
+    <!--
+      20261127-chenweihua：实例已被彻底删除（监控页物理删除后，消息通知等旧链接再进来）
+      直接给页面级提示，不渲染空的流程详情。
+    -->
+    <NAlert v-if="instanceDeleted" type="error" title="流程已删除" :show-icon="true" style="margin: 16px">
+      <template #header>流程已删除</template>
+      该流程已被管理员彻底删除，无法查看或继续办理。如需了解详情，请联系流程管理员。
+    </NAlert>
+
     <!-- 路由参数异常兜底 -->
-    <NAlert v-if="!instanceId" type="error" title="流程实例 ID 缺失" :show-icon="true" style="margin: 16px">
+    <NAlert v-else-if="!instanceId" type="error" title="流程实例 ID 缺失" :show-icon="true" style="margin: 16px">
       <template #header>流程实例 ID 缺失</template>
       请检查 URL 是否包含
       <code>/workflow/form/detail/:instanceId/:definitionId</code>
