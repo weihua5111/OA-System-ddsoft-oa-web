@@ -354,21 +354,28 @@ function buildTaskQuery(extra: Record<string, unknown> = {}): Record<string, unk
   };
 }
 
-/** 获取待我审批列表 */
-export function fetchTodoList(keyword?: string) {
+/**
+ * 20261128-chenweihua：新增可选 pageSize。
+ * buildTaskQuery 默认 pageSize=1000（审批页等要全量做前端分页，口径不动）；
+ * 工作台首页的待办卡片只做概览——卡片高度固定、卡内滚动，实际可见 5~6 行，
+ * 拉 1000 条既放大响应体又渲染上千个 DOM 节点，把主线程锁死、连带首屏其它请求排队。
+ * 这类「只取预览」的调用方显式传 pageSize，其余调用方不传，行为与原来完全一致。
+ */
+export function fetchTodoList(keyword?: string, pageSize?: number) {
   return request<{ list: any[] }>({
     url: '/workflow/task/todo',
     method: 'get',
-    params: buildTaskQuery({ keyword })
+    // extra 在 buildTaskQuery 里最后展开，pageSize 传了即覆盖默认 1000
+    params: buildTaskQuery({ keyword, ...(pageSize ? { pageSize } : {}) })
   }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 
-/** 获取我已审批列表 */
-export function fetchDoneList(keyword?: string) {
+/** 获取我已审批列表（pageSize 语义同 fetchTodoList） */
+export function fetchDoneList(keyword?: string, pageSize?: number) {
   return request<{ list: any[] }>({
     url: '/workflow/task/done',
     method: 'get',
-    params: buildTaskQuery({ keyword })
+    params: buildTaskQuery({ keyword, ...(pageSize ? { pageSize } : {}) })
   }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 
@@ -381,12 +388,12 @@ export function fetchMyApplyList(keyword?: string) {
   }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 
-/** 获取抄送我的列表 */
-export function fetchCCList(keyword?: string) {
+/** 获取抄送我的列表（pageSize 语义同 fetchTodoList） */
+export function fetchCCList(keyword?: string, pageSize?: number) {
   return request<{ list: any[] }>({
     url: '/workflow/task/copy',
     method: 'get',
-    params: buildTaskQuery({ keyword })
+    params: buildTaskQuery({ keyword, ...(pageSize ? { pageSize } : {}) })
   }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 

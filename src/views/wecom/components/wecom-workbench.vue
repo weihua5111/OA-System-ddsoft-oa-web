@@ -275,11 +275,21 @@ interface FlowTodoRow {
   raw: FlowApprovalData;
 }
 
-/** 一级 tab → 取数接口（无关键词，pageSize/ userId 由 tableFlowData 内部 buildTaskQuery 统一带上） */
+/**
+ * 20261128-chenweihua：工作台待办/已办/抄送卡片每个 tab 只拉这么多条预览数据。
+ * 卡片高度固定、列表区 .todo-list 卡内滚动，可见约 5~6 行；原先走接口默认 pageSize=1000，
+ * 首页首屏要下载上千条待办并渲染上千个 DOM 节点，主线程被长时间占住，
+ * 连带同页其它请求（页面总请求 20+）全部排队十几秒。
+ * 这里按「够滚动查看」取 100 条（与审批页每页最大档位一致），完整列表仍走审批中心/待办页
+ * （那边独立分页，口径不变）；各 tab 角标取 /workflow/task/counts 的真实总数，不受此条数影响。
+ */
+const WORKBENCH_FLOW_PREVIEW_SIZE = 100;
+
+/** 一级 tab → 取数接口（无关键词，userId 由 tableFlowData 内部 buildTaskQuery 统一带上） */
 const FLOW_TAB_FETCHER: Record<TodoReadFilter, () => Promise<FlowApprovalData[]>> = {
-  todo: () => fetchTodoList(),
-  read: () => fetchDoneList(),
-  notify: () => fetchCCList()
+  todo: () => fetchTodoList(undefined, WORKBENCH_FLOW_PREVIEW_SIZE),
+  read: () => fetchDoneList(undefined, WORKBENCH_FLOW_PREVIEW_SIZE),
+  notify: () => fetchCCList(undefined, WORKBENCH_FLOW_PREVIEW_SIZE)
 };
 
 /** 一级 tab → /workflow/task/counts 的角标字段（与审批页 tab 角标同源同字段） */

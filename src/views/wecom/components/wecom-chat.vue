@@ -444,7 +444,19 @@ function onDocumentClick() {
 }
 onMounted(() => {
   document.addEventListener('click', onDocumentClick);
-  im.store.getFavoriteListAction({ page: 1, pageSize: 100 }).catch(() => {});
+  // 20261128-chenweihua：收藏列表从「挂载即拉 100 条」改为空闲时再拉。
+  // 该请求响应体大、后端慢（实测 download 近 10s），首屏 20+ 请求时它长期占住浏览器连接，
+  // 把后面的请求全挤进等待队列；而收藏数据只服务两处——右键菜单判断「已收藏/取消收藏」、
+  // 收藏面板首次展示（收藏面板自身 onMounted 还会再拉一次），都不属于首屏可见内容。
+  // 用 requestIdleCallback 挪到主线程空闲后，无该 API 的环境兜底 1.5s 后取。
+  const loadFavoritesWhenIdle = () => {
+    im.store.getFavoriteListAction({ page: 1, pageSize: 100 }).catch(() => {});
+  };
+  const win = window as unknown as {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+  };
+  if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(loadFavoritesWhenIdle, { timeout: 3000 });
+  else setTimeout(loadFavoritesWhenIdle, 1500);
 });
 onUnmounted(() => document.removeEventListener('click', onDocumentClick));
 
