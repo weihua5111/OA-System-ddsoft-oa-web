@@ -1,12 +1,8 @@
 /**
- * CMR 客户关系管理中台 —— 前端唯一数据出口
- *
- * 20261026-chenweihua（与 docs/20261026-CMR模块-前后端对接契约.md 对齐）：
- * - 全部接口走 `src/service/request` 的 `request`，不新建 axios 实例（规范 §1.2）。
- * - 不挂 mock 开关：静默回退假数据会掩盖真实鉴权/接口错误，联调时无法定位；
- *   后端报错必须原样冒出来。
- * - 通用 CRUD 由 `createCrudApi` 工厂生成，保证 27 个资源的接口形状完全一致，
- *   也保证新增资源时不会出现「有的资源是 /page 有的不是」这种分叉。
+ * CMR 客户关系管理中台 —— 前端唯一数据出口（与 docs/20261026-CMR模块-前后端对接契约.md 对齐）
+ * 全部接口走 `src/service/request` 的 `request`，不新建 axios 实例（规范 §1.2）；不挂 mock 开关，
+ * 静默回退假数据会掩盖真实鉴权/接口错误，后端报错必须原样冒出来。
+ * 通用 CRUD 由 `createCrudApi` 工厂生成，保证各资源接口形状一致，不出现 /page 与 /list 的分叉。
  */
 import dayjs from 'dayjs';
 import { request as flatRequest } from '@/service/request';
@@ -154,11 +150,8 @@ import type {
 } from '@/types/api/crms';
 
 /**
- * 解包后的请求函数。
- *
- * 20261026-chenweihua：`request` 由 createFlatRequest 创建，成功与失败都 resolve 成
- * `{ data, error, response }` 包装对象（仅业务 code 非 0/200 才 re-throw）。
- * 直接把包装对象当业务数据用会让所有字段变 undefined —— 列表恒空、新建后回显垃圾。
+ * 解包后的请求函数：`request` 由 createFlatRequest 创建，成功与失败都 resolve 成
+ * `{ data, error, response }` 包装对象，直接把包装对象当业务数据会让字段全变 undefined。
  * 故在此一次性解包：error 非空即抛出，成功时只返回内层 data。
  */
 async function request<T = unknown>(config: Parameters<typeof flatRequest>[0]): Promise<T> {
@@ -208,11 +201,8 @@ const DATE_FIELDS = new Set([
 ]);
 
 /**
- * 单值归一。
- *
- * 20261026-chenweihua：前端 NDatePicker 的 `value-format="yyyy-MM-dd"` 只产出纯日期串，
- * 而后端 Jackson 严格按 `yyyy-MM-dd HH:mm:ss` 解析 LocalDateTime，纯日期串会被判非法 → HTTP 400。
- * 这里统一补齐，避免每个页面各写一遍（collab-task 已踩过这个坑）。
+ * 单值归一：NDatePicker 的 `value-format="yyyy-MM-dd"` 只产出纯日期串，
+ * 而后端 Jackson 严格按 `yyyy-MM-dd HH:mm:ss` 解析 LocalDateTime，纯日期串会 HTTP 400，这里统一补齐。
  */
 function normalizeValue(key: string, value: unknown): unknown {
   if (value === null || value === undefined || value === '') return value;
@@ -240,13 +230,9 @@ function normalizeValue(key: string, value: unknown): unknown {
 }
 
 /**
- * 资源级的入参归一表。
- *
- * 20261104-chenweihua：同一个字段名在不同资源下的后端类型并不一样，
- * 所以归一只能按资源写，不能做全局规则：
- *  - `customer.team` 后端是 `CustomerCmd.team`（String 列，库里存 jsonb 文本）⇒ 传数组会反序列化失败，
- *    后端回 HTTP 200 + 业务 code 400「请求参数格式错误」；
- *  - `opportunity.team` / `order.team` 后端是 `Object`（jsonb）⇒ 必须传数组，序列化反而会坏。
+ * 资源级入参归一表：同名字段在不同资源下后端类型不同，故按资源写而非全局规则。
+ * `customer.team` 后端是 String 列（jsonb 文本）⇒ 传数组会反序列化失败（业务 code 400）；
+ * `opportunity.team` / `order.team` 后端是 Object（jsonb）⇒ 必须传数组，序列化反而会坏。
  */
 const BODY_NORMALIZERS: Record<string, (body: Record<string, unknown>) => void> = {
   customer: body => {
@@ -255,7 +241,7 @@ const BODY_NORMALIZERS: Record<string, (body: Record<string, unknown>) => void> 
   followup: body => {
     if (Array.isArray(body.attachments)) body.attachments = JSON.stringify(body.attachments);
   },
-  // 20261123-chenweihua：task.participants 后端是 String 列（jsonb 文本），同 customer.team 口径
+  // task.participants 后端是 String 列（jsonb 文本），同 customer.team 口径
   task: body => {
     if (Array.isArray(body.participants)) body.participants = JSON.stringify(body.participants);
   }
@@ -274,15 +260,9 @@ function normalizeBody(body: unknown, res?: string): unknown {
 }
 
 /**
- * 把后端 jsonb 文本列还原成前端数组。
- *
- * 20261104-chenweihua：后端领域实体按规范用 String 承接 jsonb，
- * 对外形状由契约 §2.1 规定为数组 / 对象。
- * 后端 `FeCrmCustomer.team` / `FeCrmFollowup.attachments` 曾漏挂 `JsonbTextSerializer`，
- * 出参是一段带引号的 JSON 文本 —— 前端拿到 `"[{\"userId\":\"1\"}]"` 再 `.map()` 就抛
- * 「map is not a function」，客户详情概况面板整块渲染失败且控制台零业务报错。
- *
- * <p>这里做防御性还原：后端补上序列化器后这里直接原样返回数组，两种形态都吃得下。
+ * 把后端 jsonb 文本列还原成前端数组：后端实体用 String 承接 jsonb，契约 §2.1 规定对外是数组。
+ * 后端漏挂 `JsonbTextSerializer` 时出参是带引号的 JSON 文本，前端 `.map()` 会抛错，故做防御性还原；
+ * 补上序列化器后原样返回数组，两种形态都兼容。
  */
 function parseJsonTextArray<T>(value: unknown): T[] {
   if (Array.isArray(value)) return value as T[];
@@ -298,19 +278,8 @@ function parseJsonTextArray<T>(value: unknown): T[] {
 /* 通用 CRUD 工厂 */
 
 /**
- * 生成资源的标准 6 个接口。
- *
- * 20261026-chenweihua：接口形状由后端契约统一规定（契约 §4.2），
- * 用工厂生成而不是手写 27×6 个函数 —— 手写 162 个几乎一样的函数，
- * 一定会出现某个资源漏了 `/list` 或把 remove 写成 DELETE 的分叉。
- */
-/**
- * 通用 CRUD 工厂。
- *
- * 20261026-chenweihua：泛型约束用 `object` 而不是 `Record<string, unknown>` ——
- * `Record<string, unknown>` 要求类型带索引签名，而 DTO 用 `interface` 声明
- * （interface 没有隐式索引签名），27 个资源的 Query 全部会报
- * 「does not satisfy the constraint 'Record<string, unknown>'」。
+ * 通用 CRUD 工厂：生成资源的标准 6 个接口（契约 §4.2），避免手写几十份函数出现端点分叉。
+ * 泛型约束用 `object` 而非 `Record<string, unknown>` —— DTO 用 interface 声明，没有隐式索引签名，会不满足约束。
  */
 function createCrudApi<T, Q extends object, C extends object>(res: string, mapItem?: (item: T) => T) {
   return {
@@ -351,19 +320,9 @@ function createCrudApi<T, Q extends object, C extends object>(res: string, mapIt
 /* 置顶 / 取消置顶（BP-14） */
 
 /**
- * 置顶 / 取消置顶（BP-14）。
- *
- * 20261105-chenweihua：原型 9 个列表页的行内都有「置顶」按钮、底栏「更多操作⌄」里都有
- * 「置顶记录」，两处是同一个动作：改记录上的 is_top 标记，置顶的记录在列表里排最前。
- *
- * <p>端点形状统一为 `POST /crm/{domain}/top`，body `{ ids: [], top: boolean }` ——
- * 行内动作传单元素集合即可，同一个端点覆盖行内与批量两种场景，
- * 权限复用各域的 edit 位（置顶只是列表位置的快捷标记，不是独立业务动作）。
- *
- * <p>口径说明：置顶是全局标记（与 is_key 重点客户同性质），不是「个人置顶」——
- * 个人置顶需要「置顶记录表 + 列表排序用 EXISTS 子查询」，与 CRM 域「零裸 SQL / 零 XML」
- * 的硬约束冲突；标志位列可以直接用 LambdaQueryWrapper 排序。
- * 口径写在迁移 V20261105_01__crm_top_flag.sql 的注释里，将来可升级为个人置顶。
+ * 置顶 / 取消置顶（BP-14）：`POST /crm/{domain}/top`，body `{ ids: [], top: boolean }`，
+ * 同一端点覆盖行内与批量，权限复用各域 edit 位。
+ * 置顶是全局标记（同 is_key），个人置顶需记录表 + EXISTS 子查询，与 CRM「零裸 SQL / 零 XML」约束冲突。
  */
 export function setCrmTop(domain: string, ids: string[], top: boolean) {
   return request<number>({ url: `/crm/${domain}/top`, method: 'post', data: { ids, top } });
@@ -372,11 +331,8 @@ export function setCrmTop(domain: string, ids: string[], top: boolean) {
 /* 单据详情（BP-04） */
 
 /**
- * 单据详情请求工厂（BP-04）。
- *
- * 20261104-chenweihua：与 `createCrudApi` 的 `detail` 不是一回事 ——
- * 那个只返回单据主体；这个一次给全「单据主体 + 当前状态 + 可执行动作 + 审批轨迹」，
- * 前端不必再自己按状态猜「现在能做什么」。
+ * 单据详情请求工厂（BP-04）：与 `createCrudApi` 的 `detail` 不同，一次返回
+ * 「单据主体 + 当前状态 + 可执行动作 + 审批轨迹」，前端不必按状态猜能做什么。
  */
 function createDocDetailApi<T>(res: string) {
   return (id: string) => request<CrmDocDetail<T>>({ url: `/crm/${res}/${id}/detail`, method: 'get' });
@@ -398,9 +354,8 @@ export const getCrmReimbursementDetail = createDocDetailApi<CrmReimbursement>('r
 export const getCrmWorkOrderDetail = createDocDetailApi<CrmWorkOrder>('work-order');
 
 /**
- * 任务详情。
- * 20261123-chenweihua：doc.attachments / doc.participants 做 jsonb 文本 → 数组的防御性还原
- * （与列表/详情同一套口径），详情页附件表格与参与人员零解析直接渲染。
+ * 任务详情：doc.attachments / doc.participants 做 jsonb 文本 → 数组的防御性还原，
+ * 详情页附件表格与参与人员可直接渲染。
  */
 export async function getCrmTaskDetail(id: string): Promise<CrmDocDetail<CrmTask>> {
   const detail = await createDocDetailApi<CrmTask>('task')(id);
@@ -408,8 +363,8 @@ export async function getCrmTaskDetail(id: string): Promise<CrmDocDetail<CrmTask
 }
 
 /**
- * 登记任务附件：文件本体先走统一上传（uploadFile(file, 'crm')），
- * 成功后把元数据提交到这里；id/上传人/上传时间由后端生成。
+ * 登记任务附件：文件本体先走统一上传（uploadFile(file, 'crm')），成功后把元数据提交到这里；
+ * id/上传人/上传时间由后端生成。
  */
 export function addCrmTaskAttachment(id: string, body: { name: string; url: string; size?: number | null }) {
   return request<undefined>({ url: `/crm/task/${id}/attachment`, method: 'post', data: body });
@@ -421,11 +376,7 @@ export function removeCrmTaskAttachment(id: string, attachmentId: string) {
 }
 
 /**
- * 订单转他人审批（BP-04）。
- *
- * 20261104-chenweihua：原型的阶段条有「1级审批 / 2级审批」两段，
- * 1 级审批人可以把单子转给 2 级审批人 —— 此前后端没有这条路径，
- * 页面上「转他人审批」按钮一直是置灰的。
+ * 订单转他人审批（BP-04）：1 级审批人可把单子转给 2 级审批人。
  */
 export function transferCrmOrderApproval(
   id: string,
@@ -435,28 +386,20 @@ export function transferCrmOrderApproval(
 }
 
 /**
- * 开始处理任务（BP-04）。
- *
- * 20261104-chenweihua：任务状态机里 not_started → doing 是唯一一条正路，
- * 但后端此前没有这条路径的端点 —— 「未开始」的任务只能取消或删除，
- * 永远进不了「进行中」。
+ * 开始处理任务（BP-04）：not_started → doing 的唯一正路，缺该端点时任务只能取消或删除。
  */
 export function startCrmTask(id: string) {
   return request<undefined>({ url: `/crm/task/${id}/start`, method: 'post' });
 }
 
 /**
- * 标记任务未完成（BP-04）。
- *
- * 20261104-chenweihua：此前页面上「未能完成」按钮调的是 finish 接口，
- * 而 finish 只会把状态写成 finished —— 用户点「未能完成」、
- * 页面提示「已标记为未完成」，库里记的却是已完成。
+ * 标记任务未完成（BP-04）：不能复用 finish —— finish 只会把状态写成 finished。
  */
 export function unfinishCrmTask(id: string, result?: string) {
   return request<undefined>({ url: `/crm/task/${id}/unfinish`, method: 'post', data: { result } });
 }
 
-/* 任务评论（20261123，两级回复，免审核） */
+/* 任务评论（两级回复，免审核） */
 
 /** 评论分页：一级评论 + 子回复 + 点赞数/已赞态（服务端批量装配） */
 export function fetchCrmTaskCommentPage(taskId: string, pageNum: number, pageSize: number) {
@@ -500,11 +443,8 @@ export function acceptCrmTaskComment(commentId: string, flag: '0' | '1') {
 /* 客户域 */
 
 /**
- * 客户的协作人还原成数组。
- *
- * 20261104-chenweihua：后端 `FeCrmCustomer.team` 是 String 列（jsonb 文本），
- * 契约对外形状是数组；后端漏挂 `JsonbTextSerializer` 时出参是一段带引号的 JSON 文本，
- * 前端 `customer.team.map(...)` 会抛「map is not a function」。
+ * 客户的协作人还原成数组：后端 `FeCrmCustomer.team` 是 String 列（jsonb 文本），
+ * 契约对外形状是数组，不还原则 `customer.team.map(...)` 抛错。
  */
 function mapCustomerTeam(customer: CrmCustomer): CrmCustomer {
   if (!customer) return customer;
@@ -563,11 +503,8 @@ export function transferCrmLead(id: string, body: CrmCustomerTransferCmd) {
 export const crmContactApi = createCrudApi<CrmContact, CrmContactQuery, CrmContactCmd>('contact');
 
 /**
- * 操作日志查询参数：去掉空值。
- *
- * 20261102-chenweihua：后端的时间参数是 `yyyy-MM-dd HH:mm:ss`，
- * 空值必须整个键都不发 —— 发 `timeStart=`（空串）或 `timeStart=null`
- * 会被 Spring 当成非法日期解析，直接 500。
+ * 操作日志查询参数：去掉空值 —— 后端时间参数是 `yyyy-MM-dd HH:mm:ss`，
+ * 发 `timeStart=`（空串）或 `null` 会被 Spring 当成非法日期解析并 500。
  */
 function opLogParams(params?: CrmOpLogQuery | CrmOwnershipQuery): Record<string, unknown> {
   const source: Record<string, unknown> = { pageNum: 1, pageSize: 50, ...(params ?? {}) };
@@ -581,11 +518,8 @@ function opLogParams(params?: CrmOpLogQuery | CrmOwnershipQuery): Record<string,
 }
 
 /**
- * 线索操作日志（BP-12）。
- *
- * 20261102-chenweihua：原型《线索详情》的「操作日志」页签用这个接口。
- * 时间参数是 `yyyy-MM-dd HH:mm:ss`（后端 LocalDateTime 的接收格式），
- * 不是时间戳 —— 这里不经过请求体的日期归一，必须自己格式化。
+ * 线索操作日志（BP-12）：时间参数是 `yyyy-MM-dd HH:mm:ss` 而非时间戳 ——
+ * 不走请求体的日期归一，必须自己格式化。
  */
 export function getCrmLeadOpLog(id: string, params?: CrmOpLogQuery) {
   return request<CrmPageResult<CrmBizChangeLog>>({
@@ -596,9 +530,7 @@ export function getCrmLeadOpLog(id: string, params?: CrmOpLogQuery) {
 }
 
 /**
- * 联系人操作日志（BP-12）。
- *
- * 20261102-chenweihua：联系人详情「联系人动态」里资料变更那一半的数据源。
+ * 联系人操作日志（BP-12）：联系人详情「联系人动态」中资料变更的数据源。
  */
 export function getCrmContactOpLog(id: string, params?: CrmOpLogQuery) {
   return request<CrmPageResult<CrmBizChangeLog>>({
@@ -609,11 +541,8 @@ export function getCrmContactOpLog(id: string, params?: CrmOpLogQuery) {
 }
 
 /**
- * 客户归属记录（BP-10）。
- *
- * 20261103-chenweihua：原型《客户详情》的「归属记录」页签用这个接口。
- * 列是「目前归属 / 原来归属 / 客户类型 / 客户状态 / 所属行业 / 保护起始 / 保护截止 /
- * 操作方式 / 操作人 / 操作时间」，数据源是后端 fe_crm_customer_ownership。
+ * 客户归属记录（BP-10）：数据源 fe_crm_customer_ownership，
+ * 列含目前/原来归属、客户类型与状态、所属行业、保护起止、操作方式与操作人。
  */
 export function getCrmCustomerOwnership(id: string, params?: CrmOwnershipQuery) {
   return request<CrmPageResult<CrmCustomerOwnership>>({
@@ -624,10 +553,7 @@ export function getCrmCustomerOwnership(id: string, params?: CrmOwnershipQuery) 
 }
 
 /**
- * 客户操作日志（BP-10）。
- *
- * 20261103-chenweihua：原型《客户详情》的「操作日志」页签用这个接口，
- * 同时也是「客户动态」里「资料」那一类的数据源。
+ * 客户操作日志（BP-10）：同时是「客户动态」里「资料」类的数据源。
  */
 export function getCrmCustomerChanges(id: string, params?: CrmOpLogQuery) {
   return request<CrmPageResult<CrmBizChangeLog>>({
@@ -638,20 +564,15 @@ export function getCrmCustomerChanges(id: string, params?: CrmOpLogQuery) {
 }
 
 /**
- * 移入垃圾客户池（BP-10）。
- *
- * 20261103-chenweihua：原型《客户流转与保护核心模型》「删除（删除至垃圾客户池）」。
- * 客户进池后仍在垃圾客户页可见、可被领取或移回公海。
+ * 移入垃圾客户池（BP-10）：进池后仍在垃圾客户页可见，可被领取或移回公海。
  */
 export function trashCrmCustomer(id: string, reason?: string) {
   return request<undefined>({ url: `/crm/customer/${id}/trash`, method: 'post', data: { reason } });
 }
 
 /**
- * 跟进记录的附件还原成数组。
- *
- * 20261104-chenweihua：同 `mapCustomerTeam` —— 后端 `FeCrmFollowup.attachments` 是
- * String 列（jsonb 文本），契约对外形状是数组。
+ * 跟进记录的附件还原成数组：同 `mapCustomerTeam`，后端 `FeCrmFollowup.attachments`
+ * 是 String 列（jsonb 文本），契约对外形状是数组。
  */
 function mapFollowupAttachments(followup: CrmFollowup): CrmFollowup {
   if (!followup) return followup;
@@ -690,11 +611,8 @@ export function approveCrmOrder(id: string, body: CrmApprovalActionCmd) {
 }
 
 /**
- * 订单转移。
- *
- * 20261030-chenweihua（BP-09）：转移是独立端点，不走 update ——
- * 后端要留痕（变更流水）并按勾选连带转移关联记录，
- * 混进 update 就没有「转移」这个动作了。
+ * 订单转移：转移是独立端点，不走 update ——
+ * 后端要留痕（变更流水）并按勾选连带转移关联记录。
  */
 export function transferCrmOrder(id: string, body: CrmOrderTransferCmd) {
   return request<undefined>({ url: `/crm/order/${id}/transfer`, method: 'post', data: body });
@@ -717,11 +635,8 @@ export function revokeCrmApproval(id: string) {
 export const crmPaymentPlanApi = createCrudApi<CrmPaymentPlan, CrmPaymentPlanQuery, CrmPaymentPlanCmd>('payment-plan');
 
 /**
- * 逾期回款计划。
- *
- * 20261106-chenweihua（审计 B5）：带上数据范围口径。逾期视图与列表视图是同一份资源，
- * 契约 §2.2 要求所有列表接口都接受 `scope`；不带就是「后端按全量、页面按我的」，
- * 同一页两个数字对不上。
+ * 逾期回款计划：必须带 `scope` —— 契约 §2.2 要求所有列表接口接受该参数，
+ * 不带就成了「后端全量、页面按我的」，同一页两个数字对不上。
  */
 export function fetchOverdueCrmPaymentPlans(scope?: CrmDataScope) {
   return request<CrmPaymentPlan[]>({
@@ -803,8 +718,8 @@ export function transferCrmWorkOrder(id: string, body: { handlerId: string; hand
 }
 
 /**
- * 任务 jsonb 文本 → 数组（attachments / participants）。
- * 20261123-chenweihua：后端已挂 JsonbTextSerializer 输出真数组，这里再兜一层历史文本形态。
+ * 任务 jsonb 文本 → 数组（attachments / participants）：后端已挂 JsonbTextSerializer 输出真数组，
+ * 这里再兜一层历史文本形态。
  */
 function mapTaskJsonFields(task: CrmTask): CrmTask {
   return {
@@ -842,31 +757,24 @@ export const crmTargetApi = createCrudApi<CrmTarget, CrmTargetQuery, CrmTargetCm
 export const crmCampaignApi = createCrudApi<CrmCampaign, CrmCampaignQuery, CrmCampaignCmd>('campaign');
 
 /**
- * 营销活动状态流转。
- *
- * 20261026-chenweihua：状态必须放在 body 里 ——
- * 后端 `CampaignController.changeStatus` 是 `@RequestBody CampaignStatusCmd`，
- * 放 query string 会直接 400（Required request body is missing）。
+ * 营销活动状态流转：状态必须放 body —— 后端 `CampaignController.changeStatus`
+ * 是 `@RequestBody CampaignStatusCmd`，放 query string 会 400（Required request body is missing）。
  */
 export function changeCrmCampaignStatus(id: string, status: string) {
   return request<undefined>({ url: `/crm/campaign/${id}/status`, method: 'post', data: { status } });
 }
 
 /**
- * 活动总结（实际成本 / 实际收入 / 总结描述）。
- *
- * 20261030-chenweihua：后端只有活动负责人能总结，越权由后端拒绝并原样冒出来 ——
- * 前端不做「按钮隐藏即等于拦截」的假校验。
+ * 活动总结（实际成本 / 实际收入 / 总结描述）：只有活动负责人能总结，
+ * 越权由后端拒绝并原样冒出来，前端不做「按钮隐藏即拦截」的假校验。
  */
 export function summarizeCrmCampaign(id: string, body: CrmCampaignSummaryCmd) {
   return request<undefined>({ url: `/crm/campaign/${id}/summary`, method: 'post', data: body });
 }
 
 /**
- * 活动日志（详情页「活动日志」页签）。
- *
- * 20261030-chenweihua：日志是活动的子资源，路径挂在活动下面；
- * 分页参数显式传，不复用 createCrudApi —— 它的 /page 是活动自己的列表。
+ * 活动日志：日志是活动的子资源，路径挂在活动下面；分页参数显式传，
+ * 不复用 createCrudApi —— 它的 /page 是活动自己的列表。
  */
 export const crmCampaignLogApi = {
   page: (campaignId: string, pageNum: number, pageSize: number) =>
@@ -887,10 +795,8 @@ export const crmCustomerCareApi = createCrudApi<CrmCustomerCare, CrmCustomerCare
 );
 
 /**
- * 提交短信群发审核。
- *
- * 20261026-chenweihua：群发状态机是「未提交 → 待审核 → 待发送 → 已发送」，
- * 提交与审核是两个动作 —— 只有审核人点「审核通过」才会真的进入待发送。
+ * 提交短信群发审核：群发状态机是「未提交 → 待审核 → 待发送 → 已发送」，
+ * 提交与审核是两个动作，审核通过才进入待发送。
  */
 export function submitCrmSmsTask(id: string) {
   return request<undefined>({ url: `/crm/sms-task/${id}/submit`, method: 'post' });
@@ -912,11 +818,8 @@ export function revokeCrmEmailTask(id: string) {
 }
 
 /**
- * 客户关怀处理。
- *
- * 20261102-chenweihua（BP-07）：receiver 与 sendStatus 是新增的两个入参 ——
- * receiver 留空时由服务端按发送渠道从联系人资料里取，
- * sendStatus 留空表示「没有发送结果」（走电话渠道处理的关怀），落库是 null。
+ * 客户关怀处理（BP-07）：receiver 留空时由服务端按发送渠道从联系人资料里取；
+ * sendStatus 留空表示没有发送结果（电话渠道），落库为 null。
  */
 export function handleCrmCustomerCare(
   id: string,
@@ -948,13 +851,8 @@ export function auditCrmEmailTask(id: string, body: CrmMassSendAuditCmd) {
 }
 
 /**
- * 发送短信群发（待发送 → 已发送）。
- *
- * 20261102-chenweihua：后端此前没有 /send 端点，`MassSendStatusEnum.SENT` 全工程无写入点，
- * 审核通过后任务永远停在「待发送」。
- *
- * <p>落库模拟，未接真实通道：宿主有 SMS4J 通道，但 CRM 模块没依赖它、也没服务商配置；
- * 通道对接属 BP-06 范围。前端在按钮上如实标注。
+ * 发送短信群发（待发送 → 已发送）：落库模拟，未接真实通道（CRM 模块未依赖 SMS4J、
+ * 也无服务商配置，通道对接属 BP-06 范围），前端在按钮上如实标注。
  */
 export function sendCrmSmsTask(id: string) {
   return request<undefined>({ url: `/crm/sms-task/${id}/send`, method: 'post' });
@@ -968,13 +866,9 @@ export function sendCrmEmailTask(id: string) {
 /* 模板库 / 自动祝福（BP-07） */
 
 /**
- * 模板分类接口。
- *
- * 20261102-chenweihua：短信与邮件的分类在同一张表里，用 categoryType 区分 ——
- * 所以列表接口要带 categoryType，否则两个渠道的分类会混在一张表里。
- *
- * 20261104-chenweihua：page / detail 两个端点此前后端没实现（契约 §4.9.2 写了但漏了），
- * 后端补齐后这里恢复 createCrudApi 展开，接口面与后端一一对应。
+ * 模板分类接口：短信与邮件分类在同一张表，用 categoryType 区分 ——
+ * 列表接口必须带 categoryType，否则两个渠道的分类会混在一起。
+ * page / detail 端点契约 §4.9.2 已规定，后端补齐后这里恢复 createCrudApi 展开。
  */
 export const crmTemplateCategoryApi = {
   ...createCrudApi<CrmTemplateCategory, CrmTemplateCategoryQuery, CrmTemplateCategoryCmd>('template-category'),
@@ -1002,10 +896,8 @@ export const crmEmailTemplateApi = {
 };
 
 /**
- * 自动祝福功能设置接口。
- *
- * 20261102-chenweihua：一档一条（生日 / 节假日），
- * 所以不是通用 CRUD —— 取用 GET /{kind}，保存 POST 同一个资源（按 kind upsert）。
+ * 自动祝福功能设置接口：一档一条（生日 / 节假日），不是通用 CRUD ——
+ * 取用 GET /{kind}，保存 POST 同一资源（按 kind upsert）。
  */
 export const crmBlessingConfigApi = {
   /** 取某一档的配置（没保存过时后端返回默认配置，不是 404） */
@@ -1031,45 +923,33 @@ export const crmImportRecordApi = createCrudApi<CrmImportRecord, CrmImportRecord
 /* 批量导入流程（BP-06） */
 
 /**
- * 取导入模板描述（BP-06）。
- *
- * 20261102-chenweihua：表头从后端取，不再在前端写死一份 ——
- * 前端写死的表头与后端解析用的表头一旦对不上，
- * 用户会看到「下载的模板」和「预览的列」不一样，却不知道该信哪个。
+ * 取导入模板描述（BP-06）：表头从后端取，不在前端写死 ——
+ * 两份表头一旦对不上，用户会看到「下载的模板」与「预览的列」不一致。
  */
 export function fetchCrmImportTemplate(module: string) {
   return request<CrmImportTemplate>({
     url: `/crm/import/${module}/template`,
     method: 'get',
-    // 20261103-chenweihua：模块未接入是预期内的业务分支
-    // （后端回 code=400 + 「「商机」的批量导入尚未接入…」），
-    // 由向导自己在弹窗里用一条常驻说明讲清楚。
-    // 不加这一行，全局错误提示会先弹一句「请求失败：GET /crm/import/opportunity/template …」，
-    // 和弹窗里的说明重复 —— 用户看到两条意思一样的提示，还要怀疑是不是系统坏了。
+    // 模块未接入是预期内的业务分支（后端回 code=400 加说明，由向导在弹窗里常驻提示），
+    // 不加这一项会先弹一句全局「请求失败」，与弹窗说明重复。
     skipGlobalError: true
   });
 }
 
 /**
- * 取批量导入模块清单（BP-06）。
- *
- * 20261102-chenweihua：清单由后端声明（枚举列域 + 注册表列已接入），
- * 前端不再自己维护一份「哪些模块支持导入」的常量 ——
- * 两份清单迟早对不上，对不上时表现是「按钮能点，点了说没接入」。
+ * 取批量导入模块清单（BP-06）：清单由后端声明（域枚举 + 已接入注册表），
+ * 前端不再维护「哪些模块支持导入」的常量，避免两份清单对不上（按钮能点、点了说没接入）。
  */
 export function fetchCrmImportModules() {
   return request<CrmImportModule[]>({ url: '/crm/import/modules', method: 'get' });
 }
 
 /**
- * 上传文件并预览（BP-06）。
- *
- * 20261102-chenweihua：文件在服务端解析，前端不引 xlsx 库 ——
- * 一是省几百 KB 的包体，二是「前端认识的表头」与「后端认识的表头」必须一致，
- * 解析放服务端才不会出现两边对不上。
+ * 上传文件并预览（BP-06）：文件在服务端解析，前端不引 xlsx 库 ——
+ * 省包体，且「前端认识的表头」与「后端解析的表头」必须一致。
  */
 export function previewCrmImport(module: string, file: File) {
-  // 20261126-chenweihua：上传前拦截可执行/脚本类文件
+  // 上传前拦截可执行/脚本类文件
   assertUploadableFile(file);
   const form = new FormData();
   form.append('file', file);
@@ -1086,13 +966,9 @@ export const crmExportRecordApi = createCrudApi<CrmExportRecord, CrmExportRecord
 );
 
 /**
- * 全量导出任务接口（原型「导出处理中」）
- *
- * 20261026-chenweihua：导出是异步任务，不是同步下载 ——
- * 后端建一条 processing 记录就返回 id，文件在后台生成，
- * 前端轮询 detail 看进度，到 100 才有「下载导出文件」。
- * 所以这三个方法不能并进 createCrudApi：crud 的 detail 走 GET /{id}，
- * 而「提交任务」是另一个动作（POST /export），语义也不同。
+ * 全量导出任务接口（原型「导出处理中」）：导出是异步任务，后端建一条 processing 记录就返回 id，
+ * 文件后台生成，前端轮询 detail 看进度。
+ * 不能并进 createCrudApi —— crud 的 detail 是 GET /{id}，提交任务是另一个动作（POST /export）。
  */
 export const crmExportApi = {
   /** 提交导出任务，立即返回导出记录 id */
@@ -1132,10 +1008,8 @@ export function fetchCrmPerformance(params?: { year?: number | null; quarter?: n
 }
 
 /**
- * 销售排名。
- *
- * 20261031-chenweihua：dimension 是指标口径（8 个指标集的 key，或旧的 amount / count / customer），
- * groupBy 是分组维度（personal / dept）—— 两个是不同维度的东西，不能混用一个入参。
+ * 销售排名：dimension 是指标口径（8 个指标集的 key，或旧的 amount / count / customer），
+ * groupBy 是分组维度（personal / dept），两者不能混用一个入参。
  */
 export function fetchCrmRank(params?: {
   /** 指标口径 */
@@ -1153,10 +1027,8 @@ export function fetchCrmRank(params?: {
 }
 
 /**
- * 员工绩效（原型《员工绩效》20 列）。
- *
- * 20261031-chenweihua（BP-05）：此前这一页靠销售排名端点的三个口径在前端拼，
- * 20 列里只填得出 6 列。现在由这个端点一次给出。
+ * 员工绩效（原型《员工绩效》20 列，BP-05）：由本端点一次给出，
+ * 不再靠销售排名端点的几个口径在前端拼。
  */
 export function fetchCrmEmployeePerformance(params?: {
   /** 人员筛选（归属人 id） */
@@ -1174,13 +1046,8 @@ export function fetchCrmEmployeePerformance(params?: {
 }
 
 /**
- * 业绩提成（原型《业绩提成》）。
- *
- * 20261031-chenweihua（BP-05a-2）：此前这一页靠销售排名端点的两个口径在前端拼，
- * 「回款金额 / 提成合计」两列永远显示「—」。现在由这个端点一次给出。
- *
- * <p>行粒度 = 人 × 月，所以返回的是列表而不是分页对象；
- * 前端按月份筛选时把月份转成 dateStart / dateEnd 传进来。
+ * 业绩提成（原型《业绩提成》，BP-05a-2）：行粒度 = 人 × 月，返回列表而非分页对象；
+ * 前端按月份筛选时把月份转成 dateStart / dateEnd 传入。
  */
 export function fetchCrmCommission(params?: {
   /** 人员筛选（归属人 id，雪花 id 字符串） */
@@ -1198,9 +1065,7 @@ export function fetchCrmCommission(params?: {
 }
 
 /**
- * 客户数据分析。
- *
- * 20261027-chenweihua：客户属性分析页要按维度分别取数并带上日期区间 ——
+ * 客户数据分析：按维度分别取数并带日期区间，
  * 后端 /crm/stat/customer 的 dateStart / dateEnd 落在客户创建时间上。
  */
 export function fetchCrmCustomerStat(params?: {
@@ -1217,11 +1082,8 @@ export function fetchCrmSummary() {
 }
 
 /**
- * 通用报表查询。
- *
- * 20261026-chenweihua：原型的报表页有 50 张上下，逐张建接口会让后端背 50 份重复代码。
- * 这里用「一个端点 + report key」：后端按 key 分派取数并回列定义，
- * 前端按 key 渲染 —— 报表页面的结构由 report key 决定，不由接口数量决定。
+ * 通用报表查询：一个端点 + report key —— 后端按 key 分派取数并回列定义，
+ * 前端按 key 渲染，避免为几十张报表建几十份重复接口。
  */
 export function fetchCrmReport(params: {
   report: string;
@@ -1250,10 +1112,8 @@ export function fetchCrmReport(params: {
 }
 
 /**
- * 客户成交率分析（BP-13）。
- *
- * 20261031-chenweihua：三个比率分别是「当月首次成交客户数 ÷ 当月新增客户数」、
- * 「当月续约客户数 ÷ 截至上月有过成交的客户数」、「当月流失客户数 ÷ 截至当月累计客户数」。
+ * 客户成交率分析（BP-13）：三个比率分别是「当月首次成交客户数 ÷ 当月新增客户数」、
+ * 「当月续约客户数 ÷ 截至上月有过成交的客户数」、「当月流失客户数 ÷ 截至当月累计客户数」；
  * 分母为 0 时后端返回 null（页面显示「—」），不返回 0。
  */
 export function fetchCrmDealRate(params?: {
@@ -1266,13 +1126,9 @@ export function fetchCrmDealRate(params?: {
 }
 
 /**
- * 业务综合统计（BP-13）：按月 + 按指标。
- *
- * 20261031-chenweihua：指标 code 共九个 ——
- * followup / followupCustomer / dealOrder / dealAmount / dealProduct /
- * cost / profit / refund / received。
- * 20261123-chenweihua：新增 newCustomer / newLead / newOpportunity / newOrder
- * 四个月度原始值指标（工作台指标卡迷你趋势图用），原有九项不变。
+ * 业务综合统计（BP-13）：按月 + 按指标，指标 code 为
+ * followup / followupCustomer / dealOrder / dealAmount / dealProduct / cost / profit / refund / received，
+ * 另有 newCustomer / newLead / newOpportunity / newOrder 四个月度原始值指标（工作台迷你趋势图用）。
  */
 export function fetchCrmBizComprehensive(params?: {
   metric?: string | null;
@@ -1290,8 +1146,6 @@ export function fetchCrmBizComprehensive(params?: {
 
 /**
  * 财务数据分析：按年 × 按月，成交金额 / 销售成本 / 销售利润三系列同行返回。
- *
- * 20261106-chenweihua：此前《财务数据分析》页是静态示例数据（BP-13 未覆盖）。
  * 口径与《业务综合统计》的三个金额指标同源；当月无数据按 0 返回（后端恒给 12 行）。
  */
 export function fetchCrmFinanceAnalysis(params?: {
@@ -1304,14 +1158,10 @@ export function fetchCrmFinanceAnalysis(params?: {
 }
 
 /**
- * 业务增长统计（BP-13）：按年 + 按月 + 按指标的增长率。
- *
- * 20261031-chenweihua：rateType 是增长率口径 —— yoy 同比（与去年同期比）/
- * mom 环比（与上一周期比）；基数为 0 时后端返回 null（页面显示「—」）。
- *
- * <p><b>年份用逗号分隔下发</b>：axios 默认把数组序列化成 `years[]=2025&years[]=2026`，
- * 而后端接的是 `@RequestParam List<Integer> years` —— 参数名对不上，
- * 后端会收到空列表（只回当前年）。Spring 能把逗号分隔串拆成 List，所以这里自己拼。
+ * 业务增长统计（BP-13）：按年 + 按月 + 按指标的增长率，rateType 为 yoy 同比 / mom 环比，
+ * 基数为 0 时后端返回 null（页面显示「—」）。
+ * 年份用逗号分隔下发：后端接的是 `@RequestParam List<Integer> years`，
+ * axios 默认序列化成 `years[]=…` 参数名对不上（后端只回当前年），Spring 能拆逗号串，故自己拼。
  */
 export function fetchCrmBizGrowth(params?: {
   metric?: string | null;
@@ -1364,10 +1214,8 @@ export function createCrmProduct(cmd: CrmProductCmd) {
 }
 
 /**
- * 修改产品
- *
- * 20261123-chenweihua：主键走 `id` 字段（后端 `ProductCmd` 自带 id，
- * `update` 端点靠它定位），不是放在 URL 上 —— 与后端 `@PostMapping("/update")` 对齐。
+ * 修改产品：主键走 `id` 字段（后端 `ProductCmd` 自带 id，`update` 端点靠它定位），
+ * 不是放在 URL 上 —— 与 `@PostMapping("/update")` 对齐。
  */
 export function updateCrmProduct(cmd: CrmProductCmd & { id: string }) {
   return request<void>({ url: '/crm/product/update', method: 'post', data: cmd });

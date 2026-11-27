@@ -5,15 +5,11 @@
  * 依赖：types/、core/id.ts
  * 被依赖：index.vue、engine/、composables/
  * 约束：
- *   1. 文档整体放在 `shallowRef` 里，深层不转响应式 —— pages 与其中的 components
- *      必须是普通数组与普通对象。拖拽期直接 `Object.assign` 改几何不会触发任何响应，
- *      这是 DOM 模式 300 组件仍能跑满 55fps 的前提（文档 01 §5.2-①）。
- *   2. 由约束 1 推出：改数据不会自动刷新界面。结构性变更（增删组件、换页、改层级）
- *      必须在动作末尾调用 `markStruct()` 让 version 自增一次，界面依赖它触发重渲染。
- *   3. 自动保存不在这里。调用方 `watch(version)` 后交给 useAutoSave ——
- *      store 不感知网络与防抖，才能被单测直接驱动。
- *   4. 后端乐观锁版本随文档一起维护：保存成功后必须用响应值覆盖，
- *      否则第二次保存仍带旧值，必然命中「已被其他会话修改」。
+ *   1. 文档整体放在 `shallowRef` 里，pages 与 components 必须是普通数组/对象，深层不转响应式 ——
+ *      拖拽期 `Object.assign` 改几何不触发响应，这是 DOM 模式 300 组件跑满 55fps 的前提（文档 01 §5.2-①）。
+ *   2. 因约束 1，改数据不会自动刷新界面：结构性变更（增删组件、换页、改层级）末尾必须调 `markStruct()` 让 version 自增。
+ *   3. 自动保存不在这里。调用方 `watch(version)` 后交给 useAutoSave，store 不感知网络与防抖，才能被单测直接驱动。
+ *   4. 后端乐观锁版本随文档一起维护：保存成功后必须用响应值覆盖，否则第二次保存仍带旧值，必然命中「已被其他会话修改」。
  */
 
 import { computed, ref, shallowRef, watch } from 'vue';
@@ -187,18 +183,14 @@ let tokenModeTimer: ReturnType<typeof setTimeout> | null = null;
 let tokenModeInFlight = false;
 
 /**
- * 变量模式（文档 35 §7 后台优先）：
- * 初始值固定 'light'，后台偏好响应回来由 loadRemoteTokenMode 覆盖 ——
+ * 变量模式（文档 35 §7 后台优先）：初始值固定 'light'，后台偏好响应回来由 loadRemoteTokenMode 覆盖 ——
  * 后台通时不拿 localStorage 当数据源，既不闪也不依赖本地副本。20261002-chenweihua
  */
 const tokenMode = ref('light');
 
 /**
- * 变量模式防抖上推后台（文档 35 §4.2.1 步骤 3）。
- *
- * 防抖 500ms 合并连续切换；某次请求在途时又把模式切走了，响应回来补发最新值，
- * 保证后台记录的始终是最后一次切换 —— 否则后发先至会让旧值覆盖新值。
- * 写失败不落本地：本机值只活在内存里，下次再切换会重新上推。20261002-chenweihua
+ * 变量模式防抖上推后台（文档 35 §4.2.1 步骤 3）。500ms 防抖合并连续切换；请求在途时又切换，
+ * 响应回来补发最新值，否则后发先至会让旧值覆盖新值。写失败不落本地，本机值只活在内存里。20261002-chenweihua
  */
 function scheduleTokenModeBackendPush(modeId: string): void {
   tokenModeLatest = modeId;
@@ -231,9 +223,7 @@ export function resetTokenModeForTest(): void {
 }
 
 /**
- * 几何提交字段
- *
- * 拖拽、缩放、旋转只动这五项，其它字段一律不参与提交 ——
+ * 几何提交字段：拖拽、缩放、旋转只动这五项，其它字段一律不参与提交 ——
  * 提交范围一旦放大，外观字段就会在拖拽结束时被一个可能过期的副本覆盖。
  */
 export type ComponentGeometry = Pick<ComponentSchema, 'left' | 'top' | 'width' | 'height' | 'rotate'>;
@@ -309,16 +299,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
   });
 
   /**
-   * 当前页组件，按 zIndex 升序（数组顺序即渲染顺序）
-   *
-   * 单独抽一个 computed 而不是在渲染处排序：zIndex 只在结构性变更时改动，
-   * 渲染期的排序应当只发生一次；同时返回新数组，避免调用方 sort 掉原数组顺序。
-   *
-   * 20260917-chenweihua: 这里刻意不通过 currentPage 取组件，而是直接查 doc。
-   * 原因：currentPage 是 computed，markStruct 之后它重算出来仍是同一个页面对象，
-   * Vue 用 Object.is 判定「值没变」，就不会通知下游 —— 于是新拖进来的组件
-   * 数据已经进了数组，画布却一个都不渲染，而且全程不报错（本轮实测踩到）。
-   * 直接依赖 doc（markStruct 会浅拷贝出新的文档对象）才能保证每次结构性变更都重算。
+   * 当前页组件，按 zIndex 升序（数组顺序即渲染顺序），返回新数组，避免调用方 sort 掉原数组顺序。
+   * 抽成 computed：zIndex 只在结构性变更时改动，渲染期排序只发生一次。
+   * 20260917-chenweihua: 不通过 currentPage 取组件而直接查 doc —— markStruct 后 currentPage 重算仍是同一页面对象，
+   * Vue 用 Object.is 判定值没变而不通知下游，新拖入的组件数据进了数组但画布不渲染且全程不报错。
    */
   const orderedComponents = computed<ComponentSchema[]>(() => {
     const value = doc.value;
@@ -425,17 +409,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
   });
 
   /**
-   * 显式通知一次结构性变更。所有改动了数据的动作，末尾都必须调用它。
-   * 对外也导出：缩放与平移由 stores/viewport.ts 改写页面的 view 字段，
-   * 同样需要触发一次重渲染并让自动保存把新视口落库。
-   *
-   * 20260917-chenweihua: 除了 version 自增，这里还把 doc 浅拷贝后重新赋值。
-   * 原因是 doc 是 shallowRef —— 只改它内部字段（push 组件、切 currentPageId、
-   * 平移缩放改 view）不会触发响应，所有由 doc 派生的 computed
-   * （currentPage / orderedComponents / 底栏页码）都不会重算，
-   * 表现为「数据确实加了，但界面上什么都没有、也不报错」。
-   * 浅拷贝成新对象能让这些 computed 一次性全部失效，比在每个 computed 里手动
-   * 读一遍 version 更不容易漏 —— 漏一处就是一个「点了没反应」的 bug。
+   * 显式通知一次结构性变更，所有改动了数据的动作末尾都必须调用。
+   * 对外也导出：缩放与平移由 stores/viewport.ts 改写页面的 view 字段，同样需要触发重渲染并让自动保存落库。
+   * 20260917-chenweihua: 除 version 自增，这里还把 doc 浅拷贝后重新赋值 —— doc 是 shallowRef，只改内部字段
+   * （push 组件、切 currentPageId、平移缩放改 view）不会触发响应，doc 派生的 computed 全部不重算，
+   * 表现为「数据确实加了，但界面上什么都没有、也不报错」；浅拷贝成新对象让它们一次性失效。
    * 拷贝的只是文档对象的字段，pages 数组仍是同一引用，没有复制任何节点数据。
    */
   function markStruct() {
@@ -446,8 +424,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
 
   /**
    * 把已落在节点上的字段发出去。远程写入期间 emitCollab 自己会停。
-   * 值为 undefined 时发 null：JSON 序列化会丢掉 undefined 键，对端收不到「删掉这个字段」，
-   * 于是本地删了、远端还留着，压实后又被写回来。20260920-chenweihua / 20260929-chenweihua
+   * 值为 undefined 时发 null —— JSON 序列化会丢掉 undefined 键，对端收不到「删掉这个字段」，压实后又被写回来。
+   * 20260920-chenweihua / 20260929-chenweihua
    */
   function emitLive(pageId: string, ids: Iterable<string>, keys: readonly string[]) {
     const page = doc.value?.pages.find(item => item.id === pageId);
@@ -482,11 +460,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 画板背景（canvas 级）脏画布集合。
-   *
-   * 画布背景落在 studio_canvas.background 独立列，不随页 content 走，
-   * 也不能进 libraryJson（那是项目级）。因此单独记一份「哪些画布的背景需要落库」，
-   * 由 useDocumentSession 保存时逐画布走 updateCanvas。20261006-chenweihua
+   * 画板背景（canvas 级）脏画布集合。画布背景落在 studio_canvas.background 独立列，不随页 content 走，
+   * 也不能进 libraryJson（那是项目级），故单独记账，由 useDocumentSession 保存时逐画布走 updateCanvas。20261006-chenweihua
    */
   const dirtyCanvasBackgroundIds = new Set<string>();
 
@@ -546,10 +521,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 用后台项目记录刷新「文档级库字段」（保存后回读用）。
-   *
-   * 只覆盖库相关字段（组件库 / Token / 变量 / 数据源 / 文本样式 / 非画布底色 / 画板背景），
-   * 不动页与画布树、不动撤销栈与选中态 —— 这是它与 load() 全量重置的关键区别。
+   * 用后台项目记录刷新「文档级库字段」（保存后回读用）：只覆盖库相关字段（组件库 / Token / 变量 / 数据源 /
+   * 文本样式 / 非画布底色 / 画板背景），不动页与画布树、撤销栈与选中态 —— 这是它与 load() 全量重置的关键区别。
    * 回读方须自行抑制脏标记，避免这里的 markStruct 触发下一轮保存。20261006-chenweihua
    */
   function applyServerLibrary(libraryJson: string | null | undefined) {
@@ -659,8 +632,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 改动的节点若落在某主组件子树内，则 bump structureVersion 并清展开缓存。
-   * 保证实例跟主外观同步（审计 P0）。20260919-chenweihua
+   * 改动的节点若落在某主组件子树内，则 bump structureVersion 并清展开缓存，保证实例跟主外观同步。
+   * 20260919-chenweihua
    */
   function touchMainsContaining(ids: readonly string[]) {
     const current = doc.value;
@@ -679,8 +652,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 插件写入先攒着，commit / 停止时合成一条「插件」历史（文档 07 §5.4）。
-   * 用户自己的操作进来之前先落账，两边的撤销互不吞。
+   * 插件写入先攒着，commit / 停止时合成一条「插件」历史（文档 07 §5.4）；用户自己的操作进来前先落账，两边撤销互不吞。
    * 20260919-chenweihua
    */
   let pluginMute = 0;
@@ -737,18 +709,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 写入守卫：这次改动要不要被拒。远程回放不拦。
-   *
-   * 两个维度：
-   *   1. 协作角色 —— 查看者不能改，评论者只能改评论（collabAllows，见 core/collab/role.ts）
-   *   2. 页面占用 —— 本页正被他人编辑时不写。见 core/collab/bus 的 isCollabPageReadonly
+   * 写入守卫：这次改动要不要被拒，远程回放不拦。
+   * 两个维度：1. 协作角色 —— 查看者不能改，评论者只能改评论（collabAllows，见 core/collab/role.ts）；
+   * 2. 页面占用 —— 本页正被他人编辑时不写（见 core/collab/bus 的 isCollabPageReadonly）。
    *
    * @param kind 写的是内容还是评论。评论不参与页占用判定。
-   * @param pageId 目标页id；必须由调用方显式传入它真正要写的那一页。
-   *   缺省才回退到 currentPage —— 而 currentPage 是「用户当前看的页」，
-   *   两者在撤销、跨页批改等场景下并不相同（applyPageEdit 会把 currentPageId
-   *   改成目标页，正说明它设计上就该处理两者不一致）。用 currentPage 判守卫
-   *   会看着守住了、实际放行，或者反过来无理由拒绝。20261006-chenweihua
+   * @param pageId 目标页 id；必须由调用方显式传入真正要写的那一页，缺省才回退到 currentPage ——
+   *   currentPage 是「用户当前看的页」，两者在撤销、跨页批改等场景下并不相同，用它判守卫会看着守住了实际放行。
+   *   20261006-chenweihua
    */
   function blockedLocal(kind: 'content' | 'comment' = 'content', pageId?: string) {
     if (isCollabApplying()) return false;
@@ -759,14 +727,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * applyPageEdit 最近一次失败的原因，供调用方区分处置。
-   *
-   * 为什么需要它：applyPageEdit 只有 boolean 返回，而两类失败必须区别对待 ——
-   *「页不存在」应当跳过该条目继续弹栈，「被只读守卫拒绝」必须中止并把条目放回，
-   * 否则用户的整条撤销栈会被静默丢弃（条目既没进 future 也没回 past）。
-   * 用一个字符串标志表达，而不改成返回联合类型，是为了不改动既有 boolean 契约。
-   *
-   * 每次调用都会覆写，读取方须在同一次调用后立刻读。
+   * applyPageEdit 最近一次失败的原因，供调用方区分处置：两类失败必须区别对待 ——「页不存在」应跳过该条目继续弹栈，
+   * 「被只读守卫拒绝」必须中止并把条目放回，否则整条撤销栈会被静默丢弃（条目既没进 future 也没回 past）。
+   * 用字符串标志而不是返回联合类型，是为了不改动既有 boolean 契约。每次调用都会覆写，读取方须在同一次调用后立刻读。
    * 20261006-chenweihua
    */
   const pageEditBlockedReason = ref<'readonly' | ''>('');

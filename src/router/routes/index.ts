@@ -3744,7 +3744,10 @@ const customRoutes: ManualRoute[] = [
       title: 'answer',
       i18nKey: 'route.answer',
       constant: true,
-      keepAlive: false
+      keepAlive: false,
+      // 20261127-chenweihua：外壳入口与列表接口同码门控；dynamic 模式下后端菜单已按角色过滤，
+      // 此 perms 兜住「知道 URL 直接深链」的情况（无权限者由守卫拦下）
+      perms: ['answer:question:list']
     },
     children: [
       {

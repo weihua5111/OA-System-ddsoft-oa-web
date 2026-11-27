@@ -15,19 +15,19 @@ vi.mock('@/service/api/answer', () => ({
   fetchPublishQuestion: vi.fn(async () => ({ data: 'real-id', error: null }))
 }));
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.mocked(fetchQuestionList).mockClear();
   vi.mocked(fetchPublishQuestion).mockClear();
-  setDemo(true);
+  await setDemo(true);
 });
 
 describe('演示开关', () => {
-  it('默认开；关闭写 off，再开写 on 并重置种子', () => {
+  it('默认开；关闭写 off，再开写 on 并重置种子', async () => {
     expect(localStorage.getItem('answer-demo-mode')).not.toBe('off');
     store.likeQuestion('10003');
     setDemo(false);
     expect(localStorage.getItem('answer-demo-mode')).toBe('off');
-    setDemo(true);
+    await setDemo(true);
     expect(localStorage.getItem('answer-demo-mode')).toBe('on');
     // 重新开启后种子复位：点赞态不延续
     expect(store.getQuestionDetail('10003').isLiked).toBe(false);

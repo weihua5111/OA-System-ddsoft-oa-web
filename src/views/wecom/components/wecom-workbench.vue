@@ -1,63 +1,51 @@
 <script setup lang="ts">
 /**
- * 企业微信 - 工作台模块
- * 默认静态两栏布局：左侧动态数据/待办/日历，右侧信息栏目/常用入口；下方系统应用、常用资料整宽展示。
- * 已移除栅格拖拽/布局编辑功能（grid-layout-plus），恢复为固定默认页面布局。
+ * 企业微信 - 工作台模块：左栏动态数据/待办/日历，右栏信息栏目/常用入口，下方系统应用、常用资料整宽展示。
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NTab, NTabs } from 'naive-ui';
 import dayjs from 'dayjs';
-// 20261029-chenweihua：页面各组 tabs（待办一级、日历筛选、通知公告、应用分类）统一改用框架自带 NTabs。
-// 显式 import 而不是依赖 unplugin-vue-components 自动导入 —— vitest 的配置里只装了
-// @vitejs/plugin-vue，没有自动导入插件，靠全局注册的话单测会解析不到组件。
+// 各组 tabs 统一用 NTabs；必须显式 import —— vitest 只装了 @vitejs/plugin-vue，无自动导入插件，靠全局注册单测解析不到。
 import { Icon } from '@iconify/vue';
 // NTabs 接入的两处通用辅助（下划线首帧兜底 + value 类型收窄），与其余页面共享一份实现
 import { fetchCarouselById } from '@/service/api/carousel';
-// 20261105-chenweihua：信息栏目/常用资料 由静态演示数据改为接口动态取数；
-// request 包装器对 data 推断为 any，接口返回需显式标注契约类型，否则 lambda 参数触发 TS7006（隐式 any）
+// request 包装器把 data 推断为 any，接口返回须显式标注契约类型，否则 lambda 参数触发 TS7006
 import { type AppClassify, fetchGetAllAppClassifyList } from '@/service/api/app-classify';
-// 20261118-chenweihua：常用应用/系统应用改绑 /app-admin 的应用（与 wecom-apps 独立页同一接口）
+// 常用应用/系统应用取 /app-admin 应用列表（与 wecom-apps 独立页同一接口）
 import { type App as AdminApp, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import { fetchInfoColumnCounts } from '@/service/api/info/interaction';
 import type { InfoArticle } from '@/service/api/info/types';
 import { fileChildren, fileFolders, fileList } from '@/service/api/filemanager';
-// 20261105-chenweihua：待办/已办/抄送三个一级 tab 不再是演示数据，直接复用 /workflow/workflow/approval
-// 同名 tab 的取数接口与跳转规则，保证工作台与审批中心看到的永远是同一批任务。
+// 待办/已办/抄送三个一级 tab 复用 /workflow/workflow/approval 同名 tab 的取数接口与跳转规则
 import { type FlowApprovalData, fetchCCList, fetchDoneList, fetchTodoList } from '@/service/api/workflow/tableFlowData';
 import { fetchApprovalCounts } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
 import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
-// 20261118-chenweihua：应用点击与 wecom-apps/app-admin「查看」同一入口，链接解析规则收口在 utils/app-link
+// 应用点击与 wecom-apps、app-admin「查看」同入口，链接解析规则收口在 utils/app-link
 import { type AppOpenLink, openAppInNewWindow } from '@/utils/app-link';
-// 20261105-chenweihua：常用资料与文件系统统一 —— 文件夹可点进去、文件可点开预览，
-// 图标直接复用文件管理页的 FileIcons（彩色填充的 Win11 风格），不再自绘一套线性图标；
-// openFilePreview 也是文件系统那一个入口，预览能力（Office/图片/视频/下载兜底）完全一致。
+// 常用资料与文件系统统一：文件夹可进入、文件可预览，图标复用 FileIcons，预览复用 openFilePreview
 import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 import FileIcons from '@/views/_business/filemanager/filemanager/components/FileIcons.vue';
 import {
   type FileIconType,
   normalizeFileIcon
 } from '@/views/_business/filemanager/filemanager/components/fileIconType';
-// 20261120-chenweihua：直连轻模块，不走 @/components/file-viewer 桶文件。
-// 桶文件静态 re-export 了 CascadeFilePreviewModal / FilePreviewHost / NativePdfView 等
-// 十几个预览弹层模块，首屏只用 openFilePreview 这一个函数却要把它们全部下载/转译
-// （与 20261112 im-unread 绕过 business 桶文件同一问题同一修法）。
+// 直连轻模块，不走 @/components/file-viewer 桶文件：桶文件静态 re-export 十几个预览弹层，
+// 首屏只用 openFilePreview 一个函数却要把它们全部下载/转译。
 import { openFilePreview } from '@/components/file-viewer/open-file-preview';
 import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
-// 20261105-chenweihua：分类图标与菜单图标同源（在线图标/图标库/本地上传三选一），
-// 用 SmartIcon 统一渲染 sys_app_classify.icon 里的编码值
+// 分类图标与菜单图标同源（在线图标/图标库/本地上传），由 SmartIcon 渲染 sys_app_classify.icon 编码值
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
-// 20261106-T6：待办卡列表/角标/占比饼图已全部改为 /workflow 真实接口数据，
-// data.ts 仅剩 TodoOrigin 这个归属维度类型仍被饼图使用
+// 待办卡列表/角标/占比饼图均取 /workflow 真实接口数据，data.ts 仅 TodoOrigin 类型仍被饼图使用
 import { type TodoOrigin } from '../data';
 import { type WeatherMeta, fetchWeatherMeta, formatToday } from '../utils/weather';
 import WecomIcon from './WecomIcon.vue';
-// 20260819-工作台设置：读取各卡片显示开关，控制本页面区块的渲染
+// 工作台设置：读取各卡片显示开关，控制各区块渲染
 import { getWorkbenchCardConfig, initWorkbenchConfig } from './workbench-config';
-// 20260819-轮播横幅：支持绑定 /portal/portal/carousel 的轮播图；未绑定时回退默认静态图
+// 轮播横幅：支持绑定 /portal/portal/carousel 的轮播图；未绑定时回退默认静态图
 
 /** 工作台卡片显示配置（响应式 ref，初始化后从后端加载） */
 const wbConfig = ref(getWorkbenchCardConfig());
@@ -65,7 +53,7 @@ const wbConfig = ref(getWorkbenchCardConfig());
 const route = useRoute();
 const router = useRouter();
 
-/** 将 #hex 颜色转为 "r g b"（供覆盖 --primary-color，保持渐变/阴影使用 rgb(var(--primary-color)) 逻辑）；非 hex 返回空串 */
+/** #hex → "r g b"（供覆盖 --primary-color）；非 hex 返回空串 */
 function hexToRgbTriple(color: string | undefined): string {
   const m = (color || '').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (!m) return '';
@@ -76,24 +64,19 @@ function hexToRgbTriple(color: string | undefined): string {
       .map(c => c + c)
       .join('');
   const n = Number.parseInt(hex, 16);
-  // 20261120-chenweihua：n 为 6 位 hex 解析出的非负整数（≤0xFFFFFF），整除取模与位移掩码逐位等价，避开 no-bitwise
+  // n 为 6 位 hex 非负整数（≤0xFFFFFF），整除取模与位移掩码逐位等价，避开 no-bitwise
   return `${Math.floor(n / 65536) % 256} ${Math.floor(n / 256) % 256} ${n % 256}`;
 }
 
-/** 纯色横幅样式：指定颜色模式在当前元素上覆盖 --primary-color，其余沿用主题色渐变逻辑 */
+/** 纯色横幅样式：指定颜色模式时在本元素覆盖 --primary-color，否则沿用主题渐变 */
 const bannerStyle = computed(() => {
   if (wbConfig.value.bannerColorMode !== 'custom') return {};
   const triple = hexToRgbTriple(wbConfig.value.bannerColor);
   return triple ? { '--primary-color': triple } : {};
 });
 
-/**
- * 20261002-chenweihua：白色横幅底色。
- * 只在「指定颜色」模式下下发 --wb-top-bg（"r g b" 三元组），
- * 由 .workbench-top-cards 的 rgb(var(--wb-top-bg, var(--container-bg-color))) 消费；
- * 「跟随系统容器底色」时不下发，沿用主题容器底色（亮色即白、暗色随主题）。
- * 用 CSS 变量而非直接 background，是为了绕开该规则里的 !important。
- */
+/** 白色横幅底色：仅「指定颜色」模式下发 --wb-top-bg（"r g b"），由 .workbench-top-cards 消费；
+ * 用 CSS 变量而非直接 background，是为绕开该规则里的 !important。 */
 const whiteBannerStyle = computed(() => {
   if (wbConfig.value.whiteBannerColorMode !== 'custom') return {};
   const triple = hexToRgbTriple(wbConfig.value.whiteBannerColor);
@@ -114,7 +97,7 @@ const greetWord = computed(() => {
 
 /* ── Banner meta：日期本地算；定位 + 天气取真实数据，拿不到就不显示 ── */
 const todayText = ref(formatToday());
-/** 20260910-问候副标题完整日期：如"2026年9月10日 星期四"（todayText 是短格式，此处单独用全格式） */
+/** 问候副标题完整日期，如"2026年9月10日 星期四"（todayText 为短格式） */
 const fullTodayText = computed(() => {
   const d = new Date();
   const week = [
@@ -133,7 +116,7 @@ const fullTodayText = computed(() => {
     week
   });
 });
-/** 20260910-当前时分秒文案：如"10:30:45"，每秒更新一次，实时走动 */
+/** 当前时分秒文案，如"10:30:45"，每秒更新 */
 const nowTimeText = ref(formatTimeText());
 function formatTimeText(d = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -142,12 +125,8 @@ function formatTimeText(d = new Date()): string {
 let clockTimer: ReturnType<typeof setInterval> | null = null;
 const weatherMeta = ref<WeatherMeta | null>(null);
 
-/**
- * 20261118-chenweihua：系统应用/常用应用改绑 /app-admin 的应用。
- * 数据链路：工作台设置多选应用 id → 本组件一次拉取 POST /sys/form/app/list 应用列表，
- * 建立 id→应用 映射（appById），常用应用与系统应用共用，不再逐分类请求。
- * 信息栏目仍走分类名/图标映射（categoryNameMap/categoryIconMap）。
- */
+/** 系统应用/常用应用数据链路：一次拉取 POST /sys/form/app/list 建立 id→应用 映射（appById）供两者共用；
+ * 信息栏目仍走 categoryNameMap/categoryIconMap。 */
 /** 应用统一展示模型（后端 AppEntity 字段 → 卡片模板字段） */
 interface AppView {
   id: string;
@@ -159,7 +138,7 @@ interface AppView {
   icon: string;
   /** 本地图标名（无图片地址时兜底） */
   iconName: string;
-  /** 20261118-chenweihua：保留原始应用记录（链接字段子集），点击交给 utils/app-link 解析，与 wecom-apps 同规则 */
+  /** 原始应用记录（链接字段子集），点击交给 utils/app-link 解析 */
   link: AppOpenLink;
   isNew?: boolean;
   badge?: string;
@@ -177,10 +156,10 @@ interface CategoryView {
 const categoryNameMap = ref<Record<string, string>>({});
 /** 全部分类 id→分类图标（与 categoryNameMap 同源，取 sys_app_classify.icon） */
 const categoryIconMap = ref<Record<string, string>>({});
-/** 20261118-chenweihua：应用 id→应用展示模型（挂载时一次拉取 /app-admin 应用列表建立） */
+/** 应用 id→展示模型（挂载时拉取 /app-admin 应用列表建立） */
 const appById = ref<Record<string, AppView>>({});
 
-/** 系统应用固定单 tab 的 id（不再按分类分 tab，所选应用平铺在一个「系统应用」tab 下） */
+/** 系统应用固定单 tab 的 id（所选应用平铺在一个「系统应用」tab 下） */
 const APPS_TAB_ID = '__apps__';
 
 /** 系统应用：按【工作台设置-系统应用】所选应用 id 顺序渲染；无可选应用时整个 tab 区不显示 */
@@ -237,7 +216,7 @@ const calendarGrid = computed(() => {
   const todayStr = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
   const rows: { day: number; isToday: boolean; hasEvent: boolean }[][] = [];
   let week: { day: number; isToday: boolean; hasEvent: boolean }[] = [];
-  // 20261120-chenweihua：循环自增改 +=1，后缀取值不参与表达式，语义不变（no-plusplus）
+  // 循环自增用 +=1 以满足 no-plusplus，语义不变
   for (let i = 0; i < firstDay; i += 1) week.push({ day: 0, isToday: false, hasEvent: false });
   for (let d = 1; d <= daysInMonth; d += 1) {
     const ds = `${year}-${month}-${d}`;
@@ -261,11 +240,8 @@ type TodoReadFilter = 'todo' | 'read' | 'notify'; // 一级：待办 / 待阅 / 
 const todoReadFilter = ref<TodoReadFilter>('todo');
 
 /* ── 一级 tab：待办 / 已办 / 抄送 ── */
-/* 20261015-chenweihua：补图标。图标名刻意与顶部问候卡「待办/待阅/通知」三块统计保持一致
- * （clipboard-check / book-open / bell）—— 同一个概念在同一页面用同一个图标，避免语义分裂。
- * 20261105-chenweihua：文案与语义改为对齐审批中心的三个 tab —— 待办=【待我办理】、
- * 已办=【我已办理】、抄送=【抄送我的】。内部 key 仍沿用 'read'/'notify'（改 key 会牵动
- * 顶部统计、占比饼图等演示口径，按需求不动），只换展示文案与取数来源。 */
+/* 一级 tab 图标与顶部问候卡「待办/待阅/通知」统计保持一致（clipboard-check / book-open / bell）；
+ * 内部 key 仍沿用 'read'/'notify' —— 改 key 会牵动顶部统计与饼图口径。 */
 const todoReadTabs = [
   { key: 'todo' as TodoReadFilter, label: $t('wecom.statTodo'), icon: 'clipboard-check' },
   { key: 'read' as TodoReadFilter, label: $t('wecom.statDone'), icon: 'book-open' },
@@ -273,25 +249,15 @@ const todoReadTabs = [
 ];
 
 /**
- * 全页面 tab 栏（待办一级 / 日历筛选 / 通知公告 / 系统应用分类）统一改用
- * naive-ui 的 NTabs（type="line"），下面用到的两个基础设施 —— syncTabsBar（函数式 ref，
- * 补测首帧下划线）与 onTabChange（value 类型收窄工厂）—— 抽到
- * @/composables/use-line-tabs.ts 与其余页面共享，原理与注意事项见该文件注释。
- * 用法：每组 NTabs 写 :ref="syncTabsBar" + :value="state" + @update:value="onXxxChange"，
- * 其中 onXxxChange = onTabChange(state)，必须紧跟在该 state 声明之后（否则踩 TDZ）。
+ * 全页 tab 栏统一用 naive-ui NTabs（type="line"），syncTabsBar / onTabChange 见 @/composables/use-line-tabs。
+ * 用法：:ref="syncTabsBar" + :value + @update:value；onXxxChange = onTabChange(state) 必须紧跟 state 声明（否则踩 TDZ）。
  */
 
 /** 一级 tab（待办/待阅/通知）切换 */
 const onReadTabChange = onTabChange(todoReadFilter);
 
-/* ────────────────────────────────────────────────────────────────────────────
- * 20261105-chenweihua：待办卡列表接流程审批真实数据（不再是演示数据）
- * 一级 tab 与 /workflow/workflow/approval 的三个 tab 一一对应，走同一批接口：
- *   待办 →【待我办理】fetchTodoList  点标题 = 审批页的「办理」按钮（只读参数 view 不带）
- *   已办 →【我已办理】fetchDoneList  点标题 = 审批页的「查看」按钮（带 view=true）
- *   抄送 →【抄送我的】fetchCCList    同「查看」，只读
- * 二级数据源 tabs（全部/人事系统/ERP/财务）按要求仍为演示数据，不参与本列表的过滤。
- * ──────────────────────────────────────────────────────────────────────────── */
+/* 待办卡列表取审批真实数据，一级 tab 与 /workflow/workflow/approval 三个 tab 一一对应：
+ * 待办→fetchTodoList（办理）、已办→fetchDoneList（view=true）、抄送→fetchCCList（只读）。 */
 
 /** 列表行视图模型：审批行 → 工作台一行的 4 列（类型点 / 标题 / 来源 / 时间） */
 interface FlowTodoRow {
@@ -332,7 +298,7 @@ const FLOW_TAB_DOT: Record<TodoReadFilter, string> = {
 
 /**
  * 时间列：当天只显「HH:mm」，当年显「MM-DD HH:mm」，跨年显完整日期。
- * 用 dayjs 而非 new Date —— 后端返回的是 "yyyy-MM-dd HH:mm:ss"，Safari 直接解析会得到 Invalid Date。
+ * 用 dayjs 而非 new Date —— 后端返回 "yyyy-MM-dd HH:mm:ss"，Safari 直接解析会得到 Invalid Date。
  */
 function formatFlowTime(raw?: string): string {
   if (!raw) return '';
@@ -343,17 +309,10 @@ function formatFlowTime(raw?: string): string {
   return d.format(d.isSame(now, 'year') ? 'MM-DD HH:mm' : 'YYYY-MM-DD');
 }
 
-/**
- * 20261112-chenweihua：行内紧急标签的档位。
- * 之前只有一个 urgent 布尔，「紧急」和「非常紧急」都被压成同一个红「紧急」标签，
- * 现在保留原始档位，文案与颜色都分两级（与审批页 urgencyMap 同口径：紧急=warning、非常紧急=error）。
- */
+/** 行内紧急标签档位：urgent=预警橙，very_urgent=红（与审批页 urgencyMap 同口径）。 */
 type UrgencyTag = '' | 'urgent' | 'very_urgent';
 
-/**
- * 后端 urgency 经 tableFlowData 归一化后类型仍是 string，这里只收会显标签的两档；
- * general / 空值 / 脏数据一律归为 ''，避免把「一般」也标成紧急。
- */
+/** 只收会显标签的两档；general / 空值 / 脏数据一律归为 ''。 */
 function toUrgencyTag(raw?: string): UrgencyTag {
   return raw === 'urgent' || raw === 'very_urgent' ? raw : '';
 }
@@ -374,9 +333,8 @@ function toFlowTodoRow(t: FlowApprovalData, tab: TodoReadFilter): FlowTodoRow {
 }
 
 /**
- * 三个 tab 的行数据一次性全量拉、按 tab 分桶缓存：
- * 切 tab 只换「读哪个桶」，不再发请求，反复切换零延迟；每条请求写自己的桶，
- * 天然没有「慢响应覆盖新 tab 列表」的竞态，故无需额外的请求序号比对。
+ * 三个 tab 的行数据全量拉取后按 tab 分桶缓存：切 tab 只换读哪个桶、不再发请求，
+ * 各请求只写自己的桶，天然无「慢响应覆盖新 tab」的竞态。
  */
 const flowRowsCache = ref<Partial<Record<TodoReadFilter, FlowTodoRow[]>>>({});
 /** 当前一级 tab 的列表（唯一渲染源） */
@@ -384,12 +342,12 @@ const flowTodoList = computed(() => flowRowsCache.value[todoReadFilter.value] ||
 /** 一级 tab 角标数量（来自 /workflow/task/counts，与审批页一致） */
 const flowTabCounts = ref<Record<TodoReadFilter, number>>({ todo: 0, read: 0, notify: 0 });
 
-/** 顶部问候/轮播/统计处的「待办 N 项」= 真实「待我办理」数（20261106-T6：原取演示 todoList 长度） */
+/** 顶部问候/轮播/统计处的「待办 N 项」= 真实「待我办理」数 */
 const pendingCount = computed(() => flowTabCounts.value.todo);
 
 /**
- * 待办占比饼图的三类归属数（20261106-T6：与角标同一次 /workflow/task/counts 请求取齐）：
- *   created=我新建 → myApplyCount（我的申请）  handle=我办理（待我处理）→ todoCount  cc=抄送我的 → ccCount
+ * 待办占比饼图的三类归属数，与角标同一次 /workflow/task/counts 请求取齐：
+ * created=myApplyCount，handle=todoCount，cc=ccCount。
  */
 const todoOriginCounts = ref<Record<TodoOrigin, number>>({ created: 0, handle: 0, cc: 0 });
 
@@ -428,10 +386,9 @@ async function loadFlowTabCounts() {
 watch(todoReadFilter, tab => loadFlowTodos(tab));
 
 /**
- * 点标题 = 审批页对应 tab 的行内按钮。
- * URL 拼接规则与 approval/index.vue 的 handleView 完全一致：form-detail/{instanceId}/{definitionId}
- * + instanceId/procId/stepId/taskId 四个 query；只有【待我办理】是可办理态（不带 view=true），
- * 已办、抄送都以只读查看态打开。
+ * 点标题 = 审批页对应 tab 的行内按钮，URL 与 approval/index.vue 的 handleView 一致：
+ * form-detail/{instanceId}/{definitionId} + instanceId/procId/stepId/taskId 四个 query；
+ * 仅【待我办理】为可办理态，其余带 view=true 只读。
  */
 function openFlowDetail(row: FlowTodoRow) {
   if (!row.canOpen) return;
@@ -451,12 +408,9 @@ function openFlowDetail(row: FlowTodoRow) {
 }
 
 /**
- * 20261118-chenweihua：动态数据四张统计卡点击 → 新浏览器窗口打开对应页面。
- * 待办/已办/抄送三卡 → 审批中心 /workflow/workflow/approval 的同名 tab，
- * ?tab=todo/done/cc 由 approval/index.vue 的 applyRouteQuery 原生支持（setup 阶段消费，首屏即落在目标 tab）；
- * 消息卡 → 消息中心 /notification/notification。
- * 拼法与 rili-calendar 跳审批中心完全一致：origin + 路径 + window.open(_blank)；
- * 新窗口首次加载没有应用内导航标记，base-layout 自动走全屏无框架模式，无需额外 _full/_nav 参数。
+ * 统计卡点击 → 新窗口打开对应页面：待办/已办/抄送 → /workflow/workflow/approval 同名 tab
+ * （?tab=todo/done/cc 由 approval/index.vue 的 applyRouteQuery 支持），消息卡 → /notification/notification。
+ * 新窗口首屏无应用内导航标记，base-layout 自动走全屏无框架模式。
  */
 function openStatCard(path: string) {
   window.open(`${window.location.origin}${path}`, '_blank');
@@ -475,10 +429,8 @@ const todoOriginMeta: Record<TodoOrigin, { label: string; color: string }> = {
 const todoOriginOrder: TodoOrigin[] = ['created', 'handle', 'cc'];
 
 /**
- * 饼图数据源（20261106-T6：改为 /workflow/task/counts 真实计数）：
- * 不跟随「待办/已办/抄送」一级 tab —— 一级 tab 是列表维度的切换，
- * 而三类归属要同时可见才有比例意义（否则默认停在「待办」时，抄送类恒为 0，橙色扇区永远不出现）。
- * 原「数据源」二级 tab（全部/人事系统/ERP/财务）为演示口径、后端无对应分类能力，已随本任务移除。
+ * 饼图数据源取 /workflow/task/counts 真实计数、不跟随一级 tab：
+ * 三类归属需同时可见才有比例意义。
  */
 const todoOriginPie = computed(() => {
   const counts = todoOriginCounts.value;
@@ -530,22 +482,16 @@ function nextMonth() {
 }
 
 /**
- * 「更多」→ 在新浏览器窗口打开「日程管理」复刻页 /rili-calendar。
- * /rili-calendar 是 layout.blank 常量路由（免登录、无系统导航框架），
- * 与本模块 wecom-services.vue 打开 /wecom/training 的方式一致：
- * 用 window.location.origin 拼绝对路径 + window.open(_blank, noopener,noreferrer)。
+ * 「更多」→ 新窗口打开 /rili-calendar（layout.blank 常量路由，免登录、无系统导航框架）。
  */
 function openRiliCalendar() {
   const url = `${window.location.origin}/rili-calendar`;
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-/* ── 信息栏目（工作台设置勾选的「业务类型=信息」分类；tab=分类名，列表=分类下文章） ──
- * 20261105-chenweihua：原「通知公告/重要信息」静态演示列表改为 /fe/info-c/article/page 动态取数，
- * tab 的 key 即应用分类 id（Long → String 归一化）。
- * 20261106：tab 角标原来是「该栏目已发布文章总数」，且只在切到该 tab 时才赋值，
- * 未选中的栏目永远是 0。角标语义改成当前用户在该栏目的未读文章数，
- * 由 /fe/info-c/interact/column-counts 一次性取全部栏目，与选中哪个 tab 无关。 */
+/* 信息栏目（工作台设置勾选的「业务类型=信息」分类；tab=分类名，列表=分类下文章）：
+ * 文章走 /fe/info-c/article/page，tab key 即应用分类 id；角标 = 当前用户在该栏目的未读数，
+ * 由 /fe/info-c/interact/column-counts 一次取全。 */
 /** 信息栏目 tab（key=分类 id，label=分类名，unread=该栏目未读文章数，icon=分类图标编码） */
 const noticeColumnTabs = ref<{ key: string; label: string; unread: number; icon: string }[]>([]);
 /** 当前激活的信息栏目 tab（分类 id 字符串，空串=未配置栏目） */
@@ -567,13 +513,8 @@ interface NoticeRow {
 const activeNoticeList = ref<NoticeRow[]>([]);
 
 /**
- * 打开信息模块页面（详情 / 信息中心列表）。
- *
- * 工作台有两种宿主，跳转方式必须区分：
- *  - /wecom/workbench 独立路由页（layout.base）→ 同标签 router.push，
- *    顶部标签栏会并排出一个「信息详情」tab，与 /info/portal、/info/news/list 的口径一致；
- *  - /wecom 企业微信 SPA 内嵌（layout.blank）→ 不能 router.push，
- *    否则整个 SPA 会被后台框架页顶掉（左侧导航、子 Tab 全部消失），只能新标签页打开。
+ * 打开信息模块页：/wecom/workbench 独立路由页（layout.base）用同标签 router.push；
+ * /wecom SPA 内嵌（layout.blank）必须新标签页打开，否则整个 SPA 会被后台框架页顶掉。
  */
 function openInfoPage(path: string) {
   if (!path) return;
@@ -595,8 +536,7 @@ function openInfoColumn() {
 }
 
 /**
- * 加载当前激活栏目的文章
- * 文章模型无独立发布时间字段，日期取 createTime（YYYY-MM-DD）
+ * 加载当前激活栏目的文章：文章模型无独立发布时间字段，日期取 createTime（YYYY-MM-DD）
  */
 async function loadNoticeArticles() {
   const col = noticeColumnTabs.value.find(t => t.key === activeNoticeTab.value);
@@ -624,9 +564,8 @@ async function loadNoticeArticles() {
 }
 
 /**
- * 一次取回全部信息栏目的未读数并写进各 tab 角标。
- * 接口返回的列名值经全局 Jackson 配置全是字符串，这里必须 Number 转换后再比较，
- * 否则 '0' > 0 为假但 '10' 这类字符串参与排序/比较时口径不稳。
+ * 一次取回全部信息栏目的未读数写入各 tab 角标；接口返回的列名值经全局 Jackson 配置
+ * 全是字符串，必须 Number 转换后再比较。
  */
 async function loadNoticeColumnUnread() {
   const ids = noticeColumnTabs.value.map(t => t.key);
@@ -650,10 +589,8 @@ async function loadNoticeColumnUnread() {
 watch(activeNoticeTab, loadNoticeArticles);
 
 /**
- * 通知公告卡片顶部轮播 slide
- * 20261105-chenweihua：数据全部来自【工作台设置-信息栏目】绑定的轮播图
- * （/portal/portal/carousel 的图片明细），删除原三帧「渐变底 + 静态文案」演示数据。
- * 未绑定 / 绑定的轮播没有图片 → noticeSlides 为空数组，模板整块轮播不渲染。
+ * 通知公告卡片顶部轮播 slide：数据来自【工作台设置-信息栏目】绑定的轮播图（/portal/portal/carousel 图片明细）；
+ * 未绑定或无图片时为空数组，模板整块轮播不渲染。
  */
 type NoticeSlide = {
   /** 轮播图片地址（必填，无地址的明细项在取数时已过滤） */
@@ -678,7 +615,7 @@ const NOTICE_CAROUSEL_INTERVAL = 4000;
 
 /** 通知轮播切换：跳转到第 i 张（支持首尾循环） */
 function noticeCarouselGo(i: number) {
-  // 20261105-chenweihua：轮播可能一帧都没有（未绑定轮播图），len=0 时取模会得到 NaN，必须先短路
+  // 未绑定轮播图时 len=0，取模会得到 NaN，必须先短路
   const len = noticeSlides.value.length;
   if (!len) return;
   noticeCarouselIndex.value = ((i % len) + len) % len;
@@ -708,9 +645,8 @@ function stopNoticeCarousel() {
 
 /* ── 搜索轮播卡片 ── */
 /**
- * 轮播背景图列表（加载失败的张由 <img> 的 @error 实时剔除，不再全量预检）
- * 20261105-chenweihua：显式标注类型 —— 绑定轮播（后端 CarouselImage）的 id 可能是字符串主键，
- * 而默认静态图的 id 是数字，不写类型的话推断成 `{id:number}[]`，赋值真实轮播时报 TS2322。
+ * 轮播背景图列表（加载失败张由 <img> 的 @error 实时剔除）。id 显式标注 number|string：
+ * 绑定轮播的主键可能是字符串，不写类型会推断成 {id:number}[]，赋值时报 TS2322。
  */
 const carouselSlides = ref<{ id: number | string; img: string }[]>([
   { id: 1, img: '/png/1.jpg' },
@@ -720,10 +656,8 @@ const carouselSlides = ref<{ id: number | string; img: string }[]>([
 /** 当前轮播索引 */
 const carouselIndex = ref(0);
 /**
- * 首张背景图是否已加载成功。
- * 就绪前只给「当前张」绑定 src，其余张不渲染 <img>——CSS background 下
- * opacity:0 的图同样会立即下载，N 张图首屏并发正是这张卡片背景出图慢的主因；
- * 首张上屏后再后台预取其余，淡入淡出不受影响。
+ * 首张背景图是否已加载成功：就绪前只给「当前张」绑定 src，其余张不渲染 <img> ——
+ * CSS background 下 opacity:0 的图同样会立即下载，N 张图首屏并发正是这张卡片出图慢的主因。
  */
 const carouselRevealed = ref(false);
 let carouselTimer: ReturnType<typeof setInterval> | null = null;
@@ -766,7 +700,7 @@ function clearSearchHistory() {
 function switchCarousel(index: number) {
   carouselIndex.value = index;
 }
-/** 某张背景图加载失败：即时剔除并修正激活索引（替代原先 imageExists 全量预检） */
+/** 某张背景图加载失败：即时剔除并修正激活索引 */
 function dropCarouselSlide(idx: number) {
   carouselSlides.value.splice(idx, 1);
   // 删除激活位之前的张会让当前索引右偏，先左移跟随，再统一防越界
@@ -780,7 +714,7 @@ function normalizeImg(url: string): string {
   return url.startsWith('/') ? url : `/${url}`;
 }
 /**
- * 加载轮播横幅绑定的轮播图（来自 /portal/portal/carousel）。
+ * 加载轮播横幅绑定的轮播图（/portal/portal/carousel）。
  * 轮播图空或接口失败时保持默认静态图不变。
  */
 async function loadBoundCarouselSlides() {
@@ -800,12 +734,11 @@ async function loadBoundCarouselSlides() {
 }
 
 /**
- * 加载信息栏目卡片绑定的轮播图（来自 /portal/portal/carousel）。
- * 有绑定且该轮播有图片 → 渲染图片轮播；未绑定 / 无图片 / 拉取失败 → 帧列表为空，整块轮播不显示。
+ * 加载信息栏目卡片绑定的轮播图（/portal/portal/carousel）。
+ * 未绑定 / 无图片 / 拉取失败 → 帧列表为空，整块轮播不显示。
  */
 async function loadBoundNoticeCarouselSlides() {
-  // 20261105-chenweihua：卡片关闭或未绑定轮播图 → 帧列表清空，模板不再渲染轮播块
-  // （原先未绑定时保留三帧静态渐变演示数据，现按要求彻底移除）
+  // 卡片关闭或未绑定轮播图 → 帧列表清空，模板不再渲染轮播块
   const id = wbConfig.value.noticeCard ? wbConfig.value.noticeCarouselId : '';
   if (!id) {
     noticeSlides.value = [];
@@ -829,12 +762,12 @@ async function loadBoundNoticeCarouselSlides() {
 }
 
 /**
- * 点击轮播帧跳转（20261105-chenweihua）：与 /portal/portal/carousel 预览、服务大厅横幅同一口径 ——
- * 配了链接就按「打开方式」跳（new=新窗口 / 其余=当前窗口），没配链接则图片不可点（不再弹演示提示）。
+ * 点击轮播帧跳转：与 /portal/portal/carousel 预览、服务大厅横幅同一口径 ——
+ * 配了链接按「打开方式」跳（new=新窗口 / 其余=当前窗口），没配链接则图片不可点。
  */
 function openNoticeSlide(slide: NoticeSlide) {
   if (!slide.link) return;
-  // 20261112-chenweihua：link 来自后台轮播配置，javascript:/data: 载荷点击即执行，跳转前统一过协议白名单
+  // link 来自后台轮播配置，javascript:/data: 载荷点击即执行，跳转前统一过协议白名单
   if (slide.openMode === 'new') {
     if (!safeOpenUrl(slide.link)) console.warn('链接不安全，已拦截', slide.link);
   } else {
@@ -847,10 +780,9 @@ function openNoticeSlide(slide: NoticeSlide) {
 // 20261120-chenweihua：prevCarousel/nextCarousel 全文件（含 template）零引用，轮播由定时器驱动，删除以清 no-unused-vars
 
 /**
- * 20261118-chenweihua：/app-admin 应用（POST /sys/form/app/list）→ 卡片展示模型。
- * webIcon/appIcon 是应用管理上传的图片地址，与列表页 getImageUrl 同口径：
- * http(s)/data: 原样，其余统一补前导 / 成站内绝对路径，模板经 isImgIcon 走 <img>；
- * 无图标时兜底本地 grid 图标。应用模型无背景色字段，color 留空走卡片默认主色。
+ * /app-admin 应用（POST /sys/form/app/list）→ 卡片展示模型。
+ * webIcon/appIcon 是上传的图片地址，与列表页 getImageUrl 同口径：http(s)/data: 原样，其余补前导 /，
+ * 模板经 isImgIcon 走 <img>；无图标兜底本地 grid 图标。应用模型无背景色字段，color 留空走默认主色。
  */
 function toAppView(a: AdminApp): AppView {
   const raw = a.webIcon || a.appIcon || '';

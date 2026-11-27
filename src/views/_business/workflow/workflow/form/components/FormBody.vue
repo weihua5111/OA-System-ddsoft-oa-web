@@ -1,12 +1,8 @@
 <script setup lang="ts">
 /**
- * 流程详情页 - 主体内容组件（表单 + 意见反馈 + 公共附件 + 相关数据）
- * 与旧前端 StepFormDetails 的 frmbody 区段对齐
- *
- * 表单渲染说明（2026-08-01 重构）：
- * - 业务表单统一由 FormCreateRenderer 用 form-create 运行时渲染，与设计器预览 100% 一致
- * - 系统表单（formType=system）走 iframe（沙箱防 XSS）
- * - 原 DynamicForm.vue 已彻底移除（简化版 naive-ui 组件，与设计器渲染差异大）
+ * 流程详情页 - 主体内容组件（表单 + 意见反馈 + 公共附件 + 相关数据）。
+ * 业务表单统一由 FormCreateRenderer 用 form-create 运行时渲染，与设计器预览 100% 一致；
+ * 系统表单（formType=system）走 iframe（沙箱防 XSS）。
  */
 import { computed, defineOptions, h, markRaw, ref, toRaw, watch } from 'vue';
 import {
@@ -43,11 +39,9 @@ import type {
   FlowStep
 } from '@/service/api/workflow/types';
 import { fetchLoadFormData } from '@/service/api/workflow';
-// 20261110-chenweihua：全系统统一附件上传入口（见 docs/20260812-统一附件上传使用指南.md）
-// 上传时由它内部补齐鉴权头，这里不再手工拼 token。
+// 全系统统一附件上传入口，内部已补齐鉴权头，这里不再手工拼 token
 import { uploadFile } from '@/service/api/system/personal-setting';
-// 20261014-chenweihua：加载轨迹要回答「发包那一刻内存里到底有没有令牌」，
-// getSessionToken 是令牌的唯一读取口（同步、零成本）。
+// getSessionToken 是令牌的唯一读取口（同步、零成本），用于判断发包那刻内存里有没有令牌
 import { getSessionToken } from '@/utils/auth/tokenStore';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
@@ -80,15 +74,11 @@ const props = defineProps<{
   showAgree: boolean;
   showEvaluate: boolean;
   /**
-   * 20260720-新增：表单拼接表数据（splicingList）。
-   * 由 detail.vue 加载并传入；空数组时 FormBody 不渲染拼接区。
+   * 表单拼接表数据（splicingList），由 detail.vue 传入，空数组时不渲染拼接区。
    * 结构：[{ tableName, label, columns:[{field, label, type, width}], rows:[...] }]
    */
   splicingList?: any[];
-  /**
-   * 20260720-新增：当前步骤是否隐藏表单（hideFormFlag）。
-   * 步骤级控制，对齐旧前端 hideFormFlag 字段。
-   */
+  /** 当前步骤是否隐藏表单（hideFormFlag），步骤级控制 */
   hideFormFlag?: boolean;
   opinionList: FlowOpinionItem[];
   opinionLoading: boolean;
@@ -97,27 +87,20 @@ const props = defineProps<{
   relatedDataList: FlowRelatedDataItem[];
   currentStep: FlowStep | null;
   /**
-   * 20260801-新增：当前流程是否允许"已办后补意见"。
-   * 后端 profile.backupOpinionAbled（值 0/1，默认 1）。当用户访问一个【已办】步骤
-   * （currentStep.status === 'completed'），只有该字段为 true 时才能再次提交意见。
-   * 对齐步骤配置中"允许后补意见"复选框（backUpOpinionAbled）。
+   * 当前流程是否允许「已办后补意见」，对应后端 profile.backupOpinionAbled（0/1，默认 1）；
+   * 访问已办步骤（currentStep 为完成态）时，只有为 true 才能再次提交意见。
    */
   allowBackupOpinion?: boolean;
   opinionTxt: string;
   /**
-   * 审批结果。
-   * 设计为数组是为了兼容 NCheckboxGroup 多选语义（同意/不同意/弃权可能多选）。
-   * 历史实现误声明为 number，但 detail.vue 传的是 (string|number)[]，导致 Vue
-   * prop 类型校验 warning。统一为数组类型。
+   * 审批结果，数组用于兼容 NCheckboxGroup 多选语义（同意/不同意/弃权可多选）；
+   * detail.vue 传的是 (string|number)[]，声明成 number 会触发 Vue prop 类型校验 warning。
    */
   approvalResult: (string | number)[];
   quickOpinionOptions: { value: string; label: string }[];
   /**
-   * 已上传文件列表。
-   * 字段对齐 Naive UI NUpload 原生 UploadFileInfo（直接复用其类型）。
-   * 修复 20260716：原先定义为 {key, title, status?, url?} 与 NUpload 字段不匹配（缺 id，多 title），
-   * 导致已上传文件回传 :file-list 后 NUpload 失去文件跟踪能力（文件名重复、删除按钮失效、
-   * 进度条异常）。detail.vue 端映射已同步改为 id/name。
+   * 已上传文件列表，字段必须对齐 NUpload 原生 UploadFileInfo（id/name 等），
+   * 否则回传 :file-list 后 NUpload 失去文件跟踪能力（文件名重复、删除按钮失效、进度条异常）。
    */
   fileList: UploadFileInfo[];
   opinionListUnfold: boolean;
@@ -126,10 +109,8 @@ const props = defineProps<{
   relevantDataUnfold: boolean;
   curStepName: string;
   /**
-   * 20261111-chenweihua：oa-office 表单的流程上下文。
-   * 桥接层用 definitionId / procVersion / stepId / modelKey 拉字段权限，
-   * 用 instId + stepId 读写值表；启动页还没有实例时 instId 为空。
-   * 全部可选：普通表单不传也能正常渲染。
+   * oa-office 表单的流程上下文：桥接层用 definitionId / procVersion / stepId / modelKey 拉字段权限，
+   * 用 instId + stepId 读写值表（启动页无实例时 instId 为空）；全部可选，普通表单不传也能渲染。
    */
   definitionId?: string;
   procVersion?: string | number;
@@ -160,10 +141,8 @@ const emit = defineEmits<{
   'add-relevant-data': [];
   // 20260801-新增：相关数据删除请求 → detail.vue 调 removeRelevantData
   'remove-relevant-data': [index: number];
-  // 20260801-诊断上报：把加载请求/响应交给 detail.vue（由它统一落控制台，页面不渲染）
-  // 20261014-chenweihua：新增可选 trace —— 记录本次加载的时序轨迹（发包前有无令牌、
-  // 实际生效的 instId/stepId、各阶段耗时、失败归类），专门用于回答「401 是冷启动没令牌
-  // 还是令牌被后端拒」。可选是刻意的：异常路径可能还没有完整轨迹。
+  // 诊断上报：把加载请求/响应交给 detail.vue 落控制台（页面不渲染）；
+  // trace 为可选的时序轨迹（发包前有无令牌、实际生效的 instId/stepId、各阶段耗时、失败归类）。
   'diag-load': [payload: { req: Record<string, any>; res: Record<string, any>; trace?: Record<string, any> }];
 }>();
 
@@ -171,10 +150,7 @@ defineOptions({ name: 'WorkflowFormBody' });
 
 const message = useMessage();
 
-/**
- * 20261110-chenweihua：头像加载失败时直接隐藏，不再替换成默认头像。
- * 用户诉求：没有头像就不显示头像 —— 占位图既没有信息量，路径失效时还会一直是碎图标。
- */
+/** 头像加载失败直接隐藏，不替换成默认头像（占位图无信息量，路径失效时还会一直是碎图标） */
 function onAvatarError(e: Event) {
   const t = e.target as HTMLImageElement | null;
   if (!t) return;
@@ -189,9 +165,8 @@ function avatarSrc(path?: string): string {
 }
 
 /**
- * 20261110-chenweihua：意见署名的组织信息（公司 + 部门 + 职位）。
- * 后端 sys_user 的 department_name / dept_name 实测为空，现在由后端从 sys_dept / sys_post 补齐；
- * 这里按「有值才拼」处理，任何一段缺失都不会再出现只有一对空括号的情况。
+ * 意见署名的组织信息（公司 + 部门 + 职位），由后端从 sys_dept / sys_post 补齐；
+ * 按「有值才拼」处理，任何一段缺失都不会出现只有一对空括号的情况。
  */
 function orgLabel(opi: any): string {
   return [opi?.companyName, opi?.department, opi?.postName]
@@ -201,8 +176,7 @@ function orgLabel(opi: any): string {
 }
 
 /**
- * 20261110-chenweihua：附件图标改为内联 SVG。
- * 之前用 iconify 动态图标，图标数据未就绪时会渲染成空 <svg>（用户看到"图标没显示"）；
+ * 附件图标用内联 SVG：iconify 动态图标在图标数据未就绪时会渲染成空 <svg>，
  * 内联 path 零网络依赖，必然可见。
  */
 const AttachIcon = () =>
@@ -214,9 +188,7 @@ const AttachIcon = () =>
   ]);
 
 /**
- * 20261110-chenweihua：附件地址兜底。
- * 后端新数据是 {fileurl, filename}；意见附件落库的 JSON 历史格式是 {url, name}，
- * 两种都兼容，避免"提交后附件不显示"。
+ * 附件地址兜底：后端新数据是 {fileurl, filename}，意见附件落库 JSON 的历史格式是 {url, name}，两种都兼容。
  */
 function attUrl(att: any): string {
   const u = att?.fileurl || att?.url || '';
@@ -228,18 +200,15 @@ function attName(att: any): string {
   return att?.filename || att?.name || '';
 }
 
-// 20260721-修复：所有 props.list 类型字段在访问 .length 前用 ?? [] 兜底，
-// 防止父组件（detail.vue）首次渲染或 API 失败时传 undefined 触发
-// "Cannot read properties of undefined (reading 'length')" 渲染崩溃。
+// props 的 list 类字段访问 .length 前统一用 ?? [] 兜底，防止父组件首次渲染或接口失败时传 undefined 导致渲染崩溃
 const safeOpinionList = computed<any[]>(() => props.opinionList ?? []);
 const safeAttachmentList = computed<any[]>(() => props.attachmentList ?? []);
 const safeRelatedDataList = computed<any[]>(() => props.relatedDataList ?? []);
 const safeFileList = computed<any[]>(() => props.fileList ?? []);
 
 /**
- * 20261110-chenweihua：意见附件上传列表（NUpload 受控数据源）。
- * 直接由父级已选附件派生，保证「选择上传 / 删除 / 提交后清空」三处始终同一份数据，
- * 不会出现上传控件里残留上一轮文件、或标签与列表重复显示的情况。
+ * 意见附件上传列表（NUpload 受控数据源），由父级已选附件派生，
+ * 保证「选择上传 / 删除 / 提交后清空」三处始终同一份数据，不会残留上一轮文件。
  */
 const opinionUploadFiles = computed<any[]>(() =>
   safeFileList.value.map((f: any) => ({
@@ -264,30 +233,23 @@ const safeSplicingList = computed<any[]>(() => props.splicingList ?? []);
 const safeApprovalResult = computed<(string | number)[]>(() => props.approvalResult ?? []);
 
 // 是否显示意见列表
-// 20260801-修复：只读状态（已结束 / 已办 / 非待办步骤）下，如果没有任何意见记录就完全不渲染整个区块，
-// 避免出现"意见反馈 / 暂无意见"的空块头占用屏幕空间；只有真的有数据时才显示（让用户能看到历史意见）。
-// 20261110-chenweihua：待办状态同样一条意见都不显示时不再占位——意见输入区由独立的
-// showOpinionEditSection 控制，这里只负责历史意见展示，没内容就没必要留标题和空态。
+// 只读或待办状态下没有任何意见记录时整块不渲染，避免「意见反馈 / 暂无意见」空块头占屏；
+// 意见输入区由独立的 showOpinionEditSection 控制，这里只负责历史意见展示。
 const showOpinionListSection = computed(() => safeOpinionList.value.length > 0);
 
 // 是否显示意见编辑
 const showOpinionEditSection = computed(() => {
-  // 20260801-修复：流程已结束（status 3/9/99）时不显示意见编辑区。
-  // 之前的判定只看了 readOnly / showOpinionFlag / holdUpStatus，
-  // 流程结束后虽然 readOnly 通常会变 true，但旧数据/旧流程可能没设，导致用户仍可继续提交意见。
-  // 与 detail.vue 中 _isEnded 判断一致：p.status === 3 || p.status === 9 || p.status === 99
+  // 流程已结束（status 3/9/99）时不显示意见编辑区：旧数据/旧流程的 readOnly 可能没置 true，
+  // 与 detail.vue 的 _isEnded 判断保持一致。
   const profileStatus = (props.profile as any)?.status;
   const isEnded = profileStatus === 3 || profileStatus === 9 || profileStatus === 99;
   if (isEnded) return false;
   if (props.readOnly || !props.showOpinionFlag || props.holdUpStatus === 1) return false;
 
-  // 20260801-新增：已办状态下默认禁止输入意见，除非"允许后补意见"开关为 true。
-  // 用户诉求：不是我待办的步骤也不能输入意见，但允许后补时除外。
-  // 步骤状态来自 currentStep（由 detail.vue 传入，与 activeStepIdx 同步）：
-  //   - 'process'  → 我正在办（待办）→ 允许（'current' 兜底旧接口）
-  //   - 'finish'/'completed' → 已办 → 默认禁止，allowBackupOpinion=true 时允许
-  //   - 'wait'/'pending' / 'skipped' / 'rejected' → 不是我能办的 → 禁止
-  // 20260802-修复：后端实际返回 'finish' 而不是 'completed'，用 finish 判定已办更准确。
+  // 已办状态默认禁止输入意见，allowBackupOpinion 为 true 时才允许后补。步骤状态来自 currentStep：
+  //   - 'process'（或兜底 'current'）→ 待办，允许
+  //   - 'finish'（后端实际返回值）/ 'completed' → 已办，看 allowBackupOpinion
+  //   - 其余（'wait'/'pending'/'skipped'/'rejected'）→ 不是我能办的，禁止
   const stepStatus = props.currentStep?.status as string | undefined;
   if (stepStatus === 'finish' || stepStatus === 'completed') {
     return Boolean(props.allowBackupOpinion);
@@ -299,13 +261,9 @@ const showOpinionEditSection = computed(() => {
 });
 
 /**
- * 20260801-新增：本步骤可"新建/编辑"公共附件、相关数据等的统一开关。
- * 判定规则与 showOpinionEditSection 一致（但不带 showOpinionFlag 限制，
- * 因为公共附件 / 相关数据是独立模块，受它们自己的 showPublicAttFlag / showRelatedDataFlag 控制）。
- *   - 流程已结束 → 全部只读
- *   - 流程挂起 → 全部只读
- *   - readOnly=true → 只读
- *   - 当前步骤非 current（不是待办）→ 只读（公共附件/相关数据没有"后补"概念）
+ * 本步骤可「新建/编辑」公共附件、相关数据等的统一开关，判定与 showOpinionEditSection 一致，
+ * 但不看 showOpinionFlag（这两块受各自的 showPublicAttFlag / showRelatedDataFlag 控制）。
+ * 流程已结束、流程挂起、readOnly=true、当前步骤非待办 → 全部只读（没有「后补」概念）。
  */
 const canEditStepData = computed(() => {
   const profileStatus = (props.profile as any)?.status;
@@ -313,20 +271,13 @@ const canEditStepData = computed(() => {
   if (isEnded) return false;
   if (props.readOnly || props.holdUpStatus === 1) return false;
   const stepStatus = props.currentStep?.status as string | undefined;
-  // 20260802-修复：后端 buildStepsForFrontend() 返回 status='process'/'finish'/'wait'，
-  //   之前写成 'current' 导致 canEditStepData 永远 false，待办人无法新建/编辑附件/相关数据。
-  // 兼容：'current' 也算待办（兜底旧接口）。
+  // 后端 buildStepsForFrontend() 返回 status='process'/'finish'/'wait'；'current' 为旧接口兜底
   return stepStatus === 'process' || stepStatus === 'current';
 });
 
 /**
- * 20260801-新增：当前是否为"只读展示"状态。
- * 用于控制"无内容时不渲染空块头"。
- * - 流程已结束（status 3/9/99）→ true
- * - 流程挂起（holdUpStatus === 1）→ true
- * - readOnly=true → true
- * - 当前步骤不是 current（已办/未到/驳回/跳过）→ true
- * - 其它（待办中）→ false
+ * 当前是否为「只读展示」状态（用于无内容时不渲染空块头）：
+ * 流程已结束（status 3/9/99）、流程挂起（holdUpStatus === 1）、readOnly=true、当前步骤非待办 → true。
  */
 const isReadOnlyState = computed(() => {
   const profileStatus = (props.profile as any)?.status;
@@ -334,8 +285,7 @@ const isReadOnlyState = computed(() => {
   if (isEnded) return true;
   if (props.readOnly || props.holdUpStatus === 1) return true;
   const stepStatus = props.currentStep?.status as string | undefined;
-  // 20260802-修复：后端实际返回 'process'/'finish'/'wait'，与 detail.canEditStepData 保持一致。
-  // 'process'（或兜底 'current'）= 待办中 → 非只读；其他都视为只读展示态。
+  // 后端返回 'process'/'finish'/'wait'：'process'（或兜底 'current'）= 待办 → 非只读，其余视为只读展示态
   return stepStatus !== 'process' && stepStatus !== 'current';
 });
 
@@ -350,8 +300,7 @@ function getStarAliasColorStyle(color: any) {
 }
 
 /**
- * 20261110-chenweihua：同意/不同意统一归一化为 kind。
- * 后端 Integer 正常是 number，但历史数据/其他接口可能给字符串，这里统一 Number 兼容。
+ * 同意/不同意统一归一化为 kind：后端 Integer 正常是 number，历史数据可能给字符串，统一 Number 兼容。
  */
 function getApprovalResultKind(result?: number | string): 'agree' | 'disagree' | '' {
   const n = Number(result);
@@ -360,7 +309,7 @@ function getApprovalResultKind(result?: number | string): 'agree' | 'disagree' |
   return '';
 }
 
-/** 意见盖章文案（去掉了旧的方括号，方括号由盖章边框替代） */
+/** 意见盖章文案（不含方括号，由盖章边框替代） */
 function getApprovalResultText(result?: number | string) {
   const kind = getApprovalResultKind(result);
   if (kind === 'agree') return '同意';
@@ -416,15 +365,10 @@ interface UploadCustomRequestOptions {
 }
 
 /**
- * NUpload 自定义上传 —— 统一附件上传
- *
- * 20261110-chenweihua：按《20260812-统一附件上传使用指南》调用 uploadFile（/admin/file_upload/direct），
- * 不再手写 XHR、不再手工带 token / X-User-Id（统一上传入口内部已处理鉴权）。
- * 返回的 fileHref（如 /workflow/2026-11/xxx.png）即静态访问路径，直接挂到 file.url 上。
- *
- * 上传成功后不再依赖 NUpload 的 fileList 回读（受控模式下会被父级旧值覆盖，导致
- * "选了文件没反应 / 提交后没有附件"），而是把结果通过 upload-finished 事件直接交给
- * detail.vue，由它更新意见附件 / 公共附件列表 —— 数据源单一，不存在两份状态打架。
+ * NUpload 自定义上传 —— 统一附件上传：走 uploadFile（/admin/file_upload/direct），内部已带鉴权，
+ * 返回的 fileHref（如 /workflow/2026-11/xxx.png）即静态访问路径，挂到 file.url 上。
+ * 结果通过 upload-finished 事件交给 detail.vue 更新附件列表，不依赖 NUpload 的 fileList 回读
+ * （受控模式下会被父级旧值覆盖，导致「选了文件没反应 / 提交后没有附件」）。
  */
 async function handleUpload(options: UploadCustomRequestOptions, source: 'public' | 'opinion') {
   const { file, onFinish, onError } = options;
@@ -478,19 +422,13 @@ async function handleUpload(options: UploadCustomRequestOptions, source: 'public
   }
 }
 
-/**
- * 20260721-新增：系统表单 iframe 加载失败提示。
- * 20260801-变更：移除"降级为 DynamicForm"（DynamicForm 已彻底删除），改为提示用户。
- */
+/** 系统表单 iframe 加载失败时提示用户（不再降级渲染） */
 function onSystemFormError() {
   console.warn('[FormBody] 系统表单 iframe 加载失败');
   message.warning('系统表单加载失败，请联系管理员检查表单 URL');
 }
 
-/**
- * 20261110-chenweihua：NUpload 的 action 是必填属性，实际请求由 custom-request 接管
- * （统一走 uploadFile → /admin/file_upload/direct），这里的值只用于满足组件契约。
- */
+/** NUpload 的 action 是必填属性，实际请求由 custom-request 接管（uploadFile → /admin/file_upload/direct），此处只满足组件契约 */
 const uploadUrl = '/admin/file_upload/direct';
 
 // 折叠图标
@@ -498,10 +436,8 @@ const foldDown = 'material-symbols:expand-more';
 const foldUp = 'material-symbols:expand-less';
 
 /**
- * 20260721-新增：判断 formUrl 是否安全可用（用于 iframe src）。
- * - 拒绝 javascript: / data: 等危险 scheme
- * - 允许 http/https/相对路径
- * 未知/空值返回空串，调用方应走 form-create 渲染。
+ * 判断 formUrl 是否安全可用（用于 iframe src）：拒绝 javascript: / data: 等危险 scheme，
+ * 允许 http/https/相对路径；未知/空值返回空串，调用方应走 form-create 渲染。
  */
 function safeFormUrl(url: any): string {
   if (!url || typeof url !== 'string') return '';
@@ -513,12 +449,9 @@ function safeFormUrl(url: any): string {
 }
 
 /**
- * 20261110-chenweihua：把配置里的表单 ID 归一化成 form_design 表里的真实 ID。
- *
- * 共享表单在设计器里曾被写成虚拟 ID `share_<源步骤ID>_<原表单ID>`，后端 buildFormConfig
- * 已按 shareStepId 精确还原，这里只是兜底（老配置 / 缓存数据仍可能带前缀）：
- *   - `fd_` 是 formKey 写法，加载表单内容时要去掉；
- *   - `share_` 前缀取「第一段之后的全部」作为原表单 ID，不用贪婪截断，源步骤 ID 里带下划线也不会切错。
+ * 把配置里的表单 ID 归一化成 form_design 表的真实 ID（后端 buildFormConfig 已按 shareStepId 还原，
+ * 这里是老配置 / 缓存数据的兜底）：去掉 formKey 写法的 `fd_` 前缀；
+ * `share_<源步骤ID>_<原表单ID>` 取第一段之后的全部，源步骤 ID 含下划线也不会切错。
  */
 function normalizeRealFormId(raw: any): string {
   const text = String(raw ?? '')
@@ -544,12 +477,9 @@ const formList = computed<any[]>(() => {
   // 模板 render 函数在 computed 返回前就会执行读取，任一环 undefined 都抛 "Cannot read properties of undefined (reading 'length')"。
   const cfg: any = props.profile?.formConfig;
   if (!cfg || !Array.isArray(cfg.formList) || cfg.formList.length === 0) return [];
-  // 20260721-健壮性：过滤 null/formId 和 formName 都为空的项；统一添加 tabKey 用于 NTabs name。
-  // 20261110-chenweihua：同时要剔掉「共享溯源标记」条目。
-  // 配置面板会持久化 type=-1 / shareOnlyRef=true / formId 以 __share_ref_ 开头的记录，
-  // 那只是「本步骤共享自 XXX 步骤」的提示数据，不是真正可编辑的业务表单；
-  // 当表单渲染会多出一个空 tab，保存时还会按 fd___share_ref_xxx 去建表写脏数据。
-  // 真正的共享表单是 formId 已还原 + shareOnlyRef=false + 带 shareStepId 的普通条目，不受影响。
+  // 过滤 null 及 formId/formName 都为空的项，并剔除「共享溯源标记」条目（type=-1 / shareOnlyRef=true /
+  // formId 以 __share_ref_ 开头）：它只是「本步骤共享自 XXX 步骤」的提示数据，渲染会多出空 tab，
+  // 保存时还会按 fd___share_ref_xxx 建表写脏数据；真正的共享表单是 formId 已还原 + 带 shareStepId 的条目。
   const filtered = cfg.formList.filter(
     (f: any) =>
       f &&
@@ -562,10 +492,8 @@ const formList = computed<any[]>(() => {
   return filtered.map((f: any, idx: number) => {
     // 用 idx 兜底确保唯一，避免 formId 全空时 NTabs name 冲突
     const rawKey = String(f.formId || f.formName || `__form_${idx}`).trim();
-    // 20261110-chenweihua：tabKey 要能区分「同一张表单的不同来源」。
-    // 后端会把共享表单的虚拟 ID 还原成原始 formId，若本步骤又自己绑定了同一张表单，
-    // 只用 formId 会让两个 tab 的 name 相同（NTabs 选中错乱，数据也按 tabKey 串到一起）；
-    // 带 shareStepId 的共享项统一加源步骤前缀。
+    // tabKey 要能区分「同一张表单的不同来源」：后端会把共享表单的虚拟 ID 还原成原始 formId，
+    // 若本步骤又绑定了同一张表单，只用 formId 会让两个 tab 的 name 相同（选中错乱、数据按 tabKey 串在一起）。
     const tabKey = rawKey.startsWith('share_') || !f.shareStepId ? rawKey : `share_${String(f.shareStepId)}_${rawKey}`;
     return { ...f, tabKey };
   });
@@ -585,20 +513,13 @@ function isOaOfficeForm(form: any): boolean {
   return isOaOfficeType(form) && Boolean(form?.fileId);
 }
 
-/**
- * 20261111-chenweihua：单表单模式下唯一表单就是 oa-office 时，直接渲染文档编辑器。
- * 后端若把 type=7 塞进 profile.formConfig，form-create 只会得到一张空表单，必须提前拦掉。
- */
+/** 单表单模式下唯一表单是 oa-office 时直接渲染文档编辑器：type=7 若塞进 profile.formConfig，form-create 只会得到空表单 */
 const singleOaOfficeForm = computed<any | null>(() => {
   const list = formList.value ?? [];
   return list.length === 1 && isOaOfficeForm(list[0]) ? list[0] : null;
 });
 
-/**
- * 20261111-chenweihua：oa-office 的打开模式。
- * 可编辑步骤用 fill（顶部显示「填写模式」并由桥接层按步骤权限控制字段）；
- * 已办/挂起只读时用 view，和 FormCreateRenderer 的 read-only 口径保持一致。
- */
+/** oa-office 打开模式：可编辑步骤用 fill（顶部显示「填写模式」，字段权限由桥接层按步骤控制），已办/挂起只读用 view */
 const oaOfficeMode = computed<'view' | 'fill'>(() => (props.readOnly || props.holdUpStatus === 1 ? 'view' : 'fill'));
 // 20260721-修复：watch 源用可选链 ?? []，避免 formList 计算抛错时 watcher 自身崩。
 watch(
@@ -634,33 +555,13 @@ const draftFormData = computed<Record<string, any>>(() => {
 });
 
 /**
- * 20260723-新增：从物理业务表加载数据（异步）
- *
- * 关键设计：只在 instId 第一次出现时加载一次，避免覆盖用户已输入的数据。
- * 即使用户切换 tab 也不会触发重加载（除非 instanceId/formConfig 真的变了）。
- *
- * 加载流程：
- *   1. 第一次 watch 触发 → 调 loadBizFormData
- *   2. 后端按 inst_id 从物理业务表读
- *   3. 成功 → 写 bizFormData.value → FormCreateRenderer 首次回填字段
- *   4. 用户编辑 → FormCreateRenderer.api.formData 维护（initial-values 只是初始值）
- *   5. instanceId 变了才重新加载（同 instanceId 内不重载）
- *
- * 20260723-第二轮审查-健壮性修复：
- *   - 用 Map 替代 let 变量（生命周期稳定）
- *   - 加 5 秒超时，防止后端 hang 死永远卡 loading
- *   - 加 inFlight 标记，避免重复调用
+ * 物理业务表数据加载的约定：同一 instId 只加载一次（避免覆盖用户已输入的数据），切换 tab 不重载；
+ * 用户输入由 FormCreateRenderer.api.formData 维护（initial-values 只是初始值）。
+ * 健壮性：用 Map 记录已加载状态、5 秒超时防止后端 hang 死永远卡 loading、inFlight 标记避免重复调用。
  */
 /**
- * 20261014-chenweihua：把 load 失败的原始异常归类成一个可读短标签，供控制台诊断日志显示。
- *
- * 抽成模块级函数的两个理由：
- *   1. 原来的三元嵌套被 no-nested-ternary 拦下，拆成顺序 if 更直白；
- *   2. loadBizFormData 那个 async 箭头函数本身已经贴着复杂度上限，再往里面加分支
- *      必然超限（本次实测就超了），判定逻辑外移是唯一不增量复杂度的做法。
- *
- * 判定顺序刻意如此：先认超时 —— 自定义的「物理业务表加载超时(5s)」文案来自
- * Promise.race 的分支，它天然没有 response，若不先判会被归进 network/other。
+ * 把加载失败的原始异常归类成可读短标签，供控制台诊断日志显示。
+ * 必须先判超时：「物理业务表加载超时(5s)」来自 Promise.race 分支、没有 response，否则会被归进 network/other。
  */
 function classifyLoadFailure(rawMessage: unknown, status: number | undefined): string {
   if (rawMessage === '物理业务表加载超时(5s)') return 'timeout(5s)';
@@ -670,13 +571,8 @@ function classifyLoadFailure(rawMessage: unknown, status: number | undefined): s
 }
 
 /**
- * 20261014-chenweihua：解析「本次该读哪个步骤的数据」。
- *
- * 规则：共享模式（shareStepId 有值）优先读源步骤，否则读当前步骤；都空 → 返回 undefined，
- * 由后端 fallback 到 'legacy'（老物理表唯一约束用的就是 'legacy'）。
- *
- * 抽成独立函数是为了降 loadBizFormData 的圈复杂度：判空 + trim 的两层分支本身就有 6 个
- * 决策点，塞在已经很长的主流程里会一并把该函数顶到复杂度上限（实测 41/20）。
+ * 解析「本次该读哪个步骤的数据」：共享模式（shareStepId 有值）优先读源步骤，否则读当前步骤；
+ * 都空返回 undefined，由后端 fallback 到 'legacy'（老物理表唯一约束用的就是 'legacy'）。
  */
 function resolveEffectiveStepId(cfg: any): string | undefined {
   const candidates = [cfg?.shareStepId, cfg?.currentStepId];
@@ -691,15 +587,12 @@ function resolveEffectiveStepId(cfg: any): string | undefined {
   return undefined;
 }
 
-/**
- * 20261014-chenweihua：把令牌状态压成一行可读文案，供控制台诊断日志显示。
- * 两个 trace 构造器都要用同一个口径，所以单独抽出来，避免出现「成功写长度、失败写有/无」这种不一致。
- */
+/** 把令牌状态压成一行可读文案，供控制台诊断日志显示（成功/失败两条轨迹共用同一口径） */
 function describeTokenAtSend(token: string | null | undefined): string {
   return token ? `有（长度 ${token.length}）` : '无';
 }
 
-/** 20261014-chenweihua：加载轨迹的初始化快照（发包前的可判定依据），成功/失败两条路径共用。 */
+/** 加载轨迹的初始化快照（发包前的可判定依据），成功/失败两条路径共用 */
 interface LoadTraceSeed {
   instId: string | undefined;
   stepId: string | undefined;
@@ -711,11 +604,7 @@ interface LoadTraceSeed {
 }
 
 /**
- * 20261014-chenweihua：构造轨迹的公共头部。
- *
- * 抽出来的直接原因是复杂度：这段「起表 + 记录发包前有无令牌 + 兜底提示」本身就有 3 个分支，
- * 而它同时服务于成功和失败两条路径，写在 async 箭头里会被算两遍，实测把那个函数顶到 31/20。
- * 外移后分支只在本函数里算一次，主流程只剩一条直线。
+ * 构造轨迹的公共头部（起表 + 记录发包前有无令牌 + stepId 兜底提示），成功/失败两条路径共用。
  */
 function seedLoadTrace(ctx: {
   cfg: any;
@@ -745,10 +634,7 @@ function seedLoadTrace(ctx: {
   };
 }
 
-/**
- * 20261014-chenweihua：构造「加载成功」的上报体（req / res / trace 三块）。
- * 成功路径没有分支，纯粹的字段拼装。
- */
+/** 构造「加载成功」的上报体（req / res / trace 三块），成功路径无分支 */
 function buildLoadSuccessReport(
   seed: LoadTraceSeed,
   meta: { realFormId: any; version: number | undefined; res: Record<string, any> }
@@ -838,22 +724,16 @@ const loadedInstIds = new Set<string>();
 let loadingPromise: Promise<void> | null = null;
 
 /**
- * 20261110-chenweihua：多表单（本步骤自有表单 + 共享其他步骤的表单）逐张存各自的数据。
- *
- * 为什么不能共用 bizFormData：共享表单只是「引用源步骤的表单定义 + 数据行」，
- * 和本步骤自有表单是两条独立的物理数据行；共用同一个对象会让两张表单的字段互相串值。
- * key = tabKey，value = 该表单从物理表读回来的数据。
+ * 多表单（本步骤自有表单 + 共享其他步骤的表单）逐张存各自的数据，key = tabKey。
+ * 共享表单引用源步骤的表单定义与数据行，与本步骤自有表单是两条独立物理数据行，共用 bizFormData 会互相串值。
  */
 const bizFormDataMap = ref<Record<string, Record<string, any>>>({});
 // 空对象常量：避免 initialValuesFor 每次渲染都造新引用，触发 FormCreateRenderer 的 initial-values watch
 const EMPTY_FORM_DATA: Record<string, any> = markRaw(Object.freeze({}));
 
 /**
- * 20261110-chenweihua：多表单下每张表单的 FormCreateRenderer 实例（key = tabKey）。
- *
- * tab 切换用 display-directive="show:lazy"（首次展示后只切 display，不销毁），
- * 因此切走再切回来输入不会丢；保存时也必须逐张读，不能只读当前 tab。
- * 用 Map 而不是模板里的同名 ref：v-for 里的同名 ref 会被 Vue 收成数组，取值容易错位。
+ * 多表单下每张表单的 FormCreateRenderer 实例（key = tabKey）。tab 切换用 display-directive="show:lazy"，
+ * 切走再切回输入不丢，故保存时也必须逐张读；用 Map 而非模板同名 ref（v-for 里的 ref 会被 Vue 收成数组，取值错位）。
  */
 const formRenderers = new Map<string, any>();
 
@@ -874,11 +754,9 @@ function setOaOfficeRenderer(tabKey: string, instance: any): void {
 }
 
 /**
- * 20261112-chenweihua：把本步骤所有 oa-office 文档刷盘（docx 字节 + 结构化值）。
- *
- * <p>detail.vue 在「手动暂存 / 提交」前调用：用户在文档里填了值但没点文档内的保存，
- * 提交时必须先落库，否则流程数据与文档内容会不一致。只读/挂起步骤直接跳过。
- * 多张文档并发保存，任一失败上抛，由调用方中止暂存/提交。</p>
+ * 把本步骤所有 oa-office 文档刷盘（docx 字节 + 结构化值），detail.vue 在「手动暂存 / 提交」前调用：
+ * 用户在文档里填了值但没点文档内保存，不先落库会导致流程数据与文档内容不一致；只读/挂起步骤直接跳过。
+ * 多张文档并发保存，任一失败上抛，由调用方中止暂存/提交。
  */
 async function flushOaOfficeForms(): Promise<void> {
   if (props.readOnly || props.holdUpStatus === 1) return;
@@ -1725,8 +1603,10 @@ defineExpose({
               <span class="wf-fldlbl">提交时间: {{ formatDate(opi.postime) }}</span>
               <span class="wf-fldlbl">耗时: {{ opi.spendTime || '-' }}</span>
             </div>
-            <!-- 20261126-chenweihua：盖章/状态行并入头部行，靠右上角显示（样式见 .wf-opi-meta），
-                 不再单独占一行，节省纵向空间 -->
+            <!--
+ 20261126-chenweihua：盖章/状态行并入头部行，靠右上角显示（样式见 .wf-opi-meta），
+                 不再单独占一行，节省纵向空间 
+-->
             <div class="wf-opi-meta">
               <!-- 20261110-chenweihua：提交时选择了同意/不同意，列表按「盖章」样式展示 -->
               <span

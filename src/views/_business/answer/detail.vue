@@ -202,7 +202,7 @@ async function loadMoreAnswers() {
   const { data, error } = await fetchAnswerList(questionId.value, pageNum, ANSWER_PAGE_SIZE);
   loadingMore.value = false;
   if (error) return;
-  answers.value = [...answers.value, ...data.rows];
+  answers.value = [...answers.value, ...data.rows.filter(row => !answers.value.some(a => a.id === row.id))];
   answersTotal.value = data.total;
 }
 
@@ -491,6 +491,7 @@ async function onAnswerDelete(id: string) {
                 :can-accept="canAccept"
                 :has-accepted="hasAccepted"
                 :can-delete="canDeleteAnswer(answer)"
+                :comments-disabled="closed"
                 @like="onAnswerLike"
                 @accept="onAccept"
                 @delete="onAnswerDelete"

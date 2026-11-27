@@ -310,14 +310,10 @@ export function fetchStepSetting(params: {
 }
 
 /**
- * 20260720-新增：获取步骤表单拼接配置（对齐旧前端 jiusys getFlowPJ）。
- * 返回 { splicingList: [...] }。
- *
- * 20261016-chenweihua：入参由 modelId/procId 改为 instId。
- * 原先传的是路由里的 modelKey，而 fe_wf_step_setting_legacy.model_id 存的是
- * fe_wf_model.id 的数字雪花 ID，后端永远查不到行（拼接恒空）；
- * 且原 SQL 没有 proc_version 谓词，排序排的是已废弃且为 NULL 的 version 列。
- * 改为传 instId 后由后端按「实例 → (modelId, procVersion) → 该版本该步骤」解析。
+ * 20260720：获取步骤表单拼接配置（对齐旧前端 jiusys getFlowPJ），返回 { splicingList: [...] }。
+ * 20261016-chenweihua：入参由 modelId/procId 改为 instId —— 路由里的 modelKey 与
+ * fe_wf_step_setting_legacy.model_id（数字雪花 ID）不匹配会恒查空；由后端按
+ * 「实例 → (modelId, procVersion) → 该步骤」解析。
  */
 export function fetchStepSplicing(params: { instId: string; stepId?: string }) {
   return request<{ splicingList: any[] }>({
@@ -366,19 +362,8 @@ export interface OperateLogDTO {
   /** IP 地址 */
   ipAddress?: string;
   /**
-   * 操作变更详情（JSON 序列化）
-   * 结构示例：
-   * {
-   *   "formFields": [
-   *     { "field": "fieldA", "label": "申请人", "before": "张三", "after": "李四", "type": "text" },
-   *     { "field": "fieldB", "label": "金额", "before": "", "after": "1000", "type": "number" }
-   *   ],
-   *   "attachments": [
-   *     { "name": "合同.pdf", "before": null, "after": "http://..." }
-   *   ],
-   *   "opinion": { "before": "", "after": "同意此申请" },
-   *   "participants": { "before": "user1", "after": "user1,user2" }
-   * }
+   * 操作变更详情（JSON 序列化），键含 formFields（field/label/before/after/type）、
+   * attachments（name/before/after）、opinion（before/after）、participants（before/after）
    */
   extraData?: string;
 }
@@ -435,9 +420,9 @@ export function fetchSaveModel(data: ModelBusinessFormPayload | Partial<FlowDefi
 
 /** 更新流程模型
  *
- * 20261015-语义说明：后端 ModelApplicationService.updateModel 对业务表单字段是
- * 「全量覆盖」，null 会真的写库（支持清空）；modelEditorJson/formJson/formType
- * 仍是「传了才改」，避免业务弹窗把 BPMN XML 冲掉。
+ * 20261015：后端 ModelApplicationService.updateModel 对业务表单字段是「全量覆盖」，
+ * null 会真的写库（支持清空）；modelEditorJson/formJson/formType 仍是「传了才改」，
+ * 避免业务弹窗把 BPMN XML 冲掉。
  */
 export function fetchUpdateModel(id: string | number, data: ModelBusinessFormPayload | Partial<FlowDefinition>) {
   return request<void>({
@@ -449,12 +434,9 @@ export function fetchUpdateModel(id: string | number, data: ModelBusinessFormPay
 
 /** 部署流程（真正部署到 Flowable 引擎）
  *
- * 调 POST /flow/model/{id}/deploy（FlowModelController#deploy），把指定 id 的流程模型
- * 真正部署到 Flowable 引擎，生成 act_re_procdef 记录。
- *
- * 历史坑：之前调 /workflow/model/publish/{id}（ModelController#publishModel），
- * 那个接口只是更新 fe_wf_model.status='published'，并不调用 Flowable 引擎，
- * 导致前端显示部署成功但 act_re_procdef 表里没有新记录，发起流程失败。
+ * POST /flow/model/{id}/deploy（FlowModelController#deploy），生成 act_re_procdef 记录。
+ * 不能改回调 /workflow/model/publish/{id}：那只更新 fe_wf_model.status，不调引擎，
+ * 表现为前端显示部署成功但 act_re_procdef 无新记录、发起流程失败。
  */
 export function fetchDeployModel(modelId: string) {
   return request<string | number>({
@@ -472,17 +454,12 @@ export function fetchUndeployModel(modelId: string) {
 }
 
 /**
- * 获取模型详情 —— 调用 model.ts 的新接口 /flow/model/{id}
- * 原因：index.ts 旧版 fetchModelDetail 调 /workflow/model/detail/{id}，
- * 后端 ModelController 要求 Long，同样会因 String id 报错。
+ * 获取模型详情 —— 统一从 ./model 导出（走 /flow/model/{id}）。
+ * 旧版 /workflow/model/detail/{id} 会因后端要求 Long 而报错，不要再改回。
  */
-// （旧版 fetchModelDetail 已删除，统一从 ./model 导出，避免重复）
 
 /**
- * 删除流程模型（逻辑删除）
- *
- * POST /workflow/model/delete
- * 后端将 del_flag 设为 1，模型进入回收站状态
+ * 删除流程模型（逻辑删除）：POST /workflow/model/delete，后端把 del_flag 置 1 进入回收站。
  *
  * @param modelId 模型ID
  */
@@ -495,10 +472,7 @@ export function fetchDeleteModel(modelId: string | number) {
 }
 
 /**
- * 恢复已删除的流程模型
- *
- * GET /workflow/model/restore
- * 后端将 del_flag 设回 0，恢复模型正常使用
+ * 恢复已删除的流程模型：GET /workflow/model/restore，后端把 del_flag 设回 0。
  *
  * @param modelId 模型ID
  */
@@ -511,10 +485,8 @@ export function fetchRestoreModel(modelId: string | number) {
 }
 
 /**
- * 彻底删除模型（物理删除，列表立即消失）
- *
- * POST /workflow/model/authenticDelModelInfo
- * 接口行为：物理删除 fe_wf_model WHERE id=#{modelId}
+ * 彻底删除模型（物理删除，列表立即消失）：POST /workflow/model/authenticDelModelInfo，
+ * 后端直接 DELETE fe_wf_model WHERE id=#{modelId}。
  *
  * @param modelId 模型ID
  */
@@ -527,16 +499,9 @@ export function fetchPurgeModel(modelId: string | number) {
 }
 
 /**
- * 更新模型外部使用权限
- *
- * POST /workflow/model/{id}/external-use?externalUse=0|1
- * 设置模型是否允许外部系统调用
- *
- * 20261102-修复（审计项②）：原 url 写成 `/workflow/model/updateModelExternalUse`
- * 并以 `modelId` 传参，后端不存在该映射（ModelController 只有
- * `@PostMapping("/{id}/external-use")` + `@RequestParam Integer externalUse`），
- * 所以这个开关点了必定 404。现在改成路径参数 + 与后端同名的 `externalUse` 查询参数。
- * 注意：id 走 PathVariable，必须 encodeURIComponent，避免含特殊字符时把路径切碎。
+ * 更新模型外部使用权限：POST /workflow/model/{id}/external-use?externalUse=0|1。
+ * 后端只有 `@PostMapping("/{id}/external-use")` + `@RequestParam Integer externalUse`；
+ * 改回 updateModelExternalUse + modelId 传参会 404。id 走 PathVariable，必须 encodeURIComponent。
  *
  * @param id 模型ID（后端 resolve() 兼容 Long / procdefId / deploymentId）
  * @param externalUse 0=不允许, 1=允许
@@ -648,7 +613,7 @@ export function fetchDeleteOavStep(id: string) {
 
 /** 获取步骤设置
  * 20260805-P0-fix：必须传 procVersion，按 (modelId, procVersion, stepId) 三元组读取，
- * 否则会跨版本读到错误版本的配置（旧的实现是 findLatest，会取任意最新版本）。
+ * 否则会跨版本读到错误版本的配置。
  * @param procVersion 业务版本号（必填）
  * @param tab Tab名称（可选），用于懒加载。空则返回完整配置
  *  前端 ProcessDefSet 名与后端别名均可：
@@ -673,22 +638,10 @@ export function fetchGetStepSetting(modelId: string, procVersion: number, stepId
 }
 
 /**
- * 批量加载所有步骤的完整配置。
+ * 批量加载所有步骤的完整配置，替代多次「单步骤单 Tab」懒加载请求，一次返回全部。
  *
- * 【优化说明】替代多次单步骤单 Tab 懒加载请求，一次返回所有步骤的完整配置数据。
- *
- * 请求体：
- * {
- *   modelId: string;
- *   stepIds: string[];
- * }
- *
- * 响应 data:
- * {
- *   items: StepSettingVO[];     // 每个步骤的完整配置（含所有 Tab 字段）
- *   emptyStepIds: string[];    // 无配置数据的步骤 ID 列表
- *   latestUpdatedAt: number;   // 整版本最大 updateTime（毫秒），与 /last-updated 同口径
- * }
+ * 请求体：{ modelId, stepIds }
+ * 响应 data：{ items: StepSettingVO[], emptyStepIds: string[], latestUpdatedAt: number }
  *
  * @see POST /workflow/step/setting/batch-get
  */
@@ -697,9 +650,8 @@ export function fetchBatchGetStepSettings(modelId: string, stepIds: string[], pr
     items: any[];
     emptyStepIds: string[];
     /**
-     * 该 model+版本 下所有配置的最大 updateTime（毫秒）。
-     * 2026-10-05-chenweihua：语义已与 /last-updated?procVersion 完全对齐（整版本聚合），
-     * 可直接用作变更检测基准；跨版本/子集口径的歧义已消除。
+     * 该 model+版本 下所有配置的最大 updateTime（毫秒），与 /last-updated?procVersion 同口径，
+     * 可直接用作变更检测基准。
      */
     latestUpdatedAt?: number;
   }>({
@@ -710,12 +662,10 @@ export function fetchBatchGetStepSettings(modelId: string, stepIds: string[], pr
 }
 
 /**
- * 获取指定 modelId 下所有步骤配置的最新更新时间（毫秒级时间戳）
- * <p>用于跨设备/多端缓存失效检测：前端轮询此值，发现变化则重新加载。
+ * 获取指定 modelId 下所有步骤配置的最新更新时间（毫秒级时间戳），用于跨设备/多端缓存失效检测。
  *
- * <p>2026-10-05-chenweihua：新增可选 procVersion。原实现只按 modelId 取"跨版本最大 update_time"，
- * 导致编辑 v9 会让正在查看 v8 的页面误判为"有远程更新"并触发一次无意义的静默刷新。
- * 传入 procVersion 后时间戳按版本隔离，变更检测才与"按流程按版本存取"的语义一致。
+ * 2026-10-05-chenweihua：新增可选 procVersion —— 只按 modelId 取跨版本最大值时，编辑 v9 会让
+ * 正在查看 v8 的页面误判为「有远程更新」并触发无意义刷新；传入后按版本隔离，
  * 不传时后端保持原跨版本行为（向后兼容）。
  *
  * @param modelId 模型ID
@@ -750,7 +700,7 @@ export function fetchProcessVersions(modelKey: string) {
   });
 }
 
-/** 获取流程版本列表（用于步骤配置页面）- 按modelId，20260805修复 */
+/** 获取流程版本列表（用于步骤配置页面）- 按modelId */
 export function fetchProcessVersionsByModelId(modelId: string) {
   return request<
     Array<{
@@ -1110,10 +1060,7 @@ export function fetchFavoriteList(params: { pageNum?: number; pageSize?: number;
   });
 }
 
-/** 获取Flowable信息
- * 20260722-修复：路径从 /process/getFlowableInfo 改为 /workflow/process/getFlowableInfo，
- * 对齐 RuoYi V5 后端 WorkflowProcessLegacyCompatController 的实际端点。
- */
+/** 获取Flowable信息 - 路径 /workflow/process/getFlowableInfo（WorkflowProcessLegacyCompatController 实际端点） */
 export function fetchFlowableInfo(params: { modelId?: string; data?: string }) {
   return request<Record<string, unknown>>({
     url: '/workflow/process/getFlowableInfo',
@@ -1176,10 +1123,10 @@ export function fetchDoneTasksCount(userId?: string) {
 }
 
 /**
- * 20260801-性能优化：approval 页批量统计5路数量（待办/已办/我的申请/抄送/我的抄送）。
- * <p>与 line 2010 的 {@link fetchTaskCounts}（用于 monitor 流程统计）语义完全不同，所以用独立函数名避免命名冲突。
- * <p>用法：approval 页 updateCounts() 在无 formId 时直接调本接口，1 次请求替代 6 次全量列表拉取。
- * <p>对应后端端点：{@code GET /workflow/task/counts}
+ * 20260801：approval 页批量统计 5 路数量（待办/已办/我的申请/抄送/我的抄送），
+ * 1 次请求替代 6 次全量列表拉取；与 fetchTaskCounts（monitor 流程统计）语义不同，故独立命名。
+ *
+ * 后端端点：GET /workflow/task/counts
  */
 export function fetchApprovalCounts(userId?: string) {
   return request<{
@@ -1348,12 +1295,8 @@ export function fetchSubmitTask(data: {
   });
 }
 
-/** 退回上一步 */
-/** 退回上一步
- * 20260722-修复：路径从 /process/backPrevStep 改为 /workflow/process/backPrevStepLegacy，
- * 对齐 RuoYi V5 后端 WorkflowOperationCompatController 的实际端点。
- * 用于 ProcessTable / ProcessMyApply / ProcessBtn 等"撤回"场景。
- */
+/** 退回上一步 - 路径 /workflow/process/backPrevStepLegacy（WorkflowOperationCompatController
+ *  实际端点）；用于 ProcessTable / ProcessMyApply / ProcessBtn 等「撤回」场景 */
 export function fetchBackPrevStep(data: {
   taskId?: string;
   instId?: string;
@@ -1516,11 +1459,8 @@ export function fetchCancelSubscribeProcess(instId: string) {
 
 /** 抄送流程 */
 export function fetchCCProcess(data: { instId: string; targetUserId: string; reason?: string }) {
-  /**
-   * 20260722-修复：路径从 /workflow/operation/cc 改为 /workflow/operation/compat/cc，
-   * 对齐 RuoYi V5 后端 WorkflowOperationCompatController 的实际端点。
-   * 用于流程详情页的"抄送"按钮，将流程抄送给指定用户。
-   */
+  /** 路径 /workflow/operation/compat/cc（WorkflowOperationCompatController 实际端点），
+   *  用于流程详情页的「抄送」按钮 */
   return request<void>({
     url: '/workflow/operation/compat/cc',
     method: 'post',
@@ -1619,11 +1559,8 @@ export function fetchMonitorInstList(params?: {
 
 /** 监控页终止流程实例 */
 export function fetchStopProcessInst(data: { instId?: string; stepId?: string; reason?: string; operatorId?: string }) {
-  /**
-   * 20260722-修复：路径从 /workflow/monitor/stop 改为 /workflow/process/instance/stop，
-   * 对齐 RuoYi V5 后端 WorkflowOperationCompatController 的实际端点。
-   * 用于流程详情页的"结束流程"按钮。
-   */
+  /** 路径 /workflow/process/instance/stop（WorkflowOperationCompatController 实际端点），
+   *  用于流程详情页的「结束流程」按钮 */
   return request<string | number>({
     url: '/workflow/process/instance/stop',
     method: 'post',
@@ -1673,10 +1610,7 @@ export function fetchGetFlowLogList(params?: {
   });
 }
 
-/** 删除定时提交
- * 20260722-修复：路径从 /process/deleteInstTimingSubmit 改为 /workflow/process/deleteInstTimingSubmit，
- * 对齐 RuoYi V5 后端 ProcessInstanceController 的实际端点。
- */
+/** 删除定时提交 - 路径 /workflow/process/deleteInstTimingSubmit（ProcessInstanceController 实际端点） */
 export function fetchDeleteInstTimingSubmit(taskId: string) {
   return request<string | number>({
     url: '/workflow/process/deleteInstTimingSubmit',
@@ -1685,10 +1619,7 @@ export function fetchDeleteInstTimingSubmit(taskId: string) {
   });
 }
 
-/** 联动按钮
- * 20260722-修复：路径从 /process/linkButton 改为 /workflow/process/linkButton，
- * 对齐 RuoYi V5 后端 WorkflowProcessLegacyCompatController 的实际端点。
- */
+/** 联动按钮 - 路径 /workflow/process/linkButton（WorkflowProcessLegacyCompatController 实际端点） */
 export function fetchLinkButton(params: { instId: string; stepId: string; buttonKey: string }) {
   return request<Record<string, unknown>>({
     url: '/workflow/process/linkButton',
@@ -1697,10 +1628,7 @@ export function fetchLinkButton(params: { instId: string; stepId: string; button
   });
 }
 
-/** 获取流程应用首页统计
- * 20260722-修复：路径从 /process/getFlowableInfo 改为 /workflow/process/getFlowableInfo，
- * 对齐 RuoYi V5 后端 WorkflowProcessLegacyCompatController 的实际端点。
- */
+/** 获取流程应用首页统计 - 路径 /workflow/process/getFlowableInfo（WorkflowProcessLegacyCompatController 实际端点） */
 export function fetchGetFlowableInfo(params: { modelId?: string; data?: string }) {
   return request<{
     modelId?: string;
@@ -1749,10 +1677,8 @@ export function fetchDelete(data: { instId?: string; procId?: string }) {
 // 流程意见 API
 
 /**
- * 获取意见列表。
- * 修复 20260716：原 url 写为 /workflow/step/opinions，但当前后端 InstStepFrontendController
- * 的 RequestMapping 是 /inststep（注意：没有 /workflow 前缀），完整路径应为 /inststep/opinions。
- * 修改后与实际后端 InstStepFrontendController.getOpinions 对齐。
+ * 获取意见列表：路径为 /inststep/opinions（InstStepFrontendController 的 RequestMapping 是
+ * /inststep，没有 /workflow 前缀），不能写成 /workflow/step/opinions。
  */
 export function fetchOpinionList(params: { instanceId: string; stepId?: string }) {
   return request<FlowOpinion[]>({
@@ -1763,12 +1689,9 @@ export function fetchOpinionList(params: { instanceId: string; stepId?: string }
 }
 
 /**
- * 添加意见（与后端 StepFrontendController.addopinion 对齐，全部用 instId）。
- * 20260720-新增 attachments 字段支持意见附件：
- * - attachments 是 JSON 字符串（含 url/name 元素）
- * - 后端落库到 OpinionPO.attachments 列（fe_wf_opinion 表 attachments）
- * - 前端 detail.vue 把 opiattaches 序列化为该字符串传入
- * - 走 /workflow/step/addopinion/json 路径，attachments 作为请求体字段
+ * 添加意见（与后端 StepFrontendController.addopinion 对齐，全部用 instId），走 /workflow/step/addopinion/json。
+ * 20260720：attachments 是 JSON 字符串（含 url/name），后端落库到 OpinionPO.attachments（fe_wf_opinion 表），
+ * 由 detail.vue 把 opiattaches 序列化后作为请求体字段传入。
  */
 export function fetchAddOpinion(data: {
   instanceId: string;
@@ -2115,14 +2038,10 @@ export function fetchInstImage(params: { id: string; stepId?: string }) {
 // 外部使用 API
 
 /**
- * 获取外部申请信息（流程申请步骤 + 首步表单）
- *
- * 20261102-修复（审计项③）：原 url `/workflow/external/use/apply` 后端不存在。
- * 真实映射在 ExternalUseController：
- *   `@RequestMapping({"/workflow/external", "/workflow/workflow/external"})` + `@GetMapping("/apply")`
- *   → GET /workflow/external/apply?procId=xxx ，返回 R<ExternalApplyDTO>。
- * （`/flow/external/use/apply` 是另一套 legacy 控制器，返回 code:"0" 外壳，
- *   与本项目的 VITE_SERVICE_SUCCESS_CODE=200 不兼容，故不走 legacy。）
+ * 获取外部申请信息（流程申请步骤 + 首步表单）：GET /workflow/external/apply?procId=xxx
+ * （ExternalUseController 的 `@RequestMapping({"/workflow/external", "/workflow/workflow/external"})`
+ * + `@GetMapping("/apply")`）。不走 legacy `/flow/external/use/apply`：它返回 code:"0" 外壳，
+ * 与 VITE_SERVICE_SUCCESS_CODE=200 不兼容。
  */
 export function fetchExternalApply(procId: string) {
   return request<ExternalApplyResp>({
@@ -2133,27 +2052,11 @@ export function fetchExternalApply(procId: string) {
 }
 
 /**
- * 生成「外部使用地址」
- *
- * 20261102-新增（审计项③）：后端提供专门生成外部访问链接的接口
- *   GET /workflow/external/link?procId=xxx[&loginName=yyy]
- * 返回 `{ procId, url, linkUrl, openUrl, enabled, success }`，其中 url 是
- * 不含 origin 的站内路径（`/workflow/workflow/external/start?procId=...`）。
- * 调用方需要自行用 `window.location.origin` 拼成可直接发送给外部系统的完整地址。
- *
- * 之前前端是把 `fetchExternalApply` 的返回值读 `applyUrl` 字段——后端
- * ExternalApplyDTO 里根本没有 applyUrl，所以拿到的一直是空串。
- *
- *  20261102-闭环（原「遗留缺口」）：该 url 现在真的能打开并能匿名发起。
- * 前端已注册常量路由 `/workflow/workflow/external/start`
- * （router/routes/builtin.ts 的 WORKFLOW_EXTERNAL_ANON_START_ROUTE，
- * 视图 external/anon-start.vue，layout.blank 无系统框架），并在路由守卫
- * isPublicFreeAccessPath 里按这一条精确 path免登录放行（不放前缀，
- * 避免 /workflow/workflow/external 外部任务首页被顺带变成免登录）。
- * 后端侧对应 ExternalUseController 的两个 @SaIgnore 匿名端点（见下方
- * fetchAnonExternalApply / fetchAnonExternalStart），准入条件是该流程
- * fe_wf_model.external_use = 1，未开启时返回业务失败、页面显示「链接无效」。
- * 因此本函数的返回值可以作为「可直接对外发布」的新建流程链接使用。
+ * 生成「外部使用地址」：GET /workflow/external/link?procId=xxx[&loginName=yyy]，
+ * 返回 { procId, url, linkUrl, openUrl, enabled, success }，其中 url 是不含 origin 的站内路径
+ * （`/workflow/workflow/external/start?procId=...`），调用方需自己用 window.location.origin 拼完整地址。
+ * 该路径已在守卫 isPublicFreeAccessPath 精确放行，后端 ExternalUseController 两个 @SaIgnore 端点
+ * 校验 fe_wf_model.external_use = 1，故返回值可直接作为对外发布的新建流程链接。
  */
 export function fetchExternalLink(procId: string, loginName?: string) {
   return request<{
@@ -2171,19 +2074,13 @@ export function fetchExternalLink(procId: string, loginName?: string) {
 }
 
 /**
- * 20261102-新增：外部匿名发起页所需的接口（免登录）。
- *
- * 对应后端 ExternalUseController 上两个 `@SaIgnore` 端点：
+ * 20261102：外部匿名发起页所需的接口（免登录），对应后端 ExternalUseController 的两个 @SaIgnore 端点：
  *   GET  /workflow/external/anon/apply?procId=xxx
  *   POST /workflow/external/anon/start
- * 免登录靠 sa-token 的注解短路（SaIgnoreHandler → SaRouter.stop() →
- * StopMatchException 在 SaInterceptor 的 authFunction 之前被捕获），
- * 而不是往 application.yml security.excludes 加前缀——加前缀会让整条
- * 全局拦截器对这些路径不执行，其它 /workflow/** 的登录校验一起失效。
- *
- * 准入条件全部在服务层校验（deny-by-default）：流程存在 +
- * fe_wf_model.external_use = 1，否则返回业务失败（code != 200），
- * 前端据此渲染「链接无效」而不是 500。
+ * 免登录靠 sa-token 注解短路（SaIgnoreHandler → SaRouter.stop() → StopMatchException 在
+ * authFunction 之前被捕获），不要改用 application.yml 的 security.excludes 加前缀 ——
+ * 那会让全局拦截器对这些路径不执行，其它 /workflow/** 的登录校验一起失效。
+ * 准入条件全在服务层校验（deny-by-default）：流程存在 + fe_wf_model.external_use = 1。
  */
 
 /** 匿名申请步骤响应（后端 ExternalApplyDTO 的字段子集，只取发起页要用的） */
@@ -2235,20 +2132,11 @@ export function fetchAnonExternalStart(data: AnonExternalStartReq) {
 }
 
 /**
- * 外部业务查询（通过流水号查询）
- *
- *  20261102-遗留缺口（本批不修，与 fetchExternalStart 同一批处理）：
- * 这里的 url `/workflow/external/use/business/query` 后端不存在（会 404）。
- * ExternalUseController 上的真实映射是 `GET /workflow/external/query`，
- * 且参数是 `apiKey` + `instId`，不是单个 `sn`。
- * 之所以本批没有直接改正：
- *   1. 唯一调用方是 `external/QueryPage.vue`，而该组件没有任何路由注册，
- *      属于进不去的死页面——改签名等于连带改动一份不可达代码，风险收益不划算；
- *   2. 另一套 legacy 控制器 `GET /flow/external/use/business/query` 路径能对上，
- *      但它返回 `code:"0"` 外壳，与本项目 `.env` 的
- *      `VITE_SERVICE_SUCCESS_CODE=200` 不兼容，走 legacy 会被请求层判成业务失败。
- * 真要启用外部查询时，正确做法是：改成 `(apiKey, instId)` +
- * `url: '/workflow/external/query'`，并给 QueryPage.vue 补路由与 apiKey 录入。
+ * 外部业务查询（通过流水号查询）。
+ * 20261102-遗留缺口（未修）：url `/workflow/external/use/business/query` 后端不存在（会 404），
+ * 真实映射是 `GET /workflow/external/query`，参数为 `apiKey` + `instId`；
+ * legacy `/flow/external/use/business/query` 返回 code:"0" 外壳，与 VITE_SERVICE_SUCCESS_CODE=200 不兼容。
+ * 唯一调用方 external/QueryPage.vue 没有任何路由注册（不可达），改签名风险收益不划算。
  */
 export function fetchExternalQuery(sn: string) {
   return request<ExternalQueryResp>({
@@ -2259,22 +2147,13 @@ export function fetchExternalQuery(sn: string) {
 }
 
 /**
- * 外部启动流程
- *
- *  20261102-遗留缺口（本批不修，与 fetchExternalQuery 同一批处理）：
- * 本函数与后端对不上的有两处，不只是 url：
- *   1. url `/workflow/external/use/start` 不存在。后端是
- *      `POST /workflow/external/submit`（`@RequestBody ExternalStartDTO`）；
- *      另有 `POST /workflow/external/start`，但那个走的是查询参数
- *      （procId/loginName/apiKey/timestamp/nonce/signature），不是 JSON 体。
- *   2. 载荷字段名与 ExternalStartDTO 不一致：`definitionId` 应为 `procId`，
- *      `starterId`/`starterName` 应为 `loginName`，`formData` 后端要的是
- *      JSON 字符串而不是对象；DTO 还另有 businessData / businessType /
- *      variables / apiKey 等字段没有传。
- * 不直接改的原因与 fetchExternalQuery 相同：唯一调用方 `external/ApplyForm.vue`
- * 没有路由注册（不可达死页面），改签名会连带改一份进不去的代码；
- * 且它属于上面「外部使用地址」缺口的一部分，应当连同外部页、免登录口径、
- * apiKey 签名一起做，而不是单点改 url。
+ * 外部启动流程。
+ * 20261102-遗留缺口（未修）：本函数与后端有两处不一致 ——
+ * 1) url `/workflow/external/use/start` 不存在：后端是 `POST /workflow/external/submit`
+ *    （`@RequestBody ExternalStartDTO`）；另有 `POST /workflow/external/start` 但走查询参数（含签名）。
+ * 2) 载荷字段名不对：definitionId 应为 procId，starterId/starterName 应为 loginName，
+ *    formData 后端要 JSON 字符串；DTO 还有 businessData / businessType / variables / apiKey 未传。
+ * 唯一调用方 external/ApplyForm.vue 没有路由注册，应连同外部页、免登录口径、apiKey 签名一起改。
  */
 export function fetchExternalStart(data: {
   definitionId: string;
@@ -2294,11 +2173,8 @@ export function fetchExternalStart(data: {
 // 相关数据 API
 
 /**
- * 获取相关数据。
- * 修复 20260716：原 url 写为 /workflow/inststep/getInstRelatedData，但当前后端
- * InstStepFrontendController 的 RequestMapping 是 /inststep（没有 /workflow 前缀），
- * 完整路径应为 /inststep/getInstRelatedData。
- * 参数名用 instanceId（与 fetchRelatedDataList 保持一致）。
+ * 获取相关数据：路径为 /inststep/getInstRelatedData（InstStepFrontendController 的 RequestMapping
+ * 是 /inststep，没有 /workflow 前缀）。参数名用 instanceId，与 fetchRelatedDataList 保持一致。
  */
 export function fetchRelatedData(params: { instanceId: string; stepId?: string }) {
   return request<FlowRelatedData[]>({
@@ -2341,10 +2217,7 @@ export function fetchDeleteRelatedData(id: string) {
 
 // 流程日志 API
 
-/** 获取流程日志列表
- * 20260722-修复：路径从 /process/getFlowLogList 改为 /workflow/process/getFlowLogList，
- * 对齐 RuoYi V5 后端 ProcessInstanceController 的实际端点。
- */
+/** 获取流程日志列表 - 路径 /workflow/process/getFlowLogList（ProcessInstanceController 实际端点） */
 export function fetchFlowLogList(params: { instId?: string; stepId?: string }) {
   return request<FlowInstLog[]>({
     url: '/workflow/process/getFlowLogList',
@@ -2353,12 +2226,7 @@ export function fetchFlowLogList(params: { instId?: string; stepId?: string }) {
   });
 }
 
-/** 获取操作日志列表 */
-/**
- * 获取实例操作日志列表。
- * 20260722-修复：路径从 /process/getInstOperateLogList 改为 /workflow/process/getInstOperateLogList，
- * 对齐 RuoYi V5 后端 ProcessInstanceController 的实际端点。
- */
+/** 获取实例操作日志列表 - 路径 /workflow/process/getInstOperateLogList（ProcessInstanceController 实际端点） */
 export function fetchInstOperateLogList(params: { instId: string; stepId?: string }) {
   return request<OperateLogItem[]>({
     url: '/workflow/process/getInstOperateLogList',
@@ -2367,13 +2235,8 @@ export function fetchInstOperateLogList(params: { instId: string; stepId?: strin
   });
 }
 
-/** 添加操作日志 */
-/**
- * 新增实例操作日志。
- * 20260722-修复：路径从 /process/addInstOperateLog 改为 /workflow/process/addInstOperateLog，
- * 对齐 RuoYi V5 后端 ProcessInstanceController 的实际端点。
- * 用于 detail.vue 暂存操作时记录操作日志。
- */
+/** 新增实例操作日志 - 路径 /workflow/process/addInstOperateLog（ProcessInstanceController 实际端点），
+ *  用于 detail.vue 暂存操作时记录操作日志 */
 export function fetchAddInstOperateLog(data: OperateLogDTO) {
   return request<string | number>({
     url: '/workflow/process/addInstOperateLog',
@@ -2401,10 +2264,7 @@ export function fetchLogButtonClick(data: {
 
 // 流程步骤信息 API
 
-/** 获取步骤处理信息
- * 20260722-修复：路径从 /process/getInstStepDealInfo 改为 /workflow/process/getInstStepDealInfo，
- * 对齐 RuoYi V5 后端 ProcessInstanceController 的实际端点。
- */
+/** 获取步骤处理信息 - 路径 /workflow/process/getInstStepDealInfo（ProcessInstanceController 实际端点） */
 export function fetchInstStepDealInfo(params: { instId: string; stepId: string }) {
   return request<Record<string, unknown>>({
     url: '/workflow/process/getInstStepDealInfo',
@@ -2413,10 +2273,7 @@ export function fetchInstStepDealInfo(params: { instId: string; stepId: string }
   });
 }
 
-/** 获取步骤办理统计数量
- * 20260722-修复：路径从 /process/countInstStepDealNum 改为 /workflow/process/countInstStepDealNum，
- * 对齐 RuoYi V5 后端 ProcessInstanceController 的实际端点。
- */
+/** 获取步骤办理统计数量 - 路径 /workflow/process/countInstStepDealNum（ProcessInstanceController 实际端点） */
 export function fetchCountInstStepDealNum(params: { instId: string; stepId: string; type?: number }) {
   return request<{
     dealNum: number;
@@ -2433,10 +2290,7 @@ export function fetchCountInstStepDealNum(params: { instId: string; stepId: stri
   });
 }
 
-/** 获取步骤处理结果
- * 20260722-修复：路径从 /process/getInstStepDealResult 改为 /workflow/process/getInstStepDealResult，
- * 对齐 RuoYi V5 后端 ProcessInstanceController 的实际端点。
- */
+/** 获取步骤处理结果 - 路径 /workflow/process/getInstStepDealResult（ProcessInstanceController 实际端点） */
 export function fetchInstStepDealResult(instId: string) {
   return request<Record<string, unknown>>({
     url: '/workflow/process/getInstStepDealResult',
@@ -2445,11 +2299,8 @@ export function fetchInstStepDealResult(instId: string) {
   });
 }
 
-/** 获取类型处理列表
- * 20260722-修复：路径从 /process/getInstTypeDealList 改为 /workflow/process/getInstTypeDealList，
- * 对齐 RuoYi V5 后端 ProcessInstanceController 的实际端点。
- * 20260723-修复：参数签名改为对象，支持 instId + type + stepId 三参数。
- */
+/** 获取类型处理列表 - 路径 /workflow/process/getInstTypeDealList（ProcessInstanceController 实际端点）；
+ *  参数为对象，支持 instId + type + stepId 三参数 */
 export function fetchInstTypeDealList(params: { instId: string; type?: number; stepId?: string }) {
   return request<Record<string, unknown>>({
     // 后端返回 {data: [...], total, hostList, agentList} 结构，由 axios transform 解包一次，
@@ -2472,10 +2323,7 @@ export function markStepRead(params: { instId: string; stepId: string }) {
   });
 }
 
-/** 统计个人实例百分比
- * 20260722-修复：路径从 /process/countOneselfInstPercentage 改为 /workflow/process/countOneselfInstPercentage，
- * 对齐 RuoYi V5 后端 ProcessMonitorController 的实际端点。
- */
+/** 统计个人实例百分比 - 路径 /workflow/process/countOneselfInstPercentage（ProcessMonitorController 实际端点） */
 export function fetchOneselfInstPercentage() {
   return request<Record<string, unknown>>({
     url: '/workflow/process/countOneselfInstPercentage',
@@ -3216,9 +3064,7 @@ export function fetchDeleteGuideStep(id: string) {
   });
 }
 
-/**
- * 获取流程发起数量统计（最近 全部 收藏）
- */
+/** 获取流程发起数量统计（最近 / 全部 / 收藏） */
 export function fetchGetListNum() {
   return request<{
     recent?: number;
@@ -4402,30 +4248,16 @@ export function fetchGetBusinessDiagramUrl(modelId: string) {
   });
 }
 
-// 20260716-formDetail.vue 真实实现所需 API（对齐 tr formDetail.vue）
-// trunk 调用了 saveMoreFormData / getNewInstinfoUeditor / saveInstinfoUeditor /
-// getInstinfoUeditorAll / getInstinfoUeditorLogByinstid / generatePdf /
-// getStepsettingUeditorByprocIdAndstepid，对应 soybean URL 路径与原 trunk 一致。
-// trunk 这部分 controller 路径（按 line 102-111 imports）：
-//   @/api-legacy/flow → controller 上大致是 /workflow/... 富文本表单分支
-// 下方先按 trunk 调用名以统一前缀实现。
+// 20260716：formDetail.vue 真实实现所需 API（对齐 trunk formDetail.vue），
+// trunk 的 saveMoreFormData / getNewInstinfoUeditor / saveInstinfoUeditor / getInstinfoUeditorAll /
+// getInstinfoUeditorLogByinstid / generatePdf / getStepsettingUeditorByprocIdAndstepid 按统一前缀实现。
 
-/** 保存更多表单数据（type=1 表格表单） */
-/**
- * 保存关联表单（MoreForm）元数据。
+/** 保存关联表单（MoreForm）元数据。
  *
- * 20260722-新增：对齐 RuoYi V5 后端 MoreFormController。
- * 路径已改为 /workflow/more-form/save（避免与 InstStepFrontendController 的 /workflow/inststep 冲突）。
- *
- * 说明：
- * - 本接口仅保存"流程实例-业务表单"的关联元数据到 fe_wf_more_form 表
- * - 实际业务表单数据由前端直接提交到业务系统（不走流程库）
- * - 前端 FormDetail.vue onSave() 调用此接口
- *
- * 后端实现：
- * - Controller: MoreFormController - POST /workflow/more-form/save
- * - Service: MoreFormApplicationService.saveMoreForm()
- * - 表: fe_wf_more_form
+ * 后端 MoreFormController → POST /workflow/more-form/save（Service: MoreFormApplicationService.saveMoreForm，
+ * 表: fe_wf_more_form）；路径不能用 /workflow/inststep，会与 InstStepFrontendController 冲突。
+ * 只存「流程实例-业务表单」关联元数据，业务表单数据由前端直接提交到业务系统（不走流程库）；
+ * 前端 FormDetail.vue onSave() 调用。
  */
 export function fetchSaveMoreFormData(data: {
   flowId?: string;
@@ -4581,16 +4413,10 @@ export function fetchSaveFormData(data: SaveFormDataReq) {
 }
 
 /**
- * 加载表单数据（从物理业务表读），返回 key/value map（fieldName → value）
- *
- * 20260724-新增：stepId 参数
- *   - 不传 → 默认后端 fallback 到 'legacy'（兼容老调用方）
- *   - 传有效值 → 按 (inst_id, step_id) 查对应步骤的数据
- *     · 独立模式：传 currentStepId → 读当前步骤的数据
- *     · 共享模式：传 shareStepId（源步骤 ID）→ 读源步骤的数据
- *
- * 注：params 里的 formVersion 如果 undefined 会被 axios 序列化成字符串 "undefined"，
- *     导致后端 PG 收到无效整数。预先剥除 undefined 字段。
+ * 加载表单数据（从物理业务表读），返回 key/value map（fieldName → value）。
+ * 20260724：stepId 不传 → 后端 fallback 到 'legacy'（兼容老调用方）；传 currentStepId 读当前步骤
+ * （独立模式），传 shareStepId 读源步骤（共享模式）。
+ * 注：formVersion 为 undefined 会被 axios 序列化成字符串 "undefined"，后端 PG 收到无效整数，故预先剥除。
  */
 export function fetchLoadFormData(params: {
   formKey: string;

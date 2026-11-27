@@ -8,6 +8,7 @@ import type { UploadCustomRequestOptions } from 'naive-ui';
 import dayjs from 'dayjs';
 import { AttachOutline } from '@vicons/ionicons5';
 import { createUploadRequest } from '@/service/api/unified-upload';
+import { useAuthStore } from '@/store/modules/auth';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import type { AttachmentVO, CategoryVO, QuestionBriefVO, QuestionPublishCmd } from '@/types/api/answer';
 import {
@@ -29,6 +30,7 @@ defineOptions({ name: 'AnswerAsk' });
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
+const authStore = useAuthStore();
 
 /* 模式与表单状态 */
 
@@ -111,7 +113,10 @@ function openSimilar(id: string) {
 
 /* 草稿：发布模式自动保存，失败可恢复 */
 
-const DRAFT_KEY = 'answer-ask-draft-v1';
+/** 草稿按用户隔离：同一浏览器多人登录不串稿；v2 避免继承旧版无隔离草稿 */
+const draftKey = computed(() => `answer-ask-draft-v2:${authStore.userInfo.user?.userId ?? 'anon'}`);
+/** 草稿 7 天过期：长期未提交的半成品自动清掉，避免下次提问被陈旧内容覆盖 */
+const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 let draftTimer: ReturnType<typeof setTimeout> | undefined;
 let restoringDraft = false;
 
@@ -147,7 +152,7 @@ function scheduleDraftSave() {
 function persistDraft() {
   if (isEdit.value || pageLoading.value) return;
   if (!hasDraftContent.value) {
-    localStorage.removeItem(DRAFT_KEY);
+    localStorage.removeItem(draftKey.value);
     return;
   }
   const draft: AskDraft = {
@@ -162,22 +167,26 @@ function persistDraft() {
     savedAt: Date.now()
   };
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    localStorage.setItem(draftKey.value, JSON.stringify(draft));
   } catch {
     // 存储满/隐私模式：草稿是增强能力，失败不阻断提问
   }
 }
 
-watch([title, categoryId, tags, attachments, bountyEnabled, bountyPoints, bountyDeadline], scheduleDraftSave, {
+watch([title, categoryId, tags, content, attachments, bountyEnabled, bountyPoints, bountyDeadline], scheduleDraftSave, {
   deep: true
 });
 
 function restoreDraft() {
-  const raw = localStorage.getItem(DRAFT_KEY);
+  const raw = localStorage.getItem(draftKey.value);
   if (!raw) return;
   try {
     const draft = JSON.parse(raw) as Partial<AskDraft>;
     if (!draft || (!draft.title && !draft.content)) return;
+    if (typeof draft.savedAt !== 'number' || Date.now() - draft.savedAt > DRAFT_TTL_MS) {
+      localStorage.removeItem(draftKey.value);
+      return;
+    }
     restoringDraft = true;
     title.value = typeof draft.title === 'string' ? draft.title : '';
     categoryId.value = typeof draft.categoryId === 'string' ? draft.categoryId : null;
@@ -192,12 +201,12 @@ function restoreDraft() {
     });
     message.info('已恢复上次未提交的草稿');
   } catch {
-    localStorage.removeItem(DRAFT_KEY);
+    localStorage.removeItem(draftKey.value);
   }
 }
 
 function clearDraft(notify = true) {
-  localStorage.removeItem(DRAFT_KEY);
+  localStorage.removeItem(draftKey.value);
   if (draftTimer) clearTimeout(draftTimer);
   if (!isEdit.value) {
     title.value = '';

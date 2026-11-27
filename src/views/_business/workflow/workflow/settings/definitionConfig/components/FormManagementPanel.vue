@@ -1,19 +1,7 @@
 <script setup lang="ts">
 /**
- * FormManagementPanel - 表单管理面板
- *
-
- * 来源：legacyConfig ProcessDefSet.vue 第3364-4237行及后续内容
- *
- * 功能层级：
- * 1. 共享表单选择 - 共享步骤下拉选择器，选择后同步表单数据
- * 2. 自定义表单 - 表单类型选择（表单/文档/表格）、文档编辑器类型、表单树形选择器
- * 3. 单表单模式 - 单表单类型选择、表单绑定选择
- * 4. 表单设置 - 表单显示模式（拼接显示）、公共模式、表单标题栏显示、非默认表单位置
- * 5. 表单列表管理 - 表单数据表格、名称编辑、版本选择、默认表单设置、编辑/预览/删除
- * 6. 多表单设置 - 多表单位置选择
- * 7. 表单组件设置 - 字段属性表格、组件属性（必填/只读/保密/隐藏）、颜色选择器、字段联动等
- * 8. 数据存储 - 展开行配置，包括存储条件、存储类型、重写值、存储地址等
+ * FormManagementPanel - 表单管理面板：含共享表单、自定义表单（表单/文档/表格/超级表单/oa-office）、
+ * 单表单模式、表单列表与多表单位置、字段与组件属性、数据存储配置。
  */
 import { defineOptions } from 'vue';
 import { computed, h, nextTick, onMounted, reactive, ref, watch } from 'vue';
@@ -92,10 +80,7 @@ const emit = defineEmits<{
   (e: 'openFormDesigner', formId: string): void;
   (e: 'previewForm', form: FormListItem): void;
   (e: 'setAttriLink', fieldId: string, link: any): void;
-  // 2026-10-16：showSpliceSet 从未被 emit（见 ProcessDefSet.vue 同名空处理器）。
-  // 历史原因：拼接设置弹窗早期由父组件打开，子组件发事件请父组件弹；后来本面板拿到自己的
-  // spliceStepFormModal ref，改由 setFormSplice() 直接打开，父级驱动那条路就此作废。
-  // 运行时零影响，属维护噪音，暂不清理。
+  // showSpliceSet 从未被 emit：拼接弹窗现由 setFormSplice() 直接打开，此事件仅兼容保留。
   (e: 'showSpliceSet'): void;
   (e: 'reloadFormFields', formId: string, formVersion: string): void;
 }>();
@@ -118,34 +103,15 @@ interface FormListItem {
   fileName?: string;
   fileId?: string;
   formEditorId?: string;
-  /**
-   * 20261109-chenweihua：超级表单实例 ID（type=6 时有值）。
-   * <p>绑定的是「实例」而不是配置模板——用户在步骤上选一个具体实例，
-   * 流程详情按该实例渲染。formId 写成 `sf_<实例id>`，与 formDesign 的表单 id
-   * 命名空间隔离，避免两种 id 在同一张表单列表里互相覆盖。</p>
-   */
+  /** 超级表单实例 ID（type=6 时有值）：formId 写成 `sf_<实例id>`，与 formDesign 的 id 隔离 */
   superFormInstanceId?: string;
-  /**
-   * 20261109-chenweihua：超级表单实例绑定的「主表单」formDesign 表单 ID（type=6 时有值）。
-   * <p>超级表单只是把一张普通表单包了一层，字段定义与常规表单完全一致：
-   * 步骤设置里要按这个 ID 调 `/admin/formDesign/getFormFields` 拉字段列表，
-   * 否则超级表单项的字段表永远是空的。</p>
-   */
+  /** 超级表单实例绑定的主表单 formDesign 表单 ID（type=6 时有值），字段按它调 `/admin/formDesign/getFormFields` 拉取 */
   mainFormId?: string;
-  /**
-   * 20261109-chenweihua：文档的二级类型（type=2 时有值）。
-   * <p>取值同 DOCUMENT_TYPE_ONLINE 等常量；'5'=在线文档，
-   * 表示这一项绑定的是「在线文档模板文件」而非普通富文本文档。</p>
-   */
+  /** 文档二级类型（type=2 时有值）：取值同 DOCUMENT_TYPE_ONLINE 等常量，'5'=在线文档模板 */
   documentType?: string;
-  /**
-   * 20261109-chenweihua：在线文档模板的原始文件 ID（用户选中的那个）。
-   * <p>fileId 存的是副本的 id（原文件被删除时模板仍在），
-   * originFileId 只作溯源用，不参与渲染。</p>
-   */
+  /** 在线文档模板的原始文件 ID；fileId 存副本 id（原文件删除时模板仍在），仅溯源用 */
   originFileId?: string;
-  // 【关键修复】表单来源模式：'custom' = 自定义表单（多表单模式），'one' = 单表单模式
-  // 两个选择器是互斥的（类似单选）：自定义绑定了表单 → 单表单清空，反之亦然。
+  // 表单来源模式：'custom' = 自定义表单（多表单模式），'one' = 单表单模式，两者互斥
   // 缺省时按 'custom' 处理（兼容历史数据）
   source?: 'custom' | 'one';
   [key: string]: any;
@@ -169,10 +135,7 @@ interface FormFieldItem {
   notColor: string;
   requiredColor: string;
   readOnlyColor: string;
-  /**
-   * 20261111-chenweihua：oa-office 文档组件的业务主键（物理表列 component_id）。
-   * 只有 type=7 的表单项才有值；存量表单留空，权限同步时回落到 fieldId。
-   */
+  /** oa-office 文档组件的业务主键（物理表列 component_id）；仅 type=7 有值，留空时回落 fieldId */
   componentId?: string;
   /** oa-office 字段权限：可写（默认 true，未配置时按全开处理） */
   writable?: boolean;
@@ -245,16 +208,13 @@ interface Props {
     formList?: FormListItem[];
     spliceStepList?: any[];
     /**
-     * 表单模式互斥单选：'custom' = 自定义表单（多表单模式），'one' = 单表单模式。
-     * 与 FormListItem.source 共用同一套语义，不另建第二套状态。
-     * 旧数据没有这个键，缺省时由 effectiveFormSource 按 formList[].source 派生（兼容历史）。
+     * 表单模式互斥单选：'custom' = 自定义表单，'one' = 单表单模式，与 FormListItem.source 同一语义。
+     * 旧数据无此键，缺省由 effectiveFormSource 按 formList[].source 派生。
      */
     formSource?: 'custom' | 'one';
     /**
-     * 20261109-chenweihua：四个「类型下拉」的当前选择，随 formConfig JSON 一起落库。
-     * - formType / documentType：自定义表单（多表单模式）的表单类型 / 文档二级类型
-     * - oneFormType / oneDocumentType：单表单模式的表单类型 / 文档二级类型
-     * 老数据没有这些键 ⇒ 保持组件本地默认值，不强行改写。
+     * 四个「类型下拉」的当前选择，随 formConfig JSON 落库：formType / documentType（自定义表单）、
+     * oneFormType / oneDocumentType（单表单模式）；老数据无这些键则保持本地默认值。
      */
     formType?: string;
     documentType?: string;
@@ -292,15 +252,8 @@ const predefineColors = [
 
 // 状态定义
 
-/**
- * 20261109-chenweihua：表单类型 / 文档类型的默认值。
- *
- * <p>这两个常量必须声明在下面的 ref 之前 —— eslint 的 no-use-before-define
- * 不允许在初始化表达式里引用后声明的常量。</p>
- *
- * <p>用途：回填 formConfig 时若库里没有对应键（老数据 / 别的步骤），
- * 要重置成默认值而不是保留上一个步骤的选择（跨步骤状态泄漏）。</p>
- */
+/** 表单类型 / 文档类型的默认值：回填 formConfig 时库中无对应键则重置为此，避免跨步骤状态泄漏。
+ *  必须声明在下面的 ref 之前（eslint no-use-before-define） */
 const DEFAULT_FORM_TYPE = '1';
 const DEFAULT_DOCUMENT_TYPE = '2';
 
@@ -308,10 +261,7 @@ const shareStepObj = ref<any>(null);
 const customFormType = ref<string>(DEFAULT_FORM_TYPE);
 const customDocumentType = ref<string>(DEFAULT_DOCUMENT_TYPE);
 const customFormObj = reactive<{ fileName: string; fileId: string }>({ fileName: '', fileId: '' });
-// 表单绑定视图状态 - 【关键修复】
-// 之前这两个 ref 一旦初始化为空就再也没有被赋值过，导致 NTreeSelect 永远显示空，
-// 看起来像"绑定丢了/没持久化"。实际上 formConfig.formList 才是真实数据源（已持久化到后端），
-// 这里只在视图层跟随 formListData 自动算出"已选表单 key 列表"，避免与持久化数据脱节。
+// 表单绑定视图状态：由 formListData（持久化源）算出"已选表单 key 列表"，自身不是数据源
 const selectedfrmopts = ref<any[]>([]);
 const oneFormType = ref<string>(DEFAULT_FORM_TYPE);
 const oneDocumentType = ref<string>(DEFAULT_DOCUMENT_TYPE);
@@ -319,14 +269,8 @@ const oneFormObj = reactive<{ fileName: string; fileId: string }>({ fileName: ''
 const selectedOnefrmopts = ref<any[]>([]);
 
 /**
- * 20261109-chenweihua：表单类型 / 文档类型的取值常量。
- *
- * <p>取值口径（两处下拉共用同一套语义，避免历史上「自定义模式=5 表格、单表单模式=3 表格」
- * 那种同数字不同含义的分裂）：</p>
- * <ul>
- *   <li>表单类型：1=表单、2=文档、3=表格、6=超级表单</li>
- *   <li>文档类型（表单类型=2 时的二级选项）：2=ck编辑器、3=TinyMCE、4=UEditor-plus、5=在线文档</li>
- * </ul>
+ * 表单类型 / 文档类型取值常量（两处下拉共用同一套语义）：
+ * 表单类型 1=表单、2=文档、3=表格、6=超级表单；文档类型（表单类型=2 时）2=ck编辑器、3=TinyMCE、4=UEditor-plus、5=在线文档
  */
 const FORM_TYPE_FORM = '1';
 const FORM_TYPE_DOCUMENT = '2';
@@ -335,47 +279,30 @@ const FORM_TYPE_TABLE = '3';
 const FORM_TYPE_SUPER_FORM = '6';
 /** 在线文档：表单类型=文档 时的二级选项，绑定一个「在线文档模板文件」 */
 const DOCUMENT_TYPE_ONLINE = '5';
-/**
- * 20261111-chenweihua：oa-office 表单（文档内嵌内容控件的 quire 表单）。
- * 绑定项存 fileId / fileName，字段来自 docx 里的内容控件而不是 formDesign，
- * 流程详情不走 form-create，由 OaOfficePreview 内嵌编辑器承载。
- */
+/** oa-office 表单（文档内嵌内容控件的 quire 表单）：存 fileId / fileName，字段来自 docx 内容控件，不走 form-create */
 const FORM_TYPE_OA_OFFICE = '7';
 
-/**
- * 已绑定的表单列表（真实持久化源）。
- *
- * <p>声明提前到这里，是为了让下方的「超级表单 / 在线文档模板」绑定逻辑能直接引用它
- * （ESLint no-use-before-define）。其内容与后续 formConfig.watch 的回填保持一致。</p>
- */
+/** 已绑定的表单列表（真实持久化源）；声明在此以便下方绑定逻辑直接引用（ESLint no-use-before-define） */
 const formListData = ref<FormListItem[]>([]);
 
 // 超级表单（20261109 新增）
 
 /**
- * 超级表单实例下拉的数据源与当前绑定。
- *
- * <p>绑定对象是「超级表单实例」（不是配置模板）：用户在一个步骤上选实例，
- * 流程详情按该实例渲染。实例列表跨配置拉取（后端 /superform/instance/list 的
- * configId 可选，不传即返回全部实例），每项展示「实例标题（所属配置名）」，
- * 标题为空时回落配置名。</p>
+ * 超级表单实例下拉数据源：列表来自 /superform/instance/list（configId 可选，不传即返回全部实例），
+ * 展示「实例标题（所属配置名）」，标题为空时回落配置名。
  */
 const superFormInstanceOptions = ref<{ label: string; value: string }[]>([]);
 /** 实例 id → 展示信息。用于下拉回显（选项未加载时也能显示已绑定的标题） */
 const superFormInstanceMap = ref<Record<string, { title: string; configName: string; mainFormId?: string }>>({});
 const superFormLoading = ref(false);
 
-/**
- * 20261109-chenweihua：实例列表请求序号（用于丢弃过期的响应）。
- * 连续搜索时只有最后一次请求的结果才允许写回状态。
- */
+/** 实例列表请求序号：连续搜索时只允许最后一次请求的结果写回状态 */
 let superFormRequestSeq = 0;
 
 /**
  * 已尝试拉取过主表单字段的超级表单（key = `超级表单项formId:主表单ID`）。
  *
- * <p>为什么要记住：主表单可能确实一个字段都没有，`getFormFieldData` 写回空数组后
- * 会触发 formConfig 的 deep watch，watch 又看到"字段为空"就会再次请求 —— 无限循环。
+ * <p>主表单确实没有字段时，`getFormFieldData` 写回空数组会触发 formConfig 的 deep watch 再次请求造成死循环，
  * 记录一次尝试即可，页面重新挂载后自然重置。</p>
  */
 const superFormFieldsTried = new Set<string>();
@@ -383,12 +310,8 @@ const superFormFieldsTried = new Set<string>();
 /**
  * 下拉真正使用的选项 = 已加载的实例 + 已绑定的实例。
  *
- * <p>为什么要合并：NSelect 是 remote 模式，选项来自服务端。
- * 若已绑定的那个实例不在当前 options 里（例如刚打开页面还没拉列表，
- * 或它被搜索条件过滤掉了），NSelect 只能显示原始 id（雪花号），
- * 用户看到的是一串数字而不是标题 —— 表现为"绑定丢了"。</p>
- *
- * <p>已绑定项的标题来自 formListData 的 formName（那是持久化数据，权威源）。</p>
+ * <p>NSelect 是 remote 模式，已绑定实例不在当前 options 里时只能显示雪花 id（看起来像"绑定丢了"）；
+ * 已绑定项的标题取自 formListData 的 formName（持久化数据，权威源）。</p>
  */
 const superFormSelectOptions = computed<{ label: string; value: string }[]>(() => {
   const options = [...superFormInstanceOptions.value];
@@ -443,10 +366,8 @@ async function loadSuperFormInstances(keyword?: string) {
 }
 
 /**
- * 20261109-chenweihua：超级表单实例搜索防抖。
- *
- * <p>NSelect 的 @search 每敲一个字就触发一次，原先直接打接口，
- * 一次中文输入能打 3~5 次全表查询。300ms 防抖后只在停止输入时才请求。</p>
+ * 超级表单实例搜索防抖：NSelect 的 @search 每敲一个字就触发，一次中文输入会打 3~5 次全表查询，
+ * 300ms 防抖后只在停止输入时才请求。
  */
 let superFormSearchTimer: ReturnType<typeof setTimeout> | null = null;
 function handleSuperFormSearch(keyword: string) {
@@ -471,11 +392,8 @@ function boundSuperFormInstanceId(source: 'custom' | 'one'): string | null {
 }
 
 /**
- * 绑定/解绑超级表单实例。
- *
- * <p>写入 formList 的一项（type=6），与普通表单走同一套 formList 机制，
- * 流程详情按 type 分支渲染。formId 用 `sf_<实例id>` 前缀，与 formDesign 的表单 id
- * 命名空间隔离，避免互相覆盖。</p>
+ * 绑定/解绑超级表单实例：写入 formList 的一项（type=6），与普通表单走同一套 formList 机制，
+ * 流程详情按 type 分支渲染；formId 用 `sf_<实例id>` 前缀与 formDesign 表单 id 隔离，避免互相覆盖。
  */
 function bindSuperFormInstance(source: 'custom' | 'one', instanceId: string | null) {
   if (instanceId) {
@@ -492,9 +410,8 @@ function bindSuperFormInstance(source: 'custom' | 'one', instanceId: string | nu
 
   if (instanceId) {
     const meta = superFormInstanceMap.value[instanceId];
-    // 20261109-chenweihua：先拿到刚 push 进去的这一项的引用，
-    // 不要用 formListData[len-1] 反查 —— 后续若有人在 push 与取值之间
-    // 改了数组，长度对不上就会拉到别人的表单项上，字段写错地方还不报错。
+    // 直接持有刚 push 的项引用，不要用 formListData[len-1] 反查 ——
+    // 数组此后若被改动，长度对不上会拉到别人的表单项上，字段写错地方还不报错。
     const newItem: FormListItem = {
       formId: `sf_${instanceId}`,
       formName: meta?.title || `超级表单 ${instanceId}`,
@@ -512,9 +429,7 @@ function bindSuperFormInstance(source: 'custom' | 'one', instanceId: string | nu
     };
     formListData.value.push(newItem);
     // 重新绑定允许重新拉一次主表单字段（之前可能因主表单掉线等原因失败过）。
-    // 【20261110-chenweihua】这里原本是 clear() 清空全部记录，会把「本模式之前绑过的其它超级表单」
-    // 也一起标记为未尝试 —— 虽然它们已被下面 filter 移除，但少一次无谓的重查更稳；
-    // 且同实例的 key 是 `sf_<实例id>:<主表单ID>`，只按本项的 formId 前缀删除即可精准命中。
+    // 只按本项的 formId 前缀精准删除尝试记录，不要 clear() 全部，否则会误清同模式其它超级表单的记录。
     for (const key of superFormFieldsTried) {
       if (key.startsWith(`${newItem.formId}:`)) {
         superFormFieldsTried.delete(key);
@@ -530,12 +445,9 @@ function bindSuperFormInstance(source: 'custom' | 'one', instanceId: string | nu
 }
 
 /**
- * 解析超级表单项对应的「主表单」ID。
- *
- * <p>超级表单只是把一张普通 formDesign 表单（主表单）包了一层，字段定义与常规表单完全一致，
- * 所以字段列表要按主表单ID 去 `/admin/formDesign/getFormFields` 拉取。<br>
- * 优先用绑定/持久化时记下的 `mainFormId`；老数据（功能改造前保存的步骤）没有这个字段，
- * 就用实例列表接口带回的 `mainFormId` 兜底并回填，避免重复解析。</p>
+ * 解析超级表单项对应的「主表单」ID：超级表单只是把一张普通 formDesign 表单包了一层，
+ * 字段定义与常规表单一致，字段列表要按主表单ID 去 `/admin/formDesign/getFormFields` 拉取。
+ * 优先用绑定/持久化时记下的 `mainFormId`；老数据没有该字段时用实例列表接口带回的值兜底并回填。
  */
 function resolveSuperFormMainFormId(record: FormListItem): string {
   const fromRecord = String(record.mainFormId ?? '').trim();
@@ -552,9 +464,8 @@ function resolveSuperFormMainFormId(record: FormListItem): string {
 /**
  * 解析超级表单项对应的「主表单」ID（异步，带老数据兜底）。
  *
- * <p>先走 {@link resolveSuperFormMainFormId} 的同步解析；<br>
- * 若老数据没有 mainFormId、实例又不在实例列表首屏 100 条里，就按实例标题回查一次列表接口，
- * 从命中的行里取 mainFormId 并回填到表单项上（只对老数据发生，命中一次后不再请求）。</p>
+ * <p>先走 {@link resolveSuperFormMainFormId} 的同步解析；老数据没有 mainFormId、实例又不在实例列表首屏 100 条里时，
+ * 按实例标题回查一次列表接口并回填（只对老数据发生，命中一次后不再请求）。</p>
  */
 async function resolveSuperFormMainFormIdAsync(record: FormListItem): Promise<string> {
   const direct = resolveSuperFormMainFormId(record);
@@ -577,16 +488,12 @@ async function resolveSuperFormMainFormIdAsync(record: FormListItem): Promise<st
 }
 
 /**
- * 拉取超级表单绑定的主表单字段，并写回该超级表单项的 fields。
- *
- * <p>写回后由 syncDefaultFormFieldsToColumnData() 同步到字段表格；
- * 用 superFormFieldsTried 防止"主表单本来就没有字段"时被 deep watch 反复触发请求。</p>
+ * 拉取超级表单绑定的主表单字段，并写回该超级表单项的 fields，
+ * 写回后由 syncDefaultFormFieldsToColumnData() 同步到字段表格。
  */
 async function loadSuperFormFields(record: FormListItem): Promise<void> {
-  // 【20261110-chenweihua 健壮性】本函数既被 deep watch / 默认表单同步等内部逻辑直接调用，
-  // 也会被 bindSuperFormInstance 裸调用（不 await）。任何一步抛错都会变成 unhandled rejection，
-  // 在控制台刷红且可能中断后续同步流程。这里统一兜住：失败只记 warn，
-  // 字段表格保持上一次内容（与 getFormFieldData 的容错口径一致）。
+  // 本函数会被 deep watch / 默认表单同步直接调用，也会被 bindSuperFormInstance 裸调用（不 await），
+  // 统一兜住异常：失败只记 warn，字段表格保留上一次内容（与 getFormFieldData 的容错口径一致）。
   try {
     const mainFormId = await resolveSuperFormMainFormIdAsync(record);
     if (!mainFormId) return;
@@ -608,9 +515,8 @@ async function loadSuperFormFields(record: FormListItem): Promise<void> {
 const templatePickerVisible = ref(false);
 const templatePickerTarget = ref<'custom' | 'one'>('custom');
 /**
- * 20261111-chenweihua：文件选择器当前的业务用途。
- * <p>'online' = 在线文档模板（type=2 + documentType=5），'oaoffice' = oa-office 表单（type=7）。
- * 两个入口复用同一个 FileSelector 实例，靠这个标记把确认回调分派到不同绑定逻辑。</p>
+ * 文件选择器当前的业务用途：'online' = 在线文档模板（type=2 + documentType=5），'oaoffice' = oa-office 表单（type=7）。
+ * 两个入口复用同一个 FileSelector 实例，靠这个标记把确认回调分派到不同绑定逻辑。
  */
 const templatePickerKind = ref<'online' | 'oaoffice'>('online');
 
@@ -635,14 +541,9 @@ function boundOnlineDocTemplate(source: 'custom' | 'one'): FormListItem | undefi
 }
 
 /**
- * 绑定在线文档模板。
- *
- * <p>流程详情里这个文件就当作「表单」显示，因此它必须是 formList 的一项
- * （type=文档 + documentType=在线文档）。</p>
- *
- * <p><b>返回 boolean 是必须的</b>：调用方是先复制文件、再调本函数绑定。
- * 若这里因互斥校验失败而放弃绑定，复制出来的副本就成了没人引用的孤儿文件
- * （磁盘 + 数据库各一份），调用方需要据此把副本删掉。</p>
+ * 绑定在线文档模板：流程详情把它当作「表单」显示，因此它必须是 formList 的一项
+ * （type=文档 + documentType=在线文档）。
+ * 返回 boolean 是必须的：调用方先复制文件再调本函数，绑定被放弃时需据此删除副本，避免留下孤儿文件。
  */
 function bindOnlineDocTemplate(
   source: 'custom' | 'one',
@@ -652,9 +553,8 @@ function bindOnlineDocTemplate(
     return false;
   }
 
-  // 同模式重复绑定 = 替换
-  // 20261109-chenweihua：换绑时旧的模板副本要删掉 —— 副本是给模板专用的，
-  // 换绑后它就没人引用了，留在文件管理里只会越堆越多（用户还分不清哪个是模板）。
+  // 同模式重复绑定 = 替换；旧模板副本只服务于这次绑定，换绑后无人引用，需一并删除，
+  // 否则会留在文件管理里越堆越多（用户还分不清哪个是模板）。
   const previous = boundOnlineDocTemplate(source);
   formListData.value = formListData.value.filter(
     f =>
@@ -692,14 +592,8 @@ function bindOnlineDocTemplate(
 }
 
 /**
- * 20261109-chenweihua：自定义表单模式 / 单表单模式互斥校验（只能二选一）。
- *
- * <p>两个模式共用同一套规则（沿用表单树选择器的既有约定）：
- * 对方模式下只要还有绑定项，就不允许在当前模式下再绑一个。</p>
- *
- * <p>抽成公共函数是因为同一段规则要在三个地方用到：
- * 绑定超级表单、绑定在线文档模板、以及复制模板文件之前的预检 ——
- * 少一处就少一个"某个入口忘了校验 ⇒ 绑出两个模式并存"的坑。</p>
+ * 自定义表单模式 / 单表单模式互斥校验（只能二选一）：对方模式下只要还有绑定项，就不允许在当前模式下再绑。
+ * 三个入口（绑定超级表单、绑定在线文档模板、复制模板文件前的预检）共用，避免漏校验导致两个模式并存。
  *
  * @returns true = 可以绑定；false = 已弹警告并中止
  */
@@ -717,21 +611,16 @@ function checkSourceExclusive(source: 'custom' | 'one'): boolean {
 }
 
 /**
- * 20261109-chenweihua：在线文档模板能否绑定（互斥预检）。
- *
- * <p>与 {@link bindOnlineDocTemplate} 里那段校验是同一套规则，抽出来是为了让
- * "复制之前"能先问一遍 —— 复制会真的在后端落一份文件，
- * 复制完才发现绑不了就只剩一个没人引用的孤儿文件了。</p>
+ * 在线文档模板能否绑定（互斥预检）：复制会真的在后端落一份文件，
+ * "复制之前"先问一遍，避免复制完才发现绑不了、只剩孤儿文件。
  */
 function canBindOnlineDocTemplate(source: 'custom' | 'one'): boolean {
   return checkSourceExclusive(source);
 }
 
 /**
- * 文件管理选择器确认回调。
- *
- * <p>模板文件必须另存一份：原文件以后在文件管理里被删除，模板仍然可用。
- * 因此这里调后端复制接口拿副本的 fileId，流程侧只存副本 id。</p>
+ * 文件管理选择器确认回调：模板文件必须另存一份（原文件以后被删除，模板仍然可用），
+ * 因此调后端复制接口拿副本的 fileId，流程侧只存副本 id。
  */
 async function handleTemplatePicked(files: any[]) {
   const picked = files?.[0];
@@ -746,10 +635,8 @@ async function handleTemplatePicked(files: any[]) {
     return;
   }
 
-  // 20261109-chenweihua：复制之前先做互斥预检。
-  // 复制会真的在后端落一份文件（磁盘 + 数据库），如果复制完才发现绑定不了，
-  // 副本就成了没人引用的孤儿文件 —— 用户在文件管理里看到一个多出来的文件，
-  // 却不知道它是什么。所以先查再复制。
+  // 复制之前先做互斥预检：复制会在后端落一份文件（磁盘 + 数据库），
+  // 若复制完才发现绑定不了，副本就成了没人引用的孤儿文件。
   if (!canBindOnlineDocTemplate(target)) {
     return;
   }
@@ -781,12 +668,8 @@ async function handleTemplatePicked(files: any[]) {
 }
 
 /**
- * 20261109-chenweihua：删除在线文档模板的副本文件（解绑 / 换绑时）。
- *
- * <p>副本是"另存"出来、只服务于这一个模板绑定的。原文件被删不影响模板；
- * 反过来，模板被解绑后这份副本就没人引用了，继续留在文件管理里只会越堆越多，
- * 用户还分不清哪个才是模板（后端已给副本名加「(流程模板副本)」标记）。
- * 删除失败只记日志 —— 顶多多一个孤儿文件，不该因此把解绑操作卡住。</p>
+ * 删除在线文档模板的副本文件（解绑 / 换绑时）：副本是"另存"出来、只服务于这一个模板绑定的，
+ * 解绑后没人引用，继续留着只会越堆越多。删除失败只记日志，不因此卡住解绑操作。
  */
 function discardTemplateCopy(item?: FormListItem) {
   if (!item) return;
@@ -796,11 +679,8 @@ function discardTemplateCopy(item?: FormListItem) {
 }
 
 /**
- * 20261111-chenweihua：这个文件是否已被"共享表单"引用。
- *
- * <p>共享是把源步骤的表单整张快照到别的步骤，快照里保留同一个 fileId。
- * 删除/替换源表单项时如果直接把文件删掉，其他步骤的快照会指向一个不存在的文件。
- * 所以先查一遍：本地 formListData（还没保存的共享） + allFlowNodeData（已保存的其他步骤）。</p>
+ * 这个文件是否已被"共享表单"引用：共享是把源步骤的表单整张快照到别的步骤，快照里保留同一个 fileId，
+ * 直接删文件会让其他步骤的快照指向不存在的文件。查本地 formListData + allFlowNodeData。
  */
 function isFileSharedElsewhere(item: FormListItem): boolean {
   const fileId = String(item.fileId ?? '').trim();
@@ -814,10 +694,8 @@ function isFileSharedElsewhere(item: FormListItem): boolean {
 }
 
 /**
- * 20261111-chenweihua：安全删除模板副本。
- *
- * <p>共享快照不拥有文件（文件属于源步骤）；文件被共享出去时也不能删，
- * 否则会打断其他步骤的引用。两种情况都只移除配置、保留物理文件。</p>
+ * 安全删除模板副本：共享快照不拥有文件，被共享出去的文件也不能删，
+ * 否则会打断其他步骤的引用；两种情况都只移除配置、保留物理文件。
  */
 function safeDiscardTemplateCopy(item?: FormListItem) {
   if (!item || item.shareStepId) return;
@@ -826,10 +704,8 @@ function safeDiscardTemplateCopy(item?: FormListItem) {
 }
 
 /**
- * 20261109-chenweihua：删除没人引用的模板副本（绑定失败时的补偿）。
- *
- * <p>副本是用当前用户身份复制出来的，当前用户就是它的 owner，所以有权限删。
- * 删除失败只记日志不打扰用户 —— 顶多多一个孤儿文件，比流程配置写坏要轻。</p>
+ * 删除没人引用的模板副本（绑定失败时的补偿）：副本由当前用户复制，当前用户即 owner 有权限删；
+ * 删除失败只记日志不打扰用户。
  */
 async function discardCopyTemplateFile(copyId: string) {
   try {
@@ -845,12 +721,9 @@ async function discardCopyTemplateFile(copyId: string) {
 // oa-office 表单（20261111 新增）
 
 /**
- * 已尝试拉取过组件的 oa-office 表单项。
- *
- * <p>按「表单项对象」去重（WeakSet），不按 fileId：单表单模式会把同一张表单克隆给
- * 多个步骤，按 fileId 去重会让后面步骤的克隆以为"已经拉过"，永远显示空字段。
- * 文档确实没有组件时写回空数组会触发 formConfig 的 deep watch 再次进来，
- * 同一对象的第二次请求由这里挡住；请求失败会移除标记，允许用户重试。</p>
+ * 已尝试拉取过组件的 oa-office 表单项：按「表单项对象」去重（WeakSet），不按 fileId ——
+ * 单表单模式会把同一张表单克隆给多个步骤，按 fileId 去重会让后面的克隆永远显示空字段。
+ * 文档确实没有组件时写回空数组会触发 deep watch 再次进来，靠此标记挡住；请求失败会移除标记以便重试。
  */
 const oaOfficeFieldsTried = new WeakSet<FormListItem>();
 
@@ -882,11 +755,8 @@ function openOaOfficePicker(source: 'custom' | 'one') {
 }
 
 /**
- * 把后端组件结构归一化成字段表格行。
- *
- * <p>FormFieldItem 的必填项是存量字段表格在用的，oa-office 组件没有这些配置，
- * 统一补中性默认值；行 key 用 componentId（同时是物理表列 component_id），
- * 中文名放 fieldName，表格按 label 展示。</p>
+ * 把后端组件结构归一化成字段表格行：FormFieldItem 的必填项补中性默认值，
+ * 行 key 用 componentId（同时是物理表列 component_id），中文名放 fieldName。
  */
 function normalizeOaOfficeField(c: any): FormFieldItem {
   return {
@@ -916,11 +786,8 @@ function normalizeOaOfficeField(c: any): FormFieldItem {
 }
 
 /**
- * 绑定 oa-office 文档（type=7）。
- *
- * <p>结构照抄 bindOnlineDocTemplate：同模式重复绑定视为替换，旧副本一并删除。
- * 不同点：formId 用 `oaq_<fileId>` 命名空间，额外存 fileId / fileName，
- * 字段直接由调用方传入（调用方已为校验"文档是否含组件"读过一次，不必再请求）。</p>
+ * 绑定 oa-office 文档（type=7）：结构同 bindOnlineDocTemplate，同模式重复绑定视为替换、旧副本一并删除；
+ * formId 用 `oaq_<fileId>` 命名空间，额外存 fileId / fileName，字段由调用方传入（已读过一次组件，不必再请求）。
  */
 function bindOaOfficeDoc(
   source: 'custom' | 'one',
@@ -967,10 +834,8 @@ function bindOaOfficeDoc(
 }
 
 /**
- * 复制文档副本并读取内容控件。
- *
- * <p>不含组件或读取失败时立即删除刚复制的副本并提示，返回 null ——
- * 调用方无需再关心清理，也保证不会产生"只有文件没有配置"的孤儿。</p>
+ * 复制文档副本并读取内容控件：不含组件或读取失败时立即删除刚复制的副本并提示，返回 null，
+ * 调用方无需再关心清理，也不会产生"只有文件没有配置"的孤儿。
  */
 async function copyAndCheckOaOffice(originFileId: string): Promise<{ fileId: string; components: any[] } | null> {
   const { data: copyId, error } = await fileCopy(Number(originFileId));
@@ -998,9 +863,7 @@ async function copyAndCheckOaOffice(originFileId: string): Promise<{ fileId: str
 
 /**
  * oa-office 文档选择确认：复制副本 → 必须有组件 → 发布结构 → 绑定。
- *
- * <p>先校验组件再绑定：不含内容控件的文档绑上去只会得到一条点不开的脏配置，
- * 所以直接删掉刚复制的副本并提示，不产生表单项。</p>
+ * 先校验组件再绑定：不含内容控件的文档绑上去只会得到一条点不开的脏配置。
  */
 async function handleOaOfficePicked(picked: any, source: 'custom' | 'one'): Promise<void> {
   // 连点会重复复制副本（每次都是一个新文件），直接挡掉

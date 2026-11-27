@@ -85,29 +85,36 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       return [];
     }
 
-    if (children?.length && !vueRoute.redirect) {
-      vueRoute.redirect = { name: children[0].name };
-    }
-
     if (children?.length) {
+      if (!vueRoute.redirect) vueRoute.redirect = { name: children[0].name };
       const childRoutes = children.flatMap(child => safeTransformRoute(child));
-      if (!route.name.includes('_')) {
-        vueRoute.children = childRoutes;
-      } else {
-        // 20261104-chenweihua：非首层路由（name 带 '_'）按 elegant 约定要把子路由提到顶层，
-        // 但顶层注册要求 path 以 '/' 开头。
-        // 路由数据里这类父路由（如 oa_contract，path '/oa/contract'）的子路由写的是相对路径
-        // （'home' / 'list' / 'detail/:id'），直接提到顶层会抛
-        // 「Route paths should start with a "/"」——
-        // 而这个异常发生在 addRoutesToVueRouter 的 forEach 里，会把它之后的所有路由一并中断，
-        // 表现为全新浏览器首屏整页空白（老浏览器因为标签页没重载而完全看不出来）。
-        // 这里把父路径补到相对子路径前面，语义与「本来就在父路径下」一致。
-        vueRoutes.push(...childRoutes.map(child => withParentPath(child, route.path)));
-      }
+      vueRoutes.push(...attachChildRoutes(route, vueRoute, childRoutes));
     }
 
     vueRoutes.unshift(vueRoute);
     return vueRoutes;
+  }
+
+  /**
+   * 子路由挂载。20261104-chenweihua：非首层路由（name 带 '_'）按 elegant 约定要把子路由提到顶层，
+   * 但顶层注册要求 path 以 '/' 开头。
+   * 路由数据里这类父路由（如 oa_contract，path '/oa/contract'）的子路由写的是相对路径
+   * （'home' / 'list' / 'detail/:id'），直接提到顶层会抛
+   * 「Route paths should start with a "/"」——
+   * 而这个异常发生在 addRoutesToVueRouter 的 forEach 里，会把它之后的所有路由一并中断，
+   * 表现为全新浏览器首屏整页空白（老浏览器因为标签页没重载而完全看不出来）。
+   * 这里把父路径补到相对子路径前面，语义与「本来就在父路径下」一致。
+   */
+  function attachChildRoutes(
+    route: ElegantConstRoute,
+    vueRoute: RouteRecordRaw,
+    childRoutes: RouteRecordRaw[]
+  ): RouteRecordRaw[] {
+    if (!route.name.includes('_')) {
+      vueRoute.children = childRoutes;
+      return [];
+    }
+    return childRoutes.map(child => withParentPath(child, route.path));
   }
 
   /**
@@ -199,6 +206,28 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     return INTERNAL_SUBSYSTEM_MENU_PATHS.has(route.path.replace(/^\//, ''));
   }
 
+  /**
+   * 20261127-chenweihua：后端菜单行仍指向旧的 `_business/answer/index` 页面组件，
+   * 而前端已把它收进常驻外壳（view.answerShell + 子路由）。dynamic 模式下若让后端
+   * 路由原样注册，会把 /answer 换成单页、外壳失效。这里按 path 认出这条菜单，
+   * 用前端常量壳路由替换（保留后端标题/图标/排序与 perms 可见性判据），
+   * 子路由仍为 hideInMenu，主菜单只留一个入口。后端菜单种子清理后可删本名单。
+   */
+  const SHELL_MENU_PATHS = new Set(['answer']);
+
+  function adoptShellMenuRoute(route: ElegantConstRoute): ElegantConstRoute | undefined {
+    const normalized = route.path.startsWith('/') ? route.path : `/${route.path}`;
+    if (!SHELL_MENU_PATHS.has(normalized.slice(1))) return undefined;
+    const shell = constantRoutes.value.find(item => item.path === normalized && item.children?.length);
+    if (!shell) return undefined;
+    // 采纳后不走 parseRouter，须自行还原后端 visible=1 的隐藏语义
+    const hidden = (route as { hidden?: boolean }).hidden === true;
+    return {
+      ...shell,
+      meta: { ...shell.meta, ...route.meta, constant: true, hideInMenu: hidden }
+    };
+  }
+
   function addAuthRoutes(routes: ElegantConstRoute[]) {
     const authRoutesMap = new Map<string, ElegantConstRoute>([]);
 
@@ -208,6 +237,11 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
         return;
       }
       if (authRouteMode.value === 'dynamic') {
+        const shell = adoptShellMenuRoute(route);
+        if (shell) {
+          authRoutesMap.set(shell.name, shell);
+          return;
+        }
         if (route.path === '/' && route.children?.length) {
           // 20261127-chenweihua：剔除已收进独立外壳的子页（见 INTERNAL_SUBSYSTEM_MENU_PATHS）
           route.children = route.children.filter(
@@ -388,13 +422,11 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     // Do not overwrite them from component path, otherwise menu key -> route component mapping can drift
     // and clicking one menu may navigate to another cached/generated route.
     if (!isLayout && !isFramePage && !isParentLayout && rawComponent && !isBackendNonStandard) {
-      route.name =
-        route.name ||
-        rawComponent
-          .replace(/\/index$/, '')
-          .replace(/\//g, '_')
-          .replace(/([A-Z])/g, '-$1')
-          .toLowerCase();
+      route.name ||= rawComponent
+        .replace(/\/index$/, '')
+        .replace(/\//g, '_')
+        .replace(/([A-Z])/g, '-$1')
+        .toLowerCase();
     }
 
     delete route.meta.link;

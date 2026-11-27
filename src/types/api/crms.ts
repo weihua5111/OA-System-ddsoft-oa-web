@@ -1,14 +1,9 @@
 /**
- * CMR 客户关系管理中台 —— 前端 DTO 与枚举字典（唯一契约来源）
+ * CMR 客户关系管理中台 —— 前端 DTO 与枚举字典（唯一契约来源）。
  *
- * 20261026-chenweihua（契约基准）：
- * - 字段与枚举一律对齐 `docs/20261026-CMR模块-前后端对接契约.md`，
- *   任何字段不一致先改契约文档，再改本文件 —— 禁止单边私自改字段名。
- * - 表结构见 `oa-service/script/ddl/postgresql/migrations/V20261026_01__crm_schema.sql`。
- *
- *  主键一律 string：雪花 ID 是 19 位十进制数（> 2^53），
- *   用 JS number 承载会丢精度，表现为「按 id 查不到记录」这类极难定位的问题。
- *   后端对应地用 `@JsonSerialize(using = ToStringSerializer.class)` 输出。
+ * 字段与枚举对齐 `docs/20261026-CMR模块-前后端对接契约.md`，不一致先改契约再改本文件；
+ * 表结构见 `oa-service/script/ddl/postgresql/migrations/V20261026_01__crm_schema.sql`。
+ * 主键一律 string：雪花 ID 是 19 位十进制数（> 2^53），用 JS number 会丢精度。
  */
 
 /* 通用 */
@@ -28,13 +23,10 @@ export interface CrmTeamMember {
 }
 
 /**
- * 产品报价项（商机 / 订单的 products jsonb）
+ * 产品报价项（商机 / 订单的 products jsonb）。
  *
- * 20261029-chenweihua：契约最初只有 5 个字段，但《产品报价》《确认报价》两张原型
- * 还要产品编号 / 标准单价 / 折扣 / 产品规格 / 礼品 / 备注。
- * 后端把 products 当成透传的 jsonb 文本处理（Cmd 里是 Object，出入参都原样序列化），
- * 所以这些扩展字段直接跟着 jsonb 走 —— 不需要建列，也不需要改后端。
- * 字段全部可选：老数据（种子数据）只有前 5 个，页面按缺省值渲染，不当成 0。
+ * 扩展字段跟着 jsonb 透传（Cmd 里是 Object），不需要建列；
+ * 字段全部可选，老数据只有前 5 个，页面按缺省值渲染，不当成 0。
  */
 export interface CrmProductItem {
   productId?: string | null;
@@ -59,8 +51,7 @@ export interface CrmProductItem {
 /**
  * 报价行（页面编辑态）。
  *
- * 20261029-chenweihua：对应原型《产品报价》《确认报价》《选择产品》三张页面的表格行。
- * 与 {@link CrmProductItem} 的差别只在于「页面上正在编辑的值都是确定的」——
+ * 与 {@link CrmProductItem} 的差别是字段值都是确定的：
  * jsonb 里没有的字段（规格 / 礼品 / 备注 / 折扣）在页面上是空字符串或 0。
  */
 export interface CrmQuoteLine {
@@ -93,8 +84,7 @@ export interface CrmAttachment {
 
 /**
  * 任务相关附件（fe_crm_task.attachments jsonb 的元素）。
- * 20261123-chenweihua：文件本体走统一附件上传（crm 目录），
- * 这里只存元数据；id/上传人/上传时间由后端生成，前端只读。
+ * 文件本体走统一附件上传（crm 目录），这里只存元数据；id/上传人/上传时间由后端生成，前端只读。
  */
 export interface CrmTaskAttachment {
   id: string;
@@ -117,12 +107,8 @@ export interface CrmAuditFields {
 /**
  * 数据范围口径（契约 §2.2）。
  *
- * 20261026-chenweihua：后端按当前登录人自动收敛归属，不需要前端显式传 ownerId；
- * `scope` 只用于在页面上切换「我的 / 下属 / 我协作的 / 公海 / 全部」这几个预设视图。
- *
- * <p>code 必须与后端 `CrmDataScopeResolver` 里的常量一一对应 —— 两端各写一套短码
- * （前端 sub / 后端 subordinate）时，后端匹配不上就静默按「我的」处理，
- * 页面上表现为「切了下属还是自己的数据」，极难定位。
+ * 后端按当前登录人自动收敛归属，不需要前端显式传 ownerId；`scope` 只用于页面切换预设视图。
+ * code 必须与后端 `CrmDataScopeResolver` 里的常量一一对应，匹配不上会静默按「我的」处理。
  */
 export type CrmDataScope = 'mine' | 'subordinate' | 'collaborated' | 'public' | 'all';
 
@@ -150,9 +136,8 @@ export interface CrmBaseQuery {
   /** 数据范围预设视图；不传则由后端按默认口径收敛 */
   scope?: CrmDataScope | null;
   /**
-   * 排序字段（BP-02）。
+   * 排序字段（BP-02）：传后端排序白名单里的 key。
    *
-   * 传的是后端排序白名单里的 key —— 白名单在服务端按「列引用」定义，
    * 白名单外的字段会被忽略并回落到该列表的默认排序，不会拼进 SQL。
    */
   orderBy?: string | null;
@@ -191,28 +176,23 @@ export interface CrmCustomerBase {
   isPublic: boolean;
   isKey: boolean;
   /**
-   * 是否置顶。
+   * 是否置顶（BP-14，对应迁移 V20261105_01 的 is_top 列）。
    *
-   * 20261105-chenweihua（BP-14）：原型《客户列表》行内与底栏都有「置顶」，
-   * 后端补了 is_top 标记列（迁移 V20261105_01）——
-   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   * 置顶记录在列表里排最前，与 is_key 同性质的全局标志位，不是「个人置顶」。
    */
   isTop?: boolean | null;
   protectFlag: boolean;
   protectExpireDate?: string | null;
   /**
-   * 垃圾客户池标记（BP-10）。
+   * 垃圾客户池标记（BP-10）：is_trash='1'。
    *
-   * 20261103-chenweihua：垃圾客户是一个独立的池（is_trash='1'），
-   * 与「状态 = 已流失」不是一回事 —— 已流失是业务状态，垃圾池是归属状态，
-   * 两者可以同时成立（一个已流失的客户仍然躺在垃圾池里等人领取）。
+   * 与「状态 = 已流失」不是一回事：流失是业务状态，垃圾池是归属状态，两者可以同时成立。
    */
   isTrash?: boolean;
   /**
    * 保护期起始日（BP-10）。
    *
-   * 20261103-chenweihua：归属记录页签要展示「保护起始 / 保护截止」两列，
-   * 库里原本只有截止日 —— 起始日是客户自己的属性，不能拿归属变更时间冒充。
+   * 起始日是客户自己的属性，不能拿归属变更时间冒充。
    */
   protectStartDate?: string | null;
   followupCount: number;
@@ -227,16 +207,13 @@ export interface CrmCustomerBase {
   /**
    * 所在地区（省 + 市 + 区县拼成的展示文本）。
    *
-   * 20261026-chenweihua：后端领域对象上算好，前端与导出文件拿的是同一个值，
-   * 不会一个页面显示「广东省深圳市」另一个页面显示「广东省 深圳市 罗湖区」。
+   * 后端领域对象上算好，前端与导出文件拿的是同一个值，避免两侧格式不一致。
    */
   region?: string | null;
   /**
    * 未跟进天数。
    *
-   * 20261026-chenweihua：后端算好（距上次跟进了多少天）；
-   * 前端也可以自己按 lastFollowupTime 算，但两处算法一旦不同步，
-   * 屏幕上的 30 天和导出文件里的 31 天就会打架。
+   * 后端算好；前端不要按 lastFollowupTime 自行换算，否则会和导出文件对不上。
    */
   noFollowupDays?: number | null;
   remark?: string | null;
@@ -256,15 +233,13 @@ export interface CrmCustomerQuery extends CrmBaseQuery {
   /**
    * 保护客户筛选。
    *
-   * 20261026-chenweihua：原型的客户列表有「保护客户 / 下属保护客户」页签，
-   * 保护标记在库里是 `protect_flag` + `protect_expire_date` 两列，
-   * 不给筛选位就只能在前端过滤当前页 —— 页签筛出来条数和「共 N 条」对不上。
+   * 保护标记在库里是 `protect_flag` + `protect_expire_date` 两列；
+   * 不给筛选位就只能前端过滤当前页，页签条数与「共 N 条」对不上。
    */
   protectFlag?: boolean | null;
   /**
    * 只看垃圾客户池成员（BP-10）。
    *
-   * 20261103-chenweihua：垃圾客户页用这个入参过滤；
    * 传 true 时后端不做归属收敛（垃圾池是共享池，口径与公海一致）。
    */
   isTrash?: boolean | null;
@@ -273,7 +248,6 @@ export interface CrmCustomerQuery extends CrmBaseQuery {
   /**
    * 最后跟进时间下界（含）。
    *
-   * 20261026-chenweihua：原型主筛选行的「最后跟进」筛的是最后跟进时间，
    * 与创建时间区间（dateStart / dateEnd）是两件事，不能复用同一对字段。
    */
   lastFollowupStart?: string | null;
@@ -282,9 +256,8 @@ export interface CrmCustomerQuery extends CrmBaseQuery {
   /**
    * 客户名称模糊查询。
    *
-   * 20261123-chenweihua：列表页筛选条最左侧「客户名称」搜索框专用 ——
-   * keyword 是「名称 OR 编号」的联合口径，只想按名称搜时命中编号会造成干扰，
-   * 后端单独落在 customer_name 上，与 keyword 可同时生效（AND）。
+   * keyword 是「名称 OR 编号」的联合口径，只想按名称搜时需单独落在 customer_name，
+   * 与 keyword 可同时生效（AND）。
    */
   customerName?: string | null;
 }
@@ -326,11 +299,9 @@ export interface CrmLeadBase {
   contactPhone?: string | null;
   contactEmail?: string | null;
   /**
-   * 联系人属性七件套。
+   * 联系人属性七件套（尊称 / 角色 / 部门职务 / 固定电话 / 传真号码 / 微信账号 / QQ号码）。
    *
-   * 20261102-chenweihua（BP-12）：此前 fe_crm_lead 没有这几列，
-   * 详情页概况信息里的「尊称 / 角色 / 部门职务 / 固定电话 / 传真号码 /
-   * 微信账号 / QQ号码」只能写死显示「—」。列定义见迁移 V20261102_01。
+   * 列定义见迁移 V20261102_01。
    */
   honorific?: string | null;
   role?: string | null;
@@ -346,11 +317,9 @@ export interface CrmLeadBase {
   deptId?: string | null;
   isPublic: boolean;
   /**
-   * 是否置顶。
+   * 是否置顶（BP-14，对应迁移 V20261105_01 的 is_top 列）。
    *
-   * 20261105-chenweihua（BP-14）：原型《销售线索》《公共线索》行内与底栏都有「置顶」，
-   * 后端补了 is_top 标记列（迁移 V20261105_01）——
-   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   * 置顶记录在列表里排最前，与 is_key 同性质的全局标志位，不是「个人置顶」。
    */
   isTop?: boolean | null;
   convertedCustomerId?: string | null;
@@ -359,8 +328,7 @@ export interface CrmLeadBase {
   lastFollowupTime?: string | null;
   nextFollowupTime?: string | null;
   /**
-   * 未跟进天数（后端领域对象算好，表格与导出文件用的是同一个值）。
-   * 20261026-chenweihua：原型线索列表有一列「未跟进天数」，它不是库里的一列。
+   * 未跟进天数（后端算好，表格与导出文件用的是同一个值；不是库里的列）。
    */
   noFollowupDays?: number | null;
   remark?: string | null;
@@ -388,16 +356,13 @@ export interface CrmLeadQuery extends CrmBaseQuery {
   /** 最后跟进时间上界（含，yyyy-MM-dd） */
   lastFollowupEnd?: string | null;
   /**
-   * 联系人角色（BP-12，20261102-chenweihua）。
+   * 联系人角色（BP-12）。
    *
-   * 原型的高级搜索面板里有「角色」筛选位，此前因为线索表没有这一列而禁用；
-   * 迁移 V20261102_01 补上列后已解禁。
+   * 对应高级搜索面板的「角色」筛选位，依赖迁移 V20261102_01 补上的列。
    */
   role?: string | null;
   /**
-   * 尊称（BP-12，20261102-chenweihua）。
-   *
-   * 原型的高级搜索面板里也有「尊称」筛选位，与「角色」同一批解禁。
+   * 尊称（BP-12）：对应高级搜索面板的「尊称」筛选位。
    */
   honorific?: string | null;
 }
@@ -414,26 +379,20 @@ export interface CrmContactBase {
   birthday?: string | null;
   position?: string | null;
   /**
-   * 联系人角色（决策人 / 影响者 / 使用者 / 信息提供者…）。
-   *
-   * 20261026-chenweihua：原型的联系人列表有一列「角色」，库里的这一列见迁移 V20261026_09。
+   * 联系人角色（决策人 / 影响者 / 使用者 / 信息提供者…），列定义见迁移 V20261026_09。
    */
   role?: string | null;
   /**
    * 最后联系时间。
    *
-   * 20261026-chenweihua：由拨打 / 短信 / 写跟进等业务动作回写，不是统计推导 ——
-   * CRM 的跟进记录挂在客户 / 线索 / 商机 / 订单上，联系人名下没有跟进流水。
+   * 由拨打 / 短信等业务动作回写，不是统计推导；联系人名下没有跟进流水。
    */
   lastContactTime?: string | null;
   phone?: string | null;
   wechat?: string | null;
   email?: string | null;
   /**
-   * 固定电话 / 传真号码 / QQ号码 / 所在地区 / 详细地址 / 下次跟进。
-   *
-   * 20261102-chenweihua（BP-12）：此前 fe_crm_contact 没有这几列，
-   * 详情页概况信息里只能写死显示「—」。列定义见迁移 V20261102_01。
+   * 固定电话 / 传真号码 / QQ号码 / 所在地区 / 详细地址 / 下次跟进，列定义见迁移 V20261102_01。
    *
    * 「尊称」不在这里 —— 它落在 gender 列上（先生→male / 女士→female），
    * 另立一列会出现两个真值来源。
@@ -461,33 +420,27 @@ export interface CrmContactQuery extends CrmBaseQuery {
   customerId?: string | null;
   isKey?: boolean | null;
   /**
-   * 联系人角色（决策人 / 影响者 / 使用者 / 信息提供者）。
-   *
-   * 20261027-chenweihua：原型联系人列表的主筛选行有一项「角色」。
+   * 联系人角色（决策人 / 影响者 / 使用者 / 信息提供者），对应列表主筛选行的「角色」。
    */
   role?: string | null;
   /**
    * 生日区间下界 / 上界（yyyy-MM-dd）。
    *
-   * 20261027-chenweihua：原型筛选栏的「联系人生日」是一段日期区间，
-   * 语义是「这段时间过生日的联系人」（生日提醒场景），不是「生日等于某一天」。
+   * 语义是「这段时间过生日的联系人」，不是「生日等于某一天」。
    */
   birthdayStart?: string | null;
   birthdayEnd?: string | null;
   /**
    * 最后联系时间区间（yyyy-MM-dd HH:mm:ss）。
    *
-   * 20261027-chenweihua：与「最后跟进」是两件事 ——
-   * 「最后联系」是联系人的动作流水（拨打 / 短信），「最后跟进」是业务对象的跟进记录。
+   * 「最后联系」是联系人的动作流水（拨打 / 短信），与「最后跟进」是两件事。
    */
   lastContactStart?: string | null;
   lastContactEnd?: string | null;
   /**
    * 最后跟进时间区间（yyyy-MM-dd HH:mm:ss）。
    *
-   * 20261027-chenweihua：CRM 的跟进记录挂在客户 / 线索 / 商机 / 订单上，联系人名下没有跟进流水，
-   * 所以这里的口径是「所属客户的最后跟进时间落在区间内」——
-   * 后端按这个口径把符合条件的客户 id 解析出来再过滤联系人。
+   * 口径是「所属客户的最后跟进时间落在区间内」，后端先解析符合条件的客户 id 再过滤联系人。
    */
   lastFollowupStart?: string | null;
   lastFollowupEnd?: string | null;
@@ -498,11 +451,7 @@ export interface CrmContactCmd extends Partial<CrmContactBase> {
 }
 
 /**
- * 业务变更流水（操作日志）。
- *
- * 20261102-chenweihua（BP-12）：对应后端表 fe_crm_biz_change_log ——
- * 线索 / 联系人 / 客户 / 订单的「操作日志」页签查的都是它。
- * 后端 BP-09 已建这张表，BP-12 直接复用，没有另建 fe_crm_biz_op_log。
+ * 业务变更流水（操作日志），对应后端表 fe_crm_biz_change_log。
  */
 export interface CrmBizChangeLog {
   id: string;
@@ -546,11 +495,8 @@ export const CRM_CHANGE_TYPE_LABEL: Record<string, string> = {
 };
 
 /**
- * 客户归属变更流水（BP-10）。
- *
- * 20261103-chenweihua：客户详情「归属记录」页签的数据源 ——
- * 对应后端表 fe_crm_customer_ownership，一次归属变更一条，
- * 并带上变更当时客户的类型 / 状态 / 行业 / 保护期快照。
+ * 客户归属变更流水（BP-10），对应后端表 fe_crm_customer_ownership，一次归属变更一条，
+ * 并带上变更当时的客户类型 / 状态 / 行业 / 保护期快照。
  */
 export interface CrmCustomerOwnership {
   id: string;
@@ -608,8 +554,7 @@ export const CRM_OWNERSHIP_ACTION_LABEL: Record<string, string> = {
 /**
  * 客户字段名 → 中文（操作日志的「字段名」列）。
  *
- * 20261103-chenweihua（BP-10）：后端流水里存的是字段 key（customerName / isKey …），
- * 直接把 key 甩给用户看没有意义。
+ * 后端流水里存的是字段 key（customerName / isKey …），直接展示没有意义。
  */
 export const CRM_CUSTOMER_FIELD_LABEL: Record<string, string> = {
   customerNo: '客户编号',
@@ -640,9 +585,7 @@ export const CRM_CUSTOMER_FIELD_LABEL: Record<string, string> = {
 /**
  * 线索「角色」code → 文案。
  *
- * 20261102-chenweihua（BP-12）：口径同原型《添加线索》的角色下拉。
- *  与联系人的角色（decision / influencer / user / informer）是两套取值，
- *    两张表各自跟随自己的原型，不要混用。
+ * 与联系人的角色（decision / influencer / user / informer）是两套取值，不要混用。
  */
 export const CRM_LEAD_ROLE_LABEL: Record<string, string> = {
   normal: '普通人',
@@ -662,10 +605,7 @@ export const CRM_HONORIFIC_LABEL: Record<string, string> = {
 };
 
 /**
- * 联系人「尊称」文案（落在 gender 列上）。
- *
- * 20261102-chenweihua（BP-12）：联系人表没有独立的尊称列，
- * 尊称落在 gender 上（先生→male / 女士→female）。
+ * 联系人「尊称」文案：落在 gender 列上（先生→male / 女士→female），没有独立的尊称列。
  */
 export const CRM_CONTACT_HONORIFIC_LABEL: Record<string, string> = {
   male: '先生',
@@ -774,10 +714,7 @@ export interface CrmOpportunityBase {
   team: CrmTeamMember[];
   remark?: string | null;
   /**
-   * 商机来源。
-   *
-   * 20261027-chenweihua：原型《全部商机》的主筛选行有「商机来源」，
-   * 口径与线索 / 客户的来源一致（拜访获取 / 电话获取 / 线上获取…）。
+   * 商机来源：口径与线索 / 客户的来源一致（拜访获取 / 电话获取 / 线上获取…）。
    */
   source?: CrmCustomerSource | null;
   /** 商机分类（原型高级搜索面板） */
@@ -787,7 +724,6 @@ export interface CrmOpportunityBase {
   /**
    * 最后跟进时间。
    *
-   * 20261027-chenweihua：原型列表有一列「最后跟进」和「未跟进天数」，
    * 后端领域对象算好，表格与导出文件用同一个值。
    */
   lastFollowupTime?: string | null;
@@ -796,11 +732,9 @@ export interface CrmOpportunityBase {
   /** 下次跟进时间（原型高级搜索面板） */
   nextFollowupTime?: string | null;
   /**
-   * 是否置顶。
+   * 是否置顶（BP-14，对应迁移 V20261105_01 的 is_top 列）。
    *
-   * 20261105-chenweihua（BP-14）：原型《全部商机》行内与底栏都有「置顶」，
-   * 后端补了 is_top 标记列（迁移 V20261105_01）——
-   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   * 置顶记录在列表里排最前，与 is_key 同性质的全局标志位，不是「个人置顶」。
    */
   isTop?: boolean | null;
 }
@@ -866,24 +800,17 @@ export interface CrmOrderBase {
   team: CrmTeamMember[];
   remark?: string | null;
   /**
-   * 已回款金额（原型列表的一列）。
-   *
-   * 20261027-chenweihua：由后端按该订单的回款单汇总，不是订单表上的列 ——
-   * 订单表只存订单总金额，回款单在 fe_crm_payment，两者不在一张表里。
+   * 已回款金额：后端按该订单的回款单（fe_crm_payment）汇总，不是订单表上的列。
    */
   paidAmount?: number | null;
   /**
-   * 已开票金额（原型列表的一列）。
-   *
-   * 20261027-chenweihua：同上，按 fe_crm_invoice 汇总。
+   * 已开票金额：后端按 fe_crm_invoice 汇总。
    */
   invoicedAmount?: number | null;
   /**
-   * 是否置顶。
+   * 是否置顶（BP-14，对应迁移 V20261105_01 的 is_top 列）。
    *
-   * 20261105-chenweihua（BP-14）：原型《全部订单》行内与底栏都有「置顶」，
-   * 后端补了 is_top 标记列（迁移 V20261105_01）——
-   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   * 置顶记录在列表里排最前，与 is_key 同性质的全局标志位，不是「个人置顶」。
    */
   isTop?: boolean | null;
 }
@@ -903,9 +830,8 @@ export interface CrmOrderQuery extends CrmBaseQuery {
   /**
    * 创建时间区间（yyyy-MM-dd）。
    *
-   * 20261123-chenweihua：与 dateStart/dateEnd（签单日期 → order_date）分开两对字段 ——
-   * 列表页同时有「签单日期」「创建时间」两个筛选位，共用一个字段时后端只能猜，
-   * 猜错的那一边就是「筛了没反应」。
+   * 与 dateStart/dateEnd（签单日期 → order_date）分开两对字段：
+   * 列表页有「签单日期」「创建时间」两个筛选位，共用一个时后端只能猜。
    */
   createTimeStart?: string | null;
   /** 创建时间上界（含，yyyy-MM-dd） */
@@ -917,11 +843,8 @@ export interface CrmOrderCmd extends Partial<CrmOrderBase> {
 }
 
 /**
- * 订单转移入参。
- *
- * 20261030-chenweihua（BP-09）：与后端 OrderTransferCmd 一一对应。
- * relatedTypes 的取值 = 原型「转移订单」弹窗里「选择类型」的四个选项
- * （商机 / 回款 / 费用 / 发票），勾了哪些就跟着转移哪些。
+ * 订单转移入参，与后端 OrderTransferCmd 一一对应。
+ * relatedTypes 取值见「转移订单」弹窗的四个选项（商机 / 回款 / 费用 / 发票），勾了哪些就跟着转移哪些。
  */
 export interface CrmOrderTransferCmd {
   /** 接收对象 id */
@@ -969,17 +892,14 @@ export interface CrmApprovalQuery extends CrmBaseQuery {
   /**
    * 审批时间区间（BP-03）。
    *
-   * 20261103-chenweihua：原型的九张审批页都有「审批时间」筛选位，
-   * 而契约里只有申请时间一个日期区间位 —— 审批时间此前只能在前端内存里过滤当前这一页。
+   * 契约里原本只有申请时间一个日期区间位；不给这个筛选位就只能前端过滤当前页。
    */
   approveDateStart?: string | null;
   approveDateEnd?: string | null;
   /**
    * 办公申请单专有筛选位（BP-03）。
    *
-   * 20261103-chenweihua：这些字段原先只在 form_data(jsonb) 里，服务端一个都筛不了；
-   * 提升成真实列之后，这里补齐对应入参 ——
-   * 键名与后端 ApprovalQuery 一致。
+   * 这些字段已从 form_data(jsonb) 提升为真实列，键名与后端 ApprovalQuery 一致。
    */
   leaveType?: string | null;
   leaveDays?: number | null;
@@ -1005,18 +925,14 @@ export interface CrmApprovalActionCmd {
 /* 单据详情（BP-04） */
 
 /**
- * 单据域。
- *
- * 20261104-chenweihua（BP-04）：与后端 domain 的 CrmDocDomainEnum 同码。
+ * 单据域，与后端 domain 的 CrmDocDomainEnum 同码。
  */
 export type CrmDocType = 'order' | 'payment' | 'refund' | 'reimbursement' | 'work_order' | 'task';
 
 /**
- * 单据可执行动作。
+ * 单据可执行动作，由服务端按状态算出来下发。
  *
- * 20261104-chenweihua（BP-04）：由服务端按状态算出来下发。
- * 此前按钮显隐全在前端硬编码（订单一张变体表、工单与任务模板里的 v-if），
- * 前端算出来的显隐不是安全边界 —— 猜错状态或直接调接口，服务端照样放行。
+ * 前端显隐不是安全边界：猜错状态或直接调接口，服务端仍按自己的状态校验放行。
  */
 export type CrmDocAction =
   | 'edit'
@@ -1086,10 +1002,7 @@ export interface CrmApprovalFlow {
 }
 
 /**
- * 单据详情（BP-04）。
- *
- * `actions` 是服务端放行的动作集合；`flow` 是审批 / 操作轨迹，
- * 单据动态区直接渲染它，不再在前端硬拼「已提交」「审批结果」两条。
+ * 单据详情（BP-04）：`actions` 是服务端放行的动作集合，`flow` 是审批 / 操作轨迹。
  */
 export interface CrmDocDetail<T = unknown> {
   docType: CrmDocType;
@@ -1119,32 +1032,23 @@ export interface CrmPaymentPlanBase {
   ownerName?: string | null;
   remark?: string | null;
   /**
-   * 回款期次（1 起；同订单内按计划回款日期升序）。
-   *
-   * 20261030-chenweihua（BP-11）：后端补了 period 列并按历史数据回填。
+   * 回款期次（1 起；同订单内按计划回款日期升序），对应后端 period 列。
    */
   period?: number | null;
   /** 归属部门（财务域「下属」页签按此列收敛） */
   deptId?: string | null;
   /**
-   * 未回款金额 = 计划回款金额 − 已回款金额。
-   *
-   * 20261030-chenweihua（BP-11）：派生值，不落库 —— 落库会与源列不同步。
+   * 未回款金额 = 计划回款金额 − 已回款金额；派生值，不落库（落库会与源列不同步）。
    */
   unreceivedAmount?: number | null;
   /**
-   * 逾期天数 = 今天 − 计划回款日期。
-   *
-   * 20261030-chenweihua（BP-11）：派生值；未收齐且计划日已过才有值，否则是 0。
+   * 逾期天数 = 今天 − 计划回款日期；派生值，未收齐且计划日已过才有值，否则是 0。
    */
   overdueDays?: number | null;
   /** 订单总金额（20261030-chenweihua（BP-11）：派生值，取自订单表） */
   orderAmount?: number | null;
   /**
-   * 订单归属人（订单的负责人）。
-   *
-   * 20261030-chenweihua（BP-11）：原型《回款计划》的列是「订单归属人」，
-   * 说的是订单的负责人，与计划自己的负责人可能是不同的人。
+   * 订单归属人（订单的负责人），与计划自己的负责人可能是不同的人。
    */
   orderOwnerName?: string | null;
 }
@@ -1156,10 +1060,9 @@ export interface CrmPaymentPlan extends CrmPaymentPlanBase, CrmAuditFields {
 export interface CrmPaymentPlanQuery extends CrmBaseQuery {
   customerId?: string | null;
   /**
-   * 订单 id。
+   * 订单 id（后端 PaymentPlanQuery.orderId）。
    *
-   * 20261030-chenweihua：后端 PaymentPlanQuery 里有 orderId，
-   * 计划详情页要按订单取全部期次来推导期次序号，前端这边补上这个入参。
+   * 计划详情页要按订单取全部期次来推导期次序号。
    */
   orderId?: string | null;
   status?: CrmPaymentPlanStatus | null;
@@ -1208,18 +1111,15 @@ export interface CrmPaymentBase {
   /**
    * 逾期状态：normal 正常 / overdue 逾期。
    *
-   * 20261030-chenweihua（BP-11）：派生值 —— 该订单的回款计划里有
-   * 「已过计划日且未收齐」的期次即为逾期。
+   * 派生值：该订单的回款计划里有「已过计划日且未收齐」的期次即为逾期。
    */
   overdue?: CrmOverdueStatus | null;
   /** 逾期天数（20261030-chenweihua（BP-11）：派生值，未逾期时是 0） */
   overdueDays?: number | null;
   /**
-   * 是否置顶。
+   * 是否置顶（BP-14，对应迁移 V20261105_01 的 is_top 列）。
    *
-   * 20261105-chenweihua（BP-14）：原型《回款管理》底栏「更多操作⌄」里有「置顶记录」，
-   * 后端补了 is_top 标记列（迁移 V20261105_01）——
-   * 置顶的记录在列表里排最前（与 is_key 重点客户同性质的全局标志位，不是「个人置顶」）。
+   * 置顶记录在列表里排最前，与 is_key 同性质的全局标志位，不是「个人置顶」。
    */
   isTop?: boolean | null;
 }
@@ -1270,10 +1170,7 @@ export interface CrmRefundBase {
   ownerName?: string | null;
   remark?: string | null;
   /**
-   * 退款方式。
-   *
-   * 20261030-chenweihua（BP-11）：取值域与付款方式一致（转账/现金/支票/其它），
-   * 原型《退款管理》的示例值是「现金」。
+   * 退款方式：取值域与付款方式一致（转账 / 现金 / 支票 / 其它）。
    */
   method?: CrmPaymentMethod | null;
   /** 联系人（20261030-chenweihua（BP-11）） */
@@ -1330,10 +1227,7 @@ export interface CrmInvoiceBase {
   /** 归属部门（财务域「下属」页签按此列收敛；20261030-chenweihua（BP-11）） */
   deptId?: string | null;
   /**
-   * 订单归属人（订单的负责人）。
-   *
-   * 20261030-chenweihua（BP-11）：派生值，取自订单表 —— 发票的「订单所属人员」
-   * 与「发票经手人员」是不同的人，不能混用。
+   * 订单归属人（派生值，取自订单表），与「发票经手人员」不是同一个人，不能混用。
    */
   orderOwnerName?: string | null;
 }
@@ -1521,8 +1415,7 @@ export interface CrmTaskCmd extends Partial<CrmTaskBase> {
 }
 
 /**
- * 任务评论（两级回复，免审核）。
- * 20261123-chenweihua：与信息平台文章评论同一套交互，但任务评论不做审核 —— 发表即可见。
+ * 任务评论（两级回复，免审核）：与信息平台文章评论同一套交互，但发表即可见。
  * 标志位 '0'|'1'、附件 JSON 数组文本均与文章评论同口径；likeNum/isZan/replyChildren
  * 由服务端分页时批量装配，前端只读。
  */
@@ -1599,10 +1492,7 @@ export interface CrmWorkReportBase {
   submitterId: string;
   submitterName?: string | null;
   /**
-   * 接收人（BP-13）：这份报告交给谁。
-   *
-   * 20261031-chenweihua：「提交给我的」这一档按它过滤 ——
-   * 在这列加出来之前，后端按什么筛出「提交给我的」根本无从表达。
+   * 接收人（BP-13）：「提交给我的」这一档按它过滤。
    */
   recipientId?: string | null;
   recipientName?: string | null;
@@ -1624,10 +1514,7 @@ export interface CrmWorkReportQuery extends CrmBaseQuery {
   /** 提交人：工作报告列表按「提交给我的 / 我提交的」筛选 */
   submitterId?: string | null;
   /**
-   * 提交关系（BP-13）：三个页签各自的过滤条件。
-   *
-   * 20261031-chenweihua：后端按这个入参分派到提交人 / 接收人 / 部门，
-   * 认不出来的取值会明确报错，不会静默当成「我提交的」。
+   * 提交关系（BP-13）：后端按此分派到提交人 / 接收人 / 部门，取值认不出来会明确报错。
    */
   relation?: CrmWorkReportRelation | null;
 }
@@ -1665,10 +1552,8 @@ export interface CrmTarget extends CrmTargetBase, CrmAuditFields {
 /**
  * 业绩目标查询条件。
  *
- * 20261026-chenweihua：这里的 `scope` 是目标范围（member/dept/company），
- * 与契约 §2.2 的数据范围 `scope`（mine/subordinate/...）不是一回事，
- * 所以要 Omit 掉基类里的那个 —— 否则 TS 报「incorrectly extends」，
- * 目标又是部门级视图、本就不按数据范围收敛。
+ * 这里的 `scope` 是目标范围（member/dept/company），与数据范围 `scope`（mine/subordinate/...）
+ * 不是一回事，所以要 Omit 掉基类里的那个，否则 TS 报 incorrectly extends。
  */
 export interface CrmTargetQuery extends CrmBaseQuery {
   /** 目标范围（成员 / 部门 / 公司）；与数据范围 scope 是两回事 */
@@ -1699,19 +1584,15 @@ export interface CrmCampaignBase {
   content?: string | null;
   summary?: string | null;
   /**
-   * 活动地址 / 预计收入 / 参与人员。
-   *
-   * 20261030-chenweihua：《活动详情》的「概况信息」要展示这三列，
-   * 20261030_01 迁移才补上的库列，此前详情弹窗只能显示「—」。
+   * 活动地址 / 预计收入 / 参与人员，对应 20261030_01 迁移补上的库列。
    */
   address?: string | null;
   expectedIncome?: number;
   participants?: string | null;
   /**
-   * 实际收入 + 总结人、总结时间。
+   * 实际收入 + 总结人、总结时间：只有做过「总结活动」才有值。
    *
-   * 20261030-chenweihua：只有负责人做过「总结活动」才有值，
-   * summaryTime 为空即「尚未总结」—— 据此区分「没总结」与「总结后收益为零」。
+   * summaryTime 为空即尚未总结，据此区分「没总结」与「总结后收益为零」。
    */
   actualIncome?: number;
   summaryBy?: string | null;
@@ -1730,10 +1611,7 @@ export interface CrmCampaign extends CrmCampaignBase, CrmAuditFields {
 export interface CrmCampaignQuery extends CrmBaseQuery {
   status?: CrmCampaignStatus | null;
   /**
-   * 活动类型。
-   *
-   * 20261027-chenweihua：后端 CampaignQuery.campaignType 会真正参与过滤
-   * （营销活动表有 campaign_type 列），前端此前没声明这个入参。
+   * 活动类型：后端 CampaignQuery.campaignType 会真正参与过滤（campaign_type 列）。
    */
   campaignType?: string | null;
 }
@@ -1743,11 +1621,9 @@ export interface CrmCampaignCmd extends Partial<CrmCampaignBase> {
 }
 
 /**
- * 活动总结入参（原型《活动详情》「总结信息」页签）。
+ * 活动总结入参（《活动详情》「总结信息」页签）。
  *
- * 20261030-chenweihua：与 CrmCampaignCmd 分开 ——
- * 总结写的是活动结束后的复盘结论，编辑写的是策划期内容，
- * 两者合成一个接口时「保存编辑」会顺手把总结覆盖掉。
+ * 与 CrmCampaignCmd 分开：合成一个接口时「保存编辑」会顺手把总结覆盖掉。
  */
 export interface CrmCampaignSummaryCmd {
   actualCost?: number | null;
@@ -1756,10 +1632,7 @@ export interface CrmCampaignSummaryCmd {
 }
 
 /**
- * 营销活动日志（详情页「活动日志」页签的流水）。
- *
- * 20261030-chenweihua：这是业务人员在活动页上手写的进展记录，
- * 不是系统操作审计 —— 操作日志另有数据源，两者权限与可删除性都不同。
+ * 营销活动日志（详情页「活动日志」页签）：业务人员手写的进展记录，不是系统操作审计。
  */
 export interface CrmCampaignLog {
   id: string;
@@ -1818,16 +1691,11 @@ export interface CrmCustomerCareBase {
   sendChannel?: string | null;
   /**
    * 接收号码或邮件地址（BP-07）。
-   *
-   * 20261102-chenweihua：原型《祝福记录》与《客户关怀》的「祝福发送记录」页签
-   * 都有这一列，此前后端表上没有对应列，前端只能恒显示「—」。
    */
   receiver?: string | null;
   /**
-   * 发送状态（BP-07）。
-   *
-   * 20261102-chenweihua：sent 发送成功 / failed 发送失败；
-   * null 表示没有发送结果（比如走电话渠道处理的关怀），页面显示「—」。
+   * 发送状态（BP-07）：sent 发送成功 / failed 发送失败；
+   * null 表示没有发送结果（如走电话渠道处理的关怀），页面显示「—」。
    */
   sendStatus?: CrmCareSendStatus | null;
   remark?: string | null;
@@ -1859,10 +1727,7 @@ export interface CrmSmsTaskBase {
   taskName: string;
   content: string;
   /**
-   * 引用的短信模板 id（BP-07）。
-   *
-   * 20261102-chenweihua：原型《新建群发》有「从短信模板库选择」入口，
-   * 《群发详情》也有一行「短信模板」—— 不记它就查不出这单用了哪个模板。
+   * 引用的短信模板 id（BP-07）：不记它就查不出这单用了哪个模板。
    */
   templateId?: string | null;
   targetType?: string | null;
@@ -1889,10 +1754,7 @@ export interface CrmSmsTask extends CrmSmsTaskBase, CrmAuditFields {
 export interface CrmSmsTaskQuery extends CrmBaseQuery {
   status?: CrmMassSendStatus | null;
   /**
-   * 发送人 id。
-   *
-   * 20261027-chenweihua：后端 SmsTaskQuery.creatorId 会真正参与过滤
-   * （群发任务表有 creator_id 列），前端此前没声明这个入参。
+   * 发送人 id：后端 SmsTaskQuery.creatorId 会真正参与过滤（creator_id 列）。
    */
   creatorId?: string | null;
   /** 审核状态筛选（后端 SmsTaskQuery.auditStatus 参与过滤） */
@@ -1955,10 +1817,7 @@ export interface CrmMassSendAuditCmd {
 export type CrmTemplateCategoryType = 'sms' | 'email';
 
 /**
- * 模板分类。
- *
- * 20261102-chenweihua：原型《模板分类管理》面板的表头是 6 列 ——
- * 分类名称 / 模板数量 / 启用分类 / 创建人员 / 创建时间 / 操作。
+ * 模板分类（《模板分类管理》面板 6 列：分类名称 / 模板数量 / 启用分类 / 创建人员 / 创建时间 / 操作）。
  */
 export interface CrmTemplateCategory {
   id: string;
@@ -1966,10 +1825,8 @@ export interface CrmTemplateCategory {
   categoryType: CrmTemplateCategoryType;
   categoryTypeLabel?: string | null;
   /**
-   * 是否启用。
-   *
-   * 20261102-chenweihua：出参是 boolean（契约附录 A.2「标志位 JSON 一律 boolean」），
-   * 库里存的是 char(1) 的 '0' / '1'，换算在服务端做 —— 前端不要再判字符串。
+   * 是否启用：出参是 boolean（契约附录 A.2 标志位一律 boolean），
+   * 库里是 char(1) 的 '0' / '1'，换算在服务端做 —— 前端不要再判字符串。
    */
   enabled: boolean;
   remark?: string | null;
@@ -2003,10 +1860,7 @@ export interface CrmTemplateCategoryCmd {
 }
 
 /**
- * 短信模板。
- *
- * 20261102-chenweihua：原型《短信模板》列表列是
- * 模板内容 / 模板分类 / 创建人员 / 创建时间 / 操作。
+ * 短信模板（列表列：模板内容 / 模板分类 / 创建人员 / 创建时间 / 操作）。
  */
 export interface CrmSmsTemplate {
   id: string;
@@ -2036,10 +1890,7 @@ export interface CrmSmsTemplateCmd {
 }
 
 /**
- * 邮件模板。
- *
- * 20261102-chenweihua：原型《邮件模板》列表列是
- * 模板标题 / 模板正文 / 模板分类 / 创建人员 / 创建时间 / 操作。
+ * 邮件模板（列表列：模板标题 / 模板正文 / 模板分类 / 创建人员 / 创建时间 / 操作）。
  */
 export interface CrmEmailTemplate {
   id: string;
@@ -2074,9 +1925,7 @@ export interface CrmEmailTemplateCmd {
 export type CrmBlessingKind = 'birthday' | 'holiday';
 
 /**
- * 自动祝福的「客户属性」筛选条件。
- *
- * 20261102-chenweihua：全部为 null 表示不限（原型口径：「以上条件留空表示不限」）。
+ * 自动祝福的「客户属性」筛选条件：全部为 null 表示不限。
  */
 export interface CrmBlessingCustomerFilter {
   customerStatus?: string | null;
@@ -2088,9 +1937,7 @@ export interface CrmBlessingCustomerFilter {
 }
 
 /**
- * 自动祝福功能设置。
- *
- * 20261102-chenweihua：对应原型《生日自动祝福功能设置》《节假日自动祝福功能设置》。
+ * 自动祝福功能设置（生日 / 节假日）。
  */
 export interface CrmBlessingConfig {
   id?: string | null;
@@ -2135,9 +1982,7 @@ export interface CrmBlessingConfigCmd {
 export type CrmBlessingDateType = 'solar' | 'lunar';
 
 /**
- * 节假日清单行。
- *
- * 20261102-chenweihua：对应原型《已设置节假日记录》表格行。
+ * 节假日清单行（《已设置节假日记录》表格行）。
  */
 export interface CrmBlessingHoliday {
   id: string;
@@ -2207,10 +2052,7 @@ export interface CrmCallRecordQuery extends CrmBaseQuery {
   bizId?: string | null;
   direction?: CrmCallDirection | null;
   /**
-   * 接通状态。
-   *
-   * 20261027-chenweihua：后端 CallRecordQuery.status 会真正参与过滤
-   * （通话记录表有 status 列），前端此前没声明这个入参。
+   * 接通状态：后端 CallRecordQuery.status 会真正参与过滤（status 列）。
    */
   status?: CrmCallStatus | null;
 }
@@ -2243,11 +2085,7 @@ export interface CrmSmsRecordQuery extends CrmBaseQuery {
   bizId?: string | null;
   status?: CrmSmsSendStatus | null;
   /**
-   * 操作人（发送人）id。
-   *
-   * 20261027-chenweihua：后端 SmsRecordQuery.creatorId 会真正参与过滤
-   * （短信记录表有 creator_id 列），前端此前没声明这个入参，
-   * 导致「发送人员」筛选只能落在前端。
+   * 操作人（发送人）id：后端 SmsRecordQuery.creatorId 会真正参与过滤（creator_id 列）。
    */
   creatorId?: string | null;
 }
@@ -2265,16 +2103,11 @@ export interface CrmImportRecordBase {
   failCount: number;
   status: CrmRecordStatus;
   /**
-   * 导入模板键（BP-06）。
-   *
-   * 20261102-chenweihua：与 module 分开 —— module 是「导进哪个业务域」，
-   * templateKey 是「按哪张模板解析」。
+   * 导入模板键（BP-06）：module 指「导进哪个业务域」，templateKey 指「按哪张模板解析」。
    */
   templateKey?: string | null;
   /**
-   * 解析后的行数据（BP-06）。
-   *
-   * 后端出参是 JSON 数组文本被服务端还原成数组，前端直接当数组用。
+   * 解析后的行数据（BP-06）：后端已把 JSON 数组文本还原成数组，前端直接当数组用。
    */
   previewPayload?: CrmImportPreviewRow[] | null;
   /** 逐行错误（BP-06）：[{row, field, message}] */
@@ -2294,9 +2127,7 @@ export interface CrmImportRecordQuery extends CrmBaseQuery {
   module?: string | null;
   status?: CrmRecordStatus | null;
   /**
-   * 操作人 id（后端 ImportRecordQuery.creatorId 会真正参与过滤）。
-   *
-   * 20261027-chenweihua：前端此前没声明这个入参，「操作人员」筛选只能落在前端。
+   * 操作人 id：后端 ImportRecordQuery.creatorId 会真正参与过滤。
    */
   creatorId?: string | null;
 }
@@ -2308,13 +2139,9 @@ export interface CrmImportRecordCmd extends Partial<CrmImportRecordBase> {
 /* 批量导入流程（BP-06） */
 
 /**
- * 一行的校验 / 入库提示（BP-06）。
+ * 一行的校验 / 入库提示（BP-06），带行号以便用户按 Excel 行定位问题。
  *
- * 20261102-chenweihua：带行号是因为用户手上是一份 Excel，
- * 他唯一能定位问题的办法就是「第几行、哪一列、为什么」。
- *
- * 严重级别分两级：`error` 致命（该行不入库）/
- * `warning` 提醒（该行仍会入库，如同名客户会被更新）。
+ * 严重级别：`error` 致命（该行不入库）/ `warning` 提醒（该行仍会入库，如同名客户会被更新）。
  */
 export interface CrmImportError {
   /** 行号（从 1 开始，与预览表格的行号一致） */
@@ -2328,10 +2155,7 @@ export interface CrmImportError {
 }
 
 /**
- * 预览行（BP-06）。
- *
- * 后端把解析出的行存成「列下标 → 值」的映射，
- * 前端按模板列顺序读，所以这里用「下标字符串 → 值」。
+ * 预览行（BP-06）：后端存「列下标 → 值」，前端按模板列顺序读，故键为下标字符串。
  */
 export type CrmImportPreviewRow = Record<string, string | null>;
 
@@ -2351,20 +2175,15 @@ export interface CrmImportTemplate {
   columns: CrmImportColumn[];
   mapping: Record<string, string>;
   /**
-   * 本模块的导入规则提示（BP-06）。
-   *
-   * 20261102-chenweihua：判重口径每个模块不一样（客户按名称、联系人按手机号），
+   * 本模块的导入规则提示（BP-06）：判重口径每个模块不同（客户按名称、联系人按手机号），
    * 提示由后端给，前端不按模块硬编码。
    */
   tips?: string[];
 }
 
 /**
- * 批量导入模块清单项（BP-06）。
- *
- * 20261102-chenweihua：后端声明「哪些域有导入按钮、哪些真接了导入」，
- * 前端据此决定按钮给不给点 —— 未接入的域按钮直接禁用并写清原因，
- * 不给点了只得到一句「尚未接入」的死入口。
+ * 批量导入模块清单项（BP-06）：后端声明哪些域真接了导入，
+ * 前端据此决定按钮给不给点，未接入的禁用并写清原因。
  */
 export interface CrmImportModule {
   module: string;
@@ -2373,11 +2192,8 @@ export interface CrmImportModule {
 }
 
 /**
- * 导入预览结果（BP-06）。
- *
- * 20261102-chenweihua：「正常条数」与「异常条数」是这一批行里有几个没问题，
- * 不是「最终能导进去几条」—— 最终入库数在 {@link CrmImportCommit} 里，
- * 两者可能不等（入库阶段还会遇到唯一键冲突）。
+ * 导入预览结果（BP-06）：正常 / 异常条数指本批行的校验结果，不是最终能导进去几条，
+ * 最终入库数见 {@link CrmImportCommit}（两者可能不等，入库阶段还会遇到唯一键冲突）。
  */
 export interface CrmImportPreview {
   importId: string;
@@ -2392,9 +2208,7 @@ export interface CrmImportPreview {
 }
 
 /**
- * 导入入库结果（BP-06）。
- *
- * successCount + failCount = totalCount —— 每行都有明确归宿。
+ * 导入入库结果（BP-06）：successCount + failCount = totalCount，每行都有明确归宿。
  */
 export interface CrmImportCommit {
   importId: string;
@@ -2427,9 +2241,7 @@ export interface CrmExportRecordQuery extends CrmBaseQuery {
   module?: string | null;
   status?: CrmRecordStatus | null;
   /**
-   * 操作人 id（后端 ExportRecordQuery.creatorId 会真正参与过滤）。
-   *
-   * 20261027-chenweihua：前端此前没声明这个入参，「操作人员」筛选只能落在前端。
+   * 操作人 id：后端 ExportRecordQuery.creatorId 会真正参与过滤。
    */
   creatorId?: string | null;
 }
@@ -2439,10 +2251,7 @@ export interface CrmExportRecordCmd extends Partial<CrmExportRecordBase> {
 }
 
 /**
- * 导出任务（原型「导出处理中」面板）
- *
- * 20261026-chenweihua：全量导出是异步任务 ——
- * 后端先把记录建成 processing 并立刻返回 id，文件在后台生成，
+ * 导出任务（「导出处理中」面板）：全量导出是异步任务，后端先建成 processing 并返回 id，
  * 前端轮询 detail 看 progress 到 100 后才出现「下载导出文件」。
  */
 export interface CrmExportTask {
@@ -2485,12 +2294,9 @@ export interface CrmExportTaskColumn {
   /** 表头文案 */
   title: string;
   /**
-   * 这一列的码 → 文案表。
-   *
-   * 20261103-chenweihua（BP-10）：导出文件必须与屏幕所见一致。
-   * 有些码在全局状态码表里是另一个含义（变更类型的 'transfer' 是「转移」，
-   * 付款方式的 'transfer' 是「转账」），所以由前端把这一列自己的中文表一起传下来 ——
-   * 前端渲染这一列用的就是这张表，不存在两侧各维护一份的问题。
+   * 这一列的码 → 文案表（BP-10）：导出文件必须与屏幕所见一致。
+   * 同一个码在不同列含义不同（变更类型的 'transfer' 是「转移」，付款方式是「转账」），
+   * 所以由前端把这一列自己的中文表一起传下来，避免两侧各维护一份。
    */
   labels?: Record<string, string>;
 }
@@ -2539,12 +2345,8 @@ export interface CrmPerformanceVO {
 }
 
 /**
- * 销售排名。
- *
- * 20261031-chenweihua：原来只有 rank / ownerId / ownerName / deptName / amount / count 六项，
- * 8 个指标集里 7 个拿不到自己的口径（后端全回落成成交额排行）。
- * 现在每个指标集需要的数都由后端按自己的口径返回，
- * 与该指标无关的字段是 null（页面上显示「—」，不是 0）。
+ * 销售排名：各指标集由后端按自己的口径返回，
+ * 与该指标无关的字段是 null（页面显示「—」，不是 0）。
  */
 export interface CrmRankVO {
   rank: number;
@@ -2618,14 +2420,9 @@ export interface CrmRankVO {
 }
 
 /**
- * 员工绩效（原型《员工绩效》20 列）。
+ * 员工绩效（原型 20 列），由 `GET /crm/stat/employee-performance` 一次给出。
  *
- * 20261031-chenweihua（BP-05）：原先这一页是拿销售排名端点的三个口径在前端拼出来的，
- * 20 列里只能填出 6 列，其余永远显示「—」。现在由 `GET /crm/stat/employee-performance`
- * 一次给出。
- *
- * 缺数的字段一律是 `null`（页面上显示「—」），不是 0 ——
- * 填 0 等于对外宣称「这一项是 0」，与「这一项没有数据」是两回事。
+ * 缺数的字段一律是 `null`（页面显示「—」），不是 0 —— 「没有数据」与「这项真的是 0」是两回事。
  */
 export interface CrmEmployeePerformanceVO {
   ownerId: string;
@@ -2671,17 +2468,10 @@ export interface CrmEmployeePerformanceVO {
 }
 
 /**
- * 业绩提成（原型《业绩提成》）。
+ * 业绩提成，由 `GET /crm/stat/commission` 一次给出。
  *
- * 20261031-chenweihua（BP-05a-2）：原先这一页是拿销售排名端点的两个口径在前端拼出来的，
- * 「回款金额 / 提成合计」两列永远显示「—」。现在由 `GET /crm/stat/commission` 一次给出。
- *
- * <p>行粒度 = 人 × 月：原型的「时间」列写的是月份（yyyy-MM），
- * 所以每一行是「某个人在某一个月的提成」，不是「某个人一条」——
- * 不按月拆，几个月的回款会被并成一行，算比例时落在错误的档位上。
- *
- * <p>缺数的字段一律是 `null`（页面上显示「—」），不是 0 ——
- * 填 0 等于对外宣称「这一项是 0」，与「这一项没有数据」是两回事。
+ * 行粒度 = 人 × 月：不按月拆，几个月的回款会被并成一行，算比例时落在错误的档位上。
+ * 缺数的字段一律是 `null`（页面显示「—」），不是 0。
  */
 export interface CrmCommissionVO {
   /** 员工 id（雪花 id，JSON 侧为字符串） */
@@ -2732,13 +2522,7 @@ export interface CrmSummaryVO {
   /**
    * 考勤数（打卡记录总数，事实源是宿主 attendance_checkin_record）。
    *
-   * 20261026-chenweihua：CRM 的 27 张表里没有考勤数据源，
-   * 后端只能返回 null —— 声明成 number 会让前端把 null 当 0 渲染成「本期无人打卡」，
-   * 那是在替后端宣称一个它根本算不出来的结论。故这里是 number | null。
-   *
-   * 20261031-chenweihua（BP-05 收尾）：事实源已确定在宿主 attendance 模块，
-   * 后端已能给出真实条数；保留 number | null 是因为「源不可用」仍要能表达成 null，
-   * 前端要显示「—」而不是假 0。
+   * 类型保留 number | null：源不可用时要以 null 表达，前端显示「—」而不是假 0。
    */
   attendanceCount: number | null;
   workOrderCount: number;
@@ -2748,12 +2532,8 @@ export interface CrmSummaryVO {
 }
 
 /**
- * 通用报表端点的列定义。
- *
- * 20261026-chenweihua：原型的报表页有 50 张上下，列各不相同。
- * 若每张报表各写一个接口，Controller / Application / Repository 要为每张报表各写一套，
- * 那是 50 份几乎一样的代码；改为「一个端点 + report key」后，
- * 后端按 key 分派取数逻辑，前端按 key 拿列定义与行数据。
+ * 通用报表端点的列定义：一个端点 + report key，后端按 key 分派取数逻辑，
+ * 避免为 50 张报表各写一套 Controller / Application / Repository。
  */
 export interface CrmReportColumnVO {
   /** 列字段 key */
@@ -2765,10 +2545,7 @@ export interface CrmReportColumnVO {
 }
 
 /**
- * 通用报表的一行。
- *
- * 20261026-chenweihua：用 Record 而不是为每张报表定义一个 interface ——
- * 报表的行是「动态列」，用固定 interface 就得为 50 张报表写 50 个 interface 且没法复用。
+ * 通用报表的一行：报表的列是动态的，用固定 interface 就得为每张报表写一个且无法复用。
  */
 export type CrmReportRow = Record<string, unknown>;
 
@@ -2805,10 +2582,7 @@ export interface CrmReportVO {
 /* BP-13：三个聚合端点 + 产品主数据 */
 
 /**
- * 客户成交率分析（按月一行）。
- *
- * 20261031-chenweihua：三个比率的分母不同时，分母为 0 时后端返回 null，
- * 页面显示「—」而不是 0 ——「没有分母」和「比率真的是 0」是两回事。
+ * 客户成交率分析（按月一行）：分母为 0 时后端返回 null，页面显示「—」而不是 0。
  */
 export interface CrmDealRateVO {
   /** 统计月份（yyyy-MM） */
@@ -2894,10 +2668,8 @@ export interface CrmProductCmd {
 }
 
 /**
- * 工作报告的提交关系。
- *
- * 20261031-chenweihua（BP-13）：三个页签各自是一种业务视角，
- * 不是同一条数据的归属筛选 —— 后端按这个入参分派到提交人 / 接收人 / 部门。
+ * 工作报告的提交关系（BP-13）：三个页签各是一种业务视角，不是同一条数据的归属筛选，
+ * 后端按此分派到提交人 / 接收人 / 部门。
  */
 export type CrmWorkReportRelation = 'submitted' | 'received' | 'subordinate';
 
@@ -2910,21 +2682,14 @@ export type CrmLeadStatus = 'new' | 'following' | 'converted' | 'invalid';
 /**
  * 跟进 / 任务等子单据可挂靠的业务对象。
  *
- * 20261030-chenweihua：补 `campaign` —— 活动详情的「任务记录」页签要列出挂在活动下的任务，
- * 任务的 biz_type 就得能取这个值。库里该列是 varchar(32)，后端按字符串透传，无需迁移。
- *
- * 20261102-chenweihua（BP-12）：补 `contact` —— 跟进现在可以直接挂在联系人名下
- * （后端 FollowBizTypeEnum 加了 CONTACT），
- * 联系人详情页的「写跟进」写的就是这一类。
+ * 含 `campaign`（活动下的任务）与 `contact`（跟进可直接挂在联系人名下，后端 FollowBizTypeEnum 有 CONTACT）；
+ * 库里该列是 varchar(32)，后端按字符串透传，无需迁移。
  */
 export type CrmBizType = 'lead' | 'customer' | 'contact' | 'opportunity' | 'order' | 'campaign';
 export type CrmFollowType = 'visit' | 'phone' | 'wechat' | 'sms' | 'email' | 'qq' | 'other';
 export type CrmGender = 'male' | 'female' | 'unknown';
 /**
- * 商机销售阶段。
- *
- * 20261026-chenweihua：与原型《CRM 中台-开发级功能清单》§6 对齐 ——
- * 初步洽谈 → 深入沟通 → 产品报价 → 成交商机 / 流失商机。
+ * 商机销售阶段：初步洽谈 → 深入沟通 → 产品报价 → 成交商机 / 流失商机。
  * 原型的「需求确认」「谈判中」合并为「深入沟通」，漏斗才是一层一层的。
  */
 export type CrmOpportunityStage = 'initial' | 'communicate' | 'quote' | 'won' | 'lost';
@@ -2936,26 +2701,19 @@ export type CrmApprovalBizType =
   'order' | 'payment' | 'refund' | 'reimbursement' | 'leave' | 'travel' | 'loan' | 'request' | 'visit';
 export type CrmApprovalStatus = 'approving' | 'approved' | 'rejected' | 'revoked' | 'returned';
 /**
- * 财务单据状态（回款 / 退款 / 报销）。
- *
- * 20261026-chenweihua：三张单据的状态机「同订单审批模式」，
- * 比审批单多一个「未提交」草稿态 —— 草稿是单据自己的状态，还没产生审批单，
- * 所以不能塞进 CrmApprovalStatus（那是审批单的状态取值）。
+ * 财务单据状态（回款 / 退款 / 报销）：比审批单多一个「未提交」草稿态，
+ * 草稿是单据自己的状态、还没产生审批单，所以不能塞进 CrmApprovalStatus。
  */
 export type CrmFinanceDocStatus = 'unsubmitted' | CrmApprovalStatus;
 export type CrmApprovalAction = 'approved' | 'rejected' | 'returned';
 export type CrmPaymentPlanStatus = 'pending' | 'partial' | 'received' | 'overdue';
 export type CrmPaymentMethod = 'transfer' | 'cash' | 'check' | 'other';
 /**
- * 回款类型（20261030-chenweihua（BP-11））。
- *
- * full 全款 = 本笔回款金额 ≥ 订单总金额；partial 部分回款 = 不足订单总金额。
+ * 回款类型（BP-11）：full 全款 = 本笔回款金额 ≥ 订单总金额；partial 部分回款 = 不足订单总金额。
  */
 export type CrmPaymentType = 'full' | 'partial';
 /**
- * 逾期状态（20261030-chenweihua（BP-11））。
- *
- * overdue 逾期 = 该订单的回款计划里有「已过计划日且未收齐」的期次。
+ * 逾期状态（BP-11）：overdue 逾期 = 该订单的回款计划里有「已过计划日且未收齐」的期次。
  */
 export type CrmOverdueStatus = 'normal' | 'overdue';
 export type CrmInvoiceType = 'special' | 'normal' | 'electronic';
@@ -2977,17 +2735,13 @@ export type CrmCampaignStatus = 'not_started' | 'doing' | 'finished' | 'locked' 
 export type CrmCareType = 'birthday' | 'holiday';
 export type CrmCareStatus = 'unhandled' | 'handled' | 'ignored' | 'expired';
 /**
- * 祝福发送状态（BP-07）。
- *
- * 20261102-chenweihua：sent 发送成功 / failed 发送失败；
+ * 祝福发送状态（BP-07）：sent 发送成功 / failed 发送失败；
  * null 表示没有发送结果（页面显示「—」）。
  */
 export type CrmCareSendStatus = 'sent' | 'failed';
 export type CrmMassSendStatus = 'draft' | 'pending_audit' | 'audit_failed' | 'pending_send' | 'sent';
 /**
- * 群发审核状态筛选档位。
- *
- * 20261027-chenweihua：后端群发状态把「审核结论」与「发送进度」揉在一个字段里，
+ * 群发审核状态筛选档位：后端群发状态把「审核结论」与「发送进度」揉在一个字段里，
  * 所以审核页需要单独一个筛选维度（all=排除草稿 / pending=待审核 / approved=已通过 / rejected=已否决）。
  */
 export type CrmMassSendAuditStatus = 'all' | 'pending' | 'approved' | 'rejected';
@@ -3129,7 +2883,7 @@ export const CRM_PAYMENT_METHOD_LABEL: Record<CrmPaymentMethod, string> = {
 };
 
 /**
- * 回款类型 label（20261030-chenweihua（BP-11））。
+ * 回款类型 label（BP-11）。
  */
 export const CRM_PAYMENT_TYPE_LABEL: Record<CrmPaymentType, string> = {
   full: '全款',
@@ -3137,7 +2891,7 @@ export const CRM_PAYMENT_TYPE_LABEL: Record<CrmPaymentType, string> = {
 };
 
 /**
- * 逾期状态 label（20261030-chenweihua（BP-11））。
+ * 逾期状态 label（BP-11）。
  */
 export const CRM_OVERDUE_STATUS_LABEL: Record<CrmOverdueStatus, string> = {
   normal: '正常',
@@ -3260,10 +3014,8 @@ export const CRM_CARE_STATUS_LABEL: Record<CrmCareStatus, string> = {
 };
 
 /**
- * 祝福发送状态文案（BP-07）。
- *
- * 20261102-chenweihua：sent / failed 与后端 BlessingSendStatusEnum 一致，
- * 也与群发任务状态里的 sent 同一套口径。
+ * 祝福发送状态文案（BP-07）：sent / failed 与后端 BlessingSendStatusEnum、
+ * 群发任务状态里的 sent 同一套口径。
  */
 export const CRM_CARE_SEND_STATUS_LABEL: Record<CrmCareSendStatus, string> = {
   sent: '发送成功',

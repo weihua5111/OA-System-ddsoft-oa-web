@@ -9,7 +9,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { NConfigProvider, useMessage } from 'naive-ui';
 import type { GlobalThemeOverrides } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
-import { demoMode } from './demo/mode';
+import { demoMode, demoSupported } from './demo/mode';
 import { setDemo } from './demo/source';
 import AnswerSidebar from './components/AnswerSidebar.vue';
 import AnswerTopbar from './components/AnswerTopbar.vue';
@@ -74,7 +74,7 @@ function openTheme(): void {
         @open-theme="openTheme"
       />
 
-      <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">
+      <NAlert v-if="demoSupported && !demoMode" type="warning" :bordered="false" class="backend-banner">
         演示数据已关闭，当前使用后台服务；接口异常时展示空态，不自动回退演示数据。
       </NAlert>
 
@@ -187,5 +187,21 @@ function openTheme(): void {
   overflow-y: auto;
   /* 页面根自带 16px 内边距（广场/提问/详情/我的/管理），这里不再叠加，避免双重留白 */
   padding: 0;
+}
+
+/* 窄屏：侧栏变顶部导航条，整体改纵向布局 */
+@media (max-width: 860px) {
+  .answer-app {
+    flex-direction: column;
+    padding: 8px;
+  }
+
+  .answer-main {
+    min-height: 0;
+  }
+
+  .backend-banner {
+    margin: 8px 12px 0;
+  }
 }
 </style>

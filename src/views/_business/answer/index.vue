@@ -42,6 +42,8 @@ const status = ref<string | null>(null);
 const keyword = ref(typeof route.query.keyword === 'string' ? route.query.keyword : '');
 const searchInput = ref(keyword.value);
 const loading = ref(false);
+/** 与空态区分：接口失败（网络/403/5xx）不能显示成「还没有问题」 */
+const loadError = ref(false);
 
 const statusOptions = [
   { label: '全部状态', value: '' },
@@ -115,11 +117,13 @@ async function loadList() {
   if (seq !== loadSeq) return;
   loading.value = false;
   if (error) {
-    // 错误提示由统一 request 全局弹出，这里只清空展示空态，不吞错也不造假数据
+    // 错误提示由统一 request 全局弹出，这里只清空展示错误态（可重试），不吞错也不造假数据
     list.value = [];
     total.value = 0;
+    loadError.value = true;
     return;
   }
+  loadError.value = false;
   list.value = data.rows;
   total.value = data.total;
 }
@@ -335,11 +339,19 @@ function goAsk() {
 
           <div v-else class="q-list">
             <div v-if="!list.length" class="answer-empty">
-              <span>{{ hasFilter ? '没有符合条件的问题' : '还没有问题，来提第一个问' }}</span>
-              <div class="empty-actions">
-                <NButton v-if="hasFilter" size="small" @click="clearFilters">清除筛选</NButton>
-                <NButton type="primary" size="small" @click="goAsk">去提问</NButton>
-              </div>
+              <template v-if="loadError">
+                <span>问题列表加载失败，可能是网络异常或暂无访问权限</span>
+                <div class="empty-actions">
+                  <NButton size="small" @click="loadList">重试</NButton>
+                </div>
+              </template>
+              <template v-else>
+                <span>{{ hasFilter ? '没有符合条件的问题' : '还没有问题，来提第一个问' }}</span>
+                <div class="empty-actions">
+                  <NButton v-if="hasFilter" size="small" @click="clearFilters">清除筛选</NButton>
+                  <NButton type="primary" size="small" @click="goAsk">去提问</NButton>
+                </div>
+              </template>
             </div>
             <QuestionCard
               v-for="question in list"

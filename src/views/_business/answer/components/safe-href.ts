@@ -11,8 +11,12 @@ export function safeHref(url: string | null | undefined): string {
     .filter(ch => ch.charCodeAt(0) > 0x20)
     .join('');
   if (/^https?:\/\//i.test(normalized)) return raw;
-  // 其余显式协议（javascript:/data:/vbscript: 等）与协议相对 //（协议随页面、指向外站）一律拒绝
-  if (/^[a-z][a-z0-9+.-]*:/i.test(normalized) || normalized.startsWith('//')) return '';
+  // 其余显式协议（javascript:/data:/vbscript: 等）与协议相对入口一律拒绝。
+  // 前两位是斜杠/反斜杠任意组合都要拒：浏览器对特殊协议把 \ 当 /，/\evil.com、\/evil.com 都等于 //evil.com
+  const lead = normalized.slice(0, 2);
+  if (/^[a-z][a-z0-9+.-]*:/i.test(normalized) || (lead.length === 2 && /^[\\/]{2}$/.test(lead))) {
+    return '';
+  }
   // 剩下的是站内相对路径（/path 或 path），无协议不可触发脚本执行
   return raw;
 }

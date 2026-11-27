@@ -1,14 +1,7 @@
 /**
- * 协同任务管理系统 - API 层（阶段二：对接真实后端）
- *
- * 设计说明（§13.4 Mock-First → 20261115 生产化收口，优化清单 P0-01/02）：
- * - 全部函数对接真实后端 /oa/task/* 接口（对应 §2.5 后端现状盘点）；
- * - 请求失败（未实现/网络异常/鉴权失败）一律上抛：全局拦截器报错 + 调用方空态，
- *   不再静默回退内存 Mock——旧兜底会在后端故障时展示「张伟/李娜」假任务且无提示，
- *   用户无法信任界面任何数字（写接口兜底更是「提示成功但库里没有」的假成功）；
- * - 演示层已于 20261116 重构 T0-08 整体移除（规范禁 mock 兜底/演示开关进生产）；
- * - 后端 VO 与前端模型存在字段差异，由下方映射层统一转换（状态/优先级整数→枚举、
- *   ownerId→assigneeId、MyBatis-Plus 分页 records/total→ 前端 list/total、人名 ID→展示名等）。
+ * 协同任务管理系统 - API 层：全部对接真实后端 /oa/task/* 接口，请求失败一律上抛，禁止回退 Mock。
+ * 后端 VO 与前端模型字段差异由下方映射层统一转换（状态/优先级整数→枚举、ownerId→assigneeId、
+ * MyBatis-Plus 分页 records/total→前端 list/total、人名 ID→展示名等）。
  */
 import { request as flatRequest } from '@/service/request';
 import { uploadFile } from '@/service/api/system/personal-setting';
@@ -61,19 +54,8 @@ import type {
 
 /**
  * 解包后的请求函数，调用签名与 `@/service/request` 的 request 完全一致。
- *
- * 为什么：本项目的 request 由 createFlatRequest 创建，它把成功与失败都 resolve 成
- * `{ data, error, response }` 包装对象（仅后端业务 code 非 0/200 才 re-throw）。
- * 本文件原先直接把该包装当业务数据使用（`mapTask(page)` / `mapTask(list)` / `String(id)`），
- * 由此产生两个必现故障：
- * 1) 后端已正常返回，前端拿到的却是包装对象，字段全部 undefined —— 任务列表恒空、
- *    新建/更新后回显的是一串垃圾数据，姓名退化为「用户N」；
- * 2) HTTP 401/403/400 与网络异常同样是 resolved 结果，`realCall` 的 catch 永不触发，
- *    于是「后端报错、前端仍提示成功」，Mock 兜底也形同虚设（增删改查无法验证真实落库）。
- * 故在此一次性解包：error 非空即抛出（让 realCall 按原设计回退 Mock 并暴露失败），
- * 成功时只返回内层 data，使后续 `.then(vo => mapTask(vo))` 拿到真实 VO/IPage/ID。
- *
- * 20261023-chenweihua
+ * request 由 createFlatRequest 创建，成功与失败都 resolve 成 `{ data, error, response }` 包装，
+ * 故此处 error 非空即抛出、成功只返回内层 data，否则字段全 undefined 且 HTTP 错误被吞。
  */
 async function request<T = unknown>(config: Parameters<typeof flatRequest>[0]): Promise<T> {
   assertNoMockId(config);
@@ -83,9 +65,8 @@ async function request<T = unknown>(config: Parameters<typeof flatRequest>[0]): 
 }
 
 /**
- * 任务接口 URL 中允许出现的静态片段（其余非数字片段一律视为 ID）。
- * 取自本文件用到的全部 /oa/task/* 模板，新增接口时若引入了新的静态片段，
- * 需要同步登记，否则该接口会被假 ID 闸门误拦。
+ * 任务接口 URL 中允许出现的静态片段（其余非数字片段一律视为 ID）；
+ * 新增接口若引入新片段需同步登记，否则会被假 ID 闸门误拦。
  */
 const TASK_URL_STATIC_SEGMENTS = new Set([
   'acceptance',
@@ -139,17 +120,8 @@ const TASK_URL_STATIC_SEGMENTS = new Set([
 ]);
 
 /**
- * 假 ID 闸门：请求既没被 Mock 拦住、又带着演示数据的 ID 时，直接本地失败。
- *
- * 为什么放在这一层：模块里近 80 个接口都从这里出去，逐个函数加判断既啰嗦又容易漏；
- * 而「Mock 列表 → 点开详情 → 请求 t211」这条链路正是后台报错刷屏的来源
- * （/oa/task/detail/t211、/oa/task/log/task/t211、/oa/task/children/t211…）。
- * 放在唯一出口后行为也自然：读接口抛错 → realCall 回退 Mock，页面照常显示；
- * 写接口抛错 → strictCall 上抛，用户看到明确提示，而不是「提示成功但库里没有」。
- *
- * 判据是「URL 路径里出现非数字、且不在静态片段白名单里的段」：
- * Mock 数据集的任务 ID 有两种形态——种子数据的 t1/t211/u1，以及运行时生成的 m1mf3k2j，
- * 只有按「白名单外非数字」来判才能两种都拦住；后端主键是 bigint，天然只有数字。
+ * 假 ID 闸门：任务接口 URL 路径里出现非数字、且不在静态片段白名单中的段时本地抛错
+ * （后端主键是 bigint，数字才是真实 ID）。
  */
 function assertNoMockId(config: Parameters<typeof flatRequest>[0]): void {
   const url = String(config.url ?? '');
@@ -193,11 +165,8 @@ const STATUS_ENUM = Object.entries(STATUS_INT).reduce<Record<string, number>>((a
 }, {});
 
 /**
- * 前端状态枚举 → 后端状态整数（供跨模块复用）
- *
- * 20261108-chenweihua：超级表单实例的「任务」tab 复用了任务列表页的查询条，
- * 筛选条件要原样交给后端做 SQL 过滤，而数据库 collab_task.status 存的是整数。
- * 这份映射只此一份，别处再写一遍必然对不上。
+ * 前端状态枚举 → 后端状态整数（供跨模块复用）。
+ * 数据库 collab_task.status 存整数，超级表单实例「任务」tab 的筛选条件需原样上送，只保留这一份映射。
  */
 export function taskStatusToBackend(status: TaskStatus): number | undefined {
   return STATUS_ENUM[status];
@@ -210,14 +179,8 @@ function ok<T>(data: T, message = 'success'): ApiResult<T> {
 
 /**
  * 出站：日期选择器文本 → 后端 LocalDateTime 文本（补全时分秒）。
- *
- * 为什么：NDatePicker `value-format="yyyy-MM-dd"` 只产出纯日期串，而后端 Jackson 3
- * 全局 `LocalDateTimeDeserializer(DATETIME_FORMAT)` 严格按 "yyyy-MM-dd HH:mm:ss" 解析，
- * 纯日期串会被判为非法 → HTTP 400；又因 `realCall` 把任意异常（含 400）静默回退到 Mock，
- * 表现为「页面提示创建成功但实际未落库」。故统一起始补 00:00:00、结束补 23:59:59，
- * 已是完整时间（长度 > 10）的原样返回，兼容日历拖拽等其它来源。
- *
- * 20261022-chenweihua
+ * NDatePicker `value-format="yyyy-MM-dd"` 只产出纯日期串，而后端严格按 "yyyy-MM-dd HH:mm:ss" 解析，否则 400；
+ * 故起始补 00:00:00、结束补 23:59:59，已是完整时间（长度 > 10）的原样返回。
  */
 function toBackendDt(v?: string, endOfDay = false): string | undefined {
   if (!v) return undefined;
@@ -226,11 +189,7 @@ function toBackendDt(v?: string, endOfDay = false): string | undefined {
 
 /**
  * 入站：后端 LocalDateTime 文本 → 选择器/日历用的纯日期串（截取前 10 位）。
- *
- * 为什么：与 `value-format="yyyy-MM-dd"` 对齐形成可往返闭环，并使 FullCalendar 按
- * 全天事件解析（带空格的 "yyyy-MM-dd HH:mm:ss" 非 ISO，跨引擎解析不一致）。
- *
- * 20261022-chenweihua
+ * 与选择器 value-format 对齐形成往返闭环，并使 FullCalendar 按全天事件解析（带空格的串非 ISO）。
  */
 function toPickerDate(v?: unknown): string | undefined {
   return v == null || v === '' ? undefined : String(v).slice(0, 10);
@@ -238,44 +197,27 @@ function toPickerDate(v?: unknown): string | undefined {
 
 /**
  * 读请求通道：失败原样上抛（全局拦截器报错 + 调用方空态），绝不回退 Mock。
- * 20261115-chenweihua P0-01：原 catch→mockFn 的静默兜底已移除，理由见文件头。
  */
 async function realCall<T>(promise: Promise<T>): Promise<ApiResult<T>> {
-  // 20261023-chenweihua 为什么先等姓名缓存：读接口的返回几乎都要把后端 userId 反查成姓名
-  // （mapTask / mapReport / mapCheckRecord / 汇报统计…），而这份缓存原先只在详情面板挂载时按需拉取，
-  // 列表首屏必然早于它完成，于是看板卡片上出现「用户1」。放在这个唯一出口处统一预热：
-  // 入参 promise 已由调用方创建、请求已并发发出，故不会额外增加一帧等待；缓存命中时这里等同于
-  // 已完成的 Promise，全站只会真正发出一次 /admin/userselector/list。fetchUsers 自身不走 realCall，
-  // 不存在递归；其内部已 try/catch，绝不会 reject，因此预热失败也不会影响本请求。
+  // 先预热 userId→姓名 缓存：读接口的返回几乎都要反查姓名，否则首屏显示「用户1」；
+  // 入参 promise 已并发发出故不增加等待，缓存命中时等同已完成 Promise，全站只发一次 /admin/userselector/list。
+  // fetchUsers 不走 realCall 且内部已 try/catch，不会递归、不会 reject。
   await ensureUserNames();
   return ok(await promise);
 }
 
 /**
  * 严格请求：失败直接上抛，绝不回退 Mock —— 所有写接口（新建/更新/删除/状态/进度/转派）必须走这里。
- *
- * 为什么：`realCall` 的兜底对读接口只是「少点数据」，对写接口却是「说谎」：
- * 后端 400/401/403/500 时它返回 Mock 里的一条假任务，调用方照常提示「任务已创建」，
- * 而库里根本没有这条记录；紧接着列表按真实后端刷新，用户就看到「新建完列表反而没数据」
- * 这种无法自查的假象。去掉兜底后失败会原样上抛，由全局拦截器 `showErrorMsg` 报出
- * 具体原因（HTTP 码 + 接口 + 后端 msg），调用方的成功提示也就不会被误触发。
- *
- * 20261023-chenweihua
+ * Mock 兜底对写接口等于「提示已成功、库里却没有」，失败须原样抛给全局拦截器报出具体原因。
  */
 async function strictCall<T>(promise: Promise<T>, message?: string): Promise<ApiResult<T>> {
   return ok(await promise, message);
 }
 
 /**
- * 后端 OaTaskVO → 前端 Task
- * 说明：后端不返回姓名类字段（ownerName/creatorName），此处以传入的
- * nameResolver 从用户映射解析；解析不到时回退为「ID」占位，不影响功能。
- */
-/**
  * 后端任务 VO → 前端 Task 契约。
- * 20261108-chenweihua：导出给超级表单实例详情页的「任务」tab 复用——
- * 状态枚举翻译、层级基数、日期截断这些转换必须只有一份实现，
- * 否则实例 tab 与原任务列表页会显示成两回事。
+ * 20261108-chenweihua：导出给超级表单实例「任务」tab 复用，转换逻辑必须只有一份实现。
+ * 后端不返回 ownerName/creatorName，由传入的 nameOf 从用户映射解析，解析不到回退「用户N」占位。
  */
 export function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
   const ownerId = vo?.ownerId != null ? String(vo.ownerId) : undefined;
@@ -290,10 +232,8 @@ export function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
     category: vo?.category,
     priority: (vo?.priority as Priority) || 2,
     status: STATUS_INT[vo?.status] || 'TODO',
-    // 20261023-chenweihua 为什么这么换算：前端契约里 level 是 0 基（0=一级任务，见 types/api/collab-task.ts），
-    // 而数据库 collab_task.level 存的是 1 基（顶级=1、子任务=2）；同时后端 JSON 把该字段下发为字符串，
-    // 直接透传会让展示层 `(task.level ?? 0) + 1` 变成字符串拼接（"1" + 1 = "11"），界面显示「第 11 级」。
-    // 故在此处一次性归一：先转数字、再减 1 转回 0 基，非法值退化为顶级（0），保证展示层无需感知差异。
+    // 后端 level 为 1 基且下发为字符串，前端契约为 0 基（0=一级任务），
+    // 不归一会让展示层 `(task.level ?? 0) + 1` 变成字符串拼接（"1"+1="11"）；非法值退化为 0。
     level: Math.max(0, (Number(vo?.level) || 1) - 1),
     parentId: vo?.parentId != null ? String(vo.parentId) : undefined,
     rootId: vo?.rootId != null ? String(vo.rootId) : undefined,
@@ -309,8 +249,7 @@ export function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
     projectIds: (vo?.projectIds || []).map(String),
     projectId: vo?.projectId != null ? String(vo.projectId) : undefined,
     deptId: vo?.deptId != null ? String(vo.deptId) : undefined,
-    // 20261022-chenweihua：后端返回 "yyyy-MM-dd HH:mm:ss"，统一截为纯日期，
-    // 与选择器 value-format 及日历全天事件对齐（见 toPickerDate 注释）。
+    // 20261022-chenweihua：后端返回 "yyyy-MM-dd HH:mm:ss"，统一截为纯日期（见 toPickerDate）。
     planStart: toPickerDate(vo?.planStart),
     planEnd: toPickerDate(vo?.planEnd),
     actualStart: toPickerDate(vo?.actualStart),
@@ -360,16 +299,15 @@ function toQuery(query: TaskQuery = {}): Record<string, unknown> {
     pageSize: query.pageSize || 50,
     keyword: query.keyword || undefined,
     projectId: query.projectId || undefined,
-    // ownerId/creatorId 在后端是 Long，只接受数字串。
-    // 旧版本把 Mock 用户（u1..u8）写进过「筛选方案」并持久化在 localStorage，
-    // 这类历史值直接透传会绑定失败（400）；此处统一丢弃，等价于「没选人」。
+    // ownerId/creatorId 在后端是 Long，只接受数字串；历史「筛选方案」里残留的 Mock 用户（u1..u8）
+    // 直接透传会绑定失败（400），此处统一丢弃，等价于「没选人」。
     ownerId: numericParam(query.assigneeId),
     creatorId: numericParam(query.creatorId),
     tag: query.tag || undefined
   };
   if (query.status) q.status = STATUS_ENUM[query.status as string];
   if (query.priority) q.priority = query.priority;
-  // 20261115-chenweihua P1-10：原被丢弃的筛选条件补齐上送（后端 QueryDTO 已支持）
+  // 原被丢弃的筛选条件一并上送（后端 QueryDTO 已支持）
   if (query.overdueOnly) q.overdueOnly = true;
   if (query.blockedOnly) q.blockedOnly = true;
   if (query.riskOnly) q.riskOnly = true;
@@ -395,25 +333,10 @@ function numericParam(v?: string | number | null): string | number | undefined {
 /* 用户 */
 
 /**
- * 用户列表（真实后端：/admin/userselector/list）
- * 同时作为任务姓名映射的缓存来源。
- *
- * 20261023-chenweihua 为什么换接口：原先调管理端 GET /system/user/list，
- * 该接口带 `@SaCheckPermission("system:user:list")`，普通成员（非超管）必然 403，
- * 于是任务参与人/抄送人/汇报人姓名全部退化为「用户N」——站内其它需要按 userId
- * 反查姓名的地方（store/modules/systemDesign 的 IM 通讯录）早在 20260910 就因同一
- * 问题改用了仅登录即可的用户选择器接口，本文件此前漏改。选择器接口与选人组件
- * UserSelector 同源，id 口径（userId）与姓名口径（nickName 优先、登录名兜底）天然一致。
- *
- * 为什么用 list 而不是 tree：tree 按部门分组，`deptId` 为空的用户不会挂在任何节点上，
- * 姓名映射会漏人；list 只按 status=0 过滤且不分部门，配合大 pageSize 一次取全。
- * 后端返回 R<{total, data: [{id, userId, username, nickname, name, avatar, deptId, deptName}]}>，
- * 经 request 解包（transform 命中 total 分支）后即为 {total, data} 本体。
- *
- * 为什么空列表不写缓存、也不再用 Mock 灌缓存：Mock 用户 id 是 u1..u8，与真实 userId
- * 永不相等，写入缓存既不能正确显示姓名，又会让 ensureUserNames 因「缓存非空」短路返回、
- * 失去下次重试机会（一次瞬时失败即永久污染整页会话）。保持缓存为空，交给 userNameOf
- * 统一回退「用户N」，下次进入面板仍会重新拉取。
+ * 用户列表（真实后端 GET /admin/userselector/list），同时作为任务姓名映射的缓存来源。
+ * 用 list 不用 tree：tree 按部门分组会漏掉 deptId 为空的用户；list 只按 status=0 过滤，配合大 pageSize 一次取全。
+ * 空列表不写缓存：Mock 用户 id（u1..u8）与真实 userId 永不相等，写入会让 ensureUserNames 因「缓存非空」
+ * 短路返回、失去重试机会；保持为空交给 userNameOf 回退「用户N」，下次进入面板仍会重新拉取。
  */
 let userNameCache: Map<string, string> = new Map();
 
@@ -440,10 +363,8 @@ export async function fetchUsers(): Promise<ApiResult<UserInfo[]>> {
     userNameCache = new Map(users.filter(u => u.id).map(u => [u.id, u.name]));
     return ok(users);
   }
-  // 拉取失败/为空时返回空列表，不再回退 Mock 用户。
-  // 为什么：Mock 用户 id 是 u1..u8，一旦被选人组件当成候选项，就会以 ownerId=u1
-  // 之类的值发给后端 Long 字段，必然 400（见 GlobalExceptionHandler 报错）。
-  // 空列表只会让「暂时选不了人」，不会产生脏请求。
+  // 拉取失败/为空时返回空列表，不回退 Mock 用户：Mock id（u1..u8）一旦被选人组件当成候选项，
+  // 会以 ownerId=u1 发给后端 Long 字段必然 400；空列表只会导致「暂时选不了人」。
   return ok([]);
 }
 
@@ -474,19 +395,9 @@ function mockName(id?: string): string {
 
 /**
  * 确保 userId→姓名 映射已就绪（详情/汇报/检查事项等展示位共用一份缓存）。
- *
- * 为什么导出：`userNameCache` 原本只在 `mapTask` 内部使用，组件要显示参与人、
- * 抄送人、汇报人姓名只能各自再拉一次 `/system/user/list` 全量用户；统一由此取用，
- * 已加载则直接命中缓存，不产生重复请求。
- *
- * 20261023-chenweihua
- */
-/**
- * 在途预热请求：同一时刻多个读接口都要先拿姓名缓存（列表/详情/看板/甘特/各页签…），
- * 若各自独立触发 fetchUsers，会重复打出 N 次全量 1000 条的 /admin/userselector/list。
- * 这里让后来者复用同一个 Promise：既只发一次请求，又保证所有 await 方都在「缓存写入之后」
- * 才继续（返回的是同一个在途 Promise，而非缓存判空后的空转），从而彻底消除首屏竞态。
- * 请求失败时清空在途标记，下次调用可重试（fetchUsers 内部已 try/catch，不会 reject）。
+ * 导出供跨模块复用，已加载则直接命中缓存，不产生重复请求。
+ * 在途 Promise 由并发调用方共用，全站只发一次 /admin/userselector/list，且所有 await 方都在缓存写入后才继续；
+ * 失败时清空在途标记以便下次重试（fetchUsers 内部已 try/catch，不会 reject）。
  */
 let userNamesInflight: Promise<void> | null = null;
 
@@ -512,12 +423,8 @@ export function userNameOf(id?: string | number | null): string {
 
 /**
  * 后端 *_name 字段的显示口径统一。
- *
- * 20261023-chenweihua 为什么需要：后端把登录名（LoginHelper.getUsername()，如 admin）直接写进
- * collab_task_report.submitter_name / reviewer_name、collab_task_check_record.check_by_name，
- * 而任务基础信息用的是选人接口的昵称（疯狂的狮子Li）。同一个人会在「基础信息」和「汇报/检查事项」
- * 两个页签显示成两个名字。这里优先用共享缓存的昵称，缓存未命中（用户不在选择器列表等）才退回
- * 后端已存的名字，两者都取不到时才是「用户N」占位——既消除口径分裂，也不会因为缓存缺失而显示空白。
+ * 后端把登录名写入 collab_task_report.submitter_name / reviewer_name、collab_task_check_record.check_by_name，
+ * 而基础信息用选人接口的昵称，同一人会在两个页签显示成两个名字；故优先用共享缓存昵称，未命中退回后端已存名字。
  */
 export function displayName(id?: string | number | null, storedName?: string): string {
   if (id == null || id === '') return storedName || '';
@@ -526,11 +433,8 @@ export function displayName(id?: string | number | null, storedName?: string): s
 
 /**
  * 任务类请求：在响应被映射成前端模型之前，先保证 userId→姓名 缓存就绪。
- *
- * 20261023-chenweihua 为什么需要：`mapTask` 是「映射时」按 ownerId 反查姓名的，而这份缓存原先
- * 只在详情面板挂载时按需加载，列表/看板/甘特首屏一定早于它完成，于是卡片一律退化成「用户1」。
- * 这里把缓存预热挂在请求 Promise 之前：入参请求已经发出，两者并发进行，因此不增加任何额外等待；
- * 缓存命中时 `ensureUserNames` 直接返回，全站只会真正发一次 /admin/userselector/list。
+ * mapTask 映射时按 ownerId 反查姓名，不预热则列表/看板/甘特首屏卡片退化成「用户1」；
+ * 入参请求已发出、两者并发进行故不增加等待，缓存命中时 ensureUserNames 直接返回。
  */
 async function taskReq<T>(p: Promise<T>): Promise<T> {
   await ensureUserNames();
@@ -657,9 +561,8 @@ export function markBlocked(id: string, reason: string): Promise<ApiResult<boole
 
 /** 分配负责人 */
 export async function assignTask(id: string, assigneeId: string, reason?: string): Promise<ApiResult<boolean>> {
-  // 20261023-chenweihua 为什么这里要预热：executorName 由前端取值后交给后端原样写入操作日志，
-  // 缓存未就绪时落库的就是「用户1」这类占位名，且属于持久数据、日后刷新也纠正不了；
-  // 读接口只是当次显示姓名，用 taskReq 并发预热即可，写接口这一次等待是必要的（缓存命中时零开销）。
+  // 这里必须预热：executorName 由前端取值后交后端原样写入操作日志，属持久数据，
+  // 缓存未就绪会落库「用户1」这类占位名且日后刷新也纠正不了（缓存命中时零开销）。
   await ensureUserNames();
   return strictCall(
     request<void>({
@@ -784,10 +687,8 @@ export function fetchTeamOverview(): Promise<
 
 /**
  * 任务分解：取某任务的直接子任务（collab_task.parent_id = taskId）。
- *
- * 为什么单独开接口：任务列表 `/oa/task/page` 不带 parentId 条件、树接口返回的是
- * 甘特用的 TaskTreeVO，均不含分解所需的完整任务字段；此前前端靠拉全量树再本地过滤，
- * 数据量大时既慢又会漏掉未挂上树的节点，故由后端按 parent_id 直查（走 idx 索引）。
+ * /oa/task/page 不带 parentId 条件、树接口返回的 TaskTreeVO 缺分解所需完整字段，前端拉全量树再本地过滤
+ * 既慢又会漏掉未挂上树的节点，故由后端按 parent_id 直查（走索引）。
  */
 export function fetchSubTasks(taskId: string): Promise<ApiResult<Task[]>> {
   return realCall(
@@ -800,11 +701,7 @@ export function fetchSubTasks(taskId: string): Promise<ApiResult<Task[]>> {
 /* 事项（真实后端：/oa/task/checklist） */
 
 /**
- * 后端 OaTaskCheckItemVO → 前端 CheckItem。
- *
- * 20261023-chenweihua：原实现只映射了 5 个字段且把 sort 写成数组下标，导致后端新增的
- * 子任务关联（subTaskId/subTaskTitle）与定时检查（checkCycle/nextCheckDate）全部丢失；
- * 这里按 VO 真实字段名（content/checked/sortOrder/assigneeId）完整映射。
+ * 后端 OaTaskCheckItemVO → 前端 CheckItem，按 VO 真实字段名（content/checked/sortOrder/assigneeId）完整映射。
  * 日期字段后端已格式化为 yyyy-MM-dd 字符串，仍过一道 toPickerDate 以兼容带时分秒的历史数据。
  */
 function mapCheckItem(v: any, taskId: string): CheckItem {
@@ -834,11 +731,8 @@ export function fetchCheckItems(taskId: string): Promise<ApiResult<CheckItem[]>>
 }
 
 /**
- * 新建检查事项。
- *
- * 20261023-chenweihua：后端新增不变式——检查事项必须关联本任务的「直接子任务」，
- * 无子任务时拒绝创建；故 opts.subTaskId 必传，且写接口改走 strictCall，
- * 让「没建子任务就加检查项」这类业务错误真实暴露给使用者，而不是回退 Mock 假装成功。
+ * 新建检查事项：opts.subTaskId 必传——后端不变式要求检查事项必须关联本任务的「直接子任务」，
+ * 无子任务时拒绝创建；写接口走 strictCall，让该业务错误真实暴露，而不是回退 Mock 假装成功。
  */
 export function addCheckItem(
   taskId: string,
@@ -974,10 +868,9 @@ export function addCheckRecord(input: CheckRecordInput): Promise<ApiResult<strin
   );
 }
 
-/* 附件（真实后端：/oa/task/attachment；20261022-chenweihua 新增）
- * 后端附件表存 fileName + fileUrl；fileUrl 由统一文件接口 /flowengine/file/upload 上传后返回，
- * 故上传走「两步法」：① XHR 上传物理文件拿 url；② POST 元数据落 collab_task_attachment。
- * 附件为独立表能力，无对应 Mock，失败时返回空/乐观结果，不阻断页面。
+/* 附件（真实后端：/oa/task/attachment）
+ * 后端附件表存 fileName + fileUrl，fileUrl 由统一文件接口 /flowengine/file/upload 上传后返回，
+ * 故上传走「两步法」：① 上传物理文件拿 url；② POST 元数据落 collab_task_attachment。
  */
 
 /** 物理文件上传：20261123-chenweihua 改走统一入口，返回可直接访问的 fileHref */
@@ -1026,8 +919,7 @@ export async function deleteTaskAttachment(taskId: string, id: string): Promise<
 /* 依赖（真实后端：/oa/task/predecessor|successor） */
 
 export function fetchDependencies(taskId?: string): Promise<ApiResult<Dependency[]>> {
-  // 20261116-chenweihua：无 taskId 返回空列表（真实语义：未指定任务即无依赖）。
-  // 旧演示兜底已随 T0-08 移除；甘特真实依赖由 /view/gantt 随节点下发。
+  // 无 taskId 返回空列表（未指定任务即无依赖）；甘特真实依赖由 /view/gantt 随节点下发。
   if (!taskId) return Promise.resolve(ok<Dependency[]>([]));
   return realCall(
     request<any>({ url: `/oa/task/predecessor/list/${taskId}`, method: 'get' }).then(list =>
@@ -1180,10 +1072,8 @@ export function fetchReports(taskId?: string): Promise<ApiResult<TaskReport[]>> 
 
 /**
  * 参与人提交完成情况汇报（后端归为 reportCategory=MEMBER，等负责人结项时逐条评价）。
- *
- * 20261023-chenweihua：改为按后端 OaTaskReportCreateDTO 的 12 分量结构化上送（工作事项 /
- * 是否完成 / 完成百分比 / 实际投入 / 问题 / 如何解决 / 需要的支持 / 下一步），
- * 原实现发送的 type、title 后端并不存在；写接口改走 strictCall，失败不再伪装成功。
+ * 按后端 OaTaskReportCreateDTO 的 12 分量结构化上送（workItems/finished/finishProgress/actualHours/
+ * problems/solutions/supports/nextPlan）；写接口走 strictCall，失败不伪装成功。
  */
 export function submitReport(input: ReportInput): Promise<ApiResult<TaskReport>> {
   const dto = {
@@ -1233,10 +1123,7 @@ export function updateReport(id: string, input: ReportInput): Promise<ApiResult<
   );
 }
 
-/**
- * 负责人评价单条汇报（approved=是否认可）。
- * 后端 DTO 要求 reviewComment + approved 两个字段，原实现只发 reviewRemark 会被判参数非法。
- */
+/** 负责人评价单条汇报（approved=是否认可）；后端 DTO 要求 reviewComment + approved 两个字段，缺一即参数非法 */
 export function reviewReport(id: string, remark: string, approved = true): Promise<ApiResult<boolean>> {
   return strictCall(
     request<void>({
@@ -1329,9 +1216,8 @@ export function submitAcceptance(
 ): Promise<ApiResult<Acceptance>> {
   return strictCall(
     (async () => {
-      // 20261120-chenweihua 对齐后端验收契约：先创建验收单（mode 小写 + acceptanceItems 明细），
-      // 再按验收结果 approve/reject 落定。原先只发 {taskId,result,comment}，
-      // 验收方式/明细/评分全被丢弃，后端校验明细为空报「验收明细不能为空」。
+      // 先创建验收单（mode 小写 + acceptanceItems 明细），再按验收结果 approve/reject 落定；
+      // 后端校验明细不能为空，故不能只发 {taskId,result,comment}。
       const id = await request<number>({
         url: '/oa/task/acceptance/create',
         method: 'post',
@@ -1390,9 +1276,8 @@ export function fetchTaskLogs(taskId?: string): Promise<ApiResult<TaskLog[]>> {
       (list || []).map((v: any) => ({
         id: String(v.id),
         taskId: String(v.taskId ?? ''),
-        // 20261023-chenweihua 后端日志VO的字段是 actionType/actionDesc/beforeValue/afterValue
-        // （见 OaTaskLogVO），原先按 action/before/after 取值全部落空，日志页签只剩姓名和时间；
-        // actionDesc 是后端写的中文动作描述，直接用它作为展示文案，actionType 兜底
+        // 后端日志 VO 的字段是 actionType/actionDesc/beforeValue/afterValue（见 OaTaskLogVO），
+        // actionDesc 为中文动作描述，直接用作展示文案，actionType 兜底。
         action: v.actionDesc || v.actionType || '',
         operatorId: String(v.operatorId ?? v.createBy ?? ''),
         operatorName: displayName(v.operatorId ?? v.createBy, v.operatorName),
@@ -1593,8 +1478,7 @@ export function fetchRelations(taskId: string): Promise<ApiResult<TaskRelation[]
       (list || []).map((v: any) => ({
         id: String(v.id),
         taskId: String(v.taskId ?? taskId),
-        // 20261107-chenweihua：后端 OaTaskRelationVO 的字段是 targetTaskId / relationType，
-        // 原映射读的是 targetId / type（后端从未下发过），导致关联目标一直为空 —— 这里两者都兼容
+        // 后端 OaTaskRelationVO 字段是 targetTaskId / relationType，此处兼容旧的 targetId / type
         targetId: v.targetTaskId != null ? String(v.targetTaskId) : v.targetId != null ? String(v.targetId) : undefined,
         targetTitle: v.targetTitle || undefined,
         type: (v.relationType || v.type || 'REFERENCE').toUpperCase(),
@@ -1606,10 +1490,7 @@ export function fetchRelations(taskId: string): Promise<ApiResult<TaskRelation[]
 }
 
 /**
- * 新增任务关联（任务 → 任务）。
- *
- * 20261107-chenweihua：任务新建/编辑表单里的「相关任务」没有独立主表字段，
- * 统一落到 B-P4-03 的任务关联记录（collab_task_relation），relationType 用 reference。
+ * 新增任务关联（任务 → 任务）：「相关任务」无独立主表字段，统一落到 collab_task_relation，relationType 用 reference。
  * 写接口走 strictCall，失败直接上抛，避免「提示已保存、关联却没落库」。
  */
 export function createTaskRelation(taskId: string, targetTaskId: string): Promise<ApiResult<number>> {

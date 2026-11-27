@@ -1065,15 +1065,15 @@ onBeforeUnmount(() => {
   color: var(--text-3);
 }
 /* 主题面板 */
-`n.theme-switch-float:hover {
+.theme-switch-float:hover {
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
 }
-`n.theme-panel.show {
+.theme-panel.show {
   transform: translateY(0);
   opacity: 1;
   pointer-events: all;
 }
-`n.theme-header {
+.theme-header {
   font-weight: 500;
   margin-bottom: 12px;
 }

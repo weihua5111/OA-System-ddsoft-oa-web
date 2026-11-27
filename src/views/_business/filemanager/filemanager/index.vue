@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// 20260903-方案A：显式命名组件。script setup 匿名组件的 name 会被推断为文件名 "index"，
-// 与其他页面全部撞名，KeepAlive 的 include/exclude 按组件名匹配时行为不可控；
-// 显式声明后名称稳定唯一，缓存/排除逻辑（如 resetRouteCache）可精准命中本页
+// 20260903-方案A：显式命名组件 —— 否则 script setup 的 name 会被推断为文件名 "index" 与其他页面撞名，
+// KeepAlive 的 include/exclude 按组件名匹配不可控，缓存/排除逻辑（如 resetRouteCache）无法精准命中本页
 import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 // 20261110-chenweihua：通知消息跳转 /filemanager/filemanager?menu=share-to-me 时直接落在「分享给我的」
 import { useRoute } from 'vue-router';
@@ -73,9 +72,8 @@ import {
   TrashOutline
 } from '@vicons/ionicons5';
 import {
-  // 20261111-chenweihua：删掉 fileList 的 import —— 本页从未调用该接口，
-  // 且下方已有同名本地 ref（列表数据源），import 被本地声明遮蔽，
-  // 既属死代码又触发 TS2440（Import declaration conflicts with local declaration）。
+  // 20261111-chenweihua：不能 import fileList —— 下方已有同名本地 ref（列表数据源），
+  // import 被遮蔽且触发 TS2440（Import declaration conflicts with local declaration）
   fileRoot,
   fileChildren,
   fileDetail,
@@ -210,25 +208,18 @@ import { useFileThumb } from './components/composables/useFileThumb';
 // 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
 // 20260909-新增：分片上传工具
 
-// 页面底色：用户设置了系统背景时让位给系统背景，否则统一走 --fm-bg-page 令牌
-// （亮色 #f0f2f5 与 global.css 同源，暗色取系统 layout 色，见 styles/theme.css）。
-// 左右两张白卡（.sider-layout-card / .file-content）不受影响，始终是卡片色。
+// 页面底色：用户设了系统背景时让位给系统背景，否则走 --fm-bg-page 令牌
+// （亮色 #f0f2f5 与 global.css 同源，暗色取系统 layout 色，见 styles/theme.css）；左右白卡始终是卡片色。
 
-// 20261025-chenweihua：文件夹类型判定统一入口。
-// 库里目录实际存的是 'folder'，而旧代码各处只认 'dir'（旧系统遗留值），
-// 导致「文件夹置顶」不生效、目录树图标显示成文件图标、右键菜单里没有「粘贴到文件夹」。
-// 这里集中兼容两种取值，页面内不再散落 fileType === 'dir' 的硬判断。
+// 20261025-chenweihua：文件夹类型判定统一入口 —— 库里存 'folder'，旧代码只认 'dir'（旧系统遗留值）。
+// 此处兼容两种取值，页面内不再散落 fileType === 'dir' 的硬判断。
 const FOLDER_FILE_TYPES = ['dir', 'folder'];
 const isFolderItem = (item: any) => FOLDER_FILE_TYPES.includes(item?.fileType);
 
 /**
  * 20261026-陈伟华：记录型列表（最近使用 / 常用 / 收藏）的行归一。
- *
- * <p><b>为什么必须归一</b>：这三个接口读的是 fe_file_user_record 记录表，
- * 返回行的 id 是「记录主键」，文件真实 ID 在 fileId 字段里。
- * 而后续所有操作（预览、下载、收藏、移动、删除）一律按 row.id 传给后端，
- * 不归一就等于拿记录 ID 当文件 ID 查 —— 后端查不到文件，用户看到的是「文件不存在」。
- * 放到一个函数里，避免三个分支各写一遍再漏掉某一个。</p>
+ * 这三个接口读 fe_file_user_record，返回行的 id 是记录主键，文件真实 ID 在 fileId 字段；
+ * 后续操作一律按 row.id 传给后端，不归一就会拿记录 ID 当文件 ID 查而报「文件不存在」。
  */
 function normalizeRecordRows(rows: any[] | undefined): any[] {
   return (rows || []).map((item: any) => {
@@ -243,16 +234,11 @@ function normalizeRecordRows(rows: any[] | undefined): any[] {
 
 /**
  * 20261026-陈伟华：从「ids 接口」的返回里取出文件 ID 数组。
- *
- * <p><b>为什么需要兜多种形态</b>：请求层对 R 的拆壳规则是按响应体形状判断的 ——
- * 直接是数组时返回数组本身，`{rows:[...]}` 时可能返回 {rows} 也可能返回整个 R。
- * 各 ids 接口恰好两种都有，调用处各自猜结构的结果就是：收藏状态永远显示「未收藏」。
- * 统一在这里收口，后续再新增 ids 接口也不用再改解析代码。</p>
+ * 请求层按响应体形状拆壳：直接是数组时返回数组，`{rows:[...]}` 可能返回 {rows} 也可能返回整个 R，
+ * 各 ids 接口两种都有，调用处各自猜结构会导致收藏状态恒显示「未收藏」，故统一在此收口。
  */
-// 20261111-chenweihua：返回值统一成 string[]，不再 Number(id)。
-// 后端把 Long 序列化成字符串，row.id 到手就是 "1234567890123456789"；
-// 原先 Number(id) 带来两个必现 bug：① 与 isFavorite(row.id) 的严格比对永远不相等，
-// 收藏/常用星标永远不亮；② 雪花 ID 超出 Number.MAX_SAFE_INTEGER，转换直接丢精度。
+// 20261111-chenweihua：返回值统一成 string[]，不再 Number(id) —— 后端把 Long 序列化成字符串，
+// Number 后与 isFavorite(row.id) 严格比对恒不相等（星标不亮），且雪花 ID 超出 Number.MAX_SAFE_INTEGER 会丢精度。
 function extractIdList(res: any): string[] {
   const payload = Array.isArray(res) ? res : (res?.rows ?? res?.data?.rows ?? res?.data ?? []);
   return Array.isArray(payload) ? payload.map((id: any) => String(id)) : [];
@@ -264,9 +250,8 @@ defineOptions({
 const themeStore = useThemeStore();
 const authStore = useAuthStore();
 
-// 判断是否为管理员：后端角色键为 roleKey（系统超级管理员 superadmin，租户管理员 admin），
-// 与后端 LoginHelper.isSuperAdmin/isTenantAdmin 的判定口径保持一致，不再硬编码放行。
-// 2026-10-05 chenweihua：修复 P0-1，移除测试期 return true，改为按登录用户角色数据驱动。
+// 判断是否为管理员：后端角色键为 roleKey（超级管理员 superadmin，租户管理员 admin），
+// 与 LoginHelper.isSuperAdmin/isTenantAdmin 口径一致，按登录用户角色数据驱动，不硬编码放行。
 const isAdmin = computed(() => {
   const roles = authStore.userInfo.roles ?? [];
   return roles.includes('superadmin') || roles.includes('admin');
@@ -285,12 +270,9 @@ const dialog = useDialog();
 const notification = useNotification();
 
 const activeMenu = ref('all');
-// 20261113-chenweihua：左侧栏收起状态。trigger bar 收起后只剩一条细线，不好找，
-// 所以把状态提到页面这一层：TableSiderLayout 变更时同步进来，面包屑左侧的展开
-// 按钮直接改写它来反向展开（详见 components/advanced/table-sider-layout.vue 的 collapsed）。
-// 20261118-chenweihua：与其它业务页统一默认收起，需要时经面包屑左侧按钮或 trigger bar 展开
-// 20261126-chenweihua：按需求改为进入文件管理页默认展开左侧栏（等同点「展开侧栏」按钮），
-// 仍可随时经面包屑左侧按钮或 trigger bar 收起；其它业务页不受影响
+// 20261113-chenweihua：左侧栏收起状态提到页面层 —— TableSiderLayout 变更时同步进来，
+// 面包屑左侧按钮直接改写它反向展开（见 components/advanced/table-sider-layout.vue 的 collapsed）。
+// 20261126-chenweihua：本页默认展开（其它业务页仍默认收起），可经按钮或 trigger bar 收起
 const siderCollapsed = ref(false);
 // 20261026-陈伟华：标签视图（对齐 mini-office 门户六入口）。
 // activeMenu 用 `tag:<标签名>` 形态承载当前选中标签；侧栏标签组数据来自后端聚合接口
@@ -350,9 +332,8 @@ const isSorting = ref(false);
 const originalPositions = ref<Map<number, number>>(new Map());
 
 // 20260909-P2：列自定义与列宽记忆
-// 20261111-chenweihua：显式声明为 Record<string, ...>。
-// 列宽拖拽与「列显示」开关都按字符串 key 动态索引（columnConfig.value[columnKey]），
-// 原先由字面量推断出的类型只有 5 个固定 key，动态索引会被判成隐式 any（TS7053）。
+// 20261111-chenweihua：显式声明为 Record<string, ...> —— 列宽与「列显示」开关按字符串 key 动态索引
+// （columnConfig.value[columnKey]），字面量推断只有 5 个固定 key，动态索引会被判成隐式 any（TS7053）。
 const columnConfig = ref<Record<string, { visible: boolean; width: number }>>({
   fileName: { visible: true, width: 300 },
   fileSize: { visible: true, width: 100 },
@@ -405,9 +386,8 @@ function handleColumnResize(resizedWidth: number, _limitedWidth: number, column:
 }
 
 // 20260604-100%对齐：选中文件列表（用于批量操作）
-// 20260909-P2：selectedIds 是唯一选中真相，checkedList 由它从当前列表派生，
-// 消除「表格勾选 / 右键 / 快捷键 / 批量条」四处状态各自维护导致的漂移 bug。
-// computed 惰性求值，声明可先于 fileList/selectedIds，首次访问时它们已初始化。
+// 20260909-P2：selectedIds 是唯一选中真相，checkedList 由它派生，消除「表格勾选 / 右键 / 快捷键 / 批量条」
+// 四处状态各自维护导致的漂移；computed 惰性求值，声明可先于 fileList/selectedIds。
 const checkedList = computed<any[]>(() => {
   const ids = new Set(selectedIds.value);
   return sortedFileList.value.filter(f => ids.has(f.id));
@@ -449,13 +429,9 @@ const {
 } = usePermission({ pageAuth: currentPageAuth, fileAuths });
 
 const fileList = ref<any[]>([]);
-// 20261111-chenweihua：选中集合的键必须与 row-key 同源同型，一律不做 Number() 转换。
-// 后端全局把数字序列化成字符串（application.yml 的 write-numbers-as-strings=true
-// + JacksonConfig 的 NumberAsStringSerializer，handledType=Number 覆盖所有 Number 子类），
-// 所以 row.id 到手就是 "123"。原先 handleCheckedKeysChange 里 keys.map(Number) 把它变成 123，
-// NDataTable 用严格相等比对 rowKey，123 !== "123" 直接判定「该行未选中」——
-// 表现就是行首复选框点一下、勾刚出现就自己弹回去。
-// 类型放开成 string | number 而不是 string[]：row.id 的实际形态由接口决定，前端不猜也不改写。
+// 20261111-chenweihua：选中集合的键必须与 row-key 同源同型，一律不做 Number() 转换 ——
+// 后端把数字序列化成字符串（write-numbers-as-strings=true + NumberAsStringSerializer），
+// NDataTable 按严格相等比对 rowKey，"123" !== 123 会让勾选刚出现就弹回；类型放开为 string | number 由接口决定。
 const selectedIds = ref<Array<string | number>>([]);
 // 20261111-chenweihua：收藏/常用 ID 集合按字符串存（与 selectedIds 同一口径），
 // 读写两侧都走 String() 归一，避免「列表里是数字、比的是字符串」的永远不匹配。
@@ -464,10 +440,8 @@ const commonUseIds = ref<string[]>([]);
 const currentParentId = ref<number | null>(null);
 /**
  * 20261114-chenweihua：新建导图后「待自动打开」的目标文件名。
- *
- * <p>导图是前端生成 File 走分片上传落盘，上传接口不直接回 fileId，
- * 所以记下文件名，等 onUploadComplete 刷新列表后按名字找回该文件、以 edit 模式打开 ——
- * 与 Office 的「新建即编辑」对齐：建完直接进编辑器，而不是只往列表里丢一个文件。</p>
+ * 导图由前端生成 File 走分片上传，接口不回 fileId，故记下文件名，等 onUploadComplete 刷新列表后
+ * 按名字找回该文件并以 edit 模式打开（对齐 Office 的「新建即编辑」）。
  */
 const pendingMindmapOpenName = ref('');
 const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, name: '' }]);
@@ -600,9 +574,8 @@ const {
 // 20261110-chenweihua：用于接收通知消息跳转参数（menu=share-to-me）
 const route = useRoute();
 
-// 20261110-chenweihua：当前预览的 blob 地址。
-// 统一预览弹层是单例，同一时刻只会显示一份文件，所以只保留最近一次的地址；
-// 下一次预览、或页面卸载时释放，避免整份文件字节长期驻留内存。
+// 20261110-chenweihua：当前预览的 blob 地址。预览弹层是单例，故只保留最近一次，
+// 下次预览或页面卸载时释放，避免整份文件字节长期驻留内存。
 let previewObjectUrl = '';
 // 20261110-chenweihua：预览请求序号。连续点多个文件时，先发出的慢请求可能后返回，
 // 只让最后一次请求真正打开弹层，否则会把后点的文件顶掉。
@@ -616,22 +589,16 @@ const contextMenuFile = ref<any>(null);
 const contextMenuRef = ref<HTMLElement | null>(null);
 
 // 20261026-陈伟华：空白区域右键菜单（Windows 风格：查看/排序方式/新建…）。
-// 与文件菜单分两套状态：文件菜单条目随权限、文件类型动态增删，手写 DOM 更直观；
-// 空白菜单是固定的多级结构，交给 NDropdown 的 children 级联，省掉自维护二级弹层的定位与关闭。
+// 与文件菜单分两套状态：后者条目随权限与文件类型动态增删故手写 DOM，空白菜单结构固定，交给 NDropdown 的 children 级联。
 const blankMenuVisible = ref(false);
 const blankMenuX = ref(0);
 const blankMenuY = ref(0);
 
 /**
  * 20261104-chenweihua：文件管理写操作的「按钮级」防重提交。
- *
- * 为什么不用请求层判重：全局拦截器只比对 url + 请求体，而本模块的写接口几乎都把
- * 参数放在 query 上（folder/create?folderName=xxx、file/rename?oldName=&newName=…），
- * 请求体是空的，于是 5 秒内连着做两次同类操作（先建 A 再建 B、连续重命名两个文件）
- * 第二次会被前端自己拦下，用户只看到一条无谓的报错。真正需要防的只有「上一条请求
- * 还没回来又点了一次确定」，所以用共用的 useSubmitGuard 做页面级在途互斥。
- *
- * 用法：写操作的处理器一律用 guard() 包一层，submitting 绑到对应确定按钮的 loading。
+ * 不能用请求层判重：拦截器只比对 url + 请求体，而本模块写接口参数几乎都在 query 上、请求体为空，
+ * 5 秒内两次同类操作会被前端自己拦下并报错；只需防「上一条还没回来又点了一次」，故用 useSubmitGuard。
+ * 用法：写操作处理器一律用 guard() 包一层，submitting 绑到对应确定按钮的 loading。
  */
 const { submitting, guard } = useSubmitGuard();
 
@@ -655,10 +622,8 @@ const shareDialogVisible = ref(false);
 const shareForm = reactive<{
   shareType: string;
   /**
-   * 20261111-chenweihua：NDatePicker（type=datetime）的 v-model 值是毫秒时间戳，不是 Date。
-   * 原先声明成 Date|null 只是看着顺眼，实际一选日期就变成 number，
-   * 于是 formatShareExpireTime 里 date.getFullYear() 直接 TypeError ——
-   * 只有「设了过期时间再分享」才会触发，平时留空不选所以一直没暴露。
+   * 20261111-chenweihua：NDatePicker（type=datetime）的 v-model 值是毫秒时间戳而非 Date，
+   * 声明成 Date|null 会让 formatShareExpireTime 里 date.getFullYear() 直接 TypeError。
    */
   expireTime: number | null;
   password: string;
@@ -675,13 +640,12 @@ const shareForm = reactive<{
 // 文件预览：全站统一 openFilePreview
 
 // 20260604-100%对齐：分享给用户相关状态
-// 20261110-chenweihua：不再自建「下拉多选 + 确认」弹框，直接弹统一人员选择器（命令式）。
+// 20261110-chenweihua：不再自建「下拉多选 + 确认」弹框，改为命令式统一人员选择器；
 // 选择器 ref 由模板持有，handleShowShareToUser / handleBatchShare 调 show() 打开。
 const shareUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
-// 20261111-chenweihua：分享弹窗内的「选择人员」（内部分享的收受人，暂存到点确认分享才提交）。
-// 必须与上面的 shareUserSelectorRef 分开：那条链路选人即直接 fileManagerShareToUser 提交，
-// 这里的选人只是填 shareUsers，两者 confirm 回调语义不同，共用一个实例会串台。
+// 20261111-chenweihua：分享弹窗内的「选择人员」（内部分享的收受人，暂存到点确认才提交）。
+// 必须与 shareUserSelectorRef 分开 —— 那条链路选人即 fileManagerShareToUser 提交，共用实例会串台。
 const shareFormUserSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const shareFormUsers = ref<ShareUser[]>([]);
 
@@ -733,8 +697,7 @@ const sortOptions = computed(() => [
 ]);
 
 /**
- * 新建下拉：把「新建文件夹 + 三种 Office 文档」收进一个次级按钮。
- * 原实现把「新建文件夹」「新建文档」「上传」三个实心主按钮并排，视觉层级完全塌方。
+ * 新建下拉：把「新建文件夹 + 三种 Office 文档」收进一个次级按钮，避免多个实心主按钮并排。
  */
 const newOptions = computed(() => [
   {
@@ -1103,10 +1066,8 @@ const sortedFileList = computed(() => {
   const files = list.filter(item => !isFolderItem(item));
 
   // 排序函数
-  // 20261025-chenweihua：排序键改用列表接口真实返回的字段。
-  // 原用 updateDate/createDate/fileShowName，接口一个都不返回（列表只给 createTime），
-  // 比较结果恒为 0，「按修改时间/按创建时间/按名称」三个排序选项等于没生效。
-  // fileShowName 在表里无对应列，按文件名排。
+  // 20261025-chenweihua：排序键必须用列表接口真实返回的字段（列表只给 createTime），
+  // 原先的 updateDate/createDate/fileShowName 接口都不返回，比较结果恒为 0，三个排序选项形同失效。
   const sortFn = (a: any, b: any) => {
     let result = 0;
     if (sortField.value === 'updateDate') {
@@ -1212,11 +1173,8 @@ useShortcuts([
 
 /**
  * 20261026-陈伟华：预览弹窗里双击文件名改名成功后，把列表里的旧名字就地换掉。
- *
- * <p><b>为什么用 window 事件</b>：预览弹窗是全站自动拦截打开的（见 file-preview-auto.ts），
- * 页面并不知道自己「被打开了」，也没有回调上下文可传；弹窗改名成功后广播一个事件，
- * 这里按 fileId 换名字即可。不重新请求列表 —— 改名只影响名字本身，
- * 排序是 computed 依赖，改完自动重排。</p>
+ * 弹窗由全站自动拦截打开（见 file-preview-auto.ts），页面没有回调上下文可传，故用 window 事件按 fileId 换名；
+ * 不重新请求列表 —— 排序是 computed 依赖，改完自动重排。
  */
 const handlePreviewRenamed = (event: Event) => {
   const detail = (event as CustomEvent<{ fileId: number | string; fileName: string }>).detail;
@@ -1304,8 +1262,8 @@ const getLogTypeName = (type: number) => {
 };
 
 // 20260604-新增：排序切换
-// 下拉项的 key 是 JSON 字符串（历史遗留写法）。旧实现直接把字符串当对象取 .field，
-// 取到 undefined 后排序始终不生效，这里改为解析后再赋值。
+// 下拉项的 key 是 JSON 字符串（历史遗留写法），必须解析后再取 .field，
+// 否则取到 undefined，排序始终不生效。
 const handleSortChange = (key: string) => {
   try {
     const parsed = JSON.parse(key);
@@ -1352,19 +1310,9 @@ const loadSidebarCounts = async (force = false) => {
 
 /**
  * 20261111-chenweihua：侧栏「全部文件」文件夹树的数据源。
- *
- * <p>一次拉全（/fe/file-manager/folders 返回当前用户可见目录的扁平列表），
- * 父子归组与逐层展开都交给 SideNav 本地完成。不走「展开一层调一次 children」：
- * children 是分页接口，目录里文件一多就会把子目录挤出首页，树上就会出现
- * 「明明有下一级却不显示」的缺枝，且每次展开都要等一次网络往返。</p>
- *
- * <p>20261114-chenweihua：文件节点（/tree-files）与目录同时拉取 ——
- * 目录树展开后既要子目录也要文件，两份扁平列表同一次往返并行取回，
- * 侧栏本地归组即可，展开层级不再发请求。两者都失败才保留旧数据。</p>
- *
- * <p>刷新时机与节流沿用侧栏计数那一套：挂在 loadFileList 的 finally 里，
- * 新建/重命名/移动/删除目录之后自然会被带到，不必在每个操作函数里补调用；
- * TTL 保证翻页、搜索连打时不会重复请求。</p>
+ * 一次拉全（/fe/file-manager/folders 返回当前用户可见目录的扁平列表），父子归组与逐层展开交给 SideNav 本地完成；
+ * 不走「展开一层调一次 children」—— children 是分页接口，文件多时子目录会被挤出首页形成缺枝，且每次展开都要一次往返。
+ * 20261114-chenweihua：文件节点（/tree-files）与目录并行取回，两者都失败才保留旧数据；刷新挂在 loadFileList 的 finally，TTL 防翻页/搜索连打重复请求。
  */
 const folderNav = ref<FolderItem[]>([]);
 /** 目录树里的文件节点，与 folderNav 同一口径、同一刷新周期 */
@@ -1390,10 +1338,8 @@ const loadFolderNav = async (force = false) => {
 const treeActiveFolderId = computed(() => (activeMenu.value === 'all' ? currentParentId.value : null));
 
 /**
- * 20261111-chenweihua：点侧栏目录树进入某个目录。
- * 上抛的是「根 → 目标目录」完整链路，所以面包屑整条重建，不会残留上一次浏览的路径；
- * 目录 ID 一律保持后端原样（运行态是字符串），不做 Number() 转换 ——
- * 雪花 ID 超出安全整数范围会被改值，列表与 row-key 的比对也会失配。
+ * 20261111-chenweihua：点侧栏目录树进入某个目录，上抛「根 → 目标目录」完整链路，面包屑整条重建。
+ * 目录 ID 一律保持后端原样（运行态是字符串），不做 Number() 转换 —— 雪花 ID 超安全整数会被改值，与 row-key 比对也会失配。
  */
 const handleTreeOpenFolder = (path: Array<{ id: number; name: string }>) => {
   const leaf = path[path.length - 1];
@@ -1427,9 +1373,8 @@ const loadFileList = async () => {
   try {
     let res: any;
     // 20260604-100%对齐：使用旧系统API路径
-    // 20260902-修复：request 拦截器 transform 会把 R 响应的外层 code/msg 剥掉，
-    // 所以这里拿到的 res 可能是「剥层后的 data」或「完整 R 对象」两种形态，
-    // 统一用 unify 兜底：优先取 res.data（完整 R），否则取 res 本身（已剥层）。
+    // 20260902-修复：request 拦截器 transform 会剥掉 R 响应的外层 code/msg，
+    // 故 res 可能是「剥层后的 data」或「完整 R 对象」，统一用 unify 兜底：优先取 res.data，否则取 res 本身。
     if (activeMenu.value.startsWith('tag:')) {
       // 20261026-陈伟华：标签视图（mini-office 门户六入口的最后一块）。
       // 后端把 tags 存为逗号分隔串，方案 A 零建表：按标签 LIKE 过滤本人正常文件
@@ -1506,11 +1451,8 @@ const loadFileList = async () => {
       // 20260910-陈伟华：P0迁移：使用新版API recycleList
       res = await recycleList({ pageNo: currentPage.value, pageSize: pageSize.value });
       /*
-       * 20261114-chenweihua：后端已改为分页结构 {list,total,pageNo,pageSize}，
-       * transform 解包后 res.data 就是这个对象，不再可能是裸数组。
-       * 旧代码只认数组（Array.isArray(recycleData) ? recycleData : []），
-       * 结果「侧栏写着回收站(16)、点进去一片空白」；
-       * 这里兼容分页对象与裸数组两种形态，并同步 total，否则分页条还停留在上一个视图的页数。
+       * 20261114-chenweihua：后端已改为分页结构 {list,total,pageNo,pageSize}，transform 解包后 res.data 即该对象。
+       * 需兼容分页对象与裸数组两种形态并同步 total，否则分页条停留上一个视图的页数。
        */
       const recycleData: any = res && res.data ? res.data : res;
       const rows = Array.isArray(recycleData) ? recycleData : (recycleData?.list ?? []);
@@ -1519,9 +1461,8 @@ const loadFileList = async () => {
         ? fileList.value.length
         : Number(recycleData?.total) || fileList.value.length;
     } else if (activeMenu.value === 'share-my') {
-      // 20260910-陈伟华：P1回退：使用旧版API fileManagerGetMeShareFile
-      // 新版API只返回分享记录（shareCode, fileId等），不包含文件详情
-      // 旧版API返回完整文件详情，更符合前端需求
+      // 20260910-陈伟华：P1回退：使用旧版 fileManagerGetMeShareFile —— 新版只返回分享记录（shareCode、fileId 等），
+      // 不包含文件详情，旧版返回完整文件详情。
       res = await fileManagerGetMeShareFile();
       const data: any = res && res.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
       if (data && (data.fileDatas || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
@@ -1530,9 +1471,8 @@ const loadFileList = async () => {
         });
       }
     } else if (activeMenu.value === 'share-to-me') {
-      // 20260910-陈伟华：P1回退：使用旧版API fileManagerGetToMeShare
-      // 新版API只返回分享记录，不包含文件详情
-      // 旧版API返回完整文件详情和未读状态
+      // 20260910-陈伟华：P1回退：使用旧版 fileManagerGetToMeShare —— 新版只返回分享记录、不含文件详情，
+      // 旧版返回完整文件详情和未读状态。
       res = await fileManagerGetToMeShare();
       const data: any = res && res.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
       if (data && (data.fileDatas || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
@@ -1561,15 +1501,13 @@ const loadFileList = async () => {
     // 20260604-100%对齐：清除加载状态
     listLoadingFlag.value = false;
     loading.value = false;
-    // 20261114-chenweihua：等列表渲染完，按真实可视区补足每页条数
-    // （只放大不缩小，避免「滚动条出现/消失」引起的容量来回抖动；
-    //   手动选过条数时 applyVisiblePageSize 内部会直接跳过）
+    // 20261114-chenweihua：等列表渲染完，按真实可视区补足每页条数（只放大不缩小，避免滚动条出现/消失引起容量抖动；
+    // 手动选过条数时 applyVisiblePageSize 内部会跳过）
     await nextTick();
     applyVisiblePageSize(false);
     // 20261026-陈伟华：列表变化（切换入口/上传成功/删除/分享）后同步侧栏数字
-    // 20261030-陈伟华：记录视图传 force —— 后端在处理这三个列表时才会把「磁盘上已被手动删除」
-    // 的文件回写 file_exists=0（自愈），本次列表响应之后计数口径才是新的；
-    // 若仍走 2s 节流，同一次访问里数字会停留在旧值，出现「侧栏 5、列表空白」。
+    // 20261030-陈伟华：记录视图传 force —— 后端处理这三个列表时才把磁盘上已被手动删除的文件回写 file_exists=0，
+    // 走 2s 节流会让计数停留在旧值。
     void loadSidebarCounts(RECORD_MENU_KEYS.has(activeMenu.value));
     // 20261111-chenweihua：侧栏目录树与计数同一时机刷新（新建/重命名/移动/删除目录后自然带上）
     void loadFolderNav();
@@ -1577,8 +1515,8 @@ const loadFileList = async () => {
 };
 
 // 20260604-新增：加载文件权限
-// 20261115-chenweihua：P1-09 改走批量端点，一次取回整页文件的当前用户权限位，
-// 消除原逐文件 fileAuth 的 N+1 请求（200 条/页=200 请求 → 1 请求，规范 §3.1）。
+// 20261115-chenweihua：改走批量端点，一次取回整页文件的当前用户权限位，
+// 消除原逐文件 fileAuth 的 N+1 请求（200 条/页=200 请求 → 1 请求）。
 const loadFileAuths = async (files: any[]) => {
   if (!files || files.length === 0) return;
   try {
@@ -1652,8 +1590,8 @@ const handleMenuSelect = (index: string) => {
 };
 
 // 20260604-新增：获取菜单名称
-// 20261025-chenweihua：用函数声明而非 const 箭头函数 —— 面包屑 computed 位于本函数之前，
-// const 箭头函数会被 no-use-before-define 判定为「变量先用后定义」
+// 20261025-chenweihua：用函数声明而非 const 箭头函数 —— 面包屑 computed 在本函数之前，
+// 箭头函数会被 no-use-before-define 判定为「变量先用后定义」
 function getMenuName(index: string) {
   // 20261026-陈伟华：标签视图的面包屑直接显示标签名（tag:xxx → xxx）
   if (index.startsWith('tag:')) {
@@ -1685,11 +1623,8 @@ const handleSearch = () => {
 
 /**
  * 20261114-chenweihua：分页事件必须使用事件参数里的目标值。
- *
- * <p>旧实现是无参的 `() => loadFileList()`：点击页码只按当前 currentPage 重新请求，
- * 而 currentPage 从未被更新，所以永远停在第 1 页 —— 表现为「点下一页没反应」。
- * 现在分别处理两个事件：翻页写回 page；切换每页条数写回 pageSize 并回到第 1 页
- * （与所有筛选/搜索重置页码的口径一致）。</p>
+ * 无参的 `() => loadFileList()` 只按从未更新的 currentPage 请求，永远停在第 1 页；
+ * 翻页写回 page，切换每页条数写回 pageSize 并回到第 1 页（与筛选/搜索重置页码口径一致）。
  */
 const handlePageChange = (page: number) => {
   if (currentPage.value === page) return; // 同一页重复触发（如切换条数后 naive-ui 回落页码）不重复请求
@@ -1708,13 +1643,8 @@ const handlePageSizeChange = (size: number) => {
 
 /**
  * 20261114-chenweihua：按「当前视图 + 容器真实尺寸」计算一屏能放下多少条。
- *
- * 为什么不能继续用固定 20：各视图单条高度差一个数量级 —— 列表视图一屏能放 100+ 条、
- * 大图标一屏 30 条左右。固定 20 条时可视区下半截是空的，用户会误以为「没加载完就翻页了」。
- *
- * 这里直接量 DOM（容器与网格的 padding/gap、首个条目的实际宽高、表格真实行高），
- * 不复制样式里的尺寸常量，CSS 调整后容量自动跟着变。
- * 拿不到容器或条目（加载中/空目录）时返回 null，调用方保持原值。
+ * 各视图单条高度差一个数量级（列表视图 100+ 条、大图标约 30 条），固定 20 条会让可视区下半截空着。
+ * 直接量 DOM（容器与网格的 padding/gap、首个条目宽高、表格行高），不复制样式常量；拿不到容器或条目时返回 null，调用方保持原值。
  */
 const MIN_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 200;
@@ -1760,11 +1690,8 @@ const computeVisibleCount = (): number | null => {
 
 /**
  * 20261114-chenweihua：把每页条数调到「刚好填满可视区」。
- *
- * allowShrink=false 表示只放大、不缩小，用于每次数据加载完成之后：
- * 若允许缩小会出现来回抖动 —— 一页装下后没有纵向滚动条，量出的列数偏多；
- * 请求更多条目后滚动条出现、列数变少，又缩回去，形成无限请求。
- * 视图/密度切换、窗口缩放属于用户明确改变布局的时机，允许双向调整。
+ * allowShrink=false 表示只放大不缩小，用于每次数据加载完成之后：允许缩小会来回抖动 —— 装下后无纵向滚动条时列数偏多，
+ * 请求更多条目后滚动条出现、列数变少又缩回，形成无限请求。视图/密度切换、窗口缩放允许双向调整。
  */
 const applyVisiblePageSize = (allowShrink = true) => {
   // 手动选过条数时，加载完成不自动放大；切换视图会清掉这个标记
@@ -1835,8 +1762,7 @@ const handleGridClick = (file: any, event?: MouseEvent) => {
     lastSelectAnchorId.value = file.id;
     return;
   }
-  // 20261106-chenweihua：单击文件 = 预览，改为新窗口打开（与原来弹框的触发方式保持一致）；
-  // event.detail > 1 是双击里的第二下，直接忽略，避免一次双击开出两个窗口。
+  // 20261106-chenweihua：单击文件 = 预览（新窗口打开）；event.detail > 1 是双击里的第二下，直接忽略，避免一次双击开出两个窗口。
   // 文件夹仍保持「单击选中、双击进入目录」。
   if (!isFolderItem(file)) {
     if (!event || event.detail <= 1) handleFilePreview(file);
@@ -1847,9 +1773,7 @@ const handleGridClick = (file: any, event?: MouseEvent) => {
   selectedIds.value = [file.id];
 };
 
-// 网格视图双击：只有文件夹需要「进入目录」。
-// 20261106-chenweihua：文件的单击已经开了新窗口预览，双击再走一次 handleOpen 会重复弹窗口，
-// 所以这里只对文件夹放行。
+// 网格视图双击：只有文件夹需要「进入目录」—— 文件单击已开新窗口预览，双击再走 handleOpen 会重复弹窗。
 const handleGridDblClick = (file: any) => {
   if (isFolderItem(file)) handleOpen(file);
 };
@@ -1872,11 +1796,8 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
 
 /**
  * 20261110-chenweihua：按文件 ID 拉原始字节，转成 blob: 地址给预览引擎。
- *
- * <p>为什么不能直接用 fileHref：切片上传写入的是 /fe/file/download/...（后端无此路由），
- * 拷贝/模板文件落在 /tmp，dev 下 /fe 也不在 Vite 代理里，三种情况都拿不到真实字节，
- * 弹层里就是空白/「暂不支持预览」。走 /fe/file-manager/download/byId/{id} 后，
- * 后端按库里的 filePath 找物理文件，历史数据和新数据一视同仁。</p>
+ * 不能直接用 fileHref：切片上传写入 /fe/file/download/...（后端无此路由）、拷贝/模板文件落在 /tmp、
+ * dev 下 /fe 不在 Vite 代理里，都拿不到真实字节；改走 /fe/file-manager/download/byId/{id} 由后端按 filePath 找物理文件。
  *
  * @returns blob 地址；取不到时返回空串，由调用方回退到原 fileHref
  */
@@ -1895,21 +1816,13 @@ async function fetchPreviewObjectUrl(file: any): Promise<string> {
 }
 
 // 处理文件预览 — 全站统一服务
-// 20261026-陈伟华：增加 mode 参数，'edit' 进入可编辑模式（具体用 OnlyOffice 还是 mini-office
-// 由后端 /fe/file/office/open 按配置决定），默认仍是只读预览
-// 20261106-chenweihua：预览和编辑都改到新窗口打开（用户要求，含右键「编辑」）。
-// 新窗口 / 弹层兜底的判定已收口到 openFilePreview，这里不再自己拼 URL，
-// 否则全站每个业务都要各写一份路由地址与兜底逻辑。
+// 20261026-陈伟华：mode='edit' 进入可编辑模式（用 OnlyOffice 还是 mini-office 由后端 /fe/file/office/open 按配置决定），
+// 默认只读预览；预览与编辑都改到新窗口打开，新窗口/弹层兜底的判定已收口到 openFilePreview，这里不自己拼 URL。
 /**
  * 20261114-chenweihua：脑图保存 —— 按 fileId 覆盖写回原文件。
- *
- * <p>原先的「另存为带时间戳副本」是因为当时没找到覆盖通道；现已确认后端
- * PUT /fe/file/office/mini/document/{fileId} 就是与文件类型无关的文档字节覆盖接口
- * （编辑权限校验、版本号+1、旧内容归档 fe_file_version、清缓存、记 EDIT 日志），
- * 因此保存直接写回原文件，目录里不再堆同名副本。</p>
- *
- * <p>格式由编辑器决定：.xmind 重新打包成 zip，其余写 simple-mind-map JSON，
- * 保证「存回去的文件下次还能用同一种解析器打开」。</p>
+ * 覆盖通道为 PUT /fe/file/office/mini/document/{fileId}，与文件类型无关（校验编辑权限、版本号+1、
+ * 归档 fe_file_version、清缓存、记 EDIT 日志），故不再另存时间戳副本。
+ * 格式由编辑器决定：.xmind 重新打包成 zip，其余写 simple-mind-map JSON，保证下次能用同一解析器打开。
  */
 async function saveMindMapInPlace(fileId: string | number, blob: Blob) {
   const { data, error } = await fetchMiniSaveDocument(fileId, blob, '在线编辑脑图');
@@ -1923,11 +1836,8 @@ async function saveMindMapInPlace(fileId: string | number, blob: Blob) {
 }
 
 /**
- * 20261114-chenweihua：脑图「另存为副本」。
- *
- * <p>与覆盖保存是两件事：另存为要把当前内容变成目录里的<b>新文件</b>，
- * 因此复用文件管理器既有的分片上传通道（enqueueFiles），不为此新增后端接口。
- * 文件名带时间戳 —— 否则同名上传只会并列成两行，用户分不清哪份是最新的。</p>
+ * 20261114-chenweihua：脑图「另存为副本」—— 复用既有分片上传通道（enqueueFiles）上传成新文件，不新增后端接口。
+ * 文件名带时间戳，否则同名上传只会并列成两行，分不清哪份最新。
  */
 async function saveMindMapCopy(fileName: string, blob: Blob) {
   const now = new Date();
@@ -1941,11 +1851,8 @@ async function saveMindMapCopy(fileName: string, blob: Blob) {
 }
 
 /**
- * 20261114-chenweihua：新建导图后自动进入编辑器。
- *
- * <p>上传完成到列表里出现这个文件之间有延迟，只查一次列表容易落空，因此按 500ms
- * 节奏重试几轮；命中后也要再等一拍 —— 上传面板和 toast 正在收尾，弹层与它们
- * 的点击事件同时到达会被当场关掉，用户看到的就是「弹了一下就没了」。</p>
+ * 20261114-chenweihua：新建导图后自动进入编辑器。上传完成到列表出现该文件之间有延迟，只查一次容易落空，
+ * 故按 500ms 节奏重试几轮；命中后再等一拍 —— 上传面板与 toast 收尾时的点击会把刚打开的弹层关掉。
  */
 async function openPendingMindmap(name: string, tries: number) {
   if (tries > 6) {
@@ -2019,10 +1926,8 @@ const handleBreadcrumbClick = (index: number) => {
 
 const handleCheckedKeysChange = (keys: Array<string | number>) => {
   // 20260909-P2：列表行首 checkbox / 表头全选触发，回写 selectedIds 唯一真相
-  // 20261111-chenweihua：原样回写，不再 Number()。NDataTable 回传的 key 就是 row-key 本身
-  // （即后端下发的 row.id 原值），与 checked-row-keys 必须同型才能比对上；
-  // 之前的 keys.map(Number) 把字符串 ID 转成数字，勾上即被表格判定为未选中而弹回。
-  // selectedIds 类型已放开为 string|number[]，签名与 @update:checked-row-keys 天然兼容。
+  // 20261111-chenweihua：原样回写，不再 Number() —— NDataTable 回传的 key 就是 row-key 本身（后端下发的 row.id 原值），
+  // 与 checked-row-keys 必须同型才能比对，keys.map(Number) 会让勾上即被判为未选中而弹回。
   selectedIds.value = keys;
 };
 
@@ -2197,12 +2102,9 @@ const handleCreateOffice = (type: string) => {
 };
 
 /**
- * 20261114-chenweihua：新建思维导图。
- *
- * <p>后端 /mini/create 只支持 docx/xlsx/pptx，导图不在其列，因此不走它：
- * 前端生成一份 simple-mind-map 原生空白数据，构造 .mind 文件，复用文件管理器的
- * 分片上传（enqueueFiles）落到当前目录。上传完成由 onUploadComplete 刷新列表，
- * 用户点新文件即用 MindMapPreview 打开。</p>
+ * 20261114-chenweihua：新建思维导图。后端 /mini/create 只支持 docx/xlsx/pptx，导图不在其列，因此不走它：
+ * 前端生成 simple-mind-map 原生空白数据构造成 .mind 文件，复用分片上传（enqueueFiles）落到当前目录，
+ * 上传完成由 onUploadComplete 刷新列表，点新文件即用 MindMapPreview 打开。
  */
 const handleCreateMindmap = () => {
   officeForm.fileName = $t('filemanager.mindmap.defaultName');
@@ -2212,11 +2114,8 @@ const handleCreateMindmap = () => {
 
 /**
  * 确认新建导图：生成空白脑图文件并上传到当前目录。
- *
- * <p>【为什么不加 guard】入口由 confirmCreateOffice 分流进来，那一层 guard 已经把
- * submitting 置为 true 了；这里再包一层 guard，进来第一句就是
- * 「submitting 为真 → 直接 return」，表现为点了创建按钮毫无反应（什么都不发生）。
- * 防重入由外层那一个 guard 负责即可。</p>
+ * 不能加 guard —— 入口由 confirmCreateOffice 分流进来，那层 guard 已把 submitting 置 true，
+ * 再包一层会「submitting 为真 → 直接 return」，表现为点创建毫无反应；防重入由外层负责。
  */
 async function confirmCreateMindmap() {
   const rawName = officeForm.fileName.trim().replace(/\.mind$/i, '');
@@ -2242,10 +2141,8 @@ async function confirmCreateMindmap() {
 }
 
 // 20260604-新增：确认创建Office文档
-// 20261026-陈伟华：改走双引擎新建接口 /fe/file/office/mini/create（旧 create-doc 的模板资源
-// 在本仓并不存在，落库的空白文件不可信）。创建成功后自动打开：打开仍统一走
-// openFilePreview → 级联弹窗按后端 /office/route 决定 OnlyOffice / mini-office ——
-// 新建即编辑（对齐 WPS/腾讯文档行为），且引擎选择不在此处写死。
+// 20261026-陈伟华：走双引擎新建接口 /fe/file/office/mini/create（旧 create-doc 的模板资源在本仓并不存在）。
+// 创建成功后自动打开：统一走 openFilePreview，引擎由后端 /office/route 决定，此处不写死。
 const confirmCreateOffice = guard(async () => {
   // 20261114-chenweihua：导图不走后端 mini/create，前端生成空白文件上传。
   // 放在最前，让导图自己的「请输入导图名称」提示生效，不串到 Office 的文案。
@@ -2377,8 +2274,7 @@ function handleItemDragOver(event: DragEvent, targetFile: any): void {
   if (!dt) return;
 
   // 20261026-陈伟华：外部文件（资源管理器/桌面拖入）与列表内拖拽是两套语义，必须分开：
-  // · 外部文件只能「复制上传」，拖到文件夹上就上传进该文件夹；
-  // · 列表内条目是「移动/排序」。
+  // 外部文件只能「复制上传」，拖到文件夹上就上传进该文件夹；列表内条目是「移动/排序」。
   // 用 dataTransfer.types 区分：外部文件一定带 'Files'，内部拖拽只有 text/plain。
   if (dt.types.includes('Files')) {
     dt.dropEffect = 'copy';
@@ -2593,11 +2489,9 @@ const handleDownload = (file: any) => {
   if (!file) return;
 
   // 20260910-陈伟华：改进下载体验，添加确认提示
-  // 20261002-陈伟华：P1-7 修复——原 /fe/file/download/${file.filePath} 拼的是数据库
-  // 绝对物理路径（含盘符反斜杠），后端无对应路由必然 404；统一改走真实下载端点
-  // /fe/file-manager/download/byId/{id}（FeFileManagerController 提供，安全校验后输出文件流）。
-  // a[href] 为浏览器直连不走 axios，须预拼 /dev-api 前缀经 vite proxy 去前缀转发，
-  // 否则 dev 下该 URL 无代理匹配返回 404。
+  // 20261002-陈伟华：原 /fe/file/download/${file.filePath} 拼的是数据库绝对物理路径（含盘符反斜杠），
+  // 后端无对应路由必然 404；统一改走 /fe/file-manager/download/byId/{id}（FeFileManagerController，安全校验后输出流）。
+  // a[href] 为浏览器直连不走 axios，须预拼 /dev-api 前缀经 vite proxy 去前缀转发，否则 dev 下 404。
   const downloadUrl = `/dev-api/fe/file-manager/download/byId/${file.id}`;
 
   // 使用隐藏的a标签下载，避免浏览器拦截
@@ -3035,8 +2929,7 @@ function selectAllFiles(): void {
 }
 
 /**
- * 20261026-陈伟华：空白菜单分发。
- * key 统一用 `分组:标识`（view:list / sort:updateDate / create:docx），
+ * 20261026-陈伟华：空白菜单分发。key 统一用 `分组:标识`（view:list / sort:updateDate / create:docx），
  * 一个前缀判断就能分流，不必为每类菜单各写一个 @select 回调。
  */
 function handleBlankMenuSelect(key: string) {
@@ -3438,9 +3331,8 @@ const handleMarkShareRead = async (file: any) => {
 // 20260604-已对齐：加载分享给我的未读数量
 const loadShareToMeUnreadCount = async () => {
   try {
-    // 未读数由后端 countUnReadToMeShare 统计（read_flag='0'），全量而非当前页。
-    // 早前这里读的是后端从不返回的 unReadCount，退化成用 list.length 顶替，
-    // 侧栏角标实际显示的是「分享记录总数」，翻页与标记已读后都不准确。
+    // 未读数由后端 countUnReadToMeShare 统计（read_flag='0'），全量而非当前页；
+    // 后端从不返回 unReadCount，不能用 list.length 顶替，否则角标显示的是分享记录总数。
     const res = await fileShareToMe(1, 1);
     const data: any = res && res.data ? res.data : res;
     unReadCount.value = Number(data?.unReadCount) || 0;
@@ -3458,11 +3350,9 @@ const getFileIcon = (file: any) => {
 };
 
 // —— 20261110-chenweihua：真实缩略图改走 useFileThumb（带鉴权取 Blob，网格/画廊共用一套）——
-// 原本这里把接口给的裸地址 /fe/file-manager/thumbnail/{id} 直接挂到 <img :src>：dev 下 Vite 只代理
-// /dev-api，裸路径会被 SPA fallback 兜成 index.html，端点要求的 Authorization 头 <img> 又带不上，
-// 所以缩略图从来没画出来过；而给 docx/pdf 也挂 <img :src="fileHref"> 那半段，等于每张卡片都白下载
-// 一份原文件字节再必然触发 error。现在 thumbSrc 只对图片发起取图，返回空串（未就绪/取不到）时
-// v-if 不成立，直接显示类型图标，图到位后同一条目自动换成缩略图。
+// 裸地址 /fe/file-manager/thumbnail/{id} 直接挂 <img :src> 行不通：dev 下 Vite 只代理 /dev-api（裸路径会被 SPA
+// fallback 兜成 index.html），且端点要求的 Authorization 头 <img> 带不上；给 docx/pdf 挂 fileHref 更是白下载原文件。
+// thumbSrc 只对图片取图，返回空串（未就绪/取不到）时 v-if 不成立，直接显示类型图标。
 const { thumbSrc, onThumbError } = useFileThumb();
 
 const formatFileSize = (size: number) => {
@@ -3473,8 +3363,7 @@ const formatFileSize = (size: number) => {
   return `${(size / 1024 / 1024 / 1024).toFixed(2)} GB`;
 };
 
-// 20261026-陈伟华：列表「修改时间」格式化。
-// 接口给的是 ISO 串（含 T/Z/毫秒），这里按本地时区转成「YYYY-MM-DD HH:mm」，
+// 20261026-陈伟华：列表「修改时间」格式化 —— 接口给的是 ISO 串（含 T/Z/毫秒），按本地时区转成「YYYY-MM-DD HH:mm」，
 // 与文件库其它列表（FileList.vue / FileIntegrityCheck.vue）的展示口径一致。
 const formatDateTime = (dateStr?: string) => {
   if (!dateStr) return '-';
@@ -4375,17 +4264,13 @@ const getFileTypeName = (type: string) => {
 
 <style scoped lang="scss">
 /*
- * 颜色一律走 Naive 主题变量（带降级值），不再写死 Element 色板。
- * 原实现把 #e4e7ed / #909399 / #409eff 等写死在几十处，暗色主题下必然失真。
+ * 颜色一律走 Naive 主题变量（带降级值），不再写死 Element 色板（暗色主题下必然失真）。
  * 仅两类色值保留字面量：文件类型品牌色板（.file-icon-*，明暗通用）、页面底色（改由 --fm-bg-page 令牌接管）。
- *
- * 20261022-chenweihua：页面底色与阴影迁到 styles/theme.css 的 --fm-* 令牌，
- * 暗色取值集中在那里维护，避免 html.dark 规则写进 scoped 样式后失效。
+ * 20261022-chenweihua：页面底色与阴影的 --fm-* 令牌迁到 styles/theme.css，避免 html.dark 规则写进 scoped 样式后失效。
  */
 
-// 与 /workflow/workflow/approval 页面一致：右栏白卡直接填充 NLayoutContent，
-// 四周留白由 GlobalContent 的 p-16px 提供、左右中缝由 n-layout-content padding-left:24px 提供，
-// 因此这里不再加 margin，否则会与页面内边距叠加导致上下左右间距错乱。
+// 与 /workflow/workflow/approval 页面一致：右栏白卡直接填充 NLayoutContent，四周留白由 GlobalContent 的 p-16px、
+// 左右中缝由 n-layout-content padding-left:24px 提供，这里不再加 margin，否则会与页面内边距叠加导致间距错乱。
 .file-content {
   flex: 1;
   height: 100%;
@@ -4584,8 +4469,7 @@ const getFileTypeName = (type: string) => {
   }
 }
 
-// 20261026-陈伟华：图标类视图统一容器。
-// 大/中/小图标、列表、平铺、内容共用同一份 DOM，差异只用 CSS 表达：
+// 20261026-陈伟华：图标类视图统一容器 —— 大/中/小图标、列表、平铺、内容共用同一份 DOM，差异只用 CSS 表达：
 // --item-icon-size 控制图标（含缩略图）尺寸，grid-template-columns 控制列宽与排布方向。
 .file-grid {
   display: grid;
@@ -4634,8 +4518,7 @@ const getFileTypeName = (type: string) => {
 .file-grid.view-list {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   --item-icon-size: 20px;
-  // 20261111-chenweihua：列表视图左右压到 4px —— 外层 .file-list-container 已给 16px，
-  // 这里再叠 16px 会把单行名称整体推离左边缘 32px，看着像少了半列。
+  // 20261111-chenweihua：列表视图左右压到 4px —— 外层 .file-list-container 已给 16px，再叠 16px 会推离左边缘 32px；
   // 只写 left/right，纵向 padding（基线 4px / compact 2px / spacious 6px）保持原样。
   padding-right: 4px;
   padding-left: 4px;

@@ -127,6 +127,34 @@ function saveView() {
 
 /* 取数 */
 let loadSeq = 0;
+/**
+ * 20261127-chenweihua：树形行层级信息——depth 决定画几道竖线，
+ * lastChild 决定最内层竖线是否只画上半段（└），list 模式全部为 0 不画线。
+ */
+const treeMeta = computed(() => {
+  const depth = new Map<string, number>();
+  const lastChild = new Set<string>();
+  const walk = (nodes: PmTask[], level: number) => {
+    nodes.forEach((n, i) => {
+      depth.set(String(n.id), level);
+      if (level > 0 && i === nodes.length - 1) lastChild.add(String(n.id));
+      if (n.children?.length) walk(n.children, level + 1);
+    });
+  };
+  walk(rows.value, 0);
+  return { depth, lastChild };
+});
+
+/** 行属性：把层级与「同层最后」写进 tr 的 class/自定义属性，供 CSS 画树形连接线 */
+function rowProps(row: PmTask) {
+  const depth = treeMeta.value.depth.get(String(row.id)) ?? 0;
+  const isLast = treeMeta.value.lastChild.has(String(row.id));
+  return {
+    style: `height: 46px; --pm-depth: ${depth}`,
+    class: depth > 0 ? `pm-tree-row--child${isLast ? ' pm-tree-row--last' : ''}` : ''
+  };
+}
+
 async function loadData() {
   loadSeq += 1;
   const seq = loadSeq;
@@ -442,7 +470,7 @@ onMounted(async () => {
         :expanded-row-keys="mode === 'tree' ? expandedKeys : undefined"
         :scroll-x="scrollX"
         :max-height="560"
-        :row-props="() => ({ style: 'height: 46px' })"
+        :row-props="rowProps"
         remote
         :pagination="false"
         @update:checked-row-keys="v => (checkedRowKeys = v as string[])"
@@ -599,19 +627,50 @@ onMounted(async () => {
 .pm-tasks__table :deep(.n-data-table-td) {
   white-space: nowrap;
 }
-/* 20261127-chenweihua：树形行加层级引导线——naive 每个缩进块是 16px 宽、1px 高的占位，
-   这里把它撑到行内文字高度并在块中间画一道 1px 竖线，父级没有缩进块所以不会出现线条，
-   子级每层多一道，结构一眼可辨 */
-.pm-tasks__table :deep(.n-data-table-indent) {
-  height: 20px;
-  vertical-align: middle;
-  background-image: linear-gradient(
-    to right,
-    transparent 7px,
-    var(--line-color) 7px,
-    var(--line-color) 8px,
-    transparent 8px
-  );
+/* 20261127-chenweihua：树形层级连接线——编号列作为定位容器（左侧内边距固定 12px，缩进块每层 16px），
+   子级行用伪元素画线：::before 画各层竖线（最内层按「是否同层最后」截成上半段 → └），
+   ::after 画最内层到内容的横线 → ├，父级行不画线，结构一眼可辨 */
+.pm-tasks__table :deep(.pm-tree-cell) {
+  position: relative;
+  padding-left: 12px;
+}
+.pm-tasks__table :deep(.pm-tree-row--child .pm-tree-cell)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 12px;
+  width: calc(var(--pm-depth) * 16px);
+  pointer-events: none;
+  /* 第一层：1..depth-1 层的竖线（宽度只铺到最内层左边界）；第二层：最内层那道竖线 */
+  background-image:
+    repeating-linear-gradient(to right, transparent 0 7px, var(--line-color) 7px 8px, transparent 8px 16px),
+    linear-gradient(var(--line-color), var(--line-color));
+  background-repeat: no-repeat;
+  background-size:
+    calc((var(--pm-depth) - 1) * 16px) 100%,
+    1px 100%;
+  background-position:
+    0 0,
+    calc((var(--pm-depth) - 1) * 16px + 7px) 0;
+}
+/* 同层最后一个子节点：最内层竖线只保留上半段，形成 └ */
+.pm-tasks__table :deep(.pm-tree-row--last .pm-tree-cell)::before {
+  background-size:
+    calc((var(--pm-depth) - 1) * 16px) 100%,
+    1px 50%;
+}
+/* 横线：最内层竖线中点 → 展开按钮/内容起点 */
+.pm-tasks__table :deep(.pm-tree-row--child .pm-tree-cell)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(12px + (var(--pm-depth) - 1) * 16px + 7px);
+  width: 9px;
+  height: 1px;
+  margin-top: -0.5px;
+  background: var(--line-color);
+  pointer-events: none;
 }
 .pm-tasks__pager {
   display: flex;

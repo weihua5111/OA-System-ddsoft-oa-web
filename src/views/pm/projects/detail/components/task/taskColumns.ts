@@ -46,6 +46,8 @@ export function buildTaskColumns(ctx: TaskColumnCtx): DataTableColumns<PmTask> {
       title: '编号',
       key: 'taskCode',
       width: 96,
+      // 20261127-chenweihua：树形层级连接线的定位容器（TasksTab 用它画竖线/横线，其它页无此样式）
+      className: 'pm-tree-cell',
       render: row => h('span', { style: 'color: var(--text-3)' }, row.taskCode || `#${row.taskNo ?? row.id}`)
     },
     {

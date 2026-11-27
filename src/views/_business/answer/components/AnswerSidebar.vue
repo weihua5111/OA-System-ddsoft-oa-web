@@ -187,4 +187,45 @@ function go(path: string): void {
 .foot-dot.live {
   background: var(--pv-success);
 }
+
+/* 窄屏：侧栏收成顶部横向导航条，避免 216px 固定宽度在手机上挤掉内容区 */
+@media (max-width: 860px) {
+  .answer-side {
+    width: 100%;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--pv-border-soft);
+  }
+
+  .brand,
+  .nav-title,
+  .side-foot {
+    display: none;
+  }
+
+  .nav {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    padding: 8px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .nav-group {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 4px;
+    margin-top: 0;
+  }
+
+  .nav-item {
+    flex: 0 0 auto;
+    width: auto;
+    height: 32px;
+    padding: 0 12px;
+  }
+}
 </style>

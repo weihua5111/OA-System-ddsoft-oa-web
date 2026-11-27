@@ -1,27 +1,15 @@
 <script setup lang="ts">
 /**
- * 统一文件预览弹窗：图片原生 → OnlyOffice → open-file-viewer(@open-file-viewer/*) → Flyfish(@file-viewer/vue3) → kkFileView → 下载
- *
- * - OnlyOffice 为最优先通道：后台说它启用且可用、且文件类型归它管时，查看与编辑统一走它
- * - open-file-viewer 为次优先在线预览（纯前端，覆盖 office/pdf/文本/媒体/压缩包/邮件等宽泛类型）
- * - Flyfish 为第三通道（office preset），open-file-viewer 失败/关闭时接管
- * - 三者均失败：若 kk 可用则降级 kkFileView；kk 失败/不可用则仅下载
- * - kk 是否可用以后台 /file/preview/status/kk 为准（不前端狂探）
- *
- * 20261025-chenweihua：插入 OnlyOffice 通道。
- * 【为什么插在最前面】全站 35 处业务预览入口都汇到 openFilePreview() → 本弹窗，
- *   所以这里是「全局切换」唯一的必改点 —— 改这里，所有模块一次性接管，业务侧零改动。
- * 【为什么仍保留后面的通道】后台没启用 OnlyOffice、或 DS 不可用、或该文件类型
- *   不归 OnlyOffice 管时，必须原样回落到原来的链路，不能把功能改没了。
- *
- * 20261111-chenweihua：首位插入 oa-office 通道，判定同样来自后端路由答复。
+ * 统一文件预览弹窗，级联顺序：图片原生 → 脑图 → oa-office → mini-office → OnlyOffice →
+ * open-file-viewer → Flyfish(pdf.js) → kkFileView → 浏览器自带阅读器 → 下载。
+ * 通道是否可用与类型归属以后端为准（引擎选择查 /fe/file/office/route，kk 查 /file/preview/status/kk）；
+ * 任一通道失败只置失败标记、由下一档接管，全部失败才落到下载。
  */
 import { computed, defineAsyncComponent, h, nextTick, ref, watch } from 'vue';
 import { NButton, NIcon, NImage, NInput, NModal, NSpin, NTag } from 'naive-ui';
 import { DownloadOutline } from '@vicons/ionicons5';
-// 20261026-陈伟华：双击文件名改名直接复用文件管理的重命名接口，
-// 【为什么不在宿主页面转发】预览弹窗是全站自动拦截打开的（见 file-preview-auto.ts），
-// 点开时页面并不知道自己被打开了，没有可回传改名的上下文；这里就地调用最省一条链路。
+// 20261026-陈伟华：双击文件名就地复用文件管理的重命名接口 —— 预览弹窗是全站自动拦截打开的，
+// 宿主页面没有可回传改名的上下文，就地调用最省一条链路。
 import { renameFile } from '@/service/api/filemanager';
 import { fetchOfficeRoute } from '@/service/api/office/mini';
 import type { OfficeRouteResult } from '@/service/api/office/mini';
@@ -44,9 +32,8 @@ import {
   isOpenFileViewerEnabled,
   isOpenFileViewerPreviewable
 } from './resolve-file-url';
-// 20261110-陈伟华：PDF 的兜底档（浏览器自带阅读器）—— 取字节 + blob + 载入/失败态抽成
-// NativePdfView 这一份实现，流程表单里内嵌 PDF 的页面也用它，全站不再各写各的 iframe。
-// 首选通道是 Flyfish 的 pdf.js（见 DeptFileViewer），本组件只在它接不了时兜底。
+// 20261110-陈伟华：PDF 的兜底档（浏览器自带阅读器）抽成 NativePdfView 一份实现，
+// 流程表单内嵌 PDF 的页面也用它；首选通道是 Flyfish 的 pdf.js，本组件只在它接不了时兜底。
 import NativePdfView from './NativePdfView.vue';
 // 20261115-chenweihua：P2-02 预览动态水印
 import PreviewWatermark from './PreviewWatermark.vue';
@@ -59,30 +46,22 @@ const props = withDefaults(
     viewerUrl?: string;
     fileId?: string | number | null;
     /**
-     * 20261025-chenweihua：打开模式。
-     *
-     * <p>view = 只读查看；edit = 可编辑。
-     * 业务侧显式要求编辑时传 edit。</p>
+     * 20261025-chenweihua：打开模式：view = 只读查看；edit = 可编辑。
+     * 业务侧显式要求编辑时传 edit。
      */
     mode?: 'edit' | 'view';
     /** 前端已知过大：直接下载提示 */
     skipOnline?: boolean;
     skipReason?: string;
     /**
-     * 20261111-chenweihua：新建场景由 /mini/create 带回的引擎意图。
-     * 只在路由查询没答复时兜底，避免新建好的空白文档被直接甩给 OnlyOffice；
-     * 引擎权威仍是后端配置，静态产物可用性另由 OaOfficePreview 预检判定。
+     * 20261111-chenweihua：新建场景由 /mini/create 带回的引擎意图：只在路由查询没答复时兜底，
+     * 避免刚建好的空白文档被甩给别的引擎；引擎权威仍是后端配置，静态产物可用性由 OaOfficePreview 预检。
      */
     engineHint?: string | null;
     /**
-     * 20261106-chenweihua：独立窗口模式。
-     *
-     * <p>20261110-chenweihua：业务侧点文件已统一改为站内弹层，只有 /file-preview 直链
-     * （外链、历史书签）会落到独立窗口页 FilePreviewStandalonePage，那个窗口里只有预览本身，
-     * 不需要文件名/通道标签那条标题栏，也没有「关掉弹框」的对象 —— 关闭交给用户关浏览器标签页。</p>
-     *
-     * <p>传 true 时：不渲染头部标题块、不显示关闭按钮、点遮罩与 ESC 都不关闭；
-     * 通道判定、引擎级联、过大文件的兜底提示全部与弹窗模式一致。</p>
+     * 20261106-chenweihua：独立窗口模式：只有 /file-preview 直链（外链、历史书签）会落到独立窗口页
+     * FilePreviewStandalonePage，那里只有预览本身，没有标题栏、也没有可关闭的对象（关闭交给浏览器标签页）。
+     * 传 true 时：不渲染头部标题块、不显示关闭按钮、点遮罩与 ESC 都不关闭；级联逻辑与弹窗模式一致。
      */
     standalone?: boolean;
   }>(),
@@ -131,10 +110,8 @@ const OpenFileViewerAdapter = defineAsyncComponent({
   delay: 40
 });
 /**
- * 20261025-chenweihua：OnlyOffice 通道。
- *
- * <p>用 async 组件而不是静态 import：这个组件会带上 OnlyOffice SDK 的加载逻辑，
- * 静态引入会让它在每个页面首屏都进依赖图 —— 而绝大多数页面并没有文件可看。</p>
+ * 20261025-chenweihua：OnlyOffice 通道。用异步组件：它会带上 OnlyOffice SDK 的加载逻辑，
+ * 静态引入会让它在每个页面首屏都进依赖图 —— 而绝大多数页面并没有文件可看。
  */
 const OnlyOfficePreview = defineAsyncComponent({
   loader: () => import('./OnlyOfficePreview.vue'),
@@ -143,9 +120,8 @@ const OnlyOfficePreview = defineAsyncComponent({
 });
 
 /**
- * 20261111-chenweihua：oa-office 首通道（同源 iframe）。
- * 【为什么用异步组件】编辑器只在真正打开 office 文件时才需要，静态引入会让
- * 每个页面首屏都背上这段 chunk。
+ * 20261111-chenweihua：oa-office 首通道（同源 iframe）。用异步组件：编辑器只在真打开 office 文件时
+ * 才需要，静态引入会让每个页面首屏都背上这段 chunk。
  */
 const OaOfficePreview = defineAsyncComponent({
   loader: () => import('./OaOfficePreview.vue'),
@@ -153,9 +129,7 @@ const OaOfficePreview = defineAsyncComponent({
   delay: 40
 });
 
-/**
- * 20261026-chenweihua：mini-office 通道（iframe 嵌入，双引擎路由的另一端）。
- */
+/** 20261026-chenweihua：mini-office 通道（iframe 嵌入，双引擎路由的另一端） */
 const MiniOfficePreview = defineAsyncComponent({
   loader: () => import('./MiniOfficePreview.vue'),
   loadingComponent: AsyncEngineLoading,
@@ -163,11 +137,8 @@ const MiniOfficePreview = defineAsyncComponent({
 });
 
 /**
- * 20261114-chenweihua：思维导图（.xmind / .mind）纯前端渲染通道。
- *
- * <p>用异步组件：simple-mind-map 内核（svg.js + jszip）体积不小，
- * 只有真打开脑图文件时才下载这段 chunk；组件内部还会二次动态 import 内核本体，
- * 首屏与其它文件预览零负担。</p>
+ * 20261114-chenweihua：思维导图（.xmind / .mind）纯前端渲染通道。用异步组件：内核
+ * （svg.js + jszip）体积不小，只有真打开脑图文件时才下载这段 chunk，组件内部还会二次动态 import 内核本体。
  */
 const MindMapPreview = defineAsyncComponent({
   loader: () => import('./MindMapPreview.vue'),
@@ -192,20 +163,15 @@ const downloadOnly = ref(false);
 const downloadOnlyReason = ref('');
 /**
  * 20261025-chenweihua：当前用户对这份文件的权限（可查看 / 可编辑）。
- *
- * <p>为 null 表示「还没查到」—— 此时不给编辑入口。
- * 这是刻意的保守取向：权限没拿到就先别给入口，
- * 等查到了再显示，用户最多晚看半秒按钮，不会拿到一个点了打不开的入口。</p>
+ * null = 还没查到，此时不给编辑入口：权限没拿到就先别给入口，用户最多晚半秒看到按钮，
+ * 不会拿到一个点了打不开的入口。
  */
 const filePermission = ref<{ canView?: boolean; canEdit?: boolean } | null>(null);
 
 /**
  * 20261026-chenweihua：双引擎路由结果（后端 /fe/file/office/route 的答复）。
- *
- * <p>null = 还没问到 / 问不到（非 office 类型、fileId 缺失、接口异常）。
- * 引擎选择以它为准 —— 「这个文件该用 OnlyOffice 还是 mini-office」的权威在
- * 后端配置（flowengine.office.engine），前端不写死清单；
- * 拿不到路由时按旧行为走 OnlyOffice 优先的级联链，不能因为路由接口挂了就没法预览。</p>
+ * null = 还没问到 / 问不到（非 office 类型、fileId 缺失、接口异常）。引擎选择的权威在后端配置
+ * （flowengine.office.engine），前端不写死清单；拿不到路由时按旧行为走 OnlyOffice 优先的级联链。
  */
 const officeRoute = ref<OfficeRouteResult | null>(null);
 /** mini-office 通道失败标记（iframe 打不开 / 未授权），失败后回落级联链 */
@@ -228,11 +194,8 @@ const ext = computed(() => extOf(displayName.value));
 
 /**
  * 20261026-陈伟华：双击改名后头部显示新名字，但不能写回 displayName。
- *
- * <p><b>为什么单独存一份</b>：engineKey 里带了 displayName（见下方 engineKey），
- * 一旦它变了，OnlyOffice / mini-office 组件会按新 key 整体重建 ——
- * 用户正在编辑的内容会连同会话一起丢失。头部只读 headerName，
- * 引擎继续用 displayName，改名对「正在打开的文档」零影响。</p>
+ * engineKey 带了 displayName，它一变引擎组件就按新 key 整体重建、正在编辑的内容连同会话丢失；
+ * 故头部只读 headerName，引擎继续用 displayName。
  */
 const renamedName = ref('');
 const headerName = computed(() => renamedName.value || displayName.value);
@@ -266,27 +229,17 @@ const onlinePossible = computed(() => !downloadOnly.value && !props.skipOnline);
 const canFlyfish = computed(() => onlinePossible.value && isFlyfishPreviewable(displayName.value));
 
 /**
- * 20261110-chenweihua：PDF 的首选通道 —— 系统自带的 pdf.js 插件（Flyfish preset-office）。
- *
- * <p><b>为什么不用浏览器自带阅读器打头</b>：iframe 吃 blob 地址这条路完全依赖宿主的 PDF 插件，
- * 嵌入式 webview（IDE 内置浏览器等）不带该插件时不报错、不下载、什么都不画，
- * 而 pdfViewerEnabled 字段缺失时只能按「能用」处理 —— 用户于是反复看到「一片空白」。
- * pdf.js 自己解析字节，宿主给不给插件都能出画面，各浏览器表现一致。</p>
- *
- * <p><b>为什么 flyfishFailed 参与判定</b>：pdf.js 在运行时真失败（超大扫描件、worker 起不来）
- * 时要能让下一档接管；canFlyfish 只看配置与类型、不带失败标记，直接用它的话
- * 「首选通道失败」会永远堵在这一档，后面的兜底档根本换不进来。</p>
+ * 20261110-chenweihua：PDF 首选通道 —— 系统自带 pdf.js 插件（Flyfish preset-office）。
+ * 不用浏览器自带阅读器打头：iframe 吃 blob 依赖宿主 PDF 插件，嵌入式 webview 不带插件时
+ * 不报错、不下载、什么都不画；pdf.js 自己解析字节，各浏览器表现一致。
+ * flyfishFailed 参与判定，否则「首选通道失败」会永远堵在这一档，后面的兜底档换不进来。
  */
 const pdfByFlyfish = computed(() => isPdf.value && canFlyfish.value && !flyfishFailed.value);
 
 /**
- * 20261110-chenweihua：浏览器自带阅读器只作兜底。
- *
- * <p>pdf.js 接不了（通道被关 / 类型不在册）或它渲染失败时才轮到它，且要求宿主真有 PDF 插件：
- * 没有插件时 iframe 是「静默空白」，比不显示更误导人。</p>
- *
- * <p><b>为什么要求拿得到地址</b>：浏览器阅读器靠的就是那个地址。只有 fileId、地址为空时
- * （少数业务只传 ID）iframe 无从下手，此时让级联链照常工作，不能把「至少还能用 kk」堵死。</p>
+ * 20261110-chenweihua：浏览器自带阅读器只作兜底：pdf.js 接不了或渲染失败、且宿主真有 PDF 插件
+ * （没有插件时 iframe 是静默空白，比不显示更误导人）时才轮到它。
+ * 必须拿得到地址：只有 fileId 时 iframe 无从下手，此时让级联链照常工作，不能把「至少还能用 kk」堵死。
  */
 const nativePdf = computed(
   () => onlinePossible.value && isPdf.value && !pdfByFlyfish.value && hasBrowserPdfViewer() && Boolean(fetchUrl.value)
@@ -303,17 +256,9 @@ const canOpenFileViewer = computed(
 );
 
 /**
- * 20261025-chenweihua：OnlyOffice 通道是否可用。
- *
- * <p>几个条件缺一不可：
- * <ol>
- *   <li>后台说 OnlyOffice 已启用且 DS 当前可用；</li>
- *   <li>文件类型归 OnlyOffice 管（扩展名清单来自后台配置）；
- *       编辑模式还要求该类型在「可编辑」清单里 —— pdf 只能看不能改，
- *       给一个点进去改不了的入口比不给更糟；</li>
- *   <li>有 fileId —— 没有 ID 就拿不到文档标识，也没法做权限判定。</li>
- * </ol>
- * 图片走原生预览，不进这条通道。</p>
+ * 20261025-chenweihua：OnlyOffice 通道的可用条件：后台说已启用且 DS 当前可用、文件类型归它管
+ * （编辑模式还要求该类型在「可编辑」清单里 —— pdf 只能看不能改，给个点进去改不了的入口比不给更糟）、
+ * 有 fileId（没有 ID 就拿不到文档标识，也没法做权限判定）；图片走原生预览，不进这条通道。
  */
 /**
  * 20261025-chenweihua：真正交给 OnlyOffice 的打开模式。

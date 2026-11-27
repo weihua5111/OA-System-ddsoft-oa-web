@@ -18,6 +18,8 @@ const props = defineProps<{
   hasAccepted: boolean;
   /** 删除可见：回答作者或管理员（父级判定） */
   canDelete: boolean;
+  /** 问题已关闭：其下回答评论一并冻结（父级判定） */
+  commentsDisabled?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -112,7 +114,7 @@ const acceptConfirmText = computed(() =>
       </div>
     </div>
 
-    <CommentSection v-if="showComments" target-type="answer" :target-id="answer.id" />
+    <CommentSection v-if="showComments" target-type="answer" :target-id="answer.id" :disabled="commentsDisabled" />
   </article>
 </template>
 

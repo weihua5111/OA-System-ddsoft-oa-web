@@ -1,58 +1,15 @@
 <script setup lang="ts">
 /**
- * 步骤选择器（StepSelector）- 提交流程中选择下一步骤和办理人。
- *
- * 100% 对齐旧前端（trunk）stpselector 组件，与 detail.vue submitstp 流程联动。
- *
- * 业务流程（与 trunk 一致）
- * 1. 用户点击"提交"按钮 → detail.vue submitstp()
- * 2. submitstp 调用 fetchNextSteps(taskId) 获取下一步骤列表
- * 3. 如果需要用户选择步骤 → 调用 stepSelectorRef.value.show() 打开本组件
- * 4. 用户选择步骤+人员，点击"确认提交" → 触发 @ok 事件
- * 5. detail.vue onStepSelectorOk() 收到回调，完成最终提交
- *
- * 本组件职责（6 步引导）
- * 第一步：选择下一步骤（Radio，单选；从 fetchNextSteps 返回的 nextStepList 中选）
- * 第二步：选择主办人（单选 checkbox，可选可不选，默认不选中，用户手动点选 1 人）
- * 第三步：选择经办人（多选 checkbox；当前主办人自动勾选且不可取消/移除）
- * 第四步：选择抄送人（多选 checkbox，默认显示，由步骤配置的 showCopyUser 控制）
- * 第五步：填写通知消息（自动生成模板，用户可编辑）
- * 第六步：填写审批意见 + 上传附件（可选）
- *
- * 主办人自动经办机制（20261121-chenweihua：注释对齐现行实现）
- * - 主办人选中时，自动把此人加入经办人列表第一位（handleSponsorToggle → syncSponsorToParticipants，
- *   watch(selectedSponsor) 兜底所有赋值路径）
- * - 当前主办人对应的经办人 checkbox 置 disabled、× 移除按钮隐藏，
- *   removeParticipant / handleParticipantChange 双重拦截，不允许人为取消或删除
- * - 主办人取消/变更瞬间，原主办人的经办人条目自动解除锁定（保留在经办人里，可人为取消）
- * - 抄送人与主办人/经办人允许重叠（业务上允许知会同一人）
- * - 最终提交时经办人列表去重（Set），主办人必然包含在 participants 中
- *
- * 步骤切换逻辑（stepChg 对齐）
- * watch(selectedStepId) 监听步骤切换：
- * - 从 fullStepData 中找到选中步骤的配置（sponsorsOffice/participantsOffice/copyUserOffice）
- * - 更新 stepConfig 对应的人员数据，实现动态切换
- * - 清空已选的主办人/经办人/抄送人（主办人默认不选中，由用户手动点选）
+ * 步骤选择器（StepSelector）：提交流程中选择下一步骤和办理人，与 detail.vue 提交逻辑联动。
  *
  * 后端 API
- * - GET /workflow/task/{taskId}/next-steps → 获取下一步骤列表（含人员配置）
+ * - GET /workflow/task/{taskId}/next-steps → 下一步骤列表（含人员配置）
  * - POST /workflow/task/complete → 完成任务（由 detail.vue 调用）
  *
- * 使用方式（20260722 更新）
- * ```vue
- * <StepSelector ref="stepSelectorRef" @ok="onStepSelectorOk" @cancel="showStepSelector = false" />
- *
- * // 在提交逻辑中：
- * stepSelectorRef.value?.show(instId, taskId, stepId, workName);
- *
- * // 处理确认回调：
- * async function onStepSelectorOk(payload: StepConfirmData) { ... }
- * ```
- *
- * 事件说明
- * - @ok: 用户点击"确认提交"后触发，回调参数 StepConfirmData
- * - @cancel: 用户点击"取消"后触发
- * - @update:visible: 双向绑定弹窗显隐
+ * 使用：<StepSelector ref="stepSelectorRef" @ok="onStepSelectorOk" @cancel="..." />，
+ * 提交时调 stepSelectorRef.value?.show(instId, taskId, stepId, workName)。
+ * 事件：@ok 回传 StepConfirmData、@cancel、@update:visible。
+ * 主办人必在经办人中（自动勾选且禁止取消）；切换步骤时按新步骤配置清空人员。
  *
  * @see trunk/src/views/flow/StepSelector.vue
  */
@@ -87,7 +44,7 @@ import {
   fetchRejectableSteps
 } from '@/service/api/workflow';
 import { getAuthorization } from '@/service/request/shared';
-// 20261126-chenweihua：拦截可执行文件
+// 拦截可执行文件
 import { beforeUploadGuard } from '@/utils/upload-guard';
 import Icon from '@/components/common/Icon.vue';
 
@@ -107,17 +64,10 @@ interface Props {
 
 interface Emits {
   (e: 'update:visible', value: boolean): void;
-  /**
-   * 确认事件。
-   * 对齐 tr 的 stpselector.ok 回调语义：用户选择步骤和人员后点击确认触发。
-   * detail.vue 侧统一监听 @ok 事件。
-   */
+  /** 确认事件：用户选择步骤和人员后点击确认触发，detail.vue 统一监听 */
   (e: 'ok', data: StepConfirmData): void;
   (e: 'cancel'): void;
-  /**
-   * 20260802-新增：用户点击"添加"按钮请求父组件打开选人弹窗。
-   * kind: sponsor | participant | copy
-   */
+  /** 用户点击"添加"请求父组件打开选人弹窗 */
   (e: 'add-user', kind: 'sponsor' | 'participant' | 'copy'): void;
 }
 
@@ -136,11 +86,7 @@ interface StepConfirmData {
   participants: string;
   /** 抄送人用户ID列表（逗号分隔） */
   ccUserIds: string;
-  /**
-   * 20261121-chenweihua：用户是否显式增删改过抄送人。
-   * 抄送候选默认不勾选（未触碰=按步骤预设抄送），只有用户动过抄送选择，
-   * 最终勾选结果（含清空=不抄送）才作为最终抄送人回传后端（需求 1.3）。
-   */
+  /** 用户是否显式增删改过抄送人：false 时按步骤预设抄送，true 时以勾选结果为准（清空=不抄送） */
   ccUserIdsTouched?: boolean;
   /** 消息通知内容 */
   message: string;
@@ -150,20 +96,15 @@ interface StepConfirmData {
   attachments?: UploadFileInfo[];
   /** 是否流程结束 */
   isFlowEnd?: boolean;
-  /**
-   * 20260731-新增：动作类型
-   *   - next    选择下一步骤（默认）
-   *   - reject  退回（再细看 rejectMode）
-   *   - free    自由提交
-   */
+  /** 动作类型：next 选下一步骤（默认）/ reject 退回 / free 自由提交 */
   actionType?: 'next' | 'reject' | 'free';
-  /** 20260731-新增：动作类型=reject 时的二级模式 */
+  /** reject 的二级模式：source 退回上一步 / target 退回指定步 */
   rejectMode?: 'source' | 'target';
-  /** 20260731-新增：审批不弹窗（免选步骤） */
+  /** 审批不弹窗（免选步骤） */
   noDialog?: boolean;
-  /** 20260731-新增：自动下一步（步骤跳过） */
+  /** 自动下一步（步骤跳过） */
   autoNextStep?: boolean;
-  /** 20260731-新增：找不到经办人处理策略 */
+  /** 找不到经办人处理策略：skip 跳过 / alert 提示 / error 报错 */
   noParticipantStrategy?: string;
 }
 
@@ -217,8 +158,7 @@ const stepConfig = reactive<{
   copyUserOffice: [],
   showSponsor: true,
   showParticipant: true,
-  // 20260802-说明：抄送人 section 默认一直显示（与主办人/经办人保持一致），
-  // 由后端 stepData.showCopyUser 字段控制，false 才隐藏，undefined/true 都显示。
+  // 抄送人 section 默认一直显示，只有后端显式返回 showCopyUser=false 才隐藏
   showCopyUser: true,
   allowSelectUser: true,
   noDialog: false,
@@ -237,39 +177,30 @@ const selectedParticipants = ref<string[]>([]);
 
 /** 已选中的抄送人 */
 const selectedCopyUsers = ref<string[]>([]);
-// 20261121-chenweihua：抄送选择是否被用户显式修改过（勾选/取消/删除候选/追加）。
-// 用于区分"未触碰（按预设抄送）"与"显式清空（不抄送）"——两者勾选结果都是空数组。
+// 抄送选择是否被用户显式修改过：区分"未触碰（按预设抄送）"与"显式清空（不抄送）"，两者勾选结果都是空数组
 const copyUserTouched = ref(false);
 
 /** 审批意见 */
 const opinionText = ref('');
 
-/** 消息通知内容 - 20260731-调整：默认空字符串，由父级通过 show(workName) 注入 */
+/** 消息通知内容 - 默认空字符串，由父级通过 show(workName) 注入 */
 const noticeMessage = ref('');
 
-/** 20260731-新增：步骤列表加载错误信息（显示在选择下一步骤区域顶部） */
+/** 步骤列表加载错误信息（显示在选择下一步骤区域顶部） */
 const loadError = ref('');
 
-/** 20260803-新增：自由提交步骤加载错误信息（与 loadError 拆开，避免污染 next 区域提示） */
+/** 自由提交步骤加载错误信息（与 loadError 拆开，避免污染 next 区域提示） */
 const freeLoadError = ref('');
 
 /** 附件列表 */
 const fileList = ref<UploadFileInfo[]>([]);
 
-/**
- * next-steps 是否已完成首次加载（成功或失败都算）。
- * 20261111-chenweihua：用于空状态提示，避免弹窗刚打开、列表还是初始空数组时
- * 先渲染一帧"没有可选的下一步骤"，数据回来后再被真实列表替换（用户看到的闪一下）。
- */
+/** next-steps 是否已完成首次加载（成功或失败都算）：未完成时不渲染空状态，避免闪一下"没有可选的下一步骤" */
 const nextStepsLoaded = ref(false);
-/**
- * 20261111-chenweihua：自由提交步骤是否已加载完成。
- * 与 nextStepsLoaded 同理——数据回来之前不显示"没有可选的步骤"告警，
- * 否则会出现"先闪一下空状态、随后又正常显示步骤"的过渡，体验很差。
- */
+/** 自由提交步骤是否已加载完成：与 nextStepsLoaded 同理，数据回来前不显示"没有可选的步骤"告警 */
 const freeStepsLoaded = ref(false);
 
-/** 20260731-新增：标记 show() 是否已完成初始化，防止 watch 在 taskId 就绪前误触发 */
+/** 标记 show() 是否已完成初始化，防止 watch 在 taskId 就绪前误触发 */
 const initialized = ref(false);
 
 /** 是否为流程结束（无需选人） */
@@ -281,14 +212,8 @@ const isSingleEndStep = computed(
 );
 
 /**
- * 20260731-新增：当前选中的步骤名称（用于"退回/自由提交"提示文案）。
- * <p>
- * 优先级：
- *   - nextStepList（"选择下一步骤"列表）中查找
- *   - previousStep（"退回上一步"唯一项）
- *   - rejectSteps（"退回指定步"列表）中查找
- *   - allSteps（"自由提交"列表）中查找
- *   - 默认显示 stepId 本身
+ * 当前选中的步骤名称（用于"退回/自由提交"提示文案）：依次在 nextStepList、previousStep、
+ * rejectSteps、allSteps 中查找，找不到时显示 stepId 本身。
  */
 const selectedStepLabel = computed(() => {
   const sid = selectedStepId.value;
@@ -299,55 +224,38 @@ const selectedStepLabel = computed(() => {
     rejectSteps.value.find(s => s.stepId === sid) ||
     allSteps.value.find(s => s.stepId === sid);
   if (found) {
-    // 优先 stepName，回退到 value / label，最后才是 stepId。
-    // 这样即使后端漏给 stepName（只有 Activity_1tjbncb），仍能给出合理的回退。
+    // 优先 stepName，回退 value / label（后端可能只给 Activity_xxx）
     const label = (found as any).stepName || (found as any).label || (found as any).value;
     if (label && !label.startsWith('Activity_')) {
       return label;
     }
-    // 如果走到这里，说明 stepName 就是 Activity_xxx（后端没解析出中文名）。
-    // 此时不能原样回退（那就是用户看到的 bug），而是给一个明确的回退提示。
+    // stepName 是后端未解析的 Activity_xxx，不能原样展示，给明确提示
     return '未知步骤';
   }
   // 找不到时也避免直接显示 Activity_xxx，给"未知步骤"提示。
   return sid && sid.startsWith('Activity_') ? '未知步骤' : sid;
 });
 
-/**
- * 20260731-新增：第一步的"动作类型"单选框值。
- * - next：选择下一步骤（默认）
- * - reject：退回（再分 rejectMode）
- * - free：自由提交
- */
+/** 第一步的动作类型单选框值：next 选择下一步骤（默认）/ reject 退回 / free 自由提交 */
 type ActionMode = 'next' | 'reject' | 'free';
 const actionMode = ref<ActionMode>('next');
 
-/**
- * 20261111-chenweihua：是否由「自由调转」入口打开。
- *
- * 自由调转只允许自由提交，所以打开时强制 actionMode='free'，
- * 并把「选择动作类型」那一行（下一步/退回/自由提交）整行隐藏，不给用户切换。
- * 由「提交」入口打开时该值为 false，弹窗与原来完全一致。
- */
+/** 是否由「自由调转」入口打开：此时强制 actionMode='free' 并隐藏「选择动作类型」整行，不给用户切换 */
 const freeMode = ref(false);
 
-/**
- * 20260731-新增：actionMode === 'reject' 时的二级单选。
- * - source：退回上一步（唯一）
- * - target：退回指定步（可多选）
- */
+/** actionMode === 'reject' 时的二级单选：source 退回上一步（唯一）/ target 退回指定步（可多选） */
 type RejectMode = 'source' | 'target';
 const rejectMode = ref<RejectMode>('source');
 
-/** 20260731-新增：退回上一步（单条） */
+/** 退回上一步（单条） */
 const previousStep = ref<{ stepId: string; stepName: string; assignee?: string } | null>(null);
 const loadingPrevious = ref(false);
 
-/** 20260731-新增：退回指定步（列表） */
+/** 退回指定步（列表） */
 const rejectSteps = ref<{ stepId: string; stepName: string }[]>([]);
 const loadingReject = ref(false);
 
-/** 20260731-新增：自由提交步骤（列表，含完整人员配置） */
+/** 自由提交步骤（列表，含完整人员配置） */
 interface FreeStepItem {
   stepId: string;
   stepName: string;
@@ -366,14 +274,8 @@ const loadingAll = ref(false);
 const fullStepData = ref<Record<string, any>[]>([]);
 
 /**
- *  20260803-架构重构：统一缓存所有模式的数据。
- * 设计目标：
- *   1. show() 时一次性并发加载所有 4 类数据（nextSteps / previousSourceStep / rejectableSteps / allSubmitSteps），
- *      缓存到这里，不依赖异步赋值时序。
- *   2. 切换 actionMode 不再请求后端——直接从 cache 同步读，赋值给响应式数据。
- *   3. 切换 selectedStepId 也不依赖 mode：从 cache 里按 stepId 找到 stepData → 调 applyStepData 同步应用。
- * 4 类数据互不干扰，避免 race condition（之前 reject 模式清空 fullStepData.value=[]，
- * 切回 next 时 fullStepData 是空，watch(selectedStepId) 找不到 stepData）。
+ * 统一缓存四类数据（nextSteps / previousSourceStep / rejectableSteps / allSubmitSteps）：
+ * show() 一次性并发加载，切换 actionMode / selectedStepId 只从缓存同步读，避免互相清空造成的 race condition。
  */
 const dataCache = ref<{
   nextSteps: Record<string, any>[]; // next 模式候选步骤（含完整人员配置）
@@ -388,8 +290,7 @@ const dataCache = ref<{
 });
 
 /**
- * 标记每个模式是否加载完成（用于显示 loading 和允许切换）
- * - 全部为 true 时，watch(actionMode) 才能允许切换（否则还在初始加载中，切了会看到空）
+ * 标记每个模式是否加载完成：全部为 true 时 watch(actionMode) 才允许切换（否则切了会看到空）。
  */
 const cacheLoaded = ref<{
   next: boolean;
@@ -403,11 +304,7 @@ const cacheLoaded = ref<{
   all: false
 });
 
-/**
- *  20260803-新增：统一应用步骤数据的 helper。
- * 把"找到 stepData 后更新 stepConfig.*"的逻辑封装到这里，
- * 让 watch(selectedStepId)、watch(actionMode)、show() 都可以调用，避免代码重复。
- */
+/** 统一应用步骤数据：watch(selectedStepId)、watch(actionMode)、show() 共用，避免重复代码 */
 function applyStepData(stepData: Record<string, any> | undefined | null) {
   if (!stepData) {
     // 找不到步骤数据：保留上一次的 show* 状态，但清空人员配置
@@ -422,24 +319,20 @@ function applyStepData(stepData: Record<string, any> | undefined | null) {
   stepConfig.copyUserOffice = stepData.copyUserOffice || [];
   stepConfig.showSponsor = stepData.showSponsor !== false;
   stepConfig.showParticipant = stepData.showParticipant !== false;
-  // 20260802-说明：抄送人 section 默认一直显示（与主办人/经办人保持一致），
-  // 只有后端显式返回 showCopyUser=false 才隐藏。
+  // 抄送人 section 默认一直显示，只有后端显式返回 showCopyUser=false 才隐藏
   stepConfig.showCopyUser = stepData.showCopyUser !== false;
   stepConfig.allowSelectUser = stepData.allowSelectUser !== false;
-  // 20260731-新增：noDialog 审批不弹窗（免选步骤）
+  // noDialog：审批不弹窗（免选步骤）
   stepConfig.noDialog = stepData.noDialog === true;
-  // 20260731-新增：autoNextStep 自动下一步（步骤跳过）
+  // autoNextStep：自动下一步（步骤跳过）
   stepConfig.autoNextStep = stepData.autoNextStep === true;
-  // 20260731-新增：noParticipantStrategy 找不到经办人处理策略
+  // noParticipantStrategy：找不到经办人处理策略
   stepConfig.noParticipantStrategy = stepData.noParticipantStrategy || 'alert';
-  // 20261126-chenweihua：清空/默认选中统一收口到这里（checkXxx=true 按预设预选）
+  // 清空/默认选中统一收口到这里（checkXxx=true 按预设预选）
   applyDefaultSelection(stepData);
 }
 
-/**
- * 20261126-chenweihua：展平人员 id —— 优先后端返回的扁平列表，
- * 缺失时从部门分组候选展平；统一 String 化 + 去重，防 number/string 比较错位。
- */
+/** 展平人员 id：优先后端返回的扁平列表，缺失时从部门分组展平；统一 String 化并去重，防 number/string 比对错位 */
 function flatStepUserIds(flat: any, officeList: any): string[] {
   let src: any[] = Array.isArray(flat) && flat.length > 0 ? flat : [];
   if (src.length === 0 && Array.isArray(officeList)) {
@@ -454,11 +347,8 @@ function flatStepUserIds(flat: any, officeList: any): string[] {
 }
 
 /**
- * 20261126-chenweihua：按步骤配置 checkXxx 应用"默认勾选" ——
- * true（含缺省，保存量行为）按预设预选：主办取首个候选、经办/抄送全选；
- * false 只列候选不选中，提交时由提交者手动选人。
- * reject 模式保持原有"清空"行为（退回不显示人员区）。
- * 主办预选复用 handleSponsorToggle，保证"主办必在经办人"不变量与候选同步。
+ * 按步骤配置 checkXxx 应用默认勾选：true（含缺省）按预设预选（主办取首个候选、经办/抄送全选），
+ * false 只列候选不选中；reject 模式保持清空。主办预选复用 handleSponsorToggle，保证"主办必在经办人"。
  */
 function applyDefaultSelection(stepData: Record<string, any> | undefined | null) {
   selectedSponsor.value = '';
@@ -480,15 +370,11 @@ function applyDefaultSelection(stepData: Record<string, any> | undefined | null)
 
 /** 监听步骤变化，应用对应的人员配置（不再请求后端，从 cache 同步读） */
 watch(selectedStepId, newStepId => {
-  // 20260803-修复：增加 initialized 守卫。
-  // 场景：show() 末尾 await preloadAllData() 完成 → 设 initialized=true 之前，
-  //       applyNextStepsToUI/applyAllSubmitToUI 等"程序主动设值"已经触发了若干次 selectedStepId 变化，
-  //       此时 cache 可能尚未稳定，watch 误触会清空人员配置或写出脏数据。
+  // initialized 守卫：show() 内程序主动设值时 cache 尚未稳定，误触会清空人员配置或写出脏数据
   if (!initialized.value) return;
   if (!newStepId || isFlowEnd.value) return;
 
-  // 20260803-重构：从 dataCache 同步查找（与当前模式无关）
-  // 优先级：nextSteps > allSubmitSteps > previousSourceStep > rejectableSteps
+  // 从 dataCache 同步查找（与当前模式无关），优先级：nextSteps > allSubmitSteps > previousSourceStep > rejectableSteps
   let stepData: Record<string, any> | undefined;
   if (actionMode.value === 'free') {
     stepData = dataCache.value.allSubmitSteps.find(item => item.stepId === newStepId);
@@ -496,8 +382,7 @@ watch(selectedStepId, newStepId => {
     // reject 模式：source 是单个，target 是列表
     const prev = dataCache.value.previousSourceStep;
     if (prev && prev.stepId === newStepId) {
-      // previousSourceStep 不含完整人员配置，但来源是已完成的步骤，不会再有"主办人/经办人"配置
-      // 用 allSubmitSteps 里找（allSubmitSteps 是所有 UserTask 的全集）
+      // previousSourceStep 不含人员配置，改到 allSubmitSteps 里找（所有 UserTask 的全集）
       stepData = dataCache.value.allSubmitSteps.find(item => item.stepId === newStepId);
       if (!stepData && prev) {
         stepData = {
@@ -534,7 +419,7 @@ watch(selectedStepId, newStepId => {
     stepData = dataCache.value.nextSteps.find(item => item.stepId === newStepId);
   }
 
-  // 20261126-chenweihua：清空/默认选中统一在 applyStepData→applyDefaultSelection 处理
+  // 清空/默认选中统一在 applyStepData → applyDefaultSelection 处理
   applyStepData(stepData);
 });
 
@@ -565,23 +450,8 @@ function hasAnyUser(officeList: OfficeGroup[] | undefined): boolean {
 }
 
 /**
- * 20260802-新增：每类人员"实际是否可自选"判定（各自独立判断）。
- *
- * 【产品规则 / +/- 按钮显示条件】
- *   主办人、经办人、抄送人 各自独立判断：
- *     ① 该类默认人员为空 → +/- 按钮强制显示（让用户能补人，避免流程卡死）；
- *     ② 该类默认人员非空 → +/- 按钮按 `stepConfig.allowSelectUser` 决定。
- *
- * 即：
- *   +/- 显示 = (该 kind 默认人员为空) OR (allowSelectUser = true)
- *   ±/ 显示 = (该 kind 默认人员非空) AND (allowSelectUser = false)
- *
- * 场景：
- *   - 主办人空 → 显示 +/-；主办人有 → 看 allowSelectUser
- *   - 经办人空 → 显示 +/-；经办人有 → 看 allowSelectUser
- *   - 抄送人空 → 显示 +/-；抄送人有 → 看 allowSelectUser
- *
- * 这与 §10.1.1 的"目标步骤必须有办理人"强制规则配合——空人员强制允许用户补。
+ * 每类人员是否可自选：该类默认人员为空 → 强制显示 +/−（让用户能补人，避免流程卡死），
+ * 否则按 stepConfig.allowSelectUser 决定。三类人员各自独立判断。
  */
 function isAddAllowed(kind: 'sponsor' | 'participant' | 'copy'): boolean {
   const targetKey =
@@ -594,21 +464,14 @@ const canAddSponsor = computed(() => isAddAllowed('sponsor'));
 const canAddParticipant = computed(() => isAddAllowed('participant'));
 const canAddCopy = computed(() => isAddAllowed('copy'));
 
-/**
- * 20260802-新增：是否显示"重新加载人员配置"按钮。
- * 显示条件：所有三类人员都是空 + 允许自选（用户能手动补）。
- * 用法：当用户怀疑后端接口不稳定时，可以点此按钮重新拉一次数据。
- */
+/** 是否显示"重新加载人员配置"：三类人员都为空且允许自选（用户能手动补）时才提供 */
 const canReloadFromBackend = computed(() => {
   return (
     canAddSponsor.value && canAddParticipant.value && canAddCopy.value && Boolean(flowInfo.taskId) && !isFlowEnd.value
   );
 });
 
-/**
- * 20260802-新增：手动重新加载当前步骤的人员配置。
- * 20260803-重构：重新拉所有 4 类数据，覆盖 cache + 当前 UI。
- */
+/** 手动重新加载：重拉四类数据覆盖缓存，并按当前 actionMode 同步 UI */
 async function reloadStepData() {
   if (!flowInfo.taskId) {
     message.error('任务ID为空，无法重新加载');
@@ -632,14 +495,11 @@ async function reloadStepData() {
   }
 }
 
-/**
- *  20260803-新增：自由提交模式的"重新加载"按钮回调。
- * 只重新拉 all-submit-steps（避免不必要地重新拉其他数据）。
- */
+/** 自由提交模式的"重新加载"：只重拉 all-submit-steps，避免多余请求 */
 async function reloadFreeSteps() {
   if (!flowInfo.taskId) return;
   loadingAll.value = true;
-  freeLoadError.value = ''; // 20260803-新增：清空旧错误
+  freeLoadError.value = ''; // 清空旧错误
   try {
     const res: any = await fetchAllSubmitSteps(flowInfo.taskId);
     const data = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
@@ -659,23 +519,14 @@ async function reloadFreeSteps() {
     message.error(msg);
   } finally {
     loadingAll.value = false;
-    // 20261111-chenweihua：手动重试结束（成功或失败）后，空状态提示才允许显示
+    // 手动重试结束（成功或失败）后，空状态提示才允许显示
     freeStepsLoaded.value = true;
   }
 }
 
 /**
- * 20260802-新增：经办人 UI 候选列表 = participantsOffice + sponsorsOffice 合并去重。
- *
- * 设计动机：保证"主办人 A 选中后一定能出现在经办人 UI 中（带 disabled 锁）"。
- *  - 当后端 stepData.participantsOffice 不含 A 但 sponsorsOffice 含 A 时，
- *    如果 UI 只渲染 participantsOffice，A 永远不会出现 → 用户体验断裂。
- *  - 把 sponsorsOffice 也合并进来，让所有可能的候选人可见。
- *
- * 实现：
- *  1. 先取 participantsOffice（主力来源）；
- *  2. 再追加 sponsorsOffice 中不含的 user（去重 by userId）；
- *  3. 仍按"部门"分组展示（视觉一致）。
+ * 经办人 UI 候选列表 = participantsOffice + sponsorsOffice 合并去重，仍按部门分组展示。
+ * 主办人 A 若只在 sponsorsOffice，只渲染 participantsOffice 时 A 永远不会出现（无法带 disabled 锁）。
  */
 const mergedParticipantCandidates = computed<OfficeGroup[]>(() => {
   const result: OfficeGroup[] = [];
@@ -726,21 +577,12 @@ const mergedParticipantCandidates = computed<OfficeGroup[]>(() => {
   return result;
 });
 
-/**
- * 20260802-新增：点击"添加"按钮，把请求抛给父组件。
- * 父组件（detail.vue）打开 UserSelector 选人，选完后回调 StepSelector 的 setAddedUsers。
- */
+/** 点击"添加"：请求父组件打开 UserSelector 选人，选完回调 setAddedUsers */
 function emitAddUser(kind: 'sponsor' | 'participant' | 'copy') {
   emit('add-user', kind);
 }
 
-/**
- * 20260802-新增：供父组件调用，把选好的人员追加到对应类别。
- * users: [{ id, name, nickName, userName, photo }]
- *
- * 20260802-调整：人员选择器选 sponsor 时强制单选（detail.vue 传 limit=1），
- *                选完后自动设为当前主办人；经办人 / 抄送人 保持原"追加候选 + 自动勾选"逻辑。
- */
+/** 供父组件调用，把选好的人员追加到对应类别；sponsor 强制单选并自动设为主办人，经办人/抄送人追加即勾选 */
 function setAddedUsers(kind: 'sponsor' | 'participant' | 'copy', users: Array<Record<string, any>>) {
   if (!Array.isArray(users) || users.length === 0) return;
   const targetKey =
@@ -769,9 +611,7 @@ function setAddedUsers(kind: 'sponsor' | 'participant' | 'copy', users: Array<Re
     });
   }
   (stepConfig as any)[targetKey] = nextList;
-  // 选中态：
-  //   - sponsor（强约束单选 1 人）：取第一个人直接设为主办人 → 自动同步到经办人
-  //   - participant / copy：追加勾选
+  // 选中态：sponsor 取第一个人设为主办人（自动同步到经办人）；participant/copy 追加勾选
   if (kind === 'sponsor') {
     // 防御性截断：sponsor 强约束单选，多余的人丢掉
     const firstUser = users[0];
@@ -788,7 +628,7 @@ function setAddedUsers(kind: 'sponsor' | 'participant' | 'copy', users: Array<Re
     const ids = users.map(u => String(u.id || u.userId || '')).filter(Boolean);
     const set = new Set([...selectedCopyUsers.value, ...ids]);
     selectedCopyUsers.value = Array.from(set);
-    copyUserTouched.value = true; // 20261121-chenweihua：追加抄送人=显式修改，最终选择生效
+    copyUserTouched.value = true; // 追加抄送人=显式修改，最终选择生效
   }
 }
 
@@ -2334,7 +2174,8 @@ defineExpose({ show, setAddedUsers });
           <NInput v-model:value="noticeMessage" type="textarea" :rows="2" placeholder="填写通知消息内容..." />
         </div>
 
-        <!-- 20261126-chenweihua：「审批意见（可选）」「附件（可选）」两个区块暂时停用，以后启用。
+        <!--
+ 20261126-chenweihua：「审批意见（可选）」「附件（可选）」两个区块暂时停用，以后启用。
              启用时去掉本外层注释即可（内部原有小注释已合并到本说明，避免注释嵌套）；
              脚本中 opinionText / fileList / handleUpload 逻辑保留，隐藏期间提交传空意见、空附件，无副作用。
         <div class="section">
