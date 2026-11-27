@@ -57,10 +57,11 @@ function getErrorMessage(err: any, fallback: string): string {
 const OP_LOG_DEDUPE_MS = 5000;
 
 /**
- * 列表行在 FlowDefinition 之外还会带 procVersion（已部署的流程版本号）。
+ * 列表行在 FlowDefinition 之外还会带 procVersion（已部署的流程版本号）；
+ * 20261127-chenweihua：还有 useDefinitionList 合并列表时补上的 modelKey（后端 key 与 modelKey 二选一）。
  * 类型里没声明，用交叉类型补齐，避免为了读一个字段把整行断言成 any。
  */
-type DefinitionRow = FlowDefinition & { procVersion?: number };
+type DefinitionRow = FlowDefinition & { procVersion?: number; modelKey?: string };
 
 export function useDefinitionActions(options: {
   loadData: () => void | Promise<void>;
@@ -257,21 +258,15 @@ export function useDefinitionActions(options: {
     loadData();
   }
 
-  async function handleStepSetting(row: FlowDefinition) {
+  function handleStepSetting(row: FlowDefinition) {
     recordModelOpLog(row, 'steps');
-    // 20261126-chenweihua：步骤设置改为新浏览器窗口打开，保留列表页的筛选/分页状态。
-    // 窗口必须在点击手势内同步打开，await 取详情后再 window.open 会被浏览器弹窗拦截器拦掉，
-    // 所以先开空白窗口、拿到 modelKey 后再赋地址；被拦截时退回当前页跳转，保证入口不失效。
-    const win = window.open('', '_blank');
-    let modelKey = '';
-    try {
-      const res: any = await fetchModelDetail(row.id);
-      const model = res?.data ?? res;
-      modelKey = model?.key ?? model?.modelKey ?? '';
-    } catch (e) {
-      console.error('[handleStepSetting] 获取模型详情失败', e);
-      // 即使失败也打开，让步骤设置页面自己去获取
-    }
+    // 20261127-chenweihua：步骤设置改成直接把目标地址开进新窗口，不再「先开空白窗口、拿到 modelKey 再赋地址」。
+    // 那种写法在浏览器里能跑，但桌面端（ddsoft-oa-desktop）把新窗口请求转成窗口内的新标签页，并对原请求
+    // 回 Deny，window.open 的返回值是 null：空白标签已经建出来了，赋地址这一步却进不去，只能落到下面
+    // 「当前页跳转」的兜底分支 —— 列表页被步骤设置页顶掉，同时还多出一个空白标签。
+    // modelKey 列表接口下发时就已经带在行上了（useDefinitionList 合并列表时补的字段），
+    // 不需要为了它再查一次流程详情；地址在点击手势内同步算出来，浏览器的弹窗拦截器同样不会拦。
+    const modelKey = (row as DefinitionRow).modelKey || row.key;
     const { href } = router.resolve({
       path: '/workflow/workflow/step-settings',
       query: {
@@ -280,11 +275,7 @@ export function useDefinitionActions(options: {
         ...(modelKey ? { modelKey } : {})
       }
     });
-    if (win) {
-      win.location.href = href;
-    } else {
-      window.location.href = href;
-    }
+    window.open(href, '_blank');
   }
 
   async function handlePropertySettings(row: FlowDefinition) {
