@@ -9,8 +9,8 @@ import { type Ref, nextTick } from 'vue';
  *
  * <p>做法分两步：
  * <ol>
- *   <li>量内容：累加本页操作单元格里按钮的 getBoundingClientRect().width 与 NSpace 间距，
- *       取最大值，加上单元格真实左右 padding（读 computedStyle，不写死）。</li>
+ *   <li>量内容：取本页操作单元格里「第一个按钮左边缘 → 最后一个按钮右边缘」的真实跨度
+ *       （首尾包围盒求差，不依赖按钮数/间距假设），加单元格真实左右 padding（读 computedStyle，不写死）。</li>
  *   <li>纠残余：表格总宽小于容器时浏览器会按比例把列拉宽（NaiveUI 给表格加了 min-width:100%），
  *       这时按「最后一个按钮右边缘 → 单元格右侧内边界」的空隙把列宽减回去，最多纠两轮。</li>
  * </ol>
@@ -19,8 +19,6 @@ import { type Ref, nextTick } from 'vue';
  * scrollWidth 会等于当前列宽，每测一次涨一点，宽度会无限变大。
  */
 
-/** NSpace size="small" 的横向间距（px） */
-const ACTION_GAP = 8;
 /** 列宽下限：再窄按钮会互相压住 */
 const MIN_WIDTH = 180;
 /** 列宽上限：超过说明页面按钮多到该收进「更多」了，避免把表格撑爆 */
@@ -40,11 +38,17 @@ function widestActionCell(root: HTMLElement): { content: number; cell: HTMLEleme
   root.querySelectorAll<HTMLElement>(CELL_SELECTOR).forEach(cell => {
     const buttons = Array.from(cell.querySelectorAll<HTMLElement>('button'));
     if (buttons.length === 0) return;
-    let content = 0;
-    buttons.forEach(btn => {
-      content += btn.getBoundingClientRect().width;
-    });
-    content += (buttons.length - 1) * ACTION_GAP;
+    /**
+     * 直接量「第一个按钮左边缘 → 最后一个按钮右边缘」的真实跨度。
+     *
+     * 20261127-chenweihua：原实现是「按钮宽度逐个累加 + 固定间距 8px」，
+     * 一旦某一页把 NSpace 间距或按钮内边距调紧（如审批页操作列压留白），
+     * 累加值就会比真实跨度大，量出来的列宽依然偏宽。
+     * 用首尾按钮的包围盒求差，间距、内边距怎么改都能量准。
+     */
+    const first = buttons[0].getBoundingClientRect();
+    const last = buttons[buttons.length - 1].getBoundingClientRect();
+    const content = last.right - first.left;
     if (content > max) {
       max = content;
       widest = cell;

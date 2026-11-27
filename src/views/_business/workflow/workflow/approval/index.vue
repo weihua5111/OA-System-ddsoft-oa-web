@@ -600,7 +600,12 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
       }
 
       // 20261127-chenweihua：wrap=false 保证一行显示完，配合 measureActionColumn 量出所需宽度
-      return h(NSpace, { size: 'small', wrap: false }, () => buttons);
+      /*
+       * 20261127-chenweihua：按钮间距 8 → 6，配合操作列按钮/单元格 padding 压紧，
+       * 让「待我办理」这类按钮多的行不再把操作列撑宽。
+       * 列宽由 measureActionColumn 按首尾按钮真实跨度测量，间距改了也能量准。
+       */
+      return h(NSpace, { size: 6, wrap: false }, () => buttons);
     }
   }
 ]);
@@ -1303,6 +1308,28 @@ onBeforeRouteUpdate(to => {
  */
 .approval-tabs :deep(.n-tabs-tab-pad) {
   width: 16px;
+}
+
+/*
+ * 20261127-chenweihua：操作列留白压紧（用户反馈「待我办理」列宽仍偏大）。
+ *
+ * 列宽本身是 measureActionColumn 量出来的（见 utils/workflow/actionColumnWidth），
+ * 它量的是「按钮真实宽度 + 单元格 computedStyle 的左右 padding」，所以这里只压两处留白，
+ * 量宽逻辑不用改、也不会和 CSS 打架：
+ *   1) 单元格左右 padding 10 → 6；
+ *   2) 按钮左右 padding 10 → 6。naive 小按钮的 padding 来自行内 --n-padding，
+ *      普通声明压不住，只能直接覆盖 padding 属性（用 !important），
+ *      不去改 --n-padding，避免影响其它形态按钮的取值。
+ * 只作用于操作列（td[data-col-key="actions"]），其它列、其它列表页都不受影响。
+ */
+.approval-card :deep(td[data-col-key='actions']) {
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+}
+
+.approval-card :deep(td[data-col-key='actions'] .n-button) {
+  padding-left: 6px !important;
+  padding-right: 6px !important;
 }
 
 /*
