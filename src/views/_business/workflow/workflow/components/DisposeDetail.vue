@@ -392,6 +392,18 @@ function callback(e: number | string) {
   getInstType();
 }
 
+/**
+ * 20261127-chenweihua：后端把所有数字序列化成字符串（实测 userStatus="2"、urgeStatus="0"、
+ * urgeNum="0"、count 接口的 doNum="1"、连 total/type 都是字符串，用于避免大整数精度丢失）。
+ * 本组件内部全是严格等于数字的判断（switch userStatus / status === 2 / doNum !== 0），
+ * 拿到字符串会全部落进 default 分支：状态列显示 "-"、tab 角标恒显示 0、催办不出现，
+ * 表格看着就像"一条数据都没有"。所以在三个取数入口统一把数值字段转回 number。
+ */
+function toNum(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
 async function getInstType() {
   // 20260723-修复：后端 getInstTypeDealList 返回 {code: 200, msg, data: {data: [...], total, hostList, ...}}
   // axios transform 已把 R.data 解包 —— 前端拿到的是 {data: [...], total, hostList, ...}，
@@ -403,7 +415,13 @@ async function getInstType() {
     const payload =
       res?.data && Array.isArray(res.data) ? res.data : Array.isArray(res?.data?.data) ? res.data.data : null;
     if (payload !== null) {
-      tableOneData.value = payload;
+      // 只转换参与判断的三个数值字段，其余（时间、意见、姓名）原样透传
+      tableOneData.value = payload.map((r: DisposeRow) => ({
+        ...r,
+        userStatus: toNum(r.userStatus),
+        urgeStatus: toNum(r.urgeStatus),
+        urgeNum: toNum(r.urgeNum)
+      }));
     }
   } catch (_e) {
     /* noop */
@@ -417,7 +435,16 @@ async function getInstStep(instId: string, stepId: string) {
     // 兼容两种返回：①已解包（{data:[..], ...}） ②未解包（{code, msg, data:{...}}）
     const payload = Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.data) ? res.data.data : null;
     if (payload !== null) {
-      tableData.value = payload;
+      // 卡片视图：步骤 status 与办理人 urgeStatus/urgeNum 同样是字符串，统一转 number（理由见 toNum）
+      tableData.value = payload.map((s: any) => ({
+        ...s,
+        status: toNum(s.status),
+        children: (s.children || []).map((c: any) => ({
+          ...c,
+          urgeStatus: toNum(c.urgeStatus),
+          urgeNum: toNum(c.urgeNum)
+        }))
+      }));
     }
   } catch (_e) {
     /* noop */
@@ -431,14 +458,15 @@ async function getCount() {
     const res: any = await fetchCountInstStepDealNum(param);
     // 兼容两种返回：①已解包（{timedOutNum, ...}） ②未解包（{code, msg, data:{...}}）
     const d = res && typeof res === 'object' && res.timedOutNum !== undefined ? res : res?.data || {};
-    timedOutNum.value = d.timedOutNum || 0;
-    advanceRead.value = d.advanceRead || 0;
-    noStartNum.value = d.noStartNum || 0;
-    readNum.value = d.readNum || 0;
-    noReadNum.value = d.noReadNum || 0;
-    dealNum.value = d.dealNum || 0;
-    allNum.value = d.allNum || 0;
-    doNum.value = d.doNum || 0;
+    // 计数字段同样是字符串（"0"/"1"），不转 number 会导致 v-if="doNum !== 0" 恒为真、所有 tab 都挂个 0 角标
+    timedOutNum.value = toNum(d.timedOutNum);
+    advanceRead.value = toNum(d.advanceRead);
+    noStartNum.value = toNum(d.noStartNum);
+    readNum.value = toNum(d.readNum);
+    noReadNum.value = toNum(d.noReadNum);
+    dealNum.value = toNum(d.dealNum);
+    allNum.value = toNum(d.allNum);
+    doNum.value = toNum(d.doNum);
   } catch (_e) {
     /* noop */
   }
