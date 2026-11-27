@@ -3,6 +3,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { SearchOutline } from '@vicons/ionicons5';
+import type { CategoryVO, PointsAccountVO, QuestionVO, TagVO } from '@/types/api/answer';
 import {
   fetchCategoryList,
   fetchHotTags,
@@ -10,10 +11,11 @@ import {
   fetchPointsAccount,
   fetchQuestionList,
   fetchUnlikeQuestion
-} from '@/service/api/answer';
-import type { CategoryVO, PointsAccountVO, QuestionVO, TagVO } from '@/types/api/answer';
+} from './demo/source';
 import QuestionCard from './components/QuestionCard.vue';
 import PointsSidePanel from './components/PointsSidePanel.vue';
+import AnswerDemoBar from './demo/AnswerDemoBar.vue';
+import { demoMode } from './demo/mode';
 
 defineOptions({ name: 'AnswerSquare' });
 
@@ -72,15 +74,16 @@ async function loadList() {
 
 async function loadMeta() {
   const [cats, tags] = await Promise.all([fetchCategoryList(), fetchHotTags()]);
-  if (!cats.error) categories.value = cats.data;
-  if (!tags.error) hotTags.value = tags.data;
+  // 失败清空而非保留上一模式数据：关闭演示后不静默展示演示元数据
+  categories.value = cats.error ? [] : cats.data;
+  hotTags.value = tags.error ? [] : tags.data;
 }
 
 async function loadPoints() {
   pointsLoading.value = true;
   const { data, error } = await fetchPointsAccount();
   pointsLoading.value = false;
-  if (!error) pointsAccount.value = data;
+  pointsAccount.value = error ? null : data;
 }
 
 onMounted(() => {
@@ -93,6 +96,14 @@ onMounted(() => {
 watch([tab, categoryId, tagId, keyword], () => {
   pageNum.value = 1;
   loadList();
+});
+
+/** 演示开关切换 → 当前页立即按新数据源重载 */
+watch(demoMode, () => {
+  pageNum.value = 1;
+  loadList();
+  loadMeta();
+  loadPoints();
 });
 
 function onSearch() {
@@ -136,6 +147,7 @@ function onOpen(id: string) {
 
 <template>
   <div class="answer-square">
+    <AnswerDemoBar title="问答广场" />
     <div class="square-main">
       <NTabs v-model:value="tab" type="line" animated>
         <NTabPane name="latest" tab="最新" />
@@ -201,9 +213,14 @@ function onOpen(id: string) {
 <style scoped>
 .answer-square {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 16px;
   padding: 16px;
+}
+.answer-square :deep(.answer-demo-bar) {
+  flex: 0 0 100%;
+  margin-bottom: 0;
 }
 .square-main {
   flex: 1 1 auto;

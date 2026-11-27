@@ -6,6 +6,7 @@ import { ref } from 'vue';
 import AdminCategoryTab from './components/AdminCategoryTab.vue';
 import AdminTagTab from './components/AdminTagTab.vue';
 import AdminQuestionTab from './components/AdminQuestionTab.vue';
+import AnswerDemoBar from './demo/AnswerDemoBar.vue';
 
 defineOptions({ name: 'AnswerAdmin' });
 
@@ -16,6 +17,7 @@ const activeTab = ref<AdminTab>('category');
 
 <template>
   <div class="answer-admin">
+    <AnswerDemoBar title="问答管理" />
     <NTabs v-model:value="activeTab" type="line" animated display-directive="show:lazy">
       <NTabPane name="category" tab="分类管理">
         <AdminCategoryTab />

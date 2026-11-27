@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 20261126-chenweihua：标签管理页签——关键词搜索 + 服务端分页 + NPopconfirm 删除（软删，历史问题标签由后端过滤）。
-import { computed, h, reactive, ref } from 'vue';
+import { computed, h, reactive, ref, watch } from 'vue';
 import { NButton, NPopconfirm } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { fetchAdminTagDelete, fetchAdminTagPage } from '@/service/api/answer';
 import { useAuth } from '@/hooks/business/auth';
 import type { TagVO } from '@/types/api/answer';
+import { demoMode } from '../demo/mode';
+import { fetchAdminTagDelete, fetchAdminTagPage } from '../demo/source';
 import { ANSWER_ADMIN_PERMS } from '../perms';
 
 defineOptions({ name: 'AdminTagTab' });
@@ -47,6 +48,9 @@ async function load() {
 }
 
 load();
+
+/** 演示开关切换 → 立即按新数据源重载 */
+watch(demoMode, load);
 
 function onSearch() {
   pagination.page = 1;

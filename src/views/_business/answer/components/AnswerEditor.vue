@@ -5,10 +5,10 @@ import { ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { UploadCustomRequestOptions } from 'naive-ui';
 import { AttachOutline } from '@vicons/ionicons5';
-import { fetchPublishAnswer } from '@/service/api/answer';
 import { createUploadRequest } from '@/service/api/unified-upload';
 import UmoDocEditor from '@/components/custom/umo-doc-editor.vue';
 import type { AttachmentVO } from '@/types/api/answer';
+import { fetchPublishAnswer } from '../demo/source';
 import { safeHref } from './safe-href';
 
 const props = defineProps<{ questionId: string }>();

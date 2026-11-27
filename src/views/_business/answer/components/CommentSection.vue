@@ -3,13 +3,14 @@
 // 纯文本输入 + 发送；平铺列表（replyToName 显示「回复 @xxx」）；删除仅作者/管理员。
 import { computed, onMounted, ref } from 'vue';
 import { useMessage } from 'naive-ui';
-import { fetchCommentList, fetchDeleteComment, fetchPublishComment } from '@/service/api/answer';
 import { useAuthStore } from '@/store/modules/auth';
 import type { CommentTargetType, CommentVO } from '@/types/api/answer';
+import { fetchCommentList, fetchDeleteComment, fetchPublishComment } from '../demo/source';
 
 const props = defineProps<{
   targetType: CommentTargetType;
   targetId: string;
+  disabled?: boolean;
 }>();
 
 defineOptions({ name: 'CommentSection' });
@@ -19,10 +20,10 @@ const authStore = useAuthStore();
 
 /** ID 恒 string：userId 可能以 number 承载，统一 toString 后比对（与 community 详情同口径） */
 const currentUserId = computed(() => authStore.userInfo.user?.userId?.toString() ?? '');
-// 管理员判定与 filemanager 同口径：roleKey superadmin（系统超管）/ admin（租户管理员）
+// 后端评论删除取 LoginHelper.isSuperAdmin()，前端仅认 superadmin 保持同口径
 const isAdmin = computed(() => {
   const roles = authStore.userInfo.roles ?? [];
-  return roles.includes('superadmin') || roles.includes('admin');
+  return roles.includes('superadmin');
 });
 
 /* ==================== 列表与分页 ==================== */
@@ -122,19 +123,20 @@ async function onDelete(comment: CommentVO) {
       回复 @{{ replyTo.authorName || '匿名用户' }}
       <NButton text size="tiny" @click="replyTo = null">取消</NButton>
     </div>
-    <div class="comment-input">
+    <div v-if="!disabled" class="comment-input">
       <NInput
         v-model:value="content"
         type="textarea"
         :autosize="{ minRows: 2, maxRows: 4 }"
-        :maxlength="500"
+        :maxlength="1000"
         show-count
-        placeholder="写下你的评论（纯文本，500 字以内）"
+        placeholder="写下你的评论（纯文本，1000 字以内）"
       />
       <NButton type="primary" size="small" :loading="submitting" :disabled="!content.trim()" @click="onSend">
         发送
       </NButton>
     </div>
+    <NAlert v-else type="default" :bordered="false">问题已关闭，评论已锁定</NAlert>
 
     <NSpin :show="loading">
       <div v-if="comments.length" class="comment-list">

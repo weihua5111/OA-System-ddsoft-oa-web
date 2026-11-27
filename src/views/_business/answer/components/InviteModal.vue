@@ -3,8 +3,9 @@
 // 多选 ≤20 人 → fetchInvite → 成功提示「已通知受邀人」。ID 一律 String 化，防雪花精度丢失。
 import { ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-import { fetchInvite } from '@/service/api/answer';
 import UserSelect from '@/components/custom/user-select.vue';
+import { fetchInvite } from '../demo/source';
+import { demoMode } from '../demo/mode';
 
 const props = defineProps<{ questionId: string }>();
 
@@ -17,6 +18,15 @@ defineOptions({ name: 'InviteModal' });
 const message = useMessage();
 
 const MAX_INVITEES = 20;
+// 演示模式不依赖用户接口，用固定候选人保证离线可操作
+const demoUserOptions = [
+  { label: '李架构（前端）', value: '2002' },
+  { label: '王稳健（后端）', value: '2003' },
+  { label: '赵账房（账务）', value: '2004' },
+  { label: '孙测试（质量）', value: '2005' },
+  { label: '周产品（产品）', value: '2006' },
+  { label: '吴运维（运维）', value: '2008' }
+];
 const userIds = ref<string[]>([]);
 const submitting = ref(false);
 
@@ -52,7 +62,25 @@ async function onSubmit() {
 <template>
   <NModal v-model:show="show" preset="card" title="邀请回答" class="invite-modal" :bordered="false">
     <div class="invite-hint">选择要邀请的用户（最多 {{ MAX_INVITEES }} 人），对方会收到站内邀请通知。</div>
-    <UserSelect :value="userIds" multiple filterable clearable :max-tag-count="3" @update:value="onUsersUpdate" />
+    <UserSelect
+      v-if="!demoMode"
+      :value="userIds"
+      multiple
+      filterable
+      clearable
+      :max-tag-count="3"
+      @update:value="onUsersUpdate"
+    />
+    <NSelect
+      v-else
+      :value="userIds"
+      :options="demoUserOptions"
+      multiple
+      filterable
+      clearable
+      :max-tag-count="3"
+      @update:value="onUsersUpdate"
+    />
     <template #footer>
       <div class="invite-footer">
         <NButton @click="show = false">取消</NButton>

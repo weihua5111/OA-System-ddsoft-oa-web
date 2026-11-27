@@ -7,6 +7,9 @@ import { useMessage } from 'naive-ui';
 import type { UploadCustomRequestOptions } from 'naive-ui';
 import dayjs from 'dayjs';
 import { AttachOutline } from '@vicons/ionicons5';
+import { createUploadRequest } from '@/service/api/unified-upload';
+import UmoDocEditor from '@/components/custom/umo-doc-editor.vue';
+import type { AttachmentVO, CategoryVO, QuestionBriefVO, QuestionPublishCmd } from '@/types/api/answer';
 import {
   fetchCategoryList,
   fetchPublishQuestion,
@@ -14,11 +17,10 @@ import {
   fetchSetBounty,
   fetchSimilarQuestions,
   fetchUpdateQuestion
-} from '@/service/api/answer';
-import { createUploadRequest } from '@/service/api/unified-upload';
-import UmoDocEditor from '@/components/custom/umo-doc-editor.vue';
-import type { AttachmentVO, CategoryVO, QuestionBriefVO, QuestionPublishCmd } from '@/types/api/answer';
+} from './demo/source';
 import { safeHref } from './components/safe-href';
+import AnswerDemoBar from './demo/AnswerDemoBar.vue';
+import { demoMode } from './demo/mode';
 
 defineOptions({ name: 'AnswerAsk' });
 
@@ -89,6 +91,13 @@ async function loadSimilar(keyword: string) {
   if (seq !== similarSeq || error) return;
   similar.value = data.filter(q => q.id !== editId.value);
 }
+
+/** 演示开关切换 → 已输入标题时按新数据源重查相似问题 */
+watch(demoMode, () => {
+  const keyword = title.value.trim();
+  if (keyword) loadSimilar(keyword);
+  else similar.value = [];
+});
 
 function openSimilar(id: string) {
   const { href } = router.resolve({ name: 'answer_detail', params: { id } });
@@ -272,6 +281,7 @@ onMounted(() => {
 
 <template>
   <div class="ask-page">
+    <AnswerDemoBar :title="isEdit ? '编辑问题' : '我要提问'" />
     <NSpin :show="pageLoading">
       <div class="ask-head">
         <h2 class="ask-title">{{ isEdit ? '编辑问题' : '我要提问' }}</h2>

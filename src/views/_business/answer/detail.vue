@@ -1,10 +1,13 @@
 <script setup lang="ts">
 // 20261126-chenweihua：问答详情页——问题区（消毒正文/附件/操作行）+ 回答区（编辑器/采纳/点赞/删除）+ 问题评论 + 邀请弹窗。
 // onMounted 并行拉 detail + answers 第一页（评论区组件自挂载并行拉评论）。
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { AttachOutline, Heart, HeartOutline, Star, StarOutline } from '@vicons/ionicons5';
+import { useAuthStore } from '@/store/modules/auth';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import type { AnswerVO, QuestionDetailVO } from '@/types/api/answer';
 import {
   fetchAcceptAnswer,
   fetchAnswerList,
@@ -18,15 +21,14 @@ import {
   fetchUncollectQuestion,
   fetchUnlikeAnswer,
   fetchUnlikeQuestion
-} from '@/service/api/answer';
-import { useAuthStore } from '@/store/modules/auth';
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
-import type { AnswerVO, QuestionDetailVO } from '@/types/api/answer';
+} from './demo/source';
 import AnswerItem from './components/AnswerItem.vue';
 import AnswerEditor from './components/AnswerEditor.vue';
 import { safeHref } from './components/safe-href';
 import CommentSection from './components/CommentSection.vue';
 import InviteModal from './components/InviteModal.vue';
+import AnswerDemoBar from './demo/AnswerDemoBar.vue';
+import { demoMode } from './demo/mode';
 
 defineOptions({ name: 'AnswerDetail' });
 
@@ -47,15 +49,17 @@ const loadFailed = ref(false);
 /* ==================== 权限口径 ==================== */
 
 const currentUserId = computed(() => authStore.userInfo.user?.userId?.toString() ?? '');
-// 管理员判定与 filemanager 同口径：roleKey superadmin（系统超管）/ admin（租户管理员）
+// 后端管理端点统一取 LoginHelper.isSuperAdmin()，前端仅认 superadmin，避免租户管理员看到入口却 403
 const isAdmin = computed(() => {
   const roles = authStore.userInfo.roles ?? [];
-  return roles.includes('superadmin') || roles.includes('admin');
+  return roles.includes('superadmin');
 });
 /** 提问者本人：采纳按钮只有提问者可见（后端同校验，管理员不例外） */
 const isAsker = computed(() => Boolean(currentUserId.value) && question.value?.authorId === currentUserId.value);
 /** 编辑/关闭/删除：作者或管理员 */
 const canManage = computed(() => isAsker.value || isAdmin.value);
+/** closed 为终态：编辑/关闭入口隐藏（后端同拒绝） */
+const closed = computed(() => question.value?.status === 'closed');
 
 const statusTag = computed(() => {
   switch (question.value?.status) {
@@ -161,6 +165,16 @@ onMounted(() => {
   loadAnswersFirstPage();
 });
 
+/** 演示开关切换 → 清掉上一模式残留后按新数据源重载（评论区靠 key 重挂） */
+watch(demoMode, () => {
+  question.value = null;
+  loadFailed.value = false;
+  answers.value = [];
+  answersTotal.value = 0;
+  loadQuestion();
+  loadAnswersFirstPage();
+});
+
 /* ==================== 问题操作：点赞/收藏（乐观更新，失败回滚） ==================== */
 
 let likePending = false;
@@ -261,6 +275,7 @@ async function onAnswerDelete(id: string) {
 
 <template>
   <div class="detail-page">
+    <AnswerDemoBar title="问题详情" />
     <div class="detail-head">
       <NButton quaternary size="small" @click="router.back()">返回</NButton>
     </div>
@@ -331,10 +346,10 @@ async function onAnswerDelete(id: string) {
             </template>
             {{ question.collectCount }}
           </NButton>
-          <NButton size="small" @click="inviteShow = true">邀请回答</NButton>
+          <NButton v-if="question.status === 'open'" size="small" @click="inviteShow = true">邀请回答</NButton>
           <div class="actions-right">
-            <NButton v-if="canManage" size="small" quaternary @click="goEdit">编辑</NButton>
-            <NPopconfirm v-if="canManage && question.status !== 'closed'" @positive-click="onClose">
+            <NButton v-if="canManage && !closed" size="small" quaternary @click="goEdit">编辑</NButton>
+            <NPopconfirm v-if="canManage && !closed" @positive-click="onClose">
               <template #trigger>
                 <NButton size="small" quaternary type="warning">关闭</NButton>
               </template>
@@ -351,7 +366,12 @@ async function onAnswerDelete(id: string) {
 
         <NDivider class="q-divider" />
         <div class="q-comment-title">问题评论</div>
-        <CommentSection target-type="question" :target-id="questionId" />
+        <CommentSection
+          :key="demoMode ? 'demo' : 'real'"
+          target-type="question"
+          :target-id="questionId"
+          :disabled="closed"
+        />
       </NCard>
       <NEmpty v-else-if="loadFailed && !questionLoading" description="问题不存在或已被删除" class="q-empty" />
     </NSpin>

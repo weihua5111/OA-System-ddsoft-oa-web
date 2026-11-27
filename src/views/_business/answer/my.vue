@@ -5,6 +5,7 @@ import { computed, h, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import type { AnswerVO, InviteVO, PointsAccountVO, PointsRecordVO, QuestionVO } from '@/types/api/answer';
 import {
   fetchLikeQuestion,
   fetchMyAnswers,
@@ -13,10 +14,11 @@ import {
   fetchPointsAccount,
   fetchPointsRecords,
   fetchUnlikeQuestion
-} from '@/service/api/answer';
-import type { AnswerVO, InviteVO, PointsAccountVO, PointsRecordVO, QuestionVO } from '@/types/api/answer';
+} from './demo/source';
 import QuestionCard from './components/QuestionCard.vue';
 import PointsSidePanel from './components/PointsSidePanel.vue';
+import AnswerDemoBar from './demo/AnswerDemoBar.vue';
+import { demoMode } from './demo/mode';
 
 defineOptions({ name: 'AnswerMy' });
 
@@ -92,6 +94,13 @@ watch(activeTab, () => {
   loadCurrent();
 });
 
+/** 演示开关切换 → 当前页立即按新数据源重载 */
+watch(demoMode, () => {
+  pageNum.value = 1;
+  loadCurrent();
+  loadPoints();
+});
+
 function onPageChange(page: number) {
   pageNum.value = page;
   loadCurrent();
@@ -106,7 +115,7 @@ async function loadPoints() {
   pointsLoading.value = true;
   const { data, error } = await fetchPointsAccount();
   pointsLoading.value = false;
-  if (!error) pointsAccount.value = data;
+  pointsAccount.value = error ? null : data;
 }
 
 onMounted(() => {
@@ -233,6 +242,7 @@ const pointsColumns: DataTableColumns<PointsRecordVO> = [
 
 <template>
   <div class="answer-my">
+    <AnswerDemoBar title="我的问答" />
     <div class="my-main">
       <NTabs v-model:value="activeTab" type="line" animated>
         <NTabPane name="question" tab="我的提问" />
@@ -316,9 +326,14 @@ const pointsColumns: DataTableColumns<PointsRecordVO> = [
 <style scoped>
 .answer-my {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 16px;
   padding: 16px;
+}
+.answer-my :deep(.answer-demo-bar) {
+  flex: 0 0 100%;
+  margin-bottom: 0;
 }
 .my-main {
   flex: 1 1 auto;

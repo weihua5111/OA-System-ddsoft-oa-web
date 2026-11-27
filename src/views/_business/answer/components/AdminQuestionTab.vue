@@ -2,18 +2,19 @@
 // 20261126-chenweihua：问题管理页签——服务端分页（keyword/status 后端真过滤）+ 置顶切换/关闭/删除（级联软删）。
 // 20261127-裁决I：后端 /answer/admin/question/page 已补 status 入参（QuestionQuery→Mapper 全链透传），
 // 状态筛选改传后端真过滤，移除当前页本地过滤与口径提示。
-import { computed, h, reactive, ref } from 'vue';
+import { computed, h, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NPopconfirm, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { useAuth } from '@/hooks/business/auth';
+import type { QuestionStatus, QuestionVO } from '@/types/api/answer';
 import {
   fetchAdminQuestionClose,
   fetchAdminQuestionDelete,
   fetchAdminQuestionPage,
   fetchAdminQuestionTop
-} from '@/service/api/answer';
-import { useAuth } from '@/hooks/business/auth';
-import type { QuestionStatus, QuestionVO } from '@/types/api/answer';
+} from '../demo/source';
+import { demoMode } from '../demo/mode';
 import { ANSWER_ADMIN_PERMS } from '../perms';
 
 defineOptions({ name: 'AdminQuestionTab' });
@@ -66,6 +67,9 @@ async function load() {
 }
 
 load();
+
+/** 演示开关切换 → 立即按新数据源重载 */
+watch(demoMode, load);
 
 function onSearch() {
   pagination.page = 1;

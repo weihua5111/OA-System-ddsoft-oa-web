@@ -1,18 +1,19 @@
 <script setup lang="ts">
 // 20261126-chenweihua：分类管理页签——全量列表（含停用）+ 新增/编辑弹窗 + NSwitch 启用停用 + 删除保护。
 // 照 app-classify/index.vue 的表格/弹窗形态；数据出口一律走 @/service/api/answer（ID 恒 string）。
-import { computed, h, reactive, ref } from 'vue';
+import { computed, h, reactive, ref, watch } from 'vue';
 import { NButton, NPopconfirm, NSwitch } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { useFormRules, useNaiveForm } from '@/hooks/common/form';
+import { useAuth } from '@/hooks/business/auth';
+import type { CategoryVO } from '@/types/api/answer';
 import {
   fetchAdminCategoryDelete,
   fetchAdminCategoryList,
   fetchAdminCategorySave,
   fetchAdminCategoryUpdate
-} from '@/service/api/answer';
-import { useFormRules, useNaiveForm } from '@/hooks/common/form';
-import { useAuth } from '@/hooks/business/auth';
-import type { CategoryVO } from '@/types/api/answer';
+} from '../demo/source';
+import { demoMode } from '../demo/mode';
 import { ANSWER_ADMIN_PERMS } from '../perms';
 
 defineOptions({ name: 'AdminCategoryTab' });
@@ -34,6 +35,9 @@ async function load() {
 }
 
 load();
+
+/** 演示开关切换 → 立即按新数据源重载 */
+watch(demoMode, load);
 
 /** 接口返回全量分类，分页由 NDataTable 本地完成；受控分页对象照 app-classify 形态 */
 const pagination = reactive({
