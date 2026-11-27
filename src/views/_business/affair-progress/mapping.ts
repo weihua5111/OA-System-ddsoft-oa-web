@@ -50,7 +50,8 @@ export function toAffairCard(task: AffairTask): AffairCard {
 
   return {
     key: `${instanceId}-${taskId}-${no}`,
-    title: firstText(task.processName, task.instName) || '未命名办件',
+    // 20261127-chenweihua：办件标题与流程详情页同源，取实例标题 instName，流程定义名只作兜底
+    title: firstText(task.instName, task.processName) || '未命名办件',
     no,
     type: task.businessType || '—',
     date: task.createTime ? String(task.createTime).slice(0, 10) : '—',

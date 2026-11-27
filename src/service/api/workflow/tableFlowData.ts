@@ -246,13 +246,17 @@ function adaptTaskToApproval(t: any): FlowApprovalData {
     frmver: frmVer,
     // 业务
     definitionId: t.procKey ?? procId,
-    definitionName: t.instName ?? t.processName ?? '',
+    // 20261127-chenweihua：definitionName 只表示"流程定义名"（列表的流程名/业务类型列用），
+    // 后端 processName 就是流程定义名，实例标题在 instName 里，两者不再混用
+    definitionName: t.processName ?? t.instName ?? '',
+    // 20261127-chenweihua：标题统一取实例标题（fe_wf_inst_info.name，与流程详情页同源）
     title: t.instName ?? t.processName ?? '',
     /**
-     * 20260723-补：业务标题 = BPMN 流程定义 <bpmn:process name> → model_name → dto.title 的三段式解析结果。
-     * 后端在 enrichTasks 写入了 instName + processName 字段（旧字段 + 新字段），前端优先取 processName。
+     * 20261127-chenweihua：业务标题必须与详情页一致 —— 优先实例标题 instName
+     * （详情页 profile.name 同一个字段，由「工作名称配置」的标题表达式求值写入），
+     * 取不到才回落流程定义名，避免列表显示"请假申请"、详情却是"请假申请行政管理…"。
      */
-    businessTitle: t.processName ?? t.instName ?? t.name ?? '',
+    businessTitle: t.instName ?? t.name ?? t.processName ?? '',
     businessKey: t.sn ?? t.businessKey ?? '',
     sn: t.sn ?? '',
     /**
