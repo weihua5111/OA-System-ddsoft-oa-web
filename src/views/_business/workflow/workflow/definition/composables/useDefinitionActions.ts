@@ -96,10 +96,6 @@ export function useDefinitionActions(options: {
   const defAddModalMode = ref<'create' | 'edit'>('create');
   const defAddModalData = ref<any>(null);
 
-  // 编号设置弹窗状态
-  const setNumberModalVisible = ref(false);
-  const setNumberDefinitionId = ref<string>('');
-
   // 工作名称表达式弹窗状态
   const workNameExpressionModalVisible = ref(false);
   const workNameExpressionDefinitionId = ref<string>('');
@@ -145,8 +141,7 @@ export function useDefinitionActions(options: {
     { key: 'authority', label: '权限' },
     { key: 'workName', label: '名称' },
     { key: 'property', label: '属性' },
-    { key: 'number', label: '编号' },
-    // 2026-11-09 chenweihua：「应用看板」由步骤设置页移入本菜单，并更名「应用配置」
+    // 2026-11-27 chenweihua：「编号」入口已按需求下线（编号/流水号在工作名称表达式里一并配置）
     { key: 'appConfig', label: '应用配置' },
     { key: 'delete', label: '删除', type: 'error' },
     { key: 'purge', label: '彻底删除', type: 'error' }
@@ -176,7 +171,7 @@ export function useDefinitionActions(options: {
   /**
    * 记录本页按钮的操作日志（2026-11-02 全量审计埋点）
    * <p>
-   * <b>为什么由前端上报</b>：引导 / 画流程图 / 属性 / 权限 / 名称 / 编号 这些按钮
+   * <b>为什么由前端上报</b>：引导 / 画流程图 / 属性 / 权限 / 名称 这些按钮
    * 要么是纯前端交互（只改弹窗可见性），要么只发一次 GET 详情，后端没有任何业务方法
    * 能被埋点——只有前端知道自己被点了。
    * <p>
@@ -353,15 +348,6 @@ export function useDefinitionActions(options: {
   function openAuthorityDrawer(id: string) {
     authorityDefinitionId.value = id;
     authorityDrawerVisible.value = true;
-  }
-
-  /**
-   * 编号设置 - 弹窗形式，与旧前端一致
-   */
-  function handleSetNumber(row: FlowDefinition) {
-    setNumberDefinitionId.value = row.id;
-    setNumberModalVisible.value = true;
-    recordModelOpLog(row, 'number');
   }
 
   /**
@@ -625,9 +611,6 @@ export function useDefinitionActions(options: {
         case 'property':
           handlePropertySettings(row);
           break;
-        case 'number':
-          handleSetNumber(row);
-          break;
         case 'appConfig':
           handleAppConfig(row);
           break;
@@ -695,8 +678,6 @@ export function useDefinitionActions(options: {
     defAddModalVisible,
     defAddModalMode,
     defAddModalData,
-    setNumberModalVisible,
-    setNumberDefinitionId,
     workNameExpressionModalVisible,
     workNameExpressionDefinitionId,
     workNameExpressionProcVersion,
@@ -726,7 +707,6 @@ export function useDefinitionActions(options: {
     handleHallConfig,
     handleWorkNameExpression,
     handleAuthority,
-    handleSetNumber,
     handleAppConfig,
     handleDelete,
     handleRestore,

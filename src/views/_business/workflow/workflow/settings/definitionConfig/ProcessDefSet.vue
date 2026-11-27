@@ -6547,7 +6547,7 @@ async function loadConfig() {
     const [primarySettled, cachedSettled] = await Promise.allSettled([
       // 20261104 性能：本页配置已由 batch-get 提供，不再要 getModelSteps 的 stepSets 快照，
       // 后端据此跳过 legacy 全量查询与逐步 JSON 序列化，返回体也不再重复携带同一份配置。
-      // 其他页面（WorkNameExpressionModal / SetNumberModal 等）仍用默认 true，行为不变。
+      // 其他页面（如 WorkNameExpressionModal）仍用默认 true，行为不变。
       fetchGetModelSteps(props.modelId, false),
       fetchModelSteps(props.modelId)
     ]);
@@ -8327,7 +8327,6 @@ watch(
       </NSpace>
     </template>
   </NModal>
-
 </template>
 
 <style scoped>

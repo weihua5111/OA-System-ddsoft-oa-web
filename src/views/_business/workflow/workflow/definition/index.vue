@@ -54,7 +54,6 @@ defineOptions({ name: 'WorkflowDefinitionIndex' });
  *      同理不赌 ref 在异步包装下的转发时机。
  */
 const ProcessDefAddModal = defineAsyncComponent(() => import('../settings/ProcessDefAddModal.vue'));
-const SetNumberModal = defineAsyncComponent(() => import('./components/SetNumberModal.vue'));
 // 2026-11-09 chenweihua：原步骤设置页的「应用看板」改为流程定义级「应用配置」，入口在操作列「更多」
 const AppConfigModal = defineAsyncComponent(() => import('./components/AppConfigModal.vue'));
 const WorkNameExpressionModal = defineAsyncComponent(() => import('./components/WorkNameExpressionModal.vue'));
@@ -87,8 +86,6 @@ const {
   defAddModalVisible,
   defAddModalMode,
   defAddModalData,
-  setNumberModalVisible,
-  setNumberDefinitionId,
   workNameExpressionModalVisible,
   workNameExpressionDefinitionId,
   workNameExpressionProcVersion,
@@ -318,13 +315,6 @@ onMounted(() => {
       </div>
     </NModal>
 
-    <!-- 编号设置弹窗 - 对应j前端 setNumber.vue -->
-    <SetNumberModal
-      v-model:visible="setNumberModalVisible"
-      :definition-id="setNumberDefinitionId"
-      @success="loadData"
-    />
-
     <!-- 2026-11-09：应用配置弹窗（原步骤设置页的「应用看板」，改为整条流程一份配置） -->
     <AppConfigModal
       v-model:visible="appConfigModalVisible"
@@ -498,6 +488,12 @@ onMounted(() => {
 .definition-card {
   display: flex;
   flex-direction: column;
+}
+
+/* 2026-11-27 chenweihua：卡片头（业务定义 + 搜索/重置 + 新建业务/刷新/日志）内边距 16px -> 12px。
+   16px 来自全局主题的 Card.paddingMedium，这里只覆盖本页卡片，不动全局令牌 */
+.definition-card :deep(.n-card-header) {
+  padding: 12px;
 }
 
 :deep(.definition-card-content) {
