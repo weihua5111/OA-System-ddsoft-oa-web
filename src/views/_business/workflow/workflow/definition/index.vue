@@ -12,7 +12,7 @@
  * 6. 恢复已删除流程
  * 7. 属性、引导、编辑器、业务图、权限、名称、删除/恢复操作按钮
  */
-import { defineAsyncComponent, defineOptions, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, defineOptions, nextTick, onMounted, ref, watch } from 'vue';
 import { NButton, NCard, NDataTable, NEmpty, NInput, NModal, NSpace, NSpin, NTree } from 'naive-ui';
 import { useAuth } from '@/hooks/business/auth';
 import Icon from '@/components/common/Icon.vue';
@@ -151,38 +151,88 @@ function openRoleSelector() {
 // 表格列
 // 列定义是纯渲染逻辑（约 280 行 h() 调用），放 columns.ts 里；
 // 这里只负责把「状态 + 动作」按显式接口传进去，避免列定义反过来操作页面状态。
-const columns = createDefinitionColumns({
-  pagination,
-  submitting: {
-    restore: actions.restoreSubmitting,
-    purge: actions.purgeSubmitting,
-    undeploy: actions.undeploySubmitting,
-    externalUse: actions.externalUseSubmitting
-  },
-  moreDropdown: { loading: actions.moreDropdownLoading, record: actions.moreDropdownRecord },
-  hasRole,
-  buildExternalStartUrl: actions.buildExternalStartUrl,
-  getMenuOptions: actions.getMenuOptions,
-  actions: {
-    edit: actions.handleEdit,
-    publish: actions.handlePublish,
-    unpublish: actions.handleUnpublish,
-    stepSetting: actions.handleStepSetting,
-    hallConfig: actions.handleHallConfig,
-    simpleFlowEditor: actions.handleSimpleFlowEditor,
-    restore: actions.handleRestore,
-    purge: actions.handlePurge,
-    toggleExternalUse: actions.handleToggleExternalUse,
-    getExternalUseAddress: actions.handleGetExternalUseAddress,
-    moreSelect: actions.handleMoreSelect
-  }
-});
+/**
+ * 20261127-chenweihua：操作列宽自适应（与审批列表同一套做法）。
+ * 行内按钮数随流程状态变化（正常行 6 个、草稿行少一个、已删除行只有 2 个），
+ * 写死 440 不是把「更多」挤到第二行，就是右侧留一大片空白。
+ */
+const actionColWidth = ref(440);
+/** 表格容器 ref：测量只在本页表格内做 */
+const tableWrapRef = ref<HTMLElement | null>(null);
+
+const columns = computed(() =>
+  createDefinitionColumns({
+    pagination,
+    submitting: {
+      restore: actions.restoreSubmitting,
+      purge: actions.purgeSubmitting,
+      undeploy: actions.undeploySubmitting,
+      externalUse: actions.externalUseSubmitting
+    },
+    moreDropdown: { loading: actions.moreDropdownLoading, record: actions.moreDropdownRecord },
+    hasRole,
+    buildExternalStartUrl: actions.buildExternalStartUrl,
+    getMenuOptions: actions.getMenuOptions,
+    actionColWidth: actionColWidth.value,
+    actions: {
+      edit: actions.handleEdit,
+      publish: actions.handlePublish,
+      unpublish: actions.handleUnpublish,
+      stepSetting: actions.handleStepSetting,
+      hallConfig: actions.handleHallConfig,
+      simpleFlowEditor: actions.handleSimpleFlowEditor,
+      restore: actions.handleRestore,
+      purge: actions.handlePurge,
+      toggleExternalUse: actions.handleToggleExternalUse,
+      getExternalUseAddress: actions.handleGetExternalUseAddress,
+      moreSelect: actions.handleMoreSelect
+    }
+  })
+);
 
 // 生命周期
 onMounted(() => {
   loadCategoryTree();
   loadData();
 });
+
+/**
+ * 20261127-chenweihua：测量并自适应「操作」列宽度。
+ *
+ * <p>取本页所有操作单元格里按钮 offsetWidth 之和 + NSpace 间距(8px) 的最大值，
+ * 加单元格左右 padding(24px) 与 2px 边框，即「刚好一行放下所有按钮」的列宽；夹在 180~820。
+ * 不用单元格 scrollWidth：列撑宽后内容不再溢出，scrollWidth 会跟着列宽涨，测一次宽一点。
+ */
+function measureActionColumn() {
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      const root = tableWrapRef.value;
+      if (!root) return;
+      const cells = root.querySelectorAll<HTMLElement>('td[data-col-key="actions"]');
+      const ACTION_GAP = 8;
+      const CELL_PADDING = 24;
+      let maxContent = 0;
+      cells.forEach(cell => {
+        const buttons = cell.querySelectorAll<HTMLElement>('button');
+        if (buttons.length === 0) return;
+        let content = 0;
+        buttons.forEach(btn => {
+          content += btn.offsetWidth;
+        });
+        content += (buttons.length - 1) * ACTION_GAP;
+        if (content > maxContent) maxContent = content;
+      });
+      if (maxContent <= 0) return;
+      const next = Math.min(Math.max(Math.ceil(maxContent) + CELL_PADDING + 2, 180), 820);
+      if (next !== actionColWidth.value) {
+        actionColWidth.value = next;
+      }
+    });
+  });
+}
+
+// 列表数据/翻页变化后重新测量（flush: post 保证在同一次渲染完成、DOM 已更新后执行）
+watch(tableData, () => measureActionColumn(), { flush: 'post' });
 </script>
 
 <template>
@@ -262,7 +312,7 @@ onMounted(() => {
         总条数由 pagination.itemCount 提供（见 useDefinitionList），与合并去重后的真实行数一致。
       -->
       <!-- 数据表格：flex-height 让表体在卡片剩余高度内滚动，数据多时不再撑出页面 -->
-      <div class="table-wrap">
+      <div ref="tableWrapRef" class="table-wrap">
         <NDataTable
           v-model:loading="loading"
           remote

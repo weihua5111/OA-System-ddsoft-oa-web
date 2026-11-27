@@ -15,7 +15,7 @@
  * - 缓存分类树
  */
 import { defineOptions } from 'vue';
-import { computed, h, onMounted, reactive, ref } from 'vue';
+import { computed, h, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NButton,
@@ -63,6 +63,13 @@ const treeLoading = ref(false);
 
 // 流程实例列表
 const tableData = ref<any[]>([]);
+/**
+ * 20261127-chenweihua：操作列宽按本页按钮实际宽度自适应（与审批列表同一套做法）。
+ * 行内按钮个数随状态变化（收回 / 查看 / 删除），固定宽度不是换行就是留白。
+ */
+const actionColWidth = ref(200);
+/** 表格容器 ref：测量只在本页表格内做 */
+const tableWrapRef = ref<HTMLElement | null>(null);
 const pagination = reactive({
   page: 1,
   pageSize: 20,
@@ -246,7 +253,8 @@ const columns = computed<DataTableColumns<any>>(() => [
   {
     title: '操作',
     key: 'actions',
-    width: 200,
+    // 20261127-chenweihua：宽度由 measureActionColumn() 实测回填，不再写死 200
+    width: actionColWidth.value,
     fixed: 'right',
     render: row => {
       const buttons = [];
@@ -288,12 +296,48 @@ const columns = computed<DataTableColumns<any>>(() => [
         );
       }
 
-      return h(NSpace, { size: 'small' }, () => buttons);
+      // 20261127-chenweihua：wrap=false 保证按钮一行显示，配合实测列宽刚好容纳
+      return h(NSpace, { size: 'small', wrap: false }, () => buttons);
     }
   }
 ]);
 
 // 方法
+
+/**
+ * 20261127-chenweihua：测量并自适应「操作」列宽度（与审批列表同一套逻辑）。
+ *
+ * <p>取本页所有操作单元格里按钮 offsetWidth 之和 + NSpace 间距(8px) 的最大值，
+ * 加单元格左右 padding(24px) 与 2px 边框，即「刚好一行放下所有按钮」的列宽；夹在 180~820。
+ * 不用单元格 scrollWidth：列撑宽后内容不再溢出，scrollWidth 会跟着列宽涨，测一次宽一点。
+ */
+function measureActionColumn() {
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      const root = tableWrapRef.value;
+      if (!root) return;
+      const cells = root.querySelectorAll<HTMLElement>('td[data-col-key="actions"]');
+      const ACTION_GAP = 8;
+      const CELL_PADDING = 24;
+      let maxContent = 0;
+      cells.forEach(cell => {
+        const buttons = cell.querySelectorAll<HTMLElement>('button');
+        if (buttons.length === 0) return;
+        let content = 0;
+        buttons.forEach(btn => {
+          content += btn.offsetWidth;
+        });
+        content += (buttons.length - 1) * ACTION_GAP;
+        if (content > maxContent) maxContent = content;
+      });
+      if (maxContent <= 0) return;
+      const next = Math.min(Math.max(Math.ceil(maxContent) + CELL_PADDING + 2, 180), 820);
+      if (next !== actionColWidth.value) {
+        actionColWidth.value = next;
+      }
+    });
+  });
+}
 
 /** 加载分类树 */
 async function loadCategoryTree() {
@@ -348,6 +392,8 @@ async function loadData() {
     message.error($t('workflow.fail'));
   } finally {
     loading.value = false;
+    // 20261127-chenweihua：数据/按钮变化后重新测量操作列宽
+    measureActionColumn();
   }
 }
 
@@ -504,7 +550,7 @@ onMounted(() => {
       </div>
 
       <!-- 数据表格：flex-height 让表体在卡片剩余高度内滚动，数据多时不再撑出页面 -->
-      <div class="table-wrap">
+      <div ref="tableWrapRef" class="table-wrap">
         <NDataTable
           v-model:loading="loading"
           flex-height

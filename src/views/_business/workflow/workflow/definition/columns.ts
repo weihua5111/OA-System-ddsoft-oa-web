@@ -37,6 +37,12 @@ export interface DefinitionColumnsContext {
   };
   /** 更多下拉的在途状态：只用来让当前行按钮转圈并吃掉重复点击 */
   moreDropdown: { loading: Ref<boolean>; record: Ref<FlowDefinition | null> };
+  /**
+   * 20261127-chenweihua：「操作」列宽（px）。
+   * 由页面测量本页按钮实际宽度后传入（actionColWidth），不再写死 440：
+   * 按钮数随流程状态变化（草稿少、已删除行只有两个），写死不是换行就是留白。
+   */
+  actionColWidth: number;
   hasRole: (role: string) => boolean;
   buildExternalStartUrl: (row: FlowDefinition) => string;
   getMenuOptions: (row: FlowDefinition) => DropdownOption[];
@@ -217,7 +223,8 @@ export function createDefinitionColumns(ctx: DefinitionColumnsContext): DataTabl
       // 2026-11-07 440 → 510 → 440：新增「流程图」（极简编辑器）后，又把「画流程图」收进
       // 极简编辑器右上角（改名「完成流程图编辑器」），按钮总数回到原来，列宽随之复位。
       // 列宽不够会把「更多」挤到第二行，破坏 fixed-right 列的单行对齐。
-      width: 440,
+      // 20261127-chenweihua：宽度由页面实测回填（见 ctx.actionColWidth），不再写死
+      width: ctx.actionColWidth,
       fixed: 'right',
       align: 'center',
       render: row => {
@@ -227,7 +234,7 @@ export function createDefinitionColumns(ctx: DefinitionColumnsContext): DataTabl
 
         // 已删除行：只给【恢复】和【彻底删除】
         if (row.isDeleted) {
-          return h(NSpace, { size: 'small' }, () => [
+          return h(NSpace, { size: 'small', wrap: false }, () => [
             h(
               NPopconfirm,
               {
@@ -259,7 +266,7 @@ export function createDefinitionColumns(ctx: DefinitionColumnsContext): DataTabl
         }
 
         // 正常行：发布/取消发布、编辑、步骤、使用帮助、流程图、更多
-        return h(NSpace, { size: 'small' }, () => [
+        return h(NSpace, { size: 'small', wrap: false }, () => [
           isDraft
             ? h(
                 NPopconfirm,
