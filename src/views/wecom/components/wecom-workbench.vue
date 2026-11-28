@@ -123,6 +123,8 @@ function formatTimeText(d = new Date()): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 let clockTimer: ReturnType<typeof setInterval> | null = null;
+/** 常用资料卡片的尺寸监听（宫格列数随卡片宽度变化），提前声明以便 onUnmounted 统一清理 */
+let materialResizeObserver: ResizeObserver | null = null;
 const weatherMeta = ref<WeatherMeta | null>(null);
 
 /** 系统应用/常用应用数据链路：一次拉取 POST /sys/form/app/list 建立 id→应用 映射（appById）供两者共用；
@@ -939,6 +941,8 @@ onUnmounted(() => {
   stopNoticeCarousel();
   if (carouselTimer) clearInterval(carouselTimer);
   if (clockTimer) clearInterval(clockTimer);
+  materialResizeObserver?.disconnect();
+  materialResizeObserver = null;
 });
 
 // 20261120-chenweihua：typeLabels 全文件（含 template）零引用，类型文案已由一级 tab 承担，删除以清 no-unused-vars
@@ -1102,7 +1106,7 @@ function toMaterialRow(item: FileListItem, key: string): MaterialRow {
 /** 资料列表（异步从文件系统解析配置勾选的 folder:<id>/file:<id>，加载前/失败为空列表） */
 const visibleMaterialList = ref<MaterialRow[]>([]);
 
-/** 单次从文件系统取条目的上限（配置回查与目录钻取共用；工作台卡片一屏最多 7 条，取满即前端分页） */
+/** 单次从文件系统取条目的上限（配置回查与目录钻取共用；工作台卡片一屏只显示一行，取满即前端分页） */
 const MATERIAL_CHILD_PAGE_SIZE = 200;
 
 /**
@@ -1124,16 +1128,62 @@ const materialSource = computed<MaterialRow[]>(() => {
   return stack.length ? stack[stack.length - 1].rows : visibleMaterialList.value;
 });
 
-/** 分页：每页显示条数 */
-const materialPageSize = 7;
+/** 列表视图每页条数：一行一条，与卡片宽度无关，沿用原来的 7 条 */
+const MATERIAL_LIST_PAGE_SIZE = 7;
+/** 宫格最小列宽 / 列间距（与 .material-grid 的 minmax(120px,1fr) + gap:6px 保持一致） */
+const MATERIAL_GRID_MIN_COL = 120;
+const MATERIAL_GRID_GAP = 6;
+/** 常用资料卡片根节点：宫格列数按它的实测可用宽度算，窗口缩放/侧栏开合会自动跟随 */
+const materialCardRef = ref<HTMLElement | null>(null);
+/** 宫格一行能容纳的列数（初值取列表页容量，测量到真实宽度后立刻覆盖） */
+const materialGridColumns = ref(MATERIAL_LIST_PAGE_SIZE);
+
+/**
+ * 20261128-chenweihua：量卡片内容区宽度反推宫格列数。
+ * .material-grid 是 repeat(auto-fill, minmax(120px, 1fr))，n 列成立的条件是
+ * n*120 + (n-1)*6 ≤ 内容宽 ⇒ n = floor((内容宽 + 6) / 126)。
+ * 卡片左右各 18px 内边距（见 .material-card），clientWidth 已含内边距、不含边框。
+ */
+function measureMaterialGrid() {
+  const el = materialCardRef.value;
+  // 未挂载 / 隐藏（切到别的标签页）时宽度为 0，保持上一次结果，避免列数被算成 1
+  if (!el || el.clientWidth <= 36) return;
+  const innerWidth = el.clientWidth - 36;
+  const minSpan = MATERIAL_GRID_MIN_COL + MATERIAL_GRID_GAP;
+  materialGridColumns.value = Math.max(1, Math.floor((innerWidth + MATERIAL_GRID_GAP) / minSpan));
+}
+
+// 卡片受配置开关控制（v-if），后出现时也要接上监听；这里按 ref 变化统一挂/摘
+watch(materialCardRef, el => {
+  materialResizeObserver?.disconnect();
+  materialResizeObserver = null;
+  if (!el) return;
+  materialResizeObserver = new ResizeObserver(measureMaterialGrid);
+  materialResizeObserver.observe(el);
+  measureMaterialGrid();
+});
+
+/**
+ * 分页：每页显示条数。
+ * 20261128-chenweihua：原来写死 7 条，卡片更宽时右侧明明还放得下也要翻页
+ * （8 个资料被切成 7+1 两页）。宫格改成「一行能放几列就显示几列」，
+ * 放得下就不出现分页条；列表仍是一行一条，容量与宽度无关。
+ */
+const materialPageSize = computed(() =>
+  materialViewMode.value === 'grid' ? materialGridColumns.value : MATERIAL_LIST_PAGE_SIZE
+);
 /** 当前页码（从 1 开始） */
 const materialCurrentPage = ref(1);
 /** 总页数 */
-const materialTotalPages = computed(() => Math.max(1, Math.ceil(materialSource.value.length / materialPageSize)));
+const materialTotalPages = computed(() => Math.max(1, Math.ceil(materialSource.value.length / materialPageSize.value)));
 /** 当前页显示的资料项 */
 const pagedMaterialList = computed(() => {
-  const start = (materialCurrentPage.value - 1) * materialPageSize;
-  return materialSource.value.slice(start, start + materialPageSize);
+  const start = (materialCurrentPage.value - 1) * materialPageSize.value;
+  return materialSource.value.slice(start, start + materialPageSize.value);
+});
+// 卡片变宽/切回列表后每页容量变大时，当前页可能越界，回落到最后一页
+watch(materialTotalPages, pages => {
+  if (materialCurrentPage.value > pages) materialCurrentPage.value = pages;
 });
 
 /**
@@ -1952,7 +2002,7 @@ function materialNextPage() {
       <!-- ═══ 常用资料（列表/宫格双视图；受工作台设置-常用资料控制）整宽区块 ═══ -->
       <div v-if="wbConfig.materialCard" class="wb-card-slot wb-slot-material">
         <div class="material-section">
-          <div class="main-card material-card">
+          <div ref="materialCardRef" class="main-card material-card">
             <div class="card-header">
               <!-- 20261029-chenweihua：与「常用入口」标题、各组 tabs 统一观感，复用 .wecom-tab-label -->
               <div class="card-title">
