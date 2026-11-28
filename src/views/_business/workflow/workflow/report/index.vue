@@ -416,7 +416,7 @@ onBeforeUnmount(() => {
       </NSpin>
     </template>
 
-    <NCard :bordered="false" class="h-full">
+    <NCard :bordered="false" class="report-card h-full" content-class="report-card-content">
       <template #header>
         <!-- 20261118-chenweihua：筛选与标题操作合并到卡片头同一行，压缩头部纵向空间；窄屏由 flex-wrap 自动换行 -->
         <div class="flex flex-wrap items-center gap-12px">
@@ -593,5 +593,21 @@ onBeforeUnmount(() => {
 }
 .date-range {
   width: 260px;
+}
+
+/* 20261128-chenweihua：修复「报表明细」与上方图表卡片重合。
+   本页内容（KPI + 4 张图 + 明细表）总高远超一屏，而全局卡片规则
+   （global.css 的 B)/E1 段）会把页面级大卡片钉在容器高度并裁切，内容区
+   .n-card-content:has(.n-data-table) 又变成受高度约束的纵向 flex 容器：
+   空间不足时子块按 shrink 压缩，NSpin 里的图表被压低后画布照旧按 280px
+   绘制（溢出可见），随后排布的「报表明细」白底卡片就压在图表下半部分上。
+   这里把内容区改回普通块级 + 内部纵向滚动：各块保持自然高度依次排开，
+   超出部分滚动查看，不压缩也不重叠。
+   两级类名（父卡片 + 内容区）保证特异性高于全局 :has 规则，不依赖加载顺序。 */
+.report-card :deep(.report-card-content) {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 </style>
