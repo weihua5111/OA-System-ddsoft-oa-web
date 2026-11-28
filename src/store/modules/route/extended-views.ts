@@ -486,7 +486,15 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   system_post: () => import('@/views/_common/system/system_temp_migrate/post/index.vue'), // 104 岗位管理
   system_dict: () => import('@/views/_common/system/system_temp_migrate/dict/index.vue'), // 105 字典管理
   system_config: () => import('@/views/_common/system/system_temp_migrate/config/index.vue'), // 106 参数设置
-  // system_notice: () => import('@/views/_common/system/system_temp_migrate/notice/index.vue'), // 107 通知公告
+  // 20261128-chenweihua：107 通知公告的临时页（_common/system/system_temp_migrate/notice）
+  //   已随 48c63a4c 下线并注释掉本条映射，但后端 sys_menu 仍在下发
+  //   component=system/notice/index（parseRouter 规范化后是短键 system_notice）。
+  //   dynamic 模式下 safeGetViewName 三次尝试都取不到视图 → 抛
+  //   View component "system_notice" not found → 整条路由被 safeTransformRoute 丢弃，
+  //   表现为控制台报错 + 点菜单 404。
+  //   按本文件既有范式「只补别名、不复制页面」：指向在用的公告管理页
+  //   （crms/config/notice，同一 /system/notice/list 数据源与 sys_notice 表）。
+  system_notice: () => import('@/views/crms/config/notice/index.vue'), // 107 通知公告
   system_oss: () => import('@/views/_common/system/system_temp_migrate/oss/index.vue'), // 118 文件管理
   system_client: () => import('@/views/_common/system/system_temp_migrate/client/index.vue'), // 123 客户端管理
   // 133 文件配置管理：component=system/oss/config → 规范化 system_oss_config
