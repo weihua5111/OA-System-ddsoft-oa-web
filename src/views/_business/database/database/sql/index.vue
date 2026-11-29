@@ -279,7 +279,10 @@ async function loadTables() {
   try {
     const { data } = await fetchTableList({ connectionId: selectedConnectionId.value });
     tableList.value = pickList(data) as TableInfo[];
-  } catch {}
+  } catch (error) {
+    // 失败保留空列表；全局错误提示由请求层统一弹出，这里只留痕
+    console.warn('[database-sql] 加载表列表失败', error);
+  }
 }
 
 function onObjectSelect(payload: { type: string; name: string; schema?: string }) {
@@ -592,7 +595,10 @@ async function loadHistory() {
   try {
     const { data } = await fetchUserSqlHistory(20);
     historyList.value = pickList(data) as SqlHistory[];
-  } catch {}
+  } catch (error) {
+    // 失败保留空列表；全局错误提示由请求层统一弹出，这里只留痕
+    console.warn('[database-sql] 加载 SQL 历史失败', error);
+  }
 }
 
 function useHistorySql(history: SqlHistory) {

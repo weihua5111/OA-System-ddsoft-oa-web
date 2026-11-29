@@ -104,7 +104,7 @@ describe('relateTarget - 前后端类型码互转', () => {
 describe('relateTarget - 深链地址', () => {
   it('有按 id 详情页的类型给出路径，客户与 OKR 详情用 query 传 id', () => {
     expect(relateTargetRoute('task', '123')).toEqual({ path: '/collab-task/report/detail/123' });
-    expect(relateTargetRoute('project', '123')).toEqual({ path: '/project/management/detail/123' });
+    expect(relateTargetRoute('project', '123')).toEqual({ path: '/pm/projects/detail/123' });
     expect(relateTargetRoute('contract', '123')).toEqual({ path: '/oa/contract/detail/123' });
     expect(relateTargetRoute('customer', '123')).toEqual({ path: '/crms/customer/detail', query: { id: '123' } });
     expect(relateTargetRoute('objective', '123')).toEqual({ path: '/okr/objective/detail', query: { id: '123' } });

@@ -17,7 +17,7 @@ import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/tran
  */
 type ManualRoute = CustomRoute extends infer R
   ? R extends object
-    ? Omit<R, 'name' | 'path'> & { name: string; path: string }
+    ? Omit<R, 'name' | 'path' | 'component'> & { name: string; path: string; component?: string }
     : never
   : never;
 
@@ -725,22 +725,7 @@ const SVC_LOGIN_EDITOR_ROUTE: ManualRoute = {
   }
 };
 
-// 20260825-项目详情V2（全功能模块：26个标签页静态页面）
-// 路由：/project/detail-v2
-// name 用连字符无下划线 → singleLevel 分支正确解析 layout.base$view.project_detail_v2
-// view key 在 extended-views.ts 中注册
-const PROJECT_DETAIL_V2_ROUTE: ManualRoute = {
-  name: 'project-detail-v2',
-  path: '/project/detail-v2',
-  component: 'layout.base$view.project_detail_v2',
-  meta: {
-    title: '项目详情',
-    i18nKey: 'route.project_detail_v2',
-    constant: true,
-    hideInMenu: true,
-    keepAlive: false
-  }
-};
+// 20261128-chenweihua：项目详情 V2 路由随旧项目模块下线（原 /project/detail-v2）
 
 // 20260829-Avue CRUD 试点页面（constant 免登录，layout.base 带系统框架）
 const AVUE_DEMO_ROUTE: ManualRoute = {
@@ -901,7 +886,6 @@ const builtinRoutes: ManualRoute[] = [
   SYSTEM_USER_LEVEL_ROUTE,
   SYSTEM_USER_ROUTE,
   WECOM_TRAINING_ROUTE,
-  PROJECT_DETAIL_V2_ROUTE,
   AVUE_DEMO_ROUTE,
   AVUE_CONFIG_ROUTE,
   AVUE_CONFIG_LIST_ROUTE,

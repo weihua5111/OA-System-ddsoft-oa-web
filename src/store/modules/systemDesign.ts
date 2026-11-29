@@ -2093,12 +2093,16 @@ export const useSystemDesignStore = defineStore('systemDesign', {
               if (msgObj.url && typeof msgObj.url === 'string' && msgObj.url.startsWith('blob:')) {
                 try {
                   URL.revokeObjectURL(msgObj.url);
-                } catch {}
+                } catch {
+                  /* 已释放或非 blob URL：忽略，避免中断消息清理流程 */
+                }
               }
               if (msgObj.fileUrl && typeof msgObj.fileUrl === 'string' && msgObj.fileUrl.startsWith('blob:')) {
                 try {
                   URL.revokeObjectURL(msgObj.fileUrl);
-                } catch {}
+                } catch {
+                  /* 已释放或非 blob URL：忽略，避免中断消息清理流程 */
+                }
               }
               // 20260515-陈伟华-修复图片消息不显示：后端返回的 fileUrl/url 必须同步到 content，MessageArea.getMediaUrl 优先取 fileUrl/url，但兜底会取 content
               const serverUrl = messageDTO?.fileUrl || messageDTO?.url || messageDTO?.content || '';

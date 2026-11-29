@@ -341,8 +341,17 @@ server {
         index index.html;
         try_files $uri $uri/index.html =404;
     }
-    location = /oa-office/index.html {
-        add_header Cache-Control "no-cache";
+    # ---------- oa-office 的入口页绝不缓存 ----------
+    # 【为什么】这三个 index.html 是「资源清单」：里面写着首屏要加载哪些脚本。
+    #   缓存了清单，浏览器就一直用旧的清单；首屏包的文件名带内容 hash
+    #   （oa-office 的 tools/bundle.mjs 生成），旧清单指向的旧包在新一轮发布后已被删除
+    #   ⇒ 脚本 404 ⇒ 编辑器白屏，而且很难看出是缓存问题。
+    # 【其余静态资源不用在这里管】.js/.css 走上面那条通用静态资源 location，
+    #   已经带 public, max-age=2592000, immutable；首屏包文件名带内容 hash，immutable 是安全的。
+    # 【自己定义了 add_header 就要把安全头带回来】nginx 的 add_header 不继承上层（见上面安全响应头一段）。
+    location ~ ^/oa-office/(?:index\.html|quire/index\.html|ledger/index\.html|lectern/index\.html)$ {
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/security-headers.conf;
     }
 
     # ---------- Studio 预览轻量入口（20261028-chenweihua）----------

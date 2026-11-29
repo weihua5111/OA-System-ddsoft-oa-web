@@ -4,6 +4,7 @@
  * @description 完整的任务管理模块 API 接口，参考j前端 task 模块功能
  */
 import { request } from '@/service/request';
+import { pmProjectApi, pmStageApi } from '@/service/api/pm';
 import type {
   Task,
   TaskAssignDTO,
@@ -301,19 +302,36 @@ export function fetchTaskAddReportComment(data: TaskCommentDTO & { reportId: str
 }
 
 // 项目关联 API
+// 20261128-chenweihua：旧 /oa/project/* 已随旧项目模块下线，项目与阶段改走新 PM 接口
 
 /**
  * 获取项目列表
  */
-export function fetchProjectList(params?: { keyword?: string; status?: string; pageNo?: number; pageSize?: number }) {
-  return request<{ list: any[]; total: number }>({ url: '/oa/project/list', method: 'get', params });
+export async function fetchProjectList(params?: {
+  keyword?: string;
+  status?: string;
+  pageNo?: number;
+  pageSize?: number;
+}) {
+  const res = await pmProjectApi.page({
+    pageNum: params?.pageNo || 1,
+    pageSize: params?.pageSize || 200,
+    name: params?.keyword,
+    status: params?.status
+  });
+  const list = (res.rows || []).map(p => ({ id: String(p.id), name: p.name || '' }));
+  return { list, total: res.total || list.length };
 }
 
 /**
  * 获取项目阶段列表
  */
-export function fetchProjectStageList(projectId: string) {
-  return request<{ id: string; stageName: string }[]>({ url: `/oa/project/stage/list/${projectId}`, method: 'get' });
+export async function fetchProjectStageList(projectId: string) {
+  const res = await pmStageApi.list(projectId);
+  return (res || []).map((s: { id: number | string; name?: string }) => ({
+    id: String(s.id),
+    stageName: s.name || ''
+  }));
 }
 
 // 任务树 API

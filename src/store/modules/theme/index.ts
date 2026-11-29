@@ -482,7 +482,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
         applyCrossTab(() => {
           Object.assign(settings.value, parsed);
         });
-      } catch {}
+      } catch {
+        /* 其他标签页写入的内容损坏：忽略本次同步，等下一次 storage 事件 */
+      }
     }
   });
 

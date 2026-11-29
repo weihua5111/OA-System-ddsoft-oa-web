@@ -301,6 +301,20 @@ const showOaOffice = computed(() => {
   return MINI_ROUTABLE_EXTS.has(ext.value);
 });
 
+/**
+ * 20261128-chenweihua：宿主已经取好的文档字节（blob: 地址），交给 oa-office 通道复用。
+ *
+ * <p>独立预览页（/file-preview）会先按 fileId 拉一份字节，oa-office 通道若再自己下一份，
+ * 同一份文件就下载了两遍（文件越大越明显）。这里把地址带下去，桥接层直接用。</p>
+ *
+ * <p>只有 blob: 才带：http(s) 地址交给桥接层反而多一层中转；
+ * 没有字节（弹层直接用 fileHref 打开）时桥接层照旧自己走接口取。</p>
+ */
+const oaOfficeBytesUrl = computed(() => {
+  const href = String(props.fileHref || '').trim();
+  return href.startsWith('blob:') ? href : '';
+});
+
 const canOnlyOffice = computed(() => {
   if (downloadOnly.value || props.skipOnline || isImage.value) return false;
   // 20261110-chenweihua：PDF 一律交给系统里的 pdf.js 插件，DS 不再参与 PDF 的预览通道
@@ -715,25 +729,27 @@ watch(
       // 20261026：双引擎路由查询与状态同步并行发起，同样必须在通道判定前落定。
       officeRoute.value = null;
       miniOfficeFailed.value = false;
-      const [routeResult] = await Promise.all([
-        isOfficeType.value && props.fileId != null && props.fileId !== ''
+      // 20261128-chenweihua：权限改为与路由/状态并行查。
+      // 【为什么】原来权限 await 在路由之后，两个接口互不依赖，等于打开文件前白等一个完整往返；
+      // 权限只用于「不给编辑入口」的判定，与通道选择无关，同时发起不改变任何结论。
+      const hasFileId = props.fileId !== null && props.fileId !== undefined && props.fileId !== '';
+      const [routeResult, , , permission] = await Promise.all([
+        isOfficeType.value && hasFileId
           ? fetchOfficeRoute({ fileId: props.fileId, mode: props.mode })
           : Promise.resolve({ data: null as OfficeRouteResult | null }),
         syncKkStatusFromBackend(),
-        syncOnlyOfficeStatusFromBackend()
+        syncOnlyOfficeStatusFromBackend(),
+        hasFileId ? fetchOfficePermission(props.fileId) : Promise.resolve(null)
       ]);
       if (gen !== openGen || !props.show) return;
       officeRoute.value = routeResult.data;
 
-      // 20261025-chenweihua：查当前用户对这份文件的权限。
+      // 20261025-chenweihua：当前用户对这份文件的权限（可查看 / 可编辑）。
       // 【为什么必须查】文件有只读/编辑之分，只读的用户不该拿到「编辑」入口，
       //   也不该被以外部传进来的 edit 模式打开。
-      // 【为什么放在引擎状态之后】权限查不到就不给编辑入口，不影响预览本身，
-      //   与引擎可用性是两条独立的判断。
-      filePermission.value =
-        props.fileId === null || props.fileId === undefined || props.fileId === ''
-          ? null
-          : await fetchOfficePermission(props.fileId);
+      // 【为什么与引擎状态同时发起】权限查不到就不给编辑入口，不影响预览本身，
+      //   与引擎可用性是两条独立的判断，串行只会白等。
+      filePermission.value = permission;
       if (gen !== openGen || !props.show) return;
 
       const skipKk = !isKkLikelyAvailable();
@@ -999,6 +1015,7 @@ async function commitRename() {
           :file-name="displayName"
           :mode="effectiveMode"
           :height="contentHeight"
+          :bytes-url="oaOfficeBytesUrl"
           @error="handleOaOfficeFallback"
         />
 

@@ -215,6 +215,36 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
    */
   const SHELL_MENU_PATHS = new Set(['answer']);
 
+  /**
+   * 20261127-chenweihua：已下线的页面路由。
+   * `/personnel/index` 人事概览不再提供入口；后端菜单仍可能返回同名路由，
+   * 这里在注册前统一剔除，避免「菜单删了但直链还能打开」或「菜单残留点开 404」。
+   * personnel_archives / personnel_wages / personnel_contract 不受影响。
+   */
+  const RETIRED_PAGE_ROUTE_NAMES = new Set(['personnel_index']);
+  const RETIRED_PAGE_ROUTE_PATHS = new Set(['/personnel/index']);
+
+  function isRetiredPageRoute(route: Pick<ElegantConstRoute, 'name' | 'path'>): boolean {
+    const name = route.name?.toString() || '';
+    const normalizedPath = `/${String(route.path || '')
+      .replace(/^\/+|\/+$/g, '')
+      .trim()}`;
+
+    return RETIRED_PAGE_ROUTE_NAMES.has(name) || RETIRED_PAGE_ROUTE_PATHS.has(normalizedPath);
+  }
+
+  /** 递归剔除已下线页面；父级仅剩空壳时一并丢弃 */
+  function excludeRetiredPageRoutes(routes: ElegantConstRoute[]): ElegantConstRoute[] {
+    return routes.flatMap(route => {
+      if (isRetiredPageRoute(route)) return [];
+
+      if (!route.children?.length) return [route];
+
+      const children = excludeRetiredPageRoutes(route.children);
+      return children.length ? [{ ...route, children }] : [];
+    });
+  }
+
   function adoptShellMenuRoute(route: ElegantConstRoute): ElegantConstRoute | undefined {
     const normalized = route.path.startsWith('/') ? route.path : `/${route.path}`;
     if (!SHELL_MENU_PATHS.has(normalized.slice(1))) return undefined;
@@ -407,7 +437,9 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
             // @ts-expect-error no query field
             url: JSON.parse(route.query)?.url
           };
-        } catch {}
+        } catch {
+          /* query 不是合法 JSON：按无 url 处理，iframe 页仍可正常打开 */
+        }
       }
       route.component = parent && !isExternalLink ? 'view.iframe-page' : 'layout.base$view.iframe-page';
       // 20260326+陈伟华 Fix: 必须 return，否则会 fallthrough 到下面的 else-if 覆盖 component
@@ -660,6 +692,9 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       }
 
       const firstLeafKey = firstLeaf.routeName as LastLevelRouteKey;
+      if (isRetiredPageRoute({ name: firstLeafKey, path: firstLeaf.routePath || '' })) {
+        return null;
+      }
       handleUpdateRootRouteRedirect(firstLeafKey);
       return firstLeafKey;
     } catch (e) {
@@ -821,7 +856,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       routesMap.set(route.name, route);
     });
 
-    const allRoutes = Array.from(routesMap.values());
+    const allRoutes = excludeRetiredPageRoutes(Array.from(routesMap.values()));
     const sortRoutes = sortRoutesByOrder(allRoutes);
     const vueRoutes = safeTransformRoutes(sortRoutes);
     resetVueRoutes();

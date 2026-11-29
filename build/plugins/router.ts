@@ -124,7 +124,6 @@ export function setupElegantRouter() {
         'onlineform_list',
         'personnel_archives',
         'personnel_contract',
-        'personnel_index',
         'personnel_wages',
         'platform-management',
         'platform_add',

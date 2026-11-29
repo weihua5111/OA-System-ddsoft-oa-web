@@ -236,7 +236,7 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
 
   /** 项目当月：开始/截止/创建或本月有变更的任一命中当月 */
   async function loadProjects(monthDate: Date) {
-    const data = (await fetchProjectList({ page: 1, pageSize: 100 }))?.data || [];
+    const data = (await fetchProjectList({ pageNo: 1, pageSize: 100 }))?.data || [];
     return data
       .filter(project =>
         isInMonthAny([project.startDate, project.deadline, project.createTime, project.updateDate], monthDate)
@@ -247,8 +247,8 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
         meta: [PROJECT_STATUS_TEXT[project.status] || project.status, project.leaderName].filter(Boolean).join(' · '),
         time: fmtTime(pickMonthTime([project.startDate, project.createTime, project.updateDate], monthDate)),
         color: COLORS.project,
-        // 项目详情页
-        url: `/project/management/detail/${project.id}`
+        // 20261128-chenweihua：旧项目详情页随模块下线，改跳新 PM 项目详情
+        url: `/pm/projects/detail/${project.id}`
       }));
   }
 

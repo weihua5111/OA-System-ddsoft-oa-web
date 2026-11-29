@@ -7,12 +7,13 @@ export interface SVGInfo {
   svg: string;
 }
 
+/**
+ * 解析结果（20261128：请求层已解包 R，这里只描述内层 data 的字段）
+ */
 export interface UploadResult {
-  code: number;
-  msg: string;
   file: string;
   svg: SVGInfo[];
-  data: Template | Template[];
+  data?: Template | Template[];
 }
 
 export interface ExportContent {
@@ -27,9 +28,10 @@ export interface ExportData {
   height: number;
 }
 
+/**
+ * 导出结果（20261128：请求层已解包 R，这里只描述内层 data 的字段）
+ */
 export interface ExportResult {
-  code: number;
-  msg: string;
   link: string;
 }
 

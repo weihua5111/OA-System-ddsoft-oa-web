@@ -43,12 +43,15 @@ import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import { type TodoOrigin } from '../data';
 import { type WeatherMeta, fetchWeatherMeta, formatToday } from '../utils/weather';
 import WecomIcon from './WecomIcon.vue';
+import WorkbenchSkeleton from './workbench-skeleton.vue';
 // 工作台设置：读取各卡片显示开关，控制各区块渲染
-import { getWorkbenchCardConfig, initWorkbenchConfig } from './workbench-config';
+import { ensureWorkbenchConfig, getWorkbenchCardConfig, hasWorkbenchConfig } from './workbench-config';
 // 轮播横幅：支持绑定 /portal/portal/carousel 的轮播图；未绑定时回退默认静态图
 
 /** 工作台卡片显示配置（响应式 ref，初始化后从后端加载） */
 const wbConfig = ref(getWorkbenchCardConfig());
+/** 缓存命中说明路由预热已完成，首帧可直接用真实配置渲染；否则先占位，等配置到位再一次性出最终画面 */
+const configReady = ref(hasWorkbenchConfig());
 
 const route = useRoute();
 const router = useRouter();
@@ -906,8 +909,10 @@ onMounted(() => {
   // 20261109-chenweihua：角标/饼图与工作台配置无关，挂载即发，和审批中心同一时刻取数
   loadFlowTabCounts();
   // 20261109-chenweihua：待办列表只依赖卡片开关，不能挂在动态区块那串 await 之后
-  initWorkbenchConfig().then(config => {
+  ensureWorkbenchConfig().then(config => {
     wbConfig.value = config;
+    // 与配置同一批次赋值，Vue 合并为一次渲染，避免「先全显再隐藏」的中间态
+    configReady.value = true;
     if (config.todoCalendarCard) loadFlowTodos(todoReadFilter.value);
     loadDynamicSections();
   });
@@ -1128,15 +1133,13 @@ const materialSource = computed<MaterialRow[]>(() => {
   return stack.length ? stack[stack.length - 1].rows : visibleMaterialList.value;
 });
 
-/** 列表视图每页条数：一行一条，与卡片宽度无关，沿用原来的 7 条 */
-const MATERIAL_LIST_PAGE_SIZE = 7;
 /** 宫格最小列宽 / 列间距（与 .material-grid 的 minmax(120px,1fr) + gap:6px 保持一致） */
 const MATERIAL_GRID_MIN_COL = 120;
 const MATERIAL_GRID_GAP = 6;
 /** 常用资料卡片根节点：宫格列数按它的实测可用宽度算，窗口缩放/侧栏开合会自动跟随 */
 const materialCardRef = ref<HTMLElement | null>(null);
-/** 宫格一行能容纳的列数（初值取列表页容量，测量到真实宽度后立刻覆盖） */
-const materialGridColumns = ref(MATERIAL_LIST_PAGE_SIZE);
+/** 宫格一行能容纳的列数（初值 7 只是测量前的占位，挂载后由 measureMaterialGrid 覆盖） */
+const materialGridColumns = ref(7);
 
 /**
  * 20261128-chenweihua：量卡片内容区宽度反推宫格列数。
@@ -1165,12 +1168,14 @@ watch(materialCardRef, el => {
 
 /**
  * 分页：每页显示条数。
- * 20261128-chenweihua：原来写死 7 条，卡片更宽时右侧明明还放得下也要翻页
- * （8 个资料被切成 7+1 两页）。宫格改成「一行能放几列就显示几列」，
- * 放得下就不出现分页条；列表仍是一行一条，容量与宽度无关。
+ * 20261128-chenweihua：
+ * - 宫格：原来写死 7 条，卡片更宽时右侧明明还放得下也要翻页（8 个资料被切成 7+1 两页），
+ *   改成「一行能放几列就显示几列」，放得下就不出现分页条；
+ * - 列表：改成多列网格后一屏能看全，不再前端分页（每页 = 当前层全部条目），
+ *   条目多时在卡片内滚动，避免多列排布下还按 7 条翻页反而更难找。
  */
 const materialPageSize = computed(() =>
-  materialViewMode.value === 'grid' ? materialGridColumns.value : MATERIAL_LIST_PAGE_SIZE
+  materialViewMode.value === 'grid' ? materialGridColumns.value : Math.max(1, materialSource.value.length)
 );
 /** 当前页码（从 1 开始） */
 const materialCurrentPage = ref(1);
@@ -1265,7 +1270,8 @@ function materialNextPage() {
 </script>
 
 <template>
-  <div class="wecom-workbench" :class="{ 'no-banner': !wbConfig.banner }">
+  <WorkbenchSkeleton v-if="!configReady" />
+  <div v-else class="wecom-workbench" :class="{ 'no-banner': !wbConfig.banner }">
     <!-- 20261002-chenweihua：外层条件放宽为「两个开关任一开启」，让白色横幅与搜索轮播互不影响（template 不产生真实节点，.workbench-top-cards 仍是 .wecom-workbench 的直接子元素） -->
     <template v-if="wbConfig.whiteBanner || wbConfig.searchCarousel">
       <!-- ═══ 白色横幅（受工作台设置-白色横幅控制）：轮播上方独立白色问候卡，底色可配 ═══ -->
@@ -2078,6 +2084,8 @@ function materialNextPage() {
                 20261105-chenweihua：整行可点，行为与文件系统一致 —— 文件夹进入下一级、文件直接预览；
                 图标改用 FileIcons（文件管理页同一套彩色图标），尺寸与文件列表行的 20~24 观感对齐。
                 钻取请求进行中（materialLoading）用 tabindex=-1 跳过键盘触发，避免连点重复入栈。
+                20261128-chenweihua：列表改为多列网格（列数由 CSS 按宽度自适应），每格「图标 + 名称 + 类型/大小」两行，
+                原来单列一行摊开 5 个字段，宽屏下右侧大片空白；时间字段不再占位（悬停 title 仍可辨类型）。
               -->
               <div
                 v-for="item in pagedMaterialList"
@@ -2091,13 +2099,16 @@ function materialNextPage() {
                 @keydown.space.prevent="openMaterial(item)"
               >
                 <div class="material-list-icon">
-                  <FileIcons :type="item.iconType" :size="24" />
+                  <FileIcons :type="item.iconType" :size="28" />
                 </div>
-                <span class="material-list-name">{{ item.name }}</span>
-                <!-- 20261105：type 已在 toMaterialRow 中转成展示标签（文件夹/HTML/EXCEL…），不再二次查表 -->
-                <span class="material-list-type">{{ item.type }}</span>
-                <span class="material-list-size">{{ item.size || '—' }}</span>
-                <span class="material-list-time">{{ item.modifiedTime || '—' }}</span>
+                <div class="material-list-main">
+                  <span class="material-list-name">{{ item.name }}</span>
+                  <!-- 20261105：type 已在 toMaterialRow 中转成展示标签（文件夹/HTML/EXCEL…），不再二次查表 -->
+                  <span class="material-list-meta">
+                    {{ item.type }}
+                    <template v-if="item.size">· {{ item.size }}</template>
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -4059,11 +4070,18 @@ function materialNextPage() {
 }
 
 /* ── 列表视图 ── */
+/*
+  20261128-chenweihua：由单列一行（图标 + 名称 + 类型 + 大小 + 时间）改为多列网格。
+  原来一屏只排一条，宽屏下右侧整片空白；现在列数由卡片宽度自适应（auto-fill：每列至少 220px），
+  每格两行文字（名称 / 类型·大小），一屏能看全当前目录，条目多时本区域滚动。
+  220px 是「28px 图标 + 间距 + 约 12 个中文字的省略宽度」，窄屏会自动降列而不是挤压文字。
+*/
 .material-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  /* 20261105 需求②：卡片固定高度，列表占满剩余空间并自身滚动，分页条始终贴在底部 */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  align-content: start;
+  /* 20261105 需求②：卡片固定高度，列表占满剩余空间并自身滚动 */
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -4075,6 +4093,7 @@ function materialNextPage() {
   padding: 8px 10px;
   border-radius: 8px;
   cursor: pointer;
+  min-width: 0;
   transition:
     transform 0.2s ease,
     opacity 0.2s ease,
@@ -4091,17 +4110,9 @@ function materialNextPage() {
 .material-list-item:hover .material-list-name {
   color: rgb(var(--primary-color));
 }
-.material-list-item:hover .material-list-type {
+.material-list-item:hover .material-list-meta {
   color: rgb(var(--primary-color));
   opacity: 0.8;
-}
-.material-list-item:hover .material-list-size {
-  color: rgb(var(--primary-color));
-  opacity: 0.6;
-}
-.material-list-item:hover .material-list-time {
-  color: rgb(var(--primary-color));
-  opacity: 0.6;
 }
 .material-list-icon {
   width: 32px;
@@ -4159,8 +4170,14 @@ function materialNextPage() {
   font-size: 12px;
   color: var(--text-3);
 }
+/* 文字区：名称在上、「类型 · 大小」在下，两行都以省略号收尾，不撑破列宽 */
+.material-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 .material-list-name {
-  flex: 1;
   min-width: 0;
   font-size: 13px;
   color: var(--text-1);
@@ -4169,26 +4186,13 @@ function materialNextPage() {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.material-list-type {
-  flex-shrink: 0;
+.material-list-meta {
+  min-width: 0;
   font-size: 11px;
   color: var(--text-3);
-  min-width: 48px;
-  text-align: center;
-}
-.material-list-size {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: var(--text-4);
-  min-width: 60px;
-  text-align: right;
-}
-.material-list-time {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: var(--text-4);
-  min-width: 80px;
-  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ── 宫格视图（无边框，紧凑排列） ── */

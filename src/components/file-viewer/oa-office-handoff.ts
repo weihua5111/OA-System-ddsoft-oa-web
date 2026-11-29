@@ -46,6 +46,11 @@ export interface OaOfficeStartContext {
   apiBase?: string;
   /** 一次性访问令牌，读完即由桥接层消费，不进 URL、不进历史 */
   token?: string;
+  /**
+   * 20261128-chenweihua：宿主已经取好的文档字节（同源 blob: 地址）。
+   * 桥接层优先用它，不再按 fileId 下一份 —— 同一份文件下载两遍会白等一遍。
+   */
+  bytesUrl?: string;
   /** 写入时刻，用于 TTL 清扫 */
   at: number;
 }

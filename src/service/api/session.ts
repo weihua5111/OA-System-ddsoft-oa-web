@@ -206,6 +206,11 @@ export function fetchConnectionTicket(scope: string) {
   return request<ConnectionTicket>({
     url: '/auth/connection-ticket',
     method: 'post',
+    // 20261128-chenweihua：票据换取是 IM/SSE 重连风暴的高频打点（sys_slow_log 里
+    // 2164 条 CLIENT_TIMEOUT，avg 33s），失败由 tokenStore.issueConnectionTicketInfo
+    // catch 后返回 null、上层走重连降级链路，不该弹全局「10s 未返回」红 toast。
+    // 保持默认 10s 超时即可：票据是短时效凭证，取不到就重试，等更久没有意义。
+    skipGlobalError: true,
     params: { scope }
   });
 }

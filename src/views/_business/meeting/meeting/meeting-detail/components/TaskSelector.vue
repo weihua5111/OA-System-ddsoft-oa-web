@@ -3,6 +3,9 @@
  * TaskSelector - 项目任务选择器组件
  *
  * 用于在会议纪要中选择关联任务
+ * 20261128-chenweihua：旧项目接口（/oa/project/*）已随旧项目模块下线，
+ * 项目与任务改走新 PM 接口（/pm/project/page、/pm/task/page）。
+ * 注意：PM 任务分页必须带 projectId，未选项目时不再跨项目搜索。
  */
 import { computed, h, onMounted, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
@@ -22,8 +25,9 @@ import {
   NTree,
   useMessage
 } from 'naive-ui';
-import { fetchProjectList, fetchProjectTaskList } from '@/views/_business/oa/oa/project/api';
-import type { Project } from '@/views/_business/oa/oa/project/types';
+import { pmTaskApi } from '@/service/api/pm';
+import { type ProjectBrief, fetchProjectList } from '@/service/api/project';
+import type { PmTask } from '@/types/api/pm';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -48,6 +52,8 @@ interface Props {
 interface TaskItem {
   id: string;
   taskName: string;
+  /** 所属项目（PM 项目详情需要 projectId 才能定位任务） */
+  projectId?: string;
   projectName?: string;
   status?: string;
   executorName?: string;
@@ -57,7 +63,7 @@ interface TaskItem {
 const message = useMessage();
 
 /** 项目列表 */
-const projectList = shallowRef<Project[]>([]);
+const projectList = shallowRef<ProjectBrief[]>([]);
 /** 任务列表 */
 const taskList = shallowRef<any[]>([]);
 /** 已选中的任务 */
@@ -81,7 +87,7 @@ const pagination = ref({
 /** 项目选项列表 */
 const projectOptions = computed(() =>
   projectList.value.map(p => ({
-    label: p.projectName || p.name,
+    label: p.name || p.title,
     value: p.id
   }))
 );
@@ -104,13 +110,14 @@ const columns = [
     key: 'statusName',
     width: 100,
     render: (row: any) => {
-      const statusMap: Record<string, { type: string; label: string }> = {
-        '1': { type: 'warning', label: '待开始' },
-        '2': { type: 'info', label: '进行中' },
-        '3': { type: 'success', label: '已完成' },
-        '4': { type: 'default', label: '已关闭' }
+      // PM 任务状态分四类：todo / doing / done / closed
+      const statusMap: Record<string, { type: 'default' | 'success' | 'info' | 'warning' | 'error'; label: string }> = {
+        todo: { type: 'warning', label: '待开始' },
+        doing: { type: 'info', label: '进行中' },
+        done: { type: 'success', label: '已完成' },
+        closed: { type: 'default', label: '已关闭' }
       };
-      const status = statusMap[row.status] || { type: 'default', label: '未知' };
+      const status = statusMap[row.statusCategory] || { type: 'default', label: '未知' };
       return h(NTag, { type: status.type, size: 'small' }, () => status.label);
     }
   },
@@ -147,24 +154,12 @@ function handleSearchInput() {
   debouncedSearch();
 }
 
-/** 加载项目列表 */
+/** 加载项目列表（PM 项目分页，下拉最多取 200 条） */
 async function loadProjectList() {
   projectLoading.value = true;
   try {
-    const res = await fetchProjectList({
-      pageNo: 1,
-      pageSize: 100
-    });
-    if (res?.data !== null && res?.data !== undefined) {
-      // 后端分页有三种历史形态：{list} / {records} / {rows}
-      const data = res.data as any;
-      const list = data?.list ?? data?.records ?? data?.rows;
-      if (list) {
-        projectList.value = list;
-      } else if (Array.isArray(data)) {
-        projectList.value = data;
-      }
-    }
+    const res = await fetchProjectList({ pageNo: 1, pageSize: 200 });
+    projectList.value = res.data || [];
   } catch (error) {
     console.error('加载项目列表失败', error);
   } finally {
@@ -172,40 +167,34 @@ async function loadProjectList() {
   }
 }
 
-/** 加载任务列表 */
+/** 加载任务列表（PM 任务分页，必须指定项目） */
 async function loadTaskList() {
+  if (!selectedProjectId.value) {
+    taskList.value = [];
+    pagination.value.total = 0;
+    return;
+  }
   tableLoading.value = true;
   try {
-    const params: any = {
+    const res = await pmTaskApi.page({
+      projectId: selectedProjectId.value,
       pageNum: pagination.value.page,
-      pageSize: pagination.value.pageSize
-    };
-
-    if (searchText.value) {
-      params.taskName = searchText.value;
-    }
-
-    let res;
-    if (selectedProjectId.value) {
-      res = await fetchProjectTaskList(selectedProjectId.value, params);
-    } else {
-      res = await fetchProjectTaskList('all', params);
-    }
-
-    if (res?.data !== null && res?.data !== undefined) {
-      // 后端分页有三种历史形态：{list} / {records} / {rows}
-      const data = res.data as any;
-      const list = data?.list ?? data?.records ?? data?.rows;
-      if (list) {
-        taskList.value = list.map((t: any) => ({
-          ...t,
-          projectName: t.projectName || t.project?.projectName || '-'
-        }));
-        pagination.value.total = data.total || 0;
-      } else if (Array.isArray(data)) {
-        taskList.value = data;
-      }
-    }
+      pageSize: pagination.value.pageSize,
+      title: searchText.value || undefined
+    });
+    const rows = res.rows || [];
+    pagination.value.total = res.total || 0;
+    const projectName = projectList.value.find(p => p.id === selectedProjectId.value)?.name || '-';
+    taskList.value = rows.map((t: PmTask) => ({
+      id: String(t.id),
+      taskName: t.title,
+      projectId: String(t.projectId),
+      projectName,
+      status: t.status,
+      statusCategory: t.statusCategory,
+      executorName: t.assigneeName || '-',
+      deadline: t.plannedEnd || ''
+    }));
   } catch (error) {
     console.error('加载任务列表失败', error);
   } finally {
@@ -231,8 +220,9 @@ function handleRowClick(row: any) {
   selectedTask.value = {
     id: row.id,
     taskName: row.taskName,
+    projectId: row.projectId,
     projectName: row.projectName,
-    status: row.status,
+    status: row.statusCategory,
     executorName: row.executorName,
     deadline: row.deadline
   };
@@ -307,7 +297,7 @@ watch(
         <NSelect
           v-model:value="selectedProjectId"
           :options="projectOptions"
-          placeholder="选择项目（可选）"
+          placeholder="选择项目"
           clearable
           style="width: 200px"
           :loading="projectLoading"
@@ -315,8 +305,9 @@ watch(
         />
       </div>
 
-      <!-- 任务表格 -->
-      <NSpin :show="tableLoading">
+      <!-- 任务表格：PM 任务分页必须指定项目，未选项目时给出提示 -->
+      <NEmpty v-if="!selectedProjectId" description="请先选择项目，再选择关联任务" />
+      <NSpin v-else :show="tableLoading">
         <NTable
           :columns="columns"
           :data="taskList"

@@ -114,7 +114,6 @@ declare module "@elegant-router/types" {
     "personnel": "/personnel";
     "personnel_archives": "/personnel/archives";
     "personnel_contract": "/personnel/contract";
-    "personnel_index": "/personnel/index";
     "personnel_wages": "/personnel/wages";
     "platform-management": "/platform-management";
     "platform": "/platform";
@@ -247,6 +246,7 @@ declare module "@elegant-router/types" {
     "wecom-services": "/wecom-services";
     "wecom-training": "/wecom-training";
     "wecom-workbench": "/wecom-workbench";
+    "wiki": "/wiki";
     "wiki_add": "/wiki/add";
     "wiki_detail": "/wiki/detail";
     "wiki_index": "/wiki/index";
@@ -361,7 +361,6 @@ declare module "@elegant-router/types" {
     "community_community_contract": "/community/community/contract";
     "community_community_microblog": "/community/community/microblog";
     "community_community_notes": "/community/community/notes";
-    "community_community_questionnaire": "/community/community/questionnaire";
     "community_community_vote": "/community/community/vote";
     "community_community_weibo": "/community/community/weibo";
     "contract": "/contract";
@@ -558,11 +557,7 @@ declare module "@elegant-router/types" {
     "help-docs": "/help-docs";
     "hhy": "/hhy";
     "hhy_hhy": "/hhy/hhy";
-    "hhy_hhy_backstage": "/hhy/hhy/backstage";
-    "hhy_hhy_bazaar": "/hhy/hhy/bazaar";
     "hhy_hhy_centre": "/hhy/hhy/centre";
-    "hhy_hhy_config": "/hhy/hhy/config";
-    "hhy_hhy_formmarket": "/hhy/hhy/formmarket";
     "hhy_hhy_linetable": "/hhy/hhy/linetable";
     "hhy_hhy_mobiledeploy": "/hhy/hhy/mobiledeploy";
     "hhy_hhy_pcim": "/hhy/hhy/pcim";
@@ -583,12 +578,6 @@ declare module "@elegant-router/types" {
     "info_portal": "/info/portal";
     "info_system": "/info/system";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
-    "market": "/market";
-    "market_market": "/market/market";
-    "market_market_forum": "/market/market/forum";
-    "market_market_hhy": "/market/market/hhy";
-    "market_market_hhy_formmarket": "/market/market/hhy/formmarket";
-    "market_market_hhy_processmarket": "/market/market/hhy/processmarket";
     "meeting": "/meeting";
     "meeting_meeting": "/meeting/meeting";
     "meeting_meeting_meeting-add": "/meeting/meeting/meeting-add";
@@ -601,7 +590,6 @@ declare module "@elegant-router/types" {
     "menu-admin_home": "/menu-admin/home";
     "module": "/module";
     "module_module": "/module/module";
-    "module_module_encyclopedia": "/module/module/encyclopedia";
     "monitor": "/monitor";
     "monitor_flowengine-monitor": "/monitor/flowengine-monitor";
     "monitor_monitor": "/monitor/monitor";
@@ -624,13 +612,11 @@ declare module "@elegant-router/types" {
     "oa": "/oa";
     "oa_oa": "/oa/oa";
     "oa_oa_contract": "/oa/oa/contract";
-    "oa_oa_project": "/oa/oa/project";
     "oa_oa_task": "/oa/oa/task";
     "oa_oa_task_taskdetail": "/oa/oa/task/taskdetail";
     "oa_oa_task_taskhistory": "/oa/oa/task/taskhistory";
     "oa_oa_task_taskreport": "/oa/oa/task/taskreport";
     "oa_oa_task_taskreportdetail": "/oa/oa/task/taskreportdetail";
-    "oa_oa_topic": "/oa/oa/topic";
     "okr": "/okr";
     "okr_change": "/okr/change";
     "okr_checkin": "/okr/checkin";
@@ -647,8 +633,6 @@ declare module "@elegant-router/types" {
     "onlineform": "/onlineform";
     "onlineform_onlineform": "/onlineform/onlineform";
     "onlineform_onlineform_page-config": "/onlineform/onlineform/page-config";
-    "panelsettings": "/panelsettings";
-    "panelsettings_panelsettings": "/panelsettings/panelsettings";
     "paneltable": "/paneltable";
     "paneltable_paneltable": "/paneltable/paneltable";
     "partner": "/partner";
@@ -705,9 +689,6 @@ declare module "@elegant-router/types" {
     "portal_portal_desktop": "/portal/portal/desktop";
     "portal_portal_notes": "/portal/portal/notes";
     "portal_portal_portal-home": "/portal/portal/portal-home";
-    "portal_portal_project-bi": "/portal/portal/project-bi";
-    "portal_portal_project-list": "/portal/portal/project-list";
-    "portal_portal_project-workspace": "/portal/portal/project-workspace";
     "portal_portal_search": "/portal/portal/search";
     "portal_rsvp": "/portal/rsvp/:portalKey";
     "price": "/price";
@@ -716,16 +697,7 @@ declare module "@elegant-router/types" {
     "product_product": "/product/product";
     "project": "/project";
     "project_project": "/project/project";
-    "project_project_bi": "/project/project/bi";
-    "project_project_calendar": "/project/project/calendar";
-    "project_project_detail": "/project/project/detail";
-    "project_project_detail-v2": "/project/project/detail-v2";
-    "project_project_gantt": "/project/project/gantt";
     "project_project_grid-design": "/project/project/grid-design";
-    "project_project_kanban": "/project/project/kanban";
-    "project_project_list": "/project/project/list";
-    "project_project_projectmanagement": "/project/project/projectmanagement";
-    "project_project_workspace": "/project/project/workspace";
     "question": "/question";
     "question_question": "/question/question";
     "recruit": "/recruit";
@@ -781,8 +753,6 @@ declare module "@elegant-router/types" {
     "session": "/session";
     "session_session": "/session/session";
     "social-callback": "/social-callback";
-    "specialsystem": "/specialsystem";
-    "specialsystem_specialsystem": "/specialsystem/specialsystem";
     "studio": "/studio";
     "studio_editor": "/studio/editor";
     "studio_preview": "/studio/preview";
@@ -824,8 +794,6 @@ declare module "@elegant-router/types" {
     "wecom_hall": "/wecom/hall/:id";
     "wecom_wecom-training": "/wecom/wecom-training";
     "wecom_workbench": "/wecom/workbench";
-    "wiki": "/wiki";
-    "wiki_wiki": "/wiki/wiki";
     "workbuddy": "/workbuddy";
     "workflow": "/workflow";
     "workflow_log": "/workflow/log";
@@ -988,7 +956,6 @@ declare module "@elegant-router/types" {
     | "personnel"
     | "personnel_archives"
     | "personnel_contract"
-    | "personnel_index"
     | "personnel_wages"
     | "platform-management"
     | "platform"
@@ -1121,6 +1088,7 @@ declare module "@elegant-router/types" {
     | "wecom-services"
     | "wecom-training"
     | "wecom-workbench"
+    | "wiki"
     | "wiki_add"
     | "wiki_detail"
     | "wiki_index"
@@ -1215,7 +1183,6 @@ declare module "@elegant-router/types" {
     | "im"
     | "info"
     | "login"
-    | "market"
     | "meeting"
     | "menu-admin"
     | "module"
@@ -1225,7 +1192,6 @@ declare module "@elegant-router/types" {
     | "oa"
     | "okr"
     | "onlineform"
-    | "panelsettings"
     | "paneltable"
     | "partner"
     | "personal"
@@ -1247,7 +1213,6 @@ declare module "@elegant-router/types" {
     | "service-items"
     | "session"
     | "social-callback"
-    | "specialsystem"
     | "studio"
     | "super-form"
     | "super-form-instance"
@@ -1262,7 +1227,6 @@ declare module "@elegant-router/types" {
     | "tools"
     | "user-center"
     | "wecom"
-    | "wiki"
     | "workbuddy"
     | "workflow"
     | "workrecord"
@@ -1329,6 +1293,7 @@ declare module "@elegant-router/types" {
     | "wecom-services"
     | "wecom-training"
     | "wecom-workbench"
+    | "wiki"
     | "workai"
     | "workflow-form-detail"
   >;
@@ -1366,7 +1331,6 @@ declare module "@elegant-router/types" {
     | "community_community"
     | "community_community_microblog"
     | "community_community_notes"
-    | "community_community_questionnaire"
     | "community_community_vote"
     | "community_community_weibo"
     | "contract_contract_dashboard"
@@ -1383,11 +1347,7 @@ declare module "@elegant-router/types" {
     | "filemanager_filemanager"
     | "form-market_form-market"
     | "form-template_form-template"
-    | "hhy_hhy_backstage"
-    | "hhy_hhy_bazaar"
     | "hhy_hhy_centre"
-    | "hhy_hhy_config"
-    | "hhy_hhy_formmarket"
     | "hhy_hhy"
     | "hhy_hhy_linetable"
     | "hhy_hhy_mobiledeploy"
@@ -1402,32 +1362,25 @@ declare module "@elegant-router/types" {
     | "im_monitor"
     | "im_pcim"
     | "im_settings"
-    | "market_market_forum"
-    | "market_market_hhy_formmarket"
-    | "market_market_hhy_processmarket"
     | "meeting_meeting"
     | "meeting_meeting_meeting-add"
     | "meeting_meeting_meeting-detail"
     | "meeting_meeting_minutes"
     | "meeting_meeting_room"
     | "meeting_meeting_signup"
-    | "module_module_encyclopedia"
     | "module_module"
     | "monitor_flowengine-monitor"
     | "notice_options"
     | "notification_notification"
     | "oa_oa_contract"
     | "oa_oa"
-    | "oa_oa_project"
     | "oa_oa_task"
     | "oa_oa_task_taskdetail"
     | "oa_oa_task_taskhistory"
     | "oa_oa_task_taskreport"
     | "oa_oa_task_taskreportdetail"
-    | "oa_oa_topic"
     | "onlineform_onlineform"
     | "onlineform_onlineform_page-config"
-    | "panelsettings_panelsettings"
     | "paneltable_paneltable"
     | "personal_setting"
     | "personnelmanagement_contract"
@@ -1436,24 +1389,11 @@ declare module "@elegant-router/types" {
     | "portal_portal_desktop"
     | "portal_portal_notes"
     | "portal_portal_portal-home"
-    | "portal_portal_project-bi"
-    | "portal_portal_project-list"
-    | "portal_portal_project-workspace"
     | "portal_portal_search"
     | "portal_rsvp"
     | "price_price"
     | "product_product"
-    | "project_project_bi"
-    | "project_project_calendar"
-    | "project_project_detail-v2"
-    | "project_project_detail"
-    | "project_project_gantt"
     | "project_project_grid-design"
-    | "project_project"
-    | "project_project_kanban"
-    | "project_project_list"
-    | "project_project_projectmanagement"
-    | "project_project_workspace"
     | "question_question"
     | "recruit_recruit"
     | "reservation_access-verify"
@@ -1502,14 +1442,12 @@ declare module "@elegant-router/types" {
     | "service-items"
     | "service_service"
     | "session_session"
-    | "specialsystem_specialsystem"
     | "system-compare"
     | "system-design"
     | "teable_teable"
     | "theme"
     | "tool_tool_gen"
     | "tools_tools_dictionary"
-    | "wiki_wiki"
     | "workflow_log"
     | "workflow_model-debug"
     | "workflow_monitor_cpu"
@@ -1924,7 +1862,6 @@ declare module "@elegant-router/types" {
     | "onlineform_list"
     | "personnel_archives"
     | "personnel_contract"
-    | "personnel_index"
     | "personnel_wages"
     | "platform-management"
     | "platform_add"

@@ -96,7 +96,8 @@ export function relateTargetRoute(type: RelateType, id: string): RouteLocationRa
     case 'task':
       return { path: `/collab-task/report/detail/${id}` };
     case 'project':
-      return { path: `/project/management/detail/${id}` };
+      // 20261128-chenweihua：旧项目详情页随模块下线，改跳新 PM 项目详情
+      return { path: `/pm/projects/detail/${id}` };
     case 'contract':
       return { path: `/oa/contract/detail/${id}` };
     case 'customer':

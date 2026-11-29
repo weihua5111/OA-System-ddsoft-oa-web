@@ -45,6 +45,13 @@ export function registerImDevice(params: { deviceId: string; deviceType?: string
   return request<any>({
     url: '/fe/im/devices/register',
     method: 'post',
+    // 20261128-chenweihua：IM 建连/心跳属于高频探活哨兵，后端不可用窗口内
+    // 它们会跟着连接风暴一起超时（sys_slow_log 里 register/heartbeat 单接口
+    // 累计上千条 CLIENT_TIMEOUT）。失败由调用方 registerCurrentDevice catch
+    // 记日志即可，不该走全局「10s 未返回」红 toast，也不该上报放大噪音，
+    // 下一次重连/下一次心跳自愈。短超时 5s 快速失败，不占满全局 10s。
+    timeout: 5000,
+    skipGlobalError: true,
     params: {
       deviceId: params.deviceId,
       deviceType: params.deviceType || detectImDeviceType(),
@@ -58,6 +65,11 @@ export function heartbeatImDevice(deviceId: string) {
   return request<any>({
     url: '/fe/im/devices/heartbeat',
     method: 'post',
+    // 20261128-chenweihua：同上，心跳是后台静默任务，调用方 heartbeatCurrentDevice
+    // 已 catch 忽略；失败静默 + 5s 快速失败，避免后端抖动时心跳请求在日志和
+    // sys_slow_log 里反复刷「10s 超时」。
+    timeout: 5000,
+    skipGlobalError: true,
     params: { deviceId }
   });
 }

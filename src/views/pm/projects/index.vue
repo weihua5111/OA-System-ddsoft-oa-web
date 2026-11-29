@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261127-chenweihua：项目列表——筛选 + 表格/卡片双模式 + 立项向导 + 状态操作（按 status 条件显示）
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { AddOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import { pmIoApi, pmProgramApi, pmProjectApi, pmTypeApi } from '@/service/api/pm';
@@ -19,18 +19,28 @@ import ProjectWizard from './components/ProjectWizard.vue';
 defineOptions({ name: 'PmProjects' });
 
 const router = useRouter();
+const route = useRoute();
 const message = useMessage();
 
+/**
+ * 20261128-chenweihua：筛选/分页写入 URL。
+ * 原实现只存组件状态，刷新即丢、无法分享链接；这里以 URL 为唯一真源（首屏回填 + 变更回写）。
+ */
+function queryText(key: string): string {
+  const v = route.query[key];
+  return typeof v === 'string' ? v : '';
+}
+
 const filters = reactive({
-  name: '',
-  status: null as string | null,
-  typeCode: null as string | null,
-  programId: null as string | null,
-  managerId: null as string | null
+  name: queryText('name'),
+  status: queryText('status') || null,
+  typeCode: queryText('typeCode') || null,
+  programId: queryText('programId') || null,
+  managerId: queryText('managerId') || null
 });
 const mode = ref<string>('table');
-const page = ref(1);
-const pageSize = ref(10);
+const page = ref(Math.max(1, Number(queryText('page')) || 1));
+const pageSize = ref(Math.max(1, Number(queryText('pageSize')) || 10));
 const total = ref(0);
 const rows = ref<PmProject[]>([]);
 const loading = ref(false);
@@ -91,13 +101,34 @@ async function loadList() {
   }
 }
 
+function syncQuery() {
+  const next: Record<string, string> = {};
+  if (filters.name.trim()) next.name = filters.name.trim();
+  if (filters.status) next.status = filters.status;
+  if (filters.typeCode) next.typeCode = filters.typeCode;
+  if (filters.programId) next.programId = filters.programId;
+  if (filters.managerId) next.managerId = filters.managerId;
+  if (page.value > 1) next.page = String(page.value);
+  if (pageSize.value !== 10) next.pageSize = String(pageSize.value);
+  const current = route.query as Record<string, unknown>;
+  const same =
+    Object.keys(next).length === Object.keys(current).length &&
+    Object.entries(next).every(([k, v]) => current[k] === v);
+  if (!same) {
+    // replace 而非 push：筛选不产生历史栈噪音，返回键仍回到上一页
+    router.replace({ query: next });
+  }
+}
+
 watch([() => filters.status, () => filters.typeCode, () => filters.programId, () => filters.managerId], () => {
   page.value = 1;
+  syncQuery();
   loadList();
 });
 
 function search() {
   page.value = 1;
+  syncQuery();
   loadList();
 }
 
@@ -111,17 +142,20 @@ function resetFilters() {
   filters.programId = null;
   filters.managerId = null;
   page.value = 1;
+  syncQuery();
   if (!changed) loadList();
 }
 
 function onPageChange(p: number) {
   page.value = p;
+  syncQuery();
   loadList();
 }
 
 function onPageSizeChange(size: number) {
   pageSize.value = size;
   page.value = 1;
+  syncQuery();
   loadList();
 }
 

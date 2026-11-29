@@ -1,5 +1,4 @@
-import type { AxiosPromise } from 'axios';
-import request from '@/views/design/utils/request';
+import { request } from '@/service/request';
 import type { ExportData, ExportResult, UploadResult } from './types';
 
 /** 20260914-chenweihua-设计器图片/视频走统一附件；指南无 design 模块，用 common */
@@ -9,18 +8,17 @@ const DATA_URL_UPLOAD_MIN = 8192;
 
 /**
  * 20260914-chenweihua-解析 PDF/AI 等仍走设计 parse 接口（返回模板 JSON，不是附件）
+ *
+ * 20261128：请求统一走 src/service/request（原自建实例已退役），FormData 的 Content-Type 由请求层处理。
  */
-export function uploadFile(file: File, type: string): AxiosPromise<UploadResult> {
+export function uploadFile(file: File, type: string): Promise<UploadResult> {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('type', type);
-  return request({
+  return request<UploadResult>({
     url: '/api/design/parse/file',
     method: 'post',
-    data: formData,
-    headers: {
-      'Content-Type': 'multipart/form-data'
-    }
+    data: formData
   });
 }
 
@@ -89,8 +87,8 @@ export async function materializeUnsafeMedia(node: unknown): Promise<void> {
  *
  * @param file
  */
-export function exportFile(data: ExportData): AxiosPromise<ExportResult> {
-  return request({
+export function exportFile(data: ExportData): Promise<ExportResult> {
+  return request<ExportResult>({
     url: '/api/design/export/file',
     method: 'post',
     data

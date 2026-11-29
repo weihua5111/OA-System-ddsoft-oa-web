@@ -3,13 +3,13 @@
  * 项目面板组件
  * 展示项目管理相关信息
  *
- * API对接：
- * - 项目列表: /oa/project/list
+ * 20261128-chenweihua：旧项目模块（/oa/project/list）已下线，
+ * 项目数据改由新 PM 模块 GET /pm/project/page 提供，跳转也改到 /pm/projects。
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NEmpty, NIcon, NProgress, NTable, NTag, useLoadingBar } from 'naive-ui';
 import { PersonOutline, TimeOutline } from '@vicons/ionicons5';
-import { fetchProjectManagementList } from '@/views/_business/project/project/projectManagement/api';
+import { pmProjectApi } from '@/service/api/pm';
 import PanelContainer from '../../components/PanelContainer.vue';
 // 引入API服务
 
@@ -51,11 +51,11 @@ const columns = [
 
 // 方法
 function goToProject() {
-  window.open('/project', '_blank');
+  window.open('/pm/projects', '_blank');
 }
 
 function viewProject(row: any) {
-  window.open(`/project/detail?id=${row.id}`, '_blank');
+  window.open(`/pm/projects/detail/${row.id}`, '_blank');
 }
 
 async function handleRefresh() {
@@ -78,24 +78,19 @@ function getProgressStatus(progress: number) {
   return 'default';
 }
 
-/** 加载项目数据 */
+/** 加载项目数据（PM 分页接口，取第一页前 5 条） */
 async function loadProjects() {
   try {
-    const res = await fetchProjectManagementList({
-      pageNo: 1,
-      pageSize: 10
-    });
-    if (res?.code === 0 && res.data) {
-      const pageData = res.data as any;
-      const records = pageData.records || pageData;
-      projects.value = records.slice(0, 5).map((item: any) => ({
-        id: item.id,
-        title: item.name || item.title || '未命名项目',
-        name: item.leaderName || item.createBy || '-',
-        progress: item.progress || 0,
-        updateDate: item.updateTime?.substring(0, 10) || item.createTime?.substring(0, 10) || '-'
-      }));
-    }
+    const res = await pmProjectApi.page({ pageNum: 1, pageSize: 10 });
+    const rows = res.rows || [];
+    projects.value = rows.slice(0, 5).map(item => ({
+      id: String(item.id),
+      title: item.name || '未命名项目',
+      name: item.managerName || '-',
+      progress: item.progress || 0,
+      // PM 项目未单独返回更新时间，用创建时间兜底展示
+      updateDate: item.createTime?.substring(0, 10) || '-'
+    }));
   } catch (error) {
     console.error('加载项目数据失败:', error);
     projects.value = [];

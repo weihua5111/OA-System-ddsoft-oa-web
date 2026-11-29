@@ -188,7 +188,10 @@ async function _fetchStepFormsAndFields(
           value: String(fd.fieldId ?? fd.id ?? fd.key ?? '')
         }));
       }
-    } catch {}
+    } catch (error) {
+      // 单个表单取字段失败不能影响其他表单；留痕便于定位字段接口异常
+      console.warn('[ProcessRouterPanel] 加载表单字段失败', f.value, error);
+    }
   }
   return out;
 }

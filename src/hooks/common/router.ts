@@ -2,6 +2,8 @@ import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import type { RouteKey } from '@elegant-router/types';
 import { router as globalRouter } from '@/router';
+// 登录后默认首页就是工作台：配置与组件 chunk 一起预热，进首页首帧即为最终卡片布局
+import { ensureWorkbenchConfig } from '@/views/wecom/components/workbench-config';
 
 /**
  * 把「路径?查询#hash」形式的跳转字符串拆成 vue-router 对象位置的三个字段。
@@ -189,6 +191,7 @@ export function useRouterPush(inSetup = true) {
       // 登录成功后先预热默认首页的真实内容组件（壳页很薄，重组件在壳内异步挂载），
       // 让代码下载与随后的菜单初始化并行；失败不影响跳转。
       import('@/views/wecom/components/wecom-workbench.vue').catch(() => undefined);
+      ensureWorkbenchConfig().catch(() => undefined);
       await toHome();
     }
   }

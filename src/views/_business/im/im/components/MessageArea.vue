@@ -110,7 +110,9 @@ const currentUserAvatar = computed(() => {
       // 前端内置默认头像不作为“已上传头像”处理，统一回退到按性别默认图
       if (isFrontDefaultAvatar(normalized)) return '';
       return normalized;
-    } catch {}
+    } catch {
+      /* sso_user 不是合法 JSON：按无头像处理，落到下方 return '' */
+    }
   }
   return '';
 });
@@ -122,7 +124,9 @@ const currentUserSex = computed(() => {
       const user = JSON.parse(userStr);
       const sex = user?.sex ?? user?.gender ?? user?.userSex;
       return sex == null ? '' : String(sex);
-    } catch {}
+    } catch {
+      /* sso_user 不是合法 JSON：按未知性别处理 */
+    }
   }
   return '';
 });
@@ -1051,7 +1055,7 @@ function handleFilePreviewFromParts(fileUrl: string, fileName?: string) {
 }
 function handleCopy(msg: Message) {
   const content = msg.content || '';
-  copyText(content).then((ok) => {
+  copyText(content).then(ok => {
     window.$message?.[ok ? 'success' : 'error'](ok ? '复制成功' : '复制失败，请手动选择文本复制');
   });
 }
@@ -1680,7 +1684,9 @@ onMounted(() => {
 }
 </style>
 
-<!-- 合并转发详情弹层等与气泡共用类名。
+<!--
+ 合并转发详情弹层等与气泡共用类名。
      20261124-chenweihua：去掉重复引入（同一样式块此前写了两次）；本文件无 scoped，
-     类名必须保持唯一（如 msg-file-content），避免污染其它页面同名类 -->
+     类名必须保持唯一（如 msg-file-content），避免污染其它页面同名类 
+-->
 <style lang="scss" src="./message-list-item.scss"></style>

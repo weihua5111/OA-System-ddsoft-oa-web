@@ -288,57 +288,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'workflow_form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
   'workflow_admin_form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
 
-  // Project module (wrong naming in dynamicConstantRoutes)
-  // 20261014-chenweihua：`project_index` 的 component 写的是 `view.project`，
-  // 而 views 映射里没有 `project` 这个 key（elegant-router 生成的是 `project_project`）。
-  //   transform.ts 的 getViewName() 找不到就 throw，safeTransformRoute 捕获后 `return []`
-  // ⇒ 父路由 `/project` 整条被丢弃，连带它 45 个子路由（/project/management、kanban、
-  //   workspace、index 全部）在路由表里消失 ⇒ 应用内点击与直接访问一律 404。
-  //   这里补上 `project` 别名，指向同一份 index.vue；不改 routes/index.ts 的写法，
-  //   避免动到 elegant 生成物的一致性。
-  project: () => import('@/views/_business/project/project/index.vue'),
-  project_kanban: () => import('@/views/_business/project/project/kanban/index.vue'),
-  project_gantt: () => import('@/views/_business/project/project/gantt/index.vue'),
-  project_calendar: () => import('@/views/_business/project/project/calendar/index.vue'),
-  project_workspace: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_list: () => import('@/views/_business/project/project/list/index.vue'),
-  project_management_index: () => import('@/views/_business/project/project/projectManagement/index.vue'),
-  project_management_detail: () => import('@/views/_business/project/project/projectManagement/index.vue'),
-  project_management_task: () => import('@/views/_business/project/project/projectManagement/index.vue'),
-  // 项目配置页：绑定表单/表格/流程。独立视图，与项目管理 index 不是同一个页面。
-  project_config: () => import('@/views/_business/project/project/projectManagement/ProjectConfigPage.vue'),
-  project_detail: () => import('@/views/_business/project/project/detail/index.vue'),
   bi_index: () => import('@/views/_business/bi/bi/index.vue'),
-  project_members: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_account: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_conference: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_stepForm: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_personalDetails: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_dynamicState: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_publishArticle: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_taskTime: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_chart: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_statistical: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_redisCache: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_meal: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_mealConfigure: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_mealAllTable: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_mealUserTable: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_wages: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_ByTheNews: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_ByTheNewsTwo: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_quickApplications: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_suspension: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_steps: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_MissionProfile: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_dcHome: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_slideshow: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_learning: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_comment: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_checkingIn: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_dutyManagement: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_carouse: () => import('@/views/_business/project/project/workspace/index.vue'),
-  project_carouseApp: () => import('@/views/_business/project/project/workspace/index.vue'),
 
   // Contract module (wrong naming in dynamicConstantRoutes)
   contract_index: () => import('@/views/_business/contract/contract/dashboard/index.vue'),
@@ -394,7 +344,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 20260629-陈伟华-移除 onlineform_onlineform_edit（LuckySheet 协作编辑已下线）
   // 20260703-移除 onlineform_onlineform_form-demo（表单示例已下线）
   'onlineform_onlineform_page-config': () => import('@/views/_business/onlineform/onlineform/page-config/index.vue'),
-  'project_project_grid-design': () => import('@/views/_business/project/project/grid-design/index.vue'),
 
   // menu-admin
   menu_admin: () => import('@/views/_common/menu-admin/index.vue'),
@@ -617,9 +566,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   info_system_config: () => import('@/views/info/system/config.vue'),
   // 20261106：公告管理页（manage/notice/page 与 notice/delete 接口此前的唯一消费方缺失）
   info_system_notice: () => import('@/views/info/system/notice.vue'),
-
-  // 20260825-项目详情V2（全功能模块：26个标签页）
-  project_detail_v2: () => import('@/views/_business/project/project/detail-v2/index.vue'),
 
   // 20260829-Avue CRUD 试点页面
   'avue-demo': () => import('@/views/avue-demo/index.vue'),

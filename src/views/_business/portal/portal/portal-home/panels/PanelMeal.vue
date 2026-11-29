@@ -30,7 +30,7 @@ import {
   submitMealOrder
 } from '@/service/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
-import { mockMealConfig, mockMealOrder, mockMealStatistics } from '../../../../project/project/panels/mock-data.ts';
+import { mockMealConfig, mockMealOrder, mockMealStatistics } from './mock-data';
 
 // Props & Emits
 

@@ -205,7 +205,13 @@ export function getChatHistory(params: {
     // 冷启动时后端 10s 内回不来就被 axios abort，页面上刷一片「请求超时（10s）」。
     // 写法沿用本仓既有惯例（见 service/api/database.ts 的导入接口），只覆盖这一个请求，
     // 不动全局 timeout，其余接口的判定时长保持原样。
+    // 20261128-chenweihua：补 skipGlobalError。历史消息是后台补拉/翻页，
+    // 失败由调用方 catch 记 imWarn 即可（systemDesign 的 catchUpAfterReconnect
+    // 与 getUserChatlog 都已 catch）；若不加，后端不可用窗口内它一次超时就会
+    // 弹全局「后台 30s 内未返回响应」（sys_slow_log 中 history 累计 3990 条
+    // CLIENT_TIMEOUT 是最大单项），与离线补拉同源同属连接建立后的后台行为。
     timeout: 30000,
+    skipGlobalError: true,
     params: {
       toUserId: params.toUserId,
       type: params.type || 'friend',

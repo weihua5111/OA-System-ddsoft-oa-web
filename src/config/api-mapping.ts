@@ -371,24 +371,7 @@ export const WORKFLOW_API = {
   EXTERNAL_QUERY: '/flow/external/query'
 };
 
-// 项目管理
-export const PROJECT_API = {
-  PROJECT_LIST: '/oa/project/list',
-  PROJECT_DETAIL: '/oa/project/detail',
-  PROJECT_SAVE: '/oa/project',
-  PROJECT_UPDATE: '/oa/project',
-  PROJECT_DELETE: '/oa/project',
-
-  TASK_LIST: '/oa/task/list',
-  TASK_DETAIL: '/oa/task/detail',
-  TASK_SAVE: '/oa/task',
-  TASK_UPDATE: '/oa/task',
-  TASK_DELETE: '/oa/task',
-
-  MILESTONE_LIST: '/oa/milestone/list',
-  MILESTONE_SAVE: '/oa/milestone',
-  MILESTONE_DELETE: '/oa/milestone'
-};
+// 20261128-chenweihua：旧项目管理（/oa/project/*）已整体下线，PROJECT_API 常量随之移除
 
 // 应用分类
 export const APP_API = {

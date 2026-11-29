@@ -43,6 +43,7 @@
     "build": "node scripts/check-named-exports.mjs && node scripts/check-blank-layout.mjs && node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod && node scripts/clean-dist.mjs",
     "build:with-mini": "node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod && node scripts/sync-mini-office.mjs",
     "build:with-oa": "node --max-old-space-size=24576 ./node_modules/vite/bin/vite.js build --mode prod && node scripts/sync-oa-office.mjs",
+    "build:deploy": "pnpm build && node scripts/sync-oa-office.mjs",
     "sync:oa-office": "node scripts/sync-oa-office.mjs",
     "sbom": "node scripts/gen-sbom.mjs",
     "build:dev": "vite build --mode dev",

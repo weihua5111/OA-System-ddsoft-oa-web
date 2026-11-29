@@ -69,7 +69,9 @@ export { openImChatPage };
 let appState: { isUnmounted: boolean } | null = null;
 try {
   appState = require('@/main').appState;
-} catch {}
+} catch {
+  /* 单测 / 独立运行环境没有 @/main：appState 保持 null，按「未卸载」处理 */
+}
 
 // 检查应用是否已卸载
 function isAppUnmounted(): boolean {

@@ -96,3 +96,60 @@ export function prefetchFilePreviewEngines(opts?: { urgent?: boolean }): void {
 export function warmPreviewOnIntent(): void {
   prefetchFilePreviewEngines({ urgent: true });
 }
+
+/**
+ * 20261128-chenweihua：oa-office 编辑器外壳预热（悬停文件即预载）。
+ *
+ * <p>【为什么需要】oa-office 是 classic script 的多页站点，打开一个 docx 要先拉 40~60 个脚本、
+ * 约 2MB JS 再编译执行；这段等待与「文档下载 + 排版」串行相加，就是用户看到的「正在打开」。</p>
+ *
+ * <p>【怎么做】悬停时用一个隐藏 iframe 打 {@code ?embedded=1&warm=1}：整套编辑器脚本加载并执行，
+ * 进浏览器资源缓存与 V8 代码缓存，但不读文档、不碰后端（桥接层见到 warm 直接返回）。
+ * 用户真正点开时只剩文档下载与排版，配合静态资源的 ETag/缓存就是「秒开」的体感。</p>
+ *
+ * <p>【失败静默】oa-office 没部署、iframe 加载慢都不影响正常使用：宽限期到点就摘掉，
+ * 真正的打开仍走原有的探活与级联降级，这里不做任何可用性判断。</p>
+ */
+const OA_OFFICE_APP_BY_EXT: Record<string, string> = { docx: 'quire', xlsx: 'ledger', pptx: 'lectern' };
+const EXT_OF_NAME = /\.([^./\\]+)$/;
+/** 每种应用每页只预热一次：预热有 CPU 成本，反复建 iframe 只会拖慢宿主页面 */
+const oaWarmed = new Set<string>();
+/** 预热 iframe 的最长存活时间：没等到壳子就绪的回执也要摘掉，别让隐藏页面长期占着 */
+const OA_WARM_TIMEOUT_MS = 20_000;
+/** 就绪回执之后再留一会儿：内核初始化可能还在跑，立刻摘掉会在它自己的控制台里冒错 */
+const OA_WARM_LINGER_MS = 4_000;
+/** 悬停到点开通常有几百毫秒，延迟一拍可避免鼠标划过列表时把整套编辑器都启动一遍 */
+const OA_WARM_DELAY_MS = 120;
+
+export function warmOaOfficeShell(fileName?: string): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const app = OA_OFFICE_APP_BY_EXT[(EXT_OF_NAME.exec(fileName || '') || ['', ''])[1].toLowerCase()];
+  if (!app || oaWarmed.has(app)) return;
+  oaWarmed.add(app);
+
+  window.setTimeout(() => {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.title = 'oa-office 预热';
+    // 移出视口而不是 display:none：后者在部分浏览器里会推迟 iframe 内的加载，预热就白做了
+    frame.style.cssText =
+      'position:fixed;left:-9999px;top:0;width:320px;height:240px;border:0;opacity:0;pointer-events:none;';
+    const done = (): void => {
+      window.clearTimeout(timer);
+      window.removeEventListener('message', onMessage);
+      frame.remove();
+    };
+    const onMessage = (event: MessageEvent): void => {
+      if (event.origin !== window.location.origin || event.source !== frame.contentWindow) return;
+      if ((event.data as { type?: string } | null)?.type !== 'oa-office:warmed') return;
+      window.removeEventListener('message', onMessage);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(done, OA_WARM_LINGER_MS);
+    };
+    let timer = window.setTimeout(done, OA_WARM_TIMEOUT_MS);
+    window.addEventListener('message', onMessage);
+    frame.src = `/oa-office/${app}/?embedded=1&warm=1`;
+    document.body.appendChild(frame);
+  }, OA_WARM_DELAY_MS);
+}

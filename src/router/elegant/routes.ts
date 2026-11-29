@@ -2799,46 +2799,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
-    name: 'market',
-    path: '/market',
-    component: 'layout.base',
-    meta: {
-      title: 'market',
-      i18nKey: 'route.market'
-    },
-    children: [
-      {
-        name: 'market_market',
-        path: '/market/market',
-        meta: {
-          title: 'market_market',
-          i18nKey: 'route.market_market'
-        },
-        children: [
-          {
-            name: 'market_market_hhy',
-            path: '/market/market/hhy',
-            meta: {
-              title: 'market_market_hhy',
-              i18nKey: 'route.market_market_hhy'
-            },
-            children: [
-              {
-                name: 'market_market_hhy_formmarket',
-                path: '/market/market/hhy/formmarket',
-                component: 'view.market_market_hhy_formmarket',
-                meta: {
-                  title: 'market_market_hhy_formmarket',
-                  i18nKey: 'route.market_market_hhy_formmarket'
-                }
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  },
-  {
     name: 'meeting',
     path: '/meeting',
     component: 'layout.base',
@@ -2930,6 +2890,26 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'menu-admin_home',
           i18nKey: 'route.menu-admin_home'
+        }
+      }
+    ]
+  },
+  {
+    name: 'module',
+    path: '/module',
+    component: 'layout.base',
+    meta: {
+      title: 'module',
+      i18nKey: 'route.module'
+    },
+    children: [
+      {
+        name: 'module_module',
+        path: '/module/module',
+        component: 'view.module_module',
+        meta: {
+          title: 'module_module',
+          i18nKey: 'route.module_module'
         }
       }
     ]
@@ -3137,15 +3117,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'oa_oa_contract',
               i18nKey: 'route.oa_oa_contract'
-            }
-          },
-          {
-            name: 'oa_oa_project',
-            path: '/oa/oa/project',
-            component: 'view.oa_oa_project',
-            meta: {
-              title: 'oa_oa_project',
-              i18nKey: 'route.oa_oa_project'
             }
           },
           {
@@ -3873,33 +3844,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
-            name: 'portal_portal_project-bi',
-            path: '/portal/portal/project-bi',
-            component: 'view.portal_portal_project-bi',
-            meta: {
-              title: 'portal_portal_project-bi',
-              i18nKey: 'route.portal_portal_project-bi'
-            }
-          },
-          {
-            name: 'portal_portal_project-list',
-            path: '/portal/portal/project-list',
-            component: 'view.portal_portal_project-list',
-            meta: {
-              title: 'portal_portal_project-list',
-              i18nKey: 'route.portal_portal_project-list'
-            }
-          },
-          {
-            name: 'portal_portal_project-workspace',
-            path: '/portal/portal/project-workspace',
-            component: 'view.portal_portal_project-workspace',
-            meta: {
-              title: 'portal_portal_project-workspace',
-              i18nKey: 'route.portal_portal_project-workspace'
-            }
-          },
-          {
             name: 'portal_portal_search',
             path: '/portal/portal/search',
             component: 'view.portal_portal_search',
@@ -3979,93 +3923,12 @@ export const generatedRoutes: GeneratedRoute[] = [
         },
         children: [
           {
-            name: 'project_project_bi',
-            path: '/project/project/bi',
-            component: 'view.project_project_bi',
-            meta: {
-              title: 'project_project_bi',
-              i18nKey: 'route.project_project_bi'
-            }
-          },
-          {
-            name: 'project_project_calendar',
-            path: '/project/project/calendar',
-            component: 'view.project_project_calendar',
-            meta: {
-              title: 'project_project_calendar',
-              i18nKey: 'route.project_project_calendar'
-            }
-          },
-          {
-            name: 'project_project_detail',
-            path: '/project/project/detail',
-            component: 'view.project_project_detail',
-            meta: {
-              title: 'project_project_detail',
-              i18nKey: 'route.project_project_detail'
-            }
-          },
-          {
-            name: 'project_project_detail-v2',
-            path: '/project/project/detail-v2',
-            component: 'view.project_project_detail-v2',
-            meta: {
-              title: 'project_project_detail-v2',
-              i18nKey: 'route.project_project_detail-v2'
-            }
-          },
-          {
-            name: 'project_project_gantt',
-            path: '/project/project/gantt',
-            component: 'view.project_project_gantt',
-            meta: {
-              title: 'project_project_gantt',
-              i18nKey: 'route.project_project_gantt'
-            }
-          },
-          {
             name: 'project_project_grid-design',
             path: '/project/project/grid-design',
             component: 'view.project_project_grid-design',
             meta: {
               title: 'project_project_grid-design',
               i18nKey: 'route.project_project_grid-design'
-            }
-          },
-          {
-            name: 'project_project_kanban',
-            path: '/project/project/kanban',
-            component: 'view.project_project_kanban',
-            meta: {
-              title: 'project_project_kanban',
-              i18nKey: 'route.project_project_kanban'
-            }
-          },
-          {
-            name: 'project_project_list',
-            path: '/project/project/list',
-            component: 'view.project_project_list',
-            meta: {
-              title: 'project_project_list',
-              i18nKey: 'route.project_project_list'
-            }
-          },
-          {
-            name: 'project_project_projectmanagement',
-            path: '/project/project/projectmanagement',
-            component: 'view.project_project_projectmanagement',
-            meta: {
-              title: 'project_project_projectmanagement',
-              i18nKey: 'route.project_project_projectmanagement'
-            }
-          },
-          {
-            name: 'project_project_workspace',
-            path: '/project/project/workspace',
-            component: 'view.project_project_workspace',
-            meta: {
-              title: 'project_project_workspace',
-              i18nKey: 'route.project_project_workspace'
             }
           }
         ]

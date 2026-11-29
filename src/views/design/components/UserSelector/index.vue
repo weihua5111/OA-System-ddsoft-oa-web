@@ -23,7 +23,7 @@ import type { DataTableColumns, TreeOption } from 'naive-ui';
 import { CloseCircle, Star, StarOutline } from '@vicons/ionicons5';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex } from '@/utils/avatar';
-import { extractList, extractTotal, isOk } from '@/utils/response';
+import { extractItem, extractList, extractTotal, isOk } from '@/utils/response';
 import {
   addUserSelectorGroup,
   deleteUserSelectorGroup,
@@ -302,7 +302,9 @@ function getRecentUsageMap() {
 function saveRecentUsageMap(map: Record<string, number>) {
   try {
     localStorage.setItem(RECENT_USAGE_KEY, JSON.stringify(map));
-  } catch {}
+  } catch {
+    /* 隐私模式 / 存储配额满：最近使用记录是增强功能，写入失败不影响选人 */
+  }
 }
 
 function getRecentUserMap() {
@@ -321,7 +323,9 @@ function getRecentUserMap() {
 function saveRecentUserMap(map: Record<string, UserItem>) {
   try {
     localStorage.setItem(RECENT_USERS_KEY, JSON.stringify(map));
-  } catch {}
+  } catch {
+    /* 隐私模式 / 存储配额满：最近使用记录是增强功能，写入失败不影响选人 */
+  }
 }
 
 function applyRecentUsageOrder(list: UserItem[]) {
@@ -1031,7 +1035,8 @@ async function submitGroup() {
       ordnum: 10
     });
     if (!isOk(createResponse)) return;
-    const groupKey = String(createResponse.data?.key || '');
+    // 20261128：请求层已解包 R，分组 key 在内层 data 上（extractItem 兼容解包前后两种形态）
+    const groupKey = String(extractItem<{ key?: string }>(createResponse)?.key || '');
     const groupId = groupKey.startsWith('$grp_') ? groupKey.slice(5) : groupKey;
     const memberResponse = await setUserSelectorGroupUsers({
       groupid: groupId,

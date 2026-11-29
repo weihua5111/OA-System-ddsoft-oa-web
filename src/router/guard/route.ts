@@ -18,6 +18,8 @@ import { verifySsoState } from '@/utils/auth/ssoState';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getRouteName } from '@/router/elegant/transform';
 import { views } from '@/router/elegant/imports';
+// 工作台配置与组件 chunk 并行预热：首帧要按配置决定卡片显隐，等到组件挂载才取会先闪一遍全量卡片
+import { ensureWorkbenchConfig } from '@/views/wecom/components/workbench-config';
 
 /**
  * 20261114：`?token=` 直传交接默认关闭（把 URL 令牌当会话可致会话固定）。
@@ -234,6 +236,8 @@ function prefetchTargetViewChunk(path: unknown): void {
   // 其余 /wecom/* 子页（应用/培训/服务等）不需要工作台组件，不预热
   if (path === '/wecom' || path.startsWith('/wecom/workbench')) {
     import('@/views/wecom/components/wecom-workbench.vue').catch(() => undefined);
+    // 配置与 chunk 同时起飞，等权限/菜单那串 await 走完通常已就绪；组件侧复用同一请求不重复发
+    ensureWorkbenchConfig().catch(() => undefined);
   }
 
   // 通用兜底：按 path 精确命中 elegant 视图表就预取，让代码下载与菜单请求重叠。

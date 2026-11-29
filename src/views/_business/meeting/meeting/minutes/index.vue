@@ -206,13 +206,16 @@ function handleTaskSelectorConfirm(task: any) {
       if (!matter.sysDataList) {
         matter.sysDataList = [];
       }
+      // 20261128-chenweihua：旧 /project/task/:id 页面已随旧项目模块下线，
+      // 改指向新 PM 项目详情，并用 taskId 定位到具体任务
+      const taskUrl = task.projectId ? `/pm/projects/detail/${task.projectId}?taskId=${task.id}` : `/pm/projects`;
       // 检查是否已存在相同任务
-      const exists = matter.sysDataList.some((d: SysData) => d.dataUrl === `/project/task/${task.id}`);
+      const exists = matter.sysDataList.some((d: SysData) => d.dataUrl === taskUrl);
       if (!exists) {
         matter.sysDataList.push({
           dataName: task.taskName,
-          dataUrl: `/project/task/${task.id}`,
-          appDataUrl: `/project/task/${task.id}`,
+          dataUrl: taskUrl,
+          appDataUrl: taskUrl,
           type: 'task',
           dataSources: '项目任务'
         });

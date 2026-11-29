@@ -6,6 +6,7 @@
  * @author chenweihua - 20260413 对接新后端
  */
 import { request as rawRequest } from '@/service/request';
+import { pmProjectApi } from '@/service/api/pm';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import type { ApiResult, PageResult } from '@/types/api/project';
 import type {
@@ -57,7 +58,7 @@ import type {
  * 在这一处补回 { code, message, data } 信封，比逐页改 51 处判定可靠得多：
  * 漏改任意一处就是一个静默的空列表；本文件后续新增接口也自动继承同一口径。
  * 刻意保持函数名仍叫 request，让下面所有既有调用点原样穿过这层，不做无谓的批量改名。
-*/
+ */
 
 /** 与原生 request 完全一致的入参类型，不在本文件重复声明一遍 axios 配置 */
 type RequestConfig = Parameters<typeof rawRequest>[0];
@@ -133,7 +134,7 @@ function toPageResult(payload: unknown): PageResult<ContractDetail> {
  *   3) 与数字做大小比较时走隐式转换，遇到空串得 NaN，进度条与百分比直接空白。
  * 因此在这一层把「参与计算的量」还原成 number；ID 一律保持字符串（那正是防精度的部分），
  * 日期后端已按 yyyy-MM-dd[ HH:mm:ss] 出串，与类型声明一致，不动。
-*/
+ */
 
 /** 没值时的兜底：空串、null、undefined、非数字都按 0，绝不让 NaN 顺着 reduce 污染整列合计 */
 function num(v: unknown): number {
@@ -474,12 +475,15 @@ export function deleteContractFile(fileId: string): Promise<ApiResult<void>> {
 
 /**
  * 获取项目列表（用于合同关联项目）
+ * 20261128-chenweihua：旧 /oa/project/list 已随旧项目模块下线，改取 PM 项目分页
  */
-export function fetchProjectList(): Promise<ApiResult<Array<{ id: string; name: string }>>> {
-  return request({
-    url: '/oa/project/list',
-    method: 'get'
-  });
+export async function fetchProjectList(): Promise<ApiResult<Array<{ id: string; name: string }>>> {
+  const res = await pmProjectApi.page({ pageNum: 1, pageSize: 200 });
+  const data = (res.rows || []).map((p: { id: number | string; name?: string }) => ({
+    id: String(p.id),
+    name: p.name || ''
+  }));
+  return { code: 0, message: 'ok', data };
 }
 
 /** 合同列表接口 */

@@ -9,9 +9,11 @@
  * <p>【为什么必须同源】编辑器内的请求靠 HttpOnly refresh cookie 换发令牌，
  * 跨源拿不到 cookie；dev 由 Vite 代理 /oa-office，生产由 nginx 静态托管同一子路径。</p>
  *
- * <p>【为什么要先探活】后端只判配置、不探活静态产物，available=true 不代表
- * 编辑器真的在。iframe 对 404/502 错误页同样触发 load，桥接层没加载就永远等
- * 不到 ready；不做预检就会卡满就绪看门狗才降级。</p>
+ * <p>【预检与 iframe 为什么并行】后端只判配置、不探活静态产物，available=true 不代表
+ * 编辑器真的在；但预检要等两个往返，串在 iframe 之前就是白等（最坏 900ms）。
+ * 现在 iframe 立刻开始加载，预检只作「可能不可用」的快速预警：失败后给 3 秒宽限，
+ * 到期仍未就绪才判失败并交给级联链 —— 错误页（404/502）同样触发 load，只看 load 判不出真假。
+ * 桥接层一旦报就绪，一律以就绪为准（慢半拍的预检不能把能用的编辑器挡在错误页上）。</p>
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { getSessionToken } from '@/utils/auth/tokenStore';
@@ -33,6 +35,16 @@ const props = withDefaults(
     modelKey?: string;
     /** 流程实例 ID；发起页还没实例时为空，桥接层按 "0" 处理 */
     instId?: string;
+    /**
+     * 20261128-chenweihua：宿主已经取好的文档字节（blob: 地址）。
+     *
+     * <p>独立预览页会先按 fileId 拉一份字节再挂弹层；oa-office 通道若再自己下一份，
+     * 同一份文件就下载了两遍。宿主把地址带过来，桥接层直接用它。</p>
+     *
+     * <p>必须是同源地址（iframe 与宿主同源，blob: 在同源下可用）；
+     * 取不到时桥接层会退回自己走接口取字节，不会因此打不开文档。</p>
+     */
+    bytesUrl?: string;
   }>(),
   {
     fileName: '',
@@ -42,7 +54,8 @@ const props = withDefaults(
     procVersion: '',
     stepId: '',
     modelKey: '',
-    instId: ''
+    instId: '',
+    bytesUrl: ''
   }
 );
 
@@ -62,6 +75,11 @@ const OA_OFFICE_APPS: Record<string, string> = {
 // 20261111-chenweihua：通道「行不行」必须在 1 秒内定论，留 100ms 给级联链切换；
 // 静态服务没起时不能干等就绪看门狗
 const PROBE_TIMEOUT = 900;
+// 20261128-chenweihua：预检失败后给 iframe 的宽限窗口。
+// 【为什么还要宽限】iframe 已改成与预检并行加载（见 template），预检失败可能只是它慢半拍；
+// 而错误页（404/502、SPA 回落页）同样会触发 load，看 load 判不出真假。
+// 两者叠加，只有「宽限窗口到期仍未就绪」才判失败：比原来 900ms 一刀切更不容易误杀。
+const PROBE_GRACE = 3000;
 // 并行验证的第二个资源：入口页引了它不等于文件真的可取（产物不全时脚本 404）
 const BRIDGE_PATH = '/oa-office/common/oa-bridge.js';
 // 探活已经排除服务不可达；剩下是编辑器初始化与大文件解析，保留较长兜底
@@ -77,7 +95,6 @@ const noticeText = ref('');
 /** 失败原因：桥接层/后端给出的原文，替换掉笼统的"未就绪"提示，便于定位是产物缺失还是文档读取失败 */
 const errorText = ref('');
 const probing = ref(true);
-const probePassed = ref(false);
 
 /**
  * 统一失败出口：失败态、原因、上抛一次完成。
@@ -122,7 +139,9 @@ function buildStartContext(apiBase: string, token: string) {
     modelKey: props.modelKey || undefined,
     instId: props.instId || undefined,
     apiBase: apiBase && apiBase !== '/' ? apiBase : undefined,
-    token: token || undefined
+    token: token || undefined,
+    // 20261128-chenweihua：宿主已经取好的字节（同源 blob: 地址）——桥接层直接用，不再下一份
+    bytesUrl: props.bytesUrl || undefined
   };
 }
 
@@ -192,6 +211,8 @@ const probeUrl = computed(() => `/oa-office/${appPage.value}/`);
 let probeSeq = 0;
 let disposed = false;
 let watchdog: ReturnType<typeof setTimeout> | null = null;
+/** 组件开始加载的时刻：就绪时打一行总耗时，排障时能直接看出慢在网络、文档还是排版 */
+const mountedAt = performance.now();
 
 /**
  * 在途的主动刷盘请求（requestId → 回调）。
@@ -269,7 +290,6 @@ async function runProbe(): Promise<void> {
   probeSeq += 1;
   const seq = probeSeq;
   probing.value = true;
-  probePassed.value = false;
   let available = false;
   try {
     const init: RequestInit = { cache: 'no-store' };
@@ -293,12 +313,23 @@ async function runProbe(): Promise<void> {
   // 卸载或切到下一份文件时，旧探活结果不能覆盖新状态
   if (disposed || seq !== probeSeq) return;
   probing.value = false;
-  if (!available) {
+  // 20261128-chenweihua：预检通过不再做任何事 —— iframe 早已并行跑起来，就绪由桥接层决定。
+  // 失败也只是「可能不可用」：给一个短窗口，到期仍未就绪才判失败（原因见 PROBE_GRACE）。
+  if (available) return;
+  window.setTimeout(() => {
+    if (disposed || seq !== probeSeq || ready.value || failed.value) return;
+    // 窗口到期时再看一眼桥接层在不在：在，说明通道是通的（只是慢），不能杀；
+    // 404/502 错误页与 SPA 回落页里没有 OaBridge，这才是真不可用。
+    // 还能顺带避免误杀时销毁 iframe 引发的 net::ERR_ABORTED 红字。
+    let bridge: unknown = null;
+    try {
+      bridge = (iframeRef.value?.contentWindow as (Window & { OaBridge?: unknown }) | null)?.OaBridge;
+    } catch {
+      bridge = null;
+    }
+    if (bridge) return;
     fail('oa-office 静态资源不可用（预检失败）');
-    return;
-  }
-  probePassed.value = true;
-  startWatchdog();
+  }, PROBE_GRACE);
 }
 
 /** 复位就绪态与看门狗；换文档、重试都走这里 */
@@ -314,6 +345,8 @@ function resetState() {
     clearTimeout(watchdog);
     watchdog = null;
   }
+  // 20261128-chenweihua：iframe 与预检并行加载，看门狗从加载这一刻起算（原先挂在预检通过之后）
+  startWatchdog();
 }
 
 // 只有文档身份（fileId / 模式 / 步骤 / 实例 / 编辑器页）变化才重开编辑器。
@@ -388,11 +421,16 @@ function settleSaveResult(data: BridgeEnvelope) {
 
 function handleReady() {
   ready.value = true;
+  // 预检可能因慢半拍判成不可用，而桥接层此刻已经就绪：以实际情况为准，别把能用的编辑器挡在错误页
+  failed.value = false;
+  errorText.value = '';
   // 就绪后看门狗没有意义了，留着只是空转一次定时器
   if (watchdog) {
     clearTimeout(watchdog);
     watchdog = null;
   }
+  // 一行现场耗时：与桥接层的 document / open 埋点一起看，就能分清慢在资源、文档下载还是排版
+  console.info(`[oa-office·就绪] ${Math.round(performance.now() - mountedAt)}ms`, hostMetrics());
 }
 
 // 分发表替代 switch：新增协议事件只加一行，分发函数本身的圈复杂度不随协议增长
@@ -459,7 +497,7 @@ onBeforeUnmount(() => {
       <NButton size="small" @click="retry">重新加载</NButton>
     </div>
     <iframe
-      v-if="probePassed && !failed"
+      v-if="frameSrc && !failed"
       ref="iframeRef"
       :src="frameSrc"
       class="oa-office-preview__frame"

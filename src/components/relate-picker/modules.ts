@@ -194,6 +194,8 @@ async function fetchTaskRows({ keyword, page, pageSize }: RelateFetchParams): Pr
  * 20261110-chenweihua：fetchProjectList 返回 ApiResult<Project[]>，data 直接是数组、没有分页壳，
  * 传 page/pageSize 也不会被后端裁剪，所以这里只按 keyword 取回过滤后的全量，再在前端切片分页，
  * total 就是过滤后的数组长度（这也是这种无壳接口唯一可靠的总数来源）。
+ * 20261128-chenweihua：旧项目接口下线后，fetchProjectList 内部改调 PM 项目分页并归一化字段，
+ * 返回值形态不变，本适配器无需改动。
  */
 async function fetchProjectRows({ keyword, page, pageSize }: RelateFetchParams): Promise<RelateFetchResult> {
   const res = await fetchProjectList({ keyword });

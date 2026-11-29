@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { pmProjectApi } from '@/service/api/pm';
 import { usePmStore } from '@/store';
+import { usePmCaps } from '@/views/pm/composables/usePmCaps';
 import PvPage from '@/views/partner/components/PvPage.vue';
 import PmHealthBadge from '@/views/pm/components/PmHealthBadge.vue';
 import type { PmProject } from '@/types/api/pm';
@@ -94,12 +95,23 @@ const statusMeta = computed(
 );
 const status = computed(() => project.value?.status || '');
 
-const showSubmit = computed(() => status.value === 'draft' || status.value === 'rejected');
-const showReview = computed(() => status.value === 'pending_review' || status.value === 'reviewing');
-const showStart = computed(() => status.value === 'approved');
-const showArchive = computed(() => status.value === 'active');
-const showUnarchive = computed(() => status.value === 'archived');
-const showDelete = computed(() => ['draft', 'rejected', 'cancelled', 'archived'].includes(status.value));
+/**
+ * 20261128-chenweihua：按钮按「我在该项目的权限点」裁剪。
+ * 后端 78 处 permission.require 已鉴权，前端不做二次判定会退化成「全按钮可见、点击 403」。
+ * caps 未就绪时 can() 返回 false（fail-closed），不会先亮出无权按钮。
+ */
+const { can, reload: reloadCaps } = usePmCaps(() => props.id);
+
+const showSubmit = computed(() => (status.value === 'draft' || status.value === 'rejected') && can('project:edit'));
+const showReview = computed(
+  () => (status.value === 'pending_review' || status.value === 'reviewing') && can('project:review')
+);
+const showStart = computed(() => status.value === 'approved' && can('project:edit'));
+const showArchive = computed(() => status.value === 'active' && can('project:archive'));
+const showUnarchive = computed(() => status.value === 'archived' && can('project:archive'));
+const showDelete = computed(
+  () => ['draft', 'rejected', 'cancelled', 'archived'].includes(status.value) && can('project:remove')
+);
 
 const busy = ref('');
 const reviewShow = ref(false);
@@ -138,6 +150,7 @@ async function doAction(action: string) {
 async function onReviewed() {
   reviewShow.value = false;
   await load(true);
+  reloadCaps();
 }
 
 const desc = computed(() => {

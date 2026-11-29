@@ -5,6 +5,7 @@
  * 字段缺失/解析失败时回退默认值，保证旧数据与异常数据兼容。
  */
 import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
+import { getToken } from '@/store/modules/auth/shared';
 
 /** 数据源认证方式 */
 export type StatAuthType = 'none' | 'token' | 'apikey';
@@ -148,6 +149,15 @@ const DEFAULT_CONFIG: WorkbenchCardConfig = {
 
 /** 缓存的配置（首次加载后缓存，避免重复请求） */
 let cachedConfig: WorkbenchCardConfig | null = null;
+/** 缓存对应的令牌：换账号后旧用户配置不可复用 */
+let cachedToken: string | null = null;
+/** 进行中的配置请求：并发调用共用同一请求，避免路由预热与组件挂载各发一次 */
+let configLoading: Promise<WorkbenchCardConfig> | null = null;
+
+/** 当前登录态下命中的缓存；令牌变化（换账号/重新登录）一律回源 */
+function usableConfig(): WorkbenchCardConfig | null {
+  return cachedConfig !== null && cachedToken === getToken() ? cachedConfig : null;
+}
 
 function buildStatSources(raw: unknown): StatSource[] {
   if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_STAT_SOURCES.map(s => ({ ...s }));
@@ -281,19 +291,20 @@ async function loadFromServer(): Promise<WorkbenchCardConfig> {
     if (json) {
       const raw = JSON.parse(json);
       cachedConfig = parseConfig(raw);
+      cachedToken = getToken();
       return cachedConfig;
     }
   } catch {
     // 加载失败回退默认
   }
   cachedConfig = { ...DEFAULT_CONFIG };
+  cachedToken = getToken();
   return cachedConfig;
 }
 
 /** 读取配置（优先用缓存，无缓存时从后端加载） */
 export function getWorkbenchCardConfig(): WorkbenchCardConfig {
-  if (cachedConfig) return cachedConfig;
-  return { ...DEFAULT_CONFIG };
+  return usableConfig() ?? { ...DEFAULT_CONFIG };
 }
 
 /** 获取栅格行高 */
@@ -318,15 +329,43 @@ export async function setWorkbenchCardConfig(patch: Partial<WorkbenchCardConfig>
     await saveUserConfig(ConfigType.WORKBENCH, JSON.stringify(next));
     // 后端保存成功后更新缓存
     cachedConfig = next;
+    cachedToken = getToken();
   } catch (err) {
     console.error('[WorkbenchConfig] 保存配置失败:', err);
     throw err;
   }
 }
 
+/** 配置是否已就绪（命中缓存）——工作台首帧据此决定直接渲染真实卡片还是先占位 */
+export function hasWorkbenchConfig(): boolean {
+  return usableConfig() !== null;
+}
+
+/**
+ * 确保配置就绪：命中缓存直接返回，并发调用复用同一请求。
+ * 路由守卫在到站前预热、组件挂载时再取，二者不会重复发请求。
+ */
+export function ensureWorkbenchConfig(): Promise<WorkbenchCardConfig> {
+  const hit = usableConfig();
+  if (hit) return Promise.resolve(hit);
+  if (!configLoading) {
+    configLoading = loadFromServer().finally(() => {
+      configLoading = null;
+    });
+  }
+  return configLoading;
+}
+
 /**
  * 初始化加载工作台配置（供外部调用，如工作台页面挂载时）
+ *
+ * @param force true=强制回源；设置页首帧用它避免展示其它端改过的旧配置。
  */
-export async function initWorkbenchConfig(): Promise<WorkbenchCardConfig> {
-  return loadFromServer();
+export async function initWorkbenchConfig(force = false): Promise<WorkbenchCardConfig> {
+  if (force) {
+    cachedConfig = null;
+    cachedToken = null;
+    configLoading = null;
+  }
+  return ensureWorkbenchConfig();
 }

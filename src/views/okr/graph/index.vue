@@ -333,7 +333,8 @@ function openNode(node: GraphNode): void {
       openInNewWindow({ path: `/collab-task/report/detail/${node.refId}` });
       break;
     case 'project':
-      openInNewWindow({ path: `/project/management/detail/${node.refId}` });
+      // 20261128-chenweihua：旧项目详情页随模块下线，改跳新 PM 项目详情
+      openInNewWindow({ path: `/pm/projects/detail/${node.refId}` });
       break;
     default:
       // kind 联合已全部覆盖，此分支仅为 lint 兜底：未来新增类型时静默不跳，不误进别的详情

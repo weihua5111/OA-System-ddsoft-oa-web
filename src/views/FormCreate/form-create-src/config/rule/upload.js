@@ -1,5 +1,5 @@
 import uniqueId from '@form-create/utils/lib/unique';
-import { getInjectArg, localeOptions, localeProps } from '../../utils';
+import { getInjectArg, localeProps } from '../../utils';
 
 const label = '上传';
 const name = 'upload';
@@ -28,27 +28,18 @@ export default {
     };
   },
   props(_, { t }) {
+    // 20261129-chenweihua：这里不再提供「文件列表类型(listType)」选项。
+    // 上传控件统一按常规按钮渲染（见 form-create-src/index.js 里对 fcUpload 的覆盖），
+    // 留选项会让用户把照片墙样式重新配回规则里，与运行时表单的表现又不一致。
     return localeProps(t, `${name}.props`, [
       {
         type: 'switch',
         field: 'disabled'
       },
       {
-        type: 'select',
-        field: 'listType',
-        options: localeOptions(t, [
-          { label: 'text', value: 'text' },
-          {
-            label: 'picture',
-            value: 'picture'
-          },
-          {
-            label: 'picture-card',
-            value: 'picture-card'
-          }
-        ])
+        type: 'switch',
+        field: 'multiple'
       },
-      { type: 'switch', field: 'multiple' },
       {
         type: 'input',
         field: 'action'

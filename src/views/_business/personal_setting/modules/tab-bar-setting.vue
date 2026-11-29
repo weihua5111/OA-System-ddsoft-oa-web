@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { NAlert, NButton, NCheckbox, NInput, NSpin, NSelect, NTooltip, NUpload } from 'naive-ui';
+import { NAlert, NButton, NCheckbox, NInput, NSelect, NSpin, NTooltip, NUpload } from 'naive-ui';
 import type { UploadCustomRequestOptions } from 'naive-ui';
-import { fetchDeleteAppIcon, fetchFindAppIcon, fetchSaveAppIcon, resolveAppIconUrl, uploadTabBarIcon } from '@/service/api/appfa-compat';
+import {
+  fetchDeleteAppIcon,
+  fetchFindAppIcon,
+  fetchSaveAppIcon,
+  resolveAppIconUrl,
+  uploadTabBarIcon
+} from '@/service/api/appfa-compat';
 import type { AppIconItem } from '@/service/api/appfa-compat';
 
 // 【对齐 trunk Uniapp.vue：TabBar 设置页（app-fa 项目底部导航），Vue2+a-* → Vue3+n-*，
@@ -21,11 +27,51 @@ const submitLoading = ref(false);
 
 // 【对齐 trunk data.list：默认 5 个标签（数据库无数据时用这套）】
 const list = ref<TabBarItem[]>([
-  { name: '首页', title: '', url: 'pages/index/index', type: 'router', isCheck: true, icon: 'home.png', selectIcon: 'home-active.png' },
-  { name: '联系', title: '', url: 'pages/contact/contact', type: 'router', isCheck: true, icon: 'contact.png', selectIcon: 'contact-active.png' },
-  { name: '办事', title: '', url: 'pages/create/create', type: 'router', isCheck: true, icon: 'create.png', selectIcon: 'create-active.png' },
-  { name: '服务', title: '', url: 'pages/service/service', type: 'router', isCheck: true, icon: 'service.png', selectIcon: 'service-active.png' },
-  { name: '我的', title: '', url: 'pages/mine/mine', type: 'router', isCheck: true, icon: 'mine.png', selectIcon: 'mine-active.png' }
+  {
+    name: '首页',
+    title: '',
+    url: 'pages/index/index',
+    type: 'router',
+    isCheck: true,
+    icon: 'home.png',
+    selectIcon: 'home-active.png'
+  },
+  {
+    name: '联系',
+    title: '',
+    url: 'pages/contact/contact',
+    type: 'router',
+    isCheck: true,
+    icon: 'contact.png',
+    selectIcon: 'contact-active.png'
+  },
+  {
+    name: '办事',
+    title: '',
+    url: 'pages/create/create',
+    type: 'router',
+    isCheck: true,
+    icon: 'create.png',
+    selectIcon: 'create-active.png'
+  },
+  {
+    name: '服务',
+    title: '',
+    url: 'pages/service/service',
+    type: 'router',
+    isCheck: true,
+    icon: 'service.png',
+    selectIcon: 'service-active.png'
+  },
+  {
+    name: '我的',
+    title: '',
+    url: 'pages/mine/mine',
+    type: 'router',
+    isCheck: true,
+    icon: 'mine.png',
+    selectIcon: 'mine-active.png'
+  }
 ]);
 
 // 【对齐 trunk typeOptions】
@@ -54,9 +100,6 @@ async function init() {
         }
         return mapped;
       });
-      console.log('[TabBarSetting] 加载配置成功，共', list.value.length, '个标签');
-    } else {
-      console.log('[TabBarSetting] 数据库没有数据，使用默认配置');
     }
   } catch (error: any) {
     console.error('[TabBarSetting] 加载失败:', error);
@@ -185,10 +228,19 @@ onMounted(() => {
             style="width: 240px"
           />
           <div class="icon-cell">
-            <NUpload :show-file-list="false" accept=".png,.jpg,.jpeg,.svg" :custom-request="(opt: UploadCustomRequestOptions) => handleIconUpload(opt, index, 'icon')">
+            <NUpload
+              :show-file-list="false"
+              accept=".png,.jpg,.jpeg,.svg"
+              :custom-request="(opt: UploadCustomRequestOptions) => handleIconUpload(opt, index, 'icon')"
+            >
               <NButton size="small" title="上传图标（PNG/SVG）">
                 <template #icon>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="14" height="14"><path fill="currentColor" d="M80 656h64V256.8a128 128 0 0 1 128-128h528a128 128 0 0 1 128 128V656h64a40 40 0 0 1 40 40v104a40 40 0 0 1-40 40H464v-64h368V704H96v32h368v64H80a40 40 0 0 1-40-40V696a40 40 0 0 1 40-40zm752-88V256.8a64 64 0 0 0-64-64H272a64 64 0 0 0-64 64V568h624zM384 368a96 96 0 1 1 0 192 96 96 0 0 1 0-192z" /></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="14" height="14">
+                    <path
+                      fill="currentColor"
+                      d="M80 656h64V256.8a128 128 0 0 1 128-128h528a128 128 0 0 1 128 128V656h64a40 40 0 0 1 40 40v104a40 40 0 0 1-40 40H464v-64h368V704H96v32h368v64H80a40 40 0 0 1-40-40V696a40 40 0 0 1 40-40zm752-88V256.8a64 64 0 0 0-64-64H272a64 64 0 0 0-64 64V568h624zM384 368a96 96 0 1 1 0 192 96 96 0 0 1 0-192z"
+                    />
+                  </svg>
                 </template>
               </NButton>
             </NUpload>
@@ -209,10 +261,19 @@ onMounted(() => {
             />
           </div>
           <div class="icon-cell">
-            <NUpload :show-file-list="false" accept=".png,.jpg,.jpeg,.svg" :custom-request="(opt: UploadCustomRequestOptions) => handleIconUpload(opt, index, 'selectIcon')">
+            <NUpload
+              :show-file-list="false"
+              accept=".png,.jpg,.jpeg,.svg"
+              :custom-request="(opt: UploadCustomRequestOptions) => handleIconUpload(opt, index, 'selectIcon')"
+            >
               <NButton size="small" title="上传选中图标（PNG/SVG）">
                 <template #icon>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="14" height="14"><path fill="currentColor" d="M80 656h64V256.8a128 128 0 0 1 128-128h528a128 128 0 0 1 128 128V656h64a40 40 0 0 1 40 40v104a40 40 0 0 1-40 40H464v-64h368V704H96v32h368v64H80a40 40 0 0 1-40-40V696a40 40 0 0 1 40-40zm752-88V256.8a64 64 0 0 0-64-64H272a64 64 0 0 0-64 64V568h624zM384 368a96 96 0 1 1 0 192 96 96 0 0 1 0-192z" /></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="14" height="14">
+                    <path
+                      fill="currentColor"
+                      d="M80 656h64V256.8a128 128 0 0 1 128-128h528a128 128 0 0 1 128 128V656h64a40 40 0 0 1 40 40v104a40 40 0 0 1-40 40H464v-64h368V704H96v32h368v64H80a40 40 0 0 1-40-40V696a40 40 0 0 1 40-40zm752-88V256.8a64 64 0 0 0-64-64H272a64 64 0 0 0-64 64V568h624zM384 368a96 96 0 1 1 0 192 96 96 0 0 1 0-192z"
+                    />
+                  </svg>
                 </template>
               </NButton>
             </NUpload>

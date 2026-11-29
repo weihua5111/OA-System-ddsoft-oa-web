@@ -18,7 +18,8 @@ const ROUTES = {
   studioHome: '/studio',
   studioEditor: '/studio/editor',
   designEditor: '/design/editor',
-  projectDetail: '/project/management/detail',
+  // 20261128-chenweihua：旧项目详情页随模块下线，改指向新 PM 项目详情
+  projectDetail: '/pm/projects/detail',
   contractList: '/oa/contract/list',
   contractDetail: '/oa/contract/detail',
   okrObjectiveList: '/okr/objective',

@@ -1,7 +1,7 @@
 import { fileNameFromPath, isFlyfishOfficePreviewable } from './resolve-file-url';
 import { requestFilePreviewHost } from './host-bootstrap';
 import { openFilePreview } from './open-file-preview';
-import { warmPreviewOnIntent } from './prefetch-engines';
+import { warmOaOfficeShell, warmPreviewOnIntent } from './prefetch-engines';
 import { startFlyfishPrefetch } from './flyfish-prefetch';
 import { isFileTooLargeForOnlinePreview } from './preview-limits';
 
@@ -250,6 +250,9 @@ function onPointerOver(event: PointerEvent) {
   const name = fileNameFromElement(el, target.href);
   const size = extractFileSize(el);
   if (isFileTooLargeForOnlinePreview(size)) return;
+  // 20261128-chenweihua：office 文件悬停即预载 oa-office 外壳（约 2MB 脚本）。
+  // 点开时只剩文档下载与排版；超大文件上面已判走下载，不预热。
+  warmOaOfficeShell(name);
   if (target.href && isFlyfishOfficePreviewable(name)) {
     startFlyfishPrefetch(target.href, name);
   }

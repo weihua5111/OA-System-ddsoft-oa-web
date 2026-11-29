@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NGrid, NGridItem, NIcon, NSpace, NTag, NText } from 'naive-ui';
-import { AppsOutline, DocumentTextOutline, FolderOutline, ListOutline, VideocamOutline } from '@vicons/ionicons5';
+import { AppsOutline, DocumentTextOutline, ListOutline, VideocamOutline } from '@vicons/ionicons5';
 
 const router = useRouter();
 
+// 20261128-chenweihua：旧项目管理模块（/oa/project）已整体下线，此处同步移除入口卡片
 const modules = [
   { name: '任务管理', path: '/oa/task', icon: TaskOutline, color: '#1890ff', desc: '任务创建、分配、跟踪、统计' },
-  { name: '项目管理', path: '/oa/project', icon: FolderOutline, color: '#52c41a', desc: '项目规划、阶段、里程碑管理' },
   {
     name: '会议管理',
     path: '/meeting/meeting',

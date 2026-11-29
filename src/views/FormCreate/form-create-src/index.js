@@ -116,6 +116,25 @@ addComponent('umoEditor', FcUmoEditor);
 addComponent('FcRichTextEditor', FcRichTextEditor);
 addComponent('richTextEditor', FcRichTextEditor);
 
+// 20261129-chenweihua：上传控件在设计器画布/预览里是 148x148 的照片墙，占位过大。
+// 原因：element-ui 插件内置的 fcUpload 组件把 listType 默认成 picture-card，
+// 而 OA 运行时表单（RenderField）本来就是常规按钮形态，两边不一致。
+// 处理：复制一份插件内置组件，只把 listType 的默认值改成 text（渲染成「点击上传」按钮），
+// 再覆盖注册回运行时实例与设计器实例——两个实例的组件注册表是各自独立的，必须都注册。
+// 注意：form-create 的 component 注册是覆盖式，这里是故意覆盖插件内置实现。
+const originUpload = formCreate.component('fcUpload') || designerForm.component('fcUpload');
+if (originUpload) {
+  const FcUpload = {
+    ...originUpload,
+    props: {
+      ...originUpload.props,
+      listType: { type: String, default: 'text' }
+    }
+  };
+  designerForm.component('fcUpload', FcUpload);
+  formCreate.component('fcUpload', FcUpload);
+}
+
 const install = function (Vue) {
   Vue.component('FcDesigner', FcDesigner);
 };

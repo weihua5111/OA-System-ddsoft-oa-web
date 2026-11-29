@@ -9,6 +9,7 @@ import type {
   PmAttachment,
   PmBaseline,
   PmBudgetItem,
+  PmCapability,
   PmCapacity,
   PmChange,
   PmComment,
@@ -33,7 +34,7 @@ import type {
   PmRecycle,
   PmRisk,
   PmRule,
-  PmSearchHit,
+  PmSearchResult,
   PmStage,
   PmStakeholder,
   PmTask,
@@ -96,6 +97,8 @@ export const pmProjectApi = {
   archive: (id: string) => request<undefined>({ url: `/pm/project/${id}/archive`, method: 'post' }),
   unarchive: (id: string) => request<undefined>({ url: `/pm/project/${id}/unarchive`, method: 'post' }),
   config: (id: string) => request<PmConfig>({ url: `/pm/project/${id}/config`, method: 'get' }),
+  /** 能力协商：前端裁剪按钮的依据，非成员也返回（contentVisible=false） */
+  capabilities: (id: string) => request<PmCapability>({ url: `/pm/project/${id}/capabilities`, method: 'get' }),
   updateConfig: (id: string, configJson: string) =>
     request<number>({ url: `/pm/project/${id}/config`, method: 'put', data: { configJson } }),
   remove: (ids: string) => request<undefined>({ url: `/pm/project/${ids}`, method: 'delete' })
@@ -391,9 +394,20 @@ export const pmRecycleApi = {
   purge: (ids: string) => request<undefined>({ url: `/pm/recycle/${ids}`, method: 'delete' })
 };
 
+export interface PmSearchQuery {
+  /** 类型 facet；为空表示全部。后端按 array 绑定，前端用逗号拼串 */
+  types?: string[];
+  pageNum?: number;
+  pageSize?: number;
+}
+
 export const pmSearchApi = {
-  search: (keyword: string, pageNum?: number, pageSize?: number) =>
-    request<PmPageResult<PmSearchHit>>({ url: '/pm/search', method: 'get', params: { keyword, pageNum, pageSize } })
+  search: (keyword: string, query?: PmSearchQuery) =>
+    request<PmSearchResult>({
+      url: '/pm/search',
+      method: 'get',
+      params: { keyword, types: query?.types?.length ? query.types.join(',') : undefined, ...query }
+    })
 };
 
 export const pmMyApi = {
@@ -409,3 +423,13 @@ export const pmMetaApi = {
 
 /* 保存视图/列配置：契约 05 未定义 view-config/tag 端点（缺口已报告），
    个人视图配置暂用 localStorage（stores/modules/pm.ts），不造死接口调用。 */
+
+/**
+ * 定时任务运维（20261128-chenweihua）：运行记录 + 人工重跑。
+ * 权限 pm:job:manage（仅超级管理员），重跑会触发全量快照，前端需二次确认。
+ */
+export const pmJobApi = {
+  runs: (days?: number) => request<Q[]>({ url: '/pm/admin/job/run', method: 'get', params: { days } }),
+  rerun: (name: string, date?: string) =>
+    request<number>({ url: `/pm/admin/job/${name}/rerun`, method: 'post', params: { date } })
+};

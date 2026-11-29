@@ -409,7 +409,7 @@ async function onBgUpload({ file }: { file: UploadFileInfo }) {
 
 /** 挂载时从后端加载配置，并行加载轮播图/应用分类/文件系统下拉数据 */
 onMounted(async () => {
-  const loaded = await initWorkbenchConfig();
+  const loaded = await initWorkbenchConfig(true);
   Object.assign(config, loaded);
   loadCarousels();
   loadClassifyOptions();

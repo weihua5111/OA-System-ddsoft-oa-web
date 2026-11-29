@@ -193,61 +193,6 @@ export function fetchTaskCompleteSub(id: string, resultId: string) {
   return request<void>({ url: '/oa/task/complete/sub', method: 'post', params: { id, resultId } });
 }
 
-// 项目管理 API
-
-/** 项目状态 */
-export type ProjectStatus = 'planning' | 'inProgress' | 'completed' | 'suspended';
-
-/** 项目数据 */
-export interface Project {
-  id: string;
-  name: string;
-  description: string;
-  status: ProjectStatus;
-  startDate: string;
-  endDate: string;
-  createBy: string;
-  createTime: string;
-  memberCount: number;
-  taskCount: number;
-}
-
-/** 项目阶段 */
-export interface ProjectStage {
-  id: string;
-  projectId: string;
-  stageName: string;
-  sort: number;
-}
-
-/** 项目列表响应 */
-export interface ProjectListResp {
-  list: Project[];
-  total: number;
-  pageNo: number;
-  pageSize: number;
-}
-
-/** 获取项目列表 */
-export function fetchProjectList(params?: {
-  keyword?: string;
-  status?: ProjectStatus;
-  pageNo?: number;
-  pageSize?: number;
-}) {
-  return request<ProjectListResp>({ url: '/oa/project/list', method: 'get', params });
-}
-
-/** 获取项目详情 */
-export function fetchProjectDetail(id: string) {
-  return request<Project>({ url: `/oa/project/detail/${id}`, method: 'get' });
-}
-
-/** 获取项目阶段列表 */
-export function fetchProjectStageList(projectId: string) {
-  return request<ProjectStage[]>({ url: `/oa/project/stage/list/${projectId}`, method: 'get' });
-}
-
 // 会议数据类型（接口实现已收敛到 views/_business/meeting；此处仅保留公共类型）
 
 /** 会议状态枚举 */
@@ -1471,10 +1416,7 @@ export function fetchTaskMiniExport(params?: TaskMiniQuery) {
   return request<Blob>({ url: '/oa/task/mini/export', method: 'get', params, responseType: 'blob' });
 }
 
-// 项目管理 API (从 views/oa/project/api.ts 导出)
-
-export * from '@/views/_business/oa/oa/project/types';
-export * from '@/views/_business/oa/oa/project/api';
+// 20261128-chenweihua：旧项目管理 API（views/oa/oa/project）已随旧项目模块下线，不再统一导出
 
 // 任务管理 API (统一导出)
 

@@ -524,8 +524,33 @@ export interface PmSearchHit {
   type: string;
   id: string;
   title: string;
+  /** 服务端已转义并用 <em> 包裹关键词；前端必须以 v-html 渲染且来源可信（见 PmSearchApplicationService.highlight） */
+  titleHtml?: string;
   projectId?: string;
   subtitle?: string;
+}
+
+/**
+ * 项目能力协商（20261128-chenweihua）
+ * 后端 GET /pm/project/{id}/capabilities 的响应；前端据此裁剪按钮/列/菜单，
+ * 避免「全按钮可见、点击 403」。perms 已展开通配符，非成员为空数组。
+ */
+export interface PmCapability {
+  projectId: string;
+  role: string | null;
+  visibility: 'public' | 'private' | 'secret' | string;
+  status: string;
+  perms: string[];
+  contentVisible: boolean;
+  writable: boolean;
+}
+
+export interface PmSearchResult {
+  total: number;
+  pageNum: number;
+  pageSize: number;
+  facets: Record<string, number>;
+  rows: PmSearchHit[];
 }
 
 export interface PmEvmSummary {

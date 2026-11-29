@@ -14,8 +14,8 @@ import { computed, onMounted, ref } from 'vue';
 import { NBadge, NButton, NEmpty, NIcon, NScrollbar, NTag } from 'naive-ui';
 import { ArrowForwardOutline, EllipsisVerticalOutline, PinOutline, TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
-import { mockNoticeList } from '../../../../project/project/panels/mock-data.ts';
-import type { NoticeItem } from '../../../../project/project/panels/mock-data.ts';
+import { mockNoticeList } from './mock-data';
+import type { NoticeItem } from './mock-data';
 
 interface Props {
   config?: Record<string, any>;

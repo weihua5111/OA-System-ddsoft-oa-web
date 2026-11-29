@@ -35,9 +35,9 @@ import { computed, ref, watch } from 'vue';
 import { NAlert, NButton, NDataTable, NEmpty, NInput, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { Icon } from '@iconify/vue';
-import { fetchMeetingList } from '@/service/api/project';
+import { fetchMeetingList, fetchProjectList } from '@/service/api/project';
 import { fetchNoticeList } from '@/service/api/notification';
-import { fetchContractList, fetchProjectList, fetchTaskList } from '@/service/api/oa';
+import { fetchContractList, fetchTaskList } from '@/service/api/oa';
 import { fetchEmployeePage } from '@/service/api/modules/personnel';
 
 const props = defineProps<{
@@ -160,7 +160,7 @@ const MODULE_REGISTRY: Record<
 
   /**
    * 项目管理
-   * 后端：OaProjectController - GET /oa/project/page
+   * 20261128-chenweihua：旧 /oa/project/list 已随旧项目模块下线，改走新 PM 项目分页
    */
   project: {
     moduleName: '项目',
@@ -168,13 +168,15 @@ const MODULE_REGISTRY: Record<
     placeholder: '搜索项目名称...',
     search: async params => {
       const res = await fetchProjectList({
-        projectName: params.keyword,
-        pageNum: params.page || 1,
+        keyword: params.keyword,
+        pageNo: params.page || 1,
         pageSize: params.pageSize || 10
-      } as any);
+      });
+      // PM 返回不分页壳（服务层已归一成数组），这里补齐选择器需要的字段
+      const rows = (res.data || []).map(p => ({ id: p.id, name: p.name, projectName: p.name }));
       return {
-        list: (res?.data?.records || res?.data?.list || []) as SearchResultItem[],
-        totalCount: res?.data?.total || res?.data?.totalCount
+        list: rows as unknown as SearchResultItem[],
+        totalCount: rows.length
       };
     },
     getId: item => String(item.projectId ?? item.id ?? ''),

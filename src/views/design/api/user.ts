@@ -1,8 +1,13 @@
-import request from '@/views/design/utils/request';
+import { request } from '@/service/request';
 
 /**
  * 用户相关 API
  * 20260129-陈伟华-使用与 trunk 项目相同的接口路径
+ *
+ * 20261128：原先自建 axios 实例（views/design/utils/request.ts）已退役，统一走 src/service/request。
+ * 拦截器会把 R 响应解包成内层 data（规则见 src/utils/response.ts），调用方请用 extractList / extractItem / isOk 处理。
+ * 待办（范围外）：getUserSelectorTree / getUserSelectorList / setUserFavcate / setUserSelectorOftenuser
+ * 与 @/service/api/systemDesign、@/service/api/im-contacts 重复，需统一到单一入口。
  */
 
 /**
@@ -74,11 +79,8 @@ export const shareSearchResult = (data: {
   docId?: string;
   content?: string;
 }) => {
-  return request.post('/admin/globalSearch/share', data, {
-    headers: {
-      'Content-Type': 'application/json'
-    }
-  });
+  // Content-Type 由请求层统一设置，无需手写
+  return request.post('/admin/globalSearch/share', data);
 };
 
 /**

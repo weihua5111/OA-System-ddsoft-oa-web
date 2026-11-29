@@ -6,6 +6,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { pmSearchApi } from '@/service/api/pm';
 import { useThemeStore } from '@/store/modules/theme';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { PmSearchHit } from '@/types/api/pm';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
 import {
@@ -42,6 +43,23 @@ const searchShow = ref(false);
 const keyword = ref('');
 const searching = ref(false);
 const searchFailed = ref(false);
+
+/**
+ * 20261128-chenweihua：标题高亮由服务端转义后返回（PmSearchApplicationService.highlight），
+ * 兜底路径必须自行转义——直接把原文塞进 v-html 等于给标题开了 XSS 入口。
+ */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function titleHtmlOf(hit: PmSearchHit): string {
+  return hit.titleHtml || escapeHtml(hit.title);
+}
 const hits = ref<PmSearchHit[]>([]);
 const total = ref(0);
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -57,7 +75,7 @@ async function runSearch() {
   searching.value = true;
   searchFailed.value = false;
   try {
-    const data = await pmSearchApi.search(kw, 1, 20);
+    const data = await pmSearchApi.search(kw, { pageNum: 1, pageSize: 20 });
     hits.value = data?.rows || [];
     total.value = Number(data?.total ?? 0);
   } catch {
@@ -245,7 +263,8 @@ onBeforeUnmount(() => {
             <button type="button" class="hit" @click="openHit(hit)">
               <span class="hit-type">{{ HIT_META[hit.type]?.label || hit.type }}</span>
               <span class="hit-body">
-                <span class="hit-title">{{ hit.title }}</span>
+                <!-- 服务端已转义关键词高亮，前端再过一次白名单（标题可能来自导入数据） -->
+                <span class="hit-title" v-html="sanitizeRichTextHtml(titleHtmlOf(hit))" />
                 <span v-if="hit.subtitle" class="hit-sub">{{ hitSubtitle(hit) }}</span>
               </span>
               <span class="hit-enter">打开</span>

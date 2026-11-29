@@ -606,7 +606,10 @@ async function loadPrologueList() {
           p.conditionType !== undefined ? conditionTypeOptions.find(c => c.value === p.conditionType)?.label || '' : ''
       }));
     }
-  } catch {}
+  } catch (error) {
+    // 失败保留空列表；全局错误提示由请求层统一弹出，这里只留痕
+    console.warn('[im-settings] 加载开场白话术失败', error);
+  }
 }
 
 function editPrologue(row: PrologueItem) {
@@ -651,7 +654,10 @@ async function loadReplyList() {
   try {
     const res = await fetchGetReplyList();
     if (res) chatReplyList.value = res;
-  } catch {}
+  } catch (error) {
+    // 失败保留空列表；全局错误提示由请求层统一弹出，这里只留痕
+    console.warn('[im-settings] 加载自动回复失败', error);
+  }
 }
 
 function editReply(row: ChatReplyItem) {
@@ -694,7 +700,10 @@ async function loadPromptList() {
   try {
     const res = await fetchGetPromptList();
     if (res) promptList.value = res;
-  } catch {}
+  } catch (error) {
+    // 失败保留空列表；全局错误提示由请求层统一弹出，这里只留痕
+    console.warn('[im-settings] 加载输入提示失败', error);
+  }
 }
 
 function editPrompt(row: PromptItem) {
