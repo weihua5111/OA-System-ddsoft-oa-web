@@ -135,19 +135,20 @@ export function warmOaOfficeShell(fileName?: string): void {
     // 移出视口而不是 display:none：后者在部分浏览器里会推迟 iframe 内的加载，预热就白做了
     frame.style.cssText =
       'position:fixed;left:-9999px;top:0;width:320px;height:240px;border:0;opacity:0;pointer-events:none;';
-    const done = (): void => {
+    let timer = 0;
+    function done(): void {
       window.clearTimeout(timer);
       window.removeEventListener('message', onMessage);
       frame.remove();
-    };
-    const onMessage = (event: MessageEvent): void => {
+    }
+    function onMessage(event: MessageEvent): void {
       if (event.origin !== window.location.origin || event.source !== frame.contentWindow) return;
       if ((event.data as { type?: string } | null)?.type !== 'oa-office:warmed') return;
       window.removeEventListener('message', onMessage);
       window.clearTimeout(timer);
       timer = window.setTimeout(done, OA_WARM_LINGER_MS);
-    };
-    let timer = window.setTimeout(done, OA_WARM_TIMEOUT_MS);
+    }
+    timer = window.setTimeout(done, OA_WARM_TIMEOUT_MS);
     window.addEventListener('message', onMessage);
     frame.src = `/oa-office/${app}/?embedded=1&warm=1`;
     document.body.appendChild(frame);

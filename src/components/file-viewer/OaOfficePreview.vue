@@ -10,7 +10,7 @@
  * 跨源拿不到 cookie；dev 由 Vite 代理 /oa-office，生产由 nginx 静态托管同一子路径。</p>
  *
  * <p>【预检与 iframe 为什么并行】后端只判配置、不探活静态产物，available=true 不代表
- * 编辑器真的在；但预检要等两个往返，串在 iframe 之前就是白等（最坏 900ms）。
+ * 编辑器真的在；但预检本身要等一个往返，串在 iframe 之前就是白等（最坏 900ms）。
  * 现在 iframe 立刻开始加载，预检只作「可能不可用」的快速预警：失败后给 3 秒宽限，
  * 到期仍未就绪才判失败并交给级联链 —— 错误页（404/502）同样触发 load，只看 load 判不出真假。
  * 桥接层一旦报就绪，一律以就绪为准（慢半拍的预检不能把能用的编辑器挡在错误页上）。</p>
@@ -80,8 +80,10 @@ const PROBE_TIMEOUT = 900;
 // 而错误页（404/502、SPA 回落页）同样会触发 load，看 load 判不出真假。
 // 两者叠加，只有「宽限窗口到期仍未就绪」才判失败：比原来 900ms 一刀切更不容易误杀。
 const PROBE_GRACE = 3000;
-// 并行验证的第二个资源：入口页引了它不等于文件真的可取（产物不全时脚本 404）
-const BRIDGE_PATH = '/oa-office/common/oa-bridge.js';
+// 首屏包引用的判定：产物在位时入口页一定引着 core/app 的 bundle（tools/bundle.mjs 生成）。
+// 【为什么不再单取 oa-bridge.js】它已被并进 app.bundle，页面上并不单独加载那个源文件，
+// 单独取它既证明不了通道可用，还会每次白下 60KB。
+const BUNDLE_REF = /(?:core|app)\.bundle\./;
 // 探活已经排除服务不可达；剩下是编辑器初始化与大文件解析，保留较长兜底
 const READY_TIMEOUT = 60_000;
 // 主动刷盘（提交/暂存前）的超时：docx 序列化 + 上传 + 值同步，大文档也要给足时间
@@ -292,12 +294,11 @@ async function runProbe(): Promise<void> {
   probing.value = true;
   let available = false;
   try {
-    const init: RequestInit = { cache: 'no-store' };
-    // 入口页与桥接脚本并行取，共用同一个 900ms 闸门；任一缺失都算通道不可用
+    // 只取入口页（3~5KB，带校验器所以多数时候是 304）：SPA fallback 也会回 200 的主应用首页，
+    // 所以必须确认拿到的是引了首屏包的 oa-office 入口页。
     const work = (async () => {
-      const [entryRes, bridgeRes] = await Promise.all([fetch(probeUrl.value, init), fetch(BRIDGE_PATH, init)]);
-      // SPA fallback 也会返回 200 的主应用首页，必须确认拿到的是接了桥接层的入口页
-      return entryRes.ok && bridgeRes.ok && (await entryRes.text()).includes('oa-bridge.js');
+      const res = await fetch(probeUrl.value, { cache: 'no-cache' });
+      return res.ok && BUNDLE_REF.test(await res.text());
     })();
     // 20261111-chenweihua：超时只「判失败」，不取消请求。
     // 原先用 AbortController 掐掉，控制台必然红字 net::ERR_ABORTED（哪怕 catch 已吞掉异常），
@@ -430,6 +431,7 @@ function handleReady() {
     watchdog = null;
   }
   // 一行现场耗时：与桥接层的 document / open 埋点一起看，就能分清慢在资源、文档下载还是排版
+  // eslint-disable-next-line no-console
   console.info(`[oa-office·就绪] ${Math.round(performance.now() - mountedAt)}ms`, hostMetrics());
 }
 
