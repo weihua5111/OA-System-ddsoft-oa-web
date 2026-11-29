@@ -2239,3 +2239,11 @@ __pycache__/
 .work/
 .qoder-cn/
 /public/umoteam-editor-external/
+
+######################################################################
+# 20261129-chenweihua：doc/ 与 docs/ 不纳入版本库，仅保留在本地。
+# 历史提交已从全部分支与标签清除；此处加规则防止 git add -A 误提交。
+/docs/
+/doc/
+*/doc/
+*/docs/
