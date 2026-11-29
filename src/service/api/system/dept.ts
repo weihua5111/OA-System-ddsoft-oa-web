@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { dedupeInFlight } from '@/utils/request-dedupe';
 
 /** 获取部门列表 */
 export function fetchGetDeptList(params?: Api.System.DeptSearchParams) {
@@ -95,9 +96,12 @@ export function fetchGetDeptSelect() {
 export function fetchGetDeptTree(params?: { parentId?: number | null }) {
   // 如果 parentId 为 null 或 undefined，不传递该参数
   const requestParams = params?.parentId != null ? params : undefined;
-  return request<Api.Common.CommonTreeRecord>({
-    url: '/system/dept/lazyTree',
-    method: 'get',
-    params: requestParams
-  });
+  // 同一父节点可能被多个选择器同时展开；仅合并进行中的请求，参数不同则不共用
+  return dedupeInFlight(`dept-tree:${params?.parentId ?? 'root'}`, () =>
+    request<Api.Common.CommonTreeRecord>({
+      url: '/system/dept/lazyTree',
+      method: 'get',
+      params: requestParams
+    })
+  );
 }

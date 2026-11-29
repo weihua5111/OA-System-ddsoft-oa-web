@@ -1,6 +1,7 @@
 /** 轮播图管理 API，行为与旧轮播图模块保持一致。 */
 import { request } from '@/service/request';
 import { type FileInfo, uploadFile } from '@/service/api/system/personal-setting';
+import { dedupeInFlight } from '@/utils/request-dedupe';
 import type { CarouselSaveParams, HomeCarousel } from '@/types/api/carousel';
 
 const BASE_URL = '/carousel';
@@ -84,7 +85,8 @@ export async function fetchAllCarousels(params: CarouselQuery = {}) {
 }
 
 export function fetchActiveCarousels() {
-  return fetchAllCarousels({ status: 1 });
+  // 多个配置页可能同时读取启用中的轮播；仅合并进行中的请求，不缓存结果
+  return dedupeInFlight('active-carousels', () => fetchAllCarousels({ status: 1 }));
 }
 
 export async function fetchCarouselList(params: CarouselQuery = {}) {

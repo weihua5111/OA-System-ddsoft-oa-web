@@ -9,6 +9,7 @@
  * 技术栈: Vue 3 Composition API + TypeScript
  */
 import { request } from '@/service/request';
+import { dedupeInFlight } from '@/utils/request-dedupe';
 
 // 类型定义
 
@@ -306,10 +307,13 @@ export async function markAllMessageAsRead() {
  * 返回纯数字
  */
 export async function fetchMessageStatistics() {
-  const response = await request<number>({
-    url: '/admin/oanotice/findUnReadCount',
-    method: 'get'
-  });
+  // 通知页、顶栏角标、store 初始化可能同时取未读数；仅合并进行中的请求，不缓存结果
+  const response = await dedupeInFlight('message-statistics', () =>
+    request<number>({
+      url: '/admin/oanotice/findUnReadCount',
+      method: 'get'
+    })
+  );
   const count = Number(response.data) || 0;
   return {
     ...response,

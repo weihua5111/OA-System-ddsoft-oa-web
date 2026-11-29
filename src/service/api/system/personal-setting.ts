@@ -1,12 +1,16 @@
 import { request } from '@/service/request';
+import { dedupeInFlight } from '@/utils/request-dedupe';
 import { assertUploadableFile } from '@/utils/upload-guard';
 
 /** 获取系统设置数据 */
 export function fetchGetSystemConfig() {
-  return request<defs.flowengine.SystemConfig>({
-    url: '/system/config/getSystemConfig',
-    method: 'get'
-  });
+  // 多个设置模块可能同时读取同一份配置；仅合并进行中的请求，不缓存结果，保存后仍读到最新值
+  return dedupeInFlight('system-config', () =>
+    request<defs.flowengine.SystemConfig>({
+      url: '/system/config/getSystemConfig',
+      method: 'get'
+    })
+  );
 }
 
 /** 保存系统基础设置（首页Logo/水印/系统配置等） */

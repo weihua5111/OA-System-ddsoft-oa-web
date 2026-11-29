@@ -7,6 +7,7 @@
  * - AppController: /sys/app (应用管理)
  */
 import { request } from '@/service/request';
+import { dedupeInFlight } from '@/utils/request-dedupe';
 
 /** 类型定义 */
 
@@ -188,11 +189,14 @@ export interface BtnConfig {
  * @param params - 查询参数 { groupName?, parentId? }
  */
 export function fetchAppGroupTree(params?: { groupName?: string; parentId?: string }) {
-  return request<AppGroup[]>({
-    url: '/sys/appClassify/getTree',
-    method: 'post',
-    data: params || {}
-  });
+  // 同一分类树可能被多个选择器同时读取；仅合并进行中的请求，参数不同则不共用
+  return dedupeInFlight(`app-group-tree:${params?.groupName ?? ''}:${params?.parentId ?? ''}`, () =>
+    request<AppGroup[]>({
+      url: '/sys/appClassify/getTree',
+      method: 'post',
+      data: params || {}
+    })
+  );
 }
 
 /**
