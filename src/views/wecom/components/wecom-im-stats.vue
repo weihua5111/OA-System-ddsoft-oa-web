@@ -42,14 +42,25 @@ async function load() {
 }
 
 function startPoll() {
-  void load();
+  // 标签页隐藏时不发请求：后台标签每 15s 拉一次监控数据纯属浪费，
+  // 回到前台由 visibilitychange 恢复，用户看到的是最新数据。
+  if (typeof document !== 'undefined' && document.hidden) return;
+  load().catch(() => undefined);
   clearInterval(timer);
-  timer = setInterval(() => void load(), 15000);
+  timer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    load().catch(() => undefined);
+  }, 15000);
 }
 
 function stopPoll() {
   clearInterval(timer);
   timer = undefined;
+}
+
+function onVisibilityChange() {
+  if (typeof document !== 'undefined' && document.hidden) stopPoll();
+  else if (props.active !== false) startPoll();
 }
 
 watch(
@@ -63,9 +74,13 @@ watch(
 
 onMounted(() => {
   if (props.active !== false) startPoll();
+  document.addEventListener('visibilitychange', onVisibilityChange);
 });
 
-onUnmounted(stopPoll);
+onUnmounted(() => {
+  stopPoll();
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+});
 </script>
 
 <template>

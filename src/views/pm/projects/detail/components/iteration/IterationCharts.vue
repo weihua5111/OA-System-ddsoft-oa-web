@@ -2,9 +2,9 @@
 // 20261127-chenweihua：迭代燃尽（快照实际线+理想线，工时/点数切换）+ 速度柱状（近3个已关闭迭代）。
 // 理想线单位=容量口径（点数优先），切到另一单位时隐藏理想线避免误读；明暗切换重绘
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import * as echarts from 'echarts';
 import { pmIterationApi } from '@/service/api/pm';
 import { useThemeStore } from '@/store/modules/theme';
+import * as echarts from '@/utils/echarts';
 import type { PmIteration } from '@/types/api/pm';
 import { pmCall } from '../f7Request';
 

@@ -224,8 +224,8 @@ onMounted(async () => {
       // 指定版本：先设置 currentVersion，避免 loadVersions 把它冲掉
       currentVersion.value = versionFromQuery;
     }
-    await loadFormDetail();
-    await loadVersions();
+    // 表单详情与版本列表互不依赖，并行加载；后续步骤仍等两者都完成
+    await Promise.all([loadFormDetail(), loadVersions()]);
     // 加载已保存的表单内容到 fc-designer（关键：页面刷新/初次进入时必须恢复）
     // 强制从后端获取，不使用 localStorage 草稿 —— 后端是唯一权威
     await loadInitialContent(hasSpecifiedVersion ? versionFromQuery : undefined);

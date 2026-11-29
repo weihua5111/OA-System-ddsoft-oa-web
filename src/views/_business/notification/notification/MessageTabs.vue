@@ -184,8 +184,8 @@ const tabs = computed(() => [
 const totalBadge = computed(() => counts.unread + counts.flowTodo + counts.carbonCopy);
 
 onMounted(async () => {
-  await refreshCounts();
-  await refreshPopup();
+  // 计数与弹窗数据互不依赖，并行加载
+  await Promise.all([refreshCounts(), refreshPopup()]);
 });
 </script>
 

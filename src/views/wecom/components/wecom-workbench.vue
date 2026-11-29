@@ -13,14 +13,13 @@ import { fetchCarouselById } from '@/service/api/carousel';
 // request 包装器把 data 推断为 any，接口返回须显式标注契约类型，否则 lambda 参数触发 TS7006
 import { type AppClassify, fetchGetAllAppClassifyList } from '@/service/api/app-classify';
 // 常用应用/系统应用取 /app-admin 应用列表（与 wecom-apps 独立页同一接口）
-import { type App as AdminApp, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
+import { type App as AdminApp } from '@/service/api/system/app-admin';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import { fetchInfoColumnCounts } from '@/service/api/info/interaction';
 import type { InfoArticle } from '@/service/api/info/types';
 import { fileChildren, fileFolders, fileList } from '@/service/api/filemanager';
 // 待办/已办/抄送三个一级 tab 复用 /workflow/workflow/approval 同名 tab 的取数接口与跳转规则
 import { type FlowApprovalData, fetchCCList, fetchDoneList, fetchTodoList } from '@/service/api/workflow/tableFlowData';
-import { fetchApprovalCounts } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
 import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
 // 应用点击与 wecom-apps、app-admin「查看」同入口，链接解析规则收口在 utils/app-link
@@ -39,6 +38,7 @@ import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
 // 分类图标与菜单图标同源（在线图标/图标库/本地上传），由 SmartIcon 渲染 sys_app_classify.icon 编码值
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
+import { fetchAppSimpleListShared, fetchApprovalCountsShared } from '../composables/shared-request';
 // 待办卡列表/角标/占比饼图均取 /workflow 真实接口数据，data.ts 仅 TodoOrigin 类型仍被饼图使用
 import { type TodoOrigin } from '../data';
 import { type WeatherMeta, fetchWeatherMeta, formatToday } from '../utils/weather';
@@ -380,7 +380,7 @@ async function loadFlowTodos(tab: TodoReadFilter) {
 async function loadFlowTabCounts() {
   const userId = authStore.userInfo?.user?.userId;
   try {
-    const { data, error } = await fetchApprovalCounts(userId ? String(userId) : undefined);
+    const { data, error } = await fetchApprovalCountsShared(userId ? String(userId) : undefined);
     if (error || !data) return;
     flowTabCounts.value = {
       todo: Number(data[FLOW_TAB_COUNT_KEY.todo]) || 0,
@@ -828,8 +828,10 @@ function openApp(app: AppView) {
  * 20261105-chenweihua：统一加载四个动态区块（依赖 wbConfig 已从后端加载完成）：
  * 1. GET 全量应用分类 → id→分类名映射（信息栏目 tab 标题回显）
  * 2. 20261118：一次拉取 /app-admin 应用列表 → id→应用映射（常用应用/系统应用共用）
- * 3. 信息栏目勾选的分类 → 生成 tabs 并加载默认栏目文章
- * 4. 常用资料勾选项 → 文件系统回查文件夹/文件信息（loadMaterials）
+ * 3. 信息栏目勾选的分类 → 生成 tabs 并加载默认栏目文章与未读数
+ *
+ * 常用资料、两个轮播只依赖 wbConfig，不依赖分类映射，已移到 onMounted 的配置回调里
+ * 与本函数并行发起，避免挂在分类请求之后被串行拖慢。
  */
 async function loadDynamicSections() {
   const cfg = wbConfig.value;
@@ -840,7 +842,7 @@ async function loadDynamicSections() {
       console.error('[Workbench] 应用分类名称加载失败:', err);
       return null;
     }),
-    fetchGetAppSimpleList().catch(err => {
+    fetchAppSimpleListShared().catch(err => {
       console.error('[Workbench] 应用列表加载失败:', err);
       return null;
     })
@@ -889,16 +891,6 @@ async function loadDynamicSections() {
   loadNoticeArticles();
   // 角标取的是「当前用户在各栏目的未读数」，一次接口覆盖全部栏目，不随 tab 切换变化
   loadNoticeColumnUnread();
-
-  // 4. 常用资料
-  loadMaterials();
-
-  // 5. 20261105-chenweihua：信息栏目轮播必须在 wbConfig 就绪后取（noticeCarouselId 来自后端配置），
-  //    取到帧之后再启动自动播放；未绑定/无图片时帧列表为空，模板整块轮播不渲染
-  await loadBoundNoticeCarouselSlides();
-  startNoticeCarousel();
-  // 20261109-chenweihua：流程任务与角标不依赖这些区块，改由 onMounted 并行发起 ——
-  // 挂在末尾时，前面任何一个串行请求变慢都会把待办列表一起拖住。
 }
 
 onMounted(() => {
@@ -908,12 +900,18 @@ onMounted(() => {
   }, 1000);
   // 20261109-chenweihua：角标/饼图与工作台配置无关，挂载即发，和审批中心同一时刻取数
   loadFlowTabCounts();
-  // 20261109-chenweihua：待办列表只依赖卡片开关，不能挂在动态区块那串 await 之后
+  // 配置就绪后，所有只依赖配置的区块同时发起；分类映射只被信息栏目 tabs 依赖，单独一条链。
   ensureWorkbenchConfig().then(config => {
     wbConfig.value = config;
     // 与配置同一批次赋值，Vue 合并为一次渲染，避免「先全显再隐藏」的中间态
     configReady.value = true;
+
     if (config.todoCalendarCard) loadFlowTodos(todoReadFilter.value);
+    // 轮播横幅的 carouselId 来自配置，必须在这里取；原先挂在配置之外导致永远读到默认 null。
+    loadBoundCarouselSlides();
+    // 信息栏目轮播：取帧后再启动自动播放（未绑定时帧列表为空，模板不渲染）
+    loadBoundNoticeCarouselSlides().then(startNoticeCarousel);
+    loadMaterials();
     loadDynamicSections();
   });
   // 搜索轮播：5 秒自动切换（首图就绪前暂停，避免慢网络下切换落到还没下载的张上）
@@ -921,9 +919,7 @@ onMounted(() => {
     if (!carouselRevealed.value || carouselSlides.value.length < 2) return;
     carouselIndex.value = (carouselIndex.value + 1) % carouselSlides.value.length;
   }, 5000);
-  // 轮播横幅：若已绑定轮播图则优先加载其图片（无绑定则直接用默认静态图）
-  loadBoundCarouselSlides();
-  // 加载搜索历史
+  // 加载搜索历史（不依赖配置，挂载即可）
   loadSearchHistory();
   // 天气/定位为外部接口，失败静默降级（weatherMeta 保持 null，对应 UI 自动隐藏）
   // 20260822-性能优化-登录后请求削峰：天气/定位是纯装饰信息（且 weather.ts 内部有

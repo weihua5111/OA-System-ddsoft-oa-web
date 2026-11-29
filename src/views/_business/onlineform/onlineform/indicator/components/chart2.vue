@@ -6,7 +6,7 @@
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NAlert, NCard, NIcon, NSpace, NText } from 'naive-ui';
-import * as echarts from 'echarts';
+import * as echarts from '@/utils/echarts';
 
 interface Props {
   /** 指标对象 */

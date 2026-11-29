@@ -84,11 +84,11 @@ export function createCtTask(cmd: CtTaskCreateCmd): Promise<string> {
 }
 
 export function updateCtTask(cmd: CtTaskUpdateCmd): Promise<void> {
-  return ctReq<null>({ url: '/oa/ct/task/update', method: 'put', data: cmd });
+  return ctReq<void>({ url: '/oa/ct/task/update', method: 'put', data: cmd });
 }
 
 export function deleteCtTasks(ids: string[]): Promise<void> {
-  return ctReq<null>({ url: `/oa/ct/task/delete/${ids.join(',')}`, method: 'delete' });
+  return ctReq<void>({ url: `/oa/ct/task/delete/${ids.join(',')}`, method: 'delete' });
 }
 
 export function copyCtTask(id: string): Promise<string> {
@@ -96,28 +96,28 @@ export function copyCtTask(id: string): Promise<string> {
 }
 
 export function assignCtTask(id: string, newOwnerId: string): Promise<void> {
-  return ctReq<null>({ url: `/oa/ct/task/assign/${id}`, method: 'put', params: { newOwnerId } });
+  return ctReq<void>({ url: `/oa/ct/task/assign/${id}`, method: 'put', params: { newOwnerId } });
 }
 
 /** 状态流转唯一入口（守卫服务端装配，拒绝原因由后端 msg 给出） */
 export function transitCtTask(id: string, toCode: string): Promise<void> {
-  return ctReq<null>({ url: `/oa/ct/task/transit/${id}`, method: 'put', params: { toCode } });
+  return ctReq<void>({ url: `/oa/ct/task/transit/${id}`, method: 'put', params: { toCode } });
 }
 
 export function updateCtProgress(id: string, value: number): Promise<void> {
-  return ctReq<null>({ url: `/oa/ct/task/progress/${id}`, method: 'put', params: { value } });
+  return ctReq<void>({ url: `/oa/ct/task/progress/${id}`, method: 'put', params: { value } });
 }
 
 export function blockCtTask(id: string, reason?: string): Promise<void> {
-  return ctReq<null>({ url: `/oa/ct/task/block/${id}`, method: 'put', params: { reason } });
+  return ctReq<void>({ url: `/oa/ct/task/block/${id}`, method: 'put', params: { reason } });
 }
 
 export function unblockCtTask(id: string): Promise<void> {
-  return ctReq<null>({ url: `/oa/ct/task/unblock/${id}`, method: 'put' });
+  return ctReq<void>({ url: `/oa/ct/task/unblock/${id}`, method: 'put' });
 }
 
 export function moveCtTask(id: string, parentId?: string): Promise<void> {
-  return ctReq<null>({ url: `/oa/ct/task/move/${id}`, method: 'put', params: { parentId } });
+  return ctReq<void>({ url: `/oa/ct/task/move/${id}`, method: 'put', params: { parentId } });
 }
 
 export function fetchCtLayer(setId?: string, parentId?: string): Promise<CtTask[]> {
@@ -140,7 +140,7 @@ export function addCtDependency(params: {
 }
 
 export function removeCtDependency(id: string): Promise<void> {
-  return ctReq<null>({ url: `/oa/ct/task/dependency/${id}`, method: 'delete' });
+  return ctReq<void>({ url: `/oa/ct/task/dependency/${id}`, method: 'delete' });
 }
 
 export function fetchCtPredecessors(taskId: string): Promise<CtDependency[]> {

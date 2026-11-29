@@ -5,7 +5,7 @@
  * 使用 ECharts 显示年度合同量柱状图
  */
 import { onMounted, onUnmounted, ref, watch } from 'vue';
-import * as echarts from 'echarts';
+import * as echarts from '@/utils/echarts';
 
 interface Props {
   /** 年份 */

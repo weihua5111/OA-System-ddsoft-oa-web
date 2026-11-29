@@ -48,14 +48,8 @@ const {
 
 // 组件挂载时加载数据
 onMounted(async () => {
-  // 加载快捷应用
-  await loadQuickApps('pc');
-
-  // 加载最近使用应用
-  await loadRecentApps('pc', 20);
-
-  // 加载我的应用
-  await loadMyApps();
+  // 三份应用列表互不依赖，并行加载；角标需等快捷应用回来取 id
+  await Promise.all([loadQuickApps('pc'), loadRecentApps('pc', 20), loadMyApps()]);
 
   // 加载应用角标
   const appIds = quickApps.value.map(app => app.appId);

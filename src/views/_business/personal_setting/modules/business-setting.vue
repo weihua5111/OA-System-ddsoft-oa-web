@@ -156,81 +156,55 @@ const currentSelectIndex = ref(0);
 // 选项加载
 
 async function loadOptions() {
-  try {
-    // 公司选项
-    const treeRes = await setSystemApi.treeData({ type: '1', isAll: true });
-    if (treeRes?.data) {
-      companyOptions.value = treeRes.data.map((item: any) => ({
-        label: item.name || item.label,
-        value: item.id || item.value
-      }));
-    }
+  // 这些字典选项彼此无依赖，并发加载；单项失败不拖垮其它选项。
+  // 原先串行 await 11 个接口，首屏要等 11 个 RTT，慢且任一失败会中断后续。
+  const [
+    treeRes,
+    roleRes,
+    homeSpecialRes,
+    homeColRes,
+    homeTypeRes,
+    artSpecialRes,
+    artColRes,
+    artTypeRes,
+    specSpecialRes,
+    specColRes,
+    specTypeRes
+  ] = await Promise.all([
+    setSystemApi.treeData({ type: '1', isAll: true }).catch(() => null),
+    setSystemApi.findList({}).catch(() => null),
+    getSubclassListValue({ value: 'commenthtmlProjecttype' }).catch(() => null),
+    getSubclassListValue({ value: 'columnshowarticle' }).catch(() => null),
+    getSubclassListValue({ value: 'commenthtmlProjectgenre' }).catch(() => null),
+    getSubclassListValue({ value: 'detailsofcolumnstype' }).catch(() => null),
+    getSubclassListValue({ value: 'detailsofcolumnsticle' }).catch(() => null),
+    getSubclassListValue({ value: 'detailsofcolumnsgenre' }).catch(() => null),
+    getSubclassListValue({ value: 'Projectdetailstype' }).catch(() => null),
+    getSubclassListValue({ value: 'Projectdetailsticle' }).catch(() => null),
+    getSubclassListValue({ value: 'Projectdetailsgenre' }).catch(() => null)
+  ]);
 
-    // 角色选项
-    const roleRes = await setSystemApi.findList({});
-    if (roleRes?.data) {
-      roleUserOptions.value = roleRes.data.map((item: any) => ({
-        label: item.name,
-        value: item.id
-      }));
-    }
-
-    // 首页专题类型
-    const homeSpecialRes = await getSubclassListValue({ value: 'commenthtmlProjecttype' });
-    if (homeSpecialRes?.data) {
-      homeSpecialTypeOptions.value = homeSpecialRes.data;
-    }
-
-    // 首页栏目
-    const homeColRes = await getSubclassListValue({ value: 'columnshowarticle' });
-    if (homeColRes?.data) {
-      homeColumnOptions.value = homeColRes.data;
-    }
-
-    // 首页类型
-    const homeTypeRes = await getSubclassListValue({ value: 'commenthtmlProjectgenre' });
-    if (homeTypeRes?.data) {
-      homeTypeOptions.value = homeTypeRes.data;
-    }
-
-    // 文章专题类型
-    const artSpecialRes = await getSubclassListValue({ value: 'detailsofcolumnstype' });
-    if (artSpecialRes?.data) {
-      articleSpecialTypeOptions.value = artSpecialRes.data;
-    }
-
-    // 文章栏目
-    const artColRes = await getSubclassListValue({ value: 'detailsofcolumnsticle' });
-    if (artColRes?.data) {
-      articleColumnOptions.value = artColRes.data;
-    }
-
-    // 文章类型
-    const artTypeRes = await getSubclassListValue({ value: 'detailsofcolumnsgenre' });
-    if (artTypeRes?.data) {
-      articleTypeOptions.value = artTypeRes.data;
-    }
-
-    // 专题专题类型
-    const specSpecialRes = await getSubclassListValue({ value: 'Projectdetailstype' });
-    if (specSpecialRes?.data) {
-      specialOptions.value = specSpecialRes.data;
-    }
-
-    // 专题栏目
-    const specColRes = await getSubclassListValue({ value: 'Projectdetailsticle' });
-    if (specColRes?.data) {
-      specialColumnOptions.value = specColRes.data;
-    }
-
-    // 专题类型
-    const specTypeRes = await getSubclassListValue({ value: 'Projectdetailsgenre' });
-    if (specTypeRes?.data) {
-      specialTypeOptions.value = specTypeRes.data;
-    }
-  } catch (error) {
-    console.error('加载选项失败', error);
+  if (treeRes?.data) {
+    companyOptions.value = treeRes.data.map((item: any) => ({
+      label: item.name || item.label,
+      value: item.id || item.value
+    }));
   }
+  if (roleRes?.data) {
+    roleUserOptions.value = roleRes.data.map((item: any) => ({
+      label: item.name,
+      value: item.id
+    }));
+  }
+  if (homeSpecialRes?.data) homeSpecialTypeOptions.value = homeSpecialRes.data;
+  if (homeColRes?.data) homeColumnOptions.value = homeColRes.data;
+  if (homeTypeRes?.data) homeTypeOptions.value = homeTypeRes.data;
+  if (artSpecialRes?.data) articleSpecialTypeOptions.value = artSpecialRes.data;
+  if (artColRes?.data) articleColumnOptions.value = artColRes.data;
+  if (artTypeRes?.data) articleTypeOptions.value = artTypeRes.data;
+  if (specSpecialRes?.data) specialOptions.value = specSpecialRes.data;
+  if (specColRes?.data) specialColumnOptions.value = specColRes.data;
+  if (specTypeRes?.data) specialTypeOptions.value = specTypeRes.data;
 }
 
 // 用户选择器方法
@@ -837,8 +811,8 @@ async function loadAllData() {
 // 初始化
 
 onMounted(async () => {
-  await loadOptions();
-  await loadAllData();
+  // 选项与业务数据互不依赖，并行加载（各自内部已做失败隔离）
+  await Promise.all([loadOptions(), loadAllData()]);
 });
 </script>
 

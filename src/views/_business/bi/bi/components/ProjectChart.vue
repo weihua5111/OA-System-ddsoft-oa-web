@@ -6,8 +6,8 @@
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard, NEmpty, NGi, NGrid, NSpin, NTabPane, NTabs } from 'naive-ui';
-import * as echarts from 'echarts';
 import type { TooltipComponentFormatterCallbackParameters } from 'echarts';
+import * as echarts from '@/utils/echarts';
 import type { ProjectCategoryStats, ProjectProgressStats, ProjectStatusStats, ProjectTrendData } from '@/types/api/bi';
 
 interface Props {

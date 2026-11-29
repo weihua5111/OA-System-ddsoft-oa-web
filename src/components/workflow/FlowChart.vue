@@ -11,8 +11,8 @@
  */
 import { defineOptions } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import * as echarts from 'echarts';
 import type { EChartsOption } from 'echarts';
+import * as echarts from '@/utils/echarts';
 
 const props = withDefaults(defineProps<Props>(), {
   type: 'bar',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261127-chenweihua：echarts 容器——ResizeObserver 同时盯宽高，option 变化整体重绘
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import * as echarts from 'echarts';
+import * as echarts from '@/utils/echarts';
 
 const props = withDefaults(defineProps<{ option: echarts.EChartsOption; height?: number }>(), { height: 240 });
 

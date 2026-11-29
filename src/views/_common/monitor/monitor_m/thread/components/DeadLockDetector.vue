@@ -12,7 +12,6 @@ import { h, onMounted, onUnmounted } from 'vue';
 import { NAlert, NButton, NCard, NDataTable, NDivider, NEmpty, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { AlertCircleOutline, RefreshOutline } from '@vicons/ionicons5';
-import * as echarts from 'echarts';
 import type { TooltipComponentFormatterCallbackParameters } from 'echarts';
 import type { ProjectType } from '@/service/api/monitor';
 import {
@@ -22,6 +21,7 @@ import {
   fetchDeadLockDetection,
   threadStateMap
 } from '@/service/api/monitor/thread';
+import * as echarts from '@/utils/echarts';
 
 // 生命周期
 const props = defineProps<{

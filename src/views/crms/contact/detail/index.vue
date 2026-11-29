@@ -93,11 +93,10 @@ async function loadContact(): Promise<void> {
   loading.value = true;
   try {
     contact.value = await crmContactApi.detail(contactId.value);
-    // 20261030-chenweihua：任务挂在客户上，取任务要等联系人（拿客户 id）回来
-    await loadTasks();
+    // 20261030-chenweihua：任务挂在客户上，取任务要等联系人（拿客户 id）回来；
+    // 资料变更流水与跟进只需 contactId，与任务无依赖，三者一起并行
     // 20261102-chenweihua（BP-12）：资料变更流水与跟进一起进「联系人动态」
-    await loadOpLogs();
-    await loadFollowups();
+    await Promise.all([loadTasks(), loadOpLogs(), loadFollowups()]);
   } catch {
     // 20261028-chenweihua：请求层已把失败冒到全局提示；这里保留原数据不塞空对象。
   } finally {

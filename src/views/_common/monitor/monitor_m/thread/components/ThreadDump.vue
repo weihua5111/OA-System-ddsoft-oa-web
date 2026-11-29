@@ -26,7 +26,6 @@ import {
 } from 'naive-ui';
 import type { NTagType } from 'naive-ui';
 import { CopyOutline, DownloadOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
-import * as echarts from 'echarts';
 import type { ProjectType } from '@/service/api/monitor';
 import {
   type ThreadInfo,
@@ -37,6 +36,7 @@ import {
   fetchThreadStack,
   threadStateMap
 } from '@/service/api/monitor/thread';
+import * as echarts from '@/utils/echarts';
 
 const props = defineProps<{
   project: ProjectType;

@@ -56,7 +56,6 @@ import {
   ServerOutline,
   TimerOutline
 } from '@vicons/ionicons5';
-import * as echarts from 'echarts';
 import {
   type ApiResponseTime,
   type ConnectionPool,
@@ -78,6 +77,7 @@ import {
 
 // 新增：导入组件
 import type { AlertConfig } from '@/service/api/monitor/alert';
+import * as echarts from '@/utils/echarts';
 import WebSocketMonitor from '../components/WebSocketMonitor.vue';
 import LogViewer from '../components/LogViewer.vue';
 import AlertPanel from '../components/AlertPanel.vue';

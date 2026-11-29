@@ -10,8 +10,8 @@ import { defineOptions } from 'vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard, NSpin } from 'naive-ui';
 import type { EChartsOption, TooltipComponentFormatterCallbackParameters } from 'echarts';
-import * as echarts from 'echarts';
 import type { AlertThreshold, SystemMetrics } from '@/service/api/system-compare';
+import * as echarts from '@/utils/echarts';
 
 const props = withDefaults(defineProps<Props>(), {
   systems: () => [],

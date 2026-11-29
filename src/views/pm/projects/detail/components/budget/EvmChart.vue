@@ -2,9 +2,9 @@
 // 20261127-chenweihua：挣值三线——有每日快照历史（/pm/budget/evm-trend）画 PV/EV/AC 折线，
 // 无历史时回落当前值三柱对比，不造假数据。
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import * as echarts from 'echarts';
 import { pmBudgetApi } from '@/service/api/pm';
 import { useThemeStore } from '@/store/modules/theme';
+import * as echarts from '@/utils/echarts';
 import { fmtAmount } from './budgetShared';
 
 const props = defineProps<{ pv?: number | null; ev?: number | null; ac?: number | null; projectId?: string }>();

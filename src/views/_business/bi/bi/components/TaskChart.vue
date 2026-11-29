@@ -7,7 +7,7 @@
 import { h, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NAvatar, NCard, NDataTable, NEmpty, NGi, NGrid, NSpin, NTabPane, NTabs } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import * as echarts from 'echarts';
+import * as echarts from '@/utils/echarts';
 import type {
   TaskDistributionStats,
   TaskMemberStats,

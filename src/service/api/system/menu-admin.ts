@@ -80,7 +80,6 @@ export interface MenuNode {
   /** 20260718-陈伟华-新增：菜单点击后打开方式（self/newPage/tab） */
   openWay?: string;
   isShow?: number;
-  reqType?: string;
   pwd?: string;
   sysMenuTypeUsers?: { userId: string | number; name: string; photo?: string }[];
   selectedFontSize?: string;

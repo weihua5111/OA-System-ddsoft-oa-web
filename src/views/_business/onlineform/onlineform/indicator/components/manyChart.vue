@@ -6,7 +6,7 @@
  */
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard, NIcon, NSpace, NText } from 'naive-ui';
-import * as echarts from 'echarts';
+import * as echarts from '@/utils/echarts';
 
 interface ChartData {
   name?: string;

@@ -11,7 +11,7 @@
  */
 import { computed, defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard, NGi, NGrid, NSpace, NSpin, NStatistic, NTag } from 'naive-ui';
-import * as echarts from 'echarts';
+import * as echarts from '@/utils/echarts';
 
 export interface TrendMetrics {
   label: string;

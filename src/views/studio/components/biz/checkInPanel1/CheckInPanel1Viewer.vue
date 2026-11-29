@@ -3,7 +3,8 @@
   CheckInPanel1Viewer — 考勤打卡详情（含今日打卡/最近记录）
 -->
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useVisibleInterval } from '@/composables/useVisibleInterval';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
 
@@ -45,7 +46,6 @@ const hasIn = ref(false);
 const hasOut = ref(false);
 const inTime = ref('');
 const outTime = ref('');
-let timer: ReturnType<typeof setInterval>;
 
 const records = ref([
   { id: 1, date: '今天', inTime: '08:32', outTime: '18:05', status: 'normal', text: '正常' },
@@ -77,11 +77,7 @@ const punchOut = () => {
   }
 };
 
-onMounted(() => {
-  tick();
-  timer = setInterval(tick, 1000);
-});
-onUnmounted(() => clearInterval(timer));
+useVisibleInterval(tick, 1000);
 </script>
 
 <template>

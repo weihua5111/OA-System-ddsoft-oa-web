@@ -61,14 +61,22 @@ function openDetail(id: string) {
 
 async function load() {
   try {
-    stats.value = (await fetchStatistics('global', days.value)).data;
-    team.value = (await fetchTeamOverview()).data;
-    teamStats.value = (await fetchStatistics('team')).data;
-    sampleTasks.value = (await fetchTaskPage({ pageSize: 200 })).data.list;
+    // 5 个请求写入不同状态、彼此无依赖，并行发起；首屏从 5×RTT 降为 1×RTT
+    const [statsRes, teamRes, teamStatsRes, sampleRes, auditRes] = await Promise.all([
+      fetchStatistics('global', days.value),
+      fetchTeamOverview(),
+      fetchStatistics('team'),
+      fetchTaskPage({ pageSize: 200 }),
+      fetchTaskPage({ status: 'AUDITING', pageSize: 20 })
+    ]);
+    stats.value = statsRes.data;
+    team.value = teamRes.data;
+    teamStats.value = teamStatsRes.data;
+    sampleTasks.value = sampleRes.data.list;
+    auditTasks.value = auditRes.data.list;
     // 20261115-chenweihua riskOnly 参数目前被 API 层 toQuery 丢弃（P1-10 修复），
     // 这里先对样本按风险级过滤，保证「风险任务预警」展示的确实是风险任务而不是普通列表
     riskTasks.value = sampleTasks.value.filter(t => t.riskLevel === 'HIGH' || t.riskLevel === 'MID').slice(0, 20);
-    auditTasks.value = (await fetchTaskPage({ status: 'AUDITING', pageSize: 20 })).data.list;
   } catch (e) {
     message.error(e instanceof Error ? `看板加载失败：${e.message}` : '看板加载失败，请稍后重试');
   }

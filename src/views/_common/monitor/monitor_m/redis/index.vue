@@ -115,7 +115,6 @@ const detailActiveTab = ref('string');
 
 // 自动刷新
 const autoRefresh = ref(true);
-let refreshTimer: number | null = null;
 let chartTimer: number | null = null;
 
 // ── 实时图表数据 ──
@@ -363,23 +362,17 @@ function closeKeyDetail() {
 }
 
 // ── 自动刷新 ──
+// 原先 10s 与 5s 两个定时器都调 loadServerInfo，10s 节点重复回源；
+// 5s 定时器已满足刷新需求，合并为单一 5s 定时器；页面隐藏时暂停。
 function startAutoRefresh() {
   stopAutoRefresh();
-  refreshTimer = window.setInterval(() => {
-    loadServerInfo();
-    if (!selectedKey.value) {
-    }
-  }, 10000);
   chartTimer = window.setInterval(() => {
+    if (document.hidden) return;
     if (autoRefresh.value) loadServerInfo();
   }, 5000);
 }
 
 function stopAutoRefresh() {
-  if (refreshTimer) {
-    clearInterval(refreshTimer);
-    refreshTimer = null;
-  }
   if (chartTimer) {
     clearInterval(chartTimer);
     chartTimer = null;

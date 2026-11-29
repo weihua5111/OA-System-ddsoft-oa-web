@@ -4,7 +4,8 @@
   设计侧 131 行；保持极简，实时时钟 + 上下班打卡
 -->
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { ref } from 'vue';
+import { useVisibleInterval } from '@/composables/useVisibleInterval';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
 
@@ -28,11 +29,11 @@ const currentTime = ref('');
 const startTime = ref('09:00');
 const endTime = ref('');
 const status = ref('正常');
-let timer: ReturnType<typeof setInterval>;
-
 const update = () => {
   currentTime.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 };
+
+useVisibleInterval(update, 1000);
 
 const punch = (type: 'start' | 'end') => {
   const t = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
@@ -44,12 +45,6 @@ const punch = (type: 'start' | 'end') => {
     status.value = '已打卡';
   }
 };
-
-onMounted(() => {
-  update();
-  timer = setInterval(update, 1000);
-});
-onUnmounted(() => clearInterval(timer));
 
 function handleMore(action: MoreAction) {
   emit('more', action);

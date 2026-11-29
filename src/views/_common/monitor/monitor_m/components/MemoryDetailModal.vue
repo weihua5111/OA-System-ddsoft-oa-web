@@ -27,10 +27,10 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import * as echarts from 'echarts';
 import type { ProjectType } from '@/service/api/monitor';
 import type { MemoryDetail } from '@/service/api/monitor/alert';
 import { fetchMemoryDetails } from '@/service/api/monitor/alert';
+import * as echarts from '@/utils/echarts';
 
 export interface MemoryInfo {
   memoryMax: number;

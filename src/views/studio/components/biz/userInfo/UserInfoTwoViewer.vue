@@ -9,7 +9,8 @@
  * 用户信息(二)：快捷工作台
  * 对标 design/editor：问候语按时段 + 实时时钟每秒刷新 + 日期 + 天气 + 6 宫格
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useVisibleInterval } from '@/composables/useVisibleInterval';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import Avatar from '../shared/Avatar.vue';
 import { resolveBizValue } from '../../../core/data/bizData';
@@ -56,7 +57,6 @@ const avatarUrl = computed(() => props.config?.avatar || '');
 /* 时钟 */
 const currentTime = ref('');
 const currentDate = ref('');
-let timer: ReturnType<typeof setInterval> | null = null;
 
 function updateClock() {
   const now = new Date();
@@ -69,13 +69,7 @@ function updateClock() {
   });
 }
 
-onMounted(() => {
-  updateClock();
-  timer = setInterval(updateClock, 1000);
-});
-onUnmounted(() => {
-  if (timer) clearInterval(timer);
-});
+useVisibleInterval(updateClock, 1000);
 
 /* 问候语 */
 const greetingText = computed(() => {

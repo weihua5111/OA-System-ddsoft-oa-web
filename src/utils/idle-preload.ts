@@ -146,7 +146,8 @@ export function startIdleScheduler(): void {
   registerTask(() => import('@/views/_business/im/im/components/ImFloatChatModal.vue').then(() => {}));
 
   // ── 2. 少数最重的第三方库补充清单（其余大库由下方路由组件预热间接覆盖）──
-  registerTask(() => import('echarts').then(() => {}));
+  // 改为预热按需入口：直接 import('echarts') 会把完整包拖下来，抵消图表页的按需收益
+  registerTask(() => import('@/utils/echarts').then(() => {}));
   registerTask(() => import('@tiptap/vue-3').then(() => {}));
 
   // ── 3. 当前用户菜单里的路由组件（见文件头 20261120 说明：不再全量预热 493 个路由）──

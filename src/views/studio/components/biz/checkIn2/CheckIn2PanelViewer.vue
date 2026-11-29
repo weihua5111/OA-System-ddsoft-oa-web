@@ -4,7 +4,8 @@
   原设计 551 行含 Math.random；改为确定性示例数据，精简到 ≤500 行
 -->
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useVisibleInterval } from '@/composables/useVisibleInterval';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
 
@@ -27,8 +28,6 @@ const emit = defineEmits<{
 const currentTime = ref('');
 const currentDate = ref('');
 const selected = ref(new Date());
-let timer: ReturnType<typeof setInterval>;
-
 const weekDays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
 const weekDates = computed(() => {
@@ -67,11 +66,7 @@ const tick = () => {
   currentDate.value = n.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
 };
 
-onMounted(() => {
-  tick();
-  timer = setInterval(tick, 1000);
-});
-onUnmounted(() => clearInterval(timer));
+useVisibleInterval(tick, 1000);
 
 function handleMore(action: MoreAction) {
   emit('more', action);

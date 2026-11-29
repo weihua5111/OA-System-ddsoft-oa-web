@@ -2,8 +2,8 @@
 // 20261127-chenweihua：工时统计柱状图——按人/按类型两处复用；
 // 色值运行时解析主题三元组，明暗切换重绘，不硬编码分类色。
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import * as echarts from 'echarts';
 import { useThemeStore } from '@/store/modules/theme';
+import * as echarts from '@/utils/echarts';
 
 const props = withDefaults(defineProps<{ names: string[]; values: number[]; colorVar?: string }>(), {
   colorVar: '--primary-color'

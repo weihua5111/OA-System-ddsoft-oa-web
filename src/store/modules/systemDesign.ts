@@ -28,7 +28,7 @@ import {
   uploadImFile
 } from '@/service/api/im-api';
 import { deleteImMessage, readMention, uploadVideoFile, uploadVoiceFile } from '@/service/api/im-message';
-import { getUserSelectorList, getUserSelectorTree } from '@/service/api/systemDesign';
+import { getUserSelectorTree as fetchUserSelectorTree, getUserSelectorList } from '@/service/api/systemDesign';
 import {
   getImAppList as fetchImAppList,
   getImMsgSettingByUserId,
@@ -57,6 +57,24 @@ import {
   sortImMessagesChronological
 } from '@/views/_business/im/im/utils/message-normalize';
 import { messageKey, sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
+
+/**
+ * 用户映射与通讯录两个 action 都读 /admin/userselector/tree（同一份数据）。
+ * 初始化时二者并行发起，这里只合并「进行中」的请求： settled 后即清空，
+ * 后续主动刷新仍能拿到最新组织结构。
+ */
+let userSelectorTreePending: ReturnType<typeof fetchUserSelectorTree> | null = null;
+function getUserSelectorTree() {
+  if (!userSelectorTreePending) {
+    const task = fetchUserSelectorTree();
+    userSelectorTreePending = task;
+    const clear = () => {
+      if (userSelectorTreePending === task) userSelectorTreePending = null;
+    };
+    task.then(clear, clear);
+  }
+  return userSelectorTreePending;
+}
 
 interface State {
   imModalVisible: boolean;

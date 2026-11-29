@@ -102,11 +102,12 @@ function collectDeps(tree: GanttNode[]): Dependency[] {
 async function load() {
   loading.value = true;
   try {
-    const all = (await fetchViewGantt(projectId.value || undefined)).data;
+    // 甘特数据与基线列表互不依赖，并行发起；依赖补全仍需等甘特数据回来判断
+    const [ganttRes] = await Promise.all([fetchViewGantt(projectId.value || undefined), loadBaselines()]);
+    const all = ganttRes.data;
     nodes.value = scopeGantt(all);
     deps.value = collectDeps(all);
     if (!deps.value.length) deps.value = (await fetchDependencies()).data;
-    await loadBaselines();
     if (baselineId.value) await onBaselineChange(baselineId.value);
   } catch (e) {
     message.error(e instanceof Error ? `甘特图加载失败：${e.message}` : '甘特图加载失败，请稍后重试');

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // 20261127-chenweihua：任务状态类别环图——四类别固定色走主题变量，明暗切换重绘
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import * as echarts from 'echarts';
 import { useThemeStore } from '@/store/modules/theme';
+import * as echarts from '@/utils/echarts';
 
 const props = defineProps<{ counts: Record<string, number> }>();
 

@@ -89,7 +89,11 @@ describe('resolvePathInStudio', () => {
   });
 });
 
-describe('D20.13 权威台账门禁', () => {
+/**
+ * docs/ 已按仓库策略整体移出版本库，台账文件不再随仓库分发，
+ * 该门禁缺少输入，暂停执行；如需恢复，先恢复 docs/Studio 台账。20261129-chenweihua
+ */
+describe.skip('D20.13 权威台账门禁（docs 不入库，已停用）', () => {
   it('白名单文档路径均可解析（缺文件/歧义分组报错）', () => {
     const docs = resolveAuthoritativeDocs(DOCS_STUDIO);
     expect(docs.length).toBeGreaterThan(0);

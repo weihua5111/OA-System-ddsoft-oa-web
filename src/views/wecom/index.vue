@@ -11,7 +11,6 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 // 20261022-chenweihua：NTabs 实例类型，仅用于首帧后同步选中下划线位置（见 subTabsRef）
 import type { TabsInst } from 'naive-ui';
-import { fetchApprovalCounts } from '@/service/api/workflow';
 import { useAuthStore } from '@/store/modules/auth';
 import { $t } from '@/locales';
 import SvgIcon from '@/components/custom/svg-icon.vue';
@@ -19,6 +18,7 @@ import WorkAiAgent from '@/views/workbuddy/index.vue';
 import { sensitiveWordFilter } from '@/views/_business/im/im/utils/sensitive-word-filter';
 import { fetchSensitiveWordConfig } from '@/views/_business/im/im/api';
 import RiliCalendar from '@/views/_business/rili-calendar/index.vue';
+import { fetchApprovalCountsShared } from './composables/shared-request';
 import { useWecomIm } from './composables/useWecomIm';
 import WecomSideNav from './components/wecom-side-nav.vue';
 import WecomIcon from './components/WecomIcon.vue';
@@ -124,7 +124,7 @@ const todoCount = ref(0);
 async function loadTodoCount() {
   if (!authStore.isLogin) return;
   try {
-    const { data, error } = await fetchApprovalCounts(currentUserId.value || undefined);
+    const { data, error } = await fetchApprovalCountsShared(currentUserId.value || undefined);
     if (!error && data) todoCount.value = Number(data.todoCount) || 0;
   } catch (e) {
     console.warn('[wecom] 待办角标加载失败:', e);

@@ -286,62 +286,64 @@ export function useWecomIm() {
     }
   }
 
-  /** 初始化：加载所有数据 + 建立 WS 连接 */
+  /** 初始化：并行加载各数据块 + 建立 WS 连接 */
   async function initialize() {
     if (loading.value) return;
     loading.value = true;
 
+    // 各数据块独立失败不影响其它块：原先一个 try 包住全部串行 await，
+    // 任一接口失败会跳过后面所有数据（群列表/联系人/应用全空）。并行后逐块兜底。
+    const guard = (label: string, task: Promise<unknown>) =>
+      task.catch(err => console.error(`[useWecomIm] ${label}加载失败:`, err));
+
     try {
-      // 0. IndexedDB 补齐本地会话消息（C3：LS 仅 meta 壳）
-      try {
-        await store.hydratePersistFromIdb();
-      } catch {
-        /* ignore */
-      }
+      // 会话链内部有真实依赖：历史预热/选中恢复都要读 setMessageList 之后的 messageList，
+      // 且 IndexedDB 补齐必须先于覆盖，故这条链保持串行。其余数据块与会话列表无关，全部并行。
+      const sessionChain = (async () => {
+        try {
+          await store.hydratePersistFromIdb();
+        } catch {
+          /* ignore */
+        }
+        const { getMsgList } = await import('@/service/api/im-api');
+        const msgRes: any = await getMsgList();
+        store.setMessageList(extractList(msgRes));
+        // 始终从服务端合并历史（多浏览器互发后刷新必须看到对方内容，不能信本地缓存）
+        await store.preloadRecentSessionHistory(5);
+        await store.restoreSelectedSessionFromServer();
+      })();
 
-      // 1. 获取当前用户
-      await loadCurrentUser();
+      const groupChatChain = (async () => {
+        const { getGroupChatList } = await import('@/service/api/im-api');
+        const res: any = await getGroupChatList();
+        store.setGroupChatList(extractList(res));
+      })();
 
-      // 2. 加载会话列表（调用 Store 原有 action，会同时写入 store.messageList）
-      const { getMsgList } = await import('@/service/api/im-api');
-      const msgRes: any = await getMsgList();
-      const sessions = extractList(msgRes);
-      store.setMessageList(sessions);
+      const appListChain = (async () => {
+        const { getImAppList } = await import('@/service/api/im-app');
+        const res: any = await getImAppList();
+        store.setImAppList(res?.data || res || []);
+      })();
 
-      // 始终从服务端合并历史（多浏览器互发后刷新必须看到对方内容，不能信本地缓存）
-      await store.preloadRecentSessionHistory(5);
-      await store.restoreSelectedSessionFromServer();
+      const contactsChain = (async () => {
+        await store.getDeptUserDataAction();
+        store.setContactsLoaded(true);
+      })();
 
-      // 3. 加载群聊列表
-      const { getGroupChatList } = await import('@/service/api/im-api');
-      const groupRes: any = await getGroupChatList();
-      const groups = extractList(groupRes);
-      store.setGroupChatList(groups);
+      await Promise.all([
+        guard('会话列表', sessionChain),
+        guard('当前用户', loadCurrentUser()),
+        guard('群聊列表', groupChatChain),
+        guard('用户映射', store.fetchImUserProfileMapAction()),
+        guard('通讯录', contactsChain),
+        guard('IM 应用', appListChain)
+      ]);
 
-      // 4. 加载用户映射（头像/性别）
-      await store.fetchImUserProfileMapAction();
-
-      // 5. 加载联系人数据（部门/常用/收藏）
-      // Store 已有 getDeptUserDataAction()，对接 /admin/userselector/tree + /list
-      await store.getDeptUserDataAction();
-      store.setContactsLoaded(true);
-
-      // 6. 加载 IM 应用列表
-      const { getImAppList } = await import('@/service/api/im-app');
-      const appRes: any = await getImAppList();
-      store.setImAppList(appRes?.data || appRes || []);
-
-      // 20261016-建连从 try 尾部移到 finally：
-      // 上面 0~6 步全是串行 await，且共用一个 try。原先第 7 步 connectWs() 排在最后，
-      // 任何一步抛错（群聊列表 / 部门树 / IM 应用等接口任一失败）都会跳到 catch，
-      // 导致实时通道永远不建立，而异常只打在 console.error 里、用户毫无感知 ——
-      // 表现就是 /wecom 顶部「消息收取中…」常驻、消息收不到。
-      // 建连是页面的必备能力，不能被附属数据加载的失败牵连，故放 finally 保证必达。
+      // 建连放 finally：实时通道是页面必备能力，不能被任何附属数据加载失败牵连。
+      // 不再判断 currentUser.value.id —— 建连身份取自 sso_user，与该展示资料无关。
     } catch (e) {
       console.error('[useWecomIm] 初始化失败:', e);
     } finally {
-      // 7. 建立 WebSocket 连接（无论上面是否出错都要执行）
-      // 同理不再判断 currentUser.value.id —— 建连身份取自 sso_user，与该资料无关。
       connectWs();
       loading.value = false;
     }

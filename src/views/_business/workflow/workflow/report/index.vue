@@ -27,7 +27,6 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
-import * as echarts from 'echarts';
 import type { ECharts } from 'echarts';
 import { DownloadOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import { fetchCategoryMonitorTree } from '@/service/api/workflow';
@@ -49,6 +48,7 @@ import type {
   WorkflowReportSummary,
   WorkflowReportTrendPoint
 } from '@/service/api/workflow/report';
+import * as echarts from '@/utils/echarts';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import FlowChart from '@/components/workflow/FlowChart.vue';
 

@@ -17,7 +17,13 @@ import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/tran
  */
 type ManualRoute = CustomRoute extends infer R
   ? R extends object
-    ? Omit<R, 'name' | 'path' | 'component'> & { name: string; path: string; component?: string }
+    ? Omit<R, 'name' | 'path' | 'component' | 'children'> & {
+        name: string;
+        path: string;
+        component?: string;
+        /** 子路由同样放宽：生成器推导不出手工登记的 name/component，递归套用本类型 */
+        children?: ManualRoute[];
+      }
     : never
   : never;
 

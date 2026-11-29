@@ -28,7 +28,6 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import * as echarts from 'echarts';
 import {
   type IndicatorReport,
   type WarningHistory,
@@ -36,10 +35,11 @@ import {
   fetchWarningHistory,
   toggleIndicatorFollow
 } from '@/service/api/onlineform/indicator';
+import * as echarts from '@/utils/echarts';
 import { getLocale } from '@/utils/format';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
 
-import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({
   name: 'ReportDashboard'
 });

@@ -26,14 +26,14 @@
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
-import { ConfigType, fetchUserConfig } from '@/service/api/system/user-config';
+import { ensureWorkbenchConfig } from '@/views/wecom/components/workbench-config';
 import NoticeCarousel from '@/components/common/notice-carousel.vue';
 
 defineOptions({ name: 'CustomerPortal' });
 
 /*
  * 一、工具函数
-*/
+ */
 
 /** 根据当前小时返回问候语 */
 function getGreeting(): string {
@@ -48,7 +48,7 @@ function getGreeting(): string {
 
 /*
  * 二、响应式状态
-*/
+ */
 
 /** 问候语 */
 const greeting = ref(getGreeting());
@@ -74,7 +74,7 @@ const searchText = ref('');
 
 /*
  * 三、静态演示数据（后续对接后台时替换）
-*/
+ */
 
 /** 顶部导航项（锚点跳转到对应区块） */
 const navItems = [
@@ -370,7 +370,7 @@ const noticeCarouselId = ref<string | number | null>(null);
 
 /*
  * 四、交互逻辑
-*/
+ */
 
 /**
  * 读取工作台设置里「信息栏目」绑定的轮播图 id（20261108-chenweihua）
@@ -379,15 +379,10 @@ const noticeCarouselId = ref<string | number | null>(null);
  * 配置不存在 / 无权限 / 解析失败时保持 null，轮播整块不渲染，不影响公告卡本身。
  */
 async function loadNoticeCarouselId() {
-  const raw = await fetchUserConfig(ConfigType.WORKBENCH);
-  if (!raw) return;
-  try {
-    const cfg = JSON.parse(raw) as { noticeCarouselId?: string | number | null };
-    noticeCarouselId.value = cfg?.noticeCarouselId ?? null;
-  } catch {
-    // 历史配置不是合法 JSON 时按未绑定处理，保持页面其余功能正常
-    noticeCarouselId.value = null;
-  }
+  // 复用工作台配置的共享缓存（同一 ConfigType），避免本页与工作台各拉一次；
+  // ensureWorkbenchConfig 内部已处理解析失败与接口异常并回退默认配置。
+  const cfg = await ensureWorkbenchConfig();
+  noticeCarouselId.value = cfg?.noticeCarouselId ?? null;
 }
 
 /** 服务事项搜索过滤：名称 / 描述 / 分类任一命中即匹配 */

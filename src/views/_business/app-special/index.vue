@@ -298,8 +298,8 @@ function handleView(row: any) {
 }
 
 onMounted(async () => {
-  await fetchColumnList();
-  await fetchSpecialList();
+  // 栏目与专题列表互不依赖，并行加载
+  await Promise.all([fetchColumnList(), fetchSpecialList()]);
 });
 </script>
 

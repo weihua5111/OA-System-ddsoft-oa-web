@@ -20,8 +20,7 @@ import {
 import {
   type App as AdminApp,
   type AppClassify as AdminAppClassify,
-  fetchGetAppClassifyTree,
-  fetchGetAppSimpleList
+  fetchGetAppClassifyTree
 } from '@/service/api/system/app-admin';
 import { type AppOpenLink, openAppInNewWindow } from '@/utils/app-link';
 import promoBanner1 from '@/assets/images/office-banner-1.jpg';
@@ -30,6 +29,7 @@ import promoBanner3 from '@/assets/images/office-banner-3.jpg';
 import promoBanner4 from '@/assets/images/office-banner-4.jpg';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import { $t } from '@/locales';
+import { fetchAppSimpleListShared } from '../composables/shared-request';
 import WecomIcon from './WecomIcon.vue';
 
 /**
@@ -148,7 +148,7 @@ async function loadCategoriesFromAppAdmin() {
   // 20261109-chenweihua：这里用 /sys/form/app/list（不过滤 app_show_status），
   // 不能用 findSubscriptAppList——后者后端写死只返回 app_show_status=1 的应用，
   // 关闭「手机显示」的应用在分类下会算成 0 个，与 /app-admin 看到的对不上。
-  const [treeRes, appRes] = await Promise.all([fetchGetAppClassifyTree(), fetchGetAppSimpleList()]);
+  const [treeRes, appRes] = await Promise.all([fetchGetAppClassifyTree(), fetchAppSimpleListShared()]);
   const tree: AdminAppClassify[] = treeRes.error ? [] : treeRes.data || [];
   const apps = appRes.error ? [] : unwrapAdminApps(appRes.data);
   const cats: CategoryView[] = flattenClassifyTree(tree)

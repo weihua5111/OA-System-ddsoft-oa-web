@@ -3,7 +3,8 @@
   CheckIn3PanelViewer — 月历打卡统计（原 543 行含 Math.random；改为确定性静态数据，精简 ≤500 行）
 -->
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useVisibleInterval } from '@/composables/useVisibleInterval';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
 
@@ -27,7 +28,6 @@ const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 const year = ref(new Date().getFullYear());
 const month = ref(new Date().getMonth());
 const currentTime = ref('');
-let timer: ReturnType<typeof setInterval>;
 
 const monthLabel = computed(() => `${year.value}年${month.value + 1}月`);
 
@@ -69,11 +69,7 @@ const next = () => {
 const tick = () => {
   currentTime.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 };
-onMounted(() => {
-  tick();
-  timer = setInterval(tick, 1000);
-});
-onUnmounted(() => clearInterval(timer));
+useVisibleInterval(tick, 1000);
 
 function handleMore(action: MoreAction) {
   emit('more', action);

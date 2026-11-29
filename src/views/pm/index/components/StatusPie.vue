@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261127-chenweihua：项目状态分布饼图（数据源 = pmProjectApi.my 真实项目，视图只是投影）
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import * as echarts from 'echarts';
+import * as echarts from '@/utils/echarts';
 import type { PmProject } from '@/types/api/pm';
 import { PROJECT_STATUS_LABEL } from './pmData';
 
