@@ -205,10 +205,11 @@ export function stopProcessInst(instId: string, stepId: string): Promise<ApiResu
  * 删除流程实例（软删除）
  */
 export function deleteProcessInst(params: { instId: string }): Promise<ApiResult<void>> {
+  // 20261130-chenweihua：后端 DeleteMapping 是 /{instId}/logic；原 /delete 会被
+  // /{instId} 当成 instId="delete" 误命中，且真正的 ID 还放在 body 里
   return request({
-    url: '/workflow/process/instance/delete',
-    method: 'delete',
-    data: params
+    url: `/workflow/process/instance/${params.instId}/logic`,
+    method: 'delete'
   });
 }
 
@@ -216,10 +217,10 @@ export function deleteProcessInst(params: { instId: string }): Promise<ApiResult
  * 彻底删除流程实例
  */
 export function deleteProcessInstThorough(params: { instId: string }): Promise<ApiResult<void>> {
+  // 20261130-chenweihua：后端物理删除端点是 /{instId}/thorough-delete，不是 /delete/thorough
   return request({
-    url: '/workflow/process/instance/delete/thorough',
-    method: 'delete',
-    data: params
+    url: `/workflow/process/instance/${params.instId}/thorough-delete`,
+    method: 'delete'
   });
 }
 

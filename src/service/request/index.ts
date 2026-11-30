@@ -580,6 +580,21 @@ export const request = createFlatRequest(
       // 业务码错误(HTTP 200)两支都原样返回。20260929 / 20261020-chenweihua
       message = error.response ? describeHttpError(error, message) : describeTransportFailure(error);
 
+      // 20261130-chenweihua：流程实例的软删除/挂起冻结是业务状态而不是故障，
+      // 统一成产品约定的提示文案，避免把 instId / 接口路径等技术细节弹给办理人。
+      const businessCode = String(
+        (error.response?.data as { data?: { errorCode?: unknown } } | undefined)?.data?.errorCode || ''
+      );
+      if (
+        error.response?.status === 410 ||
+        businessCode === 'INSTANCE_DELETED' ||
+        /流程已删除|流程已经删除|INSTANCE_DELETED/i.test(message)
+      ) {
+        message = '流程已经删除，请联系管理员恢复';
+      } else if (businessCode === 'INSTANCE_FROZEN' || /流程已经冻结不允许办理|INSTANCE_FROZEN/i.test(message)) {
+        message = '流程已经冻结不允许办理';
+      }
+
       // the error message is displayed in the modal
       const modalLogoutCodes = import.meta.env.VITE_SERVICE_MODAL_LOGOUT_CODES?.split(',') || [];
       if (modalLogoutCodes.includes(backendErrorCode)) {

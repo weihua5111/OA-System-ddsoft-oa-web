@@ -54,6 +54,8 @@ import {
   UserAddOutlined
 } from '@vicons/antd';
 import {
+  // 20261130-chenweihua：取消挂起必须走 activate，原来复用挂起接口会一直失败
+  fetchActivateProcess,
   fetchCategoryMonitorTree,
   fetchMonitorInstList,
   fetchStopProcessInst,
@@ -343,10 +345,25 @@ const submitDeleteThorough = guardDeleteThorough(async (instId?: string) => {
   }
 });
 
+/**
+ * 20261130-chenweihua：逻辑删除的行仍留在监控列表供管理员恢复，
+ * 灰显后才能与正常实例区分，避免「提示删除成功但看起来没变化」。
+ */
+function monitorRowProps(row: FlowInstanceItem) {
+  return row.deleteStatus === 1 ? { style: { color: '#999', backgroundColor: '#f5f5f5' } } : {};
+}
+
 /** 挂起/取消挂起 */
 const handleSuspend = guardSuspend(async (row: FlowInstanceItem) => {
+  // 20261130-chenweihua：instid 在类型上是可选的，两个接口都要求 string，先收窄避免误发空请求
+  if (!row.instid) return;
   try {
-    await fetchProcessInstHoldUp({ instId: row.instid, stepId: row.stepid });
+    // 挂起/取消挂起是两个接口，原先两个方向都调 suspend 导致解冻永远失败
+    if (row.holdUpStatus === 1) {
+      await fetchActivateProcess(row.instid);
+    } else {
+      await fetchProcessInstHoldUp({ instId: row.instid, stepId: row.stepid });
+    }
     message.success(row.holdUpStatus === 1 ? '取消挂起成功' : '挂起成功');
     loadData();
   } catch {
@@ -485,6 +502,11 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
           statusText = '已完成';
           statusType = 'success';
           break;
+        // 20261130-chenweihua：4=已取消是终态，漏掉会把它显示成「进行中」
+        case 4:
+          statusText = '已取消';
+          statusType = 'warning';
+          break;
         case 9:
           statusText = '已终止';
           statusType = 'error';
@@ -612,7 +634,8 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
         dropdownOptions.push({
           label: row.holdUpStatus === 1 ? '取消挂起' : '挂起',
           key: 'suspend',
-          icon: () => h(NIcon, null, { default: () => (row.holdUpStatus === 1 ? UndoOutlined : PauseCircleOutlined) })
+          // 20261130-chenweihua：slot 必须返回 VNode，直接返回组件对象会被渲染成 [object Object]
+          icon: () => h(NIcon, null, { default: () => h(row.holdUpStatus === 1 ? UndoOutlined : PauseCircleOutlined) })
         });
         dropdownOptions.push({
           label: '增加临时经办人',
@@ -988,6 +1011,7 @@ onMounted(() => {
           :data="tableData"
           :pagination="pagination"
           :row-key="(row: FlowInstanceItem) => row.instid"
+          :row-props="monitorRowProps"
           :scroll-x="1400"
           striped
         />

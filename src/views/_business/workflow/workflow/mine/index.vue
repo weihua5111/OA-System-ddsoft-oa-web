@@ -230,6 +230,11 @@ const columns = computed<DataTableColumns<any>>(() => [
           statusText = '已完成';
           statusType = 'success';
           break;
+        // 20261130-chenweihua：4=已取消是终态，不能再显示成「未知」
+        case 4:
+          statusText = '已取消';
+          statusType = 'warning';
+          break;
         case 9:
           statusText = '已退回';
           statusType = 'warning';

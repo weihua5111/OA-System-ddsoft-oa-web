@@ -62,6 +62,7 @@ import {
   NStep,
   NSteps,
   NTag,
+  type UploadFileInfo,
   useDialog,
   useMessage,
   useThemeVars
@@ -76,6 +77,8 @@ import {
   fetchWithdrawProcess,
   fetchSuspendProcess,
   fetchUrgeProcess,
+  // 20261130-chenweihua：取消挂起必须走 activate，不能复用挂起接口
+  fetchActivateProcess,
   fetchChangeUrgency,
   fetchRelatedData,
   fetchAddOpinion,
@@ -99,7 +102,8 @@ import {
   fetchSaveFormData,
   fetchLoadFormData,
   fetchSubmitTask,
-  markStepRead
+  markStepRead,
+  triggerStepAppendFun
 } from '@/service/api/workflow';
 import type {
   FlowAttachmentItem,
@@ -192,6 +196,11 @@ const profileLoading = ref(true);
  * 「流程实例不存在」，这时不能用一句「加载失败」糊过去，要明确告诉用户流程已删除。
  */
 const instanceDeleted = ref(false);
+/**
+ * 20261130-chenweihua：区分软删除（业务表仍在，可恢复）与彻底删除（已物理清除）。
+ * 软删除必须按产品约定提示「请联系管理员恢复」，彻底删除仍沿用原有文案。
+ */
+const instanceDeletedSoft = ref(false);
 const profile = shallowRef<FlowProfile | null>(null);
 const steps = ref<FlowStep[]>([]);
 
@@ -827,7 +836,7 @@ const approvalResultVals = ref<(string | number)[]>([]);
  * 给 NUpload，但 NUpload 必须有 id 字段才能跟踪文件，否则会文件名重复、删除失效。
  * FormBody 的 prop 同步改造为 UploadFileInfo[]。
  */
-const opiattaches = ref<{ id: string; name: string; status?: string; url?: string | null }[]>([]);
+const opiattaches = ref<UploadFileInfo[]>([]);
 const quickOpinionOptions = [
   { value: '本人同意本次申请，在审批表示同意，如有其他问题及时汇报详情，酌情调整更正。', label: '本人同意本次申请' },
   { value: '不同意', label: '不同意' },
@@ -1241,9 +1250,15 @@ async function loadProfile() {
      * 20261127-chenweihua：实例不存在（含被监控页彻底删除）时给出明确提示 + 页面级错误态，
      * 不能只说「加载失败」——用户从消息通知点进来会以为系统坏了。
      */
-    if (e?.response?.status === 404 || /不存在|NOT_EXIST|已删除|已移除/i.test(backendMsg)) {
+    const errorCode = e?.response?.data?.data?.errorCode || e?.data?.data?.errorCode || '';
+    // 20261130-chenweihua：软删除实例后端返回 410 + INSTANCE_DELETED，
+    // 彻底删除/实例不存在仍是 404；两者文案不同，不能合并成一句「该流程已删除」。
+    const softDeleted =
+      e?.response?.status === 410 || errorCode === 'INSTANCE_DELETED' || /请联系管理员恢复/.test(backendMsg);
+    if (softDeleted || e?.response?.status === 404 || /不存在|NOT_EXIST|已删除|已移除/i.test(backendMsg)) {
       instanceDeleted.value = true;
-      message.error('该流程已删除');
+      instanceDeletedSoft.value = softDeleted;
+      message.error(softDeleted ? '流程已经删除，请联系管理员恢复' : '该流程已删除');
     } else {
       message.error(backendMsg || '加载流程概况失败');
     }
@@ -1264,7 +1279,9 @@ async function loadProfile() {
 //   禁用列表（与用户约定）：暂存、退回、提交、临时加签、抄送、挂起、自由调转、结束流程、委托。
 function syncFlagsFromProfile(p: any) {
   const isEnded = isEndedStatus(p.status);
-  const isWritable = !readOnly.value && !isEnded;
+  // 20261130-chenweihua：挂起冻结等同不可办理，提交/暂存/退回/抄送一并禁用；
+  // 保留「取消挂起」和「结束流程」入口，管理员才能解冻或终止
+  const isWritable = !readOnly.value && !isEnded && holdUpStatus.value !== 1;
   cmpvisi.submit = isWritable;
   cmpvisi.savedraft = isWritable;
   cmpvisi.refund = isWritable;
@@ -1967,7 +1984,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           stepId: curClickStepId.value || stepId.value,
           content: '',
           opinionType: 'attachment',
-          attachments
+          attachments,
+          saveType: 'draft'
         });
         if (attRes.code !== 200 && attRes.code !== 0 && attRes.code !== undefined) {
           throw new Error(`公共附件保存失败: ${attRes.message}`);
@@ -1997,7 +2015,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           stepId: curClickStepId.value || stepId.value,
           content: opinionTxt.value,
           opinionType: 'normal',
-          approvalResult: approvalCsv
+          approvalResult: approvalCsv,
+          saveType: 'draft'
         });
         if (opinionRes.code !== 200 && opinionRes.code !== 0 && opinionRes.code !== undefined) {
           throw new Error(`意见保存失败: ${opinionRes.message}`);
@@ -2324,7 +2343,7 @@ async function submitstp(isRuleJump: boolean) {
     // 操作日志由后端统一写入（避免与下方前端日志重复）。
     if (nextSteps.length > 0 && nextSteps.every((s: any) => s.recordOnly === true)) {
       const collabMsg = await submitTaskToStep({ opinion: opinionTxt.value });
-      message.success(collabMsg || '会签意见已记录');
+      message.success(collabMsg.data || '会签意见已记录');
       manualActiveStepId.value = null;
       curClickStepId.value = null;
       await Promise.all([loadProfile(), loadOpinions()]);
@@ -2683,10 +2702,14 @@ async function hungup() {
       }
       dataLoading.value = true;
       try {
-        await fetchProcessInstHoldUp({
-          instId: instanceId.value,
-          stepId: curClickStepId.value || stepId.value
-        });
+        if (isHold) {
+          await fetchActivateProcess(instanceId.value);
+        } else {
+          await fetchProcessInstHoldUp({
+            instId: instanceId.value,
+            stepId: curClickStepId.value || stepId.value
+          });
+        }
         message.success(isHold ? '已取消挂起' : '已挂起');
         // 20260731-追加：记录挂起/恢复日志
         await recordOperationLog(isHold ? 'RESUME' : 'HOLD', isHold ? '取消挂起' : '挂起流程', {
@@ -2924,6 +2947,14 @@ function dispatchButton(key: string) {
       console.warn('[detail] 按钮点击日志记录失败:', e)
     );
   }
+  // 20261130-chenweihua：按步骤配置执行该按钮的附加操作，失败不打断按钮本身的功能
+  const appendStepId = curClickStepId.value || stepId.value;
+  if (instanceId.value && appendStepId) {
+    triggerStepAppendFun({ instId: instanceId.value, stepId: appendStepId, button: key }).catch(e =>
+      // eslint-disable-next-line no-console
+      console.warn('[detail] 按钮附加操作触发失败:', e)
+    );
+  }
   if (fn) {
     fn();
   } else {
@@ -3110,7 +3141,7 @@ async function onStepSelectorOk(payload: {
     // 20261121-chenweihua：D3 —— 后端可能返回会签提示文案（记录意见而非推进），优先展示
     const collabMsg = await submitTaskToStep(nextStepInfo);
 
-    message.success(collabMsg || '提交成功');
+    message.success(collabMsg.data || '提交成功');
     showStepSelector.value = false;
     // 20260731-新增：提交成功后清空手动选中的步骤，让 loadProfile 自动定位到最新激活步骤
     manualActiveStepId.value = null;
@@ -3291,7 +3322,8 @@ async function submitopi() {
       content: opinionTxt.value,
       opinionType: 'normal',
       attachments,
-      approvalResult: approvalCsv
+      approvalResult: approvalCsv,
+      saveType: 'submit'
     });
     message.success('意见已提交');
     // 20260731-追加：记录提交意见日志
@@ -3821,7 +3853,26 @@ function onFoldedButtonSelect(key: string) {
     -->
     <NAlert v-if="instanceDeleted" type="error" title="流程已删除" :show-icon="true" style="margin: 16px">
       <template #header>流程已删除</template>
-      该流程已被管理员彻底删除，无法查看或继续办理。如需了解详情，请联系流程管理员。
+      {{
+        instanceDeletedSoft
+          ? '流程已经删除，请联系管理员恢复'
+          : '该流程已被管理员彻底删除，无法查看或继续办理。如需了解详情，请联系流程管理员。'
+      }}
+    </NAlert>
+
+    <!--
+      20261130-chenweihua：挂起冻结是业务状态，用户从消息/待办进详情时必须看到明确提示，
+      不能只在按钮上做一个小图标；后端写入守卫同时会拦截绕过页面的办理请求。
+    -->
+    <NAlert
+      v-else-if="holdUpStatus === 1 && profile"
+      type="warning"
+      title="流程已冻结"
+      :show-icon="true"
+      class="instance-state-alert"
+    >
+      <template #header>流程已冻结</template>
+      流程已经冻结不允许办理
     </NAlert>
 
     <!-- 路由参数异常兜底 -->
@@ -4966,6 +5017,11 @@ function onFoldedButtonSelect(key: string) {
 
 .wf-recent-save {
   margin-bottom: 8px;
+}
+
+// 20261130-chenweihua：实例级提示（删除/冻结）统一外边距，避免新增静态内联 style
+.instance-state-alert {
+  margin: 16px;
 }
 
 .wf-detail-topbar {

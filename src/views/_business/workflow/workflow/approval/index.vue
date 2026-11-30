@@ -489,9 +489,8 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
        * 20261127-chenweihua：收回按钮改由后端 canWithdraw 单独判定（见下方 push 处的注释），
        * isEnded 现在只用于办理 / 催办；收回口径包含"流程未结束"，无需再叠 isEnded。
        */
-      const isEnded =
-        row.isEnd === 1 ||
-        (typeof row.status === 'number' && (row.status === 3 || row.status === 9 || row.status === 99));
+      // 20261130-chenweihua：4=已取消是终态，不应再渲染办理/加签/委托/催办
+      const isEnded = row.isEnd === 1 || (typeof row.status === 'number' && [3, 4, 9, 99].includes(row.status));
 
       /**
        * 20260801-业务规则："办理"、"加签"、"委托"三个按钮【仅当当前用户是本流程的待办人】

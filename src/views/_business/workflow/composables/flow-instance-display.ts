@@ -51,11 +51,12 @@ export function urgencyDisplay(raw?: string | null): UrgencyDisplay {
 
 /* 行字段兜底 */
 
-/** 已完成 / 已终止 / 已作废：与 approval/index.vue 的 isEnded 口径一致 */
+/** 已完成 / 已取消 / 已终止 / 已作废：终态不再显示残留办理人 */
 export function isEndedFlow(row: any): boolean {
   if (row?.isEnd === 1) return true;
   const status = Number(row?.status);
-  return status === 3 || status === 9 || status === 99;
+  // 20261130-chenweihua：4=已取消也是终态，漏掉会让取消的流程继续显示残留步骤办理人
+  return status === 3 || status === 4 || status === 9 || status === 99;
 }
 
 /** 发起人：优先用后端已经 join 出的真实姓名，最后才用原始 ID/登录名 */
