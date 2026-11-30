@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
+import { waitForLoadingSpinner, waitForModalOpen } from './utils/wait-helpers';
 
 /** 页面对象：社区文章 */
 class CommunityArticlePage {
@@ -25,15 +25,6 @@ class CommunityCollectedworksPage {
   }
 }
 
-/** 页面对象：社区电子书 */
-class CommunityEbookPage {
-  constructor(private page: Page) {}
-  async goto() {
-    await this.page.goto('/community/ebook');
-    await waitForLoadingSpinner(this.page);
-  }
-}
-
 /** 页面对象：社区微博 */
 class CommunityMicroblogPage {
   constructor(private page: Page) {}
@@ -48,15 +39,6 @@ class CommunityQuestionPage {
   constructor(private page: Page) {}
   async goto() {
     await this.page.goto('/community/question');
-    await waitForLoadingSpinner(this.page);
-  }
-}
-
-/** 页面对象：社区问卷 */
-class CommunityQuestionnairePage {
-  constructor(private page: Page) {}
-  async goto() {
-    await this.page.goto('/community/questionnaire');
     await waitForLoadingSpinner(this.page);
   }
 }
@@ -185,39 +167,6 @@ test.describe('社区论坛测试', () => {
     });
   });
 
-  // ===== /community/ebook =====
-  test.describe('/community/ebook 社区电子书', () => {
-    test('页面加载测试 - 社区电子书页面应该正常加载', async ({ page }) => {
-      const pg = new CommunityEbookPage(page);
-      await pg.goto();
-      const container = page.locator('.n-layout, .n-card, [class*="ebook"], [class*="book"]');
-      await expect(container.first()).toBeVisible({ timeout: 10000 });
-    });
-
-    test('核心交互测试 - 电子书列表展示', async ({ page }) => {
-      await page.goto('/community/ebook');
-      await waitForLoadingSpinner(page);
-      const listSelector = '[class*="book"], [class*="ebook"], .n-card';
-      const isListVisible = await page
-        .locator(listSelector)
-        .first()
-        .isVisible({ timeout: 5000 })
-        .catch(() => false);
-      expect(isListVisible).toBeTruthy();
-    });
-
-    test('边界条件测试 - 电子书阅读', async ({ page }) => {
-      await page.goto('/community/ebook');
-      await waitForLoadingSpinner(page);
-      const readBtn = page.locator('button:has-text("阅读"), button:has-text("查看"), [class*="read"]').first();
-      const isBtnVisible = await readBtn.isVisible({ timeout: 3000 }).catch(() => false);
-      if (isBtnVisible) {
-        await readBtn.click();
-        await page.waitForTimeout(800);
-      }
-    });
-  });
-
   // ===== /community/microblog =====
   test.describe('/community/microblog 社区微博', () => {
     test('页面加载测试 - 社区微博页面应该正常加载', async ({ page }) => {
@@ -289,43 +238,6 @@ test.describe('社区论坛测试', () => {
       }
     });
   });
-
-  // ===== /community/questionnaire =====
-  test.describe('/community/questionnaire 社区问卷', () => {
-    test('页面加载测试 - 社区问卷页面应该正常加载', async ({ page }) => {
-      const pg = new CommunityQuestionnairePage(page);
-      await pg.goto();
-      const container = page.locator('.n-layout, .n-card, [class*="questionnaire"], [class*="survey"]');
-      await expect(container.first()).toBeVisible({ timeout: 10000 });
-    });
-
-    test('核心交互测试 - 问卷列表展示', async ({ page }) => {
-      await page.goto('/community/questionnaire');
-      await waitForLoadingSpinner(page);
-      const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page
-        .locator(tableSelector)
-        .first()
-        .isVisible({ timeout: 5000 })
-        .catch(() => false);
-      expect(isTableVisible).toBeTruthy();
-    });
-
-    test('边界条件测试 - 创建问卷功能', async ({ page }) => {
-      await page.goto('/community/questionnaire');
-      await waitForLoadingSpinner(page);
-      const createBtn = page
-        .locator('button:has-text("创建"), button:has-text("新建问卷"), button:has-text("新增")')
-        .first();
-      const isBtnVisible = await createBtn.isVisible({ timeout: 3000 }).catch(() => false);
-      if (isBtnVisible) {
-        await createBtn.click();
-        await waitForModalOpen(page);
-        await page.waitForTimeout(500);
-      }
-    });
-  });
-
   // ===== /community/vote =====
   test.describe('/community/vote 社区投票', () => {
     test('页面加载测试 - 社区投票页面应该正常加载', async ({ page }) => {

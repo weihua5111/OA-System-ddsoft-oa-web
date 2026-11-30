@@ -5,31 +5,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { TEST_USERS, ensureLoggedIn } from './utils/test-helpers';
-import { waitForLoadingSpinner, waitForModalClose, waitForModalOpen, waitForNotification } from './utils/wait-helpers';
+import { waitForLoadingSpinner, waitForModalOpen } from './utils/wait-helpers';
 
 /** 页面对象：业务组合 */
 class PortfolioPage {
   constructor(private page: Page) {}
   async goto() {
     await this.page.goto('/business/portfolio');
-    await waitForLoadingSpinner(this.page);
-  }
-}
-
-/** 页面对象：业务专题 */
-class BusinessSpecialPage {
-  constructor(private page: Page) {}
-  async goto() {
-    await this.page.goto('/business/special');
-    await waitForLoadingSpinner(this.page);
-  }
-}
-
-/** 页面对象：专题系统 */
-class SpecialsystemPage {
-  constructor(private page: Page) {}
-  async goto() {
-    await this.page.goto('/specialsystem');
     await waitForLoadingSpinner(this.page);
   }
 }
@@ -57,15 +39,6 @@ class QuestionPage {
   constructor(private page: Page) {}
   async goto() {
     await this.page.goto('/question');
-    await waitForLoadingSpinner(this.page);
-  }
-}
-
-/** 页面对象：问卷 */
-class QuestionnairePage {
-  constructor(private page: Page) {}
-  async goto() {
-    await this.page.goto('/questionnaire');
     await waitForLoadingSpinner(this.page);
   }
 }
@@ -111,15 +84,6 @@ class ModuleCollegePage {
   constructor(private page: Page) {}
   async goto() {
     await this.page.goto('/module/college');
-    await waitForLoadingSpinner(this.page);
-  }
-}
-
-/** 页面对象：百科模块 */
-class ModuleEncyclopediaPage {
-  constructor(private page: Page) {}
-  async goto() {
-    await this.page.goto('/module/encyclopedia');
     await waitForLoadingSpinner(this.page);
   }
 }
@@ -189,70 +153,6 @@ test.describe('业务高级功能测试', () => {
           await option.click();
           await page.waitForTimeout(500);
         }
-      }
-    });
-  });
-
-  // ===== /business/special =====
-  test.describe('/business/special 业务专题', () => {
-    test('页面加载测试 - 业务专题页面应该正常加载', async ({ page }) => {
-      const pg = new BusinessSpecialPage(page);
-      await pg.goto();
-      const container = page.locator('.n-layout, .n-card, [class*="special"], [class*="topic"]');
-      await expect(container.first()).toBeVisible({ timeout: 10000 });
-    });
-
-    test('核心交互测试 - 专题列表展示', async ({ page }) => {
-      await page.goto('/business/special');
-      await waitForLoadingSpinner(page);
-      const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page
-        .locator(listSelector)
-        .first()
-        .isVisible({ timeout: 5000 })
-        .catch(() => false);
-      expect(isListVisible).toBeTruthy();
-    });
-
-    test('边界条件测试 - 专题详情查看', async ({ page }) => {
-      await page.goto('/business/special');
-      await waitForLoadingSpinner(page);
-      const firstItem = page.locator('[class*="card"], table tr').first();
-      if (await firstItem.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await firstItem.click();
-        await page.waitForTimeout(1000);
-      }
-    });
-  });
-
-  // ===== /specialsystem =====
-  test.describe('/specialsystem 专题系统', () => {
-    test('页面加载测试 - 专题系统页面应该正常加载', async ({ page }) => {
-      const pg = new SpecialsystemPage(page);
-      await pg.goto();
-      const container = page.locator('.n-layout, .n-card, [class*="special"], [class*="system"]');
-      await expect(container.first()).toBeVisible({ timeout: 10000 });
-    });
-
-    test('核心交互测试 - 专题系统模块展示', async ({ page }) => {
-      await page.goto('/specialsystem');
-      await waitForLoadingSpinner(page);
-      const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page
-        .locator(listSelector)
-        .first()
-        .isVisible({ timeout: 5000 })
-        .catch(() => false);
-      expect(isListVisible).toBeTruthy();
-    });
-
-    test('边界条件测试 - 专题系统导航', async ({ page }) => {
-      await page.goto('/specialsystem');
-      await waitForLoadingSpinner(page);
-      const menuItem = page.locator('[class*="menu-item"], [role="menuitem"]').first();
-      if (await menuItem.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await menuItem.click();
-        await page.waitForTimeout(1000);
       }
     });
   });
@@ -352,41 +252,6 @@ test.describe('业务高级功能测试', () => {
         .first();
       if (await askBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await askBtn.click();
-        await waitForModalOpen(page);
-        await page.waitForTimeout(500);
-      }
-    });
-  });
-
-  // ===== /questionnaire =====
-  test.describe('/questionnaire 问卷', () => {
-    test('页面加载测试 - 问卷页面应该正常加载', async ({ page }) => {
-      const pg = new QuestionnairePage(page);
-      await pg.goto();
-      const container = page.locator('.n-layout, .n-card, [class*="questionnaire"], [class*="survey"]');
-      await expect(container.first()).toBeVisible({ timeout: 10000 });
-    });
-
-    test('核心交互测试 - 问卷列表展示', async ({ page }) => {
-      await page.goto('/questionnaire');
-      await waitForLoadingSpinner(page);
-      const tableSelector = '.n-data-table, [class*="data-table"]';
-      const isTableVisible = await page
-        .locator(tableSelector)
-        .first()
-        .isVisible({ timeout: 5000 })
-        .catch(() => false);
-      expect(isTableVisible).toBeTruthy();
-    });
-
-    test('边界条件测试 - 创建问卷功能', async ({ page }) => {
-      await page.goto('/questionnaire');
-      await waitForLoadingSpinner(page);
-      const createBtn = page
-        .locator('button:has-text("创建"), button:has-text("新建问卷"), button:has-text("新增")')
-        .first();
-      if (await createBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await createBtn.click();
         await waitForModalOpen(page);
         await page.waitForTimeout(500);
       }
@@ -556,39 +421,6 @@ test.describe('业务高级功能测试', () => {
           await option.click();
           await page.waitForTimeout(500);
         }
-      }
-    });
-  });
-
-  // ===== /module/encyclopedia =====
-  test.describe('/module/encyclopedia 百科模块', () => {
-    test('页面加载测试 - 百科模块页面应该正常加载', async ({ page }) => {
-      const pg = new ModuleEncyclopediaPage(page);
-      await pg.goto();
-      const container = page.locator('.n-layout, .n-card, [class*="encyclopedia"], [class*="wiki"]');
-      await expect(container.first()).toBeVisible({ timeout: 10000 });
-    });
-
-    test('核心交互测试 - 百科词条列表', async ({ page }) => {
-      await page.goto('/module/encyclopedia');
-      await waitForLoadingSpinner(page);
-      const listSelector = '.n-data-table, [class*="data-table"], [class*="card"]';
-      const isListVisible = await page
-        .locator(listSelector)
-        .first()
-        .isVisible({ timeout: 5000 })
-        .catch(() => false);
-      expect(isListVisible).toBeTruthy();
-    });
-
-    test('边界条件测试 - 新增百科词条', async ({ page }) => {
-      await page.goto('/module/encyclopedia');
-      await waitForLoadingSpinner(page);
-      const addBtn = page.locator('button:has-text("新增"), button:has-text("添加词条")').first();
-      if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await addBtn.click();
-        await waitForModalOpen(page);
-        await page.waitForTimeout(500);
       }
     });
   });

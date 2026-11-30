@@ -2247,3 +2247,11 @@ __pycache__/
 /doc/
 */doc/
 */docs/
+
+######################################################################
+# 20261130-chenweihua：一次性 AI 调试/排查产物不入库
+# 背景：.ap-shot.mjs（playwright 截图）、.ap-playwright.config.mjs（跑完即删的验证配置）、
+#   check_sfc.cjs 等一次性脚本曾被提交并推到远端，已清理；此处加规则防复发。
+# 说明：scripts/ 下既有入库的门禁脚本（check-*）不受影响，只拦仓库根目录的临时风格命名。
+/.ap-*
+/tests/e2e/tmp-*.spec.ts
