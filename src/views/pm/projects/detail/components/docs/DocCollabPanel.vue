@@ -1,16 +1,18 @@
 <script setup lang="ts">
 // 20261127-chenweihua：文档评论/附件区——多态 targetType='document'。
 // @提及走 mentions userId 数组（后端去重+排除自己，一人一条通知）；附件 ≤50MB 前端先拦。
+// 20261130-chenweihua：附件改统一上传指南磁盘链路（uploadToHref 拿 fileHref + PM blob 下载）；
+// 文档正文内容仍走各自子系统（pm_document.oss_id），不在本次附件磁盘化范围内。
 import { ref, watch } from 'vue';
 import type { UploadCustomRequestOptions } from 'naive-ui';
 import { useMessage } from 'naive-ui';
 import { AttachOutline, DownloadOutline, RefreshOutline } from '@vicons/ionicons5';
-import { pmAttachmentApi, pmCommentApi } from '@/service/api/pm';
-import { fetchUploadFile } from '@/service/api/system/oss';
+import { downloadPmAttachment, pmAttachmentApi, pmCommentApi } from '@/service/api/pm';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { useAuthStore } from '@/store/modules/auth';
 import type { PmAttachment, PmComment } from '@/types/api/pm';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
-import { MAX_ATTACHMENT_SIZE, downloadOss, formatSize, formatTime } from './doc-utils';
+import { MAX_ATTACHMENT_SIZE, formatSize, formatTime } from './doc-utils';
 
 const props = defineProps<{
   projectId: string;
@@ -123,15 +125,14 @@ async function attachRequest({ file, onFinish, onError }: UploadCustomRequestOpt
   }
   attachUploading.value = true;
   try {
-    const { data, error } = await fetchUploadFile(raw);
-    if (error || !data?.ossId) throw new Error('upload failed');
+    const info = await uploadToHref(raw, 'oaproject');
     await pmAttachmentApi.create({
       projectId: props.projectId,
       targetType: 'document',
       targetId: props.targetId,
-      ossId: String(data.ossId),
-      fileName: data.originalName || file.name,
-      fileSize: raw.size
+      fileHref: info.fileHref,
+      fileName: info.fileName || raw.name,
+      fileSize: info.fileSize || raw.size
     });
     message.success('附件已上传');
     onFinish();
@@ -140,6 +141,14 @@ async function attachRequest({ file, onFinish, onError }: UploadCustomRequestOpt
     onError();
   } finally {
     attachUploading.value = false;
+  }
+}
+
+async function downloadAtt(a: PmAttachment) {
+  try {
+    await downloadPmAttachment(a.id, a.fileName);
+  } catch {
+    // 下载失败已由全局拦截提示（越权/无文件等业务异常）
   }
 }
 
@@ -229,7 +238,7 @@ async function removeAttachment(id: string) {
         <NEmpty v-if="!attachments.length" description="暂无附件（≤50MB）" size="small" />
         <div v-else class="attach-list">
           <div v-for="a in attachments" :key="a.id" class="attach-item">
-            <button class="attach-name" type="button" title="下载" @click="downloadOss(a.ossId)">
+            <button class="attach-name" type="button" title="下载" @click="downloadAtt(a)">
               <NIcon size="14" class="attach-icon"><DownloadOutline /></NIcon>
               {{ a.fileName || '未命名文件' }}
             </button>

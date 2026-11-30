@@ -123,7 +123,7 @@ function handleConfirm() {
         <!-- 上传区域 -->
         <NUpload
           :action="uploadUrl"
-          :before-upload="({ file }) => beforeUploadGuard(file)"
+          :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
           :headers="uploadHeaders"
           :data="{ direName: 'avatar' }"
           :show-file-list="false"

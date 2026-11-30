@@ -544,6 +544,7 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'collab-task_report_detail': () => import('@/views/collab-task/report/detail/index.vue'),
   // 20261107-chenweihua：任务进度工作台（独立路由，数据只存浏览器本地，不依赖 collab-task 的接口与 mock）
   'collab-task_workbench': () => import('@/views/collab-task/workbench/index.vue'),
+  'collab-task_workbench-next': () => import('@/views/collab-task/workbench-next/index.vue'),
   // 20261116-chenweihua：ct 重构新 IA（T0-09），对接 /oa/ct/* 新契约
   'collab-task_my': () => import('@/views/collab-task/my/index.vue'),
   'collab-task_space': () => import('@/views/collab-task/space/index.vue'),

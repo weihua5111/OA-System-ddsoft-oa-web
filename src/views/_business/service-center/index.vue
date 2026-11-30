@@ -28,6 +28,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
 import { getLocale } from '@/utils/format';
+import { rafThrottle } from '@/utils/raf-throttle';
 
 defineOptions({ name: 'ServiceCenter' });
 
@@ -399,6 +400,9 @@ function handleScroll() {
   activeSection.value = current;
 }
 
+// 滚动回调里遍历锚点读 getBoundingClientRect，按帧合并避免强制同步布局
+const onScrollThrottled = rafThrottle(handleScroll);
+
 /** 点击导航：在滚动容器内平滑滚动到对应区块 */
 function scrollToSection(id: string) {
   const el = hallRef.value;
@@ -439,12 +443,13 @@ function handleGoDo() {
 
 onMounted(() => {
   // 滚动事件绑定在内部滚动容器上（而非 window）
-  hallRef.value?.addEventListener('scroll', handleScroll, { passive: true });
+  hallRef.value?.addEventListener('scroll', onScrollThrottled, { passive: true });
   handleScroll();
 });
 
 onUnmounted(() => {
-  hallRef.value?.removeEventListener('scroll', handleScroll);
+  hallRef.value?.removeEventListener('scroll', onScrollThrottled);
+  onScrollThrottled.cancel();
 });
 </script>
 

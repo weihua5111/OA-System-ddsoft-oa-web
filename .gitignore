@@ -194,3 +194,6 @@ __pycache__/
 # 说明：scripts/ 下既有入库的门禁脚本（check-*）不受影响，只拦仓库根目录的临时风格命名。
 /.ap-*
 /tests/e2e/tmp-*.spec.ts
+
+# 许可 3.0 备份（仅本地留痕，不入库）
+.license-backup-3.0/

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 20261127-chenweihua：问题登记/编辑弹窗——标题与目标解决日必填（后端 insert 同口径）；
 // 日期控件空值一律 null（NDatePicker formatted-value）。
-import { reactive, ref, watch } from 'vue';
+import { nextTick, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmIssueApi } from '@/service/api/pm';
 import { requestErrorText } from '@/utils/info';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import type { PmIssue } from '@/types/api/pm';
 import { pmSettle } from '../../../components/pm-data';
@@ -58,6 +59,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.issue-form-modal'));
     return;
   }
   submitting.value = true;

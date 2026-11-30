@@ -644,7 +644,9 @@ export function createRouteGuard(router: Router) {
 
     if (to.name === loginRoute && isLogin) {
       // 20261013/20261014-chenweihua：整块抽成函数，避免守卫主函数圈复杂度继续上升。
-      next(resolveLoggedInOnLoginPageLocation(to));
+      // 20261129：resolve 返回 undefined 表示「无需重定向」，此时要走 next() 空参重载
+      const loginPageTarget = resolveLoggedInOnLoginPageLocation(to);
+      if (loginPageTarget) next(loginPageTarget);
       return;
     }
 

@@ -88,7 +88,7 @@ async function handleSubmit(): Promise<void> {
     <NAlert type="info" :bordered="false" size="small" class="crm-merge-modal__tip">
       合并后被选中的来源客户将并入主客户，主客户的资料与跟进记录会被保留。
     </NAlert>
-    <NForm class="crm-form-grid" label-placement="top" :show-feedback="false">
+    <NForm class="crm-form-grid" label-placement="left" :show-feedback="false">
       <NFormItem label="保留的主客户" required>
         <NSelect
           :value="targetId"

@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { clearDictCache } from '@/utils/dict-cache';
 
 /** 根据字典类型查询字典数据信息 */
 export function fetchGetDictDataByType(dictType: string) {
@@ -31,6 +32,9 @@ export function fetchCreateDictType(data: Api.System.DictTypeOperateParams) {
     url: '/system/dict/type',
     method: 'post',
     data
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }
 
@@ -40,6 +44,9 @@ export function fetchUpdateDictType(data: Api.System.DictTypeOperateParams) {
     url: '/system/dict/type',
     method: 'put',
     data
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }
 
@@ -48,6 +55,9 @@ export function fetchBatchDeleteDictType(dictIds: CommonType.IdType[]) {
   return request<boolean>({
     url: `/system/dict/type/${dictIds.join(',')}`,
     method: 'delete'
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }
 /** 刷新缓存 */
@@ -55,5 +65,8 @@ export function fetchRefreshCache() {
   return request<boolean>({
     url: `/system/dict/type/refreshCache`,
     method: 'delete'
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }

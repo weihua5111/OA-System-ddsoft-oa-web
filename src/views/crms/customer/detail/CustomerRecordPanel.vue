@@ -21,6 +21,8 @@ import {
 } from '@/service/api/crms';
 import { CRM_TASK_STATUS_LABEL } from '@/types/api/crms';
 import CrmExportDropdown from '@/views/crms/components/CrmExportDropdown.vue';
+// 20261130：任务与模块的关系——任务中心总表里关联本客户的其它来源任务
+import RelatedTaskPanel from '@/views/collab-task/components/RelatedTaskPanel.vue';
 import { buildCrmOptions } from '@/views/crms/utils/dict';
 import type { CrmTaskStatus } from '@/types/api/crms';
 import {
@@ -372,6 +374,17 @@ onMounted(() => loadData().catch(() => undefined));
       </template>
     </CustomerDetailTablePanel>
 
+    <!-- 20261130：CRM 原生任务仍在上方表格里维护；这里补上任务中心 / 项目等其它来源关联到本客户的任务 -->
+    <RelatedTaskPanel
+      v-if="kind === 'task'"
+      biz-type="customer"
+      :biz-id="props.customerId"
+      :biz-name="props.customerName"
+      title="其它来源关联任务"
+      exclude-source="CRM"
+      class="crm-record-panel__related-tasks"
+    />
+
     <CustomerRecordDetailModal
       v-if="kind === 'invoice' || kind === 'expense' || kind === 'task'"
       :show="detailShow"
@@ -384,3 +397,11 @@ onMounted(() => loadData().catch(() => undefined));
     />
   </div>
 </template>
+
+<style scoped>
+.crm-record-panel__related-tasks {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--n-border-color, #e5e7eb);
+}
+</style>

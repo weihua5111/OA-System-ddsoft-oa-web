@@ -1,32 +1,35 @@
 {
+  "name": "oa-web",
   "required_files": [
     "LICENSE",
     "LICENSE.en.md",
+    "NOTICE",
     "EULA.md",
     "COMMERCIAL.md",
     "TRADEMARK.md",
-    "CLA.md",
-    "NOTICE"
+    "CLA.md"
   ],
   "forbidden": [
     {
-      "pattern": "LicenseRef-DDSoft-2\\.1",
+      "pattern": "LicenseRef-DDSoft-3\\.0",
       "paths": [
         "LICENSE",
-        "EULA.md",
-        "package.json",
+        "LICENSE.en.md",
         "NOTICE",
-        "README.md"
+        "README.md",
+        "package.json",
+        "public/legal/LICENSE.txt",
+        "public/legal/EULA.md"
       ]
     },
     {
-      "pattern": "LicenseRef-DDSoft-2\\.2",
+      "pattern": "LicenseRef-DDSoft-2\\.[12]",
       "paths": [
         "LICENSE",
-        "LICENSE.txt",
-        "EULA.md",
         "NOTICE",
-        "README.md"
+        "README.md",
+        "package.json",
+        "public/legal/LICENSE.txt"
       ]
     },
     {
@@ -52,41 +55,18 @@
       ]
     }
   ],
-  "name": "oa-web",
   "patterns": [
     {
-      "pattern": "LicenseRef-DDSoft-3\\.0",
-      "min": 1,
+      "pattern": "LicenseRef-SiRuan-Open-1\\.0",
+      "min": 2,
       "paths": [
         "LICENSE",
         "LICENSE.en.md"
       ]
     },
     {
-      "pattern": "Elastic License 2\\.0",
-      "min": 1,
-      "paths": [
-        "LICENSE"
-      ]
-    },
-    {
-      "pattern": "少于 1000 人",
-      "min": 1,
-      "paths": [
-        "LICENSE",
-        "EULA.md"
-      ]
-    },
-    {
-      "pattern": "18826425029@qq\\.com",
-      "min": 2,
-      "paths": [
-        "LICENSE"
-      ]
-    },
-    {
-      "pattern": "竞争性使用",
-      "min": 2,
+      "pattern": "技术支持",
+      "min": 3,
       "paths": [
         "LICENSE"
       ]
@@ -104,19 +84,12 @@
       "paths": [
         "src"
       ]
-    },
-    {
-      "pattern": "无须主动签署",
-      "min": 1,
-      "paths": [
-        "LICENSE",
-        "EULA.md"
-      ]
     }
   ],
   "warnings": [
-    "登录模板允许将 techSupportText 置空（为空则不渲染），需结合许可第 9.9 条核查客户的配置。",
+    "登录模板的 techSupportText 若被置空，useLoginSettings.mergeWithDefaults 会强制回退默认文案「技术支持」；render-utils.techSupportHtml 同样兜底，入口不会因配置为空而消失。",
     "public/legal/LICENSE.txt 为随应用分发的副本，必须与根目录 LICENSE 保持一致。",
-    "许可 3.0 以 ELv2 为基础条款并附加 DDSoft 条款，对外只能标注 LicenseRef-DDSoft-3.0，禁止标注 Elastic-2.0 / ELv2。"
+    "本协议仅含一条条件（界面标识保留），不是 OSI 认证许可，对外不得标注为 OSI-approved。",
+    "EULA.md 与 COMMERCIAL.md 已改为历史归档说明，不再具有约束力。"
   ]
 }

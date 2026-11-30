@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { UploadFileInfo } from 'naive-ui';
+
 import { computed, reactive, ref, watch } from 'vue';
 import { NButton, NForm, NFormItem, NGi, NGrid, NInput, NModal, NSpace, NText, NUpload, useMessage } from 'naive-ui';
 import { fetchProductDetail, saveProduct } from '@/service/api/modules/product';
@@ -209,7 +211,7 @@ const handlePreview = (file: any) => {
           <NUpload
             v-model:file-list="fileList"
             action="/api/fe/FileUploadServer/uploadFile"
-            :before-upload="({ file }) => beforeUploadGuard(file)"
+            :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             :headers="headers"
             :data="{ direName: 'product' }"
             list-type="image-card"

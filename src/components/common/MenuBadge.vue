@@ -174,6 +174,7 @@ function startAutoRefresh() {
   if (props.refreshInterval > 0) {
     fetchBadgeCount();
     refreshTimer = setInterval(() => {
+      if (document.hidden) return;
       fetchBadgeCount();
     }, props.refreshInterval * 1000);
   }

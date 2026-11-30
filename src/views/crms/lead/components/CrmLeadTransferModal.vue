@@ -76,7 +76,7 @@ async function handleSubmit(): Promise<void> {
     title="转移线索"
     @update:show="emit('update:show', $event)"
   >
-    <NForm class="crm-form-grid" label-placement="top" :show-feedback="false">
+    <NForm class="crm-form-grid" label-placement="left" :show-feedback="false">
       <NFormItem label="线索">
         <NInput :value="lead?.leadName ?? ''" readonly />
       </NFormItem>

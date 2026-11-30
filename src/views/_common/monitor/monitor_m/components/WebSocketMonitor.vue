@@ -306,6 +306,7 @@ function handleResize() {
 function startAutoRefresh() {
   if (props.autoRefresh !== false && !refreshTimer) {
     refreshTimer = window.setInterval(() => {
+      if (document.hidden) return;
       loadWebSocketStats();
     }, 30000);
   }

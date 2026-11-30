@@ -11,9 +11,8 @@ import defaultMaleAvatar from '@/assets/imgs/im-avatar-male.svg';
 import defaultFemaleAvatar from '@/assets/imgs/im-avatar-female.svg';
 import soybeanAvatar from '@/assets/imgs/soybean.jpg';
 import { $t } from '@/locales';
-// 20261123-技术支持入口：与登录页页脚「技术支持」同源，读取登录页设置里的
-// techSupportText / techSupportLink，保证菜单文案与点击行为和登录页完全一致
-import { useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
+// 【许可强制标识 · LICENSE 第 2 条】「技术支持」菜单项文案与点击行为已在下方硬编码，
+// 本组件不再读取任何登录页设置字段，故无需引入 useLoginSettings。
 import { openTechSupportDialog } from '@/views/_common/svc-login-settings/tech-support-dialog';
 
 defineOptions({
@@ -25,13 +24,6 @@ const appStore = useAppStore();
 const themeStore = useThemeStore();
 const { routerPushByKey, toLogin } = useRouterPush();
 const { SvgIconVNode } = useSvgIcon();
-
-// 20261123-登录页设置：settings 在创建时已从 localStorage 同步初始化（与登录页
-// 读取的是同一份缓存），无需再发请求，菜单打开即拿到最新已保存的配置
-const { settings: loginSettings } = useLoginSettings();
-
-/** 当前启用的登录模板配置：技术支持菜单项的文案与链接均取自这里 */
-const activeLoginConfig = computed(() => loginSettings.value.templates[loginSettings.value.activeTemplate]);
 
 const { bool: avatarError, setTrue: setError, setFalse: clearError } = useBoolean(false);
 
@@ -116,9 +108,11 @@ const options = computed(() => {
       icon: SvgIconVNode({ icon: 'majesticons:color-swatch-line', fontSize: 18 })
     },
     {
-      // 20261123-技术支持：文案取登录页设置（与登录页页脚同源）；
-      // 配置文案为空时兜底显示「技术支持」（许可条款要求该入口不得移除）
-      label: activeLoginConfig.value?.techSupportText?.trim() || '技术支持',
+      // 【许可强制标识 · LICENSE 第 2 条】
+      // 文案与点击行为均为硬编码，不读任何配置：想删除只能改源码，无从「清空配置」绕过。
+      // 删除、注释、条件隐藏、替换文案或改绑事件，均属未按《思软开放许可协议 1.0》授权使用；
+      // 确需移除的，须事先取得著作权人书面授权并支付授权费用（LICENSE 第 2.6 条）。
+      label: '技术支持',
       key: 'tech-support',
       icon: SvgIconVNode({ icon: 'ph:headset', fontSize: 18 })
     },
@@ -149,15 +143,10 @@ function logout() {
 
 function handleDropdown(key: DropdownKey) {
   if (key === 'tech-support') {
-    // 20261123-与登录页页脚行为完全一致（见 template-1-default.vue）：
-    // 配置了链接 → 新标签页打开（noopener/noreferrer 与登录页 <a> 属性一致）；
-    // 未配置链接 → 弹出共用的「技术支持」弹框
-    const link = activeLoginConfig.value?.techSupportLink?.trim();
-    if (link) {
-      window.open(link, '_blank', 'noopener,noreferrer');
-    } else {
-      openTechSupportDialog();
-    }
+    // 20261130-chenweihua：许可条款第 2 条要求「点击须弹出说明对话框」，
+    // 原实现在配置了 techSupportLink 时直接跳外链、不弹框，属于可被认定为
+    // 未按规范展示标识的实现，现统一改为始终弹出共用弹框。
+    openTechSupportDialog();
     return;
   }
   if (key === 'logout') {

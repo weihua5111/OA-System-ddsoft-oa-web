@@ -1487,7 +1487,7 @@ onMounted(() => {
             :max="5"
             :headers="{ Authorization: 'Bearer ' + (useAuthStore().token || '') }"
             action="/api/crm/service/upload"
-            :before-upload="({ file }) => beforeUploadGuard(file)"
+            :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             accept="*"
           >
             <NButton size="small">
@@ -1546,7 +1546,7 @@ onMounted(() => {
             :max="5"
             :headers="{ Authorization: 'Bearer ' + (useAuthStore().token || '') }"
             action="/api/crm/service/processing/upload"
-            :before-upload="({ file }) => beforeUploadGuard(file)"
+            :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             accept="*"
           >
             <NButton size="small">

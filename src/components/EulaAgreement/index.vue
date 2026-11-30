@@ -4,7 +4,7 @@
  * - 初始默认态可配置：`VITE_EULA_DEFAULT_AGREED=Y` 默认勾选（开发环境省事），
  *   不配置或 N 则默认不勾选（生产必须如此）。详见 useEulaAgreement 的三态判定。
  * - 勾选后持久化到 localStorage，下次访问自动勾选；用户取消过则以取消为准
- * - 协议文案可点击，在新窗口打开协议详情（独立入口 legal.html，pdf.js 渲染 EULA PDF）
+ * - 协议文案可点击，在新窗口打开协议详情（独立入口 legal.html，pdf.js 渲染 LICENSE PDF）
  */
 import { useEulaAgreement } from './useEulaAgreement';
 
@@ -14,11 +14,11 @@ function handleChange(value: boolean) {
   setAgreed(value);
 }
 
-// 20261124-chenweihua：与技术支持弹层里的许可链接同一口径——新窗口打开独立入口
-// legal.html?file=eula（pdf.js canvas 渲染 PDF），不再跳 GitHub 外站 EULA.md；
+// 20261130-chenweihua：EULA 已废止，勾选同意改为指向现行《思软开放许可协议 1.0》
+// （legal.html?file=license，pdf.js canvas 渲染），与「技术支持」弹框的许可链接同一口径。
 // BASE_URL 前缀保证带部署子路径时也能命中（与 tech-support-dialog.ts 写法一致）
 function openEula() {
-  window.open(`${import.meta.env.BASE_URL}legal.html?file=eula`, '_blank', 'noopener');
+  window.open(`${import.meta.env.BASE_URL}legal.html?file=license`, '_blank', 'noopener');
 }
 </script>
 
@@ -27,7 +27,7 @@ function openEula() {
     <NCheckbox :checked="agreed" size="small" @update:checked="handleChange">
       <span class="eula-agreement__text">
         我已阅读并同意
-        <NA class="eula-agreement__link" @click.prevent="openEula">《DDSoft 软件许可及服务协议》</NA>
+        <NA class="eula-agreement__link" @click.prevent="openEula">《思软开放许可协议》</NA>
       </span>
     </NCheckbox>
   </div>

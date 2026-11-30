@@ -27,6 +27,7 @@ import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import StartProcessSet from './StartProcessSet.vue';
 import DatabaseConnectionConfig from './DatabaseConnectionConfig.vue';
+import AppendFunSqlApiEditor from './AppendFunSqlApiEditor.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   appendFunConfig: () => ({}),
@@ -94,6 +95,8 @@ interface AppendButton {
   formFieldTwoList?: { key: string; value?: string; label: string }[];
   // 执行SQL相关字段
   executeSql?: string;
+  /** 数据源ID（密码留在数据源管理，不进流程配置） */
+  sqlConnectionId?: string;
   sqlDataSource?: string;
   sqlUrl?: string;
   sqlUser?: string;
@@ -101,6 +104,8 @@ interface AppendButton {
   sqlDatabase?: string;
   // 执行接口相关字段
   executeInterface?: string;
+  apiMethod?: string;
+  apiBody?: string;
 }
 
 interface TimeOutButton {
@@ -125,6 +130,8 @@ interface TimeOutButton {
   showPosition?: string;
   // 执行SQL相关字段
   executeSql?: string;
+  /** 数据源ID（密码留在数据源管理，不进流程配置） */
+  sqlConnectionId?: string;
   sqlDataSource?: string;
   sqlUrl?: string;
   sqlUser?: string;
@@ -132,6 +139,8 @@ interface TimeOutButton {
   sqlDatabase?: string;
   // 执行接口相关字段
   executeInterface?: string;
+  apiMethod?: string;
+  apiBody?: string;
 }
 
 interface AppendFunConfig {
@@ -442,6 +451,12 @@ function updateConfig() {
     stepTimeOut: stepTimeOutList.value,
     stepFirstSubmitOpinion: stepFirstSubmitOpinionList.value
   });
+}
+
+/** 20261130-chenweihua：SQL / 接口录入值回写并同步配置 */
+function updateAppendFunField(item: AppendButton | TimeOutButton, field: string, value: string) {
+  (item as unknown as Record<string, string>)[field] = value;
+  updateConfig();
 }
 
 /**
@@ -1107,6 +1122,12 @@ watch(
             @update:value="(val: string) => setStepAssignBtnAppendEventsValue('assignButton', val, index)"
           />
 
+          <AppendFunSqlApiEditor
+            v-if="item.event === 'executeSql' || item.event === 'executeInterface'"
+            :item="item"
+            @change="(field: string, value: string) => updateAppendFunField(item, field, value)"
+          />
+
           <!-- 通知/抄送 - 【对齐旧tr】 -->
           <!-- 只有选择"通知"或"抄送"时才显示目标选择 -->
           <div
@@ -1591,6 +1612,12 @@ watch(
                 @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepRead', val, index)"
               />
 
+              <AppendFunSqlApiEditor
+                v-if="item.event === 'executeSql' || item.event === 'executeInterface'"
+                :item="item"
+                @change="(field: string, value: string) => updateAppendFunField(item, field, value)"
+              />
+
               <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
                 <NSelect
                   v-model:value="item.target"
@@ -1791,6 +1818,12 @@ watch(
                 filterable
                 :filter-option="filterOption"
                 @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepArrive', val, index)"
+              />
+
+              <AppendFunSqlApiEditor
+                v-if="item.event === 'executeSql' || item.event === 'executeInterface'"
+                :item="item"
+                @change="(field: string, value: string) => updateAppendFunField(item, field, value)"
               />
 
               <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
@@ -1999,6 +2032,12 @@ watch(
                 @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepOut', val, index)"
               />
 
+              <AppendFunSqlApiEditor
+                v-if="item.event === 'executeSql' || item.event === 'executeInterface'"
+                :item="item"
+                @change="(field: string, value: string) => updateAppendFunField(item, field, value)"
+              />
+
               <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
                 <NSelect
                   v-model:value="item.target"
@@ -2205,6 +2244,12 @@ watch(
                 @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepTimeOut', val, index)"
               />
 
+              <AppendFunSqlApiEditor
+                v-if="item.event === 'executeSql' || item.event === 'executeInterface'"
+                :item="item"
+                @change="(field: string, value: string) => updateAppendFunField(item, field, value)"
+              />
+
               <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">
                 <NSelect
                   v-model:value="item.target"
@@ -2409,6 +2454,12 @@ watch(
                 filterable
                 :filter-option="filterOption"
                 @update:value="(val: string) => setStepAssignBtnAppendEventsValue('stepFirstSubmitOpinion', val, index)"
+              />
+
+              <AppendFunSqlApiEditor
+                v-if="item.event === 'executeSql' || item.event === 'executeInterface'"
+                :item="item"
+                @change="(field: string, value: string) => updateAppendFunField(item, field, value)"
               />
 
               <template v-if="item.event === 'sendMsg' || item.event === 'copyTo'">

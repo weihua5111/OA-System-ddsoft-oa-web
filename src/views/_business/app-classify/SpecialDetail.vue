@@ -132,7 +132,8 @@ async function fetchTaskStats(groupId?: string) {
 }
 
 async function fetchDetail() {
-  const id = route.query.id;
+  // route.query.id 可能是 string | string[] | null，统一收敛成 string
+  const id = String(route.query.id ?? '');
   if (!id) {
     message.warning('缺少专题ID参数');
     return;

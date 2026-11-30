@@ -310,8 +310,35 @@ export const pmAttachmentApi = {
   list: (targetType: string, targetId: string) =>
     request<PmAttachment[]>({ url: '/pm/attachment/list', method: 'get', params: { targetType, targetId } }),
   create: (body: Q) => request<string>({ url: '/pm/attachment', method: 'post', data: body }),
-  remove: (ids: string) => request<undefined>({ url: `/pm/attachment/${ids}`, method: 'delete' })
+  remove: (ids: string) => request<undefined>({ url: `/pm/attachment/${ids}`, method: 'delete' }),
+  /** 20261130-chenweihua：磁盘化——附件字节经 PM 权限把关后从服务端读取，前端只能 blob 下载（a-href 不带鉴权） */
+  download: (id: string) => request<Blob>({ url: `/pm/attachment/download/${id}`, method: 'get', responseType: 'blob' })
 };
+
+/**
+ * 20261130-chenweihua：PM 附件统一下载（磁盘化）。
+ * 后端业务异常（越权/无文件/不存在）仍以 HTTP 200 + JSON 返回，blob 下载需先识别 application/json 再提示，
+ * 口径与项目列表导出 doExport 一致；真下载走临时 a 标签触发浏览器保存。
+ */
+export async function downloadPmAttachment(id: string, fileName?: string) {
+  const blob = await pmAttachmentApi.download(id);
+  if (!(blob instanceof Blob)) throw new Error('下载失败，请稍后重试');
+  if (blob.type.includes('application/json')) {
+    let msg = '下载失败，请稍后重试';
+    try {
+      msg = JSON.parse(await blob.text())?.msg || msg;
+    } catch {
+      /* 非 JSON 时保留兜底文案 */
+    }
+    throw new Error(msg);
+  }
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName || 'attachment';
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
 
 export const pmActivityApi = {
   page: (params?: Q) => request<PmPageResult<PmActivity>>({ url: '/pm/activity/page', method: 'get', params })

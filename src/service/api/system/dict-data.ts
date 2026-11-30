@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { clearDictCache } from '@/utils/dict-cache';
 
 /** 获取字典数据列表 */
 export function fetchGetDictDataList(params?: Api.System.DictDataSearchParams) {
@@ -15,6 +16,9 @@ export function fetchCreateDictData(data: Api.System.DictDataOperateParams) {
     url: '/system/dict/data',
     method: 'post',
     data
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }
 
@@ -24,6 +28,9 @@ export function fetchUpdateDictData(data: Api.System.DictDataOperateParams) {
     url: '/system/dict/data',
     method: 'put',
     data
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }
 
@@ -32,5 +39,8 @@ export function fetchBatchDeleteDictData(dictCodes: CommonType.IdType[]) {
   return request<boolean>({
     url: `/system/dict/data/${dictCodes.join(',')}`,
     method: 'delete'
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }

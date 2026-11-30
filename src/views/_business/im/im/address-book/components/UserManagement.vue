@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { UploadFileInfo } from 'naive-ui';
+
 /**
  * FlowEngine 用户管理页面
  * 从 旧tr addressBook/userManagement.vue 迁移
@@ -827,7 +829,7 @@ const uploadData = { direName: 'userAvatar' };
               <NButton type="primary" @click="downloadTemplate">下载模板</NButton>
               <NUpload
                 :action="uploadAction"
-                :before-upload="({ file }) => beforeUploadGuard(file)"
+                :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                 :headers="uploadHeaders"
                 :data="uploadData"
                 :show-file-list="false"
@@ -1125,7 +1127,7 @@ const uploadData = { direName: 'userAvatar' };
               <div class="upload-box">
                 <NUpload
                   :action="uploadAction"
-                  :before-upload="({ file }) => beforeUploadGuard(file)"
+                  :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                   :headers="uploadHeaders"
                   :data="uploadData"
                   :show-file-list="false"
@@ -1151,7 +1153,7 @@ const uploadData = { direName: 'userAvatar' };
               <div class="upload-box">
                 <NUpload
                   :action="uploadAction"
-                  :before-upload="({ file }) => beforeUploadGuard(file)"
+                  :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                   :headers="uploadHeaders"
                   :data="uploadData"
                   :show-file-list="false"
@@ -1254,7 +1256,7 @@ const uploadData = { direName: 'userAvatar' };
               <NFormItem label="身份证正面">
                 <NUpload
                   :action="uploadAction"
-                  :before-upload="({ file }) => beforeUploadGuard(file)"
+                  :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                   :headers="uploadHeaders"
                   :data="uploadData"
                   :show-file-list="false"
@@ -1269,7 +1271,7 @@ const uploadData = { direName: 'userAvatar' };
               <NFormItem label="身份证反面">
                 <NUpload
                   :action="uploadAction"
-                  :before-upload="({ file }) => beforeUploadGuard(file)"
+                  :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                   :headers="uploadHeaders"
                   :data="uploadData"
                   :show-file-list="false"

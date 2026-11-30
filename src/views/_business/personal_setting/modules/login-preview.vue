@@ -281,7 +281,7 @@ function handlePreview() {
       <NSpace>
         <NUpload
           :action="fileAction"
-          :before-upload="({ file }) => beforeUploadGuard(file)"
+          :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
           :data="{ direName: 'login' }"
           :file-list="fileList"
           :show-file-list="false"
@@ -407,7 +407,7 @@ function handlePreview() {
             <NUpload
               v-if="isEdit"
               :action="fileAction"
-              :before-upload="({ file }) => beforeUploadGuard(file)"
+              :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
               :data="{ direName: 'login' }"
               :file-list="fileList"
               :show-file-list="false"
@@ -424,7 +424,7 @@ function handlePreview() {
             <NUpload
               v-if="isEdit"
               :action="fileAction"
-              :before-upload="({ file }) => beforeUploadGuard(file)"
+              :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
               :data="{ direName: 'login' }"
               :file-list="fileList"
               :show-file-list="false"
@@ -461,7 +461,7 @@ function handlePreview() {
             <NUpload
               v-if="isEdit"
               :action="fileAction"
-              :before-upload="({ file }) => beforeUploadGuard(file)"
+              :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
               :data="{ direName: 'login' }"
               :file-list="fileList"
               :show-file-list="false"
@@ -479,7 +479,7 @@ function handlePreview() {
             <NUpload
               v-if="isEdit"
               :action="fileAction"
-              :before-upload="({ file }) => beforeUploadGuard(file)"
+              :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
               :data="{ direName: 'login' }"
               :file-list="fileList"
               :show-file-list="false"

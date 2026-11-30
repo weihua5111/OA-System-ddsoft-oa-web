@@ -1,4 +1,4 @@
-import type { RouteLocationNormalized } from 'vue-router';
+import type { RouteLocationGeneric, RouteLocationNormalized } from 'vue-router';
 import type { CustomRoute } from '@elegant-router/types';
 import { isStandalonePath } from '@/constants/standalone-routes';
 import { extendedViews } from '@/store/modules/route/extended-views';
@@ -80,8 +80,9 @@ export function createRootRedirect(homePath: string) {
  *   对外行为与改前完全一致：createRootRedirect 本身只闭包捕获 homePath，
  *   每次重定向都重新求值 vs 模块加载时求值一次，在 VITE_ROUTE_HOME 不变时结果相同。
  */
-function rootRedirect(to: RouteLocationNormalized) {
-  return createRootRedirect(getRootRedirectHomePath())(to);
+function rootRedirect(to: RouteLocationGeneric) {
+  // to 是 vue-router 传给 redirect 回调的 RouteLocationGeneric，createRootRedirect 内部按 Normalized 使用
+  return createRootRedirect(getRootRedirectHomePath())(to as RouteLocationNormalized);
 }
 
 export const ROOT_ROUTE: ManualRoute = {

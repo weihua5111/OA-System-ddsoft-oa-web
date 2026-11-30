@@ -524,7 +524,10 @@ function handleWsAutoRefreshChange(checked: boolean) {
 
 function startWsAutoRefresh() {
   if (!wsRefreshTimer) {
-    wsRefreshTimer = window.setInterval(() => loadWsStats(), 30000);
+    wsRefreshTimer = window.setInterval(() => {
+      if (document.hidden) return;
+      loadWsStats();
+    }, 30000);
   }
 }
 

@@ -367,6 +367,7 @@ function startAutoRefresh() {
     clearInterval(autoRefreshTimer);
   }
   autoRefreshTimer = setInterval(() => {
+    if (document.hidden) return;
     fetchBadgeCounts();
   }, 60000);
 }

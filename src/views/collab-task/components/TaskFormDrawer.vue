@@ -63,12 +63,28 @@ const props = defineProps<{
   presetParentId?: string;
   /** 新建时预填计划日期（日历框选新建用），编辑态忽略 */
   presetDates?: { start: string; end: string } | null;
+  /**
+   * 20261130：从模块任务面板（客户 / 项目 / 合同 / ...）新建时预填关联业务，
+   * 保存后任务同时出现在任务中心和该模块的任务面板。
+   */
+  presetBiz?: { type: string; id: string; name?: string } | null;
 }>();
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void; (e: 'saved', task: Task): void }>();
 
 const message = useMessage();
 const authStore = useAuthStore();
 const saving = ref(false);
+
+/** 20261130：任务与模块的关系——任务可关联客户 / 项目 / 合同等业务对象 */
+const BIZ_TYPE_OPTIONS = [
+  { label: '客户', value: 'customer' },
+  { label: '线索', value: 'lead' },
+  { label: '联系人', value: 'contact' },
+  { label: '商机', value: 'opportunity' },
+  { label: '订单', value: 'order' },
+  { label: '合同', value: 'contract' },
+  { label: '项目', value: 'project' }
+];
 
 /** 用户选择器确认结果（组件内部 UserItem 仅取 id/name 两字段，避免耦合其私有类型） */
 interface PickedUser {
@@ -365,7 +381,11 @@ watch(
         // 分解子任务时预置父任务，用户仍可在【父任务】下拉里改
         parentId: props.presetParentId || undefined,
         planStart: props.presetDates?.start || undefined,
-        planEnd: props.presetDates?.end || undefined
+        planEnd: props.presetDates?.end || undefined,
+        // 从模块任务面板进入时带出关联业务，用户仍可改绑 / 清空
+        bizType: props.presetBiz?.type || undefined,
+        bizId: props.presetBiz?.id || undefined,
+        bizName: props.presetBiz?.name || undefined
       };
     }
     await Promise.all([loadTaskOptions(), loadGoalOptions(), loadProjectOptions()]);
@@ -614,6 +634,28 @@ async function save() {
             />
           </NFormItem>
         </NGi>
+        <!-- 20261130：任务与模块的关系——关联业务决定任务在哪个模块的任务面板里出现 -->
+        <NGi>
+          <NFormItem label="关联业务类型">
+            <NSelect
+              v-model:value="form.bizType"
+              :options="BIZ_TYPE_OPTIONS"
+              clearable
+              placeholder="不关联任何模块"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="业务ID">
+            <NInput v-model:value="form.bizId" clearable placeholder="客户 / 项目 / 合同等 ID" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="业务名称">
+            <NInput v-model:value="form.bizName" clearable placeholder="关联对象名称（展示用）" />
+          </NFormItem>
+        </NGi>
+
         <NGi>
           <NFormItem label="标签">
             <NSelect

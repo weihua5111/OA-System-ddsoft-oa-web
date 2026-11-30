@@ -1,509 +1,642 @@
 <script setup lang="ts">
 /**
- * 联系人列表（结构级 1:1 对齐 Axure 原型《联系人列表》）
- *
- * 20261027-chenweihua：这一页的结构逐项照原型抄：
- *
- * <p><b>页签（一层 5 个）</b>：全部联系人 / 我的联系人 / 下属的联系人 / 我协作的 / 下属协作的。
- * 早先的版本把范围选择放在页面右上角的单选按钮组里（我的 / 下属 / 我协作的），
- * 与原型的页签位置和数量都对不上。
- *
- * <p><b>筛选栏</b>：搜索关键词 / 最后跟进(日期区间) / 联系人生日(日期区间) / 角色 / 最后联系(日期区间) / 查询 / 重置 / 高级搜索。
- *
- * <p><b>工具栏</b>：添加 / 导入 / 导出 / 发送短信 / 全选 / 反选 / 排序 / 列表(视图) / 更多操作。
- *
- * <p><b>默认 8 列</b>：联系人姓名 / 关联客户 / 手机号码 / 生日 / 角色 / 部门职务 / 最后联系 / 操作。
- *
- * <p><b>行内动作</b>：拨打 / 短信 / 编辑 / 删除（原型就这四个）。
- * 「写新跟进 / 添加商机」不是原型行内动作，放到工具栏的「更多操作」里给勾选行用。
- *
- * <p><b>已知差距</b>：
- * ② 「最后跟进」筛的是所属客户的最后跟进时间（跟进记录挂在客户 / 线索 / 商机 / 订单上，联系人名下没有跟进流水），
- *    后端按这个口径解析（后端包 BP-08）；
- * ③ 高级搜索面板里的「尊称 / 创建人员 / 选择地区」暂无数据源，页面上已写明。
+ * CRM联系人管理页面
+ * @author chenweihua
+ * @date 2026-04-22
  */
-import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import { useDialog, useMessage } from 'naive-ui';
-import { crmContactApi } from '@/service/api/crms';
-import { useCrmStore } from '@/store/modules/crms';
-import { useAuth } from '@/hooks/business/auth';
-import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
-import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
-import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
-import CrmCardList from '@/views/crms/components/CrmCardList.vue';
-import { applyCrmColumnState, crmScrollX, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
-import CrmContactFilterBar from '@/views/crms/contact/components/CrmContactFilterBar.vue';
-import CrmContactFormModal from '@/views/crms/contact/components/CrmContactFormModal.vue';
-import CrmImportWizard from '@/views/crms/components/CrmImportWizard.vue';
-import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFormModal.vue';
+import { defineOptions } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import {
-  CONTACT_COLUMN_DEFS,
-  CONTACT_DEFAULT_COLUMN_KEYS,
-  CONTACT_PROTOTYPE_SAMPLE,
-  CONTACT_SORT_FIELDS,
-  buildContactColumns
-} from '@/views/crms/contact/components/contactColumns';
-import { createEmptyContactFilters, toContactQuery } from '@/views/crms/contact/components/contactFilters';
-import { CONTACT_PERMS } from '@/views/crms/contact/perms';
-import { FOLLOWUP_PERMS } from '@/views/crms/followup/perms';
-import { toCrmDataScope } from '@/views/crms/utils/crm-scope';
-import { crmSortQuery } from '@/views/crms/utils/sort';
-import type { CrmColumnState } from '@/views/crms/utils/column';
-import type { CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
-import type { CrmViewMode } from '@/views/crms/components/CrmViewSwitch.vue';
-import type { CrmContact, CrmContactQuery, CrmDataScope } from '@/types/api/crms';
+  NButton,
+  NCard,
+  NDataTable,
 
-defineOptions({ name: 'CrmContactList' });
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NLayoutSider,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import {
+  type CrmContact,
+  type CrmContactStatus,
+  CrmContactStatusOptions,
+  CrmCustomerLevelLabels,
+  type CrmDecisionInfluence,
+  CrmDecisionInfluenceOptions
+} from '@/views/crm/types';
+import { allCustomers, allContacts as mockContacts } from '@/views/crm/mockData';
+import { demoMode } from '@/views/crm/demo/mode';
 
-const router = useRouter();
-const dialog = useDialog();
+defineOptions({ name: 'CrmContact' });
+
 const message = useMessage();
-const store = useCrmStore();
-const { hasAuth, hasRole } = useAuth();
+const dialog = useDialog();
 
-const rows = ref<CrmContact[]>([]);
-const total = ref(0);
+// 状态定义
+
+const searchKeyword = ref('');
+const filterGender = ref<string | null>(null);
+const filterInfluence = ref<string | null>(null);
+const filterStatus = ref<string | null>(null);
+const filterCustomer = ref<string | null>(null);
+
 const loading = ref(false);
-const page = ref(1);
-const pageSize = ref(10);
-const checkedRowKeys = ref<string[]>([]);
-const filters = ref(createEmptyContactFilters());
-/** 列设置状态：勾选集合 + 完整列顺序 */
-const columnState = ref<CrmColumnState>(
-  loadCrmColumnState('contact', 'list', {
-    allKeys: CONTACT_DEFAULT_COLUMN_KEYS,
-    visibleDefaults: CONTACT_DEFAULT_COLUMN_KEYS
-  })
-);
-/** 排序状态（BP-02：排序字段与方向随列表查询发给服务端，服务端按列引用白名单排序） */
-const sortState = ref<CrmSortState>({ field: '', order: 'asc' });
-/** 视图模式 */
-const viewMode = ref<CrmViewMode>('list');
+const dataList = ref<(CrmContact & { customerName?: string })[]>([]);
+const total = ref(0);
 
-const formShow = ref(false);
-const editingContact = ref<CrmContact | null>(null);
-const followupShow = ref(false);
-const followupContact = ref<CrmContact | null>(null);
-
-/**
- * 「全部联系人」只有超管拿得到真全量，非超管显示这一档等于骗人。
- */
-const isSuper = hasRole(['superadmin', 'admin']);
-
-/**
- * 原型页签。
- *
- * 20261027-chenweihua：页签的值 = 数据范围口径，
- * 「下属协作的」在契约里没有并集口径，与「下属的联系人」同样按本部门可见处理。
- */
-const CONTACT_TABS = computed(() => {
-  const tabs = [
-    { key: 'all', label: '全部联系人', scope: 'all' as CrmDataScope },
-    { key: 'mine', label: '我的联系人', scope: 'mine' as CrmDataScope },
-    { key: 'subordinate', label: '下属的联系人', scope: 'subordinate' as CrmDataScope },
-    { key: 'collaborated', label: '我协作的', scope: 'collaborated' as CrmDataScope },
-    { key: 'subordinate-collaborated', label: '下属协作的', scope: 'subordinate' as CrmDataScope }
-  ];
-  return isSuper ? tabs : tabs.filter(tab => tab.key !== 'all');
+const pagination = ref({
+  page: 1,
+  pageSize: 10,
+  pageSizes: [10, 20, 30, 50],
+  showSizePicker: true,
+  showQuickJumper: true
 });
 
-/** 当前页签 */
-const activeTab = ref('mine');
+const formVisible = ref(false);
+const formData = ref<Partial<CrmContact>>({});
+const isEdit = ref(false);
+const formRef = ref<any>(null);
 
-/** 组装联系人查询参数 */
-function buildContactQuery(): CrmContactQuery {
-  const query = toContactQuery(filters.value);
-  const tab = CONTACT_TABS.value.find(item => item.key === activeTab.value);
-  const scope = toCrmDataScope(tab?.scope ?? 'mine');
-  if (scope) query.scope = scope;
-  return query;
-}
+// 抽屉宽度 - 页面宽度的80%
+const drawerWidth = computed(() => {
+  return Math.round(window.innerWidth * 0.85);
+});
 
-/** 导出用的查询条件：后端按这个范围取数，导出的内容必须与列表看到的一致 */
-const exportQuery = computed<Record<string, unknown>>(() => ({ ...buildContactQuery() }));
+// 静态选项
 
-async function loadData(): Promise<void> {
+const genderOptions = [
+  { label: '男', value: 'male' },
+  { label: '女', value: 'female' },
+  { label: '未知', value: 'unknown' }
+];
+
+// 客户列表选项
+const customerOptions = computed(() => {
+  if (!demoMode.value) return [];
+  return allCustomers.map(c => ({
+    label: c.customerName,
+    value: c.id
+  }));
+});
+
+// 表格列定义
+
+const columns: DataTableColumns<CrmContact & { customerName?: string }> = [
+  { type: 'selection', width: 50 },
+  {
+    title: '姓名',
+    key: 'name',
+    width: 100,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '性别',
+    key: 'gender',
+    width: 70,
+    render: row => {
+      const map: Record<string, string> = { male: '男', female: '女', unknown: '未知' };
+      return map[row.gender] || '-';
+    }
+  },
+  {
+    title: '部门',
+    key: 'department',
+    width: 120,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '职位',
+    key: 'position',
+    width: 120,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '手机号',
+    key: 'mobile',
+    width: 130
+  },
+  {
+    title: '邮箱',
+    key: 'companyEmail',
+    width: 180,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '决策影响力',
+    key: 'decisionInfluence',
+    width: 100,
+    render: row => {
+      const opt = CrmDecisionInfluenceOptions.find(o => o.value === row.decisionInfluence);
+      const colorMap: Record<string, string> = { high: '#ef4444', medium: '#f59e0b', low: '#3b82f6' };
+      const color = colorMap[row.decisionInfluence] || '#94a3b8';
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}20`, color }
+        },
+        { default: () => opt?.label || row.decisionInfluence }
+      );
+    }
+  },
+  {
+    title: '所属客户',
+    key: 'customerName',
+    width: 200,
+    ellipsis: { tooltip: true },
+    render: row => {
+      return h('span', { class: 'text-blue-600' }, row.customerName || '-');
+    }
+  },
+  {
+    title: '默认联系人',
+    key: 'isDefault',
+    width: 100,
+    render: row => {
+      return h(
+        NTag,
+        {
+          size: 'small',
+          type: row.isDefault ? 'success' : 'default',
+          bordered: false
+        },
+        { default: () => (row.isDefault ? '是' : '否') }
+      );
+    }
+  },
+  {
+    title: '状态',
+    key: 'contactStatus',
+    width: 90,
+    render: row => {
+      const opt = CrmContactStatusOptions.find(o => o.value === row.contactStatus);
+      const colorMap: Record<string, string> = { active: '#22c55e', resigned: '#ef4444', transferred: '#f59e0b' };
+      const color = colorMap[row.contactStatus] || '#94a3b8';
+      return h(
+        NTag,
+        {
+          size: 'small',
+          bordered: false,
+          style: { backgroundColor: `${color}20`, color }
+        },
+        { default: () => opt?.label || row.contactStatus }
+      );
+    }
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 150,
+    fixed: 'right',
+    render(row) {
+      return h(NSpace, { size: 'small' }, () => [
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            ghost: true,
+            onClick: () => handleEdit(row)
+          },
+          { default: () => '编辑' }
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            ghost: true,
+            onClick: () => handleDelete(row)
+          },
+          { default: () => '删除' }
+        )
+      ]);
+    }
+  }
+];
+
+// 数据加载
+
+async function loadData() {
   loading.value = true;
   try {
-    const res = await crmContactApi.page({
-      ...buildContactQuery(),
-      ...crmSortQuery(sortState.value)
-    });
-    rows.value = res.rows;
-    total.value = res.total;
+    // 20261123-chenweihua：关闭演示后本页不再展示内联静态数据（联系人接口尚未接入后台）
+    // 演示态直接取 mockData 预生成的联系人（CrmCustomer 本身不带 contactList，需按 customerId 回填客户名）
+    const contactRows: (CrmContact & { customerName?: string })[] = [];
+    if (demoMode.value) {
+      const customerNameMap = new Map(allCustomers.map(customer => [customer.id, customer.customerName]));
+      mockContacts.forEach(contact => {
+        contactRows.push({ ...contact, customerName: customerNameMap.get(contact.customerId) });
+      });
+    }
+
+    // 过滤
+    let filtered = [...contactRows];
+
+    if (searchKeyword.value) {
+      const keyword = searchKeyword.value.toLowerCase();
+      filtered = filtered.filter(
+        c =>
+          c.name.toLowerCase().includes(keyword) ||
+          c.mobile.includes(keyword) ||
+          (c.customerName && c.customerName.toLowerCase().includes(keyword))
+      );
+    }
+
+    if (filterGender.value) {
+      filtered = filtered.filter(c => c.gender === filterGender.value);
+    }
+
+    if (filterInfluence.value) {
+      filtered = filtered.filter(c => c.decisionInfluence === filterInfluence.value);
+    }
+
+    if (filterStatus.value) {
+      filtered = filtered.filter(c => c.contactStatus === filterStatus.value);
+    }
+
+    if (filterCustomer.value) {
+      filtered = filtered.filter(c => c.customerId === filterCustomer.value);
+    }
+
+    total.value = filtered.length;
+    const startIndex = (pagination.value.page - 1) * pagination.value.pageSize;
+    dataList.value = filtered.slice(startIndex, startIndex + pagination.value.pageSize);
   } catch {
-    // 20261027-chenweihua：请求层已把失败冒到全局提示；这里保留原列表不塞空数组。
+    message.error('加载联系人列表失败');
   } finally {
     loading.value = false;
   }
 }
 
-function handleSearch(): void {
-  page.value = 1;
-  store.setKeyword(filters.value.keyword);
-  loadData().catch(() => undefined);
+// 搜索和重置
+
+function handleSearch() {
+  pagination.value.page = 1;
+  loadData();
 }
 
-function handleReset(): void {
-  filters.value = createEmptyContactFilters();
-  page.value = 1;
-  store.setKeyword('');
-  loadData().catch(() => undefined);
+function handleReset() {
+  searchKeyword.value = '';
+  filterGender.value = null;
+  filterInfluence.value = null;
+  filterStatus.value = null;
+  filterCustomer.value = null;
+  pagination.value.page = 1;
+  loadData();
 }
 
-/** 切页签 */
-function handleTabChange(key: string): void {
-  activeTab.value = key;
-  page.value = 1;
-  loadData().catch(() => undefined);
+// CRUD操作
+
+function handleAdd() {
+  formData.value = {
+    customerId: '',
+    name: '',
+    gender: 'unknown',
+    department: '',
+    position: '',
+    decisionInfluence: 'medium',
+    mobile: '',
+    landline: '',
+    companyEmail: '',
+    personalEmail: '',
+    wechat: '',
+    qq: '',
+    birthday: '',
+    communicationHabit: '',
+    interestPreference: [],
+    taboo: '',
+    isDefault: false,
+    contactStatus: 'active',
+    remark: ''
+  };
+  isEdit.value = false;
+  formVisible.value = true;
 }
 
-function openCreate(): void {
-  editingContact.value = null;
-  formShow.value = true;
+function handleEdit(row: CrmContact) {
+  formData.value = { ...row };
+  isEdit.value = true;
+  formVisible.value = true;
 }
 
-function openEdit(row: CrmContact): void {
-  editingContact.value = row;
-  formShow.value = true;
-}
-
-function openFollowup(row: CrmContact): void {
-  if (!row.customerId) {
-    message.warning('该联系人没有关联客户，无法写跟进');
-    return;
+async function handleSave() {
+  // 模拟保存
+  try {
+    await new Promise<void>(resolve => setTimeout(resolve, 300));
+    message.success(isEdit.value ? '修改成功' : '新建成功');
+    formVisible.value = false;
+    loadData();
+  } catch {
+    message.error('保存失败');
   }
-  followupContact.value = row;
-  followupShow.value = true;
 }
 
-function handleCall(row: CrmContact): void {
-  if (!row.phone) {
-    message.warning('该联系人没有登记手机号');
-    return;
-  }
-  window.location.href = `tel:${row.phone}`;
-}
-
-function goSms(row: CrmContact): void {
-  router.push({
-    path: '/crms/marketing/sms-task',
-    query: { targetType: 'contact', targetIds: row.id }
-  });
-}
-
-/** 添加商机：跳到商机页并带上客户与联系人，由商机页预填 */
-function goOpportunity(row: CrmContact): void {
-  router.push({
-    path: '/crms/opportunity/list',
-    query: { customerId: row.customerId ?? '', contactId: row.id }
-  });
-}
-
-function handleRemove(row: CrmContact): void {
+function handleDelete(row: CrmContact) {
   dialog.warning({
-    title: '删除联系人',
-    content: `确认删除联系人「${row.contactName}」？删除后不可恢复。`,
-    positiveText: '确认删除',
+    title: '确认删除',
+    content: `确定要删除联系人"${row.name}"吗？`,
+    positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await crmContactApi.remove(row.id);
-        message.success('联系人已删除');
-        afterWrite();
+        await new Promise<void>(resolve => setTimeout(resolve, 200));
+        message.success('删除成功');
+        loadData();
       } catch {
-        // 20261027-chenweihua：请求层已把失败冒到全局提示，这里不重复弹一次。
+        message.error('删除失败');
       }
     }
   });
 }
 
-/** 批量导入向导的显示状态 */
-const importShow = ref(false);
-
-/**
- * 工具栏「导入」：打开共享的批量导入向导。
- *
- * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
- * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
- */
-function handleImport(): void {
-  importShow.value = true;
+function handleBatchDelete() {
+  message.warning('请先选择要删除的联系人');
 }
 
-/** 任何写操作后 bump：store 版本号变化会触发本页和其它页面一起重取 */
-function afterWrite(): void {
-  checkedRowKeys.value = [];
-  store.bump();
-}
-
-/** 取第一行勾选项；没有勾选时给出提示并返回 null */
-function firstChecked(): CrmContact | null {
-  const row = rows.value.find(item => checkedRowKeys.value.includes(item.id));
-  if (!row) {
-    message.warning('请先勾选一位联系人');
-    return null;
-  }
-  return row;
-}
-
-/** 工具栏「发送短信」：勾选一行才能发 */
-function goSmsSelected(): void {
-  const row = firstChecked();
-  if (row) goSms(row);
-}
-
-/** 工具栏「更多操作 · 写跟进」：勾选一行才能写 */
-function followupSelected(): void {
-  const row = firstChecked();
-  if (row) openFollowup(row);
-}
-
-/** 工具栏「更多操作 · 添加商机」：勾选一行才能加 */
-function opportunitySelected(): void {
-  const row = firstChecked();
-  if (row) goOpportunity(row);
-}
-
-/** 工具栏「全选」：选中当前页全部行 */
-function selectAll(): void {
-  checkedRowKeys.value = rows.value.map(row => row.id);
-}
-
-/** 工具栏「反选」：当前页已选的取消、未选的选中 */
-function invertSelection(): void {
-  const selected = new Set(checkedRowKeys.value);
-  checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
-}
-
-/**
- * 行内动作严格按原型：拨打 / 短信 / 编辑 / 删除。
- *
- * 20261027-chenweihua：「写新跟进 / 添加商机」不是原型的行内动作，
- * 放到工具栏的「更多操作」里给勾选行用，避免行内按钮过多把列撑爆。
- */
-const baseColumns = computed(() =>
-  buildContactColumns({
-    onCall: row => handleCall(row),
-    onSms: row => goSms(row),
-    onEdit: hasAuth(CONTACT_PERMS.edit.code) ? row => openEdit(row) : undefined,
-    onRemove: hasAuth(CONTACT_PERMS.remove.code) ? row => handleRemove(row) : undefined
-  })
-);
-
-/**
- * 套用列设置后的表格列（操作列固定显示，不参与列设置）。
- * 20261027-chenweihua：前面加勾选列 —— 原型工具栏有「全选 / 反选」，
- * 页面上按勾选写跟进的批量动作靠它驱动，没有勾选列就是死按钮。
- */
-const columns = computed(() =>
-  applyCrmColumnState([crmSelectionColumn(), ...baseColumns.value], columnState.value, ['actions'])
-);
-
-/** 导出列 = 当前可见列（不含操作列），表头文案与页面上看到的一致 */
-const exportColumns = computed(() => {
-  const visible = new Set(columnState.value.visible);
-  return CONTACT_COLUMN_DEFS.filter(column => visible.has(column.key)).map(column => ({
-    key: column.key,
-    title: column.title
-  }));
-});
-
-/**
- * 「更多操作」下拉项。
- *
- * 20261027-chenweihua：写跟进走的是跟进域的权限点（crm:followup:add），
- * 联系人页拿的是跟进域的权限码 —— 没有这个权限的人不该看到「写跟进」入口。
- */
-const moreOptions = computed(() => {
-  const options: { label: string; key: string }[] = [];
-  if (hasAuth(FOLLOWUP_PERMS.add.code)) options.push({ label: '写跟进', key: 'followup' });
-  options.push({ label: '添加商机', key: 'opportunity' });
-  return options;
-});
-
-function handleMore(key: string): void {
-  if (key === 'followup') {
-    followupSelected();
-    return;
-  }
-  opportunitySelected();
-}
-
-const rowKey = (row: CrmContact): string => row.id;
-
-function handlePageChange(next: number): void {
-  page.value = next;
-  loadData().catch(() => undefined);
-}
-
-function handlePageSizeChange(next: number): void {
-  pageSize.value = next;
-  page.value = 1;
-  loadData().catch(() => undefined);
-}
-
-/** 底栏「全选」：勾选当前页全部行 */
-function handleSelectAll(): void {
-  checkedRowKeys.value = rows.value.map(row => row.id);
-}
-
-/** 底栏「反选」：在当前页的行之间取反 */
-function handleInvert(): void {
-  const selected = new Set(checkedRowKeys.value);
-  checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
-}
-
-watch(
-  () => store.version,
-  () => loadData().catch(() => undefined)
-);
-
-watch(
-  () => sortState.value.field + sortState.value.order,
-  () => {
-    // 20261030-chenweihua（BP-02）：排序交给服务端，改了排序就回服务端重查
-    loadData().catch(() => undefined);
-  }
-);
+// 生命周期
 
 onMounted(() => {
-  // 关键词是列表页之间共享的（store 里的 keyword），进页面先接上
-  filters.value = { ...createEmptyContactFilters(), keyword: store.keyword };
-  loadData().catch(() => undefined);
+  loadData();
 });
 </script>
 
 <template>
-  <CrmPageShell title="联系人列表" description="联系人是客户的门面：手机、微信、职位决定你能不能约到人。">
-    <!-- 原型的一层页签 -->
-    <NTabs :value="activeTab" type="line" class="crm-contact-list__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="tab in CONTACT_TABS" :key="tab.key" :name="tab.key">
-        <template #tab>{{ tab.label }}</template>
-      </NTabPane>
-    </NTabs>
+  <div class="contact-container">
+    <div class="!p-0">
+      <!-- 页面标题 -->
+      <div class="mb-4">
+        <h1 class="text-xl text-gray-800 font-bold">
+          联系人管理
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理客户联系人信息，维护客户关系</span>
+        </h1>
+      </div>
 
-    <!-- 原型的主筛选行 -->
-    <CrmContactFilterBar
-      :filters="filters"
-      :loading="loading"
-      @update:filters="v => (filters = v)"
-      @search="handleSearch"
-      @reset="handleReset"
-    />
+      <!-- 主内容卡片 -->
+      <div class="rounded-xl bg-white p-6 shadow-sm">
+        <!-- 搜索筛选区域 -->
+        <div class="mb-4 flex flex-wrap items-center gap-3">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索姓名、手机号、客户名..."
+            clearable
+            style="width: 220px"
+            @keyup.enter="handleSearch"
+          />
+          <NSelect
+            v-model:value="filterGender"
+            :options="genderOptions"
+            placeholder="性别"
+            clearable
+            style="width: 100px"
+          />
+          <NSelect
+            v-model:value="filterInfluence"
+            :options="CrmDecisionInfluenceOptions"
+            placeholder="决策影响力"
+            clearable
+            style="width: 130px"
+          />
+          <NSelect
+            v-model:value="filterStatus"
+            :options="CrmContactStatusOptions"
+            placeholder="状态"
+            clearable
+            style="width: 120px"
+          />
+          <NSelect
+            v-model:value="filterCustomer"
+            :options="customerOptions"
+            placeholder="所属客户"
+            filterable
+            clearable
+            style="width: 180px"
+          />
+          <NButton type="primary" @click="handleSearch">搜索</NButton>
+          <NButton @click="handleReset">重置</NButton>
+          <div class="flex-1"></div>
+          <NButton type="error" ghost @click="handleBatchDelete">批量删除</NButton>
+          <NButton type="primary" @click="handleAdd">新建联系人</NButton>
+        </div>
 
-    <CrmListToolbar
-      :sort-state="sortState"
-      module="contact"
-      :column-state="columnState"
-      list="list"
-      :view-mode="viewMode"
-      :query="exportQuery"
-      :export-columns="exportColumns"
-      export-file-name="联系人列表"
-      :sort-fields="CONTACT_SORT_FIELDS"
-      :column-defs="CONTACT_COLUMN_DEFS"
-      :default-column-keys="CONTACT_DEFAULT_COLUMN_KEYS"
-      :show-batch-edit="false"
-      :batch-disabled="!checkedRowKeys.length"
-      @update:sort-state="v => (sortState = v)"
-      @update:column-state="v => (columnState = v)"
-      @update:view-mode="v => (viewMode = v)"
-      @add="openCreate"
-      @import="handleImport"
-    >
-      <template #actions>
-        <NButton :disabled="!checkedRowKeys.length" @click="goSmsSelected">发送短信</NButton>
-        <NButton @click="selectAll">全选</NButton>
-        <NButton @click="invertSelection">反选</NButton>
-        <NDropdown :options="moreOptions" @select="handleMore">
-          <NButton>更多操作</NButton>
-        </NDropdown>
-      </template>
-      <template #tip>已选 {{ checkedRowKeys.length }} 条 / 共 {{ total }} 条</template>
-    </CrmListToolbar>
+        <!-- 数据表格 -->
+        <NDataTable
+          :columns="columns"
+          :data="dataList"
+          :loading="loading"
+          :pagination="pagination"
+          :row-key="(row: CrmContact & { customerName?: string }) => row.id"
+          :row-class-name="() => 'cursor-pointer'"
+          striped
+          scroll-x="1400"
+          @update:checked-row-keys="(keys: any) => {}"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
+        />
 
-    <NDataTable
-      v-if="viewMode === 'list'"
-      :checked-row-keys="checkedRowKeys"
-      :columns="columns"
-      :data="rows"
-      :loading="loading"
-      :row-key="rowKey"
-      :scroll-x="crmScrollX(columns)"
-      remote
-      :pagination="false"
-      @update:checked-row-keys="v => (checkedRowKeys = v as string[])"
-    >
-      <template #empty>
-        <NEmpty description="暂无联系人" size="small">
-          <div class="crm-contact-list__sample">
-            <NText depth="3">原型示例（仅供对照，不是真实数据）：</NText>
-            <div v-for="line in CONTACT_PROTOTYPE_SAMPLE" :key="line" class="crm-contact-list__sample-row">
-              {{ line }}
-            </div>
+        <!-- 空状态 -->
+        <NEmpty v-if="!loading && dataList.length === 0" description="暂无联系人数据" class="py-8" />
+      </div>
+    </div>
+
+    <!-- 编辑/新建抽屉 -->
+    <NModal v-model:show="formVisible" :width="drawerWidth" :title="isEdit ? '编辑联系人' : '新建联系人'" closable preset="card" :mask-closable="false">
+        <div class="px-4">
+          <NForm ref="formRef" :model="formData" label-placement="left" require-mark-placement="right-hanging">
+            <!-- 所属客户 -->
+            <NGrid :cols="3" :x-gap="16" class="mb-3">
+              <NGridItem class="col-span-3">
+                <NFormItem label="所属客户" path="customerId" required>
+                  <NSelect
+                    v-model:value="formData.customerId"
+                    :options="customerOptions"
+                    placeholder="请选择所属客户"
+                    filterable
+                  />
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+
+            <!-- 基本信息 -->
+            <div class="mb-3 text-sm text-gray-700 font-medium">基本信息</div>
+
+            <NGrid :cols="3" :x-gap="16">
+              <NGridItem>
+                <NFormItem label="姓名" path="name" required>
+                  <NInput v-model:value="formData.name" placeholder="请输入姓名" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="性别" path="gender">
+                  <NSelect v-model:value="formData.gender" :options="genderOptions" placeholder="请选择性别" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="部门" path="department">
+                  <NInput v-model:value="formData.department" placeholder="请输入部门" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="职位" path="position">
+                  <NInput v-model:value="formData.position" placeholder="请输入职位" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="决策影响力" path="decisionInfluence">
+                  <NSelect
+                    v-model:value="formData.decisionInfluence"
+                    :options="CrmDecisionInfluenceOptions"
+                    placeholder="请选择影响力"
+                  />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="状态" path="contactStatus">
+                  <NSelect
+                    v-model:value="formData.contactStatus"
+                    :options="CrmContactStatusOptions"
+                    placeholder="请选择状态"
+                  />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem class="col-span-3">
+                <NFormItem label="设为默认联系人">
+                  <NSwitch v-model:value="formData.isDefault" />
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+
+            <!-- 联系方式 -->
+            <div class="mb-3 mt-4 text-sm text-gray-700 font-medium">联系方式</div>
+
+            <NGrid :cols="3" :x-gap="16">
+              <NGridItem>
+                <NFormItem label="手机号" path="mobile">
+                  <NInput v-model:value="formData.mobile" placeholder="请输入手机号" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="座机" path="landline">
+                  <NInput v-model:value="formData.landline" placeholder="请输入座机" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="公司邮箱" path="companyEmail">
+                  <NInput v-model:value="formData.companyEmail" placeholder="请输入公司邮箱" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="个人邮箱" path="personalEmail">
+                  <NInput v-model:value="formData.personalEmail" placeholder="请输入个人邮箱" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="微信" path="wechat">
+                  <NInput v-model:value="formData.wechat" placeholder="请输入微信号" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="QQ" path="qq">
+                  <NInput v-model:value="formData.qq" placeholder="请输入QQ号" />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="生日" path="birthday">
+                  <NInput v-model:value="formData.birthday" placeholder="请输入生日" />
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+
+            <!-- 沟通偏好 -->
+            <div class="mb-3 mt-4 text-sm text-gray-700 font-medium">沟通偏好</div>
+
+            <NGrid :cols="3" :x-gap="16">
+              <NGridItem class="col-span-2">
+                <NFormItem label="沟通习惯" path="communicationHabit">
+                  <NInput
+                    v-model:value="formData.communicationHabit"
+                    type="textarea"
+                    :rows="2"
+                    placeholder="请输入沟通习惯"
+                  />
+                </NFormItem>
+              </NGridItem>
+              <NGridItem>
+                <NFormItem label="禁忌" path="taboo">
+                  <NInput v-model:value="formData.taboo" type="textarea" :rows="2" placeholder="请输入沟通禁忌" />
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+
+            <!-- 备注 -->
+            <div class="mb-3 mt-4 text-sm text-gray-700 font-medium">其他</div>
+
+            <NGrid :cols="3" :x-gap="16">
+              <NGridItem class="col-span-3">
+                <NFormItem label="备注" path="remark">
+                  <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="请输入备注信息" />
+                </NFormItem>
+              </NGridItem>
+            </NGrid>
+          </NForm>
+        </div>
+
+        <template #footer>
+          <div class="flex justify-end gap-3">
+            <NButton @click="formVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSave">保存</NButton>
           </div>
-        </NEmpty>
-      </template>
-    </NDataTable>
-
-    <CrmCardList
-      v-else
-      :rows="rows as unknown as Record<string, unknown>[]"
-      :loading="loading"
-      :checked-keys="checkedRowKeys"
-      :row-key="row => String(row.id)"
-      @update:checked-keys="v => (checkedRowKeys = v as string[])"
-    >
-      <template #title="{ row }">
-        <span class="crm-contact-list__card-title">{{ (row as unknown as CrmContact).contactName }}</span>
-      </template>
-      <template #default="{ row }">
-        <NDivider />
-        <p>关联客户：{{ (row as unknown as CrmContact).customerName || '—' }}</p>
-        <p>手机号码：{{ (row as unknown as CrmContact).phone || '—' }}</p>
-        <p>角色：{{ (row as unknown as CrmContact).role || '—' }}</p>
-        <p>最后联系：{{ (row as unknown as CrmContact).lastContactTime || '—' }}</p>
-      </template>
-    </CrmCardList>
-
-    <CrmListFooter
-      :page="page"
-      :page-size="pageSize"
-      :item-count="total"
-      :selected-count="checkedRowKeys.length"
-      @update:page="handlePageChange"
-      @update:page-size="handlePageSizeChange"
-      @select-all="handleSelectAll"
-      @invert="handleInvert"
-    />
-
-    <CrmContactFormModal
-      :show="formShow"
-      :contact="editingContact"
-      @update:show="v => (formShow = v)"
-      @saved="afterWrite"
-    />
-    <CrmFollowupFormModal
-      :show="followupShow"
-      biz-type="customer"
-      :biz-id="followupContact?.customerId ?? ''"
-      :biz-name="followupContact?.contactName"
-      @update:show="v => (followupShow = v)"
-      @saved="afterWrite"
-    />
-    <CrmImportWizard :show="importShow" module="contact" @update:show="v => (importShow = v)" @imported="afterWrite" />
-  </CrmPageShell>
+        </template>
+    </NModal>
+  </div>
 </template>
 
 <style scoped>
-.crm-contact-list__tabs {
-  margin-bottom: 12px;
+.contact-container {
+  height: 100%;
+  overflow: auto;
 }
 
-.crm-contact-list__card-title {
+:deep(.n-data-table-th) {
+  background-color: var(--fill-2);
   font-weight: 600;
+  color: var(--text-2);
+}
+
+:deep(.n-data-table-td) {
+  font-size: 14px;
+}
+
+:deep(.n-form-item) {
+  margin-bottom: 16px;
+}
+
+:deep(.n-grid) {
+  margin-bottom: 8px;
 }
 </style>

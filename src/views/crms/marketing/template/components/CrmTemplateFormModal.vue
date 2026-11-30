@@ -130,7 +130,7 @@ function handleSubmit(): void {
     :segmented="{ content: true }"
     @update:show="emit('update:show', $event)"
   >
-    <NForm class="crm-form-grid" label-placement="top">
+    <NForm class="crm-form-grid" label-placement="left">
       <template v-if="props.type === 'sms'">
         <NFormItem :label="CONTENT_LABEL" required>
           <NInput

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 20261127-chenweihua：预算行新增/编辑弹窗——科目/名称/计划金额必填；
 // 承诺成本（已签未付）单列，不得为负（后端同守卫）。
-import { reactive, ref, watch } from 'vue';
+import { nextTick, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmBudgetApi } from '@/service/api/pm';
 import { requestErrorText } from '@/utils/info';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import type { PmBudgetItem } from '@/types/api/pm';
 import { pmSettle } from '../../../components/pm-data';
 import { SUBJECT_OPTIONS } from './budgetShared';
@@ -52,6 +53,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.budget-item-modal'));
     return;
   }
   submitting.value = true;

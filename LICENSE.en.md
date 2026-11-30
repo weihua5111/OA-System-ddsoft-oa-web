@@ -1,256 +1,130 @@
-# DDSoft Source-Available Commercial License 3.0 (Web Frontend)
+# SiRuan Open License 1.0
 
-`SPDX-License-Identifier: LicenseRef-DDSoft-3.0`
+`SPDX-License-Identifier: LicenseRef-SiRuan-Open-1.0`
 
-**Licensor / Copyright Holder**: Guangdong Siruan Information Technology Co., Ltd. ("DDSoft" is its trademark; hereinafter "Licensor")
-**Original Author**: Chen Weihua (attribution rights reserved)
-**Version**: 3.0 | **Effective Date**: 2026-11-25
-**Scope**: DDSoft OA Web Frontend (oa-web) (all contents of this repository, `oa-web`)
-**Nature**: Source-available. **This is NOT an OSI-approved open source license.** This document is not legal advice.
+**Copyright Holder**: Guangdong Siruan Information Technology Co., Ltd.
+**Version**: 1.0 | **Effective Date**: 2026-11-30
+**Software**: SiRuan OA Frontend (repository `oa-web`)
+**Source Repository**: https://gitcode.com/chen-weihua/oa-web
 
-> **Summary only (the operative terms are those in the body)**
-> 1. **Free internal use** is granted **solely to the Licensee itself** (a single legal entity or organization), and requires a self-service registration e-mail before first use (sending the e-mail completes it; effective immediately).
-> 2. **Affiliates are not covered**: parent companies, subsidiaries, sister companies, affiliated companies, other legal entities within the same group, joint-venture or partner entities, outsourcing / hosting / managed-service providers, customers and any third party must **each register separately and obtain a separate written license**.
-> 3. **No second-tier services**: redistribution, resale, OEM / white-label, and provision of SaaS / cloud / API / hosting / managed operations to third parties are prohibited.
-> 4. **Secondary development requires a license**: derivative works must be licensed in advance; their economic copyright belongs to the Licensor, and the Licensee retains only an internal implementation license for itself.
-> 5. **Branding must be retained**: the "Technical Support" label, its dialog and links (including the `DDSoft` mark) may not be removed, hidden or altered; if a distributed version lacks them, they must be added per the official specification and self-checked, otherwise no license is granted.
+> This English text is a reference translation. The Chinese text in [`LICENSE`](./LICENSE) prevails.
+
+## Preamble
+
+This is a source-code license that permits free use, modification, distribution and commercial exploitation.
+
+It has exactly one condition: you must keep the "Technical Support" entry and its dialog box in the user interface.
+
+If you comply, you may use this software in any way, including for commercial purposes, modification and closed-source redistribution. As for the acts of using, copying, modifying, merging, publishing, distributing, sublicensing and commercially exploiting the Software, no fee, no registration and no prior written permission is required.
+
+To be clear: removing the UI Attribution is not one of those acts and is not granted free of charge under this Agreement. If removal is genuinely needed, a separate written authorisation must be obtained and a licence fee paid under Article 2.6.
+
+If you do not comply, you have no license to this software at all.
+
+## License Basis (Explanatory)
+
+The scope of the grant in this Agreement — use, copy, modify, merge, publish, distribute, sublicense and commercial exploitation, together with the "AS IS, without warranty" disclaimer — is modelled on the MIT License, with one additional condition: retention of the UI Attribution (Article 2).
+
+This Agreement may therefore be summarised as **"MIT grant scope + UI Attribution retention condition"**.
+
+Note, however, that this Agreement as a whole is **not** the MIT License. Its SPDX identifier is `LicenseRef-SiRuan-Open-1.0`; it must not be labelled as MIT, MIT License, or any OSI-approved license. The additional condition is an integral part of this Agreement: failure to comply means no license is granted, which differs from the unconditional grant of MIT.
+
+Upstream MIT components included in the Software (such as RuoYi-Vue-Plus and Soybean Admin) remain licensed under their original MIT terms. Their copyright and license notices are shipped with the repository (see Appendix A and NOTICE) and are unaffected by this Agreement.
+
+## Article 1 — Definitions
+
+1.1 **Software** means all source code, build artifacts, configuration files, documentation and subsequent versions contained in this repository.
+
+1.2 **UI Attribution** means the "Technical Support" text entry on the login page and at the top-right of the home page after login (inside the user avatar drop-down menu), together with the explanatory dialog that opens when the entry is clicked.
+
+1.3 **Explanatory Dialog** means the dialog shown after clicking "Technical Support", containing the name of the copyright holder, a notice of this license and the source repository address.
+
+1.4 **You** means any natural person, legal entity or other organization exercising the rights granted by this license.
+
+## Article 2 — Retention of UI Attribution (Sole License Condition)
+
+2.1 On the login page and at the top-right of the home page after login, the "Technical Support" entry text and the dialog that opens on click must be retained. You must not delete, hide, blank out or rewrite its link.
+
+2.2 Location and form:
+
+- (a) **Login page**: a visible position in the footer area, displaying the text "Technical Support";
+- (b) **Home page after login**: inside the user avatar drop-down menu at the right of the top navigation bar, displaying the menu item "Technical Support";
+- (c) Clicking either entry "Technical Support" must open the Explanatory Dialog. The content of the dialog must not be modified: it must contain at least the name of the copyright holder, a notice of this license and the source repository address, and must be identical to the version officially published by the copyright holder.
+
+2.3 Any of the following constitutes failure to retain the UI Attribution under this Article:
+
+- (a) deleting, commenting out, or excluding by conditional compilation the relevant code, template or i18n entries;
+- (b) hiding via CSS or styling, moving outside the viewport, shrinking to illegibility, making transparent or matching the background color;
+- (c) blanking the configuration value or turning off the display switch so that the entry is not rendered or the dialog does not open;
+- (d) replacing, deleting, adding to or rewriting the entry text or icon, or modifying any text, link or contact detail in the Explanatory Dialog;
+- (e) rewriting, redirecting, truncating or replacing the entry link or the repository address inside the dialog;
+- (f) removing or overriding it at runtime through build scripts, deployment configuration, reverse proxy or injected scripts;
+- (g) decompiling or repackaging the software with the attribution removed.
+
+2.4 If a distributed version you obtained lacks any of the above attributions, or any attribution cannot be displayed and clicked normally, the distributor is deemed not to have granted a license under this Agreement. You should obtain a compliant version from the copyright holder's official repository; continued use of a non-compliant version does not constitute licensed use under this Agreement.
+
+2.5 The content of the Explanatory Dialog is determined by the version officially published by the copyright holder. Adjusting only visual styling (colours, corner radius, spacing, font size) without changing text content or links does not constitute modification; deleting or altering text, replacing links, hiding fields, or adding statements inconsistent with the official version does constitute modification.
+
+2.6 Removal Authorisation (Separate Authorisation)
+
+- (a) The UI Attribution described in Article 2.1 **may be removed**, provided that prior written authorisation is obtained from the copyright holder;
+- (b) upon authorisation, the authorised party may remove, hide, blank out or rewrite the attribution within the authorised scope, and Article 2 shall no longer apply to it;
+- (c) the authorisation letter shall state: the authorised entity, the software version, the scope of the attribution (entry / dialog / link), the term, the purpose and the consideration;
+- (d) without written authorisation, Article 2 continues to apply; any breach is dealt with under Article 4;
+- (e) removal authorisation is charged **per authorised entity**, at a standard rate of:
+  - **general VAT taxpayer: RMB 2,400 per authorised entity per year** (in words: two thousand four hundred yuan);
+  - **small-scale VAT taxpayer: RMB 1,900 per authorised entity per year** (in words: one thousand nine hundred yuan).
+
+  "One authorised entity" means a single legal person or other organisation; branches lawfully established by the same entity count as the same entity, while its parent company, subsidiaries, sister companies and other affiliates are charged separately. The taxpayer category is determined by the entity's valid tax registration status at the time of signing; for natural persons and other cases where the category does not apply, the parties shall specify it in the authorisation letter. A discount is available for terms of two years or more. The specific quotation, discount and settlement terms are subject to the authorisation letter signed by both parties. Enquiries: 18826425029@qq.com.
+
+## Article 3 — Grant of License
+
+Subject to your continued compliance with Article 2, the copyright holder grants you a worldwide, royalty-free, non-exclusive, sublicensable copyright license to:
+
+3.1 use, copy, modify, merge, publish and distribute the Software;
+
+3.2 use the Software for any purpose, including commercial use, internal operation and delivery to third parties;
+
+3.3 redistribute modified versions under any license, including a proprietary license, without any obligation to disclose your modifications;
+
+3.4 exercise the above rights without payment, registration or prior written permission. This paragraph applies only to the acts listed in 3.1 to 3.3 and does not cover the removal under Article 2.6;
+
+3.5 where removal authorisation has been obtained under Article 2.6, the remaining rights under Article 3 are unaffected.
+
+## Article 4 — Exclusion of License
+
+4.1 If you fail to comply with Article 2, or remove the UI Attribution without the written authorisation required by Article 2.6, all rights granted under this Agreement terminate automatically from the date of non-compliance, and any use of the Software by you is unlicensed use.
+
+4.2 The copyright holder reserves all rights not expressly granted.
+
+## Article 5 — Third-Party Components
+
+Third-party components, fonts, icons and data resources included in the Software are licensed under their respective terms and are not governed by this Agreement. In case of conflict, the third-party license prevails.
+
+## Article 6 — Disclaimer of Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF THE SOFTWARE.
+
+## Article 7 — Termination and Reinstatement
+
+7.1 If you breach Article 2, this Agreement terminates automatically.
+
+7.2 If, within 30 days after receiving notice from the copyright holder, you restore the UI Attribution required by Article 2 and cease all non-compliant use, this Agreement is reinstated from the date of restoration.
+
+7.3 Termination does not affect the copyright holder's right to claim for infringement committed before termination.
+
+## Article 8 — Miscellaneous
+
+8.1 This Agreement is governed by the laws of the People's Republic of China.
+
+8.2 Disputes arising from this Agreement shall be submitted to the competent people's court at the place of the copyright holder.
+
+8.3 If any provision is held invalid, the remaining provisions remain in full force.
+
+8.4 The Chinese version prevails; this English version is for reference only.
 
 ---
 
-## 1. Definitions
-
-1.1 **"Software"** means DDSoft OA Web Frontend (oa-web) and its source code, object code, build outputs, installers, static assets, documentation, samples, ancillary files and updates.
-
-1.2 **"Licensee"** means the **single legal entity or organization** named in the registration e-mail under Section 8. Branches without independent legal personality may use the Software together with the Licensee only if listed in the same registration.
-The Licensee's **parent, subsidiaries, sister companies, affiliated companies, other group entities, joint-venture or partner entities, outsourcing / hosting / managed-service providers, customers and any third party are NOT the Licensee** and acquire no license hereunder.
-
-1.3 **"Internal Use"** means installation, deployment, operation and use solely within the Licensee's own business, without providing access, accounts, APIs or services to any third party (including the entities listed in 1.2).
-
-1.4 **"Derivative Work"** means any modification, enhancement, adaptation, secondary development, plug-in, patch, script, configuration template, UI rework, interface extension, translation or combination with other software, in source or object form.
-
-1.5 **"Branding"** means the "Technical Support" label displayed at the login page and system footer, the dialog it opens (including all text, images, version and contact information), the links in that dialog, the `DDSoft` mark and logo, and copyright and license notices.
-
-1.6 **"Commercial License"** means a separate written license from the Licensor for use beyond Section 4.
-
-## 2. Acceptance
-
-2.1 The license is granted **only on the condition that the Licensee accepts all terms of this License**.
-
-2.2 Acceptance may be given by (a) checking "I have read and agree" in the installer / startup screen; (b) signing a written agreement; (c) confirming through the Licensor's registration / licensing channel.
-
-2.3 **Without acceptance, the Licensee may not download, install, deploy, run, access, modify or otherwise use the Software.**
-
-2.4 Any of downloading, installing, deploying, running, accessing, modifying, integrating or creating derivative works constitutes irrevocable acceptance from the time of that act.
-
-2.5 Use without acceptance is **unauthorized infringement**; the Licensor may refuse all support and pursue remedies under Section 10.
-
-## 3. Copyright and Ownership
-
-3.1 All copyright in the Software (source code, object code, documentation, UI, design, data models) belongs to the Licensor.
-
-3.2 Parts derived from upstream MIT projects remain under their original licenses (Appendix A). All rights not expressly granted are reserved.
-
-3.3 Names, trademarks and logos (including "DDSoft") belong to the Licensor; no trademark license is granted.
-
-3.4 **Third-party components**: integrated third-party open-source components are governed solely by their own licenses and are **not subject to the restrictions of this License regarding Internal Use, redistribution, ownership of derivative works and Branding**.
-
-## 4. Free License Scope
-
-4.1 **Individuals** may use the Software for study, research and non-commercial purposes.
-
-4.2 **Internal commercial use (free)**: the Licensee may use the Software commercially within itself without paying a license fee, provided that **all** of the following are met:
-(a) use is **limited to the Licensee itself**, excluding any entity listed in 1.2; affiliates require a separate license under 6.4;
-(b) **before first use**, a **self-service registration** e-mail is sent to `18826425029@qq.com` stating the entity's full name, contact person and phone number; **a successfully sent e-mail completes registration and takes effect immediately**, with no reply required; the sent record is proof; registration is free;
-(c) Branding is retained or added per Section 9.5 and self-checked before use.
-
-4.3 Registration does not equal compliance: non-compliant Branding means no valid license even if registered; unregistered use means no license.
-
-4.4 The license is non-exclusive, non-transferable, non-sublicensable and conditioned on continued compliance.
-
-## 5. Secondary Development and Derivative Works (license required)
-
-5.1 **Internal modification requires no prior license; external delivery does.** The Licensee may modify, customize, adapt or further develop the Software for its own Internal Use without prior written authorization; however, the results remain "Derivative Works" under 1.4, their economic copyright vests in the Licensor under 5.2, and the Licensee holds only the internal implementation license under 5.3 and may not deliver, distribute or provide them to any third party (including affiliates under 1.2). External delivery, sale, inclusion in goods/services, or retaining the economic copyright requires a prior written license under 6.6.
-
-5.2 **Ownership**: economic copyright in licensed Derivative Works **vests in the Licensor** upon creation; the Licensee assigns the rights under Article 10(1)(5)–(17) of the PRC Copyright Law, with consideration included in the license. Moral rights (attribution) are retained. If such assignment is held ineffective, the Licensee irrevocably grants the Licensor a perpetual, worldwide, royalty-free, exclusive, sublicensable, transferable license equivalent to an assignment.
-
-5.3 **Internal implementation license**: the Licensee receives a perpetual, royalty-free, non-exclusive, non-transferable, non-sublicensable internal implementation license **limited to the Licensee itself**.
-
-5.4 **Delivery**: for Derivative Works delivered externally under a license, the Licensee shall provide full source code, build and deployment instructions and a change list within **30 days** after they are put into use; purely internal modifications do not trigger this obligation, though the Licensee shall cooperate truthfully in any verification under 9.6.
-
-5.5 The Licensee warrants it has secured all necessary rights from employees, contractors and partners.
-
-5.6 Acceptance constitutes written form; the Licensor may require a written confirmation to be signed within **10 business days**.
-
-## 6. Uses Requiring a Separate Written License
-
-6.1 Redistribution, republication or packaging.
-
-6.2 Sale, resale, or provision as part of goods / services.
-
-6.3 **External services**: SaaS, cloud platform, API service, hosting, managed operations or IT outsourcing to third parties.
-
-6.4 **Affiliates and other legal entities**: any entity listed in 1.2 must **register and obtain a separate written license itself**; a single license may not be extended to them on the grounds of "same group", "same ultimate controller" or "purchased / deployed centrally by the parent".
-
-6.5 Removing, hiding, obscuring or altering the Branding under 9.5.
-
-6.6 Using Derivative Works beyond Section 4, or holding their economic copyright.
-
-6.7 **Competitive use**: using the Software or Derivative Works (a) as part of a commercial product or service delivered for a fee; (b) to provide a competing product or service; (c) to support the Licensee's own brand in competition, bidding or performance; (d) otherwise commercially substituting the Licensor's licensed market.
-
-6.8 **Second-tier services**: providing implementation, deployment, training, consulting, operation or managed services to third parties using the Software (paid or not) requires prior written authorization.
-
-License applications: **18826425029@qq.com**.
-
-## 7. Restrictions
-
-7.1 No removal or modification of copyright, license, attribution notices or Branding.
-
-7.2 No reverse engineering, decompilation or disassembly except as permitted by law.
-
-7.3 No unlawful use or use damaging the Licensor's reputation.
-
-7.4 Use is also subject to [`EULA.md`](./EULA.md); in case of conflict, `EULA.md` prevails.
-
-## 8. Registration and Verification
-
-8.1 Register by e-mail to `18826425029@qq.com` with the entity's full name, contact person and phone number; a successfully sent e-mail completes registration immediately; registration is free.
-
-8.2 Changes of user entity, or addition of any affiliate, require re-registration and a separate written license.
-
-8.3 The Licensor does not conduct covert monitoring, but may request deployment lists, entity lists, license documents and Branding evidence, and may verify use against the license document (which states the licensed entity, scope and term).
-
-8.4 Whistleblower rewards are offered for substantiated reports of non-compliance.
-
-8.5 The Licensor will pursue **100% enforcement** against violations.
-
-## 9. Author's Rights
-
-9.1 No trademark, trade-name or logo rights are granted; no registration of confusingly similar marks, domains or accounts; no claim of official status or partnership without written authorization.
-
-9.2 No removal or alteration of copyright, license or attribution notices.
-
-9.3 No implied licenses.
-
-9.4 The Licensee must comply with personal-information and data laws when using the Software.
-
-9.5 **Branding retention (license condition)**:
-(a) **Subject matter**: the "Technical Support" label, its dialog, its links, the `DDSoft` mark and copyright/license notices.
-(b) **Obligation**: retain them intact, visible, clickable, at a position and legibility not lower than the Licensor's released version.
-(c) **Prohibited**: deleting, hiding, obscuring, moving off-screen, shrinking to illegibility, making transparent or same-colored, replacing text or images, rewriting or redirecting links, stripping them in build scripts or resource files, repacking after decompilation, or achieving the same effect through code, templates, i18n entries, CSS, deployment configuration or back-office login-template settings.
-(d) **Exception**: removal or change requires a written license stating the licensed entity, version, scope, term and consideration.
-(e) No trademark rights are granted by this Section.
-(f) **Missing Branding must be added**: versions that never displayed Branding (legacy, customized, repackaged, stripped) must be brought into compliance per the current official specification absent a written removal license.
-(g) **Self-check before use**: verify the label text and links, that clicking opens the dialog, and that its contents are complete and usable; shell scaling, full-screen and tray modes must not hide or disable it.
-(h) **Verify when uncertain**: if compliance cannot be determined, contact the Licensor for written confirmation before use.
-(i) **Consequences**: failure to add, a non-opening dialog, dead links, clipped dialog, or unauthorized removal or alteration **means the Software is used non-compliantly, no license is granted, and the Licensee has no right to use the Software or its ancillary parts**; claims of ignorance or "it was never there" are no defense.
-
-9.6 Audit rights covering user entity, deployment scope, derivative delivery and Branding.
-
-9.7 No disparagement of the Licensor or its products.
-
-## 10. Damages
-
-10.1 Violations or infringement give rise to damages.
-
-10.2 Damages are the **highest** of, and **not less than RMB 300,000**:
-(1) statutory minimum: RMB 300,000;
-(2) comparable-system market price: arithmetic mean of public procurement prices for comparable systems, as the license value in the infringing scenario;
-(3) license-fee multiple: **5–10 times** the applicable commercial license fee (5 times until published);
-(4) the Licensor's actual losses, including expected profits and goodwill;
-(5) the Licensee's profits, including saved license costs, sales profits and service revenue.
-
-10.3 Price data come from official public procurement platforms; the sampling window is 24 months before the infringement, for records comparable in function and scope; fewer than 5 samples may be broadened; if the mean is below the median, the median applies.
-
-10.4 Damages below RMB 300,000 are calculated at RMB 300,000; above, at the 10.2 amount.
-
-10.5 Enforcement costs under Section 11 are additional.
-
-10.6 Use without acceptance is copyright infringement subject to 10.2.
-
-10.7 The Licensor may seek preliminary/interim injunctions and terminate the license immediately.
-
-## 11. Enforcement Costs
-
-The Licensee bears all reasonable enforcement costs: attorneys' fees, court and arbitration fees, notarization, expert appraisal, preservation (including security), investigation, travel, translation and internal costs, without reduction for "excessiveness".
-
-## 12. Disclaimer
-
-12.1 The Software is provided "AS IS" without warranties of merchantability, fitness or non-infringement.
-
-12.2 Within a valid license, the Licensor's aggregate liability is capped at fees actually paid (zero for free use); this cap does not apply to infringement or willful breach.
-
-## 13. Termination
-
-13.1 Any breach terminates the license automatically; the Licensor may also terminate by notice.
-
-13.2 On termination the Licensee must cease use and destroy all copies (including source, deployment files, database configuration and the Software portion of Derivative Works); ownership and delivery obligations for Derivative Works survive, while the internal implementation license terminates.
-
-## 14. Dispute Resolution
-
-14.1 Disputes are first resolved amicably.
-
-14.2 Otherwise, either party may sue in the competent people's court at the Licensor's domicile.
-
-14.3 PRC law governs.
-
-14.4 Prevailing-party enforcement costs are borne by the breaching party.
-
-## 15. Miscellaneous
-
-15.1 Entire agreement; supersedes prior understandings.
-
-15.2 The Licensor may revise this License and publish it in this repository; continued use constitutes acceptance; revisions do not retroactively reduce rights already granted.
-
-15.3 Invalid provisions are severed without affecting the rest.
-
-15.4 No waiver by delay or indulgence.
-
-15.5 Each violation type is counted separately; multiple entities or instances are counted per entity and per instance; continuing out-of-scope use requires license fees for the period plus liquidated damages on the higher-of basis.
-
-15.6 Contract and infringement claims may be brought alternatively or together, on the higher-of basis.
-
-15.7 Registration records, license documents, logs, e-mails, notarized or timestamped pages and installers are admissible evidence; the Licensee may not deny them merely because data are self-maintained or third-party hosted.
-
-15.8 The contact details in the registration are the valid service address; changes must be notified in writing.
-
-15.9 The **Chinese text prevails**; this English file is a reference translation.
-
----
-
-## Appendix A: Upstream MIT License
-
-```
-MIT License
-
-Copyright (c) 2024 xlsea
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-## Appendix B: Note on Elastic License 2.0
-
-This 3.0 license is drafted by the Licensor and **no longer uses Elastic License 2.0 as its base text**; earlier versions (≤2.2) did, and rights granted under them remain unaffected. This license is **not OSI-approved**; its SPDX identifier is `LicenseRef-DDSoft-3.0` and it must not be labeled `Elastic-2.0` or `ELv2`. There is no affiliation with or endorsement by Elastic.
-
----
-
-**Contact**: `18826425029@qq.com`
-**Companion files**: [`EULA.md`](./EULA.md), [`COMMERCIAL.md`](./COMMERCIAL.md), [`TRADEMARK.md`](./TRADEMARK.md), [`LICENSE`](./LICENSE) (Chinese, prevailing)
-**Source repositories**: GitCode https://gitcode.com/chen-weihua/oa-web · GitHub https://github.com/llm52283/ddsoft-oa-web
-
-
+Copyright Holder: Guangdong Siruan Information Technology Co., Ltd.
+Source Repository: https://gitcode.com/chen-weihua/oa-web
+Contact: 18826425029@qq.com

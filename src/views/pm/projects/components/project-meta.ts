@@ -30,7 +30,7 @@ export const PROJECT_STATUS_OPTIONS = Object.entries(PROJECT_STATUS_META).map(([
 const HEALTH_VISIBLE_STATUS = new Set(['active', 'paused', 'completed', 'archived']);
 
 export function showsHealth(status?: string | null): boolean {
-  return Boolean(status) && HEALTH_VISIBLE_STATUS.has(status);
+  return typeof status === 'string' && HEALTH_VISIBLE_STATUS.has(status);
 }
 
 export const VISIBILITY_OPTIONS = [

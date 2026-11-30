@@ -66,7 +66,9 @@ import type {
   PhysicalTableOverviewRow,
   MigrationStatus,
   MigrateResp,
-  ModelBusinessFormPayload
+  ModelBusinessFormPayload,
+  StepSettingSaveRequest,
+  StepSettingSaveResponse
 } from './types';
 
 // Re-export types for convenience
@@ -718,27 +720,8 @@ export function fetchProcessVersionsByModelId(modelId: string) {
 }
 
 /** 批量保存步骤设置（包含配置） */
-export function fetchSaveStepSettingBatch(data: {
-  modelId: string;
-  flowId?: string;
-  procId?: string;
-  procVersion?: number;
-  steps: Array<{
-    stepId: string;
-    stepName: string;
-    opinionConfig?: any;
-    basicOptions?: any;
-    visibilityConfig?: any;
-    timeLimitConfig?: any;
-    publicAttAuthority?: any;
-    stepIconConfig?: any;
-    efficiencyConfig?: any;
-    buttonConfig?: any;
-  }>;
-  /** 乐观锁 etag；首次保存传 '*' */
-  etag?: string;
-}) {
-  return request<any>({
+export function fetchSaveStepSettingBatch(data: StepSettingSaveRequest) {
+  return request<StepSettingSaveResponse>({
     url: '/workflow/step/setting/save',
     method: 'post',
     data,
@@ -1704,6 +1687,8 @@ export function fetchAddOpinion(data: {
    * 数组或字符串均可，内部标准化为 CSV 字符串。
    */
   approvalResult?: (string | number)[] | string | number;
+  /** submit=用户主动提交意见（触发首次意见附加操作）；draft=暂存 */
+  saveType?: 'submit' | 'draft';
 }) {
   // 20260720-新增：标准化审批结果为 CSV 字符串
   let approvalCsv: string | undefined;
@@ -1730,7 +1715,8 @@ export function fetchAddOpinion(data: {
         content: data.content,
         opinionType: data.opinionType,
         attachments: data.attachments,
-        approvalResult: approvalCsv
+        approvalResult: approvalCsv,
+        saveType: data.saveType
       }
     });
   }
@@ -1742,7 +1728,8 @@ export function fetchAddOpinion(data: {
       stepId: data.stepId,
       content: data.content,
       opinionType: data.opinionType,
-      approvalResult: approvalCsv
+      approvalResult: approvalCsv,
+      saveType: data.saveType
     }
   });
 }
@@ -2324,6 +2311,15 @@ export function fetchInstTypeDealList(params: { instId: string; type?: number; s
 export function markStepRead(params: { instId: string; stepId: string }) {
   return request<boolean>({
     url: '/workflow/process/markStepRead',
+    method: 'post',
+    params
+  });
+}
+
+/** 按钮点击触发步骤配置的附加操作（通知/抄送/启动业务/SQL/接口等） */
+export function triggerStepAppendFun(params: { instId: string; stepId: string; button: string }) {
+  return request<boolean>({
+    url: '/workflow/process/triggerStepAppendFun',
     method: 'post',
     params
   });

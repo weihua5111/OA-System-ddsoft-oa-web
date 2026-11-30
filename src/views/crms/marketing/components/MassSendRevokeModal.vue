@@ -67,7 +67,7 @@ function handleSubmit(): void {
     :segmented="{ content: true }"
     @update:show="v => (show = v)"
   >
-    <NForm class="crm-form-grid" label-placement="top" size="small">
+    <NForm class="crm-form-grid" label-placement="left" size="small">
       <NFormItem label="撤销原因">
         <NInput
           :value="reason"

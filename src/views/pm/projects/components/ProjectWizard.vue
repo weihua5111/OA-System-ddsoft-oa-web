@@ -1,13 +1,19 @@
 <script setup lang="ts">
 // 20261127-chenweihua：立项向导——四分节表单（基本信息/目标范围/计划预算/风险与里程碑），
 // 创建走 pmProjectApi.create；里程碑在创建成功后逐条补录（立项单契约无里程碑字段）。
+// 20261130-chenweihua：新增【项目内容】与附件上传。附件改为统一上传指南的磁盘链路
+// （uploadToHref→/admin/file_upload/direct type=oaproject 拿 fileHref，登记走 /pm/attachment 的 JSON 元数据），
+// 与任务附件 TaskAttachments 同流保持模块对称。上传在选文件即落盘，项目创建成功后才登记 attachment 关系；
+// 取消/移除不做主动删盘——未登记的文件仍是临时态，由后端 72h 孤儿清理自动回收（见指南 §2）。
 import { nextTick, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-import type { FormInst, FormItemRule, FormRules } from 'naive-ui';
+import type { FormInst, FormItemRule, FormRules, UploadCustomRequestOptions } from 'naive-ui';
 import { AddOutline, TrashOutline } from '@vicons/ionicons5';
-import { pmMilestoneApi, pmProgramApi, pmProjectApi, pmTypeApi } from '@/service/api/pm';
+import { pmAttachmentApi, pmMilestoneApi, pmProgramApi, pmProjectApi, pmTypeApi } from '@/service/api/pm';
+import { uploadToHref } from '@/service/api/unified-upload';
 import type { PmProgram, PmProjectType } from '@/types/api/pm';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import { pmData } from './pm-data';
 import { PRIORITY_OPTIONS, VISIBILITY_HINT, VISIBILITY_OPTIONS, resolveUserNames } from './project-meta';
 
@@ -26,6 +32,7 @@ const model = reactive({
   programId: null as string | null,
   visibility: 'private',
   priority: 'P2',
+  content: '',
   objectives: '',
   scope: '',
   businessCase: '',
@@ -34,6 +41,29 @@ const model = reactive({
   budgetTotal: null as number | null,
   highRisk: ''
 });
+
+// 附件在选文件时已落盘（临时态），此处暂存 fileHref 等元数据，项目创建成功后再登记 pm_attachment
+interface PendingAtt {
+  key: number;
+  fileHref: string;
+  fileName: string;
+  fileSize: number;
+}
+const pendingFiles = ref<PendingAtt[]>([]);
+const uploading = ref(false);
+let attSeq = 0;
+const MAX_ATTACH = 50 * 1024 * 1024; // 后端 PmAttachment 50MB 上限，前端先拦避免无谓上传
+
+function attErrMsg(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : '附件处理失败';
+}
+
+function formatSize(bytes: number): string {
+  const n = Number(bytes ?? 0);
+  if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${n} B`;
+}
 
 interface MsRow {
   key: number;
@@ -85,6 +115,7 @@ watch(
         programId: null,
         visibility: 'private',
         priority: 'P2',
+        content: '',
         objectives: '',
         scope: '',
         businessCase: '',
@@ -94,8 +125,12 @@ watch(
         highRisk: ''
       });
       milestones.value = [];
+      pendingFiles.value = [];
       formRef.value?.restoreValidation();
       loadOptions();
+    } else {
+      // 关窗即清空暂存；未登记的临时文件由后端 72h 孤儿清理回收，前端无需删盘
+      pendingFiles.value = [];
     }
   }
 );
@@ -109,6 +144,18 @@ function validateEnd(_rule: FormItemRule, value: unknown): boolean | Error {
   return true;
 }
 
+// 校验失败提示用：把字段名映射成中文标签，让用户知道到底缺哪一项
+const FIELD_LABELS: Record<string, string> = {
+  name: '项目名称',
+  typeId: '项目类型',
+  sponsorId: '发起人',
+  managerId: '拟任负责人',
+  objectives: '目标与成功标准',
+  plannedStart: '计划开始',
+  plannedEnd: '计划结束',
+  budgetTotal: '概算预算'
+};
+
 const rules: FormRules = {
   name: { required: true, message: '请输入项目名称', trigger: ['blur', 'input'] },
   typeId: { required: true, message: '请选择项目类型', trigger: ['change', 'blur'] },
@@ -120,12 +167,17 @@ const rules: FormRules = {
   budgetTotal: { required: true, type: 'number', message: '请填写概算预算', trigger: ['blur', 'change'] }
 };
 
-function onDate(field: 'plannedStart' | 'plannedEnd', e: Event) {
-  model[field] = (e.target as HTMLInputElement).value || null;
-}
-
-function onMsDate(row: MsRow, e: Event) {
-  row.date = (e.target as HTMLInputElement).value || null;
+function collectMissing(): string[] {
+  const out: string[] = [];
+  if (!model.name.trim()) out.push(FIELD_LABELS.name);
+  if (!model.typeId) out.push(FIELD_LABELS.typeId);
+  if (!model.sponsorId) out.push(FIELD_LABELS.sponsorId);
+  if (!model.managerId) out.push(FIELD_LABELS.managerId);
+  if (!model.objectives.trim()) out.push(FIELD_LABELS.objectives);
+  if (!model.plannedStart) out.push(FIELD_LABELS.plannedStart);
+  if (!model.plannedEnd) out.push(FIELD_LABELS.plannedEnd);
+  if (model.budgetTotal === null || model.budgetTotal === undefined) out.push(FIELD_LABELS.budgetTotal);
+  return out;
 }
 
 function addMilestone() {
@@ -146,16 +198,86 @@ function removeMilestone(key: number) {
   milestones.value = milestones.value.filter(m => m.key !== key);
 }
 
+function removePendingAtt(f: PendingAtt) {
+  // 仅移出暂存：该文件仍是临时态，未登记的话由后端 72h 孤儿清理回收，无需前端删盘
+  pendingFiles.value = pendingFiles.value.filter(x => x.key !== f.key);
+}
+
+async function customUpload({ file, onFinish, onError }: UploadCustomRequestOptions) {
+  const raw = file.file;
+  if (!raw) {
+    onError();
+    return;
+  }
+  if (raw.size > MAX_ATTACH) {
+    message.error(`「${raw.name}」超过 50MB，无法上传`);
+    onError();
+    return;
+  }
+  uploading.value = true;
+  try {
+    // 统一入口落盘拿 fileHref（uploadToHref 内部 uploadFile 已带可执行文件拦截）
+    const info = await uploadToHref(raw, 'oaproject');
+    attSeq += 1;
+    pendingFiles.value.push({
+      key: attSeq,
+      fileHref: info.fileHref,
+      fileName: info.fileName || raw.name,
+      fileSize: info.fileSize || raw.size
+    });
+    message.success('附件已上传');
+    onFinish();
+  } catch (e) {
+    message.error(attErrMsg(e));
+    onError();
+  } finally {
+    uploading.value = false;
+  }
+}
+
+// 返回成功登记的附件数；单条失败不阻塞其余，临时文件仍在，可后续在项目详情重传
+async function registerAttachments(projectId: string): Promise<number> {
+  let ok = 0;
+  for (const f of pendingFiles.value) {
+    try {
+      // eslint-disable-next-line no-await-in-loop -- 附件登记依赖建项返回 id，逐条统计成功数
+      const res = await pmData(
+        pmAttachmentApi.create({
+          projectId,
+          targetType: 'project',
+          targetId: projectId,
+          fileHref: f.fileHref,
+          fileName: f.fileName,
+          fileSize: f.fileSize
+        })
+      );
+      if (res !== null) ok += 1;
+    } catch {
+      // 单条登记异常计入失败，不中断批量
+    }
+  }
+  const failCount = pendingFiles.value.length - ok;
+  if (failCount > 0) message.warning(`${failCount} 个附件登记失败，可在项目详情重新上传`);
+  return ok;
+}
+
 async function submit(alsoReview: boolean) {
   try {
     await formRef.value?.validate();
   } catch {
-    message.warning('请完善必填项后再提交');
+    // 校验失败时按 model 直接列出缺失必填项并滚动定位；不依赖异常对象结构，避免「已填却仍提示必填」看不到缺哪项
+    const missing = collectMissing();
+    message.warning(missing.length ? `请填写必填项：${missing.join('、')}` : '请完善必填项后再提交');
+    nextTick(() => focusFirstFormError('.wizard-modal'));
     return;
   }
   submitting.value = true;
   try {
     const names = await resolveUserNames([model.sponsorId, model.managerId]);
+    // 项目内容即 PmProject.description（SettingsTab 中标注为"项目描述"）；后端无独立高层级风险列
+    // （契约缺口已报告），把风险以带标签段落并入 description，避免覆盖掉项目内容本身
+    const descParts = [model.content.trim()];
+    if (model.highRisk.trim()) descParts.push(`【高层级风险】${model.highRisk.trim()}`);
     const body = {
       name: model.name.trim(),
       typeId: model.typeId,
@@ -172,8 +294,7 @@ async function submit(alsoReview: boolean) {
       plannedStart: model.plannedStart,
       plannedEnd: model.plannedEnd,
       budgetTotal: model.budgetTotal,
-      // 20261127-chenweihua：后端 PmProject 无高层级风险字段（契约缺口已报告），章程风险暂存 description
-      description: model.highRisk.trim()
+      description: descParts.filter(Boolean).join('\n\n')
     };
     const id = await pmData<string>(pmProjectApi.create(body));
     if (!id) return;
@@ -186,6 +307,10 @@ async function submit(alsoReview: boolean) {
       }
     }
     if (failed > 0) message.warning(`${failed} 条里程碑保存失败，可在项目详情补录`);
+    // 附件已直传 OSS，此处以新建项目 id 作为 targetId 登记关系（targetType='project' 已在后端白名单内）
+    const registered = await registerAttachments(id);
+    pendingFiles.value = []; // 无论登记成败都清空，防止关窗兜底把已入库文件从 OSS 删除
+    if (registered > 0) message.success(`${registered} 个附件已上传`);
     if (alsoReview) {
       const ok = await pmData(pmProjectApi.submitReview(id));
       if (ok !== null) message.success('项目已创建并提交评审');
@@ -199,7 +324,7 @@ async function submit(alsoReview: boolean) {
     submitting.value = false;
   }
 }
-const modalStyle = { width: '760px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
+const modalStyle = { width: '960px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 </script>
 
 <template>
@@ -213,52 +338,61 @@ const modalStyle = { width: '760px', maxWidth: 'calc(100vw - 32px)' }; // 202611
     @update:show="emit('update:show', $event)"
   >
     <div class="wz-scroll">
-      <NForm ref="formRef" :model="model" :rules="rules" label-placement="top">
+      <NForm ref="formRef" :model="model" :rules="rules" label-placement="left" label-width="96" :show-feedback="true">
         <section class="wz-section">
           <h3 class="wz-title">① 基本信息</h3>
           <NAlert v-if="typesError" type="warning" class="wz-alert">
             项目类型加载失败，请
             <NButton text type="primary" size="small" @click="loadOptions">重试</NButton>
           </NAlert>
-          <NGrid :cols="2" :x-gap="16" responsive="screen" item-responsive>
-            <NFormItemGi label="项目名称" path="name" span="2 m:1">
+          <NGrid :cols="3" :x-gap="14" :y-gap="4" responsive="screen" item-responsive>
+            <NFormItemGi label="项目名称" path="name" span="3">
               <NInput v-model:value="model.name" placeholder="请输入项目名称" maxlength="100" />
             </NFormItemGi>
-            <NFormItemGi label="项目类型" path="typeId" span="2 m:1">
+            <NFormItemGi label="项目类型" path="typeId" span="3 m:1">
               <NSelect
                 v-model:value="model.typeId"
                 :options="types.map(t => ({ label: `${t.name}（${t.typeCode}）`, value: String(t.id) }))"
                 :loading="typesLoading"
-                placeholder="选择类型（决定编号规则与模板）"
+                placeholder="选择类型"
               />
             </NFormItemGi>
-            <NFormItemGi label="发起人" path="sponsorId" span="2 m:1">
+            <NFormItemGi label="发起人" path="sponsorId" span="3 m:1">
               <PmUserPicker v-model="model.sponsorId" />
             </NFormItemGi>
-            <NFormItemGi label="拟任负责人" path="managerId" span="2 m:1">
+            <NFormItemGi label="拟任负责人" path="managerId" span="3 m:1">
               <PmUserPicker v-model="model.managerId" />
             </NFormItemGi>
-            <NFormItemGi label="所属组合" span="2 m:1">
+            <NFormItemGi label="所属组合" span="3 m:1">
               <NSelect v-model:value="model.programId" :options="programOptions" clearable placeholder="可不归属组合" />
             </NFormItemGi>
-            <NFormItemGi label="优先级" span="2 m:1">
+            <NFormItemGi label="优先级" span="3 m:1">
               <NSelect v-model:value="model.priority" :options="PRIORITY_OPTIONS" />
             </NFormItemGi>
-            <NFormItemGi label="可见性" span="2">
+            <NFormItemGi label="可见性" span="3 m:1">
               <div class="wz-visibility">
                 <NRadioGroup v-model:value="model.visibility">
                   <NRadioButton v-for="o in VISIBILITY_OPTIONS" :key="o.value" :value="o.value">
                     {{ o.label }}
                   </NRadioButton>
                 </NRadioGroup>
-                <span class="wz-hint">{{ VISIBILITY_HINT[model.visibility] }}</span>
               </div>
             </NFormItemGi>
           </NGrid>
+          <div class="wz-hint wz-visibility-hint">{{ VISIBILITY_HINT[model.visibility] }}</div>
         </section>
 
         <section class="wz-section">
           <h3 class="wz-title">② 目标范围</h3>
+          <NFormItem label="项目内容" path="content">
+            <NInput
+              v-model:value="model.content"
+              type="textarea"
+              :rows="4"
+              maxlength="5000"
+              placeholder="项目要做什么、怎么做、交付什么——项目主体描述"
+            />
+          </NFormItem>
           <NFormItem label="目标与成功标准" path="objectives">
             <NInput
               v-model:value="model.objectives"
@@ -290,24 +424,26 @@ const modalStyle = { width: '760px', maxWidth: 'calc(100vw - 32px)' }; // 202611
 
         <section class="wz-section">
           <h3 class="wz-title">③ 计划预算</h3>
-          <NGrid :cols="2" :x-gap="16" responsive="screen" item-responsive>
-            <NFormItemGi label="计划开始" path="plannedStart" span="2 m:1">
-              <input
+          <NGrid :cols="3" :x-gap="14" :y-gap="4" responsive="screen" item-responsive>
+            <NFormItemGi label="计划开始" path="plannedStart" span="3 m:1">
+              <NDatePicker
+                v-model:formatted-value="model.plannedStart"
                 type="date"
-                class="date-input"
-                :value="model.plannedStart ?? ''"
-                @change="onDate('plannedStart', $event)"
+                value-format="yyyy-MM-dd"
+                clearable
+                class="wz-date"
               />
             </NFormItemGi>
-            <NFormItemGi label="计划结束" path="plannedEnd" span="2 m:1">
-              <input
+            <NFormItemGi label="计划结束" path="plannedEnd" span="3 m:1">
+              <NDatePicker
+                v-model:formatted-value="model.plannedEnd"
                 type="date"
-                class="date-input"
-                :value="model.plannedEnd ?? ''"
-                @change="onDate('plannedEnd', $event)"
+                value-format="yyyy-MM-dd"
+                clearable
+                class="wz-date"
               />
             </NFormItemGi>
-            <NFormItemGi label="概算预算" path="budgetTotal" span="2">
+            <NFormItemGi label="概算预算" path="budgetTotal" span="3 m:1">
               <NInputNumber
                 v-model:value="model.budgetTotal"
                 :min="0"
@@ -343,7 +479,13 @@ const modalStyle = { width: '760px', maxWidth: 'calc(100vw - 32px)' }; // 202611
                 :data-ms-key="row.key"
               >
                 <NInput v-model:value="row.name" placeholder="里程碑名称" maxlength="100" class="ms-name" />
-                <input type="date" class="date-input ms-date" :value="row.date ?? ''" @change="onMsDate(row, $event)" />
+                <NDatePicker
+                  v-model:formatted-value="row.date"
+                  type="date"
+                  value-format="yyyy-MM-dd"
+                  clearable
+                  class="ms-date"
+                />
                 <NButton quaternary circle size="small" title="删除该行" @click="removeMilestone(row.key)">
                   <template #icon>
                     <NIcon><TrashOutline /></NIcon>
@@ -358,6 +500,25 @@ const modalStyle = { width: '760px', maxWidth: 'calc(100vw - 32px)' }; // 202611
               </NButton>
             </div>
           </div>
+        </section>
+
+        <section class="wz-section">
+          <h3 class="wz-title">⑤ 附件</h3>
+          <div v-if="pendingFiles.length" class="att-list">
+            <div v-for="f in pendingFiles" :key="f.key" class="att-row">
+              <span class="att-name">{{ f.fileName }}</span>
+              <span class="att-meta">{{ formatSize(f.fileSize) }}</span>
+              <NButton quaternary circle size="small" title="移除该附件" @click="removePendingAtt(f)">
+                <template #icon>
+                  <NIcon><TrashOutline /></NIcon>
+                </template>
+              </NButton>
+            </div>
+          </div>
+          <NUpload multiple :show-file-list="false" :custom-request="customUpload">
+            <NButton size="small" type="primary" ghost :loading="uploading">上传附件</NButton>
+          </NUpload>
+          <div class="wz-hint">单个文件不超过 50MB；文件即时上传，附件关系将在项目创建成功后登记。</div>
         </section>
       </NForm>
     </div>
@@ -408,24 +569,14 @@ const modalStyle = { width: '760px', maxWidth: 'calc(100vw - 32px)' }; // 202611
   font-size: 12px;
   color: var(--text-3);
 }
+.wz-visibility-hint {
+  margin-top: 6px;
+}
 .wz-budget {
   width: 100%;
 }
-.date-input {
+.wz-date {
   width: 100%;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--line-color);
-  border-radius: 4px;
-  background: var(--surface-bg-color);
-  color: var(--text-1);
-  font-size: 14px;
-  outline: none;
-  transition: border-color 0.15s;
-}
-.date-input:hover,
-.date-input:focus {
-  border-color: rgb(var(--primary-color));
 }
 .ms-block {
   margin-top: 4px;
@@ -456,6 +607,33 @@ const modalStyle = { width: '760px', maxWidth: 'calc(100vw - 32px)' }; // 202611
 }
 .ms-add {
   margin-top: 4px;
+}
+.att-list {
+  margin-bottom: 8px;
+}
+.att-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line-color);
+}
+.att-row:hover {
+  background: var(--hover-bg-color);
+}
+.att-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-1);
+}
+.att-meta {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
 }
 .modal-footer {
   display: flex;

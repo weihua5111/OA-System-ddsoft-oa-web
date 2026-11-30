@@ -642,7 +642,7 @@ watch(showModal, val => {
           <NUpload
             ref="uploadRef"
             action="/api/fe/FileUploadServer/uploadFile"
-            :before-upload="({ file }) => beforeUploadGuard(file)"
+            :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             :data="{ direName: 'contract' }"
             :headers="uploadHeaders"
             :show-file-list="false"

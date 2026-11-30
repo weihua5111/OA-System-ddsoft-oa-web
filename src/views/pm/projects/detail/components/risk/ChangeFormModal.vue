@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 20261127-chenweihua：变更请求新建/编辑弹窗——影响分析五项逐项 required（与后端
 // requireImpactAnalysis 同口径，缺项前端先拦）；编辑仅 pending 可进（父级控制）。
-import { reactive, ref, watch } from 'vue';
+import { nextTick, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmChangeApi } from '@/service/api/pm';
 import { requestErrorText } from '@/utils/info';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import type { PmChange } from '@/types/api/pm';
 import { pmSettle } from '../../../components/pm-data';
 import { loadTaskOptions } from './riskShared';
@@ -85,6 +86,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.change-form-modal'));
     return;
   }
   submitting.value = true;

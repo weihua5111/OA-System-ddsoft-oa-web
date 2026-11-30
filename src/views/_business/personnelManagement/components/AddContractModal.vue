@@ -567,7 +567,7 @@ watch(
       <NFormItem label="上传附件">
         <NUpload
           action="/api/fe/FileUploadServer/uploadFile"
-          :before-upload="({ file }) => beforeUploadGuard(file)"
+          :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
           :headers="{ Authorization: getAuthorization() || '' }"
           :data="{ direName: 'contract' }"
           :show-file-list="false"

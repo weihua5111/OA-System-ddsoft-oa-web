@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { UploadFileInfo } from 'naive-ui';
+
 /**
  * 新增/编辑投票页面
  * @author chenweihua
@@ -283,7 +285,7 @@ function handleCancel() {
         <NFormItem label="背景图片" path="backgroundPhoto">
           <NUpload
             :action="uploadUrl"
-            :before-upload="({ file }) => beforeUploadGuard(file)"
+            :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             :headers="uploadHeaders"
             :data="{ type: 'vote_bg' }"
             :on-success="handleUploadSuccess"

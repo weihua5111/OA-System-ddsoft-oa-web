@@ -87,7 +87,8 @@ const applyForm = ref({
 
 // 获取服务ID
 const serviceId = computed(() => {
-  return props.id || route.query.id;
+  // route.query.id 可能是 string | string[] | null，统一收敛成 string
+  return String(props.id || route.query.id || '');
 });
 
 // 头部设置
@@ -208,7 +209,7 @@ async function loadData() {
     } catch {
       // 服务基本信息接口可能不存在，使用专题数据
       serviceInfo.value = {
-        id: serviceId.value as number,
+        id: Number(serviceId.value),
         name: detailData.value?.comprehensiveName,
         categoryName: detailData.value?.comprehensiveColumnName
       };

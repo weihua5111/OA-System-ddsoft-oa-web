@@ -528,15 +528,25 @@ async function handleDeleteClassify(node: TreeNode) {
   }
 }
 
+// 8 个选项只服务新增/编辑弹窗，首屏不必拉；首次打开弹窗时才加载一次
+let legacyOptionsLoaded = false;
+function ensureLegacyOptions() {
+  if (legacyOptionsLoaded) return;
+  legacyOptionsLoaded = true;
+  loadLegacyOptions();
+}
+
 function handleAddApp() {
   appModalTitle.value = '新建应用';
   editingAppUuid.value = null;
   resetAppForm();
   appModalVisible.value = true;
+  ensureLegacyOptions();
 }
 
 async function handleEditApp(row: App) {
   appModalTitle.value = '编辑应用';
+  ensureLegacyOptions();
   editingAppUuid.value = row.uuid || null;
   appModalLoading.value = true;
   appModalVisible.value = true;
@@ -1001,10 +1011,10 @@ function openApp(row: App) {
 
 // 20261109-chenweihua：应用列表是首屏主数据，下拉选项只服务新增/编辑弹窗，三者互不依赖；
 // 原先等 8 个选项接口全部返回才拉列表，最慢的那个会整体拖住首屏。
+// 20261129：8 个选项进一步改为弹窗首次打开时才加载，首屏不再发这 8 个请求。
 onMounted(() => {
   loadAppList();
   loadGroupSelect();
-  loadLegacyOptions();
 });
 </script>
 

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// 20261127-chenweihua：附件 tab——上传走系统 OSS（fetchUploadFile 自带可执行文件拦截），
-// 成功后登记 pm_attachment；下载地址按 ossId 批量反查 OSS url。
+// 20261127-chenweihua：附件 tab——上传成功后登记 pm_attachment。
+// 20261130-chenweihua：改为统一上传指南的磁盘链路（uploadToHref type=oaproject 拿 fileHref），
+// 下载走 PM 自己的 blob 端点（后端 requireView 把关，绕开 fe_file_manager 上传者归属限制）。
 import { ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { UploadCustomRequestOptions } from 'naive-ui';
-import { pmAttachmentApi } from '@/service/api/pm';
-import { fetchGetOssListByIds, fetchUploadFile } from '@/service/api/system/oss';
+import { downloadPmAttachment, pmAttachmentApi } from '@/service/api/pm';
+import { uploadToHref } from '@/service/api/unified-upload';
 import type { PmAttachment, PmTask } from '@/types/api/pm';
 import { errMsg } from './taskShared';
 
@@ -13,9 +14,9 @@ const props = defineProps<{ task: PmTask; projectId: string }>();
 
 const message = useMessage();
 const rows = ref<PmAttachment[]>([]);
-const urlMap = ref<Record<string, string>>({});
 const loading = ref(false);
 const error = ref('');
+const MAX_ATTACH = 50 * 1024 * 1024; // 与后端 PmAttachmentApplicationService.MAX_FILE_SIZE 对齐，先拦避免无谓上传
 
 function formatSize(bytes?: number): string {
   const n = Number(bytes ?? 0);
@@ -24,30 +25,11 @@ function formatSize(bytes?: number): string {
   return `${n} B`;
 }
 
-async function loadUrls(list: PmAttachment[]) {
-  const ids = list.map(a => a.ossId).filter((id): id is string => Boolean(id));
-  if (!ids.length) return;
-  try {
-    // OSS 接口仍走 flat 包装（{data,error}），与 pm.ts 中心解包口径不同，此处自行取 data
-    const res = await fetchGetOssListByIds(ids);
-    if (res.error) return;
-    const ossList = res.data || [];
-    const map: Record<string, string> = {};
-    ossList.forEach(o => {
-      map[String(o.ossId)] = o.url;
-    });
-    urlMap.value = map;
-  } catch {
-    // url 反查失败不阻塞列表展示，仅下载按钮不可用
-  }
-}
-
 async function load() {
   loading.value = true;
   error.value = '';
   try {
     rows.value = (await pmAttachmentApi.list('task', props.task.id)) || [];
-    loadUrls(rows.value);
   } catch (e) {
     error.value = errMsg(e);
   } finally {
@@ -63,18 +45,20 @@ async function customUpload({ file, onFinish, onError }: UploadCustomRequestOpti
     onError();
     return;
   }
+  if (raw.size > MAX_ATTACH) {
+    message.error(`「${raw.name}」超过 50MB，无法上传`);
+    onError();
+    return;
+  }
   try {
-    // OSS 上传仍为 flat 包装：error 非空并入 catch 统一提示
-    const ossRes = await fetchUploadFile(raw);
-    if (ossRes.error || !ossRes.data) throw ossRes.error ?? new Error('附件上传失败');
-    const oss = ossRes.data;
+    const info = await uploadToHref(raw, 'oaproject');
     await pmAttachmentApi.create({
       projectId: props.projectId,
       targetType: 'task',
       targetId: props.task.id,
-      ossId: String(oss.ossId),
-      fileName: oss.originalName || raw.name,
-      fileSize: raw.size
+      fileHref: info.fileHref,
+      fileName: info.fileName || raw.name,
+      fileSize: info.fileSize || raw.size
     });
     message.success('附件已上传');
     onFinish();
@@ -82,6 +66,14 @@ async function customUpload({ file, onFinish, onError }: UploadCustomRequestOpti
   } catch (e) {
     message.error(errMsg(e));
     onError();
+  }
+}
+
+async function download(a: PmAttachment) {
+  try {
+    await downloadPmAttachment(a.id, a.fileName);
+  } catch (e) {
+    message.error(errMsg(e));
   }
 }
 
@@ -107,18 +99,7 @@ async function removeAttachment(a: PmAttachment) {
           <span class="pm-attach__meta">
             {{ formatSize(a.fileSize) }} · {{ a.uploaderName || '—' }} · {{ a.createTime }}
           </span>
-          <NButton
-            v-if="a.ossId && urlMap[String(a.ossId)]"
-            size="tiny"
-            quaternary
-            type="primary"
-            tag="a"
-            :href="urlMap[String(a.ossId)]"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            下载
-          </NButton>
+          <NButton v-if="a.fileHref" size="tiny" quaternary type="primary" @click="download(a)">下载</NButton>
           <NButton size="tiny" quaternary type="error" @click="removeAttachment(a)">删除</NButton>
         </div>
       </div>

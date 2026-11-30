@@ -26,6 +26,7 @@
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
+import { rafThrottle } from '@/utils/raf-throttle';
 import { ensureWorkbenchConfig } from '@/views/wecom/components/workbench-config';
 import NoticeCarousel from '@/components/common/notice-carousel.vue';
 
@@ -461,6 +462,9 @@ function handleScroll() {
   activeSection.value = current;
 }
 
+// 滚动回调里遍历锚点读 getBoundingClientRect，按帧合并避免强制同步布局
+const onScrollThrottled = rafThrottle(handleScroll);
+
 /** 点击导航：在滚动容器内平滑滚动到对应区块 */
 function scrollToSection(id: string) {
   const el = portalRef.value;
@@ -508,13 +512,14 @@ function handleGoDo() {
 
 onMounted(() => {
   // 滚动事件绑定在内部滚动容器上（而非 window）
-  portalRef.value?.addEventListener('scroll', handleScroll, { passive: true });
+  portalRef.value?.addEventListener('scroll', onScrollThrottled, { passive: true });
   handleScroll();
   loadNoticeCarouselId();
 });
 
 onUnmounted(() => {
-  portalRef.value?.removeEventListener('scroll', handleScroll);
+  portalRef.value?.removeEventListener('scroll', onScrollThrottled);
+  onScrollThrottled.cancel();
 });
 </script>
 

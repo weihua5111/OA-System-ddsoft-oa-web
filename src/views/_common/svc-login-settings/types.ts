@@ -136,10 +136,19 @@ export interface LoginTemplateConfig {
   footerText: string;
   /** 页脚链接列表（支持多个链接） */
   footerLinks: FooterLinkItem[];
-  /** 页脚「技术支持」文字，默认「技术支持」 */
-  techSupportText: string;
-  /** 页脚「技术支持」跳转链接 */
-  techSupportLink: string;
+  /**
+   * @deprecated 仅用于兼容历史配置与后端旧返回，界面已不再读取本字段。
+   *
+   * 【许可强制标识 · LICENSE 第 2 条】入口文案与点击绑定已改为硬编码，
+   * 见 templates/render-utils.ts 的 techSupportHtml() 与各模板页脚。
+   * 保留本字段是为了让旧版 localStorage / 后端数据仍能通过类型校验，
+   * 任何渲染路径都不得重新引用它——重新引用等于恢复「可配置删除」，构成许可绕过。
+   */
+  techSupportText?: string;
+  /**
+   * @deprecated 同 techSupportText。入口点击统一弹出说明对话框，不再使用跳转链接。
+   */
+  techSupportLink?: string;
 
   // —— 主题色覆盖 ——
   /** 主题色（空字符串=跟随系统主题色） */

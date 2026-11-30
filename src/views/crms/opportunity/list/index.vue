@@ -1,539 +1,590 @@
 <script setup lang="ts">
 /**
- * 全部商机（结构级 1:1 对齐 Axure 原型《全部商机》）
- *
- * 20261027-chenweihua：这一页的结构逐项照原型抄：
- *
- * <p><b>页签（一层 5 个）</b>：全部商机 / 我的商机 / 下属商机 / 我协作的 / 下属协作。
- * 早先的版本用右上角的单选按钮组承载分类，且多出一档「成交商机」——
- * 原型里「成交商机」是工具栏上的动作，不是页签。
- *
- * <p><b>筛选栏</b>：搜索关键词 / 商机来源 / 商机阶段 / 成交机率 / 预计签单日期 / 查询 / 重置 / 高级搜索。
- * 高级搜索面板：商机来源 / 商机分类 / 商机类型 / 获取日期 / 下次跟进 / 所属部门。
- *
- * <p><b>工具栏</b>：添加 / 导入 / 导出 / 转移商机 / 发送短信 / 添加协作 / 成交商机 / 更多操作 / 全选 / 反选 / 排序 / 列表。
- *
- * <p><b>默认 8 列</b>：商机标题 / 关联客户 / 商机阶段 / 报价记录 / 报价总金额 / 最后跟进 / 未跟进天数 / 操作。
- *
- * <p><b>行内动作</b>：跟进 / 编辑 / 置顶 / 删除。
- *
- * 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶」接上真接口，
- * 行内顺序按原型是 跟进 / 编辑 / 置顶 / 删除。
- *
- * 「商机来源 / 商机分类 / 商机类型 / 最后跟进 / 下次跟进」的列与筛选位已随 BP-09 落库，
- * 但历史商机没有这些值（迁移只加列、不回填），
- * 所以这几列显示「—」—— 拿创建时间冒充「最后跟进时间」是谎报业务事实。
+ * CRM商机看板页面
+ * @author chenweihua
+ * @date 2026-04-22
  */
-import { computed, onMounted, ref, watch } from 'vue';
-import { useMessage } from 'naive-ui';
-import { crmOpportunityApi } from '@/service/api/crms';
-import { useCrmStore } from '@/store/modules/crms';
-import { useAuth } from '@/hooks/business/auth';
-import { useCrmTop } from '@/views/crms/utils/top';
-import { useCrmBatchRemove } from '@/views/crms/utils/batch-remove';
-import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
-import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
-import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
-import CrmCardList from '@/views/crms/components/CrmCardList.vue';
-import CrmImportWizard from '@/views/crms/components/CrmImportWizard.vue';
-import { applyCrmColumnState, crmScrollX, crmSelectionColumn, loadCrmColumnState } from '@/views/crms/utils/column';
-import CrmFollowupFormModal from '@/views/crms/followup/components/CrmFollowupFormModal.vue';
-import { OPPORTUNITY_PERMS } from '@/views/crms/opportunity/perms';
-import { fetchCrmCustomerOptions, fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
-import { crmSortQuery } from '@/views/crms/utils/sort';
-import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
-import type { CrmColumnState } from '@/views/crms/utils/column';
-import type { CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
-import type { CrmViewMode } from '@/views/crms/components/CrmViewSwitch.vue';
-import type { CrmOpportunity } from '@/types/api/crms';
-import OpportunityFilterBar from './components/OpportunityFilterBar.vue';
-import OpportunityFormModal from './components/OpportunityFormModal.vue';
-import OpportunityTeamModal from './components/OpportunityTeamModal.vue';
-import OpportunityTransferModal from './components/OpportunityTransferModal.vue';
+import { defineOptions } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import {
-  OPPORTUNITY_COLUMN_DEFS,
-  OPPORTUNITY_DEFAULT_COLUMN_KEYS,
-  OPPORTUNITY_SORT_FIELDS,
-  buildOpportunityColumns
-} from './opportunityColumns';
-import { OPPORTUNITY_CATEGORY_OPTIONS, buildOpportunityQuery, createOpportunityFilters } from './filters';
-import { useOpportunityActions } from './useOpportunityActions';
-import type { OpportunityCategory } from './filters';
+  NButton,
+  NCard,
 
-defineOptions({ name: 'CrmOpportunityList' });
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NModal,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
+import { deleteOpportunity, fetchOpportunityList, saveOpportunity } from '@/views/crm/api';
+import {
+  type CrmOpportunity,
+  type CrmOpportunityQuery,
+  type CrmOpportunityStage,
+  CrmOpportunityStageColors,
+  CrmOpportunityStageLabels,
+  CrmOpportunityStageOptions
+} from '@/views/crm/types';
+
+defineOptions({ name: 'CrmOpportunity' });
 
 const message = useMessage();
-const { hasAuth, hasRole } = useAuth();
-const store = useCrmStore();
+const dialog = useDialog();
 
-const rows = ref<CrmOpportunity[]>([]);
-const total = ref(0);
+// 抽屉宽度
+const drawerWidth = computed(() => {
+  return Math.round(window.innerWidth * 0.85);
+});
+
+// 状态定义
+
 const loading = ref(false);
-const page = ref(1);
-const pageSize = ref(10);
-const checkedRowKeys = ref<string[]>([]);
-const filters = ref(createOpportunityFilters());
-const customerOptions = ref<CrmPickerOption[]>([]);
-const customerLoading = ref(false);
-const userOptions = ref<CrmPickerOption[]>([]);
-/** 列设置状态 */
-const columnState = ref<CrmColumnState>(
-  loadCrmColumnState('opportunity', 'list', {
-    allKeys: OPPORTUNITY_DEFAULT_COLUMN_KEYS,
-    visibleDefaults: OPPORTUNITY_DEFAULT_COLUMN_KEYS
-  })
-);
-/** 排序状态（BP-02：排序字段与方向随列表查询发给服务端，服务端按列引用白名单排序） */
-const sortState = ref<CrmSortState>({ field: '', order: 'asc' });
-/** 视图模式 */
-const viewMode = ref<CrmViewMode>('list');
-/** 跟进模式：写完跟进后把该商机排到最后 */
-const followMode = ref(false);
+const opportunities = ref<CrmOpportunity[]>([]);
+const total = ref(0);
 
-/** 「全部商机」只有超管拿得到真全量，非超管显示这一档等于骗人 */
-const isSuper = hasRole(['superadmin', 'admin']);
+// 搜索筛选
+const searchKeyword = ref('');
+const filterStage = ref<string | null>(null);
 
-/** 分类 Tab：非超管不提供「全部商机」 */
-const categoryOptions = computed(() => OPPORTUNITY_CATEGORY_OPTIONS.filter(item => item.value !== 'all' || isSuper));
+// 详情抽屉
+const detailVisible = ref(false);
+const currentOpportunity = ref<CrmOpportunity | null>(null);
 
-/** 当前页签 */
-const activeTab = ref<OpportunityCategory>(isSuper ? 'all' : 'mine');
+// 表单弹窗
+const formVisible = ref(false);
+const formData = ref<Partial<CrmOpportunity>>({});
+const isEdit = ref(false);
+const formLoading = ref(false);
 
-/** 写操作后 bump：store 版本号变化会触发本页与其它 CRM 页面一起重取 */
-function afterWrite(): void {
-  checkedRowKeys.value = [];
-  store.bump();
+// 看板阶段配置
+
+interface StageConfig {
+  key: CrmOpportunityStage;
+  label: string;
+  color: string;
+  opportunities: CrmOpportunity[];
 }
 
-const actions = useOpportunityActions({ userOptions, onWrite: afterWrite });
+const stageConfigs = [
+  { key: 'potential', label: '潜在需求', color: '#94a3b8' },
+  { key: 'qualified', label: '需求确认', color: '#3b82f6' },
+  { key: 'solution', label: '方案制定', color: '#8b5cf6' },
+  { key: 'proposal', label: '方案提交', color: '#f59e0b' },
+  { key: 'negotiation', label: '商务谈判', color: '#f97316' },
+  { key: 'contracting', label: '合同签订', color: '#22c55e' },
+  { key: 'won', label: '已成交', color: '#10b981' },
+  { key: 'lost', label: '已流失', color: '#ef4444' }
+];
 
-async function loadData(): Promise<void> {
+const kanbanColumns = computed<StageConfig[]>(() => {
+  return stageConfigs.map(config => ({
+    ...config,
+    opportunities: opportunities.value.filter(o => o.stage === config.key)
+  }));
+});
+
+// 总金额统计
+const totalAmount = computed(() => {
+  return opportunities.value.reduce((sum, o) => sum + o.estimatedAmount, 0);
+});
+
+// 计算属性 - 替换模板中的filter方法调用
+const activeOpportunityCount = computed(
+  () => opportunities.value.filter(o => !['won', 'lost'].includes(o.stage)).length
+);
+const wonOpportunityCount = computed(() => opportunities.value.filter(o => o.stage === 'won').length);
+const lostOpportunityCount = computed(() => opportunities.value.filter(o => o.stage === 'lost').length);
+
+// 工具函数
+
+function formatCurrency(value: number): string {
+  if (value >= 100000000) {
+    return `${(value / 100000000).toFixed(2)}亿`;
+  }
+  if (value >= 10000) {
+    return `${(value / 10000).toFixed(2)}万`;
+  }
+  return value.toLocaleString(getLocale());
+}
+
+// 数据加载
+
+async function loadData() {
   loading.value = true;
   try {
-    const res = await crmOpportunityApi.page({
-      ...buildOpportunityQuery({
-        filters: filters.value,
-        category: activeTab.value,
-        pageNum: page.value,
-        pageSize: pageSize.value
-      }),
-      ...crmSortQuery(sortState.value)
-    });
-    rows.value = res.rows;
-    total.value = res.total;
+    const params: CrmOpportunityQuery = {
+      pageNo: 1,
+      pageSize: 100,
+      keyword: searchKeyword.value || undefined,
+      stage: (filterStage.value as CrmOpportunityStage) || undefined
+    };
+    const res = await fetchOpportunityList(params);
+    opportunities.value = res.data.rows || [];
+    total.value = res.data.total || 0;
   } catch {
-    // 20261027-chenweihua：请求层已把失败冒到全局提示；这里保留原列表不塞空数组。
+    message.error('加载商机列表失败');
   } finally {
     loading.value = false;
   }
 }
 
-/** 装载下拉选项：客户与人员各一次，页面内多处复用 */
-async function loadOptions(): Promise<void> {
-  customerLoading.value = true;
+// 操作
+
+function openDetail(opp: CrmOpportunity) {
+  currentOpportunity.value = opp;
+  detailVisible.value = true;
+}
+
+function handleAdd() {
+  formData.value = {
+    opportunityName: '',
+    customerName: '',
+    contactName: '',
+    stage: 'potential',
+    estimatedAmount: 0,
+    probability: 10,
+    expectedCloseDate: new Date().toISOString().split('T')[0],
+    remark: ''
+  };
+  isEdit.value = false;
+  formVisible.value = true;
+}
+
+function handleEdit(row: CrmOpportunity) {
+  formData.value = { ...row };
+  isEdit.value = true;
+  formVisible.value = true;
+}
+
+async function handleSave() {
+  formLoading.value = true;
   try {
-    const [customers, users] = await Promise.all([fetchCrmCustomerOptions(), fetchCrmUserOptions()]);
-    customerOptions.value = customers;
-    userOptions.value = users;
+    await saveOpportunity(formData.value);
+    message.success(isEdit.value ? '修改成功' : '新建成功');
+    formVisible.value = false;
+    loadData();
   } catch {
-    // 20261027-chenweihua：失败已冒泡，不塞空数组假装「没有可选人员」。
+    message.error('保存失败');
   } finally {
-    customerLoading.value = false;
+    formLoading.value = false;
   }
 }
 
-/** 客户下拉远程搜索 */
-async function searchCustomers(keyword: string): Promise<void> {
-  customerLoading.value = true;
-  try {
-    customerOptions.value = await fetchCrmCustomerOptions(keyword);
-  } catch {
-    // 20261027-chenweihua：失败已冒泡。
-  } finally {
-    customerLoading.value = false;
+function handleDelete(row: CrmOpportunity) {
+  dialog.warning({
+    title: '确认删除',
+    content: `确定要删除商机"${row.opportunityName}"吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await deleteOpportunity(row.id);
+        message.success('删除成功');
+        loadData();
+      } catch {
+        message.error('删除失败');
+      }
+    }
+  });
+}
+
+function handleSearch() {
+  loadData();
+}
+
+function handleReset() {
+  searchKeyword.value = '';
+  filterStage.value = null;
+  loadData();
+}
+
+// 拖拽相关（简化版）
+
+function handleDragStart(e: DragEvent, opp: CrmOpportunity) {
+  e.dataTransfer?.setData('opportunityId', opp.id);
+}
+
+function handleDrop(e: DragEvent, stage: CrmOpportunityStage) {
+  e.preventDefault();
+  const oppId = e.dataTransfer?.getData('opportunityId');
+  if (oppId) {
+    const opp = opportunities.value.find(o => o.id === oppId);
+    if (opp && opp.stage !== stage) {
+      opp.stage = stage;
+      message.success(`已将"${opp.opportunityName}"移动到${CrmOpportunityStageLabels[stage]}`);
+    }
   }
 }
 
-function handleSearch(): void {
-  page.value = 1;
-  store.setKeyword(filters.value.keyword);
-  loadData().catch(() => undefined);
+function handleDragOver(e: DragEvent) {
+  e.preventDefault();
 }
 
-function handleReset(): void {
-  filters.value = createOpportunityFilters();
-  page.value = 1;
-  store.setKeyword('');
-  loadData().catch(() => undefined);
-}
-
-/** 切页签 */
-function handleTabChange(key: string): void {
-  activeTab.value = key as OpportunityCategory;
-  page.value = 1;
-  loadData().catch(() => undefined);
-}
-
-function handlePageChange(next: number): void {
-  page.value = next;
-  loadData().catch(() => undefined);
-}
-
-function handlePageSizeChange(next: number): void {
-  pageSize.value = next;
-  page.value = 1;
-  loadData().catch(() => undefined);
-}
-
-/** 底栏「全选」：勾选当前页全部行 */
-function handleSelectAll(): void {
-  checkedRowKeys.value = rows.value.map(row => row.id);
-}
-
-/** 底栏「反选」：在当前页的行之间取反 */
-function handleInvert(): void {
-  const selected = new Set(checkedRowKeys.value);
-  checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
-}
-
-/** 工具栏动作都要先勾选一行 */
-function firstChecked(): CrmOpportunity | null {
-  const row = rows.value.find(item => checkedRowKeys.value.includes(item.id));
-  if (!row) {
-    message.warning('请先勾选一个商机');
-    return null;
-  }
-  return row;
-}
-
-function handleTransferSelected(): void {
-  const row = firstChecked();
-  if (row) actions.openTransfer(row);
-}
-
-function handleTeamSelected(): void {
-  const row = firstChecked();
-  if (row) actions.openTeam(row);
-}
-
-function handleSmsSelected(): void {
-  const row = firstChecked();
-  if (row) actions.goSms(row);
-}
-
-function handleWonSelected(): void {
-  const row = firstChecked();
-  if (row) actions.handleWon(row).catch(() => undefined);
-}
-
-/** 工具栏「全选」：选中当前页全部行 */
-function selectAll(): void {
-  checkedRowKeys.value = rows.value.map(row => row.id);
-}
-
-/** 工具栏「反选」：当前页已选的取消、未选的选中 */
-function invertSelection(): void {
-  const selected = new Set(checkedRowKeys.value);
-  checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
-}
-
-/**
- * 工具栏「导入」：打开共享的批量导入向导。
- *
- * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
- * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
- */
-const importShow = ref(false);
-
-/**
- * 行内动作严格按原型：跟进 / 编辑 / 删除。
- *
- * 20261027-chenweihua：转移商机 / 添加协作 / 转为订单等在原型的工具栏上，
- * 不占行内位置 —— 行内按钮一多，表格就要横向滚动才能看全。
- */
-/**
- * 置顶动作（BP-14）。
- *
- * 20261105-chenweihua：行内「置顶」按钮与底栏「置顶记录」是同一个动作，
- * 逻辑放在 {@link useCrmTop} 里共用。
- */
-const topActions = useCrmTop({ domain: 'opportunity', label: '商机', onWrite: () => store.bump() });
-
-/** 批量删除勾选行 */
-const batchRemove = useCrmBatchRemove({
-  domain: 'opportunity',
-  label: '商机',
-  removeOne: id => crmOpportunityApi.remove(id),
-  onWrite: () => {
-    checkedRowKeys.value = [];
-    store.bump();
-  }
-});
-
-const baseColumns = computed(() =>
-  buildOpportunityColumns({
-    onFollowup: hasAuth(OPPORTUNITY_PERMS.followupAdd.code) ? row => actions.openFollowup(row) : undefined,
-    onEdit: hasAuth(OPPORTUNITY_PERMS.edit.code) ? row => actions.openEdit(row) : undefined,
-    onRemove: hasAuth(OPPORTUNITY_PERMS.remove.code) ? row => actions.handleRemove(row) : undefined,
-    onToggleTop: hasAuth(OPPORTUNITY_PERMS.edit.code) ? row => topActions.toggleTop(row) : undefined
-  })
-);
-
-/**
- * 套用列设置后的表格列（操作列固定显示，不参与列设置）。
- * 20261027-chenweihua：前面加勾选列 —— 原型工具栏有「全选 / 反选」，
- * 页面上依赖勾选行的批量动作靠它驱动，没有勾选列就是死按钮。
- */
-const columns = computed(() =>
-  applyCrmColumnState([crmSelectionColumn(), ...baseColumns.value], columnState.value, ['actions'])
-);
-
-/** 导出列 = 当前可见列（不含操作列），表头文案与页面上看到的一致 */
-const exportColumns = computed(() => {
-  const visible = new Set(columnState.value.visible);
-  return OPPORTUNITY_COLUMN_DEFS.filter(column => visible.has(column.key)).map(column => ({
-    key: column.key,
-    title: column.title
-  }));
-});
-
-/** 导出用的查询条件 */
-const exportQuery = computed<Record<string, unknown>>(() => ({
-  ...buildOpportunityQuery({
-    filters: filters.value,
-    category: activeTab.value,
-    pageNum: page.value,
-    pageSize: pageSize.value
-  })
-}));
-
-/** 「更多操作」下拉项 */
-const moreOptions = [
-  { label: '转为订单', key: 'order' },
-  { label: '新建任务', key: 'task' },
-  { label: '添加费用', key: 'expense' },
-  { label: '添加产品报价', key: 'product' }
-];
-
-function handleMore(key: string): void {
-  const row = firstChecked();
-  if (!row) return;
-  if (key === 'order') {
-    actions.handleConvert(row).catch(() => undefined);
-    return;
-  }
-  if (key === 'task') {
-    actions.goTask(row);
-    return;
-  }
-  if (key === 'expense') {
-    actions.goExpense(row);
-    return;
-  }
-  actions.openProduct(row);
-}
-
-/**
- * 底栏「更多操作⌄」（BP-14）。
- *
- * 20261105-chenweihua：原型的底栏下拉是「置顶记录 / 删除记录」两项
- * （Axure 注释写明「至少需选择1条数据」），与工具栏那个「更多操作」是两个不同的下拉。
- * 这一页此前只有工具栏的下拉 —— 现在把底栏这个补上。
- */
-const footerMoreOptions = computed(() => {
-  const options: { label: string; key: string }[] = [];
-  if (hasAuth(OPPORTUNITY_PERMS.edit.code)) options.push({ label: '置顶记录', key: 'top' });
-  if (hasAuth(OPPORTUNITY_PERMS.remove.code)) options.push({ label: '删除记录', key: 'remove' });
-  return options;
-});
-
-function handleFooterMore(key: string): void {
-  if (key === 'top') {
-    // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
-    topActions.topSelected(checkedRowKeys.value);
-    return;
-  }
-  batchRemove.removeSelected(checkedRowKeys.value);
-}
-
-const rowKey = (row: CrmOpportunity): string => row.id;
-
-watch(
-  () => store.version,
-  () => loadData().catch(() => undefined)
-);
-
-watch(
-  () => sortState.value.field + sortState.value.order,
-  () => {
-    loadData().catch(() => undefined);
-  }
-);
+// 生命周期
 
 onMounted(() => {
-  filters.value = { ...createOpportunityFilters(), keyword: store.keyword };
-  loadData().catch(() => undefined);
-  loadOptions().catch(() => undefined);
+  loadData();
 });
 </script>
 
 <template>
-  <CrmPageShell title="全部商机" description="从初步接洽到赢单转订单的全流程跟进。">
-    <!-- 原型的一层页签 -->
-    <NTabs :value="activeTab" type="line" class="crm-opportunity-list__tabs" @update:value="handleTabChange">
-      <NTabPane v-for="item in categoryOptions" :key="item.value" :name="item.value">
-        <template #tab>{{ item.label }}</template>
-      </NTabPane>
-    </NTabs>
+  <div class="opportunity-container">
+    <div class="!p-0">
+      <!-- 页面标题 -->
+      <div class="mb-4">
+        <h1 class="text-xl text-gray-800 font-bold">
+          商机看板
+          <span class="ml-2 text-sm text-gray-500 font-normal">可视化商机跟进过程，拖拽调整商机阶段</span>
+        </h1>
+      </div>
 
-    <OpportunityFilterBar
-      :filters="filters"
-      :customer-options="customerOptions"
-      :user-options="userOptions"
-      :customer-loading="customerLoading"
-      @update:filters="v => (filters = v)"
-      @search="handleSearch"
-      @reset="handleReset"
-      @customer-search="searchCustomers"
-    />
+      <!-- 统计卡片 -->
+      <div class="grid grid-cols-5 mb-4 gap-4">
+        <NCard size="small" class="!border-l-4 !border-l-blue-500">
+          <div class="text-xs text-gray-500">商机总数</div>
+          <div class="text-2xl font-bold">{{ total }}</div>
+        </NCard>
+        <NCard size="small" class="!border-l-4 !border-l-green-500">
+          <div class="text-xs text-gray-500">商机总额</div>
+          <div class="text-2xl text-green-600 font-bold">{{ formatCurrency(totalAmount) }}</div>
+        </NCard>
+        <NCard size="small" class="!border-l-4 !border-l-orange-500">
+          <div class="text-xs text-gray-500">进行中</div>
+          <div class="text-2xl text-orange-600 font-bold">
+            {{ activeOpportunityCount }}
+          </div>
+        </NCard>
+        <NCard size="small" class="!border-l-4 !border-l-teal-500">
+          <div class="text-xs text-gray-500">已成交</div>
+          <div class="text-2xl text-teal-600 font-bold">
+            {{ wonOpportunityCount }}
+          </div>
+        </NCard>
+        <NCard size="small" class="!border-l-4 !border-l-red-500">
+          <div class="text-xs text-gray-500">已流失</div>
+          <div class="text-2xl text-red-600 font-bold">
+            {{ lostOpportunityCount }}
+          </div>
+        </NCard>
+      </div>
 
-    <CrmListToolbar
-      module="opportunity"
-      :sort-state="sortState"
-      list="list"
-      :column-state="columnState"
-      :query="exportQuery"
-      :view-mode="viewMode"
-      :export-columns="exportColumns"
-      export-file-name="全部商机"
-      :sort-fields="OPPORTUNITY_SORT_FIELDS"
-      :column-defs="OPPORTUNITY_COLUMN_DEFS"
-      :default-column-keys="OPPORTUNITY_DEFAULT_COLUMN_KEYS"
-      :batch-disabled="!checkedRowKeys.length"
-      :follow-mode="followMode"
-      :show-follow-mode="true"
-      @update:sort-state="v => (sortState = v)"
-      @update:column-state="v => (columnState = v)"
-      @update:view-mode="v => (viewMode = v)"
-      @add="actions.openCreate"
-      @import="importShow = true"
-      @follow-mode="followMode = !followMode"
+      <!-- 搜索筛选 -->
+      <NCard class="mb-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索商机名称、客户..."
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleSearch"
+          />
+          <NSelect
+            v-model:value="filterStage"
+            :options="CrmOpportunityStageOptions"
+            placeholder="商机阶段"
+            clearable
+            style="width: 130px"
+          />
+          <NButton type="primary" @click="handleSearch">搜索</NButton>
+          <NButton @click="handleReset">重置</NButton>
+          <div class="flex-1"></div>
+          <NButton type="primary" @click="handleAdd">新建商机</NButton>
+        </div>
+      </NCard>
+
+      <!-- 看板 -->
+      <div class="kanban-wrapper">
+        <div class="kanban-board">
+          <div
+            v-for="column in kanbanColumns"
+            :key="column.key"
+            class="kanban-column"
+            @drop="handleDrop($event, column.key)"
+            @dragover="handleDragOver"
+          >
+            <!-- 列头 -->
+            <div class="kanban-column-header" :style="{ borderTopColor: column.color }">
+              <div class="flex items-center justify-between">
+                <span class="font-medium">{{ column.label }}</span>
+                <NTag size="small" :style="{ backgroundColor: column.color + '20', color: column.color }">
+                  {{ column.opportunities.length }}
+                </NTag>
+              </div>
+              <div class="mt-1 text-xs text-gray-400">
+                {{ formatCurrency(column.opportunities.reduce((sum, o) => sum + o.estimatedAmount, 0)) }}
+              </div>
+            </div>
+
+            <!-- 卡片列表 -->
+            <div class="kanban-column-content">
+              <div
+                v-for="opp in column.opportunities"
+                :key="opp.id"
+                class="kanban-card"
+                draggable="true"
+                role="button"
+                tabindex="0"
+                @dragstart="handleDragStart($event, opp)"
+                @click="openDetail(opp)"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+              >
+                <div class="kanban-card-header">
+                  <span class="kanban-card-title">{{ opp.opportunityName }}</span>
+                </div>
+                <div class="kanban-card-customer">{{ opp.customerName }}</div>
+                <div class="kanban-card-footer">
+                  <span class="kanban-card-amount">{{ formatCurrency(opp.estimatedAmount) }}</span>
+                  <span class="kanban-card-probability">{{ opp.probability }}%</span>
+                </div>
+                <div class="kanban-card-progress">
+                  <NProgress
+                    type="line"
+                    :percentage="opp.probability"
+                    :color="column.color"
+                    rail-color="#e5e7eb"
+                    :height="4"
+                    :border-radius="2"
+                    :show-indicator="false"
+                  />
+                </div>
+                <div class="kanban-card-owner">
+                  <span class="text-xs text-gray-400">{{ opp.ownerName }}</span>
+                </div>
+              </div>
+
+              <NEmpty v-if="column.opportunities.length === 0" description="暂无商机" size="small" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 详情抽屉 -->
+    <NModal v-model:show="detailVisible" :width="drawerWidth" closable preset="card" :mask-closable="false">
+        <NEmpty v-if="!currentOpportunity" description="加载中..." />
+
+        <div v-else class="px-2">
+          <NCard title="基本信息" size="small" class="mb-4">
+            <NGrid :cols="2" :x-gap="16" :y-gap="12">
+              <NGridItem class="col-span-2">
+                <div class="text-xs text-gray-500">商机名称</div>
+                <div class="font-medium">{{ currentOpportunity.opportunityName }}</div>
+              </NGridItem>
+              <NGridItem>
+                <div class="text-xs text-gray-500">客户名称</div>
+                <div>{{ currentOpportunity.customerName }}</div>
+              </NGridItem>
+              <NGridItem>
+                <div class="text-xs text-gray-500">商机阶段</div>
+                <NTag
+                  :style="{
+                    backgroundColor: CrmOpportunityStageColors[currentOpportunity.stage] + '20',
+                    color: CrmOpportunityStageColors[currentOpportunity.stage]
+                  }"
+                >
+                  {{ CrmOpportunityStageLabels[currentOpportunity.stage] }}
+                </NTag>
+              </NGridItem>
+              <NGridItem>
+                <div class="text-xs text-gray-500">预计金额</div>
+                <div class="text-orange-600 font-medium">{{ formatCurrency(currentOpportunity.estimatedAmount) }}</div>
+              </NGridItem>
+              <NGridItem>
+                <div class="text-xs text-gray-500">赢单概率</div>
+                <div>{{ currentOpportunity.probability }}%</div>
+              </NGridItem>
+              <NGridItem>
+                <div class="text-xs text-gray-500">预计成交日期</div>
+                <div>{{ currentOpportunity.expectedCloseDate }}</div>
+              </NGridItem>
+              <NGridItem>
+                <div class="text-xs text-gray-500">负责人</div>
+                <div>{{ currentOpportunity.ownerName }}</div>
+              </NGridItem>
+            </NGrid>
+          </NCard>
+        </div>
+
+        <template #footer>
+          <div class="flex justify-end gap-3">
+            <NButton @click="detailVisible = false">关闭</NButton>
+            <NButton type="primary" @click="handleEdit(currentOpportunity!)">编辑</NButton>
+          </div>
+        </template>
+    </NModal>
+
+    <!-- 新建/编辑弹窗 -->
+    <NModal
+      v-model:show="formVisible"
+      preset="card"
+      :title="isEdit ? '编辑商机' : '新建商机'"
+      style="width: 90%; max-width: 600px"
+      :mask-closable="false"
     >
-      <template #actions>
-        <NButton :disabled="!checkedRowKeys.length" @click="handleTransferSelected">转移商机</NButton>
-        <NButton :disabled="!checkedRowKeys.length" @click="handleSmsSelected">发送短信</NButton>
-        <NButton :disabled="!checkedRowKeys.length" @click="handleTeamSelected">添加协作</NButton>
-        <NButton :disabled="!checkedRowKeys.length" @click="handleWonSelected">成交商机</NButton>
-        <NButton @click="selectAll">全选</NButton>
-        <NButton @click="invertSelection">反选</NButton>
-        <NDropdown :options="moreOptions" @select="handleMore">
-          <NButton>更多操作</NButton>
-        </NDropdown>
-      </template>
-      <template #tip>已选 {{ checkedRowKeys.length }} 条 / 共 {{ total }} 条</template>
-    </CrmListToolbar>
+      <NGrid :cols="2" :x-gap="16" :y-gap="12">
+        <NGridItem class="col-span-2">
+          <NFormItem label="商机名称" path="opportunityName" required>
+            <NInput v-model:value="formData.opportunityName" placeholder="请输入商机名称" />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="客户名称" path="customerName" required>
+            <NInput v-model:value="formData.customerName" placeholder="请输入客户名称" />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="商机阶段" path="stage" required>
+            <NSelect v-model:value="formData.stage" :options="CrmOpportunityStageOptions" placeholder="请选择" />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="预计金额" path="estimatedAmount" required>
+            <NInput v-model:value="formData.estimatedAmount" placeholder="单位：元" />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem>
+          <NFormItem label="赢单概率" path="probability">
+            <NInput v-model:value="formData.probability" placeholder="0-100%" />
+          </NFormItem>
+        </NGridItem>
+        <NGridItem class="col-span-2">
+          <NFormItem label="预计成交日期" path="expectedCloseDate">
+            <NInput v-model:value="formData.expectedCloseDate" type="date" />
+          </NFormItem>
+        </NGridItem>
+      </NGrid>
 
-    <NDataTable
-      v-if="viewMode === 'list'"
-      :checked-row-keys="checkedRowKeys"
-      :columns="columns"
-      :data="rows"
-      :loading="loading"
-      :row-key="rowKey"
-      :scroll-x="crmScrollX(columns)"
-      remote
-      :pagination="false"
-      @update:checked-row-keys="v => (checkedRowKeys = v as string[])"
-    />
-
-    <CrmCardList
-      v-else
-      :rows="rows as unknown as Record<string, unknown>[]"
-      :loading="loading"
-      :checked-keys="checkedRowKeys"
-      :row-key="row => String(row.id)"
-      @update:checked-keys="v => (checkedRowKeys = v as string[])"
-    >
-      <template #title="{ row }">
-        <span class="crm-opportunity-list__card-title">{{ (row as unknown as CrmOpportunity).oppName }}</span>
+      <template #footer>
+        <div class="flex justify-end gap-3">
+          <NButton @click="formVisible = false">取消</NButton>
+          <NButton type="primary" :loading="formLoading" @click="handleSave">
+            {{ isEdit ? '保存修改' : '创建商机' }}
+          </NButton>
+        </div>
       </template>
-      <template #default="{ row }">
-        <NDivider />
-        <p>关联客户：{{ (row as unknown as CrmOpportunity).customerName || '—' }}</p>
-        <p>报价总金额：¥ {{ (row as unknown as CrmOpportunity).amount ?? 0 }}</p>
-        <p>商机阶段：{{ (row as unknown as CrmOpportunity).stage || '—' }}</p>
-      </template>
-    </CrmCardList>
-
-    <CrmListFooter
-      :page="page"
-      :page-size="pageSize"
-      :item-count="total"
-      :selected-count="checkedRowKeys.length"
-      @update:page="handlePageChange"
-      @update:page-size="handlePageSizeChange"
-      @select-all="handleSelectAll"
-      @invert="handleInvert"
-    >
-      <template #actions>
-        <NDropdown :options="footerMoreOptions" trigger="click" @select="handleFooterMore">
-          <NButton size="small">更多操作 ▾</NButton>
-        </NDropdown>
-      </template>
-    </CrmListFooter>
-
-    <OpportunityFormModal
-      :show="actions.formShow.value"
-      :opportunity="actions.editingOpportunity.value"
-      :customer-options="customerOptions"
-      :user-options="userOptions"
-      :submitting="actions.submitting.value"
-      @update:show="v => (actions.formShow.value = v)"
-      @submit="actions.submitForm"
-    />
-    <OpportunityTransferModal
-      :show="actions.transferShow.value"
-      :user-options="userOptions"
-      :submitting="actions.submitting.value"
-      @update:show="v => (actions.transferShow.value = v)"
-      @submit="actions.submitTransfer"
-    />
-    <OpportunityTeamModal
-      :show="actions.teamShow.value"
-      :team="actions.teamingOpportunity.value?.team ?? []"
-      :user-options="userOptions"
-      :submitting="actions.submitting.value"
-      @update:show="v => (actions.teamShow.value = v)"
-      @submit="actions.submitTeam"
-    />
-    <CrmFollowupFormModal
-      :show="actions.followupShow.value"
-      biz-type="opportunity"
-      :biz-id="actions.followupTarget.value?.id ?? ''"
-      :biz-name="actions.followupTarget.value?.oppName"
-      @update:show="v => (actions.followupShow.value = v)"
-      @saved="afterWrite"
-    />
-    <CrmImportWizard
-      :show="importShow"
-      module="opportunity"
-      @update:show="v => (importShow = v)"
-      @imported="loadData"
-    />
-  </CrmPageShell>
+    </NModal>
+  </div>
 </template>
 
 <style scoped>
-.crm-opportunity-list__tabs {
-  margin-bottom: 12px;
+.opportunity-container {
+  height: 100%;
+  overflow: hidden;
+  background: #f5f6f8;
 }
 
-.crm-opportunity-list__card-title {
+.kanban-wrapper {
+  overflow-x: auto;
+  padding-bottom: 16px;
+}
+
+.kanban-board {
+  display: flex;
+  gap: 12px;
+  min-width: max-content;
+  height: calc(100vh - 340px);
+}
+
+.kanban-column {
+  width: 260px;
+  min-width: 260px;
+  background: #f5f6f8;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.kanban-column-header {
+  padding: 12px;
+  border-top: 3px solid;
+  background: rgb(var(--container-bg-color));
+  border-radius: 8px 8px 0 0;
+}
+
+.kanban-column-content {
+  flex: 1;
+  padding: 8px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kanban-card {
+  background: rgb(var(--container-bg-color));
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+
+.kanban-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.kanban-card-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-1);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kanban-card-customer {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 4px;
+}
+
+.kanban-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.kanban-card-amount {
+  font-size: 14px;
   font-weight: 600;
+  color: #f59e0b;
 }
 
-.crm-opportunity-list__tip {
-  margin-bottom: 8px;
+.kanban-card-probability {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.kanban-card-progress {
+  margin-top: 8px;
+}
+
+.kanban-card-owner {
+  margin-top: 8px;
+  text-align: right;
+}
+
+:deep(.n-card) {
+  border-radius: 12px;
 }
 </style>

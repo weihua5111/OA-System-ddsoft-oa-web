@@ -5,7 +5,7 @@
  * 原实现是点击直接跳外链；这里改为点击弹出本框，框内含：
  *   1) 源码仓库地址（GitCode / GitHub）
  *   2) 著作权与许可权利说明
- *   3) 许可文件 PDF 链接（src/assets/legal 下由 LICENSE / EULA 原文排版生成，新窗口 pdf.js 查看器打开）
+ *   3) 许可文件 PDF 链接（src/assets/legal 下由 LICENSE 原文排版生成，新窗口 pdf.js 查看器打开）
  *
  * WHY 不用框架组件：7 个登录模板各有一套布局与样式，弹框做成模块级单例，
  * 任何模板只要调用 openTechSupportDialog() 即可，不必塞进各自的 <template>，
@@ -29,16 +29,13 @@ export const SUPPORT_CHANNELS: SupportChannel[] = [
   { name: 'GitHub', url: 'https://github.com/llm52283/ddsoft-oa-web' }
 ];
 
-/** 权利说明：与 LICENSE / EULA 的对外口径保持一致，不新增承诺。 */
+/** 权利说明：与 LICENSE 的对外口径保持一致，不新增承诺。 */
 export const RIGHTS_STATEMENT = [
-  '本系统由 广东思软信息科技有限公司 开发并享有著作权，「DDSoft」为许可方商标。',
-  '授权方式：源码可见商业许可（LicenseRef-DDSoft-3.0）+ 商业授权双轨。免费自用仅限被许可单位自身（单一法人或其他组织）内部使用，须在首次使用前完成自助登记（发邮件即完成、即时生效）；其母公司、子公司、兄弟公司、关联公司、集团内其他法人、合资 / 合作方、外包 / 代管 / 托管运营方及客户等关联主体不在授权范围，须各自登记并另行取得书面授权；对外服务、分发、OEM / 白标及二次开发须另行取得书面授权。',
-  '二次开发：为自身内部使用所做的修改、定制无需事先授权，但成果著作财产权归许可方所有，使用方仅在被许可单位自身范围内保留内部实施许可；对外交付型二次开发或衍生品须事先取得书面授权，且不得向任何单位（含关联主体）分发、转售、托管或提供对外服务。',
-  '标识保留：登录页与系统首页底部的「技术支持」字样、本弹框及其中的链接不得移除、遮挡或改写；所用版本原本没有该标识的，须按官方现行规范主动补齐，并在使用前确认点击可正常弹出本弹框，否则视为未取得使用许可。移除须事先取得许可方书面授权。',
-  '第三方组件按其原仓库协议授权，不受本许可限制。'
+  '本系统由 广东思软信息科技有限公司 开发并享有著作权。',
+  '授权方式：《思软开放许可协议 1.0》。就使用、复制、修改、合并、发布、分发、再许可与商业利用本软件这些行为而言，无需付费、无需登记、无需另行取得书面许可。',
+  '唯一条件：保留登录页面与登录后首页右上角的「技术支持」入口字样和本说明对话框，不得删除、隐藏、置空、改写链接。未保留的，不构成本协议项下的授权使用。移除该标识不属于前述免费范围，须事先取得著作权人书面授权并支付授权费用。',
+  '第三方组件按其原仓库协议授权，不受本协议约束。'
 ];
-
-export const SUPPORT_EMAIL = '18826425029@qq.com';
 
 const OVERLAY_ID = 'ddsoft-tech-support-overlay';
 
@@ -60,7 +57,7 @@ function channelRows(): string {
     </div>`;
   });
   if (rows.length) return rows.join('');
-  return '<div style="color:#94a3b8;">仓库地址以备案系统公示为准。</div>';
+  return '<div style="color:#94a3b8;">源码仓库地址请见官方仓库公布。</div>';
 }
 
 /**
@@ -90,7 +87,7 @@ export function openTechSupportDialog(): void {
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
       <div>
         <div style="font-size:18px;font-weight:600;color:#0f172a;">技术支持</div>
-        <div style="margin-top:2px;font-size:12px;color:#94a3b8;">广东思软信息科技有限公司 · DDSoft</div>
+        <div style="margin-top:2px;font-size:12px;color:#94a3b8;">广东思软信息科技有限公司</div>
       </div>
       <button type="button" id="ddsoft-tech-support-close" aria-label="关闭"
         style="border:0;background:transparent;font-size:22px;line-height:1;color:#94a3b8;cursor:pointer;padding:2px 6px;">×</button>
@@ -106,12 +103,11 @@ export function openTechSupportDialog(): void {
 
     <div style="margin-top:18px;font-size:13px;font-weight:600;color:#334155;">许可文件</div>
     <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:16px;">
-      <a href="${import.meta.env.BASE_URL}legal.html?file=license" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《软件许可协议》LICENSE</a>
-      <a href="${import.meta.env.BASE_URL}legal.html?file=eula" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《最终用户许可协议》EULA</a>
+      <a href="${import.meta.env.BASE_URL}legal.html?file=license" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:none;">《思软开放许可协议 1.0》LICENSE</a>
     </div>
 
     <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
-      技术支持邮箱 <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#2563eb;text-decoration:none;">${escapeHtml(SUPPORT_EMAIL)}</a>
+      技术支持邮箱 <a href="mailto:18826425029@qq.com" style="color:#2563eb;text-decoration:none;">18826425029@qq.com</a>
     </div>
   `;
 

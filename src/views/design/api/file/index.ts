@@ -11,7 +11,7 @@ const DATA_URL_UPLOAD_MIN = 8192;
  *
  * 20261128：请求统一走 src/service/request（原自建实例已退役），FormData 的 Content-Type 由请求层处理。
  */
-export function uploadFile(file: File, type: string): Promise<UploadResult> {
+export function uploadFile(file: File, type: string) {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('type', type);
@@ -87,7 +87,7 @@ export async function materializeUnsafeMedia(node: unknown): Promise<void> {
  *
  * @param file
  */
-export function exportFile(data: ExportData): Promise<ExportResult> {
+export function exportFile(data: ExportData) {
   return request<ExportResult>({
     url: '/api/design/export/file',
     method: 'post',

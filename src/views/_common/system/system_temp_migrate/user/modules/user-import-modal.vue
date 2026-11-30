@@ -127,7 +127,7 @@ watch(visible, () => {
       ref="uploadRef"
       v-model:file-list="fileList"
       :action="`${baseURL}/system/user/importData`"
-      :before-upload="({ file }) => beforeUploadGuard(file)"
+      :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
       :headers="headers"
       :data="data"
       :max="1"

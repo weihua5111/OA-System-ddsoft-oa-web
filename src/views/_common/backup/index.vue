@@ -178,7 +178,10 @@ function showToast(msg: string) {
 
 onMounted(async () => {
   await loadData();
-  pollTimer = window.setInterval(loadData, 3000);
+  // 页面隐藏时暂停轮询，避免后台标签页持续请求
+  pollTimer = window.setInterval(() => {
+    if (!document.hidden) loadData();
+  }, 3000);
 });
 onBeforeUnmount(() => {
   window.clearInterval(pollTimer);

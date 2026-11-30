@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // 20261127-chenweihua：里程碑新建/编辑弹窗——实际日期与验收状态不开放编辑（只能走验收），
 // 负责人/验收人改名时同步解析昵称，避免列表 ownerName 滞留旧值
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmMetaApi, pmMilestoneApi } from '@/service/api/pm';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import type { PmMilestone, PmUserOption } from '@/types/api/pm';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import { pmCall } from '../f7Request';
@@ -74,6 +75,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.milestone-form-modal'));
     return;
   }
   submitting.value = true;

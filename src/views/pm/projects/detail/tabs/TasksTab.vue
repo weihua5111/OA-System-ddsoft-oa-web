@@ -15,6 +15,8 @@ import { pmIterationApi, pmTaskApi } from '@/service/api/pm';
 import { usePmStore } from '@/store';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import TaskDrawer from '@/views/pm/components/TaskDrawer.vue';
+// 20261130：任务与模块的关系——任务中心 / CRM 等其它来源关联到本项目的任务
+import RelatedTaskPanel from '@/views/collab-task/components/RelatedTaskPanel.vue';
 import type { PmConfig, PmIteration, PmTask } from '@/types/api/pm';
 import TaskCreateModal from '../components/task/TaskCreateModal.vue';
 import { TASK_COLUMN_DEFS, TASK_DEFAULT_COLUMNS, buildTaskColumns } from '../components/task/taskColumns';
@@ -38,6 +40,11 @@ const props = defineProps<{ projectId: string }>();
 const message = useMessage();
 const dialog = useDialog();
 const pmStore = usePmStore();
+
+/** 20261130：跳转任务管理中心（总入口），带 PM 来源与本项目的预筛选 */
+function openTaskCenter(): void {
+  window.open(`${window.location.origin}/collab-task/workbench?source=PM&bizId=${props.projectId}`, '_blank');
+}
 
 /* 状态 */
 const mode = ref<'tree' | 'list'>('tree');
@@ -385,6 +392,8 @@ onMounted(async () => {
             <template #icon><NIcon :component="AddOutline" /></template>
             新建任务
           </NButton>
+          <!-- 20261130：跳转任务管理中心（总入口），按 PM 来源 + 当前项目预筛选 -->
+          <NButton @click="openTaskCenter">在任务中心查看</NButton>
           <NRadioGroup :value="mode" size="small" @update:value="v => switchMode(v as 'tree' | 'list')">
             <NRadioButton value="tree">树形</NRadioButton>
             <NRadioButton value="list">列表</NRadioButton>
@@ -509,6 +518,15 @@ onMounted(async () => {
       <div v-else class="pm-tasks__tree-count">共 {{ total }} 个任务（树形模式不分页）</div>
     </div>
 
+    <!-- 20261130：项目原生任务仍在上方维护；这里显示任务中心 / CRM 等其它来源关联到本项目的任务 -->
+    <RelatedTaskPanel
+      biz-type="project"
+      :biz-id="props.projectId"
+      title="其它来源关联任务"
+      exclude-source="PM"
+      class="pm-tasks__related"
+    />
+
     <TaskCreateModal v-model:show="createShow" :project-id="projectId" :config="config" @saved="loadData" />
     <TaskDrawer v-model:show="drawerShow" :task-id="drawerTaskId" :project-id="projectId" @saved="loadData" />
   </div>
@@ -519,6 +537,10 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.pm-tasks__related {
+  padding-top: 12px;
+  border-top: 1px solid var(--n-border-color, #e5e7eb);
 }
 /* 20261127-chenweihua：筛选条与工具栏同一行；筛选条可压缩、工具栏不缩。
    整行不换行，展开后条件放不下时由筛选条自身横向滚动（见可折叠筛选条指南）。 */

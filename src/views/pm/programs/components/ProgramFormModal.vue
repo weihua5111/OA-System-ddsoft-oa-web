@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // 20261127-chenweihua：组合新建/编辑弹窗——名称/编号/负责人/描述/状态；编号创建后不可改（后端 update 不接收编号）
-import { reactive, ref, watch } from 'vue';
+import { nextTick, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmProgramApi } from '@/service/api/pm';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import type { PmProgram } from '@/types/api/pm';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import { pmData } from '../../projects/components/pm-data';
@@ -52,6 +53,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.program-modal'));
     return;
   }
   submitting.value = true;

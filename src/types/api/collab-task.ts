@@ -325,6 +325,20 @@ export interface Task {
   /** 里程碑分级 1/2 */
   milestoneLevel?: 1 | 2;
   tags: string[];
+  /** 20261130-chenweihua：外部任务同步来源（CRM=客户管理 / PM=项目管理；空=任务中心原生） */
+  source?: 'CRM' | 'PM' | string;
+  /** 来源系统任务原始 ID */
+  sourceId?: string;
+  /** 关联业务类型：customer/lead/opportunity/order/contract/project */
+  bizType?: string;
+  /** 关联业务 ID */
+  bizId?: string;
+  /** 关联业务名称（客户名/项目名） */
+  bizName?: string;
+  /** 来源系统原始状态文案 */
+  sourceStatus?: string;
+  /** 回跳来源任务地址 */
+  sourceUrl?: string;
   version: number;
   /** 软删除（回收站） */
   deleted: 0 | 1;
@@ -343,6 +357,12 @@ export interface TaskQuery {
   projectId?: string;
   parentId?: string;
   tag?: string;
+  /** 20261130：任务与模块的关系——关联业务类型（customer/project/contract/...） */
+  bizType?: string;
+  /** 关联业务 ID（客户 ID / 项目 ID / 合同 ID） */
+  bizId?: string;
+  /** 来源模块：CRM / PM / COLLAB */
+  source?: string;
   /** 仅看逾期 */
   overdueOnly?: boolean;
   /** 仅看阻塞 */

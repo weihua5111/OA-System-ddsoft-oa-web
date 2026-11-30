@@ -175,6 +175,28 @@ const keyword = ref('');
 const columnFilter = ref<ColumnKey | null>(null);
 const priorityFilter = ref<Priority | null>(null);
 const ownerFilter = ref<string | null>(null);
+/** 20261130-chenweihua：来源筛选（CRM 客户管理 / PM 项目管理 / COLLAB 任务中心原生） */
+const sourceFilter = ref<string | null>(null);
+const SOURCE_OPTIONS = [
+  { label: '任务中心', value: 'COLLAB' },
+  { label: 'CRM 客户管理', value: 'CRM' },
+  { label: '项目管理', value: 'PM' }
+];
+// 20261130：支持从 CRM / 项目页跳转过来时带 ?source=CRM|PM&bizId=xxx 预筛选
+const bizFilter = ref<string | null>(null);
+/** 20261130：模块任务面板回跳时同时带 bizType，避免同名 ID 跨模块串数据 */
+const bizTypeFilter = ref<string | null>(null);
+{
+  const params = new URLSearchParams(window.location.search);
+  const fromUrl = params.get('source');
+  if (fromUrl && SOURCE_OPTIONS.some(o => o.value === fromUrl)) {
+    sourceFilter.value = fromUrl;
+  }
+  const bizId = params.get('bizId');
+  if (bizId) bizFilter.value = bizId;
+  const bizType = params.get('bizType');
+  if (bizType) bizTypeFilter.value = bizType;
+}
 
 /** 任务范围页签（P1-08）：基于已加载任务集过滤，截断上限由 NAlert 明示 */
 type ScopeKey = 'all' | 'mine' | 'created' | 'participated' | 'cc' | 'recent';
@@ -246,7 +268,13 @@ const ownerOptions = computed(() => {
  * 界面上一直看得见，所以不计入这里，免得收起态凭空多出一个提示点。
  */
 const filtersActive = computed(
-  () => columnFilter.value !== null || priorityFilter.value !== null || ownerFilter.value !== null
+  () =>
+    columnFilter.value !== null ||
+    priorityFilter.value !== null ||
+    ownerFilter.value !== null ||
+    sourceFilter.value !== null ||
+    bizFilter.value !== null ||
+    bizTypeFilter.value !== null
 );
 
 const hasFilter = computed(() => Boolean(keyword.value.trim()) || filtersActive.value);
@@ -262,6 +290,9 @@ const visibleTasks = computed(() => {
     if (columnFilter.value && columnOf(task) !== columnFilter.value) return false;
     if (priorityFilter.value !== null && (task.priority || 2) !== priorityFilter.value) return false;
     if (ownerFilter.value !== null && (task.assigneeId || '') !== ownerFilter.value) return false;
+    if (sourceFilter.value !== null && (task.source || 'COLLAB') !== sourceFilter.value) return false;
+    if (bizFilter.value !== null && (task.bizId || '') !== bizFilter.value) return false;
+    if (bizTypeFilter.value !== null && (task.bizType || '') !== bizTypeFilter.value) return false;
     if (!kw) return true;
     return `${task.title} ${task.code ?? ''} ${task.assigneeName ?? ''}`.toLowerCase().includes(kw);
   });
@@ -330,7 +361,7 @@ const pagedRows = computed<TreeRow[]>(() => {
 });
 
 // 筛选/范围变化回到第一页，避免停在空页
-watch([scope, columnFilter, priorityFilter, ownerFilter, keyword], () => {
+watch([scope, columnFilter, priorityFilter, ownerFilter, sourceFilter, bizFilter, bizTypeFilter, keyword], () => {
   page.value = 1;
 });
 
@@ -355,11 +386,18 @@ function setOwnerFilter(value: string | number | null): void {
   ownerFilter.value = value === null ? null : String(value);
 }
 
+function setSourceFilter(value: string | number | null): void {
+  sourceFilter.value = value === null ? null : String(value);
+}
+
 function resetFilters(): void {
   keyword.value = '';
   columnFilter.value = null;
   priorityFilter.value = null;
   ownerFilter.value = null;
+  sourceFilter.value = null;
+  bizFilter.value = null;
+  bizTypeFilter.value = null;
 }
 
 /* 统计与展示辅助 */
@@ -481,6 +519,20 @@ function openEdit(task: Task): void {
  */
 function openDetail(task: Task): void {
   window.open(`${window.location.origin}/collab-task/report/detail/${task.id}`, '_blank');
+}
+
+/** 20261130：来源标签文案 */
+function sourceLabel(source?: string): string {
+  if (source === 'CRM') return 'CRM';
+  if (source === 'PM') return '项目';
+  return '任务中心';
+}
+
+/** 20261130：点击来源标签回跳到 CRM / 项目里的原任务（新窗口，保留工作台状态） */
+function openSource(task: Task): void {
+  const url = task.sourceUrl;
+  if (!url) return;
+  window.open(`${window.location.origin}${url}`, '_blank');
 }
 
 /** TaskFormDrawer 保存成功：关弹框 + bump 触发 watch 重取（新建与编辑都走这里） */
@@ -638,9 +690,24 @@ async function saveTemplate() {
             placeholder="负责人"
             @update:value="setOwnerFilter"
           />
+          <NSelect
+            class="wb-filters__select"
+            :value="sourceFilter"
+            :options="SOURCE_OPTIONS"
+            size="small"
+            clearable
+            placeholder="来源"
+            @update:value="setSourceFilter"
+          />
           <NButton v-if="hasFilter" size="small" tertiary @click="resetFilters">重置</NButton>
         </div>
 
+        <span v-if="bizTypeFilter" class="wb-biz-chip" title="来自模块任务面板的预筛选，点击清除">
+          {{ bizTypeFilter }} <span class="wb-biz-chip__x" @click="bizTypeFilter = null">✕</span>
+        </span>
+        <span v-if="bizFilter" class="wb-biz-chip" title="来自项目/业务页的预筛选，点击清除">
+          业务 #{{ bizFilter }} <span class="wb-biz-chip__x" @click="bizFilter = null">✕</span>
+        </span>
         <span class="wb-filters__count">
           共 {{ visibleTasks.length }} 项
           <template v-if="hasFilter">（已筛选）</template>
@@ -732,6 +799,16 @@ async function saveTemplate() {
                   <div class="wb-item__title wb-item__title--link" @click="openDetail(row.task)">
                     {{ row.task.title }}
                   </div>
+                  <!-- 20261130：外部同步任务显示来源标签，点击回跳到 CRM / 项目原任务 -->
+                  <span
+                    v-if="row.task.source && row.task.source !== 'COLLAB'"
+                    class="wb-source-tag"
+                    :class="`wb-source-tag--${String(row.task.source).toLowerCase()}`"
+                    :title="`来自${sourceLabel(row.task.source)}：${row.task.bizName || ''}（点击回跳）`"
+                    @click.stop="openSource(row.task)"
+                  >
+                    {{ sourceLabel(row.task.source) }}
+                  </span>
                   <!-- 直接子任务数徽标：收起时也能知道下面挂了多少任务 -->
                   <span v-if="row.childCount" class="wb-tree__count" title="直接子任务数">{{ row.childCount }}</span>
                 </div>
@@ -1048,6 +1125,21 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   color: var(--text-2);
 }
 
+/* 20261130：从项目/业务页跳转过来的预筛选提示 */
+.wb-biz-chip {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--primary-color, #2080f0);
+  background: rgb(var(--primary-color, 32 128 240) / 0.08);
+  border-radius: 999px;
+}
+
+.wb-biz-chip__x {
+  margin-left: 4px;
+  cursor: pointer;
+}
+
 /* 列表视图 */
 .wb-card {
   flex: 1;
@@ -1198,6 +1290,30 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
   color: var(--text-2);
   background: rgb(var(--primary-color, 32 128 240) / 0.08);
   border-radius: 999px;
+}
+
+/* 20261130：外部同步任务来源标签（CRM / 项目），点击回跳原系统 */
+.wb-source-tag {
+  flex-shrink: 0;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 16px;
+  color: #fff;
+  cursor: pointer;
+  border-radius: 999px;
+  background: #2080f0;
+}
+
+.wb-source-tag--crm {
+  background: #f0a020;
+}
+
+.wb-source-tag--pm {
+  background: #8f56df;
+}
+
+.wb-source-tag:hover {
+  filter: brightness(1.08);
 }
 
 /* 描述预览与标题文字左缘对齐（让开 18px 箭头 + 4px 间距） */

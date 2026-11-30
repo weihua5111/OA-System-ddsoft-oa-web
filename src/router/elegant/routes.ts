@@ -677,6 +677,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'collab-task_workbench-next',
+        path: '/collab-task/workbench-next',
+        component: 'view.collab-task_workbench-next',
+        meta: {
+          title: 'collab-task_workbench-next',
+          i18nKey: 'route.collab-task_workbench-next'
+        }
+      },
+      {
         name: 'collab-task_workload',
         path: '/collab-task/workload',
         component: 'view.collab-task_workload',
@@ -1056,6 +1065,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     },
     children: [
       {
+        name: 'crms_advanced',
+        path: '/crms/advanced',
+        component: 'view.crms_advanced',
+        meta: {
+          title: 'crms_advanced',
+          i18nKey: 'route.crms_advanced'
+        }
+      },
+      {
         name: 'crms_approval',
         path: '/crms/approval',
         meta: {
@@ -1138,6 +1156,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           }
         ]
+      },
+      {
+        name: 'crms_contract',
+        path: '/crms/contract',
+        component: 'view.crms_contract',
+        meta: {
+          title: 'crms_contract',
+          i18nKey: 'route.crms_contract'
+        }
       },
       {
         name: 'crms_customer',
@@ -1717,6 +1744,24 @@ export const generatedRoutes: GeneratedRoute[] = [
         ]
       },
       {
+        name: 'crms_project',
+        path: '/crms/project',
+        component: 'view.crms_project',
+        meta: {
+          title: 'crms_project',
+          i18nKey: 'route.crms_project'
+        }
+      },
+      {
+        name: 'crms_purchase',
+        path: '/crms/purchase',
+        component: 'view.crms_purchase',
+        meta: {
+          title: 'crms_purchase',
+          i18nKey: 'route.crms_purchase'
+        }
+      },
+      {
         name: 'crms_record',
         path: '/crms/record',
         meta: {
@@ -1789,6 +1834,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           }
         ]
+      },
+      {
+        name: 'crms_service',
+        path: '/crms/service',
+        component: 'view.crms_service',
+        meta: {
+          title: 'crms_service',
+          i18nKey: 'route.crms_service'
+        }
       },
       {
         name: 'crms_stat',

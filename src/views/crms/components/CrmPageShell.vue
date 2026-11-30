@@ -207,8 +207,9 @@ withDefaults(defineProps<Props>(), {
   overflow: hidden;
   margin: 0;
   color: var(--crm-text-secondary);
-  font-size: var(--crm-font-body-size);
-  line-height: var(--crm-font-body-line);
+  /* 与列表页标题（20px）配套的 14px 说明，避免标题大、说明过小 */
+  font-size: 14px;
+  line-height: 20px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

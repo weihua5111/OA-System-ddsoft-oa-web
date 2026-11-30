@@ -6,6 +6,15 @@
  */
 
 /**
+ * 许可条款要求的固定文案（唯一来源）。
+ * LICENSE 第 2.2 条规定入口显示文字必须为「技术支持」，第 2.3(d) 条禁止替换文案，
+ * 因此该文案不随任何配置变化：
+ *   - 模板运行路径：mergeWithDefaults() 覆盖为常量；
+ *   - iframe srcdoc 静态预览路径：techSupportHtml() 直接输出常量（该路径不经过合并函数）。
+ */
+export const TECH_SUPPORT_TEXT = '技术支持';
+
+/**
  * HTML 转义。
  * 管理员配置的文案会原样注入 iframe srcdoc，不转义时一个 `<` 就能破坏预览结构，
  * 引号能 breakout 属性。配置后台仅限管理员，风险低但破损是必然的。
@@ -78,15 +87,28 @@ export function firstChar(text: unknown, fallback: string): string {
 }
 
 /**
- * 页脚「技术支持」链接 HTML（不带分隔符，由各模板按自己的分隔符样式拼接）。
- * 文字为空 → 不渲染；链接为空 → 退化为纯文字 span。
+ * 外部链接白名单：只放行 http/https。
+ *
+ * 用于其它可配置链接（如页脚自定义链接）的兜底。`javascript:` 等协议在
+ * 中键点击、Ctrl+点击、右键「在新标签打开」时不会被 `@click.prevent` 拦住。
  */
-export function techSupportHtml(text: unknown, link: unknown): string {
-  const t = String(text ?? '').trim();
-  const l = String(link ?? '').trim();
-  if (!t) return '';
-  if (!l) return `<span class="footer-link">${esc(t)}</span>`;
-  return `<a href="${esc(l)}" class="footer-link" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`;
+export function sanitizeExternalUrl(value: unknown): string {
+  const s = String(value ?? '').trim();
+  if (!s) return '';
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
+/**
+ * 页脚「技术支持」入口 HTML（不带分隔符，由各模板按自己的分隔符样式拼接）。
+ *
+ * 【许可强制标识 · LICENSE 第 2 条】
+ * 本函数没有任何入参：文案是硬编码常量，链接已取消（点击一律走 openTechSupportDialog）。
+ * 也就是说，想从界面上去掉这个标识，只能改动本函数的源码——不存在「改配置/清空配置」
+ * 这条路径，任何移除行为都是对源码的主动修改，可据此认定主观故意。
+ * 该函数同时服务模板内拼接与 iframe srcdoc 静态预览两条路径。
+ */
+export function techSupportHtml(): string {
+  return `<span class="footer-link">${TECH_SUPPORT_TEXT}</span>`;
 }
 
 /** 页脚链接拼接：把「技术支持」与自定义链接用统一分隔符连起来，空项自动过滤 */

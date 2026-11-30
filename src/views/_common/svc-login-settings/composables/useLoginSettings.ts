@@ -42,8 +42,11 @@ export const templateMetaList: LoginTemplateMeta[] = [
 /**
  * 20261019-chenweihua：各模板共用的一套新字段默认值。
  * 表单标题/副标题、品牌标语、特性列表、输入框标签、第三方按钮文字、
- * 页脚「技术支持」、京东版扫码/tab 文案 —— 这些原来是各模板里写死的字符串，
+ * 京东版扫码/tab 文案 —— 这些原来是各模板里写死的字符串，
  * 现统一进配置（见 types.ts 的整改说明）。
+ *
+ * 注意：「技术支持」入口**不在**这套可配置字段里，见 LICENSE 第 2 条与
+ * templates/render-utils.ts 的 techSupportHtml()（硬编码，无入参）。
  */
 function defaultTextsOfCommon(): Pick<
   LoginTemplateConfig,
@@ -56,8 +59,6 @@ function defaultTextsOfCommon(): Pick<
   | 'usernameLabel'
   | 'passwordLabel'
   | 'registerPrefix'
-  | 'techSupportText'
-  | 'techSupportLink'
   | 'wechatText'
   | 'qqText'
   | 'weiboText'
@@ -79,8 +80,6 @@ function defaultTextsOfCommon(): Pick<
     usernameLabel: '用户名',
     passwordLabel: '密码',
     registerPrefix: '还没有账号？',
-    techSupportText: '技术支持',
-    techSupportLink: 'https://github.com/llm52283',
     wechatText: '微信登录',
     qqText: 'QQ登录',
     weiboText: '微博登录',
@@ -296,10 +295,17 @@ function mergeWithDefaults(raw: any): LoginSettings {
   for (const id of Object.keys(defaults.templates) as LoginTemplateId[]) {
     const stored = raw?.templates?.[id] || {};
     const def = defaults.templates[id];
-    result.templates[id] = {
+    const merged: LoginTemplateConfig = {
       ...def,
       ...migrateFooterLinks(stored)
     };
+    // 【许可强制标识 · LICENSE 第 2 条】
+    // 「技术支持」入口已改为源码硬编码（见 templates/render-utils.ts 的 techSupportHtml()），
+    // 这里主动剔除历史配置里可能残留的两个字段，确保配置数据流中不再携带任何可用于
+    // 影响该标识的键——即便有人重新接上读取逻辑，也读不到值。
+    delete merged.techSupportText;
+    delete merged.techSupportLink;
+    result.templates[id] = merged;
   }
   return result;
 }

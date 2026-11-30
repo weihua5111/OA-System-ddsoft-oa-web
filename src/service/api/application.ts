@@ -3,6 +3,7 @@
  * @description 快捷应用、应用中心相关接口
  */
 import { request } from '@/service/request';
+import { getCachedDict } from '@/utils/dict-cache';
 
 /** 应用项 */
 export interface AppItem {
@@ -162,11 +163,13 @@ export interface DictValueItem {
 export function getSubclassListValue(params: {
   value: string;
 }): Promise<{ code: number; data: DictValueItem[]; message: string }> {
-  return request<DictValueItem[]>({
-    url: '/admin/dict/data/type/',
-    method: 'get',
-    params
-  });
+  return getCachedDict('admin-dict-type', params.value, () =>
+    request<DictValueItem[]>({
+      url: '/admin/dict/data/type/',
+      method: 'get',
+      params
+    })
+  );
 }
 
 // 系统后台设置 API (对齐trunk: application.js)

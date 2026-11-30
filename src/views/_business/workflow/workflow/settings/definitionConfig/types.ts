@@ -579,43 +579,81 @@ export interface FullPublicAttAuthority {
 
 // 步骤用户配置 - 【对齐trunk: stepUser完整结构】
 
+/** 20261130-chenweihua：用户设置里人员值有两种真实形态 —— 指定人是对象，步骤/角色/职位是 id 字符串 */
+export type StepUserValue = { id: string; name: string; loginame?: string; photo?: string } | string;
+
+/** 条件用户单条规则（与 UserConfigPanel 内部 ConditionUserItem 对齐） */
+export interface ConditionUserItem {
+  type: number; // 1-表单字段，2-步骤审批人
+  stepId?: string;
+  formId?: string;
+  formList?: Array<{ label: string; value: string }>;
+  formFieldId?: string;
+  formFieldList?: Array<{ label: string; value: string }>;
+  approvalType?: number; // 1-主办人，2-经办人，3-抄送人
+  operator?: string;
+  valType?: string;
+  fixedVal?: string;
+  fixedValTwo?: string;
+  stepIdCompare?: string;
+  formIdCompare?: string;
+  formFieldIdCompare?: string;
+  stepIdCompareTwo?: string;
+  formIdCompareTwo?: string;
+  formFieldIdCompareTwo?: string;
+  databaseConnectionConfig?: unknown;
+  databaseConnectionConfigTwo?: unknown;
+  sql?: string;
+  sqlTwo?: string;
+  Interface?: string;
+  InterfaceTwo?: string;
+  userName?: string;
+  deptName?: string;
+  user?: Array<{ id: string; name: string }>;
+  dept?: Array<{ id: string; title: string }>;
+  appointStepId?: string;
+  result?: number; // 1-为真时，2-为假时
+}
+
+/** 用户类型条目的公共字段 */
+export interface StepUserItemBase {
+  deptType: number; // 1-部门，2-表单字段
+  stepId?: string;
+  formId?: string;
+  formList?: Array<{ label: string; value: string }>;
+  formFieldId?: string;
+  formFieldList?: Array<{ label: string; value: string }>;
+  userType?: string;
+  /** 条件用户「人员为」：指定人/部门走 userList；角色/职位/步骤系存 id（单选字符串或多选数组） */
+  userName?: string | string[];
+  userList?: Array<{ id: string; name: string; title?: string }>;
+  userStepId?: string;
+  userFormId?: string;
+  userFormList?: Array<{ label: string; value: string }>;
+  userFormFieldId?: string;
+  userFormFieldList?: Array<{ label: string; value: string }>;
+  conditionUserList?: ConditionUserItem[];
+}
+
 /** 主办人项 */
-export interface SponsorItem {
+export interface SponsorItem extends StepUserItemBase {
   sponsorUserGroup: string;
-  sponsorUserName: string;
-  deptType: number;
-  sponsor: string[];
-  stepId: string;
-  formId: string;
-  formList: Array<{ key: string; label: string }>;
-  formFieldId: string;
-  formFieldList: Array<{ key: string; label: string }>;
+  sponsorUserName: string | string[];
+  sponsor: StepUserValue[];
 }
 
 /** 经办人项 */
-export interface ParticipantItem {
+export interface ParticipantItem extends StepUserItemBase {
   partnerUserGroup: string;
-  participantUserName: string;
-  deptType: number;
-  participants: string[];
-  stepId: string;
-  formId: string;
-  formList: Array<{ key: string; label: string }>;
-  formFieldId: string;
-  formFieldList: Array<{ key: string; label: string }>;
+  participantUserName: string | string[];
+  participants: StepUserValue[];
 }
 
 /** 抄送人项 */
-export interface CopyItem {
+export interface CopyItem extends StepUserItemBase {
   copyUserGroup: string;
-  copyUserName: string;
-  deptType: number;
-  copy: string[];
-  stepId: string;
-  formId: string;
-  formList: Array<{ key: string; label: string }>;
-  formFieldId: string;
-  formFieldList: Array<{ key: string; label: string }>;
+  copyUserName: string | string[];
+  copy: StepUserValue[];
 }
 
 /** 完整步骤用户配置 */
@@ -632,7 +670,7 @@ export interface FullStepUserConfig {
   skip: string;
   handleType: string;
   handleTypeUserName: string;
-  handleTypeUser: string[];
+  handleTypeUser: Array<{ id: string; name: string; loginame?: string }>;
 }
 
 // 表单配置 - 【对齐trunk: form完整结构】
@@ -653,22 +691,24 @@ export interface FullFormConfig {
   documentMode: string[];
 }
 
-// 会签配置 - 【对齐trunk: sign完整结构】
+// 会签配置 - 【对齐 ProcessDefSet.vue handleCollaborationConfigUpdate 实际落库结构】
 
 /** 会签配置 */
 export interface SignConfig {
-  signOrder: 'free' | 'sequential';
-  signNoticeRule: 'all' | 'any';
+  signOrder: 'free' | 'queue' | 'reverse';
+  signNoticeRule: 'all' | 'order';
   sponsorSubmitRule: {
     type: 'num' | 'rate';
     value: number;
     forceSubmit: boolean;
   };
   notSponsorSubmitRule: {
-    type: 'lastUser' | 'firstUser';
-    value: string;
+    type: 'lastUser' | 'allUser' | 'userIndex' | 'userId' | 'userRule';
+    /** userIndex 为序号，userId 为经办人用户 ID，userRule 为与 participantList[0] 同构的规则对象 */
+    value: string | number | ParticipantItem;
   };
   signOpinionOption: boolean;
+  signOpinionMaskFlag: boolean;
 }
 
 // 路由配置 - 【对齐trunk: processRouterInitConfig完整结构】

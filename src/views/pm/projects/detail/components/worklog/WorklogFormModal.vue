@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 20261127-chenweihua：记工时/编辑弹窗——禁未来日期、0-24h；
 // >8h 软提示不拒绝：后端把提示放在 R.msg（transform 只取 data），这里从原始 response 读 msg 原文弹出。
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmWorklogApi } from '@/service/api/pm';
 import { requestErrorText } from '@/utils/info';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import type { PmTask, PmWorklog } from '@/types/api/pm';
 import { pmSettle } from '../../../components/pm-data';
 import { WORK_TYPE_OPTIONS, taskSelectOptions } from './worklogShared';
@@ -73,6 +74,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.worklog-form-modal'));
     return;
   }
   submitting.value = true;

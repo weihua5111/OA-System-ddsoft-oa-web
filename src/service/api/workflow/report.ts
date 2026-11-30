@@ -167,7 +167,8 @@ export function fetchWorkflowReportInstances(
 
 /** 导出 CSV（blob，携带鉴权头） */
 export function exportWorkflowReport(params: WorkflowReportFilter) {
-  return request<Blob>({
+  // 20261129：ResponseType 是 FlatRequestInstance 的泛型参数，responseType: 'blob' 时必须显式传 R
+  return request<Blob, 'blob'>({
     url: '/workflow/report/analysis/export',
     method: 'get',
     params,

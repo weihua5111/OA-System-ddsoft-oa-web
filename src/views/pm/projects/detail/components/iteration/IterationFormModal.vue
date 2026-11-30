@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // 20261127-chenweihua：迭代新建/编辑弹窗——编辑带 version 乐观锁；关闭态只读由后端兜底
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormItemRule, FormRules } from 'naive-ui';
 import { pmIterationApi } from '@/service/api/pm';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import type { PmIteration } from '@/types/api/pm';
 import { pmCall } from '../f7Request';
 
@@ -73,6 +74,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.iteration-form-modal'));
     return;
   }
   submitting.value = true;

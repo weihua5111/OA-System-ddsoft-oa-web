@@ -2315,6 +2315,14 @@ export interface CrmDashboardVO {
   pendingApprovalCount: number;
 }
 
+/** 工作台统计聚合：概览 + 漏斗 + 排名 + 六条趋势一次返回 */
+export interface CrmDashboardBundleVO {
+  dashboard: CrmDashboardVO;
+  funnel: CrmFunnelVO[];
+  rank: CrmRankVO[];
+  trends: Record<string, CrmBizComprehensiveVO[]>;
+}
+
 /** 销售漏斗 */
 export interface CrmFunnelVO {
   stage: CrmOpportunityStage;
@@ -2685,7 +2693,8 @@ export type CrmLeadStatus = 'new' | 'following' | 'converted' | 'invalid';
  * 含 `campaign`（活动下的任务）与 `contact`（跟进可直接挂在联系人名下，后端 FollowBizTypeEnum 有 CONTACT）；
  * 库里该列是 varchar(32)，后端按字符串透传，无需迁移。
  */
-export type CrmBizType = 'lead' | 'customer' | 'contact' | 'opportunity' | 'order' | 'campaign';
+/** 20261130：合同/项目也已纳入任务关联体系，任务与模块关系共用 bizType+bizId */
+export type CrmBizType = 'lead' | 'customer' | 'contact' | 'opportunity' | 'order' | 'campaign' | 'contract' | 'project';
 export type CrmFollowType = 'visit' | 'phone' | 'wechat' | 'sms' | 'email' | 'qq' | 'other';
 export type CrmGender = 'male' | 'female' | 'unknown';
 /**
@@ -2784,7 +2793,9 @@ export const CRM_BIZ_TYPE_LABEL: Record<CrmBizType, string> = {
   contact: '联系人',
   opportunity: '商机',
   order: '订单',
-  campaign: '活动'
+  campaign: '活动',
+  contract: '合同',
+  project: '项目'
 };
 
 export const CRM_FOLLOW_TYPE_LABEL: Record<CrmFollowType, string> = {

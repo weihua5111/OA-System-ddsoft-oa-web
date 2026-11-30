@@ -1168,8 +1168,10 @@ const forceSubmitFlag = ref(false);
 const notSponsorSubmitRule = ref('lastApprovalUser');
 /** 指定第几个审批经办人提交 - 【对齐tr: assignApprovalUserIndex】 */
 const assignApprovalUserIndex = ref(1);
-/** 指定会签经办人（用户ID）- 【对齐tr: assignApprovalUser】 */
+/** 指定会签经办人（用户ID）- 【对齐tr: assignApprovalUser，历史配置兼容】 */
 const assignApprovalUser = ref('');
+/** 20261130-chenweihua：指定提交人规则，与用户设置 participantList 条目同构 */
+const assignApprovalUserRule = ref<Record<string, any> | null>(null);
 /** 本步骤经办人间允许交叉查看会签意见 - 【对齐tr: signOpinionOption】 */
 const signOpinionOption = ref(true);
 
@@ -1308,12 +1310,14 @@ const participantList = computed(() => {
   for (const item of list) {
     const participantsArr = item.participants;
     if (participantsArr != null) {
-      // 与 tr 9210行逻辑一致：loginame 或 key 作为 key，name 或 title 作为 label
+      // 20261130-chenweihua：指定经办人提交比对的是 step_sign_user.user_id，
+      // 该列由人员配置的 id 解析而来（StepUserConfigResolveService.extractIds），
+      // 因此下拉 value 必须取 id；原取 loginame/key 且字段名写成 key（NSelect 读 value）会双重失配。
       for (const p of participantsArr) {
-        const key = p.loginame == undefined ? p.key : p.loginame;
+        const userId = p.id ?? p.userId;
         const label = p.name == undefined ? p.title : p.name;
-        if (label) {
-          options.push({ label, key: key || label });
+        if (label && userId != null && userId !== '') {
+          options.push({ label: String(label), value: String(userId) });
         }
       }
     }
@@ -2908,6 +2912,7 @@ function loadCollaborationTopRefs(stepKey: string) {
       'lastApprovalUser' | 'allApprovalUser' | 'assignApprovalUserIndex_radio' | 'assignApprovalUser_radio',
     assignApprovalUserIndex: 1,
     assignApprovalUser: '',
+    assignApprovalUserRule: null as Record<string, any> | null,
     signOpinionOption: true,
     signOpinionMaskFlag: false
   };
@@ -2923,6 +2928,7 @@ function loadCollaborationTopRefs(stepKey: string) {
     notSponsorSubmitRule.value = signDefaults.notSponsorSubmitRule;
     assignApprovalUserIndex.value = signDefaults.assignApprovalUserIndex;
     assignApprovalUser.value = signDefaults.assignApprovalUser;
+    assignApprovalUserRule.value = signDefaults.assignApprovalUserRule;
     signOpinionOption.value = signDefaults.signOpinionOption;
     signOpinionMaskFlag.value = signDefaults.signOpinionMaskFlag;
     return;
@@ -2963,6 +2969,7 @@ function loadCollaborationTopRefs(stepKey: string) {
 
   // notSponsorSubmitRule 嵌套 → 拆出 type/value，映射回 radio
   const notSponsor = collab.notSponsorSubmitRule;
+  assignApprovalUserRule.value = null;
   if (notSponsor && typeof notSponsor === 'object') {
     if (notSponsor.type === 'allUser') {
       notSponsorSubmitRule.value = 'allApprovalUser';
@@ -2972,6 +2979,10 @@ function loadCollaborationTopRefs(stepKey: string) {
       notSponsorSubmitRule.value = 'assignApprovalUserIndex_radio';
       assignApprovalUserIndex.value = Number(notSponsor.value) || signDefaults.assignApprovalUserIndex;
       assignApprovalUser.value = signDefaults.assignApprovalUser;
+    } else if (notSponsor.type === 'userRule') {
+      // 20261130-chenweihua：多类型指定提交人规则，直接回填紧凑面板
+      notSponsorSubmitRule.value = 'assignApprovalUser_radio';
+      assignApprovalUserRule.value = (notSponsor.value || null) as Record<string, any> | null;
     } else if (notSponsor.type === 'userId') {
       notSponsorSubmitRule.value = 'assignApprovalUser_radio';
       assignApprovalUserIndex.value = signDefaults.assignApprovalUserIndex;
@@ -2986,6 +2997,7 @@ function loadCollaborationTopRefs(stepKey: string) {
     notSponsorSubmitRule.value = notSponsor;
     assignApprovalUserIndex.value = Number(collab.assignApprovalUserIndex) || signDefaults.assignApprovalUserIndex;
     assignApprovalUser.value = collab.assignApprovalUser || signDefaults.assignApprovalUser;
+    assignApprovalUserRule.value = collab.assignApprovalUserRule || null;
   } else {
     notSponsorSubmitRule.value = signDefaults.notSponsorSubmitRule;
     assignApprovalUserIndex.value = signDefaults.assignApprovalUserIndex;
@@ -5489,8 +5501,14 @@ function handleCollaborationConfigUpdate(config: any) {
         if (rule === 'allApprovalUser') return { type: 'allUser', value: '' };
         if (rule === 'assignApprovalUserIndex_radio')
           return { type: 'userIndex', value: config.assignApprovalUserIndex ?? assignApprovalUserIndex.value };
-        if (rule === 'assignApprovalUser_radio')
+        if (rule === 'assignApprovalUser_radio') {
+          // 20261130-chenweihua：优先保存与用户设置同构的规则对象；历史单 userId 配置仍走旧 type
+          const userRule = config.assignApprovalUserRule ?? assignApprovalUserRule.value;
+          if (userRule && typeof userRule === 'object') {
+            return { type: 'userRule', value: JSON.parse(JSON.stringify(userRule)) };
+          }
           return { type: 'userId', value: config.assignApprovalUser ?? assignApprovalUser.value };
+        }
         return { type: 'lastUser', value: '' };
       })(),
       signOpinionOption: config.signOpinionOption ?? signOpinionOption.value,
@@ -7858,11 +7876,15 @@ watch(
     }
     forceSubmitFlag.value = Boolean(sponsorObj.forceSubmit);
     const notSponsorObj = sign.notSponsorSubmitRule || {};
+    assignApprovalUserRule.value = null;
     if (notSponsorObj.type === 'allUser') {
       notSponsorSubmitRule.value = 'allApprovalUser';
     } else if (notSponsorObj.type === 'userIndex') {
       notSponsorSubmitRule.value = 'assignApprovalUserIndex_radio';
       assignApprovalUserIndex.value = typeof notSponsorObj.value === 'number' ? notSponsorObj.value : 1;
+    } else if (notSponsorObj.type === 'userRule') {
+      notSponsorSubmitRule.value = 'assignApprovalUser_radio';
+      assignApprovalUserRule.value = (notSponsorObj.value || null) as Record<string, any> | null;
     } else if (notSponsorObj.type === 'userId') {
       notSponsorSubmitRule.value = 'assignApprovalUser_radio';
       assignApprovalUser.value = notSponsorObj.value || '';
@@ -8130,6 +8152,13 @@ watch(
                   :not-sponsor-submit-rule="notSponsorSubmitRule"
                   :assign-approval-user-index="assignApprovalUserIndex"
                   :assign-approval-user="assignApprovalUser"
+                  :assign-approval-user-rule="assignApprovalUserRule"
+                  :steps="steps"
+                  :model-id="modelId"
+                  :flow-id="flowId"
+                  :proc-version="procVersion"
+                  :all-flow-node-data="allFlowNodeData"
+                  :form-management-configs="formManagementConfigs"
                   :sign-opinion-option="signOpinionOption"
                   :sign-opinion-mask-flag="signOpinionMaskFlag"
                   :participant-list="participantList"
@@ -8185,6 +8214,12 @@ watch(
                     v => {
                       assignApprovalUser = v || '';
                       handleCollaborationConfigUpdate({ assignApprovalUser: v || '' });
+                    }
+                  "
+                  @update:assign-approval-user-rule="
+                    v => {
+                      assignApprovalUserRule = v;
+                      handleCollaborationConfigUpdate({ assignApprovalUserRule: v });
                     }
                   "
                   @update:sign-opinion-option="

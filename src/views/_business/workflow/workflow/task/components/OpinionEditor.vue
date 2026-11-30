@@ -272,7 +272,7 @@ defineExpose({
         <NUpload
           v-model:file-list="fileList"
           :action="uploadAction"
-          :before-upload="({ file }) => beforeUploadGuard(file)"
+          :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
           :headers="uploadHeaders"
           multiple
           :max="10"

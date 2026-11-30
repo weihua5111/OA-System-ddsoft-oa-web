@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 20261127-chenweihua：费用记录新增/编辑弹窗——金额可负（负数即红冲冲销）；
 // 凭证走全局 OssUpload（上传后登记 ossId）；仅手工单可编辑（工时归集单后端只读）。
-import { reactive, ref, watch } from 'vue';
+import { nextTick, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmCostApi } from '@/service/api/pm';
 import { requestErrorText } from '@/utils/info';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import type { PmCostRecord } from '@/types/api/pm';
 import { pmSettle } from '../../../components/pm-data';
 import { SUBJECT_OPTIONS } from './budgetShared';
@@ -60,6 +61,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.cost-form-modal'));
     return;
   }
   submitting.value = true;

@@ -62,7 +62,8 @@ function titleHtmlOf(hit: PmSearchHit): string {
 }
 const hits = ref<PmSearchHit[]>([]);
 const total = ref(0);
-let searchTimer: ReturnType<typeof setTimeout> | undefined;
+// 用的是 window.setTimeout，返回值是 number（NodeJS.Timeout 是 node 环境的重载）
+let searchTimer: number | undefined;
 
 async function runSearch() {
   const kw = keyword.value.trim();

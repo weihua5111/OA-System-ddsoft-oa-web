@@ -75,8 +75,13 @@ async function claim(orderId: string) {
 
 onMounted(() => {
   load();
-  timer = window.setInterval(tick, 1000);
-  reloadTimer = window.setInterval(load, 30_000);
+  // 页面隐藏时跳过 tick 与刷新，避免后台标签页空转
+  timer = window.setInterval(() => {
+    if (!document.hidden) tick();
+  }, 1000);
+  reloadTimer = window.setInterval(() => {
+    if (!document.hidden) load();
+  }, 30_000);
 });
 onUnmounted(() => {
   window.clearInterval(timer);

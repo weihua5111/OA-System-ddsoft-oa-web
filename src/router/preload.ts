@@ -20,7 +20,10 @@
  * @author 陈伟华
  * @note 2026-08-08 新增：路由智能预加载（替代原 vue-router prefetch 默认行为）
  */
-import type { RouteLocationNormalized, Router } from 'vue-router';
+import type { RouteLocationNormalized, RouteLocationResolvedGeneric, Router } from 'vue-router';
+
+/** 路由信息：守卫里拿到的是 Normalized，router.resolve 返回的是 Resolved，这里统一收口 */
+type ResolvedRoute = RouteLocationNormalized | RouteLocationResolvedGeneric;
 
 interface PreloadOptions {
   /** hover 触发延迟（ms），过滤"扫过"误触发 */
@@ -78,7 +81,7 @@ function markPreloaded(path: string): void {
  * - 调用 component() 让 webpack/vite 触发 module preload
  * - 静默吞掉错误（用户没访问，预加载失败也不影响）
  */
-async function preloadRoute(route: RouteLocationNormalized): Promise<void> {
+async function preloadRoute(route: ResolvedRoute): Promise<void> {
   if (!route.matched?.length) return;
 
   const promises: Promise<unknown>[] = [];
@@ -108,7 +111,7 @@ function extractPathFromElement(el: HTMLElement): string | null {
 }
 
 /** 把 path 解析成 RouteLocationNormalized（用于 matched 数组） */
-function resolveRoute(router: Router, path: string): RouteLocationNormalized | null {
+function resolveRoute(router: Router, path: string): RouteLocationResolvedGeneric | null {
   try {
     return router.resolve(path);
   } catch {

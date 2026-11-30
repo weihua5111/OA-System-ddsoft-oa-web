@@ -1,4 +1,3 @@
-import type { RouteLocationNormalized } from 'vue-router';
 import type { CustomRoute, ElegantConstRoute, ElegantRoute } from '@elegant-router/types';
 import { extendedViews } from '@/store/modules/route/extended-views';
 import { generatedRoutes } from '../elegant/routes';
@@ -51,6 +50,8 @@ type ManualRoute = CustomRoute extends infer R
         name: string;
         path: string;
         component?: string;
+        /** 手工登记路由可能带 hidden 开关（后端 visible 语义），生成类型里没有该字段 */
+        hidden?: boolean | null;
         /** 子路由同样放宽：生成器推导不出手工登记的 name/component，递归套用本类型 */
         children?: ManualRoute[];
       }
@@ -65,12 +66,17 @@ type ManualRoute = CustomRoute extends infer R
  */
 type ManualElegantRoute = ElegantRoute extends infer R
   ? R extends object
-    ? Omit<R, 'name' | 'path'> & { name: string; path: string }
+    ? Omit<R, 'name' | 'path' | 'component' | 'children'> & {
+        name: string;
+        path: string;
+        component?: string;
+        children?: ManualElegantRoute[];
+      }
     : never
   : never;
 
 /** 手工登记路由 + 生成路由，两类都要能进同一个容器 */
-type AnyElegantRoute = ElegantRoute | ManualElegantRoute;
+export type AnyElegantRoute = ManualRoute | ManualElegantRoute;
 
 const customRoutes: ManualRoute[] = [
   // 图标生成器模块（20260816-改为 BlankLayout：新窗口打开为独立无后台框架页面，
@@ -1125,27 +1131,7 @@ const customRoutes: ManualRoute[] = [
       hideInMenu: true
     }
   },
-  // 协同任务可视化视图短路径别名（20260822-新增）
-  // 规划文档以 /view/kanban、/view/list、/view/calendar 等简称描述视图，
-  // 但视图真实注册在 /collab-task/views/* 下；此处提供顶层别名直达，避免访问 404。
-  {
-    name: 'route_alias_views_kanban',
-    path: '/views/kanban',
-    redirect: '/collab-task/views/kanban',
-    meta: { title: '看板视图别名', hideInMenu: true }
-  },
-  {
-    name: 'route_alias_views_list',
-    path: '/views/list',
-    redirect: '/collab-task/views/list',
-    meta: { title: '列表视图别名', hideInMenu: true }
-  },
-  {
-    name: 'route_alias_views_calendar',
-    path: '/views/calendar',
-    redirect: '/collab-task/views/calendar',
-    meta: { title: '日历视图别名', hideInMenu: true }
-  },
+  // 协同任务可视化视图短路径别名已随旧视图下线（20261129）
   {
     name: 'route_alias_oa_taskdetail',
     path: '/oa/task/taskdetail',
@@ -2066,7 +2052,7 @@ const customRoutes: ManualRoute[] = [
     name: 'collab-task',
     path: '/collab-task',
     component: 'layout.base',
-    redirect: '/collab-task/dashboard/global',
+    redirect: '/collab-task/workbench',
     meta: {
       title: '协同任务',
       icon: 'mdi:clipboard-check-outline',
@@ -2310,8 +2296,21 @@ const customRoutes: ManualRoute[] = [
             meta: { title: '任务详情', hideInMenu: true }
           }
         ]
+      },
+      {
+        name: 'collab-task_workbench_next',
+        path: '/collab-task/workbench-next',
+        component: 'view.collab-task_workbench-next',
+        meta: { title: '任务中心（新版）', hideInMenu: true }
       }
     ]
+  },
+  // 旧 /oa/task 入口兜底：历史书签统一回协同任务
+  {
+    name: 'oa-task',
+    path: '/oa/task/:pathMatch(.*)*',
+    redirect: '/collab-task/workbench',
+    meta: { title: '协同任务', hideInMenu: true }
   },
   // 超级表单实例（20261108-新增：配置 → 实例）
   // 结构：/super-form-instance 列表页 + /super-form-instance/detail 详情页。
@@ -2719,95 +2718,6 @@ const customRoutes: ManualRoute[] = [
     ]
   },
 
-  // OA 任务管理模块
-  // 20261102-chenweihua：本块原先放在 dynamicConstantRoutes 里，但那批里 meta.constant 的项
-  // 只被 createDynamicRoutes() 归到它返回的 constantRoutes 上，而调用方（store/modules/route
-  // /index.ts:209）只消费了 .authRoutes —— constantRoutes 被整份丢弃，于是 /oa/task 全家族
-  // 在任何模式下都没有进过路由表，访问即 404。移到 customRoutes 后由 createStaticRoutes 的
-  // constant 分支正常注册。
-  //
-  // 父路由 name 必须是「连字符、无下划线」：transform 用 `!name.includes('_')` 判一级路由，
-  //    带下划线时子路由会被拆平到顶层，而这里的子路由 path 是相对写法（'index'/'report'…），
-  //    顶层注册相对 path 会被 vue-router 直接抛 "Route paths should start with a /"。
-  //    component key 与 i18nKey 仍保持原取值，无需跟着改。
-  {
-    name: 'oa-task',
-    path: '/oa/task',
-    component: 'layout.base',
-    // 20261115-chenweihua 旧任务模块收敛（P3-10）：旧表 fe_oa_task 已 0 行，
-    // 统一重定向到协同任务工作台，避免双入口分裂
-    redirect: '/collab-task/workbench',
-    meta: {
-      title: '任务管理',
-      i18nKey: 'route.oa_task',
-      icon: 'material-symbols:task-outline-rounded',
-      order: 7,
-      constant: true
-    },
-    children: [
-      {
-        name: 'oa_task_index',
-        path: 'index',
-        component: 'view.oa_oa_task',
-        meta: {
-          title: '任务列表',
-          i18nKey: 'route.oa_task_index',
-          icon: 'material-symbols:list-alt-rounded',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'oa_task_detail',
-        path: 'detail/:id',
-        component: 'view.oa_oa_task_taskdetail',
-        props: true,
-        meta: {
-          title: '任务详情',
-          i18nKey: 'route.oa_task_detail',
-          icon: 'material-symbols:article-outline-rounded',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'oa_task_report',
-        path: 'report',
-        component: 'view.oa_oa_task_taskreport',
-        meta: {
-          title: '任务汇报',
-          i18nKey: 'route.oa_task_report',
-          icon: 'material-symbols:summarize-outline-rounded',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'oa_task_report_detail',
-        path: 'report/:taskId/:reportId?',
-        component: 'view.oa_oa_task_taskreportdetail',
-        props: true,
-        meta: {
-          title: '汇报详情',
-          i18nKey: 'route.oa_task_report_detail',
-          icon: 'material-symbols:description-outline-rounded',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'oa_task_history',
-        path: 'history/:taskId',
-        component: 'view.oa_oa_task_taskhistory',
-        props: true,
-        meta: {
-          title: '完成历史',
-          i18nKey: 'route.oa_task_history',
-          icon: 'material-symbols:history-outline-rounded',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      }
-    ]
-  },
   // 20261104-信息文章平台（/info 十五页）
   // 20261119-chenweihua：父路由组件由 layout.base 换成 view.infoShell（与 partnerShell / indicatorShell 同一手法）：
   // 外壳自带左导航/通用顶栏，挂父路由这一层才常驻，跳转只换内容区；
@@ -2913,7 +2823,9 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'route_alias_info_article_detail',
     path: '/info/article/detail/:id',
-    redirect: (to: RouteLocationNormalized) => ({
+    // 20261129：vue-router 4.6 的 redirect 回调签名是 (to: RouteLocationGeneric, from) => ...，
+    // 显式标 RouteLocationNormalized 会因逆变（name 不可为 null）报 TS2322，交给上下文推导即可。
+    redirect: to => ({
       path: `/info/news/detail/${to.params.id}`
     }),
     meta: {
@@ -2935,7 +2847,7 @@ const customRoutes: ManualRoute[] = [
   {
     name: 'route_alias_info_article_editor_id',
     path: '/info/article/editor/:id',
-    redirect: (to: RouteLocationNormalized) => ({
+    redirect: to => ({
       path: '/info/news/publish',
       query: { id: to.params.id }
     }),
@@ -4946,6 +4858,36 @@ export const crmRoutes: AnyElegantRoute[] = [
             ]
           }
         ]
+      },
+      {
+        name: 'crms_contract',
+        path: '/crms/contract',
+        component: 'view.crms_contract',
+        meta: { title: '合同管理', icon: 'lucide:file-signature', order: 15 }
+      },
+      {
+        name: 'crms_project',
+        path: '/crms/project',
+        component: 'view.crms_project',
+        meta: { title: '客户项目', icon: 'lucide:folder-kanban', order: 16 }
+      },
+      {
+        name: 'crms_service',
+        path: '/crms/service',
+        component: 'view.crms_service',
+        meta: { title: '客户服务', icon: 'lucide:headphones', order: 17 }
+      },
+      {
+        name: 'crms_purchase',
+        path: '/crms/purchase',
+        component: 'view.crms_purchase',
+        meta: { title: '客户采购', icon: 'lucide:truck', order: 18 }
+      },
+      {
+        name: 'crms_advanced',
+        path: '/crms/advanced',
+        component: 'view.crms_advanced',
+        meta: { title: '高级能力', icon: 'lucide:sparkles', order: 19 }
       }
     ]
   }
@@ -4983,7 +4925,8 @@ collectCrmsDeepLinkPaths(crmRoutes[0].children ?? []);
  */
 function hideCrmsChildrenFromOaMenu(routes: AnyElegantRoute[]): void {
   routes.forEach(route => {
-    route.meta = { ...route.meta, hideInMenu: true };
+    // RouteMeta.title 必填，展开时显式兜底，运行时与原值一致
+    route.meta = { ...route.meta, title: route.meta?.title ?? '', hideInMenu: true };
     if (route.children?.length) hideCrmsChildrenFromOaMenu(route.children);
   });
 }
@@ -5198,6 +5141,7 @@ export function createStaticRoutes() {
           ...route,
           meta: {
             ...route.meta,
+            title: route.meta?.title ?? '',
             constant: true
           }
         };
@@ -6459,9 +6403,7 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
  *
  * 只递归到「有子路由」的分支：叶子没有 children 字段，避免给每条路由都新建一个空数组。
  */
-export function createMenuHiddenRoutes<T extends { meta?: { hideInMenu?: boolean | null }; children?: T[] }>(
-  routes: T[]
-): T[] {
+export function createMenuHiddenRoutes<T extends AnyElegantRoute>(routes: T[]): T[] {
   return routes.map(route => {
     const hidden = { ...route, meta: { ...route.meta, hideInMenu: true } } as T;
     if (route.children?.length) {
@@ -6473,9 +6415,10 @@ export function createMenuHiddenRoutes<T extends { meta?: { hideInMenu?: boolean
 
 /** create routes when the auth route mode is dynamic */
 export function createDynamicRoutes() {
-  const constantRoutes: ElegantConstRoute[] = [];
+  // 20261128：两侧都可能收到手工登记路由（name/path/component 已放宽），容器类型必须一致
+  const constantRoutes: AnyElegantRoute[] = [];
 
-  const authRoutes: ElegantConstRoute[] = [];
+  const authRoutes: AnyElegantRoute[] = [];
 
   [...customRoutes, ...crmRoutes, ...dynamicConstantRoutes].forEach(item => {
     if (item.meta?.constant) {

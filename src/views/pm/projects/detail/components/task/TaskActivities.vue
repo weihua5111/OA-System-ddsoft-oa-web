@@ -25,6 +25,59 @@ function text(v: unknown): string {
   return String(v);
 }
 
+const ACTION_LABELS: Record<string, string> = {
+  create: '创建',
+  update: '更新',
+  transition: '状态流转',
+  delete: '删除',
+  restore: '恢复',
+  approve: '审批通过',
+  reject: '审批驳回'
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  status: '状态',
+  statusCategory: '状态分类',
+  progress: '进度',
+  assignee: '负责人',
+  assigneeName: '负责人',
+  plannedStart: '计划开始',
+  plannedEnd: '计划结束',
+  actualStart: '实际开始',
+  actualEnd: '实际结束',
+  priority: '优先级',
+  title: '标题',
+  estimatedHours: '预估工时',
+  remainingHours: '剩余工时'
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  todo: '待处理',
+  doing: '进行中',
+  review: '评审中',
+  done: '已完成',
+  closed: '已关闭',
+  draft: '草稿',
+  submitted: '已提交',
+  approved: '已通过',
+  rejected: '已驳回'
+};
+
+function actionText(action?: string): string {
+  return action ? ACTION_LABELS[action] || action : '操作';
+}
+
+function fieldText(field: string): string {
+  return FIELD_LABELS[field] || field || '字段';
+}
+
+function valueText(field: string, value: unknown): string {
+  const raw = text(value);
+  if (field === 'status' || field === 'statusCategory') return STATUS_LABELS[raw] || raw;
+  if (field === 'progress' && raw !== '空') return `${raw}%`;
+  return raw;
+}
+
 function parseDiffs(raw?: string | null): DiffLine[] | null {
   if (!raw) return null;
   try {
@@ -33,10 +86,11 @@ function parseDiffs(raw?: string | null): DiffLine[] | null {
     if (Array.isArray(parsed)) {
       parsed.forEach(item => {
         const d = item as Record<string, unknown>;
+        const field = String(d.field ?? d.name ?? '');
         lines.push({
-          field: String(d.field ?? d.name ?? ''),
-          oldText: text(d.old ?? d.oldVal ?? d.before),
-          newText: text(d.new ?? d.newVal ?? d.after)
+          field: fieldText(field),
+          oldText: valueText(field, d.old ?? d.oldVal ?? d.before),
+          newText: valueText(field, d.new ?? d.newVal ?? d.after)
         });
       });
       return lines;
@@ -46,12 +100,12 @@ function parseDiffs(raw?: string | null): DiffLine[] | null {
         const d = (v ?? {}) as Record<string, unknown>;
         if (typeof v === 'object' && v !== null) {
           lines.push({
-            field,
-            oldText: text(d.old ?? d.oldVal ?? d.before),
-            newText: text(d.new ?? d.newVal ?? d.after)
+            field: fieldText(field),
+            oldText: valueText(field, d.old ?? d.oldVal ?? d.before),
+            newText: valueText(field, d.new ?? d.newVal ?? d.after)
           });
         } else {
-          lines.push({ field, oldText: '—', newText: text(v) });
+          lines.push({ field: fieldText(field), oldText: '—', newText: valueText(field, v) });
         }
       });
       return lines;
@@ -94,7 +148,7 @@ watch(
       <NTimeline v-else class="pm-acts__timeline">
         <NTimelineItem v-for="act in rows" :key="act.id" :time="act.createTime">
           <template #header>
-            <span class="pm-acts__head">{{ act.operatorName || '系统' }} · {{ act.action }}</span>
+            <span class="pm-acts__head">{{ act.operatorName || '系统' }} · {{ actionText(act.action) }}</span>
           </template>
           <template v-if="act.fieldDiffs">
             <div v-for="(d, i) in parseDiffs(act.fieldDiffs) || []" :key="i" class="pm-acts__diff">

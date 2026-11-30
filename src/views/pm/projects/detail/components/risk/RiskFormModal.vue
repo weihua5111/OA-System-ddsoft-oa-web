@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 20261127-chenweihua：风险登记/编辑弹窗——评分等级只读自动算（前端预览 probability×impact，
 // 后端 RiskMatrix 重算为准）；红色风险强制挂应对任务（与后端校验同口径，前端先拦）。
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmRiskApi } from '@/service/api/pm';
 import { requestErrorText } from '@/utils/info';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import type { PmRisk } from '@/types/api/pm';
 import { pmSettle } from '../../../components/pm-data';
@@ -92,6 +93,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.risk-form-modal'));
     return;
   }
   submitting.value = true;

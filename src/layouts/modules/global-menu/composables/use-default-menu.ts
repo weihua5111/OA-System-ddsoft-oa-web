@@ -413,7 +413,7 @@ export function useDefaultMenu() {
   function getRoutePathByRouteName(name: string): string | undefined {
     // router 在本仓的类型解析里退化成 any（vue-router 命名空间当类型用会报 TS2709），
     // 回调参数必须显式标注，否则 noImplicitAny 会新增一条 TS7006。
-    const record = router.getRoutes().find((item: { name?: string }) => item.name === name);
+    const record = router.getRoutes().find((item: { name?: string | symbol }) => item.name === name);
     if (!record) return undefined;
     // 动态段（:id / :pageId 等）无法凭空补参数，返回 undefined 交由其它兜底
     if (record.path.includes(':')) return undefined;
@@ -452,7 +452,7 @@ export function useDefaultMenu() {
     // 路由自带的固定查询参数（meta.query）：历史上按 name 跳转都会带上，这里保持一致
     const query: Record<string, string> = {};
     // 同一次遍历顺带取 standalone，避免为了判独立访问页再查一遍路由表
-    const record = router.getRoutes().find((item: { name?: string }) => item.name === name);
+    const record = router.getRoutes().find((item: { name?: string | symbol }) => item.name === name);
     record?.meta?.query?.forEach((item: { key: string; value: string }) => {
       query[item.key] = item.value;
     });

@@ -47,6 +47,7 @@ let statsTimer: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
   // 启动统计定时器
   statsTimer = setInterval(() => {
+    if (document.hidden) return;
     updateConnectionState();
   }, 3000);
 });

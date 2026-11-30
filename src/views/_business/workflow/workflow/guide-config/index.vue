@@ -686,7 +686,7 @@ watch(
                   <NUpload
                     v-model:file-list="item.fileList"
                     :action="fileAction"
-                    :before-upload="({ file }) => beforeUploadGuard(file)"
+                    :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                     :headers="getUploadHeaders()"
                     :data="uploadData"
                     :max="1"
@@ -723,7 +723,7 @@ watch(
                 <NUpload
                   v-model:file-list="fileList"
                   :action="fileAction"
-                  :before-upload="({ file }) => beforeUploadGuard(file)"
+                  :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                   :headers="getUploadHeaders()"
                   :data="uploadData"
                   :max="1"
@@ -819,7 +819,7 @@ watch(
                     <NUpload
                       v-model:file-list="stepItem.fileList"
                       :action="fileAction"
-                      :before-upload="({ file }) => beforeUploadGuard(file)"
+                      :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                       :headers="getUploadHeaders()"
                       :data="uploadData"
                       name="upfile"

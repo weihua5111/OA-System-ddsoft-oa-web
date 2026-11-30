@@ -531,15 +531,16 @@ function handleBack() {
                 <NInput v-model:value="config.footerText" />
               </NFormItem>
             </NGi>
+            <!--
+              【许可强制标识 · LICENSE 第 2 条】
+              此处曾经有「技术支持文字 / 技术支持链接」两个输入框，它们让管理员可以把
+              入口改名（如「联系我们」）、置空（整块不渲染）或改链接，等于官方提供了一个
+              绕过许可的开关。现已移除，文案与点击行为在代码中固定，不提供任何配置项。
+            -->
             <NGi>
-              <NFormItem label="技术支持文字">
-                <NInput v-model:value="config.techSupportText" placeholder="如「技术支持」" />
-                <div class="theme-color-hint">页脚固定展示的「技术支持」项；留空则不渲染</div>
-              </NFormItem>
-            </NGi>
-            <NGi>
-              <NFormItem label="技术支持链接">
-                <NInput v-model:value="config.techSupportLink" placeholder="留空则只显示文字、不可点" />
+              <NFormItem label="技术支持入口">
+                <div class="theme-color-hint">「技术支持」入口为许可强制项，文案与点击已固定，不提供配置项。</div>
+                <div class="theme-color-hint">删除、隐藏或改写该入口须事先取得著作权人书面授权（第 2.6 条）。</div>
               </NFormItem>
             </NGi>
             <NGi>

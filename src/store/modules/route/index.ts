@@ -1,5 +1,5 @@
 import { computed, nextTick, ref, shallowRef } from 'vue';
-import type { RouteRecordRaw } from 'vue-router';
+import type { RouteComponent, RouteRecordRaw } from 'vue-router';
 import { defineStore } from 'pinia';
 import { useBoolean } from '@sa/hooks';
 import type { CustomRoute, ElegantConstRoute, LastLevelRouteKey, RouteKey, RouteMap } from '@elegant-router/types';
@@ -12,6 +12,7 @@ import { fetchGetAdminUserMenus } from '@/service/api/system/menu';
 import { isNotNull } from '@/utils/common';
 import { isSessionCredentialInvalid } from '@/utils/auth/tokenStore';
 import { SetupStoreId } from '@/enum';
+import type { AnyElegantRoute } from '@/router/routes';
 import { createDynamicRoutes, createMenuHiddenRoutes, createStaticRoutes } from '@/router/routes';
 import { views as elegantViews, layouts } from '@/router/elegant/imports';
 import { ROOT_ROUTE, createRootRedirect } from '@/router/routes/builtin';
@@ -36,14 +37,20 @@ import {
 } from './shared';
 
 export const useRouteStore = defineStore(SetupStoreId.Route, () => {
-  function safeTransformRoutes(routes: ElegantConstRoute[]): RouteRecordRaw[] {
+  function safeTransformRoutes(routes: AnyElegantRoute[]): RouteRecordRaw[] {
     return routes.flatMap(route => safeTransformRoute(route));
   }
 
   // views = elegantViews + extendedViews（设计器视图 + elegant-router 自动生成视图）
-  const views = { ...elegantViews, ...extendedViews };
+  // 20261128：view/layout 的 key 是运行时字符串（后端菜单名、extended-views 键），
+  // 生成出来的 RouteKey 联合覆盖不到，这里显式声明成字符串索引。
+  const views: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = {
+    ...elegantViews,
+    ...extendedViews
+  };
+  const layoutComponents: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = layouts;
 
-  function safeTransformRoute(route: ElegantConstRoute): RouteRecordRaw[] {
+  function safeTransformRoute(route: AnyElegantRoute): RouteRecordRaw[] {
     const vueRoutes: RouteRecordRaw[] = [];
 
     if (route.path.includes(':') && !route.props) {
@@ -51,7 +58,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     }
 
     const { name, path, component, children, ...rest } = route;
-    const vueRoute: RouteRecordRaw = { name, path, ...rest };
+    const vueRoute = { name, path, ...rest } as RouteRecordRaw;
 
     try {
       if (component) {
@@ -61,21 +68,21 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
           const layoutName = layoutComp.replace('layout.', '');
           // $ 符层级已是 `view.xxx`（与 elegant transform 一致），不可再截 `view.` 否则会变成 view.view.xxx
           const viewName = safeGetViewName(viewComp.startsWith('view.') ? viewComp : `view.${viewComp}`);
-          if (!layouts[layoutName]) throw new Error(`Layout "${layoutName}" not found`);
+          if (!layoutComponents[layoutName]) throw new Error(`Layout "${layoutName}" not found`);
           if (!views[viewName]) throw new Error(`View "${viewName}" not found`);
           return [
             {
               path,
-              component: layouts[layoutName],
+              component: layoutComponents[layoutName],
               meta: { title: route.meta?.title || '' },
-              children: [{ name, path: '', component: views[viewName], ...rest }]
+              children: [{ name, path: '', component: views[viewName], ...rest } as RouteRecordRaw]
             }
           ];
         }
         if (component.startsWith('layout.')) {
           const layoutName = component.replace('layout.', '');
-          if (!layouts[layoutName]) throw new Error(`Layout "${layoutName}" not found`);
-          vueRoute.component = layouts[layoutName];
+          if (!layoutComponents[layoutName]) throw new Error(`Layout "${layoutName}" not found`);
+          vueRoute.component = layoutComponents[layoutName];
         } else if (component.startsWith('view.')) {
           vueRoute.component = views[safeGetViewName(component)];
         }
@@ -191,7 +198,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
    * 原逻辑会把它补成 `/父路径/`，属于既有行为，不在本次防御范围内改动。
    */
   function isUsableMenuRoute(route: ElegantConstRoute | undefined | null): route is ElegantConstRoute {
-    return Boolean(route) && typeof route.path === 'string';
+    return Boolean(route) && typeof route?.path === 'string';
   }
 
   /**
@@ -254,7 +261,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     const hidden = (route as { hidden?: boolean }).hidden === true;
     return {
       ...shell,
-      meta: { ...shell.meta, ...route.meta, constant: true, hideInMenu: hidden }
+      meta: { ...shell.meta, ...route.meta, constant: true, hideInMenu: hidden } as NonNullable<ElegantConstRoute['meta']>
     };
   }
 
@@ -342,18 +349,23 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     // 下面这行直接抛 `Cannot read properties of undefined (reading 'startsWith')`，
     // 异常穿透 initAuthRoute → 路由守卫 catch → 无限跳登录页（登录页因此永不渲染）。
     // 回退顺序：title → name → 占位文案，保证菜单总能显示点东西而不是整站崩。
-    route.meta ||= {};
-    if (typeof route.meta.title !== 'string' || !route.meta.title) {
-      route.meta.title = typeof route.name === 'string' && route.name ? route.name : '未命名菜单';
+    // 20261128：`route.meta ||= {}` 不会让 TS 收窄属性访问，这里落成局部 const 别名，
+    // 后续统一用 meta 读写（同一个对象引用，运行时行为不变）。
+    if (!route.meta) {
+      route.meta = { title: '' };
     }
-    if (route.meta.title.startsWith('route.') || route.meta.title.startsWith('menu.')) {
-      route.meta.i18nKey = route.meta.title as App.I18n.I18nKey;
+    const meta = route.meta ?? (route.meta = { title: '' });
+    if (typeof meta.title !== 'string' || !meta.title) {
+      meta.title = typeof route.name === 'string' && route.name ? route.name : '未命名菜单';
+    }
+    if (meta.title.startsWith('route.') || meta.title.startsWith('menu.')) {
+      meta.i18nKey = meta.title as App.I18n.I18nKey;
     }
     const isLayout = route.component === 'Layout';
     const isFramePage = route.component === 'FrameView';
     const isParentLayout = route.component === 'ParentView';
     const isBlankLayout = route.component?.startsWith('layout.blank$view.');
-    const isExternalLink = isNotNull(route.meta.link);
+    const isExternalLink = isNotNull(meta.link);
 
     // 20260326+陈伟华 SSO 兼容：backend 可能将外部链接放在 path 字段中（如 https://gitee.com/...）
     // 这类路由无需 path 拼接，直接跳过以避免 vue-router 报错 "Route paths should start with a /"
@@ -407,26 +419,26 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       route.name = parent ? `${parent.name}_${name}` : name;
     }
 
-    if (route.meta.icon?.startsWith('local-icon-')) {
-      route.meta.localIcon = route.meta.icon.replace('local-icon-', 'menu-');
-      delete route.meta.icon;
-    } else if (!isNotNull(route.meta.icon)) {
-      route.meta.icon = defaultIcon;
+    if (meta.icon?.startsWith('local-icon-')) {
+      meta.localIcon = meta.icon.replace('local-icon-', 'menu-');
+      delete meta.icon;
+    } else if (!isNotNull(meta.icon)) {
+      meta.icon = defaultIcon;
     }
     // @ts-expect-error no hidden field
-    route.meta.hideInMenu = route.hidden;
-    // @ts-expect-error route.meta.activeMenu is activeMenu type
-    route.meta.activeMenu = route.meta?.activeMenu?.substring(1);
-    if (route.meta.hideInMenu && parent && !route.meta.activeMenu) {
+    meta.hideInMenu = route.hidden;
+    // @ts-expect-error meta.activeMenu is activeMenu type
+    meta.activeMenu = meta.activeMenu?.substring(1);
+    if (meta.hideInMenu && parent && !meta.activeMenu) {
       // @ts-expect-error parent.name is activeMenu type
-      route.meta.activeMenu = parent.name;
+      meta.activeMenu = parent.name;
     }
     // 是否需要keepAlive
-    route.meta.keepAlive = !route.meta.noCache;
+    meta.keepAlive = !meta.noCache;
 
     if (isFramePage) {
       if (isExternalLink) {
-        route.meta.href = String(route.meta.link);
+        meta.href = String(meta.link);
         const random = Math.random().toString(36).slice(2, 12);
         route.name = random;
         route.path = `/${random}`;
@@ -461,8 +473,8 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
         .toLowerCase();
     }
 
-    delete route.meta.link;
-    delete route.meta.noCache;
+    delete meta.link;
+    delete meta.noCache;
     // @ts-expect-error no query field
     delete route.query;
     // @ts-expect-error no hidden field
@@ -879,7 +891,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     if (firstMenu) {
       // 20261030-一并传 routePath：dynamic 模式下 routeKey 是后端菜单名，
       // getRoutePath 解析不到时用它兜底，避免根重定向静默失效（登录后 404）。
-      handleUpdateRootRouteRedirect(firstMenu.routeKey, firstMenu.routePath);
+      handleUpdateRootRouteRedirect(firstMenu.routeKey as LastLevelRouteKey, firstMenu.routePath);
     }
   }
 

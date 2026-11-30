@@ -120,7 +120,10 @@ function stopTimer() {
 function syncTimer() {
   stopTimer();
   if (autoRefresh.value) {
-    timer = window.setInterval(load, POLL_MS);
+    // 页面隐藏时暂停刷新，避免后台标签页持续请求
+    timer = window.setInterval(() => {
+      if (!document.hidden) load();
+    }, POLL_MS);
   }
 }
 

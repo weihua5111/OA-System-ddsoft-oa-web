@@ -23,7 +23,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 COPYRIGHT = "Copyright (c) 2026 广东思软信息科技有限公司"
-SPDX = "LicenseRef-DDSoft-2.2"
+SPDX = "LicenseRef-SiRuan-Open-1.0"
 
 LINE_STYLE = {
     ".java": "//", ".kt": "//", ".ts": "//", ".tsx": "//", ".js": "//", ".jsx": "//",
@@ -131,7 +131,7 @@ def main():
         for f in missing:
             print(f"[MISSING] {os.path.relpath(f, ROOT)}")
         if missing:
-            print(f"[FAIL] {len(missing)} 个变更文件缺少版权头（LicenseRef-DDSoft-2.2）")
+            print(f"[FAIL] {len(missing)} 个变更文件缺少版权头（LicenseRef-SiRuan-Open-1.0）")
             return 1
         print(f"[OK] {len(files)} 个文件均含版权头")
         return 0

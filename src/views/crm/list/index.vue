@@ -3180,7 +3180,7 @@ onMounted(() => {
             :max="5"
             :headers="{ Authorization: 'Bearer ' + (useAuthStore().token || '') }"
             action="/api/crm/service/upload"
-            :before-upload="({ file }) => beforeUploadGuard(file)"
+            :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             accept="*"
             list-type="button"
           >

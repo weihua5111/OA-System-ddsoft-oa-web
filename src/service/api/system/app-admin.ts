@@ -7,6 +7,7 @@
  * 无返回体的接口泛型统一用 null，不用 void（void 作类型实参会被 ESLint 判为非法）。
  */
 import { request } from '@/service/request';
+import { getCachedDict } from '@/utils/dict-cache';
 
 // 应用分类相关类型
 // /app-admin 的应用分类已独立成表，类型与 CRUD 统一由 app-admin-classify 提供；
@@ -227,26 +228,35 @@ export function fetchGetAppBadgeCount(appIds: (string | number)[]) {
 
 // 字典 API
 
+type LegacyDictItem = {
+  id?: string | number;
+  name?: string;
+  text?: string;
+  value?: string;
+  label?: string;
+  children?: any[];
+};
+
 /** 获取字典子选项 */
 export function fetchGetDictOptions(value: string) {
-  return request<
-    { id?: string | number; name?: string; text?: string; value?: string; label?: string; children?: any[] }[]
-  >({
-    url: '/admin/api/dict/getSubclassListValue',
-    method: 'get',
-    params: { value }
-  });
+  return getCachedDict('legacy-dict', value, () =>
+    request<LegacyDictItem[]>({
+      url: '/admin/api/dict/getSubclassListValue',
+      method: 'get',
+      params: { value }
+    })
+  );
 }
 
 /** 获取旧应用字典子选项 */
 export function fetchGetLegacyDictOptions(value: string) {
-  return request<
-    { id?: string | number; name?: string; text?: string; value?: string; label?: string; children?: any[] }[]
-  >({
-    url: '/admin/api/dict/getSubclassListValue',
-    method: 'get',
-    params: { value }
-  });
+  return getCachedDict('legacy-dict', value, () =>
+    request<LegacyDictItem[]>({
+      url: '/admin/api/dict/getSubclassListValue',
+      method: 'get',
+      params: { value }
+    })
+  );
 }
 
 // 流程 API

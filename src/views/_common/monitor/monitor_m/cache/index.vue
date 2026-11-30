@@ -72,6 +72,7 @@ function toggleAutoRefresh() {
 function startAutoRefresh() {
   stopAutoRefresh(); // 先清除可能存在的定时器
   refreshTimer.value = setInterval(() => {
+    if (document.hidden) return;
     getCacheInfo();
   }, refreshInterval.value * 1000);
 }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { UploadFileInfo } from 'naive-ui';
+
 /**
  * TaskMini 主工作区组件
  * 对应j前端 taskMini/main.vue
@@ -690,7 +692,7 @@ function handleRefresh() {
           <NUpload
             v-if="taskMiniStore.config?.newShowAttach === '1'"
             action="/api/flow/FileUploadServer/uploadFile"
-            :before-upload="({ file }) => beforeUploadGuard(file)"
+            :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             :data="{ direName: 'task' }"
             :show-upload-list="false"
             @change="handleUpload"

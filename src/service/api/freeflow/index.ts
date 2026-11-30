@@ -8,6 +8,7 @@
  */
 import { request } from '@/service/request';
 import { dedupeInFlight } from '@/utils/request-dedupe';
+import { getCachedDict } from '@/utils/dict-cache';
 
 /** 类型定义 */
 
@@ -607,11 +608,13 @@ export function fetchSaveUserBtnConfig(data: { userIds: { id: string; name: stri
  * @param value - 字典类型值
  */
 export function fetchSubclassListValue(value: string) {
-  return request<{ value: string; label: string }[]>({
-    url: '/admin/api/dict/getSubclassListValue',
-    method: 'get',
-    params: { value }
-  });
+  return getCachedDict('legacy-dict', value, () =>
+    request<{ value: string; label: string }[]>({
+      url: '/admin/api/dict/getSubclassListValue',
+      method: 'get',
+      params: { value }
+    })
+  );
 }
 
 /**

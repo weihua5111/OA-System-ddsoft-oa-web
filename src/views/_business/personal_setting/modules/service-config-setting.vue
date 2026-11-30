@@ -849,13 +849,13 @@ function deleteUpload(type: string, index?: number | string) {
           const idx = Number(index);
           const dataRef = dataMapper[type as keyof typeof dataMapper];
           if (dataRef && dataRef.value[idx]) {
-            dataRef.value[idx].img = '';
+            (dataRef.value[idx] as { img?: string }).img = '';
           }
         }
         message.success($t('page.personalSetting.serviceConfig.text9'));
       } else {
         // 【对齐旧tr第648行】使用message.error
-        message.error(res.message);
+        message.error(String((res.error?.response?.data as { msg?: string } | undefined)?.msg ?? ''));
       }
     });
   }

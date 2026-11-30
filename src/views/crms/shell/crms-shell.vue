@@ -20,6 +20,7 @@ import { useAppStore } from '@/store/modules/app';
 import { findCrmsTrail } from './nav';
 import CrmsSidebar from './CrmsSidebar.vue';
 import CrmsTopbar from './CrmsTopbar.vue';
+import { useAutoCollapsibleFilters } from './useAutoCollapsibleFilters';
 
 const ThemeDrawer = defineAsyncComponent(() => import('@/layouts/modules/theme-drawer/index.vue'));
 
@@ -38,6 +39,9 @@ const pageTitle = computed(() => (route.meta.title as string) || 'CRM');
 const trail = computed(() => findCrmsTrail(route.path));
 
 const contentEl = ref<HTMLElement | null>(null);
+// 所有列表页筛选条默认收起（docs/20261108-可折叠搜索筛选条实现指南.md）
+useAutoCollapsibleFilters(contentEl);
+
 watch(
   () => route.path,
   () => {

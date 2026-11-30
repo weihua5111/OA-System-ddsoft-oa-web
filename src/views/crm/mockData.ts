@@ -12,6 +12,7 @@ import type {
   CrmCustomerFull,
   CrmCustomerLevel,
   CrmCustomerQuery,
+  CrmOpportunityQuery,
   CrmCustomerStatus,
   CrmDashboardStats,
   CrmFollowupRecord,

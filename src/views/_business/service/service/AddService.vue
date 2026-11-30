@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { UploadFileInfo } from 'naive-ui';
+
 /**
  * 新增/编辑服务专题页面 - AddService.vue
  * @author chenweihua
@@ -343,7 +345,7 @@ onMounted(() => {
                     <template v-else>
                       <NUpload
                         action="/api/fe/FileUploadServer/uploadFile"
-                        :before-upload="({ file }) => beforeUploadGuard(file)"
+                        :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                         :data="{ direName: 'service' }"
                         :max="1"
                         accept="image/*"
@@ -427,7 +429,7 @@ onMounted(() => {
                     <template v-else>
                       <NUpload
                         action="/api/fe/FileUploadServer/uploadFile"
-                        :before-upload="({ file }) => beforeUploadGuard(file)"
+                        :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                         :data="{ direName: 'service' }"
                         :max="1"
                         accept="image/*"

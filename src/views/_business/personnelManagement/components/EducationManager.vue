@@ -281,7 +281,7 @@ function handleCancel() {
             <template v-if="editIndex === index">
               <NUpload
                 :action="uploadUrl"
-                :before-upload="({ file }) => beforeUploadGuard(file)"
+                :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                 :headers="uploadHeaders"
                 :data="{ direName: 'degree' }"
                 :show-file-list="false"

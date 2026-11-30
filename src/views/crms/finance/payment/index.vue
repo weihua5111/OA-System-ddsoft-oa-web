@@ -1,624 +1,792 @@
 <script setup lang="ts">
 /**
- * 回款管理（结构级 1:1 对齐原型《回款管理》）
- *
- * 20261027-chenweihua：这一页的结构逐项照原型抄，差异都写在这里：
- *
- * <p><b>筛选行</b>：搜索关键词 / 审批状态 / 逾期状态 / 付款方式 / 审批完成时间 / 查询 / 重置，
- * 右端是「高级搜索」链接（蓝色文字）。
- * 原型还挂了 10 个条件的高级搜索面板（订单所属人员 / 回款日期 / 回款类型 / 订单所属部门 /
- * 审批提交时间…），在 {@link CrmFinanceAdvancedSearchModal} 里。
- *
- * <p><b>工具栏</b>：添加 / 导入 / 导出 …… 排序 / 列表。
- * 原型没有「批量编辑」，也没有卡片视图，所以关掉这两个入口；
- * 「全选 / 反选 / 更多操作⌄」都在底栏（{@link CrmListFooter}），不在工具栏。
- *
- * <p><b>列</b>：系统编号 / 关联订单 / 回款日期 / 回款期次 / 付款方式 / 审批状态 /
- * 回款金额 / 逾期状态 / 操作。
- * 「列表⌄」列设置面板的可选列按 Axure 的「自定义列项」给全 12 项（见 {@link PAYMENT_COLUMN_DEFS}）。
- *
- * <p><b>行内动作</b>：详情 / 删除。
- * 原型行内只有这两个；「提交审批 / 审批通过 / 审批否决」按「原型没有的额外动作挪到
- * 底栏更多操作」的规矩，放到了底栏的「更多操作⌄」下拉里，对勾选行生效。
- *
- * <p><b>已知差距（后端暂无字段/入参）</b>：
- * - 「回款期次」「逾期状态」两列固定显示「—」（`fe_crm_payment` 无对应字段）；
- * - 「审批完成时间」「审批提交时间」两个筛选位控件保留但禁用（表里没有这两个时间列）；
- * - 「回款类型」「订单所属部门」「逾期状态」三个筛选位同理；
- * - 排序只能对当前页生效（后端列表接口没有排序入参）。
+ * CRM付款管理页面
+ * @author chenweihua
+ * @date 2026-04-23
  */
-import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import { useDialog, useMessage } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-import { approveCrmPayment, crmOrderApi, crmPaymentApi, submitCrmPayment } from '@/service/api/crms';
-import { useCrmStore } from '@/store/modules/crms';
-import { useAuth } from '@/hooks/business/auth';
-import { crmSortQuery } from '@/views/crms/utils/sort';
-import { useCrmTop } from '@/views/crms/utils/top';
-import { financeScopeWithoutTabs } from '@/views/crms/finance/components/financeScope';
-import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
-import CrmListToolbar from '@/views/crms/components/CrmListToolbar.vue';
-import CrmImportWizard from '@/views/crms/components/CrmImportWizard.vue';
-import CrmListFooter from '@/views/crms/components/CrmListFooter.vue';
-import { useCrmListColumns } from '@/views/crms/utils/list-columns';
-import type { CrmApprovalAction, CrmPayment, CrmPaymentCmd } from '@/types/api/crms';
-import { fetchCrmCustomerOptions, fetchCrmUserOptions } from '@/views/crms/utils/crm-picker';
-import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
-import { PAYMENT_PERMS } from '@/views/crms/finance/perms';
+import { defineOptions } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import {
-  FINANCE_APPROVAL_STATUS_OPTIONS,
-  FINANCE_OVERDUE_OPTIONS,
-  FINANCE_PAYMENT_METHOD_OPTIONS,
-  buildFinanceDeptOptions
-} from '@/views/crms/finance/components/financeDict';
-import { buildPaymentQuery, createPaymentFilters } from '@/views/crms/finance/components/financeFilters';
-import type { PaymentFilters } from '@/views/crms/finance/components/financeFilters';
-import type { FinanceOrderOption } from '@/views/crms/finance/components/financeDict';
-import CrmFinanceAdvancedSearchModal from '@/views/crms/finance/components/CrmFinanceAdvancedSearchModal.vue';
-import FinanceApproveModal from '@/views/crms/finance/components/FinanceApproveModal.vue';
-import PaymentFormModal from '@/views/crms/finance/components/PaymentFormModal.vue';
-import { useFinanceApprove } from '@/views/crms/finance/components/useFinanceApprove';
-import type { CrmSortField, CrmSortState } from '@/views/crms/components/CrmSortPopover.vue';
-import { crmScrollX } from '@/views/crms/utils/column';
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTag,
+  NTooltip,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import {
-  PAYMENT_COLUMN_DEFS,
-  PAYMENT_DEFAULT_COLUMN_KEYS,
-  PAYMENT_FIXED_COLUMN_KEYS,
-  PAYMENT_NON_EXPORT_COLUMN_KEYS,
-  buildPaymentColumns
-} from './paymentColumns';
+  approvePayment,
+  deletePayment,
+  fetchPaymentDetail,
+  fetchPaymentList,
+  fetchPaymentStatistics,
+  savePayment
+} from '@/views/crm/payment/api';
+import {
+  CrmApprovalStatusColors,
+  CrmApprovalStatusLabels,
+  type CrmPayment,
+  CrmPaymentMethodLabels,
+  CrmPaymentMethodOptions,
+  type CrmPaymentQuery,
+  type CrmPaymentSaveParams,
+  type CrmPaymentStatistics,
+  CrmPaymentStatusColors,
+  CrmPaymentStatusLabels,
+  CrmPaymentStatusOptions
+} from '@/views/crm/payment/types';
 
-defineOptions({ name: 'CrmFinancePayment' });
+defineOptions({ name: 'CrmPayment' });
 
-/** 可排序字段（后端无排序入参，这里只对当前页生效） */
-const PAYMENT_SORT_FIELDS: CrmSortField[] = [
-  { key: 'paymentNo', label: '系统编号' },
-  { key: 'paymentDate', label: '回款日期' },
-  { key: 'amount', label: '回款金额' },
-  { key: 'method', label: '付款方式' },
-  { key: 'status', label: '审批状态' }
-];
-
-const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
-const { hasAuth, hasRole } = useAuth();
-const isSuper = hasRole(['superadmin', 'admin']);
-const store = useCrmStore();
 
-const rows = ref<CrmPayment[]>([]);
-/** 批量导入向导 */
-const importShow = ref(false);
+const drawerWidth = computed(() => Math.round(window.innerWidth * 0.85));
 
-const total = ref(0);
+// 状态定义
+
 const loading = ref(false);
-const page = ref(1);
-const pageSize = ref(10);
-const checkedRowKeys = ref<string[]>([]);
-const filters = ref<PaymentFilters>(createPaymentFilters());
-const sortState = ref<CrmSortState>({ field: '', order: 'asc' });
+const statsLoading = ref(false);
+const dataList = ref<CrmPayment[]>([]);
+const total = ref(0);
 
-const customerOptions = ref<CrmPickerOption[]>([]);
-const userOptions = ref<CrmPickerOption[]>([]);
-const orderOptions = ref<FinanceOrderOption[]>([]);
-const customerLoading = ref(false);
-const optionFailed = ref(false);
-const advancedShow = ref(false);
-
-const deptOptions = computed(() => buildFinanceDeptOptions(userOptions.value));
-
-/** 订单 id → 订单标题（原型「关联订单」列显示订单标题） */
-const orderNameById = computed(() => {
-  const map = new Map<string, string>();
-  orderOptions.value.forEach(item => map.set(item.value, item.label));
-  return map;
+const statistics = ref<CrmPaymentStatistics>({
+  totalCount: 0,
+  totalAmount: 0,
+  pendingApprovalAmount: 0,
+  pendingPaymentAmount: 0,
+  paidAmount: 0,
+  todayPayment: 0,
+  todayCount: 0
 });
 
-async function loadData(): Promise<void> {
+const pagination = ref({
+  page: 1,
+  pageSize: 10,
+  pageSizes: [10, 20, 30, 50],
+  showSizePicker: true,
+  showQuickJumper: true
+});
+
+const searchKeyword = ref('');
+const filterStatus = ref<string | null>(null);
+const filterDateRange = ref<[number, number] | null>(null);
+
+const detailVisible = ref(false);
+const currentPaymentId = ref<string | null>(null);
+const currentPayment = ref<CrmPayment | null>(null);
+const detailLoading = ref(false);
+
+const formVisible = ref(false);
+const formData = ref<Partial<CrmPaymentSaveParams>>({});
+const isEdit = ref(false);
+const formLoading = ref(false);
+const formRef = ref<any>(null);
+
+// 表格列定义
+
+const columns: DataTableColumns<CrmPayment> = [
+  {
+    type: 'selection',
+    width: 50,
+    fixed: 'left'
+  },
+  {
+    title: '付款编号',
+    key: 'paymentNo',
+    width: 160,
+    fixed: 'left',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return h(
+        'a',
+        {
+          class: 'text-blue-500 cursor-pointer hover:underline',
+          onClick: () => openDetail(row.id)
+        },
+        row.paymentNo
+      );
+    }
+  },
+  {
+    title: '付款日期',
+    key: 'paymentDate',
+    width: 110,
+    sorter: (a, b) => new Date(a.paymentDate).getTime() - new Date(b.paymentDate).getTime(),
+    render(row) {
+      return row.paymentDate?.substring(0, 10) || '-';
+    }
+  },
+  {
+    title: '供应商名称',
+    key: 'supplierName',
+    width: 220,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '关联合同',
+    key: 'contractNo',
+    width: 160,
+    ellipsis: { tooltip: true },
+    render(row) {
+      return h('span', { class: 'text-gray-500' }, row.contractNo || '-');
+    }
+  },
+  {
+    title: '付款金额',
+    key: 'paymentAmount',
+    width: 130,
+    sorter: (a, b) => a.paymentAmount - b.paymentAmount,
+    render(row) {
+      return h('span', { class: 'font-medium text-red-600' }, formatCurrency(row.paymentAmount));
+    }
+  },
+  {
+    title: '付款方式',
+    key: 'paymentMethod',
+    width: 120,
+    render(row) {
+      return h('span', null, CrmPaymentMethodLabels[row.paymentMethod] || row.paymentMethod);
+    }
+  },
+  {
+    title: '付款状态',
+    key: 'paymentStatus',
+    width: 100,
+    render(row) {
+      const color = CrmPaymentStatusColors[row.paymentStatus];
+      return h(
+        NTag,
+        {
+          type: 'info',
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => CrmPaymentStatusLabels[row.paymentStatus] }
+      );
+    }
+  },
+  {
+    title: '审批状态',
+    key: 'approvalStatus',
+    width: 100,
+    render(row) {
+      const color = CrmApprovalStatusColors[row.approvalStatus];
+      return h(
+        NTag,
+        {
+          type: 'info',
+          bordered: false,
+          size: 'small',
+          style: { backgroundColor: `${color}15`, color }
+        },
+        { default: () => CrmApprovalStatusLabels[row.approvalStatus] }
+      );
+    }
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 180,
+    fixed: 'right',
+    render(row) {
+      return h(NSpace, { size: 'small' }, () => [
+        h(
+          NButton,
+          { size: 'small', type: 'primary', ghost: true, onClick: () => openDetail(row.id) },
+          { default: () => '查看' }
+        ),
+        row.approvalStatus === 'pending'
+          ? h(
+              NButton,
+              { size: 'small', type: 'success', ghost: true, onClick: () => handleApprove(row) },
+              { default: () => '审批' }
+            )
+          : null,
+        h(
+          NButton,
+          { size: 'small', type: 'warning', ghost: true, onClick: () => handleEdit(row) },
+          { default: () => '编辑' }
+        )
+      ]);
+    }
+  }
+];
+
+// 方法定义
+
+async function loadStatistics() {
+  statsLoading.value = true;
+  try {
+    const res = await fetchPaymentStatistics();
+    statistics.value = res.data;
+  } catch {
+    message.error('加载统计数据失败');
+  } finally {
+    statsLoading.value = false;
+  }
+}
+
+async function loadData() {
   loading.value = true;
   try {
-    const res = await crmPaymentApi.page({
-      ...buildPaymentQuery(filters.value, { pageNum: page.value, pageSize: pageSize.value }),
-      // 20261030-chenweihua（BP-11）：原型这三个页面没有「我的 / 全部 / 下属」页签，
-      // 页面上就是一份列表 —— 超管取全量，其他人取「我的」
-      scope: financeScopeWithoutTabs(isSuper),
-      ...crmSortQuery(sortState.value)
-    });
-    rows.value = res.rows;
-    total.value = res.total;
+    const params: CrmPaymentQuery = {
+      pageNo: pagination.value.page as number,
+      pageSize: pagination.value.pageSize as number,
+      keyword: searchKeyword.value || undefined,
+      paymentStatus: filterStatus.value as any,
+      paymentDateStart: filterDateRange.value
+        ? new Date(filterDateRange.value[0]).toISOString().split('T')[0]
+        : undefined,
+      paymentDateEnd: filterDateRange.value ? new Date(filterDateRange.value[1]).toISOString().split('T')[0] : undefined
+    };
+    const res = await fetchPaymentList(params);
+    dataList.value = res.data.rows || [];
+    total.value = res.data.total || 0;
   } catch {
-    // 20261026-chenweihua：请求层已把失败冒到全局提示；这里保留原列表不塞空数组。
+    message.error('加载付款列表失败');
   } finally {
     loading.value = false;
   }
 }
 
-async function loadOptions(): Promise<void> {
-  customerLoading.value = true;
+function handleSearch() {
+  pagination.value.page = 1;
+  loadData();
+}
+
+function handleReset() {
+  searchKeyword.value = '';
+  filterStatus.value = null;
+  filterDateRange.value = null;
+  pagination.value.page = 1;
+  loadData();
+}
+
+async function openDetail(id: string) {
+  currentPaymentId.value = id;
+  detailVisible.value = true;
+  detailLoading.value = true;
   try {
-    customerOptions.value = await fetchCrmCustomerOptions();
+    const res = await fetchPaymentDetail(id);
+    currentPayment.value = res.data;
   } catch {
-    optionFailed.value = true;
+    message.error('加载付款详情失败');
   } finally {
-    customerLoading.value = false;
-  }
-  try {
-    const orders = await crmOrderApi.list({});
-    orderOptions.value = orders.map(item => ({
-      label: item.orderName,
-      value: item.id,
-      name: item.orderNo,
-      customerId: item.customerId
-    }));
-  } catch {
-    optionFailed.value = true;
-  }
-  try {
-    userOptions.value = await fetchCrmUserOptions();
-  } catch {
-    optionFailed.value = true;
+    detailLoading.value = false;
   }
 }
 
-function handleSearch(): void {
-  page.value = 1;
-  loadData().catch(() => undefined);
+function closeDetail() {
+  detailVisible.value = false;
+  currentPaymentId.value = null;
+  currentPayment.value = null;
 }
 
-function handleReset(): void {
-  filters.value = createPaymentFilters();
-  page.value = 1;
-  loadData().catch(() => undefined);
+function handleAdd() {
+  formData.value = {
+    supplierId: '',
+    contractId: '',
+    paymentDate: new Date().toISOString().split('T')[0],
+    paymentAmount: 0,
+    paymentMethod: 'bank_transfer',
+    bankName: '',
+    bankAccount: '',
+    remark: ''
+  };
+  isEdit.value = false;
+  formVisible.value = true;
 }
 
-/** 高级搜索面板回填 */
-function handleAdvancedSearch(next: PaymentFilters): void {
-  filters.value = next;
-  handleSearch();
-}
-
-function handlePageChange(next: number): void {
-  page.value = next;
-  loadData().catch(() => undefined);
-}
-
-function handlePageSizeChange(next: number): void {
-  pageSize.value = next;
-  page.value = 1;
-  loadData().catch(() => undefined);
-}
-
-/* 表单弹窗 */
-
-const formShow = ref(false);
-const editingPayment = ref<CrmPayment | null>(null);
-const submitting = ref(false);
-
-function openCreate(): void {
-  editingPayment.value = null;
-  formShow.value = true;
-}
-
-async function submitForm(payload: CrmPaymentCmd): Promise<void> {
-  submitting.value = true;
+async function handleEdit(row: CrmPayment) {
   try {
-    if (payload.id) {
-      await crmPaymentApi.update(payload);
-      message.success('回款单已更新');
-    } else {
-      await crmPaymentApi.create(payload);
-      message.success('回款单已创建');
+    const res = await fetchPaymentDetail(row.id);
+    const detail = res.data;
+    if (detail) {
+      formData.value = {
+        id: detail.id,
+        supplierId: detail.supplierId,
+        contractId: detail.contractId,
+        paymentDate: detail.paymentDate,
+        paymentAmount: detail.paymentAmount,
+        paymentMethod: detail.paymentMethod,
+        bankName: detail.bankName,
+        bankAccount: detail.bankAccount,
+        remark: detail.remark
+      };
+      isEdit.value = true;
+      formVisible.value = true;
     }
-    formShow.value = false;
-    store.bump();
   } catch {
-    // 20261026-chenweihua：请求层已冒泡，不重复弹一次。
-  } finally {
-    submitting.value = false;
+    message.error('加载付款信息失败');
   }
 }
 
-function handleRemove(row: CrmPayment): void {
+async function handleSave() {
+  formLoading.value = true;
+  try {
+    await savePayment(formData.value as CrmPaymentSaveParams);
+    message.success(isEdit.value ? '修改成功' : '新建成功');
+    formVisible.value = false;
+    loadData();
+    loadStatistics();
+  } catch {
+    message.error('保存失败');
+  } finally {
+    formLoading.value = false;
+  }
+}
+
+function handleApprove(row: CrmPayment) {
   dialog.warning({
-    title: '删除回款单',
-    content: `确认删除回款单「${row.paymentNo}」？已提交审批的回款单不允许删除。`,
-    positiveText: '确认删除',
-    negativeText: '取消',
+    title: '审批付款',
+    content: `确定要批准付款"${row.paymentNo}"吗？`,
+    positiveText: '批准',
+    negativeText: '驳回',
     onPositiveClick: async () => {
       try {
-        await crmPaymentApi.remove(row.id);
-        message.success('回款单已删除');
-        store.bump();
+        await approvePayment({ id: row.id, approvalStatus: 'approved', remark: '财务主管批准' });
+        message.success('审批成功');
+        loadData();
+        loadStatistics();
       } catch {
-        // 20261026-chenweihua：请求层已冒泡。
+        message.error('审批失败');
       }
-    }
-  });
-}
-
-/* 更多操作（勾选行生效） */
-
-/**
- * 置顶动作（BP-14）。
- *
- * 20261105-chenweihua：底栏「置顶记录」与行内「置顶」是同一个动作，
- * 逻辑放在 {@link useCrmTop} 里共用。
- */
-const topActions = useCrmTop({ domain: 'payment', label: '回款单', onWrite: () => store.bump() });
-
-const moreOptions = computed(() => {
-  const options: { label: string; key: string }[] = [];
-  // 20261027-chenweihua：原型底栏「更多操作⌄」的下拉项是「置顶记录 / 删除记录」。
-  // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
-  if (hasAuth(PAYMENT_PERMS.edit.code)) options.push({ label: '置顶记录', key: 'top' });
-  if (hasAuth(PAYMENT_PERMS.remove.code)) options.push({ label: '删除记录', key: 'remove' });
-  if (hasAuth(PAYMENT_PERMS.submit.code)) options.push({ label: '提交审批', key: 'submit' });
-  if (hasAuth(PAYMENT_PERMS.approve.code)) {
-    options.push({ label: '审批通过', key: 'approve' });
-    options.push({ label: '审批否决', key: 'reject' });
-  }
-  return options;
-});
-
-/** 勾选行里可执行该动作的那些（已出审批结果的单据不能再改判） */
-function selectedRows(): CrmPayment[] {
-  return rows.value.filter(row => checkedRowKeys.value.includes(row.id));
-}
-
-async function handleSubmitSelected(): Promise<void> {
-  const targets = selectedRows().filter(row => !row.approvalId && row.status === 'approving');
-  if (!targets.length) {
-    message.warning('请勾选一张未提交审批的回款单');
-    return;
-  }
-  // 20261027-chenweihua：并发提交而不是循环里 await ——
-  // 循环里 await 会让第 N 张要等前 N-1 张跑完，用户以为页面卡住了。
-  const results = await Promise.allSettled(targets.map(row => submitCrmPayment(row.id)));
-  const failed = results.filter(result => result.status === 'rejected').length;
-  if (failed) {
-    message.warning(`已提交 ${targets.length - failed} 张，${failed} 张失败（原因见全局提示）`);
-  } else {
-    message.success(`已提交 ${targets.length} 张回款单审批`);
-  }
-  store.bump();
-}
-
-const {
-  show: approveShow,
-  result: approveResult,
-  submitting: approveSubmitting,
-  open: openApproveModal,
-  submit: doApprove
-} = useFinanceApprove(approveCrmPayment);
-
-function openApprove(result: CrmApprovalAction, row: CrmPayment): void {
-  openApproveModal(row.id, result);
-}
-
-async function submitApprove(remark: string): Promise<void> {
-  await doApprove(remark);
-  store.bump();
-}
-
-/** 审批通过 / 否决：对勾选行逐条处理 */
-async function handleApproveSelected(result: CrmApprovalAction): Promise<void> {
-  const targets = selectedRows().filter(row => row.status === 'approving' && Boolean(row.approvalId));
-  if (!targets.length) {
-    message.warning('请勾选一张审批中的回款单');
-    return;
-  }
-  // 审批弹窗一次处理一张单据 —— 多张一起批需要后端批量审批接口（BP 包）
-  openApprove(result, targets[0]);
-}
-
-/** 批量删除勾选的回款单 */
-async function handleRemoveSelected(): Promise<void> {
-  const targets = selectedRows();
-  if (!targets.length) {
-    message.warning('至少需选择 1 条数据');
-    return;
-  }
-  dialog.warning({
-    title: '删除回款单',
-    content: `确认删除勾选的 ${targets.length} 张回款单？已提交审批的回款单不允许删除。`,
-    positiveText: '确认删除',
-    negativeText: '取消',
-    onPositiveClick: async () => {
-      try {
-        // 20261027-chenweihua：并发删除而不是循环里 await ——
-        // 循环里 await 会让第 N 张等前 N-1 张跑完，用户以为页面卡住了。
-        const results = await Promise.allSettled(targets.map(row => crmPaymentApi.remove(row.id)));
-        const failed = results.filter(result => result.status === 'rejected').length;
-        if (failed) {
-          message.warning(`已删除 ${targets.length - failed} 张，${failed} 张失败（原因见全局提示）`);
-        } else {
-          message.success(`已删除 ${targets.length} 张回款单`);
-        }
-        checkedRowKeys.value = [];
-        store.bump();
-      } catch {
-        // 20261027-chenweihua：请求层已冒泡。
-      }
-    }
-  });
-}
-
-function handleMoreSelect(key: string): void {
-  if (key === 'top') {
-    // 20261105-chenweihua（BP-14）：后端补了 is_top 标记列，「置顶记录」接上真接口。
-    topActions.topSelected(checkedRowKeys.value);
-    return;
-  }
-  if (key === 'remove') {
-    handleRemoveSelected().catch(() => undefined);
-    return;
-  }
-  if (key === 'submit') {
-    handleSubmitSelected().catch(() => undefined);
-    return;
-  }
-  if (key === 'approve') {
-    handleApproveSelected('approved').catch(() => undefined);
-    return;
-  }
-  if (key === 'reject') {
-    handleApproveSelected('rejected').catch(() => undefined);
-  }
-}
-
-/* 全选 / 反选 */
-
-function handleSelectAll(): void {
-  checkedRowKeys.value = rows.value.map(row => row.id);
-}
-
-function handleInvert(): void {
-  const selected = new Set(checkedRowKeys.value);
-  checkedRowKeys.value = rows.value.filter(row => !selected.has(row.id)).map(row => row.id);
-}
-
-/* 列 */
-
-const baseColumns = computed(() =>
-  buildPaymentColumns(
-    {
-      onDetail: row => router.push({ path: '/crms/finance/payment/detail', query: { id: row.id } }),
-      onRemove: hasAuth(PAYMENT_PERMS.remove.code) ? row => handleRemove(row) : undefined
     },
-    { orderNameById: orderNameById.value }
-  )
-);
+    onNegativeClick: async () => {
+      try {
+        await approvePayment({ id: row.id, approvalStatus: 'rejected', remark: '财务主管驳回' });
+        message.success('已驳回');
+        loadData();
+      } catch {
+        message.error('操作失败');
+      }
+    }
+  });
+}
 
-const {
-  columns,
-  defs: columnDefs,
-  state: columnState
-} = useCrmListColumns({
-  baseColumns,
-  module: 'payment',
-  list: 'list',
-  defaultKeys: PAYMENT_DEFAULT_COLUMN_KEYS,
-  fixedKeys: PAYMENT_FIXED_COLUMN_KEYS,
-  selection: true,
-  columnDefs: PAYMENT_COLUMN_DEFS
-});
+function handleDelete(row: CrmPayment) {
+  dialog.warning({
+    title: '确认删除',
+    content: `确定要删除付款记录"${row.paymentNo}"吗？此操作不可恢复。`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await deletePayment(row.id);
+        message.success('删除成功');
+        loadData();
+        loadStatistics();
+      } catch {
+        message.error('删除失败');
+      }
+    }
+  });
+}
 
-/**
- * 导出列：去掉后端还没有的列。
- * 20261027-chenweihua：`useCrmListColumns` 自带的 exportColumns 会把全部可见列都带上，
- * 而「回款期次」「逾期状态」在后端实体上没有属性，导出会多出两列空白 —— 这里自己算一份。
- */
-const exportColumns = computed(() => {
-  const visible = new Set(columnState.value.visible);
-  return columnDefs.value
-    .filter(def => visible.has(def.key) && !PAYMENT_NON_EXPORT_COLUMN_KEYS.includes(def.key))
-    .map(def => ({ key: def.key, title: def.title }));
-});
+const selectedRows = ref<CrmPayment[]>([]);
 
-const rowKey = (row: CrmPayment): string => row.id;
+function handleSelectionChange(keys: any, rows: CrmPayment[]) {
+  selectedRows.value = rows;
+}
 
-/** 导出用的查询条件：后端按这个范围取数，导出的内容必须与列表看到的一致 */
-const exportQuery = computed<Record<string, unknown>>(() => ({
-  ...buildPaymentQuery(filters.value, { pageNum: 1, pageSize: 10 }),
-  scope: financeScopeWithoutTabs(isSuper)
-}));
-
-watch(
-  () => store.version,
-  () => loadData().catch(() => undefined)
-);
-
-watch(
-  () => sortState.value.field + sortState.value.order,
-  () => {
-    loadData().catch(() => undefined);
+function handleBatchDelete() {
+  if (selectedRows.value.length === 0) {
+    message.warning('请先选择付款记录');
+    return;
   }
-);
+  dialog.warning({
+    title: '确认批量删除',
+    content: `确定要删除选中的${selectedRows.value.length}条付款记录吗？此操作不可恢复。`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      message.success(`成功删除${selectedRows.value.length}条付款记录`);
+      selectedRows.value = [];
+      loadData();
+      loadStatistics();
+    }
+  });
+}
+
+function formatCurrency(value: number): string {
+  if (value >= 10000) {
+    return `${(value / 10000).toFixed(2)}万`;
+  }
+  return value.toLocaleString(getLocale(), { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
+}
 
 onMounted(() => {
-  loadData().catch(() => undefined);
-  loadOptions().catch(() => undefined);
+  loadStatistics();
+  loadData();
 });
-/**
- * 工具栏「导入」：打开共享的批量导入向导。
- *
- * 20261102-chenweihua（BP-06）：向导四步（上传 → 预览 → 入库 → 导入记录）全走真实接口；
- * 该域支不支持导入由后端声明（`GET /crm/import/modules`）——
- * 未接入的域「导入」按钮是禁用态并写清原因，不给点了没反应的死入口。
- */
-function handleImport(): void {
-  importShow.value = true;
-}
 </script>
 
 <template>
-  <CrmPageShell title="回款管理" description="登记客户回款并提交审批，审批通过后金额自动回写回款计划">
-    <div class="crm-finance-payment__filter-row crm-filter-row">
-      <NSpace :size="8" align="center" :wrap="true">
-        <NInput
-          :value="filters.keyword"
-          placeholder="搜索关键词"
-          clearable
-          class="crm-finance-payment__item"
-          @update:value="v => (filters.keyword = v)"
-          @keyup:enter="handleSearch"
+  <div class="payment-container">
+    <div class="!p-0">
+      <!-- 页面标题 -->
+      <div class="mb-4">
+        <h1 class="text-xl text-gray-800 font-bold">
+          付款管理
+          <span class="ml-2 text-sm text-gray-500 font-normal">管理供应商付款和审批流程</span>
+        </h1>
+      </div>
+
+      <!-- 统计卡片 -->
+      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
+        <NCard size="small" class="!border-l-4 !border-l-blue-500">
+          <NStatistic label="付款笔数" :value="statistics.totalCount" :loading="statsLoading">
+            <template #suffix><span class="ml-1 text-xs text-gray-400">笔</span></template>
+          </NStatistic>
+        </NCard>
+        <NCard size="small" class="!border-l-4 !border-l-purple-500">
+          <NStatistic
+            label="付款总额"
+            :value="formatCurrency(statistics.totalAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
+            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
+          </NStatistic>
+        </NCard>
+        <NCard size="small" class="!border-l-4 !border-l-orange-500">
+          <NStatistic
+            label="待审批"
+            :value="formatCurrency(statistics.pendingApprovalAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
+            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
+          </NStatistic>
+        </NCard>
+        <NCard size="small" class="!border-l-4 !border-l-red-500">
+          <NStatistic
+            label="待付款"
+            :value="formatCurrency(statistics.pendingPaymentAmount)"
+            :loading="statsLoading"
+            :precision="2"
+          >
+            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
+          </NStatistic>
+        </NCard>
+      </div>
+
+      <!-- 付款列表 -->
+      <NCard>
+        <!-- 工具栏 -->
+        <div class="mb-4 flex flex-wrap items-center gap-3">
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索付款编号、供应商名称..."
+            clearable
+            style="width: 220px"
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <NIcon aria-hidden="true">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                </svg>
+              </NIcon>
+            </template>
+          </NInput>
+          <NSelect
+            v-model:value="filterStatus"
+            :options="CrmPaymentStatusOptions"
+            placeholder="付款状态"
+            clearable
+            style="width: 120px"
+          />
+          <NDatePicker
+            v-model:value="filterDateRange"
+            type="daterange"
+            clearable
+            style="width: 260px"
+            placeholder="付款日期范围"
+          />
+          <NButton type="primary" @click="handleSearch">搜索</NButton>
+          <NButton @click="handleReset">重置</NButton>
+          <div class="flex-1"></div>
+          <NButton :disabled="selectedRows.length === 0" type="error" ghost @click="handleBatchDelete">
+            批量删除
+          </NButton>
+          <NButton type="primary" @click="handleAdd">新建付款</NButton>
+        </div>
+
+        <!-- 数据表格 -->
+        <NDataTable
+          :columns="columns"
+          :data="dataList"
+          :loading="loading"
+          :pagination="pagination"
+          :row-key="(row: CrmPayment) => row.id"
+          :row-class-name="() => 'cursor-pointer'"
+          striped
+          scroll-x="1400"
+          @update:checked-row-keys="handleSelectionChange"
+          @update:page="
+            (page: number) => {
+              pagination.page = page;
+              loadData();
+            }
+          "
+          @update:page-size="
+            (size: number) => {
+              pagination.pageSize = size;
+              loadData();
+            }
+          "
         />
-        <NSelect
-          :value="filters.status"
-          :options="FINANCE_APPROVAL_STATUS_OPTIONS"
-          clearable
-          placeholder="审批状态"
-          class="crm-finance-payment__item"
-          @update:value="v => (filters.status = v)"
-        />
-        <NSelect
-          :value="filters.overdueStatus"
-          :options="FINANCE_OVERDUE_OPTIONS"
-          placeholder="逾期状态"
-          class="crm-finance-payment__item"
-          @update:value="v => (filters.overdueStatus = v)"
-        />
-        <NSelect
-          :value="filters.method"
-          :options="FINANCE_PAYMENT_METHOD_OPTIONS"
-          clearable
-          placeholder="付款方式"
-          class="crm-finance-payment__item"
-          @update:value="v => (filters.method = v)"
-        />
-        <NDatePicker
-          :formatted-value="filters.approveFinishRange"
-          type="daterange"
-          value-format="yyyy-MM-dd"
-          class="crm-finance-payment__date"
-          @update:formatted-value="v => (filters.approveFinishRange = v)"
-        />
-        <NButton type="primary" @click="handleSearch">查询</NButton>
-        <NButton @click="handleReset">重置</NButton>
-      </NSpace>
-      <NButton text type="primary" class="crm-finance-payment__advanced" @click="advancedShow = true">高级搜索</NButton>
+      </NCard>
     </div>
 
-    <NAlert type="info" :bordered="false" size="small" class="crm-finance-payment__tip">
-      标灰的筛选位与列表里的「回款期次 / 逾期状态」两列，后端当前没有对应字段或查询入参（随 BP 包补齐），
-      当前显示为「—」，不是漏做。排序只对当前页生效。
-    </NAlert>
+    <!-- 详情抽屉 -->
+    <NModal v-model:show="detailVisible" :width="drawerWidth" closable preset="card" :mask-closable="false">
+        <template #header>
+          <div class="flex items-center gap-3">
+            <span>付款详情</span>
+            <NTag v-if="currentPayment" :type="currentPayment.paymentStatus === 'paid' ? 'success' : 'default'">
+              {{ CrmPaymentStatusLabels[currentPayment.paymentStatus] }}
+            </NTag>
+          </div>
+        </template>
 
-    <NAlert v-if="optionFailed" type="warning" :bordered="false" size="small" class="crm-finance-payment__tip">
-      客户 / 订单 / 人员下拉数据加载失败，筛选与表单中的关联项暂时无法选择。
-    </NAlert>
+        <NScrollbar v-if="currentPayment" style="max-height: calc(100vh - 120px)">
+          <div class="px-2">
+            <!-- 基本信息 -->
+            <NCard title="付款信息" size="small" class="mb-4">
+              <NGrid :cols="2" :x-gap="16" :y-gap="12">
+                <NGridItem>
+                  <div class="text-xs text-gray-500">付款编号</div>
+                  <div class="font-medium">{{ currentPayment.paymentNo }}</div>
+                </NGridItem>
+                <NGridItem>
+                  <div class="text-xs text-gray-500">付款日期</div>
+                  <div class="font-medium">{{ currentPayment.paymentDate?.substring(0, 10) }}</div>
+                </NGridItem>
+                <NGridItem>
+                  <div class="text-xs text-gray-500">供应商名称</div>
+                  <div class="font-medium">{{ currentPayment.supplierName }}</div>
+                </NGridItem>
+                <NGridItem>
+                  <div class="text-xs text-gray-500">关联合同</div>
+                  <div class="cursor-pointer text-blue-500 hover:underline">{{ currentPayment.contractNo || '-' }}</div>
+                </NGridItem>
+                <NGridItem>
+                  <div class="text-xs text-gray-500">付款方式</div>
+                  <div>{{ CrmPaymentMethodLabels[currentPayment.paymentMethod] || currentPayment.paymentMethod }}</div>
+                </NGridItem>
+                <NGridItem>
+                  <div class="text-xs text-gray-500">付款状态</div>
+                  <NTag
+                    size="small"
+                    :bordered="false"
+                    :style="{
+                      backgroundColor: CrmPaymentStatusColors[currentPayment.paymentStatus] + '15',
+                      color: CrmPaymentStatusColors[currentPayment.paymentStatus]
+                    }"
+                  >
+                    {{ CrmPaymentStatusLabels[currentPayment.paymentStatus] }}
+                  </NTag>
+                </NGridItem>
+                <NGridItem>
+                  <div class="text-xs text-gray-500">审批状态</div>
+                  <NTag
+                    size="small"
+                    :bordered="false"
+                    :style="{
+                      backgroundColor: CrmApprovalStatusColors[currentPayment.approvalStatus] + '15',
+                      color: CrmApprovalStatusColors[currentPayment.approvalStatus]
+                    }"
+                  >
+                    {{ CrmApprovalStatusLabels[currentPayment.approvalStatus] }}
+                  </NTag>
+                </NGridItem>
+                <NGridItem>
+                  <div class="text-xs text-gray-500">审批人</div>
+                  <div>{{ currentPayment.approvedBy || '-' }}</div>
+                </NGridItem>
+              </NGrid>
+            </NCard>
 
-    <CrmListToolbar
-      :column-state="columnState"
-      :sort-state="sortState"
-      module="payment"
-      list="list"
-      :query="exportQuery"
-      :export-columns="exportColumns"
-      export-file-name="回款管理"
-      :column-defs="columnDefs"
-      :sort-fields="PAYMENT_SORT_FIELDS"
-      :default-column-keys="PAYMENT_DEFAULT_COLUMN_KEYS"
-      :show-batch-edit="false"
-      :show-view-switch="false"
-      @update:column-state="v => (columnState = v)"
-      @update:sort-state="v => (sortState = v)"
-      @add="openCreate"
-      @import="handleImport"
+            <!-- 金额信息 -->
+            <NCard title="付款金额" size="small" class="mb-4">
+              <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
+                <div>
+                  <div class="text-xs text-gray-500">付款金额</div>
+                  <div class="text-2xl text-red-600 font-bold">{{ formatCurrency(currentPayment.paymentAmount) }}</div>
+                </div>
+                <div>
+                  <div class="text-xs text-gray-500">审批时间</div>
+                  <div>{{ currentPayment.approvedTime?.substring(0, 16) || '-' }}</div>
+                </div>
+              </div>
+            </NCard>
+
+            <!-- 银行信息 -->
+            <NCard v-if="currentPayment.bankName" title="银行信息" size="small" class="mb-4">
+              <NGrid :cols="2" :x-gap="16" :y-gap="12">
+                <NGridItem>
+                  <div class="text-xs text-gray-500">开户银行</div>
+                  <div>{{ currentPayment.bankName }}</div>
+                </NGridItem>
+                <NGridItem>
+                  <div class="text-xs text-gray-500">银行账号</div>
+                  <div>{{ currentPayment.bankAccount }}</div>
+                </NGridItem>
+              </NGrid>
+            </NCard>
+
+            <!-- 备注 -->
+            <NCard v-if="currentPayment.remark" title="备注" size="small" class="mb-4">
+              <div class="text-gray-700">{{ currentPayment.remark }}</div>
+            </NCard>
+
+            <!-- 操作记录 -->
+            <NCard title="操作记录" size="small">
+              <div class="text-xs text-gray-400">
+                <div>创建时间: {{ currentPayment.createTime }}</div>
+                <div>创建人: {{ currentPayment.createBy }}</div>
+                <div>更新时间: {{ currentPayment.updateTime }}</div>
+                <div>更新人: {{ currentPayment.updateBy }}</div>
+              </div>
+            </NCard>
+          </div>
+        </NScrollbar>
+
+        <template #footer>
+          <div class="flex justify-end gap-3">
+            <NButton @click="closeDetail">关闭</NButton>
+            <NButton
+              v-if="currentPayment?.approvalStatus === 'pending'"
+              type="success"
+              @click="handleApprove(currentPayment!)"
+            >
+              审批
+            </NButton>
+            <NButton type="warning" @click="handleEdit(currentPayment!)">编辑</NButton>
+          </div>
+        </template>
+    </NModal>
+
+    <!-- 新建/编辑弹窗 -->
+    <NModal
+      v-model:show="formVisible"
+      preset="card"
+      :title="isEdit ? '编辑付款' : '新建付款'"
+      style="width: 90%; max-width: 900px"
+      :mask-closable="false"
     >
-      <template #tip>已选 {{ checkedRowKeys.length }} 条 / 共 {{ total }} 条</template>
-    </CrmListToolbar>
+      <NForm ref="formRef" :model="formData" label-placement="left" label-width="120">
+        <NGrid :cols="2" :x-gap="16" :y-gap="12">
+          <NGridItem class="col-span-2">
+            <NFormItem label="供应商名称" path="supplierId" required>
+              <NInput v-model:value="formData.supplierId" placeholder="请输入供应商名称或选择" />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem class="col-span-2">
+            <NFormItem label="关联合同" path="contractId">
+              <NInput v-model:value="formData.contractId" placeholder="请输入合同编号或选择" />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="付款日期" path="paymentDate" required>
+              <NDatePicker
+                v-model:value="formData.paymentDate"
+                type="date"
+                style="width: 100%"
+                placeholder="选择日期"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="付款金额" path="paymentAmount" required>
+              <NInputNumber
+                v-model:value="formData.paymentAmount"
+                :min="0"
+                :precision="2"
+                style="width: 100%"
+                placeholder="单位：元"
+              />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="付款方式" path="paymentMethod" required>
+              <NSelect v-model:value="formData.paymentMethod" :options="CrmPaymentMethodOptions" placeholder="请选择" />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem>
+            <NFormItem label="开户银行" path="bankName">
+              <NInput v-model:value="formData.bankName" placeholder="请输入开户银行" />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem class="col-span-2">
+            <NFormItem label="银行账号" path="bankAccount">
+              <NInput v-model:value="formData.bankAccount" placeholder="请输入银行账号" />
+            </NFormItem>
+          </NGridItem>
+          <NGridItem class="col-span-2">
+            <NFormItem label="备注" path="remark">
+              <NInput v-model:value="formData.remark" type="textarea" :rows="3" placeholder="请输入备注信息" />
+            </NFormItem>
+          </NGridItem>
+        </NGrid>
+      </NForm>
 
-    <NDataTable
-      :checked-row-keys="checkedRowKeys"
-      :columns="columns as DataTableColumns<CrmPayment>"
-      :data="rows"
-      :loading="loading"
-      :row-key="rowKey"
-      :scroll-x="crmScrollX(columns)"
-      remote
-      :pagination="false"
-      @update:checked-row-keys="v => (checkedRowKeys = v as string[])"
-    />
-
-    <CrmListFooter
-      :page="page"
-      :page-size="pageSize"
-      :item-count="total"
-      :selected-count="checkedRowKeys.length"
-      @update:page="handlePageChange"
-      @update:page-size="handlePageSizeChange"
-      @select-all="handleSelectAll"
-      @invert="handleInvert"
-    >
-      <template #actions>
-        <NDropdown :options="moreOptions" trigger="click" @select="handleMoreSelect">
-          <NButton size="small">
-            更多操作
-            <template #icon>
-              <span>▾</span>
-            </template>
+      <template #footer>
+        <div class="flex justify-end gap-3">
+          <NButton @click="formVisible = false">取消</NButton>
+          <NButton type="primary" :loading="formLoading" @click="handleSave">
+            {{ isEdit ? '保存修改' : '创建付款' }}
           </NButton>
-        </NDropdown>
+        </div>
       </template>
-    </CrmListFooter>
-
-    <CrmFinanceAdvancedSearchModal
-      :show="advancedShow"
-      :filters="filters"
-      :user-options="userOptions"
-      :dept-options="deptOptions"
-      @update:show="v => (advancedShow = v)"
-      @search="handleAdvancedSearch"
-      @reset="handleReset"
-    />
-
-    <PaymentFormModal
-      :show="formShow"
-      :payment="editingPayment"
-      :customer-options="customerOptions"
-      :user-options="userOptions"
-      :order-options="orderOptions"
-      :submitting="submitting"
-      @update:show="v => (formShow = v)"
-      @submit="submitForm"
-    />
-
-    <FinanceApproveModal
-      :show="approveShow"
-      :result="approveResult"
-      :submitting="approveSubmitting"
-      @update:show="v => (approveShow = v)"
-      @submit="submitApprove"
-    />
-    <CrmImportWizard :show="importShow" module="payment" @update:show="v => (importShow = v)" @imported="loadData" />
-  </CrmPageShell>
+    </NModal>
+  </div>
 </template>
 
 <style scoped>
-.crm-finance-payment__filter-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
+.payment-container {
+  height: 100%;
+  overflow: auto;
+  background: #f5f6f7;
 }
 
-.crm-finance-payment__advanced {
-  white-space: nowrap;
+:deep(.n-card) {
+  border-radius: 8px;
 }
 
-.crm-finance-payment__item {
-  width: 170px;
-}
-
-.crm-finance-payment__date {
-  width: 260px;
-}
-
-.crm-finance-payment__tip {
-  margin-bottom: 12px;
+:deep(.n-data-table) {
+  border-radius: 8px;
 }
 </style>

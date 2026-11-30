@@ -264,6 +264,14 @@ export function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
     milestone: vo?.milestone === true,
     milestoneLevel: vo?.milestoneLevel as 1 | 2 | undefined,
     tags: vo?.tags || [],
+    // 20261130-chenweihua：外部任务同步来源（CRM/PM），用于工作台显示来源标签与回跳
+    source: vo?.source || undefined,
+    sourceId: vo?.sourceId != null ? String(vo.sourceId) : undefined,
+    bizType: vo?.bizType || undefined,
+    bizId: vo?.bizId != null ? String(vo.bizId) : undefined,
+    bizName: vo?.bizName || undefined,
+    sourceStatus: vo?.sourceStatus || undefined,
+    sourceUrl: vo?.sourceUrl || undefined,
     // P2-01 自定义字段（后端 jsonb 文本→对象）；P2-06 任务集
     customFields: parseCustomFields(vo?.customFields),
     setId: vo?.setId != null ? String(vo.setId) : undefined,
@@ -299,6 +307,10 @@ function toQuery(query: TaskQuery = {}): Record<string, unknown> {
     pageSize: query.pageSize || 50,
     keyword: query.keyword || undefined,
     projectId: query.projectId || undefined,
+    // 20261130：模块任务面板按「关联业务」取数，客户 / 项目 / 合同共用同一后端接口
+    bizType: query.bizType || undefined,
+    bizId: numericParam(query.bizId),
+    source: query.source || undefined,
     // ownerId/creatorId 在后端是 Long，只接受数字串；历史「筛选方案」里残留的 Mock 用户（u1..u8）
     // 直接透传会绑定失败（400），此处统一丢弃，等价于「没选人」。
     ownerId: numericParam(query.assigneeId),
@@ -467,6 +479,10 @@ export function createTask(input: TaskInput): Promise<ApiResult<Task>> {
     goalIds: input.goalIds?.map(Number),
     projectIds: input.projectIds?.map(Number),
     projectId: input.projectId,
+    // 20261130：任务与模块的关系——保存关联业务，模块任务面板即可看到本任务
+    bizType: input.bizType || undefined,
+    bizId: numericParam(input.bizId),
+    bizName: input.bizName || undefined,
     // 20261022-chenweihua：纯日期补全为 LocalDateTime 文本，避免后端解析 400（见 toBackendDt）
     planStart: toBackendDt(input.planStart),
     planEnd: toBackendDt(input.planEnd, true),
@@ -496,6 +512,10 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Promi
     participantIds: patch.participantIds?.map(Number),
     ccIds: patch.ccIds?.map(Number),
     projectId: patch.projectId,
+    // 20261130：模块关联随编辑更新（传空串 / null 即解绑）
+    bizType: patch.bizType ?? undefined,
+    bizId: patch.bizId === undefined ? undefined : numericParam(patch.bizId),
+    bizName: patch.bizName ?? undefined,
     // 20261022-chenweihua：纯日期补全为 LocalDateTime 文本，避免后端解析 400（见 toBackendDt）
     planStart: toBackendDt(patch.planStart),
     planEnd: toBackendDt(patch.planEnd, true),

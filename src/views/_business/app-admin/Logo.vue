@@ -261,7 +261,7 @@ fetchData();
       <NUpload
         v-model:file-list="fileList"
         :action="uploadAction"
-        :before-upload="({ file }) => beforeUploadGuard(file)"
+        :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
         :headers="headers"
         :max="1"
         accept=".jpg,.png,.ico,.svg"

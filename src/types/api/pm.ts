@@ -389,7 +389,10 @@ export interface PmAttachment {
   projectId: string;
   targetType: string;
   targetId: string;
+  /** 历史 OSS 主键（磁盘化后新数据为空，仅兼容旧记录） */
   ossId?: string | null;
+  /** 统一上传入口落盘的相对路径，PM 附件下载真源 */
+  fileHref?: string | null;
   fileName?: string;
   fileSize?: number;
   uploaderId?: string;

@@ -15,9 +15,10 @@
  *
  * 对齐tr结构: 接收扁平变量，由父组件同步 curFlowNodeData.sign
  */
-import { defineOptions } from 'vue';
-import { ref, watch } from 'vue';
-import { NCheckbox, NForm, NFormItem, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
+import { defineOptions, ref, watch } from 'vue';
+import { NCheckbox, NForm, NFormItem, NInputNumber, NRadio, NRadioGroup } from 'naive-ui';
+// 20261130-chenweihua：复用「用户设置」Tab 的经办人行，保证 18 种预选人员类型与选择器完全一致
+import UserConfigPanel from './UserConfigPanel.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   signOrder: 'free',
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<Props>(), {
   notSponsorSubmitRule: 'lastApprovalUser',
   assignApprovalUserIndex: 1,
   assignApprovalUser: '',
+  assignApprovalUserRule: null,
   signOpinionOption: true,
   signOpinionMaskFlag: false,
   participantList: () => []
@@ -44,6 +46,7 @@ const emit = defineEmits<{
   (e: 'update:notSponsorSubmitRule', value: string): void;
   (e: 'update:assignApprovalUserIndex', value: number): void;
   (e: 'update:assignApprovalUser', value: string): void;
+  (e: 'update:assignApprovalUserRule', value: Record<string, any> | null): void;
   (e: 'update:signOpinionOption', value: boolean): void;
   (e: 'update:signOpinionMaskFlag', value: boolean): void;
 }>();
@@ -61,7 +64,17 @@ interface Props {
   forceSubmitFlag?: boolean;
   notSponsorSubmitRule?: string;
   assignApprovalUserIndex?: number;
+  /** 历史单用户 id，仅用于兼容旧配置回显 */
   assignApprovalUser?: string;
+  /** 20261130-chenweihua：与用户设置同构的单条经办人规则（partnerUserGroup + participants 等） */
+  assignApprovalUserRule?: Record<string, any> | null;
+  /** 供紧凑模式下的步骤/表单字段联动使用 */
+  steps?: any[];
+  modelId?: string;
+  flowId?: string;
+  procVersion?: number;
+  allFlowNodeData?: Record<string, any>;
+  formManagementConfigs?: Record<string, any>;
   signOpinionOption?: boolean;
   signOpinionMaskFlag?: boolean;
   participantList?: Array<{ label: string; value: string }>;
@@ -80,6 +93,32 @@ const assignApprovalUserIndex = ref(props.assignApprovalUserIndex);
 const assignApprovalUser = ref(props.assignApprovalUser);
 const signOpinionOption = ref(props.signOpinionOption);
 const signOpinionMaskFlag = ref(props.signOpinionMaskFlag);
+
+/**
+ * 指定提交人规则：用 UserConfigPanel 的 participantList 结构承载。
+ * 旧配置是单个 userId 字符串，这里自动升级成「指定人」规则，保证回显后仍可编辑。
+ */
+function normalizeAssignRule(rule: Record<string, any> | null | undefined, legacyUserId?: string) {
+  if (rule && typeof rule === 'object' && (rule.partnerUserGroup || rule.participants)) {
+    return JSON.parse(JSON.stringify(rule));
+  }
+  if (legacyUserId) {
+    return {
+      partnerUserGroup: 'user',
+      participantUserName: '',
+      participants: [{ id: legacyUserId, name: legacyUserId }],
+      deptType: 1
+    };
+  }
+  return {
+    partnerUserGroup: 'user',
+    participantUserName: '',
+    participants: [],
+    deptType: 1
+  };
+}
+
+const assignApprovalUserRule = ref(normalizeAssignRule(props.assignApprovalUserRule, props.assignApprovalUser));
 
 // 方法
 
@@ -133,9 +172,11 @@ function setSignMaskOption() {
   emit('update:signOpinionMaskFlag', signOpinionMaskFlag.value);
 }
 
-/** NSelect 过滤函数 */
-function filterOption(input: string, option: { label: string }) {
-  return option.label.toLowerCase().includes(input.toLowerCase());
+/** 20261130-chenweihua：紧凑面板 emit 整个 userConfig，这里只取第一条经办人规则 */
+function handleAssignRuleUpdate(config: Record<string, any>) {
+  const item = normalizeAssignRule(config?.participantList?.[0], props.assignApprovalUser);
+  assignApprovalUserRule.value = item;
+  emit('update:assignApprovalUserRule', item);
 }
 
 // 监听props变化（切换步骤时从父组件同步新值）
@@ -193,6 +234,13 @@ watch(
   v => {
     assignApprovalUser.value = v || '';
   }
+);
+watch(
+  () => props.assignApprovalUserRule,
+  v => {
+    assignApprovalUserRule.value = normalizeAssignRule(v, props.assignApprovalUser);
+  },
+  { deep: true }
 );
 watch(
   () => props.signOpinionOption,
@@ -291,19 +339,23 @@ watch(
         </NRadio>
         <NRadio value="assignApprovalUser_radio">
           <span class="collab-radio-text">指定会签经办人</span>
-          <NSelect
-            clearable
-            placeholder="请选择经办人"
-            style="width: 200px; margin-left: 8px"
-            :options="participantList"
-            filterable
-            :filter-option="filterOption"
-            :value="assignApprovalUser"
-            @update:value="setAssignApprovalUser"
-          />
-          <span class="collab-radio-text">提交</span>
+          <span class="collab-radio-text">提交（支持与用户设置相同的多种用户类型）</span>
         </NRadio>
       </NRadioGroup>
+      <!-- 20261130-chenweihua：与「用户设置」Tab 复用同一经办人行，18 种用户类型完全一致 -->
+      <div v-if="notSponsorSubmitRule === 'assignApprovalUser_radio'" class="collab-assign-rule">
+        <UserConfigPanel
+          compact
+          :step-user-config="{ participantList: [assignApprovalUserRule] }"
+          :steps="steps || []"
+          :model-id="modelId"
+          :flow-id="flowId"
+          :proc-version="procVersion"
+          :all-flow-node-data="allFlowNodeData"
+          :form-management-configs="formManagementConfigs"
+          @update:step-user-config="handleAssignRuleUpdate"
+        />
+      </div>
     </NFormItem>
 
     <!-- 选项 - 【对齐tr: 第3354-3358行】 -->
@@ -355,6 +407,22 @@ watch(
 
 .collab-input {
   width: 80px;
+}
+
+.collab-clear-user {
+  margin-left: 4px;
+}
+
+/* 指定提交人规则面板：与用户设置同款 UI，缩进对齐到 radio 文本之后 */
+.collab-assign-rule {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.collab-assign-rule :deep(.n-card) {
+  background: transparent;
+  box-shadow: none;
+  border: none;
 }
 
 .collab-checkbox {

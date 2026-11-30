@@ -48,6 +48,7 @@ import type {
   CrmCustomerQuery,
   CrmCustomerStatVO,
   CrmCustomerTransferCmd,
+  CrmDashboardBundleVO,
   CrmDashboardVO,
   CrmDataScope,
   CrmDealRateVO,
@@ -990,6 +991,18 @@ export const crmExportApi = {
 /** 工作台概览 */
 export function fetchCrmDashboard() {
   return request<CrmDashboardVO>({ url: '/crm/stat/dashboard', method: 'get' });
+}
+
+/** 工作台统计聚合：概览 + 漏斗 + 排名 + 六条趋势一次返回 */
+export function fetchCrmDashboardBundle(params: {
+  dateStart?: string | null;
+  dateEnd?: string | null;
+  trendStart?: string | null;
+  trendEnd?: string | null;
+  rankDimension?: string | null;
+  rankGroupBy?: string | null;
+}) {
+  return request<CrmDashboardBundleVO>({ url: '/crm/stat/dashboard-bundle', method: 'get', params });
 }
 
 /** 销售漏斗 */

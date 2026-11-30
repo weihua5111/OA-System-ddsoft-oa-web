@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { UploadFileInfo } from 'naive-ui';
+
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -695,7 +697,7 @@ const submitting = ref(false);
           <NUpload
             v-model:file-list="fileList"
             action="/api/fe/FileUploadServer/uploadFile"
-            :before-upload="({ file }) => beforeUploadGuard(file)"
+            :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             :headers="uploadHeaders"
             :data="{ direName: 'order' }"
             :max="5"
@@ -721,7 +723,7 @@ const submitting = ref(false);
           <NUpload
             v-model:file-list="fileList"
             action="/api/fe/FileUploadServer/uploadFile"
-            :before-upload="({ file }) => beforeUploadGuard(file)"
+            :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             :headers="uploadHeaders"
             :data="{ direName: 'order' }"
             :max="3"

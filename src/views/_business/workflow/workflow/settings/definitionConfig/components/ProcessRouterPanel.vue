@@ -1,6 +1,8 @@
 /** * ProcessRouterPanel - 自动化配置面板组件 * * 【对齐旧tr ProcessDefSet.vue: processRouters Tab 100%】 * * 功能： *
 1. 步骤路由配置（条件判断、运算结果） * 2. 自动化审批设置 */
 <script setup lang="ts">
+import type { UploadFileInfo } from 'naive-ui';
+
 import { computed, defineOptions, ref, watch } from 'vue';
 import {
   NButton,
@@ -1413,7 +1415,7 @@ watch(
                       :action="fileAction"
                       :headers="headers"
                       :data="document"
-                      :before-upload="({ file }) => beforeUploadGuard(file)"
+                      :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                       :file-list="item.fileList"
                       @update:file-list="fileList => handleChangeFile({ fileList }, routerIndex, trueIndex)"
                     >
@@ -1458,7 +1460,7 @@ watch(
                       :action="fileAction"
                       :headers="headers"
                       :data="document"
-                      :before-upload="({ file }) => beforeUploadGuard(file)"
+                      :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                       :file-list="routerItem.resultTrue.fileList"
                       @update:file-list="fileList => handleResultChangeFile({ fileList }, routerIndex)"
                     >

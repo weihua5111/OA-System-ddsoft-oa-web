@@ -5,7 +5,7 @@
  * unreadNotifications；worklogs/changes），在这里统一收窄，页面不再各自 any。
  */
 import dayjs from 'dayjs';
-import type { PmChange, PmNotification, PmTask, PmWorklog } from '@/types/api/pm';
+import type { PmChange, PmNotification, PmProject, PmTask, PmWorklog } from '@/types/api/pm';
 
 export interface PmMyDashboard {
   taskTotal: number;

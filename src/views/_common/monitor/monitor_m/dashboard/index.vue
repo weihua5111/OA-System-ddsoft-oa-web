@@ -590,6 +590,7 @@ function handleAutoRefreshChange(checked: boolean) {
 function startAutoRefresh() {
   if (autoRefresh.value && !refreshTimer) {
     refreshTimer = window.setInterval(() => {
+      if (document.hidden) return;
       loadDashboardData();
     }, refreshInterval);
   }

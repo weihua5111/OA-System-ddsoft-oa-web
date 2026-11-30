@@ -242,10 +242,15 @@ async function doExport(kind: 'task' | 'risk' | 'worklog', row: PmProject) {
 
 /* 行内更多操作：归档/恢复/导出收进下拉，避免操作列过挤 */
 
-interface MoreOption {
+/**
+ * 20261129：必须用 type 别名而不是 interface ——
+ * naive-ui 的 MenuOptionSharedPart 带 [key: string]: unknown 索引签名，
+ * interface 没有隐式索引签名，赋给 DropdownMixedOption[] 会报 TS2322。
+ */
+type MoreOption = {
   label: string;
   key: string;
-}
+};
 
 function moreOptions(row: PmProject): MoreOption[] {
   const opts: MoreOption[] = [];
@@ -450,7 +455,7 @@ function onReviewed() {
                       <NDropdown
                         trigger="click"
                         :options="moreOptions(row)"
-                        @select="(k: string) => onMoreSelect(k, row)"
+                        @select="(k: string | number) => onMoreSelect(String(k), row)"
                       >
                         <NButton
                           size="tiny"

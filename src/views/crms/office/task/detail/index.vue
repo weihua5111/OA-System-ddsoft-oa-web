@@ -477,7 +477,11 @@ onMounted(() => {
             >
               上传附件
             </NButton>
-            <NButton v-if="allowed('unfinish') && hasAuth(TASK_PERMS.edit.code)" size="small" @click="openFinish('unfinished')">
+            <NButton
+              v-if="allowed('unfinish') && hasAuth(TASK_PERMS.edit.code)"
+              size="small"
+              @click="openFinish('unfinished')"
+            >
               未能完成
             </NButton>
             <NButton v-if="allowed('cancel') && hasAuth(TASK_PERMS.edit.code)" size="small" @click="handleCancel">
@@ -486,7 +490,12 @@ onMounted(() => {
             <NButton v-if="allowed('edit') && hasAuth(TASK_PERMS.edit.code)" size="small" @click="formShow = true">
               编辑任务
             </NButton>
-            <NButton v-if="allowed('remove') && hasAuth(TASK_PERMS.remove.code)" size="small" type="error" @click="handleRemove">
+            <NButton
+              v-if="allowed('remove') && hasAuth(TASK_PERMS.remove.code)"
+              size="small"
+              type="error"
+              @click="handleRemove"
+            >
               删除任务
             </NButton>
           </NSpace>
@@ -506,7 +515,8 @@ onMounted(() => {
             <!-- 20261123-chenweihua：四字段接真值（此前写死 — / — / 准时 / 系统消息） -->
             <NDescriptionsItem label="紧要程度">{{ formatCrmText(task?.priority) }}</NDescriptionsItem>
             <NDescriptionsItem label="关联业务">{{ formatCrmText(task?.bizName) }}</NDescriptionsItem>
-            <NDescriptionsItem label="任务描述" :span="2">{{ formatCrmText(task?.content) }}</NDescriptionsItem>
+            <NDescriptionsItem label="任务内容" :span="2">{{ formatCrmText(task?.content) }}</NDescriptionsItem>
+            <NDescriptionsItem label="备注" :span="2">{{ formatCrmText(task?.remark) }}</NDescriptionsItem>
             <NDescriptionsItem label="负责人员">{{ formatCrmText(task?.ownerName) }}</NDescriptionsItem>
             <NDescriptionsItem label="参与人员">{{ participantsText }}</NDescriptionsItem>
             <NDescriptionsItem label="任务提醒">{{ formatCrmText(task?.remindType) }}</NDescriptionsItem>
@@ -533,7 +543,12 @@ onMounted(() => {
         <section v-if="task?.attachments?.length" class="crm-task-detail__section">
           <h3 class="crm-task-detail__section-title">相关附件</h3>
           <NSpace v-if="canUploadAttachment" :size="8" class="crm-task-detail__attach-toolbar">
-            <NButton size="small" type="primary" :loading="attachmentUploading" @click="uploadRef?.openOpenFileDialog()">
+            <NButton
+              size="small"
+              type="primary"
+              :loading="attachmentUploading"
+              @click="uploadRef?.openOpenFileDialog()"
+            >
               上传附件
             </NButton>
           </NSpace>

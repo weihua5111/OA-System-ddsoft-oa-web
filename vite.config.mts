@@ -135,7 +135,7 @@ const injectBuildFingerprintPlugin = (fingerprint: string): Plugin => ({
   transformIndexHtml() {
     return [
       { tag: 'meta', attrs: { name: 'ddsoft-build', content: fingerprint }, injectTo: 'head' as const },
-      { tag: 'meta', attrs: { name: 'ddsoft-license', content: 'LicenseRef-DDSoft-2.2' }, injectTo: 'head' as const },
+      { tag: 'meta', attrs: { name: 'ddsoft-license', content: 'LicenseRef-SiRuan-Open-1.0' }, injectTo: 'head' as const },
       { tag: 'meta', attrs: { name: 'ddsoft-copyright', content: '广东思软信息科技有限公司' }, injectTo: 'head' as const }
     ];
   }

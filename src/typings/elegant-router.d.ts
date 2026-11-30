@@ -353,6 +353,7 @@ declare module "@elegant-router/types" {
     "collab-task_views_list": "/collab-task/views/list";
     "collab-task_views_mindmap": "/collab-task/views/mindmap";
     "collab-task_workbench": "/collab-task/workbench";
+    "collab-task_workbench-next": "/collab-task/workbench-next";
     "collab-task_workload": "/collab-task/workload";
     "community": "/community";
     "community_community": "/community/community";
@@ -394,6 +395,7 @@ declare module "@elegant-router/types" {
     "crm_task": "/crm/task";
     "crm_work-order": "/crm/work-order";
     "crms": "/crms";
+    "crms_advanced": "/crms/advanced";
     "crms_approval": "/crms/approval";
     "crms_approval_list": "/crms/approval/list";
     "crms_config": "/crms/config";
@@ -403,6 +405,7 @@ declare module "@elegant-router/types" {
     "crms_contact": "/crms/contact";
     "crms_contact_detail": "/crms/contact/detail";
     "crms_contact_list": "/crms/contact/list";
+    "crms_contract": "/crms/contract";
     "crms_customer": "/crms/customer";
     "crms_customer_detail": "/crms/customer/detail";
     "crms_customer_filter": "/crms/customer/filter";
@@ -463,6 +466,8 @@ declare module "@elegant-router/types" {
     "crms_order": "/crms/order";
     "crms_order_detail": "/crms/order/detail";
     "crms_order_list": "/crms/order/list";
+    "crms_project": "/crms/project";
+    "crms_purchase": "/crms/purchase";
     "crms_record": "/crms/record";
     "crms_record_call": "/crms/record/call";
     "crms_record_export": "/crms/record/export";
@@ -471,6 +476,7 @@ declare module "@elegant-router/types" {
     "crms_request": "/crms/request";
     "crms_request_detail": "/crms/request/detail";
     "crms_request_list": "/crms/request/list";
+    "crms_service": "/crms/service";
     "crms_stat": "/crms/stat";
     "crms_stat_customer": "/crms/stat/customer";
     "crms_stat_performance": "/crms/stat/performance";
@@ -1558,6 +1564,7 @@ declare module "@elegant-router/types" {
     | "collab-task_views_kanban"
     | "collab-task_views_list"
     | "collab-task_views_mindmap"
+    | "collab-task_workbench-next"
     | "collab-task_workbench"
     | "collab-task_workload"
     | "crm_advanced"
@@ -1584,12 +1591,14 @@ declare module "@elegant-router/types" {
     | "crm_statistics"
     | "crm_task"
     | "crm_work-order"
+    | "crms_advanced"
     | "crms_approval_list"
     | "crms_config_message"
     | "crms_config_notice"
     | "crms_config_product"
     | "crms_contact_detail"
     | "crms_contact_list"
+    | "crms_contract"
     | "crms_customer_detail"
     | "crms_customer_filter"
     | "crms_customer_list"
@@ -1640,12 +1649,15 @@ declare module "@elegant-router/types" {
     | "crms_opportunity_quote_select"
     | "crms_order_detail"
     | "crms_order_list"
+    | "crms_project"
+    | "crms_purchase"
     | "crms_record_call"
     | "crms_record_export"
     | "crms_record_import"
     | "crms_record_sms"
     | "crms_request_detail"
     | "crms_request_list"
+    | "crms_service"
     | "crms_stat_customer"
     | "crms_stat_performance"
     | "crms_stat_process"

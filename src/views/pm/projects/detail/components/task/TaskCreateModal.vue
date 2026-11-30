@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // 20261127-chenweihua：新建任务弹窗——标题必填，父任务用树选择（层级上限由后端校验）。
-import { reactive, ref, watch } from 'vue';
+import { nextTick, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules, TreeSelectOption } from 'naive-ui';
 import { pmTaskApi } from '@/service/api/pm';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import type { PmConfig, PmTask } from '@/types/api/pm';
 import { PRIORITY_OPTIONS, errMsg, itemTypeOptions } from './taskShared';
@@ -74,6 +75,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.task-create-modal'));
     return;
   }
   if (form.plannedStart && form.plannedEnd && form.plannedStart > form.plannedEnd) {

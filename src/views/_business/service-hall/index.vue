@@ -31,6 +31,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { NTab, NTabs } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { onTabChange, syncTabsBar } from '@/composables/use-line-tabs';
+import { rafThrottle } from '@/utils/raf-throttle';
 
 defineOptions({ name: 'ServiceHall' });
 
@@ -521,6 +522,9 @@ function handleScroll() {
   activeSection.value = current;
 }
 
+// 滚动回调里遍历锚点读 getBoundingClientRect，按帧合并避免强制同步布局
+const onScrollThrottled = rafThrottle(handleScroll);
+
 /** 点击导航：在滚动容器内平滑滚动到对应区块 */
 function scrollToSection(id: string) {
   const el = hallRef.value;
@@ -569,14 +573,15 @@ function goAffairProgress() {
 
 onMounted(() => {
   // 滚动事件绑定在内部滚动容器上（而非 window）
-  hallRef.value?.addEventListener('scroll', handleScroll, { passive: true });
+  hallRef.value?.addEventListener('scroll', onScrollThrottled, { passive: true });
   handleScroll();
   // 启动轮播自动播放
   startCarousel();
 });
 
 onUnmounted(() => {
-  hallRef.value?.removeEventListener('scroll', handleScroll);
+  hallRef.value?.removeEventListener('scroll', onScrollThrottled);
+  onScrollThrottled.cancel();
   // 清理轮播定时器，避免内存泄漏
   stopCarousel();
 });

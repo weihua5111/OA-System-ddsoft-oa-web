@@ -1623,7 +1623,7 @@ onMounted(() => {
                       <div v-if="!eduFlag" class="file-upload-cell">
                         <NUpload
                           :action="uploadUrl"
-                          :before-upload="({ file }) => beforeUploadGuard(file)"
+                          :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                           :headers="uploadHeaders"
                           :data="{ direName: 'degree' }"
                           :show-file-list="false"
@@ -1932,7 +1932,7 @@ onMounted(() => {
       <div class="avatar-upload-container">
         <NUpload
           action="/api/fe/FileUploadServer/uploadFile"
-          :before-upload="({ file }) => beforeUploadGuard(file)"
+          :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
           :headers="uploadHeaders"
           :data="{ direName: 'avatar' }"
           :show-file-list="false"

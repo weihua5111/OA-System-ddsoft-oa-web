@@ -61,7 +61,10 @@ async function load() {
 
 onMounted(() => {
   load();
-  timer = window.setInterval(load, 5000);
+  // 大屏通常常显，但切到后台时仍跳过刷新
+  timer = window.setInterval(() => {
+    if (!document.hidden) load();
+  }, 5000);
 });
 onUnmounted(() => window.clearInterval(timer));
 </script>

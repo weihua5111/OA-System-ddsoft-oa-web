@@ -683,8 +683,6 @@ export interface FlowProfile {
   originalAngle?: number;
   /** 上下间距 */
   upAndDownSpacing?: number;
-  /** 流程名称（业务名） */
-  name?: string;
   /** 流水号 */
   sn?: string;
   /** 发起人登录账号 */
@@ -748,8 +746,6 @@ export interface FlowProfile {
   startFlag?: boolean;
   /** 当前用户登录名 */
   operName?: string;
-  /** 顶部宽度（px） */
-  headWith?: number;
   /** 发起人头像 */
   userPhoto?: string;
   /** 部门字段 */
@@ -2203,4 +2199,122 @@ export interface PhysicalTableOverviewRow {
   recordCount: number;
   activated: number;
   actuallyExists: boolean;
+}
+
+// 步骤设置批量保存 - 20261130-chenweihua：与后端 StepSettingSaveRequest 逐字段对齐。
+// 字段省略（undefined）表示不修改，后端 COALESCE 保留数据库原值。
+
+/** POST /workflow/step/setting/save 请求体 */
+export interface StepSettingSaveRequest {
+  modelId: string;
+  /** 后端已无对应字段，Jackson 静默丢弃；保留仅为兼容现有调用方 */
+  flowId?: string;
+  /** 后端 20261102 起删除顶层 procId，静默丢弃 */
+  procId?: string;
+  procVersion: number;
+  steps: StepSettingSaveStepPayload[];
+  /** 仅用于生成 If-Match 请求头，后端不从 body 读取 */
+  etag?: string;
+}
+
+/** 单步骤的扁平配置载荷；与后端 StepSettingSaveRequest.StepPayload 对齐 */
+export interface StepSettingSaveStepPayload {
+  /** 已存在配置主键，后端据此区分 update/insert；当前前端未下发 */
+  id?: number;
+  stepId: string;
+  stepName?: string;
+
+  // 意见框 / 评价
+  opinionName?: string;
+  opinionTip?: string;
+  opinionStyle?: string;
+  evaluateName?: string;
+  feedbackCopywriting?: string;
+  noticeTime?: number;
+
+  // 基本选项（0/1）
+  firstStep?: number;
+  showQuick?: number;
+  showAgree?: number;
+  showEvaluate?: number;
+  showFeedbackTime?: number;
+  enableNotice?: number;
+  showCustomLabel?: number;
+  showProcessStepChart?: number;
+  showPublicAtt?: number;
+  showOpinionEdit?: number;
+  backupOpinionAbled?: number;
+  showRelatedData?: number;
+  showAutographPhoto?: number;
+  showStartTime?: number;
+  showConsumeTime?: number;
+  showEditDelOption?: number;
+  opinionPosition?: number;
+  userSelectInDetail?: number;
+  requiredOption?: number;
+  requiredOpinion?: number;
+  agreeRequired?: number;
+  disagreeRequired?: number;
+  menuTypeId?: string;
+
+  // PC 样式 / 可见性
+  pcStepPosition?: string;
+  pcStepStyle?: string;
+  stepShow?: string;
+  stepAttShow?: string;
+  opinionShow?: string;
+  showStepList?: string;
+  showAttStepList?: string;
+  showOpinionStepList?: string;
+
+  // 限时设置
+  limitTime?: number;
+  limitTimeCalMode?: string;
+  reminderTime?: number;
+  reminderNumber?: number;
+  reminderInterval?: number;
+  nextStepUser?: number;
+  allStepUser?: number;
+  flowSponsor?: number;
+  assignStepUser?: number;
+  assignUser?: number;
+  assignStepUserModel?: string;
+  assignUserList?: string;
+  weekDayExclude?: string;
+  autoUserList?: string;
+  timeoutFeedbackUserList?: string;
+  noticeExpression?: string;
+  timeoutNoticeExpression?: string;
+
+  // 效率 / 附件权限 / 图标
+  efficiencyConfig?: string;
+  publicAttAuthority?: string;
+  iconType?: number;
+  iconImgurl?: string;
+  iconImgurl2?: string;
+  iconImgurl3?: string;
+
+  // 各 Tab 配置（JSON 字符串）
+  buttonConfig?: string;
+  userConfig?: string;
+  defaultForm?: string;
+  defaultVersion?: string;
+  formConfig?: string;
+  automationConfig?: string;
+  attachConfig?: string;
+  collaborationConfig?: string;
+  storageConfig?: string;
+  dataOperationConfig?: string;
+  ledgerConfig?: string;
+  operationConfig?: string;
+  kanbanConfig?: string;
+  splicingConfig?: string;
+  startEventConfig?: string;
+}
+
+/** POST /workflow/step/setting/save 响应体 */
+export interface StepSettingSaveResponse {
+  savedStepIds: string[];
+  latestUpdatedAt: number;
+  newEtag: string;
 }

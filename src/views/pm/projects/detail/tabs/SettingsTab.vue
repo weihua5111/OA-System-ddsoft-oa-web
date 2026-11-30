@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 20261127-chenweihua：设置——基本信息（乐观锁 version）/阶段关口/自动化规则/危险区
-import { inject, ref, watch } from 'vue';
+import { inject, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmProjectApi } from '@/service/api/pm';
 import { usePmStore } from '@/store';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import type { PmProject } from '@/types/api/pm';
 import StagePanel from '../components/StagePanel.vue';
 import RulePanel from '../components/RulePanel.vue';
@@ -109,6 +110,7 @@ async function saveBasic() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.settings'));
     return;
   }
   if (!project.value) return;

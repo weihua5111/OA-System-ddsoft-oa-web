@@ -35,7 +35,8 @@ const loading = ref(false);
 const fileInfo = ref<any>(null);
 const error = ref<string | null>(null);
 
-const currentFileId = computed(() => props.fileId || route.query.fileId);
+// route.query.fileId 可能是 string | string[] | null，统一收敛成 string
+const currentFileId = computed(() => String(props.fileId || route.query.fileId || ''));
 
 const isCollected = computed(() => fileInfo.value?.collectType === 1);
 

@@ -198,6 +198,12 @@ interface Props {
   getStepFormFields?: (stepId: string, formId: string) => Promise<{ label: string; value: string }[]>;
   /** 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion */
   procVersion?: number;
+  /**
+   * 20261130-chenweihua：紧凑单行模式。
+   * 协同工作「指定会签经办人提交」直接复用本组件经办人行的全部类型/选择器，
+   * 只保留一条经办人规则（隐藏主办人、抄送人、选项设置及增删按钮）。
+   */
+  compact?: boolean;
 }
 
 const message = useMessage();
@@ -498,6 +504,29 @@ const stepUserGroupDefine = [
   { label: '条件用户', value: 'conditionUser' }
 ];
 
+/** 需要选择「步骤」的用户类型：20261130 补齐抄送人/上级三种，原实现只认主办/经办 */
+const STEP_REF_TYPES = ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'];
+
+/** 完全无需配置值、运行时按规则自动取人的类型 */
+const AUTO_TYPES = [
+  'flowStarter',
+  'starterSuperior',
+  'starterDeptHead',
+  'starterDeptDeputyHead',
+  'starterDeptClerk'
+];
+
+/** 无需配置值（按规则自动取人）的类型：清空按钮无意义 */
+const NO_VALUE_TYPES = [
+  'flowStarter',
+  'starterSuperior',
+  'starterDeptHead',
+  'starterDeptDeputyHead',
+  'starterDeptClerk',
+  'stepformUser',
+  'conditionUser'
+];
+
 /** userTypeList - 条件用户的人员类型选项 - 【对齐旧tr: userTypeList】 */
 const userTypeList = [
   { label: '指定人', value: 'user' },
@@ -512,7 +541,12 @@ const userTypeList = [
   { label: '指定步骤经办人', value: 'stepParticipant' },
   { label: '指定步骤抄送人', value: 'ccUser' },
   { label: '指定步骤主办人上级', value: 'sponsorSuperior' },
-  { label: '指定步骤抄送人上级', value: 'ccSuperior' }
+  { label: '指定步骤抄送人上级', value: 'ccSuperior' },
+  // 20261130-chenweihua：与主类型下拉保持一致，条件用户命中后也能选发起人系人员
+  { label: '发起人上级', value: 'starterSuperior' },
+  { label: '发起人部门负责人', value: 'starterDeptHead' },
+  { label: '发起人部门副负责人', value: 'starterDeptDeputyHead' },
+  { label: '发起人部门文员', value: 'starterDeptClerk' }
 ];
 
 /** 表达式运算符选项 - 【对齐旧tr: operators】 */
@@ -676,6 +710,33 @@ function cloneUserItem(item: any): any {
 }
 
 /**
+ * 20261130-chenweihua：切换用户类型时清掉上一类型残留的配置字段。
+ * 原实现只清 userName + 人员数组，从「指定表单字段」切到「指定人」时
+ * stepId/formId/formFieldId/userType/userList/conditionUserList 仍随配置落库，
+ * 运行时按新类型解析会误用旧值；这里统一重置全部类型相关字段。
+ */
+function resetTypeFields(item: any, nameKey: string, valueKey: string) {
+  if (!item) return;
+  item[nameKey] = '';
+  item[valueKey] = [];
+  item.deptType = 1;
+  item.stepId = '';
+  item.formId = '';
+  item.formFieldId = '';
+  item.formList = [];
+  item.formFieldList = [];
+  item.userType = '';
+  item.userName = '';
+  item.userList = [];
+  item.userStepId = '';
+  item.userFormId = '';
+  item.userFormFieldId = '';
+  item.userFormList = [];
+  item.userFormFieldList = [];
+  item.conditionUserList = undefined;
+}
+
+/**
  * 更新配置并通知父组件。
  * 20261126-chenweihua：父组件 ProcessDefSet 保存时只读本 emit 写入的 stepUserConfigs 缓存，
  * 不会回调面板取值 —— 因此模板里每个控件的改动都必须显式调用本函数
@@ -786,16 +847,9 @@ function clearSponsor(index: number | string) {
     sponsorList.value = [{ sponsorUserGroup: 'user', sponsorUserName: '', sponsor: [], deptType: 1 }];
   } else {
     const item = sponsorList.value[index];
-    if (item) {
-      const userGroup = item.sponsorUserGroup;
-      if (['stepSponsor', 'stepParticipant', 'role', 'position'].includes(userGroup)) {
-        item.sponsorUserName = '';
-        item.sponsorUserName = undefined as any;
-      } else {
-        item.sponsorUserName = '';
-      }
-      item.sponsor = [];
-    }
+    // 20261130-chenweihua：不再把名称字段置 undefined（与 string 类型定义冲突），
+    // 并清掉类型切换后的全部残留字段
+    resetTypeFields(item, 'sponsorUserName', 'sponsor');
   }
   updateConfig();
 }
@@ -815,13 +869,15 @@ function setSponsor(index: number) {
     searchUserType.value = 'sponsor';
     searchIndex.value = index;
     deptSelectorVisible.value = true;
-  } else if (['stepSponsor', 'stepParticipant', 'role', 'position'].includes(userGroup)) {
+  } else if (
+    ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior', 'role', 'position'].includes(
+      userGroup
+    )
+  ) {
     // 20261126-chenweihua：对齐旧tr setSponsor —— sponsor 恒为数组，单选值要包一层；
-    // 同时防 undefined：JSON.stringify(undefined) 返回 undefined，JSON.parse 会直接抛异常
-    item.sponsor =
-      item.sponsorUserName === undefined || item.sponsorUserName === null
-        ? []
-        : [JSON.parse(JSON.stringify(item.sponsorUserName))];
+    // 20261130-chenweihua：补齐抄送/上级三种步骤类型，并防 undefined 直接 parse
+    const v = item.sponsorUserName;
+    item.sponsor = v === undefined || v === null || v === '' ? [] : [cloneUserItem(v)];
   }
   // 20261126-chenweihua：父组件保存只取 emit 缓存，步骤/角色/职位分支原来漏调 updateConfig，改动保存即丢
   updateConfig();
@@ -840,11 +896,15 @@ function setSponsorUserGroup(index: number) {
   } else if (userGroup === 'position') {
     fetchPositionList();
   } else if (userGroup === 'conditionUser') {
-    if (!item.conditionUserList) {
-      item.conditionUserList = [{ type: 1 }];
-    }
+    fetchRoleList();
   }
   clearSponsor(index);
+  // clearSponsor 会重置全部类型字段，条件用户要在清空后再建首条规则；
+  // 20261130-chenweihua：补规则后必须再次 emit，否则清空的快照先落库、条件行丢失。
+  if (item.sponsorUserGroup === 'conditionUser') {
+    item.conditionUserList = [{ type: 1 }];
+    updateConfig();
+  }
 }
 
 /** 复制主办人 - 【对齐旧tr: copyUsers(sponsor)】 */
@@ -921,26 +981,21 @@ function deleteConditionUser(listType: string, index: number, cIndex: number) {
 
 /** 设置条件用户类型 - 【对齐旧tr: setConditionUserType】 */
 function setConditionUserType(listType: string, index: number) {
-  if (listType === 'sponsorList') {
-    const item = sponsorList.value[index];
-    if (item && item.userType === 'conditionUser') {
-      if (!item.conditionUserList) {
-        item.conditionUserList = [{ type: 1 }];
-      }
-    }
-  } else if (listType === 'participantList') {
-    const item = participantList.value[index];
-    if (item && item.userType === 'conditionUser') {
-      if (!item.conditionUserList) {
-        item.conditionUserList = [{ type: 1 }];
-      }
-    }
-  } else if (listType === 'copyList') {
-    const item = copyList.value[index];
-    if (item && item.userType === 'conditionUser') {
-      if (!item.conditionUserList) {
-        item.conditionUserList = [{ type: 1 }];
-      }
+  const list =
+    listType === 'sponsorList' ? sponsorList.value : listType === 'copyList' ? copyList.value : participantList.value;
+  const item = list[index];
+  if (item) {
+    // 20261130-chenweihua：切换「人员为」类型时清掉上一次选的人/部门/步骤，
+    // 否则旧 userName 会残留并被新类型的下拉当作 value 匹配，保存后口径错乱
+    item.userName = '';
+    item.userList = [];
+    item.userStepId = '';
+    item.userFormId = '';
+    item.userFormFieldId = '';
+    item.userFormList = [];
+    item.userFormFieldList = [];
+    if (item.userType === 'conditionUser' && !item.conditionUserList) {
+      item.conditionUserList = [{ type: 1 }];
     }
   }
   updateConfig();
@@ -948,17 +1003,7 @@ function setConditionUserType(listType: string, index: number) {
 
 /** 清空经办人 - 【对齐旧tr: clearParticipants】 */
 function clearParticipants(index: number) {
-  const item = participantList.value[index];
-  if (item) {
-    const userGroup = item.partnerUserGroup;
-    if (['stepSponsor', 'stepParticipant', 'role', 'position'].includes(userGroup)) {
-      item.participantUserName = '';
-      item.participantUserName = undefined as any;
-    } else {
-      item.participantUserName = '';
-    }
-    item.participants = [];
-  }
+  resetTypeFields(participantList.value[index], 'participantUserName', 'participants');
   updateConfig();
 }
 
@@ -977,8 +1022,13 @@ function setParticipants(index: number) {
     searchUserType.value = 'participants';
     searchIndex.value = index;
     deptSelectorVisible.value = true;
-  } else if (['stepSponsor', 'stepParticipant', 'role', 'position'].includes(userGroup)) {
-    item.participants = JSON.parse(JSON.stringify(item.participantUserName));
+  } else if (
+    ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior', 'role', 'position'].includes(
+      userGroup
+    )
+  ) {
+    // 20261130-chenweihua：clearParticipants 会把名称置空，直接 parse(undefined) 会抛异常
+    item.participants = item.participantUserName ? cloneUserItem(item.participantUserName) : [];
   }
   updateConfig();
 }
@@ -996,11 +1046,13 @@ function setPartnerUserGroup(index: number) {
   } else if (userGroup === 'position') {
     fetchPositionList();
   } else if (userGroup === 'conditionUser') {
-    if (!item.conditionUserList) {
-      item.conditionUserList = [{ type: 1 }];
-    }
+    fetchRoleList();
   }
   clearParticipants(index);
+  if (item.partnerUserGroup === 'conditionUser') {
+    item.conditionUserList = [{ type: 1 }];
+    updateConfig();
+  }
 }
 
 /** 添加经办人 - 【对齐旧tr: copyUsers(participant)】 */
@@ -1024,17 +1076,7 @@ function deleteParticipant(index: number) {
 
 /** 清空抄送人 - 【对齐旧tr: clearCopy】 */
 function clearCopy(index: number) {
-  const item = copyList.value[index];
-  if (item) {
-    const userGroup = item.copyUserGroup;
-    if (['stepSponsor', 'stepParticipant', 'role', 'position'].includes(userGroup)) {
-      item.copyUserName = '';
-      item.copyUserName = undefined as any;
-    } else {
-      item.copyUserName = '';
-    }
-    item.copy = [];
-  }
+  resetTypeFields(copyList.value[index], 'copyUserName', 'copy');
   updateConfig();
 }
 
@@ -1053,8 +1095,12 @@ function setCopy(index: number) {
     searchUserType.value = 'copy';
     searchIndex.value = index;
     deptSelectorVisible.value = true;
-  } else if (['stepSponsor', 'stepParticipant', 'role', 'position'].includes(userGroup)) {
-    item.copy = JSON.parse(JSON.stringify(item.copyUserName));
+  } else if (
+    ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior', 'role', 'position'].includes(
+      userGroup
+    )
+  ) {
+    item.copy = item.copyUserName ? cloneUserItem(item.copyUserName) : [];
   }
   updateConfig();
 }
@@ -1074,11 +1120,13 @@ function setCopyUserGroup(index: number) {
   } else if (userGroup === 'position') {
     fetchPositionList();
   } else if (userGroup === 'conditionUser') {
-    if (!item.conditionUserList) {
-      item.conditionUserList = [{ type: 1 }];
-    }
+    fetchRoleList();
   }
   clearCopy(index);
+  if (item.copyUserGroup === 'conditionUser') {
+    item.conditionUserList = [{ type: 1 }];
+    updateConfig();
+  }
 }
 
 /** 添加抄送人 - 【对齐旧tr: copyUsers(copy)】 */
@@ -1647,7 +1695,7 @@ defineExpose({
   <div class="user-config-panel">
     <NSpace vertical :size="16">
       <!-- 主办人设置 - 【对齐旧tr: sponsorList 1461-2066行】 -->
-      <NCard size="small">
+      <NCard v-if="!compact" size="small">
         <template #header>
           <span style="display: flex; align-items: center">
             主办人设置
@@ -1700,6 +1748,9 @@ defineExpose({
               filterable
               @update:value="() => setSponsorUserGroup(index)"
             />
+            <span v-if="AUTO_TYPES.includes(item.sponsorUserGroup)" style="margin-left: 8px; color: #999">
+              按流程规则自动取人，无需选择
+            </span>
 
             <!-- 指定人 - 用户选择器 -->
             <NInput
@@ -1757,7 +1808,7 @@ defineExpose({
 
             <!-- 步骤主办人/步骤经办人 - 步骤选择器 -->
             <NSelect
-              v-if="['stepSponsor', 'stepParticipant'].includes(item.sponsorUserGroup)"
+              v-if="STEP_REF_TYPES.includes(item.sponsorUserGroup)"
               v-model:value="item.sponsorUserName"
               :options="stepOptions"
               placeholder="请选择步骤"
@@ -1828,17 +1879,7 @@ defineExpose({
 
             <!-- 清空按钮 - 特定类型不显示 -->
             <NButton
-              v-if="
-                ![
-                  'flowStarter',
-                  'starterSuperior',
-                  'starterDeptHead',
-                  'starterDeptDeputyHead',
-                  'starterDeptClerk',
-                  'stepformUser',
-                  'conditionUser'
-                ].includes(item.sponsorUserGroup)
-              "
+              v-if="!NO_VALUE_TYPES.includes(item.sponsorUserGroup)"
               type="warning"
               size="small"
               style="margin-left: 8px"
@@ -2283,8 +2324,9 @@ defineExpose({
       <NCard size="small">
         <template #header>
           <span style="display: flex; align-items: center">
-            经办人设置
+            {{ compact ? '指定提交人' : '经办人设置' }}
             <NCheckbox
+              v-if="!compact"
               :checked="checkParticipantUser"
               style="margin-left: 16px"
               @update:checked="
@@ -2315,6 +2357,9 @@ defineExpose({
             filterable
             @update:value="() => setPartnerUserGroup(index)"
           />
+          <span v-if="AUTO_TYPES.includes(item.partnerUserGroup)" style="margin-left: 8px; color: #999">
+            按流程规则自动取人，无需选择
+          </span>
 
           <!-- 指定人 - 用户选择器 -->
           <NInput
@@ -2372,7 +2417,7 @@ defineExpose({
 
           <!-- 步骤主办人/步骤经办人 - 步骤选择器 -->
           <NSelect
-            v-if="['stepSponsor', 'stepParticipant'].includes(item.partnerUserGroup)"
+            v-if="STEP_REF_TYPES.includes(item.partnerUserGroup)"
             v-model:value="item.participantUserName"
             :options="stepOptions"
             placeholder="请选择步骤"
@@ -2446,7 +2491,7 @@ defineExpose({
 
           <!-- 清空按钮 -->
           <NButton
-            v-if="!['flowStarter', 'starterSuperior', 'stepformUser', 'conditionUser'].includes(item.partnerUserGroup)"
+            v-if="!NO_VALUE_TYPES.includes(item.partnerUserGroup)"
             type="warning"
             size="small"
             style="margin-left: 8px"
@@ -2844,6 +2889,7 @@ defineExpose({
           <!-- 【对齐旧tr: 2654-2664行 - 经办人加号始终显示，减号仅在participantList.length > 1时显示】 -->
           <!-- 添加/删除经办人 - 【对齐旧tr: copyUsers('participant'), deleteUsers(pIndex, 'participant')】 -->
           <Icon
+            v-if="!compact"
             icon="ant-design:plus-circle-outlined"
             class="clickable-icon"
             style="margin-left: 8px; color: #18a058; font-size: 18px"
@@ -2851,7 +2897,7 @@ defineExpose({
             @click="addParticipant"
           />
           <Icon
-            v-if="participantList.length > 1"
+            v-if="!compact && participantList.length > 1"
             aria-hidden="true"
             icon="ant-design:minus-circle-outlined"
             class="clickable-icon"
@@ -2862,7 +2908,7 @@ defineExpose({
       </NCard>
 
       <!-- 抄送人设置 - 【对齐旧tr: copyList 2668-3265行】 -->
-      <NCard size="small">
+      <NCard v-if="!compact" size="small">
         <template #header>
           <span style="display: flex; align-items: center">
             抄送人设置
@@ -2898,6 +2944,9 @@ defineExpose({
             filterable
             @update:value="() => setCopyUserGroup(index)"
           />
+          <span v-if="AUTO_TYPES.includes(item.copyUserGroup)" style="margin-left: 8px; color: #999">
+            按流程规则自动取人，无需选择
+          </span>
 
           <!-- 指定人 - 用户选择器 -->
           <NInput
@@ -2953,7 +3002,7 @@ defineExpose({
 
           <!-- 步骤主办人/步骤经办人 -->
           <NSelect
-            v-if="['stepSponsor', 'stepParticipant'].includes(item.copyUserGroup)"
+            v-if="STEP_REF_TYPES.includes(item.copyUserGroup)"
             v-model:value="item.copyUserName"
             :options="stepOptions"
             placeholder="请选择步骤"
@@ -3027,11 +3076,7 @@ defineExpose({
 
           <!-- 清空按钮 -->
           <NButton
-            v-if="
-              !['flowStarter', 'starterSuperior', 'stepformUser', 'stepformDept', 'conditionUser'].includes(
-                item.copyUserGroup
-              )
-            "
+            v-if="!NO_VALUE_TYPES.includes(item.copyUserGroup)"
             type="warning"
             size="small"
             style="margin-left: 8px"
@@ -3445,7 +3490,7 @@ defineExpose({
       </NCard>
 
       <!-- 选项设置 - 【对齐旧tr: 3266-3297行】 -->
-      <NCard title="选项设置" size="small">
+      <NCard v-if="!compact" title="选项设置" size="small">
         <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
           <NFormItem label="允许自选发送人:" :show-feedback="false" label-placement="left">
             <NCheckbox :checked="allowSelectUser" @update:checked="setAllowSelectUser">允许自选发送人</NCheckbox>

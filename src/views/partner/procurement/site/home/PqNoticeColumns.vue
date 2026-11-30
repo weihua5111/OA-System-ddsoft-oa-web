@@ -100,7 +100,7 @@ const sideServices: ServiceEntry[] = [
 
 /** 并入服务面板的快捷入口：访客先登录，已登录直达对应工作台 */
 // 20261116-chenweihua：icon/tone 供图标块取色（--sc 派生），图标名均已在离线图标包内
-const quickEntries = computed(() => [
+const quickEntries = computed<ServiceEntry[]>(() => [
   {
     label: '招标',
     desc: '查看招标公告',

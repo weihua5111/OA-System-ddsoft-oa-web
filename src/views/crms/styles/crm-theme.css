@@ -60,10 +60,10 @@
   --crm-form-column-gap: 20px;
   --crm-form-row-gap: 14px;
 
-  /* 字号：小字号 + 标题负字距 */
-  --crm-font-title-size: 17px;
-  --crm-font-title-line: 24px;
-  --crm-font-title-weight: 600;
+  /* 字号：列表页统一为 20px 标题 + 14px 说明/表格（以客户列表为基准） */
+  --crm-font-title-size: 20px;
+  --crm-font-title-line: 28px;
+  --crm-font-title-weight: 700;
   --crm-font-section-size: 14px;
   --crm-font-section-line: 20px;
   --crm-font-section-weight: 600;
@@ -436,4 +436,125 @@ html.dark {
  */
 .crm-form-grid .n-form-item-label__asterisk {
   margin-right: 2px;
+}
+
+/**
+ * 20261130：所有列表页表头/单元格字号统一（基准：/crms/customer/list）。
+ * 标题由 --crm-font-title-size 统一为 20px；表格固定 14px。
+ * 这里带 !important 是因为部分页面还留着 scoped 的旧字号，会压过全局规则。
+ */
+.crms-app .n-data-table-th {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--crm-text-secondary) !important;
+}
+
+.crms-app .n-data-table-td {
+  font-size: 14px !important;
+}
+
+/**
+ * 20261130：列表筛选条默认收起（规范见 docs/20261108-可折叠搜索筛选条实现指南.md）。
+ * 由 shell/useAutoCollapsibleFilters.ts 自动给筛选行加按钮和类名。
+ */
+.crms-app .crm-filter-auto-collapsed {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 只折叠搜索条件；新建/导出等操作按钮不带这个类名，收起时照常显示 */
+.crms-app .crm-filter-auto-collapsed > .crm-filter-auto-foldable {
+  display: none !important;
+}
+
+.crms-app .crm-filter-auto-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 8px;
+  color: inherit;
+  cursor: pointer;
+  background-color: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.crms-app .crm-filter-auto-toggle:hover {
+  color: rgb(var(--primary-color, 0 122 255));
+  border-color: rgb(var(--primary-color, 0 122 255) / 0.35);
+}
+
+.crms-app .crm-filter-auto-toggle:focus-visible {
+  outline: 1px solid rgb(var(--primary-color, 0 122 255));
+  outline-offset: -1px;
+}
+
+.crms-app .crm-filter-auto-toggle.is-open {
+  color: rgb(var(--primary-color, 0 122 255));
+}
+
+.crms-app .crm-filter-auto-chevron {
+  display: inline-flex;
+  transition: transform 0.15s ease;
+}
+
+.crms-app .crm-filter-auto-toggle.is-open .crm-filter-auto-chevron {
+  transform: rotate(180deg);
+}
+
+.crms-app .crm-filter-auto-toggle.is-active {
+  position: relative;
+}
+
+.crms-app .crm-filter-auto-toggle.is-active::after {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  content: '';
+  background-color: rgb(var(--primary-color, 0 122 255));
+  border-radius: 50%;
+}
+
+/**
+ * 20261130：所有新建/编辑表单统一为「标签左置 + 一行三列」。
+ * 不管页面写的是 label-placement=top 还是默认，这里在 crms 域内统一收敛。
+ */
+.crms-app .n-form-item {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.crms-app .n-form-item-label {
+  flex: 0 0 96px;
+  max-width: 96px;
+  min-width: 96px;
+  padding-top: 4px;
+  white-space: nowrap;
+}
+
+.crms-app .n-form-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.crms-app .n-form .n-grid,
+.crms-app .crm-form-grid,
+.crms-app .crm-form-grid .n-tab-pane {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* 长文本字段仍占满整行 */
+.crms-app .crm-form-grid > .n-form-item:has(textarea),
+.crms-app .n-form .n-grid > .n-grid-item:has(textarea) {
+  grid-column: 1 / -1 !important;
 }

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // 20261127-chenweihua：立项评审弹窗——approved/rejected/hold 三结论，驳回必填意见（需求 §2.1）
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
 import { pmProjectApi } from '@/service/api/pm';
+import { focusFirstFormError } from '@/views/pm/composables/form-error';
 import { pmData } from './pm-data';
 
 const props = defineProps<{ show: boolean; projectId: string | null; projectName?: string }>();
@@ -37,6 +38,7 @@ async function submit() {
   try {
     await formRef.value?.validate();
   } catch {
+    nextTick(() => focusFirstFormError('.review-modal'));
     return;
   }
   submitting.value = true;

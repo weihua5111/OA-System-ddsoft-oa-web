@@ -7,9 +7,9 @@
  * 2. 配置数据链接、用户名、密码、数据库
  * 3. 测试数据库连接
  */
-import { defineOptions } from 'vue';
-import { reactive, ref, watch } from 'vue';
+import { defineOptions, reactive, ref, watch } from 'vue';
 import { NButton, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NText, useMessage } from 'naive-ui';
+import { fetchTestNewConnection } from '@/service/api/database';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false
@@ -41,7 +41,8 @@ interface FormData {
 
 // 状态定义
 
-const visible = ref(false);
+// 不与 props.visible 同名，避免 vue/no-dupe-keys 的模板键冲突
+const dialogVisible = ref(false);
 const confirmLoading = ref(false);
 
 // 连接状态: 0=未测试, 1=成功, 2=失败
@@ -59,14 +60,12 @@ const formData = reactive<FormData>({
 // 数据源选项
 const dataSourceOptions = [
   { label: 'Mysql', value: 'mysql' },
+  { label: 'PostgreSQL', value: 'postgresql' },
   { label: 'SQL Server', value: 'sqlService' },
   { label: 'Oracle', value: 'oracle' }
 ];
 
 // 方法定义
-
-// 当前编辑的字段索引
-const currentEditRecord: FormFieldItem | null = null;
 
 /**
  * 监听visible变化
@@ -74,11 +73,11 @@ const currentEditRecord: FormFieldItem | null = null;
 watch(
   () => props.visible,
   val => {
-    visible.value = val;
+    dialogVisible.value = val;
   }
 );
 
-watch(visible, val => {
+watch(dialogVisible, val => {
   emit('update:visible', val);
 });
 
@@ -99,6 +98,10 @@ function setData(data: any) {
   }
 }
 
+// 父组件通过模板 ref 直接调用 setData 回填配置、并写 visible 打开弹窗，必须显式暴露。
+// visible 是 dialogVisible 的兼容别名（expose 会 unwrap ref，赋值会写回 dialogVisible.value）。
+defineExpose({ setData, visible: dialogVisible });
+
 /**
  * 测试数据库连接
 
@@ -108,33 +111,26 @@ async function testConnect() {
   connectStatus.value = 0;
 
   try {
-    // TODO: 调用后端API测试连接
-    // const rst = await testDatabaseConnection({
-    //   drive: formData.dataSource,
-    //   url: formData.url,
-    //   name: formData.user,
-    //   password: formData.password,
-    //   dataName: formData.database
-    // });
-    //
-    // if (rst.data) {
-    //   connectStatus.value = 1;
-    // } else {
-    //   connectStatus.value = 2;
-    // }
-
-    // 模拟测试
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    if (formData.url && formData.database) {
+    // 20261130-chenweihua：改为真实连接测试，复用数据库管理模块 POST /database/conn/test。
+    // 不再用 setTimeout 模拟 —— 只要填了 URL 和库名就报成功，属于假可用。
+    const type = formData.dataSource === 'sqlService' ? 'sqlserver' : formData.dataSource;
+    const { data: result } = await fetchTestNewConnection({
+      type: type as 'mysql' | 'postgresql' | 'sqlserver' | 'oracle',
+      url: formData.url || undefined,
+      database: formData.database || undefined,
+      username: formData.user || undefined,
+      password: formData.password || undefined
+    });
+    if (result?.success) {
       connectStatus.value = 1;
-      message.success('连接成功');
+      message.success(result.message || '连接成功');
     } else {
       connectStatus.value = 2;
-      message.error('连接失败，请检查配置');
+      message.error(result?.message || '连接失败，请检查配置');
     }
-  } catch (e) {
+  } catch (e: any) {
     connectStatus.value = 2;
-    message.error('连接失败');
+    message.error(e?.message || '连接失败');
   } finally {
     confirmLoading.value = false;
   }
@@ -158,7 +154,7 @@ function cancel() {
 }
 
 function onClose() {
-  visible.value = false;
+  dialogVisible.value = false;
   emit('onClose');
   emit('update:visible', false);
 }
@@ -166,7 +162,7 @@ function onClose() {
 
 <template>
   <NModal
-    v-model:show="visible"
+    v-model:show="dialogVisible"
     title="数据库连接配置"
     preset="card"
     :mask-closable="false"

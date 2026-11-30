@@ -72,8 +72,8 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
 
   const socialHtml = socialIconsHtml(cfg);
 
-  // 20261019-chenweihua：「技术支持」从页脚写死项改为可配置
-  const techSupport = techSupportHtml(cfg.techSupportText, cfg.techSupportLink);
+  // LICENSE 第 2 条：该标识为许可强制项，文案与点击绑定硬编码，不读任何配置。
+  const techSupport = techSupportHtml();
   const footerLinksHtml = joinFooterLinks(
     [
       techSupport,
@@ -244,20 +244,14 @@ export function renderStaticHtml(cfg: LoginTemplateConfig): string {
         </div>
         <div class="footer">
           <span>{{ config.footerText }}</span>
-          <template v-if="config.techSupportText?.trim()">
-            <span class="footer-sep">·</span>
-            <a
-              v-if="config.techSupportLink?.trim()"
-              :href="config.techSupportLink"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="footer-link"
-              @click.prevent="openTechSupportDialog()"
-            >
-              {{ config.techSupportText }}
-            </a>
-            <span v-else class="footer-link" @click="openTechSupportDialog()">{{ config.techSupportText }}</span>
-          </template>
+          <span class="footer-sep">·</span>
+          <!--
+            【许可强制标识 · LICENSE 第 2 条】
+            本行文案「技术支持」与下面的点击绑定为硬编码，不属于可配置项，也不是占位文案。
+            删除、注释、条件隐藏、替换文案或改绑事件，均属未按《思软开放许可协议 1.0》授权使用；
+            确需移除的，须事先取得著作权人书面授权并支付授权费用（LICENSE 第 2.6 条）。
+          -->
+          <span class="footer-link" @click="openTechSupportDialog()">技术支持</span>
           <template v-if="config.footerLinks?.length">
             <!-- 20261019-chenweihua-Vue 3 编译器要求 v-for 的 key 落在 <template> 上，而本仓 eslint 仍是 Vue 2 遗留规则 vue/no-v-for-template-key，两者互斥；此处按 Vue 3 正确写法并屏蔽该行规则 -->
             <!-- eslint-disable-next-line vue/no-v-for-template-key -->

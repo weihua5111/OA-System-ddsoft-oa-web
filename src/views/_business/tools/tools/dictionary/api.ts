@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { clearDictCache } from '@/utils/dict-cache';
 
 /** 字典项接口 */
 export interface DictionaryItem {
@@ -68,6 +69,9 @@ export function fetchCreateDictionary(data: Partial<DictionaryItem>) {
     url: '/system/dict/data',
     method: 'post',
     data
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }
 
@@ -77,6 +81,9 @@ export function fetchUpdateDictionary(data: Partial<DictionaryItem>) {
     url: '/system/dict/data',
     method: 'put',
     data
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }
 
@@ -85,6 +92,9 @@ export function fetchDeleteDictionary(id: number) {
   return request<boolean>({
     url: `/system/dict/data/${id}`,
     method: 'delete'
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }
 
@@ -93,5 +103,8 @@ export function fetchBatchDeleteDictionary(ids: number[]) {
   return request<boolean>({
     url: `/system/dict/data/${ids.join(',')}`,
     method: 'delete'
+  }).then(res => {
+    clearDictCache();
+    return res;
   });
 }

@@ -18,6 +18,8 @@ export interface MenuType {
   choose?: number;
   /** isDefault：后端 MenuCompatController 返回的 isDefault 字符串字段 */
   isDefault?: string;
+  /** 本地图标样式：'0' 左侧 / '1' 右侧（前端启动器用） */
+  iconLocal?: string | number;
   /** 排序号 */
   sort?: number;
   sortOrder?: number;
