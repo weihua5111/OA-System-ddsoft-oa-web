@@ -1,9 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "include": [
-    "src/views/partner/procurement/suppliers/**/*.vue",
-    "src/views/partner/procurement/experts/**/*.vue",
-    "src/views/partner/procurement/cockpit/**/*.vue",
-    "src/views/partner/procurement/audit/**/*.vue"
-  ]
-}

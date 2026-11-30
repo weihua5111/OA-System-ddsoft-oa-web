@@ -1,8 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "types": ["vitest/globals", "vitest/importMeta"],
-    "skipLibCheck": true
-  },
-  "include": ["src/**/*", "tests/**/*", "vitest.config.ts"]
-}
