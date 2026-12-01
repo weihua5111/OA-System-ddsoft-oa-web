@@ -573,6 +573,12 @@ onMounted(() => {
 
 .cell-edit-wrapper {
   width: 100%;
+  /* 20261201-chenweihua：ElTable 的 td 里 content 容器 flex 居中，
+     否则 td 高度 > 内容高度时，输入框/按钮会贴顶部。
+     display:flex + align-items:center 让里面的 ElInput/ElUpload/ElDatePicker
+     等所有组件在单元格内垂直居中。 */
+  display: flex;
+  align-items: center;
 }
 
 .cell-readonly {
