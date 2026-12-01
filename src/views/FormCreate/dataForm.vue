@@ -1166,4 +1166,26 @@ function formatDate(dateStr?: string): string {
 ._fc-m-tools-r > .custom-toolbar-handle {
   margin-right: 16px;
 }
+
+/* 20261201-chenweihua：表单设计器动态子表 td 内组件垂直居中
+   背景：fc-form-col / fc-form-item 套在 td 里时，el-form-item 默认的 margin-bottom(18px)
+   让内容整块偏上；td 虽默认 vertical-align: middle，但内部容器没撑满高度时视觉仍错位。
+   修法：
+     1) .el-table td 保持 vertical-align: middle（Element Plus 默认值兜底重申）
+     2) td 内的 .fc-form-col 去掉底部 padding，撑满高度
+     3) td 内的 .el-form-item 去掉 margin-bottom，防止内容被往下推
+     4) 用 :where 降低选择器优先级，避免波及设计器画布外的其他 el-form-item */
+.el-table td {
+  vertical-align: middle;
+
+  .fc-form-col {
+    display: flex;
+    align-items: center;
+    padding-bottom: 0 !important;
+  }
+
+  :where(.el-form-item).fc-form-item {
+    margin-bottom: 0 !important;
+  }
+}
 </style>
