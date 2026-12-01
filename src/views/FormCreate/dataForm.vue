@@ -1171,19 +1171,30 @@ function formatDate(dateStr?: string): string {
    背景：fc-form-col / fc-form-item 套在 td 里时：
      a) el-form-item 默认 margin-bottom: 18px 把内容顶偏上
      b) td 高度 > 内容高度时，内容无垂直居中容器
-   修法（三条并列，any one 都可能生效）：
-     1) td 本身 vertical-align: middle 兜底
-     2) td 内 .el-form-item 强杀 margin-bottom
-     3) td 内 .fc-form-col（el-col）撑满高度 + flex 居中 */
-.el-table td {
+   注意：设计器预览弹窗里的动态子表是 <table class="_fc-tf-table">（原生 table），
+   不是 Element Plus 的 .el-table，所以之前只写 .el-table td 根本没命中！
+   这里用 .el-table td（运行时 FcDynamic）和 ._fc-tf-table td（设计器预览）两条并列。 */
+.el-table td,
+._fc-tf-table td {
   vertical-align: middle !important;
 }
-.el-table td .fc-form-item.el-form-item {
+.el-table td .fc-form-item.el-form-item,
+._fc-tf-table td .fc-form-item.el-form-item {
   margin-bottom: 0 !important;
 }
-.el-table td .fc-form-col {
+.el-table td .fc-form-col,
+._fc-tf-table td .fc-form-col {
   display: flex !important;
   align-items: center !important;
   padding-bottom: 0 !important;
+}
+
+/* 20261201-chenweihua：空的上传文件列表干掉 margin-top
+   根因：Element Plus 的 .el-upload--text .el-upload-list 默认有 margin-top: 10px，
+   即使 ul 里没有任何文件（没有 li），这个 margin 还会占位，
+   导致 ._fc-upload 容器高度被撑高 10px，button 在 td 里的居中位置偏上。
+   修法：没有 li 子元素时 margin-top: 0。 */
+._fc-upload .el-upload-list:not(:has(li)) {
+  margin-top: 0 !important;
 }
 </style>
