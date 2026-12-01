@@ -22,6 +22,7 @@ import {
 } from '@vicons/ionicons5';
 import { fetchCategoryTree, fetchLoadProcs, fetchStartProcess } from '@/service/api/workflow';
 import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
+import { isHelpEnabled } from '@/views/_business/workflow/workflow/hall-config/config';
 import { $t } from '@/locales';
 
 defineOptions({ name: 'WorkflowExternalIndex' });
@@ -323,18 +324,52 @@ function handleRefresh() {
   loadFlowList();
 }
 
-function handleStartFlow(flow: FlowDefinition) {
-  // 引导发起状态：1=启用引导，跳到引导页；0=不启用直接发起
-  if (Number((flow as any).bootCreateStatus) === 1) {
-    router.push({ path: `/workflow/guide/${flow.id}` });
-    return;
-  }
-  handleDirectStart(flow);
-}
-
-async function handleDirectStart(flow: FlowDefinition) {
+/**
+ * 点击「在线办理」：
+ * 流程开启了「使用帮助」时先进入帮助详情页，真正新建流程交给详情页的「立即在线办理」；
+ * 未开启（含配置服务不可用）保持原逻辑：启用引导走引导页，否则直接调用发起接口。
+ * 防重沿用已有的 startingId 单一互斥。
+ */
+async function handleStartFlow(flow: FlowDefinition) {
   if (startingId.value) return;
   startingId.value = flow.id;
+  try {
+    let helpEnabled = false;
+    // 查开关期间按钮已有 loading，天然挡住本流程的连点
+    try {
+      helpEnabled = await isHelpEnabled(String(flow.id));
+    } catch {
+      helpEnabled = false;
+    }
+    if (helpEnabled) {
+      router.push({
+        path: '/workflow/workflow/hall-config/preview',
+        // procKey 必须随链接带过去：帮助页的「立即在线办理」发起流程时后端 Flowable 强依赖它
+        query: {
+          definitionId: String(flow.id ?? ''),
+          name: flow.name ?? '',
+          procKey: String(flow.key ?? ''),
+          _full: '1'
+        }
+      });
+      return;
+    }
+    // 引导发起状态：1=启用引导，跳到引导页；0=不启用直接发起
+    if (Number((flow as any).bootCreateStatus) === 1) {
+      router.push({ path: `/workflow/guide/${flow.id}` });
+      return;
+    }
+    handleDirectStart(flow);
+  } finally {
+    startingId.value = null;
+  }
+}
+
+/**
+ * 直接发起流程（不弹框）
+ * @description 在途判重已由 handleStartFlow 的 startingId 统一负责，这里只做请求与结果处理
+ */
+async function handleDirectStart(flow: FlowDefinition) {
   try {
     const res = await fetchStartProcess({
       procId: flow.id ?? '',
@@ -359,8 +394,6 @@ async function handleDirectStart(flow: FlowDefinition) {
     }
   } catch {
     message.error($t('workflow.fail'));
-  } finally {
-    startingId.value = null;
   }
 }
 
