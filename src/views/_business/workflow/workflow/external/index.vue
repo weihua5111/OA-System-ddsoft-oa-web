@@ -919,7 +919,8 @@ onMounted(() => {
 /* 内容区 */
 .content-body {
   min-height: 320px;
-  padding: 20px;
+  /* 20261201-chenweihua：四周从 20px 缩到 12px，让卡片与工具栏/分页的边线对齐更紧凑 */
+  padding: 12px;
 }
 
 .flow-grid {
