@@ -444,6 +444,29 @@ export default {
   overflow: hidden;
   border: 0 none;
   border-bottom: 1px solid #ebeef5;
+  /* 20261202-chenweihua：td 内元素垂直居中的第一道防线——
+     td 本身 vertical-align: middle；第二道见下面 .fc-form-col flex 规则。
+     之前只在 dataForm.vue（设计器专属）里写了，运行时 TableForm 根本不加载它，
+     导致流程详情页里按钮/输入框贴顶部。 */
+  vertical-align: middle;
+}
+
+/* 20261202-chenweihua：td 内 fc-form-col（el-col）flex 居中
+   form-create 渲染 td 内控件时会套一层 <div class="el-col el-col-24 fc-form-col">，
+   display: flex + align-items: center 让里面的 ElInput / ElUpload / ElDatePicker 等
+   在 td 内垂直居中。这条规则放 TableForm.vue 的非 scoped style 里，
+   设计器预览 / 运行时详情页两条路径一起命中。 */
+._fc-table-form ._fc-tf-table td .fc-form-col {
+  display: flex;
+  align-items: center;
+}
+
+/* 20261202-chenweihua：空的上传文件列表干掉 margin-top
+   根因：Element Plus 的 .el-upload--text .el-upload-list 默认有 margin-top: 10px，
+   即使 ul 里没有任何文件（没有 li），这个 margin 还会占位，
+   导致 ._fc-upload 容器高度被撑高 10px，button 在 td 里的居中位置偏上。 */
+._fc-table-form ._fc-upload .el-upload-list:not(:has(li)) {
+  margin-top: 0;
 }
 
 ._fc-table-form td + td {
