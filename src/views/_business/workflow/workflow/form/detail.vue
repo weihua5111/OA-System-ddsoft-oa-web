@@ -602,10 +602,13 @@ async function recordOperationLog(
   content: string,
   extraData?: Record<string, any>,
   opinion?: string,
-  approvalResult?: number | string
+  approvalResult?: number | string,
+  // 20261201-chenweihua：延迟写入时锁定当时的上下文，避免用户切步骤后日志记到别的步骤上
+  logContext?: { instId?: string; stepId?: string; taskId?: string }
 ): Promise<boolean> {
   try {
-    if (!instanceId.value) {
+    const logInstId = logContext?.instId || instanceId.value;
+    if (!logInstId) {
       console.warn('[recordOperationLog] instId 为空，跳过记录', { operateType, content });
       return false;
     }
@@ -613,7 +616,7 @@ async function recordOperationLog(
     // 20261014-chenweihua：原本这里叫 curStepId，把外层同名 computed（profile 的当前步骤）
     // 遮蔽掉了 —— 两者语义不同（此处是「本次操作实际归属的步骤」，优先取用户手动点的步骤）。
     // 换名消歧义，顺带解掉 no-shadow。
-    const curStepIdForLog = curClickStepId.value || stepId.value;
+    const curStepIdForLog = logContext?.stepId || curClickStepId.value || stepId.value;
     const logExtraData = extraData
       ? JSON.stringify({
           ...extraData,
@@ -622,9 +625,9 @@ async function recordOperationLog(
         })
       : undefined;
     await fetchAddInstOperateLog({
-      instId: instanceId.value,
+      instId: logInstId,
       stepId: curStepIdForLog,
-      taskId: taskId.value,
+      taskId: logContext?.taskId || taskId.value,
       operateType,
       content,
       opinion: opinion || undefined,
@@ -638,6 +641,44 @@ async function recordOperationLog(
     console.warn('[recordOperationLog] 记录失败:', operateType, e);
     return false;
   }
+}
+
+/**
+ * 20261201-chenweihua：不参与首屏渲染的写入（首次阅读时间、访问/步骤点击日志）
+ * 统一放到浏览器空闲时段发送，避免和 profile / formdata / formContentView 抢同域连接。
+ * 浏览器忙时由 timeout 兜底；组件卸载前冲刷队列，保证日志不丢。
+ */
+type DeferredWrite = () => void;
+const deferredWrites: DeferredWrite[] = [];
+let deferredWriteHandle: number | null = null;
+
+function runDeferredWrites(): void {
+  deferredWriteHandle = null;
+  const tasks = deferredWrites.splice(0);
+  for (const task of tasks) {
+    try {
+      task();
+    } catch (e) {
+      console.warn('[Detail] 延迟写入执行失败:', e);
+    }
+  }
+}
+
+function scheduleDeferredWrite(task: DeferredWrite): void {
+  deferredWrites.push(task);
+  if (deferredWriteHandle !== null) return;
+  const requestIdle = (window as any).requestIdleCallback;
+  deferredWriteHandle = requestIdle
+    ? requestIdle(runDeferredWrites, { timeout: 2000 })
+    : window.setTimeout(runDeferredWrites, 600);
+}
+
+function flushDeferredWrites(): void {
+  if (deferredWriteHandle === null) return;
+  const cancelIdle = (window as any).cancelIdleCallback;
+  if (cancelIdle) cancelIdle(deferredWriteHandle);
+  else window.clearTimeout(deferredWriteHandle);
+  runDeferredWrites();
 }
 
 /**
@@ -1095,11 +1136,28 @@ const markedReadSteps = new Set<string>();
 
 function markCurrentStepRead(activeStepId?: string | null) {
   const sid = activeStepId || stepId.value;
-  if (!instanceId.value || !sid || markedReadSteps.has(sid)) return;
+  const instId = instanceId.value;
+  if (!instId || !sid || markedReadSteps.has(sid)) return;
   markedReadSteps.add(sid);
-  markStepRead({ instId: instanceId.value, stepId: sid }).catch(() => {
-    markedReadSteps.delete(sid);
+  // 20261201-chenweihua：阅读时间是旁路写入，实测在首屏会占用 1.5s 的同域连接，
+  // 与表单取数争抢；锁定本步骤上下文后挪到空闲时段发送。
+  scheduleDeferredWrite(() => {
+    markStepRead({ instId, stepId: sid }).catch(() => {
+      markedReadSteps.delete(sid);
+    });
   });
+}
+
+/**
+ * 运行时步骤行缺失时后端不会凭空判 process，而是回退 currentStepId 取配置。
+ * 前端按同一个 effectiveStepId 定位，避免高亮和步骤级数据落到第一步。
+ */
+function resolveRunningStepIdx(list: FlowStep[], prof: any): number {
+  const effective = String(prof?.stepId || '').trim();
+  const idx = effective ? list.findIndex(s => (s.stepDefinitionId || s.id) === effective) : -1;
+  if (idx >= 0) return idx;
+  console.warn('[Detail] loadProfile: 未找到 process 状态的步骤，使用第一个步骤兜底');
+  return 0;
 }
 
 async function loadProfile() {
@@ -1204,10 +1262,7 @@ async function loadProfile() {
       } else {
         // 流程进行中：选中 status='process' 的步骤（当前正在办理的环节）
         targetIdx = steps.value.findIndex(s => s.status === 'process');
-        if (targetIdx < 0) {
-          console.warn('[Detail] loadProfile: 未找到 process 状态的步骤，使用第一个步骤兜底');
-          targetIdx = 0;
-        }
+        if (targetIdx < 0) targetIdx = resolveRunningStepIdx(steps.value, profile.value);
       }
 
       const targetStep = steps.value[targetIdx];
@@ -1243,7 +1298,8 @@ async function loadProfile() {
       loadOpinions();
       loadRelatedData();
       // 20260720-新增：加载当前步骤的表单拼接表
-      loadSplicing();
+      // 20261201-chenweihua：profile 已返回，按本步骤拼接配置裁剪必然为空的请求
+      loadSplicingIfConfigured();
     }
   } catch (e: any) {
     // 20261016-chenweihua：后端已改为「配置取不到就报错」，这些错误码是有业务含义的
@@ -1456,11 +1512,23 @@ async function stepchg(idx: number, clickFlag?: boolean, _stepUserFlag?: boolean
   splicingList.value = [];
   // 20260731-新增：记录步骤切换日志（仅 prevStepId 不同时记录，避免初始化时重复记录）
   if (prevStepId && prevStepId !== curClickStepId.value) {
-    recordOperationLog('STEP_SWITCH', `切换步骤：${s.stepName || s.id || ''}`, {
-      fromStepId: prevStepId,
-      toStepId: curClickStepId.value,
-      stepIndex: idx
-    }).catch(e => console.warn('[stepchg] 记录步骤切换日志失败:', e));
+    const toStepId = curClickStepId.value;
+    const logContext = {
+      instId: instanceId.value,
+      stepId: toStepId,
+      taskId: taskId.value
+    };
+    // 20261201-chenweihua：切换日志放到空闲时段，不占用步骤级取数的连接
+    scheduleDeferredWrite(() => {
+      recordOperationLog(
+        'STEP_SWITCH',
+        `切换步骤：${s.stepName || s.id || ''}`,
+        { fromStepId: prevStepId, toStepId, stepIndex: idx },
+        undefined,
+        undefined,
+        logContext
+      ).catch(e => console.warn('[stepchg] 记录步骤切换日志失败:', e));
+    });
   }
   // 切换步骤后重新加载数据
   //
@@ -1469,9 +1537,15 @@ async function stepchg(idx: number, clickFlag?: boolean, _stepUserFlag?: boolean
   // 用户点了另一个步骤，页面上仍然是上一个步骤的按钮和表单，与产品第 3、4 条直接冲突。
   // 置 manualActiveStepId 后 loadProfile 会走 activeStepId 分支，按所点步骤取配置。
   manualActiveStepId.value = curClickStepId.value;
-  await Promise.all([loadProfile(), loadOpinions(), loadAttachments(), loadRelatedData()]);
+  // 20261201-chenweihua：这里已经按新步骤发过步骤级请求，必须同步预取标记。
+  // 否则 profile 返回时 prefetchedStepId 还是 mount 时的旧步骤，末尾会误判成「没预取过」
+  // 再把意见/附件/相关数据/拼接整批重发一遍（实测一次点击两套请求）。
+  prefetchedStepId = curClickStepId.value;
+  const profileTask = loadProfile();
+  await Promise.all([profileTask, loadOpinions(), loadAttachments(), loadRelatedData()]);
   // 20260720-新增：切步骤重新加载拼接表（并行不阻塞）
-  void loadSplicing();
+  // 20261201-chenweihua：按新步骤的拼接配置决定是否请求，配置里没有就不必再查一次
+  loadSplicingIfConfigured();
 }
 
 /**
@@ -1479,6 +1553,13 @@ async function stepchg(idx: number, clickFlag?: boolean, _stepUserFlag?: boolean
  * 失败/缺失时静默清空，不阻塞详情页加载。
  */
 async function loadSplicing() {
+  // 20261201-chenweihua：后端已按当前步骤下发拼接项有无；明确为 false 时这个接口
+  // 注定返回空列表，直接跳过，省掉一次实例解析 + 步骤配置查询。
+  // 字段缺失（老后端）保持原行为，绝不误裁功能。
+  if (profile.value && profile.value.hasSplicing === false) {
+    splicingList.value = [];
+    return;
+  }
   const stepDefId = currentStep.value?.stepDefinitionId || curClickStepId.value || stepId.value;
   if (!stepDefId) {
     splicingList.value = [];
@@ -1504,6 +1585,11 @@ async function loadSplicing() {
     console.warn('[Detail] loadSplicing err:', e);
     splicingList.value = [];
   }
+}
+
+/** 20261201-chenweihua：拼接项明确为空时跳过请求；字段缺失仍走原逻辑 */
+function loadSplicingIfConfigured(): void {
+  if (profile.value?.hasSplicing !== false) loadSplicing();
 }
 
 // 折叠切换（对齐 tr toggleblock line 3619-3632）
@@ -1764,7 +1850,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
   const operateType = saveSource === 'auto' ? 'AUTO_SAVE' : 'SAVE_DRAFT';
   const operateTypeLabel = saveSource === 'auto' ? '自动保存' : '暂存';
   if (readOnly.value || holdUpStatus.value === 1) {
-    if (!opts.silent) message.warning('只读或挂起状态不可暂存');
+    if (!opts.silent) message.warning('只读或冻结状态不可暂存');
     return;
   }
   // 20261104-chenweihua：请求层的全局判重已删除（它只比对 url + 请求体，误伤参数挂在 query 上的写接口），
@@ -2712,7 +2798,7 @@ async function hungup() {
   const isHold = holdUpStatus.value === 1;
   dialog.warning({
     title: '提示',
-    content: isHold ? '确定要取消挂起吗？' : '确定要挂起吗？',
+    content: isHold ? '确定要解冻吗？' : '确定要冻结该流程吗？冻结后将不再办理',
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -2731,9 +2817,9 @@ async function hungup() {
             stepId: curClickStepId.value || stepId.value
           });
         }
-        message.success(isHold ? '已取消挂起' : '已挂起');
-        // 20260731-追加：记录挂起/恢复日志
-        await recordOperationLog(isHold ? 'RESUME' : 'HOLD', isHold ? '取消挂起' : '挂起流程', {
+        message.success(isHold ? '已解冻' : '已冻结');
+        // 20260731-追加：记录冻结/解冻日志（HOLD/RESUME 是后端既有日志码，保持不变）
+        await recordOperationLog(isHold ? 'RESUME' : 'HOLD', isHold ? '解冻流程' : '冻结流程', {
           stepId: curClickStepId.value || stepId.value
         });
         await loadProfile();
@@ -2930,7 +3016,7 @@ const BUTTON_CLICK_LABELS: Record<string, string> = {
   addTempSignUser: '临时加签',
   sendBack: '退回',
   copyTo: '抄送',
-  holdUp: '挂起/取消挂起',
+  holdUp: '冻结/解冻',
   freeSubmit: '自由提交',
   instEnd: '结束流程',
   instInfo: '流程信息',
@@ -2970,7 +3056,8 @@ function dispatchButton(key: string) {
   //   即使 cmpvisi 没正确同步（vue computed 还没更新），这里也兜底拦住，
   //   避免误点提交后弹"未返回下一步骤"提示（流程结束本不应有下一步骤）。
   const p: any = profile.value;
-  const isEnded = p && (p.status === 3 || p.status === 9 || p.status === 99);
+  // 后端全局把 Number 序列化成字符串，终态判断必须先转数字
+  const isEnded = p && [3, 4, 9, 99].includes(Number(p.status));
   if (
     isEnded &&
     ['submit', 'savedraft', 'refund', 'sendBack', 'freeSubmit', 'holdUp', 'instEnd', 'entrust', 'hungup'].includes(key)
@@ -3301,9 +3388,8 @@ async function submitopi() {
   // 20260801-防御：流程已结束时直接拒绝提交意见（与 _isEnded 判断一致）。
   // 即便前端 UI 没及时隐藏意见编辑区，也不允许已结束流程再产生意见记录。
   const _opiProfile: any = profile.value;
-  const _opiIsEnded =
-    _opiProfile && (_opiProfile.status === 3 || _opiProfile.status === 9 || _opiProfile.status === 99);
-  if (_opiIsEnded) {
+  const opiIsEnded = _opiProfile && [3, 4, 9, 99].includes(Number(_opiProfile.status));
+  if (opiIsEnded) {
     message.warning('该流程已结束，不能再提交意见');
     return;
   }
@@ -3616,7 +3702,8 @@ async function removeRelevant(index: number) {
 // 返回 true 表示可以编辑/新建；false 表示已锁定，调用方应直接 return。
 function canEditStepData(): boolean {
   const p: any = profile.value;
-  const isEnded = p && (p.status === 3 || p.status === 9 || p.status === 99);
+  // 后端全局把 Number 序列化成字符串，终态判断必须先转数字
+  const isEnded = p && [3, 4, 9, 99].includes(Number(p.status));
   if (isEnded) return false;
   if (readOnly.value || holdUpStatus.value === 1) return false;
   const stepStatus = (currentStep.value as any)?.status as string | undefined;
@@ -3693,8 +3780,16 @@ onMounted(() => {
       console.error('[Detail] onMounted loadProfile 异常:', e);
     })
     .finally(() => {
-      recordOperationLog('VIEW_PAGE', '访问流程详情页').catch(e => {
-        console.warn('[Detail] 记录页面访问日志失败:', e);
+      const logContext = {
+        instId: instanceId.value,
+        stepId: curClickStepId.value || stepId.value,
+        taskId: taskId.value
+      };
+      // 20261201-chenweihua：访问日志不参与渲染，空闲时再发，避免占用首屏连接
+      scheduleDeferredWrite(() => {
+        recordOperationLog('VIEW_PAGE', '访问流程详情页', undefined, undefined, undefined, logContext).catch(e => {
+          console.warn('[Detail] 记录页面访问日志失败:', e);
+        });
       });
       /**
        * 20261127-chenweihua：审批列表的【加签】是带 action=addSign 打开本页的。
@@ -3733,6 +3828,8 @@ watch(readOnly, v => {
 
 // 销毁清理（对齐 tr beforeDestroy line 2004-2006）
 onBeforeUnmount(() => {
+  // 20261201-chenweihua：先把空闲队列里的日志/阅读时间发出去，再清上下文，防止丢日志
+  flushDeferredWrites();
   // 清理大数据结构
   steps.value = [];
   opinionList.value = [];
@@ -3814,16 +3911,27 @@ function handleStepClick(idx: number, step: FlowStep) {
   if (defId && defId !== prevStepIdForLog) {
     // 20261111-chenweihua：写中文步骤名。FlowStep 的字段是 name（不是 stepName），
     // 之前取不到就退化成 stepDefinitionId，日志里显示成 Activity_0qsro1w。
-    recordOperationLog('STEP_CLICK', `点击步骤：${step.name || defId}`, {
-      fromStepId: prevStepIdForLog || '',
-      toStepId: defId,
-      stepIndex: idx
-    }).catch(e => console.warn('[handleStepClick] 记录步骤点击日志失败:', e));
+    const logContext = { instId: instanceId.value, stepId: defId, taskId: taskId.value };
+    // 20261201-chenweihua：点击日志挪到空闲时段，先让步骤级数据与表单取数完成
+    scheduleDeferredWrite(() => {
+      recordOperationLog(
+        'STEP_CLICK',
+        `点击步骤：${step.name || defId}`,
+        { fromStepId: prevStepIdForLog || '', toStepId: defId, stepIndex: idx },
+        undefined,
+        undefined,
+        logContext
+      ).catch(e => console.warn('[handleStepClick] 记录步骤点击日志失败:', e));
+    });
   }
   // 20260728-新增：重新拉取 profile，使 formConfig/funList/各 flag 切换为被点击 step 的配置
   // 走纯前端内存变量（不写 URL query、不持久化），刷新页面后无 activeStepId 会回到默认 curStepId
-  Promise.all([loadProfile(), loadOpinions(), loadAttachments(), loadRelatedData()]);
-  void loadSplicing();
+  // 20261201-chenweihua：同步预取标记，避免 profile 返回后再重复拉同一批步骤级数据
+  prefetchedStepId = defId;
+  const profileTask = loadProfile();
+  Promise.all([profileTask, loadOpinions(), loadAttachments(), loadRelatedData()]);
+  // 20261201-chenweihua：用新步骤的 profile 判断是否真有拼接项，再决定是否发请求
+  profileTask.then(loadSplicingIfConfigured);
 }
 
 // 折叠下拉的菜单项
@@ -4153,8 +4261,8 @@ function onFoldedButtonSelect(key: string) {
               size="small"
               @click="dispatchButton('holdUp')"
             >
-              <template v-if="holdUpStatus === 1">取消挂起</template>
-              <template v-else>{{ btnObj['holdUp']?.label || '挂起' }}</template>
+              <template v-if="holdUpStatus === 1">解冻</template>
+              <template v-else>{{ btnObj['holdUp']?.label || '冻结' }}</template>
             </NButton>
 
             <!-- 自由调转 -->
@@ -5145,9 +5253,8 @@ function onFoldedButtonSelect(key: string) {
   padding: 0;
   border: none;
   border-radius: 4px;
-  /* 20261127-chenweihua：改为浅灰底 + 深色箭头，让折叠/展开入口更易被看见；
-     取 --fill-3（亮色 rgb(240,241,245) / 暗色 rgb(72,72,74)），两种主题都自带合适底色 */
-  background-color: var(--fill-3);
+  /* 20261202-chenweihua：背景改为透明，保持与标题行融为一体，hover 态的浅蓝底仍保留作为悬停反馈 */
+  background-color: transparent;
   /* 20261126-chenweihua：箭头与紧急程度标签文字同色（变量由标题行注入），hover 变蓝反馈保留 */
   color: var(--wf-urgency-color, #050505);
   cursor: pointer;
