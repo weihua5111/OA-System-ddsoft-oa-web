@@ -36,7 +36,7 @@ interface MyApplyRecord {
   curstep: string;
   /** 摘要信息 */
   abstractInFo?: string;
-  /** 状态: 1-申请, 2-办理中, 3-结束 */
+  /** 状态: 1-申请, 2-办理中, 3-结束, 9-已终止 */
   status: string;
   /** 步骤ID */
   stepid?: string;
@@ -218,7 +218,7 @@ export default defineComponent({
             '1': '申请',
             '2': '办理中',
             '3': '已完成',
-            '9': '已退回',
+            '9': '已终止',
             '99': '已作废'
           };
           const children = [statusMap[row.status] || '未知'];

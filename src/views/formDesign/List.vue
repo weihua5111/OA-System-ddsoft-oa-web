@@ -329,7 +329,12 @@ function handleEdit(row: FormDesignVo) {
 
 // 删除
 function handleDelete(row: FormDesignVo) {
-  const currentFormId = row.id || row.formId;
+  // 20261201-chenweihua：后端按 formId 接收；VO 里可能残留 id，优先取 formId 避免传错 ID
+  const currentFormId = row.formId ?? row.id;
+  if (currentFormId == null || currentFormId === '') {
+    message.error('表单ID为空，无法删除');
+    return;
+  }
   dialog.warning({
     title: '警告',
     content: '删除表单，将会删除所有与表单有关的数据，确定要删除吗？',
@@ -337,15 +342,21 @@ function handleDelete(row: FormDesignVo) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await deleteFormDesign({ formId: currentFormId! });
-        if (res.code === 200 || res.code === '200' || res.code === 0 || res.code === '0') {
+        const res: any = await deleteFormDesign({ formId: currentFormId });
+        // 20261201-chenweihua：请求层会解包 R.data：R<Void> 回传整个 R（带 code），
+        // R<Boolean> 回传布尔值；只读 res.code 会把解包后的成功结果误判成删除失败。
+        const ok =
+          res && typeof res === 'object' && 'code' in res
+            ? [200, '200', 0, '0'].includes(res.code)
+            : res !== false && res !== null && res !== undefined;
+        if (ok) {
           message.success('删除成功');
           loadData();
         } else {
-          message.error(res.message || res.msg || '删除失败');
+          message.error(res?.msg || res?.message || '删除失败');
         }
-      } catch (error) {
-        message.error('删除失败');
+      } catch (error: any) {
+        message.error(error?.message || '删除失败');
       }
     }
   });

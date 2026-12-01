@@ -152,9 +152,9 @@ export default defineComponent({
           // 20260803-统一状态映射：与 approval/index.vue 的 statusMap 对齐
           const statusMap: Record<string, { color: string; text: string }> = {
             '1': { color: '#1890ff', text: '进行中' },
-            '2': { color: '#faad14', text: '已挂起' },
+            '2': { color: '#faad14', text: '办理中' },
             '3': { color: '#52c41a', text: '已完成' },
-            '9': { color: '#fa8c16', text: '已退回' },
+            '9': { color: '#f5222d', text: '已终止' },
             '99': { color: '#f5222d', text: '已作废' }
           };
           const config = statusMap[row.status] || statusMap['1'];

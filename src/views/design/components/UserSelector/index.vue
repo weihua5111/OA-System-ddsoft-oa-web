@@ -134,12 +134,6 @@ const searchInputRefInst = ref<InstanceType<typeof NInput> | null>(null);
 const RECENT_USAGE_KEY = 'im-user-selector-recent-usage';
 const RECENT_USERS_KEY = 'im-user-selector-recent-users';
 
-/**
- * 20261015 “最近” tab 阈值：本地记录的使用次数达到该值才并入“最近”列表，
- * 避免每次勾选都引起“最近”频繁变动。
- */
-const RECENT_THRESHOLD = 5;
-
 const groupDialogVisible = ref(false);
 const groupEditId = ref('');
 const groupSelectedUsers = ref<UserItem[]>([]);
@@ -163,9 +157,9 @@ const jumpPage = ref(1);
 const orgLocalList = ref<UserItem[] | null>(null);
 
 /**
- * 20261015 服务端 $often 的原始全集（阈值过滤前）。
+ * 20261201-chenweihua：服务端 $often 的原始全集。
  * 后端 setoftenuser 是「全量覆盖」契约，确认时必须以此为基础做并集，
- * 否则其它浏览器写入、但本机使用未满 5 次的人会被覆盖清空。
+ * 否则别的浏览器写入的常用人员会被覆盖清空。
  */
 const serverOftenIds = ref<string[]>([]);
 
@@ -341,15 +335,13 @@ function mergeRecentUsersWithLocal(list: UserItem[]) {
   const usageMap = getRecentUsageMap();
   const localMap = getRecentUserMap();
   const merged = new Map<string, UserItem>();
-  // 20261015 “最近”统一阈值规则：无论条目来自服务端 $often（含旧版无门槛写入的历史数据）
-  // 还是本地快照，都要求本机使用满 RECENT_THRESHOLD（5）次才并入，
-  // 防止轻点勾选导致列表频繁变动；服务端的常用人会随着本机确认次数累加达标后自然出现。
+  // 20261201-chenweihua：服务端 $often 就是「最近使用」的权威名单（确认时写入、90 天内有效），直接展示；
+  // 本机满 5 次的门槛会让换设备或清过缓存的用户看到空列表，即使服务端已有记录。
   for (const item of list) {
-    const id = toId(item.id);
-    if (Number(usageMap[id] || 0) >= RECENT_THRESHOLD) merged.set(id, normalizeUser(item));
+    merged.set(toId(item.id), normalizeUser(item));
   }
   for (const [id, user] of Object.entries(localMap)) {
-    if (Number(usageMap[id] || 0) >= RECENT_THRESHOLD && !merged.has(id)) merged.set(id, normalizeUser(user));
+    if (Number(usageMap[id] || 0) > 0 && !merged.has(id)) merged.set(id, normalizeUser(user));
   }
   return applyRecentUsageOrder(Array.from(merged.values()));
 }
@@ -1083,16 +1075,18 @@ async function handleConfirm() {
     // 20261015 后端契约（SysUserSelectorController 源码取证）：
     // POST /setoftenuser 只读驼峰 userIds 且对 Redis 常用缓存「全量覆盖」。
     // 此前发 userids 字段名不匹配 → 每次确认都把常用缓存清空（“最近”恒空的根因之一）。
-    // 正解：提交「服务端原有全集 ∪ 阈值达标用户 ∪ 本次选择」的并集，保住历史常用；
+    // 正解：提交「服务端原有全集 ∪ 最近列表 ∪ 本次选择」的并集，保住历史常用；
     // ID 同样经 toWireId 转数字上行，避免后端 $often 查询命中 PG「bigint = varchar」500。
     const oftenIds = new Set<string>([
       ...serverOftenIds.value,
       ...recentUsers.value.map(item => toId(item.id)),
       ...selectedUsers.value.map(item => toId(item.id))
     ]);
-    await setUserSelectorOftenuser({ userIds: Array.from(oftenIds).map(toWireId) });
+    // 20261201-chenweihua：请求层失败时返回 undefined 而非抛错，必须显式判定，
+    // 否则弹窗照常关闭、本地计数照常累加，用户以为保存成功但服务端名单未写入。
+    if (!isOk(await setUserSelectorOftenuser({ userIds: Array.from(oftenIds).map(toWireId) }))) return;
   }
-  // 20261015 本地使用计数：每人每确认一次 +1，满 RECENT_THRESHOLD（5）次才展示进“最近”tab
+  // 20261201-chenweihua：本地计数只参与展示排序，是否进入「最近」按服务端 $often 名单判定
   recordRecentUsage(selectedUsers.value);
   emit('confirm', [...selectedUsers.value]);
   visible.value = false;

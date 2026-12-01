@@ -307,6 +307,11 @@ const showQuick = computed(() => Number(profile.value?.showQuick ?? 1) === 1);
 const showAgree = computed(() => Number(profile.value?.showAgree ?? 1) === 1);
 const showEvaluate = computed(() => Number(profile.value?.showEvaluate ?? 0) === 1);
 const startFlag = computed(() => Boolean(profile.value?.startFlag));
+// 按钮显示只看步骤按钮配置（funList）；能否操作单独看后端按当前步骤判定的主办/经办人身份，
+// 与提交/委托接口的判权同源。未返回该字段时按"非办理人"处理，避免误放开操作入口。
+const isStepHandler = computed(() => Boolean(profile.value?.currentStepHandler));
+// funList 已由后端按本角色 do/done 裁剪；角色为空表示当前用户不是本步骤任何办理角色
+const currentStepRole = computed(() => (profile.value?.currentStepRole as string) || '');
 const operName = computed(() => (profile.value?.operName as string) || '');
 const curStepId = computed(() => (profile.value?.curStepId as string) || '');
 const curStepName = computed(() => (profile.value?.curStepName as string) || '');
@@ -2403,7 +2408,7 @@ async function submitstp(isRuleJump: boolean) {
     // 4. 不需要选择步骤，直接提交（只有 hasSingleStep && noDialogChecked 时才走此分支）
     // end 步骤也走 StepSelector，让用户在选择器里看到"流程结束"的确认，避免误操作。
     // 20261121-chenweihua：D3 —— 后端可能返回会签提示文案（记录意见而非推进），优先展示
-    let submitMsg: string | null = null;
+    let submitMsg: any = null;
     if (hasSingleStep && noDialogChecked && step?.stepId !== 'end') {
       // 下一步已知 + 步骤设置了"审批不弹框"：直接提交（后端会校验并返回明确错误）
       // 20261121-P1-2 修复：/next-steps 返回的是后端 NextStepVO，办理人字段叫
@@ -2422,7 +2427,7 @@ async function submitstp(isRuleJump: boolean) {
     }
 
     // 只有真正提交到后端了才显示"提交成功"，后端会抛出明确错误表示失败。
-    message.success(submitMsg || '提交成功');
+    message.success(submitSuccessText(submitMsg, step?.stepId === 'end'));
     // 20260731-新增：提交成功后清空手动选中的步骤，让 loadProfile 自动定位到最新激活步骤
     //   否则 manualActiveStepId 还在，导致 steps 始终显示老的高亮步骤。
     manualActiveStepId.value = null;
@@ -2479,6 +2484,22 @@ async function submitstp(isRuleJump: boolean) {
   } finally {
     dataLoading.value = false;
   }
+}
+
+/**
+ * 20261201-chenweihua：提交成功提示统一取文案。
+ * 后端 /workflow/task/complete 返回 R<Void>，请求层解包后回传整个 R 对象而非字符串，
+ * 直接交给 message.success 只会渲染出图标、没有文字；只有字符串才是后端会签提示。
+ */
+function submitSuccessText(res: unknown, flowEnd = false): string {
+  let text = '';
+  if (typeof res === 'string') {
+    text = res.trim();
+  } else if (res && typeof res === 'object') {
+    const inner = (res as any).data;
+    if (typeof inner === 'string') text = inner.trim();
+  }
+  return text || (flowEnd ? '提交成功，流程已办结' : '提交成功，流程已流转至下一环节');
 }
 
 /**
@@ -2889,6 +2910,19 @@ async function changeUrgency() {
  * 未列出的 key（procImage=流程图、instLog=操作日志）已经在各自函数里写过点击日志，
  * 不再重复记录，避免同一次点击出现两条一模一样的日志。
  */
+// 操作类按钮清单：按钮显示由步骤配置决定，可点性统一按当前步骤主办/经办人身份判定。
+const OPERATION_KEYS = [
+  'submit',
+  'saveDraft',
+  'sendBack',
+  'copyTo',
+  'holdUp',
+  'freeSubmit',
+  'instEnd',
+  'entrust',
+  'addTempSignUser'
+];
+
 const BUTTON_CLICK_LABELS: Record<string, string> = {
   print: '打印',
   saveDraft: '暂存',
@@ -2924,6 +2958,12 @@ const buttonDispatch: Record<string, () => void> = {
 function dispatchButton(key: string) {
   if (readOnly.value && !['print', 'procImage', 'instLog', 'instInfo'].includes(key)) {
     message.warning('只读模式');
+    return;
+  }
+  // 非本步骤主办人/经办人：所有操作类按钮一律拦截，后端也会拒绝，
+  // 在入口挡住可避免再弹"无权提交/操作该任务：当前用户不是办理人"。
+  if (OPERATION_KEYS.includes(key) && !isStepHandler.value) {
+    message.warning('当前用户不是本步骤主办人或经办人，无权操作');
     return;
   }
   // 20260731-防御：流程已结束时，提交/暂存/退回等按钮必须禁用
@@ -3141,7 +3181,7 @@ async function onStepSelectorOk(payload: {
     // 20261121-chenweihua：D3 —— 后端可能返回会签提示文案（记录意见而非推进），优先展示
     const collabMsg = await submitTaskToStep(nextStepInfo);
 
-    message.success(collabMsg.data || '提交成功');
+    message.success(submitSuccessText(collabMsg, payload.isFlowEnd));
     showStepSelector.value = false;
     // 20260731-新增：提交成功后清空手动选中的步骤，让 loadProfile 自动定位到最新激活步骤
     manualActiveStepId.value = null;
@@ -3789,17 +3829,6 @@ function handleStepClick(idx: number, step: FlowStep) {
 // 折叠下拉的菜单项
 // 20260731-修复：流程已结束时折叠 dropdown 仍可能显示"操作类"按钮（如临时加签/抄送/挂起/委托/结束流程等），
 //   必须按 cmpvisi 过滤：流程相关按钮在流程已结束时直接不显示。
-const OPERATION_KEYS = [
-  'submit',
-  'saveDraft',
-  'sendBack',
-  'copyTo',
-  'holdUp',
-  'freeSubmit',
-  'instEnd',
-  'entrust',
-  'addTempSignUser'
-];
 function isOperationAllowed(key: string): boolean {
   switch (key) {
     case 'submit':
@@ -3829,7 +3858,7 @@ const foldedButtonOptions = computed(() =>
     .map(b => ({
       key: b.key,
       label: b.label,
-      disabled: false
+      disabled: OPERATION_KEYS.includes(b.key) ? !isStepHandler.value : false
     }))
 );
 
@@ -4018,8 +4047,10 @@ function onFoldedButtonSelect(key: string) {
 
           <!-- 右侧按钮区（在同一行，作为 wf-topbar-row 的直接子元素） -->
           <div class="wf-btns">
-            <!-- funList 为空时提示后端未返回按钮配置（原先混在调试面板注释里） -->
-            <NTag v-if="funList.length === 0" type="warning" size="small">⚠️ funList 为空（后端未返回按钮配置）</NTag>
+            <!-- 区分「未命中本步骤任何办理角色」与「角色已命中但该状态未配置按钮」 -->
+            <NTag v-if="funList.length === 0" type="default" size="small">
+              {{ currentStepRole ? '当前步骤该状态未配置按钮' : '当前步骤没有您可操作的按钮' }}
+            </NTag>
 
             <!-- 打印：仅当 setButton('print') && btnObj['print'] && !foldFlag -->
             <NButton
@@ -4035,6 +4066,7 @@ function onFoldedButtonSelect(key: string) {
             <!-- 暂存 -->
             <NButton
               v-if="setButton('saveDraft') && !btnObj['saveDraft'].foldFlag && cmpvisi.savedraft"
+              :disabled="!isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4046,6 +4078,7 @@ function onFoldedButtonSelect(key: string) {
             <!-- 提交 -->
             <NButton
               v-if="setButton('submit') && !btnObj['submit'].foldFlag && cmpvisi.submit"
+              :disabled="!isStepHandler"
               type="primary"
               size="small"
               @click="dispatchButton('submit')"
@@ -4056,6 +4089,7 @@ function onFoldedButtonSelect(key: string) {
             <!-- 临时加签 -->
             <NButton
               v-if="setButton('addTempSignUser') && !btnObj['addTempSignUser'].foldFlag && !cmpvisi.addtmphdl"
+              :disabled="!isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4089,6 +4123,7 @@ function onFoldedButtonSelect(key: string) {
             <!-- 退回 -->
             <NButton
               v-if="setButton('sendBack') && !btnObj['sendBack'].foldFlag && cmpvisi.refund"
+              :disabled="!isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4100,6 +4135,7 @@ function onFoldedButtonSelect(key: string) {
             <!-- 抄送 -->
             <NButton
               v-if="setButton('copyTo') && !btnObj['copyTo'].foldFlag && cmpvisi.cc"
+              :disabled="!isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4111,6 +4147,7 @@ function onFoldedButtonSelect(key: string) {
             <!-- 挂起 / 取消挂起 -->
             <NButton
               v-if="showHoldUpFlag && setButton('holdUp') && !btnObj['holdUp'].foldFlag && cmpvisi.hungup"
+              :disabled="!isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4123,6 +4160,7 @@ function onFoldedButtonSelect(key: string) {
             <!-- 自由调转 -->
             <NButton
               v-if="setButton('freeSubmit') && !btnObj['freeSubmit'].foldFlag && cmpvisi.submit"
+              :disabled="!isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4134,6 +4172,7 @@ function onFoldedButtonSelect(key: string) {
             <!-- 结束 -->
             <NButton
               v-if="setButton('instEnd') && !btnObj['instEnd'].foldFlag && cmpvisi.complete"
+              :disabled="!isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4156,6 +4195,7 @@ function onFoldedButtonSelect(key: string) {
             <!-- 委托 -->
             <NButton
               v-if="setButton('entrust') && !btnObj['entrust'].foldFlag && cmpvisi.complete"
+              :disabled="!isStepHandler"
               ghost
               type="primary"
               size="small"

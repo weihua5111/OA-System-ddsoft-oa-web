@@ -11,7 +11,7 @@
  * 4. 卡片可分页（pageSize=4），左右箭头翻页
  * 5. 状态映射详见 renderStatus() 函数
  * 6. 卡片标题色：status 0 蓝 / 1 绿 / 2 浅灰
- * 7. 头像 fallback：'/image/touxiang.jpg'
+ * 7. 头像 fallback：'/image/touxiang.svg'（photo 走 resolvePreviewFileUrl，禁止硬拼 /api）
  * 8. 催办 API：fetchWorkFlowInstUrge
  *
  * @author 2026-07-16 通过 trunk 旧前端 100% 迁移
@@ -39,6 +39,9 @@ import {
   fetchInstTypeDealList,
   fetchWorkFlowInstUrge
 } from '@/service/api/workflow';
+// 20261201-chenweihua：头像与附件同源，静态模块目录（/avatar、/userfiles…）须原样访问，
+// 禁止再手工拼 /api（一律 404，见《20260812-统一附件上传使用指南》）。
+import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url';
 
 const props = withDefaults(
   defineProps<{
@@ -61,8 +64,17 @@ defineOptions({ name: 'DisposeDetail' });
 
 const message = useMessage();
 
-const FALLBACK_AVATAR = '/image/touxiang.jpg';
-const PHOTO_PREFIX = '/api';
+const FALLBACK_AVATAR = '/image/touxiang.svg';
+
+/**
+ * 20261201-chenweihua：头像地址统一归一化。
+ * 后端 sys_user.avatar 存 oss_id 或静态路径，经 resolvePreviewFileUrl 原样解析；
+ * 不拼 /api，避免 /api/avatar/... 被后端当静态路径导致 404。
+ */
+function avatarSrc(photo?: string): string {
+  const url = resolvePreviewFileUrl(photo);
+  return url || FALLBACK_AVATAR;
+}
 
 interface DisposeRow {
   id?: string;
@@ -201,7 +213,7 @@ function renderLoginName(row: DisposeRow) {
       trigger: () =>
         h('span', { style: { display: 'inline-flex', alignItems: 'center' } }, [
           h('img', {
-            src: row.photo ? PHOTO_PREFIX + row.photo : FALLBACK_AVATAR,
+            src: avatarSrc(row.photo),
             onError: onAvatarError,
             style: {
               width: '20px',
@@ -658,6 +670,11 @@ watch(
           </template>
         </NTabPane>
       </NTabs>
+      <!--
+        20261201-chenweihua：去掉 flex-height —— 它要求父容器有固定高度，
+        本弹窗内容区高度自适应，会把表格体算成 0 高，表现为表头在、数据行全空白。
+        max-height 保留滚动即可。
+      -->
       <NDataTable
         :columns="type === 7 ? readColumns : columns"
         :data="tableOneData"
@@ -665,7 +682,6 @@ watch(
         :bordered="true"
         size="small"
         :max-height="500"
-        flex-height
       />
     </div>
 
@@ -710,11 +726,10 @@ watch(
               >
                 <div class="dd-card-user">
                   <img
-                    :src="setpItem.photo ? PHOTO_PREFIX + setpItem.photo : FALLBACK_AVATAR"
+                    :src="avatarSrc(setpItem.photo)"
                     style="width: 32px; height: 32px; border-radius: 50%"
                     alt=""
                     @error="onAvatarError"
-                  />
                   />
                   <span v-if="setpItem.dealTime" class="dd-cert" aria-label="已办理" title="已办理">✓</span>
                   <div>{{ setpItem.userName }}</div>

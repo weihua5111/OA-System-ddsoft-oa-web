@@ -22,7 +22,7 @@ export interface FlowEventRange {
   end: Date;
 }
 
-/** 实例状态：终态（已完成 / 已退回 / 已作废） */
+/** 实例状态：终态（已完成 / 已终止 / 已作废） */
 const FINISHED_STATUS = new Set([3, 9, 99]);
 
 /**
@@ -40,7 +40,7 @@ function toNumber(value: number | string | undefined | null, fallback: number): 
 /**
  * 判定流程实例在日历上的状态
  *
- * @param status 实例状态：1-进行中 2-已挂起 3-已完成 9-已退回 99-已作废
+ * @param status 实例状态：1-进行中 2-办理中 3-已完成 9-已终止 99-已作废；挂起另由 holdUpStatus 表达
  * @param timeOutStatus 超时状态：0-未超时 1-即将超时（预警） 2-已超时
  * @returns running（绿）/ warning（橙）/ done（灰）
  *

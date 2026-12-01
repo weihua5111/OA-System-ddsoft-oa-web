@@ -744,6 +744,15 @@ export interface FlowProfile {
   showEvaluate?: number;
   /** 是否发起人（前端用） */
   startFlag?: boolean;
+  /**
+   * 当前登录人是否为当前生效步骤的主办人/经办人。
+   * 按钮是否显示由 funList 决定（已按本角色 do/done 裁剪），本字段只决定操作按钮能否点击。
+   */
+  currentStepHandler?: boolean;
+  /** 当前登录人在本步骤命中的按钮配置角色，未命中为空 */
+  currentStepRole?: string;
+  /** 当前登录人在本步骤是否已办（true=取 done 配置，false=取 do 配置） */
+  currentStepDone?: boolean;
   /** 当前用户登录名 */
   operName?: string;
   /** 发起人头像 */

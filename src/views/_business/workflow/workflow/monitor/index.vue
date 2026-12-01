@@ -292,6 +292,9 @@ const confirmTransfer = guardTransfer(async () => {
 const handleStop = guardStop(async (row: FlowInstanceItem) => {
   try {
     await fetchStopProcessInst({ instId: row.instid, stepId: row.stepid });
+    // 20261201-chenweihua：先改本地行再对账，避免刷新请求失败时列表仍停在终止前的状态
+    row.status = 9;
+    row.holdUpStatus = 0;
     message.success('终止成功');
     loadData();
   } catch {
@@ -495,7 +498,8 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
           statusType = 'info';
           break;
         case 2:
-          statusText = '已挂起';
+          // 挂起由 hold_up_status 表达，status=2 是执行中
+          statusText = '办理中';
           statusType = 'warning';
           break;
         case 3:

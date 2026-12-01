@@ -3,10 +3,17 @@
  * 流程监控表格 - 子组件
  * @description 流程监控列表的数据表格和操作列
  */
-import { computed, h, ref } from 'vue';
+import { computed, h } from 'vue';
 import { NButton, NDataTable, NDropdown, NIcon, NPopconfirm, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-import type { FlowCategory } from '@/service/api/workflow/types';
+import {
+  ClockCircleOutlined,
+  DeleteOutlined,
+  MoreOutlined,
+  PauseCircleOutlined,
+  UndoOutlined,
+  UserAddOutlined
+} from '@vicons/antd';
 
 interface MonitorRow {
   instid?: string;
@@ -42,6 +49,7 @@ interface Props {
   onDeleteThorough: (row: MonitorRow) => void;
   onSuspend: (row: MonitorRow) => void;
   onAddTempSignUser: (row: MonitorRow) => void;
+  onDropdownAction?: (key: string, row: MonitorRow) => void;
   onScheduledSubmit?: (row: MonitorRow) => void;
 }
 
@@ -128,16 +136,22 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
           statusType = 'info';
           break;
         case 2:
-          statusText = '已挂起';
+          // 挂起由 hold_up_status 表达，status=2 是执行中
+          statusText = '办理中';
           statusType = 'warning';
           break;
         case 3:
           statusText = '已完成';
           statusType = 'success';
           break;
-        case 9:
-          statusText = '已退回';
+        // 20261201-chenweihua：9 在库里是管理员终止（与在用监控页同口径），不是退回
+        case 4:
+          statusText = '已取消';
           statusType = 'warning';
+          break;
+        case 9:
+          statusText = '已终止';
+          statusType = 'error';
           break;
         case 99:
           statusText = '已作废';
@@ -227,7 +241,7 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
         dropdownOptions.push({
           label: '定时提交',
           key: 'scheduledSubmit',
-          icon: () => h(NIcon, null, { default: () => h(ClockOutline) })
+          icon: () => h(NIcon, null, { default: () => h(ClockCircleOutlined) })
         });
       }
 
@@ -237,7 +251,7 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
           {
             trigger: 'click',
             options: dropdownOptions,
-            onSelect: (key: string) => props.onDropdownAction(key, row)
+            onSelect: (key: string) => props.onDropdownAction?.(key, row)
           },
           {
             default: () =>
@@ -263,11 +277,6 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
     }
   }
 ]);
-
-// 扩展props以包含下拉操作
-const extendedProps = props as Props & {
-  onDropdownAction: (key: string, row: MonitorRow) => void;
-};
 </script>
 
 <template>

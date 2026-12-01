@@ -378,10 +378,10 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
        * 20260801-修复：审批状态列改为读"流程实例 status"（fe_wf_inst_info.status），
        * 与 detail.vue / FormBody.vue / StepSelector.vue 的全项目约定一致：
        *   1 = 进行中（运行/审批中）
-       *   2 = 已挂起（hold_up_status=1 时合并显示）
+       *   2 = 办理中（挂起另由 hold_up_status=1 表达，不占 status 码位）
        *   3 = 已完成
-       *   9 = 已退回 / 驳回
-       *   99 = 已作废 / 终止
+       *   9 = 已终止
+       *   99 = 已作废
        *   缺失或 0 视为进行中
        *
        * 旧实现（错）: row.approvalStatus === dealStatus（step_sign_user 维度，0/1 待办/已办）。
@@ -401,12 +401,15 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
         label = '已完成';
         type = 'success';
       } else if (flowStatus === 9) {
-        label = '已退回';
-        type = 'warning';
+        label = '已终止';
+        type = 'error';
       } else if (flowStatus === 99) {
         label = '已作废';
         type = 'error';
-      } else if (flowStatus === 2 || row.holdUpStatus === 1) {
+      } else if (flowStatus === 2) {
+        label = '办理中';
+        type = 'info';
+      } else if (row.holdUpStatus === 1) {
         label = '已挂起';
         type = 'info';
       } else if (flowStatus === 1) {
@@ -507,7 +510,7 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
        */
 
       /**
-       * 20261127-chenweihua：流程已结束（已完成 status=3 / 已退回 9 / 已作废 99 / isEnd=1）
+       * 20261127-chenweihua：流程已结束（已完成 status=3 / 已终止 9 / 已作废 99 / isEnd=1）
        * 时，操作列不再出现【办理】。
        *
        * 原因：办理是「打开当前待办任务」的入口，已结束流程没有任何待办任务，

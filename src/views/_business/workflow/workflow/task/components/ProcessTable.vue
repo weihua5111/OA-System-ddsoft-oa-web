@@ -179,9 +179,9 @@ const columns = computed<DataTableColumns<ProcessListItem>>(() => [
       // 20260803-统一状态映射：与 approval/index.vue 对齐
       const statusMap: Record<string, { type: 'success' | 'warning' | 'info' | 'error' | 'default'; text: string }> = {
         '1': { type: 'info', text: '进行中' },
-        '2': { type: 'warning', text: '已挂起' },
+        '2': { type: 'warning', text: '办理中' },
         '3': { type: 'success', text: '已完成' },
-        '9': { type: 'warning', text: '已退回' },
+        '9': { type: 'error', text: '已终止' },
         '99': { type: 'error', text: '已作废' }
       };
       const config = statusMap[row.status || ''] || { type: 'info', text: '进行中' };

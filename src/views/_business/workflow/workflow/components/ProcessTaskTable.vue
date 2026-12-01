@@ -250,9 +250,9 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
       // 20260803-统一状态映射：与 approval/index.vue 的 statusMap 对齐
       const statusMap: Record<string, { color: string; text: string }> = {
         '1': { color: '#1890ff', text: '进行中' },
-        '2': { color: '#faad14', text: '已挂起' },
+        '2': { color: '#faad14', text: '办理中' },
         '3': { color: '#52c41a', text: '已完成' },
-        '9': { color: '#fa8c16', text: '已退回' },
+        '9': { color: '#f5222d', text: '已终止' },
         '99': { color: '#f5222d', text: '已作废' }
       };
       const config = statusMap[row.status] || { color: '#999', text: '未知' };
@@ -1040,9 +1040,7 @@ defineExpose({
       :scroll-y="400"
     />
 
-    <!--
-         人员选择器 - 用于加签操作
--->
+    <!-- 人员选择器 - 用于加签操作 -->
     <UserSelector
       ref="userSelectorRef"
       v-model:visible="userSelectorVisible"
@@ -1051,9 +1049,7 @@ defineExpose({
       @confirm="handleUserSelectorConfirm"
     />
 
-    <!--
-         委托选择器 - 用于委托操作
--->
+    <!-- 委托选择器 - 用于委托操作 -->
     <EntrustSelector
       ref="entrustSelectorRef"
       v-model:visible="entrustSelectorVisible"

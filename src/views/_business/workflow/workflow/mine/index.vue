@@ -223,7 +223,8 @@ const columns = computed<DataTableColumns<any>>(() => [
           statusType = 'info';
           break;
         case 2:
-          statusText = '已挂起';
+          // 挂起由 hold_up_status 表达，status=2 是执行中
+          statusText = '办理中';
           statusType = 'warning';
           break;
         case 3:
@@ -236,8 +237,8 @@ const columns = computed<DataTableColumns<any>>(() => [
           statusType = 'warning';
           break;
         case 9:
-          statusText = '已退回';
-          statusType = 'warning';
+          statusText = '已终止';
+          statusType = 'error';
           break;
         case 99:
           statusText = '已作废';
