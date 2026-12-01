@@ -1,6 +1,13 @@
 <script setup lang="ts">
-// 20261123-页脚「技术支持」改为点击弹框：复用登录页同一个共用弹框模块，
-// 内容（源码仓库/著作权说明/许可文件/支持邮箱）与登录页完全一致
+// 20261201-【已停用】全局页脚不再挂载：它原本只放一个「技术支持」，对日常使用是打扰，
+// 按需求移除。base-layout 已去掉 footer 插槽并固定 footer-visible=false，
+// theme/settings.ts 的 footer.visible 默认改为 false，主题抽屉里的「页脚设置」一并下线。
+//
+// 许可不受影响：LICENSE 第 2.2 条要求的两处标识是「登录页页脚」与「登录后右上角
+// 用户头像下拉菜单」，本组件从未在其中，故移除不触及许可条件。
+//
+// 如需恢复页脚：在 base-layout 重新 import 本组件、加回 #footer 插槽并把
+// :footer-visible 改回 themeStore.footer.visible 即可。
 import { openTechSupportDialog } from '@/views/_common/svc-login-settings/tech-support-dialog';
 
 defineOptions({

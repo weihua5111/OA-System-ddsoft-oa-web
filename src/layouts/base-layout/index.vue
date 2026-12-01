@@ -20,9 +20,11 @@ import GlobalContent from '../modules/global-content/index.vue';
 // 悬浮组件全局渲染器：读取已保存的悬浮配置，在生效页面上实时渲染悬浮球
 // 20260818-右键菜单全局渲染器：独立模块（由悬浮组件复制而来），在生效页面上实时渲染右键菜单按钮
 import { provideMixMenuContext } from '../modules/global-menu/context';
-// 20260817-性能优化（4-D）：GlobalFooter / ThemeDrawer 非首屏必需，改为异步懒挂载，
+// 20260817-性能优化（4-D）：ThemeDrawer 非首屏必需，改为异步懒挂载，
 // 减少首屏组件挂载数量（GlobalMenu 已是异步，见下方 GlobalMenu 定义）
-const GlobalFooter = defineAsyncComponent(() => import('../modules/global-footer/index.vue'));
+// 20261201-页脚栏已移除：全局页脚原本只放一个「技术支持」，对日常使用是打扰。
+// 许可要求的标识改由登录页页脚与右上角头像下拉菜单承载（LICENSE 第 2.2 条），
+// 因此这里不再挂载 GlobalFooter，并把 footer-visible 固定为 false。
 const ThemeDrawer = defineAsyncComponent(() => import('../modules/theme-drawer/index.vue'));
 
 defineOptions({
@@ -321,11 +323,11 @@ watch(isFullscreenContent, fullscreen => {
         :sider-visible="siderVisible"
         :sider-width="siderWidth"
         :sider-collapsed-width="siderCollapsedWidth"
-        :footer-visible="themeStore.footer.visible"
+        :footer-visible="false"
         :footer-height="themeStore.footer.height"
         :fixed-footer="themeStore.footer.fixed"
         :right-footer="themeStore.footer.right"
-        @update:siderCollapse="(v: boolean) => (appStore.siderCollapse = v)"
+        @update:sider-collapse="(v: boolean) => (appStore.siderCollapse = v)"
       >
         <template #header>
           <GlobalHeader v-bind="headerProps" />
@@ -339,10 +341,6 @@ watch(isFullscreenContent, fullscreen => {
         <GlobalMenu />
         <GlobalContent />
         <ThemeDrawer />
-
-        <template #footer>
-          <GlobalFooter />
-        </template>
       </AdminLayout>
 
       <!-- 悬浮组件全局渲染器：按已保存配置在所有生效页面上实时渲染悬浮球（含全屏/弹窗模式） -->

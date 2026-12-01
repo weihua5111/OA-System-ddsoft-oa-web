@@ -52,8 +52,10 @@ export const themeSettings: App.Theme.ThemeSetting = {
     mixChildMenuWidth: 200,
     autoSelectFirstMenu: false
   },
+  // 20261201-页脚默认关闭：全局页脚已不承载任何内容（原「技术支持」已按需求移除），
+  // 保留该配置项只为兼容已持久化的主题设置；layout 侧 footer-visible 固定 false。
   footer: {
-    visible: true,
+    visible: false,
     fixed: false,
     height: 48,
     right: true
