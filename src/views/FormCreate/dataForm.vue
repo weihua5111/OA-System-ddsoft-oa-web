@@ -1168,24 +1168,22 @@ function formatDate(dateStr?: string): string {
 }
 
 /* 20261201-chenweihua：表单设计器动态子表 td 内组件垂直居中
-   背景：fc-form-col / fc-form-item 套在 td 里时，el-form-item 默认的 margin-bottom(18px)
-   让内容整块偏上；td 虽默认 vertical-align: middle，但内部容器没撑满高度时视觉仍错位。
-   修法：
-     1) .el-table td 保持 vertical-align: middle（Element Plus 默认值兜底重申）
-     2) td 内的 .fc-form-col 去掉底部 padding，撑满高度
-     3) td 内的 .el-form-item 去掉 margin-bottom，防止内容被往下推
-     4) 用 :where 降低选择器优先级，避免波及设计器画布外的其他 el-form-item */
+   背景：fc-form-col / fc-form-item 套在 td 里时：
+     a) el-form-item 默认 margin-bottom: 18px 把内容顶偏上
+     b) td 高度 > 内容高度时，内容无垂直居中容器
+   修法（三条并列，any one 都可能生效）：
+     1) td 本身 vertical-align: middle 兜底
+     2) td 内 .el-form-item 强杀 margin-bottom
+     3) td 内 .fc-form-col（el-col）撑满高度 + flex 居中 */
 .el-table td {
-  vertical-align: middle;
-
-  .fc-form-col {
-    display: flex;
-    align-items: center;
-    padding-bottom: 0 !important;
-  }
-
-  :where(.el-form-item).fc-form-item {
-    margin-bottom: 0 !important;
-  }
+  vertical-align: middle !important;
+}
+.el-table td .fc-form-item.el-form-item {
+  margin-bottom: 0 !important;
+}
+.el-table td .fc-form-col {
+  display: flex !important;
+  align-items: center !important;
+  padding-bottom: 0 !important;
 }
 </style>

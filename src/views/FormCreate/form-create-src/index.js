@@ -121,8 +121,14 @@ addComponent('richTextEditor', FcRichTextEditor);
 // 原因：element-ui 插件内置的 fcUpload 组件把 listType 默认成 picture-card，
 // 而 OA 运行时表单（RenderField）本来就是常规按钮形态，两边不一致。
 // 处理：复制一份插件内置组件，只把 listType 的默认值改成 text（渲染成「点击上传」按钮），
-// 同时注入 httpRequest 统一走 /admin/file_upload/direct（之前 fcUpload 依赖 formCreateInject.api.fetch，
-// 它的默认实现会把 action 空字符串当上传地址，直接 404）。
+// 同时注入 httpRequest 统一走 /admin/file_upload/direct。
+//
+// 20261201-chenweihua 增强：
+//   a) httpRequest 默认值（之前 fcUpload 依赖 formCreateInject.api.fetch，
+//      默认用 action 空字符串做地址 → 404）。
+//   b) 覆盖 update 方法：原 update 只 emit url 数组 → parseFile 从 url 里拆 getFileName
+//      得到 UUID 文件名（如 /form/2026-12/fb439c9a-...pdf）。
+//      新 update emit { name, url } 对象数组，name 直接取 UploadFile.name（原始中文名）。
 const FcUploadHttpRequest = createElUploadRequest();
 const originUpload = formCreate.component('fcUpload') || designerForm.component('fcUpload');
 if (originUpload) {
@@ -132,6 +138,29 @@ if (originUpload) {
       ...originUpload.props,
       listType: { type: String, default: 'text' },
       httpRequest: { type: Function, default: FcUploadHttpRequest }
+    },
+    methods: {
+      ...originUpload.methods,
+      /**
+       * 20261201-chenweihua：覆盖原 update。
+       * 原 update: emit url 字符串数组 → parseFile 走 getFileName(url) 拆 UUID。
+       * 新 update: emit { name, url } 对象数组 → parseFile 直接返回对象，
+       * name 从 UploadFile 对象取（原始中文名，不是后端 UUID）。
+       */
+      update(fileList) {
+        const files = fileList
+          .map(v => {
+            // ElUpload 的 UploadFile 对象有原始 .name（中文名），parseUpload 包了一层
+            // { ...UploadFile对象, file, value }，所以 .name 直接就能取到
+            const uploadFile = v.file || v;
+            const url = v.url || (uploadFile && uploadFile.response && uploadFile.response.fileHref);
+            const name = uploadFile && uploadFile.name ? uploadFile.name : v.name;
+            if (!url) return undefined;
+            return { name: name || url.split('/').pop(), url };
+          })
+          .filter(f => f !== undefined);
+        this.$emit('update:modelValue', files);
+      }
     }
   };
   designerForm.component('fcUpload', FcUpload);
