@@ -5394,6 +5394,23 @@ html.dark .wf-fldval {
   flex-basis: auto;
 }
 
+/* 20261202-chenweihua：ghost 按钮默认透明底（--n-color: #0000），
+   白底 + 蓝边更适合表单详情页的浅背景。
+   用 :deep() 穿透 scoped——.n-button--ghost 是 Naive UI 内部类，无 data-v 属性 */
+.wf-btns :deep(.n-button--ghost) {
+  --n-color: #fff;
+  --n-color-hover: #f5f5f7;
+  --n-color-pressed: #e8e8eb;
+  --n-color-focus: #f5f5f7;
+}
+
+html.dark .wf-btns :deep(.n-button--ghost) {
+  --n-color: var(--fill-2);
+  --n-color-hover: var(--fill-3);
+  --n-color-pressed: var(--fill-4);
+  --n-color-focus: var(--fill-3);
+}
+
 // 步骤条 left/right 模式
 .wf-steps-aside-layout {
   display: flex;
