@@ -1,13 +1,9 @@
 <script setup lang="ts">
-// 20261201-【已停用】全局页脚不再挂载：它原本只放一个「技术支持」，对日常使用是打扰，
-// 按需求移除。base-layout 已去掉 footer 插槽并固定 footer-visible=false，
-// theme/settings.ts 的 footer.visible 默认改为 false，主题抽屉里的「页脚设置」一并下线。
+// 20261201-全局页脚默认关闭（不是删掉）：它只放一个「技术支持」，对日常使用是打扰，
+// 所以 theme/settings.ts 把 footer.visible 默认设为 false，用户可在主题抽屉「页脚设置」里打开。
 //
 // 许可不受影响：LICENSE 第 2.2 条要求的两处标识是「登录页页脚」与「登录后右上角
-// 用户头像下拉菜单」，本组件从未在其中，故移除不触及许可条件。
-//
-// 如需恢复页脚：在 base-layout 重新 import 本组件、加回 #footer 插槽并把
-// :footer-visible 改回 themeStore.footer.visible 即可。
+// 用户头像下拉菜单」，本组件从未在其中，故默认不显示不触及许可条件。
 import { openTechSupportDialog } from '@/views/_common/svc-login-settings/tech-support-dialog';
 
 defineOptions({

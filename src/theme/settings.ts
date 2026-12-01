@@ -52,8 +52,9 @@ export const themeSettings: App.Theme.ThemeSetting = {
     mixChildMenuWidth: 200,
     autoSelectFirstMenu: false
   },
-  // 20261201-页脚默认关闭：全局页脚已不承载任何内容（原「技术支持」已按需求移除），
-  // 保留该配置项只为兼容已持久化的主题设置；layout 侧 footer-visible 固定 false。
+  // 20261201-页脚默认关闭：全局页脚只放一个「技术支持」，对日常使用是打扰。
+  // 组件、插槽与「页脚可见」开关都保留，只把默认值设为 false；需要的人在主题抽屉里打开。
+  // 许可不受影响：LICENSE 第 2.2 条要求的两处标识是登录页页脚与登录后头像下拉菜单。
   footer: {
     visible: false,
     fixed: false,
@@ -149,4 +150,16 @@ export const themeSettings: App.Theme.ThemeSetting = {
  *
  * If publish new version, use `overrideThemeSettings` to override certain theme settings
  */
-export const overrideThemeSettings: Partial<App.Theme.ThemeSetting> = {};
+export const overrideThemeSettings: Partial<App.Theme.ThemeSetting> = {
+  /**
+   * 20261201-页脚默认关闭
+   *
+   * 老版本里 footer.visible 的默认值是 true，凡是打开过主题抽屉的用户，localStorage
+   * 里都已经存了 true，改默认值对他们是无效的。这里借「发布新版强制覆盖一次」的既有
+   * 机制把 visible 归位到 false（其余三项沿用当前默认值），之后用户仍可自行打开。
+   */
+  footer: {
+    ...themeSettings.footer,
+    visible: false
+  }
+};

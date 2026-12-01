@@ -17,14 +17,16 @@ import GlobalHeader from '../modules/global-header/index.vue';
 import GlobalSider from '../modules/global-sider/index.vue';
 import GlobalTab from '../modules/global-tab/index.vue';
 import GlobalContent from '../modules/global-content/index.vue';
+import GlobalFooter from '../modules/global-footer/index.vue';
 // 悬浮组件全局渲染器：读取已保存的悬浮配置，在生效页面上实时渲染悬浮球
 // 20260818-右键菜单全局渲染器：独立模块（由悬浮组件复制而来），在生效页面上实时渲染右键菜单按钮
 import { provideMixMenuContext } from '../modules/global-menu/context';
 // 20260817-性能优化（4-D）：ThemeDrawer 非首屏必需，改为异步懒挂载，
 // 减少首屏组件挂载数量（GlobalMenu 已是异步，见下方 GlobalMenu 定义）
-// 20261201-页脚栏已移除：全局页脚原本只放一个「技术支持」，对日常使用是打扰。
-// 许可要求的标识改由登录页页脚与右上角头像下拉菜单承载（LICENSE 第 2.2 条），
-// 因此这里不再挂载 GlobalFooter，并把 footer-visible 固定为 false。
+// 20261201-页脚默认关闭：全局页脚原本只放一个「技术支持」，对日常使用是打扰，
+// 许可要求的标识改由登录页页脚与右上角头像下拉菜单承载（LICENSE 第 2.2 条）。
+// 组件与设置项都保留，只把 theme/settings.ts 的 footer.visible 默认值改为 false，
+// 需要的人在主题抽屉里打开即可（不再像之前那样把挂载写死）。
 const ThemeDrawer = defineAsyncComponent(() => import('../modules/theme-drawer/index.vue'));
 
 defineOptions({
@@ -323,7 +325,7 @@ watch(isFullscreenContent, fullscreen => {
         :sider-visible="siderVisible"
         :sider-width="siderWidth"
         :sider-collapsed-width="siderCollapsedWidth"
-        :footer-visible="false"
+        :footer-visible="themeStore.footer.visible"
         :footer-height="themeStore.footer.height"
         :fixed-footer="themeStore.footer.fixed"
         :right-footer="themeStore.footer.right"
@@ -340,6 +342,9 @@ watch(isFullscreenContent, fullscreen => {
         </template>
         <GlobalMenu />
         <GlobalContent />
+        <template #footer>
+          <GlobalFooter />
+        </template>
         <ThemeDrawer />
       </AdminLayout>
 
