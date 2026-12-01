@@ -842,8 +842,9 @@ onMounted(() => {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  /* 20261127-chenweihua：上下留白去掉，工具条高度与内部按钮（32px）齐平，不再显得又高又空 */
-  padding: 0 20px;
+  /* 20261127-chenweihua：上下留白去掉，工具条高度与内部按钮（32px）齐平，不再显得又高又空
+     20261201-chenweihua：微调上下各 8px，避免按钮紧贴上下边线显得局促 */
+  padding: 8px 20px;
   border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
 }
 
