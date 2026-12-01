@@ -37,6 +37,7 @@ import StyleConfig from './components/style/StyleConfig.vue';
 import LanguageInput from './components/language/LanguageInput.vue';
 import ValueInput from './components/ValueInput.vue';
 import formCreate, { designerForm } from './utils/form';
+import { createElUploadRequest } from '../form-create-upload';
 // 20261127-chenweihua：流程详情页按这份清单按需注册运行时控件，见 runtime-widgets.js 文件头
 import { RUNTIME_WIDGET_LOADERS } from './runtime-widgets';
 // 20260629-陈伟华-注册"运行时壳子"组件到 form-create 和 designerForm。
@@ -120,15 +121,17 @@ addComponent('richTextEditor', FcRichTextEditor);
 // 原因：element-ui 插件内置的 fcUpload 组件把 listType 默认成 picture-card，
 // 而 OA 运行时表单（RenderField）本来就是常规按钮形态，两边不一致。
 // 处理：复制一份插件内置组件，只把 listType 的默认值改成 text（渲染成「点击上传」按钮），
-// 再覆盖注册回运行时实例与设计器实例——两个实例的组件注册表是各自独立的，必须都注册。
-// 注意：form-create 的 component 注册是覆盖式，这里是故意覆盖插件内置实现。
+// 同时注入 httpRequest 统一走 /admin/file_upload/direct（之前 fcUpload 依赖 formCreateInject.api.fetch，
+// 它的默认实现会把 action 空字符串当上传地址，直接 404）。
+const FcUploadHttpRequest = createElUploadRequest();
 const originUpload = formCreate.component('fcUpload') || designerForm.component('fcUpload');
 if (originUpload) {
   const FcUpload = {
     ...originUpload,
     props: {
       ...originUpload.props,
-      listType: { type: String, default: 'text' }
+      listType: { type: String, default: 'text' },
+      httpRequest: { type: Function, default: FcUploadHttpRequest }
     }
   };
   designerForm.component('fcUpload', FcUpload);
