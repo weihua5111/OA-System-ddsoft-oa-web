@@ -5396,19 +5396,21 @@ html.dark .wf-fldval {
 
 /* 20261202-chenweihua：ghost 按钮默认透明底（--n-color: #0000），
    白底 + 蓝边更适合表单详情页的浅背景。
-   用 :deep() 穿透 scoped——.n-button--ghost 是 Naive UI 内部类，无 data-v 属性 */
+   按钮上有内联 style 写死 --n-color*: #0000（Naive UI ghost 渲染时注入），
+   必须用 !important 才能盖过内联。
+   只覆盖 ghost（不含提交），提交按钮走 type="primary" 的实心蓝底。 */
 .wf-btns :deep(.n-button--ghost) {
-  --n-color: #fff;
-  --n-color-hover: #f5f5f7;
-  --n-color-pressed: #e8e8eb;
-  --n-color-focus: #f5f5f7;
+  --n-color: #fff !important;
+  --n-color-hover: #f5f5f7 !important;
+  --n-color-pressed: #e8e8eb !important;
+  --n-color-focus: #f5f5f7 !important;
 }
 
 html.dark .wf-btns :deep(.n-button--ghost) {
-  --n-color: var(--fill-2);
-  --n-color-hover: var(--fill-3);
-  --n-color-pressed: var(--fill-4);
-  --n-color-focus: var(--fill-3);
+  --n-color: var(--fill-2) !important;
+  --n-color-hover: var(--fill-3) !important;
+  --n-color-pressed: var(--fill-4) !important;
+  --n-color-focus: var(--fill-3) !important;
 }
 
 // 步骤条 left/right 模式
