@@ -70,6 +70,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { name: 'workai', path: '/workai' },
   { name: 'workflow-business-table', path: '/workflow/business-table/:modelId' },
   { name: 'workflow_hall_config_preview', path: '/workflow/workflow/hall-config/preview' },
+  { name: 'workflow_workflow_start', path: '/workflow/workflow/start' },
   { name: 'hr_workspace', path: 'workspace' }
 ];
 
