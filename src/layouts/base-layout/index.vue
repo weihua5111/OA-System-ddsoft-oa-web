@@ -82,14 +82,20 @@ const isStandalonePage = computed(() => route.meta.standalone === true);
  * 1. _full=1   → 强制全屏（菜单"新浏览器窗口"打开，显式标记，刷新后依然全屏）
  * 2. _nav=1    → 强制框架（菜单"当前窗口/tab标签页"打开独立访问页时自动补上）
  * 3. meta.standalone → 无 _nav 一律全屏（含页内跳转），门户/大厅/外壳页等"面向外部用户"的页面用
- * 4. 其余路由   → 直接访问（地址栏输入/外部链接的首次加载）全屏；应用内导航（appNavActivated）显示完整框架
- * 应用内导航标记由 router/guard/index.ts 的 createLayoutModeGuard 维护（Navigation Timing + SPA 导航次数）。
+ * 4. 其余路由（普通业务页）→ 默认始终显示框架（含菜单 + 头部）
+ *
+ * 20261202-chenweihua：第 4 层规则原本是 `!appNavActivated.value`，即"直接访问全屏、
+ * 应用内导航才显示框架"——但普通业务页（formdesign / workflow/mine / notification 等）
+ * 没有 standalone 声明，地址栏直接输 URL 或 F5 刷新就会整块无菜单，造成「从其他页面
+ * 返回菜单消失」「不知道什么时候菜单没了」的反直觉问题。
+ * 独立访问页已经全被 meta.standalone=true 显式兜住，第 4 层不再需要兜底全屏，
+ * 改为默认框架即可。
  */
 const isFullscreenContent = computed(() => {
   if (route.query._full === '1') return true; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
   if (route.query._nav) return false; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
   if (isStandalonePage.value) return true;
-  return !appNavActivated.value;
+  return false;
 });
 
 /**
